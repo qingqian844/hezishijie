@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {MISSIONS} from '../server/mission-catalog.mjs';
@@ -10,14 +11,21 @@ import {createMissionStore} from '../server/mission-store.mjs';
 // work below uses :memory: and one synthetic fixture identity; no real users,
 // running server, browser, or on-disk database is touched. A terminal-state
 // fixture checks reward claims only; it does not prove task/UI reachability.
-const source=JSON.parse(readFileSync(new URL('../art-source/episode2-craft-extended/mission-material-rewards.json',import.meta.url),'utf8'));
+// Extracted independently from the material reward ledger (SHA-256
+// 3bc6f247a1f5469b5a747e49040a016dec132037e4a02e326093f08c02d2a736).
+// Do not ship private source paths. Set HEZI_MISSION_XML_DIR for a full XML recheck.
+const extract=JSON.parse(readFileSync(new URL('./fixtures/episode2-material-rewards.json',import.meta.url),'utf8'));
+const source={missions:extract.map(([missionId,sourceSHA256,id,name,quantity,itemNum])=>({
+  missionId,sourceSHA256,materialRewards:[{id,name,quantity,xml:{itemNum}}]
+}))};
 
 test('21 original citizen material reward records match runtime IDs, quantities and item category',()=>{
   assert.equal(source.missions.length,21);
   assert.equal(source.missions.reduce((n,row)=>n+row.materialRewards.length,0),21);
   for(const row of source.missions){
-    if(existsSync(row.source))assert.equal(createHash('sha256').update(readFileSync(row.source)).digest('hex'),row.sourceSHA256,'original XML changed: '+row.missionId);
+    if(process.env.HEZI_MISSION_XML_DIR)assert.equal(createHash('sha256').update(readFileSync(join(process.env.HEZI_MISSION_XML_DIR,row.missionId+'.xml'))).digest('hex'),row.sourceSHA256,'original XML changed: '+row.missionId);
     const mission=MISSIONS.find(value=>value.id===row.missionId);assert.ok(mission,row.missionId);
+    assert.equal(mission.source.sha256,row.sourceSHA256);
     for(const expected of row.materialRewards){
       const actual=mission.rewards.find(value=>value.id===expected.id);assert.ok(actual,expected.id);
       assert.equal(actual.name,expected.name);assert.equal(actual.quantity,Number(expected.xml.itemNum));

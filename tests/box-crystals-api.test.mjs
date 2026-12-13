@@ -20,7 +20,7 @@ async function fixture(t){
   const response=await fetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method!=='GET'&&requestOrigin!==null?{Origin:requestOrigin}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)});
   return {status:response.status,data:await response.json(),allow:response.headers.get('allow'),retryAfter:response.headers.get('retry-after')};
  }
- const tables=['box_crystal_wallets','box_crystal_exchange_receipts','box_crystal_spend_receipts','kunta_state','kunta_actions','kunta_events','kunta_tower_battles','yinwei_tower_completions'];
+ const tables=['craft_receipts','box_crystal_shop_receipts','box_crystal_wallets','box_crystal_exchange_receipts','box_crystal_spend_receipts','kunta_state','kunta_actions','kunta_events','kunta_tower_battles','yinwei_tower_completions'];
  const snapshot=()=>({profiles:x.db.prepare('SELECT account,profile FROM users ORDER BY account').all(),...Object.fromEntries(tables.map(name=>[name,x.db.prepare('SELECT * FROM '+name+' ORDER BY rowid').all()]))});
  async function slow(path,cookie,body){
   const text=Buffer.from(JSON.stringify(body));let ready;const authenticated=new Promise(resolve=>{ready=resolve;});observed={cookie,ready};let request;
@@ -98,4 +98,19 @@ test('legacy 100-coin quotes and missing quotes cannot silently charge the 1000-
    assert.equal(r.status,409);assert.equal(r.data.code,'BOX_CRYSTAL_RATE_CHANGED');
    assert.deepEqual(f.snapshot(),before);
  }
+});
+
+test('craft checkout honors drain and both recipes recheck the original streamed session',async t=>{
+ const f=await fixture(t),a=f.x.user(),cookie=f.session(a),make={recipeId:'10277',requestId:randomUUID()};
+ const body={...make,currency:'crystals',price:39};
+ f.drain(true);
+ const before=f.snapshot(),blocked=await f.api('/api/craft/buy',{method:'POST',cookie,body});
+ assert.equal(blocked.status,503);assert.equal(blocked.data.code,'DEPLOYMENT_DRAIN');
+ f.drain(false);
+ const buyAfter=await f.slow('/api/craft/buy',cookie,body),craftAfter=await f.slow('/api/craft/make',cookie,make);
+ await f.api('/api/logout',{method:'POST',cookie,body:{}});f.session(a);
+ for(const finish of [buyAfter,craftAfter]){
+   const r=await finish();assert.equal(r.status,401);assert.equal(r.data.code,'AUTH_REQUIRED');
+ }
+ assert.deepEqual(f.snapshot(),before);
 });

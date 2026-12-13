@@ -1,5 +1,5 @@
 /**
- * 手绘商城第 04、06、07、08 页装备及第 02 页两辆车的转向图。
+ * 手绘商城第 04、06、07、08 页装备、公民打造盒帽及第 02 页两辆车的转向图。
  * 运行：node scripts/draw-video-wear.mjs [--check]
  * 无外部下载、渲染器或原图依赖；单位为角色原生 53px 框的像素。
  * 每幅帽子局部 (0,0) 为前额接触点。图集顺序 S SE E NE N；
@@ -93,6 +93,86 @@ hat('rookie','新手专属盒帽',62,31,30,(i,x,back)=>{
   if(back)body+=l(i===4?'M0 -24V20':'M-14 -21Q-18 -12 -15 18',seam,1);
   else body+=g('translate('+x/2+' 0)',l('M-21 11Q-20 6 -13 6H12Q19 6 20 11',seam,1));
   return body+l('M-22 -10Q-22 -22 -11 -23H5','#ffb29a',2);
+});
+
+// 02 · 19:13. The inventory icon shows the entire roll. The wearable
+// is a shorter, tilted wrap with a loose sheet along one side of the face.
+hat('10277','卫生纸',78,41,28,(i,x,back)=>{
+  const wrap='#fffaf5',line='#674951',crease='#b6949e';
+  const tilt=[15,9,-2,-8,-13][i],edge=[-15,-7,8,19,9][i];
+  let body=p('M-29 -24Q-30 -36 0 -36Q30 -36 29 -24L29 2Q8 10 -18 7L-27 9Z',wrap,line,1.65)+
+    p('M22 -22Q27 -22 28 -25L28 2L21 4Z','#e5d6de','none')+
+    l('M-25 -20L-25 2','#fff',3);
+  if(back)body+=p('M-28 -11L28 -10L28 11Q14 17 -12 13L-28 9Z',wrap,line)+l('M-23 -13Q-15 -10 12 -12',crease,.7);
+  const loose='M-29 -24L'+edge+' -19L'+(edge+1)+' 13L'+(edge-3)+' 11L'+(edge-5)+' 13L'+(edge-10)+' 10L-26 12L-29 10Z';
+  body+=p(loose,wrap,line,1.2)+times(4,j=>l('M'+(edge-1)+' '+(-15+j*7)+'v3.4',crease,1.4));
+  body+=e(0,-26,29,10,'#eadfe4',line,1.6)+e(.5,-26,25.5,7.8,'#faf3f0','#d5c1ca',1)+
+    e(-1,-26,12,4.6,'#b59c86',line,1.5)+l('M-12 -25Q-9 -31 8 -27','#806047',2)+l('M-24 -28Q-21 -31 -13 -32','#fff',2.2);
+  return g('rotate('+tilt+')',body);
+});
+
+hat('10276','黑墨水',68,51,21,(i,x,back)=>{
+  const glass='#1b2c49',rim='#271724',shine=[-21,-13,4,13,20][i];
+  let body=p('M-30 5L-26 -13Q-25 -19 -14 -22L-13 -29H13L14 -22Q25 -19 26 -13L30 6Q29 11 0 11Q-31 11 -30 5Z',gradient('glass'),rim,2)+
+    p('M-27 5L-23 -11Q-22 -14 -14 -15H15Q22 -15 23 -10L27 5Q21 8 -8 8Q-20 9 -27 5Z','#0b102d','#152747')+
+    l('M-22 -15Q-7 -22 23 -14','#5179ad',2.1)+l('M-16 -16Q-10 -19 11 -17','#b2daf4',1.4)+
+    e(shine,-12,3.8,3.3,'#bbdcff','none')+l('M'+shine+' -5v8','#364878',3.4);
+  if(back)body+=l('M-23 -7V2M23 -7V2',glass,2.4);
+  body+=p('M-14 -24V-35H14V-24Q0 -21 -14 -24Z','#de751b')+
+    p('M-19 -42Q-14 -46 0 -46Q16 -46 19 -42V-29Q15 -25 -12 -26Q-19 -27 -19 -29Z',gradient('gold'),rim,1.8)+
+    times(9,j=>l('M'+(-16+j*4)+' -39v10','#b66112',1.55))+
+    e(0,-42,19,5,'#ffe775',rim,1.4)+l('M-15 -42Q-9 -45 2 -44','#fff6a8',2.5);
+  return body;
+});
+
+// Red rabbit hood, paper sack and gas mask keep openings in front, with
+// closed fabric, folded seams or head straps on the reverse.
+hat('10278','红兔兔',96,55,37,(i,x,back)=>{
+  const fur=gradient('red'),border='#731533';
+  const ear=p('M6 -16Q14 -66 36 -42Q56 -17 38 -16Q31 -15 23 -31L17 -10Z',fur,border,2)+
+    p('M28 -24Q32 -36 43 -33Q51 -14 38 -16Q33 -17 28 -24Z',gradient('gold'),border)+
+    p('M11 -16Q15 -35 20 -34L19 -14Z','#ffe27a',border)+l('M14 -39Q20 -49 28 -45','#ff9090',1.8);
+  let body=i===2?g('translate(-7 1) scale(.78 .91)',ear)+g('translate(5 -2) scale(-.78 1)',ear):
+    g('translate('+(i===1?-5:i===3?3:0)+' 0) scale(.93 1)',pair(ear));
+  body+=p('M-31 8Q-32 -20 0 -22Q32 -21 31 10L28 21Q26 29 15 30L20 12Q19 0 10 0H-10Q-21 0 -21 13L-17 29Q-31 28 -31 8Z',fur,border,2);
+  if(back)body+=p('M-29 2Q-21 -18 0 -18Q24 -18 29 2V20Q27 33 -1 30Q-28 31 -29 21Z',fur,border,1.3)+
+    l(i===4?'M0 -19Q-4 12 0 28':'M-13 -17Q-16 3 -14 27','#af142d',1.5);
+  else body+=side(i,fur,border)+l('M-22 17Q-25 -3 0 -4Q23 -4 22 17',border,2)+at(x,30,bow(0,0,1.07,red));
+  return body+l('M-23 -9Q-17 -16 -7 -17','#ff9797',2.4);
+});
+
+hat('10310','牛皮纸帽',68,35,35,(i,x,back)=>{
+  const bag=gradient('wood'),edge='#6b330f';
+  const right=[23,27,30,25,23][i],left=[-26,-13,9,-20,-26][i];
+  const face='M'+left+' -21H'+right+'L'+right+' 29L'+(right-4)+' 26l-5 4 -5 -4 -5 4 -5 -4 -5 4 -5 -4 -5 4 -5 -4 -5 4L-28 26V-20Z';
+  let body=p('M-28 -21L-20 -31L25 -30L'+right+' -22Z','#ffd482',edge,1.6);
+  // Cut real holes, not painted-on eyes. In three-quarter view the box's
+  // face is offset to the right, while the paper's crease moves to the left.
+  let holes='';
+  if(!back){
+    const windowAt=(x,rx,y=17)=>'M'+(x-rx)+' '+y+'a'+rx+' 7 0 1 0 '+rx*2+' 0a'+rx+' 7 0 1 0 -'+rx*2+' 0Z';
+    holes=i===0?windowAt(-12,7)+windowAt(12,7):i===1?windowAt(0,6.5,19)+windowAt(16,6.5,18):windowAt(18,5,18);
+  }
+  body+=p(face+holes,bag,edge,1.8).replace('<path ','<path fill-rule="evenodd" ')+
+    l('M-25 -19L'+(right-2)+' -19','#ffdb88',2);
+  if(i===1||i===2)body+=p('M-28 -21L'+left+' -20V27L-25 29L-28 25Z','#a8652d',edge)+l('M-26 -20L-21 -10L'+(left-1)+' -20M-21 -10L-22 25','#7a411b');
+  if(back)body+=l(i===3?'M8 -21V27M12 -21V26':'M-9 -21V26M-6 -21V28','#92501f',1.2);
+  if(i===0||i===4)body+=p('M23 -21L25 -30L29 -24V26L23 29Z','#ab6625',edge);
+  return body;
+});
+
+hat('10311','防毒面具',86,34,37,(i,x,back)=>{
+  const rim='#171b2d',steel=gradient('chrome'),navy=gradient('sea');
+  const filter=at(-28,22,g('rotate(-21)',p('M-9 -8Q0 -12 9 -8V10Q0 13 -9 10Z','#7a805d',rim,2)+
+    e(0,-8,9,3,'#c2c8a0',rim)+times(4,j=>l('M'+(-6+4*j)+' -5v12','#444e3f',1.8))));
+  let body=pair(p('M10 -19V-29Q14 -32 18 -29V-20Z','#324b71',rim))+
+    p('M-31 17V-12Q-31 -22 -19 -22H18Q31 -22 31 -10V19L22 31H-22Z M-21 24Q-24 21 -24 8V-6Q-24 -11 -18 -11H18Q24 -11 24 -5V8Q24 25 17 25Z',navy,rim,2).replace('<path ','<path fill-rule="evenodd" ')+
+    l('M-24 18V-4Q-24 -11 -18 -11H18Q24 -11 24 -5V18','#f9e396',3.5);
+  if(back)body+=p('M-28 -8H28V20L22 29H-22L-28 20Z','#283e5a',rim)+
+    l('M-30 -12L19 28M29 -12L-19 28','#121b32',5)+at(i===4?0:-7,8,p('M-6 -4H6V4H-6Z',steel,rim));
+  else body+=side(i,'#183855',rim)+l('M-20 -6H-7','#ecffff',1.9)+
+    at(x,27,p('M-9 0L-5 -6H4L10 0V7H-9Z',steel,rim,2)+l('M-4 1H5','#555f72',2));
+  return body+(i===2?filter:pair(filter));
 });
 
 // 12:05, 12:11. Face opening stays clear of the native eyes.
@@ -378,5 +458,5 @@ function car(id,name,zebra){
 car('falalabaozi','法拉拉豹子车',false);
 car('aomamabanma','奥马马斑马车',true);
 
-if(written.size!==34)throw Error('Incomplete video art set: '+written.size);
+if(written.size!==39)throw Error('Incomplete video art set: '+written.size);
 console.log(written.size+' SVGs '+(checking?'verified':'drawn')+', '+Object.keys(sizes).length+' five-view hat strips.');

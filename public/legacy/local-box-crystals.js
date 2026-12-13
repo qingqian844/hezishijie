@@ -41,6 +41,19 @@
     if(!matches(scope)||typeof value!=='boolean'||typeof requestId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))return false;
     const k=key(profile()),rows=operations.get(k)||new Set();if(value){rows.add(requestId);operations.set(k,rows);}else{rows.delete(requestId);if(!rows.size)operations.delete(k);}emit();return true;
   }
+  // A reservation is owned by this call, not by a particular scene. A request
+  // that ends after travelling can release just its own lock, never adopt
+  // its old profile, nor leave the returning player's wallet locked.
+  function reserveOperation(requestId,scope){
+    const k=key(profile());
+    if(!state().canTrade||!setOperationPending(requestId,scope,true))return null;
+    const rows=operations.get(k);
+    return ()=>{
+      if(operations.get(k)!==rows||!rows?.delete(requestId))return;
+      if(!rows.size)operations.delete(k);
+      if(key(profile())===k)emit();
+    };
+  }
   function notify(listener,value){try{listener(value);}catch(_){} }
   function subscribe(listener,options={}){if(typeof listener!=='function')throw new TypeError('Wallet listener must be a function');listeners.add(listener);if(options.immediate!==false)notify(listener,state());return()=>listeners.delete(listener);}
   function emit(){host.dispatchEvent?.(new (host.CustomEvent||root.CustomEvent)('box:crystals',{detail:state()}));for(const listener of [...listeners])notify(listener,state());paint();}
@@ -115,6 +128,6 @@
   host.addEventListener('pageshow',event=>{if(!event.persisted||!pageClosed)return;pageClosed=false;invalidate();if(profile()?.account)refresh().catch(()=>{});});
   if(root!==host)root.addEventListener('pagehide',close);
   host.addEventListener('keydown',event=>{if(!modal)return;if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}else if(event.key==='Tab'){const choices=[modal.input,modal.submit,modal.retry,modal.refresh,modal.close].filter(e=>!e.disabled&&!e.hidden),at=choices.indexOf(doc.activeElement);event.preventDefault();choices[(at+(event.shiftKey?-1:1)+choices.length)%choices.length]?.focus?.();}});
-  const service={capture,accept,refresh,open,close,uuid,subscribe,setOperationPending,get state(){return state();},get snapshot(){return current();},get status(){return pending()||operationPending()?'pending':status;}};
+  const service={capture,accept,refresh,open,close,uuid,subscribe,setOperationPending,reserveOperation,get state(){return state();},get snapshot(){return current();},get status(){return pending()||operationPending()?'pending':status;}};
   host.BoxCrystals=service;root.BoxCrystals=service;
 })(window);

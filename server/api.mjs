@@ -150,7 +150,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
       Object.assign(routes,{'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
-      Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/catalog':['GET']});
+      Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
       Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
       Object.assign(routes,{'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
       Object.assign(routes,{'/api/teams/growth':['GET'],'/api/teams/growth/action':['POST'],'/api/teams/chat':['GET'],'/api/teams/chat/send':['POST'],'/api/teams/chat/read':['POST'],'/api/teams/combat':['GET'],'/api/teams/combat/action':['POST']});
@@ -385,14 +385,15 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/box-crystals/exchange'&&isDeploymentDraining()){
         const error=new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后兑换盒晶');error.retryAfter=30;throw error;
       }
-      if(path==='/api/shop/purchase'&&body.currency==='crystals'&&isDeploymentDraining()){
+      const crystalPurchase=path==='/api/craft/buy'||(path==='/api/shop/purchase'&&body.currency==='crystals');
+      if(crystalPurchase&&isDeploymentDraining()){
         const error=new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后购买盒晶商品');error.retryAfter=30;throw error;
       }
       const write=()=>{
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/handbook/map'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||(path==='/api/shop/purchase'&&body.currency==='crystals')){
+       if(path==='/api/handbook/map'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -439,6 +440,12 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       else if(path==='/api/knowledge/answer'){only(body,['questionId','optionId','requestId']);throttle(`knowledge-answer:${account}`,{limit:60,windowMs:60000});result=store.answerKnowledge(account,body);}
       else if(path==='/api/citizen/birth/claim'){only(body,[]);throttle(`birth-claim:${account}`,{limit:60,windowMs:60000});result=store.claimBirth(account);}
+      else if(path==='/api/craft/buy'){
+        only(body,['recipeId','requestId','currency','price']);
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','请勿附带购买参数');
+        throttle(`craft:${account}`,{limit:60,windowMs:60000});
+        result=store.buyCraftCap(account,body);
+      }
       else if(path==='/api/craft/make'){only(body,['recipeId','requestId']);throttle(`craft:${account}`,{limit:60,windowMs:60000});result=store.craftItem(account,body);}
       else if(path==='/api/mining/action'){throttle(`mining:${account}`,{limit:120,windowMs:60000});result=store.miningAction(account,body);}
       else if(path==='/api/mining/recycle'){throttle(`mining-recycle:${account}`,{limit:60,windowMs:60000});result=store.recycleMinerals(account,body);}

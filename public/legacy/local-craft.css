@@ -38,3 +38,25 @@
 @keyframes craft-paper-scatter{0%{transform:translate(0,0) rotate(0) scale(.4);opacity:0}8%{opacity:1}70%{opacity:1}100%{transform:translate(var(--paper-x),var(--paper-y)) rotate(var(--paper-turn)) scale(1);opacity:0}}
 @keyframes craft-reward-rise{0%{transform:translateY(0);opacity:1}80%{opacity:1}100%{transform:translateY(-91px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.craft-forge-box,.craft-complete-actor,.craft-paper,.craft-received{animation:none}.craft-paper{display:none}.craft-progress-fill{animation:none;transform:scaleX(1)}}
+
+/* The blue balance strip, pink purchase buttons and backpack hammer are part
+   of the original painted panels. Keep the text and hit areas above the art. */
+#backpackPic .inventory-craft{position:absolute;left:0;top:69px;width:45px;height:87px;z-index:637;background:none;border:0;border-radius:9px;cursor:pointer}
+#backpackPic .inventory-craft:hover,#backpackPic .inventory-craft:focus-visible{background:#fff67536;outline:2px solid #ffc536;outline-offset:-3px}
+.craft-balance-label{position:absolute;right:274px;top:29px;padding:5px 6px;border-radius:7px 0 0 7px;color:#fff;font-weight:bold;background:#427db4}
+.craft-crystals{right:157px;width:110px;top:36px;font-weight:700;font-size:14px;color:#214363;font-variant-numeric:tabular-nums}
+.craft-premium-price{left:540px;top:48px;font-size:13px;color:#61390a}
+#craftLayer .craft-premium:not(:disabled),#craftLayer .craft-recharge:not(:disabled){color:#fff;text-shadow:0 1px 2px #9c1851}
+#craftLayer .craft-premium:not(:disabled):hover,#craftLayer .craft-recharge:not(:disabled):hover{color:#fff662;background:#fff2;border-radius:6px}
+#craftLayer .craft-message{left:138px;right:76px;top:59px;font-size:14px;background:#fff1ad;color:#71330b;z-index:4;box-shadow:0 1px 4px #944b1c6b}
+#craftLayer .craft-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#52240059;border-radius:80px 44px 26px 20px;z-index:9}
+#craftLayer .craft-confirm{width:352px;border:5px solid #a75e25;box-shadow:0 5px 0 #733500,0 8px 28px #52230080,inset 0 0 0 3px #fff8c6;background:#ffefbf;color:#5f3912;text-align:center;padding:0 16px 17px;border-radius:19px}
+#craftLayer .craft-confirm h3{margin:0 -12px 13px;border-radius:11px 11px 4px 4px;background:linear-gradient(#ffd355,#ffa828);border-bottom:2px solid #c97b2f;padding:8px;color:#743508;font-size:20px;letter-spacing:.12em}
+#craftLayer .craft-confirm .craft-icon{display:inline-block;vertical-align:middle;position:static;margin:0 12px 0 0}
+#craftLayer .craft-confirm strong{font-size:18px}
+#craftLayer .craft-confirm p{margin:7px 0;font-size:15px}
+#craftLayer .craft-confirm .craft-bill{font-weight:bold;color:#902361}
+#craftLayer .craft-confirm .craft-footnote{font-size:13px;color:#684414}
+#craftLayer .craft-confirm button{font-size:16px;font-weight:bold;margin:7px 8px 0;min-width:93px;padding:6px 12px;border:2px solid #975624;border-radius:10px;box-shadow:0 2px 0 #7c491a;background:linear-gradient(#fffcdf,#ffcf6b);color:#66370d}
+#craftLayer .craft-confirm .craft-submit{background:linear-gradient(#ff7eca,#df256e);color:white;border-color:#ac1f54;box-shadow:0 2px 0 #782149}
+#craftLayer .craft-confirm button:focus-visible{outline:3px solid #2679b9;outline-offset:3px}

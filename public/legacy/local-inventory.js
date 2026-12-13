@@ -368,7 +368,7 @@
 
   function makePicture(row, className) {
     const cfg=row.kind==='caps'||row.kind==='transports'?describeHat(row.id,0):null;
-    if(cfg?.frame){const el=document.createElement('span'),view=document.createElement('span');el.className=className+' inventory-atlas-picture';el.setAttribute('role','img');el.setAttribute('aria-label',row.name);const size=className==='inventory-preview-picture'?100:row.kind==='items'||row.kind==='gems'?50:40,scale=Math.min(size/cfg.frame.width,size/cfg.frame.height);view.className='inventory-atlas-window';Object.assign(view.style,frameStyle(cfg,cfg.frame.width*scale,cfg.frame.height*scale));el.append(view);return el;}
+    if(cfg?.frame&&!LEGACY[row.id]?.src?.startsWith('life/episode2/craft-cap-')){const el=document.createElement('span'),view=document.createElement('span');el.className=className+' inventory-atlas-picture';el.setAttribute('role','img');el.setAttribute('aria-label',row.name);const size=className==='inventory-preview-picture'?100:row.kind==='items'||row.kind==='gems'?50:40,scale=Math.min(size/cfg.frame.width,size/cfg.frame.height);view.className='inventory-atlas-window';Object.assign(view.style,frameStyle(cfg,cfg.frame.width*scale,cfg.frame.height*scale));el.append(view);return el;}
     const src = thumbnail(row);
     const el = document.createElement(src ? 'img' : 'span');
     el.className = className;
@@ -515,6 +515,21 @@
     if (!bag) return api;
     initialized = true;
     bag.classList.add('local-inventory');
+    // The little hammer already drawn on the left cover opens the workshop.
+    if(window.BoxCraft?.open){
+      const hammer=document.createElement('button');
+      hammer.type='button';hammer.className='inventory-craft';
+      hammer.title='公民打造';hammer.setAttribute('aria-label','从背包打开公民打造');
+      hammer.onclick=event=>{
+        event.stopPropagation();
+        window.BoxCraft.open({returnToBag:()=>{
+          if(bag.style.display==='none')$('#backpack')?.click();
+          chooseCategory('caps',document.querySelector('#bpType li'));
+          hammer.focus();
+        }});
+      };
+      bag.append(hammer);
+    }
     const categories = ['caps', 'transports', 'items', 'furniture', 'photos', 'items', 'gems'];
     document.querySelectorAll('#bpType li').forEach((el, index) => {
       el.onclick = () => chooseCategory(categories[index] || 'caps', el);

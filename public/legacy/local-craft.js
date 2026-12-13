@@ -4,6 +4,7 @@
   const PRESENTATION=Object.freeze({crafting:2450,complete:2050,received:1800});
   const EFFECT_ART=Object.freeze({crafting:'craft-forge-box-v2.png',complete:'craft-complete-box-v2.png'});
   let opts={},catalog=null,state=null,layer=null,panel=null,shown=false,busy=false,version=0,viewSerial=0,adopting=false,returnFocus=null,error='',category='caps',pageIndex=0,reward=null,artBatch=null;const tickets=new Map(),seenReceipts=new Set(),rewardTimers=new Set();
+  let quote=null,returnToBag=null,stopWatching=null,loadedRevision=-1;
   const make=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls||'';if(text!==undefined)node.textContent=String(text);return node;};
   const button=(cls,label,fn,text=label)=>{const node=make('button',cls,text);node.type='button';node.setAttribute('aria-label',label);node.addEventListener('click',fn);return node;};
   const profile=()=>root.BoxAPI?.getProfile?.()||{},identity=()=>String(profile().account||'');
@@ -49,29 +50,144 @@
     const schedule=(delay,phase)=>{let timer;timer=root.setTimeout?.(()=>{rewardTimers.delete(timer);if(reward!==animation)return;if(!currentReward(animation)){clearReward();return;}if(phase){animation.phase=phase;renderEffect();}else clearReward();render();},delay);if(timer!==undefined)rewardTimers.add(timer);};
     schedule(PRESENTATION.crafting,'complete');schedule(PRESENTATION.crafting+PRESENTATION.complete,'received');schedule(PRESENTATION.crafting+PRESENTATION.complete+PRESENTATION.received,null);return true;
   }
-  function close(){shown=false;version++;artBatch=null;clearReward();layer?.remove();layer=null;panel=null;busy=false;error='';state=null;pageIndex=0;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
-  function key(event){if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}else if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===panel||document.activeElement===first)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===panel||document.activeElement===last)){event.preventDefault();first?.focus();}}}
-  async function open(){
-    if(shown)return;opts.closePanels?.();opts.stop?.();shown=true;error='';state=null;category='caps';pageIndex=0;clearReward();returnFocus=document.activeElement;layer=make('div','craft-layer');layer.id='craftLayer';panel=make('section','craft-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','公民打造');panel.tabIndex=-1;layer.append(panel);for(const event of ['click','pointerdown','wheel'])layer.addEventListener(event,e=>e.stopPropagation());layer.addEventListener('keydown',key);(opts.container||document.body).append(layer);preloadEffectArt();render();panel.focus();await refresh();
+  function walletService(){
+    const wallet=root.BoxCrystals;
+    return typeof wallet?.reserveOperation==='function'&&typeof wallet?.subscribe==='function'&&typeof wallet?.accept==='function'&&typeof wallet?.open==='function'?wallet:null;
   }
-  async function refresh(){clearReward();busy=false;const token=++version,account=identity(),requestScope=scope();try{
+  function walletAmount(){
+    const wallet=walletService()?.state,amount=wallet?.boxCrystals?.balance;
+    return wallet?.canTrade&&Number.isSafeInteger(amount)&&amount>=0?amount:null;
+  }
+  function exchange(){
+    if(busy||!shown)return;
+    quote=null;clearReward();render();
+    walletService()?.open({owner:panel,onClose:()=>{if(shown)render();}});
+  }
+  function exit(){
+    const onReturn=returnToBag;
+    close();
+    onReturn?.();
+  }
+  function close(){
+    shown=false;version++;artBatch=null;clearReward();returnToBag=null;quote=null;loadedRevision=-1;
+    stopWatching?.();stopWatching=null;
+    if(panel)walletService()?.close?.({owner:panel});
+    layer?.remove();layer=null;panel=null;busy=false;error='';state=null;pageIndex=0;
+    if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;
+  }
+  function key(event){if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(quote){quote=null;render();}else exit();}else if(event.key==='Tab'){const controls=[...(panel.querySelector('.craft-confirm')||panel).querySelectorAll('button:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===panel||document.activeElement===first)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===panel||document.activeElement===last)){event.preventDefault();first?.focus();}}}
+  async function open(options={}){
+    if(shown)return;opts.closePanels?.();opts.stop?.();shown=true;returnToBag=options?.returnToBag||null;error='';state=null;category='caps';pageIndex=0;clearReward();returnFocus=document.activeElement;layer=make('div','craft-layer');layer.id='craftLayer';panel=make('section','craft-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','公民打造');panel.tabIndex=-1;layer.append(panel);for(const event of ['click','pointerdown','wheel'])layer.addEventListener(event,e=>e.stopPropagation());layer.addEventListener('keydown',key);(opts.container||document.body).append(layer);preloadEffectArt();
+    stopWatching=walletService()?.subscribe(()=>{if(shown&&!adopting&&!busy)render();},{immediate:false});
+    render();panel.focus();await refresh();
+  }
+  async function refresh(notice=''){
+    if(!shown||busy)return;
+    clearReward();quote=null;const token=++version,account=identity(),requestScope=scope(),wallet=walletService(),walletScope=wallet?.capture();
+    try{
     if(!catalog)catalog=await root.BoxAPI.request('/api/craft/catalog',{adoptProfile:false});
+    if(!shown||token!==version||requestScope!==scope())return;
     let data;for(let attempt=0;attempt<2;attempt++){data=await root.BoxAPI.request('/api/craft',{adoptProfile:false});if(!shown||version!==token||account!==identity()||scope()!==requestScope)return;if(Number(data.profile?.revision)<Number(profile().revision)){if(attempt===0)continue;throw Error('打造资料已更新，请重新读取');}break;}
-    if(data.craft?.owner?.account!==account||data.profile?.account!==account||responseScope(data.profile)!==requestScope||!Number.isSafeInteger(data.profile.revision)||data.profile.revision<0)throw Error('打造资料未能确认');adopting=true;try{root.BoxAPI.adopt(data.profile);}finally{adopting=false;}state=data.craft;error='';render();
+    if(data.craft?.owner?.account!==account||data.profile?.account!==account||responseScope(data.profile)!==requestScope||!Number.isSafeInteger(data.profile.revision)||data.profile.revision<0)throw Error('打造资料未能确认');adopting=true;
+    try{
+      if(wallet&&data.boxCrystals){
+        if(!wallet.accept(data,walletScope))throw Error('盒晶余额已变化，请重新读取');
+      }else root.BoxAPI.adopt(data.profile);
+    }finally{adopting=false;}
+    if(!shown||token!==version||requestScope!==scope())return;
+    state=data.craft;loadedRevision=data.profile.revision;
+    for(const row of state.recipes)if(row.owned)tickets.delete(account+':buy:'+row.id);
+    error=typeof notice==='string'?notice:'';render();
   }catch(e){if(shown&&version===token){error=e.message||'资料暂时没有载入，请重试';render();}}}
   async function craft(recipe){
-    if(!shown||busy||(reward&&reward.phase!=='received')||!state?.recipes.find(row=>row.id===recipe.id)?.canCraft)return;clearReward();const account=identity(),requestScope=scope(),key=account+':'+recipe.id,beforeState=state,coinsBefore=Number(profile().coins),revisionBefore=Number(profile().revision);
+    if(!shown||busy||quote||(reward&&reward.phase!=='received')||!state?.recipes.find(row=>row.id===recipe.id)?.canCraft)return;clearReward();const account=identity(),requestScope=scope(),key=account+':'+recipe.id,beforeState=state,coinsBefore=Number(profile().coins),revisionBefore=Number(profile().revision);
     let requestId=tickets.get(key);if(!requestId){requestId=root.crypto?.randomUUID?.();if(!requestId){error='请重新打开打造页面';render();return;}tickets.set(key,requestId);}
     busy=true;let reloadAfter=false;const token=++version;render();try{const data=await root.BoxAPI.request('/api/craft/make',{method:'POST',body:{recipeId:recipe.id,requestId},adoptProfile:false});if(!shown||token!==version||identity()!==account||scope()!==requestScope)return;
       if(data.craft?.owner?.account!==account||data.profile?.account!==account||responseScope(data.profile)!==requestScope||!Number.isSafeInteger(data.profile.revision)||data.profile.revision<0||data.requestId!==requestId||data.item?.id!==recipe.id||(data.item.quantity!==undefined&&data.item.quantity!==1)||typeof data.receiptId!=='string'||!data.receiptId)throw Error('打造回执还未确认，请重试核对');
-      const stale=Number(data.profile.revision)<Number(profile().revision);if(stale)reloadAfter=true;else{adopting=true;try{root.BoxAPI.adopt(data.profile);}finally{adopting=false;}state=data.craft;}tickets.delete(key);
+      const stale=Number(data.profile.revision)<Number(profile().revision);if(stale)reloadAfter=true;else{adopting=true;try{root.BoxAPI.adopt(data.profile);}finally{adopting=false;}state=data.craft;loadedRevision=data.profile.revision;}tickets.delete(key);
       if(!stale&&data.replayed!==true&&data.item.quantity===1&&Number(data.profile.revision)>revisionBefore&&received(recipe,data.receiptId,beforeState,coinsBefore))error='';else{seenReceipts.add(account+':'+data.receiptId);error='打造结果已核对，'+recipe.name+'已收入背包';}
     }catch(e){if(shown&&token===version)error=e.message||'打造结果还未确认，请重试';}finally{if(shown&&token===version){busy=false;render();if(reloadAfter)await refresh();}}
   }
+  function confirmPurchase(recipe){
+    if(!shown||busy||category!=='caps'||walletAmount()===null||state?.recipes.find(row=>row.id===recipe.id)?.owned!==false)return;
+    clearReward();error='';quote=recipe;render();
+  }
+  function renderQuote(recipe,view){
+    const mask=make('div','craft-overlay'),card=make('div','craft-confirm');
+    const amount=walletAmount(),price=recipe.crystalPrice,short=amount!==null&&amount<price;
+    const valid=()=>shown&&!busy&&view===viewSerial&&quote===recipe;
+    const cancel=button('craft-cancel','取消购买',()=>{if(valid()){quote=null;render();}},'取消');
+    const submit=button('craft-submit',short?'去兑换':'确认购买',()=>{
+      if(!valid())return;
+      if(short)exchange();else buy(recipe);
+    },short?'去兑换':'购买');
+    submit.disabled=amount===null;
+    card.setAttribute('role','alertdialog');card.setAttribute('aria-label','购买'+recipe.name);card.setAttribute('aria-modal','true');
+    card.append(make('h3','','购买'),recipeImage(recipe),make('strong','',recipe.name+' × 1'),
+      make('p','','花费 '+price+' 盒晶，不消耗盒币和材料。'),
+      make('p','craft-bill',amount===null?'正在核对余额…':short?'当前 '+amount+' 盒晶，还差 '+(price-amount)+' 盒晶。':'当前 '+amount+' 盒晶，购买后剩余 '+(amount-price)+' 盒晶。'),
+      make('p','craft-footnote','直接购买不计入「新的盒帽」打造任务。'));
+    if(state.recipes.filter(row=>!row.owned).length===1)card.append(make('p','craft-footnote','这是最后一件未拥有的成品，如需打造请先保留。'));
+    card.append(cancel,submit);mask.append(card);panel.append(mask);cancel.focus();
+  }
+  function purchaseConfirmed(data,body,account,room){
+    const {receipt:r,profile:p,item,craft,boxCrystals:w}=data||{},safe=n=>Number.isSafeInteger(n)&&n>=0;
+    return p?.account===account&&responseScope(p)===room&&safe(p.revision)&&craft?.owner?.account===account&&Array.isArray(craft.recipes)&&
+      item?.id===body.recipeId&&item.source==='citizenCraft'&&item.price===body.price&&item.quantity===1&&
+      r?.kind==='shopPurchase'&&typeof r.id==='string'&&r.id&&r.requestId===body.requestId&&r.currency==='crystals'&&
+      r.itemId===body.recipeId&&r.crystalsSpent===body.price&&safe(r.balanceBefore)&&safe(r.balanceAfter)&&
+      r.balanceBefore-r.balanceAfter===body.price&&safe(r.walletRevision)&&safe(w?.revision)&&
+      (w.revision===r.walletRevision&&w.balance===r.balanceAfter||data.replayed===true&&w.revision>r.walletRevision)&&
+      (data.replayed===true||craft.recipes.some(row=>row.id===body.recipeId&&row.owned)&&p.inventory?.caps?.some(row=>String(row[0])===body.recipeId));
+  }
+  async function buy(recipe){
+    const wallet=walletService(),amount=walletAmount();
+    if(!wallet||!shown||busy||quote!==recipe||amount===null||amount<recipe.crystalPrice)return;
+    const account=identity(),room=scope(),walletScope=wallet.capture(),key=account+':buy:'+recipe.id;
+    const token=++version,current=()=>shown&&version===token&&scope()===room;
+    busy=true;quote=null;error='正在确认购买…';render();
+    let release,reloadAfter=false;
+    try{
+      const prior=tickets.get(key);
+      if(prior&&prior.price!==recipe.crystalPrice){
+        tickets.delete(key);error='价格有变，请核对背包后再确认新价格。';return;
+      }
+      const body=prior||{recipeId:recipe.id,currency:'crystals',price:recipe.crystalPrice,requestId:wallet.uuid()};
+      release=wallet.reserveOperation(body.requestId,walletScope);
+      if(!release){error='盒晶账号已变化，请重新打开。';return;}
+      tickets.set(key,body);
+      const data=await root.BoxAPI.request('/api/craft/buy',{method:'POST',body:{...body},adoptProfile:false});
+      if(!current())return;
+      if(!purchaseConfirmed(data,body,account,room))throw Error('购买回执无法核对');
+      if(data.profile.revision<profile().revision||!wallet.accept(data,walletScope)){reloadAfter=true;return;}
+      if(!current())return;
+      tickets.delete(key);state=data.craft;loadedRevision=data.profile.revision;
+      error=data.replayed?'已核对原购买记录，没有重复扣费。':recipe.name+' × 1 已收入背包，花费 '+body.price+' 盒晶。';
+    }catch(e){
+      if(!current())return;
+      if(e.status&&e.status<500){
+        tickets.delete(key);error=e.message||'购买未完成。';
+        if(e.code==='BOX_CRYSTAL_SHOP_PRICE_CHANGED')catalog=null;
+        reloadAfter=['ALREADY_OWNED','BOX_CRYSTAL_SHOP_PRICE_CHANGED','BOX_CRYSTAL_INSUFFICIENT'].includes(e.code);
+      }else error=(e.message||'网络中断')+'，请重新确认同一件商品。';
+    }finally{
+      release?.();
+      if(current()){
+        busy=false;
+        if(reloadAfter){const notice=error==='正在确认购买…'?'购买资料已更新，请核对背包和余额。':error;await refresh(notice);}
+        else render();
+      }
+    }
+  }
   function render(){
-    if(!shown||!panel)return;const focus=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();const token=version,view=++viewSerial,presenting=!!reward&&reward.phase!=='received',locked=busy||presenting,displayState=presenting?reward.beforeState:state,displayCoins=presenting?reward.coinsBefore:Number(profile().coins),current=fn=>()=>{if(shown&&token===version&&view===viewSerial&&!locked)fn();};
-    const closeButton=button('craft-close','关闭公民打造',()=>{if(shown&&view===viewSerial)close();},'');panel.append(closeButton);
-    panel.append(make('span','craft-crystals','--'));const recharge=button('craft-recharge','兑换盒晶',()=>{},'兑换盒晶');recharge.disabled=true;recharge.title='暂未开放盒晶兑换';panel.append(recharge);
+    if(!shown||!panel)return;const focus=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();const token=version,view=++viewSerial,presenting=!!reward&&reward.phase!=='received',locked=busy||presenting||!!quote,displayState=presenting?reward.beforeState:state,displayCoins=presenting?reward.coinsBefore:Number(profile().coins),current=fn=>()=>{if(shown&&token===version&&view===viewSerial&&!locked)fn();};
+    const closeButton=button('craft-close','关闭公民打造',()=>{if(shown&&view===viewSerial&&!quote)exit();},'');closeButton.disabled=!!quote;panel.append(closeButton);
+    const wallet=walletService(),amount=walletAmount();
+    const balance=make('span','craft-crystals',amount??'—');
+    balance.setAttribute('aria-label',amount===null?'盒晶余额暂不可用':'当前盒晶：'+amount);
+    const recharge=button('craft-recharge','兑换盒晶',current(exchange));
+    recharge.disabled=locked||!wallet;
+    panel.append(make('span','craft-balance-label','当前盒晶'),balance,recharge);
     for(const [id,label] of [['caps','盒帽'],['furniture','家具']]){const tab=button('craft-tab craft-tab-'+id,label,current(()=>{category=id;pageIndex=0;clearReward();error='';render();}));tab.setAttribute('aria-pressed',String(category===id));tab.disabled=locked;panel.append(tab);}
     const pageSize=catalog?.rules?.pageSize||4,available=catalog&&displayState?catalog.recipes.filter(recipe=>!displayState.recipes.find(item=>item.id===recipe.id)?.owned):[],pageCount=Math.max(1,Math.ceil(available.length/pageSize));pageIndex=Math.max(0,Math.min(pageIndex,pageCount-1));
     if(!catalog||!displayState){panel.append(make('p','craft-loading',error||'正在读取打造配方…'));if(error)panel.append(button('craft-retry','重新读取打造资料',refresh,'重新读取'));}
@@ -82,14 +198,19 @@
       const materials=make('div','craft-materials');for(const material of recipe.materials){const slot=make('div','craft-material'),amount=Number(displayState.materials[material.id])||0,count=make('div','craft-material-count');slot.dataset.enough=String(amount>=material.quantity);count.append(make('span','craft-material-owned',amount),make('span','craft-material-required',' / '+material.quantity));slot.append(materialImage(material),make('b','',material.name),count);materials.append(slot);}row.append(materials);
       const cost=make('div','craft-cost');cost.dataset.enough=String(displayCoins>=recipe.coins);cost.append(image(7),make('b','','金币'),make('span','',recipe.coins));row.append(cost);
       const status=displayState.recipes.find(item=>item.id===recipe.id),makeButton=button('craft-make','打造'+recipe.name,current(()=>craft(recipe)),status?.owned?'已拥有':'打造');makeButton.disabled=locked||!status?.canCraft;row.append(makeButton);
-      const premium=button('craft-premium','购买'+recipe.name+'需'+recipe.crystalPrice+'盒晶',()=>{},'购买');premium.disabled=true;premium.title='暂未开放盒晶购买';row.append(make('span','craft-premium-price',recipe.crystalPrice),premium);panel.append(row);
+      const premium=button('craft-premium','购买'+recipe.name+'需'+recipe.crystalPrice+'盒晶',current(()=>confirmPurchase(recipe)),'购买');
+      premium.disabled=locked||!catalog.rules.crystalPurchasing||amount===null||status?.owned!==false;
+      premium.title='花费 '+recipe.crystalPrice+' 盒晶直接购买，不消耗材料';
+      row.append(make('span','craft-premium-price',recipe.crystalPrice),premium);panel.append(row);
     }
     const pages=make('div','craft-pages'),previous=button('craft-prev','上一页配方',current(()=>{pageIndex--;clearReward();render();}),''),next=button('craft-next','下一页配方',current(()=>{pageIndex++;clearReward();render();}),'');previous.disabled=locked||category!=='caps'||!displayState||pageIndex===0;next.disabled=locked||category!=='caps'||!displayState||pageIndex+1>=pageCount;pages.append(previous,make('span','',(pageIndex+1)+' / '+(catalog?.rules?.sourcePages||4)),next);panel.append(pages);
+    if(quote){renderQuote(quote,view);return;}
     if(error&&catalog&&state){const message=make('p','craft-message',error);message.setAttribute('role','status');panel.append(message);}const focusControl=[...panel.querySelectorAll('button:not(:disabled)')].find(node=>node.getAttribute('aria-label')===focus);if(focusControl)focusControl.focus();else if(focus)panel.focus();
   }
   function init(options={}){opts={...opts,...options};if(!init.ready){init.ready=true;let account=identity(),room=scope();root.addEventListener('box:profile',()=>{const next=scope();if(identity()!==account){account=identity();room=next;tickets.clear();close();}else if(next!==room){room=next;close();}else if(shown&&!busy&&!adopting){
       // The craft HTTP response and its websocket profile echo can arrive in either order.
-      if(reward&&Number.isSafeInteger(profile().revision)&&Number(profile().revision)<=reward.revision)return;refresh();
+      if(Number.isSafeInteger(profile().revision)&&profile().revision<=loadedRevision)return;
+      refresh();
     }});root.addEventListener('box:logout',()=>{tickets.clear();close();});root.addEventListener('box:scenechanged',()=>{room=scope();close();});root.addEventListener('pagehide',close);document.addEventListener?.('visibilitychange',()=>{if(document.hidden)close();});}return root.BoxCraft;}
   root.BoxCraft={init,open,close,refresh,handleHotspot(id){if(id!=='craft'&&id!=='citizenCraft')return false;open();return true;},get visible(){return shown;}};
 })(window);

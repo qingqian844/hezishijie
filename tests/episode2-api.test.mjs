@@ -24,11 +24,11 @@ async function fixture(t,{rateLimits=false}={}){
  t.after(async()=>{await new Promise(done=>server.close(done));store.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
  return {store,user,request,inspect,seed,snapshot,answerFor,friends,advance:ms=>time+=ms};
 }
-const writes=[['/api/knowledge/answer',{questionId:randomUUID(),optionId:'A',requestId:randomUUID()}],['/api/craft/make',{recipeId:'10276',requestId:randomUUID()}],['/api/citizen/birth/claim',{}]];
+const writes=[['/api/knowledge/answer',{questionId:randomUUID(),optionId:'A',requestId:randomUUID()}],['/api/craft/buy',{recipeId:'10276',requestId:randomUUID(),price:39,currency:'crystals'}],['/api/craft/make',{recipeId:'10276',requestId:randomUUID()}],['/api/citizen/birth/claim',{}]];
 test('episode 2 private reads/writes require valid real Cookies and craft source catalog is public',async t=>{
  const x=await fixture(t);for(const path of ['/api/knowledge','/api/citizen/birth','/api/craft','/api/home/visitors']){assert.equal((await x.request(null,path)).status,401);assert.equal((await x.request({cookie:'box_session=invalid'},path)).status,401);}for(const [path,body] of writes)assert.equal((await x.request(null,path,{method:'POST',body})).status,401);
  assert.equal((await x.request({cookie:'box_session=invalid'},'/api/citizen/birth/claim',{method:'POST',body:{}})).status,401);
- const catalog=await x.request(null,'/api/craft/catalog');assert.equal(catalog.status,200);assert.equal(catalog.body.recipes.length,5);assert.equal(catalog.body.recipes[0].coins,100);assert.equal(catalog.body.recipes[4].id,'10311');assert.equal(catalog.body.recipes[4].coins,200);assert.equal(catalog.body.rules.crystalPurchasing,false);assert.equal(catalog.body.rules.reconstructed,true);
+ const catalog=await x.request(null,'/api/craft/catalog');assert.equal(catalog.status,200);assert.equal(catalog.body.recipes.length,5);assert.equal(catalog.body.recipes[0].coins,100);assert.equal(catalog.body.recipes[4].id,'10311');assert.equal(catalog.body.recipes[4].coins,200);assert.equal(catalog.body.rules.crystalPurchasing,true);assert.equal(catalog.body.rules.reconstructed,true);
 });
 test('new route methods advertise exact Allow and cannot create attempts receipts or visits',async t=>{
  const x=await fixture(t),a=x.user(),before=x.snapshot();for(const path of ['/api/knowledge','/api/citizen/birth','/api/craft','/api/craft/catalog','/api/home/visitors']){const r=await x.request(a,path,{method:'POST',body:{}});assert.equal(r.status,405,path);assert.equal(r.allow,'GET');}for(const [path] of writes){const r=await x.request(a,path);assert.equal(r.status,405,path);assert.equal(r.allow,'POST');}assert.equal(x.snapshot(),before);

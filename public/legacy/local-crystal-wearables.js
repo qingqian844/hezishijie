@@ -15,6 +15,11 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
   // [frame width, frame height, local y of the brow contact].
   const strips=Object.freeze({
     rookie:[62,61,31],
+    '10277':[78,69,41],
+    '10276':[68,72,51],
+    '10278':[96,92,55],
+    '10310':[68,70,35],
+    '10311':[86,71,34],
     '10016':[97,65,37],
     '10017':[88,62,39],
     '10051':[88,78,51],
@@ -56,7 +61,7 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
       const [cx,cy]=shoulders[dir];
       // Closed masks have a chin band: put its inner edge below the eyes
       // (y=40–47), rather than covering them with a shoulder-height strap.
-      const chin={'10053':24,'10168':20,'10161':20,'10246':20};
+      const chin={'10310':24,'10311':24,'10278':21,'10053':24,'10168':20,'10161':20,'10246':20};
       const contact=Object.hasOwn(chin,id)?chin[id]+(dir===0||dir===4?0:1.3):
         cy+(id==='10206'?5:id==='10105'?2:id==='rookie'?12:8);
       const shape={id,src:image(id),width,height,frame,left:cx-width/2,top:contact-anchorY,mirror:dir>4,
@@ -98,6 +103,12 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
   }
   const descriptions={
     rookie:'完成换场景练习后得到的新手专属盒帽。',
+    '10276':'黑色的墨水瓶子。',
+    '10277':'上厕所不用愁了。',
+    '10278':'我是红兔兔！',
+    '10310':'脏兮兮的手快拿开，牛皮纸帽最爱干净啦！',
+    '10311':'毒气跟臭屁，再也不怕你们了！',
+    '10180':'不死光年图书系列主角“胖丁”最爱的帽子。',
     '10050':'快乐糖果棒，请让爱在手里传递！',
     '10022':'雪白、柔软的玉兔。',
     '10121':'花开一朵，女生最爱。',
