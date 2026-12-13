@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+ <title>泡泡糖</title>
+ <defs>
+  <linearGradient id="wrap" x2="0" y2="1"><stop stop-color="#fff8ac"/><stop offset=".3" stop-color="#ffbd25"/><stop offset=".75" stop-color="#f89920"/><stop offset="1" stop-color="#ffcd30"/></linearGradient>
+ </defs>
+ <ellipse cx="48" cy="76" rx="31" ry="5" fill="#613518" opacity=".14"/>
+ <g transform="rotate(-30 48 48)" stroke="#633416" stroke-width="3.5" stroke-linejoin="round">
+  <path d="M14 33 6 37l4 5-3 5 3 5-4 7 13 2h62l8-2-4-6 3-5-3-5 4-6-12-4Z" fill="#ffab28"/>
+  <rect x="14" y="32" width="67" height="32" rx="5" fill="url(#wrap)"/>
+  <path d="M23 34v28m50-28v28" stroke="#a83323" stroke-width="5"/>
+  <path d="M30 37h38" stroke="#fff8ce" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="49" cy="49" r="10" fill="#f94976" stroke="#a63b2a" stroke-width="2"/>
+  <circle cx="57" cy="45" r="6" fill="#ff99ae" stroke="#fff3c7" stroke-width="2"/>
+  <path d="M44 48q0-4 5-4" fill="none" stroke="#fff7d5" stroke-width="3" stroke-linecap="round"/>
+ </g>
+</svg>

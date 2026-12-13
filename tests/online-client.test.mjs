@@ -175,3 +175,64 @@ test('friend controls are delivered between rooms; outdated denied-visit replies
   socket.receive({type:'error',code:'visit',message:'旧的拒绝',requested:{server:1,scene:'home',owner:'1003'}});assert.equal(controls.length,2);
   socket.receive({type:'visit-revoked',owner:'1002',message:'好友关系已变化'});assert.equal(controls.at(-1).type,'visit-revoked');assert.equal(e.api.ready,false);e.api.close();
 });
+
+function sceneSyncHarness(){
+  const e=environment(),pending=[],adopted=[];
+  let saved={...e.context.BoxGame.profile,scene:'coffee',visitOwner:'',revision:10,coins:3000,bankCoins:0,inventory:{},outfit:{}};
+  e.context.AbortController=AbortController;
+  e.context.BoxAPI={
+    getProfile:()=>saved,
+    request(url,options){return new Promise((resolve,reject)=>pending.push({url,options,resolve,reject}));},
+    adopt(p){saved=p;adopted.push(p);e.handlers.get('box:profile')({detail:p});return saved;}
+  };
+  const socket=e.connected();
+  function go(scene,owner=''){
+    e.context.BoxScenes.current=scene;e.context.BoxSocial={ownerForScene:()=>owner};
+    e.handlers.get('box:scenechanged')();
+  }
+  function confirm(scene,owner=''){
+    socket.receive({type:'presence',self:{account:'1001',server:1,scene,owner,x:512,y:400,direction:5},players:[]});
+  }
+  return {...e,go,confirm,adopted,pending,get saved(){return saved;}};
+}
+test('the first bag or ATM read after a handbook jump shares one canonical room read and never fabricates a visit',async()=>{
+  const e=sceneSyncHarness();
+  try{
+    assert.equal(e.pending.length,0,'unchanged initial profile needs no read');
+    e.go('mushroom1','1001');
+    const bag=e.api.ensureSceneProfile({isCurrent:()=>true});
+    assert.equal(e.pending.length,0);assert.equal(e.saved.scene,'coffee');
+    e.confirm('mushroom1','1002');assert.equal(e.pending.length,0);
+    e.confirm('mushroom1','1001');
+    const atm=e.api.ensureSceneProfile();
+    assert.equal(e.pending.length,1);
+    const [r]=e.pending;assert.equal(r.url,'/api/session');assert.equal(r.options.adoptProfile,false);
+    r.resolve({profile:{...e.saved,scene:'mushroom1',visitOwner:'1001',revision:11}});
+    assert.equal((await bag).visitOwner,'1001');assert.equal((await atm).scene,'mushroom1');
+    assert.equal(e.adopted.length,1);assert.equal(e.saved.revision,11);
+    e.go('mushroom1','1002');e.confirm('mushroom1','1002');
+    assert.equal(e.pending.length,2,'a second owner is another room even at the same address');
+    e.pending[1].resolve({profile:{...e.saved,visitOwner:'1002',revision:12}});
+    await new Promise(r=>setImmediate(r));
+    assert.equal(e.saved.visitOwner,'1002');assert.equal(e.adopted.length,2);
+  }finally{e.api.close();}
+});
+test('a late visit, a mismatched owner, and a stale revision cannot change a newer scene or wallet',async()=>{
+  const e=sceneSyncHarness();
+  try{
+    const flush=()=>new Promise(r=>setImmediate(r));
+    e.go('mushroom1','1001');e.confirm('mushroom1','1001');
+    const old=e.pending[0];e.go('farm','1002');e.confirm('farm','1002');
+    assert.equal(old.options.signal.aborted,true);
+    old.resolve({profile:{...e.saved,scene:'mushroom1',visitOwner:'1001',coins:4,revision:21}});
+    e.pending[1].resolve({profile:{...e.saved,scene:'farm',visitOwner:'1001',coins:5,revision:22}});
+    await flush();assert.equal(e.adopted.length,0);
+    const retry=e.api.ensureSceneProfile();
+    e.pending.at(-1).resolve({profile:{...e.saved,scene:'farm',visitOwner:'1002',coins:1,revision:9}});
+    await assert.rejects(retry,/场景资料/);assert.equal(e.saved.coins,3000);
+    e.go('1');e.confirm('1');const last=e.pending.at(-1);e.api.close();
+    assert.equal(last.options.signal.aborted,true);
+    last.resolve({profile:{...e.saved,scene:'1',coins:9000,revision:33}});
+    await flush();assert.equal(e.adopted.length,0);
+  }finally{e.api.close();}
+});

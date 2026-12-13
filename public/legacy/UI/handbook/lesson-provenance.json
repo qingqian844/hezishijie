@@ -16,8 +16,13 @@
   "directory": "Five newcomer cards retained. Four additional tutorials are news/shop/inventory/help.",
   "originalBinary": "PlayHeziModule loads missing playBook_wwj.swf; no dedicated handbook or lesson artwork found in the locally exported native GUI or all 144 collection manifest items.",
   "sourceManifest": "work/knowledge-collection-all.json",
-  "practice": "Page-only lesson state. No API, localStorage, wallet, owned inventory, missions or original completion reward mutation. Sample 100-to-80 waterball purchase is confined to tutorial.",
-  "reusedBackdrop": "/map/1.jpg is current project backdrop, not a newly recovered exact tutorial asset. /legacy/canvas/mall/mall.jpg is existing mall shell with a different native layout version; 2x3 demo goods are DOM overlay.",
+  "practice": "The demonstration 100-to-80 waterball purchase is isolated. Episode 1 01:16-01:42 and 13:33-14:30: five one-time rewards and completion stamps now persist on the server.",
+  "reusedBackdrop": "Uses the project's station, city west and mall shell. Rebuilt the 3x3 training catalog and kept the live shop separate.",
+  "recordedPanels": {
+    "source": "Episode 1 gameplay supplied by the project owner, 496x304, game art only",
+    "posters": "281x142 @ 170,56. At 873.22s room, 873.74s spirits, 874.10s garage, 875.00s yinwei. Titles and routing are local.",
+    "showcase": "Two tutorial-only thumbnails at 835.01s: grandma 34x32 @ 382,105, suit 32x31 @ 144,162"
+  },
   "files": [
     {
       "path": "farm-promo-v1.png",
@@ -77,10 +82,10 @@
     },
     {
       "path": "lesson-avatar-native.svg",
-      "sha256": "9526cf01d39588fd737fae601a1bef0b8a5234befc18a02d75b42185190c87ef",
+      "sha256": "c4d7ed332bf8f76304b05c1e1b97554a2928e3fba9663fe99d0eccbcfa61624b",
       "kind": "native-svg-wrapper",
       "source": "public/legacy/avatar-directions.json[3]",
-      "modification": "Wrap unchanged native direction SVG in a 66x88 viewBox; no account/profile art used."
+      "modification": "Keep only the idle body and idle spring from direction 3. A standalone SVG image cannot inherit the world CSS that normally hides all 34 walk layers."
     }
   ]
 }

@@ -462,7 +462,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/spirits/starter'){only(body,['id']);result=store.chooseStarterSpirit(account,body.id);}
       else if(path==='/api/station'){only(body,['server']);result={profile:store.savePosition(account,{server:body.server})};}
       else if(path==='/api/handbook/practice'){
-        only(body,['lesson']);throttle('handbook-practice:'+account,{limit:30,windowMs:60000});
+        only(body,['lesson','action','ticket','target']);throttle('handbook-practice:'+account,{limit:30,windowMs:60000});
         result=store.handbookPractice(account,body,{sessionId:session.sessionId});
       }
       else if(path==='/api/handbook/map'){

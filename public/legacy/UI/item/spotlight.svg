@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+ <title>聚光灯</title>
+ <defs>
+  <linearGradient id="side" x2=".83" y2="1"><stop stop-color="#84d5b2"/><stop offset=".45" stop-color="#45846d"/><stop offset="1" stop-color="#1c3343"/></linearGradient>
+  <radialGradient id="beam" cx=".3" cy=".3"><stop stop-color="#ffffed"/><stop offset=".68" stop-color="#fff06e"/><stop offset="1" stop-color="#ffa623"/></radialGradient>
+ </defs>
+ <ellipse cx="47" cy="83" rx="32" ry="6" fill="#613518" opacity=".16"/>
+ <g stroke-linejoin="round" stroke-linecap="round" stroke-width="3.5" stroke="#392f2b">
+  <path d="M18 28 58 12l22 17v34L41 83 18 63Z" fill="url(#side)"/>
+  <path d="m18 28 23 19v35L18 63Z" fill="#3fa180"/>
+  <path d="M18 28 58 12l22 17-39 18Z" fill="#a8d8a0"/>
+  <path d="m26 22 24 19v32l5-3V38L30 19Zm13-6 24 19v32l5-3V32L43 13Zm14-5 24 18v31l5-3V26L57 7Z" fill="#44735e"/>
+  <path d="M18 29 39 46v28L18 58Z" fill="url(#beam)"/>
+  <path d="m17 29-4-15 22 14 5 18ZM11 34l7 5v17l-8 3Zm7 27-7 6 18 13 9-5Zm21-16 8-8v25l-8 9Z" fill="#60b997"/>
+  <path d="m56 48 9-4v10l-9 4Z" fill="#ffd638" stroke-width="2.5"/>
+  <path d="m23 40 9 7m13-27 12 9" fill="none" stroke="#fffed8" stroke-width="3"/>
+ </g>
+</svg>

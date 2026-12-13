@@ -46,6 +46,17 @@
   function sceneSyncScope(){return {api:root.BoxAPI,socket,generation,roomGeneration,account:ownAccount(),server:desired.server,scene:desired.scene,owner:desired.owner,teamId:desired.scene==='tang'?desired.teamId??null:null};}
   function syncProfileFits(p,scope){return completeSceneProfile(p)&&p.account===scope.account&&p.server===scope.server&&p.scene===scope.scene&&profileOwner(p)===scope.owner&&(scope.scene!=='tang'||p.visitTeamId===scope.teamId);}
   function sceneSyncError(){return Error('场景资料尚未确认，请稍后重新打开ATM。');}
+  // Scene artwork commits first. Only after an authenticated presence can
+  // we read back the location. Reuse the ATM read, including its revision
+  // floor and cancellation, rather than overwriting scene/owner locally.
+  function syncAfterJoin(){
+    const s=sceneSyncScope();
+    if(!s.api?.getProfile||typeof s.api.request!=='function'||typeof s.api.adopt!=='function'||
+        syncProfileFits(s.api.getProfile(),s))return;
+    // A failed refresh leaves the last confirmed profile intact. Consumers
+    // requiring a current scope (ATM, backpack) can explicitly retry.
+    ensureSceneProfile().catch(()=>{});
+  }
   function sceneSyncCurrent(slot){
     const s=slot.scope,p=s.api?.getProfile?.();
     if(sceneSync!==slot||!started||s.api!==root.BoxAPI||s.socket!==socket||s.generation!==generation||s.roomGeneration!==roomGeneration||String(profile?.account)!==s.account||ownAccount()!==s.account||p?.server!==s.server||String(sceneNow())!==s.scene||desired.server!==s.server||desired.scene!==s.scene||desired.owner!==s.owner||(desired.scene==='tang'?desired.teamId??null:null)!==s.teamId||desiredOwner(s.scene)!==s.owner||(s.scene==='tang'?(root.BoxTeams?.room?.teamId??null)!==s.teamId:false))return false;
@@ -303,7 +314,8 @@
       if(!packet.self||packet.self.account!==undefined&&String(packet.self.account)!==String(profile?.account)||!matchingRoom(packet.self))return;
       const players=(packet.players||[]).filter(p=>matchingRoom(p)),present=new Set(players.map(p=>String(p.account)));
       for(const account of peers.keys())if(!present.has(account))removePeer(account);
-      joined=true;retries=0;status(moderationNotice());root.BoxSocial?.acceptPresence?.(packet.self);selfPosition(packet.self,packet.serverTime);for(const p of players)ensurePeer(p,packet.serverTime);wakeSceneSync();return;
+      joined=true;retries=0;status(moderationNotice());root.BoxSocial?.acceptPresence?.(packet.self);selfPosition(packet.self,packet.serverTime);for(const p of players)ensurePeer(p,packet.serverTime);
+      wakeSceneSync();syncAfterJoin();return;
     }
     if(packet.type==='error'){
       const wait=movementWaiters.get(packet.requestId);if(wait){movementWaiters.delete(packet.requestId);clearLater(wait.timer);wait.resolve(false);}

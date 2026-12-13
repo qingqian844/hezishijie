@@ -84,6 +84,13 @@ async function setup({ standalone = false, noSwal = false, childSwal = false, re
     assert.match(mallHTML, /id='atmWrap'[^>]*><iframe id='atmFrame'/, 'fixture uses the actual nested holder markup');
     mallProfile = hostProfile; mall = events({ location: { origin, href: origin + '/legacy/canvas/mall/mall.html?entry=normal' } });
     mall.parent = standaloneMall ? mall : root;
+    // An embedded mall reads the host API, not its standalone frame copy.
+    if (nested) root.BoxAPI.adopt = value => {
+      if (!value?.account || (value.account === hostProfile.account && Number.isInteger(hostProfile.revision) &&
+          (!Number.isInteger(value.revision) || value.revision < hostProfile.revision))) return hostProfile;
+      hostAdopt(value);
+      return hostProfile;
+    };
     const mallElement = node(), coinNode = node(); mallElement.isConnected = true; mallWrap = node(); mallWrap.isConnected = true;
     mallWrap.style.display = 'none'; mallWrap.parentNode = mallWrap.parentElement = mallElement; mallElement.children.push(mallWrap);
     const hot = node(); mallElement.children.push(hot); hot.parentNode = hot.parentElement = mallElement;
@@ -311,6 +318,9 @@ test('actual mall nested caller initializes, deposits and closes only its inner 
   (await e.startDeposit()).resolve({ profile: e.saved() }); await flush();
   assert.equal(e.dialogs.length, 1); assert.equal(e.dialogs[0].target, e.authHost); assert.notEqual(e.dialogs[0].target, e.mall);
   assert.equal(e.mall.BoxMallStore.read().coins, 90, 'actual mall compatibility store receives the entire confirmed profile');
+  assert.equal(e.mall.BoxMallStore.read(), e.root.BoxAPI.getProfile());
+  assert.equal(e.hostProfile.bankCoins, 660);
+  assert.equal(String(e.mall.document.querySelectorAll('#coin,.coin')[0].textContent), '90');
   e.dialogs[0].resolve('atm-deposit-known'); await flush();
   assert.equal(e.closes, 1); assert.equal(e.rootCloses, 0); assert.equal(e.mallWrap.style.display, 'none'); assert.equal(e.frame.getAttribute('src'), '');
   assert.equal(e.rootFrame.isConnected, true); assert.equal(e.game2.contains(e.rootFrame), true, 'the outer mall remains open');

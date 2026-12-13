@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../public/legacy/local-inventory.js'), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
-function setup(inventory = {}, outfit = {hat:'default'},quickWear = false) {
+function setup(inventory = {}, outfit = {hat:'default'},quickWear = false, hooks={}) {
   class Element {
     constructor(tag = 'div') {
       this.tagName = tag; this.children = []; this.attributes = {}; this.dataset = {}; this.style = {};
@@ -29,14 +29,14 @@ function setup(inventory = {}, outfit = {hat:'default'},quickWear = false) {
   const categoryNames = ['盒帽','交通工具','衣服','家具','照相机','道具','宝石'];
   const categories = categoryNames.map(title => Object.assign(new Element('li'), {title}));
   const tabs = ['all','vip','normal'].map(filter => Object.assign(new Element('button'), {dataset:{filter}}));
-  const state = {inventory, outfit, coins:218};
+  const state = {inventory, outfit, coins:218,account:hooks.account,server:hooks.server};
   const prompts = [], responses = [], requests = [];
   const document = {
     querySelector:selector => nodes.get(selector) || null,
     querySelectorAll:selector => selector === '#bpType li' ? categories : selector === '#backpackPic .bag-tab' ? tabs : [],
     createElement:tag => new Element(tag), head:new Element()
   };
-  const context = {document, console, queueMicrotask, addEventListener(){}, CAP_PACKS:{snailcar:{dirs:{0:{f:'1.png'}},sfoot:0,sbody:0}},
+  const context = {document, console, queueMicrotask, BoxOnline:hooks.BoxOnline, BoxCrystals:hooks.BoxCrystals, addEventListener(){}, CAP_PACKS:{snailcar:{dirs:{0:{f:'1.png'}},sfoot:0,sbody:0}},
     swal(config) { prompts.push(config); return Promise.resolve(responses.shift() ?? false); },
     top:{location:{replace(){}}}
   };
@@ -132,4 +132,38 @@ test('episode 2 quick-wear: newest first, no confirmation or optimistic ownershi
  bag.hidden=false;list.children[0].click();await settle();assert.equal(e.requests[1].id,'default');
  e.state.outfit.hat='default';e.requests[1].resolve(true);await settle();
  assert.equal(list.children[0].getAttribute('aria-pressed'),'false');assert.equal(e.prompts.length,0);
+});
+
+test('the five lesson prizes share the existing alchemy stacks, thumbnails and prop tab, not hat counts',async()=>{
+  const items=['qingteng','bianbiandou','spotlight','bubblegum','feather'].map(id=>[id,id,3,10]);
+  items.push(['百变豆','bianbiandou',3,4],['流星羽毛','feather',3]);
+  const original=JSON.stringify(items),e=setup({items});await settle();e.categories[5].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['10','14','10','10','11']);
+  for(const slot of slots)assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',slot.children[0].src)));
+  assert.equal(JSON.stringify(items),original);
+});
+
+test('a bag opened while switching rooms defers its wallet request until the server scene is confirmed',async()=>{
+  let resume;const held=new Promise(r=>{resume=r;});
+  const calls=[],e=setup({},undefined,false,{
+    account:'1000001',server:1,
+    BoxOnline:{ensureSceneProfile(options){calls.push(options);return held;}},
+    BoxCrystals:{async refresh(options){calls.push(options);}}
+  });
+  await settle();assert.equal(calls.length,1);assert.equal(calls[0].isCurrent(),true);
+  resume();await settle();assert.equal(calls.length,2);assert.equal(calls[1].isCurrent(),true);
+  e.nodes.get('#backpackPic').style.display='none';assert.equal(calls[1].isCurrent(),false);
+});
+test('a room confirmation cannot query a closed bag or a different wallet',async()=>{
+  for(const leave of [e=>e.nodes.get('#backpackPic').hidden=true,e=>e.state.account='1000022',e=>e.state.server=2]){
+    let resume;const held=new Promise(r=>{resume=r;});
+    const calls=[],e=setup({},undefined,false,{
+      account:'1000001',server:1,
+      BoxOnline:{ensureSceneProfile(options){calls.push(options);return held;}},
+      BoxCrystals:{async refresh(){calls.push('unexpected read');}}
+    });
+    await settle();assert.equal(calls.length,1);leave(e);
+    resume();await settle();assert.equal(calls.length,1);assert.equal(calls[0].isCurrent(),false);
+  }
 });

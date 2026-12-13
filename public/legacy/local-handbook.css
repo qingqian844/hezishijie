@@ -63,3 +63,67 @@
 .hb-training .handbook-status:not(:empty){z-index:25;left:178px;right:152px;bottom:52px;border-radius:13px;padding:9px;background:#fff2ca;font-size:17px}
 @keyframes hb-bob{to{translate:0 -8px}}
 @media(prefers-reduced-motion:reduce){.hb-coach .hb-intro-open::after,.hb-town::before,.lesson-target-map::before{animation:none}}
+
+/* 第一集 13:33–14:35 · 其余四项引导及手册内页 */
+.handbook-farm-place.hb-place{left:14px;top:20px;line-height:1.1;min-width:194px;min-height:63px;padding:9px 25px;
+  background:linear-gradient(172deg,#ffae22,#f66413 58%,#ea4010);border-radius:6px 29px 4px 5px;
+  box-shadow:0 4px 2px #9f402264;color:#fffef6;transform:rotate(-3deg);font-weight:900;font-size:22px}
+.hb-wardrobe-links{position:absolute;top:401px;left:45px;width:188px;display:grid;gap:12px}
+.hb-wardrobe-shortcut,.hb-help-center,.hb-help-target{border:2px solid #2478a8;border-radius:15px;box-shadow:0 2px #124983;
+  color:white;background:linear-gradient(#69c5eb,#35a3db 45%,#1083c4 51%,#0676b7);font-size:17px!important;
+  font-weight:700!important;padding:6px 15px;text-shadow:1px 1px 1px #175179}
+.hb-wardrobe-shortcut:hover,.hb-help-center:hover,.hb-help-target:hover{filter:brightness(1.14)}
+.hb-help-center,.hb-help-target{position:absolute;left:814px;top:30px;padding:4px 14px;line-height:22px}
+.hb-help-target{z-index:13}.hb-help-tip.handbook-lesson-hint{z-index:14;left:496px;top:148px}
+.hb-training .handbook-lesson-target::after,.hb-bag-close::after,.hb-waterball .handbook-demo-buy::before{content:"";position:absolute;
+  width:45px;height:34px;top:calc(50% - 17px);left:calc(100% + 14px);background:linear-gradient(#ff9622,#ef2912);
+  clip-path:polygon(0 50%,55% 0,55% 26%,100% 26%,100% 74%,55% 74%,55% 100%);pointer-events:none}
+.hb-training .lesson-target-map::after{content:none}
+.hb-training .lesson-target-news{left:15px;top:15px}.hb-tip-news.handbook-lesson-hint{left:132px;top:62px}
+.hb-training .lesson-target-shop{left:924px;top:14px}.hb-tip-shop.handbook-lesson-hint{left:552px;top:94px}
+.hb-training .lesson-target-shop::after,.hb-waterball .handbook-demo-buy::before{left:auto;right:calc(100% + 8px);rotate:180deg}
+.hb-training .lesson-target-inventory{left:627px;bottom:20px}.hb-tip-inventory.handbook-lesson-hint{top:443px;left:593px}
+.hb-training .lesson-target-help{left:128px;top:18px}.hb-tip-help.handbook-lesson-hint{left:200px;top:112px}
+.hb-training .handbook-lesson-exit{top:auto;bottom:26px;right:30px}
+.hb-training .handbook-lesson-mode{font-size:15px;bottom:13px;pointer-events:none}
+.hb-training .handbook-lesson-copy{font-size:22px;line-height:1.55}
+.hb-training .handbook-lesson-complete{left:220px;width:584px;top:224px}
+.hb-training .handbook-lesson-complete p{font-size:16px;color:#81562e}
+.hb-training .handbook-lesson-complete h2{font-size:35px;color:#ffbf41;-webkit-text-stroke:4px #ab3910}
+.hb-training .handbook-demo-news .handbook-demo-notice{width:455px;line-height:21px;text-align:left;margin-left:18px}
+.hb-training .handbook-demo-news h2{margin-top:6px}
+.hb-training .handbook-demo-go{background:linear-gradient(#9ee9ff,#2ebadf);border-color:#09648f;color:#074d7d;bottom:32px;right:45px}
+.hb-training .handbook-demo-goods{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,98px);gap:8px;padding:7px;top:102px}
+.hb-training .handbook-demo-product{padding:10px 0 0 67px;background:linear-gradient(#f8e7dc,#ffe8d8)}
+.hb-training .handbook-demo-product strong{font-size:16px;white-space:nowrap}
+.hb-training .handbook-demo-product>span:not(.handbook-demo-product-icon){margin-top:3px;font-size:14px;color:#8c4518}
+.hb-training .handbook-demo-product .hb-gem-price{color:#ab349a!important}
+.hb-training .handbook-demo-product .handbook-demo-product-icon{left:5px;top:13px;width:57px!important;height:60px!important;
+  border-radius:5px;object-fit:contain;background-color:white;margin:0}
+.hb-atlas{background-image:url('canvas/mall/assets/wear/community/preview-page05-v1.png');background-size:300% 300%}
+.hb-atlas-0{background-position:0 0}.hb-atlas-1{background-position:50% 0}.hb-atlas-2{background-position:100% 0}.hb-atlas-3{background-position:0 50%}
+.hb-training .handbook-demo-buy{right:8px;bottom:5px;line-height:23px;font-weight:bold!important;background:#e57804}
+.hb-training .handbook-demo-buy:disabled{cursor:default;opacity:.65}
+.hb-waterball .handbook-demo-buy{z-index:1}
+.hb-training .handbook-demo-buy:disabled.handbook-focus-ring{box-shadow:none!important}
+.hb-waterball .handbook-demo-buy:disabled::before{display:none}
+.hb-shop-select.handbook-lesson-hint{top:52px;left:543px}
+.hb-purchase-success,.hb-training .handbook-demo-confirm{box-shadow:0 0 0 820px #18120d70}
+.hb-purchase-success{position:absolute;z-index:14;top:116px;left:260px;width:504px;height:380px;text-align:center;
+  background:#fff2dc;border-radius:20px;color:#0871b8;font-size:20px;font-weight:800}
+#handbookLayer .hb-receipt-bg{position:absolute;inset:0;width:100%;height:100%}
+.hb-purchase-success p{position:relative;margin:204px 0 0;font-size:22px}
+.hb-receipt-ok{position:absolute;top:293px;left:198px;width:105px;height:39px;color:white;font-size:20px!important;
+  background:#087bf1;border:2px solid #0951a2;border-radius:11px}
+.hb-bag-close{position:absolute;top:19px;left:182px;width:42px;height:42px;border-radius:50%;border:0;
+  font-size:0!important;background:#fff url('UI/public/close.svg') center/cover no-repeat}
+.hb-bag-tip.handbook-lesson-hint{left:462px;top:312px}
+.hb-training .handbook-demo-hat:disabled{cursor:default;box-shadow:none!important}
+.hb-training .handbook-demo-help-site{top:85px;max-height:480px;overflow-y:auto}
+.hb-training .handbook-demo-help-site h2{margin:0 0 12px;color:#557c22}
+@media(prefers-reduced-motion:no-preference){
+  .hb-reward{animation:hb-lift .28s ease-out}
+  .hb-prize strong{animation:hb-number .6s ease-out}
+  @keyframes hb-lift{from{opacity:.2;transform:translateY(21px) scale(.94)}}
+  @keyframes hb-number{0%,33%{opacity:0;transform:translateY(18px)}}
+}

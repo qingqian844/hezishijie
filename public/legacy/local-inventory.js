@@ -317,6 +317,11 @@
     return cfg;
   }
 
+  const stackIcons=new Map([
+    ...['qingteng','bianbiandou','feather','libao','mumilongguo','mamahayu','xiaolibocai',
+      'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
+    ['spotlight','UI/item/spotlight.svg'],['bubblegum','UI/item/bubblegum.svg'],['waterball','UI/item/waterball.png']
+  ]);
   function rows() {
     const inventory = profile().inventory || {};
     const source = Array.isArray(inventory[category]) ? inventory[category] : [];
@@ -331,7 +336,7 @@
       if (category==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       const existing = grouped.get(item.id);
       // The alchemy / tutorial prop is a stack, not ten identical hat records.
-      const count=category==='items' && item.id==='qingteng' && Number.isSafeInteger(value[3]) && value[3]>0 ? value[3] : 1;
+      const count=category==='items' && stackIcons.has(item.id) && Number.isSafeInteger(value[3]) && value[3]>0 ? value[3] : 1;
       if (existing) existing.count += count;
       else grouped.set(item.id, {...item, count});
     });
@@ -348,9 +353,9 @@
     if (row.kind === 'items' && row.id === '60040001') return 'UI/item/medium-potion.svg';
     if (row.kind === 'items' && row.id === '71000014') return 'UI/missions/worm.svg';
     if (row.kind === 'items' && row.id === '71000008') return 'UI/missions/glass.svg';
-    if (row.kind === 'items' && row.id === 'qingteng') return 'canvas/alchemy/assets/items/qingteng.png';
+    if (row.kind === 'items' && stackIcons.has(row.id)) return stackIcons.get(row.id);
     if (row.kind === 'items' && row.id === 'drivingLicense') return 'canvas/driving_license/assets/drivingLicense.png';
-    if (row.kind === 'items') return row.id === 'waterball' ? 'UI/item/waterball.png' : '';
+    if (row.kind === 'items') return '';
     const alias=window.BoxVideoWear?.canonical?.(row.id)??row.id;
     const packId = PACK_ALIASES[alias] || alias, pack = PACK_IDS.has(packId) && window.CAP_PACKS?.[packId];
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
@@ -383,7 +388,35 @@
   function inventoryVisible(){const bag=$('#backpackPic');return !!bag&&!bag.hidden&&(window.getComputedStyle?window.getComputedStyle(bag).display:bag.style.display)!=='none';}
   function paintWallet(value=walletService?.state){const amount=$('#inventoryCrystalBalance'),button=$('#inventoryCrystalExchange');if(!amount||!button)return;const valid=value?.status==='ready'&&value.canTrade===true&&Number.isSafeInteger(value.boxCrystals?.balance)&&value.boxCrystals.balance>=0;amount.textContent=valid?String(value.boxCrystals.balance):'—';amount.setAttribute('aria-label',valid?'盒晶余额 '+value.boxCrystals.balance:'盒晶余额待确认');button.disabled=!walletService||!profile()?.account;button.title=value?.pending?'打开兑换窗口核对上次操作；余额确认前不能交易':valid?'1000盒币兑换1盒晶':'打开兑换窗口重新读取；余额确认前不能交易';}
   function attachWallet(){const service=window.BoxCrystals;if(service===walletService)return;if(walletUnsubscribe)walletUnsubscribe();walletService=service;walletUnsubscribe=typeof service?.subscribe==='function'?service.subscribe(paintWallet):null;paintWallet();}
-  function walletVisibility(){attachWallet();const visible=inventoryVisible();if(visible===walletVisible)return;walletVisible=visible;const epoch=++walletEpoch;if(!visible){walletService?.close?.({owner:walletOwner});return;}paintWallet();walletService?.refresh?.({isCurrent:()=>walletVisible&&walletEpoch===epoch&&inventoryVisible()}).catch(()=>{});}
+  function walletVisibility(){
+    attachWallet();
+    const visible=inventoryVisible();if(visible===walletVisible)return;
+    walletVisible=visible;walletEpoch++;
+    if(!visible){walletService?.close?.({owner:walletOwner});return;}
+    paintWallet();void readBagWallet();
+  }
+  async function readBagWallet(exchange=false){
+    const service=walletService,p=profile(),account=p.account,server=p.server;
+    if(!service||!walletVisible||!account)return;
+    const epoch=++walletEpoch;
+    const isCurrent=()=>walletService===service&&walletEpoch===epoch&&walletVisible&&inventoryVisible()&&
+      profile().account===account&&profile().server===server;
+    // Opening while join is pending should not read with the previous room's
+    // wallet scope. Never accept an old owner, account or a closed backpack.
+    try{
+      if(window.BoxOnline?.ensureSceneProfile)await window.BoxOnline.ensureSceneProfile({isCurrent});
+      if(!isCurrent())return;
+      if(exchange)service.open?.({owner:walletOwner});
+      else await service.refresh?.({isCurrent});
+    }catch{
+      if(isCurrent()){
+        const balance=$('#inventoryCrystalBalance'),button=$('#inventoryCrystalExchange');
+        if(balance){balance.textContent='—';balance.setAttribute('aria-label','余额尚未确认，请重新读取');}
+        if(button)button.title='场景资料尚未确认，请点击重试';
+        if(exchange)window.swal?.({title:'余额尚未确认',text:'等场景连接后，再点兑换重试。',button:'知道了'});
+      }
+    }
+  }
 
   let savingHat=false;
   async function saveHat(id) {
@@ -563,7 +596,7 @@
     bag.append(atm);
     const crystalRow=document.createElement('div'),crystalLabel=document.createElement('span'),crystalBalance=document.createElement('span'),crystalExchange=document.createElement('button');
     crystalRow.id='inventoryCrystals';crystalLabel.className='inventory-crystal-label';crystalLabel.textContent='盒晶';crystalBalance.id='inventoryCrystalBalance';crystalBalance.textContent='—';crystalBalance.setAttribute('role','status');crystalBalance.setAttribute('aria-live','polite');crystalExchange.id='inventoryCrystalExchange';crystalExchange.type='button';crystalExchange.textContent='兑换';crystalExchange.setAttribute('aria-label','兑换盒晶');
-    crystalExchange.addEventListener('click',event=>{event.stopPropagation();if(!crystalExchange.disabled&&inventoryVisible())walletService?.open?.({owner:walletOwner});});crystalRow.append(crystalLabel,crystalBalance,crystalExchange);bag.append(crystalRow);
+    crystalExchange.addEventListener('click',event=>{event.stopPropagation();if(!crystalExchange.disabled&&inventoryVisible())void readBagWallet(true);});crystalRow.append(crystalLabel,crystalBalance,crystalExchange);bag.append(crystalRow);
     attachWallet();if(window.MutationObserver){walletObserver=new MutationObserver(walletVisibility);walletObserver.observe(bag,{attributes:true,attributeFilter:['style','class','hidden']});}
     window.addEventListener('box:profile',()=>{attachWallet();paintWallet();});
     window.addEventListener('pagehide',()=>{walletVisible=false;walletEpoch++;walletService?.close?.({owner:walletOwner});walletUnsubscribe?.();walletUnsubscribe=null;walletService=null;walletObserver?.disconnect();});

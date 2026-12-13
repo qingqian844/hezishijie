@@ -27,9 +27,21 @@ test('six categories and 12 slots retain the five observed new-player cards with
  const e=setup();e.api.open();assert.equal(e.stops,1);assert.equal(e.all('.handbook-category').length,6);assert.equal(e.all('.handbook-card').length,5);assert.equal(e.all('.handbook-empty').length,7);assert.deepEqual(e.all('.handbook-card-title').map(n=>n.textContent),['换场景','看盒报','买东西','戴帽子','求帮助']);assert.equal(e.api.categories[0].name,'新蛋上路');assert.doesNotMatch(e.get('.handbook-panel').textContent,/已完成|200|竹蜻蜓/);assert.equal(JSON.stringify(e.profile),e.saved);assert.equal(e.calls.length,0);
  e.api.select('map');assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);assert.match(e.get('.handbook-detail').textContent,/打开地图/);
 });
-test('non-empty cards remain usable while planting uses its observed full-page promo',()=>{
- const e=setup();e.api.open();for(const category of e.api.categories){assert.equal(e.api.choose(category.id),true);if(category.id==='planting'){assert.equal(e.all('.handbook-card').length+e.all('.handbook-empty').length,0);assert.match(e.get('.handbook-farm-promo').textContent,/玩转地点：/);assert.ok(e.button('马上去'));}else{assert.equal(e.all('.handbook-card').length+e.all('.handbook-empty').length,12);for(const card of category.cards){assert.equal(e.api.select(card.id),true);assert.match(e.get('.handbook-detail').textContent,new RegExp(card.title));}}}
- assert.equal(e.api.choose('invented'),false);assert.equal(e.api.select('invented'),false);assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);
+test('the five illustrated handbook tabs have a working destination each and still provide quick wardrobe shortcuts',async()=>{
+ const e=setup();e.api.open();assert.equal(e.api.choose('invented'),false);assert.equal(e.api.select('invented'),false);
+ for(const card of e.api.categories[0].cards){
+   assert.equal(e.api.select(card.id),true);assert.match(e.get('.handbook-detail').textContent,new RegExp(card.title));
+ }
+ for(const [id,destination] of Object.entries({planting:'farm',dressing:'room',spirits:'spirits',racing:'garage',yinwei:'yinwei'})){
+   const ui=setup();ui.api.open(id);assert.equal(ui.all('.handbook-card').length+ui.all('.handbook-empty').length,0);
+   assert.match(ui.get('.handbook-farm-promo').textContent,/玩转地点：/);
+   assert.ok(fs.existsSync(path.join(__dirname,'../public',ui.get('.handbook-farm-promo-art').src)));
+   ui.button('马上去').click();await settle();assert.equal(ui.calls.length,1);assert.equal(ui.calls[0].id,destination);
+   assert.equal(ui.calls[0].meta.category,id);
+ }
+ e.api.choose('dressing');assert.equal(e.all('.hb-wardrobe-shortcut').length,3);
+ e.button('我的背包').click();await settle();assert.equal(e.calls[0].id,'inventory');
+ assert.equal(JSON.stringify(e.profile),e.saved);
 });
 test('a navigation callback receives the whitelisted action and closes only after acknowledgement',async()=>{
  let resolve;const e=setup(()=>new Promise(r=>resolve=r));e.api.open();e.api.select('map');e.button('去玩').click();e.button('正在打开…').click();assert.equal(e.api.busy,true);assert.equal(e.calls.length,1);assert.equal(e.calls[0].id,'map');assert.equal(e.calls[0].meta.category,'newcomer');assert.equal(e.calls[0].meta.card,'换场景');assert.equal(e.api.visible,true);assert.equal(await e.api.handleAction('forgedReward'),false);resolve(true);await settle();assert.equal(e.api.visible,false);assert.equal(e.context.document.activeElement,e.opener);assert.equal(JSON.stringify(e.profile),e.saved);
@@ -64,13 +76,13 @@ test('newspaper practice actually opens its example and visits the feature witho
  const e=setup();e.api.startLesson('news');assert.equal(e.api.lessonAction('visit'),false);e.button('下一步').click();e.get('.handbook-lesson-target').click();assert.match(e.get('.handbook-demo-news').textContent,/巴拉布城西/);e.button('马上去').click();assert.equal(e.api.lesson.step,'complete');assert.equal(e.calls.length,0);assert.match(e.get('.handbook-lesson-complete').textContent,/练习/);e.button('返回手册').click();assert.match(e.get('.handbook-practiced').textContent,/已演练/);assert.doesNotMatch(e.get('.handbook-panel').textContent,/已完成|奖励：/);assert.equal(JSON.stringify(e.profile),e.saved);
 });
 test('shop confirmation, cancel and purchase affect only the lesson 100-to-80 example and one waterball',()=>{
- const e=setup();e.api.startLesson('shop');e.api.lessonAction('next');e.api.lessonAction('target');assert.equal(e.api.lessonAction('buy'),false);e.get('.handbook-demo-buy').click();assert.equal(e.api.lesson.step,'confirm');assert.match(e.get('.handbook-demo-confirm').textContent,/价格：20/);e.get('.handbook-demo-cancel').click();assert.equal(e.api.lesson.coins,100);assert.equal(e.api.lesson.waterballs,0);assert.equal(e.api.lesson.step,'shop');e.get('.handbook-demo-buy').click();e.get('.handbook-demo-buy-confirm').click();assert.equal(e.api.lesson.step,'complete');assert.equal(e.api.lesson.coins,80);assert.equal(e.api.lesson.waterballs,1);assert.equal(e.api.lessonAction('buy'),false);assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);e.api.exitLesson();e.api.startLesson('shop');assert.equal(e.api.lesson.coins,100);assert.equal(e.api.lesson.waterballs,0);
+ const e=setup();e.api.startLesson('shop');e.api.lessonAction('next');e.api.lessonAction('target');assert.equal(e.api.lessonAction('buy'),false);e.get('.hb-waterball').querySelector('.handbook-demo-buy').click();assert.equal(e.api.lesson.step,'confirm');assert.match(e.get('.handbook-demo-confirm').textContent,/价格：20/);e.get('.handbook-demo-cancel').click();assert.equal(e.api.lesson.coins,100);assert.equal(e.api.lesson.waterballs,0);assert.equal(e.api.lesson.step,'shop');e.get('.hb-waterball').querySelector('.handbook-demo-buy').click();e.get('.handbook-demo-buy-confirm').click();assert.equal(e.api.lesson.step,'bought');assert.equal(e.all('.handbook-demo-product').length,9);assert.match(e.get('.hb-purchase-success').textContent,/水球/);e.button('知道了').click();assert.equal(e.api.lesson.step,'complete');assert.equal(e.api.lesson.coins,80);assert.equal(e.api.lesson.waterballs,1);assert.equal(e.api.lessonAction('buy'),false);assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);e.api.exitLesson();e.api.startLesson('shop');assert.equal(e.api.lesson.coins,100);assert.equal(e.api.lesson.waterballs,0);
 });
 test('hat lesson has exactly twelve slots and changes only its native yellow demonstration avatar',()=>{
- const e=setup();e.api.startLesson('inventory');e.api.lessonAction('next');e.api.lessonAction('target');assert.equal(e.get('.handbook-demo-bag-slots').children.length,12);assert.equal(e.get('.handbook-demo-worn'),null);e.get('.handbook-demo-hat').click();assert.equal(e.api.lesson.equipped,true);assert.equal(e.api.lesson.step,'complete');assert.ok(e.get('.handbook-demo-worn'));assert.equal(e.api.lessonAction('wear'),false);assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);
+ const e=setup();e.api.startLesson('inventory');e.api.lessonAction('next');e.api.lessonAction('target');assert.equal(e.get('.handbook-demo-bag-slots').children.length,12);assert.equal(e.get('.handbook-demo-worn'),null);e.get('.handbook-demo-hat').click();assert.equal(e.api.lesson.equipped,true);assert.equal(e.api.lesson.step,'worn');assert.ok(e.get('.handbook-demo-worn'));e.button('关闭示例背包').click();assert.equal(e.api.lesson.step,'complete');assert.equal(e.api.lessonAction('wear'),false);assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);
 });
 test('help lesson searches actual local answers and requires reading one before completion',()=>{
- const e=setup();e.api.startLesson('help');e.api.lessonAction('next');e.api.lessonAction('target');assert.equal(e.api.lessonAction('understood'),false);let input=e.get('.handbook-demo-search-input');input.value='unmatched query';e.button('查找').click();assert.match(e.get('.handbook-demo-help-topics').textContent,/没有找到/);assert.equal(e.all('.handbook-demo-topic').length,0);input=e.get('.handbook-demo-search-input');input.value='帽子';e.button('查找').click();assert.ok(e.all('.handbook-demo-topic').length>=1);e.get('.handbook-demo-topic').click();assert.match(e.get('.handbook-demo-help-answer').textContent,/已经拥有/);e.button('我明白了').click();assert.equal(e.api.lesson.step,'complete');assert.equal(e.calls.length,0);e.button('查看操作帮助').click();assert.equal(e.api.lesson,null);assert.ok(e.get('.handbook-help'));assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);
+ const e=setup();e.api.startLesson('help');e.api.lessonAction('next');e.api.lessonAction('target');assert.equal(e.api.lesson.step,'directory');e.get('.hb-help-target').click();assert.equal(e.api.lessonAction('understood'),false);let input=e.get('.handbook-demo-search-input');input.value='unmatched query';e.button('查找').click();assert.match(e.get('.handbook-demo-help-topics').textContent,/没有找到/);assert.equal(e.all('.handbook-demo-topic').length,0);input=e.get('.handbook-demo-search-input');input.value='帽子';e.button('查找').click();assert.ok(e.all('.handbook-demo-topic').length>=1);e.get('.handbook-demo-topic').click();assert.match(e.get('.handbook-demo-help-answer').textContent,/已经拥有/);e.button('我明白了').click();assert.equal(e.api.lesson.step,'complete');assert.equal(e.calls.length,0);e.button('查看操作帮助').click();assert.equal(e.api.lesson,null);assert.ok(e.get('.handbook-help'));assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);
 });
 test('farm poster is full-page and immediately routes through the existing real farm callback',async()=>{
  const e=setup();e.api.open('planting');assert.equal(e.get('.handbook-grid'),null);assert.match(e.get('.handbook-farm-description').textContent,/种出各种奇特作物，享受种植的快乐，还为盒子世界的建设提供各种材料！/);e.button('马上去').click();await settle();assert.equal(e.calls.length,1);assert.equal(e.calls[0].id,'farm');assert.equal(e.calls[0].meta.category,'planting');assert.equal(e.api.visible,false);assert.equal(JSON.stringify(e.profile),e.saved);
@@ -84,7 +96,7 @@ test('map prompt, route, gift and completion stamp require a confirmed profile; 
  e.context.BoxAPI={async request(url,options){
    assert.equal(url,'/api/handbook/map');
    writes.push(options.body);
-   return options.body.action==='start'?{ticket:'only-this-lesson'}:{profile:completed,completed:true,prize:{coins:200}};
+   return options.body.action==='start'?{ticket:'only-this-lesson'}:{profile:completed,completed:true,prize:{coins:200,quantity:10,item:'qingteng',hat:'rookie'}};
  },adopt:p=>p};
  assert.equal(e.api.promptMap(),true);e.get('.hb-intro-open').click();e.get('.hb-intro-open').click();
  e.button('下一步').click();e.get('.lesson-target-map').click();await settle();
@@ -113,28 +125,79 @@ test('a failed journey is retryable, stale receipts cannot change another accoun
  assert.equal(await pending,false);assert.equal(e.api.visible,false);assert.equal(n,3);
 });
 
-test('a confirmed practice goes straight back to the stamped directory and all five stamps survive a new session',async()=>{
- const e=setup(),calls=[];let saved={...e.profile,server:1,scene:'1',handbookMapCompleted:true,handbookPracticed:['shop','inventory','help']};
+test('all four real tutorial paths submit server tickets, then show only their confirmed award above the stamped directory',async()=>{
+ const e=setup(),calls=[];let saved={...e.profile,server:1,scene:'1',handbookMapCompleted:true,handbookPracticed:[]};
+ const lessons={
+  news:{coins:200,item:'bianbiandou',title:'百变豆',target:'3',actions:['visit']},
+  shop:{coins:300,item:'spotlight',title:'聚光灯',target:'waterball',actions:['select-waterball','buy','received']},
+  inventory:{coins:100,item:'bubblegum',title:'泡泡糖',target:'rookie',actions:['wear','close-bag']},
+  help:{coins:200,item:'feather',title:'流星羽毛',target:'farm',actions:['open-help','topic','understood']}
+ };
  e.api.onProfile(saved);
  e.context.BoxAPI={async request(url,options){
   assert.equal(url,'/api/handbook/practice');assert.equal(options.method,'POST');assert.equal(options.adoptProfile,false);
-  calls.push({...options.body});saved={...saved,handbookPracticed:[...saved.handbookPracticed,'news'],revision:saved.revision+1};
-  return {lesson:'news',profile:saved,completed:true};
+  const {lesson,action}=options.body;calls.push({...options.body});
+  const {coins,item}=lessons[lesson];
+  if(saved.handbookPracticed.includes(lesson))return {lesson,completed:true,profile:saved};
+  if(action==='start')return {lesson,ticket:lesson+'-only'};
+  saved={...saved,coins:saved.coins+coins,handbookPracticed:[...saved.handbookPracticed,lesson],revision:saved.revision+1};
+  return {lesson,profile:saved,completed:true,prize:{coins,item,quantity:10}};
  },adopt:value=>value};
- e.api.startLesson('news');e.api.lessonAction('next');e.api.lessonAction('target');e.api.lessonAction('visit');assert.equal(e.api.busy,true);
- assert.equal(e.api.lessonAction('visit'),false);await new Promise(r=>setImmediate(r));
- assert.deepEqual(calls,[{lesson:'news'}]);assert.match(e.get('.handbook-lesson-complete').textContent,/已盖好/);
- e.button('返回手册').click();assert.equal(e.get('.handbook-detail'),null);assert.equal(e.all('.hb-completed').length,5);
+ for(const [id,{coins,title,target,actions}] of Object.entries(lessons)){
+  e.api.startLesson(id);
+  const first=e.api.lessonAction('next');assert.equal(e.api.busy,true);assert.equal(e.api.lessonAction('next'),false);
+  assert.equal(await first,true);
+  e.api.lessonAction('target');
+  for(const a of actions.slice(0,-1))assert.equal(e.api.lessonAction(a,a==='topic'?target:undefined),true);
+  const last=e.api.lessonAction(actions.at(-1));assert.equal(e.api.busy,true);
+  assert.equal(e.api.lessonAction(actions.at(-1)),false);assert.equal(e.get('.hb-prizes'),null);await last;
+  assert.deepEqual(calls.slice(-2),[{lesson:id,action:'start'},{lesson:id,action:'finish',ticket:id+'-only',target}]);
+  assert.match(e.get('.handbook-lesson-complete').textContent,/已盖好/);
+  if(id==='news')assert.equal(e.get('.handbook-lesson-scene').src,'/map/3.jpg');
+  e.button('查看奖励').click();
+  assert.equal(e.get('.hb-prizes').textContent,'+'+coins+'盒币+10'+title);
+  assert.ok(e.all('.hb-prize-icon').every(img=>fs.existsSync(path.join(__dirname,'../public',img.src))));
+  e.button('返回手册').click();assert.equal(e.get('.handbook-detail'),null);
+ }
+ assert.equal(e.all('.hb-completed').length,5);assert.equal(saved.coins,1150);
  const again=setup();again.api.onProfile(saved);again.api.open();assert.equal(again.all('.hb-completed').length,5);
  again.api.choose('dressing');assert.equal(again.all('.hb-completed').length,0);assert.equal(JSON.stringify(e.profile),e.saved);
- e.api.startLesson('news');e.api.lessonAction('next');e.api.lessonAction('target');e.api.lessonAction('visit');assert.equal(calls.length,1);
+ e.api.startLesson('news');await e.api.lessonAction('next');e.api.lessonAction('target');e.api.lessonAction('visit');
+ assert.equal(calls.length,9);assert.equal(e.get('.hb-prizes'),null);assert.match(e.get('.handbook-lesson-complete').textContent,/已经领过/);
 });
 test('a lost practice reply offers retry but a late confirmation cannot stamp a different account',async()=>{
  const e=setup();let resolve,count=0;
- e.context.BoxAPI={async request(){if(!count++)throw Error('断线');return new Promise(r=>resolve=r);},adopt(){assert.fail('adopted stale stamp');}};
- e.api.startLesson('inventory');for(const action of ['next','target','wear'])e.api.lessonAction(action);
- await new Promise(r=>setImmediate(r));assert.match(e.get('.handbook-lesson-complete').textContent,/断线/);assert.equal(e.get('.hb-completed'),null);
- e.button('重新盖章').click();assert.equal(e.api.busy,true);e.emit('box:profile',{...e.profile,account:'1000009'});e.api.open();
- resolve({lesson:'inventory',profile:{...e.profile,handbookPracticed:['inventory']},completed:true});await new Promise(r=>setImmediate(r));
+ e.context.BoxAPI={async request(url,{body}){
+   if(body.action==='start')return {lesson:'inventory',ticket:'t'};
+   if(!count++)throw Error('断线');return new Promise(r=>resolve=r);
+ },adopt(){assert.fail('adopted stale stamp');}};
+ e.api.startLesson('inventory');await e.api.lessonAction('next');
+ for(const action of ['target','wear','close-bag'])await e.api.lessonAction(action);
+ assert.match(e.get('.handbook-status').textContent,/断线/);assert.equal(e.get('.hb-completed'),null);
+ e.button('重新确认').click();assert.equal(e.api.busy,true);e.emit('box:profile',{...e.profile,account:'1000009'});e.api.open();
+ resolve({lesson:'inventory',profile:{...e.profile,handbookPracticed:['inventory']},completed:true});await settle();
  assert.equal(e.all('.hb-completed').length,0);assert.equal(e.get('.handbook-practiced'),null);
+});
+test('a lost receipt can be resolved with the same ticket; an expired one starts again without a fake prize',async()=>{
+ const e=setup(),calls=[];
+ e.context.BoxAPI={async request(url,{body}){
+   calls.push({...body});
+   if(body.action==='start')return {lesson:'shop',ticket:'t'+calls.length};
+   if(calls.length===2)throw Object.assign(Error('请重新开始'),{code:'LESSON_EXPIRED'});
+   if(calls.length===4)throw Error('断线');
+   return {lesson:'shop',completed:true,replayed:true,profile:{...e.profile,handbookPracticed:['shop']}};
+ },adopt:v=>v};
+ e.api.startLesson('shop');
+ const practice=async()=>{for(const action of ['next','target','select-waterball','buy','received'])await e.api.lessonAction(action);};
+ await practice();assert.equal(e.api.lesson.step,'intro');assert.equal(e.api.lesson.coins,100);
+ assert.equal(e.get('.hb-prizes'),null);assert.match(e.get('.handbook-status').textContent,/重新开始/);
+ await practice();e.button('重新确认').click();await settle();
+ assert.deepEqual(calls[3],calls[4]);assert.notEqual(calls[1].ticket,calls[4].ticket);
+ assert.equal(e.button('查看奖励'),undefined);e.button('返回手册').click();assert.equal(e.all('.hb-completed').length,1);
+});
+
+test('the standalone teaching avatar contains just the native idle box and spring, never the whole walk animation bank',()=>{
+ const e=setup(),svg=fs.readFileSync(path.join(__dirname,'../public',e.api.assets.lessonAvatar),'utf8');
+ assert.doesNotMatch(svg,/native-avatar-walk-frame/);assert.equal((svg.match(/native-avatar-idle/g)||[]).length,2);
+ assert.equal((svg.match(/<g\b/g)||[]).length,(svg.match(/<\/g>/g)||[]).length);
 });

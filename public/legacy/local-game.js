@@ -315,13 +315,14 @@
   $('#disabledItem').onclick=()=>modal('小游戏','隐卫道场',true).then(v=>{if(v)openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔');});
   $('#tangBtn').onclick=()=>{if(scene==='dada'){modal('系统提示','船上危险！不能乱走！');return;}closeAll();stop();window.BoxTeams?.open();};
   function handbookAction(id){
-    const required={farm:()=>window.BoxSocial?.goHome&&window.BoxScenes?.load,appearance:()=>window.BoxAppearance?.open,spirits:()=>window.BoxCompanions?.openGuide&&window.BoxSocial?.goHome&&window.BoxScenes?.load,garage:()=>window.BoxGarageGrowth?.openGuide&&window.BoxSocial?.goHome&&window.BoxScenes?.load};
+    const required={room:()=>window.BoxSocial?.goHome&&window.BoxScenes?.load,farm:()=>window.BoxSocial?.goHome&&window.BoxScenes?.load,appearance:()=>window.BoxAppearance?.open,spirits:()=>window.BoxCompanions?.openGuide&&window.BoxSocial?.goHome&&window.BoxScenes?.load,garage:()=>window.BoxGarageGrowth?.openGuide&&window.BoxSocial?.goHome&&window.BoxScenes?.load};
     if(required[id]&&!required[id]())return false;
     closeAll();stop();
     if(id==='map')return openWorldMap();
     if(id==='news'){openFrame('local-news.html','往期盒报');return true;}
     if(id==='shop'){openFrame('canvas/mall/mall.html','盒子商城');return true;}
     if(id==='inventory'){$('#backpack').click();return true;}
+    if(id==='room'){return window.BoxSocial.goHome({scene:'mushroom1'});}
     if(id==='farm'){return window.BoxSocial.goHome({scene:'farm'});}
     if(id==='appearance'){window.BoxAppearance.open();return true;}
     if(id==='spirits'){return window.BoxSocial.goHome({scene:'spiritRoom',onReady:()=>window.BoxCompanions.openGuide()});}
