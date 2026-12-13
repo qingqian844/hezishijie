@@ -6,6 +6,7 @@ import {clientIp} from './client-ip.mjs';
 import {createDadaFleet} from './dada-fleet.mjs';
 import {isRental} from './quay.mjs';
 import {createMusicStage} from './music-stage.mjs';
+import {LIFE_RULES} from './life-catalog.mjs';
 
 const PRIVATE=new Set(['home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1','tang']);
 const number=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
@@ -192,7 +193,15 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
       try{store.resolveTeamRoom(c.account,c.owner,c.teamId);return true;}catch{revokeVisit(c,'这个堂驻地已经关闭，已回到自己的小家');return false;}
     }
     if(!c.room||!PRIVATE.has(c.scene)||c.owner===c.account)return true;
-    try{if(typeof store.resolveVisit!=='function')throw Error('Private visits unavailable');store.resolveVisit(c.account,c.owner,c.scene);return true;}catch{revokeVisit(c);return false;}
+    try{if(typeof store.resolveVisit!=='function')throw Error('Private visits unavailable');store.resolveVisit(c.account,c.owner,c.scene);return true;}catch(error){revokeVisit(c,error?.code==='HOME_LOCKED'?'主人锁上了门，已回到自己的小家。':undefined);return false;}
+  }
+  function notifyHomeChanged(owner){
+    // No inventory, wallet, client positions or profile data in the event.
+    // Only friends still inside this particular home can refresh its decor.
+    for(const c of clients.values()){
+      if(c.removed||!c.room||c.account===owner||c.owner!==owner||!LIFE_RULES.homeRooms.includes(c.scene))continue;
+      if(visitAllowed(c))send(c,{type:'home-changed',...scope(c)});
+    }
   }
   function notifySocial(list){
     for(const account of new Set(list||[])){duelPresenceChanged(String(account));const c=accounts.get(String(account));if(c&&!c.removed){visitAllowed(c);send(c,{type:'social-changed'});}}
@@ -421,7 +430,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
-  return {getCounts,getOnlinePlayers,getPresence,getLiveActor,notifyModeration,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
+  return {getCounts,getOnlinePlayers,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
     if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));

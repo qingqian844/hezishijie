@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 460 360">
+<!-- Room wallpaper renewal. Text, receipt, date and buttons belong to the game client. -->
+<defs>
+ <linearGradient id="outer" x2=".08" y2="1"><stop stop-color="#fff1c4"/><stop offset=".23" stop-color="#ebc599"/><stop offset=".66" stop-color="#d4a06d"/><stop offset=".91" stop-color="#fbe4bd"/><stop offset="1" stop-color="#ce9056"/></linearGradient>
+ <linearGradient id="wood" x1=".2" x2=".3" y2="1"><stop stop-color="#be8051"/><stop offset=".12" stop-color="#f3c28b"/><stop offset=".65" stop-color="#d5a576"/><stop offset=".97" stop-color="#ce915f"/><stop offset="1" stop-color="#f3b779"/></linearGradient>
+ <linearGradient id="hole" x2=".2" y2=".95"><stop stop-color="#80441e"/><stop offset="1" stop-color="#fce3ba"/></linearGradient>
+ <radialGradient id="pink" cx=".4" cy=".34"><stop stop-color="#fffada"/><stop offset=".35" stop-color="#ffb9cb"/><stop offset="1" stop-color="#e15a81"/></radialGradient>
+ <linearGradient id="gold" x2=".15" y2="1"><stop stop-color="#fff38d"/><stop offset=".5" stop-color="#fbb126"/><stop offset="1" stop-color="#a95612"/></linearGradient>
+ <linearGradient id="glass" x2=".7" y2=".2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#52cdfc"/><stop offset="1" stop-color="#2482c0"/></linearGradient>
+ <pattern id="grain" patternUnits="userSpaceOnUse" width="250" height="67"><g fill="none" stroke="#964e1a" stroke-linecap="round"><path d="M8 7q40 7 82 3t90 2M113 44q68-8 119-2M32 59l75-1M20 23q89 5 186-2"/><ellipse cx="62" cy="34" rx="21" ry="3"/><ellipse cx="62" cy="34" rx="8" ry="1.7"/></g></pattern>
+ <g id="leaf" stroke="#36581d" stroke-width="1.3"><path d="M0 0Q-11-28 18-29Q24-10 0 0" fill="#65a139"/><path d="M1-2l12-20" fill="none"/></g>
+ <g id="petal"><ellipse cy="-12" rx="9" ry="12" fill="url(#pink)" stroke="#c64360" stroke-width="1.5"/></g>
+ <g id="flower"><use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(72)"/><use xlink:href="#petal" transform="rotate(144)"/><use xlink:href="#petal" transform="rotate(216)"/><use xlink:href="#petal" transform="rotate(288)"/><circle r="6.5" fill="#fff469" stroke="#ce7116" stroke-width="2"/></g>
+ <g id="daisy" fill="#fffcec"><ellipse cy="-8" rx="5" ry="8"/><ellipse cy="-8" rx="5" ry="8" transform="rotate(72)"/><ellipse cy="-8" rx="5" ry="8" transform="rotate(144)"/><ellipse cy="-8" rx="5" ry="8" transform="rotate(216)"/><ellipse cy="-8" rx="5" ry="8" transform="rotate(288)"/><circle r="4" fill="#ffb700"/></g>
+ <g id="nail" stroke="#75452b" stroke-width="1.5"><circle r="4" fill="#82664c"/><path d="M-2-1l3-1" stroke="#ffe7b6"/></g>
+</defs>
+<rect x="12" y="62" width="437" height="291" rx="8" fill="#87421c" stroke="#672f16" stroke-width="5"/>
+<rect x="12" y="56" width="437" height="292" rx="8" fill="url(#outer)" stroke="#733918" stroke-width="4"/>
+<rect x="18" y="61" width="425" height="279" rx="6" fill="none" stroke="#ffe6b5" stroke-width="3"/>
+<path d="M23 63Q16 45 40 47L100 52Q145 21 204 33Q253 12 297 38L357 41Q374 36 383 56" fill="#9e6042" stroke="#724129" stroke-width="5"/>
+<path d="M35 59Q19 20 70 51L125 58M377 55Q393 38 410 57M26 145Q-1 168 15 193" fill="none" stroke="#397233" stroke-width="8"/>
+<rect x="34" y="91" width="390" height="184" rx="5" fill="url(#wood)" stroke="#713b23" stroke-width="4"/>
+<rect x="37" y="94" width="384" height="178" rx="5" fill="url(#grain)" opacity=".23"/>
+<path d="M35 160h389M35 218h389" stroke="#975732" stroke-width="2"/>
+<path d="M35 162h389M35 220h389" stroke="#ffdab1" stroke-width="2"/>
+<rect x="57" y="109" width="153" height="143" rx="6" fill="url(#hole)" stroke="#ffe6bc" stroke-width="3"/>
+<rect x="74" y="123" width="119" height="116" rx="4" fill="#804220"/>
+<g fill="#eebf89"><rect x="293" y="163" width="73" height="27" rx="5"/><rect x="293" y="191" width="73" height="25" rx="5"/></g>
+<path d="M12 262l22-9M424 149l25-11" stroke="#7e3020" stroke-width="12" stroke-linecap="round"/>
+<path d="M12 260l22-9M424 147l25-11" stroke="#db655b" stroke-width="7" stroke-linecap="round"/>
+<use xlink:href="#nail" x="46" y="102"/><use xlink:href="#nail" x="47" y="161"/><use xlink:href="#nail" x="46" y="220"/><use xlink:href="#nail" x="412" y="102"/><use xlink:href="#nail" x="412" y="162"/><use xlink:href="#nail" x="412" y="218"/>
+<use xlink:href="#leaf" transform="translate(86 57) rotate(-91)"/><use xlink:href="#leaf" transform="translate(108 52) rotate(28)"/>
+<use xlink:href="#leaf" transform="translate(351 59) rotate(-83) scale(.77)"/><use xlink:href="#leaf" transform="translate(341 55) rotate(58) scale(.62)"/>
+<use xlink:href="#leaf" transform="translate(439 309) rotate(-52)"/><use xlink:href="#leaf" transform="translate(434 275) rotate(16) scale(.71)"/>
+<use xlink:href="#flower" transform="translate(109 42) rotate(12)"/><use xlink:href="#flower" transform="translate(68 55) scale(.58)"/>
+<use xlink:href="#daisy" x="85" y="59"/><use xlink:href="#daisy" x="432" y="309"/><use xlink:href="#daisy" x="446" y="287"/><use xlink:href="#daisy" x="435" y="272"/>
+<g transform="translate(166 42) rotate(31)" stroke-linejoin="round">
+ <path d="M-24-33H24V-22L15-17L6 0L15 17L24 22V33H-24V22L-15 17L-6 0L-15-17L-24-22Z" fill="#733e1d" stroke="#fff8d3" stroke-width="10"/>
+ <path d="M-18-26Q-18-8-4 0Q-18 10-18 26H18Q18 10 4 0Q18-8 18-26Z" fill="url(#glass)" stroke="#155880" stroke-width="2.5"/>
+ <path d="M-11-16H11Q10-8 0-4Q-10-8-11-16M-13 21Q0 8 13 21M0-4V9" fill="#fff386" stroke="#ffc62c" stroke-width="2"/>
+ <g fill="url(#gold)" stroke="#834919" stroke-width="3"><rect x="-25" y="-34" width="50" height="11" rx="5"/><rect x="-25" y="23" width="50" height="11" rx="5"/></g>
+ <path d="M-12-20l1 7M-12 12l-2 6" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
+</g>
+<path d="M304 39Q320 16 328 31Q332 43 316 42Q303 53 328 52" fill="none" stroke="white" stroke-width="9" stroke-linecap="round"/>
+<path d="M304 39Q320 16 328 31Q332 43 316 42Q303 53 328 52" fill="none" stroke="#f27398" stroke-width="5" stroke-linecap="round"/>
+</svg>

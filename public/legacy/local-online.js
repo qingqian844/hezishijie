@@ -303,6 +303,11 @@
       const current=root.BoxAPI?.adopt?.(packet.profile)||root.BoxAPI?.getProfile?.()||packet.profile;
       profile=current;if(packet.positionHandoff===true&&current.scene==='volcano')root.dispatchEvent(new CustomEvent('box:world-battle-handoff',{detail:{profile:current}}));return;
     }
+    if(packet.type==='home-changed'){
+      if(joined&&matchingRoom(packet)&&packet.owner&&packet.owner!==profile?.account)
+        root.BoxHome?.onRoomUpdate?.(packet);
+      return;
+    }
     if(['social-changed','social-presence','visit-revoked'].includes(packet.type)){
       if(packet.type==='visit-revoked'){cancelSceneSync();joined=false;lastSent='';forgetSelfPose(true);clearPeers();publishCounts();}
       root.BoxSocial?.onRealtime?.(packet);root.dispatchEvent(new CustomEvent('box:social',{detail:packet}));return;

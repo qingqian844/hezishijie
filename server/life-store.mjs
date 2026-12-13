@@ -323,8 +323,37 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   function saveHome(account,data,time) {run('INSERT INTO homes VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
   function furnitureCount(profile,itemId) {return profile.inventory.furniture.filter(row=>Array.isArray(row)&&row[0]===itemId).length;}
   function available(profile,data,itemId) {return furnitureCount(profile,itemId)-data.placements.filter(row=>row.itemId===itemId).length;}
-  function homeView(profile,data,time=now()) {return {owner:identity(profile),inventory:FURNITURE.map(item=>({itemId:item.id,owned:furnitureCount(profile,item.id),available:available(profile,data,item.id)})),placements:data.placements.map(row=>({...row})),...themes.getHomeThemes(profile.account,time)};}
-  function getHome(account,owner=account) {const profile=requireProfile(account),ownerProfile=owner===account?profile:requireProfile(requireAccount(owner)),time=now();return {profile,home:homeView(ownerProfile,readHome(ownerProfile.account),time),serverTime:time,readOnly:ownerProfile.account!==account};}
+  function homeView(profile,data,time=now()) {
+    return {owner:identity(profile),roomsLocked:data.roomsLocked===true,
+      inventory:FURNITURE.map(item=>({itemId:item.id,owned:furnitureCount(profile,item.id),available:available(profile,data,item.id)})),
+      placements:data.placements.map(row=>({...row})),...themes.getHomeThemes(profile.account,time)};
+  }
+  // One front-door lock protects the connected rooms, not the yard, farm,
+  // or garage. It is applied both when reading decor and joining via WS.
+  function isHomeLocked(owner) {
+    return one("SELECT json_extract(data,'$.roomsLocked') AS locked FROM homes WHERE account=?",owner)?.locked===1;
+  }
+  function getHome(account,owner=account) {
+    const profile=requireProfile(account),readOnly=owner!==account,time=now();
+    if(readOnly)resolveVisit(account,owner,RULES.homeRooms[0]);
+    const ownerProfile=readOnly?requireProfile(requireAccount(owner)):profile;
+    return {profile,home:homeView(ownerProfile,readHome(owner),time),serverTime:time,readOnly};
+  }
+  function lockRooms(account,body) {
+    fields(body,['action','locked']);
+    if(typeof body.locked!=='boolean')fail(400,'INVALID_HOME_LOCK','请选择锁门或开门');
+    return transaction(()=>{
+      const profile=requireProfile(account),data=readHome(account),time=now();
+      if(!RULES.homeRooms.includes(profile.scene)||(profile.visitOwner&&profile.visitOwner!==account))
+        fail(403,'HOME_LOCK_OWNER','请在自己的房间里操作门锁');
+      const changed=(data.roomsLocked===true)!==body.locked;
+      if(changed){
+        data.roomsLocked=body.locked;saveHome(account,data,time);persist(profile);
+      }
+      return {profile,home:homeView(profile,data,time),serverTime:time,
+        message:body.locked?'门已锁上，好友仍可到访院子。':'门已打开，好友可以进屋了。',replayed:!changed};
+    });
+  }
   function coordinates(body,defaultRoom='mushroom1') {
     const {minX,maxX,minY,maxY}=RULES.homeBounds;
     if(!Number.isFinite(body.x)||body.x<minX||body.x>maxX||!Number.isFinite(body.y)||body.y<minY||body.y>maxY)fail(400,'INVALID_HOME_POSITION','请将家具放在房间内');
@@ -334,6 +363,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   const checkout=createHomeCheckout({db,one,run,transaction,now,requireProfile,persist,missionHooks,
     purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,readHome,homeView,giftView});
   function homeAction(account,body) {
+    if(body?.action==='lockRooms')return lockRooms(account,body);
     if(body?.action==='checkout')return checkout(account,body);
     if(['buyTheme','equipTheme','unequipTheme','renewTheme'].includes(body?.action)) {const result=themes.homeThemeAction(account,body);return {...result,home:homeView(result.profile,readHome(account),result.serverTime)};}
     fields(body,['action','itemId','quantity','placementId','x','y','rotation','room']);
@@ -380,5 +410,5 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     if(typeof id!=='string'||id.length>80)fail(400,'INVALID_GIFT','请选择有效的礼物');
     return transaction(()=>{requireProfile(account);const row=one('SELECT * FROM home_gifts WHERE id=? AND recipient=?',id,account);if(!row)fail(404,'GIFT_NOT_FOUND','礼物不存在');if(row.read_at===null)run('UPDATE home_gifts SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',now(),id,account);return {gift:giftView(one('SELECT * FROM home_gifts WHERE id=?',id)),serverTime:now()};});
   }
-  return {grantSignInSeeds,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {grantSignInSeeds,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

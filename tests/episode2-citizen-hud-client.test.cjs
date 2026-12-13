@@ -125,3 +125,21 @@ test('HUD key events cannot walk the avatar while Tab and normal key defaults re
 test('replacing the scene container detaches the old HUD and restores its class without duplicating the new node',()=>{
   const e=fixture(),old=e.get('#citizenStatusHud'),oldMap=e.map,newMap=e.document.createElement('div');newMap.id='mapContainer';newMap.className='replacement';oldMap.remove();e.document.body.append(newMap);e.event('box:scenechanged',{id:'home'});assert.equal(old.isConnected,false);assert.equal(oldMap.classList.contains('citizen-hud-home'),false);assert.equal(newMap.querySelectorAll('#citizenStatusHud').length,1);assert.ok(newMap.classList.contains('replacement'));e.context.BoxCitizenHud.close();assert.equal(newMap.classList.contains('citizen-hud-home'),false);
 });
+
+test('interiors show the room name; visiting changes only the title, never the HUD counters',()=>{
+  const e=fixture();
+  for(const [scene,label] of [['mushroom1','客房'],['garden1','书房'],['bear1','卧室'],['strawberry1','格子4']]){
+    e.scene(scene);assert.equal(e.get('.citizen-hud-home-label').textContent,label);
+    assert.equal(e.get('.citizen-hud-name').textContent,initial().name+'的');
+    assert.equal(e.get('.citizen-hud-title').textContent,initial().name+'的'+label);
+    assert.equal(e.get('.citizen-hud-xp').getAttribute('data-percent'),'12%');
+    assert.ok(e.get('#citizenStatusHud').classList.contains('citizen-hud-room'));
+  }
+  e.context.BoxSocial={owner:{account:'9999999',name:'小可',citizen:{love:200}}};
+  e.context.BoxHome.owner='9999999';e.scene('mushroom1');
+  assert.equal(e.get('.citizen-hud-name').textContent,'小可的');
+  assert.equal(e.get('.citizen-hud-love').textContent,'2');
+  e.scene('home');assert.equal(e.get('.citizen-hud-home-label').textContent,'我的小家');
+  assert.equal(e.get('#citizenStatusHud').classList.contains('citizen-hud-room'),false);
+  assert.equal(e.get('.citizen-hud-name').textContent,initial().name);
+});

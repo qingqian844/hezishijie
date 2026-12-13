@@ -20,7 +20,7 @@ async function readJson(req,maxBytes=16384) {
 }
 function only(body,keys) {if(Object.keys(body).some(key=>!keys.includes(key)))throw new ApiError(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');}
 
-export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailableCaptchaVerifier,publicOrigin,secureCookies=publicOrigin?.startsWith('https:')||false,trustProxy=false,trustedProxyCidrs=[],onProfile,onSocial,onPrivateChat,onPostal,onOath,onYinweiDuels,onKunta,onGaragePk,onTheaterInvitations,onTeamRoomRevoked,onWorldBattles,onBhcatch,onTeamChat,getPresence=()=>null,getOnlinePlayers=()=>[],sceneNames={},isDeploymentDraining=()=>false,now=Date.now,rateLimits=true}={}) {
+export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailableCaptchaVerifier,publicOrigin,secureCookies=publicOrigin?.startsWith('https:')||false,trustProxy=false,trustedProxyCidrs=[],onProfile,onSocial,onHomeChanged,onPrivateChat,onPostal,onOath,onYinweiDuels,onKunta,onGaragePk,onTheaterInvitations,onTeamRoomRevoked,onWorldBattles,onBhcatch,onTeamChat,getPresence=()=>null,getOnlinePlayers=()=>[],sceneNames={},isDeploymentDraining=()=>false,now=Date.now,rateLimits=true}={}) {
   if(!store)throw new TypeError('createApi requires store');
   const canonicalOrigin=publicOrigin?new URL(publicOrigin).origin:null;
   const limit=createRateLimiter({now});let pendingHashes=0;
@@ -371,7 +371,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       if(path==='/api/friends/search'){throttle(`friend-search:${account}`,{limit:60,windowMs:60000});const result=store.searchFriends(account,new URL(req.url,'http://local').searchParams.get('q')||'');result.users=withPresence(result.users);json(res,200,result);return true;}
       if(path==='/api/friends/visit'){const query=new URL(req.url,'http://local').searchParams;const result=store.resolveVisit(account,query.get('owner')||account,query.get('scene')||'home');json(res,200,{...result,presence:getPresence(result.ownerAccount)});return true;}
-      if(path==='/api/farm'||path==='/api/home'){const owner=new URL(req.url,'http://local').searchParams.get('owner')||account;store.resolveVisit(account,owner,path==='/api/farm'?'farm':'home');json(res,200,path==='/api/farm'?store.getFarm(account,owner):store.getHome(account,owner));return true;}
+      if(path==='/api/farm'||path==='/api/home'){const owner=new URL(req.url,'http://local').searchParams.get('owner')||account;if(path==='/api/farm')store.resolveVisit(account,owner,'farm');json(res,200,path==='/api/farm'?store.getFarm(account,owner):store.getHome(account,owner));return true;}
       if(path==='/api/life/users'){throttle(`life-lookup:${account}`,{limit:60,windowMs:60000});const user=new URL(req.url,'http://local').searchParams.get('account');json(res,200,store.lookupLifeUser(user));return true;}
       if(path==='/api/home/inbox'){json(res,200,store.homeInbox(account));return true;}
       if(saveMatch&&method==='GET'){json(res,200,store.getSave(account,saveMatch[1]));return true;}
@@ -488,7 +488,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/farm/flip/reveal'){only(body,['cardIndex','requestId']);throttle(`farm-flip-reveal:${account}`,{limit:60,windowMs:60000});result=store.revealFarmFlip(account,body);}
       else if(path==='/api/farm/deliveries'){only(body,['orderId','batches','requestId']);throttle(`farm-delivery:${account}`,{limit:60,windowMs:60000});result=store.farmDeliveryAction(account,body);}
       else if(path==='/api/home/welcome/acknowledge'){only(body,[]);result=store.acknowledgeHomeWelcome(account,session.sessionId);}
-      else if(path==='/api/home/action'){throttle(`home:${account}`,{limit:120,windowMs:60000});result=store.homeAction(account,body);}
+      else if(path==='/api/home/action'){throttle(`home:${account}`,{limit:120,windowMs:60000});result=store.homeAction(account,body);
+        if(onHomeChanged&&!result.replayed&&['lockRooms','place','store','move','equipTheme','unequipTheme','renewTheme'].includes(body.action))
+          Promise.resolve().then(()=>onHomeChanged(account)).catch(error=>console.error('Home update failed:',error.message));
+      }
       else if(path==='/api/home/gift'){throttle(`home-gift:${account}`,{limit:30,windowMs:60000});result=store.giftHome(account,body);if(result.recipientProfile)notify(result.recipientProfile);delete result.recipientProfile;}
       else if(path==='/api/home/inbox/read'){only(body,['id']);result=store.readHomeGift(account,body.id);}
       else if(path==='/api/friends/request'){only(body,['target']);throttle(`friend-request:${account}`,{limit:30,windowMs:60000});result=store.requestFriend(account,body.target);}

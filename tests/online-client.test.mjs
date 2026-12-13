@@ -236,3 +236,16 @@ test('a late visit, a mismatched owner, and a stale revision cannot change a new
     await flush();assert.equal(e.adopted.length,0);
   }finally{e.api.close();}
 });
+
+test('home invalidations are scoped by owner, scene, station and current presence',()=>{
+  const e=environment(),s=e.connected(),seen=[];
+  e.context.BoxHome={onRoomUpdate:p=>seen.push(p)};
+  e.context.BoxSocial={ownerForScene:()=> '1002'};
+  e.context.BoxScenes.current='garden1';e.handlers.get('box:scenechanged')();
+  const packet={type:'home-changed',server:1,scene:'garden1',owner:'1002'};
+  s.receive(packet);assert.equal(seen.length,0);
+  s.receive({type:'presence',self:{account:'1001',server:1,scene:'garden1',owner:'1002',x:512,y:410,direction:5},players:[]});
+  for(const patch of [{server:2},{scene:'bear1'},{owner:'1003'},{owner:'1001'}])s.receive({...packet,...patch});
+  assert.equal(seen.length,0);s.receive(packet);assert.deepEqual(JSON.parse(JSON.stringify(seen)),[packet]);
+  s.receive({type:'visit-revoked',owner:'1002'});s.receive(packet);assert.equal(seen.length,1);
+});

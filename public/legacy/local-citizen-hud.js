@@ -6,6 +6,7 @@
   let listening=false,terminalBound=false,ended=false,hud=null,container=null,account='',fields=null;
   const valid=value=>Number.isSafeInteger(value)&&value>=0;
   const shown=value=>valid(value)?String(value):'—';
+  const roomNames={mushroom1:'客房',garden1:'书房',bear1:'卧室',strawberry1:'格子4'};
   function scene(){return root.BoxScenes?.current||root.BoxGame?.currentScene||'';}
   function profile(){return root.BoxAPI?.getProfile?.();}
   function remove(){
@@ -23,9 +24,10 @@
     hud.setAttribute('role','group');hud.setAttribute('aria-label','本人公民状态');
     const art=make('img','citizen-hud-art');art.src='/legacy/UI/citizen-hud/status-frame-v1.png';art.alt='';art.draggable=false;art.setAttribute('aria-hidden','true');
     const label=make('span','citizen-hud-home-label','我的小家');label.setAttribute('aria-hidden','true');
-    fields={level:make('span','citizen-hud-level'),name:make('span','citizen-hud-name'),love:make('span','citizen-hud-love'),happiness:make('span','citizen-hud-happiness'),flowers:make('span','citizen-hud-flowers'),xp:make('div','citizen-hud-xp'),fill:make('i','citizen-hud-xp-fill')};
+    fields={label,level:make('span','citizen-hud-level'),name:make('span','citizen-hud-name'),love:make('span','citizen-hud-love'),happiness:make('span','citizen-hud-happiness'),flowers:make('span','citizen-hud-flowers'),xp:make('div','citizen-hud-xp'),fill:make('i','citizen-hud-xp-fill')};
     fields.xp.setAttribute('role','progressbar');fields.xp.setAttribute('aria-label','公民经验');fields.fill.setAttribute('aria-hidden','true');fields.xp.append(fields.fill);
-    hud.append(art,fields.level,fields.name,label,fields.xp,fields.love,fields.happiness,fields.flowers);
+    const title=make('div','citizen-hud-title');title.append(fields.name,label);
+    hud.append(art,fields.level,title,fields.xp,fields.love,fields.happiness,fields.flowers);
     const isolate=event=>event.stopPropagation();
     for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','contextmenu','keyup'])hud.addEventListener(type,isolate);
     hud.addEventListener('keydown',event=>{
@@ -51,15 +53,22 @@
   function render(){
     if(!listening||ended)return;
     const value=profile(),current=scene(),target=root.document.getElementById('mapContainer');
-    if(!target||!['home','homeEarly'].includes(current)||typeof value?.account!=='string'||!value.account){remove();return;}
+    const room=Object.hasOwn(roomNames,current)?roomNames[current]:'';
+    if(!target||(!room&&!['home','homeEarly'].includes(current))||typeof value?.account!=='string'||!value.account){remove();return;}
     if(!hud||hud.parentNode!==target||account!==value.account){remove();mount(target,value.account);}
     const c=value.citizen||{},level=valid(c.level)&&c.level>=1?String(c.level):'—';
-    fields.level.textContent='LV '+level;fields.name.textContent=typeof value.name==='string'?value.name:'—';
+    fields.level.textContent='LV '+level;
+    if(room)hud.classList.add('citizen-hud-room');else hud.classList.remove('citizen-hud-room');
+    fields.label.textContent=room||'我的小家';
+    const host=root.BoxSocial?.owner;
+    const name=room&&host?.account===root.BoxHome?.owner&&typeof host?.name==='string'?host.name:value.name;
+    fields.name.textContent=(typeof name==='string'?name:'—')+(room?'的':'');
     for(const [field,key,label] of [['love','love','爱心'],['happiness','happiness','快乐'],['flowers','redFlowers','红花']]){
       const text=shown(c[key]);fields[field].textContent=text;fields[field].setAttribute('aria-label',label+' '+text);
     }
     const percent=experience(c),xp=shown(c.xp);
     fields.fill.style.width=(percent===null?0:percent)+'%';
+    if(percent===null)fields.xp.removeAttribute('data-percent');else fields.xp.setAttribute('data-percent',Math.floor(percent)+'%');
     fields.xp.setAttribute('aria-valuemin','0');fields.xp.setAttribute('aria-valuemax','100');
     if(percent===null)fields.xp.removeAttribute('aria-valuenow');else fields.xp.setAttribute('aria-valuenow',String(percent));
     fields.xp.setAttribute('aria-valuetext','经验 '+xp+'；本级进度 '+(percent===null?'—':percent+'%'));

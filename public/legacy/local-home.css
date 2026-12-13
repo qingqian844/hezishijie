@@ -205,3 +205,130 @@
 .home-checkout .home-purchase-status:not(:empty){bottom:8px;color:#6b180b;background:#fff4d9;border-radius:6px;font-weight:700;line-height:15px;padding:2px 5px}
 .home-shop-card .home-shop-star{position:absolute;left:3px;top:4px;width:25px;height:25px;box-sizing:border-box;border:2px solid #39731d;border-radius:50%;background:radial-gradient(circle at 40% 22%,#c0ff73,#5abb20 42%,#338506 68%,#87d92f);font:bold 19px/20px Arial,sans-serif;color:#ffdf42;text-align:center;text-shadow:0 1px #b16d10,1px 0 #ba7311,0 -1px #fffacd;box-shadow:0 1px 2px #582d06;pointer-events:none}
 .home-shop button:focus-visible,.home-purchase-layer button:focus-visible,.home-warehouse button:focus-visible{outline:3px solid #004fd1;outline-offset:-2px}
+
+/* Standalone room editor: keep the stage and folded drawer clear of the game HUD. */
+body.home-arranging :is(#topBar,#mapName,#barImg,#citizenStatusHud,#menu,#menuPlaceHolder,#move,#mySpirit,#sceneCompanions,#homeRoomTools,#homeDecoration,#cellRoomO,#cellRoomI,#volume,#soundBtn){visibility:hidden!important;pointer-events:none!important}
+body.home-arranging .remote-player,body.home-arranging .remote-spirit{visibility:hidden!important;pointer-events:none!important}
+#homeLayer.home-drawer-layer{height:630px}
+#homeLayer.home-drawer-layer .home-warehouse{top:353px}
+.home-warehouse button.home-drawer-toggle{position:absolute;left:486px;top:4px;width:142px;height:36px;border-radius:12px;background:transparent;z-index:2}
+.home-warehouse button.home-drawer-toggle:hover{box-shadow:inset 0 -5px 10px #fff6ac88}
+.home-drawer-layer .home-drawer-tools{right:170px;gap:4px}
+.home-drawer-layer .home-drawer-tools button{padding:3px 6px}
+.home-drawer-layer .home-type-filter{width:60px;margin-left:6px}
+.home-drawer-layer .home-drawer-prev{left:18px;top:212px}
+.home-drawer-layer .home-furniture-card[aria-pressed=true]{background:radial-gradient(#ffa90f7d,#ffc05d2b 78%,transparent)}
+.home-drawer-layer .home-card-actions button{height:25px;flex:1;padding:0 1px;border-radius:7px;background:linear-gradient(#51d5ff 5%,#0799d6 56%,#167eb6 57%,#068ed6);color:white;text-shadow:0 1px #04547b;font:bold 14px/22px "Microsoft YaHei",sans-serif;box-shadow:inset 0 2px #ffffff8c,0 1px #c9905d;border:1px solid #045980}
+.home-drawer-layer .home-card-actions button[data-gift-open]{background:linear-gradient(#ffed8f,#ffce36 55%,#f4a103 56%,#fbb52b);border-color:#a65b04;text-shadow:0 1px #955004;color:#fffbdf}
+.home-drawer-layer .home-card-actions button:disabled{opacity:.71;filter:saturate(.15)}
+.home-drawer-layer .expired .home-card-duration{color:#ac2710}
+.home-drawer-layer .home-card-count{font-size:16px;line-height:18px}
+.home-drawer-layer .home-card-duration{font-size:14px}
+.home-stock-hint{display:none;position:absolute;bottom:calc(100% - 3px);left:50%;transform:translateX(-50%);width:max-content;max-width:226px;min-width:156px;border-radius:7px;border:2px solid #d29348;box-shadow:0 1px 6px #48210c66;background:linear-gradient(#ffda85,#ffecb9 42%,#fff9f1 43%,#fff4e3);color:#783b14;font:14px/24px "Microsoft YaHei",sans-serif;text-align:left;padding:0 9px 4px;pointer-events:none;z-index:8}
+.home-stock-hint strong{display:block;font-size:15px;line-height:22px;padding-bottom:4px}
+.home-stock-hint:after{content:"";position:absolute;bottom:-8px;left:calc(50% - 7px);width:13px;height:13px;transform:rotate(45deg);border:solid #d29348;border-width:0 2px 2px 0;background:#fff4e3}
+.home-drawer-layer .home-furniture-card:focus-visible .home-stock-hint{display:block}
+@media(hover:hover){.home-drawer-layer .home-furniture-card:hover .home-stock-hint{display:block}}
+#homeLayer.home-drawer-folded>.home-warehouse{top:596px;left:50%;width:157px;height:38px;transform:translateX(-50%);z-index:4;background-position:-482px -5px;background-size:1008px 276px;border-radius:11px 11px 0 0}
+.home-drawer-folded .home-warehouse>:not(.home-drawer-toggle){display:none}
+.home-drawer-folded .home-warehouse button.home-drawer-toggle{inset:0;width:100%;height:100%;background:inherit;transform:scaleY(-1);border-radius:0 0 10px 10px;background-position:-482px -4px}
+.home-drop-surface{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair;outline:none;z-index:3}
+.home-drop-ghost,.home-drop-ghost.home-furniture{pointer-events:none;user-select:none}
+.home-drop-ghost:before{content:"";position:absolute;bottom:-8px;left:7%;width:86%;height:21%;border-radius:50%;border:3px solid #88fcff;background:#2ddcff47;box-shadow:0 0 3px #007a8f,inset 0 0 6px #00afff}
+.home-drop-ghost .home-furniture-image{filter:drop-shadow(0 0 3px #b0fffd)}
+.home-drop-wall{position:absolute;transform:translate(-50%,-100%);width:121px;height:120px}
+#mapContainer .home-drop-wall img{position:relative;width:120px;height:112px;object-fit:cover;border-radius:6px;box-shadow:0 2px 5px #311d02aa}
+.home-drop-ribbon{position:absolute;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;padding:7px 14px;border-radius:21px;box-shadow:0 3px 0 #42220766;border:2px solid #9a5b22;background:#fff4ceee;cursor:default;white-space:nowrap;font:14px "Microsoft YaHei",sans-serif}
+.home-drop-ribbon strong{font-size:16px}
+.home-drop-ribbon button{background:linear-gradient(#6dc9fd,#167aaa);text-shadow:0 1px #044976;color:white;border:1px solid #056793;border-radius:13px;cursor:pointer;font:700 15px/26px "Microsoft YaHei",sans-serif;padding:0 12px}
+.home-drop-ribbon button.home-drop-cancel{border-color:#964a09;background:linear-gradient(#fcaf44,#ca5404);text-shadow:0 1px #743309}
+.home-drop-ribbon button:focus-visible{outline:3px solid #055ad1;outline-offset:2px}
+/* Episode 3 · 03:06: renewal uses a dedicated wooden frame rather than a second purchase. */
+.home-purchase-panel.home-renew-panel{left:286px;top:91px;width:460px;height:360px;background-image:url('life/theme-renewal.svg')}
+.home-renew-panel .home-purchase-title{left:184px;top:33px;font-size:43px;line-height:50px;letter-spacing:6px;transform:none;font-weight:1000;-webkit-text-stroke:7px #fffcda;paint-order:stroke fill;text-shadow:0 4px #b2385d,0 5px 5px #7e3a17}
+#mapContainer .home-renew-panel .home-purchase-image{left:76px;top:125px;width:115px;height:112px}
+.home-renew-panel .home-purchase-name{left:229px;top:105px;width:160px;height:37px;background:linear-gradient(#69300e,#8b461c);border-radius:9px;box-shadow:inset 0 2px #542507;color:#ffeac6;font-size:18px;line-height:36px}
+.home-renew-panel .home-purchase-duration,.home-renew-panel .home-purchase-price{top:161px;left:239px;width:164px;color:#552410;font:bold 18px/27px "Microsoft YaHei",sans-serif;text-align:left;letter-spacing:1px}
+.home-renew-panel .home-purchase-duration{word-spacing:9px}
+.home-renew-panel .home-purchase-price{top:190px;letter-spacing:0}
+.home-renew-panel .home-purchase-price:before{content:"价格：";margin-right:6px}
+.home-renew-panel .home-purchase-price:after{content:"";position:absolute;left:140px;top:0;width:30px;height:25px;background:url('life/home-purchase-frame.png') -197px -139px/417px 302px no-repeat}
+.home-renew-panel .home-purchase-quantity{left:218px;top:229px;width:211px;line-height:34px;font-size:23px;color:#fff6d0;text-shadow:1px 2px #8c5120}
+.home-renew-panel button.home-renew-close{left:404px;top:53px;width:43px;height:43px;background:radial-gradient(circle at 50% 30%,#ff9686,#e72424 55%,#ad0d0d);border:3px solid #93310b;border-radius:50%;box-shadow:inset 0 3px #ffc38b,0 2px #894016}
+.home-renew-close:after{content:"×";font:900 37px/34px Arial;color:#fff;text-shadow:1px 1px #991919}
+.home-renew-panel button.home-purchase-buy,.home-renew-panel button.home-purchase-cancel{left:78px;top:285px;width:112px;height:48px;border-radius:27px;border:3px solid #944119;background:linear-gradient(#8af7fd,#20bfdd 46%,#0394c8 54%,#38d1e5);font:bold 26px/41px "Microsoft YaHei",sans-serif;text-shadow:0 2px #026394;color:#ffff97;box-shadow:inset 0 3px #dbffff,0 2px #994514}
+.home-renew-panel button.home-purchase-cancel{left:268px;color:white;background:linear-gradient(#8fe5f9,#24b3e5 46%,#0563a2 54%,#168ec7)}
+.home-renew-panel .home-purchase-status:not(:empty){bottom:1px;border-radius:4px;padding:3px 4px;background:#ffedce;color:#a9300c;font:bold 13px/17px "Microsoft YaHei",sans-serif}
+
+.home-drawer-layer .home-stock-categories{left:12px;top:55px;width:69px;display:grid;background:linear-gradient(#f4e4b0,#f5d699);grid-template-columns:1fr 1fr;gap:1px;border-radius:6px;padding:1px}
+.home-drawer-layer .home-stock-categories .home-type-filter{position:relative;box-sizing:border-box;width:33px;margin:0;height:38px;border:2px solid #a0a530;background:linear-gradient(#f6fd96,#d0db44);color:#7d4001;font-size:11px;line-height:13px;white-space:normal}
+.home-drawer-layer .home-stock-categories .home-type-filter[aria-pressed=true]{border:2px solid #1392af;background:linear-gradient(#c4fff2,#43d6e4);box-shadow:inset 0 1px 1px white}
+.home-drawer-layer .home-stock-categories .home-type-filter:not([data-category=placed],[data-category=all],[data-category=available]){font-size:0}
+.home-stock-categories .home-type-filter .home-shop-category-icon{inset:4px 1px}
+.home-drawer-layer .home-drawer-prev{left:0;top:127px;width:18px;background-color:#d39867;border:1px solid #9f572e;border-radius:4px;background-size:17px 24px;z-index:1}
+.home-drawer-layer .home-drawer-prev:disabled{visibility:hidden}
+.home-drawer-layer .home-drawer-next:disabled{opacity:.5}
+.home-drawer-layer .home-drawer-tools{left:668px;right:auto}
+.home-drawer-layer .home-warehouse-coins{right:66px;max-width:151px;text-overflow:ellipsis;overflow:hidden}
+body.home-arranging #soundControl{visibility:hidden!important;pointer-events:none!important}
+/* A small receipt animation is only shown after the gift has been accepted. */
+.home-gift-sent{position:absolute;left:450px;top:244px;width:124px;height:124px;z-index:938;pointer-events:none;background:url('life/room-present.svg') center/contain no-repeat;filter:drop-shadow(0 2px 8px #ffe7ab);animation:home-gift-raise 1.32s ease-out forwards}
+@keyframes home-gift-raise{0%{transform:scale(.2) translateY(86px);opacity:0}29%{transform:scale(1.13) rotate(-7deg);opacity:1}54%{transform:scale(1) rotate(4deg)}72%{transform:none;opacity:1}100%{transform:translateY(-90px) scale(.68);opacity:0}}
+@media(prefers-reduced-motion:reduce){.home-gift-sent{display:none}}
+
+/* Right-hand rail visible in each of the four rooms. Its controls only mount
+   in the player's own house. The old invisible hotspot still keeps its flow. */
+body.home-room #homeDecoration{visibility:hidden;pointer-events:none}
+#homeRoomTools{display:flex;position:absolute;left:959px;top:81px;width:64px;flex-direction:column;gap:4px;z-index:608;align-items:center}
+#homeRoomTools .home-tool{position:relative;display:block;width:62px;height:60px;background:transparent;border:0;padding:0;cursor:pointer;filter:drop-shadow(0 2px 1px #3b210888)}
+.home-tool .home-tool-icon{position:absolute;top:0;left:6px;width:51px;height:45px;pointer-events:none;background:url('life/room-tools.svg') 0 0/500% 100% no-repeat}
+#homeRoomTools .home-tool:hover .home-tool-icon{transform:translateY(-2px) rotate(-6deg);filter:brightness(1.1)}
+#homeRoomTools button:focus-visible{outline:2px solid #ffe935;border-radius:8px}
+.home-tool .home-tool-caption{position:absolute;bottom:2px;left:0;right:0;color:#ffbd40;text-shadow:0 2px #d02e07,0 3px #9f2b06;-webkit-text-stroke:4px #8c2300;paint-order:stroke fill;font:900 16px/20px "Microsoft YaHei",sans-serif;white-space:nowrap;pointer-events:none;filter:drop-shadow(1px 0 #fff1bb) drop-shadow(-1px 0 #fff1bb) drop-shadow(0 -1px #fff1bb)}
+.home-tool-shop .home-tool-icon{background-position:25% 0}
+.home-tool-album .home-tool-icon{background-position:50% 0}
+.home-tool-stock .home-tool-icon{background-position:75% 0}
+.home-tool-present .home-tool-icon{background:url('life/room-present.svg') center/contain no-repeat}
+.home-tool-lock .home-tool-icon{background-position:100% 0}
+.home-tool-lock[aria-pressed=true] .home-tool-icon{background-image:url('life/room-locked.svg');background-size:contain}
+.home-album{position:absolute;inset:0;z-index:888;background:#1b0f0755;font-family:"Microsoft YaHei",sans-serif;color:#7b3d16;outline:none}
+.home-album-book{position:absolute;left:89px;top:55px;width:831px;height:505px;border:6px solid #95321a;box-shadow:inset 0 0 0 4px #ffaf5d,0 8px #591f0c,0 16px 28px #32130577;background:linear-gradient(90deg,#fff2c7,#fff4da 45%,#eabe86 50%,#fff4da 55%,#fff2c7);border-radius:26px 17px 17px 26px}
+.home-album-title{color:#fffaab;font-size:32px;letter-spacing:2px;font-weight:900;position:absolute;left:28px;top:-18px;background:linear-gradient(#fa4233,#b92520);margin:0;padding:5px 24px 10px;border:4px solid #f5914b;border-radius:19px 15px 30px 18px;transform:rotate(-3deg);text-shadow:1px 3px #a21606;box-shadow:0 3px #8c3109}
+.home-album-count{position:absolute;top:7px;left:243px;font-weight:bold;font-size:15px}
+.home-album-tabs{position:absolute;top:6px;right:49px;display:flex;gap:8px}
+.home-album button{cursor:pointer;font:700 15px "Microsoft YaHei",sans-serif;color:inherit}
+.home-album .home-close{right:5px;top:3px;display:block;border:0}
+.home-album-tab,.home-album-step{background:linear-gradient(#fff799,#ffbd4a);box-shadow:0 2px #ba6924;border-radius:12px;border:2px solid #c7762c;padding:6px 18px}
+.home-album button[aria-pressed=true]{color:white;background:linear-gradient(#7fca38,#509721);border-color:#478710;box-shadow:0 2px #376215}
+.home-album-pages{position:absolute;bottom:12px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:23px}
+.home-album-pages span{padding:4px 12px;border-radius:15px;background:#823316;font-weight:bold;color:#fff5bc}
+.home-album-step:disabled{cursor:default;filter:grayscale(.7);opacity:.6}
+.home-album-items{display:grid;position:absolute;left:22px;top:65px;width:787px;grid-template-columns:repeat(6,1fr);gap:17px 8px}
+.home-album-card{height:173px;position:relative;padding:0;background:radial-gradient(ellipse at 50% 36%,#fffefd,#ffe5af);border:2px dashed #cc9149;border-radius:14px;box-shadow:0 3px #69361a22}
+.home-album-card[data-owned=true]{border:3px solid #d39149;background:radial-gradient(ellipse at 50% 36%,#f9fff6,#e0f7aa)}
+.home-album-card strong{position:absolute;bottom:31px;left:0;right:0;font-size:14px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.home-album-sub{position:absolute;bottom:5px;left:5px;right:5px;padding:2px 0;border-radius:15px;background:#fcce74;font-size:13px}
+.home-album-card[data-owned=true] .home-album-sub{background:#629521;color:white}
+.home-album-items .home-furniture-image,#mapContainer .home-album-items .home-theme-image{display:block;position:absolute;width:97px;height:97px;left:50%;transform:translateX(-50%);top:9px;object-fit:cover;border-radius:8px}
+.home-album-card:hover{transform:translateY(-3px);border-color:#ed5d1c}
+.home-album-empty{grid-column:span 6;text-align:center;font-size:18px;align-self:center;margin:120px auto;background:#fff4dd;border-radius:10px;padding:16px}
+.home-warehouse .home-furniture-card.home-highlight,.home-album button:focus-visible{outline:3px solid #087ccd;outline-offset:-3px}
+
+/* Some descendants of #move force visibility for speech, names and halos.
+   Hide the complete character during editing without changing the recorded position. */
+body.home-arranging :is(#move,#topBar,#menu,#sceneCompanions,.remote-player,.remote-spirit){opacity:0!important}
+body.home-arranging #mapContainer :is(#move,#topBar,#menu,#sceneCompanions,.remote-player,.remote-spirit) *{pointer-events:none!important}
+body.home-arranging #mapContainer>.knowledge-entry,body.home-arranging .home-visitors-entry{display:none!important}
+body.home-arranging #homeFurniture{height:630px;pointer-events:auto}
+body.home-arranging #homeFurniture::before{content:"";position:absolute;inset:0;z-index:81}
+.home-shop-layer{pointer-events:auto;background:#26170b4d}
+.home-drawer-layer .home-item-preview{top:246px;left:100px;right:68px;justify-content:center;height:15px;line-height:15px;color:#fff1c4;text-shadow:0 1px 2px #562305;background:#713613da;border-radius:5px}
+.home-drawer-layer .home-item-preview:empty{display:none}
+.home-drawer-layer .home-status{top:auto;bottom:calc(100% + 7px);left:214px;right:214px;text-align:center;font-size:14px;padding:6px 12px;border:2px solid #ac7138;border-radius:9px;pointer-events:none}
+.home-warehouse .home-shop-card.home-highlight{outline:3px solid #ffe951;outline-offset:1px;box-shadow:inset 0 0 15px #ffea5da3}
+.home-drawer-layer .home-furniture-card:is(:hover,:focus-visible){z-index:6}
+
+/* Use the original open door on the left as the unlocked right passage.
+   The fourth room keeps its painted chain; never alter the source map. */
+body.home-open-passage #mapContainer::before{content:"";position:absolute;pointer-events:none;z-index:1;left:903px;top:231px;width:75px;height:108px;background:url('/map/mushroom1.jpg') -1px -232px/1024px 645px no-repeat;transform:scaleX(-1);clip-path:polygon(0 0,100% 0,100% 70%,72% 83%,32% 100%,0 100%)}
+.home-furniture.home-view-only{pointer-events:none;cursor:default;opacity:1}

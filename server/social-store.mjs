@@ -1,3 +1,4 @@
+import {LIFE_RULES} from './life-catalog.mjs';
 import {ApiError, requireAccount} from './auth.mjs';
 
 export const VISITABLE_SCENES = Object.freeze(['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1','garage']);
@@ -15,7 +16,7 @@ const id = value => {
  * resolveVisit deliberately does not begin a transaction: HTTP life reads and
  * realtime join can call it inside their existing transaction/session checks.
  */
-export function createSocialStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks}) {
+export function createSocialStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,isHomeLocked}) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS friendships(account_low TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,account_high TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,created_at INTEGER NOT NULL,PRIMARY KEY(account_low,account_high),CHECK(account_low<account_high)) STRICT;
     CREATE TABLE IF NOT EXISTS friend_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,sender TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,recipient TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,account_low TEXT NOT NULL,account_high TEXT NOT NULL,state TEXT NOT NULL CHECK(state IN ('pending','accepted','rejected','cancelled')),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,CHECK(sender<>recipient),CHECK(account_low<account_high)) STRICT;
@@ -124,6 +125,8 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
   function resolveVisit(account,owner=account,scene='home') {
     const viewer=actor(account),host=actor(owner||account);
     if (host.account!==viewer.account && (!visitable.has(scene) || blocked(account,host.account) || !connected(account,host.account))) throw new ApiError(403,'VISIT_FORBIDDEN','只有已同意的好友可以参观小家、农场和车库');
+    if(host.account!==viewer.account&&LIFE_RULES.homeRooms.includes(scene)&&isHomeLocked?.(host.account))
+      throw new ApiError(403,'HOME_LOCKED','主人已经锁门，暂时不能进屋。');
     return {owner:host,ownerAccount:host.account,readOnly:host.account!==viewer.account};
   }
   return {getFriends,searchFriends,requestFriend,respondFriend,cancelFriend,removeFriend,blockFriend,unblockFriend,resolveVisit};
