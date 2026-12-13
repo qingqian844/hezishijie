@@ -167,3 +167,20 @@ test('a room confirmation cannot query a closed bag or a different wallet',async
     resume();await settle();assert.equal(calls.length,1);assert.equal(calls[0].isCurrent(),false);
   }
 });
+
+test('lesson materials use the matching craft and career artwork without merging quantities across different items',async()=>{
+  const names=['丝线','布料','喇叭','联票','海报','哨子','面团','三叶草','丫丫棍'];
+  const items=[23,24,25,26,27,28,30,11,17].map((n,i)=>[names[i],'710000'+n,3]);
+  items.push(['三叶草','71000011',3],['面团','71000030',3]);
+  const original=JSON.stringify(items),e=setup({items});await settle();e.categories[5].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['1','1','1','1','1','1','2','2','1']);
+  const frames=slots.map((slot,i)=>{
+    const pic=slot.children[0],view=pic.children[0];
+    assert.equal(pic.getAttribute('aria-label'),names[i]);
+    assert.equal(view.style.width,'50px');
+    assert.match(view.style.backgroundImage,i<7?/profession-materials\.svg/:/craft-materials-v1\.png/);
+    return view.style.backgroundImage+view.style.backgroundPosition;
+  });
+  assert.equal(new Set(frames).size,9);assert.equal(JSON.stringify(items),original);
+});

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160" viewBox="0 0 320 160">
+  <title>职业材料：丝线、布料、喇叭、联票、海报、哨子和面团</title>
+  <defs>
+    <linearGradient id="silk"><stop stop-color="#8d4f89"/><stop offset=".52" stop-color="#ffc3e6"/><stop offset="1" stop-color="#d666a3"/></linearGradient>
+    <linearGradient id="cloth" x2="0" y2="1"><stop stop-color="#c7fdfa"/><stop offset="1" stop-color="#4badce"/></linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff884"/><stop offset="1" stop-color="#f99a14"/></linearGradient>
+    <linearGradient id="tin" x2="0" y2="1"><stop stop-color="#e3f1fa"/><stop offset="1" stop-color="#7893aa"/></linearGradient>
+    <radialGradient id="dough" cx=".4" cy=".3" r=".66"><stop stop-color="#fffdf0"/><stop offset=".62" stop-color="#ffe7a2"/><stop offset="1" stop-color="#e7a756"/></radialGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7" stroke="#653728">
+    <g transform="rotate(-21 40 40)">
+      <ellipse cx="40" cy="63" rx="23" ry="7" fill="#ec9a40"/>
+      <path d="M22 16v45c0 6 36 6 36 0V16Z" fill="url(#silk)"/>
+      <path d="M23 28 57 42m-34-9 34 14M23 51l34-17M23 56l34-17M24 44l32 13" stroke="#aa5287" stroke-width="1.5"/>
+      <path d="M26 24c0 3 16 4 21 4M47 59c21-7 20-14 25-9" fill="none" stroke="#ffe1fc" stroke-width="3"/>
+      <ellipse cx="40" cy="17" rx="23" ry="7" fill="url(#gold)"/>
+      <ellipse cx="40" cy="17" rx="7" ry="2.2" fill="#7c471c" stroke="none"/>
+    </g>
+    <g transform="translate(80)" stroke="#175778">
+      <path d="M10 40 39 23l32 13-2 20-29 14-31-9 4-7Z" fill="#3886b0"/>
+      <path d="m10 40 29-20 32 13v13L38 60 9 52Z" fill="url(#cloth)"/>
+      <path d="M12 37 40 16l31 10-29 21Z" fill="url(#cloth)"/>
+      <path d="m40 16 3-4 18 5 10 9-29 21-30-10 5-3" fill="url(#cloth)"/>
+      <path d="m23 39 28-19m-21 21 29-19m-22 34L14 50m25 15 25-12" stroke="#e0fffe" stroke-width="2.7" fill="none"/>
+    </g>
+    <g transform="translate(160) rotate(-22 40 40)">
+      <path d="m16 41 1 22q0 4 7 4h6l-4-26z" fill="#e86138"/>
+      <path d="M9 29h16l4 20H10q-7-12-1-20Z" fill="url(#gold)"/>
+      <path d="M24 29Q42 29 57 12v53Q42 50 24 50Z" fill="#ed503a"/>
+      <path d="m30 34 15-4" fill="none" stroke="#ffe89d" stroke-width="5"/>
+      <ellipse cx="58" cy="39" rx="13" ry="28" fill="url(#gold)"/>
+      <ellipse cx="59" cy="39" rx="9" ry="22" fill="#a84e2d"/>
+      <path d="M52 31q13 0 9 13l-9 4q-2-8 0-17Z" fill="#ffe362"/>
+    </g>
+    <g transform="translate(240)">
+      <g transform="rotate(21 40 40)">
+        <path d="M10 21h60v11a6 6 0 0 0 0 12v11H10V44a6 6 0 0 0 0-12Z" fill="#66bbdb"/>
+        <path d="M23 31h29m-26 8h29m-30 8h12" fill="none" stroke="#faf9cf"/>
+      </g>
+      <g transform="rotate(-16 40 40)">
+        <path d="M9 27h62v11a6 6 0 0 0 0 12v11H9V50a6 6 0 0 0 0-12Z" fill="url(#gold)"/>
+        <path d="M54 30v28" fill="none" stroke-dasharray="4 5"/>
+        <path d="m33 32 4 8 9 1-7 6 2 8-8-4-8 4 2-8-7-6 9-1Z" fill="#f94e31" stroke-width="2"/>
+      </g>
+    </g>
+    <g transform="translate(0 80) rotate(-12 40 40)">
+      <rect x="17" y="11" width="46" height="57" rx="3" fill="#fff6c1"/>
+      <rect x="23" y="21" width="34" height="29" rx="2" fill="url(#cloth)" stroke-width="1.6"/>
+      <circle cx="40" cy="36" r="11" fill="#fff" stroke-width="1.8"/>
+      <path d="m36 34 5-4 5 4-2 6h-6Z" fill="#49302f" stroke-width="1.7"/>
+      <path d="M25 56h29m-23 6h16" stroke="#c7412b"/>
+      <path d="M17 11q4-5 10-2h33q6 0 4 9H18q7-9-1-7Z" fill="#fbc655"/>
+    </g>
+    <g transform="translate(80 80) rotate(-19 40 40)" stroke="#3e5062">
+      <circle cx="16" cy="56" r="9" fill="none" stroke-width="4"/>
+      <path d="M33 22q-21 0-20 20a20 20 0 0 0 39 6l18-2V25Z" fill="url(#tin)"/>
+      <path d="M15 33q19-10 37 1h18v12l-18 2q-7 18-25 13-20-7-12-28Z" fill="url(#tin)"/>
+      <circle cx="33" cy="46" r="11" fill="#709dbd"/>
+      <path d="m34 25 11 1 5 6-14-2Z" fill="#334d60" stroke-width="2"/>
+      <path d="M26 44q2-5 8-5" fill="none" stroke="#d0ffff" stroke-width="3"/>
+    </g>
+    <g transform="translate(160 80)">
+      <path d="M8 52Q7 26 25 21q6-8 16-7 15-6 20 11 14 8 10 26 0 13-26 14Q10 65 8 52Z" fill="url(#dough)" stroke="#955220"/>
+      <path d="M19 38q4-11 13-11m10-6 4-1" stroke-width="5" stroke="#fffdf2" fill="none"/>
+      <path d="M50 22q9 2 12 12M20 51q8 10 29 6" fill="none" stroke="#e6a856" stroke-width="2.2"/>
+    </g>
+  </g>
+</svg>

@@ -18,17 +18,37 @@ test('profession HTTP routes expose public catalog but private state/actions ret
   assert.equal((await x.request(a,'/api/professions/action',{method:'POST',body:{action:'start',courseId:'chef-food'},headers:{Origin:'https://elsewhere.invalid'}})).status,403);
   assert.equal((await x.action(a,{action:'start',courseId:'chef-food',owner:b.account})).status,400);const own=(await x.request(a,'/api/professions?owner='+b.account)).body;assert.equal(own.professions.owner.account,a.account);assert.equal(own.profile.account,a.account);assert.equal(own.professions.active,null);
 });
-test('five authenticated lessons settle one reward even when the final HTTP requests arrive together',async t=>{
-  const x=await fixture(t),a=x.user(),b=x.user('旁观者');let lastId,receipt;
-  for(let lesson=0;lesson<5;lesson++){
-    const start=await x.action(a,{action:'start',courseId:'chef-food'});assert.equal(start.status,200);assert.equal(start.body.session.lesson,lesson);assert.equal(start.body.profile.coins,3000);lastId=start.body.session.id;
-    if(lesson===0){assert.equal((await x.action(a,{action:'finish',sessionId:lastId})).status,409);assert.equal((await x.action(b,{action:'finish',sessionId:lastId})).status,404);}
+test('all ten cooking clips settle once per acknowledged segment even with concurrent finishes',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('旁观者'),receipts=new Set();let lastId;
+  for(let lesson=0;lesson<10;lesson++){
+    const start=await x.action(a,{action:'start',courseId:'chef-food'});assert.equal(start.status,200);
+    assert.equal(start.body.session.lesson,lesson);assert.equal(start.body.profile.coins,3000+lesson*27);lastId=start.body.session.id;
+    if(lesson===0){
+      assert.equal((await x.action(a,{action:'finish',sessionId:lastId})).status,409);
+      assert.equal((await x.action(b,{action:'finish',sessionId:lastId})).status,404);
+      for(const extra of [{stars:2},{honor:99},{completed:10},{id:'71000030'}]){
+        assert.equal((await x.action(a,{action:'finish',sessionId:lastId,...extra})).status,400);
+      }
+    }
     x.advance(8000);
-    if(lesson<4)assert.equal((await x.action(a,{action:'finish',sessionId:lastId})).body.outcome.completed,lesson+1);
-    else{const results=await Promise.all([x.action(a,{action:'finish',sessionId:lastId}),x.action(a,{action:'finish',sessionId:lastId})]);assert.ok(results.every(r=>r.status===200));assert.equal(results.filter(r=>r.body.replayed).length,1);assert.equal(results[0].body.receiptId,results[1].body.receiptId);receipt=results[0].body.receiptId;}
+    const results=await Promise.all([x.action(a,{action:'finish',sessionId:lastId}),x.action(a,{action:'finish',sessionId:lastId})]);
+    assert.ok(results.every(r=>r.status===200));assert.equal(results.filter(r=>r.body.replayed).length,1);
+    assert.equal(results[0].body.receiptId,results[1].body.receiptId);receipts.add(results[0].body.receiptId);
+    const {outcome,profile}=results[0].body;
+    assert.equal(outcome.completed,lesson+1);assert.equal(outcome.rewards.coins,27);assert.equal(outcome.rewards.honor,15);
+    assert.equal(profile.coins,3000+(lesson+1)*27);assert.equal(profile.citizen.honor,(lesson+1)*15);
+    assert.equal(x.store.getPublicPlayer(b.account,a.account).user.professions.find(c=>c.id==='chef').level,lesson===9?2:1);
   }
-  const final=(await x.request(a,'/api/professions')).body;assert.equal(final.profile.coins,3027);assert.deepEqual(final.profile.inventory.items,[['面团','71000030',3]]);assert.equal(final.professions.careers.find(c=>c.id==='chef').level,2);assert.equal(final.professions.active,null);assert.equal(x.store.getProfile(b.account).coins,3000);
-  const replay=await x.action(a,{action:'finish',sessionId:lastId});assert.equal(replay.body.receiptId,receipt);assert.equal(x.store.getProfile(a.account).inventory.items.length,1);assert.ok(x.notifications.some(p=>p.account===a.account&&p.coins===3027));
+  assert.equal(receipts.size,10);
+  const final=(await x.request(a,'/api/professions')).body;
+  assert.equal(final.profile.coins,3270);
+  const materials=[['三叶草','71000011',3],['三叶草','71000011',3],['彩色玻璃(碎)','71000008',3],['面团','71000030',3]];
+  assert.deepEqual(final.profile.inventory.items,[...materials,...materials]);
+  assert.equal(final.professions.careers.find(c=>c.id==='chef').level,2);
+  assert.equal(final.professions.active,null);assert.equal(x.store.getProfile(b.account).coins,3000);
+  const replay=await x.action(a,{action:'finish',sessionId:lastId});
+  assert.equal(replay.body.receiptId,[...receipts].at(-1));assert.equal(x.store.getProfile(a.account).inventory.items.length,8);
+  assert.ok(x.notifications.some(p=>p.account===a.account&&p.coins===3270));
 });
 test('HTTP stop and continue preserve real progress and free enrollment while future football courses remain locked',async t=>{
   const x=await fixture(t),a=x.user();assert.equal((await x.action(a,{action:'start',courseId:'football-stop'})).body.code,'COURSE_LOCKED');const session=(await x.action(a,{action:'start',courseId:'football-juggle',continuous:true})).body.session;

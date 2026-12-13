@@ -25,7 +25,7 @@ function label(e,text){return e.document.body.querySelectorAll('button').find(bu
 
 test('four profession cards and locked lower cards use actual progress; chef does not claim a police hat',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());await e.load();assert.equal(e.get('.prof-card-grid').children.length,8);assert.equal(label(e,'未开放职业 1').disabled,true);assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);
-  label(e,'妙手小厨师').click();assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');assert.match(e.get('.prof-skill-fee').textContent,/免费学习.*学习奖励：27/);assert.equal(label(e,'学习为何要吃饭').disabled,false);assert.equal(e.get('.prof-skill-list').children.length,3);assert.equal(e.profile.inventory.caps.length,0);assert.equal(e.requests.length,2);
+  label(e,'妙手小厨师').click();assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');assert.match(e.get('.prof-skill-fee').textContent,/免费学习.*每段首次完成：18＋9 盒币/);assert.equal(label(e,'学习为何要吃饭').disabled,false);assert.equal(e.get('.prof-skill-list').children.length,3);assert.equal(e.profile.inventory.caps.length,0);assert.equal(e.requests.length,2);
   label(e,'返回职业总览').click();label(e,'游戏达人').click();assert.equal(e.document.body.querySelectorAll('.prof-learn-button').length,0);assert.equal(e.requests.length,2);
 });
 
@@ -35,21 +35,63 @@ test('a lesson begins only after acknowledgement and elapsed time cannot grant c
   e.ack(e.requests[3],changed({...learning,active:null},'chef-food',{completed:1}));await settle();assert.equal(e.get('.prof-lesson-tickets').children.length,4);assert.equal(e.requests.length,4);assert.equal(label(e,'开始学习本课').textContent,'开始');assert.equal(e.get('.prof-course-progress').textContent.includes('1 / 5'),true);
 });
 
-test('continuous learning advances through server-confirmed parts and stops at five with one true reward',async()=>{
-  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());let state=await e.load();e.api.showCareer('chef');label(e,'学习为何要吃饭').click();label(e,'连看').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'continuous',enabled:true});state={...state,continuous:true};e.ack(e.requests[2],state);await settle();label(e,'开始学习本课').click();
-  for(let part=0;part<5;part++){
-    const start=e.requests.at(-1);assert.equal(start.options.body.action,'start');state={...changed(state,'chef-food',{paid:true}),active:{id:'session-'+part,courseId:'chef-food',lesson:part,startedAt:100000+part*8100,readyAt:108000+part*8100,ready:false,status:'learning'}};e.ack(start,state,{profile:{...e.profile,coins:2982,revision:part*2+1}});await settle();e.tick(8100);await settle();const finish=e.requests.at(-1);assert.equal(finish.options.body.action,'finish');assert.equal(finish.options.body.sessionId,'session-'+part);const count=e.requests.length;e.tick(1);await settle();assert.equal(e.requests.length,count);
-    state=changed({...state,active:null},'chef-food',{completed:part+1,finishedAt:part===4?140000:null});if(part===4)state={...state,careers:state.careers.map(c=>c.id==='chef'?{...c,level:2}:c)};
-    e.ack(finish,state,{outcome:{completed:part+1,courseCompleted:part===4},profile:{...e.profile,coins:part===4?3009:2982,revision:part*2+2,inventory:{...e.profile.inventory,items:part===4?[['面团','71000030',3]]:[]}}});await settle();
+test('continuous cooking has two rounds; each server receipt appears once and rewatch stops without any writes',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);
+  const food=catalog.courses.find(item=>item.id==='chef-food');
+  let state=await e.load();
+  e.api.showCareer('chef');label(e,'学习为何要吃饭').click();label(e,'连看').click();
+  assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'continuous',enabled:true});
+  state={...state,continuous:true};e.ack(e.requests[2],state);await settle();
+  label(e,'开始学习本课').click();
+  for(let part=0;part<10;part++){
+    const start=e.requests.at(-1),lesson=food.lessons[part%5];
+    assert.equal(start.options.body.action,'start');assert.equal(start.options.body.courseId,'chef-food');
+    const startedAt=100000+part*8100;
+    state={...state,active:{id:'session-'+part,courseId:'chef-food',lesson:part,startedAt,readyAt:startedAt+8000,ready:false}};
+    e.ack(start,state);await settle();
+    assert.equal(e.get('.prof-lesson-screen').dataset.clip,lesson.clip);
+    assert.equal(e.get('.prof-lesson-tickets').children.length,5-part%5);
+    e.tick(4000);await settle();
+    assert.equal(e.get('.prof-caption').textContent,lesson.then||lesson.caption);
+    assert.equal(e.get('.prof-receipt'),null);
+    assert.equal(e.profile.coins,3000+part*27);
+    e.tick(4100);await settle();
+    const finish=e.requests.at(-1);
+    assert.equal(finish.options.body.action,'finish');assert.equal(finish.options.body.sessionId,'session-'+part);
+    state=changed({...state,active:null},'chef-food',{completed:part+1,finishedAt:part===9?startedAt+8100:null});
+    const items=lesson.item?[lesson.item]:[],earnedStar=(part+1)%5===0?(part+1)/5:null;
+    const receiptId='r'+part;
+    const rewards={coins:27,honor:15,xp:15,items};
+    e.ack(finish,state,{receiptId,outcome:{receiptId,courseId:'chef-food',completed:part+1,courseCompleted:part===9,earnedStar,rewards},
+      profile:{...e.profile,coins:e.profile.coins+27,revision:part+1,citizen:{honor:(part+1)*15},
+        inventory:{...e.profile.inventory,items:[...e.profile.inventory.items,...items.map(item=>[item.name,item.id,3])]}}});
+    await settle();
+    const receipts=e.document.body.querySelectorAll('.prof-receipt');assert.equal(receipts.length,1);
+    assert.match(receipts[0].textContent,/盒币 \+27荣誉 \+15/);
+    assert.equal(receipts[0].textContent.includes('星星 +1'),!!earnedStar);
+    assert.equal(e.get('.prof-source-stars').getAttribute('aria-label'),'已点亮 '+Math.floor((part+1)/5)+' / 2 星');
+    if(lesson.item)assert.ok(receipts[0].textContent.includes(lesson.item.name+' +1'));
   }
-  assert.equal(e.get('.prof-lesson-tickets').children.length,0);assert.equal(e.profile.coins,3009);assert.equal(e.profile.inventory.items.length,1);const count=e.requests.length;e.tick(30000);await settle();assert.equal(e.requests.length,count);assert.equal(label(e,'开始学习本课').disabled,false);
-  assert.equal(e.get('.prof-caption').textContent,'学完了');label(e,'开始学习本课').click();assert.equal(label(e,'开始学习本课').disabled,true);assert.equal(e.get('.prof-lesson-screen').dataset.playing,'true');assert.equal(e.requests.length,count);
-  e.tick(41000);await settle();assert.equal(e.requests.length,count);assert.equal(label(e,'开始学习本课').disabled,false);assert.equal(e.get('.prof-caption').textContent,'学完了');assert.equal(e.profile.coins,3009);assert.equal(e.profile.inventory.items.length,1);
+  assert.equal(e.get('.prof-lesson-tickets').children.length,0);
+  assert.equal(e.get('.prof-progress').getAttribute('aria-valuenow'),'5');
+  assert.equal(e.profile.coins,3270);assert.equal(e.profile.citizen.honor,150);
+  assert.equal(e.profile.inventory.items.length,8);
+  const count=e.requests.length;assert.equal(count,23);e.tick(30000);await settle();
+  assert.equal(e.requests.length,count);assert.equal(label(e,'开始学习本课').disabled,false);
+  assert.equal(e.get('.prof-caption').textContent,'学完了');label(e,'开始学习本课').click();
+  assert.equal(label(e,'开始学习本课').disabled,true);assert.equal(e.get('.prof-lesson-screen').dataset.playing,'true');
+  for(const lesson of food.lessons){
+    assert.equal(e.get('.prof-lesson-screen').dataset.clip,lesson.clip);
+    e.tick(8000);await settle();
+  }
+  assert.equal(e.requests.length,count);assert.equal(label(e,'开始学习本课').disabled,false);
+  assert.equal(e.get('.prof-caption').textContent,'学完了');
+  assert.equal(e.profile.coins,3270);assert.equal(e.profile.inventory.items.length,8);
 });
 
 test('stopping waits for acknowledgement and keeps completed lesson count without fake refund',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);let state=changed(e.state,'chef-food',{completed:1,paid:true});state={...state,active:{id:'active-lesson',courseId:'chef-food',lesson:1,startedAt:100000,readyAt:108000,ready:false}};await e.load(state);assert.equal(e.get('.prof-title-ribbon').textContent,'为何要吃饭');label(e,'不学了').click();assert.equal(e.requests[2].options.body.action,'stop');assert.equal(e.requests[2].options.body.sessionId,'active-lesson');assert.equal(e.get('.prof-caption')!==null,true);
-  e.ack(e.requests[2],{...state,active:null});await settle();assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');assert.match(e.get('.prof-skill-fee').textContent,/免费学习.*学习奖励：27/);assert.equal(e.profile.coins,3000);assert.equal(e.get('.prof-progress').children.filter(i=>i.dataset.complete==='true').length,1);
+  e.ack(e.requests[2],{...state,active:null});await settle();assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');assert.match(e.get('.prof-skill-fee').textContent,/免费学习.*每段首次完成：18＋9 盒币/);assert.equal(e.profile.coins,3000);assert.equal(e.get('.prof-progress').children.filter(i=>i.dataset.complete==='true').length,1);
 });
 
 test('failed automatic completion is not repeatedly sent and a deliberate retry still requires server success',async()=>{
@@ -76,11 +118,11 @@ test('profession dialog traps focus and Escape closes the overview without learn
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());await e.load();const panel=e.get('.prof-panel'),layer=e.get('#professionsLayer');panel.focus();layer.emit('keydown',{key:'Tab',shiftKey:true});assert.equal(e.document.activeElement.getAttribute('aria-label'),'白衣小天使');layer.emit('keydown',{key:'Escape'});await settle();assert.equal(e.get('#professionsLayer'),null);assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);
 });
 
-test('six visual divisions retain five actual lessons and partial playback cannot advance server-owned progress',async()=>{
+test('five cooking tickets use five real divisions and partial playback cannot advance server-owned progress',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());
   const learning={...e.state,active:{id:'visual-half',courseId:'chef-food',lesson:0,startedAt:100000,readyAt:108000,ready:false}};await e.load(learning);
-  const bar=e.get('.prof-progress');assert.equal(bar.children.length,6);assert.equal(bar.getAttribute('aria-valuemax'),'5');assert.equal(bar.getAttribute('aria-valuenow'),'0');assert.equal(e.get('.prof-lesson-tickets').children.length,5);
-  e.tick(4000);await settle();assert.equal(e.requests.length,2);assert.ok(Math.abs(parseFloat(bar.children[0].children[0].style.width)-60)<.001);assert.equal(bar.children[0].dataset.complete,'false');assert.equal(bar.getAttribute('aria-valuenow'),'0');assert.equal(e.profile.coins,3000);
+  const bar=e.get('.prof-progress');assert.equal(bar.children.length,5);assert.equal(bar.getAttribute('aria-valuemax'),'5');assert.equal(bar.getAttribute('aria-valuenow'),'0');assert.equal(e.get('.prof-lesson-tickets').children.length,5);
+  e.tick(4000);await settle();assert.equal(e.requests.length,2);assert.ok(Math.abs(parseFloat(bar.children[0].children[0].style.width)-50)<.001);assert.equal(bar.children[0].dataset.complete,'false');assert.equal(bar.getAttribute('aria-valuenow'),'0');assert.equal(e.profile.coins,3000);
   e.tick(4000);await settle();assert.equal(e.requests[2].options.body.action,'finish');assert.equal(e.get('.prof-lesson-tickets').children.length,5);
 });
 
@@ -88,20 +130,92 @@ test('observed juggling uses independent football art and source instructions wh
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);let state=changed(e.state,'football-juggle',{completed:2});await e.load(state);e.api.showCourse('football-juggle');
   assert.equal(e.get('.prof-lesson-scene'),null,'the chef kicking atlas is not used');assert.equal(e.get('.prof-football-stage').dataset.juggle,'true');assert.equal(e.get('.prof-football-pitch').src,'/legacy/life/football-juggle/pitch-v1.png');assert.equal(e.get('.prof-football-ball').src,'/legacy/life/football-juggle/stripe-ball-v1.png');assert.equal(e.get('.prof-progress').children.length,6);
   label(e,'开始学习本课').click();state={...state,active:{id:'football-visual',courseId:'football-juggle',lesson:2,startedAt:100000,readyAt:108000,ready:false}};e.ack(e.requests[2],state);await settle();e.tick(2000);await settle();
-  assert.equal(e.get('.prof-football-stage').dataset.shot,'group');assert.match(e.get('.prof-football-explanation').textContent,/几个小盒子围成一圈/);assert.equal(e.requests.length,3);assert.equal(e.profile.coins,3000);
+  assert.equal(e.get('.prof-football-stage').dataset.shot,'group');assert.match(e.get('.prof-football-explanation').textContent,/脚部颠球.*脚背击球/);assert.equal(e.requests.length,3);assert.equal(e.profile.coins,3000);
   e.scene();assert.equal(e.get('.prof-football-stage'),null);e.tick(12000);await settle();assert.equal(e.requests.length,3,'leaving the scene owns no animation or new finish request');
   const other=setup(catalog),unlocked=changed(other.state,'football-stop',{unlocked:true});await other.load(unlocked);other.api.showCourse('football-stop');assert.equal(other.get('.prof-football-stage').dataset.juggle,'false');assert.equal(other.get('.prof-lesson-scene'),null);assert.match(other.get('.prof-football-explanation').textContent,/学习停球/);
 });
 
 test('center replay uses the existing local replay path and never posts another learning reward',async()=>{
-  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog()),state=changed(e.state,'football-juggle',{completed:5,finishedAt:90000});await e.load(state);e.api.showCourse('football-juggle');
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog()),state=changed(e.state,'football-juggle',{completed:6,finishedAt:90000});await e.load(state);e.api.showCourse('football-juggle');
   const count=e.requests.length;label(e,'重新播放颠球').click();assert.equal(e.requests.length,count);assert.equal(e.get('.prof-football-stage').dataset.playing,'true');e.tick(2400);await settle();assert.equal(e.get('.prof-football-stage').dataset.shot,'group');assert.equal(e.requests.length,count);
-  e.tick(41000);await settle();assert.equal(e.get('.prof-football-stage').dataset.playing,'false');assert(label(e,'重新播放颠球'));assert.equal(e.requests.length,count);assert.equal(e.profile.coins,3000);
+  e.tick(49000);await settle();assert.equal(e.get('.prof-football-stage').dataset.playing,'false');assert(label(e,'重新播放颠球'));assert.equal(e.requests.length,count);assert.equal(e.profile.coins,3000);
 });
 
-test('observed chef titles and reward preview never register or unlock a course or grant source honor',async()=>{
+test('opening the chef card shows confirmed rewards but does not grant them or invent a nutrition course',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);await e.load();e.api.showCareer('chef');
   const list=e.get('.prof-skill-list');assert.match(list.children[0].textContent,/第1步：为何要吃饭/);assert.match(list.children[1].textContent,/第2步：营养从哪里来/);assert.equal(list.children[1].querySelector('button'),null);assert.equal(e.get('.prof-source-stars').children.length,2);
-  assert.match(e.get('.prof-source-rewards').textContent,/原片奖励预览：18盒币＋9盒币.*15荣誉/);assert.match(e.get('.prof-source-rewards').title,/首次完成实际奖励27盒币，不发15荣誉/);assert.match(e.get('.prof-reward-rules').textContent,/原片预览不是领取承诺/);assert.match(e.get('.prof-skill-fee').textContent,/免费学习.*学习奖励：27/);
+  assert.match(e.get('.prof-source-rewards').textContent,/15 荣誉.*三叶草.*彩色玻璃/);assert.match(e.get('.prof-skill-fee').textContent,/免费学习.*每段首次完成：18＋9 盒币/);
+  assert.equal(e.get('.prof-source-stars').getAttribute('aria-label'),'已点亮 0 / 2 星');
+  assert.match(e.get('.prof-recorded-pin').src,/food-pin-v1.png$/);label(e,'学习为何要吃饭').emit('pointerenter');
   assert.equal(catalog.courses.filter(row=>row.professionId==='chef').length,1);assert.equal(catalog.courses.some(row=>row.title==='营养从哪里来'),false);e.api.showCourse('chef-nutrition');assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');assert.equal(e.requests.length,2);assert.equal(e.profile.coins,3000);assert.equal(e.profile.honor,undefined);
+});
+
+test('silent film follows the server clock, falls back on codec failure and is disposed on scene change',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);
+  const make=e.document.createElement;
+  e.document.createElement=tag=>{
+    const el=make(tag);
+    if(tag==='video')Object.assign(el,{duration:8,play(){return Promise.resolve();},pause(){this.paused=true;},
+      removeAttribute(key){delete this[key];},load(){this.released=true;}});
+    return el;
+  };
+  const active={id:'film-1',courseId:'football-juggle',lesson:0,startedAt:98000,readyAt:106000,ready:false};
+  await e.load({...e.state,active});
+  const film=e.get('.prof-lesson-film');
+  assert.equal(film.src,'/legacy/life/lessons/circle-v1.mp4');
+  assert.ok(film.muted&&film.playsInline&&film.hidden);
+  film.emit('loadedmetadata');assert.equal(film.currentTime,2);film.emit('playing');assert.equal(film.hidden,false);
+  film.emit('error');assert.equal(e.get('video'),null);assert.ok(film.paused&&film.released&&!film.src);
+  assert.equal(e.get('.prof-football-stage').dataset.shot,'group');
+  e.tick(6000);await settle();
+  assert.equal(e.requests.at(-1).options.body.sessionId,'film-1');
+  const completed=changed(e.state,'football-juggle',{completed:1});
+  e.ack(e.requests.at(-1),completed,{replayed:true,receiptId:'old',outcome:{receiptId:'old',courseId:active.courseId,rewards:{coins:27}}});
+  await settle();
+  assert.equal(e.get('.prof-receipt'),null);
+  label(e,'重新播放颠球').click();
+  const second=e.get('video');assert.ok(second&&second!==film);
+  film.emit('error');assert.equal(e.get('video'),second);
+  e.scene();second.emit('playing');assert.ok(second.paused&&second.released&&second.hidden);
+  assert.equal(e.get('#professionsLayer'),null);assert.equal(e.requests.length,3);
+});
+test('reduced motion never loads films or loops the fallback animation; wrong receipts never flash',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());
+  e.context.matchMedia=()=>({matches:true});
+  const make=e.document.createElement;e.document.createElement=tag=>{assert.notEqual(tag,'video');return make(tag);};
+  const active={id:'motion',courseId:'football-juggle',lesson:0,startedAt:100000,readyAt:108000,ready:false};
+  await e.load({...e.state,active});
+  assert.equal(e.get('.prof-football-stage').dataset.playing,'false');
+  e.tick(8500);await settle();
+  e.ack(e.requests.at(-1),changed(e.state,active.courseId,{completed:1}),{receiptId:'new',
+    outcome:{receiptId:'other',courseId:active.courseId,rewards:{coins:27}}});await settle();
+  assert.equal(e.get('.prof-receipt'),null);
+  const count=e.requests.length;label(e,'重新播放颠球').click();
+  assert.equal(e.get('.prof-lesson-screen').dataset.clip,'circle');
+  e.tick(8100);await settle();
+  assert.equal(e.get('.prof-lesson-screen').dataset.review,'true');
+  assert.equal(e.requests.length,count);
+});
+
+test('cropped lessons have local, muted, fast-start H.264 films; no external media or user recordings are required',async()=>{
+  const {createHash}=require('node:crypto'),{professionCatalog}=await import('../server/profession-catalog.mjs');
+  const dir=path.resolve(__dirname,'../public/legacy/life/lessons');
+  const manifest=JSON.parse(fs.readFileSync(path.join(dir,'provenance.json'),'utf8'));
+  const clips=new Set(professionCatalog().courses.flatMap(course=>course.lessons.map(item=>item.clip)).filter(Boolean));
+  assert.equal(clips.size,9);
+  const files=[...Array.from(clips,id=>id+'-v1.mp4'),...['food-pin','food-thumb','juggle-pin','juggle-thumb','ticket','waiting'].map(id=>id+'-v1.png')];
+  assert.deepEqual(manifest.assets.map(row=>row.file).sort(),files.sort());
+  for(const {file,crop,sha256} of manifest.assets){
+    const bytes=fs.readFileSync(path.join(dir,file));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),sha256,file);
+    if(file.endsWith('.png')){
+      assert.equal(bytes.readUInt32BE(16),crop[2]);assert.equal(bytes.readUInt32BE(20),crop[3]);continue;
+    }
+    assert.equal(bytes.toString('ascii',4,8),'ftyp');
+    const moov=bytes.indexOf('moov'),mdat=bytes.indexOf('mdat');
+    assert.ok(moov>0&&mdat>moov&&bytes.includes('avc1')&&bytes.includes('vide'));
+    assert.equal(bytes.subarray(moov,mdat).includes('soun'),false);
+    const mdhd=bytes.indexOf('mdhd',moov);assert.ok(mdhd>moov&&mdhd<mdat);
+    assert.equal(bytes.readUInt32BE(mdhd+20)/bytes.readUInt32BE(mdhd+16),8);
+  }
 });

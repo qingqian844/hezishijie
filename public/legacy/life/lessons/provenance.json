@@ -1,0 +1,220 @@
+{
+  "source": "Episode 1 supplied gameplay, 496×304; approximate edit times (seconds); crop [left,top,width,height].",
+  "format": "H.264, no audio, 8 seconds, 15 fps, resized in time; game panel only. The gap in ways removes a scene cut. The wait card, HUD and ticket are separate, never baked into progress.",
+  "assets": [
+    {
+      "file": "circle-v1.mp4",
+      "seconds": [
+        [
+          1058.04,
+          1065.25
+        ]
+      ],
+      "crop": [
+        114,
+        43,
+        262,
+        152
+      ],
+      "sha256": "6a852860f3bff63f0bf79dd569fa59794ccbf8359a80a4998026ef9269f6d581"
+    },
+    {
+      "file": "head-v1.mp4",
+      "seconds": [
+        [
+          1069.72,
+          1073.78
+        ]
+      ],
+      "crop": [
+        114,
+        43,
+        262,
+        152
+      ],
+      "sha256": "c40631f2dcbf0a0a54f54517d7e3491e5862e4554a4532f4916da8763e75fb44"
+    },
+    {
+      "file": "instep-v1.mp4",
+      "seconds": [
+        [
+          1078.26,
+          1083.78
+        ]
+      ],
+      "crop": [
+        114,
+        43,
+        262,
+        152
+      ],
+      "sha256": "b5e6acf2c089f3229f6fb221496be61cc0690b928b8ff871a2cfe55aa74329c6"
+    },
+    {
+      "file": "ways-v1.mp4",
+      "seconds": [
+        [
+          1087.65,
+          1090.04
+        ],
+        [
+          1090.82,
+          1092.79
+        ]
+      ],
+      "crop": [
+        114,
+        43,
+        262,
+        150
+      ],
+      "sha256": "ba6d388041bdc3f3f598962c87337a63931d3ebb975f659496be9dcf654a64a4"
+    },
+    {
+      "file": "hungry-v1.mp4",
+      "seconds": [
+        [
+          1177.14,
+          1185.56
+        ]
+      ],
+      "crop": [
+        102,
+        60,
+        262,
+        134
+      ],
+      "sha256": "cb3ef65f0bd44e73d165a4727a70f6366b9460a08ac4decc9eced1ba68b7de08"
+    },
+    {
+      "file": "meal-v1.mp4",
+      "seconds": [
+        [
+          1188.4,
+          1192.96
+        ]
+      ],
+      "crop": [
+        102,
+        60,
+        262,
+        134
+      ],
+      "sha256": "2e38f96943cef847cbc076abd35d6e970a92d441858318d9bd24c77a1987c5fa"
+    },
+    {
+      "file": "energy-v1.mp4",
+      "seconds": [
+        [
+          1196.07,
+          1200.78
+        ]
+      ],
+      "crop": [
+        102,
+        60,
+        262,
+        134
+      ],
+      "sha256": "abb9b1a1c54c8f67c712db7ab376df3cf96157d194bb1e813696369df44e864e"
+    },
+    {
+      "file": "sport-v1.mp4",
+      "seconds": [
+        [
+          1203.13,
+          1210.96
+        ]
+      ],
+      "crop": [
+        102,
+        60,
+        262,
+        134
+      ],
+      "sha256": "366f07703760d9e335985f5f8c25d287ecfa88e0dca3617b7d817a5cdbb3605a"
+    },
+    {
+      "file": "healthy-v1.mp4",
+      "seconds": [
+        [
+          1215.03,
+          1220.78
+        ]
+      ],
+      "crop": [
+        102,
+        60,
+        262,
+        134
+      ],
+      "sha256": "a910b72112e6fccec3e4b1a1df07263b9034cf886df7697b2ee46dd85f3ffbfe"
+    },
+    {
+      "file": "juggle-pin-v1.png",
+      "seconds": 1056.72,
+      "crop": [
+        356,
+        11,
+        40,
+        40
+      ],
+      "sha256": "66b88874b432e65a480eb9a1aba4d8b22235e633a32176899f516b52b242fa12"
+    },
+    {
+      "file": "juggle-thumb-v1.png",
+      "seconds": 1056.72,
+      "crop": [
+        88,
+        72,
+        40,
+        40
+      ],
+      "sha256": "c6a9fb6cc5cf010b50db7dc80c0d3dbd150202a872f405fb6d815f0a29868c25"
+    },
+    {
+      "file": "food-pin-v1.png",
+      "seconds": 1172.32,
+      "crop": [
+        356,
+        11,
+        40,
+        40
+      ],
+      "sha256": "fc39af226d610b045ca15c6698302c6663314a0bb3d2bda6208a115a7a110366"
+    },
+    {
+      "file": "food-thumb-v1.png",
+      "seconds": 1172.32,
+      "crop": [
+        88,
+        72,
+        40,
+        40
+      ],
+      "sha256": "bbe426238c8c6b907908a89f813aaeba7c7cae631abc077ff0c6db37cfc537fc"
+    },
+    {
+      "file": "ticket-v1.png",
+      "seconds": 1189,
+      "crop": [
+        100,
+        26,
+        28,
+        32
+      ],
+      "sha256": "9d5de841efeb66cce3ce621f1d4f616a4942852cf6195a668bc4325220c1d382"
+    },
+    {
+      "file": "waiting-v1.png",
+      "seconds": 1174.32,
+      "crop": [
+        109,
+        36,
+        248,
+        168
+      ],
+      "sha256": "20597f88345148d15456d6a8e8ace6e0751e1107a7afd03799ba20037c1fabac"
+    }
+  ]
+}

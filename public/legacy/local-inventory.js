@@ -372,7 +372,27 @@
     return '';
   }
 
+  // Furniture, hats and stackable props use different row formats; these
+  // one-per-row quest/craft materials share only the picture, never the count.
+  const materialArt = new Map();
+  function registerMaterials(sheet,cols,ids){
+    ids.forEach((id,slot)=>materialArt.set(id,{sheet,cols,slot}));
+  }
+  registerMaterials('life/episode2/craft-materials-v1.png',3,['71000017','71000011','71000013','71000015','71000009']);
+  registerMaterials('UI/item/profession-materials.svg',4,['71000023','71000024','71000025','71000026','71000027','71000028','71000030']);
   function makePicture(row, className) {
+    if(row.kind==='items' && materialArt.has(row.id)){
+      const {sheet,cols,slot}=materialArt.get(row.id);
+      const el=document.createElement('span'),view=document.createElement('span');
+      el.className=className+' inventory-atlas-picture';el.setAttribute('role','img');
+      el.setAttribute('aria-label',row.name);
+      const size=className==='inventory-preview-picture'?'100px':'50px';
+      view.className='inventory-atlas-window';
+      Object.assign(view.style,{width:size,height:size,backgroundImage:'url("'+sheet+'")',
+        backgroundSize:cols*100+'% 200%',backgroundRepeat:'no-repeat',
+        backgroundPosition:(slot%cols*100/(cols-1))+'% '+Math.floor(slot/cols)*100+'%'});
+      el.append(view);return el;
+    }
     const cfg=row.kind==='caps'||row.kind==='transports'?describeHat(row.id,0):null;
     if(cfg?.frame&&!LEGACY[row.id]?.src?.startsWith('life/episode2/craft-cap-')){const el=document.createElement('span'),view=document.createElement('span');el.className=className+' inventory-atlas-picture';el.setAttribute('role','img');el.setAttribute('aria-label',row.name);const size=className==='inventory-preview-picture'?100:row.kind==='items'||row.kind==='gems'?50:40,scale=Math.min(size/cfg.frame.width,size/cfg.frame.height);view.className='inventory-atlas-window';Object.assign(view.style,frameStyle(cfg,cfg.frame.width*scale,cfg.frame.height*scale));el.append(view);return el;}
     const src = thumbnail(row);

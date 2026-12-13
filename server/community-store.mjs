@@ -2,7 +2,7 @@ import {ApiError,requireAccount} from './auth.mjs';
 import {citizenState} from './mission-catalog.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 import {GARAGE_RULES,garageLevel} from './garage-catalog.mjs';
-import {PROFESSIONS,PROFESSION_COURSES,PROFESSION_RULES} from './profession-catalog.mjs';
+import {PROFESSIONS,PROFESSION_COURSES} from './profession-catalog.mjs';
 import {SPIRIT_BY_ID} from './spirit-catalog.mjs';
 import {readPublicYinweiAppearance} from './yinwei-public-appearance.mjs';
 
@@ -66,7 +66,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const p=requireProfile(other),c=citizenState(p.citizen),farmRow=one('SELECT data FROM farms WHERE account=?',other);
     const farmData=farmRow?JSON.parse(farmRow.data):{xp:0},xp=Number.isSafeInteger(farmData.xp)&&farmData.xp>=0?farmData.xp:0;
     let level=1;for(let i=1;i<LIFE_RULES.xpLevels.length;i++)if(xp>=LIFE_RULES.xpLevels[i])level=i+1;
-    const professions=PROFESSIONS.map(career=>({id:career.id,name:career.name,level:1+PROFESSION_COURSES.filter(course=>course.professionId===career.id&&one('SELECT completed FROM profession_progress WHERE account=? AND course_id=?',other,course.id)?.completed===PROFESSION_RULES.lessonsPerCourse).length}));
+    const professions=PROFESSIONS.map(career=>({id:career.id,name:career.name,level:1+PROFESSION_COURSES.filter(course=>course.professionId===career.id&&one('SELECT completed FROM profession_progress WHERE account=? AND course_id=?',other,course.id)?.completed===course.total).length}));
     const kunta=getPublicKunta(other);
     return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:typeof p.citizen?.title==='string'?p.citizen.title:null,nextLevelXp:c.nextLevelXp},home:null,farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
   }

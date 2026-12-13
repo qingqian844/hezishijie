@@ -18,8 +18,6 @@
 @keyframes prof-scene-motion{0%,100%{transform:scale(1.015) translateY(0)}50%{transform:scale(1.045) translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){.prof-lesson-screen[data-playing=true] .prof-lesson-scene{animation:none}}
 
-/* Six visual divisions represent normalized playback across the actual five
-   server lessons. They never create an extra lesson or an economic event. */
 .prof-progress i{position:relative;flex:1;overflow:hidden;min-width:0}
 .prof-progress,.prof-course-progress .prof-progress{background:#687659}
 .prof-progress i[data-complete=true]{background:#a9b893}
@@ -52,10 +50,36 @@
 @keyframes prof-head-ball{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-42px) rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){.prof-football-stage .prof-football-actor,.prof-football-stage .prof-football-ball{animation:none!important}}
 
-/* Source preview decorations do not expose a course or a claimable reward. */
-.prof-source-stars{position:absolute;right:14px;top:5px;display:flex;gap:1px;width:45px;height:22px;pointer-events:none}
+/* 01 17:36–20:31. Keep the actual progress and tickets in HTML; the
+   silent films have no recorded controls or award messages. */
+.prof-course-panel .prof-title-ribbon{top:-20px}
+.prof-recorded-thumb{position:absolute;left:8px;top:7px;width:80px;height:79px;border:4px solid #3782ad;border-radius:12px;background:#86c8e2}
+.prof-recorded-pin{position:absolute;right:47px;top:-16px;width:94px;height:94px;border:6px solid #a56319;border-radius:18px;box-shadow:0 3px #785326;background:#ffda58}
+.prof-source-stars{position:absolute;right:44px;top:4px;display:flex;gap:1px;height:22px;pointer-events:none}
 .prof-source-star{display:block;width:22px;height:22px;background:url('/legacy/life/profession-preview/stars-v1.png') 0 50%/200% 100% no-repeat}
-.prof-source-rewards{margin:2px 0;color:#9c6724;font-size:11px;line-height:18px}
-.prof-reward-rules{margin:0 0 3px;font-size:11px;line-height:17px;color:#6b6342}
-.prof-reward-rules summary{width:max-content;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.prof-reward-rules p{margin:3px 0 5px;max-width:355px;color:#78532e;line-height:18px}
+.prof-skill-fee,.prof-source-rewards{margin:1px 0;color:#824817;font-size:13px;line-height:19px}
+.prof-skill-fee{font-weight:bold}
+.prof-source-rewards{margin-bottom:3px}
+.prof-course-progress .prof-source-stars{left:145px;right:auto;top:4px}
+.prof-learning-time{font-size:13px;color:#684616}
+.prof-course-panel .prof-notice{bottom:-14px;font-size:13px}
+.prof-lesson-film{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:6;pointer-events:none}
+.prof-lesson-film[hidden]{display:none!important}
+.prof-lesson-screen[data-playing=true] .prof-lesson-tickets{display:flex}
+.prof-lesson-tickets{display:none;left:0;right:0;top:0;height:53px;background:linear-gradient(#434958,#674632);padding:2px 5px;z-index:7}
+.prof-lesson-ticket{width:44px;height:49px;border:0;border-radius:4px;overflow:hidden;box-shadow:0 2px 1px #583616}
+.prof-lesson-ticket img{object-fit:cover}
+.prof-lesson-scene.prof-waiting{inset:0;background:url('/legacy/life/lessons/waiting-v1.png') center/contain no-repeat #0a456b;background-position:center!important;transform:scale(.94);box-shadow:0 0 0 18px #0a456b}
+.prof-lesson-screen[data-playing=false] .prof-waiting~.prof-caption{display:none}
+.prof-course-panel:not(.prof-football-panel) .prof-lesson-film{top:53px;height:calc(100% - 95px)}
+.prof-lesson-screen[data-playing=true] .prof-caption{background:#493832;z-index:7}
+.prof-football-caption,.prof-lesson-screen[data-review=true] .prof-football-stage{display:none}
+.prof-football-explanation{font-size:16px;line-height:23px}
+.prof-lesson-screen[data-review=true]{background:linear-gradient(#568fab,#407594)}
+#professionsLayer button.prof-replay{width:76px;height:76px;left:calc(50% - 38px);top:calc(50% - 38px);font-size:36px!important;border-width:7px}
+.prof-receipt{position:absolute;left:50%;top:13%;z-index:9;pointer-events:none;display:grid;gap:3px;transform:translateX(-50%);animation:prof-receipt-up 2350ms ease-out both}
+.prof-receipt-line{display:flex;justify-content:center;align-items:center;gap:7px}
+.prof-receipt-line img{width:39px;height:39px;object-fit:contain;filter:drop-shadow(0 2px 2px #663f17)}
+.prof-receipt-line b{font-size:29px;color:#e66b09;line-height:38px;letter-spacing:1px;text-shadow:0 2px 3px #593216;-webkit-text-stroke:5px #fffde3;paint-order:stroke fill}
+@keyframes prof-receipt-up{0%{opacity:0;transform:translate(-50%,18px)}12%,74%{opacity:1}100%{opacity:0;transform:translate(-50%,-31px)}}
+@media(prefers-reduced-motion:reduce){.prof-receipt{animation:none}}
