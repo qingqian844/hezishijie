@@ -1,0 +1,37 @@
+import {readFileSync} from 'node:fs';
+
+// The filmed waterball and the five handbook prizes share the actual inventory
+// IDs used by the training desk and the alchemy pot. sourceId is never a second
+// way of buying or consuming one of them.
+const items=JSON.parse(readFileSync(new URL('../public/legacy/data/magic-items.json',import.meta.url),'utf8'));
+export const MAGIC_ITEMS=Object.freeze(items.map(row=>Object.freeze({
+  ...row,type:3,category:'items',currency:'coins',magic:true,purchasable:true
+})));
+const byId=new Map(MAGIC_ITEMS.map(item=>[item.id,item]));
+export const magicItem=id=>byId.get(id);
+export const propUnits=row=>row[3]===undefined?1:
+  Number.isSafeInteger(row[3])&&row[3]>0&&row[3]<=1_000_000?row[3]:0;
+
+export function magicCount(rows,id){
+  return rows.reduce((count,row)=>count+(Array.isArray(row)&&row[1]===id?propUnits(row):0),0);
+}
+
+// config.xml scene.xy values are foot coordinates; web avatars use top left.
+// Only the owner's own position can change. No user-supplied destination.
+const entrances=new Map(Object.entries({
+  1:[500,360],2:[546,369],3:[270,460],4:[360,320],5:[402,397],8:[570,410],10:[480,280],
+  bank:[332,268],midao:[97,208],coffee2:[320,370],book:[280,350],paintingRoom:[150,290],
+  townHall:[670,353],colaShip:[530,380],termitarium:[818,281],spaceStation:[360,333],
+  mouth:[490,359],home:[508,413],homeEarly:[508,413],spiritRoom:[316,290],meditationRoom:[468,475],
+  mushroom1:[140,435],garden1:[140,435],bear1:[140,435],strawberry1:[140,435],
+  towerHall:[107,370],tower1F:[686,365],garage:[92,401]
+}));
+const fallback=new Set(['farm','tang','newYearPlaza','mirrorWetland','mirrorDitch','reverseBlackHole','mirrorBeach','townHall2']);
+const noJump=new Set(['volcano','ditch','dinosaur','boomzone','blackHole']);
+export function featherEntrance(scene){
+  if(noJump.has(scene))return null;
+  const [x,y]=entrances.get(scene)||(fallback.has(scene)?[427,441]:[400,300]);
+  // Match local-game.moveTo's non-café instant positioning. In particular
+  // the tunnel's old Flash foot anchor is above the web walkable area.
+  return {x:Math.max(5,Math.min(970,x-25)),y:Math.max(155,Math.min(490,y-65))};
+}

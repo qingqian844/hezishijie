@@ -4,6 +4,34 @@
 (function(root){
   'use strict';
   const peers=new Map();
+  // Keep the entry preload thin. Start the magic tray only after the first
+  // authenticated room snapshot; no unrelated asset can delay scene boot.
+  let magicFlight=null,magicSnapshot=null;
+  function loadMagic(){
+    if(root.BoxMagic)return Promise.resolve(root.BoxMagic);
+    if(!magicFlight){
+      magicFlight=new Promise(resolve=>{
+        const link=document.createElement('link');link.rel='stylesheet';link.href='local-magic.css?v=video-9';
+        const script=document.createElement('script');script.src='local-magic.js?v=video-9';
+        script.onload=()=>{
+          script.remove();
+          if(ready()&&magicSnapshot)root.BoxMagic?.presence(magicSnapshot);
+          resolve(root.BoxMagic||null);
+        };
+        script.onerror=()=>{link.remove();script.remove();magicFlight=null;resolve(null);};
+        document.head.append(link,script);
+      });
+    }
+    return magicFlight;
+  }
+  function magicEffect(packet){
+    if(root.BoxMagic){root.BoxMagic.receive(packet);return;}
+    const version=roomGeneration,token=generation,at=Date.now();
+    loadMagic().then(module=>{
+      const remaining=packet.duration-(Date.now()-at);
+      if(ready()&&version===roomGeneration&&token===generation&&remaining>0)module?.receive({...packet,remaining});
+    });
+  }
   let socket=null,profile=null,started=false,joined=false,generation=0,retryTimer=0,pollTimer=0,retries=0,lastSent='',directions=null,directionsPromise=null,bar=null,listeners=[];
   let desired={server:1,scene:'coffee2',owner:''},positionHandoff=false;
   const countsPage=root.crypto?.randomUUID?.()||('counts_'+Date.now()+'_'+Math.random().toString(36).slice(2));
@@ -158,8 +186,8 @@
   function send(packet){if(!ready())return false;socket.send(JSON.stringify(packet));return true;}
   function depth(el,y){const k=Math.max(0,Math.min(1,(y-90)/485));el.style.setProperty('--ds',(.86+.28*k).toFixed(3));el.style.zIndex=String(Math.round(100+79*k));}
   function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
-  function removePeer(account){const p=peers.get(String(account));if(!p)return;clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
-  function clearPeers(){for(const id of [...peers.keys()])removePeer(id);}
+  function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
+  function clearPeers(){magicSnapshot=null;root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
   function paint(p){
     const {el,data}=p,dir=Number(data.direction)||0,hat=data.outfit?.hat||data.hat||'default';
     el.dataset.dir=String(dir);
@@ -181,6 +209,7 @@
     if(!p){
       const mine=$('#move'),container=$('#mapContainer');if(!mine||!container)return null;
       const el=mine.cloneNode(true);el.removeAttribute('id');el.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+      root.BoxMagic?.clearAvatar(el);
       el.classList.add('remote-avatar');el.classList.remove('moving','walkani','greeting','dancing','sitting','immovable');
       root.BoxAvatarActions?.stop(el);
       // A cloned outfit belongs to the new peer; clear its tea pair through the
@@ -206,7 +235,7 @@
     if(moved||!next)root.BoxAvatarActions?.stop(p.el);
     p.pose=next;p.data={...p.data,...packet,...(!next?{pose:null}:{})};paint(p);p.el.classList.remove('greeting','dancing');clearLater(p.actionTimer);
     const distance=Math.hypot(packet.x-oldX,packet.y-oldY),speed=Number.isFinite(p.data.movementSpeed)&&p.data.movementSpeed>=40&&p.data.movementSpeed<=1000?p.data.movementSpeed:100;
-    p.el.style.transitionDuration=distance>90?'0s':(distance/speed)+'s';p.el.style.left=packet.x+'px';p.el.style.top=packet.y+'px';depth(p.el,packet.y);
+    p.el.style.transitionDuration=packet.instant||distance>90?'0s':(distance/speed)+'s';p.el.style.left=packet.x+'px';p.el.style.top=packet.y+'px';depth(p.el,packet.y);
     if(p.spirit)p.spirit.style.transitionDuration=p.el.style.transitionDuration;
     clearLater(p.stepTimer);
     if(packet.moving){
@@ -320,6 +349,9 @@
       const players=(packet.players||[]).filter(p=>matchingRoom(p)),present=new Set(players.map(p=>String(p.account)));
       for(const account of peers.keys())if(!present.has(account))removePeer(account);
       joined=true;retries=0;status(moderationNotice());root.BoxSocial?.acceptPresence?.(packet.self);selfPosition(packet.self,packet.serverTime);for(const p of players)ensurePeer(p,packet.serverTime);
+      magicSnapshot=packet.magic||null;
+      if(root.BoxMagic)root.BoxMagic.presence(magicSnapshot);
+      else if(magicSnapshot)void loadMagic();
       wakeSceneSync();syncAfterJoin();return;
     }
     if(packet.type==='error'){
@@ -333,6 +365,15 @@
     if(!joined)return;
     if(packet.scene!==undefined&&!matchingRoom(packet))return;
     if(['music-note','music-drop','music-result'].includes(packet.type)){root.BoxMusicWeek?.receive(packet);return;}
+    if(packet.type==='magic-result'){root.BoxMagic?.reply(packet);return;}
+    if(packet.type==='magic'){
+      if(packet.itemId==='feather'&&packet.target===packet.account&&packet.destination){
+        const destination={account:packet.account,...packet.destination,instant:true};
+        if(packet.account===profile.account){cancelMovementWaiters();forgetSelfPose(true);selfPosition(destination);}
+        else movePeer(destination);
+      }
+      magicEffect(packet);return;
+    }
     if(packet.type==='quay'){root.BoxVoyage?.receive(packet);return;}
     if(packet.type==='joined')ensurePeer(packet.player,packet.serverTime);
     else if(packet.type==='left')removePeer(packet.account);
@@ -407,6 +448,12 @@
     const old=socket;socket=null;if(old){old.onmessage=null;old.onclose=null;old.onerror=null;old.close(1000,'Leaving');}clearPeers();bar?.remove();bar=null;
   }
   const api={
+    loadMagic,
+    castMagic(request){
+      if(!ready()||!request)return false;
+      if(request.itemId==='feather'){root.BoxGame?.stop?.();sample();}
+      return send({...request,type:'magic'});
+    },
     playMusic(key){return ['1','ballRoom'].includes(desired.scene)&&send({type:'music-note',key});},
     collectMusic(id){return desired.scene==='ballRoom'&&send({type:'music-collect',id});},
     soundHorn(id){return desired.scene==='dada'&&Number.isSafeInteger(id)&&send({type:'dada-horn',id});},

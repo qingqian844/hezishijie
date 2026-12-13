@@ -7,7 +7,7 @@
   // Keep one object identity for inventory and realtime consumers; server
   // responses replace its fields rather than trusting the localStorage cache.
   const profile={...initialProfile};
-  const player=$('#move');let directions=[],scene='coffee2',walkTimer,stepTimer,stepStarted=0,bubbleTimer,emojiTimer,throwing=false,sceneEntered=false,travelling=false,movementVersion=0,depthFrame=0;
+  const player=$('#move');let directions=[],scene='coffee2',walkTimer,stepTimer,stepStarted=0,bubbleTimer,emojiTimer,sceneEntered=false,travelling=false,movementVersion=0,depthFrame=0;
 
   // Local NPC reliability only: UI ownership is separate from committed gifts.
   let npcGeneration=0,npcIdentityEpoch=0,npcView=null,npcTicket=null,npcPageHidden=false,npcLogoutDocument=null;
@@ -88,7 +88,7 @@
   function paint(){ $$('#move .spriteFace,#move .spriteMouth,#bpAvatar .spriteFace,#bpAvatar .spriteMouth').forEach(el=>el.style.fill=profile.skin);window.BoxAvatarActions?.tint(player,profile.skin); }
   $('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;
   function visible(el){return el&&getComputedStyle(el).display!=='none'}
-  function hide(id){if(id==='worldMap')clearMapPreview();if(id==='dialog'){invalidateNpcPresentation();return;}const el=$('#'+id);if(el)el.style.display='none'}
+  function hide(id){if(id==='magicPanel')window.BoxMagic?.close();if(id==='worldMap')clearMapPreview();if(id==='dialog'){invalidateNpcPresentation();return;}const el=$('#'+id);if(el)el.style.display='none'}
   function show(id){if(id!=='dialog')invalidateNpcPresentation();const el=$('#'+id);if(el)el.style.display='block'}
   function toggle(id){const el=$('#'+id);if(visible(el))hide(id);else show(id)}
   const panels=['worldMap','backpackPic','actionPanel','magicPanel','maimai','chatRecord','dialog','news'];
@@ -211,7 +211,7 @@
     clearMapPreview();
     if(scene!=='1'||!window.BoxTravel)return window.BoxScenes?.load(id);
     const context=npcSyncIdentity(),identityEpoch=npcIdentityEpoch;
-    return window.BoxTravel.travel(id,{origin:scene,commit:()=>{const current=npcSyncIdentity();if(npcPageHidden||identityEpoch!==npcIdentityEpoch||!npcSameContext(context,current))return false;const error=mapPermission(id);if(error){modal('系统提示',error);return false;}return window.BoxScenes.load(id,{immediate:true});},onStart:()=>{closeAll();stop();$('#sceneTooltip')?.remove();throwing=false;document.body.style.cursor='';},onFinish:finishMapJourney});
+    return window.BoxTravel.travel(id,{origin:scene,commit:()=>{const current=npcSyncIdentity();if(npcPageHidden||identityEpoch!==npcIdentityEpoch||!npcSameContext(context,current))return false;const error=mapPermission(id);if(error){modal('系统提示',error);return false;}return window.BoxScenes.load(id,{immediate:true});},onStart:()=>{closeAll();stop();$('#sceneTooltip')?.remove();document.body.style.cursor='';},onFinish:finishMapJourney});
   }
   function clearMapPreview(){
     $('#worldMapPreview')?.remove();$$('.worldMapDot').forEach(dot=>dot.removeAttribute('aria-describedby'));
@@ -242,7 +242,17 @@
   function openWorldMap(){if(scene==='dada'){modal('系统提示','船上危险！不能使用地图！');return false;}window.BoxTeamCombat?.close();toggle('worldMap');updateMapLabel();updateMarker();return true;}
   $('#openMap').onclick=openWorldMap;
   $('#backpack').onclick=()=>{window.BoxTeamCombat?.close();toggle('backpackPic');$('#bpAvatar .box').innerHTML=front;paint();};
-  $('#action').onclick=()=>{window.BoxTeamCombat?.close();hide('magicPanel');toggle('actionPanel')};$('#magicProps').onclick=()=>{window.BoxTeamCombat?.close();hide('actionPanel');toggle('magicPanel')};
+  $('#action').onclick=()=>{window.BoxTeamCombat?.close();hide('magicPanel');toggle('actionPanel')};
+  $('#magicProps').onclick=()=>{
+    window.BoxTeamCombat?.close();hide('actionPanel');
+    if(window.BoxMagic){window.BoxMagic.toggle();return;}
+    const panel=$('#magicPanel'),epoch=window.BoxOnline?.sceneEpoch;
+    panel.textContent='正在打开魔法盒…';toggle('magicPanel');
+    window.BoxOnline?.loadMagic?.().then(module=>{
+      if(!module){panel.textContent='魔法盒加载失败，请稍后再试。';return;}
+      if(epoch===window.BoxOnline?.sceneEpoch&&visible(panel))module.toggle();
+    });
+  };
   $('#openMaimai').onclick=()=>{window.BoxTeamCombat?.close();window.BoxSocial?.toggle();};$('#openChatRecord').onclick=()=>{window.BoxTeamCombat?.close();toggle('chatRecord');};
   const citizenButton=document.createElement('button');citizenButton.id='citizenProfile';citizenButton.type='button';citizenButton.setAttribute('aria-label','公民任务书');citizenButton.title='公民任务书';citizenButton.innerHTML='<span id="citizenLevel">Lv 1</span>';citizenButton.onclick=()=>{closeAll();window.BoxMissions?.open();};$('#menu').append(citizenButton);
   panels.forEach(id=>$$('#'+id+' .close').forEach(c=>{c.setAttribute('role','button');c.tabIndex=0;c.setAttribute('aria-label','关闭');c.onclick=e=>{e.stopPropagation();hide(id)};c.onkeydown=e=>{if(e.key==='Enter')c.click();};}));
@@ -270,7 +280,6 @@
   const sitDirections=[6,7,0,5,null,1,4,3,2];
   $$('.actionSit').forEach((b,i)=>{b.setAttribute('aria-label',sitDirections[i]===null?'按当前朝向坐下':'朝向'+(i+1)+'坐下');b.onclick=()=>{const dir=sitDirections[i]??Number(player.dataset.dir??3);stop();face(dir);window.BoxAvatarActions?.sit(player,profile.skin,dir);hide('actionPanel');window.BoxOnline?.action('sit');};});
   $$('.actionEmoji').forEach((b,i)=>{b.setAttribute('aria-label','表情'+(i+1));b.onclick=()=>{const box=$('#move .emojiBox');box.style.backgroundImage=b.style.backgroundImage;box.style.display='block';hide('actionPanel');window.BoxOnline?.action('emoji',i+1);clearTimeout(emojiTimer);emojiTimer=setTimeout(()=>box.style.display='none',4500);};});
-  $('#magicProp1')?.addEventListener('click',()=>{throwing=true;hide('magicPanel');document.body.style.cursor='crosshair'});
   function preventArtworkDrag(e){
     if(e.target.closest?.('img')&&!e.target.closest('input,textarea,[contenteditable]:not([contenteditable="false"])'))e.preventDefault();
   }
@@ -279,7 +288,6 @@
   $('#mapContainer').addEventListener('click',e=>{
     if(e.target.closest('#topBar,#barImg,#worldMap,#backpackPic,#maimai,#news,#dialog,#game2,#companionLayer,#appearanceLayer,#sceneCompanions,#farmLayer,#farmModal,#farmGuideLayer,#farmDeliveryLayer,#homeLayer,#homeGiftLayer,#homeFurniture,#missionLayer,#professionsLayer,#dreamLayer,#dreamGarden,#garageGrowthLayer,#garagePKLayer,#garageWorkshopLayer,#fleaMarketLayer,#miningLayer,#teamsLayer,#homeWelcomeLayer,#theaterLayer,#stationInteractionsLayer,#handbookLayer,#libraryLayer,#postalLayer,#oathLayer,#timedEventsLayer,#knowledgeLayer,#teamCombatLayer,#localWorldBattles,.social-menu,#socialVisitBanner,.door,.flag,.scene-hotspot,.scene-extra,#move'))return;
     if(window.BoxFarm?.handleStageClick?.(e))return;
-    if(throwing){throwing=false;document.body.style.cursor='';const ball=$('#waterball');ball.style.visibility='visible';ball.style.transition='none';ball.style.left=player.style.left;ball.style.top=player.style.top;requestAnimationFrame(()=>{ball.style.transition='left .55s,top .55s';ball.style.left=e.clientX+'px';ball.style.top=e.clientY+'px'});setTimeout(()=>ball.style.visibility='hidden',850);return;}
     hide('actionPanel');hide('magicPanel');moveTo(e.clientX-25,e.clientY-65);
   });
   document.addEventListener('keydown',e=>{if(window.BoxFarm?.handleKeydown?.(e))return;if(npcKeydown(e))return;if(e.key==='Escape'){closeAll();return;}if(window.BoxFleaMarket?.visible||window.BoxGarageWorkshop?.visible||window.BoxGaragePK?.visible||window.BoxSpiritChat?.visible||window.BoxStationInteractions?.visible||window.BoxBirth?.visible||window.BoxCraft?.visible||window.BoxHomeVisitors?.visible||window.BoxCinema?.visible||window.BoxCinema?.menuVisible||window.BoxSpiritLearning?.visible||window.BoxFarmFlip?.visible||window.BoxTimedEvents?.visible||window.BoxKnowledge?.visible||window.BoxOath?.visible||window.BoxLibrary?.visible||window.BoxPost?.visible||window.BoxFarmGuide?.visible||window.BoxFarmDelivery?.visible)return;if(window.BoxTeamCombat?.visible||document.getElementById('stonehengeCampPanel')||e.target.matches('input,textarea')||e.target.closest('#companionLayer,#appearanceLayer,#sceneCompanions,#game2,#farmLayer,#farmModal,#farmGuideLayer,#farmDeliveryLayer,#homeLayer,#homeGiftLayer,#homeFurniture,#missionLayer,#professionsLayer,#dreamLayer,#dreamGarden,#garageGrowthLayer,#garagePKLayer,#garageWorkshopLayer,#fleaMarketLayer,#miningLayer,#teamsLayer,#homeWelcomeLayer,#theaterLayer,#stationInteractionsLayer,#handbookLayer,#libraryLayer,#postalLayer,#oathLayer,#timedEventsLayer,#knowledgeLayer,#teamCombatLayer,.social-menu,#socialVisitBanner'))return;const steps={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0],w:[0,-40],s:[0,40],a:[-40,0],d:[40,0]};if(steps[e.key]){e.preventDefault();const [x,y]=steps[e.key];moveTo(parseFloat(getComputedStyle(player).left)+x,parseFloat(getComputedStyle(player).top)+y);}});
@@ -289,7 +297,7 @@
   $('#bpPrePage').onclick=$('#bpNextPage').onclick=()=>$('#bpPage').textContent='1/0';
   let frameEpoch=0,yinweiOpening=null;
   function closeFrame(){frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
-  function openFrame(url,title){closeAll();closeFrame();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')?'none':'block';show('game2');}
+  function openFrame(url,title){closeAll();closeFrame();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
     yinweiOpening?.cancel();const identity=window.BoxAPI.getProfile(),account=String(identity?.account||''),server=identity?.server,epoch=frameEpoch;
     let done=false,reading=false,timer,resolve;const promise=new Promise(value=>resolve=value),events=['box:online-count','box:profile','box:scenechanged','box:logout','pagehide'];

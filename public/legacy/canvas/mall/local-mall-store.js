@@ -21,6 +21,7 @@
   }
   function read(){return profile()||null;}
   function owns(row,p=profile()){
+    if(row?.magic)return false; // A stack can always be replenished.
     const category=row?.category||(Number(row?.type)===2?'transports':Number(row?.type)===3?'items':'caps');
     const identities=new Set([String(row?.id),...(row?.aliases||[]).map(String)]);
     return Array.isArray(p?.inventory?.[category])&&p.inventory[category].some(entry=>identities.has(String(Array.isArray(entry)?entry[0]:entry?.id)));
@@ -46,18 +47,46 @@
   async function refreshWallet(){const scope=capture();try{await wallet()?.refresh?.({isCurrent:()=>matches(scope)});}catch(error){if(matches(scope))notice=error.message||'盒晶余额暂不可用。';}if(matches(scope))emit();return usableWallet();}
   async function refresh(){await loadSession();await refreshWallet();emit();return profile();}
   function openExchange(){if(closed||typeof wallet()?.open!=='function')return false;return wallet().open({onClose:()=>{if(!closed)emit();}});}
-  async function purchase(itemId,retry=false){
+  function validPropReceipt(data,body){
+    const receipt=data?.receipt;
+    return data?.item?.id===body.itemId&&receipt?.kind==='magicPurchase'&&receipt.currency==='coins'&&
+      receipt.itemId===body.itemId&&receipt.requestId===body.requestId&&receipt.price===body.price&&
+      receipt.quantity===body.quantity&&receipt.coinsSpent===body.price*body.quantity&&typeof receipt.id==='string'&&!!receipt.id;
+  }
+  async function buyProps(operation,scope,key){
+    operation.inflight=true;notice='正在确认购买…';emit();signal();
+    try{
+      const data=await api().request('/api/shop/purchase',{method:'POST',body:{...operation.body},adoptProfile:false});
+      if(!matches(scope)||!validProfile(data?.profile,scope)||!validPropReceipt(data,operation.body))
+        throw Error('购买回执无法核对，请重试刚才购买。');
+      // Replaying a receipt can legitimately return a smaller stack after use.
+      if(profile().revision<=data.profile.revision)adopt(data.profile,scope);
+      queue.delete(key);notice='';return data;
+    }catch(error){
+      if(error.status&&error.status<500&&matches(scope)){
+        queue.delete(key);notice=error.message||'购买未完成。';
+      }else{notice='结果待确认，请重试刚才购买。';error.pending=true;}
+      throw error;
+    }finally{operation.inflight=false;emit();signal();}
+  }
+  async function purchase(itemId,retry=false,quantity=1){
     await ready;const scope=capture(),key=actor(profile());
     if(!state().ready)throw Error('账号或场景已经变化，请重新打开商城。');
     let operation=work(),row=(catalog.items||[]).find(item=>String(item.id)===String(itemId));
     if(operation){if(!retry||operation.body.itemId!==String(itemId)||operation.inflight)throw Error('上次购买结果待确认，请重试刚才购买。');}
     else{
       if(!canBuy(row))throw Error(owns(row)?'已经拥有此物品。':'当前商品暂不能购买，请重新读取余额或目录。');
-      if(row.currency==='crystals'){
+      if(row.magic){
+        if(!Number.isSafeInteger(quantity)||quantity<1||quantity>99)throw Error('请选择 1 至 99 件道具。');
+        if(profile().coins<row.price*quantity)throw Error('盒币不足。');
+        operation={body:{itemId:row.id,requestId:uuid(),currency:'coins',price:row.price,quantity},name:row.name,row:{...row},inflight:false};
+        queue.set(key,operation);
+      }else if(row.currency==='crystals'){
         const w=usableWallet();if(!w||w.balance<row.price){const error=Error('盒晶不足，需要'+row.price+'盒晶。');error.code='BOX_CRYSTAL_INSUFFICIENT';throw error;}
         operation={body:{itemId:String(row.id),requestId:uuid(),currency:'crystals',price:row.price},name:row.name,row:{...row},inflight:false};queue.set(key,operation);
       }
     }
+    if(operation?.row.magic)return buyProps(operation,scope,key);
     if(operation){
       const walletScope=wallet()?.capture();if(!wallet()?.setOperationPending?.(operation.body.requestId,walletScope,true))throw Error('盒晶账号资料已变化，请重新打开商城后确认原购买。');
       operation.inflight=true;notice='正在确认购买…';signal();
@@ -85,7 +114,7 @@
   listen(host,'box:profile',invalidate);listen(host,'box:scenechanged',invalidate);listen(host,'box:logout',()=>{generation++;catalog=null;loadedContext='';notice='请重新登录并打开商城。';emit();});listen(host,'box:mall-purchase',emit);listen(root,'pagehide',close);
   const fields={bpCapList:'caps',bpTransList:'transports',bpItemList:'items'};
   root.mallStorage={getItem(k){const p=profile();if(k==='coin')return safe(p?.coins)?String(p.coins):null;if(k==='skin')return p?.skin||'lightblue';return fields[k]?JSON.stringify(p?.inventory?.[fields[k]]||[]):null;},setItem(){throw Error('背包与余额只能由服务器交易更新。');}};
-  const ready=Promise.resolve().then(loadSession).then(async()=>{const scope=capture(),data=await api().request('/api/catalog',{adoptProfile:false});if(!matches(scope)||!Array.isArray(data?.items))throw Error('商城目录无法核对。');catalog={...data,items:data.items.filter(row=>!row.claim)};loadedContext=context(profile());notice='';await refreshWallet();return catalog;});
+  const ready=Promise.resolve().then(loadSession).then(async()=>{const scope=capture(),data=await api().request('/api/catalog',{adoptProfile:false});if(!matches(scope)||!Array.isArray(data?.items))throw Error('商城目录无法核对。');const props=Array.isArray(data.magicItems)?data.magicItems.filter(row=>row?.magic===true&&row.type===3&&row.currency==='coins'&&safe(row.price)&&row.price>0):[];catalog={...data,items:data.items.filter(row=>!row.claim).concat(props)};loadedContext=context(profile());notice='';await refreshWallet();return catalog;});
   root.BoxMallStore={read,notify,adopt,ready,purchase,retry(){const p=work();if(!p)throw Error('没有待确认购买。');return purchase(p.body.itemId,true);},refresh,refreshWallet,openExchange,capture,isCurrent:matches,owns,canBuy,get state(){return state();},subscribe(listener){listeners.add(listener);listener(state());return()=>listeners.delete(listener);}};
   root.heziCoin={paint, sync:refresh,msg(error,action){return(action||'购买')+'未完成：'+(error?.pending?'结果待确认，请重试刚才购买。':error?.code==='BOX_CRYSTAL_INSUFFICIENT'?'盒晶不足，可点击左侧兑换。':error?.message||'服务器未确认，请重新读取。');}};
   walletOff=wallet()?.subscribe?.(()=>emit());

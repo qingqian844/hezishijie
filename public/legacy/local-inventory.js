@@ -320,6 +320,7 @@
   const stackIcons=new Map([
     ...['qingteng','bianbiandou','feather','libao','mumilongguo','mamahayu','xiaolibocai',
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
+    ['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-mushroom.svg'],
     ['spotlight','UI/item/spotlight.svg'],['bubblegum','UI/item/bubblegum.svg'],['waterball','UI/item/waterball.png']
   ]);
   function rows() {
@@ -475,17 +476,24 @@
     content.className = 'inventory-preview';
     content.append(makePicture(row, 'inventory-preview-picture'));
     const description = document.createElement('p');
+    if(row.kind==='items' && stackIcons.has(row.id) && !window.BoxMagic?.get(row.id)){
+      const magic=window.BoxMagic || await window.BoxOnline?.loadMagic?.();
+      await magic?.load?.();
+      if(token!==previewToken || !inventoryVisible())return;
+    }
+    const prop=row.kind==='items'&&window.BoxMagic?.get(row.id);
     description.textContent = row.rentedUntil
       ? '码头租借 · '+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
-      : window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
+      : prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
-    const text = isWearable ? (row.kind === 'transports'
+    const text = prop ? '还有 '+row.count+' 件，选好目标后才会扣除。' : isWearable ? (row.kind === 'transports'
       ? (isWorn ? '要收起这个交通工具吗？' : '要使用这个交通工具吗？')
       : (isWorn ? '要卸下这顶盒帽吗？' : '要戴上这顶盒帽吗？'))
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+      if (yes && prop && token===previewToken && inventoryVisible()) window.BoxMagic.select(row.id);
       if (yes && isWearable && token === previewToken) await saveHat(isWorn ? 'default' : row.id);
     } finally { if (token === previewToken) restorePreview(); }
   }

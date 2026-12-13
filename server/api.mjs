@@ -2,6 +2,7 @@ import {clientIp} from './client-ip.mjs';
 import {hasPublicText,describePublicText} from './moderation-content.mjs';
 import { ApiError, createRateLimiter, hashPassword, requireAccount, requireName, requirePassword, sessionCookie, verifyLoginPassword } from './auth.mjs';
 import { CATALOG, REWARD_RULES, SKINS, SKIN_COLORS, STARTER_SPIRITS } from './catalog.mjs';
+import {MAGIC_ITEMS,magicItem} from './magic-catalog.mjs';
 import {transportCatalogItem} from './transport-rules.mjs';
 import {gomokuFallback} from './gomoku-rules.mjs';
 import {publicPlayers,publicMosquitoes} from './community-public.mjs';
@@ -88,7 +89,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       const garagePkPath=['/api/garage/pk','/api/garage/pk/action','/api/garage/pk/catalog'].includes(path);
       if(garagePkPath&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','赛车PK查询包含不允许的字段');
       if(path==='/api/garage/pk/catalog'&&method==='GET'){json(res,200,store.garagePkCatalog());return true;}
-      if(path==='/api/catalog'&&method==='GET'){json(res,200,{items:CATALOG.map(transportCatalogItem),rewardRules:REWARD_RULES,skins:SKINS,skinColors:SKIN_COLORS,skinCosts:{standard:100,custom:2000,customGem:'12'},starterSpirits:STARTER_SPIRITS});return true;}
+      if(path==='/api/catalog'&&method==='GET'){json(res,200,{items:CATALOG.map(transportCatalogItem),magicItems:MAGIC_ITEMS,rewardRules:REWARD_RULES,skins:SKINS,skinColors:SKIN_COLORS,skinCosts:{standard:100,custom:2000,customGem:'12'},starterSpirits:STARTER_SPIRITS});return true;}
       if(path==='/api/life/catalog'&&method==='GET'){json(res,200,store.lifeCatalog());return true;}
       if(path==='/api/missions/catalog'&&method==='GET'){json(res,200,store.missionCatalog());return true;}
       if(path==='/api/spirits/catalog'&&method==='GET'){json(res,200,store.spiritCatalog());return true;}
@@ -393,7 +394,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/shop/purchase'||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -476,6 +477,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         result=store.rentQuayGear(account,body,{sessionId:session.sessionId});
       }
       else if(path==='/api/claims'){only(body,['claim']);result=store.claimGift(account,body.claim);}
+      else if(path==='/api/shop/purchase'&&magicItem(body.itemId)){
+        only(body,['itemId','quantity','requestId','currency','price']);
+        throttle('magic-buy:'+account,{limit:40,windowMs:60000});
+        result=store.buyMagic(account,body);
+      }
       else if(path==='/api/shop/purchase'){if(body.currency==='crystals'){only(body,['itemId','requestId','currency','price']);result=store.purchase(account,body.itemId,body);}else{only(body,['itemId']);result=store.purchase(account,body.itemId);}}
       else if(path==='/api/bank'){only(body,['action','amount']);result={profile:store.bank(account,body.action,body.amount)};}
       else if(path==='/api/rewards/start'){only(body,['gameId']);throttle(`reward-start:${account}`,{limit:60,windowMs:60000});result=store.startReward(account,body.gameId);}

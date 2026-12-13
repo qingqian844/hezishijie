@@ -1,0 +1,132 @@
+/* The native 210 × 280 tray already contains a 4 × 5 grid of wells. */
+#menu #magicPanel{width:210px;height:280px;box-sizing:border-box;padding:0;top:-246px;left:56px;overflow:visible;z-index:3}
+#menu #magicProps[aria-expanded=true]{background-image:url("UI/bb_button/magic_active.png")}
+.magic-grid{
+  display:grid;position:absolute;left:9px;top:19px;grid-template:repeat(5,40px)/repeat(4,39px);
+  gap:11.6px 10.4px;
+}
+#menu .magic-item{position:relative;background:none;border:none;padding:0;line-height:1;outline-offset:0;border-radius:5px;cursor:pointer}
+#menu .magic-item:focus-visible,#menu .magic-item:hover{box-shadow:0 0 0 2px #fffcb1,inset 0 0 13px #fff799;background:#fff98177}
+#menu .magic-item:focus-visible{outline:2px solid #602784}
+#menu .magic-item:disabled{filter:grayscale(.6);opacity:.62}
+#menu .magic-item .magic-icon{position:absolute;inset:1px 2px;width:35px;height:35px;object-fit:contain;filter:drop-shadow(0 2px 1px #2b174a66)}
+.magic-count{
+  position:absolute;right:1px;bottom:-2px;font:bold 13px/15px Verdana,sans-serif;color:#fff;
+  text-shadow:-1px 1px #442054,-1px -1px #442054,1px -1px #442054,1px 1px #442054;
+}
+.magic-tip,.magic-notice,.magic-instruction{
+  box-sizing:border-box;position:absolute;z-index:654;padding:7px 12px;color:#563415;
+  background:linear-gradient(#fffef5,#fff3c7);box-shadow:0 3px 5px #41120040;border:2px solid #c78837;
+  border-radius:12px;font:15px/21px "Microsoft YaHei",sans-serif;text-align:center;white-space:normal;
+}
+.magic-tip{min-width:210px;max-width:315px;width:max-content;left:0;bottom:calc(100% + 5px);pointer-events:none}
+.magic-empty{
+  position:absolute;inset:65px 7px auto;padding:16px 6px 14px;background:#fff7db;border-radius:11px;
+  border:2px solid #ad728c;box-shadow:0 2px 2px #71285f99;color:#542735;font:14px/22px "Microsoft YaHei",sans-serif;
+}
+.magic-empty strong{display:block;color:#8d3b68;font-size:16px}
+.magic-empty span{display:block;font-size:13px}
+.magic-empty .magic-store,.magic-restock,.magic-instruction button{
+  padding:3px 12px;color:#73350c;font:bold 15px/22px "Microsoft YaHei",sans-serif;cursor:pointer;
+  background:linear-gradient(#fffac1,#ffcb49 52%,#ffac24 54%,#ffda60);border:1px solid #a95619;
+  box-shadow:inset 0 0 0 2px #fff6bd7a,0 2px #87431c;border-radius:9px;
+}
+#menu .magic-store{margin-top:10px}
+#menu .magic-restock{
+  position:absolute;right:14px;bottom:17px;width:85px;height:36px;border-color:#6d2b73;box-shadow:0 2px #5e296c;
+  padding:0;font-size:14px;color:#5a2857;background:linear-gradient(#fff5fe,#ffd4f8 52%,#efb2de 53%,#ffc7fb);
+}
+.magic-aim{position:absolute;z-index:650;width:1024px;height:630px;inset:0;user-select:none;-webkit-user-select:none;cursor:crosshair;touch-action:manipulation}
+.magic-notice{left:50%;top:108px;transform:translateX(-50%);font-size:16px;font-weight:bold;pointer-events:none}
+.magic-instruction{left:50%;top:58px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:4px 9px;cursor:default;white-space:nowrap}
+.magic-instruction .magic-armed-icon{width:34px;height:34px;object-fit:contain}
+.magic-instruction strong{color:#9f3874;font-size:18px}
+.magic-instruction .magic-self{background:linear-gradient(#eeffaf,#9bd53d);color:#344807;border-color:#538827;box-shadow:0 2px #486e2a}
+.magic-instruction button:is(:hover,:focus-visible){filter:brightness(1.08)}
+.magic-cursor{position:absolute;z-index:600;pointer-events:none;transform:translate(5px,5px);width:42px;height:42px;object-fit:contain;filter:drop-shadow(1px 2px 2px #2d163786)}
+.magic-target{
+  position:absolute;width:79px;height:95px;transform:translate(-50%,-23px);padding:0;background:none;opacity:1;border:0;
+  border-radius:46%;cursor:crosshair;touch-action:manipulation;
+}
+.magic-target::after{
+  content:"";position:absolute;inset:auto 9px 0;height:19px;border:3px solid #ffdc40;border-radius:50%;
+  box-shadow:inset 0 0 5px #ff8326,0 0 5px #7a3809;
+}
+.magic-target-me::after{border-color:#adff61;box-shadow:inset 0 0 5px #31851a,0 0 5px #296112}
+.magic-target:is(:focus-visible,:hover){background:#fffcac35;outline:2px dashed white}
+.magic-target:is(:focus-visible,:hover)::after{border-color:#fff}
+.magic-aim .magic-instruction button{flex:none}
+.magic-fx{position:absolute;display:block;z-index:330;pointer-events:none}
+.magic-waterball{
+  margin:-19px 0 0 -19px;width:38px;height:38px;background:url("UI/item/waterball.png") center/contain no-repeat;
+  animation:magic-throw 1s linear both;filter:drop-shadow(1px 3px 2px #0e44765c)
+}
+@keyframes magic-throw{
+  0%{transform:translate(0,0) rotate(0deg)}
+  25%{transform:translate(calc(var(--dx)*.25),calc(var(--dy)*.25 - 68px)) rotate(90deg)}
+  50%{transform:translate(calc(var(--dx)*.5),calc(var(--dy)*.5 - 90px)) rotate(180deg)}
+  75%{transform:translate(calc(var(--dx)*.75),calc(var(--dy)*.75 - 68px)) rotate(270deg)}
+  100%{transform:translate(var(--dx),var(--dy)) rotate(360deg)}
+}
+.magic-splash{width:185px;height:137px;margin:-63px 0 0 -92px;background:url("UI/magicProps/waterball.gif") center/contain no-repeat;animation:magic-splash .53s .98s both}
+@keyframes magic-splash{0%{opacity:0;transform:scale(.3)}15%,74%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
+.magic-fx>i{
+  position:absolute;top:0;left:-4px;display:block;width:8px;height:18px;opacity:0;border-radius:50%;
+  color:hsl(var(--hue),100%,67%);box-shadow:0 0 8px currentColor;background:linear-gradient(#fff,currentColor);
+  transform-origin:center top;animation:magic-burst 1.45s ease-out both;
+}
+.magic-fx>i:nth-child(odd){animation-delay:.18s}
+.magic-encore>i{animation-delay:.58s}
+.magic-encore>i:nth-child(odd){animation-delay:.68s}
+.magic-fx.magic-comet>i{background:#fff6ac;color:#ffd349;box-shadow:0 0 4px 2px #ffb518;animation-duration:.65s}
+.magic-fx.magic-arrival>i{animation-delay:.21s;animation-direction:reverse}
+@keyframes magic-burst{
+  0%{transform:rotate(var(--angle)) scale(.4);opacity:0}
+  10%{opacity:1}
+  45%{opacity:1;transform:rotate(var(--angle)) translateY(calc(-1 * var(--radius)))}
+  100%{opacity:0;transform:translateY(50px) rotate(var(--angle)) translateY(calc(-1.35 * var(--radius))) scale(.35)}
+}
+/* Scope animations to actual map avatars, not their card or clothing clones.
+   Never move the foot anchor, avatar name, following pet or speech bubble. */
+.magic-charm{display:none;pointer-events:none}
+#mapContainer>.sprite>.magic-charm{display:block;position:absolute;pointer-events:none;z-index:5}
+#mapContainer>.sprite.magic-bubblegum>.moveTop{scale:1.3;transform-origin:center 65px}
+#mapContainer>.sprite.magic-mushroom>.moveTop{opacity:.1}
+#mapContainer>.sprite.magic-bianbiandou>.moveTop{opacity:0}
+#mapContainer>.sprite>.magic-aura-bianbiandou{
+  width:70px;height:70px;left:-10px;top:-5px;background-repeat:no-repeat;background-size:contain;background-position:center bottom;
+  transform-origin:50% 100%;animation:magic-bean .6s ease-in-out infinite alternate;
+}
+@keyframes magic-bean{to{transform:scale(1.09,.9)}}
+.magic-aura-qingteng{left:25px;top:-14px}
+.magic-spinner{
+  position:absolute;top:0;left:0;width:35px;height:35px;background:url("canvas/alchemy/assets/items/qingteng.png") center/contain no-repeat;
+  animation:magic-orbit 2.4s linear infinite;
+}
+.magic-spinner:nth-child(2){animation-delay:-.8s}
+.magic-spinner:nth-child(3){animation-delay:-1.6s}
+@keyframes magic-orbit{
+  0%,100%{transform:translate(25px,2px) rotate(0);opacity:1}
+  25%{transform:translate(-17px,13px) rotate(180deg);opacity:1}
+  50%{transform:translate(-59px,2px) rotate(360deg);opacity:1}
+  75%{transform:translate(-17px,-18px) scale(.8) rotate(540deg);opacity:.72}
+  100%{transform:translate(25px,2px) rotate(720deg)}
+}
+#mapContainer>.sprite>.magic-aura-spotlight{left:25px;top:65px;z-index:1}
+.magic-beam,.magic-light-pool{position:absolute;bottom:0;left:-66px;display:block;width:132px}
+.magic-beam{
+  height:245px;clip-path:polygon(73% 0,87% 0,100% 98%,0 98%);
+  background:linear-gradient(90deg,#fffef159,#ffeb62e8 50%,#fffce977);transform-origin:center bottom;
+  animation:magic-lamp 1.8s ease-in-out infinite alternate;
+}
+.magic-light-pool{height:32px;bottom:-15px;border:2px solid #fffee1;border-radius:50%;background:#ffed6cce;box-shadow:0 0 18px 4px #ffeb62}
+@keyframes magic-lamp{to{transform:skew(20deg);filter:brightness(1.08)}}
+@media (prefers-reduced-motion: reduce){
+  .magic-spinner,#mapContainer>.sprite>.magic-aura-bianbiandou,.magic-beam{animation:none}
+  .magic-spinner:nth-child(1){transform:translate(-54px,-7px)}
+  .magic-spinner:nth-child(2){transform:translate(-16px,-34px)}
+  .magic-spinner:nth-child(3){transform:translate(20px,-7px)}
+  .magic-fx>i{animation-duration:.85s;animation-delay:0}
+  .magic-waterball{animation-duration:.25s}
+  .magic-splash{animation-delay:.23s}
+}

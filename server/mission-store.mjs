@@ -2,6 +2,7 @@ import {ApiError,requireAccount} from './auth.mjs';
 import {createHash} from 'node:crypto';
 import {MISSIONS,MISSION_BY_ID,citizenState,missionCatalog} from './mission-catalog.mjs';
 import {GARAGE_WORKSHOP_RULES as WORKSHOP_RULES,GARAGE_WORKSHOP_RULES_VERSION as WORKSHOP_VERSION,GARAGE_WORKSHOP_RECIPE as WORKSHOP_RECIPE,GARAGE_WORKSHOP_OFFERS as WORKSHOP_OFFERS} from './garage-workshop-catalog.mjs';
+import {magicItem,magicCount} from './magic-catalog.mjs';
 import {FLEA_RULES} from './flea-catalog.mjs';
 import {CRAFT_RECIPES,CRAFT_MATERIALS,CRAFT_TASK_POLICY} from './craft-catalog.mjs';
 import {SPIRIT_RULES,SPIRIT_BY_ID,spiritLevel,spiritStats} from './spirit-catalog.mjs';
@@ -355,7 +356,11 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
     }else if(kind==='bankAction'){
       if(!['deposit','withdraw'].includes(payload.action)||!positive(payload.amount))fail(400,'MISSION_EVIDENCE','银行交易记录无效');event='heziAtm_1_1';receipt='bank:'+key(payload.receiptId);
     }else if(kind==='shopPurchased'){
-      if(![...(profile.inventory?.caps||[]),...(profile.inventory?.transports||[])].some(row=>row[0]===payload.itemId))fail(400,'MISSION_EVIDENCE','商品购买记录无效');event='antMall_1_1';receipt='shop:'+key(payload.receiptId);
+      const owned=[...(profile.inventory?.caps||[]),...(profile.inventory?.transports||[])].some(row=>row[0]===payload.itemId);
+      const prop=magicItem(payload.itemId)&&magicCount(profile.inventory.items,payload.itemId)>0&&
+        one('SELECT 1 FROM magic_purchases WHERE account=? AND item_id=? AND receipt_id=?',profile.account,payload.itemId,payload.receiptId);
+      if(!owned&&!prop)fail(400,'MISSION_EVIDENCE','商品购买记录无效');
+      event='antMall_1_1';receipt='shop:'+key(payload.receiptId);
     }else if(kind==='spiritAction'){
       if(payload.action!=='hatch'||payload.success!==true||!profile.inventory?.spirits?.some(row=>(row.instanceId||row.id)===payload.instanceId))fail(400,'MISSION_EVIDENCE','精灵试炼需要专用真实胜利回执；寻宝尚无可信业务生产者');
       event='app_hatchSprite_0';receipt='spirit:'+key(payload.receiptId);

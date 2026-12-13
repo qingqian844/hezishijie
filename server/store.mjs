@@ -47,6 +47,7 @@ import {createModerationStore} from './moderation-store.mjs';
 import {createModerationContent} from './moderation-content.mjs';
 import {createGomokuStore} from './gomoku-store.mjs';
 import {createNewcomerStore} from './newcomer.mjs';
+import {createMagicStore} from './magic-store.mjs';
 import {createMusicStore} from './music-stage.mjs';
 import {createQuayStore,dropExpiredRentals} from './quay.mjs';
 import {createGomokuRoomsStore} from './gomoku-rooms.mjs';
@@ -265,6 +266,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   flea=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const {grantSignInSeeds,...life}=createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   const social=createSocialStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,isHomeLocked:life.isHomeLocked});
+  const magic=createMagicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining,
+    missionHooks:missions.missionHooks,blocked:social.isSocialBlocked});
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const postal=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
@@ -347,5 +350,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...newcomer,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...onlineGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...onlineGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }

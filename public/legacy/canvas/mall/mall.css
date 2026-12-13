@@ -383,3 +383,31 @@ body[data-mall-category="sq"] #mallCommunityCategories{display:block}
 #mallList .mallItem:hover dt,#mallList .mallItem:hover dd{cursor:pointer}
 #mallList .mallItem input:enabled:hover{cursor:pointer;filter:brightness(1.07);background:linear-gradient(#b9df36,#70a908);border-color:#7ba314;box-shadow:0 1px 2px #b4782c}
 #mallList .mallItem input:enabled:active{transform:translateY(1px)}
+
+/* 第二集 10:21 热销标签，社区页保持原有帽子和普通道具画面。 */
+#mallRecommendations{display:none;position:absolute;left:289px;top:134px;gap:7px;z-index:5}
+body[data-mall-category="rec"] #mallRecommendations{display:flex}
+body[data-mall-category="magic"] #mallCommunityCategories{display:block}
+#mallCommunityCategories #mallCategoryMagic:enabled,#mallCommunityCategories #mallCategoryHats{cursor:pointer}
+#mallRecommendations button,#mallCommunityCategories #mallCategoryMagic:enabled .mall-community-label,
+body[data-mall-category="magic"] #mallCategoryHats .mall-community-label{
+  position:static;display:grid;place-items:center;width:100%;height:34px;white-space:nowrap;clip:auto;box-sizing:border-box;
+  margin:0;border:2px solid #dabb77;border-radius:5px;cursor:pointer;font:bold 20px/1 "Microsoft YaHei",sans-serif;
+  background:linear-gradient(#c4dd80,#9cbe48);color:#216017;text-shadow:0 1px #f9feb4;box-shadow:0 2px 0 #a78456;
+}
+#mallRecommendations button{padding:0 10px;width:66px}
+#mallRecommendations button[aria-pressed="true"],#mallCommunityCategories #mallCategoryMagic:enabled[aria-selected="true"] .mall-community-label{
+  background:linear-gradient(#ffbf58,#ed8734);color:#fffbea;border-color:#f2b663;
+  text-shadow:0 2px #af641d;height:39px;box-shadow:none;clip-path:polygon(0 0,100% 0,100% 85%,60% 85%,50% 100%,40% 85%,0 85%);padding-bottom:5px
+}
+#mallRecommendations button:hover,#mallCommunityCategories #mallCategoryMagic:enabled:hover{filter:brightness(1.08)}
+#mallCategoryMagic:focus-visible{outline:2px solid #126cad;outline-offset:-3px}
+body[data-mall-category="magic"] #mallCategoryHats{background:#f7d7b0;height:46px;padding-bottom:10px}
+body[data-mall-category="magic"] #pvItem img{width:96px;height:94px;object-fit:contain}
+.mall-magic-quantity{display:flex;align-items:center;justify-content:space-between;margin-top:3px}
+.mall-magic-quantity button{
+  width:32px;height:32px;border:2px solid #a26520;border-radius:8px;background:linear-gradient(#ffda69,#ff9424);
+  font:bold 22px/1 Arial,sans-serif;color:#603b0a;cursor:pointer;padding:0
+}
+.mall-magic-quantity button:disabled{filter:grayscale(1);opacity:.45;cursor:default}
+.mall-magic-quantity output{color:#57311a;font:bold 18px "Microsoft YaHei",sans-serif}

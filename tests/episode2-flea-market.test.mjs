@@ -65,3 +65,33 @@ test('sign changes persist plain text with strict length, receipt replay cannot 
  const x=fixture(t),stall=x.rent(),body=x.body({action:'setSign',stallId:stall.stallId,sign:'  我的宝石和杂货  '}),result=x.store.fleaAction(x.a,body);assert.equal(result.stall.sign,'我的宝石和杂货');const before=x.snapshot();for(const sign of ['', 'x'.repeat(31),'bad\ntext'])rejected(()=>x.action({action:'setSign',stallId:stall.stallId,sign}),'FLEA_SIGN');assert.equal(x.snapshot(),before);
  x.patch(x.a,p=>p.inventory.items.push(['水球','waterball']));const listing=x.list(stall,'items','waterball'),buyBody=x.buyBody(stall,listing),purchase=x.store.fleaAction(x.b,buyBody),saved=x.snapshot(),again=x.store.fleaAction(x.b,buyBody);assert.equal(again.replayed,true);assert.equal(again.purchase.saleId,purchase.purchase.saleId);assert.equal('notifyAccounts'in again,false);assert.equal(x.snapshot(),saved);
 });
+
+test('one listing unit never transfers an entire handbook stack; partial sale plus withdrawal conserves all ten',t=>{
+ const x=fixture(t);
+ x.patch(x.a,p=>p.inventory.items.push(['竹蜻蜓','qingteng',3,10]));
+ const stall=x.rent();
+ const balance=account=>x.store.getProfile(account).inventory.items;
+ const item=x.current().flea.sellable.find(row=>row.itemId==='qingteng');
+ assert.equal(item.quantity,10);assert.equal(item.availableQuantity,10);
+ assert.equal(item.icon,'/legacy/canvas/alchemy/assets/items/qingteng.png');
+ const listing=x.list(stall,'items','qingteng',4,12);
+ assert.deepEqual(balance(x.a),[['竹蜻蜓','qingteng',3,6]]);
+ assert.throws(()=>x.list(stall,'items','qingteng',7),{code:'FLEA_ITEM_UNAVAILABLE'});
+ const sale=x.buy(stall,listing,x.b,2);
+ assert.equal(sale.purchase.totalPrice,24);
+ assert.deepEqual(balance(x.b),[['竹蜻蜓','qingteng',3,2]]);
+ x.action({action:'removeListing',listingId:listing.listingId,stallId:stall.stallId});
+ assert.deepEqual(balance(x.a),[['竹蜻蜓','qingteng',3,8]]);
+ x.reopen();
+ assert.deepEqual(balance(x.b),[['竹蜻蜓','qingteng',3,2]]);
+ assert.deepEqual(balance(x.a),[['竹蜻蜓','qingteng',3,8]]);
+});
+
+test('unrelated item metadata remains one unit and single legacy rows still transfer verbatim',t=>{
+ const x=fixture(t);
+ x.patch(x.a,p=>p.inventory.items.push(['红牌',71000029,3,8],['水球','waterball']));
+ const stall=x.rent();
+ assert.equal(x.current().flea.sellable.find(r=>r.itemId==='71000029').quantity,1);
+ const listing=x.list(stall,'items','waterball');
+ assert.deepEqual(x.buy(stall,listing).profile.inventory.items,[['水球','waterball']]);
+});

@@ -1,0 +1,11 @@
+[
+  {"id":"waterball","sourceId":"16045","name":"水球","price":20,"icon":"UI/item/waterball.png","description":"爱谁你就泼给谁！","target":"box","duration":1620},
+  {"id":"qingteng","sourceId":"16002","name":"竹蜻蜓","price":10,"icon":"canvas/alchemy/assets/items/qingteng.png","description":"竹蜻蜓围绕着你，转啊转。","target":"box","duration":9000},
+  {"id":"spotlight","sourceId":"16003","name":"聚光灯","price":20,"icon":"UI/item/spotlight.svg","description":"盒子世界，你是焦点。","target":"box","duration":9000},
+  {"id":"bubblegum","sourceId":"16001","name":"泡泡糖","price":20,"icon":"UI/item/bubblegum.svg","description":"让小盒子变大，持续 10 秒。","target":"box","duration":10000},
+  {"id":"feather","sourceId":"16020","name":"流星羽毛","price":10,"icon":"canvas/alchemy/assets/items/feather.png","description":"点自己，瞬移回当前地图的入口。","target":"self","duration":980},
+  {"id":"bianbiandou","sourceId":"16030","name":"百变豆","price":20,"icon":"canvas/alchemy/assets/items/bianbiandou.png","description":"变变变！让小盒子暂时变成精灵。","target":"box","duration":9000},
+  {"id":"libao","sourceId":"16043","name":"礼炮","price":10,"icon":"canvas/alchemy/assets/items/libao.png","description":"点一下地面，一起来放烟花喽！","target":"point","duration":2140},
+  {"id":"mushroom","sourceId":"16021","name":"无形蘑菇","price":10,"icon":"UI/item/magic-mushroom.svg","description":"让小盒子暂时隐形，名字仍会显示。","target":"box","duration":10667},
+  {"id":"sparkler","sourceId":"16022","name":"烟花棒","price":10,"icon":"UI/item/magic-sparkler.svg","description":"点击场景，放出漂亮的烟花！","target":"point","duration":1700}
+]

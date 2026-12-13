@@ -15,6 +15,7 @@
 | 1 · 38:26、43:26 | 农场 → 送货 → 食神奶奶、小妞。首次看订单时播放各自的故事，也可重看。不代选数量、不自动出售。任务书相关故事及盒子电影院可回看剧情。 |
 | 1 · 15:43，2 · 18:08，3 · 03:06–03:26 | 小家墙面商店可先预览再购买，仓库中支持续期。春意浓浓、蓝色海洋、夏日星空分别为 1000、900、1200 盒币，续 30 天分别为 720、720、960 盒币。音乐天堂按 8 折 191 盒晶出售，区分两种钱包。 |
 | 1 · 30:42、31:06，2 · 15:34、17:06，3 · 16:50、22:31 | 牧场知识大富翁：保留原题，补回 6 道可辨认的昆塔题和 18 道游戏练习题，共 32 题。沿用全服同步、20 秒换题。 |
+| 1 · 13:49–13:57，2 · 10:21–10:24 | 盒子商城 → 推荐首屏看热销九格；社区 → 魔法道具可买水球（20 盒币）等 9 种道具。背包 → 道具 → 选择目标，或点底栏的魔法棒，选择同场小盒子使用。礼炮、烟花棒点地面，流星羽毛点自己。Esc 或右键取消。 |
 | 2 · 10:49 | 盒子商城 → 交通工具第 2 页。试乘法拉拉豹子车、奥马马斑马车和尼奔奔蜗牛车，分别是 50000、10000、800 盒币，蜗牛车原价 1000。最近浏览栏可点回商品，确认购买后在背包装备。 |
 | 2 · 11:47、11:53、12:00、12:15 | 盒子商城 → 社区 → 帽子。补齐 04、06、07、08 页共 36 格：22 件可以购买（16 件盒晶、6 件盒币），9 件售完、5 件需会员，仅供预览。可在第 8 页试戴七彩热气球，盒身在吊篮前后两层之间。购买后打开背包，点新帽子试穿，走动、转身或请同站玩家观察。 |
 | 2 · 12:35、19:09 | 顶栏或背包 → 公民打造。黑墨水、卫生纸、牛皮纸帽为 39 盒晶，红兔兔、防毒面具为 69 盒晶。选择材料与盒币打造，或直接用盒晶购买，二者不会一起扣。已有的款式从可选清单移除。 |
@@ -26,6 +27,8 @@
 ## 参考画面和补完规则的区别
 
 - 练习中显示的 100 → 80 是示例钱包，不扣真实盒币、不会买入水球；示例红帽不改变实际装扮。五课首次奖励由服务端按账号与课程记录，完成后可重温。只有旧版练习章而没有发奖记录的账号，可重做对应练习领取一次。格子屋等场景的背包余额以联机进房后核对的资料为准。
+- [魔法道具](../public/legacy/data/magic-items.json)沿用手册和炼金锅的物品。价格、作用对象和效果参考项目的原始配置及道具逻辑，非全部出自录像。单次购买 1–99 件，以服务端单价、数量和订单回执为准。跳蚤市场拆分寄售按件数，不按背包记录的行数。使用前须已连上场景；同一站、同一场景及同一房主的玩家能看到特效，不共享余额和背包。目标离开或冲突时不扣道具。
+- 竹蜻蜓、聚光灯和百变豆约 9 秒，泡泡糖放大 30% 约 10 秒，无形蘑菇保留一点轮廓及名字约 10.7 秒。变身从 6 张现有精灵图中选取。流星羽毛只送自己回当前地图的入口，不移动别人；航程、剧情与部分战斗场景有限制。这些是本版的表现和保护规则，不提供战斗加成。
 - 在线时长采用服务端确认的连接时长，跨断线不补计，按北京时间零点换日。视频可辨认礼包内容，但未展示完整周期，10/30/60 分钟为根据倒计时及弹窗重建的门槛，每日报到沿用可见的首日组合，不推测连续签到或会员加成。
 - 商品价格与状态按录像和项目资料核对，未开放会员购买或不明售价交易。手册示意图取自提供的游戏画面，新增盒帽与载具结合现有素材及分方向矢量重绘；并非所有旧盒帽都有八张独立原画。新图通常采用五个独立视角加左右镜像，热气球等按原图特殊处理。可用 [绘制脚本](../scripts/draw-video-wear.mjs) 的 `--check` 验证输出。打造只实现已确认的五种配方，不猜测后续页。
 - 船期、汽笛、海怪血条和败退可见，录像**没有演示胜利与完整船期表**。本版同站共享：空闲后第一人登船等两分钟，活跃船班间隔十分钟，航程五分钟；按出发时北京时间 06:00–24:00 遇袭。出发 50 秒后预警 8 秒，每 9.4 秒损失 5% 船体，每人鸣笛间隔 1.1 秒，合计 60 次击退，失败展示 13 秒。胜利或夜航沿用项目已有的海滩入口，不增发猜测的货币、通关奖励。服务器进程内维护船班，断线可回原班，进程重启不延续旧战斗。参数见 [dada-fleet.mjs](../server/dada-fleet.mjs)。
@@ -49,6 +52,7 @@ node --test tests/professions-store.test.mjs tests/professions-api.test.mjs test
 node --test tests/dada-voyage.test.mjs tests/music-week.test.mjs tests/newcomer.test.mjs tests/station-selection.test.cjs
 node --test tests/home-arrange.test.cjs tests/home-scene-access.test.cjs tests/social-api.test.mjs tests/online-client.test.mjs tests/episode2-citizen-hud-client.test.cjs
 node --test tests/home-showroom.test.cjs tests/episode2-home-store.test.mjs tests/episode2-home-client.test.cjs tests/episode2-lamp-coins-store.test.mjs
+node --test tests/magic-items.test.mjs tests/magic-client.test.mjs tests/magic-mall.test.mjs tests/episode2-flea-market.test.mjs
 node --test tests/home-themes.test.mjs tests/home-client.test.cjs tests/handbook-client.test.cjs tests/knowledge-store.test.mjs
 node --test tests/cinema-client.test.cjs tests/farm-video-client.test.mjs tests/episode2-mission-book-client.test.cjs tests/mission-api.test.mjs
 node scripts/draw-video-wear.mjs --check

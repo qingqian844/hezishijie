@@ -10,9 +10,9 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-5','local-bootstrap.js','local-audio.js','local-mobile.js','local-loading.js','script/lib/sweetalert.js',
-    'local-scene-loading.js','local-scenes.js?v=video-7','local-quay.js','local-voyage.js','local-inventory.js?v=video-6','local-navigation.js','local-api.js',
-    'local-avatar-geometry.js','local-avatar-actions.js','local-online.js?v=video-8','local-companions.js?v=episode2bagr30b','local-spirit-learning.js','local-spirit-chat.js','local-flea.js',
+    'game.html','local-game.js?v=video-9','local-bootstrap.js','local-audio.js','local-mobile.js','local-loading.js','script/lib/sweetalert.js',
+    'local-scene-loading.js','local-scenes.js?v=video-7','local-quay.js','local-voyage.js','local-inventory.js?v=video-9','local-navigation.js','local-api.js',
+    'local-avatar-geometry.js','local-avatar-actions.js','local-online.js?v=video-9','local-companions.js?v=episode2bagr30b','local-spirit-learning.js','local-spirit-chat.js','local-flea.js',
     'local-scene-companions.js','local-appearance.js','local-scene-decorations.js','local-travel.js','local-travel-routes.js','local-farm.js','local-farm-guide.js',
     'local-farm-delivery.js','local-farm-flip.js','local-home.js?v=video-8','local-missions.js','local-kunta-appearance.js','local-kunta-card.js','local-kunta-card.css',
     'local-social.js','local-private-chat.js','local-galaxy-parts.js','local-professions.js?v=video-6','local-dream.js','local-garage-growth.js','local-garage-pk.js',

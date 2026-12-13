@@ -5,6 +5,7 @@ import {effectiveHat,movementSpeed} from './transport-rules.mjs';
 import {clientIp} from './client-ip.mjs';
 import {createDadaFleet} from './dada-fleet.mjs';
 import {isRental} from './quay.mjs';
+import {createMagicRoom} from './magic-room.mjs';
 import {createMusicStage} from './music-stage.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 
@@ -28,6 +29,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
   const wss=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
   let disposed=false;
   const fleet=createDadaFleet();
+  const magic=createMagicRoom({store,accounts,rooms,scope,send,broadcast,allowed,now:gameTime});
   const music=createMusicStage({store,send,broadcast,scope,allowed,updateProfile,now:gameTime});
   function quayUpdate(c,time){
     if(!c.room||c.removed||!['matou','dada'].includes(c.scene))return;
@@ -257,7 +259,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
     const now=Date.now();if(!force&&now-c.saved<1000)return;c.saved=now;
     try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction});if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
-  function leave(c){c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
+  function leave(c){magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeOnline(c){
     if(disposed||c.removed||accounts.get(c.account)!==c)return;
     try{store.recordPresence?.(c.account,true);}catch{}
@@ -327,10 +329,11 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
         if(!rooms.has(c.room))rooms.set(c.room,new Set());rooms.get(c.room).add(c);
         const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);try{store.recordHomeVisit?.(c.account,c.owner,c.scene);}catch{}await save(c,true);observeOnline(c);duelPresenceChanged(c.account);activityPresenceChanged(c.account);syncMovementSpeed(c);
       }
-      const serverTime=Date.now();send(c,{type:'presence',self:player(c,serverTime),players:[...(rooms.get(c.room)||[])].filter(x=>x!==c).map(x=>player(x,serverTime)),serverTime});quayUpdate(c,gameTime());counts();notifyPresence(c.account);return;
+      const serverTime=Date.now();send(c,{type:'presence',...magic.snapshot(c),self:player(c,serverTime),players:[...(rooms.get(c.room)||[])].filter(x=>x!==c).map(x=>player(x,serverTime)),serverTime});quayUpdate(c,gameTime());counts();notifyPresence(c.account);return;
     }
     if(!visitAllowed(c))return;
     if(!c.room){error(c,'join','请先加入场景');return;}
+    if(m.type==='magic'){magic.use(c,m);return;}
     if(m.type==='music-note'||m.type==='music-collect'){music.play(c,m);return;}
     if(m.type==='dada-horn'){
       if(c.scene!=='dada'||c.profile?.scene!=='dada'||c.profile?.server!==c.server||!Number.isSafeInteger(m.id)||Object.keys(m).length!==2||!allowed(c,'horn',2,3))return;
