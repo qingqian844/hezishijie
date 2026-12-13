@@ -28,7 +28,7 @@ export async function createMallFixture({catalogReady}={}){
  }
  const document={addEventListener,createElement:tag=>new Element(tag),querySelector:selector=>document.body.querySelector(selector),querySelectorAll:selector=>document.body.querySelectorAll(selector)};document.body=new Element('body');
  function element(tag,id,className,parent=document.body){const node=new Element(tag);node.id=id||'';node.className=className||'';parent.append(node);return node;}
- for(const id of ['coin','atmWrap','atmFrame','atmHot','pvName','pvItem','mallList','pageList'])element('div',id);
+ for(const id of ['coin','atmWrap','atmFrame','atmHot','pvName','pvItem','mallList','mallRecent','pageList'])element('div',id);
  // Read actual production control IDs, labels, disabled state and image URLs.
  // This VM helper proves handlers and markup only; it does not simulate CSS paint.
  const readAttributes=(node,attributes)=>{for(const match of attributes.matchAll(/([\w-]+)='([^']*)'/g)){if(match[1]==='class')node.className=match[2];else node.setAttribute(match[1],match[2]);}node.disabled=/(?:^|\s)disabled(?:\s|$)/.test(attributes);};
@@ -72,6 +72,7 @@ export async function createMallFixture({catalogReady}={}){
  vm.runInNewContext(storeSource,context,{filename:'local-mall-store.js'});
  // Keep the existing fixture's deterministic error text for receipt tests.
  context.heziCoin.msg=errorMessage;
+ vm.runInNewContext(fs.readFileSync(new URL('../../public/legacy/canvas/mall/cap-packs.js',import.meta.url),'utf8'),context,{filename:'cap-packs.js'});
  vm.runInNewContext(source,context,{filename:'mall.js'});await settle();
  return {context,document,purchases,dialogs,get:selector=>document.querySelector(selector),all:selector=>document.querySelectorAll(selector),card:id=>document.querySelectorAll('.mallItem').find(node=>node.dataset.itemId===id),get profile(){return profile;},openTransportSource(){document.querySelector('#tabJt').click();document.querySelector('#p1').click();}};
 }

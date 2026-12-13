@@ -298,3 +298,67 @@ body[data-mall-category="sq"] #mallCommunityCategories{display:block}
 #mallList .mallItem .mall-source-description[hidden]{display:none}
 #mallList .mallItem .mall-source-description::after{content:'';position:absolute;left:18px;bottom:-6px;width:10px;height:10px;border-right:1px solid #9a925c;border-bottom:1px solid #9a925c;background:#ffffcc;transform:rotate(45deg);pointer-events:none}
 #mallList .mallItem[aria-describedby]:focus-visible{outline:2px solid #126cad;outline-offset:2px}
+
+/* 11:04 / 12:05: loose-leaf receipt and the three recent entries in the left pocket. */
+#mallRecent{position:absolute;left:15px;top:454px;width:204px;z-index:5;display:grid;gap:4px}
+.mall-recent-line{height:29px;display:grid;grid-template-columns:1fr 57px;align-items:center;gap:3px}
+#mallRecent button{box-sizing:border-box;min-width:0;border:0;padding:0 4px;border-radius:6px;cursor:pointer;line-height:26px;white-space:nowrap}
+.mall-recent-preview{color:#9d3427;background:none;overflow:hidden;text-overflow:ellipsis;font:bold 14px "Microsoft YaHei",sans-serif;text-align:right}
+.mall-recent-preview:hover{color:#d04815;text-decoration:underline}
+.mall-recent-buy{background:linear-gradient(#ffb82e,#f38a00);box-shadow:0 2px #a76418;color:#fff;font:bold 14px "Microsoft YaHei",sans-serif}
+.mall-recent-buy:disabled{background:#dfc293;color:#6f4b22;box-shadow:none;font-size:12px;cursor:default!important}
+.mall-recent-buy:enabled:hover{background:linear-gradient(#d3ec47,#8bc637)}
+#mallRecent button:focus-visible{outline:2px solid #0967b1}
+.swal-overlay:has(> .swal-modal.mall-purchase-confirm){background-color:rgba(24,12,3,.47)}
+.swal-overlay .swal-modal.mall-purchase-confirm{
+  width:430px;height:341px;box-sizing:border-box;max-width:none;position:relative;
+  background:linear-gradient(210deg,#8e6338 30px,transparent 31px),linear-gradient(107deg,#fffaf1 8%,#fffef9 50%,#eeeada);
+  padding:0;border:4px solid #87572e;border-radius:8px 30px 6px 6px;text-align:center;
+  box-shadow:-4px 4px 0 #e5cfad,4px 5px 0 #c39764,0 0 0 12px #d49d60,6px 9px 0 12px #956841,6px 14px 10px 12px #391e0e52;
+  font:17px/1.5 "Microsoft YaHei","SimHei",sans-serif;
+}
+.swal-modal.mall-purchase-confirm::after{
+  content:'';position:absolute;z-index:1;left:auto;top:-1px;right:-1px;bottom:auto;width:60px;height:36px;
+  background:linear-gradient(27deg,#dabc8c 46%,#986833 48%,#ffedc6 52%,#f5cb8c 70%,#dda161);clip-path:polygon(0 0,100% 100%,0 100%);
+}
+.swal-modal.mall-purchase-confirm::before{
+  content:'';z-index:1;pointer-events:none;position:absolute;inset:8px auto 8px -21px;width:45px;
+  background:linear-gradient(transparent 33%,#744f35 34%,#ffe7c7 45%,#a67952 53%,#68462e 61%,transparent 65%) 0 0/37px 29px repeat-y,
+    radial-gradient(circle at 34px 49%,#4b301b 4px,#a68760 5px,transparent 6px) 0 0/45px 29px repeat-y;
+}
+.swal-modal.mall-purchase-confirm .swal-title{
+  position:absolute;top:0;left:31px;margin:0;padding:8px 10px 12px;font:bold 26px/32px "Microsoft YaHei",sans-serif;
+  color:#fff;text-shadow:1px 2px #1150ae,-1px -1px #1150ae,-1px 1px #1150ae,1px -1px #1150ae;
+  background:linear-gradient(#dfbf95,#d8af77);border-radius:0 0 11px 11px;box-shadow:0 2px #b89464;
+}
+.swal-modal.mall-purchase-confirm .swal-content{margin:0;padding:62px 0 0 24px}
+.mall-order-sheet{padding:0;color:#422213}
+.mall-order-product{
+  background:#f1d0c1;border:3px solid #f5dcd1;box-shadow:0 2px 0 #bf8e76;box-sizing:border-box;
+  width:284px;height:150px;margin:auto;border-radius:10px;padding:10px;display:grid;column-gap:6px;
+  grid-template-columns:90px 1fr;grid-template-rows:38px 38px auto;text-align:left;
+}
+.mall-order-product>*{background:#fff8efad;border-radius:5px;line-height:34px;align-self:start;white-space:nowrap;padding:0 6px}
+.mall-order-product .mall-order-icon{align-self:stretch;grid-row:1/-1;padding:2px;background:#fff7ed;display:grid;place-items:center;text-align:center}
+.mall-order-icon>img{width:82px;height:84px;object-fit:contain}
+.mall-order-total{font-weight:bold;font-size:16px}
+.mall-order-total[data-currency=crystals]{color:#7725aa}
+.mall-order-name{font-weight:bold;font-size:17px}
+.mall-order-sale{font-size:14px;color:#9e3f23}
+.mall-order-sheet p{margin:6px 0 0;color:#195a82;font:bold 19px/31px "Microsoft YaHei",sans-serif}
+.swal-modal.mall-purchase-confirm .swal-footer{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;padding:0 42px 0 60px;margin:8px 0 0}
+.swal-modal.mall-purchase-confirm .swal-button-container{margin:0}
+.swal-modal.mall-purchase-confirm .swal-button,.swal-modal.mall-purchase-confirm .swal-button.swal-button--cancel{
+  min-width:97px;height:43px;padding:0 14px;border-radius:11px;color:white;border:2px solid #cf7600;
+  font: bold 23px/34px "Microsoft YaHei",sans-serif;text-shadow:1px 2px #a85e0d;
+  background:linear-gradient(#ffd856,#ffb10e 46%,#ffa000 48%,#f98e00);box-shadow:inset 0 2px #ffffff6b,0 3px #96541b;
+}
+.swal-modal.mall-purchase-confirm .swal-button.swal-button--cancel{background:linear-gradient(#deb98f,#c9a075 46%,#bc8e63 48%,#ae8059);border-color:#95623f;text-shadow:0 2px #815439}
+.swal-modal.mall-purchase-confirm .swal-button:not(:disabled):hover{
+  color:white;background:linear-gradient(#e2f04c,#b9d92a 46%,#91cf20 48%,#86bf13);text-shadow:1px 2px #768d0c;
+  transform:none;border-color:#729315;box-shadow:inset 0 2px #ffffff6b,0 3px #587f11;
+}
+.swal-modal.mall-purchase-confirm .swal-button:focus-visible{outline:2px solid #2194cb;outline-offset:3px}
+#mallList .mallItem input:disabled:not([value=""]){color:#805422}
+#mallList .mallItem input:disabled[aria-label$="：已拥有"]{background:#ffde9e;border:1px solid #ecac50;border-radius:7px;font-weight:bold;cursor:default}
+#mallList .mallItem input:focus-visible{outline:2px solid #1572bc}

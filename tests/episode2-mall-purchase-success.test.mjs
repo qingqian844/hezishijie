@@ -50,9 +50,13 @@ async function start(e,pending){
 test('mall purchase confirmation and pending request cannot show success before the actual acknowledgement',async()=>{
   const e=await createMallFixture(),pending=controlConfirmation(e),coins=e.profile.coins;
   e.openTransportSource();e.card(itemId).querySelector('input').click();
-  assert.equal(pending.length,1);assert.equal(pending[0].options.title,'系统提示');
-  assert.equal(pending[0].options.text,'确定要买'+item.name+'吗？');
-  assert.deepEqual(Array.from(pending[0].options.buttons),['再想想','买了']);
+  assert.equal(pending.length,1);const {options}=pending[0];assert.equal(options.title,'购买');
+  assert.equal(options.className,'mall-purchase-confirm');
+  assert.equal(options.content.querySelector('.mall-order-name').textContent,item.name);
+  assert.equal(options.content.querySelector('.mall-order-total').textContent,'价格　100 盒币');
+  assert.equal(options.content.querySelector('img').src,'assets/wear/teacup.png');
+  assert.match(options.content.textContent,/确定要购买该物品吗？/);
+  assert.deepEqual(Array.from(options.buttons),['取消','购买']);
   assert.equal(e.purchases.length,0);assert.equal(successes(e).length,0);
   pending[0].resolve(true);await settle();
   assert.equal(e.purchases.length,1);assert.equal(e.purchases[0].itemId,itemId);

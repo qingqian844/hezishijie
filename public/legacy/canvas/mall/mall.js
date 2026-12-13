@@ -11,14 +11,17 @@ var EPISODE2_TRANSPORTS={
     '40029':'assets/wear/transport/40029-v1.png','40028':'assets/wear/transport/40028-v1.png',
     '40009':'assets/wear/transport/40009-v1.png','40008':'assets/wear/transport/40008-v1.png',
     '40007':'assets/wear/transport/40007-v1.png','40006':'assets/wear/transport/40006-v1.png',
-    '40005':'assets/wear/transport/40005-v1.png'
+    '40005':'assets/wear/transport/40005-v1.png',
+    'falalabaozi':'assets/wear/custom/falalabaozi/i.png',
+    'aomamabanma':'assets/wear/custom/aomamabanma/i.png',
+    'snailcar':'assets/wear/custom/snailcar/sw.png'
 };
 // Display-only source facts: Episode 2 626.733s / 649.058s.
 // Text is corroborated by config.xml cars/40034; no purchase rule changes.
 var MALL_SOURCE_DESCRIPTIONS=Object.freeze({
     '40034':'2013年“清凉夏天”交通工具设计大赛冠军。（设计者：李一凡）'
 });
-var MALL_SOURCE_HOT_ITEMS=Object.freeze({'40034':true,'40004':true,'40008':true});
+var MALL_SOURCE_HOT_ITEMS=Object.freeze({'40034':true,'40004':true,'40008':true,'aomamabanma':true,'snailcar':true});
 var mallSourceDescriptionActive=null;
 function mallHideSourceDescription(){
     if(!mallSourceDescriptionActive)return;
@@ -193,6 +196,7 @@ function catRows(){
 // The recorded nine-car UI page is 01; old local mallPage 2 maps only here.
 // Vehicles without recovered page metadata keep a separate existing-goods menu.
 function mallTransportSourcePage(row){
+    if(row?.transportPage===2)return 2;
     var page=Number(row&&row.mallPage);
     return Number.isInteger(page)&&page>0?(page===2?1:page):0;
 }
@@ -275,13 +279,14 @@ function mallProductElement(row,index){
 //左侧白纸预览：盒帽/交通工具戴在正面盒子上，道具放大小图标
 function pvShow(row){
     mallHideSourceDescription();
-    $('#pvName').html(row.name);
+    $('#pvName').text(row.name);
     if(Object.hasOwn(EPISODE2_PREVIEWS,row.id)){
         $('#pvAvatar').hide();$('#pvItem').empty().append(mallCropElement(row,140,120)).show();return;
     }
     if(row.type===3){
         $('#pvAvatar').hide();
-        $('#pvItem').html('<img src=\''+mallImgSrc(row)+'\'/>').show();
+        var icon=document.createElement('img');icon.src=mallImgSrc(row);icon.alt=row.name;
+        $('#pvItem').empty().append(icon).show();
         return;
     }
     $('#pvItem').hide();$('#pvAvatar').show();
@@ -308,6 +313,29 @@ function pvShow(row){
     //帽包正面图若是镜像位（车头朝右那档），预览也跟着翻，和地图里一致
     var pvCls=cfg.svg?'svgWear':(cfg.mirror?'mirror':'');
     $wb.html('<img src=\''+(cfg.local?cfg.src:'assets/'+cfg.src)+'\''+imgAttr+(pvCls?' class=\''+pvCls+'\'':'')+'>');
+}
+// 第二集 11:04 / 12:05 / 12:11：带商品、价格、币种的活页本确认单。
+// Build DOM from the authoritative catalog, not from markup in a card.
+function mallPurchaseConfirmation(row){
+    var content=document.createElement('div');content.className='mall-order-sheet';
+    var unit=row.currency==='crystals'?'盒晶':'盒币';
+    var product=document.createElement('div');product.className='mall-order-product';
+    var icon=document.createElement('div');icon.className='mall-order-icon';
+    var art=mallCropElement(row,82,82);
+    if(!art){art=document.createElement('img');art.src=mallImgSrc(row);art.alt='';}
+    icon.append(art);
+    var name=document.createElement('strong');name.className='mall-order-name';name.textContent=row.name;
+    var price=document.createElement('span');price.className='mall-order-total';price.textContent='价格　'+row.price+' '+unit;
+    price.dataset.currency=row.currency||'coins';
+    product.append(icon,name,price);
+    if(row.originalPrice&&row.discountLabel){
+        var sale=document.createElement('span');sale.className='mall-order-sale';
+        sale.textContent='原价 '+row.originalPrice+' '+unit+' · '+row.discountLabel;
+        product.append(sale);
+    }
+    var question=document.createElement('p');question.textContent='确定要购买该物品吗？';
+    content.append(product,question);
+    return swal({className:'mall-purchase-confirm',title:'购买',content:content,buttons:['取消','购买']});
 }
 // Source-led 12:08 receipt; only the purchase ACK below opens it.
 function showMallPurchaseSuccess(itemName){
@@ -340,7 +368,33 @@ $(function() {
     var skin=mallStorage.getItem('skin')||'#FFBF0C';
     $('#pvBox .spriteFace,#pvBox .spriteMouth').css('fill',skin);
     var buying=false;
+    // Recent views are scoped to the open shop. No persistent cross-account history.
+    var recent=[],recentPanel=document.querySelector('#mallRecent'),recentScope=null;
+    function showRecent(){
+        if(!recentPanel)return;
+        if(recentScope&&!BoxMallStore.isCurrent(recentScope))recent=[];
+        recentPanel.replaceChildren();
+        recent.forEach(function(row){
+            var line=document.createElement('div');line.className='mall-recent-line';
+            var view=document.createElement('button');view.type='button';view.className='mall-recent-preview';
+            view.textContent=row.name;view.title='预览 '+row.name;
+            view.addEventListener('click',function(){if(view.isConnected)pvShow(row);});
+            var buy=document.createElement('button');buy.type='button';buy.className='mall-recent-buy';
+            var owned=BoxMallStore.owns(row),label=owned?'已拥有':mallCanPurchase(row)?'购买':mallPreviewLabel(row);
+            buy.textContent=label;buy.setAttribute('aria-label','最近浏览：'+label+' '+row.name);
+            buy.disabled=buying||!mallCanPurchase(row)||!BoxMallStore.canBuy(row);
+            buy.addEventListener('click',function(){if(buy.isConnected&&!buy.disabled)confirmPurchase(row);});
+            line.append(view,buy);recentPanel.append(line);
+        });
+    }
+    function remember(row){
+        if(!row||!BoxMallStore.state.ready)return;
+        if(!recentScope||!BoxMallStore.isCurrent(recentScope)){recentScope=BoxMallStore.capture();recent=[];}
+        recent=[row].concat(recent.filter(function(r){return r.id!==row.id;})).slice(0,3);
+        showRecent();
+    }
     function updateBuyButtons(){
+        showRecent();
         $('.mallItem input').each(function(){var row=item[Number(this.dataset.g)],known=mallCanPurchase(row),owned=BoxMallStore.owns(row);this.disabled=buying||!known||!BoxMallStore.canBuy(row);this.value=owned?'已拥有':!known?mallPreviewLabel(row):'';if(owned)this.setAttribute('aria-label',row.name+'：已拥有');});
         var state=BoxMallStore.state,pending=state.pending,message=document.querySelector('#mallPurchaseMessage'),retry=document.querySelector('#mallPurchaseRetry'),status=document.querySelector('#mallPurchaseStatus');
         if(message)message.textContent=state.notice||(pending?'“'+pending.name+'”购买结果待确认，请重试刚才购买。':'');
@@ -407,17 +461,20 @@ $(function() {
     //点商品格子的图或名字：左侧预览戴上/骑乘的样子
     $(document).on('click','.mallItem dt,.mallItem dd',function(e){
         var g=$(this).closest('.mallItem').data('g');
-        if(g!==undefined) pvShow(item[g]);
+        if(g!==undefined&&item[g]){pvShow(item[g]);remember(item[g]);}
     });
     $(document).on('click','.mallItem input',function(e){
-        if(buying)return;
-        var id=parseInt(e.target.id.substr(3)),row=item[id];
-        if(!mallCanPurchase(row)||!BoxMallStore.canBuy(row))return;
+        if(!this.isConnected||this.disabled)return;
+        confirmPurchase(item[Number(this.dataset.g)]);
+    });
+    function confirmPurchase(row){
+        if(buying||!mallCanPurchase(row)||!BoxMallStore.canBuy(row))return;
+        remember(row);
         var name=row.name,crystal=row.currency==='crystals',balance=window.BoxCrystals?.snapshot;
         pvShow(row);var scope=BoxMallStore.capture();
         buying=true;updateBuyButtons();
         if(crystal&&balance&&balance.balance<row.price){swal({title:'盒晶不足',text:'需要'+row.price+'盒晶，当前'+balance.balance+'盒晶。',buttons:['再想想','兑换盒晶']}).then(function(exchange){if(exchange&&BoxMallStore.isCurrent(scope))BoxMallStore.openExchange();}).finally(function(){buying=false;updateBuyButtons();});return;}
-        swal({title:'系统提示',text:crystal?'确定花费'+row.price+'盒晶购买'+name+'吗？':'确定要买'+name+'吗？',buttons:['再想想','买了']})
+        mallPurchaseConfirmation(row)
         .then(function(buy){if(!buy||!BoxMallStore.isCurrent(scope)){buying=false;updateBuyButtons();return;}return finishPurchase(BoxMallStore.purchase(row.id),name,scope);});
-    });
+    }
 });

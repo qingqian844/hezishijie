@@ -1,8 +1,8 @@
 // Legacy prices plus episode 2 decoded source hats and transport page 02.
 // Client prices are never trusted.
 export const CATALOG = Object.freeze([
-  // NW getSpaceCap/getSharkCap grant these at scene hotspots for free. They
-  // belong to the wearable catalog for alias/custody identity, not shop sales.
+  // The space helmet is a scene gift; shark gear is rented at the pier.
+  // Historic claim names are retained only for catalog/custody identity.
   ['space','太空头盔',0,0,{aliases:['10007'],sourceId:'10007',currency:'coins',purchasable:false,claim:'space',claimScene:'mall'}],
   ['shark','鲨鱼帽',0,0,{aliases:['10033'],sourceId:'10033',currency:'coins',purchasable:false,claim:'shark',claimScene:'matou'}],
   ['10022','雪绒兔',100,0,{"currency":"coins","purchasable":true,"communityPage":9,"communityOrder":2}],['10050','棒棒糖',400,0,{"currency":"coins","purchasable":true,"communityPage":9,"communityOrder":0}],['10045','蜗牛帽',100,0,{"currency":"coins","purchasable":true,"communityPage":9,"communityOrder":1,aliases:["snail_hat"]}],['10237','小绿树',312,0,{"currency":"coins","purchasable":true,"communityPage":5,"communityOrder":5}],
@@ -11,7 +11,7 @@ export const CATALOG = Object.freeze([
   ['ice','冰冰凉',1000,0],['ghost','幽灵帽',500,0],['soul','黑幽灵',500,0],
   // config.xml cloths/10119: 100 coins. airballon remains a wearable inventory alias.
   ['10119','七彩热气球',100,0,{aliases:['airballon']}],['smile','音乐薄荷糖',800,0],['n95','N95口罩',200,0],
-  ['scarfw','白头巾',0,0],['zztest','阿凡达帽',0,0],['snailcar','尼奔奔蜗牛车',800,2],['diaochan','貂蝉面具',10000,0],
+  ['scarfw','白头巾',0,0],['zztest','阿凡达帽',0,0],['snailcar','尼奔奔蜗牛车',800,2,{sourceId:'40000',aliases:['40000'],currency:'coins',purchasable:true,transportPage:2,mallOrder:2,originalPrice:1000,discountLabel:'8折'}],['diaochan','貂蝉面具',10000,0],
   // IDs: source config.xml cars/1261-1290; prices/currencies: decoded 649.057935s frame.
   // Confirmed crystal prices use the authoritative box-crystal shop ledger.
   ['40034','飞翔的茶杯',100,2,{currency:'coins',purchasable:true,aliases:['teacup'],mallPage:2,mallOrder:0}],
@@ -23,6 +23,9 @@ export const CATALOG = Object.freeze([
   ['40007','跑跑虎',100000,2,{currency:'coins',purchasable:true,mallPage:2,mallOrder:6,aliases:["paopaohu"]}],
   ['40006','007车',100000,2,{currency:'coins',purchasable:true,mallPage:2,mallOrder:7,aliases:["zhentan007"]}],
   ['40005','欧雷雷鲨鱼车',100000,2,{currency:'coins',purchasable:true,mallPage:2,mallOrder:8}],
+  // 第二集 10:40，交通工具 02。背包仍使用原生八向车包名称，数字 ID 指向同一辆车。
+  ['falalabaozi','法拉拉豹子车',50000,2,{sourceId:'40002',aliases:['40002'],currency:'coins',purchasable:true,transportPage:2,mallOrder:0}],
+  ['aomamabanma','奥马马斑马车',10000,2,{sourceId:'40001',aliases:['40001'],currency:'coins',purchasable:true,transportPage:2,mallOrder:1}],
   // Decoded community pages 01/02/03/05/09; unknown/sold-out/membership cards remain preview-only.
   ["10366","吉祥格格",199,0,{"currency":"crystals","purchasable":true,"communityPage":1,"communityOrder":0}],
   ["10358","摩羯座",199,0,{"currency":"crystals","purchasable":true,"communityPage":1,"communityOrder":1}],

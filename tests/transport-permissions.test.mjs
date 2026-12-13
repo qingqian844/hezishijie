@@ -101,3 +101,26 @@ test('realtime publishes authorized speed to peers and rejects forged speed afte
   const from=peer.log.length;await x.request(a,'/api/profile',{outfit:{hat:'default'}},'PATCH');const profile=await peer.wait('profile',p=>p.player.hat==='default',from);assert.equal(profile.player.movementSpeed,100);
   const sent=driver.log.length;driver.send({type:'move',x:782,y:400,direction:1,moving:true,movementSpeed:9999});const denied=await driver.wait('error',p=>p.code==='movement',sent);assert.equal(denied.position.x,692);assert.equal(x.store.getProfile(a.account).outfit.hat,'default');
 });
+
+test('交通工具第二页：原编号和八向车包为同一件商品，驾照、余额与车速由服务端核定',async t=>{
+  const x=await fixture(t),a=x.user();
+  let coins=70000;x.seed(a,{coins});
+  const catalog=(await x.request(a,'/api/catalog')).body.items.filter(row=>row.transportPage===2).sort((a,b)=>a.mallOrder-b.mallOrder);
+  assert.deepEqual(catalog.map(row=>row.sourceId),['40002','40001','40000']);
+  for(const [i,id,canonical,price,speed] of [[0,'40002','falalabaozi',50000,150],[1,'40001','aomamabanma',10000,120],[2,'40000','snailcar',800,100]]){
+    const car=catalog[i];
+    assert.equal(car.id,canonical);assert.equal(car.movementSpeed,speed);assert.equal(car.requiresDrivingLicense,true);
+    const purchase=await x.request(a,'/api/shop/purchase',{itemId:id});
+    assert.equal(purchase.status,200);assert.equal(purchase.body.profile.coins,coins-=price);
+    assert.equal(purchase.body.profile.inventory.transports.at(-1)[0],canonical);
+    const before=x.raw(a);
+    assert.equal((await x.request(a,'/api/shop/purchase',{itemId:canonical})).body.code,'ALREADY_OWNED');
+    const drive=()=>x.request(a,'/api/profile',{outfit:{hat:canonical}},'PATCH');
+    if(!i){
+      assert.equal((await drive()).body.code,'DRIVING_LICENSE_REQUIRED');assert.equal(x.raw(a),before);
+      await x.license(a);
+    }
+    const worn=await drive();assert.equal(worn.status,200);
+    assert.equal(worn.body.profile.movementSpeed,speed);
+  }
+});

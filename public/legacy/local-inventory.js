@@ -4,11 +4,11 @@
   const ASSET = 'canvas/mall/assets/';
   const PACK_IDS = new Set(["10022","10318","10084","10114","10162","10182","aquarius","baozi","cattle","n95","snailcar","tiger","zztest","aomamabanma","beegift","blackmj","bohemao","caomei","cpkj","cpky","diaochan","falalabaozi","happy_game","konglong","kucha","liubei","meiying_b","MJ","paopaohu","paopaotun","share","shituotuo","shunv","simayi","snail_hat","sunbottle","sunflower","tent","tieniuiniu","touzi","tuzhu","xiahouyuan","xigua","zhangfeii","zhenji","zhentan007","zhihuihuapen","zhoutai","zhugeliang","10045","10106","10120","10180","10365","40006","40007","40008"]);
   // Canonical inventory IDs share source packages; no duplicate shop products.
-  const PACK_ALIASES = Object.freeze({"10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
+  const PACK_ALIASES = Object.freeze({"10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40000":"snailcar","40001":"aomamabanma","40002":"falalabaozi","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
   // Locomotion belongs to the equipped item, not its speed or whether its
   // art happens to include the box. Numeric catalog IDs and preserved source
   // aliases must agree for both the owner and every remote avatar.
-  const TRANSPORT_IDS = new Set(['snailcar','40000','40004','f6','40005','40006','zhentan007','40007','paopaohu','40008','tieniuiniu','40009','40028','40029','40034','teacup','aomamabanma','falalabaozi']);
+  const TRANSPORT_IDS = new Set(['snailcar','40000','40001','40002','40004','f6','40005','40006','zhentan007','40007','paopaohu','40008','tieniuiniu','40009','40028','40029','40034','teacup','aomamabanma','falalabaozi']);
   const FLOAT_IDS = new Set(['swim','10040','shark','10033','space','10007','no7','10020','bee','ghost','soul','ice','airballon','10119','smile','cloud','change','mooncake']);
   function motionFor(id) {
     id = String(id || 'default');
@@ -148,7 +148,7 @@
     // Source packages take precedence for the seven verified catalog identities.
     // The previous local reconstructed views and their assets remain preserved below.
     const packId = PACK_ALIASES[id] || id;
-    const pack = PACK_IDS.has(id) && window.CAP_PACKS?.[packId];
+    const pack = PACK_IDS.has(packId) && window.CAP_PACKS?.[packId];
     if (pack) {
       const dir = ((Number(direction) || 0) % 8 + 8) % 8;
       const cfg = pack.dirs?.[dir] || pack.dirs?.[0];
@@ -338,7 +338,7 @@
     if (row.kind === 'items' && row.id === 'qingteng') return 'canvas/alchemy/assets/items/qingteng.png';
     if (row.kind === 'items' && row.id === 'drivingLicense') return 'canvas/driving_license/assets/drivingLicense.png';
     if (row.kind === 'items') return row.id === 'waterball' ? 'UI/item/waterball.png' : '';
-    const packId = PACK_ALIASES[row.id] || row.id, pack = PACK_IDS.has(row.id) && window.CAP_PACKS?.[packId];
+    const packId = PACK_ALIASES[row.id] || row.id, pack = PACK_IDS.has(packId) && window.CAP_PACKS?.[packId];
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
     if (row.id === 'diaochan') return ASSET + 'wear/diaochan.svg';
     if (row.id === '10119') return ASSET + 'wear/airballon.png';
@@ -403,7 +403,7 @@
     const description = document.createElement('p');
     description.textContent = row.rentedUntil
       ? '码头租借 · '+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
-      : window.CAP_PACKS?.[row.id]?.desc || '';
+      : window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || '';
     if (description.textContent) content.append(description);
     const text = isWearable ? (row.kind === 'transports'
       ? (isWorn ? '要收起这个交通工具吗？' : '要使用这个交通工具吗？')

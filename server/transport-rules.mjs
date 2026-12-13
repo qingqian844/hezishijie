@@ -4,7 +4,7 @@ export const WALK_SPEED=100;
 // Original config.xml cars/1257–1290. CarManager._setSpeed assigns these
 // absolute pixels/second; AvatarManager divides distance by avatar.speed.
 // The modern walking controller retains its established 100 pixels/second.
-const SOURCE_SPEED=Object.freeze({'40000':100,'40004':150,'40005':160,'40006':170,'40007':160,'40008':100,'40009':160,'40028':160,'40029':160,'40034':160});
+const SOURCE_SPEED=Object.freeze({'40000':100,'40001':120,'40002':150,'40004':150,'40005':160,'40006':170,'40007':160,'40008':100,'40009':160,'40028':160,'40029':160,'40034':160});
 const transportCatalog=new Map();
 for(const item of CATALOG)for(const id of [item.id,...(item.aliases||[])])transportCatalog.set(id,item);
 
@@ -16,7 +16,7 @@ export function transportRule(id,profile){
   if(item&&item.type!==2)return null;
   if(id==='default')return null;
   if(!item&&!profile?.inventory?.transports?.some(row=>Array.isArray(row)&&String(row[0])===id))return null;
-  const canonical=item?.id||id,sourceId=canonical==='snailcar'?'40000':canonical;
+  const canonical=item?.id||id,sourceId=item?.sourceId||canonical;
   return {id:canonical,requiresDrivingLicense:true,movementSpeed:SOURCE_SPEED[sourceId]??WALK_SPEED};
 }
 
