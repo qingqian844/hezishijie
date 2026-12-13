@@ -489,7 +489,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/farm/deliveries'){only(body,['orderId','batches','requestId']);throttle(`farm-delivery:${account}`,{limit:60,windowMs:60000});result=store.farmDeliveryAction(account,body);}
       else if(path==='/api/home/welcome/acknowledge'){only(body,[]);result=store.acknowledgeHomeWelcome(account,session.sessionId);}
       else if(path==='/api/home/action'){throttle(`home:${account}`,{limit:120,windowMs:60000});result=store.homeAction(account,body);}
-      else if(path==='/api/home/gift'){throttle(`home-gift:${account}`,{limit:30,windowMs:60000});result=store.giftHome(account,body);notify(result.recipientProfile);delete result.recipientProfile;}
+      else if(path==='/api/home/gift'){throttle(`home-gift:${account}`,{limit:30,windowMs:60000});result=store.giftHome(account,body);if(result.recipientProfile)notify(result.recipientProfile);delete result.recipientProfile;}
       else if(path==='/api/home/inbox/read'){only(body,['id']);result=store.readHomeGift(account,body.id);}
       else if(path==='/api/friends/request'){only(body,['target']);throttle(`friend-request:${account}`,{limit:30,windowMs:60000});result=store.requestFriend(account,body.target);}
       else if(path==='/api/friends/respond'){only(body,['requestId','decision']);result=store.respondFriend(account,body.requestId,body.decision);}

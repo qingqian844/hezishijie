@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>清洁拖把</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="aqua" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d9ffff"/><stop offset="33%" stop-color="#51eae2"/><stop offset="67%" stop-color="#1ac8d5"/><stop offset="100%" stop-color="#206ea6"/></linearGradient>
+<linearGradient id="lilac" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fffcff"/><stop offset="33%" stop-color="#eab2fe"/><stop offset="67%" stop-color="#bd7bfb"/><stop offset="100%" stop-color="#7148bc"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="52" cy="104" rx="32" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<g transform="rotate(10 60 60)">
+<rect x="56" y="14" width="9" height="70" rx="4" fill="url(#lilac)" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="60" cy="12" rx="7" ry="7" fill="url(#lemon)" stroke="#503039" stroke-width="2.2"/>
+<path d="M59 25V51" fill="none" stroke="#fffcef" stroke-width="1.6"/>
+<path d="M46 70Q50 59 62 61Q74 61 77 74Z" fill="url(#aqua)" stroke="#503039" stroke-width="2.35"/>
+<path d="M48 70Q60 68 74 70Q73 88 88 98L77 102L70 98L69 105L58 106L55 101L52 105L39 103L40 99L28 101Q43 91 48 70Z" fill="url(#aqua)" stroke="#503039" stroke-width="2.35"/>
+<path d="M55 75Q53 90 41 98M59 76L57 97M65 79L68 94M70 82L76 96" fill="none" stroke="#fffcef" stroke-width="4.5"/>
+</g>
+</g>
+</svg>

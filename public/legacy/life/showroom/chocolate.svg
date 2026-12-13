@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>巧克力蛋糕床</title>
+<defs>
+<linearGradient id="ruby" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffae94"/><stop offset="33%" stop-color="#ff554c"/><stop offset="67%" stop-color="#f11921"/><stop offset="100%" stop-color="#a41434"/></linearGradient>
+<linearGradient id="rose" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffdfde"/><stop offset="33%" stop-color="#ff9cbb"/><stop offset="67%" stop-color="#f6568d"/><stop offset="100%" stop-color="#b83169"/></linearGradient>
+<linearGradient id="milk" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fff8de"/><stop offset="67%" stop-color="#f5cfaa"/><stop offset="100%" stop-color="#c58264"/></linearGradient>
+<linearGradient id="cocoa" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d48a5d"/><stop offset="33%" stop-color="#85423b"/><stop offset="67%" stop-color="#51273c"/><stop offset="100%" stop-color="#331733"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="58" cy="104" rx="46" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M11 74L55 36L111 60L103 91Q64 108 12 103Z" fill="url(#cocoa)" stroke="#503039" stroke-width="2.35"/>
+<path d="M10 81Q61 86 111 64L108 77Q72 99 12 94Z" fill="url(#milk)" stroke="#503039" stroke-width="2.35"/>
+<path d="M11 72L50 30Q92 28 111 56Q101 83 10 81Z" fill="#914c32" stroke="#503039" stroke-width="2.35"/>
+<path d="M29 66L56 33Q77 38 95 50L74 78Z" fill="url(#rose)" stroke="#503039" stroke-width="2.35"/>
+<path d="M39 57L55 39L90 50L75 68Z" fill="#fa668d" stroke="#c54167" stroke-width="1.7"/>
+<path d="M25 57L18 69L36 74M71 93L96 85" fill="none" stroke="#fbe9ad" stroke-width="2.5"/>
+<g transform="rotate(-36 36 34)">
+<rect x="33" y="26" width="7" height="20" rx="3" fill="url(#cocoa)" stroke="#503039" stroke-width="1.5"/>
+</g>
+<g transform="rotate(-36 42 38)">
+<rect x="39" y="30" width="7" height="20" rx="3" fill="url(#cocoa)" stroke="#503039" stroke-width="1.5"/>
+</g>
+<g transform="rotate(-36 48 42)">
+<rect x="45" y="34" width="7" height="20" rx="3" fill="url(#cocoa)" stroke="#503039" stroke-width="1.5"/>
+</g>
+<g transform="rotate(-36 54 46)">
+<rect x="51" y="38" width="7" height="20" rx="3" fill="url(#cocoa)" stroke="#503039" stroke-width="1.5"/>
+</g>
+<g transform="translate(92 42) scale(0.86)">
+<path d="M0 1Q0-11 7-15" fill="none" stroke="#643314" stroke-width="2"/>
+<ellipse cx="0" cy="0" rx="8" ry="8" fill="url(#ruby)" stroke="#872527" stroke-width="1.8"/>
+<g transform="rotate(-24 -3 -3)">
+<ellipse cx="-3" cy="-3" rx="2.6" ry="1.4560000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<g transform="translate(104 51) scale(0.84)">
+<path d="M0 1Q0-11 7-15" fill="none" stroke="#643314" stroke-width="2"/>
+<ellipse cx="0" cy="0" rx="8" ry="8" fill="url(#ruby)" stroke="#872527" stroke-width="1.8"/>
+<g transform="rotate(-24 -3 -3)">
+<ellipse cx="-3" cy="-3" rx="2.6" ry="1.4560000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</g>
+</svg>

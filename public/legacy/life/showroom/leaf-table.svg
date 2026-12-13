@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>春天绿色小桌</title>
+<defs>
+<linearGradient id="leaf" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#e6fe84"/><stop offset="33%" stop-color="#94ed38"/><stop offset="67%" stop-color="#40b340"/><stop offset="100%" stop-color="#2e7b43"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="102" rx="37" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M57 56Q65 86 54 96" fill="none" stroke="#285a31" stroke-width="16.5"/>
+<path d="M57 56Q65 86 54 96" fill="none" stroke="#81bd28" stroke-width="13"/>
+<path d="M56 94C13 71 26 111 49 101Q58 112 67 102C93 110 104 81 60 94Z" fill="url(#leaf)" stroke="#396a25" stroke-width="2.35"/>
+<path d="M10 47Q8 63 23 70C43 82 101 79 109 58L109 48Z" fill="url(#leaf)" stroke="#387330" stroke-width="2.35"/>
+<path d="M58 19C97 14 119 42 103 54Q98 64 69 67Q16 73 10 49C5 35 31 19 58 19Z" fill="url(#leaf)" stroke="#387330" stroke-width="2.35"/>
+<path d="M19 58Q52 30 96 28M31 50Q45 51 65 63M46 40L44 28M65 34Q82 36 98 49" fill="none" stroke="#e7ff95" stroke-width="3"/>
+<path d="M19 39Q39 20 70 24" fill="none" stroke="#ecffd4" stroke-width="4"/>
+<g transform="rotate(-24 17 46)">
+<ellipse cx="17" cy="46" rx="3" ry="1.6800000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</svg>

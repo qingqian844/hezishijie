@@ -4,6 +4,7 @@ import {CROPS,FARM_SEEDS,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,lifeCatalog}
 import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
+import {createHomeCheckout,giftAddress} from './home-checkout.mjs';
 import {createHomeThemeStore} from './home-theme-store.mjs';
 import {createFarmDeliveryStore} from './farm-delivery-store.mjs';
 import {createFarmProgressStore} from './farm-progress-store.mjs';
@@ -50,7 +51,7 @@ function growthRules(crop,legacy=false){
 }
 function levelFor(xp) {let level=1;for(let i=1;i<RULES.xpLevels.length;i++)if(xp>=RULES.xpLevels[i])level=i+1;return level;}
 
-export function createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,resolveVisit,boostRandomIndex,flipRandomIndex}) {
+export function createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
   const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
@@ -330,7 +331,10 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     const rotation=body.rotation??0,room=body.room??defaultRoom;if(![0,180].includes(rotation))fail(400,'INVALID_HOME_ROTATION','请选择支持的家具朝向');if(!RULES.homeRooms.includes(room))fail(400,'INVALID_HOME_ROOM','只能在自己的房间里装修');
     return {x:Math.round(body.x*100)/100,y:Math.round(body.y*100)/100,rotation,room};
   }
+  const checkout=createHomeCheckout({db,one,run,transaction,now,requireProfile,persist,missionHooks,
+    purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,readHome,homeView,giftView});
   function homeAction(account,body) {
+    if(body?.action==='checkout')return checkout(account,body);
     if(['buyTheme','equipTheme','unequipTheme','renewTheme'].includes(body?.action)) {const result=themes.homeThemeAction(account,body);return {...result,home:homeView(result.profile,readHome(account),result.serverTime)};}
     fields(body,['action','itemId','quantity','placementId','x','y','rotation','room']);
     if(!['buy','place','move','store'].includes(body.action))fail(400,'INVALID_HOME_ACTION','请选择家具操作');
@@ -339,6 +343,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
       const profile=requireProfile(account),data=readHome(account),time=now(),receiptId=randomUUID();let message,placement;
       if(body.action==='buy') {
         const item=furnitureById(body.itemId),amount=quantity(body.quantity),cost=item.price*amount;
+        if((item.currency||'coins')!=='coins')fail(409,'HOME_CHECKOUT_REQUIRED','请使用家居店的盒晶购买确认框');
         if(profile.inventory.furniture.length+amount>RULES.maxFurniture)fail(409,'FURNITURE_CAPACITY','家具仓库已满');if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');
         profile.coins-=cost;for(let i=0;i<amount;i++)profile.inventory.furniture.push([item.id,item.name,0,'Infinity']);message=`购买了 ${amount} 件${item.name}`;missionHooks?.homePurchased?.(profile,{itemId:item.id,quantity:amount,receiptId});
       } else if(body.action==='place') {
@@ -358,8 +363,9 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   function lookupLifeUser(account) {const profile=requireProfile(requireAccount(account));return {user:identity(profile)};}
   function giftView(row) {return {id:row.id,sender:{account:row.sender,name:row.sender_name},recipient:{account:row.recipient,name:row.recipient_name},itemId:row.item_id,itemName:row.item_name,quantity:row.quantity,message:row.message,createdAt:row.created_at,readAt:row.read_at};}
   function giftHome(account,body) {
-    fields(body,['recipient','itemId','quantity','message']);const recipient=requireAccount(body.recipient),item=furnitureById(body.itemId),amount=quantity(body.quantity),message=body.message??'';
-    if(recipient===account)fail(400,'GIFT_SELF','请选择其他盒子作为收件人');if(typeof message!=='string'||Array.from(message).length>120||/[\u0000-\u001f\u007f]/.test(message))fail(400,'INVALID_GIFT_MESSAGE','礼物寄语最多 120 个字，请勿输入控制字符');
+    if(body?.action==='checkoutGift')return checkout(account,body);
+    fields(body,['recipient','itemId','quantity','message']);
+    const {recipient,message}=giftAddress(account,body),item=furnitureById(body.itemId),amount=quantity(body.quantity);
     return transaction(()=>{
       const profile=requireProfile(account),receiver=requireProfile(recipient),home=readHome(account),time=now();
       if(available(profile,home,item.id)<amount)fail(409,'FURNITURE_UNAVAILABLE','可赠送的家具不足，请先将摆放中的家具收回');

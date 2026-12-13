@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>方块骷髅凳</title>
+<defs>
+<linearGradient id="milk" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fff8de"/><stop offset="67%" stop-color="#f5cfaa"/><stop offset="100%" stop-color="#c58264"/></linearGradient>
+<linearGradient id="night" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#605885"/><stop offset="33%" stop-color="#343151"/><stop offset="67%" stop-color="#25213e"/><stop offset="100%" stop-color="#191829"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="62" cy="101" rx="49" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M14 31L71 20L105 44V98L46 105L14 83Z" fill="url(#night)" stroke="#503039" stroke-width="2.35"/>
+<path d="M14 31L45 51L105 44L70 19Z" fill="#514767" stroke="#503039" stroke-width="2.35"/>
+<path d="M45 51V105L104 98L105 44Z" fill="url(#night)" stroke="#503039" stroke-width="2.35"/>
+<path d="M21 33L46 48L98 42" fill="none" stroke="#9488ab" stroke-width="2"/>
+<path d="M21 54L36 78M21 68L35 62" fill="none" stroke="#efe4ca" stroke-width="6"/>
+<g transform="translate(75 76) scale(1.4)">
+<ellipse cx="0" cy="-4" rx="19" ry="16" fill="url(#milk)" stroke="#503039" stroke-width="2"/>
+<rect x="-10" y="4" width="20" height="13" rx="4" fill="url(#milk)" stroke="#503039" stroke-width="2"/>
+<path d="M-4 11v5M3 10v6" fill="none" stroke="#503039" stroke-width="1.5"/>
+<ellipse cx="-8" cy="-3" rx="6" ry="7" fill="#322439" stroke="none" stroke-width="2.2"/>
+<ellipse cx="8" cy="-3" rx="6" ry="7" fill="#322439" stroke="none" stroke-width="2.2"/>
+<path d="M0 2L-3 6H3Z" fill="#322439" stroke="#322439" stroke-width="1"/>
+<g transform="rotate(-24 -10 -14)">
+<ellipse cx="-10" cy="-14" rx="3" ry="1.6800000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</g>
+</svg>

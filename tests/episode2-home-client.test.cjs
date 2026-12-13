@@ -3,19 +3,19 @@ const assert=require('node:assert/strict');
 const {setup,button,settle,shopCard}=require('./helpers/home-client-fixture.cjs');
 const catalog=import('../server/life-catalog.mjs');
 const lights=['14398','14397','14396','14389','14388','14379','14369','14350','14342','14341'];
-const decoration=['14347','14345','14344','14343','14340','14337','14336','14334','14333','preview-egg'];
-const confirmedCoinDecoration=new Set(['14387','14386','14385','14384','14383','14378','14377','14367','14363','14362','14361','14360','14359','14351']);
+const decoration=['14347','14345','14344','14343','14340','14337','14336','14334','14333','14330'];
+const confirmedCoinDecoration=new Set(['14387','14386','14385','14384','14383','14378','14377','14376','14364','14367','14363','14362','14361','14360','14359','14351']);
 const decorationPages=[
   [
-    ['preview-decor-p1-s1','小黑猫',159,'盒晶'],['14387','龙年年画',260,'盒币'],['14386','红灯笼',150,'盒币'],['14385','窗花',100,'盒币'],['14384','春联',150,'盒币'],
-    ['14383','2012年挂历',1,'盒币'],['14382','圣诞快乐树',79,'盒晶'],['14378','黄星闪闪',20,'盒币'],['14377','小雪片',10,'盒币'],['preview-decor-p1-s10','白色花体字饰',100,'盒币']
+    ['local-onyx-cat','小黑猫',159,'盒晶'],['14387','龙年年画',260,'盒币'],['14386','红灯笼',150,'盒币'],['14385','窗花',100,'盒币'],['14384','春联',150,'盒币'],
+    ['14383','2012年挂历',1,'盒币'],['14382','圣诞快乐树',79,'盒晶'],['14378','黄星闪闪',20,'盒币'],['14377','小雪片',10,'盒币'],['14376','雪花地毯',100,'盒币']
   ],
   [
-    ['preview-decor-p2-s1','圣诞蝴蝶结挂饰',210,'盒币'],['14374','圣诞挂钟',180,'盒币'],['14367','咕嘟咕嘟锅',245,'盒币'],['preview-decor-p2-s4','橙色虫饰',400,'盒币'],['14363','苦脸南瓜贴',20,'盒币'],
+    ['14375','圣诞祝福窗帘',210,'盒币'],['14374','圣诞挂钟',180,'盒币'],['14367','咕嘟咕嘟锅',245,'盒币'],['14364','面包虫沙发',400,'盒币'],['14363','苦脸南瓜贴',20,'盒币'],
     ['14362','邪恶南瓜贴',20,'盒币'],['14361','笑笑南瓜贴',20,'盒币'],['14360','发光眼球',249,'盒币'],['14359','可爱小骨头',20,'盒币'],['14351','足球',30,'盒币']
   ]
 ];
-async function shop(){const {FURNITURE}=await catalog;const e=setup({furnitureCatalog:FURNITURE});await e.open('shop');return e;}
+async function shop(){const {FURNITURE,lifeCatalog}=await catalog;const e=setup({furnitureCatalog:FURNITURE,showroomPreviews:lifeCatalog().showroomPreviews});await e.open('shop');return e;}
 function assertPageNumbersBetweenArrows(e,count){
   const numbers=e.get('.home-shop-paging').querySelectorAll('.home-shop-page');assert.equal(numbers.length,count);let previousRight=81;
   for(const number of numbers){
@@ -33,14 +33,14 @@ test('episode 2 shop starts with ten observed lights, eight source icon categori
   assert.equal(shopCard(e,'14398').getAttribute('aria-label'),'水晶吊灯，79 盒晶，仅预览');
 });
 
-test('crystal, VIP and unidentified previews cannot create a purchase request',async()=>{
+test('legacy crystal and VIP previews cannot create a purchase request',async()=>{
   const e=await shop(),before=e.requests.length;
   for(const id of ['14398','14397','14379']){
     shopCard(e,id).click();assert.equal(e.get('.home-purchase-buy').disabled,true);assert.ok(e.get('.home-purchase-buy').title);
     e.get('.home-purchase-panel').fire('submit');assert.equal(e.requests.length,before);e.key(e.get('.home-purchase-panel'),'Escape');assert.equal(e.get('#homePurchaseLayer'),null);
   }
   button(e,'装饰').click();e.get('.home-drawer-next').click();e.get('.home-drawer-next').click();assert.deepEqual(e.get('.home-shop-grid').querySelectorAll('.home-furniture-card').map(card=>card.dataset.itemId),decoration);
-  for(const id of ['14343','14333','preview-egg']){
+  for(const id of ['14343','14333']){
     shopCard(e,id).click();assert.equal(e.get('.home-purchase-buy').disabled,true);e.get('.home-purchase-panel').fire('submit');button(e,'取消','#homePurchaseLayer').click();
   }
   assert.equal(e.requests.length,before);assert.equal(e.profile.coins,3000);assert.equal(e.state.inventory.length,0);
@@ -49,7 +49,8 @@ test('crystal, VIP and unidentified previews cannot create a purchase request',a
 test('categories paginate only recovered products and preserve ten physical slots on short or empty pages',async()=>{
   const e=await shop();button(e,'装饰').click();assert.equal(e.get('.home-drawer-page').textContent,'1/4');assertPageNumbersBetweenArrows(e,4);e.get('.home-drawer-next').click();e.get('.home-drawer-next').click();e.get('.home-drawer-next').click();
   assert.equal(e.get('.home-drawer-page').textContent,'4/4');assert.equal(e.get('.home-shop-grid').children.length,10);assert.equal(e.get('.home-shop-grid').querySelectorAll('.home-furniture-card').length,1);assert.equal(e.get('.home-drawer-next').disabled,true);
-  assert.equal(shopCard(e,'14001').textContent,'花盆永久商品20');assert.equal(shopCard(e,'14001').querySelector('.home-shop-price').getAttribute('aria-label'),'20 盒币');button(e,'床').click();assert.equal(e.get('.home-drawer-page').textContent,'1/1');assert.equal(e.get('.home-shop-grid').querySelectorAll('.home-furniture-card').length,2);
+  assert.equal(shopCard(e,'14001').textContent,'花盆永久商品20');assert.equal(shopCard(e,'14001').querySelector('.home-shop-price').getAttribute('aria-label'),'20 盒币');button(e,'床').click();assert.equal(e.get('.home-drawer-page').textContent,'1/2');assert.equal(e.get('.home-shop-grid').querySelectorAll('.home-furniture-card').length,10);
+  assert.ok(shopCard(e,'14196'));e.get('.home-drawer-next').click();assert.equal(e.get('.home-drawer-page').textContent,'2/2');assert.ok(shopCard(e,'14017'));
   const before=e.requests.length,profile=JSON.stringify(e.profile),inventory=JSON.stringify(e.state.inventory);
   button(e,'折扣').click();assert.equal(e.get('.home-drawer-page').textContent,'1/1');assert.equal(e.get('.home-shop-grid').children.length,10);
   assert.equal(e.get('.home-shop-grid').querySelectorAll('.home-furniture-card').length,1);assert.equal(e.get('.home-shop-grid').children.filter(slot=>slot.getAttribute('aria-hidden')==='true').length,9);assert.equal(e.get('.home-drawer-next').disabled,true);
@@ -58,11 +59,11 @@ test('categories paginate only recovered products and preserve ten physical slot
   assert.equal(art.tagName,'img');assert.equal(art.src,'/legacy/life/episode2/shop-off-keyboard-preview-v1.png');assert.equal(art.draggable,false);assert.equal(off.querySelector('.home-furniture-atlas'),null);
   off.click();assert.equal(e.get('.home-purchase-image').src,art.src);assert.equal(e.get('.home-purchase-duration').textContent,'有效期30天');assert.equal(e.get('.home-purchase-price').textContent,'191 盒晶');assert.equal(e.get('.home-purchase-buy').disabled,true);assert.match(e.get('.home-purchase-status').textContent,/暂未上架/);e.get('.home-purchase-panel').fire('submit');button(e,'取消','#homePurchaseLayer').click();
   assert.equal(e.requests.length,before);assert.equal(JSON.stringify(e.profile),profile);assert.equal(JSON.stringify(e.state.inventory),inventory);
-  button(e,'全部商品').click();assert.equal(e.get('.home-drawer-page').textContent,'1/5');assertPageNumbersBetweenArrows(e,5);let offCount=shopCard(e,'preview-off-keyboard')?1:0;
-  for(let i=0;i<4;i++){e.get('.home-drawer-next').click();if(shopCard(e,'preview-off-keyboard'))offCount++;}assert.equal(offCount,1);assert.equal(e.get('.home-drawer-page').textContent,'5/5');assert.equal(e.get('.home-drawer-next').disabled,true);
+  button(e,'全部商品').click();assert.equal(e.get('.home-drawer-page').textContent,'1/8');assertPageNumbersBetweenArrows(e,5);let offCount=shopCard(e,'preview-off-keyboard')?1:0;
+  for(let i=0;i<7;i++){e.get('.home-drawer-next').click();assertPageNumbersBetweenArrows(e,5);if(shopCard(e,'preview-off-keyboard'))offCount++;}assert.equal(offCount,1);assert.equal(e.get('.home-drawer-page').textContent,'8/8');assert.equal(e.get('.home-drawer-next').disabled,true);
 });
 
-test('new observed decoration pages keep their atlas positions and six unconfirmed items remain preview-only',async()=>{
+test('new observed decoration pages keep their atlas positions and VIPs and legacy crystal items remain preview-only without checkout support',async()=>{
   const e=await shop(),before=e.requests.length,profile=JSON.stringify(e.profile),inventory=JSON.stringify(e.state.inventory);
   button(e,'装饰').click();
   for(let page=0;page<2;page++){

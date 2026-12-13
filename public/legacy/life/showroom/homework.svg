@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>作业满分床</title>
+<defs>
+<linearGradient id="aqua" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d9ffff"/><stop offset="33%" stop-color="#51eae2"/><stop offset="67%" stop-color="#1ac8d5"/><stop offset="100%" stop-color="#206ea6"/></linearGradient>
+<linearGradient id="milk" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fff8de"/><stop offset="67%" stop-color="#f5cfaa"/><stop offset="100%" stop-color="#c58264"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="59" cy="97" rx="50" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M9 82L40 42L109 43L114 67L85 97L16 96Z" fill="url(#aqua)" stroke="#503039" stroke-width="2.35"/>
+<path d="M9 76L42 37L107 37Q111 48 110 60L83 84L20 91Z" fill="#fff2ca" stroke="#503039" stroke-width="2.35"/>
+<path d="M12 80Q9 59 43 38Q60 32 64 40Q39 56 33 83Q11 93 12 80Z" fill="url(#milk)" stroke="#503039" stroke-width="2.35"/>
+<path d="M21 68L22 72L40 53" fill="none" stroke="#f69540" stroke-width="3"/>
+<path d="M40 75L84 72M49 68L91 66M55 61L98 60" fill="none" stroke="#b6cadf" stroke-width="1.8"/>
+<g transform="matrix(1 .05 -.55 .86 64 47)">
+<path d="M0 9L5 0V15M10 7Q10-4 17 2Q22 12 15 15Q10 15 10 7M23 7Q22-3 30 2Q35 14 27 15Q23 15 23 7M0 20Q13 17 34 20" fill="none" stroke="#db252d" stroke-width="2.4"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>布丁蛋糕床</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="tangerine" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffcc66"/><stop offset="33%" stop-color="#ff9e1b"/><stop offset="67%" stop-color="#ff5d17"/><stop offset="100%" stop-color="#ad3920"/></linearGradient>
+<linearGradient id="ruby" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffae94"/><stop offset="33%" stop-color="#ff554c"/><stop offset="67%" stop-color="#f11921"/><stop offset="100%" stop-color="#a41434"/></linearGradient>
+<linearGradient id="leaf" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#e6fe84"/><stop offset="33%" stop-color="#94ed38"/><stop offset="67%" stop-color="#40b340"/><stop offset="100%" stop-color="#2e7b43"/></linearGradient>
+<linearGradient id="milk" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fff8de"/><stop offset="67%" stop-color="#f5cfaa"/><stop offset="100%" stop-color="#c58264"/></linearGradient>
+<linearGradient id="cocoa" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d48a5d"/><stop offset="33%" stop-color="#85423b"/><stop offset="67%" stop-color="#51273c"/><stop offset="100%" stop-color="#331733"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="61" cy="104" rx="50" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M12 65L81 42Q109 41 111 74L84 92L43 107L11 96Z" fill="url(#milk)" stroke="#503039" stroke-width="2.35"/>
+<path d="M11 79L43 90L81 75L110 57L109 78L75 95L39 104L10 94Z" fill="url(#tangerine)" stroke="#503039" stroke-width="2.35"/>
+<path d="M11 78L76 32Q109 27 111 59Q95 85 48 93L11 88Z" fill="#ffe3a5" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="50" cy="75" rx="31" ry="15" fill="url(#milk)" stroke="#503039" stroke-width="2.2"/>
+<path d="M63 73Q48 56 29 71Q26 83 49 84Q68 81 53 72Q42 68 41 76L48 77" fill="none" stroke="#e48a33" stroke-width="3"/>
+<ellipse cx="84" cy="44" rx="22" ry="12" fill="url(#milk)" stroke="#503039" stroke-width="2.2"/>
+<path d="M69 45Q72 32 79 19Q94 12 102 43C104 52 67 53 69 45Z" fill="url(#lemon)" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="86" cy="22" rx="11" ry="5" fill="url(#cocoa)" stroke="#503039" stroke-width="2.2"/>
+<path d="M99 57L112 42Q116 61 100 72L92 67Z" fill="url(#ruby)" stroke="#503039" stroke-width="2.35"/>
+<g transform="translate(76 45) scale(0.6)">
+<g transform="rotate(-98 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(85 34) scale(0.67)">
+<path d="M0 1Q0-11 7-15" fill="none" stroke="#643314" stroke-width="2"/>
+<ellipse cx="0" cy="0" rx="8" ry="8" fill="url(#ruby)" stroke="#872527" stroke-width="1.8"/>
+<g transform="rotate(-24 -3 -3)">
+<ellipse cx="-3" cy="-3" rx="2.6" ry="1.4560000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<path d="M21 85V94M28 87V97M36 89V99" fill="none" stroke="#ad611b" stroke-width="1.65"/>
+</g>
+</svg>

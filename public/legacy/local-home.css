@@ -56,7 +56,7 @@
    source reconstructions; the wallet, product labels and controls are live. */
 .home-shop-layer{height:630px}
 .home-warehouse.home-shop{left:22px;top:12px;width:980px;height:590px;background-image:url('life/episode2/home-shop-v1.png')}
-.home-shop .home-shop-title{position:absolute;left:153px;top:50px;width:375px;margin:0;text-align:center;font-size:68px;line-height:73px;color:#ff98bf;text-shadow:2px 2px #fff0c2,-2px -2px #fff0c2,2px -2px #fff0c2,-2px 2px #fff0c2;font-weight:900;transform:rotate(-5deg)}
+.home-shop .home-shop-title{position:absolute;left:153px;top:50px;width:375px;margin:0;text-align:center;font-size:68px;line-height:73px;color:#fffbe1;-webkit-text-stroke:7px #ea4381;paint-order:stroke fill;text-shadow:0 5px #b62e67,0 8px #9c5625;font-weight:900;transform:rotate(-5deg)}
 .home-shop-announcement{position:absolute;left:569px;top:21px;width:282px;height:54px;padding:5px 8px;font-size:14px;line-height:21px;color:#d0f8c6}
 .home-shop .home-close{right:8px;top:98px;width:49px;height:48px;background:url('UI/public/close.png') center/35px 35px no-repeat}
 .home-shop .home-shop-coins{left:652px;right:auto;top:98px;width:114px;height:21px;padding:0 4px;border:0;border-radius:0;background:transparent;color:#fff1c6;font-size:12px;line-height:21px}
@@ -139,7 +139,7 @@
 .home-purchase-layer{position:absolute;inset:0;z-index:910;width:1024px;height:630px;background:rgba(0,0,0,.18)}
 .home-purchase-panel{position:absolute;left:312px;top:158px;width:400px;height:289px;background:url('life/home-purchase-frame.png') center/100% 100% no-repeat;outline:none;margin:0}
 .home-purchase-title{position:absolute;left:25px;top:7px;width:115px;margin:0;font-size:27px;line-height:33px;transform:rotate(-6deg);text-align:center;color:#21bdd4;text-shadow:2px 2px #654226,-1px -1px #fff0b0}
-#mapContainer .home-purchase-panel img.home-purchase-image{position:absolute;left:57px;top:66px;width:106px;height:94px;margin:0;object-fit:cover;border-radius:3px}
+#mapContainer .home-purchase-panel .home-purchase-image{position:absolute;left:57px;top:66px;width:106px;height:94px;margin:0;object-fit:cover;border-radius:3px}
 #mapContainer .home-purchase-panel img.home-furniture-single-preview{background:none;object-fit:contain}
 .home-purchase-name{position:absolute;left:178px;top:70px;width:167px;font-size:21px;text-align:center}
 .home-purchase-duration{position:absolute;left:178px;top:105px;width:167px;font-size:15px;text-align:center}
@@ -156,6 +156,7 @@
 .home-furniture{position:absolute;padding:0;border:0;background:transparent;transform:translate(-50%,-100%);pointer-events:auto;cursor:move;touch-action:none;outline:none}
 .home-furniture>.home-furniture-image{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 3px rgba(65,29,9,.28));transform-origin:center center}
 .home-furniture>.home-furniture-individual{background-position:center 10px}
+.home-furniture>.home-furniture-showroom{background-position:center bottom}
 .home-furniture.selected>.home-furniture-image{filter:drop-shadow(2px 0 #ffef64) drop-shadow(-2px 0 #ffef64) drop-shadow(0 2px #ffef64) drop-shadow(0 -2px #ffef64)}
 .home-furniture-controls{position:absolute;width:264px;min-height:67px;padding:5px 5px 3px;background:#f7dda3;border:3px solid #996129;border-radius:8px;box-shadow:1px 3px 0 rgba(68,35,10,.3);z-index:800;pointer-events:auto;text-align:center}
 .home-furniture-selected-name{font-size:13px;line-height:17px}.home-furniture-control-buttons{display:flex;gap:4px;justify-content:center;margin-top:3px}
@@ -179,3 +180,28 @@
 .home-renew-panel .home-purchase-title{color:#ff78ad;-webkit-text-stroke:3px #ffedde;paint-order:stroke fill;text-shadow:1px 3px 0 #a85838}
 .home-renew-panel .home-purchase-quantity{left:164px;top:170px;width:183px;font-size:17px;font-weight:bold;color:#71431d}
 #mapContainer .home-renew-panel img.home-purchase-image{object-fit:cover;background:#fff1c8}
+
+/* Episode 2, 18:15: quote, quantity, purchase and direct gift. */
+.home-checkout .home-purchase-name{top:64px;font-size:18px;line-height:23px}
+.home-checkout .home-purchase-duration{top:88px;font-size:13px;color:#b03921}
+.home-checkout .home-purchase-price{left:180px;top:106px;width:168px;line-height:25px;font-size:18px;color:#763914}
+.home-checkout .home-purchase-price:before{content:"";display:inline-block;vertical-align:-4px;margin-right:5px;width:30px;height:25px;background:url('life/home-purchase-frame.png') -197px -139px/417px 302px no-repeat}
+.home-checkout.home-purchase-off-preview .home-purchase-price:before{background:linear-gradient(135deg,#f98aff,#b532d6 56%,#8715b6);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);width:17px;height:17px;vertical-align:-1px}
+.home-checkout .home-purchase-off-currency{display:none}
+.home-checkout .home-purchase-quantity{left:223px;top:137px;width:78px;border-radius:14px;background:#b31b18;color:#fff5ca;font:bold 18px/25px Arial,sans-serif;box-shadow:inset 0 2px 3px #66130099}
+.home-checkout button.home-purchase-minus,.home-checkout button.home-purchase-plus{top:135px;width:29px;height:29px;border:2px solid #5f6714;border-radius:50%;background:linear-gradient(#effe86,#83b717);color:#45660e;font:bold 22px/22px Arial;text-shadow:0 1px #f8ffae;box-shadow:inset 0 2px #ffffffab,0 2px #7340223d}
+.home-checkout button.home-purchase-minus{left:188px}.home-checkout button.home-purchase-plus{left:307px}
+.home-checkout button.home-purchase-plus:disabled,.home-checkout button.home-purchase-minus:disabled{background:linear-gradient(#fff,#bfb4ab);border-color:#867664;color:#665650;opacity:1;text-shadow:none}
+.home-checkout button.home-purchase-gift{left:155px;top:201px;width:91px;height:42px;border:3px solid #307019;border-radius:14px;background:linear-gradient(#bce969 0%,#7dc53a 40%,#49a22a 53%,#75bf36);box-shadow:inset 0 3px #ffffffab,0 1px #b8764f;color:white;text-shadow:0 2px #326c0e}
+.home-shop-gift .home-gift-permanent{font-size:18px;line-height:24px;color:#783f1c}
+.home-gift-panel.home-shop-gift .home-gift-confirm{font-size:18px;letter-spacing:0}
+.home-shop-success{position:absolute;left:246px;top:99px;width:551px;height:424px;background:url('canvas/mall/assets/UI/episode2/purchase-success-v2.png') center/contain no-repeat;color:#124189;font-family:"Microsoft YaHei",Arial,sans-serif;outline:none}
+.home-success-description{position:absolute;left:79px;top:215px;margin:0;width:394px;text-align:center;font-weight:700;font-size:21px;line-height:32px;overflow-wrap:anywhere}
+.home-success-ok{position:absolute;left:218px;top:316px;width:119px;height:46px;border:0;background:none;color:#fff;font:bold 24px/44px "Microsoft YaHei",Arial,sans-serif;text-shadow:0 2px #143c91;cursor:pointer;border-radius:10px}
+.home-success-ok:focus-visible{outline:3px solid #ffd21b}
+.home-success-ok:hover{color:#fff296}
+
+.home-purchase-status:empty{display:none}
+.home-checkout .home-purchase-status:not(:empty){bottom:8px;color:#6b180b;background:#fff4d9;border-radius:6px;font-weight:700;line-height:15px;padding:2px 5px}
+.home-shop-card .home-shop-star{position:absolute;left:3px;top:4px;width:25px;height:25px;box-sizing:border-box;border:2px solid #39731d;border-radius:50%;background:radial-gradient(circle at 40% 22%,#c0ff73,#5abb20 42%,#338506 68%,#87d92f);font:bold 19px/20px Arial,sans-serif;color:#ffdf42;text-align:center;text-shadow:0 1px #b16d10,1px 0 #ba7311,0 -1px #fffacd;box-shadow:0 1px 2px #582d06;pointer-events:none}
+.home-shop button:focus-visible,.home-purchase-layer button:focus-visible,.home-warehouse button:focus-visible{outline:3px solid #004fd1;outline-offset:-2px}

@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import {createStore} from '../server/store.mjs';
 import {hashPassword} from '../server/auth.mjs';
 import {FURNITURE} from '../server/life-catalog.mjs';
-import {FURNITURE as FORMAL_R11_FURNITURE} from '../../../work/episode2-resume-20261020/decor-coins-candidate-v1/server/life-catalog.mjs';
+import {createHash} from 'node:crypto';
+import {existsSync} from 'node:fs';
 
 // Video is authoritative for these two150-coin prices; native200 remains
 // explicit conflicting evidence. No original permanence/gift/size is inferred.
@@ -22,16 +23,26 @@ const state=(store,a,b)=>({a:store.getProfile(a),b:store.getProfile(b),homeA:sto
 const protectedProfile=profile=>({...profile,revision:0,coins:0,inventory:{...profile.inventory,furniture:[]}});
 
 test('formal r11 first33 furniture objects/order stay intact; two lamp prices follow video150 over explicit XML200',()=>{
- assert.equal(FORMAL_R11_FURNITURE.length,33);assert.equal(FURNITURE.length,35);
- assert.deepEqual(FURNITURE.slice(0,33),FORMAL_R11_FURNITURE);
- assert.deepEqual(FURNITURE.slice(33).map(row=>row.id),['14396','14389']);
- const xml=readFileSync(new URL('../../original-flash-assets/source/config.xml',import.meta.url),'utf8').split(/\r?\n/);
- const evidence=JSON.parse(readFileSync(new URL('../../../work/episode2-resume-20261020/lamp-coins-priority-audit-v1/AUDIT.json',import.meta.url),'utf8'));
- assert.equal(evidence.status,'ACTIONABLE_VIDEO_PRIORITY_TWO_150_COIN_LAMPS');
+ // Keep the reviewed first 33 entries byte-for-byte, without executing
+ // a JS file from an untracked historical workspace on a clean checkout.
+ assert.equal(createHash('sha256').update(JSON.stringify(FURNITURE.slice(0,33))).digest('hex'),
+   '59d742a2359b0f2844c04e71f6672edf5c8e17d849e47ec071daa0698da3cfe4');
+ assert.deepEqual(FURNITURE.slice(33,35).map(row=>row.id),['14396','14389']);
+ const config=new URL('../../original-flash-assets/source/config.xml',import.meta.url);
+ const archive=new URL('../../../work/episode2-resume-20261020/lamp-coins-priority-audit-v1/AUDIT.json',import.meta.url);
+ const xml=existsSync(config)?readFileSync(config,'utf8').split(/\r?\n/):null;
+ const evidence=existsSync(archive)?JSON.parse(readFileSync(archive,'utf8')):null;
+ if(evidence)assert.equal(evidence.status,'ACTIONABLE_VIDEO_PRIORITY_TWO_150_COIN_LAMPS');
  for(const [id,name,line,cell] of expected){
-  const item=FURNITURE.find(row=>row.id===id),native=xml[line-1],visual=evidence.items.find(row=>row.id===id);
-  assert.ok(native.includes('id="'+id+'"'));assert.ok(native.includes('name="'+name+'"'));assert.ok(native.includes('price="200"'));
-  assert.equal(visual.name,name);assert.equal(visual.video.price,150);assert.equal(visual.video.currency,'coins');assert.equal(visual.video.readable,true);assert.equal(visual.video.greenBadgeVisible,false);assert.equal(visual.legacyConfig.price,200);assert.equal(visual.legacyConfig.line,line);
+  const item=FURNITURE.find(row=>row.id===id);
+  if(xml){
+   const native=xml[line-1];
+   assert.ok(native.includes('id="'+id+'"'));assert.ok(native.includes('name="'+name+'"'));assert.ok(native.includes('price="200"'));
+  }
+  if(evidence){
+   const visual=evidence.items.find(row=>row.id===id);
+   assert.equal(visual.name,name);assert.equal(visual.video.price,150);assert.equal(visual.video.currency,'coins');assert.equal(visual.video.readable,true);assert.equal(visual.video.greenBadgeVisible,false);assert.equal(visual.legacyConfig.price,200);assert.equal(visual.legacyConfig.line,line);
+  }
   assert.equal(item.name,name);assert.equal(item.price,150);assert.equal(item.currency,'coins');assert.equal(item.category,'lights');assert.equal(item.width,100);assert.equal(item.height,112);
   assert.equal(item.source.priceSource,'episode2 continuous/0020-17m38s.jpg');assert.equal(item.source.pricePriority,'video');assert.equal(item.source.configPrice,200);assert.equal(item.source.priceConflict,true);assert.notEqual(item.price,item.source.configPrice);
   assert.equal(item.source.configPriceSource,'config.xml:'+line);assert.equal(item.source.configPath,'outputs/original-flash-assets/source/config.xml');assert.equal(item.source.originalConfigKind,6);
@@ -40,7 +51,9 @@ test('formal r11 first33 furniture objects/order stay intact; two lamp prices fo
   assert.equal(item.source.placementSizeReconstructed,true);assert.equal(item.source.placementSizeSource,'local-reconstruction');assert.equal(item.source.permanenceSource,'existing-local-furniture-rule');assert.equal(item.source.giftRuleSource,'existing-local-furniture-transfer');
   assert.equal(item.source.originalPostMeaningRecovered,false);assert.equal(item.source.originalGiftPermissionRecovered,false);assert.equal(item.source.originalArtRecovered,false);
  }
- assert.equal(new Set(FURNITURE.map(row=>row.id)).size,35);assert.equal(FURNITURE.some(row=>row.id==='14379'),false,'snowman crystal lamp must not be registered under the spring lamp identity');
+ assert.equal(new Set(FURNITURE.map(row=>row.id)).size,FURNITURE.length);
+ const snow=FURNITURE.find(row=>row.id==='14379');
+ assert.equal(snow.name,'雪人吊灯');assert.equal(snow.price,79);assert.equal(snow.currency,'crystals');
 });
 
 test('buying both lamps debits exactly300 ordinary coins and adds one permanent unit each without changing B',t=>{
@@ -101,5 +114,11 @@ test('client price/currency/coin overrides cannot buy or gift either lamp or mut
   assert.throws(()=>store.giftHome(a.account,{recipient:b.account,itemId:id,quantity:1,price:0}),{code:'UNKNOWN_FIELD'});
   assert.throws(()=>store.homeAction(a.account,{action:'buy',itemId:id,quantity:0}),{code:'INVALID_QUANTITY'});
  }
+ assert.deepEqual(state(store,a.account,b.account),before);
+});
+
+test('crystal lamp is separate and cannot be bought with the legacy coin endpoint',t=>{
+ const {store,a,b}=fixture(t),before=state(store,a.account,b.account);
+ assert.throws(()=>store.homeAction(a.account,{action:'buy',itemId:'14379',quantity:1}),{code:'HOME_CHECKOUT_REQUIRED'});
  assert.deepEqual(state(store,a.account,b.account),before);
 });

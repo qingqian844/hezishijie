@@ -263,7 +263,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const stationInteractions=createStationInteractionStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const library=createLibraryStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   flea=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
-  const {grantSignInSeeds,...life}=createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
+  const {grantSignInSeeds,...life}=createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   const social=createSocialStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const postal=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});

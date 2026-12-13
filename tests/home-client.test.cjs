@@ -267,7 +267,7 @@ test('music week switches the old preview to a real discounted wallpaper and for
   const {HOME_THEMES}=await import('../server/home-theme-catalog.mjs');
   const e=setup({themeCatalog:HOME_THEMES});let result;
   e.context.BoxCrystals={capture:()=>({}),accept:data=>{result=data;},snapshot:{balance:195},status:'ready'};
-  await e.open('wallpaperShop');assert.equal(e.get('.home-furniture-grid').querySelectorAll('.home-furniture-card').length,4);
+  await e.open('wallpaperShop');assert.equal(e.get('.home-furniture-grid').querySelectorAll('.home-furniture-card').length,10);
   button(e,'折扣').click();
   assert.ok(!shopCard(e,'preview-off-keyboard'));const music=shopCard(e,'local-paradise');
   assert.equal(music.querySelector('s').textContent,'239');

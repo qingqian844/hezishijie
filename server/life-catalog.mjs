@@ -4,6 +4,7 @@
 // Exactly the 43 type_homeMateria farm products in the recovered itemList.xml.
 // They are product IDs, not evidence of historical seed SKUs. Ordinary seed
 // stock preserves its old keys; newer variants have separate local identities.
+import {VIDEO_FURNITURE,SHOWROOM_PREVIEWS} from './video-furniture.mjs';
 import {HOME_THEMES,HOME_THEME_RULES} from './home-theme-catalog.mjs';
 import {farmDeliveryCatalog} from './farm-delivery-catalog.mjs';
 import {FARM_TASKS} from './farm-progress-store.mjs';
@@ -131,7 +132,8 @@ export const FURNITURE = Object.freeze([
       video:'episode2 continuous/0020-17m38s.jpg',sourceVideoPage:1,sourceVideoCell:cell,videoTimecodeCertified:false,
       originalArtRecovered:false,artReconstructed:true,placementSizeReconstructed:true,placementSizeSource:'local-reconstruction',
       permanenceSource:'existing-local-furniture-rule',giftRuleSource:'existing-local-furniture-transfer',
-      originalPostMeaningRecovered:false,originalGiftPermissionRecovered:false,purchaseNotObserved:true}}))
+      originalPostMeaningRecovered:false,originalGiftPermissionRecovered:false,purchaseNotObserved:true}})),
+  ...VIDEO_FURNITURE
 ]);
 export const LIFE_RULES = Object.freeze({
   reconstructed:true,
@@ -143,8 +145,9 @@ export const LIFE_RULES = Object.freeze({
   breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,
   butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000,
   maxQuantity:99,maxCropInventory:9999,maxFurniture:200,maxRoomPlacements:32,
+  homeCheckout:true,
   homeRooms:['mushroom1','garden1','bear1','strawberry1'],
   homeBounds:{minX:80,maxX:930,minY:260,maxY:540},
   farm:{maxWater:12,maxSun:12,regenMs:180000,levelXp:[0,10,30,60,100,160,240,360,500],maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000}
 });
-export const lifeCatalog = () => ({crops:CROPS,seeds:FARM_SEEDS,furniture:FURNITURE,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,rules:{...LIFE_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});
+export const lifeCatalog = () => ({crops:CROPS,seeds:FARM_SEEDS,furniture:FURNITURE,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,rules:{...LIFE_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});

@@ -5,8 +5,8 @@ const path=require('node:path');
 const {setup,button,settle,shopCard}=require('./helpers/home-client-fixture.cjs');
 const catalog=import('../server/life-catalog.mjs');
 // Approved ordinary-coin rows, with their existing source-atlas page and cell.
-const confirmed=[['14387',260,1,1],['14386',150,1,2],['14385',100,1,3],['14384',150,1,4],['14383',1,1,5],['14378',20,1,7],['14377',10,1,8],['14367',245,2,2],['14363',20,2,4],['14362',20,2,5],['14361',20,2,6],['14360',249,2,7],['14359',20,2,8],['14351',30,2,9]];
-const unconfirmed=[['preview-decor-p1-s1',159],['14382',79],['preview-decor-p1-s10',100],['preview-decor-p2-s1',210],['14374',180],['preview-decor-p2-s4',400]];
+const confirmed=[['14387',260,1,1],['14386',150,1,2],['14385',100,1,3],['14384',150,1,4],['14383',1,1,5],['14378',20,1,7],['14377',10,1,8],['14367',245,2,2],['14363',20,2,4],['14362',20,2,5],['14361',20,2,6],['14360',249,2,7],['14359',20,2,8],['14351',30,2,9],['14376',100,1,9],['14364',400,2,3]];
+const unconfirmed=[['local-onyx-cat',159],['14382',79],['14375',210],['14374',180]];
 async function findInShop(e,id){
   button(e,'装饰').click();
   for(let page=0;page<4;page++){
@@ -33,7 +33,7 @@ function declarations(selector){
   return Object.fromEntries(rules.flatMap(match=>match[2].split(';').filter(Boolean).map(value=>{const colon=value.indexOf(':');return [value.slice(0,colon).trim(),value.slice(colon+1).trim()];})));
 }
 
-test('all fourteen coin rows submit one owner buy and wait for the authoritative wallet and warehouse receipt',async()=>{
+test('all sixteen coin rows submit one owner buy and wait for the authoritative wallet and warehouse receipt',async()=>{
   const {FURNITURE}=await catalog;
   for(const [id,price] of confirmed){
     const item=FURNITURE.find(row=>row.id===id);assert.ok(item);assert.equal(item.price,price);assert.equal(item.currency,'coins');
@@ -50,7 +50,7 @@ test('all fourteen coin rows submit one owner buy and wait for the authoritative
   }
 });
 
-test('missing or mismatched catalog prices keep all fourteen coins disabled without requests or asset changes',async()=>{
+test('missing or mismatched catalog prices keep all sixteen coins disabled without requests or asset changes',async()=>{
   const {FURNITURE}=await catalog,ids=new Set(confirmed.map(row=>row[0]));
   for(const furnitureCatalog of [FURNITURE.filter(row=>!ids.has(row.id)),FURNITURE.map(row=>ids.has(row.id)?{...row,price:row.price+1}:row)]){
     const e=setup({furnitureCatalog});await e.open('shop');const before=e.requests.length,profile=JSON.stringify(e.profile);
@@ -62,7 +62,7 @@ test('missing or mismatched catalog prices keep all fourteen coins disabled with
   }
 });
 
-test('the six unconfirmed items remain preview-only even when a catalog offers their source price',async()=>{
+test('the crystal and membership items remain preview-only in legacy mode even when a catalog offers their source price',async()=>{
   const {FURNITURE}=await catalog;
   const e=setup({furnitureCatalog:[...FURNITURE,...unconfirmed.map(([id,price])=>({id,name:id,price,currency:'coins',category:'decoration',width:100,height:100}))]});
   await e.open('shop');const before=e.requests.length;
@@ -73,13 +73,13 @@ test('the six unconfirmed items remain preview-only even when a catalog offers t
   assert.equal(e.requests.length,before);assert.equal(e.profile.coins,3000);assert.equal(e.state.inventory.length,0);
 });
 
-test('actual fourteen catalog placements keep square source cells inside their server bounds and flip on the furniture axis',async()=>{
+test('actual sixteen catalog placements keep square source cells inside their server bounds and flip on the furniture axis',async()=>{
   const {FURNITURE}=await catalog;
   const placements=confirmed.map(([itemId],index)=>({id:'decor-'+itemId,itemId,room:'mushroom1',x:200+index*10,y:400,rotation:index%2?180:0}));
   const e=setup({furnitureCatalog:FURNITURE,inventory:confirmed.map(([itemId])=>({itemId,owned:1,available:0})),placements});await e.enter();
-  assert.equal(e.get('#homeFurniture').querySelectorAll('.home-furniture').length,14);
+  assert.equal(e.get('#homeFurniture').querySelectorAll('.home-furniture').length,confirmed.length);
   for(const [index,[id,,page,slot]] of confirmed.entries()){
-    const item=FURNITURE.find(row=>row.id===id);assert.equal(item.width,100);assert.equal(item.height,100,'new placement dimensions are a local square reconstruction');
+    const item=FURNITURE.find(row=>row.id===id);assert.equal(item.width,['14376','14364'].includes(id)?118:100);assert.equal(item.height,item.width,'new placement dimensions are a local square reconstruction');
     const furniture=e.get('[data-placement-id="decor-'+id+'"]'),art=furniture.querySelector('.home-furniture-image');
     assert.ok(art.className.split(/\s+/).includes('home-furniture-atlas-placement'));assertSquareWithinPlacement(furniture,art);assertCell(art,page,slot);
     assert.equal(art.style.transform,index%2?'scaleX(-1)':'');assert.equal(art.style.left,'0px');assert.equal(art.style.top,'0px');

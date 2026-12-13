@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {once} from 'node:events';
@@ -40,7 +41,8 @@ const equip=(x,a,id,room='mushroom1')=>x.store.homeAction(a.account,{action:'equ
 test('recorded summer theme keeps an explicit local SKU and distinguishes recovered facts from local rules',async t=>{
   const x=await fixture(t),a=x.user(),reply=await x.request('/api/life/catalog',{cookie:a.cookie});
   assert.equal(reply.status,200);assert.equal(reply.body.furniture.length,FURNITURE.length);assert.equal(reply.body.furniture.find(item=>item.id==='14196').price,750);
-  assert.deepEqual(HOME_THEMES.map(item=>item.id),[themeId,'local-spring','local-ocean','local-paradise']);assert.equal(HOME_THEMES[0].name,'夏日星空');
+  assert.deepEqual(HOME_THEMES.map(item=>item.id),[themeId,'local-spring','local-ocean','local-paradise',
+    'local-rainbow','local-garden','local-magic','local-orchard','local-forest','local-ice']);assert.equal(HOME_THEMES[0].name,'夏日星空');
   assert.equal(HOME_THEMES[0].price,1200);assert.equal(HOME_THEMES[0].durationMs,duration);assert.equal(HOME_THEMES[0].currency,'coins');
   assert.equal(reply.body.themes[0].source.originalIdRecovered,false);assert.equal(reply.body.themes[0].source.priceRecovered,true);
   assert.equal(reply.body.rules.homeThemes.startsAt,'purchase');assert.equal(HOME_THEME_RULES.reconstructed,true);
@@ -228,4 +230,103 @@ test('an old coins-only schema upgrades with purchase IDs, equipped copies and f
   assert.equal(after.receiptId,order.receiptId);assert.equal(after.profile.coins,1800);
   assert.equal(after.home.activeThemes.garden1.id,copy.id);
   assert.deepEqual(x.inspect(db=>db.prepare('PRAGMA foreign_key_check').all()),[]);
+});
+
+const order=(extras={})=>({action:'checkout',itemId:'14395',price:300,currency:'coins',quantity:2,requestId:randomUUID(),...extras});
+function friends(store,sender,receiver) {
+  store.respondFriend(receiver,store.requestFriend(sender,receiver).request.id,'accept');
+}
+function exchange(x,account) {
+  x.patch(account,profile=>profile.coins=203000);
+  x.store.exchangeBoxCrystals(account,{quantity:200,coinsPerCrystal:1000,requestId:randomUUID()});
+}
+
+test('video checkout: exact quote, concurrent receipts, two placements, durable replay',async t=>{
+  const x=await fixture(t),a=x.user(),body=order();
+  const post=()=>x.request('/api/home/action',{method:'POST',cookie:a.cookie,body});
+  const responses=await Promise.all([post(),post()]);
+  for(const r of responses) {
+    assert.equal(r.status,200);
+    assert.equal(r.body.purchaseReceipt.cost,600);
+    assert.equal(r.body.profile.coins,2400);
+    assert.equal(r.body.home.inventory.find(row=>row.itemId===body.itemId).available,2);
+  }
+  assert.equal(responses[0].body.receiptId,responses[1].body.receiptId);
+  assert.equal(responses.filter(r=>r.body.replayed).length,1);
+  for(const pos of [322,601])x.store.homeAction(a.account,{action:'place',itemId:body.itemId,x:pos,y:400});
+  const result=x.reopen().homeAction(a.account,body);
+  assert.equal(result.replayed,true);assert.equal(result.profile.coins,2400);
+  assert.equal(result.home.placements.length,2);
+  assert.equal(result.home.inventory.find(row=>row.itemId===body.itemId).available,0);
+  assert.throws(()=>x.store.homeAction(a.account,{...body,quantity:3}),{code:'HOME_ORDER_CONFLICT'});
+});
+
+test('shop gift: no stock needed; sender keeps existing placement; friend sees exactly one inbox message and two items',async t=>{
+  const x=await fixture(t),a=x.user('买礼物'),b=x.user('收礼物');
+  const body=order({action:'checkoutGift',recipient:b.account,message:'  开张大吉！ '});
+  const post=()=>x.request('/api/home/gift',{method:'POST',cookie:a.cookie,body});
+  assert.equal((await post()).status,403);
+  assert.throws(()=>x.store.giftHome(a.account,{...body,recipient:a.account}),{code:'GIFT_SELF'});
+  assert.throws(()=>x.store.giftHome(a.account,{...body,message:'\u0001'}),{code:'INVALID_GIFT_MESSAGE'});
+  friends(x.store,a.account,b.account);
+  x.store.homeAction(a.account,{action:'buy',itemId:body.itemId});
+  x.store.homeAction(a.account,{action:'place',itemId:body.itemId,x:300,y:350});
+  const replies=await Promise.all([post(),post()]);
+  for(const r of replies){
+    assert.equal(r.status,200);assert.equal(r.body.recipientProfile,undefined);assert.equal(r.body.gift.message,'开张大吉！');
+    assert.equal(r.body.profile.coins,2100);assert.equal(r.body.home.placements.length,1);
+    assert.equal(r.body.profile.inventory.furniture.length,1);
+    assert.equal(r.body.gift.quantity,2);assert.equal(r.body.gift.recipient.account,b.account);
+  }
+  assert.equal(x.notifications.filter(e=>e.account===b.account).length,1);
+  assert.equal(x.store.homeInbox(b.account).gifts.length,1);assert.equal(x.store.getProfile(b.account).coins,3000);
+  assert.equal(x.store.getProfile(b.account).inventory.furniture.length,2);
+  assert.throws(()=>x.store.giftHome(a.account,{...body,message:'一份新的订单'}),{code:'HOME_ORDER_CONFLICT'});
+  assert.throws(()=>x.store.homeAction(a.account,order({requestId:body.requestId})),{code:'HOME_ORDER_CONFLICT'});
+  x.store.blockFriend(b.account,a.account);
+  assert.throws(()=>x.store.giftHome(a.account,{...body,requestId:randomUUID()}),{code:'VISIT_FORBIDDEN'});
+});
+
+test('crystal checkout: currency cannot downgrade through legacy buy; gift debits only purchaser; replay shows current wallet',async t=>{
+  const x=await fixture(t),a=x.user('大风车'),b=x.user('小星星');
+  friends(x.store,a.account,b.account);
+  const body=order({action:'checkoutGift',itemId:'14398',currency:'crystals',price:79,recipient:b.account,quantity:1});
+  for(const item of FURNITURE.filter(item=>item.currency==='crystals')){
+    assert.throws(()=>x.store.homeAction(a.account,{action:'buy',itemId:item.id}),{code:'HOME_CHECKOUT_REQUIRED'});
+    assert.throws(()=>x.store.homeAction(a.account,order({itemId:item.id,price:item.price,quantity:1})),{code:'HOME_PRICE_CHANGED'});
+  }
+  assert.throws(()=>x.store.giftHome(a.account,body),{code:'BOX_CRYSTAL_INSUFFICIENT'});
+  exchange(x,a.account);
+  assert.throws(()=>x.store.giftHome(a.account,{...body,quantity:2}),{code:'INVALID_PREMIUM_FURNITURE'});
+  assert.throws(()=>x.store.giftHome(a.account,{...body,price:1}),{code:'HOME_PRICE_CHANGED'});
+  const gift=x.store.giftHome(a.account,body);
+  assert.equal(gift.boxCrystals.balance,121);assert.equal(gift.profile.coins,3000);assert.equal(gift.profile.inventory.furniture.length,0);
+  const own=x.store.homeAction(a.account,order({itemId:'14382',quantity:1,currency:'crystals',price:79}));
+  assert.equal(own.boxCrystals.balance,42);assert.equal(own.profile.inventory.furniture[0][0],'14382');
+  const replay=x.reopen().giftHome(a.account,body);
+  assert.equal(replay.replayed,true);assert.equal(replay.boxCrystals.balance,42);assert.equal(replay.receiptId,gift.receiptId);
+  assert.equal(x.store.getProfile(b.account).inventory.furniture.length,1);assert.equal(x.store.homeInbox(b.account).gifts.length,1);
+  assert.equal(x.store.getBoxCrystals(b.account).boxCrystals.balance,0);
+});
+
+test('checkout fails closed on unavailable rows, malformed quotes, full inventory and failed commit',async t=>{
+  const x=await fixture(t),a=x.user('账本'),b=x.user('容量');
+  const data=x.store.lifeCatalog();
+  assert.deepEqual(data.showroomPreviews.map(row=>row.id),['14353','14307','14309']);
+  assert.equal(data.rules.homeCheckout,true);assert.equal(new Set(FURNITURE.map(row=>row.id)).size,FURNITURE.length);
+  for(const row of data.showroomPreviews)assert.throws(()=>x.store.homeAction(a.account,order({itemId:row.id,price:row.price})),{code:'FURNITURE_NOT_FOUND'});
+  for(const bad of [{requestId:'bad'},{quantity:0},{quantity:100},{quantity:'2'},{quantity:1.5},{recipient:b.account},{price:0},{currency:'free'}])
+    assert.throws(()=>x.store.homeAction(a.account,order(bad)),{status:400});
+  assert.throws(()=>x.store.homeAction(a.account,order({quantity:11})),{code:'INSUFFICIENT_FUNDS'});
+  friends(x.store,a.account,b.account);exchange(x,a.account);
+  const body=order({action:'checkoutGift',itemId:'local-vacuum',currency:'crystals',price:159,recipient:b.account,quantity:1});
+  x.patch(b.account,profile=>profile.inventory.furniture=Array(200).fill(['14369','蜡烛地灯',0,'Infinity']));
+  assert.throws(()=>x.store.giftHome(a.account,body),{code:'RECIPIENT_CAPACITY'});
+  x.patch(b.account,profile=>profile.inventory.furniture=[]);
+  x.inspect(db=>db.exec("CREATE TRIGGER reject_home_order BEFORE INSERT ON home_furniture_orders BEGIN SELECT RAISE(ABORT,'simulation'); END;"));
+  assert.throws(()=>x.store.giftHome(a.account,body),/simulation/);
+  assert.equal(x.store.getBoxCrystals(a.account).boxCrystals.balance,200);assert.equal(x.store.getProfile(a.account).coins,3000);
+  assert.equal(x.store.getProfile(b.account).inventory.furniture.length,0);assert.equal(x.store.homeInbox(b.account).gifts.length,0);
+  x.inspect(db=>db.exec('DROP TRIGGER reject_home_order'));
+  assert.equal(x.store.giftHome(a.account,body).boxCrystals.balance,41);
 });

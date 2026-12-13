@@ -1,0 +1,122 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {setup,button,settle,shopCard}=require('./helpers/home-client-fixture.cjs');
+async function openShop() {
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const {furniture,themes,rules,showroomPreviews}=lifeCatalog();
+  const e=setup({themeCatalog:themes,furnitureCatalog:furniture,rules,showroomPreviews});
+  e.wallet=[];
+  e.context.BoxCrystals={snapshot:{balance:220},status:'ready',capture:()=>({seq:9}),
+    setOperationPending:(id,scope,on)=>e.wallet.push([id,scope.seq,on]),accept:data=>e.wallet.push(data.boxCrystals.balance)};
+  await e.open('shop');
+  return e;
+}
+function receipt(req,extra={}){
+  const {itemId,quantity,price,currency,requestId}=req.options.body;
+  return {receiptId:'paid',purchaseReceipt:{id:'paid',requestId,itemId,price,quantity,cost:price*quantity,currency,...extra}};
+}
+test('episode 2 first pages: wallpaper order, seats, beds, household, member art and guarded red badges',async()=>{
+  const e=await openShop();
+  const ids=()=>e.get('.home-shop-grid').querySelectorAll('.home-furniture-card').map(card=>card.dataset.itemId);
+  assert.deepEqual(ids(),['paradise','rainbow','garden','magic','spring','orchard','forest','ice','summer-starry','ocean'].map(key=>'local-'+key));
+  assert.equal(shopCard(e,'local-magic').querySelector('.home-theme-image').src,'/legacy/UI/music-week/magic.svg');
+  assert.equal(e.get('.home-shop-grid').querySelectorAll('.home-shop-star').length,7);
+  button(e,'桌椅').click();
+  assert.deepEqual(ids(),['14395','14366','14365','14349','14346','14335','14332','14328','14325','14313']);
+  assert.match(shopCard(e,'14395').querySelector('.home-furniture-image').style.backgroundImage,/leaf-table\.svg/);
+  button(e,'床').click();
+  assert.deepEqual(ids(),['local-dragon-bed','14394','14381','14358','14353','14307','14255','14217','14196','14190']);
+  const before=e.requests.length;
+  for(const id of ['14353','14307']){
+    assert.ok(shopCard(e,id).querySelector('.home-shop-member-badge'));
+    shopCard(e,id).click();assert.ok(e.get('.home-purchase-buy').disabled);
+    assert.equal(e.get('.home-purchase-gift'),null);e.get('.home-purchase-panel').fire('submit');
+    e.get('.home-purchase-cancel').click();
+  }
+  button(e,'其他').click();
+  assert.deepEqual(ids(),['local-mop','local-bin','local-vacuum','14329','14309','14065','14064','14063']);
+  assert.equal(e.get('.home-shop-grid').children.length,10);
+  assert.equal(e.requests.length,before);
+  button(e,'全部商品').click();
+  for(let i=1;i<=9;i++){
+    assert.equal(e.get('.home-drawer-page').textContent,i+'/9');
+    assert.equal(e.get('.home-shop-paging').querySelectorAll('.home-shop-page').filter(row=>row.getAttribute('aria-current')==='page')[0].textContent,String(i));
+    e.get('.home-drawer-next').click();
+  }
+});
+test('coins: stepper, replay after lost ACK, success only for the matching receipt, then close to the same category',async()=>{
+  const e=await openShop();button(e,'灯具').click();shopCard(e,'14369').click();
+  assert.equal(e.get('.home-purchase-minus').disabled,true);
+  e.get('.home-purchase-plus').click();e.get('.home-purchase-plus').click();e.get('.home-purchase-minus').click();
+  assert.equal(e.get('.home-purchase-price').textContent,'100 盒币');
+  const submit=()=>e.get('.home-purchase-panel').fire('submit');
+  const before=e.requests.length;submit();submit();assert.equal(e.requests.length,before+1);
+  const first=e.requests.at(-1);assert.equal(first.options.body.action,'checkout');assert.equal(first.options.body.quantity,2);
+  first.reject(Error('连接断开'));await settle();assert.equal(e.get('.home-shop-success'),null);
+  submit();const second=e.requests.at(-1);
+  assert.equal(first.options.body.requestId,second.options.body.requestId);
+  e.ack(second,{...receipt(second,{cost:1}),home:e.state});await settle();
+  assert.match(e.get('.home-purchase-status').textContent,/回执/);assert.equal(e.get('.home-shop-success'),null);
+  submit();const third=e.requests.at(-1);
+  assert.equal(first.options.body.requestId,third.options.body.requestId);
+  e.ack(third,{...receipt(third),replayed:true,home:{...e.state,inventory:[{itemId:'14369',owned:2,available:2}]},
+    profile:{...e.profile,coins:2900,revision:2,inventory:{furniture:[['14369'],['14369']]}}});
+  await settle();assert.match(e.get('.home-shop-success').textContent,/蜡烛地灯.*2.*仓库/);
+  assert.equal(e.get('.home-purchase-panel'),null);e.get('.home-success-ok').click();
+  assert.ok(shopCard(e,'14369'));assert.equal(e.get('.home-shop-coins').textContent,'2900');
+  shopCard(e,'14369').click();e.get('.home-purchase-plus').click();submit();
+  assert.notEqual(e.requests.at(-1).options.body.requestId,third.options.body.requestId);
+});
+test('direct gift keeps the count, quotes the total and only submits to a friend, without needing existing stock',async()=>{
+  const e=await openShop();button(e,'桌椅').click();shopCard(e,'14395').click();
+  e.get('.home-purchase-plus').click();e.get('.home-purchase-gift').click();
+  assert.equal(e.requests.at(-1).url,'/api/friends');assert.equal(e.get('.home-purchase-panel'),null);
+  assert.equal(e.get('.home-gift-count').textContent,'2 个');
+  e.get('.home-gift-plus').click();assert.equal(e.get('.home-gift-permanent').textContent,'合计：900 盒币');
+  await e.friends([{account:'9001',name:'小花'}]);assert.equal(e.get('.home-gift-confirm').disabled,true);
+  e.get('.home-gift-recipient').click();e.get('.home-gift-message').value='一起布置吧';e.get('.home-gift-message').fire('input');
+  e.get('.home-gift-panel').fire('submit');const first=e.requests.at(-1);first.reject(Error('断网'));await settle();
+  e.get('.home-gift-panel').fire('submit');const req=e.requests.at(-1);
+  assert.equal(req.url,'/api/home/gift');assert.deepEqual(JSON.parse(JSON.stringify(req.options.body)),{
+    action:'checkoutGift',itemId:'14395',quantity:3,price:300,currency:'coins',requestId:first.options.body.requestId,recipient:'9001',message:'一起布置吧'
+  });
+  e.ack(req,{...receipt(req,{recipient:'9001',giftId:'gift'}),gift:{id:'gift'},home:e.state,profile:{...e.profile,coins:2100,revision:2}});
+  await settle();assert.equal(e.get('.home-gift-panel'),null);assert.equal(e.profile.coins,2100);assert.deepEqual(e.profile.inventory.furniture,[]);
+});
+test('crystal checkout forwards one wallet revision, never enables the bulk stepper, and keeps the box coin amount',async()=>{
+  const e=await openShop();button(e,'灯具').click();shopCard(e,'14398').click();
+  assert.equal(e.get('.home-purchase-plus').disabled,true);
+  e.get('.home-purchase-panel').fire('submit');const req=e.requests.at(-1),key=req.options.body.requestId;
+  assert.equal(req.options.body.currency,'crystals');assert.equal(req.options.body.price,79);
+  e.ack(req,{...receipt(req),home:e.state,boxCrystals:{balance:141},profile:{...e.profile,revision:2}});await settle();
+  assert.deepEqual(e.wallet,[[key,9,true],141,[key,9,false]]);assert.equal(e.profile.coins,3000);
+  e.get('.home-success-ok').click();shopCard(e,'14398').click();e.get('.home-purchase-gift').click();
+  assert.equal(e.get('.home-gift-plus').disabled,true);
+  await e.friends([{account:'9002',name:'雪花'}]);e.get('.home-gift-recipient').click();e.get('.home-gift-panel').fire('submit');
+  const pay=e.requests.at(-1),giftKey=pay.options.body.requestId;
+  assert.notEqual(giftKey,key);
+  e.ack(pay,{...receipt(pay,{recipient:'9002',giftId:'gift'}),gift:{id:'gift'},home:e.state,boxCrystals:{balance:62},profile:{...e.profile,revision:3}});
+  await settle();assert.deepEqual(e.wallet.slice(-3),[[giftKey,9,true],62,[giftKey,9,false]]);
+  assert.equal(e.get('.home-gift-panel'),null);
+});
+test('limited wallpaper quotes multiple copies but cannot be sent as a permanent item',async()=>{
+  const e=await openShop();shopCard(e,'local-spring').click();e.get('.home-purchase-plus').click();
+  assert.equal(e.get('.home-purchase-gift'),null);assert.equal(e.get('.home-purchase-price').textContent,'2000 盒币');
+  e.get('.home-purchase-panel').fire('submit');const req=e.requests.at(-1);
+  assert.equal(req.options.body.quantity,2);
+  e.ack(req,{...receipt(req,{themeId:'local-spring',currency:'coins',cost:2000}),home:e.state,
+    profile:{...e.profile,coins:1000,revision:2}});await settle();
+  assert.match(e.get('.home-shop-success').textContent,/春意浓浓.*2/);
+});
+
+test('new stock defaults to the floor; hangings do not sink to ground level',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const {furniture,rules}=lifeCatalog();
+  for(const [itemId,y] of [['14395',462],['14394',462],['14369',462],['14387',300],['14379',300]]){
+    const e=setup({furnitureCatalog:furniture,initialScene:'mushroom1',inventory:[{itemId,owned:1,available:1}],rules});
+    await e.open();
+    button(e,'摆放').click();
+    const body=e.requests.at(-1).options.body;
+    assert.equal(body.action,'place');assert.equal(body.itemId,itemId);assert.equal(body.y,y);
+  }
+});

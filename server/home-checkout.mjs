@@ -1,0 +1,99 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {ApiError,requireAccount} from './auth.mjs';
+import {FURNITURE,LIFE_RULES} from './life-catalog.mjs';
+
+const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
+const catalog=new Map(FURNITURE.map(row=>[row.id,row]));
+const allowed=['action','itemId','quantity','currency','price','requestId'];
+const giftFields=[...allowed,'recipient','message'];
+
+export function giftAddress(account,body) {
+  const recipient=requireAccount(body.recipient),message=body.message??'';
+  if(recipient===account)fail(400,'GIFT_SELF','请选择其他盒子作为收件人');
+  if(typeof message!=='string'||Array.from(message).length>120||/[\u0000-\u001f\u007f]/.test(message))
+    fail(400,'INVALID_GIFT_MESSAGE','礼物寄语最多 120 个字，请勿输入控制字符');
+  return {recipient,message:message.trim()};
+}
+
+// Buying for a friend is not an inventory transfer. Charge once, grant only
+// to the intended recipient, and commit stock, mail and payment together.
+// The request hash binds the *whole* intent, not just a crystal shop SKU.
+export function createHomeCheckout({db,one,run,transaction,now,requireProfile,persist,missionHooks,
+  purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,readHome,homeView,giftView}) {
+  db.exec('CREATE TABLE IF NOT EXISTS home_furniture_orders('+
+    'account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,'+
+    'request_hash TEXT NOT NULL,receipt TEXT NOT NULL,PRIMARY KEY(account,request_id)) STRICT');
+
+  return function checkout(account,body) {
+    const gifting=body.action==='checkoutGift';
+    if(Array.isArray(body)||Object.keys(body).some(key=>!(gifting?giftFields:allowed).includes(key)))
+      fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');
+    if(typeof body.requestId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.requestId))
+      fail(400,'INVALID_REQUEST_ID','购买编号无效，请重新打开商店');
+    const requestId=body.requestId.toLowerCase();
+    const {itemId,quantity,price,currency}=body;
+    if(!Number.isSafeInteger(quantity)||quantity<1||quantity>LIFE_RULES.maxQuantity)
+      fail(400,'INVALID_QUANTITY','请确认购买数量');
+    if(typeof itemId!=='string'||!Number.isSafeInteger(price)||price<=0||!['coins','crystals'].includes(currency))
+      fail(400,'INVALID_HOME_QUOTE','商品或报价无效，请重新打开商店');
+    const {recipient,message}=gifting?giftAddress(account,body):{recipient:null,message:''};
+    const hash=createHash('sha256').update(JSON.stringify([itemId,quantity,price,currency,recipient,message])).digest('hex');
+
+    return transaction(()=>{
+      const profile=requireProfile(account),time=now();
+      function response(receipt,receiver,wallet,replayed=false) {
+        const gift=receipt.giftId?giftView(one('SELECT * FROM home_gifts WHERE id=?',receipt.giftId)):null;
+        return {profile,home:homeView(profile,readHome(account),time),serverTime:time,
+          purchaseReceipt:receipt,receiptId:receipt.id,replayed,
+          ...(wallet?{boxCrystals:wallet}:{}),...(gift?{gift}:{}),...(receiver?{recipientProfile:receiver}:{}),
+          message:gift?'礼物已经送出':'商品已放入家具仓库'};
+      }
+      const old=one('SELECT request_hash,receipt FROM home_furniture_orders WHERE account=? AND request_id=?',account,requestId);
+      if(old){
+        if(old.request_hash!==hash)fail(409,'HOME_ORDER_CONFLICT','该编号已经用于另一笔订单');
+        return response(JSON.parse(old.receipt),null,currency==='crystals'?getBoxCrystals(account).boxCrystals:null,true);
+      }
+      const item=catalog.get(itemId);
+      if(!item)fail(404,'FURNITURE_NOT_FOUND','家具不存在');
+      if(currency!==(item.currency||'coins')||price!==item.price)
+        fail(409,'HOME_PRICE_CHANGED','商品价格已变化，请重新打开商店');
+      const cost=item.price*quantity;
+      if(!Number.isSafeInteger(cost)||cost<=0)fail(409,'INVALID_HOME_PRICE','商品价格无效');
+      if(currency==='crystals'&&(quantity!==1||!purchaseBoxCrystalItem||!getBoxCrystals))
+        fail(400,'INVALID_PREMIUM_FURNITURE','盒晶家具每次购买一件，请重新确认');
+      if(gifting){
+        if(!resolveVisit)fail(403,'VISIT_FORBIDDEN','请先和对方成为好友');
+        resolveVisit(account,recipient,'home');
+      }
+      const receiver=gifting?requireProfile(recipient):null,stock=(receiver||profile).inventory.furniture;
+      if(stock.length+quantity>LIFE_RULES.maxFurniture)
+        fail(409,gifting?'RECIPIENT_CAPACITY':'FURNITURE_CAPACITY',gifting?'对方的家具仓库已满':'家具仓库已满');
+
+      let id,wallet;
+      if(currency==='crystals'){
+        const sku={id:'home-'+item.id,name:item.name,currency,price:item.price,purchasable:true};
+        const paid=purchaseBoxCrystalItem(account,{requestId,itemId:sku.id,currency,price},{
+          resolveItem:()=>sku,grantItem:()=>{} // grant below in the same transaction, possibly to a friend
+        });
+        if(paid.replayed)fail(409,'HOME_ORDER_CONFLICT','请检查上一笔订单记录');
+        id=paid.receipt.id;wallet=paid.boxCrystals;
+      }else{
+        if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');
+        profile.coins-=cost;id=randomUUID();
+      }
+      for(let i=0;i<quantity;i++)stock.push([item.id,item.name,0,'Infinity']);
+      const receipt={id,requestId,itemId,quantity,price,currency,cost,purchasedAt:time};
+      if(gifting){
+        receipt.giftId=randomUUID();receipt.recipient=recipient;
+        run('INSERT INTO home_gifts VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',receipt.giftId,account,recipient,
+          profile.name,receiver.name,item.id,item.name,quantity,message,time);
+        persist(receiver);
+      }else{
+        missionHooks?.homePurchased?.(profile,{itemId,quantity,receiptId:id});
+      }
+      persist(profile);
+      run('INSERT INTO home_furniture_orders VALUES(?,?,?,?)',account,requestId,hash,JSON.stringify(receipt));
+      return response(receipt,receiver,wallet);
+    });
+  };
+}

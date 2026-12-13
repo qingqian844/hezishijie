@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>橡皮椅子</title>
+<defs>
+<linearGradient id="rose" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffdfde"/><stop offset="33%" stop-color="#ff9cbb"/><stop offset="67%" stop-color="#f6568d"/><stop offset="100%" stop-color="#b83169"/></linearGradient>
+<linearGradient id="aqua" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d9ffff"/><stop offset="33%" stop-color="#51eae2"/><stop offset="67%" stop-color="#1ac8d5"/><stop offset="100%" stop-color="#206ea6"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="59" cy="98" rx="47" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M14 48L49 27Q56 21 67 24L101 33Q111 35 111 47V67L71 100L13 84Q9 69 14 48Z" fill="url(#rose)" stroke="#503039" stroke-width="2.35"/>
+<path d="M16 51L55 27Q60 24 67 27L100 35L64 63Z" fill="#ffdddf" stroke="none" stroke-width="2.35"/>
+<path d="M12 48L47 26Q56 21 66 23L87 29L52 56L50 96L12 85Z" fill="url(#aqua)" stroke="#503039" stroke-width="2.35"/>
+<path d="M13 48L51 56L87 29L57 23Q50 23 42 28Z" fill="#72eff7" stroke="#503039" stroke-width="2.35"/>
+<path d="M65 90L64 69Q64 62 70 58L102 38" fill="none" stroke="#fffcef" stroke-width="3"/>
+<path d="M20 73L20 62M27 77V61M34 78V68" fill="none" stroke="#a8fcff" stroke-width="3"/>
+</g>
+</svg>

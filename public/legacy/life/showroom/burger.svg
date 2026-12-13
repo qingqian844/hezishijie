@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>汉堡坐垫</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="tangerine" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffcc66"/><stop offset="33%" stop-color="#ff9e1b"/><stop offset="67%" stop-color="#ff5d17"/><stop offset="100%" stop-color="#ad3920"/></linearGradient>
+<linearGradient id="ruby" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffae94"/><stop offset="33%" stop-color="#ff554c"/><stop offset="67%" stop-color="#f11921"/><stop offset="100%" stop-color="#a41434"/></linearGradient>
+<linearGradient id="leaf" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#e6fe84"/><stop offset="33%" stop-color="#94ed38"/><stop offset="67%" stop-color="#40b340"/><stop offset="100%" stop-color="#2e7b43"/></linearGradient>
+<linearGradient id="cocoa" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d48a5d"/><stop offset="33%" stop-color="#85423b"/><stop offset="67%" stop-color="#51273c"/><stop offset="100%" stop-color="#331733"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="102" rx="38" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M17 68Q5 100 62 104Q105 101 103 70Z" fill="url(#tangerine)" stroke="#503039" stroke-width="2.35"/>
+<path d="M15 62Q-4 72 17 78Q14 88 30 84Q42 98 57 88Q71 102 83 85Q113 92 102 73Q119 66 102 59Z" fill="url(#leaf)" stroke="#2d651f" stroke-width="2.35"/>
+<ellipse cx="60" cy="64" rx="47" ry="16" fill="url(#cocoa)" stroke="#503039" stroke-width="2.2"/>
+<path d="M14 53L21 66L41 66L60 81L77 63L92 69L105 55Z" fill="url(#lemon)" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="59" cy="55" rx="48" ry="15" fill="url(#ruby)" stroke="#503039" stroke-width="2.2"/>
+<path d="M13 48C20 9 101 9 107 48Q110 60 80 61Q15 69 13 48Z" fill="url(#tangerine)" stroke="#503039" stroke-width="2.35"/>
+<g transform="rotate(-33 28 37)">
+<ellipse cx="28" cy="37" rx="3.5" ry="1.6" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(22 36 42)">
+<ellipse cx="36" cy="42" rx="3.5" ry="1.6" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(-33 44 47)">
+<ellipse cx="44" cy="47" rx="3.5" ry="1.6" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(22 52 37)">
+<ellipse cx="52" cy="37" rx="3.5" ry="1.6" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(-33 60 42)">
+<ellipse cx="60" cy="42" rx="3.5" ry="1.6" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(22 68 47)">
+<ellipse cx="68" cy="47" rx="3.5" ry="1.6" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(-33 76 37)">
+<ellipse cx="76" cy="37" rx="3.5" ry="1.6" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(22 84 42)">
+<ellipse cx="84" cy="42" rx="3.5" ry="1.6" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(-33 92 47)">
+<ellipse cx="92" cy="47" rx="3.5" ry="1.6" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(-24 46 29)">
+<ellipse cx="46" cy="29" rx="7" ry="3.9200000000000004" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</svg>

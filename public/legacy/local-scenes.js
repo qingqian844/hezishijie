@@ -198,7 +198,13 @@
     return /^shichang\d{2}$/.test(id)?'/map/fleaZone.jpg':({'10':'/map/restored/dream-world-native-v1.jpg',home:'/map/restored/home-yard-flower-clean-v1.png',garage:'/map/restored/garage-v3.png',farm:'/map/restored/farm-video-v3.png',spiritRoom:'/map/restored/spiritRoom-video-v3.png',tower1F:'/map/restored/tower1F-v2.png',ranch:'/map/restored/ranch-oath-clean-v1.png',meditationRoom:'/map/restored/meditation-room-clean-v1.png'})[id]||'/map/'+id+'.jpg';
   }
   const themeArt=new Set(['/map/restored/home-summer-starry-v1.png',
-    '/legacy/UI/music-week/spring.svg','/legacy/UI/music-week/ocean.svg','/legacy/UI/music-week/paradise.svg']);
+    '/legacy/UI/music-week/spring.svg','/legacy/UI/music-week/ocean.svg','/legacy/UI/music-week/paradise.svg',
+    '/legacy/UI/music-week/rainbow.svg',
+    '/legacy/UI/music-week/garden.svg',
+    '/legacy/UI/music-week/magic.svg',
+    '/legacy/UI/music-week/orchard.svg',
+    '/legacy/UI/music-week/forest.svg',
+    '/legacy/UI/music-week/ice.svg']);
   function refreshHomeTheme() {
     const pic=get('mapPic');
     if(!pic||!SCENES[current]||!['mushroom1','garden1','bear1','strawberry1'].includes(current))return;

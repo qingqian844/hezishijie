@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {DatabaseSync} from 'node:sqlite';
-import {mkdtempSync,mkdirSync,rmSync,readFileSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,rmSync,readFileSync,existsSync} from 'node:fs';
 import {join,resolve,sep} from 'node:path';
 import {createHash} from 'node:crypto';
 import {createStore} from '../server/store.mjs';
@@ -82,7 +82,15 @@ test('reindeer bed survives placement, mirror, storing, gifting, inbox read and 
 });
 
 test('generated reindeer art is frozen as an exact alpha PNG copy, separate from the original reference frames',()=>{
-  const root=resolve('.'),manifest=JSON.parse(readFileSync(join(root,'art-source/home-reindeer/provenance.json'),'utf8'));
+  const root=resolve('.'),archive=join(root,'art-source/home-reindeer/provenance.json');
+  const asset='public'+FURNITURE.find(row=>row.id===bed).image;
+  const png=readFileSync(join(root,asset));
+  assert.equal(asset,'public/legacy/life/reindeer-bed-v1.png');
+  assert.equal(createHash('sha256').update(png).digest('hex'),'32e90ec27789a1e2e7df9bbdee475a2a2f0706d056331d39873b589d180d0c7b');
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[25]],[1254,1254,6]);
+  // The archive is intentionally not part of the distributed game.
+  if(!existsSync(archive))return;
+  const manifest=JSON.parse(readFileSync(archive,'utf8'));
   const sha=path=>createHash('sha256').update(readFileSync(join(root,path))).digest('hex');
   assert.equal(manifest.originalArtRecovered,false);assert.equal(manifest.mode,'built-in image_gen');assert.deepEqual(manifest.asset.dimensions,[1254,1254]);assert.deepEqual(manifest.asset.alphaExtrema,[0,255]);
   assert.equal(sha(manifest.asset.path),manifest.asset.sha256);assert.equal(sha(manifest.generated.path),manifest.asset.sha256);

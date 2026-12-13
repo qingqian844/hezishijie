@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>黄小丫马桶</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="tangerine" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffcc66"/><stop offset="33%" stop-color="#ff9e1b"/><stop offset="67%" stop-color="#ff5d17"/><stop offset="100%" stop-color="#ad3920"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#d2d5df"/><stop offset="67%" stop-color="#a6a9c1"/><stop offset="100%" stop-color="#777692"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="103" rx="40" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M38 72L45 78L39 100L42 104L22 104L30 99Z" fill="url(#tangerine)" stroke="#503039" stroke-width="2.35"/>
+<path d="M32 97L34 89" fill="none" stroke="#ffd029" stroke-width="2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M38 72L45 78L39 100L42 104L22 104L30 99Z" fill="url(#tangerine)" stroke="#503039" stroke-width="2.35"/>
+<path d="M32 97L34 89" fill="none" stroke="#ffd029" stroke-width="2"/>
+</g>
+<ellipse cx="60" cy="42" rx="24" ry="25" fill="url(#lemon)" stroke="#503039" stroke-width="2.2"/>
+<path d="M54 17Q44 7 58 11Q71 11 67 16" fill="#ffbb24" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="50" cy="39" rx="3" ry="3" fill="#322439" stroke="none" stroke-width="2.2"/>
+<ellipse cx="44" cy="45" rx="4" ry="2.5" fill="#f49151" stroke="none" stroke-width="2.2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<ellipse cx="50" cy="39" rx="3" ry="3" fill="#322439" stroke="none" stroke-width="2.2"/>
+<ellipse cx="44" cy="45" rx="4" ry="2.5" fill="#f49151" stroke="none" stroke-width="2.2"/>
+</g>
+<path d="M49 47Q58 40 71 47Q62 57 49 47Z" fill="url(#tangerine)" stroke="#503039" stroke-width="2.35"/>
+<path d="M33 67Q33 95 59 95Q86 95 87 67Z" fill="url(#lemon)" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="60" cy="64" rx="28" ry="13" fill="#fffcef" stroke="#503039" stroke-width="2.2"/>
+<ellipse cx="60" cy="64" rx="19" ry="7" fill="url(#stone)" stroke="#a39c9e" stroke-width="1.5"/>
+<g transform="rotate(-24 49 27)">
+<ellipse cx="49" cy="27" rx="5" ry="2.8000000000000003" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</svg>

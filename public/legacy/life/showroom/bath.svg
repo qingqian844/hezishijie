@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<title>黄小丫浴缸</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="tangerine" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffcc66"/><stop offset="33%" stop-color="#ff9e1b"/><stop offset="67%" stop-color="#ff5d17"/><stop offset="100%" stop-color="#ad3920"/></linearGradient>
+<linearGradient id="ruby" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffae94"/><stop offset="33%" stop-color="#ff554c"/><stop offset="67%" stop-color="#f11921"/><stop offset="100%" stop-color="#a41434"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#d2d5df"/><stop offset="67%" stop-color="#a6a9c1"/><stop offset="100%" stop-color="#777692"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#a2f4ff"/><stop offset="33%" stop-color="#44b5fa"/><stop offset="67%" stop-color="#3764c2"/><stop offset="100%" stop-color="#454495"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="104" rx="48" ry="6" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M38 72L45 78L39 100L42 104L22 104L30 99Z" fill="url(#tangerine)" stroke="#503039" stroke-width="2.35"/>
+<path d="M32 97L34 89" fill="none" stroke="#ffd029" stroke-width="2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M38 72L45 78L39 100L42 104L22 104L30 99Z" fill="url(#tangerine)" stroke="#503039" stroke-width="2.35"/>
+<path d="M32 97L34 89" fill="none" stroke="#ffd029" stroke-width="2"/>
+</g>
+<path d="M21 55L21 24Q21 9 40 16L41 24" fill="none" stroke="#554149" stroke-width="8.5"/>
+<path d="M21 55L21 24Q21 9 40 16L41 24" fill="none" stroke="#9f9eae" stroke-width="5"/>
+<path d="M31 26Q39 15 45 19L52 26Z" fill="url(#stone)" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="42" cy="27" rx="10" ry="4" fill="url(#glass)" stroke="#503039" stroke-width="2.2"/>
+<path d="M10 61C18 112 103 112 110 61Z" fill="url(#lemon)" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="60" cy="58" rx="52" ry="20" fill="#fffcef" stroke="#503039" stroke-width="2.2"/>
+<ellipse cx="60" cy="58" rx="44" ry="14" fill="url(#stone)" stroke="#9e947f" stroke-width="1.6"/>
+<path d="M23 54Q38 43 87 50M35 87L53 91" fill="none" stroke="#fffcef" stroke-width="3.2"/>
+<ellipse cx="27" cy="43" rx="6" ry="4" fill="url(#ruby)" stroke="#503039" stroke-width="2.2"/>
+<ellipse cx="38" cy="41" rx="5" ry="3.5" fill="url(#glass)" stroke="#503039" stroke-width="2.2"/>
+<ellipse cx="86" cy="54" rx="5" ry="5" fill="#e1f9ff" stroke="#fff" stroke-width="2.2"/>
+<g transform="translate(98 45) scale(0.8)">
+<path d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12Z" fill="#fff9cf" stroke="none" stroke-width="2.35"/>
+</g>
+</g>
+</svg>

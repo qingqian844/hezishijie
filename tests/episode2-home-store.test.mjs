@@ -19,7 +19,7 @@ const sourceItems=[
   ['14336','绿叶子',5],
   ['14334','苹果',10]
 ];
-const previews=['14398','14397','14379','14343','14333','preview-egg'];
+const previews=['14353','14307','14309','14375','14374','14343','14333','preview-egg'];
 async function fixture(t){let account=4632100;const store=createStore({filename:':memory:',accountNumber:()=>String(++account),now:()=>2000000000000});t.after(()=>store.close());const passwordHash=await hashPassword('episode2-home-test-12345');const user=name=>store.createUser({name,passwordHash});return {store,user};}
 
 test('new ordinary coins SKUs have exact recovered XML identity and price; preview rows never enter the buy catalog',()=>{

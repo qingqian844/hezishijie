@@ -14,7 +14,13 @@ export const HOME_THEMES = Object.freeze([
   ...[
     ['spring','春意浓浓','coins',1000,{renewPrice:720}],
     ['ocean','蓝色海洋','coins',900,{renewPrice:720}],
-    ['paradise','音乐天堂','crystals',191,{originalPrice:239,discountLabel:'8折'}]
+    ['paradise','音乐天堂','crystals',191,{originalPrice:239,discountLabel:'8折'}],
+    ['rainbow','彩虹天堂','crystals',239,{}],
+    ['garden','芳芳花园','crystals',239,{}],
+    ['magic','魔力森林','crystals',239,{}],
+    ['orchard','欢乐蘑菇园','crystals',239,{}],
+    ['forest','森林教室','crystals',239,{}],
+    ['ice','冰冰凉世界','crystals',179,{}]
   ].map(([key,name,currency,price,detail])=>{
     const image='/legacy/UI/music-week/'+key+'.svg';
     return Object.freeze({
