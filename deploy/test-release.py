@@ -150,6 +150,10 @@ class Fixture(unittest.TestCase):
         def drain(*args):
             events.append("drain")
             return "a" * 32
+        def live_health(settings, path):
+            self.assertEqual(path, "/api/health")
+            events.append("health")
+            return {"ok": True, "drawguess": {"protocol": 1, "busy": 0}}
         def database(container_id, mode, *args):
             events.append(mode)
             if mode == "backup":
@@ -163,7 +167,7 @@ class Fixture(unittest.TestCase):
         with contextlib.ExitStack() as stack:
             for name, value in {"exclusive": lambda root: contextlib.nullcontext(), "container": lambda *args: info,
                 "check_identity": lambda *args: None, "ensure_volume": lambda *args: None,
-                "build_image": build, "drain_to_idle": drain, "db_command": database,
+                "build_image": build, "drain_to_idle": drain, "db_command": database, "http_json": live_health,
                 "compose": compose, "health_version": lambda *args, **kwargs: {"fixture": True}}.items():
                 stack.enter_context(mock.patch.object(release, name, value))
             yield
@@ -186,7 +190,8 @@ class Fixture(unittest.TestCase):
         events = []
         with self.fake_host(events, compose_failure=True), self.assertRaisesRegex(release.ReleaseError, "fixture compose"):
             release.apply(argparse.Namespace(root=str(runtime), release=str(second), wait_idle=0))
-        self.assertEqual(events, ["build", "drain", "backup", "assert-idle", "drain", "status", "assert-idle", "compose"])
+        self.assertEqual(events, ["build", "drain", "health", "status", "backup", "assert-idle",
+                                  "drain", "health", "status", "assert-idle", "compose"])
         self.assertNotIn("clear-drain", events)
         self.assertTrue(release.read_json(runtime / "state/failure.json")["containerRecreated"])
         self.assertEqual(release.read_json(runtime / "state/current.json")["id"], "r1")
