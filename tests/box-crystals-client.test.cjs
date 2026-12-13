@@ -4,7 +4,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const {dom,clone,settle}=require('./helpers/tower-client-fixture.cjs');
 const runtimePath=path.join(__dirname,'../public/legacy/local-box-crystals.js');
-const RULES={initialBalance:0,coinsPerCrystal:100,towerSkipCost:2,singlePlayerOnly:true};
+const RULES={initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true};
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 
 function setup({secureRandomOnly=false,nonceUnavailable=false,profilePatch={}}={}){
@@ -51,8 +51,8 @@ async function submit(e,quantity='1'){
 // DTO projected by server/box-crystal-store.mjs exchangeReceipt. A replay's
 // current wallet can be newer than this original immutable receipt.
 function exchangeAck(e,req,{before=0,quantity=req.body.quantity,balance=before+quantity,revision=1,profilePatch={},replayed=false}={}){
- const value=packet(e,balance,revision,{coins:e.profile.coins-quantity*100,revision:e.profile.revision+1,...profilePatch});
- value.receipt={id:'7a12316e-9fce-4b66-87a5-ef274e5dca00',requestId:req.body.requestId,kind:'exchange',quantity,coinsSpent:quantity*100,crystalsAdded:quantity,balanceBefore:before,balanceAfter:before+quantity,walletRevision:revision,createdAt:100000};
+ const value=packet(e,balance,revision,{coins:e.profile.coins-quantity*1000,revision:e.profile.revision+1,...profilePatch});
+ value.receipt={id:'7a12316e-9fce-4b66-87a5-ef274e5dca00',requestId:req.body.requestId,kind:'exchange',quantity,coinsPerCrystal:1000,coinsSpent:quantity*1000,crystalsAdded:quantity,balanceBefore:before,balanceAfter:before+quantity,walletRevision:revision,createdAt:100000};
  if(replayed)value.replayed=true;return value;
 }
 function assertUnchanged(e,profile,balance){assert.deepEqual(e.profile,profile);assert.equal(e.api.snapshot?.balance??null,balance);}
@@ -83,11 +83,11 @@ test('accept validates the wallet and any profile before either authority can ch
 
 test('a safe snapshot resists caller mutation and older wallet revisions cannot overwrite it',()=>{
  const e=setup(),scope=e.api.capture();e.api.accept(packet(e,4,4),scope);assert.equal(e.api.snapshot.balance,4);const snapshot=e.api.snapshot;try{snapshot.balance=999;snapshot.rules.coinsPerCrystal=1;}catch(_){}
- assert.equal(e.api.snapshot.balance,4);assert.equal(e.api.snapshot.rules.coinsPerCrystal,100);const adopted=e.adoptions.length;e.api.accept(packet(e,3,3,{coins:1,revision:99}),scope);assert.equal(e.api.snapshot.balance,4);assert.equal(e.adoptions.length,adopted,'stale wallet must not smuggle a profile update');
+ assert.equal(e.api.snapshot.balance,4);assert.equal(e.api.snapshot.rules.coinsPerCrystal,1000);const adopted=e.adoptions.length;e.api.accept(packet(e,3,3,{coins:1,revision:99}),scope);assert.equal(e.api.snapshot.balance,4);assert.equal(e.adoptions.length,adopted,'stale wallet must not smuggle a profile update');
 });
 
 test('opening and closing only quote the fixed exchange price and never submit payment',async()=>{
- const e=await ready(),before=clone(e.profile);assert.equal(String(e.get('.bc-quantity').value),'1');assert.match(e.get('.bc-cost').textContent,/100/);assert.equal(writes(e).length,0);
+ const e=await ready(),before=clone(e.profile);assert.equal(String(e.get('.bc-quantity').value),'1');assert.match(e.get('.bc-cost').textContent,/1000/);assert.equal(writes(e).length,0);
  e.get('.bc-close').click();assert.equal(e.get('.bc-modal'),null);assert.equal(writes(e).length,0);assert.deepEqual(e.profile,before);
  e.api.open();await settle();e.context.emit('keydown',{key:'Escape'});assert.equal(e.get('.bc-modal'),null);assert.equal(writes(e).length,0);assert.deepEqual(e.profile,before);
 });
@@ -97,26 +97,26 @@ test('zero, fractional, negative, unsafe and blank quantities cannot create an e
  assert.equal(writes(e).length,0);assert.deepEqual(e.profile,before);assert.equal(e.api.snapshot.balance,0);
 });
 
-test('exchange is single flight, uses only quantity and a canonical nonce, and waits for server authority',async()=>{
- const e=await ready(),before=clone(e.profile),request=await submit(e,'3');assert.ok(request);assert.equal(request.url,'/api/box-crystals/exchange');assert.equal(request.options.adoptProfile,false);assert.deepEqual(Object.keys(request.body).sort(),['quantity','requestId']);assert.equal(request.body.quantity,3);assert.match(request.body.requestId,UUID);
+test('exchange is single flight, includes the fixed server quote, quantity and a canonical nonce, and waits for server authority',async()=>{
+ const e=await ready(),before=clone(e.profile),request=await submit(e,'3');assert.ok(request);assert.equal(request.url,'/api/box-crystals/exchange');assert.equal(request.options.adoptProfile,false);assert.deepEqual(Object.keys(request.body).sort(),['coinsPerCrystal','quantity','requestId']);assert.equal(request.body.coinsPerCrystal,1000);assert.equal(request.body.quantity,3);assert.match(request.body.requestId,UUID);
  e.get('.bc-submit').click();e.get('.bc-submit').emit('click');await settle();assert.equal(writes(e).length,1);assertUnchanged(e,before,0);assert.equal(e.get('.bc-submit').disabled,true);assert.equal(e.adoptions.length,1,'only the initial GET profile has been accepted');
- e.ack(request,exchangeAck(e,request));await settle();assert.equal(e.api.snapshot.balance,3);assert.equal(e.profile.coins,2700);assert.equal(e.profile.bankCoins,900);assert.equal(e.profile.magicCrystals,99999);assert.equal(e.adoptions.length,2);assert.equal(e.saveAccess,0);
+ e.ack(request,exchangeAck(e,request));await settle();assert.equal(e.api.snapshot.balance,3);assert.equal(e.profile.coins,0);assert.equal(e.profile.bankCoins,900);assert.equal(e.profile.magicCrystals,99999);assert.equal(e.adoptions.length,2);assert.equal(e.saveAccess,0);
 });
 
 test('an unknown exchange keeps the exact nonce and quantity through edit, refresh and retry',async()=>{
  const e=await ready(),before=clone(e.profile),first=await submit(e,'2'),body=clone(first.body);e.reject(first,Error('响应丢失，结果未知'));await settle();assertUnchanged(e,before,0);assert.ok(e.get('.bc-retry'));
  await submit(e,'9');assert.equal(writes(e).length,1,'editing quantity cannot start another payment while a result is unknown');
  e.get('.bc-refresh').click();await settle();acknowledgeReads(e,packet(e));await settle();assert.equal(writes(e).length,1);e.get('.bc-retry').click();e.get('.bc-retry').click();await settle();assert.equal(writes(e).length,2);const retry=writes(e).at(-1);assert.deepEqual(retry.body,body);assert.equal(retry.options.adoptProfile,false);assertUnchanged(e,before,0);
- e.ack(retry,exchangeAck(e,retry,{replayed:true}));await settle();assert.equal(e.profile.coins,2800);assert.equal(e.api.snapshot.balance,2);
+ e.ack(retry,exchangeAck(e,retry,{replayed:true}));await settle();assert.equal(e.profile.coins,1000);assert.equal(e.api.snapshot.balance,2);
 });
 
 test('closing and reopening an unknown exchange retains the original request rather than creating another',async()=>{
  const e=await ready(),first=await submit(e,'2'),body=clone(first.body);e.reject(first,Error('结果未知'));await settle();e.api.close();assert.equal(e.get('.bc-modal'),null);e.api.open();await settle();acknowledgeReads(e,packet(e));await settle();assert.ok(e.get('.bc-retry'),'an unresolved payment must remain recoverable after reopening');
- await submit(e,'5');assert.equal(writes(e).length,1);e.get('.bc-retry').click();await settle();assert.equal(writes(e).length,2);assert.deepEqual(writes(e).at(-1).body,body);e.ack(writes(e).at(-1),exchangeAck(e,writes(e).at(-1),{replayed:true}));await settle();assert.equal(e.profile.coins,2800);
+ await submit(e,'5');assert.equal(writes(e).length,1);e.get('.bc-retry').click();await settle();assert.equal(writes(e).length,2);assert.deepEqual(writes(e).at(-1).body,body);e.ack(writes(e).at(-1),exchangeAck(e,writes(e).at(-1),{replayed:true}));await settle();assert.equal(e.profile.coins,1000);
 });
 
 test('a replay accepts current wallet authority even when the original receipt has an older wallet revision',async()=>{
- const e=await ready(),first=await submit(e,'2');e.reject(first,Error('结果未知'));await settle();e.get('.bc-retry').click();await settle();const retry=writes(e).at(-1),value=exchangeAck(e,retry,{replayed:true});value.boxCrystals=wallet(7,6);value.profile.coins=2800;e.ack(retry,value);await settle();assert.equal(e.api.snapshot.balance,7);assert.equal(e.api.snapshot.revision,6);assert.equal(e.profile.coins,2800);
+ const e=await ready(),first=await submit(e,'2');e.reject(first,Error('结果未知'));await settle();e.get('.bc-retry').click();await settle();const retry=writes(e).at(-1),value=exchangeAck(e,retry,{replayed:true});value.boxCrystals=wallet(7,6);value.profile.coins=1000;e.ack(retry,value);await settle();assert.equal(e.api.snapshot.balance,7);assert.equal(e.api.snapshot.revision,6);assert.equal(e.profile.coins,1000);
 });
 
 test('missing or mismatched exchange receipts cannot commit a wallet or profile',async()=>{

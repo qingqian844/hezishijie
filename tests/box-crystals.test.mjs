@@ -6,8 +6,8 @@ import {createBoxCrystalStore} from '../server/box-crystal-store.mjs';
 
 const A='7121526',B='6597355',MAX=1_000_000_000;
 const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
-const rules={initialBalance:0,coinsPerCrystal:100,towerSkipCost:2,singlePlayerOnly:true};
-function fixture(t,{coins=3000}={}){
+const rules={initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true};
+function fixture(t,{coins=30000}={}){
  const db=new DatabaseSync(':memory:');
  db.exec(`PRAGMA foreign_keys=ON; CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL CHECK(json_valid(profile))) STRICT;`);
  const one=(sql,...args)=>db.prepare(sql).get(...args),run=(sql,...args)=>db.prepare(sql).run(...args);
@@ -32,49 +32,49 @@ test('missing wallets read as zero without writes, profile migration or cross-cu
  assert.throws(()=>f.store.getBoxCrystals(7121526),{code:'INVALID_ACCOUNT'});
 });
 
-test('exchange atomically debits exactly100 coins per crystal, writes a permanent typed receipt and isolates B',t=>{
+test('exchange atomically debits exactly 1000 coins per crystal, writes a permanent typed receipt and isolates B',t=>{
  const f=fixture(t),beforeA=f.requireProfile(A),beforeB=f.requireProfile(B);
- const result=f.store.exchangeBoxCrystals(A,{requestId:uuid(1),quantity:3});
- assert.deepEqual(result.boxCrystals,{balance:3,revision:1,rules});assert.equal(result.profile.coins,2700);assert.equal(result.profile.revision,1);
+ const result=f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(1),quantity:3});
+ assert.deepEqual(result.boxCrystals,{balance:3,revision:1,rules});assert.equal(result.profile.coins,27000);assert.equal(result.profile.revision,1);
  assert.deepEqual({...result.profile,coins:beforeA.coins,revision:beforeA.revision},beforeA);assert.deepEqual(f.requireProfile(B),beforeB);
- assert.deepEqual(result.receipt,{id:result.receipt.id,requestId:uuid(1),kind:'exchange',quantity:3,coinsSpent:300,crystalsAdded:3,balanceBefore:0,balanceAfter:3,walletRevision:1,createdAt:2000000000000});
+ assert.deepEqual(result.receipt,{id:result.receipt.id,requestId:uuid(1),kind:'exchange',quantity:3,coinsPerCrystal:1000,coinsSpent:3000,crystalsAdded:3,balanceBefore:0,balanceAfter:3,walletRevision:1,createdAt:2000000000000});
  assert.match(result.receipt.id,/^[a-f0-9-]{36}$/);assert.equal(f.snapshot().exchanges.length,1);assert.equal(f.snapshot().spends.length,0);assert.equal(f.snapshot().wallets.length,1);
 });
 
 test('exchange replay survives reconstruction and returns current balances with the unchanged original receipt',t=>{
- const f=fixture(t),first=f.store.exchangeBoxCrystals(A,{requestId:uuid(2),quantity:4});
+ const f=fixture(t),first=f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(2),quantity:4});
  f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(102),requestId:uuid(3)});
  f.setTime(2000000001000);const before=f.snapshot(),reopened=createBoxCrystalStore(f.dependencies);
- const replay=reopened.exchangeBoxCrystals(A,{requestId:uuid(2).toUpperCase(),quantity:4});
- assert.equal(replay.replayed,true);assert.deepEqual(replay.receipt,first.receipt);assert.equal(replay.boxCrystals.balance,2);assert.equal(replay.boxCrystals.revision,2);assert.equal(replay.profile.coins,2600);assert.deepEqual(f.snapshot(),before);
- assert.throws(()=>reopened.exchangeBoxCrystals(A,{requestId:uuid(2),quantity:1}),{status:409,code:'BOX_CRYSTAL_REQUEST_REUSED'});assert.deepEqual(f.snapshot(),before);
+ const replay=reopened.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(2).toUpperCase(),quantity:4});
+ assert.equal(replay.replayed,true);assert.deepEqual(replay.receipt,first.receipt);assert.equal(replay.boxCrystals.balance,2);assert.equal(replay.boxCrystals.revision,2);assert.equal(replay.profile.coins,26000);assert.deepEqual(f.snapshot(),before);
+ assert.throws(()=>reopened.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(2),quantity:1}),{status:409,code:'BOX_CRYSTAL_REQUEST_REUSED'});assert.deepEqual(f.snapshot(),before);
 });
 
 test('untrusted exchange fields, invalid UUIDs and invalid quantities cannot change any balance',t=>{
  const f=fixture(t),before=f.snapshot();
  for(const input of [null,[],{}, {requestId:'x',quantity:1}, {requestId:uuid(4),quantity:0}, {requestId:uuid(4),quantity:-1}, {requestId:uuid(4),quantity:1.5}, {requestId:uuid(4),quantity:'1'}, {requestId:uuid(4),quantity:Infinity}, {requestId:uuid(4),quantity:Number.MAX_SAFE_INTEGER}])assert.throws(()=>f.store.exchangeBoxCrystals(A,input),ApiError);
- for(const extra of [{price:1},{currency:'magicCrystals'},{account:B},{balance:999},{amount:2}])assert.throws(()=>f.store.exchangeBoxCrystals(A,{requestId:uuid(4),quantity:1,...extra}),{code:'BOX_CRYSTAL_INPUT'});
+ for(const extra of [{price:1},{currency:'magicCrystals'},{account:B},{balance:999},{amount:2}])assert.throws(()=>f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(4),quantity:1,...extra}),{code:'BOX_CRYSTAL_INPUT'});
  assert.deepEqual(f.snapshot(),before);
 });
 
 test('insufficient coins and failed persistence roll back lazy wallet creation and every receipt',t=>{
  const f=fixture(t,{coins:99}),before=f.snapshot();
- assert.throws(()=>f.store.exchangeBoxCrystals(A,{requestId:uuid(5),quantity:1}),{status:409,code:'BOX_CRYSTAL_COINS_INSUFFICIENT'});assert.deepEqual(f.snapshot(),before);
- const profile=f.requireProfile(A);profile.coins=200;f.persist(profile);const funded=f.snapshot();f.failPersist(true);
- assert.throws(()=>f.store.exchangeBoxCrystals(A,{requestId:uuid(5),quantity:1}),/injected persist failure/);assert.deepEqual(f.snapshot(),funded);
- f.failPersist(false);assert.equal(f.store.exchangeBoxCrystals(A,{requestId:uuid(5),quantity:1}).boxCrystals.balance,1);
+ assert.throws(()=>f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(5),quantity:1}),{status:409,code:'BOX_CRYSTAL_COINS_INSUFFICIENT'});assert.deepEqual(f.snapshot(),before);
+ const profile=f.requireProfile(A);profile.coins=2000;f.persist(profile);const funded=f.snapshot();f.failPersist(true);
+ assert.throws(()=>f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(5),quantity:1}),/injected persist failure/);assert.deepEqual(f.snapshot(),funded);
+ f.failPersist(false);assert.equal(f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(5),quantity:1}).boxCrystals.balance,1);
 });
 
 test('an outer rollback reverses an exchange including its profile revision and permanent receipt',t=>{
  const f=fixture(t),before=f.snapshot();
- assert.throws(()=>f.transaction(()=>{f.store.exchangeBoxCrystals(A,{requestId:uuid(6),quantity:2});throw new Error('later battle/store failure');}),/later battle\/store failure/);
- assert.deepEqual(f.snapshot(),before);assert.equal(f.store.exchangeBoxCrystals(A,{requestId:uuid(6),quantity:2}).profile.coins,2800);
+ assert.throws(()=>f.transaction(()=>{f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(6),quantity:2});throw new Error('later battle/store failure');}),/later battle\/store failure/);
+ assert.deepEqual(f.snapshot(),before);assert.equal(f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(6),quantity:2}).profile.coins,28000);
 });
 
 test('trusted spending accepts only the fixed2 tower charge, preserves profile and rejects insufficient balance',t=>{
  const f=fixture(t),empty=f.snapshot();
  assert.throws(()=>f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(110),requestId:uuid(10)}),{status:409,code:'BOX_CRYSTAL_INSUFFICIENT'});assert.deepEqual(f.snapshot(),empty);
- f.store.exchangeBoxCrystals(A,{requestId:uuid(11),quantity:3});const profile=f.requireProfile(A);
+ f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(11),quantity:3});const profile=f.requireProfile(A);
  const result=f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(110),requestId:uuid(10)});
  assert.deepEqual(result.boxCrystals,{balance:1,revision:2,rules});assert.equal(Object.hasOwn(result,'profile'),false);assert.deepEqual(f.requireProfile(A),profile);
  assert.deepEqual(result.receipt,{id:result.receipt.id,requestId:uuid(10),kind:'spend',sourceKind:'kuntaTowerSkip',sourceId:uuid(110),amount:2,balanceBefore:3,balanceAfter:1,walletRevision:2,createdAt:2000000000000});
@@ -82,52 +82,52 @@ test('trusted spending accepts only the fixed2 tower charge, preserves profile a
 });
 
 test('permanent request and battle uniqueness prevent spend replay, alternate UUID and operation reuse from double debit',t=>{
- const f=fixture(t);f.store.exchangeBoxCrystals(A,{requestId:uuid(20),quantity:8});
+ const f=fixture(t);f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(20),quantity:8});
  const first=f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(120),requestId:uuid(21)}),before=f.snapshot();
  const replay=createBoxCrystalStore(f.dependencies).spendBoxCrystals({account:A,amount:2,sourceId:uuid(120),requestId:uuid(21)});
  assert.equal(replay.replayed,true);assert.deepEqual(replay.receipt,first.receipt);
  assert.throws(()=>f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(121),requestId:uuid(21)}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
  assert.throws(()=>f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(120),requestId:uuid(22)}),{code:'BOX_CRYSTAL_SOURCE_SPENT'});
  assert.throws(()=>f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(122),requestId:uuid(20)}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});
- assert.throws(()=>f.store.exchangeBoxCrystals(A,{requestId:uuid(21),quantity:1}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});assert.deepEqual(f.snapshot(),before);
+ assert.throws(()=>f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(21),quantity:1}),{code:'BOX_CRYSTAL_REQUEST_REUSED'});assert.deepEqual(f.snapshot(),before);
 });
 
 test('a failed battle transaction rolls back its spend, simulated terminal write and reward coins together',t=>{
- const f=fixture(t);f.store.exchangeBoxCrystals(A,{requestId:uuid(30),quantity:4});
+ const f=fixture(t);f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(30),quantity:4});
  f.db.exec('CREATE TABLE test_battle_results(id TEXT PRIMARY KEY,status TEXT NOT NULL) STRICT');const before=f.snapshot();
  assert.throws(()=>f.transaction(()=>{f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(130),requestId:uuid(31)});f.run('INSERT INTO test_battle_results VALUES(?,?)',uuid(130),'won');const p=f.requireProfile(A);p.coins+=25;f.persist(p);throw new Error('mission settlement failed');}),/mission settlement failed/);
  assert.deepEqual(f.snapshot(),before);assert.equal(f.one('SELECT count(*) n FROM test_battle_results').n,0);
  f.transaction(()=>{f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(130),requestId:uuid(31)});f.run('INSERT INTO test_battle_results VALUES(?,?)',uuid(130),'lost');});
- assert.equal(f.store.getBoxCrystals(A).boxCrystals.balance,2);assert.equal(f.requireProfile(A).coins,2600);assert.equal(f.one('SELECT status FROM test_battle_results').status,'lost');
+ assert.equal(f.store.getBoxCrystals(A).boxCrystals.balance,2);assert.equal(f.requireProfile(A).coins,26000);assert.equal(f.one('SELECT status FROM test_battle_results').status,'lost');
 });
 
 test('a receipt insertion failure cannot leave coins or crystals half committed',t=>{
  const f=fixture(t),before=f.snapshot();
  f.db.exec("CREATE TRIGGER test_exchange_failure BEFORE INSERT ON box_crystal_exchange_receipts BEGIN SELECT RAISE(ABORT,'injected receipt failure'); END");
- assert.throws(()=>f.store.exchangeBoxCrystals(A,{requestId:uuid(40),quantity:2}),/injected receipt failure/);assert.deepEqual(f.snapshot(),before);
- f.db.exec('DROP TRIGGER test_exchange_failure');f.store.exchangeBoxCrystals(A,{requestId:uuid(40),quantity:4});const funded=f.snapshot();
+ assert.throws(()=>f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(40),quantity:2}),/injected receipt failure/);assert.deepEqual(f.snapshot(),before);
+ f.db.exec('DROP TRIGGER test_exchange_failure');f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(40),quantity:4});const funded=f.snapshot();
  f.db.exec("CREATE TRIGGER test_spend_failure BEFORE INSERT ON box_crystal_spend_receipts BEGIN SELECT RAISE(ABORT,'injected spend receipt failure'); END");
  assert.throws(()=>f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(140),requestId:uuid(41)}),/injected spend receipt failure/);assert.deepEqual(f.snapshot(),funded);
 });
 
 test('same request and source identifiers are isolated per account, with no borrowing across accounts',t=>{
- const f=fixture(t);for(const account of [A,B])f.store.exchangeBoxCrystals(account,{requestId:uuid(50),quantity:2});
+ const f=fixture(t);for(const account of [A,B])f.store.exchangeBoxCrystals(account,{coinsPerCrystal:1000,requestId:uuid(50),quantity:2});
  f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(150),requestId:uuid(51)});assert.equal(f.store.getBoxCrystals(B).boxCrystals.balance,2);
- f.store.spendBoxCrystals({account:B,amount:2,sourceId:uuid(150),requestId:uuid(51)});assert.equal(f.snapshot().spends.length,2);assert.deepEqual([A,B].map(a=>f.requireProfile(a).coins),[2800,2800]);
+ f.store.spendBoxCrystals({account:B,amount:2,sourceId:uuid(150),requestId:uuid(51)});assert.equal(f.snapshot().spends.length,2);assert.deepEqual([A,B].map(a=>f.requireProfile(a).coins),[28000,28000]);
 });
 
 test('wallet cap, revision ceiling and invalid server time fail without a partial transaction',t=>{
- const f=fixture(t);f.store.exchangeBoxCrystals(A,{requestId:uuid(60),quantity:1});
+ const f=fixture(t);f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(60),quantity:1});
  f.run('UPDATE box_crystal_wallets SET balance=? WHERE account=?',MAX,A);let before=f.snapshot();
- assert.throws(()=>f.store.exchangeBoxCrystals(A,{requestId:uuid(61),quantity:1}),{code:'BOX_CRYSTAL_BALANCE_LIMIT'});assert.deepEqual(f.snapshot(),before);
+ assert.throws(()=>f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(61),quantity:1}),{code:'BOX_CRYSTAL_BALANCE_LIMIT'});assert.deepEqual(f.snapshot(),before);
  f.run('UPDATE box_crystal_wallets SET balance=4,revision=? WHERE account=?',Number.MAX_SAFE_INTEGER,A);before=f.snapshot();
  assert.throws(()=>f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(160),requestId:uuid(62)}),{code:'BOX_CRYSTAL_REVISION_LIMIT'});assert.deepEqual(f.snapshot(),before);
  f.run('UPDATE box_crystal_wallets SET revision=1 WHERE account=?',A);before=f.snapshot();f.setTime(-1);
- assert.throws(()=>f.store.exchangeBoxCrystals(A,{requestId:uuid(63),quantity:1}),{code:'BOX_CRYSTAL_TIME'});assert.deepEqual(f.snapshot(),before);
+ assert.throws(()=>f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(63),quantity:1}),{code:'BOX_CRYSTAL_TIME'});assert.deepEqual(f.snapshot(),before);
 });
 
 test('fixed internal spend payload validates amount, IDs and allowed keys before changing any state',t=>{
- const f=fixture(t);f.store.exchangeBoxCrystals(A,{requestId:uuid(70),quantity:10});const before=f.snapshot();
+ const f=fixture(t);f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(70),quantity:10});const before=f.snapshot();
  for(const amount of [0,1,3,-2,'2',NaN,Infinity])assert.throws(()=>f.store.spendBoxCrystals({account:A,amount,sourceId:uuid(170),requestId:uuid(71)}),{code:'BOX_CRYSTAL_SPEND_AMOUNT'});
  for(const input of [null,[],{account:A,amount:2,sourceId:'no-battle',requestId:uuid(71)},{account:A,amount:2,sourceId:uuid(170),requestId:'no-request'},{account:A,amount:2,sourceId:uuid(170),requestId:uuid(71),currency:'coins'}])assert.throws(()=>f.store.spendBoxCrystals(input),ApiError);
  assert.deepEqual(f.snapshot(),before);

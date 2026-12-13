@@ -21,7 +21,7 @@ var EPISODE2_TRANSPORTS={
 var MALL_SOURCE_DESCRIPTIONS=Object.freeze({
     '40034':'2013年“清凉夏天”交通工具设计大赛冠军。（设计者：李一凡）'
 });
-var MALL_SOURCE_HOT_ITEMS=Object.freeze({'40034':true,'40004':true,'40008':true,'aomamabanma':true,'snailcar':true});
+var MALL_SOURCE_HOT_ITEMS=Object.freeze({'40034':true,'40004':true,'40008':true,'aomamabanma':true,'snailcar':true,'10022':true,'10353':true,'10206':true,'beegift':true,'10119':true});
 var mallSourceDescriptionActive=null;
 function mallHideSourceDescription(){
     if(!mallSourceDescriptionActive)return;
@@ -31,9 +31,11 @@ function mallHideSourceDescription(){
 }
 function mallAttachSourceDescription(card,row){
     var id=String(row.id);
-    if(!Object.hasOwn(MALL_SOURCE_DESCRIPTIONS,id))return;
+    var info=Object.hasOwn(MALL_SOURCE_DESCRIPTIONS,id)?MALL_SOURCE_DESCRIPTIONS[id]:
+        (row.description||window.BoxVideoWear?.description(id)||window.CAP_PACKS?.[id]?.desc);
+    if(typeof info!=='string'||!info)return;
     var tip=document.createElement('div');tip.id='mall-source-description-'+id;tip.className='mall-source-description';tip.setAttribute('role','tooltip');tip.hidden=true;
-    tip.textContent=MALL_SOURCE_DESCRIPTIONS[id];
+    tip.textContent=info;
     card.append(tip);card.tabIndex=0;card.setAttribute('aria-describedby',tip.id);
     var buy=card.querySelector('input');if(buy)buy.setAttribute('aria-describedby',tip.id);
     var state={tip:tip,hover:false,focused:false,dismissed:false};
@@ -58,6 +60,9 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)mallH
 //帽包制的自定义帽/车图片在 wear/custom/<id>/s.png，老款仍在 wear/<id>.png
 //交通工具（type 2）和盒帽走同一套帽包渲染，所以外置包做的车也要认
 function mallImgSrc(row){
+    var video=window.BoxVideoWear?.icon(row.id);
+    if(video)return '/legacy/'+video.src;
+    if(row.id==='beegift')return 'assets/wear/custom/beegift/i.png';
     if(Object.hasOwn(EPISODE2_HATS,row.id)) return EPISODE2_HATS[row.id];
     if(Object.hasOwn(EPISODE2_TRANSPORTS,row.id)) return EPISODE2_TRANSPORTS[row.id];
     // Original numeric ID uses the preserved NW airballon image, not a new drawing.
@@ -92,7 +97,8 @@ var PV={
     '10045':{src:EPISODE2_HATS['10045'],local:true,w:96,mt:-20,ml:-23,imgStyle:'margin-top:0'},
     '10237':{src:EPISODE2_HATS['10237'],local:true,w:96,mt:-41,ml:-23,imgStyle:'margin-top:0'},
     '10022':{src:'wear/custom/10022/s.png',w:62,mt:-14,ml:-4.5,imgStyle:'margin-top:0'},
-    '10162':{src:'wear/10162.png',w:80,mt:8,ml:-14},
+    '10162':{src:'wear/custom/10162/s.png',w:80,mt:-14.186,ml:-13.397,imgStyle:'margin-top:0'},
+    'beegift':{src:'wear/custom/beegift/s.png',w:79.286,mt:-34.381,ml:-2.468,imgStyle:'margin-top:0'},
     '10114':{src:'wear/10114.png',w:70,mt:5,ml:-12},
     '10182':{src:'wear/10182.png',w:40,mt:-18,ml:6},
     'mooncake':{src:'wear/mooncake.png',w:70,h:40,mt:18,ml:-7,foot:0,body:0},
@@ -128,7 +134,7 @@ var curCat='rec',curPage=1,curPageGroup=0;
 // Group changes keep the selected product page until an actual page is chosen.
 function showMallPageGroup(group){
     mallHideSourceDescription();
-    if(curCat!=='sq'||!Number.isInteger(group)||group<0||group>1)return;
+    if(curCat==='jt'||!Number.isInteger(group)||group<0||group>1)return;
     curPageGroup=group;document.body.dataset.mallPageGroup=String(group);
     document.querySelectorAll('.mall-source-group').forEach(function(node){node.style.display=Number(node.dataset.pageGroup)===group?'block':'none';});
     var previous=document.querySelector('#mallPagePrevious'),next=document.querySelector('#mallPageNext');
@@ -139,7 +145,7 @@ function showMallPageGroup(group){
 }
 function renderMallPager(pl,pages){
     pl.empty();
-    if(curCat!=='sq'&&curCat!=='jt'){
+    if(curCat!=='sq'&&curCat!=='jt'&&pages.length<=8){
         delete document.body.dataset.mallPageGroup;
         for(var index=0;index<pages.length;index++){
             var p=pages[index],control=document.createElement('div');control.id='p'+p;control.className='mallPage'+(p===curPage?' active':'');control.textContent=String(p).padStart(2,'0');control.setAttribute('aria-label','第'+control.textContent+'页');
@@ -155,7 +161,7 @@ function renderMallPager(pl,pages){
         return;
     }
     if(curCat==='jt')delete document.body.dataset.mallPageGroup;
-    for(var group=0;group<(curCat==='sq'?2:1);group++){
+    for(var group=0;group<(curCat==='jt'?1:2);group++){
         var strip=document.createElement('div');strip.id='mallSourceGroup'+group;strip.className='mall-source-group';strip.dataset.pageGroup=String(group);
         for(var page=group*8+1;page<=group*8+8;page++){
             var known=pages.indexOf(page)>=0,button=document.createElement('button');button.type='button';
@@ -167,7 +173,7 @@ function renderMallPager(pl,pages){
         }
         pl.append(strip);
     }
-    (curCat==='sq'?['Previous','Next']:[]).forEach(function(direction){
+    (curCat!=='jt'?['Previous','Next']:[]).forEach(function(direction){
         var button=document.createElement('button');button.type='button';button.id='mallPage'+direction;button.className='mall-page-group';button.dataset.groupStep=direction==='Previous'?'-1':'1';
         button.setAttribute('aria-label',direction==='Previous'?'查看01至08页':'查看09至16页');
         var image=document.createElement('img');image.src='assets/UI/pager/caret-'+(direction==='Previous'?'back':'forward')+'-circle-outline.svg';image.alt='';image.setAttribute('aria-hidden','true');button.append(image);pl.append(button);
@@ -182,7 +188,7 @@ function renderMallPager(pl,pages){
         var summary=document.createElement('summary');summary.textContent='已有商品';menu.append(summary);
         other.forEach(function(page){var button=document.createElement('button');button.type='button';button.id='p'+page;button.className='mallPage mall-existing-page'+(page===curPage?' active':'');button.textContent='已有商品'+page.slice(5);menu.append(button);});pl.append(menu);
     }
-    if(curCat==='sq')showMallPageGroup(curPageGroup);
+    if(curCat!=='jt')showMallPageGroup(curPageGroup);
     else marker.style.display=typeof curPage==='number'?'block':'none';
 }
 function catRows(){
@@ -247,8 +253,9 @@ function mallRowsForPage(rows,page){
 }
 function mallCanPurchase(row){return !!row&&row.purchasable!==false&&(!row.currency||row.currency==='coins'||row.currency==='crystals')&&Number.isSafeInteger(row.price)&&row.price>=0;}
 function mallPreviewLabel(row){return row.previewReason==='sold-out'?'已售完':row.previewReason==='membership-unavailable'?'密使专属':'仅预览';}
-function mallCropElement(row,maxWidth,maxHeight){
-    var cfg=EPISODE2_PREVIEWS[row.id];
+function mallCropElement(row,maxWidth,maxHeight,view){
+    var video=view||window.BoxVideoWear?.icon(row.id),f=video?.frame;
+    var cfg=f?{src:'/legacy/'+video.src,sourceWidth:f.sheetWidth,sourceHeight:f.sheetHeight,x:f.x,y:f.y,width:f.width,height:f.height}:EPISODE2_PREVIEWS[row.id];
     if(!cfg)return null;
     var scale=Math.min(maxWidth/cfg.width,maxHeight/cfg.height);
     var viewport=document.createElement('span');viewport.className='mall-crop';viewport.setAttribute('role','img');viewport.setAttribute('aria-label',row.name);
@@ -261,13 +268,13 @@ function mallProductElement(row,index){
     var dl=document.createElement('dl');dl.className='mallItem'+(mallCanPurchase(row)?'':' mall-preview-only');dl.dataset.g=index;dl.dataset.itemId=row.id;
     var dt=document.createElement('dt'),crop=mallCropElement(row,60,55);
     if(crop)dt.append(crop);else{var image=document.createElement('img');image.src=mallImgSrc(row);image.alt=row.name;dt.append(image);}
-    var name=document.createElement('dd');name.textContent=row.name;
+    var name=document.createElement('dd');name.textContent=row.name;if(row.name.length>7)name.className='mall-long-name';
     var price=document.createElement('dd'),amountText=row.price==null?(row.priceLabel||'价格未确认'):String(row.price);price.className='mall-price'+(row.currency==='crystals'?' mall-price-crystals':'');price.setAttribute('aria-label',(row.currency==='crystals'?'盒晶':'盒币')+' '+amountText+(row.originalPrice?'，原价'+row.originalPrice:'')+(row.discountLabel?'，'+row.discountLabel:''));
     if(row.originalPrice){var before=document.createElement('del');before.className='mall-original-price';before.textContent=String(row.originalPrice);price.append(before);}
     var amount=document.createElement('span');amount.className='mall-current-price';amount.textContent=amountText;price.append(amount);
     if(row.currency==='crystals'){var unit=document.createElement('span');unit.className='mall-currency-name';unit.textContent='盒晶';price.append(unit);}
     if(row.discountLabel){var discount=document.createElement('span');discount.className='mall-discount';discount.textContent=row.discountLabel;price.append(discount);}
-    var buy=document.createElement('input');buy.type='button';buy.id='buy'+index;buy.dataset.g=index;buy.disabled=!mallCanPurchase(row);buy.setAttribute('aria-label',mallCanPurchase(row)?'购买 '+row.name:row.name+'：'+mallPreviewLabel(row));if(!mallCanPurchase(row))buy.value=mallPreviewLabel(row);
+    var buy=document.createElement('input');buy.type='button';buy.id='buy'+index;buy.dataset.g=index;buy.disabled=!mallCanPurchase(row);buy.setAttribute('aria-label',mallCanPurchase(row)?'购买 '+row.name:row.name+'：'+mallPreviewLabel(row));buy.value=mallCanPurchase(row)?'购买':mallPreviewLabel(row);
     dl.append(dt,name,price,buy);
     mallAttachSourceDescription(dl,row);
     if(Object.hasOwn(MALL_SOURCE_HOT_ITEMS,String(row.id))){var hot=document.createElement('span');hot.className='mall-source-hot';hot.textContent='热销';dl.append(hot);}
@@ -280,7 +287,17 @@ function mallProductElement(row,index){
 function pvShow(row){
     mallHideSourceDescription();
     $('#pvName').text(row.name);
-    if(Object.hasOwn(EPISODE2_PREVIEWS,row.id)){
+    var iconOnly=window.BoxVideoWear?.icon(row.id);
+    // Resolve the very same front frame used by the live character and backpack.
+    var registered=row.type===0?window.BoxInventory?.describeHat(row.id,0):null;
+    var fitted=registered?.seatFit||registered?.frame||registered?.cabinAttachment?registered:null;
+    $('#pvAvatar .box').css('z-index','3');
+    $('#pvWear').css('z-index','4');
+    if(iconOnly&&!iconOnly.frame){
+        var icon=document.createElement('img');icon.src='/legacy/'+iconOnly.src;icon.alt=row.name;icon.className='mall-flat-preview';
+        $('#pvAvatar').hide();$('#pvItem').empty().append(icon).show();return;
+    }
+    if(!fitted&&Object.hasOwn(EPISODE2_PREVIEWS,row.id)){
         $('#pvAvatar').hide();$('#pvItem').empty().append(mallCropElement(row,140,120)).show();return;
     }
     if(row.type===3){
@@ -293,6 +310,32 @@ function pvShow(row){
     //红框区域只有 150x140，二改再缩一档：盒帽 1.2、交通工具 1.0，别顶到白纸边
     // Larger episode 2 domes fit the existing paper without clipping their top.
     $('#pvAvatar').css('transform','scale('+(Object.hasOwn(EPISODE2_HATS,row.id)?1.05:row.type===2?1:1.2)+')');
+    if(fitted){
+        var cabin=!!fitted.cabinAttachment;
+        var naturalHeight=Math.max(fitted.height, (fitted.showFoot?68:54)-Math.min(0,fitted.top));
+        var fit=Math.min(1.16, 114/naturalHeight, 144/fitted.width);
+        $('#pvAvatar').css('transform','scale('+fit+')');
+        $('#pvAvatar .foot').css('display',fitted.showFoot?'block':'none');
+        $('#pvAvatar .box').css('visibility',fitted.showBody?'visible':'hidden');
+        var art;
+        if(fitted.frame)art=mallCropElement(row,fitted.width,fitted.height,fitted);
+        else{
+            art=document.createElement('img');art.src='/legacy/'+fitted.src;art.alt='';
+            Object.assign(art.style,{marginTop:'0',width:'100%',height:'100%',objectFit:'contain'});
+        }
+        if(fitted.mirror)art.style.transform='scaleX(-1)';
+        var wear=$('#pvWear').css({width:fitted.width+'px',height:fitted.height+'px','margin-top':fitted.top+'px',
+            'margin-left':fitted.left+'px',transform:'none'}).empty().append(art);
+        if(cabin){
+            // The face belongs between the envelope and the front of the basket.
+            $('#pvAvatar .box').css('z-index','5');
+            wear.css('z-index','auto');
+            var lip=document.createElement('img');lip.src=art.src;lip.alt='';lip.className='mall-basket-lip';
+            lip.style.clipPath='inset('+(100*fitted.cabinAttachment.frontClip[0][1])+'% 0 0)';
+            wear.append(lip);
+        }
+        return;
+    }
     var cfg=PV[row.id];
     if(!cfg&&window.CAP_PACKS&&window.CAP_PACKS[row.id]){
         //帽包/车包：摆法在 dirs[0]（南=正面）里，sfoot/sbody=0 表示把弹簧脚/盒身藏进贴图
@@ -395,7 +438,7 @@ $(function() {
     }
     function updateBuyButtons(){
         showRecent();
-        $('.mallItem input').each(function(){var row=item[Number(this.dataset.g)],known=mallCanPurchase(row),owned=BoxMallStore.owns(row);this.disabled=buying||!known||!BoxMallStore.canBuy(row);this.value=owned?'已拥有':!known?mallPreviewLabel(row):'';if(owned)this.setAttribute('aria-label',row.name+'：已拥有');});
+        $('.mallItem input').each(function(){var row=item[Number(this.dataset.g)],known=mallCanPurchase(row),owned=BoxMallStore.owns(row);this.disabled=buying||!known||!BoxMallStore.canBuy(row);this.value=owned?'已拥有':!known?mallPreviewLabel(row):'购买';this.setAttribute('aria-label',owned||!known?row.name+'：'+this.value:'购买 '+row.name);});
         var state=BoxMallStore.state,pending=state.pending,message=document.querySelector('#mallPurchaseMessage'),retry=document.querySelector('#mallPurchaseRetry'),status=document.querySelector('#mallPurchaseStatus');
         if(message)message.textContent=state.notice||(pending?'“'+pending.name+'”购买结果待确认，请重试刚才购买。':'');
         if(retry){retry.hidden=!pending;retry.disabled=buying||!!pending?.inflight;}
@@ -437,9 +480,15 @@ $(function() {
         var rows=catRows();
         var pages=mallPageKeys(rows);
         if(pages.indexOf(curPage)<0)curPage=pages[0];
-        $('#mallList .mallItem').remove();
+        $('#mallList').empty();
         var visible=mallRowsForPage(rows,curPage);
         for (let i=0;i<visible.length;i++) $('#mallList').append(mallProductElement(visible[i].row,visible[i].g));
+        // The historical JPEG contains nine printed coin icons and Buy buttons.
+        // Leave a blank paper cell over each unused slot (see 02 · 11:01).
+        for(let i=visible.length;i<9;i++){
+            var blank=document.createElement('div');blank.className='mall-empty-cell';blank.setAttribute('aria-hidden','true');
+            $('#mallList').append(blank);
+        }
         updateBuyButtons();
         renderMallPager($('#pageList'),pages);
         if(visible.length) pvShow(visible[0].row);
@@ -449,11 +498,11 @@ $(function() {
         let key=this.id.substr(1),p=/^\d+$/.test(key)?Number(key):key;
         if(!p||p===curPage||mallPageKeys(catRows()).indexOf(p)<0) return;
         curPage=p;
-        if(curCat==='sq'&&typeof p==='number')curPageGroup=Math.floor((p-1)/8);
+        if(curCat!=='jt'&&typeof p==='number')curPageGroup=Math.floor((p-1)/8);
         buildList();
     });
     $(document).on('click','.mall-page-group',function(){
-        if(curCat!=='sq'||!this.isConnected||this.disabled)return;
+        if(curCat==='jt'||!this.isConnected||this.disabled)return;
         var step=Number(this.dataset.groupStep);if(step!==-1&&step!==1)return;
         showMallPageGroup(curPageGroup+step);
         if(this.disabled){var target=document.querySelector(step===1?'#mallPagePrevious':'#mallPageNext');target?.focus?.();}

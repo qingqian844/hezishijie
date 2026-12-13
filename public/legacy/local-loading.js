@@ -10,8 +10,8 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=updated20261019','local-bootstrap.js','local-audio.js','local-mobile.js','local-loading.js','script/lib/sweetalert.js',
-    'local-scene-loading.js','local-scenes.js?v=updates20261019','local-quay.js','local-voyage.js','local-inventory.js?v=updates20261019','local-navigation.js','local-api.js',
+    'game.html','local-game.js?v=video-4','local-bootstrap.js','local-audio.js','local-mobile.js','local-loading.js','script/lib/sweetalert.js',
+    'local-scene-loading.js','local-scenes.js?v=updates20261019','local-quay.js','local-voyage.js','local-inventory.js?v=video-4','local-navigation.js','local-api.js',
     'local-avatar-geometry.js','local-avatar-actions.js','local-online.js?v=updates20261019','local-companions.js?v=episode2bagr30b','local-spirit-learning.js','local-spirit-chat.js','local-flea.js',
     'local-scene-companions.js','local-appearance.js','local-scene-decorations.js','local-travel.js','local-travel-routes.js','local-farm.js','local-farm-guide.js',
     'local-farm-delivery.js','local-farm-flip.js','local-home.js','local-missions.js','local-kunta-appearance.js','local-kunta-card.js','local-kunta-card.css',
@@ -24,10 +24,10 @@
     'local-knowledge.css','local-cinema.css','local-birth-certificate.css','local-craft.css','local-home-visitors.css','local-home.css','local-private-chat.css',
     'local-galaxy-parts.css','local-social.css','local-missions.css','local-citizen-hud.css','local-avatar-geometry.css','local-professions.css','local-dream.css',
     'local-garage-growth.css','local-garage-pk.css','local-garage-workshop.css','local-flea-market.css','local-theater.css','local-theater-avatar.css','local-handbook.css',
-    'local-mining.css','local-teams.css','local-citizen.css','css/swal-heziify.css','local-game.css','local-inventory.css','local-online.css',
+    'local-mining.css','local-teams.css','local-citizen.css','css/swal-heziify.css','local-game.css','local-inventory.css?v=video-4','local-online.css',
     'local-companions.css?v=episode2bagr30b','local-spirit-learning.css','local-spirit-chat.css','local-flea.css','local-scene-companions.css','local-appearance.css','local-scene-decorations.css',
     'local-travel.css','local-native-action.css','local-home-welcome.css','local-world-battles.css?v=updates20261019','local-updated-scenes.css?v=updates20261019','local-world-atlas.css','local-box-crystals.css',
-    'local-crystal-wearables.js?v=20261022r6','local-hat-directions.js','local-box-crystals.js','local-world-battles.js?v=updates20261019','local-world-atlas.js','local-audio-controls.js','local-music-week.css',
+    'local-crystal-wearables.js?v=video-4','local-hat-directions.js','local-box-crystals.js','local-world-battles.js?v=updates20261019','local-world-atlas.js','local-audio-controls.js','local-music-week.css',
     'local-music-week.js'
   ]);
   const episode2=local([

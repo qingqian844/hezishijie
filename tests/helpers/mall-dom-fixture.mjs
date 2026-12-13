@@ -73,6 +73,8 @@ export async function createMallFixture({catalogReady}={}){
  // Keep the existing fixture's deterministic error text for receipt tests.
  context.heziCoin.msg=errorMessage;
  vm.runInNewContext(fs.readFileSync(new URL('../../public/legacy/canvas/mall/cap-packs.js',import.meta.url),'utf8'),context,{filename:'cap-packs.js'});
+ vm.runInNewContext(fs.readFileSync(new URL('../../public/legacy/local-crystal-wearables.js',import.meta.url),'utf8'),context,{filename:'local-crystal-wearables.js'});
+ vm.runInNewContext(fs.readFileSync(new URL('../../public/legacy/local-inventory.js',import.meta.url),'utf8'),context,{filename:'local-inventory.js'});
  vm.runInNewContext(source,context,{filename:'mall.js'});await settle();
  return {context,document,purchases,dialogs,get:selector=>document.querySelector(selector),all:selector=>document.querySelectorAll(selector),card:id=>document.querySelectorAll('.mallItem').find(node=>node.dataset.itemId===id),get profile(){return profile;},openTransportSource(){document.querySelector('#tabJt').click();document.querySelector('#p1').click();}};
 }

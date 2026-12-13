@@ -16,6 +16,18 @@
  const safeIcon=src=>typeof src==='string'&&/^\/(?:legacy|map)\//.test(src)?src:'';
  function icon(row,cls){
   let src=safeIcon(row.icon);
+  // A multi-direction strip must be windowed, not scaled to show every view.
+  if(!src&&row.category==='caps'){
+   const video=root.BoxVideoWear?.icon?.(row.itemId);
+   if(video?.frame){
+    const el=node('span',cls+' flea-market-video-icon');el.setAttribute('aria-label',row.name);el.setAttribute('role','img');
+    const f=video.frame,scale=Math.max(f.width,f.height);
+    Object.assign(el.style,{backgroundImage:'url("/legacy/'+video.src+'")',backgroundRepeat:'no-repeat',
+      backgroundSize:(f.sheetWidth/scale*100)+'% '+(f.height/scale*100)+'%',
+      backgroundPosition:((scale-f.width)/(scale-f.sheetWidth)*50)+'% 50%',clipPath:'inset(0 '+(50-50*f.width/scale)+'%)'});
+    return el;
+   }
+  }
   if(!src&&['caps','transports'].includes(row.category)){const described=root.BoxInventory?.describeHat?.(row.itemId,0);if(described?.src){const local=described.src.startsWith('/')?described.src:'/legacy/'+described.src;if(safeIcon(local))src=local;}}
   if(!src&&row.category==='furniture'){
    const ids=['14017','14021','14026','14020','14039','14001'],index=ids.indexOf(row.itemId),individual={'14196':'/legacy/life/reindeer-bed-v1.png','14369':'/legacy/life/episode2/candle-floor-v1.png'},shop=['14398','14397','14396','14389','14388','14379','14369','14350','14342','14341','14347','14345','14344','14343','14340','14337','14336','14334','14333'];

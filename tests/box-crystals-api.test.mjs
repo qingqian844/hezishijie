@@ -35,12 +35,12 @@ const exchange=(api,cookie,body)=>api('/api/box-crystals/exchange',{method:'POST
 
 test('authenticated wallet absence is server zero without rows or profile migration',async t=>{
  const f=await fixture(t),a=f.x.user(),b=f.x.user(),before=f.snapshot();
- for(const account of [a,b]){const r=await f.api('/api/box-crystals',{cookie:f.session(account)});assert.equal(r.status,200);assert.deepEqual(r.data.boxCrystals,{balance:0,revision:0,rules:{initialBalance:0,coinsPerCrystal:100,towerSkipCost:2,singlePlayerOnly:true}});assert.equal(r.data.profile.account,account);}
+ for(const account of [a,b]){const r=await f.api('/api/box-crystals',{cookie:f.session(account)});assert.equal(r.status,200);assert.deepEqual(r.data.boxCrystals,{balance:0,revision:0,rules:{initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true}});assert.equal(r.data.profile.account,account);}
  assert.deepEqual(f.snapshot(),before);
 });
 
 test('wallet routes enforce authentication, origin, method and no query parameters',async t=>{
- const f=await fixture(t),a=f.x.user(),cookie=f.session(a),before=f.snapshot(),body={requestId:randomUUID(),quantity:1};
+ const f=await fixture(t),a=f.x.user(),cookie=f.session(a),before=f.snapshot(),body={requestId:randomUUID(),coinsPerCrystal:1000,quantity:1};
  assert.equal((await f.api('/api/box-crystals')).status,401);
  assert.equal((await exchange(f.api,undefined,body)).status,401);
  for(const requestOrigin of ['https://outside.invalid',null])assert.equal((await f.api('/api/box-crystals/exchange',{cookie,method:'POST',body,requestOrigin})).status,403);
@@ -51,28 +51,28 @@ test('wallet routes enforce authentication, origin, method and no query paramete
 });
 
 test('exchange charges fixed server price, separates accounts, and replays immutable receipt with fresh balances',async t=>{
- const f=await fixture(t),a=f.x.user(),b=f.x.user(),ca=f.session(a),cb=f.session(b),body={requestId:randomUUID(),quantity:2};
- const first=await exchange(f.api,ca,body);assert.equal(first.status,200);assert.equal(first.data.profile.coins,2800);assert.equal(first.data.boxCrystals.balance,2);assert.equal(first.data.receipt.coinsSpent,200);
- const next=await exchange(f.api,ca,{requestId:randomUUID(),quantity:1});assert.equal(next.status,200);
- const replay=await exchange(f.api,ca,body);assert.equal(replay.status,200);assert.equal(replay.data.replayed,true);assert.deepEqual(replay.data.receipt,first.data.receipt);assert.equal(replay.data.profile.coins,2700);assert.equal(replay.data.boxCrystals.balance,3);assert.equal(replay.data.boxCrystals.revision,2);
+ const f=await fixture(t),a=f.x.user(),b=f.x.user(),ca=f.session(a),cb=f.session(b),body={requestId:randomUUID(),coinsPerCrystal:1000,quantity:2};
+ const first=await exchange(f.api,ca,body);assert.equal(first.status,200);assert.equal(first.data.profile.coins,1000);assert.equal(first.data.boxCrystals.balance,2);assert.equal(first.data.receipt.coinsSpent,2000);
+ const next=await exchange(f.api,ca,{requestId:randomUUID(),coinsPerCrystal:1000,quantity:1});assert.equal(next.status,200);
+ const replay=await exchange(f.api,ca,body);assert.equal(replay.status,200);assert.equal(replay.data.replayed,true);assert.deepEqual(replay.data.receipt,first.data.receipt);assert.equal(replay.data.profile.coins,0);assert.equal(replay.data.boxCrystals.balance,3);assert.equal(replay.data.boxCrystals.revision,2);
  const other=await f.api('/api/box-crystals',{cookie:cb});assert.equal(other.data.boxCrystals.balance,0);assert.equal(other.data.profile.coins,3000);
  const before=f.snapshot();assert.equal((await exchange(f.api,ca,{...body,quantity:3})).status,409);assert.deepEqual(f.snapshot(),before);
 });
 
 test('forged price, target account, balances, malformed UUID and invalid quantities never write',async t=>{
- const f=await fixture(t),a=f.x.user(),cookie=f.session(a),body={requestId:randomUUID(),quantity:1},before=f.snapshot();
+ const f=await fixture(t),a=f.x.user(),cookie=f.session(a),body={requestId:randomUUID(),coinsPerCrystal:1000,quantity:1},before=f.snapshot();
  for(const invalid of [{...body,price:1},{...body,account:'9999999'},{...body,balance:999},{...body,requestId:'not-a-uuid'},...[-1,0,1.1,'2',null,10000001].map(quantity=>({...body,quantity}))]){assert.equal((await exchange(f.api,cookie,invalid)).status,400);assert.deepEqual(f.snapshot(),before);}
- assert.equal((await exchange(f.api,cookie,{requestId:randomUUID(),quantity:31})).status,409);assert.deepEqual(f.snapshot(),before);
+ assert.equal((await exchange(f.api,cookie,{requestId:randomUUID(),coinsPerCrystal:1000,quantity:31})).status,409);assert.deepEqual(f.snapshot(),before);
 });
 
 test('drain rejects exchange before any payment while authoritative balance remains readable',async t=>{
  const f=await fixture(t),a=f.x.user(),cookie=f.session(a),before=f.snapshot();f.drain(true);
- const r=await exchange(f.api,cookie,{requestId:randomUUID(),quantity:2});assert.equal(r.status,503);assert.equal(r.data.code,'DEPLOYMENT_DRAIN');assert.equal(r.retryAfter,'30');assert.deepEqual(f.snapshot(),before);
+ const r=await exchange(f.api,cookie,{requestId:randomUUID(),coinsPerCrystal:1000,quantity:2});assert.equal(r.status,503);assert.equal(r.data.code,'DEPLOYMENT_DRAIN');assert.equal(r.retryAfter,'30');assert.deepEqual(f.snapshot(),before);
  assert.equal((await f.api('/api/box-crystals',{cookie})).status,200);
 });
 
 for(const mode of ['logout','replacement'])test('streamed exchange cannot commit after original session '+mode,async t=>{
- const f=await fixture(t),a=f.x.user(),cookie=f.session(a),body={requestId:randomUUID(),quantity:2};
+ const f=await fixture(t),a=f.x.user(),cookie=f.session(a),body={requestId:randomUUID(),coinsPerCrystal:1000,quantity:2};
  const finish=await f.slow('/api/box-crystals/exchange',cookie,body);assert.equal((await f.api('/api/logout',{cookie,method:'POST',body:{}})).status,200);
  const replacement=mode==='replacement'?f.session(a):null,before=f.snapshot();
  const r=await finish();assert.equal(r.status,401);assert.equal(r.data.code,'AUTH_REQUIRED');assert.deepEqual(f.snapshot(),before);
@@ -85,8 +85,17 @@ test('HTTP paid tower uses actual wallet, completes during drain and permanently
  const start=await f.api('/api/kunta/action',{cookie,method:'POST',body:{action:'startTower',targetId:1000,requestId:randomUUID(),expectedRevision:f.x.revision(a)}});assert.equal(start.status,200);
  const battle=start.data.kunta.tower,body={action:'skipTower',requestId:randomUUID(),battleId:battle.id,targetId:1000,turn:battle.turn,expectedRevision:start.data.kunta.revision};
  const before=f.snapshot(),insufficient=await f.api('/api/kunta/action',{cookie,method:'POST',body});assert.equal(insufficient.status,409);assert.equal(insufficient.data.code,'BOX_CRYSTAL_INSUFFICIENT');assert.deepEqual(f.snapshot(),before);
- assert.equal((await exchange(f.api,cookie,{requestId:randomUUID(),quantity:2})).status,200);f.drain(true);
+ assert.equal((await exchange(f.api,cookie,{requestId:randomUUID(),coinsPerCrystal:1000,quantity:2})).status,200);f.drain(true);
  const paid=await f.api('/api/kunta/action',{cookie,method:'POST',body});assert.equal(paid.status,200);assert.equal(paid.data.kunta.tower.status,'won');assert.equal(paid.data.boxCrystals.balance,0);assert.equal(paid.data.skipPayment.receipt.amount,2);assert.equal(paid.data.kunta.tower.receipt.worldCoins,0);
  const terminal=f.snapshot(),again=await f.api('/api/kunta/action',{cookie,method:'POST',body});assert.equal(again.status,200);assert.equal(again.data.replayed,true);assert.deepEqual(again.data.skipPayment,paid.data.skipPayment);assert.deepEqual(f.snapshot(),terminal);
- assert.equal(f.x.world.getProfile(a).coins,2800);assert.equal(f.snapshot().box_crystal_spend_receipts.length,1);assert.equal(f.snapshot().yinwei_tower_completions.length,1);
+ assert.equal(f.x.world.getProfile(a).coins,1000);assert.equal(f.snapshot().box_crystal_spend_receipts.length,1);assert.equal(f.snapshot().yinwei_tower_completions.length,1);
+});
+
+test('legacy 100-coin quotes and missing quotes cannot silently charge the 1000-coin rate',async t=>{
+ const f=await fixture(t),a=f.x.user(),cookie=f.session(a),before=f.snapshot();
+ for(const price of [100,undefined]){
+   const r=await exchange(f.api,cookie,{requestId:randomUUID(),coinsPerCrystal:price,quantity:1});
+   assert.equal(r.status,409);assert.equal(r.data.code,'BOX_CRYSTAL_RATE_CHANGED');
+   assert.deepEqual(f.snapshot(),before);
+ }
 });

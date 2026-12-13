@@ -1,0 +1,193 @@
+{
+  "ledgerSha256": "7431b2c253abf35c7909b6787bf5ab128dc242ca9d4b47eabb8988f982aaf075",
+  "sourceUrl": "https://v.youku.com/v_show/id_XMTMwNjQ0NjM4OA==.html",
+  "coverage": {
+    "sourceFirstSeconds": 803.758633
+  },
+  "roleStateSequence": {
+    "visibleOrder": [
+      "一棵树",
+      "大灰狼",
+      "小红帽",
+      "大灰狼"
+    ],
+    "treeToWolf": {
+      "outerSeconds": [
+        822.527687,
+        823.18386
+      ]
+    },
+    "wolfToRed": {
+      "outerSeconds": [
+        853.948441,
+        854.628966
+      ]
+    },
+    "redToWolf": {
+      "outerSeconds": [
+        873.776017,
+        874.833777
+      ]
+    }
+  },
+  "lineTranscriptions": [
+    {
+      "id": "tree-first",
+      "normalizedReadableText": "森林里，每天都在发生着不同的故事。",
+      "firstObservedAtSeconds": 807.68769,
+      "lastObservedAtSeconds": 811.692346,
+      "onsetBoundary": {
+        "outerSeconds": [
+          806.714853,
+          807.746496
+        ]
+      },
+      "disappearanceBoundary": null,
+      "frameHashes": [
+        "4fdcd60229b44e14130c997d59f89d384522dbca013642afbdf406c432bd5cb7",
+        "ae038da15b839462cd0cf80aeba0bf683071c1e116872149b07d7e02f2539544",
+        "bcebd47c22b5db604ed3ab5fca4e67faf6b75fec35b53c6f0cc7befc22e61212"
+      ]
+    },
+    {
+      "id": "tree-second",
+      "normalizedReadableText": "我们的故事开始了",
+      "confirmedCore": "我们的故事开始了",
+      "firstObservedAtSeconds": 812.610956,
+      "lastObservedAtSeconds": 816.637727,
+      "onsetBoundary": null,
+      "disappearanceBoundary": null,
+      "frameHashes": [
+        "8c06fe1fedab9614d99f90aa0eea761ef34d497fe66c2153d891cbd8acb22aea",
+        "1b4e29b48f18c432a847410f5b19c26c23566f6d9f9151b611592c87804bdcc6"
+      ]
+    },
+    {
+      "id": "wolf-first",
+      "normalizedReadableText": "唉，7天没有吃到香喷喷的肉，肚子饿得咕噜咕噜叫",
+      "confirmedCore": "7天没有吃到香喷喷的肉，肚子饿得咕噜咕噜叫",
+      "firstObservedAtSeconds": 834.370397,
+      "lastObservedAtSeconds": 837.927838,
+      "onsetBoundary": null,
+      "disappearanceBoundary": null,
+      "frameHashes": [
+        "ddd554be4d2ac7c31174e9401b3644815ccc090807a4ef111998161d67d469f5",
+        "42227fc98098982dae486c53e2cf01ce23a6409b2163d7d8505639adc2fcf44a"
+      ]
+    },
+    {
+      "id": "red-entry",
+      "normalizedReadableText": "森林真美啊，可我心情不好。妈妈说，外婆生病了，让我去看看她。",
+      "candidatePrefix": "森林真美啊，可我心情不好。妈妈说，",
+      "confirmedCore": "外婆生病了，让我去看看她",
+      "firstObservedAtSeconds": 863.864428,
+      "lastObservedAtSeconds": 863.929004,
+      "onsetBoundary": null,
+      "disappearanceBoundary": {
+        "outerSeconds": [
+          863.864428,
+          864.494559
+        ]
+      },
+      "frameHashes": [
+        "1a4cc31cc2c13242842d22b21055899f8ce5e8ed0b726647888ff57d89c75ef6"
+      ]
+    },
+    {
+      "id": "red-flower",
+      "normalizedReadableText": "好美的花，摘一点送给外婆，也许她的病会很快好起来。",
+      "firstObservedAtSeconds": 869.4008,
+      "lastObservedAtSeconds": 873.848169,
+      "onsetBoundary": {
+        "outerSeconds": [
+          868.822756,
+          869.448054
+        ]
+      },
+      "disappearanceBoundary": null,
+      "frameHashes": [
+        "ff1daa0ba6e4efc163b2306167a3c1f9808d8e8592093f0186b9eda47d34169f",
+        "3c7ea179367ad895b364a2fab0b7031a8510fa173529907fc0ae314d1da9cb62",
+        "bd1eec3d56cb7fb2bfa324d7f0c5581d444ac2166849ef3da9456fc54ca30569",
+        "5600ee19bfe630cf2c3e8213ec9becd2d6a81043fbb7b3f9602241bc83efc3f8"
+      ]
+    },
+    {
+      "id": "wolf-second",
+      "normalizedReadableText": "嘿嘿，原来是小红帽。这块肉胖乎乎的，看起来很好吃。真想咬一口～！",
+      "candidatePrefix": "嘿嘿，",
+      "confirmedCore": "原来是小红帽。这块肉胖乎乎的，看起来很好吃。真想咬一口",
+      "firstObservedAtSeconds": 878.768222,
+      "lastObservedAtSeconds": 882.812284,
+      "onsetBoundary": {
+        "outerSeconds": [
+          877.765499,
+          878.84283
+        ]
+      },
+      "disappearanceBoundary": {
+        "outerSeconds": [
+          882.739386,
+          883.789405
+        ]
+      },
+      "frameHashes": [
+        "8af32ab741596692ea95f4ce4e5004046ff6c87608edbe6bcffad07161d4be9a",
+        "2da3e24c33e298322aa9924ac342109d58d725d2ff9b4fdc14f7976c1cb95c25"
+      ]
+    }
+  ],
+  "visualActions": [
+    {
+      "id": "curtain-first-act",
+      "fact": "Red curtains and hanging first-act sign are visible at the first valid saved frame. Curtain starts opening at 804.745186. Stage remains labelled 第一幕：饥饿的大灰狼 until exit.",
+      "firstObservedAtSeconds": 803.758633,
+      "lastObservedAtSeconds": 804.814378,
+      "onsetBoundary": null,
+      "disappearanceBoundary": null,
+      "frameHashes": [
+        "01dd270ab44ccbc087c74eee509b76757a424aa417426cee841bad4601ee8c50",
+        "9b2291f898c68e798aab5366e7d7c5153959d9dddfffe3fd5e3187fcf0676330"
+      ]
+    },
+    {
+      "id": "wolf-portrait",
+      "fact": "At the red-to-wolf change, a very large white circular speech/performance icon above the right-side wolf displays the gray wolf hood around a grinning yellow box face. It precedes the second wolf sentence.",
+      "firstObservedAtSeconds": 874.768778,
+      "lastObservedAtSeconds": 877.831459,
+      "onsetBoundary": {
+        "outerSeconds": [
+          873.776017,
+          874.833777
+        ]
+      },
+      "disappearanceBoundary": null,
+      "frameHashes": [
+        "f09caf01dbe16ecd85766e6c18cc10f8c76b9e4fe8e35bc4803d9f26b680c03a",
+        "381e372760478c363462d16806480070ae898db3624f531daca13a48cee67ba5"
+      ]
+    },
+    {
+      "id": "wolf-imagination",
+      "fact": "After wolf-second text disappears, a large green circular thought/performance animation appears centrally: wolf thinks of crying red hood in a purple thought bubble, then holds knife and fork with red hood on a white plate. It continues over the home scene after exit.",
+      "firstObservedAtSeconds": 884.740226,
+      "lastObservedAtSeconds": 889.067564,
+      "onsetBoundary": {
+        "outerSeconds": [
+          883.727019,
+          884.806866
+        ]
+      },
+      "disappearanceBoundary": null,
+      "frameHashes": [
+        "31785a9a7580a5ce92a5eaa581d88cf6fff9dbe9962cb99c899858f8677c68cd",
+        "8903a85ac98f16951e1dd0f57cf622cd4f78afbd34c49830fd44a7fe78023a1c",
+        "1a5783d6f45b40edda35738a215e10d443bc59fd34a0c10e010f0a9eaf3d04ef",
+        "26f72057649a20171668afe627970630d036a47020a8c793a553a6041965ed37"
+      ]
+    }
+  ],
+  "remainingSourceGaps": [
+    "Current 14-cue / 203-second local sequence is not validated as the original script or duration by this evidence."
+  ]
+}

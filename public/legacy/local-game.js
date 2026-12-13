@@ -498,7 +498,7 @@
   bindNpcLogout();
   window.addEventListener('box:profile',e=>adoptProfile(e.detail));
   function renderSpirit(){const id=profile.spirit,sp=$('#mySpirit'),valid=['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(id)&&profile.inventory?.spirits?.some(item=>item.id===id);sp.hidden=!valid;sp.style.backgroundImage=valid?`url('map/spirit/${id}.png')`:'none';}
-  paint();updateMarker();window.BoxInventory?.init({getProfile:()=>profile,equipHat,renderHat,openFrame,openFurniture:()=>{closeAll();window.BoxHome?.showWarehouse();}});window.BoxCompanions?.init({profile,getProfile:()=>profile,equipHat,onError:reportError,stopMovement:()=>stop(),openOwner:account=>window.BoxSocial?.openCard(account)});adoptProfile(profile);
+  paint();updateMarker();window.BoxInventory?.init({getProfile:()=>profile,equipHat,quickWear:true,renderHat,openFrame,openFurniture:()=>{closeAll();window.BoxHome?.showWarehouse();}});window.BoxCompanions?.init({profile,getProfile:()=>profile,equipHat,onError:reportError,stopMovement:()=>stop(),openOwner:account=>window.BoxSocial?.openCard(account)});adoptProfile(profile);
   window.BoxHandbook?.init({profile,stopMovement:()=>stop(),onAction:handbookAction});
   const start=window.BoxScenes?.scenes?.[profile.scene]?profile.scene:'coffee2';
   if(window.BoxScenes)window.BoxScenes.load(start);

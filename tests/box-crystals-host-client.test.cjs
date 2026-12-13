@@ -24,9 +24,12 @@ test('game iframe owns the CSS-backed wallet modal; nested tower shares it and t
  let modal=game.document.querySelector('.bc-modal');assert.ok(modal,'exchange modal is attached to game document');assert.equal(modal.ownerDocument,game.document);assert.equal(game.document.body.contains(modal),true);assert.equal(shell.document.querySelector('.bc-modal'),null);
  assert.equal(css.ownerDocument,modal.ownerDocument,'modal and actual game stylesheet share their document');assert.equal(game.document.head.children[0].href,cssHref);
  assert.equal(requests.length,1);assert.equal(requests[0].url,'/api/box-crystals');assert.equal(requests[0].options.adoptProfile,false);
- const ack={profile:clone(profile),boxCrystals:{balance:0,revision:0,rules:{initialBalance:0,coinsPerCrystal:100,towerSkipCost:2,singlePlayerOnly:true}}};requests[0].resolve(ack);await settle();assert.match(modal.textContent,/当前盒晶：0/);assert.equal(adoptions.length,1);
+ const ack={profile:clone(profile),boxCrystals:{balance:0,revision:0,rules:{initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true}}};requests[0].resolve(ack);await settle();assert.match(modal.textContent,/当前盒晶：0/);assert.equal(adoptions.length,1);
  const frame=new tower.Events();Object.assign(frame,{window:frame,parent:root,document:tower.document});vm.runInNewContext(runtime,frame,{filename:'tower/shared-local-box-crystals.js'});
- assert.equal(frame.BoxCrystals,root.BoxCrystals,'tower must reuse existing game service');frame.BoxCrystals.open();assert.equal(game.document.body.querySelectorAll('.bc-modal').length,1);assert.equal(tower.document.querySelector('.bc-modal'),null);assert.equal(shell.document.querySelector('.bc-modal'),null);
- frame.BoxCrystals.close();frame.BoxCrystals.open();await settle();assert.equal(requests.length,2);modal=game.document.querySelector('.bc-modal');assert.ok(modal);frame.emit('pagehide');assert.equal(game.document.querySelector('.bc-modal'),null);
+ assert.notEqual(frame.BoxCrystals,root.BoxCrystals,'tower uses an owner-scoped bridge');
+ assert.deepEqual(clone(frame.BoxCrystals.snapshot),clone(root.BoxCrystals.snapshot),'both share the same wallet projection');
+ frame.BoxCrystals.close();
+ assert.ok(game.document.querySelector('.bc-modal'),'tower cannot close the modal opened by the game');assert.equal(game.document.body.querySelectorAll('.bc-modal').length,1);assert.equal(tower.document.querySelector('.bc-modal'),null);assert.equal(shell.document.querySelector('.bc-modal'),null);
+ root.BoxCrystals.close();frame.BoxCrystals.open();await settle();assert.equal(requests.length,2);modal=game.document.querySelector('.bc-modal');assert.ok(modal);frame.emit('pagehide');assert.equal(game.document.querySelector('.bc-modal'),null);
  requests[1].resolve(ack);await settle();assert.equal(adoptions.length,1,'closed tower cannot adopt the outstanding modal read');assert.equal(game.document.querySelector('.bc-modal'),null);assert.equal(requests.filter(r=>r.options.method==='POST').length,0,'opening/canceling never exchanges coins');
 });

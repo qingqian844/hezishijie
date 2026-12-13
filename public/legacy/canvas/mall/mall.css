@@ -50,7 +50,7 @@ body[data-mall-category="jt"]::after{content:'';position:absolute;left:282.70076
 #mallList .mall-preview-only input{background:#ffd263;border:1px solid #eca534;border-radius:7px;color:#82571e;font:bold 12px "Microsoft YaHei",Arial,sans-serif;opacity:.9;cursor:default}
 .mall-crop{display:inline-block;position:relative;overflow:hidden;vertical-align:middle}
 #mallList .mall-crop img,#pvItem .mall-crop img{max-width:none!important;max-height:none!important;margin:0!important;object-fit:fill;filter:none!important;-webkit-filter:none!important}
-.mall-sold-out{position:absolute;left:74px;top:13px;padding:1px 5px;border:3px solid #bd3c32;color:#bd3c32;background:rgba(255,237,224,.85);font:bold 21px "Microsoft YaHei",Arial,sans-serif;transform:rotate(-22deg);pointer-events:none}
+.mall-sold-out{position:absolute;left:8px;top:65px;padding:0 4px;border:2px solid #bd3c32;color:#bd3c32;background:rgba(255,237,224,.87);font:bold 16px "Microsoft YaHei",Arial,sans-serif;transform:rotate(-22deg);pointer-events:none}
 .mall-member-badge{position:absolute;right:8px;top:3px;border-radius:12px;background:#c43c28;color:#fff;padding:1px 5px;font:bold 10px "Microsoft YaHei",Arial,sans-serif;pointer-events:none}
 .mall-source-points{position:absolute;left:94px;bottom:8px;width:21px;height:21px;border-radius:50%;color:#ffd644;background:#35905b;border:2px solid #cab553;line-height:21px;text-align:center;font-size:16px;pointer-events:none}
 body[data-mall-category="sq"] #pageList{left:396px;width:466px}
@@ -79,12 +79,11 @@ body[data-mall-category="sq"] #pageList .mall-existing-page{width:86px;font:12px
     margin-left: 112px;
 }
 #mallList input{
-    margin-top: 3px;
-    margin-left: 88px;
-    height: 28px;
-    width: 60px;
-    background: none;
-    border: none;
+    position: absolute; right: 6px; bottom: 9px;
+    height: 29px; width: 63px; margin: 0; padding: 0;
+    box-sizing: border-box; border: 1px solid #d88508; border-radius: 7px;
+    background: linear-gradient(#ffa60f,#fc9004); color:white;
+    font: bold 17px/26px round,"Microsoft YaHei",sans-serif;
 }
 #coin{
     position: absolute;
@@ -245,14 +244,14 @@ marquee{
 
 /* Recorded community 01–08 / 09–16 strip. Geometry from three saved frames;
    navigation behavior and unavailable slots are explicit local adaptation. */
-body[data-mall-category="sq"] #pageList,body[data-mall-category="jt"] #pageList{left:487.211424px;top:585.125px;bottom:auto;width:296.811592px;height:25px}
+body[data-mall-category="rec"] #pageList,body[data-mall-category="sq"] #pageList,body[data-mall-category="jt"] #pageList{left:487.211424px;top:585.125px;bottom:auto;width:296.811592px;height:25px}
 .mall-source-group{height:25px;width:296.811592px;position:relative;z-index:2}
 #pageList .mall-source-group .mallPage,#pageList .mall-source-unavailable{float:left;box-sizing:border-box;width:35.101449px;height:25px;margin:0 0 0 2px;padding:0;border:0;border-radius:5px;background:#ffff98;color:darkorange;font:27px/25px "round",sans-serif;cursor:pointer}
 #pageList .mall-source-group .mallPage.active{background:none}
 #pageList .mall-source-unavailable{color:#dfcc69;opacity:.72;cursor:default}
 /* Recorded 01-08 inactive digits remain orange, including unavailable pages. */
 #pageList .mall-source-group[data-page-group="0"] .mall-source-unavailable{color:darkorange;opacity:1}
-/* Transport source 02 is bright, while 03-08 are pale. All remain disabled. */
+/* Transport pages 01–02 are selectable; 03–08 are intentionally inactive. */
 body[data-mall-category="jt"] #pageList .mall-source-group[data-page-group="0"] .mall-source-unavailable{color:#dfcc69;opacity:.72}
 body[data-mall-category="jt"] #pageList .mall-source-group[data-page-group="0"] .mall-source-unavailable[data-source-page="2"]{color:darkorange;opacity:1}
 #pageList .mallPage:focus-visible,#pageList .mall-page-group:focus-visible,#pageList summary:focus-visible{outline:2px solid #126cad;outline-offset:2px}
@@ -359,6 +358,28 @@ body[data-mall-category="sq"] #mallCommunityCategories{display:block}
   transform:none;border-color:#729315;box-shadow:inset 0 2px #ffffff6b,0 3px #587f11;
 }
 .swal-modal.mall-purchase-confirm .swal-button:focus-visible{outline:2px solid #2194cb;outline-offset:3px}
-#mallList .mallItem input:disabled:not([value=""]){color:#805422}
+#mallList .mallItem input:disabled{background:#ffdb8b;font:bold 12px "Microsoft YaHei",sans-serif;color:#805422;cursor:default}
+#pvWear img.mall-basket-lip{position:absolute;inset:0;z-index:6;height:100%;margin:0}
+#mallList .mall-empty-cell{
+    float:left;position:relative;width:240px;height:100px;margin:16px 5px 3px 0;
+    pointer-events:none
+}
+#mallList .mall-empty-cell::before{
+    content:'';position:absolute;inset:1px 0 1px -2px;border-radius:9px;
+    background:linear-gradient(#faefec90,#ffe9e190),#f0d9ce;
+    box-shadow:0 3px 1px #aa8c75,inset 0 0 0 1px #ead2c4
+}
+#mallList .mall-empty-cell::after{
+    content:'';position:absolute;inset:10px auto 10px 4px;width:79px;border-radius:6px;background:#fff8f586
+}
 #mallList .mallItem input:disabled[aria-label$="：已拥有"]{background:#ffde9e;border:1px solid #ecac50;border-radius:7px;font-weight:bold;cursor:default}
 #mallList .mallItem input:focus-visible{outline:2px solid #1572bc}
+
+#pvWear .mall-crop{display:block;overflow:hidden}
+#pvWear .mall-crop img{margin-top:0;max-width:none;max-height:none}
+#pvItem img.mall-flat-preview{width:108px;height:92px;object-fit:contain}
+#mallList .mallItem .mall-long-name{font-size:14px;white-space:nowrap}
+#mallList .mallItem .mall-source-hot,#mallList .mallItem .mall-member-badge,#mallList .mallItem .mall-sold-out{pointer-events:none}
+#mallList .mallItem:hover dt,#mallList .mallItem:hover dd{cursor:pointer}
+#mallList .mallItem input:enabled:hover{cursor:pointer;filter:brightness(1.07);background:linear-gradient(#b9df36,#70a908);border-color:#7ba314;box-shadow:0 1px 2px #b4782c}
+#mallList .mallItem input:enabled:active{transform:translateY(1px)}

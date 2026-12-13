@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="76" viewBox="0 0 84 76" stroke-linejoin="round" stroke-linecap="round">
+  <title>地狱男爵</title>
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2=".18" y2="1"><stop stop-color="#ff9667"/><stop offset=".48" stop-color="#fc382c"/><stop offset="1" stop-color="#b3151b"/></linearGradient>
+  </defs>
+  <g transform="translate(42 38) scale(1)"><path d="M-27 11Q-32 -31 2 -29Q30 -27 26 12Q4 28 -27 11Z" fill="url(#red)" stroke="#482428" stroke-width="1.25"/><ellipse cx="12" cy="-10" rx="9" ry="9" fill="#a52a1d" stroke="#482428" stroke-width="1.15"/><ellipse cx="14" cy="6" rx="3" ry="3" fill="#27192b" stroke="#482428" stroke-width="0.8"/><ellipse cx="13.3" cy="5" rx="1.02" ry="1.02" fill="#fff" stroke="none" stroke-width="1.15"/><path d="M9 18L24 17" fill="none" stroke="#272235" stroke-width="4"/><g transform="scale(-1 1)"><ellipse cx="12" cy="-10" rx="9" ry="9" fill="#a52a1d" stroke="#482428" stroke-width="1.15"/><ellipse cx="14" cy="6" rx="3" ry="3" fill="#27192b" stroke="#482428" stroke-width="0.8"/><ellipse cx="13.3" cy="5" rx="1.02" ry="1.02" fill="#fff" stroke="none" stroke-width="1.15"/><path d="M9 18L24 17" fill="none" stroke="#272235" stroke-width="4"/></g><path d="M-2 -28L-5 -32L6 -29" fill="none" stroke="#272235" stroke-width="5"/></g>
+</svg>

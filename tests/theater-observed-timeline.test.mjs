@@ -2,15 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
 import {THEATER_OBSERVED_SOURCE,THEATER_OBSERVED_OPENING} from '../server/theater-observed-v4.mjs';
 import {THEATER_STORIES} from '../server/theater-catalog.mjs';
 import {sharedTheaterTimeline,THEATER_SHARED_RULES} from '../server/theater-shared-store.mjs';
 
 // Read the independently frozen source ledger, rather than reconstructing an
 // expected timeline from the runtime constants under test.
-const sourceDirectory=new URL('../../../work/episode2-theater-continuous-source-20261009/',import.meta.url);
-const sourceBytes=readFileSync(new URL('observations.json',sourceDirectory));
+// Public checkout: keep the measured windows and original frame hashes, not
+// the recorder's desktop, user details or unrelated evidence folders.
+const sourceBytes=readFileSync(new URL('./fixtures/episode2-theater-observation-core.json',import.meta.url));
 const observed=JSON.parse(sourceBytes);
+const privateLedger=process.env.HEZI_THEATER_LEDGER;
+const sha256=value=>createHash('sha256').update(value).digest('hex');
 const story=THEATER_STORIES.find(row=>row.id==='red-riding-hood');
 const timeline=sharedTheaterTimeline(story,4),first=timeline.filter(cue=>cue.act===0);
 const semantic=text=>text.replace(/[\p{P}\p{S}\s]/gu,'');
@@ -24,8 +28,10 @@ function inWindow(value,bounds,label){
 }
 
 test('v4 names the actual frozen ledger and uses the first saved source sample without claiming exact timings',()=>{
-  assert.equal(createHash('sha256').update(sourceBytes).digest('hex'),'7431b2c253abf35c7909b6787bf5ab128dc242ca9d4b47eabb8988f982aaf075');
-  assert.equal(THEATER_OBSERVED_SOURCE.sha256,createHash('sha256').update(sourceBytes).digest('hex'));
+  assert.equal(sha256(sourceBytes),'c03a5fa96cc0c134c3fccbc1a77184f9905c48f91573082e3c86fba5a31ed5fa');
+  assert.equal(observed.ledgerSha256,'7431b2c253abf35c7909b6787bf5ab128dc242ca9d4b47eabb8988f982aaf075');
+  assert.equal(THEATER_OBSERVED_SOURCE.sha256,observed.ledgerSha256);
+  if(privateLedger)assert.equal(sha256(readFileSync(privateLedger)),observed.ledgerSha256);
   assert.equal(THEATER_OBSERVED_SOURCE.sourceUrl,observed.sourceUrl);
   assert.equal(THEATER_OBSERVED_SOURCE.localStartSourceSeconds,observed.coverage.sourceFirstSeconds);
   assert.equal(THEATER_OBSERVED_SOURCE.exactTimingsRecovered,false);
@@ -41,9 +47,13 @@ test('all six spoken extracts match independently recorded source cores, preserv
     assert.equal(semantic(row.text),semantic(supportedText),row.id);
     assert.match(row.textSource,/episode2-theater-continuous-source-20261009\/observations\.json#/);
     assert.match(row.timingSource,/local fit/);
-    for(const frame of source.evidence){
-      const bytes=readFileSync(new URL(frame.filename,sourceDirectory));
-      assert.equal(createHash('sha256').update(bytes).digest('hex'),frame.sha256,frame.filename);
+    assert.ok(source.frameHashes.length>0);
+    for(const hash of source.frameHashes)assert.match(hash,/^[0-9a-f]{64}$/);
+    if(privateLedger){
+      const full=readFileSync(privateLedger);
+      assert.equal(sha256(full),observed.ledgerSha256);
+      const original=JSON.parse(full).lineTranscriptions.find(value=>value.id===source.id);
+      assert.deepEqual(original.evidence.map(frame=>sha256(readFileSync(new URL(frame.filename,pathToFileURL(privateLedger))))),source.frameHashes);
     }
   }
   assert.ok(line('red-entry').candidatePrefix);

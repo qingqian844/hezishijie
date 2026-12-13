@@ -6,11 +6,11 @@ export const CATALOG = Object.freeze([
   ['space','太空头盔',0,0,{aliases:['10007'],sourceId:'10007',currency:'coins',purchasable:false,claim:'space',claimScene:'mall'}],
   ['shark','鲨鱼帽',0,0,{aliases:['10033'],sourceId:'10033',currency:'coins',purchasable:false,claim:'shark',claimScene:'matou'}],
   ['10022','雪绒兔',100,0,{"currency":"coins","purchasable":true,"communityPage":9,"communityOrder":2}],['10050','棒棒糖',400,0,{"currency":"coins","purchasable":true,"communityPage":9,"communityOrder":0}],['10045','蜗牛帽',100,0,{"currency":"coins","purchasable":true,"communityPage":9,"communityOrder":1,aliases:["snail_hat"]}],['10237','小绿树',312,0,{"currency":"coins","purchasable":true,"communityPage":5,"communityOrder":5}],
-  ['10162','荷叶伞',2023,0],['10114','春天花环',313,0,{"currency":"coins","purchasable":true,"communityPage":2,"communityOrder":5}],['10182','蛋糕帽',373,0],
+  ["10162","荷叶伞",199,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":1,"description":"保护皮肤，防止晒伤！为你抵挡大太阳！"}],['10114','春天花环',313,0,{"currency":"coins","purchasable":true,"communityPage":2,"communityOrder":5}],['10182','蛋糕帽',373,0],
   ['mooncake','月饼帽',910,0],['tiger','虎里糊涂',2022,0],['cattle','牛转乾坤',2021,0],
-  ['ice','冰冰凉',1000,0],['ghost','幽灵帽',500,0],['soul','黑幽灵',500,0],
+  ["ice","冰冰凉",179,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":5,"sourceId":"10159","aliases":["10159"],"originalPrice":199,"discountLabel":"9折","description":"太热了，快把自己伪装成冰块吧！"}],['ghost','幽灵帽',500,0],['soul','黑幽灵',500,0],
   // config.xml cloths/10119: 100 coins. airballon remains a wearable inventory alias.
-  ['10119','七彩热气球',100,0,{aliases:['airballon']}],['smile','音乐薄荷糖',800,0],['n95','N95口罩',200,0],
+  ["10119","七彩热气球",100,0,{"currency":"coins","purchasable":true,"communityPage":8,"communityOrder":6,"aliases":["airballon"],"description":"带你环游盒子世界。"}],['smile','音乐薄荷糖',800,0],['n95','N95口罩',200,0],
   ['scarfw','白头巾',0,0],['zztest','阿凡达帽',0,0],['snailcar','尼奔奔蜗牛车',800,2,{sourceId:'40000',aliases:['40000'],currency:'coins',purchasable:true,transportPage:2,mallOrder:2,originalPrice:1000,discountLabel:'8折'}],['diaochan','貂蝉面具',10000,0],
   // IDs: source config.xml cars/1261-1290; prices/currencies: decoded 649.057935s frame.
   // Confirmed crystal prices use the authoritative box-crystal shop ledger.
@@ -26,7 +26,7 @@ export const CATALOG = Object.freeze([
   // 第二集 10:40，交通工具 02。背包仍使用原生八向车包名称，数字 ID 指向同一辆车。
   ['falalabaozi','法拉拉豹子车',50000,2,{sourceId:'40002',aliases:['40002'],currency:'coins',purchasable:true,transportPage:2,mallOrder:0}],
   ['aomamabanma','奥马马斑马车',10000,2,{sourceId:'40001',aliases:['40001'],currency:'coins',purchasable:true,transportPage:2,mallOrder:1}],
-  // Decoded community pages 01/02/03/05/09; unknown/sold-out/membership cards remain preview-only.
+  // Decoded community pages 01–09; unknown/sold-out/membership cards remain preview-only.
   ["10366","吉祥格格",199,0,{"currency":"crystals","purchasable":true,"communityPage":1,"communityOrder":0}],
   ["10358","摩羯座",199,0,{"currency":"crystals","purchasable":true,"communityPage":1,"communityOrder":1}],
   ["10037","小龙人",null,0,{"currency":"crystals","purchasable":false,"communityPage":1,"communityOrder":2,"previewReason":"sold-out","priceLabel":"价格未确认"}],
@@ -60,8 +60,44 @@ export const CATALOG = Object.freeze([
   ["10238","白羊座",199,0,{"currency":"crystals","purchasable":true,"communityPage":5,"communityOrder":4}],
   ["10236","双鱼座",199,0,{"currency":"crystals","purchasable":true,"communityPage":5,"communityOrder":6}],
   ["10034","猫头鹰面罩",null,0,{"currency":"crystals","purchasable":false,"communityPage":5,"communityOrder":7,"previewReason":"sold-out","priceLabel":"价格未确认"}],
-  ["10075","龙帽",1000,0,{"currency":"coins","purchasable":false,"communityPage":5,"communityOrder":8,"previewReason":"membership-unavailable"}]
-,
+  ["10075","龙帽",1000,0,{"currency":"coins","purchasable":false,"communityPage":5,"communityOrder":8,"previewReason":"membership-unavailable"}],
+  // 社区 04 · 第二集 11:47
+  ["10259","处女座",199,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":0,"description":"事事认真，有效率，是谦虚的典范。"}],
+  ["10252","狮子座",199,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":2,"description":"我们既果敢，又有胆略，相信自己的力量。"}],
+  ["10161","冰凉西瓜",199,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":3,"description":"咬一口，清凉一夏！"}],
+  ["10160","冰凉企鹅",199,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":4,"description":"给你北极的凉意！"}],
+  ["10246","巨蟹座",159,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":6,"originalPrice":199,"discountLabel":"8折","description":"洋溢着孩子般的纯洁和天真，我是夏天开始的星座。"}],
+  ["10245","酷酷王子",199,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":7,"description":"我是帅气的酷酷王子，我将是公主的守护神。"}],
+  ["10244","贝贝公主",199,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":8,"description":"我是可爱的小公主，开心与快乐伴随我左右。"}],
+  // 社区 06 · 第二集 11:53
+  ["10017","红仔仔",199,0,{"currency":"crystals","purchasable":true,"communityPage":6,"communityOrder":0,"description":"一起放鞭炮，过大年喽！"}],
+  ["10016","黑妞妞",199,0,{"currency":"crystals","purchasable":true,"communityPage":6,"communityOrder":1,"description":"一起放鞭炮，过大年喽！"}],
+  ["10076","龙王帽",199,0,{"currency":"crystals","purchasable":true,"communityPage":6,"communityOrder":2,"description":"龙争虎斗装备！"}],
+  ["10031","雪糕飞行器",null,0,{"currency":"crystals","purchasable":false,"communityPage":6,"communityOrder":3,"previewReason":"sold-out","priceLabel":"价格未确认","description":"金字塔拍卖会，绝版装备！"}],
+  ["10105","融融雪地靴",199,0,{"currency":"crystals","purchasable":true,"communityPage":6,"communityOrder":4,"description":"交换礼物盒，爱分享的小盒子才有机会得到。"}],
+  ["10081","乐茸茸",99,0,{"currency":"crystals","purchasable":true,"communityPage":6,"communityOrder":5,"description":"快乐的茸茸可厉害了，一个头能顶仨球！"}],
+  ["10224","圣诞老人",1000,0,{"currency":"coins","purchasable":false,"communityPage":6,"communityOrder":6,"previewReason":"membership-unavailable","description":"圣诞节特殊装备哦。"}],
+  ["10083","响铛铛",99,0,{"currency":"crystals","purchasable":true,"communityPage":6,"communityOrder":7,"description":"铛铛当，铛铛当，铃儿响铛铛！"}],
+  ["10082","麋鹿小小",99,0,{"currency":"crystals","purchasable":true,"communityPage":6,"communityOrder":8,"description":"跟着圣诞老人从天上来的！"}],
+  // 社区 07 · 第二集 12:00
+  ["10086","急速滑板",null,0,{"currency":"crystals","purchasable":false,"communityPage":7,"communityOrder":0,"previewReason":"sold-out","priceLabel":"价格未确认","description":"酷啊！让开，别挡道，滑板速度很快！"}],
+  ["10085","风火轮",null,0,{"currency":"crystals","purchasable":false,"communityPage":7,"communityOrder":1,"previewReason":"sold-out","priceLabel":"价格未确认","description":"脚踩风火轮，天冷也不怕！"}],
+  ["10038","面包移动城堡",null,0,{"currency":"crystals","purchasable":false,"communityPage":7,"communityOrder":2,"previewReason":"sold-out","priceLabel":"价格未确认","description":"金字塔拍卖会，绝版装备！"}],
+  ["10030","图坦卡门N世面罩",null,0,{"currency":"crystals","purchasable":false,"communityPage":7,"communityOrder":3,"previewReason":"sold-out","priceLabel":"价格未确认","description":"金字塔拍卖会，绝版装备！"}],
+  ["10123","诞生帽",null,0,{"currency":"crystals","purchasable":false,"communityPage":7,"communityOrder":4,"previewReason":"sold-out","priceLabel":"价格未确认","description":"新版盒子世界诞生纪念帽！"}],
+  ["10029","尼罗魔毯",null,0,{"currency":"crystals","purchasable":false,"communityPage":7,"communityOrder":5,"previewReason":"sold-out","priceLabel":"价格未确认","description":"金字塔拍卖会，绝版装备！"}],
+  ["10023","地狱男爵",null,0,{"currency":"crystals","purchasable":false,"communityPage":7,"communityOrder":6,"previewReason":"sold-out","priceLabel":"价格未确认","description":"金字塔拍卖会，绝版装备！"}],
+  ["10147","骷髅发套",null,0,{"currency":"crystals","purchasable":false,"communityPage":7,"communityOrder":7,"previewReason":"sold-out","priceLabel":"价格未确认","description":"金字塔拍卖会，绝版装备！"}],
+  ["10206","清凉一夏",100,0,{"currency":"coins","purchasable":true,"communityPage":7,"communityOrder":8,"description":"第三届盒帽设计大赛冠军作品！"}],
+  // 社区 08 · 第二集 12:15
+  ["paopaotun","泡泡豚",1000,0,{"currency":"coins","purchasable":false,"communityPage":8,"communityOrder":0,"sourceId":"10197","aliases":["10197"],"previewReason":"membership-unavailable","description":"爱吹泡泡的河豚。"}],
+  ["10196","微笑斑马",1800,0,{"currency":"coins","purchasable":false,"communityPage":8,"communityOrder":1,"previewReason":"membership-unavailable","description":"微笑面对每一天。"}],
+  ["10192","疯狂的兔子",2011,0,{"currency":"coins","purchasable":false,"communityPage":8,"communityOrder":2,"previewReason":"membership-unavailable","description":"会魔法的疯狂兔子！"}],
+  ["10191","甜蜜的兔子",2011,0,{"currency":"coins","purchasable":false,"communityPage":8,"communityOrder":3,"previewReason":"membership-unavailable","description":"充满爱心的兔子，爱吃糖果，很开心！"}],
+  ["10168","铅笔帽",100,0,{"currency":"coins","purchasable":true,"communityPage":8,"communityOrder":4,"description":"戴上铅笔帽，开心上学校。"}],
+  ["beegift","蜜蜂礼包",100,0,{"currency":"coins","purchasable":true,"communityPage":8,"communityOrder":5,"sourceId":"10158","aliases":["10158"],"description":"2010 年六一盒帽比赛的冠军盒帽！"}],
+  ["10053","忍者",100,0,{"currency":"coins","purchasable":true,"communityPage":8,"communityOrder":7,"description":"因为是忍者，所以最能忍！"}],
+  ["10051","鲜虾鱼板面",800,0,{"currency":"coins","purchasable":true,"communityPage":8,"communityOrder":8,"description":"这位客官，要尝尝鲜虾鱼板面吗？"}],
   // Source camp appearance packages; only world-battle camp claims grant custody.
   ['konglong','恐龙',0,0,{currency:'coins',purchasable:false,claim:'camp'}],
   ['tuzhu','土著帽',0,0,{currency:'coins',purchasable:false,claim:'camp'}]

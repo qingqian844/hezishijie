@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="76" viewBox="0 0 84 76" stroke-linejoin="round" stroke-linecap="round">
+  <title>急速滑板</title>
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2=".18" y2="1"><stop stop-color="#fff3c7"/><stop offset=".48" stop-color="#ffc078"/><stop offset="1" stop-color="#b8793c"/></linearGradient>
+  </defs>
+  <g transform="translate(42 38) scale(1)"><ellipse cx="26" cy="14" rx="7" ry="11" fill="url(#wood)" stroke="#482428" stroke-width="1.2"/><ellipse cx="24" cy="16" rx="4" ry="7" fill="#645238" stroke="#482428" stroke-width="1.2"/><g transform="scale(-1 1)"><ellipse cx="26" cy="14" rx="7" ry="11" fill="url(#wood)" stroke="#482428" stroke-width="1.2"/><ellipse cx="24" cy="16" rx="4" ry="7" fill="#645238" stroke="#482428" stroke-width="1.2"/></g><path d="M-32 10L-22 -13H22L32 10L30 13H-30Z" fill="url(#wood)" stroke="#482428" stroke-width="1.25"/><path d="M-28 7L30 7" fill="none" stroke="#ba6912" stroke-width="3"/></g>
+</svg>

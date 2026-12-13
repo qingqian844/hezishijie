@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../public/legacy/local-inventory.js'), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
-function setup(inventory = {}, outfit = {hat:'default'}) {
+function setup(inventory = {}, outfit = {hat:'default'},quickWear = false) {
   class Element {
     constructor(tag = 'div') {
       this.tagName = tag; this.children = []; this.attributes = {}; this.dataset = {}; this.style = {};
@@ -36,13 +36,13 @@ function setup(inventory = {}, outfit = {hat:'default'}) {
     querySelectorAll:selector => selector === '#bpType li' ? categories : selector === '#backpackPic .bag-tab' ? tabs : [],
     createElement:tag => new Element(tag), head:new Element()
   };
-  const context = {document, console, queueMicrotask, CAP_PACKS:{snailcar:{dirs:{0:{f:'1.png'}},sfoot:0,sbody:0}},
+  const context = {document, console, queueMicrotask, addEventListener(){}, CAP_PACKS:{snailcar:{dirs:{0:{f:'1.png'}},sfoot:0,sbody:0}},
     swal(config) { prompts.push(config); return Promise.resolve(responses.shift() ?? false); },
     top:{location:{replace(){}}}
   };
   context.window = context;
   vm.runInNewContext(source, context);
-  context.BoxInventory.init({getProfile:() => state, equipHat:id => new Promise((resolve, reject) => requests.push({id, resolve, reject}))});
+  context.BoxInventory.init({quickWear,getProfile:() => state, equipHat:id => new Promise((resolve, reject) => requests.push({id, resolve, reject}))});
   return {api:context.BoxInventory, state, nodes, categories, tabs, prompts, responses, requests};
 }
 const count = button => button.children.find(child => child.className === 'inventory-count')?.textContent;
@@ -116,4 +116,20 @@ test('switching category clears a hat-only VIP filter and keeps the active tab i
   e.tabs[1].click(); assert.equal(e.tabs[1].getAttribute('aria-pressed'), 'true'); assert.equal(e.tabs[0].getAttribute('aria-pressed'), 'false');
   e.categories[6].click(); assert.equal(e.tabs[0].getAttribute('aria-pressed'), 'true');
   assert.equal(e.nodes.get('#bpList').children.length, 1); assert.equal(e.nodes.get('#backpackPic').dataset.filter, 'all');
+});
+
+test('episode 2 quick-wear: newest first, no confirmation or optimistic ownership, ignore duplicate taps and a hidden tab',async()=>{
+ const inventory={caps:[['n95','口罩',0,'Infinity'],['rookie','新手专属盒帽',0,'Infinity']]};
+ const e=setup(inventory,{hat:'default'},true);await settle();
+ const list=e.nodes.get('#bpList'),bag=e.nodes.get('#backpackPic'),slot=list.children[0];
+ assert.equal(inventory.caps[0][0],'n95');assert.equal(slot.title,'新手专属盒帽');
+ slot.click();await settle();slot.click();await settle();
+ assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,'rookie');
+ assert.equal(e.state.outfit.hat,'default');assert.equal(slot.getAttribute('aria-pressed'),'false');
+ e.state.outfit.hat='rookie';e.requests[0].resolve(true);await settle();
+ assert.equal(list.children[0].getAttribute('aria-pressed'),'true');
+ bag.hidden=true;list.children[0].click();await settle();assert.equal(e.requests.length,1);
+ bag.hidden=false;list.children[0].click();await settle();assert.equal(e.requests[1].id,'default');
+ e.state.outfit.hat='default';e.requests[1].resolve(true);await settle();
+ assert.equal(list.children[0].getAttribute('aria-pressed'),'false');assert.equal(e.prompts.length,0);
 });

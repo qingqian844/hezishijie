@@ -6,3 +6,125 @@ for(const row of Object.values(rows)){if(row.frame)Object.freeze(row.frame);Obje
 Object.freeze(rows);
 root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[String(id)];return row?Object.assign({showBody:true,showFoot:true,scale:1},row):null;}});
 })(window);
+
+// 第 2 集商城。库存、名片、穿戴、商城试戴和小画室共用这套坐标和图集。
+// The script is deliberately safe to load in the independent shop iframe.
+// It does not fetch anything, read a profile or accept image URLs from a user.
+(function(root){
+  'use strict';
+  // [frame width, frame height, local y of the brow contact].
+  const strips=Object.freeze({
+    rookie:[62,61,31],
+    '10016':[97,65,37],
+    '10017':[88,62,39],
+    '10051':[88,78,51],
+    '10053':[76,63,31],
+    '10076':[96,76,55],
+    '10081':[101,63,45],
+    '10082':[105,66,40],
+    '10083':[76,66,50],
+    '10105':[77,83,46],
+    '10160':[82,79,56],
+    '10161':[78,85,49],
+    '10168':[66,92,56],
+    '10206':[90,107,58],
+    '10244':[100,88,59],
+    '10245':[100,88,59],
+    '10246':[106,86,50],
+    '10252':[94,88,57],
+    '10259':[96,86,57]
+  });
+  const thumbnails=new Set(["10031","10086","10085","10038","10030","10123","10029","10023","10147","10224","10196","10192","10191"]);
+  const cars=new Set(['falalabaozi','aomamabanma']);
+  const aliases=Object.freeze({'40002':'falalabaozi','40001':'aomamabanma','40000':'snailcar','10158':'beegift','10159':'ice','10197':'paopaotun'});
+  const canonical=value=>Object.hasOwn(aliases,value)?aliases[value]:String(value);
+  const image=id=>'assets/wear/video/'+id+'.svg';
+  const compass=['S','SE','E','NE','N','NW','W','SW'];
+  // Native neutral shoulder midpoints in wear direction order. Each animation
+  // frame then follows the same joint in local-avatar-geometry.js.
+  const shoulders=[[26.603,11],[25.52,15.632],[27.395,15.894],[25.388,15.887],
+    [26.874,11.36],[26.447,15.617],[26.787,15.777],[25.03,16.079]];
+  function angle(value){
+    const n=Number(value);
+    return Number.isFinite(n)?((Math.trunc(n)%8)+8)%8:0;
+  }
+  const rect=(x,width,height,sheetWidth)=>({x,y:0,width,height,sheetWidth,sheetHeight:height});
+  function describe(value,direction=0){
+    const id=canonical(value),dir=angle(direction),side=dir>4?8-dir:dir;
+    if(Object.hasOwn(strips,id)){
+      const [width,height,anchorY]=strips[id],frame=rect(side*width,width,height,width*5);
+      const [cx,cy]=shoulders[dir];
+      // Closed masks have a chin band: put its inner edge below the eyes
+      // (y=40–47), rather than covering them with a shoulder-height strap.
+      const chin={'10053':24,'10168':20,'10161':20,'10246':20};
+      const contact=Object.hasOwn(chin,id)?chin[id]+(dir===0||dir===4?0:1.3):
+        cy+(id==='10206'?5:id==='10105'?2:id==='rookie'?12:8);
+      const shape={id,src:image(id),width,height,frame,left:cx-width/2,top:contact-anchorY,mirror:dir>4,
+        scale:1,showBody:id!=='10105',showFoot:true,paddingBottom:0,videoArt:true};
+      if(id==='10105')return {...shape,attachmentRole:'costume'};
+      const source=[width/2,anchorY];
+      return {...shape,attachmentRole:'head',seatFit:true,seatModel:'video-native-frame-v1',seatStrategy:'hood',
+        headAttachment:{strategy:'hood',fit:'rigid',lidMode:'inside'},
+        imageFrame:{sourceWidth:frame.sheetWidth,sourceHeight:height,width,height,view:'reconstructed-direction',
+          crop:{x:frame.x,y:0,width,height}},
+        headAnchor:{space:'frame-pixels-before-mirror',source,target:[cx,contact],
+          sheetSource:[frame.x+source[0],anchorY],kind:'vector-contact',placementAlreadyApplied:true}};
+    }
+    if(id==='ice'){
+      // The five transparent cells are not equal-width, and face left.
+      const [x,w]=[[0,141],[433,155],[282,150],[589,152],[141,141]][side];
+      const width=56*w/144;
+      return {id,src:'canvas/mall/assets/wear/ice-pack.png',frame:rect(x,w,144,741),width,height:56,
+        top:4,left:26.5-width/2,mirror:dir>0&&dir<4,attachmentRole:'effect',scale:1,showBody:false,showFoot:false,paddingBottom:0};
+    }
+    if(cars.has(id)){
+      const cfg={id,vehicleDirection:compass[dir],attachmentRole:'vehicle',scale:1,showBody:false,showFoot:false,
+        hideRider:true,paddingBottom:0};
+      // Preserve the original 3/4 art for the two directions it really depicts.
+      if(side===1){
+        const zebra=id==='aomamabanma',width=zebra?104:110,height=zebra?88:78;
+        return {...cfg,src:'canvas/mall/assets/wear/custom/'+id+'/sw.png',width,height,top:66-height,left:26.5-width/2,mirror:dir===1};
+      }
+      const cell=[0,null,1,2,3][side],scale=side===2 ? .94 : 1;
+      return {...cfg,src:image(id),frame:rect(cell*132,132,86,528),width:132*scale,height:86*scale,
+        top:66-(side===2?79:81)*scale,left:26.5-66*scale,mirror:dir>4};
+    }
+    return null;
+  }
+  function icon(id){
+    if(thumbnails.has(id))return {src:image(id)};
+    if(Object.hasOwn(strips,id))return describe(id,0);
+    return null;
+  }
+  const descriptions={
+    rookie:'完成换场景练习后得到的新手专属盒帽。',
+    '10050':'快乐糖果棒，请让爱在手里传递！',
+    '10022':'雪白、柔软的玉兔。',
+    '10121':'花开一朵，女生最爱。',
+    '10353':'2012年第四届盒帽设计大赛冠军作品。',
+    '10259':'事事认真，有效率，是谦虚的典范。',
+    '10162':'保护皮肤，防止晒伤！为你抵挡大太阳！',
+    '10252':'我们既果敢，又有胆略，相信自己的力量。',
+    '10161':'咬一口，清凉一夏！',
+    '10160':'给你北极的凉意！',
+    'ice':'太热了，快把自己伪装成冰块吧！',
+    '10246':'洋溢着孩子般的纯洁和天真，我是夏天开始的星座。',
+    '10245':'我是帅气的酷酷王子，我将是公主的守护神。',
+    '10244':'我是可爱的小公主，开心与快乐伴随我左右。',
+    '10017':'一起放鞭炮，过大年喽！',
+    '10016':'一起放鞭炮，过大年喽！',
+    '10076':'龙争虎斗装备！',
+    '10105':'交换礼物盒，爱分享的小盒子才有机会得到。',
+    '10081':'快乐的茸茸可厉害了，一个头能顶仨球！',
+    '10083':'铛铛当，铛铛当，铃儿响铛铛！',
+    '10082':'跟着圣诞老人从天上来的！',
+    '10206':'第三届盒帽设计大赛冠军作品！',
+    '10168':'戴上铅笔帽，开心上学校。',
+    'beegift':'2010 年六一盒帽比赛的冠军盒帽！',
+    '10119':'带你环游盒子世界。',
+    '10053':'因为是忍者，所以最能忍！',
+    '10051':'这位客官，要尝尝鲜虾鱼板面吗？'
+  };
+  function description(id){const key=canonical(id);return Object.hasOwn(descriptions,key)?descriptions[key]:'';}
+  root.BoxVideoWear=Object.freeze({canonical,describe,icon,description});
+})(window);

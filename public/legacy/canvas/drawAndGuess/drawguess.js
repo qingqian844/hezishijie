@@ -209,6 +209,10 @@
   function wearOf(cap) {
     cap = String(cap || '');
     if (!cap || cap === 'default') return null;
+    var video=window.BoxVideoWear?.describe(cap,7);
+    if(video)return {src:'/legacy/'+video.src,w:video.width,h:video.height,mt:video.top,ml:video.left,
+      frame:video.frame,mirror:video.mirror,foot:video.showFoot,body:video.showBody};
+    cap=window.BoxVideoWear?.canonical(cap)||cap;
     var pk = (window.CAP_PACKS || {})[cap];
     if (pk) {
       var d = (pk.dirs && pk.dirs['7']) || {};
@@ -231,6 +235,12 @@
   function wearHtml(wp) {
     if (!wp) return '';
     var css = (wp.w ? 'width:' + wp.w + 'px;' : '') + 'margin-top:' + (wp.mt || 0) + 'px;margin-left:' + (wp.ml || 0) + 'px';
+    if(wp.frame){
+      var f=wp.frame;
+      css+=';height:'+wp.h+'px;background:url('+wp.src+') no-repeat '+(-f.x*wp.w/f.width)+'px 0 / '+(wp.w*f.sheetWidth/f.width)+'px '+wp.h+'px';
+      if(wp.mirror)css+=';transform:scaleX(-1)';
+      return '<div class="wearBox" style="'+esc(css)+'"></div>';
+    }
     if (wp.sc) css += ';transform:scale(' + wp.sc + ')';
     var ic = wp.mirror ? ' class="mirror"' : (wp.svg ? ' class="svgWear"' : '');
     return '<div class="wearBox" style="' + css + '"><img' + ic + ' src="' + esc(wp.src) + '"' +
