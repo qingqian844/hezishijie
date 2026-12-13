@@ -56,5 +56,23 @@ export function createNewcomerStore({db,one,run,transaction,now,requireProfile,p
       return {profile:p,completed:true,prize};
     });
   }
-  return {handbookMap};
+  // These are acknowledgements of the isolated tutorials, not shop, travel
+  // or inventory writes. The rewarded map lesson always requires its ticket.
+  const lessons=['news','shop','inventory','help'];
+  function handbookPractice(account,{lesson},{sessionId}={}){
+    if(!lessons.includes(lesson))throw new ApiError(400,'LESSON_UNKNOWN','请选择新蛋上路的练习。');
+    return transaction(()=>{
+      const p=requireProfile(account),live=sessionId&&getLiveActor(account,{sessionId});
+      if(!live||live.server!==p.server||live.scene!==p.scene||p.scene==='dada')
+        throw new ApiError(409,'LESSON_LOCATION','请等场景连接成功、下船后再试。');
+      const done=Array.isArray(p.handbookPracticed)?p.handbookPracticed:[];
+      const replayed=done.includes(lesson);
+      if(!replayed){
+        p.handbookPracticed=lessons.filter(id=>id===lesson||done.includes(id));
+        persist(p);
+      }
+      return {profile:p,lesson,completed:true,replayed};
+    });
+  }
+  return {handbookMap,handbookPractice};
 }

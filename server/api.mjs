@@ -128,7 +128,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         json(res,registration?201:200,{profile},{'Set-Cookie':sessionCookie(session.token,{secure:secureCookies})});return true;
       }
       if(path==='/api/logout'&&method==='POST'){store.deleteSession(req.headers.cookie);json(res,200,{ok:true},{'Set-Cookie':sessionCookie('',{secure:secureCookies,clear:true})});return true;}
-      const routes={'/api/moderation/status':['GET'],'/api/session':['GET'],'/api/profile':['PATCH'],'/api/appearance/color':['POST'],'/api/spirits/starter':['POST'],'/api/station':['POST'],'/api/claims':['POST'],'/api/handbook/map':['POST'],'/api/quay/rent':['POST'],'/api/shop/purchase':['POST'],'/api/bank':['POST'],'/api/rewards/start':['POST'],'/api/rewards/claim':['POST'],'/api/register':['POST'],'/api/login':['POST'],'/api/logout':['POST'],'/api/catalog':['GET'],'/api/life/catalog':['GET'],'/api/life/users':['GET'],'/api/farm':['GET'],'/api/farm/action':['POST'],'/api/home':['GET'],'/api/home/action':['POST'],'/api/home/gift':['POST'],'/api/home/inbox':['GET'],'/api/home/inbox/read':['POST']};
+      const routes={'/api/moderation/status':['GET'],'/api/session':['GET'],'/api/profile':['PATCH'],'/api/appearance/color':['POST'],'/api/spirits/starter':['POST'],'/api/station':['POST'],'/api/claims':['POST'],'/api/handbook/map':['POST'],'/api/handbook/practice':['POST'],'/api/quay/rent':['POST'],'/api/shop/purchase':['POST'],'/api/bank':['POST'],'/api/rewards/start':['POST'],'/api/rewards/claim':['POST'],'/api/register':['POST'],'/api/login':['POST'],'/api/logout':['POST'],'/api/catalog':['GET'],'/api/life/catalog':['GET'],'/api/life/users':['GET'],'/api/farm':['GET'],'/api/farm/action':['POST'],'/api/home':['GET'],'/api/home/action':['POST'],'/api/home/gift':['POST'],'/api/home/inbox':['GET'],'/api/home/inbox/read':['POST']};
       Object.assign(routes,{'/api/home/visitors':['GET'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
       Object.assign(routes,{'/api/private-chats':['GET'],'/api/private-chats/thread':['GET'],'/api/private-chats/send':['POST'],'/api/private-chats/read':['POST']});
       Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/action':['POST']});
@@ -393,7 +393,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -461,6 +461,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/appearance/color'){only(body,['mode','color']);result=store.changeSkin(account,body);}
       else if(path==='/api/spirits/starter'){only(body,['id']);result=store.chooseStarterSpirit(account,body.id);}
       else if(path==='/api/station'){only(body,['server']);result={profile:store.savePosition(account,{server:body.server})};}
+      else if(path==='/api/handbook/practice'){
+        only(body,['lesson']);throttle('handbook-practice:'+account,{limit:30,windowMs:60000});
+        result=store.handbookPractice(account,body,{sessionId:session.sessionId});
+      }
       else if(path==='/api/handbook/map'){
         only(body,['action','ticket','target']);
         throttle('handbook-map:'+account,{limit:30,windowMs:60000});

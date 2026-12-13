@@ -58,3 +58,23 @@ test('knowledge deck keeps six recorded questions; every unique question has exa
   const recorded=rows.filter(q=>/^ep[123]-\d\d:\d\d$/.test(q.source));
   assert.deepEqual(recorded.map(q=>q.options.find(o=>o.id===q.answer).text),['菠菜','奶泡泡','周华健','正义不一定战胜邪恶','李宗盛','2013年暑假']);
 });
+
+test('all four recorded practices persist only a completion stamp, isolated from the map and real shopping',async t=>{
+  const {create}=await serverFixture(t),a=create('报童'),b=create('同桌'),post=body=>a.post(body,'/api/handbook/practice');
+  assert.equal((await post({lesson:'news'})).status,409);const ws=await a.connect();await ws.join('1');
+  const before=a.profile;
+  for(const body of [{lesson:'map'},{lesson:'unknown'},{lesson:'shop',coins:-20},{lesson:'inventory',hat:'rookie'},{lesson:'news',account:b.profile.account},{}]){
+    assert.equal((await post(body)).status,400);
+  }
+  assert.deepEqual(a.profile,before);
+  const lessons=['news','shop','inventory','help'];
+  for(const lesson of lessons){
+    const responses=await Promise.all([post({lesson}),post({lesson})]);assert.deepEqual(responses.map(r=>r.replayed).sort(),[false,true]);
+    for(const r of responses){assert.equal(r.status,200);assert.equal(r.completed,true);assert.equal(r.lesson,lesson);assert.ok(r.profile.handbookPracticed.includes(lesson));}
+  }
+  assert.deepEqual(a.profile,{...before,revision:before.revision+4,handbookPracticed:lessons});
+  assert.equal(b.profile.handbookPracticed,undefined);
+  const ticket=(await call(a,'start')).ticket;assert.ok(ticket);
+  await call(a,'finish',ticket,'3');assert.deepEqual(a.profile.handbookPracticed,lessons);assert.equal(a.profile.coins,before.coins+200);
+  const completed=a.profile;assert.equal((await post({lesson:'inventory'})).replayed,true);assert.deepEqual(a.profile,completed);
+});

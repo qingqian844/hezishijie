@@ -1,12 +1,12 @@
-/* PlayHezi entry, recorded 4×3 newcomer page and farm promo. Four isolated
-   practice lessons never change the real profile or invoke a reward API. */
+/* PlayHezi entry, recorded 4×3 newcomer page and farm promo. Only the map
+   grants items. The four other exercises save a stamp, not a transaction. */
 (function(root){
  'use strict';
  const BASE='/legacy/',ART=BASE+'UI/handbook/';
  const ICONS={map:'UI/bb_button/map.png',news:'UI/gui/news.svg',shop:'UI/gui/store.svg',inventory:'UI/bb_button/backpack.png',help:'UI/gui/scroll.png',farm:'map/spirit/seedBaby.png',appearance:'UI/gui/gift.png',spirits:'UI/bb_button/spirit.png',garage:'UI/garage/native-reference/apple-car-v1.png',yinwei:'UI/bb_button/yinwei.png'};
  const card=(id,title,description)=>Object.freeze({id,title,description,icon:BASE+ICONS[id]});
  const CATEGORIES=Object.freeze([
-  {id:'newcomer',name:'新蛋上路',icon:BASE+'UI/handbook/entry-1_up.png',cards:[card('map','换场景','打开地图，选择想去的地方。到中央车站搭乘交通工具，还能欣赏沿途的旅行！'),card('news','看盒报','看看盒报，了解盒子世界的故事与消息。'),card('shop','买东西','到盒子商城看看喜欢的物品。购买前请确认价格和自己的盒币。'),card('inventory','戴帽子','打开背包，选择已经拥有的盒帽，试戴后确认穿戴。'),card('help','求帮助','看看操作提示，了解走动、聊天、换场景和使用背包的方法。')]},
+  {id:'newcomer',name:'新蛋上路',icon:BASE+'UI/handbook/entry-1_up.png',cards:[card('map','换场景','打开地图，选择想去的地方。到中央车站搭乘交通工具，还能欣赏沿途的旅行！'),card('news','看盒报','看看盒报，了解盒子世界的故事与消息。'),card('shop','买东西','到盒子商城看看喜欢的物品。购买前请确认价格和自己的盒币。'),card('inventory','戴帽子','打开背包，轻点已有盒帽即可戴上，再点一次可卸下。'),card('help','求帮助','看看操作提示，了解走动、聊天、换场景和使用背包的方法。')]},
   {id:'planting',name:'快乐种植',icon:BASE+ICONS.farm,cards:[card('farm','我的农场','回到自己的农场，选择种子播种，照料作物，成熟后收获。种子培育和蝴蝶也在农场里。')]},
   {id:'dressing',name:'个性装扮',icon:BASE+ICONS.appearance,cards:[card('inventory','我的背包','查看已经拥有的盒帽、交通工具和道具。'),card('appearance','个性装扮','打开装扮面板，选择并保存喜欢的外观。'),card('shop','盒子商城','挑选商品，使用账户中的盒币购买。')]},
   {id:'spirits',name:'战斗精灵',icon:BASE+ICONS.spirits,cards:[card('spirits','精灵攻略','先看看精灵攻略，再到精灵小屋孵化精灵、培养成长和参加战斗。')]},
@@ -16,7 +16,7 @@
  const ACTIONS=new Set(CATEGORIES.flatMap(row=>row.cards.map(item=>item.id)));
  const nativeStates=name=>Object.freeze({up:ART+name+'-1_up.png',over:ART+name+'-2_over.png',down:ART+name+'-3_down.png',hitTest:ART+name+'-4_hittest.png'});
  const LESSONS=Object.freeze({map:{title:'换场景',intro:'快速到达想去的地方，用地图准没错！来试试吧！',target:'点这里打开地图',icon:ICONS.map},news:{title:'看盒报',intro:'盒子世界最新活动资讯都在盒报上，快打开来看看吧！',target:'点击这里打开盒报',icon:ICONS.news},shop:{title:'买东西',intro:'先在示例商城里选中水球，再核对数量和价格，确认购买。',target:'点击这里打开盒子商城',icon:ICONS.shop},inventory:{title:'戴帽子',intro:'背包里装着你发现的各种装备和道具，快打开你的背包看看吧。',target:'点击这里打开背包',icon:ICONS.inventory},help:{title:'求帮助',intro:'遇到问题时，先打开手册中的操作帮助，再查找相关的说明。',target:'点击进入玩转盒子世界',icon:'UI/handbook/entry-1_up.png'}});
- const FAQ=Object.freeze([{id:'map',title:'怎样换场景？',keywords:'地图 场景 走动 出口',answer:'点击左下方地图，再选择目的地。点击场景出口时，盒子会先走到门口，再进入下一场景。'},{id:'hat',title:'怎样戴上盒帽？',keywords:'帽子 背包 盒帽 装扮',answer:'打开背包，选择已经拥有的盒帽，先试戴，再确认穿戴。卸下也在背包内操作。'},{id:'chat',title:'怎样和大家聊天？',keywords:'聊天 发送 消息',answer:'在底部输入文字并发送。同站台、同场景的在线盒子能看到消息；断开连接时需要等重连后再发送。'},{id:'farm',title:'怎样种植作物？',keywords:'农场 种植 种子 浇水 阳光',answer:'在自己的农场选择种子播种；根据作物提示浇水、补充阳光。成熟后点击收获。'}]);
+ const FAQ=Object.freeze([{id:'map',title:'怎样换场景？',keywords:'地图 场景 走动 出口',answer:'点击左下方地图，再选择目的地。点击场景出口时，盒子会先走到门口，再进入下一场景。'},{id:'hat',title:'怎样戴上盒帽？',keywords:'帽子 背包 盒帽 装扮',answer:'打开背包，点击已经拥有的盒帽即可戴上。再点同一顶就能卸下。'},{id:'chat',title:'怎样和大家聊天？',keywords:'聊天 发送 消息',answer:'在底部输入文字并发送。同站台、同场景的在线盒子能看到消息；断开连接时需要等重连后再发送。'},{id:'farm',title:'怎样种植作物？',keywords:'农场 种植 种子 浇水 阳光',answer:'在自己的农场选择种子播种；根据作物提示浇水、补充阳光。成熟后点击收获。'}]);
  const assets=Object.freeze({board:ART+'board-v2.png',farmPromo:ART+'farm-promo-v1.png',lessonGuide:ART+'lesson-guide-v1.png',lessonBag:ART+'lesson-bag-v1.png',lessonHat:ART+'lesson-hat-v1.png',lessonAvatar:ART+'lesson-avatar-native.svg',entry:nativeStates('entry'),noticeEntry:nativeStates('entry-notice'),icons:Object.freeze(Object.values(ICONS).map(p=>BASE+p))});
  let settings={},profile={},layer=null,panel=null,category='newcomer',selected='',help=false,busy=false,errorText='',revision=0,focusBefore=null,initialized=false,lesson=null;
  const practiced=new Set();
@@ -39,7 +39,29 @@
  function showHelp(){if(!layer)open();selected='';help=true;lesson=null;busy=false;errorText='';render();panel.querySelector('.handbook-help-back')?.focus();return true;}
  function startLesson(id){if(busy||!LESSONS[id])return false;if(!layer)open();coaching='';category='newcomer';selected=id;help=false;errorText='';lesson={id,step:'intro',coins:100,waterballs:0,equipped:false,query:'',answer:''};render();panel.focus();return true;}
  function exitLesson(){if(!lesson||busy)return false;if(lesson.id==='map'&&profile.handbookMapCompleted)return exitToDirectory();selected=lesson.id;lesson=null;errorText='';render();panel?.querySelector('.handbook-start-lesson')?.focus();return true;}
- function completeLesson(){practiced.add(lesson.id);lesson.step='complete';}
+ const stamped=id=>id==='map'?profile.handbookMapCompleted===true:Array.isArray(profile.handbookPracticed)&&profile.handbookPracticed.includes(id);
+ function completeLesson(){
+  const l=lesson;l.step='complete';practiced.add(l.id);
+  if(!stamped(l.id)&&profile.account&&typeof root.BoxAPI?.adopt==='function')void savePractice(l);
+ }
+ async function savePractice(l){
+  if(busy||l!==lesson||l.step!=='complete'||stamped(l.id))return;
+  const token=revision,account=profile.account,server=profile.server;
+  const current=()=>token===revision&&l===lesson&&profile.account===account&&profile.server===server;
+  busy=true;errorText='';render();
+  try{
+   const r=await root.BoxAPI.request('/api/handbook/practice',{method:'POST',body:{lesson:l.id},adoptProfile:false});
+   if(!current())return;
+   if(!r?.completed||r.lesson!==l.id||r.profile?.account!==account||r.profile.server!==server||
+     !Array.isArray(r.profile.handbookPracticed)||!r.profile.handbookPracticed.includes(l.id))
+     throw Error('未能确认这枚完成章。');
+   const adopted=root.BoxAPI.adopt(r.profile);
+   if(!current())return;
+   if(adopted)onProfile(adopted);
+   if(!stamped(l.id))throw Error('资料已更新，请再试一次。');
+  }catch(error){if(current())errorText=error.message||'暂时没有保存完成章。';}
+  finally{if(current()){busy=false;render();panel?.querySelector('.handbook-lesson-return')?.focus();}}
+ }
  function lessonAction(action,value){
   if(!lesson||busy)return false;const l=lesson;
   if(l.id==='map')return mapLessonAction(l,action,value);
@@ -174,7 +196,12 @@
   if(l.step==='scene'){const target=button('handbook-lesson-target lesson-target-'+l.id,'',()=>lessonAction('target'));target.setAttribute('aria-label',definition.title+'引导入口');target.append(picture(BASE+definition.icon,'handbook-target-icon'));panel.append(target,make('p','handbook-lesson-hint',definition.target));return;}
   if(l.id==='news')renderNewsLesson();else if(l.id==='shop')renderShopLesson();else if(l.id==='inventory')renderBagLesson();else renderHelpLesson();
   if(l.step==='complete'){
-   const finish=make('section','handbook-lesson-complete');finish.setAttribute('aria-live','polite');finish.append(make('h2','','完成“'+definition.title+'”练习！'),make('p','','你已经学会操作啦！这次是独立示范，没有真实交易或奖励。'),button('handbook-lesson-return','返回手册',exitLesson,busy),button('handbook-lesson-real',l.id==='help'?'查看操作帮助':'打开真实功能',()=>handleAction(l.id),busy));panel.append(finish);
+   const finish=make('section','handbook-lesson-complete');finish.setAttribute('aria-live','polite');
+   const hint=busy?'正在保存完成章…':stamped(l.id)?'完成章已盖好！练习不会改变真实的盒币和背包。':errorText||'你已经学会操作啦！这次是独立示范，没有真实交易或奖励。';
+   finish.append(make('h2','','完成“'+definition.title+'”练习！'),make('p','',hint));
+   if(errorText&&!busy&&!stamped(l.id))finish.append(button('handbook-lesson-return','重新盖章',()=>savePractice(l)));
+   finish.append(button('handbook-lesson-return','返回手册',()=>stamped(l.id)?exitToDirectory():exitLesson(),busy),
+    button('handbook-lesson-real',l.id==='help'?'查看操作帮助':'打开真实功能',()=>handleAction(l.id),busy));panel.append(finish);
   }
  }
  function renderNewsLesson(){
@@ -188,7 +215,7 @@
   else if(lesson.step!=='complete')panel.append(make('p','handbook-lesson-hint','选择水球，再点击“购买”'));
  }
  function renderBagLesson(){
-  const bag=make('section','handbook-demo-bag');bag.append(picture(assets.lessonBag,'handbook-demo-bag-bg'));const preview=make('div','handbook-demo-bag-preview');appendDemoAvatar(preview,lesson.equipped);bag.append(preview,make('p','handbook-demo-bag-money','示例盒币：100　蛋晶：0'));
+  const bag=make('section','handbook-demo-bag');bag.append(picture(assets.lessonBag,'handbook-demo-bag-bg'));const preview=make('div','handbook-demo-bag-preview');appendDemoAvatar(preview,lesson.equipped);bag.append(preview,make('p','handbook-demo-bag-money','示例盒币：100　盒晶：0'));
   const slots=make('div','handbook-demo-bag-slots');for(let i=0;i<12;i++){if(i===0){const hat=button('handbook-demo-hat handbook-focus-ring','',()=>lessonAction('wear'),lesson.step==='complete');hat.setAttribute('aria-label','点击示例盒帽戴上');hat.append(picture(assets.lessonHat,'handbook-demo-hat-icon'));slots.append(hat);}else{const empty=make('span','handbook-demo-empty-slot');empty.setAttribute('aria-hidden','true');slots.append(empty);}}bag.append(slots,make('span','handbook-demo-bag-page','1/1'));panel.append(bag);if(lesson.step!=='complete')panel.append(make('p','handbook-lesson-hint','点击盒帽，戴上它'));
  }
  function renderHelpLesson(){
@@ -222,13 +249,13 @@
   }else{
   const grid=make('div','handbook-grid');grid.setAttribute('aria-label',current().name);
   for(let index=0;index<12;index++){const row=cards[index];if(!row){const empty=make('div','handbook-empty');empty.setAttribute('aria-hidden','true');grid.append(empty);continue;}
-   const entry=button('handbook-card'+(selected===row.id?' selected':''),'',()=>select(row.id),busy);entry.dataset.action=row.id;entry.setAttribute('aria-label',row.title);entry.append(make('span','handbook-card-title',row.title),picture(row.icon,'handbook-card-icon'));if(row.id==='map'&&category==='newcomer'&&profile.handbookMapCompleted)entry.append(make('span','handbook-practiced hb-completed','已完成'));else if(category==='newcomer'&&practiced.has(row.id))entry.append(make('span','handbook-practiced','已演练'));grid.append(entry);
+   const entry=button('handbook-card'+(selected===row.id?' selected':''),'',()=>select(row.id),busy);entry.dataset.action=row.id;entry.setAttribute('aria-label',row.title);entry.append(make('span','handbook-card-title',row.title),picture(row.icon,'handbook-card-icon'));if(category==='newcomer'&&stamped(row.id))entry.append(make('span','handbook-practiced hb-completed','已完成'));else if(category==='newcomer'&&practiced.has(row.id))entry.append(make('span','handbook-practiced','已演练'));grid.append(entry);
   }panel.append(grid);
   }
   if(background){for(const control of panel.querySelectorAll('button'))control.disabled=true;return;}
   if(selected&&category!=='planting'){const item=cards.find(row=>row.id===selected);if(item){const detail=make('section','handbook-detail');detail.setAttribute('aria-label',item.title+'说明');detail.append(make('h2','',item.title),make('p','',item.description));if(category==='newcomer'&&LESSONS[item.id])detail.append(button('handbook-start-lesson','开始引导',()=>startLesson(item.id),busy));detail.append(button('handbook-play',busy?'正在打开…':item.id==='help'?'查看帮助':'去玩',()=>handleAction(item.id),busy),button('handbook-back','返回目录',()=>{selected='';errorText='';render();},busy));panel.append(detail);}}
   if(help){const sheet=make('section','handbook-help');sheet.setAttribute('aria-label','操作帮助');sheet.append(make('h2','','盒子世界操作小帮手'));
-   for(const [title,body] of [['到处走走','点击场景里的地面，盒子会走到那里；点击出口，走到门口后进入下一个场景。'],['看看地图','点击左下方的地图，选择想去的地方。'],['和大家聊天','在底部输入文字后发送，同一场景的在线盒子能看到消息。连接断开时请稍等重连。'],['换个盒帽','打开背包，选择已经拥有的盒帽，试戴并确认。购买物品需要使用账户里的盒币。']]){sheet.append(make('h3','',title),make('p','',body));}
+   for(const [title,body] of [['到处走走','点击场景里的地面，盒子会走到那里；点击出口，走到门口后进入下一个场景。'],['看看地图','点击左下方的地图，选择想去的地方。'],['和大家聊天','在底部输入文字后发送，同一场景的在线盒子能看到消息。连接断开时请稍等重连。'],['换个盒帽','打开背包，点击已拥有的盒帽即可穿戴。购买前请先看清商品使用盒币还是盒晶。']]){sheet.append(make('h3','',title),make('p','',body));}
    sheet.append(button('handbook-help-back','返回目录',()=>{help=false;render();}));panel.append(sheet);
   }
   const status=make('div','handbook-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');panel.append(status);

@@ -112,3 +112,29 @@ test('a failed journey is retryable, stale receipts cannot change another accoun
  e.emit('box:profile',{account:'1000005'});resolve({profile:e.profile,completed:true,prize:{}});
  assert.equal(await pending,false);assert.equal(e.api.visible,false);assert.equal(n,3);
 });
+
+test('a confirmed practice goes straight back to the stamped directory and all five stamps survive a new session',async()=>{
+ const e=setup(),calls=[];let saved={...e.profile,server:1,scene:'1',handbookMapCompleted:true,handbookPracticed:['shop','inventory','help']};
+ e.api.onProfile(saved);
+ e.context.BoxAPI={async request(url,options){
+  assert.equal(url,'/api/handbook/practice');assert.equal(options.method,'POST');assert.equal(options.adoptProfile,false);
+  calls.push({...options.body});saved={...saved,handbookPracticed:[...saved.handbookPracticed,'news'],revision:saved.revision+1};
+  return {lesson:'news',profile:saved,completed:true};
+ },adopt:value=>value};
+ e.api.startLesson('news');e.api.lessonAction('next');e.api.lessonAction('target');e.api.lessonAction('visit');assert.equal(e.api.busy,true);
+ assert.equal(e.api.lessonAction('visit'),false);await new Promise(r=>setImmediate(r));
+ assert.deepEqual(calls,[{lesson:'news'}]);assert.match(e.get('.handbook-lesson-complete').textContent,/已盖好/);
+ e.button('返回手册').click();assert.equal(e.get('.handbook-detail'),null);assert.equal(e.all('.hb-completed').length,5);
+ const again=setup();again.api.onProfile(saved);again.api.open();assert.equal(again.all('.hb-completed').length,5);
+ again.api.choose('dressing');assert.equal(again.all('.hb-completed').length,0);assert.equal(JSON.stringify(e.profile),e.saved);
+ e.api.startLesson('news');e.api.lessonAction('next');e.api.lessonAction('target');e.api.lessonAction('visit');assert.equal(calls.length,1);
+});
+test('a lost practice reply offers retry but a late confirmation cannot stamp a different account',async()=>{
+ const e=setup();let resolve,count=0;
+ e.context.BoxAPI={async request(){if(!count++)throw Error('断线');return new Promise(r=>resolve=r);},adopt(){assert.fail('adopted stale stamp');}};
+ e.api.startLesson('inventory');for(const action of ['next','target','wear'])e.api.lessonAction(action);
+ await new Promise(r=>setImmediate(r));assert.match(e.get('.handbook-lesson-complete').textContent,/断线/);assert.equal(e.get('.hb-completed'),null);
+ e.button('重新盖章').click();assert.equal(e.api.busy,true);e.emit('box:profile',{...e.profile,account:'1000009'});e.api.open();
+ resolve({lesson:'inventory',profile:{...e.profile,handbookPracticed:['inventory']},completed:true});await new Promise(r=>setImmediate(r));
+ assert.equal(e.all('.hb-completed').length,0);assert.equal(e.get('.handbook-practiced'),null);
+});
