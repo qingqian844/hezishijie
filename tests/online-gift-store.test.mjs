@@ -4,13 +4,15 @@ import {createOnlineGiftStore} from '../server/online-gift-store.mjs';
 import {ONLINE_GIFT_RULES as R,onlineGiftCatalog,onlineGiftDay} from '../server/online-gift-catalog.mjs';
 import {timedFixture} from './timed-events-fixture.mjs';
 
-test('online catalog records unknown rewards and first threshold without converting the three-second startup notice into a gift',()=>{
-  const c=onlineGiftCatalog();assert.equal(c.rules,R);assert.deepEqual(c.tiers.map(t=>t.requiredOnlineMs),[null,1800000,3600000]);assert.ok(c.tiers.every(t=>t.reward===null));
-  assert.equal(R.source.startupNoticeDelayIsRewardThreshold,false);assert.equal(R.rewardsAvailable,false);assert.equal(R.signInRewardsAvailable,false);assert.equal(R.source.normalizedThresholdsReconstructed,true);
+test('three sequential timers, coin receipts and ordinary day-one bundle are distinct from the startup notice',()=>{
+  const c=onlineGiftCatalog();assert.equal(c.rules,R);assert.deepEqual(c.tiers.map(t=>t.requiredOnlineMs),[600000,1800000,3600000]);
+  assert.deepEqual(c.tiers.map(t=>t.intervalMs),[600000,1200000,1800000]);assert.deepEqual(c.tiers.map(t=>t.reward.coins),[200,500,1000]);
+  assert.equal(R.source.startupNoticeDelayIsRewardThreshold,false);assert.equal(R.rewardsAvailable,true);assert.equal(R.signInRewardsAvailable,true);assert.equal(R.source.normalizedThresholdsReconstructed,true);
+  assert.deepEqual(c.daily.reward,{seed:{id:'22000022',name:'爱心泡泡种子',quantity:2},item:{id:'60040001',name:'中瓶药水',quantity:1}});
   assert.equal(onlineGiftDay(Date.UTC(2026,9,5,16)),'2026-10-06');for(const time of [-1,NaN,Infinity,1.5,253402272000000])assert.throws(()=>onlineGiftDay(time),RangeError);
 });
 test('GET cannot start a lease, earn seconds or copy recorded login streaks and claimed video tiers',t=>{
-  const x=timedFixture(t),a=x.user(),before=x.snapshot();let r=x.online.getOnlineGifts(a);assert.equal(r.onlineGifts.onlineMs,0);assert.equal(r.onlineGifts.streakDays,0);assert.equal(r.onlineGifts.tiers[0].remainingMs,null);
+  const x=timedFixture(t),a=x.user(),before=x.snapshot();let r=x.online.getOnlineGifts(a);assert.equal(r.onlineGifts.onlineMs,0);assert.equal(r.onlineGifts.streakDays,0);assert.equal(r.onlineGifts.tiers[0].remainingMs,600000);
   x.advance(4*3600000);r=x.online.getOnlineGifts(a);assert.equal(r.onlineGifts.onlineMs,0);assert.ok(r.onlineGifts.tiers.every(t=>!t.claimed&&!t.canClaim));assert.equal(x.snapshot(),before);
 });
 test('only successive authenticated presence observations credit elapsed time; disconnect excludes the offline span',t=>{
@@ -58,10 +60,37 @@ test('cross-connection observations cannot double credit one account interval',a
   const x=timedFixture(t),a=x.user();x.online.recordOnlinePresence(a,true);const second=x.open();x.advance(15000);
   const results=await Promise.all([Promise.resolve().then(()=>x.online.recordOnlinePresence(a,true)),Promise.resolve().then(()=>second.online.recordOnlinePresence(a,true))]);assert.equal(results.reduce((n,r)=>n+r.addedMs,0),15000);assert.equal(x.online.getOnlineGifts(a).onlineGifts.onlineMs,15000);
 });
-test('unknown reward requests stay unavailable after both normalized thresholds and never mutate any wallet, inventory or claim ledger',t=>{
-  const x=timedFixture(t),a=x.user(),p=x.profile(a);x.online.recordOnlinePresence(a,true);for(let i=0;i<241;i++){x.advance(15000);x.online.recordOnlinePresence(a,true);}
-  const r=x.online.getOnlineGifts(a);assert.ok(r.onlineGifts.tiers.slice(1).every(t=>t.reached&&t.remainingMs===0&&!t.canClaim));assert.equal(r.onlineGifts.tiers[0].reached,null);
-  for(const tier of r.onlineGifts.tiers){const before=x.snapshot();assert.throws(()=>x.online.claimOnlineGift(a,{tierId:tier.id,requestId:'unknown-reward-request'}),{code:'ONLINE_GIFT_REWARD_UNRECOVERED',message:'在线礼包暂未开放'});assert.equal(x.snapshot(),before);}assert.deepEqual(x.profile(a),p);
+function earn(x,a,ms){
+  for(;ms>0;ms-=15000){x.advance(Math.min(ms,15000));x.online.recordOnlinePresence(a,true);}
+}
+const order=(tier,day='2026-10-06')=>({tierId:'local-online-gift-'+tier,requestId:'online-tier-'+tier,day});
+test('first minute and minute 13 display 08:16/20:00/30:00 then 00:00/16:27/30:00; each tier pays once',t=>{
+  const x=timedFixture(t),a=x.user(),b=x.user(),p=x.profile(a);x.online.recordOnlinePresence(a,true);
+  const timers=()=>x.online.getOnlineGifts(a).onlineGifts.tiers.map(t=>t.remainingMs);
+  earn(x,a,104000);assert.deepEqual(timers(),[496000,1200000,1800000]);
+  earn(x,a,495999);assert.throws(()=>x.online.claimOnlineGift(a,order(1)),{code:'ONLINE_GIFT_NOT_READY'});
+  earn(x,a,213001);assert.deepEqual(timers(),[0,987000,1800000]);assert.throws(()=>x.online.claimOnlineGift(a,order(2)),{code:'ONLINE_GIFT_NOT_READY'});
+  const first=x.online.claimOnlineGift(a,order(1));assert.equal(first.profile.coins,3200);assert.equal(first.replayed,false);
+  assert.equal(first.onlineGifts.tiers[0].claimId,first.receipt.id);assert.equal(first.onlineGifts.tiers[0].canClaim,false);
+  assert.throws(()=>x.online.claimOnlineGift(b,order(1)),{code:'ONLINE_GIFT_NOT_READY'});
+  assert.throws(()=>x.online.claimOnlineGift(a,{...order(2),requestId:order(1).requestId}),{code:'ONLINE_GIFT_REQUEST_CONFLICT'});
+  const other=x.open();assert.throws(()=>other.online.claimOnlineGift(a,{...order(1),requestId:'second-window'}),{code:'ONLINE_GIFT_CLAIMED'});
+  earn(x,a,987000);assert.deepEqual(timers(),[0,0,1800000]);
+  assert.equal(x.online.claimOnlineGift(a,order(2)).profile.coins,3700);
+  earn(x,a,1800000);assert.deepEqual(timers(),[0,0,0]);const last=x.online.claimOnlineGift(a,order(3));
+  assert.ok(last.onlineGifts.tiers.every(t=>t.claimed&&!t.canClaim&&t.reached));assert.deepEqual(x.profile(a),{...p,coins:4700,revision:p.revision+3});
+  x.reopen();x.advance(86400000);const before=x.snapshot(),again=x.online.claimOnlineGift(a,order(1));
+  assert.equal(again.replayed,true);assert.deepEqual(again.receipt,first.receipt);assert.equal(again.profile.coins,4700);
+  assert.equal(again.onlineGifts.day,'2026-10-07');assert.ok(again.onlineGifts.tiers.every(t=>!t.claimed&&!t.canClaim));
+  assert.throws(()=>x.online.claimOnlineGift(a,{...order(1),requestId:'late-order'}),{code:'ONLINE_GIFT_NEW_DAY'});assert.equal(x.snapshot(),before);
+});
+test('wallet limits and failed persistence roll back the daily ledger, leaving a retryable claim',t=>{
+  const x=timedFixture(t),a=x.user();x.online.recordOnlinePresence(a,true);earn(x,a,600000);
+  x.patch(a,p=>p.coins=999999801);let before=x.snapshot();
+  assert.throws(()=>x.online.claimOnlineGift(a,order(1)),{code:'BALANCE_LIMIT'});assert.equal(x.snapshot(),before);
+  x.patch(a,p=>p.coins=999999800);before=x.snapshot();x.failPersist(true);
+  assert.throws(()=>x.online.claimOnlineGift(a,order(1)),/injected/);assert.equal(x.snapshot(),before);
+  x.failPersist(false);assert.equal(x.online.claimOnlineGift(a,order(1)).profile.coins,1000000000);
 });
 test('client identity, time, score and reward fields are rejected and missing actors never acquire a lease',t=>{
   const x=timedFixture(t),a=x.user(),body={tierId:'local-online-gift-1',requestId:'online-gift-request'};

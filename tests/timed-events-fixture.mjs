@@ -33,7 +33,7 @@ export function timedFixture(t){
     instance.run('INSERT INTO users VALUES(?,?,?,?)',account,JSON.stringify(p),time,time);return account;
   }
   function patch(account,fn){const p=instance.requireProfile(account);fn(p);instance.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),account);}
-  function snapshot(){return JSON.stringify(['users','online_gift_days','online_gift_leases','timed_event_claims'].map(table=>[table,instance.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}
+  function snapshot(){return JSON.stringify(['users','online_gift_days','online_gift_leases','online_gift_claims','timed_event_claims'].map(table=>[table,instance.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}
   function reopen(){const old=instance.db;old.close();connections.splice(connections.indexOf(old),1);instance=open();}
   t.after(()=>{for(const db of connections)if(db.isOpen)db.close();const target=resolve(dir);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
   return {filename,get online(){return instance.online;},get event(){return instance.event;},get db(){return instance.db;},user,patch,snapshot,reopen,open,

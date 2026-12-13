@@ -1,0 +1,163 @@
+{
+  "scene-gifts": {
+    "boundary": "Two boards and starred presents are reference-led reconstructions, not recovered original SWF pixels. Native bigPack_mc/vip_mc are original GUI symbols of the visible family; embedded-symbol identity in each gift SWF is unproven. The badge and all presents are previews, no entitlement, owned inventory or original reward protocol.",
+    "records": [
+      {
+        "asset": "public/legacy/UI/scene-gifts/garage-gifts-board-v1.png",
+        "size": [
+          1410,
+          962
+        ],
+        "assetSHA256": "e7c5bee8cd9c9833f35dd46ad55986af198a7bd8aa7bf4d41232b5b10f3f7a80",
+        "sourceSHA256": "4da816f63d6fbb6d0e8b6cf5680d8ef9f0e9c8b07cc3cdcae6144ec20c6c5c82",
+        "sourceCopy": "art-source/scene-gifts/garage-board-imagegen-raw.png",
+        "alphaRange": [
+          0,
+          255
+        ],
+        "transform": "literal RGBA rectangle crop; no filters, resizing, drawing or alpha removal"
+      },
+      {
+        "asset": "public/legacy/UI/scene-gifts/farm-gifts-board-v1.png",
+        "size": [
+          1473,
+          1029
+        ],
+        "assetSHA256": "b167e6e8c2d58d0100f63547b57568bf005699a88cb48b0c2746630ff55ec5c2",
+        "sourceSHA256": "c1830715589fce867b2f41f18ba821d40f2640fdc94443cc71110209f937220d",
+        "sourceCopy": "art-source/scene-gifts/farm-board-imagegen-raw.png",
+        "alphaRange": [
+          0,
+          255
+        ],
+        "transform": "literal RGBA rectangle crop; no filters, resizing, drawing or alpha removal"
+      },
+      {
+        "asset": "public/legacy/UI/scene-gifts/star-gift-today-v1.png",
+        "size": [
+          787,
+          790
+        ],
+        "assetSHA256": "8a6587b9d1f5d4f6adb970e40f65f84011359149701065950f0735f666a9790b",
+        "sourceSHA256": "e3a889f8d13036a4d34ccce67778748787019d8865fed41abb20cb01c111a4fa",
+        "sourceCopy": "art-source/scene-gifts/star-gifts-imagegen-raw.png",
+        "alphaRange": [
+          0,
+          255
+        ],
+        "transform": "literal RGBA rectangle crop; no filters, resizing, drawing or alpha removal"
+      },
+      {
+        "asset": "public/legacy/UI/scene-gifts/star-gift-tomorrow-v1.png",
+        "size": [
+          797,
+          858
+        ],
+        "assetSHA256": "cf7e551a697629eb79d5d769036aea308fbf091a422f4e31068398e281a15274",
+        "sourceSHA256": "e3a889f8d13036a4d34ccce67778748787019d8865fed41abb20cb01c111a4fa",
+        "sourceCopy": "art-source/scene-gifts/star-gifts-imagegen-raw.png",
+        "alphaRange": [
+          0,
+          255
+        ],
+        "transform": "literal RGBA rectangle crop; no filters, resizing, drawing or alpha removal"
+      },
+      {
+        "asset": "public/legacy/UI/scene-gifts/ordinary-gift-native.png",
+        "size": [
+          41,
+          40
+        ],
+        "assetSHA256": "e67830658a441e2759b37bd56a4b55d7438c7bd1a43432fe626856b2bd085c52",
+        "sourceSHA256": "8355b8c7182dbcf601cf2427dfca8ebfb239aac1633a303e80f061ce9ae013a3",
+        "sourceCopy": "art-source/scene-gifts/native-big-pack-source.png",
+        "alphaRange": [
+          0,
+          255
+        ],
+        "transform": "literal RGBA rectangle crop; no filters, resizing, drawing or alpha removal"
+      },
+      {
+        "asset": "public/legacy/UI/scene-gifts/qualification-badge-native.png",
+        "size": [
+          42,
+          42
+        ],
+        "assetSHA256": "60680777060ab924315a8ab208c2f567ee8383959b2f85b0012068dcf6faf653",
+        "sourceSHA256": "a1a2303896b10e856e3b288457a6316e75f071533848ec2951b5fca9124ee111",
+        "sourceCopy": "art-source/scene-gifts/native-vip-badge-source.png",
+        "alphaRange": [
+          0,
+          255
+        ],
+        "transform": "literal RGBA rectangle crop; no filters, resizing, drawing or alpha removal"
+      }
+    ]
+  },
+  "timed-events": {
+    "records": [
+      {
+        "asset": "public/legacy/life/online-gift-frame.png",
+        "size": [
+          1350,
+          1089
+        ],
+        "assetSHA256": "a0ce7d441113722d967a2605e8e76124dd5aa011673e666e7f441aa5e8180ddd",
+        "alpha": [
+          0,
+          255
+        ]
+      },
+      {
+        "asset": "public/legacy/life/online-gift-icons.png",
+        "size": [
+          2560,
+          512
+        ],
+        "assetSHA256": "4ca2923023806a3e2ee0b99e56d6b3f28dd24c52d220e5de2e32cbe8ad90f52b",
+        "alpha": [
+          0,
+          255
+        ]
+      },
+      {
+        "asset": "public/legacy/life/timed-item-frame.png",
+        "size": [
+          1567,
+          835
+        ],
+        "assetSHA256": "5ef46617f33916278b49e73a4aae2f4802990925e5736fc3e2ee305be52b243b",
+        "alpha": [
+          0,
+          255
+        ]
+      },
+      {
+        "asset": "public/legacy/life/timed-ice-icon.png",
+        "size": [
+          57,
+          57
+        ],
+        "assetSHA256": "657f3a3f2d79c97e11ce99fa8187066714fde47ce38e75386afbc0406c73bc89",
+        "kind": "original static gui.swf export, mechanical crop only",
+        "alpha": [
+          255,
+          255
+        ]
+      },
+      {
+        "asset": "public/legacy/life/timed-backpack-icon.png",
+        "size": [
+          47,
+          48
+        ],
+        "assetSHA256": "c41556b398c1b9b88cc0683f9e1e7c771066074e469d2382c5e0a19b51a50209",
+        "kind": "original static gui.swf export, mechanical crop only",
+        "alpha": [
+          255,
+          255
+        ]
+      }
+    ]
+  }
+}

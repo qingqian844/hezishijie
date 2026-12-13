@@ -8,6 +8,7 @@ import WebSocket from 'ws';
 import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
 import {attachRealtime} from '../server/realtime.mjs';
+import {DatabaseSync} from 'node:sqlite';
 
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function fixture(t){
@@ -24,7 +25,7 @@ async function fixture(t){
   async function until(predicate){const deadline=Date.now()+2000;while(Date.now()<deadline){if(predicate())return;await pause(10);}assert.fail('Expected authenticated timed-event state');}
   async function connect(actor){const ws=new WebSocket(origin.replace('http:','ws:')+'/ws',{headers:{Cookie:actor.cookie,Origin:origin}}),packets=[];sockets.push(ws);ws.on('message',bytes=>packets.push(JSON.parse(bytes.toString())));ws.on('error',()=>{});await until(()=>packets.some(p=>p.type==='ready'));return {ws,packets};}
   t.after(async()=>{for(const ws of sockets)ws.terminate();await realtime.close();await new Promise(resolve=>server.close(resolve));store.close();assert.ok(resolve(dir).startsWith(root+sep));rmSync(dir,{recursive:true,force:true});});
-  return {store,user,request,claim,connect,until,profiles,now:()=>time,advance:ms=>time+=ms,setTime:value=>time=value};
+  return {store,user,request,claim,connect,until,profiles,origin,filename:join(dir,'world.sqlite'),now:()=>time,advance:ms=>time+=ms,setTime:value=>time=value};
 }
 
 test('timed HTTP enforces actor sessions, same origin, method and fields before a true grant',async t=>{
@@ -47,9 +48,47 @@ test('HTTP clock and true stored scene reject grants without changing the wallet
   x.setTime(Date.UTC(2026,9,6,8));r=await x.claim(a,'timed-api-guard');assert.equal(r.status,409);assert.equal(r.body.code,'TIMED_EVENT_CLOSED');assert.equal(x.store.getProfile(a.account).inventory.items.length,0);
   x.setTime(Date.UTC(2026,9,7,7));assert.equal((await x.claim(a,'timed-api-guard')).status,200);assert.equal(x.store.getProfile(a.account).coins,3000);
 });
-test('HTTP GET never earns online time and unknown gift reward remains unavailable without wallet mutations',async t=>{
+test('HTTP GET never earns online time and a premature gift never mutates the wallet',async t=>{
   const x=await fixture(t),a=x.user(),before=x.store.getProfile(a.account);let view=await x.request('/api/online-gifts',a);assert.equal(view.status,200);assert.equal(view.body.onlineGifts.onlineMs,0);assert.equal(view.body.onlineGifts.streakDays,0);x.advance(3600000);view=await x.request('/api/online-gifts',a);assert.equal(view.body.onlineGifts.onlineMs,0);
-  const r=await x.request('/api/online-gifts/claim',a,{body:{tierId:'local-online-gift-1',requestId:'timed-api-unavailable'}});assert.equal(r.status,409);assert.equal(r.body.code,'ONLINE_GIFT_REWARD_UNRECOVERED');assert.equal(r.body.message,'在线礼包暂未开放');assert.deepEqual(x.store.getProfile(a.account),before);
+  const body={tierId:'local-online-gift-1',requestId:'timed-api-premature'};
+  assert.equal((await x.request('/api/online-gifts/claim',a,{body})).body.code,'INVALID_ONLINE_GIFT_DAY');
+  const r=await x.request('/api/online-gifts/claim',a,{body:{...body,day:view.body.onlineGifts.day}});assert.equal(r.status,409);
+  assert.equal(r.body.code,'ONLINE_GIFT_NOT_READY');assert.deepEqual(x.store.getProfile(a.account),before);
+});
+test('WS sign-in grants the filmed two ordinary heart bubble seeds and medium potion, never a premium or multi variant',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('计时乙'),url='/api/online-gifts/claim';
+  await x.connect(a);
+  const body={day:'2026-10-06',tierId:'local-daily-login',requestId:'a-first-login'};
+  const claim=(actor=a,change={})=>x.request(url,actor,{body:{...body,...change}});
+  assert.equal((await claim(b)).body.code,'ONLINE_GIFT_NOT_READY');
+  assert.equal((await claim(a,{day:'2026-10-05'})).body.code,'ONLINE_GIFT_NEW_DAY');
+  for(const forged of [{coins:2000},{account:b.account},{quantity:200},{reward:{item:'70000'}}])assert.equal((await claim(a,forged)).status,400);
+  const results=await Promise.all([claim(),claim()]);for(const r of results)assert.equal(r.status,200);
+  assert.deepEqual(results.map(r=>r.body.replayed).sort(),[false,true]);const {receipt,onlineGifts,profile}=results[0].body;
+  assert.equal(onlineGifts.daily.claimId,receipt.id);assert.equal(onlineGifts.daily.canClaim,false);
+  assert.equal(receipt.day,body.day);assert.deepEqual(profile.inventory.items,[['中瓶药水','60040001',3]]);assert.equal(profile.coins,3000);
+  assert.equal((await claim(a,{requestId:'double-click'})).body.code,'ONLINE_GIFT_CLAIMED');
+  const stock=()=>x.store.getFarm(a.account).farm.seeds;
+  assert.deepEqual(stock(),{'22000022':2});assert.deepEqual(x.store.getFarm(b.account).farm.seeds,{});
+  x.advance(86400000);x.store.recordOnlinePresence(a.account,true);
+  assert.equal((await claim()).body.replayed,true);assert.equal(stock()['22000022'],2);
+  const next=await claim(a,{day:'2026-10-07',requestId:'second-day'});
+  assert.equal(next.status,200);assert.equal(next.body.onlineGifts.streakDays,2);assert.equal(stock()['22000022'],4);
+  assert.equal(next.body.profile.inventory.items.length,2);
+});
+test('full warehouse and profile persistence failure both roll back the entire sign-in pack',async t=>{
+  const x=await fixture(t),a=x.user(),key=a.account,body={day:'2026-10-06',tierId:'local-daily-login',requestId:'stock-full'};
+  x.store.recordOnlinePresence(key,true);x.store.getFarm(key);
+  const db=new DatabaseSync(x.filename);try{
+  const setStock=n=>db.prepare("UPDATE farms SET data=json_set(data,'$.seeds.22000022',?) WHERE account=?").run(n,key);
+  const claim=()=>x.store.claimOnlineGift(key,body);
+  setStock(9998);assert.throws(claim,{code:'SEED_CAPACITY'});assert.deepEqual(x.store.getProfile(key).inventory.items,[]);
+  setStock(9997);
+  db.exec("CREATE TRIGGER fail_gift BEFORE UPDATE OF profile ON users BEGIN SELECT RAISE(ABORT,'test write refused'); END");
+  assert.throws(claim,/test write refused/);db.exec("DROP TRIGGER fail_gift");
+  assert.equal(x.store.getFarm(key).farm.seeds['22000022'],9997);assert.equal(x.store.getOnlineGifts(key).onlineGifts.daily.canClaim,true);
+  assert.equal(claim().profile.inventory.items.length,1);assert.equal(x.store.getFarm(key).farm.seeds['22000022'],9999);
+  }finally{db.close();}
 });
 test('real authenticated WebSocket connect, pong and disconnect drive progress while offline HTTP reads do not',async t=>{
   const x=await fixture(t),a=x.user(),b=x.user('计时乙'),socket=await x.connect(a);assert.equal(x.store.getOnlineGifts(a.account).onlineGifts.streakDays,1);assert.equal(x.store.getOnlineGifts(b.account).onlineGifts.streakDays,0);

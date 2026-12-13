@@ -158,6 +158,13 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     return data;
   }
   function saveFarm(account,data,time) {run('INSERT INTO farms VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
+  // Private bridge for online-gift-store. It owns the transaction and receipt.
+  function grantSignInSeeds(account,seed,time){
+    const data=readFarm(account,time),id=seedById(seed.id).id,current=data.seeds[id]??0;
+    if(!Number.isSafeInteger(current)||current<0||current+quantity(seed.quantity)>RULES.maxCropInventory)
+      fail(409,'SEED_CAPACITY','种子仓库已满，请先使用一些种子');
+    data.seeds[id]=current+seed.quantity;saveFarm(account,data,time);
+  }
   function farmView(profile,data,time,viewerAccount=profile.account) {
     const level=levelFor(data.xp),sowStatus=sowing.view(profile.account,time);
     return {owner:identity(profile),level,xp:data.xp,levelStartXp:RULES.xpLevels[level-1],nextLevelXp:RULES.xpLevels[level]??null,water:data.water,sun:data.sun,resourceMax:RULES.resourceMax,sowing:sowStatus.sowing,
@@ -367,5 +374,5 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     if(typeof id!=='string'||id.length>80)fail(400,'INVALID_GIFT','请选择有效的礼物');
     return transaction(()=>{requireProfile(account);const row=one('SELECT * FROM home_gifts WHERE id=? AND recipient=?',id,account);if(!row)fail(404,'GIFT_NOT_FOUND','礼物不存在');if(row.read_at===null)run('UPDATE home_gifts SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',now(),id,account);return {gift:giftView(one('SELECT * FROM home_gifts WHERE id=?',id)),serverTime:now()};});
   }
-  return {lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {grantSignInSeeds,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

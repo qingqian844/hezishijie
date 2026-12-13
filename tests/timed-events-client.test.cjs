@@ -5,7 +5,17 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../public/legacy/local-timed-events.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const TIME=Date.UTC(2026,9,6,7,15),DAY='2026-10-06',ICE='local-desert-ice-daily';
-const online=(options={})=>({day:DAY,timezone:'Asia/Shanghai',revision:1,onlineMs:13*60000,streakDays:1,rules:{rewardsAvailable:false},tiers:[null,1800000,3600000].map((value,i)=>({id:'local-online-gift-'+(i+1),name:'第'+(i+1)+'份在线礼包',requiredOnlineMs:value,thresholdKnown:value!==null,remainingMs:value===null?null:value-13*60000,reached:value===null?null:false,reward:null,claimed:false,canClaim:false,status:'unavailable',message:'在线礼包暂未开放'})),...options});
+function online(options={}){
+  const s={day:DAY,timezone:'Asia/Shanghai',revision:1,onlineMs:13*60000,streakDays:1,rules:{rewardsAvailable:true,signInRewardsAvailable:true},...options};
+  function row(id,requiredOnlineMs,intervalMs,reward){
+    const reached=s.streakDays>0&&s.onlineMs>=requiredOnlineMs;
+    return {id,requiredOnlineMs,intervalMs,remainingMs:Math.min(intervalMs,Math.max(0,requiredOnlineMs-s.onlineMs)),
+      reached,reward,claimed:false,claimId:null,canClaim:reached,status:reached?'available':'waiting'};
+  }
+  s.tiers=[10,30,60].map((m,i)=>row('local-online-gift-'+(i+1),m*60000,(i+1)*600000,{coins:[200,500,1000][i]}));
+  s.daily=row('local-daily-login',0,0,{seed:{id:'22000022',quantity:2},item:{id:'60040001',quantity:1}});
+  return s;
+}
 const ice=(options={})=>({id:ICE,name:'沙漠每日冰弹',scene:'6',sceneName:'吐哈拉沙漠',startHour:15,endHour:16,dailyLimit:1,item:{id:'12113',name:'冰弹',quantity:200},cost:0,currency:'coins',iconUrl:null,windowStart:TIME-15*60000,windowEnd:TIME+45*60000,active:true,inScene:true,claimed:false,canClaim:true,blockedReason:null,message:'可以领取冰弹',owned:7,remainingMs:45*60000,claim:null,...options});
 const events=(options={})=>({day:DAY,timezone:'Asia/Shanghai',rules:{},events:[ice()],...options});
 function setup(){
@@ -43,14 +53,55 @@ function setup(){
   };
 }
 
-test('online panel displays actual server duration/streak and three permanently unavailable rewards',async()=>{
-  const e=await setup().open();assert.equal(e.api.visible,true);assert.equal(e.requests[0].url,'/api/online-gifts');assert.equal(e.requests[0].options.adoptProfile,false);assert.equal(e.get('.timed-online-title').textContent,'每日报到领好礼');assert.equal(e.get('.timed-online-minutes').textContent,'13');assert.equal(e.get('.timed-streak-days').textContent,'1');assert.equal(e.get('.timed-online-unavailable').textContent,'在线礼包暂未开放');assert.equal(e.get('.timed-online-tiers').querySelectorAll('.timed-tier').length,3);for(const button of e.get('#timedEventsLayer').querySelectorAll('.timed-claim')){assert.equal(button.disabled,true);button.click();}assert.equal(e.lastPost(),undefined);assert.equal(e.ui.stops,1);assert.equal(e.ui.closes,1);
+test('online panel presents actual verified minutes, streak, the daily pack and separate active and waiting legs',async()=>{
+  const e=await setup().open();assert.equal(e.api.visible,true);assert.equal(e.requests[0].url,'/api/online-gifts');assert.equal(e.requests[0].options.adoptProfile,false);
+  assert.equal(e.get('.timed-online-title').textContent,'每日报到领好礼');assert.equal(e.get('.timed-online-minutes').textContent,'13');assert.equal(e.get('.timed-streak-days').textContent,'1');
+  const buttons=e.get('#timedEventsLayer').querySelectorAll('.timed-tier-claim');assert.equal(buttons.length,3);
+  assert.deepEqual(buttons.map(b=>b.textContent),['领取','等待','等待']);assert.deepEqual(buttons.map(b=>b.disabled),[false,true,true]);assert.equal(e.get('.timed-day-claim').disabled,false);
+  buttons[1].click();assert.equal(e.lastPost(),undefined);assert.equal(e.ui.stops,1);
 });
-test('unknown first threshold remains --:-- while the real server counters never advance using browser time',async()=>{
-  const e=await setup().open();const times=()=>e.get('#timedEventsLayer').querySelectorAll('.timed-tier-clock').map(row=>row.textContent);assert.deepEqual(times(),['--:--','17:00','47:00']);e.tick(60000);assert.deepEqual(times(),['--:--','17:00','47:00']);assert.equal(e.get('.timed-online-minutes').textContent,'13');e.runTimer(15000);assert.equal(e.requests.at(-1).url,'/api/online-gifts');const next=online({onlineMs:14*60000,streakDays:2,revision:2});next.tiers[1].remainingMs=16*60000;next.tiers[2].remainingMs=46*60000;e.requests.at(-1).resolve(e.data(next));await settle();assert.equal(e.get('.timed-online-minutes').textContent,'14');assert.equal(e.get('.timed-streak-days').textContent,'2');assert.deepEqual(times(),['--:--','16:00','46:00']);
+test('only the active leg displays connected seconds; the browser cannot advance the account or unlock a tier',async()=>{
+  const e=await setup().open(),times=()=>e.get('#timedEventsLayer').querySelectorAll('.timed-tier-clock').map(row=>row.textContent);
+  assert.deepEqual(times(),['00:00','17:00','30:00']);e.tick(60000);assert.deepEqual(times(),['00:00','17:00','30:00']);
+  assert.equal(e.get('.timed-online-minutes').textContent,'13');e.context.BoxOnline={ready:true};
+  e.runTimer(15000);assert.equal(e.requests.at(-1).url,'/api/online-gifts');e.requests.at(-1).resolve(e.data(online({onlineMs:1795000})));await settle();
+  e.tick(2000);assert.deepEqual(times(),['00:00','00:03','30:00']);e.tick(75000);assert.deepEqual(times(),['00:00','00:01','30:00']);
+  assert.equal(e.get('#timedEventsLayer').querySelectorAll('.timed-tier-claim')[1].disabled,true);assert.equal(e.lastPost(),undefined);
 });
-test('zero server remaining does not enable unrecovered rewards or synthesize claimed values',async()=>{
-  const state=online({onlineMs:70*60000,streakDays:0});state.tiers[1].remainingMs=state.tiers[2].remainingMs=0;state.tiers[1].reached=state.tiers[2].reached=true;const e=await setup().open('online',state);assert.deepEqual(e.get('#timedEventsLayer').querySelectorAll('.timed-tier-clock').map(row=>row.textContent),['--:--','00:00','00:00']);assert.equal(e.get('.timed-streak-days').textContent,'0');assert.equal(e.get('#timedEventsLayer').querySelectorAll('button').filter(row=>!row.disabled).length,1);assert.doesNotMatch(e.get('#timedEventsLayer').textContent,/已领取/);
+test('server minute 70 unlocks every leg without auto-claim; GET without a connection earns nothing',async()=>{
+  const e=await setup().open('online',online({onlineMs:70*60000}));assert.deepEqual(e.get('#timedEventsLayer').querySelectorAll('.timed-tier-clock').map(row=>row.textContent),['00:00','00:00','00:00']);
+  assert.ok(e.get('#timedEventsLayer').querySelectorAll('.timed-claim').every(b=>!b.disabled));assert.equal(e.lastPost(),undefined);
+  await e.refresh(online({onlineMs:0,streakDays:0,day:'2026-10-07'}));assert.ok(e.get('#timedEventsLayer').querySelectorAll('.timed-claim').every(b=>b.disabled));
+});
+function grant(e,req,mutate=()=>{}){
+  const state=online({revision:3}),{day,requestId,tierId}=req.options.body,row=[...state.tiers,state.daily].find(r=>r.id===tierId);
+  const receipt={id:'receipt-1',requestId,tierId,day,claimedAt:TIME,reward:structuredClone(row.reward)};
+  Object.assign(row,{claimed:true,claimId:receipt.id,canClaim:false,status:'claimed'});
+  const profile={...e.profile,coins:e.profile.coins+(row.reward.coins||0),revision:2};
+  if(row.reward.item)profile.inventory={items:[...e.profile.inventory.items,['中瓶药水','60040001',3]]};
+  const result={...e.data(state,profile),receipt,replayed:false};mutate(result);req.resolve(result);
+}
+test('tier click sends just day, tier and stable ticket and uses only a matching wallet response',async()=>{
+  const e=await setup().open();e.get('.timed-tier-claim').click();e.get('.timed-day-claim').click();let req=e.lastPost();
+  assert.equal(e.requests.length,2);assert.equal(req.url,'/api/online-gifts/claim');const nonce=req.options.body.requestId;
+  assert.deepEqual({...req.options.body},{tierId:'local-online-gift-1',requestId:nonce,day:DAY});assert.equal(e.profile.coins,25);
+  req.reject(Error('网络中断'));await settle();e.get('.timed-tier-claim').click();req=e.lastPost();assert.equal(req.options.body.requestId,nonce);
+  grant(e,req);await settle();assert.equal(e.profile.coins,225);assert.match(e.get('.timed-ice-message').textContent,/盒币200个/);
+  e.get('.timed-confirm').click();assert.equal(e.get('.timed-gift-popup'),null);assert.equal(e.get('.timed-tier-claim').textContent,'已领取');assert.equal(e.get('.timed-tier-claim').disabled,true);
+});
+test('login present shows seed warehouse and potion receipts in sequence without a second write',async()=>{
+  const e=await setup().open();let refreshes=0;e.context.BoxFarm={active:true,refresh(){refreshes++;}};
+  e.get('.timed-day-claim').click();const req=e.lastPost();assert.equal(req.options.body.tierId,'local-daily-login');grant(e,req);await settle();
+  assert.equal(refreshes,1);assert.match(e.get('.timed-ice-message').textContent,/爱心泡泡种子2个.*农场仓库/);
+  e.get('.timed-confirm').click();assert.match(e.get('.timed-ice-message').textContent,/中瓶药水1个.*背包/);e.get('.timed-confirm').click();
+  assert.equal(e.get('.timed-day-claim').textContent,'已领取');assert.equal(e.profile.inventory.items.at(-1)[1],'60040001');assert.equal(e.requests.length,2);
+});
+test('wrong ticket, day, tier, reward, ledger and late scene responses cannot report a fake grant',async()=>{
+  for(const mutate of [r=>r.receipt.requestId='wrong',r=>r.receipt.day='2026-10-07',r=>r.receipt.tierId='local-daily-login',r=>r.receipt.reward.coins=500,r=>r.onlineGifts.tiers[0].claimId='other']){
+    const e=await setup().open();e.get('.timed-tier-claim').click();grant(e,e.lastPost(),mutate);await settle();
+    assert.equal(e.get('.timed-gift-popup'),null);assert.equal(e.profile.coins,25);assert.equal(e.adoptions.length,1);assert.ok(e.get('#timedStatus').textContent);
+  }
+  const e=await setup().open();e.get('.timed-tier-claim').click();e.scene('farm');grant(e,e.lastPost());await settle();assert.equal(e.api.visible,false);assert.equal(e.profile.coins,25);
 });
 test('malformed gifts with fabricated rewards or guessed first timer are never adopted',async()=>{
   for(const mutation of [state=>state.tiers[0].remainingMs=600000,state=>state.tiers[0].claimed=true,state=>state.tiers[1].reward={coins:99},state=>state.tiers[2].canClaim=true]){const value=online();mutation(value);const e=await setup().open('online',value);assert.equal(e.adoptions.length,0);assert.equal(e.get('.timed-online-minutes').textContent,'—');assert.equal(e.lastPost(),undefined);assert.equal(e.get('.timed-tier-claim').disabled,true);assert.ok(e.get('#timedStatus').textContent);}
@@ -121,5 +172,5 @@ test('hotspots recognize supported gift/ice aliases without enabling ice outside
   const e=setup();e.api.init({profile:e.profile});assert.equal(e.api.handleHotspot('unknown'),false);assert.equal(e.api.handleHotspot('online-gifts'),true);e.requests.at(-1).resolve(e.data(online()));await settle();e.api.close();e.scene('5');assert.equal(e.api.handleHotspot('ice-200'),false);assert.equal(e.api.visible,false);
 });
 test('art provenance confirms installed hashes, fixed atlas and original crop-only native parts',()=>{
-  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../art-source/timed-events/provenance.json'),'utf8'));assert.equal(manifest.records.length,5);for(const row of manifest.records){const file=path.join(__dirname,'..',row.asset);assert.ok(fs.existsSync(file));assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),row.assetSHA256);assert.deepEqual(row.alpha,row.kind?[255,255]:[0,255]);}const atlas=manifest.records.find(row=>row.asset.endsWith('online-gift-icons.png'));assert.deepEqual(atlas.size,[2560,512]);assert.doesNotMatch(source,/innerHTML|claimReward|localStorage|iframe|wear\/ice\.png/);assert.equal((source.match(/\/api\/online-gifts\/claim/g)||[]).length,0);
+  const manifest=require('./fixtures/gift-assets.json')['timed-events'];assert.equal(manifest.records.length,5);for(const row of manifest.records){const file=path.join(__dirname,'..',row.asset);assert.ok(fs.existsSync(file));assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),row.assetSHA256);assert.deepEqual(row.alpha,row.kind?[255,255]:[0,255]);}const atlas=manifest.records.find(row=>row.asset.endsWith('online-gift-icons.png'));assert.deepEqual(atlas.size,[2560,512]);assert.doesNotMatch(source,/innerHTML|claimReward|localStorage|iframe|wear\/ice\.png/);assert.equal((source.match(/\/api\/online-gifts\/claim/g)||[]).length,1);
 });

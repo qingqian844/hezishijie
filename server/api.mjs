@@ -393,7 +393,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/handbook/map'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -450,7 +450,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/mining/action'){throttle(`mining:${account}`,{limit:120,windowMs:60000});result=store.miningAction(account,body);}
       else if(path==='/api/mining/recycle'){throttle(`mining-recycle:${account}`,{limit:60,windowMs:60000});result=store.recycleMinerals(account,body);}
       else if(path==='/api/galaxy/pick'){only(body,['partId','requestId']);throttle(`galaxy-pick:${account}`,{limit:60,windowMs:60000});result=store.pickGalaxyPart(account,body);}
-      else if(path==='/api/online-gifts/claim'){only(body,['tierId','requestId']);throttle(`online-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimOnlineGift(account,body);}
+      else if(path==='/api/online-gifts/claim'){only(body,['tierId','requestId','day']);throttle(`online-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimOnlineGift(account,body);}
       else if(path==='/api/timed-events/claim'){only(body,['eventId','requestId']);throttle(`timed-event-claim:${account}`,{limit:60,windowMs:60000});result=store.claimTimedEvent(account,body);}
       else if(path==='/api/oaths/action'){throttle(`oath-action:${account}`,{limit:90,windowMs:60000});result=store.oathAction(account,body);}
       else if(path==='/api/teams/growth/action'){throttle(`team-growth:${account}`,{limit:90,windowMs:60000});result=store.teamGrowthAction(account,body);}

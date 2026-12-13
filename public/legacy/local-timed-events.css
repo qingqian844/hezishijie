@@ -22,7 +22,6 @@
 #timedEventsLayer .timed-tier-clock{color:#b76038;font:700 13px/23px SimSun,serif;}
 #timedEventsLayer .timed-claim{height:28px;min-width:89px;border:0;border-radius:4px;background:#e49740;color:#fff2d9;font-weight:700;box-shadow:2px 2px #806037;line-height:25px;}
 #timedEventsLayer .timed-claim:disabled{background:#b8ae8a;color:#f2eedb;box-shadow:2px 2px #7e7257;}
-#timedEventsLayer .timed-online-unavailable{position:absolute;left:112px;right:223px;top:278px;text-align:center;font-size:12px;line-height:17px;color:#634e31;background:#fff0c4;border:1px solid #b88850;border-radius:6px;padding:1px 4px;}
 #timedEventsLayer .timed-streak-note{position:absolute;left:64px;right:166px;top:312px;text-align:left;color:#3c5195;font-size:17px;font-weight:700;line-height:29px;}
 #timedEventsLayer .timed-daily-gifts{position:absolute;left:78px;top:354px;width:376px;display:flex;align-items:center;gap:0;}
 #timedEventsLayer .timed-daily-card{width:136px;text-align:center;}
@@ -98,3 +97,24 @@
 #timedEventsLayer .timed-farm-gifts .timed-scene-gift-boundary,#timedEventsLayer .timed-farm-gifts .timed-scene-gift-date{background:#795332;}
 #timedEventsLayer .timed-scene-gift-retry{position:absolute;left:71%;top:110%;width:23%;height:26px;border:1px solid #a9baaf;background:#f6f1d2;color:#345f67;}
 #timedEventsLayer .timed-scene-gift-panel .timed-status{left:6%;right:31%;top:110%;height:26px;margin-top:0;padding:4px 8px;line-height:16px;white-space:nowrap;overflow:auto;}
+
+#timedEventsLayer .timed-coin-pile{position:relative;height:80px;}
+#timedEventsLayer .timed-amount{position:absolute;bottom:3px;left:0;right:0;color:#ffefad;font:bold 13px/16px "Microsoft YaHei",sans-serif;text-shadow:0 1px 2px #643010;}
+#timedEventsLayer .timed-tier-remaining{color:#593219;font-size:14px;line-height:28px;}
+#timedEventsLayer .timed-tier-clock{font-size:15px;color:#882e17;}
+#timedEventsLayer .timed-claim{position:relative;border-radius:4px 4px 2px 4px;color:white;font:bold 17px/28px "Microsoft YaHei",SimSun,sans-serif;letter-spacing:1px;text-shadow:0 1px 1px #743805;}
+#timedEventsLayer .timed-claim:not(:disabled){background:linear-gradient(#59d3ef,#1695cb);text-shadow:0 1px 1px #115b8a;}
+#timedEventsLayer .timed-claim[data-status=waiting],#timedEventsLayer .timed-claim:not(:disabled):hover{background:linear-gradient(#ffae3d,#da6a0d);color:white;text-shadow:0 1px 2px #8f390c;}
+#timedEventsLayer .timed-claim[data-status=claimed]{background:#959086;color:white;text-shadow:0 1px 1px #615a54;}
+#timedEventsLayer .timed-claim:after{content:"";position:absolute;border-bottom:9px solid #74330966;border-left:8px solid transparent;right:-5px;bottom:1px;}
+#timedEventsLayer .timed-online-retry{position:absolute;left:214px;top:275px;border:1px solid #69421f;border-radius:6px;color:#69391e;background:#fff4ac;}
+#timedEventsLayer .timed-gift-overlay{position:absolute;inset:0;z-index:5;}
+#timedEventsLayer .timed-gift-popup{position:absolute;left:119px;top:112px;width:402px;height:260px;background:url('life/timed-item-frame.png') center/100% 100% no-repeat;font-size:15px;filter:drop-shadow(1px 3px 5px #46211040);}
+#timedEventsLayer .timed-gift-popup .timed-ice-title{top:6px;}
+#timedEventsLayer .timed-gift-popup .timed-confirm{top:192px;background:#fffad2;border-color:#695431;}
+#timedEventsLayer .timed-gift-popup .timed-confirm:hover{background:#caffbb;color:#0c7e2b;}
+#timedEventsLayer .timed-gift-popup .timed-item-transfer{left:104px;width:204px;}
+#timedEventsLayer .timed-heart-seed,#timedEventsLayer .timed-farm-stock,#timedEventsLayer .timed-potion,#timedEventsLayer .timed-prize-coins{width:70px;height:70px;border:1px solid #c7ba97;border-radius:50%;background-color:#fff;background-position:center;background-repeat:no-repeat;}
+#timedEventsLayer .timed-heart-seed{background-image:url('life/episode2/seed-ordinary-heartbubble-v1.png');background-size:46px;}
+#timedEventsLayer .timed-potion{background-image:url('UI/item/medium-potion.svg');background-size:51px;}
+#timedEventsLayer .timed-farm-stock{background-image:url('UI/item/farm-stock.svg');background-size:52px;}

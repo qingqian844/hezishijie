@@ -345,6 +345,7 @@
   function thumbnail(row) {
     if(row.kind==='gems'){const legacy={12039:'1',12038:'2',12028:'3',12030:'4',12031:'5',12033:'6',12032:'7',12036:'8',12037:'9',12034:'10',12029:'11',12027:'12','old-honey-amber':'13'}[row.id]||row.id;if(/^(?:[1-9]|1[0-3])$/.test(legacy))return 'canvas/dig_mine/assets/item/'+legacy+'.png';}
     if (row.kind === 'caps' && row.id === 'no7') return 'canvas/dig_mine/assets/no7.png';
+    if (row.kind === 'items' && row.id === '60040001') return 'UI/item/medium-potion.svg';
     if (row.kind === 'items' && row.id === '71000014') return 'UI/missions/worm.svg';
     if (row.kind === 'items' && row.id === '71000008') return 'UI/missions/glass.svg';
     if (row.kind === 'items' && row.id === 'qingteng') return 'canvas/alchemy/assets/items/qingteng.png';

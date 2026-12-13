@@ -5,7 +5,17 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../public/legacy/local-timed-events.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const TIME=Date.UTC(2026,9,6,7,15),DAY='2026-10-06',ICE='local-desert-ice-daily';
-const online=(options={})=>({day:DAY,timezone:'Asia/Shanghai',revision:1,onlineMs:13*60000,streakDays:1,rules:{rewardsAvailable:false},tiers:[null,1800000,3600000].map((value,i)=>({id:'local-online-gift-'+(i+1),name:'第'+(i+1)+'份在线礼包',requiredOnlineMs:value,thresholdKnown:value!==null,remainingMs:value===null?null:value-13*60000,reached:value===null?null:false,reward:null,claimed:false,canClaim:false,status:'unavailable',message:'在线礼包暂未开放'})),...options});
+function online(options={}){
+  const s={day:DAY,timezone:'Asia/Shanghai',revision:1,onlineMs:13*60000,streakDays:1,rules:{rewardsAvailable:true,signInRewardsAvailable:true},...options};
+  function row(id,requiredOnlineMs,intervalMs,reward){
+    const reached=s.streakDays>0&&s.onlineMs>=requiredOnlineMs;
+    return {id,requiredOnlineMs,intervalMs,remainingMs:Math.min(intervalMs,Math.max(0,requiredOnlineMs-s.onlineMs)),
+      reached,reward,claimed:false,claimId:null,canClaim:reached,status:reached?'available':'waiting'};
+  }
+  s.tiers=[10,30,60].map((m,i)=>row('local-online-gift-'+(i+1),m*60000,(i+1)*600000,{coins:[200,500,1000][i]}));
+  s.daily=row('local-daily-login',0,0,{seed:{id:'22000022',quantity:2},item:{id:'60040001',quantity:1}});
+  return s;
+}
 const ice=(options={})=>({id:ICE,name:'沙漠每日冰弹',scene:'6',sceneName:'吐哈拉沙漠',startHour:15,endHour:16,dailyLimit:1,item:{id:'12113',name:'冰弹',quantity:200},cost:0,currency:'coins',iconUrl:null,windowStart:TIME-15*60000,windowEnd:TIME+45*60000,active:true,inScene:true,claimed:false,canClaim:true,blockedReason:null,message:'可以领取冰弹',owned:7,remainingMs:45*60000,claim:null,...options});
 const events=(options={})=>({day:DAY,timezone:'Asia/Shanghai',rules:{},events:[ice()],...options});
 function setup(){
@@ -87,7 +97,13 @@ test('server login streak, browser time and unrelated fields never synthesize sc
 });
 
 test('six frozen runtime PNGs match provenance hashes and preserve actual RGBA source crops',()=>{
-  const project=path.resolve(__dirname,'..'),provenance=JSON.parse(fs.readFileSync(path.join(project,'art-source/scene-gifts/provenance.json'),'utf8'));assert.equal(provenance.records.length,6);
-  for(const record of provenance.records){const asset=fs.readFileSync(path.join(project,record.asset)),raw=fs.readFileSync(path.join(project,record.sourceCopy));assert.equal(createHash('sha256').update(asset).digest('hex'),record.assetSHA256);assert.equal(createHash('sha256').update(raw).digest('hex'),record.sourceSHA256);assert.equal(asset.subarray(1,4).toString(),'PNG');assert.equal(asset[25],6);assert.equal(asset.readUInt32BE(16),record.size[0]);assert.equal(asset.readUInt32BE(20),record.size[1]);assert.deepEqual(record.alphaRange,[0,255]);assert.match(record.transform,/no filters/);}
+  const project=path.resolve(__dirname,'..'),provenance=require('./fixtures/gift-assets.json')['scene-gifts'];assert.equal(provenance.records.length,6);
+  for(const record of provenance.records){
+    const asset=fs.readFileSync(path.join(project,record.asset));assert.equal(createHash('sha256').update(asset).digest('hex'),record.assetSHA256);
+    // Original art is intentionally absent from distribution checkouts.
+    const raw=path.join(process.env.HEZI_ART_ROOT||project,record.sourceCopy);
+    if(process.env.HEZI_ART_ROOT||fs.existsSync(raw))assert.equal(createHash('sha256').update(fs.readFileSync(raw)).digest('hex'),record.sourceSHA256);
+    assert.equal(asset.subarray(1,4).toString(),'PNG');assert.equal(asset[25],6);assert.equal(asset.readUInt32BE(16),record.size[0]);assert.equal(asset.readUInt32BE(20),record.size[1]);assert.deepEqual(record.alphaRange,[0,255]);assert.match(record.transform,/no filters/);
+  }
   assert.match(provenance.boundary,/not recovered original/);assert.match(provenance.boundary,/no entitlement/);
 });
