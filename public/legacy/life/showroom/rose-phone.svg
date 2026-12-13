@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="75" height="72" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>甜心电话</title>
+<defs>
+<linearGradient id="rose" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffdfde"/><stop offset="33%" stop-color="#ff9cbb"/><stop offset="67%" stop-color="#f6568d"/><stop offset="100%" stop-color="#b83169"/></linearGradient>
+<linearGradient id="plum" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fab7e6"/><stop offset="33%" stop-color="#f564ad"/><stop offset="67%" stop-color="#cf1971"/><stop offset="100%" stop-color="#8e235b"/></linearGradient>
+<linearGradient id="bubble" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffd4f4"/><stop offset="33%" stop-color="#fe6be0"/><stop offset="67%" stop-color="#f617a5"/><stop offset="100%" stop-color="#d80f71"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="106" rx="53" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M23 40L97 41L113 93Q113 106 99 107H17Q6 105 7 93Z" fill="url(#plum)" stroke="#a61a56" stroke-width="2.35"/>
+<ellipse cx="60" cy="71" rx="34" ry="28" fill="#fffcef" stroke="#622540" stroke-width="2.2"/>
+<g transform="rotate(0 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="rotate(28 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="rotate(56 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="rotate(84 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="rotate(112 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="rotate(140 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="rotate(168 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="rotate(196 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="rotate(224 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="rotate(252 60 71)">
+<ellipse cx="60" cy="49" rx="4" ry="4" fill="url(#plum)" stroke="#622540" stroke-width="1"/>
+</g>
+<g transform="translate(60 72) scale(0.72)">
+<path d="M0 11Q-24-4-12-12Q-5-16 0-7Q8-18 14-9Q19-1 0 11Z" fill="#ff4881" stroke="#622540" stroke-width="1.8"/>
+<g transform="rotate(-24 -7 -8)">
+<ellipse cx="-7" cy="-8" rx="3" ry="1.6800000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<path d="M29 39Q59 25 93 40Q106 50 114 35Q116 11 65 8Q10 8 5 32Q7 48 29 39Z" fill="url(#rose)" stroke="#622540" stroke-width="2.35"/>
+<rect x="8" y="30" width="29" height="20" rx="5" fill="url(#bubble)" stroke="#622540" stroke-width="2.35"/>
+<g transform="rotate(-24 19 34)">
+<ellipse cx="19" cy="34" rx="4.3" ry="2.408" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="8" y="30" width="29" height="20" rx="5" fill="url(#bubble)" stroke="#622540" stroke-width="2.35"/>
+<g transform="rotate(-24 19 34)">
+<ellipse cx="19" cy="34" rx="4.3" ry="2.408" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<g transform="rotate(-24 42 17)">
+<ellipse cx="42" cy="17" rx="6" ry="3.3600000000000003" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</svg>

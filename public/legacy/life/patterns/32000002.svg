@@ -1,0 +1,261 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120" preserveAspectRatio="none">
+<title>春暖花开</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="leaf" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#e6fe84"/><stop offset="33%" stop-color="#94ed38"/><stop offset="67%" stop-color="#40b340"/><stop offset="100%" stop-color="#2e7b43"/></linearGradient>
+<linearGradient id="apricot" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffd2"/><stop offset="33%" stop-color="#ffc37d"/><stop offset="67%" stop-color="#e09449"/><stop offset="100%" stop-color="#965334"/></linearGradient>
+<clipPath id="tile"><rect width="120" height="120"/></clipPath>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0 0) scale(1)">
+<g clip-path="url(#tile)">
+<ellipse cx="60" cy="108" rx="41" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<rect x="19" y="68" width="9" height="45" rx="2" fill="url(#leaf)" stroke="#834023" stroke-width="2"/>
+<rect x="14" y="106" width="19" height="7" rx="2" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="19" y="68" width="9" height="45" rx="2" fill="url(#leaf)" stroke="#834023" stroke-width="2"/>
+<rect x="14" y="106" width="19" height="7" rx="2" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+</g>
+<rect x="11" y="15" width="98" height="92" rx="4" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+<path d="M7 25L12 10Q34 18 60 7Q86 18 108 10L113 25Z" fill="url(#leaf)" stroke="#834023" stroke-width="2.2"/>
+<path d="M21 19L82 17" fill="none" stroke="#ffe7ab" stroke-width="1.3"/>
+<g transform="translate(60 17) scale(0.67)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+<rect x="18" y="28" width="40" height="70" rx="4" fill="#ffe7ab" stroke="#834023" stroke-width="2"/>
+<ellipse cx="52" cy="63" rx="3.3" ry="3.3" fill="url(#lemon)" stroke="#783421" stroke-width="1.6"/>
+<g transform="rotate(-24 50.845 61.35)">
+<ellipse cx="50.845" cy="61.35" rx="1.32" ry="0.7392000000000001" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<rect x="22" y="32" width="31" height="26" rx="2" fill="url(#apricot)" stroke="#834023" stroke-width="1.3"/>
+<g transform="translate(38 45) scale(0.74)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="18" y="28" width="40" height="70" rx="4" fill="#ffe7ab" stroke="#834023" stroke-width="2"/>
+<ellipse cx="52" cy="63" rx="3.3" ry="3.3" fill="url(#lemon)" stroke="#783421" stroke-width="1.6"/>
+<g transform="rotate(-24 50.845 61.35)">
+<ellipse cx="50.845" cy="61.35" rx="1.32" ry="0.7392000000000001" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<rect x="22" y="32" width="31" height="26" rx="2" fill="url(#apricot)" stroke="#834023" stroke-width="1.3"/>
+<g transform="translate(38 45) scale(0.74)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+</g>
+<g transform="translate(60 86) scale(0.93)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+<g transform="translate(120 0) scale(1)">
+<g clip-path="url(#tile)">
+<ellipse cx="60" cy="108" rx="41" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<ellipse cx="60" cy="62" rx="55" ry="46" fill="url(#leaf)" stroke="#834023" stroke-width="2.1"/>
+<ellipse cx="60" cy="62" rx="48" ry="40" fill="#ffe7ab" stroke="#834023" stroke-width="2.1"/>
+<g transform="translate(60 62) scale(2.1)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+<g transform="translate(26 60) scale(0.77)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<g transform="translate(26 60) scale(0.77)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<g transform="translate(240 0) scale(1)">
+<g clip-path="url(#tile)">
+<ellipse cx="60" cy="108" rx="41" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<rect x="19" y="68" width="9" height="45" rx="2" fill="url(#leaf)" stroke="#834023" stroke-width="2"/>
+<rect x="14" y="106" width="19" height="7" rx="2" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="19" y="68" width="9" height="45" rx="2" fill="url(#leaf)" stroke="#834023" stroke-width="2"/>
+<rect x="14" y="106" width="19" height="7" rx="2" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+</g>
+<path d="M12 87V26Q12 11 35 16Q52 1 60 8Q69 1 85 16Q108 11 108 26V87Z" fill="url(#apricot)" stroke="#834023" stroke-width="2.2"/>
+<rect x="18" y="32" width="84" height="44" rx="9" fill="#ffe7ab" stroke="#834023" stroke-width="2"/>
+<g transform="translate(60 22) scale(0.82)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+<rect x="22" y="34" width="37" height="34" rx="9" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+<g transform="translate(40 47) scale(0.89)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="22" y="34" width="37" height="34" rx="9" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+<g transform="translate(40 47) scale(0.89)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+</g>
+<rect x="13" y="62" width="94" height="32" rx="10" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+<rect x="14" y="59" width="92" height="20" rx="11" fill="#ffe7ab" stroke="#834023" stroke-width="2"/>
+<rect x="6" y="47" width="19" height="49" rx="9" fill="url(#leaf)" stroke="#834023" stroke-width="2"/>
+<g transform="rotate(-24 13 55)">
+<ellipse cx="13" cy="55" rx="3" ry="1.6800000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="6" y="47" width="19" height="49" rx="9" fill="url(#leaf)" stroke="#834023" stroke-width="2"/>
+<g transform="rotate(-24 13 55)">
+<ellipse cx="13" cy="55" rx="3" ry="1.6800000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<path d="M8 85H112Q98 104 60 102Q5 104 8 85Z" fill="url(#leaf)" stroke="#834023" stroke-width="2.2"/>
+<g transform="translate(60 93) scale(0.57)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+<g transform="translate(360 0) scale(1)">
+<g clip-path="url(#tile)">
+<ellipse cx="60" cy="108" rx="41" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<rect x="20" y="54" width="8" height="51" rx="3" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+<rect x="7" y="73" width="9" height="39" rx="3" fill="url(#leaf)" stroke="#834023" stroke-width="2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="20" y="54" width="8" height="51" rx="3" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+<rect x="7" y="73" width="9" height="39" rx="3" fill="url(#leaf)" stroke="#834023" stroke-width="2"/>
+</g>
+<rect x="6" y="45" width="108" height="30" rx="8" fill="url(#apricot)" stroke="#834023" stroke-width="2"/>
+<ellipse cx="60" cy="47" rx="54" ry="25" fill="#ffe7ab" stroke="#834023" stroke-width="2.1"/>
+<ellipse cx="60" cy="46" rx="45" ry="17" fill="url(#apricot)" stroke="#834023" stroke-width="2.1"/>
+<path d="M25 38Q37 31 68 32" fill="none" stroke="#fffcef" stroke-width="2.2"/>
+<g transform="translate(60 46) scale(0.89)">
+<g transform="translate(-4 12) scale(1.21)">
+<g transform="rotate(1 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(-6 10) scale(0.8)">
+<g transform="rotate(-62 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+</svg>

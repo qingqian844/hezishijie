@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>小木块</title>
+<defs>
+<linearGradient id="milk" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fff8de"/><stop offset="67%" stop-color="#f5cfaa"/><stop offset="100%" stop-color="#c58264"/></linearGradient>
+<linearGradient id="apricot" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffd2"/><stop offset="33%" stop-color="#ffc37d"/><stop offset="67%" stop-color="#e09449"/><stop offset="100%" stop-color="#965334"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="108" rx="49" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<g transform="rotate(27 60 60)">
+<g transform="translate(26 9) scale(1)">
+<g transform="translate(0 0) scale(1)">
+<path d="M8 1L60-3Q78 18 60 30L6 31Z" fill="url(#apricot)" stroke="#503039" stroke-width="2.35"/>
+<path d="M16 5L55 2M15 18H45M17 22H31M33 27H60" fill="none" stroke="#a35a23" stroke-width="1.8"/>
+<ellipse cx="10" cy="16" rx="10" ry="15" fill="url(#milk)" stroke="#503039" stroke-width="2.2"/>
+<ellipse cx="9" cy="16" rx="6" ry="10" fill="none" stroke="#995127" stroke-width="1.6"/>
+<ellipse cx="9" cy="16" rx="2" ry="6" fill="#9b471a" stroke="none" stroke-width="2.2"/>
+<path d="M7 1L11 6" fill="none" stroke="#9d4f20" stroke-width="2"/>
+</g>
+</g>
+<g transform="translate(22 44) scale(1)">
+<g transform="translate(0 0) scale(1)">
+<path d="M8 1L60-3Q78 18 60 30L6 31Z" fill="url(#apricot)" stroke="#503039" stroke-width="2.35"/>
+<path d="M16 5L55 2M15 18H45M17 22H31M33 27H60" fill="none" stroke="#a35a23" stroke-width="1.8"/>
+<ellipse cx="10" cy="16" rx="10" ry="15" fill="url(#milk)" stroke="#503039" stroke-width="2.2"/>
+<ellipse cx="9" cy="16" rx="6" ry="10" fill="none" stroke="#995127" stroke-width="1.6"/>
+<ellipse cx="9" cy="16" rx="2" ry="6" fill="#9b471a" stroke="none" stroke-width="2.2"/>
+<path d="M7 1L11 6" fill="none" stroke="#9d4f20" stroke-width="2"/>
+</g>
+</g>
+<g transform="translate(36 78) scale(1)">
+<g transform="translate(0 0) scale(1)">
+<path d="M8 1L60-3Q78 18 60 30L6 31Z" fill="url(#apricot)" stroke="#503039" stroke-width="2.35"/>
+<path d="M16 5L55 2M15 18H45M17 22H31M33 27H60" fill="none" stroke="#a35a23" stroke-width="1.8"/>
+<ellipse cx="10" cy="16" rx="10" ry="15" fill="url(#milk)" stroke="#503039" stroke-width="2.2"/>
+<ellipse cx="9" cy="16" rx="6" ry="10" fill="none" stroke="#995127" stroke-width="1.6"/>
+<ellipse cx="9" cy="16" rx="2" ry="6" fill="#9b471a" stroke="none" stroke-width="2.2"/>
+<path d="M7 1L11 6" fill="none" stroke="#9d4f20" stroke-width="2"/>
+</g>
+</g>
+</g>
+<g transform="rotate(-30 40 73)">
+<g transform="translate(8 47) scale(1)">
+<g transform="translate(0 0) scale(1)">
+<path d="M8 1L60-3Q78 18 60 30L6 31Z" fill="url(#apricot)" stroke="#503039" stroke-width="2.35"/>
+<path d="M16 5L55 2M15 18H45M17 22H31M33 27H60" fill="none" stroke="#a35a23" stroke-width="1.8"/>
+<ellipse cx="10" cy="16" rx="10" ry="15" fill="url(#milk)" stroke="#503039" stroke-width="2.2"/>
+<ellipse cx="9" cy="16" rx="6" ry="10" fill="none" stroke="#995127" stroke-width="1.6"/>
+<ellipse cx="9" cy="16" rx="2" ry="6" fill="#9b471a" stroke="none" stroke-width="2.2"/>
+<path d="M7 1L11 6" fill="none" stroke="#9d4f20" stroke-width="2"/>
+</g>
+</g>
+</g>
+</g>
+</svg>

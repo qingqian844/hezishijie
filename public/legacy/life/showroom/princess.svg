@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="186" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>粉红公主床</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="rose" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffdfde"/><stop offset="33%" stop-color="#ff9cbb"/><stop offset="67%" stop-color="#f6568d"/><stop offset="100%" stop-color="#b83169"/></linearGradient>
+<linearGradient id="aqua" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d9ffff"/><stop offset="33%" stop-color="#51eae2"/><stop offset="67%" stop-color="#1ac8d5"/><stop offset="100%" stop-color="#206ea6"/></linearGradient>
+<linearGradient id="milk" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fff8de"/><stop offset="67%" stop-color="#f5cfaa"/><stop offset="100%" stop-color="#c58264"/></linearGradient>
+<linearGradient id="plum" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fab7e6"/><stop offset="33%" stop-color="#f564ad"/><stop offset="67%" stop-color="#cf1971"/><stop offset="100%" stop-color="#8e235b"/></linearGradient>
+<linearGradient id="paper" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fffdf3"/><stop offset="67%" stop-color="#e0d6dc"/><stop offset="100%" stop-color="#c7b6be"/></linearGradient>
+<linearGradient id="bubble" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffd4f4"/><stop offset="33%" stop-color="#fe6be0"/><stop offset="67%" stop-color="#f617a5"/><stop offset="100%" stop-color="#d80f71"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="53" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<rect x="21" y="83" width="6" height="30" rx="2" fill="#ff4881" stroke="#a61a56" stroke-width="2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="21" y="83" width="6" height="30" rx="2" fill="#ff4881" stroke="#a61a56" stroke-width="2"/>
+</g>
+<path d="M11 62Q12 14 23 7L43 17Q70 14 77 20L95 4Q109 15 108 59Z" fill="url(#rose)" stroke="#a61a56" stroke-width="2.35"/>
+<path d="M20 43Q16 27 24 13L41 25M78 29L93 12Q100 20 100 32" fill="url(#plum)" stroke="#a61a56" stroke-width="1.7"/>
+<rect x="20" y="24" width="79" height="45" rx="9" fill="url(#bubble)" stroke="#a61a56" stroke-width="2.35"/>
+<rect x="26" y="27" width="31" height="22" rx="5" fill="url(#milk)" stroke="#a61a56" stroke-width="1.4"/>
+<path d="M29 44L33 31" fill="none" stroke="#ffe380" stroke-width="2.6"/>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="26" y="27" width="31" height="22" rx="5" fill="url(#milk)" stroke="#a61a56" stroke-width="1.4"/>
+<path d="M29 44L33 31" fill="none" stroke="#ffe380" stroke-width="2.6"/>
+</g>
+<path d="M20 44H99L113 88Q77 109 12 91Z" fill="url(#paper)" stroke="#a61a56" stroke-width="2.35"/>
+<path d="M23 51H98" fill="none" stroke="#ff4881" stroke-width="4"/>
+<path d="M22 52h10l-12 36h-13Z" fill="url(#plum)" stroke="#984564" stroke-width="1.1"/>
+<path d="M33 52h10l-8 36h-13Z" fill="url(#milk)" stroke="#984564" stroke-width="1.1"/>
+<path d="M44 52h10l-4 36h-13Z" fill="url(#aqua)" stroke="#984564" stroke-width="1.1"/>
+<path d="M55 52h10l0 36h-13Z" fill="url(#milk)" stroke="#984564" stroke-width="1.1"/>
+<path d="M66 52h10l4 36h-13Z" fill="url(#plum)" stroke="#984564" stroke-width="1.1"/>
+<path d="M77 52h10l8 36h-13Z" fill="url(#milk)" stroke="#984564" stroke-width="1.1"/>
+<path d="M88 52h10l12 36h-13Z" fill="url(#aqua)" stroke="#984564" stroke-width="1.1"/>
+<path d="M9 82Q19 92 52 86T112 80V99L9 105Z" fill="url(#rose)" stroke="#a61a56" stroke-width="2.35"/>
+<rect x="9" y="77" width="9" height="34" rx="4" fill="url(#plum)" stroke="#a61a56" stroke-width="2.35"/>
+<ellipse cx="13" cy="77" rx="5.8" ry="5.8" fill="url(#lemon)" stroke="#8d4626" stroke-width="1.7"/>
+<g transform="rotate(-24 11.84 74.216)">
+<ellipse cx="11.84" cy="74.216" rx="2.088" ry="1.16928" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="9" y="77" width="9" height="34" rx="4" fill="url(#plum)" stroke="#a61a56" stroke-width="2.35"/>
+<ellipse cx="13" cy="77" rx="5.8" ry="5.8" fill="url(#lemon)" stroke="#8d4626" stroke-width="1.7"/>
+<g transform="rotate(-24 11.84 74.216)">
+<ellipse cx="11.84" cy="74.216" rx="2.088" ry="1.16928" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<g transform="translate(60 84) scale(0.81)">
+<g transform="translate(0 0) scale(1)">
+<path d="M0 0Q-25-29-24-9Q-29 15-7 6L0 4L15 14Q27 20 23-7Q25-23 0 0Z" fill="url(#rose)" stroke="#622540" stroke-width="2.1"/>
+<path d="M-13-5L0 2L16-6" fill="none" stroke="#a61a56" stroke-width="2"/>
+<ellipse cx="0" cy="0" rx="7" ry="7" fill="url(#plum)" stroke="#622540" stroke-width="1.6"/>
+<ellipse cx="-2" cy="-3" rx="2" ry="2" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<g transform="translate(60 23) scale(0.69)">
+<path d="M0 11Q-24-4-12-12Q-5-16 0-7Q8-18 14-9Q19-1 0 11Z" fill="#fff393" stroke="#622540" stroke-width="1.8"/>
+<g transform="rotate(-24 -7 -8)">
+<ellipse cx="-7" cy="-8" rx="3" ry="1.6800000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</g>
+</svg>

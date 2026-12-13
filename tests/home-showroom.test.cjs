@@ -38,8 +38,9 @@ test('episode 2 first pages: wallpaper order, seats, beds, household, member art
   assert.equal(e.get('.home-shop-grid').children.length,10);
   assert.equal(e.requests.length,before);
   button(e,'全部商品').click();
-  for(let i=1;i<=9;i++){
-    assert.equal(e.get('.home-drawer-page').textContent,i+'/9');
+  // 105 saleable objects, ten themes, seven display-only cards.
+  for(let i=1;i<=13;i++){
+    assert.equal(e.get('.home-drawer-page').textContent,i+'/13');
     assert.equal(e.get('.home-shop-paging').querySelectorAll('.home-shop-page').filter(row=>row.getAttribute('aria-current')==='page')[0].textContent,String(i));
     e.get('.home-drawer-next').click();
   }

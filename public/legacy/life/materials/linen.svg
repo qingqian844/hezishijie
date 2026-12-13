@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>麻布</title>
+<defs>
+<linearGradient id="milk" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fff8de"/><stop offset="67%" stop-color="#f5cfaa"/><stop offset="100%" stop-color="#c58264"/></linearGradient>
+<linearGradient id="paper" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fffdf3"/><stop offset="67%" stop-color="#e0d6dc"/><stop offset="100%" stop-color="#c7b6be"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="48" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<g transform="rotate(31 60 50)">
+<g transform="translate(13 22) scale(1)">
+<path d="M8 14Q3 0 22 0H65Q89 1 75 28L13 30Z" fill="url(#milk)" stroke="#724729" stroke-width="2.35"/>
+<ellipse cx="13" cy="15" rx="12" ry="15" fill="url(#milk)" stroke="#724729" stroke-width="2.2"/>
+<path d="M15 23Q-1 23 9 8Q22 4 21 16Q15 24 12 17L16 14" fill="url(#paper)" stroke="#724729" stroke-width="1.7"/>
+<path d="M26 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M33 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M40 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M47 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M54 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M61 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M25 3H57" fill="none" stroke="#ffffffb0" stroke-width="2"/>
+</g>
+<g transform="translate(44 56) scale(0.91)">
+<path d="M8 14Q3 0 22 0H65Q89 1 75 28L13 30Z" fill="url(#milk)" stroke="#724729" stroke-width="2.35"/>
+<ellipse cx="13" cy="15" rx="12" ry="15" fill="url(#milk)" stroke="#724729" stroke-width="2.2"/>
+<path d="M15 23Q-1 23 9 8Q22 4 21 16Q15 24 12 17L16 14" fill="url(#paper)" stroke="#724729" stroke-width="1.7"/>
+<path d="M26 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M33 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M40 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M47 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M54 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M61 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M25 3H57" fill="none" stroke="#ffffffb0" stroke-width="2"/>
+</g>
+</g>
+<g transform="rotate(-51 48 66)">
+<g transform="translate(4 47) scale(1)">
+<path d="M8 14Q3 0 22 0H65Q89 1 75 28L13 30Z" fill="url(#milk)" stroke="#724729" stroke-width="2.35"/>
+<ellipse cx="13" cy="15" rx="12" ry="15" fill="url(#milk)" stroke="#724729" stroke-width="2.2"/>
+<path d="M15 23Q-1 23 9 8Q22 4 21 16Q15 24 12 17L16 14" fill="url(#paper)" stroke="#724729" stroke-width="1.7"/>
+<path d="M26 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M33 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M40 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M47 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M54 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M61 4v22" fill="none" stroke="#ddad68" stroke-width="1.4"/>
+<path d="M25 3H57" fill="none" stroke="#ffffffb0" stroke-width="2"/>
+</g>
+</g>
+</g>
+</svg>

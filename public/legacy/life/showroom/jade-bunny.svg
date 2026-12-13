@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="97" height="147" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>青玉兔</title>
+<defs>
+<linearGradient id="rose" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffdfde"/><stop offset="33%" stop-color="#ff9cbb"/><stop offset="67%" stop-color="#f6568d"/><stop offset="100%" stop-color="#b83169"/></linearGradient>
+<linearGradient id="aqua" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d9ffff"/><stop offset="33%" stop-color="#51eae2"/><stop offset="67%" stop-color="#1ac8d5"/><stop offset="100%" stop-color="#206ea6"/></linearGradient>
+<linearGradient id="plum" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fab7e6"/><stop offset="33%" stop-color="#f564ad"/><stop offset="67%" stop-color="#cf1971"/><stop offset="100%" stop-color="#8e235b"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="45" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<g transform="rotate(-9 42 39)">
+<ellipse cx="42" cy="28" rx="10" ry="25" fill="url(#aqua)" stroke="#426669" stroke-width="1.8"/>
+<ellipse cx="42" cy="26" rx="4" ry="17" fill="#fff2b7" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<g transform="rotate(-9 42 39)">
+<ellipse cx="42" cy="28" rx="10" ry="25" fill="url(#aqua)" stroke="#426669" stroke-width="1.8"/>
+<ellipse cx="42" cy="26" rx="4" ry="17" fill="#fff2b7" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<path d="M33 107Q18 66 60 67Q104 65 88 107Z" fill="url(#aqua)" stroke="#43696e" stroke-width="2"/>
+<ellipse cx="60" cy="96" rx="17" ry="16" fill="url(#aqua)" stroke="#42777e" stroke-width="1.7"/>
+<ellipse cx="60" cy="57" rx="32" ry="22" fill="url(#aqua)" stroke="#46747c" stroke-width="1.9"/>
+<ellipse cx="48" cy="59" rx="4.5" ry="4.5" fill="#322439" stroke="none" stroke-width="2.2"/>
+<g transform="rotate(-24 47 57)">
+<ellipse cx="47" cy="57" rx="1.5" ry="0.8400000000000001" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<ellipse cx="37" cy="64" rx="6" ry="3" fill="#fff2b7" stroke="none" stroke-width="2.2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<ellipse cx="48" cy="59" rx="4.5" ry="4.5" fill="#322439" stroke="none" stroke-width="2.2"/>
+<g transform="rotate(-24 47 57)">
+<ellipse cx="47" cy="57" rx="1.5" ry="0.8400000000000001" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<ellipse cx="37" cy="64" rx="6" ry="3" fill="#fff2b7" stroke="none" stroke-width="2.2"/>
+</g>
+<path d="M51 67Q56 71 60 65Q66 71 69 67" fill="none" stroke="#4c515d" stroke-width="1.6"/>
+<ellipse cx="60" cy="64" rx="2.2" ry="2.2" fill="#322439" stroke="none" stroke-width="2.2"/>
+<path d="M35 88Q19 78 19 94Q24 114 46 111L45 104Q32 103 35 88Z" fill="url(#aqua)" stroke="#456669" stroke-width="1.7"/>
+<g transform="rotate(-30 34 106)">
+<ellipse cx="34" cy="107" rx="18" ry="6.6" fill="url(#aqua)" stroke="#41686d" stroke-width="1.9"/>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M35 88Q19 78 19 94Q24 114 46 111L45 104Q32 103 35 88Z" fill="url(#aqua)" stroke="#456669" stroke-width="1.7"/>
+<g transform="rotate(-30 34 106)">
+<ellipse cx="34" cy="107" rx="18" ry="6.6" fill="url(#aqua)" stroke="#41686d" stroke-width="1.9"/>
+</g>
+</g>
+<g transform="translate(60 80) scale(0.37)">
+<g transform="translate(0 0) scale(1)">
+<path d="M0 0Q-25-29-24-9Q-29 15-7 6L0 4L15 14Q27 20 23-7Q25-23 0 0Z" fill="url(#rose)" stroke="#622540" stroke-width="2.1"/>
+<path d="M-13-5L0 2L16-6" fill="none" stroke="#a61a56" stroke-width="2"/>
+<ellipse cx="0" cy="0" rx="7" ry="7" fill="url(#plum)" stroke="#622540" stroke-width="1.6"/>
+<ellipse cx="-2" cy="-3" rx="2" ry="2" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</g>
+</svg>

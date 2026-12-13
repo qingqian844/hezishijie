@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>甜心的杯</title>
+<defs>
+<linearGradient id="rose" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffdfde"/><stop offset="33%" stop-color="#ff9cbb"/><stop offset="67%" stop-color="#f6568d"/><stop offset="100%" stop-color="#b83169"/></linearGradient>
+<linearGradient id="cocoa" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d48a5d"/><stop offset="33%" stop-color="#85423b"/><stop offset="67%" stop-color="#51273c"/><stop offset="100%" stop-color="#331733"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="101" rx="43" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M83 41Q121 27 104 60Q94 79 78 73" fill="url(#rose)" stroke="#a61a56" stroke-width="6"/>
+<path d="M17 32L24 93Q53 108 82 93L90 33Z" fill="url(#rose)" stroke="#a61a56" stroke-width="2.35"/>
+<ellipse cx="54" cy="30" rx="37" ry="13" fill="#fffcef" stroke="#a61a56" stroke-width="2.2"/>
+<ellipse cx="54" cy="33" rx="32" ry="9" fill="url(#cocoa)" stroke="none" stroke-width="2.2"/>
+<g transform="translate(51 67) scale(1.26)">
+<path d="M0 11Q-24-4-12-12Q-5-16 0-7Q8-18 14-9Q19-1 0 11Z" fill="#fffcef" stroke="#622540" stroke-width="1.8"/>
+<g transform="rotate(-24 -7 -8)">
+<ellipse cx="-7" cy="-8" rx="3" ry="1.6800000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<path d="M29 46L33 72" fill="none" stroke="#fff6fa" stroke-width="4"/>
+</g>
+</svg>

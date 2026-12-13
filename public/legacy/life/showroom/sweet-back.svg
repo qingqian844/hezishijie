@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="106" height="127" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>甜心靠椅</title>
+<defs>
+<linearGradient id="rose" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffdfde"/><stop offset="33%" stop-color="#ff9cbb"/><stop offset="67%" stop-color="#f6568d"/><stop offset="100%" stop-color="#b83169"/></linearGradient>
+<linearGradient id="plum" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fab7e6"/><stop offset="33%" stop-color="#f564ad"/><stop offset="67%" stop-color="#cf1971"/><stop offset="100%" stop-color="#8e235b"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="41" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<rect x="21" y="83" width="6" height="30" rx="2" fill="#ff4881" stroke="#a61a56" stroke-width="2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="21" y="83" width="6" height="30" rx="2" fill="#ff4881" stroke="#a61a56" stroke-width="2"/>
+</g>
+<path d="M22 78L19 9L42 24Q60 14 60 44V84Z" fill="url(#rose)" stroke="#a61a56" stroke-width="2.35"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M22 78L19 9L42 24Q60 14 60 44V84Z" fill="url(#rose)" stroke="#a61a56" stroke-width="2.35"/>
+</g>
+<rect x="22" y="36" width="76" height="57" rx="13" fill="url(#rose)" stroke="#a61a56" stroke-width="2.35"/>
+<g transform="translate(60 57) scale(0.76)">
+<path d="M0 11Q-24-4-12-12Q-5-16 0-7Q8-18 14-9Q19-1 0 11Z" fill="#ffec98" stroke="#622540" stroke-width="1.8"/>
+<g transform="rotate(-24 -7 -8)">
+<ellipse cx="-7" cy="-8" rx="3" ry="1.6800000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<rect x="14" y="74" width="92" height="25" rx="10" fill="url(#plum)" stroke="#a61a56" stroke-width="2.35"/>
+<ellipse cx="60" cy="77" rx="40" ry="9" fill="#ffe7d6" stroke="#a61a56" stroke-width="1.8"/>
+<ellipse cx="31" cy="89" rx="3" ry="3" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<ellipse cx="31" cy="89" rx="3" ry="3" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</svg>

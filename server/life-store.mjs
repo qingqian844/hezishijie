@@ -4,6 +4,7 @@ import {CROPS,FARM_SEEDS,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,lifeCatalog}
 import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
+import {createModelHouse,workshopView} from './home-model-store.mjs';
 import {createHomeCheckout,giftAddress} from './home-checkout.mjs';
 import {createHomeThemeStore} from './home-theme-store.mjs';
 import {createFarmDeliveryStore} from './farm-delivery-store.mjs';
@@ -323,8 +324,9 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   function saveHome(account,data,time) {run('INSERT INTO homes VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
   function furnitureCount(profile,itemId) {return profile.inventory.furniture.filter(row=>Array.isArray(row)&&row[0]===itemId).length;}
   function available(profile,data,itemId) {return furnitureCount(profile,itemId)-data.placements.filter(row=>row.itemId===itemId).length;}
-  function homeView(profile,data,time=now()) {
+  function homeView(profile,data,time=now(),readOnly=false) {
     return {owner:identity(profile),roomsLocked:data.roomsLocked===true,
+      ...(!readOnly?{workshop:workshopView(data,time)}:{}),
       inventory:FURNITURE.map(item=>({itemId:item.id,owned:furnitureCount(profile,item.id),available:available(profile,data,item.id)})),
       placements:data.placements.map(row=>({...row})),...themes.getHomeThemes(profile.account,time)};
   }
@@ -337,7 +339,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     const profile=requireProfile(account),readOnly=owner!==account,time=now();
     if(readOnly)resolveVisit(account,owner,RULES.homeRooms[0]);
     const ownerProfile=readOnly?requireProfile(requireAccount(owner)):profile;
-    return {profile,home:homeView(ownerProfile,readHome(owner),time),serverTime:time,readOnly};
+    return {profile,home:homeView(ownerProfile,readHome(owner),time,readOnly),serverTime:time,readOnly};
   }
   function lockRooms(account,body) {
     fields(body,['action','locked']);
@@ -354,15 +356,19 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         message:body.locked?'门已锁上，好友仍可到访院子。':'门已打开，好友可以进屋了。',replayed:!changed};
     });
   }
-  function coordinates(body,defaultRoom='mushroom1') {
-    const {minX,maxX,minY,maxY}=RULES.homeBounds;
+  function coordinates(body,item,defaultRoom='mushroom1') {
+    const {minX,maxX,maxY}=RULES.homeBounds;
+    const minY=RULES.homeWallY[item.id]??Math.max(RULES.homeBounds.minY,item.height);
     if(!Number.isFinite(body.x)||body.x<minX||body.x>maxX||!Number.isFinite(body.y)||body.y<minY||body.y>maxY)fail(400,'INVALID_HOME_POSITION','请将家具放在房间内');
     const rotation=body.rotation??0,room=body.room??defaultRoom;if(![0,180].includes(rotation))fail(400,'INVALID_HOME_ROTATION','请选择支持的家具朝向');if(!RULES.homeRooms.includes(room))fail(400,'INVALID_HOME_ROOM','只能在自己的房间里装修');
     return {x:Math.round(body.x*100)/100,y:Math.round(body.y*100)/100,rotation,room};
   }
   const checkout=createHomeCheckout({db,one,run,transaction,now,requireProfile,persist,missionHooks,
     purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,readHome,homeView,giftView});
+  const models=createModelHouse({transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
+    available,coordinates,furnitureById});
   function homeAction(account,body) {
+    if(body?.action==='collectModel'||body?.action==='applyTour')return models(account,body);
     if(body?.action==='lockRooms')return lockRooms(account,body);
     if(body?.action==='checkout')return checkout(account,body);
     if(['buyTheme','equipTheme','unequipTheme','renewTheme'].includes(body?.action)) {const result=themes.homeThemeAction(account,body);return {...result,home:homeView(result.profile,readHome(account),result.serverTime)};}
@@ -377,7 +383,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         if(profile.inventory.furniture.length+amount>RULES.maxFurniture)fail(409,'FURNITURE_CAPACITY','家具仓库已满');if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');
         profile.coins-=cost;for(let i=0;i<amount;i++)profile.inventory.furniture.push([item.id,item.name,0,'Infinity']);message=`购买了 ${amount} 件${item.name}`;missionHooks?.homePurchased?.(profile,{itemId:item.id,quantity:amount,receiptId});
       } else if(body.action==='place') {
-        const item=furnitureById(body.itemId),position=coordinates(body);
+        const item=furnitureById(body.itemId),position=coordinates(body,item);
         if(available(profile,data,item.id)<1)fail(409,'FURNITURE_UNAVAILABLE','仓库里没有可摆放的这件家具');
         if(data.placements.filter(row=>row.room===position.room).length>=RULES.maxRoomPlacements)fail(409,'ROOM_CAPACITY','这个房间的家具数量已达到上限');
         placement={id:randomUUID(),itemId:item.id,...position};data.placements.push(placement);message=`摆放了${item.name}`;
@@ -385,7 +391,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         if(typeof body.placementId!=='string')fail(400,'INVALID_PLACEMENT','请选择自己的家具');const index=data.placements.findIndex(row=>row.id===body.placementId);
         if(index<0)fail(404,'PLACEMENT_NOT_FOUND','这件家具不在你的房间里');placement=data.placements[index];
         if(body.action==='store'){data.placements.splice(index,1);message='家具已收回仓库';}
-        else {const position=coordinates(body,placement.room);if(position.room!==placement.room&&data.placements.filter(row=>row.room===position.room).length>=RULES.maxRoomPlacements)fail(409,'ROOM_CAPACITY','这个房间的家具数量已达到上限');Object.assign(placement,position);message='家具摆放已保存';}
+        else {const position=coordinates(body,furnitureById(placement.itemId),placement.room);if(position.room!==placement.room&&data.placements.filter(row=>row.room===position.room).length>=RULES.maxRoomPlacements)fail(409,'ROOM_CAPACITY','这个房间的家具数量已达到上限');Object.assign(placement,position);message='家具摆放已保存';}
       }
       persist(profile);saveHome(account,data,time);return {profile,home:homeView(profile,data,time),receiptId,serverTime:time,message,...(placement?{placement}: {})};
     });

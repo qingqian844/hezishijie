@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="117" height="215" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>云月落地灯</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#a3fcff"/><stop offset="33%" stop-color="#33d5ff"/><stop offset="67%" stop-color="#1293eb"/><stop offset="100%" stop-color="#2f538f"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="21" ry="4.2" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<ellipse cx="60" cy="110" rx="19" ry="4" fill="url(#lemon)" stroke="#503039" stroke-width="1.5"/>
+<path d="M60 107V35" fill="none" stroke="#996229" stroke-width="7.9"/>
+<path d="M60 107V35" fill="none" stroke="#ffbb24" stroke-width="4.4"/>
+<g transform="translate(0 -10) scale(1)">
+<g transform="scale(1 .59)">
+<ellipse cx="60" cy="70" rx="42" ry="42" fill="url(#lemon)" stroke="#9a591e" stroke-width="2"/>
+<ellipse cx="78" cy="44" rx="6" ry="5" fill="#e89617" stroke="none" stroke-width="2.2"/>
+<ellipse cx="34" cy="68" rx="4" ry="9" fill="#e99a20" stroke="none" stroke-width="2.2"/>
+<ellipse cx="64" cy="89" rx="6" ry="6" fill="#e3931c" stroke="none" stroke-width="2.2"/>
+<ellipse cx="87" cy="77" rx="5" ry="8" fill="#d87c1c" stroke="none" stroke-width="2.2"/>
+<g transform="rotate(-24 39 47)">
+<ellipse cx="39" cy="47" rx="7" ry="3.9200000000000004" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(-24 49 40)">
+<ellipse cx="49" cy="40" rx="3.2" ry="1.7920000000000003" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<path d="M25 68L28 59M90 54Q94 58 95 64" fill="none" stroke="#fffcd1" stroke-width="2.6"/>
+</g>
+</g>
+<path d="M16 52C-4 45 10 31 21 35Q29 24 46 34Q69 30 68 38Q88 30 95 39Q117 37 114 47Q111 56 76 54Q61 59 47 56Q36 60 16 52Z" fill="url(#sea)" stroke="#3a5790" stroke-width="1.8"/>
+<path d="M23 46C17 40 36 36 40 45Q37 50 34 45M70 45C63 51 89 53 84 46" fill="none" stroke="#3981aa" stroke-width="1.7"/>
+<g transform="translate(87 15) scale(0.5)">
+<path d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12Z" fill="#fff9cf" stroke="none" stroke-width="2.35"/>
+</g>
+<g transform="translate(23 17) scale(0.74)">
+<path d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12Z" fill="#fff9cf" stroke="none" stroke-width="2.35"/>
+</g>
+</g>
+</svg>

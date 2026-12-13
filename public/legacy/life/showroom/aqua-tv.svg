@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="147" height="102" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>盒兰电视</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="aqua" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d9ffff"/><stop offset="33%" stop-color="#51eae2"/><stop offset="67%" stop-color="#1ac8d5"/><stop offset="100%" stop-color="#206ea6"/></linearGradient>
+<linearGradient id="plum" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fab7e6"/><stop offset="33%" stop-color="#f564ad"/><stop offset="67%" stop-color="#cf1971"/><stop offset="100%" stop-color="#8e235b"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M60 26L40 7" fill="none" stroke="#503039" stroke-width="4.5"/>
+<ellipse cx="40" cy="7" rx="4.8" ry="4.8" fill="url(#lemon)" stroke="#8d4626" stroke-width="1.7"/>
+<g transform="rotate(-24 39.04 4.696)">
+<ellipse cx="39.04" cy="4.696" rx="1.728" ry="0.9676800000000001" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M60 26L40 7" fill="none" stroke="#503039" stroke-width="4.5"/>
+<ellipse cx="40" cy="7" rx="4.8" ry="4.8" fill="url(#lemon)" stroke="#8d4626" stroke-width="1.7"/>
+<g transform="rotate(-24 39.04 4.696)">
+<ellipse cx="39.04" cy="4.696" rx="1.728" ry="0.9676800000000001" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+<rect x="3" y="21" width="114" height="95" rx="19" fill="url(#plum)" stroke="#503039" stroke-width="2.35"/>
+<rect x="11" y="33" width="83" height="71" rx="12" fill="#bcffff" stroke="#622540" stroke-width="2.6"/>
+<rect x="14" y="36" width="77" height="65" rx="10" fill="url(#aqua)" stroke="#503039" stroke-width="1.4"/>
+<path d="M18 90L54 37H71L28 98H19Z" fill="#ffffff74" stroke="none" stroke-width="2.35"/>
+<g transform="translate(57 81) scale(1.6)">
+<ellipse cx="0" cy="0" rx="4.9" ry="4.9" fill="#ffffff" stroke="#322439" stroke-width="1"/>
+<path d="M4 0V-16L11-12" fill="none" stroke="#ffffff" stroke-width="3"/>
+</g>
+<ellipse cx="105" cy="52" rx="8" ry="8" fill="url(#lemon)" stroke="#8d4626" stroke-width="1.7"/>
+<g transform="rotate(-24 103.4 48.16)">
+<ellipse cx="103.4" cy="48.16" rx="2.88" ry="1.6128" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<ellipse cx="105" cy="72" rx="6" ry="6" fill="url(#lemon)" stroke="#8d4626" stroke-width="1.7"/>
+<g transform="rotate(-24 103.8 69.12)">
+<ellipse cx="103.8" cy="69.12" rx="2.16" ry="1.2096000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<path d="M102 88H109M102 93H109M102 98H109" fill="none" stroke="#622540" stroke-width="2"/>
+</g>
+</svg>

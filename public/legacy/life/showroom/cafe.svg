@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="157" height="150" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>浪漫咖啡桌</title>
+<defs>
+<linearGradient id="rose" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffdfde"/><stop offset="33%" stop-color="#ff9cbb"/><stop offset="67%" stop-color="#f6568d"/><stop offset="100%" stop-color="#b83169"/></linearGradient>
+<linearGradient id="milk" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fff8de"/><stop offset="67%" stop-color="#f5cfaa"/><stop offset="100%" stop-color="#c58264"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#a2f4ff"/><stop offset="33%" stop-color="#44b5fa"/><stop offset="67%" stop-color="#3764c2"/><stop offset="100%" stop-color="#454495"/></linearGradient>
+<linearGradient id="grass" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fffbd6"/><stop offset="33%" stop-color="#cceca4"/><stop offset="67%" stop-color="#9cc769"/><stop offset="100%" stop-color="#55833e"/></linearGradient>
+<linearGradient id="paper" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fffdf3"/><stop offset="67%" stop-color="#e0d6dc"/><stop offset="100%" stop-color="#c7b6be"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="102" rx="48" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<ellipse cx="60" cy="103" rx="42" ry="13" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M60 66Q65 91 49 91Q35 92 40 103Q43 110 47 103M60 78V102Q46 109 55 111" fill="none" stroke="#472236" stroke-width="4.2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M60 66Q65 91 49 91Q35 92 40 103Q43 110 47 103M60 78V102Q46 109 55 111" fill="none" stroke="#472236" stroke-width="4.2"/>
+</g>
+<ellipse cx="60" cy="48" rx="50" ry="35" fill="url(#grass)" stroke="#6f5a2d" stroke-width="2.2"/>
+<ellipse cx="60" cy="44" rx="49" ry="32" fill="#ebefa7" stroke="#657039" stroke-width="1.9"/>
+<ellipse cx="60" cy="44" rx="44" ry="29" fill="#dce699" stroke="#fff7cf" stroke-width="1.7"/>
+<path d="M21 52L91 30M37 66L101 42M42 21L79 63" fill="none" stroke="#fcf8d4" stroke-width="1.2"/>
+<g transform="translate(63 47) scale(0.83)">
+<path d="M0 0L25-10L40-1L12 9Z" fill="url(#glass)" stroke="#325c76" stroke-width="1.5"/>
+<path d="M12 9L40-1V4L12 14Z" fill="#fffcef" stroke="#325c76" stroke-width="1.4"/>
+<path d="M8-1L16 4M15-2L21 1" fill="none" stroke="#d4fffe" stroke-width="2"/>
+</g>
+<g transform="translate(70 27) scale(1.13)">
+<ellipse cx="0" cy="2" rx="10" ry="6" fill="#fffcef" stroke="#8b6143" stroke-width="1"/>
+<path d="M6-8Q15-9 9-2Q7 0 6-3" fill="#fffcef" stroke="#8b6143" stroke-width="1.5"/>
+<path d="M-8-8L-5 2Q0 5 6 2L8-8Z" fill="url(#paper)" stroke="#8b6143" stroke-width="1.2"/>
+<ellipse cx="0" cy="-8" rx="8" ry="4" fill="#ffe8a2" stroke="#91693d" stroke-width="1.2"/>
+<ellipse cx="0" cy="-8" rx="6.6" ry="3" fill="#593938" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(11 41 44)">
+<g transform="translate(17 43) scale(0.92)">
+<path d="M0-8Q15-11 25-4Q37-9 47-3L42 14Q31 11 20 14Q10 5-4 9Z" fill="url(#rose)" stroke="#9e3e33" stroke-width="1.7"/>
+<path d="M0-11Q12-15 25-7Q37-12 47-6L42 10Q30 7 20 11Q9 3-4 5Z" fill="url(#milk)" stroke="#d5a975" stroke-width="1.15"/>
+<path d="M25-7L20 11M3-8L18-5M2-4L17-1M1 0L15 2M28-5L42-5M28-2L40-2M27 2L40 1" fill="none" stroke="#d2b680" stroke-width="1.3"/>
+</g>
+</g>
+<g transform="rotate(-20 33 37)">
+<g transform="rotate(-24 32 36)">
+<ellipse cx="32" cy="36" rx="4.4" ry="2.4640000000000004" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</g>
+</svg>

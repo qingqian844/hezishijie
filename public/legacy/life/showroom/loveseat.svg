@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="102" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>甜心沙发</title>
+<defs>
+<linearGradient id="ruby" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffae94"/><stop offset="33%" stop-color="#ff554c"/><stop offset="67%" stop-color="#f11921"/><stop offset="100%" stop-color="#a41434"/></linearGradient>
+<linearGradient id="pepper" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ff946a"/><stop offset="33%" stop-color="#f43821"/><stop offset="67%" stop-color="#c22020"/><stop offset="100%" stop-color="#9c1a0e"/></linearGradient>
+<linearGradient id="apricot" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffd2"/><stop offset="33%" stop-color="#ffc37d"/><stop offset="67%" stop-color="#e09449"/><stop offset="100%" stop-color="#965334"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="110" rx="54" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<rect x="16" y="75" width="7" height="37" rx="2" fill="url(#apricot)" stroke="#503039" stroke-width="1.5"/>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="16" y="75" width="7" height="37" rx="2" fill="url(#apricot)" stroke="#503039" stroke-width="1.5"/>
+</g>
+<rect x="9" y="23" width="102" height="58" rx="13" fill="url(#ruby)" stroke="#622540" stroke-width="2.4"/>
+<ellipse cx="28" cy="38" rx="2.3" ry="2.3" fill="#be2040" stroke="#842336" stroke-width="1.5"/>
+<ellipse cx="28" cy="55" rx="2.3" ry="2.3" fill="#be2040" stroke="#842336" stroke-width="1.5"/>
+<ellipse cx="50" cy="38" rx="2.3" ry="2.3" fill="#be2040" stroke="#842336" stroke-width="1.5"/>
+<ellipse cx="50" cy="55" rx="2.3" ry="2.3" fill="#be2040" stroke="#842336" stroke-width="1.5"/>
+<ellipse cx="72" cy="38" rx="2.3" ry="2.3" fill="#be2040" stroke="#842336" stroke-width="1.5"/>
+<ellipse cx="72" cy="55" rx="2.3" ry="2.3" fill="#be2040" stroke="#842336" stroke-width="1.5"/>
+<ellipse cx="94" cy="38" rx="2.3" ry="2.3" fill="#be2040" stroke="#842336" stroke-width="1.5"/>
+<ellipse cx="94" cy="55" rx="2.3" ry="2.3" fill="#be2040" stroke="#842336" stroke-width="1.5"/>
+<rect x="10" y="68" width="100" height="31" rx="6" fill="#ff4881" stroke="#622540" stroke-width="2.2"/>
+<rect x="9" y="68" width="102" height="13" rx="6" fill="url(#ruby)" stroke="#622540" stroke-width="1.6"/>
+<path d="M3 58L11 51Q20 42 25 64V95L17 101L3 95Z" fill="url(#pepper)" stroke="#622540" stroke-width="2"/>
+<path d="M4 68L16 72V95" fill="none" stroke="#ff9598" stroke-width="1.7"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M3 58L11 51Q20 42 25 64V95L17 101L3 95Z" fill="url(#pepper)" stroke="#622540" stroke-width="2"/>
+<path d="M4 68L16 72V95" fill="none" stroke="#ff9598" stroke-width="1.7"/>
+</g>
+<g transform="translate(60 84) scale(0.44)">
+<path d="M0 11Q-24-4-12-12Q-5-16 0-7Q8-18 14-9Q19-1 0 11Z" fill="#ffe8a2" stroke="#622540" stroke-width="1.8"/>
+<g transform="rotate(-24 -7 -8)">
+<ellipse cx="-7" cy="-8" rx="3" ry="1.6800000000000002" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</g>
+</svg>

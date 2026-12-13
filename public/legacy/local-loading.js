@@ -14,21 +14,21 @@
     'local-scene-loading.js','local-scenes.js?v=video-7','local-quay.js','local-voyage.js','local-inventory.js?v=video-9','local-navigation.js','local-api.js',
     'local-avatar-geometry.js','local-avatar-actions.js','local-online.js?v=video-9','local-companions.js?v=episode2bagr30b','local-spirit-learning.js','local-spirit-chat.js','local-flea.js',
     'local-scene-companions.js','local-appearance.js','local-scene-decorations.js','local-travel.js','local-travel-routes.js','local-farm.js','local-farm-guide.js',
-    'local-farm-delivery.js','local-farm-flip.js','local-home.js?v=video-8','local-missions.js','local-kunta-appearance.js','local-kunta-card.js','local-kunta-card.css',
+    'local-farm-delivery.js','local-farm-flip.js','local-home.js?v=video-10','local-missions.js','local-kunta-appearance.js','local-kunta-card.js','local-kunta-card.css',
     'local-social.js','local-private-chat.js','local-galaxy-parts.js','local-professions.js?v=video-6','local-dream.js','local-garage-growth.js','local-garage-pk.js',
     'local-mining.js?v=updates20261019','local-teams.js?v=updates20261019','local-home-welcome.js','local-theater-avatar.js','local-theater.js','local-station-interactions.js','local-station-interactions.css',
     'local-handbook.js?v=video-5','local-oath.js','local-timed-events.js','local-knowledge.js','local-library.js','local-postal.js','local-cinema.js',
     'local-birth-certificate.js','local-garage-workshop.js','local-flea-market.js','local-craft.js','local-home-visitors.js','local-citizen-hud.js?v=video-8','css/style.css',
     'local-loading.css','css/scene.css','css/wear.css','local-native-common.css','css/msg-sender.css','local-farm.css','local-farm-flip.css',
     'local-farm-guide.css','local-farm-delivery.css','local-library.css','local-postal.css','local-oath.css','local-timed-events.css','local-voyage.css',
-    'local-knowledge.css','local-cinema.css','local-birth-certificate.css','local-craft.css','local-home-visitors.css','local-home.css?v=video-8','local-private-chat.css',
+    'local-knowledge.css','local-cinema.css','local-birth-certificate.css','local-craft.css','local-home-visitors.css','local-home.css?v=video-10','local-private-chat.css',
     'local-galaxy-parts.css','local-social.css','local-missions.css','local-citizen-hud.css?v=video-8','local-avatar-geometry.css','local-professions.css?v=video-6','local-dream.css',
     'local-garage-growth.css','local-garage-pk.css','local-garage-workshop.css','local-flea-market.css','local-theater.css','local-theater-avatar.css','local-handbook.css?v=video-5',
     'local-mining.css','local-teams.css','local-citizen.css','css/swal-heziify.css','local-game.css','local-inventory.css?v=video-4','local-online.css',
     'local-companions.css?v=episode2bagr30b','local-spirit-learning.css','local-spirit-chat.css','local-flea.css','local-scene-companions.css','local-appearance.css','local-scene-decorations.css',
     'local-travel.css','local-native-action.css','local-home-welcome.css','local-world-battles.css?v=updates20261019','local-updated-scenes.css?v=updates20261019','local-world-atlas.css','local-box-crystals.css',
     'local-crystal-wearables.js?v=video-4','local-hat-directions.js','local-box-crystals.js','local-world-battles.js?v=updates20261019','local-world-atlas.js','local-audio-controls.js','local-music-week.css',
-    'local-music-week.js'
+    'local-music-week.js?v=video-10'
   ]);
   const episode2=local([
     'canvas/mall/assets/UI/episode2/purchase-success-v2.png',

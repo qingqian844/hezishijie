@@ -90,7 +90,9 @@
 .home-shop .home-shop-paging .home-drawer-prev,.home-shop .home-shop-paging .home-drawer-next{top:0;left:0;width:81px;height:32px;background:transparent}
 .home-shop .home-shop-paging .home-drawer-next{left:188px;width:75px}
 .home-shop .home-shop-permanent{position:absolute;left:8px;right:8px;top:138px;height:12px;text-align:center;font-size:10px;line-height:12px;font-weight:800;color:#c78c29;text-shadow:1px 1px #fff1ae}
-.home-shop .home-shop-page[aria-current=page]{color:#ffda53;text-shadow:1px 1px #75411c}
+.home-shop .home-shop-paging{background:linear-gradient(90deg,transparent 81px,#873516 81px 188px,transparent 188px)}
+.home-shop .home-shop-paging .home-shop-page{top:3px;height:26px;border:1px solid #973315;background:#ffd68c;color:#963c10;border-radius:5px;text-shadow:none;font-size:14px;line-height:23px}
+.home-shop .home-shop-paging .home-shop-page[aria-current=page]{color:#fff;border-color:#fff7ac;background:#096d9a;box-shadow:0 0 0 1px #91410b}
 .home-shop-paging .home-drawer-page{position:absolute;top:8px;right:-60px;width:49px;color:#f7d78b;text-shadow:1px 1px #873f26}
 .home-shop .home-status{left:206px;right:49px;top:566px;min-height:16px;line-height:16px;font-size:10px;text-align:center}
 .home-shop .home-warehouse-empty{position:absolute;left:200px;top:172px;width:720px;height:337px;z-index:1;display:grid;place-content:center}
@@ -332,3 +334,88 @@ body.home-arranging #homeFurniture::before{content:"";position:absolute;inset:0;
    The fourth room keeps its painted chain; never alter the source map. */
 body.home-open-passage #mapContainer::before{content:"";position:absolute;pointer-events:none;z-index:1;left:903px;top:231px;width:75px;height:108px;background:url('/map/mushroom1.jpg') -1px -232px/1024px 645px no-repeat;transform:scaleX(-1);clip-path:polygon(0 0,100% 0,100% 70%,72% 83%,32% 100%,0 100%)}
 .home-furniture.home-view-only{pointer-events:none;cursor:default;opacity:1}
+
+/* 01 · 16:04: the model tab has four wide windows, the material tab six
+ * brown cubbies. Room transforms and hit targets share the actual 1024 grid. */
+body.home-arranging .remote-avatar,body.home-arranging .remote-avatar *{visibility:hidden!important;pointer-events:none!important}
+.home-model-loading{position:absolute;left:100px;right:68px;top:81px;padding:31px 0;border-radius:10px;background:#fff3cc;text-align:center;font:bold 18px/32px "Microsoft YaHei",sans-serif}
+.home-model-loading button{margin-left:15px}
+.home-model-filters,.home-material-filters{position:absolute;left:14px;top:56px;width:67px;display:grid;grid-template-columns:repeat(2,1fr);gap:2px 3px;padding-right:1px}
+.home-model-filters .home-type-filter,.home-material-filters .home-type-filter{min-width:0;width:100%;height:36px;line-height:14px;border:1px solid #8a9a19;font-weight:bold;font-size:13px;color:#693317;background:linear-gradient(#ffffac,#d6e85e);border-radius:6px}
+.home-model-filters .home-type-filter:last-child,.home-material-filters .home-type-filter{grid-column:1/-1}
+.home-model-filters .home-type-filter[aria-pressed=true],.home-material-filters .home-type-filter[aria-pressed=true]{background:linear-gradient(#b1fbff,#46d5f7);border:2px solid #1683aa;color:#71330d}
+.home-warehouse .home-model-grid{position:absolute;left:88px;top:56px;width:863px;height:189px;padding:5px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border:3px solid #ac6948;border-radius:8px;background:#d49266}
+.home-warehouse .home-model-card{position:relative;border-radius:6px;border:2px solid #935630;overflow:hidden;padding:0;min-width:0;text-align:center;background:#e7faff;box-shadow:0 -2px 0 #ffeba7,0 2px 0 #873a23;color:#692e15}
+.home-model-card strong,.home-room-mark{display:block;line-height:22px;font-size:16px}
+.home-room-mark{font-size:13px;line-height:20px;color:#006080}
+.home-model-window{position:relative;width:100%;height:125px;display:block;overflow:hidden;background:#633119;pointer-events:none;border-bottom:2px solid #935630}
+.home-tour-stage{position:absolute;top:0;left:0;width:1024px;height:630px;display:block;overflow:hidden;transform-origin:0 0;transform:scale(.1995);isolation:isolate}
+#mapContainer img.home-tour-wall{position:absolute;inset:0;object-fit:fill;height:auto;width:1024px;margin:-15px 0 0}
+.home-model-window .home-model-object{pointer-events:none}
+.home-model-window .home-furniture-image{filter:none}
+.home-model-object>.home-furniture-image.home-furniture-showroom,.home-furniture>.home-furniture-showroom,.home-pattern-image{background-size:100% 100%;background-position:center bottom}
+.home-warehouse .home-model-caption{left:89px;right:57px;top:247px;height:17px;line-height:16px;font-size:13px;justify-content:center;background:#713613da;color:#fff8d3;border-radius:5px}
+.home-material-icon{display:block;width:83px;height:83px;margin:0 auto;background:center/contain no-repeat}
+.home-material .home-material-icon{position:absolute;left:50%;transform:translateX(-50%);top:5px}
+.home-material[data-empty=true] .home-material-icon{opacity:.59;filter:grayscale(.65)}
+.home-material .home-card-name{font-size:15px;bottom:13px}
+.home-materials .home-card-duration{font-size:14px}
+.home-warehouse .home-materials .home-item-action{display:block;margin:5px auto 0;color:white;padding:0 8px;border:1px solid #005f9e;border-radius:8px;background:linear-gradient(#3ed5ff,#068dc6);text-shadow:0 1px 1px #063e5e;font:bold 14px "Microsoft YaHei",sans-serif}
+.home-materials .home-stock-hint{max-width:245px;white-space:normal;line-height:20px}
+.home-materials .home-material:focus-visible .home-stock-hint{display:block}
+@media(hover:hover){.home-materials .home-material:hover .home-stock-hint{display:block}}
+.home-shop button.home-model-return{position:absolute;left:284px;top:125px;border:2px solid #ffeda7;border-radius:18px;padding:4px 15px;background:linear-gradient(#56c3e0,#0674aa);color:#fff;font-size:15px;z-index:3;box-shadow:0 2px #943e1b;font-weight:bold}
+#homeTour{position:absolute;z-index:12;inset:0;width:1024px;height:630px;background:#432009bd;pointer-events:auto;outline:0;text-align:center;font:16px "Microsoft YaHei",Arial,sans-serif}
+#homeTour:before{content:"";position:absolute;inset:4px 10px 6px;border:4px solid #8a421e;box-shadow:inset 0 0 0 3px #ffe9a0,0 3px 9px #2a160888;border-radius:24px;background:linear-gradient(#fbd486,#e4a452 10%,#f4bf74 57%,#d78441)}
+.home-tour-bar{position:absolute;left:33px;right:29px;top:11px;display:flex;align-items:center;justify-content:space-between;height:45px}
+.home-tour-title{display:flex;gap:21px;align-items:center;margin-left:4px;color:#854523;font-weight:700;font-size:17px;text-shadow:0 1px 0 #ffe784}
+.home-tour-title strong{font-size:28px;line-height:40px;color:#fff2aa;-webkit-text-stroke:5px #984823;paint-order:stroke fill;text-shadow:0 4px #803f23}
+#homeTour button{border:0;background-color:transparent;padding:0;cursor:pointer;font-family:inherit;touch-action:manipulation}
+#homeTour button:disabled{cursor:default}
+#homeTour button:not(:disabled):hover{filter:brightness(1.09)}
+#homeTour button:focus-visible{outline:3px solid #006a98;outline-offset:1px}
+#homeTour .home-close{position:static;width:37px;height:37px}
+.home-tour-view{position:absolute;left:30px;top:60px;width:678px;height:421px;border:4px solid #974320;box-shadow:0 2px 0 #ffdc80,0 -2px 0 #d27e42;border-radius:14px;overflow:hidden;background:#193761}
+.home-tour-view .home-tour-stage{transform:scale(.655)}
+#homeTour .home-model-object[aria-pressed=true]:not(:disabled),#homeTour .home-model-object:not(:disabled):hover{outline-offset:1px;outline:3px dashed #fffbd5;border-radius:11px;filter:drop-shadow(0 0 3px #632308) drop-shadow(0 0 7px #ffca36)}
+#homeTour .home-model-object[aria-pressed=true]>.home-furniture-image{filter:drop-shadow(2px 0 #fff287) drop-shadow(-2px 0 #fff287) drop-shadow(0 2px #fff287) drop-shadow(0 -2px #fff287)}
+.home-model-stamp{position:absolute;right:1px;top:1px;width:20px;height:20px;border:1.5px solid #fff;box-shadow:0 1px 2px #55381e7a;background:#54931e;border-radius:50%;font:bold 15px/16px Arial;color:#fff}
+.home-model-object .home-model-stamp{width:34px;height:34px;font-size:27px;line-height:30px}
+.home-tour-info{position:absolute;top:60px;left:720px;width:271px;height:421px;border:3px solid #a85c2d;border-radius:14px;background:linear-gradient(#fff5d3,#fff2c5);box-shadow:inset 0 0 0 3px #ffffee,0 2px #ffde85;overflow:hidden}
+.home-tour-art{display:block;position:relative;width:148px;height:140px;background:radial-gradient(ellipse,#fffef7 27%,#fff9dd00 70%);margin:7px auto 5px}
+.home-tour-art .home-furniture-image,.home-tour-small .home-furniture-image{position:absolute;inset:0;margin:auto;width:100%;height:100%;background-repeat:no-repeat}
+.home-tour-name{display:block;font-size:23px;color:#753716;line-height:35px}
+.home-tour-desc{display:block;line-height:27px;color:#815118;font-weight:bold}
+.home-tour-rewards{display:flex;margin:4px 8px 11px;justify-content:space-around}
+.home-tour-reward{font-size:14px;color:#6b391b;white-space:nowrap;min-width:45%}
+.home-tour-reward .home-material-icon{width:72px;height:72px;margin-bottom:6px}
+#homeTour :is(.home-tour-cta,.home-tour-link){border:2px solid #994d1a;border-radius:14px;box-shadow:inset 0 2px #fff7c2a6,0 2px #8a4515;padding:6px 16px;min-height:40px;background:linear-gradient(#ffc238,#ee8204 62%,#dd6807);color:white;text-shadow:0 1px 3px #9c4906;font-size:18px;font-weight:bold;white-space:nowrap}
+#homeTour .home-tour-link{background:linear-gradient(#62d5fc,#109dd1 59%,#0988bb);text-shadow:0 1px 2px #164777;border-color:#0e6389;box-shadow:inset 0 2px #fff5cacc,0 2px #094d70}
+#homeTour .home-tour-info .home-tour-link{margin-top:38px}
+#homeTour .home-tour-wall-link{display:block;margin:25px auto 0;font-size:16px;line-height:32px;color:#036993;text-decoration:underline}
+#homeTour .home-tour-info button:disabled,#homeTour .home-tour-actions button:disabled{filter:grayscale(.7);opacity:.74}
+.home-tour-strip{position:absolute;left:29px;right:32px;top:489px;height:67px;border-radius:10px;display:flex;justify-content:safe center;align-items:center;padding:3px 6px;gap:8px;background:linear-gradient(#6a3016,#944b24);overflow-x:auto;scrollbar-width:thin;scrollbar-color:#ffcb55 #8d3f0e;overscroll-behavior:contain;touch-action:pan-x}
+#homeTour button.home-tour-small{flex:0 0 60px;position:relative;width:60px;height:51px;background:#ffe7ae;border:2px solid #dc9845;border-radius:6px;touch-action:pan-x}
+#homeTour .home-tour-small[aria-pressed=true]{background:#e0faff;border-color:#78f3ff;box-shadow:0 0 0 2px #22afca}
+#homeTour .home-tour-small .home-furniture-image{width:45px;height:45px}
+.home-tour-footer{position:absolute;left:30px;right:34px;bottom:17px;display:flex;align-items:center;justify-content:space-between;gap:9px;height:45px}
+.home-tour-result{flex:1;line-height:36px;border-radius:12px;background:#fff8d5;color:#663c17;font-weight:700;font-size:16px}
+.home-tour-result.found{color:#3a7019;background:#f3ffc9}
+.home-tour-actions{display:flex;gap:11px}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes home-found{from{transform:translateY(4px) scale(.95);opacity:.45}to{transform:none;opacity:1}}
+  .home-tour-result.found{animation:home-found .27s ease-out}
+}
+
+/* A busy room must not hide the player, intercept walking or let a guest drag.
+   Stacking the entire decoration plane behind the actor keeps furniture in order. */
+#homeFurniture.home-walking{z-index:80;pointer-events:none}
+#homeFurniture.home-walking .home-furniture{pointer-events:none;cursor:default}
+#homeFurniture .home-furniture.selected{z-index:190!important}
+#homeFurnitureControls .home-next-copy{padding:2px 6px;margin-left:6px;background:#fff7d0;border:1px solid #a56421;border-radius:9px;font-size:12px;font-weight:bold}
+#homeTour .home-missing-piece{opacity:.35;filter:grayscale(1)}
+#homeLayer .home-shop .home-shop-card.home-highlight:after{content:"";position:absolute;inset:2px;box-shadow:inset 0 0 0 3px #fff482,0 0 0 2px #ff7607;border-radius:8px;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes home-find{from{transform:translateY(-14px) scale(.8)}to{transform:none}}
+  #homeTour .home-model-object[aria-pressed=true] .home-model-stamp{animation:home-find .24s ease-out}
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>小铁锤</title>
+<defs>
+<linearGradient id="cocoa" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d48a5d"/><stop offset="33%" stop-color="#85423b"/><stop offset="67%" stop-color="#51273c"/><stop offset="100%" stop-color="#331733"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#d2d5df"/><stop offset="67%" stop-color="#a6a9c1"/><stop offset="100%" stop-color="#777692"/></linearGradient>
+<linearGradient id="night" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#605885"/><stop offset="33%" stop-color="#343151"/><stop offset="67%" stop-color="#25213e"/><stop offset="100%" stop-color="#191829"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="43" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<g transform="translate(7 10) scale(0.89)">
+<g transform="rotate(39 60 56)">
+<rect x="48" y="16" width="24" height="98" rx="9" fill="url(#cocoa)" stroke="#503039" stroke-width="3"/>
+<path d="M55 50V98" fill="none" stroke="#b57951" stroke-width="5"/>
+<path d="M9 12H27L39 17L48 8H75V14Q107 12 115 49Q87 25 77 40L45 42L33 30L20 39H7Z" fill="url(#stone)" stroke="#322439" stroke-width="2.6"/>
+<ellipse cx="11" cy="25" rx="8" ry="16" fill="url(#night)" stroke="#503039" stroke-width="2.4"/>
+<path d="M48 14H67M24 18L30 21" fill="none" stroke="#fff" stroke-width="3"/>
+</g>
+</g>
+</g>
+</svg>

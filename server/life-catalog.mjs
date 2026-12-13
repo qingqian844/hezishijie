@@ -4,6 +4,7 @@
 // Exactly the 43 type_homeMateria farm products in the recovered itemList.xml.
 // They are product IDs, not evidence of historical seed SKUs. Ordinary seed
 // stock preserves its old keys; newer variants have separate local identities.
+import {ROOM_FURNITURE,wallMinimum} from './room-furniture.mjs';
 import {VIDEO_FURNITURE,SHOWROOM_PREVIEWS} from './video-furniture.mjs';
 import {HOME_THEMES,HOME_THEME_RULES} from './home-theme-catalog.mjs';
 import {farmDeliveryCatalog} from './farm-delivery-catalog.mjs';
@@ -133,7 +134,7 @@ export const FURNITURE = Object.freeze([
       originalArtRecovered:false,artReconstructed:true,placementSizeReconstructed:true,placementSizeSource:'local-reconstruction',
       permanenceSource:'existing-local-furniture-rule',giftRuleSource:'existing-local-furniture-transfer',
       originalPostMeaningRecovered:false,originalGiftPermissionRecovered:false,purchaseNotObserved:true}})),
-  ...VIDEO_FURNITURE
+  ...VIDEO_FURNITURE,...ROOM_FURNITURE
 ]);
 export const LIFE_RULES = Object.freeze({
   reconstructed:true,
@@ -145,7 +146,8 @@ export const LIFE_RULES = Object.freeze({
   breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,
   butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000,
   maxQuantity:99,maxCropInventory:9999,maxFurniture:200,maxRoomPlacements:32,
-  homeCheckout:true,
+  homeCheckout:true,homeModels:true,
+  homeWallY:Object.freeze(Object.fromEntries(FURNITURE.filter(wallMinimum).map(item=>[item.id,wallMinimum(item)]))),
   homeRooms:['mushroom1','garden1','bear1','strawberry1'],
   homeBounds:{minX:80,maxX:930,minY:260,maxY:540},
   farm:{maxWater:12,maxSun:12,regenMs:180000,levelXp:[0,10,30,60,100,160,240,360,500],maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000}

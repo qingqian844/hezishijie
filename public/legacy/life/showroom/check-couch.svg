@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="146" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>方块沙发</title>
+<defs>
+<linearGradient id="stone" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#d2d5df"/><stop offset="67%" stop-color="#a6a9c1"/><stop offset="100%" stop-color="#777692"/></linearGradient>
+<linearGradient id="paper" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fffdf3"/><stop offset="67%" stop-color="#e0d6dc"/><stop offset="100%" stop-color="#c7b6be"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="105" rx="50" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<rect x="21" y="83" width="6" height="30" rx="2" fill="#ff4881" stroke="#a61a56" stroke-width="2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<rect x="21" y="83" width="6" height="30" rx="2" fill="#ff4881" stroke="#a61a56" stroke-width="2"/>
+</g>
+<path d="M8 30L98 55L112 84L27 75Z" fill="url(#stone)" stroke="#503039" stroke-width="2.35"/>
+<path d="M8 30L21 22L111 49L98 55Z" fill="url(#paper)" stroke="#503039" stroke-width="2.35"/>
+<path d="M12 55L97 80V90L12 71Z" fill="url(#stone)" stroke="#503039" stroke-width="2.35"/>
+<path d="M8 66L101 93L101 111L8 84Z" fill="url(#stone)" stroke="#503039" stroke-width="2.35"/>
+<path d="M8 66L21 51L111 77L101 93Z" fill="url(#paper)" stroke="#503039" stroke-width="2.35"/>
+<path d="M99 93L111 76V95L101 111Z" fill="url(#stone)" stroke="#503039" stroke-width="2.35"/>
+<path d="M12 34l3 16l-5 15v12" fill="none" stroke="#858294" stroke-width="1.6"/>
+<path d="M28 38.5l3 16l-5 15v12" fill="none" stroke="#858294" stroke-width="1.6"/>
+<path d="M44 43l3 16l-5 15v12" fill="none" stroke="#858294" stroke-width="1.6"/>
+<path d="M60 47.5l3 16l-5 15v12" fill="none" stroke="#858294" stroke-width="1.6"/>
+<path d="M76 52l3 16l-5 15v12" fill="none" stroke="#858294" stroke-width="1.6"/>
+<path d="M92 56.5l3 16l-5 15v12" fill="none" stroke="#858294" stroke-width="1.6"/>
+<path d="M11 43L98 68M15 59L103 85" fill="none" stroke="#868091" stroke-width="1.5"/>
+<ellipse cx="20" cy="46" rx="2" ry="2" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+<ellipse cx="37" cy="50.7" rx="2" ry="2" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+<ellipse cx="54" cy="55.4" rx="2" ry="2" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+<ellipse cx="71" cy="60.1" rx="2" ry="2" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+<ellipse cx="88" cy="64.8" rx="2" ry="2" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+</g>
+</svg>

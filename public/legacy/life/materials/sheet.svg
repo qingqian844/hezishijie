@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>纸板</title>
+<defs>
+<linearGradient id="paper" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#fffdf3"/><stop offset="67%" stop-color="#e0d6dc"/><stop offset="100%" stop-color="#c7b6be"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="100" rx="49" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<g transform="translate(0 14) scale(1)">
+<path d="M8 70Q39 48 51 12L111 32Q93 68 64 90Z" fill="url(#paper)" stroke="#58464a" stroke-width="1.9"/>
+<path d="M51 17L105 35" fill="none" stroke="#fff" stroke-width="3.4"/>
+<path d="M9 70Q35 77 64 90L62 96L9 78Z" fill="#d2bba5" stroke="#987569" stroke-width="1"/>
+</g>
+<g transform="translate(2 5) scale(1)">
+<path d="M8 70Q39 48 51 12L111 32Q93 68 64 90Z" fill="url(#paper)" stroke="#58464a" stroke-width="1.9"/>
+<path d="M51 17L105 35" fill="none" stroke="#fff" stroke-width="3.4"/>
+<path d="M9 70Q35 77 64 90L62 96L9 78Z" fill="#d2bba5" stroke="#987569" stroke-width="1"/>
+</g>
+<g transform="translate(-1 -5) scale(1)">
+<path d="M8 70Q39 48 51 12L111 32Q93 68 64 90Z" fill="url(#paper)" stroke="#58464a" stroke-width="1.9"/>
+<path d="M51 17L105 35" fill="none" stroke="#fff" stroke-width="3.4"/>
+<path d="M9 70Q35 77 64 90L62 96L9 78Z" fill="#d2bba5" stroke="#987569" stroke-width="1"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>小铁钉</title>
+<defs>
+<linearGradient id="stone" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#d2d5df"/><stop offset="67%" stop-color="#a6a9c1"/><stop offset="100%" stop-color="#777692"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="41" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<g transform="rotate(-35 55 77)">
+<path d="M47 25H62L56 97L50 110Z" fill="url(#stone)" stroke="#322439" stroke-width="2.2"/>
+<rect x="35" y="18" width="39" height="12" rx="4" fill="url(#stone)" stroke="#322439" stroke-width="2.35"/>
+<path d="M41 21H60M52 32V77" fill="none" stroke="#fffcff" stroke-width="2.3"/>
+</g>
+<g transform="rotate(17 62 84)">
+<g transform="translate(24 2) scale(0.86)">
+<path d="M47 25H62L56 97L50 110Z" fill="url(#stone)" stroke="#322439" stroke-width="2.2"/>
+<rect x="35" y="18" width="39" height="12" rx="4" fill="url(#stone)" stroke="#322439" stroke-width="2.35"/>
+<path d="M41 21H60M52 32V77" fill="none" stroke="#fffcff" stroke-width="2.3"/>
+</g>
+</g>
+<g transform="rotate(48 52 79)">
+<path d="M47 25H62L56 97L50 110Z" fill="url(#stone)" stroke="#322439" stroke-width="2.2"/>
+<rect x="35" y="18" width="39" height="12" rx="4" fill="url(#stone)" stroke="#322439" stroke-width="2.35"/>
+<path d="M41 21H60M52 32V77" fill="none" stroke="#fffcff" stroke-width="2.3"/>
+</g>
+</g>
+</svg>

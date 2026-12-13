@@ -337,5 +337,10 @@
   }
   root.addEventListener('pagehide',shutdown);root.addEventListener('box:logout',shutdown);
   root.addEventListener('pageshow',event=>{if(event.persisted)mount();});
-  root.BoxMusicWeek={start,receive,close,bulletin,intro};
+  // Local audition in the model house. Never sends a stage action.
+  function audition(key){
+    if(!notes.includes(key)&&!['stereo','drums'].includes(key))return;
+    unlock();sound(key);
+  }
+  root.BoxMusicWeek={start,receive,close,bulletin,intro,audition};
 })(window);

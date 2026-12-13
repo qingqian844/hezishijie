@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="105" height="167" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>豌豆魔灯</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="rose" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffdfde"/><stop offset="33%" stop-color="#ff9cbb"/><stop offset="67%" stop-color="#f6568d"/><stop offset="100%" stop-color="#b83169"/></linearGradient>
+<linearGradient id="leaf" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#e6fe84"/><stop offset="33%" stop-color="#94ed38"/><stop offset="67%" stop-color="#40b340"/><stop offset="100%" stop-color="#2e7b43"/></linearGradient>
+<linearGradient id="grass" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fffbd6"/><stop offset="33%" stop-color="#cceca4"/><stop offset="67%" stop-color="#9cc769"/><stop offset="100%" stop-color="#55833e"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="40" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<ellipse cx="46" cy="112" rx="34" ry="5" fill="url(#grass)" stroke="#216536" stroke-width="2.2"/>
+<path d="M38 108C40 89 13 21 65 13Q103 12 98 37Q95 58 77 46Q66 31 85 26" fill="none" stroke="#397522" stroke-width="8.5"/>
+<path d="M38 108C40 89 13 21 65 13Q103 12 98 37Q95 58 77 46Q66 31 85 26" fill="none" stroke="#a1eb3e" stroke-width="5"/>
+<g transform="translate(40 87) scale(1.28)">
+<g transform="rotate(-52 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<g transform="translate(39 76) scale(1.45)">
+<g transform="rotate(28 0 0)">
+<path d="M0 0Q-4-16 17-21Q22-1 0 0Z" fill="url(#leaf)" stroke="#2f692b" stroke-width="2"/>
+<path d="M0 0Q5-10 11-13" fill="none" stroke="#32783d" stroke-width="1.6"/>
+</g>
+</g>
+<ellipse cx="46" cy="102" rx="21" ry="9" fill="#40953c" stroke="#503039" stroke-width="1.9"/>
+<path d="M84 46V64" fill="none" stroke="#40953c" stroke-width="2"/>
+<ellipse cx="84" cy="76" rx="19" ry="22" fill="#fff56f5e" stroke="none" stroke-width="2.2"/>
+<ellipse cx="84" cy="76" rx="7" ry="7" fill="url(#lemon)" stroke="#503039" stroke-width="1.4"/>
+<path d="M66 72Q65 52 84 53Q103 53 102 72Q97 78 92 72Q84 78 77 72Q70 77 66 72Z" fill="url(#rose)" stroke="#a61a56" stroke-width="1.6"/>
+<g transform="rotate(-24 77 57)">
+<ellipse cx="77" cy="57" rx="4" ry="2.24" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</svg>

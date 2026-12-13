@@ -138,7 +138,7 @@ test('room tools and album route each color of card to the actual warehouse and 
   const buttons=()=>e.get('#homeRoomTools').querySelectorAll('button').map(row=>row.title);
   assert.deepEqual(buttons(),['地图','家居店','图鉴','仓库','礼物箱']);
   e.get('.home-tool-album').click();e.ack(e.requests.at(-1),{home:e.state});await settle();
-  assert.match(e.get('.home-album-count').textContent,/2 \/ 77/);
+  assert.match(e.get('.home-album-count').textContent,/2 \/ 115/);
   button(e,'已拥有','#homeAlbum').click();
   const owned=e.get('.home-album-items').querySelectorAll('.home-album-card');
   assert.deepEqual(owned.map(card=>card.dataset.itemId),['local-ocean','14369']);

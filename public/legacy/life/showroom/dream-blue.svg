@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="179" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>蓝怪梦窝窝</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="apricot" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffd2"/><stop offset="33%" stop-color="#ffc37d"/><stop offset="67%" stop-color="#e09449"/><stop offset="100%" stop-color="#965334"/></linearGradient>
+<linearGradient id="marine" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#cfeafa"/><stop offset="33%" stop-color="#4993fe"/><stop offset="67%" stop-color="#1865cc"/><stop offset="100%" stop-color="#163f82"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="49" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M33 38L9 19Q30 0 39 19Z" fill="url(#marine)" stroke="#503039" stroke-width="2.35"/>
+<path d="M12 18L33 33" fill="none" stroke="#affbff" stroke-width="2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M33 38L9 19Q30 0 39 19Z" fill="url(#marine)" stroke="#503039" stroke-width="2.35"/>
+<path d="M12 18L33 33" fill="none" stroke="#affbff" stroke-width="2"/>
+</g>
+<path d="M14 74C13 42 34 28 60 28C90 28 106 49 106 80Q105 110 87 112Q60 116 33 112Q13 108 14 74Z" fill="url(#marine)" stroke="#503039" stroke-width="2.4"/>
+<path d="M30 47Q35 34 49 49Z" fill="#fffcef" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="40" cy="45" rx="3.1" ry="3.1" fill="#503039" stroke="none" stroke-width="2.2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M30 47Q35 34 49 49Z" fill="#fffcef" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="40" cy="45" rx="3.1" ry="3.1" fill="#503039" stroke="none" stroke-width="2.2"/>
+</g>
+<path d="M25 78Q57 65 95 78Q103 110 78 111H42Q20 110 25 78Z" fill="url(#apricot)" stroke="#503039" stroke-width="2"/>
+<path d="M31 101Q57 86 89 101Q85 112 76 112H44Q36 112 31 101Z" fill="url(#lemon)" stroke="#622540" stroke-width="1.8"/>
+<g transform="translate(39 76) scale(1)">
+<g transform="scale(1 1)">
+<path d="M-5 0L0 10L5 0Z" fill="#fffcef" stroke="#88343c" stroke-width="1.2"/>
+</g>
+</g>
+<g transform="translate(40 110) scale(1)">
+<g transform="scale(1 -1)">
+<path d="M-5 0L0 10L5 0Z" fill="#fffcef" stroke="#88343c" stroke-width="1.2"/>
+</g>
+</g>
+<g transform="translate(120 0) scale(-1 1)">
+<g transform="translate(39 76) scale(1)">
+<g transform="scale(1 1)">
+<path d="M-5 0L0 10L5 0Z" fill="#fffcef" stroke="#88343c" stroke-width="1.2"/>
+</g>
+</g>
+<g transform="translate(40 110) scale(1)">
+<g transform="scale(1 -1)">
+<path d="M-5 0L0 10L5 0Z" fill="#fffcef" stroke="#88343c" stroke-width="1.2"/>
+</g>
+</g>
+</g>
+<path d="M23 74Q26 62 36 73" fill="none" stroke="#102c75" stroke-width="3"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M23 74Q26 62 36 73" fill="none" stroke="#102c75" stroke-width="3"/>
+</g>
+<path d="M55 99L60 97" fill="none" stroke="#9e431d" stroke-width="1.6"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M55 99L60 97" fill="none" stroke="#9e431d" stroke-width="1.6"/>
+</g>
+<g transform="rotate(-24 29 46)">
+<ellipse cx="29" cy="46" rx="4.7" ry="2.6320000000000006" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="rotate(-24 24 53)">
+<ellipse cx="24" cy="53" rx="2.5" ry="1.4000000000000001" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<ellipse cx="38" cy="89" rx="2.9" ry="2.9" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+<ellipse cx="40" cy="87" rx="1" ry="1" fill="#96f4ff" stroke="none" stroke-width="2.2"/>
+<g transform="translate(120 0) scale(-1 1)">
+<ellipse cx="38" cy="89" rx="2.9" ry="2.9" fill="#fffcef" stroke="none" stroke-width="2.2"/>
+<ellipse cx="40" cy="87" rx="1" ry="1" fill="#96f4ff" stroke="none" stroke-width="2.2"/>
+</g>
+</g>
+</svg>

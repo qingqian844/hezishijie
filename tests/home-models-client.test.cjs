@@ -1,0 +1,220 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {setup,button,shopCard,settle}=require('./helpers/home-client-fixture.cjs');
+
+async function open(initial='models',options={},load=true){
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const {HOME_MODELS}=await import('../server/home-model-catalog.mjs');
+  const {rules,furniture,themes,showroomPreviews}=lifeCatalog();
+  const e=setup({rules,furnitureCatalog:furniture,themeCatalog:themes,showroomPreviews,initialScene:'mushroom1',...options});
+  e.state.workshop={day:'2026-12-14',quantities:{},explored:[],collected:{}};
+  e.catalog=HOME_MODELS;e.audio=[];
+  e.context.BoxMusicWeek={audition:key=>e.audio.push(key)};
+  await e.open(initial);
+  if(load&&['models','materials'].includes(initial)){
+    assert.equal(e.requests.at(-1).url,'/api/home/models');
+    e.ack(e.requests.at(-1),HOME_MODELS);await settle();
+  }
+  return e;
+}
+const body=e=>JSON.parse(JSON.stringify(e.requests.at(-1).options.body));
+const press=(e,name)=>{const btn=button(e,name);assert.ok(btn,name);assert.ok(!btn.disabled,name);btn.click();};
+const cards=e=>e.get('.home-model-grid').querySelectorAll('.home-model-card');
+const stock=[{itemId:'14254',owned:3,available:2}];
+
+test('4 previews per drawer page, seven filters and a fully interactive final sheet with no extra catalog requests',async()=>{
+  const e=await open();
+  assert.equal(cards(e).length,4);
+  assert.equal(e.get('.home-drawer-page').textContent,'1/8');
+  assert.deepEqual(cards(e).map(card=>card.dataset.modelId),['tour-guest','tour-study','tour-bedroom','32000027']);
+  const requests=e.requests.length;
+  for(const category of ['实景',...e.catalog.categories]){
+    press(e,category);
+    const seen=[];
+    while(true){
+      for(const card of cards(e)){
+        seen.push(card.dataset.modelId);
+        const model=e.catalog.rooms.find(r=>r.id===card.dataset.modelId);
+        assert.equal(card.querySelectorAll('.home-model-object').length,model.pieces.length);
+      }
+      if(e.get('.home-drawer-next').disabled)break;
+      e.get('.home-drawer-next').click();
+    }
+    assert.deepEqual(seen,e.catalog.rooms.filter(r=>category==='实景'?r.video:r.category===category).map(r=>r.id));
+  }
+  press(e,'全部');for(let i=0;i<7;i++)press(e,'下一页');
+  assert.equal(cards(e).length,2);
+  cards(e)[1].click();
+  assert.match(e.get('#homeTour').getAttribute('aria-label'),/样板房/);
+  assert.equal(e.get('.home-warehouse').inert,true);
+  e.key(e.get('#homeTour'),'Escape');
+  assert.equal(e.get('#homeTour'),null);assert.equal(e.get('.home-warehouse').inert,false);
+  assert.equal(e.get('.home-drawer-page').textContent,'8/8');assert.equal(e.requests.length,requests);
+});
+
+test('pattern interaction waits for acknowledgement, ignores a second tap, and lands on a matching material',async()=>{
+  const e=await open(),n=e.requests.length;
+  press(e,'参观音乐客厅');
+  assert.equal(e.get('.home-tour-name').textContent,'音响双人沙发');
+  assert.match(e.get('.home-pattern-image').style.backgroundImage,/patterns\/32000027\.svg/);
+  press(e,'选择多彩架子鼓，2号');assert.deepEqual(e.audio,['drums']);
+  const click=button(e,'互动找材料');click.click();click.click();
+  assert.equal(e.requests.length,n+1);assert.equal(e.requests.at(-1).url,'/api/home/action');
+  assert.deepEqual(body(e),{action:'collectModel',room:'mushroom1',day:'2026-12-14',pieceId:'30010299',modelId:'32000027'});
+  assert.equal(e.get('.home-model-stamp'),null);
+  const workshop={...e.state.workshop,collected:{30010299:'31000009'},explored:['30010299'],quantities:{31000009:1}};
+  e.ack(e.requests.at(-1),{home:{...e.state,workshop},materialId:'31000009',message:'找到了七彩油漆桶 × 1'});
+  await settle();assert.equal(button(e,'今日已互动').disabled,true);
+  assert.match(e.get('.home-tour-result').textContent,/七彩油漆桶/);
+  assert.equal(e.get('.home-tour-strip').querySelectorAll('.home-model-stamp').length,1);
+  press(e,'查看材料仓库');assert.equal(e.get('#homeTour'),null);
+  assert.equal(e.get('.home-materials').children.length,6);
+  press(e,'已有');assert.equal(e.get('.home-materials').children.length,1);
+  press(e,'全部');press(e,'下一页');assert.equal(e.get('.home-materials').children.length,4);
+  press(e,'小铁钉，已有0，去找电器类家具');
+  assert.match(e.get('.home-model-caption').textContent,/寻找电器/);
+  cards(e)[0].click();assert.match(e.get('.home-tour-desc').textContent,/电器/);
+  assert.match(e.get('.home-tour-rewards').textContent,/小铁钉/);
+  assert.equal(e.requests.length,n+1);
+});
+
+test('catalog errors are recoverable; only server-confirmed workshop changes earn a check mark',async()=>{
+  const e=await open('models',{},false);
+  e.requests.at(-1).reject(Error('暂时断线'));await settle();
+  assert.match(e.get('.home-model-loading').textContent,/暂时断线/);
+  press(e,'重试');e.ack(e.requests.at(-1),e.catalog);await settle();
+  press(e,'参观音乐客厅');press(e,'互动找材料');
+  e.ack(e.requests.at(-1),{home:e.state,materialId:'31000005',message:'不可信回执'});await settle();
+  assert.match(e.get('.home-tour-result').textContent,/材料还未确认/);
+  assert.equal(e.get('.home-model-stamp'),null);
+  press(e,'互动找材料');
+  e.requests.at(-1).reject(Object.assign(Error('新的一天到了'),{code:'MODEL_DAY_CHANGED'}));await settle();
+  assert.equal(e.requests.at(-1).url,'/api/home');
+  e.ack(e.requests.at(-1),{home:{...e.state,workshop:{...e.state.workshop,day:'2026-12-15'}}});await settle();
+  press(e,'互动找材料');assert.equal(body(e).day,'2026-12-15');
+  e.api.sceneChanged('home');e.requests.at(-1).reject(Error('过期操作'));await settle();
+  assert.equal(e.get('#homeTour'),null);assert.equal(e.get('#homeLayer'),null);
+});
+
+test('tour-to-shop jump highlights the matching SKU on its actual page and returns to the same seat',async()=>{
+  const e=await open('models',{inventory:stock});
+  press(e,'参观琴键书房');press(e,'选择浪漫咖啡桌，4号');
+  assert.equal(e.get('.home-tour-name').textContent,'浪漫咖啡桌');
+  assert.match(e.get('.home-tour-desc').textContent,/可用 2 件.*520/);
+  press(e,'在家居店查看');
+  assert.match(shopCard(e,'14254').className,/home-highlight/);
+  press(e,'返回样板房');assert.equal(e.get('.home-tour-name').textContent,'浪漫咖啡桌');
+  e.get('.home-tour-wall-link').click();
+  assert.match(shopCard(e,'local-paradise').className,/home-highlight/);
+  press(e,'返回样板房');press(e,'返回样板房列表');
+  const n=e.requests.length;
+  press(e,'参观星空卧室');assert.equal(e.get('.home-tour-strip').children.length,32);
+  press(e,'选择章鱼钢琴，18号');assert.equal(e.audio.length,1);
+  assert.equal(e.requests.length,n);
+});
+
+test('applying a tour is confirmed twice, uses exact stock slots and returns to the room with the drawer folded',async()=>{
+  const e=await open('models',{inventory:stock});
+  press(e,'参观琴键书房');
+  const n=e.requests.length;
+  press(e,'摆放已有的 2 件');assert.ok(button(e,'在家居店查看').disabled);
+  const stage=e.get('#homeTour').querySelector('.home-tour-stage');
+  assert.deepEqual(stage.querySelectorAll('.home-model-object').map(p=>p.dataset.slot),['3','5']);
+  assert.equal(stage.querySelector('.home-tour-wall').src,'/map/mushroom1.jpg');
+  assert.equal(e.get('#homeTour').querySelectorAll('.home-missing-piece').length,10);
+  e.key(e.get('#homeTour'),'Escape');assert.ok(e.get('#homeTour'));
+  assert.equal(e.requests.length,n);
+  press(e,'摆放已有的 2 件');press(e,'确认摆放 2 件');
+  assert.deepEqual(body(e),{action:'applyTour',room:'mushroom1',modelId:'tour-study',slots:[3,5]});
+  const placements=[3,5].map(i=>({...e.catalog.rooms[1].pieces[i],id:'p'+i,room:'mushroom1'}));
+  const home={...e.state,inventory:[{...stock[0],available:0}],placements};
+  e.ack(e.requests.at(-1),{home,modelId:'tour-study',placed:2,message:'已摆好 2 件已有家具。'});
+  await settle();
+  assert.equal(e.get('#homeTour'),null);
+  assert.ok(e.get('.home-drawer-toggle'));
+  assert.equal(e.get('#homeFurniture').querySelectorAll('.home-furniture').length,2);
+  assert.equal(e.requests.length,n+1);
+  e.get('.home-drawer-toggle').click();press(e,'样板房');press(e,'参观琴键书房');
+  assert.ok(button(e,'仅可布置空房间').disabled);
+});
+
+test('outdoors and another owner never expose a working apply or collect command',async()=>{
+  const e=await open('models',{initialScene:'home',inventory:stock});
+  press(e,'参观琴键书房');assert.equal(button(e,'摆放已有的 2 件'),undefined);
+  press(e,'返回样板房列表');press(e,'参观音乐客厅');
+  assert.equal(button(e,'回房间后互动').disabled,true);
+  press(e,'进入格子屋');assert.deepEqual(e.scenes,['mushroom1']);assert.equal(e.get('#homeTour'),null);
+  e.api.setOwner('1989264');
+  assert.equal(await e.api.showWarehouse('models'),false);
+});
+
+test('expanded catalog preserves filmed pages and puts all 38 additional SKUs in reachable category pages',async()=>{
+  const e=await open('shop'),seen=new Set();
+  const {ROOM_FURNITURE}=await import('../server/room-furniture.mjs');
+  assert.equal(button(e,'灯具').title,'电器（灯具）');
+  for(const label of ['柜子','床','桌椅','灯具','装饰']){
+    press(e,label);
+    if(label==='灯具')assert.equal(e.get('.home-drawer-page').textContent,'1/2');
+    if(label==='装饰')assert.equal(e.get('.home-drawer-page').textContent,'1/5');
+    while(true){
+      for(const btn of e.get('.home-shop-grid').querySelectorAll('.home-furniture-card'))seen.add(btn.dataset.itemId);
+      if(e.get('.home-drawer-next').disabled)break;
+      e.get('.home-drawer-next').click();
+    }
+  }
+  for(const item of ROOM_FURNITURE)assert.ok(seen.has(item.id),item.name);
+  assert.ok(!e.requests.some(r=>r.url==='/api/home/models'));
+});
+
+test('walking leaves both input and view clear; drawer can target each copy in the current room without touching another',async()=>{
+  const placements=['a','b','c'].map((id,i)=>({id,room:i===0?'garden1':'mushroom1',itemId:'14254',x:i*50+425,y:474,rotation:0}));
+  const e=await open('warehouse',{inventory:[{itemId:'14254',owned:3,available:0}],placements});
+  const count=e.requests.length;
+  assert.equal(e.get('#homeFurniture').inert,false);
+  press(e,'已摆放');press(e,'调整位置');
+  assert.equal(e.get('.home-drawer-toggle').getAttribute('aria-expanded'),'false');
+  assert.equal(e.get('.selected').dataset.placementId,'b');
+  button(e,'定位下一件浪漫咖啡桌','#homeFurniture').click();
+  assert.equal(e.get('.selected').dataset.placementId,'c');
+  assert.match(e.get('.home-next-copy').textContent,/2\/2/);
+  press(e,'展开家具仓库');
+  assert.equal(e.get('#homeFurnitureControls'),null);
+  press(e,'调整本屋');
+  const table=e.get('[data-placement-id="b"]');
+  table.click();assert.equal(e.get('.selected').dataset.placementId,'b');
+  press(e,'展开家具仓库');press(e,'关闭家具仓库');
+  assert.equal(e.get('#homeFurniture').inert,true);
+  assert.match(e.get('#homeFurniture').className,/home-walking/);
+  table.click();table.fire('pointerdown',{clientX:475,clientY:470});
+  table.fire('pointermove',{clientX:800,clientY:450});table.fire('pointerup');
+  assert.equal(e.requests.length,count);assert.equal(e.get('#homeFurnitureControls'),null);
+});
+
+test('a long-open model house refreshes at server midnight while keeping the current preview',async()=>{
+  const e=await open();
+  const task=e.api.refresh(),serverTime=Date.parse('2026-12-14T23:59:57+08:00');
+  e.ack(e.requests.at(-1),{serverTime,home:{...e.state,workshop:{...e.state.workshop,
+    collected:{30010296:'31000005'},quantities:{31000005:1}}}});
+  await task;press(e,'参观音乐客厅');
+  assert.ok(button(e,'今日已互动').disabled);
+  const pending=[...e.timers].filter(([,v])=>v.delay>2000&&v.delay<=3150);
+  assert.equal(pending.length,1);
+  e.fireTimer(pending[0][0]);
+  assert.equal(e.requests.at(-1).url,'/api/home');
+  e.ack(e.requests.at(-1),{serverTime:serverTime+3500,home:{...e.state,workshop:{...e.state.workshop,day:'2026-12-15',collected:{}}}});
+  await settle();assert.match(e.get('.home-tour-result').textContent,/新的一天/);
+  assert.equal(button(e,'互动找材料').disabled,false);
+  assert.match(e.get('.home-tour-rewards').textContent,/粉色颜料 × 1/);
+  e.api.close();assert.equal([...e.timers].filter(([,v])=>v.delay>=86400000-1000).length,0);
+});
+
+test('a changed warehouse refuses the old confirmation and recalculates the number of matching chairs',async()=>{
+  const e=await open('models',{inventory:stock});
+  press(e,'参观琴键书房');press(e,'摆放已有的 2 件');press(e,'确认摆放 2 件');
+  e.requests.at(-1).reject(Object.assign(Error('仓库有变化'),{code:'TOUR_STOCK_CHANGED'}));await settle();
+  assert.equal(e.requests.at(-1).url,'/api/home');
+  e.ack(e.requests.at(-1),{home:{...e.state,inventory:[{...stock[0],available:1}]}});await settle();
+  assert.match(e.get('.home-tour-result').textContent,/仓库有变化/);
+  assert.ok(button(e,'摆放已有的 1 件'));assert.equal(button(e,'确认摆放 2 件'),undefined);
+  assert.equal(e.get('#homeFurniture').children.length,0);
+});

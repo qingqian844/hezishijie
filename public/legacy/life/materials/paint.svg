@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" preserveAspectRatio="none">
+<title>七彩油漆桶</title>
+<defs>
+<linearGradient id="lemon" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#fff795"/><stop offset="33%" stop-color="#ffd52a"/><stop offset="67%" stop-color="#f69c0b"/><stop offset="100%" stop-color="#e97422"/></linearGradient>
+<linearGradient id="ruby" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffae94"/><stop offset="33%" stop-color="#ff554c"/><stop offset="67%" stop-color="#f11921"/><stop offset="100%" stop-color="#a41434"/></linearGradient>
+<linearGradient id="leaf" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#e6fe84"/><stop offset="33%" stop-color="#94ed38"/><stop offset="67%" stop-color="#40b340"/><stop offset="100%" stop-color="#2e7b43"/></linearGradient>
+<linearGradient id="aqua" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#d9ffff"/><stop offset="33%" stop-color="#51eae2"/><stop offset="67%" stop-color="#1ac8d5"/><stop offset="100%" stop-color="#206ea6"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="33%" stop-color="#d2d5df"/><stop offset="67%" stop-color="#a6a9c1"/><stop offset="100%" stop-color="#777692"/></linearGradient>
+<linearGradient id="marine" x1="0" y1="0" x2=".14" y2="1"><stop offset="0%" stop-color="#cfeafa"/><stop offset="33%" stop-color="#4993fe"/><stop offset="67%" stop-color="#1865cc"/><stop offset="100%" stop-color="#163f82"/></linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="60" cy="111" rx="41" ry="8" fill="#39172428" stroke="none" stroke-width="2.2"/>
+<path d="M15 38L26 95Q56 116 95 95L105 38Z" fill="url(#marine)" stroke="#503039" stroke-width="2.35"/>
+<ellipse cx="60" cy="37" rx="45" ry="18" fill="url(#stone)" stroke="#503039" stroke-width="2.2"/>
+<ellipse cx="60" cy="37" rx="40" ry="12" fill="url(#aqua)" stroke="#185570" stroke-width="2"/>
+<path d="M15 44Q-3 92 60 87Q116 84 105 42" fill="none" stroke="#503039" stroke-width="4"/>
+<rect x="37" y="81" width="44" height="12" rx="4" fill="url(#lemon)" stroke="#503039" stroke-width="2"/>
+<path d="M17 34Q18 56 34 55V68Q37 78 42 67L43 52Q52 50 57 66T72 66Q72 51 81 61V79Q87 88 91 74L94 49L101 35Q58 51 17 34Z" fill="url(#lemon)" stroke="#503039" stroke-width="1.9"/>
+<path d="M35 49V61M58 57L64 64" fill="none" stroke="#ff5d25" stroke-width="5"/>
+<path d="M86 54V73" fill="none" stroke="#ec3f8f" stroke-width="6"/>
+<g transform="rotate(33 60 43)">
+<rect x="49" y="-2" width="22" height="28" rx="11" fill="url(#ruby)" stroke="#622540" stroke-width="2.35"/>
+<rect x="45" y="22" width="30" height="15" rx="1" fill="url(#stone)" stroke="#503039" stroke-width="2.35"/>
+<rect x="44" y="34" width="32" height="12" rx="1" fill="url(#leaf)" stroke="#503039" stroke-width="2.35"/>
+</g>
+<g transform="rotate(-24 48 38)">
+<ellipse cx="48" cy="38" rx="5" ry="2.8000000000000003" fill="#ffffffca" stroke="none" stroke-width="2.2"/>
+</g>
+<g transform="translate(102 17) scale(0.61)">
+<path d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12Z" fill="#fff9cf" stroke="none" stroke-width="2.35"/>
+</g>
+</g>
+</svg>
