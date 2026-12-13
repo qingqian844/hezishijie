@@ -279,7 +279,7 @@
     if(busy||loading||talk.active.dialogueIndex!==0||!root.BoxCinema?.story)return;
     const clip=talk.step.actions?.find(row=>row.type==='movie');
     const id=storyKeys.get([talk.mission.id,talk.active.step,clip?.action].join(':'));
-    if(!id)return;
+    if(!id||(id==='applause'&&dragonEncore(talk.mission,talk.active)))return;
     const key=scope().account+':'+id;
     if(shownStories.has(key))return;
     if(root.BoxCinema.story(id,layer))shownStories.add(key);
@@ -377,6 +377,15 @@
     return {mission,active,step,dialogue};
   }
   function dialogueText(value,fallback=''){return String(value||fallback).replace(/\{boxName\}/g,liveProfile().name||'小盒子');}
+  function dragonEncore(mission,active){
+    return mission.id==='1002'&&active.step===3&&active.theaterStory==='ugly-dragon';
+  }
+  function spoken(mission,active,dialogue){
+    const text=dialogueText(dialogue.text);
+    if(!dragonEncore(mission,active))return text;
+    if(active.dialogueIndex===0)return '演《丑小龙的梦想》的时候，我刚上台紧张得连台词都快忘啦！看到伙伴们跟着小龙一起出发，心里就踏实了。';
+    return text.replace('小红帽','《丑小龙的梦想》');
+  }
   function replyControl(mission,active,step,dialogue,className='mission-reply'){
     const captured=captureUi(),control=button(className,dialogueText(dialogue.reply,'继续'),()=>{
       if(!nodeGuard(control,captured)||state.active?.id!==mission.id||state.active.status!=='active'||state.active.step!==active.step||state.active.dialogueIndex!==active.dialogueIndex||!inScene(step))return;
@@ -388,7 +397,7 @@
     panel.dataset.npcId=dialogue.npcId;panel.append(make('h2','mission-talk-name',name));
     const source=Object.prototype.hasOwnProperty.call(talkPortraits,dialogue.npcId)?talkPortraits[dialogue.npcId]:null;if(source){const portrait=make('img','mission-talk-portrait');portrait.src=source;portrait.alt=name;portrait.draggable=false;panel.append(portrait);}
     const back=button('mission-talk-book','任务书',()=>{if(!nodeGuard(back,captured))return;presentation='book';render();},busy||loading);
-    panel.append(make('p','mission-dialogue-text mission-talk-text',dialogueText(dialogue.text)),replyControl(mission,active,step,dialogue,'mission-reply mission-talk-reply'),button('mission-close mission-talk-close','关闭对话',()=>close()),back);
+    panel.append(make('p','mission-dialogue-text mission-talk-text',spoken(mission,active,dialogue)),replyControl(mission,active,step,dialogue,'mission-reply mission-talk-reply'),button('mission-close mission-talk-close','关闭对话',()=>close()),back);
     const status=make('p','mission-notice mission-talk-notice',busy?'正在确认…':notice);status.setAttribute('role',errorNotice?'alert':'status');panel.append(status);
   }
   function renderPage(){
@@ -427,7 +436,7 @@
     const dialogue=step.dialogues?.[active.dialogueIndex];
     if(dialogue){
       if(strip)content.dataset.phase='talk';
-      const talk=make('div','mission-dialogue');talk.append(make('strong','mission-npc',dialogue.npcName),make('p','mission-dialogue-text',String(dialogue.text||'').replace(/\{boxName\}/g,liveProfile().name||'小盒子')));content.append(talk);
+      const talk=make('div','mission-dialogue');talk.append(make('strong','mission-npc',dialogue.npcName),make('p','mission-dialogue-text',spoken(mission,active,dialogue)));content.append(talk);
       content.append(replyControl(mission,active,step,dialogue));
     }else{
       if(strip)content.dataset.here=String(inScene(step));

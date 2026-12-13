@@ -57,17 +57,18 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
     const eligible=data.activeId===THEATER_POLICY.missionId&&data.step===THEATER_POLICY.stepIndex
       &&data.dialogueIndex>=(step?.dialogues.length??0)&&Number.isSafeInteger(data.acceptedAt)&&row.started_at>=data.acceptedAt
       &&context?.activeId===data.activeId&&context.step===data.step&&context.dialogueIndex===data.dialogueIndex&&context.acceptedAt===data.acceptedAt;
-    return {receiptId,eligible};
+    return {receiptId,eligible,storyId:row.story_id};
   }
   function validateLegacyTheaterCompletion(profile,receiptId){
     // Keep genuine pre-v4 / solo finishes usable. A bare completed:true flag
     // with an invented round ID is never a theater participation proof.
     const tables=new Set(db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name IN ('theater_sessions','theater_rooms','theater_room_participations')").all().map(row=>row.name));
-    const solo=tables.has('theater_sessions')&&one("SELECT ended_at FROM theater_sessions WHERE account=? AND receipt_id=? AND status='completed'",profile.account,receiptId);
-    const shared=tables.has('theater_rooms')&&tables.has('theater_room_participations')&&one(`SELECT p.settled_at FROM theater_room_participations p
+    const solo=tables.has('theater_sessions')&&one("SELECT ended_at,story_id FROM theater_sessions WHERE account=? AND receipt_id=? AND status='completed'",profile.account,receiptId);
+    const shared=tables.has('theater_rooms')&&tables.has('theater_room_participations')&&one(`SELECT p.settled_at,r.story_id FROM theater_room_participations p
       JOIN theater_rooms r ON r.id=p.room_id WHERE p.account=? AND p.receipt_id=? AND p.eligible=1 AND r.timeline_version<4 AND r.phase='completed'`,profile.account,receiptId);
     const at=solo?.ended_at??shared?.settled_at;
     if(!Number.isSafeInteger(at)||at<0||at>now())fail(400,'MISSION_EVIDENCE','剧场任务需要服务器保存的真实完成回执');
+    return solo?.story_id??shared?.story_id;
   }
   function validateSpiritTrial(profile,payload,data){
     const fightId=key(payload.fightId),instanceId=key(payload.instanceId),receiptId=key(payload.receiptId),available=one("SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name IN ('spirit_trial_starts','spirit_trial_results','spirit_state')");let valid=false,eligible=false;
@@ -184,7 +185,9 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
   }
   function view(profile,data){
     const {mission,step}=current(data),next=MISSIONS.find(row=>!data.claimed.includes(row.id));
-    return {version:1,citizen:citizenState(profile.citizen),tutorial:{...data.tutorial},active:mission?{id:mission.id,status:step?'active':'ready',step:step?.number??mission.steps.length,stepIndex:data.step,dialogueIndex:data.dialogueIndex,requirements:step?step.requirements.map(req=>({...req,current:data.points[req.point]||0})):[],acceptedAt:data.acceptedAt,readyAt:data.readyAt}:null,
+    return {version:1,citizen:citizenState(profile.citizen),tutorial:{...data.tutorial},active:mission?{
+      ...(mission.id===THEATER_POLICY.missionId&&data.theaterStory==='ugly-dragon'?{theaterStory:'ugly-dragon'}:{}),
+      id:mission.id,status:step?'active':'ready',step:step?.number??mission.steps.length,stepIndex:data.step,dialogueIndex:data.dialogueIndex,requirements:step?step.requirements.map(req=>({...req,current:data.points[req.point]||0})):[],acceptedAt:data.acceptedAt,readyAt:data.readyAt}:null,
       claimed:[...data.claimed],available:!mission&&next?{id:next.id,level:next.level,unlocked:citizenState(profile.citizen).level>=next.level}:null};
   }
   function getMissions(account){return transaction(()=>{const profile=requireProfile(account),changed=ensureCitizen(profile),data=read(profile.account);if(changed)persist(profile);return {profile,missions:view(profile,data),serverTime:now()};});}
@@ -286,7 +289,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
             data.dialogueIndex++;if(dialogue.point)addPoint(data,step,dialogue.point);settle(profile,data);
           }else{
             if(data.step<mission.steps.length)fail(409,'MISSION_INCOMPLETE','请完成全部任务步骤后领取');
-            requireScene(profile,mission.steps.at(-1));reward=grant(profile,mission);data.claimed.push(mission.id);Object.assign(data,{activeId:null,step:0,dialogueIndex:0,points:{},acceptedAt:null,readyAt:null});
+            requireScene(profile,mission.steps.at(-1));reward=grant(profile,mission);data.claimed.push(mission.id);delete data.theaterStory;Object.assign(data,{activeId:null,step:0,dialogueIndex:0,points:{},acceptedAt:null,readyAt:null});
           }
         }
       }
@@ -301,7 +304,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       gameSettled:['gameId','roundId','score','completed'],theaterParticipated:['receiptId'],friendAccepted:['otherAccount','receiptId'],bankAction:['action','amount','receiptId'],shopPurchased:['itemId','receiptId'],
       spiritAction:['action','instanceId','receiptId','success'],spiritTrial:['fightId','instanceId','receiptId'],specialAction:['action','receiptId','success','targetAccount'],carPk:['pkId','receiptId','opponentAccount'],carBuild:['jobId','receiptId'],carMarket:['receiptId'],fleaViewed:['receiptId'],capCraft:['receiptId'],bookRead:['receiptId'],mailSent:['receiptId'],stationInteraction:['receiptId']
     }[kind]||fail(400,'MISSION_EVENT','未支持的任务事件'));
-    const data=read(profile.account),{step}=current(data);let event='',receipt='',tutorialChanged=false;
+    const data=read(profile.account),{step}=current(data);let event='',receipt='',theaterStory='',tutorialChanged=false;
     if(kind==='sceneJoined'){
       if(typeof payload.scene!=='string'||payload.scene!==profile.scene)fail(400,'MISSION_EVIDENCE','场景记录与服务器角色位置不符');
       if(typeof payload.fromScene==='string'&&payload.fromScene&&payload.fromScene!==payload.scene&&!data.tutorial.changedScene){data.tutorial.changedScene=true;tutorialChanged=true;}
@@ -342,10 +345,10 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       event='app_furnitureShop_1';receipt='home-theme:'+purchaseId;
     }else if(kind==='gameSettled'){
       if(typeof payload.gameId!=='string'||payload.completed!==true||!Number.isSafeInteger(payload.score)||payload.score<0)fail(400,'MISSION_EVIDENCE','游戏结算记录无效');
-      const roundId=key(payload.roundId);if(payload.gameId==='theater')validateLegacyTheaterCompletion(profile,roundId);
+      const roundId=key(payload.roundId);if(payload.gameId==='theater')theaterStory=validateLegacyTheaterCompletion(profile,roundId);
       receipt='game:'+payload.gameId+':'+roundId;event=own(gamePoints,payload.gameId)?gamePoints[payload.gameId]:'';
     }else if(kind==='theaterParticipated'){
-      const result=validateTheaterParticipation(profile,payload,data);receipt=result.receiptId;
+      const result=validateTheaterParticipation(profile,payload,data);receipt=result.receiptId;theaterStory=result.storyId;
       event=result.eligible?'game_theater_1':'';
     }else if(kind==='friendAccepted'){
       const other=requireAccount(payload.otherAccount);if(other===profile.account)fail(400,'MISSION_EVIDENCE','不能把自己计为好友');key(payload.receiptId);event='makeFriend_1';receipt='friend:'+other;
@@ -398,7 +401,12 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
     let advanced=false;
     if(event&&step&&inScene(profile,step)&&data.dialogueIndex>=step.dialogues.length){
       if(!receipt||!one('SELECT 1 FROM mission_receipts WHERE account=? AND event_id=?',profile.account,receipt)){
-        if(addPoint(data,step,event)){if(receipt)run('INSERT INTO mission_receipts VALUES(?,?,?,?)',profile.account,receipt,kind,now());settle(profile,data);advanced=true;}
+        if(addPoint(data,step,event)){
+          // Only the performance that actually advances this step selects the curtain call.
+          if(event==='game_theater_1'&&data.activeId===THEATER_POLICY.missionId&&theaterStory==='ugly-dragon')data.theaterStory=theaterStory;
+          if(receipt)run('INSERT INTO mission_receipts VALUES(?,?,?,?)',profile.account,receipt,kind,now());
+          settle(profile,data);advanced=true;
+        }
       }
     }
     if(tutorialChanged||advanced)write(profile.account,data);

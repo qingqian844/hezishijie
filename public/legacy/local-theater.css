@@ -159,3 +159,12 @@
 .theater-start-preparation::before,.theater-start-preparation::after{content:"";position:absolute;top:0;bottom:0;width:50.1%;background-image:url('/legacy/UI/theater-observed-v4/curtain-first-act-v1.png');background-repeat:no-repeat;background-size:350% 100%;z-index:-1}
 .theater-start-preparation::before{left:0;background-position:left top}.theater-start-preparation::after{right:0;background-position:right top}
 .theater-start-preparation-copy{margin:0;padding:0 24px;color:#ffd42a;font:900 32px/1.5 "Microsoft YaHei",Arial,sans-serif;text-align:center;text-shadow:1px 2px #b96708}
+
+.theater-stage-backdrop:not(.theater-red-forest) ~ .theater-act-title{
+  left:50%;top:15px;transform:translateX(-50%);width:max-content;min-width:246px;
+  padding:0 19px;color:#fff5c4;line-height:34px;font-size:18px;
+  background:linear-gradient(#5a904a,#396b36 48%,#2e5c29 50%,#427437);
+  border:3px solid #ffe6a2;border-radius:15px 15px 21px 21px;
+  text-shadow:0 1px 2px #1f3418;box-shadow:0 0 0 2px #684424,0 3px 3px #36140555;
+  pointer-events:none;
+}

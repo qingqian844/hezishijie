@@ -244,3 +244,16 @@ test('unfinished grey dialogue, other scenes and visits cannot open the farm del
   const other=await fixture(t,{id,profile:{scene:'home'},state:current});assert.equal(other.get('.mission-route'),null);
   assert.ok(other.button('前往任务地点'));
 });
+
+test('丑小龙演出不播放小红帽谢幕，对话和任务书均按本人参加的剧目显示',async t=>{
+  const e=await fixture(t,{profile:{scene:'home'}}),films=[];
+  e.context.BoxCinema={story(id){films.push(id);return true;}};
+  for(const i of [0,2]){
+    await e.open(state({active:active('1002',{step:3,stepIndex:2,theaterStory:'ugly-dragon',dialogueIndex:i}),available:null}),'1002');
+    const text=e.get('.mission-talk-text').textContent;
+    assert.match(text,/丑小龙的梦想/);assert.doesNotMatch(text,/小红帽|大灰狼/);
+    e.button('任务书').click();assert.equal(e.get('.mission-dialogue-text').textContent,text);
+    e.missions.close();
+  }
+  assert.deepEqual(films,[]);assert.equal(posts(e).length,0);
+});

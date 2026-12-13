@@ -207,3 +207,23 @@ test('trusted hooks join their caller transaction; a later domain failure rolls 
 test('SQLite restart preserves exact dialogue cursor, tutorial, claims and citizen profile; legacy profile patch cannot edit growth',t=>{
   const x=fixture(t),a=x.user();x.patch(a,{scene:'home'});x.mission.missionAction(a,{action:'accept',missionId:'1001'});for(let i=0;i<3;i++)x.mission.missionAction(a,{action:'dialogue',missionId:'1001',step:1,dialogueIndex:i});x.reopen();assert.equal(x.mission.getMissions(a).missions.active.dialogueIndex,3);x.talkStep(a);x.mission.missionAction(a,{action:'claim',missionId:'1001'});x.reopen();assert.equal(x.mission.getMissions(a).profile.citizen.level,2);assert.deepEqual(x.mission.getMissions(a).missions.claimed,['1001']);assert.throws(()=>x.base.updateProfile(a,{citizen:{xp:999999,level:22}}),{code:'FORBIDDEN_PROFILE_FIELD'});
 });
+
+test('嘎嘎依据本人推进任务的真实剧目选择谢幕对白，领奖后不会带入下个任务',t=>{
+  const x=fixture(t),a=x.user();
+  x.firstReady(a);x.mission.missionAction(a,{action:'claim',missionId:'1001'});
+  x.mission.missionAction(a,{action:'accept',missionId:'1002'});x.talkStep(a);
+  assert.throws(()=>x.mission.missionAction(a,{action:'dialogue',missionId:'1002',step:3,dialogueIndex:0,theaterStory:'ugly-dragon'}),{code:'MISSION_FIELDS'});
+  const room=x.base.theaterAction(a,{action:'roomJoin',storyId:'ugly-dragon',roleId:'10230'}).theater.room;
+  let performance=x.base.theaterAction(a,{action:'roomStart',roomId:room.id});
+  assert.equal(x.mission.getMissions(a).missions.active.theaterStory,undefined);
+  const end=performance.theater.room.endsAt;
+  while(performance.serverTime<end){
+    x.advance(Math.min(20000,end-performance.serverTime));
+    performance=x.base.getTheater(a);
+  }
+  const {active}=x.mission.getMissions(a).missions;
+  assert.equal(active.step,3);assert.equal(active.theaterStory,'ugly-dragon');
+  x.talkStep(a);x.mission.missionAction(a,{action:'claim',missionId:'1002'});
+  const saved=JSON.parse(x.context.one('SELECT data FROM mission_progress WHERE account=?',a).data);
+  assert.equal(saved.theaterStory,undefined);
+});
