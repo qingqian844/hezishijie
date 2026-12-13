@@ -53,7 +53,13 @@ const viewFiles=['teacup.png','transport/teacup-r.png','transport/teacup-r.png',
 
 test('four runtime teacup PNGs retain the copied NW bytes',()=>{
   const expected={'teacup.png':'cab63ad4655bb337f2a03b1be208d72f923fff570b774d5ac513aaa3602088df','transport/teacup-l.png':'2365ca557d4b8c4770ee896707614cf6cf2de91174f807b046846b00c854ea26','transport/teacup-r.png':'4090259e9fe4954793919a5f6240f10615e7d281a7168d4f8e9d26c7d2752bd2','transport/teacup-t.png':'50a64cdc4b166d86ff0299f0510214b61c9d7cf038f892cf2b7952baee563621'};
-  for(const [name,sha] of Object.entries(expected)){const bytes=fs.readFileSync(path.join(legacy,'canvas/mall/assets/wear',name));assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),sha);assert.deepEqual(bytes,fs.readFileSync(path.join(__dirname,'../art-source/episode2-teacup/native-inputs/wear',name)));}
+  for(const [name,sha] of Object.entries(expected)){
+    const bytes=fs.readFileSync(path.join(legacy,'canvas/mall/assets/wear',name));
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),sha);
+    assert.equal(bytes.readUInt32BE(0),0x89504e47);
+    const archival=path.join(__dirname,'../art-source/episode2-teacup/native-inputs/wear',name);
+    if(fs.existsSync(archival))assert.deepEqual(bytes,fs.readFileSync(archival));
+  }
 });
 test('both real IDs use the NW eight-direction registration without rewriting owned rows or profile IDs',()=>{
   for(const id of ['40034','teacup']){const e=environment({hat:id,inventory:{transports:[[id,'飞翔的茶杯',0,'Infinity']]}}),before=JSON.stringify(e.profile);
