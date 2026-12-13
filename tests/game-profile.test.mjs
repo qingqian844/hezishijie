@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source=fs.readFileSync(new URL('../public/legacy/local-game.js',import.meta.url),'utf8');
+const inventoryWindow={};
+vm.runInNewContext(fs.readFileSync(new URL('../public/legacy/local-inventory.js',import.meta.url),'utf8'),{window:inventoryWindow});
 const routesSource=fs.readFileSync(new URL('../public/legacy/local-travel-routes.js',import.meta.url),'utf8');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const travelSource=fs.readFileSync(new URL('../public/legacy/local-travel.js',import.meta.url),'utf8');
@@ -164,7 +166,7 @@ function setup({scene='coffee2',hat='default',movementSpeed=100}={}){
     localStorage:new Proxy({},{get(){throw Error('localStorage must not supply game authority');}}),
     addEventListener(name,fn,options){const rows=listeners.get(name)||[];rows.push({fn,capture:!!options?.capture});listeners.set(name,rows);},removeEventListener(name,fn){listeners.set(name,(listeners.get(name)||[]).filter(row=>row.fn!==fn));},dispatchEvent(event){for(const row of [...(listeners.get(event.type)||[])].sort((a,b)=>Number(b.capture)-Number(a.capture))){row.fn(event);if(event.stopped)break;}},
     BoxAPI:{getProfile:()=>serverProfile,request(path,options){return new Promise((resolve,reject)=>requests.push({path,options,resolve,reject}));},refresh:async()=>serverProfile},
-    BoxInventory:{applyHat(){},refresh(){},init(options){this.options=options;}},BoxAudio:{setMuted(){},muted:false},BoxOnline:{sendChat:()=>canSend,action(){},profileChanged(){}},
+    BoxInventory:{usesSpring:typeof inventoryWindow!=='undefined'?inventoryWindow.BoxInventory.usesSpring:undefined,applyHat(){},refresh(){},init(options){this.options=options;}},BoxAudio:{setMuted(){},muted:false},BoxOnline:{sendChat:()=>canSend,action(){},profileChanged(){}},
     BoxScenes:{scenes:{coffee2:{},matou:{},'1':{},'2':{},'3':{},'4':{}},assetFor:id=>'/map/'+id+'.jpg',load(id){sceneLoads.push(id);this.current=id;ctx.onSceneChanged(id,'Scene '+id);ctx.dispatchEvent(new Event('box:scenechanged',{detail:{id}}));}}};
   ctx.window=ctx;ctx.top={location:{replace(){}}};
   // All motion and scene commit logic runs the production controller, routes

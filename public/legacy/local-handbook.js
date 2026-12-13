@@ -15,7 +15,7 @@
  ].map(row=>Object.freeze({...row,cards:Object.freeze(row.cards)})));
  const ACTIONS=new Set(CATEGORIES.flatMap(row=>row.cards.map(item=>item.id)));
  const nativeStates=name=>Object.freeze({up:ART+name+'-1_up.png',over:ART+name+'-2_over.png',down:ART+name+'-3_down.png',hitTest:ART+name+'-4_hittest.png'});
- const LESSONS=Object.freeze({news:{title:'看盒报',intro:'盒子世界最新活动资讯都在盒报上，快打开来看看吧！',target:'点击这里打开盒报',icon:ICONS.news},shop:{title:'买东西',intro:'先在示例商城里选中水球，再核对数量和价格，确认购买。',target:'点击这里打开盒子商城',icon:ICONS.shop},inventory:{title:'戴帽子',intro:'背包里装着你发现的各种装备和道具，快打开你的背包看看吧。',target:'点击这里打开背包',icon:ICONS.inventory},help:{title:'求帮助',intro:'遇到问题时，先打开手册中的操作帮助，再查找相关的说明。',target:'点击进入玩转盒子世界',icon:'UI/handbook/entry-1_up.png'}});
+ const LESSONS=Object.freeze({map:{title:'换场景',intro:'快速到达想去的地方，用地图准没错！来试试吧！',target:'点这里打开地图',icon:ICONS.map},news:{title:'看盒报',intro:'盒子世界最新活动资讯都在盒报上，快打开来看看吧！',target:'点击这里打开盒报',icon:ICONS.news},shop:{title:'买东西',intro:'先在示例商城里选中水球，再核对数量和价格，确认购买。',target:'点击这里打开盒子商城',icon:ICONS.shop},inventory:{title:'戴帽子',intro:'背包里装着你发现的各种装备和道具，快打开你的背包看看吧。',target:'点击这里打开背包',icon:ICONS.inventory},help:{title:'求帮助',intro:'遇到问题时，先打开手册中的操作帮助，再查找相关的说明。',target:'点击进入玩转盒子世界',icon:'UI/handbook/entry-1_up.png'}});
  const FAQ=Object.freeze([{id:'map',title:'怎样换场景？',keywords:'地图 场景 走动 出口',answer:'点击左下方地图，再选择目的地。点击场景出口时，盒子会先走到门口，再进入下一场景。'},{id:'hat',title:'怎样戴上盒帽？',keywords:'帽子 背包 盒帽 装扮',answer:'打开背包，选择已经拥有的盒帽，先试戴，再确认穿戴。卸下也在背包内操作。'},{id:'chat',title:'怎样和大家聊天？',keywords:'聊天 发送 消息',answer:'在底部输入文字并发送。同站台、同场景的在线盒子能看到消息；断开连接时需要等重连后再发送。'},{id:'farm',title:'怎样种植作物？',keywords:'农场 种植 种子 浇水 阳光',answer:'在自己的农场选择种子播种；根据作物提示浇水、补充阳光。成熟后点击收获。'}]);
  const assets=Object.freeze({board:ART+'board-v2.png',farmPromo:ART+'farm-promo-v1.png',lessonGuide:ART+'lesson-guide-v1.png',lessonBag:ART+'lesson-bag-v1.png',lessonHat:ART+'lesson-hat-v1.png',lessonAvatar:ART+'lesson-avatar-native.svg',entry:nativeStates('entry'),noticeEntry:nativeStates('entry-notice'),icons:Object.freeze(Object.values(ICONS).map(p=>BASE+p))});
  let settings={},profile={},layer=null,panel=null,category='newcomer',selected='',help=false,busy=false,errorText='',revision=0,focusBefore=null,initialized=false,lesson=null;
@@ -25,9 +25,9 @@
  function picture(src,cls,alt=''){const node=make('img',cls);node.src=src;node.alt=alt;node.draggable=false;return node;}
  function button(cls,label,fn,disabled=false){const node=make('button',cls,label);node.type='button';node.disabled=disabled;node.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!node.disabled)fn();});return node;}
  function focusables(){return [...panel.querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter(node=>!node.hidden);}
- function close(){revision++;busy=false;lesson=null;layer?.remove();layer=null;panel=null;selected='';help=false;errorText='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;}
+ function close(){revision++;coaching='';busy=false;lesson=null;layer?.remove();layer=null;panel=null;selected='';help=false;errorText='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;}
  function open(id='newcomer'){
-  if(!initialized)init();category=CATEGORIES.some(row=>row.id===id)?id:'newcomer';selected='';help=false;busy=false;errorText='';lesson=null;revision++;
+  if(!initialized)init();coaching='';category=CATEGORIES.some(row=>row.id===id)?id:'newcomer';selected='';help=false;busy=false;errorText='';lesson=null;revision++;
   if(!layer){focusBefore=document.activeElement;settings.stopMovement?.();layer=make('div','handbook-layer');layer.id='handbookLayer';panel=make('section','handbook-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','玩转盒子世界');panel.tabIndex=-1;layer.append(panel);($('#mapContainer')||document.body).append(layer);
    layer.onpointerdown=layer.onmousedown=layer.onclick=event=>event.stopPropagation();
    layer.onkeydown=event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();if(lesson)exitLesson();else if(selected||help){selected='';help=false;render();panel.focus();}else close();}else if(event.key==='Tab'){const list=focusables();if(!list.length){event.preventDefault();panel.focus();}else if(event.shiftKey&&(document.activeElement===list[0]||document.activeElement===panel)){event.preventDefault();list.at(-1).focus();}else if(!event.shiftKey&&(document.activeElement===list.at(-1)||document.activeElement===panel)){event.preventDefault();list[0].focus();}}};
@@ -37,11 +37,12 @@
  function choose(id){if(busy||!CATEGORIES.some(row=>row.id===id))return false;category=id;selected='';help=false;lesson=null;errorText='';render();return true;}
  function select(id){if(busy||!current().cards.some(row=>row.id===id))return false;selected=id;help=false;lesson=null;errorText='';render();panel?.querySelector('.handbook-play')?.focus();return true;}
  function showHelp(){if(!layer)open();selected='';help=true;lesson=null;busy=false;errorText='';render();panel.querySelector('.handbook-help-back')?.focus();return true;}
- function startLesson(id){if(busy||!LESSONS[id])return false;if(!layer)open();category='newcomer';selected=id;help=false;errorText='';lesson={id,step:'intro',coins:100,waterballs:0,equipped:false,query:'',answer:''};render();panel.focus();return true;}
- function exitLesson(){if(!lesson||busy)return false;selected=lesson.id;lesson=null;errorText='';render();panel?.querySelector('.handbook-start-lesson')?.focus();return true;}
+ function startLesson(id){if(busy||!LESSONS[id])return false;if(!layer)open();coaching='';category='newcomer';selected=id;help=false;errorText='';lesson={id,step:'intro',coins:100,waterballs:0,equipped:false,query:'',answer:''};render();panel.focus();return true;}
+ function exitLesson(){if(!lesson||busy)return false;if(lesson.id==='map'&&profile.handbookMapCompleted)return exitToDirectory();selected=lesson.id;lesson=null;errorText='';render();panel?.querySelector('.handbook-start-lesson')?.focus();return true;}
  function completeLesson(){practiced.add(lesson.id);lesson.step='complete';}
  function lessonAction(action,value){
   if(!lesson||busy)return false;const l=lesson;
+  if(l.id==='map')return mapLessonAction(l,action,value);
   if(action==='next'&&l.step==='intro')l.step='scene';
   else if(action==='target'&&l.step==='scene')l.step={news:'newspaper',shop:'shop',inventory:'bag',help:'help'}[l.id];
   else if(action==='visit'&&l.id==='news'&&l.step==='newspaper')completeLesson();
@@ -55,7 +56,119 @@
   else return false;render();return true;
  }
  function appendDemoAvatar(container,equipped=false){const avatar=make('div','handbook-demo-avatar');avatar.append(picture(assets.lessonAvatar,'handbook-demo-box'));if(equipped)avatar.append(picture(assets.lessonHat,'handbook-demo-worn'));container.append(avatar);}
+ // A separate training overlay keeps the live user's actual home / map intact.
+ let coaching='';
+ function promptMap(){
+   if(!profile.account||profile.handbookMapCompleted||layer)return false;
+   open();coaching='entry';render();panel.querySelector('.hb-intro-open')?.focus();return true;
+ }
+ function renderPrompt(){
+   const entry=coaching==='entry';
+   const mask=make('div','hb-coach'+(entry?' hb-coach-entry':''));
+   const tap=button('hb-intro-open','',()=>{
+     if(entry){coaching='directory';render();panel.querySelector('.hb-intro-open')?.focus();}
+     else startLesson('map');
+   });
+   tap.setAttribute('aria-label',entry?'打开玩转盒子世界手册':'开始换场景引导');
+   if(!entry)tap.append(make('span','handbook-card-title','换场景'));
+   tap.append(picture(entry?assets.noticeEntry.up:BASE+ICONS.map,'hb-coach-icon'));
+   mask.append(tap,make('p','handbook-lesson-hint',entry?'点这里打开玩转盒子世界手册':'先换个场景玩玩'),
+     button('handbook-lesson-exit','稍后再学',close));
+   panel.append(mask);
+ }
+ async function mapRequest(l,finish){
+   if(busy||lesson!==l)return false;
+   const token=revision,account=profile.account,server=profile.server;
+   const current=()=>lesson===l&&token===revision&&profile.account===account&&server===profile.server;
+   busy=true;errorText='';render();
+   try{
+     const body=finish?{action:'finish',ticket:l.ticket,target:'3'}:{action:'start'};
+     if(typeof root.BoxAPI?.request!=='function')throw Error('连接游戏后再开始引导。');
+     const result=await root.BoxAPI.request('/api/handbook/map',{method:'POST',body,adoptProfile:false});
+     if(!current())return false;
+     if(result.profile){
+       if(result.profile.account!==account||result.profile.server!==server)throw Error('账号状态已更新，请重试。');
+       const saved=root.BoxAPI.adopt(result.profile);
+       if(saved)onProfile(saved);
+     }
+     if(!current())return false;
+     if(!finish&&!result.completed&&result.ticket){l.ticket=result.ticket;l.step='world';}
+     else if(result.completed&&result.profile?.handbookMapCompleted){
+       l.awarded=!!result.prize;
+       l.step=finish?'arrived':'world';l.replay=!finish;
+     }else throw Error('请重新连接后再试。');
+     return true;
+   }catch(e){
+     if(current()){
+       errorText=e.message||'连接中断，请再试一次。';
+       if(['LESSON_EXPIRED','LESSON_SESSION'].includes(e.code))l.step='scene';
+     }
+     return false;
+   }finally{if(current()){busy=false;render();panel.focus();}}
+ }
+ function mapLessonAction(l,action,value){
+   if(action==='next'&&l.step==='intro')l.step='scene';
+   else if(action==='target'&&l.step==='scene'){
+     if(profile.handbookMapCompleted){l.replay=true;l.step='world';}
+     else return mapRequest(l,false);
+   }else if(action==='travel'&&value==='3'&&l.step==='world'){
+     if(!l.replay)return mapRequest(l,true);
+     l.step='arrived';
+   }else if(action==='next'&&l.step==='arrived'){
+     if(!l.awarded)return exitToDirectory();
+     l.step='reward';
+   }else if(action==='next'&&l.step==='reward')l.step='gift';
+   else if(action==='next'&&l.step==='gift')return exitToDirectory();
+   else return false;
+   render();panel.focus();return true;
+ }
+ function exitToDirectory(){
+   lesson=null;selected='';errorText='';render();panel.querySelector('.handbook-card')?.focus();return true;
+ }
+ function renderMapLesson(l){
+   const def=LESSONS.map;
+   const next=label=>button('handbook-lesson-next',label,()=>lessonAction('next'));
+   panel.className='handbook-panel handbook-teaching hb-training';
+   const done=['gift','reward'].includes(l.step);
+   if(done){
+     // Reuse the live directory behind both award cards, including the completion stamp.
+     renderDirectory(true);panel.append(make('div','hb-map-cover'));
+   }else{
+     const west=l.step==='arrived';
+     panel.append(picture(west?'/map/3.jpg':'/map/1.jpg','handbook-lesson-scene'),picture(assets.lessonAvatar,'hb-pupil'+(west?' hb-west':'')),
+       make('div','handbook-lesson-shade'),button('handbook-lesson-exit','退出引导',exitLesson,busy),
+       make('div','handbook-lesson-mode',busy?'正在确认…':l.replay||profile.handbookMapCompleted?'换场景 · 已完成':'换场景 · 首次完成可获奖励'));
+   }
+   if(l.step==='intro'||l.step==='gift'){
+     const gift=l.step==='gift',intro=make('section','handbook-lesson-intro'+(gift?' hb-gift':''));
+     intro.append(picture(assets.lessonGuide,'handbook-lesson-guide'),make('p','handbook-lesson-copy',gift?
+       '恭喜你，学会使用手册了。作为鼓励，送你一顶新手专属盒帽！':def.intro),next(gift?'收下盒帽':'下一步'));
+     if(gift)intro.append(picture(ART+'rookie.svg','hb-rookie','新手专属盒帽'));
+     panel.append(intro);
+   }else if(l.step==='scene'){
+     const target=button('handbook-lesson-target lesson-target-map','',()=>lessonAction('target'),busy);
+     target.setAttribute('aria-label','打开地图');target.append(picture(BASE+ICONS.map,'handbook-target-icon'));
+     panel.append(target,make('p','handbook-lesson-hint hb-map-tip',def.target));
+   }else if(l.step==='world'){
+     const route=button('hb-town','',()=>lessonAction('travel','3'),busy);
+     route.setAttribute('aria-label','巴拉布城西');
+     panel.append(picture(BASE+'UI/map.png','hb-world'),make('div','handbook-lesson-shade'),route,
+       make('p','handbook-lesson-hint hb-town-tip','先去巴拉布城西逛逛吧'));
+   }else if(l.step==='arrived'){
+     const card=make('div','hb-arrived');
+     card.append(make('strong','','成功到达巴拉布城西！'),next(l.awarded?'查看奖励':'返回手册'));panel.append(card);
+   }else if(l.step==='reward'){
+     const card=make('section','hb-reward');
+     card.append(make('strong','','做得很好！'),make('div','hb-reward-label','奖励：'));
+     const prizes=make('div','hb-prizes');
+     for(const [src,name,amount] of [['canvas/tetris/coin.svg','盒币',200],['canvas/alchemy/assets/items/qingteng.png','竹蜻蜓',10]]){
+       const prize=make('div','hb-prize');prize.append(picture(BASE+src,'hb-prize-icon'),make('strong','','+'+amount),make('span','',name));prizes.append(prize);
+     }
+     card.append(prizes,next('继续'));panel.append(card);
+   }
+ }
  function renderLesson(){
+  if(lesson.id==='map')return renderMapLesson(lesson);
   const l=lesson,definition=LESSONS[l.id];panel.className='handbook-panel handbook-teaching';panel.append(picture('/map/1.jpg','handbook-lesson-scene'),make('div','handbook-lesson-shade'),make('div','handbook-lesson-name',definition.title+'引导'),button('handbook-lesson-exit','退出引导',exitLesson,busy),make('div','handbook-lesson-mode','独立练习 · 不改变你的盒币、背包和任务进度'));
   if(l.step==='intro'){const intro=make('section','handbook-lesson-intro');intro.append(picture(assets.lessonGuide,'handbook-lesson-guide'),make('p','handbook-lesson-copy',definition.intro),button('handbook-lesson-next','下一步',()=>lessonAction('next')));panel.append(intro);return;}
   if(l.step==='scene'){const target=button('handbook-lesson-target lesson-target-'+l.id,'',()=>lessonAction('target'));target.setAttribute('aria-label',definition.title+'引导入口');target.append(picture(BASE+definition.icon,'handbook-target-icon'));panel.append(target,make('p','handbook-lesson-hint',definition.target));return;}
@@ -95,7 +208,12 @@
   finally{if(token===revision&&account===profile.account){busy=false;render();}}
  }
  function render(){
-  if(!panel)return;panel.replaceChildren();panel.className='handbook-panel';if(lesson){renderLesson();const status=make('div','handbook-status',errorText);status.setAttribute('role','status');panel.append(status);return;}panel.append(picture(assets.board,'handbook-board'),make('h1','handbook-heading','玩转 盒子世界'),button('handbook-close','关闭',close));
+  if(!panel)return;panel.replaceChildren();panel.className='handbook-panel';if(lesson){renderLesson();const status=make('div','handbook-status',errorText);status.setAttribute('role','status');panel.append(status);return;}
+  if(coaching!=='entry')renderDirectory(!!coaching);
+  if(coaching)renderPrompt();
+ }
+ function renderDirectory(background=false){
+  panel.append(picture(assets.board,'handbook-board'),make('h1','handbook-heading','玩转 盒子世界'),button('handbook-close','关闭',close));
   const tabs=make('nav','handbook-categories');tabs.setAttribute('aria-label','手册分类');
   for(const [index,row] of CATEGORIES.entries()){const tab=button('handbook-category'+(category===row.id?' selected':''),'',()=>choose(row.id),busy);tab.dataset.category=row.id;tab.setAttribute('aria-current',category===row.id?'page':'false');tab.append(make('span','handbook-number',index+1),picture(row.icon,'handbook-category-icon'),make('span','handbook-category-label',row.name));tabs.append(tab);}panel.append(tabs);
   const cards=current().cards;
@@ -104,9 +222,10 @@
   }else{
   const grid=make('div','handbook-grid');grid.setAttribute('aria-label',current().name);
   for(let index=0;index<12;index++){const row=cards[index];if(!row){const empty=make('div','handbook-empty');empty.setAttribute('aria-hidden','true');grid.append(empty);continue;}
-   const entry=button('handbook-card'+(selected===row.id?' selected':''),'',()=>select(row.id),busy);entry.dataset.action=row.id;entry.setAttribute('aria-label',row.title);entry.append(make('span','handbook-card-title',row.title),picture(row.icon,'handbook-card-icon'));if(category==='newcomer'&&practiced.has(row.id))entry.append(make('span','handbook-practiced','已演练'));grid.append(entry);
+   const entry=button('handbook-card'+(selected===row.id?' selected':''),'',()=>select(row.id),busy);entry.dataset.action=row.id;entry.setAttribute('aria-label',row.title);entry.append(make('span','handbook-card-title',row.title),picture(row.icon,'handbook-card-icon'));if(row.id==='map'&&category==='newcomer'&&profile.handbookMapCompleted)entry.append(make('span','handbook-practiced hb-completed','已完成'));else if(category==='newcomer'&&practiced.has(row.id))entry.append(make('span','handbook-practiced','已演练'));grid.append(entry);
   }panel.append(grid);
   }
+  if(background){for(const control of panel.querySelectorAll('button'))control.disabled=true;return;}
   if(selected&&category!=='planting'){const item=cards.find(row=>row.id===selected);if(item){const detail=make('section','handbook-detail');detail.setAttribute('aria-label',item.title+'说明');detail.append(make('h2','',item.title),make('p','',item.description));if(category==='newcomer'&&LESSONS[item.id])detail.append(button('handbook-start-lesson','开始引导',()=>startLesson(item.id),busy));detail.append(button('handbook-play',busy?'正在打开…':item.id==='help'?'查看帮助':'去玩',()=>handleAction(item.id),busy),button('handbook-back','返回目录',()=>{selected='';errorText='';render();},busy));panel.append(detail);}}
   if(help){const sheet=make('section','handbook-help');sheet.setAttribute('aria-label','操作帮助');sheet.append(make('h2','','盒子世界操作小帮手'));
    for(const [title,body] of [['到处走走','点击场景里的地面，盒子会走到那里；点击出口，走到门口后进入下一个场景。'],['看看地图','点击左下方的地图，选择想去的地方。'],['和大家聊天','在底部输入文字后发送，同一场景的在线盒子能看到消息。连接断开时请稍等重连。'],['换个盒帽','打开背包，选择已经拥有的盒帽，试戴并确认。购买物品需要使用账户里的盒币。']]){sheet.append(make('h3','',title),make('p','',body));}
@@ -114,11 +233,13 @@
   }
   const status=make('div','handbook-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');panel.append(status);
  }
- function onProfile(next){if(!next?.account)return;if(profile.account&&next.account!==profile.account){close();practiced.clear();}profile=next;}
+ function onProfile(next){if(!next?.account)return;if(profile.account&&next.account!==profile.account){close();practiced.clear();}
+  else if(profile.server&&next.server&&profile.server!==next.server)close();
+  profile=next;}
  function sceneChanged(){close();}
  function profileEvent(event){onProfile(event.detail);}
  function init(options={}){settings={...settings,...options};if(options.profile)onProfile(options.profile);if(!initialized){initialized=true;root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('box:profile',profileEvent);root.addEventListener('pagehide',close);}return api;}
  function destroy(){close();if(initialized){root.removeEventListener('box:scenechanged',sceneChanged);root.removeEventListener('box:profile',profileEvent);root.removeEventListener('pagehide',close);}initialized=false;settings={};profile={};practiced.clear();}
- const api={init,open,close,choose,select,showHelp,handleAction,onProfile,sceneChanged,destroy,startLesson,lessonAction,exitLesson,assets,categories:CATEGORIES,get visible(){return !!layer;},get category(){return category;},get busy(){return busy;},get lesson(){return lesson?{...lesson}:null;}};
+ const api={init,open,close,promptMap,choose,select,showHelp,handleAction,onProfile,sceneChanged,destroy,startLesson,lessonAction,exitLesson,assets,categories:CATEGORIES,get visible(){return !!layer;},get category(){return category;},get busy(){return busy;},get lesson(){return lesson?{...lesson}:null;}};
  root.BoxHandbook=api;
 })(window);

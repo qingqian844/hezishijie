@@ -32,7 +32,7 @@ test('yard decoration leaves only on scene exit and interior furniture state sti
 });
 
 test('six public yard originals preserve exact source bytes; active CSS is stage1 and never a dream/farm sprite',()=>{
-  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../art-source/yard-flower/provenance.json'),'utf8'));assert.equal(manifest.records.length,6);for(const row of manifest.records){const file=path.join(__dirname,'..',row.asset);assert.equal(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'),row.sourceSHA256);assert.equal(row.assetSHA256,row.sourceSHA256);assert.deepEqual(row.alpha,[0,255]);}assert.equal(manifest.records.filter(row=>row.activeRuntime).length,1);assert.equal(manifest.records.find(row=>row.activeRuntime).filename,'hua_1.png');const css=fs.readFileSync(path.join(__dirname,'../public/legacy/local-home.css'),'utf8');assert.match(css,/#mapContainer #homeYardFlower\{[^}]*yard-flower\/hua_1\.png[^}]*pointer-events:none/);assert.doesNotMatch(source,/yard-flower\/hua_[02345]|flowerAction|growFlower/);
+  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'helpers/yard-flower-checksums.json'),'utf8'));assert.equal(manifest.records.length,6);for(const row of manifest.records){const file=path.join(__dirname,'..',row.asset);assert.equal(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'),row.sourceSHA256);assert.equal(row.assetSHA256,row.sourceSHA256);assert.deepEqual(row.alpha,[0,255]);}assert.equal(manifest.records.filter(row=>row.activeRuntime).length,1);assert.equal(manifest.records.find(row=>row.activeRuntime).filename,'hua_1.png');const css=fs.readFileSync(path.join(__dirname,'../public/legacy/local-home.css'),'utf8');assert.match(css,/#mapContainer #homeYardFlower\{[^}]*yard-flower\/hua_1\.png[^}]*pointer-events:none/);assert.doesNotMatch(source,/yard-flower\/hua_[02345]|flowerAction|growFlower/);
 });
 
 test('warehouse starts empty and purchases wait for an authoritative wallet and owned count',async()=>{
@@ -183,7 +183,7 @@ test('the four source tabs paginate only the supported inventory and wallpaper c
   e.get('.home-drawer-next').click();assert.equal(e.get('.home-drawer-page').textContent,'2/5');assert.equal(e.get('.home-furniture-grid').querySelectorAll('.home-furniture-card').length,10);
   e.get('.home-drawer-next').click();assert.equal(e.get('.home-drawer-page').textContent,'3/5');assert.equal(e.get('.home-furniture-grid').querySelectorAll('.home-furniture-card').length,10);
   e.get('.home-drawer-next').click();assert.equal(e.get('.home-drawer-page').textContent,'4/5');assert.equal(e.get('.home-furniture-grid').querySelectorAll('.home-furniture-card').length,10);
-  e.get('.home-drawer-next').click();assert.equal(e.get('.home-drawer-page').textContent,'5/5');assert.equal(e.get('.home-furniture-grid').querySelectorAll('.home-furniture-card').length,8);
+  e.get('.home-drawer-next').click();assert.equal(e.get('.home-drawer-page').textContent,'5/5');assert.equal(e.get('.home-furniture-grid').querySelectorAll('.home-furniture-card').length,9);
   const themeCard=shopCard(e,'local-summer-starry');assert.ok(themeCard);themeCard.click();assert.equal(e.get('.home-purchase-name').textContent,'夏日星空');assert.equal(e.get('.home-purchase-duration').textContent,'有效期：30天');
   button(e,'取消','#homePurchaseLayer').click();button(e,'墙面').click();assert.equal(e.get('.home-drawer-page').textContent,'1/1');assert.equal(shopCard(e,'local-summer-starry').textContent,'夏日星空30天有效1200');assert.equal(shopCard(e,'local-summer-starry').querySelector('.home-shop-price').getAttribute('aria-label'),'1200 盒币');
 });
@@ -241,4 +241,42 @@ test('wallpaper expiry requests real server state, retries network failures, and
   const e=setup({activeThemes:{mushroom1:active}});await e.enter();const expiry=[...e.timers].find(([,timer])=>timer.delay===500);assert.ok(expiry);const before=e.requests.length;e.fireTimer(expiry[0]);assert.equal(e.requests.length,before+1);assert.equal(e.requests.at(-1).url,'/api/home');assert.equal(e.api.activeTheme.id,active.id);
   e.requests.at(-1).reject(Error('网络暂时中断'));await settle();const retry=[...e.timers].find(([,timer])=>timer.delay===30000);assert.ok(retry);e.fireTimer(retry[0]);e.ack(e.requests.at(-1),{home:{...e.state,activeThemes:{mushroom1:null}}});await settle();assert.equal(e.api.activeTheme,null);assert.equal(e.events.at(-1).detail.theme,null);
   const reading=e.api.refresh();e.ack(e.requests.at(-1),{home:{...e.state,activeThemes:{mushroom1:active}}});await reading;e.api.setOwner('9001');assert.equal(e.api.activeTheme,null);assert.equal(e.events.at(-1).detail.owner,'9001');assert.equal(e.events.at(-1).detail.theme,null);assert.equal([...e.timers.values()].some(timer=>timer.delay===500),false);
+});
+
+test('episode 3 renewal uses the clicked copy and server price, keeps its request id on a lost response',async()=>{
+  const {HOME_THEMES}=await import('../server/home-theme-catalog.mjs');
+  const copy={id:'instance-ocean',themeId:'local-ocean',status:'expired',expiresAt:1700000000000,remainingMs:0,room:null};
+  const e=setup({themeCatalog:HOME_THEMES,themeInventory:[copy]});
+  await e.open();const renew=e.get('.home-card-renew');
+  assert.equal(renew.getAttribute('aria-label'),'续期蓝色海洋');
+  renew.click();
+  assert.equal(e.get('.home-purchase-duration').textContent,'续期：30 天');
+  assert.equal(e.get('.home-purchase-price').textContent,'720 盒币');
+  e.get('.home-purchase-panel').fire('submit');const first=e.requests.at(-1);
+  assert.equal(first.options.body.action,'renewTheme');assert.equal(first.options.body.price,720);
+  assert.equal(first.options.body.instanceId,copy.id);assert.equal(first.options.body.expiresAt,copy.expiresAt);
+  assert.ok(first.options.body.requestId);first.reject(Error('网络开小差了'));await settle();
+  e.get('.home-purchase-panel').fire('submit');const second=e.requests.at(-1);
+  assert.notEqual(first,second);assert.equal(second.options.body.requestId,first.options.body.requestId);
+  const next={...copy,status:'owned',remainingMs:30*86400000,expiresAt:1900000000000};
+  e.ack(second,{profile:{...e.profile,coins:2280,revision:2},home:{...e.state,themeInventory:[next]}});await settle();
+  assert.equal(e.profile.coins,2280);assert.equal(e.get('#homePurchaseLayer'),null);
+  assert.match(e.get('.home-card-duration').textContent,/30天/);
+});
+test('music week switches the old preview to a real discounted wallpaper and forwards the wallet receipt',async()=>{
+  const {HOME_THEMES}=await import('../server/home-theme-catalog.mjs');
+  const e=setup({themeCatalog:HOME_THEMES});let result;
+  e.context.BoxCrystals={capture:()=>({}),accept:data=>{result=data;},snapshot:{balance:195},status:'ready'};
+  await e.open('wallpaperShop');assert.equal(e.get('.home-furniture-grid').querySelectorAll('.home-furniture-card').length,4);
+  button(e,'折扣').click();
+  assert.ok(!shopCard(e,'preview-off-keyboard'));const music=shopCard(e,'local-paradise');
+  assert.equal(music.querySelector('s').textContent,'239');
+  assert.equal(music.querySelector('.home-shop-discount-badge').textContent,'8折');
+  music.click();assert.equal(e.get('.home-purchase-price').textContent,'191 盒晶');
+  e.get('.home-purchase-panel').fire('submit');
+  const req=e.requests.at(-1),body=req.options.body;
+  assert.equal(body.currency,'crystals');assert.equal(body.price,191);assert.equal(body.itemId,'local-paradise');
+  assert.ok(body.requestId);
+  e.ack(req,{home:e.state,profile:{...e.profile,revision:2},boxCrystals:{balance:4}});
+  await settle();assert.equal(result.boxCrystals.balance,4);assert.equal(e.profile.coins,3000);
 });

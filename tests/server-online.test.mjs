@@ -9,6 +9,7 @@ import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {WebSocket} from 'ws';
 import {createGameServer} from '../server/index.mjs';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {readHidden} from '../server/reset-password.mjs';
 
 const project=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -27,7 +28,8 @@ async function fixture(t,{synthetic=false,publicOrigin}={}){
     await mkdir(resolve(folder,'outside'));await writeFile(resolve(folder,'outside/secret.html'),'SHOULD_NOT_BE_SERVED');
   }
   const sockets=[];let game,base;
-  async function start(){game=await createGameServer({publicDir,dataFile,publicOrigin,apiOptions:{rateLimits:false}});const address=await game.listen(0,'127.0.0.1');base=`http://127.0.0.1:${address.port}`;}
+  const challenge=fixtureChallenge();
+  async function start(){game=await createGameServer({captchaVerifier:challenge,publicDir,dataFile,publicOrigin,apiOptions:{rateLimits:false}});const address=await game.listen(0,'127.0.0.1');base=`http://127.0.0.1:${address.port}`;}
   await start();
   t.after(async()=>{for(const ws of sockets)ws.terminate();await game.close();const rel=relative(temporary,folder);assert.ok(rel&&!rel.startsWith('..'));await rm(folder,{recursive:true,force:true});});
   async function raw(path,{method='GET',headers={},body}={}){
@@ -38,7 +40,7 @@ async function fixture(t,{synthetic=false,publicOrigin}={}){
     return {...response,data:JSON.parse(response.body.toString()),cookie:response.headers['set-cookie']?.[0]?.split(';')[0]};
   }
   async function register(name='测试玩家'){
-    const password=randomBytes(18).toString('base64url'),result=await api('/api/register',{method:'POST',body:{name,password}});assert.equal(result.status,201);return {...result,password,account:result.data.profile.account};
+    const password=randomBytes(18).toString('base64url'),result=await api('/api/register',{method:'POST',body:{name,password,captcha:challenge.issue()}});assert.equal(result.status,201);return {...result,password,account:result.data.profile.account};
   }
   async function connect(cookie,{origin=publicOrigin||base,path='/ws'}={}){
     const ws=new WebSocket(base.replace('http:','ws:')+path,{origin,headers:cookie?{Cookie:cookie}:{}});sockets.push(ws);
@@ -50,7 +52,7 @@ async function fixture(t,{synthetic=false,publicOrigin}={}){
   async function refused(cookie,{origin=publicOrigin||base,path='/ws'}={}){
     return new Promise((resolve,reject)=>{const ws=new WebSocket(base.replace('http:','ws:')+path,{origin,headers:cookie?{Cookie:cookie}:{}});sockets.push(ws);const timer=setTimeout(()=>{ws.terminate();reject(Error('Upgrade was not rejected promptly'));},4000);ws.on('error',()=>{});ws.on('unexpected-response',(req,res)=>{clearTimeout(timer);res.resume();ws.terminate();resolve(res.statusCode);});ws.on('open',()=>{clearTimeout(timer);ws.terminate();reject(Error('Unexpected upgrade acceptance'));});});
   }
-  return {raw,api,register,connect,refused,folder,dataFile,publicDir,get base(){return base},get game(){return game},async restart(){for(const ws of sockets)ws.terminate();await game.close();await start();}};
+  return {raw,api,register,connect,refused,folder,dataFile,publicDir,challenge,get base(){return base},get game(){return game},async restart(){for(const ws of sockets)ws.terminate();await game.close();await start();}};
 }
 
 test('actual public pages require authentication through encoded and directory aliases',async t=>{
@@ -59,8 +61,13 @@ test('actual public pages require authentication through encoded and directory a
   const login=await f.raw('/legacy/login.html');assert.equal(login.status,200);assert.match(login.headers['content-type'],/^text\/html/);assert.ok(login.body.length>1000);assert.equal(login.headers['x-content-type-options'],'nosniff');
   for(const path of ['/legacy/game.html','/legacy/%67ame.html','/%6cegacy/game.html','/legacy/index.html','/legacy/','/legacy/server.html','/legacy/server.html?x=1']){const response=await f.raw(path);assert.equal(response.status,302,path);assert.equal(response.headers.location,'/legacy/login.html');}
   const empty=await f.api('/api/login',{method:'POST',body:{account:'',password:''}});assert.equal(empty.status,400);assert.equal(empty.data.message,'请先注册账号并设置密码');
-  const missing=await f.api('/api/login',{method:'POST',body:{account:'1',password:'x'}});assert.equal(missing.status,404);assert.equal(missing.data.code,'ACCOUNT_NOT_FOUND');
+  const required=await f.api('/api/login',{method:'POST',body:{account:'1',password:'x'}});
+  assert.equal(required.status,403);assert.equal(required.data.code,'CAPTCHA_REQUIRED');
+  const missing=await f.api('/api/login',{method:'POST',body:{account:'1',password:'x',captcha:f.challenge.issue()}});
+  assert.equal(missing.status,401);assert.equal(missing.data.code,'INVALID_CREDENTIALS');
   const user=await f.register();
+  const wrong=await f.api('/api/login',{method:'POST',body:{account:user.account,password:'x',captcha:f.challenge.issue()}});
+  assert.equal(wrong.status,missing.status);assert.deepEqual(wrong.data,missing.data);
   for(const path of ['/legacy/game.html','/legacy/%67ame.html','/legacy/','/legacy/server.html']){const response=await f.raw(path,{headers:{Cookie:user.cookie}});assert.equal(response.status,200);assert.equal(response.headers['cache-control'],'private, no-store');}
   assert.equal((await f.raw('/legacy/local-api.js')).headers['content-type'],'text/javascript; charset=utf-8');
   const css=await f.raw('/legacy/css/style.css',{method:'HEAD'});assert.equal(css.status,200);assert.equal(css.headers['content-type'],'text/css; charset=utf-8');assert.equal(css.headers['cache-control'],'no-cache');assert.equal(css.body.length,0);
@@ -96,12 +103,15 @@ test('a complete server stop and restart preserve identity, wallet, inventory, s
   const f=await fixture(t),user=await f.register('重启玩家');
   const bought=await f.api('/api/shop/purchase',{method:'POST',cookie:user.cookie,body:{itemId:'n95'}});assert.equal(bought.status,200);
   assert.equal((await f.api('/api/bank',{method:'POST',cookie:user.cookie,body:{action:'deposit',amount:500}})).status,200);
-  assert.equal((await f.api('/api/saves/moodnote',{method:'PUT',cookie:user.cookie,body:{data:{text:'重启保留'}}})).status,200);
+  const retired=await f.api('/api/saves/moodnote',{method:'PUT',cookie:user.cookie,body:{data:{text:'重启保留'}}});
+  assert.equal(retired.status,409);assert.equal(retired.data.code,'MOOD_BREAD_SHARED');
+  assert.equal((await f.api('/api/saves/sokoban',{method:'PUT',cookie:user.cookie,body:{data:{level:4}}})).status,200);
   const ws=await f.connect(user.cookie);await ws.join('coffee2',120);ws.send({type:'move',x:545,y:412,direction:1,moving:true});await delay(100);const closed=once(ws.ws,'close');ws.ws.close();await closed;
   await f.restart();
   const session=await f.api('/api/session',{cookie:user.cookie});assert.equal(session.status,200);const p=session.data.profile;
   assert.equal(p.account,user.account);assert.equal(p.coins,2300);assert.equal(p.bankCoins,500);assert.equal(p.inventory.caps[0][0],'n95');assert.deepEqual([p.server,p.scene,p.x,p.y,p.direction],[120,'coffee2',545,412,1]);
-  assert.deepEqual((await f.api('/api/saves/moodnote',{cookie:user.cookie})).data.data,{text:'重启保留'});
+  assert.deepEqual((await f.api('/api/saves/sokoban',{cookie:user.cookie})).data.data,{level:4});
+  assert.equal((await f.api('/api/saves/moodnote',{cookie:user.cookie})).data.data,null);
   assert.equal((await f.connect(user.cookie)).ws.readyState,WebSocket.OPEN);
 });
 
@@ -109,12 +119,12 @@ function command(args,input){return new Promise((done,reject)=>{const child=spaw
 
 test('administrator stdin password reset revokes all sessions and live sockets without disclosing passwords',async t=>{
   const f=await fixture(t),user=await f.register('重置玩家');
-  const second=await f.api('/api/login',{method:'POST',body:{account:user.account,password:user.password}});assert.equal(second.status,200);
+  const second=await f.api('/api/login',{method:'POST',body:{account:user.account,password:user.password,captcha:f.challenge.issue()}});assert.equal(second.status,200);
   const ws=await f.connect(user.cookie);await ws.join();const closed=once(ws.ws,'close');const password=randomBytes(18).toString('base64url');
   const result=await command(['--account',user.account,'--data-file',f.dataFile],password+'\n');assert.equal(result.code,0);assert.match(result.stdout,/已撤销 2 个会话/);assert.equal((result.stdout+result.stderr).includes(password),false);assert.equal((await closed)[0],4001);
   for(const cookie of [user.cookie,second.cookie])assert.equal((await f.api('/api/session',{cookie})).status,401);
-  assert.equal((await f.api('/api/login',{method:'POST',body:{account:user.account,password:user.password}})).status,401);
-  const login=await f.api('/api/login',{method:'POST',body:{account:user.account,password}});assert.equal(login.status,200);assert.equal(login.data.profile.coins,3000);
+  assert.equal((await f.api('/api/login',{method:'POST',body:{account:user.account,password:user.password,captcha:f.challenge.issue()}})).status,401);
+  const login=await f.api('/api/login',{method:'POST',body:{account:user.account,password,captcha:f.challenge.issue()}});assert.equal(login.status,200);assert.equal(login.data.profile.coins,3000);
   const refused=await command(['--account',user.account,'--data-file',f.dataFile,'--password',password],'');assert.equal(refused.code,1);assert.equal((refused.stdout+refused.stderr).includes(password),false);
   const invalid=await command(['--account',user.account,'--data-file',f.dataFile],'tiny\n');assert.equal(invalid.code,1);assert.equal((await f.api('/api/session',{cookie:login.cookie})).status,200);
 });

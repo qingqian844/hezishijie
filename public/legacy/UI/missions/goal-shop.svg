@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 95">
+ <g stroke="#733515" stroke-width="3" stroke-linejoin="round">
+  <path fill="#ffbe42" d="M15 35h100v51H15Z"/>
+  <path fill="#9fecff" d="M24 44h35v42H24ZM69 45h37v26H69Z"/>
+  <path stroke="#fff" stroke-width="5" d="m73 64 13-15m-4 18 13-15M29 67 48 48"/>
+  <path fill="#f93" d="M4 32 20 7h90l17 25v8q-12 11-24 0-11 11-24 0-14 12-28 0-12 10-23 0-13 11-24 0Z"/>
+  <path fill="#fff6de" d="M28 40v-9L40 7h17l-6 24v9q-12 10-23 0Zm51 0v-9L72 7h20l11 24v9q-11 11-24 0Z"/>
+  <path fill="#ef9723" d="M10 85h110v6H10Z"/><circle fill="#ffd950" cx="51" cy="68" r="3"/>
+  <path fill="#198fcb" d="M30 3h69l7 23H23Z"/>
+ </g>
+ <text x="65" y="20" font-size="17" font-weight="900" font-family="Arial,sans-serif" text-anchor="middle" fill="white">SHOP</text>
+</svg>

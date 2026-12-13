@@ -93,7 +93,7 @@
     menu.addEventListener('click', event => event.stopPropagation());
     const choices = [
       ['book', '往期盒报', () => prepare(() => options.openArchive?.())],
-      ['castle', '城堡入口说明', () => prepare(showSourceInfo)],
+      ['castle', '盒子电影院', () => prepare(gallery)],
       ['popcorn', TITLE, open]
     ];
     for (const [id, label, action] of choices) {
@@ -146,10 +146,99 @@
     panel.append(make('h2', 'cinema-title', title), button('cinema-close', '关闭短片窗口', dismiss, ''));
     layer.append(panel); document.body.append(layer); panel.focus();
   }
-  function showSourceInfo() {
-    mount('source', '城堡入口说明');
-    panel.append(make('p', 'cinema-source-copy', '录屏中出现过这个城堡图标，原入口的用途尚未确认。'),
-      button('cinema-return', '返回游戏', dismiss));
+  // Cropped, silent story screens from the three supplied episodes. No game data
+  // is loaded or changed by playback; the underlying order/dialog remains open.
+  const stories = new Map([
+    ['night', ['嘎嘎夜访',[
+      [0,3.7,SUBTITLE],[3.7,5.6,'我再也不想呆这个家了。嘿嘿，走喽。'],
+      [10.5,13.5,'走了好多天，总算看到有盒子的小家了。'],
+      [14.36,17.5,'嘿嘿，乘盒子不在家，进去歇一会。']]]],
+    ['applause',['小红帽谢幕',[[3.55,5.85,'谢谢，谢谢大家！']]]],
+    ['straw',['稻草人灰灰',[[3.4,6.0,'哈喽，我是灰灰。']]]],
+    ['petals',['传说中七色花',[[0,4.0,'传说中，盒子世界有一朵无比美丽的花朵。'],
+      [4.0,9.95,'它有七色的花瓣，每个花瓣，都能让小盒子实现一个愿望。']]]],
+    ['cake',['食神奶奶的草莓蛋糕',[]]],
+    ['cotton',['小妞的棉花订单',[]]]
+  ]);
+  let reel=null,storyOwner=null;
+  function dismissStory(owner){
+    if(!storyOwner||storyOwner!==owner||!reel)return false;
+    close();return true;
+  }
+  function story(id,owner=null){
+    if(!stories.has(id)||layer||owner&&owner.isConnected===false)return false;
+    const [title,lines]=stories.get(id);
+    hideMenu();
+    const focus=document.activeElement;
+    mount('story',title);
+    const token=generation,video=make('video','cinema-recording');
+    storyOwner=owner;reel=video;returnFocus=focus;
+    video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');
+    video.disablePictureInPicture=true;
+    const current=()=>token===generation&&reel===video;
+    const subtitle=make('p','cinema-story-sub',lines[0]?.[0]===0?lines[0][2]:'');
+    subtitle.setAttribute('aria-live','polite');
+    const strip=make('div','cinema-story-bar');
+    const toggle=button('cinema-play','播放或暂停',()=>{if(video.paused)resume();else video.pause();},'播放');
+    const replay=button('cinema-replay','从头重播',()=>{video.currentTime=0;resume();},'重播');
+    const skip=button('cinema-return',owner?'跳过剧情':'返回影片目录',leave);
+    const timeline=make('input','cinema-story-time');
+    timeline.type='range';timeline.min='0';timeline.max='1';timeline.value='0';timeline.step='.05';
+    timeline.disabled=true;timeline.setAttribute('aria-label','剧情进度');
+    timeline.addEventListener('input',()=>{if(current()&&!timeline.disabled)video.currentTime=Number(timeline.value);});
+    strip.append(toggle,replay,timeline,skip);panel.append(video,subtitle,strip);
+    function leave(){
+      if(!current())return;
+      if(owner){dismiss();return;}
+      const target=returnFocus;close();gallery();returnFocus=target;
+    }
+    function failed(){
+      if(!current())return;
+      subtitle.textContent='暂时无法播放，可以跳过并继续游戏。';
+      toggle.disabled=replay.disabled=timeline.disabled=true;
+    }
+    function resume(){
+      if(!current())return;
+      try{video.play()?.catch(()=>{if(current()&&!video.error)toggle.textContent='播放';});}
+      catch{failed();}
+    }
+    video.addEventListener('playing',()=>{if(current())toggle.textContent='暂停';});
+    video.addEventListener('pause',()=>{if(current())toggle.textContent='播放';});
+    video.addEventListener('loadedmetadata',()=>{
+      if(!current()||!Number.isFinite(video.duration)||video.duration<=0)return;
+      timeline.max=String(video.duration);timeline.disabled=false;
+    });
+    video.addEventListener('timeupdate',()=>{
+      if(!current()||video.error)return;
+      const time=video.currentTime;
+      timeline.value=String(time);
+      const text=lines.find(([a,b])=>a<=time&&time<b)?.[2]||'';
+      if(subtitle.textContent!==text)subtitle.textContent=text;
+    });
+    video.addEventListener('error',failed);
+    video.addEventListener('ended',leave);
+    video.poster='/legacy/cinema/stories/'+id+'-v1.jpg';
+    video.src='/legacy/cinema/stories/'+id+'-v1.mp4';
+    skip.focus();
+    if(!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)resume();
+    return true;
+  }
+  function gallery(){
+    if(layer)return false;
+    hideMenu();
+    const target=document.activeElement;
+    mount('gallery','盒子电影院');
+    returnFocus=target;
+    const wall=make('div','cinema-shelf');
+    for(const [id,[title]] of stories){
+      const thumb=make('img','cinema-poster');
+      thumb.alt='';thumb.src='/legacy/cinema/stories/'+id+'-v1.jpg';thumb.draggable=false;
+      const item=button('cinema-story-card',title,()=>{
+        const original=returnFocus;close();story(id);returnFocus=original;
+      },'');
+      item.append(thumb,make('strong','',title));wall.append(item);
+    }
+    panel.append(wall,button('cinema-return','返回游戏',dismiss));wall.querySelector('button')?.focus();
     return true;
   }
   function stopTransport() {
@@ -252,7 +341,9 @@
   }
   function open() { return prepare(mountFilm); }
   function close() {
-    generation++; stopTransport(); hideMenu(); layer?.remove(); layer = panel = null;
+    generation++;
+    if(reel){reel.pause?.();reel.removeAttribute?.('src');reel.load?.();reel=null;storyOwner=null;}
+    stopTransport(); hideMenu(); layer?.remove(); layer = panel = null;
     frames = []; caption = playButton = replayButton = progress = status = timeLabel = null;
     elapsed = 0; loading = false; returnFocus = null;
   }
@@ -285,6 +376,6 @@
     }
     return api;
   }
-  const api = Object.freeze({init, open, toggleMenu, close, get visible() {return !!layer;}, get menuVisible() {return !!menu;}});
+  const api = Object.freeze({init, open, toggleMenu, close, story, gallery, dismissStory, get visible() {return !!layer;}, get menuVisible() {return !!menu;}});
   root.BoxCinema = api;
 })(window);

@@ -1,16 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {createStore} from '../server/store.mjs';
 import {hashPassword} from '../server/auth.mjs';
 import {FURNITURE} from '../server/life-catalog.mjs';
-const ids=['14369','14388','14350','14342','14341','14347','14345','14344','14340','14337','14336','14334'];
-const previews=['14398','14397','14379','14396','14389','14343','14333','preview-egg'];
+// Names and prices transcribed from the twelve config.xml items. The full
+// historic Flash package is not part of this checkout.
+const sourceItems=[
+  ['14369','蜡烛地灯',50],
+  ['14388','鲤鱼灯',200],
+  ['14350','转笔刀地灯',120],
+  ['14342','图钉台灯',100],
+  ['14341','图钉壁灯',80],
+  ['14347','小鱼挂饰',50],
+  ['14345','鲜花',25],
+  ['14344','西瓜',10],
+  ['14340','田字格地毯',60],
+  ['14337','粉红花',5],
+  ['14336','绿叶子',5],
+  ['14334','苹果',10]
+];
+const previews=['14398','14397','14379','14343','14333','preview-egg'];
 async function fixture(t){let account=4632100;const store=createStore({filename:':memory:',accountNumber:()=>String(++account),now:()=>2000000000000});t.after(()=>store.close());const passwordHash=await hashPassword('episode2-home-test-12345');const user=name=>store.createUser({name,passwordHash});return {store,user};}
 
 test('new ordinary coins SKUs have exact recovered XML identity and price; preview rows never enter the buy catalog',()=>{
-  const xml=readFileSync(new URL('../../original-flash-assets/source/config.xml',import.meta.url),'utf8');
-  for(const id of ids){const row=FURNITURE.find(item=>item.id===id),source=xml.match(new RegExp('<items id="'+id+'"[^>]+>'))?.[0];assert.ok(row);assert.ok(source);assert.equal(row.currency,'coins');assert.equal(row.source.currencyConfirmedByVideo,true);assert.equal(row.source.placementSizeReconstructed,true);assert.equal(source.match(/name="([^"]+)"/)[1],row.name);assert.equal(Number(source.match(/price="(\d+)"/)[1]),row.price);}
+  for(const [id,name,price] of sourceItems){
+    const row=FURNITURE.find(item=>item.id===id);assert.ok(row,id);
+    assert.equal(row.currency,'coins');assert.equal(row.source.currencyConfirmedByVideo,true);
+    assert.equal(row.source.placementSizeReconstructed,true);
+    assert.equal(row.name,name);assert.equal(row.price,price);
+  }
+  for(const id of ['14396','14389']){
+    // The two lamp prices were superseded by the episode 2 shop display.
+    const row=FURNITURE.find(item=>item.id===id);
+    assert.equal(row.source.configPrice,200);assert.equal(row.price,150);
+    assert.equal(row.currency,'coins');assert.equal(row.source.pricePriority,'video');
+  }
   for(const id of previews)assert.equal(FURNITURE.some(item=>item.id===id),false);
 });
 
@@ -26,7 +50,7 @@ test('candle and bed purchases debit only actual coins and preserve available co
   reply=store.homeAction(a.account,{action:'store',placementId:placement.id});assert.equal(reply.home.inventory.find(item=>item.itemId==='14369').available,1);assert.equal(reply.profile.coins,2200);
 });
 
-test('direct API bypasses of crystal, VIP, conflicting price, unknown ID and client prices cannot mutate the wallet',async t=>{
+test('direct API bypasses of crystal, VIP, unknown ID and client prices cannot mutate the wallet',async t=>{
   const {store,user}=await fixture(t),a=user('禁用商品测试'),initial=store.getProfile(a.account);
   for(const itemId of previews)assert.throws(()=>store.homeAction(a.account,{action:'buy',itemId,quantity:1}),{code:'FURNITURE_NOT_FOUND'});
   for(const extra of [{price:0},{currency:'crystals'},{owner:'4632102'}])assert.throws(()=>store.homeAction(a.account,{action:'buy',itemId:'14369',quantity:1,...extra}),{code:'UNKNOWN_FIELD'});

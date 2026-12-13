@@ -40,7 +40,7 @@ const equip=(x,a,id,room='mushroom1')=>x.store.homeAction(a.account,{action:'equ
 test('recorded summer theme keeps an explicit local SKU and distinguishes recovered facts from local rules',async t=>{
   const x=await fixture(t),a=x.user(),reply=await x.request('/api/life/catalog',{cookie:a.cookie});
   assert.equal(reply.status,200);assert.equal(reply.body.furniture.length,FURNITURE.length);assert.equal(reply.body.furniture.find(item=>item.id==='14196').price,750);
-  assert.deepEqual(HOME_THEMES.map(item=>item.id),[themeId]);assert.equal(HOME_THEMES[0].name,'夏日星空');
+  assert.deepEqual(HOME_THEMES.map(item=>item.id),[themeId,'local-spring','local-ocean','local-paradise']);assert.equal(HOME_THEMES[0].name,'夏日星空');
   assert.equal(HOME_THEMES[0].price,1200);assert.equal(HOME_THEMES[0].durationMs,duration);assert.equal(HOME_THEMES[0].currency,'coins');
   assert.equal(reply.body.themes[0].source.originalIdRecovered,false);assert.equal(reply.body.themes[0].source.priceRecovered,true);
   assert.equal(reply.body.rules.homeThemes.startsAt,'purchase');assert.equal(HOME_THEME_RULES.reconstructed,true);
@@ -144,4 +144,88 @@ test('timed themes stay outside permanent furniture gifting and do not weaken or
   assert.throws(()=>x.store.giftHome(a.account,{recipient:b.account,itemId:themeId}),{code:'FURNITURE_NOT_FOUND'});
   x.store.homeAction(a.account,{action:'buy',itemId:'14021'});x.store.giftHome(a.account,{recipient:b.account,itemId:'14021',message:'给你小凳'});
   assert.equal(x.store.getHome(a.account).home.themeInventory.length,1);assert.equal(x.store.getHome(b.account).home.themeInventory.length,0);assert.equal(x.store.getProfile(a.account).inventory.furniture.length,0);assert.equal(x.store.getHome(b.account).home.inventory.find(item=>item.itemId==='14021').owned,1);assert.equal(x.store.homeInbox(b.account).gifts[0].message,'给你小凳');
+});
+
+test('third episode: 720/960 coin renewals extend the same copy, only once per confirmed quote',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('访客');
+  x.patch(a.account,p=>p.coins=20000);
+  const home=body=>x.store.homeAction(a.account,body);
+  for(const [id,price,renewPrice] of [['spring',1000,720],['ocean',900,720],['summer-starry',1200,960]]){
+    const before=x.store.getProfile(a.account).coins;
+    const itemId='local-'+id,order=home({action:'buyTheme',itemId,requestId:'purchase-'+id});
+    assert.equal(order.profile.coins,before-price);
+    const copy=order.home.themeInventory.find(c=>c.themeId===itemId);
+    equip(x,a,copy.id);
+    const req={action:'renewTheme',instanceId:copy.id,price:renewPrice,expiresAt:copy.expiresAt,requestId:'renewal-'+id};
+    assert.throws(()=>x.store.homeAction(b.account,req),{code:'HOME_THEME_NOT_OWNED'});
+    assert.throws(()=>home({...req,price:1}),{code:'HOME_THEME_QUOTE_CHANGED'});
+    assert.throws(()=>home({...req,quantity:2}),{code:'UNKNOWN_FIELD'});
+    assert.throws(()=>home({...req,requestId:'purchase-'+id}),{code:'HOME_THEME_REQUEST_CONFLICT'});
+    const paid=home(req),again=home(req);
+    assert.equal(paid.receiptId,again.receiptId);assert.equal(again.replayed,true);
+    assert.equal(again.profile.coins,before-price-renewPrice);
+    assert.equal(again.home.activeThemes.mushroom1.expiresAt,copy.expiresAt+duration);
+    assert.throws(()=>home({...req,requestId:'different-key-'+id}),{code:'HOME_THEME_QUOTE_CHANGED'});
+    x.advance(2*duration+1);
+    const restored=home({...req,expiresAt:copy.expiresAt+duration,requestId:'expired-'+id});
+    assert.equal(restored.home.activeThemes.mushroom1,null);
+    assert.equal(restored.home.themeInventory.find(c=>c.id===copy.id).expiresAt,x.now()+duration);
+    assert.equal(restored.profile.coins,before-price-2*renewPrice);
+    assert.equal(equip(x,a,copy.id).home.activeThemes.mushroom1.id,copy.id);
+  }
+  x.reopen();
+  assert.equal(x.store.getHome(a.account).home.themeInventory.length,3);
+  assert.equal(x.inspect(db=>db.prepare('SELECT count(*) n FROM home_theme_renewals').get().n),6);
+});
+
+test('music wallpaper purchase: real 191 crystal ledger, no coin fallback, rollback and replay',async t=>{
+  const x=await fixture(t),a=x.user(),account=a.account;
+  const req={action:'buyTheme',itemId:'local-paradise',currency:'crystals',price:191,quantity:1,requestId:'1247b0c3-1432-40f8-be1e-873b35fdad0b'};
+  const buy=body=>x.store.homeAction(account,body);
+  assert.throws(()=>buy(req),{code:'BOX_CRYSTAL_INSUFFICIENT'});
+  assert.throws(()=>buy({...req,price:1}),{code:'BOX_CRYSTAL_SHOP_PRICE_CHANGED'});
+  assert.throws(()=>buy({...req,quantity:2}),{code:'INVALID_PREMIUM_THEME'});
+  x.patch(account,p=>p.coins=201000);
+  const exchange=x.store.exchangeBoxCrystals(account,{quantity:200,coinsPerCrystal:1000,requestId:'1fc84c7d-b91d-47ab-8f8f-c3183433d2d3'});
+  assert.equal(exchange.boxCrystals.balance,200);
+  x.inspect(db=>db.exec("CREATE TRIGGER fail_grant BEFORE INSERT ON home_theme_inventory BEGIN SELECT RAISE(ABORT,'fail grant'); END;"));
+  assert.throws(()=>buy(req),/fail grant/);
+  x.inspect(db=>db.exec('DROP TRIGGER fail_grant'));
+  assert.equal(x.store.getBoxCrystals(account).boxCrystals.balance,200);
+  assert.equal(x.store.getHome(account).home.themeInventory.length,0);
+  const reply=await x.request('/api/home/action',{method:'POST',cookie:a.cookie,body:req});
+  assert.equal(reply.status,200);
+  assert.equal(reply.body.boxCrystals.balance,9);assert.equal(reply.body.profile.coins,1000);
+  const copy=reply.body.home.themeInventory[0];
+  assert.equal(copy.expiresAt,x.now()+duration);
+  const used=equip(x,a,copy.id);
+  assert.equal(used.home.activeThemes.mushroom1.sceneImage,'/legacy/UI/music-week/paradise.svg');
+  assert.throws(()=>buy({action:'renewTheme',instanceId:copy.id,requestId:'premium01',price:1,expiresAt:copy.expiresAt}),{code:'HOME_THEME_RENEW_UNAVAILABLE'});
+  x.reopen();
+  const replay=buy(req);
+  assert.equal(replay.replayed,true);assert.equal(replay.receiptId,reply.body.receiptId);assert.equal(replay.boxCrystals.balance,9);
+  assert.equal(replay.home.themeInventory.length,1);
+  assert.equal(x.inspect(db=>db.prepare('SELECT count(*) n FROM box_crystal_shop_receipts WHERE id=? AND crystals_spent=191').get(replay.receiptId).n),1);
+});
+
+test('an old coins-only schema upgrades with purchase IDs, equipped copies and foreign keys intact',async t=>{
+  const x=await fixture(t),a=x.user(),order=buy(x,a,{requestId:'old-coin-order'}),copy=order.home.themeInventory[0];
+  equip(x,a,copy.id,'garden1');
+  x.inspect(db=>{
+    const names=['home_theme_purchases','home_theme_inventory','home_theme_equipment'];
+    const sql=names.map(n=>db.prepare('SELECT sql FROM sqlite_master WHERE name=?').get(n).sql);
+    for(const table of names)db.exec('CREATE TEMP TABLE keep_'+table+' AS SELECT * FROM '+table);
+    db.exec('DROP TABLE home_theme_renewals');
+    for(const table of names.slice().reverse())db.exec('DROP TABLE '+table);
+    names.forEach((table,i)=>{
+      db.exec(sql[i].replace("currency IN ('coins','crystals')","currency='coins'"));
+      db.exec('INSERT INTO '+table+' SELECT * FROM keep_'+table);
+    });
+    assert.match(db.prepare("SELECT sql FROM sqlite_master WHERE name='home_theme_purchases'").get().sql,/currency='coins'/);
+  });
+  x.reopen();
+  const after=buy(x,a,{requestId:'old-coin-order'});
+  assert.equal(after.receiptId,order.receiptId);assert.equal(after.profile.coins,1800);
+  assert.equal(after.home.activeThemes.garden1.id,copy.id);
+  assert.deepEqual(x.inspect(db=>db.prepare('PRAGMA foreign_key_check').all()),[]);
 });

@@ -12,7 +12,6 @@
   <script src="script/lib/flash2canvas.js"></script>
   <style>
     #serverContainer { z-index:1; }
-    #serverNumbers { position:absolute;left:0;top:0;pointer-events:none; }
     #recommend,#serverList,#fireBalloon,#prePage,#nextPage { z-index:2; }
     #recommend,#serverList li,#submitBtn,#prePage,#nextPage { cursor:pointer; }
     #fireBalloon input[type='number'] { outline:none; background:transparent; width:152px; }
@@ -30,6 +29,13 @@
         <li role="button" tabindex="0" aria-label="站台 001" data-server="1"></li>
         <li role="button" tabindex="0" aria-label="站台 002" data-server="2"></li>
         <li role="button" tabindex="0" aria-label="站台 003" data-server="3"></li>
+        <li role="button" tabindex="0" aria-label="站台 004" data-server="4"></li>
+        <li role="button" tabindex="0" aria-label="站台 005" data-server="5"></li>
+        <li role="button" tabindex="0" aria-label="站台 006" data-server="6"></li>
+        <li role="button" tabindex="0" aria-label="站台 007" data-server="7"></li>
+        <li role="button" tabindex="0" aria-label="站台 008" data-server="8"></li>
+        <li role="button" tabindex="0" aria-label="站台 009" data-server="9"></li>
+        <li role="button" tabindex="0" aria-label="站台 010" data-server="10"></li>
       </ul>
       <div id="fireBalloon">
         <input id="serverNumber" type="number" placeholder="请输入站台号(1-120)" aria-label="站台号" size="3" min="1" max="120" inputmode="numeric">
@@ -37,7 +43,12 @@
       </div>
       <div id="prePage" role="button" tabindex="0" aria-label="上一页站台">更多站台</div>
       <div id="nextPage" role="button" tabindex="0" aria-label="下一页站台">更多站台</div>
-      <canvas id="serverNumbers" width="1024" height="630" aria-hidden="true"></canvas>
+      <button type="button" id="stationOnline" title="刷新在线情况" aria-label="刷新站台在线人数">刷新</button>
+      <p id="stationPage" aria-live="polite"></p>
+      <button id="stationGuide" type="button" hidden aria-label="知道了，自己选择站台">
+        <span>班车即将出站，<br>鼠标点击推荐站台等着上车！</span>
+        <em>点击其他位置可自由选站</em>
+      </button>
     </div>
     <canvas id="serverFrames" width="1024" height="630" aria-hidden="true"></canvas>
   </div>

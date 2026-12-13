@@ -22,7 +22,7 @@
       if(busy)return;var name=form.querySelector('[name=name]').value.trim(),password=form.querySelector('[name=password]').value,repeat=form.querySelector('[name=confirmPassword]').value;
       if(name.length<2||name.length>12||password.length<8||password.length>72||password!==repeat){error.textContent=password!==repeat?'两次密码不一致':'昵称需要2—12个字，密码需要8—72位';swal.stopLoading();return;}
       busy=true;error.textContent='请完成行为验证…';
-      try{var captcha=await gate.run();if(!active)return;if(cancel)cancel.disabled=true;error.textContent='正在注册…';var result=await BoxAPI.request('/api/register',{method:'POST',body:{name:name,password:password,confirmPassword:repeat,captcha:captcha}});active=false;gate.destroy();accountInput.value=result.profile.account;passwordInput.value='';remember();await swal({title:'注册成功',text:'你的盒号是 '+result.profile.account+'。请记住盒号和刚设置的密码。',buttons:'进入选服'});proceed();}
+      try{var captcha=await gate.run();if(!active)return;if(cancel)cancel.disabled=true;error.textContent='正在注册…';var result=await BoxAPI.request('/api/register',{method:'POST',body:{name:name,password:password,confirmPassword:repeat,captcha:captcha}});active=false;gate.destroy();accountInput.value=result.profile.account;try{sessionStorage.setItem('box-music-entry','intro:'+result.profile.account);}catch{}passwordInput.value='';remember();await swal({title:'注册成功',text:'你的盒号是 '+result.profile.account+'。请记住盒号和刚设置的密码。',buttons:'进入选服'});proceed();}
       catch(e){if(active){error.textContent=e.message;swal.stopLoading();gate.reset();}}finally{if(cancel)cancel.disabled=false;busy=false;}
     };
     form.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();confirm.click();}});

@@ -3,6 +3,9 @@ import {randomUUID} from 'node:crypto';
 import {STARTER_SPIRITS} from './catalog.mjs';
 import {effectiveHat,movementSpeed} from './transport-rules.mjs';
 import {clientIp} from './client-ip.mjs';
+import {createDadaFleet} from './dada-fleet.mjs';
+import {isRental} from './quay.mjs';
+import {createMusicStage} from './music-stage.mjs';
 
 const PRIVATE=new Set(['home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1','tang']);
 const number=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
@@ -19,10 +22,23 @@ const MOVE_BURST_SECONDS=2,MOVE_NETWORK_TOLERANCE=1.1;
  * store may expose on/off('sessionInvalidated', sessionId) for instant logout;
  * every message and a 2s sweep also revalidate the session independently.
  */
-export function attachRealtime({server,store,sceneIds,origin,trustProxy=false,trustedProxyCidrs=[]}) {
+export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.now,trustProxy=false,trustedProxyCidrs=[]}) {
   const scenes=new Set(sceneIds||[]),clients=new Map(),rooms=new Map(),accounts=new Map();
   const wss=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
   let disposed=false;
+  const fleet=createDadaFleet();
+  const music=createMusicStage({store,send,broadcast,scope,allowed,updateProfile,now:gameTime});
+  function quayUpdate(c,time){
+    if(!c.room||c.removed||!['matou','dada'].includes(c.scene))return;
+    const state=c.scene==='matou'?fleet.dock(c.server,time):fleet.read(c,time);
+    // Never switch a tab stranded by a failed arrival into the next crossing.
+    if(!state){send(c,{type:'quay-return',server:c.server,scene:'dada',message:'本次航程已结束，请返回码头。'});return;}
+    send(c,{type:'quay',...scope(c),state});
+  }
+  function tickQuay(){
+    const time=gameTime();
+    for(const c of clients.values())if(c.room&&!c.removed)quayUpdate(c,time);
+  }
   function worldSpeed(account){try{const value=store.getWorldBattleSpeed?.(String(account));return typeof value==='number'&&Number.isFinite(value)&&value>0&&value<=4?value:1;}catch{return 1;}}
   function playerSpeed(profile,account){return movementSpeed(profile)*worldSpeed(account);}
   function syncMovementSpeed(c){const next=playerSpeed(c.profile,c.account);if(c.authorizedSpeed!==undefined&&next!==c.authorizedSpeed){c.credit=Math.min(c.credit,80,next*MOVE_BURST_SECONDS);c.moveAt=Date.now();}c.authorizedSpeed=next;return next;}
@@ -232,7 +248,7 @@ export function attachRealtime({server,store,sceneIds,origin,trustProxy=false,tr
     const now=Date.now();if(!force&&now-c.saved<1000)return;c.saved=now;
     try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction});if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
-  function leave(c){c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
+  function leave(c){c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeOnline(c){
     if(disposed||c.removed||accounts.get(c.account)!==c)return;
     try{store.recordPresence?.(c.account,true);}catch{}
@@ -252,8 +268,13 @@ export function attachRealtime({server,store,sceneIds,origin,trustProxy=false,tr
       // Read the committed license/outfit on every packet. A forged speed in a
       // move packet or a delayed HTTP profile notification grants no privilege.
       if(session.profile&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(session.profile.revision)||session.profile.revision>=c.profile.revision)){
+        const expired=c.profile?.inventory?.caps?.some(row=>isRental(row)&&row[3]<=gameTime());
         c.profile=session.profile;
         syncMovementSpeed(c);
+        if(expired){
+          send(c,{type:'account-profile',profile:c.profile});
+          if(c.room)broadcast(c.room,{type:'profile',player:player(c),serverTime:Date.now()});
+        }
       }
       return true;
     }}catch{}
@@ -283,6 +304,11 @@ export function attachRealtime({server,store,sceneIds,origin,trustProxy=false,tr
       }else if(m.owner!==undefined&&m.owner!==''){error(c,'visit','公共场景不能指定房主',{requested:{server:m.server,scene:m.scene,owner:m.owner}});return;}
       const same=c.room&&c.server===m.server&&c.scene===m.scene&&c.owner===owner&&c.teamId===teamId;
       if(!same){
+        if(m.scene==='dada'){
+          const state=fleet.board({account:c.account,server:m.server,previous:c.scene,previousServer:c.server,profile:c.profile},gameTime());
+          if(!state.ok){send(c,{type:'quay-return',scene:'dada',server:m.server,message:state.message});return;}
+          c.voyageId=state.id;
+        }else c.voyageId=null;
         const first=!c.hasJoined;leave(c);c.server=m.server;c.scene=m.scene;c.owner=owner;c.teamId=teamId;c.positionHandoff=null;
         const stored=c.profile?.position||c.profile;
         const storedOwner=PRIVATE.has(m.scene)?String(stored?.visitOwner||c.account):'';
@@ -292,10 +318,16 @@ export function attachRealtime({server,store,sceneIds,origin,trustProxy=false,tr
         if(!rooms.has(c.room))rooms.set(c.room,new Set());rooms.get(c.room).add(c);
         const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);try{store.recordHomeVisit?.(c.account,c.owner,c.scene);}catch{}await save(c,true);observeOnline(c);duelPresenceChanged(c.account);activityPresenceChanged(c.account);syncMovementSpeed(c);
       }
-      const serverTime=Date.now();send(c,{type:'presence',self:player(c,serverTime),players:[...(rooms.get(c.room)||[])].filter(x=>x!==c).map(x=>player(x,serverTime)),serverTime});counts();notifyPresence(c.account);return;
+      const serverTime=Date.now();send(c,{type:'presence',self:player(c,serverTime),players:[...(rooms.get(c.room)||[])].filter(x=>x!==c).map(x=>player(x,serverTime)),serverTime});quayUpdate(c,gameTime());counts();notifyPresence(c.account);return;
     }
     if(!visitAllowed(c))return;
     if(!c.room){error(c,'join','请先加入场景');return;}
+    if(m.type==='music-note'||m.type==='music-collect'){music.play(c,m);return;}
+    if(m.type==='dada-horn'){
+      if(c.scene!=='dada'||c.profile?.scene!=='dada'||c.profile?.server!==c.server||!Number.isSafeInteger(m.id)||Object.keys(m).length!==2||!allowed(c,'horn',2,3))return;
+      // The regular tick coalesces simultaneous blows into one public update.
+      fleet.horn(c,m.id,gameTime());return;
+    }
     if(m.type==='move'){
       const flush=m.requestId!==undefined;
       if(flush&&(typeof m.requestId!=='string'||! /^[A-Za-z0-9_-]{8,80}$/.test(m.requestId))){error(c,'position','移动确认编号无效');return;}
@@ -383,13 +415,14 @@ export function attachRealtime({server,store,sceneIds,origin,trustProxy=false,tr
     });
   }
   server.on('upgrade',upgrade);
+  const quayClock=setInterval(tickQuay,1000);quayClock.unref();
   const heartbeat=setInterval(()=>{for(const c of clients.values()){if(!c.alive){remove(c);c.ws.terminate();continue;}c.alive=false;try{c.ws.ping();}catch{remove(c);}}},15000);heartbeat.unref();
   const validate=setInterval(()=>{for(const c of clients.values())if(!c.checking){c.checking=true;authenticated(c).then(valid=>{if(valid)visitAllowed(c);}).finally(()=>c.checking=false);}},2000);validate.unref();
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
   return {getCounts,getOnlinePlayers,getPresence,getLiveActor,notifyModeration,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
-    if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
+    if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));
   }};

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 56" width="64" height="56">
+  <title>彩色玻璃（碎）</title>
+  <g stroke="#6c4022" stroke-width="2.5" stroke-linejoin="round">
+    <path fill="#fac421" d="M4 25 32 6 58 18 31 31Z"/>
+    <path fill="#46bf59" d="m5 25 26 6 26-13 2 17-25 16L4 40Z"/>
+    <path fill="#ff7777" d="m5 25 17 5-9 13-9-3Zm39 0 13-7 2 17-18 10Z"/>
+    <path fill="#71e6ed" d="m20 29 14 3 6 16-6 4-21-9ZM31 6l15 7-15 6-17-1Z"/>
+    <path fill="#61ad30" d="m13 18 18 1-8 9-18-3Z"/>
+    <path fill="#ffd247" d="M31 19 44 25 31 31 23 28Z"/>
+  </g>
+  <path fill="none" stroke="#fffda1" stroke-width="3" stroke-linecap="round" d="M17 18 31 10M21 34l-3 6m32-13 4-2"/>
+</svg>

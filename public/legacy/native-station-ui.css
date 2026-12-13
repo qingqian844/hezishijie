@@ -58,3 +58,41 @@
 #serverContainer #submitBtn:active {
   background-image: url('UI/native-station/quick-enter-down.svg');
 }
+
+/* 录像 01 00:27：保留原始天空、气球与 001 站台，复用图集中的小站台。
+   牌号、在线数和分页由同一组可操作的 DOM 站台驱动。 */
+#serverContainer{background:none;isolation:isolate}
+#serverContainer #recommend{background:url("canvas/server_list/assets/serverList.png") -327px -78px/1024px auto no-repeat;z-index:5;border-radius:12px}
+#serverContainer #serverList{left:68px;top:262px;width:888px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(3,94px);gap:17px 0}
+#serverContainer #serverList li{grid-column:span 2;position:relative;float:none;width:213px;height:92px;margin:0 auto;border-radius:10px;
+ background:url("canvas/server_list/assets/serverList.png") -91px -207px/829.44px auto no-repeat;transition:transform .16s ease}
+#serverContainer #serverList li:nth-child(5),#serverContainer #serverList li:nth-child(8){grid-column:2/span 2}
+#serverContainer #serverList li::before{content:attr(data-label);position:absolute;top:9px;left:6px;color:white;
+ width:63px;height:28px;border-radius:6px;font:1000 27px/28px Arial,sans-serif;letter-spacing:1px;text-align:center;
+ background:linear-gradient(119deg,#1b1b1b 25%,#363636 25%,#252525 49%,#0a0a0a 49%);text-shadow:0 2px #111}
+#serverContainer #serverList li::after,#recommend::after{position:absolute;content:attr(data-online);color:#fff;
+ padding:1px 6px;font:bold 12px/16px "Microsoft YaHei",sans-serif;right:9px;bottom:5px;background:#20465bde;border-radius:9px;box-shadow:0 0 0 1px #fff9}
+#serverContainer #serverList li[data-online=""]::after,#serverContainer #recommend[data-online=""]::after{display:none}
+#recommend::after{font-size:14px;right:23px;bottom:15px}
+#serverContainer #serverList li:hover,#serverContainer #serverList li:focus-visible{transform:translateY(-2px);filter:drop-shadow(0 0 4px #fffb21)}
+#serverContainer #serverList li:active{transform:translateY(0)}
+#recommend:hover,#recommend:focus-visible{filter:drop-shadow(0 0 6px yellow)}
+#serverContainer #prePage{left:7px;top:442px}
+#serverContainer #nextPage{right:7px;top:442px}
+#stationOnline,#stationPage{position:absolute;font:bold 14px/24px "Microsoft YaHei",sans-serif;z-index:2;text-align:center;color:#11417e;background:#f3ffffe6;border:2px solid #5f96c9;
+ border-radius:15px;padding:0 10px;min-width:88px}
+#stationOnline{left:345px;top:19px;cursor:pointer}
+#stationOnline:not(:disabled):hover{background:#fff5b5}
+#stationOnline:focus-visible,#stationGuide:focus-visible span{outline:3px solid #ffcf28;outline-offset:2px}
+#stationPage{top:594px;left:50%;transform:translateX(-50%)}
+#stationGuide{position:absolute;inset:0;z-index:4;background:rgba(17,35,61,.32);border:0;color:#164491;cursor:pointer;overflow:hidden}
+#stationGuide:before{content:'';position:absolute;top:49px;left:346px;width:320px;height:190px;background:radial-gradient(ellipse farthest-side,#fffcce 85%,#fffe 96%,transparent);border-radius:50%}
+#stationGuide span{position:absolute;left:307px;top:267px;box-sizing:border-box;width:410px;padding:12px 18px;
+ border:4px solid #185392;box-shadow:inset 0 2px 0 3px #fff,0 4px 2px #24528388;border-radius:27px;
+ background:linear-gradient(#ecfaff,#a6d7fc);font:bold 25px/1.35 "Microsoft YaHei",sans-serif;text-shadow:0 1px white}
+#stationGuide span:before{content:'➜';position:absolute;top:-88px;right:-29px;transform:rotate(-146deg);font:900 67px/1 Arial,sans-serif;
+ -webkit-text-stroke:7px white;paint-order:stroke fill;color:#e52c19;filter:drop-shadow(0 2px 2px #722)}
+#stationGuide em{position:absolute;left:409px;top:374px;width:206px;padding:4px;color:white;font:normal 14px/20px "Microsoft YaHei",sans-serif;border-radius:14px;background:#234262cf}
+#stationGuide[hidden]{display:none}
+#serverContainer:has(#stationGuide:not([hidden])) #recommend{filter:drop-shadow(0 0 4px yellow)}
+@media(prefers-reduced-motion:reduce){#serverContainer #serverList li{transition:none}}

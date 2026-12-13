@@ -172,3 +172,15 @@ test('tutorial and delivery panels are mutually exclusive and close on actual ow
 test('pagehide clears delivery polling and all local demonstrations without writing progress',async()=>{
   const e=await environment().open();assert.equal(e.timers.size,1);e.fire('pagehide');assert.equal(e.timers.size,0);assert.equal(e.delivery.visible,false);e.init();e.guide.open('sow');e.fire('pagehide');assert.equal(e.guide.visible,false);assert.equal(e.stored.size,0);
 });
+
+test('delivery clips open once for each merchant and are replayable without creating an order or selling',async()=>{
+ const e=await environment().open({cotton:120,strawberry:90}),calls=[],requests=e.requests.length;
+ let owned;
+ e.context.BoxCinema={story(id,dialog){calls.push(id);owned=dialog;return true;},dismissStory(layer){if(owned===layer)owned=null;}};
+ e.select('nnxz_1');assert.deepEqual(calls,['cotton']);assert.equal(owned,e.get('#farmDeliveryOrder'));
+ e.button('取消','#farmDeliveryOrder').click();assert.equal(owned,null);
+ e.select('nnxz_1');assert.deepEqual(calls,['cotton']);e.button('重看故事','#farmDeliveryOrder').click();assert.equal(calls.length,2);
+ e.button('取消','#farmDeliveryOrder').click();e.select('nongse_1');
+ assert.deepEqual(calls,['cotton','cotton','cake']);assert.equal(e.requests.length,requests);
+ e.scene('home');assert.equal(owned,null);
+});

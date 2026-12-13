@@ -39,6 +39,7 @@
     '10278':{src:'life/episode2/craft-cap-10278.png',local:true,width:72,top:-25,left:-10},
     // AI static mask; transparent face window. Placement is a local rebuild.
     '10311':{src:'life/episode2/craft-cap-10311.png',local:true,width:84,top:-9,left:-16},
+    rookie:{src:'UI/handbook/rookie.svg',local:true,width:56,top:-7,left:-3},
     no7:{src:'canvas/dig_mine/assets/no7.png',local:true,width:65,height:90,top:-32,left:-7,showBody:false,showFoot:false},
     '10020':{src:'canvas/dig_mine/assets/no7.png',local:true,width:65,height:90,top:-32,left:-7,showBody:false,showFoot:false},
     '10318': {src:'wear/10318.png', local:true, width:74, top:-32, left:-13},
@@ -318,9 +319,12 @@
         ? {id:String(value[1] || ''), name:String(value[0] || value[1] || ''), kind:category}
         : {id:String(value[0] || ''), name:String(value[1] || value[0] || ''), kind:category};
       if (!item.id) return;
+      if (category==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       const existing = grouped.get(item.id);
-      if (existing) existing.count += 1;
-      else grouped.set(item.id, {...item, count:1});
+      // The alchemy / tutorial prop is a stack, not ten identical hat records.
+      const count=category==='items' && item.id==='qingteng' && Number.isSafeInteger(value[3]) && value[3]>0 ? value[3] : 1;
+      if (existing) existing.count += count;
+      else grouped.set(item.id, {...item, count});
     });
     return [...grouped.values()].filter(row => filter === 'all' ||
       (filter === 'vip' ? row.id === 'zztest' : row.id !== 'zztest'));
@@ -329,6 +333,9 @@
   function thumbnail(row) {
     if(row.kind==='gems'){const legacy={12039:'1',12038:'2',12028:'3',12030:'4',12031:'5',12033:'6',12032:'7',12036:'8',12037:'9',12034:'10',12029:'11',12027:'12','old-honey-amber':'13'}[row.id]||row.id;if(/^(?:[1-9]|1[0-3])$/.test(legacy))return 'canvas/dig_mine/assets/item/'+legacy+'.png';}
     if (row.kind === 'caps' && row.id === 'no7') return 'canvas/dig_mine/assets/no7.png';
+    if (row.kind === 'items' && row.id === '71000014') return 'UI/missions/worm.svg';
+    if (row.kind === 'items' && row.id === '71000008') return 'UI/missions/glass.svg';
+    if (row.kind === 'items' && row.id === 'qingteng') return 'canvas/alchemy/assets/items/qingteng.png';
     if (row.kind === 'items' && row.id === 'drivingLicense') return 'canvas/driving_license/assets/drivingLicense.png';
     if (row.kind === 'items') return row.id === 'waterball' ? 'UI/item/waterball.png' : '';
     const packId = PACK_ALIASES[row.id] || row.id, pack = PACK_IDS.has(row.id) && window.CAP_PACKS?.[packId];
@@ -394,7 +401,9 @@
     content.className = 'inventory-preview';
     content.append(makePicture(row, 'inventory-preview-picture'));
     const description = document.createElement('p');
-    description.textContent = window.CAP_PACKS?.[row.id]?.desc || '';
+    description.textContent = row.rentedUntil
+      ? '码头租借 · '+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
+      : window.CAP_PACKS?.[row.id]?.desc || '';
     if (description.textContent) content.append(description);
     const text = isWearable ? (row.kind === 'transports'
       ? (isWorn ? '要收起这个交通工具吗？' : '要使用这个交通工具吗？')

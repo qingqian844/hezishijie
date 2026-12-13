@@ -8,7 +8,13 @@
   let profile=null,account='',owner='',scene='',layer=null,dialog=null,statusNode=null;
   let catalog=null,state=null,page='nnxz',selectedOrder='',batches=1,busy=false;
   let generation=0,readVersion=0,catalogTask=null,pollTimer=0,focusBefore=null,initialized=false;
-  const tickets=new Map();
+  const tickets=new Map(),shownClips=new Set();
+  const orderFilms=new Map([['nnxz_1','cotton'],['nongse_1','cake']]);
+  function playOrder(replay=false){
+    if(!dialog||busy||!ownFarm()||!root.BoxCinema?.story)return;
+    const id=orderFilms.get(order(selectedOrder)?.merchantId),key=account+':'+id;
+    if(id&&(replay||!shownClips.has(key))&&root.BoxCinema.story(id,dialog))shownClips.add(key);
+  }
   const $=selector=>document.querySelector(selector);
   const number=value=>typeof value==='number'&&Number.isFinite(value)?value:0;
   const integer=value=>Math.max(0,Math.floor(number(value)));
@@ -32,7 +38,7 @@
   }
   function clearPoll(){clearTimeout(pollTimer);pollTimer=0;}
   function schedulePoll(){clearPoll();if(layer)pollTimer=setTimeout(async()=>{pollTimer=0;if(layer&&!busy)await refresh();if(layer)schedulePoll();},15000);}
-  function closeOrder(){dialog?.remove();dialog=null;selectedOrder='';batches=1;$('#farmDeliveryMap')?.removeAttribute('aria-hidden');}
+  function closeOrder(){root.BoxCinema?.dismissStory?.(dialog);dialog?.remove();dialog=null;selectedOrder='';batches=1;$('#farmDeliveryMap')?.removeAttribute('aria-hidden');}
   function close(){generation++;readVersion++;clearPoll();closeOrder();layer?.remove();layer=null;statusNode=null;state=null;busy=false;const focus=focusBefore;focusBefore=null;if(focus?.isConnected)focus.focus({preventScroll:true});}
   function accept(data){
     const next=data?.delivery;
@@ -98,7 +104,7 @@
     choices.append(button('返回','fd-orange',()=>choices.remove()));$('#farmDeliveryMap').append(choices);
   }
   function showOrder(id){
-    if(!order(id)||busy)return;closeOrder();selectedOrder=id;batches=1;dialog=node('form','fd-order');dialog.id='farmDeliveryOrder';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','农产品收购');dialog.addEventListener('pointerdown',stop);dialog.addEventListener('click',stop);dialog.addEventListener('submit',event=>{event.preventDefault();event.stopPropagation();sell();});layer.append(dialog);$('#farmDeliveryMap').setAttribute('aria-hidden','true');renderOrder();dialog.focus({preventScroll:true});
+    if(!order(id)||busy)return;closeOrder();selectedOrder=id;batches=1;dialog=node('form','fd-order');dialog.id='farmDeliveryOrder';dialog.tabIndex=-1;dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','农产品收购');dialog.addEventListener('pointerdown',stop);dialog.addEventListener('click',stop);dialog.addEventListener('submit',event=>{event.preventDefault();event.stopPropagation();sell();});layer.append(dialog);$('#farmDeliveryMap').setAttribute('aria-hidden','true');renderOrder();dialog.focus({preventScroll:true});playOrder();
   }
   function renderOrder(){
     if(!dialog)return;const row=order(selectedOrder),person=merchant(row?.merchantId);if(!row||!person){closeOrder();return;}
@@ -114,6 +120,9 @@
     const stock=node('p','fd-stock','现有 '+integer(row.owned)+' 个');dialog.append(stock);
     const actions=node('div','fd-actions');const submit=node('button','fd-orange fd-submit',busy?'出售中…':'出售');submit.type='submit';submit.disabled=busy||!cap||!state.accessible;actions.append(submit,button('取消','fd-orange',()=>{if(!busy){closeOrder();$('#farmDeliveryMap').removeAttribute('aria-hidden');}}));actions.lastChild.disabled=busy;dialog.append(actions);
     const exit=button('','fd-order-close',()=>{if(!busy){closeOrder();$('#farmDeliveryMap').removeAttribute('aria-hidden');}});exit.setAttribute('aria-label','关闭收购订单');exit.disabled=busy;dialog.append(exit);
+    if(root.BoxCinema?.story&&orderFilms.has(person.id)){
+      const movie=button('重看故事','fd-replay',()=>playOrder(true));movie.disabled=busy;dialog.append(movie);
+    }
     const message=node('p','fd-order-status');message.setAttribute('aria-live','polite');message.textContent=!cap?'物品不足，无法出售':'';dialog.append(message);
   }
   function renderTotals(){const row=order(selectedOrder);if(!row||!dialog)return;const count=integer(row.batchQuantity)*batches,coins=number(row.coinsPerBatch)*batches;dialog.querySelector('.fd-total-quantity').textContent='出售总数：'+count;dialog.querySelector('.fd-total-coins').textContent='获得金币：'+coins;}

@@ -46,6 +46,9 @@ import {createBoxCrystalStore} from './box-crystal-store.mjs';
 import {createModerationStore} from './moderation-store.mjs';
 import {createModerationContent} from './moderation-content.mjs';
 import {createGomokuStore} from './gomoku-store.mjs';
+import {createNewcomerStore} from './newcomer.mjs';
+import {createMusicStore} from './music-stage.mjs';
+import {createQuayStore,dropExpiredRentals} from './quay.mjs';
 import {createGomokuRoomsStore} from './gomoku-rooms.mjs';
 
 const MAX_BALANCE = 1_000_000_000;
@@ -65,7 +68,7 @@ export function defaultProfile(account, name) {
   return {account,name,revision:0,skin:'lightblue',server:1,scene:'coffee2',x:512,y:400,direction:5,coins:3000,bankCoins:0,
     inventory:{caps:[],transports:[],items:[],furniture:[],photos:[],gems:[],spirits:[]},outfit:{hat:'default'},spirit:null,sound:true};
 }
-export function createStore({filename, now = Date.now, accountNumber = () => String(randomInt(1000000,10000000)),getPresence=()=>({online:false,authenticated:false}),getLiveActor=()=>null,isDeploymentDraining=()=>false,onGaragePkCommitted} = {}) {
+export function createStore({filename, now = Date.now, accountNumber = () => String(randomInt(1000000,10000000)),getPresence=()=>({online:false,authenticated:false}),getLiveActor=()=>null,legacyQuayGifts=false,isDeploymentDraining=()=>false,onGaragePkCommitted} = {}) {
   if (!filename) throw new TypeError('createStore requires filename');
   if (filename !== ':memory:') mkdirSync(dirname(resolve(filename)), {recursive:true});
   const db = new DatabaseSync(filename, {timeout:5000});
@@ -89,9 +92,10 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     catch(error) { db.exec('ROLLBACK'); throw error; }
     finally {transactionDepth--;}
   }
-  function getProfile(account) { const row=one('SELECT profile FROM users WHERE account=?',String(account));if(!row)return null;const p=JSON.parse(row.profile);if(!Number.isSafeInteger(p.revision)||p.revision<0)p.revision=0;if(!Array.isArray(p.inventory.spirits))p.inventory.spirits=[];if(!p.inventory.spirits.some(item=>item.id===p.spirit))p.spirit=null;return presentTransportProfile(p); }
+  function getProfile(account) { const row=one('SELECT profile FROM users WHERE account=?',String(account));if(!row)return null;const p=JSON.parse(row.profile);dropExpiredRentals(p,now());if(!Number.isSafeInteger(p.revision)||p.revision<0)p.revision=0;if(!Array.isArray(p.inventory.spirits))p.inventory.spirits=[];if(!p.inventory.spirits.some(item=>item.id===p.spirit))p.spirit=null;return presentTransportProfile(p); }
   function requireProfile(account) { const p=getProfile(account); if(!p)throw new ApiError(404,'ACCOUNT_NOT_FOUND','账号不存在，请先注册账号并设置密码'); return p; }
   function persist(p) {
+    dropExpiredRentals(p,now());
     // Custody retains unique wearable ownership. Check only newly added rows,
     // preserving historical inventory representations and existing duplicates.
     if(flea){const saved=getProfile(p.account);for(const category of ['caps','transports'])for(const row of p.inventory[category]){const id=fleaItemIdentity(category,row[0]);if(flea.isFleaReserved(p.account,category,id)){const count=profile=>profile.inventory.caps.concat(profile.inventory.transports).filter(item=>fleaItemIdentity(category,item[0])===id).length;if(count(p)>count(saved))throw new ApiError(409,'FLEA_ITEM_RESERVED','同型帽子或交通工具仍在跳蚤市场托管');}}}
@@ -199,6 +203,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     return mutate(account,p=>{const rows=p.inventory[item.category];if(rows.some(row=>sameItem.has(String(row[0]))))throw new ApiError(409,'ALREADY_OWNED','你已经拥有这件商品');if(p.coins<item.price)throw new ApiError(409,'INSUFFICIENT_FUNDS','盒币不足');p.coins-=item.price;rows.push([item.id,item.name,0,'Infinity']);missions.missionHooks.shopPurchased(p,{itemId:item.id,receiptId:randomUUID()});return {item};});
   }
   function claimGift(account,claim) {
+    // Legacy standalone imports may explicitly use the NW gift contract.
+    // The game server never offers permanent items via the old HTTP route.
+    if(!legacyQuayGifts&&(claim==='shark'||claim==='swim'))throw new ApiError(409,'QUAY_RENTAL_REQUIRED','请到码头选择天数并确认租借。');
     // NW core.js getCap grants scene hats for free; only a newly granted
     // shark/swim cap auto-equips. Preserve source IDs in historical rows.
     const gifts={baozi:['baozi','包子帽'],police:['10318','警察帽'],swim:['swim','救生圈'],space:['space','太空头盔'],shark:['shark','鲨鱼帽']};if(typeof claim!=='string'||!Object.hasOwn(gifts,claim))throw new ApiError(404,'CLAIM_NOT_FOUND','赠送物品不存在');const gift=gifts[claim];
@@ -250,10 +257,13 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     const time=now();run('INSERT INTO saves VALUES(?,?,?,?) ON CONFLICT(account,slot) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,slot,text,time);return {data,updatedAt:time};
   }
   const missions=createMissionStore({db,one,run,transaction,now,requireProfile,persist});
+  const newcomer=createNewcomerStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
+  const music=createMusicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
+  const quay=createQuayStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const stationInteractions=createStationInteractionStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const library=createLibraryStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   flea=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
-  const life=createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:(...args)=>social.resolveVisit(...args)});
+  const life=createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   const social=createSocialStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const postal=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
@@ -337,5 +347,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...onlineGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...onlineGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }

@@ -61,7 +61,9 @@ test('mall purchase confirmation and pending request cannot show success before 
   const actualName='实际回执的茶杯名称',profile=acknowledge(e,actualName);await settle();
   assert.equal(successes(e).length,1);assert.equal(successCopy(e).textContent,'“'+actualName+'”已经放入“背包”');
   assert.equal(e.context.coin,profile.coins);assert.equal(e.context.bpTransList[0][0],itemId);
-  assert.equal(e.card(itemId).querySelector('input').disabled,false);
+  const owned=e.card(itemId).querySelector('input');
+  assert.equal(owned.disabled,true);assert.equal(owned.value,'已拥有');
+  owned.fire('click');await settle();assert.equal(e.purchases.length,1);
 });
 
 test('mall purchase success falls back to the selected product name when its acknowledgement has no item name',async()=>{
@@ -94,10 +96,10 @@ test('cancelled and repeated mall confirmations preserve a single purchase and o
   const e=await createMallFixture(),pending=controlConfirmation(e),coins=e.profile.coins;e.openTransportSource();
   const control=e.card(itemId).querySelector('input');control.click();pending[0].resolve(false);await settle();
   assert.equal(e.purchases.length,0);assert.equal(successes(e).length,0);assert.equal(e.profile.coins,coins);
-  control.click();control.click();assert.equal(pending.length,3);
-  pending[1].resolve(true);pending[2].resolve(true);await settle();
+  control.click();control.click();assert.equal(pending.length,2,'repeated click cannot open a second confirmation');
+  pending[1].resolve(true);await settle();
   assert.equal(e.purchases.length,1);assert.equal(e.purchases[0].itemId,itemId);assert.equal(successes(e).length,0);
-  control.fire('click');control.click();assert.equal(pending.length,3);assert.equal(e.purchases.length,1);
+  control.fire('click');control.click();assert.equal(pending.length,2);assert.equal(e.purchases.length,1);
   acknowledge(e);await settle();assert.equal(e.purchases.length,1);assert.equal(successes(e).length,1);
   assert.equal(successCopy(e).textContent,'“'+item.name+'”已经放入“背包”');
 });

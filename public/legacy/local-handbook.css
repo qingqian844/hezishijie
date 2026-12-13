@@ -17,3 +17,49 @@
 .handbook-demo-shop{position:absolute;left:68px;top:85px;width:888px;height:475px;overflow:hidden;border-radius:11px;box-shadow:0 4px 9px #26323766}.handbook-demo-shop-bg{position:absolute;inset:0;width:888px!important;height:475px!important}.handbook-demo-shop-profile{position:absolute;left:54px;top:79px;width:123px;height:119px}.handbook-demo-avatar{position:relative;width:112px;height:124px}.handbook-demo-box{width:112px!important;height:124px!important;object-fit:contain}.handbook-demo-me{position:absolute;top:116px;left:0;right:0;text-align:center;font-size:14px;color:#547790}.handbook-demo-coins{position:absolute;left:89px;top:226px;width:78px;height:23px;line-height:23px;background:#fffde7;color:#283044;font-size:16px}.handbook-demo-currency-label{position:absolute;left:11px;top:226px;padding:2px;background:#fff3ad;color:#305b7a;font-size:13px}.handbook-demo-goods{position:absolute;left:245px;top:92px;width:632px;height:330px;padding:8px;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);gap:10px;background:#f4d9b6}.handbook-demo-product{position:relative;border:3px solid #c39b7e;border-radius:6px;background:#fff0df;box-shadow:2px 3px #77624b55;padding:12px 8px 0 104px}.handbook-demo-product-icon{position:absolute;left:11px;top:12px;width:78px!important;height:68px!important;object-fit:contain}.handbook-demo-product strong{display:block;font-size:18px;color:#5b533c}.handbook-demo-product>span{display:block;margin-top:6px;font-size:14px;color:#b76143}.handbook-demo-buy{position:absolute;right:9px;bottom:6px;padding:1px 9px;border:0;border-radius:5px;background:#ffb724;color:white;font-size:15px!important}.handbook-demo-buy:disabled{background:#c3b693;cursor:default}.handbook-demo-confirm{position:absolute;left:359px;top:155px;width:320px;min-height:300px;padding:14px;text-align:center;background:#fffce0;border:5px solid #cfac69;border-radius:20px;box-shadow:0 6px 18px #27332480;z-index:10}.handbook-demo-confirm h2{font-size:20px;color:#916b2f;margin:0 0 10px}.handbook-demo-confirm p{margin:7px;color:#826333}.handbook-demo-confirm-icon{width:74px!important;height:74px!important;object-fit:contain}.handbook-demo-buy-confirm,.handbook-demo-cancel{padding:3px 13px;margin:7px;border:2px solid #b79e58;border-radius:8px;background:#f3d480;color:#785624}
 .handbook-demo-bag{position:absolute;left:195px;top:154px;width:640px;height:350px}.handbook-demo-bag-bg{position:absolute;inset:0;width:640px!important;height:350px!important}.handbook-demo-bag-preview{position:absolute;left:73px;top:92px;width:112px;height:124px}.handbook-demo-bag-money{position:absolute;left:41px;top:260px;font-size:13px;color:#806030}.handbook-demo-bag-slots{position:absolute;left:255px;top:31px;width:294px;height:247px;display:grid;grid-template-columns:repeat(4,66px);grid-template-rows:repeat(3,65px);gap:26px 10px}.handbook-demo-hat{border:0;background:#ffed98aa;border-radius:9px}.handbook-demo-hat-icon{width:66px!important;height:71px!important;object-fit:contain}.handbook-demo-worn{position:absolute;left:-15px;top:-22px;width:142px!important;height:132px!important;object-fit:contain}.handbook-demo-bag-page{position:absolute;left:395px;top:316px;font-size:13px;color:#806030}
 .handbook-demo-help-site{position:absolute;left:162px;top:130px;width:706px;min-height:410px;padding:13px 24px;border:13px solid #39a9d5;background:#fff7db;border-radius:8px;color:#796239}.handbook-demo-help-site h2{margin:0;font-size:24px;color:#287a9c}.handbook-demo-help-site>.handbook-demo-notice{margin:8px 0}.handbook-demo-search{display:flex;gap:10px;padding:12px;background:#dc8070}.handbook-demo-search-input{min-width:0;flex:1;border:2px solid #eac0a1;height:33px;font:16px "Microsoft YaHei",sans-serif;padding:2px 8px}.handbook-demo-search-button{width:70px;border:2px solid #db9d2c;background:#f6d440;border-radius:12px;color:#745627;font-size:18px!important}.handbook-demo-help-topics{display:flex;flex-wrap:wrap;gap:8px;margin:17px 0}.handbook-demo-topic{padding:5px 10px;border:1px solid #dec999;border-radius:5px;background:#fffbeb;color:#a0783c;font-size:15px!important}.handbook-demo-help-answer{padding:0 7px 12px;border-top:2px dotted #d8c096}.handbook-demo-help-answer h3{margin:11px 0;font-size:18px}.handbook-demo-help-answer p{font-size:15px;line-height:23px}.handbook-demo-understood{display:block;margin:8px auto 0;padding:4px 14px;border:2px solid #80b2c2;border-radius:8px;background:#afd9e7;color:#427d91}
+
+/* 新蛋上路 · 第一集 01:16–01:42 */
+.hb-coach,.hb-map-cover{position:absolute;inset:0;z-index:9;background:#05131c96}
+.hb-coach .hb-intro-open{position:absolute;left:301px;top:87px;width:155px;height:134px;border:4px solid #fff;border-radius:12px;
+  background:linear-gradient(#e6f4fd,#c9e1f9);box-shadow:0 0 23px 7px #ffec79;padding:0}
+.hb-coach .handbook-lesson-hint{left:412px;top:245px;min-width:367px}
+.hb-coach-entry .hb-intro-open{top:3px;left:57px;width:56px;height:56px;background:transparent;border-radius:50%;border:2px solid #fff}
+.hb-coach-entry .handbook-lesson-hint{left:108px;top:75px}
+#handbookLayer .hb-coach-icon{width:80px;height:68px;object-fit:contain;margin-top:34px}
+#handbookLayer .hb-coach-entry .hb-coach-icon{width:48px;height:44px;margin:0}
+.hb-coach .hb-intro-open::after,.hb-town::before,.lesson-target-map::before{content:"";position:absolute;left:50%;bottom:-14px;
+  width:19px;height:19px;margin-left:-11px;transform:rotate(45deg);border:3px solid white;border-radius:4px;background:#ed3248;
+  box-shadow:1px 1px 3px #683114;animation:hb-bob .6s ease-in-out alternate infinite}
+.hb-map-cover{background:#08172a57}
+.hb-training .handbook-board,.hb-training .handbook-card,.hb-training .handbook-category{pointer-events:none}
+.handbook-practiced.hb-completed{left:39px;top:82px;padding:0 7px;border:5px double #e32c38;border-radius:4px;background:#fff9f3ed;color:#df1429;letter-spacing:2px;font-size:21px}
+#handbookLayer .hb-pupil{position:absolute;left:547px;top:362px;width:63px;height:82px;object-fit:contain}
+#handbookLayer .hb-west{left:380px;top:410px}
+.hb-training .handbook-lesson-intro{z-index:11;left:117px;top:110px}
+.hb-training .handbook-lesson-copy{left:258px;top:78px;right:52px;color:#69472a}
+.hb-training .handbook-lesson-next{bottom:62px}
+.lesson-target-map{left:8px;bottom:11px}
+#handbookLayer .lesson-target-map .handbook-target-icon{width:59px;height:59px;object-fit:contain}
+.lesson-target-map::before,.hb-town::before{bottom:100%}
+.hb-map-tip.handbook-lesson-hint{left:155px;top:415px;width:363px}
+#handbookLayer .hb-world{position:absolute;left:0;top:-15px;width:1024px;height:auto}
+.hb-town-tip.handbook-lesson-hint{left:163px;top:205px;width:404px}
+.hb-town{position:absolute;left:646px;top:287px;width:55px;height:55px;padding:0;border:8px solid #fffc;border-radius:100%;
+  background:radial-gradient(#fa921f 0 29%,#fff 32% 48%,#fff7 50%);box-shadow:0 0 12px #fff,0 0 0 14px #fff4,0 0 28px 17px #ffcb78;z-index:7}
+.hb-arrived,.hb-reward{position:absolute;z-index:12;left:305px;width:414px;text-align:center;font-size:25px;font-weight:bold}
+.hb-arrived{top:234px;padding:14px;background:#ffefb7;border:6px double #d89433;border-radius:24px;color:#bc471e;box-shadow:0 6px 0 #774521}
+.hb-arrived .handbook-lesson-next,.hb-reward .handbook-lesson-next{position:static;display:block;margin:12px auto 0;font-size:18px!important}
+.hb-reward{top:173px;padding:25px 15px 14px;background:#ffebdc;border:19px solid #ffc6af;border-radius:32px;box-shadow:0 0 0 3px #f8a591,0 5px 0 3px #dd8779;color:#7e412b}
+.hb-reward::before{content:"";position:absolute;top:-46px;left:4px;width:331px;height:45px;border-radius:38% 4% 51% 92%;transform:rotate(-7deg);
+  background:linear-gradient(167deg,#459eff 20%,#6ce741 22% 35%,#ffdb21 38% 56%,#ff8c12 57% 72%,#f95a7d 74%);box-shadow:0 3px 2px #cb837f}
+.hb-reward::after{content:"★ ✦  ★  ☆  ✦";position:absolute;left:4px;right:0;top:-67px;color:#fffcd8;-webkit-text-stroke:2px #ff932e;font-size:47px;letter-spacing:1px;text-shadow:2px 4px #ef5757;white-space:pre}
+.hb-reward>strong{font-size:32px;color:#fa3266;text-shadow:2px 2px #ffdc22}
+.hb-reward-label{text-align:left;font-size:18px;color:#e24877}
+.hb-prizes{display:flex;justify-content:space-around;font-size:18px;line-height:1.25}
+.hb-prize{display:grid;grid-template-columns:auto auto;align-items:center;gap:7px}
+.hb-prize strong{color:#df4925}.hb-prize span{grid-column:1/3}
+#handbookLayer .hb-prize-icon,#handbookLayer .hb-rookie{width:62px;height:58px;object-fit:contain}
+#handbookLayer .hb-rookie{position:absolute;top:216px;left:321px}
+.hb-training .handbook-status:not(:empty){z-index:25;left:178px;right:152px;bottom:52px;border-radius:13px;padding:9px;background:#fff2ca;font-size:17px}
+@keyframes hb-bob{to{translate:0 -8px}}
+@media(prefers-reduced-motion:reduce){.hb-coach .hb-intro-open::after,.hb-town::before,.lesson-target-map::before{animation:none}}

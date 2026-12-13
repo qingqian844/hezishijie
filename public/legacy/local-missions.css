@@ -31,15 +31,15 @@
 .mission-panel .mission-entry{position:relative;display:block;width:100%;min-height:49px;margin:0 0 4px;padding:6px 43px 4px 10px;border:1px dashed #af9f7a;border-radius:0;background:#ffd14a;text-align:left;font-size:16px;line-height:22px;font-weight:700;color:#755128;overflow-wrap:anywhere}
 .mission-entry[aria-pressed=true]{background:#9fddf4!important;border-color:#859990!important;color:#4b7890!important;box-shadow:inset 0 1px #e4f8ff}
 .mission-entry-state{display:block;font-size:10px;font-weight:400;color:#806e42;line-height:14px}
-.mission-entry-icon{position:absolute;right:10px;top:7px;width:25px;height:32px;object-fit:contain}
+#missionLayer .mission-entry-icon{position:absolute;right:10px;margin:0;top:7px;width:25px;height:32px;object-fit:contain}
 .mission-book-detail{position:absolute;left:326px;top:108px;width:534px;height:416px;pointer-events:auto}
 .mission-book-detail>.mission-intro{position:absolute;left:25px;top:0;width:484px;height:64px;overflow:auto;margin:0;padding:6px 5px;color:#42788e;font-size:15px;font-weight:700;line-height:22px;white-space:pre-line;overflow-wrap:anywhere;scrollbar-width:thin}
-.mission-book-page{position:absolute;left:0;top:78px;width:100%;height:279px;overflow:auto;padding:0 10px 12px 3px;scrollbar-color:#c7994a #f7e2a3;scrollbar-width:thin;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.mission-book-page{position:absolute;left:0;top:78px;width:100%;height:279px;overflow:auto;padding:0 15px 12px 23px;scrollbar-color:#c7994a #f7e2a3;scrollbar-width:thin;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
 .mission-book-detail>.mission-book-page>.mission-name{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .mission-name{margin:1px 0 7px;font-size:21px;line-height:29px;color:#b77827;text-shadow:0 1px #fff7cf}
 .mission-intro{margin:0 0 10px;font-size:12px;line-height:21px;white-space:pre-line;overflow-wrap:anywhere}
 .mission-npc-card{position:relative;float:left;width:172px;height:132px;margin:0 14px 8px 0;border:1px solid #99c2d1;border-radius:4px;background:#d9f3fc;overflow:hidden}
-.mission-npc-portrait{position:absolute;left:10px;top:2px;width:151px;height:114px;object-fit:contain}
+#missionLayer .mission-npc-portrait{position:absolute;left:10px;margin:0;top:2px;width:151px;height:114px;object-fit:contain}
 .mission-npc-caption{position:absolute;left:0;right:0;bottom:0;padding:1px 3px;background:#8ec8e7;text-align:center;font-size:12px;line-height:19px;color:#547184}
 .mission-npc-step{position:absolute;left:4px;top:4px;z-index:1;width:25px;height:25px;border-radius:50%;background:#ff9b27;color:#fff6b0;font-size:16px;line-height:25px;text-align:center;font-weight:700}
 .mission-step-title{margin:3px 0 6px;color:#9d692d;font-size:14px;line-height:22px}
@@ -55,7 +55,7 @@
 .mission-rewards{position:absolute;left:32px;top:361px;width:410px;height:55px;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;margin:0;padding:3px 5px;overflow:auto;font-size:11px;line-height:18px;color:#775028;scrollbar-width:thin}
 .mission-rewards strong{flex:none;width:106px;color:#ffe361;font-size:19px;line-height:27px;font-weight:900;white-space:nowrap;text-shadow:1px 1px #916025,-1px -1px #916025,1px -1px #916025,-1px 1px #916025}
 .mission-reward{position:relative;display:block;flex:none;width:44px;height:49px;border:1px solid #edd6a4;border-radius:4px;background:#fffef7;box-shadow:inset 0 1px #fff;overflow:hidden}
-.mission-reward-icon{position:absolute;left:5px;top:3px;width:32px;height:32px;object-fit:contain}.mission-reward-material{background-image:url('life/episode2/craft-materials-v1.png');background-size:300% 200%}
+#missionLayer .mission-reward-icon{position:absolute;left:5px;margin:0;top:3px;width:32px;height:32px;object-fit:contain}.mission-reward-material{background-image:url('life/episode2/craft-materials-v1.png');background-size:300% 200%}
 .mission-reward-amount{position:absolute;right:3px;bottom:1px;max-width:38px;font-size:12px;line-height:14px;color:#795b29;font-weight:700;white-space:nowrap}
 .mission-reward-fallback-name{position:absolute;left:2px;right:2px;top:2px;height:30px;overflow:auto;font-size:10px;line-height:11px;text-align:center;overflow-wrap:anywhere;scrollbar-width:thin}
 .mission-reward-label,.mission-reward-preview-label{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -88,3 +88,89 @@
 #missionLayer.mission-npc-mode .mission-talk-notice:empty{display:none}
 #missionLayer.mission-npc-mode .mission-talk-notice[role=alert]{border-color:#a15238;color:#852f20}
 #missionLayer.mission-npc-mode .mission-talk-reply:focus-visible{outline-offset:2px}
+
+/* Yard visitor at yard|gaga_1|260|435; Huihui stays on the farm's original artwork. */
+.story-npc-entry{position:absolute;z-index:395;cursor:pointer;border:0;padding:0;margin:0;background:transparent;overflow:visible}
+.story-npc-entry:focus-visible{outline:3px dashed white;outline-offset:5px;border-radius:16px}
+.story-npc-entry:hover{filter:brightness(1.08) drop-shadow(0 0 4px #fff994)}
+.gaga-entry{left:218px;top:414px;width:111px;height:91px;background:url('/legacy/map/npc/gaga.png') center bottom / contain no-repeat}
+.gaga-entry::after{content:"";position:absolute;left:25px;top:77px;width:75px;height:15px;border-radius:50%;background:#66472354;border:2px solid #acfb9b;z-index:-1}
+.story-npc-name{position:absolute;left:28px;bottom:-26px;min-width:72px;color:#3432a5;text-shadow:-1px -1px #fff,1px 1px #fff,1px -1px white,-1px 1px white;font:bold 15px/24px "Microsoft YaHei",sans-serif}
+.story-npc-sign{position:absolute;top:-55px;left:51px;font:bold 46px/50px Arial,sans-serif;color:#ffda2a;transform:rotate(5deg);
+  -webkit-text-stroke:6px #a6330d;paint-order:stroke fill;filter:drop-shadow(0 0 3px white);animation:mission-sign-bob .76s ease-in-out infinite alternate}
+.huihui-entry{z-index:455;left:874px;top:290px;width:68px;height:68px}
+.huihui-entry .story-npc-sign{top:14px;left:25px}
+@keyframes mission-sign-bob{to{transform:translateY(-6px) rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){.story-npc-sign{animation:none}}
+.mission-panel button.mission-related-tab{color:#ffed57;border:0;background:none;padding:0;font-weight:bold}
+#missionLayer .mission-talk-panel[data-npc-id="hznc_1"] .mission-talk-portrait{left:12px;top:-43px;width:166px;height:209px;object-fit:contain}
+.mission-prize-cover{position:absolute;inset:0;z-index:15;background:#46220033;display:grid;place-items:center;pointer-events:auto}
+.mission-prize-card{position:relative;margin-top:-29px;width:415px;min-height:282px;border:19px solid #ffbd00;border-bottom-width:34px;
+  border-radius:39px 52px 42px 37px;background:linear-gradient(-10deg,#ffff9a,#fffecf);box-shadow:0 0 0 2px #ff9226,0 6px 1px #de6302,0 9px 15px #8e350566;text-align:center}
+.mission-prize-card::before{position:absolute;content:'';inset:-37px -26px auto;height:90px;transform:rotate(-5deg);
+  background:linear-gradient(171deg,#70ce07 0 19%,#58b4fa 27% 41%,#f95989 50% 65%,#ff9d0a 68% 79%,#fff354 80%);
+  clip-path:polygon(4% 10%,33% 36%,56% 42%,80% 29%,94% 0,100% 75%,84% 95%,50% 99%,22% 77%,5% 64%)}
+.mission-prize-card::after{position:absolute;content:'★';top:-53px;left:-8px;font-size:61px;line-height:1;color:#fffded;
+  -webkit-text-stroke:4px #e38e3e;paint-order:stroke fill;white-space:pre;text-shadow:0 4px #ce472b,332px 0 #fffded,332px 4px #ce472b;pointer-events:none}
+.mission-prize-title{display:block;position:relative;z-index:2;font-size:39px;margin-top:-15px;letter-spacing:4px;color:#e03a78;-webkit-text-stroke:7px #fff;paint-order:stroke fill;text-shadow:1px 5px #ac3656}
+.mission-prizes{margin:14px auto 0;display:flex;align-items:center;justify-content:space-evenly;max-width:365px;min-height:108px;max-height:195px;overflow:auto;flex-wrap:wrap;gap:5px}
+.mission-won{display:grid;grid-template-columns:auto auto;align-items:center;gap:7px 4px;font-size:15px;color:#703214}
+.mission-won b{color:#ad4920}.mission-won-label{grid-column:1/3}
+#missionLayer img.mission-won-img,.mission-won-box{width:45px;height:48px;object-fit:contain;justify-self:end;margin:0}
+.mission-won-box{background:url('UI/gui/gift.png') center/contain no-repeat;font-size:0}
+.mission-prize-card button.mission-primary{margin:0 auto 8px;min-width:94px;background:linear-gradient(#ffdd52,#ffa220);border-color:#ce7416;color:#77320d}
+
+/* 第1—2章：剧场、格子屋与农场的连续任务卡。 */
+.mission-entry[data-progress=claimed]::after{content:'✓';position:absolute;right:10px;top:5px;font:bold 27px/1.2 Arial;color:#43ad36;-webkit-text-stroke:2px #187207;paint-order:stroke fill;text-shadow:0 2px #fff}
+.mission-entry[data-progress=active]::before{content:'进行';color:white;font-size:10px;position:absolute;top:2px;left:-1px;transform:rotate(-16deg);border-radius:4px;padding:1px 4px;background:#be51c6;line-height:12px}
+.mission-panel .mission-entry[data-progress=active]{padding-left:27px}
+
+.mission-book-detail>.mission-intro{padding:8px 17px}
+.mission-video-page{padding:1px 13px 6px}
+.mission-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:5px 3px 6px}
+.mission-tile{position:relative;height:110px;min-width:0;border:1px solid #9abbc6;border-radius:5px;box-shadow:1px 2px 2px #76542866,inset 0 0 15px #baf4ff;
+  background:linear-gradient(#e8fbff,#ccedff)}
+.mission-tile::before,.mission-tile::after{content:'';position:absolute;top:0;width:15px;height:13px;background:linear-gradient(146deg,#9eab26 40%,#59651e 80%);border-radius:1px 1px 4px 0;box-shadow:1px 2px 1px #51390066}
+.mission-tile::before{left:0}.mission-tile::after{right:0;transform:scaleX(-1)}
+.mission-tile[data-state=later]{background:#e5e6df;box-shadow:inset 0 0 18px #c3c6be,1px 2px 2px #76542844;border-color:#b7bbb4}
+.mission-tile[data-state=later] .mission-tile-image,.mission-tile[data-state=later] .mission-npc-portrait{filter:grayscale(.98);opacity:.78}
+.mission-tile[data-state=now]{outline:3px solid #ffc523;outline-offset:0;background:linear-gradient(#fff2ad,#f5ffde)}
+.mission-tile[data-link=true]{cursor:pointer}
+.mission-tile[data-link=true]:hover,.mission-tile[data-link=true]:focus-visible{outline-color:#eb7614;filter:brightness(1.07)}
+.mission-tile-image{position:absolute;inset:4px 10px 22px;background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none;filter:drop-shadow(0 2px white)}
+.goal-gaga{background-image:url('map/npc/gaga.png')}
+.goal-grey{background-image:url('UI/missions/scarecrow-hznc-1-v1.png')}
+.goal-stage{background-image:url('life/theater-library.png');inset:3px 6px 22px;border-radius:5px;background-size:cover}
+.goal-vine{background-image:url('UI/missions/goal-vine.svg')}
+.goal-shop{background-image:url('UI/missions/goal-shop.svg')}
+.goal-delivery{background-image:url('UI/missions/goal-van.svg')}
+.goal-sow{background-image:url('life/farm-plot.png')}
+.goal-harvest{background-image:url('life/episode2/produce-strawberry-v1.png')}
+.goal-butterfly,.goal-study,.goal-tap,.goal-water,.goal-care{margin:auto;width:78px;height:78px;background-image:url('life/advanced-tools.png');background-size:400% 100%}
+.goal-butterfly{background-position:33.33% center}.goal-study{background-position:66.67% center}.goal-tap{background-position:100% center}
+.goal-water,.goal-care{background-image:url('life/tools.png');background-size:300% 100%;background-position:left center}
+.mission-two-rows .mission-tile-image:is(.goal-butterfly,.goal-study,.goal-tap,.goal-water,.goal-care){width:58px;height:58px}
+.goal-care{transform:translateX(23%)}
+.goal-care::after{content:'';position:absolute;width:70%;height:70%;top:-2%;left:-52%;background:url('life/tools.png') center/300% 100%}
+.mission-tile .mission-npc-step{left:-6px;top:-6px;width:28px;height:28px;line-height:25px;text-shadow:0 1px #a33702;border:2px solid #ffe750;box-shadow:0 1px #ea3c00;background:linear-gradient(135deg,#ff9c23,#f4300a)}
+.mission-tile .mission-npc-card{display:block;width:100%;height:100%;margin:0;border:0;float:none;overflow:visible;background:none}
+#missionLayer .mission-tile .mission-npc-portrait{width:84%;height:calc(100% - 23px);left:8%;top:0}
+.mission-tile .mission-npc-caption,.mission-tile-label{position:absolute;left:0;bottom:0;width:100%;padding:0 1px;line-height:21px;font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:#9bc1e5;color:#163d67;text-align:center;font-weight:bold;text-shadow:0 1px #fff9}
+.mission-tile[data-state=now] .mission-tile-label{background:#ffca58;color:#583016}
+.mission-done{position:absolute;right:9px;bottom:17px;transform:rotate(-8deg);padding:0 5px;font:900 21px/1.18 "Microsoft YaHei",sans-serif;letter-spacing:4px;color:#bf3819;background:#fff8d8c7;border:3px solid;border-radius:5px;text-shadow:0 1px #fff;box-shadow:0 0 2px white}
+.mission-video-page .mission-level-rule,.mission-video-page .mission-location,.mission-video-page .mission-wait,.mission-video-page .mission-complete{margin:4px 7px;line-height:20px;font-size:12px}
+.mission-video-page .mission-step-title,.mission-video-page .mission-step-tip,.mission-video-page[data-here=true] .mission-location{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
+.mission-video-page .mission-conditions{margin:6px auto;text-align:center;line-height:19px;padding:2px}
+.mission-video-page .mission-condition{margin:0}
+.mission-video-page .mission-dialogue{margin:3px auto 0;padding:4px 8px}
+.mission-video-page .mission-dialogue-text{line-height:19px}
+.mission-panel .mission-video-page .mission-primary,.mission-panel .mission-video-page .mission-reply{margin:6px auto;padding:4px 18px}
+.mission-two-rows .mission-tile{height:88px}
+.mission-two-rows .mission-strip{gap:9px 12px}
+.mission-two-rows[data-phase=active] .mission-conditions{display:inline-block;font-size:12px;min-width:180px;max-width:52%;vertical-align:middle;padding:6px;margin:10px 18px 0 2px}
+.mission-panel .mission-two-rows .mission-route{display:inline-block;vertical-align:middle;margin:10px auto 0;font-size:14px}
+.mission-two-rows:not([data-phase=talk]) :is(.mission-complete,.mission-level-rule,.mission-location,.mission-wait){display:inline-block;vertical-align:middle;line-height:16px;margin:2px 5px;font-size:11px}
+.mission-two-rows:not([data-phase=talk]) .mission-location{display:inline-flex;gap:5px}
+.mission-panel .mission-two-rows .mission-primary:not(.mission-route){margin:3px auto;padding:2px 20px;font-size:14px}
+.mission-two-rows[data-phase=talk] .mission-strip{display:none}
+.mission-two-rows[data-phase=talk] .mission-npc{font-size:17px}

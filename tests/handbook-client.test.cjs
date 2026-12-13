@@ -58,7 +58,7 @@ test('every declared local image exists; four native states are exposed without 
  assert.match(e.api.assets.entry.hitTest,/4_hittest\.png$/);assert.equal(Object.keys(e.api.assets.entry).length,4);
 });
 test('the four observed lessons are entered by a separate button and never replace the five-card directory',()=>{
- const e=setup();e.api.open();for(const id of ['news','shop','inventory','help']){assert.equal(e.api.select(id),true);e.button('开始引导').click();assert.equal(e.api.lesson.id,id);assert.equal(e.api.lesson.step,'intro');assert.match(e.get('.handbook-lesson-mode').textContent,/不改变/);e.button('下一步').click();assert.equal(e.api.lesson.step,'scene');e.get('.handbook-lesson-target').click();assert.notEqual(e.api.lesson.step,'scene');assert.equal(e.api.exitLesson(),true);assert.equal(e.api.lesson,null);}assert.equal(e.api.startLesson('forgedReward'),false);assert.equal(e.api.startLesson('map'),false);assert.equal(e.all('.handbook-card').length,5);assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);
+ const e=setup();e.api.open();for(const id of ['news','shop','inventory','help']){assert.equal(e.api.select(id),true);e.button('开始引导').click();assert.equal(e.api.lesson.id,id);assert.equal(e.api.lesson.step,'intro');assert.match(e.get('.handbook-lesson-mode').textContent,/不改变/);e.button('下一步').click();assert.equal(e.api.lesson.step,'scene');e.get('.handbook-lesson-target').click();assert.notEqual(e.api.lesson.step,'scene');assert.equal(e.api.exitLesson(),true);assert.equal(e.api.lesson,null);}assert.equal(e.api.startLesson('forgedReward'),false);assert.equal(e.api.startLesson('map'),true);assert.equal(e.api.lesson.step,'intro');assert.equal(e.api.exitLesson(),true);assert.equal(e.all('.handbook-card').length,5);assert.equal(e.calls.length,0);assert.equal(JSON.stringify(e.profile),e.saved);
 });
 test('newspaper practice actually opens its example and visits the feature without navigating or awarding',()=>{
  const e=setup();e.api.startLesson('news');assert.equal(e.api.lessonAction('visit'),false);e.button('下一步').click();e.get('.handbook-lesson-target').click();assert.match(e.get('.handbook-demo-news').textContent,/巴拉布城西/);e.button('马上去').click();assert.equal(e.api.lesson.step,'complete');assert.equal(e.calls.length,0);assert.match(e.get('.handbook-lesson-complete').textContent,/练习/);e.button('返回手册').click();assert.match(e.get('.handbook-practiced').textContent,/已演练/);assert.doesNotMatch(e.get('.handbook-panel').textContent,/已完成|奖励：/);assert.equal(JSON.stringify(e.profile),e.saved);
@@ -77,4 +77,38 @@ test('farm poster is full-page and immediately routes through the existing real 
 });
 test('lesson exits, scene changes and account changes cannot leave practice state or medals on another account',()=>{
  const e=setup();e.api.startLesson('shop');e.api.lessonAction('next');e.api.lessonAction('target');e.get('.handbook-layer').onkeydown({key:'Escape',stopPropagation(){},preventDefault(){}});assert.equal(e.api.lesson,null);assert.ok(e.get('.handbook-detail'));e.api.startLesson('news');e.api.lessonAction('next');e.api.lessonAction('target');e.api.lessonAction('visit');e.emit('box:profile',{account:'1000002',coins:4});assert.equal(e.api.visible,false);assert.equal(e.api.lesson,null);e.api.open();assert.equal(e.get('.handbook-practiced'),null);e.api.startLesson('inventory');e.emit('box:scenechanged',{id:'coffee'});assert.equal(e.api.lesson,null);assert.equal(e.api.visible,false);e.api.startLesson('help');e.emit('pagehide');assert.equal(e.api.visible,false);
+});
+
+test('map prompt, route, gift and completion stamp require a confirmed profile; replay stays local',async()=>{
+ const e=setup(),writes=[],completed={...e.profile,coins:550,handbookMapCompleted:true};
+ e.context.BoxAPI={async request(url,options){
+   assert.equal(url,'/api/handbook/map');
+   writes.push(options.body);
+   return options.body.action==='start'?{ticket:'only-this-lesson'}:{profile:completed,completed:true,prize:{coins:200}};
+ },adopt:p=>p};
+ assert.equal(e.api.promptMap(),true);e.get('.hb-intro-open').click();e.get('.hb-intro-open').click();
+ e.button('下一步').click();e.get('.lesson-target-map').click();await settle();
+ assert.equal(e.api.lesson.step,'world');
+ assert.equal(e.api.lessonAction('travel','4'),false);assert.equal(writes.length,1);
+ e.get('.hb-town').click();await settle();
+ assert.equal(e.api.lesson.step,'arrived');assert.equal(writes[1].target,'3');
+ assert.equal(writes[0].ticket,undefined);assert.equal(writes[1].ticket,'only-this-lesson');
+ e.button('查看奖励').click();assert.match(e.get('.hb-prizes').textContent,/200盒币.*10竹蜻蜓/);
+ e.button('继续').click();assert.match(e.get('.hb-gift').textContent,/新手专属盒帽/);
+ e.button('收下盒帽').click();assert.equal(e.get('.hb-completed').textContent,'已完成');
+ assert.deepEqual(e.calls,[]);
+ e.api.startLesson('map');e.api.lessonAction('next');e.api.lessonAction('target');e.api.lessonAction('travel','3');
+ e.button('返回手册').click();assert.equal(e.api.lesson,null);assert.equal(writes.length,2);
+ e.api.close();assert.equal(e.api.promptMap(),false);
+});
+test('a failed journey is retryable, stale receipts cannot change another account or show it the prize',async()=>{
+ const e=setup();let resolve,n=0;
+ e.context.BoxAPI={async request(){if(++n===1)return {ticket:'t'};if(n===2)throw Error('连接中断');return new Promise(r=>resolve=r);},adopt(){assert.fail('stale adoption');}};
+ e.api.startLesson('map');e.api.lessonAction('next');await e.api.lessonAction('target');
+ await e.api.lessonAction('travel','3');assert.match(e.get('.handbook-status').textContent,/连接中断/);
+ assert.equal(e.api.lesson.step,'world');
+ const pending=e.api.lessonAction('travel','3');assert.equal(e.api.busy,true);
+ assert.equal(e.api.lessonAction('travel','3'),false);
+ e.emit('box:profile',{account:'1000005'});resolve({profile:e.profile,completed:true,prize:{}});
+ assert.equal(await pending,false);assert.equal(e.api.visible,false);assert.equal(n,3);
 });

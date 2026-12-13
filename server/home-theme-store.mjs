@@ -24,11 +24,11 @@ function requestId(value) {
 // Additive tables deliberately leave legacy profiles, homes.data, farm state,
 // permanent furniture and mission progress untouched. Only a committed purchase
 // can create an owned copy; there is no client-settable pending/owned flag.
-export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks}) {
-  db.exec(`CREATE TABLE IF NOT EXISTS home_theme_purchases(
+export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem}) {
+  const schema=`CREATE TABLE IF NOT EXISTS home_theme_purchases(
     id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL,theme_id TEXT NOT NULL,quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 99),
-    currency TEXT NOT NULL CHECK(currency='coins'),cost INTEGER NOT NULL CHECK(cost>0),
+    currency TEXT NOT NULL CHECK(currency IN ('coins','crystals')),cost INTEGER NOT NULL CHECK(cost>0),
     purchased_at INTEGER NOT NULL CHECK(purchased_at>=0),expires_at INTEGER NOT NULL CHECK(expires_at>purchased_at),
     UNIQUE(account,request_id)) STRICT;
     CREATE TABLE IF NOT EXISTS home_theme_inventory(
@@ -40,7 +40,33 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
     CREATE TABLE IF NOT EXISTS home_theme_equipment(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,room TEXT NOT NULL,
     instance_id TEXT NOT NULL UNIQUE,equipped_at INTEGER NOT NULL,
-    PRIMARY KEY(account,room),FOREIGN KEY(instance_id,account) REFERENCES home_theme_inventory(id,account) ON DELETE CASCADE) STRICT;`);
+    PRIMARY KEY(account,room),FOREIGN KEY(instance_id,account) REFERENCES home_theme_inventory(id,account) ON DELETE CASCADE) STRICT;`;
+  transaction(()=>{
+    // r28's CHECK constrained receipts to coins. Rebuild *only* these three
+    // related tables, in one transaction, leaving FK enforcement on. Rename
+    // children as well, or SQLite would rebind them to the temporary parent.
+    const old=one("SELECT sql FROM sqlite_master WHERE type='table' AND name='home_theme_purchases'");
+    const migrate=old&&/CHECK\s*\(\s*currency\s*=\s*'coins'\s*\)/i.test(old.sql);
+    const tables=['home_theme_purchases','home_theme_inventory','home_theme_equipment'];
+    if(migrate){
+      db.exec('DROP INDEX IF EXISTS home_theme_inventory_owner');
+      for(const table of [...tables].reverse())db.exec(`ALTER TABLE ${table} RENAME TO ${table}_coins_v1`);
+    }
+    db.exec(schema);
+    if(migrate){
+      for(const table of tables){
+        db.exec(`INSERT INTO ${table} SELECT * FROM ${table}_coins_v1 ORDER BY rowid`);
+        if(one(`PRAGMA foreign_key_check(${table})`))throw Error('家装数据校验失败：'+table);
+      }
+      for(const table of [...tables].reverse())db.exec(`DROP TABLE ${table}_coins_v1`);
+    }
+    db.exec(`CREATE TABLE IF NOT EXISTS home_theme_renewals(
+      id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,instance_id TEXT NOT NULL,cost INTEGER NOT NULL CHECK(cost>0),
+      renewed_at INTEGER NOT NULL,expires_at INTEGER NOT NULL CHECK(expires_at>renewed_at),
+      UNIQUE(account,request_id),FOREIGN KEY(instance_id,account) REFERENCES home_theme_inventory(id,account) ON DELETE CASCADE
+    ) STRICT;`);
+  });
 
   function getHomeThemes(account,time=now()) {
     const copies=db.prepare('SELECT * FROM home_theme_inventory WHERE account=? ORDER BY purchased_at DESC,rowid DESC').all(account);
@@ -59,37 +85,94 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
   function receiptView(row) {
     return {id:row.id,requestId:row.request_id,themeId:row.theme_id,quantity:row.quantity,currency:row.currency,cost:row.cost,purchasedAt:row.purchased_at,expiresAt:row.expires_at};
   }
+  function checkCapacity(account,time,amount) {
+    const count=one('SELECT COUNT(*) AS count FROM home_theme_inventory WHERE account=? AND expires_at>?',account,time).count;
+    if(count+amount>RULES.maxOwned)fail(409,'HOME_THEME_CAPACITY','有效家装仓库已满');
+  }
+  function renew(account,body,profile,time) {
+    const key=requestId(body.requestId);
+    if(!body.requestId)fail(400,'INVALID_REQUEST_ID','请重新确认续期');
+    const duplicate=one('SELECT * FROM home_theme_renewals WHERE account=? AND request_id=?',account,key);
+    if(duplicate){
+      if(duplicate.instance_id!==body.instanceId)fail(409,'HOME_THEME_REQUEST_CONFLICT','续期编号已用于另一件家装');
+      return {profile,serverTime:time,receiptId:duplicate.id,replayed:true,message:'这笔续期已经完成'};
+    }
+    if(one('SELECT id FROM home_theme_purchases WHERE account=? AND request_id=?',account,key))
+      fail(409,'HOME_THEME_REQUEST_CONFLICT','这个编号已用于购买家装');
+    const copy=one('SELECT * FROM home_theme_inventory WHERE id=? AND account=?',body.instanceId,account);
+    if(!copy)fail(404,'HOME_THEME_NOT_OWNED','你还没有拥有这份家装');
+    const item=byId(copy.theme_id),cost=item?.renewPrice;
+    if(!cost||item.currency!=='coins')fail(409,'HOME_THEME_RENEW_UNAVAILABLE','这份家装暂不支持续期');
+    if(body.price!==cost||body.expiresAt!==copy.expires_at)fail(409,'HOME_THEME_QUOTE_CHANGED','有效期或价格有变化，请刷新仓库');
+    if(!Number.isSafeInteger(time)||time<copy.purchased_at)fail(409,'HOME_THEME_TIME_INVALID','服务器时间无效');
+    const expired=time>=copy.expires_at;
+    if(expired)checkCapacity(account,time,1);
+    const expiresAt=Math.max(copy.expires_at,time)+item.durationMs;
+    if(!Number.isSafeInteger(expiresAt))fail(409,'HOME_THEME_TIME_INVALID','续期时间超出范围');
+    if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');
+    // Reviving an expired copy must not silently replace a room's wallpaper.
+    if(expired)run('DELETE FROM home_theme_equipment WHERE account=? AND instance_id=?',account,copy.id);
+    const id=randomUUID();
+    run('INSERT INTO home_theme_renewals VALUES(?,?,?,?,?,?,?)',id,account,key,copy.id,cost,time,expiresAt);
+    run('UPDATE home_theme_inventory SET expires_at=? WHERE id=? AND account=?',expiresAt,copy.id,account);
+    profile.coins-=cost;persist(profile);
+    return {profile,receiptId:id,serverTime:time,message:item.name+'已续期 '+item.durationDays+' 天'};
+  }
   function homeThemeAction(account,body) {
     const action=body?.action;
-    if(!['buyTheme','equipTheme','unequipTheme'].includes(action))fail(400,'INVALID_HOME_ACTION','请选择家装操作');
-    fields(body,{buyTheme:['action','itemId','quantity','requestId'],equipTheme:['action','instanceId','room'],unequipTheme:['action','room']}[action]);
-    const item=action==='buyTheme'?byId(body.itemId):null;
+    if(!['buyTheme','equipTheme','unequipTheme','renewTheme'].includes(action))fail(400,'INVALID_HOME_ACTION','请选择家装操作');
+    const item=action==='buyTheme'?byId(body.itemId):null,premium=item?.currency==='crystals';
+    fields(body,{
+      buyTheme:['action','itemId','quantity','requestId',...(premium?['currency','price']:[])],
+      equipTheme:['action','instanceId','room'],unequipTheme:['action','room'],
+      renewTheme:['action','instanceId','requestId','price','expiresAt']
+    }[action]);
     if(action==='buyTheme'&&!item)fail(404,'HOME_THEME_NOT_FOUND','家装商品不存在');
-    const amount=action==='buyTheme'?quantity(body.quantity):0,key=action==='buyTheme'?requestId(body.requestId):null;
-    const room=action==='buyTheme'?null:roomId(body.room);
-    if(action==='equipTheme'&&(typeof body.instanceId!=='string'||body.instanceId.length>80))fail(400,'INVALID_THEME_INSTANCE','请选择自己拥有的家装');
+    const amount=action==='buyTheme'?quantity(body.quantity):0;
+    const rawKey=action==='buyTheme'?requestId(body.requestId):null,key=premium?rawKey.toLowerCase():rawKey;
+    const room=['buyTheme','renewTheme'].includes(action)?null:roomId(body.room);
+    if(premium&&(!purchaseBoxCrystalItem||amount!==1||!body.requestId))fail(400,'INVALID_PREMIUM_THEME','盒晶墙面每次只能购买一份，请重新确认');
+    if(['equipTheme','renewTheme'].includes(action)&&(typeof body.instanceId!=='string'||body.instanceId.length>80))fail(400,'INVALID_THEME_INSTANCE','请选择自己拥有的家装');
     return transaction(()=>{
       const profile=requireProfile(account),time=now();let purchaseReceipt,message;
+      if(action==='renewTheme')return renew(account,body,profile,time);
       if(action==='buyTheme') {
+        if(one('SELECT id FROM home_theme_renewals WHERE account=? AND request_id=?',account,key))
+          fail(409,'HOME_THEME_REQUEST_CONFLICT','这个编号已用于家装续期');
         const duplicate=one('SELECT * FROM home_theme_purchases WHERE account=? AND request_id=?',account,key);
         if(duplicate) {
           if(duplicate.theme_id!==item.id||duplicate.quantity!==amount)fail(409,'HOME_THEME_REQUEST_CONFLICT','这个购买编号已经用于另一笔购买');
-          return {profile,purchaseReceipt:receiptView(duplicate),receiptId:duplicate.id,serverTime:time,message:'这笔购买已经完成',replayed:true};
+          if(!premium)return {profile,purchaseReceipt:receiptView(duplicate),receiptId:duplicate.id,serverTime:time,message:'这笔购买已经完成',replayed:true};
         }
-        const count=one('SELECT COUNT(*) AS count FROM home_theme_inventory WHERE account=? AND expires_at>?',account,time).count;
-        if(count+amount>RULES.maxOwned)fail(409,'HOME_THEME_CAPACITY','有效家装仓库已满');
         const cost=item.price*amount;
-        if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');
         const expiresAt=time+item.durationMs;
         if(!Number.isSafeInteger(time)||time<0||!Number.isSafeInteger(expiresAt))fail(409,'HOME_THEME_TIME_INVALID','服务器时间无效');
-        const id=randomUUID();
-        run('INSERT INTO home_theme_purchases VALUES(?,?,?,?,?,?,?,?,?)',id,account,key,item.id,amount,item.currency,cost,time,expiresAt);
-        for(let i=0;i<amount;i++)run('INSERT INTO home_theme_inventory VALUES(?,?,?,?,?,?)',randomUUID(),account,id,item.id,time,expiresAt);
-        profile.coins-=cost;
+        const grant=id=>{
+          checkCapacity(account,time,amount);
+          run('INSERT INTO home_theme_purchases VALUES(?,?,?,?,?,?,?,?,?)',id,account,key,item.id,amount,item.currency,cost,time,expiresAt);
+          for(let i=0;i<amount;i++)run('INSERT INTO home_theme_inventory VALUES(?,?,?,?,?,?)',randomUUID(),account,id,item.id,time,expiresAt);
+        };
+        let id=randomUUID(),wallet;
+        if(premium){
+          // Share the mall payment ledger and its UUID namespace. The surrounding
+          // transaction also covers the stock grant, mission and profile write.
+          const paid=purchaseBoxCrystalItem(account,{requestId:key,itemId:item.id,currency:body.currency,price:body.price},{
+            resolveItem:()=>({...item,purchasable:true}),grantItem:(_profile,_item,receiptId)=>grant(receiptId)
+          });
+          id=paid.receipt.id;wallet=paid.boxCrystals;
+          if(paid.replayed){
+            if(!duplicate||duplicate.id!==id)fail(409,'HOME_THEME_REQUEST_CONFLICT','家装购买记录不匹配');
+            return {profile,purchaseReceipt:receiptView(duplicate),receiptId:id,boxCrystals:wallet,serverTime:time,message:'这笔购买已经完成',replayed:true};
+          }
+        }else{
+          if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');
+          grant(id);profile.coins-=cost;
+        }
         missionHooks?.homeThemePurchased?.(profile,{itemId:item.id,quantity:amount,receiptId:id});
         persist(profile);
         purchaseReceipt=receiptView(one('SELECT * FROM home_theme_purchases WHERE id=?',id));
         message=`购买了 ${amount} 份${item.name}，有效期 ${item.durationDays} 天`;
+        return {profile,purchaseReceipt,receiptId:id,...(wallet?{boxCrystals:wallet}:{}),serverTime:time,message};
       } else if(action==='equipTheme') {
         const copy=one('SELECT * FROM home_theme_inventory WHERE id=? AND account=?',body.instanceId,account);
         if(!copy)fail(404,'HOME_THEME_NOT_OWNED','你还没有拥有这份家装');
@@ -102,7 +185,7 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
       } else {
         run('DELETE FROM home_theme_equipment WHERE account=? AND room=?',account,room);persist(profile);message='已恢复默认房间装扮';
       }
-      return {profile,...(purchaseReceipt?{purchaseReceipt,receiptId:purchaseReceipt.id}:{}),serverTime:time,message};
+      return {profile,serverTime:time,message};
     });
   }
   return {getHomeThemes,homeThemeAction};

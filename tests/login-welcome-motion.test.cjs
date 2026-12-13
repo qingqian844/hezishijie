@@ -10,7 +10,11 @@ const legacy=path.join(__dirname,'../public/legacy');
 const read=file=>fs.readFileSync(path.join(legacy,file),'utf8');
 const html=read('login.html');
 const settle=()=>new Promise(setImmediate);
-const runtimeArt=JSON.parse(fs.readFileSync(path.join(__dirname,'../art-source/login-reference-v8/runtime-art.json'),'utf8'));
+// Pin the original v8 geometry without requiring the private art-source tree.
+const catalog={window:{}};
+vm.runInNewContext(read('local-login-welcome-art.js'),catalog);
+const runtimeArt=JSON.parse(JSON.stringify(catalog.window.BoxLoginWelcomeArt));
+assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(runtimeArt)).digest('hex'),'641fc7fabbef179ea5ea4e47b7b4fe6522713d0f3d9abb162d6e4f23f7c19acf');
 const imagePath=src=>path.join(legacy,String(src).split(/[?#]/)[0].replace(/^\/legacy\//,''));
 function imageSize(src){
   if(!src||!fs.existsSync(imagePath(src)))return {width:1,height:1};
@@ -140,9 +144,10 @@ function illustrationFixture(document){
   });
   stage.appendChild(banner);document.images.push(banner);return art;
 }
-function harness({reduced=false,hidden=false,assetState='ready',mobileHandled=false,withoutStage=false,adjustActors,adjustArt,realArt=false}={}){
+function harness({reduced=false,hidden=false,assetState='ready',mobileHandled=false,withoutStage=false,adjustActors,adjustArt,realArt=false,savedTheme}={}){
   const document=new Document(assetState);document.hidden=hidden;
   const root=new Events(),motion=new Events(),frames=new Map(),timers=new Map(),storage=new Map(),requests=[],loadings=[],routes=[],dialogs=[],createdImages=[];
+  if(savedTheme)storage.set('box-world-login-theme',savedTheme);
   let serial=0,now=0;
   motion.matches=reduced;
   const get=id=>document.getElementById(id);
@@ -160,6 +165,7 @@ function harness({reduced=false,hidden=false,assetState='ready',mobileHandled=fa
     document,Image,BoxLoginWelcomeArt:art,performance:{now:()=>now},matchMedia:()=>motion,
     requestAnimationFrame(fn){const id=++serial;frames.set(id,fn);return id;},cancelAnimationFrame(id){frames.delete(id);},
     setTimeout(fn,delay){const id=++serial;timers.set(id,{fn,due:now+delay});return id;},clearTimeout(id){timers.delete(id);},
+    BoxCaptcha:{createGate:()=>({warm:async()=>{},run:async()=>({proof:'local-fixture'}),reset(){}})},
     top:{location:{}},BoxMobile:{navigate(address){routes.push(address);return mobileHandled;}},BoxLoading:loading,
     BoxAPI:{request(endpoint,options){const row={endpoint,options};requests.push(row);return new Promise((resolve,reject)=>Object.assign(row,{resolve,reject}));}},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,String(value)),removeItem:key=>storage.delete(key)},
@@ -444,9 +450,9 @@ for(const mobileHandled of [false,true])test(`real authentication remains availa
   const e=harness({assetState:'pending',mobileHandled});e.execute('local-auth.js');await e.ready();operable(e);assert.equal(e.loadings.length,0);
   e.get('accountTxt').value='1012121';e.get('passwordTxt').value='fixture-only-credential';
   const first=e.get('loginContainer').fire('submit');await e.get('loginContainer').fire('submit');assert.equal(e.requests.length,1);assert.equal(e.loadings.length,0);assert.notEqual(e.get('loginWelcome').dataset.phase,'welcome');
-  assert.equal(e.requests[0].endpoint,'/api/login');assert.equal(e.requests[0].options.method,'POST');assert.deepEqual(JSON.parse(JSON.stringify(e.requests[0].options.body)),{account:'1012121',password:'fixture-only-credential'});
+  assert.equal(e.requests[0].endpoint,'/api/login');assert.equal(e.requests[0].options.method,'POST');assert.deepEqual(JSON.parse(JSON.stringify(e.requests[0].options.body)),{account:'1012121',password:'fixture-only-credential',captcha:{proof:'local-fixture'}});
   e.requests[0].reject(Object.assign(Error('fixture wrong password'),{code:'INVALID_PASSWORD'}));await first;assert.equal(e.loadings.length,0);operable(e);
-  const retry=e.get('loginContainer').fire('submit');assert.equal(e.requests.length,2);e.requests[1].resolve({profile:{account:'1012121'}});await retry;
+  const retry=e.get('loginContainer').fire('submit');await settle();assert.equal(e.requests.length,2);e.requests[1].resolve({profile:{account:'1012121'}});await retry;
   assert.equal(e.loadings.length,1);assert.equal(e.loadings[0].assets,e.root.BoxLoading.assetGroups.server);assert.equal(e.root.top.location.href,undefined);assert.deepEqual(e.routes,[]);
   await e.get('loginContainer').fire('submit');assert.equal(e.requests.length,2,'busy authenticated navigation must reject duplicate login');
   assert.equal(e.storage.get('box-world-remember-account'),'1012121');assert.equal(e.storage.has('box-world-profile'),false);assert.ok(![...e.storage.values()].includes('fixture-only-credential'));
@@ -565,10 +571,32 @@ test('actual kela and gourmand frame3 fists align both canvas grip corners throu
 
 test('the real seventeen-actor page authenticates while its fifteen PNGs are pending and preserves one lifecycle clock',async()=>{
   const e=harness({realArt:true,assetState:'pending'});e.execute('local-auth.js');await e.ready();assert.equal(e.get('loginWelcome').style.visibility,'hidden');operable(e);
-  e.get('accountTxt').value='1012121';e.get('passwordTxt').value='fixture-only-credential';const login=e.get('loginContainer').fire('submit');assert.equal(e.requests.length,1);assert.equal(e.requests[0].endpoint,'/api/login');assert.equal(e.frames.size,0);assert.equal(e.loadings.length,0);
+  e.get('accountTxt').value='1012121';e.get('passwordTxt').value='fixture-only-credential';const login=e.get('loginContainer').fire('submit');await settle();assert.equal(e.requests.length,1);assert.equal(e.requests[0].endpoint,'/api/login');assert.equal(e.frames.size,0);assert.equal(e.loadings.length,0);
   e.requests[0].reject(Object.assign(Error('fixture auth failure'),{code:'INVALID_PASSWORD'}));await login;operable(e);await e.assets();assert.equal(e.frames.size,1);e.frame(0);e.frame(600);const before=snapshot(e);
   e.document.hidden=true;await e.document.fire('visibilitychange');await e.advance(10000);assert.equal(snapshot(e),before);e.document.hidden=false;await e.document.fire('visibilitychange');e.frame(10600);assert.equal(snapshot(e),before);e.frame(10800);assert.notEqual(snapshot(e),before);
   const restored=snapshot(e);await e.root.fire('pagehide',{persisted:true});await e.root.fire('pageshow',{persisted:true});e.frame(20800);assert.equal(snapshot(e),restored);
   e.motion.matches=true;await e.motion.fire('change');finalWelcome(e);assert.equal(e.frames.size,0);await e.root.fire('pagehide',{persisted:false});assert.equal(e.controller.snapshot().status,'destroyed');assert.equal(e.frames.size,0);assert.equal(e.timers.size,0);
   for(const image of e.allImages()){assert.equal(image.count('load'),0);assert.equal(image.count('error'),0);}operable(e);
+});
+
+test('music week uses the same working form, remembers only the theme and pauses the plaza while hidden',async()=>{
+  const e=harness();await e.ready();
+  const form=e.get('loginContainer'),button=e.get('loginTheme'),a=e.get('accountTxt'),p=e.get('passwordTxt');
+  assert.equal(button.getAttribute('type'),'button');assert.equal(form.dataset.loginTheme,'plaza');
+  a.value='1012121';p.value='fixture';p.focus();e.frame(0);e.frame(100);const before=snapshot(e);
+  await button.click();assert.equal(e.get('musicWelcome').getAttribute('aria-hidden'),'true');
+  assert.equal(form.dataset.loginTheme,'music');assert.equal(e.storage.get('box-world-login-theme'),'music');
+  assert.deepEqual([...e.storage.values()],['music']);assert.equal(e.frames.size,0);
+  await e.root.fire('pagehide',{persisted:true});await e.root.fire('pageshow',{persisted:true});assert.equal(e.frames.size,0);
+  assert.equal(e.get('loginBtn').value,'开始');assert.equal(e.get('loginBtn').getAttribute('type'),'submit');operable(e);
+  await button.click();assert.equal(form.dataset.loginTheme,'plaza');assert.equal(e.frames.size,1);
+  assert.equal(e.document.activeElement,p);assert.equal(p.value,'fixture');assert.equal(a.value,'1012121');
+  assert.equal(snapshot(e),before);assert.equal(e.requests.length,0);e.controller.destroy();
+});
+test('saved theme can return to the plaza in reduced motion even if writing preferences is blocked',async()=>{
+  const e=harness({savedTheme:'music',reduced:true});await e.ready();
+  assert.equal(e.get('loginContainer').dataset.loginTheme,'music');assert.equal(e.frames.size,0);
+  e.root.localStorage.setItem=()=>{throw Error('unavailable');};
+  await e.get('loginTheme').click();assert.equal(e.get('loginContainer').dataset.loginTheme,'plaza');
+  finalWelcome(e);operable(e);e.controller.destroy();assert.equal(e.get('loginTheme').count('click'),0);
 });

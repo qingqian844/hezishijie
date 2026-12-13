@@ -296,6 +296,9 @@
       if(packet.type==='visit-revoked'){cancelSceneSync();joined=false;lastSent='';forgetSelfPose(true);clearPeers();publishCounts();}
       root.BoxSocial?.onRealtime?.(packet);root.dispatchEvent(new CustomEvent('box:social',{detail:packet}));return;
     }
+    if(packet.type==='quay-return'&&desired.scene==='dada'&&matchingRoom(packet)){
+      root.BoxVoyage?.returnToDock(packet.message);return;
+    }
     if(packet.type==='presence'){
       if(!packet.self||packet.self.account!==undefined&&String(packet.self.account)!==String(profile?.account)||!matchingRoom(packet.self))return;
       const players=(packet.players||[]).filter(p=>matchingRoom(p)),present=new Set(players.map(p=>String(p.account)));
@@ -312,6 +315,8 @@
     }
     if(!joined)return;
     if(packet.scene!==undefined&&!matchingRoom(packet))return;
+    if(['music-note','music-drop','music-result'].includes(packet.type)){root.BoxMusicWeek?.receive(packet);return;}
+    if(packet.type==='quay'){root.BoxVoyage?.receive(packet);return;}
     if(packet.type==='joined')ensurePeer(packet.player,packet.serverTime);
     else if(packet.type==='left')removePeer(packet.account);
     else if(packet.type==='move')movePeer(packet);
@@ -384,7 +389,11 @@
     publishCounts();
     const old=socket;socket=null;if(old){old.onmessage=null;old.onclose=null;old.onerror=null;old.close(1000,'Leaving');}clearPeers();bar?.remove();bar=null;
   }
-  const api={start,close,rejoin:join,flushMovement:sample,applyModerationStatus,ensureSceneProfile,get sceneEpoch(){return generation+':'+roomGeneration;},get moderation(){return moderationState?{account:moderationState.account,violations:moderationState.violations,mutedUntil:moderationState.mutedUntil,ipBanUntil:moderationState.ipBanUntil,serverTime:moderationState.serverTime}:null;},get room(){return {...desired};},get counts(){return {...countsState};},get ready(){return ready();},sendChat(text){if(!ready()){status(moderationBlocked?moderationNotice():'已断开，消息未发送');return false;}return send({type:'chat',text:String(text)});},action(kind,value){
+  const api={
+    playMusic(key){return ['1','ballRoom'].includes(desired.scene)&&send({type:'music-note',key});},
+    collectMusic(id){return desired.scene==='ballRoom'&&send({type:'music-collect',id});},
+    soundHorn(id){return desired.scene==='dada'&&Number.isSafeInteger(id)&&send({type:'dada-horn',id});},
+    start,close,rejoin:join,flushMovement:sample,applyModerationStatus,ensureSceneProfile,get sceneEpoch(){return generation+':'+roomGeneration;},get moderation(){return moderationState?{account:moderationState.account,violations:moderationState.violations,mutedUntil:moderationState.mutedUntil,ipBanUntil:moderationState.ipBanUntil,serverTime:moderationState.serverTime}:null;},get room(){return {...desired};},get counts(){return {...countsState};},get ready(){return ready();},sendChat(text){if(!ready()){status(moderationBlocked?moderationNotice():'已断开，消息未发送');return false;}return send({type:'chat',text:String(text)});},action(kind,value){
     if(kind==='dance'||kind==='greet'||kind==='sit')sample();
     if(kind==='dance'||kind==='greet')forgetSelfPose();
     if(kind==='sit'){

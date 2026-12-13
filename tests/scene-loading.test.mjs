@@ -17,7 +17,7 @@ function harness({ withLoader = true, busy = null, assets, blobFetch = false } =
   class Element {
     constructor(tag = 'div') {
       this.tagName = tag.toUpperCase(); this.children = []; this.parentNode = null;
-      this.attributes = {}; this.style = {}; this.dataset = {}; this.className = ''; this.textContent = '';
+      this.attributes = {}; this.style = { setProperty(name,value){ this[name]=value; } }; this.dataset = {}; this.className = ''; this.textContent = '';
       const self = this;
       this.classList = {
         add(...values) { self.className = [...new Set([...self.className.split(/\s+/).filter(Boolean), ...values])].join(' '); },

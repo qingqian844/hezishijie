@@ -45,7 +45,7 @@ function setup({catalog=catalogue}={}){
   }
   const body=new Element('body');body.isConnected=true;
   const document={body,readyState:'complete',activeElement:body,createElement:tag=>new Element(tag),querySelector:selector=>body.querySelector(selector)};
-  const context={document,console,performance:{now:()=>now},Date,encodeURIComponent,
+  const context={document,console,crypto:require('node:crypto').webcrypto,performance:{now:()=>now},Date,encodeURIComponent,
     setInterval(fn){const id=++timerId;intervals.set(id,fn);return id;},clearInterval(id){intervals.delete(id);},setTimeout(fn){const id=++timerId;timeouts.set(id,fn);return id;},clearTimeout(id){timeouts.delete(id);},
     addEventListener(type,fn){(listeners[type]??=[]).push(fn);},
     BoxScenes:{current:'farm',load(id){this.current=id;emit('box:scenechanged',{id});}},
@@ -106,9 +106,9 @@ test('elapsed display time requests confirmation and cannot grant a harvest befo
   const e=setup(),farm=makeFarm();farm.plots[0]={...farm.plots[0],cropId:'22000002',plantedAt:100000,readyAt:145000};await e.load(farm);
   e.get('[data-plot="0"]').click();assert.equal(label(e,'收获草莓'),undefined);e.tick(46000);await settle();
   assert.equal(e.get('.farm-growing-time').textContent,'正在确认成熟状态…');assert.equal(label(e,'收获草莓'),undefined);assert.equal(e.requests[2].url,'/api/farm');assert.equal(farm.produce['22000002'],undefined);
-  const mature={...farm,plots:farm.plots.map(plot=>plot.id===0?{...plot,ready:true,stage:2}:plot)};e.ack(e.requests[2],mature);await settle();assert.equal(label(e,'收获草莓').disabled,false);
+  const mature={...farm,plots:farm.plots.map(plot=>plot.id===0?{...plot,ready:true,stage:2,seedId:'22000002',growthRules:{yield:2,xp:2}}:plot)};e.ack(e.requests[2],mature);await settle();assert.equal(label(e,'收获草莓').disabled,false);
   label(e,'收获草莓').click();assert.equal(e.requests[3].options.body.action,'harvest');assert.equal(e.get('#farmModal')!==null,true);assert.equal(farm.produce['22000002'],undefined);
-  const harvested={...mature,produce:{'22000002':2},plots:mature.plots.map(plot=>plot.id===0?{...plot,cropId:null,ready:false,stage:0}:plot)};e.ack(e.requests[3],harvested);await settle();assert.equal(e.get('#farmModal'),null);e.api.showDrawer('produce');assert.equal(e.get('.farm-seed-count').textContent,'2');
+  const harvested={...mature,produce:{'22000002':2},plots:mature.plots.map(plot=>plot.id===0?{...plot,cropId:null,ready:false,stage:0}:plot)};e.ack(e.requests[3],harvested,{receiptId:'harvest-1',harvest:{cropId:'22000002',seedId:'22000002',quantity:2,xp:2}});await settle();assert.equal(e.get('#farmModal'),null);e.api.showDrawer('produce');assert.equal(e.get('.farm-seed-count').textContent,'2');
 });
 
 test('watering consumes only server resource state and disables repeat care for that crop',async()=>{
@@ -189,10 +189,11 @@ test('43-crop pagination reaches the actual research-only seed and atlas cell wi
 
 test('seed study waits for committed material consumption and server-ready collection',async()=>{
   const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm={...makeFarm(),magicCrystals:3,seeds:{'22000002':2},breeding:[],butterflies:[],tap:{leaking:true}};await e.load(farm);e.api.showStudy();
-  label(e,'开始培育种子').click();label(e,'开始培育种子').click();assert.equal(e.requests.length,3);assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'breed',recipeId:'study-potato'});assert.equal(farm.magicCrystals,3);
-  const job={id:'server-job-1',recipeId:'study-potato',resultId:'22000003',resultQuantity:2,readyAt:130000,ready:false},pending={...farm,magicCrystals:0,seeds:{'22000002':0},breeding:[job]};e.ack(e.requests[2],pending);await settle();assert.equal(label(e,'开始培育种子').disabled,true);assert.equal(label(e,'领取培育好的种子').disabled,true);assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：0');
+  label(e,'开始培育种子').click();label(e,'开始培育种子').click();assert.equal(e.requests.length,3);const {requestId}=e.requests[2].options.body,{pricingVersion,quoteHash,coinFee}=lifeCatalog().recipes.find(row=>row.id==='study-potato');
+  assert.match(requestId,/^[a-f0-9-]{36}$/);assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'breed',recipeId:'study-potato',pricingVersion,quoteHash,requestId});assert.equal(farm.magicCrystals,3);
+  const job={id:'f74e3096-d0d5-471d-8ba2-44dd952b9424',requestId,pricingVersion,quoteHash,coinFee,recipeId:'study-potato',resultId:'22000003',resultQuantity:2,readyAt:130000,ready:false},pending={...farm,magicCrystals:0,seeds:{'22000002':0},breeding:[job]};e.ack(e.requests[2],pending,{requestId,breeding:job,receiptId:'c482370a-72c9-4d7b-bd37-8bde42d3ff14',replayed:false,profile:{...e.profile,coins:e.profile.coins-coinFee}});await settle();assert.equal(e.profile.coins,2990);assert.equal(label(e,'开始培育种子').disabled,true);assert.equal(label(e,'领取培育好的种子').disabled,true);assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：0');
   e.tick(31000);await settle();assert.equal(e.requests[3].url,'/api/farm');assert.equal(label(e,'领取培育好的种子').disabled,true);assert.equal(pending.seeds['22000003'],undefined);
-  const ready={...pending,breeding:[{...job,ready:true}]};e.ack(e.requests[3],ready);await settle();label(e,'领取培育好的种子').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[4].options.body)),{action:'collectBreed',jobId:'server-job-1'});
+  const ready={...pending,breeding:[{...job,ready:true}]};e.ack(e.requests[3],ready);await settle();label(e,'领取培育好的种子').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[4].options.body)),{action:'collectBreed',jobId:job.id});
   e.ack(e.requests[4],{...ready,breeding:[],seeds:{'22000002':0,'22000003':2}});await settle();assert.equal(label(e,'领取培育好的种子'),undefined);e.api.showDrawer();e.get('[data-crop="22000003"]')?.click();assert.equal(e.get('.farm-magic-balance'),null);
 });
 
@@ -210,7 +211,7 @@ test('visiting releases the viewer butterfly to that real owner while summon and
 });
 
 test('failed study cannot consume client inventory and owner switches discard the open research dialog',async()=>{
-  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm={...makeFarm(),magicCrystals:3,seeds:{'22000002':2},breeding:[],tap:{leaking:true}};await e.load(farm);e.api.showStudy();label(e,'开始培育种子').click();e.requests[2].reject(Error('水晶不足'));await settle();assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：3');assert.equal(label(e,'开始培育种子').disabled,false);assert.equal(e.get('.farm-notice').textContent,'水晶不足');
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm={...makeFarm(),magicCrystals:3,seeds:{'22000002':2},breeding:[],tap:{leaking:true}};await e.load(farm);e.api.showStudy();label(e,'开始培育种子').click();e.requests[2].reject(Object.assign(Error('水晶不足'),{status:409}));await settle();assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：3');assert.equal(label(e,'开始培育种子').disabled,false);assert.equal(e.get('.farm-notice').textContent,'水晶不足');
   label(e,'开始培育种子').click();const oldWrite=e.requests[3];e.api.setOwner('REAL-FRIEND');await settle();assert.equal(e.get('#farmModal'),null);assert.equal(e.get('.farm-features'),null);
   assert.equal(e.requests.length,4);e.ack(oldWrite,{...farm,magicCrystals:0,seeds:{'22000002':0},breeding:[{id:'old-job'}]});await settle();assert.equal(e.requests[4].url,'/api/farm?owner=REAL-FRIEND');assert.equal(e.get('.farm-features'),null);
   const visited={...makeFarm(),owner:{account:'REAL-FRIEND',name:'新主人'},tap:{leaking:true}};e.ack(e.requests[4],visited,{readOnly:true});await settle();assert.equal(e.get('.farm-owner').textContent,'新主人的农场');assert.equal(label(e,'关闭漏水水龙头').disabled,false);assert.equal(e.get('#farmModal'),null);

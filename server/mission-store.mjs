@@ -335,7 +335,10 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       const available=one("SELECT name FROM sqlite_master WHERE type='table' AND name='home_theme_purchases'");
       const purchase=available&&one('SELECT * FROM home_theme_purchases WHERE id=? AND account=?',purchaseId,profile.account);
       const copies=purchase&&one('SELECT COUNT(*) AS count FROM home_theme_inventory WHERE purchase_id=? AND account=? AND theme_id=?',purchaseId,profile.account,payload.itemId);
-      if(!positive(payload.quantity)||!purchase||purchase.theme_id!==payload.itemId||purchase.quantity!==payload.quantity||purchase.currency!=='coins'||purchase.cost<=0||copies?.count!==payload.quantity)fail(400,'MISSION_EVIDENCE','家装购买回执无效');
+      const paid=purchase?.currency==='coins'||(purchase?.currency==='crystals'&&purchase.quantity===1&&
+        one('SELECT id FROM box_crystal_shop_receipts WHERE id=? AND account=? AND item_id=? AND crystals_spent=?',
+          purchaseId,profile.account,payload.itemId,purchase.cost));
+      if(!positive(payload.quantity)||!purchase||purchase.theme_id!==payload.itemId||purchase.quantity!==payload.quantity||!paid||purchase.cost<=0||copies?.count!==payload.quantity)fail(400,'MISSION_EVIDENCE','家装购买回执无效');
       event='app_furnitureShop_1';receipt='home-theme:'+purchaseId;
     }else if(kind==='gameSettled'){
       if(typeof payload.gameId!=='string'||payload.completed!==true||!Number.isSafeInteger(payload.score)||payload.score<0)fail(400,'MISSION_EVIDENCE','游戏结算记录无效');

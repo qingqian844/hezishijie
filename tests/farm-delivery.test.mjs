@@ -186,8 +186,10 @@ test('pre-update strawberry plant retains its forty-five-second care snapshot wh
 test('new strawberry snapshot uses observed nine produce and three XP without adding forecast or care bonuses',async t=>{
   const x=await fixture(t),a=x.user();x.store.farmAction(a,{action:'buy',cropId:strawberry});let r=x.store.farmAction(a,{action:'sow',cropId:strawberry,plot:0});
   const rules=r.farm.plots[0].growthRules;assert.deepEqual([rules.version,rules.yield,rules.xp,rules.careYieldBonus,rules.careWaterYieldBonus,rules.careSunYieldBonus],[3,9,3,0,0,0]);
-  x.store.farmAction(a,{action:'water',plot:0});r=x.store.farmAction(a,{action:'sun',plot:0});assert.equal(r.farm.plots[0].readyAt,x.now()+378000);assert.equal(r.farm.magicCrystals,2);
-  x.reopen();x.advance(378000);r=x.store.farmAction(a,{action:'harvest',plot:0});assert.deepEqual(r.harvest,{cropId:strawberry,quantity:9,xp:3});assert.equal(r.farm.produce[strawberry],9);assert.equal(r.farm.xp,3);
+  // The current balance table gives new strawberry crops 4% per care event (9 min × .92).
+  assert.equal(rules.careReduction,0.04);
+  x.store.farmAction(a,{action:'water',plot:0});r=x.store.farmAction(a,{action:'sun',plot:0});assert.equal(r.farm.plots[0].readyAt,x.now()+496800);assert.equal(r.farm.magicCrystals,2);
+  x.reopen();x.advance(496800);r=x.store.farmAction(a,{action:'harvest',plot:0});assert.deepEqual(r.harvest,{cropId:strawberry,quantity:9,xp:3});assert.equal(r.farm.produce[strawberry],9);assert.equal(r.farm.xp,3);
 });
 
 test('existing nine-minute strawberry snapshot keeps its earlier two-produce five-XP rules across restart',async t=>{

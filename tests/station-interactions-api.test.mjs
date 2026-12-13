@@ -6,6 +6,7 @@ import {mkdirSync, mkdtempSync, rmSync} from 'node:fs';
 import {join, resolve, sep} from 'node:path';
 import {WebSocket} from 'ws';
 import {createGameServer} from '../server/index.mjs';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {MISSIONS, CITIZEN_LEVEL_XP} from '../server/mission-catalog.mjs';
 import {STATION_INTERACTION_RULES as RULES, STATION_INTERACTION_TARGETS as TARGETS} from '../server/station-interaction-store.mjs';
 
@@ -25,9 +26,9 @@ async function fixture(t) {
   const directory = mkdtempSync(join(root, 'station-interactions-api-'));
   const dataFile = join(directory, 'world.sqlite');
   let game, origin, time = Date.UTC(2026, 9, 9, 6);
-  const sockets = [];
+  const sockets = [], challenge = fixtureChallenge();
   async function start() {
-    game = await createGameServer({dataFile, now: () => time, moderation: false, secureCookies: false,
+    game = await createGameServer({dataFile, captchaVerifier: challenge, now: () => time, moderation: false, secureCookies: false,
       apiOptions: {rateLimits: false, trustProxy: false, now: () => time}});
     await game.listen(0, '127.0.0.1');
     origin = 'http://127.0.0.1:' + game.server.address().port;
@@ -143,7 +144,7 @@ async function fixture(t) {
   }
   async function close() {for (const ws of sockets) if (ws.readyState !== WebSocket.CLOSED) ws.terminate(); game.server.closeAllConnections(); await game.close();}
   t.after(async () => {await close(); const target = resolve(directory); assert.ok(target.startsWith(root + sep)); assert.ok(target.split(sep).at(-1).startsWith('station-interactions-api-')); rmSync(target, {recursive: true, force: true});});
-  return {get game() {return game;}, get time() {return time;}, get origin() {return origin;}, user, request, body, act, state, profile, place, patch,
+  return {get game() {return game;}, get time() {return time;}, challenge, get origin() {return origin;}, user, request, body, act, state, profile, place, patch,
     row, rows, inspect, connect, arrive, prerequisites, accept, missions, missionAct,
     advance: ms => time += ms, async restart() {await close(); await start();}};
 }
@@ -387,7 +388,7 @@ test('forged WS and mission-event packets cannot mint station materials or advan
 test('real two-Cookie guest-home to station join, saved movement, commit and nonce replay emit no premature WS account-profile', async t => {
   const x = await fixture(t);
   async function register(name) {
-    const response = await x.request(null, '/api/register', {body: {name, password: randomUUID() + randomUUID()}});
+    const response = await x.request(null, '/api/register', {body: {name, password: randomUUID() + randomUUID(), captcha: x.challenge.issue(x.time)}});
     assert.equal(response.status, 201, JSON.stringify(response.body));
     const cookie = response.headers.get('set-cookie')?.split(';')[0];
     assert.ok(cookie?.startsWith('box_session='), 'real registration issues a host-only authenticated Cookie');

@@ -98,12 +98,12 @@ test('mouseenter then NEWS click pins the already open menu; a second click clos
   for (const callback of x.documentListeners.get('pointerdown')) callback({target:x.document.body});
   assert.equal(x.api.menuVisible, false); assert.equal(x.api.visible, false);
 });
-test('book delegates to the existing archive; castle explains the unknown original source', () => {
+test('book delegates to the existing archive; castle now opens the six stories without modifying a save', () => {
   const x = setup(), before = JSON.stringify(x.profile); x.api.toggleMenu(); x.button('往期盒报').click();
   assert.deepEqual(x.counts, {closes:1, stops:1, archives:1}); assert.equal(x.api.visible, false); assert.equal(x.api.menuVisible, false);
-  x.api.toggleMenu(); x.button('城堡入口说明').click();
-  assert.equal(x.api.visible, true); assert.equal(x.get('#cinemaLayer').dataset.mode, 'source');
-  assert.match(x.get('.cinema-source-copy').textContent, /用途尚未确认/); assert.equal(x.all('.cinema-shot').length, 0);
+  x.api.toggleMenu(); x.button('盒子电影院').click();
+  assert.equal(x.api.visible, true); assert.equal(x.get('#cinemaLayer').dataset.mode, 'gallery');
+  assert.equal(x.all('.cinema-story-card').length,6); assert.equal(x.all('.cinema-shot').length, 0);
   assert.equal(JSON.stringify(x.profile), before); x.button('返回游戏').click(); assert.equal(x.api.visible, false);
 });
 test('closePanels and stop self-close callbacks finish before the film DOM is created', () => {
@@ -191,4 +191,42 @@ test('frozen picture and menu bytes match their provenance and preserve the inte
   assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(base, menu.runtimeFile))).digest('hex'), menu.runtimeSha256);
   const css = fs.readFileSync(path.join(__dirname, '../public/legacy/local-cinema.css'), 'utf8');
   assert.match(css, /#topBar #openNews > \.panel\{display:none!important\}/); assert.match(css, /width:640px!important;height:448px!important/);
+});
+
+test('story library only plays six local reels; the night reel follows its four cues and returns to the shelf',()=>{
+ const x=setup(),before=JSON.stringify(x.profile);
+ assert.equal(x.api.story('../not-film'),false);assert.equal(x.api.story('__proto__'),false);
+ assert.equal(x.api.gallery(),true);
+ const base=path.join(__dirname,'../public/legacy/cinema/stories');
+ const create=x.document.createElement;
+ x.document.createElement=tag=>Object.assign(create(tag),tag==='video'?{play(){return Promise.resolve()},pause(){}}:{});
+ for(const item of x.all('.cinema-poster')){
+   assert.match(item.src,/^\/legacy\/cinema\/stories\/[a-z]+-v1\.jpg$/);
+   assert.ok(fs.statSync(path.join(base,path.basename(item.src))).size>1000);
+   assert.ok(fs.statSync(path.join(base,path.basename(item.src).replace('.jpg','.mp4'))).size>50000);
+ }
+ x.button('嘎嘎夜访').click();
+ const film=x.get('.cinema-recording');assert.match(film.src,/night-v1.mp4/);assert.ok(film.muted);
+ for(const [time,re] of [[0,/钢琴/],[4,/走喽/],[7,/^$/],[11,/好多天/],[16,/歇一会/],[19,/^$/]]){
+   film.error=null;film.currentTime=time;film.fire('timeupdate');assert.match(x.get('.cinema-story-sub').textContent,re);
+ }
+ film.fire('ended');assert.equal(x.all('.cinema-story-card').length,6);
+ x.button('返回游戏').click();assert.equal(x.api.visible,false);assert.equal(before,JSON.stringify(x.profile));
+});
+test('skipping, stale playback events and scene changes cannot replace a new order or mission',()=>{
+ const x=setup(),owner=x.document.body;
+ assert.equal(x.api.story('straw',owner),true);
+ const stale=x.get('.cinema-recording');
+ assert.equal(x.api.story('applause',owner),false);
+ x.button('跳过剧情').click();assert.equal(x.api.visible,false);
+ assert.equal(x.api.story('applause',owner),true);
+ stale.fire('ended');stale.fire('error');
+ assert.match(x.get('.cinema-recording').src,/applause/);
+ assert.equal(x.api.dismissStory(x.news),false);
+ assert.equal(x.api.dismissStory(owner),true);
+ assert.ok(x.api.story('cake',owner));x.emit('box:scenechanged',{id:'1'});assert.equal(x.api.visible,false);
+ assert.equal(x.api.story('cotton',{isConnected:false}),false);
+ assert.ok(x.api.story('cotton',owner));x.get('.cinema-recording').fire('error');
+ assert.match(x.get('.cinema-story-sub').textContent,/跳过/);
+ x.button('跳过剧情').click();assert.equal(x.api.visible,false);
 });

@@ -20,6 +20,22 @@
       return {actor,sheet,width,left,ground,height,scale,valid,side,distance,start,travel,end:start+travel,holder:actor.dataset.holder==='true',sprite:actor.querySelector('.welcome-sprite'),col:0,x:side*distance};
     });
     const banner=stage.querySelector('.welcome-banner'),replay=document.getElementById('loginWelcomeReplay');
+    const themeButton=document.getElementById('loginTheme'),form=document.getElementById('loginContainer');
+    const themeKey='box-world-login-theme';
+    let music=false;
+    function applyTheme(){
+      if(!themeButton||!form)return;
+      form.dataset.loginTheme=music?'music':'plaza';
+      const submit=document.getElementById('loginBtn'),title=form.querySelector('.login-welcome-title');
+      if(submit)submit.value=music?'开始':'';
+      if(title)title.textContent=music?'盒子世界 · 欢乐音乐周':'欢迎回家';
+      themeButton.textContent=music?'切换到欢迎回家':'切换到欢乐音乐周';
+      if(music)cancel();else resume();
+    }
+    function switchTheme(){
+      music=!music;applyTheme();
+      try{window.localStorage.setItem(themeKey,music?'music':'plaza');}catch{}
+    }
     const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const raiseAt=Math.max(0,...members.map(member=>member.end))+350,raiseDuration=900,duration=raiseAt+raiseDuration;
     const assets=new Map(),assetRetryDelays=[500,1500];
@@ -68,12 +84,12 @@
     }
     function cancel(){if(raf)window.cancelAnimationFrame(raf);raf=0;last=null;}
     function tick(timestamp){
-      raf=0;if(destroyed||suspended||document.hidden)return;
+      raf=0;if(destroyed||suspended||music||document.hidden)return;
       if(last!==null)elapsed=Math.min(duration,elapsed+Math.max(0,timestamp-last));
       last=last===null?timestamp:Math.max(last,timestamp);render(elapsed);
       if(elapsed<duration)raf=window.requestAnimationFrame(tick);else last=null;
     }
-    function resume(){if(ready&&!destroyed&&!fallback&&!suspended&&!document.hidden&&!raf&&elapsed<duration)raf=window.requestAnimationFrame(tick);}
+    function resume(){if(ready&&!music&&!destroyed&&!fallback&&!suspended&&!document.hidden&&!raf&&elapsed<duration)raf=window.requestAnimationFrame(tick);}
     function clearAssetTimer(){if(assetTimer)window.clearTimeout(assetTimer);assetTimer=0;}
     function clearAssetListeners(asset){if(asset.handlers){asset.image.removeEventListener('load',asset.handlers.load);asset.image.removeEventListener('error',asset.handlers.error);delete asset.handlers;}}
     function clearAssetRetry(asset){if(asset.retryTimer)window.clearTimeout(asset.retryTimer);asset.retryTimer=0;}
@@ -145,9 +161,14 @@
     function destroy(){
       if(destroyed)return;destroyed=true;cancel();clearAssets();
       document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',pageShow);
+      themeButton?.removeEventListener('click',switchTheme);
       motion?.removeEventListener?.('change',preference);replay?.removeEventListener('click',restart);
     }
     document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',hide);window.addEventListener('pageshow',pageShow);
+    if(themeButton&&form){
+      try{music=window.localStorage.getItem(themeKey)==='music';}catch{}
+      applyTheme();themeButton.addEventListener('click',switchTheme);
+    }
     motion?.addEventListener?.('change',preference);replay?.addEventListener('click',restart);replayState();restart();
     return {replay:restart,destroy,snapshot(){return {elapsed,duration,raiseAt,status:destroyed?'destroyed':fallback?'fallback':!ready?'loading':elapsed===duration?'complete':'running',phase:stage.dataset.phase,members:members.map(member=>{
       const frame=member.sheet?.frames?.[member.col],hand=frame?.hand;

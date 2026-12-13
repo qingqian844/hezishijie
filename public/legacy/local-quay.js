@@ -1,4 +1,4 @@
-/* NW core.js: equipped lifebuoy boarding and the Dada's 120-second voyage.
+/* NW standalone 120-second fallback. Online play follows the station's Dada fleet.
  * Scene/profile persistence continues through BoxScenes and the online room. */
 (() => {
   'use strict';
@@ -21,13 +21,13 @@
     button.onclick=event=>{event?.preventDefault?.();event?.stopPropagation?.();arrive(owner);};
     container.appendChild(button);recovery=button;
   }
-  function arrive(owner){
+  function arrive(owner,target=owner?.destination||'beach'){
     if(!current(owner)||owner.arriving)return false;
-    clearTimeout(timer);timer=0;clearRecovery();owner.arriving=true;
+    clearTimeout(timer);timer=0;clearRecovery();owner.arriving=true;owner.destination=target;
     // load() only acknowledges that preparation started. Keep the expired
     // voyage until the real scene commit, including image retry/cancellation.
     let pending;
-    try{pending=window.BoxScenes?.navigate?window.BoxScenes.navigate('beach'):window.BoxScenes?.load('beach');}
+    try{pending=window.BoxScenes?.navigate?window.BoxScenes.navigate(target,{beforeCommit:()=>current(owner)}):window.BoxScenes?.load(target);}
     catch{pending=false;}
     const settled=()=>{
       if(voyage!==owner)return;
@@ -48,13 +48,16 @@
   function sceneChanged(){
     cancel();const value=context();
     if(hidden||value.scene!=='dada'||!value.account||!Number.isInteger(value.server))return;
-    voyage={...value,arrivesAt:now()+duration};tick(voyage);
+    voyage={...value,arrivesAt:now()+duration};
+    if(!window.BoxVoyage)tick(voyage);
   }
   function board(){
     const value=context();
     if(hidden||value.scene!=='matou'||!value.account||window.BoxTravel?.active)return false;
+    if(window.BoxVoyage&&!window.BoxVoyage.canBoard())return false;
     const p=profile(),hat=String(p?.outfit?.hat||p?.hat||'default');
     if(!['swim','10040'].includes(hat)){
+      if(window.BoxVoyage){window.BoxVoyage.rent('swim');return false;}
       window.swal?.({title:'系统提示',text:'戴上救生圈才能乘坐哒哒号哦，请先领取救生圈！',button:'确定'});
       return false;
     }
@@ -66,5 +69,8 @@
   window.addEventListener('box:logout',cancel);
   window.addEventListener('pagehide',()=>{hidden=true;cancel();});
   window.addEventListener('pageshow',event=>{if(event.persisted){hidden=false;sceneChanged();}});
-  window.BoxQuay={board,get active(){return !!voyage;},get remainingMs(){return voyage?Math.max(0,voyage.arrivesAt-now()):0;}};
+  window.BoxQuay={board,land(destination){
+    if(!voyage||recovery||!['beach','matou'].includes(destination))return false;
+    return arrive(voyage,destination);
+  },get active(){return !!voyage;},get remainingMs(){return voyage?(window.BoxVoyage?.remainingMs??Math.max(0,voyage.arrivesAt-now())):0;}};
 })();

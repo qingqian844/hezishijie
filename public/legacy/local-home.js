@@ -46,7 +46,7 @@
     ['14336','绿叶子',5,'coins','decoration',''],['14334','苹果',10,'coins','decoration',''],
     ['14333','粉红楼梯',200,'coins','decoration','这件会员商品暂未出售，可以先看看。'],
     ['preview-egg','煎蛋形装饰',80,'coins','decoration','这件商品暂未上架，可以先看看。'],
-    // Descriptive preview name; the recording does not establish its SKU or expiry contract.
+    // Older servers without a music-week catalog only support the historic preview.
     ['preview-off-keyboard','白色键盘家具',191,'crystals','sale','这件商品暂未上架，可以先看看。',null,0,{imagePath:'/legacy/life/episode2/shop-off-keyboard-preview-v1.png',previewDurationLabel:'有效期30天',discountLabel:'8折'}]
   ].map((row,index)=>Object.freeze({id:row[0],name:row[1],price:row[2],currency:row[3],category:row[4],previewReason:row[5],kind:'furniture',artIndex:row[7]??index%10,atlas:index<10?'lights':'decoration',...(row[6]?{artPath:row[6]}:{}),...row[8]})));
   const SOURCE_BY_ID=new Map(SHOP_SOURCE.map(row=>[row.id,row]));
@@ -64,6 +64,7 @@
   let giftMessage='',giftAccount='',giftNotice='',giftSuccess=false;
   let giftFriends=[],giftFriendsLoaded=false,giftFriendsLoading=false,giftFriendsError='',giftFriendPage=0;
   const themeBuyTickets=new Map();
+  const themeCatalog=new Map([['local-summer-starry','coins'],['local-spring','coins'],['local-ocean','coins'],['local-paradise','crystals']]);
   let applyingHomeProfile=false,profileRefreshQueued=false,inventoryChangedWhileBusy=false;
   function inventorySignature(profile){
     if(!profile?.account)return null;
@@ -93,7 +94,8 @@
   function sprite(item,className,context='warehouse'){
     if(item?.kind==='theme'||item?.kind==='theme-instance'){
       const image=make('img','home-theme-image '+(className||''));image.alt='';image.draggable=false;
-      if(/^\/(?:legacy|map)\/[a-zA-Z0-9/_\-.]+\.(?:png|jpg|webp)$/.test(String(item.image||'')))image.src=item.image;
+      if(/^\/(?:legacy|map)\/[a-zA-Z0-9/_\-.]+\.(?:png|jpg|webp)$/.test(String(item.image||''))||
+         /^\/legacy\/UI\/music-week\/(?:paradise|spring|ocean)\.svg$/.test(String(item.image||'')))image.src=item.image;
       return image;
     }
     const individual=FURNITURE_IMAGES[String(item?.id)];
@@ -165,7 +167,7 @@
     if(catalog.length)return catalog;
     if(!catalogPromise)catalogPromise=root.BoxAPI.request('/api/life/catalog').then(data=>{
       catalog=(Array.isArray(data.furniture)?data.furniture:[]).filter(row=>ART_IDS.includes(String(row.id))).map(row=>({...row,id:String(row.id)}));
-      themes=(Array.isArray(data.themes)?data.themes:[]).filter(row=>row.id==='local-summer-starry'&&row.currency==='coins'&&typeof row.image==='string'&&Number.isSafeInteger(row.price)&&row.price>=0&&row.durationDays>0).map(row=>({...row,kind:'theme'}));
+      themes=(Array.isArray(data.themes)?data.themes:[]).filter(row=>themeCatalog.has(row.id)&&themeCatalog.get(row.id)===row.currency&&typeof row.image==='string'&&Number.isSafeInteger(row.price)&&row.price>=0&&row.durationDays>0).map(row=>({...row,kind:'theme'}));
       if(!catalog.length)throw Error('家具目录暂时没有载入，请重试');return catalog;
     }).catch(error=>{catalogPromise=null;throw error;});
     return catalogPromise;
@@ -189,10 +191,13 @@
   async function homeAction(body,success){
     if(busy)return false;
     const actionOwner=ownerAccount,actionScene=sceneVersion;
+    const wallet=body.currency==='crystals'?root.BoxCrystals:null,scope=wallet?.capture?.();
+    wallet?.setOperationPending?.(body.requestId,scope,true);
     refreshVersion++;
     setBusy(true);status('正在保存……');
     try{
       const data=await root.BoxAPI.request('/api/home/action',{method:'POST',body});
+      if(data.boxCrystals)wallet?.accept?.(data,scope);
       refreshVersion++;
       if(actionOwner!==ownerAccount||actionScene!==sceneVersion){
         if(isInside()||panel)await refresh();
@@ -210,7 +215,10 @@
       }
       return false;
     }
-    finally{setBusy(false);if(panel)renderWarehouse();renderFurnitureControls();}
+    finally{
+      wallet?.setOperationPending?.(body.requestId,scope,false);
+      setBusy(false);if(panel)renderWarehouse();renderFurnitureControls();
+    }
   }
   function mountWarehouse(){
     if(layer)return;
@@ -254,39 +262,61 @@
   function pageControl(className,label,fn){const button=control(className,'',fn);button.setAttribute('aria-label',label);button.title=label;return button;}
   async function buyTheme(item){
     if(busy||!ownedByMe())return;
-    if(!themeBuyTickets.has(item.id))themeBuyTickets.set(item.id,root.crypto?.randomUUID?.());
-    const requestId=themeBuyTickets.get(item.id),body={action:'buyTheme',itemId:item.id,quantity:1};if(requestId)body.requestId=requestId;
-    const success=await homeAction(body,'买到了 '+item.name+'，可以到家具页的墙面类别查看有效期和使用。');if(success)themeBuyTickets.delete(item.id);return success;
+    const renewing=item.kind==='theme-instance',ticket=ownerAccount+':'+(renewing?item.instanceId+':'+item.expiresAt:item.id);
+    if(!themeBuyTickets.has(ticket)){
+      try{themeBuyTickets.set(ticket,root.crypto?.randomUUID?.()||root.BoxCrystals?.uuid?.());}
+      catch(error){status(error.message,'error');return false;}
+    }
+    const requestId=themeBuyTickets.get(ticket);
+    if(!requestId&&(renewing||item.currency==='crystals')){status('请通过安全连接打开游戏后重试。','error');return false;}
+    const body=renewing?{action:'renewTheme',instanceId:item.instanceId,price:item.renewPrice,expiresAt:item.expiresAt}:
+      {action:'buyTheme',itemId:item.id,quantity:1};
+    if(requestId)body.requestId=requestId;
+    if(item.currency==='crystals'){body.currency='crystals';body.price=item.price;}
+    const success=await homeAction(body,renewing?item.name+'续期成功，增加 '+item.durationDays+' 天。':'买到了 '+item.name+'，可以到家具页的墙面类别查看有效期和使用。');
+    if(success)themeBuyTickets.delete(ticket);return success;
   }
   function openPurchase(item){
     if(busy||!ownedByMe())return;dismissNotice();closePurchase();
     purchaseLayer=make('section','home-purchase-layer');purchaseLayer.id='homePurchaseLayer';purchaseLayer.addEventListener('click',stopEvent);purchaseLayer.addEventListener('pointerdown',stopEvent);
-    purchasePanel=make('form','home-purchase-panel');purchasePanel.setAttribute('role','dialog');purchasePanel.setAttribute('aria-label','购物确认');purchasePanel.tabIndex=-1;
-    if(item.id==='preview-off-keyboard')purchasePanel.classList.add('home-purchase-off-preview');
+    const renewing=item.kind==='theme-instance';
+    purchasePanel=make('form','home-purchase-panel');purchasePanel.setAttribute('role','dialog');purchasePanel.setAttribute('aria-label',renewing?'续期确认':'购物确认');purchasePanel.tabIndex=-1;
+    if(renewing)purchasePanel.classList.add('home-renew-panel');
+    if(item.id==='preview-off-keyboard'||item.id==='local-paradise')purchasePanel.classList.add('home-purchase-off-preview');
     const currentPanel=purchasePanel;
     const reason=purchaseReason(item);
-    purchasePanel.addEventListener('submit',async event=>{event.preventDefault();if(busy||reason||!ownedByMe())return;const success=item.kind==='theme'?await buyTheme(item):await homeAction({action:'buy',itemId:item.id,quantity:1},'买到了 '+item.name+'，已放入家具仓库。');if(purchasePanel!==currentPanel)return;if(success)closePurchase();else{const row=purchasePanel.querySelector('.home-purchase-status');row.textContent=notice;row.setAttribute('role','alert');}});
+    purchasePanel.addEventListener('submit',async event=>{event.preventDefault();if(busy||reason||!ownedByMe())return;const success=renewing||item.kind==='theme'?await buyTheme(item):await homeAction({action:'buy',itemId:item.id,quantity:1},'买到了 '+item.name+'，已放入家具仓库。');if(purchasePanel!==currentPanel)return;if(success)closePurchase();else{const row=purchasePanel.querySelector('.home-purchase-status');row.textContent=notice;row.setAttribute('role','alert');}});
     const image=sprite(item,'home-purchase-image','purchase');
-    purchasePanel.append(make('h2','home-purchase-title','购物'),image,make('strong','home-purchase-name',item.name),make('span','home-purchase-duration',durationLabel(item)),make('span','home-purchase-price',priceLabel(item)),make('span','home-purchase-quantity','数量：1'));
-    if(item.id==='preview-off-keyboard'){
+    purchasePanel.append(make('h2','home-purchase-title',renewing?'续期':'购物'),image,make('strong','home-purchase-name',item.name),
+      make('span','home-purchase-duration',renewing?'续期：'+item.durationDays+' 天':durationLabel(item)),
+      make('span','home-purchase-price',renewing?item.renewPrice+' 盒币':priceLabel(item)),
+      make('span','home-purchase-quantity',renewing?'确定要续期吗？':'数量：1'));
+    if(item.id==='preview-off-keyboard'||item.id==='local-paradise'){
       const currency=make('span','home-purchase-off-currency'),icon=make('span','home-shop-price-icon home-shop-price-crystals');
       currency.setAttribute('aria-hidden','true');currency.append(icon);purchasePanel.append(currency);
     }
-    const buy=make('button','home-purchase-buy','购买');buy.type='submit';buy.disabled=!!reason;buy.title=reason;
+    const buy=make('button','home-purchase-buy',renewing?'确定':'购买');buy.type='submit';buy.disabled=!!reason;buy.title=reason;
     const help=make('div','home-purchase-status',reason);help.setAttribute('role','status');purchasePanel.append(buy,control('home-purchase-cancel','取消',closePurchase),help);
     purchaseLayer.append(purchasePanel);$('#mapContainer')?.append(purchaseLayer);layer?.setAttribute('aria-hidden','true');purchasePanel.focus({preventScroll:true});
   }
   function priceLabel(item){return number(item.price)+' '+(item.currency==='crystals'?'盒晶':'盒币');}
   function purchaseReason(item){
     if(item.previewReason)return item.previewReason;
+    if(item.kind==='theme'||item.kind==='theme-instance'){
+      if(item.kind==='theme-instance'&&!(item.renewPrice>0))return '这份家装暂不支持续期。';
+      if(item.currency==='crystals'&&!root.BoxCrystals)return '盒晶钱包暂时不可用。';
+      return '';
+    }
     if(item.currency&&item.currency!=='coins')return '这件商品暂未出售。';
-    if(item.kind==='theme')return '';
     const verified=itemById(item.id);
     if(!verified||(verified.currency!==undefined&&verified.currency!=='coins')||!Number.isSafeInteger(verified.price)||verified.price!==item.price)return '商品暂未上架，可以先看看。';
     return '';
   }
   function shopItems(){
-    const sourceItems=SHOP_SOURCE.map(item=>({...item}));
+    const music=themes.find(row=>row.id==='local-paradise');
+    const sourceItems=SHOP_SOURCE.filter(item=>!music||item.id!=='preview-off-keyboard').map(item=>({...item}));
+    if(music&&shopFilter==='sale')return [music,...sourceItems.filter(item=>item.category==='sale')];
+    if(music&&shopFilter==='wallpaper')return ['local-paradise','local-spring','local-summer-starry','local-ocean'].map(id=>themes.find(row=>row.id===id)).filter(Boolean);
     const existing=catalog.filter(item=>!SOURCE_BY_ID.has(item.id)).map(item=>({...item,kind:'furniture',currency:'coins',category:item.category||BASE_CATEGORIES[item.id]||'other'}));
     const all=[...existing,...sourceItems,...themes];
     return shopFilter==='all'?all:[...sourceItems,...existing,...themes].filter(item=>item.category===shopFilter);
@@ -320,6 +350,7 @@
         const price=make('span','home-card-count home-shop-price'),icon=make('span','home-shop-price-icon'+(item.currency==='crystals'?' home-shop-price-crystals':''));
         price.setAttribute('aria-label',priceLabel(item));icon.setAttribute('aria-hidden','true');price.append(icon,make('span','home-shop-price-amount',number(item.price)));
         card.append(sprite(item,'','shop'),make('span','home-card-name',item.name),make('span','home-shop-permanent',item.previewDurationLabel|| (item.kind==='theme'?number(item.durationDays)+'天有效':'永久商品')),price);
+        if(item.originalPrice){price.classList.add('home-shop-sale');price.append(make('s','home-shop-old-price',number(item.originalPrice)));}
         if(item.discountLabel)card.append(make('span','home-shop-discount-badge',item.discountLabel));
         if(memberBadge){const badge=make('span','home-shop-member-badge');badge.setAttribute('aria-hidden','true');card.append(badge);}
         holder.append(card);
@@ -387,7 +418,13 @@
       card.setAttribute('aria-pressed',String(itemKey(item)===selectedItem));card.dataset.itemId=item.id;
       if(item.kind==='theme-instance'){card.dataset.instanceId=String(item.instanceId);card.setAttribute('aria-label',item.name+'，'+durationLabel(item));holder.classList.toggle('expired',item.status==='expired');}
       card.append(sprite(item),make('span','home-card-name',item.name),make('span','home-card-count',warehouseTab==='shop'?number(item.price)+' 盒币':item.kind==='furniture'?String(count.owned):'1'));
-      holder.append(card,make('div','home-card-duration',durationLabel(item)));const actions=make('div','home-card-actions');renderItemActions(item,actions);holder.append(actions);grid.append(holder);
+      const duration=make('div','home-card-duration',durationLabel(item));
+      if(item.kind==='theme-instance'&&item.renewPrice>0){
+        const renew=control('home-card-renew','+',()=>openPurchase(item));
+        renew.title='续期 '+item.name+' · '+item.renewPrice+' 盒币 / '+item.durationDays+' 天';
+        renew.setAttribute('aria-label','续期'+item.name);renew.disabled=busy||!ownedByMe();duration.append(renew);
+      }
+      holder.append(card,duration);const actions=make('div','home-card-actions');renderItemActions(item,actions);holder.append(actions);grid.append(holder);
     }
     if(!items.length){
       const empty=warehouseTab==='models'?'样板房目录尚未开放。':warehouseTab==='materials'?'材料目录尚未开放。':warehouseFilter!=='all'?'这个类别暂时没有物品。':'仓库里还没有家具，去家居店挑一件吧！';
@@ -403,7 +440,8 @@
     if(!canOpenWarehouse()){close();announce('请回到我的家打开家具系统。');return false;}
     dismissNotice();
     root.BoxCompanions?.close();root.BoxAppearance?.close();
-    if(tab)warehouseTab=({furniture:'warehouse',model:'models',material:'materials',store:'shop'}[tab]||tab);warehousePage=0;warehouseFilter='all';shopFilter='lights';clearSelection();mountWarehouse();
+    if(tab)warehouseTab=({furniture:'warehouse',model:'models',material:'materials',store:'shop',wallpaperShop:'shop'}[tab]||tab);
+    warehousePage=0;warehouseFilter=tab==='wallpaperShop'?'wallpaper':'all';shopFilter=tab==='wallpaperShop'?'wallpaper':'lights';clearSelection();mountWarehouse();
     panel.append(make('div','home-loading','正在打开家具仓库……'));
     const openingScene=sceneVersion,openingOwner=ownerAccount;
     try{

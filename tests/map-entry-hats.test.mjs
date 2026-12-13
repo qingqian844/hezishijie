@@ -12,7 +12,7 @@ import {CATALOG} from '../server/catalog.mjs';
 async function fixture(t){
   const base=resolve('work/test-databases');mkdirSync(base,{recursive:true});
   const directory=mkdtempSync(join(base,'map-entry-hats-')),filename=join(directory,'world.sqlite');let serial=7933000,nonce=0;
-  const now=()=>Date.parse('2026-10-08T02:00:00Z'),store=createStore({filename,now,accountNumber:()=>String(++serial)}),api=createApi({store,now,rateLimits:false});
+  const now=()=>Date.parse('2026-10-08T02:00:00Z'),store=createStore({filename,now,legacyQuayGifts:true,accountNumber:()=>String(++serial)}),api=createApi({store,now,rateLimits:false});
   const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end('{}');}}));
   server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
   const inspect=fn=>{const db=new DatabaseSync(filename);try{return fn(db);}finally{db.close();}};

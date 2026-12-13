@@ -13,7 +13,8 @@ async function fixture(t){
   const directory=mkdtempSync(join(root,'quay-swim-')),filename=join(directory,'world.sqlite');
   let serial=7928000,nonce=0;
   const now=()=>Date.parse('2026-10-08T02:00:00Z');
-  const store=createStore({filename,now,accountNumber:()=>String(++serial)});
+  // Archived standalone NW gift compatibility. The game server uses rentals.
+  const store=createStore({filename,now,legacyQuayGifts:true,accountNumber:()=>String(++serial)});
   const api=createApi({store,now,rateLimits:false});
   const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end('{}');}}));
   server.listen(0,'127.0.0.1');await once(server,'listening');

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 275 260">
+  <defs>
+    <linearGradient id="hide" x2=".8" y2=".3">
+      <stop stop-color="#171317"/><stop offset=".46" stop-color="#47352f"/><stop offset=".79" stop-color="#68564d"/><stop offset="1" stop-color="#2b2229"/>
+    </linearGradient>
+    <radialGradient id="pad">
+      <stop stop-color="#998780"/><stop offset=".34" stop-color="#604845"/><stop offset=".56" stop-color="#a39383"/><stop offset=".8" stop-color="#beae9d"/><stop offset="1" stop-color="#776356"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="55%" cy="60%">
+      <stop stop-color="#ffe991"/><stop offset=".4" stop-color="#ff9012"/><stop offset=".68" stop-color="#db3406"/><stop offset="1" stop-color="#621014"/>
+    </radialGradient>
+    <g id="suckers" fill="url(#pad)" stroke="#251e1c" stroke-width="1.7">
+      <ellipse rx="17" ry="21" transform="rotate(20)"/><ellipse cx="29" cy="-18" rx="10" ry="14"/>
+      <ellipse cx="20" cy="34" rx="12" ry="15"/><ellipse cx="44" cy="17" rx="10" ry="13"/>
+      <ellipse cx="39" cy="59" rx="10" ry="11"/><ellipse cx="54" cy="40" rx="7" ry="8"/>
+      <ellipse cx="54" cy="78" rx="7" ry="9"/><ellipse cx="65" cy="61" rx="5" ry="6"/>
+    </g>
+    <g id="arm" stroke="#171319" stroke-width="3" fill="url(#hide)">
+      <path d="M33 -50 C-26 6 58 171 171 179 C220 181 268 141 239 117 C265 176 164 170 133 81 Q107 31 143 -50 Z"/>
+      <path d="M40 12 Q36 119 156 169" fill="none" stroke="#b19e90" stroke-width="2"/>
+      <use href="#suckers" transform="translate(56 38) rotate(-12)"/>
+      <use href="#suckers" transform="translate(142 133) rotate(-33) scale(.65)"/>
+      <path d="M104 -35 C73 73 146 141 161 137" fill="none" stroke="#b59888" stroke-width="4" opacity=".42"/>
+    </g>
+  </defs>
+  <path fill="url(#hide)" d="M58 -10 207 -20Q253 103 153 115C57 120 39 64 58 -10Z"/>
+  <path fill="url(#iris)" stroke="#2e1921" stroke-width="10" d="M99 27Q129 30 157 1Q167 54 138 66Q103 74 99 27Z"/>
+  <ellipse cx="130" cy="40" rx="6" ry="18" fill="#240a1c" transform="rotate(18 130 40)"/>
+  <circle fill="#fff6bd" cx="144" cy="30" r="4"/>
+  <use href="#arm" transform="translate(-45 -38) scale(1 1.28)"/>
+  <use href="#arm" transform="translate(290 80) scale(-.95 .82) rotate(14)"/>
+  <use href="#arm" transform="translate(115 240) scale(.91 -.91) rotate(110)"/>
+</svg>

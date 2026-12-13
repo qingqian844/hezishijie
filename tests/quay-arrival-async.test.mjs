@@ -27,6 +27,14 @@ function voyage(){
   return h;
 }
 const buttons=h=>h.layer?.querySelectorAll('button')||[];
+// The reverse-world entrance added a second, independently decoded asset.
+async function prepareBeach(h){
+  await h.advance(120000);
+  const mirror=h.images.find(img=>img.src==='/legacy/UI/mirror-portal-v1.png');
+  assert.ok(mirror,'the beach mirror is prepared too');
+  await h.finish(mirror);
+}
+const beaches=h=>h.images.filter(img=>img.src==='/map/beach.jpg');
 async function arrive(h,image){
   await h.finish(image);
   await h.advance(32);
@@ -35,7 +43,7 @@ async function arrive(h,image){
 
 test('expired voyage survives a real scene-loader image failure and its existing retry commits the source beach',async()=>{
   const h=voyage(),before=JSON.stringify(h.profile);
-  await h.advance(120000);
+  await prepareBeach(h);
   assert.equal(h.context.BoxScenes.current,'dada');
   assert.equal(h.context.document.getElementById('dadaMin').textContent,'0');
   assert.equal(h.images[0].src,'/map/beach.jpg','use the actual registered destination, not a replacement scene');
@@ -43,8 +51,8 @@ test('expired voyage survives a real scene-loader image failure and its existing
   assert.equal(h.layer.dataset.state,'error');
   assert.equal(h.context.BoxQuay.active,true,'arrival is not complete merely because async loading was accepted');
   buttons(h).find(b=>b.textContent==='重试').click();await tick();
-  assert.equal(h.images[1].src,'/map/beach.jpg');
-  await arrive(h,h.images[1]);
+  assert.equal(beaches(h)[1].src,'/map/beach.jpg');
+  await arrive(h,beaches(h)[1]);
   assert.equal(h.context.BoxScenes.current,'beach');
   assert.equal(h.context.BoxScenes.scenes.beach.doors.dinosaur,'dinosaur');
   assert.equal(h.context.BoxQuay.active,false);
@@ -52,7 +60,7 @@ test('expired voyage survives a real scene-loader image failure and its existing
 });
 
 test('cancelling a failed arrival exposes a user retry without another two-minute voyage',async()=>{
-  const h=voyage();await h.advance(120000);
+  const h=voyage();await prepareBeach(h);
   h.images[0].fail();await tick();buttons(h).find(b=>b.textContent==='取消').click();await tick();await tick();
   assert.equal(h.context.BoxScenes.current,'dada');
   assert.equal(h.context.BoxQuay.active,true,'cancelled loading must not discard the expired voyage');
@@ -60,14 +68,14 @@ test('cancelling a failed arrival exposes a user retry without another two-minut
   assert.ok(retry,'the user has a visible recovery action after cancelling the loading layer');
   assert.equal(retry.textContent,'重新靠岸');assert.equal(h.context.BoxQuay.remainingMs,0);
   retry.click();retry.click();await tick();
-  assert.equal(h.images.length,2,'repeated activation keeps one arrival attempt');
-  await arrive(h,h.images[1]);
+  assert.equal(beaches(h).length,2,'repeated activation keeps one arrival attempt');
+  await arrive(h,beaches(h)[1]);
   assert.equal(h.context.BoxScenes.current,'beach');assert.equal(h.context.BoxQuay.active,false);
   assert.equal(h.context.document.getElementById('quayArrivalRetry'),null);
 });
 
 test('leaving during a pending arrival cancels it and a late decoded beach cannot replace the chosen scene',async()=>{
-  const h=voyage();await h.advance(120000);
+  const h=voyage();await prepareBeach(h);
   assert.equal(h.images[0].src,'/map/beach.jpg');
   h.context.BoxScenes.load('matou',{immediate:true});
   assert.equal(h.context.BoxQuay.active,false);
@@ -83,7 +91,7 @@ test('account, server, logout and page departure during failed arrival suppress 
     h=>h.emit('box:logout'),
     h=>h.emit('pagehide')
   ]){
-    const h=voyage();await h.advance(120000);h.images[0].fail();await tick();
+    const h=voyage();await prepareBeach(h);h.images[0].fail();await tick();
     assert.equal(h.layer.dataset.state,'error');
     leave(h);await tick();await tick();
     assert.equal(h.context.BoxQuay.active,false);

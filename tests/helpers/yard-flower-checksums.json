@@ -1,0 +1,70 @@
+{
+  "records": [
+    {
+      "filename": "hua_0.png",
+      "asset": "public/legacy/life/yard-flower/hua_0.png",
+      "sourceSHA256": "87ce57392b198726bb8ef02a7ea972dd1430c4f5c6829d037999b22375d8439a",
+      "assetSHA256": "87ce57392b198726bb8ef02a7ea972dd1430c4f5c6829d037999b22375d8439a",
+      "alpha": [
+        0,
+        255
+      ],
+      "activeRuntime": false
+    },
+    {
+      "filename": "hua_1.png",
+      "asset": "public/legacy/life/yard-flower/hua_1.png",
+      "sourceSHA256": "f481d134c1591c27e19a48dc5aba9ed6c611088f1f9f4829475da8bf529a279e",
+      "assetSHA256": "f481d134c1591c27e19a48dc5aba9ed6c611088f1f9f4829475da8bf529a279e",
+      "alpha": [
+        0,
+        255
+      ],
+      "activeRuntime": true
+    },
+    {
+      "filename": "hua_2.png",
+      "asset": "public/legacy/life/yard-flower/hua_2.png",
+      "sourceSHA256": "780e5c7f7167767feb13e69c5fe17453d071c69999e6dca1601f484a38f5d10e",
+      "assetSHA256": "780e5c7f7167767feb13e69c5fe17453d071c69999e6dca1601f484a38f5d10e",
+      "alpha": [
+        0,
+        255
+      ],
+      "activeRuntime": false
+    },
+    {
+      "filename": "hua_3.png",
+      "asset": "public/legacy/life/yard-flower/hua_3.png",
+      "sourceSHA256": "21eee2437412d73b0bca612f304356e8ab55c426bff59892adfa809698a09645",
+      "assetSHA256": "21eee2437412d73b0bca612f304356e8ab55c426bff59892adfa809698a09645",
+      "alpha": [
+        0,
+        255
+      ],
+      "activeRuntime": false
+    },
+    {
+      "filename": "hua_4.png",
+      "asset": "public/legacy/life/yard-flower/hua_4.png",
+      "sourceSHA256": "237b7c8457705e7ab21e8bf0477a2791c501bb0f69ddd798b6a2d18c366426c3",
+      "assetSHA256": "237b7c8457705e7ab21e8bf0477a2791c501bb0f69ddd798b6a2d18c366426c3",
+      "alpha": [
+        0,
+        255
+      ],
+      "activeRuntime": false
+    },
+    {
+      "filename": "hua_5.png",
+      "asset": "public/legacy/life/yard-flower/hua_5.png",
+      "sourceSHA256": "dbce4ba5d94190d45100e1a8044b0e123de5563d845277660b120be03a0b3273",
+      "assetSHA256": "dbce4ba5d94190d45100e1a8044b0e123de5563d845277660b120be03a0b3273",
+      "alpha": [
+        0,
+        255
+      ],
+      "activeRuntime": false
+    }
+  ]
+}

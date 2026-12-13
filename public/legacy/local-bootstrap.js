@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  var profile=null,initialized=false,pending=null;
+  var profile=null,missionHint=null,initialized=false,pending=null;
   function loadGame(){
     return new Promise(function(resolve,reject){
       var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
@@ -43,7 +43,7 @@
     });
   }
   function initialize(){
-    window.BoxMissions?.init({profile:profile,getProfile:()=>window.BoxGame.profile,onNavigate:id=>window.BoxScenes.load(id)});
+    window.BoxMissions?.init({profile:profile,missionHint,getProfile:()=>window.BoxGame.profile,onNavigate:id=>window.BoxScenes.load(id)});
     window.BoxProfessions?.init({profile:profile});window.BoxDream?.init();window.BoxMining?.init({profile:profile});window.BoxGalaxyParts?.init({profile:profile});
     window.BoxTheater?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop()});window.BoxOath?.init({profile:profile});window.BoxTimedEvents?.init({profile:profile});
     window.BoxKnowledge?.init({getProfile:()=>BoxAPI.getProfile(),loadQuestion:()=>BoxAPI.request('/api/knowledge'),submitAnswer:body=>BoxAPI.request('/api/knowledge/answer',{method:'POST',body}),stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},container:document.getElementById('mapContainer')});
@@ -65,7 +65,8 @@
   }
   async function boot(){
     if(!window.BoxGame){
-      profile=await BoxAPI.requireSession();profile=(await BoxAPI.request('/api/missions')).profile;
+      profile=await BoxAPI.requireSession();
+      const citizen=await BoxAPI.request('/api/missions');profile=citizen.profile;missionHint=citizen.missions;
       await window.BoxSocial?.init({profile:profile});await window.BoxPrivateChat?.init({profile:profile});
       window.BoxTeams?.init({onVisit:async room=>{window.BoxGame?.stop();return await window.BoxScenes.navigate(room.scene);}});
       if(profile.scene==='tang'){
@@ -93,6 +94,6 @@
   // The document has already loaded its scripts/styles. Do not refetch the
   // whole login preload here; this cover waits for actual startup and map decode.
   window.BoxLoading.run({container:document.body,assets:[],prepare:prepare,
-    onComplete:function(){document.body.classList.remove('box-game-booting');fallback.remove();}
+    onComplete:function(){document.body.classList.remove('box-game-booting');fallback.remove();window.BoxMusicWeek?.start();}
   }).catch(function(){fallback.hidden=false;fallback.textContent='加载程序暂时不可用，请刷新后重试。';});
 })();

@@ -11,14 +11,14 @@ function element(value='') {
 function storage(){const data={};return{getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=String(v),removeItem:k=>delete data[k]};}
 function loading(){const calls=[];return{calls,assetGroups:{login:['login'],server:['server'],game:['game'],gameEntry:['game-entry']},run(options){calls.push(options);return new Promise(()=>{});}};}
 test('login waits for authentication and loading, blocks duplicate submits and never stores password',async()=>{
-  const els={};for(const id of ['accountTxt','passwordTxt','rememberMe','loginContainer','regsiterBtn','findPassword','starBtn'])els[id]=element();
+  const els={};for(const id of ['accountTxt','passwordTxt','rememberMe','loginContainer','regsiterBtn','findPassword','starBtn','login-status'])els[id]=element();
   els.accountTxt.value='1012121';
   const BoxLoading=loading(),top={location:{}},local=storage();let accept,requests=0;
   const BoxAPI={request:()=>{requests++;return new Promise(resolve=>accept=resolve)}};
-  vm.runInNewContext(fs.readFileSync(path.join(root,'local-auth.js'),'utf8'),{document:{getElementById:id=>els[id]},BoxLoading,BoxAPI,window:{top,BoxLoading},localStorage:local,sessionStorage:storage(),swal:()=>Promise.resolve(null)});
+  vm.runInNewContext(fs.readFileSync(path.join(root,'local-auth.js'),'utf8'),{BoxCaptcha:{createGate:()=>({warm:async()=>{},run:async()=>({proof:'local-fixture'}),reset(){}})},document:{getElementById:id=>els[id]},BoxLoading,BoxAPI,window:{top,BoxLoading},localStorage:local,sessionStorage:storage(),swal:()=>Promise.resolve(null)});
   assert.equal(BoxLoading.calls.length,0);
   els.passwordTxt.value='private-demo';els.loginContainer.fire('submit');els.loginContainer.fire('submit');
-  assert.equal(requests,1);assert.equal(BoxLoading.calls.length,0);accept({profile:{account:'1012121'}});await new Promise(resolve=>setImmediate(resolve));
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(requests,1);assert.equal(BoxLoading.calls.length,0);accept({profile:{account:'1012121'}});await new Promise(resolve=>setImmediate(resolve));
   assert.equal(BoxLoading.calls.length,1);assert.equal(top.location.href,undefined);
   assert.equal(BoxLoading.calls[0].assets,BoxLoading.assetGroups.server);
   BoxLoading.calls[0].onComplete();assert.equal(top.location.href,'index.html?select=1');

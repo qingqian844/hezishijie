@@ -50,8 +50,8 @@ function growthRules(crop,legacy=false){
 }
 function levelFor(xp) {let level=1;for(let i=1;i<RULES.xpLevels.length;i++)if(xp>=RULES.xpLevels[i])level=i+1;return level;}
 
-export function createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,resolveVisit,boostRandomIndex,flipRandomIndex}) {
-  const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks});
+export function createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,resolveVisit,boostRandomIndex,flipRandomIndex}) {
+  const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS home_gifts(id TEXT PRIMARY KEY,sender TEXT NOT NULL REFERENCES users(account),recipient TEXT NOT NULL REFERENCES users(account),sender_name TEXT NOT NULL,recipient_name TEXT NOT NULL,item_id TEXT NOT NULL,item_name TEXT NOT NULL,quantity INTEGER NOT NULL CHECK(quantity>0),message TEXT NOT NULL,created_at INTEGER NOT NULL,read_at INTEGER) STRICT;
@@ -324,7 +324,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     return {x:Math.round(body.x*100)/100,y:Math.round(body.y*100)/100,rotation,room};
   }
   function homeAction(account,body) {
-    if(['buyTheme','equipTheme','unequipTheme'].includes(body?.action)) {const result=themes.homeThemeAction(account,body);return {...result,home:homeView(result.profile,readHome(account),result.serverTime)};}
+    if(['buyTheme','equipTheme','unequipTheme','renewTheme'].includes(body?.action)) {const result=themes.homeThemeAction(account,body);return {...result,home:homeView(result.profile,readHome(account),result.serverTime)};}
     fields(body,['action','itemId','quantity','placementId','x','y','rotation','room']);
     if(!['buy','place','move','store'].includes(body.action))fail(400,'INVALID_HOME_ACTION','请选择家具操作');
     fields(body,{buy:['action','itemId','quantity'],place:['action','itemId','x','y','rotation','room'],move:['action','placementId','x','y','rotation','room'],store:['action','placementId']}[body.action]);
