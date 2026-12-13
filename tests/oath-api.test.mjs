@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {mkdirSync,mkdtempSync,rmSync} from 'node:fs';
+import {resolve,join,sep} from 'node:path';
+import WebSocket from 'ws';
+import {createStore} from '../server/store.mjs';
+import {createApi} from '../server/api.mjs';
+import {attachRealtime} from '../server/realtime.mjs';
+
+async function fixture(t){
+  const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});
+  const dir=mkdtempSync(join(root,'oath-http-'));let nextAccount=4334500,seq=0,time=Date.now(),realtime;
+  const store=createStore({filename:join(dir,'world.sqlite'),accountNumber:()=>String(++nextAccount),now:()=>time});
+  const notices=[];
+  const api=createApi({store,now:()=>time,rateLimits:false,onOath:async accounts=>{notices.push(accounts);await realtime.notifyOaths(accounts);}});
+  const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));
+  realtime=attachRealtime({server,store,sceneIds:['ranch','coffee2']});server.listen(0,'127.0.0.1');await once(server,'listening');
+  const origin=`http://127.0.0.1:${server.address().port}`;
+  const user=name=>{const p=store.createUser({name,passwordHash:'scrypt$test-fixture-not-a-login-hash'}),s=store.createSession(p.account);store.savePosition(p.account,{scene:'ranch',server:1});return {account:p.account,cookie:'box_session='+s.token};};
+  const nonce=()=>`oath-api-request-${++seq}`;
+  async function request(path,actor,{body,method=body?'POST':'GET',headers={}}={}){
+    const response=await fetch(origin+path,{method,headers:{...(actor?{Cookie:actor.cookie}:{}),...(body?{Origin:origin,'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined});
+    return {status:response.status,body:await response.json()};
+  }
+  const action=(actor,body)=>request('/api/oaths/action',actor,{body:{requestId:nonce(),...body}});
+  function friends(a,b){const req=store.requestFriend(a.account,b.account).request;store.respondFriend(b.account,req.id,'accept');}
+  async function trio(){
+    const a=user('结义甲'),b=user('结义乙'),c=user('结义丙');friends(a,b);friends(a,c);friends(b,c);
+    const created=await action(a,{action:'create'});assert.equal(created.status,200);const lobbyId=created.body.oath.lobby.id;
+    for(const other of [b,c]){assert.equal((await action(a,{action:'invite',lobbyId,recipient:other.account})).status,200);const state=await request('/api/oaths',other);assert.equal((await action(other,{action:'join',invitationId:state.body.oath.invitations[0].id})).status,200);}
+    for(const other of [a,b,c])assert.equal((await action(other,{action:'ready',lobbyId})).status,200);
+    return {a,b,c,lobbyId};
+  }
+  async function connect(actor){
+    const ws=new WebSocket(origin.replace('http:','ws:')+'/ws',{headers:{Cookie:actor.cookie,Origin:origin}}),packets=[];
+    ws.on('message',bytes=>packets.push(JSON.parse(bytes.toString())));
+    async function wait(predicate){const until=Date.now()+3000;while(Date.now()<until){const result=packets.find(predicate);if(result)return result;await new Promise(done=>setTimeout(done,10));}assert.fail('Expected authenticated oath packet');}
+    await wait(p=>p.type==='ready');ws.send(JSON.stringify({type:'join',scene:'ranch',server:1,x:512,y:400,direction:5}));await wait(p=>p.type==='presence');return {ws,packets,wait};
+  }
+  t.after(async()=>{await realtime.close();await new Promise(done=>server.close(done));store.close();assert.ok(resolve(dir).startsWith(root+sep));rmSync(dir,{recursive:true,force:true});});
+  return {store,user,action,request,trio,connect,notices,nonce,advance:ms=>time+=ms};
+}
+
+test('oath HTTP authenticates the session, same origin, strict fields and real friends',async t=>{
+  const x=await fixture(t),a=x.user('测试甲'),b=x.user('测试乙');
+  assert.equal((await x.request('/api/oaths')).status,401);
+  const create={action:'create',requestId:x.nonce()};
+  assert.equal((await x.request('/api/oaths/action',a,{body:create,headers:{Origin:'https://foreign.invalid'}})).status,403);
+  assert.equal((await x.action(a,{...create,account:b.account})).status,400);
+  const state=await x.action(a,create);assert.equal(state.status,200);assert.equal(state.body.profile.account,a.account);
+  assert.equal(Object.hasOwn(state.body,'notifyAccounts'),false);assert.equal(Object.hasOwn(state.body,'notifyProfiles'),false);
+  assert.equal((await x.action(a,{action:'invite',lobbyId:state.body.oath.lobby.id,recipient:b.account})).status,403);
+  assert.deepEqual((await x.request('/api/oaths',b)).body.oath.invitations,[]);
+  assert.equal((await x.request('/api/oaths/action',a)).status,405);
+});
+
+test('three real confirmations form once through concurrent HTTP and persist one shared title',async t=>{
+  const x=await fixture(t),{a,b,c,lobbyId}=await x.trio();
+  assert.equal((await x.request('/api/oaths',b)).body.oath.lobby.canForm,true);
+  const body={action:'form',lobbyId,requestId:x.nonce()},results=await Promise.all([x.action(b,body),x.action(b,body)]);
+  assert.ok(results.every(r=>r.status===200));assert.equal(results[0].body.receipt.id,results[1].body.receipt.id);
+  assert.equal(results.filter(r=>r.body.replayed).length,1);const id=results[0].body.oath.group.id;
+  for(const actor of [a,b,c]){const state=(await x.request('/api/oaths',actor)).body;assert.equal(state.profile.account,actor.account);assert.equal(state.oath.group.id,id);assert.equal(state.oath.group.members.length,3);assert.equal(state.profile.oath.title,'桃园结义');assert.equal(state.profile.coins,3000);assert.equal(state.oath.rules.experienceSharingAvailable,false);}
+  const renamed=await x.action(c,{action:'rename',groupId:id,name:'闪亮'});assert.equal(renamed.status,200);
+  for(const actor of [a,b,c])assert.equal(x.store.getProfile(actor.account).oath.title,'结义-闪亮');
+  assert.equal((await x.action(a,{action:'dissolve',groupId:id,useToken:false})).status,409);
+  assert.equal((await x.action(a,{action:'buyToken',quantity:1})).status,409);
+  assert.equal(x.store.getProfile(a.account).coins,3000);assert.equal(x.store.getProfile(a.account).inventory.items.length,0);
+});
+
+test('oath readiness cannot survive a member leaving the scene or the exact server deadline',async t=>{
+  const x=await fixture(t),{a,b,c,lobbyId}=await x.trio();
+  x.store.savePosition(c.account,{scene:'coffee2'});
+  assert.equal((await x.action(b,{action:'form',lobbyId})).status,403);
+  for(const actor of [a,b,c])assert.equal(x.store.getProfile(actor.account).oath,undefined);
+  x.store.savePosition(c.account,{scene:'ranch'});x.advance(30000);
+  assert.equal((await x.action(a,{action:'form',lobbyId})).status,409);
+  for(const actor of [a,b,c])assert.equal((await x.request('/api/oaths',actor)).body.oath.group,null);
+});
+
+test('oath notices and updated private profiles reach only participants, including nonhost formation',async t=>{
+  const x=await fixture(t),{a,b,c,lobbyId}=await x.trio(),d=x.user('旁观者');
+  const sockets=await Promise.all([a,b,c,d].map(x.connect));
+  const formed=await x.action(b,{action:'form',lobbyId});assert.equal(formed.status,200);
+  for(let i=0;i<3;i++){
+    const actor=[a,b,c][i];await sockets[i].wait(p=>p.type==='oath-changed');
+    const own=await sockets[i].wait(p=>p.type==='account-profile'&&p.profile?.oath?.groupId===formed.body.oath.group.id);
+    assert.equal(own.profile.account,actor.account);
+    assert.ok(sockets[i].packets.filter(p=>p.type==='account-profile').every(p=>p.profile.account===actor.account));
+    assert.ok(sockets[i].packets.filter(p=>p.type==='oath-changed').every(p=>p.account===actor.account));
+  }
+  assert.equal(sockets[3].packets.some(p=>p.type==='oath-changed'||(p.type==='account-profile'&&p.profile?.oath)),false);
+  assert.equal((await x.request('/api/oaths',d)).body.oath.group,null);
+  assert.equal(Object.hasOwn(formed.body,'notifyAccounts'),false);assert.equal(Object.hasOwn(formed.body,'notifyProfiles'),false);
+});

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+<script src="/legacy/local-audio.js"></script>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	<script type="text/javascript" src="../../script/lib/jq-3.4.1.js"></script>
+	<script src="doodle.js"></script>
+	<link rel="stylesheet" href="paint.css">
+</head>
+<body id="bg">
+	<div id="border">
+		<div class="k1">
+			<input type="button" value="重画" id="clear" class="button button2">
+		</div>
+		<div class="k1">
+			<input type="button" value="保存" id="download" class="button button2">
+		</div>		
+		<div class="k1">
+			<input type="button" value="画笔" id="Line" class="button button2">
+		</div>
+		<div class="k1">
+			<input type="button" value="橡皮" id="eraser" class="button button2">
+		</div>
+		<div class="k1">
+			<input type="button" value="上一步" id="undo" class="button button2">
+		</div>
+		<div class="k1">
+			<input type="button" value="下一步" id="redo" class="button button2">
+		</div>		
+		<div class="k1">
+			填充色
+			<input type="color" id="color" class="button2">
+		</div>
+		<div class="k1">
+			粗细
+			<input class="button2" type="range" id="thickness" value="3" min="1" max="10">
+		</div>
+		<div class="k1">
+			预览
+			<div id="strokePreview">
+				<div id="strokeCircle"></div>
+			</div>
+		</div>
+	</div>
+	<canvas id="cavs" width="720" height="540"></canvas>
+	</body>
+</html>

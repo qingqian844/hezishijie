@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head><script src="/legacy/local-api.js"></script>
+<script src="/legacy/local-audio.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; form-action 'none'">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0,user-scalable=no"/>
+    <link rel="stylesheet" href="./game.css">
+    <link rel="stylesheet" href="./hourglass.css">
+    <script src="../../script/lib/jq-3.4.1.js"></script>
+    <script type="text/javascript" src="../../script/lib/sweetalert.js"></script>
+    <script src="../local-coin.js"></script>
+</head>
+<body>
+    <div id="container">
+        <div id="cover">
+            <div id="startPanel">
+                <div id="start"></div>
+            </div>
+        </div>
+        <div id="score">
+            <div id="bestScore">
+                最高分：<span>0</span>
+            </div>
+            <div id="nowScore">目前得分：<span>0</span></div>
+        </div>
+        <div class="hourglass">
+            <div class="glassAndWood">
+                <div class="highlight"></div>
+                <div class="sandTop"></div>
+                <div class="drops">
+                    <div class="drop"></div>
+                    <div class="drop"></div>
+                    <div class="drop"></div>
+                    <div class="drop"></div>
+                    <div class="drop"></div>
+                    <div class="drop"></div>
+                </div>
+                <div class="sandBottom"></div>
+            </div>
+        </div>
+        <div id="time">
+            120
+        </div>
+        
+        <div id="snowArea"></div>
+        <div id="eye"></div>
+        <div id="player"></div>
+        <div id="item">
+            x <span id="cherry">0</span>
+            x <span id="donut">0</span>
+            x <span id="hazel">0</span>
+            x <span id="kiwi">0</span>
+        </div>
+    </div>
+    <script>
+        $(document).ready(function(){
+            var getTreasure= new Audio('./1.mp3');
+            var nowScore=0;var second = 120;var hourglass;
+            var roundEnded=true,roundId=0,bombPending=false;
+            $('#bestScore span').text(Number(localStorage.getItem('box-digTreasure-best'))||0);
+            function watch(){
+                t1=0;t2=0;t3=0;t4=0;
+                var currentRound=roundId;
+                setTimeout(function(){if(!roundEnded&&currentRound===roundId)hide();},5000);
+                $("#eye").css("background","url('./UI/watching.jpg')");
+            }
+            function hide(){
+                if(roundEnded)return;
+                clearInterval(hourglass);
+                hourglass = setInterval(function () {
+                    if(roundEnded)return;
+                    second=Math.max(0,second-1);
+                    $("#time").html(second);
+                    if(second===0)end(0);
+                }, 1000);
+                $("#eye").css("background","none");
+                $(".treasure").css("visibility","hidden");
+                $(".box").hover(function(){
+                    $(this).css("border","6px double red");
+                    $(this).children(".target").css("visibility","visible");
+                    },function(){
+                    $(this).css("border","6px solid transparent");
+                    $(this).children(".target").css("visibility","hidden");
+                });
+                var dig=0;var isBomb=0;
+                $(".box").click(function(e){
+                    if(roundEnded||bombPending)return;
+                    var scheduledRound=roundId;
+                    var thisTreasure=$(this).children(".treasure").attr("data-v");
+                    var status=$(this).children(".treasure").css("visibility");
+                    if(dig<63&&second>0){
+                        if (status=="hidden"&&!$(this).data('dug')) {
+                            $(this).data('dug',true);
+                            switch (thisTreasure) {
+                                case 't1':
+                                    t1++;
+                                    nowScore+=100;
+                                    $("#cherry").html(t1);
+                                    break;
+                                case 't2':
+                                    t2++;
+                                    nowScore+=100;
+                                    $("#donut").html(t2);
+                                    break;
+                                case 't3':
+                                    t3++;
+                                    nowScore+=100;
+                                    $("#hazel").html(t3);
+                                    break;
+                                case 't4':
+                                    t4++;
+                                    nowScore+=100;
+                                    $("#kiwi").html(t4);
+                                    break;
+                                default:
+                                    break;
+                            }
+                            dig++;
+                            $("#player").css({ "left": e.pageX+20, "top": e.pageY-20 });
+                            setTimeout(() => {
+                                if(roundEnded||scheduledRound!==roundId)return;
+                                getTreasure.play().catch(function(){});
+                                $(this).children(".treasure").css("visibility","visible");
+                                $("#nowScore span").html(nowScore);
+                                console.log("挖到一个"+thisTreasure);
+                            }, 1000);
+                        }else{
+                            console.log("点过了！"+dig);
+                        }
+                        if($(this).children(".treasure").hasClass("bomb")==1){
+                            bombPending=true;
+                            setTimeout(() => {
+                                if(roundEnded||scheduledRound!==roundId)return;
+                                $("#player").css("background-image","url('./UI/player_dead.png')");  
+                                end(1000);
+                            }, 1000);
+                            dig=63;
+                        }
+                    }else{
+                        end(0);
+                    }
+                });
+            }
+            function start(){
+                roundEnded=false;bombPending=false;roundId++;second=120;
+                // var cherry=7;var donut=13;var hazel=8;var kiwi=7;var bomb=8;var empty=22;
+                nowScore=0;var cherry=0;var donut=0;var hazel=0;var kiwi=0;var bomb=0;var empty=0;
+                var t1;var t2;var t3;var t4;
+                hourGlassStart();
+                $("#snowArea .box").remove();
+                $("#player").css("background-image","url('./UI/player.png')");
+                $("#player").css("left",790).css("top",470);
+                $("#nowScore span").html(nowScore);
+                $("#time").html(second);
+                $("#item span").html(0);
+                for (var i=0;i<63;i++){
+                    var now=Math.floor(Math.random() * 6);
+                    var word;
+                    switch (now) {
+                        case 0:
+                            cherry+=1;
+                            word="t1";
+                            break;
+                        case 1:
+                            donut+=1;
+                            word="t2";
+                            break;
+                        case 2:
+                            hazel+=1;
+                            word="t3";
+                            break;
+                        case 3:
+                            kiwi+=1;
+                            word="t4";
+                            break;
+                        case 4:
+                            bomb+=1;
+                            word="bomb";
+                            break;
+                        case 5:
+                            empty+=1;
+                            word="empty";
+                            break;
+                        default:
+                            break;
+                    }
+                    $("#snowArea").append('<div class="box"><div class="treasure '+word+'" data-v="'+word+'"></div><div class="target">+</div></div>');
+                }
+                console.log("樱桃"+cherry+",甜甜圈"+donut+",榛子"+hazel+",猕猴桃"+kiwi+",炸弹"+bomb+",没挖到"+empty);
+                watch();
+            }
+            function end(millisecond){
+                if(roundEnded)return;
+                roundEnded=true;
+                var best=Math.max(Number(localStorage.getItem('box-digTreasure-best'))||0,nowScore);
+                localStorage.setItem('box-digTreasure-best',String(best));
+                $('#bestScore span').text(best);
+                var payment=heziCoin.claimScore(nowScore).then(function(data){return '游戏结束，服务器已保存 '+data.reward.coins+' 盒币。';}).catch(function(error){return heziCoin.msg(error);});
+                nowScore=0;
+                clearInterval(hourglass);
+                setTimeout(function(){
+                    hourGlassStop();
+                    payment.then(function(message){return swal({
+                        title:'提示', text: message+' 点击确定重新开始。', buttons: true,closeOnClickOutside: false,
+                    });})
+                    .then((again) => {
+                        if (again) {
+                            start();
+                        }else{
+                            location.reload();
+                        }
+                    });
+                },millisecond);
+            }
+            $("#start").click(function(){
+                $("#cover").remove();
+                start();
+            });
+
+            function hourGlassStart(){
+                document.querySelector('.sandTop').style.animationName='dropping';
+                document.querySelector('.sandBottom').style.animationName='accumulating';
+            }
+            function hourGlassStop(){
+                document.querySelector('.sandTop').style.animationName='none';
+                document.querySelector('.sandBottom').style.animationName='none';
+            }
+        });
+    </script>
+</body>
+</html>

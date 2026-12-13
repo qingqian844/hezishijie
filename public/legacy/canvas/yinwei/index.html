@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><script src="/legacy/local-api.js"></script><script src="/legacy/canvas/local-save.js"></script>
+<meta charset="UTF-8">
+<script src="/legacy/local-audio.js"></script>
+<meta name="viewport" content="width=1024, user-scalable=no">
+<title>隐卫系统 · 盒子世界</title>
+<link rel="stylesheet" href="yinwei.css">
+<link rel="stylesheet" href="yinwei-missions.css">
+<link rel="stylesheet" href="yinwei-duels.css?episode2preparationr31"><link rel="stylesheet" href="/legacy/local-kunta-card.css">
+</head>
+<body onselectstart="return false;" ondragstart="return false;" oncontextmenu="return false;">
+
+<!-- ==================================================================
+     隐卫系统 SPA  ——  表现层
+     页面清单：
+       1. 引导确认弹窗       #guide-confirm
+       2. 密道场景           #screen-midao
+       3. 纸娃娃创建         #screen-papermaker
+       4. 隐卫名片页         #screen-profile
+       5. 隐卫背包           #screen-bag
+       6. 战前准备           #screen-prepare
+       7. 战斗               #screen-battle
+       8. 战后结算           #result-mask
+     ================================================================== -->
+<div id="app">
+  <button type="button" class="ym-button ym-launch" id="go-missions">隐卫使命</button>
+  <button type="button" class="ym-button ym-launch" id="go-kunta" style="right:145px">我的昆塔</button>
+
+  <!-- ===================== 全局顶栏（资源栏） ===================== -->
+  <div id="topbar" class="hidden">
+    <span class="tb-back" id="tb-back">‹ 返回</span>
+    <span class="tb-title" id="tb-title">隐卫</span>
+    <div class="tb-res">
+      <span class="res-item"><i class="ri ri-coin">盒</i><b id="tb-coin">0</b></span>
+      <span class="res-item"><i class="ri ri-diamond">◆</i><b id="tb-diamond">0</b></span>
+      <span class="res-item"><i class="ri ri-energy">⚡</i><b id="tb-energy">100/100</b></span>
+    </div>
+    <span class="tb-close" id="tb-close">✕</span>
+  </div>
+
+  <!-- ===================== 1. 引导确认弹窗 ===================== -->
+  <div class="mask hidden" id="guide-confirm">
+    <div class="panel frame">
+      <div class="panel-hd">隐 卫 密 道</div>
+      <div class="panel-bd guide-confirm-bd">
+        <div class="guide-icon">🏮</div>
+        <p class="guide-text">前方是隐卫密道，是否前往？</p>
+      </div>
+      <div class="panel-ft">
+        <button class="btn btn-grey" id="guide-cancel">取消</button>
+        <button class="btn btn-gold" id="guide-ok">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 2. 密道场景 ===================== -->
+  <section class="screen" id="screen-midao">
+    <div class="scene-bg" id="midao-bg"></div>
+    <div class="scene-vignette"></div>
+    <div class="map-name-plate">密道</div>
+
+    <!-- 玩家自己的盒子角色（站在密道地砖上） -->
+    <div class="scene-player" id="midao-player">
+      <div class="player-shadow"></div>
+      <canvas id="midao-player-cv" width="120" height="152"></canvas>
+      <div class="player-name" id="midao-player-name">小盒子</div>
+    </div>
+
+    <!-- 原始透明铁甲守卫，保留素材比例；并非录屏的正面站姿 -->
+    <div class="npc-holder" id="npc-armor">
+      <div class="player-shadow"></div>
+      <img id="npc-cv" src="/legacy/map/npc/ironGuard.png" width="278" height="214" alt="铁甲守卫">
+      <div class="npc-label">铁甲守卫</div>
+      <div class="npc-hint">!</div>
+    </div>
+  </section>
+
+  <!-- NPC 对话面板 -->
+  <div class="npc-dialog hidden" id="npc-dialog">
+    <div class="npc-portrait"><img id="npc-portrait-cv" src="/legacy/map/npc/ironGuard.png" width="278" height="214" alt="铁甲守卫"></div>
+    <div class="npc-bubble">
+      <div class="npc-bubble-name">铁甲守卫</div>
+      <div class="npc-bubble-text" id="npc-text"></div>
+    </div>
+    <div class="npc-next" id="npc-next">▼</div>
+  </div>
+
+  <!-- 传送动画层 -->
+  <div id="tp-flash"></div>
+
+  <!-- ===================== 3. 纸娃娃创建 ===================== -->
+  <section class="screen" id="screen-papermaker">
+    <div class="pm-wood-bg"></div>
+
+    <!-- 顶部装饰铰链 -->
+    <div class="pm-hinge pm-hinge-top"></div>
+
+    <!-- 标题横幅 -->
+    <div class="pm-title-banner">
+      <span class="pm-title-text">选择我的战斗角色</span>
+    </div>
+
+    <div class="pm-body">
+      <!-- 左：形象画布（带金色角框） -->
+      <div class="pm-stage">
+        <div class="pm-canvas-frame">
+          <div class="corner corner-tl"></div>
+          <div class="corner corner-tr"></div>
+          <div class="corner corner-bl"></div>
+          <div class="corner corner-br"></div>
+          <canvas id="pm-canvas" width="300" height="380"></canvas>
+        </div>
+      </div>
+
+      <!-- 右：部件面板 -->
+      <div class="pm-panel">
+        <div class="pm-grid" id="pm-grid">
+          <!-- 装备一格，下方眉毛/嘴巴/眼睛/妆饰四格 -->
+        </div>
+        <div class="pm-colors" id="pm-colors"></div>
+        <div class="pm-color-popup hidden" id="pm-color-popup" role="dialog" aria-label="选择颜色">
+          <div class="pm-color-popup-head">
+            <input class="pm-hex" id="pm-color-hex" type="text" maxlength="7" aria-label="十六进制颜色" spellcheck="false">
+            <button type="button" id="pm-color-close" aria-label="关闭调色板">×</button>
+          </div>
+          <div class="pm-palette" id="pm-color-palette"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部装饰铰链 + 下一步按钮 -->
+    <div class="pm-hinge pm-hinge-bottom">
+      <button class="pm-next-btn" id="pm-next">
+        <span class="pm-next-text">下一步</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== 4. 隐卫名片页 ===================== -->
+  <section class="screen" id="screen-profile">
+    <div class="parchment"></div>
+    <div class="profile-body">
+      <!-- 左：社区名片 -->
+      <div class="card frame card-community">
+        <div class="card-hd">社区名片</div>
+        <div class="card-bd">
+          <div class="comm-avatar" id="comm-avatar">🐣</div>
+          <div class="comm-name" id="comm-name">小盒子</div>
+          <div class="comm-no">盒号 <span id="comm-no">—</span></div>
+          <div class="comm-lv">Lv.<b id="comm-lv">1</b></div>
+          <div class="exp-bar"><div class="exp-fill" id="comm-exp"></div></div>
+          <div class="exp-txt" id="comm-exptxt">0 / 100</div>
+          <div class="pet-title">我的宠物</div>
+          <div class="pet-row">🐱🐶🐰🐼🐸🐥</div>
+        </div>
+      </div>
+
+      <!-- 右：隐卫备战区 -->
+      <div class="card frame card-guard">
+        <div class="card-hd">隐卫备战区</div>
+        <div class="card-bd">
+          <div class="guard-top">
+            <div class="guard-avatar"><canvas id="mini-canvas" width="126" height="160"></canvas></div>
+            <div class="guard-stats">
+              <div class="gs-row"><span>等级</span><b id="g-lv">1</b></div>
+              <div class="gs-row"><span>身份</span><b id="g-role">普通隐卫</b></div>
+              <div class="gs-bar-row">
+                <span>体力</span>
+                <div class="mini-bar"><div class="mini-fill fill-hp" id="g-hpbar"></div></div>
+                <b id="g-hp">100</b>
+              </div>
+              <div class="gs-row"><span>力量</span><b id="g-str">10</b></div>
+              <div class="gs-row"><span>敏捷</span><b id="g-agi">10</b></div>
+              <div class="gs-row"><span>战力</span><b id="g-power">0</b></div>
+            </div>
+          </div>
+          <div class="equip-title">装备槽位</div>
+          <div class="equip-grid" id="equip-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bot-actions">
+      <button class="btn btn-brown" id="go-bag">🎒 背包</button>
+      <button class="btn btn-gold" id="go-prepare">⚔ 前往备战</button>
+      <button class="btn btn-grey" id="go-lessons">隐卫攻略</button>
+    </div>
+
+    <div class="resource-bar">
+      <div class="rb-item"><i class="ri ri-coin">盒</i><span id="rb-coin">0</span></div>
+      <div class="rb-item"><i class="ri ri-diamond">◆</i><span id="rb-diamond">0</span></div>
+      <div class="rb-item"><i class="ri ri-energy">⚡</i><span id="rb-energy">100/100</span></div>
+      <span class="rb-item rb-reset" id="btn-reset">↺ 重置存档</span>
+    </div>
+  </section>
+
+  <!-- ===================== 5. 隐卫背包 ===================== -->
+  <section class="screen" id="screen-bag">
+    <div class="bag-book">
+      <!-- 书脊 -->
+      <div class="bag-spine"></div>
+
+      <!-- 左页 -->
+      <div class="bag-page bag-page-left">
+        <!-- 顶部标题 -->
+        <div class="bag-header">
+          <div class="bag-title">隐卫背包</div>
+          <div class="bag-filter-tabs">
+            <div class="bag-filter-tab active" data-filter="all">全部</div>
+            <div class="bag-filter-tab" data-filter="secret">密使</div>
+          </div>
+          <button class="bag-close-btn" id="bag-close">✕</button>
+        </div>
+
+        <!-- 左页内容：装备栏 + 角色预览 -->
+        <div class="bag-left-content">
+          <!-- 装备槽位（左侧竖排） -->
+          <div class="bag-equip-slots">
+            <div class="equip-slot" data-slot="weapon">
+              <div class="slot-icon" id="bag-slot-weapon">🗡️</div>
+              <div class="slot-count" id="bag-slot-weapon-count">1</div>
+            </div>
+            <div class="equip-slot" data-slot="mask">
+              <div class="slot-icon" id="bag-slot-mask">🎭</div>
+              <div class="slot-count" id="bag-slot-mask-count">1</div>
+            </div>
+            <div class="equip-slot locked">
+              <div class="slot-icon">🔒</div>
+            </div>
+            <div class="equip-slot locked">
+              <div class="slot-icon">🔒</div>
+            </div>
+            <div class="equip-slot locked">
+              <div class="slot-icon">🔒</div>
+            </div>
+          </div>
+
+          <!-- 角色预览区 -->
+          <div class="bag-preview">
+            <canvas id="bag-preview-cv" width="180" height="180"></canvas>
+          </div>
+
+          <!-- 底部属性面板 -->
+          <div class="bag-stats-panel">
+            <div class="stats-avatar">
+              <canvas id="bag-stats-avatar" width="48" height="48"></canvas>
+            </div>
+            <div class="stats-info">
+              <div class="stats-lv">Lv<b id="bag-lv">1</b></div>
+              <div class="stats-exp-bar">
+                <div class="stats-exp-fill" id="bag-exp"></div>
+              </div>
+              <div class="stats-exp-text" id="bag-exp-text">0%</div>
+              <div class="stats-fire">
+                <span class="fire-icon">🔥</span>
+                <b id="bag-fire">0</b>
+              </div>
+            </div>
+            <div class="stats-attrs">
+              <div class="attr-row"><span>体力：</span><b id="bag-hp">100</b></div>
+              <div class="attr-row"><span>力量：</span><b id="bag-str">10</b></div>
+              <div class="attr-row"><span>敏捷：</span><b id="bag-agi">10</b></div>
+              <div class="attr-row"><span>属性：</span><b id="bag-elem">普通</b></div>
+              <div class="attr-row"><span>🔥</span><b id="bag-fire2">20</b></div>
+              <div class="attr-row"><span>🔑</span><b id="bag-key">95</b></div>
+            </div>
+          </div>
+
+          <!-- 去道场按钮 -->
+          <button class="bag-dojo-btn" id="bag-dojo">去道场</button>
+        </div>
+      </div>
+
+      <!-- 右页 -->
+      <div class="bag-page bag-page-right">
+        <!-- 物品网格 -->
+        <div class="bag-item-grid" id="bag-item-grid"></div>
+
+        <!-- 底部导航 -->
+        <div class="bag-nav">
+          <button class="bag-nav-arrow" id="bag-prev">◀</button>
+          <div class="bag-page-indicator"><b id="bag-page-cur">1</b>/<b id="bag-page-total">1</b></div>
+          <button class="bag-nav-arrow" id="bag-next">▶</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 物品详情弹窗 -->
+  <div class="mask hidden" id="item-detail">
+    <div class="panel frame item-panel">
+      <div class="item-hd">隐卫信息</div>
+      <div class="item-bd">
+        <div class="item-left">
+          <div class="item-icon-lg" id="it-icon">🗡️</div>
+          <div class="item-avatar-mini"><canvas id="it-avatar" width="72" height="90"></canvas></div>
+        </div>
+        <div class="item-right">
+          <div class="item-line"><span>名称：</span><b id="it-name">—</b></div>
+          <div class="item-line"><span>介绍：</span><i id="it-desc">—</i></div>
+          <div class="item-line"><span>使用等级：</span><b id="it-lv">Lv1</b></div>
+          <div class="item-line"><span>特性：</span><b id="it-elem">金</b></div>
+          <div class="item-line"><span>伤害范围：</span><b id="it-atk">0</b></div>
+          <div class="item-line"><span>耐久：</span><b id="it-dur">0/0</b></div>
+        </div>
+      </div>
+      <div class="panel-ft"><button class="btn btn-gold" id="it-close">关闭</button></div>
+    </div>
+  </div>
+
+  <!-- 六类攻略及独立教学样例。不会读写真实背包或发放战斗奖励。 -->
+  <section class="screen" id="screen-lessons" aria-label="隐卫攻略">
+    <div class="lesson-scene-bg"></div>
+    <img class="lesson-menu-guard" src="/legacy/map/npc/ironGuard.png" alt="铁甲守卫">
+    <img class="lesson-menu-art" src="assets/lesson-board-v1.png" alt="">
+    <div id="lesson-menu-cards"></div>
+    <button id="lessons-close" class="lesson-native-close" aria-label="关闭隐卫攻略"></button>
+    <button id="lessons-back" class="lesson-menu-back">返回我的道场</button>
+  </section>
+  <section class="screen" id="screen-lesson" aria-label="隐卫教学练习">
+    <div class="lesson-scene-bg"></div>
+    <img class="lesson-prep-art" src="assets/preparation-board-v1.png" alt="">
+    <div class="lesson-avatar lesson-avatar-me" role="img" aria-label="教学示例：绿脸红菇盒子"></div>
+    <div class="lesson-avatar lesson-avatar-enemy" role="img" aria-label="教学示例：地鼠"></div>
+    <div class="lesson-stats lesson-stats-me">
+      <h2>我</h2><dl><dt>等级</dt><dd>LV1</dd><dt>体力</dt><dd id="lesson-me-hp">56</dd><dt>属性</dt><dd>普通</dd><dt>力量</dt><dd>5</dd><dt></dt><dd></dd><dt>敏捷</dt><dd>2</dd></dl>
+    </div>
+    <div class="lesson-stats lesson-stats-enemy">
+      <h2 id="lesson-enemy-name">地鼠</h2><dl><dt>等级</dt><dd>LV1</dd><dt>体力</dt><dd id="lesson-enemy-hp">56</dd><dt>属性</dt><dd>普通</dd><dt>力量</dt><dd>5</dd><dt></dt><dd></dd><dt>敏捷</dt><dd>2</dd></dl>
+    </div>
+    <button id="lesson-primary" class="lesson-fight">战斗</button>
+    <div id="lesson-me-slots" class="lesson-slots lesson-me-slots" aria-label="我方教学卡槽"></div>
+    <div id="lesson-enemy-slots" class="lesson-slots lesson-enemy-slots" aria-label="对方教学卡槽"></div>
+    <img class="lesson-teacher" src="/legacy/map/npc/ironGuard.png" width="278" height="214" alt="铁甲守卫">
+    <section class="lesson-explanation" aria-live="polite">
+      <h2 id="lesson-title">战斗基础</h2><p id="lesson-copy"></p><p id="lesson-feedback"></p>
+      <div id="lesson-options"></div>
+    </section>
+    <div class="lesson-inventory"><div id="lesson-cats" class="lesson-cats"></div><div id="lesson-quick" class="lesson-quick"></div></div>
+    <div class="lesson-navigation"><button id="lesson-menu">课程目录</button><button id="lesson-reset">重新练习</button><button id="lesson-real">去我的备战</button><button id="lesson-skip">跳过</button></div>
+    <p class="lesson-mode-note">教学练习 · 不消耗道场物品，不计入战斗记录</p>
+  </section>
+
+  <!-- ===================== 6. 战前准备 ===================== -->
+  <section class="screen" id="screen-prepare">
+    <div class="scene-bg scene-dojo" id="dojo-bg"></div>
+    <div class="prep-top">
+      <div class="prep-fighter">
+        <div class="pf-avatar"><canvas id="prep-me-avatar" width="72" height="90"></canvas></div>
+        <div class="pf-info">
+          <div class="pf-name" id="prep-me-name">我</div>
+          <div class="pf-lv">Lv.<b id="prep-me-lv">1</b></div>
+          <div class="mini-bar"><div class="mini-fill fill-hp" id="prep-me-hp"></div></div>
+        </div>
+      </div>
+
+      <button class="btn btn-fight" id="prep-fight">战 斗</button>
+
+      <div class="prep-fighter enemy">
+        <div class="pf-info">
+          <div class="pf-name" id="prep-enemy-name">秘境守卫</div>
+          <div class="pf-lv">Lv.<b id="prep-enemy-lv">1</b></div>
+          <div class="mini-bar"><div class="mini-fill fill-ehp" id="prep-enemy-hp"></div></div>
+        </div>
+        <div class="pf-avatar"><canvas id="prep-enemy-avatar" width="72" height="90"></canvas></div>
+      </div>
+    </div>
+
+    <label class="episode2-arena-choice" for="prep-arena">练习场地
+      <select id="prep-arena"><option value="temple">宫殿</option><option value="classroom">教室</option><option value="fortress">城门</option><option value="underwater">海底</option></select>
+    </label>
+
+    <div class="prep-slots-holder">
+      <div class="prep-slot weapon-slot" id="prep-weapon">
+        <div class="slot-tag">武器</div>
+        <div class="slot-ico" id="prep-weapon-ico">🗡️</div>
+      </div>
+
+      <div class="prep-slots" id="prep-slots"></div>
+
+      <div class="prep-slot mask-slot" id="prep-mask">
+        <div class="slot-tag">面具</div>
+        <div class="slot-ico" id="prep-mask-ico">🎭</div>
+      </div>
+    </div>
+
+    <div class="prep-bottom">
+      <div class="prep-cats" id="prep-cats"></div>
+      <div class="prep-quick" id="prep-quick"></div>
+    </div>
+    <button id="prep-lessons" class="prep-lessons-link">隐卫攻略</button>
+    <button id="prep-challenge" class="prep-lessons-link prep-challenge-link">挑战好友</button>
+  </section>
+
+  <!-- 从背包选物品弹窗 -->
+  <div class="mask hidden" id="pick-item">
+    <div class="panel frame pick-panel">
+      <div class="panel-hd" id="pick-title">选择物品</div>
+      <div class="pick-grid" id="pick-grid"></div>
+      <div class="panel-ft"><button class="btn btn-grey" id="pick-close">取消</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== 7. 战斗 ===================== -->
+  <section class="screen" id="screen-battle">
+    <img id="bt-arena" class="episode2-arena" alt="">
+    <div class="episode2-hud">
+      <div class="episode2-portrait me"><canvas id="bt-me-portrait" width="136" height="170"></canvas></div>
+      <div class="episode2-portrait enemy"><canvas id="bt-en-portrait" width="136" height="170"></canvas></div>
+      <img class="episode2-hud-art" src="assets/episode2/battle-hud-v1.png" alt="">
+      <div class="episode2-stats me"><div class="episode2-name"><span id="bt-me-lv"></span> <span id="bt-me-name">我</span></div><div class="episode2-hp-track"><div class="episode2-hp-fill" id="bt-me-hp"></div><span class="episode2-hp-num" id="bt-me-num"></span></div></div>
+      <div class="episode2-stats enemy"><div class="episode2-name"><span id="bt-en-name">敌人</span> <span id="bt-en-lv"></span></div><div class="episode2-hp-track"><div class="episode2-hp-fill" id="bt-en-hp"></div><span class="episode2-hp-num" id="bt-en-num"></span></div></div>
+      <div id="bt-me-slots" class="episode2-hud-slots me" aria-label="我方装备槽"></div>
+      <div id="bt-en-slots" class="episode2-hud-slots enemy" aria-label="对方装备槽"></div>
+      <span class="episode2-versus">VS</span>
+    </div>
+
+    <div class="episode2-battle-stage">
+      <div class="fighter-holder me" id="bt-me">
+        <canvas class="fighter-cv" id="bt-me-cv" width="150" height="190"></canvas>
+        <div class="fx-layer" id="bt-me-fx"></div>
+      </div>
+      <div class="fighter-holder enemy" id="bt-en">
+        <canvas class="fighter-cv" id="bt-en-cv" width="150" height="190"></canvas>
+        <div class="fx-layer" id="bt-en-fx"></div>
+      </div>
+    </div>
+    <output id="battle-countdown" class="episode2-countdown hidden" aria-live="polite"></output>
+    <output id="battle-skill" class="episode2-skill hidden" aria-live="polite"></output>
+    <p id="battle-log" class="episode2-battle-log" aria-live="polite"></p>
+    <p class="episode2-mode-note">本地演练 · 数值与奖励为重建规则，不计入真实钱包</p>
+    <button type="button" class="episode2-battle-close" id="battle-close" aria-label="返回备战"></button>
+    <button type="button" class="episode2-skip" id="battle-skip">跳过</button>
+    <section id="battle-skip-dialog" class="episode2-skip-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="battle-skip-title">
+      <img class="episode2-notebook" src="assets/episode2/skip-notebook-v1.png" alt="">
+      <p id="battle-skip-title">使用2盒晶可跳过战斗<br>并获得所有奖励</p>
+      <button type="button" id="battle-skip-pay" disabled title="原录像未确认付款与奖励协议，盒晶跳过尚未恢复" aria-label="使用盒晶（支付与奖励协议尚未恢复）">使用盒晶</button>
+      <button type="button" id="battle-skip-cancel">下次再说</button>
+      <p class="episode2-payment-source">为了你的账户安全，请设置支付密码</p>
+    </section>
+  </section>
+
+  <!-- ===================== 8. 战后结算 ===================== -->
+  <div class="mask hidden" id="result-mask">
+    <div class="panel frame result-panel">
+      <div class="result-title" id="result-title">战斗胜利</div>
+      <div class="result-side">
+        <div class="rs-card">
+          <div class="rs-name" id="rs-me-name">我</div>
+          <div class="rs-hp">剩余体力 <b id="rs-me-hp">0</b></div>
+        </div>
+        <div class="rs-card">
+          <div class="rs-name" id="rs-en-name">敌人</div>
+          <div class="rs-hp">剩余体力 <b id="rs-en-hp">0</b></div>
+        </div>
+      </div>
+      <div class="result-reward-hd">本地演练奖励</div>
+      <div class="result-rewards" id="result-rewards"></div>
+      <p class="episode2-result-note">经验、修炼点和掉落使用本地重建规则，不改变真实钱包。</p>
+      <div class="panel-ft"><button class="btn btn-gold" id="result-ok">知道了</button></div>
+    </div>
+  </div>
+
+  <!-- 通用吐司提示 -->
+  <div id="toast" class="hidden"></div>
+</div>
+
+<script src="yinwei-missions.js"></script>
+<script src="/legacy/local-kunta-card.js"></script><script src="yinwei-duels.js?episode2preparationr31"></script>
+<script src="yinwei.js"></script>
+</body>
+</html>

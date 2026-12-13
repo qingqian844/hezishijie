@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {mkdirSync,mkdtempSync,rmSync} from 'node:fs';
+import {join,resolve,sep} from 'node:path';
+import {createStore} from '../server/store.mjs';
+import {MISSIONS,CITIZEN_LEVEL_XP} from '../server/mission-catalog.mjs';
+const tables=['users','garage_state','garage_pk_sessions','garage_pk_locks','garage_pk_actions','garage_pk_completions','garage_pk_versions','mission_progress','mission_receipts'];
+function fixture(t){
+ const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'garage-pk-')),filename=join(directory,'world.sqlite');
+ let time=2000000000000,serial=9140000,nonce=0,store;const presence=new Map(),notifications=[],extraStores=[];
+ const open=()=>store=createStore({filename,now:()=>time,accountNumber:()=>String(++serial),getPresence:account=>presence.get(account)||{online:false,authenticated:false},onGaragePkCommitted:accounts=>{notifications.push({accounts,counts:inspect(db=>db.prepare('SELECT COUNT(*) AS n FROM garage_pk_completions').get().n)});}});open();
+ function inspect(fn){const db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
+ const rows=table=>inspect(db=>db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all());
+ const snapshot=()=>JSON.stringify(tables.map(table=>[table,rows(table)]));
+ const user=name=>store.createUser({name,passwordHash:'scrypt$isolated-garage-pk-fixture'}).account;
+ const a=user('赛车PK甲'),b=user('赛车PK乙'),c=user('赛车PK丙');
+ const friends=(first=a,second=b)=>{const request=store.requestFriend(first,second).request;store.respondFriend(second,request.id,'accept');};
+ function room(account,owner=b,scene='garage',server=1){store.savePosition(account,{scene,server,visitOwner:owner});presence.set(account,{online:true,authenticated:true,scene,server,owner});}
+ function starter(account){return store.garageAction(account,{action:'claimStarter'}).garage.cars[0].instanceId;}
+ const own=starter(a),opponent=starter(b);friends();room(a);room(b);
+ const body=(account,fields)=>({requestId:'garage-pk-test-'+(++nonce),expectedVersion:store.getGaragePk(account).garagePk.version,...fields});
+ const action=(account,fields)=>store.garagePkAction(account,body(account,fields));
+ const invite=(fields={})=>action(a,{action:'invite',garageOwner:b,ownCarInstanceId:own,opponentCarInstanceId:opponent,...fields});
+ function start(){const invited=invite().pk;return action(b,{action:'accept',pkId:invited.pkId}).pk;}
+ function finish(pk){time=pk.readyAt;store.sweepGaragePk();return store.getGaragePk(a).garagePk.history.find(p=>p.pkId===pk.pkId);}
+ // Only prerequisite history/level is seeded; normal accept and both original
+ // step-1 dialogues must advance to PK. No injected carPK point or ready step.
+ function prepareMission(account){
+  inspect(db=>{const profile=JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(account).profile);profile.citizen={xp:CITIZEN_LEVEL_XP[6],honor:0};db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(profile),account);const previous=MISSIONS.slice(0,MISSIONS.findIndex(m=>m.id==='1010')).map(m=>m.id);db.prepare('INSERT INTO mission_progress VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data').run(account,JSON.stringify({version:1,activeId:null,step:0,dialogueIndex:0,points:{},claimed:previous,acceptedAt:null,readyAt:null,tutorial:{moved:false,changedScene:false,acknowledged:false}}),time);});
+  store.missionAction(account,{action:'accept',missionId:'1010'});
+ }
+ function talk(account){for(let dialogueIndex=0;dialogueIndex<2;dialogueIndex++)store.missionAction(account,{action:'dialogue',missionId:'1010',step:1,dialogueIndex});assert.equal(store.getMissions(account).missions.active.step,2);}
+ t.after(()=>{for(const extra of extraStores)extra.close();store.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
+ return {get store(){return store;},filename,a,b,c,own,opponent,presence,notifications,inspect,rows,snapshot,body,action,invite,start,finish,room,starter,prepareMission,talk,now:()=>time,advance:ms=>time+=ms,reopen(){store.close();open();},second(){const extra=createStore({filename,now:()=>time,getPresence:account=>presence.get(account)||{online:false,authenticated:false}});extraStores.push(extra);return extra;}};
+}
+const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
+
+test('two actual owned friend cars accept and auto-complete a draw with private receipts, no fee/reward or solo state mutation',t=>{
+ const x=fixture(t);x.prepareMission(x.a);x.talk(x.a);x.prepareMission(x.b);x.talk(x.b);
+ const before=x.rows('garage_state'),wallet=[x.store.getProfile(x.a),x.store.getProfile(x.b)];const pk=x.start();
+ assert.equal(pk.status,'active');assert.equal(pk.phase,'countdown');assert.equal(pk.garageOwner,x.b);assert.equal(pk.racers.length,2);assert.equal(pk.racers[0].car.instanceId,x.own);assert.equal(pk.racers[1].car.instanceId,x.opponent);assert.equal(x.rows('garage_pk_locks').length,2);assert.equal(x.rows('garage_pk_completions').length,0);assert.equal(x.store.getMissions(x.a).missions.active.step,2);
+ x.advance(3000);assert.equal(x.store.getGaragePk(x.b).garagePk.current.phase,'racing');assert.equal(x.store.getGaragePk(x.a).garagePk.current.pkId,pk.pkId);
+ const completed=x.finish(pk);assert.equal(completed.status,'completed');assert.equal(completed.result.draw,true);assert.equal(completed.result.winner,null);assert.ok(completed.result.placements.every(p=>p.outcome==='draw'));assert.equal(completed.receipt.account,x.a);assert.equal(completed.receipt.opponent,x.b);
+ const peer=x.store.getGaragePk(x.b);assert.equal(peer.garagePk.current,null);assert.equal(peer.garagePk.history[0].receipt.account,x.b);assert.notEqual(peer.garagePk.history[0].receipt.id,completed.receipt.id);assert.equal(peer.profile.account,x.b);
+ assert.deepEqual(x.rows('garage_state'),before);assert.equal(x.rows('garage_pk_locks').length,0);assert.equal(x.rows('garage_pk_completions').length,2);
+ for(const [i,account]of [x.a,x.b].entries()){const profile=x.store.getProfile(account);for(const key of ['coins','bankCoins','inventory','citizen'])assert.deepEqual(profile[key],wallet[i][key]);assert.equal(x.store.getMissions(account).missions.active.step,3);rejected(()=>x.store.missionAction(account,{action:'claim',missionId:'1010'}),'MISSION_INCOMPLETE');}
+ assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carPk').length,2);assert.equal(x.notifications.at(-1).counts,2);const saved=x.snapshot();for(let i=0;i<3;i++){x.store.sweepGaragePk();x.store.getGaragePk(x.a);}assert.equal(x.snapshot(),saved);
+});
+
+test('real completed training yields frozen faster winner and slower loser, both advance participation',t=>{
+ const x=fixture(t);for(let n=0;n<5;n++){x.store.garageAction(x.a,{action:'buySupply',kind:'wrenches',quantity:15});const training=x.store.garageAction(x.a,{action:'train',instanceId:x.own,mode:'basic'}).training;x.advance(60000);x.store.garageAction(x.a,{action:'finishTraining',trainingId:training.trainingId});}
+ for(const account of [x.a,x.b]){x.prepareMission(account);x.talk(account);}const before=x.rows('garage_state'),pk=x.start();assert.ok(pk.racers[0].car.level>pk.racers[1].car.level);assert.ok(pk.racers[0].durationMs<pk.racers[1].durationMs);
+ const result=x.finish(pk);assert.equal(result.result.winner,x.a);assert.equal(result.receipt.outcome,'won');assert.equal(x.store.getGaragePk(x.b).garagePk.history[0].receipt.outcome,'lost');assert.deepEqual(x.rows('garage_state'),before);for(const account of [x.a,x.b])assert.equal(x.store.getMissions(account).missions.active.step,3);
+});
+
+test('completed race before current dialogue/mission keeps a receipt but never skips or retroactively consumes task steps',t=>{
+ const x=fixture(t);x.prepareMission(x.a);const pk=x.start();x.finish(pk);assert.equal(x.store.getMissions(x.a).missions.active.step,1);assert.equal(x.store.getMissions(x.b).missions.active,null);x.talk(x.a);x.store.sweepGaragePk();assert.equal(x.store.getMissions(x.a).missions.active.step,2);assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carPk').length,0);assert.equal(x.rows('garage_pk_completions').length,2);
+});
+
+test('both pending and active PK lock selection, training and solo; training/solo prevent reverse PK start',t=>{
+ const x=fixture(t),pending=x.invite().pk;
+ for(const account of [x.a,x.b])for(const action of ['selectCar','train','startRace'])rejected(()=>x.store.garageAction(account,{action,instanceId:account===x.a?x.own:x.opponent,...(action==='train'?{mode:'basic'}:action==='startRace'?{mode:'solo'}:{})}),'GARAGE_PK_BUSY');
+ x.action(x.b,{action:'accept',pkId:pending.pkId});rejected(()=>x.store.garageAction(x.b,{action:'selectCar',instanceId:x.opponent}),'GARAGE_PK_BUSY');x.action(x.a,{action:'cancel',pkId:pending.pkId});
+ const training=x.store.garageAction(x.b,{action:'train',instanceId:x.opponent,mode:'basic'}).training;rejected(()=>x.invite(),'GARAGE_TRAINING_ACTIVE');x.advance(60000);x.store.garageAction(x.b,{action:'finishTraining',trainingId:training.trainingId});
+ const solo=x.store.garageAction(x.a,{action:'startRace',instanceId:x.own,mode:'solo'}).race;rejected(()=>x.invite(),'GARAGE_RACE_ACTIVE');x.store.garageAction(x.a,{action:'abandonRace',raceId:solo.raceId});assert.equal(x.invite().pk.status,'pending');
+});
+
+test('request fingerprints replay one invite/accept across stale versions and reject changed bodies; third actor cannot control/read foreign PK',t=>{
+ const x=fixture(t),invite=x.body(x.a,{action:'invite',garageOwner:x.b,ownCarInstanceId:x.own,opponentCarInstanceId:x.opponent});const first=x.store.garagePkAction(x.a,invite);
+ assert.equal(x.store.garagePkAction(x.a,invite).replayed,true);assert.equal(x.rows('garage_pk_sessions').length,1);rejected(()=>x.store.garagePkAction(x.a,{...invite,expectedVersion:invite.expectedVersion+1}),'GARAGE_PK_REQUEST_CONFLICT');
+ rejected(()=>x.action(x.a,{action:'accept',pkId:first.pk.pkId}),'GARAGE_PK_RECIPIENT');rejected(()=>x.action(x.c,{action:'accept',pkId:first.pk.pkId}),'GARAGE_PK_NOT_FOUND');assert.deepEqual(x.store.getGaragePk(x.c).garagePk.history,[]);
+ const accept=x.body(x.b,{action:'accept',pkId:first.pk.pkId});x.store.garagePkAction(x.b,accept);assert.equal(x.store.garagePkAction(x.b,accept).replayed,true);rejected(()=>x.store.garagePkAction(x.a,{action:'cancel',pkId:first.pk.pkId,requestId:'stale-version-123',expectedVersion:0}),'GARAGE_PK_STALE');const completed=x.finish(x.store.getGaragePk(x.a).garagePk.current);assert.equal(x.store.garagePkAction(x.b,accept).pk.receipt.outcome,'draw');assert.equal(x.rows('garage_pk_completions').length,2);assert.equal(completed.result.draw,true);
+});
+
+test('friend/online/room/ownership prerequisites are authoritative and reject actor/result/price fields',t=>{
+ const x=fixture(t);rejected(()=>x.invite({ownCarInstanceId:x.opponent}),'GARAGE_CAR_NOT_OWNED');rejected(()=>x.invite({garageOwner:x.a}),'GARAGE_PK_SELF');rejected(()=>x.invite({garageOwner:x.c}),'GARAGE_PK_FRIEND_REQUIRED');
+ for(const extra of [{actor:x.b},{result:{winner:x.a}},{price:0},{success:true},{server:1},{scene:'garage'},{owner:x.b}])rejected(()=>x.invite(extra),'GARAGE_PK_FIELDS');
+ x.presence.set(x.b,{...x.presence.get(x.b),authenticated:false});rejected(()=>x.invite(),'GARAGE_PK_OFFLINE');x.room(x.b,x.b,'garage',2);rejected(()=>x.invite(),'GARAGE_PK_SCOPE');x.room(x.b,x.b);x.room(x.a,x.a);rejected(()=>x.invite(),'GARAGE_PK_SCOPE');x.room(x.a);assert.equal(x.rows('garage_pk_sessions').length,0);
+});
+
+test('rejected/cancelled/expired/disconnected/revoked/left races release both locks and never advance tasks',t=>{
+ const x=fixture(t);for(const account of [x.a,x.b]){x.prepareMission(account);x.talk(account);}
+ let pk=x.invite().pk;assert.equal(x.action(x.b,{action:'reject',pkId:pk.pkId}).pk.status,'rejected');pk=x.invite().pk;assert.equal(x.action(x.a,{action:'cancel',pkId:pk.pkId}).pk.status,'cancelled');pk=x.invite().pk;x.advance(60000);assert.equal(x.store.getGaragePk(x.a).garagePk.history[0].status,'expired');
+ pk=x.start();x.presence.delete(x.b);x.store.garagePkPresenceChanged(x.b);assert.equal(x.store.getGaragePk(x.a).garagePk.history[0].status,'disconnected');x.room(x.b);
+ pk=x.start();x.store.blockFriend(x.b,x.a);x.store.garagePkPresenceChanged(x.a);assert.equal(x.store.getGaragePk(x.a).garagePk.history[0].endReason,'friend-permission-revoked');x.store.unblockFriend(x.b,x.a);const request=x.store.requestFriend(x.a,x.b).request;x.store.respondFriend(x.b,request.id,'accept');
+ pk=x.start();x.room(x.a,x.a,'home');x.store.garagePkPresenceChanged(x.a);assert.equal(x.store.getGaragePk(x.b).garagePk.history[0].endReason,'scope-left');assert.equal(x.rows('garage_pk_locks').length,0);assert.equal(x.rows('garage_pk_completions').length,0);for(const account of [x.a,x.b])assert.equal(x.store.getMissions(account).missions.active.step,2);
+});
+
+test('restart preserves frozen timing; GET or a second SQLite connection completes only once',t=>{
+ const x=fixture(t),pk=x.start(),snapshot=pk.racers;x.reopen();assert.deepEqual(x.store.getGaragePk(x.a).garagePk.current.racers,snapshot);x.advance(pk.readyAt-x.now());const second=x.second();const result=second.getGaragePk(x.b).garagePk.history[0];assert.equal(result.status,'completed');x.store.sweepGaragePk();assert.equal(x.rows('garage_pk_completions').length,2);assert.deepEqual(result.racers.map(r=>r.durationMs),pk.racers.map(r=>r.durationMs));
+});
+
+test('a restart with no authenticated live presence aborts even when persisted time has elapsed',t=>{
+ const x=fixture(t),pk=x.start();x.presence.clear();x.advance(pk.readyAt-x.now());x.reopen();assert.equal(x.store.getGaragePk(x.a).garagePk.history[0].status,'disconnected');assert.equal(x.rows('garage_pk_completions').length,0);
+});
+
+test('second profile failure rolls back both receipts, first profile, missions, final result and locks; retry completes once',t=>{
+ const x=fixture(t);for(const account of [x.a,x.b]){x.prepareMission(account);x.talk(account);}const pk=x.start();x.advance(pk.readyAt-x.now());
+ x.inspect(db=>db.exec(`CREATE TRIGGER isolated_second_profile_failure BEFORE UPDATE ON users WHEN OLD.account='${x.b}' BEGIN SELECT RAISE(ABORT,'isolated-second-profile-failure'); END;`));const before=x.snapshot(),notices=x.notifications.length;assert.throws(()=>x.store.sweepGaragePk(),/isolated-second-profile-failure/);assert.equal(x.snapshot(),before);assert.equal(x.notifications.length,notices);
+ x.inspect(db=>db.exec('DROP TRIGGER isolated_second_profile_failure'));x.store.sweepGaragePk();assert.equal(x.rows('garage_pk_completions').length,2);assert.equal(x.rows('garage_pk_locks').length,0);for(const account of [x.a,x.b])assert.equal(x.store.getMissions(account).missions.active.step,3);
+});
+
+test('second mission hook failure rolls back all finalization and emits no uncommitted notification',t=>{
+ const x=fixture(t);for(const account of [x.a,x.b]){x.prepareMission(account);x.talk(account);}const pk=x.start();x.advance(pk.readyAt-x.now());
+ x.inspect(db=>db.exec(`CREATE TRIGGER isolated_second_hook_failure BEFORE INSERT ON mission_receipts WHEN NEW.account='${x.b}' AND NEW.kind='carPk' BEGIN SELECT RAISE(ABORT,'isolated-second-hook-failure'); END;`));const before=x.snapshot(),notices=x.notifications.length;assert.throws(()=>x.store.getGaragePk(x.a),/isolated-second-hook-failure/);assert.equal(x.snapshot(),before);assert.equal(x.notifications.length,notices);x.inspect(db=>db.exec('DROP TRIGGER isolated_second_hook_failure'));x.store.sweepGaragePk();assert.equal(x.rows('garage_pk_completions').length,2);assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carPk').length,2);
+});
+
+test('carPK cannot be fabricated through generic hooks or arbitrary completion identifiers; solo remains carRally only',t=>{
+ const x=fixture(t);x.prepareMission(x.a);x.talk(x.a);rejected(()=>x.store.recordTrustedAction(x.a,'specialAction',{action:'carPk',receiptId:'fake-pk-receipt',success:true,targetAccount:x.b}),'MISSION_EVIDENCE');rejected(()=>x.store.recordTrustedAction(x.a,'carPk',{pkId:'fake-pk-123',receiptId:'fake-receipt-123',opponentAccount:x.b}),'MISSION_EVIDENCE');
+ const solo=x.store.garageAction(x.a,{action:'startRace',instanceId:x.own,mode:'solo'}).race;x.advance(solo.readyAt-x.now());x.store.garageAction(x.a,{action:'finishRace',raceId:solo.raceId});assert.equal(x.store.getMissions(x.a).missions.active.step,2);assert.equal(x.rows('garage_pk_completions').length,0);assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carPk').length,0);
+});
+
+test('dedicated hook checks both same-database participant receipts, frozen result and real car ownership',t=>{
+ const x=fixture(t),pk=x.start(),completed=x.finish(pk);x.prepareMission(x.a);x.talk(x.a);
+ const completion=x.rows('garage_pk_completions').find(r=>r.account===x.b),session=x.rows('garage_pk_sessions')[0],garage=x.rows('garage_state').find(r=>r.account===x.b),payload={pkId:pk.pkId,receiptId:completed.receipt.id,opponentAccount:x.b};
+ const check=()=>{const before=x.snapshot();rejected(()=>x.store.recordTrustedAction(x.a,'carPk',payload),'MISSION_EVIDENCE');assert.equal(x.snapshot(),before);assert.equal(x.store.getMissions(x.a).missions.active.step,2);};
+ x.inspect(db=>db.prepare('DELETE FROM garage_pk_completions WHERE pk_id=? AND account=?').run(pk.pkId,x.b));check();x.inspect(db=>db.prepare('INSERT INTO garage_pk_completions VALUES(?,?,?,?,?,?)').run(completion.pk_id,completion.account,completion.opponent,completion.receipt_id,completion.detail,completion.completed_at));
+ const detail={...JSON.parse(completion.detail),opponentCarInstanceId:'fake-car-instance'};x.inspect(db=>db.prepare('UPDATE garage_pk_completions SET detail=? WHERE pk_id=? AND account=?').run(JSON.stringify(detail),pk.pkId,x.b));check();x.inspect(db=>db.prepare('UPDATE garage_pk_completions SET detail=? WHERE pk_id=? AND account=?').run(completion.detail,pk.pkId,x.b));
+ const race=JSON.parse(session.data);race.result.winner=x.a;race.result.draw=false;x.inspect(db=>db.prepare('UPDATE garage_pk_sessions SET data=? WHERE pk_id=?').run(JSON.stringify(race),pk.pkId));check();x.inspect(db=>db.prepare('UPDATE garage_pk_sessions SET data=? WHERE pk_id=?').run(session.data,pk.pkId));
+ const host=JSON.parse(garage.data);host.cars=[];x.inspect(db=>db.prepare('UPDATE garage_state SET data=? WHERE account=?').run(JSON.stringify(host),x.b));check();
+});

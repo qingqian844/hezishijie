@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta name="color-scheme" content="light only">
+	<meta charset="UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="./alchemy.css?v=local-server-1">
+</head>
+<body>
+	<!-- 每一块的位置都来自 alchemy.js 里的 GEO 表（百分数 = 舞台 1024x630 的百分数），
+	     这里只摆骨架，别在 HTML 里写 left/top。
+	     2026-10-08 第二次改版：照玩家那两张 7k7k 原版截图重摆一整屏。
+	     底图 images/room.png 是净房间（锅/卡盘/矿板/纸卷/云朵都被抹掉了，全是活件），
+	     锅 = images/pot.png，药水涡和搅拌棒 = images/stir_goo.png / stir_wand.png（两张 4x4 雪碧图，
+	     16 帧 @33ms 由 alchemy.js 按时钟拨帧：rAF 主驱动让换帧落在 vsync 上，40ms 定时器兜底管后台标签页）。
+	     液面上那几件（鸭子/树枝/红团 + 投进去的料）每件都是三层一组 .sinkable：
+	     wave = 身后那圈涟漪和接触影，body = 本体（下半截被 mask 渐隐 = 吃进水里），sink = 盖住水下那半的药水膜。
+	     DOM 顺序就是层序：
+	     锅 → 涡 → 液面上的料 → 搅拌棒 → 桌面道具 → 云 → 纸卷 → 矿板 → 标题 → 按钮。 -->
+	<div id="lab">
+		<div id="potArt"></div>
+		<div id="potFire"></div>
+		<div id="stirGoo"></div>
+		<div id="duck" class="sinkable"><i class="wave"></i><i class="body"><i class="sink"></i></i></div>
+		<div id="branch" class="sinkable"><i class="wave"></i><i class="body"><i class="sink"></i></i></div>
+		<div id="blob" class="sinkable"><i class="wave"></i><i class="body"><i class="sink"></i></i></div>
+		<div id="potTokens"></div>
+		<div id="stirWand"></div>
+		<div id="flash"></div>
+
+		<div id="trayArt"></div>
+		<div id="cards"></div>
+		<div id="wandArt"></div>
+		<div id="tubeArt"><div id="tubeFill"></div></div>
+		<div id="flaskArt"></div>
+		<div id="hornArt"></div>
+
+		<div id="cloudArt"></div>
+		<div id="cloudNum">放料</div>
+		<!-- 云朵下面这颗叶形槽：开了炼之后它就是搅拌进度条（外壳=深色叶形，轨道往里缩一圈，填充从左往右涨） -->
+		<div id="cloudBar">
+			<div id="barTrack">
+				<div id="barFill"></div>
+			</div>
+			<div id="barTxt"></div>
+		</div>
+
+		<div id="scrollArt"></div>
+		<div id="scrollTag">合成说明</div>
+		<div id="howto"></div>
+		<p id="tip"></p>
+
+		<div id="boardArt"></div>
+		<div id="holes"></div>
+
+		<!-- 玩家点名的那一格（矿板右边那条窄缝）：成功率竖在这口火苗形的罐子里 -->
+		<div id="rateGauge">
+			<div id="rateLbl">成功率</div>
+			<div id="rateTube">
+				<div id="rateTrack">
+					<div id="rateCol"></div>
+				</div>
+			</div>
+			<div id="rateNum">15%</div>
+			<div id="rateCap">小火</div>
+		</div>
+
+		<div id="title"></div>
+
+		<button type="button" class="btn hide" id="claimBtn">出炉</button>
+		<button type="button" class="btn" id="brewBtn">开炼</button>
+		<button type="button" class="btn" id="clearBtn">清空</button>
+		<button type="button" class="btn" id="ruleBtn">配方</button>
+		<div id="ruleMask"></div>
+		<div id="ruleCard"></div>
+	</div>
+	<script src="./alchemy.js?v=local-server-1"></script>
+</body>
+</html>

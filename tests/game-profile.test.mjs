@@ -1,0 +1,255 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source=fs.readFileSync(new URL('../public/legacy/local-game.js',import.meta.url),'utf8');
+const routesSource=fs.readFileSync(new URL('../public/legacy/local-travel-routes.js',import.meta.url),'utf8');
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+const travelSource=fs.readFileSync(new URL('../public/legacy/local-travel.js',import.meta.url),'utf8');
+test('game takes the authenticated server profile and restores its scene, position and direction',()=>{
+  const e=setup(),p=e.ctx.BoxGame.profile;assert.equal(p.account,'1001');assert.equal(p.name,'Server Name');assert.equal(p.coins,120);assert.equal(e.ctx.BoxGame.currentScene,'coffee2');assert.equal(e.node('#move').style.left,'600px');assert.equal(e.node('#move').style.top,'420px');assert.equal(e.node('#move').dataset.dir,3);assert.equal(e.node('#coin').textContent,120);
+  assert.equal(e.trips.length,0,'initial session restoration must stay immediate');
+});
+
+test('main chat keeps failed input and only renders messages after the server echo',()=>{
+  const e=setup(),game=e.ctx.BoxGame,input=e.node('#saySomething');input.value='keep me';assert.equal(game.send(input.value),false);assert.equal(input.value,'keep me');assert.equal(game.transcript.length,0);
+  e.setCanSend(true);assert.equal(game.send(input.value),true);assert.equal(input.value,'');assert.equal(game.transcript.length,0);
+  const packet={id:'same-id',account:'1001',name:'<b>A</b>',text:'<img src=x>'};game.receiveChat(packet);game.receiveChat(packet);assert.equal(game.transcript.length,1);assert.equal(e.node('#chatRecord ul').children[0].children[0].textContent,'<b>A</b>：');assert.equal(e.node('#move .msg span').textContent,'<img src=x>');
+});
+
+test('hat changes wait for the server, preserve profile identity and never invent inventory',async()=>{
+  const e=setup(),game=e.ctx.BoxGame,original=game.profile;const p=game.equipHat('n95');assert.equal(original.outfit.hat,'default');assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/profile');assert.equal(e.requests[0].options.body.outfit.hat,'n95');
+  const saved={...original,outfit:{hat:'n95'},coins:90,name:'Renamed'};e.adopt(saved);e.requests[0].resolve({profile:saved});assert.equal(await p,true);assert.equal(game.profile,original);assert.equal(game.profile.outfit.hat,'n95');assert.equal(e.node('#coin').textContent,90);assert.equal(e.node('#move .name').textContent,'Renamed');
+  const denied=game.equipHat('unowned');assert.equal(original.outfit.hat,'n95');e.requests[1].reject(Object.assign(Error('Not owned'),{status:403}));await assert.rejects(denied,/Not owned/);assert.equal(original.outfit.hat,'n95');assert.equal(original.inventory.caps.length,1);
+});
+
+test('sound update sends only its boolean field and does not optimistically mutate the profile',async()=>{
+  const e=setup(),promise=e.node('#soundDown').onclick();assert.equal(e.ctx.BoxGame.profile.sound,true);assert.deepEqual(Object.keys(e.requests[0].options.body),['sound']);assert.equal(e.requests[0].options.body.sound,false);
+  e.adopt({...e.ctx.BoxGame.profile,sound:false});e.requests[0].resolve({profile:e.ctx.BoxGame.profile});await promise;assert.equal(e.ctx.BoxGame.profile.sound,false);
+});
+
+function grantedSwim(e){
+  const p=e.ctx.BoxGame.profile;
+  return {...p,revision:p.revision+1,outfit:{hat:'swim'},inventory:{...p.inventory,caps:[...p.inventory.caps,['swim','救生圈',0,'Infinity']]}};
+}
+test('quay swim click claims once and adopts the actual server grant before showing success',async()=>{
+  const e=setup({scene:'matou'});e.ctx.BoxAPI.adopt=value=>e.adopt(value);
+  e.ctx.onSceneHotspot('getSwimCap','领取救生圈',{});
+  e.ctx.onSceneHotspot('getSwimCap','领取救生圈',{});
+  assert.equal(e.requests.length,1);
+  assert.equal(e.requests[0].path,'/api/claims');
+  assert.equal(e.requests[0].options.method,'POST');
+  assert.deepEqual({...e.requests[0].options.body},{claim:'swim'});
+  assert.equal(e.requests[0].options.adoptProfile,false);
+  assert.equal(e.ctx.BoxGame.profile.outfit.hat,'default');
+  assert.equal(e.ctx.BoxGame.profile.inventory.caps.some(row=>row[0]==='swim'),false);
+  e.requests[0].resolve({profile:grantedSwim(e),alreadyOwned:false});await flush();
+  assert.equal(e.ctx.BoxGame.profile.outfit.hat,'swim');
+  assert.equal(e.ctx.BoxGame.profile.inventory.caps.filter(row=>row[0]==='swim').length,1);
+  assert.equal(e.ctx.BoxGame.profile.coins,120);
+  assert.equal(e.node('#move').classList.contains('spring'),false);
+  assert.match(e.dialogs.at(-1).text,/救生圈已经帮你穿上/);
+});
+test('quay claim failure keeps inventory unchanged and a later click can retry',async()=>{
+  const e=setup({scene:'matou'});e.ctx.BoxAPI.adopt=value=>e.adopt(value);
+  const before=JSON.stringify(e.ctx.BoxGame.profile.inventory);
+  e.ctx.onSceneHotspot('getSwimCap','领取救生圈',{});
+  e.requests[0].reject(Object.assign(Error('暂时无法连接'),{status:503}));await flush();
+  assert.equal(JSON.stringify(e.ctx.BoxGame.profile.inventory),before);
+  assert.match(e.dialogs.at(-1).text,/暂时无法连接/);
+  e.ctx.onSceneHotspot('getSwimCap','领取救生圈',{});assert.equal(e.requests.length,2);
+  e.requests[1].resolve({profile:grantedSwim(e)});await flush();
+  assert.equal(e.ctx.BoxGame.profile.outfit.hat,'swim');
+});
+test('a later unequip remains authoritative when an older claim acknowledgement arrives',async()=>{
+  const e=setup({scene:'matou'});
+  e.ctx.BoxAPI.adopt=value=>{if(value.revision>e.ctx.BoxAPI.getProfile().revision)e.adopt(value);};
+  e.ctx.onSceneHotspot('getSwimCap','领取救生圈',{});const result=grantedSwim(e);
+  e.adopt({...result,revision:result.revision+1,outfit:{hat:'default'}});
+  e.requests[0].resolve({profile:result});await flush();
+  assert.equal(e.ctx.BoxGame.profile.outfit.hat,'default');
+  assert.equal(e.ctx.BoxGame.profile.inventory.caps.filter(row=>row[0]==='swim').length,1);
+  assert.match(e.dialogs.at(-1).text,/已放入背包/);
+  assert.doesNotMatch(e.dialogs.at(-1).text,/帮你穿上/);
+});
+test('leaving the quay keeps a committed grant but suppresses its late dialog and scene jump',async()=>{
+  const e=setup({scene:'matou'});e.ctx.BoxAPI.adopt=value=>e.adopt(value);
+  e.ctx.onSceneHotspot('getSwimCap','领取救生圈',{});const result=grantedSwim(e);
+  e.ctx.BoxScenes.load('coffee2');
+  e.requests[0].resolve({profile:result});await flush();
+  assert.equal(e.ctx.BoxGame.profile.outfit.hat,'swim');
+  assert.equal(e.ctx.BoxGame.currentScene,'coffee2');
+  assert.equal(e.dialogs.length,0);
+});
+test('a quay response cannot adopt into another account or show its late success',async()=>{
+  const e=setup({scene:'matou'});e.ctx.BoxAPI.adopt=value=>e.adopt(value);
+  e.ctx.onSceneHotspot('getSwimCap','领取救生圈',{});const result=grantedSwim(e);
+  e.adopt({...e.ctx.BoxGame.profile,account:'another-account'});
+  e.requests[0].resolve({profile:result});await flush();
+  assert.equal(e.ctx.BoxAPI.getProfile().account,'another-account');
+  assert.equal(e.ctx.BoxGame.profile.outfit.hat,'default');
+  assert.equal(e.dialogs.length,0);
+});
+test('repeat swim claims explain ownership without granting locally or forcing an equipment change',async()=>{
+  const e=setup({scene:'matou'});e.ctx.BoxAPI.adopt=value=>e.adopt(value);
+  const owned=grantedSwim(e);owned.outfit={hat:'default'};e.adopt(owned);
+  e.ctx.onSceneHotspot('getSwimCap','领取救生圈',{});
+  e.requests[0].reject(Object.assign(Error('你已经领取过这份礼物'),{status:409,code:'ALREADY_CLAIMED'}));await flush();
+  assert.equal(e.ctx.BoxGame.profile.outfit.hat,'default');
+  assert.equal(e.ctx.BoxGame.profile.inventory.caps.filter(row=>row[0]==='swim').length,1);
+  assert.match(e.dialogs.at(-1).text,/你已经有救生圈了/);
+});
+test('native 10040 swim alias uses the same floating movement and only the quay accepts its hotspot',()=>{
+  const e=setup({scene:'matou',hat:'10040'});e.ctx.BoxGame.moveTo(710,400);
+  assert.equal(e.node('#move').classList.contains('spring'),false);
+  assert.equal(e.node('#move').classList.contains('walkani'),false);
+  e.ctx.BoxScenes.load('coffee2');e.ctx.onSceneHotspot('getSwimCap','领取救生圈',{});
+  assert.equal(e.requests.length,0);
+});
+
+test('self movement and its companion use the authenticated absolute vehicle speed; walking remains 100',()=>{
+  for(const [hat,speed] of [['default',100],['10119',100],['40034',160],['teacup',160],['40004',150],['40006',170],['snailcar',100]]){
+    const e=setup({hat,movementSpeed:speed});e.ctx.BoxGame.moveTo(760,420);
+    assert.equal(Number.parseFloat(e.node('#move').style.transitionDuration),160/speed);
+    assert.equal(e.node('#mySpirit').style.transitionDuration,e.node('#move').style.transitionDuration);
+    e.tick(160/speed*1000-1);assert.equal(e.node('#move').classList.contains('moving'),true);
+    e.tick(1);assert.equal(e.node('#move').style.left,'760px');
+  }
+});
+
+test('server dismount mid-trip freezes the visible location and cancels stale doorway arrival',()=>{
+  const e=setup({hat:'40034',movementSpeed:160});let arrivals=0;
+  e.ctx.BoxGame.moveTo(920,420,false,{exit:true,onArrival:()=>arrivals++});
+  const stale=[...e.timers.values()].find(value=>value.at===2000).fn;
+  e.node('#move').computedStyle={...e.node('#move').style,left:'664px',top:'420px'};
+  e.adopt({...e.ctx.BoxGame.profile,outfit:{hat:'default'},movementSpeed:100});
+  delete e.node('#move').computedStyle;
+  assert.deepEqual(position(e),['664px','420px']);assert.equal(e.node('#move').style.transitionDuration,'0s');
+  stale();e.tick(3000);assert.equal(arrivals,0);assert.deepEqual(position(e),['664px','420px']);
+  e.ctx.BoxGame.moveTo(764,420);assert.equal(e.node('#move').style.transitionDuration,'1s');
+});
+
+test('dismounting a source 100px per second slow vehicle also cancels its old doorway callback',()=>{
+  const e=setup({hat:'snailcar',movementSpeed:100});e.ctx.BoxGame.profile.inventory.transports.push(['snailcar','尼奔奔蜗牛车',0,'Infinity']);
+  let arrivals=0;e.ctx.BoxGame.moveTo(800,420,false,{exit:true,onArrival:()=>arrivals++});
+  const stale=[...e.timers.values()].find(value=>value.at===2000).fn;
+  e.node('#move').computedStyle={...e.node('#move').style,left:'650px',top:'420px'};
+  e.adopt({...e.ctx.BoxGame.profile,outfit:{hat:'default'},movementSpeed:100});delete e.node('#move').computedStyle;
+  assert.deepEqual(position(e),['650px','420px']);assert.equal(e.node('#move').style.transitionDuration,'0s');
+  stale();e.tick(3000);assert.equal(arrivals,0);assert.deepEqual(position(e),['650px','420px']);
+});
+
+
+function setup({scene='coffee2',hat='default',movementSpeed=100}={}){
+  const nodes=new Map(),requests=[],timers=new Map(),images=[],trips=[],sceneLoads=[],dialogs=[],listeners=new Map();let now=0,n=0,canSend=false,document;
+  const descendants=el=>el.children.flatMap(child=>[child,...descendants(child)]);
+  class Element{
+    constructor(){this.id='';this.parentNode=null;this.children=[];this.style={left:'512px',top:'400px',display:'none',setProperty(k,v){this[k]=v;}};this.dataset={dir:'5'};this.classes=new Set();this.attrs=new Map();this.value='';this.innerHTML='';this.textContent='';this.classList={contains:x=>this.classes.has(x),add:(...xs)=>xs.forEach(x=>this.classes.add(x)),remove:(...xs)=>xs.forEach(x=>this.classes.delete(x)),toggle:(x,on)=>{on??=!this.classes.has(x);on?this.classes.add(x):this.classes.delete(x);}};}
+    get className(){return [...this.classes].join(' ');}set className(v){this.classes.clear();String(v).split(' ').filter(Boolean).forEach(x=>this.classes.add(x));}get isConnected(){return this===document.body||!!this.parentNode?.isConnected;}
+    setAttribute(k,v){this.attrs.set(k,String(v));}getAttribute(k){return this.attrs.get(k)??null;}removeAttribute(k){this.attrs.delete(k);}addEventListener(){}querySelector(s){return node(s);}querySelectorAll(){return [];}
+    append(...els){for(const el of els){el.remove?.();el.parentNode=this;this.children.push(el);}}appendChild(el){this.append(el);return el;}prepend(el){el.remove?.();el.parentNode=this;this.children.unshift(el);}insertBefore(el){this.prepend(el);}replaceChildren(...els){this.children=[];this.append(...els);}
+    remove(){this.removed=true;if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(el=>el!==this);this.parentNode=null;if(document?.activeElement===this)document.activeElement=document.body;}contains(el){return this===el||descendants(this).includes(el);}focus(){document.activeElement=this;}getAnimations(){return [];}getBoundingClientRect(){return {top:0,left:0,width:1024,height:630};}get firstElementChild(){return this.children[0];}get offsetWidth(){return 50;}
+  }
+  function get(id){return [document.body,...descendants(document.body)].find(el=>el.id===id)||null;}
+  function node(s){const found=/^#[\w-]+$/.test(s)&&get(s.slice(1));if(found)return found;if(!nodes.has(s)){const el=new Element();if(/^#[\w-]+$/.test(s))el.id=s.slice(1);nodes.set(s,el);document.body.appendChild(el);}return nodes.get(s);}
+  document={body:new Element(),getElementById:get,querySelector:s=>s==='.swal-overlay--show-modal'||s==='#coffee-stair-foreground'?null:node(s),querySelectorAll:()=>[],createElement:()=>new Element(),createTextNode:text=>({textContent:text,children:[]}),addEventListener(){}};
+  class Event{constructor(type,options={}){this.type=type;Object.assign(this,options);this.stopped=false;}preventDefault(){this.defaultPrevented=true;}stopImmediatePropagation(){this.stopped=true;}}
+  class Image{constructor(){this.complete=false;this.naturalWidth=0;images.push(this);}load(){this.complete=true;this.naturalWidth=1024;this.onload?.();}fail(){this.onerror?.();}decode(){return Promise.resolve();}}
+  const serverProfile={account:'1001',name:'Server Name',skin:'lightblue',coins:120,sound:true,outfit:{hat},movementSpeed,inventory:{caps:[['n95','Hat']],items:[],transports:[]},revision:1,server:3,scene,x:600,y:420,direction:3};
+  const swal=options=>{dialogs.push(options);return Promise.resolve(false);};swal.close=()=>{};
+  function schedule(fn,delay=0,repeat=false){const id=++n;timers.set(id,{fn,at:now+Math.max(0,Number(delay)||0),delay:Number(delay)||0,repeat});return id;}
+  const ctx={document,Image,CustomEvent:Event,console,performance:{now:()=>now},location:{origin:'http://local.test',search:''},swal,fetch:async()=>({json:async()=>Array(8).fill('<path></path>')}),getComputedStyle:el=>el.computedStyle||el.style,
+    setTimeout:(fn,delay)=>schedule(fn,delay),clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>schedule(fn,delay,true),clearInterval:id=>timers.delete(id),requestAnimationFrame(){return 0;},cancelAnimationFrame(){},
+    localStorage:new Proxy({},{get(){throw Error('localStorage must not supply game authority');}}),
+    addEventListener(name,fn,options){const rows=listeners.get(name)||[];rows.push({fn,capture:!!options?.capture});listeners.set(name,rows);},removeEventListener(name,fn){listeners.set(name,(listeners.get(name)||[]).filter(row=>row.fn!==fn));},dispatchEvent(event){for(const row of [...(listeners.get(event.type)||[])].sort((a,b)=>Number(b.capture)-Number(a.capture))){row.fn(event);if(event.stopped)break;}},
+    BoxAPI:{getProfile:()=>serverProfile,request(path,options){return new Promise((resolve,reject)=>requests.push({path,options,resolve,reject}));},refresh:async()=>serverProfile},
+    BoxInventory:{applyHat(){},refresh(){},init(options){this.options=options;}},BoxAudio:{setMuted(){},muted:false},BoxOnline:{sendChat:()=>canSend,action(){},profileChanged(){}},
+    BoxScenes:{scenes:{coffee2:{},matou:{},'1':{},'2':{},'3':{},'4':{}},assetFor:id=>'/map/'+id+'.jpg',load(id){sceneLoads.push(id);this.current=id;ctx.onSceneChanged(id,'Scene '+id);ctx.dispatchEvent(new Event('box:scenechanged',{detail:{id}}));}}};
+  ctx.window=ctx;ctx.top={location:{replace(){}}};
+  // All motion and scene commit logic runs the production controller, routes
+  // and game modules. Only DOM, image decoding and the clock are controlled.
+  vm.runInNewContext(travelSource,ctx);vm.runInNewContext(routesSource,ctx);const travel=ctx.BoxTravel.travel;ctx.BoxTravel.travel=(target,options)=>{trips.push({target,options});return travel(target,options);};vm.runInNewContext(source,ctx);
+  function tick(ms){const end=now+ms;let count=0;for(;;){const next=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at||a[0]-b[0])[0];if(!next)break;if(++count>2000)throw Error('Timer loop');now=next[1].at;if(next[1].repeat)next[1].at+=Math.max(1,next[1].delay);else timers.delete(next[0]);next[1].fn();}now=end;}
+  return {ctx,node,get,requests,serverProfile,timers,images,trips,sceneLoads,dialogs,tick,startJourney(id='4'){node('#mapSelect').onchange({target:{value:id}});},async loadAssets(){images.forEach(image=>image.load());await flush();},setCanSend:v=>canSend=v,adopt(value){ctx.BoxAPI.getProfile=()=>value;ctx.dispatchEvent(new Event('box:profile',{detail:value}));}};
+}
+function position(e){return [e.node('#move').style.left,e.node('#move').style.top];}
+function still(e,expected){assert.deepEqual(position(e),expected);for(const cls of ['map-travel-boarded','moving','walkani'])assert.equal(e.node('#move').classList.contains(cls),false);assert.notEqual(e.node('#move').style.opacity,'0');}
+function motionLength(e){return e.ctx.BoxTravel.profiles['4'].duration;}
+
+function yinweiScene(e,{ready=false}={}){
+  e.ctx.BoxAudio.enterGame=()=>{};e.ctx.BoxAudio.leaveGame=()=>{};
+  const originalQuery=e.ctx.document.querySelector;e.ctx.document.querySelector=selector=>selector==='#game2 iframe'?e.node('#game2').children.find(child=>typeof child.src==='string')||null:originalQuery(selector);
+  const load=e.ctx.BoxScenes.load.bind(e.ctx.BoxScenes);e.ctx.BoxScenes.load=(id,settings={})=>{load(id);settings.onReady?.();return true;};
+  e.ctx.BoxAPI.adopt=value=>{e.adopt(value);return value;};e.ctx.BoxOnline.ready=ready;e.ctx.BoxOnline.room={server:3,scene:'meditationRoom',owner:''};e.ctx.BoxScenes.load('meditationRoom');
+  return {frame:()=>e.ctx.document.querySelector('#game2 iframe'),signal:()=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:online-count',{detail:{}})),saved:()=>({...e.serverProfile,scene:'meditationRoom',revision:2})};
+}
+
+test('Kunta scene entry waits for authenticated room then reads and adopts saved scope before opening its iframe',async()=>{
+  const e=setup(),scope=yinweiScene(e);assert.equal(e.ctx.BoxAPI.getProfile().scene,'coffee2');assert.equal(e.ctx.BoxScenes.current,'meditationRoom');
+  const opening=e.ctx.onSceneHotspot('meditationRoomData');assert.equal(scope.frame(),null);assert.equal(e.requests.length,0,'decoded room alone cannot prove saved scope');scope.signal();assert.equal(e.requests.length,0);
+  e.ctx.BoxOnline.ready=true;scope.signal();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');assert.equal(e.requests[0].options.adoptProfile,false);scope.signal();assert.equal(e.requests.length,1,'presence wakeups coalesce');assert.equal(scope.frame(),null);
+  e.requests[0].resolve({profile:scope.saved()});assert.equal(await opening,true);assert.equal(e.ctx.BoxAPI.getProfile().scene,'meditationRoom');assert.equal(e.ctx.BoxGame.profile.scene,'meditationRoom');assert.equal(scope.frame().src,'canvas/yinwei/kunta.html');assert.equal(e.timers.size,0);
+  const {default:kunta}=await import('./helpers/auth-kunta-fixture.cjs'),saved=e.ctx.BoxAPI.getProfile(),inner=kunta.setup({account:saved.account,server:saved.server,scene:saved.scene});await inner.boot(kunta.packet(await kunta.canonical({account:saved.account})));inner.button('道场修炼').click();assert.ok(inner.button('开始修炼'),'the production Kunta script opens practice in the committed room');assert.equal(inner.messages.length,0,'practice must not navigate back into another copy of its own iframe');
+});
+
+test('Kunta frame navigation keeps asset onReady separate from saved destination and preserves v2 duel mode',async()=>{
+  const e=setup(),scope=yinweiScene(e,{ready:true});e.ctx.BoxGame.openFrame('canvas/yinwei/kunta.html','旧昆塔');scope.frame().contentWindow={};const source=scope.frame().contentWindow;let ready;
+  e.ctx.BoxScenes.load=(id,settings)=>{e.ctx.BoxScenes.current=id;e.ctx.onSceneChanged(id,'道场');e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:scenechanged',{detail:{id}}));ready=settings.onReady;return true;};
+  e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source,data:{type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:'duels',combatMode:'kunta'}}));assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);ready();assert.equal(scope.frame(),null);assert.equal(e.requests.length,1);
+  e.requests[0].resolve({profile:scope.saved()});await flush();assert.equal(scope.frame().src,'canvas/yinwei/index.html?view=duels&combatMode=kunta');assert.equal(e.ctx.BoxAPI.getProfile().scene,'meditationRoom');
+});
+
+test('late Kunta canonical scope cannot adopt or reopen after account, server, scene, close, replacement, logout or pagehide',async()=>{
+  const exits={account:e=>e.adopt({...e.serverProfile,account:'another'}),server:e=>e.adopt({...e.serverProfile,server:4}),scene:e=>e.ctx.BoxScenes.load('coffee2'),close:e=>e.node('#game2 .close').onclick(),replacement:e=>e.ctx.BoxGame.openFrame('local-news.html','盒报'),logout:e=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:logout')),pagehide:e=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('pagehide'))};
+  for(const [label,exit] of Object.entries(exits)){const e=setup(),scope=yinweiScene(e,{ready:true}),opening=e.ctx.onSceneHotspot('meditationRoomData'),saved=scope.saved();assert.equal(e.requests.length,1);exit(e);const before=e.ctx.BoxAPI.getProfile();e.requests[0].resolve({profile:saved});assert.equal(await opening,false,label);await flush();assert.equal(e.ctx.BoxAPI.getProfile(),before,label);assert.equal(scope.frame()?.src,label==='replacement'?'local-news.html':undefined,label);assert.equal(e.dialogs.length,0,label);assert.equal(e.timers.size,0,label);}
+});
+
+test('Kunta opening rejects mismatched saved scope without synthesizing location, and an unconfirmed room can retry after timeout',async()=>{
+  for(const patch of [{scene:'coffee2'},{account:'another'},{server:4},{revision:undefined}]){const e=setup(),scope=yinweiScene(e,{ready:true}),opening=e.ctx.onSceneHotspot('meditationRoomData');e.requests[0].resolve({profile:{...scope.saved(),...patch}});assert.equal(await opening,false);assert.equal(scope.frame(),null);assert.equal(e.ctx.BoxAPI.getProfile().scene,'coffee2');assert.match(e.dialogs.at(-1).text,/场景位置尚未同步/);assert.equal(e.timers.size,0);}
+  const e=setup(),scope=yinweiScene(e),first=e.ctx.onSceneHotspot('meditationRoomData');e.tick(5000);assert.equal(await first,false);assert.equal(e.requests.length,0);assert.match(e.dialogs.at(-1).text,/场景连接尚未确认/);e.ctx.BoxOnline.ready=true;const retry=e.ctx.onSceneHotspot('meditationRoomData');e.requests[0].resolve({profile:scope.saved()});assert.equal(await retry,true);assert.equal(scope.frame().src,'canvas/yinwei/kunta.html');assert.equal(e.timers.size,0);
+});
+test('travel start freezes old walking, closes panels and has no avatar readiness hook',()=>{
+  const e=setup({scene:'1'}),player=e.node('#move');e.ctx.onSceneExit('3',{clientX:850,pageY:480},{id:'old-door',isConnected:true});const late=[...e.timers.values()][0].fn;
+  player.computedStyle={...player.style,left:'701px',top:'401px'};e.node('#worldMap').style.display='block';e.node('#actionPanel').style.display='block';e.ctx.document.body.style.cursor='crosshair';e.startJourney();delete player.computedStyle;
+  still(e,['701px','401px']);assert.equal(player.style.transitionDuration,'0s');assert.equal(e.node('#worldMap').style.display,'none');assert.equal(e.node('#actionPanel').style.display,'none');assert.equal(e.node('#sceneTooltip').removed,true);assert.equal(e.ctx.document.body.style.cursor,'');assert.equal(e.trips[0].options.onReady,undefined);late();assert.deepEqual(e.sceneLoads,['1']);e.ctx.BoxTravel.cancel();
+});
+test('real route 4 completes fixed motion at any avatar position without automatic walking, hiding or boarding',async()=>{
+  for(const [x,y] of [[512,400],[950,180],[40,510]]){
+    const e=setup({scene:'1'}),snapshot=JSON.stringify(e.ctx.BoxGame.profile);e.node('#move').style.left=x+'px';e.node('#move').style.top=y+'px';const original=position(e);e.ctx.BoxNavigation={plan(){throw Error('Travel must not walk to a door');}};
+    e.get('Dot5').onclick({stopPropagation(){}});await e.loadAssets();const layer=e.get('travelTransition');assert.equal(e.trips.length,1);assert.equal(e.trips[0].options.origin,'1');assert.equal(layer.dataset.phase,'travel');assert.equal(e.ctx.BoxTravel.profiles['4'].stages,undefined);still(e,original);
+    e.tick(motionLength(e)-1);await flush();assert.equal(e.ctx.BoxGame.currentScene,'1');still(e,original);
+    e.tick(1);await flush();assert.equal(e.ctx.BoxGame.currentScene,'4');assert.deepEqual(position(e),['512px','400px']);assert.equal(e.get('travelTransition'),null);assert.equal(e.timers.size,0);assert.deepEqual(e.sceneLoads,['1','4']);assert.equal(e.requests.length,0);assert.equal(JSON.stringify(e.ctx.BoxGame.profile),snapshot);
+  }
+});
+test('world map selections outside the central station load immediately without vehicle animation or avatar walking',async()=>{
+  for(const [scene,target,dot] of [['coffee2','4','Dot5'],['coffee2','1','Dot1'],['2','4','Dot5'],['2','1','Dot1'],['3','4','Dot5'],['3','1','Dot1'],['4','1','Dot1']]){
+    const e=setup({scene}),snapshot=JSON.stringify(e.ctx.BoxGame.profile);e.node('#move').style.left='778px';e.node('#move').style.top='333px';e.ctx.BoxNavigation={plan(){throw Error('Direct map selection must not walk the avatar');}};
+    e.get(dot).onclick({stopPropagation(){}});
+    assert.equal(e.ctx.BoxGame.currentScene,target);assert.deepEqual(e.sceneLoads,[scene,target]);assert.equal(e.trips.length,0);assert.equal(e.ctx.BoxTravel.active,false);assert.equal(e.get('travelTransition'),null);assert.equal(e.images.length,0);assert.equal(e.timers.size,0);assert.equal(e.dialogs.length,0);still(e,['512px','400px']);assert.equal(JSON.stringify(e.ctx.BoxGame.profile),snapshot);
+    e.tick(20000);await flush();assert.deepEqual(e.sceneLoads,[scene,target]);assert.equal(e.timers.size,0);still(e,['512px','400px']);
+  }
+});
+test('selecting the current world map scene shows a modal without reloading, starting travel or moving the avatar',()=>{
+  for(const [scene,dot] of [['1','Dot1'],['4','Dot5']]){
+    const e=setup({scene}),original=position(e);e.get(dot).onclick({stopPropagation(){}});
+    assert.equal(e.ctx.BoxGame.currentScene,scene);assert.deepEqual(e.sceneLoads,[scene]);assert.equal(e.trips.length,0);assert.equal(e.ctx.BoxTravel.active,false);assert.equal(e.get('travelTransition'),null);assert.equal(e.images.length,0);assert.equal(e.timers.size,0);assert.equal(e.dialogs.length,1);assert.ok(e.dialogs[0].text);still(e,original);
+  }
+});
+test('resource decode delays the animation without starting an avatar move when ready',async()=>{
+  const e=setup({scene:'1'}),original=position(e);e.startJourney();let release;e.images.at(-1).decode=()=>new Promise(resolve=>release=resolve);e.images.forEach(image=>image.load());await flush();e.tick(5000);assert.equal(e.get('travelTransition').dataset.phase,'loading');still(e,original);release();await flush();
+  assert.equal(e.get('travelTransition').dataset.phase,'travel');still(e,original);e.tick(motionLength(e)-1);await flush();assert.deepEqual(e.sceneLoads,['1']);still(e,original);e.tick(1);await flush();assert.deepEqual(e.sceneLoads,['1','4']);assert.equal(e.timers.size,0);
+});
+test('cancel preserves the current actor position and old stage callbacks cannot affect a replacement trip',async()=>{
+  const e=setup({scene:'1'});e.startJourney();await e.loadAssets();e.tick(1400);const late=[...e.timers.values()].map(t=>t.fn);e.node('#move').style.left='777px';e.node('#move').style.top='333px';e.ctx.BoxTravel.cancel();still(e,['777px','333px']);assert.equal(e.timers.size,0);
+  e.startJourney();await e.loadAssets();const layer=e.get('travelTransition'),count=e.timers.size;late.forEach(fn=>fn());assert.equal(e.get('travelTransition'),layer);assert.equal(e.timers.size,count);still(e,['777px','333px']);e.tick(motionLength(e));await flush();assert.deepEqual(e.sceneLoads,['1','4']);assert.deepEqual(position(e),['512px','400px']);assert.equal(e.timers.size,0);
+});
+test('preload failure reports the error without moving, hiding or restoring actor coordinates',async()=>{
+  const e=setup({scene:'1'});e.startJourney();e.node('#move').style.left='888px';e.node('#move').style.top='444px';e.images[0].fail();await flush();assert.equal(e.ctx.BoxTravel.active,false);still(e,['888px','444px']);assert.deepEqual(e.sceneLoads,['1']);assert.ok(e.dialogs.at(-1).text);assert.equal(e.requests.length,0);assert.equal(e.timers.size,0);e.tick(20000);still(e,['888px','444px']);
+});
+test('external scenechange invalidates the old motion without overwriting normal scene arrival',async()=>{
+  const e=setup({scene:'1'});e.startJourney();await e.loadAssets();e.tick(1000);const late=[...e.timers.values()].map(t=>t.fn);e.ctx.BoxScenes.load('2');assert.equal(e.ctx.BoxTravel.active,false);assert.deepEqual(position(e),['512px','400px']);late.forEach(fn=>fn());e.tick(20000);await flush();assert.equal(e.ctx.BoxGame.currentScene,'2');still(e,['512px','400px']);assert.deepEqual(e.sceneLoads,['1','2']);assert.equal(e.timers.size,0);
+});
+test('pagehide clears travel without moving the actor or refocusing the map',async()=>{
+  const e=setup({scene:'1'});e.startJourney();await e.loadAssets();e.tick(1200);e.node('#move').style.left='222px';e.node('#move').style.top='444px';e.ctx.dispatchEvent(new e.ctx.CustomEvent('pagehide'));assert.equal(e.ctx.BoxTravel.active,false);still(e,['222px','444px']);assert.notEqual(e.ctx.document.activeElement,e.node('#openMap'));assert.equal(e.timers.size,0);assert.deepEqual(e.sceneLoads,['1']);
+});

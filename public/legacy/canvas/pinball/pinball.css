@@ -1,0 +1,34 @@
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    /* 机身是薄荷绿 + 天蓝，底色用同色系的深青，别让白边把机器切出来 */
+    background: #0d5f5c;
+    /* 幼圆就是原片子里内嵌的那套中文字体，优先用它 */
+    font-family: "YouYuan", "幼圆", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#stage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#hint {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    color: #d8fff6;
+    font-size: 13px;
+    opacity: .72;
+    pointer-events: none;
+    white-space: nowrap;
+}

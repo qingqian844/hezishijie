@@ -1,0 +1,56 @@
+{
+  "source": "http://b2.sjcmc.cn:16839",
+  "fetched_at": "2026-10-06T02:14:37",
+  "files": [
+    {
+      "url": "http://b2.sjcmc.cn:16839/map/flea/zones.json",
+      "bytes": 7846,
+      "sha256": "c2992239c7e58150ba179e8c2b7a449879123ff44fb5fc8c89cdd2eb80a7f216",
+      "asset": "map/flea/zones.json"
+    },
+    {
+      "url": "http://b2.sjcmc.cn:16839/map/flea/zone_slots.json",
+      "bytes": 1339,
+      "sha256": "5821054e371be35f41576089105d9376198ddafb7c7a94d617a666f8a5f3292a",
+      "asset": "map/flea/zone_slots.json"
+    },
+    {
+      "url": "http://b2.sjcmc.cn:16839/map/flea/stall_layout.json",
+      "bytes": 7105,
+      "sha256": "516617613f396f100bdaf422b03dfd19af9934fdeb5b440f8f58a9e5b395d8cb",
+      "asset": "map/flea/stall_layout.json"
+    },
+    {
+      "url": "http://b2.sjcmc.cn:16839/map/flea/atlas.png",
+      "bytes": 1671411,
+      "sha256": "14a692cde19b6502504fe98441dd9635442f4824745b0566a962a6d2792c7d18",
+      "asset": "map/flea/atlas.png"
+    },
+    {
+      "url": "http://b2.sjcmc.cn:16839/map/flea/stall_atlas.png",
+      "bytes": 789217,
+      "sha256": "ed10bf6cbe8bc6d35d11d77daa83c99b8e06ed5ca14584fb2e17b7835f7ff39b",
+      "asset": "map/flea/stall_atlas.png"
+    },
+    {
+      "url": "http://b2.sjcmc.cn:16839/map/fleaZone.jpg",
+      "bytes": 183921,
+      "sha256": "6a1b9b2c14def00cfed5dd2b7d45042941b19cc6f03095b208f6d582c372da76",
+      "asset": "map/fleaZone.jpg"
+    }
+  ],
+  "adapted_source": [
+    {
+      "file": "legacy/script/flea-market.js",
+      "sha256": "ea347b1bbde3f5a012afe01be91665ba0d434ddf57270e0a75c42deedacbe050"
+    },
+    {
+      "file": "legacy/script/flea-zone.js",
+      "sha256": "07e77be29896c1b9dc15733fe3d359329afdb3571a584d7a01f3cd0e1882f08f"
+    },
+    {
+      "file": "legacy/css/scene.css",
+      "sha256": "50e65d15571b9e9d15a237180444e6ff809de3d2f7252fb34a942a222570bb5a"
+    }
+  ]
+}

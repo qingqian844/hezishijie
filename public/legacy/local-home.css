@@ -1,0 +1,171 @@
+/* Static original hua_1 yard decoration; six supplied stages are preserved as
+ * assets, but no client-side growing state or ownership is invented. */
+#mapContainer #homeYardFlower{position:absolute;left:883px;top:128px;width:145px;height:175px;background:url('life/yard-flower/hua_1.png') center/contain no-repeat;pointer-events:none;user-select:none;z-index:124;}
+/* The recording's wooden warehouse drawer and flowered gift frame. Raster
+   frames and furniture are reconstructed assets; live labels remain editable. */
+#homeLayer,#homeGiftLayer,#homePurchaseLayer,#homeFurniture{font-family:"Microsoft YaHei",Arial,sans-serif;color:#754820}
+#homeLayer *,#homeGiftLayer *,#homePurchaseLayer *,#homeFurniture *{box-sizing:border-box}
+.home-warehouse-layer{position:absolute;left:0;top:0;width:1024px;height:555px;z-index:890;pointer-events:none}
+.home-warehouse{position:absolute;left:8px;top:277px;width:1008px;height:276px;pointer-events:auto;border:0;background:url('life/home-drawer-v2.png') center/100% 100% no-repeat;outline:none}
+.home-warehouse button,.home-gift-panel button,.home-furniture-controls button{font-family:inherit;cursor:pointer;color:inherit;border:0}
+.home-warehouse button:disabled,.home-gift-panel button:disabled,.home-furniture-controls button:disabled{cursor:default;opacity:.55}
+.home-warehouse button:not(:disabled):hover,.home-gift-panel button:not(:disabled):hover,.home-furniture-controls button:not(:disabled):hover{filter:brightness(1.12)}
+.home-warehouse button:focus-visible,.home-gift-panel button:focus-visible,.home-furniture:focus-visible,.home-furniture-controls button:focus-visible{outline:3px solid #fff07a;outline-offset:2px}
+.home-warehouse-tabs{position:absolute;left:30px;top:5px;display:flex;gap:10px}
+.home-warehouse .home-warehouse-tab{width:98px;height:37px;padding:2px 0;background:transparent;font-size:21px;font-weight:800;color:#ffce70;text-shadow:1px 2px #75511f;white-space:nowrap}
+.home-warehouse .home-warehouse-tab[aria-selected=true]{color:#fff4af;text-shadow:1px 2px #754719,-1px -1px #754719}
+.home-close,.home-gift-close{position:absolute;width:34px;height:34px;background:url('UI/public/close.png') center/contain no-repeat}
+.home-warehouse .home-close{right:13px;top:11px;width:45px;height:45px;padding:0;background:transparent}
+.home-warehouse-coins{position:absolute;right:65px;top:13px;padding:3px 8px;border:2px solid #8d5a2e;border-radius:7px;background:#fff0c9;font-size:13px;line-height:18px;font-weight:700;white-space:nowrap;color:#5c3921;z-index:2}
+.home-drawer-tools{position:absolute;right:195px;top:14px;display:flex;gap:8px}
+.home-warehouse .home-drawer-tools button{background:#f9dfa8;border:1px solid #9d6731;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700}
+.home-item-preview{position:absolute;left:96px;right:94px;top:251px;height:19px;display:flex;gap:16px;align-items:center;font-size:11px;white-space:nowrap;pointer-events:none}
+.home-furniture-image{display:block;background-image:url('life/furniture.png');background-size:300% 200%;background-repeat:no-repeat;pointer-events:none}
+.home-furniture-individual{background-size:contain;background-position:center}
+.home-preview-image{position:absolute;left:13px;top:-3px;width:132px;height:104px}
+.home-preview-name{font-size:11px}.home-preview-duration,.home-preview-count{font-size:11px}
+.home-drawer-types{position:absolute;left:10px;top:64px;width:68px;display:flex;flex-direction:column;gap:6px;text-align:center}
+.home-warehouse .home-type-filter,.home-drawer-kind{height:24px;padding:1px 0;background:rgba(73,41,14,.64);border:1px solid #996124;border-radius:5px;font-size:11px;font-weight:700;line-height:20px;color:#ffe6a7}
+.home-warehouse .home-type-filter[aria-pressed=true]{color:#fff8c1;background:#aa6828;border-color:#ffd982}
+.home-furniture-grid{position:absolute;left:91px;right:63px;top:62px;height:184px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.home-item-card{position:relative;min-width:0;height:184px}
+.home-warehouse .home-furniture-card{position:relative;width:100%;height:119px;padding:0;background:transparent;border:0;border-radius:4px}
+.home-furniture-card[aria-pressed=true]{outline:2px solid #ffe159;outline-offset:0;background:rgba(253,218,102,.12)}
+.home-furniture-card .home-furniture-image{position:absolute;left:9px;top:2px;width:calc(100% - 18px);height:87px}
+.home-theme-image{display:block;object-fit:contain;pointer-events:none}
+#mapContainer .home-theme-image{margin:0}
+.home-furniture-card .home-theme-image{position:absolute;left:4px;top:7px;width:calc(100% - 8px);height:78px;border-radius:4px}
+.home-card-name{position:absolute;left:2px;right:2px;bottom:14px;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#fff0b7;text-shadow:1px 1px #583015}
+.home-card-count{position:absolute;right:5px;bottom:0;text-align:right;font-size:11px;font-weight:700;color:#ffefb6;text-shadow:1px 1px #583015}
+.home-card-duration{height:23px;margin-top:6px;line-height:23px;text-align:center;font-size:12px;font-weight:700;color:#81501e}
+.home-card-actions{display:flex;justify-content:center;gap:3px;margin-top:5px}
+.home-warehouse .home-item-action{height:25px;min-width:0;padding:2px 6px;background:#f7d38e;border:1px solid #995d2a;border-radius:5px;box-shadow:inset 0 1px #fff5c9;font-size:11px;font-weight:700;white-space:nowrap}
+.home-item-card.expired .home-theme-image{filter:grayscale(.85)}
+.home-warehouse .home-drawer-prev,.home-warehouse .home-drawer-next{position:absolute;top:111px;width:45px;height:62px;padding:0;border:0;background:url('UI/native-station/next-up.svg') center/36px 48px no-repeat}
+.home-warehouse .home-drawer-prev{left:19px;top:188px;width:29px;height:32px;background-size:20px 28px;transform:scaleX(-1)}
+.home-warehouse .home-drawer-next{right:10px;background:transparent}
+.home-drawer-page{position:absolute;right:11px;top:194px;width:42px;text-align:center;font-size:12px;font-weight:700;color:#ffe8b2;text-shadow:1px 1px #754719}
+.home-warehouse-actions{position:absolute;left:175px;bottom:-11px;display:flex;gap:12px}
+.home-warehouse .home-action,.home-furniture-controls .home-small-action,.home-inbox-read{min-width:86px;height:29px;padding:3px 13px;border:2px solid #754917;border-radius:8px;background:#f4bf62;box-shadow:inset 0 1px 0 #fff7b1;font-size:14px;font-weight:700;white-space:nowrap}
+.home-status{position:absolute;left:260px;right:85px;top:248px;min-height:20px;font-size:11px;line-height:20px;overflow-wrap:anywhere;text-align:right;background:rgba(255,238,192,.96);border-radius:4px}
+.home-status:empty{display:none}
+.home-status[role=alert]{color:#9c291a}
+/* Episode 2's red, ten-cell family shop. All visual shells/icons are raster
+   source reconstructions; the wallet, product labels and controls are live. */
+.home-shop-layer{height:630px}
+.home-warehouse.home-shop{left:22px;top:12px;width:980px;height:590px;background-image:url('life/episode2/home-shop-v1.png')}
+.home-shop .home-shop-title{position:absolute;left:153px;top:50px;width:375px;margin:0;text-align:center;font-size:68px;line-height:73px;color:#ff98bf;text-shadow:2px 2px #fff0c2,-2px -2px #fff0c2,2px -2px #fff0c2,-2px 2px #fff0c2;font-weight:900;transform:rotate(-5deg)}
+.home-shop-announcement{position:absolute;left:569px;top:21px;width:282px;height:54px;padding:5px 8px;font-size:14px;line-height:21px;color:#d0f8c6}
+.home-shop .home-close{right:8px;top:98px;width:49px;height:48px;background:url('UI/public/close.png') center/35px 35px no-repeat}
+.home-shop .home-shop-coins{left:652px;right:auto;top:98px;width:114px;height:21px;padding:0 4px;border:0;border-radius:0;background:transparent;color:#fff1c6;font-size:12px;line-height:21px}
+.home-shop-crystals{position:absolute;left:652px;top:133px;width:114px;height:21px;padding:0 4px;color:#edb7e4;font-size:12px;line-height:21px;font-weight:700}
+.home-shop .home-shop-atm,.home-shop .home-shop-exchange{position:absolute;left:776px;top:94px;width:91px;height:25px;padding:0;background:transparent;font-size:15px;line-height:25px;font-weight:800;color:#effeff;text-shadow:1px 1px #4d8daa;opacity:1}
+.home-shop .home-shop-exchange{top:133px;color:#fff4ff;text-shadow:1px 1px #bd6e93}
+.home-shop-categories{position:absolute;left:30px;top:183px;width:139px;height:260px}
+.home-shop .home-shop-category{position:absolute;width:64px;height:59px;padding:0;background:transparent;font-size:0;border-radius:5px}
+.home-shop .home-shop-category[aria-pressed=true]{outline:3px solid #5cdeea;outline-offset:-3px}
+.home-shop-category-icon{position:absolute;inset:4px;display:block;background:url('life/episode2/home-shop-categories-v1.png') no-repeat;background-size:400% 200%;pointer-events:none}
+.home-shop-off{position:absolute;left:10px;top:20px;width:44px;height:22px;font:800 20px/22px Arial,sans-serif;color:#fff;text-shadow:1px 1px #775b29,-1px -1px #775b29;pointer-events:none}
+.home-shop-tools{position:absolute;left:30px;top:465px;width:140px;display:flex;flex-direction:column;gap:17px}
+.home-shop .home-shop-tools button{height:29px;padding:0;background:transparent;font-size:15px;line-height:29px;font-weight:800;color:#754820;text-shadow:1px 1px #ffea86}
+.home-shop .home-shop-all{font-size:11px;color:#a44427;text-shadow:none}
+.home-shop .home-shop-grid{left:0;right:auto;top:0;width:980px;height:590px;display:block;pointer-events:none}
+.home-shop .home-shop-item{position:absolute;width:138px;height:165px;pointer-events:auto}
+.home-shop .home-shop-card{height:165px;border-radius:7px}
+.home-shop-card .home-shop-member-badge{position:absolute;left:0;top:99px;width:30px;height:30px;background:url('UI/scene-gifts/qualification-badge-native.png') center/contain no-repeat;pointer-events:none;user-select:none}
+.home-shop-card .home-furniture-image,.home-shop-card .home-theme-image{left:12px;top:12px;width:114px;height:92px}
+.home-shop-card img.home-furniture-single-preview{margin:0;background:none;object-fit:contain}
+.home-shop-card .home-shop-discount-badge{position:absolute;right:3px;top:0;padding:0 4px;border:1px solid #0c4b94;border-radius:4px;background:#2696e7;color:#f7fbff;font-size:15px;line-height:21px;font-weight:900;text-shadow:1px 1px #16488d;pointer-events:none}
+.home-shop .home-card-name{left:15px;right:auto;top:107px;bottom:auto;width:109px;font-size:11px;line-height:20px;color:#ffe6bc;text-shadow:1px 1px #704520}
+.home-shop .home-card-count{left:7px;right:7px;bottom:0;height:14px;text-align:center;font-size:11px;line-height:14px;color:#725116;text-shadow:none}
+.home-shop-price-amount{position:absolute;left:36px;right:0;top:0;line-height:14px;text-align:center}
+/* Reuse the existing shop header artwork. The clip paths follow each icon's
+   silhouette so its opaque header background cannot cover the pale price bar. */
+.home-shop-price-icon{position:absolute;left:8px;bottom:-1px;width:32px;height:25.6px;background:url('life/episode2/home-shop-v1.png') -486.4px -72.8px/784px 472px no-repeat;clip-path:polygon(7.5% 65.62%,10% 65.62%,10% 50%,15% 50%,15% 46.88%,20% 46.88%,20% 43.75%,22.5% 43.75%,22.5% 34.38%,25% 34.38%,25% 31.25%,27.5% 31.25%,27.5% 18.75%,30% 18.75%,30% 12.5%,35% 12.5%,35% 9.375%,42.5% 9.375%,42.5% 6.25%,55% 6.25%,55% 9.375%,65% 9.375%,65% 12.5%,67.5% 12.5%,67.5% 15.62%,72.5% 15.62%,72.5% 25%,75% 25%,75% 28.12%,80% 28.12%,80% 31.25%,87.5% 31.25%,87.5% 50%,90% 50%,90% 53.12%,92.5% 53.12%,92.5% 68.75%,90% 68.75%,90% 75%,85% 75%,85% 78.12%,72.5% 78.12%,72.5% 84.38%,70% 84.38%,70% 87.5%,65% 87.5%,65% 90.62%,47.5% 90.62%,47.5% 87.5%,40% 87.5%,40% 84.38%,37.5% 84.38%,37.5% 78.12%,32.5% 78.12%,32.5% 81.25%,22.5% 81.25%,22.5% 78.12%,15% 78.12%,15% 75%,12.5% 75%,12.5% 71.88%,10% 71.88%,10% 68.75%,7.5% 68.75%);pointer-events:none}
+.home-shop-price-crystals{width:28.8px;height:28px;background-position:-487.2px -100.8px;clip-path:polygon(38.89% 8.57%,44.44% 8.57%,55.56% 20%,66.67% 28.57%,69.44% 40%,69.44% 48.57%,83.33% 48.57%,88.89% 57.14%,88.89% 77.14%,77.78% 82.86%,63.89% 88.57%,33.33% 88.57%,22.22% 82.86%,11.11% 77.14%,11.11% 68.57%,13.89% 60%,16.67% 51.43%,25% 45.71%,25% 28.57%,33.33% 17.14%)}
+.home-shop-paging{position:absolute;left:480px;top:531px;width:263px;height:32px}
+.home-shop .home-shop-paging button{position:absolute;top:1px;width:23px;height:28px;transform:none;padding:0;background:transparent;font-size:17px;line-height:28px;color:#e6b34c;text-shadow:1px 1px #9c3f21;font-weight:800}
+.home-shop .home-shop-paging .home-drawer-prev,.home-shop .home-shop-paging .home-drawer-next{top:0;left:0;width:81px;height:32px;background:transparent}
+.home-shop .home-shop-paging .home-drawer-next{left:188px;width:75px}
+.home-shop .home-shop-permanent{position:absolute;left:8px;right:8px;top:138px;height:12px;text-align:center;font-size:10px;line-height:12px;font-weight:800;color:#c78c29;text-shadow:1px 1px #fff1ae}
+.home-shop .home-shop-page[aria-current=page]{color:#ffda53;text-shadow:1px 1px #75411c}
+.home-shop-paging .home-drawer-page{position:absolute;top:8px;right:-60px;width:49px;color:#f7d78b;text-shadow:1px 1px #873f26}
+.home-shop .home-status{left:206px;right:49px;top:566px;min-height:16px;line-height:16px;font-size:10px;text-align:center}
+.home-shop .home-warehouse-empty{position:absolute;left:200px;top:172px;width:720px;height:337px;z-index:1;display:grid;place-content:center}
+.home-warehouse-empty{grid-column:1/-1;margin:0;padding:30px 18px;white-space:pre-line;font-size:15px;line-height:1.8;background:rgba(255,228,178,.9);border-radius:5px;align-self:center;text-align:center}
+.home-grid-empty{grid-column:1/-1;margin:30px 35px;font-size:16px;line-height:1.7}
+.home-loading{position:absolute;inset:35px 80px;font-size:18px;text-align:center}
+.home-gift-layer{position:absolute;left:0;top:0;width:1024px;height:630px;z-index:920;background:rgba(0,0,0,.18)}
+.home-gift-panel{position:absolute;left:282px;top:20px;width:460px;height:540px;margin:0;background:url('life/home-gift-frame.png') 0 0/460px 540px no-repeat;outline:none}
+.home-gift-title{position:absolute;left:110px;right:80px;top:29px;margin:0;text-align:center;font-size:31px;line-height:40px;color:#ffad32;text-shadow:2px 2px #fff9d7,-2px -2px #fff9d7,2px -2px #fff9d7,-2px 2px #fff9d7;font-weight:900}
+.home-gift-panel .home-gift-close{left:406px;top:56px;padding:0;background:transparent}
+.home-gift-preview{position:absolute;left:34px;top:91px;width:128px;height:111px;border:3px solid #b8884b;border-radius:3px;background:#ebc38d;box-shadow:inset 0 0 10px #d3a86a}
+.home-gift-preview .home-furniture-image{position:absolute;inset:4px;width:114px;height:96px}
+.home-gift-name{position:absolute;left:184px;top:88px;width:216px;height:34px;line-height:34px;text-align:center;background:#7e441f;border-radius:8px;color:#ffd57c;font-size:15px}
+.home-gift-permanent{position:absolute;left:190px;top:131px;width:210px;font-size:24px;font-weight:800;text-align:center}
+.home-gift-panel .home-gift-minus,.home-gift-panel .home-gift-plus{position:absolute;top:172px;width:29px;height:29px;padding:0;background:url('life/home-buttons.png') no-repeat;background-size:200% 100%;overflow:hidden}
+.home-gift-panel .home-gift-minus{left:190px;background-position:0 0}
+.home-gift-panel .home-gift-plus{left:369px;background-position:100% 0}
+.home-gift-count{position:absolute;left:230px;top:172px;width:125px;height:29px;line-height:29px;background:#f0c58b;text-align:center;font-size:20px;font-weight:700}
+.home-gift-friend-label{position:absolute;left:28px;top:218px;font-size:16px;font-weight:700;line-height:29px}
+.home-gift-account{position:absolute;left:173px;top:214px;width:174px;height:30px;padding:3px 8px;border:2px solid #cf9c61;border-radius:7px;background:#fff6e4;font:16px "Microsoft YaHei",Arial,sans-serif;color:#654222}
+.home-gift-panel .home-gift-find{position:absolute;left:357px;top:214px;width:72px;height:30px;padding:0;background:#b5d23b;border:2px solid #6a8a28;border-radius:8px;font-size:14px;font-weight:700}
+.home-gift-recipients{position:absolute;left:60px;top:251px;width:339px;height:76px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:hidden}
+.home-recipient-help{grid-column:1/-1;margin:11px 2px;font-size:12px;line-height:20px;text-align:center}
+.home-gift-recipient-wrap{position:relative;min-width:0;height:76px}
+.home-gift-panel .home-gift-recipient{position:relative;width:100%;height:76px;padding:0;background:transparent;border:1px solid #bb8a46;border-radius:6px;text-align:center;font-size:12px;line-height:16px}
+.home-gift-recipient[aria-pressed=true]{outline:2px solid #f6bb32;background:#fff2c5}
+.home-recipient-avatar{position:absolute;left:calc(50% - 22px);top:4px;width:43px;height:40px;object-fit:contain}
+.home-gift-recipient strong{position:absolute;top:45px;left:2px;right:2px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-gift-recipient span{position:absolute;left:2px;right:2px;top:59px;font-size:10px;color:#966632;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-recipient-select{position:absolute;right:2px;top:2px;width:14px;height:14px;margin:0;accent-color:#008ce7;cursor:pointer}
+.home-gift-panel .home-gift-prev,.home-gift-panel .home-gift-next{position:absolute;top:265px;width:28px;height:39px;padding:0;background:url('UI/native-station/next-up.svg') center/23px 33px no-repeat}
+.home-gift-prev{left:27px;transform:scaleX(-1)}.home-gift-next{left:404px}
+.home-gift-friends-page{position:absolute;right:32px;top:317px;font-size:10px;line-height:12px;text-align:center}
+.home-gift-message-label{position:absolute;left:32px;top:329px;font-size:17px;font-weight:700}
+.home-gift-message{position:absolute;left:36px;top:355px;width:390px;height:92px;padding:9px 10px;border:2px solid #cd9b60;border-radius:8px;resize:none;background:#fff7e7;color:#725033;font:14px/24px "Microsoft YaHei",Arial,sans-serif}
+.home-gift-panel .home-gift-confirm,.home-gift-panel .home-gift-cancel{position:absolute;top:462px;width:116px;height:45px;padding:0;background:transparent;border:0;color:#fff3cf;font-size:26px;font-weight:800;text-shadow:1px 2px #4d8292}
+.home-gift-confirm{left:82px}.home-gift-cancel{left:260px}
+.home-gift-status{position:absolute;left:20px;right:20px;bottom:7px;min-height:20px;text-align:center;font-size:12px;line-height:17px;overflow-wrap:anywhere;color:#684e32}
+.home-gift-status[role=alert]{color:#a32918}
+.home-inbox-list{position:absolute;left:91px;right:63px;top:62px;height:181px;overflow:auto;padding:0 8px;background:#f7dda6;border:2px solid #98632d;border-radius:6px}
+.home-inbox-empty{font-size:16px;text-align:center;margin:45px 20px}
+.home-inbox-gift{position:relative;min-height:88px;padding:7px 115px 7px 100px;border-bottom:1px solid #c59359;background:rgba(255,235,192,.45)}
+.home-inbox-gift>.home-furniture-image{position:absolute;left:6px;top:4px;width:84px;height:72px}
+.home-inbox-body strong{font-size:14px;line-height:23px}.home-inbox-message{font-size:13px;line-height:22px;margin:0;overflow-wrap:anywhere}
+.home-inbox-date{font-size:11px;color:#946c42}.home-inbox-read{position:absolute;right:10px;top:25px}
+.home-purchase-layer{position:absolute;inset:0;z-index:910;width:1024px;height:630px;background:rgba(0,0,0,.18)}
+.home-purchase-panel{position:absolute;left:312px;top:158px;width:400px;height:289px;background:url('life/home-purchase-frame.png') center/100% 100% no-repeat;outline:none;margin:0}
+.home-purchase-title{position:absolute;left:25px;top:7px;width:115px;margin:0;font-size:27px;line-height:33px;transform:rotate(-6deg);text-align:center;color:#21bdd4;text-shadow:2px 2px #654226,-1px -1px #fff0b0}
+#mapContainer .home-purchase-panel img.home-purchase-image{position:absolute;left:57px;top:66px;width:106px;height:94px;margin:0;object-fit:cover;border-radius:3px}
+#mapContainer .home-purchase-panel img.home-furniture-single-preview{background:none;object-fit:contain}
+.home-purchase-name{position:absolute;left:178px;top:70px;width:167px;font-size:21px;text-align:center}
+.home-purchase-duration{position:absolute;left:178px;top:105px;width:167px;font-size:15px;text-align:center}
+.home-purchase-price{position:absolute;left:221px;top:139px;width:120px;font-size:18px;font-weight:700;text-align:center}
+.home-purchase-quantity{position:absolute;left:57px;top:178px;width:106px;font-size:13px;text-align:center}
+.home-purchase-panel button{position:absolute;top:201px;width:98px;height:43px;background:transparent;border:0;padding:0;color:#fff8dd;font:bold 24px "Microsoft YaHei",Arial,sans-serif;cursor:pointer;text-shadow:1px 2px #a7843c}
+.home-purchase-buy{left:53px}.home-purchase-cancel{left:251px}
+.home-purchase-panel button:disabled{opacity:.55;cursor:default}.home-purchase-panel button:focus-visible{outline:3px solid #ffe565;outline-offset:2px}.home-purchase-panel button:not(:disabled):hover{filter:brightness(1.12)}
+.home-purchase-status{position:absolute;left:34px;right:26px;bottom:15px;font-size:11px;line-height:15px;text-align:center;color:#992b1b}
+.home-purchase-off-preview .home-purchase-off-currency{position:absolute;left:184px;top:133px;width:40px;height:35px;border-radius:5px;background:#fff3e3;pointer-events:none}
+.home-purchase-off-currency .home-shop-price-icon{left:5px;bottom:3px}
+.home-purchase-off-preview .home-purchase-status{bottom:10px;padding:3px 6px;border-radius:4px;background:#fff0d0;color:#632b10;font-weight:700;text-shadow:none}
+.home-furniture-layer{position:absolute;left:0;top:0;width:1024px;height:555px;pointer-events:none}
+.home-furniture{position:absolute;padding:0;border:0;background:transparent;transform:translate(-50%,-100%);pointer-events:auto;cursor:move;touch-action:none;outline:none}
+.home-furniture>.home-furniture-image{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 3px rgba(65,29,9,.28));transform-origin:center center}
+.home-furniture>.home-furniture-individual{background-position:center 10px}
+.home-furniture.selected>.home-furniture-image{filter:drop-shadow(2px 0 #ffef64) drop-shadow(-2px 0 #ffef64) drop-shadow(0 2px #ffef64) drop-shadow(0 -2px #ffef64)}
+.home-furniture-controls{position:absolute;width:264px;min-height:67px;padding:5px 5px 3px;background:#f7dda3;border:3px solid #996129;border-radius:8px;box-shadow:1px 3px 0 rgba(68,35,10,.3);z-index:800;pointer-events:auto;text-align:center}
+.home-furniture-selected-name{font-size:13px;line-height:17px}.home-furniture-control-buttons{display:flex;gap:4px;justify-content:center;margin-top:3px}
+.home-furniture-controls .home-small-action{min-width:0;height:24px;padding:2px 6px;font-size:11px;border-width:1px;border-radius:5px;white-space:nowrap}
+.home-furniture-edit-help{display:block;font-size:10px;line-height:16px;color:#9c7444}
+.home-notice{position:absolute;left:280px;right:280px;top:86px;padding:8px 12px;background:#f6e5af;border:2px solid #b17d3c;border-radius:8px;box-shadow:1px 2px 0 rgba(79,45,19,.3);font:13px/20px "Microsoft YaHei",Arial,sans-serif;text-align:center;z-index:940;pointer-events:none;color:#705025}
+.home-notice[role=alert]{color:#a72f1f}.home-notice[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.home-furniture-card .home-furniture-image{transition:transform .15s ease}.home-furniture-card:not(:disabled):hover .home-furniture-image{transform:translateY(-3px)}}
+
+/* Each atlas viewport shows one square cell within its existing surface. */
+.home-furniture-atlas{overflow:hidden}
+.home-furniture-card .home-furniture-atlas-warehouse{left:calc(50% - 43.5px);top:2px;width:87px;height:87px}
+.home-gift-preview .home-furniture-atlas-gift{left:13px;top:4px;width:96px;height:96px}
+.home-inbox-gift>.home-furniture-atlas-inbox{left:12px;top:4px;width:72px;height:72px}
+.home-furniture>.home-furniture-atlas-placement{right:auto;bottom:auto}

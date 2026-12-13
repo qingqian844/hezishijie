@@ -1,0 +1,10 @@
+.box-scene-companions{position:absolute;left:0;top:0;width:1024px;height:630px;pointer-events:none;}
+.box-scene-companions .scene-owned-spirit{position:absolute;width:120px;height:132px;padding:0;border:0;background:transparent;cursor:pointer;pointer-events:auto;transform:scale(var(--scene-spirit-scale,1));transform-origin:60px 110px;outline:none;}
+#mapContainer .box-scene-companions .scene-spirit-image{position:absolute;left:19px;top:5px;width:82px;height:104px;margin:0;object-fit:contain;pointer-events:none;transition:transform .15s ease;}
+.box-scene-companions .scene-spirit-ring{position:absolute;left:37px;top:102px;width:42px;height:10px;border:2px solid #f5df55;border-radius:50%;box-shadow:0 1px 1px #747446;pointer-events:none;}
+.box-scene-companions .scene-spirit-level{position:absolute;top:112px;left:0;width:120px;height:18px;text-align:center;color:#7028a6;font:bold 13px/18px Arial,"微软雅黑",sans-serif;-webkit-text-stroke:2.5px #fff;paint-order:stroke fill;pointer-events:none;}
+.box-scene-companions .scene-owned-spirit:hover .scene-spirit-image,.box-scene-companions .scene-owned-spirit:focus-visible .scene-spirit-image{transform:translateY(-3px);}
+.box-scene-companions .scene-owned-spirit:focus-visible .scene-spirit-ring{border-color:#fff17c;box-shadow:0 0 0 2px #75512d;}
+.box-scene-companions .scene-spirit-tooltip{position:absolute;z-index:800;height:22px;box-sizing:border-box;padding:0 6px;border:1px solid #2394b3;border-radius:6px;background:#a8eeff;color:#084569;font:12px/20px "微软雅黑",Arial,sans-serif;white-space:nowrap;box-shadow:2px 2px 0 #111;pointer-events:none;}
+.box-scene-companions [hidden]{display:none;}
+@media(prefers-reduced-motion:reduce){#mapContainer .box-scene-companions .scene-spirit-image{transition:none;}}

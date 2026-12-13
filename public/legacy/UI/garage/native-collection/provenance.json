@@ -1,0 +1,140 @@
+{
+  "sourceId": 131,
+  "sourceUrl": "https://collection.hezireborn.org/f/131",
+  "detailUrl": "https://collection.hezireborn.org/api/assets/131",
+  "rawPath": "work/collection-assets/131-车库.png",
+  "rawSha256": "db9b9a12776b8bdb60ce751f4f33a5264b2ca96aa033357294f4621c9816e252",
+  "rawSize": [
+    910,
+    560
+  ],
+  "siteAttribution": "来源：官方，作者：Nujxc；上传者 Sherry（站点描述，未经独立作者身份核验）",
+  "method": "Lossless alpha>0 four-connected-component separation; original RGBA retained; no background removal, scaling or image generation.",
+  "bboxConvention": "[left,top,right-exclusive,bottom-exclusive]",
+  "namesAre": "Visual descriptions only; source device role/ID not recovered",
+  "assets": [
+    {
+      "file": "repair-arm.png",
+      "description": "棕色机械维修臂",
+      "sourceBBox": [
+        140,
+        80,
+        319,
+        260
+      ],
+      "size": [
+        179,
+        180
+      ],
+      "nonzeroAlphaPixels": 18010,
+      "sha256": "511e526aee8705c981a8661cb775771a6a3929dc4c7d356defe80c552b25d56d"
+    },
+    {
+      "file": "screen-workbench.png",
+      "description": "青色显示台",
+      "sourceBBox": [
+        552,
+        87,
+        771,
+        236
+      ],
+      "size": [
+        219,
+        149
+      ],
+      "nonzeroAlphaPixels": 17301,
+      "sha256": "161a9c0b6be8d15d0e3a7aa7e8f0a11609c50c0472299623524bf61cf4de9e19"
+    },
+    {
+      "file": "capsule-platform.png",
+      "description": "玻璃罩平台",
+      "sourceBBox": [
+        329,
+        185,
+        581,
+        377
+      ],
+      "size": [
+        252,
+        192
+      ],
+      "nonzeroAlphaPixels": 30470,
+      "sha256": "3746665c9ebd3ff203bd8ddfc92f3eeb9e72661d805501e4f807116223e4ecb0"
+    },
+    {
+      "file": "red-machine.png",
+      "description": "红色机械设备",
+      "sourceBBox": [
+        565,
+        308,
+        742,
+        481
+      ],
+      "size": [
+        177,
+        173
+      ],
+      "nonzeroAlphaPixels": 17347,
+      "sha256": "70013b82195b0f813941f73bb9cb90197ceaa893e5c75f2893d630dbd669864b"
+    },
+    {
+      "file": "steering-emblem.png",
+      "description": "方向盘徽记",
+      "sourceBBox": [
+        167,
+        391,
+        312,
+        467
+      ],
+      "size": [
+        145,
+        76
+      ],
+      "nonzeroAlphaPixels": 5839,
+      "sha256": "6612432ee6f057d98c007d066cf557ddaed00e6b751b9771f899bc85a89c6ec5"
+    }
+  ],
+  "verification": {
+    "allVisiblePixelsExact": true,
+    "componentCount": 5,
+    "nonzeroAlphaPixels": 88967
+  },
+  "runtime": {
+    "module": "local-garage-growth.js",
+    "view": "garage",
+    "purpose": "Five source pieces decorate the garage stage. Equipment IDs/functions are unavailable, so no ownership, purchase or server production rule is attached to the pieces.",
+    "placementUnits": "1024x630 game pixels",
+    "placement": {
+      "repair-arm": [
+        174,
+        218,
+        185,
+        186
+      ],
+      "screen-workbench": [
+        723,
+        198,
+        219,
+        149
+      ],
+      "capsule-platform": [
+        397,
+        212,
+        252,
+        192
+      ],
+      "red-machine": [
+        751,
+        384,
+        177,
+        173
+      ],
+      "steering-emblem": [
+        183,
+        436,
+        110,
+        58
+      ]
+    }
+  }
+}

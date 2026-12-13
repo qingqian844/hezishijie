@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {kuntaFixture} from './helpers/kunta-fixture.mjs';
+import {TOWER_TARGETS,TOWER_RULES} from '../server/tower-catalog.mjs';
+
+const tables=['kunta_state','kunta_items','kunta_events','kunta_actions','kunta_practices','yinwei_practice_completions','kunta_tower_battles','yinwei_tower_completions','yinwei_mission_state'];
+const snapshot=x=>Object.fromEntries(tables.map(table=>[table,x.db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()]));
+const economy=(x,a)=>{const p=x.world.getProfile(a),k=x.world.getKunta(a).kunta;return {coins:p.coins,bankCoins:p.bankCoins,inventory:p.inventory,xp:k.totalXp,bag:k.bag,practiceProgress:k.practiceProgress};};
+const start=(x,a,targetId=1000)=>x.act(a,{action:'startTower',targetId,expectedRevision:x.revision(a)});
+function fight(x,a,targetId=1000,move='attack'){
+ let r=start(x,a,targetId);while(r.kunta.tower.status==='active'){const b=r.kunta.tower;x.advance(401);r=x.act(a,{action:'towerTurn',battleId:b.id,targetId,turn:b.turn,move});}return r;
+}
+const reject=(fn,code)=>assert.throws(fn,{code});
+
+test('source directory, local rules and independent tower policy remain explicit; legacy enrolled state needs no reset',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);const before=snapshot(x),catalog=x.world.kuntaCatalog();
+ assert.deepEqual(TOWER_TARGETS.map(v=>[v.targetId,v.elementId,v.name,v.level]),[[1000,'treeM1','小树怪',2],[1001,'treeM2','小树怪',4],[1002,'treeM3','小树怪',6],[1003,'treeM4','小树怪',8],[1004,'towerBoss1','护目战神',10]]);
+ assert.equal(catalog.tower.rules.provenance,'local-authoritative-tower-rules');assert.equal(TOWER_RULES.missionPolicy,'local-mission3-guard-bound-target1000-typed-victory');
+ assert.deepEqual(catalog.tower.rules.growth,{xpAdded:0,itemsGranted:[],worldCoins:0,economicReward:null});
+ assert.equal(x.world.getKunta(a).kunta.tower,null);assert.deepEqual(snapshot(x),before);assert.equal(x.world.getKunta(a).kunta.bag.length,2);
+ const publicKunta=x.world.getPublicKunta(a);assert.equal(publicKunta.tower,undefined);assert.equal(publicKunta.bag,undefined);assert.equal(JSON.stringify(publicKunta).includes('instanceId'),false);
+});
+
+test('tower start requires canonical enrollment, public first floor and strict target identity',t=>{
+ const x=kuntaFixture(t),a=x.user(),b=x.user();x.scene(b,'tower1F');reject(()=>start(x,b),'KUNTA_NOT_ENROLLED');x.enroll(a);
+ for(const scene of ['midao','meditationRoom','towerHall','farm']){x.scene(a,scene);reject(()=>start(x,a),'KUNTA_TOWER_SCENE');}
+ x.scene(a,'tower1F');x.world.savePosition(a,{visitOwner:b});reject(()=>start(x,a),'KUNTA_TOWER_SCENE');x.world.savePosition(a,{visitOwner:''});
+ for(const targetId of ['1000',999,1005,NaN])reject(()=>start(x,a,targetId),'KUNTA_TOWER_TARGET');
+ for(const extra of [{account:b},{floor:2},{enemyHp:1},{weapon:'bamboo'},{receiverId:1001}])reject(()=>x.act(a,{action:'startTower',targetId:1000,expectedRevision:x.revision(a),...extra}),'KUNTA_FIELDS');
+ const before=snapshot(x);reject(()=>x.act(a,{action:'startTower',targetId:1000,expectedRevision:0}),'KUNTA_REVISION');assert.deepEqual(snapshot(x),before);
+ const r=start(x,a);assert.equal(r.kunta.tower.target.receiverId,1000);assert.equal(r.kunta.tower.target.fightType,0);assert.equal(r.kunta.tower.target.yinweiBagType,2);
+});
+
+test('battle freezes owned gear and enemy; active tower blocks equipment, private practice and mission combat',t=>{
+ const x=kuntaFixture(t),a=x.user(),b=x.user();x.enroll(a);x.enroll(b);const growth=x.fight(a),item=growth.kunta.bag.find(v=>v.itemId==='local:stamina-charm');
+ x.act(a,{action:'equip',instanceId:item.instanceId,slot:0,expectedRevision:x.revision(a)});x.scene(a,'tower1F');
+ const initial=x.world.getKunta(a).kunta,r=start(x,a),battle=r.kunta.tower;assert.equal(battle.playerMaxHp,62);assert.deepEqual(battle.ownedLoadout,initial.loadout);assert.deepEqual(battle.combat,initial.combat);
+ assert.equal(battle.target.combat.maxHp,32);assert.equal(battle.target.combat.attackDamage,5);assert.equal(battle.rules.provenance,'local-authoritative-tower-rules');
+ for(const body of [{action:'equip',instanceId:item.instanceId,slot:1,expectedRevision:r.kunta.revision},{action:'startPractice',expectedRevision:r.kunta.revision},{action:'startTower',targetId:1001,expectedRevision:r.kunta.revision}])reject(()=>x.act(a,body),'KUNTA_BUSY');
+ reject(()=>x.world.yinweiMissionAction(a,{action:'startBattle',missionId:1,weapon:'wood',requestId:x.id()}),'YINWEI_BATTLE_ACTIVE');
+ const before=snapshot(x);reject(()=>x.act(a,{action:'towerTurn',battleId:battle.id,targetId:1001,turn:0,move:'attack'}),'KUNTA_TOWER_TARGET_CONFLICT');
+ reject(()=>x.act(b,{action:'towerTurn',battleId:battle.id,targetId:1000,turn:0,move:'attack'}),'KUNTA_TOWER_BATTLE');assert.deepEqual(snapshot(x),before);
+ x.advance(401);const turned=x.act(a,{action:'towerTurn',battleId:battle.id,targetId:1000,turn:0,move:'attack'}).kunta.tower;assert.equal(turned.enemyHp,22);assert.equal(turned.playerHp,57);assert.deepEqual(turned.combat,battle.combat);assert.deepEqual(turned.ownedLoadout,battle.ownedLoadout);
+});
+
+test('all five exact targets settle typed permanent receipts with zero growth and no mission or economy effects',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower1F');const before=economy(x,a),mission=x.world.getYinweiMissions(a).yinweiMissions;
+ for(const target of TOWER_TARGETS){const r=fight(x,a,target.targetId,'defend'),b=r.kunta.tower,receipt=b.receipt;
+  assert.equal(b.status,'won');assert.equal(receipt.kind,'kuntaTower');assert.equal(receipt.targetId,target.targetId);assert.equal(receipt.floor,1);assert.equal(receipt.returnScene,'tower1F');assert.equal(receipt.qualified,false,'only attacking wins are qualified');
+  assert.equal(receipt.xpAdded,0);assert.deepEqual(receipt.itemsGranted,[]);assert.equal(receipt.worldCoins,0);assert.equal(receipt.economicReward,null);
+  const row=x.db.prepare('SELECT * FROM yinwei_tower_completions WHERE account=? AND battle_id=?').get(a,b.id);assert.equal(row.target_id,target.targetId);assert.equal(row.receipt_id,receipt.id);assert.equal(row.outcome,b.status);assert.equal(row.kind,'kuntaTower');assert.equal(row.qualified,0);
+ }
+ assert.deepEqual(economy(x,a),before);assert.deepEqual(x.world.getYinweiMissions(a).yinweiMissions,mission);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_tower_completions').get().n,5);
+ const won=fight(x,a,1000);assert.equal(won.kunta.tower.receipt.qualified,true);const lost=fight(x,a,1004);assert.equal(lost.kunta.tower.status,'lost');assert.equal(lost.kunta.tower.receipt.qualified,false);
+ assert.deepEqual(economy(x,a),before);x.reopen();assert.deepEqual(x.world.getKunta(a).kunta.tower,lost.kunta.tower);assert.equal(x.db.prepare("SELECT COUNT(*) AS n FROM yinwei_practice_completions").get().n,0);
+});
+
+test('permanent nonces reject altered target before expiry, matching refresh settles once and never revives old battle',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower1F');const body={action:'startTower',targetId:1000,expectedRevision:x.revision(a),requestId:x.id()},r=x.world.kuntaAction(a,body),b=r.kunta.tower;
+ const turn={action:'towerTurn',battleId:b.id,targetId:1000,turn:0,move:'attack',requestId:x.id()};x.advance(401);x.world.kuntaAction(a,turn);x.advance(b.expiresAt-x.now());
+ const before=snapshot(x);reject(()=>x.world.kuntaAction(a,{...body,targetId:1001}),'KUNTA_REQUEST_CONFLICT');reject(()=>x.world.kuntaAction(a,{...turn,targetId:1001}),'KUNTA_REQUEST_CONFLICT');assert.deepEqual(snapshot(x),before);
+ const replay=x.world.kuntaAction(a,turn);assert.equal(replay.replayed,true);assert.equal(replay.kunta.tower.status,'expired');assert.equal(replay.kunta.tower.turn,1);assert.equal(replay.kunta.tower.receipt.qualified,false);assert.equal(replay.kunta.tower.receipt.kind,'kuntaTower');
+ const committed=snapshot(x);x.reopen();assert.deepEqual(x.world.kuntaAction(a,body).kunta,replay.kunta);assert.deepEqual(snapshot(x),committed);
+ const next=start(x,a,1001);assert.notEqual(next.kunta.tower.id,b.id);assert.deepEqual(x.world.kuntaAction(a,body).kunta,next.kunta);
+ reject(()=>x.act(a,{action:'towerTurn',battleId:b.id,targetId:1000,turn:1,move:'attack'}),'KUNTA_TOWER_BATTLE');assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_tower_completions').get().n,1);
+});
+
+test('terminal tower snapshot, ledger, no-growth event and nonce roll back atomically on failure',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower1F');const started=start(x,a),b=started.kunta.tower,body={action:'abandonTower',battleId:b.id,targetId:1000,requestId:x.id()},before=snapshot(x);
+ x.db.exec("CREATE TRIGGER fail_tower BEFORE INSERT ON kunta_events WHEN NEW.source_kind='tower' BEGIN SELECT RAISE(ABORT,'isolated-tower-failure'); END;");
+ assert.throws(()=>x.world.kuntaAction(a,body),/isolated-tower-failure/);assert.deepEqual(snapshot(x),before);x.db.exec('DROP TRIGGER fail_tower');
+ const result=x.world.kuntaAction(a,body);assert.equal(result.kunta.tower.status,'abandoned');assert.equal(result.kunta.tower.receipt.qualified,false);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_tower_completions').get().n,1);
+ assert.deepEqual(x.world.kuntaAction(a,body).kunta,result.kunta);assert.equal(x.db.prepare("SELECT COUNT(*) AS n FROM kunta_events WHERE source_kind='tower'").get().n,1);
+});
+
+test('turn sequence, pacing, focus and wrong-target abandonment guards preserve current battle',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower1F');const b=start(x,a,1001).kunta.tower;
+ reject(()=>x.act(a,{action:'towerTurn',battleId:b.id,targetId:1001,turn:1,move:'attack'}),'KUNTA_TURN');
+ x.act(a,{action:'towerTurn',battleId:b.id,targetId:1001,turn:0,move:'focus'});
+ reject(()=>x.act(a,{action:'towerTurn',battleId:b.id,targetId:1001,turn:1,move:'attack'}),'KUNTA_TURN_FAST');x.advance(401);
+ reject(()=>x.act(a,{action:'towerTurn',battleId:b.id,targetId:1001,turn:1,move:'focus'}),'KUNTA_FOCUS_USED');
+ const before=snapshot(x);reject(()=>x.act(a,{action:'abandonTower',battleId:b.id,targetId:1000}),'KUNTA_TOWER_TARGET_CONFLICT');assert.deepEqual(snapshot(x),before);
+ const r=x.act(a,{action:'abandonTower',battleId:b.id,targetId:1001});assert.equal(r.kunta.tower.status,'abandoned');reject(()=>x.act(a,{action:'towerTurn',battleId:b.id,targetId:1001,turn:1,move:'attack'}),'KUNTA_BATTLE_FINISHED');
+});
+
+test('canonical first departure settles in the location transaction; same-room cosmetic movement and refresh do not',t=>{
+ const x=kuntaFixture(t),a=x.user();x.enroll(a);x.scene(a,'tower1F');const b=start(x,a).kunta.tower;x.world.savePosition(a,{scene:'tower1F',server:1,x:300,y:300});assert.equal(x.world.getKunta(a).kunta.tower.status,'active');
+ const before=snapshot(x),profile=x.world.getProfile(a);x.db.exec("CREATE TRIGGER fail_tower_leave BEFORE INSERT ON yinwei_tower_completions BEGIN SELECT RAISE(ABORT,'isolated-tower-leave'); END;");
+ assert.throws(()=>x.world.savePosition(a,{scene:'towerHall'}),/isolated-tower-leave/);assert.deepEqual(snapshot(x),before);assert.deepEqual(x.world.getProfile(a),profile);x.db.exec('DROP TRIGGER fail_tower_leave');
+ x.world.savePosition(a,{scene:'towerHall'});x.scene(a,'tower1F');const after=x.world.getKunta(a).kunta.tower;assert.equal(after.status,'scope-left');assert.equal(after.id,b.id);assert.equal(after.receipt.targetId,1000);assert.equal(after.receipt.worldCoins,0);
+ const next=start(x,a);x.world.savePosition(a,{visitOwner:a});assert.equal(x.world.getKunta(a).kunta.tower.status,'scope-left');assert.notEqual(next.kunta.tower.id,b.id);
+});

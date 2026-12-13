@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="/legacy/local-audio.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'">
+<meta charset="UTF-8">
+<script src="../../script/lib/sweetalert.js"></script>
+<link rel="stylesheet" href="./UI.css">
+</head>
+	<body>
+		<div id="help">
+			<div id="coverContainer">
+				<div id="startBtn" onclick="gameStart()"></div>
+			</div>
+		</div>
+		<div id="test"></div>
+		<div class="game">
+			<canvas id="canvas" width="480" height="480"></canvas>
+			<div id="cheerUp">
+				<div id="msg"></div>
+			</div>
+			<div id="levelText" data-content="关数">关数</div>
+			<div id="chooseLevelPanel"></div>
+			<div id="controlPanel">
+				<input class="list" type="button" id="preStepBtn" disabled value="上一步" onClick="PreStep()">
+				<input class="list" type="button" value="继续闯关" onClick="ChooseLevel(solvedLevel+1)">
+				<input class="list" type="button" id="preBtn" value="上一关" onClick="ChooseLevel(iCurlevel-1)">
+				<input class="list" type="button" id="nextBtn" value="下一关" onClick="ChooseLevel(iCurlevel+1)">
+			</div>
+			<div id="restart" onClick="ChooseLevel(iCurlevel)"></div>
+		</div>
+
+		<script src="js/mapdata100.js"></script>
+		<script src="js/game.js" ></script>
+	</body>	
+</html>

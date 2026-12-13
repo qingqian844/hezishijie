@@ -1,0 +1,47 @@
+{
+  "source": "Episode 2 id_XMTMwNjQ0NjM4OA== saved frame0044, 00:44.533",
+  "sourceSha256": "661978b6d19b088d2bd526e58bcb15b2da2911287450865e9d5e8876f97730db",
+  "recoveredFromSwf": false,
+  "method": "Built-in imagegen reference-led edit of board-v1, followed by one targeted geometry correction",
+  "runtimePath": "public/legacy/UI/home-visitors/board-v2.png",
+  "sha256": "4aaef167b1530974ddf21202a9018773a707c0d384a15afd90c65d152533e367",
+  "bytes": 1900079,
+  "size": [
+    1618,
+    972
+  ],
+  "alphaBBox": [
+    17,
+    0,
+    1618,
+    957
+  ],
+  "sourceBytesAndAlphaPreserved": true,
+  "display": {
+    "panel": [
+      21,
+      18,
+      986,
+      592
+    ],
+    "image": [
+      -10.4697,
+      0,
+      996.4697,
+      601.279
+    ],
+    "method": "CSS clips only the transparent edge; PNG is not resampled or cropped"
+  },
+  "data": "Names, current owned skin/hat and visit times remain authenticated DOM content; no recorded actors copied",
+  "remaining": [
+    "AI layout and brushwork differ from source",
+    "flower centres and left-page width retain measured residuals",
+    "original guestbook read/write/delete and source hitArea unknown",
+    "no new browser visual acceptance"
+  ],
+  "previousVersionPreserved": "public/legacy/UI/home-visitors/board-v1.png",
+  "promptFiles": [
+    "art-source/episode2-home-visitors-source/imagegen-layout-prompt.txt",
+    "art-source/episode2-home-visitors-source/imagegen-refinement-prompt.txt"
+  ]
+}

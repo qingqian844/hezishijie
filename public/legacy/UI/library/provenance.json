@@ -1,0 +1,60 @@
+{
+  "kind": "reference-led ImageGen reconstruction, not native recovered art",
+  "sourceEvidence": {
+    "shelf-one-v1.png": "outputs/youku-reference/full/3528-af03.jpg",
+    "shelf-two-v1.png": "outputs/youku-reference/full/3532-af04.jpg",
+    "reader-v1.png": "outputs/youku-reference/full/3536-af05.jpg"
+  },
+  "processing": "built-in imagegen transparent PNG; copied unchanged; no programmatic alpha removal",
+  "originalText": "No original novel text reproduced; runtime stories are original writing",
+  "assets": [
+    {
+      "file": "reader-v1.png",
+      "sha256": "1f7d6c4334c44b971752de7e6aec4c3b35776e56e12f348e8bbe3812c7b5b046",
+      "size": [
+        1493,
+        1053
+      ],
+      "mode": "RGBA",
+      "bboxAlpha32": [
+        42,
+        34,
+        1452,
+        1000
+      ],
+      "reference": "outputs/youku-reference/full/3536-af05.jpg"
+    },
+    {
+      "file": "shelf-one-v1.png",
+      "sha256": "1553c9c49a6966dbfd2c6075254f6f876a1cdea483d28c5658ea5db7a7020205",
+      "size": [
+        1383,
+        1137
+      ],
+      "mode": "RGBA",
+      "bboxAlpha32": [
+        91,
+        90,
+        1370,
+        1046
+      ],
+      "reference": "outputs/youku-reference/full/3528-af03.jpg"
+    },
+    {
+      "file": "shelf-two-v1.png",
+      "sha256": "fe517eb36da1d45bb9bb212c14cdb90eb698b9f3821b105bc37d7c3494f8f41d",
+      "size": [
+        1383,
+        1137
+      ],
+      "mode": "RGBA",
+      "bboxAlpha32": [
+        89,
+        87,
+        1374,
+        1049
+      ],
+      "reference": "outputs/youku-reference/full/3532-af04.jpg"
+    }
+  ]
+}

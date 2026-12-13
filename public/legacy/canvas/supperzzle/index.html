@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="/legacy/local-api.js"></script>
+<script src="/legacy/local-audio.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; form-action 'none'">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<link rel="stylesheet" href="css/jwe.css" />
+    <script src="../../script/lib/jq-1.9.1.js"></script>
+    <script src="../local-coin.js"></script>
+</head>
+<body>
+    <div id="popGameContainer">
+        <div id="gameTitle">
+            <div class="word"></div>
+        </div>
+    
+        <div id="scoreBoard" align="center">SCORE
+            <br>
+            <span id="sumScore">0</span>
+        </div>
+        
+        <div id="scorePanel"></div>
+        <table id="panelTb" class="panelTb" align="center" ></table>
+        <div id="gameTimeBar"><div id="gameTime"></div></div>
+        
+        <h3 id="restartArea" align="center">
+            <button id="btnReset" class="aC1 clr2">重新开始</button>
+        </h3>
+    
+         <div id="endPanel">
+            <p>时间到!你获得<span id="finSumScore">0</span>盒币。后续内容敬请期待！</p>
+            <div id="btnPnl" align="center">
+                <button id="btnReset2" class="aC2 clr2">再玩一次</button>
+            </div>
+        </div>
+    </div>
+    <script type="text/javascript" src="js/method.js"></script>
+    <script type="text/javascript" src="js/jwe.js"></script>
+    <script type="text/javascript" src="js/jwe.core.js"></script>
+    <script type="text/javascript" src="js/jwe.game.js"></script>
+    <script type="text/javascript" src="js/jwe.ctrl.js"></script>
+    <script type="text/javascript" src="js/jwe.animate.js"></script>
+    <script type="text/javascript" src="js/jwe.arithmetic.js"></script>
+	<script>
+		$(document).ready(function(){
+			$("#btnReset").bind("click",function(){ location.reload(); });
+			$("#btnReset2").bind("click",function(){ location.reload(); });
+
+			gameStart();
+            var startSound = new Audio('./sound/start.mp3');
+            startSound.play().catch(function(){});
+		});
+	</script>
+</body>
+</html>

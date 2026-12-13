@@ -1,0 +1,379 @@
+(function () {
+  'use strict';
+  if (window.BoxSceneDecorations) return;
+
+  const TREE_IMAGE = '/legacy/map/npc/restored/treeM-stump-v2.png';
+  const PAOPAO_IMAGE = '/legacy/map/npc/restored/paopao-v1.png';
+  // 1006.xml declares the cyan beam and nine stones as type-1 display art.
+  // This source-frame reconstruction adds no floor-selection or unlock rules.
+  const TOWER_HALL_IMAGE = '/map/restored/towerHall-source-clean-v1.png';
+  const TOWER_STONE_IMAGE = '/map/restored/towerHall-nine-stones-atlas-v1.png';
+  // Centers come from the original 2015 hall screenshot, normalized to this
+  // scene's established 1024x645 drawing. Only the observed 1-4 digits exist.
+  const TOWER_STONES = [
+    {x: 500, y: 74, width: 49, frame: 0}, {x: 406, y: 114, width: 47, frame: 1, digit: '4'},
+    {x: 365, y: 176, width: 49, frame: 2}, {x: 437, y: 229, width: 45, frame: 3, digit: '2'},
+    {x: 578, y: 174, width: 43, frame: 8, digit: '3'}, {x: 646, y: 200, width: 49, frame: 4},
+    {x: 526, y: 235, width: 46, frame: 7}, {x: 460, y: 309, width: 39, frame: 5, digit: '1'},
+    {x: 537, y: 333, width: 47, frame: 6}
+  ];
+  // Read-only measurement of the actual 1254x1254 RGBA PNG, using alpha>=8
+  // to exclude its barely visible alpha1-7 padding noise. The 3x3 cells are
+  // 418px each. These exclusive rectangles retain the painted silhouettes;
+  // CSS clips the source without modifying a single original PNG byte.
+  const TOWER_STONE_ALPHA = [
+    [114, 81, 239, 282], [491, 108, 279, 245], [924, 102, 248, 269],
+    [109, 497, 232, 268], [497, 495, 257, 259], [955, 482, 176, 280],
+    [108, 870, 233, 283], [505, 877, 257, 272], [917, 887, 269, 264]
+  ];
+  const TREE_IDS = ['treeM1', 'treeM2', 'treeM3', 'treeM4'];
+  const decoratedTrees = new Set();
+  let sceneId = '';
+  let mapPicture = null;
+  let paopao = null;
+  let towerHall = null;
+  let towerHallMotion = null;
+  let towerStoneAtlas = null;
+  let towerHallStyle = null;
+  let towerHallFailed = false;
+  let tooltip = null;
+  let destroyed = false;
+
+  function getSceneId() {
+    return String(window.BoxScenes?.current || sceneId || '');
+  }
+
+  function hideTooltip() {
+    tooltip?.remove();
+    tooltip = null;
+  }
+
+  function clear() {
+    document.getElementById('mapContainer')?.classList.remove('tower-hall-decoration-active');
+    hideTooltip();
+    paopao?.remove();
+    paopao = null;
+    towerHall?.remove();
+    towerHall = null;
+    towerHallMotion?.remove();
+    towerHallMotion = null;
+    towerStoneAtlas = null;
+    towerHallFailed = false;
+    for (const node of decoratedTrees) {
+      node.querySelector('.scene-decoration-tree-image')?.remove();
+      node.classList.remove('scene-decoration-tree');
+    }
+    decoratedTrees.clear();
+  }
+
+  function characterImage(source, className) {
+    const image = document.createElement('img');
+    image.className = className;
+    image.alt = '';
+    image.draggable = false;
+    image.setAttribute('aria-hidden', 'true');
+    image.src = source;
+    return image;
+  }
+
+  function decorateTrees(container) {
+    for (const id of TREE_IDS) {
+      const node = container.querySelector('#' + id);
+      if (!node) continue;
+      decoratedTrees.add(node);
+      if (node.querySelector('.scene-decoration-tree-image')) continue;
+      const image = characterImage(TREE_IMAGE, 'scene-decoration-tree-image');
+      // Only the artwork changes. The original node owns flow size and clicks.
+      image.addEventListener('error', () => {
+        if (node.querySelector('.scene-decoration-tree-image') !== image) return;
+        image.remove();
+        node.classList.remove('scene-decoration-tree');
+        decoratedTrees.delete(node);
+      }, {once: true});
+      node.classList.add('scene-decoration-tree');
+      node.appendChild(image);
+    }
+  }
+
+  function decorateTowerHall(container) {
+    if (towerHall?.isConnected || towerHallFailed) return;
+    const image = characterImage(TOWER_HALL_IMAGE, 'scene-decoration scene-decoration-tower-hall');
+    towerHall = image;
+    image.id = 'towerHallSourceDecoration';
+    image.dataset.sceneDecoration = 'towerHall';
+    image.dataset.sourceScene = '1006';
+    image.dataset.loaded = 'false';
+    // Match #mapPic's existing 1024x645 art and -15px margin without changing
+    // its source, layout or loading contract. Native doors and avatars remain
+    // above this non-interactive image at their original coordinates.
+    Object.assign(image.style, {
+      position: 'absolute', left: '0px', top: '-15px', width: '1024px',
+      height: '645px', margin: '0', maxWidth: 'none', display: 'block',
+      zIndex: '0', pointerEvents: 'none', userSelect: 'none', opacity: '0'
+    });
+    const ready = () => {
+      if (destroyed || getSceneId() !== 'towerHall' || towerHall !== image || !image.isConnected) return;
+      if (image.naturalWidth !== 1580 || image.naturalHeight !== 995) {failTowerHall(image);return;}
+      image.dataset.loaded = 'true';
+      revealTowerHallMotion();
+    };
+    image.addEventListener('load', ready, {once: true});
+    image.addEventListener('error', () => failTowerHall(image), {once: true});
+    container.appendChild(image);
+    prepareTowerHallMotion(container, image);
+    if (image.complete && image.naturalWidth > 0) ready();
+    revealTowerHallMotion();
+  }
+
+  function failTowerHall(background) {
+    if (towerHall !== background) return;
+    towerHall.remove();
+    towerHallMotion?.remove();
+    towerHall = null;
+    towerHallMotion = null;
+    towerStoneAtlas = null;
+    towerHallFailed = true;
+    document.getElementById('mapContainer')?.classList.remove('tower-hall-decoration-active');
+  }
+
+  function ensureTowerHallStyle() {
+    if (towerHallStyle?.isConnected) return;
+    towerHallStyle = document.createElement('style');
+    towerHallStyle.id = 'towerHallDecorationStyle';
+    towerHallStyle.textContent = `
+      @keyframes towerHallStoneFloat {0%,100%{transform:translateY(-5px) rotate(-.7deg)}50%{transform:translateY(5px) rotate(.7deg)}}
+      @keyframes towerHallBeamPulse {0%,100%{opacity:.68}50%{opacity:.88}}
+      @keyframes towerHallFloorPulse {0%,100%{opacity:.40;transform:scale(.98)}50%{opacity:.62;transform:scale(1.05)}}
+      .tower-hall-stone{animation:towerHallStoneFloat var(--tower-stone-period) ease-in-out var(--tower-stone-phase) infinite;transform-origin:center}
+      .tower-hall-cyan-beam{animation:towerHallBeamPulse 4.6s ease-in-out infinite}
+      .tower-hall-floor-glow{animation:towerHallFloorPulse 4.6s ease-in-out infinite}
+      /* The local following spirit has no original z-index. Keep its real
+         node above the new background/beam and behind player depth layers. */
+      #mapContainer.tower-hall-decoration-active>#mySpirit{z-index:99}
+      #towerHallFloatingStones[data-motion-paused="true"] *{animation-play-state:paused!important}
+      @media(prefers-reduced-motion:reduce){#towerHallFloatingStones *{animation:none!important;transform:none!important}}
+    `;
+    (document.head || document.body).appendChild(towerHallStyle);
+  }
+
+  function displayPart(className, styles) {
+    const node = document.createElement('span');
+    node.className = className;
+    node.setAttribute('aria-hidden', 'true');
+    for (const [key, value] of Object.entries({position: 'absolute', pointerEvents: 'none', ...styles})) {
+      if (key.startsWith('--')) node.style.setProperty(key, value);
+      else node.style[key] = value;
+    }
+    return node;
+  }
+
+  function revealTowerHallMotion() {
+    if (destroyed || getSceneId() !== 'towerHall' || !towerHall?.isConnected || !towerHallMotion?.isConnected) return;
+    if (towerHall.dataset.loaded === 'true' && towerHallMotion.dataset.ready === 'true') {
+      towerHall.style.opacity = '1';
+      towerHallMotion.style.opacity = '1';
+      document.getElementById('mapContainer')?.classList.add('tower-hall-decoration-active');
+    }
+  }
+
+  function pauseTowerHallMotion() {
+    if (towerHallMotion) towerHallMotion.dataset.motionPaused = String(!!document.hidden);
+  }
+
+  function prepareTowerHallMotion(container, background) {
+    ensureTowerHallStyle();
+    const layer = document.createElement('div');
+    towerHallMotion = layer;
+    layer.id = 'towerHallFloatingStones';
+    layer.className = 'scene-decoration scene-decoration-tower-hall-motion';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.dataset.sourceScene = '1006';
+    layer.dataset.ready = 'false';
+    Object.assign(layer.style, {position: 'absolute', left: '0px', top: '0px', width: '1024px', height: '630px', zIndex: '2', pointerEvents: 'none', opacity: '0'});
+    layer.appendChild(displayPart('tower-hall-cyan-beam', {
+      left: '424px', top: '-15px', width: '176px', height: '490px',
+      background: 'linear-gradient(90deg,transparent,rgba(77,230,234,.05) 8%,rgba(62,235,231,.32) 27%,rgba(104,253,237,.44) 47%,rgba(150,255,246,.54) 50%,rgba(52,225,226,.33) 73%,rgba(51,222,237,.06) 94%,transparent)',
+      filter: 'blur(2px)'
+    }));
+    layer.appendChild(displayPart('tower-hall-cyan-beam', {
+      left: '466px', top: '-15px', width: '89px', height: '490px',
+      background: 'repeating-linear-gradient(90deg,transparent 0 12px,rgba(186,255,248,.20) 13px,transparent 15px 24px)',
+      opacity: '.5'
+    }));
+    layer.appendChild(displayPart('tower-hall-floor-glow', {
+      left: '420px', top: '436px', width: '184px', height: '57px', borderRadius: '50%',
+      background: 'radial-gradient(ellipse,rgba(111,255,230,.38),rgba(45,233,221,.25) 44%,rgba(34,221,227,.03) 69%,transparent 74%)',
+      filter: 'blur(4px)'
+    }));
+    container.appendChild(layer);
+    pauseTowerHallMotion();
+    const atlas = characterImage(TOWER_STONE_IMAGE, 'tower-hall-atlas-preload');
+    towerStoneAtlas = atlas;
+    const ready = () => {
+      if (destroyed || getSceneId() !== 'towerHall' || towerHall !== background || towerHallMotion !== layer || towerStoneAtlas !== atlas || !layer.isConnected) return;
+      if (atlas.naturalWidth !== 1254 || atlas.naturalHeight !== 1254) {failTowerHall(background);return;}
+      if (layer.querySelector('.tower-hall-stone')) return;
+      const loaded = new Set();
+      TOWER_STONES.forEach((stone, index) => {
+        const [x, y, width, height] = TOWER_STONE_ALPHA[stone.frame];
+        const scale = stone.width / width;
+        const cell = displayPart('tower-hall-stone', {
+          left: (stone.x - stone.width / 2) + 'px', top: (stone.y - height * scale / 2) + 'px',
+          width: stone.width + 'px', height: height * scale + 'px', overflow: 'visible',
+          '--tower-stone-period': (4.2 + index % 4 * .65) + 's', '--tower-stone-phase': (-index * .63) + 's'
+        });
+        cell.dataset.sourceVisual = String(index + 1);
+        cell.dataset.atlasFrame = String(stone.frame);
+        const crop = displayPart('tower-hall-stone-crop', {inset: '0', overflow: 'hidden'});
+        const sprite = characterImage(TOWER_STONE_IMAGE, 'tower-hall-stone-image');
+        Object.assign(sprite.style, {position: 'absolute', left: (-x * scale) + 'px', top: (-y * scale) + 'px', width: atlas.naturalWidth * scale + 'px', height: atlas.naturalHeight * scale + 'px', margin: '0', maxWidth: 'none', pointerEvents: 'none'});
+        const spriteReady = () => {
+          if (destroyed || getSceneId() !== 'towerHall' || towerHall !== background || towerHallMotion !== layer || !layer.isConnected) return;
+          if (sprite.naturalWidth !== 1254 || sprite.naturalHeight !== 1254) {failTowerHall(background);return;}
+          loaded.add(sprite);
+          if (loaded.size === 9) {layer.dataset.ready = 'true';revealTowerHallMotion();}
+        };
+        sprite.addEventListener('load', spriteReady, {once: true});
+        sprite.addEventListener('error', () => failTowerHall(background), {once: true});
+        crop.appendChild(sprite);
+        cell.appendChild(crop);
+        if (stone.digit) {
+          const digit = displayPart('tower-hall-stone-digit', {inset: '0', display: 'grid', placeItems: 'center', color: '#36f6ef', font: 'italic 34px/1 "Comic Sans MS",cursive', textShadow: '0 0 3px #86fff0', transform: 'rotate(-8deg)'});
+          digit.textContent = stone.digit;
+          cell.appendChild(digit);
+        }
+        layer.appendChild(cell);
+        if (sprite.complete && sprite.naturalWidth > 0) spriteReady();
+      });
+      revealTowerHallMotion();
+    };
+    atlas.addEventListener('load', ready, {once: true});
+    atlas.addEventListener('error', () => {if (towerStoneAtlas === atlas) failTowerHall(background);}, {once: true});
+    if (atlas.complete && atlas.naturalWidth > 0) ready();
+  }
+
+  function showTooltip(event, container) {
+    hideTooltip();
+    if (event.pointerType === 'touch') return;
+    document.getElementById('sceneTooltip')?.remove();
+    const rect = container.getBoundingClientRect();
+    const width = container.offsetWidth || 1024;
+    const height = container.offsetHeight || 630;
+    if (!rect.width || !rect.height) return;
+    tooltip = document.createElement('div');
+    tooltip.id = 'sceneDecorationTooltip';
+    tooltip.className = 'titleClass scene-decoration-tooltip';
+    tooltip.setAttribute('role', 'tooltip');
+    tooltip.textContent = '跑跑';
+    container.appendChild(tooltip);
+    const x = (event.clientX - rect.left) * width / rect.width;
+    const y = (event.clientY - rect.top) * height / rect.height;
+    tooltip.style.left = Math.max(3, Math.min(x - 10, width - tooltip.offsetWidth - 3)) + 'px';
+    tooltip.style.top = Math.max(0, y - 30) + 'px';
+  }
+
+  function openTransport(container) {
+    if (getSceneId() !== 'garage') return;
+    // Keep the source scene's click pipeline, including custom hotspot handlers.
+    const entrance = container.querySelector('#garageTransport');
+    if (entrance) {
+      entrance.click();
+      return;
+    }
+    // Compatibility for a scene rendered before the entrance is mounted.
+    if (typeof window.onSceneHotspot === 'function') {
+      const detail = {scene: 'garage', element: 'garageTransport', source: 'garagePaopao'};
+      window.onSceneHotspot('garageTransport', '选择交通工具', detail);
+      window.dispatchEvent(new CustomEvent('box:hotspot', {
+        detail: {id: 'garageTransport', label: '选择交通工具', ...detail}
+      }));
+    }
+  }
+
+  function decorateGarage(container) {
+    if (paopao?.isConnected) return;
+    const npc = document.createElement('button');
+    paopao = npc;
+    paopao.id = 'garagePaopao';
+    paopao.type = 'button';
+    paopao.className = 'scene-hotspot scene-decoration-npc';
+    paopao.setAttribute('aria-label', '跑跑：选择交通工具');
+    paopao.dataset.sceneDecoration = 'paopao';
+    const image = characterImage(PAOPAO_IMAGE, 'scene-decoration-paopao-image');
+    image.addEventListener('error', () => {
+      npc.remove();
+      if (paopao === npc) {
+        hideTooltip();
+        paopao = null;
+      }
+    }, {once: true});
+    const name = document.createElement('span');
+    name.className = 'scene-decoration-npc-name';
+    name.textContent = '跑跑';
+    paopao.appendChild(image);
+    paopao.appendChild(name);
+    paopao.addEventListener('pointerenter', event => showTooltip(event, container));
+    paopao.addEventListener('pointerleave', hideTooltip);
+    paopao.addEventListener('pointerdown', event => {
+      hideTooltip();
+      event.stopPropagation();
+    });
+    paopao.addEventListener('focus', () => {
+      const rect = npc.getBoundingClientRect();
+      showTooltip({clientX: rect.left + rect.width / 2, clientY: rect.top}, container);
+    });
+    paopao.addEventListener('blur', hideTooltip);
+    paopao.addEventListener('click', event => {
+      event.stopPropagation();
+      hideTooltip();
+      openTransport(container);
+    });
+    container.appendChild(paopao);
+  }
+
+  function refresh() {
+    if (destroyed) return;
+    const container = document.getElementById('mapContainer');
+    if (!container) return;
+    const id = getSceneId();
+    if (id === 'tower1F') decorateTrees(container);
+    if (id === 'garage') decorateGarage(container);
+    if (id === 'towerHall') decorateTowerHall(container);
+  }
+
+  function onSceneChanged(event) {
+    sceneId = String(event.detail?.id || window.BoxScenes?.current || '');
+    clear();
+    refresh();
+  }
+
+  function initialize() {
+    if (destroyed) return;
+    mapPicture = document.getElementById('mapPic');
+    mapPicture?.addEventListener('load', refresh);
+    sceneId = getSceneId();
+    refresh();
+  }
+
+  function destroy() {
+    destroyed = true;
+    clear();
+    mapPicture?.removeEventListener('load', refresh);
+    towerHallStyle?.remove();
+    towerHallStyle = null;
+    window.removeEventListener('box:scenechanged', onSceneChanged);
+    window.removeEventListener('blur', hideTooltip);
+    document.removeEventListener('DOMContentLoaded', initialize);
+    document.removeEventListener('visibilitychange', pauseTowerHallMotion);
+  }
+
+  window.BoxSceneDecorations = {refresh, destroy};
+  window.addEventListener('box:scenechanged', onSceneChanged);
+  window.addEventListener('blur', hideTooltip);
+  document.addEventListener('visibilitychange', pauseTowerHallMotion);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialize, {once: true});
+  } else {
+    initialize();
+  }
+})();

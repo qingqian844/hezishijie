@@ -1,0 +1,39 @@
+/* The recorded NEWS variant has three native icons. Keep the source four-icon
+ * asset in place, but hide its old hover panel while this module owns the menu. */
+#topBar #openNews > .panel{display:none!important}
+#topBar #openNews{z-index:750}
+#openNews .cinema-news-menu{position:absolute;left:3px;top:40px;width:49px;height:123px;z-index:751;background:url('/legacy/cinema/news-three-native-v1.png') 0 0/49px 123px no-repeat;pointer-events:auto}
+#openNews .cinema-news-item{position:absolute;left:0;width:49px;height:41px;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
+#openNews .cinema-news-book{top:0}
+#openNews .cinema-news-castle{top:41px}
+#openNews .cinema-news-popcorn{top:82px}
+#openNews .cinema-news-item:hover{background:#fff3}
+#openNews .cinema-news-item:focus-visible{outline:2px solid #fff28c;outline-offset:-3px;border-radius:6px}
+#openNews .cinema-news-tip{display:none;position:absolute;left:54px;top:8px;white-space:nowrap;pointer-events:none;padding:3px 7px;border-radius:5px;background:#17344bea;color:#fff7c6;font:12px/20px 'Microsoft YaHei',Arial,sans-serif;box-shadow:2px 2px #0005}
+#openNews .cinema-news-item:hover .cinema-news-tip,#openNews .cinema-news-item:focus-visible .cinema-news-tip{display:block}
+#cinemaLayer{position:absolute;inset:0;width:1024px;height:630px;z-index:1300;background:#000;pointer-events:auto;color:#f7f0d4;font:15px/1.5 'Microsoft YaHei',Arial,sans-serif}
+#cinemaLayer *{box-sizing:border-box}
+#cinemaLayer .cinema-panel{position:relative;width:1024px;height:630px;overflow:hidden;outline:none}
+#cinemaLayer .cinema-title{position:absolute;left:192px;right:192px;top:12px;margin:0;text-align:center;color:#f4edd0;font-size:18px;line-height:28px;font-weight:400}
+#cinemaLayer button{font:inherit;cursor:pointer}
+#cinemaLayer button:focus-visible,#cinemaLayer input:focus-visible{outline:3px solid #fff28c;outline-offset:3px}
+#cinemaLayer button:disabled{opacity:.5;cursor:default}
+#cinemaLayer .cinema-close{position:absolute;right:19px;top:14px;width:35px;height:35px;z-index:2;margin:0;padding:0;border:0;background:transparent url('/legacy/UI/public/close.svg') center/contain no-repeat}
+#cinemaLayer .cinema-close:hover{filter:brightness(1.15)}
+#cinemaLayer .cinema-context{position:absolute;left:192px;right:192px;top:42px;margin:0;text-align:center;color:#9baabf;font-size:12px;line-height:20px}
+#cinemaLayer .cinema-screen{position:absolute;left:192px;top:77px;width:640px;height:448px;overflow:hidden;background:#071326;outline:3px solid #e6f4ff;box-shadow:0 0 0 6px #89adcb80}
+/* Explicit dimensions defeat broad legacy img rules. The native 10:7 ratio is
+ * preserved; deterministic transforms crop only a small margin of each still. */
+#cinemaLayer .cinema-screen > img.cinema-shot{position:absolute;inset:0;display:block;width:640px!important;height:448px!important;max-width:none!important;max-height:none!important;margin:0!important;object-fit:contain;transform-origin:50% 50%;transition:none;animation:none;pointer-events:none;user-select:none}
+#cinemaLayer .cinema-screen > img.cinema-shot[hidden]{display:none!important}
+#cinemaLayer .cinema-subtitle{position:absolute;left:192px;top:533px;width:640px;min-height:28px;margin:0;color:#fff;text-align:center;font-size:16px;line-height:26px;text-shadow:1px 1px #000}
+#cinemaLayer .cinema-subtitle[hidden]{display:none}
+#cinemaLayer .cinema-controls{position:absolute;left:192px;top:583px;width:640px;height:35px;display:flex;align-items:center;gap:10px}
+#cinemaLayer .cinema-play,#cinemaLayer .cinema-replay,#cinemaLayer .cinema-return{height:31px;padding:3px 12px;border:1px solid #778aa6;border-radius:5px;color:#f5eed2;background:#18304a;white-space:nowrap}
+#cinemaLayer .cinema-controls button:hover:not(:disabled){background:#254765}
+#cinemaLayer .cinema-progress{flex:1;min-width:80px;height:24px;margin:0;accent-color:#efc454;cursor:pointer}
+#cinemaLayer .cinema-time{font:12px/24px Arial,sans-serif;color:#a9b8ca;white-space:nowrap}
+#cinemaLayer .cinema-status{position:absolute;left:192px;right:192px;top:562px;text-align:center;color:#9baabf;font-size:12px;line-height:16px}
+#cinemaLayer .cinema-source-copy{position:absolute;left:222px;top:230px;width:580px;margin:0;text-align:center;color:#e6dfc8;font-size:18px;line-height:32px}
+#cinemaLayer .cinema-source > .cinema-return{position:absolute;left:456px;top:330px}
+@media(prefers-reduced-motion:reduce){#cinemaLayer .cinema-shot{transform:none!important}}

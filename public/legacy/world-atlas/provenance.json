@@ -1,0 +1,322 @@
+{
+  "schema": 1,
+  "feature": "world-atlas",
+  "scope": "Static preview gallery; no new travel, quests, character spawns or account writes.",
+  "donorArchive": {
+    "name": "out1.1.zip",
+    "sha256": "12bc7ab326ced47fac334229b4752fec8ac77909afb1e15c106ffe05f9b3e8d8"
+  },
+  "catalogueSource": {
+    "source": "0.1/legacy/script/npc-catalog.js",
+    "sha256": "e751a796c6641e3323c9f44d1025a8f55e3a0a5f08d3d3df76a91e16990be8a6"
+  },
+  "baseline": {
+    "release": "hezi-20261022-r2",
+    "releaseSha256": "a342f3144048f227755235ca2c71e1dc019ee98098c2b012e0ef8aeb3ae5b25c",
+    "manifestSha256": "d08ec339d6341ef4042565f6506f147d6d7e54bb8aa30358a476d21638b4458b"
+  },
+  "inventory": {
+    "previewScenes": 9,
+    "characterNames": 38,
+    "appearances": 42,
+    "importedCharacterImages": 23
+  },
+  "importedFiles": [
+    {
+      "source": "fwq/public/map/remastered_clean_compat/mirrorBeach.jpg",
+      "target": "public/legacy/world-atlas/assets/scenes/mirrorBeach.jpg",
+      "bytes": 163467,
+      "sha256": "c1f959753d5a20ae851126a5f9bcf85f4c02a3af097b2c9ed1c3945c9558cf72"
+    },
+    {
+      "source": "fwq/public/map/remastered_clean_compat/mirrorDitch.jpg",
+      "target": "public/legacy/world-atlas/assets/scenes/mirrorDitch.jpg",
+      "bytes": 108274,
+      "sha256": "c5a50437c9153bff05428d5858a39bb4e81054d23cb09d62b1d30ef301f22011"
+    },
+    {
+      "source": "fwq/public/map/remastered_clean_compat/deepSea.jpg",
+      "target": "public/legacy/world-atlas/assets/scenes/deepSea.jpg",
+      "bytes": 120775,
+      "sha256": "047e57b255ba34f897d4bac36bb502678fb2147e0cc83b16e17b22941c7e72c0"
+    },
+    {
+      "source": "fwq/public/map/remastered_clean_compat/jurassicForest.jpg",
+      "target": "public/legacy/world-atlas/assets/scenes/jurassicForest.jpg",
+      "bytes": 179574,
+      "sha256": "5d3d762296e1143cff6628fbcae92e103fc81c5fa2e3ab8a82653c76a71db6e3"
+    },
+    {
+      "source": "fwq/public/map/remastered_clean_compat/reverseBlackHole.jpg",
+      "target": "public/legacy/world-atlas/assets/scenes/reverseBlackHole.jpg",
+      "bytes": 125547,
+      "sha256": "d6c839e965871b3431ae90f10c31a47b41ef5567a3e95facc83c5cc9c8a81765"
+    },
+    {
+      "source": "fwq/public/map/remastered_clean_compat/illusionSwamp.jpg",
+      "target": "public/legacy/world-atlas/assets/scenes/illusionSwamp.jpg",
+      "bytes": 174817,
+      "sha256": "71b63e29862b207380c95993cea42fa51628ac3f8cecf46014a19988421b1620"
+    },
+    {
+      "source": "fwq/public/map/remastered_clean_compat/gravelDesert.jpg",
+      "target": "public/legacy/world-atlas/assets/scenes/gravelDesert.jpg",
+      "bytes": 147727,
+      "sha256": "c57dd8234c231795a17a936b8ac8249fbea4533cab289948f44a79e41268db51"
+    },
+    {
+      "source": "fwq/public/map/remastered_clean_compat/mirrorWetland.jpg",
+      "target": "public/legacy/world-atlas/assets/scenes/mirrorWetland.jpg",
+      "bytes": 157098,
+      "sha256": "a18590c5f584d9c7dc7748b1b4ca623b4d420bbe2f9e60ed754e3f0af366b26c"
+    },
+    {
+      "source": "fwq/public/map/remastered_clean_compat/boxSchool.jpg",
+      "target": "public/legacy/world-atlas/assets/scenes/boxSchool.jpg",
+      "bytes": 173273,
+      "sha256": "bbc3ca4b8ea54168c78f65ed02dceed4e84c5b5eaa93ab9c9d63a4ea5a05e3ae"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/mayor-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/mayor-classic.png",
+      "bytes": 96690,
+      "sha256": "6566efff049d3ad79e7b9253d77c2198d49cd728e4503e04afc84ead5873d162"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/zuozuo.png",
+      "target": "public/legacy/world-atlas/assets/characters/zuozuo.png",
+      "bytes": 83617,
+      "sha256": "8f0be88b0c5192c74f7ed8f6d118c3a0b4017eb4f7ae4fcd3d2e46e9f8b52f9f"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/baoyilong-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/baoyilong-classic.png",
+      "bytes": 65221,
+      "sha256": "ea294cca245bde1212e88bad0882d8f99c83a504d6856e00094b8ef832d0bcf0"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/gourmand-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/gourmand-classic.png",
+      "bytes": 137543,
+      "sha256": "2714fc3d9274671b6151cd30a591201d0945ec7b38f37671a8dcb6151138808a"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/yambean-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/yambean-classic.png",
+      "bytes": 166399,
+      "sha256": "713605f6014b5cf806ee7aa144fc62f3ec6ef0010cc491fef80585aa72105b41"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/agua-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/agua-classic.png",
+      "bytes": 146843,
+      "sha256": "fac04e8876daef42d476dd69660272fff219432d5a07a36217f59df803437233"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/shandian-youyou.png",
+      "target": "public/legacy/world-atlas/assets/characters/shandian-youyou.png",
+      "bytes": 211778,
+      "sha256": "c8823b39f7cc01f67c206631bd3b4749698f9c5dcf616c86aed24d4e5527939d"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/qiangqiang-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/qiangqiang-classic.png",
+      "bytes": 84586,
+      "sha256": "8868cd08f990249a40d244c33b45f208e154e0de8d6a308903aaef353db2acb1"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/hulu-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/hulu-classic.png",
+      "bytes": 82560,
+      "sha256": "e3e23f7bbc0962ed81c3c25ef309b1310710ff5229d8eac25f01e35df9782b9a"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/mermaid-mimi.png",
+      "target": "public/legacy/world-atlas/assets/characters/mermaid-mimi.png",
+      "bytes": 156189,
+      "sha256": "67158b4149948db80ce7d73b2fe66b4a9bb05a8b739927b3d09b5be8056cfc97"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/fanbupa-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/fanbupa-classic.png",
+      "bytes": 131053,
+      "sha256": "ee6479ad72995964fda0e039586d314716e953cff6479eca21419bf28812e776"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/dabao.png",
+      "target": "public/legacy/world-atlas/assets/characters/dabao.png",
+      "bytes": 132636,
+      "sha256": "83429cf446121be6fe75799a50ae7875c173feadf8859e4e125a1ea0a8d15094"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/kong.png",
+      "target": "public/legacy/world-atlas/assets/characters/kong.png",
+      "bytes": 81457,
+      "sha256": "c9aa386e796d78ee83012b089200242f09bcc635ac51e166be6183131de0f42a"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/louis88.png",
+      "target": "public/legacy/world-atlas/assets/characters/louis88.png",
+      "bytes": 137900,
+      "sha256": "20cedde635dd3039c40aed31609600f72e18d95bea9409f76a2aff21dce6a3a2"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/wanmo-captain.png",
+      "target": "public/legacy/world-atlas/assets/characters/wanmo-captain.png",
+      "bytes": 96316,
+      "sha256": "4f840ea4e52cb97a03ac35a10479ac4d5c33ab1be1ff643a23ed54fdfb23117b"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/jiujiu.png",
+      "target": "public/legacy/world-atlas/assets/characters/jiujiu.png",
+      "bytes": 161745,
+      "sha256": "6f662f193a57c03aa3ebc26fe290990f3ed8cc641accdb4f0619324a9db2c438"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/8p.png",
+      "target": "public/legacy/world-atlas/assets/characters/8p.png",
+      "bytes": 198686,
+      "sha256": "df6824be46834c490dfc946de0ef0f784244aa0702f64143c4021046d1cd3b9c"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/kela-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/kela-classic.png",
+      "bytes": 188886,
+      "sha256": "58bfc4c5e111ed8367caa68751505173663e7529163a88ce3302c016cdfd743a"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/momo.png",
+      "target": "public/legacy/world-atlas/assets/characters/momo.png",
+      "bytes": 147641,
+      "sha256": "e67ba2397c11bc2feac9fac691eba055c81a7bd9913df9ef2b7162606dc1ce85"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/qidada.png",
+      "target": "public/legacy/world-atlas/assets/characters/qidada.png",
+      "bytes": 131995,
+      "sha256": "3c5738d0d231e9f391dab6375e1a2870c0d8e22f99a81798dac9d02574b55bf9"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/emeimei-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/emeimei-classic.png",
+      "bytes": 183383,
+      "sha256": "642384499eeb0892e4c451ec77b78703761d51fbe37b04e6164d2fe57133486b"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/morgan-classic.png",
+      "target": "public/legacy/world-atlas/assets/characters/morgan-classic.png",
+      "bytes": 98722,
+      "sha256": "19124fc04d42b33e081b70a53722954cc2687349c3dd6afa6908e10bd24a4546"
+    },
+    {
+      "source": "0.1/legacy/map/npc_classic/baobaotu.png",
+      "target": "public/legacy/world-atlas/assets/characters/baobaotu.png",
+      "bytes": 115329,
+      "sha256": "ff1c538e6d216b27f6f8931fcc4afbaa45526dd6b8016c988d621d74c949abdf"
+    }
+  ],
+  "preferredExistingPortraits": [
+    {
+      "id": "station-master",
+      "path": "public/legacy/map/npc/fanbupa.svg",
+      "sha256": "427d6b066569617c24548d340d902b4ada87f83beb4f1309fa1cd1752f7c7969"
+    },
+    {
+      "id": "fireworks-director",
+      "path": "public/legacy/map/npc/fireworksDirector.png",
+      "sha256": "53ca3141184ccf6873dd1c2b912b5d885d398eadb5c2a2e72cd54b586a3026ec"
+    },
+    {
+      "id": "tower-boss-1",
+      "path": "public/legacy/map/npc/humu.png",
+      "sha256": "679662c1d13c226eda93e4daf4b6974138cb108329a0fc957794eea77914d19b"
+    },
+    {
+      "id": "trainer",
+      "path": "public/legacy/map/npc/trainer.png",
+      "sha256": "4c1c9cc262329aa0baca8b6e678716d7df16b44e7da075772bd87d2008246a6a"
+    },
+    {
+      "id": "tree-monster",
+      "path": "public/legacy/map/npc/restored/treeM-stump-v2.png",
+      "sha256": "97289bcd05e850275ee1e3c233707cd686f662490dc784308f3d90489af9c8c4"
+    },
+    {
+      "id": "bobo-left",
+      "path": "public/legacy/map/npc/boboleft.png",
+      "sha256": "a36ab19beaf88f9a5b1e309c0c747ed2356e14840d065a02270bd27c0d279b59"
+    },
+    {
+      "id": "niannian",
+      "path": "public/legacy/map/npc/niannian_2.png",
+      "sha256": "c28c1893ca6206593b2bc3778f6c4386967d80c6bec3d80ff3b26d0e66845140"
+    },
+    {
+      "id": "shopkeeper",
+      "path": "public/legacy/map/npc/shopkeeper.png",
+      "sha256": "6c42421181d04897f6c867a8ed3c9fc0b42f14237a64a8be1fef69f228835eea"
+    },
+    {
+      "id": "sherry",
+      "path": "public/legacy/map/npc/sherry.png",
+      "sha256": "95f5adffdf5a941b8f7e171d9e55555e031994faadef597f8b161ba5b0cc5cb7"
+    },
+    {
+      "id": "bad-sesame",
+      "path": "public/legacy/map/npc/badSesame.png",
+      "sha256": "f2de0699b8e70822f5d0061730402be0f605f3e035301472bc22741b999361f1"
+    },
+    {
+      "id": "cattle",
+      "path": "public/legacy/map/npc/cattle_2.png",
+      "sha256": "0e6e23dc175317c8a4fcfea24579f722586f7f8762cba53ca27c6ec9e3ebd70d"
+    },
+    {
+      "id": "tiger",
+      "path": "public/legacy/map/npc/tiger_2.png",
+      "sha256": "d4d1051edd1cf15332a376e2ddac047a89f42be61d324f2712e5af2b32f8de47"
+    },
+    {
+      "id": "amu",
+      "path": "public/legacy/map/npc/amu.png",
+      "sha256": "40b43d0a2fa288a73fa748f52bafffa38b3bb3618f2c55921061275903adccac"
+    },
+    {
+      "id": "emeimei",
+      "path": "public/legacy/map/npc/emeimei.png",
+      "sha256": "8154318721792eb2011a386e0c19a4064e9d21768441ca7b2854209ba9fad3b8"
+    },
+    {
+      "id": "zyn",
+      "path": "public/legacy/map/npc/zyn_2.png",
+      "sha256": "baf83ec38feae1e233f1e74df2ae50e7500a314492105a618ed2dd441c225ef9"
+    },
+    {
+      "id": "agua",
+      "path": "public/legacy/map/npc/agua.svg",
+      "sha256": "d519186382e00a4b57720896d2c4a41481713709732130337bbc539e51fb5fcb"
+    },
+    {
+      "id": "panda-god",
+      "path": "public/legacy/map/npc/panda.png",
+      "sha256": "9f1b6e75fde8afe556c7892c01e82618ddfa01a8013c20e0d96eaf8562494fbb"
+    },
+    {
+      "id": "qiangqiang",
+      "path": "public/legacy/map/npc/qiangqiang.svg",
+      "sha256": "f0bbf04142afe6d048a095594c9ae3787a309ba16eb0f63222f377b582d1a44e"
+    },
+    {
+      "id": "xiaoniu",
+      "path": "public/legacy/life/farm-merchants.png",
+      "sha256": "116a95cea2582544a2f896bdf2a0e44b12e4e71ac57a80ff5f568c6f03a4ce41"
+    }
+  ],
+  "excluded": [
+    {
+      "source": "0.1/legacy/map/npc_classic/xiaoniu.png",
+      "reason": "Use the existing original farm merchant sprite instead."
+    }
+  ],
+  "catalogueSha256": "8df35d7573398b940fb3dbc18ee7910b2ef7362968bd26f63af52395c1ff7fac"
+}

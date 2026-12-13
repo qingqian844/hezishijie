@@ -1,0 +1,300 @@
+/* 商城 */
+@font-face{
+    font-family: 'round';
+    src: url('../../assets/font/round.ttf'); /* IE9 */
+}
+body{
+    position: absolute;
+    background: url('./mall.jpg');
+    width: 1024px;
+    height: 630px;
+    background-repeat:no-repeat;
+    overflow: hidden;
+}
+#mallList{
+    position: absolute;
+    width: 745px;
+    left: 270px;
+    top: 185px;
+}
+dl.mallItem{
+    position: relative;
+    width: 240px;
+    height: 100px;
+    float: left;
+    margin-bottom: 3px;
+    margin-right: 5px;
+}
+.mall-price{position:relative;white-space:nowrap}
+/* Whole original 0002 JPG supplies the transport tab and its lettering.
+   Source viewport [473,233,554,290]; source bitmap bytes stay unmodified. */
+body[data-mall-category="jt"]::after{content:'';position:absolute;left:282.700767px;top:130.25px;width:70.710997px;height:49.875px;background:url('assets/UI/episode2/mall-transport-0002-original.jpg') -412.917306px -203.875px / 1656.034101px 782.25px no-repeat;pointer-events:none}
+/* Original decoded video bytes supply the community tab art below. */
+.mall-price-crystals{color:#6841ad}
+.mall-currency-name{margin-left:4px;font:12px "Microsoft YaHei",Arial,sans-serif;color:#6841ad}
+#mallCrystalWallet{position:absolute;left:28px;top:322px;width:205px;height:28px;display:flex;align-items:center;gap:5px;box-sizing:border-box;z-index:5;font:13px "Microsoft YaHei",Arial,sans-serif}
+.mall-crystal-label{color:#5c248b;font-weight:bold;white-space:nowrap}
+#mallCrystalBalance{display:block;min-width:60px;flex:1;overflow:hidden;text-align:right;padding:3px 5px;border-radius:5px;background:#fffef1;color:#6c388d;font-weight:bold;white-space:nowrap}
+#mallCrystalWallet button{height:25px;padding:0 6px;border:1px solid #ad72b9;border-radius:6px;background:#f8e8ff;color:#64247b;white-space:nowrap;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}
+#mallCrystalRefresh{padding:0 3px!important;font-size:17px!important}
+#mallCrystalWallet button:disabled{opacity:.55;cursor:default}
+#mallCrystalWallet button:focus-visible,#mallPurchaseRetry:focus-visible{outline:2px solid #126cad;outline-offset:2px}
+#mallPurchaseStatus{position:absolute;left:278px;top:548px;width:728px;min-height:28px;z-index:8;display:flex;align-items:center;justify-content:center;gap:10px;color:#784a20;font:13px "Microsoft YaHei",Arial,sans-serif}
+#mallPurchaseStatus[hidden],#mallPurchaseRetry[hidden]{display:none}
+#mallPurchaseRetry{padding:4px 10px;border:1px solid #b58138;border-radius:7px;background:#fff3bd;color:#754418;font:13px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}
+/* The historical JPEG has a gold coin baked into every slot. Cover that icon
+   only for source crystal previews; this glyph is local UI artwork. */
+.mall-price-crystals::before{content:'◆';position:absolute;left:-24px;top:-3px;width:24px;height:23px;background:#f9e7df;color:#a936ca;font-size:23px;line-height:23px;text-align:center;text-shadow:1px 1px #6b147f}
+.mall-original-price{font-size:12px;color:#aa6a7f;margin-right:3px}
+.mall-discount{font-size:13px;color:#075bd3;margin-left:5px;text-shadow:0 1px #fff}
+#mallList .mall-preview-only input{background:#ffd263;border:1px solid #eca534;border-radius:7px;color:#82571e;font:bold 12px "Microsoft YaHei",Arial,sans-serif;opacity:.9;cursor:default}
+.mall-crop{display:inline-block;position:relative;overflow:hidden;vertical-align:middle}
+#mallList .mall-crop img,#pvItem .mall-crop img{max-width:none!important;max-height:none!important;margin:0!important;object-fit:fill;filter:none!important;-webkit-filter:none!important}
+.mall-sold-out{position:absolute;left:74px;top:13px;padding:1px 5px;border:3px solid #bd3c32;color:#bd3c32;background:rgba(255,237,224,.85);font:bold 21px "Microsoft YaHei",Arial,sans-serif;transform:rotate(-22deg);pointer-events:none}
+.mall-member-badge{position:absolute;right:8px;top:3px;border-radius:12px;background:#c43c28;color:#fff;padding:1px 5px;font:bold 10px "Microsoft YaHei",Arial,sans-serif;pointer-events:none}
+.mall-source-points{position:absolute;left:94px;bottom:8px;width:21px;height:21px;border-radius:50%;color:#ffd644;background:#35905b;border:2px solid #cab553;line-height:21px;text-align:center;font-size:16px;pointer-events:none}
+body[data-mall-category="sq"] #pageList{left:396px;width:466px}
+body[data-mall-category="sq"] #pageList .mall-existing-page{width:86px;font:12px/25px "Microsoft YaHei",Arial,sans-serif}
+.mallItem dt{
+    float: left;
+    width: 85px;
+    height: inherit;
+    padding-top: 20px;
+    text-align: center;
+}
+#mallList .mallItem dt img{
+    width: 60px;
+    max-height:55px;
+    filter:drop-shadow(5px 5px 6px #736254);
+    -webkit-filter:drop-shadow(5px 5px 6px #736254);
+    object-fit: contain;
+}
+.mallItem dd{
+    font-weight: bold;
+    margin-top: 10px;
+    margin-left: 95px;
+}
+.mallItem dd:nth-child(3){
+    margin-top: 5px;
+    margin-left: 112px;
+}
+#mallList input{
+    margin-top: 3px;
+    margin-left: 88px;
+    height: 28px;
+    width: 60px;
+    background: none;
+    border: none;
+}
+#coin{
+    position: absolute;
+    top: 295px;
+    left: 72px;
+    text-align: right;
+    width: 110px;
+}
+#pageList{
+    position: absolute;
+    bottom: 23px;
+    left: 482px;
+    width: 295px;
+    height: 30px;
+}
+#pageList .mallPage{
+    float: left;
+    height: 25px;
+    width: 34px;
+    margin-left: 2px;
+    background: #FFFF98;
+    color: darkorange;
+    text-align: center;
+    font-family: 'round';
+    border-radius: 5px;
+    font-size: 27px;
+    line-height: 25px;
+}
+#pageList .mallPage.active{
+    background: none;
+}
+marquee{
+    color: darkorange;
+    position: absolute;
+    top: 35px;
+    left: 330px;
+    width: 515px;
+}
+/* ===== 分类标签：五改定回原烤死横位 left 241/376/527/691、top 73（背景页签带已由 delete/mall_tab_erase.py 抹平，可自由挪位）；
+   未选中盖在板沿上，选中态=同位换「向下接板面 + 深色底边 + 投影」那张 ===== */
+.mallTab{
+    position: absolute;
+    height: 40px;
+    cursor: pointer;
+    z-index: 5;
+}
+.mallTab img{position: absolute;left: 0;top: 0;width: 100%;display:block;pointer-events:none;}
+.mallTab img.on{display:none;}
+.mallTab.active{z-index: 6;}
+.mallTab.active img.on{display:block;}
+.mallTab.active img.off{display:none;}
+.mallTab:not(.active){filter: brightness(.92);}
+.mallTab.active{filter: drop-shadow(0 4px 3px rgba(96,62,18,.45));}
+/* Main-tab source registration: original game origin (140,75), body margin 8.
+   Whole 1897x894 JPGs use uniform scale .875 (1659.875x782.25), never stretch.
+   Raw viewports: Rec [411,163,550,219], Sq [565,163,720,219],
+   Jt [738,163,914,219]. The existing cream Rec selected face is retained. */
+#tabRec,#tabSq,#tabJt{top:69px;height:49px;overflow:hidden;filter:none}
+#tabRec{left:229.125px;width:121.625px}
+#tabSq{left:363.875px;width:135.625px}
+#tabJt{left:515.25px;width:154px}
+#tabRec img.mall-main-source-art,#tabSq img.mall-main-source-art,#tabJt img.mall-main-source-art{top:-142.625px;width:1659.875px;height:782.25px;max-width:none;max-height:none;object-fit:fill}
+#tabRec img.mall-main-source-art{left:-359.625px}
+#tabSq img.mall-main-source-art{left:-494.375px}
+#tabJt img.mall-main-source-art{left:-645.75px}
+#tabDj{left: 691px;top: 73px;width: 150px;}
+/* ===== ATM提款：背景烤死按钮(87,357)-(171,391)盖热区，点击在商城里叠一层 ATM 页 ===== */
+#atmHot{
+    position: absolute;
+    left: 84px;
+    top: 353px;
+    width: 92px;
+    height: 42px;
+    cursor: pointer;
+    z-index: 5;
+    border-radius: 12px;
+}
+#atmHot:hover{background: rgba(255,255,255,.18);}
+#atmWrap{
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1024px;
+    height: 630px;
+    z-index: 50;
+}
+#atmFrame{width: 1024px;height: 630px;border: none;display:block;}
+/* ===== 左侧白纸试戴预览区（结构照抄 game.html 的 .sprite，规则摘自 style.css） ===== */
+#preview{
+    position: absolute;
+    left: 34px;
+    top: 100px;
+    width: 150px;
+    height: 175px; /* 五改加高到 275，把背景蓝横幅(y249..278)包进来放商品名 */
+    overflow: hidden;
+    z-index: 4;
+}
+#preview .sprite{
+    position: absolute;
+    left: 50%;
+    bottom: 57px; /* 原 22 + 加高 35，角色绝对位置不变 */
+    width: 50px;
+    margin-left: -25px;
+    transition: none;
+    transform: scale(1.2);
+    transform-origin: 50% 100%;
+}
+#preview .moveTop{position: relative;z-index: 2;}
+#preview .box{z-index: 3;position: relative;width: 53px;height: 53px;}
+#preview .spriteFace{fill: #FFBF0C;stroke: #000;height: 50px;width: 50px;}
+#preview .spriteHighlight{opacity: .7;fill: #FFFFFF;}
+#preview .spriteShadow{opacity: .15;fill: #000;}
+#preview .spriteLeftBrow,#preview .spriteRightBrow{stroke-width: 1;stroke: #000;fill: none;}
+#preview .spriteLeftEye,#preview .spriteRightEye{stroke: #000;}
+#preview .spriteMouth{stroke: #000;stroke-width: 1;fill: #FFBF0C;}
+#preview .foot{
+    position: relative;
+    margin: -9px auto 0;
+    width: 20px;
+    height: 20px;
+    background: url('../../assets/avatar/idle/foot/1.png') center/20px 20px no-repeat;
+    z-index: 2;
+}
+#preview .wearBox{position: absolute;z-index: 4;}
+/* 游戏里帽子贴图靠 #mapContainer img{width:100%;margin-top:-15px} 这条全局规则缩进 wearBox，预览照抄 */
+#preview .wearBox img{display:block;width: 100%;height: auto;margin-top: -15px;object-fit: cover;}
+#preview .wearBox img.svgWear{object-fit: unset;}
+#preview img.mirror{transform: scaleX(-1);}
+#pvItem{position: absolute;left: 0;top: 30px;width: 100%;text-align: center;display: none;}
+#pvItem img{width: 60px;filter: drop-shadow(4px 4px 5px rgba(96,62,18,.5));}
+#pvName{
+    position: absolute;
+    bottom: 3px; /* 五改：字挪进背景蓝横幅(y249..278)的垂直中心 */
+    left: 20px;  /* 横幅中心在场景 x≈130，预览框在 x34，故右移 20 居中到横幅 */
+    width: 150px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 13px;
+    color: #8a5a00;
+    z-index: 6;
+}
+
+/* Dedicated original-video purchase receipt; other Swal dialogs keep their skin. */
+.swal-overlay:has(> .swal-modal.mall-purchase-success){background-color:rgba(0,0,0,.38)}
+.swal-overlay .swal-modal.mall-purchase-success{position:absolute;left:261.893px;top:125.125px;width:519.42029px;height:401.625px;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;transform:none;animation:none;overflow:visible}
+.swal-modal.mall-purchase-success::before,.swal-modal.mall-purchase-success::after{display:none}
+.swal-modal.mall-purchase-success .swal-content{position:static;margin:0;padding:0}
+.swal-modal.mall-purchase-success .mall-purchase-success-content{position:absolute;inset:0}
+.swal-modal.mall-purchase-success .mall-purchase-success-art{position:absolute;left:-16.195733px;top:-9.346415px;width:551.040530px;height:424.173956px;max-width:none;display:block;pointer-events:none}
+.swal-modal.mall-purchase-success .mall-purchase-success-copy{position:absolute;left:64.019608px;top:206.0625px;width:394px;margin:0;padding:0;color:#008bc6;text-align:center;font:20px/30.625px round,'Microsoft YaHei',Arial,sans-serif;overflow-wrap:anywhere}
+.swal-modal.mall-purchase-success .swal-footer{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;pointer-events:none}
+.swal-modal.mall-purchase-success .swal-button-container{position:absolute;left:201.675436px;top:307.241602px;width:118.768708px;height:46.273522px;margin:0;padding:0;pointer-events:auto}
+.swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm{width:100%;height:100%;margin:0;padding:0;border:0;border-radius:13px;background:transparent;background-image:none;box-shadow:none;color:#fff;font:29px/46.273522px round,'Microsoft YaHei',Arial,sans-serif;text-align:center;text-shadow:0 1px 1px #0c5bbe;transform:none;cursor:pointer}
+.swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm:not([disabled]):hover{background:rgba(255,255,255,.12);color:#fff;box-shadow:none;transform:none}
+.swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm:not([disabled]):active{background:rgba(0,61,166,.12);color:#fff;box-shadow:none;transform:none}
+.swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm:focus-visible{outline:2px solid #fff;outline-offset:-4px;box-shadow:none}
+
+
+/* Recorded community 01–08 / 09–16 strip. Geometry from three saved frames;
+   navigation behavior and unavailable slots are explicit local adaptation. */
+body[data-mall-category="sq"] #pageList,body[data-mall-category="jt"] #pageList{left:487.211424px;top:585.125px;bottom:auto;width:296.811592px;height:25px}
+.mall-source-group{height:25px;width:296.811592px;position:relative;z-index:2}
+#pageList .mall-source-group .mallPage,#pageList .mall-source-unavailable{float:left;box-sizing:border-box;width:35.101449px;height:25px;margin:0 0 0 2px;padding:0;border:0;border-radius:5px;background:#ffff98;color:darkorange;font:27px/25px "round",sans-serif;cursor:pointer}
+#pageList .mall-source-group .mallPage.active{background:none}
+#pageList .mall-source-unavailable{color:#dfcc69;opacity:.72;cursor:default}
+/* Recorded 01-08 inactive digits remain orange, including unavailable pages. */
+#pageList .mall-source-group[data-page-group="0"] .mall-source-unavailable{color:darkorange;opacity:1}
+/* Transport source 02 is bright, while 03-08 are pale. All remain disabled. */
+body[data-mall-category="jt"] #pageList .mall-source-group[data-page-group="0"] .mall-source-unavailable{color:#dfcc69;opacity:.72}
+body[data-mall-category="jt"] #pageList .mall-source-group[data-page-group="0"] .mall-source-unavailable[data-source-page="2"]{color:darkorange;opacity:1}
+#pageList .mallPage:focus-visible,#pageList .mall-page-group:focus-visible,#pageList summary:focus-visible{outline:2px solid #126cad;outline-offset:2px}
+#pageList .mall-page-group{position:absolute;z-index:3;border:0;padding:0;background:transparent;cursor:pointer;transition:transform .12s ease}
+#mallPagePrevious{left:-47.064075px;top:-6.54101px;width:35.456226px;height:35.456226px}
+#mallPageNext{left:308.136209px;top:-6.640328px;width:36.530657px;height:36.530657px}
+#pageList .mall-page-group img{display:block;width:100%;height:100%;pointer-events:none}
+#pageList .mall-page-group:hover:not(:disabled){transform:scale(1.08)}
+#pageList .mall-page-group:active:not(:disabled){transform:scale(.94)}
+/* Reuse the adjacent clean part of the unchanged historical JPEG to hide its
+   baked first-page wedge. No bitmap bytes/alpha are edited. */
+.mall-marker-cover{position:absolute;left:12.788576px;top:-14.125px;width:25px;height:15px;background:url('./mall.jpg') -525px -571px;z-index:0;pointer-events:none}
+/* Whole raw Material arrow: source path bounds 7,9..17,14 in a 24-square. */
+#mallCurrentPageMarker{position:absolute;top:-27.394853px;width:43.997954px;height:43.997954px;background:#ef8123;mask:url('assets/UI/pager/arrow-drop-up-material.svg') center/contain no-repeat;-webkit-mask:url('assets/UI/pager/arrow-drop-up-material.svg') center/contain no-repeat;z-index:1;pointer-events:none}
+#pageList .mall-local-pages{position:absolute;left:-132px;bottom:0;width:74px;z-index:4;color:#925513;font:12px/25px "Microsoft YaHei",sans-serif}
+#pageList .mall-local-pages summary{cursor:pointer;white-space:nowrap}
+#pageList .mall-local-pages .mall-existing-page{float:none;display:block;width:86px;height:25px;margin:2px 0;padding:0;border:1px solid #b88755;border-radius:5px;background:#fff5cb;color:#925513;font:12px/25px "Microsoft YaHei",sans-serif;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#pageList .mall-page-group{transition:none}}
+
+/* Source UI viewports: full unchanged 0058 JPG, 1897x894; game rectangle
+   (140,75)-(1313,795) maps to 1024x630. Only clipping/scaling happens in CSS.
+   Body's default 8px margin is removed from the absolute host positions. */
+#mallCommunityCategories{display:none;position:absolute;left:282.700767px;top:129.375px;width:293.319693px;height:47.25px;overflow:hidden;z-index:5}
+body[data-mall-category="sq"] #mallCommunityCategories{display:block}
+#mallCommunityCategories .mall-source-community-art{position:absolute;left:-412.917306px;top:-203px;width:1656.034101px;height:782.25px;max-width:none;max-height:none;pointer-events:none;object-fit:fill}
+#mallCommunityCategories .mall-community-subcategory{position:absolute;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;opacity:1;cursor:default;z-index:1}
+#mallCategoryHats{left:.872975px;top:.875px;width:66.346121px;height:45.5px}
+#mallCategoryMagic{left:72.456948px;top:1.75px;width:104.757033px;height:38.5px}
+#mallCategoryOrdinary{left:186.816709px;top:1.75px;width:103.884058px;height:38.5px}
+.mall-community-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+#mallCategoryHats:focus-visible{outline:2px solid #126cad;outline-offset:-3px}
+/* Source-referenced imagegen restores the yellow 0080 hover without its mouse
+   pointer. Keep the complete tool PNG; only its viewport is clipped here. */
+#mallCategoryOrdinary .mall-ordinary-hover-art{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#mallCategoryOrdinary:hover .mall-ordinary-hover-art{display:block}
+#mallCategoryOrdinary .mall-ordinary-hover-art img{position:absolute;left:-75.552042px;top:-33.478261px;width:254.988142px;height:106.851449px;max-width:none;max-height:none;pointer-events:none;object-fit:fill}
+#tabDj.mall-source-points-tab{left:679.904518px;top:70.75px;width:151.897698px;height:46.375px;filter:none;cursor:default}
+#tabDj .mall-source-points-art{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#tabDj.mall-source-points-tab .mall-source-points-art img{position:absolute;left:-810.121057px;top:-144.375px;width:1656.034101px;height:782.25px;max-width:none;max-height:none;object-fit:fill;pointer-events:none}
+/* Source-only display details for the observed transport cards. */
+#mallList .mallItem .mall-source-hot{position:absolute;left:0;top:-2px;z-index:2;padding:0 3px;border:1px solid #bc3c1c;border-radius:3px;background:#e94b23;color:#ffe03d;font:bold 15px/18px round,"Microsoft YaHei",Arial,sans-serif;text-shadow:1px 1px 0 #b82f13;box-shadow:0 1px 1px #d9a874;white-space:nowrap;pointer-events:none}
+#mallList .mallItem .mall-source-description{position:absolute;left:0;bottom:calc(100% + 7px);width:228px;padding:6px 8px;box-sizing:border-box;border:1px solid #9a925c;border-radius:2px;background:#ffffcc;box-shadow:3px 3px 0 rgba(106,103,57,.65);color:#595b2d;font:bold 13px/18px SimSun,"Microsoft YaHei",serif;z-index:30;white-space:normal;overflow-wrap:break-word;pointer-events:none}
+#mallList .mallItem .mall-source-description[hidden]{display:none}
+#mallList .mallItem .mall-source-description::after{content:'';position:absolute;left:18px;bottom:-6px;width:10px;height:10px;border-right:1px solid #9a925c;border-bottom:1px solid #9a925c;background:#ffffcc;transform:rotate(45deg);pointer-events:none}
+#mallList .mallItem[aria-describedby]:focus-visible{outline:2px solid #126cad;outline-offset:2px}

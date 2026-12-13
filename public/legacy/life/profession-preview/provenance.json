@@ -1,0 +1,73 @@
+{
+  "created": "2026-10-06",
+  "kind": "source-led builtin image_gen redraw",
+  "sourceFrame": "outputs/youku-reference/full/1231-m07.jpg",
+  "sourceFrameSha256": "1a2a706a816427958dcac90a40220a1926d2c0ed1999e03f34215b3f5aebc940",
+  "visiblePlayerTimestamp": "00:20:28",
+  "referenceStarRect": [
+    812,
+    220,
+    868,
+    254
+  ],
+  "references": [
+    "work/profession-visible-audit/chef-two-stars-source-analysis.png",
+    "work/profession-visible-audit/chef-20m28s-card-analysis.png"
+  ],
+  "originalLookup": "profession_cgf.swf is referenced but missing; existing btn-star is a collection button, not a star; no matching standalone stars in packaged UI/life or cached collection catalog",
+  "prompt": "Create a production PNG sprite atlas containing exactly TWO small five-point star icons, based faithfully on the two icons visible in the supplied 2013 Chinese Flash game profession UI reference. This is an icon extraction/redraw, not a scene or interface mockup. The final canvas must have a transparent background, with two equal-width cells in one horizontal row and plenty of transparent margin. Cell 1: squat puffy five-point star with a thick dark olive-brown outline, warm yellow/gold filled center, pale yellow soft highlight at the top center, subtly beveled lower edge and tiny soft brown contact shadow. Cell 2: exactly the same shape and proportions, but filled uniformly rich medium-dark brown with a slightly darker edge and only restrained bevel shading. Preserve the original simple low-detail early Flash/cartoon icon style, no face, no eyes, no sparkle decoration, no shine rays, no text, no UI panel. Both stars identical size, centered in their respective cells, entirely separated and fully visible. Make the star silhouette crisp and readable at a 20 pixel rendered size; avoid jewelry/metal/3D object realism. Use the close crop for shape/color and the wider profession card reference for scale/context. Transparent pixels all around, no colored backdrop.",
+  "rawGeneratedFile": "generated-images/exec-7710738f-2d10-4a3c-9fdc-397f3714d978.png",
+  "rawArchive": "art-source/profession-preview/stars-raw-v1.png",
+  "rawSha256": "b17d56265d9eeb87712acbf256095ade59733d555e21c36aa57905421d03da26",
+  "rawSize": [
+    1774,
+    887
+  ],
+  "mechanicalProcessing": "Split equal columns; crop alpha bounding boxes with 4px margin; aspect-fit each within 56x56; center in two 64x64 cells. No pixel drawing, color changes, or color key.",
+  "crops": [
+    {
+      "cell": 0,
+      "rawEqualColumn": [
+        0,
+        0,
+        887,
+        887
+      ],
+      "localAlphaBBoxWith4pxMargin": [
+        92,
+        132,
+        883,
+        824
+      ]
+    },
+    {
+      "cell": 1,
+      "rawEqualColumn": [
+        887,
+        0,
+        1774,
+        887
+      ],
+      "localAlphaBBoxWith4pxMargin": [
+        5,
+        45,
+        740,
+        835
+      ]
+    }
+  ],
+  "runtime": {
+    "file": "stars-v1.png",
+    "sha256": "e6f104398efd22c0c92c55b477b8a477a51e594ef43ee016b9c1c5ae18815b5a",
+    "size": [
+      128,
+      64
+    ],
+    "mode": "RGBA",
+    "alphaRange": [
+      0,
+      255
+    ]
+  },
+  "displayMeaning": "Two observed source star marks only. Their historical meaning and reward algorithm are not recovered. No state/economy linkage."
+}

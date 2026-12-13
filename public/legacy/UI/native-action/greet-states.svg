@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="60" height="120" viewBox="0 0 60 120"><svg height="52" width="52" viewBox="1.5 27.5 45 38" x="4" y="4" preserveAspectRatio="xMidYMid meet">
+  <g transform="matrix(1.0, 0.0, 0.0, 1.0, 0.45, 23.65)">
+    <use height="36.7" transform="matrix(1.0, 0.0, 0.0, 1.0, 2.55, 5.0)" width="42.3" xlink:href="#body-1-shape1" />
+    <use height="36.7" transform="matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0)" width="42.25" xlink:href="#body-1-shape2" />
+  </g>
+  <defs>
+    <g id="body-1-shape1">
+      <path d="M11.4 28.05 Q11.75 27.35 12.9 27.8 13.4 28.05 13.65 28.4 13.9 28.8 13.75 29.15 L13.15 29.55 12.2 29.4 11.5 28.8 Q11.25 28.4 11.4 28.05" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M11.4 28.05 Q11.25 28.4 11.5 28.8 L12.2 29.4 13.15 29.55 13.75 29.15 Q13.9 28.8 13.65 28.4 13.4 28.05 12.9 27.8 11.75 27.35 11.4 28.05 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M10.0 28.9 Q10.15 28.55 10.6 28.5 L11.55 28.65 Q12.75 29.2 12.4 29.95 L11.8 30.35 10.85 30.2 10.1 29.6 Q9.85 29.2 10.0 28.9" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M10.0 28.9 Q9.85 29.2 10.1 29.6 L10.85 30.2 11.8 30.35 12.4 29.95 Q12.75 29.2 11.55 28.65 L10.6 28.5 Q10.15 28.55 10.0 28.9 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M8.9 29.45 Q9.1 29.15 9.55 29.15 10.0 29.1 10.45 29.4 11.55 30.1 11.1 30.8 10.9 31.15 10.45 31.15 L9.55 30.85 8.9 30.15 Q8.7 29.75 8.9 29.45" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M8.9 29.45 Q8.7 29.75 8.9 30.15 L9.55 30.85 10.45 31.15 Q10.9 31.15 11.1 30.8 11.55 30.1 10.45 29.4 10.0 29.1 9.55 29.15 9.1 29.15 8.9 29.45 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M7.45 30.15 Q7.6 29.85 8.05 29.75 L9.0 29.9 9.7 30.5 Q9.95 30.9 9.8 31.25 L9.2 31.65 8.25 31.5 7.55 30.9 Q7.3 30.5 7.45 30.15" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M7.45 30.15 Q7.3 30.5 7.55 30.9 L8.25 31.5 9.2 31.65 9.8 31.25 Q9.95 30.9 9.7 30.5 L9.0 29.9 8.05 29.75 Q7.6 29.85 7.45 30.15 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M6.15 30.35 Q6.35 30.05 6.8 30.05 7.25 30.0 7.7 30.3 8.75 31.0 8.35 31.75 L7.7 32.05 6.8 31.75 Q5.75 31.05 6.15 30.35" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M6.15 30.35 Q5.75 31.05 6.8 31.75 L7.7 32.05 8.35 31.75 Q8.75 31.0 7.7 30.3 7.25 30.0 6.8 30.05 6.35 30.05 6.15 30.35 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M40.95 20.3 L33.85 23.9 Q33.0 24.35 31.7 23.45 L30.55 22.45 39.05 18.8 40.5 18.45 Q41.95 18.2 42.05 19.0 42.2 19.75 40.95 20.3" fill="#fff100" fill-rule="evenodd" stroke="none" />
+      <path d="M40.95 20.3 L33.85 23.9 Q33.0 24.35 31.7 23.45 L30.55 22.45 39.05 18.8 40.5 18.45 Q41.95 18.2 42.05 19.0 42.2 19.75 40.95 20.3 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M39.15 18.8 L31.45 23.05 30.85 11.9 35.05 9.55 39.15 18.8" fill="#d9c900" fill-rule="evenodd" stroke="none" />
+      <path d="M39.15 18.8 L31.45 23.05 30.85 11.9 35.05 9.55 39.15 18.8 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M34.95 9.75 Q35.25 10.35 35.05 11.0 L28.25 30.9 Q28.05 31.55 27.45 31.9 L26.2 32.0 1.55 24.15 Q0.9 23.9 0.6 23.3 0.3 22.7 0.5 22.05 L5.15 2.3 Q5.45 1.3 6.45 0.75 7.4 0.2 8.1 0.45 L34.0 8.9 Q34.65 9.15 34.95 9.75" fill="#ffc10e" fill-rule="evenodd" stroke="none" />
+      <path d="M34.95 9.75 Q34.65 9.15 34.0 8.9 L8.1 0.45 Q7.4 0.2 6.45 0.75 5.45 1.3 5.15 2.3 L0.5 22.05 Q0.3 22.7 0.6 23.3 0.9 23.9 1.55 24.15 L26.2 32.0 27.45 31.9 Q28.05 31.55 28.25 30.9 L35.05 11.0 Q35.25 10.35 34.95 9.75 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M31.15 9.25 L8.6 3.05 8.8 1.55 31.15 9.25" fill="#fff3cf" fill-rule="evenodd" stroke="none" />
+      <path d="M6.55 21.7 Q6.5 22.4 6.0 22.9 5.5 23.4 4.85 23.35 4.2 23.3 3.75 22.8 3.3 22.25 3.35 21.55 3.4 20.85 3.9 20.4 4.4 19.9 5.05 19.95 5.7 19.95 6.15 20.45 6.6 21.0 6.55 21.7" fill="#321d0e" fill-rule="evenodd" stroke="none" />
+      <path d="M25.25 25.9 Q25.2 26.65 24.65 27.15 24.1 27.7 23.4 27.65 22.65 27.6 22.2 27.05 21.7 26.5 21.75 25.7 21.85 24.95 22.35 24.45 22.9 23.95 23.65 24.0 24.35 24.05 24.85 24.6 25.3 25.15 25.25 25.9" fill="#321d0e" fill-rule="evenodd" stroke="none" />
+      <path d="M6.0 11.05 Q6.65 10.8 7.35 11.3 8.0 11.75 8.05 12.45" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M25.5 18.75 Q26.1 17.95 26.95 17.9 27.85 17.9 28.15 18.9" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M34.5 10.3 L27.5 30.9 26.1 31.7 26.4 29.5 33.3 9.2 34.5 10.3" fill="#cc990a" fill-rule="evenodd" stroke="none" />
+      <path d="M6.15 1.4 L6.8 3.85 1.55 21.75 Q1.2 22.75 1.35 23.25 L0.8 21.8 6.15 1.4" fill="#cc9a0b" fill-rule="evenodd" stroke="none" />
+      <path d="M9.95 24.8 L17.5 26.9 Q14.15 28.75 11.7 26.95 L9.95 24.8" fill="#fcbf14" fill-rule="evenodd" stroke="none" />
+      <path d="M9.95 24.8 L11.7 26.95 Q14.15 28.75 17.5 26.9" fill="none" stroke="#000000" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M17.4 25.85 L18.3 27.6 Q17.4 26.95 17.3 26.35 L17.4 25.85" fill="#fcbf14" fill-rule="evenodd" stroke="none" />
+      <path d="M17.4 25.85 L17.3 26.35 Q17.4 26.95 18.3 27.6" fill="none" stroke="#000000" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M36.7 19.75 L31.45 23.05 35.45 11.1 36.7 19.75" fill="#ad9c00" fill-rule="evenodd" stroke="none" />
+      <path d="M1.75 32.05 Q1.85 30.6 3.45 29.8 5.1 29.0 7.3 29.3 9.5 29.65 11.0 30.9 12.5 32.1 12.4 33.55 12.3 35.0 10.7 35.8 9.05 36.6 6.85 36.3 4.65 35.95 3.15 34.7 1.65 33.45 1.75 32.05" fill="#ff4000" fill-rule="evenodd" stroke="none" />
+      <path d="M1.75 32.05 Q1.85 30.6 3.45 29.8 5.1 29.0 7.3 29.3 9.5 29.65 11.0 30.9 12.5 32.1 12.4 33.55 12.3 35.0 10.7 35.8 9.05 36.6 6.85 36.3 4.65 35.95 3.15 34.7 1.65 33.45 1.75 32.05 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M3.35 34.8 Q1.8 33.65 1.85 32.5 1.95 31.3 3.5 30.75 L7.25 30.6 Q9.5 31.0 11.15 32.2 12.85 33.4 12.45 34.4 12.05 35.5 10.65 36.05 L7.05 36.3 Q4.85 35.9 3.35 34.8" fill="#cc3300" fill-rule="evenodd" stroke="none" />
+      <path d="M8.45 34.35 Q9.8 36.0 10.75 35.75 L7.9 36.25 Q4.6 36.3 2.45 33.95 L3.85 33.0 Q5.6 32.15 7.35 32.6 L8.45 34.35" fill="#a32800" fill-rule="evenodd" stroke="none" />
+      <path d="M7.35 32.6 Q8.25 36.1 9.05 36.25 L4.95 35.9 3.75 35.15 Q4.05 33.75 5.75 33.05 L7.35 32.6" fill="#822000" fill-rule="evenodd" stroke="none" />
+      <path d="M10.35 31.7 Q11.2 32.2 11.8 32.8 10.7 31.8 9.15 32.0 8.1 32.15 7.35 32.6 6.0 32.0 4.35 30.6 7.65 30.05 10.35 31.7" fill="#a32800" fill-rule="evenodd" stroke="none" />
+      <path d="M35.45 11.1 L34.5 21.05 31.3 22.8 35.45 11.1" fill="#8a7d00" fill-rule="evenodd" stroke="none" />
+    </g>
+    <g id="body-1-shape2">
+      <path d="M13.8 35.4 L13.8 35.35 13.8 35.4 M41.85 23.5 L43.0 23.2 44.25 23.25 Q44.75 23.4 44.85 23.95 L44.85 24.0 Q45.05 24.9 43.6 25.55 L43.65 25.55 36.55 29.15 Q35.55 29.65 34.1 28.65 L33.85 28.45 33.75 28.5 31.2 36.05 Q30.95 36.8 30.2 37.25 L28.65 37.4 16.6 33.55 16.55 34.25 Q16.35 34.75 15.2 35.05 15.0 35.55 14.4 35.65 L14.05 35.65 13.95 35.9 Q15.25 37.1 15.2 38.5 L15.2 38.75 15.0 39.4 Q14.6 40.5 13.25 41.05 L11.2 41.7 9.55 41.65 7.65 41.2 6.15 40.55 6.15 40.35 5.55 39.9 Q3.95 38.55 4.05 37.05 4.15 35.45 5.9 34.6 7.6 33.75 9.9 34.05 L11.1 34.25 Q11.55 33.85 12.1 33.9 L11.9 33.9 12.1 33.9 Q12.45 33.1 13.1 33.25 L13.15 33.25 13.65 33.2 13.7 32.95 13.85 32.7 4.0 29.55 3.95 29.55 Q3.15 29.2 2.8 28.5 2.45 27.75 2.7 26.95 L2.65 26.95 7.3 7.2 7.35 7.2 Q7.65 6.05 8.8 5.4 9.95 4.75 10.8 5.1 L36.7 13.55 Q37.45 13.85 37.75 14.3 L41.85 23.5" fill="#ffffff" fill-opacity="0.5019608" fill-rule="evenodd" stroke="none" />
+    </g>
+  </defs>
+</svg><svg height="52" width="52" viewBox="1.5 27.5 45 38" x="4" y="64" preserveAspectRatio="xMidYMid meet">
+  <g transform="matrix(1.0, 0.0, 0.0, 1.0, 0.45, 23.65)">
+    <use height="36.7" transform="matrix(1.0, 0.0, 0.0, 1.0, 2.55, 5.0)" width="42.3" xlink:href="#body-2-shape1" />
+    </g>
+  <defs>
+    <g id="body-2-shape1">
+      <path d="M11.4 28.05 Q11.75 27.35 12.9 27.8 13.4 28.05 13.65 28.4 13.9 28.8 13.75 29.15 L13.15 29.55 12.2 29.4 11.5 28.8 Q11.25 28.4 11.4 28.05" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M11.4 28.05 Q11.25 28.4 11.5 28.8 L12.2 29.4 13.15 29.55 13.75 29.15 Q13.9 28.8 13.65 28.4 13.4 28.05 12.9 27.8 11.75 27.35 11.4 28.05 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M10.0 28.9 Q10.15 28.55 10.6 28.5 L11.55 28.65 Q12.75 29.2 12.4 29.95 L11.8 30.35 10.85 30.2 10.1 29.6 Q9.85 29.2 10.0 28.9" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M10.0 28.9 Q9.85 29.2 10.1 29.6 L10.85 30.2 11.8 30.35 12.4 29.95 Q12.75 29.2 11.55 28.65 L10.6 28.5 Q10.15 28.55 10.0 28.9 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M8.9 29.45 Q9.1 29.15 9.55 29.15 10.0 29.1 10.45 29.4 11.55 30.1 11.1 30.8 10.9 31.15 10.45 31.15 L9.55 30.85 8.9 30.15 Q8.7 29.75 8.9 29.45" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M8.9 29.45 Q8.7 29.75 8.9 30.15 L9.55 30.85 10.45 31.15 Q10.9 31.15 11.1 30.8 11.55 30.1 10.45 29.4 10.0 29.1 9.55 29.15 9.1 29.15 8.9 29.45 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M7.45 30.15 Q7.6 29.85 8.05 29.75 L9.0 29.9 9.7 30.5 Q9.95 30.9 9.8 31.25 L9.2 31.65 8.25 31.5 7.55 30.9 Q7.3 30.5 7.45 30.15" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M7.45 30.15 Q7.3 30.5 7.55 30.9 L8.25 31.5 9.2 31.65 9.8 31.25 Q9.95 30.9 9.7 30.5 L9.0 29.9 8.05 29.75 Q7.6 29.85 7.45 30.15 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M6.15 30.35 Q6.35 30.05 6.8 30.05 7.25 30.0 7.7 30.3 8.75 31.0 8.35 31.75 L7.7 32.05 6.8 31.75 Q5.75 31.05 6.15 30.35" fill="#ffffff" fill-rule="evenodd" stroke="none" />
+      <path d="M6.15 30.35 Q5.75 31.05 6.8 31.75 L7.7 32.05 8.35 31.75 Q8.75 31.0 7.7 30.3 7.25 30.0 6.8 30.05 6.35 30.05 6.15 30.35 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M40.95 20.3 L33.85 23.9 Q33.0 24.35 31.7 23.45 L30.55 22.45 39.05 18.8 40.5 18.45 Q41.95 18.2 42.05 19.0 42.2 19.75 40.95 20.3" fill="#fff100" fill-rule="evenodd" stroke="none" />
+      <path d="M40.95 20.3 L33.85 23.9 Q33.0 24.35 31.7 23.45 L30.55 22.45 39.05 18.8 40.5 18.45 Q41.95 18.2 42.05 19.0 42.2 19.75 40.95 20.3 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M39.15 18.8 L31.45 23.05 30.85 11.9 35.05 9.55 39.15 18.8" fill="#d9c900" fill-rule="evenodd" stroke="none" />
+      <path d="M39.15 18.8 L31.45 23.05 30.85 11.9 35.05 9.55 39.15 18.8 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M34.95 9.75 Q35.25 10.35 35.05 11.0 L28.25 30.9 Q28.05 31.55 27.45 31.9 L26.2 32.0 1.55 24.15 Q0.9 23.9 0.6 23.3 0.3 22.7 0.5 22.05 L5.15 2.3 Q5.45 1.3 6.45 0.75 7.4 0.2 8.1 0.45 L34.0 8.9 Q34.65 9.15 34.95 9.75" fill="#ffc10e" fill-rule="evenodd" stroke="none" />
+      <path d="M34.95 9.75 Q34.65 9.15 34.0 8.9 L8.1 0.45 Q7.4 0.2 6.45 0.75 5.45 1.3 5.15 2.3 L0.5 22.05 Q0.3 22.7 0.6 23.3 0.9 23.9 1.55 24.15 L26.2 32.0 27.45 31.9 Q28.05 31.55 28.25 30.9 L35.05 11.0 Q35.25 10.35 34.95 9.75 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M31.15 9.25 L8.6 3.05 8.8 1.55 31.15 9.25" fill="#fff3cf" fill-rule="evenodd" stroke="none" />
+      <path d="M6.55 21.7 Q6.5 22.4 6.0 22.9 5.5 23.4 4.85 23.35 4.2 23.3 3.75 22.8 3.3 22.25 3.35 21.55 3.4 20.85 3.9 20.4 4.4 19.9 5.05 19.95 5.7 19.95 6.15 20.45 6.6 21.0 6.55 21.7" fill="#321d0e" fill-rule="evenodd" stroke="none" />
+      <path d="M25.25 25.9 Q25.2 26.65 24.65 27.15 24.1 27.7 23.4 27.65 22.65 27.6 22.2 27.05 21.7 26.5 21.75 25.7 21.85 24.95 22.35 24.45 22.9 23.95 23.65 24.0 24.35 24.05 24.85 24.6 25.3 25.15 25.25 25.9" fill="#321d0e" fill-rule="evenodd" stroke="none" />
+      <path d="M6.0 11.05 Q6.65 10.8 7.35 11.3 8.0 11.75 8.05 12.45" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M25.5 18.75 Q26.1 17.95 26.95 17.9 27.85 17.9 28.15 18.9" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M34.5 10.3 L27.5 30.9 26.1 31.7 26.4 29.5 33.3 9.2 34.5 10.3" fill="#cc990a" fill-rule="evenodd" stroke="none" />
+      <path d="M6.15 1.4 L6.8 3.85 1.55 21.75 Q1.2 22.75 1.35 23.25 L0.8 21.8 6.15 1.4" fill="#cc9a0b" fill-rule="evenodd" stroke="none" />
+      <path d="M9.95 24.8 L17.5 26.9 Q14.15 28.75 11.7 26.95 L9.95 24.8" fill="#fcbf14" fill-rule="evenodd" stroke="none" />
+      <path d="M9.95 24.8 L11.7 26.95 Q14.15 28.75 17.5 26.9" fill="none" stroke="#000000" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M17.4 25.85 L18.3 27.6 Q17.4 26.95 17.3 26.35 L17.4 25.85" fill="#fcbf14" fill-rule="evenodd" stroke="none" />
+      <path d="M17.4 25.85 L17.3 26.35 Q17.4 26.95 18.3 27.6" fill="none" stroke="#000000" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M36.7 19.75 L31.45 23.05 35.45 11.1 36.7 19.75" fill="#ad9c00" fill-rule="evenodd" stroke="none" />
+      <path d="M1.75 32.05 Q1.85 30.6 3.45 29.8 5.1 29.0 7.3 29.3 9.5 29.65 11.0 30.9 12.5 32.1 12.4 33.55 12.3 35.0 10.7 35.8 9.05 36.6 6.85 36.3 4.65 35.95 3.15 34.7 1.65 33.45 1.75 32.05" fill="#ff4000" fill-rule="evenodd" stroke="none" />
+      <path d="M1.75 32.05 Q1.85 30.6 3.45 29.8 5.1 29.0 7.3 29.3 9.5 29.65 11.0 30.9 12.5 32.1 12.4 33.55 12.3 35.0 10.7 35.8 9.05 36.6 6.85 36.3 4.65 35.95 3.15 34.7 1.65 33.45 1.75 32.05 Z" fill="none" stroke="#321d0e" stroke-linecap="butt" stroke-linejoin="miter-clip" stroke-miterlimit="4.0" stroke-width="1.0" />
+      <path d="M3.35 34.8 Q1.8 33.65 1.85 32.5 1.95 31.3 3.5 30.75 L7.25 30.6 Q9.5 31.0 11.15 32.2 12.85 33.4 12.45 34.4 12.05 35.5 10.65 36.05 L7.05 36.3 Q4.85 35.9 3.35 34.8" fill="#cc3300" fill-rule="evenodd" stroke="none" />
+      <path d="M8.45 34.35 Q9.8 36.0 10.75 35.75 L7.9 36.25 Q4.6 36.3 2.45 33.95 L3.85 33.0 Q5.6 32.15 7.35 32.6 L8.45 34.35" fill="#a32800" fill-rule="evenodd" stroke="none" />
+      <path d="M7.35 32.6 Q8.25 36.1 9.05 36.25 L4.95 35.9 3.75 35.15 Q4.05 33.75 5.75 33.05 L7.35 32.6" fill="#822000" fill-rule="evenodd" stroke="none" />
+      <path d="M10.35 31.7 Q11.2 32.2 11.8 32.8 10.7 31.8 9.15 32.0 8.1 32.15 7.35 32.6 6.0 32.0 4.35 30.6 7.65 30.05 10.35 31.7" fill="#a32800" fill-rule="evenodd" stroke="none" />
+      <path d="M35.45 11.1 L34.5 21.05 31.3 22.8 35.45 11.1" fill="#8a7d00" fill-rule="evenodd" stroke="none" />
+    </g>
+    </defs>
+</svg></svg>

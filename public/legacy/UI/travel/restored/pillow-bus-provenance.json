@@ -1,0 +1,32 @@
+{
+  "asset": "public/legacy/UI/travel/restored/pillow-bus-v1.png",
+  "reference": "public/legacy/UI/travel/source/pillow-bus-video-reference.png",
+  "sourceVideo": "User-provided b7f4b3d09a77d0898c68f6d3d31d4d63.mp4",
+  "referenceTimestampSeconds": 6.4,
+  "referenceVideoUrlVisible": "http://localhost:5173/games/index.html?offline=1",
+  "referenceSource": "HeziReborn offline original-game demonstration supplied by the user; different from current b2 legacy build",
+  "method": "Built-in image_gen, reference-led transparent sprite reconstruction; one alpha repair iteration",
+  "selectedGeneratedId": "exec-bc4684e6-e2a9-4dd1-909f-cf91045dec82",
+  "unmodifiedGeneratedBytes": true,
+  "sha256": "aa62dfc8d1b34e91de3a10965a171271a44fb62ebb38377972796422203f652e",
+  "referenceSha256": "28aede6515070822ae21605074b66f8401a65cfd83b57fec45e95a701a490c42",
+  "dimensions": [
+    1444,
+    1089
+  ],
+  "mode": "RGBA",
+  "alphaBoundsAt16": [
+    22,
+    18,
+    1413,
+    1055
+  ],
+  "opaqueInteriorSample": 254,
+  "promptSummary": "Preserve the recorded white pillow bus, pink cap/pompom, two pink four-hole button eyes, striped red smile, brown outline, gray fabric fold, dashed seam and closed arch door. Remove scene/character/toolbar; no wheels or extra design. Solid opaque off-white body; transparency only outside.",
+  "scope": "Vehicle art is reconstructed; station-to-east motion timing/position is measured from this video. Other destination-specific choreography is not recovered from this recording.",
+  "prompts": [
+    "Use case: background-extraction / precise-object-edit. Asset type: transparent sprite for a faithful 2009 2D browser game replica. Extract and carefully reconstruct ONLY the pillow-shaped vehicle shown in this reference, preserving its exact flat vector-cartoon silhouette and proportions. Remove all stone-platform background, brown character and cyan ring above it, and toolbar/chat icons obscuring its lower edge. Finish only the tiny obscured bottom portion. The vehicle is a wide sideways white pillow, approximately 350:265 width-to-height, with subtly concave left and right edges and pointed fabric corners, a thin dark brown outer outline, a light gray fabric fold down the left and across the bottom, tan dashed seam along bottom and right. Its face sits near the top RIGHT: exactly TWO pink four-hole button eyes with light gray small offset shadows; a curved red smiling mouth with dark red vertical stripes. At the upper right is one flat bright pink pointed sleeping cap angled up-left with a white pom-pom at its tip. Bottom near the middle-left is a CLOSED small white arch door outlined brown, integrated in the pillow: preserve the door's location about 41% across the body, arch height about 22% of body. Keep the overall vehicle level, directly side-on facing right, like the reference. No wheels, windows, animal fins, horns, teeth, passengers, letters or extra objects. No 3D, plush texture, photorealism, glow, gradients or design embellishments. Make the original flat vector edges clean and crisp. Actual transparent background including outside the cap. Entire vehicle uncropped with minimal transparent margins, one vehicle only.",
+    "Precise correction of Image 1 (edit target). Image 2 is the original reference only. Fix the large accidental transparent smoky hole in the middle of the WHITE pillow vehicle: the entire area INSIDE the brown outer vehicle outline MUST be fully opaque clean solid off-white (#fdfbfe). Remove all smoky gray gradient/shading in the center and the entire hole. This is a flat 2D vector game sprite, not realistic fabric. Keep only the original flat pale gray band along the left and bottom as in Image 2. Preserve the exact existing outer silhouette, cap, pompom, two button eyes, red striped smile, small closed arch door, stitching and proportions from Image 1. The arch door is also fully opaque white, no hole. Pixels inside the vehicle must have alpha 255; transparency is ONLY outside the vehicle silhouette. Do not make any white area transparent. Clean crisp edge, no glow or shadow beyond the silhouette. One vehicle on actual transparent background."
+  ],
+  "behavior": "Vehicle animation is triggered only by world-map departures from scene 1 (Central Station) to the other 10 world destinations. World-map choices made in any other scene switch directly without a vehicle animation; returning to Central Station also switches directly. Selecting Central Station while already there shows the same-scene notice. During the vehicle animation the avatar stays in place; there is no boarding movement, opacity hiding, arrival Promise gate or manual boarding requirement. Vehicle stages finish automatically and then commit the target scene once its assets are ready, regardless of the avatar's location. Physical exits retain their separate arrival-before-transition rule. These user corrections override the earlier arrival-gated draft."
+}

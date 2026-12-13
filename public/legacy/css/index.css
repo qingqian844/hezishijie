@@ -1,0 +1,55 @@
+*{
+    margin: 0;
+    padding: 0;
+    font-family: "微软雅黑",Arial;
+}
+body {
+    padding-top: 10px;
+    overflow-x: hidden;
+    background: url(../UI/bodybg.gif) repeat center 0;
+}
+/* 小屏样式修复 */
+@media all and (max-width:1033px) and (min-width:600px){
+    #gameWrapper {
+        border: none;
+    }
+}
+@media all and (min-width: 1034px) and (max-width:9999px){
+    #gameWrapper {
+        border:5px solid #ffffff;
+    }
+}
+/* 全局容器 */
+#gameWrapper{
+    margin: 0 auto;
+    width: 1024px;
+    height: 630px;
+    overflow: hidden;
+}
+#gameWrapper iframe{
+    border: none;
+    transform-origin:0 0;
+}
+#videoControl{
+    margin: 1em auto;
+    text-align: center;
+}
+#videoControl button{
+    border: none;
+    border-radius: 5px;
+    background: white;
+    padding:5px 10px;
+}
+#disclaimer{
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    text-align: center;
+    color: white;
+    background: rgba(0, 0, 0, .5);
+}
+#disclaimer .close{
+    background: white;
+    color: black;
+    padding: 0 6px;
+}

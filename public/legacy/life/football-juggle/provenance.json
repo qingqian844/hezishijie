@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "date": "2026-10-06",
+  "assets": [
+    {
+      "id": "background",
+      "classification": "Authorized historical-frame-led AI reconstruction; not recovered original profession_cgf.swf pixels or animation",
+      "tool": "builtin image_gen.imagegen",
+      "prompt": "Use case: illustration-story. Create one opaque bitmap BACKGROUND for the existing football juggling lesson in a Chinese nostalgic Flash-game UI, faithfully reconstructed from the attached actual movie stills. Image1 is group-shot pitch geometry, Image2 is front-shot pitch/banner reference, Image3 is side-shot scenery reference. Output a clean landscape 16:10 illustrated football pitch, no UI. Preserve classic 2D cel art with slightly uneven dark brown outlines and flat pale yellow-green checkerboard grass, white penalty-box and pitch lines receding upward, tiny stylized green tufts. Across the top quarter, a broad orange-and-white mural with black-white football drawings and simple flame-like orange swooshes, a gray stone wall at the far right, a slim black corner-flag pole and little red-yellow flag near right edge; beyond the mural are rounded green bushes, blue mountains with pale snow peaks and bright blue sky. Keep an open clear central foreground where yellow box actors and a ball will be rendered separately. Match the original low-detail Flash illustration, not a stadium photograph or modern 3D. No characters, no people, no box hero, no balls on the grass, no game menus, no text, no years/numerals, no labels, no subtitles, no gold tickets, no title ribbons, no cursor, no logos, no Youku or other watermark. Background must fill the entire canvas opaquely edge-to-edge.",
+      "references": [
+        {
+          "path": "work/profession-visible-audit/football-group-juggle-source.png",
+          "sha256": "ac40a3e605c37ca5e231f95a3856a91c44d8bf7ed5e691e02bf0b5283929460d"
+        },
+        {
+          "path": "work/profession-visible-audit/football-front-juggle-source.png",
+          "sha256": "ed5ff82f0e0c46c3aa5bccdc36baae5d5a81e24584553f6d04393db78425c19f"
+        },
+        {
+          "path": "work/profession-visible-audit/football-side-juggle-source.png",
+          "sha256": "cbe85edde11fb1c28d6f5a87470abd33d26c06044a333dc88b92f4b8d8386aeb"
+        }
+      ],
+      "raw": {
+        "path": "art-source/football-juggle/background-raw.png",
+        "sha256": "72e9d98b1ab4b26d29a0f84ca7c98c912d061717b5f4e56ee02e394db17dc7d9",
+        "size": [
+          1586,
+          992
+        ],
+        "mode": "RGB",
+        "alphaExtrema": null
+      },
+      "output": {
+        "path": "public/legacy/life/football-juggle/pitch-v1.png",
+        "sha256": "0712cf81ce437f511b9434b02588a243414f21b4401ae9e7a236bbd50052d66e",
+        "size": [
+          640,
+          400
+        ],
+        "mode": "RGB",
+        "alphaExtrema": null
+      },
+      "mechanicalTransforms": [
+        {
+          "operation": "whole canvas resize",
+          "size": [
+            640,
+            400
+          ],
+          "resample": "LANCZOS"
+        }
+      ],
+      "transparentBackground": false,
+      "visualQA": "Reviewed actor body/gloves/silver spring/red base, distinctive black/red/cyan ball and empty football pitch. No HUD/accounts/labels/watermarks."
+    },
+    {
+      "id": "poses",
+      "classification": "Authorized historical-frame-led AI reconstruction; not recovered original profession_cgf.swf pixels or animation",
+      "tool": "builtin image_gen.imagegen",
+      "prompt": "Use case: stylized-concept. Asset: ONE transparent FOUR-COLUMN pose sprite strip for the football-head juggling lesson of this nostalgic Chinese Flash game. The attached source movie stills define the hero exactly: a plain bright yellow-orange softly rounded CUBIC BOX body/head, tiny lid ear-flaps at both upper sides, large glossy dark brown oval eyes on its front, small cheerful smile, two small white glove hands, one silver coil spring below its body ending in one flat red oval shoe/base. No hair, no clothes, no scarf, no chef hat, no human limbs. Create four complete full-body poses of the SAME identical hero at equal scale and registration, in FOUR equal square cells arranged ONE ROW, wide4:1 canvas, true alpha outside each hero. Keep every hero within its own cell with8% transparent margins; all red base bottoms align at the same vertical line. LEFT TO RIGHT: cell0 front view, both gloves gently open at waist height and body upright ready to head a ball; cell1 front view leaning slightly left with compressed spring and gloves raised slightly, the lid flaps remain; cell2 front view leaning slightly right with elongated spring and gently raised gloves; cell3 three-quarter BACK view of same yellow box, no facial features on back, white hands at sides and silver spring/red base visible. All four have the SAME dimensions/material/color/style and center anchor. The BALL WILL BE A DIFFERENT ASSET: no ball in any cell, no prop above the head, no floating object. Use faithful2009-era2D cel art: thick slightly uneven dark brown outlines, simple yellow-orange face planes, restrained flat shading, source-style cute proportions, no glossy3D/anime rendering. No scenic background, no pitch, no ground shadow, no floor, no panel, no text, numerals, symbols, tickets, watermark or logo. Every space around the isolated figures must be genuine transparent alpha, not white or checkerboard pixels. This is a reconstructed game pose sheet, not a screenshot copy.",
+      "references": [
+        {
+          "path": "work/profession-visible-audit/football-group-juggle-source.png",
+          "sha256": "ac40a3e605c37ca5e231f95a3856a91c44d8bf7ed5e691e02bf0b5283929460d"
+        },
+        {
+          "path": "work/profession-visible-audit/football-front-juggle-source.png",
+          "sha256": "ed5ff82f0e0c46c3aa5bccdc36baae5d5a81e24584553f6d04393db78425c19f"
+        },
+        {
+          "path": "work/profession-visible-audit/football-side-juggle-source.png",
+          "sha256": "cbe85edde11fb1c28d6f5a87470abd33d26c06044a333dc88b92f4b8d8386aeb"
+        }
+      ],
+      "raw": {
+        "path": "art-source/football-juggle/poses-raw.png",
+        "sha256": "de8be9eacc4c6fa8e3548672d2f15c2a0d4c188093208a2e00e5e8e42d0f4f98",
+        "size": [
+          2172,
+          724
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ]
+      },
+      "output": {
+        "path": "public/legacy/life/football-juggle/box-poses-v1.png",
+        "sha256": "05c53d8cad297702aa2df573d70403c04c2d7383e865417c98ab6f2f693a0954",
+        "size": [
+          1280,
+          320
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ]
+      },
+      "mechanicalTransforms": [
+        {
+          "operation": "four equal raw column crops; per-cell alpha-bounds crop with4px margin; aspect-preserving LANCZOS fit288px; common304px base in320px cells",
+          "cells": [
+            {
+              "sourceCell": [
+                0,
+                0,
+                543,
+                724
+              ],
+              "alphaCrop": [
+                40,
+                213,
+                502,
+                643
+              ],
+              "fitSize": [
+                288,
+                268
+              ],
+              "outputPosition": [
+                16,
+                36
+              ]
+            },
+            {
+              "sourceCell": [
+                543,
+                0,
+                1086,
+                724
+              ],
+              "alphaCrop": [
+                46,
+                217,
+                515,
+                645
+              ],
+              "fitSize": [
+                288,
+                263
+              ],
+              "outputPosition": [
+                336,
+                41
+              ]
+            },
+            {
+              "sourceCell": [
+                1086,
+                0,
+                1629,
+                724
+              ],
+              "alphaCrop": [
+                43,
+                177,
+                508,
+                645
+              ],
+              "fitSize": [
+                286,
+                288
+              ],
+              "outputPosition": [
+                657,
+                16
+              ]
+            },
+            {
+              "sourceCell": [
+                1629,
+                0,
+                2172,
+                724
+              ],
+              "alphaCrop": [
+                36,
+                215,
+                491,
+                643
+              ],
+              "fitSize": [
+                288,
+                271
+              ],
+              "outputPosition": [
+                976,
+                33
+              ]
+            }
+          ]
+        }
+      ],
+      "transparentBackground": true,
+      "visualQA": "Reviewed actor body/gloves/silver spring/red base, distinctive black/red/cyan ball and empty football pitch. No HUD/accounts/labels/watermarks."
+    },
+    {
+      "id": "ball",
+      "classification": "Authorized historical-frame-led AI reconstruction; not recovered original profession_cgf.swf pixels or animation",
+      "tool": "builtin image_gen.imagegen",
+      "prompt": "Use case: stylized-concept. Create ONE isolated round football sprite on true transparent alpha, faithful to the ball in the attached historical football-head-juggling movie still. Source image1 is the head-closeup with clear ball, image2 is the group juggling shot. The sphere is mostly ivory-white, with three flowing thick BLACK curved triangular ribbon/panel motifs circling its visible face, fine slate-gray seams, little narrow RED and CYAN accents along some black-panel borders. Match the original ball's distinctive curved-panel design; it is NOT a conventional black pentagon/checker soccer ball. Keep it perfectly round with mildly irregular oldFlash outlines, restrained2D spherical white shading and a crisp silhouette. Use the same nostalgic2D thick dark outlines as the yellowbox actor; do not make a real photograph, shiny3D product shot or modern icon. Output exactly ONE ball centered, fully visible, with8% transparent margin around circumference. No character, no hands, no head, no floor, no drop/ground shadow, no pitch, no banner, no labels, no text, no UI, no logo or watermark. Outside the ball must be genuinely transparent alpha. This is an independent ball overlay for the existing lesson UI.",
+      "references": [
+        {
+          "path": "work/profession-visible-audit/football-head-closeup-source.png",
+          "sha256": "1a34485b78812516f8e849b65f6300c985f31a7c45dd7ea06e60f5d332424d99"
+        },
+        {
+          "path": "work/profession-visible-audit/football-group-juggle-source.png",
+          "sha256": "ac40a3e605c37ca5e231f95a3856a91c44d8bf7ed5e691e02bf0b5283929460d"
+        }
+      ],
+      "raw": {
+        "path": "art-source/football-juggle/ball-raw.png",
+        "sha256": "a7521f6a8882245096504f52a5107db5754036832bab1d3d9dde30f0e0f1ed1e",
+        "size": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ]
+      },
+      "output": {
+        "path": "public/legacy/life/football-juggle/stripe-ball-v1.png",
+        "sha256": "52db6a7fd560bcca4fd761757d7c34ff19a2d6d37d05ddf88a79f443f39450d9",
+        "size": [
+          256,
+          256
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ]
+      },
+      "mechanicalTransforms": [
+        {
+          "operation": "alpha-bounds rectangular crop with4px margin",
+          "bbox": [
+            93,
+            92,
+            1159,
+            1155
+          ]
+        },
+        {
+          "operation": "fit preserving aspect",
+          "maximumSize": [
+            240,
+            240
+          ],
+          "resample": "LANCZOS"
+        },
+        {
+          "operation": "center in transparent256px canvas"
+        }
+      ],
+      "transparentBackground": true,
+      "visualQA": "Reviewed actor body/gloves/silver spring/red base, distinctive black/red/cyan ball and empty football pitch. No HUD/accounts/labels/watermarks."
+    }
+  ],
+  "boundaries": [
+    "Only football-head-juggling footage1060–1098 was observed. Other football skill movies are not recovered.",
+    "New pose and ball choreography is a local UI reconstruction; no claim to original animation keyframes/fps.",
+    "Artwork overlays do not change5 server lessons,8-second sessions,free entry,once-per-course27-coin reward,or the real inventory.",
+    "Generated pitch omits the source banner year2013; hidden scenery/small details are estimates."
+  ],
+  "sourceSearch": "Dedicatedprofession_cgf.swf absent from existing2584-file index; cached full135-item public collection has no profession movie. Genericavatar.swf27 labels contain no juggling label. Existing soccer football.png is a conventionalpentagonball, unlike the recorded curvedstripeball."
+}

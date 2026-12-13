@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "asset": "/legacy/UI/mirror-portal-v1.png",
+  "source": "built-in image_gen with current formal22 /map/7.jpg reference",
+  "sourceImage": "public/map/7.jpg",
+  "sourceImageSha256": "5f51f90e2570ca1cbef9f5bb63f52c9477bef5583904978633643c2d3f3d8316",
+  "originalOutput": "generated-images/exec-d49d7efd-5139-42b4-b6f1-2c2de40c3bfc.png",
+  "selectedOutputSha256": "6025f2410aafde8135f5280c7c0fcc9ff11b92bc283a7c808312a459a2eab530",
+  "deliveredSha256": "6025f2410aafde8135f5280c7c0fcc9ff11b92bc283a7c808312a459a2eab530",
+  "copiedWithoutRasterEditing": true,
+  "size": [
+    1184,
+    1328
+  ],
+  "mode": "RGBA",
+  "alphaRange": [
+    0,
+    254
+  ],
+  "alphaBounds": [
+    0,
+    19,
+    1162,
+    1288
+  ],
+  "frameDisplayRect": [
+    277,
+    118,
+    642,
+    1102
+  ],
+  "displayBoundary": "Render the physical frame bounding box using CSS image fitting; a code-native crest silhouette clip can suppress diffuse outside-frame halo. No Python background removal or image drawing.",
+  "generationPrompt": "Use case: background-extraction / precise-object-edit. Single antique mirror portal sprite, reference existing wetland mirror at x540..620,y230..353 of1024x645 image; preserve beige/gold scalloped crest, cloudy warm glass and diagonal starburst. Upright alone, genuine transparent outside. No landscape, grass, noodles, people, UI, text, stand or duplicate. Match soft early Flash-era miniature texture.",
+  "targetedCleanupAttempt": {
+    "path": "generated-images/exec-4ab5c98d-4b92-42c1-bc75-840ac927ba8c.png",
+    "prompt": "Remove diffuse outside-frame glow only, keep mirror and opaque glass/proportions. Genuine transparent background.",
+    "selected": false,
+    "reason": "Retained same outside-frame haze and made frame brighter; selected first output for closer muted reference color."
+  },
+  "notClaimed": "Exact original bitmap extraction or recovered Flash mirror animation."
+}

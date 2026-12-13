@@ -1,0 +1,738 @@
+{
+  "version": 2,
+  "generator": "builtin image_gen.imagegen",
+  "kind": "Source-frame-led raster reconstruction, not recovered original mission art",
+  "references": [
+    {
+      "path": "outputs/youku-reference/full/2964-aa07.jpg",
+      "time": "49:24"
+    },
+    {
+      "path": "outputs/youku-reference/full/3039-aa25.jpg",
+      "time": "50:39"
+    }
+  ],
+  "prompts": "mission-ui-v2-prompts.json",
+  "transforms": "Mechanical equal-grid split; core-alpha >128 used only to measure crop rectangle, padded2 pixels; rectangular crop preserves every source RGBA pixel, no painting or alpha alteration",
+  "atlases": [
+    {
+      "raw": "generated-images/exec-f765af53-c85b-4e5a-a4b0-051a450fe70d.png",
+      "sha256": "c12c5e643075cbb162a1ce6caccaf79daf739ce90a1daf4d9897acc1ae9a3b8a",
+      "size": [
+        1448,
+        1086
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "outputs": [
+        {
+          "path": "mission-lock-v2.png",
+          "cell": [
+            0,
+            0,
+            362,
+            362
+          ],
+          "alpha_bbox_in_cell": [
+            92,
+            39,
+            336,
+            339
+          ],
+          "size": [
+            233,
+            262
+          ],
+          "sha256": "8868f7325408a6061a74edc5d7576ed92de84785eed2e147e9fa0dbd865a938f",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            101,
+            71,
+            334,
+            333
+          ]
+        },
+        {
+          "path": "mission-question-v2.png",
+          "cell": [
+            362,
+            0,
+            724,
+            362
+          ],
+          "alpha_bbox_in_cell": [
+            103,
+            40,
+            362,
+            339
+          ],
+          "size": [
+            192,
+            264
+          ],
+          "sha256": "21a51e603dad36f18850cd9eabffc949eee05a39805df2de200636cb15af6d7b",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            104,
+            73,
+            296,
+            337
+          ]
+        },
+        {
+          "path": "mission-check-v2.png",
+          "cell": [
+            724,
+            0,
+            1086,
+            362
+          ],
+          "alpha_bbox_in_cell": [
+            1,
+            7,
+            354,
+            357
+          ],
+          "size": [
+            264,
+            233
+          ],
+          "sha256": "e8a3c438aada4e6d51ce0bb46122f3b0201e2a1736087151806f9f7b43245d65",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            69,
+            96,
+            333,
+            329
+          ]
+        },
+        {
+          "path": "mission-pin-v2.png",
+          "cell": [
+            1086,
+            0,
+            1448,
+            362
+          ],
+          "alpha_bbox_in_cell": [
+            1,
+            3,
+            344,
+            362
+          ],
+          "size": [
+            188,
+            213
+          ],
+          "sha256": "16d4cc4eedf1d0456f494797b46c8df5e4393403b5478548c73fa9930648e43e",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            95,
+            93,
+            283,
+            306
+          ]
+        },
+        {
+          "path": "reward-exp-v2.png",
+          "cell": [
+            0,
+            362,
+            362,
+            724
+          ],
+          "alpha_bbox_in_cell": [
+            41,
+            20,
+            350,
+            359
+          ],
+          "size": [
+            293,
+            262
+          ],
+          "sha256": "9f0a41fd663b8f8e38c4624275550a4f12669e8c762538a0ad5709ed589369c0",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            54,
+            66,
+            347,
+            328
+          ]
+        },
+        {
+          "path": "reward-green-preview-v2.png",
+          "cell": [
+            362,
+            362,
+            724,
+            724
+          ],
+          "alpha_bbox_in_cell": [
+            1,
+            14,
+            362,
+            335
+          ],
+          "size": [
+            291,
+            234
+          ],
+          "sha256": "0c8fa5dd343e3d139234fd7503397ed7db9c4500be4b004d32baa5e9442d7b08",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            66,
+            91,
+            357,
+            325
+          ]
+        },
+        {
+          "path": "reward-wood-preview-v2.png",
+          "cell": [
+            724,
+            362,
+            1086,
+            724
+          ],
+          "alpha_bbox_in_cell": [
+            1,
+            2,
+            362,
+            334
+          ],
+          "size": [
+            263,
+            281
+          ],
+          "sha256": "020f128a6d6840a0d5e668ed6067b924f762f9d5373514d0b9b68d1c23b4b7f6",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            67,
+            52,
+            330,
+            333
+          ]
+        },
+        {
+          "path": "reward-badge-preview-v2.png",
+          "cell": [
+            1086,
+            362,
+            1448,
+            724
+          ],
+          "alpha_bbox_in_cell": [
+            1,
+            0,
+            348,
+            351
+          ],
+          "size": [
+            283,
+            277
+          ],
+          "sha256": "18f5301c4266b587c52492247081205a8205d4159da7a46d3859cd072d2fc8ee",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            42,
+            54,
+            325,
+            331
+          ]
+        },
+        {
+          "path": "chapter-leaf-preview-v2.png",
+          "cell": [
+            0,
+            724,
+            362,
+            1086
+          ],
+          "alpha_bbox_in_cell": [
+            25,
+            20,
+            350,
+            336
+          ],
+          "size": [
+            287,
+            276
+          ],
+          "sha256": "09ba37adeca66f941b5672f45809e098084a7ad318842d6145bd03b2676fbfbc",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            61,
+            22,
+            348,
+            298
+          ]
+        },
+        {
+          "path": "page-arrow-left-v2.png",
+          "cell": [
+            362,
+            724,
+            724,
+            1086
+          ],
+          "alpha_bbox_in_cell": [
+            1,
+            12,
+            362,
+            320
+          ],
+          "size": [
+            249,
+            215
+          ],
+          "sha256": "ed5d781caafb3f899dd8bb1d40d604487ffeb00993e3e21ed151518a7b0eaf0c",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            78,
+            63,
+            327,
+            278
+          ]
+        },
+        {
+          "path": "page-arrow-right-v2.png",
+          "cell": [
+            724,
+            724,
+            1086,
+            1086
+          ],
+          "alpha_bbox_in_cell": [
+            53,
+            2,
+            362,
+            322
+          ],
+          "size": [
+            254,
+            217
+          ],
+          "sha256": "f35d210e80fdf4252d7ca07bec8f95305db787f8aa9ec0aaaae7300ffceb52c3",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            61,
+            61,
+            315,
+            278
+          ]
+        },
+        {
+          "path": "task-pointer-v2.png",
+          "cell": [
+            1086,
+            724,
+            1448,
+            1086
+          ],
+          "alpha_bbox_in_cell": [
+            1,
+            2,
+            330,
+            338
+          ],
+          "size": [
+            168,
+            162
+          ],
+          "sha256": "873b94c51b100e0569d3526610fe3a5ab4288736f84d0b100f6c577e31d48822",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            82,
+            92,
+            250,
+            254
+          ]
+        }
+      ]
+    },
+    {
+      "raw": "generated-images/exec-d14e2cba-6255-47de-b96c-bc2a069f49d9.png",
+      "sha256": "af205dd28331e53185bf9d6bb345b3f836180c4025dc9edebbd8e067cb81c531",
+      "size": [
+        1385,
+        1136
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "outputs": [
+        {
+          "path": "task-card-v2.png",
+          "cell": [
+            0,
+            0,
+            462,
+            568
+          ],
+          "alpha_bbox_in_cell": [
+            21,
+            47,
+            459,
+            568
+          ],
+          "size": [
+            430,
+            357
+          ],
+          "sha256": "5c7ed43a39963474bc80c044384fd7197189e8b7d2fe9b23c1a1c62a12b9d429",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            26,
+            149,
+            456,
+            506
+          ]
+        },
+        {
+          "path": "mission-logo-v2.png",
+          "cell": [
+            462,
+            0,
+            923,
+            568
+          ],
+          "alpha_bbox_in_cell": [
+            14,
+            18,
+            461,
+            550
+          ],
+          "size": [
+            416,
+            280
+          ],
+          "sha256": "309916d462a48422164196d79dcf012dc6b4912dc4acb1b77576c399348adfc7",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            45,
+            211,
+            461,
+            491
+          ]
+        },
+        {
+          "path": "tab-main-v2.png",
+          "cell": [
+            923,
+            0,
+            1385,
+            568
+          ],
+          "alpha_bbox_in_cell": [
+            0,
+            18,
+            444,
+            568
+          ],
+          "size": [
+            421,
+            330
+          ],
+          "sha256": "f76ab884ec64b68a8c06fb33f25821a20a1fb693981b3b927ebdd1159bb348e2",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            0,
+            176,
+            421,
+            506
+          ]
+        },
+        {
+          "path": "tab-story-v2.png",
+          "cell": [
+            0,
+            568,
+            462,
+            1136
+          ],
+          "alpha_bbox_in_cell": [
+            29,
+            0,
+            449,
+            538
+          ],
+          "size": [
+            290,
+            304
+          ],
+          "sha256": "1363d758137827c3825a21366e99179485478b7d6c5444c5ca2b341bf6531463",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            68,
+            114,
+            358,
+            418
+          ]
+        },
+        {
+          "path": "section-reward-title-v2.png",
+          "cell": [
+            462,
+            568,
+            923,
+            1136
+          ],
+          "alpha_bbox_in_cell": [
+            5,
+            1,
+            461,
+            524
+          ],
+          "size": [
+            450,
+            286
+          ],
+          "sha256": "0d52da1bd1f19d894bac35181ff0fae71d4e8d9df32c7a0077b6c68e2096dbd5",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            6,
+            122,
+            456,
+            408
+          ]
+        },
+        {
+          "path": "chapter-reward-title-v2.png",
+          "cell": [
+            923,
+            568,
+            1385,
+            1136
+          ],
+          "alpha_bbox_in_cell": [
+            0,
+            0,
+            450,
+            542
+          ],
+          "size": [
+            393,
+            137
+          ],
+          "sha256": "ff3110358d8a46257020313c2647286c7e4af35eab59a56003f190c9c84233e3",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            33,
+            195,
+            426,
+            332
+          ]
+        }
+      ]
+    },
+    {
+      "raw": "generated-images/exec-00cafa6f-3c1c-4f0a-88f9-62f38594e597.png",
+      "sha256": "e2b21ec7b77bcf77aa48318f9ca8686f1bf8d838900315f4a644248d1f0bff2d",
+      "size": [
+        1774,
+        887
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "outputs": [
+        {
+          "path": "directory-blue-v2.png",
+          "cell": [
+            0,
+            0,
+            887,
+            444
+          ],
+          "alpha_bbox_in_cell": [
+            44,
+            96,
+            869,
+            419
+          ],
+          "size": [
+            815,
+            151
+          ],
+          "sha256": "beab60bc35cb3e5e4f286c1e5a81aa42fc66e0006effe89f0dd2f7970723380c",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            47,
+            176,
+            862,
+            327
+          ]
+        },
+        {
+          "path": "directory-gold-v2.png",
+          "cell": [
+            887,
+            0,
+            1774,
+            444
+          ],
+          "alpha_bbox_in_cell": [
+            21,
+            71,
+            841,
+            413
+          ],
+          "size": [
+            814,
+            151
+          ],
+          "sha256": "f3fb9359b424d0254cb1aeeae8fb2f211528789d05113c48b9ca3825eb101202",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            26,
+            176,
+            840,
+            327
+          ]
+        },
+        {
+          "path": "mission-close-v2.png",
+          "cell": [
+            0,
+            444,
+            887,
+            887
+          ],
+          "alpha_bbox_in_cell": [
+            132,
+            33,
+            808,
+            363
+          ],
+          "size": [
+            315,
+            315
+          ],
+          "sha256": "fb517c8d182a3e336e27169a97d5504e195fb019cc9260ea82101ae8618bef77",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            289,
+            47,
+            604,
+            362
+          ]
+        },
+        {
+          "path": "mission-practice-preview-v2.png",
+          "cell": [
+            887,
+            444,
+            1774,
+            887
+          ],
+          "alpha_bbox_in_cell": [
+            9,
+            38,
+            837,
+            419
+          ],
+          "size": [
+            567,
+            326
+          ],
+          "sha256": "233fd3bb557b2a0271c51c243de67f5c50913b69d9cb26e72fd92857f4bb214d",
+          "alpha_extrema": [
+            0,
+            255
+          ],
+          "content_crop_in_cell": [
+            148,
+            40,
+            715,
+            366
+          ]
+        }
+      ]
+    }
+  ],
+  "reused_native": "/legacy/map/npc/ironGuard.png",
+  "source_audit": {
+    "chapter_leaf": "Original chapter XML item60040005 ginseng leaf x5; original resource/icons/yinwei/item/60040005.swf not recovered",
+    "gui_small_icons": "112 small static gui sprites visually inspected; no book blue lock, EXP, green reward, wooden club, badge, book card background located",
+    "original_book_swf": "Unavailable per existing mission-book-provenance.json; gui task_yinwei entries are status entry graphics, not the book"
+  },
+  "economy_boundary": "All chapter and section reward art is source appearance preview only. No new item IDs, actions, reward grants, account values or server rules. Green/wood/badge names remain qualitative alt text only; no inventory identity inferred. Preview is noninteractive.",
+  "discarded": [
+    {
+      "raw": "exec-88a71a39-4d11-4d43-b17e-ddc1c418adc4.png",
+      "reason": "soft semitransparent background halos"
+    },
+    {
+      "raw": "exec-14e1bacc-86dc-44d5-a90e-b753613855af.png",
+      "reason": "cleanup still retained background halos"
+    }
+  ]
+}

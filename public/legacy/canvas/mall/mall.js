@@ -1,0 +1,423 @@
+var coin;var bpCapList;var bpTransList;var bpItemList;
+var cap;var bpItemList;var colorCode;
+// Three episode 2 reconstructions are front-facing static layers, not cap packs.
+var EPISODE2_HATS={'10050':'/legacy/assets/wear/10050.png','10045':'/legacy/assets/wear/10045.png','10237':'/legacy/assets/wear/10237.png'};
+Object.assign(EPISODE2_HATS,{"10121":"/legacy/assets/wear/community/10121-v1.png","10120":"/legacy/assets/wear/community/10120-v1.png","10118":"/legacy/assets/wear/community/10118-v1.png","10117":"/legacy/assets/wear/community/10117-v1.png","10116":"/legacy/assets/wear/community/10116-v1.png","10115":"/legacy/assets/wear/community/10115-v1.png","10106":"/legacy/assets/wear/community/10106-v1.png","10353":"/legacy/assets/wear/community/10353-v1.png"});
+// Immutable generated atlas/native video CSS viewports; preview-only, never wearable.
+var EPISODE2_PREVIEWS={"10366":{"src":"assets/wear/community/preview-page01-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":36,"y":99,"width":369,"height":302},"10358":{"src":"assets/wear/community/preview-page01-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":460,"y":72,"width":334,"height":340},"10037":{"src":"assets/wear/community/preview-page01-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":837,"y":72,"width":372,"height":326},"10032":{"src":"assets/wear/community/preview-page01-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":35,"y":503,"width":372,"height":278},"10141":{"src":"assets/wear/community/preview-page01-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":448,"y":485,"width":357,"height":300},"10055":{"src":"assets/wear/community/preview-page01-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":863,"y":465,"width":317,"height":331},"10179":{"src":"assets/wear/community/preview-page01-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":39,"y":856,"width":360,"height":318},"10254":{"src":"assets/wear/community/preview-page01-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":443,"y":887,"width":367,"height":274},"10195":{"src":"assets/wear/community/preview-page02-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":19,"y":110,"width":418,"height":322},"10271":{"src":"assets/wear/community/preview-page02-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":473,"y":61,"width":350,"height":379},"10243":{"src":"assets/wear/community/preview-page05-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":6,"y":87,"width":435,"height":296},"10241":{"src":"assets/wear/community/preview-page05-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":458,"y":30,"width":337,"height":387},"10240":{"src":"assets/wear/community/preview-page05-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":830,"y":103,"width":405,"height":279},"10163":{"src":"assets/wear/community/preview-page05-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":17,"y":517,"width":424,"height":290},"10238":{"src":"assets/wear/community/preview-page05-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":441,"y":538,"width":358,"height":244},"10236":{"src":"assets/wear/community/preview-page05-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":15,"y":902,"width":426,"height":295},"10034":{"src":"assets/wear/community/preview-page05-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":441,"y":930,"width":358,"height":235},"10075":{"src":"assets/wear/community/preview-page05-v1.png","sourceWidth":1254,"sourceHeight":1254,"x":799,"y":877,"width":443,"height":341},"10355":{"src":"assets/wear/community/preview-page03-source-v1.jpg","sourceWidth":1897,"sourceHeight":894,"x":463,"y":328,"width":83,"height":83},"10356":{"src":"assets/wear/community/preview-page03-source-v1.jpg","sourceWidth":1897,"sourceHeight":894,"x":1033,"y":328,"width":80,"height":83},"10354":{"src":"assets/wear/community/preview-page03-source-v1.jpg","sourceWidth":1897,"sourceHeight":894,"x":745,"y":467,"width":82,"height":85},"10268":{"src":"assets/wear/community/preview-page03-source-v1.jpg","sourceWidth":1897,"sourceHeight":894,"x":1030,"y":457,"width":85,"height":100},"10270":{"src":"assets/wear/community/preview-page03-source-v1.jpg","sourceWidth":1897,"sourceHeight":894,"x":463,"y":600,"width":84,"height":86},"10265":{"src":"assets/wear/community/preview-page03-source-v1.jpg","sourceWidth":1897,"sourceHeight":894,"x":745,"y":600,"width":84,"height":88},"10264":{"src":"assets/wear/community/preview-page03-source-v1.jpg","sourceWidth":1897,"sourceHeight":894,"x":1031,"y":601,"width":83,"height":85}};
+
+var EPISODE2_TRANSPORTS={
+    '40034':'assets/wear/teacup.png','40004':'assets/wear/f6.png',
+    '40029':'assets/wear/transport/40029-v1.png','40028':'assets/wear/transport/40028-v1.png',
+    '40009':'assets/wear/transport/40009-v1.png','40008':'assets/wear/transport/40008-v1.png',
+    '40007':'assets/wear/transport/40007-v1.png','40006':'assets/wear/transport/40006-v1.png',
+    '40005':'assets/wear/transport/40005-v1.png'
+};
+// Display-only source facts: Episode 2 626.733s / 649.058s.
+// Text is corroborated by config.xml cars/40034; no purchase rule changes.
+var MALL_SOURCE_DESCRIPTIONS=Object.freeze({
+    '40034':'2013年“清凉夏天”交通工具设计大赛冠军。（设计者：李一凡）'
+});
+var MALL_SOURCE_HOT_ITEMS=Object.freeze({'40034':true,'40004':true,'40008':true});
+var mallSourceDescriptionActive=null;
+function mallHideSourceDescription(){
+    if(!mallSourceDescriptionActive)return;
+    mallSourceDescriptionActive.dismissed=true;
+    mallSourceDescriptionActive.tip.hidden=true;
+    mallSourceDescriptionActive=null;
+}
+function mallAttachSourceDescription(card,row){
+    var id=String(row.id);
+    if(!Object.hasOwn(MALL_SOURCE_DESCRIPTIONS,id))return;
+    var tip=document.createElement('div');tip.id='mall-source-description-'+id;tip.className='mall-source-description';tip.setAttribute('role','tooltip');tip.hidden=true;
+    tip.textContent=MALL_SOURCE_DESCRIPTIONS[id];
+    card.append(tip);card.tabIndex=0;card.setAttribute('aria-describedby',tip.id);
+    var buy=card.querySelector('input');if(buy)buy.setAttribute('aria-describedby',tip.id);
+    var state={tip:tip,hover:false,focused:false,dismissed:false};
+    function update(){
+        if(!card.isConnected||state.dismissed||(!state.hover&&!state.focused)){
+            tip.hidden=true;if(mallSourceDescriptionActive===state)mallSourceDescriptionActive=null;return;
+        }
+        if(mallSourceDescriptionActive!==state)mallHideSourceDescription();
+        mallSourceDescriptionActive=state;tip.hidden=false;
+    }
+    card.addEventListener('pointerenter',function(){state.hover=true;state.dismissed=false;update();});
+    card.addEventListener('pointerleave',function(){state.hover=false;update();});
+    card.addEventListener('focusin',function(){state.focused=true;state.dismissed=false;update();});
+    card.addEventListener('focusout',function(event){if(!card.contains(event.relatedTarget)){state.focused=false;update();}});
+}
+// Dismiss the display layer without preventing the existing preview/buy events.
+document.addEventListener('pointerdown',mallHideSourceDescription,true);
+document.addEventListener('keydown',function(event){if(event.key==='Escape')mallHideSourceDescription();},true);
+window.addEventListener('blur',mallHideSourceDescription);
+window.addEventListener('pagehide',mallHideSourceDescription);
+document.addEventListener('visibilitychange',function(){if(document.hidden)mallHideSourceDescription();});
+//帽包制的自定义帽/车图片在 wear/custom/<id>/s.png，老款仍在 wear/<id>.png
+//交通工具（type 2）和盒帽走同一套帽包渲染，所以外置包做的车也要认
+function mallImgSrc(row){
+    if(Object.hasOwn(EPISODE2_HATS,row.id)) return EPISODE2_HATS[row.id];
+    if(Object.hasOwn(EPISODE2_TRANSPORTS,row.id)) return EPISODE2_TRANSPORTS[row.id];
+    // Original numeric ID uses the preserved NW airballon image, not a new drawing.
+    if(row.id==='10119') return 'assets/wear/airballon.png';
+    if(row.id==='10365') return 'assets/wear/aquarius.png';
+    if(Object.hasOwn(EPISODE2_PREVIEWS,row.id)) return EPISODE2_PREVIEWS[row.id].src;
+    if(row.id==='diaochan') return 'assets/wear/diaochan.svg';
+    if((row.type===0||row.type===2) && window.CAP_PACKS && window.CAP_PACKS[row.id]) return 'assets/wear/custom/'+row.id+'/s.png';
+    if(row.type===3) return 'assets/UI/item/'+row.id+'.png';
+    return 'assets/wear/'+row.id+'.png';
+}
+coin=parseInt(mallStorage.getItem('coin'),10)||0;
+// 背包三项要有兜底数组：本机 localStorage 被清过（或第一次买）时 JSON.parse 出来是 null，
+// 后面 push 会直接抛异常——钱已经从服务端扣了，货却没进背包。
+bpCapList=JSON.parse(mallStorage.getItem('bpCapList'))||[];
+bpTransList=JSON.parse(mallStorage.getItem('bpTransList'))||[];
+bpItemList=JSON.parse(mallStorage.getItem('bpItemList'))||[];
+//正面盒身 SVG，和 core.js orientList[3] 一字不差
+var FRONT_SVG='<path class=\'spriteFace\' d=\'M6.7,4.3l-4.5,9.2c-1.1,2.1-1.5,4.4-1.4,6.8l1.8,24.5c0.2,2.4,2.3,4.3,4.6,4.3h34.4c2.5,0,4.7-1.9,5-4.5L49,20c0.3-2.9-0.3-5.9-1.8-8.7l-4-7.3c-0.8-1.6-2.4-2.4-4.1-2.4H11C9.1,1.7,7.4,2.5,6.7,4.3z\'/><path class=\'spriteLeftBrow\' d=\'M12.2,29.9c0,0,0-3.9-5.4-2.3\'/><path class=\'spriteRightBrow\' d=\'M43.5,27.6c-5.4-1.6-5.4,2.3-5.4,2.3\'/><circle class=\'spriteLeftEye\' cx=\'11.1\' cy=\'43.6\' r=\'3\'/><circle class=\'spriteRightEye\' cx=\'39.1\' cy=\'43.6\' r=\'3\'/><path class=\'spriteMouth\' d=\'M20.3,47c3.1,5.5,6.5,5.5,10.4,0\'/><polygon class=\'spriteHighlight\' points=\'8.6,16.9 43.5,16.9 43.5,19.4\'/>';
+//正面穿戴摆法：从 core.js wear() 的 dir=0（wearDown）分支抄出，覆盖商城在售全部盒帽/交通工具
+//foot/body=0 表示该穿戴物把脚或盒身藏进贴图里；sc 是整层缩放；h/imgStyle 是少数贴图要定高/定位
+var PV={
+    '10121':{src:EPISODE2_HATS['10121'],local:true,w:84,mt:-29.281,ml:-17,imgStyle:'margin-top:0'},
+    '10120':{src:EPISODE2_HATS['10120'],local:true,w:96,mt:-18,ml:-23,imgStyle:'margin-top:0'},
+    '10118':{src:EPISODE2_HATS['10118'],local:true,w:100,mt:-36,ml:-23.6,imgStyle:'margin-top:0'},
+    '10117':{src:EPISODE2_HATS['10117'],local:true,w:76,mt:-28.339,ml:-13,imgStyle:'margin-top:0'},
+    '10116':{src:EPISODE2_HATS['10116'],local:true,w:100,mt:-29.961,ml:-23.435,imgStyle:'margin-top:0'},
+    '10115':{src:EPISODE2_HATS['10115'],local:true,w:106,mt:-31.412,ml:-26.5,imgStyle:'margin-top:0'},
+    '10106':{src:EPISODE2_HATS['10106'],local:true,w:92.127,mt:-29.718,ml:-19.397,imgStyle:'margin-top:0'},
+    '10353':{src:EPISODE2_HATS['10353'],local:true,w:54,mt:-60.73,ml:-0.289,imgStyle:'margin-top:0'},
+    '10050':{src:EPISODE2_HATS['10050'],local:true,w:88,mt:-32,ml:-17.575,imgStyle:'margin-top:0'},
+    '10045':{src:EPISODE2_HATS['10045'],local:true,w:96,mt:-20,ml:-23,imgStyle:'margin-top:0'},
+    '10237':{src:EPISODE2_HATS['10237'],local:true,w:96,mt:-41,ml:-23,imgStyle:'margin-top:0'},
+    '10022':{src:'wear/custom/10022/s.png',w:62,mt:-14,ml:-4.5,imgStyle:'margin-top:0'},
+    '10162':{src:'wear/10162.png',w:80,mt:8,ml:-14},
+    '10114':{src:'wear/10114.png',w:70,mt:5,ml:-12},
+    '10182':{src:'wear/10182.png',w:40,mt:-18,ml:6},
+    'mooncake':{src:'wear/mooncake.png',w:70,h:40,mt:18,ml:-7,foot:0,body:0},
+    'tiger':{src:'wear/tiger.png',w:90,mt:-5,ml:-24},
+    'cattle':{src:'wear/cattle.png',w:84,mt:-1,ml:-18},
+    'f6':{src:'wear/transport/f6.gif',w:140,mt:-30,ml:-48,foot:0,body:0},
+    '40004':{src:'wear/transport/f6.gif',w:140,mt:-30,ml:-48,foot:0,body:0},
+    'aquarius':{src:'wear/aquarius.png',w:96,h:87,mt:-22,ml:-28},
+    '10365':{src:'wear/aquarius.png',w:96,h:87,mt:-22,ml:-28},
+    'ice':{src:'wear/ice-pack.png',w:55,h:55,mt:20,ml:-2,foot:0,body:0,imgStyle:'width:55px;height:55px;object-position:0% 0%'},
+    'ghost':{src:'wear/ghost.png',w:55,h:55,mt:20,ml:-2,foot:0,body:0},
+    'soul':{src:'wear/soul.png',w:55,h:55,mt:20,ml:-2,foot:0,body:0},
+    'airballon':{src:'wear/airballon.png',w:133,h:70,mt:-106,ml:-42,sc:0.75,foot:0},
+    '10119':{src:'wear/airballon.png',w:133,h:70,mt:-106,ml:-42,sc:0.75,foot:0},
+    'smile':{src:'wear/smile.png',w:70,h:70,mt:-12,ml:-10,foot:0,body:0},
+    'teacup':{src:'wear/teacup.png',w:128,mt:-15,ml:-37,foot:0,body:0},
+    '40034':{src:'wear/teacup.png',w:128,mt:-15,ml:-37,foot:0,body:0},
+    // Source-led static layers. No original directions or passenger mask recovered.
+    '40029':{src:'wear/transport/40029-v1.png',w:120,mt:-10,ml:-34,foot:0},
+    '40028':{src:'wear/transport/40028-v1.png',w:126,mt:-3,ml:-37,foot:0},
+    '40009':{src:'wear/transport/40009-v1.png',w:128,mt:-3,ml:-38,foot:0},
+    '40008':{src:'wear/transport/40008-v1.png',w:120,mt:-10,ml:-34,foot:0},
+    '40007':{src:'wear/transport/40007-v1.png',w:120,mt:-10,ml:-34,foot:0},
+    '40006':{src:'wear/transport/40006-v1.png',w:126,mt:-12,ml:-37,foot:0},
+    '40005':{src:'wear/transport/40005-v1.png',w:140,mt:0,ml:-42,foot:0},
+    'n95':{src:'wear/N95.png',w:45,mt:37,ml:3},
+    'scarfw':{src:'wear/cap/scarfw.svg',w:60,mt:5,ml:-2,svg:1}
+};
+var CATTYPE={rec:null,sq:0,jt:2,dj:3};
+var curCat='rec',curPage=1,curPageGroup=0;
+// The recorded community strip has eight slots per group. Only recovered
+// pages are selectable; unknown slots never introduce products or purchase IDs.
+// Group changes keep the selected product page until an actual page is chosen.
+function showMallPageGroup(group){
+    mallHideSourceDescription();
+    if(curCat!=='sq'||!Number.isInteger(group)||group<0||group>1)return;
+    curPageGroup=group;document.body.dataset.mallPageGroup=String(group);
+    document.querySelectorAll('.mall-source-group').forEach(function(node){node.style.display=Number(node.dataset.pageGroup)===group?'block':'none';});
+    var previous=document.querySelector('#mallPagePrevious'),next=document.querySelector('#mallPageNext');
+    if(previous){previous.disabled=group===0;previous.style.visibility=group===0?'hidden':'visible';}
+    if(next){next.disabled=group===1;next.style.visibility=group===1?'hidden':'visible';}
+    var marker=document.querySelector('#mallCurrentPageMarker');
+    if(marker)marker.style.display=typeof curPage==='number'&&Math.floor((curPage-1)/8)===group?'block':'none';
+}
+function renderMallPager(pl,pages){
+    pl.empty();
+    if(curCat!=='sq'&&curCat!=='jt'){
+        delete document.body.dataset.mallPageGroup;
+        for(var index=0;index<pages.length;index++){
+            var p=pages[index],control=document.createElement('div');control.id='p'+p;control.className='mallPage'+(p===curPage?' active':'');control.textContent=String(p).padStart(2,'0');control.setAttribute('aria-label','第'+control.textContent+'页');
+            if(p===curPage)control.setAttribute('aria-current','page');pl.append(control);
+        }
+        // The JPEG's original first-page wedge must be covered here too.
+        // The pager's viewport origin is (490,585), including the body's 8px
+        // margin. Its propagated JPEG background starts at (0,0); cover the
+        // baked wedge at (500,571) rather than adding that margin twice.
+        // Shared marker CSS already places the wedge above each 25px page cell.
+        var cover=document.createElement('span');cover.className='mall-marker-cover';cover.setAttribute('aria-hidden','true');cover.style.left='10px';cover.style.top='-14px';pl.append(cover);
+        var marker=document.createElement('span');marker.id='mallCurrentPageMarker';marker.setAttribute('aria-hidden','true');marker.style.left=(pages.indexOf(curPage)*36-2.998977)+'px';pl.append(marker);
+        return;
+    }
+    if(curCat==='jt')delete document.body.dataset.mallPageGroup;
+    for(var group=0;group<(curCat==='sq'?2:1);group++){
+        var strip=document.createElement('div');strip.id='mallSourceGroup'+group;strip.className='mall-source-group';strip.dataset.pageGroup=String(group);
+        for(var page=group*8+1;page<=group*8+8;page++){
+            var known=pages.indexOf(page)>=0,button=document.createElement('button');button.type='button';
+            button.textContent=String(page).padStart(2,'0');button.dataset.sourcePage=String(page);
+            button.className=known?'mallPage'+(page===curPage?' active':''):'mall-source-unavailable';button.disabled=!known;
+            if(known){button.id='p'+page;if(page===curPage)button.setAttribute('aria-current','page');}
+            button.setAttribute('aria-label','第'+String(page).padStart(2,'0')+'页'+(known?'':'：素材尚未恢复'));
+            strip.append(button);
+        }
+        pl.append(strip);
+    }
+    (curCat==='sq'?['Previous','Next']:[]).forEach(function(direction){
+        var button=document.createElement('button');button.type='button';button.id='mallPage'+direction;button.className='mall-page-group';button.dataset.groupStep=direction==='Previous'?'-1':'1';
+        button.setAttribute('aria-label',direction==='Previous'?'查看01至08页':'查看09至16页');
+        var image=document.createElement('img');image.src='assets/UI/pager/caret-'+(direction==='Previous'?'back':'forward')+'-circle-outline.svg';image.alt='';image.setAttribute('aria-hidden','true');button.append(image);pl.append(button);
+    });
+    var cover=document.createElement('span');cover.className='mall-marker-cover';cover.setAttribute('aria-hidden','true');pl.append(cover);
+    var marker=document.createElement('span');marker.id='mallCurrentPageMarker';marker.setAttribute('aria-hidden','true');
+    if(typeof curPage==='number')marker.style.left=((curPage-1)%8*37.101449-2.448252)+'px';pl.append(marker);
+    // Existing unrelated local goods stay in a separate compatibility menu.
+    var other=pages.filter(function(page){return typeof page==='string';});
+    if(other.length){
+        var menu=document.createElement('details');menu.id='mallLocalPages';menu.className='mall-local-pages';menu.open=typeof curPage==='string';
+        var summary=document.createElement('summary');summary.textContent='已有商品';menu.append(summary);
+        other.forEach(function(page){var button=document.createElement('button');button.type='button';button.id='p'+page;button.className='mallPage mall-existing-page'+(page===curPage?' active':'');button.textContent='已有商品'+page.slice(5);menu.append(button);});pl.append(menu);
+    }
+    if(curCat==='sq')showMallPageGroup(curPageGroup);
+    else marker.style.display=typeof curPage==='number'?'block':'none';
+}
+function catRows(){
+    var r=[];
+    for(var i=0;i<item.length;i++){
+        if(CATTYPE[curCat]===null||item[i].type===CATTYPE[curCat]) r.push({row:item[i],g:i});
+    }
+    return r;
+}
+// Preserve existing server page metadata, ID, price and inventory identity.
+// The recorded nine-car UI page is 01; old local mallPage 2 maps only here.
+// Vehicles without recovered page metadata keep a separate existing-goods menu.
+function mallTransportSourcePage(row){
+    var page=Number(row&&row.mallPage);
+    return Number.isInteger(page)&&page>0?(page===2?1:page):0;
+}
+function mallEntryPage(rows){
+    if(curCat==='jt'){
+        var sourcePages=rows.map(function(value){return mallTransportSourcePage(value.row);}).filter(function(page){return page>0;});
+        if(sourcePages.length)return Math.min(...sourcePages);
+    }
+    return 1;
+}
+// Explicit source pages preserve their sparse/unknown gaps. Existing unrelated
+// local hats remain available in separate pages rather than filling unseen cells.
+function mallPageKeys(rows){
+    if(curCat==='jt'){
+        var known=[...new Set(rows.map(function(value){return mallTransportSourcePage(value.row);}).filter(function(page){return page>0;}))].sort(function(a,b){return a-b;});
+        var other=rows.filter(function(value){return !mallTransportSourcePage(value.row);});
+        for(var index=1;index<=Math.ceil(other.length/9);index++)known.push('other'+index);
+        return known.length?known:[1];
+    }
+    if(curCat==='sq'){
+        var known=[...new Set(rows.filter(function(value){return Number(value.row.communityPage)>0;}).map(function(value){return Number(value.row.communityPage);}))].sort(function(a,b){return a-b;});
+        var other=rows.filter(function(value){return !value.row.communityPage;});
+        for(var index=1;index<=Math.ceil(other.length/9);index++)known.push('other'+index);
+        return known.length?known:[1];
+    }
+    return Array.from({length:mallPageCount(rows)},function(_,index){return index+1;});
+}
+function mallPageCount(rows){
+    if(curCat==='sq'||curCat==='jt')return mallPageKeys(rows).length;
+    return Math.max(1,Math.ceil(rows.length/9));
+}
+function mallRowsForPage(rows,page){
+    if(curCat==='jt'){
+        if(typeof page==='string'){
+            var index=Number(page.slice(5))||1;
+            return rows.filter(function(value){return !mallTransportSourcePage(value.row);}).slice((index-1)*9,index*9);
+        }
+        return rows.filter(function(value){return mallTransportSourcePage(value.row)===page;}).sort(function(a,b){return (Number(a.row.mallOrder)||0)-(Number(b.row.mallOrder)||0)||a.g-b.g;}).slice(0,9);
+    }
+    if(curCat==='sq'){
+        if(typeof page==='string'){
+            var index=Number(page.slice(5))||1;
+            return rows.filter(function(value){return !value.row.communityPage;}).slice((index-1)*9,index*9);
+        }
+        return rows.filter(function(value){return Number(value.row.communityPage)===page;}).sort(function(a,b){return Number(a.row.communityOrder)-Number(b.row.communityOrder)||a.g-b.g;}).slice(0,9);
+    }
+    return rows.slice((page-1)*9,page*9);
+}
+function mallCanPurchase(row){return !!row&&row.purchasable!==false&&(!row.currency||row.currency==='coins'||row.currency==='crystals')&&Number.isSafeInteger(row.price)&&row.price>=0;}
+function mallPreviewLabel(row){return row.previewReason==='sold-out'?'已售完':row.previewReason==='membership-unavailable'?'密使专属':'仅预览';}
+function mallCropElement(row,maxWidth,maxHeight){
+    var cfg=EPISODE2_PREVIEWS[row.id];
+    if(!cfg)return null;
+    var scale=Math.min(maxWidth/cfg.width,maxHeight/cfg.height);
+    var viewport=document.createElement('span');viewport.className='mall-crop';viewport.setAttribute('role','img');viewport.setAttribute('aria-label',row.name);
+    Object.assign(viewport.style,{width:cfg.width*scale+'px',height:cfg.height*scale+'px'});
+    var image=document.createElement('img');image.src=cfg.src;image.alt='';image.setAttribute('aria-hidden','true');
+    Object.assign(image.style,{position:'absolute',width:cfg.sourceWidth*scale+'px',height:cfg.sourceHeight*scale+'px',left:-cfg.x*scale+'px',top:-cfg.y*scale+'px'});
+    viewport.append(image);return viewport;
+}
+function mallProductElement(row,index){
+    var dl=document.createElement('dl');dl.className='mallItem'+(mallCanPurchase(row)?'':' mall-preview-only');dl.dataset.g=index;dl.dataset.itemId=row.id;
+    var dt=document.createElement('dt'),crop=mallCropElement(row,60,55);
+    if(crop)dt.append(crop);else{var image=document.createElement('img');image.src=mallImgSrc(row);image.alt=row.name;dt.append(image);}
+    var name=document.createElement('dd');name.textContent=row.name;
+    var price=document.createElement('dd'),amountText=row.price==null?(row.priceLabel||'价格未确认'):String(row.price);price.className='mall-price'+(row.currency==='crystals'?' mall-price-crystals':'');price.setAttribute('aria-label',(row.currency==='crystals'?'盒晶':'盒币')+' '+amountText+(row.originalPrice?'，原价'+row.originalPrice:'')+(row.discountLabel?'，'+row.discountLabel:''));
+    if(row.originalPrice){var before=document.createElement('del');before.className='mall-original-price';before.textContent=String(row.originalPrice);price.append(before);}
+    var amount=document.createElement('span');amount.className='mall-current-price';amount.textContent=amountText;price.append(amount);
+    if(row.currency==='crystals'){var unit=document.createElement('span');unit.className='mall-currency-name';unit.textContent='盒晶';price.append(unit);}
+    if(row.discountLabel){var discount=document.createElement('span');discount.className='mall-discount';discount.textContent=row.discountLabel;price.append(discount);}
+    var buy=document.createElement('input');buy.type='button';buy.id='buy'+index;buy.dataset.g=index;buy.disabled=!mallCanPurchase(row);buy.setAttribute('aria-label',mallCanPurchase(row)?'购买 '+row.name:row.name+'：'+mallPreviewLabel(row));if(!mallCanPurchase(row))buy.value=mallPreviewLabel(row);
+    dl.append(dt,name,price,buy);
+    mallAttachSourceDescription(dl,row);
+    if(Object.hasOwn(MALL_SOURCE_HOT_ITEMS,String(row.id))){var hot=document.createElement('span');hot.className='mall-source-hot';hot.textContent='热销';dl.append(hot);}
+    if(row.previewReason==='sold-out'){var stamp=document.createElement('span');stamp.className='mall-sold-out';stamp.textContent='已售完';dl.append(stamp);}
+    if(row.previewReason==='membership-unavailable'){var badge=document.createElement('span');badge.className='mall-member-badge';badge.textContent='密使';dl.append(badge);}
+    if(row.currency==='crystals'&&row.communityPage){var point=document.createElement('span');point.className='mall-source-points';point.textContent='★';point.setAttribute('aria-label','商城积分');dl.append(point);}
+    return dl;
+}
+//左侧白纸预览：盒帽/交通工具戴在正面盒子上，道具放大小图标
+function pvShow(row){
+    mallHideSourceDescription();
+    $('#pvName').html(row.name);
+    if(Object.hasOwn(EPISODE2_PREVIEWS,row.id)){
+        $('#pvAvatar').hide();$('#pvItem').empty().append(mallCropElement(row,140,120)).show();return;
+    }
+    if(row.type===3){
+        $('#pvAvatar').hide();
+        $('#pvItem').html('<img src=\''+mallImgSrc(row)+'\'/>').show();
+        return;
+    }
+    $('#pvItem').hide();$('#pvAvatar').show();
+    //红框区域只有 150x140，二改再缩一档：盒帽 1.2、交通工具 1.0，别顶到白纸边
+    // Larger episode 2 domes fit the existing paper without clipping their top.
+    $('#pvAvatar').css('transform','scale('+(Object.hasOwn(EPISODE2_HATS,row.id)?1.05:row.type===2?1:1.2)+')');
+    var cfg=PV[row.id];
+    if(!cfg&&window.CAP_PACKS&&window.CAP_PACKS[row.id]){
+        //帽包/车包：摆法在 dirs[0]（南=正面）里，sfoot/sbody=0 表示把弹簧脚/盒身藏进贴图
+        var e=window.CAP_PACKS[row.id],d=(e.dirs&&e.dirs[0])||{};
+        cfg={src:'wear/custom/'+row.id+'/s.png',
+             w:d.w==null?64:d.w, mt:d.mt==null?-8:d.mt, ml:d.ml==null?-8:d.ml,
+             foot:e.sfoot===0?0:1, body:e.sbody===0?0:1,
+             imgStyle:'margin-top:0',//帽包的 mt 已经是不含那 15 像素的净位置，预览别再吃一次
+             mirror:!!d.mirror};
+    }
+    $('#pvAvatar .foot').css('display',cfg&&cfg.foot===0?'none':'block');
+    $('#pvAvatar .box').css('visibility',cfg&&cfg.body===0?'hidden':'visible');
+    var $wb=$('#pvWear');
+    if(!cfg){$wb.empty();return;}
+    $wb.css({'width':cfg.w+'px','height':cfg.h?cfg.h+'px':'auto','margin-top':cfg.mt+'px','margin-left':cfg.ml+'px','transform':'scale('+(cfg.sc||1)+')'});
+    //帽包/车包的摆法数值和内置款一字不差，那条 -15px 也要照吃，否则预览比游戏里低 15 像素
+    var imgAttr=cfg.imgStyle?' style=\''+cfg.imgStyle+'\'':'';
+    //帽包正面图若是镜像位（车头朝右那档），预览也跟着翻，和地图里一致
+    var pvCls=cfg.svg?'svgWear':(cfg.mirror?'mirror':'');
+    $wb.html('<img src=\''+(cfg.local?cfg.src:'assets/'+cfg.src)+'\''+imgAttr+(pvCls?' class=\''+pvCls+'\'':'')+'>');
+}
+// Source-led 12:08 receipt; only the purchase ACK below opens it.
+function showMallPurchaseSuccess(itemName){
+    var content=document.createElement('div');content.className='mall-purchase-success-content';
+    content.setAttribute('aria-label','购买成功');
+    var art=document.createElement('img');art.className='mall-purchase-success-art';
+    art.src='assets/UI/episode2/purchase-success-v2.png';art.alt='';art.setAttribute('aria-hidden','true');
+    var copy=document.createElement('p');copy.className='mall-purchase-success-copy';
+    copy.textContent='“'+String(itemName)+'”已经放入“背包”';
+    content.append(art,copy);
+    return swal({content:content,className:'mall-purchase-success',
+        button:{text:'知道了',className:'mall-purchase-success-confirm'}});
+}
+$(function() {
+    $('#coin').html(coin);
+    // ATM提款：把银行 ATM 页叠在商城里。atm.js 的 quit() 调的是 window.parent.methods.closeFrame()，
+    // 这里 parent 就是本页，所以本页自报一个 methods；余额靠 coin.js 的 heziCoin.paint 同步到 #coin。
+    window.methods = window.methods || {};
+    window.methods.closeFrame = function () {
+        $('#atmWrap').hide();
+        $('#atmFrame').attr('src', '');
+        coin = parseInt(mallStorage.getItem('coin'), 10) || 0;
+        heziCoin.paint(coin);
+    };
+    $('#atmHot').click(function () {
+        $('#atmWrap').show();
+        $('#atmFrame').attr('src', 'atm/index.html');
+    });
+    $('#pvBox').html(FRONT_SVG);
+    var skin=mallStorage.getItem('skin')||'#FFBF0C';
+    $('#pvBox .spriteFace,#pvBox .spriteMouth').css('fill',skin);
+    var buying=false;
+    function updateBuyButtons(){
+        $('.mallItem input').each(function(){var row=item[Number(this.dataset.g)],known=mallCanPurchase(row),owned=BoxMallStore.owns(row);this.disabled=buying||!known||!BoxMallStore.canBuy(row);this.value=owned?'已拥有':!known?mallPreviewLabel(row):'';if(owned)this.setAttribute('aria-label',row.name+'：已拥有');});
+        var state=BoxMallStore.state,pending=state.pending,message=document.querySelector('#mallPurchaseMessage'),retry=document.querySelector('#mallPurchaseRetry'),status=document.querySelector('#mallPurchaseStatus');
+        if(message)message.textContent=state.notice||(pending?'“'+pending.name+'”购买结果待确认，请重试刚才购买。':'');
+        if(retry){retry.hidden=!pending;retry.disabled=buying||!!pending?.inflight;}
+        if(status)status.hidden=!state.notice&&!pending;
+    }
+    function finishPurchase(promise,name,scope){
+        return promise.then(function(data){if(!BoxMallStore.isCurrent(scope))return;var inv=BoxMallStore.read()?.inventory||{};bpCapList=inv.caps||[];bpTransList=inv.transports||[];bpItemList=inv.items||[];coin=BoxMallStore.read()?.coins;showMallPurchaseSuccess(data.item&&data.item.name||name);})
+        .catch(function(error){if(!BoxMallStore.isCurrent(scope))return;swal('系统提示',heziCoin.msg(error,'购买'));})
+        .finally(function(){buying=false;updateBuyButtons();});
+    }
+    var unsubscribe=BoxMallStore.subscribe(updateBuyButtons);
+    document.querySelector('#mallCrystalExchange')?.addEventListener('click',function(){BoxMallStore.openExchange();});
+    document.querySelector('#mallCrystalRefresh')?.addEventListener('click',function(){BoxMallStore.refreshWallet();});
+    document.querySelector('#mallPurchaseRetry')?.addEventListener('click',function(){var p=BoxMallStore.state.pending;if(!p||p.inflight||buying)return;buying=true;var scope=BoxMallStore.capture();updateBuyButtons();finishPurchase(BoxMallStore.retry(),p.name,scope);});
+    window.addEventListener('pagehide',unsubscribe,{once:true});
+    item=[];
+    buildList();
+    BoxMallStore.ready.then(function(catalog){
+        item=(catalog.items||[]).map(function(row){return Object.assign({},row,{type:Number(row.type)});});
+        if(curCat==='jt')curPage=mallEntryPage(catRows());
+        coin=BoxMallStore.read().coins;heziCoin.paint(coin);buildList();
+        $('#pvBox .spriteFace,#pvBox .spriteMouth').css('fill',BoxMallStore.read().skin||'#FFBF0C');
+    }).catch(function(){ $('#pvName').text('商城连接失败'); });
+    //分类标签
+    $(document).on('click','.mallTab',function(){
+        var k=this.id.substr(3).toLowerCase();
+        // The source points shop has no recovered products or payment protocol.
+        // A forced click cannot reinterpret ordinary coin goods as points goods.
+        if(k==='dj'||CATTYPE[k]===undefined||k===curCat) return;
+        curCat=k;curPage=mallEntryPage(catRows());curPageGroup=0;
+        $('.mallTab').removeClass('active');
+        $(this).addClass('active');
+        buildList();
+    });
+    //分页按钮按当前分类商品数量生成（每页 9 件）
+    function buildList(){
+        mallHideSourceDescription();
+        document.body.dataset.mallCategory=curCat;
+        var rows=catRows();
+        var pages=mallPageKeys(rows);
+        if(pages.indexOf(curPage)<0)curPage=pages[0];
+        $('#mallList .mallItem').remove();
+        var visible=mallRowsForPage(rows,curPage);
+        for (let i=0;i<visible.length;i++) $('#mallList').append(mallProductElement(visible[i].row,visible[i].g));
+        updateBuyButtons();
+        renderMallPager($('#pageList'),pages);
+        if(visible.length) pvShow(visible[0].row);
+        else $('#pvName').text('');
+    }
+    $(document).on('click','.mallPage',function(e){
+        let key=this.id.substr(1),p=/^\d+$/.test(key)?Number(key):key;
+        if(!p||p===curPage||mallPageKeys(catRows()).indexOf(p)<0) return;
+        curPage=p;
+        if(curCat==='sq'&&typeof p==='number')curPageGroup=Math.floor((p-1)/8);
+        buildList();
+    });
+    $(document).on('click','.mall-page-group',function(){
+        if(curCat!=='sq'||!this.isConnected||this.disabled)return;
+        var step=Number(this.dataset.groupStep);if(step!==-1&&step!==1)return;
+        showMallPageGroup(curPageGroup+step);
+        if(this.disabled){var target=document.querySelector(step===1?'#mallPagePrevious':'#mallPageNext');target?.focus?.();}
+    });
+    //点商品格子的图或名字：左侧预览戴上/骑乘的样子
+    $(document).on('click','.mallItem dt,.mallItem dd',function(e){
+        var g=$(this).closest('.mallItem').data('g');
+        if(g!==undefined) pvShow(item[g]);
+    });
+    $(document).on('click','.mallItem input',function(e){
+        if(buying)return;
+        var id=parseInt(e.target.id.substr(3)),row=item[id];
+        if(!mallCanPurchase(row)||!BoxMallStore.canBuy(row))return;
+        var name=row.name,crystal=row.currency==='crystals',balance=window.BoxCrystals?.snapshot;
+        pvShow(row);var scope=BoxMallStore.capture();
+        buying=true;updateBuyButtons();
+        if(crystal&&balance&&balance.balance<row.price){swal({title:'盒晶不足',text:'需要'+row.price+'盒晶，当前'+balance.balance+'盒晶。',buttons:['再想想','兑换盒晶']}).then(function(exchange){if(exchange&&BoxMallStore.isCurrent(scope))BoxMallStore.openExchange();}).finally(function(){buying=false;updateBuyButtons();});return;}
+        swal({title:'系统提示',text:crystal?'确定花费'+row.price+'盒晶购买'+name+'吗？':'确定要买'+name+'吗？',buttons:['再想想','买了']})
+        .then(function(buy){if(!buy||!BoxMallStore.isCurrent(scope)){buying=false;updateBuyButtons();return;}return finishPurchase(BoxMallStore.purchase(row.id),name,scope);});
+    });
+});

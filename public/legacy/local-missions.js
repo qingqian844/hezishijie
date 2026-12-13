@@ -1,0 +1,297 @@
+/* Original citizen XML dialogue/requirements. Only server mission actions can
+ * change progress or grant rewards; this view never reports taskPoint events. */
+(function(root){
+  'use strict';
+  const $=selector=>document.querySelector(selector);
+  const valid=value=>Number.isSafeInteger(value)&&value>=0;
+  const shown=value=>valid(value)?String(value):'—';
+  const kinds={dialogue:'和小盒子交谈',scene:'到达指定场景',theater:'参加百盒汇演出','dream-vine':'种植或灌溉梦想之藤','furniture-purchase':'购买家具','farm-sow':'播种作物','farm-care':'浇水或撒播阳光','farm-harvest':'收获作物','farm-sale':'出售农产品','farm-butterfly':'在其他盒子的农场放飞蝴蝶','farm-breeding':'培育种子','farm-tap':'关闭水龙头','car-pk':'完成赛车比赛','car-build':'研发赛车','car-market':'在车库市场购物','car-rally':'参加拉力赛','spirit-hatch':'孵化精灵','spirit-trial':'完成精灵试炼','spirit-treasure':'带精灵寻宝',friendship:'结交朋友','scene-interaction':'完成场景互动','cap-crafting':'打造盒帽','rules-reading':'阅读公民守则','account-security':'完成账号保护','help-reading':'阅读帮助',bank:'在 ATM 存取盒币','mail-game':'分拣包裹','mail-send':'给朋友寄信','book-reading':'阅读图书','story-reading':'阅读故事','story-submit':'投稿故事','mook-reading':'阅读 MOOK','painting-submit':'提交涂鸦作品','painting-view':'查看作品','yinwei-sale':'出售隐卫物品',catchbaozi:'完成接包子游戏','24point':'完成 24 点游戏',drawguess:'完成一人画大家猜',supperzzle:'完成快餐对对碰','topic-chat':'参与话题泡泡','diy-reading':'查看 DIY 产品','mall-purchase':'在商城购物',dumplings:'完成食神饺子会',oath:'与其他盒子结义','flea-market':'参与跳蚤市场'};
+  let profile=null,getProfile=null,onNavigate=null,onError=null,initialized=false;
+  let catalog=null,catalogTask=null,state=null,layer=null,panel=null,selected='',tab='missions';
+  let busy=false,loading=false,notice='',errorNotice=false,rewardNotice=null,returnFocus=null;
+  let readVersion=0,writeVersion=0,uiVersion=0,profileQueued=false,dirty=false,applyingProfile=false;
+  let profileRoom=null,renderVersion=0,browsedChapterId='',citizenExpanded=false,resetBrowseOnRead=false;
+  let presentation='auto',uiOwner=null;
+  const talkPortraits={'_gaga_1':'/legacy/map/npc/gaga.png'};
+  function make(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;}
+  function button(className,label,fn,disabled=false){const el=make('button',className,label);el.type='button';el.setAttribute('aria-label',label);el.disabled=disabled;el.addEventListener('click',fn);return el;}
+  function liveProfile(){return root.BoxAPI?.getProfile?.()||getProfile?.()||profile||{};}
+  function citizen(value=liveProfile()){
+    const source=value?.citizen||{},out={};
+    for(const key of ['level','xp','honor','love','happiness','redFlowers','nextLevelXp'])out[key]=valid(source[key])?source[key]:null;
+    out.medals=Array.isArray(value?.inventory?.medals)?value.inventory.medals.length:null;
+    return out;
+  }
+  function scene(){return String(root.BoxScenes?.current||root.BoxGame?.currentScene||liveProfile().scene||'');}
+  function room(value=liveProfile()){return {account:String(value.account||''),server:String(value.server??''),scene:String(value.scene||'')};}
+  function scope(){return {...room(),scene:scene()};}
+  function sameScope(left,right=scope()){return left.account===right.account&&left.server===right.server&&left.scene===right.scene;}
+  // Owner is temporary UI context only; request scope and mission eligibility stay unchanged.
+  function ownerContext(){const p=liveProfile();return [String(p.visitOwner||p.account||''),String(root.BoxSocial?.owner?.account||'')].join('|');}
+  function currentUi(){if(layer&&uiOwner!==ownerContext()){close(false);return false;}return !!layer;}
+  function captureUi(){const active=state?.active;return {view:uiVersion,renderGuard:renderVersion,requestScope:scope(),selected,id:active?.id,status:active?.status,step:active?.step,index:active?.dialogueIndex};}
+  function nodeGuard(node,captured){const active=state?.active;return currentUi()&&browsingGuard(captured.view,captured.renderGuard,captured.requestScope)&&!!panel?.contains(node)&&selected===captured.selected&&active?.id===captured.id&&active?.status===captured.status&&active?.step===captured.step&&active?.dialogueIndex===captured.index;}
+  function inScene(step){return !step?.sceneIds?.length||step.sceneIds.includes(scene());}
+  function currentMission(){return catalog?.missions.find(row=>row.id===selected)||null;}
+  function missionById(id){return catalog?.missions.find(row=>row.id===String(id))||null;}
+  function chapterMissions(chapter){return [...new Set((chapter?.missionIds||[]).map(String))].map(missionById).filter(Boolean);}
+  function chapterFor(id){return catalog?.chapters.find(chapter=>chapterMissions(chapter).some(mission=>mission.id===String(id)))||null;}
+  function browsingChapter(){return catalog?.chapters.find(chapter=>String(chapter.id)===browsedChapterId)||null;}
+  function syncChapter(){
+    let chapter=browsingChapter();
+    if(!chapter){chapter=chapterFor(selected)||chapterFor(state?.active?.id)||chapterFor(state?.available?.id)||catalog?.chapters[0];browsedChapterId=chapter?String(chapter.id):'';}
+    const missions=chapterMissions(chapter);
+    if(!missions.some(mission=>mission.id===selected))selected=[state?.active?.id,state?.available?.id].map(String).find(id=>missions.some(mission=>mission.id===id))||missions[0]?.id||'';
+    return chapter;
+  }
+  function browsingGuard(view,renderGuard,requestScope){return !!layer&&view===uiVersion&&renderGuard===renderVersion&&!busy&&!loading&&sameScope(requestScope);}
+  function renderChapter(){
+    const chapter=syncChapter(),header=make('div','mission-chapter-header'),missions=chapterMissions(chapter),claimed=new Set((state?.claimed||[]).map(String));
+    header.append(make('h2','mission-chapter-name',chapter?.name||'公民任务书'),make('p','mission-chapter-progress','本章完成：'+missions.filter(mission=>claimed.has(mission.id)).length+' / '+missions.length));return header;
+  }
+  function renderChapterNavigation(){
+    const chapters=catalog?.chapters||[],chapter=browsingChapter(),index=chapters.findIndex(row=>row===chapter),view=uiVersion,renderGuard=renderVersion,requestScope=scope();
+    const navigation=make('nav','mission-chapter-navigation');navigation.setAttribute('aria-label','浏览任务章节');
+    function browse(offset){if(!browsingGuard(view,renderGuard,requestScope))return;const target=chapters[index+offset];if(!target)return;browsedChapterId=String(target.id);tab='missions';rewardNotice=null;syncChapter();render();}
+    navigation.append(button('mission-previous-chapter','上一章',()=>browse(-1),busy||loading||index<=0),make('span','mission-chapter-page',index<0?'— / '+chapters.length:(index+1)+' / '+chapters.length),button('mission-next-chapter','下一章',()=>browse(1),busy||loading||index<0||index>=chapters.length-1));return navigation;
+  }
+  function sceneName(id){const row=root.BoxScenes?.scenes?.[id];return row?.name||({home:'小家院子',homeEarly:'小家院子',farm:'农场',garage:'车库',spiritRoom:'精灵小屋',mushroom1:'格子屋',garden1:'格子屋',bear1:'格子屋',strawberry1:'格子屋','1':'中央车站','3':'巴拉布城西','4':'巴拉布城东',coffee:'咖啡馆',coffee2:'咖啡馆2楼',baozipu:'包子铺',townHall:'议事厅',bank:'银行',mail:'邮局',book:'盒子书屋',factory:'小蚂蚁工厂',mall:'盒子商城',nongshe:'食神居',ranch:'妞妞小庄',shichang:'跳蚤市场'})[id]||'任务场景';}
+  function goTo(step,mission){const id=step?.sceneIds?.find(id=>root.BoxScenes?.scenes?.[id])||step?.sceneIds?.[0];if(!id||busy)return;close(false);if(onNavigate)onNavigate(id,{missionId:mission.id,step:step.number});else root.BoxScenes?.load?.(id);}
+  function setNotice(text,error=false){notice=String(text||'');errorNotice=error;render();}
+  function emit(){root.dispatchEvent(new CustomEvent('box:missions',{detail:{missions:state,citizen:citizen(),profile:liveProfile()}}));}
+  function applyResponse(data,expectedScope){
+    const latest=liveProfile(),incoming=data?.profile;
+    if(expectedScope&&!sameScope(expectedScope))return false;
+    if((selected==='1014'||data?.missions?.active?.id==='1014')&&(!incoming||!valid(incoming.revision)||!expectedScope||!sameScope(expectedScope,room(incoming))))throw Error('精灵历练任务资料还未确认，请重新读取');
+    if((selected==='1027'||data?.missions?.active?.id==='1027')&&(!incoming||!valid(incoming.revision)||!expectedScope||!sameScope(expectedScope,room(incoming))))throw Error('邮局任务资料还未确认，请重新读取');
+    if(incoming?.account&&String(incoming.account)!==String(latest.account))throw Error('任务资料与当前盒号不一致，请重新登录');
+    if(expectedScope&&incoming&&!sameScope(expectedScope,room(incoming)))return false;
+    if(incoming&&valid(latest.revision)&&(!valid(incoming.revision)||incoming.revision<latest.revision))return false;
+    if(incoming){applyingProfile=true;try{profile=root.BoxAPI?.adopt?.(incoming)||incoming;}finally{applyingProfile=false;}}
+    if(data?.missions&&typeof data.missions==='object'){state=data.missions;emit();return true;}
+    throw Error('任务资料没有完整载入，请重试');
+  }
+  async function loadCatalog(){
+    if(catalog)return catalog;
+    if(!catalogTask)catalogTask=root.BoxAPI.request('/legacy/data/mission-catalog.json',{adoptProfile:false}).then(data=>{
+      if(!Array.isArray(data?.missions)||!Array.isArray(data.chapters))throw Error('任务书没有完整载入，请重试');
+      catalog=data;return data;
+    }).catch(error=>{catalogTask=null;throw error;});
+    return catalogTask;
+  }
+  async function refresh(){
+    if(!root.BoxAPI?.request||!liveProfile().account)return null;
+    if(busy){dirty=true;return null;}
+    const version=++readVersion,view=uiVersion,requestScope=scope();loading=true;if(layer)render();
+    try{
+      const [_,data]=await Promise.all([loadCatalog(),root.BoxAPI.request('/api/missions',{adoptProfile:false})]);
+      if(version!==readVersion||!sameScope(requestScope))return null;
+      if(!applyResponse(data,requestScope)){dirty=true;return null;}
+      if(resetBrowseOnRead){selected='';browsedChapterId='';resetBrowseOnRead=false;}
+      if(!missionById(selected))selected=state.active?.id||state.available?.id||catalog.missions[0]?.id||'';
+      notice='';errorNotice=false;return state;
+    }catch(error){if(version===readVersion){notice=error.message||'任务暂时无法载入';errorNotice=true;if(onError)onError(error);}return null;}
+    finally{if(version===readVersion){loading=false;if(layer&&view===uiVersion)render();if(dirty&&!busy&&layer){dirty=false;queueRefresh();}}}
+  }
+  function queueRefresh(){if(profileQueued)return;profileQueued=true;Promise.resolve().then(()=>{profileQueued=false;if(layer&&!busy)refresh();});}
+  function craftStep(active=state?.active){
+    const mission=missionById('1019'),step=mission?.steps?.find(row=>row.number===2);
+    return active?.id==='1019'&&active.status==='active'&&active.step===2&&active.dialogueIndex===0&&step?.type==='app'&&step.startType==='auto'&&!step.dialogues?.length&&step.actions?.length===1&&step.actions[0].type==='app'&&step.actions[0].action==='gongminCompose_cgf.swf'&&step.requirements?.some(row=>row.kind==='cap-crafting'&&row.point==='app_gongminCompose_*'&&row.count===1);
+  }
+  function openCraft(view,requestScope,renderGuard){
+    if(!layer||view!==uiVersion||(renderGuard!==undefined&&renderGuard!==renderVersion)||busy||loading||!sameScope(requestScope)||!craftStep()||typeof root.BoxCraft?.open!=='function')return;
+    close(false);root.BoxCraft.open();
+  }
+  function craftTransition(body){
+    const active=state?.active,first=missionById('1019')?.steps?.find(row=>row.number===1),last=first?.dialogues?.at(-1);
+    return body.action==='dialogue'&&body.missionId==='1019'&&body.step===1&&body.dialogueIndex===2&&active?.id==='1019'&&active.status==='active'&&active.step===1&&active.dialogueIndex===2&&first?.dialogues?.length===3&&last.actionIndex===2&&last.point==='1019_1_2_npcTalk'&&inScene(first);
+  }
+  function trialStep(active=state?.active){
+    const mission=missionById('1014'),step=mission?.steps?.find(row=>row.number===2),actions=step?.actions;
+    return active?.id==='1014'&&active.status==='active'&&active.step===2&&active.dialogueIndex===0&&mission?.source?.sha256==='95682113dc8ff32dbf30967c66db37068cac28e9f3599f13d7eaf13c75801f03'&&step?.type==='auto'&&step.action===''&&step.startType==='auto'&&step.startValue===''&&!step.dialogues?.length&&step.sceneIds?.length===1&&step.sceneIds[0]==='spiritRoom'&&actions?.length===2&&actions[0].type==='goScene'&&actions[0].action==='spriteHome'&&actions[1].type==='app'&&actions[1].action==='spriteTrial_eagle.swf'&&actions.every(row=>row.taskPoint===''&&row.pointNum==='')&&step.requirements?.length===1&&step.requirements[0].kind==='spirit-trial'&&step.requirements[0].point==='app_spriteTrial_1'&&step.requirements[0].count===1&&active.requirements?.length===1&&active.requirements[0].point==='app_spriteTrial_1'&&active.requirements[0].kind==='spirit-trial'&&active.requirements[0].count===1&&active.requirements[0].current===0;
+  }
+  function trialPlace(){const p=liveProfile(),owner=root.BoxSocial?.owner?.account||p.visitOwner||p.account;return scene()==='spiritRoom'&&String(owner)===String(p.account)&&valid(p.revision);}
+  function openTrial(view,requestScope,renderGuard){
+    if(!layer||view!==uiVersion||(renderGuard!==undefined&&renderGuard!==renderVersion)||selected!=='1014'||busy||loading||root.BoxCompanions?.busy||!sameScope(requestScope)||!trialPlace()||!trialStep()||typeof root.BoxCompanions?.openTrial!=='function')return;
+    close(false);root.BoxCompanions.openTrial();
+  }
+  function trialTransition(body){
+    const active=state?.active,first=missionById('1014')?.steps?.find(row=>row.number===1),last=first?.dialogues?.at(-1),raw=first?.actions?.[1];
+    return selected==='1014'&&body.action==='dialogue'&&body.missionId==='1014'&&body.step===1&&body.dialogueIndex===1&&active?.id==='1014'&&active.status==='active'&&active.step===1&&active.dialogueIndex===1&&first?.type==='goScene'&&first.action==='spriteHome'&&first.startType==='resource'&&first.startValue==='spriteHome|kunta_1|140|430'&&first.sceneIds?.length===1&&first.sceneIds[0]==='spiritRoom'&&first.dialogues?.length===2&&first.actions?.length===2&&last.actionIndex===1&&last.npcId==='_kunta_1'&&last.npcName==='盒子长老'&&last.point==='1014_1_1_missionNpcTalk'&&last.pointNum===1&&raw.type==='missionNpcTalk'&&raw.action===[last.npcId,last.npcName,last.text,last.reply].join('|')&&raw.taskPoint===last.point&&raw.pointNum==='1'&&first.actions[0].type==='missionNpcTalk'&&first.actions[0].taskPoint===''&&first.dialogues[0].point===''&&inScene(first)&&trialPlace();
+  }
+  function postStep(active=state?.active){
+    const mission=missionById('1027'),step=mission?.steps?.find(row=>row.number===2),app=step?.actions?.[0],requirement=step?.requirements?.[0],live=active?.requirements?.[0];
+    return active?.id==='1027'&&active.status==='active'&&active.step===2&&active.dialogueIndex===0&&mission?.source?.sha256==='eb747aa28a160446ca9bab303669b224155cd6efae64e57aee4e76afc81bd66a'&&step?.type==='goScene'&&step.action==='122'&&step.startType==='auto'&&step.startValue===''&&step.sceneIds?.length===1&&step.sceneIds[0]==='mail'&&!step.dialogues?.length&&step.actions?.length===1&&app?.type==='app'&&app.action==='post_tiger.swf'&&app.taskPoint===''&&app.pointNum===''&&step.requirements?.length===1&&requirement?.point==='postPack_1'&&requirement.count===1&&requirement.kind==='mail-send'&&active.requirements?.length===1&&live?.point==='postPack_1'&&live.count===1&&live.kind==='mail-send'&&live.current===0;
+  }
+  function openPost(view,requestScope,renderGuard){
+    if(!currentUi()||view!==uiVersion||(renderGuard!==undefined&&renderGuard!==renderVersion)||selected!=='1027'||busy||loading||root.BoxPost?.busy||!sameScope(requestScope)||scene()!=='mail'||!valid(liveProfile().revision)||!postStep()||typeof root.BoxPost?.openCompose!=='function')return;
+    close(false);root.BoxPost.openCompose();
+  }
+  function postTransition(body){
+    const mission=missionById('1027'),active=state?.active,first=mission?.steps?.find(row=>row.number===1),dialogue=first?.dialogues?.[0],raw=first?.actions?.[0];
+    return currentUi()&&selected==='1027'&&body.action==='dialogue'&&body.missionId==='1027'&&body.step===1&&body.dialogueIndex===0&&active?.id==='1027'&&active.status==='active'&&active.step===1&&active.dialogueIndex===0&&mission?.source?.sha256==='eb747aa28a160446ca9bab303669b224155cd6efae64e57aee4e76afc81bd66a'&&first?.type==='goScene'&&first.action==='122'&&first.startType==='npc'&&first.startValue==='youju_1'&&first.sceneIds?.length===1&&first.sceneIds[0]==='mail'&&first.dialogues?.length===1&&first.actions?.length===1&&dialogue?.actionIndex===0&&dialogue.npcId==='youju_1'&&dialogue.npcName==='伊妹妹'&&dialogue.point==='1027_1_0_npcTalk'&&dialogue.pointNum===1&&raw?.type==='npcTalk'&&raw.action===[dialogue.npcId,dialogue.npcName,dialogue.text,dialogue.reply].join('|')&&raw.taskPoint===dialogue.point&&raw.pointNum==='1'&&inScene(first);
+  }
+  async function action(body){
+    if(busy||loading||!state||!root.BoxAPI?.request)return;
+    const version=++writeVersion,view=uiVersion,requestScope=scope(),owner=ownerContext(),mayOpenCraft=craftTransition(body),mayOpenTrial=trialTransition(body),mayOpenPost=postTransition(body);let autoCraft=false,autoTrial=false,autoPost=false;readVersion++;busy=true;notice='';errorNotice=false;render();
+    try{
+      const data=await root.BoxAPI.request('/api/missions/action',{method:'POST',body,adoptProfile:false});
+      if(version!==writeVersion||!sameScope(requestScope))return;
+      if(body.missionId==='1027'&&owner!==ownerContext())return;
+      if(!applyResponse(data,requestScope)){dirty=true;return;}
+      autoCraft=mayOpenCraft&&craftStep()&&view===uiVersion&&!!layer;
+      autoTrial=mayOpenTrial&&trialStep()&&selected==='1014'&&view===uiVersion&&!!layer&&data.profile&&valid(data.profile.revision)&&sameScope(requestScope,room(data.profile));
+      autoPost=mayOpenPost&&postStep()&&selected==='1027'&&view===uiVersion&&currentUi()&&owner===ownerContext()&&data.profile&&valid(data.profile.revision)&&sameScope(requestScope,room(data.profile));
+      if(body.action==='claim')rewardNotice=data.reward||{};
+      if(body.action==='tutorialAcknowledge')notice='已经学会移动和切换场景啦！';
+    }catch(error){if(version===writeVersion){notice=error.message||'操作未完成，请重试';errorNotice=true;if(onError)onError(error);}}
+    finally{if(version===writeVersion){busy=false;if(autoCraft)openCraft(view,requestScope);else if(autoTrial)openTrial(view,requestScope);else if(autoPost)openPost(view,requestScope);if(layer&&view===uiVersion)render();if(dirty&&layer){dirty=false;queueRefresh();}}}
+  }
+  function renderCitizen(){
+    const c=citizen(),row=make('div','mission-citizen');
+    row.id='missionCitizen';row.hidden=!citizenExpanded;
+    row.append(make('strong','mission-level','公民 LV '+shown(c.level)));
+    const experience=make('div','mission-experience');experience.append(make('span','mission-xp','经验 '+shown(c.xp)+(c.nextLevelXp===null?'':' / '+shown(c.nextLevelXp))));
+    const track=make('div','mission-xp-track'),bar=make('span','mission-xp-fill');
+    const base=catalog?.reconstructedRules?.levelThresholds?.[Math.max(0,(c.level||1)-1)]||0;
+    let fraction=c.xp===null?0:c.nextLevelXp===null?1:Math.max(0,Math.min(1,(c.xp-base)/Math.max(1,c.nextLevelXp-base)));
+    bar.style.width=(fraction*100)+'%';track.setAttribute('role','progressbar');track.setAttribute('aria-label','公民经验');if(c.xp!==null)track.setAttribute('aria-valuenow',String(c.xp));if(c.nextLevelXp!==null)track.setAttribute('aria-valuemax',String(c.nextLevelXp));track.append(bar);experience.append(track);row.append(experience);
+    const honor=make('div','mission-honor');honor.append(make('span','mission-honor-total','荣誉 '+shown(c.honor)),make('span','mission-love','♥ '+shown(c.love)),make('span','mission-happiness','☺ '+shown(c.happiness)),make('span','mission-flowers','✿ '+shown(c.redFlowers)),make('span','mission-medals','勋章 '+shown(c.medals)));row.append(honor);return row;
+  }
+  function renderList(){
+    const list=make('div','mission-book-list'),chapter=browsingChapter();
+      for(const mission of chapterMissions(chapter)){const id=mission.id;
+        const claimed=state?.claimed?.includes(id),active=state?.active?.id===id,available=state?.available?.id===id;
+        const mark=claimed?'已完成':active?(state.active.status==='ready'?'可领奖':'进行中'):available?(state.available.unlocked?'可接受':'LV '+mission.level):'LV '+mission.level;
+        const captured=captureUi(),item=button('mission-entry',mission.name,()=>{if(!nodeGuard(item,captured)||browsingChapter()!==chapter||!chapterMissions(chapter).some(row=>row.id===id))return;selected=id;tab='missions';presentation='auto';rewardNotice=null;render();},busy||loading);item.dataset.missionId=id;item.setAttribute('aria-pressed',String(selected===id&&tab==='missions'));item.append(make('span','mission-entry-state',mark));
+        if(!claimed){const icon=make('img','mission-entry-icon');icon.src='/legacy/canvas/yinwei/assets/'+(active||available&&state.available.unlocked?'mission-question-v2.png':'mission-lock-v2.png');icon.alt='';icon.draggable=false;item.append(icon);}list.append(item);
+      }
+    return list;
+  }
+  function rewards(mission){
+    const box=make('div','mission-rewards'),materialArt={'71000017':0,'71000011':1,'71000013':2,'71000015':3,'71000009':4};box.setAttribute('role','group');box.setAttribute('aria-label','任务奖励预览');box.append(make('strong','','本节奖励：'),make('span','mission-reward-preview-label','任务奖励预览'));
+    for(const reward of mission.rewards||[]){const row=make('span','mission-reward'),index=materialArt[String(reward.id)],label=reward.name+' × '+shown(reward.quantity);let pictured=false;row.setAttribute('role','group');row.setAttribute('aria-label',label);row.title=label;
+      if(reward.id==='60001'&&reward.category==='coins'){const icon=make('img','mission-reward-icon');icon.src='/legacy/canvas/tetris/coin.svg';icon.alt='';icon.draggable=false;row.append(icon);}
+      else if(reward.id==='60002'&&reward.category==='honor'){const icon=make('img','mission-reward-icon');icon.src='/legacy/UI/missions/honor-60002-v1.png';icon.alt='';icon.draggable=false;row.append(icon);}
+      else if(reward.category==='items'&&Number.isInteger(index)){const icon=make('span','mission-reward-icon mission-reward-material');icon.setAttribute('aria-hidden','true');icon.dataset.materialId=String(reward.id);icon.style.backgroundPosition=(index%3*50)+'% '+(Math.floor(index/3)*100)+'%';row.append(icon);}
+      pictured=row.children.length>0;if(!pictured)row.append(make('span','mission-reward-fallback-name',reward.name));row.append(make('span','mission-reward-label',label));const amount=make('span','mission-reward-amount',shown(reward.quantity));amount.setAttribute('aria-hidden','true');row.append(amount);box.append(row);
+    }return box;
+  }
+  function npcCard(mission,active){
+    const step=active?mission.steps?.find(row=>row.number===active.step):mission.steps?.[0],dialogue=step?.dialogues?.[active?.dialogueIndex||0];
+    if(dialogue?.npcId!=='hznc_1')return null;
+    const card=make('div','mission-npc-card'),portrait=make('img','mission-npc-portrait');card.dataset.npcId=dialogue.npcId;portrait.src='/legacy/UI/missions/scarecrow-hznc-1-v1.png';portrait.alt=dialogue.npcName;portrait.draggable=false;
+    card.append(make('span','mission-npc-step',shown(step.number)),portrait,make('span','mission-npc-caption',dialogue.npcName));return card;
+  }
+  function renderMissionDetail(){
+    const detail=make('div','mission-book-detail');
+    if(tab==='tutorial'){detail.append(renderTutorial());return detail;}
+    const mission=currentMission();if(mission)detail.append(make('p','mission-intro',mission.intro||''));detail.append(renderPage());if(mission)detail.append(rewards(mission));return detail;
+  }
+  function location(step,mission){
+    if(!step?.sceneIds?.length)return null;
+    const row=make('div','mission-location','任务地点：'+[...new Set(step.sceneIds.map(sceneName))].join(' / '));
+    if(!inScene(step))row.append(button('mission-small-button','前往任务地点',()=>goTo(step,mission),busy||loading));return row;
+  }
+  function renderTutorial(){
+    const content=make('div','mission-book-page mission-tutorial-page');content.append(make('h2','mission-name','初来盒子世界'),make('p','mission-intro','在地面上点击，让小盒子跳到那里。再从地图或场景入口去一个新地方吧！'));
+    const tutorial=state?.tutorial;
+    content.append(make('p','mission-tutorial-step','① 移动小盒子　'+(tutorial?tutorial.moved?'已完成':'还没有完成':'—')),make('p','mission-tutorial-step','② 切换一个场景　'+(tutorial?tutorial.changedScene?'已完成':'还没有完成':'—')));
+    if(tutorial?.acknowledged)content.append(make('p','mission-complete','你已经学会啦！欢迎来到盒子世界。'));
+    else content.append(button('mission-primary','我学会了',()=>{if(state?.tutorial?.moved&&state.tutorial.changedScene)action({action:'tutorialAcknowledge'});},busy||loading||!tutorial?.moved||!tutorial.changedScene));
+    return content;
+  }
+  function currentTalk(){
+    const mission=currentMission(),active=state?.active;
+    if(tab!=='missions'||rewardNotice||!mission||active?.id!==mission.id||active.status!=='active')return null;
+    const step=mission.steps?.find(row=>row.number===active.step),dialogue=step?.dialogues?.[active.dialogueIndex];
+    if(!step||!inScene(step)||!dialogue||!valid(dialogue.actionIndex)||!dialogue.npcId||!['npcId','npcName','text','reply','point'].every(key=>typeof dialogue[key]==='string')||!valid(dialogue.pointNum))return null;
+    const raw=step.actions?.[dialogue.actionIndex];
+    if(raw?.type!=='missionNpcTalk'||raw.action!==[dialogue.npcId,dialogue.npcName,dialogue.text,dialogue.reply].join('|')||raw.taskPoint!==dialogue.point||Number(raw.pointNum||0)!==dialogue.pointNum)return null;
+    return {mission,active,step,dialogue};
+  }
+  function dialogueText(value,fallback=''){return String(value||fallback).replace(/\{boxName\}/g,liveProfile().name||'小盒子');}
+  function replyControl(mission,active,step,dialogue,className='mission-reply'){
+    const captured=captureUi(),control=button(className,dialogueText(dialogue.reply,'继续'),()=>{
+      if(!nodeGuard(control,captured)||state.active?.id!==mission.id||state.active.status!=='active'||state.active.step!==active.step||state.active.dialogueIndex!==active.dialogueIndex||!inScene(step))return;
+      action({action:'dialogue',missionId:mission.id,step:active.step,dialogueIndex:active.dialogueIndex});
+    },busy||loading||!inScene(step));control.setAttribute('aria-label','回应 '+dialogueText(dialogue.npcName));return control;
+  }
+  function renderTalk(talk){
+    const {mission,active,step,dialogue}=talk,name=dialogueText(dialogue.npcName),captured=captureUi();
+    panel.dataset.npcId=dialogue.npcId;panel.append(make('h2','mission-talk-name',name));
+    const source=Object.prototype.hasOwnProperty.call(talkPortraits,dialogue.npcId)?talkPortraits[dialogue.npcId]:null;if(source){const portrait=make('img','mission-talk-portrait');portrait.src=source;portrait.alt=name;portrait.draggable=false;panel.append(portrait);}
+    const back=button('mission-talk-book','任务书',()=>{if(!nodeGuard(back,captured))return;presentation='book';render();},busy||loading);
+    panel.append(make('p','mission-dialogue-text mission-talk-text',dialogueText(dialogue.text)),replyControl(mission,active,step,dialogue,'mission-reply mission-talk-reply'),button('mission-close mission-talk-close','关闭对话',()=>close()),back);
+    const status=make('p','mission-notice mission-talk-notice',busy?'正在确认…':notice);status.setAttribute('role',errorNotice?'alert':'status');panel.append(status);
+  }
+  function renderPage(){
+    if(tab==='tutorial')return renderTutorial();
+    const content=make('div','mission-book-page'),mission=currentMission();if(!mission){content.append(make('p','mission-intro','请选择一项公民任务。'));return content;}
+    content.append(make('h2','mission-name',mission.name));
+    if(rewardNotice){content.append(make('p','mission-complete','任务完成！奖励已经放进你的背包。'));const receipt=make('div','mission-receipt');for(const key of ['honor','xp','coins'])if(valid(rewardNotice[key])&&rewardNotice[key]>0)receipt.append(make('p','',({honor:'荣誉',xp:'经验',coins:'盒币'})[key]+' +'+rewardNotice[key]));for(const row of [...(rewardNotice.items||[]),...(rewardNotice.produce||[])])receipt.append(make('p','',row.name+' × '+shown(row.quantity)));content.append(receipt,button('mission-primary','知道了',()=>{rewardNotice=null;if(chapterMissions(browsingChapter()).some(row=>row.id===state.available?.id))selected=state.available.id;render();},busy));return content;}
+    const active=state?.active?.id===mission.id?state.active:null,claimed=state?.claimed?.includes(mission.id);
+    if(claimed){content.append(make('p','mission-complete','这项任务已经完成，奖励已领取。'));return content;}
+    const card=npcCard(mission,active);if(card)content.append(card);
+    if(!active){
+      content.append(make('p','mission-level-rule','要求：公民 LV '+mission.level));const first=mission.steps?.[0],where=location(first,mission);if(where)content.append(where);
+      const available=state?.available?.id===mission.id&&state.available.unlocked;
+      if(!available)content.append(make('p','mission-wait','请先完成前面的任务，并达到所需等级。'));
+      content.append(button('mission-primary','接受任务',()=>{if(state.available?.id===mission.id&&state.available.unlocked&&inScene(first))action({action:'accept',missionId:mission.id});},busy||loading||!available||!inScene(first)));return content;
+    }
+    if(active.status==='ready'){
+      content.append(make('p','mission-complete','任务已经完成，可以领取奖励啦！'));const last=mission.steps?.at(-1),where=location(last,mission);if(where)content.append(where);
+      content.append(button('mission-primary','领取奖励',()=>{if(state.active?.id===mission.id&&state.active.status==='ready'&&inScene(last))action({action:'claim',missionId:mission.id});},busy||loading||!inScene(last)));return content;
+    }
+    const step=mission.steps?.find(row=>row.number===active.step);if(!step){content.append(make('p','mission-wait','步骤已变化，请刷新任务书。'));return content;}
+    content.append(make('h3','mission-step-title','第 '+active.step+' / '+mission.steps.length+' 步　'+step.name),make('p','mission-step-tip',step.tip||''));const where=location(step,mission);if(where)content.append(where);
+    const dialogue=step.dialogues?.[active.dialogueIndex];
+    if(dialogue){
+      const talk=make('div','mission-dialogue');talk.append(make('strong','mission-npc',dialogue.npcName),make('p','mission-dialogue-text',String(dialogue.text||'').replace(/\{boxName\}/g,liveProfile().name||'小盒子')));content.append(talk);
+      content.append(replyControl(mission,active,step,dialogue));
+    }else{
+      const requirements=make('div','mission-conditions');for(const req of active.requirements||[]){const current=valid(req.current)?req.current:null;requirements.append(make('p','mission-condition',(kinds[req.kind]||step.name)+'　'+shown(current)+' / '+shown(req.count)));}content.append(requirements);
+      content.append(make('p','mission-wait','完成这个步骤的实际操作后，任务进度会更新。'));
+      if(craftStep(active)){const view=uiVersion,renderGuard=renderVersion,requestScope=scope();content.append(button('mission-primary','打开公民打造',()=>openCraft(view,requestScope,renderGuard),busy||loading||typeof root.BoxCraft?.open!=='function'));}
+      if(trialStep(active)){const view=uiVersion,renderGuard=renderVersion,requestScope=scope();content.append(button('mission-primary','打开精灵试炼',()=>openTrial(view,requestScope,renderGuard),busy||loading||root.BoxCompanions?.busy||!trialPlace()||typeof root.BoxCompanions?.openTrial!=='function'));}
+      if(postStep(active)){const view=uiVersion,renderGuard=renderVersion,requestScope=scope();content.append(button('mission-primary','打开邮局寄信',()=>openPost(view,requestScope,renderGuard),busy||loading||root.BoxPost?.busy||scene()!=='mail'||typeof root.BoxPost?.openCompose!=='function'));}
+    }
+    return content;
+  }
+  function render(){
+    if(!panel||!currentUi())return;const focused=document.activeElement,hadFocus=panel.contains?.(focused),focusLabel=hadFocus?focused?.getAttribute?.('aria-label'):null;
+    renderVersion++;
+    panel.replaceChildren();panel.setAttribute('aria-busy',String(busy||loading));
+    if(catalog&&state)syncChapter();const talk=presentation==='auto'?currentTalk():null;
+    layer.className='mission-layer'+(talk?' mission-npc-mode':'');panel.className='mission-panel'+(talk?' mission-talk-panel':'');panel.setAttribute('aria-label',talk?dialogueText(talk.dialogue.npcName)+'的任务对话':'公民任务书');delete panel.dataset.npcId;
+    if(talk){renderTalk(talk);restorePanelFocus(focusLabel,hadFocus);return;}
+    const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
+    const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
+    panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),make('span','mission-related-tab','相关\n故事'),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
+    if(!catalog||!state){panel.append(make('p','mission-loading',loading?'任务书正在打开…':notice||'任务书还没有载入。'));}
+    else{panel.append(renderChapter());const pages=make('div','mission-book-pages');pages.append(renderList(),renderMissionDetail());panel.append(pages,renderChapterNavigation());}
+    const footer=make('div','mission-footer');footer.append(button('mission-refresh','刷新任务',()=>refresh(),busy||loading));const status=make('p','mission-notice',busy?'正在确认…':notice);status.setAttribute('role',errorNotice?'alert':'status');footer.append(status);panel.append(footer);
+    restorePanelFocus(focusLabel,hadFocus);
+  }
+  function restorePanelFocus(focusLabel,hadFocus){if(!hadFocus)return;const next=focusLabel&&[...panel.querySelectorAll('button')].find(el=>el.getAttribute('aria-label')===focusLabel&&!el.disabled);if(next)next.focus({preventScroll:true});else panel.focus({preventScroll:true});}
+  function mount(){
+    if(layer)return;uiVersion++;returnFocus=document.activeElement;uiOwner=ownerContext();
+    layer=make('div','mission-layer');layer.id='missionLayer';panel=make('section','mission-panel');panel.tabIndex=-1;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','公民任务书');layer.append(panel);
+    for(const event of ['pointerdown','pointerup','click'])layer.addEventListener(event,e=>e.stopPropagation());
+    layer.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button')].filter(el=>!el.disabled);if(!controls.length){event.preventDefault();panel.focus();return;}const first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first.focus();}}});
+    ($('#mapContainer')||document.body).append(layer);render();panel.focus({preventScroll:true});
+  }
+  function open(id){if(!initialized)init();if(layer)currentUi();if(id!==undefined){selected=String(id);browsedChapterId='';resetBrowseOnRead=false;}tab='missions';presentation='auto';rewardNotice=null;mount();render();return refresh();}
+  function close(restoreFocus=true){uiVersion++;readVersion++;loading=false;layer?.remove();layer=null;panel=null;uiOwner=null;presentation='auto';notice='';errorNotice=false;rewardNotice=null;browsedChapterId='';citizenExpanded=false;if(restoreFocus&&returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;}
+  function invalidateRoom(){writeVersion++;busy=false;dirty=false;selected='';close(false);resetBrowseOnRead=true;}
+  function onProfile(value){if(!value?.account)return;const previous=profile,previousRoom=profileRoom,nextRoom=room(value);profile=value;profileRoom=nextRoom;if(previousRoom&&!sameScope(previousRoom,nextRoom)){const changedAccount=previousRoom.account!==nextRoom.account;state=null;if(changedAccount)selected='';invalidateRoom();return;}if(layer&&currentUi()){render();if(!applyingProfile&&value.revision!==previous?.revision){if(busy)dirty=true;else queueRefresh();}}}
+  function sceneChanged(){invalidateRoom();}
+  function init(options={}){
+    profile=options.profile||profile||root.BoxAPI?.getProfile?.()||{};getProfile=options.getProfile||getProfile;onNavigate=options.onNavigate||onNavigate;onError=options.onError||onError;
+    profileRoom=room(profile);
+    if(!initialized){initialized=true;root.addEventListener('box:profile',event=>onProfile(event.detail));root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('box:hotspot',event=>{if(event.detail?.dialogue&&layer)close(false);});root.addEventListener('box:logout',()=>{state=null;invalidateRoom();});root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close(false);});}
+    return api;
+  }
+  const api={init,open,close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
+  root.BoxMissions=api;
+})(window);

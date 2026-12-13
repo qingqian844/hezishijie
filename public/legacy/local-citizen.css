@@ -1,0 +1,4 @@
+#citizenProfile{position:absolute;left:488px;top:0;width:72px;height:74px;padding:0;border:0;background:transparent;cursor:pointer;z-index:3}
+#citizenLevel{position:absolute;left:16px;top:58px;width:42px;height:15px;border-radius:5px;background:linear-gradient(#fff885,#ffd133);color:#ff5500;font:bold 12px/15px Arial,sans-serif;text-shadow:-1px 0 white,1px 0 white,0 1px white,0 -1px white;text-align:center;pointer-events:none}
+#citizenProfile:hover{filter:brightness(1.08)}
+#citizenProfile:focus-visible{outline:2px solid #fff;border-radius:50%}

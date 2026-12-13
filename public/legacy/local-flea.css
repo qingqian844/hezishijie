@@ -1,0 +1,120 @@
+#mapContainer.fleaPicker .sprite{display:none !important;}
+#mapContainer.fleaPicker #mySpirit,#mapContainer.fleaPicker .remote-spirit{display:none!important;}
+#mapContainer.fleaPicker .door{display:none;}/* 保底的「回妞妞小庄」门：分区图盖上来就藏掉，出口改由底部那块陆地承担 */
+#fleaMap{position:absolute;left:0;top:0;width:1024px;height:630px;z-index:5;-webkit-tap-highlight-color:transparent;}
+/* 不整层淡入：53 块已经在一张图集里同时到了，加淡入反而多一个「卡在半透明」的失败模式 */
+#fleaStars{position:absolute;left:0;top:0;width:1024px;height:630px;}
+/* 浮岛：外层负责沿自己的椭圆轨道漂，内层 <i> 负责悬停放大，两层各用各的 transform 才不会互相顶掉 */
+#fleaMap .flea-node{position:absolute;cursor:pointer;
+    animation-name:fleaDriftA;animation-timing-function:linear;animation-iteration-count:infinite;animation-duration:6s;}
+#fleaMap .flea-node>i{display:block;width:100%;height:100%;background-repeat:no-repeat;
+    transform-origin:50% 58%;transition:transform .16s ease-out,filter .16s ease-out;}
+#fleaMap .flea-node:hover>i{transform:scale(1.14);
+    filter:brightness(1.1) drop-shadow(0 0 5px rgba(150,210,255,.85)) drop-shadow(0 0 14px rgba(90,160,220,.5));}
+#fleaMap .flea-node:active>i{transform:scale(1.05);}
+#fleaMap .flea-tag{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-4px);
+    display:none;white-space:nowrap;font-size:13px;letter-spacing:1px;color:#eaf4ff;
+    background:rgba(6,26,42,.82);border:1px solid rgba(150,205,240,.5);border-radius:9px;
+    padding:2px 9px;z-index:40;}
+#fleaMap .flea-node:hover .flea-tag{display:block;}
+/* 摊位登记处脚下的蓝名：大世界 NPC 那行字（.npcSceneName）是 core.js 的 sceneName() 塞进 .sprite 的，
+   而分区图整层把 .sprite 藏掉了，所以这里自己挂一份、绝对定位到石头牌子下面。
+   pointer-events:none：不许抢掉登记处那座的点击。 */
+#fleaMap #fleaBooth .flea-booth-name{position:absolute;left:50%;top:100%;transform:translate(-50%,-3px);
+    display:block;font-weight:normal;white-space:nowrap;pointer-events:none;z-index:41;
+    /* 分区图是夜空底，纯蓝字（大世界那套元件默认 color:blue）压在黑地上看不清，
+       字色不动，只在外圈加一层白光把字从夜里托出来 */
+    text-shadow:0 0 3px rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.6);}
+/* 自己正摆着摊的那座岛：直接复用世界地图的「当前位置」元件（legacy/UI/currentLoc.png 笑脸盒头
+   + 一圈一跳的黄框，见 style.css 的 .worldMapDot.currentLoc）。
+   用户 10-05：大脸再缩小一倍、挪到岛屿左下角、鼠标移上去要显示「我有摊位！」。
+   缩小一半 = 30+10padding+4border=58 → 15+5+2=29，黄圈是动画里的 border 画的，所以关键帧也得跟着 4px→2px。
+   外层 .flea-mine 不带动画也不旋转，只当悬停靶子：盒头在内层 <i> 上晃，提示气泡才不会跟着歪掉。 */
+#fleaMap .flea-mine{position:absolute;left:-2px;bottom:-2px;width:29px;height:29px;
+    pointer-events:auto;z-index:30;}
+#fleaMap .flea-mine>i{display:block;box-sizing:content-box;width:15px;height:15px;padding:5px;
+    border-radius:20px;background-color:transparent;background-image:url(../UI/currentLoc.png);
+    background-size:22px;background-repeat:no-repeat;background-position:2px 3px;
+    animation:fleaMineRing 2.5s infinite;}
+/* 气泡照岛名标签（.flea-tag）那套皮：左对齐往上长，才不会往岛外左边伸 */
+#fleaMap .flea-mine .flea-mine-tip{position:absolute;left:0;bottom:100%;
+    display:none;white-space:nowrap;font-weight:normal;font-size:12px;letter-spacing:1px;color:#eaf4ff;
+    background:rgba(6,26,42,.82);border:1px solid rgba(150,205,240,.5);border-radius:9px;
+    padding:2px 8px;z-index:40;}
+#fleaMap .flea-mine:hover .flea-mine-tip{display:block;}
+/* 点大脸时岛名标签会跟着一起冒（脸在岛里，悬停脸=悬停岛）——只留「我有摊位！」这一句 */
+#fleaMap .flea-node:has(.flea-mine:hover) .flea-tag{display:none;}
+@keyframes fleaMineRing{
+    0%{transform:rotate(-15deg);border:2px solid transparent;}
+    25%{border:2px solid #ffff00;}
+    50%{transform:rotate(15deg);border:2px solid transparent;}
+    75%{border:2px solid #ffff00;}
+    100%{transform:rotate(-15deg);border:2px solid transparent;}
+}
+#fleaMap #fleaLand{animation-name:fleaOrbit;animation-duration:18s;animation-timing-function:linear;}
+/* 门牌做成独立元素挂 z 65：陆地压在浮岛下面(z 8)，岛内标签会被 28 号岛挡住半截；
+   挂出来跟陆地跑同一条 fleaOrbit，公转同步不漂移，点它照样回庄。
+   位置按效果图红框落在陆地顶沿，像插在草坡上的入口牌，且常显（不等悬停）。 */
+#fleaMap #fleaLand .flea-tag{display:none;}
+#fleaMap #fleaLandTagWrap{position:absolute;z-index:65;
+    animation-name:fleaOrbit;animation-duration:18s;animation-timing-function:linear;animation-iteration-count:infinite;}
+#fleaMap #fleaLandTag{display:block;bottom:auto;top:0;left:0;transform:translate(-50%,0);cursor:pointer;}
+/* 前景星层：盖在所有浮岛(z 最高 59)上面，少数星群/薄雾从岛前掠过，和背景层夹出穿梭感 */
+#fleaStarsFg{position:absolute;left:0;top:0;width:1024px;height:630px;z-index:66;pointer-events:none;}
+/* 陆地这块是从底板最下沿切下来的，底边是一刀齐的直边（切图最后两行还是 65% 不透明，再下一行直接全透）。
+   以前它压在聊天栏底下看不见，抬到工具栏上面之后那条直线就露出来了，像贴图缺了一角。
+   用遮罩把最下面 14% 渐隐到透明，直线化成「融进夜空」，上面 86% 一点不动。 */
+#fleaMap #fleaLand>i{-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 86%,rgba(0,0,0,.45) 95%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 0,#000 86%,rgba(0,0,0,.45) 95%,transparent 100%);}
+#fleaHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);
+    font-size:14px;letter-spacing:2px;color:#dcecf8;text-shadow:0 1px 3px rgba(0,0,0,.8);
+    opacity:.9;transition:opacity 1.4s;pointer-events:none;z-index:30;}
+#fleaHint.out{opacity:0;}
+.flea-todo{color:#7a6a4a;font-size:12px;}
+/* 五套椭圆轨道，按区号取一套：幅度、扁率、绕行方向、起始方位都不一样，
+   再叠上每座岛各自的周期和相位（flea-market.js 里 inline 给 duration/delay），
+   整屏就不会像现在这样「所有岛一起上下」——原来只有一条 fleaBob，纯竖向 ±3px，看着像贴在一张纸上。
+   轨道都取 5 个采样点画闭合椭圆，用 linear 走，别用 ease-in-out（会在四个正方向上一点一顿）。 */
+@keyframes fleaDriftA{0%{transform:translate(0,-8px)}25%{transform:translate(9px,0)}50%{transform:translate(0,8px)}75%{transform:translate(-9px,0)}100%{transform:translate(0,-8px)}}
+@keyframes fleaDriftB{0%{transform:translate(6px,4px) rotate(1deg)}25%{transform:translate(0,11px) rotate(0deg)}50%{transform:translate(-6px,4px) rotate(-1deg)}75%{transform:translate(-4px,-6px) rotate(0deg)}100%{transform:translate(6px,4px) rotate(1deg)}}
+@keyframes fleaDriftC{0%{transform:translate(-11px,2px)}25%{transform:translate(-4px,-6px)}50%{transform:translate(11px,-2px)}75%{transform:translate(4px,6px)}100%{transform:translate(-11px,2px)}}
+@keyframes fleaDriftD{0%{transform:translate(0,9px) scale(1.012)}25%{transform:translate(-7px,0) scale(1)}50%{transform:translate(0,-9px) scale(.988)}75%{transform:translate(7px,0) scale(1)}100%{transform:translate(0,9px) scale(1.012)}}
+@keyframes fleaDriftE{0%{transform:translate(8px,-8px) rotate(-1.2deg)}25%{transform:translate(11px,4px) rotate(.4deg)}50%{transform:translate(-2px,10px) rotate(1.2deg)}75%{transform:translate(-11px,-2px) rotate(-.4deg)}100%{transform:translate(8px,-8px) rotate(-1.2deg)}}
+/* 底部那块陆地绕一条斜看过去的椭圆：横摆 ±17px、往「后面」走时抬高 12px 并缩小压暗，
+   转一圈 18 秒。原来只摆 4px、不到半度，站在屏幕前根本看不出来在动。 */
+@keyframes fleaOrbit{
+    0%{transform:translate(0,0) rotate(0deg) scale(1);filter:brightness(1)}
+    25%{transform:translate(17px,-6px) rotate(1.1deg) scale(.985);filter:brightness(.95)}
+    50%{transform:translate(0,-12px) rotate(0deg) scale(.97);filter:brightness(.9)}
+    75%{transform:translate(-17px,-6px) rotate(-1.1deg) scale(.985);filter:brightness(.95)}
+    100%{transform:translate(0,0) rotate(0deg) scale(1);filter:brightness(1)}}
+#fleaZone{position:absolute;left:0;top:0;width:1024px;height:630px;z-index:3;pointer-events:none;}
+#fleaZone .fz-slot{position:absolute;cursor:pointer;pointer-events:auto;}
+#fleaZone .fz-slot>i,#fleaZoneBack>i{display:block;width:100%;height:100%;background-repeat:no-repeat;}
+#fleaZone .fz-slot:hover>i{filter:brightness(1.08);}
+#fleaZoneBack{position:absolute;cursor:pointer;z-index:620;}
+#fleaZoneBack:hover>i{filter:brightness(1.12);}
+#fleaZoneBanner{position:absolute;display:flex;align-items:center;justify-content:center;
+    font-size:19px;font-weight:bold;color:#7a4a1f;letter-spacing:2px;pointer-events:none;
+    text-shadow:0 1px 0 rgba(255,255,255,.55);transform:rotate(-.6deg);}
+/* 黄板是斜的，招牌字跟着歪一点才像写在板上；15 字上限，超宽自动折行裁掉 */
+#fleaZone .fz-board{position:absolute;left:14%;top:6%;width:62%;height:38%;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:11px;line-height:1.25;font-weight:bold;color:#8a4a12;
+    transform:rotate(-2deg) skewX(-3deg);overflow:hidden;pointer-events:none;word-break:break-all;}
+/* 摊主名：不要白底药丸（用户：底下的字改成白字，不要白底），白字描一圈深棕边才压得住草地 */
+#fleaZone .fz-label{position:absolute;left:50%;top:100%;transform:translate(-50%,1px);
+    font-size:12px;font-weight:bold;color:#fff;white-space:nowrap;pointer-events:none;
+    text-shadow:1px 0 0 rgba(64,42,12,.9),-1px 0 0 rgba(64,42,12,.9),0 1px 0 rgba(64,42,12,.9),
+        0 -1px 0 rgba(64,42,12,.9),0 2px 5px rgba(0,0,0,.45);}
+
+/* ---------- 跳蚤市场 摊主/买家面板（flea-panel.js） ---------- */
+
+/* Native buttons retain the source artwork and pointer behavior. */
+#fleaMap button,#fleaZone button,#fleaZoneBack{padding:0;margin:0;border:0;background-color:transparent;font:inherit;}
+#fleaMap .flea-node:focus-visible>i{transform:scale(1.14);filter:brightness(1.1) drop-shadow(0 0 5px #a0d6ff);}
+#fleaMap .flea-node:focus-visible .flea-tag{display:block;}
+#fleaMap button:focus-visible,#fleaZone button:focus-visible,#fleaZoneBack:focus-visible{outline:2px solid #fff2a6;outline-offset:3px;}
+#fleaError{position:absolute;z-index:640;left:310px;top:220px;width:360px;padding:22px;border:1px solid #749fb7;border-radius:14px;background:#082538;color:#eaf4ff;text-align:center;}
+#fleaError p{margin-bottom:14px;}#fleaError button{margin:4px;padding:7px 12px;border:1px solid #82acbd;border-radius:7px;background:#17425b;color:#fff;cursor:pointer;}
+@media(prefers-reduced-motion:reduce){#fleaMap .flea-node,#fleaLandTagWrap{animation:none!important;}#fleaMap .flea-node>i{transition:none;}}

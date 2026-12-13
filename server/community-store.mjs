@@ -1,0 +1,97 @@
+import {ApiError,requireAccount} from './auth.mjs';
+import {citizenState} from './mission-catalog.mjs';
+import {LIFE_RULES} from './life-catalog.mjs';
+import {GARAGE_RULES,garageLevel} from './garage-catalog.mjs';
+import {PROFESSIONS,PROFESSION_COURSES,PROFESSION_RULES} from './profession-catalog.mjs';
+import {SPIRIT_BY_ID} from './spirit-catalog.mjs';
+import {readPublicYinweiAppearance} from './yinwei-public-appearance.mjs';
+
+const publicInt=(value,min=0)=>Number.isSafeInteger(value)&&value>=min?value:null;
+const publicNumber=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0?value:null;
+const publicText=(value,max=120)=>typeof value==='string'&&value.trim()&&value.length<=max&&!/[\x00-\x1f\x7f]/.test(value)?value:null;
+// Public reads must not migrate an old species-only starter, derive growth
+// from the species, or pick a different duplicate. Only the exact currently
+// followed, carried instance is visible, and no private row objects escape.
+export function followingSpirit(profile) {
+  const instanceId=publicText(profile.spiritInstance,80),source=SPIRIT_BY_ID.get(profile.spirit);
+  if(!instanceId||!source||!Array.isArray(profile.inventory?.spirits))return null;
+  const matches=profile.inventory.spirits.filter(row=>row?.instanceId===instanceId);
+  if(matches.length!==1)return null;
+  const row=matches[0];if(row.id!==source.id||row.location!=='bag')return null;
+  const stats=row.stats&&typeof row.stats==='object'&&!Array.isArray(row.stats)?row.stats:{};
+  const maxHp=publicInt(stats.maxHp),maxMp=publicInt(stats.maxMp),hp=publicInt(row.hp),mp=publicInt(row.mp);
+  const skills=Array.isArray(row.skills)?row.skills.flatMap(skill=>{
+    if(!skill||typeof skill!=='object'||Array.isArray(skill))return [];
+    const id=publicText(skill.id,80),name=publicText(skill.name,80),cost=publicInt(skill.mp);
+    return id&&name&&cost!==null?[{id,name,mp:cost}]:[];
+  }):[];
+  return {instanceId,id:source.id,name:source.name,element:source.element,
+    level:publicInt(row.level,1),xp:publicInt(row.xp),experienceToNextLevel:publicInt(row.experienceToNextLevel),evolutionStage:publicInt(row.evolution),
+    temperament:publicText(row.temperament),stars:publicInt(row.stars),catalogueNumber:publicInt(row.catalogueNumber),
+    height:publicNumber(row.height),weight:publicNumber(row.weight),hobby:publicText(row.hobby??source.hobby),description:publicText(row.description,1000),
+    hp:hp!==null&&(maxHp===null||hp<=maxHp)?hp:null,maxHp,mp:mp!==null&&(maxMp===null||mp<=maxMp)?mp:null,maxMp,
+    attack:publicInt(stats.attack),defense:publicInt(stats.defense),speed:publicInt(stats.speed),skills};
+}
+
+// Only allowlisted public fields leave this module. Visits are recorded after
+// authenticated room access, and offline times come from server observations.
+export function createCommunityStore({db,one,run,transaction,now=Date.now,requireProfile,resolveVisit,getPublicKunta=()=>null}) {
+  db.exec(`CREATE TABLE IF NOT EXISTS community_presence(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,last_seen_at INTEGER NOT NULL,last_offline_at INTEGER) STRICT;
+    CREATE TABLE IF NOT EXISTS community_home_visits(id INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,visitor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,visited_at INTEGER NOT NULL,CHECK(owner<>visitor)) STRICT;
+    CREATE INDEX IF NOT EXISTS community_home_visits_owner ON community_home_visits(owner,visited_at);
+    CREATE TABLE IF NOT EXISTS community_welcomes(session_hash TEXT PRIMARY KEY REFERENCES sessions(token_hash) ON DELETE CASCADE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,returned_at INTEGER NOT NULL,away_ms INTEGER NOT NULL,visitors INTEGER NOT NULL,first_visit INTEGER NOT NULL,acknowledged_at INTEGER) STRICT;`);
+  function publicTeam(account) {
+    // profile.team is a compatibility snapshot; only current active membership
+    // establishes the public hall number and team name. No membership history,
+    // applications, owner profile, role or timestamps leave this projection.
+    const row=one('SELECT t.id,t.name FROM team_members m JOIN teams t ON t.id=m.team_id WHERE m.account=? AND t.active=1',account);
+    return row?{id:row.id,name:row.name}:null;
+  }
+  function publicBoxAge(account,time) {
+    // The original box-age unit/formula is unknown. This explicit local rule
+    // counts completed elapsed hours, with clock rollback clamped to zero.
+    const createdAt=publicInt(one('SELECT created_at FROM users WHERE account=?',account)?.created_at),serverTime=publicInt(time);
+    return {hours:createdAt===null||serverTime===null?null:Math.floor(Math.max(0,serverTime-createdAt)/3600000),rule:'local-elapsed-hours-v1'};
+  }
+  function publicGarage(account) {
+    // Share the existing server garage curve, not a car level or saved cosmetic
+    // number. An uninitialized garage has the canonical zero-XP initial state;
+    // reading it must not create a row, settle a timer or migrate old data.
+    const row=one('SELECT data FROM garage_state WHERE account=?',account),data=row?JSON.parse(row.data):{xp:0},xp=publicInt(data?.xp);
+    return {level:xp===null?null:garageLevel(xp),xp,growthRules:GARAGE_RULES.provenance};
+  }
+  function getPublicPlayer(viewer,target) {
+    const account=requireAccount(viewer),other=requireAccount(target);requireProfile(account);
+    if(account!==other&&one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',account,other,other,account))throw new ApiError(403,'PLAYER_UNAVAILABLE','当前不能查看这个盒子的名片');
+    const p=requireProfile(other),c=citizenState(p.citizen),farmRow=one('SELECT data FROM farms WHERE account=?',other);
+    const farmData=farmRow?JSON.parse(farmRow.data):{xp:0},xp=Number.isSafeInteger(farmData.xp)&&farmData.xp>=0?farmData.xp:0;
+    let level=1;for(let i=1;i<LIFE_RULES.xpLevels.length;i++)if(xp>=LIFE_RULES.xpLevels[i])level=i+1;
+    const professions=PROFESSIONS.map(career=>({id:career.id,name:career.name,level:1+PROFESSION_COURSES.filter(course=>course.professionId===career.id&&one('SELECT completed FROM profession_progress WHERE account=? AND course_id=?',other,course.id)?.completed===PROFESSION_RULES.lessonsPerCourse).length}));
+    const kunta=getPublicKunta(other);
+    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:typeof p.citizen?.title==='string'?p.citizen.title:null,nextLevelXp:c.nextLevelXp},home:null,farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
+  }
+  function recordPresence(account,online=true) {
+    requireProfile(account);const time=now();
+    run('INSERT INTO community_presence VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET last_seen_at=excluded.last_seen_at,last_offline_at=CASE WHEN excluded.last_offline_at IS NULL THEN last_offline_at ELSE excluded.last_offline_at END',account,time,online?null:time);
+  }
+  function recordHomeVisit(visitor,owner,scene) {
+    if(!['home','homeEarly','mushroom1','garden1','bear1','strawberry1'].includes(scene)||String(owner)===String(visitor))return false;
+    const visit=resolveVisit(visitor,owner,scene);if(!visit.readOnly)return false;
+    run('INSERT INTO community_home_visits(owner,visitor,visited_at) VALUES(?,?,?)',visit.ownerAccount,visitor,now());return true;
+  }
+  function prepareHomeWelcome(account,sessionId,returnedAt=now()) {
+    requireProfile(account);const session=one('SELECT account,created_at FROM sessions WHERE token_hash=?',sessionId);
+    if(!session||session.account!==account)throw new ApiError(401,'AUTH_REQUIRED','请重新登录');
+    if(one('SELECT 1 FROM community_welcomes WHERE session_hash=?',sessionId))return;
+    const previous=one('SELECT * FROM community_presence WHERE account=?',account),departedAt=previous?Math.max(previous.last_seen_at,previous.last_offline_at||0):returnedAt;
+    const visitors=previous?one('SELECT count(DISTINCT visitor) AS count FROM community_home_visits WHERE owner=? AND visited_at>? AND visited_at<=?',account,departedAt,returnedAt).count:0;
+    run('INSERT INTO community_welcomes VALUES(?,?,?,?,?,?,NULL)',sessionId,account,returnedAt,Math.max(0,returnedAt-departedAt),visitors,previous?0:1);
+  }
+  function getHomeWelcome(account,sessionId) {
+    return transaction(()=>{const session=one('SELECT account,created_at FROM sessions WHERE token_hash=?',sessionId);if(!session||session.account!==account)throw new ApiError(401,'AUTH_REQUIRED','请重新登录');prepareHomeWelcome(account,sessionId,session.created_at);const row=one('SELECT * FROM community_welcomes WHERE session_hash=?',sessionId);return {welcome:{awayMs:row.away_ms,visitors:row.visitors,firstVisit:!!row.first_visit,returnedAt:row.returned_at,acknowledged:row.acknowledged_at!==null}};});
+  }
+  function acknowledgeHomeWelcome(account,sessionId) {
+    return transaction(()=>{const row=one('SELECT * FROM community_welcomes WHERE session_hash=? AND account=?',sessionId,account);if(!row)throw new ApiError(404,'WELCOME_NOT_FOUND','请先打开回家提示');if(row.acknowledged_at===null)run('UPDATE community_welcomes SET acknowledged_at=? WHERE session_hash=?',now(),sessionId);return {ok:true};});
+  }
+  return {getPublicPlayer,recordPresence,recordHomeVisit,prepareHomeWelcome,getHomeWelcome,acknowledgeHomeWelcome};
+}

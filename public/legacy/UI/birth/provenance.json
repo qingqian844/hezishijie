@@ -1,0 +1,105 @@
+{
+  "scope": "第二集克拉妈妈入口与出生证空白美术",
+  "nativeBirthMainRecovered": false,
+  "nativeReference": {
+    "config": "source-files/config.xml",
+    "sha256": "54afd93bb17242110d1cf0113d36f70c78646806d1168175b14488b9642186a9",
+    "line": 93,
+    "symbol": "app_1002 → birthMain_dog (module name only, no binary recovered)"
+  },
+  "collectionChecked": {
+    "items": 177,
+    "matches": []
+  },
+  "nativeReuse": {
+    "nativeReuse": "public/legacy/map/npc/kela.png",
+    "sha256": "1eeb34ccef4a2fed39d4a23bc1e646f3ae553de6e2bb3fc70cddefac30ce5768"
+  },
+  "sourceBoundary": "Only clear source button/title/field labels/mayor wish adopted. Low-resolution dialogue and seal text not invented. All account/name/birth-time data is DOM; local birth time uses authenticated users.created_at in Asia/Shanghai, not historical issuance protocol. No gifts, fee, wallet writes or reward.",
+  "assets": [
+    {
+      "part": "entry",
+      "asset": "entry-shell-v1.png",
+      "dimensions": [
+        370,
+        280
+      ],
+      "sha256": "53187ef047fe51f91fc1895cd8fce71873f18ba0d877560422c14346f56a45f1",
+      "rawArchive": "entry-raw.png",
+      "rawSha256": "fb8c0ae1c528adcb6ee8fc9d9a67e284e025ccf71649cd0fb67cf7a9acbc8ece",
+      "rawDimensions": [
+        1441,
+        1091
+      ],
+      "alphaBoundsCrop": [
+        17,
+        16,
+        1417,
+        1066
+      ],
+      "generator": "built-in image_gen",
+      "transparent": true,
+      "source": {
+        "part": "entry",
+        "source": "outputs\\youku-episode2\\full\\0528-coarse.png",
+        "sourceSha256": "0201f9967a0b264edb61f4b6ca808d1b44656bb0f7b81320dfe31a796829858d",
+        "crop": [
+          526,
+          298,
+          948,
+          617
+        ],
+        "reference": "entry-source-crop.png",
+        "referenceSha256": "1744cc65fcd073707d96dbc324df523c1407bbb01c4c80384031f5f878579c91"
+      },
+      "prompt": "Use case: ui-mockup. Asset type: transparent PNG EMPTY dialog shell for the existing legacy Flash game, intended display370×280. Input image1 is source entry crop0528; use exact blue UI shape/composition as reference but remove all screenshot contents. One bright cyan-blue rounded rectangular dialog with thin dark brown outline/shadow; short diagonally striped pale-blue header strip along top-left, raised trapezoidal tab at upper-right containing a blue circular close-button BASE with absolutely no X or symbol. Main body solid cyan-blue with very subtle source gradient, fully blank, no text or portrait. At lower-middle retain one golden-yellow/orange pill shaped empty action-button base, about184×47px at target, source shine/highlight/border, with small dark reddish rounded square badge toward its right end containing a simple dark pawprint graphic as source. Keep source dialog border thin, old Flash flat cartoon appearance rather than glossy futuristic 3D, same proportions, upper tab and button placement. Remove all NPC, hair, koala, writing, player/user/account data, numbers, icons outside button paw, recorder marks, cursor, scene background and browser. No letters, no words, no watermark. Genuine transparent alpha OUTSIDE complete dialog, body and button remain opaque. Single fully visible unclipped empty shell with small transparent margins, no hand drawn new ornaments.",
+      "postprocessing": "Mechanical alpha-bounds crop, aspect-preserving resize and transparent padding only; no manual drawing",
+      "editHistory": {
+        "rejectedDraft": "entry-rejected-draft.png",
+        "sha256": "c5c61fda761ccbc503f92189ed8a17ad188e9bf824bcea3b8ea591f909c3f96b",
+        "reason": "Unwanted translucent hole in main blue body; never shipped",
+        "repairPrompt": "Use case: precise-object-edit. Input image1 is the generated EMPTY blue dialog shell to correct. Change ONLY the accidental dark/translucent cloudy region across the middle of the blue main body. Fill that entire interior body with a clean UNIFORM OPAQUE cyan-blue fill matching the surrounding blue, alpha255 throughout the complete interior; there must be no dark blotch, no erased-text-shaped holes, no transparency inside the body. Keep header stripe, raised upper-right tab, blank circular close base, empty yellow button with paw badge, shape, outline, dimensions and all their positions unchanged. Keep genuine transparency ONLY OUTSIDE the outer silhouette. Preserve all other art. The dialog interior is a solid opaque clean empty blue panel, NOT a transparent opening. Do not add any text, person or extra object.\n",
+        "repairGenerator": "built-in image_gen transparent edit",
+        "result": "Clean blank cyan body without erased-text hole; exterior alpha preserved. Body alpha211–254 remains mildly translucent, not fully alpha255."
+      }
+    },
+    {
+      "part": "certificate",
+      "asset": "certificate-shell-v1.png",
+      "dimensions": [
+        400,
+        540
+      ],
+      "sha256": "b063194b2a04f9f5f42b0d01b07109ad6d8892a0400d2a72bf9df32e2702c5dc",
+      "rawArchive": "certificate-raw.png",
+      "rawSha256": "fdbcbfb4684b0439bc884a53787f328da33f374093105afee19fa888c22cd795",
+      "rawDimensions": [
+        1080,
+        1456
+      ],
+      "alphaBoundsCrop": [
+        0,
+        15,
+        1079,
+        1430
+      ],
+      "generator": "built-in image_gen",
+      "transparent": true,
+      "source": {
+        "part": "certificate",
+        "source": "outputs\\youku-episode2\\full\\0552-coarse.png",
+        "sourceSha256": "b72b14fb2bd7b060d680d7a8c8a0dbabdfa8cb8a4fe419176664f84e9283f392",
+        "crop": [
+          492,
+          102,
+          960,
+          723
+        ],
+        "reference": "certificate-source-crop.png",
+        "referenceSha256": "924ac0bbbc9b262a27e97262a543ededf2c99da009251744d05f0bdbdec2ebc9"
+      },
+      "prompt": "Use case: ui-mockup. Asset type: transparent PNG EMPTY birth certificate decorative shell for existing legacy Flash game, intended display400×540. Input image1 is source certificate crop0552. Reconstruct its source silhouette, colors and layout as early-2000s Flash cartoon UI, removing all wording and personal data, leaving later DOM text areas empty. Tall warm pale-yellow/beige rounded paper certificate with tan thick edge, thin dark brown outline, mild inset cream border. Upper-right raised cyan-blue trapezoidal close tab with an empty blue circular close-button BASE (no X). Blank header space near top for later title. Under header, source white rounded information panel at upper-middle with THREE empty ochre/orange rounded horizontal field pills in right two-thirds: row1 narrow, row2 narrow, row3 double-height for date/time; left label space blank white. Below left, rounded salmon-pink square badge with simple brown pawprint matching source; below right, large faded red circular official mascot stamp with two red rings, small red stars, and source simple line drawing of a square box mascot at center. Stamp rings completely WITHOUT text or fake characters. Across bottom keep a curved bright blue ribbon with two folded swallowtail ends and central small darker blue rounded title plaque atop it, both COMPLETELY BLANK for later DOM wish and title. Preserve source exact paw badge/stamp/ribbon placements and proportions. Absolutely no '出生证', Chinese/Latin writing, labels, account numbers, player name, dates, times, mayor quote, signatures, serial numbers, loading marks/dots, HUD, cursor, people, photo, background, browser, watermark or recording residue. No text anywhere. Only blank illustrated certificate shell, three empty fields, paw graphic, faded untitled decorative stamp and empty blue ribbon. Genuine transparent alpha outside the complete certificate including ribbon and blue tab; paper remains opaque. Single centered complete shell, all edges visible with modest transparent margin.",
+      "postprocessing": "Mechanical alpha-bounds crop, aspect-preserving resize and transparent padding only; no manual drawing"
+    }
+  ]
+}

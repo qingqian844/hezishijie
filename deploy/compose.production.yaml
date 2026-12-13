@@ -1,0 +1,35 @@
+name: box-world
+services:
+  game:
+    image: ${BOX_WORLD_IMAGE:?set BOX_WORLD_IMAGE}
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ${BOX_WORLD_ROOT:-/opt/box-world}/moderation.env
+    ports:
+      - "127.0.0.1:${BOX_WORLD_PORT:-31973}:3000"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATA_FILE: /app/data/world.sqlite
+      PUBLIC_ORIGIN: ${BOX_WORLD_ORIGIN:-https://hezi.kuocai.cn}
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+    volumes:
+      - world-data:/app/data
+      - type: bind
+        source: ${BOX_WORLD_ROOT:-/opt/box-world}/live/public
+        target: /app/public
+        read_only: true
+        bind:
+          create_host_path: false
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  world-data:
+    external: true
+    name: ${BOX_WORLD_DATA_VOLUME:-box-world-data}

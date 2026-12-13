@@ -1,0 +1,4 @@
+/* Native gui.swf shapes; dynamic chat and inventory remain DOM-owned. */
+.sprite .msg{background:transparent;box-shadow:none;border-radius:0;min-width:24px;}
+.sprite .msg::before{content:"";position:absolute;left:-2px;right:0;top:0;bottom:-2px;z-index:-1;pointer-events:none;border:solid transparent;border-width:17.8px 15.35px 19.1px 17.1px;border-image-source:url("UI/native-common/player-bubble.svg");border-image-slice:17.8 15.35 19.1 17.1 fill;border-image-width:17.8px 15.35px 19.1px 17.1px;border-image-repeat:stretch;}
+#magicPanel{background-image:url("UI/native-common/magic-tray.svg");background-size:210px 280px;background-repeat:no-repeat;}

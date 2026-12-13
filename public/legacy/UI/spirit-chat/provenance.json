@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "createdAt": "2026-10-07",
+  "kind": "source-led-ai-reconstruction",
+  "reference": {
+    "url": "https://v.youku.com/v_show/id_XMTMwNjQ0NjM4OA==.html",
+    "path": "../youku-episode2/continuous/0011-14m14s.jpg",
+    "currentTimeSeconds": 854.596954,
+    "validDecodedFrame": true,
+    "sha256": "0c67b74b536150d379c8bc098db3e94486c18fd4ef10a132dfe172e1cc660ad9",
+    "audit": "docs/EPISODE2-SPIRIT-CHAT-SOURCE.md"
+  },
+  "shell": {
+    "runtimePath": "public/legacy/UI/spirit-chat/wood-chat-shell-v1.png",
+    "rawPath": "art-source/spirit-chat/wood-chat-shell-raw-v1.png",
+    "generatedPath": "generated-images/exec-99007682-ba41-4b1f-bf4c-ab5720803324.png",
+    "promptPath": "art-source/spirit-chat/prompt-v1.txt",
+    "tool": "builtin imagegen",
+    "transparentBackground": true,
+    "width": 1371,
+    "height": 1148,
+    "mode": "RGBA",
+    "fullyTransparentPixels": 314942,
+    "alphaAtLeast240Pixels": 1241722,
+    "alphaBoundingBox": [18, 12, 1355, 1132],
+    "sha256": "adb80bb85afdc96101c279e7ecfc39d862ae1faeaccee83e5547e37ebf3c2137",
+    "postprocessing": "none; byte-identical copy to raw and runtime locations",
+    "nativeSourceRecovered": false
+  },
+  "portraits": {
+    "selection": "species of the currently verified owned instance",
+    "runtimePaths": [
+      "public/legacy/map/spirit/seedBaby.png",
+      "public/legacy/map/spirit/dropBaby.png",
+      "public/legacy/map/spirit/numbMonkey.png",
+      "public/legacy/map/spirit/thunderMice.png"
+    ],
+    "waterPortraitSha256": "177e28a92a4c261f688cd0cd4802798f5d1e44594685f89860236fbcea555a00",
+    "kind": "existing original native assets; no AI character redraw"
+  },
+  "observedStructure": ["wood border", "cream paper", "upper-left portrait disc", "upper-right round close control", "record log", "right scroll gutter", "quick language entry", "single line input", "send control"],
+  "observedReplies": {"time": "请看屏幕右下角！", "mood": "过的很好啊，盒子世界每天都很快乐！", "source": "readable lines in the full original frame at 854.596954 seconds; original response engine was not recovered"},
+  "localReconstruction": ["blank shell artwork", "menu layout", "shortcut selects draft then manual send", "friendly eating response without unreadable NPC name", "fixed response matching and free text fallback", "session-only records", "120 code point input limit", "40 line log bound"],
+  "economyEffects": "none",
+  "profileWrites": "none",
+  "networkMessages": "none",
+  "browserVisualValidation": "not-performed",
+  "visualValidation": "generated tool image inspected; dimensions, byte hashes and alpha verified; no browser calls authorized",
+  "limitations": "The source screenshot is low resolution. No native spirit-chat shell or original response script was recovered. The generated outline is wider than the approximate video outline; actual stage positioning and slider appearance await authorized visual validation. Recorded six-line history, player identities, unclear NPC place names, costs and rewards are not copied."
+}

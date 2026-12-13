@@ -1,0 +1,20 @@
+{
+  "source": "user-supplied gui.swf",
+  "sourceSha256": "1fc7f46a7bc85a0934879bbe344923a0ec340c2703ddd75015d99a2d0c9e5a0a",
+  "nativeParent": "popGameContinue / character 99",
+  "retainedCharacters": [
+    70,
+    75
+  ],
+  "removed": "Score label, score field graphic, dynamic score and buttons. Only native blue paper and shadow remain.",
+  "artFile": "paper.svg",
+  "artSha256": "ce174b2b57b2b067cc95e579264a7e3ac03b7356225b7cd88d0b6e04423e8212",
+  "layout": "Local double-page mission book using original XML and current server state; original gmMissionPanel_kijono.swf is unavailable. Pending full-video layout calibration.",
+  "runtimePreload": [
+    "/legacy/local-missions.js",
+    "/legacy/local-missions.css",
+    "/legacy/UI/missions/paper.svg",
+    "/legacy/data/mission-catalog.json"
+  ],
+  "validation": "14 isolated client tests passed. Shared HTTP, HUD and browser integration belongs to parent validation. No historic account values or old API credentials."
+}

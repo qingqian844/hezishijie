@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {randomUUID} from 'node:crypto';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve,dirname,basename} from 'node:path';
+import {createWorldBattleStore} from '../server/world-battle-store.mjs';
+import {WORLD_BATTLE_RULES as R} from '../server/world-battle-catalog.mjs';
+
+function fixture(t){
+ const dir=mkdtempSync(join(tmpdir(),'box-world-battles-')),filename=join(dir,'world.sqlite'),presence=new Map(),connections=[];let time=2000000000000,failPersist=false;
+ function open(){const db=new DatabaseSync(filename,{timeout:5000});connections.push(db);db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS users(account TEXT PRIMARY KEY,profile TEXT NOT NULL CHECK(json_valid(profile))) STRICT;');const one=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a),requireProfile=a=>{const r=one('SELECT profile FROM users WHERE account=?',a);if(!r)throw new Error('missing account');return JSON.parse(r.profile);},persist=p=>{if(failPersist)throw new Error('test persist failure');p.revision++;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),p.account);};return {db,one,run,requireProfile,store:createWorldBattleStore({db,one,run,requireProfile,persist,getPresence:a=>presence.get(a),now:()=>time,transaction:fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}})};}
+ let x=open();function user(account,scene='stonehenge',server=1){const p={account,name:'盒子'+account,server,scene,x:512,y:400,coins:3000,bankCoins:0,revision:0,inventory:{caps:[],items:[],gems:[],furniture:[],transports:[],spirits:[],photos:[]},outfit:{hat:'default'}};x.run('INSERT INTO users VALUES(?,?)',account,JSON.stringify(p));presence.set(account,{online:true,authenticated:true,server,scene});return account;}
+ const move=(a,scene,server=1)=>{const p=x.requireProfile(a);p.scene=scene;p.server=server;x.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),a);presence.set(a,{online:true,authenticated:true,server,scene});};
+ t.after(()=>{for(const db of connections)if(db.isOpen)db.close();const target=resolve(dir);assert.equal(dirname(target),resolve(tmpdir()));assert.ok(basename(target).startsWith('box-world-battles-'));rmSync(target,{recursive:true,force:true});});
+ return {get store(){return x.store;},get db(){return x.db;},get one(){return x.one;},p:a=>x.requireProfile(a),user,move,presence,advance:ms=>time+=ms,action:(a,b)=>x.store.worldBattleAction(a,{requestId:randomUUID(),...b}),id:randomUUID,open:()=>open(),reopen:()=>{x=open();},failPersist:v=>failPersist=v,now:()=>time};
+}
+const denied=(fn,code)=>assert.throws(fn,{code:'WORLD_BATTLE_'+code});
+function fighter(x,a,scene='ditch'){x.action(a,{action:'camp-choose',camp:'konglong'});x.move(a,scene);x.action(a,{action:'boss-supply',weapon:'fireball'});x.action(a,{action:'boss-supply',weapon:'icebomb'});}
+function startSl(x,a='1000001',b='1000002'){x.user(a,'boomzone');x.user(b,'boomzone');x.action(a,{action:'saolei-join',suit:'purple'});return x.action(b,{action:'saolei-join',suit:'red'}).worldBattles.saolei;}
+
+test('camp is server owned, exclusive, scene gated, durable and nonce idempotent',t=>{
+ const x=fixture(t),a=x.user('1000001'),body={action:'camp-choose',camp:'konglong',requestId:x.id()};const r=x.store.worldBattleAction(a,body);assert.equal(r.profile.outfit.hat,'konglong');assert.equal(r.profile.inventory.caps.length,1);assert.equal(r.worldBattles.camp.nextAt,x.now()+R.campCooldownMs);
+ assert.equal(x.open().store.worldBattleAction(a,body).replayed,true);assert.equal(x.p(a).revision,1);denied(()=>x.store.worldBattleAction(a,{...body,camp:'tuzhu'}),'REQUEST_CONFLICT');denied(()=>x.action(a,{action:'camp-choose',camp:'tuzhu'}),'CAMP_COOLDOWN');
+ x.advance(R.campCooldownMs);x.action(a,{action:'camp-choose',camp:'tuzhu'});assert.deepEqual(x.p(a).inventory.caps.map(r=>r[0]),['tuzhu']);x.move(a,'ditch');denied(()=>x.action(a,{action:'camp-choose',camp:'konglong'}),'SCOPE');assert.equal(x.store.worldBattleAction(a,body).replayed,true);assert.equal(x.p(a).outfit.hat,'tuzhu');
+});
+test('client declared victory, wallet, damage, identity, scope and hidden timer are rejected',t=>{
+ const x=fixture(t),a=x.user('1000001');for(const extra of [{coins:999},{reward:999},{hp:1},{account:'1000002'},{scene:'ditch'},{server:2},{winner:a},{fuseAt:0}])denied(()=>x.action(a,{action:'camp-choose',camp:'konglong',...extra}),'FIELDS');assert.equal(x.p(a).coins,3000);
+});
+test('boss warning, server phase, ammo, cooldown, shared HP, KO and bounded reward',t=>{
+ const x=fixture(t),a=x.user('1000001'),b=x.user('1000002');fighter(x,a);fighter(x,b);const started=x.action(a,{action:'boss-start'}).worldBattles.boss,id=started.id;
+ denied(()=>x.action(a,{action:'boss-hit',bossId:id,weapon:'fireball'}),'BOSS_NOT_LIVE');x.advance(R.boss.warnMs);x.store.sweepWorldBattles();assert.equal(x.store.getWorldBattles(b).worldBattles.boss.hp,180);
+ const hit={action:'boss-hit',bossId:id,weapon:'fireball',requestId:x.id()},before=x.p(a);x.store.worldBattleAction(a,hit);assert.equal(x.store.getWorldBattles(b).worldBattles.boss.hp,165);assert.equal(x.store.worldBattleAction(a,hit).replayed,true);assert.equal(x.p(a).inventory.items.find(r=>r[1]==='fireball')[3],9);denied(()=>x.action(a,{action:'boss-hit',bossId:id,weapon:'fireball'}),'HAND');
+ let done;for(let i=1;i<12;i++){x.advance(R.boss.hitMs);const actor=i%2?a:b,boss=x.store.getWorldBattles(actor).worldBattles.boss;done=x.action(actor,{action:'boss-hit',bossId:id,weapon:boss.phase==='fire'?'icebomb':'fireball'});}
+ assert.equal(done.worldBattles.boss.state,'defeated');assert.equal(done.worldBattles.boss.hp,0);assert.equal(x.p(a).coins,2995);assert.equal(x.p(b).coins,2995);assert.equal(x.one('SELECT COUNT(*) AS n FROM world_battle_awards').n,2);denied(()=>x.action(a,{action:'boss-hit',bossId:id,weapon:'fireball'}),'BOSS_NOT_LIVE');x.reopen();x.store.sweepWorldBattles();assert.equal(x.p(a).coins,2995);assert.equal(x.p(a).bankCoins,before.bankCoins);
+});
+test('wrong phase, missing cap, offline, forged target and cross station cannot consume ammo',t=>{
+ const x=fixture(t),a=x.user('1000001');fighter(x,a);const id=x.action(a,{action:'boss-start'}).worldBattles.boss.id;x.advance(R.boss.warnMs+R.boss.phaseMs);x.store.sweepWorldBattles();const p=x.p(a);denied(()=>x.action(a,{action:'boss-hit',bossId:id,weapon:'icebomb'}),'ELEMENT');assert.deepEqual(x.p(a),p);x.presence.set(a,{online:false});denied(()=>x.action(a,{action:'boss-hit',bossId:id,weapon:'fireball'}),'SCOPE');x.move(a,'ditch',2);denied(()=>x.action(a,{action:'boss-hit',bossId:id,weapon:'fireball'}),'BOSS_NOT_LIVE');
+});
+test('purchase rollback and duplicate nonce cannot double debit wallet or add ammunition',t=>{
+ const x=fixture(t),a=x.user('1000001');x.action(a,{action:'camp-choose',camp:'konglong'});x.move(a,'ditch');const body={action:'boss-supply',weapon:'fireball',requestId:x.id()},before=x.p(a);x.failPersist(true);assert.throws(()=>x.store.worldBattleAction(a,body),/persist failure/);x.failPersist(false);assert.deepEqual(x.p(a),before);assert.equal(x.one('SELECT COUNT(*) AS n FROM world_battle_requests WHERE request_id=?',body.requestId).n,0);x.store.worldBattleAction(a,body);x.open().store.worldBattleAction(a,body);assert.equal(x.p(a).coins,2990);assert.equal(x.p(a).inventory.items[0][3],10);assert.equal(x.one('SELECT packs FROM world_battle_supply WHERE account=?',a).packs,1);
+});
+test('two real opposing players start saolei, holder rights and hidden fuse survive restart',t=>{
+ const x=fixture(t),s=startSl(x);assert.equal(s.phase,'active');const raw=JSON.stringify(s);for(const key of ['fuseAt','restAt','startedAt'])assert.equal(raw.includes(key),false);const holder=s.holder,other=s.members.find(m=>m.account!==holder).account;
+ x.advance(R.saolei.passMs);denied(()=>x.action(other,{action:'saolei-pass',roundId:s.id,target:holder}),'HOLDER');denied(()=>x.action(holder,{action:'saolei-pass',roundId:s.id,target:'9999999'}),'TARGET');const body={action:'saolei-pass',roundId:s.id,target:other,requestId:x.id()};assert.equal(x.store.worldBattleAction(holder,body).worldBattles.saolei.holder,other);x.reopen();assert.equal(x.store.worldBattleAction(holder,body).replayed,true);assert.equal(x.store.getWorldBattles(other).worldBattles.saolei.holder,other);
+});
+test('natural explosion moves victim, removes suit, drops one fruit and awards survivor once',t=>{
+ const x=fixture(t),s=startSl(x),victim=s.holder,survivor=s.members.find(m=>m.account!==victim).account;const before=x.p(survivor);x.advance(14000);x.store.sweepWorldBattles();const done=x.store.getWorldBattles(survivor).worldBattles.saolei;
+ assert.equal(done.phase,'rest');assert.equal(x.p(victim).scene,'volcano');assert.equal(done.members.length,1);assert.equal(done.drops.length,1);assert.equal(x.p(survivor).coins,before.coins+R.saolei.rewardCoins);assert.equal(x.one('SELECT COUNT(*) AS n FROM world_battle_awards').n,1);
+ const pick={action:'saolei-pick',dropId:done.drops[0].id,requestId:x.id()};x.action(survivor,pick);const after=x.p(survivor);x.reopen();assert.equal(x.store.worldBattleAction(survivor,pick).replayed,true);assert.deepEqual(x.p(survivor),after);x.store.sweepWorldBattles();assert.equal(x.one('SELECT COUNT(*) AS n FROM world_battle_awards').n,1);assert.equal(x.store.getWorldBattles(survivor).worldBattles.saolei.drops.length,0);
+});
+test('offmap, logout and station switch abort without giving opponents free coins',t=>{
+ for(const why of ['offmap','logout','station']){const x=fixture(t),s=startSl(x),a=s.holder,b=s.members.find(m=>m.account!==a).account;if(why==='logout')x.presence.delete(a);else x.move(a,why==='station'?'boomzone':'coffee2',why==='station'?2:1);x.store.worldBattlePresenceChanged(a);assert.equal(x.store.getWorldBattles(b).worldBattles.saolei.phase,'rest');assert.equal(x.p(a).coins,3000);assert.equal(x.p(b).coins,3000);assert.equal(x.one('SELECT COUNT(*) AS n FROM world_battle_awards').n,0);}
+});
+test('a same-team crowd and fake/offline accounts cannot start a round',t=>{
+ const x=fixture(t),a=x.user('1000001','boomzone'),b=x.user('1000002','boomzone');x.action(a,{action:'saolei-join',suit:'purple'});const s=x.action(b,{action:'saolei-join',suit:'purple'}).worldBattles.saolei;assert.equal(s.phase,'waiting');x.presence.delete(b);x.store.sweepWorldBattles();assert.equal(x.store.getWorldBattles(a).worldBattles.saolei.members.length,1);denied(()=>x.action(b,{action:'saolei-join',suit:'red'}),'SCOPE');
+});
+test('blast failure rolls profile, fruit creation, timer and survivor award back together',t=>{
+ const x=fixture(t),s=startSl(x),victim=s.holder,survivor=s.members.find(m=>m.account!==victim).account,before=x.p(victim);x.advance(14000);x.failPersist(true);assert.throws(()=>x.store.sweepWorldBattles(),/persist failure/);x.failPersist(false);assert.deepEqual(x.p(victim),before);assert.equal(x.store.getWorldBattles(survivor).worldBattles.saolei.drops.length,0);assert.equal(x.one('SELECT COUNT(*) AS n FROM world_battle_awards').n,0);assert.equal(x.one('SELECT COUNT(*) AS n FROM world_battle_fruit_drops').n,0);x.store.sweepWorldBattles();assert.equal(x.p(victim).scene,'volcano');assert.equal(x.store.getWorldBattles(survivor).worldBattles.saolei.drops.length,1);assert.equal(x.one('SELECT COUNT(*) AS n FROM world_battle_awards').n,1);
+});
+test('server fruit consumption changes authoritative speed only until its expiry and cannot replay a second use',t=>{
+ const x=fixture(t),s=startSl(x),a=s.members.find(m=>m.account!==s.holder).account;x.advance(14000);x.store.sweepWorldBattles();const d=x.store.getWorldBattles(a).worldBattles.saolei.drops[0];x.action(a,{action:'saolei-pick',dropId:d.id});const body={action:'saolei-fruit',fruit:d.fruit,target:a,requestId:x.id()};x.store.worldBattleAction(a,body);const expected=d.fruit==='huoluoluo'?R.saolei.fxSpeed.up:R.saolei.fxSpeed.down;assert.equal(x.store.getWorldBattleSpeed(a),expected);const before=x.p(a);x.advance(1000);assert.equal(x.store.worldBattleAction(a,body).replayed,true);assert.deepEqual(x.p(a),before);denied(()=>x.action(a,{action:'saolei-fruit',fruit:d.fruit,target:a}),'AMMO');x.advance(R.saolei.fruitMs);assert.equal(x.store.getWorldBattleSpeed(a),1);assert.equal(x.p(a).coins,3010);
+});
+test('repeated real rounds respect durable daily coin and fruit ceilings across reopen',t=>{
+ const x=fixture(t);let s=startSl(x);for(let i=0;i<20;i++){const victim=s.members.find(m=>m.account===s.holder);x.advance(14000);x.store.sweepWorldBattles();const after=x.store.getWorldBattles(victim.account).worldBattles.saolei;assert.equal(after.phase,'rest');x.move(victim.account,'boomzone');x.action(victim.account,{action:'saolei-join',suit:victim.suit});x.advance(R.saolei.restMs);x.store.sweepWorldBattles();s=x.store.getWorldBattles(victim.account).worldBattles.saolei;if(i===9)x.reopen();}const awards=x.db.prepare('SELECT account,SUM(coins) AS coins FROM world_battle_awards GROUP BY account').all(),drops=x.db.prepare('SELECT * FROM world_battle_fruit_drops').all();assert.ok(awards.every(r=>r.coins<=R.saolei.dailyRewardCap));assert.ok(drops.every(r=>r.drops<=R.saolei.fruitDropDailyLimit));assert.ok(awards.reduce((n,r)=>n+r.coins,0)<=60);assert.ok(drops.reduce((n,r)=>n+r.drops,0)<=12);assert.ok(x.p('1000001').coins+x.p('1000002').coins<=6060);
+});

@@ -1,0 +1,133 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const crypto=require('node:crypto');
+const root=path.resolve(__dirname,'../public/legacy/news-collection');
+const catalog=JSON.parse(fs.readFileSync(path.join(root,'issues.json'),'utf8'));
+const source=JSON.parse(fs.readFileSync(path.join(root,'source-meta/static-audit.json'),'utf8'));
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+
+test('twenty exact original issues retain their source identifiers, hashes and embedded stage size',()=>{
+  assert.equal(catalog.issues.length,20);
+  assert.equal(new Set(catalog.issues.map(r=>r.id)).size,20);
+  assert.deepEqual(catalog.issues.map(r=>r.issue),['27','28','29','30','31','32','33','34','35','36','37','40','41','42','43','45','46','20100403','20100422','20100901']);
+  for(const row of catalog.issues){
+    const raw=fs.readFileSync(path.join(root,row.src));
+    assert.equal(sha(raw),row.sha256);
+    assert.equal(raw.length,row.bytes);
+    assert.ok(['CWS','FWS'].includes(raw.subarray(0,3).toString()));
+    assert.equal(row.width,910);assert.equal(row.height,560);
+    const metadata=JSON.parse(fs.readFileSync(path.join(root,'source-meta',row.id+'.json'),'utf8'));
+    assert.equal(metadata.id,Number(row.id));
+    assert.equal(metadata.filename,row.issue+'.swf');
+    assert.equal(metadata.category,'swf');
+    const audit=source.issues.find(r=>String(r.id)===row.id);
+    assert.equal(audit.backupSha256,row.sha256);
+    assert.deepEqual(audit.staticAudit.malformed,[]);
+    assert.deepEqual(audit.staticAudit.externalAssetNames,[]);
+    assert.ok(audit.staticAudit.tagCounts[82]>0,'AS3 code present, so viewer must isolate it');
+  }
+});
+
+function readerRealm(query,entries=catalog.issues){
+  const elements=new Map();
+  const events={};
+  const loads=[];
+  function element(id){if(!elements.has(id))elements.set(id,{hidden:id==='readerError',textContent:'',children:[],addEventListener(type,handler){events[id+':'+type]=handler},replaceChildren(...children){this.children=children}});return elements.get(id)}
+  const document={title:'',getElementById:element,addEventListener(type,handler){events['document:'+type]=handler}};
+  const frameApi={load:async(options)=>{loads.push(options)},pause(){}};
+  const player={ruffle:()=>frameApi,removed:false,remove(){this.removed=true}};
+  const location={search:query,origin:'http://local',reload(){}};
+  const context={document,location,URLSearchParams,HTMLFormElement:function(){},fetch:async(url,options)=>({ok:true,json:async()=>({issues:entries})}),parent:{postMessage(){}},window:null};
+  context.window=context;context.addEventListener=(type,handler)=>{events['window:'+type]=handler};
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(root,'reader-config.js'),'utf8'),context);
+  context.RufflePlayer.newest=()=>({createPlayer:()=>player});
+  vm.runInContext(fs.readFileSync(path.join(root,'reader.js'),'utf8'),context);
+  return{context,elements,events,loads,frameApi,player};
+}
+async function settle(){await new Promise(resolve=>setImmediate(resolve));}
+
+test('leaving a newspaper removes its player when the bundled Ruffle API has no pause method',async()=>{
+  const r=readerRealm('?issue=105');await settle();assert.equal(r.loads.length,1);
+  delete r.frameApi.pause;assert.doesNotThrow(()=>r.events['window:pagehide']());assert.equal(r.player.removed,true);
+  assert.doesNotThrow(()=>r.events['window:pagehide']());
+});
+
+test('reader refuses arbitrary IDs and attacker-controlled SWF paths without creating a player',async()=>{
+  for(const query of ['?issue=../../outside','?issue=https%3A%2F%2Fexample.org','?issue=999','?issue=1e2']){
+    const r=readerRealm(query);await settle();
+    assert.equal(r.loads.length,0);assert.equal(r.elements.get('readerError').hidden,false);
+  }
+  for(const src of ['https://example.org/paper.swf','//example.org/paper.swf','../outside.swf','assets/1-27.swf?url=evil']){
+    const r=readerRealm('?issue=105',[{id:'105',title:'Test',src}]);await settle();
+    assert.equal(r.loads.length,0);assert.equal(r.elements.get('readerError').hidden,false);
+  }
+});
+
+test('all catalog issues load with no SWF script access, networking, external URLs or full screen',async()=>{
+  for(const row of catalog.issues){
+    const r=readerRealm('?issue='+row.id);await settle();
+    assert.equal(r.loads.length,1);
+    const options=r.loads[0];assert.equal(options.url,row.src);
+    assert.equal(options.allowScriptAccess,false);assert.equal(options.allowNetworking,'none');
+    assert.equal(options.openUrlMode,'deny');assert.equal(options.allowFullscreen,false);
+    assert.equal(options.showSwfDownload,false);
+    assert.equal(r.context.RufflePlayer.config.allowNetworking,'none');
+    assert.equal(r.context.RufflePlayer.config.allowScriptAccess,false);
+    assert.equal(r.context.RufflePlayer.config.openUrlMode,'deny');
+    assert.equal(r.context.RufflePlayer.config.deviceFontRenderer,'canvas');
+    assert.equal(r.context.open('https://example.org'),null);
+    assert.equal(r.context.document.title,row.title);
+    assert.equal(r.elements.get('readerStatus').hidden,true);
+  }
+});
+
+test('HTML containment retains old five distinct dates and denies popup/top/form permissions',()=>{
+  const page=fs.readFileSync(path.resolve(root,'../local-news.html'),'utf8');
+  assert.deepEqual([...page.matchAll(/data-f="([^"]+)"/g)].map(r=>r[1]),['news_20100501.swf','news_20100601.swf','news_20100710.swf','news_20100801.swf','news_20100922.swf']);
+  assert.match(page,/sandbox="allow-scripts allow-same-origin"/);
+  assert.doesNotMatch(page,/allow-(?:popups|forms|top-navigation|downloads|fullscreen)/);
+  const viewer=fs.readFileSync(path.join(root,'reader.html'),'utf8');
+  assert.match(viewer,/connect-src 'self'/);
+  assert.match(viewer,/object-src 'none'/);assert.match(viewer,/frame-src 'none'/);
+  assert.match(viewer,/form-action 'none'/);assert.match(viewer,/base-uri 'none'/);
+  assert.doesNotMatch(viewer,/<script[^>]*src="https?:/);
+  assert.doesNotMatch(viewer,/local-api|local-coin|claimScore/);
+});
+
+test('device-font setting is supported by the bundled runtime and preserves original paper bytes',()=>{
+  const map=JSON.parse(fs.readFileSync(path.resolve(root,'../script/ruffle/ruffle.js.map'),'utf8'));
+  const enumIndex=map.sources.findIndex(name=>name.endsWith('config/load-options.js'));
+  assert.ok(enumIndex>=0);
+  assert.match(map.sourcesContent[enumIndex],/DeviceFontRenderer\["Canvas"\] = "canvas"/);
+  assert.match(map.sourcesContent[enumIndex],/can access and render device fonts/);
+  for(const row of catalog.issues)assert.equal(sha(fs.readFileSync(path.join(root,row.src))),row.sha256);
+});
+
+test('history list switches genuine issues, unloads on close and ignores forged frame messages',async()=>{
+  const nodes=new Map(),events={};let focused=null;
+  function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:id==='historyReader',textContent:'',children:[],src:null,contentWindow:{},addEventListener(type,fn){events[id+':'+type]=fn},replaceChildren(...c){this.children=c},append(c){this.children.push(c)},focus(){focused=this},removeAttribute(name){this[name]=null}});return nodes.get(id)}
+  let nextId=0;const launch=node('launch');
+  const document={activeElement:launch,getElementById:node,createElement(){return node('created-'+nextId++)},addEventListener(type,fn){events['document:'+type]=fn}};
+  const location={origin:'http://local'};
+  const context={document,location,encodeURIComponent,fetch:async()=>({ok:true,json:async()=>catalog}),window:null};
+  context.window=context;context.addEventListener=(type,fn)=>{events['window:'+type]=fn};vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(root,'list.js'),'utf8'),context);await settle();
+  const list=node('historyNewsList');assert.equal(list.children.length,20);
+  const first=list.children[0].children[0];events[first.id+':click']();
+  assert.equal(node('historyReader').hidden,false);
+  assert.equal(node('historyReaderFrame').src,'news-collection/reader.html?issue=105');
+  assert.equal(node('historyReaderPrevious').disabled,true);
+  events['historyReaderNext:click']();
+  assert.equal(node('historyReaderFrame').src,'news-collection/reader.html?issue=106');
+  assert.equal(node('historyReaderTitle').textContent,'第 28 期盒报');
+  const closeMessage={data:{type:'box-news-close'},source:node('historyReaderFrame').contentWindow,origin:'https://external.example'};
+  events['window:message'](closeMessage);assert.equal(node('historyReader').hidden,false);
+  events['window:message']({...closeMessage,origin:location.origin,source:{}});assert.equal(node('historyReader').hidden,false);
+  events['window:message']({...closeMessage,origin:location.origin});
+  assert.equal(node('historyReader').hidden,true);assert.equal(node('historyReaderFrame').src,null);
+  assert.equal(focused,launch);
+});

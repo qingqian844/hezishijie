@@ -1,0 +1,2889 @@
+{
+  "oldPackIds": [
+    "10022",
+    "10084",
+    "10114",
+    "10162",
+    "10182",
+    "10318",
+    "aquarius",
+    "baozi",
+    "cattle",
+    "n95",
+    "snailcar",
+    "tiger",
+    "zztest"
+  ],
+  "oldCatalog": [
+    {
+      "id": "space",
+      "name": "太空头盔",
+      "price": 0,
+      "type": 0,
+      "category": "caps",
+      "aliases": [
+        "10007"
+      ],
+      "sourceId": "10007",
+      "currency": "coins",
+      "purchasable": false,
+      "claim": "space",
+      "claimScene": "mall"
+    },
+    {
+      "id": "shark",
+      "name": "鲨鱼帽",
+      "price": 0,
+      "type": 0,
+      "category": "caps",
+      "aliases": [
+        "10033"
+      ],
+      "sourceId": "10033",
+      "currency": "coins",
+      "purchasable": false,
+      "claim": "shark",
+      "claimScene": "matou"
+    },
+    {
+      "id": "10022",
+      "name": "雪绒兔",
+      "price": 100,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 9,
+      "communityOrder": 2
+    },
+    {
+      "id": "10050",
+      "name": "棒棒糖",
+      "price": 400,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 9,
+      "communityOrder": 0
+    },
+    {
+      "id": "10045",
+      "name": "蜗牛帽",
+      "price": 100,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 9,
+      "communityOrder": 1
+    },
+    {
+      "id": "10237",
+      "name": "小绿树",
+      "price": 312,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 5,
+      "communityOrder": 5
+    },
+    {
+      "id": "10162",
+      "name": "荷叶伞",
+      "price": 2023,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "10114",
+      "name": "春天花环",
+      "price": 313,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 2,
+      "communityOrder": 5
+    },
+    {
+      "id": "10182",
+      "name": "蛋糕帽",
+      "price": 373,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "mooncake",
+      "name": "月饼帽",
+      "price": 910,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "tiger",
+      "name": "虎里糊涂",
+      "price": 2022,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "cattle",
+      "name": "牛转乾坤",
+      "price": 2021,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "ice",
+      "name": "冰冰凉",
+      "price": 1000,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "ghost",
+      "name": "幽灵帽",
+      "price": 500,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "soul",
+      "name": "黑幽灵",
+      "price": 500,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "10119",
+      "name": "七彩热气球",
+      "price": 100,
+      "type": 0,
+      "category": "caps",
+      "aliases": [
+        "airballon"
+      ]
+    },
+    {
+      "id": "smile",
+      "name": "音乐薄荷糖",
+      "price": 800,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "n95",
+      "name": "N95口罩",
+      "price": 200,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "scarfw",
+      "name": "白头巾",
+      "price": 0,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "zztest",
+      "name": "阿凡达帽",
+      "price": 0,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "snailcar",
+      "name": "尼奔奔蜗牛车",
+      "price": 800,
+      "type": 2,
+      "category": "transports"
+    },
+    {
+      "id": "diaochan",
+      "name": "貂蝉面具",
+      "price": 10000,
+      "type": 0,
+      "category": "caps"
+    },
+    {
+      "id": "40034",
+      "name": "飞翔的茶杯",
+      "price": 100,
+      "type": 2,
+      "category": "transports",
+      "currency": "coins",
+      "purchasable": true,
+      "aliases": [
+        "teacup"
+      ],
+      "mallPage": 2,
+      "mallOrder": 0
+    },
+    {
+      "id": "40029",
+      "name": "雪娃娃车",
+      "price": 239,
+      "type": 2,
+      "category": "transports",
+      "currency": "crystals",
+      "purchasable": false,
+      "originalPrice": 299,
+      "discountLabel": "8折",
+      "mallPage": 2,
+      "mallOrder": 1
+    },
+    {
+      "id": "40004",
+      "name": "F6直升机",
+      "price": 10000,
+      "type": 2,
+      "category": "transports",
+      "currency": "coins",
+      "purchasable": true,
+      "aliases": [
+        "f6"
+      ],
+      "mallPage": 2,
+      "mallOrder": 2
+    },
+    {
+      "id": "40028",
+      "name": "空中一号",
+      "price": 299,
+      "type": 2,
+      "category": "transports",
+      "currency": "crystals",
+      "purchasable": false,
+      "mallPage": 2,
+      "mallOrder": 3
+    },
+    {
+      "id": "40009",
+      "name": "飞天兔子",
+      "price": 10000,
+      "type": 2,
+      "category": "transports",
+      "currency": "coins",
+      "purchasable": true,
+      "mallPage": 2,
+      "mallOrder": 4
+    },
+    {
+      "id": "40008",
+      "name": "铁牛牛",
+      "price": 5151,
+      "type": 2,
+      "category": "transports",
+      "currency": "coins",
+      "purchasable": true,
+      "mallPage": 2,
+      "mallOrder": 5
+    },
+    {
+      "id": "40007",
+      "name": "跑跑虎",
+      "price": 100000,
+      "type": 2,
+      "category": "transports",
+      "currency": "coins",
+      "purchasable": true,
+      "mallPage": 2,
+      "mallOrder": 6
+    },
+    {
+      "id": "40006",
+      "name": "007车",
+      "price": 100000,
+      "type": 2,
+      "category": "transports",
+      "currency": "coins",
+      "purchasable": true,
+      "mallPage": 2,
+      "mallOrder": 7
+    },
+    {
+      "id": "40005",
+      "name": "欧雷雷鲨鱼车",
+      "price": 100000,
+      "type": 2,
+      "category": "transports",
+      "currency": "coins",
+      "purchasable": true,
+      "mallPage": 2,
+      "mallOrder": 8
+    },
+    {
+      "id": "10366",
+      "name": "吉祥格格",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 1,
+      "communityOrder": 0,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10358",
+      "name": "摩羯座",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 1,
+      "communityOrder": 1,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10037",
+      "name": "小龙人",
+      "price": null,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 1,
+      "communityOrder": 2,
+      "previewReason": "sold-out",
+      "priceLabel": "价格未确认"
+    },
+    {
+      "id": "10032",
+      "name": "牛仔帽",
+      "price": null,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 1,
+      "communityOrder": 3,
+      "previewReason": "sold-out",
+      "priceLabel": "价格未确认"
+    },
+    {
+      "id": "10141",
+      "name": "粽子帽",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 1,
+      "communityOrder": 4,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10055",
+      "name": "奥特曼",
+      "price": 159,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 1,
+      "communityOrder": 5,
+      "previewReason": "crystal-payment-unavailable",
+      "originalPrice": 199,
+      "discountLabel": "8折"
+    },
+    {
+      "id": "10179",
+      "name": "天蓬元帅",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 1,
+      "communityOrder": 6,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10254",
+      "name": "超人勇士帽",
+      "price": 299,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 1,
+      "communityOrder": 7,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10121",
+      "name": "盒花开",
+      "price": 313,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 1,
+      "communityOrder": 8
+    },
+    {
+      "id": "10120",
+      "name": "向日葵假面",
+      "price": 313,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 2,
+      "communityOrder": 0
+    },
+    {
+      "id": "10118",
+      "name": "大白菜",
+      "price": 100,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 2,
+      "communityOrder": 1
+    },
+    {
+      "id": "10117",
+      "name": "嫩绿小芽",
+      "price": 313,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 2,
+      "communityOrder": 2
+    },
+    {
+      "id": "10116",
+      "name": "胖燕子",
+      "price": 313,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 2,
+      "communityOrder": 3
+    },
+    {
+      "id": "10115",
+      "name": "大眼蛙",
+      "price": 313,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 2,
+      "communityOrder": 4
+    },
+    {
+      "id": "10106",
+      "name": "智慧花盆",
+      "price": 100,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 2,
+      "communityOrder": 6
+    },
+    {
+      "id": "10195",
+      "name": "蝴蝶飞",
+      "price": 299,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 2,
+      "communityOrder": 7,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10271",
+      "name": "女巫套装",
+      "price": 399,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 2,
+      "communityOrder": 8,
+      "previewReason": "crystal-payment-unavailable",
+      "originalPrice": 499,
+      "discountLabel": "8折"
+    },
+    {
+      "id": "10355",
+      "name": "爱神之子",
+      "price": 499,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 3,
+      "communityOrder": 0,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10365",
+      "name": "水瓶座",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 3,
+      "communityOrder": 1,
+      "previewReason": "crystal-payment-unavailable",
+      "aliases": [
+        "aquarius"
+      ]
+    },
+    {
+      "id": "10356",
+      "name": "雪儿公主",
+      "price": 99,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 3,
+      "communityOrder": 2,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10353",
+      "name": "爱心烛焰",
+      "price": 100,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": true,
+      "communityPage": 3,
+      "communityOrder": 3
+    },
+    {
+      "id": "10354",
+      "name": "射手座",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 3,
+      "communityOrder": 4,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10268",
+      "name": "天蝎座",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 3,
+      "communityOrder": 5,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10270",
+      "name": "大灰狼帽",
+      "price": 99,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 3,
+      "communityOrder": 6,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10265",
+      "name": "蝙蝠侠",
+      "price": 239,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 3,
+      "communityOrder": 7,
+      "previewReason": "crystal-payment-unavailable",
+      "originalPrice": 299,
+      "discountLabel": "8折"
+    },
+    {
+      "id": "10264",
+      "name": "天秤座",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 3,
+      "communityOrder": 8,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10243",
+      "name": "双子座",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 5,
+      "communityOrder": 0,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10241",
+      "name": "可爱小红帽",
+      "price": 99,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 5,
+      "communityOrder": 1,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10240",
+      "name": "金牛座",
+      "price": 159,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 5,
+      "communityOrder": 2,
+      "previewReason": "crystal-payment-unavailable",
+      "originalPrice": 199,
+      "discountLabel": "8折"
+    },
+    {
+      "id": "10163",
+      "name": "长鼻子大象",
+      "price": 179,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 5,
+      "communityOrder": 3,
+      "previewReason": "crystal-payment-unavailable",
+      "originalPrice": 199,
+      "discountLabel": "9折"
+    },
+    {
+      "id": "10238",
+      "name": "白羊座",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 5,
+      "communityOrder": 4,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10236",
+      "name": "双鱼座",
+      "price": 199,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 5,
+      "communityOrder": 6,
+      "previewReason": "crystal-payment-unavailable"
+    },
+    {
+      "id": "10034",
+      "name": "猫头鹰面罩",
+      "price": null,
+      "type": 0,
+      "category": "caps",
+      "currency": "crystals",
+      "purchasable": false,
+      "communityPage": 5,
+      "communityOrder": 7,
+      "previewReason": "sold-out",
+      "priceLabel": "价格未确认"
+    },
+    {
+      "id": "10075",
+      "name": "龙帽",
+      "price": 1000,
+      "type": 0,
+      "category": "caps",
+      "currency": "coins",
+      "purchasable": false,
+      "communityPage": 5,
+      "communityOrder": 8,
+      "previewReason": "membership-unavailable"
+    }
+  ],
+  "packHashes": {
+    "10022": "205a79908a262da1a0316bbdf0f823274a8938f0016a3c438a10b7fcaf0129ff",
+    "10084": "3f8a574ab8d56c784fc247997afcd77fc5de4605ca58b7c33c4de1b72374f61b",
+    "10114": "18215f557aaba6797ba6a646aa587c510cbb2e8b5ec883fbd79dc2fb2f4269bf",
+    "10162": "1dcadb6883a8fa16234a61eefd9b1157741aa9d1a3e38a848b637930066973a5",
+    "10182": "6cb90a62021a6365ace311911875229e5ec8169de4f28a58bd766b7eb2d9b431",
+    "10318": "4366ad2087840f745ff806a4c1c4debbc738bba56d159fe712fd1257c494be86",
+    "aquarius": "eb797fe0e8a2ac4e4ad97d08c366fbb02eb531908acd4b51b34e95ebcd8e996f",
+    "baozi": "af743177792b24206e2c9e097041aea27d4cf6b6feb43c1e1c43ae7cc2b33b5e",
+    "cattle": "f3ac656f2e2315d90d54c315169bee249eb6902101249eff3da4b5020332629d",
+    "n95": "7cecbce957e703ea03c4cd5a081fc2c6a38cfae38790ac1f06d18999570c723f",
+    "snailcar": "e34f2974916daf60fce371794a92232ef0b351a96b3946e308f3befe2e267bcf",
+    "tiger": "2e6a7f3a740206900728264848e3135f5f8b39fa53614852f4128ca192a06bf8",
+    "zztest": "058cfcefce645c51efdd8049edc048d9c73cf86041ab76d8f8e4709c12afe5f6",
+    "aomamabanma": "e09a784332f393b55bf00798c089f3c36fc29482eef74231a8e0ac430a7925ad",
+    "beegift": "80f327956444f2b34774fbf8069f182ec91711111f4e2c3653ffbf79d58a70f1",
+    "blackmj": "8f9b6b25907f1a18bc73ccf77b34273f2a728cda4e15a92f7820e8d91b17eb09",
+    "bohemao": "06c863cd1392cf83fdcec770c295742d9f46147e98a1695ac377bf791bc078ec",
+    "caomei": "4d11dba727467b2f98590fac0a7eafd20c2f5f075a0ec8fed24d255a0b1bc9ce",
+    "cpkj": "10d0f96fd4729e7ac60fe73e47d82d7b3bdeef0a8b83ce74ff33cb25e7ed2fbf",
+    "cpky": "a863c79af6573b4be5e49f52e5a993c6cbdb1d1c6c480fbb4b747e72cc33045a",
+    "diaochan": "e2803f346665ae02de0fe17f2354728e89dc0363f9ce725acb30bee10861bb8f",
+    "falalabaozi": "6e533c731575120a1d803a0b02e9eb55846a65a55a3a8080fd7cee585d3fd746",
+    "happy_game": "0fe3e408d23fc7c101a77228f59778b8cf641c5a3eef67e594123f73704c60be",
+    "konglong": "49b6275cd832fc530853a74f1c08f9ad8f78197b427794b2a7628247584b8eba",
+    "kucha": "b63bbaa05682a07683e1dade9983c8f46d501bb3375357eb61b47dcb952b8ac8",
+    "liubei": "96c0dc73aa4f11e142fcf43e58b41a120496e1a725adcf273cb012e58fa18b6a",
+    "meiying_b": "810ddb4082121629d5d6e1baec0ad23e952d5375c7390bfd64c66cce5d6ca64b",
+    "MJ": "1a20eb2ad8852d352d0b12d889de7d53fdce523c9f5f52ebf8410e02b949093b",
+    "paopaohu": "9863a73b67c47f5e1c1231c6f5664207a5d5cbc800c1551a706fef9695cb79d5",
+    "paopaotun": "2d77959c082662aac41bdb506a33e1688aa3f20b3389e3aa0e1aac533d9448e2",
+    "share": "01975c54738e847edc6a5428ca8b3e0e9c086dc46f8b3d89ca2fac8d45bc5a70",
+    "shituotuo": "3b6696ac2d246ca66641b3afce0023de4859a5e35106beb2627e8d1e327144fc",
+    "shunv": "06ecf290a42922c51412d3597034f9e9409681fcb96be4e5ae8b9127ec705533",
+    "simayi": "eac15c19b9dacccde7dfb9f036239d5789bc2d4ad40f878add23a50f205053cb",
+    "snail_hat": "a4492f71ff7840bb4fecc58b3a28942d968c1740fd0b09c3fb2a8f07e6536e4a",
+    "sunbottle": "efe361a7f3c9b2405951933096e4b4f33276443c2a0ffc43dc7dd30e47fb29e3",
+    "sunflower": "d1542d89aeb672feb2d46d29c64eaadd62fa4d200ba09b8e6c2d897d0bc0593c",
+    "tent": "6e182bb32d7fff0b7e4147509cbb6a3e95016a1dd98838e1c2fb18a9ac7e636c",
+    "tieniuiniu": "2be036660de9e038b9dd5fd2ea0cf81d1371058af52812bc01aaa2cd955b842d",
+    "touzi": "3178a6146cda88bb251d5b483e268a3bf76d64eaad4399ef4a2f08eb59c76bf0",
+    "tuzhu": "827095b45dcf3520e18f78cb81bcaa6529efc39e4675f897776aacf5604b93f3",
+    "xiahouyuan": "270185843d878455cc128e14b8f7043d93bda76c9f5fa8400c974a97a75d7170",
+    "xigua": "d3ce73e7fc7eb431a6a52fd80d8eb4f639c9c1d1e7cac302205124e94e421f85",
+    "zhangfeii": "cd55f1378af13549fc4a6df15719cc53f8f868247706215a286602891c4d7611",
+    "zhenji": "75e67baa34093b038137a6f270fe943f899fcef5eaae6c85d3a36014ffdb7541",
+    "zhentan007": "f123c1682aeb0722ebf126bd0f76604d807f512c8ab3ba9a7c9fba509290ee1b",
+    "zhihuihuapen": "eda5a7e8aec7bc1d310cf15bfed752e97aa512c96d0f5021200b7275527a3f3f",
+    "zhoutai": "1c77302b6797b041ef4eb635da8bfaa392e2239f36fc80d60e3168b68df315a9",
+    "zhugeliang": "5f7ca5e0fedeed10ec7f82257ba7eafcbc083522e7cc67658287f3a273deb74b"
+  },
+  "protectedViews": {
+    "10022": [
+      {
+        "id": "10022",
+        "src": "canvas/mall/assets/wear/custom/10022/s.png",
+        "width": 62,
+        "top": -14,
+        "left": -4.5,
+        "mirror": false,
+        "showFoot": true,
+        "showBody": true,
+        "paddingBottom": 0,
+        "scale": 1,
+        "height": 62.53448275862069,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10022",
+        "src": "canvas/mall/assets/wear/custom/10022/se.png",
+        "width": 64,
+        "top": -17,
+        "left": -11,
+        "mirror": true,
+        "showFoot": true,
+        "showBody": true,
+        "paddingBottom": 0,
+        "scale": 1,
+        "height": 68.19373219373219,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10022",
+        "src": "canvas/mall/assets/wear/custom/10022/e.png",
+        "width": 58,
+        "top": -22,
+        "left": -10,
+        "mirror": true,
+        "showFoot": true,
+        "showBody": true,
+        "paddingBottom": 0,
+        "scale": 1,
+        "height": 68.8135593220339,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10022",
+        "src": "canvas/mall/assets/wear/custom/10022/ne.png",
+        "width": 48,
+        "top": -18,
+        "left": 1.4,
+        "mirror": true,
+        "showFoot": true,
+        "showBody": true,
+        "paddingBottom": 0,
+        "scale": 1,
+        "height": 54.337078651685395,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "rear-hood"
+      },
+      {
+        "id": "10022",
+        "src": "canvas/mall/assets/wear/custom/10022/n.png",
+        "width": 42,
+        "top": -11,
+        "left": 5.675,
+        "mirror": false,
+        "showFoot": true,
+        "showBody": true,
+        "paddingBottom": 0,
+        "scale": 1,
+        "height": 42.9051724137931,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "rear-hood"
+      },
+      {
+        "id": "10022",
+        "src": "canvas/mall/assets/wear/custom/10022/nw.png",
+        "width": 48,
+        "top": -18,
+        "left": 2.3,
+        "mirror": false,
+        "showFoot": true,
+        "showBody": true,
+        "paddingBottom": 0,
+        "scale": 1,
+        "height": 54.337078651685395,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "rear-hood"
+      },
+      {
+        "id": "10022",
+        "src": "canvas/mall/assets/wear/custom/10022/w.png",
+        "width": 58,
+        "top": -22,
+        "left": -1,
+        "mirror": false,
+        "showFoot": true,
+        "showBody": true,
+        "paddingBottom": 0,
+        "scale": 1,
+        "height": 68.8135593220339,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10022",
+        "src": "canvas/mall/assets/wear/custom/10022/sw.png",
+        "width": 64,
+        "top": -17,
+        "left": -2,
+        "mirror": false,
+        "showFoot": true,
+        "showBody": true,
+        "paddingBottom": 0,
+        "scale": 1,
+        "height": 68.19373219373219,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      }
+    ],
+    "10050": [
+      {
+        "id": "10050",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "assets/wear/10050.png",
+        "local": true,
+        "width": 88,
+        "top": -32,
+        "left": -17.575,
+        "height": 76.66440677966102,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10050",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "assets/wear/10050.png",
+        "local": true,
+        "width": 88,
+        "top": -32,
+        "left": -18.629,
+        "height": 76.66440677966102,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10050",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "assets/wear/10050.png",
+        "local": true,
+        "width": 88,
+        "top": -32,
+        "left": -17.032,
+        "height": 76.66440677966102,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10050",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "assets/wear/10050.png",
+        "local": true,
+        "width": 88,
+        "top": -32,
+        "left": -18.608,
+        "height": 76.66440677966102,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10050",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "assets/wear/10050.png",
+        "local": true,
+        "width": 88,
+        "top": -32,
+        "left": -17.325,
+        "height": 76.66440677966102,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10050",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "assets/wear/10050.png",
+        "local": true,
+        "width": 88,
+        "top": -32,
+        "left": -17.701,
+        "height": 76.66440677966102,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10050",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "assets/wear/10050.png",
+        "local": true,
+        "width": 88,
+        "top": -32,
+        "left": -17.425,
+        "height": 76.66440677966102,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10050",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "assets/wear/10050.png",
+        "local": true,
+        "width": 88,
+        "top": -32,
+        "left": -18.866,
+        "height": 76.66440677966102,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      }
+    ],
+    "10118": [
+      {
+        "id": "10118",
+        "paddingBottom": 0,
+        "src": "assets/wear/community/10118-v1.png",
+        "width": 100,
+        "top": -36,
+        "left": -23.6,
+        "mirror": false,
+        "showBody": true,
+        "showFoot": true,
+        "scale": 1,
+        "height": 91.38719512195121,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10118",
+        "paddingBottom": 0,
+        "src": "assets/wear/community/directions/10118/se-v1.png",
+        "width": 100,
+        "top": -36,
+        "left": -30,
+        "mirror": false,
+        "showBody": true,
+        "showFoot": true,
+        "scale": 1,
+        "height": 91.38719512195121,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10118",
+        "paddingBottom": 0,
+        "src": "assets/wear/community/directions/10118/e-v1.png",
+        "width": 96,
+        "top": -33,
+        "left": -22,
+        "mirror": false,
+        "showBody": true,
+        "showFoot": true,
+        "scale": 1,
+        "height": 87.73170731707316,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10118",
+        "paddingBottom": 0,
+        "src": "assets/wear/community/directions/10118/ne-v1.png",
+        "width": 72,
+        "top": -25,
+        "left": -10.526,
+        "mirror": false,
+        "showBody": true,
+        "showFoot": true,
+        "scale": 1,
+        "height": 65.79878048780488,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "rear-hood"
+      },
+      {
+        "id": "10118",
+        "paddingBottom": 0,
+        "src": "assets/wear/community/directions/10118/n-v1.png",
+        "width": 56,
+        "top": -17,
+        "left": -1.261,
+        "mirror": false,
+        "showBody": true,
+        "showFoot": true,
+        "scale": 1,
+        "height": 51.17682926829268,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "rear-hood"
+      },
+      {
+        "id": "10118",
+        "paddingBottom": 0,
+        "src": "assets/wear/community/directions/10118/nw-v1.png",
+        "width": 72,
+        "top": -24,
+        "left": -11.595,
+        "mirror": false,
+        "showBody": true,
+        "showFoot": true,
+        "scale": 1,
+        "height": 65.79878048780488,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "rear-hood"
+      },
+      {
+        "id": "10118",
+        "paddingBottom": 0,
+        "src": "assets/wear/community/directions/10118/w-v1.png",
+        "width": 96,
+        "top": -34.5,
+        "left": -30,
+        "mirror": false,
+        "showBody": true,
+        "showFoot": true,
+        "scale": 1,
+        "height": 87.73170731707316,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      },
+      {
+        "id": "10118",
+        "paddingBottom": 0,
+        "src": "assets/wear/community/directions/10118/sw-v1.png",
+        "width": 100,
+        "top": -37.8,
+        "left": -22,
+        "mirror": false,
+        "showBody": true,
+        "showFoot": true,
+        "scale": 1,
+        "height": 91.38719512195121,
+        "seatFit": true,
+        "seatModel": "contour-three-point-v2",
+        "seatStrategy": "face-window"
+      }
+    ],
+    "10318": [
+      {
+        "id": "10318",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "wear/10318.png",
+        "local": true,
+        "width": 74,
+        "top": -32,
+        "left": -13
+      },
+      {
+        "id": "10318",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "wear/10318.png",
+        "local": true,
+        "width": 74,
+        "top": -32,
+        "left": -13
+      },
+      {
+        "id": "10318",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "wear/10318.png",
+        "local": true,
+        "width": 74,
+        "top": -32,
+        "left": -13
+      },
+      {
+        "id": "10318",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "wear/10318.png",
+        "local": true,
+        "width": 74,
+        "top": -32,
+        "left": -13
+      },
+      {
+        "id": "10318",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "wear/10318.png",
+        "local": true,
+        "width": 74,
+        "top": -32,
+        "left": -13
+      },
+      {
+        "id": "10318",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "wear/10318.png",
+        "local": true,
+        "width": 74,
+        "top": -32,
+        "left": -13
+      },
+      {
+        "id": "10318",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "wear/10318.png",
+        "local": true,
+        "width": 74,
+        "top": -32,
+        "left": -13
+      },
+      {
+        "id": "10318",
+        "showFoot": true,
+        "showBody": true,
+        "scale": 1,
+        "paddingBottom": 0,
+        "src": "wear/10318.png",
+        "local": true,
+        "width": 74,
+        "top": -32,
+        "left": -13
+      }
+    ]
+  },
+  "reconstructedDirectionsHash": "aaf0ae8e3c3b66bfc635c3df162fbfb9546c1aa19bc9392fda63e529dd428d14",
+  "resources": [
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10084/e.png",
+      "sha256": "2aa22d6d7ec4c1281fdb67a3a22a210e6bf2c9990d7d25d2d4d85b1905e91a16",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10084/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10084/ne.png",
+      "sha256": "b4e0eb06397b5357b91d0df42648059ef5e8e04d1065eb89048eae061b5b5fda",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10084/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10084/s.png",
+      "sha256": "6d17bea9c427ff1d32207bfb4ce109592d0ade5489496f60edbb9461dd7f03ff",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10084/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10084/se.png",
+      "sha256": "70bcd90ecb392d3517bfe7ef18a649c2ce7c438a861c7463066c32aa9972c2f1",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10084/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10084/n.png",
+      "sha256": "a95c5ca495a6ca154c2dbf05279ccf48543ca2c61992b543148963438b48c7fc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10084/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10084/w.png",
+      "sha256": "2aa22d6d7ec4c1281fdb67a3a22a210e6bf2c9990d7d25d2d4d85b1905e91a16",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10084/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10084/nw.png",
+      "sha256": "b4e0eb06397b5357b91d0df42648059ef5e8e04d1065eb89048eae061b5b5fda",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10084/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10084/sw.png",
+      "sha256": "70bcd90ecb392d3517bfe7ef18a649c2ce7c438a861c7463066c32aa9972c2f1",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10084/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10318/s.png",
+      "sha256": "f29a572647694705abfbd3971814ddeceedbe1f52ac6fb38ea073cd6e5f1f0cc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10318/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10318/se.png",
+      "sha256": "f29a572647694705abfbd3971814ddeceedbe1f52ac6fb38ea073cd6e5f1f0cc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10318/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10318/e.png",
+      "sha256": "f29a572647694705abfbd3971814ddeceedbe1f52ac6fb38ea073cd6e5f1f0cc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10318/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10318/n.png",
+      "sha256": "f29a572647694705abfbd3971814ddeceedbe1f52ac6fb38ea073cd6e5f1f0cc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10318/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10318/ne.png",
+      "sha256": "f29a572647694705abfbd3971814ddeceedbe1f52ac6fb38ea073cd6e5f1f0cc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10318/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10318/nw.png",
+      "sha256": "f29a572647694705abfbd3971814ddeceedbe1f52ac6fb38ea073cd6e5f1f0cc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10318/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10318/w.png",
+      "sha256": "f29a572647694705abfbd3971814ddeceedbe1f52ac6fb38ea073cd6e5f1f0cc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10318/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/aomamabanma/se.png",
+      "sha256": "96003ca40fba0595b0feb505d823a4b04b5d79e25b1b2ff102fdb9cf42fad937",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/aomamabanma/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/aomamabanma/e.png",
+      "sha256": "96003ca40fba0595b0feb505d823a4b04b5d79e25b1b2ff102fdb9cf42fad937",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/aomamabanma/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/10318/sw.png",
+      "sha256": "f29a572647694705abfbd3971814ddeceedbe1f52ac6fb38ea073cd6e5f1f0cc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/10318/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/aomamabanma/ne.png",
+      "sha256": "96003ca40fba0595b0feb505d823a4b04b5d79e25b1b2ff102fdb9cf42fad937",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/aomamabanma/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/aomamabanma/s.png",
+      "sha256": "96003ca40fba0595b0feb505d823a4b04b5d79e25b1b2ff102fdb9cf42fad937",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/aomamabanma/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/aomamabanma/n.png",
+      "sha256": "96003ca40fba0595b0feb505d823a4b04b5d79e25b1b2ff102fdb9cf42fad937",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/aomamabanma/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/aomamabanma/i.png",
+      "sha256": "96003ca40fba0595b0feb505d823a4b04b5d79e25b1b2ff102fdb9cf42fad937",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/aomamabanma/i.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/aomamabanma/w.png",
+      "sha256": "96003ca40fba0595b0feb505d823a4b04b5d79e25b1b2ff102fdb9cf42fad937",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/aomamabanma/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/aomamabanma/nw.png",
+      "sha256": "96003ca40fba0595b0feb505d823a4b04b5d79e25b1b2ff102fdb9cf42fad937",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/aomamabanma/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/baozi/s.png",
+      "sha256": "abb81119105bd3978ba687fa21140e8d55452b15c1d072cc049ef664cc7bbffc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/baozi/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/baozi/se.png",
+      "sha256": "abb81119105bd3978ba687fa21140e8d55452b15c1d072cc049ef664cc7bbffc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/baozi/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/baozi/e.png",
+      "sha256": "abb81119105bd3978ba687fa21140e8d55452b15c1d072cc049ef664cc7bbffc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/baozi/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/baozi/ne.png",
+      "sha256": "abb81119105bd3978ba687fa21140e8d55452b15c1d072cc049ef664cc7bbffc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/baozi/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/baozi/n.png",
+      "sha256": "abb81119105bd3978ba687fa21140e8d55452b15c1d072cc049ef664cc7bbffc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/baozi/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/baozi/nw.png",
+      "sha256": "abb81119105bd3978ba687fa21140e8d55452b15c1d072cc049ef664cc7bbffc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/baozi/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/baozi/w.png",
+      "sha256": "abb81119105bd3978ba687fa21140e8d55452b15c1d072cc049ef664cc7bbffc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/baozi/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/aomamabanma/sw.png",
+      "sha256": "96003ca40fba0595b0feb505d823a4b04b5d79e25b1b2ff102fdb9cf42fad937",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/aomamabanma/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/baozi/sw.png",
+      "sha256": "abb81119105bd3978ba687fa21140e8d55452b15c1d072cc049ef664cc7bbffc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/baozi/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/beegift/s.png",
+      "sha256": "fa4afd2f5615054ab4bbe7524817b507aa4e0442b7baf483fc462afa5e71dcad",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/beegift/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/beegift/se.png",
+      "sha256": "6959149cf54cc1f47f780bd63be5bcf3ad96ac62a9dded165ccdbaf1acbbca20",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/beegift/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/beegift/e.png",
+      "sha256": "ec94212c77d47d9928ab6e46ccdfecdbc890f116769ccb5649d15fc4add766f2",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/beegift/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/beegift/n.png",
+      "sha256": "ac2de0ab9de45c0823b97a43215d278097063c001c9e924c918b3392a40cdabb",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/beegift/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/beegift/ne.png",
+      "sha256": "aa840cf8743ff3abc277a5f0ee25b96ad37f1b59a3ce19d313f91ea061c00da0",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/beegift/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/beegift/nw.png",
+      "sha256": "6a1fd7d202c473ea643c103fd88212625e234e8ba05ba4f3ebbb9b5e68aa5c11",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/beegift/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/beegift/sw.png",
+      "sha256": "663c3f67de3eaa54d3fe7e3d1f67936b5e1e8fc0130061a4b6aa1c60265d628a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/beegift/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/beegift/i.png",
+      "sha256": "2b69b2ae1051fd254eb8f6f4be76d15aaca1eb794e803cbb8c1799214ea83e4a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/beegift/i.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/beegift/w.png",
+      "sha256": "e4346a7c2a2f10836e65dce07e5a6ab77cfe1b6c87ce3960921bc60a6f55e446",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/beegift/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/blackmj/s.png",
+      "sha256": "e48f9ed0800015dbe74a0ec940e28c5faea3d90c0c354278a71c868de0093729",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/blackmj/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/blackmj/se.png",
+      "sha256": "ebf86d00a6b50459020860aab9eb8b12774141b3719d7583f4350d8f80b4cc26",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/blackmj/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/blackmj/e.png",
+      "sha256": "21bfc56b4014c7f9cc6b9abb87fd0382ff2a5b5b9c768427fc5c1e7e2e791d9e",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/blackmj/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/blackmj/ne.png",
+      "sha256": "8078211a163a8b994d6422acd6830bc97894eed9d861890a87e293c7c35750a0",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/blackmj/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/blackmj/n.png",
+      "sha256": "c435e7494940e6c5c0dfe071fc912ecec88d4b756cab60f80587fc18fb6af5a2",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/blackmj/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/blackmj/nw.png",
+      "sha256": "8078211a163a8b994d6422acd6830bc97894eed9d861890a87e293c7c35750a0",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/blackmj/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/blackmj/w.png",
+      "sha256": "21bfc56b4014c7f9cc6b9abb87fd0382ff2a5b5b9c768427fc5c1e7e2e791d9e",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/blackmj/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/blackmj/sw.png",
+      "sha256": "ebf86d00a6b50459020860aab9eb8b12774141b3719d7583f4350d8f80b4cc26",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/blackmj/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/bohemao/s.png",
+      "sha256": "762b86f0e8c7f879cf9a2131c7ab10df6cfa2760a0a1edcbe0f26af541d373c7",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/bohemao/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/bohemao/e.png",
+      "sha256": "702a31c5d87a58b1b181a634b0264b18be8a6cebc972b9fa44ef48ae409adcb2",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/bohemao/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/bohemao/se.png",
+      "sha256": "da0448ebd99452cd770e75e85cf62a58fdd424951c47fc586600edea933efd79",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/bohemao/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/bohemao/ne.png",
+      "sha256": "ae3ec846bbfc87c55812095727b6b30f3aa4eb08aad316fe55da4d9ad899fb73",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/bohemao/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/bohemao/n.png",
+      "sha256": "878444a5dc2c6a0d9589e86617d42afae4e6a702cdcfe0071a3688c35c181e4a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/bohemao/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/bohemao/nw.png",
+      "sha256": "ae3ec846bbfc87c55812095727b6b30f3aa4eb08aad316fe55da4d9ad899fb73",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/bohemao/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/bohemao/w.png",
+      "sha256": "702a31c5d87a58b1b181a634b0264b18be8a6cebc972b9fa44ef48ae409adcb2",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/bohemao/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/bohemao/sw.png",
+      "sha256": "da0448ebd99452cd770e75e85cf62a58fdd424951c47fc586600edea933efd79",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/bohemao/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/bohemao/i.png",
+      "sha256": "9919ab319b486588ba428a1e9e92d135922ea9cd9d2febf57a29e523fe7c5952",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/bohemao/i.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/caomei/se.png",
+      "sha256": "31d4ec22da5ee3582ee376e4a954c61d6bcec26e6027c6d8f98be3dc7926dc1d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/caomei/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/caomei/s.png",
+      "sha256": "cde3ddb57cde43a2274e61a52657e37caa27029a9adc1ebc3ecb9d4ad7e1aa7f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/caomei/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/caomei/e.png",
+      "sha256": "5bc514495d24ade1feef09531d07d96b8b2aff8205ce720d1d873fb04a0466d3",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/caomei/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/caomei/ne.png",
+      "sha256": "cc1ffa33ce46d6fb6e0dad36241824840c90310bbbf71ee2b39d4f7eead07279",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/caomei/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/caomei/nw.png",
+      "sha256": "02f05229da4d691a2b9fbd950c8b697de538454979429f2b02da4b5c24918739",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/caomei/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/caomei/n.png",
+      "sha256": "f7d124cd7519602231ca9fee8ac0d2c86167260fa1fb46d3b5421a5a63e7189d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/caomei/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/caomei/sw.png",
+      "sha256": "0e0294b1fd048de06c88c82af298de2f7b6222b1993d00591f0448dd1411d589",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/caomei/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpkj/s.png",
+      "sha256": "e0b38d9484d28007a287ae935be1debe25fc053aaedf5f781307ce65d7700bc3",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpkj/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/caomei/w.png",
+      "sha256": "d08103ce5400d31a03e4f85dcb6306d65f755a009403cf863f00f4c51e5179bc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/caomei/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/caomei/i.png",
+      "sha256": "c095298964a414bd22652a5572e54912b93f8a3b363662692ba45f390c46f31d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/caomei/i.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpkj/se.png",
+      "sha256": "db8096c65470883e7231f223a3422c6e95b6b84ea29f8cb5de7daea76048deed",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpkj/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpkj/e.png",
+      "sha256": "931e625699949d0d83ea06c5c0e411cd485c2cd63b134dfe04310d7571c275dc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpkj/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpkj/n.png",
+      "sha256": "d95fff3aef0f82238f1ca1424dd91d5671c563a9cc80be2335e00cb3b4e3a9ff",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpkj/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpkj/nw.png",
+      "sha256": "5d7699e7e298c697c419ba899cb13afadb390c99c78325050e363c68224a0af5",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpkj/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpkj/ne.png",
+      "sha256": "ea02dc327ae2d1f1553f23a257f3cc1b3717f2066b55fce3a977d21cfacccd9a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpkj/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpkj/sw.png",
+      "sha256": "db8096c65470883e7231f223a3422c6e95b6b84ea29f8cb5de7daea76048deed",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpkj/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpky/s.png",
+      "sha256": "56e4b81f4f8e34f040507683ef3d62419ea34faeba2e5ec4c7e4e553c2f40d73",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpky/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpkj/w.png",
+      "sha256": "580c93cf0daff0c2c65a3dde31b56b4e3624b344defe4dc387d68f211c881056",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpkj/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpky/se.png",
+      "sha256": "7536a0caecd9dfb62d51204cd9c29f27f3451b2bc77069c7a0eba7c11853320b",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpky/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpky/n.png",
+      "sha256": "74bea0f09e06049b6689a465702d1615e43dee6b6ac4466111923f57d61ab847",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpky/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpky/e.png",
+      "sha256": "b7c5c8f82d66536fb9cf5326082ddffc3fb5467b3efcd66721faec28a1444deb",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpky/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpky/ne.png",
+      "sha256": "32918ad1ec28dc4760e7c7d9067d36a369fde43133c924305fb60e1ed25f4c53",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpky/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpky/sw.png",
+      "sha256": "e9f44bac4d3c363fbb00c2ca0d583dd54d462585ef216e8fb1ad81f63008fe83",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpky/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpky/w.png",
+      "sha256": "172336b26f580660994e9c2c8b26a66b01cc6cd32be517e85c9a17a9bd0b1583",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpky/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/cpky/nw.png",
+      "sha256": "4bbc4f4c1ef16c35cf0421bcccb93259b332a89227a1598b73cd03ada4da9b28",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/cpky/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/diaochan/s.png",
+      "sha256": "de0e162051cc16d2b6d70a3dfae154d6b00753e508f998d1c8c666c7231bf498",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/diaochan/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/diaochan/e.png",
+      "sha256": "deed448c995b6587b206e8dd625f15255463b5b99cc265edc2d18182d6a57b66",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/diaochan/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/diaochan/se.png",
+      "sha256": "ceddbc5d888935fca675ba03179707edde7f83e57dfe3e77e2e6d64bb8a13dca",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/diaochan/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/diaochan/n.png",
+      "sha256": "345621d3d1af7e1986c8dc9bbc2aacd5f7620f909c212febf13da18623d90228",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/diaochan/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/diaochan/ne.png",
+      "sha256": "c6d6480a1d48f3a905ef82cb87fa82692ce31cb1f09583c35d89d4ddef4323c8",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/diaochan/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/diaochan/w.png",
+      "sha256": "b195036a8152432c5758a5828cd136a1413e6550b0fe07f395bf06aae53dfb8d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/diaochan/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/diaochan/sw.png",
+      "sha256": "a45a60670ea5a65a81b8fe0eeb732c35795f7b23a2ff94c36c9d3ba0138a8442",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/diaochan/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/diaochan/nw.png",
+      "sha256": "9e58d3d81a2d80f1fbb034fc80c8ed3a14a556c08bffbd6b1ba1a9b7d76fb34f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/diaochan/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/falalabaozi/se.png",
+      "sha256": "01d24fbe89f468d0f34d6d78bd1f9bb008c6db5930086bdd7c577c0ce4996a02",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/falalabaozi/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/falalabaozi/e.png",
+      "sha256": "01d24fbe89f468d0f34d6d78bd1f9bb008c6db5930086bdd7c577c0ce4996a02",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/falalabaozi/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/falalabaozi/ne.png",
+      "sha256": "01d24fbe89f468d0f34d6d78bd1f9bb008c6db5930086bdd7c577c0ce4996a02",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/falalabaozi/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/falalabaozi/s.png",
+      "sha256": "01d24fbe89f468d0f34d6d78bd1f9bb008c6db5930086bdd7c577c0ce4996a02",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/falalabaozi/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/falalabaozi/n.png",
+      "sha256": "01d24fbe89f468d0f34d6d78bd1f9bb008c6db5930086bdd7c577c0ce4996a02",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/falalabaozi/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/falalabaozi/nw.png",
+      "sha256": "01d24fbe89f468d0f34d6d78bd1f9bb008c6db5930086bdd7c577c0ce4996a02",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/falalabaozi/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/falalabaozi/w.png",
+      "sha256": "01d24fbe89f468d0f34d6d78bd1f9bb008c6db5930086bdd7c577c0ce4996a02",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/falalabaozi/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/falalabaozi/i.png",
+      "sha256": "01d24fbe89f468d0f34d6d78bd1f9bb008c6db5930086bdd7c577c0ce4996a02",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/falalabaozi/i.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/happy_game/s.png",
+      "sha256": "d260710cb5aab63fa845e8a73f13ffa75388e54b7a4ceb756923b1c2643b51d1",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/happy_game/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/falalabaozi/sw.png",
+      "sha256": "01d24fbe89f468d0f34d6d78bd1f9bb008c6db5930086bdd7c577c0ce4996a02",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/falalabaozi/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/happy_game/se.png",
+      "sha256": "5390d335315d9dbf72342031447ac4fe43f09d03a6e59d1875e81df21b3444de",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/happy_game/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/happy_game/e.png",
+      "sha256": "01ba102155124cf9b6eba171bf90f0f528c02ba6b693b2d683879914cc2fd92b",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/happy_game/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/happy_game/ne.png",
+      "sha256": "bb2cad7bc7412dea5737f9cea2e1a08a4a0c0c303729d4910ecb578c9fc26ca4",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/happy_game/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/happy_game/n.png",
+      "sha256": "a6183ace0bb02a00b155a2ce445918db9674992fe805fd074272887f4c571d2e",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/happy_game/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/happy_game/nw.png",
+      "sha256": "a7af16a48a4a52d7d22d68cd4be56a96d3ef8b420135ae367144e068ef20e26b",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/happy_game/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/happy_game/w.png",
+      "sha256": "729c7a74e67d8fecdc8b53af39bcdf60952a96a55e04d66bae17a75c81192f01",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/happy_game/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/happy_game/sw.png",
+      "sha256": "abf6ff90219dfaef49506434db03d84dab7f3def0fd9d1518d5a95050fdb0af7",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/happy_game/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/konglong/s.png",
+      "sha256": "87d3ee5748e0777b2d8146fc4cf72fa8797649a522e1facd204fb740fdb5e41f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/konglong/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/konglong/se.png",
+      "sha256": "87d3ee5748e0777b2d8146fc4cf72fa8797649a522e1facd204fb740fdb5e41f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/konglong/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/konglong/e.png",
+      "sha256": "87d3ee5748e0777b2d8146fc4cf72fa8797649a522e1facd204fb740fdb5e41f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/konglong/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/konglong/ne.png",
+      "sha256": "87d3ee5748e0777b2d8146fc4cf72fa8797649a522e1facd204fb740fdb5e41f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/konglong/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/konglong/n.png",
+      "sha256": "87d3ee5748e0777b2d8146fc4cf72fa8797649a522e1facd204fb740fdb5e41f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/konglong/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/konglong/nw.png",
+      "sha256": "87d3ee5748e0777b2d8146fc4cf72fa8797649a522e1facd204fb740fdb5e41f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/konglong/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/konglong/w.png",
+      "sha256": "87d3ee5748e0777b2d8146fc4cf72fa8797649a522e1facd204fb740fdb5e41f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/konglong/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/konglong/sw.png",
+      "sha256": "87d3ee5748e0777b2d8146fc4cf72fa8797649a522e1facd204fb740fdb5e41f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/konglong/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/kucha/s.png",
+      "sha256": "79267154b85be321d3a4fb76d58caac6c37578ae3896a208ee544320a75bf40d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/kucha/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/kucha/se.png",
+      "sha256": "4ba41aebb16380325bb5f95290dd8a33312ae36e2e3d1d98b2b44471e215b743",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/kucha/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/kucha/ne.png",
+      "sha256": "2e67d595e104f54230c28cccbda91c9221f014d45ba3418747974d276591f9fb",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/kucha/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/kucha/e.png",
+      "sha256": "0dee23600d1664b6f601e70e2024288b330fc3dbc628188dad5c646fd1334afa",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/kucha/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/kucha/n.png",
+      "sha256": "938053ae05c6733427169f30fd9aeee54ac770702314a9ece14c025d2d7e8f18",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/kucha/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/kucha/nw.png",
+      "sha256": "e0669321019f52a8b6d3df50736d0b1c06165e46d8ae11b7e5a04172e8cd9027",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/kucha/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/kucha/w.png",
+      "sha256": "92f655fd6fc890293d0bc6b3762bccd20773082da44c13bdbb57b19bc38f119c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/kucha/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/kucha/sw.png",
+      "sha256": "202c437bb2a88e3a741968d07de4983991321d8193d851515b25a70ce404ba56",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/kucha/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/liubei/s.png",
+      "sha256": "7e6d89369d38a8a57311e00533d93809ec20fa5b1d4267a3bf542846a7d72060",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/liubei/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/liubei/se.png",
+      "sha256": "793834510096f7b028d3d90174b9e974f885749ea5e30bcde22cd1ef2f221eee",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/liubei/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/liubei/ne.png",
+      "sha256": "44dae1145cfd4541a47f6f6c5c931e77225fd27e9ba64b23edaee387c75a4f68",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/liubei/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/liubei/e.png",
+      "sha256": "ac9054bb119e746ca132d75b21045a3be03feaeef624c557ce9cb3ae3876b8e9",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/liubei/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/liubei/nw.png",
+      "sha256": "44dae1145cfd4541a47f6f6c5c931e77225fd27e9ba64b23edaee387c75a4f68",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/liubei/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/liubei/n.png",
+      "sha256": "7bf533d8287047db52b0a14cf44e9ebb02c30ddc4e096922f23ee7b2c9d92d7a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/liubei/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/liubei/w.png",
+      "sha256": "35b3df66e57b3ecc043355d012c7c24f8acf3c2e66be9279056a9cda4ce4eb6f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/liubei/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/liubei/sw.png",
+      "sha256": "f6a5101942d8b3708b82dfc05eb947c023c4e0e39bacef916e431a815fce3552",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/liubei/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/meiying_b/s.png",
+      "sha256": "2ed6c348bc7f0ea6a373efd413410eb0a44fb15fb98366882988efd491933808",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/meiying_b/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/meiying_b/se.png",
+      "sha256": "d449f7ef4286f49b382bfa54e038cb2582aca7ae67eaa9d7c43d95b77c1017ea",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/meiying_b/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/meiying_b/e.png",
+      "sha256": "83ee70a23c3fee16c3e2b7c8a3c1fd4c85ee7def14ce2646e450087825291ba8",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/meiying_b/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/meiying_b/ne.png",
+      "sha256": "9dc71ca547931d1c36f1af58c38937450e76e2d20b57c1b10b2da006a47a3e6d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/meiying_b/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/meiying_b/n.png",
+      "sha256": "9dc71ca547931d1c36f1af58c38937450e76e2d20b57c1b10b2da006a47a3e6d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/meiying_b/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/meiying_b/nw.png",
+      "sha256": "067e2d0df5666987855f7c25701fa3e5a3259ca09647181eb27e56dcb8e8a9bb",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/meiying_b/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/meiying_b/w.png",
+      "sha256": "b0955b173dfec07175343b2a78ad3aa76686b07d1e3aa942c346e1e4afc04917",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/meiying_b/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/meiying_b/sw.png",
+      "sha256": "000d5b6fca5b01b0a1b62326b9f4a7af497f540a2ad68ae2d16b22b4ce2b8841",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/meiying_b/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/MJ/s.png",
+      "sha256": "373d1aa6b2a469d6ff37678dca5efe752ec6f64eeb54c442930a98ed8bf4f429",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/MJ/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/MJ/se.png",
+      "sha256": "74ce32c08257e75797abc1d8660c0af95ac553e2f56ef59907bcca5be75117f4",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/MJ/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/MJ/e.png",
+      "sha256": "401b037c515cae84ea16e8e8bf8057c7a2917fe2ec89863d97facb4bcf6ae05d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/MJ/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/MJ/ne.png",
+      "sha256": "aaf4f0cd53bbaeebc0486a4fa5ae8f9b126a018067bb7e667cb2ad5481671b29",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/MJ/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/MJ/n.png",
+      "sha256": "e8c82c148c3434fd02547f454d9b4c8b6f1e3a6dc86e30f13b9f830e3ad555ba",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/MJ/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/MJ/nw.png",
+      "sha256": "aaf4f0cd53bbaeebc0486a4fa5ae8f9b126a018067bb7e667cb2ad5481671b29",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/MJ/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/MJ/sw.png",
+      "sha256": "74ce32c08257e75797abc1d8660c0af95ac553e2f56ef59907bcca5be75117f4",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/MJ/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/MJ/w.png",
+      "sha256": "401b037c515cae84ea16e8e8bf8057c7a2917fe2ec89863d97facb4bcf6ae05d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/MJ/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaohu/s.png",
+      "sha256": "0044ba1a6bcbd9e0662ea42975ae5068dacbc85efd32ed92ba947986055eeb58",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaohu/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaohu/e.png",
+      "sha256": "0044ba1a6bcbd9e0662ea42975ae5068dacbc85efd32ed92ba947986055eeb58",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaohu/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaohu/ne.png",
+      "sha256": "0044ba1a6bcbd9e0662ea42975ae5068dacbc85efd32ed92ba947986055eeb58",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaohu/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaohu/se.png",
+      "sha256": "0044ba1a6bcbd9e0662ea42975ae5068dacbc85efd32ed92ba947986055eeb58",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaohu/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaohu/n.png",
+      "sha256": "0044ba1a6bcbd9e0662ea42975ae5068dacbc85efd32ed92ba947986055eeb58",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaohu/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaohu/nw.png",
+      "sha256": "0044ba1a6bcbd9e0662ea42975ae5068dacbc85efd32ed92ba947986055eeb58",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaohu/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaohu/w.png",
+      "sha256": "0044ba1a6bcbd9e0662ea42975ae5068dacbc85efd32ed92ba947986055eeb58",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaohu/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaohu/i.png",
+      "sha256": "0044ba1a6bcbd9e0662ea42975ae5068dacbc85efd32ed92ba947986055eeb58",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaohu/i.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaohu/sw.png",
+      "sha256": "0044ba1a6bcbd9e0662ea42975ae5068dacbc85efd32ed92ba947986055eeb58",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaohu/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaotun/s.png",
+      "sha256": "8ec1e76c14d14214b02721c5eda54ed6e2749d855c0424e4253e6a21b0d91a55",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaotun/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaotun/se.png",
+      "sha256": "2f42070d6128b7a93320fedc40f312e4268878082a206b20b8557623bf0ec5b3",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaotun/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaotun/e.png",
+      "sha256": "96f991772dcf25d49aa96ecca42019a4f0bcecdd59131bbbb087d729af3f859d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaotun/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaotun/ne.png",
+      "sha256": "e505e8c2b78463f038c87afa5d4778d91c77702006a88d54c4e55e3e0c1b57e0",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaotun/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaotun/n.png",
+      "sha256": "6da0aa7f9d561fa4c1dc5c683baf6258f3f18596ba5c148cf269591763ae6da1",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaotun/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaotun/nw.png",
+      "sha256": "b8cf24ce81f9102df235055866c5bb5969874ae26f0e8dafc1b1a63b0f342919",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaotun/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaotun/w.png",
+      "sha256": "9febcb4f8eb3d0e05614852801541ae3e23c1f111c418451eff050cd8d1c22f3",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaotun/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/paopaotun/sw.png",
+      "sha256": "e89bdd7bca5fe247b4dc5902ed4dbafe2fdf348b78785fc0b867de4e48ef2554",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/paopaotun/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/share/s.png",
+      "sha256": "81962ce5f2d1e27752374370521fc43a7cdaf51f5eda82f9a9dbc66c417d301c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/share/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/share/se.png",
+      "sha256": "ace8c0f2d4e4dea630aebdc0fdafe8b5500b45a6ec7c4bf75b1be74081ecf50f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/share/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/share/e.png",
+      "sha256": "a7ba4d75210bda9113bd1c729a6e9d2bb6c6b76de11ee9217019a1de4d6011dd",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/share/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/share/ne.png",
+      "sha256": "527e8a5066e0656d0d104a0c403929810a3bf6430981a96a75ac6d71cd42f27b",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/share/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/share/n.png",
+      "sha256": "af6c31e35821d1dd8839417f33ddbd8825d3b69535c84b4ad3c828936d664e20",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/share/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/share/nw.png",
+      "sha256": "c7536296b357dc04e37b758542e87eef7ec3abef59b2ba2f23668e63d64bbb3a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/share/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/share/w.png",
+      "sha256": "4785988f6438a4479d0dd6d1f91903f05d178d993e852df9a90fe3d819b6854b",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/share/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shituotuo/s.png",
+      "sha256": "97b5529a5858293241858b7938bd6aa77df8e897eaa5ce7259d0e7a84fe1cee7",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shituotuo/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shituotuo/e.png",
+      "sha256": "c2c6328aaaab816f717e8cf0ba5eed0f447d177c17b50b8bc508957964ccb013",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shituotuo/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/share/sw.png",
+      "sha256": "ace8c0f2d4e4dea630aebdc0fdafe8b5500b45a6ec7c4bf75b1be74081ecf50f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/share/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shituotuo/ne.png",
+      "sha256": "65d596941f5c12a390c3ac936390b9ebd88e688e855d71ea2e27e8184c3bca7c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shituotuo/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shituotuo/se.png",
+      "sha256": "d758538488121d228851836fcca039249e6b3d7d53eaaf19c2f0b6e89b867a2f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shituotuo/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shituotuo/n.png",
+      "sha256": "047b9b8fc39204e28abc5bb6bb2c15d9c701619c99effdb6a14bcc0a06e8ce5f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shituotuo/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shituotuo/w.png",
+      "sha256": "c2c6328aaaab816f717e8cf0ba5eed0f447d177c17b50b8bc508957964ccb013",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shituotuo/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shituotuo/sw.png",
+      "sha256": "d758538488121d228851836fcca039249e6b3d7d53eaaf19c2f0b6e89b867a2f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shituotuo/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shunv/s.png",
+      "sha256": "c0a1d600a908a065bd76c6b71ff6ddf22ea38abe13ffcd137b6ed2a32706661e",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shunv/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shunv/se.png",
+      "sha256": "5176079d953f60be6426a3c63a04f29311f2d01f5435591a9ebdf403ebf2a10a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shunv/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shunv/e.png",
+      "sha256": "eb637b794752c87eaace9d99a62ef238f0c18e9ea4169481055e724d726282bc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shunv/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shituotuo/nw.png",
+      "sha256": "65d596941f5c12a390c3ac936390b9ebd88e688e855d71ea2e27e8184c3bca7c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shituotuo/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shunv/ne.png",
+      "sha256": "1ebc456e03d8edbc18453873630fb469162a03ba7bd02c1b70d6eb0e268f8ae6",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shunv/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shunv/n.png",
+      "sha256": "b89370e6810fd802d4076c2f30a4ebd0a6df1baddcf818a05009398318ca94e8",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shunv/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shunv/nw.png",
+      "sha256": "1ebc456e03d8edbc18453873630fb469162a03ba7bd02c1b70d6eb0e268f8ae6",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shunv/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shunv/w.png",
+      "sha256": "f1c00bdc9dfe2527e0ea0a47822fe77e7530e408dcd210dc9a7967b2ab11cf5f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shunv/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/shunv/sw.png",
+      "sha256": "09ba5020ddd6202f15ee6939e95489a6cf654747a37e2f064dee5bd5cc962d70",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/shunv/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/simayi/s.png",
+      "sha256": "9716e57202bae4fb12b50fa1fa8d69dbcf421134ef0ea5374f8e28c2abf95733",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/simayi/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/simayi/se.png",
+      "sha256": "3d680e7f015a5cec1e3d0b80a07b8a2fb05effff9f3a5518c4e157fa292c6022",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/simayi/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/simayi/n.png",
+      "sha256": "51014e8cb44b65eb8221140a2b160ce577fff5b7d95304270d10eb8cf74b384b",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/simayi/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/simayi/ne.png",
+      "sha256": "e210f5e8c5a1c7ee9f52bbd6eec5439ce1978455325dfb4f88ac5ccd3e4461bb",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/simayi/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/simayi/e.png",
+      "sha256": "498b46102a813948e14e05ef1fde577b94e9f5abdbeb4dad683cb9e1796caf1d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/simayi/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/simayi/nw.png",
+      "sha256": "dd746f3a22a86383e2fb6b4f356f2ab26f3ed8705fe8bf573e7b4a573e0fc130",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/simayi/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/simayi/w.png",
+      "sha256": "8ae0b279154a04a5124afb2b942ac50d6d865db40f205b5ba731437abaa20f23",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/simayi/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/simayi/sw.png",
+      "sha256": "996b792551dff1f06e39e0ca9f596ef5f74db5e44f4d20404a688e80966bbc1f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/simayi/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/snail_hat/s.png",
+      "sha256": "fe125cdcf52641deff03a73696c310dd8d93f62eb46ab6d979d4d8817dfb997a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/snail_hat/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/snail_hat/e.png",
+      "sha256": "1230de545297da02340c2cc9b4925fa1c454a63ad5a3a1f7b4f4e0c89a11220d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/snail_hat/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/snail_hat/se.png",
+      "sha256": "6ba09bac2de19f34ff15bc5c7686a4b2112bc96181b9c9eca48e6759976e83e4",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/snail_hat/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/snail_hat/ne.png",
+      "sha256": "67495a152378fc5a18678018c017b7842c295d588f9c320d90e93ca5549fe5f0",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/snail_hat/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/snail_hat/n.png",
+      "sha256": "3a4b5fecbe011fbce4dcc4684f1c0b92bab59eba97af01c3cba1a700a49bef3d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/snail_hat/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/snail_hat/nw.png",
+      "sha256": "979da15d4424a4747ff99bab23eddd6b6854cfb479babb57274a1e484d5fdba5",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/snail_hat/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/snail_hat/w.png",
+      "sha256": "34cf359f26854a86c266d268e3c2a2f2410b882ff284ea9b27a3c291810e6e90",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/snail_hat/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/snail_hat/sw.png",
+      "sha256": "646570a786cc5513d7683bd59796f1a938a758e5afeda8597258c1403e62db5d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/snail_hat/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunbottle/s.png",
+      "sha256": "30acf69e27dd502a7cb3cd96f58a8a88c45d0569abfd68f03220c839a5c857c9",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunbottle/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunbottle/se.png",
+      "sha256": "b0da24dea6881030beeba822ed60b8e1578a28df681ad6a88936fec43d57a9fe",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunbottle/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunbottle/e.png",
+      "sha256": "897f7c2da3b9a9000f3fc63f46994d949a27068caac27cc39118263f1c55d179",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunbottle/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunbottle/ne.png",
+      "sha256": "24264741434e505c61750feba45427f0fe57b9ca493d21a3819034fdec60a895",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunbottle/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunbottle/n.png",
+      "sha256": "24264741434e505c61750feba45427f0fe57b9ca493d21a3819034fdec60a895",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunbottle/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunbottle/nw.png",
+      "sha256": "24264741434e505c61750feba45427f0fe57b9ca493d21a3819034fdec60a895",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunbottle/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunbottle/w.png",
+      "sha256": "897f7c2da3b9a9000f3fc63f46994d949a27068caac27cc39118263f1c55d179",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunbottle/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunbottle/sw.png",
+      "sha256": "b0da24dea6881030beeba822ed60b8e1578a28df681ad6a88936fec43d57a9fe",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunbottle/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunflower/s.png",
+      "sha256": "77f78003436f48849b64aab5de1a6dee8412bc62663488803e566d4c22ca6807",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunflower/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunflower/se.png",
+      "sha256": "735e91bde1f945d921382ab8c711b9b7f7b1d8cc487d44b61d60561aa2014986",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunflower/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunflower/ne.png",
+      "sha256": "344f2dad745300f83fdc6e52cbb9086262799d08dbfee7427e09022501db4a2d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunflower/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunflower/e.png",
+      "sha256": "70dd26af885aac30937dc444ba57c453c1f9dcac4d2aae6764adad1e53daca7c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunflower/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunflower/n.png",
+      "sha256": "7fc2703dd8dc28a02d2e5cf303bc4680af9ee96dd6e7d0f809363f4d643bf32b",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunflower/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunflower/nw.png",
+      "sha256": "e246cb22e2be4111fdae4833debaa38bb69b3b93c79412d8883c74dc10c1ce25",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunflower/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunflower/sw.png",
+      "sha256": "a36197acd28713b1417fd4e6c68a1148e2070d0ccbe12c7f849d491452e0f15c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunflower/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/sunflower/w.png",
+      "sha256": "a78e4c1ffee861286b21db8a90e57d6338dc9123504aed2a89493d1392d23b2d",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/sunflower/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tent/s.png",
+      "sha256": "c5a960519812ba9e948b2c0e70e00d02ca336da7d6344d1ed76903ba19b7f7f1",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tent/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tent/se.png",
+      "sha256": "111673a52abacd32fb4669c12d76dda30f28fc87af83901825c3bae31d351d48",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tent/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tent/ne.png",
+      "sha256": "8c97a9047eade6f2ed148f50f8783cdc0e21c727f69af370661d200937b05610",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tent/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tent/e.png",
+      "sha256": "9a71b7af9151028ae1a3cfd5aad4263a25ed68cd5f6c794b7d5bd931aa616db2",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tent/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tent/n.png",
+      "sha256": "a34265c84331cb4fd253aa2dcbdcf25c3ae978bfb76f284e9c930ae94477b7bc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tent/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tent/nw.png",
+      "sha256": "bb4c1c8d26a98e7da6f2006cab09d802aa2b9075792e4b91cf00de482fcc324c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tent/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tent/w.png",
+      "sha256": "6496f8d0a390233c5dc89a518bab65fefec1420b60aeca963093720e295c8ba1",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tent/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tent/sw.png",
+      "sha256": "111673a52abacd32fb4669c12d76dda30f28fc87af83901825c3bae31d351d48",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tent/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tieniuiniu/s.png",
+      "sha256": "1f6ba3594627b579f2c22bac46a6ef13af17b19695fe176f67e6aee4445ba6e8",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tieniuiniu/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tieniuiniu/se.png",
+      "sha256": "0b4a4fda43f2d3339959748b77f157c0856b91889dec6751631bf6df507f6c81",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tieniuiniu/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tieniuiniu/e.png",
+      "sha256": "0b4a4fda43f2d3339959748b77f157c0856b91889dec6751631bf6df507f6c81",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tieniuiniu/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tieniuiniu/ne.png",
+      "sha256": "0b4a4fda43f2d3339959748b77f157c0856b91889dec6751631bf6df507f6c81",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tieniuiniu/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tieniuiniu/nw.png",
+      "sha256": "0b4a4fda43f2d3339959748b77f157c0856b91889dec6751631bf6df507f6c81",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tieniuiniu/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tieniuiniu/w.png",
+      "sha256": "2b9b03b550e47516bdeddb1cfd0d8a2f1d66825b96f655d7a56bebf59ea884c2",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tieniuiniu/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tieniuiniu/sw.png",
+      "sha256": "0b4a4fda43f2d3339959748b77f157c0856b91889dec6751631bf6df507f6c81",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tieniuiniu/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tieniuiniu/n.png",
+      "sha256": "0b4a4fda43f2d3339959748b77f157c0856b91889dec6751631bf6df507f6c81",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tieniuiniu/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/touzi/se.png",
+      "sha256": "b9249f6c4475adefa01bf988770bb26652bf275df0eaee9b14351a11fdd00575",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/touzi/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/touzi/s.png",
+      "sha256": "08a3fc20074184992b54ef2acdca6993167df5c09afe37b1a6840e6bd3f2dbc2",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/touzi/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/touzi/e.png",
+      "sha256": "eaa80a1245ff85b5b93f9a65bae6bc2257b22906d08bb2cec20a5d8680975537",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/touzi/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tieniuiniu/i.png",
+      "sha256": "0b4a4fda43f2d3339959748b77f157c0856b91889dec6751631bf6df507f6c81",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tieniuiniu/i.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/touzi/ne.png",
+      "sha256": "77325c51116b4baec2a76ec995b05cbab998782b827830891ad2c13c7a5608f6",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/touzi/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/touzi/n.png",
+      "sha256": "8e2ee4676b98f83b1ecef01f94f959523eb4ab00fd1a37b0cc77c614208d9a32",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/touzi/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/touzi/w.png",
+      "sha256": "766c3ff95e786a17c387398e513de3206afbfd14f1683e6b38e35509ffa4cbec",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/touzi/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/touzi/nw.png",
+      "sha256": "7b56973ad624efde8c4c591cdb96dcd4bf8f2e116290cc2d5257a833753de4fc",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/touzi/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tuzhu/s.png",
+      "sha256": "2bd202cf71aab7cd19848a6b71dc1bec5bea6f51e2ee977889aca900a8dc8255",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tuzhu/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tuzhu/se.png",
+      "sha256": "2bd202cf71aab7cd19848a6b71dc1bec5bea6f51e2ee977889aca900a8dc8255",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tuzhu/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/touzi/sw.png",
+      "sha256": "452d3c99062b125396f0119e07f30a11e6982bf528645363bf51767a511942e0",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/touzi/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tuzhu/e.png",
+      "sha256": "2bd202cf71aab7cd19848a6b71dc1bec5bea6f51e2ee977889aca900a8dc8255",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tuzhu/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tuzhu/n.png",
+      "sha256": "2bd202cf71aab7cd19848a6b71dc1bec5bea6f51e2ee977889aca900a8dc8255",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tuzhu/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tuzhu/nw.png",
+      "sha256": "2bd202cf71aab7cd19848a6b71dc1bec5bea6f51e2ee977889aca900a8dc8255",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tuzhu/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tuzhu/ne.png",
+      "sha256": "2bd202cf71aab7cd19848a6b71dc1bec5bea6f51e2ee977889aca900a8dc8255",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tuzhu/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tuzhu/w.png",
+      "sha256": "2bd202cf71aab7cd19848a6b71dc1bec5bea6f51e2ee977889aca900a8dc8255",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tuzhu/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/tuzhu/sw.png",
+      "sha256": "2bd202cf71aab7cd19848a6b71dc1bec5bea6f51e2ee977889aca900a8dc8255",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/tuzhu/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xiahouyuan/s.png",
+      "sha256": "caafc548dbac3c32780f6d5124486e1959f1d3398c8b35aecf3a69e02bcca060",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xiahouyuan/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xiahouyuan/se.png",
+      "sha256": "24667e005198feb5bc21ce24ec3e488afcd8355fffa5a87aa67e6eae8d1f9910",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xiahouyuan/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xiahouyuan/e.png",
+      "sha256": "0471dff4bc88a43f49274faee38c398fb90c88ee83d93504f8ee1d912642ab11",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xiahouyuan/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xiahouyuan/ne.png",
+      "sha256": "d5bebcd071a3e9300838a3c4d0e8bf17a418b8db7d50c618bdd7575464e55dd1",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xiahouyuan/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xiahouyuan/nw.png",
+      "sha256": "76a5b7b9ac2df6eccbd8a7d1a23656223c1ddcb8dfaad274a795c2f5c8741439",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xiahouyuan/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xiahouyuan/w.png",
+      "sha256": "72c311d76ed3a53bcba4fdb978289c8796b3af3597a58e57aa186f87abd7873b",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xiahouyuan/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xiahouyuan/n.png",
+      "sha256": "052aa22f3d2031731e5ce974fa100661102d2221730df9d6c9b1a26a2d01a9c5",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xiahouyuan/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xiahouyuan/sw.png",
+      "sha256": "76a5b7b9ac2df6eccbd8a7d1a23656223c1ddcb8dfaad274a795c2f5c8741439",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xiahouyuan/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xigua/s.png",
+      "sha256": "519baf90b11ddd21b2efabdbd324533b96a8fdd5c698f49e732aeee9d4aef768",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xigua/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xigua/se.png",
+      "sha256": "ed0bdf253a897ebe609f479464cbff02aa36d0e808975634755528f52da0f4d1",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xigua/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xigua/e.png",
+      "sha256": "9ceed384686e89b319714da736374350b6d573518328934ae653419b2239b832",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xigua/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xigua/ne.png",
+      "sha256": "bea64a628fd7dcd47063cdc33819a75e9e57e1aafe482c9ceab7481df91b0d06",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xigua/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xigua/nw.png",
+      "sha256": "bea64a628fd7dcd47063cdc33819a75e9e57e1aafe482c9ceab7481df91b0d06",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xigua/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xigua/n.png",
+      "sha256": "b5257f44c60cf393d413514a34986c12fa8540d8a6e90dd09e082c377cf8c145",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xigua/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xigua/w.png",
+      "sha256": "9ceed384686e89b319714da736374350b6d573518328934ae653419b2239b832",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xigua/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhangfeii/se.png",
+      "sha256": "ad5f2e80739ca6a0d256fa4d2bc39141ad2dc4f5c79d0fef637eedd26e0f3373",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhangfeii/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/xigua/sw.png",
+      "sha256": "ed0bdf253a897ebe609f479464cbff02aa36d0e808975634755528f52da0f4d1",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/xigua/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhangfeii/e.png",
+      "sha256": "f0134c778274a5ce055903d3f3fac9b1afca9d10e2e98bc2329cb73253f04747",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhangfeii/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhangfeii/s.png",
+      "sha256": "0d005776789dd7619a8d4472979bbb8966e92b873bc949e6b8cd50e1482d3575",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhangfeii/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhangfeii/n.png",
+      "sha256": "9bd23483ff2946ec5b279fbf315560ba8ee31a75b699e67def8f2f31775546a6",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhangfeii/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhangfeii/ne.png",
+      "sha256": "ad5f2e80739ca6a0d256fa4d2bc39141ad2dc4f5c79d0fef637eedd26e0f3373",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhangfeii/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhangfeii/nw.png",
+      "sha256": "ad5f2e80739ca6a0d256fa4d2bc39141ad2dc4f5c79d0fef637eedd26e0f3373",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhangfeii/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhangfeii/w.png",
+      "sha256": "f0134c778274a5ce055903d3f3fac9b1afca9d10e2e98bc2329cb73253f04747",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhangfeii/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhangfeii/sw.png",
+      "sha256": "ad5f2e80739ca6a0d256fa4d2bc39141ad2dc4f5c79d0fef637eedd26e0f3373",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhangfeii/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhenji/se.png",
+      "sha256": "5e71fc18711790c52bf497a97069157bdb2c7c90c15a7ba4bc157c2213fd0993",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhenji/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhenji/s.png",
+      "sha256": "66b3079c12a83946267bdb03614635aca5ab6eb67aa67472aea880789643e287",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhenji/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhenji/e.png",
+      "sha256": "1daf40d8e9c772e84ed7ee40b8d553dfc580ac2ba4235497c83c46996ad8db76",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhenji/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhenji/n.png",
+      "sha256": "66b3079c12a83946267bdb03614635aca5ab6eb67aa67472aea880789643e287",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhenji/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhenji/ne.png",
+      "sha256": "5e71fc18711790c52bf497a97069157bdb2c7c90c15a7ba4bc157c2213fd0993",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhenji/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhenji/nw.png",
+      "sha256": "f3a35b84e68cbb5d4f1b4f8fc042c5fb8b4bf98379edc1758140e26e194e7f84",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhenji/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhentan007/s.png",
+      "sha256": "503487a2fe52ac8c2e776e76d921ce6de254328c98d30e1bbeaffc22ab194293",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhentan007/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhenji/sw.png",
+      "sha256": "f3a35b84e68cbb5d4f1b4f8fc042c5fb8b4bf98379edc1758140e26e194e7f84",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhenji/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhentan007/se.png",
+      "sha256": "503487a2fe52ac8c2e776e76d921ce6de254328c98d30e1bbeaffc22ab194293",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhentan007/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhenji/w.png",
+      "sha256": "91c86e517f675007e4cd65c1438d0c47c309c12a8ebb213f7b678a247c4969d6",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhenji/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhentan007/e.png",
+      "sha256": "503487a2fe52ac8c2e776e76d921ce6de254328c98d30e1bbeaffc22ab194293",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhentan007/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhentan007/ne.png",
+      "sha256": "503487a2fe52ac8c2e776e76d921ce6de254328c98d30e1bbeaffc22ab194293",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhentan007/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhentan007/n.png",
+      "sha256": "503487a2fe52ac8c2e776e76d921ce6de254328c98d30e1bbeaffc22ab194293",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhentan007/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhentan007/w.png",
+      "sha256": "503487a2fe52ac8c2e776e76d921ce6de254328c98d30e1bbeaffc22ab194293",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhentan007/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhentan007/i.png",
+      "sha256": "503487a2fe52ac8c2e776e76d921ce6de254328c98d30e1bbeaffc22ab194293",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhentan007/i.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhentan007/sw.png",
+      "sha256": "503487a2fe52ac8c2e776e76d921ce6de254328c98d30e1bbeaffc22ab194293",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhentan007/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhentan007/nw.png",
+      "sha256": "503487a2fe52ac8c2e776e76d921ce6de254328c98d30e1bbeaffc22ab194293",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhentan007/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhihuihuapen/se.png",
+      "sha256": "218ecf6bf27d4bad70a73a6c40175c16279ec83bb94ee7c5f5ac0460c6a6747e",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhihuihuapen/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhihuihuapen/s.png",
+      "sha256": "fd44e22eb5eb8e261d397c494ba1154e8e2aaf112387f58a4e879e3477be1414",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhihuihuapen/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhihuihuapen/e.png",
+      "sha256": "ead27d92e5c3f7891e9b548ea92c2fd4f92dabd3b3e80333e1c27f52c54b2a8a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhihuihuapen/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhihuihuapen/n.png",
+      "sha256": "f850b9b1b887bd0121f24a8b0893dfb23ed7380cef50dedf95c95645bf97ba12",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhihuihuapen/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhihuihuapen/nw.png",
+      "sha256": "6a7f51951c781bd748bee420cbbc3564f8f6301e90b23389aa9684e334ded46f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhihuihuapen/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhihuihuapen/w.png",
+      "sha256": "ead27d92e5c3f7891e9b548ea92c2fd4f92dabd3b3e80333e1c27f52c54b2a8a",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhihuihuapen/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhihuihuapen/ne.png",
+      "sha256": "6a7f51951c781bd748bee420cbbc3564f8f6301e90b23389aa9684e334ded46f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhihuihuapen/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhihuihuapen/sw.png",
+      "sha256": "218ecf6bf27d4bad70a73a6c40175c16279ec83bb94ee7c5f5ac0460c6a6747e",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhihuihuapen/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhihuihuapen/i.png",
+      "sha256": "cb0f0ad03eeaf796853db855ce4b00318564586fe56ad4a75156d7f99f532767",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhihuihuapen/i.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhoutai/s.png",
+      "sha256": "f102fbb397ae52e6c560ce07bd51b236aa825d0901373d51b0e0474a03d1ae5c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhoutai/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhoutai/ne.png",
+      "sha256": "864133c917ce7549eb45e4137f9f18351040934226eed17c7e7eb4b926be5637",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhoutai/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhoutai/n.png",
+      "sha256": "f102fbb397ae52e6c560ce07bd51b236aa825d0901373d51b0e0474a03d1ae5c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhoutai/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhoutai/e.png",
+      "sha256": "260f8b21e2719b63ecf8e3d55f67cebc8b97d9f00334b571278683e5a5c43637",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhoutai/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhoutai/se.png",
+      "sha256": "647ffaa0f29b60e2ec902a60137a4dd0ad44a42621d718100baf98dfb5754b73",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhoutai/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhoutai/nw.png",
+      "sha256": "8c63cb8dbd6572d3ad99aaefee19b3691a6b35f206f2e89e06ff5f657870b83c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhoutai/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhoutai/sw.png",
+      "sha256": "8c63cb8dbd6572d3ad99aaefee19b3691a6b35f206f2e89e06ff5f657870b83c",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhoutai/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhoutai/w.png",
+      "sha256": "8edae9d8dbcc2649b5f8b259c454df0ebce445c604d04d12eb65e5cb588e5a94",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhoutai/w.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhugeliang/se.png",
+      "sha256": "0cc59aa611d41d8d579c432d19448b355690ce53136f7b9d47af7c7827a8c0ca",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhugeliang/se.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhugeliang/e.png",
+      "sha256": "61cfcbad63b43e6d3fe84f2d18158b88ced46d2f99a90d5c2b99a6a6a7b1dd88",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhugeliang/e.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhugeliang/s.png",
+      "sha256": "69db9346754e9ebc5e160820835e789f48f75815e6f66dfceb1d91023178b980",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhugeliang/s.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhugeliang/ne.png",
+      "sha256": "0cc59aa611d41d8d579c432d19448b355690ce53136f7b9d47af7c7827a8c0ca",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhugeliang/ne.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhugeliang/nw.png",
+      "sha256": "202b218bdd4fead332d8fbf1c6fcae5eb51408587353506abf4bb6b93b140f1e",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhugeliang/nw.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhugeliang/n.png",
+      "sha256": "69db9346754e9ebc5e160820835e789f48f75815e6f66dfceb1d91023178b980",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhugeliang/n.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhugeliang/sw.png",
+      "sha256": "2e9229ea25c6e16a05676c9f10b3d6d64bc3c8566027d0f2e6aee3af65749394",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhugeliang/sw.png"
+    },
+    {
+      "file": "public/legacy/canvas/dig_mine/assets/item/13.png",
+      "sha256": "1a970149c2ee47260439ad95be7f97701cfd2c62f6c1a5b6bbbe9890e829e83f",
+      "url": "http://b2.sjcmc.cn:16839/legacy/UI/item/13.png"
+    },
+    {
+      "file": "public/legacy/canvas/mall/assets/wear/custom/zhugeliang/w.png",
+      "sha256": "6da2a59f63ace52505102bf8964c83f2462fd92d87ecf9dd1dc5bdb7140d5f70",
+      "url": "http://b2.sjcmc.cn:16839/legacy/wear/custom/zhugeliang/w.png"
+    }
+  ]
+}

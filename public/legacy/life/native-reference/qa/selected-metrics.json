@@ -1,0 +1,386 @@
+[
+  {
+    "id": "22000034",
+    "index": 0,
+    "sourceStage": 1,
+    "sourceNonwhiteBox": [
+      78,
+      117,
+      115,
+      160
+    ],
+    "outputAlphaBox": [
+      77,
+      116,
+      115,
+      159
+    ],
+    "fullAlphaBox": [
+      75,
+      113,
+      117,
+      162
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.8719,
+    "coloredBodyMeanAbsRgbDifference": 24.72,
+    "bottomClearPixels": 5,
+    "visibleBottomClearPixels": 8,
+    "bottomAlphaMax": 0
+  },
+  {
+    "id": "22000034",
+    "index": 1,
+    "sourceStage": 2,
+    "sourceNonwhiteBox": [
+      70,
+      63,
+      139,
+      154
+    ],
+    "outputAlphaBox": [
+      69,
+      62,
+      139,
+      154
+    ],
+    "fullAlphaBox": [
+      27,
+      58,
+      141,
+      167
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.9051,
+    "coloredBodyMeanAbsRgbDifference": 22.39,
+    "bottomClearPixels": 0,
+    "visibleBottomClearPixels": 13,
+    "bottomAlphaMax": 2
+  },
+  {
+    "id": "22000034",
+    "index": 2,
+    "sourceStage": 3,
+    "sourceNonwhiteBox": [
+      30,
+      28,
+      153,
+      158
+    ],
+    "outputAlphaBox": [
+      29,
+      28,
+      153,
+      158
+    ],
+    "fullAlphaBox": [
+      27,
+      25,
+      156,
+      160
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.8805,
+    "coloredBodyMeanAbsRgbDifference": 23.36,
+    "bottomClearPixels": 7,
+    "visibleBottomClearPixels": 9,
+    "bottomAlphaMax": 0
+  },
+  {
+    "id": "22000034",
+    "index": 3,
+    "sourceStage": 4,
+    "sourceNonwhiteBox": [
+      13,
+      0,
+      186,
+      159
+    ],
+    "outputAlphaBox": [
+      13,
+      0,
+      187,
+      159
+    ],
+    "fullAlphaBox": [
+      11,
+      0,
+      189,
+      161
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.8914,
+    "coloredBodyMeanAbsRgbDifference": 20.56,
+    "bottomClearPixels": 6,
+    "visibleBottomClearPixels": 8,
+    "bottomAlphaMax": 0
+  },
+  {
+    "id": "22000030",
+    "index": 0,
+    "sourceStage": 1,
+    "sourceNonwhiteBox": [
+      87,
+      116,
+      131,
+      162
+    ],
+    "outputAlphaBox": [
+      86,
+      115,
+      131,
+      160
+    ],
+    "fullAlphaBox": [
+      84,
+      112,
+      133,
+      163
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.7437,
+    "coloredBodyMeanAbsRgbDifference": 40.16,
+    "bottomClearPixels": 4,
+    "visibleBottomClearPixels": 7,
+    "bottomAlphaMax": 0
+  },
+  {
+    "id": "22000030",
+    "index": 1,
+    "sourceStage": 2,
+    "sourceNonwhiteBox": [
+      79,
+      65,
+      151,
+      160
+    ],
+    "outputAlphaBox": [
+      79,
+      65,
+      152,
+      158
+    ],
+    "fullAlphaBox": [
+      77,
+      62,
+      174,
+      167
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.8772,
+    "coloredBodyMeanAbsRgbDifference": 22.82,
+    "bottomClearPixels": 0,
+    "visibleBottomClearPixels": 9,
+    "bottomAlphaMax": 2
+  },
+  {
+    "id": "22000030",
+    "index": 2,
+    "sourceStage": 3,
+    "sourceNonwhiteBox": [
+      51,
+      32,
+      152,
+      159
+    ],
+    "outputAlphaBox": [
+      50,
+      29,
+      152,
+      155
+    ],
+    "fullAlphaBox": [
+      44,
+      16,
+      204,
+      157
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.7789,
+    "coloredBodyMeanAbsRgbDifference": 31.04,
+    "bottomClearPixels": 10,
+    "visibleBottomClearPixels": 12,
+    "bottomAlphaMax": 0
+  },
+  {
+    "id": "22000030",
+    "index": 3,
+    "sourceStage": 4,
+    "sourceNonwhiteBox": [
+      40,
+      3,
+      189,
+      165
+    ],
+    "outputAlphaBox": [
+      39,
+      1,
+      189,
+      161
+    ],
+    "fullAlphaBox": [
+      37,
+      0,
+      191,
+      163
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.8509,
+    "coloredBodyMeanAbsRgbDifference": 34.28,
+    "bottomClearPixels": 4,
+    "visibleBottomClearPixels": 6,
+    "bottomAlphaMax": 0
+  },
+  {
+    "id": "22000031",
+    "index": 0,
+    "sourceStage": 1,
+    "sourceNonwhiteBox": [
+      75,
+      121,
+      118,
+      168
+    ],
+    "outputAlphaBox": [
+      74,
+      120,
+      118,
+      166
+    ],
+    "fullAlphaBox": [
+      56,
+      15,
+      121,
+      167
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.8923,
+    "coloredBodyMeanAbsRgbDifference": 30.47,
+    "bottomClearPixels": 4,
+    "visibleBottomClearPixels": 5,
+    "bottomAlphaMax": 0
+  },
+  {
+    "id": "22000031",
+    "index": 1,
+    "sourceStage": 2,
+    "sourceNonwhiteBox": [
+      64,
+      85,
+      149,
+      166
+    ],
+    "outputAlphaBox": [
+      64,
+      84,
+      149,
+      164
+    ],
+    "fullAlphaBox": [
+      27,
+      82,
+      151,
+      166
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.904,
+    "coloredBodyMeanAbsRgbDifference": 15.35,
+    "bottomClearPixels": 5,
+    "visibleBottomClearPixels": 7,
+    "bottomAlphaMax": 0
+  },
+  {
+    "id": "22000031",
+    "index": 2,
+    "sourceStage": 3,
+    "sourceNonwhiteBox": [
+      38,
+      63,
+      180,
+      167
+    ],
+    "outputAlphaBox": [
+      37,
+      60,
+      179,
+      163
+    ],
+    "fullAlphaBox": [
+      0,
+      0,
+      191,
+      165
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.8662,
+    "coloredBodyMeanAbsRgbDifference": 30.11,
+    "bottomClearPixels": 6,
+    "visibleBottomClearPixels": 8,
+    "bottomAlphaMax": 0
+  },
+  {
+    "id": "22000031",
+    "index": 3,
+    "sourceStage": 4,
+    "sourceNonwhiteBox": [
+      35,
+      5,
+      195,
+      170
+    ],
+    "outputAlphaBox": [
+      35,
+      3,
+      195,
+      164
+    ],
+    "fullAlphaBox": [
+      33,
+      1,
+      197,
+      167
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "coloredBodyMaskIoU": 0.8957,
+    "coloredBodyMeanAbsRgbDifference": 31.53,
+    "bottomClearPixels": 4,
+    "visibleBottomClearPixels": 7,
+    "bottomAlphaMax": 0
+  }
+]

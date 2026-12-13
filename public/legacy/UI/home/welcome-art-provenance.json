@@ -1,0 +1,23 @@
+{
+  "generator": "builtin image_gen",
+  "prompt": "Create one clean transparent PNG game UI frame based on the central 'welcome home' panel and green parrot in the reference. The reference is solely a style and composition reference; exclude the browser, all surrounding game scenery, players, video player, watermarks, every word/number/button/close icon. Reconstruct only the blank light blue rounded rectangle with dark turquoise thin inked outline and pale blue cloud motifs, with the SAME comical green parrot perched overlapping its upper left edge: giant round white bulging eyes, black pupils, large angular yellow beak pointing down right, crimson eye cheeks, magenta pointed crest, lime throat feathers, dark green wing and long tapering green tail. Faithful flat old 2009 Flash 2D illustration, crisp brown ink contours and solid fills, playful uneven shape, no 3D, no photorealism. Overall canvas 600x440: blue panel from x90 y95 to x580 y425; parrot from x20 y20 to x185 y260, blue panel blank for HTML text. Preserve the original parrot silhouette and blue frame proportions in the reference. Genuine transparent background outside parrot and blue panel. Absolutely no typography, counters, buttons, X, watermark or extra decoration. Website will overlay Chinese title, offline time and visitor stats.",
+  "reference": "outputs/youku-reference/full/0378-e6.jpg",
+  "originalSourceSearch": "HeziReborn Collection complete public catalogue 135 items had no welcome/parrot UI.",
+  "raw": "welcome-v1-raw.png",
+  "rawSize": [
+    1464,
+    1074
+  ],
+  "final": "welcome-v1.png",
+  "finalSize": [
+    600,
+    453
+  ],
+  "sha256": "8fce706b8dd203378a92d5646d513d51769f954f5f6f0fc5e8f5ce1986e063e4",
+  "rawSha256": "e17258082f12472877913cc93952615defba67d91df585b90506cab4330c3e96",
+  "transform": "Mechanical whole-canvas resize to frontend dimensions; original alpha preserved, no painting.",
+  "alphaExtrema": [
+    0,
+    255
+  ]
+}

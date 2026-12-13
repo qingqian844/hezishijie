@@ -1,0 +1,84 @@
+.highlight{
+    position: absolute;
+    height: 244px;
+    width: 157px;
+    background-image: url('./UI/highlight.png');
+    background-size: contain;
+    z-index: 5;
+    left: 29px;
+    top: 29px;
+}
+.glassAndWood{
+    position: absolute;
+    height: 300px;
+    width: 214px;
+    background-image: url('./UI/hourglass.png');
+    background-size: contain;
+    z-index: 1;
+}
+.sandTop{
+    position: absolute;
+    top: 68px;
+    left: 28px;
+    height: 93px;
+    width: 157px;
+    background-image: url('./UI/top.png');
+    clip: rect(0px,157px,93px,0px);
+    background-size: cover;
+    z-index: 2;
+    animation-name:dropping;
+    animation: none 123s linear 0s 1 normal;
+}
+.sandBottom{
+    position: absolute;
+    top: 191px;
+    left: 30px;
+    height: 79px;
+    width: 157px;
+    background-image: url(./UI/bottom.png);
+    background-size: cover;
+    z-index: 2;
+    clip: rect(79px,157px,79px,0px);
+    animation-name: accumulating;
+    animation: none 123s linear 0s 1 normal;
+}
+@-webkit-keyframes dropping{
+    0%{
+        clip: rect(0px,157px,93px,0px);
+    }
+    100%{
+        clip: rect(93px,157px,80px,0px);
+    }
+}
+@-webkit-keyframes accumulating{
+    from{
+        clip: rect(79px,157px,79px,0px);     
+    }
+    to{
+        clip: rect(0px,157px,79px,0px);
+    }
+}
+.drops{
+    position: absolute;
+    top: 158px;
+    left: 105px;
+    z-index: 4;
+}
+.drop{
+    height: 12px;
+    width: 4px;
+    border-radius: 50%;
+    background-color: #FF9900;
+    margin-bottom: 8px;
+}
+.drop:nth-child(1) {
+    animation:dropAni .1s infinite;
+}
+@-webkit-keyframes dropAni{
+    from{
+        margin-bottom: 8px;
+    }
+    to{
+        margin-bottom: 0px;
+    }
+}

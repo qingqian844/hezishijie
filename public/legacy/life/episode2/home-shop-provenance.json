@@ -1,0 +1,1398 @@
+{
+  "version": 1,
+  "scope": "Second episode source-observed furniture-shop art only; no gameplay or economic code edits.",
+  "runtimePNGCount": 25,
+  "generationTool": "built-in image_gen",
+  "nativeAudit": {
+    "paths": [
+      "source-files/盒子世界",
+      "public/legacy",
+      "work/source/legacy",
+      "art-source/episode2-battle/source-inventory.json"
+    ],
+    "observations": [
+      "No matching original ten-slot red home-shop frame or named 143xx item bitmap was found in the available exported/native files.",
+      "public/legacy/canvas/mall/mall.jpg is a different nine-slot parchment store and was visually rejected as the wrong source shell.",
+      "public/legacy/life/furniture.png contains six generic local furnishing illustrations and does not recover these observed lamps/decorations.",
+      "The available complete collection inventory was checked read-only; it did not recover the requested original furniture item artwork."
+    ]
+  },
+  "assets": [
+    {
+      "name": "home-shop",
+      "sourceGenerated": "generated-images/exec-694a4b9d-bab2-4194-914f-ece99ff916e5.png",
+      "raw": "home-shop-generated.png",
+      "rawSize": [
+        1615,
+        974
+      ],
+      "rawSha256": "57f314e01f1309d81f912957c300e07fc0286ab423854cee1692c7bd7ca70a18",
+      "output": "public\\legacy\\life\\episode2\\home-shop-v1.png",
+      "outputSha256": "8aa9f280ba4983db925f5d6509951ec2a3a0e761ef2787921d5b02f0b55179e0",
+      "outputSize": [
+        980,
+        590
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "operation": "whole-canvas Lanczos resize; atlas origin preserved",
+      "crop": null,
+      "references": [
+        {
+          "part": "shell",
+          "source": "outputs\\youku-episode2\\continuous\\0020-17m38s.jpg",
+          "sourceSha256": "26158f21c97510a8dfe8f7378a5fcc25ea5806123f54af0743f6b61b3323a0eb",
+          "crop": [
+            180,
+            94,
+            1272,
+            764
+          ],
+          "reference": "shell-source-crop.png",
+          "referenceSha256": "31325e9afd19f9bc52bcdc5e79ca7bdeb4c31ba00144ecfeac9c3c9061b076bb"
+        },
+        {
+          "part": "shell-decoration",
+          "source": "outputs\\youku-episode2\\continuous\\0021-18m00s.jpg",
+          "sourceSha256": "38a8267cf12200dd5c93d35e120048bd4543f05dcca7a05ccb2472d90b422252",
+          "crop": [
+            180,
+            94,
+            1272,
+            764
+          ],
+          "reference": "shell-decoration-source-crop.png",
+          "referenceSha256": "3bae547943b5f44b06aaa33da3a7138c75e655b10913feaad6976601405dd537"
+        }
+      ],
+      "prompts": [
+        {
+          "path": "art-source/episode2-home-shop/shell-prompt.txt",
+          "sha256": "0baff41f9052059ab375b56d9a46b2654f18bbb2d33e9a0369482e395cde14c6",
+          "text": "Rebuild the empty red furniture-shop UI frame from this reference from a 2013 Chinese Flash children's game. This is a faithful source-led bitmap restoration, not a redesign. One flat front-facing 2D game UI shell, target canvas 980 by 590 pixels, transparent outside the entire frame, the whole shell completely inside the canvas. Preserve its chunky hand-painted orange-red rounded bezel, pale-peach inset rim, small steel bolts, pink puffy fabric/title plaque and flower ornaments in the top left, green announcement board in the upper middle/right, yellow coin pile and purple diamond icons with two long dark-brown empty number strips at upper right and one blue and one pink empty button base. Leave the title plaque and announcement board completely blank. At the top right leave an empty circular close-button socket, without an X, so the game can place its native close icon there.\nThe main contents must be EXACTLY ten empty product card frames arranged in FIVE equally sized columns by TWO rows. Each empty product card retains the reference's rounded peach/orange rim, flat warm brown empty interior, an EMPTY slightly darker name strip at its bottom, and an EMPTY pale cream and pale blue price bar directly beneath. Preserve the spacing and proportions of the source; ten frames total, no sixth column or third row. Main product grid occupies roughly x=210 through x=917, first frame row y=174 through y=308 and its price strip y=309 through y=345; second frame row y=357 through y=491 and its price strip y=492 through y=530 on a 980x590 canvas. Do not add stars, badges, products, item illustrations, text or currency numbers to these ten cards.\nLeft sidebar occupies x=18 through x=189, y=169 through y=538 and has EXACTLY eight empty yellow category button bases in TWO columns by FOUR rows. The bases are blank, no furniture icons and no writing. Include the blank wider yellow action base below the eight small bases if space permits. Bottom center retains the two cream previous/next button bases and a small row of blank peach page-number tabs. The bottom-left orange/yellow decorative burst may remain as a blank shape, no promotion words.\nThere must be NO words, letters, Chinese characters, numbers, price labels, player names, account data, watermark, Youku logo, recorder branding, pointer, HUD, background room, extra objects, or reward claims anywhere. Every dynamic label will be supplied by HTML separately. The source image is only a visual reference: remove all products, all text, all badges and all surrounding captured game footage, then redraw a clean high-quality raster shell with the same period Flash art style and source composition. Transparent background, smoothly antialiased edges, no cropped ornaments."
+        }
+      ],
+      "type": "source-led imagegen reconstruction",
+      "validation": {
+        "name": "home-shop-v1.png",
+        "sha256": "8aa9f280ba4983db925f5d6509951ec2a3a0e761ef2787921d5b02f0b55179e0",
+        "size": [
+          980,
+          590
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ],
+        "alphaBBox": [
+          0,
+          0,
+          980,
+          590
+        ],
+        "rawSha256": "57f314e01f1309d81f912957c300e07fc0286ab423854cee1692c7bd7ca70a18",
+        "passed": true
+      }
+    },
+    {
+      "name": "home-shop-categories",
+      "sourceGenerated": "generated-images/exec-b8cfb097-27dc-4500-9fba-3218b8175ba7.png",
+      "raw": "home-shop-categories-generated.png",
+      "rawSize": [
+        1774,
+        887
+      ],
+      "rawSha256": "a7b0ae5040dca892c821ede659b235291b4b8b7e023e95cc5595bc3b6b60452b",
+      "output": "public\\legacy\\life\\episode2\\home-shop-categories-v1.png",
+      "outputSha256": "a7458a9affc12bfb30fb43ae092b6ad95fa7cf7d0adf9db9e2763bdf0c83a490",
+      "outputSize": [
+        256,
+        128
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "operation": "whole-canvas Lanczos resize; atlas origin preserved",
+      "crop": null,
+      "references": [
+        {
+          "part": "categories",
+          "source": "outputs\\youku-episode2\\continuous\\0020-17m38s.jpg",
+          "sourceSha256": "26158f21c97510a8dfe8f7378a5fcc25ea5806123f54af0743f6b61b3323a0eb",
+          "crop": [
+            210,
+            308,
+            373,
+            617
+          ],
+          "reference": "categories-source-crop.png",
+          "referenceSha256": "068cb84f289233121772e5fb5250c46ba4844a049a90690565fa8bc0e0ab1e51"
+        }
+      ],
+      "prompts": [
+        {
+          "path": "art-source/episode2-home-shop/categories-prompt.txt",
+          "sha256": "f04039fc6ee6766a77add4ea54bc665654583745b7a1d87930e937ebb4bee0e7",
+          "text": "Restore eight furniture-category icons from the supplied source crop, as an exact 4-column by 2-row transparent sprite atlas. Target canvas 256x128 pixels; each equal cell64x64. This changes only atlas ordering: the source is 2 columns by4 rows, but output must be4 columns by2 rows. Read the original source icons in row-major order and arrange the same eight icons in output row-major order: TOP ROW 1 yellow paint roller with brown handle, 2 dark-brown double-door cabinet with tiny upper panels, 3 white bed with brown wooden headboard/legs, 4 small dark-brown chair with a wide seat and back; BOTTOM ROW 5 dark-brown old TV with two diagonal antennae, 6 brown-handled broom with pale pink/cream bristles, 7 THREE little dark-brown blocks arranged as one upper block above two lower blocks, 8 an empty dark brown rounded word-plaque with a white blank inner area and NO letters (HTML will add the Off label separately). Exactly eight icons, exactly four columns and two rows, no ninth icon. No yellow square category-button background, no blue selected background, no border boxes, no shadows or floor, no other UI. The eight individual icons float separately on a fully transparent canvas, comfortably centered INSIDE their own equally sized cell with at least 7px transparent margins on each side, no overlap or cell bleed. Match the original simple chunky dark-brown outlines and flat warm painted Flash-game style; do not create 3D photoreal objects. No words, prices, accounts, logos or watermarks. The blank plaque icon must contain no Off letters, only its source-style blank shape."
+        }
+      ],
+      "type": "source-led imagegen reconstruction",
+      "validation": {
+        "name": "home-shop-categories-v1.png",
+        "sha256": "a7458a9affc12bfb30fb43ae092b6ad95fa7cf7d0adf9db9e2763bdf0c83a490",
+        "size": [
+          256,
+          128
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ],
+        "alphaBBox": [
+          8,
+          5,
+          250,
+          120
+        ],
+        "rawSha256": "a7b0ae5040dca892c821ede659b235291b4b8b7e023e95cc5595bc3b6b60452b",
+        "passed": true,
+        "cells": [
+          {
+            "index": 0,
+            "crop": [
+              0,
+              0,
+              64,
+              64
+            ],
+            "opaqueBBox": [
+              11,
+              13,
+              57,
+              55
+            ]
+          },
+          {
+            "index": 1,
+            "crop": [
+              64,
+              0,
+              64,
+              64
+            ],
+            "opaqueBBox": [
+              13,
+              12,
+              51,
+              55
+            ]
+          },
+          {
+            "index": 2,
+            "crop": [
+              128,
+              0,
+              64,
+              64
+            ],
+            "opaqueBBox": [
+              8,
+              16,
+              55,
+              55
+            ]
+          },
+          {
+            "index": 3,
+            "crop": [
+              192,
+              0,
+              64,
+              64
+            ],
+            "opaqueBBox": [
+              16,
+              13,
+              49,
+              55
+            ]
+          },
+          {
+            "index": 4,
+            "crop": [
+              0,
+              64,
+              64,
+              64
+            ],
+            "opaqueBBox": [
+              12,
+              7,
+              53,
+              53
+            ]
+          },
+          {
+            "index": 5,
+            "crop": [
+              64,
+              64,
+              64,
+              64
+            ],
+            "opaqueBBox": [
+              10,
+              7,
+              56,
+              53
+            ]
+          },
+          {
+            "index": 6,
+            "crop": [
+              128,
+              64,
+              64,
+              64
+            ],
+            "opaqueBBox": [
+              11,
+              13,
+              53,
+              50
+            ]
+          },
+          {
+            "index": 7,
+            "crop": [
+              192,
+              64,
+              64,
+              64
+            ],
+            "opaqueBBox": [
+              8,
+              22,
+              55,
+              45
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "candle-floor",
+      "sourceGenerated": "generated-images/exec-e3ef2315-88c6-41c0-bf8b-b287ee0de550.png",
+      "raw": "candle-floor-generated.png",
+      "rawSize": [
+        1024,
+        1536
+      ],
+      "rawSha256": "9ef59a699c25abfe5182f8151bd744e258679341777b7ed844754b55f3cc554c",
+      "output": "public\\legacy\\life\\episode2\\candle-floor-v1.png",
+      "outputSha256": "1bdd2d721ce357128ef8a94a0d80e25cdd94bf55be28708c7534c3714080da4a",
+      "outputSize": [
+        120,
+        180
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "operation": "alpha-bound crop, aspect-preserving fit within 100x164, centered transparent pad to 120x180",
+      "crop": [
+        65,
+        36,
+        914,
+        1464
+      ],
+      "references": [
+        {
+          "part": "candle",
+          "source": "outputs\\youku-episode2\\continuous\\0022-18m23s.jpg",
+          "sourceSha256": "efc6c0426711c5c9ab665cc91f6c5526accbfe2f13f6efbe4afd8636133d534f",
+          "crop": [
+            650,
+            503,
+            744,
+            664
+          ],
+          "reference": "candle-source-crop.png",
+          "referenceSha256": "37e8f5022f0a06aa85b94aaa962a81b03951cc83490a8af31c52232a72875a4a"
+        }
+      ],
+      "prompts": [
+        {
+          "path": "art-source/episode2-home-shop/candle-prompt.txt",
+          "sha256": "69773c8621b123765842fb438f697bfc0b11410a91afa0dc35e53c9d98f05a95",
+          "text": "Recreate only the tiny birthday-candle floor lamp in the reference, as a single isolated game item in the original 2013 Chinese Flash-game illustrated style. Target 120x180 portrait sprite. A short vertical white cylinder with bold red horizontal stripes; a small red round top lip, a golden yellow flame edged orange rising above, a circular white frosting-like bottom skirt with soft white drips over a low red cylindrical base. The base casts no floor patch. Preserve the source's shape, red/white color, compact proportions and warm cartoon contours. Make the full flame and the complete round base visible with comfortable transparent margins. No text, no numbers, no item-price or currency, no character, no room, no floor, no shadow disc, no extra candles, no cake, no icons. Transparent background and clean antialiased RGBA edge. This is an individual floor-lamp item restoration, not a new cake illustration."
+        },
+        {
+          "path": "art-source/episode2-home-shop/candle-refine-prompt.txt",
+          "sha256": "96c66c0ac6620a9c0d3a812ac63936cdfbd1b0f7cf91dc46695f60149b3b4512",
+          "text": "Edit the FIRST image of the birthday-candle game lamp. Remove ALL outer red, orange and white glow/halo: every pixel outside the actual physical lamp and flame must be fully transparent alpha zero, apart from a one-pixel antialiased edge. No soft aura, no mist, no cast shadow, no floor. The SECOND image is the original tiny game item: preserve its compact proportions, especially a smaller flame with total flame height around 20 percent of the whole lamp's height. Keep the red-and-white horizontally striped candle cylinder and the short red round base capped with dripping white frosting. Keep the design and source colors. Make a complete isolated clean cartoon sprite with a little transparent margin, blank transparent background. No words, labels, numbers, watermark or extra objects."
+        }
+      ],
+      "type": "source-led imagegen reconstruction",
+      "validation": {
+        "name": "candle-floor-v1.png",
+        "sha256": "1bdd2d721ce357128ef8a94a0d80e25cdd94bf55be28708c7534c3714080da4a",
+        "size": [
+          120,
+          180
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ],
+        "alphaBBox": [
+          30,
+          22,
+          96,
+          162
+        ],
+        "rawSha256": "9ef59a699c25abfe5182f8151bd744e258679341777b7ed844754b55f3cc554c",
+        "passed": true
+      }
+    },
+    {
+      "name": "shop-lights",
+      "sourceGenerated": "generated-images/exec-c71d0042-af83-44de-a0dd-c32f54184840.png",
+      "raw": "shop-lights-generated.png",
+      "rawSize": [
+        1870,
+        841
+      ],
+      "rawSha256": "b047767925bdee823ed963ac07b82abbfcfeef8c9b500dc1d6a544d5046a3a23",
+      "output": "public\\legacy\\life\\episode2\\shop-lights-v1.png",
+      "outputSha256": "72f616e84311429560a1046771154b9cc3c4f7ebd9f0c698d3ad255a3f7dcf16",
+      "outputSize": [
+        800,
+        360
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "operation": "whole-canvas Lanczos resize; atlas origin preserved",
+      "crop": null,
+      "references": [
+        {
+          "part": "candle",
+          "source": "outputs\\youku-episode2\\continuous\\0022-18m23s.jpg",
+          "sourceSha256": "efc6c0426711c5c9ab665cc91f6c5526accbfe2f13f6efbe4afd8636133d534f",
+          "crop": [
+            650,
+            503,
+            744,
+            664
+          ],
+          "reference": "candle-source-crop.png",
+          "referenceSha256": "37e8f5022f0a06aa85b94aaa962a81b03951cc83490a8af31c52232a72875a4a"
+        },
+        {
+          "part": "lights",
+          "source": "outputs\\youku-episode2\\continuous\\0020-17m38s.jpg",
+          "sourceSha256": "26158f21c97510a8dfe8f7378a5fcc25ea5806123f54af0743f6b61b3323a0eb",
+          "crop": [
+            410,
+            292,
+            1207,
+            704
+          ],
+          "reference": "lights-source-crop.png",
+          "referenceSha256": "57073c19a128e7f261682f43ef0b676cc2886d21a021c0b2eac35954d60da92e"
+        }
+      ],
+      "prompts": [
+        {
+          "path": "art-source/episode2-home-shop/lights-prompt.txt",
+          "sha256": "80faec9836ea9278824b07dbf60036a3f1794be897b4abe11b3ec99921502c6b",
+          "text": "Restore exactly the ten lamp items shown in the supplied 2013 Flash-game furniture shop reference, as a transparent sprite atlas, not a shop screenshot. Output EXACTLY FIVE columns by TWO rows, equal cell dimensions, target canvas800x360 pixels, each cell160x180. Each object centered in its own cell with at least 12px transparent margin, complete object visible, no object may cross a cell boundary. Each cell contains one individual item ONLY: no cards, no brown/cream backgrounds, no names, no price bars, no green stars or badges. Preserve the source appearance and cell order as closely as possible. Same clean warm hand-painted cartoon style, not photoreal and not a modern redesign.\nTOP ROW left-to-right: (1) crystal chandelier, slim silver suspension rod, two silver curved tiers of arms with many small white dangling teardrop crystals; (2) Aladdin genie-lamp floor ornament: the source SILVER ICE-BLUE shallow bowl/lamp with a lid, curved spout/handle, resting on an ornate green-and-gold narrow pedestal and golden round foot; do not replace it with a generic plain golden genie lamp; (3) spring floor lamp, slim vivid green pole on a flattened green foot, curling leafy green crook at the top with a small pink hanging bulb; (4) pink lotus flower lamp with light pink petals, slim brown curved stem and green leaf-shaped foot; (5) red carp fish lamp, tiny golden hanging loop over a red fish, and slim golden/brown support down to a tiny foot. BOTTOM ROW left-to-right: (6) snowman hanging lamp, small light-blue round glass globe with a little red bow at its top, a white snowman face/body inside; (7) birthday-candle floor lamp: slim red-and-white horizontally striped upright candle, small orange/yellow lit flame, low round red base with a dripping white frosting rim. Match the SECOND reference's individual candle design, no glow or aura; (8) pencil-sharpener floor lamp: pink rounded ring cap with pale blue center, narrow upright orange stem, compact teal-green pencil-sharpener shaped base with a white rectangular patch on its side; (9) thumbtack desk lamp: yellow cupped hourglass/pushpin-like top over a squat pastel cyan, blue and pink angular body/base; (10) thumbtack wall lamp: diagonal pink/rose triangular mounting piece with a small pale-white downward-right conical lampshade.\nThe source includes Chinese labels and price data: NONE of these should survive into output. No Chinese text, no letters, no digits, no currency, no labels, no watermark, no player character, no frame, no rewards, no background. Transparent background around every item, no colored glow and no floor shadows. Exactly ten source items, never invent an eleventh."
+        }
+      ],
+      "type": "source-led imagegen reconstruction",
+      "validation": {
+        "name": "shop-lights-v1.png",
+        "sha256": "72f616e84311429560a1046771154b9cc3c4f7ebd9f0c698d3ad255a3f7dcf16",
+        "size": [
+          800,
+          360
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ],
+        "alphaBBox": [
+          28,
+          8,
+          789,
+          346
+        ],
+        "rawSha256": "b047767925bdee823ed963ac07b82abbfcfeef8c9b500dc1d6a544d5046a3a23",
+        "passed": true,
+        "cells": [
+          {
+            "index": 0,
+            "name": "shop-lights-00-v1.png",
+            "sha256": "b1165d657091ac23f3548d755d561bfda989b055367eec73c2f4f7568ae8c202",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              28,
+              22,
+              145,
+              173
+            ],
+            "opaqueBBox": [
+              32,
+              25,
+              141,
+              167
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 1,
+            "name": "shop-lights-01-v1.png",
+            "sha256": "4969f9bdf358d227e423626022eb81c61532b9ea6146e5e5d6359186e342dbda",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              23,
+              23,
+              141,
+              173
+            ],
+            "opaqueBBox": [
+              26,
+              26,
+              138,
+              170
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 2,
+            "name": "shop-lights-02-v1.png",
+            "sha256": "287624252a3d89e5a758c8b6aefeeca1fab4f02de4bf8ebbfe019bdda9d00665",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              39,
+              21,
+              128,
+              176
+            ],
+            "opaqueBBox": [
+              43,
+              25,
+              124,
+              168
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 3,
+            "name": "shop-lights-03-v1.png",
+            "sha256": "f2c0b67ba8d83515aca439cf50bac5053d90ba6d3b0039491b2d750819397a0b",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              22,
+              8,
+              136,
+              179
+            ],
+            "opaqueBBox": [
+              27,
+              31,
+              130,
+              170
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 4,
+            "name": "shop-lights-04-v1.png",
+            "sha256": "8f4a0cde7334e7b7c92386e249ca093a5b202f8d72afb6a614b0e224bb9afe00",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              12,
+              11,
+              149,
+              179
+            ],
+            "opaqueBBox": [
+              39,
+              24,
+              116,
+              170
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 5,
+            "name": "shop-lights-05-v1.png",
+            "sha256": "7ec39d5c309e2ddf8415c178f19e3f452462125cc886cd03f06cf4a3a7738b33",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              28,
+              2,
+              134,
+              159
+            ],
+            "opaqueBBox": [
+              43,
+              28,
+              131,
+              149
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 6,
+            "name": "shop-lights-06-v1.png",
+            "sha256": "504a5dce8ac3203aaaf5e5307c557aa5d240a3e9e4a454d895fcb4db13682fff",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              47,
+              13,
+              125,
+              160
+            ],
+            "opaqueBBox": [
+              50,
+              16,
+              122,
+              156
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 7,
+            "name": "shop-lights-07-v1.png",
+            "sha256": "c1d453431f88c7ad5f6966bc96c0ba8efd78b8f1de7208d09287eb56c8345e63",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              19,
+              13,
+              116,
+              160
+            ],
+            "opaqueBBox": [
+              48,
+              16,
+              113,
+              157
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 8,
+            "name": "shop-lights-08-v1.png",
+            "sha256": "84fdc92b3881f24ffcc16e17501c5313a3ee905574bfacb1532088f1803423ac",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              6,
+              3,
+              143,
+              166
+            ],
+            "opaqueBBox": [
+              33,
+              23,
+              134,
+              161
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 9,
+            "name": "shop-lights-09-v1.png",
+            "sha256": "1d002b931992944376a3861e7649e27abbb36d0a321e35bf48a8492c90d7554d",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              19,
+              26,
+              147,
+              144
+            ],
+            "opaqueBBox": [
+              21,
+              28,
+              128,
+              140
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "shop-decoration",
+      "sourceGenerated": "generated-images/exec-ebbd5cf6-fbc8-482a-9096-d90f63acc1b2.png",
+      "raw": "shop-decoration-generated.png",
+      "rawSize": [
+        1870,
+        841
+      ],
+      "rawSha256": "30997efafd1ce6cdf8773a6dfe4ae0ef4f0b82b7b7c1c186d54178bf7a496cf6",
+      "output": "public\\legacy\\life\\episode2\\shop-decoration-v1.png",
+      "outputSha256": "95cabb63dd7d4f2b59a82c99a4adb9224eda3f5c41c5c05b209d4a37d9ad270a",
+      "outputSize": [
+        800,
+        360
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "operation": "whole-canvas Lanczos resize; atlas origin preserved",
+      "crop": null,
+      "references": [
+        {
+          "part": "decoration",
+          "source": "outputs\\youku-episode2\\continuous\\0021-18m00s.jpg",
+          "sourceSha256": "38a8267cf12200dd5c93d35e120048bd4543f05dcca7a05ccb2472d90b422252",
+          "crop": [
+            410,
+            292,
+            1207,
+            704
+          ],
+          "reference": "decoration-source-crop.png",
+          "referenceSha256": "43779a3a37e6fa3d34ffe10647a24ee7e478a8a0d6e70829e164ab5b23f6b909"
+        }
+      ],
+      "prompts": [
+        {
+          "path": "art-source/episode2-home-shop/decoration-prompt.txt",
+          "sha256": "b17471e60a90f1f21c66d8073652610a5ad4808c0ed38ba093e9eb1a4afa5ed7",
+          "text": "Restore exactly the ten decoration items shown in the supplied 2013 Flash-game furniture-shop reference as a transparent sprite atlas. Output EXACTLY FIVE columns by TWO rows, equal cell dimensions, target canvas800x360 pixels, each cell160x180. One item centered in each equal cell, complete outline visible, at least12px transparent margin, no item may cross a cell boundary. No card background, no brown panels, no nameplates, no price bars, no green stars, no flower badges. Match the source's simple chunky outlines, bright flat painted colors and playful old Flash-game style; no photorealism, no 3D redesign.\nTOP ROW left-to-right: (1) small round chubby BLUE hanging fish decoration, yellow face/front and yellow spots/fins, small brown/black circular eye; (2) flower pot with TWO WHITE DAISIES with golden yellow centers, short green stems and leaves, small brown pot; (3) watermelon semicircular slice, bright pink/red flesh with four black seeds, a dark-green curved rind; (4) white rectangular hanging cloth/curtain with FIVE strong red horizontal stripe bars, plain white strips between, no text and no red flower badge; (5) cream floor carpet shown as a slight perspective quadrilateral, dark-brown square grid line pattern exactly like the source, no room floor. BOTTOM ROW left-to-right: (6) pink flower wall decoration, many big soft rounded pink petals surrounding a small cyan/blue center ring outlined dark brown; (7) flat bright-green leaf decoration, dark green/brown central vein and simple darker edge, roughly oval with pointed ends; (8) red apple decoration, compact round bright red apple with a small brown stem and pale pink shine; (9) pink curved staircase decoration with around ten thin light-pink steps, curved to the right as in source, a small upper-left landing, no railing; (10) white fried-egg-shaped decoration with irregular wavy white outer shape and a golden yellow oval center, a flat cartoon wall/floor decoration, not photographic food.\nExactly these ten items in this order, never add new furniture. The final egg-shaped object is only a visible preview shape; no name or product ID is to appear. Absolutely no words, letters, Chinese characters, numbers, prices, currency, label, account, watermark, logo, badges or other UI. Fully transparent canvas around all isolated items, no ground shadow or background."
+        }
+      ],
+      "type": "source-led imagegen reconstruction",
+      "validation": {
+        "name": "shop-decoration-v1.png",
+        "sha256": "95cabb63dd7d4f2b59a82c99a4adb9224eda3f5c41c5c05b209d4a37d9ad270a",
+        "size": [
+          800,
+          360
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ],
+        "alphaBBox": [
+          17,
+          15,
+          794,
+          336
+        ],
+        "rawSha256": "30997efafd1ce6cdf8773a6dfe4ae0ef4f0b82b7b7c1c186d54178bf7a496cf6",
+        "passed": true,
+        "cells": [
+          {
+            "index": 0,
+            "name": "shop-decoration-00-v1.png",
+            "sha256": "93904b0fe7429c04acc0e84d3ed8f77e71b55525f443f6f7f88afb617cbc5376",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              17,
+              48,
+              154,
+              159
+            ],
+            "opaqueBBox": [
+              19,
+              50,
+              151,
+              156
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 1,
+            "name": "shop-decoration-01-v1.png",
+            "sha256": "e18ade5a1e936dd5df537a27e7e8f609b09044dd647dff893856b5970f2af689",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              16,
+              15,
+              154,
+              170
+            ],
+            "opaqueBBox": [
+              19,
+              27,
+              134,
+              167
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 2,
+            "name": "shop-decoration-02-v1.png",
+            "sha256": "8c73daf19107ab7feb8e6a02f6d72ad4387867c21836a5c189f3ac96ee5c00ff",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              7,
+              60,
+              150,
+              147
+            ],
+            "opaqueBBox": [
+              10,
+              63,
+              147,
+              144
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 3,
+            "name": "shop-decoration-03-v1.png",
+            "sha256": "44d7a7ef204bd13bbf17ab9e1b23366b9dd94cc2bc482eeaf28a9393c34d7aed",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              19,
+              43,
+              134,
+              161
+            ],
+            "opaqueBBox": [
+              22,
+              45,
+              131,
+              158
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 4,
+            "name": "shop-decoration-04-v1.png",
+            "sha256": "d4f869b7dbaa4eb27004892e24d85fff3a9b00711f29bbc8febddcdacb68fb84",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              1,
+              65,
+              154,
+              140
+            ],
+            "opaqueBBox": [
+              3,
+              67,
+              151,
+              138
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 5,
+            "name": "shop-decoration-05-v1.png",
+            "sha256": "4dbe3b7af6c7ad201609b17b87c76d149c56c60446b8ad73cfcb7ba47c842cbe",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              17,
+              22,
+              154,
+              156
+            ],
+            "opaqueBBox": [
+              20,
+              25,
+              151,
+              154
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 6,
+            "name": "shop-decoration-06-v1.png",
+            "sha256": "6ab67b6b911f17f2a79d7afde868c51231f37acbd45f2e87cd179d9e05e2df1a",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              12,
+              41,
+              150,
+              148
+            ],
+            "opaqueBBox": [
+              14,
+              47,
+              147,
+              137
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 7,
+            "name": "shop-decoration-07-v1.png",
+            "sha256": "d96714d26ce82c1a773659d3eb238448761eb08561a8269618bb716e5138d4b6",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              20,
+              13,
+              138,
+              149
+            ],
+            "opaqueBBox": [
+              23,
+              16,
+              136,
+              147
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 8,
+            "name": "shop-decoration-08-v1.png",
+            "sha256": "c64fe8ea6cd6309eedb371878369fa13f2964eefed7cc36c7f0efc39f2b4630c",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              5,
+              32,
+              141,
+              147
+            ],
+            "opaqueBBox": [
+              8,
+              34,
+              139,
+              144
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          },
+          {
+            "index": 9,
+            "name": "shop-decoration-09-v1.png",
+            "sha256": "4b061af49bfc7c476af88470ac339217b74a10311245bc973a14dd305960d7e9",
+            "size": [
+              160,
+              180
+            ],
+            "alphaBBox": [
+              3,
+              24,
+              145,
+              151
+            ],
+            "opaqueBBox": [
+              6,
+              26,
+              142,
+              148
+            ],
+            "boundaryAlphaMax": 0,
+            "mechanicalExactCrop": true
+          }
+        ]
+      }
+    }
+  ],
+  "layout": {
+    "canvas": [
+      980,
+      590
+    ],
+    "coordinates": "x,y,width,height; pixels in final home-shop-v1.png",
+    "cardX": [
+      200,
+      342,
+      488,
+      634,
+      782
+    ],
+    "cardY": [
+      172,
+      344
+    ],
+    "cardSize": [
+      138,
+      136
+    ],
+    "imageOffsetAndSize": [
+      12,
+      12,
+      114,
+      92
+    ],
+    "nameOffsetAndSize": [
+      15,
+      107,
+      109,
+      20
+    ],
+    "priceX": [
+      207,
+      349,
+      496,
+      643,
+      790
+    ],
+    "priceY": [
+      310,
+      482
+    ],
+    "priceSize": [
+      124,
+      27
+    ],
+    "categoryX": [
+      30,
+      105
+    ],
+    "categoryY": [
+      183,
+      249,
+      316,
+      384
+    ],
+    "categorySize": [
+      64,
+      59
+    ],
+    "title": [
+      153,
+      50,
+      375,
+      73
+    ],
+    "announcement": [
+      569,
+      21,
+      282,
+      54
+    ],
+    "coinNumber": [
+      652,
+      98,
+      114,
+      21
+    ],
+    "gemNumber": [
+      652,
+      133,
+      114,
+      21
+    ],
+    "blueButton": [
+      776,
+      94,
+      91,
+      25
+    ],
+    "pinkButton": [
+      776,
+      133,
+      91,
+      24
+    ],
+    "closeOverlay": [
+      923,
+      98,
+      49,
+      48
+    ],
+    "previous": [
+      480,
+      531,
+      81,
+      32
+    ],
+    "next": [
+      668,
+      531,
+      75,
+      32
+    ],
+    "pageTabX": [
+      572,
+      604,
+      636
+    ],
+    "pageTabY": 532,
+    "pageTabSize": [
+      23,
+      28
+    ],
+    "paginationNote": "Three source-art blank tab bases only; actual page count and accessible labels belong to the integrated DOM."
+  },
+  "categoryOrder": [
+    "roller",
+    "cabinet",
+    "bed",
+    "chair",
+    "television",
+    "broom",
+    "three-blocks",
+    "blank-off-plaque"
+  ],
+  "itemOrders": {
+    "shop-lights": [
+      {
+        "index": 0,
+        "id": "14398",
+        "sourceVisibleName": "水晶吊灯",
+        "previewOnly": false,
+        "slice": "shop-lights-00-v1.png",
+        "crop": [
+          0,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 1,
+        "id": "14397",
+        "sourceVisibleName": "阿拉丁神灯",
+        "previewOnly": false,
+        "slice": "shop-lights-01-v1.png",
+        "crop": [
+          160,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 2,
+        "id": "14396",
+        "sourceVisibleName": "春天落地灯",
+        "previewOnly": false,
+        "slice": "shop-lights-02-v1.png",
+        "crop": [
+          320,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 3,
+        "id": "14389",
+        "sourceVisibleName": "荷花灯",
+        "previewOnly": false,
+        "slice": "shop-lights-03-v1.png",
+        "crop": [
+          480,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 4,
+        "id": "14388",
+        "sourceVisibleName": "鲤鱼灯",
+        "previewOnly": false,
+        "slice": "shop-lights-04-v1.png",
+        "crop": [
+          640,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 5,
+        "id": "14379",
+        "sourceVisibleName": "雪人吊灯",
+        "previewOnly": false,
+        "slice": "shop-lights-05-v1.png",
+        "crop": [
+          0,
+          180,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 6,
+        "id": "14369",
+        "sourceVisibleName": "蜡烛地灯",
+        "previewOnly": false,
+        "slice": "shop-lights-06-v1.png",
+        "crop": [
+          160,
+          180,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 7,
+        "id": "14350",
+        "sourceVisibleName": "转笔刀地灯",
+        "previewOnly": false,
+        "slice": "shop-lights-07-v1.png",
+        "crop": [
+          320,
+          180,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 8,
+        "id": "14342",
+        "sourceVisibleName": "图钉台灯",
+        "previewOnly": false,
+        "slice": "shop-lights-08-v1.png",
+        "crop": [
+          480,
+          180,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 9,
+        "id": "14341",
+        "sourceVisibleName": "图钉壁灯",
+        "previewOnly": false,
+        "slice": "shop-lights-09-v1.png",
+        "crop": [
+          640,
+          180,
+          160,
+          180
+        ]
+      }
+    ],
+    "shop-decoration": [
+      {
+        "index": 0,
+        "id": "14347",
+        "sourceVisibleName": "小鱼挂饰",
+        "previewOnly": false,
+        "slice": "shop-decoration-00-v1.png",
+        "crop": [
+          0,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 1,
+        "id": "14345",
+        "sourceVisibleName": "鲜花",
+        "previewOnly": false,
+        "slice": "shop-decoration-01-v1.png",
+        "crop": [
+          160,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 2,
+        "id": "14344",
+        "sourceVisibleName": "西瓜",
+        "previewOnly": false,
+        "slice": "shop-decoration-02-v1.png",
+        "crop": [
+          320,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 3,
+        "id": "14343",
+        "sourceVisibleName": "五道杠窗帘",
+        "previewOnly": false,
+        "slice": "shop-decoration-03-v1.png",
+        "crop": [
+          480,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 4,
+        "id": "14340",
+        "sourceVisibleName": "田字格地毯",
+        "previewOnly": false,
+        "slice": "shop-decoration-04-v1.png",
+        "crop": [
+          640,
+          0,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 5,
+        "id": "14337",
+        "sourceVisibleName": "粉红花",
+        "previewOnly": false,
+        "slice": "shop-decoration-05-v1.png",
+        "crop": [
+          0,
+          180,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 6,
+        "id": "14336",
+        "sourceVisibleName": "绿叶子",
+        "previewOnly": false,
+        "slice": "shop-decoration-06-v1.png",
+        "crop": [
+          160,
+          180,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 7,
+        "id": "14334",
+        "sourceVisibleName": "苹果",
+        "previewOnly": false,
+        "slice": "shop-decoration-07-v1.png",
+        "crop": [
+          320,
+          180,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 8,
+        "id": "14333",
+        "sourceVisibleName": "粉红楼梯",
+        "previewOnly": false,
+        "slice": "shop-decoration-08-v1.png",
+        "crop": [
+          480,
+          180,
+          160,
+          180
+        ]
+      },
+      {
+        "index": 9,
+        "id": null,
+        "sourceVisibleName": "煎蛋形装饰（名称及 ID 未确认，仅预览）",
+        "previewOnly": true,
+        "slice": "shop-decoration-09-v1.png",
+        "crop": [
+          640,
+          180,
+          160,
+          180
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    "These images are rebuilt from low-resolution video frames, not recovered original Flash bitmaps.",
+    "Text, product names, prices, balances, buttons actions and account data are supplied by the application separately.",
+    "The curtain illustration preserves the five red bars but adds a small reconstructed brown top rod/outline; the source does not clearly resolve this detail.",
+    "The snowman face, crystal facets and small lamp details are source-led reconstruction at the available video resolution.",
+    "The shell has three blank visual page-tab bases. This artwork does not define actual page count or business actions.",
+    "The final fried-egg-shaped decoration has no confirmed item name or ID and remains preview-only."
+  ],
+  "validation": {
+    "report": "art-source/episode2-home-shop/asset-validation.json",
+    "allPassed": true,
+    "sourceReferenceCount": 6,
+    "exactMechanicalSlices": 20,
+    "browserAcceptance": "not performed by this asset task"
+  }
+}

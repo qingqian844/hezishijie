@@ -1,0 +1,151 @@
+{
+  "user_confirmed_mapping": {
+    "6": "ostrich",
+    "2": "cup",
+    "3": "steam",
+    "4": "steam",
+    "7": "frog"
+  },
+  "behavior": "Only Central Station world-map departures animate. Vehicles stop at fixed platform positions and commit automatically without avatar boarding. Other origins load directly. Physical exits wait for avatar arrival.",
+  "source_boundary": "The four screenshots confirm vehicle identity and appearance, but not original animation keyframes, exact coordinates or timings. Hidden details, transparency and motion are reconstructed. Latest city train references supersede the earlier pillow bus video for city routes.",
+  "image_policy": "Selected generated PNG files copied unchanged. PIL used only to inspect alpha, dimensions and derive CSS geometry, not to edit product images.",
+  "assets": [
+    {
+      "key": "ostrich",
+      "path": "public/legacy/UI/travel/restored/ostrich-shuttle-v1.png",
+      "dimensions": [
+        1146,
+        1373
+      ],
+      "mode": "RGBA",
+      "alpha_bbox_at_least_16": [
+        65,
+        18,
+        1103,
+        1358
+      ],
+      "sha256": "01b223217d3fd927d9dbef2f7694f1bb104f964076a8e71fea6e3b6d71ce4fb0",
+      "reference": "public/legacy/UI/travel/source/reference-ostrich.jpg",
+      "reference_sha256": "8257f5864cf4ad3bf4037601fae7e96683052ad8c819c07d3715ad2a3f668f12",
+      "generation_id": "exec-16f38d86-1684-4f58-a621-896ef647194e",
+      "generation_mode": "built-in image_gen; reference-led transparent reconstruction",
+      "final_prompt": "Use case: background-extraction with faithful illustration reconstruction. Asset type: standalone transparent PNG game travel vehicle sprite. Input image is the user's historical in-game screenshot; it is the visual reference, not a new art direction. Reproduce the specific foreground vehicle in crisp clean flat 2D cartoon linework, thin dark brown outlines and simple original color fills. Keep the same side profile, facing direction, distinctive proportions and all vehicle details. Isolate ONLY the large foreground travel vehicle. Remove station, sky, banner, rails, trees, cones, NPCs, avatar characters and every background object. Actual transparent alpha outside the vehicle, not a checkerboard drawing. Vehicle materials are opaque except the intentional glass canopy/windows. Show the whole vehicle with a small transparent margin on every side, reconstruct only the tiny portions hidden by cones/characters or clipped by the screenshot. No photorealism, no 3D render, no new decorative details, no drop shadow or ground plane.\nSubject: the very large foreground ostrich-shaped walking vehicle, facing right. Peach long curved upright neck and rounded orange duck-like beak; purple round aviator goggles and brown aviator helmet on the head; small white tied scarf. Bulky rounded dark gray/purple chair body at mid-left with a clear light-blue domed windscreen and two orange seats visible inside; cream feather fins at its rear. Two mechanical long ostrich legs: pale gray shin rods, dark purple round knee joints with cream stripes, small brown spring detail, and cream/brown foot shapes. Preserve the asymmetrical pose from the reference and complete the slightly bottom-cropped feet sensibly. The entire silhouette should be tall, not a generic bus, and the head should sit high at upper-right of the canopy.",
+      "destinations": [
+        "6"
+      ],
+      "css_box": {
+        "left": 239.142,
+        "top": 146.224,
+        "width": 367.746,
+        "height": 440.59
+      },
+      "approximate_visible_size": [
+        333.09,
+        430.0
+      ]
+    },
+    {
+      "key": "cup",
+      "path": "public/legacy/UI/travel/restored/cup-shuttle-v1.png",
+      "dimensions": [
+        1595,
+        986
+      ],
+      "mode": "RGBA",
+      "alpha_bbox_at_least_16": [
+        86,
+        41,
+        1552,
+        961
+      ],
+      "sha256": "f343b0c8f34bc4fa07722e2ff42b012a37b50b8ac4ae9b5b9b11014965b9cdcf",
+      "reference": "public/legacy/UI/travel/source/reference-cup.jpg",
+      "reference_sha256": "375804980559ba8daec622bf87b7ce13f31fefdff648b210ab9c0c141757e3cb",
+      "generation_id": "exec-6fe34d57-e724-4779-a589-0d508e848430",
+      "generation_mode": "built-in image_gen; reference-led transparent reconstruction",
+      "final_prompt": "Use case: background-extraction with faithful illustration reconstruction. Asset type: standalone transparent PNG game travel vehicle sprite. Input image is the user's historical in-game screenshot; it is the visual reference, not a new art direction. Reproduce the specific foreground vehicle in crisp clean flat 2D cartoon linework, thin dark brown outlines and simple original color fills. Keep the same side profile, facing direction, distinctive proportions and all vehicle details. Isolate ONLY the large foreground travel vehicle. Remove station, sky, banner, rails, trees, cones, NPCs, avatar characters and every background object. Actual transparent alpha outside the vehicle, not a checkerboard drawing. Vehicle materials are opaque except the intentional glass canopy/windows. Show the whole vehicle with a small transparent margin on every side, reconstruct only the tiny portions hidden by cones/characters or clipped by the screenshot. No photorealism, no 3D render, no new decorative details, no drop shadow or ground plane.\nSubject: the large white cup/bathtub-shaped vehicle at foreground center, facing right. Preserve its broad white rounded scalloped vessel body, pale icy-blue patches, thick oval white rim with gray-blue interior. Two glossy pink arched handles lean out on the upper-left; large folded pink magenta umbrella fan protrudes at top center. Small golden oval arch door near lower-left of body. Two cyan watery circular bubble wheels at the lower-left and lower-right edges, with white sparkles and wavy pale aqua trailing ribbon. Reconstruct only wheel arcs/door portions hidden by the avatar and yellow cones. Do not include those obstacles. This is a CUP vehicle, not a pillow with eyes. No face, no text, no lid, no straw.",
+      "destinations": [
+        "2"
+      ],
+      "css_box": {
+        "left": 175.362,
+        "top": 306.679,
+        "width": 456.958,
+        "height": 282.483
+      },
+      "approximate_visible_size": [
+        420.0,
+        263.574
+      ]
+    },
+    {
+      "key": "steam",
+      "path": "public/legacy/UI/travel/restored/steam-train-v2.png",
+      "dimensions": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "alpha_bbox_at_least_16": [
+        19,
+        17,
+        1765,
+        874
+      ],
+      "sha256": "fcbfe721492b9c9911f7a7b153b179afd3655ef84d8dbf2185e51dcb1320ed1c",
+      "reference": "public/legacy/UI/travel/source/reference-steam.jpg",
+      "reference_sha256": "f7f798083b75dc0932dde7fc230ce8feec5da33a74ee90bb8b27f5fa14e3e4df",
+      "generation_id": "exec-5e19d6ce-bef8-4f6a-8853-77c3d9080027",
+      "generation_mode": "built-in image_gen; reference-led transparent reconstruction",
+      "final_prompt": "Use case: background-extraction with faithful illustration reconstruction. Asset type: standalone transparent PNG game travel vehicle sprite. Input image is the user's historical in-game screenshot; it is the visual reference, not a new art direction. Reproduce the specific foreground vehicle in crisp clean flat 2D cartoon linework, thin dark brown outlines and simple original color fills. Keep the same side profile, facing direction, distinctive proportions and all vehicle details. Isolate ONLY the large foreground travel vehicle. Remove station, sky, banner, rails, trees, cones, NPCs, avatar characters and every background object. Actual transparent alpha outside the vehicle, not a checkerboard drawing. Vehicle materials are opaque except the intentional glass canopy/windows. Show the whole vehicle with a small transparent margin on every side, reconstruct only the tiny portions hidden by cones/characters or clipped by the screenshot. No photorealism, no 3D render, no new decorative details, no drop shadow or ground plane.\nSubject: only the LARGE foreground orange and tan three-section steam train stretching horizontally across the bottom, facing right. Complete it as one continuous vehicle, not the small background train. Rear car at left is orange/yellow with three rounded gray windows, a tall narrow riveted center door and gray ribbed vent underneath. Middle car is red orange with two square silver framed windows, broad flat gray roof, a small yellow megaphone on top, and bright yellow plaque reading exactly 'WATT' in dark outlined serif capitals. Right front engine is a large beige/tan steampunk kettle/elephant-like locomotive: bulbous domed cab, two pale blue cream-framed windows, central blue circular porthole, riveted metal panels, brown curved handle on top, hanging tiny golden bell, gray ribbed hose running along its belly, and a very tall bent tan chimney/trunk extending upward at the front with small white steam puffs. Bright red spoked wheels and gray connecting rods below all three sections; orange-yellow rounded nose at far right. Preserve these major parts and dense original line details. No stop sign, no cones, no flag or avatar, no greenery, no small background train. Complete the wheels hidden behind obstacles. Keep full train at about 2:1 width to height, rather than a tiny generic toy train.",
+      "destinations": [
+        "3",
+        "4"
+      ],
+      "css_box": {
+        "left": 128.036,
+        "top": 261.633,
+        "width": 650.263,
+        "height": 325.132
+      },
+      "approximate_visible_size": [
+        640.0,
+        314.135
+      ]
+    },
+    {
+      "key": "frog",
+      "path": "public/legacy/UI/travel/restored/frog-bus-v1.png",
+      "dimensions": [
+        1549,
+        1015
+      ],
+      "mode": "RGBA",
+      "alpha_bbox_at_least_16": [
+        206,
+        12,
+        1424,
+        992
+      ],
+      "sha256": "1fbf149a0341922f8a45435c58f05be3f25828ed268e7a30be33cfd4b3b3ab01",
+      "reference": "public/legacy/UI/travel/source/reference-frog.jpg",
+      "reference_sha256": "d40408c47826a28bbfd5e7aae02f20f55ffe2af50ab9513fed54fd0aa2749854",
+      "generation_id": "exec-ab25e440-c553-4676-bfbb-5971cbf0fec7",
+      "generation_mode": "built-in image_gen; reference-led transparent reconstruction",
+      "final_prompt": "Use case: background-extraction with faithful illustration reconstruction. Asset type: standalone transparent PNG game travel vehicle sprite. Input image is the user's historical in-game screenshot; it is the visual reference, not a new art direction. Reproduce the specific foreground vehicle in crisp clean flat 2D cartoon linework, thin dark brown outlines and simple original color fills. Keep the same side profile, facing direction, distinctive proportions and all vehicle details. Isolate ONLY the large foreground travel vehicle. Remove station, sky, banner, rails, trees, cones, NPCs, avatar characters and every background object. Actual transparent alpha outside the vehicle, not a checkerboard drawing. Vehicle materials are opaque except the intentional glass canopy/windows. Show the whole vehicle with a small transparent margin on every side, reconstruct only the tiny portions hidden by cones/characters or clipped by the screenshot. No photorealism, no 3D render, no new decorative details, no drop shadow or ground plane.\nSubject: only the large green frog-shaped bus in foreground, facing right. Oval asymmetrical olive/lime green frog body with arching back, lighter cream/yellow-green belly, dark green outer side panel and pale round spots. Two raised round golden frog eyes on top with two diagonal stripes each, and brown/olive wind-up key protruding behind its upper-left back. Three small brown glazed rounded rectangular passenger windows across the belly, each with cream border and pale diagonal glass reflections; one much larger rounded brown glazed front door/window at right with a thick cream border. Short front downward curved green limb at the bottom-center and thick bent green rear hind leg at lower-left ending in a narrow flat foot along the bottom. Tiny vent label above windows should read exactly '蛤蟆巴士' in dark red Chinese characters on pale cream sign. Keep original rounded cartoon proportions. No tires, no extra smiling face, no station/banner/sign/cones/characters. Rebuild tiny hidden bottom foot segments only.",
+      "destinations": [
+        "7"
+      ],
+      "css_box": {
+        "left": 110.583,
+        "top": 223.642,
+        "width": 559.573,
+        "height": 366.667
+      },
+      "approximate_visible_size": [
+        440.0,
+        354.023
+      ]
+    }
+  ]
+}

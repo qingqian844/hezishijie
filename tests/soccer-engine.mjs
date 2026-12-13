@@ -1,0 +1,22 @@
+import vm from 'node:vm';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const source=new URL('../public/legacy/canvas/soccer/local-socket.js',import.meta.url);
+let now=0,id=0,gain=0,payouts=0,messages=[];
+const timers=new Map(), elements=new Map();
+const element=s=>{if(!elements.has(s))elements.set(s,{});return elements.get(s)};
+const ctx={structuredClone,Math,Number,String,performance:{now:()=>now},document:{querySelector:element},location:{origin:'http://local.test'},parent:{postMessage:(...a)=>messages.push(a)},addEventListener(){},setTimeout(fn,ms){const n=++id;timers.set(n,{fn,at:now+ms});return n},setInterval(fn,ms){const n=++id;timers.set(n,{fn,at:now+ms,ms});return n},clearTimeout:n=>timers.delete(n),clearInterval:n=>timers.delete(n)};
+ctx.window=ctx;ctx.heziCoin={add:n=>{gain+=n;payouts++}};
+vm.runInNewContext(fs.readFileSync(source,'utf8'),ctx);
+function advance(ms){const end=now+ms;while(true){const next=[...timers].filter(([,v])=>v.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;now=next[1].at;timers.delete(next[0]);if(next[1].ms)timers.set(next[0],{...next[1],at:now+next[1].ms});next[1].fn()}now=end;}
+const s=ctx.io();let state,tick,over,count=0;
+s.on('sc:state',v=>state=v).on('sc:tick',v=>tick=v).on('sc:over',v=>{over=v;count++});
+advance(1);s.emit('sc:create',{name:'测试盒子'});assert.equal(state.players.length,1);
+s.emit('sc:team','B');assert.equal(state.players[0].team,'B');s.emit('sc:team','A');
+s.emit('sc:ready',{v:true});assert.equal(state.phase,'count');assert.equal(state.players.length,6);
+advance(3000);assert.equal(state.phase,'play');s.emit('sc:move',{dx:0,dy:1});advance(500);assert(tick.p.find(p=>p[0]==='local-player')[2]>270);
+s.emit('sc:move',{dx:0,dy:0});advance(300000);assert.equal(state.phase,'over');assert.equal(count,1);assert.equal(payouts,1);assert(over.rows.some(r=>r.name==='测试盒子'&&r.gain===gain));assert.equal(element('#clock').textContent,'0:00');
+advance(60000);assert.equal(payouts,1);element('#localReturn').onclick();assert.equal(state.phase,'lobby');assert.equal(element('#localReturn').hidden,true);
+element('#localExit').onclick();assert.equal(messages[0][0].type,'box-world-close-game');
+const report={passed:true,checks:['room creation','team switching','AI 3v3 filling','countdown','movement','180 second match','end scoreboard','one-time local coin reward','restart lobby','exit message'],score:[over.scoreA,over.scoreB],reward:gain};
+fs.writeFileSync(new URL('../evidence/soccer-engine-check.json',import.meta.url),JSON.stringify(report,null,2));console.log(report);

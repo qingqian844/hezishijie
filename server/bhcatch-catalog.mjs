@@ -1,0 +1,4 @@
+// Public frontend identities/constants, with unavailable original server rules
+// explicitly reconstructed locally. No client-reported score or reward is used.
+export const BHCATCH_RULES=Object.freeze({version:'local-bhcatch-v1',reconstructed:true,source:'public-bhcatch-20261019',scene:'blackHole',capacity:2,hp:100,roundMs:90000,minPlayMs:8000,cap:40,heartbeatMs:15000,maxItems:10000,stepMs:20,shipY:565,noseY:535,lanes:[512],lanes2:[341,683],hitR:24,startGap:1700,minGap:900,rampMs:70000,lasso:{loopR:26,restLen:96,ropeMax:620,swingMax:62,swingRate:0.0011,castV:0.62,emptyReel:240,breakMs:900,ropeW:7},snag:[{radius:10,dmg:6,sec:0.9},{radius:14,dmg:12,sec:1.3},{radius:19,dmg:18,sec:1.7},{radius:26,dmg:24,sec:2.1}]});
+export const BHCATCH_MATERIALS=Object.freeze([{id:'tudou',name:'土豆',reel:700},{id:'shuicong',name:'水葱',reel:900},{id:'fengmi',name:'风蜜',reel:1150},{id:'huoji',name:'火鸡',reel:1450}].map(Object.freeze));

@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "reference": {
+    "path": "outputs/youku-reference/full/1030-l4.jpg",
+    "sha256": "a63b395cfd792414bca9091d14fe08081bf4a6d6c69b98cbd9e8832a490f187b",
+    "meaning": "1030-l4 spirit task board; source icon appearance only, not recorded player state"
+  },
+  "before": {
+    "path": "evidence/spirit-learning-before-polish-browser.jpg",
+    "sha256": "6a040ede502874a94bf624b32494727ccae1363d49b48d779b4a50cf8ca6dbe9"
+  },
+  "prompts": {
+    "framePrompt": "Use case: background-extraction. Asset type: transparent reusable 2000s Chinese Flash game spirit-learning task board. Edit target: the visible Box World task dialog inside the attached recording screenshot; discard the surrounding Youku browser/player, scene, HUD, people, usernames and recorded task state. Redraw and isolate JUST the illustrated dialog at clean sharp resolution, logical proportions 550 wide x 490 high including hanging support. Preserve its old cartoon style: tan wooden rectangular board with thick rounded beige inset border, slightly weathered warm brown flat fill, a red cord forming a triangular hanger above the board, one gray round nail at the top center and two gray round nail heads near the upper left/right of the board, a red circular close button with cream X at upper right. Keep a blank orange-yellow ribbon near upper-left below header, a wide blank darker brown rounded inset description box just below ribbon, centered cream torn-edge paper course card with a tiny green pushpin at upper-left, TWO small dark brown square reward wells under course card, and one blank bright blue rounded capsule confirmation button beneath reward wells. Leave the title/header area blank (DOM will add the title), no Chinese or English letters, no numbers, no item pictures, no labels or recorded completion marks anywhere. Match the source anatomy and placement: overall 550x490; board body begins y60 and ends y488; ribbon x30 y90 w148 h34; description x30 y128 w490 h54; course paper x190 y200 w165 h140; reward wells x186 y377 and x299 y377 each50 square; blue capsule x210 y439 w135 h42; close x501 y73 diameter36. No glossy modern dashboard, no added decorative animals, no shadows extending far outside. Truly transparent outside the outlined board and hanger. This is a reusable empty UI shell only, all game state/text/icon images will be live HTML.",
+    "frameEditPrompt": "Use case: precise-object-edit. Edit only the attached empty spirit task board. Preserve the entire existing tan board, hanger, three gray nail heads, blank title area, ribbon, dark description inset, centered paper card, close red X, outline, shading, dimensions and transparency. Make THREE small geometry adjustments ONLY to the bottom controls, to leave space for live DOM text: move BOTH dark square reward wells DOWN by about 20 pixels when the image is displayed at logical550x490 (about48 pixels at the current1328x1184 resolution); move the LEFT reward well additionally LEFT by 38 logical pixels (about92 currentpixels), while keeping the right well x position unchanged. Move the existing blue capsule button DOWN by about18 logical pixels (44 currentpixels), keeping its x position and size. This gives the heading space under the paper, a wider gap for the live first reward count between the wells, and still fits inside the beige bottom border. Add nothing else, no text or icons anywhere. Keep actual transparent outside board and hanger, remove any background outside its contour.",
+    "iconsPrompt": "Use case: background-extraction. Asset type: three-icon transparent raster sprite sheet for the historical Chinese Flash game Box World spirit task dialog. Edit target: the red/yellow scroll and two reward symbols (gold coins and pink bottle) visibly inside the attached source recording task board. Isolate and redraw only these three symbols at crisp quality, in the SAME simple cute old Flash cartoon style with warm dark outlines and soft flat highlights. Output exactly THREE equal square cells arranged in one horizontal row (3x1), with truly transparent backgrounds, same padding and centered size, no symbols crossing cell boundaries. CELL 1: the yellow parchment scroll from the source, unfurled horizontally, left rolled edge dark red/brown with a little red ribbon, curled brown outline, short green handle at right, faint harmless brown squiggles on paper but NO legible lettering. CELL 2: small chunky pile/stack of shiny yellow-gold coins, a few discs in front and stacked behind, no printed digits or currency label. CELL 3: small upright glass potion bottle containing vivid pink liquid, rounded body, short slim neck with golden stopper, cream reflection and warm brown outline, matching the source pink reward preview. Each object fills roughly 75 percent of its own cell, visible entire object, alpha outside it. No card, no UI background, no numbers, no title, no text, no scene/HUD/browser/player or character. This pink bottle is only a visual preview of an unidentified recorded reward, never add labels or imply an item identity."
+  },
+  "builtinRaw": [
+    {
+      "path": "generated-images/exec-11e3bab8-06c0-406d-949e-2b5eba0e7a63.png",
+      "sha256": "77cbbfb22ce8c946e3cb2210191d4291cb9029dc39475d01ae875c21351a5e65",
+      "size": [
+        1328,
+        1184
+      ]
+    },
+    {
+      "path": "generated-images/exec-c090e21b-3035-48c8-85b7-ddffcf1af5d3.png",
+      "sha256": "bc0af3363145b114ad26d3eb452ceb835c9f07d9cb5ffa0468f9e5540292b8fa",
+      "size": [
+        1328,
+        1184
+      ]
+    },
+    {
+      "path": "generated-images/exec-24053c9c-75cc-4c85-9f7e-4942f9917421.png",
+      "sha256": "4b3458d5d800d0bb8829906020b4c0f4743ace332102324b09a91025d1f3ee86",
+      "size": [
+        2172,
+        724
+      ]
+    }
+  ],
+  "nativeSource": {
+    "path": "outputs/original-flash-assets/gui-export/sprites/DefineSprite_2154/1.png",
+    "sha256": "222c75d2c1083542c9c9f60ba39d7d757b19cba339e58fce200468621a52bd18",
+    "sprite": "DefineSprite_2154/1.png",
+    "identity": "unidentified pink bottle icon visually matched to source; no inventory ID inferred"
+  },
+  "transforms": {
+    "task-board-v1.png": {
+      "operation": "resize",
+      "size": [
+        1100,
+        980
+      ],
+      "filter": "LANCZOS"
+    },
+    "scroll-v1.png": {
+      "operation": "fixed cell crop and resize",
+      "crop": [
+        20,
+        20,
+        704,
+        704
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "filter": "LANCZOS"
+    },
+    "coins-v1.png": {
+      "operation": "fixed cell crop and resize",
+      "crop": [
+        744,
+        20,
+        1428,
+        704
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "filter": "LANCZOS"
+    },
+    "pink-bottle-native-v1.png": {
+      "operation": "byte-identical copy"
+    }
+  },
+  "outputs": [
+    {
+      "path": "task-board-v1.png",
+      "sha256": "087461fd6984fead90724cf7e48f60d61d0d7cf588327ad0af218ba14cedb813",
+      "size": [
+        1100,
+        980
+      ],
+      "alphaExtrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "path": "scroll-v1.png",
+      "sha256": "eefdf3c2d16b6b7e25924d6de5db5bc097ffd2d8bc5361e86de9ed1eef6ab187",
+      "size": [
+        256,
+        256
+      ],
+      "alphaExtrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "path": "coins-v1.png",
+      "sha256": "8eebb1b9b09e770b8f85d73407013419e802cfdc89b630651b6436743d4dd7c7",
+      "size": [
+        256,
+        256
+      ],
+      "alphaExtrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "path": "pink-bottle-native-v1.png",
+      "sha256": "222c75d2c1083542c9c9f60ba39d7d757b19cba339e58fce200468621a52bd18",
+      "size": [
+        24,
+        41
+      ],
+      "alphaExtrema": [
+        0,
+        255
+      ]
+    }
+  ],
+  "boundary": "Board, scroll and coins are AI source-led redraws. Bottle is native GUI art, preview only. All text, progress and economy stay in DOM/API; no Python painting or reward changes."
+}

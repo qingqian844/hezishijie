@@ -1,0 +1,221 @@
+/* Interaction refinements preserve the measured source stage and original artwork. */
+html,body{width:1024px;height:630px;overflow:clip}
+body{position:relative}
+#mapContainer{overflow:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#mapContainer img,#menu img{-webkit-user-drag:none}
+#menu{-webkit-user-select:none;user-select:none}
+#mapContainer input,#mapContainer textarea,#mapContainer [contenteditable]:not([contenteditable="false"]),
+#menu input,#menu textarea,#menu [contenteditable]:not([contenteditable="false"]),
+#menu #chatRecord,#mapContainer .pc-message-text,#mapContainer .home-inbox-message{
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;
+}
+#menu{position:absolute;top:555px;left:0}
+#menuPlaceHolder{display:none}
+#mapPic{pointer-events:none}
+.close,.topBtn,.world-hit,.door,.game-cursor{cursor:pointer}
+#mapNameBg{pointer-events:none}#topBar{pointer-events:none}#topBar>.topBtn,#barImg{pointer-events:auto}
+#move{pointer-events:none}#move .moveTop{pointer-events:auto;cursor:pointer}
+#coffee-stair-foreground{position:absolute;left:0;width:1024px;height:645px;z-index:300;pointer-events:none;background:url('/map/coffee.jpg') 0 0/1024px 645px no-repeat;clip-path:path('M0 300 L189 477 L189 486 L181 493 L0 315 Z M31 340 L40 348 L43 411 L34 407 Z M64 371 L74 380 L77 440 L68 435 Z M96 402 L107 413 L110 470 L100 465 Z M128 433 L140 445 L144 503 L132 498 Z M160 462 L173 474 L176 536 L164 531 Z M0 398 L116 522 L116 530 L108 537 L0 414 Z')}
+#coffee-stair-foreground[hidden]{display:none}
+.dancing>.moveTop{animation:none}
+.dancing>.moveTop>.box,.dancing>.moveTop>.foot{visibility:hidden!important}
+.native-dance-animation{pointer-events:none}
+.greeting>.moveTop{animation:none}
+.greeting>.moveTop>.box,.greeting>.moveTop>.foot{visibility:hidden!important}
+.native-greet-animation{pointer-events:none}
+.worldMapDot{cursor:pointer}
+.worldMapDot:focus-visible{outline:3px solid #fff784}
+#game2{left:0;top:0;z-index:720}
+#game2 iframe{display:block;border:0;width:1024px;height:630px;background:transparent}
+#game2 .close{position:absolute;left:975px;top:5px;bottom:auto;z-index:721}
+#backpackPic .close:hover{box-shadow:0 0 4px 2px #fff5a6}
+#backpackPic #bpType{cursor:pointer}
+#backpackPic #bpType li:focus-visible,#backpackPic #bpType li.selected{outline:2px solid #ffee85;border-radius:8px}
+#backpackPic .bag-tab{position:absolute;top:0;width:60px;height:30px;z-index:634;border:0;background:transparent;cursor:pointer}
+#backpackPic .bag-tab:focus-visible{outline:2px solid #e9ad22;border-radius:8px}
+#backpackPic .bag-tab[data-filter="all"]{left:438px}#backpackPic .bag-tab[data-filter="vip"]{left:502px}#backpackPic .bag-tab[data-filter="normal"]{left:566px}
+#chatRecord ul li{font-size:13px;line-height:22px;word-break:break-all;padding:0 4px}
+#chatRecord ul li b{color:#8d5c00}
+.mini-layer{position:absolute;inset:0;z-index:700;display:none;background:#0005}
+.mini-layer .close{position:absolute;right:20px;top:20px;width:36px;height:36px;border:0;background:url(UI/public/close.svg) center/contain no-repeat}
+#soundUp[hidden],#soundDown[hidden]{display:none!important}
+.swal-text{white-space:pre-line}
+#maimai .mm-find input{min-width:0}
+/* Appearance comes from the source .titleClass; never intercept a door click. */
+#sceneTooltip{pointer-events:none;white-space:nowrap}
+
+/* Keep the original hover artwork and 1.1 scale, with reversible motion. */
+#menu [type=button]{
+  transform-origin:50% 50%;
+  transition:transform .16s cubic-bezier(.2,.7,.25,1);
+}
+.worldMapDot{transition:transform .16s ease-out}
+.actionEmoji{transition:opacity .14s ease-out}
+#backpackPic .inventory-icon{transition:transform .14s ease-out,filter .14s ease-out}
+#backpackPic .close{transition:box-shadow .14s ease-out}
+.sprite .moveTop{transition-property:margin,filter;transition-duration:.5s,.14s}
+#topBar .topBtn .panel,
+#topBar .topBtn .memberTip{
+  display:block;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:translateY(-4px);
+  transition:opacity .14s ease-out,transform .16s ease-out,visibility 0s linear .16s;
+}
+#topBar .topBtn:hover .panel,
+#topBar .topBtn:hover .memberTip{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transform:translateY(0);
+  transition-delay:0s;
+}
+#topBar .topBtn .memberTip{transform:translate(-50%,-4px);pointer-events:none}
+#topBar .topBtn:hover .memberTip{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){
+  #menu [type=button],.worldMapDot,.actionEmoji,
+  #backpackPic .inventory-icon,#backpackPic .close,
+  #topBar .topBtn .panel,#topBar .topBtn .memberTip{transition:none}
+  .sprite .moveTop{transition-property:margin}
+}
+#mySpirit[hidden],.remote-spirit[hidden]{display:none!important}
+#garageTransport{position:absolute;left:236px;top:454px;width:111px;height:92px;z-index:310;cursor:pointer}
+#garageTransport:focus-visible{outline:2px solid #fff18b;border-radius:12px}
+/* Keep flow heights intact while placing home entrances on the visible art.
+   The original garage and exit centers fell below the opaque bottom toolbar. */
+/* Cover the garage sign through its lower plinth. Compensate the extra height
+   so the following home entrances retain their legacy flow positions. */
+#garage{top:-844px;left:690px;width:155px;height:138px;margin-bottom:-28px;border-radius:10px}
+#lastScene{top:-513px}
+#cellRoom{top:-810px}
+
+/* The legacy hover crop contains opaque wall pixels from a different scene.
+   Keep the 85px flow height and animate only the leaf from the current map;
+   the baked door frame, chicken ornament and step remain in place. */
+#nongshe,#nongshe:hover{left:347px;top:-495px;width:64px;height:85px;background:none;perspective:160px}
+#nongshe::before,#nongshe::after{content:'';position:absolute;left:12px;top:18px;width:42px;height:65px;pointer-events:none;clip-path:polygon(0 24%,37% 6%,91% 6%,100% 14%,96% 91%,0 100%);opacity:0;transition:opacity .12s ease,transform .2s ease}
+#nongshe::before{background:#304337;box-shadow:inset 6px 2px 9px #17271e}
+#nongshe::after{background:url('/map/5.jpg') -359px -367px/1024px 645px no-repeat;transform-origin:left center;transform:rotateY(0deg)}
+#nongshe:hover::before,#nongshe:hover::after{opacity:1}
+#nongshe:hover::after{transform:rotateY(-58deg)}
+@media(prefers-reduced-motion:reduce){#nongshe::before,#nongshe::after{transition:none}}
+
+#oath_0{position:absolute;left:593px;top:225px;width:207px;height:130px;z-index:20;cursor:pointer;background:transparent;border:0}#oath_0:focus-visible{outline:2px solid #fff99c;outline-offset:3px}
+
+#iceDailyButton{position:absolute;left:25px;top:481px;width:82px;height:69px;z-index:710;padding:3px;border:2px solid #84cce9;border-radius:14px;background:#e9fbfc;color:#167495;font:12px SimSun,serif;cursor:pointer;display:flex;align-items:center;flex-direction:column;box-shadow:1px 2px 3px #263b5255}
+#iceDailyButton[hidden]{display:none!important}#iceDailyButton img{width:40px;height:42px;object-fit:contain}#iceDailyButton:hover{filter:brightness(1.08);transform:translateY(-2px)}#iceDailyButton:focus-visible{outline:3px solid #ffe977}
+#mapContainer>.knowledge-entry{z-index:650;top:8px}
+#mySpirit{pointer-events:auto;cursor:pointer}#mySpirit:focus-visible{outline:2px solid #fff381;border-radius:50%}
+/* These native controls have no exported replacement for every pointer state.
+   Keep their visible image in normal flow so their hit area cannot collapse. */
+#topBar :is(#tbTower,#tbGift,#tbScroll):is(:hover,:active)>.base{display:block}
+#topBar :is(#tbSecret,#tbCollege):active>.over{display:block}
+
+/* Original world-map preview typography, palette and activity icons. */
+.mapTooltip{
+    position: absolute;
+    font-size: 12px;
+    line-height: 22px;
+    color:black;
+    background:#fef9c7;
+    box-shadow: -10px 15px 1px rgba(0,0,0,.5);
+    padding: 10px;
+}
+.mapTooltip div:first-child{
+    margin: -10px -10px 0 -10px;
+    background: #F0E4B0;
+    padding: 5px 15px 5px;
+    border-bottom: none;
+}
+.mapTooltip .mSubLine{
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 16px;
+}
+.mapTooltip .mSubLine span{
+    color: black !important;
+    font-weight: normal !important;
+    vertical-align: middle;
+}
+.mapTooltip .mSubLine .mRedname{
+    color: red !important;
+}
+.mapTooltip div{
+    padding: 10px 5px 0 5px;
+    border-bottom:1px rgb(203, 209, 226) solid;
+}
+.mapTooltip div span:first-child{
+    color:#aa6015;
+    font-weight: bold;
+}
+.mapTooltipNpc::before {
+    content: " - ";
+}
+.mapTooltip .mIconGame::before,.mapTooltip .mIconActivity::before {
+    content: '';
+    background-size: contain;
+    background-repeat: no-repeat;
+    width: 15px;
+    height: 12px;
+    display: inline-block;
+    vertical-align: middle;
+}
+.mapTooltip .mIconGame::before {
+    background-image:url('UI/gameIcon_1.png');
+}
+.mapTooltip .mIconActivity::before {
+    background-image:url('UI/activityIcon.png');
+}
+
+#worldMapName{font-size:12px;white-space:nowrap;left:155px;width:230px}
+#worldMapPreview{z-index:636;pointer-events:none;max-height:500px;max-width:300px}
+
+/* Keep the old room intact until its replacement artwork has decoded. */
+#sceneLoading.scene-loading{position:absolute;inset:0;z-index:2200;display:flex;align-items:center;justify-content:center;background:rgba(10,35,62,.65);cursor:wait;touch-action:none}
+.scene-loading-panel{width:330px;padding:25px 30px 22px;text-align:center;border:4px solid #6b4b1f;border-radius:23px;background:#fff1bc;color:#5d3b18;box-shadow:0 5px 0 rgba(0,0,0,.25);font:16px 'Microsoft YaHei',sans-serif}
+.scene-loading-panel strong{display:block;font-size:22px;margin-bottom:18px}
+.scene-loading-track{height:22px;border:3px solid #07528b;border-radius:16px;background:#1175d1;overflow:hidden}
+.scene-loading-track span{display:block;width:32%;height:100%;border-radius:12px;background:linear-gradient(#ffef95,#e9a329);animation:scene-ready-progress 1.2s ease-in-out infinite alternate}
+.scene-loading-message{margin:14px 0 0}
+.scene-loading-panel button{margin:16px 8px 0;padding:6px 22px;border:2px solid #8b571c;border-radius:12px;background:#ffd258;color:#613f1c;font:bold 17px 'Microsoft YaHei',sans-serif;cursor:pointer}
+.scene-loading[data-state=error] .scene-loading-track{display:none}
+@keyframes scene-ready-progress{from{transform:translateX(0)}to{transform:translateX(210%)}}
+@media(prefers-reduced-motion:reduce){.scene-loading-track span{animation:none;width:100%}}
+
+/* Ranch: the original farm atlas supplies one cow; the background has no baked actor. */
+#mapContainer #xiaoniu{position:absolute;left:430px;top:375px;width:123px;height:123px;z-index:20;cursor:pointer;touch-action:manipulation;background:url('/legacy/life/farm-merchants.png') 0 50%/200% 100% no-repeat}
+#mapContainer #xiaoniu>.npcSceneName{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);margin:0;color:#2346a8;font-size:13px;white-space:nowrap;text-shadow:0 1px #fff,1px 0 #fff,-1px 0 #fff;pointer-events:none}
+#mapContainer #xiaoniu:focus-visible{outline:2px solid #fff99c;outline-offset:3px;border-radius:8px}
+#dialog[aria-label="小妞"]>.npcPhoto{background-position:0 50%;background-size:200% 100%}
+
+/* The existing blue purse has a free second row below coins/ATM. */
+#backpackPic #inventoryCrystals{position:absolute;left:111px;top:465px;width:210px;height:25px;z-index:633;display:flex;align-items:center;gap:7px;box-sizing:border-box;color:#174c75;font:14px/24px 'Microsoft YaHei',sans-serif}
+#inventoryCrystals .inventory-crystal-label{font-weight:bold;white-space:nowrap}
+#inventoryCrystalBalance{flex:1;min-width:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#inventoryCrystals #inventoryCrystalExchange{flex:none;box-sizing:border-box;height:24px;min-width:49px;padding:0 7px;border:1px solid #2883ad;border-radius:7px;background:#e8faff;color:#105078;font:bold 13px/22px 'Microsoft YaHei',sans-serif;cursor:pointer}
+#inventoryCrystals #inventoryCrystalExchange:disabled{opacity:.55;cursor:default}
+#inventoryCrystalExchange:focus-visible{outline:3px solid #c57f17;outline-offset:2px}
+#backpackPic .inventory-slot .inventory-icon.inventory-atlas-picture,.inventory-preview .inventory-preview-picture.inventory-atlas-picture{display:flex;align-items:center;justify-content:center}
+.inventory-atlas-window,.crystal-hat-frame{flex:none;pointer-events:none}
+
+/* Background-music panel: the original mute control and toolbar stay in place. */
+#soundControl .box-volume-toggle{position:absolute;right:50px;top:0;width:56px;height:36px;box-sizing:border-box;padding:0 4px;border:2px solid #91612b;border-radius:10px;background:#fff6d7;color:#65401e;font:700 14px/1.2 "Microsoft YaHei",sans-serif;cursor:pointer;touch-action:manipulation}
+#soundControl .box-volume-panel{position:absolute;right:0;bottom:44px;width:260px;box-sizing:border-box;display:grid;grid-template-columns:1fr auto 36px;gap:8px;padding:12px;border:3px solid #a77432;border-radius:14px;background:#fff7df;color:#65401e;box-shadow:0 4px 12px #3b281955;text-align:left;font:14px/1.5 "Microsoft YaHei",sans-serif;z-index:634;user-select:none}
+#soundControl .box-volume-panel[hidden]{display:none!important}
+#boxBgmVolumeLabel{align-self:center;font-weight:700;font-size:17px}
+#soundControl .box-volume-percent{align-self:center;min-width:44px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#soundControl .box-volume-close{width:36px;height:36px;box-sizing:border-box;padding:0;border:1px solid #b98a42;border-radius:8px;background:#fffdf3;color:#71491e;font-size:26px;line-height:30px;cursor:pointer;touch-action:manipulation}
+#soundControl .box-volume-range{grid-column:1/-1;width:100%;min-width:0;height:44px;margin:0;accent-color:#b77928;cursor:pointer;touch-action:pan-y}
+#soundControl .box-volume-hint{grid-column:1/-1;margin:0;font-size:13px;line-height:1.5;color:#7b5833}
+#soundControl .box-volume-toggle:hover,#soundControl .box-volume-close:hover,#soundControl .box-volume-toggle:active,#soundControl .box-volume-close:active{transform:none}
+#soundControl .box-volume-toggle:focus-visible,#soundControl .box-volume-close:focus-visible,#soundControl .box-volume-range:focus-visible{outline:3px solid #3979b8;outline-offset:2px}
+
+/* Mirror coordinates use the displayed stage, never the source image dimensions. */
+#mapPic[data-mirror-scene="true"]{width:1024px;height:645px;margin-top:-15px}
+#mapContainer>.mirror-portal{position:absolute;box-sizing:border-box;z-index:190;margin:0;border:0;border-radius:8px;background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;touch-action:manipulation;cursor:pointer}
+#mapContainer>.mirror-portal:focus-visible,#mapContainer>[data-npc-image-hit="true"]:focus-visible{outline:3px solid #fff09a;outline-offset:3px}
+/* The original PNG bytes retain a large transparent canvas and a diffuse halo.
+   Fit its physical frame [277,118,642,1102] within the 80x137 stage rectangle;
+   clip only the paint layer so the full door and focus ring stay accessible. */
+#mapContainer>.mirror-portal-art::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--mirror-portal-image);background-repeat:no-repeat;background-size:184.423676% 120.508167%;background-position:51.107011% 52.212389%;clip-path:polygon(0 16%,2% 14%,8% 14%,15% 10%,24% 8%,30% 4%,40% 1%,50% 0,60% 1%,70% 4%,76% 8%,85% 10%,92% 14%,98% 14%,100% 16%,100% 99%,98% 100%,2% 100%,0 99%);clip-path:path('M0 22 C0 20 1 19 3 19 C9 19 9 16 12 13 C14 11 17 11 19 11 C23 3 32 0 40 0 C48 0 57 3 61 11 C64 11 68 12 70 16 C73 20 78 18 80 22 L80 134 Q80 137 77 137 L3 137 Q0 137 0 134 Z')}

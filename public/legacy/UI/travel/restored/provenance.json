@@ -1,0 +1,99 @@
+{
+  "tool": "built-in image_gen",
+  "source": {
+    "url": "http://b2.sjcmc.cn:16839/legacy/canvas/loading/loading.jpg",
+    "workspaceFile": "work/travel-vehicle-source/legacy/canvas/loading/loading.jpg",
+    "size": [
+      1024,
+      630
+    ],
+    "sha256": "c4d2cecb5bd7e82c73aecedad42beec57c2181aa4ee1ff62adf7b0ea7ca5dc79",
+    "purpose": "original mapShade complete static background"
+  },
+  "supportingSource": {
+    "projectFile": "public/legacy/UI/load_home.webp",
+    "size": [
+      700,
+      398
+    ],
+    "frames": 121,
+    "frameDurationMs": 42,
+    "totalDurationMs": 5082,
+    "sha256": "68af3e3c10e4c1e73a4d0d74ebef4d162d19487347a474fcf3476732f2fd3aa6",
+    "purpose": "complete red rocket rear reference; original login panorama, not map-transition timing"
+  },
+  "assets": [
+    {
+      "file": "tv-shuttle-v1.png",
+      "generatedId": "exec-15e12523-6590-4800-b6f4-4c1e8fa653ef",
+      "initialGeneratedId": "exec-1ae3312e-41ec-4d1b-8805-53bb41ceee16",
+      "prompt": "Use case: background-extraction. Asset type: faithful transparent 2D game cutout for the original Box World map-transition television spacecraft. Input image 1 is the exact source reference, not a style suggestion. Restore ONLY the large CENTRAL television-shaped spacecraft, visible approximately x=345..698 y=94..354 in the 1024x630 source. Output a single isolated complete spacecraft with true transparent background, centered with small clear margins. Preserve its old hand-drawn cartoon shape, the exact three-quarter front-left view, and original proportions. The spacecraft has a large rounded rectangular pale cyan glass screen leaning diagonally, a thick hot rose-pink/magenta frame, a broad flattened asymmetrical bright-yellow roof/cap sweeping to the right, medium-gray curved rear body, a short round ribbed gray connector on its right, a thick yellow angular side fin curling around that gray rear, two vertically aligned gray circular controls low on the right edge of the pink frame, and three small rounded gray-blue thruster feet under the body with a row of cyan lights. Keep the glass translucent cyan with subtle small pink/white snowflake, heart and star decorations and the three tiny stylized cartoon face emblems arranged as in the screen in the reference; keep these as small simple period-style illustrations, not realistic faces. Remove all writing/wordmarks and remove the black logo on the yellow roof, leaving simple plain yellow there. Preserve the vessel's strong dark thin outline, flat old-game colors, simple cel shading and slight hand-drawn irregularity. Improve clarity and clean edges only. No environment, no space, no asteroid, no orbit ring, no ground, no shadows outside the craft, no branding, no text, no modernizing, no new fins or additional engines. Do not include the red vehicle from the lower right or the top-left logo. The complete visible central craft must remain highly faithful to the reference silhouette and orientation.",
+      "revisionPrompt": "Use case: precise-object-edit / background-extraction. Edit target is the generated transparent television spacecraft in image 1. Image 2 is the original source only for keeping silhouette and colors fixed. Make exactly one correction: REMOVE every hot-pink handwritten NUMBER/DIGIT glyph from the cyan display, including all repeated 2 symbols and the oval 0 near the top. Fill their areas with the same existing pale cyan screen. Keep the small white/pink snowflakes, yellow stars, pink heart, three tiny cartoon face emblems, screen highlights, rose-pink frame, yellow roof, gray body, yellow right fin, side connector, two controls, three thruster feet and their cyan lights UNCHANGED in shape, size, orientation, colors, position and proportions. Do not redesign or modernize the ship. Also keep the transparent background truly transparent, including outside all edges: no exterior glow, no floor shadow, no opaque backdrop, no orbit ring. Output only the same complete isolated spacecraft with no writing, letters, words, numbers or logos anywhere.",
+      "referenceApproximateBBox": [
+        345,
+        94,
+        700,
+        355
+      ],
+      "changes": "faithful higher-clarity separate transparent reconstruction; removed roof logo, screen wordmark and numeric writing; retained face/snowflake/star decoration; source background untouched",
+      "projectFile": "public/legacy/UI/travel/restored/tv-shuttle-v1.png",
+      "sha256": "3881f60804f7e3135e496b2340cba084e7da75c3efb19596105200fbd9336a2f",
+      "bytes": 1267988,
+      "dimensions": [
+        1446,
+        1087
+      ],
+      "mode": "RGBA",
+      "alphaBoundsAt1": [
+        89,
+        31,
+        1412,
+        1061
+      ],
+      "alphaBoundsAt16": [
+        95,
+        34,
+        1404,
+        1045
+      ],
+      "fullyTransparentPct": 37.53,
+      "unmodifiedGeneratedBytes": true
+    },
+    {
+      "file": "box-rocket-v1.png",
+      "generatedId": "exec-a26df0e0-8c05-4774-8424-224e4e38a0d1",
+      "prompt": "Use case: background-extraction. Asset type: faithful transparent old 2D game sprite, the red/orange two-box rocket vehicle. Input image 1 is the exact map-transition source and its LOWER-RIGHT red vehicle is the sole edit target. Input image 2 is a supporting original login panorama; the SAME vehicle is fully visible at its lower right and should guide the cropped-off right rear thrusters only. Restore and isolate this vehicle as one complete high-clarity transparent PNG cutout. Keep the exact three-quarter view: rounded pointed red-orange scooter/boat-like fuselage faces LEFT and slightly toward the viewer, two short wide silver-gray cylindrical rocket boosters point RIGHT and slightly away, at the rear, each rear booster end showing three glowing round red/orange nozzles. Keep the original orange/yellow small underslung fin/skid at the front belly. The cockpit has the same small yellow box character at the front, black dot eyes and tiny round mouth, with its thick folded trapezoid yellow lid jutting rightward. Immediately behind it is the larger pink faceted box passenger, angled so its face is not visible. Preserve the slim pale-white/transparent curved windshield arc rising at the front left, around the yellow box and toward the pink box. Match the red vehicle contour, exact placement of both boxes, booster overlap and three orange flame/nozzle circles per booster from the references. Old 2000s cartoon game art: clean strong dark outlines, simple cel shading, original bright red/orange yellow/pink/gray colors and hand-drawn shapes. This is a clarity restoration, not a design variation. Center the FULL vehicle with modest transparent margins. No space, stars, island, television spacecraft, backdrop, orbit ring, ground shadow, background, lettering, numbers, labels, logos, watermark, additional passengers, modern tech details, extra engines, blue exhaust or new vehicle shape. Keep actual alpha transparency; do not paint a checkerboard.",
+      "referenceApproximateVisibleBBox": [
+        777,
+        334,
+        1024,
+        525
+      ],
+      "changes": "faithful separate transparent reconstruction; completed source-right cropped booster using original login panorama; no textual marks. NOTE original has four nozzles per booster; generation preserved four despite initial prompt's erroneous three.",
+      "projectFile": "public/legacy/UI/travel/restored/box-rocket-v1.png",
+      "sha256": "045d1ed4babcbdaac140a53efd5624e95bad13394d2d434efab10635d4dc783a",
+      "bytes": 1475747,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "alphaBoundsAt1": [
+        65,
+        88,
+        1458,
+        936
+      ],
+      "alphaBoundsAt16": [
+        192,
+        93,
+        1449,
+        922
+      ],
+      "fullyTransparentPct": 54.54,
+      "unmodifiedGeneratedBytes": true
+    }
+  ],
+  "preservation": "Selected original generated PNG files copied byte-for-byte. Product files not cropped, resampled, painted or alpha-modified. Analytical comparison crops/resizes only in work.",
+  "runtime": "not integrated; root owns animation/trigger implementation"
+}

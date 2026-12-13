@@ -1,0 +1,350 @@
+[
+  {
+    "id": "22000034",
+    "stage": 1,
+    "sourceNonwhiteBox": [
+      78,
+      117,
+      115,
+      160
+    ],
+    "outputAlphaBox": [
+      78,
+      116,
+      115,
+      159
+    ],
+    "edgeDelta": [
+      0,
+      -1,
+      0,
+      -1
+    ],
+    "coloredBodyMaskIoU": 0.8817,
+    "coloredBodyMeanAbsRgbDifference": 28.65,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 1206
+  },
+  {
+    "id": "22000034",
+    "stage": 2,
+    "sourceNonwhiteBox": [
+      70,
+      63,
+      139,
+      154
+    ],
+    "outputAlphaBox": [
+      71,
+      63,
+      140,
+      167
+    ],
+    "edgeDelta": [
+      1,
+      0,
+      1,
+      13
+    ],
+    "coloredBodyMaskIoU": 0.8881,
+    "coloredBodyMeanAbsRgbDifference": 24.16,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 3821
+  },
+  {
+    "id": "22000034",
+    "stage": 3,
+    "sourceNonwhiteBox": [
+      30,
+      28,
+      153,
+      158
+    ],
+    "outputAlphaBox": [
+      29,
+      27,
+      153,
+      154
+    ],
+    "edgeDelta": [
+      -1,
+      -1,
+      0,
+      -4
+    ],
+    "coloredBodyMaskIoU": 0.7629,
+    "coloredBodyMeanAbsRgbDifference": 44.47,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 9043
+  },
+  {
+    "id": "22000034",
+    "stage": 4,
+    "sourceNonwhiteBox": [
+      13,
+      0,
+      186,
+      159
+    ],
+    "outputAlphaBox": [
+      14,
+      0,
+      187,
+      155
+    ],
+    "edgeDelta": [
+      1,
+      0,
+      1,
+      -4
+    ],
+    "coloredBodyMaskIoU": 0.7916,
+    "coloredBodyMeanAbsRgbDifference": 40.06,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 17863
+  },
+  {
+    "id": "22000030",
+    "stage": 1,
+    "sourceNonwhiteBox": [
+      87,
+      116,
+      131,
+      162
+    ],
+    "outputAlphaBox": [
+      86,
+      114,
+      131,
+      160
+    ],
+    "edgeDelta": [
+      -1,
+      -2,
+      0,
+      -2
+    ],
+    "coloredBodyMaskIoU": 0.6883,
+    "coloredBodyMeanAbsRgbDifference": 47.88,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 1603
+  },
+  {
+    "id": "22000030",
+    "stage": 2,
+    "sourceNonwhiteBox": [
+      79,
+      65,
+      151,
+      160
+    ],
+    "outputAlphaBox": [
+      78,
+      63,
+      151,
+      157
+    ],
+    "edgeDelta": [
+      -1,
+      -2,
+      0,
+      -3
+    ],
+    "coloredBodyMaskIoU": 0.7809,
+    "coloredBodyMeanAbsRgbDifference": 38.92,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 5112
+  },
+  {
+    "id": "22000030",
+    "stage": 3,
+    "sourceNonwhiteBox": [
+      51,
+      32,
+      152,
+      159
+    ],
+    "outputAlphaBox": [
+      50,
+      29,
+      152,
+      156
+    ],
+    "edgeDelta": [
+      -1,
+      -3,
+      0,
+      -3
+    ],
+    "coloredBodyMaskIoU": 0.768,
+    "coloredBodyMeanAbsRgbDifference": 31.18,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 10008
+  },
+  {
+    "id": "22000030",
+    "stage": 4,
+    "sourceNonwhiteBox": [
+      40,
+      3,
+      189,
+      165
+    ],
+    "outputAlphaBox": [
+      39,
+      0,
+      188,
+      162
+    ],
+    "edgeDelta": [
+      -1,
+      -3,
+      -1,
+      -3
+    ],
+    "coloredBodyMaskIoU": 0.8275,
+    "coloredBodyMeanAbsRgbDifference": 35.98,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 17102
+  },
+  {
+    "id": "22000031",
+    "stage": 1,
+    "sourceNonwhiteBox": [
+      75,
+      121,
+      118,
+      167
+    ],
+    "outputAlphaBox": [
+      74,
+      120,
+      118,
+      166
+    ],
+    "edgeDelta": [
+      -1,
+      -1,
+      0,
+      -1
+    ],
+    "coloredBodyMaskIoU": 0.8923,
+    "coloredBodyMeanAbsRgbDifference": 30.47,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 1806
+  },
+  {
+    "id": "22000031",
+    "stage": 2,
+    "sourceNonwhiteBox": [
+      64,
+      85,
+      149,
+      166
+    ],
+    "outputAlphaBox": [
+      64,
+      84,
+      149,
+      164
+    ],
+    "edgeDelta": [
+      0,
+      -1,
+      0,
+      -2
+    ],
+    "coloredBodyMaskIoU": 0.904,
+    "coloredBodyMeanAbsRgbDifference": 15.35,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 5973
+  },
+  {
+    "id": "22000031",
+    "stage": 3,
+    "sourceNonwhiteBox": [
+      38,
+      63,
+      180,
+      167
+    ],
+    "outputAlphaBox": [
+      37,
+      60,
+      179,
+      163
+    ],
+    "edgeDelta": [
+      -1,
+      -3,
+      -1,
+      -4
+    ],
+    "coloredBodyMaskIoU": 0.8662,
+    "coloredBodyMeanAbsRgbDifference": 30.11,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 10581
+  },
+  {
+    "id": "22000031",
+    "stage": 4,
+    "sourceNonwhiteBox": [
+      35,
+      5,
+      195,
+      167
+    ],
+    "outputAlphaBox": [
+      35,
+      3,
+      195,
+      164
+    ],
+    "edgeDelta": [
+      0,
+      -2,
+      0,
+      -3
+    ],
+    "coloredBodyMaskIoU": 0.8957,
+    "coloredBodyMeanAbsRgbDifference": 31.53,
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "nonzeroAlphaPixels": 17598
+  }
+]

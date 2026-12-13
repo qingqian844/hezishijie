@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "date": "2026-10-07",
+  "method": "builtin-imagegen-reference-led-redraw",
+  "sourceVideo": "XMTMwNjQ0NjM4OA==",
+  "sourceRoot": "outputs/youku-episode2/full",
+  "actors": {
+    "tree": {
+      "file": "tree-opponent-v1.png",
+      "sha256": "572457c46a998611a2412db0be3e2362625f7ba7ddf70241de16d795cf278958",
+      "sourceFrames": [
+        "0252-coarse.png",
+        "0292-coarse.png",
+        "0304-coarse.png"
+      ],
+      "arenas": [
+        "classroom",
+        "fortress"
+      ],
+      "visibleSkill": "急速旋转"
+    },
+    "wool": {
+      "file": "wool-opponent-v1.png",
+      "sha256": "9a0ea9290075c769fdf207de2d2fd4f5e06f23e9c1db277377818ab55fe13018",
+      "sourceFrames": [
+        "0179-coarse.png",
+        "0203-coarse.png",
+        "0372-coarse.png",
+        "0384-coarse.png"
+      ],
+      "arenas": [
+        "temple",
+        "underwater"
+      ],
+      "visibleSkill": "无敌风火轮"
+    }
+  },
+  "alpha": "Both builtin outputs have actual RGBA alpha spanning 0..255; runtime files preserve generated alpha after proportional fit to 320x380.",
+  "audit": "Downloads original XML/module filenames and existing original-flash-assets audit reviewed; battle SWF was not found. Existing 177-item collection snapshot and 54 NPC/spirit PNG candidates contain no confirmed matching opponent. Names like treeM refer to different NPC art and were rejected.",
+  "limits": [
+    "white wool-ball runtime label is descriptive; blurred source proper name is not asserted",
+    "static actor redraws and local CSS/JS skill choreography, not original SWF animation/timing",
+    "new rendered browser evidence was not collected; prior four-arena QA is historical evidence only",
+    "server wallet, payment, database and original account are unchanged"
+  ],
+  "sourceRecords": "art-source/episode2-battle-actors/references.json",
+  "rawValidation": "art-source/episode2-battle-actors/asset-validation.json",
+  "promptRecord": "art-source/episode2-battle-actors/generation-prompts.json"
+}

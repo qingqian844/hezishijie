@@ -1,0 +1,1664 @@
+{
+  "schemaVersion": 1,
+  "source": "user supplied original avatar.swf",
+  "sourceSHA256": "7ad58605c1604ec9f11eb47c8eb3088e86bd00e17fa2c85f4cea6bb64b3240f7",
+  "sourceFrameRate": 12,
+  "extraction": "JPEXS 26.3.0 XML display lists and original leaf shape SVG paths",
+  "algorithmReference": "work/avatar-lid-review/build-native-geometry.py (read only; never executed)",
+  "generator": "art-source/episode2-native-sit/build-native-sit-20261007.py",
+  "generatorSHA256": "0be7ec63b6a81853b2f20b70fbfe725ada2e9530d5c039f30f77163ec1d21fbb",
+  "sourceRecipe": "art-source/episode2-native-sit/source-recipe.json",
+  "sourceRecipeSHA256": "3278b1669a59e3666b5cc42d8206ffae97846196e51fc26af4a16289041d1565",
+  "runtimeAsset": "public/legacy/UI/avatar/native/sit-directions.json",
+  "runtimeAssetSHA256": "8174a4f546ddd3113963624f2d9a72fa629d6ca569399cd624a88fe2b6654a7a",
+  "hostRegistration": [
+    26.5,
+    56
+  ],
+  "registrationInFrameMarkup": false,
+  "additionalHtmlSitOffsetPx": 0,
+  "playback": {
+    "frameRate": 12,
+    "mode": "once then hold each layer's last source frame",
+    "sameStartedAtAcrossLayers": true,
+    "frontDirection": 3,
+    "frontLayerFrames": {
+      "foot": 23,
+      "color": 17,
+      "out": 17
+    },
+    "otherLayerFrames": 23,
+    "firstFrameAtZero": true,
+    "terminalFirstDisplayedMs": {
+      "23": 1833.3333333333333,
+      "17": 1333.3333333333333
+    }
+  },
+  "tint": "Only color paths carry spriteFace native-avatar-skin; foot/out retain original attributes.",
+  "counts": {
+    "directions": 8,
+    "movieClips": 24,
+    "layerFrames": 540,
+    "leafShapes": 283
+  },
+  "directions": [
+    {
+      "appDirection": 0,
+      "label": "sit_rightup",
+      "layers": [
+        {
+          "role": "foot",
+          "parentSprite": 629,
+          "parentLabelFrameOneBased": 100,
+          "parentLabelSpanFrames": 9,
+          "parentPlacement": {
+            "characterId": 255,
+            "ratio": 99,
+            "name": "a",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "true",
+              "nRotateBits": "0",
+              "nScaleBits": "18",
+              "nTranslateBits": "3",
+              "scaleX": "0.999115",
+              "scaleY": "1.0009003",
+              "translateX": "2",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            0.999115,
+            0.0,
+            0.0,
+            1.0009003,
+            0.1,
+            0.0
+          ],
+          "childSprite": 255,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "color",
+          "parentSprite": 871,
+          "parentLabelFrameOneBased": 100,
+          "parentLabelSpanFrames": 9,
+          "parentPlacement": {
+            "characterId": 719,
+            "ratio": 99,
+            "name": "body",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "3",
+              "translateX": "2",
+              "translateY": "-1"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.1,
+            -0.05
+          ],
+          "childSprite": 719,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "out",
+          "parentSprite": 1186,
+          "parentLabelFrameOneBased": 100,
+          "parentLabelSpanFrames": 9,
+          "parentPlacement": {
+            "characterId": 975,
+            "ratio": 99,
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "3",
+              "translateX": "2",
+              "translateY": "-1"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.1,
+            -0.05
+          ],
+          "childSprite": 975,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        }
+      ]
+    },
+    {
+      "appDirection": 1,
+      "label": "sit_right",
+      "layers": [
+        {
+          "role": "foot",
+          "parentSprite": 629,
+          "parentLabelFrameOneBased": 109,
+          "parentLabelSpanFrames": 8,
+          "parentPlacement": {
+            "characterId": 265,
+            "ratio": 108,
+            "name": "a",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "true",
+              "nRotateBits": "0",
+              "nScaleBits": "18",
+              "nTranslateBits": "0",
+              "scaleX": "0.9989166",
+              "scaleY": "1.000946",
+              "translateX": "0",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            0.9989166,
+            0.0,
+            0.0,
+            1.000946,
+            0.0,
+            0.0
+          ],
+          "childSprite": 265,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "color",
+          "parentSprite": 871,
+          "parentLabelFrameOneBased": 109,
+          "parentLabelSpanFrames": 8,
+          "parentPlacement": {
+            "characterId": 732,
+            "ratio": 108,
+            "name": "body",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "0",
+              "translateX": "0",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "childSprite": 732,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "out",
+          "parentSprite": 1186,
+          "parentLabelFrameOneBased": 109,
+          "parentLabelSpanFrames": 8,
+          "parentPlacement": {
+            "characterId": 994,
+            "ratio": 108,
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "0",
+              "translateX": "0",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "childSprite": 994,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        }
+      ]
+    },
+    {
+      "appDirection": 2,
+      "label": "sit_rightdown",
+      "layers": [
+        {
+          "role": "foot",
+          "parentSprite": 629,
+          "parentLabelFrameOneBased": 117,
+          "parentLabelSpanFrames": 11,
+          "parentPlacement": {
+            "characterId": 270,
+            "ratio": 116,
+            "name": "a",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "true",
+              "nRotateBits": "0",
+              "nScaleBits": "17",
+              "nTranslateBits": "5",
+              "scaleX": "0.99909973",
+              "scaleY": "0.99909973",
+              "translateX": "9",
+              "translateY": "6"
+            }
+          },
+          "parentMatrixPx": [
+            0.99909973,
+            0.0,
+            0.0,
+            0.99909973,
+            0.45,
+            0.3
+          ],
+          "childSprite": 270,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "color",
+          "parentSprite": 871,
+          "parentLabelFrameOneBased": 117,
+          "parentLabelSpanFrames": 11,
+          "parentPlacement": {
+            "characterId": 744,
+            "ratio": 116,
+            "name": "body",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "5",
+              "translateX": "8",
+              "translateY": "7"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.4,
+            0.35
+          ],
+          "childSprite": 744,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "out",
+          "parentSprite": 1186,
+          "parentLabelFrameOneBased": 117,
+          "parentLabelSpanFrames": 11,
+          "parentPlacement": {
+            "characterId": 1013,
+            "ratio": 116,
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "5",
+              "translateX": "8",
+              "translateY": "7"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.4,
+            0.35
+          ],
+          "childSprite": 1013,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        }
+      ]
+    },
+    {
+      "appDirection": 3,
+      "label": "sit_down",
+      "layers": [
+        {
+          "role": "foot",
+          "parentSprite": 629,
+          "parentLabelFrameOneBased": 58,
+          "parentLabelSpanFrames": 9,
+          "parentPlacement": {
+            "characterId": 210,
+            "ratio": 57,
+            "name": "a",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "true",
+              "nRotateBits": "0",
+              "nScaleBits": "17",
+              "nTranslateBits": "0",
+              "scaleX": "0.99905396",
+              "scaleY": "0.9990845",
+              "translateX": "0",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            0.99905396,
+            0.0,
+            0.0,
+            0.9990845,
+            0.0,
+            0.0
+          ],
+          "childSprite": 210,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "color",
+          "parentSprite": 871,
+          "parentLabelFrameOneBased": 58,
+          "parentLabelSpanFrames": 9,
+          "parentPlacement": {
+            "characterId": 657,
+            "ratio": 57,
+            "name": "body",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "3",
+              "translateX": "1",
+              "translateY": "2"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.05,
+            0.1
+          ],
+          "childSprite": 657,
+          "childFrames": 17,
+          "firstFrame": 1,
+          "terminalFrame": 17,
+          "nominalTimelineMs": 1416.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1333.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "out",
+          "parentSprite": 1186,
+          "parentLabelFrameOneBased": 58,
+          "parentLabelSpanFrames": 9,
+          "parentPlacement": {
+            "characterId": 892,
+            "ratio": 57,
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "3",
+              "translateX": "1",
+              "translateY": "2"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.05,
+            0.1
+          ],
+          "childSprite": 892,
+          "childFrames": 17,
+          "firstFrame": 1,
+          "terminalFrame": 17,
+          "nominalTimelineMs": 1416.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1333.3333333333333,
+          "terminalScriptStopVerified": true
+        }
+      ]
+    },
+    {
+      "appDirection": 4,
+      "label": "sit_leftdown",
+      "layers": [
+        {
+          "role": "foot",
+          "parentSprite": 629,
+          "parentLabelFrameOneBased": 67,
+          "parentLabelSpanFrames": 11,
+          "parentPlacement": {
+            "characterId": 223,
+            "ratio": 66,
+            "name": "a",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "true",
+              "nRotateBits": "0",
+              "nScaleBits": "18",
+              "nTranslateBits": "0",
+              "scaleX": "1.0",
+              "scaleY": "0.99909973",
+              "translateX": "0",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            0.99909973,
+            0.0,
+            0.0
+          ],
+          "childSprite": 223,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "color",
+          "parentSprite": 871,
+          "parentLabelFrameOneBased": 67,
+          "parentLabelSpanFrames": 11,
+          "parentPlacement": {
+            "characterId": 670,
+            "ratio": 66,
+            "name": "body",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "3",
+              "translateX": "3",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.15,
+            0.0
+          ],
+          "childSprite": 670,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "out",
+          "parentSprite": 1186,
+          "parentLabelFrameOneBased": 67,
+          "parentLabelSpanFrames": 11,
+          "parentPlacement": {
+            "characterId": 911,
+            "ratio": 66,
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "3",
+              "translateX": "3",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.15,
+            0.0
+          ],
+          "childSprite": 911,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        }
+      ]
+    },
+    {
+      "appDirection": 5,
+      "label": "sit_left",
+      "layers": [
+        {
+          "role": "foot",
+          "parentSprite": 629,
+          "parentLabelFrameOneBased": 78,
+          "parentLabelSpanFrames": 7,
+          "parentPlacement": {
+            "characterId": 234,
+            "ratio": 77,
+            "name": "a",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "true",
+              "nRotateBits": "0",
+              "nScaleBits": "18",
+              "nTranslateBits": "0",
+              "scaleX": "1.0010376",
+              "scaleY": "0.9990692",
+              "translateX": "0",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            1.0010376,
+            0.0,
+            0.0,
+            0.9990692,
+            0.0,
+            0.0
+          ],
+          "childSprite": 234,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "color",
+          "parentSprite": 871,
+          "parentLabelFrameOneBased": 78,
+          "parentLabelSpanFrames": 7,
+          "parentPlacement": {
+            "characterId": 683,
+            "ratio": 77,
+            "name": "body",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "2",
+              "translateX": "1",
+              "translateY": "1"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.05,
+            0.05
+          ],
+          "childSprite": 683,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "out",
+          "parentSprite": 1186,
+          "parentLabelFrameOneBased": 78,
+          "parentLabelSpanFrames": 7,
+          "parentPlacement": {
+            "characterId": 930,
+            "ratio": 77,
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "2",
+              "translateX": "1",
+              "translateY": "1"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.05,
+            0.05
+          ],
+          "childSprite": 930,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        }
+      ]
+    },
+    {
+      "appDirection": 6,
+      "label": "sit_leftup",
+      "layers": [
+        {
+          "role": "foot",
+          "parentSprite": 629,
+          "parentLabelFrameOneBased": 85,
+          "parentLabelSpanFrames": 9,
+          "parentPlacement": {
+            "characterId": 238,
+            "ratio": 84,
+            "name": "a",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "true",
+              "nRotateBits": "0",
+              "nScaleBits": "18",
+              "nTranslateBits": "0",
+              "scaleX": "1.0",
+              "scaleY": "0.99909973",
+              "translateX": "0",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            0.99909973,
+            0.0,
+            0.0
+          ],
+          "childSprite": 238,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "color",
+          "parentSprite": 871,
+          "parentLabelFrameOneBased": 85,
+          "parentLabelSpanFrames": 9,
+          "parentPlacement": {
+            "characterId": 695,
+            "ratio": 84,
+            "name": "body",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "2",
+              "translateX": "0",
+              "translateY": "1"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.05
+          ],
+          "childSprite": 695,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "out",
+          "parentSprite": 1186,
+          "parentLabelFrameOneBased": 85,
+          "parentLabelSpanFrames": 9,
+          "parentPlacement": {
+            "characterId": 949,
+            "ratio": 84,
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "2",
+              "translateX": "0",
+              "translateY": "1"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.05
+          ],
+          "childSprite": 949,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        }
+      ]
+    },
+    {
+      "appDirection": 7,
+      "label": "sit_up",
+      "layers": [
+        {
+          "role": "foot",
+          "parentSprite": 629,
+          "parentLabelFrameOneBased": 94,
+          "parentLabelSpanFrames": 6,
+          "parentPlacement": {
+            "characterId": 242,
+            "ratio": 93,
+            "name": "a",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "true",
+              "nRotateBits": "0",
+              "nScaleBits": "17",
+              "nTranslateBits": "3",
+              "scaleX": "0.99905396",
+              "scaleY": "0.9990845",
+              "translateX": "2",
+              "translateY": "0"
+            }
+          },
+          "parentMatrixPx": [
+            0.99905396,
+            0.0,
+            0.0,
+            0.9990845,
+            0.1,
+            0.0
+          ],
+          "childSprite": 242,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "color",
+          "parentSprite": 871,
+          "parentLabelFrameOneBased": 94,
+          "parentLabelSpanFrames": 6,
+          "parentPlacement": {
+            "characterId": 707,
+            "ratio": 93,
+            "name": "body",
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "3",
+              "translateX": "2",
+              "translateY": "1"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.1,
+            0.05
+          ],
+          "childSprite": 707,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        },
+        {
+          "role": "out",
+          "parentSprite": 1186,
+          "parentLabelFrameOneBased": 94,
+          "parentLabelSpanFrames": 6,
+          "parentPlacement": {
+            "characterId": 961,
+            "ratio": 93,
+            "matrix": {
+              "type": "MATRIX",
+              "hasRotate": "false",
+              "hasScale": "false",
+              "nRotateBits": "0",
+              "nScaleBits": "0",
+              "nTranslateBits": "3",
+              "translateX": "2",
+              "translateY": "1"
+            }
+          },
+          "parentMatrixPx": [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.1,
+            0.05
+          ],
+          "childSprite": 961,
+          "childFrames": 23,
+          "firstFrame": 1,
+          "terminalFrame": 23,
+          "nominalTimelineMs": 1916.6666666666667,
+          "terminalAtMsWhenInitialFrameDisplayedAtZero": 1833.3333333333333,
+          "terminalScriptStopVerified": true
+        }
+      ]
+    }
+  ],
+  "frameSHA256": [
+    {
+      "direction": 0,
+      "role": "foot",
+      "frames": [
+        "ef9ba34b85ee76ac414982b492213146d376f52b3c2f3d26e554c703d0e951a3",
+        "e5a4f2a8aa5c97e2264ba3ce1bee73107b207a1838b3ce5353e774e82a7995d5",
+        "3648280f33949060d285d92e44b692469e5c5001593be73c943fbbacd509e00c",
+        "a3f72a1725ad38f91e09e601d3f78331d7504c003480df1b47ddffb30ed22f03",
+        "a3f72a1725ad38f91e09e601d3f78331d7504c003480df1b47ddffb30ed22f03",
+        "9066d7aa018fcdccff60e6aa66555f00c1963f46a41545d7f26aca62ed8c79ec",
+        "e676f8e9e509ede568362c37b0af8c4e1904f83626a7e6738c9f3c61b600aa07",
+        "3717ba65c123179ebcdcc3a135a149a2c61ec96e827b017b49609bb877a0e96b",
+        "91fb11c87d72e7f7d1975c332077cf74dff698aa07a6061f6f6bd0fa825add36",
+        "3e58020c32350bb281812626f571777d2092f725b10fe63da2e7d538e3ca5396",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5",
+        "82f624801bbd1444943aee9499777f4db8e4addce8cd061dd6a58545e330c3d5"
+      ]
+    },
+    {
+      "direction": 0,
+      "role": "color",
+      "frames": [
+        "8b17cb28b01bb7bd81d1dee2e2b8dc7fb964b37f5d26f9b5a219f31f0feb9a72",
+        "c0f38bbd6cca2544fe2ae52831bd94cc386bce1b2355ec4d51f95b70aa3f9d09",
+        "b25dfa38dc8e66f5d7ceb06c73b90ddcf7b16df17b69816637d28fecbc545df0",
+        "bf34b467b3ba176f192a56cf4aab1d93ed00f1d4133130f4f4e4c502bdd5297d",
+        "bf34b467b3ba176f192a56cf4aab1d93ed00f1d4133130f4f4e4c502bdd5297d",
+        "98e9aee078b91ff536d8f30b69720e262acf0b32a59afdd4818f157901677d32",
+        "abc055c40eb8557a1702f523efb075e35842934bbda6fc1202c17704daf17c12",
+        "25e43d636355a266e4bb90ce666e196f682035a667eb228cee198eb7dbca260f",
+        "13b6f3818a696ae9ca06997136a0bf6c4c6c626a1b815dd38022390e80d57263",
+        "542186cf6211474177e5996dce05859a473729e48cdd6eaf329fee500753179e",
+        "6331be869d63b4dedb647e96a669e508dee5d2cc3b46f0340b07e602686cd515",
+        "003f6f2e84b0e1989e397d5de3363176bc773a8ba9ed8b7a3f44319bb2170e21",
+        "a6264ae8b8acfd810842276aef4524560487b4618d481fd3625905c4aed89af4",
+        "88b75c243d48e1fc068a09e1153fa66e022a66c9c7c77da6e3752878f3865be8",
+        "d2ca5a5b723b651a8122de7fa82f2a50e020f4d0b5fd78cc573a9e8bf311cd1b",
+        "ee5ada00a5ef30bc8a1971743807d9ad6607a87c120c737f110cac4f9d7f308b",
+        "12f542675250418827703442fa82aa9e26f9ef7c3c5c705ad9202f3b7dddd0c7",
+        "18a00bccd3a631996f38a722fe83cdafe4b20eeabcb8b604b5f29fddf04b4be7",
+        "18a00bccd3a631996f38a722fe83cdafe4b20eeabcb8b604b5f29fddf04b4be7",
+        "07901670f41b704d86c9d9b49772febf7193845ef9cf7c1d4ad93f8cd986d3ff",
+        "07901670f41b704d86c9d9b49772febf7193845ef9cf7c1d4ad93f8cd986d3ff",
+        "12f542675250418827703442fa82aa9e26f9ef7c3c5c705ad9202f3b7dddd0c7",
+        "12f542675250418827703442fa82aa9e26f9ef7c3c5c705ad9202f3b7dddd0c7"
+      ]
+    },
+    {
+      "direction": 0,
+      "role": "out",
+      "frames": [
+        "5e806efd804e17acfaeedfcda79ae046c441c2cbf5c4d91d2a881af99f37e612",
+        "c9547ce7fa2dab1928caa47b04948ff0ecea4195e6f65e047020a2281ad0f0ea",
+        "0461ff1a9e406e86fb3ded2fc6a902eac0ce23e7fcc964a7dc16779de85ae642",
+        "fad7f9cb99e914b8593b447c0dac63e55e0a9d9f03aa652ff2593a4af9c9317b",
+        "fad7f9cb99e914b8593b447c0dac63e55e0a9d9f03aa652ff2593a4af9c9317b",
+        "fedbec1e648a0715024a8af45ef2c28ce8d7967df80f82516d242325be126cdb",
+        "6266f3cb182aacd459dd6722004f50cde97efcfdd4a1e1a6ecef629214ecc34d",
+        "16fe3d4d3281a48ffb474271b1088db77b036492030c1fab946917fb9b580aad",
+        "8b0cb32571575b455f60e8aaec62434f0114903878cdedfe2201dce8a4dafe09",
+        "4b21325d38cb09f03c94137f409f0b72de984d3bae8f4fb86eacc16df8ec5147",
+        "5fd0b068a57a8aab45a8bcaf4611907507e89e50e62a69e80196171835137d47",
+        "6d4df1d4bd6bf7736d9ce3f01993e39a07a6c53fc4f7d3794480cf07ea6975f3",
+        "d72ab64412ddb31a6e59c6642610cef8fdb7e74b485b61f5057f8a349a1547ec",
+        "4bbc0c97d8ce9c304b0feaab55e875e9dde539dd64d58adfc8e6a4a8b69eb31a",
+        "34803fbd11dae7eded627903d9c838cc6529c646bf43e7795225236e56ffbe14",
+        "18ad77e5594b6b104c961942d1fe5c7951d760027d479ac8cf19325f1c5a5c09",
+        "d612a5675f765e81623bb8ac2a97de5a698c119b457c3bce7dd854ddd28f93b6",
+        "d9d4b0f65aa27e6e02403d878cf7b71e1d1918f9878319605a0230f98368b7b7",
+        "d9d4b0f65aa27e6e02403d878cf7b71e1d1918f9878319605a0230f98368b7b7",
+        "1335b1c806c9406e400ae0983375f3f505ce8fa88bf232c5d27ef4fc9ba13476",
+        "1335b1c806c9406e400ae0983375f3f505ce8fa88bf232c5d27ef4fc9ba13476",
+        "c46a1ec00ae8185637c7ddce546a93cb2071174129aa997c5cb6e716f9b108ad",
+        "c46a1ec00ae8185637c7ddce546a93cb2071174129aa997c5cb6e716f9b108ad"
+      ]
+    },
+    {
+      "direction": 1,
+      "role": "foot",
+      "frames": [
+        "418b837f83b0d903155721ac21c861b1acb68426310e283c939efd3733693d9b",
+        "32a945be457fd8f11fe80b43ab256e8facb2fff26aedf1b1e19eeb6869be5648",
+        "0e5a1e63e197c60ab2ba420e2211e2e203104e376ff122064d74aada703c1258",
+        "7d2531cb396227ea5bb4ebc6692ddc3899da5b7acf20979252f6bd72a96569cb",
+        "7d2531cb396227ea5bb4ebc6692ddc3899da5b7acf20979252f6bd72a96569cb",
+        "8aa8bd5e986733a4e8ade0ae784d205ce5d07efa18826eca73dfb56ec1af12c3",
+        "6de679d4fe100e593521f07254e0d4dca92a1852e92ad7d175b149df027c982e",
+        "f529d8c1cd896d88558643fdcb6e475dbe383c0c1f2758914aaf254f44b9d8f7",
+        "06d05ea44c2025390de1f547baa64de8d22e73d2c642f3683d8bdc8a88256d70",
+        "017f84ed6080921d81717009ff2d069f2405dea9b2c91f4a47d92790ceece907",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4",
+        "877f30fd9e9ef7a8fe01e11bfb0ff6d0d126f19b7d5ec68ccb8c3c3eed0df3e4"
+      ]
+    },
+    {
+      "direction": 1,
+      "role": "color",
+      "frames": [
+        "9406ff620d89d273bf9fd812ea4c459faaa70d4f8b59acb906e90b6d9354898e",
+        "4049b2ba756e3dca713d712a371f036b214644af4814f9b5abda24123beedf30",
+        "526581635674174b3c59e8a6d8af02e0c8dc28ebb8512871375aad6431f3b85e",
+        "8a721b008980d21d3e7fd41e927e1f4b74cc5216485bff7fd175b0e6d3247046",
+        "8a721b008980d21d3e7fd41e927e1f4b74cc5216485bff7fd175b0e6d3247046",
+        "43b9eb2774f98b0f3d731a3938fe5796cfb491a86cdf5b89df47047f33bd96c7",
+        "698bcbf8d75b324fd2fa209fb0bb3c75f4ca25e5c26a96336e2de61abb84a1b0",
+        "bc207aeb2278901aeff77144733a5250403c922dd69fcaa2d17f3f6e735dea5a",
+        "5fded7eeebf31ad9ec1c8b81e8b855706db15fed0274185bf4190ea7641f801f",
+        "6e1d430238baf1ca9c31ba714724564fcc8de6e73bacb9e019dda056ee5d2959",
+        "dd11c06a21e0f96914a9ca3da2ffacbac0118fc1d7511c08eeb41ea035e7ab0e",
+        "4710ddda5d523f0e48535760003a295c6351b643055815feda497b5a3c046d5b",
+        "ee6aa1145b90eddbd227d8e6a9bbd88ee57c50817d652ae12532d7e145026436",
+        "60f04bc0dcfe394fa4acbe1b53d969fc052cbe58e594afb65768c35cef6661f9",
+        "1f245aa9af6abe2f89ae9d86232fa02b446ec06767dec105959696e8c8ea737a",
+        "949c08b76836fb4fa291a20dc782503d591e4036dcf08f427fb7be4e2d9bc953",
+        "b1bcb322762d8782d3d436583051d7fe9c36e7c307edbe5556d1bf04fff1aae3",
+        "63ea573b26df7d932b6c159523cd71ae5778a106bb21fe6de8da2423f7e05f35",
+        "63ea573b26df7d932b6c159523cd71ae5778a106bb21fe6de8da2423f7e05f35",
+        "8b944f143e7b698ca931d84339e5ebbc3ffd678f9e27143c80ddf6a37d2dcbb0",
+        "8b944f143e7b698ca931d84339e5ebbc3ffd678f9e27143c80ddf6a37d2dcbb0",
+        "f41d7d79d94d24ffa67c30cdfd4adbacd551e6ceddec2ef18200617c3c2ef391",
+        "f41d7d79d94d24ffa67c30cdfd4adbacd551e6ceddec2ef18200617c3c2ef391"
+      ]
+    },
+    {
+      "direction": 1,
+      "role": "out",
+      "frames": [
+        "ece9ea41906408b47aa402c2dfbc532274d0da136fd338c1a628de5e427057e5",
+        "cf236903a9a9db5bc65b91a319ec9ae8a00645327c84eb5e745242231f785052",
+        "7301723ca27278f795da1224632ce94acce0d869807083f02e9cf6027b81f7b1",
+        "31f00ecb54e5dfa49c2373cf0bc66432bd051df6cb26dba0008b51c4cb98c88a",
+        "31f00ecb54e5dfa49c2373cf0bc66432bd051df6cb26dba0008b51c4cb98c88a",
+        "50257f101d5f7e741e3409f4282d9b15dcd66be9a471be9b28847ac561d5e2c3",
+        "6dda9a355f62b9387eaab6239ddee6d881392539ed57ca1626779be0083e498b",
+        "31c66c18fbf34baf387cdb2ce73289ac42fe1a8b17acfd5633dcd006890667f0",
+        "a00656f39216bca90aedb0ef04d28eda20eeee9815ddbf249ec43bd778c20e07",
+        "e975097ba3361247964f465257941eb38d71f17b7d840fae1564204fa625e967",
+        "5285460d27d84f4818896e8a9a561dc024e4cf54630c55d6ac2de1491209aa38",
+        "47c1777b5b1d4d93b7d7c5c5f47f0f4841f89b3a7b8cf3eef027d20070382f4d",
+        "1db26251935d4eab63ddd48eed2cb55509b3b9fe4726c805842e99b3e00a81a7",
+        "d490ec28f424975511a0b00ce02cc22cfd7a78d65fa8a52b6d43b57605977e6a",
+        "0b62956e8429eecf3bf68a26925da100f8331fa86c58a549fbe5c5deef525b3b",
+        "758646d7b6ee31e6197b3e829983c349d862033062e444456f30441f28460923",
+        "6d29dd1d2fc68857ccfa371c0e42488013e9465a10aa2201d21342b75b35d560",
+        "3c70374f84ae89146c96529722884882103c1e0848ca848d4bb1c5ccd0282bda",
+        "3c70374f84ae89146c96529722884882103c1e0848ca848d4bb1c5ccd0282bda",
+        "459d9c60ad523fa0a96211ff7f598c70434440708bafacca52d7041fcc10abd7",
+        "459d9c60ad523fa0a96211ff7f598c70434440708bafacca52d7041fcc10abd7",
+        "0ba222f2f1d4bd4a2748686f6ab1ab55635aa7b50e3104e2917b8b2cdfe8de6d",
+        "0ba222f2f1d4bd4a2748686f6ab1ab55635aa7b50e3104e2917b8b2cdfe8de6d"
+      ]
+    },
+    {
+      "direction": 2,
+      "role": "foot",
+      "frames": [
+        "4146a85e415712d2306b5cf97804b0b9918569fc77e000c87d33b5f132e77d2d",
+        "352883a03e3d0c2af3edb49cd192b52e2c176ab17e1a67836429c4f4a7d3bb64",
+        "16a1cf3c1b1c189861c9d3d91008a04e40848bb7a5d396dbf11a76302c12e798",
+        "4193641db74d0ce5431599f592281c53f5cf8ab2a7bca398057fabbae514e880",
+        "4193641db74d0ce5431599f592281c53f5cf8ab2a7bca398057fabbae514e880",
+        "675f0589232cfbde89356e94fb1fdac5ec3ce6814208e8ab6f1f91f053da983e",
+        "e17fc6c3cd9d3af86a2ca15fba221ed2e3f1c666a1e79d2843a6b2b12b8552a5",
+        "489288c6a0076ed408cad5107af5cd811cef8f4a0d2017214f787b655700a564",
+        "795d61fe808419eda1b18b591a86da7032e7cfb42c17ae1c940b390e17953090",
+        "fb604cbf4be961768d69af6bfb9964402bfa134af25d256540b063bb4d13a764",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca",
+        "1f3e2f79b8a7755e02c5476d690423669c309ad6533bb7a26e585a45f0354fca"
+      ]
+    },
+    {
+      "direction": 2,
+      "role": "color",
+      "frames": [
+        "3367471a24b376143be1fcfc81c330ca90f27c5747918d41309724b7bbb80fe5",
+        "3f386234f2172c68b01610ba37c9aec249435b7dc6fc94b146627b297fb31c8d",
+        "b9bb1b1fe497e5a8c0484ff765a00fc58d32a78a2de8801a541b820038b747bf",
+        "9b5d44102f1dc6160ba90bf33a9b3bb8155062e3660f559fa9e6eb350503b6d9",
+        "9b5d44102f1dc6160ba90bf33a9b3bb8155062e3660f559fa9e6eb350503b6d9",
+        "3495061076dae3daba9ad77530ad66bc434832fdb384f8e4036e37184c691195",
+        "95b3d5892805c1939a17ed557a7f1b6e5802c9a8eba5eb99b975ce3b9066de18",
+        "a47d46ab00aa2cf81f8d2988dcd1228684ac8bf800f9449b886039cca1cb405b",
+        "3be26001166b7d442c5f4bb72b625775f9639e4b4e805620a55e2fdeaa9b6b14",
+        "5893c7e5ebf97321439b0f4f1cc78898235d71b59d3c30c6038f6150d6a2e8ef",
+        "40c30082d94e4565af22ba1c8f64bf796d4944cd1781107c7dd10efd79c831ef",
+        "a411d995a31f55d90ba007e09c962155102a20aaa11769fc15ebfe3044050643",
+        "e759bc59d8c3dfb05bcda7e27b34bd1e24e66ed60c4860170abaa78946dc5fbf",
+        "ff85fc0b9ead85042f2a7eda73e914c06b9b2967226e128d67006db439bb544e",
+        "10559bb596caa8643b9916bac804f855c8936568eb53efd7a44635983c7936e8",
+        "5e88a8b83890813229fa7c30a5be510cf0e26676f036f01741979fd7235d2a9e",
+        "c248dc5f6a49aa953736959a3f1a3dca1a7ad77c5adec9f4a1b878249eac52f8",
+        "2c270d7550d60fef89f427929d68d0c3302a3652fbc559a6f488537a10d08ec3",
+        "2c270d7550d60fef89f427929d68d0c3302a3652fbc559a6f488537a10d08ec3",
+        "77edd28544da955d742e7ccd08896ce18e194732865e13f8b10b812f9f61fd8e",
+        "77edd28544da955d742e7ccd08896ce18e194732865e13f8b10b812f9f61fd8e",
+        "c248dc5f6a49aa953736959a3f1a3dca1a7ad77c5adec9f4a1b878249eac52f8",
+        "c248dc5f6a49aa953736959a3f1a3dca1a7ad77c5adec9f4a1b878249eac52f8"
+      ]
+    },
+    {
+      "direction": 2,
+      "role": "out",
+      "frames": [
+        "3a29e5ce7fd7fd4774085448d1eccfd8b62b1bef1880a075f9e891cab80a484b",
+        "0cb519dd162ceff40c928b191c1e4d45cb0dc41b2e3f51a869bf68a2fa61ce18",
+        "670c97521b36f1b06b657c69e7bf4e3ffd6e338eb7025e19fc8fe2fa22b7737a",
+        "01a0629b474e54b55376c80d7bcace4bd121db901708219087c4a27125b08b59",
+        "01a0629b474e54b55376c80d7bcace4bd121db901708219087c4a27125b08b59",
+        "950cbd7562686718ce28c1226dd256ef70cb2efb94e0e10234b39e8ab5ef1e9a",
+        "64551d7d18b3ac895f535db207afd8a07faecbf1b6f016c742d094bd952af524",
+        "5957d12dd9f5b63fd0686d6d784fb68820bbb21796834735579c97bfb39126cc",
+        "efae17519d0c73da9d9d5d96e1fb41c8f78db79f1b2548386cbe8522261065b3",
+        "19a0a088f1202918f4eadd83a4b5f67bec83d96e9727ef3539e15268ef3d3dc7",
+        "17918cb3f3ea84a7f915a87b0179889cfa4aa70c597c4c59477d4306160fcee8",
+        "570a96b88322493a05aaa83267c4b3ee5b4535a52280492ea8dfb5c7b64fc062",
+        "ffdd6c235c1c46d6c9a83505a3596391e701eb553da45634186ce573ed4e1a3b",
+        "754d524acfb64e15d5ad0854123312d149b5dbc0b46341b28db5cd6c867243db",
+        "9d697480bbb9497d1890d7c2c6087b7f5f22410ce6f082b2909bca9659be32ed",
+        "4be26fa78fc1a68ce54f413c1d2a326a929cc573a1a7a29a15a06c20a5cc1446",
+        "2844bf63f2a990809d7540578c8a823b88e18246f76c9134be918436e52fb0c2",
+        "dcd2379e78227e8b8953bc40f8a9426835857cd1713c8a32783f81ab9cfba5ca",
+        "dcd2379e78227e8b8953bc40f8a9426835857cd1713c8a32783f81ab9cfba5ca",
+        "9c971711fecef182f240dd4facd7d5a334b4cc57e7b8b3f14818c518243276d7",
+        "9c971711fecef182f240dd4facd7d5a334b4cc57e7b8b3f14818c518243276d7",
+        "aa24bdc3c58de39f264a7f53bbc57443d077ea15dcad089eeca97c661d844f17",
+        "aa24bdc3c58de39f264a7f53bbc57443d077ea15dcad089eeca97c661d844f17"
+      ]
+    },
+    {
+      "direction": 3,
+      "role": "foot",
+      "frames": [
+        "a7a105ff32c4e7edb4389b1636093bd997a950f720a872a9c5b36ffcdcd0d102",
+        "58fc7e8395ec0a1550a052941b94597f783bed8c4ec984b2a9b99dce2d50cae6",
+        "85c106ef421fc7995a9fde84615da0903ca47649cf65927fa9f2a95855ba0bdc",
+        "d87afdc1ed156b23748df1b7d90f4b5beb520167669ec52a17caa79163d60792",
+        "d87afdc1ed156b23748df1b7d90f4b5beb520167669ec52a17caa79163d60792",
+        "e6c3e9f80cfb21e83f34f43341634953f9c9cc23ced5bf90df7e33f15a611bdf",
+        "9a1485f3a79839ca69a8b18ff0216b05ac8c4a5a9bfd89152371b53777ab08ec",
+        "9c18f84b566c5871a18acbb49311875a6703d36bb2bebe12f91a31256ea08bd1",
+        "e77c4ee90f887eb679b5254ccd05af457cde57fd6520c78fb7fbd84420e688e0",
+        "80d95353625fb7a582cafc3a70c2723e193c6730347570b072955407dcad5d5a",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1",
+        "d534bc9e44be8f009ced92cfb8d9b5bc6eebd9124303078df716cf0624f3daf1"
+      ]
+    },
+    {
+      "direction": 3,
+      "role": "color",
+      "frames": [
+        "2588933a05cb8001b6ee6b5b437091cc094e4d7c7d7ffa5868fee48373c842fe",
+        "493a10e494fbe0834aefdb6da55bfb511fb01fcd1485de7b66ca0e26920f8da5",
+        "c2aac0e3b3beaa4a96591820995c0baf439103c6ec01714ec451efd65ab939e2",
+        "8868fc52dd5bd886594eb045c199be706ffca7089a5cea1ca8cd7424daef1634",
+        "8868fc52dd5bd886594eb045c199be706ffca7089a5cea1ca8cd7424daef1634",
+        "d4021ac7210bbb5d29903a3b821fb3c4f46783071af4f320e82520b3b6b4f12d",
+        "5aa17229ffe285ca0b6d8f07f605f3ef9f1579dfa7dfb55f5072317ce39bcb58",
+        "791f7a85fc302a76ea5ff29303db8661231aca6d42e71ff608579a831e71d0f1",
+        "b166d401d6e716ace9a2bcd4a21e067d7c4060d10d259f32238e4f9eacc22e88",
+        "a449a551959041680fc9dbb739d5ae3d8db2b0728828a22107779a6fd99c78a3",
+        "8fcea0e451f6d756879b9fda6f77b4cb6f9889bb2a637019d1962cea90a04e21",
+        "9bdedf7fa5b3c1506e28867c81c5762f1195b7df979a9806a5b96be0da3aba4e",
+        "81d4d8a9b21ba136a05874fff36c59a0a19f0162a4e6b8c408e4eed534cc2e24",
+        "825114e82d256ba603d1ace3231c344b8fd7dffe0a21c4b4be3a27748fc27b28",
+        "ff4c7c59a1ba07761ffe4dccd4c5a4eb24aa541b2de120b9703c82a2a0f97177",
+        "fbe6eae4a4b80744aeb8e43c68e0b61ec668e053ff2c58521bf3f7279ae40754",
+        "afd6d078df72708b262ddf8de3f9261fbe63244ec73ab9010cc62315385d730e"
+      ]
+    },
+    {
+      "direction": 3,
+      "role": "out",
+      "frames": [
+        "ef354fbf2351e8552adbc83b0edee8cf2d69983bb00300c684b4d8206e591843",
+        "67ee82316b9ca68d4ae96738b29baa6b73d395017eff2e5d3e3b95c1b46c5d20",
+        "9dddbd901a7acafc292c64f952ab48bcab81ab0d5799039078ed6e6c7b6c97cf",
+        "bca2607dc9e030bc3d21c0c253ee84cea8afa93808339886704255fed65acf82",
+        "bca2607dc9e030bc3d21c0c253ee84cea8afa93808339886704255fed65acf82",
+        "fc457e6543b4d0849923241ef23c43baca11cdd56d101a3337ae9104706466e9",
+        "140f6e9db46c14dd60488546977c73b0d3fe6938c0029fe8b91792adf8bf168e",
+        "e97b71b992c8f379010dfbdf3b91ccbb320fd717851956315b7d68ba5307c046",
+        "3c5da3c9e271b8aff707c637c80934ca32dd761c70928afb7fdb38f46b155bb7",
+        "8f97d9660cfacccb7c034becb20750131d1b94a67ed405d699ff11497b7729c8",
+        "f4fb4570edda7f73e674a335f318372d58950180a34ae1f83cbb5485c3dc1007",
+        "f069abafdd3271628dd74c4b2db5e6cd6965038bdec10787591a9db0a9b8e0fa",
+        "7e078b43dc0fe1a4559efe7a3c511dc885edb5e53804b5ac4fdef56efd1ee005",
+        "e38fa8c47e20e498ebcfc0c3c8598d64937aa449eb5641d49b6b4f20785f1337",
+        "74f2fd42babd3eb554deaede1c4b066cc47d05b6f12ef089b02716e761d9e2f8",
+        "3e345ce1a3641a497079d0cce17474aff8375f48960d2b3d8dc01362a9b408ed",
+        "5ad9453298f9e759208f35298ba3ab5d9cf024f7e81460a57cf905c75df0150d"
+      ]
+    },
+    {
+      "direction": 4,
+      "role": "foot",
+      "frames": [
+        "283556a3db898327998d13edf83e5ea7d4e79c3e0cca1ab5795be2d47bbfd5d9",
+        "4054cbbf5d8f42914474e4db8d1edec10bba4b5dc6fa3b64207f134c67e0878c",
+        "afe0768eb2928eb82ade96395ab7d03766f7227b080ba4887284c730fa138716",
+        "0f83b36f37d95ef7092117527a88c55c2de1821816cf2706547987e3ee66a882",
+        "0f83b36f37d95ef7092117527a88c55c2de1821816cf2706547987e3ee66a882",
+        "0d5e8d2f70d1f329b9edfb7e24159bbdb0bce944d1a0978ff2899af003ef4e62",
+        "cbcd96c16d353b8df1609d258cd66c2f112e1685b5e10696b47ac58a16f8777a",
+        "97cbf6d39821efab51fbfed21b14b7a7429bed587ce982b537a40b212d58da12",
+        "851a746ea72b88b5e462398206cb6aea3b7202b9745d579b519c4ab810350bd4",
+        "d6d2818af32fbbecf3aac3c06181b2e5a738db0222d5dd499aecc4de669e1e44",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512",
+        "ce0e576e268ffcae965b36b34bf62d5e960995db390e91aa78f353fa7c854512"
+      ]
+    },
+    {
+      "direction": 4,
+      "role": "color",
+      "frames": [
+        "1f155226650ce6de276b66e9f5756f0c1a7dca65031fee4d8ed408cab814aaba",
+        "5923181ad427db939b7fdee55c9da6b494ba8fa0a2dfa4257fded0a165fd1d5a",
+        "c59921962d94f8ea78cfba50276f475d98c7edde06442d0c12991e422ca8c540",
+        "f820565237461542440589f5e02538dbeea59200d3ee5fd32df5f268ff566afb",
+        "f820565237461542440589f5e02538dbeea59200d3ee5fd32df5f268ff566afb",
+        "13cba0e3705a0b6c3b548c231da251fd39c819e7da89dbdb48027ec5c4cbbdf3",
+        "71e9f5594ac1e328f48c16916eace8e3991ce7d56c33f0d389beed8f97e328b6",
+        "04e65fd2d46f300b6569cb5aed3c09d57815bfcf33aaa56dbbd7d71f3b72d681",
+        "daa6ddb451b4fbaf80f58f1662ff9e2c43b271125013a00a75f5c1e85dc28755",
+        "36118dbee9f416dea97e83da550fbac8c291d4f6b6ed46f09699b3cad1390cb0",
+        "0e1ae0ed63f63f5324450a8b41a8618de2ea31d3ceae092940c33eac59b2f749",
+        "1843d82753bdad76f3bd967046f66b6560e06d2904e3afe4b7206b8721cecf27",
+        "0bdbbb3e7243677610fdac04210763d5d25ec43fc93836da77f3a45da01c5452",
+        "1d63f95f9f71d59a53cbc5f98ad5ba8b0c661c549d4a1cc448ac5aae18d0b3e3",
+        "0eb981ae2bdf7f5f6051c6d2706fe69baa26a6f63a36f73159dd7805363f003f",
+        "565da7701f9a085d7d49b393d655344ec989b431e96c72a6c6e4d73fdb9b546b",
+        "a16bd1702ea9e77eedf41e75759b43bcf80674c0491e1271559225801e4f4542",
+        "fce56b26192a91d52a79b9ce6e4ebf228f23809dc04e098b41e54054e0e89beb",
+        "fce56b26192a91d52a79b9ce6e4ebf228f23809dc04e098b41e54054e0e89beb",
+        "3395e5900474a821e20e60b35e72bc5837015e3806aa5325d6fe80aacf486171",
+        "3395e5900474a821e20e60b35e72bc5837015e3806aa5325d6fe80aacf486171",
+        "a16bd1702ea9e77eedf41e75759b43bcf80674c0491e1271559225801e4f4542",
+        "a16bd1702ea9e77eedf41e75759b43bcf80674c0491e1271559225801e4f4542"
+      ]
+    },
+    {
+      "direction": 4,
+      "role": "out",
+      "frames": [
+        "81232b5ff647617d7e611d38cacb2d81b4a4e4daca6d168c8985b6e571abe93e",
+        "8138433525312de887bb6079d00b4752e52166629a0751f8bee3fe1fc50842ea",
+        "6f7bf21b12a661728855aa899538445282e7ff5090202a47b47b93bd7628c75d",
+        "3d75de7aed2a751de92101064743f20a4b060d20209804323e707b2cdba18cd4",
+        "3d75de7aed2a751de92101064743f20a4b060d20209804323e707b2cdba18cd4",
+        "4b4c9994e6be02481525138c19611c3f557a5267d339adf6ae77babcadb629c2",
+        "1713119522d0c9daccd526032cb55e58c72bb8df9a1443c45adf7c4fb3bf7c02",
+        "98c0f99a4004d6b86488dc739a01e468e8e550d1471e173d7633f9df56b629c3",
+        "82d04218b5adfd3da4097518e92bcb22c0474a5e0d57e7a4eb57d86677b0b80b",
+        "00a11b7085174d4679c05148714ec3f5b0228b357e21751c3879c8ad2b6cdca6",
+        "adef871f7c1279e52a730e20a492142e87f4eb37a2fd5386baed3837a8e4b294",
+        "03d18416e4d852f7ec4f5c5ace5d696e4d1725dfebba08541edf3e2733121b47",
+        "f8f268ae9632c3e3a1abbf92000958aa82ee08760e15781a21a6436ebe6ce677",
+        "2a223333530efdac70f00f98cdc99e8f70f85099d88d1f86a10aa5466c82a6aa",
+        "5d68824e8cb1cbc8f34bc8709bd462fc338ab1d421dd5924b7616f30e6b736ed",
+        "576a4cde2d0d9208e5c40b435cb0e65ecb9c96e48eeb192f89438795d7ac31f2",
+        "fdd37357bb69b6e31eb449648ad8e14c843dffef8ccefae073c5ca927a597c75",
+        "fa7d9fdb8675d0f706d9890e8263221b62234de3448735232226d2a231014ba7",
+        "fa7d9fdb8675d0f706d9890e8263221b62234de3448735232226d2a231014ba7",
+        "24db92c1971bc0ce25aa84eeb25bced2fa5fdb379a819b1a10f9932d9c86cba9",
+        "24db92c1971bc0ce25aa84eeb25bced2fa5fdb379a819b1a10f9932d9c86cba9",
+        "fdd37357bb69b6e31eb449648ad8e14c843dffef8ccefae073c5ca927a597c75",
+        "fdd37357bb69b6e31eb449648ad8e14c843dffef8ccefae073c5ca927a597c75"
+      ]
+    },
+    {
+      "direction": 5,
+      "role": "foot",
+      "frames": [
+        "6e5056d2db4ccb8c9997bb31f9ca759f91a57afa8d1b06de1c90f67e5dc0a9d9",
+        "8fadca3113236a69b01f12b44272e803ffd8c60e57a3cd428ba19f543af7bd24",
+        "d4e9ca4dc7f7f98c60cf0d0d0abfbc25db731d77decf15ae288ba3466f3cd120",
+        "994505c9f892d8a473eecbc600cf6cf1639515269a2ae8480f3b0214f6fbf70f",
+        "994505c9f892d8a473eecbc600cf6cf1639515269a2ae8480f3b0214f6fbf70f",
+        "59883320f7f79d0770f331a4d1334b8e3cf0e5b8dea055ceb919d93075ba6ef5",
+        "b53ba644ecf36528b6e1b09d8cdcee0c667defdb1c1842886be897bc17751303",
+        "508f18b166c3909e2f830e0ea5752bd7fd5f13316e8cea303790e8692bc97a30",
+        "2f9e9ef7c67de88fe7fee0bf77df7dd9b83371a935dfb64e35f04f1795359149",
+        "12732f5d2d1508473329f98cd557d0b57a48e00b212867f1d605ca49bf936d0f",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c",
+        "6c7df36fbf339ebe083daa1c491c6087e884465a610a51e20a39043565e4190c"
+      ]
+    },
+    {
+      "direction": 5,
+      "role": "color",
+      "frames": [
+        "38c7b992eacf7329a1750abbac5d2d09e812b67f283c16b72c44c1688ed2640e",
+        "cc021af1ea4adf32ac41abd15a948bdf5b31a43ae46d23796b900b9b01501f17",
+        "90f0de7a59296ee12e3b65d48ac02a5d0bbd190ddcc10eaaa384a634b0d51337",
+        "73433fe550077557fc7b2f0295acd8aa3cf7d3a108c8c3b5d0a53df368737a10",
+        "73433fe550077557fc7b2f0295acd8aa3cf7d3a108c8c3b5d0a53df368737a10",
+        "4c7c80fcbed0a1b91d04799578de5cd426ad98491acd5f5d71e89c4cf952895e",
+        "369fa445d3246f57ff400c6f2f256746e12cf27c766986cfc4507cf33cc1b21b",
+        "d3b75c0b8bf2039a40082cf8289ec9a86f2e91bdd4ea41e6a73595f91b4c12b3",
+        "e500c2d33f02120f31ea9d62bdbd830de4d1c2aff80ef8a6f99b3232c68446e9",
+        "91f397c30590b9a113e0484f8d15e0b415373342e0e080a2b03bbbf787853180",
+        "75300c08f54cdea66dadcd3c2e17375d2ac43324c2f5b0e5508eef6b254f3dff",
+        "79c3d7a3a9109100143144ee0b6876f28dac0a173e749b39c7c702f88abe1528",
+        "120ae7be9752e42f2d300ade524a695f90b16916faa4d6546e7d584b3590f4c2",
+        "5b2d0a66fcfa02100fe12e56edf5c10d6dbcfa83161a4a7c939a32f642b84b52",
+        "233288cb285ea60514b9856d5cd749bb1e82281df7c6630e121af7bbc938bf98",
+        "d0b9ba313e871cd94a4b7204796dcba15ed11cc120d784df7b03615044b3330c",
+        "8f212d4038d690afa34c14a0ac65cd1bf0c573be0b403657f8808373fb1554a3",
+        "d91e45a00901b4663df0adca5aee0441ea392220fe99ff27311c096a1c261813",
+        "d91e45a00901b4663df0adca5aee0441ea392220fe99ff27311c096a1c261813",
+        "802c3e454f969b44b5c9cdc9255c34138ea684726712680360f9bf2f0334ea18",
+        "802c3e454f969b44b5c9cdc9255c34138ea684726712680360f9bf2f0334ea18",
+        "1efa8c41b8014cf07a2a821b72540762fa52d4074de339f78cf849b8d8f487d0",
+        "1efa8c41b8014cf07a2a821b72540762fa52d4074de339f78cf849b8d8f487d0"
+      ]
+    },
+    {
+      "direction": 5,
+      "role": "out",
+      "frames": [
+        "f9218ce50082f629a1e379d31dd240decc749e8b37efcf7dae5a4b65dcc68d84",
+        "859624b00b6d2d4c67da4b2333fef6890dd379a8eb6852b80ba627f88139fdcd",
+        "f9849cc83d4cb6976b6c329ae2081c03bee647fe24cacca57bbf6f9f349f827f",
+        "18981ae7639fee43bbe61049e70a24833c5f08a3fc3c5ff28dc7a392f8a67006",
+        "18981ae7639fee43bbe61049e70a24833c5f08a3fc3c5ff28dc7a392f8a67006",
+        "6c9e42c5da7d80b3f6446fce75de114969b3f6bab30f86e7394c35e986cbdb00",
+        "5a8087e7abe4f751094fff906ece092d78fe72f81a95bb373710920500375d38",
+        "4536ab6497ff733b35aa2d348e19766f10add2dab327482ec43fc37f4a088b34",
+        "fbace932c94ce41a9ab09b056b60abf79546f1e4d4e29448bbf554b5697dd8b4",
+        "07f335edbbd1ef030f6a17545afec874a5976aad45afce0b6f9e49bdba6d8a95",
+        "f3b6f2d9764af71340c1f1f2a2047a3a83bd64a84a5be46b18551d53d3ce4abe",
+        "d8090c9085c702ad70ede19f6ec9be28c4cab70acec9d8e9c251192a2cb382e6",
+        "a257ce8e7b802e1b3ac7ffd8c8d4db2adec254fe7a10d54787f8f47bd4864632",
+        "032941ac5b901fdfb2c904788f13ae129b17ec916c22dbc7ae8fa7baefb94db3",
+        "9ab5a46c21053decba9beb3b79b982e7cde88ad75f440509ab6bd4a96fdc5790",
+        "c0abaeb78d5852a38f806fda26301784faea4ccdbae6de2602ecb623590b14b4",
+        "b14680312baadb0eeaf2ad8e2a2d9ad7a045ccd4b00bdb2319b87217fa339813",
+        "bc76dbfc77cc6505d06cc7326f83b75d58c4d282261718a9be195640849ce921",
+        "bc76dbfc77cc6505d06cc7326f83b75d58c4d282261718a9be195640849ce921",
+        "965f9c8012f33f6ae1ef6bdeb0218fa1f662450b504d9cdd7922fae27da536c5",
+        "965f9c8012f33f6ae1ef6bdeb0218fa1f662450b504d9cdd7922fae27da536c5",
+        "6bfa69cdd0b4fc8de3dd5a52a83a8e8525a91fe53ceaee3c5fe24592b005dd8a",
+        "6bfa69cdd0b4fc8de3dd5a52a83a8e8525a91fe53ceaee3c5fe24592b005dd8a"
+      ]
+    },
+    {
+      "direction": 6,
+      "role": "foot",
+      "frames": [
+        "09cc14d9965c6effff0c0652dc8f8edaeb37d8dbd2f4c6c372c770753d634aa8",
+        "5e3b00c7201eaa503c919c172107f956cd59d37f8b5b008a8bdb22c2c1716c8e",
+        "a8dc524108f18445ca9414c33a82bc2d285ea194f23203af006518f6a32878a6",
+        "e1f5e5858ab5160bdd5170d83a4311fc5fddd8c2b075b8930b6fb15ceac91d34",
+        "e1f5e5858ab5160bdd5170d83a4311fc5fddd8c2b075b8930b6fb15ceac91d34",
+        "490048406ae1c81032c6dbf903a0d25947533f8dddd9a20a7acbc997c5432ab4",
+        "eb832690e88c08e4a7b909c177638d9b226ebf858aee3d083195289e09878cea",
+        "35e3fc93c4d8eab6ff82d183439519882d08601534be0a467e2d404626b63f4b",
+        "3ce848f77913379938fbef7a0dfffb3006d6c32a8bc442d7ece5e8ef9fded32b",
+        "c33979ba269f4362c42104ff5196d28c61f563a17bad0d435b8ffe963632ed14",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2",
+        "179245c414439689faf524119d9ab7a536b00a6489c5b027aae9116ec31349a2"
+      ]
+    },
+    {
+      "direction": 6,
+      "role": "color",
+      "frames": [
+        "24e66a486842b5ad4c9d9a6652e995a441234c35a845a21f77d231b0503278fa",
+        "adfa9ac64aac9ba5a7546837f7d32a6d7030880fb8980d3c3a13a3a59944b2b6",
+        "f119ad87dcd7544c644951f5f775a2409385602e4032c6c0752868949814c79c",
+        "863088db1d01cb4ac998ac366a0fb1917932c521e82766a9e620db7cbb0fa639",
+        "863088db1d01cb4ac998ac366a0fb1917932c521e82766a9e620db7cbb0fa639",
+        "1c269f24949f78064172c35be6fb6756b84705c212cd8091aefd56981a76b566",
+        "eac3690423112a33a03e7936d3695f857176535174be7a19ea44f169bb6931c6",
+        "f888044ad29d3ea4852946b401ddc877d1e527be4440b2b86549008e4853b4be",
+        "63b4b7ad8743a907d5a9ff99cce24df2140b16cfb2cce2b2f900730422ff8de9",
+        "1505518a85da03f10456664f8fc30d915da319ed2a6c1978a5ed48dba92f4481",
+        "97080d6caccb0e38faf01f89199d6ace9035b6557d6284f457d85023959b2a9a",
+        "ab3b83dbd6789252d663280bd1930fe15346cd3d4755569495900b3c84e4750d",
+        "3235019e92b0cc3ea1be51ca7d7b3cbe5edccd2b1c3ce805d58d417af977c075",
+        "8d0f6ef4bd827ae5ab254d624f3a383646660f710cf81b7282a3154b1c622b5d",
+        "1e94aeb16984d6fdf1dd45dbf2e597ae13da3043e499f2635da88a0f4df6bb95",
+        "45b042fef119a9e1c55d5fb38d5749a84ff633364b93de96be287670d45a1964",
+        "14e2987d6704207af5a71659de9770a73e50984964f32bce7821cfb6383947e8",
+        "505f3753871729cbee9dffc26391bafd9ad75ad44653ee18bee1f1b222ff1c34",
+        "505f3753871729cbee9dffc26391bafd9ad75ad44653ee18bee1f1b222ff1c34",
+        "be544fd0676ec5adb46735448adeaec8b928a26f52542ca7949b9d277bcf5d61",
+        "be544fd0676ec5adb46735448adeaec8b928a26f52542ca7949b9d277bcf5d61",
+        "14e2987d6704207af5a71659de9770a73e50984964f32bce7821cfb6383947e8",
+        "14e2987d6704207af5a71659de9770a73e50984964f32bce7821cfb6383947e8"
+      ]
+    },
+    {
+      "direction": 6,
+      "role": "out",
+      "frames": [
+        "a35b9bd0a8688c43fb83c99d6f1d3e14a441841e379250038052ea9de0569ff8",
+        "b6e49ddc27306d8de431dd0dfda6c14f5573179577afe7824dc2360a704e3696",
+        "fe85f46b970e03518c21a890a2eaecb9df387aae442f671618ed6fd8d1fab026",
+        "27178cb7dea6325647db6d635bb191f404c3561872d6ae9fb09c4555b7ca2e44",
+        "27178cb7dea6325647db6d635bb191f404c3561872d6ae9fb09c4555b7ca2e44",
+        "916d4b0e68387d871c027ccdd9d833dc23efb15b769a206e9add9a7a6fe2c560",
+        "5a286de704b2860dca68fba282bf33018099660105e44f1ef319d19b2f37a4c0",
+        "65da4a71a74cd464749a5d52fe79a9513dfb6794225877ef51bdf036218aa86b",
+        "e3f4804c9160e50e4e44b4484898bb3893ce7c0b0b2fee1129372991c786fa38",
+        "ef229f06ff9889dd2c6b577c096e5b23f9e8b53eb630f6b1e9c380aabd26b4f9",
+        "054ed5c65ffcad5a91dba3c3ddf6a2711efcc908094628b4aaf304b96405a5d4",
+        "e7d4e843105cf52367f62ee6a70bf2cb42b9d46d8acfedd316908516dd3f7336",
+        "d7aa6e8a5c902e9e2e1f46605cab4c1994d412f3addce3266ce45c98a2ed53b6",
+        "67ebeb394a746b8098c6af96ef8a4bca6ea76966137fc6b38ff8ca84f1c14b27",
+        "429b3f3e664963d5f763f89f564c880f03f67410cc2820d7e83673674f89a9f5",
+        "726d731e523e3001b23e279235da75df68d559931fa673987336bb4e8a35d293",
+        "5169f07b340cf0fc8b991d0533eb57b9cd1ebefb0256d5b801eeb98a739b5e01",
+        "bbb5990a8314f58ee7d22783ea7ab09cc2054c1fae5ff7a448e08b01b6ed9967",
+        "bbb5990a8314f58ee7d22783ea7ab09cc2054c1fae5ff7a448e08b01b6ed9967",
+        "123915bf2e113fea2b304a9f374c8e990a0bcf9c7b88c7dab640e13df7ae8c6d",
+        "123915bf2e113fea2b304a9f374c8e990a0bcf9c7b88c7dab640e13df7ae8c6d",
+        "4f0bb702877bfb4d19b781edc75b7ee950fbdf7c0da4885c82635e7ccff7b4aa",
+        "4f0bb702877bfb4d19b781edc75b7ee950fbdf7c0da4885c82635e7ccff7b4aa"
+      ]
+    },
+    {
+      "direction": 7,
+      "role": "foot",
+      "frames": [
+        "14f9e9618c517d9e02ddbed5ac8dfd94793f0d7f06963c391ebd195a27950055",
+        "051d66b274c8d88451b015808e2c28260cc341430a04db086d240050e52fd042",
+        "05b3191482e0d144918dbd385a0a8222004a17658fd10a055dd917bbf824f4c6",
+        "a67e3f01fa71515ba8308674f600006c15cde8ed060e724d9761c1aa0da7e141",
+        "a67e3f01fa71515ba8308674f600006c15cde8ed060e724d9761c1aa0da7e141",
+        "4d8cc9a648e64b68dec14ae63cb41bff454a4c443f2be13a840bf208b776ea1a",
+        "9dd40b342fc065e5581af51e92eb2515470d1114d55d6928015fce0b33bb2852",
+        "4085951e5d010aeff3688d11479b678830d2c590fae46cb1051b425454662ba8",
+        "588048fbf803ca4303e0ec4a57e676f5c9620ef97c056668f52b73d669985df3",
+        "f6df4ae6f3204b778f69759a16901039c9377d2bfe2b9f84042aee0e5db1c481",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63",
+        "220ddbdea6c384862357ea8a9529130e2932e23482c0ad2f90fe706ba8cf8b63"
+      ]
+    },
+    {
+      "direction": 7,
+      "role": "color",
+      "frames": [
+        "7da41b58354909b78011f2e6be0c3d9ec3578aa8fc26902c7339b772352351db",
+        "760f271a0dd13d5c5d3521c6225638f4f3cdcad7bec88f9dddf8c2e024463cff",
+        "8cab09b9d6de953984cf1668abe1c0766ec0dd60452fa421e1d9a9ef96992bb0",
+        "37a2321550057cccc4b549b48994714afa85a4f30e6986ea653103a357497d42",
+        "37a2321550057cccc4b549b48994714afa85a4f30e6986ea653103a357497d42",
+        "38f9faac08f3220d1f4d0c4476adafa6f07d12aae6eb2cdd760efabdad096749",
+        "a4cd1084cb7047126e2c2f5a228eb4a2f33ddb276771f2100290eee6adc1c958",
+        "5ecfda500aabff829aac2da7e94c79a998ccd48c791e06e9c0fd2a85e0a01f6b",
+        "126910f2c4ae0ba3d31391ce402e3e77a6f6d686778f347b99de4845eb765731",
+        "c7b81ec44c005e342384873fbc786dd15663b37a2927e8f4962ce575244f2501",
+        "e293950abd306644feb33c5bef8589417534ae6576e0df40a6ad976db76f0a03",
+        "d09fba54f41a35cfb59db994b51fb719ac8c5818aa5b7a3a7c553c1300dfa572",
+        "4b9097219095cdf58ba4f52c913d55786dfd22be86c781799fab8762ec415ac6",
+        "6f343bd3a85aa600b297d7295de3c3acd92827615ad8ac9ae103d17f5a51af1f",
+        "6aa8ca9f6203b553b6b15a892b1e9040854a9140e72a6d7cf9ceb05d27ea110f",
+        "d7af5afe3561c1280383809af31f156cb5f57c39ef33de2bb065be30095eba1e",
+        "b728a36df15eddb654c207f5d4662d0a4c696fb577ca9067c1f222577806505a",
+        "dd4fad8f7cc57e5b43cc4c6ef2175b4a4110f137452c67d89e14e368d6e958b4",
+        "dd4fad8f7cc57e5b43cc4c6ef2175b4a4110f137452c67d89e14e368d6e958b4",
+        "e1fd719adfa3f7bc79a87023ca5318123d3b048fb488d8a5c51cbb072634c3b9",
+        "e1fd719adfa3f7bc79a87023ca5318123d3b048fb488d8a5c51cbb072634c3b9",
+        "b728a36df15eddb654c207f5d4662d0a4c696fb577ca9067c1f222577806505a",
+        "b728a36df15eddb654c207f5d4662d0a4c696fb577ca9067c1f222577806505a"
+      ]
+    },
+    {
+      "direction": 7,
+      "role": "out",
+      "frames": [
+        "28c230903358b2e357c66be893e421d81114d4d1c9357dcdb6c30d3d5b8de1e4",
+        "fc4b6ccb6bba180f10d471635bb13cce651acb3a6d112b244bc0ae03b145401b",
+        "8d8e090480aaa2cfed1da933e465e711b9b94ccfec469b1ad4c895468e6f1bd8",
+        "4dda268f42607a087fb861936d6e0192d7cff992ffd9a19cf2719295cc7f507b",
+        "4dda268f42607a087fb861936d6e0192d7cff992ffd9a19cf2719295cc7f507b",
+        "ab7c4c866431d46f6d2ebe5a3cfa7198f22c25c1a0b3c0d7076547bd53079ad6",
+        "25398dcf738802a6c07da29d47d2897369a8eed6656c8fad7b07cb7a1f0333f1",
+        "2019cd3fecc4b0eeb448d5b8e8d3ddb2d5fefc8019596d23fb1ea173a583a83e",
+        "b6172ccf61b484397a3942a3f060b6d0a64b62ecbcc27d3ed0f1121cf997c57b",
+        "3103a179ff09ea109955948e34348b2ce08a4638832345b0c45ac367141f83b5",
+        "64e79c1fb31f68522490b312cd2becfc701c109a87971d674e063f185d5b8b0c",
+        "56c22b266dfe84d31ae013221fcdc39f6c95fada0049d10f4595b779ae76b198",
+        "8afc58999cb4b3c91613f9ae6beb3ed1b3533a1ed48c3605bcc78d49a3c51533",
+        "a5010c6cbb7d489d45f64b141e377d6c31c0c3a48bf85d5c34351d54b70106f4",
+        "5b4750b1f06e55201c8cea00ae1a1ce5e903d579092b0dbbae35d3b47d8f7865",
+        "a8f6d20cf62ff11114832fb851b10c511ae749b40155baaa2b9fb2441acea786",
+        "3eef7afed298212751c11d841748748059071c10eacf36f0401f2f575edc5159",
+        "1d0984be83088e6f6deb790b85168d7662c64eddc17da4c5565a0f2c921ef9bb",
+        "1d0984be83088e6f6deb790b85168d7662c64eddc17da4c5565a0f2c921ef9bb",
+        "43b2b2414ae9d183659d677a307019c20ddd394b4f4d68ff9b47fb883523e4e5",
+        "43b2b2414ae9d183659d677a307019c20ddd394b4f4d68ff9b47fb883523e4e5",
+        "3eef7afed298212751c11d841748748059071c10eacf36f0401f2f575edc5159",
+        "3eef7afed298212751c11d841748748059071c10eacf36f0401f2f575edc5159"
+      ]
+    }
+  ],
+  "validation": {
+    "sourceRecipeComparison": "all 540 XML display lists equal prior read-only audit",
+    "sourceShapes": "all 283 original SVG hashes verified and copied unchanged",
+    "sourceMatrixConversion": "original parent/child linear components; translation twips divided by 20",
+    "nodeAssetTests": {
+      "result": "5 passed, 0 failed",
+      "test": "tests/native-sit-assets.test.cjs",
+      "log": "art-source/episode2-native-sit/native-sit-assets-tests.log"
+    },
+    "browserVisualAcceptance": "not performed",
+    "sourcePlayback": "not performed"
+  }
+}

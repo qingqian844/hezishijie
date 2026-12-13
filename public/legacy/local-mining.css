@@ -1,0 +1,171 @@
+#miningLayer{position:absolute;inset:0;width:1024px;height:630px;z-index:902;pointer-events:auto;font:15px "Microsoft YaHei",Arial,sans-serif;color:#15100c}#miningLayer *{box-sizing:border-box}#miningLayer button{font:inherit;color:inherit;cursor:pointer;user-select:none}#miningLayer button:disabled{cursor:default}#miningLayer button:not(:disabled):hover{filter:brightness(1.12)}#miningLayer button:focus-visible{outline:3px solid #fff57b;outline-offset:2px}#miningLayer .mining-panel{position:absolute;inset:0;outline:none}#miningLayer .mining-loading{position:absolute;left:330px;top:265px;width:364px;text-align:center;padding:25px;border:3px solid #bf933e;border-radius:16px;background:#fff3c5}#miningLayer .mining-retry{position:absolute;left:466px;top:338px}#miningLayer .mining-close{position:absolute;right:200px;top:120px;width:32px;height:32px;border:0;background:url('UI/public/close.png') center/contain no-repeat}#miningLayer .mining-notice{position:absolute;left:305px;right:245px;bottom:89px;text-align:center;margin:0;padding:5px 12px;background:#fff3c4;border:2px solid #b27c32;border-radius:20px;font-size:12px;line-height:17px;pointer-events:none}#miningLayer .mining-notice[data-error=true]{color:#ae2617;background:#fff0cb}#miningLayer .mining-notice-close{position:absolute;right:274px;top:49px;width:36px;height:36px;border:0;background:transparent}#miningLayer .mining-panel.mining-instructions{left:200px;top:45px;width:624px;height:523px;right:auto;bottom:auto;margin:0;padding:0;border:0;background:url('canvas/mining_instruction/bg.png') center/100% 100% no-repeat}#miningLayer .mining-panel.mining-instructions .mining-notice-close{right:61px;top:10px}#miningLayer .mining-ground{position:absolute;left:270px;top:155px;width:500px;height:370px;background:url('canvas/dig_mine/mut.png') center/contain no-repeat}#miningLayer .mining-ground-close{position:absolute;right:55px;top:12px;width:27px;height:27px;border:0;background:transparent;z-index:5}#miningLayer .mining-robot{position:absolute;width:65px;height:90px;pointer-events:none;z-index:3}#miningLayer .mining-robot-sprite{position:absolute;inset:0;background:url('canvas/dig_mine/assets/no7.png') center/contain no-repeat}#miningLayer .mining-robot-sprite[data-direction=left]{transform:scaleX(-1)}#miningLayer .mining-robot-sprite[data-digging=true]{inset:auto;left:-28.1px;top:-24.775px;width:160.428571429px;height:200px;overflow:hidden;background:url('canvas/dig_mine/diging.png') -2085.571428571px 0/2246px 200px no-repeat;animation:mining-dig 1.5s steps(14,start) infinite;transform:scale(.575);transform-origin:0 0}#miningLayer .mining-robot-sprite[data-digging=true][data-direction=left]{left:93.1px;transform:scale(-.575,.575)}#miningLayer .mining-energy{position:absolute;left:0;top:-18px;width:65px;height:13px;border:2px solid #33ff00;border-radius:10px;padding:2px;background:#339600}#miningLayer .mining-energy i{display:block;height:5px;border-radius:inherit;background:#33ff00}#miningLayer .mining-probe{position:absolute;width:28px;height:12px;border:2px solid #00ff00;border-radius:50%;padding:0;background:transparent;z-index:2;animation:mining-probe 2s linear infinite}#miningLayer .mining-probe:disabled{visibility:hidden}#miningLayer .mining-clock{position:absolute;right:76px;bottom:63px;width:38px;height:38px;border-radius:50%;background:#ffff65;line-height:38px;text-align:center;font-weight:bold}#miningLayer .mining-start{position:absolute;left:190px;top:180px;border:2px solid #a98236;border-radius:18px;padding:8px 20px;background:#fff3ad}#miningLayer .mining-operation-retry{position:absolute;left:210px;bottom:20px;padding:4px 15px;border:2px solid #946935;border-radius:12px;background:#ffec98}#miningLayer .mining-cart{position:absolute;left:400px;top:220px;width:356px;height:236px;background:url('canvas/dig_mine/car.png') center/contain no-repeat;z-index:5}#miningLayer .mining-cart-shadow{position:absolute;left:110px;top:60px;width:50px;height:18px;border-radius:50%;background:#424242}#miningLayer .mining-cart-mineral{position:absolute;left:100px;top:10px;width:80px;height:80px;object-fit:contain}#miningLayer .mining-cart-copy{position:absolute;left:40px;top:80px;width:204px;margin:0;font-size:14px;line-height:22px}#miningLayer .mining-cart:not(:has(.mining-cart-mineral)) .mining-cart-copy{top:48px}#miningLayer .mining-continue{position:absolute;left:90px;top:134px;width:94px;height:35px;border:0;border-radius:20px;background:url('canvas/dig_mine/assets/continueBG.svg') center/100% 100% no-repeat;font-weight:bold!important}#miningLayer .mining-continue:hover{background-image:url('canvas/dig_mine/assets/continueBG_active.svg')}#miningLayer .mining-cart button:disabled{opacity:.55}#miningLayer .mining-panel.mining-bank{left:62px;top:52px;width:900px;height:500px;right:auto;bottom:auto;background:url('life/mining-bank-frame.png') center/100% 100% no-repeat}#miningLayer .mining-bank-title,#miningLayer .mining-bank-own-title{position:absolute;left:55px;right:245px;top:6px;margin:0;text-align:center;font-size:22px;line-height:32px;font-weight:900;color:#e1d9ce;text-shadow:1px 2px #453d36;letter-spacing:7px}#miningLayer .mining-bank-own-title{top:268px}#miningLayer .mining-bank-staged,#miningLayer .mining-bank-owned{position:absolute;left:67px;top:50px;width:576px;height:160px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(2,1fr);gap:7px}#miningLayer .mining-bank-owned{top:310px;height:166px;row-gap:1px}#miningLayer .mining-stone-slot{position:relative;width:100%;height:75px;background:#181510;border:3px solid #52493f;border-radius:14px;padding:3px;box-shadow:inset 1px 3px 7px #000;overflow:hidden}#miningLayer .mining-stone-slot:disabled{opacity:1}#miningLayer .mining-mineral-image{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}#miningLayer .mining-stone-count{position:absolute;right:5px;top:3px;font-size:12px;font-weight:bold;color:#d4ffff;text-shadow:1px 1px #152423}#miningLayer .mining-owned-cell{position:relative;min-width:0;height:80px}#miningLayer .mining-owned-cell .mining-stone-slot{height:62px}#miningLayer .mining-owned-cell .mining-stone-slot[data-owned=false] .mining-mineral-image{opacity:.45}#miningLayer .mining-stone-price{display:block;text-align:center;color:#e5e1d8;font-size:11px;line-height:18px;text-shadow:1px 1px #514943}#miningLayer .mining-bank-preview{position:absolute;left:694px;top:45px;width:148px;height:130px;border:5px solid #625549;border-radius:11px;background:#14120f;padding:7px}#miningLayer .mining-bank-preview-image{width:100%;height:100%;object-fit:contain}#miningLayer .mining-bank-preview-name{position:absolute;left:694px;top:181px;width:148px;height:33px;border:4px solid #716354;border-radius:15px;background:#211a14;margin:0;text-align:center;line-height:25px;color:#e8e4dc;font-size:17px;font-weight:bold}#miningLayer .mining-bank-sell,#miningLayer .mining-bank-reset{position:absolute;left:693px;top:319px;width:151px;height:48px;border:3px solid #51412d;border-radius:45% 34%;background:linear-gradient(#afa595,#8a7e70);box-shadow:inset 0 0 0 3px #c2b8a4,0 3px #504736;color:#eeece5!important;font-size:24px!important;font-weight:900!important;text-shadow:1px 2px #695f53}#miningLayer .mining-bank-reset{top:389px}#miningLayer .mining-bank-sell:disabled,#miningLayer .mining-bank-reset:disabled{opacity:.65}#miningLayer .mining-bank-total{position:absolute;left:739px;top:453px;width:106px;height:28px;margin:0;background:#201b17;border:3px solid #665b4e;border-radius:10px;text-align:center;color:#e4e9eb;line-height:22px;font-size:16px;font-weight:bold}#miningLayer .mining-bank-total:before{content:'●';position:absolute;left:-38px;top:-5px;font-size:29px;color:#eec339;text-shadow:2px 2px #8d6312,-2px -1px #fff196}#miningLayer .mining-bank-wallet{position:absolute;right:70px;top:-29px;padding:4px 12px;border:2px solid #84704c;border-radius:15px;background:#e9d8ac;color:#5b4624;font-size:13px}#miningLayer .mining-bank-close{position:absolute;right:-8px;top:-15px;width:35px;height:35px;border:0;background:url('UI/public/close.png') center/contain no-repeat;z-index:5}#miningLayer .mining-bank .mining-notice{left:170px;right:170px;bottom:-32px;font-size:12px}#miningLayer .mining-dug{position:absolute;width:20px;height:10px;border-radius:50%;background:#0005;pointer-events:none}
+@keyframes mining-dig{from{background-position:-2246px 0}to{background-position:0 0}}@keyframes mining-probe{0%,100%{opacity:.35}50%{opacity:1}}@media(prefers-reduced-motion:reduce){#miningLayer .mining-robot-sprite[data-digging=true],#miningLayer .mining-probe{animation:none}}
+
+#miningLayer img{margin:0;}
+#miningLayer .mining-ready{position:absolute;left:337.3px;top:193.15px;width:349.4px;height:223.7px;background-image:url('UI/mining/native-ready/background-71.svg'),url('UI/mining/native-ready/shadow-70.svg');background-position:left top,1.9px 6.85px;background-size:349.4px 189.7px,346px 216.85px;background-repeat:no-repeat}
+#miningLayer .mining-ready-title{position:absolute;left:12.7px;top:5.3px;width:322.05px;height:20px;margin:0;text-align:center;font:16px SimSun,serif;line-height:20px;font-weight:bold}
+#miningLayer .mining-ready-copy{position:absolute;left:14.25px;top:37px;width:317.45px;min-height:103.7px;margin:0;font:16px SimSun,serif;line-height:27.15px;text-align:center;pointer-events:none}
+#miningLayer .mining-ready-yes,#miningLayer .mining-ready-no{position:absolute;left:77.8px;top:139.4px;width:63px;height:34px;border:0;padding:0;background:url('UI/mining/native-ready/yes-up.png') center/100% 100% no-repeat}
+#miningLayer .mining-ready-no{left:198.15px;top:137.75px;background-image:url('UI/mining/native-ready/no-up.png')}
+#miningLayer .mining-ready-yes:not(:disabled):hover{background-image:url('UI/mining/native-ready/yes-over.png');filter:none}
+#miningLayer .mining-ready-no:not(:disabled):hover{background-image:url('UI/mining/native-ready/no-over.png');filter:none}
+#miningLayer .mining-ready-yes:not(:disabled):active{background-image:url('UI/mining/native-ready/yes-down.png')}
+#miningLayer .mining-ready-no:not(:disabled):active{background-image:url('UI/mining/native-ready/no-down.png')}
+#miningLayer .mining-ready button:disabled{opacity:.6}
+#miningLayer .mining-time-up-close{position:absolute;right:43px;top:6px;width:30px;height:30px;border:0;background:url('UI/public/close.png') center/contain no-repeat;z-index:6}
+#miningLayer .mining-cart-time-up .mining-cart-copy{top:48px;width:235px;line-height:23px}
+#miningLayer .mining-quantity-shade{position:absolute;inset:-52px -62px -78px;background:transparent;z-index:8}
+#miningLayer .mining-quantity-dialog{position:absolute;left:285px;top:348px;width:250px;height:133px;border:5px solid #726658;border-radius:28px 20px 27px 19px;background:linear-gradient(115deg,#9a8c76,#726450 65%,#9c8b70);box-shadow:inset 0 0 0 3px #b8a98e,2px 5px #393228;transform:rotate(-2deg)}
+#miningLayer .mining-quantity-image{position:absolute;left:12px;top:16px;width:87px;height:88px;object-fit:contain;border:5px solid #5a5043;border-radius:14px;background:#17140f;padding:5px;transform:rotate(2deg)}
+#miningLayer .mining-quantity-number{position:absolute;left:118px;top:11px;width:100px;height:28px;padding:0 4px;border:4px solid #655a49;border-radius:10px;background:#211d17;color:#eee5d2;text-align:center;font:bold 15px "Microsoft YaHei",sans-serif;appearance:textfield;transform:rotate(2deg)}
+#miningLayer .mining-quantity-number::-webkit-inner-spin-button{appearance:none}
+#miningLayer .mining-quantity-minus,#miningLayer .mining-quantity-plus{position:absolute;left:104px;top:44px;width:26px;height:24px;border:2px solid #695940;border-radius:45%;background:#b5a17d;padding:0;line-height:18px;font-weight:bold;color:#4b321f;transform:rotate(2deg)}
+#miningLayer .mining-quantity-plus{left:213px}
+#miningLayer .mining-quantity-slider{position:absolute;left:133px;top:47px;width:75px;height:13px;margin:0;accent-color:#f1e3c7;cursor:pointer;transform:rotate(2deg)}
+#miningLayer .mining-quantity-confirm{position:absolute;left:113px;top:80px;width:118px;height:33px;border:3px solid #5e4b35;border-radius:50%;background:linear-gradient(#c2b18e,#988667);box-shadow:inset 0 0 0 2px #cfbd97;color:#a42c22!important;font-size:19px!important;font-weight:900;text-shadow:1px 1px #e1d3b1;transform:rotate(2deg)}
+#miningLayer .mining-quantity-close{position:absolute;right:-12px;top:-15px;width:24px;height:24px;border:2px solid #66563d;border-radius:50%;background:#b6a386;color:#5f3f23;padding:0;line-height:17px}
+
+#miningLayer .mining-ground-hint{position:absolute;left:0;top:0;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;font:12px SimSun,serif;color:#765b31;pointer-events:none}#miningLayer .mining-clock-dial{border:3px solid #645031;background:#fff568;box-shadow:inset 0 0 0 2px #fefcae}#miningLayer .mining-clock-hand{position:absolute;left:15px;top:3px;width:2px;height:14px;transform-origin:1px 14px;background:#48231b;border-radius:2px}#miningLayer .mining-clock-dial:after{content:'';position:absolute;left:13px;top:14px;width:6px;height:6px;border-radius:50%;background:#48231b}
+
+/* Saved episode-two frames establish this stage layout. Keep the server's
+ * 500 x 370 mining coordinate plane; scale its art and children together. */
+#miningLayer .mining-ground {
+  left:239px;top:141.6px;transform:scale(1.04);transform-origin:0 0;
+}
+#miningLayer .mining-panel.mining-instructions .mining-notice-close {
+  left:515.68px;right:auto;top:10.18px;width:33.33px;height:31.47px;
+}
+#miningLayer .mining-cart {
+  left:360px;top:208px;width:386px;height:255.64px;
+}
+#miningLayer .mining-cart-shadow {
+  left:111px;top:64px;width:62px;height:21px;
+}
+#miningLayer .mining-cart-mineral {
+  left:98px;top:8px;width:94px;height:94px;
+}
+#miningLayer .mining-cart-copy {
+  left:42px;top:91px;width:229px;font:16px SimSun,serif;line-height:23px;
+}
+#miningLayer .mining-continue {
+  left:99px;top:147px;width:94px;height:33px;padding:0;font:16px YouYuan,SimSun,serif;
+}
+#miningLayer .mining-cart-time-up {
+  left:350px;top:200px;width:400px;height:264.9px;
+}
+#miningLayer .mining-cart.mining-cart-time-up .mining-cart-copy {
+  left:46px;top:55px;width:221px;line-height:22px;
+}
+#miningLayer .mining-time-up-close {
+  left:259px;right:auto;top:13px;width:31.5px;height:31.5px;
+}
+/* mut.png already supplies the alarm's gold rim, bells and legs. Cover only
+ * its baked yellow face/hand, keeping the dynamic pivot at the same center. */
+#miningLayer .mining-clock {
+  left:384.6224px;top:268.0351px;right:auto;bottom:auto;
+  width:41.5px;height:41.5px;line-height:41.5px;background:#ffff68;
+}
+#miningLayer .mining-clock-dial {
+  border:0;box-shadow:none;background:#ffff68;
+}
+#miningLayer .mining-clock-hand {
+  left:19.75px;top:.75px;width:2px;height:20px;transform-origin:1px 20px;
+  background:#251a0d;
+}
+#miningLayer .mining-clock-dial:after {
+  left:18.25px;top:18.25px;width:5px;height:5px;background:#e41900;
+}
+
+/* The reference has fixed category slots and an additional side well.
+ * The side well's business is unknown: it is decoration, not a 13th item. */
+#miningLayer .mining-panel.mining-bank {
+  left:42.7887px;top:29.2758px;width:913.7141px;height:538.5992px;
+}
+#miningLayer .mining-bank-title,#miningLayer .mining-bank-own-title {
+  left:169.34px;right:auto;top:31.1px;width:501.1px;
+  font: bold 18px SimSun,serif;line-height:24px;letter-spacing:6px;
+}
+#miningLayer .mining-bank-own-title {top:296.22px;}
+#miningLayer .mining-bank-staged {
+  left:169.34px;top:74.85px;width:501.1px;height:158.4px;
+  grid-template-columns:repeat(6,70px);grid-template-rows:repeat(2,70px);
+  column-gap:16.22px;row-gap:18.4px;
+}
+#miningLayer .mining-bank-owned {
+  left:174.58px;top:330.35px;width:502.83px;height:182px;
+  grid-template-columns:repeat(6,70px);grid-template-rows:repeat(2,85px);
+  column-gap:16.56px;row-gap:12px;
+}
+#miningLayer .mining-stone-slot {
+  height:70px;border:2px solid #5b5148;border-radius:5px 8px 4px 7px;
+  padding:3px;background:#151310;box-shadow:inset 1px 2px 5px #050403;
+}
+#miningLayer .mining-owned-cell {height:85px;}
+#miningLayer .mining-owned-cell .mining-stone-slot {height:68px;}
+#miningLayer .mining-stone-price {font:bold 12px SimSun,serif;line-height:17px;}
+#miningLayer .mining-bank-staged:before,#miningLayer .mining-bank-owned:before {
+  content:'';position:absolute;left:-84.68px;top:46.38px;
+  width:74.21px;height:70.88px;border:2px solid #5b5148;
+  border-radius:7px 5px 9px 4px;background:#151310;
+  box-shadow:inset 1px 2px 5px #050403;pointer-events:none;
+}
+#miningLayer .mining-bank-owned:before {
+  left:-89.92px;top:48.13px;width:78.57px;
+}
+/* Frame artwork already draws these wells and buttons. Avoid a second frame. */
+#miningLayer .mining-bank-preview {
+  left:692.26px;top:66.1px;width:140.54px;height:129.5px;
+  border:0;border-radius:0;background:transparent;padding:7px;
+}
+#miningLayer .mining-bank-preview-name {
+  left:694px;top:212.22px;width:141.42px;height:37.62px;
+  border:0;border-radius:0;background:transparent;
+  font:bold 16px SimSun,serif;line-height:37.62px;
+}
+#miningLayer .mining-bank-preview-name[data-empty=true] {color:transparent;}
+#miningLayer .mining-bank-sell,#miningLayer .mining-bank-reset {
+  left:697.49px;top:346.97px;width:137.06px;height:54.25px;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+  padding:0;font:bold 24px SimSun,serif!important;
+}
+#miningLayer .mining-bank-reset {top:411.72px;height:56px;}
+#miningLayer .mining-bank-total {
+  left:726.3px;top:476.47px;width:106.5px;height:28.88px;
+  border:0;border-radius:0;background:transparent;
+  font:bold 16px SimSun,serif;line-height:28.88px;
+}
+#miningLayer .mining-bank-total:before {
+  content:'';left:-35.79px;top:0;width:33.17px;height:28px;
+  background:url('canvas/tetris/coin.svg') center/contain no-repeat;text-shadow:none;
+}
+#miningLayer .mining-bank-total[data-empty=true] {color:transparent;}
+#miningLayer .mining-bank-wallet {
+  right:0;top:0;width:1px;height:1px;padding:0;border:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+}
+#miningLayer .mining-quantity-shade {inset:-29.2758px -67.4972px -62.125px -42.7887px;}
+
+/* Episode-two 28:43 / 30:15 / 36:21 show brown broken earth and rubble.
+ * No original dug-mark symbol was recovered: this small CSS drawing is a
+ * local reconstruction. Keep the existing 20 x 10 hole box and API anchor;
+ * neither pseudo-element creates another hole or intercepts a ground click. */
+#miningLayer .mining-dug {
+  border-radius:0;background:none;
+}
+#miningLayer .mining-dug:before {
+  content:'';position:absolute;left:1px;top:3px;width:18px;height:6px;
+  pointer-events:none;
+  background:linear-gradient(176deg,#74502f 0 38%,#95683d 39% 68%,#bd8950 69%);
+  clip-path:polygon(0 61%,11% 37%,22% 50%,29% 20%,39% 38%,50% 13%,
+    57% 31%,69% 8%,76% 37%,89% 23%,100% 43%,92% 64%,81% 61%,
+    71% 91%,59% 72%,48% 100%,38% 69%,26% 91%,17% 68%,6% 82%);
+}
+#miningLayer .mining-dug:after {
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 2px 1.6px at 2.5px 7.5px,#c49358 0 36%,#92653d 42% 67%,transparent 77%),
+    radial-gradient(ellipse 1.8px 1.5px at 5px 4.2px,#c49358 0 36%,#805532 42% 67%,transparent 77%),
+    radial-gradient(ellipse 2.2px 1.6px at 10px 6px,#bc884e 0 36%,#79512f 42% 67%,transparent 77%),
+    radial-gradient(ellipse 1.8px 1.6px at 14px 2.4px,#c49358 0 36%,#805532 42% 67%,transparent 77%),
+    radial-gradient(ellipse 2.3px 1.7px at 17.4px 5.8px,#c49358 0 36%,#805532 42% 67%,transparent 77%);
+}

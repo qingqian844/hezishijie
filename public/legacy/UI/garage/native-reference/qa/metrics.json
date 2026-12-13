@@ -1,0 +1,33 @@
+{
+  "sourceNonwhiteBox": [
+    12,
+    7,
+    108,
+    117
+  ],
+  "outputVisibleAlphaBox": [
+    11,
+    8,
+    109,
+    117
+  ],
+  "edgeDelta": [
+    -1,
+    1,
+    1,
+    0
+  ],
+  "fullAlphaBox": [
+    9,
+    5,
+    112,
+    119
+  ],
+  "alphaExtrema": [
+    0,
+    255
+  ],
+  "coloredBodyMaskIoU": 0.8099,
+  "coloredBodyMeanAbsRgbDifference": 22.22,
+  "diagnosticOnly": true
+}

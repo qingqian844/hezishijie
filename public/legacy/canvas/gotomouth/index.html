@@ -1,0 +1,104 @@
+<!DOCTYPE HTML>
+<html>
+	<head>
+<script src="/legacy/local-audio.js"></script>
+		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+		<meta charset="UTF-8" />
+		<link type="text/css" rel="stylesheet" href="css/main.css?v=dirbtn2" />
+	</head>
+	<body>
+		<div id="donkeyJump">
+			<!-- 预备界面 -->
+			<div id="gameCover" class="block background">
+				<!-- 声音控制按钮 -->
+				<a id="btnSound" class="icon"></a>
+				<!-- 开始 -->
+				<a id="btnPlay" class="icon"></a>
+				<!-- 加载资源 -->
+				<span id="progressText"></span>
+			</div>
+			<!-- 游戏主体 -->
+			<div id="gameBody" class="block">
+				<div id="gameCanvas" class="block">
+					<!-- 天空背景层 -->
+					<canvas width="1024" height="630" id="canvasSkyLayer"></canvas>
+					<!-- 远景山丘背景层 -->
+					<canvas width="1024" height="630" id="canvasHillLayer"></canvas>
+					<!-- 近景山丘背景层 -->
+					<canvas width="1024" height="630" id="canvasHillNearLayer"></canvas>
+					<!-- 房子背景层 -->
+					<canvas width="1024" height="630" id="canvasFloorLayer"></canvas>
+					<!-- 白云精灵层 -->
+					<canvas width="1024" height="630" id="canvasStairLayer"></canvas>
+					<!-- 驴子精灵层 -->
+					<canvas width="1024" height="630" id="canvasDonkeyLayer"></canvas>
+					<!-- 效果精灵层 -->
+					<canvas width="1024" height="630" id="canvasEffectLayer"></canvas>
+				</div>
+				<!-- 分数及暂停按钮 -->
+				<div id="numberAndPause" class="block">
+					<!-- 分数 -->
+					<div id="number" class="icon"></div>
+					<!-- 暂停 -->
+					<a id="btnPause" class="icon"></a>
+				</div>
+				<!-- 左右方向按钮：没有键盘（iPad/手机）就靠这两颗，按下去会换成正版那颗大的 -->
+				<a id="dirLeft" class="dirbtn"></a>
+				<a id="dirRight" class="dirbtn"></a>
+				<!-- 预备 -->
+				<div id="beingReady" class="icon"></div>
+				<!-- 开始 -->
+				<div id="beingGo" class="icon"></div>
+				<!-- 暂停面板 -->
+				<div id="panelResume" class="icon">
+					<!-- 返回列表 -->
+					<a id="btnResumeExit"></a>
+					<!-- 继续游戏 -->
+					<a id="btnResume"></a>
+				</div>
+			</div>
+			<!-- 游戏结束 -->
+			<div id="gameOver" class="block background">
+				<!-- 名字 -->
+				<span id="name"></span>
+				<!-- 得分 -->
+				<span id="score"></span>
+				<!-- 准备 -->
+				<a id="btnRetry" class="icon">再试一次</a>
+			</div>
+		</div>
+		<!-- engine -->
+		<script type="text/javascript" src="myEngine/core/my.js"></script>
+		<script type="text/javascript" src="myEngine/component/Component.js"></script>
+		<script type="text/javascript" src="myEngine/component/DisplayObject.js"></script>
+		<script type="text/javascript" src="myEngine/component/DisplayObjectContainer.js"></script>
+		<script type="text/javascript" src="myEngine/component/Bitmap.js"></script>
+		<script type="text/javascript" src="myEngine/component/Animation.js"></script>
+		<script type="text/javascript" src="myEngine/component/Sprite.js"></script>
+		<script type="text/javascript" src="myEngine/component/Viewport.js"></script>
+		<script type="text/javascript" src="myEngine/component/Layer.js"></script>
+		<script type="text/javascript" src="myEngine/component/Game.js"></script>
+		<script type="text/javascript" src="myEngine/event/KeyEvent.js"></script>
+		<script type="text/javascript" src="myEngine/utils/ImageManager.js"></script>
+		<script type="text/javascript" src="myEngine/utils/DOM.js"></script>
+		<script type="text/javascript" src="myEngine/utils/Math.js"></script>
+		<script type="text/javascript" src="myEngine/utils/buzz.js"></script>
+		<!-- jump to longzui-->
+		<script type="text/javascript" src="js/resources/images.js"></script>
+		<script type="text/javascript" src="js/resources/audios.js"></script>
+		<script type="text/javascript" src="js/frames/prop.js"></script>
+		<script type="text/javascript" src="js/frames/stair.js"></script>
+		<script type="text/javascript" src="js/frames/donkey.js"></script>
+		<script type="text/javascript" src="js/frames/effect.js"></script>
+		<script type="text/javascript" src="js/classes/Prop.js"></script>
+		<script type="text/javascript" src="js/classes/Stair.js"></script>
+		<script type="text/javascript" src="js/classes/Cloud.js"></script>
+		<script type="text/javascript" src="js/classes/Donkey.js?v=dirbtn2"></script>
+		<script type="text/javascript" src="js/classes/DonkeyJump.js"></script>
+		<script type="text/javascript" src="js/classes/UI.js"></script>
+		<script type="text/javascript" src="js/classes/Audio.js"></script>
+		<script type="text/javascript" src="js/classes/DirButtons.js?v=dirbtn2"></script>
+		<script type="text/javascript" src="js/main.js"></script>
+		<script src="../../script/lib/sweetalert.js"></script>
+	</body>
+</html>

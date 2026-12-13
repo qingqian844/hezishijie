@@ -1,0 +1,962 @@
+{
+  "version": 1,
+  "tracks": {
+    "186216": {
+      "src": "audio/bgm/186216.mp3",
+      "loop": true,
+      "source": "NetEase song 186216",
+      "evidence": "setSceneData('咖啡馆',BGM.Theme)"
+    },
+    "406655870": {
+      "src": "audio/bgm/406655870.mp3",
+      "loop": true,
+      "source": "NetEase song 406655870",
+      "evidence": "setSceneData('盒子广场',BGM.Lively02)"
+    },
+    "406655877": {
+      "src": "audio/bgm/406655877.mp3",
+      "loop": true,
+      "source": "NetEase song 406655877",
+      "evidence": "setSceneData('火焰山',BGM.Dance01)"
+    },
+    "406655878": {
+      "src": "audio/bgm/406655878.mp3",
+      "loop": true,
+      "source": "NetEase song 406655878",
+      "evidence": "setSceneData('黑洞',BGM.Suspense01)"
+    },
+    "406655973": {
+      "src": "audio/bgm/406655973.mp3",
+      "loop": true,
+      "source": "NetEase song 406655973",
+      "evidence": "setSceneData('太空站',BGM.Travel02)"
+    },
+    "406656327": {
+      "src": "audio/bgm/406656327.mp3",
+      "loop": true,
+      "source": "NetEase song 406656327",
+      "evidence": "setSceneData('花生星球',BGM.Lively01)"
+    },
+    "406656329": {
+      "src": "audio/bgm/406656329.mp3",
+      "loop": true,
+      "source": "NetEase song 406656329",
+      "evidence": "playMusic(BGM.Pop01,0)"
+    },
+    "406656575": {
+      "src": "audio/bgm/406656575.mp3",
+      "loop": true,
+      "source": "NetEase song 406656575",
+      "evidence": "setSceneData('花生星球矿场',BGM.Tense02)"
+    },
+    "406657058": {
+      "src": "audio/bgm/406657058.mp3",
+      "loop": true,
+      "source": "NetEase song 406657058",
+      "evidence": "setSceneData('BOX乐园','406657058')"
+    },
+    "406657061": {
+      "src": "audio/bgm/406657061.mp3",
+      "loop": true,
+      "source": "NetEase song 406657061",
+      "evidence": "setSceneData('巴拉布城东','406657061')"
+    },
+    "406657067": {
+      "src": "audio/bgm/406657067.mp3",
+      "loop": true,
+      "source": "NetEase song 406657067",
+      "evidence": "setSceneData('牧场',BGM.China02)"
+    },
+    "406657149": {
+      "src": "audio/bgm/406657149.mp3",
+      "loop": true,
+      "source": "NetEase song 406657149",
+      "evidence": "setSceneData('绿洲',BGM.Pop02)"
+    },
+    "406657663": {
+      "src": "audio/bgm/406657663.mp3",
+      "loop": true,
+      "source": "NetEase song 406657663",
+      "evidence": "setSceneData('冰淇淋雪山',BGM.Extensive01)"
+    },
+    "406657669": {
+      "src": "audio/bgm/406657669.mp3",
+      "loop": true,
+      "source": "NetEase song 406657669",
+      "evidence": "setSceneData('魔法树屋',BGM.Suspense02)"
+    },
+    "406657670": {
+      "src": "audio/bgm/406657670.mp3",
+      "loop": true,
+      "source": "NetEase song 406657670",
+      "evidence": "setSceneData('梦乡','406657670')"
+    },
+    "406657979": {
+      "src": "audio/bgm/406657979.mp3",
+      "loop": true,
+      "source": "NetEase song 406657979",
+      "evidence": "setSceneData('歌舞城',BGM.Dance02)"
+    },
+    "406658387": {
+      "src": "audio/bgm/406658387.mp3",
+      "loop": true,
+      "source": "NetEase song 406658387",
+      "evidence": "setSceneData('雷区','406658387')"
+    },
+    "406658389": {
+      "src": "audio/bgm/406658389.mp3",
+      "loop": true,
+      "source": "NetEase song 406658389",
+      "evidence": "setSceneData('龙嘴',BGM.Extensive02)"
+    },
+    "406658505": {
+      "src": "audio/bgm/406658505.mp3",
+      "loop": true,
+      "source": "NetEase song 406658505",
+      "evidence": "setSceneData('使命之塔一层',BGM_Tower[1])"
+    },
+    "406658512": {
+      "src": "audio/bgm/406658512.mp3",
+      "loop": true,
+      "source": "NetEase song 406658512",
+      "evidence": "setSceneData('码头',BGM.Travel01)"
+    },
+    "406659185": {
+      "src": "audio/bgm/406659185.mp3",
+      "loop": true,
+      "source": "NetEase song 406659185",
+      "evidence": "setSceneData('密道','406659185')"
+    },
+    "406659190": {
+      "src": "audio/bgm/406659190.mp3",
+      "loop": true,
+      "source": "NetEase song 406659190",
+      "evidence": "playMusic(BGM.Warm01,0)"
+    },
+    "406659193": {
+      "src": "audio/bgm/406659193.mp3",
+      "loop": true,
+      "source": "NetEase song 406659193",
+      "evidence": "setSceneData(controllablePlayerName+'的院子',BGM.Warm02)"
+    },
+    "406659607": {
+      "src": "audio/bgm/406659607.mp3",
+      "loop": true,
+      "source": "NetEase song 406659607",
+      "evidence": "setSceneData('使命之塔选层大厅',BGM_Tower[0])"
+    },
+    "406659615": {
+      "src": "audio/bgm/406659615.mp3",
+      "loop": true,
+      "source": "NetEase song 406659615",
+      "evidence": "setSceneData('土鱼沟',BGM.Tense01)"
+    },
+    "406659617": {
+      "src": "audio/bgm/406659617.mp3",
+      "loop": true,
+      "source": "NetEase song 406659617",
+      "evidence": "playMusic(BGM.China01,0)"
+    },
+    "dada": {
+      "src": "audio/bgm/dada.mp3",
+      "loop": true,
+      "source": "./assets/sound/1.mp3",
+      "evidence": "playMusic(1,1)"
+    },
+    "newYearPlaza": {
+      "src": "audio/bgm/newYear.m4a",
+      "loop": true,
+      "source": "./assets/song/newYear.m4a",
+      "evidence": "playMusic('./assets/song/newYear.m4a')"
+    }
+  },
+  "scenes": {
+    "1": {
+      "mode": "track",
+      "track": "406658512"
+    },
+    "2": {
+      "mode": "track",
+      "track": "406657058"
+    },
+    "3": {
+      "mode": "track",
+      "track": "406656329"
+    },
+    "4": {
+      "mode": "track",
+      "track": "406657061"
+    },
+    "5": {
+      "mode": "track",
+      "track": "406659190"
+    },
+    "6": {
+      "mode": "track",
+      "track": "406659617"
+    },
+    "7": {
+      "mode": "track",
+      "track": "406657979"
+    },
+    "8": {
+      "mode": "track",
+      "track": "406657669"
+    },
+    "9": {
+      "mode": "track",
+      "track": "406657663"
+    },
+    "10": {
+      "mode": "track",
+      "track": "406657670"
+    },
+    "midao": {
+      "mode": "track",
+      "track": "406659185"
+    },
+    "towerHall": {
+      "mode": "track",
+      "track": "406659607"
+    },
+    "meditationRoom": {
+      "mode": "silence",
+      "evidence": "core.js sound(0): original file is a 104-byte, 0.104-second silent placeholder"
+    },
+    "tower1F": {
+      "mode": "track",
+      "track": "406658505"
+    },
+    "gamehall": {
+      "mode": "track",
+      "track": "406655870"
+    },
+    "raceTrack": {
+      "mode": "track",
+      "track": "406656575"
+    },
+    "snowMount": {
+      "mode": "track",
+      "track": "406657663"
+    },
+    "baozipu": {
+      "mode": "track",
+      "track": "406657067"
+    },
+    "coffee": {
+      "mode": "track",
+      "track": "186216"
+    },
+    "coffee2": {
+      "mode": "inherit",
+      "fallback": "186216",
+      "evidence": "Source DOM captured bgm=186216; entering from coffee inherits Theme"
+    },
+    "mall": {
+      "mode": "track",
+      "track": "406657149"
+    },
+    "factory": {
+      "mode": "track",
+      "track": "406656327"
+    },
+    "book": {
+      "mode": "track",
+      "track": "406659190"
+    },
+    "townHall": {
+      "mode": "track",
+      "track": "406658389"
+    },
+    "townHall2": {
+      "mode": "inherit",
+      "fallback": "406658389",
+      "evidence": "Entering from townHall inherits Extensive02"
+    },
+    "paintingRoom": {
+      "mode": "track",
+      "track": "406659193"
+    },
+    "bank": {
+      "mode": "track",
+      "track": "406657149"
+    },
+    "mail": {
+      "mode": "track",
+      "track": "406657979"
+    },
+    "square": {
+      "mode": "track",
+      "track": "406655870"
+    },
+    "matou": {
+      "mode": "track",
+      "track": "406658512"
+    },
+    "beach": {
+      "mode": "track",
+      "track": "406656327"
+    },
+    "stonehenge": {
+      "mode": "track",
+      "track": "406655878"
+    },
+    "dinosaur": {
+      "mode": "track",
+      "track": "406659615"
+    },
+    "tribe": {
+      "mode": "track",
+      "track": "406655877"
+    },
+    "forest": {
+      "mode": "track",
+      "track": "406657669"
+    },
+    "mouth": {
+      "mode": "track",
+      "track": "406658389"
+    },
+    "nongshe": {
+      "mode": "track",
+      "track": "406659193"
+    },
+    "ranch": {
+      "mode": "track",
+      "track": "406657067"
+    },
+    "shichang": {
+      "mode": "track",
+      "track": "406656329"
+    },
+    "boomzone": {
+      "mode": "track",
+      "track": "406658387"
+    },
+    "pyramid": {
+      "mode": "track",
+      "track": "406655878"
+    },
+    "volcano": {
+      "mode": "track",
+      "track": "406655877"
+    },
+    "oasis": {
+      "mode": "track",
+      "track": "406657149"
+    },
+    "termitarium": {
+      "mode": "track",
+      "track": "406659615"
+    },
+    "treeHouse": {
+      "mode": "track",
+      "track": "406657669"
+    },
+    "ballRoom": {
+      "mode": "track",
+      "track": "406657979"
+    },
+    "inn": {
+      "mode": "track",
+      "track": "406659193"
+    },
+    "divingroom": {
+      "mode": "silence",
+      "evidence": "core.js sound(0): original file is a 104-byte, 0.104-second silent placeholder"
+    },
+    "colaShip": {
+      "mode": "track",
+      "track": "406655973"
+    },
+    "ditch": {
+      "mode": "track",
+      "track": "406659615"
+    },
+    "peanutplanet": {
+      "mode": "track",
+      "track": "406656327"
+    },
+    "peanutmine": {
+      "mode": "track",
+      "track": "406656575"
+    },
+    "spaceStation": {
+      "mode": "track",
+      "track": "406655973"
+    },
+    "blackHole": {
+      "mode": "track",
+      "track": "406655878"
+    },
+    "home": {
+      "mode": "track",
+      "track": "406659193"
+    },
+    "homeEarly": {
+      "mode": "track",
+      "track": "406659193"
+    },
+    "farm": {
+      "mode": "track",
+      "track": "406659190"
+    },
+    "garage": {
+      "mode": "track",
+      "track": "406656329"
+    },
+    "spiritRoom": {
+      "mode": "track",
+      "track": "406656329"
+    },
+    "strawberry1": {
+      "mode": "track",
+      "track": "406656329"
+    },
+    "bear1": {
+      "mode": "track",
+      "track": "406656329"
+    },
+    "garden1": {
+      "mode": "track",
+      "track": "406656329"
+    },
+    "mushroom1": {
+      "mode": "track",
+      "track": "406656329"
+    },
+    "dada": {
+      "mode": "track",
+      "track": "dada"
+    },
+    "tang": {
+      "mode": "track",
+      "track": "406659617"
+    },
+    "story1act1": {
+      "mode": "track",
+      "track": "406656329"
+    },
+    "newYearPlaza": {
+      "mode": "track",
+      "track": "newYearPlaza"
+    },
+    "shichang01": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang02": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang03": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang04": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang05": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang06": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang07": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang08": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang09": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang10": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang11": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang12": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang13": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang14": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang15": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang16": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang17": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang18": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang19": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang20": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang21": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang22": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang23": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang24": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang25": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang26": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang27": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang28": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang29": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang30": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang31": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang32": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang33": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang34": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang35": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang36": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang37": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang38": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang39": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang40": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang41": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang42": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang43": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang44": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang45": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang46": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang47": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang48": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang49": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    },
+    "shichang50": {
+      "mode": "track",
+      "track": "406656329",
+      "evidence": "source core.js /^shichang[0-9]{2}$/ BGM.Pop01"
+    }
+  },
+  "scenePatterns": [
+    {
+      "pattern": "^shichang[0-9]{2}$",
+      "track": "406656329"
+    }
+  ],
+  "pages": {
+    "login": {
+      "mode": "silence"
+    },
+    "server": {
+      "mode": "silence",
+      "effect": "server-whistle"
+    }
+  },
+  "games": {
+    "supperzzle": {
+      "sound": 1,
+      "patterns": [
+        "supperzzle",
+        "peng"
+      ],
+      "label": "快餐碰碰碰"
+    },
+    "24point": {
+      "sound": 1,
+      "patterns": [
+        "24point",
+        "g24point"
+      ],
+      "label": "24点"
+    },
+    "sokoban": {
+      "sound": 1,
+      "patterns": [
+        "sokoban"
+      ],
+      "label": "推箱子"
+    },
+    "pinball": {
+      "sound": 1,
+      "patterns": [
+        "pinball"
+      ],
+      "label": "弹珠机"
+    },
+    "digTreasure": {
+      "sound": 1,
+      "patterns": [
+        "digtreasure"
+      ],
+      "label": "挖宝"
+    },
+    "yinwei": {
+      "sound": 1,
+      "patterns": [
+        "yinwei"
+      ],
+      "label": "隐卫道场"
+    },
+    "mall": {
+      "sound": 1,
+      "patterns": [
+        "mall",
+        "atm"
+      ],
+      "label": "商城和ATM"
+    },
+    "tetris": {
+      "sound": 1,
+      "patterns": [
+        "tetris"
+      ],
+      "label": "俄罗斯方块"
+    },
+    "park_car": {
+      "sound": 0,
+      "patterns": [
+        "park_car",
+        "parkcar"
+      ],
+      "label": "倒车游戏"
+    },
+    "catchbaozi": {
+      "sound": 0,
+      "patterns": [
+        "catchbaozi"
+      ],
+      "label": "接包子"
+    },
+    "dumplings": {
+      "sound": 0,
+      "patterns": [
+        "dumplings"
+      ],
+      "label": "接包子Flash"
+    },
+    "jiaozi": {
+      "sound": 0,
+      "patterns": [
+        "jiaozi"
+      ],
+      "label": "包饺子"
+    },
+    "capmatching": {
+      "sound": 1,
+      "patterns": [
+        "capmatching"
+      ],
+      "label": "盒子连连看"
+    },
+    "mailhelper": {
+      "sound": 0,
+      "patterns": [
+        "mailhelper"
+      ],
+      "label": "邮局小帮手"
+    },
+    "frogjump": {
+      "sound": 0,
+      "patterns": [
+        "frogjump"
+      ],
+      "label": "跳绳"
+    },
+    "zuma": {
+      "sound": 1,
+      "patterns": [
+        "zuma"
+      ],
+      "label": "赛特的魔球"
+    },
+    "gotomouth": {
+      "sound": 1,
+      "patterns": [
+        "gotomouth"
+      ],
+      "label": "登上龙嘴"
+    },
+    "dig_mine": {
+      "sound": 1,
+      "patterns": [
+        "dig_mine",
+        "digmine"
+      ],
+      "label": "挖矿"
+    },
+    "driving_license": {
+      "sound": 1,
+      "patterns": [
+        "driving_license",
+        "drivinglicense"
+      ],
+      "label": "驾照考试"
+    },
+    "draw_and_guess": {
+      "sound": 1,
+      "patterns": [
+        "draw_and_guess",
+        "drawandguess"
+      ],
+      "label": "一人画大家猜"
+    },
+    "soccer": {
+      "sound": 1,
+      "patterns": [
+        "soccer"
+      ],
+      "label": "足球"
+    },
+    "rainmaking": {
+      "sound": 1,
+      "patterns": [
+        "rainmaking"
+      ],
+      "label": "人工降雨"
+    },
+    "dreamFactory": {
+      "sound": 0,
+      "patterns": [
+        "dreamfactory"
+      ],
+      "label": "白日梦工厂"
+    },
+    "big_img": {
+      "sound": 0,
+      "patterns": [
+        "big_img"
+      ],
+      "label": "地图"
+    },
+    "paint": {
+      "sound": 1,
+      "patterns": [
+        "paint"
+      ],
+      "label": "涂鸦板"
+    },
+    "moodnote": {
+      "sound": 1,
+      "patterns": [
+        "moodnote"
+      ],
+      "label": "心情面包机"
+    },
+    "assemble_no7": {
+      "sound": 1,
+      "patterns": [
+        "assemble_no7"
+      ],
+      "label": "组装银河7号"
+    },
+    "guide": {
+      "sound": 1,
+      "patterns": [
+        "guide.html",
+        "guidemovie"
+      ],
+      "label": "新手引导"
+    },
+    "news": {
+      "sound": 1,
+      "patterns": [
+        "newswf",
+        "news.html",
+        "local-news"
+      ],
+      "label": "盒报"
+    }
+  },
+  "sfx": {
+    "notification": {
+      "src": "audio/sfx/notification.mp3",
+      "volume": 1
+    },
+    "ship-horn": {
+      "src": "audio/sfx/ship-horn.mp3",
+      "volume": 1
+    },
+    "server-whistle": {
+      "src": "audio/sfx/server-whistle.mp3",
+      "volume": 1
+    },
+    "win": {
+      "src": "audio/sfx/win.mp3",
+      "volume": 1
+    },
+    "firework-2": {
+      "src": "audio/sfx/firework-2.mp3",
+      "volume": 0.35
+    },
+    "firework-1": {
+      "src": "audio/sfx/firework-1.mp3",
+      "volume": 0.35
+    },
+    "firework-3": {
+      "src": "audio/sfx/firework-3.mp3",
+      "volume": 0.35
+    }
+  },
+  "notes": [
+    "Repeated tracks across scenes match the source BGM table.",
+    "coffee2 and townHall2 inherit the previous BGM; fallbacks only apply to direct entry.",
+    "meditationRoom and divingroom intentionally silence the background.",
+    "Scene BGM loops. Game sound=0 pauses scene BGM until the game closes; sound=1 keeps it.",
+    "Muting is persisted locally and applies to media in bridged same-origin game frames."
+  ]
+}

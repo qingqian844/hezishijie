@@ -1,0 +1,44 @@
+# Dependencies, generated bundles and local tool output
+node_modules/
+dist/
+coverage/
+.vite/
+.cache/
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Keep configuration and runtime data private.
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.db
+*.db-*
+/data/
+/backups/
+/releases/
+/work/
+/outputs/
+/evidence/
+/art-source/
+/tmp/
+/temp/
+/secrets/
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.rar
+*.bak
+# Do not use an unanchored data/ rule: public/legacy/data/ ships with the game.

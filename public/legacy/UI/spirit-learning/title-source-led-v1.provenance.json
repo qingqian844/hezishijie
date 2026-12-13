@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "generator": "builtin image_gen.imagegen",
+  "identity": "source-led reconstruction, not recovered native art",
+  "reference": {
+    "path": "outputs/youku-reference/full/1030-l4.jpg",
+    "sha256": "a63b395cfd792414bca9091d14fe08081bf4a6d6c69b98cbd9e8832a490f187b",
+    "timestamp": "17:10, completed spirit-task dialog; fixed title only"
+  },
+  "nativeAudit": {
+    "texts": [
+      "gui-export/texts/1322.txt",
+      "gui-export/texts/1327.txt"
+    ],
+    "entrySprites": [
+      "DefineSprite_1324_task_sprite_2/1.png",
+      "DefineSprite_1329_task_sprite_3/1.png",
+      "DefineSprite_1334_task_sprite_1/1.png"
+    ],
+    "result": "These are entry-state controls/text dumps; the large dialog title was not available as standalone native PNG. round.ttf is VAGRundschriftD Regular and does not contain these Chinese glyphs."
+  },
+  "prompt": "Use case: background-extraction. Asset type: one standalone transparent Chinese title PNG for an old 2010 Box World Flash game dialog. Input screenshot is the SOURCE REFERENCE. Reconstruct ONLY the large blue four-character title visible on the brown spirit task board: exact text '精灵任务'. Four Chinese characters in ONE horizontal line, and no other words. Match their actual source silhouettes: chunky irregular hand-drawn rounded cartoon display glyphs, slightly different tilt and height per character, vivid sky-blue/cyan fill with subtle pale blue highlight, very thick dark near-black/brown outline and a narrow light beige outer rim. This is illustrated Chinese lettering, NOT ordinary Microsoft YaHei/sans typography. Keep the complete title's source width-to-height ratio about3.8:1. Source appears bold and organic, not a modern sleek typographic logo. Output crisp hard-edged foreground with truly transparent alpha outside the title, tightly centered on a wide landscape canvas with clean transparent margins. NO background glow, gradient clouds, shadow haze, atmospheric lighting or cell backgrounds. NO board, orange ribbon, red hanger, nail heads, pin, rewards, scroll, button, progress/numbers, characters, player/browser, watermarks or anything beyond these exact four source-matched characters. The original screenshot's blur is compression; restore clean edges while preserving shape and palette. This is a static visual heading asset only, not an image of task state.",
+  "raw": {
+    "path": "generated-images/exec-a7323c9e-735c-4724-b5af-9c034e3fa578.png",
+    "sha256": "dabfc64d05232777dc27eef6b2738540945e6dbd7a430cf055eeb0b4c4e399b3",
+    "size": [
+      2055,
+      765
+    ]
+  },
+  "transform": {
+    "operation": "mechanical rectangular crop and Lanczos resize, original RGBA retained",
+    "alphaThresholdUsedOnlyToMeasureCrop": 128,
+    "crop": [
+      172,
+      160,
+      1884,
+      611
+    ],
+    "size": [
+      404,
+      106
+    ],
+    "note": "No alpha modification, painting, redrawing or background removal by Python."
+  },
+  "output": {
+    "path": "title-source-led-v1.png",
+    "sha256": "9aec63cf92f2dc84ee4c3f88857d2486e7203a083fed36c0aea1f441b81b18ff",
+    "size": [
+      404,
+      106
+    ],
+    "alphaExtrema": [
+      0,
+      255
+    ]
+  },
+  "boundary": "Only the visible fixed title. DOM h2 readable name remains 精灵任务; no completed state, timing, API, claim/rewards or pink-bottle preview changed."
+}

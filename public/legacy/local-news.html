@@ -1,0 +1,36 @@
+<html><head><style>
+  /* iOS 长按 href 走 javascript 伪协议的链接会弹那张「JavaScript」选择表，一弹手指就断；
+     这几个链接改成不带 href，样式自己补回来，顺带吃掉长按菜单。 */
+  #newsIssues a{ color:#06c; text-decoration:underline; cursor:pointer;
+                 -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+</style>
+<meta charset="utf-8">
+<link rel="stylesheet" href="news-collection/list.css">
+<script src="news-collection/list.js" defer></script>
+</head><body><p id="newsIssues">盒报回顾：<a data-f="news_20100501.swf" href="#">查看20100501期盒报</a> |
+<a data-f="news_20100601.swf" href="#">查看20100601期盒报</a> |
+<a data-f="news_20100710.swf" href="#">查看20100710期盒报</a> |
+<a data-f="news_20100801.swf" href="#">查看20100801期盒报</a> |
+<a data-f="news_20100922.swf" href="#">查看20100922期盒报</a></p>
+
+<section id="historyNews" aria-label="历史盒报">
+  <h2>历史盒报</h2>
+  <p id="historyNewsStatus">选择一期，阅读原版盒报。报页内保留原来的翻页按钮。</p>
+  <ul id="historyNewsList"></ul>
+</section>
+<section id="historyReader" role="dialog" aria-label="阅读历史盒报" aria-modal="true" hidden>
+  <div id="historyReaderHeader">
+    <span id="historyReaderTitle"></span>
+    <button id="historyReaderPrevious" type="button">上一期</button>
+    <button id="historyReaderNext" type="button">下一期</button>
+    <button id="historyReaderClose" type="button">返回目录</button>
+  </div>
+  <iframe id="historyReaderFrame" title="历史盒报" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+</section>
+
+<section id="communityGroups" aria-label="盒子世界回忆交流群">
+  <p><strong>盒子世界回忆·巴布拉城西群</strong>　876413205</p>
+  <p><strong>盒子世界回忆·巴布拉城东群</strong>　636989236</p>
+  <p><strong>盒子世界回忆群</strong>　592242753</p>
+</section>
+</body></html>

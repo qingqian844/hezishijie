@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="630" viewBox="0 0 1024 630">
+  <defs>
+    <filter id="feather"><feGaussianBlur stdDeviation="8"/></filter>
+    <mask id="visible" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="630">
+      <rect width="1024" height="630" fill="white"/>
+      <g fill="black" filter="url(#feather)">
+        <rect x="198" y="171" width="675" height="346" rx="12"/>
+        <rect x="487" y="499" width="110" height="72" rx="12"/>
+      </g>
+      <rect x="210" y="185" width="650" height="320" fill="black"/>
+      <rect x="500" y="514" width="85" height="43" fill="black"/>
+    </mask>
+  </defs>
+  <rect width="1024" height="630" fill="white" mask="url(#visible)"/>
+</svg>

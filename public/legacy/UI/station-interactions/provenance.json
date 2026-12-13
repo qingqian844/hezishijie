@@ -1,0 +1,34 @@
+{
+  "scope": "Original interaction verbs/material identities; target art, placements and numerical rules are local reconstruction.",
+  "sourceFile": "generated-images/exec-572a42a1-8ead-4493-93f5-7e86b000dfa2.png",
+  "finalFile": "public/legacy/UI/station-interactions/stray-dog-v1.png",
+  "sha256": "ec4f44b41db59949091615349411d4531009967760aa748fdd21d219381f3154",
+  "sourceSha256": "ec4f44b41db59949091615349411d4531009967760aa748fdd21d219381f3154",
+  "dimensions": [
+    1224,
+    1285
+  ],
+  "alphaBBox": [
+    25,
+    26,
+    1202,
+    1247
+  ],
+  "transparent": true,
+  "rawAlphaAndPixelsUnchanged": true,
+  "generator": "built-in image_gen",
+  "prompt": "Create ONE transparent cutout game sprite for a cute strange stray puppy in a nostalgic Chinese children’s 2D virtual world. A small friendly tan puppy with a rounded slightly boxy head, one floppy dark brown ear, one upright ear, tiny black eyes, a cream muzzle, a cheerful expression, short four legs, curled tail, simple red neckerchief without any text. Three-quarter view facing left, feet aligned near bottom, complete silhouette with all ears/paws/tail inside generous transparent margins. Style: clean hand drawn 2D cartoon sprite, medium dark brown contour, flat warm colors with simple cel shading, original friendly children’s game art, clearly readable at 80 px height, match colorful box-shaped cartoon NPCs. Not photorealistic, not 3D, no scene, no ground shadow, no pedestal, no badges, no decorations or props, no lettering, no numbers, no watermarks. Single centered puppy, genuinely transparent alpha background. This is a new reconstruction sprite; do not copy a particular existing character.",
+  "trash": "Existing clear native canvas/park_car/sprites/trash/trash1.png reused; not a recovered station-specific graphic.",
+  "targets": {
+    "station-trash": {
+      "x": 630,
+      "y": 295
+    },
+    "station-dog": {
+      "x": 765,
+      "y": 345
+    }
+  },
+  "coordinateSystem": "avatar-top-left; rendered feet +25,+65",
+  "originalPositionsRecovered": false
+}

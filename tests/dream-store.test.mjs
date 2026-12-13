@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
+import {join,resolve,sep} from 'node:path';
+import {createDreamStore} from '../server/dream-store.mjs';
+import {createMissionStore} from '../server/mission-store.mjs';
+import {createSocialStore} from '../server/social-store.mjs';
+import {DREAM_RULES as R,dreamCatalog} from '../server/dream-catalog.mjs';
+import {MISSIONS,CITIZEN_LEVEL_XP} from '../server/mission-catalog.mjs';
+import {ApiError} from '../server/auth.mjs';
+
+// Real SQLite transactions. Production route integration is a root-owned task;
+// this fixture deliberately does not claim to validate production HTTP wiring.
+function fixture(t){
+  const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const dir=mkdtempSync(join(root,'dream-')),filename=join(dir,'world.sqlite');
+  let time=2000000000000,db,context,store,mission,social,hookFailure=false,id=1234560;
+  function open(){
+    db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS users(account TEXT PRIMARY KEY,profile TEXT NOT NULL,updated_at INTEGER NOT NULL) STRICT');
+    const one=(sql,...args)=>db.prepare(sql).get(...args),run=(sql,...args)=>db.prepare(sql).run(...args);
+    const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}};
+    const requireProfile=account=>{const row=one('SELECT profile FROM users WHERE account=?',account);if(!row)throw new ApiError(404,'ACCOUNT_NOT_FOUND','账号不存在');return JSON.parse(row.profile);};
+    const persist=p=>{p.revision=(requireProfile(p.account).revision||0)+1;run('UPDATE users SET profile=?,updated_at=? WHERE account=?',JSON.stringify(p),time,p.account);};
+    context={db,one,run,transaction,now:()=>time,requireProfile,persist};mission=createMissionStore(context);social=createSocialStore(context);
+    store=createDreamStore({...context,resolveVisit:social.resolveVisit,missionHooks:{specialAction(p,event){if(hookFailure)throw Error('hook failed');return mission.missionHooks.specialAction(p,event);}}});
+  }
+  open();
+  function user(name='梦想盒子'){const account=String(++id),p={account,name,revision:0,coins:3000,bankCoins:0,scene:'home',inventory:{caps:[],transports:[],items:[],furniture:[],spirits:[],gems:[]},citizen:{xp:0,honor:0}};context.run('INSERT INTO users VALUES(?,?,?)',account,JSON.stringify(p),time);return account;}
+  function befriend(a,b){const request=social.requestFriend(a,b);const id=request.request?.id||social.getFriends(b).incoming[0].id;social.respondFriend(b,id,'accept');}
+  function setMission(account,index=1){const m=MISSIONS.find(row=>row.id==='1003'),p=context.requireProfile(account);p.citizen={xp:CITIZEN_LEVEL_XP[m.level-1],honor:0};context.persist(p);
+    const data={version:1,activeId:'1003',step:index,dialogueIndex:0,points:{},claimed:['1001','1002'],acceptedAt:time,readyAt:null,tutorial:{moved:false,changedScene:false,acknowledged:false}};
+    context.run('INSERT INTO mission_progress VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data',account,JSON.stringify(data),time);
+  }
+  t.after(()=>{if(db?.isOpen)db.close();const target=resolve(dir);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
+  return {get store(){return store;},get context(){return context;},get mission(){return mission;},get social(){return social;},user,befriend,setMission,advance:ms=>time+=ms,failHook:value=>hookFailure=value,reopen(){db.close();open();},time:()=>time};
+}
+const plant=(x,a,text='希望大家每天都开心')=>x.store.dreamAction(a,{action:'plant',text,confirmed:true});
+
+test('catalog separates observed UI/source seed from reconstructed growth and never promises original economic rates',()=>{
+  const c=dreamCatalog();assert.equal(c.source.seed.id,'12140');assert.equal(c.source.seed.originalShopPrice,50);assert.equal(c.rules.firstPlantCost,0);assert.equal(c.rules.maxTextLength,50);assert.match(c.source.confirmation,/不能修改/);assert.ok(c.rules.reconstructed.length>=4);assert.match(c.ruleNotice,/重建/);
+});
+test('plant requires confirmation, validates unicode 50-character text, persists once and does not mint coins/items',t=>{
+  const x=fixture(t),a=x.user();assert.equal(x.store.getDream(a).dream.planted,false);
+  assert.throws(()=>x.store.dreamAction(a,{action:'plant',text:'小梦想'}),{code:'DREAM_CONFIRMATION'});
+  for(const text of ['', ' '.repeat(8),'梦'.repeat(51),'你好\u0000'])assert.throws(()=>plant(x,a,text),{code:'INVALID_DREAM_TEXT'});
+  const result=plant(x,a,'🌱'.repeat(50));assert.equal(Array.from(result.dream.text).length,50);assert.equal(result.dream.height,0);assert.equal(result.dream.stage.id,'seed');assert.equal(result.profile.coins,3000);assert.equal(result.profile.inventory.items.length,0);
+  assert.throws(()=>plant(x,a,'修改梦想'),{code:'DREAM_ALREADY_PLANTED'});x.reopen();assert.equal(x.store.getDream(a).dream.text,'🌱'.repeat(50));
+});
+test('client account/owner/height/reward/inventory/event injection is rejected rather than ignored',t=>{
+  const x=fixture(t),a=x.user(),b=x.user('其他盒子');
+  for(const extra of [{account:b},{owner:b},{height:1000},{coins:99999},{reward:20},{event:'dreamSow'},{inventory:[]}])assert.throws(()=>x.store.dreamAction(a,{action:'plant',text:'梦想',confirmed:true,...extra}),{code:'UNKNOWN_FIELD'});
+  assert.throws(()=>x.store.dreamAction(a,{action:'anything'}),{code:'INVALID_DREAM_ACTION'});assert.equal(x.store.getDream(a).dream.planted,false);assert.equal(x.store.getDream(b).dream.planted,false);
+});
+test('dreams are private to owner and accepted friends; blocking immediately revokes view and care',t=>{
+  const x=fixture(t),a=x.user(),b=x.user('好友盒子'),c=x.user('陌生盒子');plant(x,b);
+  assert.throws(()=>x.store.getDream(a,b),{code:'VISIT_FORBIDDEN'});assert.throws(()=>x.store.dreamAction(a,{action:'water',owner:b}),{code:'VISIT_FORBIDDEN'});
+  x.befriend(a,b);const view=x.store.getDream(a,b);assert.equal(view.dream.owner.account,b);assert.equal(view.profile.account,a);assert.equal(view.dream.viewer.canPlant,false);assert.equal(view.dream.viewer.canWater,true);assert.ok(!Object.hasOwn(view.dream.owner,'coins'));
+  x.social.blockFriend(b,a);assert.throws(()=>x.store.getDream(a,b),{code:'VISIT_FORBIDDEN'});assert.throws(()=>x.store.getDream(c,b),{code:'VISIT_FORBIDDEN'});
+});
+test('watering a friend advances only that vine once per UTC day; own watering fails and no currency is granted',t=>{
+  const x=fixture(t),a=x.user(),b=x.user('好友盒子');x.befriend(a,b);plant(x,a);plant(x,b);
+  assert.throws(()=>x.store.dreamAction(a,{action:'water',owner:a}),{code:'DREAM_WATER_OTHER'});
+  const before=x.context.requireProfile(a).coins,result=x.store.dreamAction(a,{action:'water',owner:b});assert.equal(result.dream.height,1);assert.equal(result.dream.totalWater,1);assert.equal(result.dream.viewer.wateredToday,true);assert.equal(result.profile.coins,before);assert.equal(x.store.getDream(a).dream.height,0);
+  assert.throws(()=>x.store.dreamAction(a,{action:'water',owner:b}),{code:'DREAM_ALREADY_WATERED'});x.advance(86400000);assert.equal(x.store.dreamAction(a,{action:'water',owner:b}).dream.height,2);
+});
+test('bubble timing, identity, expiration, replay and daily cap are decided on the server',t=>{
+  const x=fixture(t),a=x.user();plant(x,a);assert.equal(x.store.getDream(a).dream.bubble,null);
+  assert.throws(()=>x.store.dreamAction(a,{action:'pop',bubbleId:'fabricated'}),{code:'DREAM_BUBBLE_GONE'});
+  for(let n=0;n<R.maxPopsPerOwnerPerUtcDay;n++){
+    x.advance(R.bubbleIntervalMs);const bubble=x.store.getDream(a).dream.bubble;assert.ok(bubble?.id);const result=x.store.dreamAction(a,{action:'pop',bubbleId:bubble.id});assert.equal(result.dream.viewer.dreamValue,n+1);assert.equal(result.dream.height,n+1);
+    assert.throws(()=>x.store.dreamAction(a,{action:'pop',bubbleId:bubble.id}),{code:'DREAM_BUBBLE_GONE'});
+  }
+  x.advance(R.bubbleIntervalMs);assert.equal(x.store.getDream(a).dream.bubble,null);assert.equal(x.store.getDream(a).dream.popsRemaining,0);
+  x.advance(86400000);const old=x.store.getDream(a).dream.bubble;x.advance(R.bubbleLifetimeMs);assert.throws(()=>x.store.dreamAction(a,{action:'pop',bubbleId:old.id}),{code:'DREAM_BUBBLE_GONE'});assert.notEqual(x.store.getDream(a).dream.bubble.id,old.id);
+});
+test('friend pops grow the host vine and persist the actor dream value, without exposing either private profile',t=>{
+  const x=fixture(t),a=x.user(),b=x.user('好友盒子');x.befriend(a,b);plant(x,b);x.advance(R.bubbleIntervalMs);const bubble=x.store.getDream(a,b).dream.bubble;
+  const result=x.store.dreamAction(a,{action:'pop',owner:b,bubbleId:bubble.id});assert.equal(result.profile.account,a);assert.equal(result.dream.height,1);assert.equal(result.dream.viewer.dreamValue,1);assert.equal(x.store.getDream(a).dream.planted,false);assert.equal(x.store.getDream(b).dream.viewer.dreamValue,0);x.reopen();assert.equal(x.store.getDream(a).dream.viewer.dreamValue,1);
+});
+test('only validated plant/water operations advance original task 1003; rewards remain in claim transaction',t=>{
+  const x=fixture(t),a=x.user(),b=x.user('好友盒子');x.befriend(a,b);plant(x,b);x.setMission(a,1);
+  plant(x,a);assert.equal(x.mission.getMissions(a).missions.active.stepIndex,2);assert.equal(x.context.requireProfile(a).coins,3000);
+  x.store.dreamAction(a,{action:'water',owner:b});const progress=x.mission.getMissions(a);assert.equal(progress.missions.active.status,'ready');assert.equal(progress.profile.coins,3000);
+  const claim=x.mission.missionAction(a,{action:'claim',missionId:'1003'});assert.equal(claim.profile.coins,3040);assert.equal(claim.reward.honor,400);assert.throws(()=>x.mission.missionAction(a,{action:'claim',missionId:'1003'}),{code:'MISSION_ALREADY_CLAIMED'});
+});
+test('reopening an already planted dream satisfies source task, but inspect before planting does not',t=>{
+  const x=fixture(t),a=x.user();assert.throws(()=>x.store.dreamAction(a,{action:'inspect'}),{code:'DREAM_NOT_PLANTED'});plant(x,a);x.setMission(a,1);
+  x.store.dreamAction(a,{action:'inspect'});assert.equal(x.mission.getMissions(a).missions.active.stepIndex,2);x.store.dreamAction(a,{action:'inspect'});assert.equal(x.mission.getMissions(a).missions.active.stepIndex,2);
+});
+test('hook failure rolls back plant/height/receipts/profile atomically; retry remains valid',t=>{
+  const x=fixture(t),a=x.user(),b=x.user('好友盒子');x.befriend(a,b);plant(x,b);x.failHook(true);
+  assert.throws(()=>plant(x,a),/hook failed/);assert.equal(x.store.getDream(a).dream.planted,false);assert.equal(x.context.one("SELECT count(*) AS n FROM dream_receipts WHERE actor=? AND kind='plant'",a).n,0);
+  assert.throws(()=>x.store.dreamAction(a,{action:'water',owner:b}),/hook failed/);assert.equal(x.store.getDream(b).dream.height,0);x.failHook(false);assert.equal(x.store.dreamAction(a,{action:'water',owner:b}).dream.height,1);
+});

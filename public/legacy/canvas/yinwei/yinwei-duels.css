@@ -1,0 +1,236 @@
+/* Small local invitation UI; battle keeps the existing source-led HUD/artwork. */
+.yd-mask{z-index:135;background:rgba(32,23,13,.43)}.yd-panel{position:relative;width:420px;max-height:490px;padding-bottom:14px}.yd-panel .panel-hd{text-align:center;font-size:22px}.yd-close{position:absolute;right:13px;top:12px;width:28px;height:28px;border:0;background:url('../../UI/public/close.svg') center/contain no-repeat;color:transparent;cursor:pointer}.yd-close:hover{background-image:url('../../UI/public/close_hover.svg')}.yd-copy{padding:14px 24px 5px;font-size:14px;line-height:23px;color:#654b28}.yd-friends{max-height:255px;overflow:auto;margin:5px 18px}.yd-friend{position:relative;display:flex;align-items:center;width:100%;height:66px;padding:3px 8px;border:0;border-bottom:1px solid #dbc08e;background:#faf0d6;color:#74582b;cursor:pointer;text-align:left}.yd-avatar{width:48px;height:60px;flex:none;margin-right:9px}.yd-friend-name{font-size:15px;align-self:flex-start;margin-top:10px;max-width:206px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yd-friend-account{position:absolute;left:65px;top:37px;font-size:11px;font-weight:normal}.yd-availability{margin-left:auto;font-size:13px}.yd-friend:disabled{opacity:.55;cursor:default}.yd-empty{padding:16px;font:13px/23px 'Microsoft YaHei',sans-serif;color:#856d49}.yd-local-note{padding:5px 24px;font-size:11px;line-height:19px;font-weight:normal;color:#9b845e}.yd-notice{padding:5px 24px;font-size:13px;line-height:21px;color:#ab4d32}.yd-expiry{text-align:center;font-size:13px;color:#9b683d}.yd-retry,.yd-refresh{display:block;margin:12px auto 0}.yd-panel button:focus-visible,.yd-controls button:focus-visible{outline:3px solid #fff177;outline-offset:3px}
+.yinwei-live-duel .episode2-battle-stage .fighter-holder{animation:none!important;transition:left .1s linear,top .1s linear,filter .14s}.yinwei-live-duel .episode2-battle-stage .fighter-holder.enemy .fighter-cv{transform:none}.yinwei-live-duel .duel-spin .fighter-cv{animation:yd-spin .6s linear;filter:blur(.7px)}.yinwei-live-duel .duel-wheel .fighter-cv{animation:yd-wheel .6s ease-in-out;filter:drop-shadow(0 0 5px #b0e7ff)}.yinwei-live-duel .duel-attack .fighter-cv{animation:yd-attack .25s ease-out}
+/* Completed zero-HP defeat reuses the source-led pose and tears from yinwei.css. */
+.yinwei-live-duel .episode2-battle-stage .fighter-holder.defeated{transition:none}.yinwei-live-duel .episode2-battle-stage .fighter-holder.defeated .fighter-cv{animation:none!important;filter:none}
+.yd-controls{position:absolute;left:175px;right:155px;bottom:43px;z-index:8;display:flex;justify-content:center;gap:6px}.yd-controls .yd-control{padding:4px 8px;font-size:12px;border-width:2px;border-radius:8px;white-space:nowrap;touch-action:none}.yd-controls .yd-control:disabled{opacity:.55;cursor:default}
+@keyframes yd-spin{from{transform:scaleX(var(--duel-facing,1)) rotate(0)}to{transform:scaleX(var(--duel-facing,1)) rotate(720deg)}}@keyframes yd-wheel{0%,100%{transform:scaleX(var(--duel-facing,1)) rotate(0)}50%{transform:scaleX(var(--duel-facing,1)) rotate(-28deg)}}@keyframes yd-attack{0%,100%{transform:scaleX(var(--duel-facing,1)) rotate(0)}45%{transform:scaleX(var(--duel-facing,1)) rotate(12deg)}}
+@media(prefers-reduced-motion:reduce){.yinwei-live-duel .fighter-holder{transition:none!important}.yinwei-live-duel .fighter-cv{animation:none!important}}
+.yd-mode{display:block;margin:5px 24px 10px;padding:4px 9px;border:1px solid #ba9a65;border-radius:5px;background:#fff4d8;color:#74582b;font:13px SimSun,sans-serif;}.yinwei-live-duel .episode2-hud-slot .kunta-item-icon{width:100%;height:100%;}
+
+/* Friend result art is reference-led AI reconstruction. The shared result mask
+   is a sibling of the battle screen; only its explicit owner marker applies. */
+#result-mask.yd-result{align-items:flex-start;padding-top:200px;background:rgba(0,0,0,.5)}
+/* The existing frame/title are the readable fallback while PNGs load or fail. */
+#result-mask.yd-result .result-panel{position:relative;width:370px;height:350px;margin-left:-28px;padding:22px 23px 63px;overflow:visible}
+#result-mask.yd-result:not(.yd-result-title-ready) .result-panel{padding-top:88px}
+#result-mask.yd-result #result-title{position:absolute;left:0;right:0;top:0;width:auto;height:68px;margin:0;padding:12px 0;font-size:26px;line-height:36px;letter-spacing:1px}
+/* 1283x1226 panel: alpha>=128 bounds are [51,58,1235,1158]. */
+#result-mask.yd-result.yd-result-panel-ready .result-panel{border:0;border-radius:0;box-shadow:none;background:url('assets/episode2/duel-result-r27/panel-v1.png') calc(50% - .5px) calc(50% + 1.6px)/108.37% 111.46% no-repeat}
+/* Full PNG bounds keep faint transparent edges; positioning centers the
+   alpha>=128 subject without cropping or editing the image pixels. */
+#result-mask.yd-result.yd-result-title-ready[data-duel-outcome="victory"] #result-title{left:50%;right:auto;top:-199px;width:570px;height:190px;transform:translateX(-50%);margin-left:26px;padding:0;border-radius:0;text-shadow:none;color:transparent;background:url('assets/episode2/duel-result-r27/victory-title-v1.png') center/contain no-repeat}
+#result-mask.yd-result.yd-result-title-ready[data-duel-outcome="defeat"] #result-title{left:50%;right:auto;top:-222px;width:590px;height:224px;transform:translateX(-50%);margin-left:50px;padding:0;border-radius:0;text-shadow:none;color:transparent;background:url('assets/episode2/duel-result-r27/defeat-title-v1.png') center/contain no-repeat}
+#result-mask.yd-result .result-side{display:none}
+#result-mask.yd-result .result-reward-hd{margin:0;text-align:left;font-family:'Microsoft YaHei',SimHei,sans-serif;font-size:28px;line-height:34px;font-weight:900;color:#f39200;-webkit-text-stroke:2px #fff5cc;paint-order:stroke fill;text-shadow:1px 2px 0 #8f4405}
+#result-mask.yd-result #result-rewards{display:block;min-height:0;margin:12px 0 0;padding:0}
+#result-mask.yd-result .yd-result-contract{margin:0;color:#365463;font-size:12px;line-height:20px;font-weight:normal}
+#result-mask.yd-result .episode2-result-note{margin:12px 0 0;text-align:left;color:#365463;font-size:12px;line-height:20px}
+#result-mask.yd-result .panel-ft{position:absolute;left:0;right:0;bottom:27px;gap:0;padding:0}
+#result-mask.yd-result #result-ok{--gold:#ffca40;--gold-d:#eea51c;width:90px;height:36px;padding:0;border-color:#ad741e;font-size:16px;line-height:30px;color:#7c4f16;text-shadow:none}
+#result-mask.yd-result #result-ok:focus-visible{outline:3px solid #fff177;outline-offset:3px}
+
+/* I02 candidate for the current REAL .yd-* DOM, 1024x630 stage.
+   Not imported or browser-tested by this worker. Append after existing yinwei-duels.css.
+   Assets are FULL unchanged PNG bytes, viewed through CSS display viewports.
+   No CSS-painted card/slot/gold-button substitute. No fake name/stats/equipment.
+   Board SHA 4ef8791b5a1320b8efa15dbcee1f971ecd47c73f9600414e7a82c1de15fc204e.
+   Button SHA fbd70d82f51ae5c4d5994c028b0f97e10f10de9f2e25eab3b6881a78283cc17f.
+   Lock atlas SHA 3281ac61effc5c95db14bd03b14394b899e78db7d7534df8198fe515f6bf8183.
+   Lock visibility remains exclusively the server-metadata .yd-preparation-locked class.
+   All mutations/gating/server countdown remain in ROOT's real client. */
+.yd-board-ready.yd-preparation-panel{position:relative;display:flex;flex-direction:column;width:1024px;max-width:none;max-height:630px;margin:0;padding:0 0 8px;overflow-y:auto;overflow-x:hidden;border:0;border-radius:0;background:#fff4d8;box-shadow:none;color:#444b45;box-sizing:border-box}
+.yd-board-ready.yd-preparation-panel>.panel-hd{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.yd-board-ready.yd-preparation-panel>.yd-close{z-index:10;right:7px;top:7px}
+.yd-board-ready.yd-preparation-panel>.yd-preparation{order:0;position:relative;isolation:isolate;width:1024px;height:415.922px;min-height:415.922px;flex:none;overflow:hidden;box-sizing:border-box;background:none;font:13px/21px SimSun,"Microsoft YaHei",sans-serif;color:#414942}
+.yd-board-ready.yd-preparation-panel .yd-preparation-art{position:absolute;left:-5.214px;top:-38.086px;width:1035.792px;height:486.048px;max-width:none;max-height:none;object-fit:fill;z-index:0;pointer-events:none;user-select:none}
+.yd-board-ready.yd-preparation-panel .yd-preparation::before{content:"";position:absolute;left:18px;top:10px;width:991px;height:396px;z-index:1;pointer-events:none;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:11819.488px 500.604px;background-position:-5438.415px -59.151px;}
+.yd-board-ready.yd-preparation-panel .yd-preparation-side{position:absolute;inset:0;z-index:2;pointer-events:none;margin:0;padding:0;border:0;background:none}
+.yd-board-ready.yd-preparation-panel .yd-preparation-avatar,.yd-board-ready.yd-preparation-panel .yd-preparation-info,.yd-board-ready.yd-preparation-panel .yd-preparation-main,.yd-board-ready.yd-preparation-panel .yd-preparation-slot{position:absolute;box-sizing:border-box;overflow:hidden;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;pointer-events:auto}
+.yd-board-ready.yd-preparation-panel .yd-preparation-avatar{display:block;object-fit:contain;z-index:1}
+.yd-board-ready.yd-preparation-panel .yd-preparation-info{z-index:0}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-avatar{left:32.218px;top:31.456px;width:171.537px;height:159.029px;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:1032.389px 445.503px;background-position:-33.78px -65.385px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-info{left:203.755px;top:36.699px;width:244.68px;height:142.427px;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:990.878px 447.31px;background-position:-190.982px -69.544px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-name{left:11.32px;top:8.738px;width:226.395px;height:23.592px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats{left:14.803px;top:36.699px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dt:nth-child(1){left:0px;top:0px;width:31px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dd:nth-child(2){left:35px;top:0px;width:51.204px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dt:nth-child(3){left:92.299px;top:0px;width:31px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dd:nth-child(4){left:127.299px;top:0px;width:57.299px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dt:nth-child(5){left:0px;top:27.087px;width:31px;height:21.845px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dd:nth-child(6){left:35px;top:27.087px;width:51.204px;height:21.845px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dt:nth-child(7){left:92.299px;top:27.087px;width:31px;height:21.845px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dd:nth-child(8){left:127.299px;top:27.087px;width:57.299px;height:21.845px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dt:nth-child(9){left:92.299px;top:55.049px;width:31px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-stats>dd:nth-child(10){left:127.299px;top:55.049px;width:57.299px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-main-weapon{left:31.347px;top:137.184px;width:52.245px;height:50.68px;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:929.011px 380.81px;background-position:-27.547px -142.093px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-main-talisman{left:152.381px;top:29.709px;width:51.374px;height:52.427px;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:913.523px 393.937px;background-position:-27.088px -146.992px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="0"]{left:15.673px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="1"]{left:94.912px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="2"]{left:172.408px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="3"]{left:246.422px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="4"]{left:322.177px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="5"]{left:400.544px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="6"]{left:15.673px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="7"]{left:94.912px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="8"]{left:172.408px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="9"]{left:246.422px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="10"]{left:322.177px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-slot[data-slot="11"]{left:400.544px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-me .yd-preparation-unavailable{position:absolute;left:203.755px;top:36.699px;width:244.68px;height:142.427px;margin:0;padding:15px;font:13px/20px SimSun,sans-serif;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:990.878px 447.31px;background-position:-190.982px -69.544px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-avatar{left:574.694px;top:32.33px;width:169.796px;height:158.155px;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:1021.911px 443.054px;background-position:-33.437px -65.025px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-info{left:744.49px;top:36.699px;width:249.034px;height:142.427px;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:1008.51px 447.31px;background-position:-194.381px -69.544px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-name{left:5.224px;top:8.738px;width:234.231px;height:23.592px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats{left:13.932px;top:36.699px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dt:nth-child(1){left:0px;top:0px;width:31px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dd:nth-child(2){left:35px;top:0px;width:55.558px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dt:nth-child(3){left:93.17px;top:0px;width:31px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dd:nth-child(4){left:128.17px;top:0px;width:57.299px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dt:nth-child(5){left:0px;top:27.087px;width:31px;height:21.845px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dd:nth-child(6){left:35px;top:27.087px;width:55.558px;height:21.845px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dt:nth-child(7){left:93.17px;top:27.087px;width:31px;height:21.845px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dd:nth-child(8){left:128.17px;top:27.087px;width:57.299px;height:21.845px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dt:nth-child(9){left:93.17px;top:55.049px;width:31px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-stats>dd:nth-child(10){left:128.17px;top:55.049px;width:57.299px;height:20.971px}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-main-weapon{left:574.694px;top:137.184px;width:52.245px;height:52.427px;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:929.011px 393.937px;background-position:-27.547px -146.992px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-main-talisman{left:692.245px;top:29.709px;width:52.245px;height:52.427px;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:929.011px 393.937px;background-position:-27.547px -146.992px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="0"]{left:563.374px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="1"]{left:642.612px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="2"]{left:718.367px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="3"]{left:794.993px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="4"]{left:874.231px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="5"]{left:949.116px;top:222.816px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="6"]{left:563.374px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="7"]{left:642.612px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="8"]{left:718.367px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="9"]{left:794.993px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="10"]{left:874.231px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-slot[data-slot="11"]{left:949.116px;top:296.214px;width:66.177px;height:60.291px;}
+.yd-board-ready.yd-preparation-panel .yd-side-en .yd-preparation-unavailable{position:absolute;left:744.49px;top:36.699px;width:249.034px;height:142.427px;margin:0;padding:15px;font:13px/20px SimSun,sans-serif;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:1008.51px 447.31px;background-position:-194.381px -69.544px;}
+.yd-board-ready.yd-preparation-panel .yd-preparation-name{position:absolute;z-index:1;margin:0;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;color:#434b44;font:700 17px/23.592px SimSun,"Microsoft YaHei",sans-serif}
+.yd-board-ready.yd-preparation-panel .yd-preparation-stats{position:absolute;width:205px;height:80px;margin:0;padding:0;z-index:1}
+.yd-board-ready.yd-preparation-panel .yd-preparation-stats>dt,.yd-board-ready.yd-preparation-panel .yd-preparation-stats>dd{position:absolute;box-sizing:border-box;margin:0;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 13px/21px SimSun,"Microsoft YaHei",sans-serif;text-align:left;color:#414942}
+.yd-board-ready.yd-preparation-panel .yd-preparation-main{display:flex;align-items:center;justify-content:center;z-index:3}
+.yd-board-ready.yd-preparation-panel .yd-preparation-main>.kunta-item-icon{position:relative;width:40px;height:40px;flex:none;object-fit:contain;z-index:1}
+.yd-board-ready.yd-preparation-panel .yd-preparation-slots{position:absolute;inset:0;pointer-events:none}
+.yd-board-ready.yd-preparation-panel .yd-preparation-slot{display:flex;align-items:center;justify-content:center;background-image:url('assets/preparation-board-v1.png');background-repeat:no-repeat;background-size:1043.889px 390.919px;background-position:-31.487px -217.826px;}
+.yd-board-ready.yd-preparation-panel .yd-preparation-slot>.kunta-item-icon{position:relative;width:42px;height:42px;flex:none;object-fit:contain;z-index:1}
+/* Existing orange/gray padlock only on authoritative locked metadata. A full atlas,
+   raw viewport [132,110,434,457], has 2px anti-alias padding around alpha>16 body.
+   Do not infer locks or red badges from recorded sample player levels. */
+.yd-board-ready.yd-preparation-panel.yd-lock-art-ready .yd-preparation-slot.yd-preparation-locked::after{content:"";position:absolute;left:19.088px;top:10px;width:28px;height:32.172px;background-image:url('assets/tutorial-icons-v1.png');background-repeat:no-repeat;background-size:142.411px 94.94px;background-position:-12.238px -10.199px;pointer-events:none}
+.yd-board-ready.yd-preparation-panel .yd-preparation-lock-label{position:relative;z-index:1;text-align:center;color:#235069;font:12px/16px SimSun,sans-serif;pointer-events:none}
+.yd-board-ready.yd-preparation-panel.yd-lock-art-ready .yd-preparation-lock-label{position:absolute;left:0;right:0;bottom:1px;font:10px/13px SimSun,sans-serif}
+.yd-board-ready.yd-preparation-panel .yd-fight{position:absolute;left:451.918px;top:112.718px;width:115px;height:116px;z-index:3;overflow:hidden;box-sizing:border-box;margin:0;padding:0;border:1px solid #ad8138;border-radius:0;background:#fff4d8;box-shadow:none;color:#775329;font:700 18px/24px SimSun,sans-serif;cursor:pointer;pointer-events:auto}
+.yd-board-ready.yd-preparation-panel .yd-fight.yd-fight-art-ready{border:0;background:none;color:transparent;font-size:0}
+.yd-board-ready.yd-preparation-panel .yd-fight-art{position:absolute;left:-18.056px;top:-16.405px;width:151.96px;height:151.96px;max-width:none;max-height:none;object-fit:fill;pointer-events:none;user-select:none}
+.yd-board-ready.yd-preparation-panel .yd-fight:disabled{cursor:default;opacity:.66}
+.yd-board-ready.yd-preparation-panel .yd-fight:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+/* Accept immediately activates the existing server duel. While battle assets load,
+   hide the old fight affordance; ROOT's server startsAt countdown owns the next UI. */
+.yd-board-ready.yd-preparation-panel .yd-preparation[data-frozen="true"] .yd-fight{display:none}
+.yd-board-ready.yd-preparation-panel .yd-preparation-status{position:absolute;left:320px;top:368px;width:384px;z-index:3;margin:0;padding:0;text-align:center;color:#365a6c;font:12px/18px SimSun,"Microsoft YaHei",sans-serif;pointer-events:none}
+/* Current renderPanel appends copy/mode BEFORE board. Flex order keeps the source
+   board at y0 and genuine controls below y415.922 without DOM or protocol changes. */
+.yd-board-ready.yd-preparation-panel>.yd-copy{order:1;margin:0;padding:4px 14px;font-size:12px;line-height:18px}
+.yd-board-ready.yd-preparation-panel>.yd-mode{order:2;align-self:flex-start;flex:none;margin:2px 14px 4px;padding:3px 8px;font-size:12px}
+.yd-board-ready.yd-preparation-panel>.yd-friends{order:3;display:flex;flex:none;gap:8px;max-height:76px;margin:0 12px 4px;overflow:auto}
+.yd-board-ready.yd-preparation-panel .yd-friend{width:310px;min-width:260px;height:66px;flex:none}
+.yd-board-ready.yd-preparation-panel .yd-friend[aria-pressed="true"]{outline:2px solid #477691;outline-offset:-2px}
+.yd-board-ready.yd-preparation-panel>.yd-expiry{order:3;margin:2px 14px;font-size:12px;line-height:18px}
+.yd-board-ready.yd-preparation-panel>.yd-local-note{order:4;margin:0;padding:3px 14px;font-size:11px;line-height:17px}
+.yd-board-ready.yd-preparation-panel>.yd-refresh,.yd-board-ready.yd-preparation-panel>.panel-ft{order:5;flex:none;margin:2px auto 4px;padding-top:2px}
+.yd-board-ready.yd-preparation-panel>.yd-notice{order:6;margin:0;padding:4px 14px;font-size:12px;line-height:18px}
+/* PNG failure uses a readable 600px ordinary panel. These neutral HTML frames are
+   explicit fallback presentation, never claimed to be source/AI board artwork. */
+.yd-preparation-panel:not(.yd-board-ready){width:600px;max-height:630px;overflow:auto}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 16px}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-side{min-width:0;padding:8px;border:1px solid #dbc08e;background:#faf0d6}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-avatar{display:block;width:177px;height:166px;margin:0 auto;object-fit:contain}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-name{margin:4px 0;font-size:15px;overflow-wrap:anywhere}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-stats{display:grid;grid-template-columns:40px 1fr 40px 1fr;gap:4px;margin:0;font-size:12px;line-height:18px}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-stats>dt,.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-stats>dd{margin:0;min-width:0}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-stats>dt:nth-child(9){grid-column:3}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-main{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:6px 3px;border:1px solid #b8a283;vertical-align:top}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-main>.kunta-item-icon{width:40px;height:40px}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-slots{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-slot{display:flex;align-items:center;justify-content:center;height:36px;min-width:0;border:1px solid #b8a283;overflow:hidden}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-slot>.kunta-item-icon{width:30px;height:30px}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-lock-label{font-size:10px}
+.yd-preparation-panel:not(.yd-board-ready) .yd-fight{grid-column:1/-1;justify-self:center;position:relative;width:115px;height:116px;overflow:hidden;border:1px solid #ad8138;background:#fff4d8;font:700 18px/24px SimSun,sans-serif;color:#775329}
+.yd-preparation-panel:not(.yd-board-ready) .yd-fight-art-ready{border:0;background:none;color:transparent;font-size:0}
+.yd-preparation-panel:not(.yd-board-ready) .yd-fight-art{position:absolute;left:-18.056px;top:-16.405px;width:151.96px;height:151.96px;max-width:none;max-height:none;pointer-events:none}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation[data-frozen="true"] .yd-fight{display:none}
+.yd-preparation-panel:not(.yd-board-ready) .yd-preparation-status{grid-column:1/-1;margin:0;font:12px/18px SimSun,sans-serif;text-align:center}
+@media(prefers-reduced-motion:reduce){.yd-preparation-panel .yd-preparation *{animation:none!important;transition:none!important}}
+/* Root: keep the source board origin at y0 in the existing centered 630px stage. */
+.yd-board-ready.yd-preparation-panel{height:630px}
+.yd-preparation-panel .yd-avatar-unavailable{display:flex;align-items:center;justify-content:center;text-align:center;font:12px/20px SimSun,sans-serif}
+/* Episode-2 source correction: selected opponents have one preparation screen.
+   The actual parent scene remains visible between the board and owned inventory. */
+html:has(.yd-source-preparation:not(.hidden)),body:has(.yd-source-preparation:not(.hidden)){background:transparent}
+#app:has(.yd-source-preparation:not(.hidden))>.ym-launch{display:none!important}
+.yd-mask.yd-source-preparation{display:block;inset:0;width:1024px;height:630px;background:transparent}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel{position:absolute;left:0;top:0;width:1024px;height:630px;max-height:630px;padding:0;display:block;overflow:hidden;background:transparent}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel>.yd-preparation{position:absolute;left:0;top:0}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel.yd-portrait-art-ready .yd-preparation-avatar{background-image:url('assets/episode2/preparation-source-r32/portrait-frame-v1.png');background-size:194px 180px;background-position:-11px -11px;background-repeat:no-repeat}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel.yd-lock-art-ready .yd-preparation-lock-label{width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel>.yd-copy,.yd-source-preparation .yd-board-ready.yd-preparation-panel>.yd-local-note{position:absolute;left:24px;top:422px;width:760px;max-height:27px;margin:0;padding:0;overflow:hidden;color:#fffbd3;text-shadow:0 1px 2px #321a0b;font:12px/20px SimSun,sans-serif}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel>.yd-expiry{position:absolute;left:24px;top:445px;margin:0;padding:0;color:#fffbd3;text-shadow:0 1px 2px #321a0b;font:12px/20px SimSun,sans-serif}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel>.panel-ft{position:absolute;right:25px;top:428px;margin:0;padding:0}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel>.yd-local-note{display:none}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel>.yd-notice{position:absolute;left:240px;top:440px;right:150px;margin:0;padding:0;text-align:center;color:#fff2bc;text-shadow:0 1px 2px #321a0b;font:12px/20px SimSun,sans-serif}
+.yd-owned-inventory{position:absolute;left:0;top:485px;width:1024px;height:145px;overflow:hidden;isolation:isolate;font:700 16px/25px SimSun,'Microsoft YaHei',sans-serif;color:#fff;background:#b1dfea;border-top:3px solid #f5e69d}
+.yd-inventory-art-ready .yd-owned-inventory{background:transparent;border:0}
+.yd-inventory-frame{position:absolute;left:0;top:8px;width:1024px;height:192px;max-width:none;max-height:none;z-index:-1;pointer-events:none;user-select:none}
+.yd-inventory-tabs{position:absolute;left:20px;top:18px;display:flex;gap:2px;height:25px}
+.yd-inventory-tab{width:85px;height:25px;border:0;padding:0;background:transparent;color:#fff;font:900 18px/25px 'round','Microsoft YaHei',sans-serif;text-shadow:0 1px 2px #175c7f;cursor:pointer}
+.yd-inventory-tab[aria-selected=true]{color:#fff6b0;text-shadow:0 1px 2px #15597b}.yd-inventory-tab:hover{filter:brightness(1.2)}
+.yd-inventory-grid{position:absolute;left:20px;top:63px;display:grid;grid-template-columns:repeat(12,76px);grid-auto-rows:64px;column-gap:6.55px}
+.yd-inventory-cell{display:flex;align-items:center;justify-content:center;width:76px;height:64px;margin:0;padding:0;border:0;background:transparent;box-sizing:border-box;color:#fff}
+.yd-inventory-item{cursor:pointer}.yd-inventory-item>.kunta-item-icon,.yd-inventory-item>.kunta-item-icon>img{width:51px;height:51px;object-fit:contain}.yd-inventory-item[aria-pressed=true]{outline:2px solid #fff5a1;outline-offset:-4px}.yd-inventory-item:hover{filter:brightness(1.18)}
+.yd-inventory-detail{position:absolute;left:465px;top:16px;max-width:390px;font:13px/24px SimSun,sans-serif;color:#31576b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yd-inventory-pages{position:absolute;right:13px;top:20px;display:flex;gap:8px}.yd-inventory-page{padding:0;border:0;background:transparent;color:#176b91;font:700 25px/25px Arial;cursor:pointer}.yd-inventory-page:disabled{opacity:.4;cursor:default}
+.yd-inventory-retry{position:absolute;right:20px;top:18px;padding:0;border:0;background:transparent;color:#295a75;font:12px/24px SimSun,sans-serif;cursor:pointer}
+.yd-inventory-tab:focus-visible,.yd-inventory-item:focus-visible,.yd-inventory-page:focus-visible{outline:2px solid #fff6b0;outline-offset:-2px}
+.yd-inventory-tools{position:absolute;left:808px;top:468px;width:180px;height:48px;overflow:hidden;pointer-events:none;user-select:none}
+.yd-inventory-tools-art{position:absolute;left:-16.39px;top:-26.83px;width:212.46px;height:99.91px;max-width:none;max-height:none;pointer-events:none}
+.yd-preparation-panel:not(.yd-inventory-art-ready) .yd-inventory-tab{color:#20526d;text-shadow:none}
+.yd-preparation-panel:not(.yd-inventory-art-ready) .yd-inventory-cell{border:2px solid #2885ac;border-radius:6px;background:#77c8e9}
+.yd-source-preparation .yd-preparation-panel:not(.yd-board-ready) .yd-owned-inventory{position:relative;left:auto;top:auto;width:100%;margin:10px 0;overflow:auto}
+/* I06: local owner context and six real friend cards, drawn from the recording.
+   The clean room is an existing reference reconstruction; cards use DOM/CSS. */
+.yd-mask.yd-owner-context{display:block;inset:0;width:1024px;height:630px;background:transparent}
+.yd-owner-context .yd-owner-panel{position:absolute;inset:0;width:1024px;height:630px;max-height:630px;padding:0;border:0;border-radius:0;overflow:hidden;background:url('/map/restored/meditation-room-clean-v1.png') center top/1024px 645px no-repeat;box-shadow:none}
+#app:has(.yd-owner-context:not(.hidden))>.ym-launch{display:none!important}
+.yd-owner-panel>.panel-hd{position:absolute;left:27px;top:17px;margin:0;color:#fff3bc;text-shadow:0 2px 2px #533516;font:700 21px/28px SimSun,sans-serif}
+.yd-owner-panel>.yd-close{z-index:5}
+.yd-owner-panel>.yd-copy,.yd-owner-panel>.yd-notice{position:absolute;left:27px;top:61px;max-width:660px;margin:0;padding:0;color:#fff4cd;text-shadow:0 1px 2px #3d260e;font:13px/22px SimSun,sans-serif}
+.yd-owner-panel>.yd-notice{top:91px;color:#fff6b0}
+.yd-owner-panel>.yd-mode{position:absolute;left:26px;top:408px;margin:0;z-index:3}
+.yd-owner-scene{position:absolute;inset:0 0 184px;pointer-events:none}
+.yd-owner-avatar{position:absolute;left:424px;top:249px;width:177px;height:166px;object-fit:contain;pointer-events:none}
+.yd-owner-name{position:absolute;left:355px;top:414px;width:315px;margin:0;color:#fff9dc;text-align:center;text-shadow:0 2px 2px #40240d;font:700 18px/24px SimSun,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yd-owner-level{position:absolute;left:610px;top:414px;max-width:130px;margin:0;color:#fff7b4;text-shadow:0 2px 2px #40240d;font:700 15px/24px Arial,SimSun,sans-serif}
+.yd-owner-fight{position:absolute;left:721px;top:351px;min-width:103px;font-size:22px;pointer-events:auto}
+.yd-owner-back{position:absolute;right:68px;top:20px;pointer-events:auto}
+.yd-friend-strip{position:absolute;left:24px;top:467px;width:976px;height:163px;box-sizing:border-box;border:4px solid #f9e9a0;border-bottom:0;border-radius:10px 10px 0 0;background:linear-gradient(#cef7ff,#97e4f7);box-shadow:0 -3px 0 #66bfdc;font-family:SimSun,'Microsoft YaHei',sans-serif}
+.yd-friend-tabs{position:absolute;left:29px;top:-35px;display:flex;gap:4px}
+.yd-friend-tab{width:96px;height:30px;border:3px solid #4ba5c4;border-bottom:0;border-radius:8px 8px 0 0;background:#7dcfec;color:#fff;font:700 21px/25px SimSun,sans-serif;text-shadow:0 1px 2px #327c9e}
+.yd-friend-tab[aria-pressed=true]{border-color:#e6b34d;background:#ffd16f;color:#9e581d;text-shadow:0 1px #ffedb1}
+.yd-friend-tab:disabled{cursor:default}
+.yd-friend-strip>.yd-refresh{position:absolute;right:22px;top:-39px;min-width:91px;margin:0;padding:3px 9px;color:#126da8;background:#c9f6ff;border:2px solid #fff2b0;border-radius:5px;font:700 23px/27px SimSun,sans-serif}
+.yd-friend-strip .yd-friends{position:absolute;left:32px;top:10px;display:grid;grid-template-columns:repeat(6,138px);gap:15px;max-height:none;margin:0;overflow:visible}
+.yd-friend-strip .yd-friend,.yd-friend-strip .yd-friend-empty{position:relative;display:block;box-sizing:border-box;width:138px;height:139px;margin:0;padding:0;border:5px solid #239fc9;border-radius:15px;background:linear-gradient(110deg,#58caec,#138db9);box-shadow:inset 4px 0 1px #2eacd3,inset -4px 0 1px #1d85b5;overflow:hidden;text-align:center}
+.yd-friend-strip .yd-friend[aria-pressed=true]{border-color:#fcdf71;outline:2px solid #268eaf;outline-offset:-2px}
+.yd-friend-strip .yd-avatar{position:absolute;left:18px;top:1px;width:92px;height:86px;margin:0}
+.yd-friend-strip .yd-friend-name{position:absolute;left:0;right:0;top:auto;bottom:0;max-width:none;height:20px;margin:0;background:#e2e9de;color:#665b44;text-shadow:none;font:700 12px/20px SimSun,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yd-friend-strip .yd-friend-level{position:absolute;right:6px;bottom:24px;color:#e7f8ff;text-shadow:0 1px #155783;font:700 12px/15px Arial,SimSun,sans-serif}
+.yd-friend-strip .yd-friend-account{position:absolute;left:2px;right:2px;top:86px;margin:0;color:#e3f8ff;font:10px/13px SimSun,sans-serif}
+.yd-friend-strip>.yd-empty{position:absolute;left:170px;right:170px;top:48px;margin:0;padding:5px 8px;background:#d8f6ff;color:#205e82;text-align:center;font:13px/22px SimSun,sans-serif;pointer-events:none}
+.yd-friend-pages{position:absolute;inset:0;pointer-events:none}
+.yd-friend-page{position:absolute;top:52px;width:26px;height:40px;padding:0;border:0;background:transparent;color:#187ca5;font:700 35px/40px Arial;cursor:pointer;pointer-events:auto}
+.yd-friend-page:first-child{left:1px}.yd-friend-page:nth-child(2){right:1px}.yd-friend-page:disabled{opacity:.35;cursor:default}
+.yd-friend-page-label{position:absolute;right:137px;top:-26px;color:#fff5c4;text-shadow:0 1px 2px #3d260e;font:13px/20px Arial,sans-serif}
+.yd-source-preparation .yd-board-ready.yd-preparation-panel>.yd-preparation-back{position:absolute;right:25px;top:428px;margin:0;z-index:4}
+.yd-preparation-panel:not(.yd-board-ready)>.yd-preparation-back{display:block;margin:8px auto}

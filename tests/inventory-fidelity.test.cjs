@@ -1,0 +1,119 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '../public/legacy/local-inventory.js'), 'utf8');
+const settle = () => new Promise(resolve => setImmediate(resolve));
+function setup(inventory = {}, outfit = {hat:'default'}) {
+  class Element {
+    constructor(tag = 'div') {
+      this.tagName = tag; this.children = []; this.attributes = {}; this.dataset = {}; this.style = {};
+      this.classes = new Set(); this.classList = {
+        add:(...values) => values.forEach(value => this.classes.add(value)),
+        toggle:(value, enabled) => enabled ? this.classes.add(value) : this.classes.delete(value)
+      };
+    }
+    append(...nodes) { this.children.push(...nodes); }
+    replaceChildren(...nodes) { this.children = nodes; }
+    setAttribute(name, value) { this.attributes[name] = String(value); }
+    getAttribute(name) { return this.attributes[name] ?? null; }
+    removeAttribute(name) { delete this.attributes[name]; }
+    querySelector() { return null; }
+    addEventListener() {}
+    click() { return this.onclick?.({stopPropagation(){}}); }
+  }
+  const nodes = new Map();
+  ['#backpackPic','#bpList','#bpPage','#coin','#avatar','#bpAvatar','#bpPrePage','#bpNextPage','#backpack'].forEach(name => nodes.set(name, new Element()));
+  const categoryNames = ['盒帽','交通工具','衣服','家具','照相机','道具','宝石'];
+  const categories = categoryNames.map(title => Object.assign(new Element('li'), {title}));
+  const tabs = ['all','vip','normal'].map(filter => Object.assign(new Element('button'), {dataset:{filter}}));
+  const state = {inventory, outfit, coins:218};
+  const prompts = [], responses = [], requests = [];
+  const document = {
+    querySelector:selector => nodes.get(selector) || null,
+    querySelectorAll:selector => selector === '#bpType li' ? categories : selector === '#backpackPic .bag-tab' ? tabs : [],
+    createElement:tag => new Element(tag), head:new Element()
+  };
+  const context = {document, console, queueMicrotask, CAP_PACKS:{snailcar:{dirs:{0:{f:'1.png'}},sfoot:0,sbody:0}},
+    swal(config) { prompts.push(config); return Promise.resolve(responses.shift() ?? false); },
+    top:{location:{replace(){}}}
+  };
+  context.window = context;
+  vm.runInNewContext(source, context);
+  context.BoxInventory.init({getProfile:() => state, equipHat:id => new Promise((resolve, reject) => requests.push({id, resolve, reject}))});
+  return {api:context.BoxInventory, state, nodes, categories, tabs, prompts, responses, requests};
+}
+const count = button => button.children.find(child => child.className === 'inventory-count')?.textContent;
+
+test('every occupied slot shows its server quantity; duplicate minerals group without rewriting inventory', async () => {
+  const inventory = {caps:[['n95','N95口罩',0,'Infinity']],gems:[['12','炫彩石'],['12','炫彩石'],['1','鹅卵石']]};
+  const original = JSON.stringify(inventory), e = setup(inventory);
+  await settle();
+  assert.equal(count(e.nodes.get('#bpList').children[0]), '1', 'hat metadata zero is not the quantity');
+  e.categories[6].click();
+  const slots = e.nodes.get('#bpList').children;
+  assert.equal(slots.length, 2); assert.equal(count(slots[0]), '2'); assert.equal(count(slots[1]), '1');
+  assert.equal(slots[0].children[0].src, 'canvas/dig_mine/assets/item/12.png');
+  assert.ok(fs.existsSync(path.join(__dirname, '../public/legacy', slots[0].children[0].src)));
+  assert.equal(JSON.stringify(inventory), original); assert.equal(e.nodes.get('#coin').textContent, '218');
+});
+
+test('20-slot pages clamp correctly and disable only the exhausted direction', async () => {
+  const e = setup({caps:Array.from({length:21}, (_,i) => ['hat'+i,'盒帽'+i])}); await settle();
+  const previous = e.nodes.get('#bpPrePage'), next = e.nodes.get('#bpNextPage');
+  assert.equal(e.nodes.get('#bpPage').textContent, '1/2'); assert.equal(e.nodes.get('#bpList').children.length, 20);
+  assert.equal(previous.getAttribute('aria-disabled'), 'true'); assert.equal(next.getAttribute('aria-disabled'), 'false');
+  previous.click(); assert.equal(e.api.page, 1);
+  next.click(); assert.equal(e.nodes.get('#bpPage').textContent, '2/2'); assert.equal(e.nodes.get('#bpList').children.length, 1);
+  assert.equal(previous.getAttribute('aria-disabled'), 'false'); assert.equal(next.getAttribute('aria-disabled'), 'true');
+  next.click(); assert.equal(e.api.page, 2);
+  e.categories[6].click(); assert.equal(e.api.page, 1); assert.equal(e.nodes.get('#bpPage').textContent, '1/1');
+  assert.equal(previous.tabIndex, -1); assert.equal(next.tabIndex, -1);
+});
+
+test('using an owned transport waits for the authoritative equipment response', async () => {
+  const e = setup({transports:[['teacup','飞翔的茶杯',0,'Infinity']]}); await settle();
+  e.categories[1].click(); e.responses.push(true); e.nodes.get('#bpList').children[0].click(); await settle();
+  assert.equal(e.prompts[0].text, '要使用这个交通工具吗？'); assert.equal(e.requests.length, 1); assert.equal(e.requests[0].id, 'teacup');
+  assert.equal(e.state.outfit.hat, 'default');
+  e.state.outfit.hat = 'teacup'; e.requests[0].resolve(true); await settle();
+  assert.match(e.nodes.get('#bpList').children[0].title, /已穿戴/);
+  e.responses.push(true); e.nodes.get('#bpList').children[0].click(); await settle();
+  assert.equal(e.prompts[1].text, '要收起这个交通工具吗？'); assert.equal(e.requests[1].id, 'default');
+  assert.equal(e.state.outfit.hat, 'teacup');
+  e.state.outfit.hat = 'default'; e.requests[1].resolve(true); await settle();
+  assert.doesNotMatch(e.nodes.get('#bpList').children[0].title, /已穿戴/);
+});
+
+test('denied equipment leaves the current outfit and inventory intact', async () => {
+  const e = setup({transports:[['teacup','飞翔的茶杯']]}, {hat:'n95'}); await settle();
+  e.categories[1].click(); e.responses.push(true); e.nodes.get('#bpList').children[0].click(); await settle();
+  e.requests[0].reject(Object.assign(Error('服务器尚未批准'), {status:403})); await settle();
+  assert.equal(e.state.outfit.hat, 'n95'); assert.equal(e.state.inventory.transports.length, 1);
+  assert.equal(e.prompts[1].title, '穿戴失败'); assert.equal(e.prompts[1].text, '服务器尚未批准');
+});
+
+test('a server license denial explains the exam requirement without equipping or consuming the vehicle', async () => {
+  const e = setup({transports:[['teacup','飞翔的茶杯',0,'Infinity']]}); await settle();
+  const before = JSON.stringify(e.state);e.categories[1].click();e.responses.push(true);e.nodes.get('#bpList').children[0].click();await settle();
+  e.requests[0].reject(Object.assign(Error('你还没有驾照，不能驾驶交通工具。请先到赛车场参加驾照考试。'),{status:403,code:'DRIVING_LICENSE_REQUIRED'}));await settle();
+  assert.equal(JSON.stringify(e.state),before);assert.equal(e.prompts[1].title,'请先考取驾照');assert.match(e.prompts[1].text,/赛车场.*驾照考试/);
+});
+
+test('category selection starts visibly selected and switches without populating absent categories', async () => {
+  const e = setup({caps:[['n95','N95口罩']]}); await settle();
+  assert.ok(e.categories[0].classes.has('selected')); assert.equal(e.categories[0].getAttribute('aria-label'), '盒帽');
+  e.categories[6].click();
+  assert.ok(e.categories[6].classes.has('selected')); assert.ok(!e.categories[0].classes.has('selected'));
+  assert.equal(e.nodes.get('#bpList').children.length, 0); assert.equal(e.state.inventory.gems, undefined);
+});
+
+test('switching category clears a hat-only VIP filter and keeps the active tab in sync', async () => {
+  const e = setup({caps:[['zztest','阿凡达帽']],gems:[['12','炫彩石']]}); await settle();
+  assert.equal(e.tabs[0].getAttribute('aria-pressed'), 'true'); assert.equal(e.tabs[1].textContent, '密使');
+  e.tabs[1].click(); assert.equal(e.tabs[1].getAttribute('aria-pressed'), 'true'); assert.equal(e.tabs[0].getAttribute('aria-pressed'), 'false');
+  e.categories[6].click(); assert.equal(e.tabs[0].getAttribute('aria-pressed'), 'true');
+  assert.equal(e.nodes.get('#bpList').children.length, 1); assert.equal(e.nodes.get('#backpackPic').dataset.filter, 'all');
+});

@@ -1,0 +1,22 @@
+/* Faithful classic NPC sprite redraws; foot anchors and steps are driven by one clock. */
+#loginContainer { background-image:url('UI/login-welcome-identity-v1/plaza-v1.png');background-size:1024px 710px;background-position:0 -80px;background-color:#9edbfa; }
+.login-welcome-title { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+#loginWelcome { position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none; }
+.welcome-actor,.welcome-sprite { position:absolute; }
+.welcome-actor { transform-origin:50% 100%;overflow:visible; }
+.welcome-sprite { display:block;background-repeat:no-repeat; }
+.welcome-actor::before { content:"";position:absolute;bottom:-3px;left:32%;width:36%;height:8px;border-radius:50%;background:#364a5738; }
+.welcome-actor[data-holder=true] { z-index:3; }
+.welcome-actor[data-front=true] { z-index:4; }
+.welcome-banner { position:absolute;left:210px;top:163px;width:600px;height:auto;z-index:2;transform-origin:50% 23.2%; }
+#loginWelcomeReplay { position:absolute;right:20px;top:17px;z-index:4;padding:5px 12px;color:#245579;border:1px solid #75b8d5;border-radius:14px;background:#eefaff;cursor:pointer;font-size:12px; }
+#loginWelcomeReplay:focus-visible { outline:3px solid #fff;outline-offset:2px; }
+#loginWelcomeReplay:disabled { display:none; }
+#login-input { position:absolute;z-index:5;margin:0;left:372px;top:391px;width:256px;height:106px;padding:12px;background:#397db8e8;border:2px solid #87c9f5;border-radius:14px;color:white; }
+#login-input input[type=text],#login-input input[type=password] { width:242px;height:26px;font-size:16px; }
+#login-input input:focus-visible { outline:2px solid #ffe886;outline-offset:1px; }
+#login-input a { margin-top:6px;font-size:14px; }
+#login-input label { font-size:14px; }
+#login-btn { position:absolute;z-index:5;bottom:17px;left:0;height:86px; }
+#login-btn .flex-item { width:158px;height:81px;margin:0 20px; }
+@media(prefers-reduced-motion:reduce) { #loginWelcomeReplay { display:none; } }

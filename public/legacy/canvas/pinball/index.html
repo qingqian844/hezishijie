@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><script src="/legacy/local-api.js"></script>
+<script src="/legacy/local-audio.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>弹珠机</title>
+<link rel="stylesheet" href="pinball.css?v=pinball1" />
+<script src="../local-coin.js"></script>
+</head>
+<body>
+<!-- 逻辑舞台 960x640：左边是照着 2015 年那张截图复刻的弹珠机（机身 400 宽），
+     右边一条赔率/记录面板。画布按 iframe 实际大小等比缩放居中，所以 1024x630 里
+     看到的是整台机器，手机上会缩到屏宽。 -->
+<canvas id="stage" width="960" height="640"></canvas>
+<div id="hint">点一下投币口：20 盒币一颗弹珠</div>
+<script src="main.js?v=pinball1"></script>
+</body>
+</html>

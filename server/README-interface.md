@@ -1,0 +1,145 @@
+# 服务端接口契约
+
+运行环境：Node.js 24。使用内置 `node:http`、`node:sqlite` 和 `node:crypto`，不依赖 Express。服务器入口与实时通信由 `index.mjs` / `realtime.mjs` 负责，本说明描述认证和经济 API。
+
+## 导出接口
+
+```js
+import { createStore } from './store.mjs';
+import { createApi } from './api.mjs';
+
+const store = createStore({ filename: './data/world.sqlite' });
+const handler = createApi({
+  store,
+  publicOrigin: 'https://游戏域名', // 生产环境设为浏览器看到的完整源，不能带路径
+  secureCookies: true,           // HTTPS 部署开启；本地 HTTP 开发关闭
+  trustProxy: false,             // 仅确实由可信代理覆盖 X-Forwarded-For 时开启
+  onProfile(profile) { /* 可广播 profile 的变化；不能在这里信任客户端余额 */ }
+});
+// await handler(req,res) -> true 表示响应已处理，false 表示非 /api/ 路径
+```
+
+`publicOrigin` 省略时，写操作的 Origin 必须与请求协议和 Host 完全相同。非 GET/HEAD 请求要求 Origin；不提供跨源 CORS。生产 HTTPS 的 `Secure` cookie 默认也会由 `publicOrigin` 推导。
+
+以下 store 方法均同步，返回新解析的对象，不共享可被调用方随意修改的内存 profile：
+
+| 方法 | 返回 / 用途 |
+|---|---|
+| `getProfile(account)` | `profile` 或 `null` |
+| `resolveSession(cookieHeader)` | `{account,sessionId,profile,expiresAt}` 或 `null`；sessionId 是令牌哈希 |
+| `getSession(req)` | 从 `req.headers.cookie` 调用 resolveSession |
+| `savePosition(account,{server,scene,x,y,direction})` | 持久化并返回新 profile；server 1–120，x -25–1000，y -65–620，direction 0–7 |
+| `subscribeSessionRevoked(fn)` | 订阅注销/登录轮换；回调 `{account,sessionId}`，返回取消订阅函数 |
+| `resetPassword(account,passwordHash)` | 管理员内部接口；更新哈希、撤销全部会话和未结算票据，返回 `{account,revokedSessions}` |
+| `getSave(account,slot)` / `setSave(account,slot,data)` | 本账号游戏存档 |
+| `purchase(account,itemId)` | 原子购买，返回 `{profile,item}` |
+| `bank(account,action,amount)` | 原子存取，返回 profile |
+| `claimGift(account,claim)` | 一次赠礼，返回 `{profile,item}` |
+| `startReward(account,gameId)` / `claimReward(account,ticket,score)` | 游戏奖励票据与一次兑现 |
+| `close()` | 关闭 SQLite，可重复调用 |
+
+内部认证方法 `createUser({name,passwordHash})`、`findAuth(account)`、`createSession(account)`、`deleteSession(cookieHeader)` 只供服务器使用。`findAuth` 的哈希不得返回客户端。WS 接入应以 resolveSession 的账号为准，不接受客户端自报账号。注销事件可立即关闭连接；过期会话仍需逐消息或周期复核。
+
+## 账号与会话
+
+- `POST /api/register`：`{name,password,confirmPassword?}`；成功 HTTP 201，返回 `{profile}` 并设置 cookie。账号由服务器分配为 7 位数字，随机碰撞会重新分配，不允许客户端指定账号。
+- `POST /api/login`：`{account,password}`；account 为 1–9 位数字字符串。成功 HTTP 200，返回 `{profile}`；当前浏览器旧会话轮换，不自动创建账号。
+- `GET /api/session`：返回 `{profile}`；未登录或过期 HTTP 401。
+- `POST /api/logout`：注销当前会话并清 cookie，返回 `{ok:true}`，允许重复注销。
+
+注册昵称为 2–12 个中文或英文字母；注册密码为 8–72 个字符，保留空格和大小写。登录接受非空密码并实际验证，错误密码返回 401。缺账号/密码时返回 400、`MISSING_CREDENTIALS` 和「请先注册账号并设置密码」；账号不存在返回 404、`ACCOUNT_NOT_FOUND` 和先注册提示。昵称没有唯一性限制，数字账号具有数据库唯一约束。
+
+密码使用随机 16 字节 salt 的 scrypt（N=32768,r=8,p=1,64 字节输出）及 timingSafeEqual 验证。会话令牌为随机 32 字节，仅其 SHA-256 存入数据库。cookie 为 `box_session`、`HttpOnly; SameSite=Lax; Path=/; Max-Age=604800`，HTTPS 配置另含 Secure。每账号保留最近 10 个会话。
+
+默认 profile：
+
+```json
+{
+  "account":"服务器分配", "name":"注册昵称", "skin":"lightblue",
+  "revision":0,
+  "server":1, "scene":"coffee2", "x":512, "y":400, "direction":5,
+  "coins":3000, "bankCoins":0, "sound":true, "outfit":{"hat":"default"},
+  "inventory":{"caps":[],"transports":[],"items":[],"furniture":[],"photos":[],"gems":[]}
+}
+```
+
+位置字段在 profile 顶层。储蓄字段为 `bankCoins`，不使用旧演示版 `savings`。
+
+`revision` 是服务器单调递增的角色版本：新账号为 0，旧 JSON 没有该字段时读为 0；每次成功写入 profile（含位置和家具库存）在同一事务内加 1。客户端不能 PATCH revision，也不能借存档或农场/家具请求提交该字段。失败事务不推进已提交版本；赠礼分别推进双方版本。客户端可用它拒绝同一账号乱序到达的旧 profile，避免轮询快照覆盖已成功扣款或发物品的状态。时钟变化不影响版本排序。
+
+## 档案、选服、商城与银行
+
+| 路由 | 请求 | 响应 |
+|---|---|---|
+| `PATCH /api/profile` | `{sound?:boolean,skin?:白名单颜色,name?:昵称,outfit?:{hat:ID}}` | `{profile}` |
+| `POST /api/station` | `{server:1..120}` | `{profile}` |
+| `GET /api/catalog` | 无；公开 | `{items,rewardRules,skins}` |
+| `POST /api/shop/purchase` | `{itemId}` | `{profile,item}` |
+| `POST /api/bank` | `{action:"deposit"或"withdraw",amount:正整数}` | `{profile}` |
+| `POST /api/claims` | `{claim:"baozi"或"police"}` | `{profile,item}` |
+
+不允许 PATCH 账号、盒币、存款或背包。帽子 default 可卸下，其余须在本人 caps/transports 中拥有。声音只接受 boolean。未知字段直接拒绝，不静默采用。
+
+catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价格，服务器 `catalog.mjs` 为扣款依据。`item.type` 是数字 0/2（帽子/交通工具），`category` 为 caps/transports。客户端价格、余额或库存参数都不接受。购买扣款和发物品在同一 `BEGIN IMMEDIATE` 事务中；重复购买返回 409、`ALREADY_OWNED`。银行在同一事务内维护盒币与储蓄总和，余额不足返回 409、`INSUFFICIENT_FUNDS`。
+
+赠礼 baozi 发包子帽，police 发 10318 警察帽。数据库 `(account,claim)` 唯一，一份礼物只领一次，重复返回 409、`ALREADY_CLAIMED`。
+
+## 游戏结算
+
+1. `POST /api/rewards/start {gameId}` → `{ticket,gameId,minDurationMs,expiresAt,profile}`。票据 1 小时过期；同游戏的新票据替代未结算旧票据。弹珠机此时按原规则扣 20 盒币入场费。
+2. `POST /api/rewards/claim {ticket,score}` → `{profile,reward:{coins,items}}`。只接受本账号的票据、整数成绩、该游戏白名单分数范围和最低用时；票据最多兑现一次。
+3. 以返回的 profile 和 reward 更新界面，不能再将旧客户端计算值叠加。
+
+当前规则可从 GET catalog 的 rewardRules 获取。主要换算：挖宝 `floor(score/100)`；人工降雨 `floor(score/50)`；怀旧接包子 `round(score/20)`；赛特魔球 `floor(score/20)`；24 点正确题 score=1 得 10；俄罗斯方块 score=消行数，每行 2；五子棋 score 仅允许 10/3/1，分别对应胜/和/负。弹珠机接受原客户端结算值 0–60 并封顶 60。其他旧游戏桥须按对应 rule 的 divisor 换算，不能直接提交任意 coins。
+
+资格奖励：driving_license（score=5、至少 15 秒）发驾驶证；assemble_no7（score=6、至少 5 秒）发银河七号；dig_mine（score=1、至少 4 秒）由服务器随机选择矿物。前两者重复通关不复制物品；矿物每天每账号最多 60 份。物品数据结构：caps `[id,name,0,"Infinity"]`，items `[name,id]`，gems `[id,name]`。reward.items 中为 `{category,id,name}`。
+
+每日总游戏盒币上限 5000（UTC 日界）。服务端执行票据归属、时长、分数上限、每日上限、幂等和钱包事务；**客户端仍负责小游戏模拟，不能据此宣称已完整反作弊**。原始成绩可以被改动的风险仍存在，联网竞技游戏应进一步采用服务器判定胜负。
+
+## 游戏存档
+
+`GET /api/saves/:slot` → `{data,updatedAt}`；没有存档时 data 为 null。
+
+`PUT /api/saves/:slot {data}` → `{data,updatedAt}`。slot 白名单：yinwei、moodnote、sokoban、park_car、24point、jiaozi、supperzzle、tetris、zuma。每份 JSON 最大 64 KB、嵌套最多 30 层；递归拒绝 account/password/token/session/inventory/coin/coins/bankCoins/savings 等权威字段，存档不会回写 profile。
+
+## 农场与家具
+
+历史录屏确认播种、浇水、阳光照料、收获、出售与家具仓库/赠礼的可见玩法，但不提供完整成长和经济数值。`life-catalog.mjs` 使用恢复配置中的农作物 ID/名称和家具 ID/名称/价格；成长周期、产量、等级、资源补充、摆放边界为本次本地重建规则，目录以 `rules.reconstructed:true` 明示。它们不属于通用客户端存档，全部由 `life-store.mjs` 在 SQLite 事务内维护。
+
+| 路由 | 请求 | 响应 |
+|---|---|---|
+| `GET /api/life/catalog` | 无；公开 | `{crops,furniture,rules}` |
+| `GET /api/farm` | 可选 `?owner=真实账号` | `{farm,serverTime,profile,readOnly}` |
+| `POST /api/farm/action` | `{action,cropId?,plot?,quantity?}` | `{farm,serverTime,profile,message,...操作结果}` |
+| `GET /api/home` | 可选 `?owner=真实账号` | `{home,serverTime,profile,readOnly}` |
+| `POST /api/home/action` | `{action,itemId?,quantity?,placementId?,x?,y?,rotation?,room?}` | `{home,serverTime,profile,message,placement?}` |
+| `GET /api/life/users` | `?account=真实账号` | `{user:{account,name}}`，只公开身份 |
+| `POST /api/home/gift` | `{recipient,itemId,quantity?,message?}` | `{home,profile,gift,serverTime,message}` |
+| `GET /api/home/inbox` | 无 | `{gifts,serverTime}`，只返回本账号收到的礼物 |
+| `POST /api/home/inbox/read` | `{id}` | `{gift,serverTime}`，重复标记保持原 readAt |
+
+所有私人数据接口要求会话；写接口沿用 Origin、字段白名单和限流。`owner` 只存在于 GET 查询；操作永远作用于鉴权账号，客户端不能写另一个人的农场、家具、余额或库存。拜访只读，不恢复未经证实的偷菜/帮助权限。
+
+农场初始 1 级、4 块田，总计 12 块按等级解锁。初始种子与产物为空；水/阳光各 8，上限 12，每 3 分钟补 1。新种植草莓/棉花/水稻/苹果基础成长时间分别为 540/180/150/240 秒，草莓16币、棉花12币来自实际录像商店。棉花基础10/EXP2、商店预计13；其浇水+1、阳光+2是本地收益算法。草莓ad13实收9/EXP3，新株快照使用9/3、照料产量加成0；恒定9是保守本地算法，不能称为恢复原变产规则。其他作物照料各+1。每株浇水和阳光照料各限一次，每次消耗1资源、产魔法水晶1、缩短基础周期15%。老株保留已存时间和完整规则快照，包括草莓45秒2/5与已存540秒2/5；目录变化不改旧株。服务端 now 判定成熟，收获后立即清田；重复/过早收获失败，不重复发库存和经验。农场等级由真实累计经验推导；买种、播种、出售都检查等级、数量、库存和余额。数量每次1–99、单种库存最多9999。
+
+新增真实收购`GET/POST /api/farm/deliveries`，POST为`{orderId,batches,requestId}`：小妞棉花50×2币，食神奶奶草莓40×4币，服务端校验本人农场和库存、原子转账并加商户好感，持久编号防重复成交。`farm`增加八项顺序`tasks`、`sunDrops`和植物`needsWater/needsSun`，`farm/action`支持`claimTask {taskId}`、`collectSun {dropId}`、`buyWater {quantity,requestId}`。第七项`local-farm-sun-missing`按真实`sun {plot}`照料回执完成，ad18确认奖励EXP12/50币；第八项`local-farm-collect-crystals`为`action:collectCrystal/target:5/progressMode:careReceipts`，只当前阶段本人真实water/sun晶体+1回执累计，消费不减、旧余额不回填，没有新的collectCrystal客户端动作。二者达标后`ready/canClaim:true`，真实claimTask一次付EXP20/70币（第八项）或12/50币（第七项），原预览明确但付款未拍到，元数据rewardPaymentObserved:false。缺阳光计时与阶段开始时点仍有重建标记，客户端不能提交缺阳光状态、计数、奖励或另一所有者。完整来源、回执与老库升级见[农场送货与任务说明](../docs/FARM-DELIVERY-PROGRESSION.md)。
+
+`farm` 带 `owner:{account,name}`、level/xp/levelStartXp/nextLevelXp、水/阳光、seeds/produce，以及 0–11 编号 plots。每块田返回 unlocked/unlockLevel、cropId、plantedAt/readyAt、watered/sunned、ready、progress 和 stage（0 幼苗、1 生长、2 成熟）。`serverTime` 供客户端校准倒计时，不能作为提交成熟的依据。长期离线不会丢失已种作物。
+
+家具初始真实库存为空。购买以恢复目录的服务器价格扣款，并按旧背包 `[id,name,0,"Infinity"]` 结构每件保存一行。`home.inventory` 汇总 `{itemId,owned,available}`；已摆放的量从 available 扣除。placement 为 `{id,itemId,x,y,rotation,room}`，x/y 是家具底部中央的舞台锚点，范围 x=80–930、y=260–540；朝向仅 0/180。支持 mushroom1/garden1/bear1/strawberry1 四个房间，默认 mushroom1；仓库总计最多 200 件、每房最多 32 件。buy/place/move/store 分别为购买/摆放/移动或转向/收回，保存与每次操作同时完成。
+
+赠礼在一个 `BEGIN IMMEDIATE` 内检查真实收件人、双方容量与可用量，扣发送方库存并立即入接收方库存，同时保存寄语和礼物记录；不是点收件后再发物品。不能赠送摆放中占用的量，寄语最多 120 字，不接受控制字符。收件箱只更改阅读状态，不能反复领取。变更同时通过 onProfile 通知双方；接收方完整 profile 只用于服务器通知，不返回给发送方。
+
+`tests/life-api.test.mjs` 覆盖 HTTP 身份/Origin/伪造字段、服务端时间成长、资源耗尽/恢复、成熟前与重复收获、经验解锁、真实拜访、房间和摆放归属、并发原子赠礼、满仓/余额边界回滚、收件阅读幂等，以及 SQLite 关闭重开保留作物/摆放/礼物。
+
+## 运行和验证边界
+
+数据库启用 WAL、foreign_keys 与 5 秒 busy timeout；将 DB 存在静态网站目录外，并由宿主保留该文件与 WAL。API 错误统一 `{code,message}`；未知路由 404，不支持的方法 405。认证按 IP 与 IP+账号限速，桶按时间过期、Map 最多 10000 项；不默认信任代理头。密码哈希并发工作有队列上限。
+
+`node --test tests/server-api.test.mjs` 覆盖真实 HTTP 与 SQLite：盐哈希/凭证、会话轮换注销、Origin 与字段越权、关闭重开存档、账号碰撞、并发购买/银行守恒、奖励票据归属/时间/重放、一次赠礼和限速。结果记录在 `evidence/server-api-test.txt`。
+
+`tests/server-online.test.mjs` 启动真实 `createGameServer`，验证认证页的编码/目录路径、静态文件边界/MIME/Range、HTTP 会话与 WebSocket 互通、注销断线、完整服务关闭再启动后的持久化，以及独立管理员 CLI 撤销在线会话。`npm run test:online` 使用显式测试路径，统一结果记录在 `evidence/online-integration-test.txt`。
+
+管理员使用 `npm run admin:reset-password -- --account 数字账号`；密码在终端隐藏输入并二次确认。无 TTY 时仅从 stdin 读取一行，拒绝命令行密码参数。可用 `DATA_FILE` 或 `--data-file` 指定已存在的数据库，不会创建空库。重置保留角色与余额；同进程监听立即失效，独立 CLI 的数据库变更由 WebSocket 最长约 2 秒的复核检测并断线。详细容器命令见 `DEPLOY.md`。
+
+接口与协议测试不等同部署或浏览器验收。Docker 构建、真实 HTTPS 反向代理与公网访问仍需在目标服务器验收。

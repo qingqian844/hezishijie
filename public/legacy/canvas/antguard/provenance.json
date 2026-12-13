@@ -1,0 +1,32 @@
+{
+  "source": "http://b2.sjcmc.cn:16839/legacy/canvas/antguard/index.html",
+  "savedSource": "work/updated-site-20261019/public-diff/current/legacy/canvas/antguard/",
+  "sourceJSsha256": "61a4622daa6de27d4847b704abda5abf5bf1997a2b9b87e3cbafc046080f8761",
+  "notes": "Original hero PNG bytes copied without crop or redraw; original source canvas art retained. Gameplay randomness made deterministic; all wallet awards replaced by server input replay.",
+  "images": [
+    {
+      "url": "http://b2.sjcmc.cn:16839/legacy/canvas/antguard/images/hero_helmet.png",
+      "path": "images/hero_helmet.png",
+      "bytes": 14904,
+      "sha256": "32bc77902cfa5f95850f1a85466c9f62f0c9e75e7bf7175d3cbf18df462242da"
+    },
+    {
+      "url": "http://b2.sjcmc.cn:16839/legacy/canvas/antguard/images/hero_spring.png",
+      "path": "images/hero_spring.png",
+      "bytes": 4046,
+      "sha256": "1c9ed06897a1fd71b8380e028c81ea0950ea512dd116215b3d6d164164770419"
+    },
+    {
+      "url": "http://b2.sjcmc.cn:16839/legacy/canvas/antguard/images/hero_base.png",
+      "path": "images/hero_base.png",
+      "bytes": 2780,
+      "sha256": "da09a0249fcefc65b4b6a3ea4a0b6b1a2ae489b923df0201a9a8e6ed33f2b0ff"
+    },
+    {
+      "url": "http://b2.sjcmc.cn:16839/legacy/canvas/antguard/images/hero_full.png",
+      "path": "images/hero_full.png",
+      "bytes": 19369,
+      "sha256": "41f20fc7d568874b96f019a56304c79ff359befe99b4209946429206daebc96f"
+    }
+  ]
+}

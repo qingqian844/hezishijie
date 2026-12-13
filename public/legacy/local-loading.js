@@ -1,0 +1,366 @@
+/* Shared local loading scene. run() resolves after successful preload and fade;
+ * failures remain visible and retryable. cancel() resolves {cancelled:true}.
+ * No account API requests or storage writes are made here. Protected resources
+ * use the browser's existing same-origin session cookie.
+ */
+(function (root) {
+  'use strict';
+  const BASE='/legacy/', ART=['UI/loading/background-v3.png','UI/loading/reference-frame.png','UI/loading/hammer.png','UI/loading/mouse-v2.png'].map(p=>BASE+p);
+  const local=paths=>Object.freeze(paths.map(p=>BASE+p));
+  // Entry waits for executable code and styles, not every shop/map/minigame
+  // image in the world. Keep queries identical to the actual game document.
+  const gameEntry=local([
+    'game.html','local-game.js?v=generic-npc2','local-bootstrap.js','local-audio.js','local-mobile.js','local-loading.js','script/lib/sweetalert.js',
+    'local-scene-loading.js','local-scenes.js','local-quay.js','local-inventory.js','local-navigation.js','local-api.js','local-avatar-geometry.js','local-avatar-actions.js','local-online.js',
+    'local-companions.js','local-spirit-learning.js','local-spirit-chat.js','local-flea.js','local-scene-companions.js','local-appearance.js','local-scene-decorations.js',
+    'local-travel.js','local-travel-routes.js','local-farm.js','local-farm-guide.js','local-farm-delivery.js','local-farm-flip.js','local-home.js','local-missions.js',
+    'local-kunta-appearance.js','local-kunta-card.js','local-kunta-card.css','local-social.js','local-private-chat.js','local-galaxy-parts.js','local-professions.js','local-dream.js','local-garage-growth.js','local-garage-pk.js','local-mining.js',
+    'local-teams.js','local-home-welcome.js','local-theater-avatar.js','local-theater.js','local-station-interactions.js','local-station-interactions.css','local-handbook.js','local-oath.js','local-timed-events.js','local-knowledge.js',
+    'local-library.js','local-postal.js','local-cinema.js','local-birth-certificate.js','local-garage-workshop.js','local-flea-market.js','local-craft.js','local-home-visitors.js','local-citizen-hud.js',
+    'css/style.css','local-loading.css','css/scene.css','css/wear.css','local-native-common.css','css/msg-sender.css','local-farm.css','local-farm-flip.css',
+    'local-farm-guide.css','local-farm-delivery.css','local-library.css','local-postal.css','local-oath.css','local-timed-events.css','local-knowledge.css','local-cinema.css',
+    'local-birth-certificate.css','local-craft.css','local-home-visitors.css','local-home.css','local-private-chat.css','local-galaxy-parts.css','local-social.css',
+    'local-missions.css','local-citizen-hud.css','local-avatar-geometry.css','local-professions.css','local-dream.css','local-garage-growth.css','local-garage-pk.css',
+    'local-garage-workshop.css','local-flea-market.css','local-theater.css','local-theater-avatar.css','local-handbook.css','local-mining.css','local-teams.css',
+    'local-citizen.css','css/swal-heziify.css','local-game.css','local-inventory.css','local-online.css','local-companions.css','local-spirit-learning.css',
+    'local-spirit-chat.css','local-flea.css','local-scene-companions.css','local-appearance.css','local-scene-decorations.css','local-travel.css','local-native-action.css','local-home-welcome.css'
+  ]);
+  const episode2=local([
+    'canvas/mall/assets/UI/episode2/purchase-success-v2.png',
+    'canvas/mall/assets/UI/pager/caret-back-circle-outline.svg','canvas/mall/assets/UI/pager/caret-forward-circle-outline.svg','canvas/mall/assets/UI/pager/arrow-drop-up-material.svg',
+    'local-citizen-hud.js','local-citizen-hud.css','UI/citizen-hud/status-frame-v1.png',
+    'UI/missions/npc-dialogue-scroll-v1.svg',
+    'UI/theater/send-arrow-native-derived-v1.svg',
+    'life/episode2/produce-bookflower-v1.png',
+    'life/episode2/produce-cotton-v1.png','life/episode2/produce-strawberry-v1.png','life/episode2/produce-dotgrass-v1.png',
+    'local-theater-avatar.js','local-theater-avatar.css',
+    'life/episode2/theater-lobby-v2.png',
+    'life/episode2/theater-wolf-head-front-v1.png','life/episode2/theater-wolf-head-back-v1.png',
+    'life/episode2/theater-red-hood-front-v1.png','life/episode2/theater-red-hood-back-v1.png',
+    'life/episode2/theater-hunter-cap-v1.png','life/episode2/theater-grandmother-hair-v1.png',
+    'UI/training-camp/yinwei-training-ad-v1.png','canvas/tetris/coin.svg','UI/spirit-chat/wood-chat-body-v2.png',
+    'local-flea-market.js','local-flea-market.css',
+    'local-birth-certificate.js','local-birth-certificate.css','local-craft.js','local-craft.css',
+    'local-home-visitors.js','local-home-visitors.css','local-knowledge.js','local-knowledge.css',
+    'local-api.js','local-audio.js','canvas/local-save.js','canvas/yinwei/index.html',
+    'canvas/yinwei/yinwei.js','canvas/yinwei/yinwei.css','canvas/yinwei/yinwei-missions.js','canvas/yinwei/yinwei-missions.css',
+    'assets/font/round.ttf','UI/public/close_active.svg','UI/knowledge/board-v2.png','UI/knowledge/title-v1.png','UI/knowledge/clock-digits-v1.ttf',
+    'assets/wear/10050.png','assets/wear/10045.png','assets/wear/10237.png',
+    ...['temple','classroom','fortress','underwater'].map(name=>'canvas/yinwei/assets/episode2/arena-'+name+'-v1.png'),
+    ...['battle-hud','skip-notebook','skip-button','defeat-tears'].map(name=>'canvas/yinwei/assets/episode2/'+name+'-v1.png'),
+    ...['home-shop','home-shop-categories','candle-floor','shop-lights','shop-decoration'].map(name=>'life/episode2/'+name+'-v1.png'),
+    ...['lights','decoration'].flatMap(group=>Array.from({length:10},(_,i)=>'life/episode2/shop-'+group+'-'+String(i).padStart(2,'0')+'-v1.png')),
+    'UI/home-visitors/entry-v1.png','UI/home-visitors/board-v3.png','UI/home-visitors/header-no-title-v1.png','UI/home-visitors/flower-v1.png','UI/home-visitors/title-v1.png',"UI/home-visitors/paper-empty-v1.png","UI/home-visitors/empty-message-v1.png","UI/home-visitors/star-outline-v1.png",
+    'map/npc/kela.png','map/npc/ironGuard.png','UI/public/close_hover.svg','UI/maimai/face.png','UI/public/close.png',
+    'UI/native-station/next-up.svg','life/advanced-tools.png','UI/bb_button/submit.png','UI/emoji/emoji1.svg'
+,
+    "assets/wear/community/directions/10120/se-v1.png","assets/wear/community/directions/10120/e-v1.png","assets/wear/community/directions/10120/ne-v2.png","assets/wear/community/directions/10120/n-v1.png","assets/wear/community/directions/10120/nw-v1.png","assets/wear/community/directions/10120/w-v2.png","assets/wear/community/directions/10120/sw-v1.png",
+    'life/episode2/farm-seed-purchase-shell-v2.png',
+    'life/episode2/farm-seed-minus-v1.png',
+    'life/episode2/farm-seed-plus-v1.png',
+    'life/episode2/farm-seed-action-v2.png',
+    'life/episode2/farm-seed-close-v1.png',
+    'life/episode2/farm-market-slot-v1.png',
+    'life/episode2/farm-market-page-left-v1.svg',
+    'life/episode2/farm-market-page-right-v1.svg',
+    'map/npc/collection/lu88-221.png','map/npc/collection/qiDada-210.png'
+  ]);
+  function withEpisode2(groups){groups.game=Object.freeze([...new Set(groups.game.concat(episode2,['/map/flea/stall_bg_stall.webp','/map/flea/stall_bg_buy.webp','/map/flea/stall_bg_restock.webp']))]);return groups;}
+  const assetGroups=Object.freeze(withEpisode2({
+    gameEntry,
+    login:local(['login.html','css/login.css','css/swal-heziify.css','local-auth.js','script/lib/sweetalert.js','UI/bodybg.gif','UI/poster-home.jpg','UI/load_home.webp','UI/findPassword.png','UI/btn-login.png','UI/btn-login-h.png','UI/btn-reg.png','UI/btn-reg-h.png','UI/btn-star.png','UI/btn-star-h.png']),
+    server:local(["native-station-ui.css","UI/native-station/previous-up.svg","UI/native-station/previous-over.svg","UI/native-station/previous-down.svg","UI/native-station/next-up.svg","UI/native-station/next-over.svg","UI/native-station/next-down.svg","UI/native-station/quick-enter-up.svg","UI/native-station/quick-enter-over.svg","UI/native-station/quick-enter-down.svg",'server.html','local-server.js','script/lib/flash2canvas.js','canvas/server_list/server_layout.css','canvas/server_list/assets/serverList.png','canvas/server_list/assets/balloons.svg','canvas/server_list/assets/submitText.svg','canvas/server_list/assets/submitText_Border.svg','canvas/server_list/assets/frames/serverFrames.js','canvas/server_list/assets/frames/serverFrames.mf']),
+    game:local(["local-station-interactions.js","local-station-interactions.css","local-scene-loading.js","local-kunta-appearance.js","local-avatar-actions.js","wear/avatar/gifAni/stroke_dance.gif","wear/avatar/gifAni/color_dance.gif","wear/avatar/gifAni/foot_dance.gif","wear/avatar/gifAni/stroke_greet.gif","wear/avatar/gifAni/color_greet.gif","wear/avatar/gifAni/foot_greet.gif","local-native-common.css","UI/native-common/player-bubble.svg","UI/native-common/magic-tray.svg","local-native-action.css","UI/native-action/panel.svg","UI/native-action/greet-states.svg","UI/native-action/dance-states.svg","UI/native-action/sit-states.svg","UI/native-action/emoji-1-state-1.svg","UI/native-action/emoji-1-state-2.svg","UI/native-action/emoji-2-state-1.svg","UI/native-action/emoji-2-state-2.svg","UI/native-action/emoji-3-state-1.svg","UI/native-action/emoji-3-state-2.svg","UI/native-action/emoji-4-state-1.svg","UI/native-action/emoji-4-state-2.svg","UI/native-action/emoji-5-state-1.svg","UI/native-action/emoji-5-state-2.svg","UI/native-action/emoji-6-state-1.svg","UI/native-action/emoji-6-state-2.svg","UI/native-action/emoji-7-state-1.svg","UI/native-action/emoji-7-state-2.svg","UI/native-action/emoji-8-state-1.svg","UI/native-action/emoji-8-state-2.svg","UI/native-action/emoji-9-state-1.svg","UI/native-action/emoji-9-state-2.svg","UI/native-action/emoji-10-state-1.svg","UI/native-action/emoji-10-state-2.svg",'local-birth-certificate.js','local-birth-certificate.css','local-craft.js','local-craft.css','local-home-visitors.js','local-home-visitors.css','UI/birth/entry-shell-v1.png','UI/birth/certificate-shell-v1.png','life/episode2/theater-lobby-v1.png','life/episode2/theater-forest-v1.png','life/episode2/theater-red-button-v1.png','canvas/yinwei/assets/episode2-battle-actors/tree-opponent-v1.png','canvas/yinwei/assets/episode2-battle-actors/wool-opponent-v1.png','canvas/mining_instruction/bg.png','canvas/dig_mine/mut.png','canvas/dig_mine/assets/no7.png','canvas/dig_mine/diging.png','canvas/dig_mine/car.png','canvas/dig_mine/assets/continueBG.svg','canvas/dig_mine/assets/continueBG_active.svg','life/mining-bank-frame.png','canvas/dig_mine/assets/item/1.png','canvas/dig_mine/assets/item/2.png','canvas/dig_mine/assets/item/3.png','canvas/dig_mine/assets/item/4.png','canvas/dig_mine/assets/item/5.png','canvas/dig_mine/assets/item/6.png','canvas/dig_mine/assets/item/7.png','canvas/dig_mine/assets/item/8.png','canvas/dig_mine/assets/item/9.png','canvas/dig_mine/assets/item/10.png','canvas/dig_mine/assets/item/11.png','canvas/dig_mine/assets/item/12.png','UI/mining/native-ready/background-71.svg','UI/mining/native-ready/shadow-70.svg','UI/mining/native-ready/yes-up.png','UI/mining/native-ready/yes-over.png','UI/mining/native-ready/yes-down.png','UI/mining/native-ready/no-up.png','UI/mining/native-ready/no-over.png','UI/mining/native-ready/no-down.png','life/episode2/farm-remove-shell-v1.png','life/episode2/craft-panel-v1.png','life/episode2/craft-icons-v1.png','life/episode2/craft-materials-v1.png','life/episode2/craft-icon-10278-v1.png','life/episode2/craft-tab-caps-v1.png','life/episode2/craft-tab-furniture-v1.png','life/episode2/craft-cap-10276.png','life/episode2/craft-cap-10277.png','life/episode2/craft-cap-10310.png','life/episode2/craft-cap-10278.png','canvas/yinwei/yinwei-duels.js','canvas/yinwei/yinwei-duels.css','assets/wear/community/10121-v1.png','assets/wear/community/10120-v1.png','assets/wear/community/10118-v1.png','assets/wear/community/10117-v1.png','assets/wear/community/10116-v1.png','assets/wear/community/10115-v1.png','assets/wear/community/10106-v1.png','assets/wear/community/10353-v1.png','canvas/mall/assets/wear/community/preview-page01-v1.png','canvas/mall/assets/wear/community/preview-page02-v1.png','canvas/mall/assets/wear/community/preview-page05-v1.png','canvas/mall/assets/wear/community/preview-page03-source-v1.jpg','canvas/mall/assets/wear/transport/40029-v1.png','canvas/mall/assets/wear/transport/40028-v1.png','canvas/mall/assets/wear/transport/40009-v1.png','canvas/mall/assets/wear/transport/40008-v1.png','canvas/mall/assets/wear/transport/40007-v1.png','canvas/mall/assets/wear/transport/40006-v1.png','canvas/mall/assets/wear/transport/40005-v1.png','canvas/mall/assets/wear/teacup.png','canvas/mall/assets/wear/f6.png','canvas/mall/assets/wear/transport/f6.gif','life/episode2/craft-cap-10311.png','life/episode2/craft-icon-10311.png','game.html',"local-social.js","local-social.css","local-garage-growth.js","local-garage-growth.css","local-bootstrap.js","local-garage-pk.js","local-garage-pk.css","local-online.js","UI/garage/growth/garage-stage-v1.png","local-garage-workshop.js","local-garage-workshop.css",'local-game.js','local-scenes.js','local-navigation.js','local-inventory.js','local-game.css','local-inventory.css','css/style.css','css/scene.css','css/wear.css','css/msg-sender.css','avatar-directions.json','UI/avatar/native/sit-directions.json','canvas/mall/assets/wear/transport/teacup-l.png','canvas/mall/assets/wear/transport/teacup-r.png','canvas/mall/assets/wear/transport/teacup-t.png','UI/missions/citizen-book-v1.png','UI/missions/scarecrow-hznc-1-v1.png','UI/missions/honor-60002-v1.png','scene-data.json','music-scenes.json','UI/gui/bar.png','UI/map.png','UI/bp2.png','UI/bb.png','UI/action.png','UI/public/close.svg','UI/dialog.svg','UI/gui/news.svg','UI/gui/guide.svg','UI/gui/store.svg','UI/gui/college.png','UI/gui/member.svg','UI/gui/tower.png','UI/gui/gift.png','UI/gui/scroll.png','UI/gui/secret.png','UI/gui/bell.png','UI/bb_button/map.png','UI/bb_button/action.png','UI/bb_button/magic.png','UI/bb_button/backpack.png','UI/bb_button/home.png','UI/bb_button/maimai.png','UI/bb_button/chatRecord.png','wear/default.png','map/handrail.png','map/topic.svg','map/topic.png','map/cabinet.png','map/easel.png','assets/avatar/idle/foot/1.png',...Array.from({length:8},(_,i)=>'assets/avatar/foot-walk/w'+i+'.png')]).concat(local(['local-companions.js','local-companions.css','local-spirit-learning.js','local-spirit-learning.css','local-spirit-chat.js','local-spirit-chat.css','UI/spirit-chat/wood-chat-shell-v1.png',"UI/spirit-learning/task-board-v1.png","UI/spirit-learning/scroll-v1.png","UI/spirit-learning/coins-v1.png","UI/spirit-learning/pink-bottle-native-v1.png","canvas/yinwei/assets/mission-book-v1.png",'local-flea.js','local-flea.css','local-scene-companions.js','local-scene-companions.css','local-appearance.js','local-appearance.css','UI/appearance/stone-color-v3.png','local-farm.js','local-farm.css','local-farm-flip.js','local-farm-flip.css','UI/farm-flip/board-v1.png','UI/farm-flip/card-v1.png','local-oath.js','local-oath.css','local-timed-events.js','local-timed-events.css','life/online-gift-frame.png','life/online-gift-icons.png','life/timed-item-frame.png','life/timed-ice-icon.png','life/timed-backpack-icon.png','local-knowledge.js','local-knowledge.css','UI/knowledge/board-v1.png','UI/knowledge/notice-native.svg','life/oath-wait-frame.png','life/oath-detail-frame.png','life/oath-clouds.png','life/oath-altar.png','life/oath-actors.png','life/oath-fan.png','life/oath-token.png','local-library.js','local-postal.js','local-library.css','local-postal.css','UI/library/shelf-one-v1.png','UI/library/shelf-two-v1.png','UI/library/reader-v1.png','canvas/yinwei/assets/lesson-board-v1.png','canvas/yinwei/assets/preparation-board-v1.png','canvas/yinwei/assets/tutorial-avatars-v1.png','canvas/yinwei/assets/tutorial-icons-v1.png','local-farm-guide.js','local-farm-guide.css','local-farm-delivery.js','local-farm-delivery.css','life/farm-task-frame.png','life/farm-water-frame.png','life/farm-task-badge.png','life/farm-guide-frame.png','life/farm-guide-dialogue.png','life/farm-guide-icons.png','life/farm-delivery-map.png','life/farm-merchants.png','life/farm-order-frame.png','life/farm-order-granny.png','local-home.js','local-home.css','local-private-chat.js','local-private-chat.css','UI/private-chat-notice-icon.png','local-galaxy-parts.js','local-galaxy-parts.css','life/home-drawer-v2.png','life/home-purchase-frame.png','life/summer-starry-thumb.png','life/crops.png','life/seed-jars.png','life/episode2/seed-potato-v1.png',"life/episode2/seed-ordinary-cotton-v1.png","life/episode2/seed-ordinary-musicflower-v1.png","life/episode2/seed-ordinary-strawberry-v1.png","life/episode2/seed-ordinary-heartbubble-v1.png","life/episode2/seed-ordinary-dotgrass-v1.png","life/episode2/farm-market-title-v1.png","life/episode2/seed-ordinary-bamboo-v1.png","life/episode2/seed-ordinary-pumpkin-v1.png","life/episode2/seed-ordinary-rice-v1.png","life/episode2/seed-ordinary-umbrella-v1.png","life/episode2/seed-ordinary-colorflower-v1.png","life/episode2/seed-ordinary-balloongrass-v1.png","assets/wear/community/directions/10106/se-v2.png","assets/wear/community/directions/10106/e-v2.png","assets/wear/community/directions/10106/ne-v1.png","assets/wear/community/directions/10106/n-v1.png","assets/wear/community/directions/10106/nw-v1.png","assets/wear/community/directions/10106/w-v3.png","assets/wear/community/directions/10106/sw-v2.png","assets/wear/community/directions/10115/se-v1.png","assets/wear/community/directions/10115/e-v1.png","assets/wear/community/directions/10115/ne-v1.png","assets/wear/community/directions/10115/n-v1.png","assets/wear/community/directions/10115/nw-v1.png","assets/wear/community/directions/10115/w-v1.png","assets/wear/community/directions/10115/sw-v1.png","assets/wear/community/directions/10353/se-v1.png","assets/wear/community/directions/10353/e-v1.png","assets/wear/community/directions/10353/ne-v1.png","assets/wear/community/directions/10353/n-v1.png","assets/wear/community/directions/10353/nw-v1.png","assets/wear/community/directions/10353/w-v1.png","assets/wear/community/directions/10353/sw-v1.png","life/episode2/seed-multi-potato-v1.png","life/episode2/seed-multi-pumpkin-v1.png","life/episode2/seed-multi-rice-v1.png","life/episode2/seed-multi-apple-v1.png","life/episode2/seed-multi-cotton-v1.png","life/episode2/seed-multi-strawberry-v1.png","life/episode2/seed-multi-heartbubble-v1.png","life/episode2/seed-multi-dotgrass-v1.png","assets/wear/community/directions/10116/se-v1.png","assets/wear/community/directions/10116/e-v1.png","assets/wear/community/directions/10116/ne-v1.png","assets/wear/community/directions/10116/n-v1.png","assets/wear/community/directions/10116/nw-v1.png","assets/wear/community/directions/10116/w-v1.png","assets/wear/community/directions/10116/sw-v1.png","assets/wear/community/directions/10121/se-v1.png","assets/wear/community/directions/10121/e-v1.png","assets/wear/community/directions/10121/ne-v1.png","assets/wear/community/directions/10121/n-v1.png","assets/wear/community/directions/10121/nw-v1.png","assets/wear/community/directions/10121/w-v1.png","assets/wear/community/directions/10121/sw-v1.png","assets/wear/community/directions/10118/se-v1.png","assets/wear/community/directions/10118/e-v1.png","assets/wear/community/directions/10118/ne-v1.png","assets/wear/community/directions/10118/n-v1.png","assets/wear/community/directions/10118/nw-v1.png","assets/wear/community/directions/10118/w-v1.png","assets/wear/community/directions/10118/sw-v1.png","assets/wear/community/directions/10117/se-v1.png","assets/wear/community/directions/10117/e-v1.png","assets/wear/community/directions/10117/ne-v1.png","assets/wear/community/directions/10117/n-v1.png","assets/wear/community/directions/10117/nw-v1.png","assets/wear/community/directions/10117/w-v1.png","assets/wear/community/directions/10117/sw-v1.png",'life/furniture.png','life/farm-plot.png','life/tools.png','life/farm-header.png','life/home-gift-frame.png','life/home-warehouse-frame.png','life/home-buttons.png','life/farm-drawer.png','life/farm-drawer-six-v1.png','life/episode2/farm-market-empty-v2.png','local-scene-decorations.js','local-scene-decorations.css','local-travel.js','local-travel-routes.js','local-travel.css','UI/travel/source/loading.jpg','UI/travel/restored/station-train-v1.png','UI/travel/restored/jellyfish-shuttle-rebuild-v1.png','UI/travel/restored/timedoor-shuttle-rebuild-v1.png','UI/travel/restored/box-rocket-v1.png','UI/travel/restored/ostrich-shuttle-v1.png','UI/travel/restored/cup-shuttle-v1.png','UI/travel/restored/steam-train-v2.png','UI/travel/restored/frog-bus-v1.png','map/npc/restored/treeM-stump-v2.png','map/npc/restored/paopao-v1.png','UI/companions/spirit-card-shell-v1.png','UI/companions/spirit-storage-v1.png','UI/companions/spirit-starter-v1.png','UI/companions/egg-wood-v1.png','UI/companions/egg-fire-v1.png','UI/companions/egg-water-v1.png','UI/companions/egg-thunder-v1.png','UI/garage/garage-restored-v2.png',"local-home-welcome.js","local-home-welcome.css","UI/home/welcome-v1.png","local-theater.js","local-handbook.js","local-handbook.css","UI/handbook/board-v2.png",'UI/handbook/farm-promo-v1.png','UI/handbook/lesson-guide-v1.png','UI/handbook/lesson-bag-v1.png','UI/handbook/lesson-hat-v1.png','UI/handbook/lesson-avatar-native.svg',"UI/handbook/entry-1_up.png","UI/handbook/entry-2_over.png","UI/handbook/entry-3_down.png","local-theater.css","life/theater-library.png","life/theater-book.png","life/theater-roles.png","life/theater-stages.png","UI/companions/tutorial/kunta-elder-v1.png","UI/companions/tutorial/guide-shell-v1.png","UI/companions/tutorial/guide-hatch-v1.png","UI/companions/tutorial/guide-bag-v1.png","UI/companions/tutorial/guide-battle-v1.png","UI/companions/tutorial/incubator-basket-v1.png","UI/garage/native-collection/repair-arm.png","UI/garage/native-collection/screen-workbench.png","UI/garage/native-collection/capsule-platform.png","UI/garage/native-collection/red-machine.png","UI/garage/native-collection/steering-emblem.png","UI/collection-native/draw-board-original.png","UI/collection-native/bee-hatcher.png","UI/collection-native/mood-bread-entry.png","UI/garage/native-reference/apple-car-v1.png","life/native-reference/22000034-stages-v1.png","life/native-reference/22000030-stages-v1.png","life/native-reference/22000031-stages-v1.png",'map/spirit/seedBaby.png','map/spirit/dropBaby.png','map/spirit/numbMonkey.png','map/spirit/thunderMice.png']),["/legacy/life/football-juggle/pitch-v1.png","/legacy/life/football-juggle/box-poses-v1.png","/legacy/life/football-juggle/stripe-ball-v1.png","/legacy/canvas/yinwei/assets/chapter-leaf-preview-v2.png","/legacy/canvas/yinwei/assets/chapter-reward-title-v2.png","/legacy/canvas/yinwei/assets/directory-blue-v2.png","/legacy/canvas/yinwei/assets/directory-gold-v2.png","/legacy/canvas/yinwei/assets/mission-check-v2.png","/legacy/canvas/yinwei/assets/mission-close-v2.png","/legacy/canvas/yinwei/assets/mission-lock-v2.png","/legacy/canvas/yinwei/assets/mission-logo-v2.png","/legacy/canvas/yinwei/assets/mission-pin-v2.png","/legacy/canvas/yinwei/assets/mission-practice-preview-v2.png","/legacy/canvas/yinwei/assets/mission-question-v2.png","/legacy/canvas/yinwei/assets/page-arrow-left-v2.png","/legacy/canvas/yinwei/assets/page-arrow-right-v2.png","/legacy/canvas/yinwei/assets/reward-badge-preview-v2.png","/legacy/canvas/yinwei/assets/reward-exp-v2.png","/legacy/canvas/yinwei/assets/reward-green-preview-v2.png","/legacy/canvas/yinwei/assets/reward-wood-preview-v2.png","/legacy/canvas/yinwei/assets/section-reward-title-v2.png","/legacy/canvas/yinwei/assets/tab-main-v2.png","/legacy/canvas/yinwei/assets/tab-story-v2.png","/legacy/canvas/yinwei/assets/task-card-v2.png","/legacy/canvas/yinwei/assets/task-pointer-v2.png","/legacy/life/profession-preview/stars-v1.png","/legacy/UI/garage/race-demo/track-v1.png","/legacy/UI/garage/race-demo/rival-car-v1.png","/legacy/UI/garage/race-demo/result-panel-v1.png","/legacy/UI/garage/race-demo/lightning-bubble-v1.png","/legacy/UI/garage/race-demo/countdown-disc-v1.png","/legacy/UI/spirit-learning/title-source-led-v1.png","/legacy/cinema/news-three-native-v1.png","/legacy/local-cinema.js","/legacy/local-cinema.css","/legacy/cinema/night-visit-v1/castle.png","/legacy/cinema/night-visit-v1/village.png","/legacy/cinema/night-visit-v1/milk-house.png","/legacy/cinema/night-visit-v1/window-close.png","/legacy/cinema/night-visit-v1/climb.png","/legacy/cinema/night-visit-v1/flip.png","/legacy/canvas/yinwei/assets/directory-blue-v3.png","/legacy/canvas/yinwei/assets/directory-gold-v3.png","/legacy/canvas/yinwei/assets/task-card-v3.png","/legacy/UI/garage/car-browser/detail-shell-v1.png","/legacy/UI/garage/car-browser/cars-shell-v1.png","/legacy/UI/garage/car-browser/growth-preview-1-source.png","/legacy/UI/garage/car-browser/growth-preview-2-source.png","/legacy/UI/garage/car-browser/growth-preview-3-source.png","/legacy/UI/garage/car-browser/growth-preview-4-source.png","/legacy/UI/garage/car-browser/growth-preview-5-source.png","/legacy/UI/spirit-learning/task-board-v2.png","/legacy/UI/garage/native-collection/equipment-tip-v1.png","/legacy/UI/scene-gifts/garage-gifts-board-v1.png","/legacy/UI/scene-gifts/farm-gifts-board-v1.png","/legacy/UI/scene-gifts/qualification-badge-native.png","/legacy/UI/scene-gifts/star-gift-today-v1.png","/legacy/UI/scene-gifts/star-gift-tomorrow-v1.png","/legacy/UI/scene-gifts/ordinary-gift-today-v2.png","/legacy/UI/scene-gifts/ordinary-gift-tomorrow-v2.png",'/legacy/life/reindeer-bed-v1.png','/map/restored/dream-world-native-v1.jpg','/map/restored/home-yard-flower-clean-v1.png','/legacy/life/yard-flower/hua_1.png','/map/restored/home-summer-starry-v1.png','/map/coffee2.jpg','/map/restored/farm-video-v3.png','/map/restored/spiritRoom-video-v3.png','/map/restored/tower1F-v2.png','/map/restored/ranch-oath-clean-v1.png','/map/restored/meditation-room-clean-v1.png','/map/restored/garage-v3.png','/map/flea/zones.json','/map/flea/atlas.png','/map/flea/zone_slots.json','/map/flea/stall_layout.json','/map/flea/stall_atlas.png','/map/fleaZone.jpg'])
+  }));
+  const artworkCache=new Map();
+  let active=null,lastError=null;
+  const abortError=()=>Object.assign(new Error('Loading cancelled'),{name:'AbortError'});
+  function element(tag,className,text) {
+    const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;
+  }
+  function run(options={}) {
+    if(active)return active.promise;
+    const host=typeof options.container==='string'?document.querySelector(options.container):options.container||document.body;
+    if(!host||!host.appendChild)return Promise.reject(new TypeError('BoxLoading requires a container element'));
+    let resolve,reject;
+    const state={promise:new Promise((yes,no)=>{resolve=yes;reject=no;}),disposed:false,attempt:0,loaded:0,total:0,controller:null,timers:new Set(),urls:new Set(),artURLs:new Map(),completed:new Set(),retrying:0,listeners:[],inert:new Map(),frame:0};
+    active=state;
+    const previousFocus=document.activeElement,oldPosition=host.style.position,oldBusy=host.getAttribute('aria-busy');
+    const minDuration=Number.isFinite(options.minDuration)?Math.max(0,options.minDuration):2600;
+    const media=root.matchMedia?root.matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+    const layer=element('div','box-loading'),stage=element('div','box-loading-stage');
+    const bar=element('div','box-loading-progress'),fill=element('div','box-loading-fill');
+    const status=element('div','box-loading-status','正在载入 0/0'),errorBox=element('div','box-loading-error');
+    const errorText=element('div','','加载暂时中断，请重试'),retry=element('button','box-loading-retry','重试');
+    const mouse=element('div','box-loading-mouse'),hammer=element('div','box-loading-hammer');
+    layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-label','正在载入');layer.tabIndex=-1;
+    bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','资源加载进度');bar.setAttribute('aria-valuemin','0');
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    errorBox.hidden=true;retry.type='button';mouse.setAttribute('aria-hidden','true');hammer.setAttribute('aria-hidden','true');mouse.hidden=true;hammer.hidden=true;
+    errorBox.append(errorText,retry);bar.appendChild(fill);stage.append(bar,status,errorBox,mouse,hammer);layer.appendChild(stage);
+    const bodyHost=host===document.body||host===document.documentElement;
+    if(bodyHost)layer.classList.add('box-loading-viewport');
+    else if(getComputedStyle(host).position==='static')host.style.position='relative';
+    host.setAttribute('aria-busy','true');host.appendChild(layer);
+    function lockChildren() {
+      for(const child of host.children)if(child!==layer&&!state.inert.has(child)){state.inert.set(child,{value:!!child.inert,attribute:child.getAttribute('inert')});child.inert=true;}
+    }
+    lockChildren();layer.focus({preventScroll:true});
+    function listen(el,type,handler,settings) {el.addEventListener(type,handler,settings);state.listeners.push(()=>el.removeEventListener(type,handler,settings));}
+    function later(fn,ms) {if(state.disposed)return 0;const id=setTimeout(()=>{state.timers.delete(id);if(!state.disposed)fn();},ms);state.timers.add(id);return id;}
+    function clearLater(id) {clearTimeout(id);state.timers.delete(id);}
+    function resize() {const rect=layer.getBoundingClientRect();stage.style.setProperty('--loading-scale',Math.min((rect.width||1024)/1024,(rect.height||630)/630));}
+    const resizeObserver=root.ResizeObserver?new ResizeObserver(resize):null;
+    if(resizeObserver)resizeObserver.observe(layer);else listen(root,'resize',resize);
+    const mutationObserver=root.MutationObserver?new MutationObserver(()=>{if(!host.isConnected){state.cancel();return;}lockChildren();}):null;
+    if(mutationObserver)mutationObserver.observe(document.documentElement,{childList:true,subtree:true});
+    resize();
+    let pointer={x:512,y:315,inside:false},rat={x:540,y:555,tx:540,ty:555,next:0,facing:1,motion:'idle',started:0,duration:0,rotation:0,lift:0},strikeTimer=0,stunTimer=0;
+    function mousePosition() {
+      mouse.style.left=rat.x+'px';mouse.style.top=(rat.y+rat.lift)+'px';
+      mouse.style.transform='translate(-50%,-50%) scaleX('+rat.facing+') rotate('+rat.rotation+'deg)';
+      mouse.dataset.motion=rat.motion;
+    }
+    function newMouseTarget(now,flee) {
+      const distance=Math.hypot(rat.x-pointer.x,rat.y-pointer.y);
+      const angle=flee&&distance>8?Math.atan2(rat.y-pointer.y,rat.x-pointer.x)+(Math.random()-.5)*.8:Math.random()*Math.PI*2;
+      const length=flee?230+Math.random()*100:70+Math.random()*120;
+      rat.tx=Math.max(34,Math.min(990,rat.x+Math.cos(angle)*length));rat.ty=Math.max(16,Math.min(586,rat.y+Math.sin(angle)*length));
+      rat.fromX=rat.x;rat.fromY=rat.y;rat.started=now;rat.duration=flee?260+Math.random()*100:360+Math.random()*160;
+      rat.next=now+rat.duration+(flee?140+Math.random()*100:180+Math.random()*200);rat.motion='dart';
+      if(Math.abs(rat.tx-rat.x)>1)rat.facing=rat.tx<rat.x?-1:1;
+    }
+    function tick(now) {
+      state.frame=0;if(state.disposed||media.matches||!mouse.dataset.ready)return;
+      const fleeing=pointer.inside&&Math.hypot(pointer.x-rat.x,pointer.y-rat.y)<135;
+      if(rat.motion==='stunned') {
+        const progress=Math.max(0,Math.min(1,(now-rat.started)/300));
+        rat.rotation=Math.sin(progress*Math.PI*3)*12*(1-progress);rat.lift=-Math.sin(progress*Math.PI)*6;
+      } else {
+        rat.rotation=rat.lift=0;
+        if(now>=rat.next)newMouseTarget(now,fleeing);
+        if(rat.motion==='dart') {
+          const progress=Math.max(0,Math.min(1,(now-rat.started)/rat.duration)),ease=1-Math.pow(1-progress,3);
+          rat.x=rat.fromX+(rat.tx-rat.fromX)*ease;rat.y=rat.fromY+(rat.ty-rat.fromY)*ease;
+          if(progress===1)rat.motion='idle';
+        }
+      }
+      mousePosition();state.frame=requestAnimationFrame(tick);
+    }
+    function motionPreference() {cancelAnimationFrame(state.frame);state.frame=0;if(!media.matches&&!state.disposed&&mouse.dataset.ready)state.frame=requestAnimationFrame(tick);}
+    if(media.addEventListener)listen(media,'change',motionPreference);
+    function point(event) {const r=stage.getBoundingClientRect();return {x:(event.clientX-r.left)*1024/(r.width||1024),y:(event.clientY-r.top)*630/(r.height||630),inside:true};}
+    function pointerMove(event) {
+      const next=point(event),difference=next.x-pointer.x;
+      if(pointer.inside&&Math.abs(difference)>3)hammer.style.setProperty('--hammer-facing',difference<0?-1:1);
+      pointer=next;const button=event.target.closest&&event.target.closest('button');
+      hammer.hidden=!!button||!hammer.dataset.ready;hammer.style.left=pointer.x+'px';hammer.style.top=pointer.y+'px';
+      if(rat.motion==='idle'&&Math.hypot(pointer.x-rat.x,pointer.y-rat.y)<135&&performance.now()>rat.next-100)newMouseTarget(performance.now(),true);
+    }
+    listen(stage,'pointermove',pointerMove);
+    listen(stage,'pointerleave',()=>{pointer.inside=false;hammer.hidden=true;});
+    listen(stage,'pointerdown',event=>{
+      if(event.button!==undefined&&event.button!==0)return;
+      if(event.target.closest&&event.target.closest('button'))return;
+      event.preventDefault();event.stopPropagation();pointerMove(event);
+      hammer.classList.remove('is-striking');void hammer.offsetWidth;hammer.classList.add('is-striking');
+      clearLater(strikeTimer);strikeTimer=later(()=>hammer.classList.remove('is-striking'),180);
+      if(!mouse.hidden&&Math.hypot(pointer.x-rat.x,pointer.y-rat.y)<42) {
+        clearLater(stunTimer);rat.motion='stunned';rat.started=performance.now();rat.rotation=rat.lift=0;
+        mouse.classList.add('is-stunned');mousePosition();
+        const spark=element('span','box-loading-spark');spark.setAttribute('aria-hidden','true');spark.style.left=rat.x+'px';spark.style.top=(rat.y-8)+'px';
+        spark.append(element('i','box-loading-impact'),element('i','box-loading-hit-dot'));
+        for(let i=0;i<7;i++){
+          const particle=element('i','box-loading-particle'+(i%2===0?' is-bubble':''));
+          particle.style.setProperty('--from-x',(10+Math.random()*12)+'px');particle.style.setProperty('--from-y',(-7+Math.random()*8)+'px');
+          particle.style.setProperty('--px',(23+i*4+Math.random()*14)+'px');particle.style.setProperty('--py',(7+i*4+Math.random()*11)+'px');
+          particle.style.setProperty('--size',(3+Math.random()*3)+'px');particle.style.setProperty('--duration',(330+Math.random()*80)+'ms');spark.appendChild(particle);
+        }
+        stage.appendChild(spark);later(()=>spark.remove(),420);
+        stunTimer=later(()=>{
+          mouse.classList.remove('is-stunned');rat.rotation=rat.lift=0;
+          if(media.matches){rat.motion='idle';rat.next=performance.now()+400;}
+          else newMouseTarget(performance.now(),true);
+          mousePosition();
+        },300);
+      }
+    });
+    listen(layer,'click',event=>event.stopPropagation());
+    listen(root,'keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();}},true);
+    listen(root,'pagehide',()=>{if(state.completion){cleanup();resolve(state.completion);}else state.cancel();});
+    mousePosition();motionPreference();
+    function cleanup() {
+      if(state.disposed)return;state.disposed=true;state.attempt++;state.controller?.abort();
+      cancelAnimationFrame(state.frame);state.frame=0;state.timers.forEach(clearTimeout);state.timers.clear();
+      resizeObserver?.disconnect();mutationObserver?.disconnect();state.listeners.splice(0).forEach(off=>off());
+      layer.remove();state.urls.forEach(url=>URL.revokeObjectURL(url));state.urls.clear();state.artURLs.clear();
+      state.inert.forEach((old,child)=>{child.inert=old.value;if(old.attribute===null)child.removeAttribute('inert');else child.setAttribute('inert',old.attribute);});
+      if(oldBusy===null)host.removeAttribute('aria-busy');else host.setAttribute('aria-busy',oldBusy);
+      if(host.style.position==='relative'&&oldPosition!=='relative')host.style.position=oldPosition;
+      if(previousFocus?.isConnected&&!previousFocus.inert)previousFocus.focus?.({preventScroll:true});
+      if(active===state)active=null;
+    }
+    state.cancel=()=>{if(state.disposed)return;const result={cancelled:true,loaded:state.loaded,total:state.total};cleanup();resolve(result);};
+    function updateProgress() {
+      status.textContent='正在载入 '+state.loaded+'/'+state.total+(state.retrying?'，网络较慢，正在重试':'');
+      bar.setAttribute('aria-valuemax',String(state.total));bar.setAttribute('aria-valuenow',String(state.loaded));
+      fill.style.transform='scaleX('+(state.total?state.loaded/state.total:0)+')';
+    }
+    function artwork(url,blob) {
+      let objectURL=state.artURLs.get(url);
+      if(!objectURL){objectURL=URL.createObjectURL(blob);state.artURLs.set(url,objectURL);state.urls.add(objectURL);}
+      if(url.endsWith('/UI/loading/background-v3.png'))stage.style.backgroundImage='url("'+objectURL+'")';
+      else if(url.endsWith('/UI/loading/reference-frame.png'))stage.style.setProperty('--loading-reference','url("'+objectURL+'")');
+      else if(url.endsWith('/UI/loading/mouse-v2.png')){mouse.style.backgroundImage='url("'+objectURL+'")';mouse.hidden=false;mouse.dataset.ready='true';rat.next=performance.now()+400;motionPreference();}
+      else if(url.endsWith('/UI/loading/hammer.png')){hammer.style.backgroundImage='url("'+objectURL+'")';hammer.dataset.ready='true';}
+    }
+    function decode(blob,signal) {
+      return new Promise((yes,no)=>{
+        const img=new Image(),url=URL.createObjectURL(blob);state.urls.add(url);let done=false;
+        const finish=error=>{if(done)return;done=true;img.onload=img.onerror=null;signal.removeEventListener('abort',abort);URL.revokeObjectURL(url);state.urls.delete(url);error?no(error):yes();};
+        const abort=()=>{finish(abortError());img.src='';};
+        signal.addEventListener('abort',abort,{once:true});
+        img.onload=()=>img.naturalWidth?finish():finish(Object.assign(new Error('Empty image'),{code:'RESOURCE_DECODE'}));
+        img.onerror=()=>finish(Object.assign(new Error('Image decoding failed'),{code:'RESOURCE_DECODE'}));
+        if(signal.aborted){abort();return;}img.src=url;
+      });
+    }
+    function wait(ms,signal) {
+      return new Promise((yes,no)=>{
+        if(signal.aborted){no(abortError());return;}
+        let timer;
+        const abort=()=>{clearLater(timer);signal.removeEventListener('abort',abort);no(abortError());};
+        signal.addEventListener('abort',abort,{once:true});
+        timer=later(()=>{signal.removeEventListener('abort',abort);yes();},ms);
+      });
+    }
+    async function loadResource(url,signal,number) {
+      if(signal.aborted)throw abortError();
+      const isArt=ART.some(p=>new URL(p,document.baseURI).href===url);
+      if(isArt&&artworkCache.has(url)){artwork(url,artworkCache.get(url));return;}
+      const controller=new AbortController(),abort=()=>controller.abort();
+      signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort();
+      let timeout,timedOut=false;
+      const expired=()=>{timedOut=true;controller.abort();};
+      // Slow transfers may take minutes while making progress. A stalled
+      // connection still times out, and the absolute limit bounds each request.
+      function progress(){clearLater(timeout);timeout=later(expired,60000);}
+      const maximum=later(expired,300000);progress();
+      try {
+        const response=await fetch(url,{signal:controller.signal,credentials:'same-origin',mode:'same-origin',cache:number>1?'reload':'default'});
+        progress();
+        if(response.status===401||response.status===403)throw Object.assign(new Error('Authentication expired during loading'),{code:'AUTH_REQUIRED',status:response.status});
+        if(response.redirected&&new URL(response.url||url,document.baseURI).pathname.endsWith('/login.html')&&!new URL(url).pathname.endsWith('/login.html'))throw Object.assign(new Error('Authentication expired during loading'),{code:'AUTH_REQUIRED'});
+        if(!response.ok)throw Object.assign(new Error('Resource HTTP '+response.status),{code:'HTTP_ERROR',status:response.status,retryAfter:response.headers?.get('Retry-After')});
+        const path=new URL(url).pathname,isImage=/\.(png|jpe?g|webp|svg|gif|avif)$/i.test(path);
+        let blob;
+        if(typeof response.body?.getReader==='function'){
+          const reader=response.body.getReader(),chunks=[];
+          try{
+            for(;;){const chunk=await reader.read();if(controller.signal.aborted)throw abortError();if(chunk.done)break;chunks.push(chunk.value);progress();}
+          }finally{reader.releaseLock?.();}
+          blob=new Blob(chunks,{type:response.headers?.get('Content-Type')||''});
+        }else blob=await response.blob();
+        if(controller.signal.aborted)throw abortError();progress();
+        if(!blob.size)throw Object.assign(new Error('Empty resource'),{code:'INVALID_RESOURCE'});
+        if(!/\.html?$/i.test(path)&&/text\/html/i.test(blob.type))throw Object.assign(new Error('Unexpected HTML resource'),{code:'INVALID_RESOURCE'});
+        if(isImage)await decode(blob,controller.signal);
+        else if(/\.json$/i.test(path)){
+          try{JSON.parse(await blob.text());}catch(error){throw Object.assign(error,{code:'INVALID_RESOURCE'});}
+        }
+        if(controller.signal.aborted)throw abortError();
+        if(isArt){artworkCache.set(url,blob);artwork(url,blob);}
+      }catch(error){
+        if(signal.aborted)throw abortError();
+        if(timedOut)throw Object.assign(new Error('Resource transfer stalled'),{code:'RESOURCE_TIMEOUT'});
+        throw error;
+      }finally{clearLater(timeout);clearLater(maximum);signal.removeEventListener('abort',abort);controller.abort();}
+    }
+    async function loadWithRetry(url,signal,token) {
+      for(let number=1;number<=3;number++){
+        try{await loadResource(url,signal,number);return;}
+        catch(error){
+          if(signal.aborted||state.disposed||token!==state.attempt)throw abortError();
+          error.resource=new URL(url).pathname;error.attempts=number;
+          const transient=error.name==='TypeError'||['RESOURCE_TIMEOUT','RESOURCE_DECODE','INVALID_RESOURCE'].includes(error.code)||error.code==='HTTP_ERROR'&&(error.status>=500||[408,429].includes(error.status));
+          if(!transient||number===3)throw error;
+          let delay=700*number;
+          if(error.status===429&&error.retryAfter){
+            const seconds=Number(error.retryAfter),parsed=Date.parse(error.retryAfter);
+            const requested=Number.isFinite(seconds)?seconds*1000:Number.isFinite(parsed)?parsed-Date.now():0;
+            delay=Math.max(delay,Math.min(60000,Math.max(0,requested)));
+          }
+          state.retrying++;updateProgress();
+          try{await wait(delay,signal);}finally{if(!state.disposed&&token===state.attempt){state.retrying--;updateProgress();}}
+        }
+      }
+    }
+    async function attempt() {
+      if(state.disposed)return;
+      state.controller?.abort();const controller=new AbortController();state.controller=controller;
+      const token=++state.attempt,started=performance.now();state.loaded=state.completed.size;state.retrying=0;lastError=null;errorBox.hidden=true;bar.hidden=false;status.hidden=false;retry.disabled=true;
+      try {
+        const supplied=options.assets===undefined?[]:options.assets;
+        if(!Array.isArray(supplied))throw new TypeError('assets must be an array');
+        const resources=[...new Set([...ART,...supplied].map(value=>{
+          const url=new URL(typeof value==='string'?value:value.src,document.baseURI);
+          if(url.origin!==location.origin||!/^https?:$/.test(url.protocol))throw new Error('Only local same-origin assets are supported');
+          return url.href;
+        }))];
+        state.total=resources.length;fill.style.transition='none';updateProgress();void fill.offsetWidth;fill.style.transition='';
+        let cursor=0;
+        await Promise.all(Array.from({length:Math.min(4,resources.length)},async()=>{
+          while(cursor<resources.length&&!controller.signal.aborted){
+            const url=resources[cursor++];if(state.completed.has(url))continue;
+            await loadWithRetry(url,controller.signal,token);
+            if(state.disposed||token!==state.attempt||controller.signal.aborted)return;
+            state.completed.add(url);state.loaded=state.completed.size;updateProgress();
+          }
+        }));
+        if(state.disposed||token!==state.attempt||controller.signal.aborted)return;
+        // Keep the cover until authenticated state and the first scene are ready.
+        // A failed preparation uses the same retry button as a failed resource.
+        if(typeof options.prepare==='function'){
+          status.textContent='资源已载入 '+state.loaded+'/'+state.total+'，正在进入世界';
+          await options.prepare({signal:controller.signal});
+          if(state.disposed||token!==state.attempt||controller.signal.aborted)return;
+        }
+        // The number above always reflects loaded resources. Only the bar's
+        // visual interpolation and minimum display time are deliberately eased.
+        const remaining=Math.max(0,minDuration-(performance.now()-started),media.matches?0:340);
+        later(()=>{
+          if(token!==state.attempt)return;
+          const result={cancelled:false,loaded:state.loaded,total:state.total};
+          function fade(){if(state.disposed||token!==state.attempt)return;layer.classList.add('is-leaving');later(()=>{if(token!==state.attempt)return;cleanup();resolve(result);},media.matches?0:220);}
+          if(typeof options.onComplete==='function'){
+            // Navigation callbacks run under the opaque cover, avoiding a flash
+            // of the previous form. pagehide cleans up immediately; non-navigation
+            // callbacks fall back to normal fade after a short navigation grace.
+            state.completion=result;
+            try{options.onComplete(result);}catch(error){cleanup();reject(error);return;}
+            later(fade,400);
+          }else fade();
+        },remaining);
+      } catch(error) {
+        if(state.disposed||token!==state.attempt)return;
+        controller.abort();state.retrying=0;updateProgress();errorBox.hidden=false;retry.disabled=false;
+        const expired=error.code==='AUTH_REQUIRED';
+        layer.setAttribute('aria-label',expired?'登录状态已失效':'加载暂时中断，请重试');
+        errorText.textContent=expired?'登录状态已失效，请重新登录':error.code==='HTTP_ERROR'&&error.status===404?'部分资源暂时不可用，请稍后重试':'网络连接不稳定，请重试，已加载内容会保留';
+        retry.textContent=expired?'重新登录':'重试';
+        lastError=Object.freeze({code:error.code||error.name||'LOAD_ERROR',status:error.status||null,resource:error.resource||null,attempts:error.attempts||1,loaded:state.loaded,total:state.total});
+        root.console?.warn?.('[BoxLoading] load failed',lastError);
+        // Keep successfully loaded resources within this run, including when
+        // preparation fails. Other runs never reuse authenticated page results.
+        retry.focus({preventScroll:true});
+      }
+    }
+    listen(retry,'click',event=>{
+      event.preventDefault();event.stopPropagation();
+      if(lastError?.code==='AUTH_REQUIRED'){if(!root.BoxMobile?.navigate('/legacy/login.html'))root.top.location.href='/legacy/login.html';return;}
+      retry.textContent='重试';layer.setAttribute('aria-label','正在载入');attempt();
+    });
+    attempt();return state.promise;
+  }
+  root.BoxLoading={run,assetGroups,cancel(){active?.cancel();},get active(){return !!active;},get lastError(){return lastError;}};
+})(globalThis);

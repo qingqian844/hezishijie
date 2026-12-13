@@ -1,0 +1,41 @@
+{
+  "generator": "builtin image_gen",
+  "assets": [
+    {
+      "key": "dream-panel",
+      "path": "UI/dream/panel-v1.png",
+      "prompt": "Create one clean transparent PNG game UI frame for a Chinese 2009 old Flash cartoon Box World game. Reference image is ONLY a style/composition reference: recreate the orange horizontal wooden planks panel surrounded by chunky winding dark green leafy vines in its center. EXCLUDE the browser, game background, character, Youku watermark, all text, symbols, buttons and input caret. The result is a single empty illustrated frame on transparency, ratio 1024:850. Warm yellow orange wooden panel, hand inked brown outlines, thick green vines running both sides, pale cream green blank rounded title plaque centered at the very top, blank pale yellow cream rounded instruction strip below title, one large pale yellow rounded textarea well at center, empty wooden footer below textarea. Original slightly irregular hand drawn Flash 2D shapes, clean solid fills and few simple highlights, no photorealism. Layout normalized to canvas 442x367: blank title plaque x96 y0 width240 height65; instruction strip x29 y81 width366 height36; text well x29 y125 width366 height111; rest of footer blank wood from y240 to y350, vines mostly at x4 and x419. Do not generate any lettering, X, numbers or action buttons; the website overlays those. Keep all art inside canvas with comfortable transparent outer margin. Edges crisp suitable for game UI, closely match the source vine/wood styling.",
+      "reference": "outputs/youku-reference/full/0126-r2.jpg",
+      "raw": "generated-images/exec-7d0b6823-97f4-4101-b501-c52506394c97.png",
+      "rawSize": [
+        1378,
+        1142
+      ],
+      "final": "UI/dream/panel-v1.png",
+      "finalSize": [
+        1024,
+        850
+      ],
+      "sha256": "2451f57a6933fc7af86f7d31ba277ffd817a44816ea1b808c86a4bb344f943ce",
+      "transform": "Mechanical whole-canvas resize to frontend dimensions, original alpha preserved; no painting or compositing."
+    },
+    {
+      "key": "mining-board",
+      "path": "life/mining-bank-frame.png",
+      "prompt": "Generate a transparent PNG empty game UI board for the old Chinese Flash cartoon game Box World, matching ONLY the cracked dark brown gray stone ore recycling panel in the reference screenshot. Exclude surrounding browser, scene, characters, gems, Youku watermark, lettering, numbers, button labels, close icon, coins and all other elements. Single illustrated irregular carved stone slate with thick dark outlines and stone engraving curls, hand drawn old Flash 2D art. Exact overall ratio 900:500. Upper and lower horizontal sections divided by thick irregular jagged horizontal crack around y250. Empty header band upper section y0..45 and lower section y265..305 for DOM Chinese titles. On left of each half keep a broad neutral dark brown gray flat stone region spanning x55..653 where HTML places its own 6x2 square recess grid; DO NOT draw individual grid holes because HTML overlays them. Top right has empty black large rounded recessed preview well x694 y45 width148 height130 and empty small black rounded nameplate x694 y181 width148 height33. Bottom right keep enough undecorated stone space at x693 y319 width151 height118 for two HTML action buttons, and one small black empty well x739 y453 width106 height28. Slate contours slightly irregular but complete, corners black cracks, modest stone texture, engraved wavy curls on title bands, no modern UI gloss. Transparent exterior. No texts, gems, icons or buttons anywhere.",
+      "reference": "outputs/youku-reference/full/1778-r24.jpg",
+      "raw": "generated-images/exec-2c6ba56c-c655-49e0-952e-87f22419f43d.png",
+      "rawSize": [
+        1681,
+        936
+      ],
+      "final": "life/mining-bank-frame.png",
+      "finalSize": [
+        900,
+        500
+      ],
+      "sha256": "0b7f35206e912243c30d8981bda895b8a3f2eae114a8363d1c087a91d16fdf48",
+      "transform": "Mechanical whole-canvas resize to frontend dimensions, original alpha preserved; no painting or compositing."
+    }
+  ]
+}

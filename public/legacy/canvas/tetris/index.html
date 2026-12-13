@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><script src="/legacy/local-api.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; form-action 'none'">
+<title>俄罗斯方块 · 盒子世界</title><link rel="stylesheet" href="tetris.css"><link rel="stylesheet" href="../native-minigame-ui.css">
+<link rel="preload" as="image" href="../../UI/native/minigame/result-panel.svg">
+<link rel="preload" as="image" href="../../UI/native/minigame/again-up.png"><link rel="preload" as="image" href="../../UI/native/minigame/again-over.png"><link rel="preload" as="image" href="../../UI/native/minigame/again-down.png">
+<link rel="preload" as="image" href="../../UI/native/minigame/exit-up.png"><link rel="preload" as="image" href="../../UI/native/minigame/exit-over.png"><link rel="preload" as="image" href="../../UI/native/minigame/exit-down.png">
+<script src="/legacy/local-audio.js"></script><script src="../local-coin.js"></script>
+</head><body>
+<main id="stage">
+  <h1>俄罗斯方块</h1><span class="ribbon">七彩方块，欢乐消行！</span>
+  <section class="paper stats" aria-label="本局成绩">
+    <h2>挑战记录</h2><dl><div><dt>得分</dt><dd id="score">0</dd></div><div><dt>消行</dt><dd id="lines">0</dd></div><div><dt>等级</dt><dd id="level">1</dd></div><div><dt>最高分</dt><dd id="best">0</dd></div></dl>
+    <div class="coin-box"><img src="coin.svg" alt=""><span>盒币 <b id="coin">3000</b></span></div>
+    <p class="reward">每消 1 行，奖励 2 盒币<br>本局结束时结算</p>
+  </section>
+  <section class="board-frame" aria-label="10列20行游戏区"><canvas id="board" width="240" height="480" tabindex="0" aria-label="俄罗斯方块：方向键移动，向上旋转，空格落下"></canvas>
+    <div id="overlay"><h2 id="overlayTitle">准备好了吗？</h2><p id="overlayText">铺满一整行就能消除<br>别让方块堆到顶部哦！</p><button id="start">开始游戏</button><span id="settlement" role="status"></span></div>
+  </section>
+  <section class="paper help" aria-label="下一块与操作">
+    <h2>下一块</h2><canvas id="next" width="190" height="60" aria-label="下一块预览"></canvas><div id="nextMore" aria-label="后续方块预览"></div>
+    <p class="keys">← → 移动　↑ / X 旋转<br>↓ 软降　空格 快速落下<br>Z 反向旋转　P 暂停</p>
+    <div class="touch-controls"><button data-action="rotate" aria-label="顺时针旋转">↻</button><button data-action="left" aria-label="向左">←</button><button data-action="down" aria-label="向下">↓</button><button data-action="right" aria-label="向右">→</button><button data-action="drop" class="wide">快速落下</button></div>
+  </section>
+  <nav class="actions"><button id="pause">暂停</button><button id="restart">重新开始</button><button id="sound">声音：开</button><button id="quit">退出游戏</button></nav>
+  <div id="clearNotice" aria-live="polite"></div>
+</main><script src="../native-minigame-ui.js"></script><script src="engine.js"></script><script src="tetris.js"></script>
+</body></html>

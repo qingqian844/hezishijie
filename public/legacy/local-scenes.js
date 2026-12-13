@@ -1,0 +1,393 @@
+
+(function () {
+  'use strict';
+  const SCENES = {"1":{"id":"1","name":"中央车站","ops":[{"op":"sign","id":"stationMaster","type":0,"label":""},{"op":"sceneName","id":"stationMaster","text":"烦不怕"},{"op":"bubble","id":"stationMaster"},{"op":"sign","id":"secretWay","type":1,"label":""},{"op":"sign","id":"wall-1-1","type":0,"label":""},{"op":"sign","id":"wall-1-2","type":0,"label":""},{"op":"sign","id":"npc-fireworks","type":0,"label":""},{"op":"sceneName","id":"npc-fireworks","text":"路过的小盒子"},{"op":"sign","id":"free-gift","type":0,"label":""},{"op":"bubble","id":"npc-fireworks"}],"doors":{"secretWay":"midao"},"dialogues":[{"name":"烦不怕","portrait":"/legacy/map/npc/fanbupa.svg","text":"你好，欢迎来到盒子世界。左下角的地图，带你去更多地方！","buttons":[]},{"name":"路过的小盒子","portrait":"/legacy/map/npc/fireworksDirector.png","text":"新春广场开始举办烟火大会啦！快跟我去瞧瞧吧！","buttons":["去看看","我知道了"]}]},"2":{"id":"2","name":"BOX乐园","ops":[{"op":"sign","id":"gamehall","type":1,"label":"游戏大棚"},{"op":"sign","id":"boxO","type":1,"label":"巴拉布城西"},{"op":"sign","id":"dreamFactory","type":0,"label":"白日梦工厂"},{"op":"sign","id":"snowMount","type":1,"label":"冰淇淋雪山"},{"op":"sign","id":"raceTrack","type":1,"label":"赛车场"},{"op":"sign","id":"npc-boboleft","type":0,"label":"BOBO左"},{"op":"sceneName","id":"npc-boboleft","text":"BOBO左"},{"op":"bubble","id":"npc-boboleft"}],"doors":{"gamehall":"gamehall","boxO":"3","snowMount":"snowMount","raceTrack":"raceTrack"},"dialogues":[{"name":"BOBO左","portrait":"/legacy/map/npc/boboleft.png","text":"BOX乐园充满着快乐，游戏大棚里有很多好玩的，最近迷上了推箱子，太考验人了。","buttons":[]}]},"3":{"id":"3","name":"巴拉布城西","ops":[{"op":"sign","id":"westleft","type":1,"label":"BOX乐园"},{"op":"sign","id":"baozipu","type":1,"label":"包子铺"},{"op":"sign","id":"cafe","type":1,"label":"咖啡馆"},{"op":"sign","id":"boxMall","type":1,"label":"盒子商城"},{"op":"sign","id":"westright","type":1,"label":"巴拉布城东"},{"op":"sign","id":"westSide","type":1,"label":"DIY创意工厂"},{"op":"sign","id":"lu88West","type":0,"label":""},{"op":"bubble","id":"lu88West"},{"op":"sceneName","id":"lu88West","text":"路易88"}],"doors":{"westleft":"2","baozipu":"baozipu","cafe":"coffee","westright":"4","boxMall":"mall","westSide":"factory"},"dialogues":[{"name":"路易88","portrait":"/legacy/map/npc/collection/lu88-221.png","text":"嘿嘿，路过路过——这一箱子家当跟着我走遍巴拉布。今天我在城西摆一天，明儿说不定就下海滩了。要淘货要出手，趁今天。","buttons":[]}]},"4":{"id":"4","name":"巴拉布城东","ops":[{"op":"sign","id":"eastleft","type":1,"label":"巴拉布城西"},{"op":"sign","id":"eastdown","type":1,"label":"妞妞小庄"},{"op":"sign","id":"book","type":1,"label":"盒子书屋"},{"op":"sign","id":"townHall","type":1,"label":"议事厅"},{"op":"sign","id":"eastFun","type":0,"label":"玩乐汇"},{"op":"sign","id":"postOffice","type":1,"label":"邮局"},{"op":"sign","id":"quay","type":1,"label":"巴拉布城码头"},{"op":"sign","id":"bank","type":1,"label":"银行"},{"op":"sign","id":"square","type":1,"label":"盒子广场"},{"op":"sign","id":"npc-sesame","type":0,"label":""},{"op":"bubble","id":"npc-sesame"}],"doors":{"eastleft":"3","eastdown":"5","book":"book","townHall":"townHall","postOffice":"mail","quay":"matou","bank":"bank","square":"square"},"dialogues":[{"name":"坏芝麻","portrait":"/legacy/map/npc/badSesame.png","text":"稍等，路过的小盒子，中秋团圆日，不来一块月饼吗？","buttons":["买一块吧","跟他聊聊"]},{"name":"坏芝麻","portrait":"/legacy/map/npc/badSesame.png","text":"用点小花招，那些小家伙就傻傻跟来了...","buttons":["中秋节你不回家吗？","你怎么黑不溜秋的？"]},{"name":"坏芝麻","portrait":"/legacy/map/npc/badSesame.png","text":"我没有家，但我不会因此不开心，因为这些小家伙也回不了家了...","buttons":["（感觉这月饼坏的很，溜了）"]},{"name":"坏芝麻","portrait":"/legacy/map/npc/badSesame_sad.png","text":"你！也要像其他家伙一样，嘲笑我的长相吗？","buttons":["抱歉抱歉"]}]},"5":{"id":"5","name":"妞妞小庄","ops":[{"op":"sign","id":"niuLeft","type":1,"label":"吐哈拉沙漠"},{"op":"sign","id":"kela","type":0,"label":""},{"op":"sceneName","id":"kela","text":"克拉妈妈"},{"op":"sign","id":"nongshe","type":1,"label":"农舍"},{"op":"sign","id":"ranch","type":1,"label":"牧场"},{"op":"sign","id":"flea","type":1,"label":"跳蚤市场"},{"op":"sign","id":"niuRight","type":1,"label":"巴拉布城东"},{"op":"bubble","id":"kela"},{"op":"sign","id":"gaga","type":0,"label":""},{"op":"bubble","id":"gaga"},{"op":"sceneName","id":"gaga","text":"嘎嘎"}],"doors":{"niuLeft":"6","nongshe":"nongshe","ranch":"ranch","flea":"shichang","niuRight":"4"},"dialogues":[{"name":"克拉妈妈","portrait":"/legacy/map/npc/kela.png","text":"你好，我是克拉妈妈。农舍食神奶奶正忙着包饺子呢，记得多去帮帮她。","buttons":[]},{"name":"嘎嘎","portrait":"/legacy/map/npc/gaga.png","text":"嘻嘻，我是嘎嘎。这条石板路往上走是牧场，往右就是跳蚤市场，今天那边有免费礼物领哦。","buttons":[]}]},"6":{"id":"6","name":"吐哈拉沙漠","ops":[{"op":"sign","id":"tuhalaLeft","type":1,"label":"干巴巴湿地"},{"op":"sign","id":"volcano","type":1,"label":"火焰山"},{"op":"sign","id":"mineField","type":1,"label":"雷区"},{"op":"sign","id":"pyramid","type":1,"label":"金字塔"},{"op":"sign","id":"oasis","type":1,"label":"绿洲"},{"op":"sign","id":"termitarium","type":1,"label":"白蚁窝"},{"op":"sign","id":"tuhalaRight","type":1,"label":"妞妞小庄"},{"op":"sign","id":"getGuardCap","type":0,"label":"领取绿色小卫士"}],"doors":{"tuhalaLeft":"7","volcano":"volcano","mineField":"boomzone","pyramid":"pyramid","oasis":"oasis","termitarium":"termitarium","tuhalaRight":"5"},"dialogues":[]},"7":{"id":"7","name":"干巴巴湿地","ops":[{"op":"sign","id":"marshO","type":1,"label":"吐哈拉沙漠"},{"op":"sign","id":"treeHouse","type":1,"label":"魔法树屋"},{"op":"sign","id":"moodnote","type":0,"label":"心情面包机"},{"op":"sign","id":"soccer","type":3,"label":"多人足球"},{"op":"sign","id":"rainmaking","type":3,"label":"人工降雨"},{"op":"sign","id":"frogJump","type":0,"label":""},{"op":"sceneName","id":"frogJump","text":"阿瓜"},{"op":"sign","id":"frogJump2","type":3,"label":""},{"op":"bubble","id":"frogJump"},{"op":"sign","id":"mirrorWetlandIn","type":1,"label":"进入反转湿地"}],"doors":{"marshO":"6","treeHouse":"treeHouse","mirrorWetlandIn":"mirrorWetland"},"dialogues":[{"name":"阿瓜","portrait":"/legacy/map/npc/agua.svg","text":"我是运动健将，跳绳、足球，都难不倒我。不信咱可以比试比试。","buttons":["蛤蟆跳绳"]}],"mirrorPortal":{"id":"mirrorWetlandIn","target":"mirrorWetland","rect":[540,218,80,122],"foot":[580,345],"arrival":[537,465]}},"8":{"id":"8","name":"马里亚纳","ops":[{"op":"sign","id":"ballRoom","type":1,"label":"歌舞城"},{"op":"sign","id":"inn","type":1,"label":"潜水客栈"},{"op":"sign","id":"colaShip","type":1,"label":"可乐飞船"},{"op":"sign","id":"ditch","type":1,"label":"土鱼沟"}],"doors":{"ballRoom":"ballRoom","inn":"inn","colaShip":"colaShip","ditch":"ditch"},"dialogues":[]},"9":{"id":"9","name":"昆塔山洞","ops":[{"op":"sign","id":"jinnang","type":0,"label":""},{"op":"bubble","id":"jinnang"},{"op":"sceneName","id":"jinnang","text":"锦囊"}],"doors":{},"dialogues":[{"name":"锦囊","portrait":"/legacy/map/npc/jinnang.png","text":"昆塔山洞热得很，我这一身紫皮都是被烤出来的。中间那道岩浆缝别硬跳，绕左边那块平石走，稳当。","buttons":[]}]},"10":{"id":"10","name":"梦乡","ops":[{"op":"sign","id":"planet","type":1,"label":"花生星球"},{"op":"sign","id":"spaceStation","type":1,"label":"太空站"},{"op":"sign","id":"blackHole","type":1,"label":"黑洞"},{"op":"sign","id":"hulu","type":0,"label":"呼噜大侠"},{"op":"sceneName","id":"hulu","text":"呼噜大侠"}],"doors":{"planet":"peanutplanet","spaceStation":"spaceStation","blackHole":"blackHole"},"dialogues":[{"name":"呼噜大侠","portrait":"/legacy/map/npc/hulu.svg","text":"呼噜~我梦见左边的星星里，有一颗大花生！","buttons":[]}]},"midao":{"id":"midao","name":"密道","ops":[{"op":"sign","id":"sWayO","type":1,"label":"中央车站"},{"op":"sign","id":"towerHall","type":1,"label":"使命之塔选层大厅"},{"op":"sign","id":"ironGuard","type":0,"label":""},{"op":"bubble","id":"ironGuard"},{"op":"sceneName","id":"ironGuard","text":"铁甲守卫"}],"doors":{"sWayO":"1","towerHall":"towerHall"},"dialogues":[{"name":"铁甲守卫","portrait":"/legacy/map/npc/ironGuard.png","text":"这条密道是去使命之塔的近路。墙上那些柜子别乱翻，我站在这儿守着就是为这个。","buttons":[]}]},"towerHall":{"id":"towerHall","name":"使命之塔选层大厅","ops":[{"op":"sign","id":"towerHallO","type":1,"label":"密道"},{"op":"sign","id":"wall-towerHall-1","type":0,"label":""},{"op":"sign","id":"tower1F","type":0,"label":"使命之塔一层"},{"op":"sign","id":"meditationRoom","type":1,"label":"隐卫道场"}],"doors":{"towerHallO":"midao","tower1F":"tower1F","meditationRoom":"meditationRoom"},"dialogues":[]},"meditationRoom":{"id":"meditationRoom","name":"隐卫道场","ops":[{"op":"sign","id":"meditationRoomData","type":0,"label":""},{"op":"sign","id":"wall-meditationRoom-1","type":0,"label":""},{"op":"sign","id":"meditationRoomO","type":1,"label":"使命之塔"}],"doors":{"meditationRoomO":"towerHall"},"dialogues":[]},"tower1F":{"id":"tower1F","name":"使命之塔一层","ops":[{"op":"sign","id":"wall-tower1F-1","type":0,"label":""},{"op":"sign","id":"tower1FO","type":1,"label":"返回选层大厅"},{"op":"sign","id":"towerBoss1","type":0,"label":""},{"op":"sign","id":"trainer","type":0,"label":""},{"op":"sceneName","id":"trainer","text":"小强训练师"},{"op":"sign","id":"treeM1","type":0,"label":""},{"op":"sign","id":"treeM2","type":0,"label":""},{"op":"sign","id":"treeM3","type":0,"label":""},{"op":"sign","id":"treeM4","type":0,"label":""}],"doors":{"tower1FO":"towerHall"},"dialogues":[{"name":"护目战神","portrait":"/legacy/map/npc/humu.png","text":"从吐哈拉打败风沙怪后，我就来到了使命之塔，这里似乎也不太用得上这护目镜了。","buttons":[]},{"name":"小强训练师","portrait":"/legacy/map/npc/trainer.png","text":"想打败这层的怪物和守塔者吗？从我这购买这尚方宝剑，就可以轻松击败它们，更上一层楼，不要888，只要998，嘿嘿~","buttons":[]},{"name":"小树怪","portrait":"/legacy/map/npc/restored/treeM-stump-v2.png","text":"咕嘻嘻嘻嘻嘻嘻嘻~~~","buttons":[]}]},"gamehall":{"id":"gamehall","name":"游戏大棚","ops":[{"op":"sign","id":"tetris","type":2,"label":"俄罗斯方块"},{"op":"sign","id":"niannian","type":0,"label":"年年"},{"op":"sign","id":"tetris2","type":2,"label":"俄罗斯方块"},{"op":"sign","id":"sokoban","type":3,"label":"推箱子"},{"op":"bubble","id":"niannian"},{"op":"sceneName","id":"niannian","text":"年年"},{"op":"sign","id":"gamehallO","type":1,"label":"BOX乐园"},{"op":"sign","id":"pinball","type":3,"label":"弹珠机"}],"doors":{"gamehallO":"2"},"dialogues":[{"name":"年年和阿岁","portrait":"/legacy/map/npc/niannian_2.png","text":"阿岁：俄罗斯方块很难哟，很少有人能赢阿岁呢～<br>年年：别老是这么多嘴阿岁，玩的开心才更重要哦。","buttons":[]}]},"raceTrack":{"id":"raceTrack","name":"赛车场","ops":[{"op":"sign","id":"raceTrackO","type":1,"label":"BOX乐园"},{"op":"sign","id":"drivingTest","type":0,"label":"考取驾照"},{"op":"sign","id":"parkCar","type":3,"label":"倒车游戏"}],"doors":{"raceTrackO":"2"},"dialogues":[]},"snowMount":{"id":"snowMount","name":"冰淇淋雪山","ops":[{"op":"sign","id":"snowMountO","type":1,"label":"BOX乐园"},{"op":"sign","id":"digTreasure","type":3,"label":"雪山挖宝"},{"op":"sign","id":"snowMan","type":0,"label":""},{"op":"bubble","id":"snowMan"},{"op":"sceneName","id":"snowMan","text":"白毛雪人"}],"doors":{"snowMountO":"2"},"dialogues":[{"name":"白毛雪人","portrait":"/legacy/map/npc/snowMan.png","text":"我是白毛雪人，就住在这座冰淇淋山上。那把小铲子不是摆设，去挖宝试试，小心别挖到地雷。","buttons":[]}]},"baozipu":{"id":"baozipu","name":"包子铺","ops":[{"op":"sign","id":"baoyilong","type":0,"label":"包一笼"},{"op":"sign","id":"baozi2","type":3,"label":"接包子"},{"op":"sign","id":"baozipuOut","type":1,"label":"巴拉布城西"},{"op":"bubble","id":"baoyilong"},{"op":"sceneName","id":"baoyilong","text":"包一笼"}],"doors":{"baozipuOut":"3"},"dialogues":[{"name":"包一笼","portrait":"/legacy/map/npc/baoyilong.png","text":"最近，生意太好，快忙不过来了。快帮我接包子吧！","buttons":["接包子(怀旧版)","领取包子帽"]}]},"coffee":{"id":"coffee","name":"咖啡馆","ops":[{"op":"sign","id":"cafeOut","type":1,"label":"巴拉布城西"},{"op":"sign","id":"cafe2","type":1,"label":"咖啡馆2楼"},{"op":"sign","id":"g24point","type":3,"label":"24点"}],"doors":{"cafeOut":"3","cafe2":"coffee2"},"dialogues":[]},"coffee2":{"id":"coffee2","name":"咖啡馆2楼","ops":[{"op":"sign","id":"cafe2Out","type":1,"label":"咖啡馆"},{"op":"sign","id":"drawAndGuess","type":3,"label":"一人画大家猜"},{"op":"sign","id":"peng","type":3,"label":"快餐碰碰碰"},{"op":"sign","id":"wall-coffee2-1","type":0,"label":""},{"op":"sign","id":"cafe2-handrail","type":1,"label":""},{"op":"sign","id":"cafe2-topic","type":1,"label":""},{"op":"sign","id":"cafe2-cabinet","type":1,"label":""},{"op":"sign","id":"secretRoom","type":0,"label":"密室"}],"doors":{"cafe2Out":"coffee"},"dialogues":[]},"mall":{"id":"mall","name":"盒子商城","ops":[{"op":"sign","id":"factory","type":1,"label":"DIY创意工厂"},{"op":"sign","id":"boxMallO","type":1,"label":"巴拉布城西"},{"op":"sign","id":"getSpaceCap","type":0,"label":"领取太空头盔"},{"op":"sign","id":"shopkeeper","type":0,"label":"淘店长"},{"op":"sceneName","id":"shopkeeper","text":"淘店长"},{"op":"bubble","id":"shopkeeper"}],"doors":{"factory":"factory","boxMallO":"3"},"dialogues":[{"name":"淘店长","portrait":"/legacy/map/npc/shopkeeper.png","text":"经过不懈努力，小小的箱子小店，变成了大大的盒子商城。帽子、家具、道具应有尽有，二楼还有DIY工厂，只有想不到，没有淘不到，一切尽在盒子商城。","buttons":["淘宝贝"]}]},"factory":{"id":"factory","name":"DIY创意工厂","ops":[{"op":"sign","id":"factoryO","type":1,"label":"巴拉布城西"},{"op":"sign","id":"downMall","type":1,"label":"盒子商城"},{"op":"sign","id":"coder","type":0,"label":"雪莉"},{"op":"sceneName","id":"coder","text":"雪莉"}],"doors":{"factoryO":"3","downMall":"mall"},"dialogues":[{"name":"雪莉（Sherry）","portrait":"/legacy/map/npc/sherry.png","text":"嘘…我正在输入一行代码。","buttons":[]}],"imageChildren":{"coder":{"id":"sherry","src":"/legacy/map/npc/sherry_1.png"}}},"book":{"id":"book","name":"盒子书屋","ops":[{"op":"sign","id":"libO","type":1,"label":"巴拉布城东"},{"op":"sign","id":"paintingRoom","type":1,"label":"画室"},{"op":"sign","id":"newspaper","type":0,"label":"盒报柜"},{"op":"sign","id":"lib-topic","type":1,"label":""},{"op":"sign","id":"book-shelf","type":0,"label":"书架"}],"doors":{"libO":"4","paintingRoom":"paintingRoom"},"dialogues":[]},"townHall":{"id":"townHall","name":"议事厅","ops":[{"op":"sign","id":"townHall2","type":1,"label":"议事厅二楼"},{"op":"sign","id":"mayor","type":0,"label":"巴拉布市长"},{"op":"sceneName","id":"mayor","text":"巴拉布市长"},{"op":"bubble","id":"mayor"},{"op":"sign","id":"townHallO","type":1,"label":"巴拉布城东"},{"op":"sign","id":"hall-help","type":0,"label":"帮助中心"}],"doors":{"townHallO":"4","townHall2":"townHall2"},"dialogues":[{"name":"巴拉布市长","portrait":"/legacy/map/npc/mayor.png","text":"你好，翻看公民守则，做盒子好市民。遇到问题别着急，快进入旁边的帮助通道寻求帮助吧！","buttons":[]}]},"townHall2":{"id":"townHall2","name":"议事厅2楼","ops":[{"op":"sign","id":"npc-cattle","type":0,"label":""},{"op":"bubble","id":"npc-cattle"},{"op":"sceneName","id":"npc-cattle","text":"卡托尔"},{"op":"sign","id":"npc-tiger","type":0,"label":""},{"op":"bubble","id":"npc-tiger"},{"op":"sceneName","id":"npc-tiger","text":"泰小戈"},{"op":"sign","id":"townHall2O","type":1,"label":"议事厅"}],"doors":{"townHall2O":"townHall"},"dialogues":[{"name":"卡托尔","portrait":"/legacy/map/npc/cattle_2.png","text":"嗨~俺是牛年的卡托尔，2021就这样跟大家告别咯，要记得常来看看俺啊！","buttons":["曾经的时光还能再回来吗？","当然"]},{"name":"卡托尔","portrait":"/legacy/map/npc/cattle_2.png","text":"天底下哪有不散的筵席嘛！不过曾经的你我都会化作美好的记忆继续陪伴着哒！","buttons":["我知道了"]},{"name":"泰小戈","portrait":"/legacy/map/npc/tiger_2.png","text":"嘿！新年快乐，这里是2022，我是小戈，希望今年的你不负时间，努力向前！","buttons":["你的盒帽真不赖","谢谢，祝你也新年快乐！"]},{"name":"泰小戈","portrait":"/legacy/map/npc/tiger_2.png","text":"是吗？这是阿木那家伙设计的，总的来说，确实很nice！想要的话，快去盒子商城看看吧。","buttons":["谢谢，我知道了"]}]},"paintingRoom":{"id":"paintingRoom","name":"画室","ops":[{"op":"sign","id":"artist","type":0,"label":"阿木"},{"op":"sign","id":"paintingRoomO","type":1,"label":"盒子书屋"},{"op":"sign","id":"doodle","type":0,"label":"涂鸦板"},{"op":"sign","id":"doodleShow","type":0,"label":"涂鸦展示"},{"op":"sceneName","id":"artist","text":"阿木"}],"doors":{"paintingRoomO":"book"},"dialogues":[{"name":"阿木","portrait":"/legacy/map/npc/amu.png","text":"好麻烦……啊！我正在赶稿，还请你先自个玩着哈","buttons":[]}],"artistHtml":true},"bank":{"id":"bank","name":"银行","ops":[{"op":"sign","id":"openATM","type":0,"label":"ATM提款机"},{"op":"sign","id":"sellMine","type":0,"label":"宝石收购机"},{"op":"sign","id":"bankO","type":1,"label":"巴拉布城东"},{"op":"sign","id":"morgan","type":0,"label":"摩根行长"},{"op":"sceneName","id":"morgan","text":"摩根行长"},{"op":"bubble","id":"morgan"}],"doors":{"bankO":"4"},"dialogues":[{"name":"摩根行长","portrait":"/legacy/map/npc/morgan.png","text":"玩游戏得盒币，梦乡的宝石可到这里兑盒币。多余的闲钱就存入ATM吧，多少还能拿点利息。","buttons":[]}]},"mail":{"id":"mail","name":"邮局","ops":[{"op":"sign","id":"mail","type":0,"label":""},{"op":"sceneName","id":"mail","text":"伊妹妹"},{"op":"sign","id":"postOfficeO","type":1,"label":"巴拉布城东"},{"op":"sign","id":"mailhelper","type":3,"label":"邮局小帮手"},{"op":"bubble","id":"mail"}],"doors":{"postOfficeO":"4"},"dialogues":[{"name":"伊妹妹","portrait":"/legacy/map/npc/emeimei.png","text":"巴拉布城每日的信件可真多呀！","buttons":["邮局小帮手","寄信与收件"]}]},"square":{"id":"square","name":"盒子广场","ops":[{"op":"sign","id":"squareO","type":1,"label":"巴拉布城东"},{"op":"sign","id":"yambean","type":0,"label":"地瓜"},{"op":"sceneName","id":"yambean","text":"地瓜"},{"op":"sign","id":"beeIncubator","type":0,"label":"蜜蜂孵化器"},{"op":"bubble","id":"yambean"}],"doors":{"squareO":"4"},"dialogues":[{"name":"地瓜","portrait":"/legacy/map/npc/yambean.png","text":"大家好，我是地瓜，初来乍到，请多多关照。闲着没事干记得来找我，也许我这里会有适合你的工作哦！","buttons":[]}]},"matou":{"id":"matou","name":"码头","ops":[{"op":"sign","id":"dada","type":0,"label":"哒哒号"},{"op":"sign","id":"quayO","type":1,"label":"巴拉布城东"},{"op":"sign","id":"skinPanel","type":0,"label":"换肤器"},{"op":"sign","id":"getSharkCap","type":0,"label":"领取鲨鱼帽"},{"op":"sign","id":"getSwimCap","type":0,"label":"领取救生圈"}],"doors":{"dada":"dada","quayO":"4"},"dialogues":[]},"beach":{"id":"beach","name":"海滩","ops":[{"op":"sign","id":"stonehenge","type":1,"label":"巨石阵"},{"op":"sign","id":"dinosaur","type":1,"label":"恐龙岛"},{"op":"sign","id":"lu88Beach","type":0,"label":""},{"op":"bubble","id":"lu88Beach"},{"op":"sceneName","id":"lu88Beach","text":"路易88"},{"op":"sign","id":"mirrorBeachIn","type":1,"label":"进入反转海滩"}],"doors":{"stonehenge":"stonehenge","dinosaur":"dinosaur","mirrorBeachIn":"mirrorBeach"},"dialogues":[{"name":"路易88","portrait":"/legacy/map/npc/collection/lu88-221.png","text":"呼——海风就是舒服。这一箱宝贝今天只摆一天，明天你再去城西寻我，可别怪我没提醒。","buttons":[]}],"mirrorPortal":{"id":"mirrorBeachIn","target":"mirrorBeach","rect":[675,225,80,137],"foot":[715,369],"arrival":[537,465],"asset":"/legacy/UI/mirror-portal-v1.png"}},"stonehenge":{"id":"stonehenge","name":"巨石阵","ops":[{"op":"sign","id":"stonehengeO","type":1,"label":"海滩"},{"op":"sign","id":"stonehengeSecret","type":3,"label":"巨石阵的秘密"}],"doors":{"stonehengeO":"beach"},"dialogues":[]},"dinosaur":{"id":"dinosaur","name":"恐龙岛","ops":[{"op":"sign","id":"dinosaurO","type":1,"label":"海滩"},{"op":"sign","id":"tribe","type":1,"label":"土著部落"},{"op":"sign","id":"avatarMachine","type":0,"label":"沉睡器"},{"op":"sign","id":"forest","type":1,"label":"恐龙丛林"}],"doors":{"dinosaurO":"beach","tribe":"tribe","forest":"forest"},"dialogues":[]},"tribe":{"id":"tribe","name":"土著部落","ops":[{"op":"sign","id":"tribeO","type":1,"label":"恐龙岛"}],"doors":{"tribeO":"dinosaur"},"dialogues":[]},"forest":{"id":"forest","name":"恐龙丛林","ops":[{"op":"sign","id":"forestO","type":1,"label":"恐龙岛"},{"op":"sign","id":"dragonMouth","type":2,"label":"登上龙嘴"},{"op":"sign","id":"egg1","type":0,"label":""}],"doors":{"forestO":"dinosaur"},"dialogues":[]},"mouth":{"id":"mouth","name":"龙嘴","ops":[{"op":"sign","id":"dragonMouthO","type":1,"label":"恐龙岛"},{"op":"sign","id":"zyn","type":0,"label":""},{"op":"sign","id":"meiYing","type":0,"label":""},{"op":"bubble","id":"meiYing"},{"op":"sceneName","id":"meiYing","text":"魅影"}],"doors":{"dragonMouthO":"dinosaur"},"dialogues":[{"name":"ZYN","portrait":"/legacy/map/npc/zyn_2.png","text":"HI，我是游戏达人ZYN，很高兴你也能顺利到达龙嘴，也很荣幸能够认识你。","buttons":[]},{"name":"魅影","portrait":"/legacy/map/npc/meiYing.png","text":"呼——我就是龙嘴上这道影子。能骑弹道机爬上来的盒子不多，你算一个。身后这块符牌我守了三百年，想听恐龙岛的风，就站近点。","buttons":[]}]},"nongshe":{"id":"nongshe","name":"农舍","ops":[{"op":"sign","id":"nongsheO","type":1,"label":"妞妞小庄"},{"op":"sign","id":"volcano2","type":1,"label":""},{"op":"sign","id":"gourmand","type":0,"label":""},{"op":"sceneName","id":"gourmand","text":"食神奶奶"},{"op":"sign","id":"jiaozihui","type":3,"label":"食神饺子会"},{"op":"bubble","id":"gourmand"}],"doors":{"nongsheO":"5","volcano2":"volcano"},"dialogues":[{"name":"食神奶奶","portrait":"/legacy/map/npc/gourmand.png","text":"为了食神饺子会，我可忙坏了，来农舍帮忙包饺子吧!再告诉你个秘密呀，农舍的食品加工机，可以帮你做出美味的食物。","buttons":["食神饺子会"]}]},"ranch":{"id":"ranch","name":"牧场","ops":[{"op":"sign","id":"ranchO","type":1,"label":"妞妞小庄"},{"op":"sign","id":"xiaoniu","type":0,"label":"小妞"},{"op":"sceneName","id":"xiaoniu","text":"小妞"},{"op":"sign","id":"oath_0","type":0,"label":"桃园结义"}],"doors":{"ranchO":"5"},"dialogues":[{"name":"小妞","portrait":"/legacy/life/farm-merchants.png","text":"哞～欢迎来到牧场！这里的青草和桃花都很香，记得常来看看我。","buttons":[]}]},"shichang":{"id":"shichang","name":"跳蚤市场","ops":[{"op":"sign","id":"marketO","type":1,"label":"妞妞小庄"}],"doors":{"marketO":"5"},"dialogues":[]},"boomzone":{"id":"boomzone","name":"雷区","ops":[{"op":"sign","id":"mineFieldO","type":1,"label":"吐哈拉沙漠"},{"op":"sign","id":"leiTiger","type":0,"label":""},{"op":"bubble","id":"leiTiger"},{"op":"sceneName","id":"leiTiger","text":"雷老虎"}],"doors":{"mineFieldO":"6"},"dialogues":[{"name":"雷老虎","portrait":"/legacy/map/npc/leiTiger.png","text":"我是雷老虎，这片雷区归我看着。别乱踩，沙子底下埋着宝贝也埋着雷。右边那块石头是英雄榜，能上去的都是没被炸飞的。","buttons":[]}]},"pyramid":{"id":"pyramid","name":"金字塔","ops":[{"op":"sign","id":"pyramidO","type":1,"label":"吐哈拉沙漠"},{"op":"sign","id":"zuma","type":3,"label":"赛特的魔球"}],"doors":{"pyramidO":"6"},"dialogues":[]},"volcano":{"id":"volcano","name":"火焰山","ops":[{"op":"sign","id":"volcanoO","type":1,"label":"吐哈拉沙漠"},{"op":"sign","id":"qiDada","type":0,"label":""},{"op":"bubble","id":"qiDada"},{"op":"sceneName","id":"qiDada","text":"七大大"}],"doors":{"volcanoO":"6"},"dialogues":[{"name":"七大大","portrait":"/legacy/map/npc/collection/qiDada-210.png","text":"收旧货咯——破铜烂铁、空瓶子、戴腻了的帽子都换盒币。你看这台翻斗车，轮子我都想拆走。","buttons":[]}]},"oasis":{"id":"oasis","name":"绿洲","ops":[{"op":"sign","id":"oasisO","type":1,"label":"吐哈拉沙漠"},{"op":"sign","id":"desertFight","type":0,"label":""}],"doors":{"oasisO":"6"},"dialogues":[]},"termitarium":{"id":"termitarium","name":"白蚁窝","ops":[{"op":"sign","id":"termitariumO","type":1,"label":"吐哈拉沙漠"},{"op":"sign","id":"antGuard","type":3,"label":"灭蚁小卫士"},{"op":"sceneName","id":"antGuard","text":"灭蚁小卫士"}],"doors":{"termitariumO":"6"},"dialogues":[]},"treeHouse":{"id":"treeHouse","name":"魔法树屋","ops":[{"op":"sign","id":"treeHouseO","type":1,"label":"干巴巴湿地"},{"op":"sign","id":"pandaGod","type":0,"label":"Panda神"},{"op":"sceneName","id":"pandaGod","text":"Panda神"},{"op":"sign","id":"summonSprit","type":0,"label":"召唤精灵"},{"op":"bubble","id":"pandaGod"},{"op":"sign","id":"alchemyPot","type":3,"label":"炼金锅"}],"doors":{"treeHouseO":"7"},"dialogues":[{"name":"Panda神","portrait":"/legacy/map/npc/panda.png","text":"这里的一切充满魔力，动动魔法棒，合成成长剂。神叨叨测试，大家都说很灵验。","buttons":[]}]},"ballRoom":{"id":"ballRoom","name":"歌舞城","ops":[{"op":"sign","id":"ballroomO","type":1,"label":"马里亚纳"}],"doors":{"ballroomO":"8"},"dialogues":[]},"inn":{"id":"inn","name":"潜水客栈","ops":[{"op":"sign","id":"xiaoma","type":0,"label":""},{"op":"sceneName","id":"xiaoma","text":"小马枪枪"},{"op":"sign","id":"innO","type":1,"label":"马里亚纳"},{"op":"bubble","id":"xiaoma"}],"doors":{"innO":"8"},"dialogues":[{"name":"小马枪枪","portrait":"/legacy/map/npc/qiangqiang.svg","text":"欢迎入住潜水客栈，我们的价格优厚，童叟无欺!","buttons":["我要住店"]}]},"divingroom":{"id":"divingroom","name":"潜水客栈","ops":[{"op":"sign","id":"droomO","type":0,"label":"退房"}],"doors":{},"dialogues":[]},"colaShip":{"id":"colaShip","name":"可乐飞船","ops":[{"op":"sign","id":"colaShipO","type":1,"label":"马里亚纳"}],"doors":{"colaShipO":"8"},"dialogues":[]},"ditch":{"id":"ditch","name":"土鱼沟","ops":[{"op":"sign","id":"ditchO","type":1,"label":"马里亚纳"},{"op":"sign","id":"mirrorDitchIn","type":1,"label":"进入反转落水沟"}],"doors":{"ditchO":"8","mirrorDitchIn":"mirrorDitch"},"dialogues":[],"mirrorPortal":{"id":"mirrorDitchIn","target":"mirrorDitch","rect":[653,80,80,122],"foot":[693,210],"arrival":[537,465]}},"peanutplanet":{"id":"peanutplanet","name":"花生星球","ops":[{"op":"sign","id":"getno7Cap","type":0,"label":"银河七号组装机"},{"op":"sign","id":"mine","type":1,"label":"矿场"},{"op":"sign","id":"peanutplanetO","type":1,"label":"梦乡"}],"doors":{"mine":"peanutmine","peanutplanetO":"10"},"dialogues":[]},"peanutmine":{"id":"peanutmine","name":"花生星球矿场","ops":[{"op":"sign","id":"digMine","type":2,"label":"挖矿"},{"op":"sign","id":"digMine2","type":2,"label":"挖矿"},{"op":"sign","id":"digMine3","type":2,"label":"挖矿"},{"op":"sign","id":"miningInstruction","type":0,"label":"采矿须知"},{"op":"sign","id":"mineO","type":1,"label":"花生星球"}],"doors":{"mineO":"peanutplanet"},"dialogues":[]},"spaceStation":{"id":"spaceStation","name":"太空站","ops":[{"op":"sign","id":"spaceStationO","type":1,"label":"梦乡"}],"doors":{"spaceStationO":"10"},"dialogues":[]},"blackHole":{"id":"blackHole","name":"黑洞","ops":[{"op":"sign","id":"blackHoleO","type":1,"label":"梦乡"},{"op":"sign","id":"spaceStation2","type":1,"label":"太空站"},{"op":"sign","id":"bhCatch","type":3,"label":"捕捉成长剂"},{"op":"sign","id":"reverseBlackHoleIn","type":1,"label":"进入反转黑洞"}],"doors":{"spaceStation2":"spaceStation","blackHoleO":"10","reverseBlackHoleIn":"reverseBlackHole"},"dialogues":[],"mirrorPortal":{"id":"reverseBlackHoleIn","target":"reverseBlackHole","rect":[621,-11,82,126],"foot":[662,138],"arrival":[537,465]}},"home":{"id":"home","name":"小家院子","ops":[{"op":"sign","id":"doorNo","type":0,"label":""},{"op":"sign","id":"farm","type":1,"label":"农场"},{"op":"sign","id":"theatre","type":0,"label":"百盒汇"},{"op":"sign","id":"lastScene","type":1,"label":"出门"},{"op":"sign","id":"cellRoom","type":1,"label":"格子屋"},{"op":"sign","id":"garage","type":1,"label":"跑跑车库"},{"op":"sign","id":"spiritRoom","type":1,"label":"精灵小屋"}],"doors":{"farm":"farm","cellRoom":"mushroom1","garage":"garage","spiritRoom":"spiritRoom","theatre":"story1act1"},"dialogues":[]},"homeEarly":{"id":"homeEarly","name":"小家院子","ops":[{"op":"sign","id":"doorNoE","type":0,"label":""},{"op":"sign","id":"lastSceneE","type":1,"label":"出门"},{"op":"sign","id":"cellRoomE","type":1,"label":"格子屋"}],"doors":{"cellRoomE":"mushroom1"},"dialogues":[]},"farm":{"id":"farm","name":"农场","ops":[{"op":"sign","id":"farmData","type":0,"label":""},{"op":"sign","id":"farmO","type":1,"label":"小家院子"}],"doors":{"farmO":"home"},"dialogues":[]},"garage":{"id":"garage","name":"车库","ops":[{"op":"sign","id":"garageData","type":0,"label":""},{"op":"sign","id":"garageO","type":1,"label":"小家院子"}],"doors":{"garageO":"home"},"dialogues":[]},"spiritRoom":{"id":"spiritRoom","name":"精灵小屋","ops":[{"op":"sign","id":"spiritRoomO","type":1,"label":"小家院子"}],"doors":{"spiritRoomO":"home"},"dialogues":[]},"strawberry1":{"id":"strawberry1","name":"格子4","ops":[{"op":"sign","id":"cellRoomO","type":1,"label":"格子屋3"}],"doors":{"cellRoomO":"bear1"},"dialogues":[]},"bear1":{"id":"bear1","name":"格子3","ops":[{"op":"sign","id":"cellRoomO","type":1,"label":"格子2"},{"op":"sign","id":"cellRoomI","type":1,"label":"格子4"}],"doors":{"cellRoomO":"garden1","cellRoomI":"strawberry1"},"dialogues":[]},"garden1":{"id":"garden1","name":"格子2","ops":[{"op":"sign","id":"cellRoomO","type":1,"label":"格子1"},{"op":"sign","id":"cellRoomI","type":1,"label":"格子3"}],"doors":{"cellRoomO":"mushroom1","cellRoomI":"bear1"},"dialogues":[]},"mushroom1":{"id":"mushroom1","name":"格子1","ops":[{"op":"sign","id":"cellRoomO","type":1,"label":"小家院子"},{"op":"sign","id":"cellRoomI","type":1,"label":"格子2"},{"op":"sign","id":"homeDecoration","type":0,"label":""}],"doors":{"cellRoomO":"home","cellRoomI":"garden1"},"dialogues":[]},"dada":{"id":"dada","name":"哒哒号船","ops":[{"op":"sign","id":"dadaSea","type":1,"label":"海滩"},{"op":"sign","id":"dadaMin","type":0,"label":""},{"op":"sign","id":"dadaHorn","type":0,"label":"汽笛"}],"doors":{},"dialogues":[]},"tang":{"id":"tang","name":"堂","ops":[],"doors":{},"dialogues":[]},"story1act1":{"id":"story1act1","name":"百盒汇","ops":[{"op":"sign","id":"theatreData","type":0,"label":""}],"doors":{},"dialogues":[]},"newYearPlaza":{"id":"newYearPlaza","name":"新春广场","ops":[{"op":"sign","id":"fwContainer","type":0,"label":""}],"doors":{},"dialogues":[]},"shichang01":{"id":"shichang01","name":"跳蚤市场01号厅","ops":[],"doors":{},"dialogues":[]},"shichang02":{"id":"shichang02","name":"跳蚤市场02号厅","ops":[],"doors":{},"dialogues":[]},"shichang03":{"id":"shichang03","name":"跳蚤市场03号厅","ops":[],"doors":{},"dialogues":[]},"shichang04":{"id":"shichang04","name":"跳蚤市场04号厅","ops":[],"doors":{},"dialogues":[]},"shichang05":{"id":"shichang05","name":"跳蚤市场05号厅","ops":[],"doors":{},"dialogues":[]},"shichang06":{"id":"shichang06","name":"跳蚤市场06号厅","ops":[],"doors":{},"dialogues":[]},"shichang07":{"id":"shichang07","name":"跳蚤市场07号厅","ops":[],"doors":{},"dialogues":[]},"shichang08":{"id":"shichang08","name":"跳蚤市场08号厅","ops":[],"doors":{},"dialogues":[]},"shichang09":{"id":"shichang09","name":"跳蚤市场09号厅","ops":[],"doors":{},"dialogues":[]},"shichang10":{"id":"shichang10","name":"跳蚤市场10号厅","ops":[],"doors":{},"dialogues":[]},"shichang11":{"id":"shichang11","name":"跳蚤市场11号厅","ops":[],"doors":{},"dialogues":[]},"shichang12":{"id":"shichang12","name":"跳蚤市场12号厅","ops":[],"doors":{},"dialogues":[]},"shichang13":{"id":"shichang13","name":"跳蚤市场13号厅","ops":[],"doors":{},"dialogues":[]},"shichang14":{"id":"shichang14","name":"跳蚤市场14号厅","ops":[],"doors":{},"dialogues":[]},"shichang15":{"id":"shichang15","name":"跳蚤市场15号厅","ops":[],"doors":{},"dialogues":[]},"shichang16":{"id":"shichang16","name":"跳蚤市场16号厅","ops":[],"doors":{},"dialogues":[]},"shichang17":{"id":"shichang17","name":"跳蚤市场17号厅","ops":[],"doors":{},"dialogues":[]},"shichang18":{"id":"shichang18","name":"跳蚤市场18号厅","ops":[],"doors":{},"dialogues":[]},"shichang19":{"id":"shichang19","name":"跳蚤市场19号厅","ops":[],"doors":{},"dialogues":[]},"shichang20":{"id":"shichang20","name":"跳蚤市场20号厅","ops":[],"doors":{},"dialogues":[]},"shichang21":{"id":"shichang21","name":"跳蚤市场21号厅","ops":[],"doors":{},"dialogues":[]},"shichang22":{"id":"shichang22","name":"跳蚤市场22号厅","ops":[],"doors":{},"dialogues":[]},"shichang23":{"id":"shichang23","name":"跳蚤市场23号厅","ops":[],"doors":{},"dialogues":[]},"shichang24":{"id":"shichang24","name":"跳蚤市场24号厅","ops":[],"doors":{},"dialogues":[]},"shichang25":{"id":"shichang25","name":"跳蚤市场25号厅","ops":[],"doors":{},"dialogues":[]},"shichang26":{"id":"shichang26","name":"跳蚤市场26号厅","ops":[],"doors":{},"dialogues":[]},"shichang27":{"id":"shichang27","name":"跳蚤市场27号厅","ops":[],"doors":{},"dialogues":[]},"shichang28":{"id":"shichang28","name":"跳蚤市场28号厅","ops":[],"doors":{},"dialogues":[]},"shichang29":{"id":"shichang29","name":"跳蚤市场29号厅","ops":[],"doors":{},"dialogues":[]},"shichang30":{"id":"shichang30","name":"跳蚤市场30号厅","ops":[],"doors":{},"dialogues":[]},"shichang31":{"id":"shichang31","name":"跳蚤市场31号厅","ops":[],"doors":{},"dialogues":[]},"shichang32":{"id":"shichang32","name":"跳蚤市场32号厅","ops":[],"doors":{},"dialogues":[]},"shichang33":{"id":"shichang33","name":"跳蚤市场33号厅","ops":[],"doors":{},"dialogues":[]},"shichang34":{"id":"shichang34","name":"跳蚤市场34号厅","ops":[],"doors":{},"dialogues":[]},"shichang35":{"id":"shichang35","name":"跳蚤市场35号厅","ops":[],"doors":{},"dialogues":[]},"shichang36":{"id":"shichang36","name":"跳蚤市场36号厅","ops":[],"doors":{},"dialogues":[]},"shichang37":{"id":"shichang37","name":"跳蚤市场37号厅","ops":[],"doors":{},"dialogues":[]},"shichang38":{"id":"shichang38","name":"跳蚤市场38号厅","ops":[],"doors":{},"dialogues":[]},"shichang39":{"id":"shichang39","name":"跳蚤市场39号厅","ops":[],"doors":{},"dialogues":[]},"shichang40":{"id":"shichang40","name":"跳蚤市场40号厅","ops":[],"doors":{},"dialogues":[]},"shichang41":{"id":"shichang41","name":"跳蚤市场41号厅","ops":[],"doors":{},"dialogues":[]},"shichang42":{"id":"shichang42","name":"跳蚤市场42号厅","ops":[],"doors":{},"dialogues":[]},"shichang43":{"id":"shichang43","name":"跳蚤市场43号厅","ops":[],"doors":{},"dialogues":[]},"shichang44":{"id":"shichang44","name":"跳蚤市场44号厅","ops":[],"doors":{},"dialogues":[]},"shichang45":{"id":"shichang45","name":"跳蚤市场45号厅","ops":[],"doors":{},"dialogues":[]},"shichang46":{"id":"shichang46","name":"跳蚤市场46号厅","ops":[],"doors":{},"dialogues":[]},"shichang47":{"id":"shichang47","name":"跳蚤市场47号厅","ops":[],"doors":{},"dialogues":[]},"shichang48":{"id":"shichang48","name":"跳蚤市场48号厅","ops":[],"doors":{},"dialogues":[]},"shichang49":{"id":"shichang49","name":"跳蚤市场49号厅","ops":[],"doors":{},"dialogues":[]},"shichang50":{"id":"shichang50","name":"跳蚤市场50号厅","ops":[],"doors":{},"dialogues":[]},"mirrorWetland":{"id":"mirrorWetland","name":"反转湿地","ops":[{"op":"sign","id":"mirrorWetlandOut","type":1,"label":"返回干巴巴湿地"}],"doors":{"mirrorWetlandOut":"7"},"dialogues":[],"background":{"src":"/legacy/world-atlas/assets/scenes/mirrorWetland.jpg","width":1024,"height":645},"mirrorFrom":"7","mirrorPortal":{"id":"mirrorWetlandOut","target":"7","rect":[147,158,81,120],"foot":[187,280],"arrival":[537,465]}},"mirrorDitch":{"id":"mirrorDitch","name":"反转落水沟","ops":[{"op":"sign","id":"mirrorDitchOut","type":1,"label":"返回土鱼沟"}],"doors":{"mirrorDitchOut":"ditch"},"dialogues":[],"background":{"src":"/legacy/world-atlas/assets/scenes/mirrorDitch.jpg","width":1024,"height":645},"mirrorFrom":"ditch","mirrorPortal":{"id":"mirrorDitchOut","target":"ditch","rect":[374,48,80,120],"foot":[414,174],"arrival":[537,465]}},"reverseBlackHole":{"id":"reverseBlackHole","name":"反转黑洞","ops":[{"op":"sign","id":"reverseBlackHoleOut","type":1,"label":"返回黑洞"}],"doors":{"reverseBlackHoleOut":"blackHole"},"dialogues":[],"background":{"src":"/legacy/world-atlas/assets/scenes/reverseBlackHole.jpg","width":1024,"height":645},"mirrorFrom":"blackHole","mirrorPortal":{"id":"reverseBlackHoleOut","target":"blackHole","rect":[264,137,80,123],"foot":[304,266],"arrival":[537,465]}},"mirrorBeach":{"id":"mirrorBeach","name":"反转海滩","ops":[{"op":"sign","id":"mirrorBeachOut","type":1,"label":"返回海滩"}],"doors":{"mirrorBeachOut":"beach"},"dialogues":[],"background":{"src":"/legacy/world-atlas/assets/scenes/mirrorBeach.jpg","width":1024,"height":645},"mirrorFrom":"beach","mirrorPortal":{"id":"mirrorBeachOut","target":"beach","rect":[270,210,80,137],"foot":[310,354],"arrival":[537,465],"asset":"/legacy/UI/mirror-portal-v1.png"}}};
+  let current = 'coffee2', previousPublic = 'coffee2', hotspotHandler = null;
+  const get = id => document.getElementById(id);
+  function merchantLocation(){
+    const d=new Date();let h=Math.imul(d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate(),2654435761)>>>0;
+    h^=h>>>16;h=Math.imul(h,2246822507)>>>0;h^=h>>>13;h=Math.imul(h,3266489909)>>>0;h=(h^(h>>>16))>>>0;
+    return h%5===0?'':h&1?'west':'beach';
+  }
+  const emitHotspot = (id, label, detail) => {
+    const fn = hotspotHandler || window.onSceneHotspot;
+    if (typeof fn === 'function') fn(id, label, detail);
+    window.dispatchEvent(new CustomEvent('box:hotspot', {detail:{id,label,...detail}}));
+  };
+  function sceneName(id) {
+    const s=SCENES[id]; return s ? s.name : id;
+  }
+  function hideSceneTooltip() {
+    get('sceneTooltip')?.remove();
+  }
+  function showSceneTooltip(event, label) {
+    hideSceneTooltip();
+    if (!label || event.pointerType==='touch') return;
+    const container=get('mapContainer'), rect=container.getBoundingClientRect();
+    const tooltip=document.createElement('div');
+    tooltip.id='sceneTooltip';tooltip.className='titleClass';
+    tooltip.setAttribute('role','tooltip');tooltip.textContent=label;
+    container.appendChild(tooltip);
+    // Use scene coordinates so shell zoom/fullscreen preserves the original cursor offset.
+    const x=(event.clientX-rect.left)*container.offsetWidth/rect.width;
+    const y=(event.clientY-rect.top)*container.offsetHeight/rect.height;
+    tooltip.style.left=Math.max(3,Math.min(x-10,container.clientWidth-tooltip.offsetWidth-3))+'px';
+    tooltip.style.top=Math.max(0,y-30)+'px';
+  }
+  window.addEventListener('blur',hideSceneTooltip);
+  function npcDetail(scene, el, label) {
+    let dialogue=scene.dialogues.find(d=>d.name===label);
+    if (!dialogue && scene.dialogues.length===1) dialogue=scene.dialogues[0];
+    if (!dialogue) {
+      const portraitMap={stationMaster:'烦不怕','npc-fireworks':'路过的小盒子',baoyilong:'包一笼',shopkeeper:'淘店长',kela:'克拉妈妈',gourmand:'食神奶奶',pandaGod:'Panda神',trainer:'小强训练师','npc-boboleft':'BOBO左',towerBoss1:'护目战神',treeM1:'小树怪',treeM2:'小树怪',treeM3:'小树怪',treeM4:'小树怪','npc-sesame':'坏芝麻',zyn:'ZYN'};
+      dialogue=scene.dialogues.find(d=>d.name===portraitMap[el]);
+    }
+    return {scene:scene.id,element:el,dialogue};
+  }
+
+  // Only known image-backed actors use alpha masks. Door hit areas remain whole.
+  // Masks are local, bounded, and never defer or replay a player's interaction.
+  let hitEpoch=0,hitSlots=[];
+  function clearNpcMasks(){
+    ++hitEpoch;
+    for(const slot of hitSlots){slot.active=false;for(const mask of slot.masks.values()){if(mask.image){mask.image.onload=null;mask.image.onerror=null;}mask.alpha=null;}}
+    hitSlots=[];
+  }
+  function npcImageUrl(raw){
+    try{
+      const url=new URL(raw,document.baseURI);
+      if(url.origin!==location.origin||url.search||url.hash)return null;
+      return /^\/legacy\/map\/npc\/.+\.(?:png|svg|webp|jpe?g)$/i.test(url.pathname)||url.pathname==='/legacy/life/farm-merchants.png'?url.href:null;
+    }catch{return null;}
+  }
+  function backgroundUrl(style){
+    const value=style.backgroundImage||'',match=/^url\(["']?([^"')]+)["']?\)$/.exec(value);
+    return match&&npcImageUrl(match[1]);
+  }
+  function maskFor(slot,url){
+    if(slot.masks.has(url))return slot.masks.get(url);
+    const mask={alpha:null,width:0,height:0,image:null};slot.masks.set(url,mask);
+    if(typeof Image!=='function')return mask;
+    const image=new Image();mask.image=image;
+    image.onload=()=>{
+      if(!slot.active||slot.epoch!==hitEpoch||!slot.el.isConnected||current!==slot.scene)return;
+      const width=image.naturalWidth,height=image.naturalHeight;
+      if(!width||!height||width*height>4194304)return;
+      try{
+        const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return;
+        ctx.drawImage(image,0,0);const rgba=ctx.getImageData(0,0,width,height).data,alpha=new Uint8Array(width*height);
+        for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];
+        if(slot.active&&slot.epoch===hitEpoch&&slot.el.isConnected&&current===slot.scene){mask.width=width;mask.height=height;mask.alpha=alpha;}
+      }catch{/* Unavailable or tainted pixels keep the full target usable. */}
+      image.onload=null;image.onerror=null;mask.image=null;
+    };
+    image.onerror=()=>{image.onload=null;image.onerror=null;mask.image=null;};image.src=url;return mask;
+  }
+  function localPoint(el,event){
+    const rect=el.getBoundingClientRect(),width=el.offsetWidth,height=el.offsetHeight;
+    if(!rect.width||!rect.height||!width||!height)return null;
+    const transform=getComputedStyle(el).transform;
+    if(transform&&transform!=='none'){
+      const m=/^matrix\(([^)]+)\)$/.exec(transform),values=m&&m[1].split(',').map(Number);
+      if(!values||values.length!==6||Math.abs(values[1])>.0001||Math.abs(values[2])>.0001||values[0]<=0||values[3]<=0)return null;
+    }
+    return {x:(event.clientX-rect.left)*width/rect.width,y:(event.clientY-rect.top)*height/rect.height,width,height};
+  }
+  function imageSize(value,width,height,naturalWidth,naturalHeight){
+    if(value==='contain'||value==='cover'){
+      const scale=Math[value==='contain'?'min':'max'](width/naturalWidth,height/naturalHeight);
+      return [naturalWidth*scale,naturalHeight*scale];
+    }
+    const parts=(value||'auto').trim().split(/\s+/);if(parts.length>2)return null;
+    function length(token,total){if(!token||token==='auto')return null;if(/^-?[\d.]+%$/.test(token))return parseFloat(token)*total/100;if(/^-?[\d.]+px$/.test(token))return parseFloat(token);return NaN;}
+    let w=length(parts[0],width),h=length(parts[1],height);
+    if(Number.isNaN(w)||Number.isNaN(h))return null;
+    if(w===null&&h===null){w=naturalWidth;h=naturalHeight;}
+    else if(w===null)w=h*naturalWidth/naturalHeight;
+    else if(h===null)h=w*naturalHeight/naturalWidth;
+    return w>0&&h>0?[w,h]:null;
+  }
+  function imagePosition(value,available){
+    if(value==='left'||value==='top')return 0;
+    if(value==='center')return available/2;
+    if(value==='right'||value==='bottom')return available;
+    if(/^-?[\d.]+%$/.test(value))return parseFloat(value)*available/100;
+    if(/^-?[\d.]+px$/.test(value))return parseFloat(value);
+    return null;
+  }
+  function alphaAt(slot,el,url,event,background,pseudo){
+    const mask=maskFor(slot,url);if(!mask.alpha)return null;
+    const p=localPoint(el,event);if(!p)return null;
+    const style=getComputedStyle(el,pseudo);
+    if(pseudo){
+      const width=parseFloat(style.width),height=parseFloat(style.height);
+      if(!(width>0&&height>0)||style.transform&&style.transform!=='none')return null;
+      const left=parseFloat(style.left),top=parseFloat(style.top),right=parseFloat(style.right),bottom=parseFloat(style.bottom);
+      const x=Number.isFinite(left)?left:Number.isFinite(right)?p.width-right-width:null;
+      const y=Number.isFinite(top)?top:Number.isFinite(bottom)?p.height-bottom-height:null;
+      if(x===null||y===null)return null;
+      p.x-=x;p.y-=y;p.width=width;p.height=height;
+    }
+    if(p.x<0||p.y<0||p.x>=p.width||p.y>=p.height)return false;
+    if(!background){
+      if((style.objectFit||'fill')==='fill')return mask.alpha[Math.floor(p.y*mask.height/p.height)*mask.width+Math.floor(p.x*mask.width/p.width)]>0;
+      if(!['contain','cover','none','scale-down'].includes(style.objectFit))return null;
+    }
+    // Current scene actors have borderless background boxes. Unknown origin,
+    // layered, rotated or calc() layouts use the permissive fallback.
+    if(background&&((style.backgroundOrigin&&style.backgroundOrigin!=='padding-box')||parseFloat(style.borderLeftWidth)||parseFloat(style.borderTopWidth)||parseFloat(style.paddingLeft)||parseFloat(style.paddingTop)))return null;
+    let size;
+    if(background)size=imageSize(style.backgroundSize,p.width,p.height,mask.width,mask.height);
+    else if(style.objectFit==='none')size=[mask.width,mask.height];
+    else{size=imageSize(style.objectFit==='scale-down'?'contain':style.objectFit,p.width,p.height,mask.width,mask.height);if(style.objectFit==='scale-down'&&size&&size[0]>mask.width)size=[mask.width,mask.height];}
+    if(!size)return null;
+    const position=(background?style.backgroundPosition:style.objectPosition)||'50% 50%',parts=position.trim().split(/\s+/);
+    if(parts.length>2)return null;
+    const left=imagePosition(parts[0],p.width-size[0]),top=imagePosition(parts[1]||'50%',p.height-size[1]);if(left===null||top===null)return null;
+    let x=p.x-left,y=p.y-top;
+    const repeat=background?(style.backgroundRepeat||'repeat'):'no-repeat';
+    if(!['repeat','no-repeat','repeat-x','repeat-y','repeat no-repeat','no-repeat repeat'].includes(repeat))return null;
+    if(['repeat','repeat-x','repeat no-repeat'].includes(repeat))x=(x%size[0]+size[0])%size[0];
+    if(['repeat','repeat-y','no-repeat repeat'].includes(repeat))y=(y%size[1]+size[1])%size[1];
+    if(x<0||y<0||x>=size[0]||y>=size[1])return false;
+    return mask.alpha[Math.floor(y*mask.height/size[1])*mask.width+Math.floor(x*mask.width/size[0])]>0;
+  }
+  function npcSurfaces(el){
+    const surfaces=[],background=backgroundUrl(getComputedStyle(el));if(background)surfaces.push({el,url:background,background:true});
+    for(const pseudo of ['::before','::after']){
+      const style=getComputedStyle(el,pseudo),url=style.content&&style.content!=='none'&&backgroundUrl(style);
+      if(url)surfaces.push({el,url,background:true,pseudo});
+    }
+    for(const image of el.querySelectorAll('img')){const url=npcImageUrl(image.currentSrc||image.src);if(url)surfaces.push({el:image,url,background:false});}
+    return surfaces;
+  }
+  function bindNpcMask(el,scene){
+    if(!npcSurfaces(el).length)return null;
+    const keyboardReady=el.getAttribute('role')==='button'&&el.tabIndex>=0;
+    const slot={el,scene:scene.id,epoch:hitEpoch,active:true,masks:new Map(),pointerType:'',pointerTime:-Infinity};hitSlots.push(slot);
+    for(const surface of npcSurfaces(el))maskFor(slot,surface.url);
+    el.dataset.npcImageHit='true';el.setAttribute('role','button');el.tabIndex=0;
+    if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',el.querySelector('.npcSceneName')?.textContent||npcDetail(scene,el.id,'').dialogue?.name||'交谈');
+    el.addEventListener('pointerdown',event=>{slot.pointerType=event.pointerType||'';slot.pointerTime=event.timeStamp;});
+    if(!keyboardReady)el.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&!event.repeat&&!event.isComposing){event.preventDefault();event.stopPropagation();el.click();}});
+    return slot;
+  }
+  function npcAcceptsClick(slot,event){
+    if(!slot||!slot.active||slot.epoch!==hitEpoch||current!==slot.scene||!slot.el.isConnected)return true;
+    if(event.detail===0||event.pointerType&&event.pointerType!=='mouse'||event.sourceCapabilities?.firesTouchEvents||slot.pointerType&&slot.pointerType!=='mouse'&&event.timeStamp-slot.pointerTime<1500)return true;
+    for(const child of slot.el.querySelectorAll('.bubble,.bubbleDownBorder,.bubbleDown,.npcSceneName')){
+      const style=getComputedStyle(child),rect=child.getBoundingClientRect();
+      if(style.display!=='none'&&style.visibility!=='hidden'&&style.opacity!=='0'&&event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom)return true;
+    }
+    const surfaces=npcSurfaces(slot.el);if(!surfaces.length)return true;
+    let unknown=false;
+    for(const surface of surfaces){const hit=alphaAt(slot,surface.el,surface.url,event,surface.background,surface.pseudo);if(hit===true)return true;if(hit===null)unknown=true;}
+    return unknown;
+  }
+  function passNpcClickToMap(event,container){
+    // The game ignores .flag targets, so continue this click at the map root.
+    event.preventDefault();event.stopPropagation();
+    const rect=container.getBoundingClientRect(),x=(event.clientX-rect.left)*container.offsetWidth/rect.width,y=(event.clientY-rect.top)*container.offsetHeight/rect.height;
+    container.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0,detail:event.detail||1}));
+  }
+
+  function assetFor(id) {
+    if (!SCENES[id]) return null;
+    if(SCENES[id].background)return SCENES[id].background.src;
+    return /^shichang\d{2}$/.test(id)?'/map/fleaZone.jpg':({'10':'/map/restored/dream-world-native-v1.jpg',home:'/map/restored/home-yard-flower-clean-v1.png',garage:'/map/restored/garage-v3.png',farm:'/map/restored/farm-video-v3.png',spiritRoom:'/map/restored/spiritRoom-video-v3.png',tower1F:'/map/restored/tower1F-v2.png',ranch:'/map/restored/ranch-oath-clean-v1.png',meditationRoom:'/map/restored/meditation-room-clean-v1.png'})[id]||'/map/'+id+'.jpg';
+  }
+  function refreshHomeTheme() {
+    const pic=get('mapPic');
+    if(!pic||!SCENES[current]||!['mushroom1','garden1','bear1','strawberry1'].includes(current))return;
+    const theme=window.BoxHome?.activeTheme;
+    const src=theme?.status==='owned'&&theme?.sceneImage==='/map/restored/home-summer-starry-v1.png'?theme.sceneImage:assetFor(current);
+    const prepared=loading?.sourceFor(src)||src;
+    if(pic.getAttribute('src')!==prepared)pic.src=prepared;
+  }
+  window.addEventListener('box:hometheme',refreshHomeTheme);
+  function applyScene(id) {
+    const scene=SCENES[id]; const container=get('mapContainer'), pic=get('mapPic');
+    if (!scene || !container || !pic) return false;
+    hideSceneTooltip();
+    const origin=current;clearNpcMasks();
+    if (!['home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1'].includes(current)) previousPublic=current;
+    container.querySelectorAll('.door,.flag,.scene-decoration').forEach(el=>el.remove());
+    current=id;
+    // Scene revisions preserve source files and can be rolled back independently.
+    pic.src=loading?.sourceFor(assetFor(id))||assetFor(id);
+    pic.alt=scene.name;pic.dataset.mirrorScene=scene.background?'true':'false';container.dataset.sceneId=id;
+    pic.classList.remove('dadaRuning'); pic.style.backgroundImage='';
+    if (get('barImg')) get('barImg').src='UI/gui/bar.png';
+    if (get('mapName')) { get('mapName').textContent=scene.name;get('mapName').style.visibility='visible'; }
+    if (get('worldMapName')) get('worldMapName').textContent='你在'+scene.name;
+    for (const op of scene.ops) {
+      if(op.id==='lu88West'&&merchantLocation()!=='west'||op.id==='lu88Beach'&&merchantLocation()!=='beach')continue;
+      let el=get(op.id);
+      if (op.op==='sign') {
+        el=document.createElement('div');el.id=op.id;
+        // Dada is a flag in the NW source: its equipped-ring check owns
+        // boarding. A generic scene-door handler would bypass that check.
+        const destination=id==='matou'&&op.id==='dada'?null:scene.doors[op.id];
+        const towerLabel=id==='tower1F'?({treeM1:'小树怪 Lv2',treeM2:'小树怪 Lv4',treeM3:'小树怪 Lv6',treeM4:'小树怪 Lv8',towerBoss1:'护目战神 Lv10'})[op.id]:null;
+        const tooltipLabel=towerLabel || op.label || (destination ? sceneName(destination) : '');
+        el.className=(op.type===1||op.type===2?'door':'flag')+(op.type>1?' game-cursor':'');
+        el.dataset.label=tooltipLabel;el.data_title=tooltipLabel;el.dataset.sceneHotspot='true';
+        // Keep empty exit hit areas above avatars, including the player already
+        // standing in the doorway. Panels remain above both layers.
+        if(destination||op.id==='lastScene'||op.id==='lastSceneE')el.style.zIndex='190';
+        if(tooltipLabel)el.setAttribute('aria-label',tooltipLabel);
+        if(towerLabel||['antGuard','alchemyPot','bhCatch','stonehengeSecret'].includes(op.id)||op.id==='oath_0'||id==='matou'&&op.id==='dada'){el.setAttribute('role','button');el.tabIndex=0;el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();el.click();}});}
+        if(id==='ranch'&&op.id==='xiaoniu'){
+          // The restored cow uses the existing NPC dialog, with its identity/focus ownership.
+          el.setAttribute('role','button');el.tabIndex=0;
+          el.addEventListener('keydown',event=>{
+            if(event.key!=='Enter'&&event.key!==' ')return;
+            event.preventDefault();event.stopPropagation();
+            if(!event.repeat&&!event.isComposing)el.click();
+          });
+        }
+        if(towerLabel){
+          // Source 1007 and the episode show permanent levels below the five enemies.
+          const n=document.createElement('div');n.className='npcSceneName';n.textContent=towerLabel;
+          Object.assign(n.style,{position:'absolute',top:'calc(100% + 12px)',left:'50%',width:'max-content',transform:'translateX(-50%)',color:'#f2a0ee',fontWeight:'bold',whiteSpace:'nowrap',pointerEvents:'none',zIndex:'3',textShadow:'0 0 2px #fff,1px 1px 0 #fff'});
+          el.appendChild(n);
+        }
+        const portal=scene.mirrorPortal?.id===op.id?scene.mirrorPortal:null;
+        if(portal){
+          el.classList.add('mirror-portal');el.setAttribute('role','button');el.tabIndex=0;
+          const [left,top,width,height]=portal.rect;Object.assign(el.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+          if(portal.asset){el.classList.add('mirror-portal-art');el.style.setProperty('--mirror-portal-image','url("'+portal.asset+'")');}
+          el.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&!event.repeat&&!event.isComposing){event.preventDefault();event.stopPropagation();el.click();}});
+          el.addEventListener('focus',()=>{const rect=el.getBoundingClientRect();showSceneTooltip({clientX:rect.left+rect.width/2,clientY:rect.top+rect.height},tooltipLabel);});
+          el.addEventListener('blur',hideSceneTooltip);
+        }
+        container.appendChild(el);
+        let npcMask=null;
+        el._bindNpcMask=()=>{if(!destination&&!portal)npcMask=bindNpcMask(el,scene);delete el._bindNpcMask;};
+        el.addEventListener('pointerenter',event=>showSceneTooltip(event,tooltipLabel));
+        el.addEventListener('pointerleave',hideSceneTooltip);
+        el.addEventListener('pointerdown',hideSceneTooltip);
+        el.addEventListener('click',event=>{
+          hideSceneTooltip();
+          if(npcMask&&!npcAcceptsClick(npcMask,event)){passNpcClickToMap(event,container);return;}
+          event.stopPropagation();
+          const target=destination || (op.id==='lastScene'||op.id==='lastSceneE' ? previousPublic : null);
+          if(target){
+            // A scene door is reached on foot; world-map/menu travel still loads directly.
+            if(typeof window.onSceneExit==='function')window.onSceneExit(target,portal?{clientX:portal.foot[0],pageY:portal.foot[1]}:event,el);
+            return;
+          }
+          if(op.id==='cafe2-handrail'){window.BoxGame?.moveTo(event.clientX-25,event.pageY-65);return;}
+          if(op.id.startsWith('wall-')||['cafe2-topic','cafe2-cabinet'].includes(op.id))return;
+          const label=op.label || (el.querySelector('.npcSceneName')||{}).textContent || '';
+          emitHotspot(op.id,label,npcDetail(scene,op.id,label));
+        });
+      } else if(el&&op.op==='bubble') {
+        el.classList.add('bubbleCtx');el.replaceChildren();
+        const b=document.createElement('div');b.className='bubble';el.appendChild(b);
+      } else if(el&&op.op==='sceneName') {
+        const n=document.createElement('div');n.className='npcSceneName';n.textContent=op.text;el.appendChild(n);
+      }
+    }
+    if(id==='9'){
+      // This source-frame reconstruction is decorative. The historical camp
+      // click route was not recovered, so it cannot charge or advance a task.
+      const ad=document.createElement('div');ad.id='yinweiTrainingCampAd';ad.className='scene-decoration';
+      ad.style.cssText='position:absolute;left:697px;top:400px;width:129px;height:155px;overflow:hidden;pointer-events:none;z-index:2';
+      const image=document.createElement('img');image.src='/legacy/UI/training-camp/yinwei-training-ad-v1.png';image.alt='隐卫训练营';image.draggable=false;
+      image.style.cssText='position:absolute;left:-9.13px;top:-10.64px;width:143.27px;height:171.92px;max-width:none;pointer-events:none';
+      ad.appendChild(image);container.appendChild(ad);
+    }
+    if(scene.imageChildren) for(const [id,c] of Object.entries(scene.imageChildren)) {
+      const el=get(id); if(!el)continue;const img=document.createElement('img');img.id=c.id;img.src=c.src;el.prepend(img);
+    }
+    if(scene.artistHtml&&get('artist')){get('artist').classList.add('bubbleCtx');get('artist').innerHTML='<div class="bubble"></div><div class="bubbleDownBorder"><div class="bubbleDown"></div></div><img id="amu" src="/legacy/map/npc/amu_1.png"><div class="npcSceneName">阿木</div>';}
+    if(scene.healthBar&&get(scene.healthBar))get(scene.healthBar).innerHTML='<div class="HPBar"><div id="HPBar"></div></div>';
+    if(id==='matou'&&get('dada')){
+      const image=document.createElement('img');image.src='/legacy/map/dd.png';image.alt='哒哒号';image.draggable=false;
+      get('dada').appendChild(image);
+    }
+    if(id==='dada'){pic.classList.add('dadaRuning');pic.style.backgroundImage='url(map/sea.webp)';if(get('dadaMin'))get('dadaMin').textContent='2';}
+    const title=document.querySelector('#move .name')?.textContent||'小盒子';
+    for(const id of ['doorNo','doorNoE','farmData','garageData','meditationRoomData'])if(get(id))get(id).textContent=title;
+    if(get('theatreData'))get('theatreData').textContent='百盒汇';
+    container.querySelector('#garageTransport')?.remove();
+    container.querySelectorAll('.garage-growth-entry').forEach(el=>el.remove());
+    if(id==='garage'){
+      // The source garageData is an owner name, not a vehicle selector. Keep
+      // its flow height; this independent hit area follows the restored machine.
+      const transport=document.createElement('div');transport.id='garageTransport';transport.className='scene-hotspot';transport.setAttribute('role','button');transport.tabIndex=0;transport.setAttribute('aria-label','选择交通工具');
+      transport.addEventListener('pointerenter',event=>showSceneTooltip(event,'选择交通工具'));transport.addEventListener('pointerleave',hideSceneTooltip);transport.addEventListener('pointerdown',hideSceneTooltip);
+      transport.addEventListener('click',event=>{event.stopPropagation();hideSceneTooltip();emitHotspot('garageTransport','选择交通工具',{scene:id});});
+      transport.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();transport.click();}});container.appendChild(transport);
+      for(const [entry,label,left] of [['garageGrowth','赛车车库',650],['garageGuide','小车攻略',792]]){
+        const button=document.createElement('button');button.type='button';button.id=entry;button.className='scene-hotspot garage-growth-entry';button.textContent=label;
+        button.style.cssText='position:absolute;left:'+left+'px;top:478px;width:132px;height:42px;z-index:180;border:3px solid #81612e;border-radius:16px;background:linear-gradient(#fff2af,#d4a550);color:#594019;font:bold 18px Microsoft YaHei;cursor:pointer;box-shadow:inset 0 0 0 2px #fff4bd';
+        button.addEventListener('click',event=>{event.stopPropagation();emitHotspot(entry,label,{scene:id});});container.appendChild(button);
+      }
+    }
+    container.querySelectorAll('[data-scene-hotspot]').forEach(el=>el._bindNpcMask?.());
+    if(typeof window.onSceneChanged==='function')window.onSceneChanged(id,scene.name);
+    if(SCENES[origin]?.mirrorPortal?.target===id&&scene.mirrorPortal?.target===origin){
+      const [x,y]=scene.mirrorPortal.arrival;window.BoxGame?.moveTo(x-25,y-65,true,{exit:true});
+    }
+    window.dispatchEvent(new CustomEvent('box:scenechanged',{detail:{id,name:scene.name}}));
+    refreshHomeTheme();
+    return true;
+  }
+  let loading=null,warmTimer=0;
+  function assetsFor(id){
+    const scene=SCENES[id];if(!scene)return null;
+    const assets=[assetFor(id)];
+    const theme=window.BoxHome?.activeTheme;
+    if(['mushroom1','garden1','bear1','strawberry1'].includes(id)&&theme?.status==='owned'&&theme.sceneImage==='/map/restored/home-summer-starry-v1.png')assets.push(theme.sceneImage);
+    if(scene.imageChildren)for(const child of Object.values(scene.imageChildren))assets.push(child.src);
+    if(id==='1')assets.push('/legacy/UI/station-interactions/stray-dog-v1.png','/legacy/canvas/park_car/sprites/trash/trash1.png');
+    if(scene.mirrorPortal?.asset)assets.push(scene.mirrorPortal.asset);
+    if(id==='ranch')assets.push('/legacy/life/farm-merchants.png');
+    if(id==='matou')assets.push('/legacy/map/dd.png');
+    if(id==='dada')assets.push('/legacy/map/sea.webp');
+    if(id==='9')assets.push('/legacy/UI/training-camp/yinwei-training-ad-v1.png');
+    return assets;
+  }
+  function loader(){return loading||(loading=window.BoxSceneLoading?.create({current:()=>current,name:sceneName,assets:assetsFor,commit:applyScene}));}
+  function immediate(id,settings){
+    loader()?.cancel();if(settings.beforeCommit?.()===false)return false;
+    const result=applyScene(id);if(result)settings.onReady?.();return result;
+  }
+  const api={
+    load(id,settings={}){
+      id=String(id);if(!SCENES[id])return false;
+      if(settings.immediate||!window.BoxGame||!loader())return immediate(id,settings);
+      return loader().start(id,settings)!==false;
+    },
+    navigate(id,settings={}){
+      id=String(id);if(!SCENES[id])return Promise.resolve(false);
+      if(settings.immediate||!window.BoxGame||!loader())return Promise.resolve(immediate(id,settings));
+      return loader().start(id,settings)||Promise.resolve(false);
+    },
+    prepare(id){const assets=assetsFor(String(id));return assets&&loader()?loader().prepare(assets):Promise.resolve();},
+    get loading(){return !!loading?.active;},
+    assetFor(id){return assetFor(String(id));},
+    onHotspot(fn){hotspotHandler=typeof fn==='function'?fn:null;return api;},
+    get current(){return current;},
+    get name(){return sceneName(current);},
+    list:Object.values(SCENES).map(s=>({id:s.id,name:s.name})),
+    scenes:SCENES
+  };
+  window.BoxScenes=api;
+  window.addEventListener('box:scenechanged',()=>{
+    clearTimeout(warmTimer);
+    if(!window.BoxSceneLoading)return;
+    const origin=current;
+    // Warm only two nearby public exits; do not preload the entire world or
+    // start any navigation, room join, quest or player-state writes.
+    warmTimer=setTimeout(()=>{
+      if(current!==origin||document.hidden||loading?.active||window.BoxTravel?.active)return;
+      const targets=[...new Set(Object.values(SCENES[current]?.doors||{}))].filter(id=>SCENES[id]).slice(0,2);
+      for(const id of targets)loader()?.prepare([assetFor(id)]).catch(()=>{});
+    },1200);
+  });
+  window.addEventListener('pagehide',()=>{clearTimeout(warmTimer);clearNpcMasks();});
+})();

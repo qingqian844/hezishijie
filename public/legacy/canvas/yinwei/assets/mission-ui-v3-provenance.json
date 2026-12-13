@@ -1,0 +1,120 @@
+{
+  "version": 3,
+  "generator": "builtin image_gen.imagegen",
+  "kind": "Source-led optical-weight refinement; not recovered native SWF art",
+  "reference": "outputs/youku-reference/full/2964-aa07.jpg",
+  "prompts": "art-source/yinwei-ui-v3/prompts.json",
+  "transforms": "Mechanical rectangular crops only. Alpha >128 used solely to measure bounds; original RGBA pixels retained, without painting, erasing, color-keying or alpha adjustment. No resizing.",
+  "raws": [
+    {
+      "file": "art-source/yinwei-ui-v3/directory-sheet-raw-v3.png",
+      "originalGeneratedFile": "generated-images/exec-8f9c1fb0-d0e1-46f0-ac86-4e07d93750d2.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "c76da18757d8ccd86596691e39461e57856cfd7a733ac13b924ad2120465e740"
+    },
+    {
+      "file": "art-source/yinwei-ui-v3/task-card-raw-v3.png",
+      "originalGeneratedFile": "generated-images/exec-90effe8e-10dd-4a79-8d3a-35aa149bde37.png",
+      "size": [
+        1377,
+        1142
+      ],
+      "mode": "RGBA",
+      "sha256": "dee47da5df5fdbcdde19d321e8470212ef5c8fddf8a7eb56a9d9db66f71eb96c"
+    }
+  ],
+  "outputs": [
+    {
+      "file": "directory-blue-v3.png",
+      "raw": "directory-sheet-raw-v3.png",
+      "band": [
+        0,
+        65,
+        1448,
+        270
+      ],
+      "coreAlphaBboxInBand": [
+        40,
+        15,
+        1408,
+        166
+      ],
+      "rectangularCropInBand": [
+        38,
+        13,
+        1410,
+        168
+      ],
+      "size": [
+        1372,
+        155
+      ],
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "sha256": "487937c00fe73207819960faae4057a62a4f047be23054351602f1f31c53e7ad"
+    },
+    {
+      "file": "directory-gold-v3.png",
+      "raw": "directory-sheet-raw-v3.png",
+      "band": [
+        0,
+        320,
+        1448,
+        525
+      ],
+      "coreAlphaBboxInBand": [
+        40,
+        19,
+        1408,
+        170
+      ],
+      "rectangularCropInBand": [
+        38,
+        17,
+        1410,
+        172
+      ],
+      "size": [
+        1372,
+        155
+      ],
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "sha256": "e343feb49d0cc2af31cbf9154a21ed19721a33906b176411999d939bf3bd0661"
+    },
+    {
+      "file": "task-card-v3.png",
+      "raw": "task-card-raw-v3.png",
+      "coreAlphaBbox": [
+        44,
+        74,
+        1316,
+        1041
+      ],
+      "rectangularCrop": [
+        42,
+        72,
+        1318,
+        1043
+      ],
+      "size": [
+        1276,
+        971
+      ],
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "sha256": "1e8554ec84d728b43b97247e6f4a7827ae5854f19388169c4dac249d32e329ee"
+    }
+  ],
+  "rejected": "The first sheet task-card sprite was not selected because its proportions diverged; an independent generation preserved the card geometry more closely. Original v2 files retained."
+}

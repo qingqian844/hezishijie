@@ -1,0 +1,101 @@
+/* Prepare and retain decoded room artwork before the synchronous scene commit. */
+(function(root){
+  'use strict';
+  const inputs=['pointerdown','pointerup','click','dblclick','mousedown','mouseup','touchstart','touchend','wheel','keydown','keyup'];
+  function create(options){
+    const cache=new Map(),document=root.document;
+    let job=null,hidden=false,sequence=0;
+    const context=()=>{const p=root.BoxAPI?.getProfile?.()||root.BoxGame?.profile;return {account:String(p?.account||''),server:String(p?.server??''),scene:String(options.current())};};
+    const valid=trip=>!hidden&&job===trip&&JSON.stringify(context())===JSON.stringify(trip.context);
+    function prune(){
+      // Six decoded backgrounds, at most 48 MiB; pending loads are not evicted.
+      let bytes=[...cache.values()].reduce((n,e)=>n+(e.bytes||0),0);
+      for(const [src,e] of cache){if(cache.size<=6&&bytes<=48*1024*1024)break;if(!e.ready||job?.assets.includes(src)||e.url&&document.getElementById('mapPic')?.getAttribute('src')===e.url)continue;cache.delete(src);if(e.url)root.URL.revokeObjectURL(e.url);bytes-=e.bytes;}
+    }
+    function image(src){
+      let entry=cache.get(src);
+      if(entry){cache.delete(src);cache.set(src,entry);return entry;}
+      const img=new root.Image();img.decoding='async';img.fetchPriority='auto';
+      entry={img,ready:false,bytes:0};cache.set(src,entry);
+      entry.promise=new Promise((resolve,reject)=>{
+        const controller=root.AbortController?new root.AbortController():null;
+        const timer=root.setTimeout(()=>{controller?.abort();done(new Error('场景图片载入超时'));},20000);let settled=false;
+        function done(error){if(settled)return;settled=true;root.clearTimeout(timer);img.onload=img.onerror=null;if(error){if(cache.get(src)===entry)cache.delete(src);if(entry.url)root.URL.revokeObjectURL(entry.url);reject(error);}else{entry.ready=true;entry.bytes=(img.naturalWidth||0)*(img.naturalHeight||0)*4;resolve(img);prune();}}
+        img.onerror=()=>done(new Error('场景图片载入失败'));
+        img.onload=()=>{if(!img.naturalWidth){done(new Error('场景图片载入失败'));return;}if(typeof img.decode==='function')Promise.resolve().then(()=>img.decode()).then(()=>done(),done);else done();};
+        // HTTP no-cache pages can otherwise revalidate the same image twice.
+        // Keep its fetched bytes and decoded image under the same local URL.
+        if(root.fetch&&root.URL?.createObjectURL)root.fetch(src,{signal:controller?.signal}).then(response=>{if(!response.ok)throw new Error('场景图片载入失败');return response.blob();}).then(blob=>{if(settled)return;entry.url=root.URL.createObjectURL(blob);img.src=entry.url;},done);
+        else img.src=src;
+      });
+      return entry;
+    }
+    function prepare(assets){return Promise.all([...new Set(assets.filter(Boolean))].map(src=>image(src).promise));}
+    function close(trip,result){
+      if(job!==trip)return;
+      job=null;root.clearTimeout(trip.showTimer);trip.off.forEach(off=>off());trip.layer?.remove();
+      if(trip.previousBusy===null)trip.container?.removeAttribute('aria-busy');else trip.container?.setAttribute('aria-busy',trip.previousBusy);
+      trip.resolve(result);prune();
+    }
+    function cancel(){if(!job||job.committing)return false;close(job,false);return true;}
+    function show(trip,error){
+      if(!valid(trip))return;
+      if(!trip.layer){
+        const layer=document.createElement('section');layer.id='sceneLoading';layer.className='scene-loading';layer.setAttribute('role','status');layer.setAttribute('aria-live','polite');
+        const panel=document.createElement('div');panel.className='scene-loading-panel';
+        const name=document.createElement('strong');name.textContent='正在前往'+options.name(trip.target);
+        const track=document.createElement('div');track.className='scene-loading-track';track.setAttribute('aria-hidden','true');track.appendChild(document.createElement('span'));
+        const message=document.createElement('p');message.className='scene-loading-message';message.textContent='正在准备场景，请稍候…';
+        panel.append(name,track,message);layer.appendChild(panel);trip.layer=layer;trip.panel=panel;trip.message=message;trip.container.appendChild(layer);
+      }
+      if(error){
+        trip.layer.dataset.state='error';trip.message.textContent='场景暂时未能载入，请重试。';
+        for(const [label,action] of [['重试',()=>{trip.panel.querySelectorAll('button').forEach(b=>b.remove());delete trip.layer.dataset.state;trip.message.textContent='正在准备场景，请稍候…';run(trip);}],['取消',()=>cancel()]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;trip.panel.appendChild(b);}
+      }
+    }
+    const painted=()=>new Promise(resolve=>{if(root.requestAnimationFrame)root.requestAnimationFrame(()=>root.requestAnimationFrame(resolve));else root.setTimeout(resolve,0);});
+    async function run(trip){
+      try{
+        await prepare(trip.assets);
+        if(!valid(trip)){if(job===trip)close(trip,false);return;}
+        if(trip.layer)await painted();
+        if(!valid(trip)){if(job===trip)close(trip,false);return;}
+        if(trip.options.beforeCommit?.()===false){close(trip,false);return;}
+        trip.committing=true;
+        const committed=options.commit(trip.target)!==false;
+        // The same URL is already decoded and retained; keep the original mapPic
+        // element and its load listeners. Cover commit until its real decode ends.
+        const pic=document.getElementById('mapPic');
+        if(committed&&pic&&typeof pic.decode==='function')await pic.decode();
+        if(job!==trip)return;
+        close(trip,committed);
+        const current=context();
+        if(committed&&!hidden&&current.account===trip.context.account&&current.server===trip.context.server&&current.scene===trip.target)trip.options.onReady?.();
+      }catch(error){
+        if(job!==trip)return;
+        if(trip.committing){close(trip,false);return;}
+        if(!valid(trip)){close(trip,false);return;}
+        show(trip,error);
+      }
+    }
+    function start(id,settings={}){
+      if(hidden||job?.committing||!options.assets(id))return false;
+      cancel();
+      const assets=options.assets(id),container=document.getElementById('mapContainer');if(!container)return false;
+      let resolve;const promise=new Promise(r=>resolve=r);
+      const trip={id:++sequence,target:id,assets,options:settings,context:context(),container,off:[],resolve,promise,previousBusy:container.getAttribute('aria-busy')};job=trip;
+      container.setAttribute('aria-busy','true');
+      root.BoxGame?.closePanels?.();root.BoxGame?.stop?.();
+      for(const type of inputs){const block=event=>{if(job!==trip||trip.layer?.contains(event.target))return;event.preventDefault();event.stopImmediatePropagation();};root.addEventListener(type,block,{capture:true,passive:false});trip.off.push(()=>root.removeEventListener(type,block,{capture:true}));}
+      trip.showTimer=root.setTimeout(()=>show(trip),100);run(trip);return promise;
+    }
+    function abandon(){if(job){const trip=job;trip.committing=false;close(trip,false);}}
+    root.addEventListener('box:scenechanged',()=>{if(job&&(!job.committing||String(options.current())!==job.target))abandon();});
+    root.addEventListener('box:profile',()=>{if(!job)return;const value=context();if(value.account!==job.context.account||value.server!==job.context.server)abandon();else if(!job.committing&&!valid(job))cancel();});
+    root.addEventListener('box:logout',()=>{if(job){const trip=job;trip.committing=false;close(trip,false);}});
+    root.addEventListener('pagehide',()=>{hidden=true;if(job){const trip=job;trip.committing=false;close(trip,false);}});
+    root.addEventListener('pageshow',()=>{hidden=false;});
+    return {start,prepare,cancel,sourceFor(src){return cache.get(src)?.ready?cache.get(src).url||src:src;},get active(){return !!job;},get ready(){return job?.promise||Promise.resolve(true);}};
+  }
+  root.BoxSceneLoading={create};
+})(typeof window==='undefined'?globalThis:window);

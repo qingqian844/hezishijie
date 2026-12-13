@@ -1,0 +1,81 @@
+*{
+    margin: 0;
+    padding: 0;
+    font-family: "微软雅黑",Arial;
+}
+body{
+    overflow: hidden;
+}
+#serverContainer,#recommend,#fireBalloon,#serverList,#prePage,#nextPage{
+    position: absolute;
+}
+/* 全局容器 */
+#loginContainer,#serverContainer{
+    width: 1024px;
+    height: 630px;
+    overflow: hidden;
+}
+#serverContainer{
+    top: 0;
+    left: 0;
+    background-image: url('./assets/serverList.png');
+    background-size:contain;
+}
+#serverList li:hover,.server:hover{
+    cursor: pointer;
+}
+#recommend{
+    top: 78px;
+    left: 327px;
+    width: 340px;
+    height: 142px;
+}
+#recommendBallons{
+    position: relative;
+    top: -46px;
+    left: 143px;
+    width: 223px;
+    height: 160px;
+    background-size: cover;
+    background-image: url(./assets/balloons.svg);
+}
+#serverList{
+    top: 255px;
+    left: 112px;
+    list-style: none;
+}
+#serverList li{
+    float: left;
+    height: 111px;
+    width: 262px;
+    margin-right: 7px;
+}
+#fireBalloon{
+    top: 76px;
+    left: 850px;
+}
+#fireBalloon input[type='number']{
+    border:none;
+    width: 100%;
+}
+#submitBtn{
+    position: relative;
+    left: 24px;
+    top: 22px;
+    width: 96px;
+    height: 40px;
+}
+#submitBtn:hover{
+    background-image:  url('assets/submitText.svg'),url('assets/submitText_Border.svg');
+    background-position:center,center;
+    background-size: 95%,contain;
+    background-repeat: no-repeat;
+}
+#prePage{
+    left: 32px;
+    top: 468px;
+}
+#nextPage{
+    right: 32px;
+    top: 468px;
+}

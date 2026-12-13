@@ -1,0 +1,52 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const test=require('node:test');
+const assert=require('node:assert/strict');
+
+const publicRoot=path.join(__dirname,'../public');
+const legacy=path.join(publicRoot,'legacy');
+const origin='http://localhost';
+const gameURL=origin+'/legacy/game.html';
+const context={};
+vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),context);
+
+function startupResources(){
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),resources=new Set([gameURL]);
+  for(const tag of html.matchAll(/<(script|link)\b([^>]+)>/gi)){
+    const attributes={};
+    for(const attribute of tag[2].matchAll(/\b([\w:-]+)\s*=\s*(['"])(.*?)\2/g))attributes[attribute[1].toLowerCase()]=attribute[3];
+    const src=tag[1].toLowerCase()==='script'?attributes.src:attributes.rel?.toLowerCase().split(/\s+/).includes('stylesheet')?attributes.href:null;
+    if(src)resources.add(new URL(src,gameURL).href);
+  }
+  const bootstrap=fs.readFileSync(path.join(legacy,'local-bootstrap.js'),'utf8');
+  const gameScript=bootstrap.match(/script\.src\s*=\s*(['"])(local-game\.js[^'"]*)\1/);
+  assert.ok(gameScript,'the dynamically loaded game program must have an identifiable source');
+  resources.add(new URL(gameScript[2],gameURL).href);
+  return resources;
+}
+
+test('the entry preload covers every actual startup script and stylesheet, including the dynamic game program',()=>{
+  const entry=context.BoxLoading.assetGroups.gameEntry;
+  assert.ok(Array.isArray(entry),'a thin game entry preload is required');
+  const actual=new Set(Array.from(entry,src=>new URL(src,gameURL).href)),expected=startupResources();
+  assert.equal(entry.length,actual.size,'startup resources must not be duplicated');
+  assert.deepEqual([...actual].sort(),[...expected].sort(),'entry preload must match the page dependencies and preserve their query strings');
+  assert.ok([...actual].some(src=>/local-game\.js\?/.test(src)),'the current game program cache version must be preserved');
+});
+
+test('entry startup remains small and excludes the optional world artwork catalogue',()=>{
+  const entry=context.BoxLoading.assetGroups.gameEntry;
+  assert.ok(Array.isArray(entry));assert.ok(entry.length<128,'the entry must not preload the hundreds of world assets');
+  let bytes=0;
+  for(const src of entry){
+    const url=new URL(src,gameURL);assert.equal(url.origin,origin);assert.match(url.pathname,/\.(?:html?|css|js)$/i);
+    const file=path.join(publicRoot,decodeURIComponent(url.pathname));
+    assert.ok(fs.existsSync(file),'missing entry resource: '+src);bytes+=fs.statSync(file).size;
+  }
+  assert.ok(bytes<3*1024*1024,'startup code and styles should remain below 3 MiB; got '+bytes+' bytes');
+  const catalogue=Array.from(context.BoxLoading.assetGroups.game);
+  assert.ok(catalogue.length>500,'retain the existing catalogue for game modules and fidelity checks');
+  assert.ok(catalogue.includes('/legacy/wear/avatar/gifAni/stroke_dance.gif'));
+  assert.ok(!entry.includes('/legacy/wear/avatar/gifAni/stroke_dance.gif'),'animated world art should not block entering the game');
+});

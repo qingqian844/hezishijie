@@ -1,0 +1,28 @@
+#appearanceLayer{position:absolute;inset:4px 0 auto;width:1024px;height:610px;z-index:9000;outline:0;color:#fff;font-family:Arial,"Microsoft YaHei",sans-serif}
+#appearanceLayer .appearance-shell{position:absolute;inset:0;width:1024px;height:610px;margin:0;pointer-events:none;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,33.1% 23.8%,34.35% 23.8%,34.35% 76.8%,33.1% 76.8%,33.1% 23.8%,0 0)}
+#appearanceLayer button{padding:0;border:0;background:transparent;color:white;font-family:inherit;cursor:pointer}
+#appearanceLayer button:focus-visible{outline:2px solid #9bfcff;outline-offset:3px}
+#appearanceLayer button:disabled{cursor:default;opacity:.6}
+#appearanceLayer .appearance-close{position:absolute;left:908px;top:22px;width:43px;height:40px;background:#171717;border:3px solid #333;font-weight:bold;font-size:38px;line-height:32px;transform:rotate(-12deg)}
+#appearanceLayer .appearance-close:hover{color:#9bfcff;transform:rotate(-12deg) scale(1.08)}
+.appearance-minerals{position:absolute;left:116px;top:143px;width:204px;display:grid;grid-template-columns:repeat(3,65px);grid-auto-rows:82px;gap:0 4px}
+#appearanceLayer .appearance-mineral{position:relative;width:65px;height:80px;transition:filter .14s,transform .14s}
+#appearanceLayer .appearance-mineral img{position:absolute;left:9px;top:9px;width:46px;height:49px;object-fit:contain;margin:0}
+.appearance-mineral .appearance-quantity{position:absolute;left:8px;top:65px;width:49px;height:13px;font-size:12px;line-height:13px;text-align:center}
+#appearanceLayer .appearance-mineral[aria-pressed="true"]{filter:drop-shadow(0 0 4px #fff26a)}
+#appearanceLayer .appearance-mineral:not(:disabled):hover{transform:scale(1.07);filter:brightness(1.18)}
+.appearance-preview{position:absolute;left:353px;top:148px;width:319px;height:318px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#appearanceLayer .appearance-avatar{position:relative;left:0!important;top:0!important;width:55px;height:80px;transition:none!important;pointer-events:none;animation:none!important}
+#appearancePreview .appearance-avatar{transform:scale(2.6)}
+#appearanceLayer .appearance-avatar .moveTop,#appearanceLayer .appearance-avatar .moveBottom,#appearanceLayer .appearance-avatar .foot{animation:none!important}
+.appearance-sample{position:absolute;left:732px;top:199px;width:71px;height:57px;border-radius:7px;pointer-events:none}
+.appearance-portrait{position:absolute;left:842px;top:197px;width:72px;height:60px;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+.appearance-portrait .appearance-avatar{transform:scale(.72)}
+.appearance-name{position:absolute;left:728px;top:276px;width:89px;color:#242020;font-size:13px;line-height:20px;text-align:center;pointer-events:none}
+.appearance-custom{position:absolute;left:732px;top:199px;width:71px;height:57px;opacity:0;cursor:pointer}
+#appearanceLayer .appearance-apply,#appearanceLayer .appearance-restore{position:absolute;top:377px;width:86px;height:36px;font-size:23px;line-height:36px;letter-spacing:2px}
+#appearanceLayer .appearance-apply{left:723px}.appearance-restore{left:823px}
+#appearanceLayer .appearance-apply:not(:disabled):hover,#appearanceLayer .appearance-restore:not(:disabled):hover{color:#9bfcff;text-shadow:0 0 4px black}
+.appearance-coins{position:absolute;left:761px;top:429px;width:119px;text-align:center;font-size:13px;line-height:25px}
+.appearance-status{position:absolute;left:352px;top:514px;width:330px;margin:0;color:#292222;text-align:center;font-size:14px;line-height:24px;text-shadow:0 1px #ccc}
+@media(prefers-reduced-motion:reduce){#appearanceLayer .appearance-mineral{transition:none}}

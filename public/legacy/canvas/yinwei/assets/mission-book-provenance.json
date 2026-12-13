@@ -1,0 +1,47 @@
+{
+  "asset": "mission-book-v1.png",
+  "kind": "AI reference-led reconstruction; not recovered original art",
+  "generator": "builtin image_gen.imagegen",
+  "date": "2026-10-06",
+  "transparent_background": true,
+  "width": 1599,
+  "height": 984,
+  "mode": "RGBA",
+  "alpha_bbox": [
+    13,
+    0,
+    1588,
+    972
+  ],
+  "sha256": "5b03f337561c54cb8a8c7c0e12d5a735c88d3402c7ce75aa48636069d52d3ae0",
+  "references": [
+    "outputs/youku-reference/full/2964-aa07.jpg",
+    "outputs/youku-reference/full/3039-aa25.jpg"
+  ],
+  "reference_times": [
+    "49:24",
+    "50:39"
+  ],
+  "prompt_summary": "Reconstruct a blank 2010 Flash cartoon blue mission book with a raised cyan chapter placard, thick cream page edges, orange left directory and side tabs, one gold book ring, yellow dashed instruction strip, cyan reward strip and orange reward burst. Transparent exterior. No characters, letters, numbers, logos, rewards, inventory, user state or buttons. Reference frames only establish structure and proportions.",
+  "runtime_layout": {
+    "size": [
+      1000,
+      615
+    ],
+    "content": "All titles, actual completion counts, status locks/checkmarks, task actions and preview-only labels are DOM-rendered."
+  },
+  "reused_native_asset": "/legacy/map/npc/ironGuard.png",
+  "not_recovered": [
+    "Original mission-book SWF",
+    "Blue lock icon mapping",
+    "EXP reward icon mapping",
+    "Green reward identity/icon",
+    "Wooden-stick reward ID/icon"
+  ],
+  "reward_boundary": "First two step previews only: EXP100, unknown green20/30, wooden-stick shape1 / red-badge shape1. Preview never grants anything. Remaining steps have no invented quantities. XML chapter item60040005 ginseng leaf x5 does not identify the green per-step item.",
+  "audit_notes": [
+    "gui DefineSprite_1282_task_yinwei_1 is a small task-entry status graphic, not the mission book.",
+    "app/missionRewardPanel_eagle.swf and app/task_eagle.swf are referenced by source configuration but are unavailable."
+  ],
+  "validation": "PNG inspected locally; JS syntax and 36 client regression tests pass. Final integrated browser visual QA belongs to parent task."
+}

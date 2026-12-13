@@ -1,0 +1,68 @@
+{
+  "asset": "/legacy/UI/travel/restored/station-train-v1.png",
+  "method": "Built-in image_gen transparent cutout reconstruction",
+  "classification": "AI reconstruction guided by the original low-resolution Central Station world-map icon; not an original travel-animation frame",
+  "source": {
+    "file": "/legacy/UI/map.png",
+    "authorizedSourceURL": "http://b2.sjcmc.cn:16839/legacy/UI/map.png",
+    "sha256": "a6636833d688f6b8b0d44fe27861d38251898c5425436a845bbdf568ee1fc4db",
+    "referenceRegion": [
+      278,
+      235,
+      405,
+      307
+    ],
+    "analysisReference": "work/travel-source/train-reference-crop.png",
+    "analysisOnly": "Pillow cropped and enlarged the reference for inspection only; no generated product asset pixels were modified by Pillow"
+  },
+  "generated": {
+    "localRuntimeArtifact": "generated-images/exec-c30144af-d697-4846-b5b4-9fb1d6bb0bf4.png",
+    "date": "2026-10-06",
+    "prompt": "Use case: background-extraction / precise-object-edit. Asset type: transparent bitmap sprite for a faithful Chinese toy-world game travel animation. Input image 1 is the original world-map style reference; input image 2 is an enlarged analysis crop of its tiny Central Station three-part toy train. Reconstruct ONLY that train as one clean high-resolution cutout, preserving the original recognizable structure, color palette, visual order and right-facing direction. Arrange the three connected parts horizontally, facing right, with the same slightly elevated three-quarter side view and handmade painted toy style as the crop. From left to right: a rectangular mint/green rear carriage with two gray-blue side windows, a tan/light brass roof rim and two red spoked wheels; a narrow cobalt-blue middle carriage with a rounded bright red roof, gray-blue window and red spoked wheel; the silver-gray and black small steam locomotive at the right, with black top/chimney, silver-gray upper body, a small brass circular front detail, red wheels and its original long diagonal gray-white pipe/rod projecting toward the upper right. Keep all three sections connected, three sections total, and the original compact toy proportions. Make edges and painted details crisp enough for 300-pixel-wide display but preserve soft dimensional shading and the old colorful game aesthetic, not glossy modern photorealism. No invented brand marks, letters, logos, numbers or passengers; if tiny unclear lettering is present in the crop, leave that small surface unmarked. No tracks, scenery, map lines, labels, smoke plume, ground, backdrop, border or cast ground shadow. True transparent alpha background, not a checkerboard image. Train centered with all wheels/pipe visible, about 3.2:1 subject aspect ratio and generous transparent margin. This is a faithful reconstruction of a low-resolution map icon, not permission to redesign the train or add cars.",
+    "transparent_background": true,
+    "sha256": "08b78773c6ea52dc3402a1cea929dfe4aef113a61729fbe27de9b6e33353a73a",
+    "size": [
+      2172,
+      724
+    ],
+    "bytes": 1665493,
+    "savedWithoutPixelEdits": true
+  },
+  "fidelity": {
+    "retained": [
+      "three connected parts",
+      "left green two-window rear carriage with brass/tan roof",
+      "middle blue carriage with rounded red roof",
+      "right silver/black engine",
+      "red spoked wheels",
+      "right-facing direction",
+      "diagonal gray-white forward pipe",
+      "hand-painted toy shading"
+    ],
+    "reconstructionBoundary": "Original tiny map pixels do not determine all interior details; generated high-resolution detail is reconstructed. No source evidence of destination-specific train travel animations.",
+    "sourceUnmodified": true
+  },
+  "validation": {
+    "imageMode": "RGBA",
+    "alphaMinMax": [
+      0,
+      255
+    ],
+    "fullyTransparentPixels": 793563,
+    "meaningfulSubjectBoundsAlphaAbove16": [
+      305,
+      27,
+      1945,
+      712
+    ],
+    "cornersAlpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "bottomEdgeAlphaAbove16Pixels": 0,
+    "centralBodyAlpha": 252,
+    "note": "Actual alpha transparency present; train body mostly alpha240–254 with soft antialiased margins. All four corners alpha0; meaningful pixels clear all edges. Only <=16-alpha fringe touches bottom. No fake checkerboard background."
+  }
+}

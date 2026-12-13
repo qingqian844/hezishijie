@@ -1,0 +1,22 @@
+// The recorded purchase in batch-home-k (15:43–15:50) establishes the name,
+// coin price, 30-day duration and successful 1200-coin debit. Its original SKU
+// was not recovered. In particular config.xml 56004 is a different 10-coin
+// honor wallpaper named 蓝色星空, and must never be aliased to this item.
+export const HOME_THEMES = Object.freeze([
+  Object.freeze({
+    id:'local-summer-starry',name:'夏日星空',category:'wallpaper',currency:'coins',price:1200,
+    durationDays:30,durationMs:30*24*60*60*1000,
+    image:'/legacy/life/summer-starry-thumb.png',sceneImage:'/map/restored/home-summer-starry-v1.png',
+    reconstructed:true,
+    source:Object.freeze({kind:'videoPurchase',batch:'batch-home-k',frames:['0946-k12.jpg','0950-k13.jpg'],originalIdRecovered:false,priceRecovered:true,durationRecovered:true,artReconstructed:true})
+  })
+]);
+
+// Purchase-time expiry, separate copies, single-room use, inventory limits and
+// request deduplication are local rules; the recording does not establish them.
+export const HOME_THEME_RULES = Object.freeze({
+  reconstructed:true,startsAt:'purchase',maxOwned:32,maxQuantity:99,
+  rooms:Object.freeze(['mushroom1','garden1','bear1','strawberry1']),
+  defaultRoom:'mushroom1',defaultThemeId:null,oneRoomPerCopy:true,
+  duplicatePurchases:'separateCopies',expiredEquipment:'defaultRoomArtwork'
+});

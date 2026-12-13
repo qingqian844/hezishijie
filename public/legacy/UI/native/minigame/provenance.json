@@ -1,0 +1,98 @@
+{
+  "source": "source-files/gui.swf",
+  "sourceSha256": "1fc7f46a7bc85a0934879bbe344923a0ec340c2703ddd75015d99a2d0c9e5a0a",
+  "tool": "Existing JPEXS 26.3.0 sprite SVG / button PNG exports",
+  "panel": {
+    "file": "result-panel.svg",
+    "parentSymbol": 99,
+    "name": "popGameContinue",
+    "retainedCharacters": [
+      70,
+      75,
+      86,
+      88
+    ],
+    "removedPlacements": [
+      {
+        "id": "90",
+        "instance": "txt_thisScore"
+      },
+      {
+        "id": "94",
+        "instance": "btn_nogame"
+      },
+      {
+        "id": "98",
+        "instance": "btn_again"
+      }
+    ],
+    "transformation": "Retain source shadow, blue paper, score field graphic and static score label; remove runtime score and button instances; prune unused defs and FFDec metadata.",
+    "sha256": "c977b5701f885651ff13a2eafd99101d9a727f6d3b926bcfa5e42804243da756"
+  },
+  "buttons": [
+    {
+      "file": "again-up.png",
+      "symbol": 98,
+      "state": "up",
+      "sourceExport": "work/gui-source-audit/gui-export/buttons/DefineButton2_98/1_up.png",
+      "sha256": "ffc1cd94d55d5e8d930d93070fbc052b495acfabd52ca6f45c8983abc8e68841"
+    },
+    {
+      "file": "again-over.png",
+      "symbol": 98,
+      "state": "over",
+      "sourceExport": "work/gui-source-audit/gui-export/buttons/DefineButton2_98/2_over.png",
+      "sha256": "22175a6dda3a38dbc4f9082a74984371f82425afc27b414d43969e569d67da70"
+    },
+    {
+      "file": "again-down.png",
+      "symbol": 98,
+      "state": "down",
+      "sourceExport": "work/gui-source-audit/gui-export/buttons/DefineButton2_98/3_down.png",
+      "sha256": "ffc1cd94d55d5e8d930d93070fbc052b495acfabd52ca6f45c8983abc8e68841"
+    },
+    {
+      "file": "exit-up.png",
+      "symbol": 94,
+      "state": "up",
+      "sourceExport": "work/gui-source-audit/gui-export/buttons/DefineButton2_94/1_up.png",
+      "sha256": "9281d12de9ba0c1a8bd64a0d8713f22f77dcda88a6a00e70522f6b1ad503b62d"
+    },
+    {
+      "file": "exit-over.png",
+      "symbol": 94,
+      "state": "over",
+      "sourceExport": "work/gui-source-audit/gui-export/buttons/DefineButton2_94/2_over.png",
+      "sha256": "1a7369473a6e47a6e133ecad6f0d7461ed62d13861743959a8b63e2a151476ab"
+    },
+    {
+      "file": "exit-down.png",
+      "symbol": 94,
+      "state": "down",
+      "sourceExport": "work/gui-source-audit/gui-export/buttons/DefineButton2_94/3_down.png",
+      "sha256": "9281d12de9ba0c1a8bd64a0d8713f22f77dcda88a6a00e70522f6b1ad503b62d"
+    }
+  ],
+  "hearts": [
+    {
+      "file": "heart-full.svg",
+      "symbol": 102,
+      "frame": 1,
+      "state": "full",
+      "sourceExport": "work/gui-source-audit/native-heart-export/DefineSprite_102_gui_fla.mc_480/1.svg",
+      "sha256": "2480f36565be5003ec2c840f49bccc38e413bac2449c3efa21456cdaeb4becaa",
+      "transformation": "Preserve original vectors and registration; remove FFDec metadata and add matching viewBox."
+    },
+    {
+      "file": "heart-empty.svg",
+      "symbol": 102,
+      "frame": 2,
+      "state": "empty",
+      "sourceExport": "work/gui-source-audit/native-heart-export/DefineSprite_102_gui_fla.mc_480/2.svg",
+      "sha256": "8fd4787deb991dc199af5a83efa4689d1ac1c52d719ba6abf6101dfc739ae6eb",
+      "transformation": "Preserve original vectors and registration; remove FFDec metadata and add matching viewBox."
+    }
+  ],
+  "dataBoundary": "No baked runtime score, IQ, EQ, wallet, leaderboard or heart count. DOM accepts current score, actual settlement coins, and explicit existing game life values.",
+  "aiGenerated": false
+}

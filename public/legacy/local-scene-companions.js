@@ -1,0 +1,80 @@
+/* The six blue plinths display this account's owned companions. Historical
+ * screenshots provide geometry, never inventory, levels or grants. */
+(function(root){
+  'use strict';
+  const IMAGE_IDS=new Set(['seedBaby','dropBaby','numbMonkey','thunderMice','yk','xxx','xlx','xlg','ppg','pkx','mxx','mll','llk','hmz','hhh','bhz']);
+  const STARTER_NAMES={seedBaby:'木精灵',dropBaby:'水精灵',numbMonkey:'火精灵',thunderMice:'雷精灵'};
+  const ELEMENTS={wood:'木',water:'水',fire:'火',thunder:'雷'};
+  // Native coordinates of the restored 1580x996 room. The orange plinths
+  // remain empty: the available source does not recover their hatch rules.
+  const PLINTHS=[[1120,466],[1323,468],[1156,624],[1362,624],[1190,789],[1436,789]];
+  let layer=null,tooltip=null,signature='',disposed=false;
+  const $=id=>document.getElementById(id);
+  function make(tag,className,text){const node=document.createElement(tag);node.className=className;if(text!==undefined)node.textContent=String(text);return node;}
+  function profile(){const value=root.BoxAPI?.getProfile?.();return value?.account?value:null;}
+  function owned(value){return (Array.isArray(value?.inventory?.spirits)?value.inventory.spirits:[]).filter(row=>row&&IMAGE_IDS.has(row.id)).slice(0,PLINTHS.length);}
+  function name(row){return String(row.name||STARTER_NAMES[row.id]||'精灵').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24);}
+  function level(row){return Number.isSafeInteger(row.level)&&row.level>0?row.level:null;}
+  function element(row){return typeof row.element==='string'?(ELEMENTS[row.element]||row.element.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)):'';}
+  function description(row){return [name(row),level(row)===null?'':'Lv'+level(row),element(row)?element(row)+'属性':''].filter(Boolean).join('　');}
+  function hideTooltip(){if(tooltip)tooltip.hidden=true;}
+  function clear(){layer?.remove();layer=null;tooltip=null;signature='';}
+  function inspect(id,event){
+    event?.stopPropagation();hideTooltip();
+    // Recheck current ownership when clicked; a removed record cannot open a
+    // previous render's detail. This event only inspects and never equips.
+    if(root.BoxScenes?.current==='spiritRoom'&&owned(profile()).some(row=>row.id===id))root.dispatchEvent(new CustomEvent('box:spiritinspect',{detail:{id}}));
+  }
+  function showTooltip(row,point){
+    if(!tooltip||!layer)return;
+    tooltip.textContent=description(row);tooltip.hidden=false;
+    const width=layer.getBoundingClientRect().width||1024,height=layer.getBoundingClientRect().height||630;
+    const tipWidth=tooltip.offsetWidth||Math.min(260,tooltip.textContent.length*12+12);
+    tooltip.style.left=Math.max(4,Math.min(width-tipWidth-5,point.x+12))+'px';
+    tooltip.style.top=Math.max(4,Math.min(height-28,point.y+14))+'px';
+  }
+  function render(force=false){
+    if(disposed)return;
+    const value=profile(),container=$('mapContainer'),pic=$('mapPic');
+    if(root.BoxScenes?.current!=='spiritRoom'||!value||!container||!pic){clear();return;}
+    const title=$('mapName');if(title)title.textContent=String(value.name||'小盒子').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)+'的精灵小屋';
+    const rows=owned(value),next=JSON.stringify([value.account,rows.map(row=>[row.id,row.name,row.level,row.element])]);
+    if(!force&&layer?.isConnected&&next===signature)return;
+    const focused=document.activeElement?.dataset?.sceneSpirit;
+    clear();signature=next;
+    if(!rows.length)return;
+    layer=make('div','box-scene-companions');layer.id='sceneCompanions';layer.setAttribute('aria-label','我的精灵');
+    container.appendChild(layer);
+    const frame=container.getBoundingClientRect(),image=pic.getBoundingClientRect();
+    const parent=layer.offsetParent?.getBoundingClientRect?.()||{left:0,top:0};
+    layer.style.left=(frame.left-parent.left)+'px';layer.style.top=(frame.top-parent.top)+'px';
+    layer.style.width=frame.width+'px';layer.style.height=frame.height+'px';
+    rows.forEach((row,index)=>{
+      const [nativeX,nativeY]=PLINTHS[index];
+      const x=image.left-frame.left+nativeX*(image.width||1024)/1580;
+      const y=image.top-frame.top+nativeY*(image.height||645)/996;
+      const depth=Math.max(0,Math.min(1,(y-65-90)/485));
+      const control=make('button','scene-owned-spirit');control.type='button';control.dataset.sceneSpirit=row.id;control.dataset.plinth=String(index+1);
+      control.style.left=(x-60)+'px';control.style.top=(y-110)+'px';control.style.zIndex=String(Math.round(100+79*depth));control.style.setProperty('--scene-spirit-scale',String(.86+.28*depth));
+      control.setAttribute('aria-label',description(row));control.setAttribute('aria-describedby','sceneSpiritTooltip');
+      const ring=make('span','scene-spirit-ring');ring.setAttribute('aria-hidden','true');
+      const picture=make('img','scene-spirit-image');picture.src='map/spirit/'+row.id+'.png';picture.alt=name(row);picture.draggable=false;
+      control.append(ring,picture);
+      if(level(row)!==null)control.append(make('span','scene-spirit-level','Lv'+level(row)));
+      control.addEventListener('pointerenter',event=>showTooltip(row,{x:event.clientX-frame.left,y:event.clientY-frame.top}));
+      control.addEventListener('pointerleave',hideTooltip);control.addEventListener('pointerdown',event=>{event.stopPropagation();hideTooltip();});
+      control.addEventListener('focus',()=>showTooltip(row,{x:x+38,y:y-104}));control.addEventListener('blur',hideTooltip);
+      control.addEventListener('click',event=>inspect(row.id,event));
+      control.addEventListener('keydown',event=>{if(event.key==='Escape')hideTooltip();if(['Enter',' ','Escape'].includes(event.key))event.stopPropagation();});
+      layer.appendChild(control);
+    });
+    tooltip=make('div','scene-spirit-tooltip');tooltip.id='sceneSpiritTooltip';tooltip.setAttribute('role','tooltip');tooltip.hidden=true;layer.appendChild(tooltip);
+    if(focused)layer.querySelector('[data-scene-spirit="'+focused+'"]')?.focus({preventScroll:true});
+  }
+  function refresh(){render();}
+  function layout(){render(true);}
+  function destroy(){disposed=true;clear();root.removeEventListener('box:profile',refresh);root.removeEventListener('box:scenechanged',layout);root.removeEventListener('resize',layout);root.removeEventListener('pagehide',destroy);$('mapPic')?.removeEventListener('load',layout);}
+  root.addEventListener('box:profile',refresh);root.addEventListener('box:scenechanged',layout);root.addEventListener('resize',layout);root.addEventListener('pagehide',destroy);$('mapPic')?.addEventListener('load',layout);
+  root.BoxSceneCompanions={refresh,destroy,get visible(){return !!layer;},get count(){return layer?.querySelectorAll('.scene-owned-spirit').length||0;}};
+  refresh();
+})(window);

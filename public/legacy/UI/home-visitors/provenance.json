@@ -1,0 +1,18 @@
+{
+  "source": "episode2 id_XMTMwNjQ0NjM4OA==, full/0044-coarse.png at 00:44",
+  "recoveredFromSwf": false,
+  "board": {
+    "file": "board-v1.png",
+    "method": "imagegen reference-led clean reconstruction; no recorded player data",
+    "sha256": "B9B240B44BC2EB23BE02181B18EBCF3FDBE7385EDC22CC4A9D2F2BA2EFBA2D28",
+    "preserved": ["five flower portrait slots", "visitor arrows", "green spine", "dynamic and empty message pages", "red close button"],
+    "dynamicContent": "DOM and native avatar clones from authenticated real server data"
+  },
+  "entry": {
+    "file": "entry-v1.png",
+    "method": "imagegen local entry in matching wood style; placement locally reconstructed",
+    "sha256": "C1B726CC0602565824F54C73FBFB4A07D6FE9ECEF5204C78B519F811A668EC67"
+  },
+  "unsupported": ["guestbook writing protocol", "recorded dice economy events", "fake recorded visitor names or amounts"],
+  "qa": "docs/EPISODE2-HOME-VISITORS-DESIGN-QA.md"
+}

@@ -1,0 +1,69 @@
+/* Reference-led static NPC art. Original scene flags retain layout and clicks. */
+.scene-decoration-tree{background-image:none!important}
+/* Reference foot points; relative offsets retain the source flag flow height. */
+#treeM1.scene-decoration-tree{left:239.67px;top:-869.58px}
+#treeM2.scene-decoration-tree{left:181.44px;top:-836.64px}
+#treeM3.scene-decoration-tree{left:414.22px;top:-892.72px}
+#treeM4.scene-decoration-tree{left:744.38px;top:-991.56px}
+.scene-decoration-tree::before{content:"";position:absolute;left:12px;top:94px;width:63px;height:15px;box-sizing:border-box;border:2px solid #ffeb00;border-radius:50%;pointer-events:none}
+.scene-decoration-tree>.scene-decoration-tree-image{
+  position:absolute;
+  left:-12.38px;
+  top:-20.84px;
+  width:109.45px;
+  height:145.94px;
+  display:block;
+  max-width:none;
+  margin:0;
+  pointer-events:none;
+  user-select:none;
+}
+/* The generated alpha padding is compensated by image size/position above.
+   Visible stump: ~59.16x90px, feet at the original 87x100px flag's bottom. */
+#garagePaopao.scene-decoration-npc{
+  position:absolute;
+  left:139px;
+  top:428px;
+  width:70px;
+  height:110px;
+  z-index:2;
+  box-sizing:border-box;
+  border:0;
+  padding:0;
+  margin:0;
+  background:transparent;
+  cursor:pointer;
+  overflow:visible;
+}
+.scene-decoration-paopao-image{
+  position:absolute;
+  left:-1.81px;
+  top:-.25px;
+  width:74.14px;
+  height:114.81px;
+  display:block;
+  max-width:none;
+  margin:0;
+  pointer-events:none;
+  user-select:none;
+}
+#garagePaopao::before{content:"";position:absolute;left:1px;top:103px;width:68px;height:17px;box-sizing:border-box;border:2px solid #39dcff;border-radius:50%;pointer-events:none}
+.scene-decoration-npc-name{
+  position:absolute;
+  left:-10px;
+  top:111px;
+  width:90px;
+  line-height:16px;
+  color:#142a9b;
+  text-align:center;
+  font:14px/16px "Microsoft YaHei",Arial,sans-serif;
+  white-space:nowrap;
+  pointer-events:none;
+}
+#garagePaopao:focus-visible{outline:2px solid #9bfcff;outline-offset:3px;border-radius:5px}
+.scene-decoration-tooltip{padding:0 4px;white-space:nowrap;pointer-events:none}
+
+/* Public collection126/125 are exact named entry sprites. Keep each original
+   hotspot's flow size, tooltip and click pipeline; artwork alone is replaced. */
+#beeIncubator{background-image:url('/legacy/UI/collection-native/bee-hatcher.png');background-size:contain;background-repeat:no-repeat;background-position:center bottom}
+#moodnote{background-image:url('/legacy/UI/collection-native/mood-bread-entry.png')!important;background-position:center bottom}

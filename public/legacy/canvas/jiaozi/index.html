@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><script src="/legacy/local-api.js"></script>
+<script src="/legacy/local-audio.js"></script>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>食神饺子会</title>
+<link rel="stylesheet" href="jiaozi.css?v=jiaozi2" />
+<script src="../../script/lib/jq-3.4.1.js"></script>
+<script src="../../script/lib/sweetalert.js"></script>
+<script src="../local-coin.js"></script>
+</head>
+<body>
+<!-- 逻辑舞台 600x480 = 原 jiaozi.swf 报出来的舞台尺寸（24fps/101 帧那份），
+     画布按 iframe 实际大小等比缩放居中，所以 1024x630 里看到的是 787x630 的这块。 -->
+<canvas id="stage" width="600" height="480"></canvas>
+<div id="hint">点一下就能玩：空格键 = 鼠标，烤炉上按 1 / 2 / 3 直接切火力（3 是关火）</div>
+<script src="main.js?v=jiaozi3"></script>
+</body>
+</html>

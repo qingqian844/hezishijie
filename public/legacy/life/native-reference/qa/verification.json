@@ -1,0 +1,51 @@
+{
+  "status": "pass",
+  "scope": "three assets, 12 frames, 22 archived images, exact selected-pixel copy and JSON/hash consistency; offline only",
+  "checks": [
+    {
+      "id": "22000034",
+      "cell": [
+        209,
+        167
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hash": "690ec1a41dea438aea9b369e8d739620090e3efd4c816f2e453bda77efcad0d4",
+      "selectedPixelCopyVerified": true
+    },
+    {
+      "id": "22000030",
+      "cell": [
+        209,
+        167
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hash": "7ceee5272c9d28d23a84f6d9103e70233176b14a2c7727d8c7dd25e3da92bd9b",
+      "selectedPixelCopyVerified": true
+    },
+    {
+      "id": "22000031",
+      "cell": [
+        209,
+        171
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hash": "af342b135742de210bb620d8e983cb3236898a27776ced72ceb3ca8eb6b0477f",
+      "selectedPixelCopyVerified": true
+    }
+  ]
+}

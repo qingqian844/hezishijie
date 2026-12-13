@@ -1,0 +1,319 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'../public/legacy/local-farm.js'),'utf8');
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+const catalogue={crops:[
+  {id:'22000002',key:'strawberry',name:'草莓',level:1,seedPrice:12,sellPrice:9,growthMs:45000,yield:2,xp:2},
+  {id:'22000001',key:'cotton',name:'棉花',level:2,seedPrice:25,sellPrice:18,growthMs:90000,yield:2,xp:4},
+  {id:'22000004',key:'rice',name:'水稻',level:3,seedPrice:30,sellPrice:22,growthMs:150000,yield:2,xp:5},
+  {id:'22000005',key:'apple',name:'苹果',level:4,seedPrice:45,sellPrice:32,growthMs:240000,yield:2,xp:7}
+],rules:{farm:{maxWater:12,maxSun:12,regenMs:180000}}};
+const makeFarm=()=>({owner:{account:'TEST-1',name:'种田小盒子'},level:1,xp:0,nextLevelXp:10,levelStartXp:0,water:8,sun:8,seeds:{},produce:{},plots:Array.from({length:12},(_,id)=>({id,unlocked:id<4,cropId:null,stage:0,ready:false,watered:false,sunned:false}))});
+function setup({catalog=catalogue}={}){
+  const requests=[],listeners={},intervals=new Map(),timeouts=new Map();let now=100000,timerId=0;
+  let profile={account:'TEST-1',name:'种田小盒子',coins:3000};
+  const descendants=node=>node.children.flatMap(child=>[child,...descendants(child)]);
+  function matches(node,selector){
+    if(selector.startsWith('.'))return node.className.split(/\s+/).includes(selector.slice(1));
+    if(selector.startsWith('#'))return node.id===selector.slice(1);
+    const data=selector.match(/^\[data-(\w+)="([^"]+)"\]$/);if(data)return node.dataset[data[1]]===data[2];
+    const present=selector.match(/^\[data-(\w+)\]$/);if(present)return node.dataset[present[1]]!==undefined;
+    if(selector==='button:not(:disabled)')return node.tagName==='button'&&!node.disabled;
+    if(selector==='input:not(:disabled)')return node.tagName==='input'&&!node.disabled;
+    if(selector==='select:not(:disabled)')return node.tagName==='select'&&!node.disabled;
+    return node.tagName===selector;
+  }
+  class Element{
+    constructor(tag){this.tagName=tag;this.className='';this.children=[];this.parentNode=null;this.isConnected=false;this._text='';this.attributes={};this.dataset={};this.style={};this.events={};this.disabled=false;this.hidden=false;
+      this.classList={add:(...names)=>{this.className=[...new Set([...this.className.split(/\s+/),...names])].join(' ');},remove:(...names)=>{this.className=this.className.split(/\s+/).filter(name=>!names.includes(name)).join(' ');}};}
+    get textContent(){return this._text+this.children.map(child=>child.textContent).join('');}
+    set textContent(text){this._text=String(text);this.replaceChildren();}
+    append(...nodes){for(const node of nodes){node.parentNode=this;node.isConnected=true;this.children.push(node);}}
+    replaceChildren(...nodes){this.children.forEach(node=>{node.parentNode=null;node.isConnected=false;});this.children=[];this.append(...nodes);}
+    remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(child=>child!==this);this.parentNode=null;this.isConnected=false;}
+    setAttribute(name,value){this.attributes[name]=String(value);}
+    getAttribute(name){return this.attributes[name]??null;}
+    addEventListener(name,fn){(this.events[name]??=[]).push(fn);}
+    focus(){document.activeElement=this;}
+    querySelectorAll(selector){return descendants(this).filter(node=>selector.split(',').some(choice=>matches(node,choice)));}
+    querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
+    click(){if(!this.disabled)this.emit('click');}
+    emit(type,properties={}){for(const fn of this.events[type]||[])fn({stopPropagation(){},preventDefault(){},...properties});}
+  }
+  const body=new Element('body');body.isConnected=true;
+  const document={body,readyState:'complete',activeElement:body,createElement:tag=>new Element(tag),querySelector:selector=>body.querySelector(selector)};
+  const context={document,console,performance:{now:()=>now},Date,encodeURIComponent,
+    setInterval(fn){const id=++timerId;intervals.set(id,fn);return id;},clearInterval(id){intervals.delete(id);},setTimeout(fn){const id=++timerId;timeouts.set(id,fn);return id;},clearTimeout(id){timeouts.delete(id);},
+    addEventListener(type,fn){(listeners[type]??=[]).push(fn);},
+    BoxScenes:{current:'farm',load(id){this.current=id;emit('box:scenechanged',{id});}},
+    BoxAPI:{getProfile:()=>profile,adopt(value){if(value?.account===profile.account&&Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return profile;profile=value;emit('box:profile',profile);return profile;},request(url,options){return new Promise((resolve,reject)=>requests.push({url,options,resolve,reject})).then(data=>{if(data.profile&&options?.adoptProfile!==false)context.BoxAPI.adopt(data.profile);return data;});}}
+  };
+  context.window=context;function emit(type,detail){for(const fn of listeners[type]||[])fn({detail});}
+  vm.runInNewContext(source,context);
+  return {api:context.BoxFarm,requests,context,document,get:selector=>document.querySelector(selector),get profile(){return profile;},
+    tick(ms=1000){now+=ms;for(const fn of intervals.values())fn();},
+    ack(request,farm,extra={}){request.resolve({farm,serverTime:now,profile,...extra});},
+    async load(farm=makeFarm()){requests[0].resolve(catalog);await settle();assert.equal(requests[1].url,'/api/farm');this.ack(requests[1],farm);await settle();return farm;},
+    scene(id){context.BoxScenes.load(id);}
+  };
+}
+function label(e,text){return e.document.body.querySelectorAll('button').find(button=>button.getAttribute('aria-label')===text);}
+
+test('episode2 removal first confirms the exact planted instance, and cancellation cannot issue a farm write',async()=>{
+  const e=setup(),farm=makeFarm();farm.plots[0]={...farm.plots[0],cropId:'22000002',plantedAt:100000,readyAt:145000,sowRemaining:7};await e.load(farm);e.get('[data-plot="0"]').click();label(e,'铲除草莓').click();assert.match(e.get('.farm-remove-question').textContent,/无法恢复/);assert.equal(label(e,'确认铲除作物').textContent,'确定');assert.equal(label(e,'取消铲除作物').textContent,'取消');assert.equal(e.requests.length,2);label(e,'取消铲除作物').click();assert.ok(label(e,'铲除草莓'));assert.equal(e.requests.length,2);
+});
+test('episode2 confirmed removal waits for acknowledgement, sends its frozen plant identity, and blocks duplicates',async()=>{
+  const e=setup(),farm=makeFarm();farm.plots[0]={...farm.plots[0],cropId:'22000002',plantedAt:100000,readyAt:145000,sowRemaining:7};await e.load(farm);e.get('[data-plot="0"]').click();label(e,'铲除草莓').click();label(e,'确认铲除作物').click();label(e,'确认铲除作物').click();assert.equal(e.requests.length,3);assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'remove',plot:0,cropId:'22000002',plantedAt:100000});assert.ok(e.get('.farm-plant'));
+  e.ack(e.requests[2],{...farm,plots:farm.plots.map(plot=>plot.id===0?{...plot,cropId:null,plantedAt:null,readyAt:null}:plot)});await settle();assert.equal(e.get('#farmModal'),null);assert.equal(e.get('.farm-plant'),null);assert.match(label(e,'第1块田地 · 点击播种 · 今日剩余播种 7 次').getAttribute('aria-label'),/7 次/);
+});
+test('episode2 old removal confirmations cannot remove a newly planted crop or remount after leaving',async()=>{
+  const e=setup(),farm=makeFarm();farm.plots[0]={...farm.plots[0],cropId:'22000002',plantedAt:100000,readyAt:145000};await e.load(farm);e.get('[data-plot="0"]').click();label(e,'铲除草莓').click();const old=label(e,'确认铲除作物');e.api.refresh();await settle();e.ack(e.requests[2],{...farm,plots:farm.plots.map(plot=>plot.id===0?{...plot,plantedAt:100100}:plot)});await settle();old.click();assert.equal(e.requests.length,3);assert.equal(e.get('#farmModal'),null);
+  e.get('[data-plot="0"]').click();label(e,'铲除草莓').click();const detached=label(e,'确认铲除作物');e.scene('home');detached.click();assert.equal(e.requests.length,3);assert.equal(e.get('#farmLayer'),null);
+});
+test('episode2 a spent sowing slot is refused locally and unchanged stock can be planted only in an available slot',async()=>{
+  const e=setup(),farm=makeFarm();farm.seeds={'22000002':2};farm.plots[0].sowRemaining=0;await e.load(farm);e.get('[data-plot="0"]').click();assert.equal(e.get('.farm-drawer'),null);assert.equal(e.requests.length,2);
+  e.api.showDrawer('seeds',0);assert.equal(label(e,'播种草莓').disabled,true);assert.match(e.get('.farm-sow-hint').textContent,/剩余播种 0 次/);e.api.showDrawer('seeds',1);assert.equal(label(e,'播种草莓').disabled,false);assert.equal(e.requests.length,2);
+});
+function beginPurchase(e,name='草莓'){e.api.showMarket();label(e,'购买'+name+'种子').click();label(e,'确认购买'+name+'种子').click();}
+
+test('farm starts with actual empty inventory and purchase waits for one server acknowledgement',async()=>{
+  const e=setup(),farm=await e.load();assert.equal(e.get('.farm-owner').textContent,'种田小盒子的农场');assert.equal(e.get('.farm-level').textContent,'农场 LV 1');assert.equal(e.get('.farm-field').children.length,4);
+  e.api.showDrawer();assert.equal(e.get('.farm-seed-grid').children.length,6);assert.equal(e.get('.farm-seed-count'),null);assert.equal(e.get('.farm-inventory-empty').textContent,'还没有种子，去市场选购吧');beginPurchase(e);label(e,'确认购买草莓种子').click();
+  assert.equal(e.requests.length,3);assert.equal(e.requests[2].url,'/api/farm/action');assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'buy',cropId:'22000002',quantity:1});
+  assert.equal(farm.seeds['22000002'],undefined);assert.equal(e.profile.coins,3000);assert.equal(e.get('.farm-purchase-balance').textContent,'盒币：3000');
+  e.ack(e.requests[2],{...farm,seeds:{'22000002':1}},{profile:{...e.profile,coins:2988}});await settle();
+  assert.equal(e.get('.farm-seed-count').textContent,'1');assert.equal(e.get('.farm-wallet').textContent,'盒币：2988');assert.equal(label(e,'播种草莓').disabled,false);
+});
+
+test('a rejected purchase leaves balances and seeds unchanged and offers deliberate retry',async()=>{
+  const e=setup();await e.load();beginPurchase(e);e.requests[2].reject(Error('余额不足'));await settle();
+  assert.equal(e.profile.coins,3000);assert.equal(e.get('.farm-seed-count'),null);assert.equal(e.get('.farm-notice').textContent,'余额不足');assert.equal(label(e,'确认购买草莓种子').disabled,false);
+  label(e,'确认购买草莓种子').click();assert.equal(e.requests.length,4);
+});
+
+test('empty-plot seed choice sends its exact plot and sowing closes only after the server commits',async()=>{
+  const e=setup(),farm=makeFarm();farm.seeds={'22000002':2};await e.load(farm);
+  e.get('[data-plot="1"]').click();assert.equal(e.get('.farm-sow-hint').textContent,'第2块田地');label(e,'播种草莓').click();label(e,'播种草莓').click();
+  assert.equal(e.requests.length,3);assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'sow',plot:1,cropId:'22000002'});assert.equal(e.api.visible,true);assert.equal(e.get('.farm-plant'),null);
+  const grown={...farm,seeds:{'22000002':1},plots:farm.plots.map(plot=>plot.id===1?{...plot,cropId:'22000002',plantedAt:100000,readyAt:145000}:plot)};
+  e.ack(e.requests[2],grown);await settle();assert.equal(e.api.visible,false);assert.ok(e.get('.farm-plant'));assert.equal(e.get('.farm-field').children.length,4);
+});
+
+test('elapsed display time requests confirmation and cannot grant a harvest before server readiness',async()=>{
+  const e=setup(),farm=makeFarm();farm.plots[0]={...farm.plots[0],cropId:'22000002',plantedAt:100000,readyAt:145000};await e.load(farm);
+  e.get('[data-plot="0"]').click();assert.equal(label(e,'收获草莓'),undefined);e.tick(46000);await settle();
+  assert.equal(e.get('.farm-growing-time').textContent,'正在确认成熟状态…');assert.equal(label(e,'收获草莓'),undefined);assert.equal(e.requests[2].url,'/api/farm');assert.equal(farm.produce['22000002'],undefined);
+  const mature={...farm,plots:farm.plots.map(plot=>plot.id===0?{...plot,ready:true,stage:2}:plot)};e.ack(e.requests[2],mature);await settle();assert.equal(label(e,'收获草莓').disabled,false);
+  label(e,'收获草莓').click();assert.equal(e.requests[3].options.body.action,'harvest');assert.equal(e.get('#farmModal')!==null,true);assert.equal(farm.produce['22000002'],undefined);
+  const harvested={...mature,produce:{'22000002':2},plots:mature.plots.map(plot=>plot.id===0?{...plot,cropId:null,ready:false,stage:0}:plot)};e.ack(e.requests[3],harvested);await settle();assert.equal(e.get('#farmModal'),null);e.api.showDrawer('produce');assert.equal(e.get('.farm-seed-count').textContent,'2');
+});
+
+test('watering consumes only server resource state and disables repeat care for that crop',async()=>{
+  const e=setup(),farm=makeFarm();farm.plots[0]={...farm.plots[0],cropId:'22000002',plantedAt:100000,readyAt:145000};await e.load(farm);
+  e.get('[data-plot="0"]').click();label(e,'给草莓浇水').click();assert.equal(farm.water,8);assert.equal(label(e,'给草莓浇水').disabled,true);
+  const watered={...farm,water:7,plots:farm.plots.map(plot=>plot.id===0?{...plot,watered:true,readyAt:138250}:plot)};e.ack(e.requests[2],watered);await settle();
+  assert.equal(label(e,'给草莓浇水').disabled,true);assert.equal(label(e,'给草莓播撒阳光').disabled,false);assert.equal(e.get('.farm-water').textContent,'7');assert.ok(e.get('.farm-care-effect'));
+  label(e,'给草莓浇水').click();assert.equal(e.requests.length,3);
+});
+
+test('visiting uses the chosen real owner query and never enables ownership-changing actions',async()=>{
+  const e=setup();await e.load();e.api.setOwner('TEST-2');await settle();assert.equal(e.requests[2].url,'/api/farm?owner=TEST-2');
+  const friend=makeFarm();friend.owner={account:'TEST-2',name:'好友的名字'};friend.seeds={'22000002':5};friend.produce={'22000002':4};friend.plots[0]={...friend.plots[0],cropId:'22000002',ready:true,stage:2};
+  e.ack(e.requests[2],friend,{readOnly:true});await settle();assert.equal(e.get('.farm-owner').textContent,'好友的名字的农场');e.api.showDrawer();assert.equal(label(e,'购买草莓种子').disabled,true);assert.equal(label(e,'播种草莓').disabled,true);
+  e.api.closeDrawer();e.get('[data-plot="0"]').click();assert.equal(label(e,'收获草莓').disabled,true);label(e,'收获草莓').click();assert.equal(e.requests.filter(request=>request.options?.method==='POST').length,0);
+});
+
+test('pending reads and writes cannot remount UI after leaving the farm',async()=>{
+  const e=setup();await e.load();beginPurchase(e);e.scene('home');assert.equal(e.api.active,false);assert.equal(e.get('#farmLayer'),null);assert.equal(e.get('#farmModal'),null);
+  e.ack(e.requests[2],makeFarm());await settle();assert.equal(e.api.active,false);assert.equal(e.get('#farmLayer'),null);
+  e.scene('farm');assert.ok(e.get('#farmLayer'));await settle();assert.equal(e.requests[3].url,'/api/farm');e.scene('home');e.ack(e.requests[3],makeFarm());await settle();assert.equal(e.get('#farmLayer'),null);
+});
+
+test('an unchanged refresh preserves focused plot controls and open drawer controls',async()=>{
+  const e=setup(),farm=await e.load();const plot=e.get('[data-plot="0"]');plot.focus();e.api.refresh();await settle();e.ack(e.requests[2],farm);await settle();assert.equal(e.document.activeElement,plot);assert.equal(e.get('[data-plot="0"]'),plot);
+  e.api.showDrawer();const buy=label(e,'打开农场市场');buy.focus();e.api.refresh();await settle();const request=e.requests.at(-1);e.ack(request,farm);await settle();assert.equal(e.document.activeElement,buy);assert.equal(label(e,'打开农场市场'),buy);
+});
+
+test('plant dialog traps keyboard focus and Escape closes it without a farm action',async()=>{
+  const e=setup(),farm=makeFarm();farm.plots[0]={...farm.plots[0],cropId:'22000002',plantedAt:100000,readyAt:145000};await e.load(farm);e.get('[data-plot="0"]').click();
+  const modal=e.get('#farmModal'),panel=e.get('.farm-dialog'),last=label(e,'铲除草莓');assert.equal(e.document.activeElement,panel);modal.emit('keydown',{key:'Tab',shiftKey:true});assert.equal(e.document.activeElement,last);
+  modal.emit('keydown',{key:'Escape'});assert.equal(e.get('#farmModal'),null);assert.equal(e.requests.filter(request=>request.options?.method==='POST').length,0);
+});
+
+test('a late pre-purchase GET cannot replace committed inventory or the global wallet',async()=>{
+  const e=setup(),farm=await e.load();e.api.showDrawer();e.api.refresh();await settle();const oldRead=e.requests[2];assert.equal(oldRead.options.adoptProfile,false);
+  beginPurchase(e);e.ack(e.requests[3],{...farm,seeds:{'22000002':1}},{profile:{...e.profile,coins:2988}});await settle();assert.equal(e.get('.farm-seed-count').textContent,'1');
+  e.ack(oldRead,farm,{profile:{...e.profile,coins:3000}});await settle();assert.equal(e.get('.farm-seed-count').textContent,'1');assert.equal(e.profile.coins,2988);assert.equal(e.get('.farm-wallet').textContent,'盒币：2988');
+});
+
+test('bulk selling honors the server maximum and displays the requested batch size',async()=>{
+  const e=setup(),farm=makeFarm();farm.produce={'22000002':250};await e.load(farm);e.api.showDrawer('produce');const sell=label(e,'出售99个草莓');assert.equal(sell.textContent,'出售所选99个');sell.click();
+  assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'sell',cropId:'22000002',quantity:99});assert.equal(e.get('.farm-seed-count').textContent,'250');
+  e.ack(e.requests[2],{...farm,produce:{'22000002':151}});await settle();assert.equal(e.get('.farm-seed-count').textContent,'151');
+});
+
+test('farm drawer keeps the newer adopted wallet when a valid farm read contains an older profile revision',async()=>{
+  const e=setup(),farm=makeFarm();farm.seeds={'22000002':1};await e.load(farm);e.api.showDrawer();e.context.BoxAPI.adopt({...e.profile,coins:2750,revision:3});
+  e.api.refresh();await settle();e.ack(e.requests[2],{...farm,water:9},{profile:{...e.profile,coins:3000,revision:2}});await settle();
+  assert.equal(e.profile.coins,2750);assert.equal(e.profile.revision,3);assert.equal(e.get('.farm-wallet').textContent,'盒币：2750');assert.equal(e.get('.farm-water').textContent,'9');
+});
+
+test('farm write response also uses the adopted newer wallet instead of retaining its rejected profile',async()=>{
+  const e=setup(),farm=await e.load();beginPurchase(e);e.context.BoxAPI.adopt({...e.profile,coins:2500,revision:4});
+  e.ack(e.requests[2],{...farm,seeds:{'22000002':1}},{profile:{...e.profile,coins:2988,revision:3}});await settle();
+  assert.equal(e.profile.coins,2500);assert.equal(e.profile.revision,4);assert.equal(e.get('.farm-wallet').textContent,'盒币：2500');assert.equal(e.get('.farm-seed-count').textContent,'1');
+});
+
+test('seed drawer uses labelled bottle sprites while produce uses harvested artwork and quantity controls stay live',async()=>{
+  const e=setup(),farm=makeFarm();farm.seeds={'22000002':1,'22000001':2,'22000004':3,'22000005':4};farm.produce={'22000002':5};await e.load(farm);e.api.showDrawer();
+  const seeds=e.get('.farm-seed-grid').querySelectorAll('.farm-seed-picture');assert.equal(seeds.length,4);assert.ok(seeds.every(picture=>picture.className.includes('farm-seed-jar')));
+  // Strawberry, cotton and rice use individual reference-led jars. Apple
+  // keeps its atlas cell; produce remains the mature crop drawing.
+  assert.deepEqual(seeds.map(picture=>picture.style.backgroundImage),['url("/legacy/life/episode2/seed-ordinary-strawberry-v1.png")','url("/legacy/life/episode2/seed-ordinary-cotton-v1.png")','url("/legacy/life/episode2/seed-ordinary-rice-v1.png")','url("/legacy/life/seed-jars.png")']);
+  assert.equal(seeds[1].style.backgroundSize,'contain');
+  assert.equal(seeds[2].style.backgroundSize,'contain');
+  assert.deepEqual(seeds.map(picture=>picture.style.backgroundPosition),['center','center','center','100% 50%']);
+  label(e,'增加数量').click();assert.equal(e.get('.farm-quantity-value').textContent,'2');label(e,'减少数量').click();assert.equal(e.get('.farm-quantity-value').textContent,'1');
+  e.api.showDrawer('produce');const produce=e.get('.farm-seed-grid').querySelectorAll('.farm-seed-picture');assert.deepEqual(produce.map(picture=>picture.style.backgroundImage),['url("/legacy/life/episode2/produce-strawberry-v1.png")']);assert.ok(produce.every(picture=>!picture.className.includes('farm-seed-jar')&&picture.style.backgroundPosition===undefined&&picture.style.backgroundSize===undefined));assert.equal(e.get('.farm-seed-count').textContent,'5');
+});
+
+test('43-crop pagination reaches the actual research-only seed and atlas cell without inventing inventory',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm=makeFarm();farm.level=9;farm.produce={'22000051':4};await e.load(farm);e.api.showMarket();
+  for(let page=0;page<3;page++)label(e,'下一页市场').click();assert.equal(e.get('.farm-market-pages').textContent,'◀4 / 5▶');assert.equal(e.get('.farm-market-grid').children.length,12);assert.equal(label(e,'下一页市场').disabled,false);
+  const research=label(e,'购买汽车嘟嘟种子');assert.equal(research.disabled,false);assert.equal(research.getAttribute('aria-disabled'),'true');research.click();assert.equal(e.get('.farm-purchase-input'),null);research.emit('focus');assert.equal(research.querySelector('.farm-market-info').hidden,false);assert.match(research.querySelector('.farm-market-info').textContent,/需要研究获得/);assert.ok(e.get('[data-crop="22000044"]').textContent.includes('研究获得'));assert.equal(e.requests.length,2);assert.equal(farm.seeds['22000044'],undefined);
+  e.api.showDrawer('produce');e.get('[data-crop="22000051"]').click();assert.equal(label(e,'出售七彩音符').disabled,false);const picture=e.get('[data-crop="22000051"]').querySelector('.farm-seed-picture');assert.ok(picture.style.backgroundImage.includes('extended-crops.png'));assert.equal(picture.style.backgroundPosition,(200/7)+'% 100%');
+});
+
+test('seed study waits for committed material consumption and server-ready collection',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm={...makeFarm(),magicCrystals:3,seeds:{'22000002':2},breeding:[],butterflies:[],tap:{leaking:true}};await e.load(farm);e.api.showStudy();
+  label(e,'开始培育种子').click();label(e,'开始培育种子').click();assert.equal(e.requests.length,3);assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'breed',recipeId:'study-potato'});assert.equal(farm.magicCrystals,3);
+  const job={id:'server-job-1',recipeId:'study-potato',resultId:'22000003',resultQuantity:2,readyAt:130000,ready:false},pending={...farm,magicCrystals:0,seeds:{'22000002':0},breeding:[job]};e.ack(e.requests[2],pending);await settle();assert.equal(label(e,'开始培育种子').disabled,true);assert.equal(label(e,'领取培育好的种子').disabled,true);assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：0');
+  e.tick(31000);await settle();assert.equal(e.requests[3].url,'/api/farm');assert.equal(label(e,'领取培育好的种子').disabled,true);assert.equal(pending.seeds['22000003'],undefined);
+  const ready={...pending,breeding:[{...job,ready:true}]};e.ack(e.requests[3],ready);await settle();label(e,'领取培育好的种子').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[4].options.body)),{action:'collectBreed',jobId:'server-job-1'});
+  e.ack(e.requests[4],{...ready,breeding:[],seeds:{'22000002':0,'22000003':2}});await settle();assert.equal(label(e,'领取培育好的种子'),undefined);e.api.showDrawer();e.get('[data-crop="22000003"]')?.click();assert.equal(e.get('.farm-magic-balance'),null);
+});
+
+test('butterfly home uses real accepted-friend results and the selected owned instance',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm={...makeFarm(),magicCrystals:3,butterflies:[{id:'owned-server-butterfly',createdAt:90000}],breeding:[]};await e.load(farm);e.api.showButterflies();assert.equal(e.requests[2].url,'/api/friends');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);
+  e.requests[2].resolve({friends:[{account:'REAL-ACCEPTED',name:'实际好友'}]});await settle();assert.equal(e.get('.farm-friend-choice').children[0].textContent,'实际好友（REAL-ACCEPTED）');label(e,'放飞蝴蝶到好友农场').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[3].options.body)),{action:'butterfly',owner:'REAL-ACCEPTED',butterflyId:'owned-server-butterfly'});
+  const target={...makeFarm(),owner:{account:'REAL-ACCEPTED',name:'实际好友'},visitors:[{id:'owned-server-butterfly',sender:{account:'TEST-1',name:'种田小盒子'}}]};e.ack(e.requests[3],{...farm,butterflies:[]},{viewerResources:{magicCrystals:3,butterflies:[]},targetFarm:target});await settle();assert.equal(e.get('.farm-owner').textContent,'种田小盒子的农场');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);assert.equal(e.get('.farm-butterfly-inventory').textContent,'我的蝴蝶：0召唤 · 3 水晶');
+});
+
+test('visiting releases the viewer butterfly to that real owner while summon and planting stay disabled',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});await e.load();e.api.setOwner('REAL-FRIEND');await settle();
+  const farm={...makeFarm(),owner:{account:'REAL-FRIEND',name:'拜访主人'},magicCrystals:99,butterflies:[{id:'host-owned'}],breeding:[],tap:{leaking:true}};e.ack(e.requests[2],farm,{readOnly:true,viewerResources:{magicCrystals:3,butterflies:[{id:'viewer-owned'}]}});await settle();e.api.showButterflies();assert.equal(label(e,'召唤一只蝴蝶').disabled,true);assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：3');label(e,'放飞蝴蝶到好友农场').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[4].options.body)),{action:'butterfly',owner:'REAL-FRIEND',butterflyId:'viewer-owned'});
+  e.ack(e.requests[4],{...makeFarm(),magicCrystals:3,butterflies:[]},{viewerResources:{magicCrystals:3,butterflies:[]},targetFarm:{...farm,visitors:[{id:'viewer-owned',sender:{name:'种田小盒子'}}]}});await settle();assert.equal(e.get('.farm-owner').textContent,'拜访主人的农场');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);assert.equal(e.get('.farm-arriving-butterfly').getAttribute('aria-label'),'种田小盒子放飞的蝴蝶');
+  label(e,'关闭').click();label(e,'关闭漏水水龙头').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[5].options.body)),{action:'closeWater',owner:'REAL-FRIEND'});
+});
+
+test('failed study cannot consume client inventory and owner switches discard the open research dialog',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm={...makeFarm(),magicCrystals:3,seeds:{'22000002':2},breeding:[],tap:{leaking:true}};await e.load(farm);e.api.showStudy();label(e,'开始培育种子').click();e.requests[2].reject(Error('水晶不足'));await settle();assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：3');assert.equal(label(e,'开始培育种子').disabled,false);assert.equal(e.get('.farm-notice').textContent,'水晶不足');
+  label(e,'开始培育种子').click();const oldWrite=e.requests[3];e.api.setOwner('REAL-FRIEND');await settle();assert.equal(e.get('#farmModal'),null);assert.equal(e.get('.farm-features'),null);
+  assert.equal(e.requests.length,4);e.ack(oldWrite,{...farm,magicCrystals:0,seeds:{'22000002':0},breeding:[{id:'old-job'}]});await settle();assert.equal(e.requests[4].url,'/api/farm?owner=REAL-FRIEND');assert.equal(e.get('.farm-features'),null);
+  const visited={...makeFarm(),owner:{account:'REAL-FRIEND',name:'新主人'},tap:{leaking:true}};e.ack(e.requests[4],visited,{readOnly:true});await settle();assert.equal(e.get('.farm-owner').textContent,'新主人的农场');assert.equal(label(e,'关闭漏水水龙头').disabled,false);assert.equal(e.get('#farmModal'),null);
+});
+
+test('drawer and manual refresh cannot start a competing GET during a write',async()=>{
+  const e=setup(),farm=await e.load();e.tick(4000);e.api.showDrawer();await settle();const firstRefresh=e.requests[2];e.ack(firstRefresh,farm);await settle();beginPurchase(e);const write=e.requests[3];
+  await e.api.refresh();e.api.showDrawer();await settle();assert.equal(e.requests.length,4);assert.equal(e.requests.filter(r=>r.url==='/api/farm').length,2);
+  e.ack(write,{...farm,seeds:{'22000002':1}},{profile:{...e.profile,coins:2988}});await settle();assert.equal(e.get('.farm-seed-count').textContent,'1');assert.equal(e.get('.farm-wallet').textContent,'盒币：2988');
+});
+
+test('four source-led crop drawings follow acknowledged growth without enabling early harvest or creating produce',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  for(const id of ['22000034','22000030','22000031']){
+    const e=setup({catalog:lifeCatalog()}),farm=makeFarm(),name=lifeCatalog().crops.find(c=>c.id===id).name;
+    farm.level=9;farm.plots[0]={...farm.plots[0],cropId:id,stage:0,ready:false,progress:0,plantedAt:100000,readyAt:145000};await e.load(farm);
+    e.get('[data-plot="0"]').click();assert.equal(e.get('.farm-plant').dataset.sourceStage,'0');assert.equal(label(e,'收获'+name),undefined);
+    for(const [progress,stage,picture] of [[.4,0,'1'],[.8,1,'2']]){
+      e.api.refresh();await settle();const updated={...farm,plots:farm.plots.map(p=>p.id===0?{...p,progress,stage}:p)};e.ack(e.requests.at(-1),updated);await settle();
+      assert.equal(e.get('.farm-plant').dataset.sourceStage,picture);assert.equal(e.get('.farm-detail-picture').dataset.sourceStage,picture);assert.equal(label(e,'收获'+name),undefined);
+    }
+    e.tick(46000);await settle();assert.equal(e.get('.farm-plant').dataset.sourceStage,'2');assert.equal(label(e,'收获'+name),undefined);assert.equal(farm.produce[id],undefined);
+    const mature={...farm,plots:farm.plots.map(p=>p.id===0?{...p,progress:1,stage:2,ready:true}:p)};e.ack(e.requests.at(-1),mature);await settle();
+    assert.equal(e.get('.farm-plant').dataset.sourceStage,'3');assert.equal(label(e,'收获'+name).disabled,false);assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);assert.equal(e.profile.coins,3000);assert.equal(farm.produce[id],undefined);
+  }
+});
+
+// Harvested-product UI contracts. Existing setup/DOM/transport fixture above is unchanged.
+const warehouseProductURLs = Object.freeze({
+  '22000001': '/legacy/life/episode2/produce-cotton-v1.png',
+  '22000002': '/legacy/life/episode2/produce-strawberry-v1.png',
+  '22000016': '/legacy/life/episode2/produce-dotgrass-v1.png'
+});
+const warehouseSlot = (e, id) => e.get('.farm-seed-grid').children.find(slot => slot.dataset.crop === id);
+const warehousePicture = (e, id) => warehouseSlot(e, id).querySelector('.farm-seed-picture');
+const requestBody = request => JSON.parse(JSON.stringify(request.options.body));
+
+// These quantities are isolated acknowledged fixture state, never recording quantities or live account data.
+test('warehouse harvested images keep canonical names, actual stock and selection while bookflower and other produce remain available', async () => {
+  const { lifeCatalog } = await import('../server/life-catalog.mjs'), catalog = lifeCatalog(), e = setup({ catalog }), farm = makeFarm();
+  farm.level = 9; farm.produce = { '22000001': 7, '22000002': 11, '22000016': 4, '22000017': 2, '22000004': 3, '22000005': 6 };
+  const original = JSON.stringify(farm); await e.load(farm); e.api.showDrawer('produce');
+  for (const [id, url] of Object.entries(warehouseProductURLs)) {
+    const row = catalog.crops.find(row => row.id === id), slot = warehouseSlot(e, id), picture = warehousePicture(e, id);
+    assert.equal(picture.style.backgroundImage, 'url("' + url + '")'); assert.equal(picture.className.includes('farm-seed-jar'), false);
+    assert.equal(slot.querySelector('.farm-seed-name').textContent, row.name); assert.equal(slot.querySelector('.farm-seed-count').textContent, String(farm.produce[id]));
+    assert.equal(slot.getAttribute('aria-label'), row.name + '，数量 ' + farm.produce[id]); slot.click();
+    assert.equal(warehouseSlot(e, id).getAttribute('aria-pressed'), 'true'); assert.equal(e.get('.farm-quantity-value').textContent, '1'); assert.equal(label(e, '出售' + row.name).disabled, false);
+  }
+  assert.equal(warehousePicture(e, '22000017').style.backgroundImage, 'url("/legacy/life/episode2/produce-bookflower-v1.png")');
+  for (const id of ['22000004', '22000005']) { assert.equal(warehousePicture(e, id).style.backgroundImage, 'url("/legacy/life/crops.png")'); assert.ok(warehousePicture(e, id).style.backgroundPosition.endsWith('100%')); }
+  assert.equal(JSON.stringify(farm), original); assert.equal(e.profile.coins, 3000); assert.equal(e.requests.length, 2);
+});
+
+test('each new harvested thumbnail sells only the chosen canonical item and quantity after one authoritative acknowledgement', async () => {
+  const { lifeCatalog } = await import('../server/life-catalog.mjs'), catalog = lifeCatalog();
+  for (const [id, url] of Object.entries(warehouseProductURLs)) {
+    const e = setup({ catalog }), farm = makeFarm(), row = catalog.crops.find(row => row.id === id); farm.level = 9; farm.seeds = { [id]: 3 }; farm.produce = { [id]: 5, '22000004': 1 };
+    await e.load(farm); e.api.showDrawer('produce', null, id); label(e, '增加数量').click(); assert.equal(e.get('.farm-quantity-value').textContent, '2');
+    const sell = label(e, '出售' + row.name); sell.click(); sell.click();
+    assert.equal(e.requests.length, 3); assert.equal(e.requests[2].url, '/api/farm/action'); assert.deepEqual(requestBody(e.requests[2]), { action: 'sell', cropId: id, quantity: 2 });
+    assert.equal(warehouseSlot(e, id).querySelector('.farm-seed-count').textContent, '5'); assert.equal(e.profile.coins, 3000); assert.equal(farm.produce[id], 5); assert.equal(farm.seeds[id], 3);
+    const remaining = { ...farm, produce: { ...farm.produce, [id]: 3 } }; e.ack(e.requests[2], remaining, { profile: { ...e.profile, coins: 3123 } }); await settle();
+    assert.equal(warehouseSlot(e, id).querySelector('.farm-seed-count').textContent, '3'); assert.equal(warehousePicture(e, id).style.backgroundImage, 'url("' + url + '")');
+    assert.equal(warehouseSlot(e, id).getAttribute('aria-pressed'), 'true'); assert.equal(e.get('.farm-wallet').textContent, '盒币：3123'); assert.equal(e.profile.coins, 3123); assert.equal(remaining.seeds[id], 3);
+  }
+});
+
+test('the three warehouse replacements never substitute seed jars, mature beds, plant details or existing crop task artwork', async () => {
+  const { lifeCatalog } = await import('../server/life-catalog.mjs'), catalog = lifeCatalog();
+  for (const [id, url] of Object.entries(warehouseProductURLs)) {
+    const e = setup({ catalog }), farm = makeFarm(); farm.level = 9; farm.seeds = { [id]: 2 }; farm.produce = { [id]: 3 };
+    farm.plots[0] = { ...farm.plots[0], cropId: id, plantedAt: 100000, readyAt: 100000, stage: 2, ready: true };
+    // Only existing catalog tasks are used; no dotgrass task identity/reward is invented.
+    farm.tasks = catalog.farmTasks.filter(task => task.cropId === id).map(task => ({ ...task, status: 'active', current: 0, canClaim: false }));
+    await e.load(farm); const fieldPicture = e.get('[data-plot="0"]').querySelector('.farm-plant'), fieldURL = fieldPicture.style.backgroundImage;
+    assert.equal(fieldURL.includes(url), false); assert.ok(fieldURL.includes(id === '22000016' ? 'extended-crops.png' : 'crops.png'));
+    e.api.showDrawer('seeds', null, id); const seed = warehousePicture(e, id); assert.ok(seed.className.includes('farm-seed-jar')); assert.equal(seed.style.backgroundImage.includes(url), false);
+    const originalSeedURL = seed.style.backgroundImage; label(e, '收获物').click(); assert.equal(warehousePicture(e, id).style.backgroundImage, 'url("' + url + '")');
+    label(e, '种子').click(); assert.equal(warehousePicture(e, id).style.backgroundImage, originalSeedURL); e.api.closeDrawer(); e.get('[data-plot="0"]').click();
+    assert.equal(e.get('.farm-detail-picture').style.backgroundImage, fieldURL); assert.equal(e.get('.farm-detail-picture').style.backgroundImage.includes(url), false); e.api.closeModal();
+    if (farm.tasks.length) { e.api.showTasks(); assert.equal(e.get('.farm-task-picture').style.backgroundImage, fieldURL); assert.equal(e.get('.farm-task-picture').style.backgroundImage.includes(url), false); }
+    assert.equal(e.requests.length, 2); assert.equal(e.profile.coins, 3000); assert.equal(farm.produce[id], 3);
+  }
+});
+
+test('unknown and prototype-key product IDs keep their old produce fallback without acquiring a warehouse URL or causing a write', async () => {
+  const { lifeCatalog } = await import('../server/life-catalog.mjs'), catalog = JSON.parse(JSON.stringify(lifeCatalog())), ids = ['constructor', '__proto__', '2200000999'];
+  catalog.crops.push(...ids.map(id => ({ id, key: 'rice', name: '未知产品 ' + id, artIndex: 2, level: 1, sellPrice: 1 })));
+  const e = setup({ catalog }), farm = makeFarm(); farm.produce = Object.fromEntries(ids.map(id => [id, 2])); await e.load(farm); e.api.showDrawer('produce');
+  for (const id of ids) { const picture = warehousePicture(e, id); assert.equal(picture.style.backgroundImage, 'url("/legacy/life/crops.png")'); assert.ok(picture.style.backgroundPosition.endsWith('100%')); assert.equal(picture.className.includes('farm-seed-jar'), false); }
+  assert.equal(e.requests.length, 2); assert.equal(e.requests.filter(request => request.options?.method === 'POST').length, 0); assert.equal(e.profile.coins, 3000);
+});
+
+test('an owner change invalidates old warehouse buttons and an in-flight sale while the visitor receives only that owners real stock', async () => {
+  const { lifeCatalog } = await import('../server/life-catalog.mjs'), e = setup({ catalog: lifeCatalog() }), farm = makeFarm(); farm.level = 9; farm.produce = { '22000001': 5 };
+  await e.load(farm); e.api.showDrawer('produce'); const oldSlot = warehouseSlot(e, '22000001'), oldSell = label(e, '出售棉花'); oldSell.click(); const write = e.requests[2];
+  assert.deepEqual(requestBody(write), { action: 'sell', cropId: '22000001', quantity: 1 }); e.api.setOwner('REAL-FRIEND'); await settle(); assert.equal(e.get('.farm-drawer'), null);
+  oldSlot.click(); oldSell.click(); assert.equal(e.requests.length, 3);
+  e.ack(write, { ...farm, produce: { '22000001': 4 } }, { profile: { ...e.profile, coins: 9999 } }); await settle();
+  const read = e.requests[3]; assert.equal(read.url, '/api/farm?owner=REAL-FRIEND'); assert.equal(e.profile.coins, 3000);
+  const friend = { ...makeFarm(), owner: { account: 'REAL-FRIEND', name: '当前实际主人' }, level: 9, produce: { '22000002': 2, '22000016': 9 } }; e.ack(read, friend, { readOnly: true }); await settle(); e.api.showDrawer('produce', null, '22000016');
+  assert.equal(e.get('.farm-owner').textContent, '当前实际主人的农场'); assert.equal(warehouseSlot(e, '22000001'), undefined); assert.equal(warehouseSlot(e, '22000016').querySelector('.farm-seed-count').textContent, '9');
+  assert.equal(warehousePicture(e, '22000016').style.backgroundImage, 'url("/legacy/life/episode2/produce-dotgrass-v1.png")'); assert.equal(label(e, '出售点子草').disabled, true); assert.equal(label(e, '出售9个点子草').disabled, true);
+  const count = e.requests.length; label(e, '出售点子草').click(); oldSell.click(); oldSlot.click(); assert.equal(e.requests.length, count); assert.equal(e.profile.coins, 3000); assert.equal(friend.produce['22000016'], 9);
+});

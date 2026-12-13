@@ -1,0 +1,39 @@
+/* Source-positioned spirit chat. PNGs remain raw; decorations carry no player data. */
+.box-spirit-chat-layer{position:absolute;left:0;top:0;width:1024px;height:630px;z-index:935;font-family:SimSun,"宋体",serif;color:#655a3e}
+.box-spirit-chat-layer *{box-sizing:border-box}
+.spirit-chat-panel{position:absolute;left:261.0196px;top:53.3750px;width:512px;height:476px;outline:none}
+.spirit-chat-board-art,.spirit-chat-disc-art,.spirit-chat-footer-art{position:absolute;max-width:none;pointer-events:none;user-select:none}
+.spirit-chat-board-art{left:20.6205px;top:21.0722px;width:485.0151px;height:466.7629px;z-index:1;clip-path:inset(0 0 14.96598639% 0)}
+.spirit-chat-paper-face{position:absolute;left:75.4569px;top:98.5000px;width:374.6172px;height:300.0000px;z-index:2;background:linear-gradient(#eae1c5,#e4daba);clip-path:polygon(0 0,100% 0,100% 88%,98% 93%,94% 97%,88% 100%,0 100%);pointer-events:none}
+.spirit-chat-portrait-frame{position:absolute;left:0;top:0;width:143.1679px;height:146.1250px;overflow:hidden;border-radius:50%;z-index:3;pointer-events:none}
+.spirit-chat-disc-art{left:-6.8356px;top:-4.7011px;width:520.6452px;height:449.7359px}
+.spirit-chat-footer-backing{position:absolute;left:36px;top:412px;width:474px;height:62px;border:3px solid #93662f;border-radius:19px;background:linear-gradient(#cc8f45,#d29d59 45%,#b68140);z-index:0;pointer-events:none}
+.spirit-chat-footer-frame{position:absolute;left:50.1325px;top:418.1250px;width:460.0394px;height:54.3125px;overflow:hidden;z-index:3;pointer-events:none}
+.spirit-chat-footer-art{left:-18.4311px;top:-338.2500px;width:493.2153px;height:404.2500px}
+.spirit-chat-panel button{position:absolute;z-index:5;border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer}
+.spirit-chat-panel button:focus-visible,.spirit-chat-panel input:focus-visible,.spirit-chat-log:focus-visible{outline:3px solid #fff3a4;outline-offset:2px}
+.spirit-chat-panel button:not(:disabled):hover{filter:brightness(1.12)}
+.spirit-chat-panel button:disabled{cursor:default}
+.spirit-chat-portrait{position:absolute;left:40.1569px;top:35.8750px;width:58px;height:74px;object-fit:contain;pointer-events:none;z-index:4}
+.spirit-chat-close{left:447.8363px;top:47.2500px;width:49.7596px;height:48.1250px;color:#fff4d1!important;font:800 29px/48.125px Arial,sans-serif!important;text-shadow:0 1px 1px #823322}
+.spirit-chat-log{position:absolute;left:119.9804px;top:134.6250px;width:310px;height:258px;z-index:4;overflow:auto;scrollbar-width:none;font:700 16px/22.75px SimSun,"宋体",serif;overscroll-behavior:contain;overflow-wrap:anywhere;white-space:pre-wrap}
+.spirit-chat-log::-webkit-scrollbar{display:none}
+.spirit-chat-message{margin:0;font:inherit}
+.spirit-chat-message span{font:inherit}
+.spirit-chat-speaker{font-weight:inherit}
+.spirit-chat-quick{left:63.7272px;top:429.6250px;width:97.7732px;height:31.5000px;font:800 17px/31.5px SimSun,"宋体",serif!important;color:#ff6424!important;text-shadow:0 1px #fff2b0}
+.spirit-chat-input{position:absolute;left:164.1194px;top:430.5000px;width:236.5763px;height:28.8750px;z-index:5;border:0;background:transparent;padding:2px 7px;font:16px/24px SimSun,"宋体",serif;color:#655a3e;outline:none}
+.spirit-chat-send{left:405.9335px;top:424.3750px;width:89.0435px;height:39.3750px;font:800 21px/39.375px SimSun,"宋体",serif!important;color:#4e4f50!important;text-shadow:0 1px #e7e7e7}
+.spirit-chat-send:not(:disabled){color:#3e5547!important;text-shadow:0 1px #fff}
+.spirit-chat-send:disabled{opacity:.6}
+.spirit-chat-scroll-up{left:459.9804px;top:97.6250px;width:29px;height:24px}
+.spirit-chat-scroll-down{left:459.9804px;top:356.6250px;width:29px;height:22px}
+.spirit-chat-scroll{position:absolute;left:463.9804px;top:125.6250px;width:20px;height:222px;z-index:5;writing-mode:vertical-lr;direction:ltr;transform:rotate(180deg);appearance:none;background:transparent;cursor:pointer;accent-color:#be853f}
+.spirit-chat-scroll::-webkit-slider-runnable-track{width:8px;border-radius:5px;background:transparent}
+.spirit-chat-scroll::-webkit-slider-thumb{appearance:none;width:18px;height:35px;border:2px solid #7e542d;border-radius:8px;background:#dca156}
+.spirit-chat-scroll:disabled{visibility:hidden}
+.spirit-chat-quick-menu{position:absolute;left:63.7272px;bottom:60px;width:214px;z-index:6;padding:5px;background:#fff5d1;border:3px solid #9d672e;border-radius:10px;box-shadow:1px 3px 0 #63401f}
+.spirit-chat-quick-menu[hidden]{display:none}
+.spirit-chat-quick-menu .spirit-chat-question{position:relative;display:block;width:100%;padding:6px 8px;text-align:left;font-size:15px;border-radius:5px}
+.spirit-chat-question:hover,.spirit-chat-question:focus-visible{background:#f5d590}
+.spirit-chat-status{position:absolute;left:75px;top:392px;width:374px;height:20px;margin:0;text-align:center;font:13px/20px SimSun,"宋体",serif;color:#8b321b;pointer-events:none;z-index:5}

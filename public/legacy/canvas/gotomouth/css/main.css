@@ -1,0 +1,307 @@
+﻿@charset "utf-8";
+/**
+ * 公共样式
+ Download by http://www.codefans.net*/
+body, ul, ol, li, p, h1, h2, h3, h4, h5, h6, form, fieldset, table, th, td, img, div {
+	margin: 0px;
+	padding: 0px;
+	border: 0px;
+}
+body {
+	background: #ffffff;
+	color: #000000;
+	font-size: 14px;
+	font-family: 'Arial Unicode MS', Verdana, Arial, Helvetica, sans-serif;
+}
+ul, ol {
+	list-style-type: none;
+}
+input, textarea, select {
+	vertical-align: middle;
+	font-size: 14px;
+	padding: 2px;
+	font-family: 'Arial Unicode MS', Verdana, Arial, Helvetica, sans-serif;
+}
+a, a:hover {
+	text-decoration: none;
+}
+/* iOS 长按 href 走 javascript 伪协议的按钮会弹那张「JavaScript」选择表，一弹出来这次触摸就被系统掐断
+   （按住方向键走着走着就断）。按钮的 href 已经全删了，这条兜底，顺带补回没 href 后丢掉的小手光标。 */
+a {
+	-webkit-touch-callout: none;
+	cursor: pointer;
+}
+.clear {
+	clear: both;
+	display: block;
+	font-size: 0px;
+	line-height: 0px;
+	margin: 0px;
+	padding: 0px;
+	border: 0px;
+}
+/**
+ * page
+ */
+#donkeyJump {
+	width: 1024px;
+	height: 630px;
+	position: absolute;
+	top: 0px;
+}
+#donkeyJump .block {
+	position: absolute;
+	left: 0px;
+	top: 0px;
+	width: 1024px;
+	height: 630px;
+}
+#donkeyJump .background {
+	background: lightblue;
+}
+#donkeyJump .icon {
+	background-image: url(../images/system/icon.png);
+	background-repeat: no-repeat;
+}
+/**
+ * 预备界面
+ */
+#gameCover {
+	background-position: 0px 0px;
+}
+#btnSound {
+	display: block;
+	position: absolute;
+	left: 15px;
+	top: 15px;
+	width: 52px;
+	height: 52px;
+	background-position: -17px -1023px;
+}
+#btnSound.disabled {
+	background-position: -17px -971px;
+}
+#btnScore {
+	display: block;
+	position: absolute;
+	left: 20px;
+	top: 535px;
+	width: 152px;
+	height: 110px;
+	background-position: -225px -1246px;
+}
+#btnScore:hover {
+	background-position: -225px -1136px;
+}
+#btnPlay {
+	/* display: block; */
+	display: none;
+	position: absolute;
+	left: 450px;
+    top: 350px;
+	width: 166px;
+	height: 107px;
+	background: white;
+	color: #66ccff;
+	background-image: none !important;
+	border-radius: 20px;
+	text-align: center;
+	line-height: 107px;
+	font-size: 24px;
+}
+#btnPlay:hover {
+	background-position: -220px -1401px;
+}
+#btnMore {
+	display: block;
+	position: absolute;
+	left: 345px;
+	top: 535px;
+	width: 117px;
+	height: 110px;
+	background-position: -220px -1782px;
+}
+#btnMore:hover {
+	background-position: -220px -1673px;
+}
+#btnShare {
+	display: block;
+	position: absolute;
+	left: 381px;
+	top: 0px;
+	width: 99px;
+	height: 99px;
+	background-position: -257px -970px;
+}
+#progressText {
+	display: block;
+	position: absolute;
+	left: 281px;
+	top: 385px;
+	-webkit-transform: rotate(-8deg);
+	-moz-transform: rotate(-8deg);
+}
+/**
+ * 游戏主体
+ */
+#gameBody {
+	display: none;
+}
+#gameCanvas canvas {
+	position: absolute;
+	left: 0px;
+	top: 0px;
+}
+#btnPause {
+	display: block;
+	position: absolute;
+	left: 410px;
+	top: 10px;
+	width: 57px;
+	height: 54px;
+	background-position: -154px -970px;
+}
+#number {
+	position: absolute;
+	left: 50px;
+	top: 20px;
+	width: 100px !important;
+	height: 30px !important;
+	font-size: 20px;
+	border: 4px solid #66ccff;
+	border-radius: 10px;
+	padding-left: 10px;
+	height: 128px;
+	background: rgba(255, 255, 255, .4);
+	background-image: none !important;
+}
+#panelResume {
+	position: absolute;
+	left: 76px;
+	top: 160px;
+	width: 327px;
+	height: 402px;
+	background-position: -6px -277px;
+	display: none;
+}
+#btnResumeExit, #btnResume {
+	display: block;
+	position: absolute;
+	top: 246px;
+	width: 97px;
+	height: 97px;
+}
+#btnResumeExit {
+	left: 50px;
+}
+#btnResume {
+	left: 187px;
+}
+#beingReady {
+	position: absolute;
+	left: 346px;
+	top: 346px;
+	width: 388px;
+	height: 108px;
+	background-position: 0px 0px;
+	display: none;
+}
+#beingGo {
+	position: absolute;
+	left: 420px;
+	top: 355px;
+	width: 220px;
+	height: 90px;
+	background-position: -4px -137px;
+	display: none;
+}
+#canvasSkyLayer {
+	background: #89A37F;
+}
+/**
+ * 左右方向按钮（触屏操作）
+ * 两张原版贴图都是向下的 ▼（shapes/1865 小=正常，shapes/1867 大=按住），
+ * 靠 transform 转成朝向：rotate(-90deg) 让尖头朝右，左边那颗再套一层 scaleX(-1) 镜像，
+ * 这样高光、阴影也跟着翻过来，两颗是一对而不是同一颗转了个方向。
+ * 按住时的“变大”用 background-size 撑开，盒子位置不动，手指不会跟着跳。
+ */
+#donkeyJump .dirbtn {
+	display: block;
+	position: absolute;
+	bottom: 14px;
+	width: 116px;
+	height: 88px;
+	background-image: url(../images/btns/dir-normal.svg);
+	background-repeat: no-repeat;
+	background-position: center center;
+	background-size: 84%;
+	opacity: .92;
+	cursor: pointer;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+#donkeyJump .dirbtn.press {
+	background-image: url(../images/btns/dir-press.svg);
+	background-size: 100%;
+	opacity: 1;
+}
+#dirLeft {
+	left: 4px;
+	transform: scaleX(-1) rotate(-90deg);
+}
+#dirRight {
+	right: 4px;
+	transform: rotate(-90deg);
+}
+/**
+ * 游戏结束
+ */
+#gameOver {
+	display: none;
+	background-position: -480px 0px;
+}
+#name, #score {
+	display: block;
+	position: absolute;
+	left: 340px;
+	top: 165px;
+	height: 33px;
+	line-height: 33px;
+	font-size: 22px;
+	color: white;
+}
+#score {
+	top: 298px;
+}
+#btnScore2 {
+	display: block;
+	position: absolute;
+	left: 20px;
+	top: 600px;
+	width: 144px;
+	height: 117px;
+	background-position: -18px -1247px;
+}
+#btnScore2:hover {
+	background-position: -18px -1130px;
+}
+#btnRetry {
+	display: block;
+	position: absolute;
+	left: 450px;
+    top: 350px;
+	width: 166px;
+	height: 57px;
+	background: white;
+	color: #66ccff;
+	background-image: none !important;
+	border-radius: 20px;
+	text-align: center;
+	line-height: 57px;
+	font-size: 24px;
+}
+#btnRetry:hover {
+	
+}

@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "method": "four horizontal stages, native crop scale",
+  "plants": {
+    "22000034": {
+      "name": "月半弯",
+      "src": "/legacy/life/native-reference/22000034-stages-v1.png",
+      "width": 836,
+      "height": 167,
+      "cellWidth": 209,
+      "cellHeight": 167,
+      "columns": 4,
+      "rows": 1,
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frames": [
+        {
+          "index": 0,
+          "sourceStage": 1,
+          "x": 0,
+          "y": 0,
+          "width": 209,
+          "height": 167
+        },
+        {
+          "index": 1,
+          "sourceStage": 2,
+          "x": 209,
+          "y": 0,
+          "width": 209,
+          "height": 167
+        },
+        {
+          "index": 2,
+          "sourceStage": 3,
+          "x": 418,
+          "y": 0,
+          "width": 209,
+          "height": 167
+        },
+        {
+          "index": 3,
+          "sourceStage": 4,
+          "x": 627,
+          "y": 0,
+          "width": 209,
+          "height": 167
+        }
+      ],
+      "suggestedCellBottomAnchor": [
+        104,
+        167
+      ],
+      "anchorNote": "Packing reference only: cell bottom, not a recovered original SWF foot registration."
+    },
+    "22000030": {
+      "name": "棒棒糖",
+      "src": "/legacy/life/native-reference/22000030-stages-v1.png",
+      "width": 836,
+      "height": 167,
+      "cellWidth": 209,
+      "cellHeight": 167,
+      "columns": 4,
+      "rows": 1,
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frames": [
+        {
+          "index": 0,
+          "sourceStage": 1,
+          "x": 0,
+          "y": 0,
+          "width": 209,
+          "height": 167
+        },
+        {
+          "index": 1,
+          "sourceStage": 2,
+          "x": 209,
+          "y": 0,
+          "width": 209,
+          "height": 167
+        },
+        {
+          "index": 2,
+          "sourceStage": 3,
+          "x": 418,
+          "y": 0,
+          "width": 209,
+          "height": 167
+        },
+        {
+          "index": 3,
+          "sourceStage": 4,
+          "x": 627,
+          "y": 0,
+          "width": 209,
+          "height": 167
+        }
+      ],
+      "suggestedCellBottomAnchor": [
+        104,
+        167
+      ],
+      "anchorNote": "Packing reference only: cell bottom, not a recovered original SWF foot registration."
+    },
+    "22000031": {
+      "name": "抱抱熊",
+      "src": "/legacy/life/native-reference/22000031-stages-v1.png",
+      "width": 836,
+      "height": 171,
+      "cellWidth": 209,
+      "cellHeight": 171,
+      "columns": 4,
+      "rows": 1,
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frames": [
+        {
+          "index": 0,
+          "sourceStage": 1,
+          "x": 0,
+          "y": 0,
+          "width": 209,
+          "height": 171
+        },
+        {
+          "index": 1,
+          "sourceStage": 2,
+          "x": 209,
+          "y": 0,
+          "width": 209,
+          "height": 171
+        },
+        {
+          "index": 2,
+          "sourceStage": 3,
+          "x": 418,
+          "y": 0,
+          "width": 209,
+          "height": 171
+        },
+        {
+          "index": 3,
+          "sourceStage": 4,
+          "x": 627,
+          "y": 0,
+          "width": 209,
+          "height": 171
+        }
+      ],
+      "suggestedCellBottomAnchor": [
+        104,
+        171
+      ],
+      "anchorNote": "Packing reference only: cell bottom, not a recovered original SWF foot registration."
+    }
+  }
+}

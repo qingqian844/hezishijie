@@ -1,0 +1,280 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+const source = read('../public/legacy/local-game.js');
+const travelSource = read('../public/legacy/local-travel.js');
+const routesSource = read('../public/legacy/local-travel-routes.js');
+const apiSource = read('../public/legacy/local-api.js');
+const profileFixture = read('./game-profile.test.mjs');
+const fixtureStart = profileFixture.indexOf('function setup(');
+const fixtureEnd = profileFixture.indexOf('\nfunction position(e)', fixtureStart);
+assert.ok(fixtureStart >= 0 && fixtureEnd > fixtureStart, 'existing full-game fixture is available');
+const setupSource = profileFixture.slice(fixtureStart, fixtureEnd);
+const sceneMatch = read('../public/legacy/local-scenes.js').match(/const SCENES\s*=\s*(\{[^\r\n]+\});/);
+assert.ok(sceneMatch, 'consume actual source scene NPC details');
+const scenes = JSON.parse(sceneMatch[1]);
+const flush = () => new Promise(resolve => setImmediate(resolve));
+const descendants = element => (element.children || []).flatMap(child => [child, ...descendants(child)]);
+
+// The original fixture stays read-only. These are primitive DOM/event adapters,
+// installed before the complete production game evaluates; no NPC code is copied.
+function installDOM(ctx) {
+  const document = ctx.document, prototype = Object.getPrototypeOf(document.body);
+  const documentEvents = new Map(), originalQuery = document.querySelector;
+  const originalCreate = document.createElement;
+  const matches = (element, selector) => selector.split(',').some(part => {
+    const tokens = part.trim().split(/\s+(?![^\[]*\])/);
+    const matchOne = (node, token) => {
+      if (!node) return false;
+      let allowed = true;
+      token = token.replace(/:not\(([^)]+)\)/g, (_, excluded) => {
+        if (matchOne(node, excluded)) allowed = false;
+        return '';
+      });
+      if (!allowed || (token.includes(':disabled') && !node.disabled)) return false;
+      token = token.replace(/:disabled/g, '');
+      const tag = token.match(/^[a-z][\w-]*/i)?.[0];
+      if (tag && String(node.tagName || '').toLowerCase() !== tag.toLowerCase()) return false;
+      for (const [, id] of token.matchAll(/#([\w-]+)/g)) if (node.id !== id) return false;
+      for (const [, name] of token.matchAll(/\.([\w-]+)/g)) if (!node.classList?.contains(name)) return false;
+      for (const [, name, expected] of token.matchAll(/\[([\w-]+)(?:=["']?([^\]"']+)["']?)?\]/g)) {
+        const value = name === 'tabindex' ? node.tabIndex : name === 'disabled' ? (node.disabled ? '' : null) : node.getAttribute?.(name);
+        if (value == null || (expected !== undefined && String(value) !== expected)) return false;
+      }
+      return true;
+    };
+    if (!matchOne(element, tokens.pop())) return false;
+    let parent = element.parentNode;
+    while (tokens.length) {
+      const token = tokens.pop();
+      while (parent && !matchOne(parent, token)) parent = parent.parentNode;
+      if (!parent) return false;
+      parent = parent.parentNode;
+    }
+    return true;
+  });
+  prototype.matches = function(selector) { return matches(this, selector); };
+  prototype.closest = function(selector) { for (let node = this; node; node = node.parentNode) if (matches(node, selector)) return node; return null; };
+  prototype.querySelectorAll = function(selector) { return descendants(this).filter(node => matches(node, selector)); };
+  prototype.querySelector = function(selector) { return this.querySelectorAll(selector)[0] || null; };
+  prototype.addEventListener = function(type, fn, options = {}) {
+    this.events ??= new Map();
+    const rows = this.events.get(type) || []; rows.push({ fn, once: !!options.once, capture: options === true || !!options.capture }); this.events.set(type, rows);
+  };
+  prototype.removeEventListener = function(type, fn) { this.events?.set(type, (this.events.get(type) || []).filter(row => row.fn !== fn)); };
+  prototype.replaceChildren = function(...nodes) { for (const child of this.children) child.parentNode = null; this.children = []; this.append(...nodes); };
+  document.querySelectorAll = selector => [document.body, ...descendants(document.body)].filter(node => matches(node, selector));
+  document.querySelector = selector => document.querySelectorAll(selector)[0] || originalQuery(selector);
+  document.createElement = tag => { const node = originalCreate(tag); node.tagName = String(tag).toUpperCase(); return node; };
+  document.addEventListener = (type, fn, options = {}) => { const rows = documentEvents.get(type) || []; rows.push({ fn, capture: options === true || !!options.capture }); documentEvents.set(type, rows); };
+  document.removeEventListener = (type, fn) => documentEvents.set(type, (documentEvents.get(type) || []).filter(row => row.fn !== fn));
+  function dispatch(target, type, values = {}, documentRows = documentEvents) {
+    const event = { type, target, defaultPrevented: false, propagationStopped: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopPropagation() { this.propagationStopped = true; },
+      stopImmediatePropagation() { this.propagationStopped = true; this.immediateStopped = true; }, ...values };
+    let result;
+    const parents = []; for (let node = target; node; node = node.parentNode) parents.push(node);
+    for (const row of documentRows.get(type) || []) { if (row.capture) row.fn(event); if (event.immediateStopped) break; }
+    for (const node of [...parents].reverse()) {
+      if (event.propagationStopped) break;
+      for (const row of node.events?.get(type) || []) if (row.capture) { row.fn(event); if (event.immediateStopped) break; }
+    }
+    for (const node of parents) {
+      if (event.propagationStopped) break;
+      event.currentTarget = node;
+      result = node['on' + type]?.(event) ?? result;
+      for (const row of [...(node.events?.get(type) || [])]) {
+        if (event.immediateStopped) break;
+        if (row.capture) continue;
+        result = row.fn(event) ?? result;
+        if (row.once) node.removeEventListener(type, row.fn);
+      }
+      if (event.propagationStopped) break;
+    }
+    if (!event.propagationStopped) for (const row of documentRows.get(type) || []) { if (!row.capture) row.fn(event); if (event.immediateStopped) break; }
+    return { event, result };
+  }
+  prototype.click = function() { if (!this.disabled) return dispatch(this, 'click').result; };
+  const parentEvents = new Map(), parentBody = document.createElement('div');
+  const parentDocument = { body: parentBody,
+    addEventListener(type, fn, options = {}) { const rows = parentEvents.get(type) || []; rows.push({ fn, capture: options === true || !!options.capture }); parentEvents.set(type, rows); },
+    removeEventListener(type, fn) { parentEvents.set(type, (parentEvents.get(type) || []).filter(row => row.fn !== fn)); } };
+  return { dispatch, parentWindow: { document: parentDocument, postMessage() {} },
+    parentClick(target) { return dispatch(target, 'click', {}, parentEvents); },
+    key(target, key, values = {}) { return dispatch(target, 'keydown', { key, ...values }).event; } };
+}
+
+function environment() {
+  let dom;
+  const transport = [], requestCalls = [], prompts = [], notices = [];
+  const vmAdapter = { runInNewContext(code, ctx, options) {
+    if (code === source) {
+      dom = installDOM(ctx);
+      const initial = { ...ctx.BoxAPI.getProfile(), revision: 1 };
+      ctx.BoxScenes.scenes.baozipu = { name: '包子铺' };
+      ctx.BoxScenes.scenes.mail = { name: '邮局' };
+      ctx.BoxSocial = { owner: { account: initial.account }, close() {}, ownerForScene() { return String(this.owner?.account || ''); } };
+      ctx.BoxAudio.enterGame = () => {}; ctx.BoxAudio.leaveGame = () => {};
+      ctx.parent = dom.parentWindow; ctx.AbortController = AbortController;
+      const directionsFetch = ctx.fetch;
+      ctx.fetch = (path, options) => path === 'avatar-directions.json' ? directionsFetch(path, options) : new Promise((resolve, reject) => {
+        transport.push({ path, options, resolve(data, status = 200) { resolve({ ok: status >= 200 && status < 300, status, json: async () => data }); }, reject });
+      });
+      vm.runInNewContext(apiSource, ctx);
+      ctx.BoxAPI.adopt(initial);
+      const actualRequest = ctx.BoxAPI.request;
+      ctx.BoxAPI.request = (path, options) => { requestCalls.push({ path, options }); return actualRequest(path, options); };
+      ctx.swal = options => {
+        notices.push(options);
+        if (options.buttons === true) return new Promise(resolve => prompts.push({ options, resolve }));
+        return Promise.resolve(false);
+      };
+      ctx.swal.close = () => {};
+    }
+    return vm.runInNewContext(code, ctx, options);
+  } };
+  const setup = vm.runInNewContext(setupSource + '\nsetup;', { vm: vmAdapter, source, routesSource, travelSource, flush });
+  const e = setup({ scene: 'baozipu' });
+  e.transport = transport; e.requestCalls = requestCalls; e.prompts = prompts; e.notices = notices;
+  e.key = dom.key;
+  e.dialog = () => e.get('dialog');
+  e.open = (id = 'baoyilong', details = scenes.baozipu.dialogues[0]) => {
+    assert.ok(details, 'test uses an actual existing NPC dialogue');
+    e.ctx.onSceneHotspot(id, details.name, { scene: e.ctx.BoxGame.currentScene, element: id, dialogue: details });
+    return e.dialog();
+  };
+  e.control = name => e.dialog().querySelector('.' + name);
+  e.profile = () => e.ctx.BoxAPI.getProfile();
+  e.adoptReal = value => e.ctx.BoxAPI.adopt(value);
+  e.event = (type, detail) => e.ctx.dispatchEvent(new e.ctx.CustomEvent(type, { detail }));
+  e.parentLogout = () => {
+    const logout = e.ctx.document.createElement('button'), child = e.ctx.document.createElement('span'); logout.id = 'logout'; logout.append(child);
+    e.ctx.parent.document.body.append(logout); dom.parentClick(child);
+  };
+  e.ack = (index, value = {}) => transport[index].resolve(value);
+  e.claim = () => { e.open(); return e.control('event2').click(); };
+  return e;
+}
+
+function savedProfile(e, changes = {}) {
+  return { ...e.profile(), revision: e.profile().revision + 1,
+    inventory: { ...e.profile().inventory, caps: [...e.profile().inventory.caps, ['baozi', '包子帽']] }, ...changes };
+}
+const position = e => [e.node('#move').style.left, e.node('#move').style.top];
+const receipts = e => e.notices.filter(row => String(row.text || '').includes('领取成功'));
+const frame = e => e.get('game2')?.querySelector('iframe') || null;
+
+test('actual NPC controls trap keyboard focus, isolate movement and close accessibly', () => {
+  const e = environment(), opener = e.ctx.document.createElement('button');
+  e.ctx.document.body.append(opener); opener.focus();
+  const dialog = e.open(), controls = dialog.querySelectorAll('[role="button"]');
+  assert.equal(dialog.style.display, 'block'); assert.equal(e.control('npcName').textContent, '包一笼');
+  assert.equal(e.control('npcMsg').textContent, scenes.baozipu.dialogues[0].text);
+  assert.equal(controls.length, 3); assert.equal(e.control('close').tabIndex, 0);
+  assert.ok(dialog.contains(e.ctx.document.activeElement));
+  const before = position(e);
+  for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd']) e.key(e.control('event2'), key);
+  assert.deepEqual(position(e), before); assert.equal(e.transport.length, 0);
+  controls.at(-1).focus(); e.key(controls.at(-1), 'Tab'); assert.equal(e.ctx.document.activeElement, controls[0]);
+  e.key(controls[0], 'Tab', { shiftKey: true }); assert.equal(e.ctx.document.activeElement, controls.at(-1));
+  e.key(e.control('close'), ' '); assert.equal(dialog.style.display, 'none'); assert.equal(e.ctx.document.activeElement, opener);
+  e.open(); e.key(e.control('event1'), 'Escape'); assert.equal(dialog.style.display, 'none'); assert.equal(e.transport.length, 0);
+  for (const id of ['openMaimai', 'openNews']) {
+    const outside = environment(), calls = [];
+    outside.ctx.BoxSocial.toggle = () => calls.push('social');
+    outside.ctx.BoxCinema = { close() {}, toggleMenu() { calls.push('cinema'); } };
+    outside.open(); const old = outside.control('event2'); outside.node('#' + id).click();
+    assert.equal(outside.dialog().style.display, 'none'); assert.equal(calls.length, 1, 'actual external toolbar action still executes');
+    old.click(); assert.equal(outside.transport.length, 0, 'old open-view control cannot submit after outside action');
+  }
+});
+
+test('existing NPC game routes open normally but stale asynchronous confirmations cannot open a frame', async () => {
+  const e = environment(); e.open(); e.control('event1').click();
+  assert.equal(e.prompts.length, 1); assert.equal(frame(e), null); e.prompts[0].resolve(true); await flush();
+  assert.equal(frame(e).src, 'canvas/swf/index.html?game=dumplings');
+  const iron = environment(); iron.open('ironGuard', { name: '铁盒卫士', portrait: '/legacy/map/npc/ironGuard.png', text: '已有入口', buttons: [] });
+  iron.control('event1').click(); assert.equal(frame(iron).src, 'canvas/yinwei/index.html?view=missions');
+  for (const change of [e => e.ctx.BoxGame.closePanels(), e => e.open(), e => e.ctx.BoxGame.show('news'), e => e.ctx.BoxScenes.load('mail'), e => e.adoptReal({ ...e.profile(), account: '2002', revision: 1 })]) {
+    const stale = environment(); stale.open(); stale.control('event1').click(); change(stale);
+    stale.prompts[0].resolve(true); await flush(); assert.equal(frame(stale), null, 'stale confirmation cannot open old route');
+  }
+});
+
+test('Baozi own-choice hide keeps one legitimate ACK and adopts only the actual server inventory', async () => {
+  const e = environment(), initial = e.profile(); e.open(); const action = e.control('event2');
+  e.key(action, 'Enter', { repeat: true }); e.key(action, 'Enter', { isComposing: true }); assert.equal(e.transport.length, 0);
+  const pending = action.click(); action.click(); action.click();
+  assert.equal(e.dialog().style.display, 'none'); assert.equal(e.transport.length, 1); assert.equal(e.profile(), initial);
+  assert.equal(e.requestCalls[0].path, '/api/claims'); assert.equal(e.requestCalls[0].options.adoptProfile, false);
+  assert.equal(e.transport[0].options.method, 'POST'); assert.deepEqual(JSON.parse(e.transport[0].options.body), { claim: 'baozi' });
+  const saved = savedProfile(e); e.ack(0, { profile: saved }); await pending; await flush();
+  assert.equal(e.profile(), saved); assert.equal(e.ctx.BoxGame.profile.inventory, saved.inventory); assert.equal(receipts(e).length, 1);
+  assert.equal(e.ctx.BoxGame.profile.coins, initial.coins); assert.equal(e.transport.length, 1);
+  action.click(); await flush(); assert.equal(e.transport.length, 1, 'detached/closed old action never resubmits');
+});
+
+test('close, replacement, scene and owner changes suppress late UI without undoing a committed same-account claim', async () => {
+  for (const change of [e => e.ctx.BoxGame.closePanels(), e => e.open(), e => e.ctx.BoxScenes.load('mail'), e => {
+    e.ctx.BoxSocial.owner = { account: '2002' };
+  }]) {
+    const e = environment(); e.open(); const old = e.control('event2'), pending = old.click(); change(e);
+    const noticeCount = e.notices.length, saved = savedProfile(e); e.ack(0, { profile: saved }); await pending; await flush();
+    assert.equal(e.profile(), saved, 'same account/server committed item may still be adopted');
+    assert.equal(e.notices.length, noticeCount); old.click(); await flush(); assert.equal(e.transport.length, 1);
+  }
+  const revision = environment(), pending = revision.claim(), old = savedProfile(revision);
+  const newer = { ...revision.profile(), revision: 8, coins: 700 }; revision.adoptReal(newer);
+  revision.ack(0, { profile: old }); await pending; await flush(); assert.equal(revision.profile(), newer, 'real API preserves monotonic revision');
+});
+
+test('account/server lifetimes, malformed ACK identity, logout and pagehide prevent late adoption and UI', async () => {
+  const scenarios = [
+    { change: e => e.adoptReal({ ...e.profile(), account: '2002', revision: 1 }) },
+    { change: e => e.adoptReal({ ...e.profile(), server: 4, revision: 2 }) },
+    { change: e => { e.adoptReal({ ...e.profile(), account: '2002', revision: 1 }); e.adoptReal({ ...e.profile(), account: '1001', revision: 3 }); } },
+    { change: e => e.event('box:logout') }, { change: e => e.parentLogout() }, { change: e => e.event('pagehide') },
+    { response: { account: '2002' } }, { response: { server: 4 } }
+  ];
+  for (const scenario of scenarios) {
+    const e = environment(), submitted = savedProfile(e), pending = e.claim(); scenario.change?.(e);
+    const current = e.profile(), noticeCount = e.notices.length;
+    e.ack(0, { profile: { ...submitted, ...scenario.response } }); await pending; await flush();
+    assert.equal(e.profile(), current); assert.equal(e.notices.length, noticeCount); assert.equal(receipts(e).length, 0);
+  }
+  const staleFailure = environment(), pending = staleFailure.claim(); staleFailure.ctx.BoxScenes.load('mail');
+  const count = staleFailure.notices.length; staleFailure.transport[0].resolve({ message: '已领取' }, 409);
+  await pending; await flush(); assert.equal(staleFailure.notices.length, count);
+  for (const reset of [e => e.event('box:logout'), e => { e.event('pagehide'); e.ctx.dispatchEvent(new e.ctx.CustomEvent('pageshow', { persisted: true })); }]) {
+    const fresh = environment(), oldProfile = savedProfile(fresh), oldPending = fresh.claim(); reset(fresh);
+    const next = fresh.claim(); assert.equal(fresh.transport.length, 2, 'old identity epoch cannot block a deliberate new submission');
+    const current = fresh.profile(); fresh.ack(0, { profile: oldProfile }); await oldPending; await flush(); assert.equal(fresh.profile(), current);
+    fresh.open(); fresh.control('event2').click(); assert.equal(fresh.transport.length, 2, 'old finally must not clear a newer pending slot');
+    const saved = savedProfile(fresh); fresh.ack(1, { profile: saved }); await next; await flush(); assert.equal(fresh.profile(), saved);
+  }
+});
+
+test('failed claims retain inventory, a deliberate fresh retry works and cancelled game prompts do nothing', async () => {
+  const e = environment(), initial = e.profile(), pending = e.claim();
+  e.transport[0].resolve({ message: '已有包子帽', code: 'ALREADY_CLAIMED' }, 409); await pending; await flush();
+  assert.equal(e.profile(), initial); assert.equal(receipts(e).length, 0); assert.equal(e.notices.at(-1).text, '已有包子帽');
+  const retry = e.claim(); assert.equal(e.transport.length, 2); assert.deepEqual(JSON.parse(e.transport[1].options.body), { claim: 'baozi' });
+  e.ack(1, { profile: savedProfile(e) }); await retry; await flush(); assert.equal(receipts(e).length, 1);
+  const cancel = environment(); cancel.open(); cancel.control('event1').click(); cancel.prompts[0].resolve(false); await flush();
+  assert.equal(frame(cancel), null); assert.equal(cancel.transport.length, 0);
+});
+
+test('generic dialogue neither advances mission contracts nor invents game URLs for unknown or inherited names', async () => {
+  const e = environment(), missionCalls = []; e.ctx.BoxMissions = { close() {}, open(value) { missionCalls.push(value); } };
+  for (const name of ['嘎嘎', '未知 NPC', '__proto__', 'constructor']) {
+    e.open('ordinaryNPC', { name, portrait: '/legacy/map/npc/gaga.png', text: '已保存的普通对白', buttons: ['我知道了'] });
+    e.control('event1').click(); await flush(); assert.equal(frame(e), null);
+  }
+  assert.equal(e.prompts.length, 0); assert.equal(e.transport.length, 0); assert.deepEqual(missionCalls, []);
+  const opener = e.ctx.document.createElement('button'); e.ctx.document.body.append(opener); opener.focus(); e.open(); opener.remove();
+  e.key(e.control('close'), 'Enter'); assert.notEqual(e.ctx.document.activeElement, opener, 'removed opener must not be restored');
+});

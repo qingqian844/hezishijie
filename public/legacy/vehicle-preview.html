@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>车站车型停车位置预览</title>
+<link rel="stylesheet" href="/legacy/local-travel.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08b1e6;color:#123744;font:16px "Microsoft YaHei",sans-serif}main{max-width:1100px;margin:24px auto;padding:0 18px}h1{font-size:24px;margin:0 0 8px}p{margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}article{background:white;border:4px solid white;border-radius:6px;overflow:hidden}h2{margin:0;padding:9px 12px;font-size:17px}.viewport{position:relative;width:100%;aspect-ratio:1024/630;overflow:hidden}.scene{position:absolute;inset:0;width:1024px;height:630px;transform:scale(var(--scale,.5));transform-origin:0 0;background:url('/map/1.jpg') center/1024px 630px}.parking{position:absolute;inset:0}.parking .travel-vehicle{animation:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}}
+</style>
+<style>main{max-width:660px;margin:10px auto;padding:0 12px}h1{font-size:20px;margin:0 0 5px}p{font-size:13px;margin-bottom:10px}.grid{gap:12px}h2{font-size:13px;padding:7px 8px}</style>
+<main>
+<h1>车站车型停车位置预览</h1>
+<p>按最新四张参考图重绘。此页为静态停车预览；游戏内仍播放进入、停靠、驶离动画。</p>
+<div class="grid">
+<article><h2>吐哈拉沙漠 · 鸵鸟车</h2><div class="viewport"><div class="scene"><div class="parking" data-profile="6"><img class="travel-vehicle" src="/legacy/UI/travel/restored/ostrich-shuttle-v1.png" alt="鸵鸟车"></div></div></div></article>
+<article><h2>BOX乐园 · 白杯粉伞车</h2><div class="viewport"><div class="scene"><div class="parking" data-profile="2"><img class="travel-vehicle" src="/legacy/UI/travel/restored/cup-shuttle-v1.png" alt="白杯粉伞车"></div></div></div></article>
+<article><h2>巴拉布城西 / 城东 · WATT蒸汽火车</h2><div class="viewport"><div class="scene"><div class="parking" data-profile="3"><img class="travel-vehicle" src="/legacy/UI/travel/restored/steam-train-v2.png" alt="WATT蒸汽火车"></div></div></div></article>
+<article><h2>干巴巴湿地 · 蛤蟆巴士</h2><div class="viewport"><div class="scene"><div class="parking" data-profile="7"><img class="travel-vehicle" src="/legacy/UI/travel/restored/frog-bus-v1.png" alt="蛤蟆巴士"></div></div></div></article>
+</div>
+</main>
+<script>
+// Reuse the live game's sprite geometry without starting its animation.
+fetch('/legacy/local-travel.css').then(r=>r.text()).then(css=>{
+ const geometry=css.replaceAll('#travelTransition','.parking');
+ const style=document.createElement('style');style.textContent=geometry+'\n.parking .travel-vehicle{animation:none!important}';document.head.append(style);
+});
+const fit=()=>document.querySelectorAll('.viewport').forEach(view=>view.style.setProperty('--scale',view.clientWidth/1024));
+new ResizeObserver(fit).observe(document.querySelector('.grid'));fit();
+</script>
+</html>

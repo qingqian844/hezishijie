@@ -1,0 +1,356 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const legacy = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/legacy');
+const loaderSource = fs.readFileSync(path.join(legacy, 'local-scene-loading.js'), 'utf8');
+const tick = () => new Promise(setImmediate);
+function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
+
+function harness({ withLoader = true, busy = null, assets, blobFetch = false } = {}) {
+  const timers = new Map(), events = new Map(), images = [], commits = [], callbacks = [], fetches = [], objectURLs = [], revoked = [];
+  let now = 0, timerId = 0, current = 'coffee2', closePanels = 0, stops = 0;
+  const profile = { account: 'alice', server: 1 }, finalDecode = deferred();
+  class Element {
+    constructor(tag = 'div') {
+      this.tagName = tag.toUpperCase(); this.children = []; this.parentNode = null;
+      this.attributes = {}; this.style = {}; this.dataset = {}; this.className = ''; this.textContent = '';
+      const self = this;
+      this.classList = {
+        add(...values) { self.className = [...new Set([...self.className.split(/\s+/).filter(Boolean), ...values])].join(' '); },
+        remove(...values) { self.className = self.className.split(/\s+/).filter(value => !values.includes(value)).join(' '); },
+        contains(value) { return self.className.split(/\s+/).includes(value); }
+      };
+    }
+    append(...children) { children.forEach(child => this.appendChild(child)); }
+    appendChild(child) { child.remove(); child.parentNode = this; this.children.push(child); return child; }
+    prepend(child) { child.remove(); child.parentNode = this; this.children.unshift(child); }
+    replaceChildren(...children) { [...this.children].forEach(child => child.remove()); this.append(...children); }
+    remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(child => child !== this); this.parentNode = null; }
+    contains(target) { return this === target || this.children.some(child => child.contains(target)); }
+    setAttribute(key, value) { this.attributes[key] = String(value); }
+    getAttribute(key) { return this.attributes[key] ?? null; }
+    removeAttribute(key) { delete this.attributes[key]; }
+    get src() { return this.getAttribute('src') || ''; }
+    set src(value) { this.setAttribute('src', value); }
+    matches(selector) { return selector.startsWith('#') ? this.id === selector.slice(1) : selector.startsWith('.') ? this.classList.contains(selector.slice(1)) : this.tagName.toLowerCase() === selector.toLowerCase(); }
+    querySelectorAll(selector) { const selectors = selector.split(',').map(value => value.trim()), result = []; const visit = el => el.children.forEach(child => { if (selectors.some(value => child.matches(value))) result.push(child); visit(child); }); visit(this); return result; }
+    querySelector(selector) { if (selector.includes(' ')) return null; return this.querySelectorAll(selector)[0] || null; }
+    addEventListener() {}
+    click() { this.onclick?.({ target: this }); }
+  }
+  const body = new Element('body'), container = new Element(); container.id = 'mapContainer'; body.appendChild(container);
+  const pic = new Element('img'); pic.id = 'mapPic'; pic.src = '/map/coffee2.jpg'; pic.decodeCalls = 0;
+  pic.decode = () => { pic.decodeCalls++; return finalDecode.promise; }; container.appendChild(pic);
+  if (busy !== null) container.setAttribute('aria-busy', busy);
+  class FakeImage {
+    constructor() { this.naturalWidth = 0; this.naturalHeight = 0; this.decodeCalls = 0; this.decodeResult = deferred(); images.push(this); }
+    decode() { this.decodeCalls++; return this.decodeResult.promise; }
+    load(width = 1024, height = 630) { this.naturalWidth = width; this.naturalHeight = height; this.onload?.(); }
+    fail() { this.onerror?.(); }
+  }
+  function emit(type, detail = {}, target = container) {
+    const event = { type, detail, target, defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true; }, stopImmediatePropagation() { this.stopped = true; } };
+    const capture = row => row.options === true || !!row.options?.capture;
+    for (const row of [...(events.get(type) || [])].sort((a, b) => Number(capture(b)) - Number(capture(a)))) { row.fn(event); if (event.stopped) break; }
+    return event;
+  }
+  const context = vm.createContext({
+    console, document: { body, hidden: false, createElement: tag => new Element(tag), getElementById: id => body.id === id ? body : body.querySelector('#' + id), querySelector: selector => body.querySelector(selector) },
+    Image: FakeImage, Promise, Map, Set, JSON, Date,
+    setTimeout(fn, ms) { const id = ++timerId; timers.set(id, { fn, at: now + ms, ms }); return id; },
+    clearTimeout: id => timers.delete(id),
+    requestAnimationFrame(fn) { const id = ++timerId; timers.set(id, { fn, at: now + 16, ms: 16, raf: true }); return id; },
+    addEventListener(type, fn, options) { events.set(type, [...(events.get(type) || []), { fn, options }]); },
+    removeEventListener(type, fn) { events.set(type, (events.get(type) || []).filter(row => row.fn !== fn)); },
+    dispatchEvent(event) { emit(event.type, event.detail); },
+    CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options?.detail; } },
+    BoxAPI: { getProfile: () => profile },
+    BoxGame: { profile, closePanels() { closePanels++; }, stop() { stops++; } }
+  });
+  context.window = context;
+  if (blobFetch) {
+    context.fetch = (src, options) => { const response = deferred(); fetches.push({ src, options, response }); return response.promise; };
+    context.URL = {
+      createObjectURL(blob) { const url = 'blob:test-' + (objectURLs.length + 1); objectURLs.push({ blob, url }); return url; },
+      revokeObjectURL: url => revoked.push(url)
+    };
+    context.AbortController = class { constructor() { this.signal = { aborted: false }; } abort() { this.signal.aborted = true; } };
+  }
+  if (withLoader) vm.runInContext(loaderSource, context, { filename: 'local-scene-loading.js' });
+  const assetMap = assets || { west: ['/map/west.jpg'], east: ['/map/east.jpg'], multi: ['/map/multi.jpg', '/map/npc/multi.png'] };
+  const api = withLoader ? context.BoxSceneLoading.create({
+    current: () => current, name: id => id, assets: id => assetMap[id] || null,
+    commit(id) { commits.push(id); current = id; pic.src = api?.sourceFor(assetMap[id]?.[0]) || assetMap[id]?.[0]; emit('box:scenechanged', { id }); return true; }
+  }) : null;
+  async function advance(ms) {
+    const end = now + ms;
+    for (;;) {
+      const next = [...timers].filter(([, row]) => row.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!next) break; now = next[1].at; timers.delete(next[0]); next[1].fn(); await tick();
+    }
+    now = end; await tick();
+  }
+  async function finish(image) { image.load(); await tick(); image.decodeResult.resolve(); await tick(); }
+  return { context, api, profile, body, container, pic, finalDecode, images, timers, events, commits, callbacks, fetches, objectURLs, revoked, emit, advance, finish,
+    async fetchOK(index) { const row = fetches[index]; row.response.resolve({ ok: true, blob: async () => ({ source: row.src }) }); await tick(); },
+    get layer() { return body.querySelector('#sceneLoading'); },
+    get inputHandlers() { return (events.get('click') || []).length; },
+    get current() { return current; }, set current(value) { current = value; },
+    get closedPanels() { return closePanels; }, get stopped() { return stops; }
+  };
+}
+
+test('navigation waits for image load and decode before commit, then waits for the actual mapPic decode before ready', async () => {
+  const h = harness(), trip = h.api.start('west', { onReady: () => h.callbacks.push('ready') });
+  assert.equal(h.api.active, true); assert.equal(h.container.getAttribute('aria-busy'), 'true');
+  assert.equal(h.closedPanels, 1); assert.equal(h.stopped, 1); assert.equal(h.inputHandlers, 1);
+  assert.equal(h.images.length, 1); assert.equal(h.commits.length, 0);
+  h.images[0].load(); await tick(); assert.equal(h.images[0].decodeCalls, 1); assert.equal(h.commits.length, 0);
+  h.images[0].decodeResult.resolve(); await tick(); assert.deepEqual(h.commits, ['west']);
+  assert.equal(h.pic.decodeCalls, 1); assert.equal(h.api.active, true); assert.equal(h.callbacks.length, 0);
+  assert.equal(h.container.getAttribute('aria-busy'), 'true');
+  h.finalDecode.resolve(); assert.equal(await trip, true); assert.deepEqual(h.callbacks, ['ready']);
+  assert.equal(h.api.active, false); assert.equal(h.container.getAttribute('aria-busy'), null); assert.equal(h.inputHandlers, 0);
+  assert.equal(h.timers.size, 0); assert.equal(h.layer, null);
+});
+
+test('slow navigation shows loader after 100 ms and keeps it through the real final decode; loader controls alone remain usable', async () => {
+  const h = harness(), trip = h.api.start('west');
+  await h.advance(99); assert.equal(h.layer, null); assert.equal(h.emit('click').defaultPrevented, true);
+  await h.advance(1); assert.ok(h.layer); assert.equal(h.layer.getAttribute('role'), 'status');
+  assert.equal(h.emit('click', {}, h.layer).defaultPrevented, false);
+  await h.finish(h.images[0]); assert.equal(h.commits.length, 0, 'paint the loading cover before committing');
+  await h.advance(32); assert.deepEqual(h.commits, ['west']); assert.ok(h.layer); assert.equal(h.api.active, true);
+  h.finalDecode.resolve(); assert.equal(await trip, true); assert.equal(h.layer, null); assert.equal(h.inputHandlers, 0);
+});
+
+test('capture input lock blocks existing game handlers and restores them only after actual mapPic readiness', async () => {
+  const h = harness(); let gameClicks = 0;
+  h.context.addEventListener('click', () => gameClicks++); h.emit('click'); assert.equal(gameClicks, 1);
+  const trip = h.api.start('west'); h.emit('click'); assert.equal(gameClicks, 1);
+  await h.finish(h.images[0]); h.emit('click'); assert.equal(gameClicks, 1);
+  h.finalDecode.resolve(); await trip; h.emit('click'); assert.equal(gameClicks, 2);
+});
+
+test('hot decoded background reuses Image and has no artificial 100 ms or frame delay', async () => {
+  const h = harness(), prepared = h.api.prepare(['/map/west.jpg', '/map/west.jpg']); assert.equal(h.images.length, 1);
+  await h.finish(h.images[0]); await prepared; assert.equal(h.timers.size, 0);
+  h.finalDecode.resolve(); const trip = h.api.start('west'); assert.equal(await trip, true);
+  assert.equal(h.images.length, 1); assert.deepEqual(h.commits, ['west']); assert.equal(h.layer, null); assert.equal(h.timers.size, 0);
+});
+
+test('every required scene asset must decode; a decoded background cannot bypass a pending NPC asset', async () => {
+  const h = harness(), trip = h.api.start('multi'); assert.equal(h.images.length, 2);
+  await h.finish(h.images[0]); assert.equal(h.commits.length, 0);
+  h.images[1].load(); await tick(); assert.equal(h.commits.length, 0);
+  h.images[1].decodeResult.resolve(); await tick(); assert.deepEqual(h.commits, ['multi']);
+  h.finalDecode.resolve(); assert.equal(await trip, true);
+});
+
+test('failed resource supports a fresh retry and does not commit the old room until the retry is decoded', async () => {
+  const h = harness(), trip = h.api.start('west'); h.images[0].fail(); await tick();
+  assert.equal(h.current, 'coffee2'); assert.equal(h.commits.length, 0); assert.equal(h.layer.dataset.state, 'error');
+  const buttons = h.layer.querySelectorAll('button'); assert.deepEqual(buttons.map(button => button.textContent), ['重试', '取消']);
+  assert.equal(h.emit('click', {}, buttons[0]).defaultPrevented, false); buttons[0].click(); assert.equal(h.images.length, 2);
+  await h.finish(h.images[1]); await h.advance(32); assert.deepEqual(h.commits, ['west']);
+  h.finalDecode.resolve(); assert.equal(await trip, true); assert.equal(h.api.active, false); assert.equal(h.layer, null);
+});
+
+test('cancel from failed loader restores pre-existing aria-busy and input state; stale load/decode cannot commit', async () => {
+  const h = harness({ busy: 'false' }), trip = h.api.start('west'); h.images[0].fail(); await tick();
+  h.layer.querySelectorAll('button').find(button => button.textContent === '取消').click(); assert.equal(await trip, false);
+  assert.equal(h.api.active, false); assert.equal(h.layer, null); assert.equal(h.container.getAttribute('aria-busy'), 'false');
+  assert.equal(h.inputHandlers, 0); assert.equal(h.emit('click').defaultPrevented, false); assert.equal(h.commits.length, 0);
+});
+
+test('new request settles the previous promise false and late old decode cannot overwrite the new target', async () => {
+  const h = harness(), first = h.api.start('west'); h.images[0].load(); await tick();
+  const second = h.api.start('east'); assert.equal(await first, false); assert.equal(h.inputHandlers, 1);
+  h.images[0].decodeResult.resolve(); await tick(); assert.equal(h.commits.length, 0);
+  await h.finish(h.images[1]); assert.deepEqual(h.commits, ['east']); h.finalDecode.resolve(); assert.equal(await second, true);
+  assert.equal(h.current, 'east'); assert.equal(h.inputHandlers, 0); assert.equal(h.api.active, false);
+});
+
+for (const [label, change, event] of [
+  ['scene', h => { h.current = 'somewhereElse'; }, 'box:scenechanged'],
+  ['account', h => { h.profile.account = 'bob'; }, 'box:profile'],
+  ['server', h => { h.profile.server = 2; }, 'box:profile'],
+  ['logout', () => {}, 'box:logout'],
+  ['pagehide', () => {}, 'pagehide']
+]) {
+  test(`${label} change cancels navigation and releases controls before late resources complete`, async () => {
+    const h = harness(), trip = h.api.start('west', { onReady: () => h.callbacks.push('ready') });
+    change(h); h.emit(event); assert.equal(await trip, false);
+    assert.equal(h.api.active, false); assert.equal(h.container.getAttribute('aria-busy'), null); assert.equal(h.inputHandlers, 0);
+    await h.finish(h.images[0]); assert.equal(h.commits.length, 0); assert.equal(h.callbacks.length, 0);
+    if (event === 'pagehide') { assert.equal(h.api.start('east'), false); h.emit('pageshow'); assert.ok(h.api.start('east')); h.api.cancel(); }
+  });
+}
+
+test('context mismatch without an event and beforeCommit rejection never commit or call onReady', async () => {
+  const h = harness(), trip = h.api.start('west', { onReady: () => h.callbacks.push('ready') });
+  h.profile.server = 3; await h.finish(h.images[0]); assert.equal(await trip, false); assert.equal(h.commits.length, 0);
+  const denied = h.api.start('west', { beforeCommit: () => false, onReady: () => h.callbacks.push('wrong') });
+  assert.equal(await denied, false); assert.equal(h.commits.length, 0); assert.equal(h.callbacks.length, 0);
+  assert.equal(h.inputHandlers, 0); assert.equal(h.container.getAttribute('aria-busy'), null);
+});
+
+test('account/server change during final mapPic decode immediately releases UI and suppresses onReady', async () => {
+  for (const field of ['account', 'server']) {
+    const h = harness(), trip = h.api.start('west', { onReady: () => h.callbacks.push('ready') });
+    await h.finish(h.images[0]); assert.deepEqual(h.commits, ['west']);
+    h.profile[field] = field === 'account' ? 'bob' : 2; h.emit('box:profile');
+    assert.equal(await trip, false); assert.equal(h.api.active, false); assert.equal(h.inputHandlers, 0);
+    assert.equal(h.container.getAttribute('aria-busy'), null);
+    h.finalDecode.resolve(); await tick(); assert.deepEqual(h.commits, ['west']); assert.equal(h.callbacks.length, 0);
+  }
+});
+
+test('external scene change during final mapPic decode cancels immediately without a late ready callback', async () => {
+  const h = harness(), trip = h.api.start('west', { onReady: () => h.callbacks.push('ready') });
+  await h.finish(h.images[0]); assert.deepEqual(h.commits, ['west']); assert.equal(h.api.active, true, 'own synchronous scenechanged is not an external cancellation');
+  h.current = 'anotherRoom'; h.emit('box:scenechanged'); assert.equal(await trip, false);
+  assert.equal(h.api.active, false); assert.equal(h.inputHandlers, 0); assert.equal(h.container.getAttribute('aria-busy'), null);
+  h.finalDecode.resolve(); await tick(); assert.equal(h.callbacks.length, 0); assert.deepEqual(h.commits, ['west']);
+});
+
+test('logout/pagehide during final mapPic decode immediately release UI and suppress late onReady', async () => {
+  for (const event of ['box:logout', 'pagehide']) {
+    const h = harness(), trip = h.api.start('west', { onReady: () => h.callbacks.push('ready') });
+    await h.finish(h.images[0]); h.emit(event); assert.equal(await trip, false); assert.equal(h.api.active, false);
+    assert.equal(h.inputHandlers, 0); assert.equal(h.container.getAttribute('aria-busy'), null);
+    h.finalDecode.resolve(); await tick(); assert.equal(h.callbacks.length, 0); assert.deepEqual(h.commits, ['west']);
+  }
+});
+
+test('actual mapPic decode failure cannot report ready or leave a blocking overlay', async () => {
+  const h = harness(), trip = h.api.start('west', { onReady: () => h.callbacks.push('ready') });
+  await h.advance(100); await h.finish(h.images[0]); await h.advance(32);
+  assert.deepEqual(h.commits, ['west']); assert.ok(h.layer); assert.equal(h.api.start('east'), false, 'a synchronous commit in final decode is not overwritten');
+  h.finalDecode.reject(new Error('visible image decode failed')); assert.equal(await trip, false);
+  assert.equal(h.callbacks.length, 0); assert.equal(h.api.active, false); assert.equal(h.layer, null);
+  assert.equal(h.container.getAttribute('aria-busy'), null); assert.equal(h.inputHandlers, 0);
+});
+
+test('decoded background cache retains at most six images with LRU reuse; pending decode remains awaited', async () => {
+  const h = harness(), urls = Array.from({ length: 8 }, (_, i) => '/map/cache-' + i + '.jpg');
+  const prepared = h.api.prepare(urls); assert.equal(h.images.length, 8);
+  h.images.forEach(image => image.load()); await tick(); assert.equal(h.images.every(image => image.decodeCalls === 1), true);
+  for (const image of h.images.slice(0, 7)) image.decodeResult.resolve(); await tick();
+  let complete = false; prepared.then(() => { complete = true; }); await tick(); assert.equal(complete, false);
+  h.images[7].decodeResult.resolve(); await prepared;
+  await h.api.prepare(urls.slice(2)); assert.equal(h.images.length, 8, 'six most recent decoded images are retained');
+  const oldest = h.api.prepare([urls[0], urls[1]]); assert.equal(h.images.length, 10, 'older two were evicted');
+  await h.finish(h.images[8]); await h.finish(h.images[9]); await oldest;
+  const evicted = h.api.prepare([urls[2]]); assert.equal(h.images.length, 11, 'new entries still obey the cache limit');
+  await h.finish(h.images[10]); await evicted;
+});
+
+test('decoded cache also obeys 48 MiB memory limit without evicting images still decoding', async () => {
+  const h = harness(), urls = ['/map/huge-a.jpg', '/map/huge-b.jpg'];
+  const prepared = h.api.prepare(urls); h.images.forEach(image => image.load(4000, 3000)); await tick();
+  h.images[0].decodeResult.resolve(); await tick();
+  const pendingAgain = h.api.prepare([urls[1]]); assert.equal(h.images.length, 2, 'reuse an in-flight decode rather than evict it');
+  h.images[1].decodeResult.resolve(); await prepared; await pendingAgain;
+  const reloadOld = h.api.prepare([urls[0]]); assert.equal(h.images.length, 3, 'two 48 MB images cannot both remain cached');
+  await h.finish(h.images[2]); await reloadOld;
+});
+
+test('blob path fetches once and retains decoded bytes under the same URL used by the actual mapPic', async () => {
+  const h = harness({ blobFetch: true }), trip = h.api.start('west', { onReady: () => h.callbacks.push('ready') });
+  assert.equal(h.fetches.length, 1); assert.equal(h.fetches[0].src, '/map/west.jpg'); assert.ok(h.fetches[0].options.signal);
+  assert.equal(h.images[0].src, undefined); assert.equal(h.api.sourceFor('/map/west.jpg'), '/map/west.jpg');
+  await h.fetchOK(0); assert.equal(h.images[0].src, h.objectURLs[0].url); assert.equal(h.commits.length, 0);
+  h.images[0].load(); await tick(); assert.equal(h.commits.length, 0, 'fetched bytes still need decode');
+  h.images[0].decodeResult.resolve(); await tick(); assert.deepEqual(h.commits, ['west']);
+  assert.equal(h.pic.src, h.objectURLs[0].url); assert.equal(h.api.sourceFor('/map/west.jpg'), h.pic.src);
+  assert.equal(h.callbacks.length, 0); h.finalDecode.resolve(); assert.equal(await trip, true);
+  assert.deepEqual(h.callbacks, ['ready']);
+  await h.api.prepare(['/map/west.jpg']); assert.equal(h.fetches.length, 1); assert.equal(h.images.length, 1);
+  assert.deepEqual(h.revoked, []);
+});
+
+test('blob decode failure revokes the unusable URL; retry allocates and decodes a fresh blob', async () => {
+  const h = harness({ blobFetch: true }), trip = h.api.start('west'); await h.fetchOK(0);
+  h.images[0].load(); await tick(); h.images[0].decodeResult.reject(new Error('corrupt PNG')); await tick();
+  assert.equal(h.layer.dataset.state, 'error'); assert.equal(h.commits.length, 0); assert.deepEqual(h.revoked, [h.objectURLs[0].url]);
+  assert.equal(h.api.sourceFor('/map/west.jpg'), '/map/west.jpg');
+  h.layer.querySelectorAll('button')[0].click(); assert.equal(h.fetches.length, 2); await h.fetchOK(1);
+  await h.finish(h.images[1]); await h.advance(32); assert.equal(h.pic.src, h.objectURLs[1].url);
+  h.finalDecode.resolve(); assert.equal(await trip, true); assert.deepEqual(h.commits, ['west']);
+});
+
+test('failed HTTP fetch exposes retry without allocating object URLs or committing unavailable art', async () => {
+  const h = harness({ blobFetch: true }), trip = h.api.start('west');
+  h.fetches[0].response.resolve({ ok: false, blob() { throw Error('unavailable response body must not be read'); } }); await tick();
+  assert.equal(h.layer.dataset.state, 'error'); assert.equal(h.objectURLs.length, 0); assert.equal(h.commits.length, 0);
+  h.layer.querySelectorAll('button')[0].click(); await h.fetchOK(1); await h.finish(h.images[1]); await h.advance(32);
+  h.finalDecode.resolve(); assert.equal(await trip, true); assert.equal(h.objectURLs.length, 1);
+});
+
+test('timed out blob fetch aborts and cannot allocate a late object URL; an explicit retry remains possible', async () => {
+  const h = harness({ blobFetch: true }), preparation = h.api.prepare(['/map/timeout.jpg']);
+  const rejected = assert.rejects(preparation, /超时/); await h.advance(20000); await rejected;
+  assert.equal(h.fetches[0].options.signal.aborted, true); await h.fetchOK(0);
+  assert.equal(h.objectURLs.length, 0); assert.equal(h.images[0].src, undefined);
+  const retry = h.api.prepare(['/map/timeout.jpg']); assert.equal(h.fetches.length, 2);
+  await h.fetchOK(1); await h.finish(h.images[1]); await retry;
+});
+
+test('blob cache evicts and revokes old URLs while protecting the URL currently displayed by mapPic', async () => {
+  const h = harness({ blobFetch: true }), urls = Array.from({ length: 8 }, (_, i) => '/map/blob-' + i + '.jpg');
+  const preparation = h.api.prepare(urls);
+  for (let i = 0; i < urls.length; i++) { await h.fetchOK(i); await h.finish(h.images[i]); }
+  await preparation; assert.equal(h.revoked.length, 2);
+  const displayed = h.api.sourceFor(urls[2]); h.pic.src = displayed;
+  const newcomer = h.api.prepare(['/map/blob-8.jpg']); await h.fetchOK(8); await h.finish(h.images[8]); await newcomer;
+  assert.equal(h.revoked.includes(displayed), false); assert.equal(h.api.sourceFor(urls[2]), displayed);
+  assert.equal(h.revoked.includes(h.objectURLs[3].url), true, 'next old unused URL is evicted instead');
+  h.pic.src = '/map/new-unmanaged.jpg';
+  const next = h.api.prepare(['/map/blob-9.jpg']); await h.fetchOK(9); await h.finish(h.images[9]); await next;
+  assert.equal(h.revoked.includes(displayed), true, 'former display URL can be released after it is no longer displayed');
+});
+
+test('real scene commit uses the retained blob URL and preserves the existing mapPic node', async () => {
+  const h = harness({ blobFetch: true }); vm.runInContext(fs.readFileSync(path.join(legacy, 'local-scenes.js'), 'utf8'), h.context);
+  const original = h.pic, trip = h.context.BoxScenes.navigate('shichang01');
+  assert.equal(h.fetches[0].src, '/map/fleaZone.jpg'); await h.fetchOK(0); await h.finish(h.images[0]);
+  assert.equal(h.context.BoxScenes.current, 'shichang01'); assert.equal(h.context.document.getElementById('mapPic'), original);
+  assert.equal(original.src, h.objectURLs[0].url); h.finalDecode.resolve(); assert.equal(await trip, true);
+  await h.context.BoxScenes.prepare('shichang02'); assert.equal(h.fetches.length, 1);
+});
+
+test('scene API preserves boolean load, async navigate, immediate bootstrap/fallback and real prepare wiring', async () => {
+  const h = harness(); vm.runInContext(fs.readFileSync(path.join(legacy, 'local-scenes.js'), 'utf8'), h.context);
+  assert.equal(h.context.BoxScenes.load('missing'), false); assert.equal(await h.context.BoxScenes.navigate('missing'), false);
+  assert.equal(h.context.BoxScenes.load('shichang01', { immediate: true }), true); assert.equal(h.context.BoxScenes.current, 'shichang01');
+  const ready = [];
+  assert.equal(h.context.BoxScenes.load('shichang02', { onReady: () => ready.push('room') }), true);
+  assert.equal(h.context.BoxScenes.current, 'shichang01'); assert.equal(h.context.BoxScenes.loading, true);
+  const requested = h.images.find(image => image.src === '/map/fleaZone.jpg'); assert.ok(requested);
+  await h.finish(requested); assert.equal(h.context.BoxScenes.current, 'shichang02'); assert.equal(ready.length, 0);
+  h.finalDecode.resolve(); await tick(); assert.equal(h.context.BoxScenes.loading, false); assert.deepEqual(ready, ['room']);
+  const count = h.images.length; await h.context.BoxScenes.prepare('shichang03'); assert.equal(h.images.length, count);
+  const fallback = harness({ withLoader: false }); vm.runInContext(fs.readFileSync(path.join(legacy, 'local-scenes.js'), 'utf8'), fallback.context);
+  assert.equal(fallback.context.BoxScenes.load('shichang04'), true); assert.equal(fallback.context.BoxScenes.current, 'shichang04');
+  assert.equal(fallback.images.length, 0);
+  const bootstrap = harness(); delete bootstrap.context.BoxGame;
+  vm.runInContext(fs.readFileSync(path.join(legacy, 'local-scenes.js'), 'utf8'), bootstrap.context);
+  assert.equal(bootstrap.context.BoxScenes.load('shichang05'), true); assert.equal(bootstrap.context.BoxScenes.current, 'shichang05');
+  assert.equal(bootstrap.images.length, 0, 'before game initialization the initial scene remains synchronous');
+});
+
+test('central-station travel prepares real decoded room art and retains immediate commit while ordinary exits use the loader', () => {
+  const game = fs.readFileSync(path.join(legacy, 'local-game.js'), 'utf8');
+  assert.match(game, /if\(scene!=='1'\|\|!window\.BoxTravel\)return window\.BoxScenes\?\.load\(id\)/);
+  assert.match(game, /window\.BoxScenes\.load\(id,\{immediate:true\}\)/);
+  const travel = fs.readFileSync(path.join(legacy, 'local-travel.js'), 'utf8');
+  assert.match(travel, /Promise\.all\([^;]*BoxScenes\.prepare\(target\)/);
+  const html = fs.readFileSync(path.join(legacy, 'game.html'), 'utf8');
+  assert.ok(html.indexOf('local-scene-loading.js') >= 0);
+  assert.ok(html.indexOf('local-scene-loading.js') < html.indexOf('local-scenes.js'));
+});

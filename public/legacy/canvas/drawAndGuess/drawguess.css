@@ -1,0 +1,428 @@
+/* 一人画大家猜 —— 底图已含白板/木托盘/药丸/聊天框，这里只叠动态件 */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #8B9C8B; }
+body { font: 14px/1.5 "Microsoft YaHei", "PingFang SC", sans-serif; color: #fff; user-select: none; }
+
+#stage {
+  position: absolute; left: 0; top: 0;
+  width: 1024px; height: 645px;
+  transform-origin: 0 0;
+  background: #8B9C8B;
+}
+#plate { position: absolute; left: 0; top: 0; width: 1024px; height: 645px; }
+
+/* ---- 关闭 ---- */
+#closeBtn {
+  position: absolute; left: 976px; top: 0; width: 48px; height: 40px;
+  border: 0; background: transparent; cursor: pointer;
+}
+#closeBtn:active { background: rgba(0, 0, 0, .12); border-radius: 0 0 0 18px; }
+
+/* ---- 左上绿色横幅：宽度跟着字走，长了自己换行，不许把题目截断 ---- */
+#ribbon {
+  position: absolute; left: 0; top: 6px; width: auto; max-width: 470px; min-height: 40px;
+  padding: 7px 24px 9px 14px;
+  background: #C6DA3B;
+  border-bottom: 3px solid #93A82A; border-right: 3px solid #93A82A;
+  border-radius: 0 5px 5px 0;
+  filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, .18));
+  pointer-events: none;   /* 横幅撑长了也别压住白板：别挡住落笔 */
+}
+#ribbon::after {
+  content: ''; position: absolute; right: -16px; top: 100%;
+  border-style: solid; border-width: 13px 0 0 16px;
+  border-color: transparent transparent transparent #7E9122;
+}
+#ribbonText {
+  display: block; font-size: 17px; font-weight: 700; color: #A8331E; line-height: 1.3;
+  white-space: normal; word-break: break-word;
+}
+#ribbonText.long { font-size: 13px; }
+
+/* ---- 画板 ---- */
+#board {
+  position: absolute; left: 15px; top: 21px;
+  width: 478px; height: 356px;
+  /* iPad 上这两条不加，手指压到画板上就会被当成滚动手势，画一半被系统抢走 → 断触 */
+  touch-action: none; overscroll-behavior: none;
+  -webkit-touch-callout: none; -webkit-user-select: none;
+  cursor: crosshair;
+}
+/* 轮到自己画：指针换成画笔，笔尖正对着落笔那一点。
+   必须是 PNG —— NW.js 0.50.3（Chromium 88）不认 cursor: url() 里的 SVG data-URL，
+   会静默退回后面的关键字，所以之前那版「画笔」在桌面上从来没出现过。
+   热点 5 28 = delete/pen_cursor.py 量出来的笔尖像素（放大 8 倍核对过）。 */
+#board:not(.readonly) {
+  cursor: url("assets/cursor_pen.png") 5 28, crosshair;
+}
+#board.readonly { cursor: default; }
+
+/* ---- 倒计时 ---- */
+#timer { position: absolute; left: 2px; top: 391px; width: 140px; height: 60px; pointer-events: none; }
+#timer img { position: absolute; left: 2px; top: 2px; width: 46px; height: 45px; }
+#timer b {
+  position: absolute; left: 52px; top: 6px; font-size: 34px; font-weight: 900;
+  color: #FFF6DF; letter-spacing: 2px;
+  -webkit-text-stroke: 3px #6B4A16; paint-order: stroke fill;
+}
+#timer i {
+  position: absolute; left: 118px; top: 18px; font-style: normal; font-size: 17px;
+  color: #FFF6DF; -webkit-text-stroke: 2.5px #6B4A16; paint-order: stroke fill;
+}
+#timer.urgent b { color: #FFD2CE; -webkit-text-stroke-color: #7A1E12; }
+
+/* ---- 工具按钮 ---- */
+.tool {
+  position: absolute; border: 0; background: transparent; cursor: pointer; padding: 0;
+}
+.tool.on {
+  background: var(--keyimg) center / contain no-repeat;
+  filter: drop-shadow(0 0 4px #FFF3B0) drop-shadow(0 3px 2px rgba(0, 0, 0, .35));
+  transform: translateY(-3px) scale(1.08);
+}
+.pillLabel {
+  position: absolute; border: 0; cursor: pointer;
+  font: 700 19px/1 "Microsoft YaHei", sans-serif; color: #FFF6DF; letter-spacing: 2px;
+  background: transparent;
+  -webkit-text-stroke: 2.5px #8A5416; paint-order: stroke fill;
+  text-shadow: 0 2px 0 rgba(120, 60, 0, .35);
+}
+.pillLabel:active { filter: brightness(.9) translateY(1px); }
+
+/* ---- 猜词输入 ---- */
+#guess {
+  position: absolute; left: 26px; top: 474px; width: 356px; height: 36px;
+  border: 0; border-radius: 6px; outline: none;
+  background: rgba(255, 255, 255, .16);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .38);
+  padding: 0 10px; font: 15px/1 "Microsoft YaHei", sans-serif; color: #FFF6DF;
+}
+#guess::placeholder { color: rgba(255, 246, 223, .5); }
+#guess:focus { background: rgba(255, 255, 255, .24); }
+#guess:disabled { color: rgba(255, 246, 223, .35); background: rgba(0, 0, 0, .22); cursor: not-allowed; }
+
+/* ---- 表情格 ---- */
+#faces { position: absolute; left: 26px; top: 520px; width: 356px; height: 96px; }
+#faces.off { opacity: .35; pointer-events: none; }
+#faces img {
+  position: absolute; width: 40px; height: 34px; cursor: pointer;
+  transition: transform .08s;
+}
+#faces img:hover { transform: scale(1.18); }
+
+/* ---- 玩家列表 ---- */
+#players { position: absolute; left: 552px; top: 4px; width: 452px; height: 412px; }
+.card { position: absolute; width: 150px; }
+/* 头像不套圆框了：直接把大世界里那只朝向 ↙ 的盒子搬到卡上。
+   盒身是 core.js orientList[4] 的 SVG（壳色走 --skin），脚下踩那根弹簧——站着不动的大世界就是这张 idle/foot/1.png，
+   层级也照 .sprite 那套：盒身 53×53 压住弹簧上端，只露出下面那截线圈和红球座。 */
+.card .ava { position: relative; display: block; width: 53px; height: 64px; }
+.card .ava .box { position: absolute; left: 0; top: 0; width: 53px; height: 53px; overflow: visible; z-index: 3; }
+.card .ava .foot {
+  position: absolute; left: 50%; top: 44px; width: 20px; height: 20px; margin-left: -10px; z-index: 2;
+  background: url(/legacy/assets/avatar/idle/foot/1.png) center / cover no-repeat;
+}
+.card .ava .spriteFace { fill: var(--skin, #FFBF0C); stroke: #000; }
+.card .ava .spriteMouth { fill: var(--skin, #FFBF0C); stroke: #000; stroke-width: 1; }
+.card .ava .spriteShadow { fill: #000; opacity: .15; }
+.card .ava .spriteHighlight { fill: #FFF; opacity: .7; }
+.card .ava .spriteLeftBrow, .card .ava .spriteRightBrow { fill: none; stroke: #000; stroke-width: 1; }
+.card .ava .spriteLeftEye, .card .ava .spriteRightEye { fill: #000; stroke: #000; }
+/* 盒盖只在裸身时露出来（大世界戴了帽就挂 lidOff 藏掉），几何抄 wear.css 末尾 dir4 那条 */
+.card .ava .spriteLid {
+  display: block; transform-box: view-box; transform-origin: 0 0;
+  transform: matrix(-0.23465, 0.66646, -0.64494, -0.14896, 52.82, 2.78);
+}
+/* 帽子：一层图压在盒身上（大世界也是 .wearBox z-index 4 盖住 .box 的 3）。
+   宽/上下左右偏移都在行内 style 上——帽包走 CAP_PACKS.dirs["7"]，内置帽抄 core.js 的 wearLeftDown。 */
+.card .ava .wearBox { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
+.card .ava .wearBox img { display: block; width: 100%; height: auto; object-fit: cover; }
+.card .ava .wearBox img.svgWear { object-fit: unset; }
+.card .ava .wearBox img.mirror { transform: scaleX(-1); }
+.card .ava.wearing .spriteLid { display: none; }
+/* 蜗牛车那种「整个人被车吞掉」的帽，按帽包自己的 sbody/sfoot 收掉盒身和弹簧 */
+.card .ava.nobody .box { visibility: hidden; }
+.card .ava.nofoot .foot { display: none; }
+.card .brush {
+  position: absolute; left: 34px; top: 30px; width: 26px; height: 26px;
+  pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45));
+  animation: swing 1.1s ease-in-out infinite; transform-origin: 80% 20%;
+}
+.card .brush svg { width: 100%; height: 100%; }
+/* 房主标记 + 房主才能点的「请 AI 走」：× 压在头像右上角，iPad 上没有 hover，所以常驻显示 */
+.card .own {
+  position: absolute; right: 2px; top: 0; z-index: 6; width: 20px; height: 20px; line-height: 20px;
+  text-align: center; border-radius: 50%; background: #6FBF3A; color: #23410F;
+  font-size: 12px; font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+}
+.card .kick {
+  position: absolute; left: 34px; top: -8px; z-index: 6; width: 22px; height: 22px; line-height: 19px;
+  text-align: center; border-radius: 50%; background: #E0574C; border: 2px solid #FFF6DF; color: #FFF;
+  font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 3px rgba(0, 0, 0, .45);
+}
+.card .kick:active { transform: scale(.88); }
+@keyframes swing { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+.card .title {
+  position: absolute; left: 56px; top: 10px; font-size: 15px; font-weight: 700;
+  color: #F06AAE; text-shadow: 0 1px 0 #5E1226, 0 0 5px rgba(255, 255, 255, .3);
+  white-space: nowrap;
+}
+.card .nick {
+  margin-left: 22px; font-size: 15px; color: #FFF; text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card .score {
+  margin: 4px auto 0 14px; width: 122px; height: 27px;
+  background: url(assets/pill_send.png) 0 0 / 100% 100% no-repeat;
+  font-size: 14px; line-height: 27px; text-align: center; color: #FFF6DF; font-weight: 700;
+  text-shadow: 0 1px 1px rgba(90, 45, 0, .8);
+}
+/* 描边光不能再用 box-shadow：头像是只带弹簧的异形，光得贴着轮廓走 */
+.card.me .ava, .card.drawing .ava { filter: drop-shadow(0 0 4px rgba(255, 240, 150, .95)) drop-shadow(0 0 9px rgba(255, 240, 150, .75)); }
+.card.drawing .ava { animation: bob .9s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+#players .more {
+  position: absolute; left: 0; top: 429px; max-width: 128px;
+  font-size: 12px; color: #EAF3D8; text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+/* 表情：从发的人脸上冒出来，1.7 秒后自己消失 */
+.card .faceFx {
+  position: absolute; left: 4px; top: -6px; width: 46px; height: 46px; z-index: 5;
+  pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4));
+  animation: facepop 1.7s ease-out forwards;
+}
+@keyframes facepop {
+  0% { transform: scale(.3) translateY(10px); opacity: 0; }
+  18% { transform: scale(1.18) translateY(0); opacity: 1; }
+  30% { transform: scale(1); }
+  78% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(.92) translateY(-12px); opacity: 0; }
+}
+
+/* ---- 邀请（底图里已有绿色药丸） ---- */
+#invite {
+  position: absolute; left: 843px; top: 424px; width: 139px; height: 41px;
+  border: 0; background: transparent; cursor: pointer;
+  font: 700 16px/1 "Microsoft YaHei", sans-serif; color: #10490C;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+}
+#invite:active { filter: brightness(.92); }
+
+/* ---- 邀请 AI 陪玩（测试）：底图这块是空白，用同一张绿药丸贴图 ---- */
+#inviteAi {
+  position: absolute; left: 690px; top: 424px; width: 150px; height: 41px;
+  border: 0; cursor: pointer; padding: 0;
+  background: url(assets/pill_green.png) center / 100% 34px no-repeat;
+  font: 700 13px/1 "Microsoft YaHei", sans-serif; color: #10490C;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+}
+#inviteAi:active { filter: brightness(.92); transform: translateY(1px); }
+
+/* ---- 聊天（底图里已有半透明框 + 画好的滚动条轨道，盒子右边要对齐那条轨道） ---- */
+#chat {
+  position: absolute; left: 566px; top: 481px; width: 412px; height: 146px;
+  overflow-y: auto; overflow-x: hidden;
+  font-size: 13px; line-height: 1.3; color: #33402F;
+  padding-right: 14px;            /* 长话换行后别贴到滚动条上 */
+  scrollbar-width: thin;
+}
+#chat::-webkit-scrollbar { width: 9px; }
+#chat::-webkit-scrollbar-track { background: rgba(255, 255, 255, .22); border-radius: 5px; }
+#chat::-webkit-scrollbar-thumb { background: rgba(160, 116, 40, .6); border-radius: 5px; }
+#chat .row { white-space: normal; word-break: break-word; }
+#chat .row b { font-weight: 700; }
+#chat .sys { color: #7A6A2A; }
+#chat .win { color: #B0331F; font-weight: 700; }
+/* 猜对的那条：谜底对别人打星号，只有本人看得到原话 */
+#chat .star { font-style: normal; font-weight: 700; color: #2E7D14; letter-spacing: 2px; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+#chat img { width: 20px; height: 17px; vertical-align: -3px; }
+#chat img.emoji { width: 24px; height: 24px; vertical-align: -6px; }
+
+/* ---- 提示条 ---- */
+#toast {
+  position: absolute; left: 50%; top: 300px; transform: translateX(-50%);
+  max-width: 460px; padding: 8px 18px; border-radius: 20px;
+  background: rgba(20, 28, 16, .82); color: #FFF6DF; font-size: 15px;
+  opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap;
+}
+#toast.show { opacity: 1; }
+
+/* ---- 私题弹窗（只有画手看得到） ---- */
+#wordModal { position: absolute; left: 0; top: 0; width: 1024px; height: 645px; display: none; z-index: 30; }
+#wordModal.show { display: block; }
+#wordDim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(18, 26, 14, .58); }
+#wordCard {
+  position: absolute; left: 332px; top: 168px; width: 360px;
+  padding: 0 26px 26px; text-align: center;
+  background: #FFF6DF; border: 6px solid #E8B84B; border-radius: 22px;
+  box-shadow: 0 12px 0 rgba(0, 0, 0, .28), inset 0 -6px 0 rgba(232, 184, 75, .35);
+  color: #4A3312;
+}
+#wordHead {
+  position: relative; margin: -32px -26px 14px; padding: 12px 0;
+  background: #C6DA3B; border-bottom: 4px solid #93A82A;
+  border-radius: 14px 14px 0 0;
+  font: 700 20px/1 "Microsoft YaHei", sans-serif; color: #33401A; letter-spacing: 2px;
+}
+#wordBody { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#wordBrush { width: 46px; height: 46px; flex: 0 0 auto; }
+#wordText {
+  font-size: 52px; font-weight: 900; letter-spacing: 4px; color: #B0331F;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, .8);
+}
+#wordHint { margin-top: 12px; font-size: 17px; font-weight: 700; color: #8A5416; letter-spacing: 1px; }
+#wordTip { margin-top: 6px; font-size: 13px; color: #A8916A; }
+#wordOk {
+  margin-top: 18px; width: 220px; height: 48px; border: 0; cursor: pointer;
+  background: url(assets/pill_send.png) 0 0 / 100% 100% no-repeat;
+  font: 700 20px/1 "Microsoft YaHei", sans-serif; color: #FFF6DF; letter-spacing: 2px;
+  text-shadow: 0 1px 2px rgba(90, 45, 0, .9);
+}
+#wordOk:active { filter: brightness(.92); transform: translateY(2px); }
+
+/* ---- 一局结算 ---- */
+#overPanel { position: absolute; left: 0; top: 0; width: 1024px; height: 645px; display: none; z-index: 29; }
+#overPanel.show { display: block; }
+#overDim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(18, 26, 14, .48); }
+#overCard {
+  position: absolute; left: 316px; top: 128px; width: 392px;
+  padding: 0 24px 22px; text-align: center;
+  background: #FFF6DF; border: 6px solid #E8B84B; border-radius: 22px;
+  box-shadow: 0 12px 0 rgba(0, 0, 0, .28), inset 0 -6px 0 rgba(232, 184, 75, .35);
+  color: #4A3312;
+}
+#overCard h4 {
+  margin: -28px -24px 12px; padding: 11px 0;
+  background: #C6DA3B; border-bottom: 4px solid #93A82A;
+  border-radius: 14px 14px 0 0;
+  font: 700 19px/1 "Microsoft YaHei", sans-serif; color: #33401A; letter-spacing: 2px;
+}
+#overCard .orow {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; margin-bottom: 5px;
+  background: rgba(232, 184, 75, .16); border-radius: 9px;
+  font-size: 15px; font-weight: 700;
+}
+#overCard .orow.me { background: rgba(198, 218, 59, .42); }
+#overCard .rk { width: 26px; height: 26px; line-height: 26px; flex: 0 0 auto; border-radius: 50%; background: #E8B84B; color: #4A3312; font-size: 14px; }
+#overCard .orow:nth-child(2) .rk { background: #D9822B; color: #FFF6DF; }
+#overCard .nm { flex: 1 1 auto; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#overCard .sc { flex: 0 0 auto; color: #8A5416; }
+#overCard .cn { flex: 0 0 92px; text-align: right; color: #2E7D14; }
+#overCard .note { margin: 8px 0 0; font-size: 13px; color: #A8916A; }
+#overOk {
+  margin-top: 14px; width: 200px; height: 46px; border: 0; cursor: pointer;
+  background: url(assets/pill_send.png) 0 0 / 100% 100% no-repeat;
+  font: 700 19px/1 "Microsoft YaHei", sans-serif; color: #FFF6DF; letter-spacing: 2px;
+  text-shadow: 0 1px 2px rgba(90, 45, 0, .9);
+}
+#overOk:active { filter: brightness(.92); transform: translateY(2px); }
+
+/* ---- 原版弹窗那套皮：粉底 #F2CDCD + 手绘框按钮（legacy/assets/public/svg/true*-frame.svg） ----
+   用法照抄 legacy/css/swal-heziify.css：框当背景铺满，字仍用 HTML，按下换 true2-frame 并把字变绿。 */
+.hzBtn, #lobbyRow .lb, #lobbyClose, #roomBar .rb, .rrow .go {
+  border: 0; cursor: pointer; background-color: transparent;
+  background-image: url(/legacy/assets/public/svg/true-frame.svg);
+  background-repeat: no-repeat; background-size: 100% 100%;
+  color: #333; font: 600 14px/1 "Microsoft YaHei", "PingFang SC", sans-serif;
+  -webkit-appearance: none; appearance: none;
+}
+.hzBtn:hover, #lobbyRow .lb:hover, #lobbyClose:hover, #roomBar .rb:hover, .rrow:hover .go {
+  background-image: url(/legacy/assets/public/svg/true2-frame.svg); color: #009900;
+}
+.hzBtn:active, #lobbyRow .lb:active, #lobbyClose:active, #roomBar .rb:active, .rrow:active .go {
+  background-image: url(/legacy/assets/public/svg/true2-frame.svg); color: #009900; transform: scale(.97);
+}
+
+/* ---- 房间条（白板和小盒子列表之间那条空档） ----
+   底板是原版手绘卡片（shapes/181，120×302 那张）：压得太扁上头那两个斜角会变形，所以往高里留。 */
+#roomBar {
+  position: absolute; left: 506px; top: 6px; width: 112px; min-height: 206px;
+  padding: 22px 6px 18px; color: #4A3312; text-align: center;
+  background: url(assets/roomcard.svg) center no-repeat; background-size: 100% 100%;
+}
+#roomBar.hide { display: none; }
+#roomBar .num { font-size: 12px; color: #8A6A2A; }
+#roomBar .num b { font-size: 17px; font-weight: 900; letter-spacing: 1px; color: #3A2626; }
+#roomBar .occ { font-size: 12px; margin-top: 4px; font-weight: 700; color: #2E7D14; }
+#roomBar.locked .occ { color: #B0331F; }
+#roomBar .rb { display: block; width: 100%; height: 34px; margin-top: 12px; padding: 0; font-size: 13px; }
+#roomBar .rb.off { display: none; }
+
+/* ---- 大厅：原版考驾照那种粉色弹窗，面板可以拉高 ---- */
+#lobbyPanel { position: absolute; left: 0; top: 0; width: 1024px; height: 645px; display: none; z-index: 28; }
+#lobbyPanel.show { display: block; }
+#lobbyDim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, .28); }
+/* 手绘阴影（原版 .swal-modal::before 用的那张），比面板宽一点、往下探一点 */
+#lobbyShadow {
+  position: absolute; left: 158px; top: 44px; width: 708px; height: 596px;
+  background: url(/legacy/assets/public/svg/shadow.svg) center no-repeat; background-size: 100% 100%;
+  pointer-events: none;
+}
+#lobbyCard {
+  position: absolute; left: 172px; top: 26px; width: 680px; height: 592px;
+  padding: 0 26px 16px; background: #F2CDCD; color: #333; text-align: center;
+}
+#lobbyHead {
+  margin: 0 -26px 14px; padding: 12px 0; background: rgba(0, 0, 0, .05);
+  font: 700 21px/1 "Microsoft YaHei", "PingFang SC", sans-serif; color: #3A2626; letter-spacing: 3px;
+}
+#lobbyRow { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 12px; }
+#roomSearch {
+  width: 116px; height: 36px; border: 0; outline: none;
+  background: url(/legacy/assets/public/svg/true-frame.svg) center / 100% 100% no-repeat;
+  padding: 0 14px 4px; font: 700 16px/1 "Microsoft YaHei", sans-serif;
+  color: #3A2626; letter-spacing: 3px; text-align: center; -webkit-appearance: none; appearance: none;
+}
+#roomSearch::placeholder { color: rgba(58, 38, 38, .45); letter-spacing: 0; font-weight: 600; }
+#lobbyRow .lb { height: 36px; padding: 0 16px; }
+#lobbyRow .lb.big { font-size: 16px; font-weight: 700; }
+#lockNew { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: #5A3E3E; cursor: pointer; }
+#lockNew input { width: 16px; height: 16px; accent-color: #B0331F; }
+#roomList {
+  height: 386px; overflow-y: auto; overflow-x: hidden; text-align: left;
+  padding: 2px 10px; background: rgba(255, 255, 255, .42);
+  border: 2px solid rgba(90, 62, 62, .18); border-radius: 12px; scrollbar-width: thin;
+}
+#roomList::-webkit-scrollbar { width: 8px; }
+#roomList::-webkit-scrollbar-track { background: rgba(0, 0, 0, .05); }
+#roomList::-webkit-scrollbar-thumb { background: rgba(120, 70, 70, .35); }
+#roomList .empty { padding: 130px 8px; text-align: center; font-size: 15px; color: #7A5A5A; }
+.rrow {
+  display: flex; align-items: center; gap: 10px; padding: 10px 6px; cursor: pointer;
+  border-bottom: 2px dashed rgba(90, 62, 62, .22);
+}
+.rrow:hover { background: rgba(255, 255, 255, .28); }
+.rrow .num { flex: 0 0 68px; font-size: 21px; font-weight: 900; color: #3A2626; letter-spacing: 1px; }
+.rrow .occ { flex: 0 0 78px; font-size: 13px; font-weight: 700; color: #2E7D14; }
+.rrow .st { flex: 1 1 auto; font-size: 13px; color: #5A3E3E; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rrow .lk {
+  flex: 0 0 auto; padding: 2px 8px; border: 2px solid #B0331F; border-radius: 999px;
+  font-size: 12px; font-weight: 700; color: #B0331F;
+}
+.rrow .go { flex: 0 0 auto; width: 66px; height: 32px; line-height: 32px; text-align: center; padding: 0; font-size: 13px; }
+.rrow.no { cursor: default; }
+.rrow.no .num, .rrow.no .st { opacity: .5; }
+.rrow.no .go { color: #7A5A5A; }
+.rrow.no:hover { background: transparent; }
+#lobbyTip { margin-top: 10px; font-size: 12px; color: #7A5A5A; }
+#lobbyTip { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#roomMode { border: 0; background: transparent; color: #774453; text-decoration: underline; font: inherit; cursor: pointer; padding: 0; }
+[hidden] { display: none !important; }
+#lobbyClose { margin-top: 8px; width: 190px; height: 42px; }
+
+/* ---- 开局面板（沿用原版封面坐标） ---- */
+#startPanel { position: absolute; left: 0; top: 0; width: 1024px; height: 645px; }
+#startPanel.hide { display: none; }
+#startDim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, .4); }
+#startCover {
+  position: absolute; left: 204px; top: 104px; width: 600px; height: 424px;
+  border: 8px solid #FFF; border-radius: 10px; box-shadow: 0 8px 26px rgba(0, 0, 0, .45);
+}
+#startBtn {
+  position: absolute; left: 660px; top: 452px; width: 130px; height: 62px;
+  border: 0; background: transparent; cursor: pointer;
+}
+#startBtn img { width: 100%; }
+#startBtn:active { transform: scale(.96); }

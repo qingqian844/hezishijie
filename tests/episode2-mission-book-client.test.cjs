@@ -1,0 +1,181 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {createMissionCraftHarness,initialProfile,clone,settle}=require('./helpers/mission-craft-1019-client-harness.cjs');
+const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../public/legacy/data/mission-catalog.json'),'utf8'));
+const mission=id=>catalog.missions.find(row=>row.id===id);
+const state=values=>({version:7,active:null,available:{id:'1001',unlocked:true},claimed:[],tutorial:{moved:true,changedScene:true,acknowledged:false},...values});
+function active(id,values={}){const step=mission(id).steps[0];return {id,status:'active',step:1,stepIndex:0,dialogueIndex:0,requirements:step.requirements.map(row=>({...row,current:0})),...values};}
+const posts=e=>e.calls.filter(call=>call.options?.method==='POST');
+const rows=e=>[...e.get('.mission-book-list').querySelectorAll('.mission-entry')];
+const ids=e=>rows(e).map(row=>row.dataset.missionId);
+async function fixture(t,options={}){
+  const e=await createMissionCraftHarness({withCraft:false,catalog:options.catalog,profile:{...initialProfile(),...options.profile}});
+  async function open(missions=state(),id){e.missions.open(id);await settle();e.ack(e.requests.at(-1),missions);await settle();}
+  t.after(()=>e.pagehide());await open(options.state||state(),options.id);return {...e,open};
+}
+
+test('all eight chapters expose their own rows and cover all 46 distinct tasks without reads, actions or profile changes while paging',async t=>{
+  const e=await fixture(t),before=clone(e.profile),beforeState=clone(e.missions.state),beforeCalls=e.calls.length,seen=[];
+  assert.equal(e.button('上一章').disabled,true);
+  for(let index=0;index<catalog.chapters.length;index++){
+    const chapter=catalog.chapters[index];assert.equal(e.get('.mission-chapter-name').textContent,chapter.name);assert.equal(e.get('.mission-chapter-page').textContent,(index+1)+' / 8');assert.deepEqual(ids(e),chapter.missionIds);seen.push(...ids(e));
+    const selected=rows(e).filter(row=>row.getAttribute('aria-pressed')==='true');assert.equal(selected.length,1);assert.ok(ids(e).includes(selected[0].dataset.missionId));
+    if(index<catalog.chapters.length-1)e.button('下一章').click();
+  }
+  assert.equal(e.button('下一章').disabled,true);assert.equal(new Set(seen).size,46);assert.equal(seen.length,46);
+  for(let index=7;index>0;index--)e.button('上一章').click();assert.equal(e.get('.mission-chapter-page').textContent,'1 / 8');assert.equal(e.calls.length,beforeCalls);assert.equal(posts(e).length,0);assert.deepEqual(clone(e.profile),before);assert.deepEqual(clone(e.missions.state),beforeState);
+});
+
+test('explicit deep links choose 1019 or 1014 chapters, with active and available fallbacks for an unspecified or unknown task',async t=>{
+  for(const [id,missions,expected] of [
+    ['1019',state({active:active('1014'),available:null}),4],
+    ['1014',state({active:active('1019'),available:null}),3],
+    [undefined,state({active:active('1019'),available:null}),4],
+    [undefined,state({available:{id:'1005',unlocked:true}}),2],
+    ['unknown-task',state({active:{id:'unknown-active'},available:{id:'1005',unlocked:true}}),2]
+  ]){const e=await fixture(t,{id,state:missions});assert.equal(e.get('.mission-chapter-page').textContent,expected+' / 8');assert.ok(ids(e).includes(rows(e).find(row=>row.getAttribute('aria-pressed')==='true').dataset.missionId));assert.equal(posts(e).length,0);}
+});
+
+test('chapter completion counts only distinct claimed members and ignores ready, foreign and unknown task IDs',async t=>{
+  const data=clone(catalog);data.chapters[1].missionIds.push('1006','unknown-task');
+  const e=await fixture(t,{catalog:data,id:'1005',state:state({active:active('1005',{status:'ready'}),available:null,claimed:['1006','1006','1019','unknown-task']})});
+  assert.deepEqual(ids(e),catalog.chapters[1].missionIds);assert.equal(e.get('.mission-chapter-progress').textContent,'本章完成：1 / 4');assert.match(rows(e).find(row=>row.dataset.missionId==='1005').textContent,/可领奖/);assert.equal(e.get('.mission-receipt'),null);assert.equal(posts(e).length,0);
+});
+
+test('detached rows and arrows cannot jump to another chapter, act after a refresh, or survive a close',async t=>{
+  const e=await fixture(t,{id:'1014',state:state({active:active('1014'),available:null})}),oldRow=rows(e)[0],oldNext=e.button('下一章');
+  oldNext.click();assert.equal(e.get('.mission-chapter-page').textContent,'4 / 8');oldRow.click();oldNext.click();assert.equal(e.get('.mission-chapter-page').textContent,'4 / 8');assert.ok(ids(e).includes(rows(e).find(row=>row.getAttribute('aria-pressed')==='true').dataset.missionId));
+  const before=e.button('下一章');e.missions.refresh();await settle();before.click();e.ack(e.requests.at(-1),state({active:active('1014'),available:null}));await settle();before.click();assert.equal(e.get('.mission-chapter-page').textContent,'4 / 8');
+  const closed=e.button('下一章');e.missions.close();closed.click();assert.equal(e.missions.visible,false);assert.equal(posts(e).length,0);
+});
+
+test('a pending dialogue disables paging and leaves its original mission request intact',async t=>{
+  const e=await fixture(t,{id:'1019',state:state({active:active('1019'),available:null})}),oldNext=e.button('下一章');e.button('回应 烦不怕站长').click();const request=e.requests.at(-1);
+  assert.deepEqual(request.body,{action:'dialogue',missionId:'1019',step:1,dialogueIndex:0});assert.equal(e.button('下一章').disabled,true);assert.equal(e.button('上一章').disabled,true);oldNext.click();assert.equal(e.get('.mission-chapter-page').textContent,'4 / 8');
+  e.ack(request,state({active:active('1019',{dialogueIndex:1}),available:null}),{profile:{...e.profile,revision:6}});await settle();assert.equal(e.missions.state.active.dialogueIndex,1);assert.equal(posts(e).length,1);assert.equal(e.get('.mission-chapter-page').textContent,'4 / 8');
+});
+
+test('account, server and scene invalidation clear browsing and citizen drawer state before reopening on the actual task',async t=>{
+  for(const kind of ['account','server','scene']){
+    const e=await fixture(t,{id:'1019',state:state({active:active('1019'),available:null})});e.button('下一章').click();e.button('公民资料').click();assert.equal(e.get('.mission-citizen').hidden,false);const oldNext=e.button('下一章');
+    if(kind==='scene'){e.scene('4');e.adopt({...e.context.BoxAPI.getProfile(),scene:'4',revision:6});}else e.adopt({...e.profile,account:kind==='account'?'2345678':e.profile.account,server:kind==='server'?2:e.profile.server,revision:6});assert.equal(e.missions.visible,false);oldNext.click();
+    await e.open(state({available:{id:'1005',unlocked:true}}),undefined);assert.equal(e.get('.mission-chapter-page').textContent,'2 / 8');assert.equal(e.get('.mission-citizen').hidden,true);assert.equal(posts(e).length,0);
+  }
+});
+
+test('a cancelled late read cannot restore old pages or select an unavailable chapter',async t=>{
+  const e=await fixture(t);e.button('下一章').click();e.missions.refresh();await settle();const pending=e.requests.at(-1);e.missions.close();e.ack(pending,state({available:{id:'1046',unlocked:true}}));await settle();assert.equal(e.missions.visible,false);
+  await e.open(state({available:{id:'1005',unlocked:true}}),'1005');assert.equal(e.get('.mission-chapter-page').textContent,'2 / 8');assert.equal(posts(e).length,0);
+});
+
+test('catalog reward previews remain separate from actual claim receipts and local confirmation never selects a task outside the chapter',async t=>{
+  const e=await fixture(t,{profile:{scene:'farm'},id:'1008',state:state({active:active('1008',{status:'ready',requirements:[]}),available:null})}),preview=e.get('.mission-rewards').textContent;
+  for(const reward of mission('1008').rewards)assert.ok(preview.includes(reward.name+' × '+reward.quantity));assert.match(preview,/预览/);assert.equal(e.get('.mission-receipt'),null);
+  e.button('领取奖励').click();const request=e.requests.at(-1);assert.deepEqual(request.body,{action:'claim',missionId:'1008'});assert.equal(e.get('.mission-receipt'),null);
+  e.ack(request,state({claimed:['1008'],available:{id:'1009',unlocked:true}}),{profile:{...e.profile,revision:6,coins:e.profile.coins+13},reward:{coins:13,honor:50,xp:50,items:[],produce:[]}});await settle();assert.match(e.get('.mission-receipt').textContent,/盒币 \+13/);assert.equal(e.get('.mission-rewards').textContent,preview);
+  e.button('知道了').click();assert.equal(e.get('.mission-chapter-page').textContent,'2 / 8');assert.equal(e.get('.mission-name').textContent,mission('1008').name);assert.equal(e.get('.mission-chapter-progress').textContent,'本章完成：1 / 4');assert.equal(posts(e).length,1);
+});
+
+test('only the catalog hznc_1 identity shows Grey, intro and reward names stay live, and missing SWF art is never requested',async t=>{
+  const e=await fixture(t,{profile:{scene:'farm'},id:'1005',state:state({active:active('1005'),available:null})});assert.equal(e.get('.mission-intro').textContent,mission('1005').intro);assert.equal(e.get('.mission-npc-card').dataset.npcId,'hznc_1');assert.equal(e.get('.mission-npc-caption').textContent,'稻草人灰灰');assert.equal(e.get('.mission-npc-step').textContent,'1');assert.match(e.get('.mission-rewards').textContent,/粗糙糯米 × 3/);
+  assert.equal([...e.context.document.body.querySelectorAll('img')].some(node=>String(node.src).endsWith('.swf')),false);e.button('上一章').click();assert.equal(e.get('.mission-npc-card'),null);
+  const data=clone(catalog);data.missions.find(row=>row.id==='1005').steps[0].dialogues[0].npcId='another-npc';const other=await fixture(t,{catalog:data,id:'1005',state:state({active:active('1005'),available:null})});assert.equal(other.get('.mission-npc-card'),null);
+});
+
+test('citizen drawer keeps genuine unknown and zero values accessible and toggles without a mission request',async t=>{
+  const e=await fixture(t,{profile:{citizen:{},inventory:{items:[],medals:[]}}}),calls=e.calls.length;assert.equal(e.get('.mission-citizen').hidden,true);assert.equal(e.get('.mission-level').textContent,'公民 LV —');assert.equal(e.get('.mission-medals').textContent,'勋章 0');e.button('公民资料').click();assert.equal(e.get('.mission-citizen').hidden,false);assert.equal(e.button('公民资料').getAttribute('aria-expanded'),'true');e.button('公民资料').click();assert.equal(e.get('.mission-citizen').hidden,true);assert.equal(e.calls.length,calls);assert.equal(posts(e).length,0);
+});
+
+test('paging, tutorial, keyboard focus trapping and Escape retain local behavior with no accidental task action',async t=>{
+  const e=await fixture(t),panel=e.get('.mission-panel'),layer=e.get('#missionLayer');panel.focus();let prevented=false;layer.emit('keydown',{key:'Tab',shiftKey:true,preventDefault(){prevented=true;}});assert.equal(prevented,true);const controls=[...panel.querySelectorAll('button')].filter(node=>!node.disabled);assert.equal(e.context.document.activeElement,controls.at(-1));layer.emit('keydown',{key:'Tab',shiftKey:false});assert.equal(e.context.document.activeElement,controls[0]);
+  e.button('下一章').focus();e.button('下一章').click();assert.equal(e.context.document.activeElement,e.button('下一章'));e.button('初来盒子世界').click();assert.equal(e.get('.mission-name').textContent,'初来盒子世界');assert.ok(e.button('我学会了'));e.button('下一章').click();assert.equal(e.get('.mission-chapter-page').textContent,'3 / 8');assert.notEqual(e.get('.mission-name').textContent,'初来盒子世界');layer.emit('keydown',{key:'Escape'});assert.equal(e.missions.visible,false);assert.equal(posts(e).length,0);
+});
+
+test('long original dialogue text remains complete and the existing reply and close controls remain reachable',async t=>{
+  const data=clone(catalog),text='真实任务长剧情\n'.repeat(90);data.missions.find(row=>row.id==='1005').steps[0].dialogues[0].text=text;
+  const e=await fixture(t,{catalog:data,profile:{scene:'farm'},id:'1005',state:state({active:active('1005'),available:null})});assert.equal(e.get('.mission-dialogue-text').textContent,text);assert.ok(e.button('回应 稻草人灰灰'));assert.equal(e.button('关闭任务书').disabled,false);assert.equal(posts(e).length,0);
+});
+
+test('current 1002 mission NPC replies send one exact existing request and wait for each authoritative acknowledgement',async t=>{
+  const missions=state({active:active('1002'),available:null}),e=await fixture(t,{profile:{scene:'home'},id:'1002',state:missions}),before=clone(e.context.BoxAPI.getProfile());
+  assert.ok(e.get('.mission-talk-panel'));assert.equal(e.get('.mission-talk-name').textContent,'嘎嘎');assert.equal(e.get('.mission-talk-portrait').src,'/legacy/map/npc/gaga.png');assert.equal(posts(e).length,0);assert.equal(e.missions.action,undefined);
+  e.button('回应 嘎嘎').click();e.button('回应 嘎嘎').click();const first=e.requests.at(-1);
+  assert.deepEqual(first.body,{action:'dialogue',missionId:'1002',step:1,dialogueIndex:0});assert.equal(posts(e).length,1);assert.equal(e.missions.state.active.dialogueIndex,0);assert.deepEqual(clone(e.context.BoxAPI.getProfile()),before);assert.equal(e.button('回应 嘎嘎').disabled,true);
+  e.ack(first,state({active:active('1002',{dialogueIndex:1}),available:null}),{profile:{...e.context.BoxAPI.getProfile(),revision:6}});await settle();
+  assert.equal(e.missions.state.active.dialogueIndex,1);assert.equal(e.get('.mission-talk-text').textContent,mission('1002').steps[0].dialogues[1].text);assert.equal(e.get('.mission-receipt'),null);
+  e.button('回应 嘎嘎').click();assert.deepEqual(e.requests.at(-1).body,{action:'dialogue',missionId:'1002',step:1,dialogueIndex:1});assert.equal(posts(e).length,2);
+});
+
+test('true 1002 step3 index1 displays the saved source sentence without changing state, wallet, movie points or rewards',async t=>{
+  const step=mission('1002').steps.find(row=>row.number===3),missions=state({active:active('1002',{step:3,stepIndex:2,dialogueIndex:1,requirements:step.requirements.map(row=>({...row,current:0}))}),available:null});
+  const e=await fixture(t,{profile:{scene:'home'},id:'1002',state:missions}),before=clone(e.context.BoxAPI.getProfile()),beforeState=clone(e.missions.state);
+  assert.equal(e.get('.mission-talk-text').textContent,'这次的演出，我会永远记住的，实在是太令人激动了。我从来没有这种感受过。谢谢你，小盒子。');assert.equal(e.button('回应 嘎嘎').textContent,'别客气啦，这才是朋友应该做的呢。');assert.equal(step.dialogues[1].actionIndex,2);assert.equal(step.actions[0].type,'movie');
+  assert.equal(posts(e).length,0);assert.deepEqual(clone(e.context.BoxAPI.getProfile()),before);assert.deepEqual(clone(e.missions.state),beforeState);assert.equal(e.button('领取奖励'),undefined);assert.equal(e.get('.mission-receipt'),null);
+});
+
+test('background reads never mount while open, book return, chapter browsing and active reselection only choose presentation',async t=>{
+  const e=await createMissionCraftHarness({withCraft:false,profile:{...initialProfile(),scene:'home'}}),missions=state({active:active('1002'),available:null});t.after(()=>e.pagehide());
+  e.missions.refresh();await settle();e.ack(e.requests.at(-1),missions);await settle();assert.equal(e.missions.visible,false);assert.equal(e.get('#missionLayer'),null);
+  e.missions.open('1002');await settle();e.ack(e.requests.at(-1),missions);await settle();assert.ok(e.get('.mission-talk-panel'));const calls=e.calls.length,before=clone(e.context.BoxAPI.getProfile()),beforeState=clone(e.missions.state);
+  e.button('任务书').click();assert.equal(e.get('.mission-talk-panel'),null);assert.equal(e.get('.mission-chapter-page').textContent,'1 / 8');e.button('下一章').click();e.button('上一章').click();rows(e).find(row=>row.dataset.missionId==='1002').click();assert.ok(e.get('.mission-talk-panel'));
+  assert.equal(e.calls.length,calls);assert.equal(posts(e).length,0);assert.deepEqual(clone(e.context.BoxAPI.getProfile()),before);assert.deepEqual(clone(e.missions.state),beforeState);
+  e.missions.refresh();await settle();e.ack(e.requests.at(-1),missions);await settle();assert.ok(e.get('.mission-talk-panel'));assert.equal(posts(e).length,0);
+});
+
+test('same-index redraws, book return, active reselection, generic replacement and close invalidate earlier NPC reply nodes',async t=>{
+  const e=await fixture(t,{profile:{scene:'home'},id:'1002',state:state({active:active('1002'),available:null})});
+  const same=e.button('回应 嘎嘎');e.adopt({...e.context.BoxAPI.getProfile()});same.click();assert.equal(posts(e).length,0);
+  const npc=e.button('回应 嘎嘎');e.button('任务书').click();npc.click();assert.equal(posts(e).length,0);const book=e.button('回应 嘎嘎');rows(e).find(row=>row.dataset.missionId==='1002').click();book.click();assert.ok(e.get('.mission-talk-panel'));assert.equal(posts(e).length,0);
+  const replaced=e.button('回应 嘎嘎');e.context.dispatchEvent({type:'box:hotspot',detail:{id:'gaga',dialogue:{name:'嘎嘎',text:'普通场景对白'}}});replaced.click();assert.equal(e.missions.visible,false);assert.equal(posts(e).length,0);
+  await e.open(state({active:active('1002'),available:null}),'1002');const closed=e.button('回应 嘎嘎');e.missions.close();closed.click();assert.equal(e.missions.visible,false);assert.equal(posts(e).length,0);
+});
+
+test('failed, lower-revision and foreign-room NPC acknowledgements keep actual progress and wallet intact',async t=>{
+  for(const kind of ['failed','low-revision','account','server','scene']){
+    const missions=state({active:active('1002'),available:null}),e=await fixture(t,{profile:{scene:'home'},id:'1002',state:missions}),before=clone(e.context.BoxAPI.getProfile());
+    e.button('回应 嘎嘎').click();const pending=e.requests.at(-1);
+    if(kind==='failed')e.reply(pending,{message:'真实回应未保存'},409);
+    else e.ack(pending,state({active:active('1002',{dialogueIndex:1}),available:null}),{profile:{...before,revision:kind==='low-revision'?4:6,account:kind==='account'?'7654321':before.account,server:kind==='server'?2:before.server,scene:kind==='scene'?'4':before.scene,coins:before.coins+200}});
+    await settle();assert.equal(e.missions.state.active.dialogueIndex,0);assert.deepEqual(clone(e.context.BoxAPI.getProfile()),before);assert.equal(posts(e).length,1);assert.equal(e.get('.mission-receipt'),null);
+    if(kind==='failed'){assert.equal(e.get('.mission-talk-notice').textContent,'真实回应未保存');assert.equal(e.get('.mission-talk-notice').getAttribute('role'),'alert');assert.equal(e.button('回应 嘎嘎').disabled,false);}
+    else if(e.requests.at(-1)!==pending){e.ack(e.requests.at(-1),missions);await settle();assert.equal(e.missions.state.active.dialogueIndex,0);}
+  }
+});
+
+test('room, logout and pagehide invalidation discard pending NPC responses and detached handlers',async t=>{
+  for(const kind of ['account','server','scene','logout','pagehide']){
+    const e=await fixture(t,{profile:{scene:'home'},id:'1002',state:state({active:active('1002'),available:null})}),old=e.button('回应 嘎嘎'),before=clone(e.context.BoxAPI.getProfile());old.click();const pending=e.requests.at(-1);
+    if(kind==='scene')e.scene('4');else if(kind==='logout'||kind==='pagehide')e.context.dispatchEvent({type:kind==='logout'?'box:logout':'pagehide'});else e.adopt({...before,revision:6,account:kind==='account'?'7654321':before.account,server:kind==='server'?2:before.server});
+    const current=clone(e.context.BoxAPI.getProfile());old.click();e.ack(pending,state({active:active('1002',{dialogueIndex:1}),available:null}),{profile:{...before,revision:7,coins:before.coins+200}});await settle();assert.equal(e.missions.visible,false);assert.equal(e.get('#missionLayer'),null);assert.deepEqual(clone(e.context.BoxAPI.getProfile()),current);assert.equal(posts(e).length,1);
+  }
+});
+
+test('visit-owner changes only dispose temporary NPC UI and a submitted same-room action still settles its legitimate acknowledgement',async t=>{
+  const e=await fixture(t,{profile:{scene:'home'},id:'1002',state:state({active:active('1002'),available:null})}),old=e.button('回应 嘎嘎');old.click();const pending=e.requests.at(-1);
+  assert.deepEqual(pending.body,{action:'dialogue',missionId:'1002',step:1,dialogueIndex:0});e.adopt({...e.context.BoxAPI.getProfile(),visitOwner:'7654321',revision:6});assert.equal(e.missions.visible,false);old.click();
+  e.ack(pending,state({active:active('1002',{dialogueIndex:1}),available:null}),{profile:{...e.context.BoxAPI.getProfile(),revision:7,coins:e.context.BoxAPI.getProfile().coins+9}});await settle();assert.equal(e.missions.state.active.dialogueIndex,1);assert.equal(e.context.BoxAPI.getProfile().revision,7);assert.equal(e.context.BoxAPI.getProfile().coins,909);assert.equal(e.missions.visible,false);assert.equal(posts(e).length,1);
+  await e.open(state({active:active('1002'),available:null}),'1002');assert.ok(e.get('.mission-talk-panel'));const socialOld=e.button('回应 嘎嘎');e.context.BoxSocial={owner:{account:'2222222'}};socialOld.click();assert.equal(e.missions.visible,false);assert.equal(posts(e).length,1);
+});
+
+test('unknown NPC identities retain true text without guessed portrait while action mismatches and noncurrent states retain the book',async t=>{
+  for(const identity of ['_unknown_1','toString','__proto__','constructor']){
+    const data=clone(catalog),step=data.missions.find(row=>row.id==='1002').steps[0],dialogue=step.dialogues[0];dialogue.npcId=identity;dialogue.npcName='真实陌生NPC';dialogue.text='你好，{boxName}。';step.actions[dialogue.actionIndex].action=[dialogue.npcId,dialogue.npcName,dialogue.text,dialogue.reply].join('|');
+    const unknown=await fixture(t,{catalog:data,profile:{scene:'home'},id:'1002',state:state({active:active('1002'),available:null})});assert.equal(unknown.get('.mission-talk-name').textContent,'真实陌生NPC');assert.equal(unknown.get('.mission-talk-text').textContent,'你好，当前盒子。');assert.equal(unknown.get('.mission-talk-portrait'),null);assert.equal(posts(unknown).length,0);
+  }
+  for(const kind of ['type','action','point','count','index']){const malformed=clone(catalog),target=malformed.missions.find(row=>row.id==='1002').steps[0],talk=target.dialogues[0],raw=target.actions[talk.actionIndex];if(kind==='type')raw.type='npcTalk';if(kind==='action')raw.action='other-npc|嘎嘎|不匹配|继续';if(kind==='point')raw.taskPoint='invented-point';if(kind==='count')raw.pointNum='1';if(kind==='index')talk.actionIndex=999;const e=await fixture(t,{catalog:malformed,profile:{scene:'home'},id:'1002',state:state({active:active('1002'),available:null})});assert.equal(e.get('.mission-talk-panel'),null);assert.ok(e.get('.mission-book-pages'));assert.equal(posts(e).length,0);}
+  for(const [profileValues,missions,id] of [[{scene:'1'},state({active:active('1002'),available:null}),'1002'],[{scene:'home'},state({available:{id:'1002',unlocked:true}}),'1002'],[{scene:'home'},state({active:active('1002',{status:'ready'}),available:null}),'1002'],[{scene:'home'},state({active:active('1002'),available:null}),'1001'],[{scene:'farm'},state({active:active('1005'),available:null}),'1005']]){const e=await fixture(t,{profile:profileValues,id,state:missions});assert.equal(e.get('.mission-talk-panel'),null);assert.equal(posts(e).length,0);}
+});
+
+test('NPC long text, focus trapping, busy notice and Escape remain accessible and closing a delayed response never remounts',async t=>{
+  const data=clone(catalog),step=data.missions.find(row=>row.id==='1002').steps[0],dialogue=step.dialogues[0];dialogue.text='真实长对白\n'.repeat(90)+'你好，{boxName}。';dialogue.reply='你好，{boxName}。';step.actions[dialogue.actionIndex].action=[dialogue.npcId,dialogue.npcName,dialogue.text,dialogue.reply].join('|');
+  const e=await fixture(t,{catalog:data,profile:{scene:'home'},id:'1002',state:state({active:active('1002'),available:null})}),panel=e.get('.mission-talk-panel'),layer=e.get('#missionLayer');assert.equal(e.get('.mission-talk-text').textContent,dialogue.text.replace(/\{boxName\}/g,'当前盒子'));assert.equal(e.button('回应 嘎嘎').textContent,'你好，当前盒子。');assert.equal(panel.getAttribute('role'),'dialog');assert.equal(panel.getAttribute('aria-modal'),'true');assert.match(panel.getAttribute('aria-label'),/嘎嘎/);
+  panel.focus();layer.emit('keydown',{key:'Tab',shiftKey:true});const controls=[...panel.querySelectorAll('button')].filter(node=>!node.disabled);assert.equal(e.context.document.activeElement,controls.at(-1));layer.emit('keydown',{key:'Tab',shiftKey:false});assert.equal(e.context.document.activeElement,controls[0]);
+  e.button('回应 嘎嘎').focus();e.adopt({...e.context.BoxAPI.getProfile()});assert.equal(e.context.document.activeElement,e.button('回应 嘎嘎'));e.button('回应 嘎嘎').click();const pending=e.requests.at(-1);assert.equal(e.get('.mission-talk-panel').getAttribute('aria-busy'),'true');assert.equal(e.get('.mission-talk-notice').textContent,'正在确认…');assert.equal(e.button('任务书').disabled,true);assert.equal(e.button('关闭对话').disabled,false);
+  layer.emit('keydown',{key:'Escape'});assert.equal(e.missions.visible,false);assert.equal(e.context.document.activeElement,e.context.document.body);e.ack(pending,state({active:active('1002',{dialogueIndex:1}),available:null}),{profile:{...e.context.BoxAPI.getProfile(),revision:6}});await settle();assert.equal(e.missions.state.active.dialogueIndex,1);assert.equal(e.missions.visible,false);assert.equal(posts(e).length,1);
+});
+
+test('preserved ordinary book replies also reject same-index redraws, closed controls and generic NPC replacement',async t=>{
+  const e=await fixture(t,{id:'1019',state:state({active:active('1019'),available:null})});assert.equal(e.get('.mission-talk-panel'),null);
+  const old=e.button('回应 烦不怕站长');e.adopt({...e.context.BoxAPI.getProfile()});old.click();assert.equal(posts(e).length,0);const replaced=e.button('回应 烦不怕站长');e.context.dispatchEvent({type:'box:hotspot',detail:{id:'stationMaster',dialogue:{name:'烦不怕',text:'原场景对白'}}});replaced.click();assert.equal(e.missions.visible,false);assert.equal(posts(e).length,0);
+  await e.open(state({active:active('1019'),available:null}),'1019');const closed=e.button('回应 烦不怕站长');e.missions.close();closed.click();assert.equal(e.missions.visible,false);assert.equal(posts(e).length,0);
+});

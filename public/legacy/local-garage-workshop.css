@@ -1,0 +1,44 @@
+#garageWorkshopLayer{position:absolute;inset:0;z-index:770;background:#001e3b55;color:#143d60;font:16px 'Microsoft YaHei',sans-serif}
+#garageWorkshopLayer .garage-workshop-panel{position:absolute;left:192px;top:48px;width:640px;height:514px;box-sizing:border-box;background:url('UI/garage/car-browser/cars-shell-v1.png') center/100% 100% no-repeat;outline:none}
+#garageWorkshopLayer .garage-workshop-research{top:60px;height:493px;background-image:url('UI/garage/car-browser/detail-shell-v1.png')}
+#garageWorkshopLayer .garage-workshop-title{position:absolute;left:30%;right:17%;top:14.3%;margin:0;text-align:center;color:#effaff;font-size:21px;line-height:31px;text-shadow:1px 2px #173b56}
+#garageWorkshopLayer .garage-workshop-research .garage-workshop-title{top:10.1%;left:30%;right:33%;font-size:20px}
+#garageWorkshopLayer button{cursor:pointer;font-family:inherit}
+#garageWorkshopLayer button:disabled{cursor:default;opacity:.5}
+#garageWorkshopLayer button:focus-visible,#garageWorkshopLayer input:focus-visible{outline:3px solid #ffed64;outline-offset:3px}
+#garageWorkshopLayer .garage-workshop-close{position:absolute;right:0;top:11.4%;width:8.5%;height:9%;padding:0;border:0;background:transparent;font-size:0}
+#garageWorkshopLayer .garage-workshop-research .garage-workshop-close{right:11.8%;top:9%;width:7.6%;height:9.2%}
+#garageWorkshopLayer .garage-workshop-resources{position:absolute;left:13%;right:11%;top:21.9%;margin:0;text-align:center;color:#effaff;font-size:14px}
+#garageWorkshopLayer .garage-workshop-research .garage-workshop-resources{top:94.2%;color:#ecfaff;text-shadow:1px 1px #11354f}
+#garageWorkshopLayer .garage-workshop-research-car{position:absolute;left:16%;top:27%;width:29%;height:27%;object-fit:contain;image-rendering:auto}
+#garageWorkshopLayer .garage-workshop-research-description{position:absolute;left:53%;right:17%;top:23%;font-size:15px;line-height:1.55;color:#eafaff}
+#garageWorkshopLayer .garage-workshop-research-description h3{margin:0 0 13px;font-size:21px;color:#fff7be}
+#garageWorkshopLayer .garage-workshop-research-description p{margin:8px 0}
+#garageWorkshopLayer .garage-workshop-research-message{position:absolute;left:12%;right:22%;top:58.7%;font-size:15px;text-align:center;color:#eafaff;line-height:1.5}
+#garageWorkshopLayer .garage-workshop-research-message p{margin:4px 0}
+#garageWorkshopLayer .garage-workshop-progress{position:absolute;left:13%;top:71.8%;width:49%;height:13px;border-radius:7px;background:#093866;overflow:hidden}
+#garageWorkshopLayer .garage-workshop-progress-fill{display:block;height:100%;background:linear-gradient(#fff497,#e1a631);border-radius:7px}
+#garageWorkshopLayer .garage-workshop-start,#garageWorkshopLayer .garage-workshop-finish,#garageWorkshopLayer .garage-workshop-research .garage-workshop-back,#garageWorkshopLayer .garage-workshop-open-market{position:absolute;top:77.5%;width:23.4%;height:10.3%;border:0;padding:0;background:transparent;font-size:18px;font-weight:bold}
+#garageWorkshopLayer .garage-workshop-start,#garageWorkshopLayer .garage-workshop-finish{left:36.3%;color:#344e24;text-shadow:0 1px #d7eca5}
+#garageWorkshopLayer .garage-workshop-research .garage-workshop-back{left:11.4%;color:#64427d;text-shadow:0 1px #efdcfb;font-size:16px}
+#garageWorkshopLayer .garage-workshop-open-market{left:61.7%;color:#6d460b;text-shadow:0 1px #ffdf99}
+#garageWorkshopLayer .garage-workshop-offers{position:absolute;left:9.2%;top:25.3%;width:80%;height:26%;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#garageWorkshopLayer .garage-workshop-offer{position:relative;padding:13px 5px;border:3px solid transparent;border-radius:8px;background:transparent;color:#224861;text-align:center;font-size:16px}
+#garageWorkshopLayer .garage-workshop-offer.selected{border-color:#ffe76a;box-shadow:0 0 6px #b96d14}
+#garageWorkshopLayer .garage-workshop-offer-name{display:block;padding:7px 0 13px;font-size:24px;color:#1b4b71}
+#garageWorkshopLayer .garage-workshop-offer-amount{display:block;font-size:15px;color:#447183}
+#garageWorkshopLayer .garage-workshop-offer-price{position:absolute;left:0;right:0;top:104%;font-size:17px;color:#effaff;font-weight:bold;text-shadow:1px 1px #203d53}
+#garageWorkshopLayer .garage-workshop-order{position:absolute;left:10.4%;right:10.4%;top:62%;height:21%;border-radius:7px;background:#d7f3ffff;box-sizing:border-box;padding:8px 15px;text-align:center}
+#garageWorkshopLayer .garage-workshop-quantity-label{display:block;font-size:16px}
+#garageWorkshopLayer .garage-workshop-quantity{width:76px;margin-left:10px;padding:4px 8px;border:2px solid #4882a0;border-radius:6px;font:inherit;font-size:16px;text-align:center;background:#f8fdff;color:#234c6c}
+#garageWorkshopLayer .garage-workshop-quote{margin:8px 0;font-size:15px}
+#garageWorkshopLayer .garage-workshop-buy,#garageWorkshopLayer .garage-workshop-market .garage-workshop-back,#garageWorkshopLayer .garage-workshop-confirm-buy,#garageWorkshopLayer .garage-workshop-confirm-cancel{padding:5px 18px;border:2px solid #438dbc;border-radius:18px;background:linear-gradient(#e5faff,#7cc6e3);color:#154b73;font-size:15px;margin:0 5px}
+#garageWorkshopLayer .garage-workshop-buy,#garageWorkshopLayer .garage-workshop-confirm-buy{border-color:#86a63c;background:linear-gradient(#e5f8b5,#a9d965);color:#355a21}
+#garageWorkshopLayer .garage-workshop-purchase-completed{position:absolute;left:11%;right:11%;top:84.2%;margin:0;text-align:center;font-size:14px;color:#effaff;text-shadow:1px 1px #12374a}
+#garageWorkshopLayer .garage-workshop-confirmation{position:absolute;left:23%;top:38%;width:54%;box-sizing:border-box;padding:15px 12px 19px;border:5px ridge #559cb3;border-radius:12px;background:linear-gradient(#eafaff,#bfe5f2);box-shadow:0 0 0 700px #00142e66;color:#234869;text-align:center;z-index:3}
+#garageWorkshopLayer .garage-workshop-confirmation h3{margin:0;font-size:21px}
+#garageWorkshopLayer .garage-workshop-confirm-copy{white-space:pre-line;font-size:17px;line-height:1.65;margin:14px 0}
+#garageWorkshopLayer .garage-workshop-status{position:absolute;left:0;right:0;top:102%;margin:0;padding:4px 10px;color:#ecfaff;background:#164263d9;border-radius:5px;text-align:center;font-size:14px;line-height:1.5;min-height:21px}
+#garageWorkshopLayer .garage-workshop-retry{position:absolute;left:39%;top:111%;padding:4px 12px;border:2px solid #8bc6d9;border-radius:8px;background:#d9f1ff;color:#234b6b;font-size:14px}
+#garageGrowthLayer .garage-growth-workshop-market{font:inherit}
+#garageGrowthLayer .garage-cars-research{position:absolute;left:3.5%;top:8%;width:13.5%;height:12%;padding:0;border:0;background:transparent;color:#235478;font:bold 18px 'Microsoft YaHei',sans-serif;cursor:pointer}

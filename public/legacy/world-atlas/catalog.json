@@ -1,0 +1,509 @@
+{
+  "schema": 1,
+  "sourceRecordCount": 42,
+  "scenes": [
+    {
+      "id": "mirrorBeach",
+      "name": "反转海滩",
+      "src": "/legacy/world-atlas/assets/scenes/mirrorBeach.jpg",
+      "status": "mirror",
+      "mirrorFrom": "beach",
+      "mirrorFromName": "海滩"
+    },
+    {
+      "id": "mirrorDitch",
+      "name": "反转落水沟",
+      "src": "/legacy/world-atlas/assets/scenes/mirrorDitch.jpg",
+      "status": "mirror",
+      "mirrorFrom": "ditch",
+      "mirrorFromName": "土鱼沟"
+    },
+    {
+      "id": "deepSea",
+      "name": "深海海底",
+      "src": "/legacy/world-atlas/assets/scenes/deepSea.jpg",
+      "status": "preview"
+    },
+    {
+      "id": "jurassicForest",
+      "name": "侏罗森林",
+      "src": "/legacy/world-atlas/assets/scenes/jurassicForest.jpg",
+      "status": "preview"
+    },
+    {
+      "id": "reverseBlackHole",
+      "name": "反转黑洞",
+      "src": "/legacy/world-atlas/assets/scenes/reverseBlackHole.jpg",
+      "status": "mirror",
+      "mirrorFrom": "blackHole",
+      "mirrorFromName": "黑洞"
+    },
+    {
+      "id": "illusionSwamp",
+      "name": "迷幻沼泽",
+      "src": "/legacy/world-atlas/assets/scenes/illusionSwamp.jpg",
+      "status": "preview"
+    },
+    {
+      "id": "gravelDesert",
+      "name": "砂砾荒漠",
+      "src": "/legacy/world-atlas/assets/scenes/gravelDesert.jpg",
+      "status": "preview"
+    },
+    {
+      "id": "mirrorWetland",
+      "name": "反转湿地",
+      "src": "/legacy/world-atlas/assets/scenes/mirrorWetland.jpg",
+      "status": "mirror",
+      "mirrorFrom": "7",
+      "mirrorFromName": "干巴巴湿地"
+    },
+    {
+      "id": "boxSchool",
+      "name": "盒子校园",
+      "src": "/legacy/world-atlas/assets/scenes/boxSchool.jpg",
+      "status": "preview"
+    }
+  ],
+  "characters": [
+    {
+      "id": "mayor",
+      "name": "巴拉布市长",
+      "variants": [
+        {
+          "id": "mayor-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/mayor-classic.png"
+        }
+      ]
+    },
+    {
+      "id": "zuozuo",
+      "name": "作作",
+      "variants": [
+        {
+          "id": "zuozuo",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/zuozuo.png"
+        }
+      ]
+    },
+    {
+      "id": "baoyilong",
+      "name": "包一笼",
+      "variants": [
+        {
+          "id": "baoyilong-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/baoyilong-classic.png"
+        }
+      ]
+    },
+    {
+      "id": "gourmand",
+      "name": "食神奶奶",
+      "variants": [
+        {
+          "id": "gourmand-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/gourmand-classic.png"
+        }
+      ]
+    },
+    {
+      "id": "yambean",
+      "name": "地瓜",
+      "variants": [
+        {
+          "id": "yambean-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/yambean-classic.png"
+        }
+      ]
+    },
+    {
+      "id": "agua",
+      "name": "阿瓜",
+      "variants": [
+        {
+          "id": "agua-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/agua-classic.png"
+        },
+        {
+          "id": "agua",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/agua.svg"
+        }
+      ]
+    },
+    {
+      "id": "shandian-youyou",
+      "name": "闪电又又",
+      "variants": [
+        {
+          "id": "shandian-youyou",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/shandian-youyou.png"
+        }
+      ]
+    },
+    {
+      "id": "qiangqiang",
+      "name": "小马枪枪",
+      "variants": [
+        {
+          "id": "qiangqiang-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/qiangqiang-classic.png"
+        },
+        {
+          "id": "qiangqiang",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/qiangqiang.svg"
+        }
+      ]
+    },
+    {
+      "id": "hulu",
+      "name": "呼噜大侠",
+      "variants": [
+        {
+          "id": "hulu-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/hulu-classic.png"
+        }
+      ]
+    },
+    {
+      "id": "mermaid-mimi",
+      "name": "咪咪美人鱼",
+      "variants": [
+        {
+          "id": "mermaid-mimi",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/mermaid-mimi.png"
+        }
+      ]
+    },
+    {
+      "id": "fanbupa",
+      "name": "烦不怕",
+      "variants": [
+        {
+          "id": "fanbupa-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/fanbupa-classic.png"
+        },
+        {
+          "id": "station-master",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/fanbupa.svg"
+        }
+      ]
+    },
+    {
+      "id": "dabao",
+      "name": "大宝",
+      "variants": [
+        {
+          "id": "dabao",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/dabao.png"
+        }
+      ]
+    },
+    {
+      "id": "kong",
+      "name": "空",
+      "variants": [
+        {
+          "id": "kong",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/kong.png"
+        }
+      ]
+    },
+    {
+      "id": "louis88",
+      "name": "路易88",
+      "variants": [
+        {
+          "id": "louis88",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/louis88.png"
+        }
+      ]
+    },
+    {
+      "id": "wanmo-captain",
+      "name": "万莫队长",
+      "variants": [
+        {
+          "id": "wanmo-captain",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/wanmo-captain.png"
+        }
+      ]
+    },
+    {
+      "id": "jiujiu",
+      "name": "啾啾",
+      "variants": [
+        {
+          "id": "jiujiu",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/jiujiu.png"
+        }
+      ]
+    },
+    {
+      "id": "8p",
+      "name": "8P",
+      "variants": [
+        {
+          "id": "8p",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/8p.png"
+        }
+      ]
+    },
+    {
+      "id": "kela",
+      "name": "克拉妈妈",
+      "variants": [
+        {
+          "id": "kela-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/kela-classic.png"
+        }
+      ]
+    },
+    {
+      "id": "momo",
+      "name": "MOMO",
+      "variants": [
+        {
+          "id": "momo",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/momo.png"
+        }
+      ]
+    },
+    {
+      "id": "qidada",
+      "name": "七大大",
+      "variants": [
+        {
+          "id": "qidada",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/qidada.png"
+        }
+      ]
+    },
+    {
+      "id": "emeimei",
+      "name": "伊妹妹",
+      "variants": [
+        {
+          "id": "emeimei-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/emeimei-classic.png"
+        },
+        {
+          "id": "emeimei",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/emeimei.png"
+        }
+      ]
+    },
+    {
+      "id": "morgan",
+      "name": "摩根行长",
+      "variants": [
+        {
+          "id": "morgan-classic",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/morgan-classic.png"
+        }
+      ]
+    },
+    {
+      "id": "baobaotu",
+      "name": "抱抱兔",
+      "variants": [
+        {
+          "id": "baobaotu",
+          "label": "经典造型",
+          "src": "/legacy/world-atlas/assets/characters/baobaotu.png"
+        }
+      ]
+    },
+    {
+      "id": "fireworks-director",
+      "name": "烟火大会引导员",
+      "variants": [
+        {
+          "id": "fireworks-director",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/fireworksDirector.png"
+        }
+      ]
+    },
+    {
+      "id": "tower-boss-1",
+      "name": "护目战神",
+      "variants": [
+        {
+          "id": "tower-boss-1",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/humu.png"
+        }
+      ]
+    },
+    {
+      "id": "trainer",
+      "name": "小强训练师",
+      "variants": [
+        {
+          "id": "trainer",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/trainer.png"
+        }
+      ]
+    },
+    {
+      "id": "tree-monster",
+      "name": "小树怪",
+      "variants": [
+        {
+          "id": "tree-monster",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/restored/treeM-stump-v2.png"
+        }
+      ]
+    },
+    {
+      "id": "bobo-left",
+      "name": "BOBO左",
+      "variants": [
+        {
+          "id": "bobo-left",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/boboleft.png"
+        }
+      ]
+    },
+    {
+      "id": "niannian",
+      "name": "年年和阿岁",
+      "variants": [
+        {
+          "id": "niannian",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/niannian_2.png"
+        }
+      ]
+    },
+    {
+      "id": "shopkeeper",
+      "name": "淘店长",
+      "variants": [
+        {
+          "id": "shopkeeper",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/shopkeeper.png"
+        }
+      ]
+    },
+    {
+      "id": "sherry",
+      "name": "雪莉",
+      "variants": [
+        {
+          "id": "sherry",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/sherry.png"
+        }
+      ]
+    },
+    {
+      "id": "bad-sesame",
+      "name": "坏芝麻",
+      "variants": [
+        {
+          "id": "bad-sesame",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/badSesame.png"
+        }
+      ]
+    },
+    {
+      "id": "cattle",
+      "name": "卡托尔",
+      "variants": [
+        {
+          "id": "cattle",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/cattle_2.png"
+        }
+      ]
+    },
+    {
+      "id": "tiger",
+      "name": "泰小戈",
+      "variants": [
+        {
+          "id": "tiger",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/tiger_2.png"
+        }
+      ]
+    },
+    {
+      "id": "amu",
+      "name": "阿木",
+      "variants": [
+        {
+          "id": "amu",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/amu.png"
+        }
+      ]
+    },
+    {
+      "id": "zyn",
+      "name": "ZYN",
+      "variants": [
+        {
+          "id": "zyn",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/zyn_2.png"
+        }
+      ]
+    },
+    {
+      "id": "panda-god",
+      "name": "Panda神",
+      "variants": [
+        {
+          "id": "panda-god",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/panda.png"
+        }
+      ]
+    },
+    {
+      "id": "xiaoniu",
+      "name": "小妞",
+      "variants": [
+        {
+          "id": "xiaoniu",
+          "label": "熟悉的造型",
+          "src": "/legacy/life/farm-merchants.png",
+          "crop": "left-half"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "createdAtUTC": "2026-10-07T10:32:21.147526+00:00",
+  "sourceFrame": {
+    "path": "original-0023-18m46s.jpg",
+    "sha256": "2c5026a67cf6850c04ccbcd516b0a5be7bfe665c9530efdc5a9e9dd4848716b0",
+    "mediaTime": 1126.627301,
+    "readyState": 4,
+    "validDecodedFrame": true
+  },
+  "runtimeAssets": [
+    {
+      "createdAtUTC": "2026-10-07T10:23:56.738084+00:00",
+      "generator": "built-in image_gen",
+      "inputRole": "historical saved source crop; not current page rendering",
+      "inputPath": "work/episode2-next-source-visual-after-sit-20261007-source-crops/citizen-book-source-full.png",
+      "inputSha256": "74cbb159035deca3c6562530750b8ff73b5f6b4eb4d56141f8ff7c8ca37adfa8",
+      "generatedPath": "generated-images/exec-e60f5de7-38ab-4afa-91d0-754bdfdeeaa9.png",
+      "runtimePath": "outputs\\box-world\\public\\legacy\\UI\\missions\\citizen-book-v1.png",
+      "sha256": "b71cc1c486d627daaad36567faecf3ebc75332c056f75ea81587c676cbf0d928",
+      "bytes": 1417043,
+      "size": [
+        1533,
+        1026
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "alphaBoundingBox": [
+        0,
+        0,
+        1533,
+        1026
+      ],
+      "rawBytesCopied": true,
+      "rasterEditing": false,
+      "originalFlashExport": false,
+      "sourcePixelExact": false,
+      "scope": "Blank brown book shell only; all chapter, task, recorded values, portraits and reward objects removed. Generated bottom arrow artwork is covered by real enabled/disabled DOM controls. Full current-page visual acceptance remains unverified."
+    },
+    {
+      "createdAtUTC": "2026-10-07T10:26:33.903371+00:00",
+      "generator": "built-in image_gen",
+      "inputRole": "historical saved source-only NPC card crop; not current page rendering",
+      "inputPath": "work\\episode2-next-source-visual-after-sit-20261007-source-crops\\citizen-scarecrow-source-card.png",
+      "inputSha256": "13cc4fc5c2b7acd28da892d06a6b36d88b5de1eba602062693bb1877ee9aeacf",
+      "generatedPath": "generated-images/exec-2de23176-c3bc-444c-89a7-050f2bc40f74.png",
+      "runtimePath": "outputs\\box-world\\public\\legacy\\UI\\missions\\scarecrow-hznc-1-v1.png",
+      "sha256": "61922306630c32b3aa59ccdc1c24133b4dea76bbfadfb16c73e73685f9567578",
+      "bytes": 943131,
+      "size": [
+        1225,
+        1284
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "alphaBoundingBox": [
+        0,
+        3,
+        1209,
+        1284
+      ],
+      "rawBytesCopied": true,
+      "rasterEditing": false,
+      "originalFlashExport": false,
+      "sourcePixelExact": false,
+      "identity": {
+        "npcId": "hznc_1",
+        "name": "稻草人灰灰",
+        "sourceStepIcon": "dcrhh.swf",
+        "scope": "Only matching NPC. Other NPCs keep their actual names/text; no cross-identity substitution."
+      }
+    },
+    {
+      "createdAtUTC": "2026-10-07T10:46:09.068115+00:00",
+      "generator": "built-in image_gen",
+      "inputRole": "Historical source-only original honor card; no current page rendering",
+      "inputPath": "work\\episode2-next-source-visual-after-sit-20261007-source-crops\\citizen-honor-source-card.png",
+      "inputSha256": "7ff701aacd4da4319cdae9746f255cc91cddd33187545fbc3a4ec46025da6ae2",
+      "generatedPath": "generated-images/exec-01813783-e36c-45cb-8a8d-bd3300f75c09.png",
+      "runtimePath": "outputs\\box-world\\public\\legacy\\UI\\missions\\honor-60002-v1.png",
+      "sha256": "073bb10b74ca50529b85b5d5512e981a39dd1979e1583d9beca98d9df7ea7cb1",
+      "bytes": 687173,
+      "size": [
+        1278,
+        1230
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "rawBytesCopied": true,
+      "rasterEditing": false,
+      "sourcePixelExact": false,
+      "originalFlashExport": false,
+      "identity": {
+        "rewardId": "60002",
+        "category": "honor",
+        "name": "荣誉",
+        "sourceQuantity1000NotBakedIntoArt": true
+      }
+    }
+  ],
+  "sourceArt": "reference reconstruction from historical saved recording; missing gmMissionPanel_kijono.swf/dcrhh.swf not recovered",
+  "unchangedNativeFallback": "public/legacy/UI/missions/paper.svg",
+  "homeIconSource": {
+    "path": "public/legacy/life/episode2/home-shop-v1.png",
+    "sha256": "8aa9f280ba4983db925f5d6509951ec2a3a0e761ef2787921d5b02f0b55179e0",
+    "rasterEditing": false,
+    "sourcePixelExact": false
+  },
+  "promptRecord": "art-source/episode2-citizen-shop/prompts.json",
+  "browserVisualAcceptance": false,
+  "currentPageRendered": false,
+  "originalSWFRestored": false,
+  "episodeComplete": false
+}

@@ -1,0 +1,173 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {clone,settle,avatar,canonical,packet,battle,setup}=require('./helpers/auth-kunta-fixture.cjs');
+const actions=e=>e.requests.filter(req=>req.options.method==='POST');
+const reads=e=>e.requests.filter(req=>req.url==='/api/kunta');
+const hint=(e,revision,account=e.profile.account)=>e.emit('box:kunta-updated',{type:'kunta-updated',account,revision});
+const nonce=body=>assert.match(body.requestId,/^[A-Za-z0-9_-]{8,80}$/);
+async function refresh(e,value){const pending=e.api.refresh(),req=e.requests.at(-1);e.ack(req,value);await pending;await settle();return req;}
+
+test('authenticated boot uses server Kunta and citizen data without profile adoption, local statistics or save uploads',async()=>{
+  const dto=await canonical(),e=setup();await e.boot(packet(dto));assert.equal(e.api.state.level,1);assert.match(e.get('.ak-bio').textContent,/公民：Lv7/);assert.match(e.get('.social-card-combat').textContent,/昆塔 Lv1/);assert.match(e.get('.social-card-combat').textContent,/力量：6/);assert.doesNotMatch(e.app.textContent,/999999/);assert.equal(e.all('.social-card-slot').length,12);assert.equal(e.all('.kunta-main-slot').length,2);
+  assert.deepEqual(e.requests.map(req=>req.url),['/api/players/1234567/public','/api/kunta/catalog','/api/kunta']);assert.ok(e.requests.every(req=>req.options.adoptProfile===false));assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);assert.equal(e.profile.coins,2718);assert.equal(e.profile.revision,88);assert.ok(e.draws.every(draw=>JSON.stringify(draw.value)===JSON.stringify(avatar)));
+});
+
+test('enrollment is explicit and sends only revision plus secure operation id, without inventing equipment while awaiting authority',async()=>{
+  const e=setup({scene:'midao'});await e.boot(packet(null));assert.equal(e.api.state,null);assert.match(e.get('.social-card-combat').textContent,/力量：—/);const enroll=e.button('成为隐卫');enroll.click();enroll.click();assert.equal(actions(e).length,1);const body=clone(actions(e)[0].options.body);assert.deepEqual(Object.keys(body).sort(),['action','expectedRevision','requestId']);assert.equal(body.action,'enroll');assert.equal(body.expectedRevision,0);nonce(body);assert.equal(e.api.state,null);
+  e.ack(actions(e)[0],packet(await canonical({revision:1}),{message:'隐卫登记已保存'}));await settle();assert.equal(e.api.state.revision,1);assert.match(e.get('.ak-status').textContent,/登记已保存/);assert.equal(e.saveAccess,0);assert.equal(e.profile.coins,2718);
+});
+
+test('locked auxiliary UI names its required level and never opens the bag or submits an equip request',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));const locked=e.all('.social-card-slot')[2];assert.match(locked.getAttribute('aria-label'),/Lv8/);locked.click();assert.match(e.get('.ak-status').textContent,/Lv8/);assert.equal(e.get('.ak-dialog'),null);assert.equal(actions(e).length,0);
+});
+
+test('canonical item types restrict bag entries and equip only an owned instance into the chosen compatible slot',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));e.get('.kunta-main-talisman').click();assert.equal(e.all('.ak-bag-item').length,1);assert.equal(e.all('.ak-bag-item')[0].dataset.instanceId,'owned-instance-2');assert.ok(e.button('卸下'));e.button('×').click();
+  e.all('.social-card-slot')[0].click();assert.deepEqual(e.all('.ak-bag-item').map(item=>item.dataset.instanceId),['owned-instance-3','owned-instance-4']);assert.ok(e.button('辅助位 1'));assert.equal(e.button('辅助位 2'),undefined);assert.equal(e.button('装备主武器'),undefined);e.button('辅助位 1').click();const req=actions(e)[0],body=clone(req.options.body);nonce(body);assert.deepEqual(Object.keys(body).sort(),['action','expectedRevision','instanceId','requestId','slot']);assert.equal(body.action,'equip');assert.equal(body.slot,0);assert.equal(body.instanceId,'owned-instance-3');assert.equal(body.expectedRevision,3);assert.equal(e.api.state.loadout.auxiliary[0],null);
+  e.ack(req,packet(await canonical({revision:4,loadout:{weapon:'owned-instance-1',talisman:'owned-instance-2',auxiliary:['owned-instance-3',...Array(11).fill(null)]}})));await settle();assert.equal(e.api.state.loadout.auxiliary[0].instanceId,'owned-instance-3');assert.match(e.all('.social-card-slot')[0].getAttribute('aria-label'),/体力护符/);assert.equal(e.saveAccess,0);
+});
+
+test('level-gated and combat-busy equipment cannot be locally equipped, and unequip submits the exact authoritative slot',async()=>{
+  const dto=await canonical();dto.bag[4].levelReq=8;const e=setup();await e.boot(packet(dto));e.get('.kunta-main-weapon').click();e.all('.ak-bag-item').find(item=>item.dataset.instanceId==='owned-instance-5').click();assert.equal(e.button('装备主武器').disabled,true);e.button('装备主武器').click();assert.equal(actions(e).length,0);e.all('.ak-bag-item').find(item=>item.dataset.instanceId==='owned-instance-1').click();e.button('卸下').click();const req=actions(e)[0];assert.deepEqual(Object.keys(clone(req.options.body)).sort(),['action','expectedRevision','requestId','slot']);assert.equal(req.options.body.slot,'weapon');
+  const busy=setup();await busy.boot(packet(await canonical({busy:true})));busy.get('.kunta-main-weapon').click();assert.equal(busy.button('卸下').disabled,true);busy.button('卸下').click();assert.equal(actions(busy).length,0);
+});
+
+test('network ambiguity retries exactly the same operation id and claims, while blocking alternative writes or navigation',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));e.get('.kunta-main-weapon').click();e.button('卸下').click();const first=actions(e)[0],body=clone(first.options.body);first.reject(Error('连接已断开'));await settle();assert.match(e.get('.ak-status').textContent,/断开/);assert.equal(e.button('昆塔背包').disabled,true);assert.equal(e.button('道场修炼').disabled,true);assert.equal(e.button('好友对战').disabled,true);e.button('重试刚才的操作').click();assert.equal(actions(e).length,2);assert.deepEqual(clone(actions(e)[1].options.body),body);assert.equal(e.messages.length,0);assert.equal(e.replacements.length,0);
+  e.ack(actions(e)[1],packet(await canonical({revision:4,loadout:{weapon:null,talisman:'owned-instance-2',auxiliary:Array(12).fill(null)}}),{replayed:true,message:'装备已卸下'}));await settle();assert.equal(e.button('重试刚才的操作'),undefined);assert.equal(e.api.state.loadout.weapon,null);e.get('.kunta-main-weapon').click();e.button('装备主武器').click();assert.notEqual(actions(e).at(-1).options.body.requestId,body.requestId);assert.equal(e.saveAccess,0);
+});
+
+test('definite failed action preserves authoritative equipment and does not create a retry or optimistic statistics',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));e.get('.kunta-main-weapon').click();e.button('卸下').click();actions(e)[0].reject(Object.assign(Error('这件装备不属于当前账号'),{status:403}));await settle();assert.equal(e.api.state.revision,3);assert.equal(e.api.state.loadout.weapon.instanceId,'owned-instance-1');assert.equal(e.button('重试刚才的操作'),undefined);assert.match(e.get('.ak-status').textContent,/不属于当前账号/);assert.equal(e.saveAccess,0);
+});
+
+test('revision conflict allows a fresh server read before resubmitting equipment with the current expectedRevision',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));e.get('.kunta-main-weapon').click();e.button('卸下').click();const stale=actions(e)[0];stale.reject(Object.assign(Error('昆塔状态已经变化，请刷新后再操作'),{status:409}));await settle();assert.equal(e.api.state.revision,3);assert.equal(e.button('重试刚才的操作'),undefined);let read=e.requests.at(-1);if(read.url!=='/api/kunta'){const reload=e.button('重新读取');assert.ok(reload,'409 must expose a reload or automatically read current authority');reload.click();read=e.requests.at(-1);}assert.equal(read.url,'/api/kunta');e.ack(read,packet(await canonical({revision:10})));await settle();assert.equal(e.api.state.revision,10);e.get('.kunta-main-weapon').click();e.button('卸下').click();const current=actions(e).at(-1);assert.equal(current.options.body.expectedRevision,10);assert.notEqual(current.options.body.requestId,stale.options.body.requestId);assert.equal(e.saveAccess,0);
+});
+
+test('practice turns use server battle id and turn, and timer expiry enables controls without calculating HP, wins or XP',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));e.button('道场修炼').click();e.button('开始修炼').click();const start=actions(e)[0];assert.deepEqual(Object.keys(clone(start.options.body)).sort(),['action','expectedRevision','requestId']);assert.equal(start.options.body.action,'startPractice');nonce(start.options.body);e.ack(start,packet(await canonical({revision:4,practice:battle({nextTurnAt:100400}),busy:true})));await settle();assert.equal(e.button('武器攻击').disabled,true);assert.equal(e.timerCount,1);e.advance(420);await settle();assert.equal(e.button('武器攻击').disabled,false);assert.equal(e.api.state.practice.enemyHp,40);assert.equal(e.api.state.xp,0);e.button('武器攻击').click();const turn=actions(e)[1];assert.deepEqual(Object.keys(clone(turn.options.body)).sort(),['action','battleId','move','requestId','turn']);assert.equal(turn.options.body.battleId,'practice-server-id-0001');assert.equal(turn.options.body.turn,0);assert.equal(turn.options.body.move,'attack');nonce(turn.options.body);assert.equal(e.api.state.practice.enemyHp,40);
+  e.ack(turn,packet(await canonical({revision:5,practice:battle({turn:1,playerHp:55,enemyHp:30,nextTurnAt:100800,attacks:1}),busy:true}),{serverTime:100420}));await settle();assert.equal(e.api.state.practice.enemyHp,30);assert.match(e.get('.ak-arena').textContent,/55 \/ 60/);assert.match(e.get('.ak-arena').textContent,/30 \/ 40/);assert.equal(e.profile.coins,2718);assert.equal(e.saveAccess,0);
+});
+
+test('focus use and abandoned battle remain server facts, and abandonment sends no reward or XP claims',async()=>{
+  const e=setup();await e.boot(packet(await canonical({practice:battle({focusUsed:true}),busy:true})));e.button('道场修炼').click();assert.equal(e.button('凝神').disabled,true);e.button('凝神').click();assert.equal(actions(e).length,0);e.button('结束修炼').click();const req=actions(e)[0];assert.deepEqual(Object.keys(clone(req.options.body)).sort(),['action','battleId','requestId']);assert.equal(req.options.body.action,'abandon');e.ack(req,packet(await canonical({revision:4,practice:battle({status:'abandoned',endedAt:100100,receipt:{id:'receipt-real-0001',kind:'kuntaPractice',outcome:'abandoned',qualified:false}})})));await settle();assert.match(e.get('.ak-result').textContent,/已结束/);assert.equal(e.api.state.xp,0);assert.equal(e.button('武器攻击'),undefined);assert.equal(e.timerCount,0);
+});
+
+test('account, server, scene, logout and iframe shutdown discard pending writes and all late response drawing',async()=>{
+  const triggers={account:e=>e.update({account:'8888888'}),server:e=>e.update({server:2}),scene:e=>e.update({scene:'coffeeroom'}),logout:e=>e.emit('box:logout'),hostShutdown:e=>e.emit('pagehide'),frameShutdown:e=>e.context.emit('pagehide')};
+  for(const [label,leave]of Object.entries(triggers)){const e=setup();await e.boot(packet(await canonical({practice:battle({nextTurnAt:100400}),busy:true})));e.button('道场修炼').click();e.button('结束修炼').click();const req=actions(e)[0],draws=e.draws.length;leave(e);assert.equal(e.api.state,null,label);assert.equal(e.app.children.length,0,label);assert.equal(e.timerCount,0,label);e.ack(req,packet(await canonical({revision:40,totalXp:125})));await settle();assert.equal(e.app.children.length,0,label);assert.equal(e.draws.length,draws,label);assert.equal(actions(e).length,1,label);assert.equal(e.saveAccess,0,label);}
+});
+
+test('leaving during boot prevents late public art or canonical state from rendering under another scope',async()=>{
+  for(const patch of [{account:'8888888'},{server:2},{scene:'coffeeroom'}]){const e=setup(),own=e.requests.find(req=>req.url.startsWith('/api/players/')),cat=e.requests.find(req=>req.url==='/api/kunta/catalog');e.update(patch);e.ack(own,{user:{account:'1234567',name:'过期盒子',kuntaAppearance:{...avatar,boxColor:'#fedcba'}}});e.ack(cat,{rules:{}});await settle();assert.equal(e.app.children.length,0);assert.equal(e.draws.length,0);assert.equal(e.requests.length,2);}
+});
+
+test('malformed, foreign and older Kunta replies do not replace accepted equipment or draw supplied foreign appearances',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));const revision=e.api.state.revision;await refresh(e,packet(await canonical({account:'8888888',revision:99,totalXp:125}),{user:{account:'8888888',kuntaAppearance:{...avatar,boxColor:'#fedcba'}}}));assert.equal(e.api.state.revision,revision);assert.match(e.get('.ak-status').textContent,/不属于当前账号/);assert.ok(e.draws.every(draw=>draw.value.boxColor!=='#fedcba'));
+  await refresh(e,packet(await canonical({revision:1,totalXp:125})));assert.equal(e.api.state.revision,revision);assert.equal(e.api.state.level,1);await refresh(e,{kunta:await canonical({revision:99,totalXp:125}),serverTime:'untrusted'});assert.equal(e.api.state.revision,revision);assert.equal(e.api.state.level,1);assert.equal(e.saveAccess,0);
+});
+
+test('public appearance must match the signed-in actor and failed public read uses only the authenticated canonical Kunta art',async()=>{
+  for(const options of [{user:{account:'8888888',name:'其他盒子',kuntaAppearance:{...avatar,boxColor:'#fedcba'}}},{publicError:Error('public unavailable')}]){const e=setup();await e.boot(packet(await canonical()),options);assert.ok(e.draws.length>0);assert.ok(e.draws.every(draw=>JSON.stringify(draw.value)===JSON.stringify(avatar)));assert.doesNotMatch(e.app.textContent,/其他盒子/);assert.match(e.app.textContent,/当前盒子/);assert.equal(e.saveAccess,0);}
+});
+
+test('missing secure operation identifiers produces a local notice and no permissive or untracked mutation',async()=>{
+  const e=setup({nonceUnavailable:true,scene:'midao'});await e.boot(packet(null));assert.doesNotThrow(()=>e.button('成为隐卫').click());await settle();assert.equal(actions(e).length,0);assert.match(e.get('.ak-status').textContent,/操作编号|安全|安全随机/);assert.equal(e.saveAccess,0);
+});
+
+test('HTTP-compatible cryptographic random bytes provide a valid operation id when randomUUID is unavailable',async()=>{
+  const e=setup({secureRandomOnly:true,scene:'midao'});await e.boot(packet(null));assert.doesNotThrow(()=>e.button('成为隐卫').click());await settle();assert.equal(actions(e).length,1);nonce(actions(e)[0].options.body);assert.equal(actions(e)[0].options.body.action,'enroll');assert.equal(e.saveAccess,0);
+});
+
+test('scene departure event invalidates a pending read before asynchronous profile adoption catches up',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));const pending=e.api.refresh(),req=e.requests.at(-1),draws=e.draws.length;e.emit('box:scenechanged',{id:'coffeeroom'});assert.equal(e.app.children.length,0);assert.equal(e.api.state,null);e.ack(req,packet(await canonical({revision:40,totalXp:125})));await pending;await settle();assert.equal(e.app.children.length,0);assert.equal(e.draws.length,draws);assert.equal(actions(e).length,0);
+});
+
+test('completed practice receipt displays only server-persisted XP and item awards and a later GET never grants a local reward',async()=>{
+  const dto=await canonical(),receipt={id:'receipt-server-won-0001',kind:'kuntaPractice',outcome:'won',qualified:true,xpAdded:25,itemsGranted:[clone(dto.bag[2])]},e=setup();await e.boot(packet(await canonical({revision:6,totalXp:25,practice:battle({status:'won',enemyHp:0,attacks:4,endedAt:100400,receipt})})));e.button('道场修炼').click();assert.match(e.get('.ak-dialog').textContent,/修炼胜利/);assert.match(e.get('.ak-dialog').textContent,/获得经验 25/);assert.match(e.get('.ak-dialog').textContent,/新装备|体力护符/);assert.equal(e.api.state.xp,25);assert.equal(actions(e).length,0);assert.equal(e.profile.coins,2718);assert.equal(e.saveAccess,0);
+  await refresh(e,packet(await canonical({revision:6,totalXp:25,practice:battle({status:'won',enemyHp:0,attacks:4,endedAt:100400,receipt})}),{growth:{xpAdded:999999}}));assert.equal(e.api.state.xp,25);assert.match(e.get('.ak-dialog').textContent,/获得经验 25/);assert.doesNotMatch(e.get('.ak-dialog').textContent,/999999/);assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);
+});
+
+test('navigation carries only whitelisted local scenes and views and closing clears the authenticated projection',async()=>{
+  const e=setup({scene:'midao'});await e.boot(packet(await canonical()));e.button('道场修炼').click();e.button('好友对战').click();assert.deepEqual(e.messages.map(row=>row.data),[{type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:'kunta',combatMode:'kunta'},{type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:'duels',combatMode:'kunta'}]);assert.ok(e.messages.every(row=>row.origin==='http://localhost:3210'));e.button('隐卫使命').click();e.button('私人演练').click();assert.deepEqual(e.replacements,['index.html?view=missions','index.html?view=private']);e.button('关闭').click();assert.equal(e.messages.at(-1).data.type,'box-world-close-game');assert.equal(e.app.children.length,0);assert.equal(e.api.state,null);assert.equal(e.timerCount,0);
+});
+
+test('an update during the initial GET rejects its captured older snapshot and reads the committed revision once',async()=>{
+  const e=setup();e.ack(e.requests.find(req=>req.url.startsWith('/api/players/')),{user:{account:e.profile.account,name:'服务器盒子',kuntaAppearance:avatar}});e.ack(e.requests.find(req=>req.url==='/api/kunta/catalog'),{rules:{}});await settle();
+  const initial=reads(e)[0],old=await canonical({revision:3,totalXp:25});old.avatar={...avatar,boxColor:'#fedcba'};hint(e,4);hint(e,4);assert.equal(reads(e).length,1);
+  e.ack(initial,packet(old));await settle();assert.equal(e.api.state,null);assert.equal(reads(e).length,2);assert.ok(e.draws.every(draw=>draw.value.boxColor!=='#fedcba'));assert.equal(e.button('成为隐卫'),undefined);
+  e.ack(reads(e)[1],packet(await canonical({revision:4,totalXp:75})));await settle();assert.equal(e.api.state.revision,4);assert.equal(e.api.state.xp,75);assert.equal(reads(e).length,2);assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);assert.ok(e.requests.every(req=>req.options.adoptProfile===false));
+});
+
+test('hints arriving during a refresh coalesce to the highest revision and never draw its newer-but-stale response',async()=>{
+  const e=setup();await e.boot(packet(await canonical({revision:3})));const pending=e.api.refresh(),captured=reads(e).at(-1),old=await canonical({revision:4,totalXp:25});old.avatar={...avatar,boxColor:'#fedcba'};
+  hint(e,4);hint(e,6);hint(e,5);hint(e,6);assert.equal(reads(e).length,2);e.ack(captured,packet(old));await settle();assert.equal(e.api.state.revision,3);assert.equal(e.api.state.xp,0);assert.equal(reads(e).length,3);assert.ok(e.draws.every(draw=>draw.value.boxColor!=='#fedcba'));
+  e.ack(reads(e).at(-1),packet(await canonical({revision:6,totalXp:125})));assert.equal(await pending,true);await settle();assert.equal(e.api.state.revision,6);assert.equal(e.api.state.totalXp,125);assert.equal(e.api.state.xp,25);assert.equal(reads(e).length,3);assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);
+});
+
+test('foreign, malformed, equal and older hints cannot replace the current actor or create a refresh loop',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));for(const revision of [3,2,-1,4.5,'4',NaN,Infinity,Number.MAX_SAFE_INTEGER+1,undefined])hint(e,revision);hint(e,99,'8888888');e.emit('box:kunta-updated',{});assert.equal(reads(e).length,1);
+  const pending=e.api.refresh(),req=reads(e).at(-1);hint(e,99,'8888888');hint(e,3);e.ack(req,packet(await canonical({revision:4,totalXp:25})));await pending;await settle();assert.equal(e.api.state.revision,4);assert.equal(reads(e).length,2);hint(e,4);hint(e,3);assert.equal(reads(e).length,2);assert.equal(e.saveAccess,0);
+});
+
+test('hints survive an ambiguous write and its exact nonce retry before a later authoritative read replaces equipment',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));e.get('.kunta-main-weapon').click();e.button('卸下').click();const first=actions(e)[0],body=clone(first.options.body);hint(e,4);first.reject(Error('连接已断开'));await settle();assert.equal(e.api.state.revision,3);assert.equal(reads(e).length,1);assert.ok(e.button('重试刚才的操作'));
+  hint(e,5);assert.equal(await e.api.refresh(),false);assert.equal(reads(e).length,1);assert.equal(e.button('昆塔背包').disabled,true);assert.equal(e.button('好友对战').disabled,true);e.button('重试刚才的操作').click();assert.deepEqual(clone(actions(e)[1].options.body),body);hint(e,6);assert.equal(reads(e).length,1);
+  const loadout={weapon:null,talisman:'owned-instance-2',auxiliary:Array(12).fill(null)};e.ack(actions(e)[1],packet(await canonical({revision:4,loadout}),{replayed:true,message:'装备已卸下'}));await settle();assert.equal(e.api.state.revision,3);assert.equal(e.api.state.loadout.weapon.instanceId,'owned-instance-1');assert.equal(e.button('重试刚才的操作'),undefined);assert.equal(reads(e).length,2);
+  e.ack(reads(e).at(-1),packet(await canonical({revision:6,loadout})));await settle();assert.equal(e.api.state.revision,6);assert.equal(e.api.state.loadout.weapon,null);assert.equal(actions(e).length,2);assert.deepEqual(clone(actions(e)[1].options.body),body);assert.equal(reads(e).length,2);assert.equal(e.messages.length,0);assert.equal(e.replacements.length,0);assert.equal(e.saveAccess,0);
+});
+
+test('a confirmed write satisfying the pending hint requires no follow-up read and no duplicate write',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));e.get('.kunta-main-weapon').click();e.button('卸下').click();hint(e,4);hint(e,4);e.ack(actions(e)[0],packet(await canonical({revision:4,loadout:{weapon:null,talisman:'owned-instance-2',auxiliary:Array(12).fill(null)}})));await settle();assert.equal(e.api.state.revision,4);assert.equal(e.api.state.loadout.weapon,null);assert.equal(reads(e).length,1);assert.equal(actions(e).length,1);assert.equal(e.button('重试刚才的操作'),undefined);assert.equal(e.saveAccess,0);
+});
+
+test('a hint during a failed read or definite failed action still gets one scoped follow-up without inventing a retry body',async()=>{
+  const read=setup();await read.boot(packet(await canonical()));const pending=read.api.refresh();hint(read,4);reads(read).at(-1).reject(Error('读取连接已断开'));await settle();assert.equal(reads(read).length,3);assert.equal(read.api.state.revision,3);read.ack(reads(read).at(-1),packet(await canonical({revision:4})));assert.equal(await pending,true);await settle();assert.equal(read.api.state.revision,4);assert.equal(read.get('.ak-status').textContent,'');assert.equal(reads(read).length,3);
+  const write=setup();await write.boot(packet(await canonical()));write.get('.kunta-main-weapon').click();write.button('卸下').click();hint(write,4);actions(write)[0].reject(Object.assign(Error('当前装备已变化'),{status:409}));await settle();assert.equal(write.button('重试刚才的操作'),undefined);assert.equal(reads(write).length,2);write.ack(reads(write).at(-1),packet(await canonical({revision:4})));await settle();assert.equal(write.api.state.revision,4);assert.equal(write.get('.ak-status').textContent,'');assert.equal(actions(write).length,1);assert.equal(reads(write).length,2);assert.equal(write.saveAccess,0);
+});
+
+test('repeated stale replies stop after one follow-up, preserve the hint floor and allow an explicit fresh read',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));hint(e,5);e.ack(reads(e).at(-1),packet(await canonical({revision:4,totalXp:25})));await settle();assert.equal(reads(e).length,3);assert.equal(e.api.state.revision,3);hint(e,7);e.ack(reads(e).at(-1),packet(await canonical({revision:6,totalXp:75})));await settle();await settle();assert.equal(reads(e).length,3);assert.equal(e.api.state.revision,3);assert.match(e.get('.ak-status').textContent,/同步/);assert.ok(e.button('重新读取'));assert.equal(e.get('.kunta-main-weapon').disabled,true);hint(e,7);assert.equal(reads(e).length,3);
+  e.button('道场修炼').click();assert.equal(e.button('开始修炼').disabled,true);e.button('开始修炼').click();assert.equal(actions(e).length,0);e.button('重新读取').click();assert.equal(reads(e).length,4);e.ack(reads(e).at(-1),packet(await canonical({revision:7,totalXp:125})));await settle();assert.equal(e.api.state.revision,7);assert.equal(reads(e).length,4);assert.equal(e.button('开始修炼').disabled,false);assert.equal(e.button('重新读取'),undefined);assert.equal(e.get('.ak-status').textContent,'');assert.equal(e.saveAccess,0);
+});
+
+test('queued and in-flight follow-up reads cannot outlive logout, close, account, server, scene or iframe instance',async()=>{
+  const triggers={account:e=>e.update({account:'8888888'}),server:e=>e.update({server:2}),scene:e=>e.update({scene:'coffeeroom'}),sceneEvent:e=>e.emit('box:scenechanged',{id:'coffeeroom'}),logout:e=>e.emit('box:logout'),close:e=>e.api.close(),hostShutdown:e=>e.emit('pagehide'),frameShutdown:e=>e.context.emit('pagehide')};
+  for(const phase of ['captured','follow-up'])for(const [label,leave]of Object.entries(triggers)){
+    const e=setup();await e.boot(packet(await canonical()));const pending=e.api.refresh();hint(e,4);if(phase==='follow-up'){e.ack(reads(e).at(-1),packet(await canonical()));await settle();assert.equal(reads(e).length,3,phase+' '+label);}const req=reads(e).at(-1),count=e.requests.length,draws=e.draws.length;leave(e);assert.equal(e.api.state,null,phase+' '+label);assert.equal(e.app.children.length,0,phase+' '+label);assert.equal(e.timerCount,0,phase+' '+label);
+    e.ack(req,packet(await canonical({revision:4,totalXp:125})));await pending;await settle();hint(e,5,'1234567');assert.equal(e.api.state,null,phase+' '+label);assert.equal(e.app.children.length,0,phase+' '+label);assert.equal(e.draws.length,draws,phase+' '+label);assert.equal(e.requests.length,count,phase+' '+label);assert.equal(actions(e).length,0,phase+' '+label);assert.equal(e.saveAccess,0,phase+' '+label);
+  }
+});
+
+test('reopening in the same host creates a fresh instance that a closed instance response or listener cannot overwrite',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));const old=e.api,pending=old.refresh(),late=reads(e).at(-1);hint(e,4);old.close();const bootAt=e.requests.length;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/yinwei/kunta.js'),'utf8'),e.context);const current=e.context.BoxAuthKunta;assert.notEqual(current,old);for(const req of e.requests.slice(bootAt))e.ack(req,req.url==='/api/kunta/catalog'?{rules:{}}:{user:{account:e.profile.account,name:'新实例盒子',kuntaAppearance:avatar}});await settle();e.ack(reads(e).at(-1),packet(await canonical({revision:4,totalXp:75})));await settle();assert.equal(current.state.revision,4);assert.match(e.app.textContent,/新实例盒子/);const draws=e.draws.length,count=e.requests.length;
+  const stale=await canonical({revision:99,totalXp:300});stale.avatar={...avatar,boxColor:'#fedcba'};e.ack(late,packet(stale));await pending;await settle();assert.equal(old.state,null);assert.equal(current.state.revision,4);assert.equal(e.draws.length,draws);assert.equal(e.requests.length,count);hint(e,5);assert.equal(e.requests.length,count+1);e.ack(reads(e).at(-1),packet(await canonical({revision:5,totalXp:125})));await settle();assert.equal(current.state.revision,5);assert.equal(old.state,null);assert.ok(e.draws.every(draw=>draw.value.boxColor!=='#fedcba'));assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);
+});
+
+test('practice copy explains attack qualification, daily XP quota and lifetime first three equipment awards',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));e.button('道场修炼').click();assert.match(e.get('.ak-dialog').textContent,/至少使用一次武器攻击/);assert.match(e.get('.ak-dialog').textContent,/每天前 5 场合格胜利/);assert.match(e.get('.ak-dialog').textContent,/25 点昆塔经验/);e.button('×').click();e.button('修炼说明').click();assert.match(e.get('.ak-dialog').textContent,/至少使用一次武器攻击/);assert.match(e.get('.ak-dialog').textContent,/每天前 5 场合格胜利/);assert.match(e.get('.ak-dialog').textContent,/终身前三次合格胜利/);assert.match(e.get('.ak-dialog').textContent,/体力护符、修炼竹剑和敏捷护符/);assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);
+});
+
+test('zero-XP victory explains only the authoritative qualification, quota or maximum-level reason',async()=>{
+  for(const [patch,totalXp,reason,absent] of [
+    [{qualified:false,attacks:0,xpQuotaUsed:false},0,/未使用武器攻击.*不计入合格胜利/,/今日经验次数已用完|已达最高等级/],
+    [{qualified:true,attacks:4,xpQuotaUsed:false},125,/今日经验次数已用完/,/未使用武器攻击|已达最高等级/],
+    [{qualified:true,attacks:4,xpQuotaUsed:true},10000,/已达最高等级.*不再增加经验/,/未使用武器攻击|今日经验次数已用完/]
+  ]){
+    const receipt={id:'receipt-server-zero-0001',kind:'kuntaPractice',outcome:'won',qualified:patch.qualified,xpAdded:0,itemsGranted:[]},growth={kind:'kuntaPracticeGrowth',qualified:patch.qualified,xpQuotaUsed:patch.xpQuotaUsed,xpAdded:0,itemsGranted:[],economicReward:null},e=setup();
+    await e.boot(packet(await canonical({totalXp,practice:battle({status:'won',enemyHp:0,attacks:patch.attacks,qualified:patch.qualified,endedAt:100400,receipt,growth})})));e.button('道场修炼').click();const copy=e.get('.ak-dialog').textContent;assert.match(copy,/修炼胜利/);assert.match(copy,/获得经验 0/);assert.match(copy,reason);assert.doesNotMatch(copy,absent);assert.equal(e.api.state.totalXp,totalXp);assert.equal(actions(e).length,0);assert.equal(e.profile.coins,2718);assert.equal(e.saveAccess,0);
+  }
+});
+
+test('authenticated journey shows maximum level instead of a null XP denominator and preserves ordinary XP',async()=>{
+  const e=setup();await e.boot(packet(await canonical({totalXp:10000})));assert.match(e.get('.ak-journey').textContent,/已达最高等级/);assert.doesNotMatch(e.get('.ak-journey').textContent,/null|经验：0 \/ /);assert.match(e.get('.ak-journey').textContent,/合格胜利/);const normal=setup();await normal.boot(packet(await canonical({totalXp:125})));assert.match(normal.get('.ak-journey').textContent,/经验：25 \/ 125/);assert.equal(actions(e).length,0);assert.equal(actions(normal).length,0);
+});
+
+test('authenticated card PK delegate navigates the equipment duel route only with current settled state',async()=>{
+  const capture=e=>{let options;const original=e.context.BoxKuntaCard.render;e.context.BoxKuntaCard.render=(...args)=>{options=args[3];return original(...args);};return ()=>options.onDuel;};
+  const unknown=setup(),unknownDelegate=capture(unknown);await unknown.boot(packet(null));unknownDelegate()();assert.equal(unknown.messages.length,0);
+  const e=setup(),delegate=capture(e);await e.boot(packet(await canonical()));const pk=delegate();assert.equal(typeof pk,'function');pk();assert.deepEqual(e.messages.map(row=>row.data),[{type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:'duels',combatMode:'kunta'}]);
+  e.get('.kunta-main-weapon').click();e.button('卸下').click();pk();assert.equal(e.messages.length,1,'pending write blocks a captured sidebar callback');actions(e)[0].reject(Error('连接已断开'));await settle();pk();assert.equal(e.messages.length,1,'uncertain original nonce blocks navigation');hint(e,4);pk();assert.equal(e.messages.length,1);e.api.close();pk();assert.equal(e.messages.length,1,'closed instance cannot navigate');
+  const updating=setup(),updatedDelegate=capture(updating);await updating.boot(packet(await canonical()));const beforeHint=updatedDelegate();hint(updating,5);beforeHint();assert.equal(updating.messages.length,0,'a pending authoritative revision cannot be bypassed by a previously captured callback');assert.equal(actions(updating).length,0);
+});

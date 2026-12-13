@@ -1,0 +1,13 @@
+{
+  "status": "pass",
+  "scope": "source/crop/raw/final SHA consistency,119x122 RGBA alpha0..255, offline subject comparison",
+  "path": "/legacy/UI/garage/native-reference/apple-car-v1.png",
+  "dimensions": [
+    119,
+    122
+  ],
+  "sourceSha256": "8aeefbbb237e7d08057ba016cc73dc4316ebb6f217bdabf12f09b9b7103d9933",
+  "rawSha256": "92b7962b6fb29b8077e1eda6bc4da67d046c5089301b49c124087ddf3f32d720",
+  "sha256": "ed05de11744a9e10ede730c653d2f9c9a15ab4f91c009e8a35c04687366570aa",
+  "visualReview": "Offline reviewed at native119x122 and3x analysis: square front window, circular side window, green apple body, stem/leaf, original front-left perspective, three visible wheels and grey oval ground shadow preserved; visible bbox edge changes<=1px. No structural drift found; no retry required. Browser integration not performed by this agent."
+}

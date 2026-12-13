@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>世界图鉴</title>
+  <link rel="stylesheet" href="atlas.css">
+  <script type="module" src="atlas.js"></script>
+</head>
+<body>
+  <main id="atlasApp" class="atlas-app">
+    <header class="atlas-header">
+      <div><h1>世界图鉴</h1><p>看看远方的风景，认认熟悉的老朋友。</p></div>
+      <button id="returnGame" type="button" class="return-game">返回游戏</button>
+    </header>
+    <div class="atlas-toolbar">
+      <div role="tablist" aria-label="图鉴分类" class="atlas-tabs">
+        <button id="sceneTab" type="button" role="tab" aria-selected="true" aria-controls="catalogPanel">场景画册</button>
+        <button id="characterTab" type="button" role="tab" aria-selected="false" aria-controls="catalogPanel" tabindex="-1">经典角色</button>
+      </div>
+      <label class="search-label">查找 <input id="atlasSearch" type="search" aria-label="查找图鉴" maxlength="60" placeholder="输入名字"></label>
+    </div>
+    <p id="catalogHint" class="catalog-hint">场景暂未开放，这里可以先欣赏画面。</p>
+    <section id="catalogPanel" class="catalog-panel" role="tabpanel" aria-labelledby="sceneTab" aria-busy="true">
+      <p id="loadingStatus" class="loading-status" role="status">正在打开图鉴…</p>
+      <button id="reloadCatalog" type="button" class="reload-catalog" hidden>重新打开图鉴</button>
+      <div id="catalogGrid" class="catalog-grid"></div>
+      <p id="emptyStatus" class="empty-status" hidden>没有找到这个名字，换个名字试试。</p>
+    </section>
+    <footer><span id="catalogCount"></span><span>画册与造型欣赏</span></footer>
+  </main>
+  <section id="atlasDetail" class="detail-layer" role="dialog" aria-modal="true" aria-labelledby="detailTitle" aria-describedby="detailDescription" hidden>
+    <div class="detail-panel">
+      <header class="detail-header"><h2 id="detailTitle"></h2><button id="closeDetail" type="button" class="detail-close" aria-label="关闭详情">×</button></header>
+      <div id="detailPicture" class="detail-picture"></div>
+      <p id="pictureStatus" class="picture-status" role="status"></p>
+      <button id="retryPicture" type="button" class="retry-picture" hidden>重新加载画面</button>
+      <p id="detailDescription" class="detail-description"></p>
+      <div class="detail-controls">
+        <button id="previousEntry" type="button">上一项</button>
+        <label id="appearanceLabel" class="appearance-label" hidden>造型 <select id="appearanceChoice" aria-label="选择角色造型"></select></label>
+        <button id="nextEntry" type="button">下一项</button>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

@@ -1,0 +1,293 @@
+{
+  "method": "built-in image_gen, transparent_background:true; reference-led restoration, not original-pixel extraction",
+  "references": [
+    "Downloads/盒子世界/截图/360截图20150207132335497.jpg",
+    "Downloads/盒子世界/截图/360截图20150207140305653.jpg"
+  ],
+  "local_reference_preparation": "PIL crop/upscale/contact images used only for analysis. Generated PNG files copied without image editing.",
+  "existing_candidate_result": "treeM.gif (175x200, 5 frames) and npc/treeM.png (300x343) match the wrong dense-leaf rooted tree; no historical thin stump nor complete paopao native cutout located.",
+  "prompt_summary": {
+    "tree_v1": "Restore only slim cylindrical golden-brown stump, sparse five broad green leaves, cream pupil-less eyes, thin smile, two tiny peg feet; no arms/roots/claws; remove all floor, yellow rings, levels, text, HUD; transparent.",
+    "tree_v2": "Preserve tree v1 cylinder, face and tiny feet; reduce leaf fan width/height by20 percent to about1.6 times trunk width, portrait transparent frame; no rings/labels.",
+    "paopao_v1": "Restore only friendly blue CRT-headed robot: pale cyan screen, light bezel/teal rear case, pixel-dot face, gray-blue ribbed cylindrical torso, thin brass articulated arms, gray boots; remove floor/cyan ring/name/speech bubble/charger/yellow character; transparent.",
+    "paopao_v2": "Only shrink the complete CRT head by about18percent, preserving body/pose. Rejected after visual review because output over-shrank head and lengthened neck."
+  },
+  "assets": [
+    {
+      "name": "treeM-stump-v1.png",
+      "generated": "exec-9eb5d716-0ed8-4ff4-a379-66c1edc3c1ce.png",
+      "role": "draft",
+      "type": "tree",
+      "file": "legacy/map/npc/restored/treeM-stump-v1.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "alpha_bbox": [
+        97,
+        51,
+        1138,
+        1181
+      ],
+      "alpha_bbox_threshold16": [
+        215,
+        86,
+        1048,
+        1130
+      ],
+      "alpha_zero_pixels": 1161731,
+      "alpha_partial_pixels": 409484,
+      "sha256": "12510eebca5606d0ecbab19dd9db33e10026f6731bb38cf099b8bbb1532705f7"
+    },
+    {
+      "name": "treeM-stump-v2.png",
+      "generated": "exec-41c7d9b2-456d-4535-8369-0f81b3f8f1b3.png",
+      "role": "selected",
+      "type": "tree",
+      "file": "legacy/map/npc/restored/treeM-stump-v2.png",
+      "size": [
+        1086,
+        1448
+      ],
+      "alpha_bbox": [
+        50,
+        37,
+        969,
+        1406
+      ],
+      "alpha_bbox_threshold16": [
+        261,
+        306,
+        848,
+        1199
+      ],
+      "alpha_zero_pixels": 1279622,
+      "alpha_partial_pixels": 291851,
+      "sha256": "97289bcd05e850275ee1e3c233707cd686f662490dc784308f3d90489af9c8c4",
+      "css_suggestion": {
+        "container_px": [
+          87,
+          100
+        ],
+        "visual_alpha_size_px": [
+          59.16,
+          90
+        ],
+        "background_size_px": [
+          109.45,
+          145.94
+        ],
+        "background_position_px": [
+          -12.38,
+          -20.84
+        ],
+        "note": "CSS-only alpha-padding compensation; preserve native PNG alpha and normal-flow height. Bottom visible feet aligned to container bottom."
+      }
+    },
+    {
+      "name": "paopao-v1.png",
+      "generated": "exec-8b4a8ec3-50d9-4ade-ae67-36a50234f3eb.png",
+      "role": "selected",
+      "type": "robot",
+      "file": "legacy/map/npc/restored/paopao-v1.png",
+      "size": [
+        1008,
+        1561
+      ],
+      "alpha_bbox": [
+        0,
+        9,
+        982,
+        1501
+      ],
+      "alpha_bbox_threshold16": [
+        76,
+        85,
+        925,
+        1499
+      ],
+      "alpha_zero_pixels": 829900,
+      "alpha_partial_pixels": 743513,
+      "sha256": "fb9c6790913bea3a8f2cb82a325585c812fd845edebdaae3853bfe24b9ab5979",
+      "css_suggestion": {
+        "container_px": [
+          70,
+          110
+        ],
+        "visual_alpha_size_px": [
+          62.44,
+          104
+        ],
+        "background_size_px": [
+          74.14,
+          114.81
+        ],
+        "background_position_px": [
+          -1.81,
+          -0.25
+        ],
+        "note": "CSS-only alpha-padding compensation; preserve native PNG alpha and normal-flow height. Bottom visible feet aligned to container bottom."
+      }
+    },
+    {
+      "name": "paopao-v2.png",
+      "generated": "exec-d3e1fdfe-86f8-44a4-8801-d01c1678be20.png",
+      "role": "rejected-candidate",
+      "type": "robot",
+      "rejection_reason": "Requested18percent smaller TV head, but output made head about31percent of full character height and lengthened neck; historical head is about42percent and v1 about41percent, so v1 is closer.",
+      "file": "legacy/map/npc/restored/paopao-v2.png",
+      "size": [
+        1007,
+        1561
+      ],
+      "alpha_bbox": [
+        71,
+        3,
+        987,
+        1561
+      ],
+      "alpha_bbox_threshold16": [
+        74,
+        200,
+        927,
+        1460
+      ],
+      "alpha_zero_pixels": 1018732,
+      "alpha_partial_pixels": 551010,
+      "sha256": "ea7548fb4cc0a01ef24cc4c2f67668471366380b56ca9b91027f1b220605731a"
+    }
+  ],
+  "reference_positions": {
+    "coordinate_note": "Historical JPEG screenshot pixels (x,y) below; stage estimates scale whole screenshot to1024x630. Exact current map image margin/flow must be checked by root in browser.",
+    "tower_reference_size": [
+      915,
+      545
+    ],
+    "tree_source_crops": [
+      [
+        213,
+        199,
+        293,
+        300
+      ],
+      [
+        163,
+        318,
+        246,
+        421
+      ],
+      [
+        366,
+        358,
+        445,
+        455
+      ],
+      [
+        662,
+        351,
+        746,
+        454
+      ]
+    ],
+    "tree_foot_centers_source_estimate": [
+      [
+        253,
+        285
+      ],
+      [
+        201,
+        400
+      ],
+      [
+        409,
+        438
+      ],
+      [
+        704,
+        439
+      ]
+    ],
+    "tree_foot_centers_stage_estimate": [
+      [
+        283.17,
+        329.45
+      ],
+      [
+        224.94,
+        462.39
+      ],
+      [
+        457.72,
+        506.31
+      ],
+      [
+        787.88,
+        507.47
+      ]
+    ],
+    "tree_target_visible_size_stage_estimate": [
+      60,
+      90
+    ],
+    "tree_level_observation": "Historical four labels are Lv2/Lv4/Lv6/Lv8, not fixed Lv1. Do not infer hard-coded levels for restored NPCs.",
+    "tree_existing_node_foot_estimate": [
+      [
+        278.5,
+        340.45
+      ],
+      [
+        223.5,
+        475.45
+      ],
+      [
+        453.5,
+        520.45
+      ],
+      [
+        783.5,
+        510.45
+      ]
+    ],
+    "tree_circle_suggestion": {
+      "size_px": [
+        64,
+        16
+      ],
+      "center_y_offset_from_foot_px": 4,
+      "note": "Independent runtime decoration, not burned into PNG."
+    },
+    "garage_reference_size": [
+      918,
+      547
+    ],
+    "paopao_source_crop": [
+      118,
+      376,
+      189,
+      486
+    ],
+    "paopao_foot_source_estimate": [
+      155,
+      472
+    ],
+    "paopao_stage_geometric_estimate": [
+      172.9,
+      543.73
+    ],
+    "paopao_stage_placement_suggestion": [
+      174,
+      538
+    ],
+    "paopao_target_visible_size_stage_estimate": [
+      64,
+      104
+    ],
+    "paopao_placement_note": "On service pad left of charging machine; slightly raise feet to leave name above toolbar. Do not overlap charger hotspot. Original dynamic ring/name handled separately."
+  },
+  "remaining_limitations": [
+    "Reconstructed contours/colors, not original bitmap pixels.",
+    "Static sprites; original animation missing.",
+    "Robot tiny reference leaves uncertainty in exact chest/claw details.",
+    "Generated PNG transparent padding retained; use CSS compensation rather than unapproved bitmap processing."
+  ]
+}

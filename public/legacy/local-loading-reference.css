@@ -1,0 +1,5 @@
+/* Preserve the recording's landscape; a feathered window reveals restored
+   artwork behind the recorded notice, loading controls and mouse. */
+.box-loading .box-loading-stage::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:var(--loading-reference,none);background-repeat:no-repeat;background-size:1204.267px 905.625px;background-position:-90.133px -177.188px;mask-image:url('UI/loading/reference-mask.svg');mask-size:1024px 630px;mask-repeat:no-repeat}
+.box-loading .box-loading-progress,.box-loading .box-loading-status,.box-loading .box-loading-error{z-index:2}
+.box-loading .box-loading-mouse{width:65px;height:28px;background-size:95.124px 46.418px;background-position:-15.283px -9.639px}

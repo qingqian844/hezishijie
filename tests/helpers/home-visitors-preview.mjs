@@ -1,0 +1,20 @@
+// Browser QA only: isolated disposable SQLite and a distinct loopback host.
+// No real account, saved password, shared server cookie, or live database.
+import {createServer} from 'node:http';
+import {readFileSync,mkdirSync,mkdtempSync,rmSync,createReadStream} from 'node:fs';
+import {resolve,join,extname,sep} from 'node:path';
+import {createStore} from '../../server/store.mjs';
+import {createApi} from '../../server/api.mjs';
+const project=resolve(import.meta.dirname,'../..'),publicDir=resolve(project,'public'),root=resolve(project,'work/test-databases');mkdirSync(root,{recursive:true});
+const directory=mkdtempSync(join(root,'visitors-browser-'));let serial=7850000,time=Date.UTC(2026,9,7,3);
+const store=createStore({filename:join(directory,'world.sqlite'),now:()=>time,accountNumber:()=>String(++serial)});
+const owner=store.createUser({name:'测试房主',passwordHash:'scrypt$browser-fixture-not-login'}).account,empty=store.createUser({name:'空白房主',passwordHash:'scrypt$browser-fixture-not-login'}).account;
+for(let i=0;i<8;i++){const a=store.createUser({name:'来访盒子'+String.fromCharCode(65+i),passwordHash:'scrypt$browser-fixture-not-login'}).account,r=store.requestFriend(a,owner);store.respondFriend(owner,r.request.id,'accept');for(let n=0;n<2;n++){store.recordHomeVisit(a,owner,'home');time+=60000;}}
+const sessions={owner:store.createSession(owner),empty:store.createSession(empty)},api=createApi({store,now:()=>time,rateLimits:false});
+const game=readFileSync(join(publicDir,'legacy/game.html'),'utf8'),nativeAvatar=game.match(/<div class="sprite wear" id="bpAvatar">[\s\S]*?<\/svg>/)?.[0]+'</div></div>';
+const page=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><base href="/legacy/"><title>访客板隔离验收</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/wear.css"><link rel="stylesheet" href="local-avatar-geometry.css"><link rel="stylesheet" href="local-home-visitors.css"><style>body{margin:0;background:#303e37;display:block}#mapContainer{position:relative;width:960px;height:570px;margin:20px auto;background:#b8ce96}.qa-nav{width:960px;margin:12px auto;color:white;font:14px Arial}.qa-nav a{color:white;margin-right:24px}#qaAvatar{display:none}</style><div class="qa-nav">隔离测试账号的真实访问记录　<a href="/">有访客</a><a href="/empty">无访客</a></div><div id="mapContainer"></div><div id="qaAvatar">${nativeAvatar}</div><script src="local-api.js"></script><script src="local-home-visitors.js"></script><script>(async()=>{await BoxAPI.refresh();window.BoxScenes={current:'home'};window.BoxSocial={get owner(){return BoxAPI.getProfile();},openCard(account){document.querySelector('.qa-nav').textContent='打开真实访客名片：'+account}};window.BoxGame={stop(){}};BoxHomeVisitors.mountEntry({container:document.querySelector('#mapContainer')});BoxHomeVisitors.open();})();</script></html>`;
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.gif':'image/gif'};
+const server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://local').pathname;if(path==='/'||path==='/empty'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Set-Cookie':'box_session='+sessions[path==='/empty'?'empty':'owner'].token+'; HttpOnly; SameSite=Lax; Path=/'});res.end(page);return;}if(await api(req,res))return;const file=resolve(publicDir,'.'+path);if(!file.startsWith(publicDir+sep)){res.writeHead(403);res.end();return;}res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'});const stream=createReadStream(file);stream.on('error',()=>res.destroy());stream.pipe(res);}catch{res.writeHead(500);res.end();}});
+server.listen(18779,'127.0.0.2',()=>console.log('Visitor browser QA: http://127.0.0.2:18779/'));
+function cleanup(){server.close(()=>{store.close();const target=resolve(directory);if(target.startsWith(root+sep))rmSync(target,{recursive:true,force:true});process.exit(0);});}
+process.once('SIGINT',cleanup);process.once('SIGTERM',cleanup);

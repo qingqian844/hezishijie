@@ -1,0 +1,34 @@
+{
+  "scope": "Green knowledge blackboard, source-led ImageGen reconstruction. Practice only; no wallet or original reward cadence.",
+  "referenceFrames": [
+    "outputs/youku-reference/full/2763-z02.jpg",
+    "outputs/youku-reference/full/1842-r13.jpg",
+    "outputs/youku-reference/full/1864-r18.jpg"
+  ],
+  "board": {
+    "file": "board-v1.png",
+    "sha256": "93c1743ead2f9f3bda4d94dae7105393cb7516fcfda1e2a0e7e699f0f1ce1727",
+    "size": [
+      1374,
+      1145
+    ],
+    "mode": "RGBA",
+    "alphaRange": [
+      0,
+      255
+    ],
+    "method": "builtin ImageGen; opaque green board face, transparent outside; copied without raster editing",
+    "prompt": "Reconstruct exact source centered green quiz blackboard with white frame, orange desk, blue graduation cap, note sheet, blank clock and colored score cards. Remove all static text/numbers. Preserve source geometry. Follow-up: opaque full green board face; transparent exterior only; tighten padding."
+  },
+  "nativeNotice": {
+    "file": "notice-native.svg",
+    "sha256": "29920fbf018721a928114f67a9c265a926617798ad3b0f96ef657db5083efaeb",
+    "originalSwf": "Downloads/盒子世界/盒子世界/gui.swf",
+    "sourceSwfSha256": "1fc7f46a7bc85a0934879bbe344923a0ec340c2703ddd75015d99a2d0c9e5a0a",
+    "symbol": "DefineSprite_2203_gui_fla.mc__105",
+    "frame": 4,
+    "method": "JPEXS26.3.0 native SVG export copied unchanged",
+    "chain": "GuiViewManager.getMsgGUI() -> gui_mc.msgBox_con (2204) -> msgBox_mc (2203), NoticeModule TYPE_知识大富翁=4"
+  },
+  "missingModule": "config.xml:14 app_005 -> knowLedgeMain_wolf.swf (not present in user source/144-item public collection)"
+}

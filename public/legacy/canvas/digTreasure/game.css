@@ -1,0 +1,154 @@
+*{
+    padding: 0;
+    margin: 0;
+}
+#start{
+    position: relative;
+    float: right;
+    right: 5px;
+    top: 375px;
+    background-image: url('../../assets/public/svg/comeOn.svg');
+    background-size: cover;
+    background-repeat: no-repeat;
+    width: 104px;
+    height: 37px;
+}
+#start:hover{
+    /* background-image: url('../../assets/public/start_active.png'); */
+    background-image: url('../../assets/public/svg/comeOn_active.svg');
+}
+#cover{
+    position: absolute;
+    z-index: 4;
+    background: rgba(0, 0, 0,.5);
+    height: 630px;
+    width: 1024px;
+    overflow:hidden;
+}
+#startPanel{
+    position: relative;
+    z-index: 3;
+    background: url(./UI/cover.jpg);
+    background-size: cover;
+    border: 8px solid white;
+    border-radius: 20px;
+    height: 420px;
+    width: 600px;
+    margin: auto;
+    margin-top: 100px;
+}
+#container{
+    background: url(./UI/interface.jpg);
+    height: 630px;
+    width: 1024px;
+    overflow:hidden;
+}
+#snowArea{
+    position: relative;
+    top: 0px;
+    left: 180px;
+    height: 400px;
+    width: 558px;
+    z-index: 1;
+}
+#score{
+    position: relative;
+    top: 8px;
+    left: 80px;
+    height: 60px;
+}
+#nowScore{
+    position: relative;
+    top: 14px;
+}
+#bestScore span,#nowScore span{
+    position: absolute;
+    text-align: center;
+    left: 70px;
+    width: 50px;
+}
+#time{
+    position: relative;
+    left: 60px;
+    top: 200px;
+}
+#item{
+    position: absolute;
+    top: 605px;
+    left: 770px;
+}
+#item span{
+    color: red;
+    margin-right: 40px;
+}
+#item span:last-child{
+    margin-right: 0px !important;
+}
+#eye{
+    position:absolute;
+    left: 895px;
+    top: 262px;
+    width: 129px;
+    height: 99px;
+    background: none;
+}
+#player{
+    position: absolute;
+    z-index: 2;
+    transition: all 1s;
+    background-image: url(./UI/player.png);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position:center;
+    top: 470px;
+    left: 790px;
+    width: 80px;
+    height: 47px;
+}
+.box{
+    float: left;
+    margin-right: 5px;
+    height: 45px;
+    width: 45px;
+    border:6px solid transparent;
+    transition: border .5s;
+    /* border:6px solid black; */
+}
+.box .target{
+    color: red;
+    font-size: 30px;
+    text-align: center;
+    visibility: hidden;
+    position: relative;
+    top: -45px;
+}
+.treasure{
+    margin:auto;
+    height: 45px;
+    width: 45px;
+    background-position:bottom;
+    background-size: contain;
+    background-repeat: no-repeat;
+}
+.t1{/* 0 */
+    background-image: url('./item/cherry.png');
+}
+.t2{/* 1 */
+    background-image: url('./item/donut.png');
+}
+.t3{/* 2 */
+    background-image: url('./item/hazel.png');
+}
+.t4{/* 3 */
+    background-image: url('./item/kiwi.png');
+}
+.bomb{/* 4 */
+    background-image: url('./item/bomb.png');
+}
+.hourglass{
+    transform: scale(.54);
+    transform-origin: left;
+    left: 17px;
+    position: absolute;
+    top: 216px;
+}

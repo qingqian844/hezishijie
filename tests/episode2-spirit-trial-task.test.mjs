@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtempSync,rmSync,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,dirname,resolve} from 'node:path';
+import {createStore} from '../server/store.mjs';
+import {MISSIONS,CITIZEN_LEVEL_XP,citizenState} from '../server/mission-catalog.mjs';
+import {SPIRIT_RULES as R} from '../server/spirit-catalog.mjs';
+
+const reject=(fn,code)=>assert.throws(fn,error=>error.code===code);
+function fixture(t){
+  const directory=mkdtempSync(join(tmpdir(),'box-spirit-trial-task-')),filename=join(directory,'world.sqlite');let time=2000000000000,store=createStore({filename,now:()=>time});
+  const db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON;PRAGMA busy_timeout=5000');
+  t.after(()=>{db.close();store.close();assert.equal(dirname(resolve(directory)),resolve(tmpdir()));assert.ok(directory.startsWith(join(tmpdir(),'box-spirit-trial-task-')));rmSync(directory,{recursive:true,force:true});assert.equal(existsSync(directory),false);});
+  const sql=(statement,...args)=>db.prepare(statement).get(...args),run=(statement,...args)=>db.prepare(statement).run(...args);
+  const profile=account=>store.getProfile(account);
+  function user(){return store.createUser({name:'隔离试炼盒子',passwordHash:'scrypt$isolated-unused-test-hash'}).account;}
+  // Only LV9 and already-claimed prerequisite missions are seeded, in this new
+  // temporary DB. Actual 1014 accept/dialogues, hatch and every turn use stores.
+  function prepare(account){
+    const p=profile(account);p.server=1;p.scene='spiritRoom';p.visitOwner='';p.coins=3000;p.citizen=citizenState({xp:CITIZEN_LEVEL_XP[8]});run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),account);
+    const data={version:1,activeId:null,step:0,dialogueIndex:0,points:{},claimed:MISSIONS.slice(0,MISSIONS.findIndex(m=>m.id==='1014')).map(m=>m.id),acceptedAt:null,readyAt:null,tutorial:{moved:false,changedScene:false,acknowledged:false}};
+    run('INSERT INTO mission_progress VALUES(?,?,?)',account,JSON.stringify(data),time);
+  }
+  const active=account=>store.getMissions(account).missions.active;
+  const talk=(account,index)=>store.missionAction(account,{action:'dialogue',missionId:'1014',step:1,dialogueIndex:index});
+  function accept(account){store.missionAction(account,{action:'accept',missionId:'1014'});}
+  function ready(account){accept(account);talk(account,0);talk(account,1);assert.equal(active(account).step,2);}
+  function hatch(account,id='numbMonkey'){const egg=store.chooseStarterEgg(account,id).egg;time+=R.hatchMs;return store.spiritAction(account,{action:'hatch',eggId:egg.eggId}).hatched;}
+  const action=(account,body)=>store.spiritAction(account,body);
+  function rest(account,instanceId){const row=profile(account).inventory.spirits.find(row=>row.instanceId===instanceId);if(row.hp<row.stats.maxHp||row.mp<row.stats.maxMp)return action(account,{action:'rest',instanceId});}
+  const start=(account,instanceId,mode='trial')=>action(account,{action:'startFight',instanceId,mode}).fight;
+  const turn=(account,f,move=f.player.mp>=12?'element':'attack')=>action(account,{action:'fightTurn',fightId:f.fightId,expectedTurn:f.turn,move});
+  function finish(account,f,move){let result;for(let safety=0;f.status==='active'&&safety<60;safety++){result=turn(account,f,move);f=result.spirits.fight;}assert.notEqual(f.status,'active');return result;}
+  const snapshot=()=>JSON.stringify(['users','spirit_state','spirit_trial_starts','spirit_trial_results','mission_progress','mission_receipts'].map(table=>db.prepare('SELECT '+(table==='users'?'account,profile,created_at,updated_at':'*')+' FROM '+table+' ORDER BY rowid').all()));
+  const count=table=>sql('SELECT COUNT(*) n FROM '+table).n;
+  const proof=f=>({fightId:f.fightId,instanceId:f.instanceId,receiptId:f.trialCompletion.receiptId});
+  return {db,sql,run,user,prepare,ready,accept,talk,hatch,profile,active,action,rest,start,turn,finish,snapshot,count,proof,advance(ms){time+=ms;},get store(){return store;},reopen(){store.close();store=createStore({filename,now:()=>time});}};
+}
+
+test('1014 two ordered elder dialogues and a real owned trial win advance only step two, retaining existing 5 coins/15 XP',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);const row=x.hatch(a);x.accept(a);reject(()=>x.talk(a,1),'MISSION_STEP');x.talk(a,0);assert.equal(x.active(a).step,1);x.talk(a,1);
+  const before=x.profile(a),f=x.start(a,row.instanceId);x.store.savePosition(a,{scene:'spiritRoom',visitOwner:a});const result=x.finish(a,f),battle=result.spirits.fight,c=battle.trialCompletion;
+  assert.equal(battle.status,'won');assert.ok(battle.turn>0);assert.equal(battle.enemy.hp,0);assert.ok(battle.player.hp>0);assert.equal(c.taskEligible,true);assert.equal(c.rulesVersion,'local-spirit-trial-result-v1');assert.equal(c.receiptId,'spirit-trial:'+f.fightId);
+  assert.deepEqual(battle.reward,{coins:5,xp:15,levels:0,limited:false});assert.equal(result.profile.coins,before.coins+5);assert.equal(result.profile.inventory.spirits[0].xp,15);assert.deepEqual(result.profile.citizen,before.citizen);assert.deepEqual(result.profile.inventory.items,before.inventory.items);assert.equal(x.active(a).step,3);assert.equal(x.active(a).status,'active');
+  assert.equal(x.count('spirit_trial_starts'),1);assert.equal(x.count('spirit_trial_results'),1);assert.deepEqual({...x.sql('SELECT event_id,kind FROM mission_receipts WHERE account=?',a)},{event_id:c.receiptId,kind:'spiritTrial'});reject(()=>x.store.missionAction(a,{action:'claim',missionId:'1014'}),'MISSION_INCOMPLETE');
+});
+
+test('tutorial win and natural trial loss create no trial completion or task progress',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);x.ready(a);const row=x.hatch(a),tutorial=x.finish(a,x.start(a,row.instanceId,'tutorial'));
+  assert.equal(tutorial.spirits.fight.status,'won');assert.deepEqual(tutorial.spirits.fight.reward,{coins:0,xp:20,levels:0,limited:false});assert.equal(tutorial.spirits.fight.trialCompletion,undefined);assert.equal(x.count('spirit_trial_results'),0);assert.equal(x.active(a).step,2);
+  // An injured starting HP is an explicit fixture precondition, never a client
+  // supplied outcome. The unchanged enemy computes the actual losing turn.
+  const injured=x.profile(a);injured.inventory.spirits[0].hp=1;x.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(injured),a);const lost=x.finish(a,x.start(a,row.instanceId),'attack');assert.equal(lost.spirits.fight.status,'lost');assert.equal(lost.spirits.fight.player.hp,0);assert.equal(lost.spirits.fight.reward,null);assert.equal(lost.spirits.fight.trialCompletion,undefined);assert.equal(x.profile(a).inventory.spirits[0].xp,20);assert.equal(x.active(a).step,2);assert.equal(x.count('mission_receipts'),0);assert.equal(x.count('spirit_trial_results'),0);
+});
+
+test('abandon and server-time expiry cannot generate reward, completion or a task point',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);x.ready(a);const row=x.hatch(a),coins=x.profile(a).coins,f=x.start(a,row.instanceId);x.turn(a,f);x.action(a,{action:'abandonFight',fightId:f.fightId});
+  assert.equal(x.profile(a).coins,coins);assert.equal(x.profile(a).inventory.spirits[0].xp,0);assert.equal(x.active(a).step,2);assert.equal(x.count('spirit_trial_results'),0);
+  x.action(a,{action:'rest',instanceId:row.instanceId});const second=x.start(a,row.instanceId);x.advance(R.fightExpiryMs);assert.equal(x.store.getSpirits(a).spirits.fight.status,'abandoned');const expired=x.snapshot();reject(()=>x.turn(a,second),'FIGHT_FINISHED');assert.equal(x.snapshot(),expired);assert.equal(x.count('mission_receipts'),0);assert.equal(x.count('spirit_trial_results'),0);
+});
+
+test('forged successes, results, foreign accounts and another owned instance cannot substitute for a same-database win',t=>{
+  const x=fixture(t),a=x.user(),b=x.user();x.prepare(a);x.prepare(b);x.ready(a);x.ready(b);const own=x.hatch(a),foreign=x.hatch(b),otherEgg=x.action(a,{action:'buyEgg',id:'dropBaby'}).egg;x.advance(R.hatchMs);const other=x.action(a,{action:'hatch',eggId:otherEgg.eggId}).hatched;
+  const foreignWin=x.finish(b,x.start(b,foreign.instanceId)).spirits.fight,stable=x.snapshot();
+  reject(()=>x.start(a,foreign.instanceId),'SPIRIT_NOT_OWNED');reject(()=>x.turn(a,foreignWin),'FIGHT_NOT_FOUND');
+  for(const action of ['trial','treasure'])reject(()=>x.store.recordTrustedAction(a,'spiritAction',{action,instanceId:own.instanceId,receiptId:'invented-success',success:true}),'MISSION_EVIDENCE');
+  for(const proof of [{fightId:'invented-fight',instanceId:own.instanceId,receiptId:'invented-win'},x.proof(foreignWin),{...x.proof(foreignWin),instanceId:other.instanceId}])reject(()=>x.store.recordTrustedAction(a,'spiritTrial',proof),'MISSION_EVIDENCE');
+  reject(()=>x.action(a,{action:'startFight',instanceId:own.instanceId,mode:'trial',result:'won'}),'SPIRIT_FIELDS');assert.equal(x.snapshot(),stable);assert.equal(x.active(a).step,2);
+  const ownWin=x.finish(a,x.start(a,own.instanceId)).spirits.fight,after=x.snapshot();reject(()=>x.store.recordTrustedAction(a,'spiritTrial',{...x.proof(ownWin),instanceId:other.instanceId}),'MISSION_EVIDENCE');assert.equal(x.snapshot(),after);
+});
+
+test('unread dialogue, victory before acceptance, and leaving the required room cannot later backfill the task',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);const row=x.hatch(a),early=x.finish(a,x.start(a,row.instanceId)).spirits.fight;assert.equal(early.trialCompletion.taskEligible,false);x.accept(a);x.talk(a,0);x.action(a,{action:'rest',instanceId:row.instanceId});const unread=x.finish(a,x.start(a,row.instanceId)).spirits.fight;assert.equal(unread.trialCompletion.taskEligible,false);assert.equal(x.active(a).step,1);x.talk(a,1);
+  let stable=x.snapshot();for(const f of [early,unread]){reject(()=>x.store.recordTrustedAction(a,'spiritTrial',x.proof(f)),'MISSION_EVIDENCE');assert.equal(x.snapshot(),stable);}assert.equal(x.active(a).step,2);
+  x.action(a,{action:'rest',instanceId:row.instanceId});const f=x.start(a,row.instanceId);x.store.savePosition(a,{scene:'coffee2'});const outside=x.finish(a,f).spirits.fight;assert.equal(outside.status,'won');assert.equal(outside.reward.coins,5);assert.equal(outside.trialCompletion.taskEligible,false);assert.equal(x.active(a).step,2);x.store.savePosition(a,{scene:'spiritRoom'});stable=x.snapshot();x.store.getSpirits(a);x.store.getMissions(a);reject(()=>x.store.recordTrustedAction(a,'spiritTrial',x.proof(outside)),'MISSION_EVIDENCE');assert.equal(x.snapshot(),stable);assert.equal(x.count('mission_receipts'),0);
+  x.rest(a,row.instanceId);assert.equal(x.finish(a,x.start(a,row.instanceId)).spirits.fight.trialCompletion.taskEligible,true);assert.equal(x.active(a).step,3);
+});
+
+test('a consumed real completion, finished-turn retry and reads persist through restart without repeated currency, XP or task receipts',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);x.ready(a);const row=x.hatch(a),f=x.finish(a,x.start(a,row.instanceId)).spirits.fight,committed=x.snapshot();
+  assert.equal(x.store.recordTrustedAction(a,'spiritTrial',x.proof(f)).changed,false);reject(()=>x.turn(a,f),'FIGHT_FINISHED');x.store.getSpirits(a);x.store.getMissions(a);assert.equal(x.snapshot(),committed);x.reopen();assert.deepEqual(x.store.getSpirits(a).spirits.fight.trialCompletion,f.trialCompletion);assert.equal(x.active(a).step,3);assert.equal(x.store.recordTrustedAction(a,'spiritTrial',x.proof(f)).changed,false);assert.equal(x.snapshot(),committed);
+});
+
+test('legacy in-progress and historical won fights keep existing rewards/state without lazy completion backfill',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);x.ready(a);const row=x.hatch(a),f=x.start(a,row.instanceId),data=JSON.parse(x.sql('SELECT data FROM spirit_state WHERE account=?',a).data);delete data.fight.trialOrigin;x.run('UPDATE spirit_state SET data=? WHERE account=?',JSON.stringify(data),a);x.run('DELETE FROM spirit_trial_starts WHERE fight_id=?',f.fightId);x.reopen();
+  const old=x.finish(a,data.fight).spirits.fight;assert.equal(old.status,'won');assert.equal(old.reward.coins,5);assert.equal(old.reward.xp,15);assert.equal(old.trialCompletion,undefined);assert.equal(x.active(a).step,2);assert.equal(x.count('spirit_trial_results'),0);const stable=x.snapshot();x.reopen();x.store.getSpirits(a);x.store.getMissions(a);assert.equal(x.snapshot(),stable);
+});
+
+test('daily trial economic limit still allows a real win receipt without extra coins or XP',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);x.ready(a);const row=x.hatch(a);x.store.getSpirits(a);const data=JSON.parse(x.sql('SELECT data FROM spirit_state WHERE account=?',a).data);data.trialRewards={day:Math.floor(2000000005000/86400000),count:R.maxDailyTrialRewards};x.run('INSERT INTO spirit_state VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data',a,JSON.stringify(data),2000000005000);const before=x.profile(a),result=x.finish(a,x.start(a,row.instanceId));assert.deepEqual(result.spirits.fight.reward,{coins:0,xp:0,levels:0,limited:true});assert.equal(result.profile.coins,before.coins);assert.equal(result.profile.inventory.spirits[0].xp,0);assert.equal(x.active(a).step,3);assert.equal(x.count('spirit_trial_results'),1);
+});
+
+test('result insert, mission hook and profile persistence failures roll back the natural final turn and permit an ordinary retry',async t=>{
+  for(const failure of ['result','hook','profile'])await t.test(failure,sub=>{
+    const x=fixture(sub),a=x.user();x.prepare(a);x.ready(a);const row=x.hatch(a);let f=x.start(a,row.instanceId);
+    // Approach victory using real prior turns. The next elemental hit has at
+    // least 25 damage under existing level-one fire stats, for every random roll.
+    while(f.enemy.hp>28)f=x.turn(a,f).spirits.fight;if(f.enemy.hp>25)f=x.turn(a,f,'attack').spirits.fight;assert.equal(f.status,'active');assert.ok(f.enemy.hp<=25);
+    const trigger=failure==='result'?'BEFORE INSERT ON spirit_trial_results':failure==='hook'?"BEFORE INSERT ON mission_receipts WHEN NEW.kind='spiritTrial'":"BEFORE UPDATE ON users WHEN EXISTS(SELECT 1 FROM spirit_trial_results)";
+    x.db.exec("CREATE TRIGGER injected_trial_failure "+trigger+" BEGIN SELECT RAISE(ABORT,'injected trial failure'); END");const stable=x.snapshot();assert.throws(()=>x.turn(a,f),/injected trial failure/);assert.equal(x.snapshot(),stable);assert.equal(x.count('spirit_trial_results'),0);assert.equal(x.active(a).step,2);x.db.exec('DROP TRIGGER injected_trial_failure');const result=x.turn(a,f);assert.equal(result.spirits.fight.status,'won');assert.equal(x.active(a).step,3);assert.equal(x.count('spirit_trial_results'),1);assert.equal(x.count('mission_receipts'),1);
+  });
+});

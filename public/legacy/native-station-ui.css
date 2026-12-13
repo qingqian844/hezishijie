@@ -1,0 +1,60 @@
+/* Original login.swf controls, adapted from its 910x560 stage to 1024x630.
+   Artwork stays separate from the authenticated DOM station data. */
+#serverContainer #prePage,
+#serverContainer #nextPage {
+  width: 114.215px;
+  height: 159.694px;
+  /* FFDec's arrow SVG omits the Flash text field; keep the live DOM label. */
+  color: #07343a;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 76px;
+  text-align: center;
+  white-space: nowrap;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+#serverContainer #prePage {
+  left: 7.145px;
+  top: 438.019px;
+  background-image: url('UI/native-station/previous-up.svg');
+}
+#serverContainer #nextPage {
+  left: 901.233px;
+  right: auto;
+  top: 439.819px;
+  background-image: url('UI/native-station/next-up.svg');
+}
+#serverContainer #prePage:hover,
+#serverContainer #prePage:focus-visible {
+  background-image: url('UI/native-station/previous-over.svg');
+}
+#serverContainer #nextPage:hover,
+#serverContainer #nextPage:focus-visible {
+  background-image: url('UI/native-station/next-over.svg');
+}
+#serverContainer #prePage:active {
+  background-image: url('UI/native-station/previous-down.svg');
+}
+#serverContainer #nextPage:active {
+  background-image: url('UI/native-station/next-down.svg');
+}
+#serverContainer #submitBtn {
+  position: absolute;
+  left: 15.366px;
+  top: 46.243px;
+  width: 118.286px;
+  height: 35.39px;
+  background-image: url('UI/native-station/quick-enter-up.svg');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+#serverContainer #submitBtn:hover,
+#serverContainer #submitBtn:focus-visible {
+  background-image: url('UI/native-station/quick-enter-over.svg');
+}
+#serverContainer #submitBtn:active {
+  background-image: url('UI/native-station/quick-enter-down.svg');
+}

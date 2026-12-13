@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><script src="/legacy/local-api.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一人画大家猜</title>
+<link rel="stylesheet" href="drawguess.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div id="stage">
+  <!-- Collection original128: keep the interactive canvas separate from the native easel. -->
+  <div id="plate" aria-hidden="true">
+    <div id="boardFrame"></div>
+    <img id="boardClamp" src="assets/collection-native/easel-clamp.png" alt="" draggable="false">
+    <div id="paintTray"></div>
+    <div id="guessTray"></div>
+    <div id="chatFrame"></div>
+  </div>
+
+  <!-- Close control uses the existing original common UI icon. -->
+  <button id="closeBtn" title="关闭"></button>
+
+  <!-- 左上绿色横幅：谁在画 / 题目提示 -->
+  <div id="ribbon"><span id="ribbonText">连线上…</span></div>
+
+  <!-- 画板：透明 canvas 正好盖在底图的白板上 -->
+  <canvas id="board" width="956" height="712"></canvas>
+
+  <!-- 倒计时 -->
+  <div id="timer"><img src="assets/stopwatch.png" alt=""><b id="sec">--</b><i>秒</i></div>
+
+  <!-- Paint and eraser remain independent interactive sprites. -->
+  <button class="tool" data-pen="#33291A" data-key="blob_black" aria-label="黑色画笔" title="黑色画笔" style="left:154px;top:415px;width:38px;height:35px"></button>
+  <button class="tool" data-pen="#C0331F" data-key="blob_red" aria-label="红色画笔" title="红色画笔" style="left:200px;top:415px;width:38px;height:35px"></button>
+  <button class="tool" data-pen="#5A8F1E" data-key="blob_green" aria-label="绿色画笔" title="绿色画笔" style="left:246px;top:415px;width:38px;height:35px"></button>
+  <button class="tool" data-pen="#4A3A9B" data-key="blob_purple" aria-label="紫色画笔" title="紫色画笔" style="left:292px;top:415px;width:38px;height:35px"></button>
+  <button class="tool eraser" data-key="eraser" aria-label="橡皮" title="橡皮" style="left:348px;top:408px;width:52px;height:47px"></button>
+  <button id="clearBtn" class="pillLabel" style="left:424px;top:400px;width:90px;height:41px">清除</button>
+
+  <!-- 猜词输入 + 发送 -->
+  <input id="guess" type="text" maxlength="30" placeholder="想到答案就喊出来！" autocomplete="off">
+  <button id="sendBtn" class="pillLabel" style="left:392px;top:475px;width:90px;height:43px">发送</button>
+  <div id="faces"></div>
+
+  <!-- 右侧：玩家列表 / 邀请 / 聊天 -->
+  <div id="players"></div>
+  <button id="invite">邀请更多人</button>
+  <button id="inviteAi" title="叫一个本地小盒子进屋陪画" hidden>邀请本地陪玩</button>
+  <div id="chat"></div>
+
+  <!-- 房间条：白板和小盒子列表之间那条空档，显示房号/人数，房主在这里锁门 -->
+  <div id="roomBar" class="hide">
+    <div class="num">房号 <b id="roomNum">----</b></div>
+    <div class="occ" id="roomOcc">0/6 人</div>
+    <button id="lockBtn" class="rb">锁门</button>
+    <button id="roundHelp" class="rb" title="本地练习：画完可交卷，猜不出可揭底" hidden>本地练习</button><button id="leaveBtn" class="rb">退出</button>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- 大厅：房间列表 + 搜房号进入 + 自己建一间（皮换成原版粉色弹窗 + 手绘框按钮） -->
+  <div id="lobbyPanel">
+    <div id="lobbyDim"></div>
+    <div id="lobbyShadow"></div>
+    <div id="lobbyCard">
+      <div id="lobbyHead">一人画大家猜 · 房间大厅</div>
+      <div id="lobbyRow">
+        <input id="roomSearch" type="text" inputmode="numeric" maxlength="4" placeholder="输四位房号" autocomplete="off">
+        <button id="joinNum" class="lb">进去</button>
+        <button id="createRoom" class="lb big">自己建一间</button>
+        <label id="lockNew"><input type="checkbox" id="createLocked"><span>建好就锁门</span></label>
+        <button id="refreshRooms" class="lb">刷新</button>
+      </div>
+      <div id="roomList"></div>
+      <div id="lobbyTip"><span id="modeTip">联网房间 · 盒友可从列表或按四位房号进入</span><button id="roomMode" type="button">切换 AI 练习</button></div>
+      <button id="lobbyClose" class="hzBtn">先不玩了</button>
+    </div>
+  </div>
+
+  <!-- 私题弹窗：只有画的小盒子会看到，公屏只播 ＿＿ -->
+  <div id="wordModal">
+    <div id="wordDim"></div>
+    <div id="wordCard">
+      <div id="wordHead">这一轮你来画</div>
+      <div id="wordBody">
+        <svg id="wordBrush" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M39 5c3 0 5 2 5 5 0 2-1 3-3 5l-9 9-7-7 9-9c2-2 3-3 5-3z" fill="#C8862B" stroke="#7A4A12" stroke-width="2"/>
+          <path d="M25 17l7 7-13 9c-3 2-7 2-9 0l-3-3c-2-2-2-6 0-9z" fill="#EDE3CE" stroke="#7A4A12" stroke-width="2"/>
+          <path d="M10 30l8 8-6 6c-2 2-8-4-6-6z" fill="#33291A" stroke="#7A4A12" stroke-width="2"/>
+        </svg>
+        <div id="wordText">？</div>
+      </div>
+      <div id="wordHint">提示：？</div>
+      <div id="wordTip">别让旁边的小盒子看见，猜出来就没意思了</div>
+      <button id="wordOk">记住了，开画</button>
+    </div>
+  </div>
+
+  <!-- 一局结算：名次、本局分、这局拿到的盒币 -->
+  <div id="overPanel">
+    <div id="overDim"></div>
+    <div id="overCard"></div>
+  </div>
+
+  <!-- 开局面板：沿用原版封面和「开始」按钮 -->
+  <div id="startPanel">
+    <div id="startDim"></div>
+    <img id="startCover" src="assets/cover.jpg" alt="一人画大家猜">
+    <button id="startBtn"><img src="/legacy/assets/public/svg/comeOn.svg" alt="开始"></button>
+  </div>
+</div>
+<!-- 帽包总表：编辑器扫 legacy/wear/custom 生成的那份，卡上要给每个人戴他大世界里那顶帽。
+     ?v 跟 legacy/game.html 里那条保持一致（新增帽之后卡上没换过来，就是这里没跟上）。 -->
+<script src="/legacy/canvas/mall/cap-packs.js"></script>
+<script src="/legacy/canvas/local-coin.js"></script>
+<script src="/legacy/local-audio.js"></script>
+<script src="../game-ai.js"></script>
+<script src="local-room.js"></script>
+<script src="online-room.js"></script>
+<script src="drawguess.js"></script>
+</body>
+</html>

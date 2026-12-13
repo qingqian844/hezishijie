@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><script src="/legacy/local-api.js"></script>
+	<meta charset="UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="./atm.css?v=atm1">
+</head>
+<body>
+	<div id="panel">
+		<!-- 下面全是透明点击区，坐标按原图 742x600 折成百分比。
+		     这版数值是 delete\atm_measure.py 从 panel.png 里逐颗量出来的（键盘画成透视：
+		     行距 48px、每行整体右移 ~15px），换面板图要重跑那个脚本，别照均匀网格手凑 -->
+		<div id="close" onclick="quit()" title="关闭"></div>
+		<div id="screen">
+			<div class="line"><b>现金</b><span id="cash">--</span></div>
+			<div class="line"><b>存款</b><span id="savings">--</span></div>
+			<div id="tip">正在读取余额…</div>
+		</div>
+		<div id="amount"></div>
+		<div class="key" data-k="1" style="left:31.671%;top:59.167%;width:9.030%;height:7.667%"></div>
+		<div class="key" data-k="2" style="left:41.375%;top:59.167%;width:9.030%;height:7.667%"></div>
+		<div class="key" data-k="3" style="left:50.809%;top:59.167%;width:9.164%;height:7.667%"></div>
+		<div class="key" data-k="max" style="left:60.377%;top:59.167%;width:9.030%;height:7.667%"></div>
+		<div class="key" data-k="4" style="left:33.962%;top:67.167%;width:9.030%;height:7.500%"></div>
+		<div class="key" data-k="5" style="left:43.531%;top:67.167%;width:9.030%;height:7.500%"></div>
+		<div class="key" data-k="6" style="left:52.965%;top:67.167%;width:9.164%;height:7.500%"></div>
+		<div class="key" data-k="del" style="left:61.995%;top:67.167%;width:9.030%;height:7.500%"></div>
+		<div class="key" data-k="7" style="left:35.849%;top:75.333%;width:9.164%;height:7.667%"></div>
+		<div class="key" data-k="8" style="left:45.418%;top:75.333%;width:9.030%;height:7.667%"></div>
+		<div class="key" data-k="9" style="left:54.852%;top:75.333%;width:8.895%;height:7.167%"></div>
+		<div class="key" data-k="clr" style="left:64.016%;top:75.333%;width:9.030%;height:7.500%"></div>
+		<div class="key" data-k="0" style="left:37.332%;top:83.167%;width:9.164%;height:7.500%"></div>
+		<div class="key" data-k="00" style="left:46.765%;top:83.167%;width:9.030%;height:7.500%"></div>
+		<div class="key" data-k="ok" style="left:59.704%;top:82.667%;width:14.825%;height:7.667%"></div>
+		<div class="key mode" data-k="in" style="left:10.377%;top:44%;width:12.803%;height:7.5%"></div>
+		<div class="key mode" data-k="out" style="left:9.838%;top:54.5%;width:13.612%;height:8%"></div>
+	</div>
+	<script src="./atm.js"></script>
+</body>
+</html>

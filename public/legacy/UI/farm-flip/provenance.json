@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "date": "2026-10-06",
+  "frames": [
+    "2241-u22.jpg",
+    "2244-u23.jpg",
+    "2248-u24.jpg",
+    "2258-u27.jpg"
+  ],
+  "sourceEntry": "outputs/original-flash-assets/source/play/xmls/scene/1032.xml:11; showCard_jjy.swf missing",
+  "sourceLayout": {
+    "stage": [
+      1024,
+      630
+    ],
+    "outerFrame": [
+      154,
+      38,
+      735,
+      516
+    ],
+    "nineCards": [
+      280,
+      190,
+      293,
+      287
+    ],
+    "rules": [
+      590,
+      140,
+      215,
+      337
+    ],
+    "closeCenter": [
+      833,
+      105
+    ]
+  },
+  "runtimeLayout": "Artwork generated with different transparent margins; entire board rendered at x70 y44 w860 h540. Live DOM nine-card grid is x293 y202 w273 h247. Root browser QA remains necessary; not an exact original-pixel claim.",
+  "reused": [
+    "/legacy/life/seed-jars.png existing local seed-jar atlas (icons do not identify recovered historical seed SKUs)",
+    "/legacy/life/timed-backpack-icon.png native reusable backpack icon"
+  ],
+  "economicBoundary": "Frontend does not choose prizes, spend resources or write inventory. Only verified server receipt is shown. The five equally likely prizes and calendar reset are server-local rules.",
+  "files": [
+    {
+      "path": "board-v1.png",
+      "sha256": "17d87ceb2bbd9c3d07b7ce99e1e914096210a5dba46628f0988c3bee9911c2b6",
+      "size": [
+        1600,
+        983
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "kind": "builtin-imagegen-source-led-reconstruction",
+      "reference": "outputs/youku-reference/full/2241-u22.jpg",
+      "generatedFile": "exec-18a265d7-87bd-4e30-a32a-f559eead06ef.png",
+      "generationIntent": "Textless wooden vine board and scarecrow, empty left grid tray, blank right rules, blank seven title tiles; source-led reconstruction.",
+      "originalPixels": false
+    },
+    {
+      "path": "card-v1.png",
+      "sha256": "53f1627ea5e9520947fdf28e4e3985422b0a4f79ab7a25f70dc09fd2a10a9a0b",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "kind": "builtin-imagegen-source-led-reconstruction",
+      "reference": "outputs/youku-reference/full/2241-u22.jpg",
+      "generatedFile": "exec-07200ba2-79ab-4bbe-bc82-e352191e7ed5.png",
+      "generationIntent": "One textless orange wood flip-card back with gold rim and transparent outer corners.",
+      "originalPixels": false
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>往期盒报</title>
+  <link rel="stylesheet" href="reader.css">
+  <script src="reader-config.js"></script>
+  <script src="../script/ruffle/ruffle.js" defer></script>
+  <script src="reader.js" defer></script>
+</head>
+<body>
+  <main id="readerStage" aria-label="原版盒报">
+    <div id="paper"></div>
+    <div id="readerStatus" role="status">加载原版盒报…</div>
+    <section id="readerError" role="alert" hidden>
+      <p id="readerErrorText">这期盒报暂时无法显示。</p>
+      <button id="readerRetry" type="button">重新载入</button>
+    </section>
+  </main>
+</body>
+</html>

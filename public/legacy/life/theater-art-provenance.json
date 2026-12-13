@@ -1,0 +1,425 @@
+{
+  "createdAt": "2026-10-06T05:29:45.642487+00:00",
+  "assets": [
+    {
+      "asset": "theater-roles.png",
+      "generatedOriginal": "generated-images/exec-bb77331a-b30d-4b6a-b8e1-6916432c2446.png",
+      "workspaceRaw": "art-source/theater/roles-raw.png",
+      "rawSha256": "0477b7026a3b3ffa15a65d58806d78a0916ea8cdf85ec5995a78b28d75b21cd2",
+      "finalSha256": "621e03bfd1477332aeb955bf6320b200a23c28e8b9733635064fbe0bbd5771b3",
+      "size": [
+        1600,
+        640
+      ],
+      "mode": "RGBA",
+      "prompt": "Use case: stylized-concept. Asset type: transparent 2D sprite atlas for a faithful recreation of a circa-2012 Chinese children's Flash MMO, Box World. Produce exactly TEN separate full-body tiny box characters in a perfectly regular FIVE COLUMNS by TWO ROWS grid, landscape aspect 5:2, each cell equal square, no dividing lines. Every sprite fully contained with at least 15% transparent inset. Real transparent alpha background. Thick dark brown outlines, flat colored cel shading, charming original old Flash vector-cartoon aesthetic, NOT modern 3D. All characters have a small yellow cubic face/body with little black round eyes, tiny cheerful mouth, a visible red spring stalk below their body and one red oval suction foot, no normal human legs, no hands unless specified. Costume is on top of the yellow box body. Same scale, same foot baseline, gentle front-left 3/4 view. Exact ordered cells: TOP ROW 1 Little Red Riding Hood with a big angular RED hood, white bow on its top, yellow box face peeking out; 2 Big Bad Wolf with broad slate BLUE wolf-head cap, two pointed ears, angular long snout facing left, one green eye, yellow box face underneath; 3 Grandmother with large gray curled bun hairstyle cap, tiny round spectacles, yellow box face; 4 Hunter with olive green cap and yellow badge, a brown wooden toy rifle strapped diagonally along his side, yellow box face; 5 A Tree with dark green triangular FIR TREE costume and brown trunk covering the box, tiny face peeking out. BOTTOM ROW 1 Ugly Dragon with an ORANGE flame-shaped dragon cap, small gold horn bumps and dots, yellow box face; 2 Happy Pig with a PALE PINK rectangular pig cap, ears, broad pink snout facing left, yellow face below; 3 Dwarf Fairy with large PURPLE cuboid cap with two rounded ear-like lobes at its top, yellow face below; 4 Lip Girl with light BLUE cuboid rabbit-ear cap, hot pink bow, large bright red lips, yellow face below; 5 Tooth Brother with DARK NAVY blackbird cap, short spiky crest and a large orange beak facing left, one white circular eye, yellow face below. Flat clean crisp colors exactly suited to the role portraits in a storybook. Absolutely no text, labels, numbers, bubbles, books, backgrounds, shadows, watermarks, decorative borders, duplicated characters, extra characters. Fixed 5x2 grid is essential; do not let any sprite cross a cell.",
+      "transforms": [
+        {
+          "operation": "fixed 5x2 cell crop; omit inter-row gutter y390..396; crop using alpha>128 bounding box, without changing alpha pixels; aspect-preserving fit into 320 square with 19px bottom inset",
+          "regions": [
+            {
+              "index": 0,
+              "sourceCell": [
+                0,
+                0,
+                397,
+                390
+              ],
+              "alphaBoundingBox": [
+                69,
+                31,
+                367,
+                376
+              ]
+            },
+            {
+              "index": 1,
+              "sourceCell": [
+                397,
+                0,
+                793,
+                390
+              ],
+              "alphaBoundingBox": [
+                26,
+                13,
+                375,
+                382
+              ]
+            },
+            {
+              "index": 2,
+              "sourceCell": [
+                793,
+                0,
+                1190,
+                390
+              ],
+              "alphaBoundingBox": [
+                51,
+                25,
+                334,
+                382
+              ]
+            },
+            {
+              "index": 3,
+              "sourceCell": [
+                1190,
+                0,
+                1586,
+                390
+              ],
+              "alphaBoundingBox": [
+                3,
+                59,
+                372,
+                382
+              ]
+            },
+            {
+              "index": 4,
+              "sourceCell": [
+                1586,
+                0,
+                1983,
+                390
+              ],
+              "alphaBoundingBox": [
+                38,
+                15,
+                347,
+                383
+              ]
+            },
+            {
+              "index": 5,
+              "sourceCell": [
+                0,
+                397,
+                397,
+                793
+              ],
+              "alphaBoundingBox": [
+                53,
+                1,
+                371,
+                369
+              ]
+            },
+            {
+              "index": 6,
+              "sourceCell": [
+                397,
+                397,
+                793,
+                793
+              ],
+              "alphaBoundingBox": [
+                46,
+                34,
+                350,
+                369
+              ]
+            },
+            {
+              "index": 7,
+              "sourceCell": [
+                793,
+                397,
+                1190,
+                793
+              ],
+              "alphaBoundingBox": [
+                52,
+                13,
+                344,
+                369
+              ]
+            },
+            {
+              "index": 8,
+              "sourceCell": [
+                1190,
+                397,
+                1586,
+                793
+              ],
+              "alphaBoundingBox": [
+                39,
+                1,
+                326,
+                369
+              ]
+            },
+            {
+              "index": 9,
+              "sourceCell": [
+                1586,
+                397,
+                1983,
+                793
+              ],
+              "alphaBoundingBox": [
+                5,
+                14,
+                342,
+                369
+              ]
+            }
+          ],
+          "target": [
+            1600,
+            640
+          ],
+          "noPaintOrImageEdits": true
+        }
+      ],
+      "method": "builtin image_gen; mechanical crop/resample/atlas packing only",
+      "viewQa": {
+        "status": "passed",
+        "method": "All ten final 320-square cells independently viewed using view_image; character, spring foot and costume fit inside their cells, no neighboring character remnants. Actual RGBA gutters checked mechanically. Original full atlas also viewed.",
+        "qaCellFiles": [
+          "work/theater-art-qa/role-0.png",
+          "work/theater-art-qa/role-1.png",
+          "work/theater-art-qa/role-2.png",
+          "work/theater-art-qa/role-3.png",
+          "work/theater-art-qa/role-4.png",
+          "work/theater-art-qa/role-5.png",
+          "work/theater-art-qa/role-6.png",
+          "work/theater-art-qa/role-7.png",
+          "work/theater-art-qa/role-8.png",
+          "work/theater-art-qa/role-9.png"
+        ]
+      }
+    },
+    {
+      "asset": "theater-library.png",
+      "generatedOriginal": "generated-images/exec-00e10d6e-6d3d-48f0-96cc-3a590f699cd3.png",
+      "workspaceRaw": "art-source/theater/library-raw.png",
+      "rawSha256": "9f1b8c424a82068887da658dc0e34a1fba7841a08e5d6a2b2e0961ad4705bba6",
+      "finalSha256": "73ec883f9ea3006a05bdb4e90568351f086558b76424f602c5c39defedf72ec4",
+      "size": [
+        1024,
+        630
+      ],
+      "mode": "RGBA",
+      "prompt": "Use case: ui-mockup. Asset type: fullscreen background artwork for a recreated old Chinese children's Flash game theater selector. Produce a wide 1024x630 logical composition, crisp vintage 2D hand-drawn Flash cartoon style with thick dark brown outlines and simple cel shading. This is a faithful recreation of the viewed game screen: fill entire backdrop with deep burgundy/red velvet theater curtains hanging vertically, warm orange-red stage glow at lower center. In the center-left at x180..630,y110..500 place an oversized slightly tilted dark slate-green movie CLAPPERBOARD, thick cream bevel frame with two rows of black/white diagonal clapper markings at top. Main center of its board must be a large EMPTY flat muted gray-green rounded rectangle suitable for a welcome paragraph overlaid by HTML. At its lower-right attach a small shiny GOLD TROPHY shaped like a cute cubical box face on a short pedestal. Behind and to the right, x610..910,y250..500, show a wooden shelf and SIX thick upright colorful storybooks with visibly clean empty spines: purple spacer, vivid BLUE featured book, vivid ORANGE featured book, ochre spacer, slim reddish leaning book, dark GREEN leaning book. Featured BLUE and ORANGE spines need wide empty vertical bands for DOM titles. All books rest on a rounded golden-brown wooden shelf. The top portion y35..105 and all main board text space remain clear of illustration. No words, no letters, no numbers, no logos, no close icons, no buttons, no watermark, no browser or screenshot borders, no characters. Preserve simple flat game style, not realistic material or modern polished 3D. Artwork fits full viewport without transparent margins. Exact composition described is essential.",
+      "transforms": [
+        {
+          "operation": "uniform target viewport resample",
+          "target": [
+            1024,
+            630
+          ],
+          "noPaintOrImageEdits": true
+        }
+      ],
+      "method": "builtin image_gen; mechanical crop/resample/atlas packing only",
+      "viewQa": {
+        "status": "passed",
+        "method": "Final 1024x630 PNG independently viewed using view_image; blank book/clapperboard label areas remain available for DOM, no watermark/text, complete curtain background. UI/browser compositing to be checked by root."
+      }
+    },
+    {
+      "asset": "theater-book.png",
+      "generatedOriginal": "generated-images/exec-c43da3e3-e20d-47e2-91ec-30032a0a627c.png",
+      "workspaceRaw": "art-source/theater/book-raw.png",
+      "rawSha256": "60e9d0bc6bd00238bfef4c7d3ac16e89de546fb485223a9238fd6417ed13cd1a",
+      "finalSha256": "b90718e0a6b57abef7a002f3dc5c58091e8a353bd1b2cb7c8f48e5064bab76f2",
+      "size": [
+        1024,
+        630
+      ],
+      "mode": "RGBA",
+      "prompt": "Use case: ui-mockup. Asset type: old children's Flash game storybook screen background with DOM text and sprites overlay. Wide 1024x630 logical composition. Fill entire backdrop with deep burgundy RED vertical velvet theater curtains, orange-red stage glow toward bottom, simple hand-drawn 2D cartoon aesthetic with thick dark brown outlines and flat cel shading. At center x150..890,y80..565 draw a huge open THICK STORYBOOK, front view with slight angled thickness. Rounded tan leather cover edged GOLD, cream yellow parchment pages, thick layered page stack at bottom, subtle center crease at x520, page bottom corners curling inward. The left page at x205..490,y130..485 is an EMPTY cream rectangle framed by tan/golden double-line border, with wide blank heading area at y135..185 and empty synopsis area beneath. The right page x545..830,y130..485 is an EMPTY cream rectangle with golden double-line border, wide blank heading area at top, completely empty space to place 3 role icons over 2 role icons. Small red, purple and blue ribbon bookmarks protrude from the page bottom at x260,350,610. A rounded golden book clasp at bottom center. The book should not be a live photographed object: old vector cartoon Flash game look. No writing, symbols, titles, text, numbers, logos, drawn characters, portraits, buttons, close icons, UI screenshots or watermark. Fully opaque background. Preserve empty interiors for code-rendered Chinese text and selectable sprites.",
+      "transforms": [
+        {
+          "operation": "uniform target viewport resample",
+          "target": [
+            1024,
+            630
+          ],
+          "noPaintOrImageEdits": true
+        }
+      ],
+      "method": "builtin image_gen; mechanical crop/resample/atlas packing only",
+      "viewQa": {
+        "status": "passed",
+        "method": "Final 1024x630 PNG independently viewed using view_image; blank book/clapperboard label areas remain available for DOM, no watermark/text, complete curtain background. UI/browser compositing to be checked by root."
+      }
+    },
+    {
+      "asset": "theater-stages.png",
+      "generatedOriginal": "generated-images/exec-97b9bae2-c652-4ed0-9b11-cba04089de2a.png",
+      "workspaceRaw": "art-source/theater/stages-raw.png",
+      "rawSha256": "5e1b2452beaf2ec7ab7f7d05204e89f755acfc40b81b40b1a08e0a7a8ff80e35",
+      "finalSha256": "35b37a1e0486c13c39dd0224b76d9c5d369f76d747c9565f99c66edb6a41ff39",
+      "size": [
+        2400,
+        800
+      ],
+      "mode": "RGBA",
+      "prompt": "Use case: illustration-story. Asset type: 7 story theater backdrop panels as an EXACT FOUR-COLUMN TWO-ROW evenly spaced sprite atlas. Overall aspect ratio exactly 3:1, e.g. 2400x800. Each equal cell is landscape 3:2, 600x400. Seven cells contain distinct full framed small theater stage backdrops, eighth cell bottom-right is completely transparent empty. Actual transparent alpha only outside the seven panels. Keep each panel contained entirely in its cell, 12px transparent gutters on every side; no overlap across cells. Old 2012 children's 2D Flash cartoon art with thick dark brown outlines and simple flat cel shading, cheerful toy-like hand-painted cardboard scenery. Every panel has matching rich red theater curtains at left/right edges and top, a flat warm WOODEN STAGE FLOOR in lower third, no humans or actors, no letters, words, captions, numbers, logos, watermarks or interface buttons. Order is essential. TOP ROW cell1: Little Red Riding Hood act1 FOREST, cardboard tall tree left, winding green path, bright blue sky, tiny mushrooms and large cartoon flowers, large fern right. Cell2: act2 GRANDMOTHER'S COTTAGE INTERIOR, wooden room and bed with red blanket at left, bedside cabinet and stool, opening at right shows river and woodland, freestanding tree scenery far right. Cell3: act3 SAME GRANDMOTHER'S ROOM rearranged with bed left-center and door right-center, stool, cabinet, bright forest visible in background; no creatures. Cell4: Ugly Dragon act1 cheerful FARMYARD, small red-roofed farmhouse to left, green rolling hills and blue sky, large straw haystack to right, small haystack front-left. BOTTOM ROW cell1: Ugly Dragon act2 dense FAIRY FOREST with large friendly stylized pink-purple carnivorous flower near center-left, thick broad leaves and grass on wooden stage, green leafy background. Cell2: act3 DRAGON CAVE, dramatic rounded dark rocks with giant tooth-shaped rock formations, small orange fire at right, warm glowing mouth of cave, keep lower stage floor clear. Cell3: act4 RETURN TO FARMYARD, same cozy farmhouse to left and haystacks right, fresh pale blue sky and warm sunrise colors. Cell4 completely blank true alpha transparent, absolutely no scene or thumbnail. Fixed exact uniform 4x2 grid, each stage framed identically, preserve simple retro 2D art. Seven individual panels only.",
+      "transforms": [
+        {
+          "operation": "fixed 4x2 cell extraction, crop panel interior to omit generated alpha-gutter fragments, resample each backdrop to600x400; eighth empty cell preserved",
+          "regions": [
+            {
+              "index": 0,
+              "sourceCell": [
+                0,
+                0,
+                543,
+                362
+              ],
+              "solidPanelCrop": [
+                25,
+                19,
+                523,
+                338
+              ]
+            },
+            {
+              "index": 1,
+              "sourceCell": [
+                543,
+                0,
+                1086,
+                362
+              ],
+              "solidPanelCrop": [
+                22,
+                19,
+                519,
+                338
+              ]
+            },
+            {
+              "index": 2,
+              "sourceCell": [
+                1086,
+                0,
+                1629,
+                362
+              ],
+              "solidPanelCrop": [
+                25,
+                19,
+                522,
+                338
+              ]
+            },
+            {
+              "index": 3,
+              "sourceCell": [
+                1629,
+                0,
+                2172,
+                362
+              ],
+              "solidPanelCrop": [
+                25,
+                19,
+                521,
+                338
+              ]
+            },
+            {
+              "index": 4,
+              "sourceCell": [
+                0,
+                362,
+                543,
+                724
+              ],
+              "solidPanelCrop": [
+                24,
+                23,
+                522,
+                344
+              ]
+            },
+            {
+              "index": 5,
+              "sourceCell": [
+                543,
+                362,
+                1086,
+                724
+              ],
+              "solidPanelCrop": [
+                22,
+                25,
+                518,
+                344
+              ]
+            },
+            {
+              "index": 6,
+              "sourceCell": [
+                1086,
+                362,
+                1629,
+                724
+              ],
+              "solidPanelCrop": [
+                25,
+                25,
+                522,
+                344
+              ]
+            }
+          ],
+          "target": [
+            2400,
+            800
+          ],
+          "noPaintOrImageEdits": true
+        }
+      ],
+      "method": "builtin image_gen; mechanical crop/resample/atlas packing only",
+      "viewQa": {
+        "status": "passed",
+        "method": "All seven final 600x400 panels independently viewed using view_image; forest, cottage interiors, farmyard, carnivorous flower, cave/fire and return farmyard are isolated. Fixed panel interior crops omit generated gutter residue. Eighth cell fully transparent. Original full atlas also viewed.",
+        "qaCellFiles": [
+          "work/theater-art-qa/stage-0.png",
+          "work/theater-art-qa/stage-1.png",
+          "work/theater-art-qa/stage-2.png",
+          "work/theater-art-qa/stage-3.png",
+          "work/theater-art-qa/stage-4.png",
+          "work/theater-art-qa/stage-5.png",
+          "work/theater-art-qa/stage-6.png"
+        ]
+      }
+    }
+  ],
+  "sourceEvidence": [
+    {
+      "path": "outputs/youku-reference/full/0320-c23.jpg",
+      "sha256": "42229de610fe5936f8fe5dfa0aada0df8c45344d9c9f666fefa01c0d0aba62a3",
+      "role": "video visual reference inspected via view_image; browser/watermarks excluded"
+    },
+    {
+      "path": "outputs/youku-reference/full/0323-c24.jpg",
+      "sha256": "9893e3a541338d14dd4d08e428c8b63af3044a8d9d92d08a7ab5ac2635398507",
+      "role": "video visual reference inspected via view_image; browser/watermarks excluded"
+    },
+    {
+      "path": "outputs/youku-reference/full/0318-f0.jpg",
+      "sha256": "b58f1693d17113c3e04a602b06da8fc3d31ff08517fc94f5a851ba61910e8894",
+      "role": "video visual reference inspected via view_image; browser/watermarks excluded"
+    },
+    {
+      "path": "outputs/youku-reference/full/0326-f2.jpg",
+      "sha256": "1922c94fa7dec832808579f2aecf0fb8e8b3023a1528fd35b4f7034058345c05",
+      "role": "video visual reference inspected via view_image; browser/watermarks excluded"
+    }
+  ],
+  "originalAssetAudit": "work/theater-source-catalog.json",
+  "collectionAudit": "work/theater-source-audit/collection-catalog.json",
+  "limitations": "Theater module and 56 original scenery SWFs missing; public collection manifest had no theater assets. Book/role images reconstruct observed UI; seven stage backdrops only reconstruct original prop names, not observed stage frames.",
+  "finalQaAt": "2026-10-06T05:36:00.006492+00:00",
+  "finalMechanicalVerification": "PNG dimensions, copied raw SHA-256, final SHA-256, ten cell alpha gutters and eighth empty stage cell passed.",
+  "browserQa": "pending root integration/visual acceptance; image-file QA is not actual browser acceptance"
+}

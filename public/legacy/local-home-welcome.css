@@ -1,0 +1,11 @@
+#homeWelcomeLayer{position:absolute;inset:0;width:1024px;height:630px;z-index:945;background:#00141e33;pointer-events:auto;font-family:"Microsoft YaHei",Arial,sans-serif}
+#homeWelcomeLayer .home-welcome-panel{position:absolute;left:212px;top:48px;width:600px;height:453px;background:url('UI/home/welcome-v1.png') center/100% 100% no-repeat;outline:0;color:#375263}
+#homeWelcomeLayer .home-welcome-title{position:absolute;left:160px;top:144px;width:375px;margin:0;text-align:center;color:#ffb221;font-size:30px;font-weight:900;-webkit-text-stroke:1px #e98312;text-shadow:0 2px #fff19e}
+#homeWelcomeLayer .home-welcome-away{position:absolute;left:132px;top:204px;width:425px;margin:0;padding:3px 0;text-align:center;background:#a3d8f9aa;border-radius:12px;color:#164c94;font-size:17px;font-weight:bold}
+#homeWelcomeLayer .home-welcome-digit{display:inline-block;padding:0 3px;background:#fff7d5;color:#f0a419;font-size:23px;text-shadow:1px 1px #87540f;border-radius:3px}
+#homeWelcomeLayer .home-welcome-visitors{position:absolute;left:139px;top:252px;width:410px;margin:0;text-align:center;font-size:16px}
+#homeWelcomeLayer .home-welcome-message{position:absolute;left:139px;top:296px;width:410px;margin:0;font-size:17px;line-height:1.5}
+#homeWelcomeLayer .home-welcome-ok{position:absolute;left:290px;top:381px;padding:3px 13px;background:linear-gradient(#fffabe,#f1ed94);border:2px solid #dcce77;border-radius:18px;color:#238bb6;font:bold 20px "Microsoft YaHei";cursor:pointer}
+#homeWelcomeLayer .home-welcome-close{position:absolute;right:31px;top:150px;width:30px;height:30px;background:url('UI/public/close.png') center/100% 100% no-repeat;border:0;cursor:pointer}
+#homeWelcomeLayer button:hover:enabled{filter:brightness(1.15);transform:translateY(-1px)}#homeWelcomeLayer button:focus-visible{outline:2px solid #fff;outline-offset:2px}#homeWelcomeLayer button:disabled{opacity:.6}
+#homeWelcomeLayer .home-welcome-status{position:absolute;left:135px;bottom:4px;width:420px;text-align:center;font-size:12px;color:#9c2020;margin:0}

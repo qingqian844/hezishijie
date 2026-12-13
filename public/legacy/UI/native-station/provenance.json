@@ -1,0 +1,93 @@
+{
+  "source": "Downloads/盒子世界/盒子世界/login.swf",
+  "sourceSha256": "259400a0f774b0df762c80075d39f5dfd8909d38350e7d1beb7b42fdfa11e779",
+  "tool": "Official JPEXS FFDec 26.3.0 CLI",
+  "aiGenerated": false,
+  "scope": "Only matching station paging / quick-enter controls. Existing station roofs, real auth, live server numbers and HeziReborn loading are retained.",
+  "scale": {
+    "sourceStage": [
+      910,
+      560
+    ],
+    "currentStage": [
+      1024,
+      630
+    ],
+    "x": 1.1252747252747253,
+    "y": 1.125
+  },
+  "files": [
+    {
+      "file": "previous-up.svg",
+      "characterId": 64,
+      "state": "up",
+      "transformation": "Select one original button state, remove hidden hit-test states and exporter CSS, add intrinsic viewBox; arrows omit the flame because the unchanged native canvas already animates it.",
+      "bytes": 34690,
+      "sha256": "8e099caf0a20047a6938e181c301dc7e06329dbb2b66508d07677e12df2f3ffa"
+    },
+    {
+      "file": "previous-over.svg",
+      "characterId": 64,
+      "state": "over",
+      "transformation": "Select one original button state, remove hidden hit-test states and exporter CSS, add intrinsic viewBox; arrows omit the flame because the unchanged native canvas already animates it.",
+      "bytes": 34692,
+      "sha256": "d6633f0f507ea7d94902e381ea8dd2c29254951006dcd79cf55809da81d2895f"
+    },
+    {
+      "file": "previous-down.svg",
+      "characterId": 64,
+      "state": "down",
+      "transformation": "Select one original button state, remove hidden hit-test states and exporter CSS, add intrinsic viewBox; arrows omit the flame because the unchanged native canvas already animates it.",
+      "bytes": 34692,
+      "sha256": "0b30070bf541ae7e61974c1be3a32afe89ff0d1ba9367574b2e0a8a8e81a2f4a"
+    },
+    {
+      "file": "next-up.svg",
+      "characterId": 68,
+      "state": "up",
+      "transformation": "Select one original button state, remove hidden hit-test states and exporter CSS, add intrinsic viewBox; arrows omit the flame because the unchanged native canvas already animates it.",
+      "bytes": 34934,
+      "sha256": "39d6355beb461c181f2978ecb3c1896cf3f3948e860a1cc9092ff2a29b13b4d9"
+    },
+    {
+      "file": "next-over.svg",
+      "characterId": 68,
+      "state": "over",
+      "transformation": "Select one original button state, remove hidden hit-test states and exporter CSS, add intrinsic viewBox; arrows omit the flame because the unchanged native canvas already animates it.",
+      "bytes": 34936,
+      "sha256": "42e6adced84dfcc2d490b034cc77cc7d9eec8c9f9e93f69366a1b49af83d7332"
+    },
+    {
+      "file": "next-down.svg",
+      "characterId": 68,
+      "state": "down",
+      "transformation": "Select one original button state, remove hidden hit-test states and exporter CSS, add intrinsic viewBox; arrows omit the flame because the unchanged native canvas already animates it.",
+      "bytes": 34936,
+      "sha256": "6db14aa440f3946f337da36eed193d2d3b586422d7620f94363df7d12deb3a44"
+    },
+    {
+      "file": "quick-enter-up.svg",
+      "characterId": 85,
+      "state": "up",
+      "transformation": "Select one original button state, remove hidden hit-test states and exporter CSS, add intrinsic viewBox; arrows omit the flame because the unchanged native canvas already animates it.",
+      "bytes": 10192,
+      "sha256": "d3f7d7b37b78ef9328c0959653f70ac75bf0f56b4d3ee7e7766469f72573011c"
+    },
+    {
+      "file": "quick-enter-over.svg",
+      "characterId": 85,
+      "state": "over",
+      "transformation": "Select one original button state, remove hidden hit-test states and exporter CSS, add intrinsic viewBox; arrows omit the flame because the unchanged native canvas already animates it.",
+      "bytes": 10333,
+      "sha256": "f8266296d375889c77630355978f224d088c43de6a600285f37a5fcd96c970ce"
+    },
+    {
+      "file": "quick-enter-down.svg",
+      "characterId": 85,
+      "state": "down",
+      "transformation": "Select one original button state, remove hidden hit-test states and exporter CSS, add intrinsic viewBox; arrows omit the flame because the unchanged native canvas already animates it.",
+      "bytes": 10333,
+      "sha256": "8686632cd51d668b911ec0778995169ff1ac50064f18a8f4a51ff51ad2590273"
+    }
+  ]
+}

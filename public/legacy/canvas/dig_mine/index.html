@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="/legacy/local-api.js"></script>
+<script src="/legacy/local-audio.js"></script>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="./digMine.css">
+<script src="/legacy/canvas/local-coin.js"></script></head>
+<body>
+    <div id="mineCar">        
+        <div id="minePic"></div>
+        <div id="mineShadow"></div>
+        <div id="digResult"></div>
+        <div id="continueBtn" onclick="">继续工作</div>
+    </div>
+    <div id="mut" onclick="judge(event)">
+        <div id="no7">
+            <div id="energyBar">
+                <div id="energyVolume"></div>
+            </div>
+            <div id="no7Pic"></div>            
+        </div>
+        <div class='close' onclick="quit()"></div>
+        <div class='time'>60</div>
+        <div id="probePoint"></div>
+    </div>
+    <script src="./dig-local.js"></script>
+</body>
+</html>

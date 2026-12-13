@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {once} from 'node:events';
+import {WebSocket} from 'ws';
+import {attachRealtime} from '../server/realtime.mjs';
+
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function fixture(t){
+  const profiles=new Map(['A','B','C'].map((id,i)=>[String(1001+i),{account:String(1001+i),name:'Player '+id,skin:'lightblue',outfit:{hat:'default'},server:1,scene:'coffee',x:512,y:400,direction:5}]));
+  const sessions=new Map(['a','b','c'].map((id,i)=>['sid='+id,{account:String(1001+i),sessionId:id}])),revoked=new Set();
+  const store={resolveSession(cookie){const s=sessions.get(cookie);return s?{...s,profile:{...profiles.get(s.account)}}:null;},getProfile(account){return {...profiles.get(account)};},savePosition(account,p){Object.assign(profiles.get(account),p);return {...profiles.get(account)};},subscribeSessionRevoked(fn){revoked.add(fn);return()=>revoked.delete(fn);}};
+  const server=http.createServer((req,res)=>{res.writeHead(404);res.end();});server.listen(0,'127.0.0.1');await once(server,'listening');
+  const origin='http://127.0.0.1:'+server.address().port,url=origin.replace('http:','ws:')+'/ws';
+  const realtime=attachRealtime({server,store,sceneIds:['coffee','coffee2','home','farm'],origin});
+  const sockets=[];
+  t.after(async()=>{sockets.forEach(s=>s.terminate());await realtime.close();await new Promise(resolve=>server.close(resolve));assert.equal(revoked.size,0);});
+  async function connect(cookie='sid=a'){
+    const ws=new WebSocket(url,{origin,headers:{Cookie:cookie}});sockets.push(ws);
+    const log=[],waiters=[];let closed=null;
+    ws.on('message',raw=>{const packet=JSON.parse(raw.toString());log.push(packet);for(const waiter of [...waiters])if(waiter.test(packet)){waiters.splice(waiters.indexOf(waiter),1);clearTimeout(waiter.timer);waiter.resolve(packet);}});
+    ws.on('close',(code,reason)=>closed={code,reason:String(reason)});
+    ws.on('error',()=>{});
+    function wait(type,predicate=()=>true,{from=0,timeout=1500}={}){
+      const test=p=>p.type===type&&predicate(p),found=log.slice(from).find(test);if(found)return Promise.resolve(found);
+      return new Promise((resolve,reject)=>{const waiter={test,resolve,timer:setTimeout(()=>{waiters.splice(waiters.indexOf(waiter),1);reject(Error('Timed out waiting for '+type));},timeout)};waiters.push(waiter);});
+    }
+    await wait('ready');
+    return {ws,log,wait,get closed(){return closed;},send:p=>ws.send(JSON.stringify(p)),async join(scene='coffee',server=1){const from=log.length;ws.send(JSON.stringify({type:'join',scene,server}));return wait('presence',p=>p.self.scene===scene&&p.self.server===server,{from});}};
+  }
+  return {origin,url,connect,profiles,sessions,store,realtime,revoke(cookie){const s=sessions.get(cookie);sessions.delete(cookie);for(const fn of revoked)fn(s);}};
+}
+
+test('movement confirmation forces the last throttled position into storage and stays private',async t=>{
+  const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b');await a.join();await b.join();
+  a.send({type:'move',x:527,y:400,direction:1,moving:true});await b.wait('move',p=>p.x===527);
+  assert.equal(f.profiles.get('1001').x,512,'ordinary movement is still save-throttled');
+  const from=b.log.length;a.send({type:'move',x:537,y:410,direction:2,moving:false,requestId:'save_position_01'});
+  const ack=await a.wait('movement-saved',p=>p.requestId==='save_position_01');
+  assert.equal(ack.account,'1001');assert.equal(ack.x,537);assert.equal(ack.y,410);assert.equal(f.profiles.get('1001').x,537);assert.equal(f.profiles.get('1001').y,410);
+  await sleep(50);assert.equal(b.log.slice(from).some(p=>p.type==='movement-saved'),false);
+  a.send({type:'move',x:999,y:600,direction:1,requestId:'save_position_02'});
+  const denied=await a.wait('error',p=>p.requestId==='save_position_02');assert.equal(denied.code,'movement');assert.equal(f.profiles.get('1001').x,537);
+});
+
+test('a failed position write cannot produce a successful movement confirmation',async t=>{
+  const f=await fixture(t),a=await f.connect();await a.join();f.store.savePosition=()=>{throw Error('disk unavailable');};
+  a.send({type:'move',x:532,y:400,direction:1,moving:false,requestId:'save_position_fail'});
+  const denied=await a.wait('error',p=>p.requestId==='save_position_fail');assert.equal(denied.code,'movement-save');assert.equal(f.profiles.get('1001').x,512);assert.equal(a.log.some(p=>p.type==='movement-saved'),false);
+});
+
+test('two authenticated users share presence/move/chat/actions; identity comes only from the cookie',async t=>{
+  const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b');
+  assert.equal((await a.join()).players.length,0);
+  const snapshot=await b.join();assert.deepEqual(snapshot.players.map(p=>p.account),['1001']);
+  assert.equal((await a.wait('joined')).player.account,'1002');assert.deepEqual(f.realtime.getCounts(),{total:2,servers:{1:2}});
+  a.send({type:'move',account:'1002',x:532,y:405,direction:1,moving:true});
+  const move=await b.wait('move');assert.equal(move.account,'1001');assert.equal(move.x,532);assert.equal(move.direction,1);
+  a.send({type:'chat',account:'1002',name:'Forged',text:'<img src=x onerror=alert(1)> hello'});
+  const chat=await b.wait('chat');assert.equal(chat.account,'1001');assert.equal(chat.name,'Player A');assert.equal(chat.text,'<img src=x onerror=alert(1)> hello');assert.equal((await a.wait('chat')).id,chat.id);
+  a.send({type:'action',account:'1002',kind:'greet'});assert.equal((await b.wait('action')).account,'1001');
+  f.profiles.get('1001').outfit.hat='n95';a.send({type:'profile',hat:'forged',account:'1002'});assert.equal((await b.wait('profile')).player.hat,'n95');
+  a.send({type:'action',kind:'emoji',value:99});assert.equal((await a.wait('error',m=>m.code==='action')).code,'action');
+});
+
+test('scene/station/private-home isolation, spawn reset, and invalid positions',async t=>{
+  const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b');await a.join();await b.join();
+  let n=a.log.length;assert.equal((await b.join('coffee2')).self.x,512);await a.wait('left',p=>p.account==='1002',{from:n});
+  n=b.log.length;a.send({type:'chat',text:'coffee only'});await a.wait('chat');await sleep(80);assert.equal(b.log.slice(n).some(p=>p.type==='chat'),false);
+  const bHome=await b.join('home'),aHome=await a.join('home');assert.equal(bHome.players.length,0);assert.equal(aHome.players.length,0);
+  n=b.log.length;a.send({type:'chat',text:'private home'});await sleep(80);assert.equal(b.log.slice(n).some(p=>p.type==='chat'),false);
+  assert.equal((await a.join('coffee2',1)).players.length,0);assert.equal((await b.join('coffee2',2)).players.length,0);
+  assert.deepEqual(f.realtime.getCounts(),{total:2,servers:{1:1,2:1}});
+  a.send({type:'move',x:999,y:600,direction:1,moving:true});const corrected=await a.wait('error',p=>p.code==='movement');assert.equal(corrected.position.x,512);
+  a.send({type:'move',x:'520',y:400,direction:1});assert.equal((await a.wait('error',p=>p.code==='position')).code,'position');
+  a.send({type:'join',server:121,scene:'coffee'});assert.equal((await a.wait('error',p=>p.code==='room')).code,'room');
+});
+
+test('real count packets distinguish world, station and private-room totals and exclude sockets before joining',async t=>{
+  const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b'),c=await f.connect('sid=c');
+  assert.deepEqual(f.realtime.getCounts(),{total:0,servers:{}});await a.join();await b.join();await c.join('coffee',120);
+  const first=await a.wait('counts',p=>p.total===3);assert.deepEqual(first,{type:'counts',total:3,server:1,online:2,room:2});
+  const other=await c.wait('counts',p=>p.total===3);assert.deepEqual(other,{type:'counts',total:3,server:120,online:1,room:1});
+  const from=a.log.length;await b.join('home');const privateCount=await a.wait('counts',p=>p.total===3&&p.room===1,{from});assert.equal(privateCount.online,2);
+  const disconnected=a.log.length;c.ws.terminate();const last=await a.wait('counts',p=>p.total===2,{from:disconnected});assert.deepEqual(last,{type:'counts',total:2,server:1,online:2,room:1});
+});
+
+test('disconnect removes presence; reconnect restores saved position and receives a fresh snapshot',async t=>{
+  const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b');await a.join();await b.join();
+  b.send({type:'move',x:537,y:410,direction:2,moving:true});await a.wait('move');const from=a.log.length;b.ws.terminate();await a.wait('left',p=>p.account==='1002',{from});
+  const again=await f.connect('sid=b'),snapshot=await again.join();assert.equal(snapshot.self.x,537);assert.equal(snapshot.self.y,410);assert.equal(snapshot.players[0].account,'1001');assert.equal(f.realtime.getCounts().total,2);
+});
+
+test('throttled background movement accumulates credit, while map jumps and rapid bursts remain bounded',async t=>{
+  const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b');await a.join();await b.join();
+  // A 100px/s CSS transition continues while a background timer runs only once a second.
+  await sleep(1100);
+  a.send({type:'move',x:622,y:400,direction:2,moving:true});
+  assert.equal((await b.wait('move',p=>p.x===622)).x,622);
+  let from=a.log.length;
+  a.send({type:'move',x:22,y:400,direction:2,moving:true});
+  assert.equal((await a.wait('error',p=>p.code==='movement',{from})).position.x,622);
+  // Sending packets faster must not refill the elapsed-time budget.
+  from=a.log.length;
+  for(let i=0;i<10;i++)a.send({type:'move',x:i%2?622:542,y:400,direction:2,moving:true});
+  assert.equal((await a.wait('error',p=>p.code==='movement',{from})).code,'movement');
+  assert.equal(f.realtime.getCounts().total,2);
+});
+
+test('Origin and cookie checks reject upgrades; logout immediately revokes a live socket',async t=>{
+  const f=await fixture(t);
+  async function refused(cookie,origin,url=f.url){return new Promise((resolve,reject)=>{const ws=new WebSocket(url,{origin,headers:{Cookie:cookie}});ws.on('error',()=>{});ws.on('unexpected-response',(req,res)=>{res.resume();resolve(res.statusCode);ws.terminate();});ws.on('open',()=>{ws.terminate();reject(Error('Unauthenticated upgrade accepted'));});});}
+  assert.equal(await refused('sid=a','https://other.example'),403);assert.equal(await refused('sid=missing',f.origin),401);
+  assert.equal(await refused('sid=a',f.origin,f.url.replace('/ws','/unknown-upgrade')),404);
+  const a=await f.connect();await a.join();const close=once(a.ws,'close');f.revoke('sid=a');assert.equal((await close)[0],4001);assert.equal(f.realtime.getCounts().total,0);
+});
+
+test('expired sessions are rechecked without activity; duplicate account tabs cannot create two avatars',async t=>{
+  const f=await fixture(t),a=await f.connect();await a.join();const oldClosed=once(a.ws,'close'),again=await f.connect();assert.equal((await oldClosed)[0],4009);await again.join();assert.equal(f.realtime.getCounts().total,1);
+  const expiry=once(again.ws,'close');f.sessions.delete('sid=a');assert.equal((await expiry)[0],4001);assert.equal(f.realtime.getCounts().total,0);
+});
+
+test('oversized websocket payloads and sustained flooding are bounded',async t=>{
+  const f=await fixture(t),a=await f.connect();await a.join();const tooBig=once(a.ws,'close');a.ws.send('x'.repeat(5000));assert.equal((await tooBig)[0],1009);
+  const b=await f.connect('sid=b');await b.join();const flood=once(b.ws,'close');for(let i=0;i<70;i++)b.send({type:'move',x:512,y:400,direction:5});assert.equal((await flood)[0],1008);
+});

@@ -1,0 +1,92 @@
+/* Cookie-owned equipment and practice. All outcomes come from /api/kunta. */
+(function(root){
+  'use strict';
+  const host=root.parent!==root?root.parent:root,app=document.getElementById('kunta-app');
+  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
+  const listeners=[];
+  function listen(target,type,callback){target.addEventListener(type,callback);listeners.push(()=>target.removeEventListener(type,callback));}
+  let opened=true,actor='',server=0,scene='',generation=0,serial=0,acceptedSerial=0,hintedRevision=-1,state=null,enrollment=null,person=null,catalog=null,busy=false,retryBody=null,notice='',failed=false,dialog='',selected=null,selectedSlot=null,wake=0,clockAt=0,clockTick=0;
+  const profile=()=>host.BoxAPI?.getProfile?.()||root.BoxAPI?.getProfile?.();
+  const request=(path,options={})=>(host.BoxAPI||root.BoxAPI).request(path,{...options,adoptProfile:false});
+  const same=()=>opened&&String(profile()?.account||'')===actor&&profile()?.server===server&&profile()?.scene===scene;
+  const pendingUpdate=()=>hintedRevision>(state?.revision??-1);
+  const syncNotice='昆塔状态正在同步，请重新读取';
+  const time=()=>clockAt+Math.max(0,performance.now()-clockTick);
+  function uuid(){if(root.crypto?.randomUUID)return root.crypto.randomUUID();if(root.crypto?.getRandomValues){const bytes=new Uint8Array(16);root.crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}throw Error('浏览器无法生成操作编号，请使用 HTTPS 重新打开游戏');}
+  function button(text,fn,cls='ak-button',disabled=false){const b=node('button',cls,text);b.type='button';b.disabled=disabled||busy;const token=generation;b.addEventListener('click',()=>{if(token===generation&&same()&&!b.disabled&&app.contains(b))fn();});return b;}
+  function stop(){opened=false;generation++;clearTimeout(wake);wake=0;listeners.splice(0).forEach(off=>off());busy=false;state=null;person=null;retryBody=null;hintedRevision=-1;app.replaceChildren();}
+  function adopt(data){
+    if(!same()||!data||!Number.isFinite(data.serverTime))throw Error('昆塔资料无法核对，请重新读取');
+    const next=data.kunta;if(next!==null&&(!root.BoxKuntaCard.validate(next)||String(next.account)!==actor))throw Error('昆塔资料不属于当前账号');
+    if((next?.revision??-1)<hintedRevision||state&&(!next||next.revision<state.revision))return false;
+    state=next;enrollment=data.enrollment||null;clockAt=data.serverTime;clockTick=performance.now();return true;
+  }
+  async function refresh(){
+    if(!same()||busy||retryBody)return false;const token=generation;busy=true;render();
+    // Coalesce in-flight hints into one follow-up read. A still-stale second
+    // reply keeps the revision floor and exposes reload instead of polling.
+    try{for(let attempt=0;attempt<2;attempt++){
+      const order=++serial;
+      try{const data=await request('/api/kunta');if(token!==generation||!same()||order<acceptedSerial)return false;adopt(data);acceptedSerial=order;if(!pendingUpdate()){if(failed)notice='';failed=false;return true;}notice=syncNotice;failed=true;}
+      catch(error){if(token!==generation||!same())return false;notice=error.message||'读取失败，请重试';failed=true;if(!pendingUpdate())return false;}
+    }return false;}
+    finally{if(token===generation&&same()){busy=false;render();}}
+  }
+  async function action(body){
+    if(!same()||busy)return false;const token=generation,order=++serial;busy=true;notice='';render();
+    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;adopt(data);acceptedSerial=order;retryBody=null;failed=false;notice=data.message||'已保存';return true;}
+    catch(error){if(token!==generation||!same())return false;notice=error.message||'操作未完成';retryBody=!error.status||error.status>=500?body:null;failed=true;return false;}
+    finally{if(token===generation&&same()){busy=false;if(!retryBody&&pendingUpdate())refresh();else render();}}
+  }
+  function mutate(name,extra={}){if(retryBody||pendingUpdate()||!same())return false;try{return action({action:name,...extra,...(['enroll','equip','unequip','startPractice'].includes(name)?{expectedRevision:state?.revision||0}:{}),requestId:uuid()});}catch(error){notice=error.message;failed=true;render();return false;}}
+  function navigate(scene,view='kunta'){if(busy||retryBody)return;host.postMessage({type:'box-world:yinwei-mission-nav',scene,view,combatMode:'kunta'},root.location.origin);}
+  function page(view){if(busy||retryBody)return;root.location.replace('index.html?view='+view);}
+  function close(){if(busy)return;host.postMessage({type:'box-world-close-game'},root.location.origin);stop();}
+  function openBag(slot=null){selectedSlot=slot;dialog='bag';selected=null;render();}
+  function dialogBox(title){const mask=node('div','ak-mask'),panel=node('section','ak-dialog');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);panel.append(node('h2','',title),button('×',()=>{dialog='';render();},'ak-dialog-close',!!retryBody));mask.append(panel);app.append(mask);return panel;}
+  function bag(){
+    const panel=dialogBox('昆塔背包'),grid=node('div','ak-bag-grid');
+    const allowed=state.bag.filter(item=>selectedSlot===null||(selectedSlot==='weapon'?item.type==='weapon':selectedSlot==='talisman'?item.type==='talisman':item.type==='auxiliary'));
+    if(!selected&&allowed[0])selected=allowed[0].instanceId;
+    for(const item of allowed){const b=button('',()=>{selected=item.instanceId;render();},'ak-bag-item',!!retryBody);b.dataset.instanceId=item.instanceId;b.setAttribute('aria-pressed',String(selected===item.instanceId));b.append(root.BoxKuntaCard.icon(item),node('span','',item.name));if(item.equippedSlot!==null&&item.equippedSlot!==undefined)b.append(node('small','','已装备'));grid.append(b);}panel.append(grid);
+    const item=allowed.find(row=>row.instanceId===selected),detail=node('div','ak-detail');
+    if(item){detail.append(node('b','',item.name+' · Lv'+item.levelReq));const bonus=Object.entries(item.bonuses||{}).filter(([,v])=>v>0).map(([key,value])=>({stamina:'体力',strength:'力量',agility:'敏捷'}[key]||key)+' +'+value).join('　');detail.append(node('p','',bonus||'基础修炼武器'),node('p','',item.equippedSlot!==null&&item.equippedSlot!==undefined?'当前已装备，可先卸下后换位置。':'选择下面的位置穿戴。'));
+      const controls=node('div','ak-equip-options');if(item.equippedSlot!==null&&item.equippedSlot!==undefined)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'ak-button',state.busy||!!retryBody||pendingUpdate()));
+      else {const slots=item.type==='weapon'?['weapon']:item.type==='talisman'?['talisman']:state.slots.filter(s=>s.unlocked).map(s=>s.index);for(const slot of slots){if(selectedSlot!==null&&slot!==selectedSlot)continue;controls.append(button(slot==='weapon'?'装备主武器':slot==='talisman'?'装备主法宝':'辅助位 '+(slot+1),()=>mutate('equip',{instanceId:item.instanceId,slot}),'ak-button primary',state.busy||!!retryBody||pendingUpdate()||state.level<item.levelReq));}}detail.append(controls);
+    }else detail.append(node('p','ak-empty','背包中暂无这一类装备。完成修炼可以获得新装备。'));
+    if(selectedSlot!==null){const worn=selectedSlot==='weapon'||selectedSlot==='talisman'?state.loadout[selectedSlot]:state.loadout.auxiliary[selectedSlot];if(worn&&!item)detail.append(button('卸下 '+worn.name,()=>mutate('unequip',{slot:selectedSlot}),'ak-button',state.busy||!!retryBody||pendingUpdate()));}
+    panel.append(detail);
+  }
+  function practice(){
+    const panel=dialogBox('道场修炼'),b=state.practice;
+    if(!b){panel.append(node('p','','使用当前装备与守卫修炼。至少使用一次武器攻击并获胜，才计入合格胜利。每天前 5 场合格胜利各可获得 25 点昆塔经验。'+(state.nextLevelXp===null?'已达最高等级，不再增加经验。':'今日还能获得经验 '+state.practiceProgress.xpWinsRemaining+' 次。')));panel.append(button('开始修炼',()=>mutate('startPractice'),'ak-button primary',state.busy||!!retryBody||pendingUpdate()));return;}
+    const arena=node('div','ak-arena');for(const [isMe,name,hp,max] of [[true,person?.name||'我的昆塔',b.playerHp,b.playerMaxHp],[false,b.enemyName||'修炼守卫',b.enemyHp,b.enemyMaxHp]]){const f=node('div','ak-fighter');f.append(node('b','',name));if(isMe){const c=node('canvas');c.width=120;c.height=152;f.append(c);root.BoxKuntaAppearance?.draw(c,state.avatar||person?.kuntaAppearance);}else {const img=node('img');img.src='/legacy/map/npc/ironGuard.png';img.alt='修炼守卫';f.append(img);}const track=node('div','ak-hp'),fill=node('i');fill.style.width=Math.max(0,Math.min(100,hp/max*100))+'%';track.append(fill);f.append(track,node('span','',hp+' / '+max));arena.append(f);if(isMe)arena.append(node('b','','VS'));}panel.append(arena);
+    const log=node('div','ak-log');for(const line of b.log||[])log.append(node('p','',line));panel.append(log);const controls=node('div','ak-controls');
+    if(b.status==='active'){
+      const waiting=b.nextTurnAt>time(),blocked=!!retryBody||pendingUpdate(),turn=move=>mutate('turn',{battleId:b.id,turn:b.turn,move});controls.append(button('武器攻击',()=>turn('attack'),'ak-button primary',waiting||blocked),button('格挡',()=>turn('defend'),'ak-button',waiting||blocked),button('凝神',()=>turn('focus'),'ak-button',waiting||blocked||b.focusUsed),button('结束修炼',()=>mutate('abandon',{battleId:b.id}),'ak-button',blocked));
+      if(waiting)wake=setTimeout(()=>{wake=0;if(same())render();},Math.min(10000,Math.max(20,b.nextTurnAt-time()+20)));
+    }else {panel.append(node('p','ak-result',b.status==='won'?'修炼胜利':b.status==='lost'?'本场落败':'本场修炼已结束'));const receipt=b.receipt;if(receipt)panel.append(node('p','ak-result','获得经验 '+(receipt.xpAdded||0)+(receipt.itemsGranted?.length?' · 获得 '+receipt.itemsGranted.map(item=>item.name).join('、'):'')));
+      if(b.status==='won'&&receipt?.xpAdded===0){let reason='';if(receipt.qualified===false)reason='本场未使用武器攻击，不计入合格胜利，也不获得经验或首胜装备。';else if(receipt.qualified===true){if(b.growth?.xpQuotaUsed===false)reason='今日经验次数已用完，本场不再增加经验。首胜装备按终身合格胜利次数计算。';else if(state.nextLevelXp===null)reason='已达最高等级，本场不再增加经验。';}if(reason)panel.append(node('p','ak-result',reason));}
+      controls.append(button('再练一次',()=>mutate('startPractice'),'ak-button primary',state.busy||!!retryBody||pendingUpdate()),button('查看装备',()=>openBag(),'ak-button',!!retryBody));}panel.append(controls);
+  }
+  function rules(){const panel=dialogBox('修炼说明'),copy=node('div','ak-rule-copy');const lines=['昆塔的装备和经验按账号保存。主武器、主法宝和十二个辅助位分别穿戴，已锁定的辅助位升级后开放。','修炼中至少使用一次武器攻击并获胜，才计入合格胜利。每天前 5 场合格胜利各可获得 25 点昆塔经验，达到最高等级后不再增加经验。终身前三次合格胜利分别获得体力护符、修炼竹剑和敏捷护符。','昆塔等级与公民等级、使命章节等级分别成长。进行修炼或等待好友挑战时不能换装备。好友对战采用接受时双方的装备，不发经验或物品。','本玩法的成长曲线、物品属性和槽位开放等级采用本地重建规则，原视频未展示完整公式。'];for(const text of lines)copy.append(node('p','',text));if(catalog?.rules)copy.append(node('p','','辅助位开放等级：'+(catalog.rules.slotUnlockLevels||[1,1,8,10,12,14,16,18,20,22,24,26]).join('、')));panel.append(copy);}
+  function render(){
+    clearTimeout(wake);wake=0;if(!same())return;app.replaceChildren();const book=node('section','social-card-book ak-book');book.setAttribute('aria-label','我的昆塔名片');book.append(node('div','social-card-binding-art'),node('div','social-card-title-cover'),node('h2','social-card-title',(person?.name||profile()?.name||'盒子')+' 的名片'),button('关闭',close,'social-card-close'));
+    const photo=node('div','social-card-photo ak-photo'),canvas=node('canvas');canvas.width=165;canvas.height=139;photo.append(canvas);if(!root.BoxKuntaAppearance?.draw(canvas,state?.avatar||person?.kuntaAppearance))photo.append(node('div','ak-photo-placeholder','?'));book.append(photo,node('div','social-card-name',person?.name||profile()?.name||''));const bio=node('div','ak-bio');bio.append(node('div','','盒号：'+actor),node('div','','公民：Lv'+(person?.progress?.level??'—')+'　荣誉：'+(person?.progress?.honor??'—')),node('div','','昆塔：'+(state?'Lv'+state.level:'尚未登记')));book.append(bio);
+    const journey=node('div','ak-journey');journey.append(node('p','','合格胜利：'+(state?.practiceProgress?.qualifiedWins??'—')+' 次'),node('p','','今日可获经验：'+(state?.nextLevelXp===null?'已达最高等级':(state?.practiceProgress?.xpWinsRemaining??'—')+' 次')));if(state)journey.append(node('p','',state.nextLevelXp===null?'已达最高等级':'经验：'+state.xp+' / '+state.nextLevelXp));journey.append(node('p','','点击右页装备格查看或换装。'));book.append(journey);
+    const right=node('div','social-card-kunta');root.BoxKuntaCard.render(right,state,state?.avatar||person?.kuntaAppearance,{disabled:busy||!!retryBody||pendingUpdate(),onDuel:()=>{if(state&&!busy&&!retryBody&&!pendingUpdate())navigate('meditationRoom','duels');},onSlot:slot=>{if(!state)return;if(typeof slot==='number'&&!state.slots[slot].unlocked){notice='昆塔 Lv'+state.slots[slot].unlockLevel+' 开放这个辅助位';render();return;}openBag(slot);}});book.append(right);
+    if(!state){const enroll=node('div','ak-enroll');enroll.append(node('p','','成为隐卫后领取修炼木剑和修炼符，开始装备与修炼。'));if(enrollment?.eligible)enroll.append(button('成为隐卫',()=>mutate('enroll'),'ak-button primary',!!retryBody||pendingUpdate()));else enroll.append(button(scene==='midao'?'与守卫交谈':'前往密道',()=>scene==='midao'?page('missions'):navigate('midao'),'ak-button primary',!!retryBody));book.append(enroll);}
+    const controls=node('div','ak-actions');controls.append(button('昆塔背包',()=>openBag(),'ak-button primary',!state||!!retryBody),button('道场修炼',()=>{if(scene!=='meditationRoom')navigate('meditationRoom');else {dialog='practice';render();}},'ak-button',!state||!!retryBody),button('好友对战',()=>navigate('meditationRoom','duels'),'ak-button',!state||!!retryBody),button('隐卫使命',()=>page('missions'),'ak-button',!!retryBody),button('私人演练',()=>page('private'),'ak-button',!!retryBody),button('修炼说明',()=>{dialog='rules';render();},'ak-button'));book.append(controls);app.append(book);
+    if(state&&dialog==='bag')bag();if(state&&dialog==='practice')practice();if(dialog==='rules')rules();const status=node('p','ak-status'+(failed?' error':''),notice);status.setAttribute('role','status');app.append(status);
+    if(retryBody){const retry=button('重试刚才的操作',()=>action(retryBody),'ak-button primary');retry.style.cssText='position:absolute;bottom:10px;left:425px;z-index:20';app.append(retry);}else if(failed){const reload=button('重新读取',refresh,'ak-button');reload.style.cssText='position:absolute;bottom:10px;left:460px';app.append(reload);}
+  }
+  async function boot(){
+    try{if(!profile()?.account)await root.BoxAPI.requireSession();const p=profile();actor=String(p.account);server=p.server;scene=p.scene;render();const token=generation;const results=await Promise.allSettled([request('/api/players/'+encodeURIComponent(actor)+'/public'),request('/api/kunta/catalog')]);if(token!==generation||!same())return;const user=results[0].status==='fulfilled'?results[0].value.user:null;if(user?.account===actor)person=user;if(results[1].status==='fulfilled')catalog=results[1].value;await refresh();}
+    catch(error){notice=error.message||'昆塔暂时无法打开';failed=true;if(actor)render();else app.append(node('p','',notice));}
+  }
+  for(const name of ['box:logout','pagehide'])listen(host,name,stop);if(host!==root)listen(root,'pagehide',stop);
+  listen(host,'box:profile',()=>{if(actor&&!same())stop();});listen(host,'box:scenechanged',event=>{const next=event.detail?.id||event.detail?.scene;if(actor&&(!same()||next&&next!==scene))stop();});
+  listen(host,'box:kunta-updated',event=>{const hint=event.detail;if(!same()||String(hint?.account)!==actor||!Number.isSafeInteger(hint.revision)||hint.revision<0||hint.revision<=Math.max(hintedRevision,state?.revision??-1))return;hintedRevision=hint.revision;if(!busy&&!retryBody)refresh();});listen(root,'keydown',e=>{if(e.key==='Escape'&&!busy&&!retryBody){e.preventDefault();if(dialog){dialog='';render();}else close();}});
+  root.BoxAuthKunta={refresh,close:stop,get state(){return state;}};boot();
+})(window);
+

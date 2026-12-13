@@ -1,0 +1,99 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {setup,settle}=require('./helpers/garage-client-harness.cjs');
+const all=(e,selector)=>[...e.context.document.body.querySelectorAll(selector)];
+const writes=e=>e.requests.filter(row=>row.options.method==='POST');
+const savedGarage=e=>e.db.prepare('SELECT data FROM garage_state WHERE account=?').get('1000001')?.data??null;
+function replaceCars(e,count){
+ const before=JSON.parse(savedGarage(e));
+ before.cars=Array.from({length:count},(_,index)=>({...before.cars[0],instanceId:'owned-'+index,name:'真实赛车 '+(index+1),xp:index*100}));
+ before.selectedCarId=before.cars[0]?.instanceId??null;
+ e.db.prepare('UPDATE garage_state SET data=? WHERE account=?').run(JSON.stringify(before),'1000001');
+ return before;
+}
+
+test('unclaimed garage list keeps six empty slots, cannot copy the recorded three cars or spend/grant assets',async()=>{
+ const e=await setup(),profile=JSON.stringify(e.saved),garage=savedGarage(e);
+ assert.equal(e.api.openCars(),true);assert.equal(e.api.mode,'cars');await settle();
+ assert.equal(all(e,'.garage-cars-owned').length,0);assert.equal(all(e,'.garage-cars-empty').length,6);
+ assert.equal(e.get('.garage-cars-page').textContent,'1/1');assert.equal(e.button('上一页').disabled,true);assert.equal(e.button('下一页').disabled,true);
+ assert.equal(e.api.openCarDetails('another-player-car'),false);assert.equal(e.api.openCarDetails(),false);
+ assert.equal(e.api.state.cars.length,0);assert.equal(writes(e).length,0);assert.equal(JSON.stringify(e.saved),profile);assert.equal(savedGarage(e),garage);
+ assert.equal(e.profile.inventory.transports.length,1);assert.equal(e.get('.garage-cars-message').textContent,'你的车库还没有赛车');
+});
+
+test('real owned car opens recorded field hierarchy with five appearance previews and explicit unknown rules, entirely read-only',async()=>{
+ const e=await setup({claimed:true}),profile=JSON.stringify(e.saved),garage=savedGarage(e);
+ e.api.openCars();await settle();const id=e.api.state.cars[0].instanceId;
+ assert.equal(all(e,'.garage-cars-owned').length,1);assert.equal(all(e,'.garage-cars-empty').length,5);
+ const requests=e.requests.length;e.get('.garage-cars-owned').click();assert.equal(e.api.mode,'carDetails');assert.equal(e.requests.length,requests);
+ const rows=all(e,'.garage-car-detail-field');assert.deepEqual(rows.map(row=>row.querySelector('dt').textContent),['系列','等级','功率','品质','奖牌']);
+ assert.deepEqual(rows.map(row=>row.querySelector('dd').textContent),['未知','1','未知','未知','未知']);
+ assert.equal(all(e,'.garage-car-growth-preview').length,5);assert.equal(all(e,'.garage-car-preview-image').length,5);
+ assert.match(e.get('.garage-car-preview-note').textContent,/条件未知/);
+ for(const label of ['装饰','改装','研发','拉力赛']){const control=e.button(label);assert.equal(control.disabled,true);assert.match(control.title,/原规则未知/);control.click();}
+ assert.equal(e.button('训练').disabled,false);assert.equal(e.button('挑战赛').disabled,false);assert.match(e.button('挑战赛').title,/原挑战赛规则暂未恢复/);
+ e.button('返回我的赛车').click();assert.equal(e.api.mode,'cars');assert.equal(e.get('.garage-cars-page').textContent,'1/1');
+ assert.equal(e.api.state.selectedCarId,id);assert.equal(writes(e).length,0);assert.equal(savedGarage(e),garage);assert.equal(JSON.stringify(e.saved),profile);
+});
+
+test('seven real owned instances paginate six at a time, preserve page on detail return and do not select/clone cars on the server',async()=>{
+ const e=await setup({claimed:true}),seed=replaceCars(e,7),saved=savedGarage(e);e.api.openCars();await settle();
+ assert.equal(e.get('.garage-cars-page').textContent,'1/2');assert.equal(all(e,'.garage-cars-owned').length,6);assert.equal(all(e,'.garage-cars-empty').length,0);
+ const requests=e.requests.length;e.button('下一页').click();assert.equal(e.get('.garage-cars-page').textContent,'2/2');assert.equal(all(e,'.garage-cars-owned').length,1);assert.equal(all(e,'.garage-cars-empty').length,5);assert.equal(e.button('下一页').disabled,true);
+ assert.equal(e.get('.garage-cars-owned').dataset.instanceId,'owned-6');e.get('.garage-cars-owned').click();assert.equal(e.get('.garage-growth-title').textContent,'真实赛车 7');
+ const level=all(e,'.garage-car-detail-field')[1].querySelector('dd').textContent;assert.equal(level,String(e.api.state.cars[6].level));
+ e.button('返回我的赛车').click();assert.equal(e.get('.garage-cars-page').textContent,'2/2');e.button('上一页').click();assert.equal(e.get('.garage-cars-page').textContent,'1/2');
+ assert.equal(e.requests.length,requests);assert.equal(writes(e).length,0);assert.equal(e.api.state.selectedCarId,seed.selectedCarId);assert.equal(savedGarage(e),saved);assert.equal(e.api.state.cars.length,7);
+});
+
+test('only explicit response fields render as original stats; unknown models never reuse apple growth previews or invent an appearance',async()=>{
+ const e=await setup({claimed:true}),request=e.context.BoxAPI.request;e.context.BoxAPI.request=async(...args)=>{
+  const result=await request(...args);if(args[0]==='/api/garage')Object.assign(result.garage.cars[0],{name:'<img src=x onerror=alert(1)>',id:'unknown-model',image:null,series:'已核实系列',power:0,quality:{unverified:true},medals:2});return result;
+ };
+ e.api.openCars();await settle();assert.equal(all(e,'.garage-cars-image').length,0);assert.equal(e.get('.garage-cars-image-unknown').textContent,'外观未知');e.get('.garage-cars-owned').click();
+ assert.equal(e.get('.garage-growth-title').textContent,'<img src=x onerror=alert(1)>');assert.equal(e.get('.garage-growth-title').children.length,0);
+ assert.deepEqual(all(e,'.garage-car-detail-field').map(row=>row.querySelector('dd').textContent),['已核实系列','1','0','未知','2']);
+ assert.equal(all(e,'.garage-car-preview-image').length,0);assert.equal(all(e,'.garage-car-preview-unknown').length,5);assert.equal(e.get('.garage-car-detail-image-unknown').textContent,'外观未知');assert.equal(writes(e).length,0);
+});
+
+test('refresh clamps the page after real inventory shrinks; a removed detail instance cannot silently train a different owned car',async()=>{
+ const e=await setup({claimed:true});replaceCars(e,13);e.api.openCars();await settle();e.button('下一页').click();e.button('下一页').click();assert.equal(e.get('.garage-cars-page').textContent,'3/3');
+ const stale=e.get('.garage-cars-owned');replaceCars(e,1);await e.api.refresh();assert.equal(e.get('.garage-cars-page').textContent,'1/1');assert.equal(all(e,'.garage-cars-owned').length,1);stale.click();assert.equal(e.api.mode,'cars');
+ e.get('.garage-cars-owned').click();const removed=JSON.parse(savedGarage(e));removed.cars=[];removed.selectedCarId=null;e.db.prepare('UPDATE garage_state SET data=? WHERE account=?').run(JSON.stringify(removed),'1000001');await e.api.refresh();
+ assert.equal(e.api.mode,'carDetails');assert.match(e.get('.garage-car-detail-missing').textContent,/已不在你的车库/);assert.equal(e.button('训练'),undefined);assert.equal(e.button('挑战赛'),undefined);assert.equal(e.api.openCarDetails('owned-0'),false);assert.equal(writes(e).length,0);
+ e.button('返回我的赛车').click();assert.equal(all(e,'.garage-cars-empty').length,6);
+});
+
+test('garage main car now opens details; training remains an explicit entry and only its actual mode submission changes the selected instance/assets',async()=>{
+ const e=await setup({claimed:true});replaceCars(e,7);e.api.open();await settle();e.get('.garage-growth-car').click();assert.equal(e.api.mode,'carDetails');e.button('返回车库').click();assert.equal(e.api.mode,'garage');
+ e.api.openCars();await settle();e.button('下一页').click();e.get('.garage-cars-owned').click();const before=savedGarage(e),wrenches=e.api.state.wrenches;
+ e.button('训练').click();await settle();assert.equal(e.api.mode,'modes');assert.equal(e.api.state.selectedCarId,'owned-0');assert.equal(savedGarage(e),before);assert.equal(writes(e).length,0);
+ e.button('训练').click();await settle();assert.equal(e.api.mode,'training');assert.equal(writes(e).length,1);assert.equal(writes(e)[0].options.body.instanceId,'owned-6');assert.equal(e.api.state.training.instanceId,'owned-6');assert.equal(e.api.state.wrenches,wrenches-15);
+ e.api.openCarDetails('owned-0');assert.equal(e.button('训练').disabled,true);assert.equal(e.button('挑战赛').disabled,true);
+});
+
+test('challenge navigates to existing lesson/solo choices without starting a race; the explicit solo control retains true 200-energy behavior',async()=>{
+ const e=await setup({claimed:true});e.api.openCars();await settle();e.get('.garage-cars-owned').click();const energy=e.api.state.energy;
+ e.button('挑战赛').click();await settle();assert.equal(e.api.mode,'raceGuide');assert.equal(writes(e).length,0);assert.equal(e.api.state.energy,energy);assert.equal(e.api.state.race,null);
+ e.button('教学比赛').click();assert.equal(e.api.mode,'raceDemo');assert.equal(writes(e).length,0);assert.equal(e.api.state.energy,energy);e.button('跳过').click();
+ e.api.openCars();await settle();e.get('.garage-cars-owned').click();e.button('挑战赛').click();await settle();e.button('单人比赛').click();await settle();
+ assert.equal(writes(e).length,1);assert.equal(writes(e)[0].options.body.action,'startRace');assert.equal(writes(e)[0].options.body.mode,'solo');assert.equal(e.api.state.energy,energy-200);assert.equal(e.api.mode,'race');
+ e.api.openCarDetails(e.api.state.cars[0].instanceId);assert.equal(e.button('训练').disabled,true);assert.equal(e.button('挑战赛').disabled,true);
+});
+
+test('close/Escape/scene/pagehide and switched-account reads cannot reopen an old browser or retain page/detail selection',async()=>{
+ for(const exit of ['close','escape','box:scenechange','box:scenechanged','pagehide']){
+  const e=await setup({claimed:true});e.api.openCars();await settle();e.get('.garage-cars-owned').click();
+  if(exit==='close')e.api.close();else if(exit==='escape')e.get('.garage-growth-layer').onkeydown({key:'Escape',preventDefault(){},stopPropagation(){}});else e.events[exit]();
+  assert.equal(e.api.visible,false);assert.equal(e.intervals.size,0);assert.equal(e.context.document.activeElement,e.opener);assert.equal(writes(e).length,0);
+ }
+ const e=await setup({claimed:true});replaceCars(e,7);e.api.openCars();await settle();e.button('下一页').click();e.get('.garage-cars-owned').click();e.api.close();e.api.openCars();await settle();assert.equal(e.get('.garage-cars-page').textContent,'1/2');
+ e.defer('all');e.api.openCars();const pending=e.requests.at(-1);e.adopt({account:'1000002',revision:0,coins:123,inventory:{transports:[]},outfit:{hat:'default'}});pending.resolve();await settle();assert.equal(e.api.visible,false);assert.equal(e.api.state,null);assert.equal(e.profile.coins,123);assert.equal(e.api.openCarDetails('owned-6'),false);assert.equal(writes(e).length,0);
+});
+
+test('closed or superseded GET cannot replace a later tutorial; refresh failure keeps authenticated ownership and supports retry',async()=>{
+ const e=await setup({claimed:true});e.defer('all');e.api.openCars();const pending=e.requests.at(-1);e.api.openRaceTutorial();pending.resolve();await settle();assert.equal(e.api.mode,'raceDemo');assert.equal(e.api.state,null);
+ e.api.close();e.defer(false);e.api.openCars();await settle();const state=e.api.state;e.defer('all');const refresh=e.api.refresh(),failed=e.requests.at(-1);failed.reject(Error('读取失败'));await refresh;
+ assert.equal(e.api.mode,'cars');assert.equal(e.api.state,state);assert.equal(all(e,'.garage-cars-owned').length,1);assert.match(e.get('.garage-growth-status').textContent,/读取失败/);assert.equal(writes(e).length,0);
+ e.defer(false);e.api.openCars();await settle();assert.equal(e.get('.garage-growth-status').textContent,'');assert.equal(all(e,'.garage-cars-owned').length,1);
+});

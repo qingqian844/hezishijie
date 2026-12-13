@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><script src="local-mobile.js"></script><script src="/legacy/local-audio.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>盒子世界·Rebuild</title>
+  <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="local-login-welcome.css">
+  <link rel="stylesheet" href="local-loading.css">
+  <link rel="stylesheet" href="local-loading-reference.css">
+  <script src="script/lib/sweetalert.js"></script>
+  <link rel="stylesheet" href="css/swal-heziify.css">
+  <style>
+    #login-input a { cursor:pointer; }
+    #regsiterBtn:focus-visible,#starBtn:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+    .swal-modal { max-width:calc(100vw - 32px); }
+    .register-fields label {display:block;text-align:left;margin:10px 24px;color:#54350f;font-size:15px}
+    .register-fields input {display:block;width:100%;box-sizing:border-box;padding:9px;margin-top:5px;border:2px solid #d8aa56;border-radius:7px;font-size:16px;background:#fffef2}
+    .register-error {color:#b12816;min-height:20px;margin:8px 24px;font-size:14px}
+    #login-status {position:absolute;left:262px;right:262px;bottom:8px;min-height:20px;text-align:center;font-size:14px;line-height:20px;color:#fff;text-shadow:0 1px 2px #173f61}
+  </style>
+</head>
+<body>
+  <form action="index.html" id="loginContainer" novalidate ondragstart="return false" oncontextmenu="return false">
+    <h1 class="login-welcome-title">欢迎回家</h1>
+    <div id="loginWelcome" aria-hidden="true">
+      <div class="welcome-actor" data-sheet="blueBall" data-left="228" data-width="160" data-ground="185" data-side="left" data-order="5"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="hero" data-left="0" data-width="205" data-ground="230" data-side="left" data-order="6"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="frog" data-left="275" data-width="170" data-ground="330" data-side="left" data-order="4"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="creamHorn" data-left="625" data-width="150" data-ground="121" data-side="right" data-order="7"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="pinkRabbit" data-left="690" data-width="145" data-ground="158" data-side="right" data-order="8"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="snowMan" data-left="765" data-width="261" data-ground="340" data-side="right" data-order="3"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="dragon" data-left="670" data-width="225" data-ground="522" data-side="left" data-order="9" data-front="true"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="deer" data-left="360" data-width="225" data-ground="470" data-side="left" data-order="10"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="mayor" data-left="675" data-width="190" data-ground="315" data-side="right" data-order="11"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="morgan" data-left="570" data-width="170" data-ground="320" data-side="right" data-order="2"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="kela" data-left="60" data-width="300" data-ground="400" data-side="left" data-order="0" data-holder="true"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="gourmand" data-left="764.4582392776524" data-width="270" data-ground="428.1352655799858" data-side="right" data-order="1" data-holder="true"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="longbeak" data-left="-75" data-width="265" data-ground="522" data-side="left" data-order="12" data-front="true"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="sailor" data-left="66" data-width="220" data-ground="520" data-side="left" data-order="14" data-front="true"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="fish" data-left="190" data-width="215" data-ground="515" data-side="left" data-order="13" data-front="true"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="cat" data-left="16" data-width="123" data-ground="525" data-side="left" data-order="15" data-front="true"><span class="welcome-sprite"></span></div>
+      <div class="welcome-actor" data-sheet="emeimei" data-left="600" data-width="195" data-ground="511" data-side="right" data-order="16" data-front="true"><span class="welcome-sprite"></span></div>
+      <img class="welcome-banner" src="UI/login-welcome/banner-v1.png" alt="">
+    </div>
+    <button type="button" id="loginWelcomeReplay" aria-label="重播欢迎动画">再看一次</button>
+    <div id="login-input">
+      <input type="text" id="accountTxt" aria-label="盒号" placeholder="请输入盒号" maxlength="9" inputmode="numeric" autocomplete="username">
+      <input type="password" id="passwordTxt" aria-label="密码" placeholder="请输入密码" maxlength="72" autocomplete="current-password">
+      <input type="checkbox" id="rememberMe" checked><label for="rememberMe">记住盒号</label>
+      <a href="#" id="findPassword"><img src="UI/findPassword.png" class="icon" alt="">找回密码</a>
+    </div>
+    <div id="login-btn">
+      <div class="flex-item" id="regsiterBtn" role="button" tabindex="0" aria-label="注册"></div>
+      <input type="submit" class="flex-item" id="loginBtn" value="" aria-label="登录">
+      <div class="flex-item" id="starBtn" role="button" tabindex="0" aria-label="收藏盒子"></div>
+    </div>
+    <p id="login-status" role="status" aria-live="polite"></p>
+  </form>
+  <script src="local-loading.js"></script>
+  <script src="local-api.js"></script>
+  <script src="local-login-welcome-art.js"></script>
+  <script src="local-login-welcome.js"></script>
+  <script src="local-geetest.js"></script>
+  <script src="local-auth.js"></script>
+</body>
+</html>

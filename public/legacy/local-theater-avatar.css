@@ -1,0 +1,29 @@
+/* Private native body anchor. Parent sets its own worldpoint; this child never
+ * inherits the old atlas actor transform or the world's depth scale. */
+.sprite.theater-native-avatar{position:absolute;left:0;top:0;width:53px;height:65px;margin:0;transform:translate(-26.5px,-65px);transform-origin:26.5px 65px;transition:none;--ds:1;pointer-events:none}
+.theater-native-avatar>.moveTop{margin:0;padding:0;transform:none;transition:none}
+.theater-native-avatar>.moveBottom{margin:0;padding:0}
+.theater-native-avatar .box{display:block;width:53px;height:53px;overflow:visible}
+.theater-native-avatar .foot{margin-top:-9px}
+.theater-native-avatar .theater-costume{position:absolute;z-index:4;margin:0;transform:none;background:none}
+.theater-native-avatar .theater-costume-img{display:block;width:100%;height:auto;margin:0;max-width:none;object-fit:contain}
+.theater-native-avatar .theater-costume-img.mirror{transform:scaleX(-1)}
+.theater-native-avatar .theater-tree-costume{width:96px;left:-23px;top:-41px}
+/* Back raw 1642x958 / solid [95,35,1587,875]: the source-like solid head is
+ * ~74.2x41.8, at [-27.075,-64.759] from the foot. These are local fits. */
+.theater-native-avatar .theater-wolf-costume[data-view=back]{width:81.67px;left:-5.3px;top:-1.5px}
+/* Reflect about the virtual foot, rather than about the asymmetric raw box. */
+.theater-native-avatar .theater-wolf-costume[data-view=back][data-mirror=true]{left:-23.37px}
+/* Front has no saved stage foot registration. It is the observed preview
+ * shape, centered locally; this is not a recovered native front direction. */
+.theater-native-avatar .theater-wolf-costume[data-view=front]{width:86.67px;left:-16.84px;top:-2.8px}
+.theater-native-avatar[data-avatar-ready=false] .box,.theater-native-avatar[data-avatar-ready=false] .foot{visibility:hidden}
+/* Red rear-oblique hood follows the saved stage silhouette. The front hole,
+ * its registration and these limited view mappings are local reconstruction. */
+.theater-native-avatar .theater-red-costume[data-view=back]{width:71.07px;left:-8.63px;top:-12.06px}
+.theater-native-avatar .theater-red-costume[data-view=back][data-mirror=true]{left:-9.44px}
+.theater-native-avatar .theater-red-costume[data-view=front]{width:90.3px;left:-13.3px;top:-8.5px}
+.theater-native-avatar .theater-red-costume[data-view=front][data-mirror=true]{left:-24px}
+/* Preparation-card views only; preserve the native body and eyes underneath. */
+.theater-native-avatar .theater-grandmother-costume{width:70.224px;left:-9.592px;top:-32.44px}
+.theater-native-avatar .theater-hunter-costume{width:84.55px;left:-19.47px;top:-23.52px}

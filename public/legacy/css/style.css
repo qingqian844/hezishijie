@@ -1,0 +1,1783 @@
+*{margin:0;padding:0;font-family:"微软雅黑",Arial}
+input:focus{outline:0}
+.swal-overlay{background-color:transparent}
+.swal-modal{border-radius:0;background:#f2cdcd}
+.swal-title:first-child{margin-top:0}
+.swal-title{margin:0;font-size:16px;background:rgba(0,0,0,.05);margin-bottom:28px}
+.swal-button{background-color:transparent;color:#000;border:2px solid}
+.swal-footer{text-align: center;}
+body{
+    overflow: hidden;
+    /* overflow-x:hidden; */
+}/*filter: grayscale(100%);*/
+.click{position:absolute;width:30px;height:10px;border:3px solid #fff;-webkit-border-radius:50%/50%;-moz-border-radius:50%/50%;border-radius:50%;animation: click 1s infinite;}
+@keyframes click{from {width:30px;height:10px;}to{width:0;height:0;transform: translate(10px);}}
+::-webkit-scrollbar {display: none;}
+/* 小游戏容器 */
+#game{
+    width:1024px;
+    height:630px;
+    display: none;
+}
+#game2{
+    position: absolute;
+    background: transparent;
+    width:1024px;
+    height:630px;
+    /*z-index: 6;*/
+    z-index: 633;
+    display: none;
+}
+#player{
+    width:1024px;
+    height:630px;
+    display: none;
+    margin-top: -15px;
+}
+#game ruffle-player,#game2 frame,#player frame{
+    width:1024px;
+    height:630px;
+    /*z-index: 6;*/
+    z-index: 633;
+    position: relative;
+    background: transparent;
+}
+/* 新手引导：浮在画面上，不挡操作——整层不吃点击，只有右下角那颗“跳过”可点 */
+#guideLayer{
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1024px;
+    height: 630px;
+    z-index: 700;
+    pointer-events: none;
+}
+#guideLayer ruffle-player{
+    display: block;
+    width: 1024px;
+    height: 630px;
+    background: transparent;
+    opacity: 0;         /* 片头那张绿底加载卡不值得闪一下 */
+    transition: opacity .3s;
+}
+/* 热区按 guideMovie 舞台 910x560 里按钮的实际位置换算（截图量出来的） */
+#guideLayer .skipHit{
+    position: absolute;
+    left: 87.7%;
+    top: 88.9%;
+    width: 10.5%;
+    height: 7.9%;
+    pointer-events: auto;
+    cursor: pointer;
+}
+/* 片尾绿卡会把动画里那颗"跳过"换掉，外层必须常驻一颗，否则退不出去 */
+#guideLayer .skipBtn{
+    position: absolute;
+    right: 10px;
+    top: 64px;
+    width: 30px;
+    height: 31px;
+    background:url('../UI/public/close.svg') center/contain no-repeat;
+    pointer-events: auto;
+    cursor: pointer;
+}
+#guideLayer .skipBtn:hover{
+    background-image:url('../UI/public/close_hover.svg');
+}
+#guideLayer .skipBtn:active{
+    background-image:url('../UI/public/close_active.svg');
+}
+#game .close,#game2 .close,#player .close{
+    z-index: 633;
+    /*z-index: 6;*/
+    border: 2px solid #9C9C8F;
+    background: white;
+    color: black;
+    height: 37px;
+    width: 37px;
+    border-radius: 37px;
+    font-size: 34px;
+    text-align: center;
+    line-height: 33px;
+    position: relative;
+    bottom: 625px;
+    left:975px;
+}
+#player .close{
+    font-size: 12px;
+    width: 50px;
+    left:900px;
+}
+/* 全局容器 */
+#mapContainer{
+    background: lightgray;
+    width: 1024px;
+    height: 630px;
+    overflow: hidden;
+}
+/* 加载遮罩 */
+#mapShade{
+    position: relative;
+    display: none;
+    /*z-index: 10;*/
+    z-index: 637;
+}
+/* 过场动画 */
+#cutscenes{
+    display: none;
+    position: absolute;
+    background-color: black;
+    text-align: center;
+    line-height: 630px;
+    width: 1024px;
+    height: 630px;
+    /*z-index: 6;*/
+    z-index: 633;
+    background-image: url('../UI/dragonMouthUp.webp');
+    background-size: cover;
+}
+/* 上导航 */
+#mapNameBg{
+    position: relative;
+    z-index: 632;
+    /*z-index: 5;*/
+    top: 14px;
+    text-align: center;
+}
+#mapName{
+    margin-top: -54px;
+    margin-left: 10px;
+}
+/* 顶部按钮：资源在 UI/gui/，鼠标悬停到按钮上才展开下面的蓝色缎带面板 */
+#topBar{
+    position: absolute;
+    left: 0;
+    top: -15px;
+    width: 1024px;
+    height: 58px;
+}
+#mapNameBg #topBar img{
+    width: auto;      /* 覆盖 #mapContainer img{width:100%;margin-top:-15px} */
+    margin-top: 0;
+    vertical-align: top;
+}
+#topBar .topBtn{
+    position: absolute;
+    top: 2px;
+    cursor: pointer;
+}
+#topBar .topBtn .base{
+    display: block;
+}
+#topBar .topBtn .over{
+    display: none;
+}
+#topBar .topBtn .down{
+    display: none;
+}
+#topBar .topBtn:hover .over{
+    display: block;
+}
+#topBar .topBtn:hover .base{
+    display: none;
+}
+#topBar .topBtn:active .over,#topBar .topBtn:active .base{
+    display: none;
+}
+#topBar .topBtn:active .down{
+    display: block;
+}
+#tbMember .memberTip,#tbAdventure .memberTip,#openMall .memberTip{
+    display: none;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 44px;
+    white-space: nowrap;
+    font-size: 14px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.65);
+    border-radius: 8px;
+    padding: 3px 10px;
+    pointer-events: none;
+    z-index: 700;
+}
+#tbMember:hover .memberTip,#tbAdventure:hover .memberTip,#openMall:hover .memberTip{
+    display: block;
+}
+/* 第二个按钮下面挂着公告铃铛面板（.panel.plain 50+38），高亮文字让开它 */
+#tbAdventure .memberTip{
+    top: 92px;
+}
+#topBar .panel{
+    display: none;
+    position: absolute;
+    left: 3px;
+    top: 40px;
+}
+#topBar .topBtn:hover .panel{
+    display: block;
+}
+#topBar .panel.plain{
+    left: 0;
+    top: 50px;
+}
+#openNews{ left: 4px; }
+#tbAdventure{ left: 61px; }
+#tbSecret{ left: 114px; }
+#tbCollege{ left: 166px; }
+#tbMember{ left: 220px; top: 3px; }
+#tbTower{ left: 731px; }
+#tbGift{ left: 798px; }
+#tbScroll{ left: 850px; }
+#openMall{ left: 957px; }
+/* 盒报 */
+#news{
+    display: none;
+    position: absolute;
+    background:#D7CFBA;
+    border: 4px solid #541B00;
+    border-radius: 15px;
+    width: 924px;
+    height: 530px;
+    margin: 30px;
+    padding:20px;
+    z-index: 633;
+    /*z-index: 6;*/
+}
+#news .close{
+    position: relative;
+    left: 890px ;
+    top: 0;
+    background-image: url(../UI/public/close.png);
+    background-size: cover;
+    width: 32px;
+    height: 30px;
+    z-index: 633;
+    /*z-index: 6;*/
+}
+#news .close:hover{
+    background-image: url(../UI/public/close_hover.png);
+}
+#news .close:active{
+    background-image: url(../UI/public/close_active.png);
+    transform: scale(1.1);
+}
+#news .icon{
+    width:188px;
+    height:111px;
+    background: url('../UI/news.png');
+    background-size: cover;
+    margin-top: -90px;
+    margin-left: -20px;
+    transform: rotate(8deg);
+}
+/* 商城 */
+.mallClose{
+    position: fixed !important;
+    left: 945px !important;
+    top: 41px !important;
+    width: 35px !important;
+    height: 33px !important;
+    background: none !important;
+    border: none !important;
+}
+/* 唛唛：照原版截图重绘——奶油纸面板 + 深棕描边，左上鹦鹉、金色「唛唛」小胶囊、右上小叉 */
+#maimai{
+    display: none;
+    position: absolute;
+    width: 303px;
+    height: 600px;
+    z-index: 660;
+    /* 原来 633 和商城/世界地图/摇杆面板同层，被上面的横条 GUI 盖住 */
+    left: 700px;
+    top: 30px;
+    overflow:hidden;
+    border-radius: 8px;
+    /* 原版是笔记本那种带细横线的奶油纸 */
+    background:#FBF3CE repeating-linear-gradient(180deg, transparent 0 33px, rgba(154,122,69,.16) 33px 34px);
+    border:2px solid #9A7A45;
+    box-sizing:border-box;
+}
+#maimai .dragTitle{
+    position:absolute; left:0; top:0; right:0; height:52px;
+}
+#maimai .dragTitle .titleName{
+    position:absolute; left:54px; top:12px;
+    width:auto; height:24px; line-height:24px; padding:0 16px;
+    color:#FFF6DC; font-weight:bold; font-size:14px;
+    text-shadow:1px 1px 0 #8B6E3F;
+    background:#C8A76B;
+    border:1px solid #8B6E3F;
+    border-radius:13px;
+}
+#maimai .dragTitle .icon{
+    position:absolute; left:2px; top:1px;
+    width:50px; height:48px;
+    background-image:url('../UI/bb_button/maimai.png');
+    background-size:contain;
+    background-repeat:no-repeat;
+    background-position:center;
+}
+#maimai .dragTitle .close{
+    position:absolute; left:auto; right:8px; top:10px;
+    width:22px; height:21px;
+    z-index:661;
+    background-image:url(../UI/public/close.png);
+    background-size:cover;
+}
+#maimai .dragTitle .close:hover{
+    background-image:url(../UI/public/close_hover.png);
+}
+#maimai .dragTitle .close:active{
+    background-image:url(../UI/public/close_active.png);
+    transform:scale(1.1);
+}
+/* 原来这两块是用来遮 iframe 圆角的，现在面板自己就是整张纸，不需要了 */
+#maimai .shelter,
+#maimai .shelterR{ display:none; }
+/* 商城 */
+
+/* 地图 */
+#worldMap{
+    position: absolute;/* background: rgba(0, 0, 0, 0.5); */
+    display: none;
+    /*z-index: 6;*/
+    z-index: 633;
+}
+#worldMapName{
+    position: absolute;
+    top: 68px;
+    left: 165px;
+    width: 210px;
+    text-align: center;
+}
+#worldMap .close{
+    border: 2px solid white;
+    position: absolute;
+    top: 31px;
+    right: 79px;
+    width: 36px;
+    height: 36px;
+    border-radius: 37px;
+}
+#worldMap .close:hover{
+    border: 2px solid yellow;
+}
+.worldMapDot{
+    position: absolute;
+    background:#F69000;
+    border: 5px solid #EDEFF1;
+    border-radius: 15px;
+    height: 15px;
+    width: 15px;
+    z-index: 634;
+    /*z-index: 7;*/
+}
+.worldMapDot:hover{
+    z-index: 635;
+	/*z-index: 8;*/
+    transform:scale(1.3);
+}
+.worldMapDot.currentLoc{
+    border-radius: 40px !important;
+    padding: 10px;
+    background-color: transparent;
+    background-image: url(../UI/currentLoc.png);
+    background-size: 45px;
+    background-repeat: no-repeat;
+    background-position: 5px 7px;
+    height: 30px !important;
+    width: 30px !important;
+    /*z-index: 8;*/
+    z-index: 635;
+    animation: currentLoc 2.5s infinite;
+}
+@keyframes currentLoc {
+    0%{transform: translate(-13px,-10px) rotate(-15deg);border:4px solid transparent;}
+    25%{border: 4px solid #ffff00;}
+    50%{transform:translate(-13px,-10px) rotate(15deg);border:4px solid transparent;}
+    75%{border:4px solid #ffff00;}
+    100%{transform:translate(-13px,-10px) rotate(-15deg);border:4px solid transparent;}
+}
+#Dot1{
+    top: 311px;
+    left: 275px;
+    border: 6px solid #EDEFF1;
+    border-radius: 20px;
+    height: 20px;
+    width: 20px;
+}
+#Dot2{top: 156px; left: 133px;}
+#Dot3{top: 250px; left: 453px;}
+#Dot4{top: 302px; left: 661px;}
+#Dot5{top: 312px; left: 806px;}
+#Dot6{top: 468px; left: 660px;}
+#Dot7{top: 469px; left: 372px;}
+#Dot8{top: 95px; left: 587px;}
+#Dot9{top: 75px; left: 640px;}
+#Dot10{top: 89px; left: 811px;}
+#Dot11{
+    top: 334px;
+    left: 122px;
+    border: 6px solid #EDEFF1;
+    border-radius: 18px;
+    height: 18px;
+    width: 18px;
+}
+#Dot12{
+    top: 152px; left: 345px;
+    background: #527AD8;
+}
+#mapContainer img{
+    text-align: center;
+    width: 100%;
+    margin-top: -15px;
+}
+.npcSceneName{
+    position: relative;
+    color: blue;
+    font-size: 13px;
+    letter-spacing: 1px;
+    /* 2026-10-05：去掉原来的 background: rgb(255 255 255 / 30%) 白底，用户要求 */
+    width: fit-content;
+    border-radius: 2px;
+    padding: 0 4px;
+}
+.npcSceneName::after{
+    content: '' !important;
+}
+/* 对话框 */
+#dialog{
+    display: none;
+    z-index: 632;
+    /*z-index:5;*/
+    position: fixed;
+    top: 454px;
+    margin:0 0 0 20px;
+    width: 1000px;
+    height: 180px;
+    background: url('../UI/dialog.svg');
+    background-repeat: no-repeat;
+}
+#dialog .close{
+    position: relative;
+    left: 907px;
+    top: 17px;
+    border-radius: 40px;
+    height: 42px;
+    width: 45px;
+}
+#dialog .npcName{
+    position: relative;
+    top: -183px;
+    left: 210px;
+    width: 200px;
+    font-size: 18px;
+    color:white;
+}
+#dialog .npcMsg{
+    position: relative;
+    top: -165px;
+    left: 200px;
+    width: 700px;
+    height: 40px;
+    padding: 10px 0 15px 10px;
+    border-bottom: 3px dashed #f7e79f;
+    color: brown;
+}
+#dialog .npcPhoto{
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    width: 150px;
+    height: 150px;
+    position: relative;
+    top: -50px;
+    left: 20px;
+}
+#dialog .event1,#dialog .event2{
+    position: relative;
+    top: -150px;
+    left: 200px;
+    color:rgb(0, 0, 204);
+    text-decoration: underline;
+    float: left;
+    margin-right: 10px;
+}
+/* 背包 */
+#backpackPic{
+    user-select: none;
+    display: none;
+    position: absolute;
+    width: 810px;
+    height: 482px;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    top: 85px;
+    padding-top: 14px;
+}
+#backpackPic img{
+    position: absolute;
+    z-index: 632;
+    /*z-index: 5;*/
+}
+#backpackPic #avatar{
+    position: absolute;
+    top: 51px;
+    left: 138px;
+    text-align: center;
+    width: 160px;
+    height: 145px;
+    z-index: 632;/* 相框里现在是整个盒子（svg 不是 img，拿不到 #backpackPic img 那条 z-index），不提上来会被底图盖住 */
+    overflow: hidden;/* 相框就那么大：帽子/小车伸出照片外时切在照片边上，而不是糊到标签上 */
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+#avatar img{
+    position: relative;
+    height: 90px;
+    width:auto;
+    max-width: 160px;
+    top: 40px;
+}
+#backpackPic #coin{
+    position: absolute;
+    z-index: 632;
+    /*z-index: 5;*/
+    bottom: 40px;
+    left: 150px;
+    width: 65px;
+    text-align: right;
+}
+#backpackPic .close{
+    position: relative;
+    left: 760px;
+    top: 2px;
+    width: 43px;
+    height: 41px;
+    border-radius: 45px;
+    /*z-index: 6;*/
+    z-index: 633;
+}
+#backpackPic #bpIcon{
+    position: relative;
+    left: 742px;
+    top: -343px;
+    width: 65px;
+    height: 320px;
+}
+#backpackPic #bpIcon img{
+    width:65px ;
+    height: 320px;
+}
+#backpackPic #bpType{
+    list-style: none;
+    position: relative;
+    top: -680px;
+    left: 760px;
+    z-index: 633;
+    /*z-index: 6;*/
+}
+#backpackPic #bpType li{
+    height: 45px;
+    width: 40px;
+    /* border: 1px solid white; */
+}
+#backpackPic #bpList {
+    position: relative;
+    height: 380px;
+    width: 305px;
+    left: 430px;
+    margin-top: -10px;
+}
+#backpackPic #bpPrePage{
+    position: absolute;
+    height: 32px;
+    width: 42px;
+    font-size: 20px;
+    color: brown;
+    /*z-index: 6;*/
+    z-index: 633;
+    top: 433px;
+    left: 474px;
+    text-align: center;
+}
+@font-face{
+    font-family: 'round';
+    src: url('../assets/font/round.ttf'); /* IE9 */
+}
+#backpackPic #bpPage{
+    position: absolute;
+    height: 20px;
+    width: 120px;
+    font-size: 20px;
+    color: brown;
+    /*z-index: 5;*/
+    z-index: 632;
+    top: 435px;
+    left: 518px;
+    text-align: center;
+    font-family: 'round';
+}
+#backpackPic #bpNextPage{
+    position: absolute;
+    height: 32px;
+    width: 42px;
+    font-size: 20px;
+    color: brown;
+    /*z-index: 6;*/
+    z-index: 633;
+    top: 433px;
+    left: 640px;
+    text-align: center;
+}
+#backpackPic .bpWearItem,#backpackPic .bpItem,#backpackPic .bpTransItem{
+    float: left;
+    height: 60px;
+    width: 65px;
+    margin-right: 14px;
+    margin-bottom: 16px;
+    text-align: center;
+}
+#backpackPic .bpWearItem:nth-child(4n+0),#backpackPic .bpItem:nth-child(4n+0),#backpackPic .bpTransItem:nth-child(4n+0)
+{
+    margin-right: 0;
+}
+#backpackPic .bpWearItem img,#backpackPic .bpTransItem img,#backpackPic .bpItem img{
+    height: 40px;
+    width:40px;
+    text-align: center;
+    top: 25px;
+    position: relative;
+    object-fit: contain;
+}
+#backpackPic .bpItem img {
+    height: 50px;
+    width:50px;
+    text-align: center;
+    top: 20px;
+    position: relative;
+}
+#backpackPic .bpItem .bpItemCount{
+    position: relative;
+    top: 20px;
+    /*z-index: 5;*/
+    z-index: 633;
+    font-size: 12px;
+}
+#backpackPic .bpWearItem dt:active img,#backpackPic .bpTransItem dt:active img{
+    border: 2px solid darkorange;
+    border-radius: 10px ;
+    top: 15px;
+    padding:8px 10px 6px;
+}
+#backpackPic .bpItem dt:active img{
+    border: 2px solid darkorange;
+    border-radius: 10px ;
+    top: 15px;
+    padding:3px 5px 1px;
+}
+/* 背包左相框：放盒子此刻在地图里的正面样子。结构和 .sprite 一致，只是不走路、贴着照片底边放大 1.25 倍 */
+#avatar .sprite{
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 50px;
+    margin: 0 auto 8px;
+    transition: none;
+    transform: scale(1.25);
+    transform-origin: 50% 100%;
+}
+#avatar .sprite img{
+    position: static;
+    z-index: auto;
+    top: auto;
+    height: auto;
+    width: 100%;
+    max-width: none;
+}
+/* 盒号/称号/团队/盒龄：标签画在 bp2.png 里，值叠上去。
+   底图按 810/999 缩放显示、且比容器高 1px（#mapContainer img 的 margin-top:-15px），
+   所以下面每个坐标 = 图上量到的位置 × 0.8108 − 1。 */
+#bpInfo{
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 810px;
+    height: 482px;
+    z-index: 632;
+    font-family: 'round';
+    font-size: 13px;
+    color: #8d5c00;
+    pointer-events: none;
+}
+#bpInfo span{
+    position: absolute;
+    white-space: nowrap;
+}
+#bpInfo .iAcc{left: 116px;top: 251px;}
+#bpInfo .iTitle{left: 265px;top: 251px;}
+#bpInfo .iTeam{left: 116px;top: 273px;}
+#bpInfo .iAge{left: 116px;top: 293px;}
+/* 角色 */
+.sprite {
+    width: 50px;
+    position: absolute;
+    top:400px;
+    left: 500px;
+    transition-duration: 1s;
+    /* 走路的补间要匀速：不带这一行时 CSS 默认是 ease（起步慢、中间冲、到点再拖一下），
+       看起来就像"曲线速度"，点击走一格会有一推一收。位置(left/top)和随位置走的缩放都是直线。
+       时长由 core.js 按距离写（direction() 里 sec=距离/2*0.02，即 100px/s），这里只管形状。 */
+    transition-timing-function:linear;
+    /* transform 也走这条 1s：位置是补间走的，缩放/分层要跟着一起滑，否则人还在半路上就已经变大 */
+    transition-property:left,top,transform;
+    z-index:4;
+    /* 近大远小：--ds 由 core.js 的 depthUpdate() 按这一格的 top 写进来（越靠下越大）。
+       锚点 65px = 落点（自己那侧是 pageY-65 定位的），这样缩放时脚不离开原来的落点。
+       z-index 也归 depthUpdate() 管（100~179 这一档），压过 1/2/3 的身后道具、让开 300 的身前道具。 */
+    --ds:1;
+    transform: scale(var(--ds));
+    transform-origin: 50% 65px;
+}
+.moveTop{
+    position: relative;
+    z-index: 2;
+    transition-duration: .5s;
+    transition-property:margin;
+}
+.sprite .moveTop:hover {
+    -webkit-filter:brightness(108%);
+}
+/* 五官 */
+.sprite .box{
+    z-index: 3;
+    text-align: center;
+    padding-top: 0;
+    width: 53px;
+    height: 53px;
+    position: relative;
+}
+.sprite .spriteFace{
+    fill:#FFBF0C;
+    stroke:#000;
+    height: 50px;
+    width: 50px;
+}
+.sprite .spriteHighlight{
+    opacity:0.7;
+    fill:#FFFFFF;
+}
+.sprite .spriteShadow{
+    opacity:0.15;
+    fill:#000;
+}
+.sprite .spriteLeftBrow,.sprite .spriteRightBrow{
+    stroke-width:1;
+    stroke:#000;
+    fill:none;
+}
+.sprite .spriteLeftEye,.sprite .spriteRightEye{
+    stroke: #000;
+}
+.sprite .spriteSideLeftEye,.sprite .spriteSideRightEye{
+    stroke-width: 2.5;
+}
+.sprite .spriteMouth{
+    stroke:#000;
+    stroke-width:1;
+    fill:#FFBF0C;
+}
+.sprite .foot{
+    position: relative;
+    margin: 0 auto;
+    margin-top: -9px;
+    width: 20px;
+    height: 20px;
+    background-size: cover;
+    background-image:url('../assets/avatar/idle/foot/1.png');
+    background-repeat: no-repeat;
+    background-position: center;
+    z-index:2;
+}
+.moveBottom{
+    position: relative;
+    z-index: 1;
+}
+.sprite .name{
+    text-align: center;
+    position: relative;
+    top: 4px;
+    height: 21px;/* text-shadow:1px 1px 0px white ;  */
+    width: 200px;
+    margin-left: -75px;
+}
+.redName{
+    color:red;
+    font-weight: bold;
+    -webkit-text-stroke:0.5px white;
+}
+
+.holoPlaceholder{
+    position: relative;
+    margin: 0 auto;
+    margin-top: -38px;
+    width: 40px;
+    height: 16px;
+    border: 3px solid transparent;
+    -webkit-border-radius: 50% / 50%;
+    -moz-border-radius: 50% / 50%;
+    border-radius: 50% / 50%;
+}
+.sprite#move .holoPlaceholder{
+    border-color:#00ff00;
+}
+#movingBox img{
+    position: relative;/* display: none; */
+    width: 90px;
+    height: 90px;
+    margin-bottom: -80px;
+    z-index: 4;
+}
+#movingBox img.largeMoving{
+    width: 120px;
+    height: 120px;
+}
+.gifAni{
+    position: absolute;
+    transform: scale(.6);
+    overflow: hidden;
+    z-index: 2;
+    background-size: cover;
+}
+.greetGifAni{
+    width: 188px;
+    height: 130px;
+    left: -62px;
+    top: -35px;
+}
+.greetGifAni .gifStroke{
+    position: relative;
+    z-index: 4;
+    background-image: url('../wear/avatar/gifAni/stroke_greet.gif');
+    width: 188px;
+    height: 140px;
+}
+.greetGifAni .gifColor{
+    position: relative;
+    z-index: 3;
+    top: -140px;
+    width: 188px;
+    height: 120px;
+    background-image: url('../wear/avatar/gifAni/color_greet.gif');
+    filter: drop-shadow(180px 0 0 #FFBF0C);
+    transform: translateX(-180px);
+}
+.greetGifAni .gifFoot{
+    position: relative;
+    z-index: 2;
+    top: -170px;
+    left: 62px;
+    background-image: url('../wear/avatar/gifAni/foot_greet.gif');
+    width: 42px;
+    height: 42px;
+}
+.danceGifAni{
+    width: 250px;
+    height: 210px;
+    top: -92px;
+    left: -74px;
+}
+.danceGifAni .gifStroke{
+    position: relative;
+    z-index: 4;
+    background-image: url('../wear/avatar/gifAni/stroke_dance.gif');
+    width: 250px;
+    height: 200px;
+}
+.danceGifAni .gifColor{
+    position: relative;
+    z-index: 3;
+    top: -200px;
+    width: 250px;
+    height: 200px;
+    background: url(../wear/avatar/gifAni/color_dance.gif);
+    filter: drop-shadow(220px 0 0 #FFBF0C);
+    transform: translateX(-220px);
+}
+.danceGifAni .gifFoot{
+    position: relative;
+    z-index: 2;
+    top: -408px;
+    left: 33px;
+    background-image: url(../wear/avatar/gifAni/foot_dance.gif);
+    width: 200px;
+    height: 220px;
+}
+
+img.mirror,.mirror{
+    transform:scaleX(-1);
+    transition-duration: 0s;
+}
+.wearBox{position: absolute;}/*盒帽 z-index: 4; */
+.wearBox img{object-fit: cover;}
+.wearBox img.svgWear{object-fit:unset;}
+.sprite .emojiBox{
+    display: none;
+    position: absolute;
+    top: 5px;
+    width: 50px;
+    height: 40px;
+    background-image: url('../UI/emoji/emoji1.svg');
+    background-size:contain;
+    background-repeat: no-repeat;
+    z-index: 5;
+}
+/* 消息 speechBubble */
+.msg{
+    display: none;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 90px;
+    background: #c5e8fe;
+    box-shadow: -2px 2px 0 black;
+    border-radius: 10px;
+    width: max-content;
+    max-height: 120px;
+    max-width: 140px;
+    /*z-index: 5;*/
+    z-index: 632;
+    padding: 8px 6px;
+}
+.msg::after{
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -100%;
+    width: 100%;
+    height: 100%;
+    background: url(.././UI/pointTo.svg) no-repeat top transparent;
+}
+.msg span{
+    color: #0033CC;
+    font-size: 14px;
+    font-family: simsun,'宋体';
+    font-weight: bold;
+    line-height: 20px;
+    word-break:break-all;
+    display: inline-block;
+    text-align: justify;
+}
+/* 下导航 */
+#menuPlaceHolder{
+    position: relative;
+    height: 50px;
+    width: 910px;
+    left: 65px;
+    right: 0;
+    top: -108px;
+    /*z-index: 5;*/
+    z-index: 632;
+}
+#menu{
+    background-image: url(../UI/bb.png);
+    background-size: 100%;
+    text-align: center;
+    height: 75px;
+    /* line-height: 170px; */
+    width: 1024px;
+    position: relative;
+    top: -125px;
+    /* z-index:4; */
+    z-index: 631;
+}
+#menu [type=button]:hover{
+    cursor: pointer;
+    transform: scale(1.1);
+}
+#menu [type=button]:active{
+    transform: scale(1.1);
+}
+#menu>input,#soundControl>input{
+    position: absolute;
+    background: none;
+    border: none;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position:center;
+}
+#menu #openMap{
+    top: 11px;
+    left: 4px;
+    height: 67px;
+    width: 60px;
+    background-image: url(../UI/bb_button/map.png);
+}
+#menu #openMap:active{
+    background-image: url(../UI/bb_button/map_active.png);
+}
+#menu #action{
+    top: 42px;
+    left: 76px;
+    width: 24px;
+    height: 27px;
+    background-image: url(../UI/bb_button/action.png);
+}
+#menu #action:active{
+    background-image: url(../UI/bb_button/action_active.png);
+}
+#menu #magicProps{
+    top: 44px;
+    left: 110px;
+    width: 24px;
+    height: 23px;
+    background-image: url(../UI/bb_button/magic.png);
+}
+#menu #magicProps:active{
+    background-image: url(../UI/bb_button/magic_active.png);
+}
+#menu #shortcut{
+    top: 40px;
+    left: 140px;
+    width: 35px;
+    height: 30px;
+}
+#menu #saySomething{
+    top: 45px;
+    left: 230px;
+    width: 200px;
+    height: 24px;
+    -webkit-tap-highlight-color:transparent;
+}
+#menu #submitMsg{
+    top: 45.5px;
+    left: 433.4px;
+    height: 26px;
+    width: 26px;
+    border-radius: 10px;
+    background-image: url(../UI/bb_button/submit.png);
+}
+#menu #submitMsg:active{
+    background-image: url(../UI/bb_button/submit_active.png);
+}
+#menu #backpack{
+    top: 22.5px;
+    left: 581.5px;
+    height: 45px;
+    width: 45px;
+    border-radius: 10px;
+    background-image: url(../UI/bb_button/backpack.png);
+}
+#menu #backpack:active{
+    background-image: url(../UI/bb_button/backpack_active.png);
+}
+#menu #disabledItem{
+    top: 20px;
+    left: 644px;
+    height: 51px;
+    width: 50px;
+    border-radius: 10px;
+    background-image: url(../UI/bb_button/yinwei.png);
+}
+#menu #disabledItem:active{
+    background-image: url(../UI/bb_button/yinwei_active.png);
+}
+#menu #professionBtn{
+    top: 16.5px;
+    left: 708px;
+    height: 51px;
+    width: 50px;
+    background-image: url(../UI/bb_button/profession.png);
+}
+#menu #professionBtn:active{
+    background-image: url(../UI/bb_button/profession_active.png);
+}
+#menu #spiritBtn{
+    top: 22px;
+    left: 770px;
+    height: 45px;
+    width: 45px;
+    border-radius: 10px;
+    background-image: url(../UI/bb_button/spirit.png);
+}
+#menu #spiritBtn:active{
+    background-image: url(../UI/bb_button/spirit_active.png);
+}
+#menu #home{
+    top: 21px;
+    left: 887.5px;
+    height: 49px;
+    width: 49px;
+    background-image: url(../UI/bb_button/home.png);
+}
+#menu #home:active{
+    background-image: url(../UI/bb_button/home_active.png);
+}
+#menu #tangBtn{
+    top: 21px;
+    left: 828px;
+    height: 45px;
+    width: 46px;
+    background-image: url(../UI/bb_button/kunta.png);
+}
+#menu #tangBtn:active{
+    background-image: url(../UI/bb_button/kunta.png);
+}
+#menu #soundControl{
+    background-image: url(../UI/sound_bg.png);
+    background-size: cover;
+    position: absolute;
+    right: 0;
+    width: 47px;
+    height: 36px;
+    bottom: 74.7px;
+    /*z-index: 4;*/
+    z-index: 631;
+}
+#soundControl #soundUp{
+    display: none;
+    background-image: url('../UI/bb_button/muted.png');
+}
+#soundControl #soundDown{
+    background-image: url('../UI/bb_button/sound.png');
+}
+#soundControl #soundDown:active{
+    /* todo size需微调 */
+    background-image: url('../UI/bb_button/sound_active.png');
+}
+#soundUp,#soundDown{
+    position: absolute;
+    top: 5px;
+    left: 10px;
+    height: 33px;
+    width: 34px;
+    z-index: 633;
+    /*z-index: 6;*/
+}
+#menu #openMaimai{
+    top: 10px;
+    left: 960px;
+    height: 60px;
+    width: 64px;
+    border-radius: 20px;
+    background-image: url('../UI/bb_button/maimai.png');
+}
+#menu #openMaimai:active{
+    background-image: url('../UI/bb_button/maimai_active.png');
+
+}
+#menu #openChatRecord{
+    top: 11px;
+    left: 324px;
+    height: 26px;
+    width: 38px;
+    border-radius: 30px 30px 0 0;
+    background-image: url('../UI/bb_button/chatRecord.png');
+}
+#menu #openChatRecord:active{
+    background-image: url('../UI/bb_button/chatRecord_active.png');
+}
+#menu-old{
+    text-align: center;
+    height: 50px;
+    line-height: 50px;
+    margin: 0 auto;
+    position: relative;
+    top: -590px;
+    left: 0;
+    right: 0;
+    z-index:4;
+}
+#actionPanel{
+    display: none;
+    position: absolute;
+    background: url('../UI/action.png');
+    width:296px;
+    height:281px;
+    top: -247px;
+    left: 50px;
+}
+#actionPanel input{
+    border: none;
+}
+#actionGreet,#actionDance{
+    position: absolute;
+    background: none;
+    width: 60px;
+    height: 60px;
+}
+#actionGreet{
+    left: 18px;
+    top: 32px;
+}
+#actionDance{
+    left: 94px;
+    top: 32px;
+}
+#actionSitContainer{
+    position: absolute;
+    height: 130px;
+    width: 130px;
+    top: 120px;
+    right: 145px;
+}
+.actionSit{
+    position: relative;
+    background: none;
+    width: 43px;
+    height: 42px;
+}
+#actionEmojiContainer{
+    position: absolute;
+    height: 250px;
+    width: 102px;
+    top: 12px;
+    right: 14px;
+}
+.actionEmoji{
+    position: relative;
+    width: 45px;
+    height: 45px;
+    margin-bottom: 4px;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-size: contain;
+    opacity: .7;
+}
+.actionEmoji:hover{
+    opacity: 1;
+}
+.actionEmoji:nth-child(odd)  {
+    margin-right: 7px;
+}
+#magicPanel{
+    display: none;
+    position: absolute;
+    background: url(../UI/magic.png);
+    width: 190px;
+    height: 240px;
+    top: -249px;
+    left: 56px;
+    padding: 20px 10px;
+    overflow: hidden;
+}
+.magicProp{
+    float: left;
+    width: 35px;
+    height: 35px;
+    margin-right: 15px;
+    margin-bottom: 17px;
+    background-color: transparent;
+    border: none;
+    background-size: contain;
+    background-repeat: no-repeat;
+}
+.magicProp:nth-child(4n+0){
+    margin-right: 0;
+}
+#chatRecord{
+    margin-top: 0;
+    display: none;
+    border-left: 10px solid #29ABE2;
+    border-right: 10px solid #29ABE2;
+    border-bottom: 20px solid #69C4EB;
+    background: #FFFFE8;
+    height: 200px;
+    width: 265px;
+    position: absolute;
+    top: -184px;
+    left: 190px;
+    /*z-index:4;*/
+    z-index: 631;
+}
+#chatRecord ul{
+    width: 265px;
+    margin-top: -25px;/* msg-sender */
+    overflow-y:auto;
+    height: 170px;
+    background: linear-gradient(#FFFFE8 50%,#FFF4E3 50%);
+    background-size:100% 30px;
+}
+#chatRecord .title{
+    background-color:#29ABE2;
+    background-position: center;
+    background-image: url('../UI/chatRecord_title.svg');
+    background-repeat: no-repeat;
+    background-size: 70px;
+    height: 30px;
+    line-height: 30px;
+    text-align: center;
+}
+#chatRecord .close{
+    position: relative;
+    left: 245px;
+    top: -28px;
+    width: 22px;
+    height: 20px;
+    background: url('../UI/public/close.png');
+    background-size: cover;
+}
+#charRecord .close:hover{
+    background: url('../UI/public/close_hover.png');
+}
+#charRecord .close:active{
+    background: url('../UI/public/close_active.png');
+    transform: scale(1.1);
+}
+#chatRecord li{
+    font-size: 14px;
+    color:#EE83BB;
+    padding: 4px;
+    text-align: left;
+}
+#chatRecord .chatname{
+    color:#4066D3;
+}
+/* 绿色气泡 */
+.bubble{
+    border-radius: 4px;
+    border: 2px solid white;
+    background-image: linear-gradient(#62D262,#007c00);
+    color: white;
+    padding-left: 5px;
+    font-weight: bold;
+    width: 27px;
+    height: 18px;
+    line-height: 18px;
+}
+.bubbleCtx ::after{
+    content: '···';
+    animation: bubble 2s infinite;
+}
+.bubbleDownBorder {
+    position: relative;
+    top: -26px;
+    left: 46px;
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 12px solid white;
+    color: transparent;
+}
+.bubbleDown{
+    margin-top: -12px;
+    margin-left: -3px;
+    width:0;
+    height:0;
+    border-left:3px solid transparent;
+    border-right:3px solid transparent;
+    border-top:8px solid #007c00;
+}
+/* .bubbleDownBorder ::after{
+    content: '' !important;
+} */
+@keyframes bubble { 55%{content: '';} 70%{content: '·';} 85%{content: '··';} 100%{content: '···';}}
+/* 悬浮标题 */
+.titleClass{
+    position: absolute;
+    font-size: 12px;
+    height: 22px;
+    line-height: 22px;
+    color:rgb(11, 60, 133);
+    background:#9BFCFF;
+    box-shadow: -2px 2px 1px black;
+    border-radius:5px;
+    z-index: 631;
+}
+.mapTooltip{
+    position: absolute;
+    font-size: 12px;
+    line-height: 22px;
+    color:black;
+    background:#fef9c7;
+    box-shadow: -10px 15px 1px rgba(0,0,0,.5);
+    padding: 10px;
+}
+.mapTooltip div:first-child{
+    margin: -10px -10px 0 -10px;
+    background: #F0E4B0;
+    padding: 5px 15px 5px;
+    border-bottom: none;
+}
+.mapTooltip .mSubLine{
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 16px;
+}
+.mapTooltip .mSubLine span{
+    color: black !important;
+    font-weight: normal !important;
+    vertical-align: middle;
+}
+.mapTooltip .mSubLine .mRedname{
+    color: red !important;
+}
+.mapTooltip div{
+    padding: 10px 5px 0 5px;
+    border-bottom:1px rgb(203, 209, 226) solid;
+}
+.mapTooltip div span:first-child{
+    color:#aa6015;
+    font-weight: bold;
+}
+.mapTooltipNpc::before {
+    content: " - ";
+}
+.mapTooltip .mIconGame::before,.mapTooltip .mIconActivity::before {
+    content: '';
+    background-size: contain;
+    background-repeat: no-repeat;
+    width: 15px;
+    height: 12px;
+    display: inline-block;
+    vertical-align: middle;
+}
+.mapTooltip .mIconGame::before {
+    background-image:url('../UI/gameIcon_1.png');
+}
+.mapTooltip .mIconActivity::before {
+    background-image:url('../UI/activityIcon.png');
+}
+.door,.flag{
+    cursor:pointer;
+}
+/*游戏光标*/
+.game-cursor.door,.game-cursor.flag{
+    cursor: url('data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz48c3ZnIGlkPSJTcHJpdGUyMDkxIiBpbWFnZS1yZW5kZXJpbmc9ImF1dG8iIGJhc2VQcm9maWxlPSJiYXNpYyIgdmVyc2lvbj0iMS4xIiB4PSIwcHgiIHk9IjBweCIgd2lkdGg9IjM4IiBoZWlnaHQ9IjI4IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIj48ZyBpZD0iU2NlbmUtMSIgb3ZlcmZsb3c9InZpc2libGUiPjxnIGlkPSJTeW1ib2wtMjA5MyI+PHBhdGggZmlsbD0iIzAwMCIgc3Ryb2tlPSJub25lIiBkPSJNMzQuNCAxNC4wNVEzMS4xIDEwLjQ1IDI3LjU1IDEwLjU1TDEyLjE1IDEwLjU1UTguNDUgMTAuNDUgNS4zNSAxNEwyLjk1IDE2LjVRMS44IDE3LjcgMS41NSAxOC42NSAuOTUgMTkuNjUgLjk1IDIxLjA1TC45NSAyMi44NVEuOSAyNS41IDIuNTUgMjYuOCAzLjkgMjguMSA2Ljc1IDI4LjFMMzIuNzUgMjguMVEzNyAyOC4xIDM4LjA1IDI1LjNMMzguMiAyNC45NSAzOC41NSAyMi44NSAzOC41NSAyMS4wNSAzOC4zIDE5LjNRMzguMDUgMTcuOTUgMzYuNSAxNi4zNUwzNC40IDE0LjA1WiIvPjxwYXRoIGZpbGw9IiNGRkYiIHN0cm9rZT0ibm9uZSIgZD0iTTMyLjY1IDE1LjZRMzAuMTUgMTIuOSAyNy41NSAxMi45TDEyLjE1IDEyLjlROS40IDEyLjkgNyAxNS41NUw0LjggMTcuODUgNC44IDE3Ljk1UTMuOCAxOC45IDMuNjUgMTkuNiAzLjI1IDIwLjIgMy4yNSAyMS4wNUwzLjI1IDIyLjg1UTMuMTUgMjUuOCA2LjcgMjUuOEwzMi43NSAyNS44UTM1LjMgMjUuOCAzNS45NSAyNC4yNUwzNiAyNC4yIDM2LjIgMjIuODUgMzYuMiAyMS4wNSAzNi4wNSAxOS45NVEzNS44NSAxOS4xIDM0Ljc1IDE3Ljk1TDMyLjY1IDE1LjZaIi8+PHBhdGggZmlsbD0iI0I1REJGNCIgc3Ryb2tlPSJub25lIiBkPSJNNC43IDIwLjFRNS4xNSAxOS4yNSA2LjcgMTkuMjVMMTQuNiAxOS4yNVExNC4zIDE1Ljg1IDIzLjIgMTQuMDVMMTIuMTUgMTQuMDVROS44NSAxNC4xIDcuOCAxNi4zNUw1LjYgMTguN1E0LjggMTkuNTUgNC43IDIwLjFaIi8+PHBhdGggZmlsbD0iIzhCQjNEQSIgc3Ryb2tlPSJub25lIiBkPSJNMzIuNzUgMjQuNjVRMzQuNDUgMjQuNjUgMzQuOSAyMy43IDE4LjY1IDI0LjE1IDE0LjY1IDE5LjI1TDE0LjYgMTkuMjUgNi43IDE5LjI1UTUuMTUgMTkuMjUgNC43IDIwLjEgNC40IDIwLjUgNC40IDIxLjA1TDQuNCAyMi44NVE0LjQgMjQuNjUgNi43IDI0LjY1TDMyLjc1IDI0LjY1WiIvPjxwYXRoIGZpbGw9IiM5RUNCRTkiIHN0cm9rZT0ibm9uZSIgZD0iTTM1LjA1IDIxLjA1TDM0Ljk1IDIwLjNRMzQuNSAxOS4yNSAzMi43NSAxOS4yNUwxNC42NSAxOS4yNVExOC42NSAyNC4xNSAzNC45IDIzLjdMMzUuMDUgMjIuODUgMzUuMDUgMjEuMDVaIi8+PHBhdGggZmlsbD0iI0FCRUVGRSIgc3Ryb2tlPSJub25lIiBkPSJNMjcuNSAxNC4wNUwyMy4yIDE0LjA1UTE0LjMgMTUuODUgMTQuNiAxOS4yNUwxNC42NSAxOS4yNSAzMi43NSAxOS4yNVEzNC41IDE5LjI1IDM0Ljk1IDIwLjMgMzQuODUgMTkuNjUgMzMuOSAxOC43TDMxLjc1IDE2LjM1UTI5LjcgMTQuMSAyNy41IDE0LjA1WiIvPjwvZz48ZyBpZD0iU3ltYm9sLTIwOTIiIHRyYW5zZm9ybT0ibWF0cml4KDEuMDkzIC0uMzc4IC4zNzggMS4wOTMgMTAuOSAxMC40NSkiPjxhbmltYXRlVHJhbnNmb3JtIGF0dHJpYnV0ZU5hbWU9InRyYW5zZm9ybSIgYWRkaXRpdmU9InJlcGxhY2UiIHR5cGU9InRyYW5zbGF0ZSIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiIGR1cj0iMC4xNjdzIiBrZXlUaW1lcz0iMDsuNDk4OTk7LjQ5OTsxIiB2YWx1ZXM9IjEwLjk0MiwxMC40OTsxMC45NDIsMTAuNDk7MTUuMTkxLDEwLjM3MTsxNS4xOTEsMTAuMzcxIiBjYWxjTW9kZT0iZGlzY3JldGUiLz48YW5pbWF0ZVRyYW5zZm9ybSBhdHRyaWJ1dGVOYW1lPSJ0cmFuc2Zvcm0iIGFkZGl0aXZlPSJzdW0iIHR5cGU9InJvdGF0ZSIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiIGR1cj0iMC4xNjdzIiBrZXlUaW1lcz0iMDsuNDk4OTk7LjQ5OTsxIiB2YWx1ZXM9Ii0xOS4wNTYsMCwwOy0xOS4wNTYsMCwwOzE1LjAwMSwwLDA7MTUuMDAxLDAsMCIgY2FsY01vZGU9ImRpc2NyZXRlIi8+PGFuaW1hdGVUcmFuc2Zvcm0gYXR0cmlidXRlTmFtZT0idHJhbnNmb3JtIiBhZGRpdGl2ZT0ic3VtIiB0eXBlPSJzY2FsZSIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiIGR1cj0iMC4xNjdzIiBrZXlUaW1lcz0iMDsuNDk4OTk7LjQ5OTsxIiB2YWx1ZXM9IjEuMTU1LDEuMTU1OzEuMTU1LDEuMTU1OzEuMTU2LDEuMTU2OzEuMTU2LDEuMTU2IiBjYWxjTW9kZT0iZGlzY3JldGUiLz48YW5pbWF0ZVRyYW5zZm9ybSBhdHRyaWJ1dGVOYW1lPSJ0cmFuc2Zvcm0iIGFkZGl0aXZlPSJzdW0iIHR5cGU9InRyYW5zbGF0ZSIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiIGR1cj0iMC4xNjdzIiBrZXlUaW1lcz0iMDsuNDk4OTk7LjQ5OTsxIiB2YWx1ZXM9Ii0uMDUsLS4xOy0uMDUsLS4xOy0uMDUsLS4wNTstLjA1LC0uMDUiIGNhbGNNb2RlPSJkaXNjcmV0ZSIvPjxwYXRoIGZpbGw9IiMwMDAiIHN0cm9rZT0ibm9uZSIgZD0iTTUuMyAtMi4xNVE1LjMgLTQuMyAzLjggLTUuOUwzLjU1IC02LjFRMi4wNSAtNy40NSAwIC03LjQ1IC0yLjE1IC03LjQ1IC0zLjY1IC02TC0zLjcgLTYgLTMuOCAtNS45IC0zLjggLTUuODVRLTUuMyAtNC4zIC01LjMgLTIuMTUgLTUuMyAtLjA1IC0zLjc1IDEuNUwtMy44IDEuNSAtMi45NSAyLjI1IC0yLjk1IDQuNVEtMi45NSA1LjU1IC0yLjIgNi40TC0xLjcgNi45US0uOTUgNy40NSAwIDcuNDVMLjEgNy40NVExIDcuNDUgMS45NSA2LjlMMi40IDYuNDVRMy4wNSA1LjYgMy4wNSA0LjVMMy4wNSAyLjA1IDMuNzUgMS41UTUuMyAtLjEgNS4zIC0yLjE1WiIvPjxwYXRoIGZpbGw9IiNGRkYiIHN0cm9rZT0ibm9uZSIgZD0iTTMgLTUuMjVRMS43NSAtNi40NSAwIC02LjQ1IC0xLjc1IC02LjQ1IC0zIC01LjNMLTMuMSAtNS4yUS00LjMgLTMuOSAtNC4zIC0yLjE1IC00LjMgLS40NSAtMy4wNSAuOEwtMS45NSAxLjY1IC0xLjk1IDQuNVEtMS45NSA1LjMgLTEuMyA1LjlMLTEuMjUgNS45NVEtLjcgNi40NSAwIDYuNDVMLjEgNi40NSAxLjQgNi4wNSAxLjYgNS44NSAyLjA1IDQuNSAyLjA1IDEuNiAzLjA1IC44UTQuMyAtLjQ3NCA0LjMgLTIuMTUgNC4zIC0zLjkgMy4wNSAtNS4yNUwzIC01LjI1WiIvPjxwYXRoIGZpbGw9IiM2NjYiIHN0cm9rZT0ibm9uZSIgZD0iTS0uOTUgNC41TC0uNiA1LjIgMCA1LjQ1IC4xIDUuNDUgLjggNS4yIDEuMDUgNC41IDEuMDUgMSAwIDEuMTUgLS45NSAxIC0uOTUgNC41WiIvPjxwYXRoIGZpbGw9IiNGMDAiIHN0cm9rZT0ibm9uZSIgZD0iTTIuMyAtNC41NVExLjM1IC01LjQ1IDAgLTUuNDUgLTEuMzUgLTUuNDUgLTIuMzUgLTQuNTUgLTMuMyAtMy41IC0zLjMgLTIuMTUgLTMuMyAtLjg1IC0yLjM1IC4xTC0uOTUgMSAwIDEuMTUgMS4wNSAxIDIuMyAuMVEzLjMgLS44NSAzLjMgLTIuMTUgMy4zIC0zLjUgMi4zIC00LjU1WiIvPjwvZz48ZyBpZD0iU3ltYm9sLTIwOTEiIHRyYW5zZm9ybT0ibWF0cml4KDEuMTU3IDAgMCAxLjE1NyAyMy41IDEzLjE1KSI+PGFuaW1hdGVUcmFuc2Zvcm0gYXR0cmlidXRlTmFtZT0idHJhbnNmb3JtIiBhZGRpdGl2ZT0icmVwbGFjZSIgdHlwZT0idHJhbnNsYXRlIiByZXBlYXRDb3VudD0iaW5kZWZpbml0ZSIgZHVyPSIwLjE2N3MiIGtleVRpbWVzPSIwOy40OTg5OTsuNDk5OzEiIHZhbHVlcz0iMjMuNDUsMTMuMTsyMy40NSwxMy4xOzIzLjQ1LDE0LjM7MjMuNDUsMTQuMyIgY2FsY01vZGU9ImRpc2NyZXRlIi8+PGFuaW1hdGVUcmFuc2Zvcm0gYXR0cmlidXRlTmFtZT0idHJhbnNmb3JtIiBhZGRpdGl2ZT0ic3VtIiB0eXBlPSJzY2FsZSIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiIGR1cj0iMC4xNjdzIiBrZXlUaW1lcz0iMDsxIiB2YWx1ZXM9IjEuMTU3LDEuMTU3OzEuMTU3LDEuMTU3IiBjYWxjTW9kZT0iZGlzY3JldGUiLz48cGF0aCBmaWxsPSIjMDAwIiBzdHJva2U9Im5vbmUiIGQ9Ik00LjYgLTJMNC41IC0yLjFRMy4zIC0zLjI1IDEuNyAtMy4yNUwtMS42IC0zLjI1US0zLjA1IC0zLjI1IC00LjE1IC0yLjNMLTQuNCAtMi4xUS01LjYgLS45IC01LjYgLjdMLTUuMjUgMi4yIC01LjIgMi4zIC00LjU1IDIuOTUgLTQuNDUgMyAtMy40NSAzLjMgMy42IDMuMyA0LjggMi45NSA0Ljk1IDIuOCA1LjU1IDEuOCA1LjYgMS42NSA1LjY1IC43UTUuNjUgLS45IDQuNiAtMloiLz48cGF0aCBmaWxsPSIjRkZGIiBzdHJva2U9Im5vbmUiIGQ9Ik0zLjg1IC0xLjM1TDMuOCAtMS40UTIuOSAtMi4yNSAxLjcgLTIuMjVMLTEuNiAtMi4yNVEtMi44IC0yLjI1IC0zLjY1IC0xLjRMLTMuNyAtMS40US00LjYgLS41IC00LjYgLjdMLTQuMzUgMS43NSAtMy45NSAyLjE1IC0zLjQ1IDIuMyAzLjYgMi4zIDQuMjUgMi4xIDQuNiAxLjUgNC42NSAuN1E0LjY1IC0uNSAzLjg1IC0xLjM1WiIvPjxwYXRoIGZpbGw9IiMwOTAiIHN0cm9rZT0ibm9uZSIgZD0iTTMuMDUgLS43UTIuNSAtMS4yNSAxLjcgLTEuMjVMLTEuNjUgLTEuMjVRLTIuNCAtMS4yNSAtMyAtLjcgLTMuNiAtLjEgLTMuNiAuN0wtMy40NSAxLjMgMy42IDEuMyAzLjY1IC43UTMuNjUgLS4xIDMuMDUgLS43WiIvPjwvZz48ZyBpZD0iU3ltYm9sLTIwOTAiPjxwYXRoIGZpbGw9IiNGOTAiIHN0cm9rZT0ibm9uZSIgZD0iTTI4LjMgMTcuMVEyOC45IDE3LjEgMjkuMyAxNi42NSAyOS43NSAxNi4yNSAyOS43NSAxNS42NUwyOS43NSAxNS41NVEyOS43NSAxNC45NSAyOS4zIDE0LjUgMjguOSAxNC4xNSAyOC4zIDE0LjE1TDE4Ljg1IDE0LjE1UTE4LjI1IDE0LjE1IDE3LjggMTQuNSAxNy40NSAxNC45NSAxNy40NSAxNS41NUwxNy40NSAxNS42NVExNy40NSAxNi4yNSAxNy44IDE2LjY1IDE4LjI1IDE3LjEgMTguODUgMTcuMUwyOC4zIDE3LjFaIi8+PC9nPjwvZz48L3N2Zz4=') 38 28, pointer;
+}
+/* 精灵 */
+.spirit{
+    position: absolute;
+    background-image:none;
+    background-size: contain;
+    background-repeat: no-repeat;
+    height: 50px;
+    width: 40px;
+    transition: all 3s;/* animation: spirit 1s 1; */
+}
+.birthInput{width: 60px;}
+/* 投掷 */
+.target, .waterball {visibility:hidden;position: absolute;}
+.target {margin-top: -85px; width: 45px; height: 45px;top: 315px;left: 512px;background-image: url('../UI/magicProps/waterball.png');background-size: contain;background-repeat: no-repeat;/*border: 5px solid #00ff00;border-radius: 50px;text-align: center;*/z-index: 300;}
+/* .target::after{position: relative;top: -47px;content: '+';color: #00ff00;font-size: 94px;left: -12px;user-select: none;} */
+.waterball {width: 40px; height: 40px;background-image: url('../UI/magicProps/waterball.png');background-size:contain;background-repeat: no-repeat; left: 960px; top: 500px; font-size: 12px; pointer-events: none;z-index: 300; }
+@keyframes waterball{from {margin-top: -80px;margin-left:-60px; width:253px;height:187px;background-image: url('../UI/magicProps/waterball.gif')}to{margin-top: -80px;margin-left:-60px; width:253px;height:187px;background-image: url('../UI/magicProps/waterball.gif')}}
+.targetX { position: relative; left: 0; top: 50%; right: 0; }
+.targetY { position: relative; left:50%;top: 0; bottom: 0;}
+/* @keyframes spirit { 0%{transform:scaleX(1);}} */
+/* 巨蚊兽血条 */
+.HPBar{width:200px;height:15px;border:3px solid rgb(116, 0, 0);border-radius:12px;margin-top:10px;}
+#HPBar{width:200px;height:15px;border-radius:10px;background-image:linear-gradient(to top,#fc0203,#ff4e4d);}
+.uid{visibility: hidden;width: 0;}
+/* 格子屋 */
+#homeDecoration{position: relative;top: -750px;left: 966px;width: 50px;height: 55px;background-image: url(../UI/home/decorate.png);background-size: cover;}
+#homeStoreHouse{top: -630px;position: relative;width: 1012px;height: 200px;background: #fff0ad;border-radius: 10px;border: 6px solid #832d06;}
+#miningInstructionPanel{
+    background-image:url(../canvas/mining_instruction/bg.png);
+    background-size:contain;
+    height:565px;
+    width:674px;
+    top:-950px;
+    left:190px;
+    /*z-index:5;*/
+    z-index: 632;
+}
+#miningInstructionPanel .close{
+    position:relative;
+    left:557px;
+    height:34px;
+    width:36px;
+    border-radius:40px;
+    top:11px
+}
+/* 换肤器 */
+#colorPanel{
+    height: 150px; width: 160px; top: -760px; left: 155px; border: 1px solid red;
+}
+/* 玩画猜时盒子头顶的标记：画笔只有正在画的那只摇，字是公用的 */
+.dgTag{
+    position: absolute;
+    left: 50%;
+    bottom: 124px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    width: max-content;
+    padding: 3px 7px;
+    background: linear-gradient(#FFF7CE, #FFD75E);
+    border: 2px solid #7A4A12;
+    border-radius: 12px;
+    box-shadow: -2px 2px 0 rgba(0,0,0,.45);
+    color: #5A3408;
+    font: 700 11px/1.25 "Microsoft YaHei", sans-serif;
+    text-shadow: 0 1px 0 rgba(255,255,255,.6);
+    white-space: nowrap;
+    z-index: 630;
+    pointer-events: none;
+    animation: dgPop .25s ease-out;
+}
+.dgTag .dgBrush{
+    display: none;
+    width: 15px;
+    height: 15px;
+    margin-right: 4px;
+    transform-origin: 80% 20%;
+}
+.dgTag .dgBrush svg{width:100%;height:100%;}
+.dgTag.drawing .dgBrush{display:block;animation:dgSwing 1.1s ease-in-out infinite;}
+@keyframes dgSwing{0%,100%{transform:rotate(-8deg);}50%{transform:rotate(10deg);}}
+@keyframes dgPop{from{transform:translateX(-50%) translateY(6px);opacity:0;}to{transform:translateX(-50%) translateY(0);opacity:1;}}
+
+/* 白底圆圈那款关闭按钮换三态 ×：普通199 / 悬停200 / 按下198（其余有纹理的保持原样） */
+#game .close,#game2 .close,#player .close{
+    background:url('../UI/public/close.svg') center/contain no-repeat;
+    border:none;
+    color:transparent;
+    font-size:0;
+    transform:none;
+    cursor:pointer;
+}
+#game .close:hover,#game2 .close:hover,#player .close:hover{
+    background-image:url('../UI/public/close_hover.svg');
+}
+#game .close:active,#game2 .close:active,#player .close:active{
+    background-image:url('../UI/public/close_active.svg');
+    transform:none;
+}
+/* ==== 唛唛面板内容（script/maimai.js 生成，替掉原来的 Chatroll iframe） ==== */
+#maimai .mm-wrap{
+    position:absolute; left:0; top:52px;
+    width:100%; height:544px;
+    background:transparent;
+    display:flex; flex-direction:column;
+    color:#6B4E22; font-size:16px;
+}
+#maimai .mm-find{
+    display:flex; align-items:center; gap:8px;
+    padding:10px 10px 6px; font-weight:bold; font-size:17px;
+}
+#maimai .mm-find input{
+    flex:1; height:26px; border:1px solid #C8AE7B;
+    background:#fff; border-radius:3px; padding:0 6px; outline:none;
+}
+#maimai .mm-list{
+    flex:1; overflow-y:auto; padding:0 8px 4px;
+    scrollbar-width:thin; scrollbar-color:#8B6E3F #F3E6B8;
+}
+#maimai .mm-list::-webkit-scrollbar{ width:17px; }
+#maimai .mm-list::-webkit-scrollbar-track{ background:#F3E6B8; border-left:1px solid #DCC794; }
+#maimai .mm-list::-webkit-scrollbar-thumb{ background:#8B6E3F; border-radius:8px; border:3px solid #F3E6B8; min-height:40px; }
+#maimai .mm-list::-webkit-scrollbar-button{
+    display:block; height:19px; background-color:#8B6E3F;
+    background-size:11px; background-position:center; background-repeat:no-repeat;
+}
+#maimai .mm-list::-webkit-scrollbar-button:vertical:decrement{
+    border-radius:5px 5px 0 0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 2 11 9 1 9z' fill='%23FBF3CE'/%3E%3C/svg%3E");
+}
+#maimai .mm-list::-webkit-scrollbar-button:vertical:increment{
+    border-radius:0 0 5px 5px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 10 1 3 11 3z' fill='%23FBF3CE'/%3E%3C/svg%3E");
+}
+#maimai .mm-grp-h{
+    display:flex; align-items:center; gap:8px;
+    margin:7px 0 3px; padding:2px 12px 2px 4px; height:28px;
+    background:#F3E3B3; border:1.5px solid #6B4E22; border-radius:15px;
+    cursor:pointer; user-select:none;
+    font-weight:bold; font-size:16px; color:#5C4118;
+}
+#maimai .mm-tri{
+    width:27px; height:27px; flex:none; border-radius:7px;
+    background:#26221C; position:relative;
+}
+#maimai .mm-tri::after{
+    content:''; position:absolute; left:9px; top:7px;
+    border:7px solid transparent; border-left:8px solid #fff;
+    transition:transform .12s;
+}
+#maimai .mm-tri.down{ transform:rotate(90deg); }
+#maimai .mm-row{
+    display:flex; align-items:center; gap:10px;
+    height:34px; padding:0 12px; border-radius:12px; cursor:pointer;
+    font-size:16px; font-weight:bold; color:#5C4118;
+}
+#maimai .mm-row:hover{ background:#E5D09A; }
+#maimai .mm-dot{ width:30px; height:30px; flex:none; background:url('../UI/maimai/face.png') no-repeat center/contain; }
+#maimai .mm-dot.off{ filter:grayscale(1) brightness(1.35); opacity:.75; }
+#maimai .mm-nm{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#maimai .mm-srow small{ color:#A8895A; font-size:13px; }
+#maimai .mm-tag{ font-style:normal; color:#A8895A; margin-left:auto; font-size:14px; }
+#maimai .mm-add{
+    margin-left:auto; border:1.5px solid #6B4E22; border-radius:12px;
+    background:#F3E3B3; color:#5C4118; font-size:14px; font-weight:bold; padding:2px 10px; cursor:pointer;
+}
+#maimai .mm-add:hover{ background:#E9D9A8; }
+/* 冷却中：灰掉 + 禁掉，按钮上写还剩几秒 */
+#maimai .mm-add:disabled{ background:#E4D6AE; color:#A8895A; cursor:default; filter:none; }
+#maimai .mm-sinfo{
+    padding:7px 10px; margin:2px 6px; color:#7A5C2C; font-size:14px;
+    background:#F0E2B4; border:1px solid #DCC794; border-radius:8px;
+}
+#maimai .mm-unread{
+    font-style:normal; margin-left:auto; min-width:18px; height:18px; line-height:18px;
+    padding:0 5px; text-align:center; color:#fff; background:#E5533C; border-radius:9px; font-size:12px;
+}
+#maimai .mm-empty{ padding:12px; color:#A8895A; font-size:15px; }
+#maimai .mm-foot{
+    display:flex; align-items:center; gap:10px;
+    padding:8px 10px 10px; border-top:1px solid #DCC794;
+}
+#maimai .mm-findbtn{
+    position:relative; display:inline-flex; align-items:center;
+    padding:4px 16px 4px 32px;
+    background:#F0DFAC; border:2px solid #9A7A45; border-radius:16px;
+    cursor:pointer; font-weight:bold; font-size:16px; color:#6B4E22;
+}
+#maimai .mm-findbtn::before{
+    content:''; position:absolute; left:10px; top:7px;
+    width:10px; height:10px;
+    border:2px solid #6B4E22; border-radius:50%;
+}
+#maimai .mm-findbtn::after{
+    content:''; position:absolute; left:20px; top:17px;
+    width:2px; height:7px; background:#6B4E22; transform:rotate(-45deg);
+}
+#maimai .mm-findbtn:hover{ background:#E9D9A8; }
+/* 原版底栏「找朋友」旁边的两枚小图章：花 = 刷新列表，鹦鹉 = 查找好友 */
+#maimai .mm-ico{ width:24px; height:24px; cursor:pointer; flex:none; }
+#maimai .mm-ico-flower{
+    border-radius:50%;
+    background:
+        radial-gradient(circle at center, #F2B01E 0 32%, transparent 32%),
+        repeating-conic-gradient(#E5533C 0deg 28deg, transparent 28deg 60deg);
+}
+#maimai .mm-ico-parrot{ background:url('../UI/bb_button/maimai.png') no-repeat center/contain; }
+#maimai .mm-ico:hover{ filter:brightness(1.1); }
+.mm-badge{
+    position:absolute; min-width:16px; height:16px; line-height:16px; padding:0 4px;
+    text-align:center; color:#fff; background:#E5533C; border-radius:8px;
+    font-size:11px; z-index:640; display:none; pointer-events:none;
+}
+.mm-menu{
+    position:absolute; z-index:700; min-width:110px;
+    background:#FFFBEA; border:1px solid #B49A6A; border-radius:6px;
+    box-shadow:2px 2px 6px rgba(0,0,0,.25); font-size:13px; color:#7A5C2E;
+}
+.mm-menu div{ padding:6px 12px; cursor:pointer; }
+.mm-menu div:hover{ background:#E9D9A8; }
+/* 私聊小窗 */
+.mm-win{
+    position:absolute; z-index:670; width:280px; height:350px;
+    background:#FBF3CE; border:2px solid #C8AE7B; border-radius:8px;
+    display:flex; flex-direction:column; color:#5C4118; font-size:15px;
+    box-shadow:3px 3px 10px rgba(0,0,0,.3);
+}
+.mm-win-head{
+    position:relative;
+    display:flex; align-items:center; gap:6px;
+    padding:5px 26px 5px 10px; min-height:26px;
+    background:#F6ECC0; border-bottom:1px solid #C8AE7B; cursor:move; user-select:none;
+}
+/* 原版私聊窗标题条两端的小圆扣 */
+.mm-win-head::before,.mm-win-head::after{
+    content:''; position:absolute; top:50%; margin-top:-5px;
+    width:10px; height:10px; border-radius:50%;
+    background:#C9C4B6; border:1px solid #A39D8C;
+}
+.mm-win-head::before{ left:5px; }
+.mm-win-head::after{ right:5px; }
+.mm-win-face{ width:26px; height:26px; flex:none; background:url('../UI/maimai/face.png') no-repeat center/contain; }
+.mm-win-head b{ font-size:16px; }
+.mm-win-head i{ font-style:normal; color:#A8895A; font-size:12px; }
+.mm-win-x{ position:absolute; right:20px; top:50%; margin-top:-9px; line-height:18px; cursor:pointer; font-weight:bold; font-size:16px; color:#6B4E22; }
+.mm-win-msgs{
+    flex:1; overflow-y:auto; background:#fff; margin:6px; padding:4px 8px;
+    border:1px solid #C8AE7B; border-radius:4px;
+}
+.mm-msg-h{ display:flex; gap:8px; }
+.mm-msg-h span{ color:#2BA8A8; font-weight:bold; }
+.mm-msg-h time{ color:#9BB; font-size:12px; }
+.mm-msg.mine .mm-msg-h span{ color:#C8862A; }
+.mm-msg-t{ margin:0 0 8px 2px; word-break:break-all; font-size:15px; }
+.mm-win-in{ padding:0 6px 8px; }
+.mm-win-in input{
+    width:100%; height:36px; box-sizing:border-box;
+    border:1px solid #C8AE7B; border-radius:6px; background:#fff;
+    padding:0 8px; outline:none; font-size:15px;
+}
+
+/* ================= 获得物品弹窗（原版 1401 那张全屏图）=================
+   1401 画布 978.25x600.15：第一层 path 就是整屏那层黑纱，中间是手绘卡片，
+   卡片里两个白圆 + 一支箭头已经画在图上了，所以 HTML 只往圆里塞图标和文字。
+   舞台按 978.25x600.15 原始像素摆，缩放交给 core.js 里那句 transform。 */
+#giveMask{
+    display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0;
+    z-index: 9000; background: rgba(0,0,0,.2); overflow: hidden;
+}
+#giveStage{
+    position: absolute; left: 50%; top: 50%;
+    width: 978.25px; height: 600.15px; margin: -300.08px 0 0 -489.13px;
+    background: url(../assets/giveitem/give-overlay.svg) center no-repeat; background-size: 100% 100%;
+}
+#giveStage .g-title{
+    position: absolute; left: 323.6px; top: 148.1px; width: 349.4px; height: 27.7px;
+    line-height: 27.7px; text-align: center; font-size: 15px; color: #6b5a3a; letter-spacing: 2px;
+}
+#giveStage .g-item,#giveStage .g-bag{
+    position: absolute; top: 197px; width: 56px; height: 56px; object-fit: contain;
+}
+#giveStage .g-item{ left: 408px; }   /* 两个白圆的圆心在 (436,225) 和 (559,225)，图标居中 */
+#giveStage .g-bag{ left: 531px; }
+#giveStage .g-text{
+    position: absolute; left: 323.6px; top: 292px; width: 349.4px; text-align: center;
+    font-size: 15px; color: #4a4a4a;
+}
+#giveStage .g-text b{ color: #2b6fd6; font-weight: 600; }
+#giveStage .g-ok{
+    position: absolute; left: 458px; top: 347px; width: 80px; height: 32px;
+    border: 0; cursor: pointer; background-color: transparent;
+    background-image: url(../assets/public/svg/true-frame.svg);
+    background-repeat: no-repeat; background-size: 100% 100%;
+    color: #333; font: 600 14px/1 "微软雅黑",Arial; padding: 0;
+    -webkit-appearance: none; appearance: none;
+}
+#giveStage .g-ok:hover{ background-image: url(../assets/public/svg/true2-frame.svg); color: #009900; }
+#giveStage .g-ok:active{ background-image: url(../assets/public/svg/true2-frame.svg); color: #009900; transform: scale(.97); }
+#giveStage .g-ok:focus{ outline: none; }
+/* 右下角好友请求弹窗 */
+#mmReqs{
+    position:fixed; right:14px; bottom:14px; z-index:690;
+    display:flex; flex-direction:column-reverse; gap:8px;
+}
+.mm-req{
+    display:flex; align-items:center; gap:10px;
+    background:#FBF3CE; border:2px solid #9A7A45; border-radius:10px;
+    box-shadow:2px 2px 8px rgba(0,0,0,.35); padding:8px 12px;
+    color:#5C4118; font-size:15px;
+}
+.mm-req-face{ width:32px; height:32px; flex:none; background:url('../UI/maimai/face.png') no-repeat center/contain; }
+.mm-req-t{ display:flex; flex-direction:column; line-height:1.3; }
+.mm-req-t b{ font-size:16px; }
+.mm-req-btns{ display:flex; gap:8px; margin-left:6px; }
+.mm-req button{
+    border:1.5px solid #6B4E22; border-radius:12px; padding:3px 12px;
+    font-size:14px; font-weight:bold; cursor:pointer;
+}
+.mm-req .mm-yes{ background:#8FBF6B; color:#2F4A1C; }
+.mm-req .mm-no{ background:#F0DFAC; color:#6B4E22; }
+.mm-req button:hover{ filter:brightness(1.07); }
+
+/* ==== iOS 长按不吃「JavaScript」选择表（2026-10-05）====
+   原版按钮的 href 走的是 javascript 伪协议（void(0)），iPhone/iPad 长按会弹那张「JavaScript」确认表，
+   一弹出来这次触摸就被系统取消（表现为「按住方向键，走着走着就断触」）。
+   三个页面里的 javascript: href 已经全删了，这条给以后新加的按钮兜底：
+   只掐长按菜单（这属性会继承），文字照样能选中、能复制。 */
+a { -webkit-touch-callout: none; }
+
+#mapContainer #yinweiTrainingCampAd img { margin: 0; }

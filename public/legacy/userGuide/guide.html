@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1024">
+<title>盒子世界 · 新手引导</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; form-action 'none'">
+<style>
+html,body{margin:0;width:1024px;height:630px;overflow:hidden;background:transparent}
+#movie,ruffle-player{display:block;width:1024px;height:630px;background:transparent}
+ruffle-player{opacity:0;transition:opacity .3s;pointer-events:none}
+button{border:0;padding:0;background:transparent;cursor:pointer}
+.skipHit{position:absolute;left:87.7%;top:88.9%;width:10.5%;height:7.9%;z-index:2}
+.skipBtn{position:absolute;right:10px;top:64px;width:30px;height:31px;background:url('../UI/public/close.svg') center/contain no-repeat;z-index:3}
+.skipBtn:hover{background-image:url('../UI/public/close_hover.svg')}.skipBtn:active{background-image:url('../UI/public/close_active.svg')}
+#error{display:none;position:absolute;left:350px;top:250px;background:#fff6d8;color:#6d5235;border:3px solid #895d24;border-radius:16px;padding:20px;font:18px 'Microsoft YaHei';}
+</style>
+<script>
+window.RufflePlayer={config:{autoplay:'on',unmuteOverlay:'hidden',backgroundColor:'transparent',wmode:'transparent',publicPath:'../script/ruffle/',polyfills:false,splashScreen:false,contextMenu:'off',allowScriptAccess:false,allowNetworking:'none',openUrlMode:'deny',warnOnUnsupportedContent:false,preferredRenderer:'wgpu-webgl'}};
+</script>
+<script src="../script/ruffle/ruffle.js"></script>
+</head>
+<body>
+<div id="movie" aria-label="新手引导动画"></div>
+<button class="skipHit" aria-label="跳过" title="跳过"></button>
+<button class="skipBtn" aria-label="关闭引导" title="关闭引导"></button>
+<div id="error">引导暂时无法播放，请点击右上角关闭。</div>
+<script>
+(function(){
+ let player,headTimer,tailTimer,fallbackTimer,shown=false,stopped=false;
+ function stop(){if(stopped)return;stopped=true;[headTimer,tailTimer,fallbackTimer].forEach(clearTimeout);if(player){try{player.ruffle().unload();}catch(e){}player.remove();}document.getElementById('movie').hidden=true;document.getElementById('error').style.display='none';parent.postMessage({type:'box-world-close-game'},location.origin);if(parent===window)location.replace('../index.html?scene=coffee2');}
+ function show(){if(stopped||shown)return;shown=true;player.style.opacity='1';tailTimer=setTimeout(()=>{player.style.opacity='0';setTimeout(stop,350);},40000);}
+ function planShow(){if(stopped||shown||headTimer)return;headTimer=setTimeout(show,1300);}
+ document.querySelectorAll('button').forEach(b=>b.addEventListener('click',stop));
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop();});
+ try{player=window.RufflePlayer.newest().createPlayer();document.getElementById('movie').appendChild(player);player.ruffle().load({url:'guideMovie.swf',autoplay:'on'}).then(planShow).catch(()=>{if(!stopped)document.getElementById('error').style.display='block';});fallbackTimer=setTimeout(planShow,3000);}catch(e){document.getElementById('error').style.display='block';}
+})();
+</script>
+</body>
+</html>

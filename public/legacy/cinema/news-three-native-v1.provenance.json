@@ -1,0 +1,24 @@
+{
+  "created": "2026-10-06",
+  "kind": "mechanically cropped native menu PNG",
+  "source": "public/legacy/UI/gui/panel/news.png",
+  "sourceSha256": "3aab63a9e3b6230f994cc1b56c7cfc12d8b21546bfcf6ef0cd47015c469c6a42",
+  "sourceSize": [
+    49,
+    193
+  ],
+  "crop": [
+    0,
+    70,
+    49,
+    193
+  ],
+  "runtimeFile": "news-three-native-v1.png",
+  "runtimeSize": [
+    49,
+    123
+  ],
+  "runtimeSha256": "416af5ee3771e5be4fac152e818c73182f8b7cfca4f4de9797e79a8a3dbeb105",
+  "reason": "The source PNG has four icons; the 2013 recording at03:32 shows only the lower three book/castle/popcorn icons. Preserve the observed version without replacing the original asset.",
+  "entryMappings": "Current local archive / source explanation / local reconstructed night-visit clip; the recorded click target is not recovered."
+}

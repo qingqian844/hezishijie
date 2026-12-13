@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Local vector reconstruction from saved episode2 frame 0014 (actual 920.637248s).
+     Badge path/fold geometry is adapted from existing UI/dialog.svg, not a Flash export.
+     The clipped lower edge and curl are completed locally. No dialogue or portrait is embedded. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1008" height="180" viewBox="0 0 1008 180" overflow="hidden">
+  <path id="outer-shadow" fill="#3c251b" opacity=".3" d="M20 10H982Q1006 10 1006 31V180H20Q4 180 4 162V29Q4 10 20 10Z"/>
+  <path id="brown-scroll-border" fill="#6d3b23" d="M18 8H982Q1000 8 1000 26V129Q1005 144 1008 158V180H18Q0 180 0 162V27Q0 8 18 8Z"/>
+  <path id="beige-scroll-body" fill="#e5ccad" d="M19 17H980Q990 17 990 27V136L979 173H20Q10 173 10 162V28Q10 17 19 17Z"/>
+  <path id="inner-light-edge" fill="none" stroke="#f3dec3" stroke-width="3" d="M20 20H979Q986 20 986 28V127M14 29V161Q14 169 21 169H971"/>
+  <rect id="paper-shadow" x="212" y="31" width="720" height="106" fill="#76664c" opacity=".62"/>
+  <rect id="dialogue-paper" x="218" y="40" width="710" height="94" fill="#efeeb0"/>
+  <path id="paper-top-edge" fill="none" stroke="#d9d2a1" stroke-width="2" d="M219 41H927"/>
+  <!-- Affine fit of the original blue path and triangular fold: bbox 186.2/.4/236.9/46 -> 203/0/165/36. -->
+  <g id="source-shaped-blue-badge" transform="matrix(.6964964 0 0 .7826087 73.31067 -.3130435)">
+    <path fill="#55afe1" d="M423.1,46.4c-78.7-0.2-157.5-0.3-236.2-0.5V1.8h233.1C421.1,16.6,422.1,31.5,423.1,46.4z"/>
+    <polygon fill="#9fdfff" points="186.5,1.1 186.2,23.1 219.6,0.4"/>
+    <path fill="none" stroke="#3c91bb" stroke-width="1" d="M186.2 23.1L219.6 .4"/>
+  </g>
+  <path id="reply-bubble" fill="#fffef4" d="M633 144H645C652 144 656 148 656 154C656 160 652 163 647 163L641 166L640 163H633C626 163 622 160 622 154C622 148 626 144 633 144Z"/>
+  <g id="reply-bubble-dots" fill="#69a7c5">
+    <circle cx="631" cy="154" r="1.7"/>
+    <circle cx="639" cy="154" r="1.7"/>
+    <circle cx="647" cy="154" r="1.7"/>
+  </g>
+  <path id="right-curl-shadow" fill="#8c7960" opacity=".6" d="M972 145C962 146 959 151 964 158L979 180H994C990 165 984 148 972 145Z"/>
+  <path id="right-curl-border" fill="#6d3b23" d="M978 125C972 125 966 128 964 132C968 137 978 143 982 151L988 180H1008C1007 163 1001 142 994 130C990 125 984 125 978 125Z"/>
+  <path id="right-curl-fill" fill="#9e5d38" d="M980 129C986 129 990 132 993 139C998 150 1002 166 1003 180H993C991 163 986 145 974 134Z"/>
+  <path id="right-curl-light" fill="none" stroke="#bf8454" stroke-width="3" d="M985 136C993 148 997 165 998 179"/>
+</svg>

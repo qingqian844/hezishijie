@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
+import {join,resolve,sep} from 'node:path';
+import {createStore} from '../server/store.mjs';
+import {createApi} from '../server/api.mjs';
+import {createLifeStore} from '../server/life-store.mjs';
+import {hashPassword} from '../server/auth.mjs';
+import {CROPS,SEED_RECIPES,LIFE_RULES} from '../server/life-catalog.mjs';
+
+const strawberry='22000002',potato='22000003',stool='14021';
+const strawberryGrowth=CROPS.find(row=>row.id===strawberry).growthMs;
+let passwordHash;
+async function fixture(t){
+  const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});
+  const directory=mkdtempSync(join(root,'farm-advanced-')),filename=join(directory,'world.sqlite');
+  let time=2000000000000,number=2300000;
+  const stores=new Set(),open=()=>{const s=createStore({filename,now:()=>time,accountNumber:()=>String(++number)});stores.add(s);return s;};
+  const store=open(),db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');
+  const api=createApi({store,now:()=>time,rateLimits:false});
+  const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));
+  server.listen(0,'127.0.0.1');await once(server,'listening');const origin=`http://127.0.0.1:${server.address().port}`;
+  passwordHash??=await hashPassword('local-Farm-Advanced-12345');
+  function user(name='农场盒子'){const p=store.createUser({name,passwordHash}),s=store.createSession(p.account);return {account:p.account,cookie:'box_session='+s.token};}
+  async function request(user,body,path='/api/farm/action'){
+    const response=await fetch(origin+path,{method:body===undefined?'GET':'POST',headers:{Cookie:user.cookie,...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});
+    return {status:response.status,body:await response.json()};
+  }
+  function patchFarm(user,patch){store.getFarm(user.account);const row=db.prepare('SELECT data FROM farms WHERE account=?').get(user.account),data=JSON.parse(row.data);Object.assign(data,patch);db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(data),user.account);}
+  function friends(a,b){const req=store.requestFriend(a.account,b.account).request;store.respondFriend(b.account,req.id,'accept');}
+  function snapshot(){return JSON.stringify(['users','farms','farm_breeding','farm_butterflies','farm_receipts','homes'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}
+  t.after(async()=>{await new Promise(done=>server.close(done));db.close();for(const s of stores)s.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
+  return {store,db,filename,user,request,patchFarm,friends,snapshot,now:()=>time,advance:ms=>time+=ms,reopen:open};
+}
+
+test('all 43 recovered farm products retain source order metadata and reconstructed economy is explicit',()=>{
+  assert.equal(CROPS.length,43);assert.equal(new Set(CROPS.map(c=>c.id)).size,43);
+  const ordered=[...CROPS].sort((a,b)=>a.artIndex-b.artIndex);
+  assert.deepEqual(ordered.slice(0,7).map(c=>[c.id,c.name]),[['22000001','棉花'],['22000002','草莓'],['22000003','土豆'],['22000004','水稻'],['22000005','苹果'],['22000006','西红柿'],['22000007','小麦']]);
+  assert.deepEqual(ordered.slice(-5).map(c=>c.id),['22000022','22000043','22000044','22000049','22000051']);
+  assert.ok(ordered.every((c,i)=>c.artIndex===i&&c.source.kind==='farmProduct'&&c.source.seedSkuRecovered===false&&c.economyReconstructed===true));
+  assert.equal(CROPS.find(c=>c.id==='22000044').researchOnly,true);
+  assert.ok(SEED_RECIPES.every(r=>r.reconstructed&&CROPS.some(c=>c.id===r.inputId)&&CROPS.some(c=>c.id===r.resultId)));
+});
+
+test('actual care and produce sales award crystals once with server receipts; forged rewards cannot be submitted',async t=>{
+  const x=await fixture(t),a=x.user();
+  await x.request(a,{action:'buy',cropId:strawberry});await x.request(a,{action:'sow',plot:0,cropId:strawberry});
+  let r=await x.request(a,{action:'water',plot:0});assert.equal(r.status,200);assert.equal(r.body.farm.magicCrystals,1);assert.match(r.body.receiptId,/^[0-9a-f-]{36}$/);
+  const before=x.snapshot();r=await x.request(a,{action:'water',plot:0});assert.equal(r.status,409);assert.equal(r.body.code,'CARE_ALREADY_DONE');assert.equal(x.snapshot(),before);
+  r=await x.request(a,{action:'sun',plot:0});assert.equal(r.body.farm.magicCrystals,2);x.advance(strawberryGrowth);
+  r=await x.request(a,{action:'harvest',plot:0});assert.equal(r.body.harvest.quantity,9);assert.equal(r.body.farm.magicCrystals,2);
+  r=await x.request(a,{action:'sell',cropId:strawberry,quantity:9});assert.equal(r.body.farm.magicCrystals,11);assert.equal(r.body.profile.coins,3092);
+  assert.deepEqual(x.db.prepare('SELECT crystal_delta FROM farm_receipts ORDER BY rowid').all().map(row=>row.crystal_delta),[0,0,1,1,0,9]);
+  for(const body of [{action:'summonButterfly',magicCrystals:900},{action:'breed',recipeId:'study-potato',receiptId:'client-award'},{action:'water',plot:0,owner:a.account}]){
+    const snap=x.snapshot();assert.equal((await x.request(a,body)).status,400);assert.equal(x.snapshot(),snap);
+  }
+});
+
+test('breeding consumes real stock, respects three bottles, server readiness and one collection across restart',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('另一位研究者');x.patchFarm(a,{magicCrystals:12,seeds:{[strawberry]:8}});
+  const jobs=[];for(let i=0;i<3;i++){const r=await x.request(a,{action:'breed',recipeId:'study-potato'});assert.equal(r.status,200);jobs.push(r.body.breeding.id);assert.equal(r.body.farm.seeds[strawberry],6-i*2);assert.equal(r.body.farm.magicCrystals,9-i*3);}
+  let snap=x.snapshot();assert.equal((await x.request(a,{action:'breed',recipeId:'study-potato'})).body.code,'BREEDING_CAPACITY');assert.equal(x.snapshot(),snap);
+  assert.equal((await x.request(b,{action:'collectBreed',jobId:jobs[0]})).body.code,'BREEDING_NOT_FOUND');assert.equal(x.snapshot(),snap);
+  assert.equal((await x.request(a,{action:'collectBreed',jobId:jobs[0]})).body.code,'BREEDING_NOT_READY');assert.equal(x.snapshot(),snap);
+  x.advance(30000);x.patchFarm(a,{seeds:{[strawberry]:2,[potato]:9999}});snap=x.snapshot();assert.equal((await x.request(a,{action:'collectBreed',jobId:jobs[0]})).body.code,'SEED_CAPACITY');assert.equal(x.snapshot(),snap);
+  x.patchFarm(a,{seeds:{[strawberry]:2,[potato]:9997}});let r=await x.request(a,{action:'collectBreed',jobId:jobs[0]});assert.equal(r.status,200);assert.equal(r.body.farm.seeds[potato],9999);assert.equal(r.body.farm.breeding.length,2);
+  snap=x.snapshot();assert.equal((await x.request(a,{action:'collectBreed',jobId:jobs[0]})).body.code,'BREEDING_COLLECTED');assert.equal(x.snapshot(),snap);
+  const reopened=x.reopen();assert.equal(reopened.getFarm(a.account).farm.breeding.length,2);assert.throws(()=>reopened.farmAction(a.account,{action:'collectBreed',jobId:jobs[0]}),{code:'BREEDING_COLLECTED'});
+});
+
+test('research failures leave crystals, seeds and jobs intact; researched car seeds cannot be bought',async t=>{
+  const x=await fixture(t),a=x.user();x.patchFarm(a,{seeds:{[strawberry]:1},magicCrystals:10});
+  for(const [body,code] of [[{action:'breed',recipeId:'study-potato'},'SEED_REQUIRED'],[{action:'breed',recipeId:'study-car'},'RESEARCH_LEVEL_REQUIRED'],[{action:'breed',recipeId:'unknown'},'RECIPE_NOT_FOUND'],[{action:'buy',cropId:'22000044'},'RESEARCH_ONLY']]){
+    const snap=x.snapshot();assert.equal((await x.request(a,body)).body.code,code);assert.equal(x.snapshot(),snap);
+  }
+  x.patchFarm(a,{seeds:{[strawberry]:2},magicCrystals:2});const snap=x.snapshot();assert.equal((await x.request(a,{action:'breed',recipeId:'study-potato'})).body.code,'CRYSTALS_REQUIRED');assert.equal(x.snapshot(),snap);
+});
+
+test('only an owned summoned butterfly can visit an accepted friend and its real effects survive restart',async t=>{
+  const x=await fixture(t),a=x.user('放飞者'),b=x.user('真实好友'),c=x.user('陌生盒子');x.patchFarm(a,{magicCrystals:9});
+  const first=(await x.request(a,{action:'summonButterfly'})).body,butterfly=first.butterfly.id;
+  assert.equal(first.farm.magicCrystals,6);assert.equal(first.farm.butterflies[0].id,butterfly);
+  await x.request(b,{action:'buy',cropId:strawberry});const planted=(await x.request(b,{action:'sow',plot:0,cropId:strawberry})).body.farm.plots[0];
+  let snap=x.snapshot();assert.equal((await x.request(a,{action:'butterfly',owner:c.account,butterflyId:butterfly})).status,403);assert.equal(x.snapshot(),snap);
+  const pending=x.store.requestFriend(a.account,b.account).request;
+  snap=x.snapshot();assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:butterfly})).status,403);assert.equal(x.snapshot(),snap);
+  x.store.respondFriend(b.account,pending.id,'accept');let r=await x.request(a,{action:'butterfly',owner:b.account,butterflyId:butterfly});assert.equal(r.status,200);
+  assert.equal(r.body.farm.butterflies.length,0);assert.equal(r.body.targetFarm.owner.account,b.account);assert.equal(r.body.targetFarm.plots[0].readyAt,planted.readyAt-27000);
+  assert.equal(r.body.targetFarm.visitors[0].sender.name,'放飞者');assert.equal(r.body.targetFarm.visitors[0].id,butterfly);
+  snap=x.snapshot();assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:butterfly})).body.code,'BUTTERFLY_NOT_OWNED');assert.equal(x.snapshot(),snap);
+  assert.equal((await x.request(a,undefined,'/api/farm?owner='+b.account)).body.viewerResources.butterflies.length,0);
+  const reopened=x.reopen();assert.equal(reopened.getFarm(b.account).farm.visitors[0].id,butterfly);assert.equal(reopened.getFarm(b.account).farm.plots[0].readyAt,planted.readyAt-27000);
+  x.advance(LIFE_RULES.butterflyDurationMs);assert.equal(reopened.getFarm(b.account).farm.visitors.length,0);
+  const second=(await x.request(a,{action:'summonButterfly'})).body.butterfly.id;x.store.removeFriend(a.account,b.account);
+  snap=x.snapshot();assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:second})).status,403);assert.equal(x.snapshot(),snap);assert.equal(x.store.getFarm(a.account).farm.butterflies[0].id,second);
+});
+
+test('summoning and daily butterfly release limits do not consume materials on rejection',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('蝴蝶好友');x.friends(a,b);x.patchFarm(a,{magicCrystals:30});
+  const owned=[];for(let i=0;i<6;i++)owned.push((await x.request(a,{action:'summonButterfly'})).body.butterfly.id);
+  for(let i=0;i<5;i++)assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[i]})).status,200);
+  let snap=x.snapshot();assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[5]})).body.code,'BUTTERFLY_DAILY_LIMIT');assert.equal(x.snapshot(),snap);
+  x.advance(86400000);assert.equal((await x.request(a,{action:'butterfly',owner:b.account,butterflyId:owned[5]})).status,200);
+  x.patchFarm(a,{magicCrystals:2});snap=x.snapshot();assert.equal((await x.request(a,{action:'summonButterfly'})).body.code,'CRYSTALS_REQUIRED');assert.equal(x.snapshot(),snap);
+  x.patchFarm(a,{magicCrystals:100,butterflies:Array.from({length:20},(_,i)=>({id:'fixture-owned-'+i,createdAt:x.now()}))});snap=x.snapshot();assert.equal((await x.request(a,{action:'summonButterfly'})).body.code,'BUTTERFLY_CAPACITY');assert.equal(x.snapshot(),snap);
+});
+
+test('leaking tap closure is persisted, rewards once per server interval and requires accepted friendship for visitors',async t=>{
+  const x=await fixture(t),a=x.user('节水盒子'),b=x.user('好友主人');let r=await x.request(a,{action:'closeWater'});assert.equal(r.status,200);assert.equal(r.body.farm.tap.leaking,false);assert.equal(r.body.farm.magicCrystals,1);
+  let snap=x.snapshot();assert.equal((await x.request(a,{action:'closeWater'})).body.code,'TAP_ALREADY_CLOSED');assert.equal(x.snapshot(),snap);
+  x.advance(LIFE_RULES.tapLeakIntervalMs-1);snap=x.snapshot();assert.equal((await x.request(a,{action:'closeWater'})).body.code,'TAP_ALREADY_CLOSED');assert.equal(x.snapshot(),snap);
+  x.advance(1);r=await x.request(a,{action:'closeWater'});assert.equal(r.body.farm.tap.totalClosed,2);assert.equal(r.body.farm.magicCrystals,2);
+  snap=x.snapshot();assert.equal((await x.request(a,{action:'closeWater',owner:b.account})).status,403);assert.equal(x.snapshot(),snap);
+  x.friends(a,b);r=await x.request(a,{action:'closeWater',owner:b.account});assert.equal(r.status,200);assert.equal(r.body.targetFarm.tap.leaking,false);assert.equal(r.body.targetFarm.owner.account,b.account);assert.equal(r.body.farm.magicCrystals,3);assert.equal(r.body.targetFarm.magicCrystals,0);
+  assert.equal(x.reopen().getFarm(b.account).farm.tap.leaking,false);
+  x.advance(LIFE_RULES.tapLeakIntervalMs);x.patchFarm(a,{magicCrystals:LIFE_RULES.maxCrystals});snap=x.snapshot();assert.equal((await x.request(a,{action:'closeWater',owner:b.account})).body.code,'CRYSTAL_CAPACITY');assert.equal(x.snapshot(),snap);assert.equal(x.store.getFarm(b.account).farm.tap.leaking,true);
+});
+
+test('mission hook receipts use the same SQLite transaction as farming and furniture purchases',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('事务好友');x.friends(a,b);x.patchFarm(a,{magicCrystals:20,seeds:{[strawberry]:6}});x.store.getFarm(b.account);
+  const db=x.db,one=(sql,...args)=>db.prepare(sql).get(...args),run=(sql,...args)=>db.prepare(sql).run(...args);
+  db.exec('CREATE TABLE test_hook_receipts(id TEXT PRIMARY KEY,kind TEXT,payload TEXT) STRICT');
+  let reject=true;
+  const hook=(kind,profile,payload)=>{assert.match(payload.receiptId,/^[0-9a-f-]{36}$/);run('INSERT INTO test_hook_receipts VALUES(?,?,?)',payload.receiptId,kind,JSON.stringify(payload));profile.testHookCount=(profile.testHookCount||0)+1;if(reject)throw Error('injected mission write failure');};
+  const life=createLifeStore({db,one,run,now:x.now,requireProfile:account=>JSON.parse(one('SELECT profile FROM users WHERE account=?',account).profile),
+    persist:profile=>{profile.revision++;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(profile),profile.account);},
+    transaction:fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}},
+    resolveVisit:(...args)=>x.store.resolveVisit(...args),missionHooks:{farmAction:(...args)=>hook('farm',...args),homePurchased:(...args)=>hook('home',...args)}});
+  for(const body of [{action:'breed',recipeId:'study-potato'},{action:'closeWater',owner:b.account}]){
+    const snap=x.snapshot();assert.throws(()=>life.farmAction(a.account,body),/injected mission/);assert.equal(x.snapshot(),snap);assert.equal(one('SELECT count(*) AS n FROM test_hook_receipts').n,0);
+  }
+  let snap=x.snapshot();assert.throws(()=>life.homeAction(a.account,{action:'buy',itemId:stool,quantity:2}),/injected mission/);assert.equal(x.snapshot(),snap);assert.equal(one('SELECT count(*) AS n FROM test_hook_receipts').n,0);
+  reject=false;const farm=life.farmAction(a.account,{action:'breed',recipeId:'study-potato'}),home=life.homeAction(a.account,{action:'buy',itemId:stool,quantity:2});
+  assert.notEqual(farm.receiptId,home.receiptId);assert.equal(one('SELECT count(*) AS n FROM test_hook_receipts').n,2);assert.equal(x.store.getProfile(a.account).testHookCount,2);assert.equal(x.store.getProfile(a.account).coins,2800);assert.equal(x.store.getFarm(a.account).farm.seeds[strawberry],4);
+  const payloads=db.prepare('SELECT kind,payload FROM test_hook_receipts ORDER BY rowid').all().map(row=>[row.kind,JSON.parse(row.payload)]);
+  assert.equal(payloads[0][1].action,'breed');assert.equal(payloads[0][1].cropId,potato);assert.equal(payloads[1][1].itemId,stool);assert.equal(payloads[1][1].quantity,2);
+});

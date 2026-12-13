@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "method": "builtin image_gen removes white/title; Sharp mechanical whole-grid resize back to original 418x334 cells, lossless 2x2 to four-stage horizontal arrangement. No Python color-key, drawing, sharpening or claimed resolution increase.",
+  "pixelExact": false,
+  "notes": "AI may alter subject pixels; each of 12 stages is compared against the original below before any integration. IDs are high-confidence name/shape mapping; source atlases have no embedded IDs. Four art stages do not supply gameplay times or yields.",
+  "assets": [
+    {
+      "id": "22000034",
+      "key": "moon",
+      "label": "月牙船",
+      "source": "work/collection-assets/134-农场植物1.png",
+      "sourceUrl": "https://collection.hezireborn.org/f/134",
+      "detailUrl": "https://collection.hezireborn.org/api/assets/134",
+      "sourceId": 134,
+      "sourceSha256": "9ae2f7f44c0021fdbf1c117d14f130f16b95f32e25d43de65d564d368bc0fd0a",
+      "matchingConfidence": "高：月半弯，形态与名字一致，图集没有内嵌ID",
+      "cell": [
+        209,
+        167
+      ],
+      "strip": "work/plant-alpha-extraction/22000034-moon-source-strip.png",
+      "grid": "work/plant-alpha-extraction/22000034-moon-source-grid.png",
+      "gridSha256": "ba1db4ebe752db6e42d4bbcda91532104a9487b5435b79ac2dee0ccc8126a43b",
+      "frames": [
+        {
+          "stage": 1,
+          "sourceBox": [
+            165,
+            193,
+            251,
+            360
+          ],
+          "sourceSize": [
+            86,
+            167
+          ],
+          "inputGridBox": [
+            0,
+            0,
+            209,
+            167
+          ],
+          "sourceOffsetInCell": [
+            61,
+            0
+          ],
+          "stripBox": [
+            0,
+            0,
+            209,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        },
+        {
+          "stage": 2,
+          "sourceBox": [
+            252,
+            193,
+            367,
+            360
+          ],
+          "sourceSize": [
+            115,
+            167
+          ],
+          "inputGridBox": [
+            209,
+            0,
+            418,
+            167
+          ],
+          "sourceOffsetInCell": [
+            47,
+            0
+          ],
+          "stripBox": [
+            209,
+            0,
+            418,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        },
+        {
+          "stage": 3,
+          "sourceBox": [
+            367,
+            193,
+            538,
+            360
+          ],
+          "sourceSize": [
+            171,
+            167
+          ],
+          "inputGridBox": [
+            0,
+            167,
+            209,
+            334
+          ],
+          "sourceOffsetInCell": [
+            19,
+            0
+          ],
+          "stripBox": [
+            418,
+            0,
+            627,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        },
+        {
+          "stage": 4,
+          "sourceBox": [
+            541,
+            193,
+            750,
+            360
+          ],
+          "sourceSize": [
+            209,
+            167
+          ],
+          "inputGridBox": [
+            209,
+            167,
+            418,
+            334
+          ],
+          "sourceOffsetInCell": [
+            0,
+            0
+          ],
+          "stripBox": [
+            627,
+            0,
+            836,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        }
+      ],
+      "path": "/legacy/life/source-plants/22000034-stages-v1.png",
+      "raw": "/legacy/life/source-plants/raw/22000034-imagegen-v1.png",
+      "rawDimensions": [
+        1403,
+        1121
+      ],
+      "rawSha256": "197a01635f26d7e00d1ce32a137957bf9cc8bd4a6a52e36a0a235f559d1e861d",
+      "alphaGrid": "/legacy/life/source-plants/raw/22000034-alpha-grid-v1.png",
+      "alphaGridSha256": "08d2bf96200cd985da0e69a1cb873bb3b7e279598501c3f764f8a35cb9379c38",
+      "sha256": "690ec1a41dea438aea9b369e8d739620090e3efd4c816f2e453bda77efcad0d4",
+      "dimensions": [
+        836,
+        167
+      ],
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "prompt": "Use case: background-extraction. EDIT TARGET: the supplied 418×334 pixel original sprite contact sheet. It contains four crescent-moon plants, from tiny yellow sprout through a green-stemmed crescent to a large golden crescent boat, with the exact original blue/red paddle, stars, tendrils and white cloud details. This is archival cleanup, not illustration generation. Do only one change: remove the opaque white paper/background (including white whitespace in gaps around the sprites) and any leftover gray title lettering at the upper left, replacing those background areas with true transparent alpha. Preserve ALL four original sprite subjects without repainting, including exact dark outlines, fine details, interior white/cream highlights, colors, original soft gray oval ground shadows, relative sizes, original positions and registration. Gray oval shadows under the subjects ARE part of the sprites and MUST remain; gray title letters at top left are NOT part of the sprites and MUST be removed. Keep the exact 2×2 four-cell layout: each cell209×167; stage1 upper left, stage2 upper right, stage3 lower left, stage4 lower right. Keep exact original 418×334 canvas, no crop, no resizing subjects, no centering or normalizing individual growth stages. The tiny first stage must stay tiny relative to the full-grown fourth stage. No redraw, no smoothing/restyling, no sharpen/high-resolution reinterpretation, no new objects, no new shadows, no text, no checkerboard baked in. Change only white backdrop/title to transparency, leave every original subject detail and shadow faithful.",
+      "status": "QA candidate; not wired to runtime"
+    },
+    {
+      "id": "22000030",
+      "key": "lollipop",
+      "label": "棒棒糖树",
+      "source": "work/collection-assets/135-农场植物2.png",
+      "sourceUrl": "https://collection.hezireborn.org/f/135",
+      "detailUrl": "https://collection.hezireborn.org/api/assets/135",
+      "sourceId": 135,
+      "sourceSha256": "717bce75b1917e8539fe87302127aa9ac248a6eab435322e9605f689fa28c0ac",
+      "matchingConfidence": "高：棒棒糖，图集没有内嵌ID",
+      "cell": [
+        209,
+        167
+      ],
+      "strip": "work/plant-alpha-extraction/22000030-lollipop-source-strip.png",
+      "grid": "work/plant-alpha-extraction/22000030-lollipop-source-grid.png",
+      "gridSha256": "a336a09503c7526d8fd7fb66293b003d9bac977b6966e05d99e2f5e984f18404",
+      "frames": [
+        {
+          "stage": 1,
+          "sourceBox": [
+            165,
+            25,
+            251,
+            192
+          ],
+          "sourceSize": [
+            86,
+            167
+          ],
+          "inputGridBox": [
+            0,
+            0,
+            209,
+            167
+          ],
+          "sourceOffsetInCell": [
+            61,
+            0
+          ],
+          "stripBox": [
+            0,
+            0,
+            209,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        },
+        {
+          "stage": 2,
+          "sourceBox": [
+            252,
+            25,
+            367,
+            192
+          ],
+          "sourceSize": [
+            115,
+            167
+          ],
+          "inputGridBox": [
+            209,
+            0,
+            418,
+            167
+          ],
+          "sourceOffsetInCell": [
+            47,
+            0
+          ],
+          "stripBox": [
+            209,
+            0,
+            418,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        },
+        {
+          "stage": 3,
+          "sourceBox": [
+            367,
+            25,
+            538,
+            192
+          ],
+          "sourceSize": [
+            171,
+            167
+          ],
+          "inputGridBox": [
+            0,
+            167,
+            209,
+            334
+          ],
+          "sourceOffsetInCell": [
+            19,
+            0
+          ],
+          "stripBox": [
+            418,
+            0,
+            627,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        },
+        {
+          "stage": 4,
+          "sourceBox": [
+            541,
+            25,
+            750,
+            192
+          ],
+          "sourceSize": [
+            209,
+            167
+          ],
+          "inputGridBox": [
+            209,
+            167,
+            418,
+            334
+          ],
+          "sourceOffsetInCell": [
+            0,
+            0
+          ],
+          "stripBox": [
+            627,
+            0,
+            836,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        }
+      ],
+      "path": "/legacy/life/source-plants/22000030-stages-v1.png",
+      "raw": "/legacy/life/source-plants/raw/22000030-imagegen-v1.png",
+      "rawDimensions": [
+        1403,
+        1121
+      ],
+      "rawSha256": "736618ff7875bcc6a17cf0b6c4f3b06e9efae318635d252799179b7b9e30c12d",
+      "alphaGrid": "/legacy/life/source-plants/raw/22000030-alpha-grid-v1.png",
+      "alphaGridSha256": "08b48e52027d312c8cd7f053714ba4fe813b176796bcd09dccd6dbd7ada215cf",
+      "sha256": "7ceee5272c9d28d23a84f6d9103e70233176b14a2c7727d8c7dd25e3da92bd9b",
+      "dimensions": [
+        836,
+        167
+      ],
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "prompt": "Use case: background-extraction. EDIT TARGET: the supplied 418×334 pixel original sprite contact sheet. It contains four candy plants, from a tiny pink lollipop sprout through progressively larger pink candy-centered trees to the large tree with pink-purple-blue-orange spiral lollipops, exactly as the image. This is archival cleanup, not illustration generation. Do only one change: remove the opaque white paper/background (including white whitespace in gaps around the sprites) and any leftover gray title lettering at the upper left, replacing those background areas with true transparent alpha. Preserve ALL four original sprite subjects without repainting, including exact dark outlines, fine details, interior white/cream highlights, colors, original soft gray oval ground shadows, relative sizes, original positions and registration. Gray oval shadows under the subjects ARE part of the sprites and MUST remain; gray title letters at top left are NOT part of the sprites and MUST be removed. Keep the exact 2×2 four-cell layout: each cell209×167; stage1 upper left, stage2 upper right, stage3 lower left, stage4 lower right. Keep exact original 418×334 canvas, no crop, no resizing subjects, no centering or normalizing individual growth stages. The tiny first stage must stay tiny relative to the full-grown fourth stage. No redraw, no smoothing/restyling, no sharpen/high-resolution reinterpretation, no new objects, no new shadows, no text, no checkerboard baked in. Change only white backdrop/title to transparency, leave every original subject detail and shadow faithful.",
+      "status": "QA candidate; not wired to runtime"
+    },
+    {
+      "id": "22000031",
+      "key": "bear",
+      "label": "叶包抱抱熊",
+      "source": "work/collection-assets/135-农场植物2.png",
+      "sourceUrl": "https://collection.hezireborn.org/f/135",
+      "detailUrl": "https://collection.hezireborn.org/api/assets/135",
+      "sourceId": 135,
+      "sourceSha256": "717bce75b1917e8539fe87302127aa9ac248a6eab435322e9605f689fa28c0ac",
+      "matchingConfidence": "高：抱抱熊，图集没有内嵌ID",
+      "cell": [
+        209,
+        167
+      ],
+      "strip": "work/plant-alpha-extraction/22000031-bear-source-strip.png",
+      "grid": "work/plant-alpha-extraction/22000031-bear-source-grid.png",
+      "gridSha256": "fcb9431e729bc327dfd9d1399e02abb27ead8e1382ece706fa0b152af628aabe",
+      "frames": [
+        {
+          "stage": 1,
+          "sourceBox": [
+            165,
+            193,
+            251,
+            360
+          ],
+          "sourceSize": [
+            86,
+            167
+          ],
+          "inputGridBox": [
+            0,
+            0,
+            209,
+            167
+          ],
+          "sourceOffsetInCell": [
+            61,
+            0
+          ],
+          "stripBox": [
+            0,
+            0,
+            209,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        },
+        {
+          "stage": 2,
+          "sourceBox": [
+            252,
+            193,
+            367,
+            360
+          ],
+          "sourceSize": [
+            115,
+            167
+          ],
+          "inputGridBox": [
+            209,
+            0,
+            418,
+            167
+          ],
+          "sourceOffsetInCell": [
+            47,
+            0
+          ],
+          "stripBox": [
+            209,
+            0,
+            418,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        },
+        {
+          "stage": 3,
+          "sourceBox": [
+            367,
+            193,
+            538,
+            360
+          ],
+          "sourceSize": [
+            171,
+            167
+          ],
+          "inputGridBox": [
+            0,
+            167,
+            209,
+            334
+          ],
+          "sourceOffsetInCell": [
+            19,
+            0
+          ],
+          "stripBox": [
+            418,
+            0,
+            627,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        },
+        {
+          "stage": 4,
+          "sourceBox": [
+            541,
+            193,
+            750,
+            360
+          ],
+          "sourceSize": [
+            209,
+            167
+          ],
+          "inputGridBox": [
+            209,
+            167,
+            418,
+            334
+          ],
+          "sourceOffsetInCell": [
+            0,
+            0
+          ],
+          "stripBox": [
+            627,
+            0,
+            836,
+            167
+          ],
+          "suggestedAnchor": [
+            104,
+            162
+          ]
+        }
+      ],
+      "path": "/legacy/life/source-plants/22000031-stages-v1.png",
+      "raw": "/legacy/life/source-plants/raw/22000031-imagegen-v1.png",
+      "rawDimensions": [
+        1403,
+        1121
+      ],
+      "rawSha256": "071159a3e3bc4877ca286487b2f458881f5e677d958c702e413eb0f0f873fb03",
+      "alphaGrid": "/legacy/life/source-plants/raw/22000031-alpha-grid-v1.png",
+      "alphaGridSha256": "02e212e6b7958f389f419a8d15be0a4e23d4715047ef3c6b4883a769d04962f4",
+      "sha256": "ce882ae47c0965dec00eb8fc2c33b3ecb8e9b23532f4a95e8336f9d95f52af70",
+      "dimensions": [
+        836,
+        167
+      ],
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "prompt": "Use case: background-extraction. EDIT TARGET: the supplied 418×334 pixel original sprite contact sheet. It contains four leaf-and-bear plants, from a tiny green leaf bud through a larger leafy bud and a sleeping pale yellow bear in teal-green leaves to the mature standing pale yellow teddy bear in large teal-green leaves, exactly as the image. This is archival cleanup, not illustration generation. Do only one change: remove the opaque white paper/background (including white whitespace in gaps around the sprites) and any leftover gray title lettering at the upper left, replacing those background areas with true transparent alpha. Preserve ALL four original sprite subjects without repainting, including exact dark outlines, fine details, interior white/cream highlights, colors, original soft gray oval ground shadows, relative sizes, original positions and registration. Gray oval shadows under the subjects ARE part of the sprites and MUST remain; gray title letters at top left are NOT part of the sprites and MUST be removed. Keep the exact 2×2 four-cell layout: each cell209×167; stage1 upper left, stage2 upper right, stage3 lower left, stage4 lower right. Keep exact original 418×334 canvas, no crop, no resizing subjects, no centering or normalizing individual growth stages. The tiny first stage must stay tiny relative to the full-grown fourth stage. No redraw, no smoothing/restyling, no sharpen/high-resolution reinterpretation, no new objects, no new shadows, no text, no checkerboard baked in. Change only white backdrop/title to transparency, leave every original subject detail and shadow faithful.",
+      "status": "QA candidate; not wired to runtime"
+    }
+  ],
+  "retries": [
+    {
+      "id": "22000030",
+      "version": 2,
+      "path": "/legacy/life/source-plants/22000030-stages-v2.png",
+      "raw": "/legacy/life/source-plants/raw/22000030-imagegen-v2.png",
+      "rawDimensions": [
+        1403,
+        1121
+      ],
+      "rawSha256": "5fed354c3f48df615b31f1c24f7c16f2a7b23554b4c94dddb66dfe4fec1c6d66",
+      "alphaGrid": "/legacy/life/source-plants/raw/22000030-alpha-grid-v2.png",
+      "alphaGridSha256": "ea310b33e9768b63c57255ecb97898ff8aa98540f3321c83f1ab73256c7f6de0",
+      "sha256": "debbc26d86c45c4b2c5e8b375c8f7f3eea15d71e69334f9e61da7b8ab5bc2f1c",
+      "dimensions": [
+        836,
+        167
+      ],
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "prompt": "EDIT THIS EXACT EXISTING IMAGE. Background removal only. The input image is a finished low-resolution original game sprite sheet, not a sketch or an invitation to redraw. Keep the original pixel appearance: SAME colors, outlines, highlights, imperfections, small details, soft gray elliptical ground shadows, and SAME relative size and position of every one of the four plant sprites. Do not render an improved/smoother/higher-resolution interpretation, do not add new detail, do not recolor, do not sharpen. Delete only the WHITE PAPER BACKGROUND outside the sprites and any small gray header letters in the extreme upper-left whitespace. Make only those deleted pixels truly transparent. Preserve interior white/cream sprite features; preserve the original gray ground shadows, which are part of each sprite. Exact original canvas 418px wide by334px tall; keep 2x2 layout, each cell209x167, stages1,2 across top and3,4 across bottom. Preserve the original tiny first sprite and larger final sprite at their native relative sizes and registration. Do NOT extract/recenter/enlarge the individual subjects. No new objects or text, no checkerboard pixels. Please perform faithful masking of the supplied artwork rather than regenerating its illustration.",
+      "status": "QA candidate; not wired to runtime"
+    },
+    {
+      "id": "22000031",
+      "version": 2,
+      "path": "/legacy/life/source-plants/22000031-stages-v2.png",
+      "raw": "/legacy/life/source-plants/raw/22000031-imagegen-v2.png",
+      "rawDimensions": [
+        1403,
+        1121
+      ],
+      "rawSha256": "aa7839ab3c798e149130f963010126a2b960eba06cc5c9c4df7ba32c2e9df0af",
+      "alphaGrid": "/legacy/life/source-plants/raw/22000031-alpha-grid-v2.png",
+      "alphaGridSha256": "de9cb73de25e1b5078c4a8923853178419d634d70c435b508b5381547d7af2ba",
+      "sha256": "7f104d7289e8b51c7d7bd71c0b5435633dfec16963b03ca22353df8af0625624",
+      "dimensions": [
+        836,
+        167
+      ],
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "prompt": "EDIT THIS EXACT EXISTING IMAGE. Background removal only. The input image is a finished low-resolution original game sprite sheet, not a sketch or an invitation to redraw. Keep the original pixel appearance: SAME colors, outlines, highlights, imperfections, small details, soft gray elliptical ground shadows, and SAME relative size and position of every one of the four plant sprites. Do not render an improved/smoother/higher-resolution interpretation, do not add new detail, do not recolor, do not sharpen. Delete only the WHITE PAPER BACKGROUND outside the sprites and any small gray header letters in the extreme upper-left whitespace. Make only those deleted pixels truly transparent. Preserve interior white/cream sprite features; preserve the original gray ground shadows, which are part of each sprite. Exact original canvas 418px wide by334px tall; keep 2x2 layout, each cell209x167, stages1,2 across top and3,4 across bottom. Preserve the original tiny first sprite and larger final sprite at their native relative sizes and registration. Do NOT extract/recenter/enlarge the individual subjects. No new objects or text, no checkerboard pixels. Please perform faithful masking of the supplied artwork rather than regenerating its illustration.",
+      "status": "QA candidate; not wired to runtime"
+    },
+    {
+      "id": "22000034",
+      "version": 2,
+      "path": "/legacy/life/source-plants/22000034-stages-v2.png",
+      "raw": "/legacy/life/source-plants/raw/22000034-imagegen-v2.png",
+      "rawDimensions": [
+        1403,
+        1121
+      ],
+      "rawSha256": "e1fb7024b6399e116985418477205f893aaa7e2d6594b8bfb874fc66c7b9f375",
+      "alphaGrid": "/legacy/life/source-plants/raw/22000034-alpha-grid-v2.png",
+      "alphaGridSha256": "adf5579a8db384a5151648fe1d250504296b930fdcc55223288f52e9fac75e67",
+      "sha256": "a2390b37ff64bffce69e74d880e8a3d1bff1b670e3db8923a43a7e06f52416b6",
+      "dimensions": [
+        836,
+        167
+      ],
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "prompt": "EDIT THIS EXACT EXISTING IMAGE. Background removal only. The input image is a finished low-resolution original game sprite sheet, not a sketch or an invitation to redraw. Keep the original pixel appearance: SAME colors, outlines, highlights, imperfections, small details, soft gray elliptical ground shadows, and SAME relative size and position of every one of the four plant sprites. Do not render an improved/smoother/higher-resolution interpretation, do not add new detail, do not recolor, do not sharpen. Delete only the WHITE PAPER BACKGROUND outside the sprites and any small gray header letters in the extreme upper-left whitespace. Make only those deleted pixels truly transparent. Preserve interior white/cream sprite features; preserve the original gray ground shadows, which are part of each sprite. Exact original canvas 418px wide by334px tall; keep 2x2 layout, each cell209x167, stages1,2 across top and3,4 across bottom. Preserve the original tiny first sprite and larger final sprite at their native relative sizes and registration. Do NOT extract/recenter/enlarge the individual subjects. No new objects or text, no checkerboard pixels. Please perform faithful masking of the supplied artwork rather than regenerating its illustration.",
+      "status": "QA candidate; not wired to runtime"
+    }
+  ]
+}

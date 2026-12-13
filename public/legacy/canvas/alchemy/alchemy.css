@@ -1,0 +1,351 @@
+/* 炼金面板 · 原版皮肤（照玩家那两张 7k7k「旋转吧，魔棒！」截图重摆的一屏）。
+   底图 = canvas/alchemy/images/room.png（净房间，锅和台子都不在里面），
+   所有摆位百分比来自 tmp/alch2/ 那一套：掩膜 NCC 在参考截图上量矩形 →
+   st() 折算到 1024x630 舞台 → tmp/alch2/build_assets.py 烘成 1:1 贴片 → tmp/alch2/css_pos.json。
+   复核图：tmp/alch2/preview.png（合成）/ compare.png（和参考各 50% 叠）/ side_ref.png（并排）。
+   字号/描边这套还是原来那套：奶白字 + 紫描边，不引外部字体。 */
+* { margin: 0; padding: 0; box-sizing: border-box }
+html, body {
+    width: 1024px; height: 630px; overflow: hidden;
+    background: rgba(0, 0, 0, .2);
+}
+body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Heiti SC", sans-serif;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+}
+#lab {
+    position: absolute; left: 0; top: 0; width: 1024px; height: 630px;
+    background: url('./images/room.png?v=alch9') 0 0/100% 100% no-repeat;
+    /* 两块异形槽的轮廓（10-08 玩家问「你会做异形进度条框吗」）：
+       --lens = 两头收尖的叶形（照云朵底下那块木牌的样子），--drop = 上尖下圆的水滴/火苗形。
+       都是多边形点位，外壳和轨道共用同一个变量，所以那圈边是沿着轮廓走的、不是矩形边框。 */
+    --lens: polygon(0% 50%, 5% 25%, 15% 9%, 32% 2%, 50% 0%, 68% 2%, 85% 9%, 95% 25%,
+            100% 50%, 95% 75%, 85% 91%, 68% 98%, 50% 100%, 32% 98%, 15% 91%, 5% 75%);
+    --drop: polygon(50% 0%, 62% 8%, 74% 20%, 84% 34%, 91% 49%, 95% 63%, 92% 79%,
+            81% 92%, 66% 99%, 50% 100%, 34% 99%, 19% 92%, 8% 79%, 5% 63%, 9% 49%,
+            16% 34%, 26% 20%, 38% 8%);
+}
+.hot {
+    position: absolute; cursor: pointer; touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.hot:active::after {
+    content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background: rgba(18, 12, 6, .26); border-radius: 26%;
+}
+
+/* ---------- 美术层：全是活件，一律不许接点击（点击交给下面的 .slot / .tk） ---------- */
+#potArt, #potFire, #stirGoo, #stirWand,
+#trayArt, #wandArt, #tubeArt, #flaskArt, #hornArt, #cloudArt, #scrollArt, #boardArt {
+    position: absolute; pointer-events: none; background: 0 0/100% 100% no-repeat;
+}
+#potArt { background-image: url('./images/pot.png?v=alch9') }
+
+/* ---------- 漂在药水面上的东西：本体 + 身后一圈涟漪 + 盖住水下那半的药水膜 ----------
+   一层不够：光把下半截渐隐掉，看着只是「图被擦淡了」，不像进了水。所以一件拆三层，
+   DOM 顺序就是层序：wave（身后那圈水）→ body（本体）→ sink（膜，压在 body 里面）。
+   --wl = 这条物件在自身高度里的吃水线，各件自己定（鸭子浮得高、投进去的料沉得深）。
+   两层 mask 套在一起 = 取交集：body 那层管「越往下越淡」，sink 那层拿本体那张图当轮廓，
+   所以绿膜只糊在物件自己身上、不会在药水面上留一方方正正的绿。
+   用 mask 不用 clip-path：clip-path 连命中区一起切，.tk 那一排还要点得回来退料。 */
+.sinkable {
+    position: absolute; pointer-events: none;
+    --wl: 58%;
+    --sink-fade: linear-gradient(180deg, #000 0, #000 calc(var(--wl) - 3%),
+        rgba(0, 0, 0, .48) calc(var(--wl) + 9%), rgba(0, 0, 0, .18) calc(var(--wl) + 27%), rgba(0, 0, 0, .05) 100%);
+}
+.sinkable .body {
+    position: absolute; inset: 0; background: 0 0/100% 100% no-repeat;
+    -webkit-mask-image: var(--sink-fade); mask-image: var(--sink-fade);
+}
+.sinkable .sink {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(var(--wl) - 2%),
+        rgba(228, 255, 172, .78) calc(var(--wl) + 1%),     /* 水面接住它那一口的亮边 */
+        rgba(154, 242, 64, .34) calc(var(--wl) + 8%),
+        rgba(88, 198, 12, .56) calc(var(--wl) + 26%),
+        rgba(46, 132, 4, .70) 100%);
+}
+.sinkable .wave {
+    /* 涟漪是画在「药水这个面」上的圆，从这个视角看下去就是 1.85:1 的椭圆（跟锅口那条涡一个比例）。
+       所以宽跟着物件走、高由 aspect-ratio 反算，别写死一个百分比高度 —— 写死会压成一道横着的划痕。
+       top 坐在吃水线上、translateY(-50%) 把这圈水对齐到那条线。 */
+    position: absolute; left: -34%; width: 168%; aspect-ratio: 1.85 / 1; top: var(--wl);
+    transform: translateY(-50%);
+    background:
+        radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 34%, rgba(44, 122, 4, .34) 42%, rgba(0, 0, 0, 0) 50%,
+            rgba(44, 122, 4, .19) 62%, rgba(0, 0, 0, 0) 72%),                     /* 两圈涟漪 */
+        radial-gradient(ellipse at 50% 54%, rgba(28, 88, 2, .40), rgba(28, 88, 2, 0) 66%),   /* 接触影 */
+        radial-gradient(ellipse at 50% 44%, rgba(184, 255, 104, .36), rgba(184, 255, 104, 0) 72%); /* 被顶开的药水鼓一档 */
+}
+#duck { --wl: 55% }
+#branch { --wl: 66% }
+#blob { --wl: 50% }
+#potTokens .tk { --wl: 52% }
+#duck .body { background-image: url('./images/gui/duck.png?v=alch9') }
+#branch .body { background-image: url('./images/gui/branch.png?v=alch9') }
+#blob .body { background-image: url('./images/gui/blob.png?v=alch9') }
+#duck .sink { -webkit-mask: url('./images/gui/duck.png?v=alch9') 0 0/100% 100% no-repeat; mask: url('./images/gui/duck.png?v=alch9') 0 0/100% 100% no-repeat }
+#branch .sink { -webkit-mask: url('./images/gui/branch.png?v=alch9') 0 0/100% 100% no-repeat; mask: url('./images/gui/branch.png?v=alch9') 0 0/100% 100% no-repeat }
+#blob .sink { -webkit-mask: url('./images/gui/blob.png?v=alch9') 0 0/100% 100% no-repeat; mask: url('./images/gui/blob.png?v=alch9') 0 0/100% 100% no-repeat }
+#trayArt { background-image: url('./images/gui/tray.png?v=alch9') }
+#wandArt { background-image: url('./images/gui/wand.png?v=alch9') }
+#tubeArt { background-image: url('./images/gui/tube.png?v=alch9') }
+#flaskArt { background-image: url('./images/gui/flask.png?v=alch9') }
+#hornArt { background-image: url('./images/gui/horn.png?v=alch9') }
+#cloudArt { background-image: url('./images/gui/cloud.png?v=alch9') }
+#scrollArt { background-image: url('./images/gui/scroll.png?v=alch9') }
+#boardArt { background-image: url('./images/gui/board.png?v=alch9') }
+
+/* ---------- 搅拌动画：两张 4x4 雪碧图，16 帧 @41ms，帧号由 alchemy.js 拨 ----------
+   格子尺寸就是元素尺寸（烘图时已按舞台 1:1 重采样过），所以 background-size 就是 400% 400%，
+   帧位用 0/33.333/66.667/100 这四档百分比，浏览器只在合成时算一次偏移。 */
+#stirGoo, #stirWand { background-size: 400% 400% }
+#stirGoo { background-image: url('./images/stir_goo.png?v=alch9') }
+#stirWand { background-image: url('./images/stir_wand.png?v=alch9') }
+
+/* 锅底火光：只动 opacity / brightness，那是光影不是特效（扫光一类已经明确否掉） */
+#potFire {
+    border-radius: 50%; opacity: .34; transition: opacity .45s;
+    background: radial-gradient(ellipse at center, rgba(255, 176, 60, .85), rgba(255, 120, 24, .38) 52%, rgba(255, 120, 24, 0) 76%);
+}
+#lab.brewing #potFire { animation: fireBreath 1.35s ease-in-out infinite alternate }
+@keyframes fireBreath { from { filter: brightness(.82) } to { filter: brightness(1.3) } }
+
+/* ---------- 试管 = 火候进度柱（绿液在玻璃管里往上爬，只在炼製时涨） ---------- */
+#tubeFill {
+    /* 玻璃管里那条液柱在 segment_008 自己的像素空间是 x20..55 / y88..186（量过），
+       换成试管层的百分数；高度由 alchemy.js 按进度写，bottom 钉死 = 从管底往上涨。 */
+    position: absolute; left: 15.2%; width: 26.4%; bottom: 0; height: 0%;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #D6FF8A, #7BE23C 45%, #3FA81F);
+    box-shadow: 0 0 6px rgba(150, 245, 90, .85), inset 0 0 0 1px rgba(255, 255, 255, .35);
+    transition: height .2s linear;
+}
+
+/* ---------- 锅口：投进去的料排在药水面上（每颗也是三层一组，见上面 .sinkable） ---------- */
+#potTokens { position: absolute; pointer-events: none }
+#potTokens .tk {
+    position: absolute; pointer-events: auto; cursor: pointer;
+}
+/* 命中区还是 .tk 那一整块：三层片子一律不接点击，别把「点回来退料」切成碎片 */
+#potTokens .tk .body, #potTokens .tk .sink, #potTokens .tk .wave, #potTokens .tk b { pointer-events: none }
+/* 图标走 contain（素材有方有扁，不许拽）。图和当轮廓用的那张 mask 都由 alchemy.js 写在片子自己的
+   style 上 —— 不放进 var() 再交给这份外部 CSS 解析：外部样式表里的 url() 按样式表自己的位置算基准，
+   跟行内声明的自定义属性对不到一块去（在 mock 页里量出来过：计算值看着是对的，就是不画）。 */
+#potTokens .tk b {
+    position: absolute; right: -3px; bottom: -4px; min-width: 15px; padding: 0 2px;
+    font-size: 11px; line-height: 15px; text-align: center; font-weight: 800;
+    color: #FFF; background: rgba(40, 24, 10, .82); border-radius: 8px;
+}
+/* 出炉飞出去那一颗：挂在 #lab 上，挂 #potTokens 会被重画投料层时清掉 */
+#lab .fly {
+    position: absolute; z-index: 40; pointer-events: none;
+    background: no-repeat center/contain;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45));
+    opacity: 1; transition: transform 1.1s ease-out, opacity 1.1s;
+}
+#lab .fly.go { transform: translateY(-130px) scale(1.6); opacity: 0 }
+/* 炸锅那一下：整口锅盖一层红 */
+#flash { position: absolute; border-radius: 50%; pointer-events: none; opacity: 0; background: rgba(220, 60, 30, .5) }
+#flash.on { animation: boom .9s ease-out 1 }
+@keyframes boom { 0% { opacity: .9 } 100% { opacity: 0 } }
+
+/* ---------- 左下四张素材卡 / 右边十二口矿坑 ---------- */
+#cards, #holes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none }
+.slot {
+    position: absolute; pointer-events: auto; cursor: pointer; touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.slot img {
+    position: absolute; left: 12%; top: 8%; width: 76%; height: 76%;
+    object-fit: contain; pointer-events: none;
+}
+/* 玩家点名「矿石图标整体放大」：坑框本身已经从 4.688x8.254 撑到 6.0x9.6（GEO.holes），
+   图再铺到框宽的 88%（原来 76%），上下留给数字那一条照旧，所以图标不会压到数字。
+   素材卡那四格没点名，维持原样。 */
+.slot.gem img { left: 6%; top: 0; width: 88%; height: 78% }
+/* 素材卡坐在卡盘那四格白心里：家底数字用深棕字（白底上），矿坑那颗用深底浅字（木板是黑的） */
+.slot .num {
+    position: absolute; left: 26%; top: 92%; width: 48%; height: 22%;
+    z-index: 4;      /* 压过选中那圈光环（.on::after 的层号是 3），不然家底数字叫那圈光糊掉 */
+    font-size: 12px; line-height: 1.25; font-weight: 800; text-align: center;
+}
+.slot.mat .num {
+    color: #4A3A28; text-shadow: 0 1px 0 rgba(255, 255, 255, .8);
+}
+/* 玩家点名「矿石数量底下的圆角框删掉」：只留字。木板是深褐的，所以给字描一圈深边顶掉原来那块底。 */
+.slot.gem .num {
+    color: #FFF3D8; background: none; border-radius: 0; box-shadow: none;
+    text-shadow: 0 1px 0 #24140A, 0 -1px 0 #24140A, 1px 0 0 #24140A, -1px 0 0 #24140A,
+        0 2px 3px rgba(0, 0, 0, .75);
+}
+.slot.none img { filter: brightness(.34) saturate(.5) }
+.slot.mat.none .num { color: #A8462A }
+.slot.gem.none .num { color: #FFB9A8 }
+.slot.on::after {
+    content: ''; position: absolute; left: -6%; top: -6%; right: -6%; bottom: -6%;
+    border-radius: 22%; pointer-events: none; z-index: 3;
+    box-shadow: 0 0 0 3px #FFEFB0, 0 0 12px 4px rgba(255, 226, 120, .9);
+}
+.slot.locked { pointer-events: none; opacity: .78 }
+
+/* ---------- 云朵：上面念还剩几遍，下面那颗叶形槽是「开了炼之后」的搅拌进度条 ---------- */
+#cloudNum {
+    position: absolute; text-align: center; pointer-events: none; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 52px; font-weight: 800; color: #F2F25A;
+    text-shadow: 0 -3px 0 #7E9A28, 0 3px 0 #7E9A28, -3px 0 0 #7E9A28, 3px 0 0 #7E9A28,
+        -3px -3px 0 #7E9A28, 3px -3px 0 #7E9A28, -3px 3px 0 #7E9A28, 3px 3px 0 #7E9A28,
+        0 5px 8px rgba(30, 50, 10, .5);
+}
+#cloudNum small { font-size: 20px; font-weight: 700; margin-left: 2px }
+#cloudNum.word { font-size: 26px; letter-spacing: 1px }
+
+/* 异形进度条（玩家 10-08 点名「你会做异形进度条框吗」）。做法：clip-path 不能带 border，
+   所以外壳 #cloudBar 沿叶形轮廓裁一层深褐，#barTrack 往里缩 3px 再裁同一条多边形
+   → 那一圈边是跟着轮廓走的，不是矩形框。填充在轨道里从左往右涨，轨道自己 overflow:hidden，
+   所以填充永远漏不到叶子外头。没开炼时整颗槽压暗、不出字（它只在炼制开始之后当进度条）。 */
+#cloudBar {
+    position: absolute; pointer-events: none;
+    -webkit-clip-path: var(--lens); clip-path: var(--lens);
+    background: #2C1809; opacity: .5; transition: opacity .3s;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45));
+}
+#lab.brewing #cloudBar { opacity: 1 }
+#barTrack {
+    position: absolute; left: 3px; top: 3px; right: 3px; bottom: 3px; overflow: hidden;
+    -webkit-clip-path: var(--lens); clip-path: var(--lens);
+    background: rgba(78, 44, 22, .85);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, .55);
+}
+#barFill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: linear-gradient(180deg, #D8FF9A, #7BE23C 55%, #46A824);
+    box-shadow: 0 0 8px rgba(140, 240, 90, .8);
+    transition: width .18s linear;
+}
+/* 走道前沿那一道亮边：看着像液面在往前推，不是色块在伸长 */
+#barFill::after {
+    content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 9px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .8));
+}
+#barTxt {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: center; white-space: nowrap;
+    font-size: 14px; font-weight: 800; color: #FFF6E0;
+    text-shadow: 0 1px 0 #4A2A10, 0 -1px 0 #4A2A10, 1px 0 0 #4A2A10, -1px 0 0 #4A2A10, 0 2px 4px rgba(0, 0, 0, .6);
+}
+#barTxt:empty { display: none }
+
+/* ---------- 成功率：玩家圈的那一格（矿板右边那条窄缝）= 竖着一口火苗形的火候罐 ----------
+   和锅里那圈火光、#potFire 用的是同一档数（alchemy.js 的 capOf），三处说同一套话。 */
+#rateGauge {
+    position: absolute; pointer-events: none; z-index: 6;
+    display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.1;
+}
+#rateLbl, #rateNum, #rateCap {
+    font-weight: 800; color: #FFE9C0;
+    text-shadow: 0 1px 0 #24140A, 0 -1px 0 #24140A, 1px 0 0 #24140A, -1px 0 0 #24140A, 0 2px 3px rgba(0, 0, 0, .7);
+}
+#rateLbl { font-size: 11px; letter-spacing: 1px }
+#rateNum { font-size: 17px }
+#rateCap { font-size: 11px; margin-top: 1px }
+#rateTube {
+    position: relative; flex: 1 1 auto; width: 78%; min-height: 40px; margin: 3px 0 2px;
+    -webkit-clip-path: var(--drop); clip-path: var(--drop);
+    background: #2C1809; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45));
+}
+#rateTrack {
+    position: absolute; left: 3px; right: 3px; top: 3px; bottom: 3px; overflow: hidden;
+    -webkit-clip-path: var(--drop); clip-path: var(--drop);
+    background: rgba(58, 32, 14, .86); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .55);
+}
+#rateCol {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 15%;
+    background: linear-gradient(0deg, #E8471A, #FF8E22 38%, #FFC94A 72%, #FFF0B4);
+    box-shadow: 0 0 8px rgba(255, 150, 40, .8);
+    transition: height .25s linear;
+}
+/* 液面那一道亮边（跟进度条同一个做法，竖着来） */
+#rateCol::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 7px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0));
+}
+
+/* ---------- 羊皮卷：【合成说明】那三行 + 状态话 ---------- */
+#scrollTag {
+    position: absolute; pointer-events: none; text-align: center; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; color: #FFF0F4;
+    background: linear-gradient(180deg, #F58AA8, #D95A80);
+    border-radius: 999px; box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset;
+}
+#howto {
+    position: absolute; pointer-events: none;
+    font-size: 15px; line-height: 1.62; font-weight: 800; color: #6A3E12;
+}
+#howto p { margin: 0 }
+#tip {
+    position: absolute; pointer-events: none;
+    font-size: 13px; line-height: 1.55; font-weight: 700; color: #5A3A16;
+    overflow: hidden;
+}
+#tip b { color: #8C3A12 }
+
+/* ---------- 标题：原版那行美术字，10-08 从高清图里抠出来的 title.png（不再自绘描边字） ---------- */
+#title {
+    position: absolute; pointer-events: none;
+    background-image: url('./images/gui/title.png?v=alch9');
+    background-repeat: no-repeat; background-position: 50% 50%; background-size: contain;
+}
+
+/* ---------- 按钮：奶白胶囊 + 紫描边（和紫带一个色系） ---------- */
+.btn {
+    position: absolute; text-align: center; font-weight: 800; color: #5A3A78;
+    line-height: 1; cursor: pointer; touch-action: none; z-index: 20;
+    -webkit-tap-highlight-color: transparent;
+    background: linear-gradient(180deg, #FFFBF0, #F3E2C8);
+    border: 3px solid #B98FE0; border-radius: 999px;
+    box-shadow: 0 3px 0 #8E63B4, 0 5px 8px rgba(40, 20, 60, .35);
+    display: flex; align-items: center; justify-content: center;
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8E63B4 }
+.btn.off { filter: grayscale(.7) brightness(.86); pointer-events: none }
+.btn.hide { display: none }
+#brewBtn { font-size: 22px; letter-spacing: 3px }
+#clearBtn, #ruleBtn { font-size: 14px; letter-spacing: 1px; border-width: 2px }
+#claimBtn {
+    font-size: 22px; letter-spacing: 3px; color: #3B5A1E;
+    background: linear-gradient(180deg, #F4FFE2, #C9EFA0);
+    border-color: #7FC241; box-shadow: 0 3px 0 #4E8A22, 0 5px 8px rgba(20, 40, 10, .35);
+    animation: ready 1.1s ease-in-out infinite alternate;
+}
+@keyframes ready { from { transform: translateY(0) } to { transform: translateY(-3px) } }
+
+/* ---------- 配方 / 规则浮层 ---------- */
+#ruleCard {
+    position: absolute; display: none; z-index: 30;
+    background: linear-gradient(180deg, #FFF7E6, #F0DDBE);
+    border: 3px solid #A8763E; border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(30, 16, 4, .5);
+    color: #4A2E14; font-size: 12px; line-height: 1.5; padding: 10px 12px; overflow: hidden;
+}
+#ruleCard.show { display: block }
+#ruleCard h3 { font-size: 15px; margin-bottom: 4px; color: #6A3E12 }
+#ruleCard .rc-col { float: left; width: 49% }
+#ruleCard .rc-col + .rc-col { margin-left: 2% }
+#ruleCard table { width: 100%; border-collapse: collapse }
+#ruleCard td { padding: 1px 2px; vertical-align: middle }
+#ruleCard img { width: 20px; height: 20px; object-fit: contain; vertical-align: middle }
+#ruleCard .rc-close {
+    position: absolute; right: 6px; top: 4px; width: 22px; height: 22px; line-height: 20px;
+    text-align: center; font-size: 15px; font-weight: 800; color: #6A3E12; cursor: pointer;
+    background: #FFF7E6; border: 2px solid #A8763E; border-radius: 50%;
+}
+#ruleMask { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; z-index: 29; background: rgba(20, 10, 4, .35) }
+#ruleMask.show { display: block }
+
+/* Native button and keyboard access, source geometry unchanged. */
+.btn{font-family:inherit}.slot:focus-visible,.btn:focus-visible{outline:3px solid #fff794;outline-offset:3px}@media(prefers-reduced-motion:reduce){#claimBtn,#flash.on,#lab.brewing #potFire{animation:none}}

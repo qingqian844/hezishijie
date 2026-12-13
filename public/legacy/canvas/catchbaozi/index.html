@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head><script src="/legacy/local-api.js"></script>
+<script src="/legacy/local-audio.js"></script>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0,user-scalable=no"/>
+    <style type="text/css">
+        html,body{width:100%;height:100%;padding:0;margin:0;overflow:hidden}
+        #box{
+            border: 0;margin: 0;padding: 0;overflow: hidden;
+        }
+        #f{
+            font-size:16px; width:45px;height:20px;position:absolute; top:22px; left: 155px;text-align:right;
+        }
+        #l{
+           color:white; font-size:20px; width:20px;height:5%;position:absolute; top:50px; left:70px;
+        }
+        #catchHearts{position:absolute;left:100px;top:54px;pointer-events:none}
+        #m{
+            font-size:20px; width:7%;height:5%;position:absolute; bottom: 120px; left:20px;text-align:right;
+        }
+    </style>
+    <script type="text/javascript" src="../../script/lib/jq-3.4.1.js"></script>
+    <script type="text/javascript" src="../../script/lib/sweetalert.js"></script>
+    <script src="../local-coin.js"></script>
+    <link rel="stylesheet" href="../native-minigame-ui.css">
+    <link rel="preload" as="image" href="../../UI/native/minigame/result-panel.svg">
+    <link rel="preload" as="image" href="../../UI/native/minigame/again-up.png"><link rel="preload" as="image" href="../../UI/native/minigame/again-over.png"><link rel="preload" as="image" href="../../UI/native/minigame/again-down.png">
+    <link rel="preload" as="image" href="../../UI/native/minigame/exit-up.png"><link rel="preload" as="image" href="../../UI/native/minigame/exit-over.png"><link rel="preload" as="image" href="../../UI/native/minigame/exit-down.png">
+    <link rel="preload" as="image" href="../../UI/native/minigame/heart-full.svg"><link rel="preload" as="image" href="../../UI/native/minigame/heart-empty.svg">
+    <script src="../native-minigame-ui.js"></script>
+</head>
+<body>
+    <div id="box">
+        <div id="f"></div>
+        <div id="l"></div>
+        <div id="catchHearts"></div>
+        <div id="m"></div>
+        <canvas id="canvas" style="display: block;"></canvas>
+        <script type="text/javascript" src="./main.js"></script>
+    </div>
+</body>
+</html>

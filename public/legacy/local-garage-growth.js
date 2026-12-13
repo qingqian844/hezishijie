@@ -1,0 +1,308 @@
+/* Source-led garage tutorial/training. Racing and growth values come from the
+   authenticated garage service; old personal transports retain their module. */
+(function(root){
+ 'use strict';
+ let settings={},profile={},state=null,catalog=null,layer=null,panel=null,mode='',selected='',busy=false,revision=0,readVersion=0,writeVersion=0,timer=0,clockOffset=0,focusBefore=null,errorText='',ready=false,queuedRead=false;
+ let levelUp=null,taskReceipt=null;
+ let viewOwner='',ownerVersion=0,writeOwner='';
+ // Browsing is local UI state. It never selects a car on the server, grants a
+ // recorded car, or treats the appearance previews as owned/upgraded items.
+ let carsPage=0,detailCarId='',detailReturn='garage';
+ const CAR_BROWSER_ART='UI/garage/car-browser/',CARS_PER_PAGE=6;
+ // The recorded race lesson is a separate, memory-only demonstration. It never
+ // submits garage actions or imports its cars/resources into the real state.
+ let raceDemo=null,raceDemoDone=false;
+ const RACE_DEMO_ART='UI/garage/race-demo/';
+ const DEMO_TIMING=Object.freeze({countdown:1800,running:1800,finishing:2400,garageReturn:650});
+ const DEMO_LANES=Object.freeze([[320,435],[380,372],[440,308],[500,250],[560,199]]);
+ const $=s=>document.querySelector(s),time=()=>Date.now()+clockOffset;
+ const make=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
+ function button(cls,label,fn,disabled=false){const el=make('button',cls,label),view=revision,owner=ownerVersion,account=profile.account;el.type='button';el.disabled=disabled||viewBusy();el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!el.disabled&&el.isConnected&&view===revision&&owner===ownerVersion&&account===profile.account)fn();});return el;}
+ const targetOwner=()=>String(root.BoxSocial?.ownerForScene?.('garage')||viewOwner||profile.account||root.BoxAPI?.getProfile?.()?.account||'');
+ const readOnly=()=>targetOwner()!==String(profile.account)||state?.readOnly===true;
+ const viewBusy=()=>busy&&writeOwner===targetOwner();
+ const ownerName=()=>String(state?.owner?.name||root.BoxSocial?.owner?.name||'好友');
+ function setOwner(value){const next=String(value||profile.account||root.BoxAPI?.getProfile?.()?.account||'');root.BoxGaragePK?.setOwner?.(next);root.BoxGarageWorkshop?.setOwner?.(next);if(next===viewOwner)return;viewOwner=next;ownerVersion++;state=null;selected='';queuedRead=false;clockOffset=0;errorText='';close();}
+ function syncOwner(){setOwner(targetOwner());}
+ const actual=n=>Number.isFinite(n)?n:'—',car=()=>state?.cars?.find(c=>c.instanceId===selected)||state?.cars?.find(c=>c.instanceId===state.selectedCarId)||state?.cars?.[0];
+ const image=(src,cls,alt='')=>{const el=make('img',cls);el.src=src;el.alt=alt;el.draggable=false;el.addEventListener('error',()=>{el.hidden=true;});return el;};
+ function accept(value){if(!value?.account||value.account!==profile.account)return false;if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return false;profile=value;settings.applyProfile?.(value);return true;}
+ function adoptProfile(result){
+  if(result?.profile?.account!==profile.account)return false;
+  const latest=root.BoxAPI?.getProfile?.(),floor=Math.max(profile.revision||0,latest?.account===profile.account?latest.revision||0:0);
+  if(Number.isSafeInteger(result.profile.revision)&&result.profile.revision<floor)return false;
+  accept(result.profile);root.BoxAPI?.adopt?.(result.profile);return true;
+ }
+ function adoptGarage(result,owner,ownerToken){
+  if(ownerToken!==ownerVersion||owner!==targetOwner())return false;
+  if(result.garage?.owner?.account!==owner||result.garage.readOnly!==(owner!==profile.account)||result.readOnly!==result.garage.readOnly)throw Error('车库房主资料无效，请重新读取');
+  state=result.garage;if(result.catalog)catalog=result.catalog;if(Number.isFinite(result.serverTime))clockOffset=result.serverTime-Date.now();return true;
+ }
+ function error(err){errorText=err?.message||'连接服务器失败，请重试';render();settings.onError?.(err);}
+ async function reload(){
+  syncOwner();const owner=targetOwner(),ownerToken=ownerVersion;if(viewBusy()){queuedRead=true;return null;}const token=++readVersion,account=profile.account;
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage'+(owner!==account?'?owner='+encodeURIComponent(owner):''),{adoptProfile:false});if(token!==readVersion||account!==profile.account||ownerToken!==ownerVersion||owner!==targetOwner())return null;if(adoptProfile(result)&&adoptGarage(result,owner,ownerToken))render();return result;}
+  catch(err){if(token===readVersion&&ownerToken===ownerVersion&&owner===targetOwner()&&layer)error(err);return null;}
+ }
+ async function action(body){
+  syncOwner();if(busy||readOnly())return null;busy=true;writeOwner=targetOwner();readVersion++;errorText='';render();const token=++writeVersion,account=profile.account,view=revision,ownerToken=ownerVersion,owner=writeOwner;
+  try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request('/api/garage/action',{method:'POST',body,adoptProfile:false});if(token!==writeVersion||account!==profile.account||!adoptProfile(result))return null;if(ownerToken!==ownerVersion||owner!==targetOwner())return null;if(!adoptGarage(result,owner,ownerToken))return null;if(layer&&view===revision){if(result.levelUp)levelUp=result.levelUp;if(result.taskReceipt)taskReceipt=result.taskReceipt;}return result;}
+  catch(err){if(token===writeVersion&&account===profile.account&&ownerToken===ownerVersion&&owner===targetOwner())error(err);return null;}
+  finally{if(token===writeVersion){busy=false;render();if(queuedRead){queuedRead=false;if(layer)reload();}}}
+ }
+ function close(){revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;}
+ function mount(next,title){
+  clearInterval(timer);timer=0;if(next!=='raceDemo')raceDemo=null;revision++;readVersion++;mode=next;
+  if(!layer){settings.stopMovement?.();focusBefore=document.activeElement;layer=make('div','garage-growth-layer');layer.id='garageGrowthLayer';($('#mapContainer')||document.body).append(layer);}
+  layer.replaceChildren();panel=make('section','garage-growth-panel garage-growth-'+next);panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);panel.tabIndex=-1;layer.append(panel);
+  layer.onpointerdown=e=>e.stopPropagation();layer.onmousedown=e=>e.stopPropagation();layer.onclick=e=>e.stopPropagation();
+  layer.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(levelUp){levelUp=null;render();}else close();}else if(e.key==='Tab'){const scope=panel.querySelector('.garage-growth-level-up')||panel,list=[...scope.querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter(el=>!el.hidden);if(!list.length){e.preventDefault();panel.focus();}else if(e.shiftKey&&(document.activeElement===list[0]||document.activeElement===panel)){e.preventDefault();list.at(-1).focus();}else if(!e.shiftKey&&(document.activeElement===list.at(-1)||document.activeElement===panel)){e.preventDefault();list[0].focus();}}};
+  render();panel.focus();return panel;
+ }
+ function status(){const el=make('div','garage-growth-status',errorText||(viewBusy()?'请稍候…':''));el.setAttribute('role',errorText?'alert':'status');el.setAttribute('aria-live','polite');return el;}
+ function header(title){panel.append(make('h2','garage-growth-title',title),button('garage-growth-close','关闭',close));if(readOnly())panel.append(make('p','garage-growth-owner','正在参观 '+ownerName()+' 的车库 · 只读'));}
+ function hud(){
+  const bar=make('div','garage-growth-hud');[['LV',state?.level],['扳手',state?.wrenches],['能量',state?.energy],['蛋晶',state?.eggCrystals],[readOnly()?'我的盒币':'盒币',profile.coins]].forEach(([label,value])=>bar.append(make('span','garage-growth-resource',label+' '+actual(value))));panel.append(bar);
+ }
+ function selectedCar(cls='garage-growth-car',onClick=openModes){
+  const row=car();if(!row)return make('div','garage-growth-empty',readOnly()?'这位好友的车库还没有赛车':'还没有赛车，领取跑跑准备的装备吧！');
+  const el=button(cls,row.name,onClick);el.textContent='';el.append(image(row.image||'UI/garage/native-reference/apple-car-v1.png','garage-growth-car-image',row.name),make('span','garage-growth-car-name',row.name+' LV'+actual(row.level)));return el;
+ }
+ function toolbar(){
+  const guest=readOnly(),bar=make('nav','garage-growth-toolbar');bar.append(button('garage-growth-tool','小车攻略',openGuide,guest),button('garage-growth-tool','小车任务',openTasks,guest),button('garage-growth-tool','训练',openModes,guest||!car()||!!state?.training||state?.race?.status==='active'),button('garage-growth-tool','比赛',()=>openRaceGuide(),guest||!car()||!!state?.training||state?.race?.status==='active'),button('garage-growth-tool','设备',()=>mount('equipment','车库设备'),guest),button('garage-growth-tool','补给',()=>mount('supply','车库补给'),guest),button('garage-growth-tool garage-growth-workshop-market','车库市场',()=>root.BoxGarageWorkshop?.openMarket?.(),guest||!root.BoxGarageWorkshop?.openMarket),button('garage-growth-tool','礼包',()=>{close();root.BoxTimedEvents?.openGarageGifts?.();},guest||!root.BoxTimedEvents?.openGarageGifts),button('garage-growth-tool','交通工具',()=>{close();settings.onOpenTransport?.();},!settings.onOpenTransport));if(guest)bar.append(button('garage-growth-tool','查看赛车',openCars));panel.append(bar);
+ }
+ function nativeGarage(){
+  // These are the five original transparent pieces from collection asset 131.
+  // The recording shows hover outlines and white equipment hints. Its blurred
+  // names/timings do not establish IDs, ownership or production transactions.
+  const scenery=make('div','garage-growth-native-scenery');
+  for(const [part,name] of [['repair-arm','机械臂'],['screen-workbench','工作台'],['capsule-platform','胶囊平台'],['red-machine','红色设备'],['steering-emblem','方向盘标志']]){
+   const item=make('div','garage-growth-native-part garage-growth-native-'+part);item.tabIndex=0;item.setAttribute('role','img');item.setAttribute('aria-label','车库设备：'+name+'，资料暂缺');
+   const hint=make('span','garage-growth-native-tip',name+'\n设备资料暂缺');hint.setAttribute('role','tooltip');
+   item.append(image('UI/garage/native-collection/'+part+'.png','garage-growth-native-art',name),hint);scenery.append(item);
+  }
+  panel.append(scenery);
+ }
+ function garage(){
+  nativeGarage();header(readOnly()?ownerName()+'的赛车车库':'我的赛车车库');hud();toolbar();panel.append(selectedCar('garage-growth-car',()=>openCarDetails(car()?.instanceId)),make('div','garage-growth-xp','车库经验 '+actual(state?.xp)+' · 升级还需 '+actual(state?.experienceToNextLevel)),status());
+  const row=car();if(row)panel.append(make('div','garage-growth-car-stats','小车经验 '+actual(row.xp)+'\n速度 '+actual(row.stats?.speed)+' · 加速 '+actual(row.stats?.acceleration)+' · 操控 '+actual(row.stats?.handling)));
+  if(!readOnly()&&state?.canClaimStarter)panel.append(button('garage-growth-gift','领取赛车装备',async()=>{const result=await action({action:'claimStarter'});if(result)selected=result.garage.selectedCarId;}));
+  if(!readOnly()&&state?.training)panel.append(button('garage-growth-resume','继续训练',()=>mount('training','小车训练')));
+  if(!readOnly()&&state?.race?.status==='active')panel.append(button('garage-growth-resume','继续比赛',()=>mount('race','小车比赛')));
+  if(!readOnly()&&state?.equipment){
+   const collect=button('garage-growth-production-bubble','收取工具箱能量',()=>action({action:'collectEnergy'}),time()<state.equipment.readyAt);collect.textContent='ϟ';collect.setAttribute('aria-label','收取简易工具箱产出');collect.dataset.unlockAt=String(state.equipment.readyAt);collect.append(make('span','garage-growth-production-tip','收取简易工具箱产出'));panel.append(collect);startClock();
+  }
+  if(!readOnly()&&state?.tasks?.active){const t=state.tasks.active,entry=button('garage-growth-task-entry',t.name+' '+t.progress+'/'+t.target,openTasks);entry.dataset.ready=String(t.ready);panel.append(entry);}
+ }
+ function guide(){
+  header('小车攻略');const grid=make('div','garage-growth-guide-grid');
+  for(let n=0;n<8;n++){if(n<2){const title=n?'小车比赛':'小车训练',done=n?(raceDemoDone||state?.tutorial?.raced):state?.tutorial?.trained,el=button('garage-growth-guide-card',title,n?openRaceTutorial:()=>openIntro());el.append(image('UI/garage/native-reference/apple-car-v1.png','garage-growth-guide-car'),make('strong','',title),make('span','',done?'已完成':'开始了解'));grid.append(el);}else{const el=make('div','garage-growth-guide-empty');el.setAttribute('aria-hidden','true');grid.append(el);}}
+  panel.append(grid,status());
+ }
+ function ownedCars(){return Array.isArray(state?.cars)?state.cars:[];}
+ function detailCar(){return ownedCars().find(row=>row.instanceId===detailCarId);}
+ function originalField(value){return typeof value==='string'&&value.trim()?value:(typeof value==='number'&&Number.isFinite(value)?String(value):'未知');}
+ function carBrowserBack(){detailCarId='';mount(detailReturn==='cars'?'cars':'garage',detailReturn==='cars'?'我的赛车':'我的赛车车库');}
+ function cars(){
+  header(readOnly()?ownerName()+'的赛车':'我的赛车');const rows=ownedCars(),pages=Math.max(1,Math.ceil(rows.length/CARS_PER_PAGE));carsPage=Math.min(Math.max(0,carsPage),pages-1);
+  const grid=make('div','garage-cars-grid');grid.setAttribute('aria-label',(readOnly()?ownerName()+'的赛车':'我的赛车')+'，六个展示槽');
+  for(let slot=0;slot<CARS_PER_PAGE;slot++){
+   const row=rows[carsPage*CARS_PER_PAGE+slot];
+   if(row){const tile=button('garage-cars-owned',row.name,()=>openCarDetails(row.instanceId,'cars'));tile.textContent='';tile.dataset.instanceId=row.instanceId;tile.setAttribute('aria-label','查看赛车：'+row.name);tile.append(typeof row.image==='string'&&row.image.trim()?image(row.image,'garage-cars-image',row.name):make('span','garage-cars-image-unknown','外观未知'),make('span','garage-cars-name',row.name));grid.append(tile);}
+   else{const empty=make('div','garage-cars-empty');empty.setAttribute('aria-label','空赛车槽');grid.append(empty);}
+  }
+  const previous=button('garage-cars-previous','上一页',()=>{carsPage--;render();},carsPage===0),next=button('garage-cars-next','下一页',()=>{carsPage++;render();},carsPage>=pages-1);previous.title='上一页';next.title='下一页';
+  const page=make('span','garage-cars-page',(carsPage+1)+'/'+pages);page.setAttribute('aria-live','polite');
+  panel.append(grid,previous,page,next,status());
+  if(!readOnly()&&root.BoxGarageWorkshop?.openResearch)panel.append(button('garage-cars-research','研发',()=>root.BoxGarageWorkshop.openResearch()));
+  if(!state||!rows.length)panel.append(make('p','garage-cars-message',!state?'正在读取赛车……':readOnly()?'这位好友的车库还没有赛车':'你的车库还没有赛车'));
+ }
+ function carDetails(){
+  const row=detailCar();header(row?.name||'赛车详情');
+  const back=button('garage-car-browser-back',detailReturn==='cars'?(readOnly()?'返回好友赛车':'返回我的赛车'):'返回车库',carBrowserBack);panel.append(back,status());
+  if(!row){panel.append(make('p','garage-car-detail-missing',readOnly()?'这辆赛车已不在好友的车库中':'这辆赛车已不在你的车库中'));return;}
+  panel.append(typeof row.image==='string'&&row.image.trim()?image(row.image,'garage-car-detail-image',row.name):make('p','garage-car-detail-image-unknown','外观未知'));
+  const fields=make('dl','garage-car-detail-fields');
+  // Speed/acceleration are reconstructed training attributes, not proof of the
+  // recorded 功率 or 品质. Only an explicit authenticated field can fill them.
+  for(const [label,value] of [['系列',row.series],['等级',row.level],['功率',row.power],['品质',row.quality],['奖牌',row.medals]]){const field=make('div','garage-car-detail-field');field.append(make('dt','',label),make('dd','',originalField(value)));fields.append(field);}
+  const previews=make('div','garage-car-growth-previews'),apple=['appleCar','41000001'].includes(row.id);previews.setAttribute('aria-label','成长外观预览，解锁条件未知');
+  for(let index=1;index<=5;index++){
+   const tile=make('div','garage-car-growth-preview');tile.dataset.preview=String(index);
+   if(apple)tile.append(image(CAR_BROWSER_ART+'growth-preview-'+index+'-source.png','garage-car-preview-image','录像苹果车成长外观 '+index));
+   else tile.append(make('span','garage-car-preview-unknown','未知'));
+   previews.append(tile);
+  }
+  const note=make('p','garage-car-preview-note',apple?'成长外观预览 · 条件未知':'成长外观原图未知');
+  const idle=!readOnly()&&!state.training&&state.race?.status!=='active';
+  const train=button('garage-car-detail-train','训练',()=>{const current=detailCar();if(!current)return;selected=current.instanceId;openModes();},!idle);
+  train.title=idle?'打开现有训练模式':'请先结束当前训练或比赛';
+  const challenge=readOnly()?button('garage-car-detail-pk','赛车PK',()=>{const current=detailCar();if(current)root.BoxGaragePK?.openChallenge?.(targetOwner(),current.instanceId);},!root.BoxGaragePK?.openChallenge||state.challengeAllowed===false):button('garage-car-detail-challenge','挑战赛',()=>{const current=detailCar();if(!current)return;selected=current.instanceId;openRaceGuide();},!idle);challenge.title=readOnly()?'选择我的赛车，邀请好友参加PK':'打开现有比赛选择；原挑战赛规则暂未恢复';
+  panel.append(fields,previews,note,train,challenge);
+  const research=button('garage-car-detail-research','研发',()=>root.BoxGarageWorkshop?.openResearch?.(),readOnly()||!root.BoxGarageWorkshop?.openResearch);research.title=readOnly()?'参观好友车库时不能研发':root.BoxGarageWorkshop?.openResearch?'打开赛车研发':'原规则未知，暂未开放';panel.append(research);
+  for(const [cls,label] of [['garage-car-detail-decoration','装饰'],['garage-car-detail-modify','改装'],['garage-car-detail-rally','拉力赛']]){const unavailable=button(cls,label,()=>{},true);unavailable.title='原规则未知，暂未开放';panel.append(unavailable);}
+ }
+ function intro(){
+  header('导游跑跑');hud();panel.append(image('UI/garage/growth/robot-guide-v1.png','garage-growth-robot','导游跑跑'));
+  const idx=state?.tutorial?.dialogueIndex??0,dialogue=make('div','garage-growth-dialogue');
+  const text=['Hi，我是导游跑跑，想成为赛车手么？跟我来吧！','要想成为赛车手，合适的装备很重要，我为你准备了一些。','有了装备，怎么才能玩转它呢？让我告诉你吧！','适当的训练是必不可少的。训练提升小车等级，比赛获得奖励，设备增加车库经验与能量。'][Math.min(3,idx)];
+  dialogue.append(make('p','',text));if(idx===1&&state?.canClaimStarter)dialogue.append(make('p','garage-growth-gift-list','苹果车 +1\n简易工具箱 +1\n扳手 +30\n能量 +5000'));
+  const next=button('garage-growth-dialogue-next',idx===1&&state?.canClaimStarter?'领取装备':idx>=3?'点击小车，开始训练':'下一步',async()=>{const view=revision;if(idx===1&&state?.canClaimStarter){const result=await action({action:'claimStarter'});if(result)selected=result.garage.selectedCarId;}else if(idx<4)await action({action:'tutorialNext',index:idx});if(layer&&view===revision&&idx>=3)openModes();},!state);dialogue.append(next);panel.append(dialogue,button('garage-growth-skip','跳过提示',async()=>{const view=revision,result=await action({action:'skipTutorial'});if(result&&layer&&view===revision)mount('garage','我的赛车车库');}),status());
+ }
+ function modes(){
+  header('选择训练模式');hud();panel.append(selectedCar('garage-growth-mode-car'));
+  const drawer=make('div','garage-growth-training-drawer');drawer.append(make('h3','','选择训练模式'));
+  for(const m of catalog?.modes||[]){const locked=!state||state.level<m.garageLevel,card=make('div','garage-growth-mode-card'+(locked?' locked':''));card.append(make('strong','',m.name),make('span','',locked?'需要车库 '+m.garageLevel+' 级':Math.ceil(m.durationMs/60000)+'分钟 · 经验+'+m.xp),make('small',locked?'garage-growth-mode-lock':'',locked?'锁定':'扳手 '+m.wrenches+(m.energy?' · 能量 '+m.energy:'')));
+   card.append(button('garage-growth-train','训练',async()=>{const view=revision,row=car();if(!row)return;const result=await action({action:'train',instanceId:row.instanceId,mode:m.id});if(result&&layer&&view===revision)mount('training','小车训练');},locked||!car()||!!state?.training||state?.race?.status==='active'));drawer.append(card);
+  }panel.append(drawer,button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),status());
+ }
+ function remaining(task){return Math.max(0,Math.ceil((task.readyAt-time())/1000));}
+ function training(){
+  header('小车训练');hud();const task=state?.training;
+  if(!task){panel.append(make('div','garage-growth-complete','训练已经完成'),button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),status());return;}
+  const row=state.cars.find(c=>c.instanceId===task.instanceId)||car();panel.append(image(row?.image||'UI/garage/native-reference/apple-car-v1.png','garage-growth-training-car',row?.name||''));
+  const box=make('div','garage-growth-timerbox');box.append(make('strong','',row?.name||'小车'),make('p','garage-growth-countdown','训练时间 '+remaining(task)+'秒'));
+  const finish=button('garage-growth-finish','训练完成，返回车库',async()=>{const view=revision,result=await action({action:'finishTraining',trainingId:task.trainingId});if(result&&layer&&revision===view){mount('garage','我的赛车车库');panel.append(make('div','garage-growth-xp-float','经验+'+result.training.xp));}},time()<task.readyAt);finish.dataset.unlockAt=String(task.readyAt);
+  const quick=button('garage-growth-quick','快速完成 · '+actual(catalog?.rules?.quickCrystals)+'蛋晶',async()=>{const view=revision,result=await action({action:'quickFinish',trainingId:task.trainingId});if(result&&layer&&view===revision){mount('garage','我的赛车车库');panel.append(make('div','garage-growth-xp-float','经验+'+result.training.xp));}},!catalog);box.append(quick,finish);panel.append(box,button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),button('garage-growth-training-supply','补给蛋晶',()=>mount('supply','车库补给')),status());startClock();
+ }
+ function supply(){
+  header('车库补给');hud();const list=make('div','garage-growth-supply-list'),rules=catalog?.rules;
+  for(const [kind,label,quantity,cost] of [['wrenches','扳手 ×15',15,rules?rules.wrenchPrice*15:null],['energy','能量 ×1000',1,rules?.energyPrice],['eggCrystals','蛋晶 ×1',1,rules?.crystalPrice]]){const row=make('div','garage-growth-supply-row');row.append(make('strong','',label),make('span','',actual(cost)+' 盒币'),button('garage-growth-buy','兑换',()=>action({action:'buySupply',kind,quantity}),!rules));list.append(row);}
+  panel.append(list,button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),status());
+ }
+ function equipment(){
+  header('车库设备');hud();const e=state?.equipment;panel.append(make('div','garage-growth-equipment-box','简易工具箱'),make('p','garage-growth-equipment-info',e?'产出能量 '+actual(catalog?.rules?.equipmentEnergy)+'\n车库经验 +'+actual(catalog?.rules?.equipmentGarageXp):'我的工具箱 ×'+actual(state?.toolboxes)));
+  if(e){const clock=make('p','garage-growth-countdown',remaining(e)+'秒');panel.append(clock);const collect=button('garage-growth-equipment-action','收取能量',()=>action({action:'collectEnergy'}),time()<e.readyAt);collect.dataset.unlockAt=String(e.readyAt);panel.append(collect);startClock();}
+  else panel.append(button('garage-growth-equipment-action','安装工具箱',()=>action({action:'installToolbox'}),!state||state.toolboxes<1));
+  panel.append(button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),status());
+ }
+ function taskRewards(reward){
+  const list=make('div','garage-growth-task-rewards');
+  for(const [key,label,icon] of [['energy','能量','ϟ'],['garageXp','车库经验','Exp'],['wrenches','扳手','⚒']]){const item=make('div','garage-growth-task-reward');item.append(make('i','garage-growth-reward-icon garage-growth-reward-'+key,icon),make('span','',label+' ×'+actual(reward?.[key])));list.append(item);}return list;
+ }
+ function tasks(){
+  header('小车任务');hud();const sheet=make('div','garage-growth-task-sheet'),current=state?.tasks?.active;
+  if(!state)sheet.append(make('p','','正在读取小车任务……'));
+  else if(!current){sheet.append(make('h3','garage-growth-task-name','已完成小车任务'),make('p','garage-growth-task-finished','三个小车任务已完成。继续照料设备、训练你的小车吧！'));}
+  else{
+   sheet.append(make('h3','garage-growth-task-name',current.name),make('p','garage-growth-task-description',current.description));
+   const objective=make('div','garage-growth-task-objective');objective.append(make('span','garage-growth-task-symbol','ϟ'),make('strong','',current.objective),make('p','garage-growth-task-progress',current.ready?'已完成':current.progress+'/'+current.target));sheet.append(objective,make('h4','garage-growth-task-reward-title','任务奖励'),taskRewards(current.reward));
+   const claim=button('garage-growth-task-claim','完成任务',()=>action({action:'claimTask',taskId:current.id}),!current.ready);sheet.append(claim);
+  }
+  if(taskReceipt)sheet.append(make('p','garage-growth-task-receipt',taskReceipt.name+'奖励已到账：能量+'+taskReceipt.reward.energy+'，车库经验+'+taskReceipt.reward.garageXp+'，扳手+'+taskReceipt.reward.wrenches));
+  panel.append(sheet,button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),button('garage-growth-task-equipment','前往设备',()=>mount('equipment','车库设备')),status());
+ }
+ function showLevelUp(){
+  if(!levelUp||!panel)return;for(const child of panel.children)child.inert=true;
+  const dialog=make('section','garage-growth-level-up');dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','车库升级');
+  dialog.append(make('h3','','恭喜！车库升级到 '+levelUp.to+' 级'));
+  const modes=levelUp.unlockedModes||[];if(modes.length){dialog.append(make('p','garage-growth-unlock-title','新训练解锁'));const grid=make('div','garage-growth-unlock-grid');for(const unlocked of modes)grid.append(make('div','garage-growth-unlock-card',unlocked.name+'\nLV'+unlocked.garageLevel));dialog.append(grid);}
+  else dialog.append(make('p','garage-growth-level-message','车库等级已提升，继续积累经验可开放更多训练。'));
+  const done=button('garage-growth-level-close','知道了',()=>{levelUp=null;render();});dialog.append(done);panel.append(dialog);done.focus();
+ }
+ function raceGuide(){
+  header('小车比赛');hud();panel.append(image('UI/garage/growth/robot-guide-v1.png','garage-growth-robot','导游跑跑'),make('div','garage-growth-dialogue','小车只有在赛场上比赛，才能体现出它的价值。\n选择你的赛车，参加比赛吧！'),selectedCar('garage-growth-race-guide-car',()=>panel.querySelector('.garage-growth-race-start')?.focus()));
+  const controls=make('div','garage-growth-race-guide-controls');controls.append(button('garage-growth-race-start','教学比赛',openRaceTutorial));controls.append(button('garage-growth-race-start','单人比赛',async()=>{const row=car(),view=revision;if(!row)return;const result=await action({action:'startRace',instanceId:row.instanceId,mode:'solo'});if(result&&layer&&view===revision)mount('race','小车比赛');},!car()||!!state?.training||state?.race?.status==='active'));panel.append(controls,make('p','garage-growth-race-entry','教学免费 · 单人比赛消耗能量 '+actual(catalog?.rules?.raceEnergy)),button('garage-growth-back','返回攻略',openGuide),status());
+ }
+ function demoControl(cls,label,next){
+  const session=raceDemo,phase=session?.phase;
+  return button(cls,label,()=>{if(raceDemo!==session||mode!=='raceDemo'||raceDemo.phase!==phase)return;if(next==='guide')leaveRaceDemo(true);else setDemoPhase(next);});
+ }
+ function setDemoPhase(phase){
+  if(!raceDemo||mode!=='raceDemo'||raceDemo.account!==profile.account)return;
+  raceDemo.phase=phase;raceDemo.startedAt=Date.now();render();
+ }
+ function leaveRaceDemo(completed=false){
+  if(!raceDemo||mode!=='raceDemo')return;
+  if(completed)raceDemoDone=true;raceDemo=null;clearInterval(timer);timer=0;
+  mount('guide','小车攻略');
+ }
+ function openRaceTutorial(){
+  syncOwner();if(readOnly())return false;
+  if(busy)return false;levelUp=null;taskReceipt=null;
+  raceDemo={account:profile.account,phase:'intro',startedAt:Date.now()};
+  mount('raceDemo','小车比赛教学');return true;
+ }
+ function demoGarageCar(){panel.append(image('UI/garage/native-reference/apple-car-v1.png','garage-demo-garage-car','教学苹果车'));}
+ function demoDialogue(text,label,next){
+  demoGarageCar();
+  const shade=make('div','garage-demo-shade');panel.append(shade,image('UI/garage/growth/robot-guide-v1.png','garage-growth-robot','导游跑跑'));
+  const box=make('div','garage-growth-dialogue garage-demo-dialogue');box.append(make('p','',text),demoControl('garage-growth-dialogue-next',label,next));panel.append(box);
+ }
+ function demoCar(){
+  const carButton=demoControl('garage-demo-select-car','苹果车','challenge');carButton.textContent='';carButton.setAttribute('aria-label','点击教学苹果车');carButton.append(image('UI/garage/native-reference/apple-car-v1.png','garage-demo-apple','苹果车'));panel.append(carButton,make('p','garage-demo-hint','点击小车'));
+ }
+ function demoChallenge(){
+  const sheet=make('section','garage-demo-challenge');sheet.setAttribute('aria-label','教学苹果车比赛');sheet.append(make('h3','','苹果车'),image('UI/garage/native-reference/apple-car-v1.png','garage-demo-challenge-car','苹果车'),make('p','garage-demo-challenge-copy','比赛能体现小车的价值。'));
+  sheet.append(demoControl('garage-demo-challenge-button','挑战赛','countdown'));const locked=button('garage-demo-rally','拉力赛',()=>{},true);locked.title='本次教学演示挑战赛';sheet.append(locked);panel.append(sheet,make('p','garage-demo-hint','参加一场挑战赛'));
+ }
+ function demoRacePosition(phase,elapsed,index){
+  // Fixed reference-led lanes and a bounded local timeline, not race physics.
+  const fraction=phase==='countdown'?0:phase==='running'?Math.min(1,elapsed/DEMO_TIMING.running)*.38:phase==='bubble'? .38:phase==='finishing'? .38+Math.min(1,elapsed/DEMO_TIMING.finishing)*.62:1;
+  const factor=index===2?1:[.91,.94,1,.92,.88][index];return {x:348*fraction*factor,y:180*fraction*factor};
+ }
+ function demoTrack(){
+  const stage=make('div','garage-demo-track');stage.setAttribute('aria-label','五车斜赛道教学');stage.setAttribute('data-demo-track','true');
+  const elapsed=Math.max(0,Date.now()-raceDemo.startedAt);
+  DEMO_LANES.forEach(([x,y],index)=>{const vehicle=image(index===2?'UI/garage/native-reference/apple-car-v1.png':RACE_DEMO_ART+'rival-car-v1.png','garage-demo-racer'+(index===2?' garage-demo-player':''),index===2?'教学苹果车':'教学对手小车');vehicle.style.left=(x-(index===2?70:83))+'px';vehicle.style.top=(y-(index===2?137:148))+'px';vehicle.dataset.demoLane=String(index);const p=demoRacePosition(raceDemo.phase,elapsed,index);vehicle.style.transform='translate('+p.x+'px,'+p.y+'px)';stage.append(vehicle);});
+  panel.append(stage);
+  const progress=make('div','garage-demo-progress'),marker=make('span','garage-demo-progress-car','小车');progress.setAttribute('aria-label','教学赛道进度');marker.style.transform='translateX('+Math.round(demoRacePosition(raceDemo.phase,elapsed,2).x*1.95)+'px)';progress.append(marker,make('span','garage-demo-progress-end','END'));panel.append(progress);
+  if(raceDemo.phase==='countdown'){
+   const disc=make('div','garage-demo-countdown');disc.setAttribute('aria-label','比赛倒计时2');disc.append(make('strong','','2'));panel.append(disc,make('p','garage-demo-hint garage-demo-race-hint','比赛开始了'));
+  }else if(raceDemo.phase==='running')panel.append(make('p','garage-demo-hint garage-demo-race-hint','比赛开始了'));
+  else if(raceDemo.phase==='bubble'){
+   const bubble=demoControl('garage-demo-bubble','点击气泡继续教学','finishing');bubble.textContent='';bubble.setAttribute('aria-label','点击闪电气泡继续教学');bubble.title='点击气泡继续教学';bubble.append(image(RACE_DEMO_ART+'lightning-bubble-v1.png','garage-demo-bubble-image','闪电气泡'));panel.append(bubble,make('p','garage-demo-hint garage-demo-race-hint','比赛中会出现气泡'),make('p','garage-demo-bubble-instruction','点击闪电气泡，继续教学'));
+  }else if(raceDemo.phase==='finishing')panel.append(make('p','garage-demo-hint garage-demo-race-hint','看看这场示例的比赛结果吧！'));
+  else if(raceDemo.phase==='result'){
+   const result=make('section','garage-demo-result');result.setAttribute('aria-label','教学示例比赛结果');result.append(make('h3','','比赛结果'),make('strong','garage-demo-rank','第 1 名'),make('p','garage-demo-energy','示例能量　1000'),demoControl('garage-demo-result-ok','知道了','garageReturn'));panel.append(result);
+  }
+ }
+ function tickDemo(){
+  if(!panel||!raceDemo||mode!=='raceDemo'||raceDemo.account!==profile.account)return;
+  const phase=raceDemo.phase,elapsed=Math.max(0,Date.now()-raceDemo.startedAt);
+  const next={countdown:'running',running:'bubble',finishing:'result',garageReturn:'energy'}[phase];
+  if(next&&elapsed>=DEMO_TIMING[phase]){setDemoPhase(next);return;}
+  panel.querySelectorAll('.garage-demo-racer').forEach(el=>{const p=demoRacePosition(phase,elapsed,Number(el.dataset.demoLane));el.style.transform='translate('+p.x+'px,'+p.y+'px)';});
+  const progress=panel.querySelector('.garage-demo-progress-car');if(progress){const p=demoRacePosition(phase,elapsed,2);progress.style.transform='translateX('+Math.round(p.x*1.95)+'px)';}
+ }
+ function raceDemoView(){
+  if(!raceDemo)return;panel.dataset.demoPhase=raceDemo.phase;header('小车比赛教学');
+  panel.append(make('span','garage-demo-label','教学示例 · 不消耗能量'),button('garage-growth-skip garage-demo-skip','跳过',()=>leaveRaceDemo(false)));
+  switch(raceDemo.phase){
+   case'intro':demoDialogue('小车只有在赛场上比赛，才能体现出它的价值。','开始教学','rules');break;
+   case'rules':demoDialogue('比赛分为挑战赛和拉力赛两种，小车达到一定等级就能参加比赛了。','继续','car');break;
+   case'car':demoCar();break;
+   case'challenge':demoChallenge();break;
+   case'countdown':case'running':case'bubble':case'finishing':case'result':demoTrack();break;
+   case'garageReturn':demoGarageCar();panel.append(make('div','garage-demo-shade'),image('UI/garage/growth/robot-guide-v1.png','garage-growth-robot','导游跑跑'));break;
+   case'energy':demoDialogue('能量是车库发展必不可少的！让我们多参加比赛来赢得能量吧！','继续','ending');break;
+   case'ending':demoDialogue('说了这么多，我也要回去充电了，有问题再找我吧。','返回攻略','guide');break;
+  }
+  if(Object.hasOwn(DEMO_TIMING,raceDemo.phase)){timer=setInterval(tickDemo,50);tickDemo();}
+ }
+ function race(){
+  header('小车比赛');hud();const r=state?.race;if(!r){panel.append(make('p','garage-growth-empty','当前没有比赛'),button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')),status());return;}
+  const track=make('div','garage-growth-race-track');for(const [n,racer] of r.racers.entries()){const lane=make('div','garage-growth-race-lane');lane.append(make('span','garage-growth-racer-label',racer.name));const vehicle=image('UI/garage/native-reference/apple-car-v1.png','garage-growth-race-car'+(racer.player?' player':''));vehicle.dataset.duration=String(racer.durationMs);vehicle.dataset.started=String(r.startedAt);vehicle.style.top=(n*95+20)+'px';vehicle.style.left=(10+Math.min(1,Math.max(0,(time()-r.startedAt)/racer.durationMs))*690)+'px';track.append(lane,vehicle);}panel.append(track);
+  if(r.status==='active'){const finish=button('garage-growth-race-finish','查看比赛结果',()=>action({action:'finishRace',raceId:r.raceId}),time()<r.readyAt);finish.dataset.unlockAt=String(r.readyAt);panel.append(finish,button('garage-growth-race-abandon','退出比赛',async()=>{const view=revision,result=await action({action:'abandonRace',raceId:r.raceId});if(result&&layer&&view===revision)mount('garage','我的赛车车库');}),make('p','garage-growth-countdown',remaining(r)+'秒'));startClock();}
+  else{const reward=r.reward;panel.append(make('div','garage-growth-race-result',r.status==='finished'?'第 '+r.place+' 名\n经验 +'+actual(reward?.xp)+' · 盒币 +'+actual(reward?.coins):'比赛已退出'),button('garage-growth-back','返回车库',()=>mount('garage','我的赛车车库')));}panel.append(status());
+ }
+ function tick(){
+  if(!panel)return;const task=mode==='training'?state?.training:mode==='equipment'?state?.equipment:mode==='race'?state?.race:null;
+  if(task)panel.querySelectorAll('.garage-growth-countdown').forEach(el=>el.textContent=remaining(task)?remaining(task)+'秒':'已完成');
+  panel.querySelectorAll('[data-unlock-at]').forEach(el=>el.disabled=readOnly()||viewBusy()||time()<Number(el.dataset.unlockAt));
+  panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
+ }
+ function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
+ function render(){if(!panel)return;clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails'].includes(mode))mode='garage';const renderers={garage,cars,carDetails,guide,intro,modes,training,supply,equipment,tasks,raceGuide,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function open(){syncOwner();mount('garage','我的赛车车库');reload();}
+ function openCars(){syncOwner();if(viewBusy())return false;carsPage=0;detailCarId='';errorText='';mount('cars','我的赛车');reload();return true;}
+ function openCarDetails(instanceId=car()?.instanceId,origin='garage'){syncOwner();if(viewBusy()||typeof instanceId!=='string'||!ownedCars().some(row=>row.instanceId===instanceId))return false;detailCarId=instanceId;detailReturn=origin==='cars'?'cars':'garage';errorText='';mount('carDetails','赛车详情');return true;}
+ function openGuide(){syncOwner();if(readOnly())return false;mount('guide','小车攻略');reload();}
+ function openIntro(){syncOwner();if(readOnly())return false;mount('intro','导游跑跑');reload();}
+ function openModes(){syncOwner();if(readOnly())return false;mount('modes','选择训练模式');reload();}
+ function openRaceGuide(){syncOwner();if(readOnly())return false;mount('raceGuide','小车比赛');reload();}
+ function openTasks(){syncOwner();if(readOnly())return false;mount('tasks','小车任务');reload();}
+ function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;profile=value;render();}
+ function init(options={}){settings=options;const incoming=options.profile||root.BoxAPI?.getProfile?.()||{};if(profile.account&&incoming.account!==profile.account)onProfile(incoming);else profile=incoming;if(!ready){ready=true;root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close();});root.addEventListener('box:profile',e=>onProfile(e.detail?.profile||e.detail));root.addEventListener('box:scenechange',close);root.addEventListener('box:scenechanged',close);}return api;}
+ const api={init,open,openCars,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRaceTutorial,openTasks,setOwner,onProfile,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
+})(window);

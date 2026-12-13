@@ -1,0 +1,167 @@
+/* Authenticated friend racing. Server snapshots alone drive timing and result;
+   this module never submits a finish, rank, reward or mission event. */
+(function(root){
+ 'use strict';
+ const PATH='/api/garage/pk',ART='UI/garage/race-demo/',LIVE=new Set(['pending','active']),FINAL=new Set(['completed','rejected','cancelled','expired','disconnected']);
+ let config={},initialized=false,actorProfile={},bound=null,scopeGeneration=0,viewGeneration=0,renderGeneration=0,readSerial=0,acceptedSerial=0,versionFloor=-1,acceptedTime=-1;
+ let data=null,opened=false,layer=null,panel=null,entry=null,watchTimer=0,frameTimer=0,readController=null,carController=null,writeController=null,readTask=null,writeBusy=false;
+ let selected='',ownCars=[],target=null,trackedId='',notice='',failed=false,focusBefore=null,clockAt=0,clockTick=0,ownerOverride='',leaving=false,floorActor='';
+ const profile=()=>root.BoxAPI?.getProfile?.()||actorProfile;
+ const node=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls||'';if(text!==undefined)el.textContent=String(text);return el;};
+ const image=(src,cls,alt)=>{const el=node('img',cls);el.src=src;el.alt=alt||'';el.draggable=false;el.addEventListener('error',()=>{el.hidden=true;});return el;};
+ const localClock=()=>root.performance?.now?.()??Date.now(),serverTime=()=>clockAt+Math.max(0,localClock()-clockTick);
+ function scope(){const p=profile()||{},scene=String(root.BoxScenes?.current||p.scene||''),owner=String(root.BoxSocial?.ownerForScene?.('garage')||ownerOverride||p.account||'');return{actor:String(p.account||''),server:Number(p.server)||1,scene,owner};}
+ const equalScope=(a,b)=>!!a&&!!b&&a.actor===b.actor&&a.server===b.server&&a.scene===b.scene&&a.owner===b.owner;
+ function validScope(token=scopeGeneration){return !leaving&&token===scopeGeneration&&bound?.scene==='garage'&&equalScope(bound,scope());}
+ function button(cls,label,callback,disabled=false){
+  const el=node('button',cls,label),scopeToken=scopeGeneration,viewToken=viewGeneration,renderToken=renderGeneration;el.type='button';el.disabled=disabled||writeBusy;
+  el.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!el.disabled&&el.isConnected&&validScope(scopeToken)&&viewToken===viewGeneration&&renderToken===renderGeneration)callback();});return el;
+ }
+ function requestId(){return root.crypto?.randomUUID?.()||('garage-pk-'+Date.now()+'-'+Math.random().toString(36).slice(2));}
+ async function request(url,options,controller){
+  if(config.request)return config.request(url,{...options,adoptProfile:false,signal:controller.signal});
+  // PK reads have their own scene-scoped cancellation; BoxAPI's generic
+  // request timeout does not expose the caller's AbortSignal.
+  const timeout=setTimeout(()=>controller.abort(),15000);
+  try{const response=await fetch(url,{method:options.method||'GET',credentials:'same-origin',cache:'no-store',headers:options.body===undefined?{}:{'Content-Type':'application/json'},body:options.body===undefined?undefined:JSON.stringify(options.body),signal:controller.signal});let result;try{result=await response.json();}catch{result={};}if(!response.ok){const error=Error(result.message||result.error?.message||'请求失败，请稍后重试');error.status=response.status;error.code=result.code||result.error?.code;throw error;}return result;}
+  finally{clearTimeout(timeout);}
+ }
+ function adopt(value){
+  const p=profile();if(!value?.account||value.account!==p?.account)return false;
+  if(!Number.isSafeInteger(value.revision)||value.revision<Math.max(Number.isSafeInteger(p.revision)?p.revision:0,actorProfile.account===p.account?actorProfile.revision||0:0))return false;
+  actorProfile=value;root.BoxAPI?.adopt?.(value);return true;
+ }
+ function participant(pk){return pk?.challenger?.account===bound?.actor||pk?.recipient?.account===bound?.actor;}
+ function checkedPK(pk){
+  if(!pk||!participant(pk)||typeof pk.pkId!=='string'||pk.sourceKind!=='friend-pk'||pk.server!==bound.server||pk.scene!=='garage'||pk.garageOwner!==bound.owner||(!LIVE.has(pk.status)&&!FINAL.has(pk.status)))return false;
+  if(pk.status==='active'||pk.status==='completed'){
+   if(!Array.isArray(pk.racers)||pk.racers.length!==2||new Set(pk.racers.map(row=>row.account)).size!==2||!pk.racers.every(row=>[pk.challenger.account,pk.recipient.account].includes(row.account)&&typeof row.car?.instanceId==='string'&&Number.isFinite(row.durationMs)&&row.durationMs>0)||!Number.isFinite(pk.startsAt)||!Number.isFinite(pk.readyAt))return false;
+  }
+  if(pk.status==='completed'&&(!pk.result||!Array.isArray(pk.result.placements)||pk.result.placements.length!==2||!pk.result.placements.every(row=>pk.racers.some(racer=>racer.account===row.account)&&['won','lost','draw'].includes(row.outcome))))return false;
+  return true;
+ }
+ function consume(result,serial){
+  const state=result?.garagePk;
+  if(state?.account!==bound.actor||!Number.isSafeInteger(state.version)||state.version<versionFloor||!Array.isArray(state.history)||!Number.isFinite(result.serverTime))throw Error('赛车资料无效，请重新读取');
+  if(state.version===versionFloor&&(result.serverTime<acceptedTime||serial<acceptedSerial))return false;
+  if(state.current&&!checkedPK(state.current))throw Error('比赛房间资料无效，请重新读取');
+  if(result.profile?.account!==bound.actor||!adopt(result.profile))return false;
+  versionFloor=state.version;acceptedTime=result.serverTime;acceptedSerial=serial;data=state;clockAt=result.serverTime;clockTick=localClock();failed=false;notice='';
+  if(opened&&!trackedId&&state.current){trackedId=state.current.pkId;target=null;}
+  renderEntry();if(opened)render();return true;
+ }
+ function current(){if(!data)return null;const pk=(data.current?.pkId===trackedId?data.current:null)||data.history.find(row=>row.pkId===trackedId);return checkedPK(pk)?pk:null;}
+ function fail(error){if(error?.name==='AbortError')return;notice=error?.message||'连接服务器失败，请重试';failed=true;if(opened)render();config.onError?.(error);}
+ function abortReads(){readSerial++;readController?.abort();readController=null;readTask=null;carController?.abort();carController=null;}
+ async function refresh(){
+  if(!validScope()||writeBusy)return null;if(readTask)return readTask;
+  const token=scopeGeneration,serial=++readSerial,controller=new AbortController();readController=controller;
+  const task=(async()=>{try{const result=await request(PATH,{},controller);if(controller.signal.aborted||!validScope(token))return null;consume(result,serial);return result;}catch(error){if(!controller.signal.aborted&&validScope(token))fail(error);return null;}finally{if(readController===controller){readController=null;readTask=null;}}})();readTask=task;return task;
+ }
+ async function readCars(){
+  carController?.abort();const controller=new AbortController();carController=controller;const token=scopeGeneration,view=viewGeneration;
+  try{const result=await request('/api/garage',{},controller);if(controller.signal.aborted||!validScope(token)||!opened||view!==viewGeneration||!target)return null;
+   if(result.garage?.owner?.account!==bound.actor||result.garage.readOnly!==false||result.readOnly!==false||!Array.isArray(result.garage.cars)||!adopt(result.profile))throw Error('我的赛车资料无效，请重试');
+   ownCars=result.garage.cars.filter(row=>typeof row.instanceId==='string');if(!ownCars.some(row=>row.instanceId===selected))selected=ownCars[0]?.instanceId||'';
+   failed=false;notice='';carController=null;render();return result;
+  }catch(error){if(!controller.signal.aborted&&validScope(token)&&opened&&view===viewGeneration)fail(error);return null;}finally{if(carController===controller)carController=null;}
+ }
+ async function act(action){
+  if(writeBusy||!opened||!validScope()||!data)return null;
+  const pk=current(),selection=target&&ownCars.find(row=>row.instanceId===selected);
+  if(action==='invite'&&(!target||!selection||data.current||target.owner!==bound.owner||bound.owner===bound.actor))return null;
+  if(action!=='invite'&&(!pk||!LIVE.has(pk.status)||(['accept','reject'].includes(action)&&(pk.status!=='pending'||pk.recipient.account!==bound.actor))))return null;
+  const body={action,requestId:requestId(),expectedVersion:data.version,...(action==='invite'?{garageOwner:target.owner,ownCarInstanceId:selection.instanceId,opponentCarInstanceId:target.car.instanceId}:{pkId:pk.pkId})};
+  const token=scopeGeneration,view=viewGeneration,actor=bound.actor,controller=new AbortController(),serial=++readSerial,expectedId=pk?.pkId;
+  abortReads();writeController=controller;writeBusy=true;notice='';failed=false;render();
+  try{const result=await request(PATH+'/action',{method:'POST',body},controller);
+   if(actor!==String(profile()?.account||''))return null;
+   // A committed response may update this actor's profile after closing, but
+   // it cannot reopen an old view, owner, room or another account.
+   if(!validScope(token)||!opened||view!==viewGeneration){adopt(result.profile);return null;}
+   if(!checkedPK(result.pk)||(expectedId&&result.pk.pkId!==expectedId)||(action==='invite'&&(result.pk.garageOwner!==body.garageOwner||result.pk.cars?.challengerInstanceId!==body.ownCarInstanceId||result.pk.cars?.recipientInstanceId!==body.opponentCarInstanceId)))throw Error('比赛回执无效，请重新读取');
+   trackedId=result.pk.pkId;target=null;consume(result,serial);return result;
+  }catch(error){if(!controller.signal.aborted&&validScope(token)&&opened&&view===viewGeneration)fail(error);return null;}
+  finally{if(writeController===controller){writeController=null;writeBusy=false;if(validScope(token)){if(opened)render();renderEntry();refresh();}}}
+ }
+ function stopFrame(){clearInterval(frameTimer);frameTimer=0;}
+ function close(){viewGeneration++;renderGeneration++;opened=false;stopFrame();abortReads();layer?.remove();layer=null;panel=null;target=null;selected='';ownCars=[];trackedId='';notice='';failed=false;if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;}
+ function stopScope(){close();clearInterval(watchTimer);watchTimer=0;entry?.remove();entry=null;scopeGeneration++;writeController?.abort();writeController=null;writeBusy=false;data=null;acceptedTime=-1;acceptedSerial=0;clockAt=0;clockTick=0;}
+ function reconcile(){
+  const next=scope();if(equalScope(bound,next)&&!leaving)return;
+  const changedActor=floorActor!==next.actor;stopScope();if(changedActor)versionFloor=-1;floorActor=next.actor;bound=next;leaving=false;
+  if(initialized&&bound.actor&&bound.scene==='garage'){watchTimer=setInterval(()=>refresh(),1200);refresh();}
+ }
+ function setOwner(value){ownerOverride=String(value||profile()?.account||'');reconcile();}
+ function renderEntry(){
+  entry?.remove();entry=null;if(!validScope()||!data?.current||!checkedPK(data.current))return;
+  const pk=data.current,label=pk.status==='pending'?(pk.recipient.account===bound.actor?'收到 '+pk.challenger.name+' 的赛车PK邀请':'等待 '+pk.recipient.name+' 应战'):'继续赛车PK';
+  const el=node('button','garage-pk-notification',label),token=scopeGeneration,id=pk.pkId;el.id='garagePKNotification';el.type='button';el.setAttribute('aria-label',label);el.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(el.isConnected&&validScope(token)&&data?.current?.pkId===id)open(id);});(document.querySelector('#mapContainer')||document.body).append(el);entry=el;
+ }
+ function mount(){
+  root.BoxGame?.stop?.();focusBefore=document.activeElement;layer=node('div','garage-pk-layer');layer.id='garagePKLayer';panel=node('section','garage-pk-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','好友赛车PK');panel.tabIndex=-1;layer.append(panel);(document.querySelector('#mapContainer')||document.body).append(layer);
+  layer.onpointerdown=layer.onmousedown=layer.onclick=event=>event.stopPropagation();
+  layer.onkeydown=event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();}else if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled)')].filter(el=>!el.hidden);if(!controls.length){event.preventDefault();panel.focus();}else if(event.shiftKey&&(document.activeElement===controls[0]||document.activeElement===panel)){event.preventDefault();controls.at(-1).focus();}else if(!event.shiftKey&&(document.activeElement===controls.at(-1)||document.activeElement===panel)){event.preventDefault();controls[0].focus();}}};panel.focus();
+ }
+ function open(id=data?.current?.pkId||''){
+  reconcile();if(!validScope())return false;close();opened=true;viewGeneration++;trackedId=String(id);mount();render();refresh();return true;
+ }
+ function openChallenge(owner,instanceId){
+  reconcile();const garage=root.BoxGarageGrowth?.state,row=garage?.cars?.find(car=>car.instanceId===instanceId);
+  if(!validScope()||bound.owner===bound.actor||owner!==bound.owner||garage?.owner?.account!==owner||garage.readOnly!==true||!row)return false;
+  root.BoxGarageGrowth.close();close();opened=true;viewGeneration++;target={owner,car:{...row},name:garage.owner.name};mount();render();refresh();readCars();return true;
+ }
+ function header(){panel.append(node('h2','garage-pk-title','好友赛车PK'),button('garage-pk-close','关闭',close));}
+ function status(){const text=node('p','garage-pk-status',notice||(writeBusy?'请稍候…':''));text.setAttribute('role',failed?'alert':'status');text.setAttribute('aria-live','polite');panel.append(text);if(failed)panel.append(button('garage-pk-retry','重新读取',()=>{notice='';failed=false;refresh();if(target)readCars();}));}
+ function returnGarage(){close();root.BoxGarageGrowth?.open?.();}
+ function chooser(){
+  panel.append(node('p','garage-pk-intro','挑战 '+target.name+' 的 '+target.car.name),node('p','garage-pk-free','友谊赛 · 免费参加'));
+  const grid=node('div','garage-pk-cars');grid.setAttribute('aria-label','选择我的赛车');
+  for(const car of ownCars){const tile=button('garage-pk-car-option'+(selected===car.instanceId?' selected':''),'',()=>{selected=car.instanceId;render();});tile.dataset.instanceId=car.instanceId;tile.setAttribute('aria-label','选择赛车：'+car.name);tile.setAttribute('aria-pressed',String(selected===car.instanceId));if(car.image)tile.append(image(car.image,'garage-pk-car-image',car.name));tile.append(node('strong','',car.name),node('span','','LV '+car.level));grid.append(tile);}
+  panel.append(grid);if(!ownCars.length)panel.append(node('p','garage-pk-empty',carController?'正在读取我的赛车……':'你的车库还没有赛车'));
+  panel.append(button('garage-pk-invite','发起赛车PK',()=>act('invite'),!data||!selected||!!data?.current||!!carController),button('garage-pk-back','返回好友车库',returnGarage));
+ }
+ function pending(pk){
+  const recipient=pk.recipient.account===bound.actor;panel.append(node('p','garage-pk-intro',recipient?pk.challenger.name+' 邀请你参加赛车PK':'已邀请 '+pk.recipient.name+' 参加赛车PK'),node('p','garage-pk-free','友谊赛 · 免费参加'),node('p','garage-pk-wait',recipient?'输赢都算参与，准备好就出发吧！':'等待好友应战……'));
+  if(recipient)panel.append(button('garage-pk-accept','接受邀请',()=>act('accept')),button('garage-pk-reject','拒绝邀请',()=>act('reject')));
+  else panel.append(button('garage-pk-cancel','取消邀请',()=>act('cancel')));
+  panel.append(node('p','garage-pk-expiry','邀请剩余 '+Math.max(0,Math.ceil((pk.expiresAt-serverTime())/1000))+' 秒'));
+  frameTimer=setInterval(()=>{if(!panel||current()?.pkId!==pk.pkId)return;const expiry=panel.querySelector('.garage-pk-expiry');if(expiry)expiry.textContent='邀请剩余 '+Math.max(0,Math.ceil((pk.expiresAt-serverTime())/1000))+' 秒';},250);
+ }
+ function progress(pk,racer){return pk.status==='completed'?1:Math.min(1,Math.max(0,(serverTime()-pk.startsAt)/racer.durationMs));}
+ function tickRace(pk){
+  if(!panel||!validScope()||current()?.pkId!==pk.pkId)return;
+  panel.querySelectorAll('.garage-pk-racer').forEach(el=>{const racer=pk.racers.find(row=>row.account===el.dataset.account);if(racer){const fraction=progress(pk,racer);el.style.transform='translate('+348*fraction+'px,'+180*fraction+'px)';el.dataset.progress=String(fraction);}});
+  panel.querySelectorAll('.garage-pk-progress-marker').forEach(el=>{const racer=pk.racers.find(row=>row.account===el.dataset.account);if(racer)el.style.transform='translateX('+Math.round(progress(pk,racer)*680)+'px)';});
+  const disc=panel.querySelector('.garage-pk-countdown'),number=disc?.querySelector('strong');if(disc){const remaining=Math.max(0,Math.ceil((pk.startsAt-serverTime())/1000));disc.hidden=remaining===0;if(number)number.textContent=String(remaining);disc.setAttribute('aria-label','比赛倒计时 '+remaining);}
+  const timing=panel.querySelector('.garage-pk-race-timing');if(timing)timing.textContent=serverTime()<pk.startsAt?'准备出发':'比赛用时 '+(Math.max(0,serverTime()-pk.startsAt)/1000).toFixed(1)+' 秒';
+ }
+ function track(pk){
+  const stage=node('div','garage-pk-track');stage.setAttribute('aria-label','两位好友的赛车赛道');
+  pk.racers.forEach((racer,index)=>{const car=node('div','garage-pk-racer');car.dataset.account=racer.account;car.style.left=(index?430:310)+'px';car.style.top=(index?113:235)+'px';if(racer.car.image)car.append(image(racer.car.image,'garage-pk-racer-image',racer.car.name));car.append(node('span','garage-pk-racer-name',racer.name+' · '+racer.car.name));stage.append(car);});panel.append(stage);
+  const bar=node('div','garage-pk-progress');bar.setAttribute('aria-label','双方比赛进度');pk.racers.forEach((racer,index)=>{const marker=node('span','garage-pk-progress-marker',racer.name);marker.dataset.account=racer.account;marker.style.bottom=(index?42:16)+'px';bar.append(marker);});bar.append(node('span','garage-pk-progress-end','END'));panel.append(bar);
+  if(pk.status==='active'){const disc=node('div','garage-pk-countdown');disc.append(node('strong','',''));panel.append(disc,node('p','garage-pk-race-timing',''),button('garage-pk-cancel garage-pk-exit-race','退出比赛',()=>act('cancel')));frameTimer=setInterval(()=>tickRace(pk),50);}
+  tickRace(pk);
+ }
+ function result(pk){
+  const mine=pk.result.placements.find(row=>row.account===bound.actor),opponent=pk.result.placements.find(row=>row.account!==bound.actor),sheet=node('section','garage-pk-result');sheet.setAttribute('aria-label','好友赛车PK比赛结果');
+  sheet.append(node('h3','','比赛结果'),node('strong','garage-pk-rank',mine.outcome==='draw'?'平局':mine.outcome==='won'?'获胜 · 第 '+mine.place+' 名':'第 '+mine.place+' 名'),node('p','garage-pk-participated','参与完成'),node('p','garage-pk-result-times',pk.racers.map(racer=>racer.name+'  '+(racer.durationMs/1000).toFixed(2)+'秒').join('\n')),button('garage-pk-result-ok','返回车库',returnGarage));
+  sheet.dataset.outcome=mine.outcome;sheet.dataset.opponentOutcome=opponent.outcome;panel.append(sheet);
+ }
+ function render(){
+  if(!panel||!validScope())return;stopFrame();renderGeneration++;panel.replaceChildren();panel.className='garage-pk-panel';header();const pk=current();
+  if(pk){panel.dataset.pkId=pk.pkId;panel.dataset.status=pk.status;panel.dataset.version=String(data.version);if(pk.status==='pending')pending(pk);else if(pk.status==='active'||pk.status==='completed'){panel.className+=' garage-pk-racing';track(pk);if(pk.status==='completed')result(pk);}else{const text={rejected:'好友已拒绝邀请',cancelled:'比赛已取消',expired:'邀请已过期',disconnected:'比赛已结束'}[pk.status]||'比赛已结束';panel.append(node('p','garage-pk-ended',text),button('garage-pk-back','返回车库',returnGarage));}}
+  else if(target)chooser();else panel.append(node('p','garage-pk-empty',data?'当前没有赛车PK':'正在读取赛车PK……'),button('garage-pk-back','返回车库',returnGarage));status();
+ }
+ function onProfile(value){
+  if(!value?.account)return;const currentProfile=actorProfile;
+  if(value.account===currentProfile.account&&Number.isSafeInteger(currentProfile.revision)&&(!Number.isSafeInteger(value.revision)||value.revision<currentProfile.revision))return;
+  actorProfile=value;reconcile();
+ }
+ function init(options={}){
+  config={...config,...options};actorProfile=options.profile||profile()||{};
+  if(!initialized){initialized=true;root.addEventListener('box:profile',event=>onProfile(event.detail?.profile||event.detail));root.addEventListener('box:scenechange',()=>{leaving=true;stopScope();bound=null;});root.addEventListener('box:scenechanged',()=>{leaving=false;reconcile();});root.addEventListener('box:garage-pk',event=>{if(String(event.detail?.account)===String(profile()?.account)&&validScope())refresh();});root.addEventListener('box:social',()=>reconcile());root.addEventListener('box:logout',()=>{leaving=true;stopScope();bound=null;});root.addEventListener('pagehide',()=>{leaving=true;stopScope();bound=null;});}
+  reconcile();return api;
+ }
+ const api={init,open,openChallenge,close,refresh,setOwner,onProfile,sceneChanged:()=>{leaving=false;reconcile();},get visible(){return opened;},get state(){return data;},get pk(){return current();}};root.BoxGaragePK=api;
+})(window);

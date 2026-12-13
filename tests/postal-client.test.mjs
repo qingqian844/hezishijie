@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source=fs.readFileSync(new URL('../public/legacy/local-postal.js',import.meta.url),'utf8');
+const VERSION='local-postal-letter-v1',NOW=Date.parse('2026-10-08T13:00:00Z');
+const id=n=>'postal-letter:00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+
+function setup(config={}){
+  let profile={account:'1234567',name:'真实寄信人',server:1,scene:'mail',visitOwner:'',revision:4,coins:2718},scene='mail',owner='1234567',refreshes=0,stops=0,closes=0,nonces=0;
+  const requests=[],events=new Map(),descendants=el=>el.children.flatMap(child=>[child,...descendants(child)]);
+  function matches(el,selector){if(selector[0]==='#')return el.id===selector.slice(1);if(selector[0]==='.')return el.className.split(/\s+/).includes(selector.slice(1));const control=/^(button|select|textarea):not\(:disabled\)$/.exec(selector);if(control)return el.tagName===control[1]&&!el.disabled;return el.tagName===selector;}
+  class Element{
+    constructor(tag){this.tagName=tag;this.className='';this.children=[];this.parentNode=null;this.attributes={};this.events={};this.dataset={};this.style={};this.disabled=false;this.hidden=false;this.value='';this._text='';}
+    get isConnected(){return this===body||!!this.parentNode?.isConnected;}
+    get textContent(){return this._text+this.children.map(child=>child.textContent).join('');}
+    set textContent(value){this._text=String(value);this.replaceChildren();}
+    append(...children){for(const child of children){child.remove();child.parentNode=this;this.children.push(child);}}
+    replaceChildren(...children){for(const child of this.children)child.parentNode=null;this.children=[];this.append(...children);}
+    remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(child=>child!==this);this.parentNode=null;}
+    contains(el){return el===this||descendants(this).includes(el);}
+    setAttribute(name,value){this.attributes[name]=String(value);}
+    getAttribute(name){return this.attributes[name]??null;}
+    addEventListener(type,fn){(this.events[type]??=[]).push(fn);}
+    querySelectorAll(selector){return descendants(this).filter(el=>selector.split(',').some(value=>matches(el,value)));}
+    querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
+    focus(){document.activeElement=this;}
+    emit(type,props={}){for(const fn of this.events[type]||[])fn({target:this,stopPropagation(){},preventDefault(){},...props});}
+    click(){if(!this.disabled)this.emit('click');}
+  }
+  const body=new Element('body'),map=new Element('div');map.id='mapContainer';body.append(map);
+  const document={body,activeElement:body,createElement:tag=>new Element(tag),getElementById:id=>body.querySelector('#'+id),querySelector:selector=>body.querySelector(selector)};
+  const context={document,Date,Intl,Math,AbortController,console,crypto:{randomUUID:()=>`10000000-0000-4000-8000-${String(++nonces).padStart(12,'0')}`},
+    addEventListener(type,fn){if(!events.has(type))events.set(type,new Set());events.get(type).add(fn);},removeEventListener(type,fn){events.get(type)?.delete(fn);},
+    BoxAPI:{getProfile:()=>profile,request(url,options){return new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}));},adopt(){throw Error('postal must not adopt a profile');}},
+    BoxScenes:{get current(){return scene;},load(){throw Error('postal must not change scenes');},navigate(){throw Error('postal must not change scenes');}},
+    BoxSocial:{get owner(){return {account:owner};},friends:[{account:'9999999',name:'未采纳本地好友'}]},BoxMissions:{refresh(){refreshes++;return Promise.resolve();}},
+    BoxGame:{closePanels(){closes++;context.BoxPost.close();},stop(){stops++;}}};context.window=context;
+  vm.runInNewContext(source,context);context.BoxPost.init(config);
+  const env={api:context.BoxPost,context,document,requests,events,get profile(){return profile;},get refreshes(){return refreshes;},get stops(){return stops;},get closes(){return closes;},
+    get:selector=>document.querySelector(selector),button:label=>body.querySelectorAll('button').find(el=>el.getAttribute('aria-label')===label),
+    emit(type,detail){for(const fn of events.get(type)||[])fn({detail});},update(value){profile=value;this.emit('box:profile',value);},setScene(value,notify=true){scene=value;if(profile)profile={...profile,scene:value};if(notify)this.emit('box:scenechanged',{id:value});},setOwner(value,notify=true){owner=value;if(profile)profile={...profile,visitOwner:value};if(notify)this.emit('box:profile',profile);},
+    common(extra={}){return {owner:{account:profile.account,name:profile.name},version:VERSION,revision:4,unreadCount:1,serverTime:NOW,...extra};},
+    catalog(extra={}){return this.common({rules:{maxTextLength:500,perMinute:5,perDay:100,maxPageSize:20,reconstructed:true},friends:[{account:'7654321',name:'真实好友'}],...extra});},
+    letter(n=1,extra={}){return {id:id(n),sender:{account:'7654321',name:'真实好友'},recipient:{account:profile.account,name:profile.name},text:'你好\n这是一封信。',createdAt:NOW-3000,readAt:null,version:VERSION,...extra};},
+    list(folder='inbox',letters=[],extra={}){return this.common({folder,letters:letters.map(letter=>{const {text,...row}=letter;return {...row,preview:text.slice(0,80)};}),total:letters.length,limit:20,hasMore:false,nextBefore:null,...extra});},
+    sent(request,extra={}){const letter=this.letter(90,{sender:{account:profile.account,name:profile.name},recipient:{account:request.options.body.recipient,name:'真实好友'},text:request.options.body.text});return this.common({letter,profile:{...profile,coins:999999},missions:{untrusted:'ignored'},postalSend:{requestId:request.options.body.requestId,version:VERSION,contentHash:'a'.repeat(64),receiptId:'postal-send:20000000-0000-4000-8000-000000000090',context:{account:profile.account,scene:'mail',server:profile.server,visitOwner:profile.visitOwner||profile.account},replayed:false,taskAdvanced:true},...extra});},
+    draft(text='真正寄出的信',recipient='7654321'){const select=this.get('.postal-recipient'),textarea=this.get('.postal-text');select.value=recipient;select.emit('change');textarea.value=text;textarea.emit('input');},
+    async compose(peer){assert.equal(this.api.openCompose(peer),true);await settle();const request=requests.at(-1);checkRequest(request,'GET','/api/postal/catalog');request.resolve(this.catalog());await settle();return request;},
+    async inbox(letters=[this.letter()],extra={}){assert.equal(this.api.open('inbox'),true);await settle();const request=requests.at(-1);checkRequest(request,'GET','/api/postal/letters?folder=inbox&limit=20');request.resolve(this.list('inbox',letters,extra));await settle();return request;},
+    async readUnread(){await this.inbox();this.button('阅读信件 '+id(1)).click();await settle();const request=requests.at(-1);checkRequest(request,'GET','/api/postal/letters/'+encodeURIComponent(id(1)));request.resolve(this.common({letter:this.letter()}));await settle();const read=requests.at(-1);checkRequest(read,'POST','/api/postal/read');return read;}
+  };return env;
+}
+function checkRequest(request,method,url){assert.ok(request);assert.equal(request.url,url);assert.equal(request.options.method,method);assert.equal(request.options.adoptProfile,false);assert.ok(request.options.signal instanceof AbortSignal);}
+
+test('compose reads only authoritative eligible friends, suppresses duplicate opens and honors a preselected friend',async()=>{
+  const e=setup();assert.equal(e.api.openCompose({account:'7654321'}),true);e.api.openCompose();e.api.open();await settle();assert.equal(e.requests.length,1);assert.equal(e.closes,1);assert.equal(e.stops,1);assert.match(e.document.body.textContent,/正在读取/);
+  e.requests[0].resolve(e.catalog());await settle();assert.equal(e.get('.postal-recipient').value,'7654321');assert.doesNotMatch(e.document.body.textContent,/未采纳本地好友/);assert.equal(e.button('寄出信件').disabled,true);assert.equal(e.api.visible,true);
+});
+
+test('an unavailable compose peer and an empty friend catalog cannot become arbitrary recipients',async()=>{
+  const e=setup();await e.compose('9999999');assert.equal(e.get('.postal-recipient').value,'');assert.match(e.get('.postal-status').textContent,/不在可收信/);e.draft('信','9999999');assert.equal(e.button('寄出信件').disabled,true);
+  e.button('刷新好友').click();await settle();e.requests.at(-1).resolve(e.catalog({friends:[]}));await settle();assert.match(e.document.body.textContent,/暂无可以收信/);assert.equal(e.button('寄出信件').disabled,true);
+});
+
+test('catalog failures are retryable and an invalid owner or rules never expose a compose form',async()=>{
+  for(const response of [null,{owner:{account:'9999999',name:'他人'}},{rules:{maxTextLength:999,reconstructed:true}},{friends:[{account:'1234567',name:'自己'}]}]){
+    const e=setup();e.api.open();await settle();if(response===null)e.requests[0].reject(Error('好友读取失败'));else e.requests[0].resolve(e.catalog(response));await settle();assert.equal(e.get('.postal-recipient'),null);assert.equal(e.get('.postal-status').getAttribute('role'),'alert');e.button('重新读取好友').click();e.button('重新读取好友')?.click();await settle();assert.equal(e.requests.length,2);e.requests[1].resolve(e.catalog());await settle();assert.ok(e.get('.postal-recipient'));
+  }
+});
+
+test('a successful send uses a single canonical postal body, waits for a receipt and refreshes missions without adopting profile',async()=>{
+  const e=setup(),before=JSON.stringify(e.profile);await e.compose();e.draft('  你好\r\n真正的信件  ');const old=e.button('寄出信件');old.click();old.click();e.api.open();await settle();assert.equal(e.requests.length,2);const request=e.requests[1];checkRequest(request,'POST','/api/postal/send');assert.deepEqual(Object.keys(request.options.body).sort(),['recipient','requestId','text','version']);assert.equal(request.options.body.recipient,'7654321');assert.equal(request.options.body.text,'你好\n真正的信件');assert.equal(request.options.body.version,VERSION);assert.match(request.options.body.requestId,/^[A-Za-z0-9_-]{16,80}$/);assert.equal(e.refreshes,0);assert.doesNotMatch(e.get('.postal-status').textContent,/成功/);
+  request.resolve(e.sent(request));await settle();assert.match(e.get('.postal-status').textContent,/已成功投递给 真实好友/);assert.equal(e.refreshes,1);assert.equal(e.get('.postal-text').value,'');assert.equal(JSON.stringify(e.profile),before);assert.equal(e.requests.length,2);
+});
+
+test('ambiguous send errors reuse one idempotency body; editing the draft creates a new operation',async()=>{
+  const e=setup();await e.compose();e.draft();e.button('寄出信件').click();await settle();const first=e.requests[1];first.reject(Error('投递网络中断'));await settle();assert.match(e.get('.postal-status').textContent,/投递网络中断/);assert.equal(e.refreshes,0);e.button('重试投递').click();e.button('重试投递')?.click();await settle();const retry=e.requests[2];assert.deepEqual(retry.options.body,first.options.body);retry.reject(Error('仍未确认'));await settle();e.draft('改为另一封信');assert.equal(e.button('寄出信件').disabled,false);e.button('寄出信件').click();await settle();const changed=e.requests[3];assert.notEqual(changed.options.body.requestId,first.options.body.requestId);changed.resolve(e.sent(changed,{postalSend:{...e.sent(changed).postalSend,replayed:true,taskAdvanced:false},missions:undefined}));await settle();assert.match(e.get('.postal-status').textContent,/成功投递/);assert.equal(e.refreshes,1);
+});
+
+test('normalization-only edits preserve an ambiguous delivery requestId',async()=>{
+  const e=setup();await e.compose();e.draft('你好\n好友');e.button('寄出信件').click();await settle();const first=e.requests[1];first.reject(Error('投递尚未确认'));await settle();e.draft('  你好\r\n好友  ');e.button('重试投递').click();await settle();assert.deepEqual(e.requests[2].options.body,first.options.body);e.requests[2].resolve(e.sent(e.requests[2]));await settle();assert.equal(e.refreshes,1);
+});
+
+test('Unicode point validation permits 500 emoji, rejects 501, blank text, control characters and isolated surrogates',async()=>{
+  const e=setup();await e.compose();for(const text of ['   \n','😀'.repeat(501),'坏\u0000字','坏\u0085字','坏\ud800字']){e.draft(text);assert.equal(e.button('寄出信件').disabled,true);e.button('寄出信件').click();assert.equal(e.requests.length,1);}assert.match(e.get('.postal-count').textContent,/3 \/ 500/);
+  e.draft('😀'.repeat(500));assert.equal(e.get('.postal-count').textContent,'500 / 500 字');assert.equal(e.button('寄出信件').disabled,false);e.button('寄出信件').click();await settle();assert.equal(Array.from(e.requests[1].options.body.text).length,500);
+});
+
+test('non-postal scenes support reading and drafting but sending never navigates or invokes another channel',async()=>{
+  const e=setup();e.setScene('home');await e.compose();e.draft();assert.match(e.document.body.textContent,/请前往邮局寄信/);assert.equal(e.button('寄出信件').disabled,true);e.button('寄出信件').click();assert.equal(e.requests.length,1);e.button('收件箱').click();await settle();e.requests[1].resolve(e.list('inbox',[]));await settle();assert.match(e.document.body.textContent,/还没有收到信/);assert.equal(e.requests.filter(row=>row.options.method==='POST').length,0);
+});
+
+test('inbox and sent folders display their own empty states and plain text without granting read state',async()=>{
+  const e=setup();await e.inbox([]);assert.match(e.document.body.textContent,/还没有收到信/);assert.equal(e.button('下一页').disabled,true);e.button('已寄出').click();await settle();checkRequest(e.requests[1],'GET','/api/postal/letters?folder=sent&limit=20');e.requests[1].resolve(e.list('sent',[]));await settle();assert.match(e.document.body.textContent,/还没有寄出信/);e.button('刷新信箱').click();await settle();const malicious=e.letter(4,{sender:{account:e.profile.account,name:'<img onerror=x>'},recipient:{account:'7654321',name:'好友'},text:'<script>alert(1)</script>'});e.requests[2].resolve(e.list('sent',[malicious]));await settle();assert.equal(e.get('.postal-letter-peer').textContent,'寄给 好友（7654321）');assert.equal(e.get('.postal-letter-preview').textContent,'<script>alert(1)</script>');assert.equal(e.get('.postal-letter-preview').children.length,0);assert.equal(e.requests.filter(row=>row.options.method==='POST').length,0);
+});
+
+test('pagination follows opaque server cursors and preserves previous-page cursors',async()=>{
+  const e=setup(),first=e.letter(1);await e.inbox([first],{total:21,hasMore:true,nextBefore:first.id});e.button('下一页').click();await settle();checkRequest(e.requests[1],'GET','/api/postal/letters?folder=inbox&before='+encodeURIComponent(first.id)+'&limit=20');e.requests[1].resolve(e.list('inbox',[e.letter(2)],{total:21}));await settle();assert.match(e.get('.postal-list-summary').textContent,/第 2 页/);assert.equal(e.button('下一页').disabled,true);e.button('上一页').click();await settle();checkRequest(e.requests[2],'GET','/api/postal/letters?folder=inbox&limit=20');e.requests[2].resolve(e.list('inbox',[first],{total:21,hasMore:true,nextBefore:first.id}));await settle();assert.match(e.get('.postal-list-summary').textContent,/第 1 页/);
+});
+
+test('list failures retain explicit retry and reject cross-owner letters or inconsistent cursors',async()=>{
+  for(const bad of [null,{letters:[{...setup().letter(),recipient:{account:'9999999',name:'他人'}}]},{hasMore:true,nextBefore:id(77)}]){const e=setup();e.api.open('inbox');await settle();if(bad===null)e.requests[0].reject(Error('信箱加载失败'));else e.requests[0].resolve(e.list('inbox',[e.letter()],bad));await settle();assert.equal(e.get('.postal-letter-row'),null);assert.equal(e.get('.postal-status').getAttribute('role'),'alert');e.button('重新读取信件').click();await settle();e.requests[1].resolve(e.list('inbox',[]));await settle();assert.match(e.document.body.textContent,/还没有收到信/);}
+});
+
+test('reading an inbox letter fetches full text then confirms recipient-owned read state',async()=>{
+  const e=setup(),read=await e.readUnread();assert.deepEqual(Object.keys(read.options.body),['id']);assert.equal(read.options.body.id,id(1));assert.equal(e.get('.postal-letter-text').textContent,'你好\n这是一封信。');assert.match(e.get('.postal-read-state').textContent,/正在确认已读/);assert.equal(e.button('重试标记已读').disabled,true);read.resolve(e.common({letter:e.letter(1,{readAt:NOW}),changed:true,unreadCount:0}));await settle();assert.match(e.get('.postal-read-state').textContent,/已读/);assert.equal(e.button('重试标记已读'),undefined);assert.equal(e.api.unread,0);e.button('返回信件列表').click();await settle();assert.equal(e.get('.postal-letter-state').textContent,'已读');
+});
+
+test('read errors preserve the letter body and retry the same id without ever marking sender-owned sent letters',async()=>{
+  const e=setup(),read=await e.readUnread();read.reject(Error('已读确认失败'));await settle();assert.match(e.get('.postal-status').textContent,/已读确认失败/);assert.ok(e.get('.postal-letter-text'));e.button('重试标记已读').click();await settle();assert.equal(e.requests.at(-1).options.body.id,id(1));e.requests.at(-1).resolve(e.common({letter:e.letter(1,{readAt:NOW}),changed:false,unreadCount:0}));await settle();assert.match(e.get('.postal-read-state').textContent,/已读/);
+  e.button('已寄出').click();await settle();const sent=e.letter(5,{sender:{account:e.profile.account,name:e.profile.name},recipient:{account:'7654321',name:'好友'}});e.requests.at(-1).resolve(e.list('sent',[sent]));await settle();e.button('阅读信件 '+id(5)).click();await settle();const count=e.requests.length;e.requests.at(-1).resolve(e.common({letter:sent}));await settle();assert.equal(e.requests.length,count);assert.equal(e.button('重试标记已读'),undefined);
+});
+
+test('detail errors require an explicit retry; already-read letters do not send another read mutation',async()=>{
+  const e=setup();await e.inbox();e.button('阅读信件 '+id(1)).click();await settle();e.requests[1].reject(Error('正文读取失败'));await settle();assert.equal(e.get('.postal-letter-text'),null);e.button('重新读取正文').click();await settle();checkRequest(e.requests[2],'GET','/api/postal/letters/'+encodeURIComponent(id(1)));e.requests[2].resolve(e.common({letter:e.letter(1,{readAt:NOW})}));await settle();assert.match(e.get('.postal-read-state').textContent,/已读/);assert.equal(e.requests.length,3);
+});
+
+test('invalid send receipts cannot claim delivery, adopt wallet state or advance client missions',async()=>{
+  for(const kind of ['owner','request','scene','server','visitOwner','letter','receipt','hash']){const e=setup();await e.compose();e.draft();e.button('寄出信件').click();await settle();const request=e.requests[1],result=e.sent(request);if(kind==='owner')result.owner.account='9999999';if(kind==='request')result.postalSend.requestId='wrong';if(kind==='scene')result.postalSend.context.scene='home';if(kind==='server')result.postalSend.context.server=2;if(kind==='visitOwner')result.postalSend.context.visitOwner='9999999';if(kind==='letter')result.letter.text='另一封';if(kind==='receipt')result.postalSend.receiptId='unverified';if(kind==='hash')result.postalSend.contentHash='';request.resolve(result);await settle();assert.doesNotMatch(e.get('.postal-status').textContent,/成功投递/);assert.equal(e.refreshes,0);assert.equal(e.profile.coins,2718);assert.equal(e.get('.postal-text').value,'真正寄出的信');assert.ok(e.button('重试投递'));}
+});
+
+test('close, logout, scene, station, visit-owner, reset and destroy invalidate every async postal phase',async()=>{
+  const changes=[e=>e.api.close(),e=>e.update(null),e=>e.setScene('home'),e=>e.update({...e.profile,server:2}),e=>e.setOwner('9999999'),e=>e.api.reset(),e=>e.api.destroy()];
+  for(const phase of ['catalog','list','detail','read','send'])for(const change of changes){const e=setup();let request,response;if(phase==='catalog'){e.api.open();await settle();request=e.requests[0];response=e.catalog();}if(phase==='list'){e.api.open('inbox');await settle();request=e.requests[0];response=e.list('inbox',[e.letter()]);}if(phase==='detail'){await e.inbox();e.button('阅读信件 '+id(1)).click();await settle();request=e.requests[1];response=e.common({letter:e.letter()});}if(phase==='read'){request=await e.readUnread();response=e.common({letter:e.letter(1,{readAt:NOW}),changed:true,unreadCount:0});}if(phase==='send'){await e.compose();e.draft();e.button('寄出信件').click();await settle();request=e.requests[1];response=e.sent(request);}const count=e.requests.length;change(e);assert.equal(e.api.visible,false);assert.equal(request.options.signal.aborted,true);request.resolve(response);await settle();assert.equal(e.api.visible,false);assert.equal(e.get('#postalLayer'),null);assert.equal(e.requests.length,count);assert.equal(e.refreshes,0);}
+});
+
+test('scope guards catch silent context changes before old controls or late responses can do work',async()=>{
+  for(const change of [e=>e.setScene('home',false),e=>e.setOwner('9999999',false),e=>{e.context.BoxAPI.getProfile=()=>({...e.profile,server:2});}]){const e=setup();await e.compose();e.draft();const send=e.button('寄出信件');change(e);send.click();await settle();assert.equal(e.requests.length,1);assert.equal(e.api.visible,false);}
+  const e=setup();e.api.open('inbox');await settle();const result=e.list('inbox',[e.letter()],{unreadCount:99});e.setScene('home',false);e.requests[0].resolve(result);await settle();assert.equal(e.api.visible,false);assert.equal(e.api.unread,0);
+});
+
+test('a late response cannot replace a new account panel or overwrite its unread count',async()=>{
+  const e=setup();e.api.open('inbox');await settle();const old=e.list('inbox',[e.letter()],{unreadCount:77});e.update({...e.profile,account:'5555555',name:'新小盒子'});e.setOwner('5555555');e.api.open('inbox');await settle();e.requests[1].resolve(e.list('inbox',[],{unreadCount:2}));await settle();const panel=e.get('#postalLayer');e.requests[0].resolve(old);await settle();assert.equal(e.get('#postalLayer'),panel);assert.equal(e.api.unread,2);assert.doesNotMatch(e.document.body.textContent,/真实好友/);
+});
+
+test('stale rendered controls and a stale send after reopen cannot operate on the new panel',async()=>{
+  const e=setup();await e.compose();e.draft();const select=e.get('.postal-recipient'),text=e.get('.postal-text'),send=e.button('寄出信件');e.button('收件箱').click();await settle();select.value='9999999';select.emit('change');text.value='旧正文';text.emit('input');send.click();assert.equal(e.requests.length,2);e.requests[1].resolve(e.list('inbox',[]));await settle();const oldRefresh=e.button('刷新信箱');e.button('已寄出').click();await settle();oldRefresh.click();assert.equal(e.requests.length,3);e.requests[2].resolve(e.list('sent',[]));await settle();e.api.close();await e.compose();e.draft();e.button('寄出信件').click();await settle();const pending=e.requests.at(-1),response=e.sent(pending);e.api.close();await e.compose();const panel=e.get('#postalLayer');pending.resolve(response);await settle();assert.equal(e.get('#postalLayer'),panel);assert.equal(e.refreshes,0);assert.equal(e.get('.postal-text').value,'');assert.doesNotMatch(e.get('.postal-status').textContent,/成功/);
+});
+
+test('tab changes discard late list/detail/read responses without resurrecting obsolete content',async()=>{
+  for(const phase of ['list','detail','read']){const e=setup();let request,response;if(phase==='list'){e.api.open('inbox');await settle();request=e.requests[0];response=e.list('inbox',[e.letter()]);}else if(phase==='detail'){await e.inbox();e.button('阅读信件 '+id(1)).click();await settle();request=e.requests[1];response=e.common({letter:e.letter()});}else{request=await e.readUnread();response=e.common({letter:e.letter(1,{readAt:NOW}),changed:true,unreadCount:0});}e.button('已寄出').click();await settle();assert.equal(request.options.signal.aborted,true);const latest=e.requests.at(-1);latest.resolve(e.list('sent',[],{unreadCount:3}));await settle();request.resolve(response);await settle();assert.match(e.document.body.textContent,/还没有寄出信/);assert.equal(e.get('.postal-letter-text'),null);assert.equal(e.api.unread,3);}
+});
+
+test('Escape, modal focus trap, pagehide and destroy clean up the panel and owned event listeners',async()=>{
+  const e=setup();e.api.open();await settle();const layer=e.get('#postalLayer');layer.emit('keydown',{key:'Tab',shiftKey:true});assert.equal(e.document.activeElement.getAttribute('aria-label'),'关闭邮局');layer.emit('keydown',{key:'Escape'});assert.equal(e.api.visible,false);assert.equal(e.requests[0].options.signal.aborted,true);await e.compose();e.emit('pagehide');assert.equal(e.api.visible,false);e.api.destroy();assert.ok([...e.events.values()].every(set=>set.size===0));e.api.init();e.api.init();assert.ok([...e.events.values()].every(set=>set.size===1));assert.equal(e.api.visible,false);
+});

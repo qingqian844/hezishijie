@@ -1,0 +1,104 @@
+/* bp2.png is 999 x 613, scaled to 810px. Retain its blank 4 x 5 grid. */
+#backpackPic.local-inventory #bpList {
+  position: absolute;
+  left: 430px;
+  top: 45px;
+  width: 305px;
+  height: 380px;
+  margin: 0;
+  z-index: 633;
+}
+#backpackPic.local-inventory #bpIcon { position: absolute; left: 742px; top: 82px; }
+#backpackPic.local-inventory #bpType { position: absolute; left: 760px; top: 65px; margin: 0; }
+/* bp2 has the first tab permanently painted as selected. Rebuild the three
+   labels over it so choosing 密使/普通 has the same cream/gold tab state. */
+#backpackPic.local-inventory .bag-tab {
+  top: 0;
+  height: 30px;
+  width: 61px;
+  padding: 2px 0 0;
+  color: #73530f;
+  font: 16px/25px round, sans-serif;
+  background: #d9a63c;
+  border: 1px solid #c49128;
+  border-bottom: 0;
+  border-radius: 15px 15px 0 0;
+}
+#backpackPic.local-inventory .bag-tab[aria-pressed=true] { background: #fff0a3; border-color: #e3c76d; }
+#backpackPic .inventory-slot {
+  position: absolute;
+  width: 65px;
+  height: 60px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: #8d5c00;
+  cursor: pointer;
+  font-family: round, sans-serif;
+}
+#backpackPic .inventory-slot .inventory-icon {
+  position: absolute;
+  display: block;
+  left: 12.5px;
+  top: 10px;
+  width: 40px;
+  height: 40px;
+  max-width: none;
+  margin: 0;
+  object-fit: contain;
+  font-size: 12px;
+  line-height: 40px;
+}
+#backpackPic .inventory-item .inventory-icon { left: 7.5px; top: 5px; width: 50px; height: 50px; }
+#backpackPic .inventory-count {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  width: 65px;
+  height: 15px;
+  color: #241500;
+  font: 12px/15px Arial, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+#backpackPic #bpPrePage[aria-disabled=true], #backpackPic #bpNextPage[aria-disabled=true] { cursor: default; }
+/* The original screenshots use gray arrows at a pagination boundary. Keep
+   bp2's arrow pixels and silhouette; desaturate only the arrow itself. */
+#backpackPic #bpPrePage[aria-disabled=true]::after,
+#backpackPic #bpNextPage[aria-disabled=true]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url('UI/bp2.png') no-repeat;
+  background-size: 810px auto;
+  filter: grayscale(1);
+}
+#backpackPic #bpPrePage[aria-disabled=true]::after {
+  background-position: -474px -434px;
+  clip-path: polygon(0 50%, 45% 0, 45% 24%, 100% 24%, 100% 76%, 45% 76%, 45% 100%);
+}
+#backpackPic #bpNextPage[aria-disabled=true]::after {
+  background-position: -640px -434px;
+  clip-path: polygon(100% 50%, 55% 0, 55% 24%, 0 24%, 0 76%, 55% 76%, 55% 100%);
+}
+#backpackPic .inventory-slot:hover .inventory-icon { filter: brightness(1.08); }
+#backpackPic .inventory-slot:active .inventory-icon { transform: scale(.9); }
+#backpackPic .inventory-slot:focus-visible, #inventoryAtm:focus-visible { outline: 2px solid #d48f29; outline-offset: 2px; }
+/* Native image rectangle (294,531)-(394,568), at the same 810/999 scale. */
+#inventoryAtm {
+  position: absolute;
+  left: 238px;
+  top: 429px;
+  width: 82px;
+  height: 32px;
+  z-index: 633;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.inventory-preview { text-align: center; color: #73532c; }
+.inventory-preview .inventory-preview-picture { display: block; width: 100px; height: 100px; margin: 0 auto; object-fit: contain; }
+.inventory-preview p { margin: 12px 0 0; font-size: 14px; line-height: 1.6; }

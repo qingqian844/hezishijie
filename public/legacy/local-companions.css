@@ -1,0 +1,318 @@
+/* Native live controls over restored, source-led raster dialog shells. */
+.box-companion-layer{position:absolute;left:0;top:0;width:1024px;height:630px;z-index:880;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.22);font-family:"Microsoft YaHei",Arial,sans-serif;color:#50351d}
+.box-companion-layer *{box-sizing:border-box}
+.companion-panel{position:relative;flex:none;background-size:100% 100%;background-repeat:no-repeat;outline:none}
+.companion-panel button{position:absolute;padding:0;border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;user-select:none}
+.companion-panel button:disabled{cursor:default}
+.companion-panel button:not(:disabled):hover{filter:brightness(1.13)}
+.companion-panel button:focus-visible{outline:3px solid #fff4a2;outline-offset:3px}
+.companion-panel img{display:block;object-fit:contain;max-width:none;margin:0;pointer-events:none}
+.companion-close{right:7px;top:52px;width:38px;height:38px}
+.companion-status{position:absolute;left:20px;right:20px;bottom:-20px;min-height:18px;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px #000}
+.companion-status[role=alert]{color:#ffe3c5}
+.companion-starter .companion-panel{width:800px;height:411.44px;background-image:url('UI/companions/spirit-starter-v1.png')}
+.starter-title{position:absolute;left:100px;right:110px;top:74px;margin:0;text-align:center;color:#12bbdd;font-size:28px;font-weight:900;text-shadow:2px 2px #173b35,-2px -2px #173b35,2px -2px #173b35,-2px 2px #173b35}
+.companion-starter .companion-close{top:22px;right:20px;width:34px;height:34px;background:url('UI/public/close.png') center/contain no-repeat}
+.starter-choices{position:absolute;left:84px;top:146px;width:660px;height:146px}
+.companion-panel .starter-choice{top:0;width:155px;height:147px;border-radius:16px}
+.starter-choice[aria-pressed=true]{outline:4px solid #ffd628;outline-offset:-3px;box-shadow:inset 0 0 14px #ffd628}
+.starter-egg{position:absolute;left:27px;top:2px;width:102px;height:130px}
+.starter-picture{position:absolute;left:42px;top:29px;width:72px;height:86px}
+.starter-name{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#ffeda0;font-size:15px;font-weight:700;text-shadow:0 1px 2px #532d11}
+.companion-panel .starter-confirm{left:329px;top:324px;width:162px;height:57px;font-size:25px;font-weight:800;color:#fff;text-shadow:1px 2px #52504e}
+.starter-confirm:disabled{opacity:.7}
+.starter-hint{position:absolute;left:9px;top:2px;right:9px;padding:5px;background:#fffbd4;border:2px solid #88582a;border-radius:7px;font-size:13px;white-space:nowrap;opacity:0;transform:translateY(-33px);pointer-events:none;color:#4d3d1e;text-shadow:none}
+.starter-choice:hover .starter-hint,.starter-choice:focus-visible .starter-hint{opacity:1}
+.companion-storage .companion-panel{width:800px;height:562.94px;background-image:url('UI/companions/spirit-storage-v1.png')}
+.spirit-tabs{position:absolute;left:0;top:0;width:520px;height:54px}
+.companion-panel .spirit-tab{top:14px;width:132px;height:37px;white-space:nowrap;font-size:23px;font-weight:900;text-shadow:1px 1px #fff2c8,-1px -1px #fff2c8,1px -1px #fff2c8,-1px 1px #fff2c8}
+.spirit-tab[aria-selected=true]{color:#0ca9d3;text-shadow:2px 2px white,-2px -2px white,2px -2px white,-2px 2px white}
+.spirit-tab:disabled{opacity:.68}
+.storage-count{position:absolute;left:391px;top:90px;width:306px;height:24px;text-align:center;line-height:24px;background:#88dcea;color:#173d47;border-radius:3px;font-size:15px}
+.storage-element{position:absolute;left:65px;top:82px;width:31px;height:32px}
+.storage-element-icon{position:absolute;inset:0;width:29px;height:30px}
+.storage-element-label{position:absolute;right:-4px;bottom:-1px;font-size:13px;font-weight:700;color:#fff5c5;text-shadow:1px 1px #624a2d,-1px -1px #624a2d,1px -1px #624a2d,-1px 1px #624a2d}
+.storage-name{position:absolute;left:98px;top:89px;width:113px;text-align:center;font-size:17px;color:#65462b;font-weight:700}
+.storage-stars{position:absolute;left:215px;top:87px;width:106px;height:25px;display:flex;align-items:center;gap:1px}
+.storage-stars-value{min-width:14px;font-size:15px;text-align:center;color:#916329;font-weight:700}
+.storage-star{width:17px;height:21px;filter:drop-shadow(0 1px 0 #54371d)}
+.storage-stars[data-known=false] .storage-star{opacity:.32}
+.storage-picture{position:absolute;left:115px;top:125px;width:155px;height:156px}
+.companion-panel .storage-carry,.companion-panel .storage-cultivate{top:283px;width:70px;height:46px;font-weight:700;font-size:15px}
+.companion-panel .storage-carry{left:112px}
+.companion-panel .storage-cultivate{left:209px}
+.storage-carry:disabled,.storage-cultivate:disabled{opacity:.55}
+.storage-action-icon{position:absolute;left:20px;top:0;width:31px;height:29px}
+.storage-action-label{position:absolute;left:0;right:0;top:28px;line-height:19px;text-align:center;color:#ffe22a;text-shadow:1px 1px #765021,-1px -1px #765021,1px -1px #765021,-1px 1px #765021}
+.storage-info{position:absolute;left:73px;top:355px;width:243px;height:120px;font-size:16px;line-height:21px;color:#60492e}
+.storage-stat{display:flex;margin:0;min-height:21px}
+.storage-stat-label{flex:none;white-space:nowrap}
+.storage-stat-value{min-width:0;overflow-wrap:anywhere}
+.storage-temperament-value{max-height:42px;overflow:auto}
+.storage-info-note{position:absolute;left:73px;top:474px;width:243px;font-size:13px;line-height:17px;color:#99764e}
+.storage-grid{position:absolute;left:368px;top:120px;display:grid;grid-template-columns:repeat(3,103px);grid-auto-rows:101px;gap:20px 30px}
+.companion-panel .storage-slot{position:relative;width:103px;height:101px;border-radius:12px}
+.storage-slot[aria-pressed=true]{outline:4px solid #ffcc12;outline-offset:0;box-shadow:inset 0 0 20px #ffb900}
+.storage-slot-picture{position:absolute;inset:9px;width:85px;height:83px}
+.companion-panel .storage-previous{left:478px;top:501px;width:31px;height:38px}
+.companion-panel .storage-next{left:602px;top:501px;width:31px;height:38px}
+.storage-previous:disabled,.storage-next:disabled{opacity:1}
+/* Match the source's gray pagination boundary without replacing its arrow
+   silhouette. This samples the same restored raster at the native position. */
+.storage-previous:disabled::after{content:'';position:absolute;inset:0;pointer-events:none;background:url('UI/companions/spirit-storage-v1.png') -478px -501px/800px 562.94px no-repeat;filter:grayscale(1);clip-path:polygon(80% 0,100% 0,100% 100%,70% 100%,0 64%,0 35%)}
+.storage-page{position:absolute;left:514px;top:504px;width:81px;height:30px;text-align:center;line-height:30px;color:#fff9e4;font-size:17px}
+.storage-empty-bag{position:absolute;left:79px;top:168px;width:230px;text-align:center;white-space:pre-line;line-height:1.7;font-size:18px}
+.companion-garage{background:rgba(0,0,0,.08)}
+.companion-garage .companion-panel{width:910px;height:608.07px;background-image:url('UI/garage/garage-restored-v2.png')}
+.companion-panel .garage-close{left:369px;top:47px;width:61px;height:58px;border-radius:50%}
+.garage-account{position:absolute;left:145px;top:118px;width:240px;font-size:20px;font-weight:700}
+.garage-portrait{position:absolute;left:85px;top:180px;width:310px;height:276px;overflow:hidden}
+.garage-avatar-copy{position:absolute!important;left:130px!important;top:137px!important;transform:scale(var(--garage-scale))!important;transform-origin:center center!important;transition:none!important;z-index:2!important;pointer-events:none}
+.garage-avatar-copy .moveTop{margin-top:0!important}
+.garage-avatar-copy .moveBottom{display:none!important}
+.garage-title{position:absolute;left:539px;top:73px;width:218px;height:36px;line-height:36px;text-align:center;font-size:24px;font-weight:700;overflow:hidden;white-space:nowrap}
+.garage-vehicle{position:absolute;left:539px;top:116px;width:219px;height:188px;overflow:hidden}
+.garage-vehicle .garage-avatar-copy{left:80px!important;top:83px!important}
+.garage-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;font-size:19px;line-height:1.8;color:#88785a}
+.companion-panel .garage-previous{left:466px;top:183px;width:57px;height:58px;border-radius:50%}
+.companion-panel .garage-next{left:763px;top:183px;width:59px;height:58px;border-radius:50%}
+.garage-previous:disabled,.garage-next:disabled{opacity:.4}
+.companion-panel .garage-mount,.companion-panel .garage-dismount{top:319px;width:83px;height:30px;font-size:24px;line-height:30px;font-weight:700}
+.companion-panel .garage-mount{left:574px}
+.companion-panel .garage-dismount{left:657px}
+.garage-mount:disabled,.garage-dismount:disabled{opacity:.4}
+.garage-coins{position:absolute;left:191px;top:485px;font-size:23px}
+.garage-owned{position:absolute;left:190px;top:532px;font-size:23px}
+.garage-page{position:absolute;left:538px;top:362px;width:222px;text-align:center;font-size:14px;color:#664321}
+.companion-panel .garage-charge{left:551px;top:486px;width:220px;height:45px;color:#fff4dc;font-weight:700;font-size:24px;transform:rotate(-5deg);opacity:.7}
+.companion-panel .garage-cars{left:551px;top:403px;width:220px;height:40px;border:2px solid #98602a;border-radius:13px;background:linear-gradient(#fff3bb,#e0b56f);font-size:20px;font-weight:bold;color:#825014}
+.companion-garage .companion-status{bottom:17px;left:470px;right:34px;text-shadow:none;color:#804628;font-size:14px}
+/* Video-led empty wooden shells. All names, timers, HP and inventory slots
+   are DOM controls populated exclusively from authenticated server responses. */
+.companion-panel .spirit-tool{height:31px;min-width:69px;padding:3px 8px;border:2px solid #98602a;border-radius:13px;background:linear-gradient(#fff3bb,#e0b56f);font-size:14px;font-weight:bold;line-height:20px;white-space:nowrap}
+.spirit-tool:disabled{opacity:.5}
+.companion-panel .spirit-incubator-link{left:43px;bottom:12px}
+.companion-panel .spirit-guide-link{left:133px;bottom:12px}
+.companion-panel .spirit-fight-link{left:224px;bottom:12px}
+.companion-growth .companion-panel{background-image:url('UI/companions/spirit-bag-shell-v1.svg');width:800px;height:563px}
+.companion-storage .spirit-five-bag{background-image:url('UI/companions/episode2/spirit-bag-shell-r04.png');width:800px;height:563px}
+.spirit-five-bag .companion-close,.companion-growth .companion-close,.companion-incubator .companion-close,.companion-guide .companion-close{right:16px;top:55px;width:34px;height:34px;background:url('UI/public/close.svg') center/contain no-repeat}
+.spirit-five-bag .companion-close:hover,.companion-growth .companion-close:hover,.companion-incubator .companion-close:hover{background-image:url('UI/public/close_hover.svg')}
+.bag-spirit-name{position:absolute;left:65px;top:91px;width:234px;line-height:25px;text-align:center;font-size:17px;font-weight:bold}
+.bag-spirit-picture{position:absolute;left:116px;top:139px;width:143px;height:147px}
+.spirit-five-bag .storage-stars{left:170px;top:117px;width:110px;height:22px}
+.companion-panel .bag-follow,.companion-panel .bag-store,.companion-panel .bag-grow,.companion-panel .bag-release{top:305px;min-width:0;width:65px;padding:2px;font-size:12px;height:31px}
+.companion-panel .bag-follow{left:51px}.companion-panel .bag-store{left:118px}.companion-panel .bag-grow{left:185px}.companion-panel .bag-release{left:252px}
+.bag-detail-tabs{position:absolute;left:365px;top:62px;width:360px;height:35px;display:flex;gap:4px}
+.companion-panel .bag-detail-tab{position:relative;width:84px;height:33px;background:#654561;border:2px solid #59382d;border-radius:8px 8px 0 0;color:#fff8dc;font-size:18px;font-weight:bold}
+.bag-detail-tab[aria-selected=true]{background:#e54328;transform:translateY(-3px)}
+.bag-details{position:absolute;left:366px;top:109px;width:358px;height:221px;overflow:auto;font-size:14px;line-height:26px;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:0 10px}
+.bag-details .storage-stat{line-height:24px;min-height:24px;display:block;border-bottom:1px dashed #c0af83;font-size:13px}
+.bag-biography,.bag-unknown{grid-column:1/-1;white-space:pre-line;line-height:1.6;background:#d9c08b;margin:9px 0 0;padding:5px}
+.bag-skill{grid-column:1/-1;margin:0 0 8px;padding:4px 8px;border-bottom:1px dashed #ba9c68;font-weight:bold}
+.bag-skill-description{display:block;font-weight:normal}
+.bag-empty{position:absolute;left:65px;top:171px;width:260px;white-space:pre-line;text-align:center;font-size:17px;line-height:1.8}
+.bag-slots{position:absolute;left:59px;top:388px;display:grid;grid-template-columns:repeat(5,127px);gap:13px;width:687px}
+.companion-panel .bag-slot{position:relative;width:127px;height:137px;border:4px solid #d7b181;border-radius:11px;background:linear-gradient(#d8c8e7 0 70%,#b98146 70% 83%,#eeb9d0 83%);opacity:1;color:#563829}
+.bag-slot[aria-pressed=true]{outline:3px solid #eed923}
+.bag-slot:disabled:not([aria-pressed=true]){filter:saturate(.75)}
+.bag-slot-level{position:absolute;top:0;left:9px;right:9px;height:21px;background:#73558a;border-radius:5px;color:white;line-height:21px;font-weight:bold;font-size:13px}
+.bag-slot-picture{position:absolute;left:33px;top:24px;width:58px;height:63px}
+.bag-slot-hp,.bag-slot-mp{position:absolute;left:5px;right:5px;height:13px;font-size:10px;line-height:13px;color:#fff;text-shadow:0 1px #3a4929;border-radius:4px}
+.bag-slot-hp{top:89px;background:#5bba5b}.bag-slot-mp{top:102px;background:#35afd3}.bag-slot-name{position:absolute;left:0;right:0;bottom:1px;font-size:12px;line-height:19px}
+/* Episode 2 live bag: source-led original PNG bytes, no painted CSS shell.
+   Growth and teaching sheets keep their independent existing layouts. */
+.spirit-five-bag .spirit-tabs{width:515px;height:54px}
+.spirit-five-bag .spirit-tab{top:0;width:148px;height:51px;font-size:0;text-shadow:none}
+.spirit-five-bag .spirit-tab:nth-child(1){left:35px!important;width:164px}
+.spirit-five-bag .spirit-tab:nth-child(2){left:205px!important}
+.spirit-five-bag .spirit-tab:nth-child(3){left:363px!important}
+.spirit-five-bag .companion-close,.spirit-five-bag .companion-close:hover{left:754px;right:auto;top:48px;width:38px;height:38px;background:none}
+.spirit-five-bag .bag-element{position:absolute;left:48px;top:72px;width:36px;height:36px}
+.spirit-five-bag .bag-element-picture{width:36px;height:36px}
+.spirit-five-bag .bag-element-water{overflow:hidden}
+.spirit-five-bag .bag-element-water .bag-element-picture{position:absolute;width:64.125px;height:64.125px;left:-14.548295455px;top:-13.909090909px}
+.spirit-five-bag .bag-spirit-name{left:90px;top:78px;width:111px;line-height:24px;font-size:16px;font-weight:400}
+.spirit-five-bag .storage-stars{left:204px;top:80px;width:109px;height:22px}
+.spirit-five-bag .bag-spirit-picture{left:95px;top:117px;width:198px;height:157px}
+.spirit-five-bag .bag-idle-water{overflow:hidden}
+.spirit-five-bag .bag-spirit-picture .bag-idle-image{position:absolute;width:219.975px;height:219.975px;left:-12.040px;top:-32.277px}
+.companion-panel .bag-source-tool{top:275px;width:48px;height:57px;min-width:0;padding:0;border:0;background:none;border-radius:0;overflow:visible}
+.companion-panel .bag-evolve{left:70px}.companion-panel .bag-rest{left:134px}.companion-panel .bag-store{left:198px}.companion-panel .bag-follow{left:262px}
+.bag-tool-art{display:block;position:relative;width:46px;height:42px;overflow:hidden}
+.bag-tool-art img{position:absolute;width:var(--bag-icon-size);height:var(--bag-icon-size);left:var(--bag-icon-left);top:var(--bag-icon-top)}
+.bag-tool-art[data-art=evolve]{--bag-icon-size:59.445px;--bag-icon-left:-7.03px;--bag-icon-top:-8.77px}
+.bag-tool-art[data-art=rest]{--bag-icon-size:50.838px;--bag-icon-left:-2.399px;--bag-icon-top:-4.581px}
+.bag-tool-art[data-art=store]{--bag-icon-size:60.261px;--bag-icon-left:-7.467px;--bag-icon-top:-8.121px}
+.bag-tool-art[data-art=follow]{--bag-icon-size:65.507px;--bag-icon-left:-10.067px;--bag-icon-top:-11.649px}
+.bag-tool-art[data-art=recall]{--bag-icon-size:58.197px;--bag-icon-left:-6.539px;--bag-icon-top:-6.033px}
+.bag-tool-caption{display:block;position:absolute;left:-5px;right:-5px;top:37px;line-height:20px;font-size:15px;font-weight:bold;color:#ffd727;text-shadow:1px 1px #a64c13,-1px -1px #a64c13,1px -1px #a64c13,-1px 1px #a64c13}
+.bag-source-tool:disabled .bag-tool-caption{color:#dad8d0;text-shadow:1px 1px #645f5b,-1px -1px #645f5b,1px -1px #645f5b,-1px 1px #645f5b}
+.spirit-five-bag .bag-detail-tabs{left:387px;top:56px;width:324px;height:33px;display:flex;gap:9px;align-items:flex-end}
+.spirit-five-bag .bag-detail-tab{position:relative;flex:none;width:70px;height:28px;background:none;border:0;border-radius:0;font-size:16px;color:#e4ddd9}
+.spirit-five-bag .bag-detail-tab[aria-selected=true]{width:74px;height:31px;transform:none;color:#fff;font-size:19px}
+.bag-tab-art{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bag-tab-art img{position:absolute;width:168.805px;height:60.345px;left:-94.621px;top:-16.494px;object-fit:fill}
+.bag-detail-tab[aria-selected=true] .bag-tab-art img{width:163.824px;height:58.564px;left:-4.776px;top:-12.416px}
+.bag-tab-label{position:relative;display:block;text-align:center;line-height:28px;font-weight:bold}
+.spirit-five-bag .bag-detail-tab:disabled{opacity:1}
+.spirit-five-bag .bag-details{left:380px;top:117px;width:360px;height:197px;grid-template-columns:1fr 1fr;gap:0 10px;line-height:26px;font-size:14px}
+.spirit-five-bag .bag-info-column{min-width:0}
+.spirit-five-bag .bag-details .storage-stat{display:flex;line-height:26px;min-height:26px;font-size:14px;font-weight:400}
+.spirit-five-bag .bag-temperament{grid-column:1/-1}
+.spirit-five-bag .bag-biography{margin:7px 0 0;padding:6px;min-height:38px;background:#d2bd8d;font-size:14px}
+.spirit-five-bag .bag-empty{left:65px;top:151px;width:254px;font-size:17px}
+.spirit-five-bag .bag-slots{left:62px;top:355px;width:690px;display:grid;grid-template-columns:repeat(5,128px);gap:12.5px}
+.spirit-five-bag .bag-slot{position:relative;width:128px;height:180px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;opacity:1;color:#fff}
+.spirit-five-bag .bag-slot[aria-pressed=true]{outline:0}
+.spirit-five-bag .bag-slot:disabled:not([aria-pressed=true]){filter:none}
+.bag-slot-art{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bag-slot-art img{position:absolute;left:-5.917px;top:-9.667px;width:143.101px;height:203.828px;object-fit:fill}
+.spirit-five-bag .bag-slot:not([aria-pressed=true]) .bag-slot-art{visibility:hidden}
+.bag-slot-ordinal-art{position:absolute;left:7.563px;top:0;width:40.983px;height:40.711px;overflow:hidden;clip-path:ellipse(50% 50% at 50% 50%);pointer-events:none}
+.bag-slot-ordinal-art img{position:absolute;width:143.101px;height:203.828px;left:-13.480px;top:-9.667px;object-fit:fill}
+.bag-slot[aria-pressed=true] .bag-slot-ordinal-art{visibility:hidden}
+.bag-slot-ordinal{position:absolute;left:11px;top:3px;width:32px;height:29px;line-height:29px;text-align:center;font-size:20px;font-weight:bold;color:#fff;text-shadow:1px 1px #814521}
+.spirit-five-bag .bag-slot-level{top:9px;left:45px;right:auto;width:65px;height:18px;line-height:18px;background:none;border-radius:0;font-size:14px}
+.spirit-five-bag .bag-slot-picture{left:29px;top:39px;width:74px;height:79px}
+.spirit-five-bag .bag-slot-picture .bag-idle-image{position:absolute;width:110.688px;height:110.688px;left:-18.874px;top:-16.241px}
+.spirit-five-bag .bag-slot-hp,.spirit-five-bag .bag-slot-mp{left:17px;right:13px;height:13px;line-height:13px;font-size:11px;border-radius:0;background:#9e652a;text-shadow:0 1px #594224;overflow:hidden}
+.spirit-five-bag .bag-slot-hp{top:124px}.spirit-five-bag .bag-slot-mp{top:137px}
+.bag-slot-meter{position:absolute;left:0;top:0;bottom:0;background:#71bd26}.bag-slot-mp .bag-slot-meter{background:#23b9d8}
+.bag-slot-meter-text{position:relative}
+.spirit-five-bag .bag-slot-name{left:12px;right:4px;top:153px;bottom:auto;line-height:20px;font-size:13px;color:#80596e;overflow:hidden;white-space:nowrap}
+.spirit-five-bag .spirit-incubator-link,.spirit-five-bag .spirit-guide-link,.spirit-five-bag .spirit-fight-link,.spirit-five-bag .bag-aptitude-link,.spirit-five-bag .bag-tutorial-complete{top:536px;bottom:auto;height:22px;line-height:22px;padding:0;border:0;border-radius:0;background:none;font-size:12px;text-decoration:underline;color:#704520}
+.spirit-five-bag .spirit-incubator-link{left:54px;width:52px}.spirit-five-bag .spirit-guide-link{left:122px;width:66px}.spirit-five-bag .spirit-fight-link{left:272px;width:64px}.spirit-five-bag .bag-aptitude-link{left:202px;width:59px}.spirit-five-bag .bag-tutorial-complete{right:40px;width:64px}
+.companion-panel .storage-release-action{left:209px;top:330px;width:70px;height:22px;font-size:13px;text-decoration:underline}
+.companion-incubator .companion-panel{width:800px;height:563px;background-image:url('UI/companions/spirit-incubator-shell-v1.svg')}
+.companion-incubator .companion-close{top:20px;right:18px}
+.incubator-title{position:absolute;left:56px;top:36px;width:225px;margin:0;font-size:41px;color:#ffca38;text-align:center;text-shadow:3px 3px #6f3918,-2px -2px #6f3918,2px -2px #6f3918,-2px 2px #6f3918}
+.incubator-preview{position:absolute;left:99px;top:142px;width:135px;height:170px}
+.incubator-egg{position:absolute;inset:0;width:100%;height:100%}
+.incubator-baby{position:absolute;left:23%;top:24%;width:58%;height:58%}
+.incubator-name{position:absolute;left:54px;top:343px;width:225px;text-align:center;font-size:18px;font-weight:bold}
+.incubator-remaining-label{position:absolute;left:59px;top:377px;font-size:15px;color:#975828}
+.incubator-remaining{position:absolute;left:203px;top:368px;font-size:28px;font-weight:bold;color:#ea452a;line-height:38px}
+.companion-panel .incubator-hatch{left:75px;top:413px;width:94px;color:#fff;background:linear-gradient(#64d0e6,#028ab1);border-color:#327387}
+.companion-panel .incubator-instant{left:176px;top:413px;width:130px;font-size:12px}
+.incubator-empty{position:absolute;left:54px;top:190px;width:225px;white-space:pre-line;text-align:center;line-height:1.8;font-size:18px;color:#fff2b8}
+.incubator-grid{position:absolute;left:329px;top:45px;display:grid;grid-template-columns:repeat(3,118px);grid-template-rows:repeat(3,113px);gap:16px 14px}
+.companion-panel .incubator-slot{position:relative;width:118px;height:113px;border-radius:8px}
+.incubator-slot[aria-pressed=true]{outline:3px solid #ffdf3c;outline-offset:-3px}
+.incubator-slot-egg{position:absolute;left:30px;top:5px;width:60px;height:88px}
+.incubator-page{position:absolute;left:488px;top:436px;width:65px;border-radius:10px;border:2px solid #926436;background:#9b683b;color:#ffecc6;text-align:center;font-size:17px}
+.incubator-buy{position:absolute;left:323px;top:478px;display:flex;gap:7px;width:395px}
+.companion-panel .incubator-buy-egg{position:relative;width:90px;height:60px;border:1px solid #bb985f;border-radius:7px;background:#f4e7b9;font-size:12px;padding-left:35px}
+.incubator-buy-picture{position:absolute;left:3px;top:2px;width:34px;height:49px}
+.incubator-price{position:absolute;left:380px;top:458px;font-size:12px;color:#8c6632}
+.companion-panel .incubator-bag{left:104px;top:489px;width:124px}
+.growth-title{position:absolute;left:55px;top:7px;margin:0;font-size:28px;color:#fff3b8;text-shadow:2px 2px #7a401a}
+.growth-picture{position:absolute;left:105px;top:150px;width:159px;height:170px}
+.growth-name{position:absolute;left:65px;top:111px;width:236px;font-size:20px;font-weight:bold;text-align:center}
+.growth-details{position:absolute;left:370px;top:112px;width:348px;font-size:16px;line-height:27px}
+.growth-countdown{position:absolute;left:369px;top:278px;color:#bf682d;font-weight:bold;font-size:20px;margin:0}
+.companion-panel .growth-train,.companion-panel .growth-rest,.companion-panel .growth-evolve,.companion-panel .growth-tutorial,.companion-panel .growth-trial,.companion-panel .growth-back,.companion-panel .growth-resume{width:190px;height:38px}
+.companion-panel .growth-train{left:68px;top:385px}.companion-panel .growth-rest{left:288px;top:385px}.companion-panel .growth-evolve{left:508px;top:385px}
+.companion-panel .growth-tutorial{left:68px;top:435px}.companion-panel .growth-trial{left:288px;top:435px}.companion-panel .growth-back{left:508px;top:435px}.companion-panel .growth-resume{left:288px;top:435px;background:#64d0e6}
+.growth-rule-notice{position:absolute;left:68px;top:493px;width:630px;font-size:12px;line-height:1.5;color:#946f47;margin:0}
+.companion-fight{background:rgba(0,0,0,.5)}.companion-fight .companion-panel{width:1024px;height:630px;background:none}
+.fight-card{position:absolute;top:22px;width:348px;height:95px;padding:8px 14px;background:linear-gradient(#fff0c0,#d6ac73);border:5px solid #9a662e;border-radius:13px}
+.fight-card-player{left:30px}.fight-card-enemy{right:30px}.fight-name{margin:0 0 5px;font-size:16px;font-weight:bold}
+.fight-meter{position:relative;height:17px;border:2px solid #695331;border-radius:9px;overflow:hidden;background:#584c39;margin:3px 0;font-size:12px;line-height:13px;color:#fff;text-align:center}
+.fight-meter-fill{display:block;position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#70dd83,#259139);transition:width .2s}.fight-mp .fight-meter-fill{background:linear-gradient(#58d5f3,#0389ba)}.fight-meter-value{position:relative;text-shadow:0 1px #3a482b}
+.fight-vs{position:absolute;left:464px;top:27px;width:96px;font-size:53px;font-weight:900;font-style:italic;color:#fff6cd;text-shadow:4px 4px #7c3c1b,-3px -3px #7c3c1b,3px -3px #7c3c1b,-3px 3px #7c3c1b;transform:rotate(-8deg)}
+.fight-actor{position:absolute;top:193px;width:220px;height:275px;filter:drop-shadow(0 12px 8px rgba(0,0,0,.3))}.fight-actor-player{left:116px}.fight-actor-enemy{right:116px;transform:scaleX(-1)}
+.fight-log{position:absolute;left:30px;right:245px;bottom:22px;height:111px;padding:13px 21px;overflow:auto;background:linear-gradient(#d6b186,#ac7c4c);border:5px solid #7b4e22;border-radius:17px;color:#503821;font-size:14px;line-height:20px}.fight-log p{margin:0}
+.fight-controls{position:absolute;right:25px;bottom:26px;width:198px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.companion-panel .fight-action{position:relative;height:41px;border:3px solid #765329;border-radius:20px;background:linear-gradient(#5bdeef,#059fc1);color:white;text-shadow:1px 1px #36666b;font-size:15px;font-weight:bold}.fight-action-attack{background:linear-gradient(#ffdb34,#d39900)!important;color:#714318!important}.fight-action:disabled{opacity:.5}
+.fight-result{position:absolute;left:342px;top:212px;width:340px;padding:18px;background:#fff3bd;border:5px solid #91602e;border-radius:17px;font-size:24px;font-weight:bold;text-align:center;white-space:pre-line;line-height:1.6;z-index:2}
+.fight-float{position:absolute;top:233px;font-size:35px;font-weight:900;color:#ff6655;text-shadow:2px 2px #712921;z-index:3;pointer-events:none;animation:spirit-float 1s ease-out both}.fight-float-player{left:205px}.fight-float-enemy{right:205px}.fight-float.healing{color:#5cee55;text-shadow:2px 2px #24612d}
+@keyframes spirit-float{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-70px)}}
+.incubator-ready-picture{position:absolute;left:82px;top:138px;width:172px;height:184px}
+.incubator-complete{position:absolute;left:60px;top:373px;width:217px;margin:0;text-align:center;color:#bb6228;font-size:21px;font-weight:bold}
+.companion-guide .companion-panel{width:850px;height:470px;background-image:url('UI/companions/tutorial/guide-shell-v1.png')}
+.companion-guide .companion-close{top:38px;right:28px;z-index:3}
+.guide-title{position:absolute;left:190px;right:190px;top:11px;text-align:center;font-size:42px;font-weight:900;color:#db7810;margin:0;text-shadow:3px 3px #67220c,-3px -3px #ffdf28,3px -3px #ffdf28,-3px 3px #ffdf28,0 5px #67220c}
+.guide-intro{position:absolute;left:154px;right:92px;top:110px;text-align:center;font-size:27px;font-weight:900;color:#25c9ef;margin:0;white-space:nowrap;text-shadow:2px 2px #54280f,-2px -2px #54280f,2px -2px #54280f,-2px 2px #54280f}
+.guide-elder{position:absolute;left:20px;top:30px;width:143px;height:135px;overflow:hidden;pointer-events:none}
+.guide-elder-picture{position:absolute;left:-30px;top:-10px;width:210px;height:210px}
+.guide-cards{position:absolute;left:153px;top:185px;display:grid;grid-template-columns:repeat(4,110px);grid-template-rows:repeat(2,110px);gap:24px 43px;width:569px}
+.companion-panel .guide-card{position:relative;width:110px;height:110px;border:3px solid #c9ac78;border-radius:0 16px 0 0;background:linear-gradient(120deg,#efe4bc,#fffbd6);box-shadow:2px 3px 1px #9c6f35;font-weight:bold}
+.guide-card-picture{position:absolute;left:0;top:0;width:104px;height:104px;border-radius:0 12px 0 0}
+.guide-card-label{position:absolute;left:-7px;right:-7px;top:-21px;font-size:20px;line-height:28px;color:#ff951d;white-space:nowrap;text-shadow:2px 2px #8f3d08,-1px -1px #8f3d08,1px -1px #8f3d08,-1px 1px #8f3d08}
+.guide-card-empty:after{content:'';position:absolute;right:0;top:0;width:15px;height:15px;background:linear-gradient(45deg,#d5ca9d,#fffbd8);border-left:1px solid #c9bc91;border-bottom:1px solid #c9bc91;border-radius:0 13px 0 0}
+.guide-card-status{position:absolute;left:-5px;right:-5px;top:57px;border:3px solid #7d9430;background:rgba(246,249,190,.92);color:#608223;line-height:29px;font-size:23px;transform:rotate(-13deg);text-shadow:1px 1px white}
+.guide-card-unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Video tutorial presentation is isolated from inventory and server actions. */
+.companion-tutorial{background:rgba(0,0,0,.55)}
+.companion-tutorial .companion-panel{width:1024px;height:630px;background:none}
+.tutorial-demo-label{position:absolute;left:30px;top:8px;font-size:12px;color:#fff2b8;text-shadow:1px 1px #53401d;z-index:10}
+.companion-panel .tutorial-skip{right:35px;bottom:53px;width:99px;height:47px;z-index:15;font-size:28px;font-weight:900;color:#fa9c23;text-shadow:2px 2px #6e2911,-2px -2px #fff4b1,2px -2px #fff4b1,-2px 2px #fff4b1;border:3px solid #9b784e;border-radius:12px;background:linear-gradient(#d5c6a0,#665d4a)}
+.tutorial-dialogue{position:absolute;left:229px;top:156px;width:632px;height:288px;background:url('UI/companions/tutorial/guide-shell-v1.png') center/100% 100% no-repeat;z-index:6}
+.tutorial-dialogue:before{content:'';position:absolute;inset:32px 30px;border-radius:26px 36px 8px 8px;background:linear-gradient(120deg,#fff6d0,#e5dfbe);box-shadow:inset 0 0 5px #b6a26c}
+.tutorial-dialogue-text{position:absolute;left:235px;right:45px;top:82px;margin:0;font-size:22px;line-height:1.45;font-weight:bold;color:#684714}
+.tutorial-elder{position:absolute;left:133px;top:142px;width:315px;height:315px;z-index:7}
+.companion-panel .tutorial-dialogue-next{inset:0;width:100%;height:100%;z-index:8}
+.tutorial-mouse{position:absolute;right:54px;bottom:49px;width:25px;height:36px;border:3px solid #9b9a8e;border-radius:16px;background:#fafafa;box-shadow:inset 2px 2px white}
+.tutorial-mouse:before{content:'';position:absolute;left:8px;top:-1px;height:14px;border-left:2px solid #aaa}.tutorial-mouse:after{content:'';position:absolute;left:0;right:0;top:14px;border-top:2px solid #aaa}
+.tutorial-tip{position:absolute;z-index:9;min-width:245px;padding:10px 23px;border:4px solid #fff6d1;border-radius:25px;background:linear-gradient(#acd8fa,#58a9ea);box-shadow:0 0 0 3px #547486;color:#235090;font-size:24px;line-height:30px;font-weight:900;text-align:center;pointer-events:none}
+.tutorial-tip-basket{left:457px;top:157px}.tutorial-tip-egg{left:282px;top:328px}.tutorial-tip-takeback{left:296px;top:388px}.tutorial-tip-plate{left:425px;top:175px}.tutorial-tip-carry{left:260px;top:412px}.tutorial-tip-backpack{left:437px;top:475px}.tutorial-tip-target{left:353px;top:183px}.tutorial-tip-battle{left:552px;top:432px;font-size:18px}
+.companion-panel .tutorial-basket{left:696px;top:315px;width:148px;height:100px}
+.tutorial-basket-picture{position:absolute;inset:0;width:100%;height:100%}
+.tutorial-sheet{position:absolute;left:112px;top:27px;width:800px;height:563px;background-size:100% 100%;background-repeat:no-repeat}
+.tutorial-incubator{background-image:url('UI/companions/spirit-incubator-shell-v1.svg')}.tutorial-warehouse{background-image:url('UI/companions/spirit-storage-v1.png')}.tutorial-bag{background-image:url('UI/companions/spirit-bag-shell-v1.svg')}
+.tutorial-sheet .incubator-title{font-size:40px}.tutorial-sheet .incubator-hatch{top:447px;left:110px;font-size:22px;width:112px;height:37px}.tutorial-sheet .incubator-instant{left:78px;top:434px;width:183px}.tutorial-sheet .bag-detail-tab:disabled{opacity:1}
+.tutorial-sheet .storage-info{padding-top:14px}.tutorial-sheet .storage-carry{z-index:4}
+.tutorial-sheet .bag-slot{position:relative}.tutorial-sheet .bag-detail-tab{position:relative}
+.companion-panel .tutorial-plate{left:535px;top:256px;width:125px;height:54px;border:6px solid #e6ad34;border-radius:50%;background:radial-gradient(ellipse,#d7a431,#ca8a18 65%,#efc03d 70%);box-shadow:0 0 0 4px #916716}
+.companion-panel .tutorial-backpack{left:730px;top:558px;width:51px;height:51px;border-radius:50%}.tutorial-backpack-picture{width:100%;height:100%}
+.tutorial-arrow{position:absolute;left:calc(50% - 7px);top:-42px;width:14px;height:24px;background:#ef2d17;filter:drop-shadow(0 0 2px #ffe9a0);pointer-events:none}
+.tutorial-arrow:after{content:'';position:absolute;left:-8px;bottom:-16px;border-top:18px solid #ef2d17;border-left:15px solid transparent;border-right:15px solid transparent}
+.companion-panel .tutorial-fight-target{left:574px;top:297px;width:90px;height:130px}.tutorial-target-picture{width:90px;height:130px}
+.tutorial-slate{position:absolute;left:254px;top:464px;width:712px;min-height:133px;padding:27px 36px 22px 81px;border:13px solid #ad6626;border-radius:18px;background:linear-gradient(#17634b,#0c513d);box-shadow:0 0 0 4px #744319,inset 0 0 0 3px #ce964c;color:#fff7bf;font-size:24px;font-weight:bold;line-height:1.4;z-index:5}
+.tutorial-slate-elder{position:absolute;left:100px;top:423px;width:228px;height:228px;z-index:6}
+.companion-panel .tutorial-slate-next{right:80px;top:538px;width:53px;height:47px;z-index:7}.tutorial-slate-next .tutorial-mouse{right:11px;bottom:3px}
+.tutorial-highlight{filter:drop-shadow(0 0 7px #fff)!important;outline:3px solid #fff8d5;outline-offset:4px;animation:spirit-tutorial-glow 1s ease-in-out infinite alternate;z-index:4}
+@keyframes spirit-tutorial-glow{from{box-shadow:0 0 6px 4px rgba(255,255,255,.55)}to{box-shadow:0 0 16px 9px rgba(255,255,255,.95)}}
+@media(prefers-reduced-motion:reduce){.tutorial-highlight{animation:none;box-shadow:0 0 9px 5px rgba(255,255,255,.9)}}
+/* Compact parchment card follows n18/ae09 geometry. More is an explicit
+   local expansion; the multiplayer fight protocol has not been recovered. */
+.companion-panel .storage-inspect{left:115px;top:125px;width:155px;height:156px;border-radius:14px}
+.companion-panel .bag-inspect{left:116px;top:139px;width:143px;height:147px;border-radius:14px}
+.companion-card{background:rgba(0,0,0,.08)}
+.companion-card .companion-panel{width:430px;height:375px;background-image:url('UI/companions/spirit-card-shell-v1.png');background-size:430px 375px;background-position:left top}
+.companion-card .spirit-card-expanded{width:780px}
+.companion-panel .spirit-card-close{left:386px;top:9px;width:36px;height:36px;z-index:4}
+.spirit-card-picture{position:absolute;left:38px;top:56px;width:136px;height:155px}
+.spirit-card-picture-unavailable{position:absolute;left:38px;top:90px;width:136px;font-size:13px;text-align:center}
+.spirit-card-name{position:absolute;left:34px;top:217px;width:143px;height:22px;line-height:22px;text-align:center;background:#fff4d2;font-size:15px;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spirit-card-element{position:absolute;left:31px;top:28px;width:30px;height:27px;border:2px solid #bd8a3e;border-radius:50%;background:#ffe6a2;text-align:center;font-size:17px;font-weight:bold;line-height:23px;color:#b66413}
+.companion-card .storage-stars{left:69px;top:28px;width:108px;height:22px}
+.companion-card .storage-stars-value{font-size:12px;min-width:11px}
+.companion-card .storage-star{width:17px;height:20px}
+.spirit-card-info{position:absolute;left:192px;top:28px;width:197px;height:224px;font-size:13px;line-height:21px;overflow:auto}
+.spirit-card-info .storage-stat{line-height:21px;min-height:21px}
+.spirit-card-info .storage-stat-value{max-width:131px}
+.spirit-card-owner{margin:0;min-height:39px;line-height:19px}
+.companion-panel .spirit-card-owner-link{position:relative;max-width:145px;color:#4464ca;text-decoration:underline;vertical-align:top;overflow-wrap:anywhere;text-align:left}
+.spirit-card-owner-account{display:block;font-size:11px;color:#876842}
+.spirit-card-biography{margin:3px 0 0;font-size:12px;line-height:17px;white-space:pre-line;overflow-wrap:anywhere}
+.spirit-card-actions{position:absolute;left:33px;top:277px;display:flex;gap:10px;height:35px}
+.companion-panel .spirit-card-more,.companion-panel .spirit-card-chat,.companion-panel .spirit-card-practice,.companion-panel .spirit-card-retry{position:relative;height:34px;min-width:78px;padding:0 10px;border:2px solid #977632;border-radius:12px;background:linear-gradient(#fffbe3,#ffe57c);box-shadow:inset 0 1px white;font-size:19px;font-weight:900;color:#df8826;text-shadow:1px 1px #fff4af}
+.companion-panel .spirit-card-chat{font-size:12px;color:#84663d;opacity:.65}
+.companion-panel .spirit-card-retry{position:absolute;left:164px;top:277px;font-size:14px}
+.spirit-card-note{position:absolute;left:27px;top:318px;width:373px;margin:0;font-size:11px;line-height:16px;color:#6c491f;text-align:center}
+.spirit-card-empty{position:absolute;left:35px;top:115px;width:350px;text-align:center;white-space:pre-line;font-size:17px;line-height:1.7}
+.spirit-card-more-sheet{position:absolute;left:442px;top:13px;width:332px;height:346px;border:5px solid #a47039;border-radius:12px;background:linear-gradient(120deg,#fff7d5,#e7ddbd);box-shadow:inset 0 0 0 2px #fff2c9,2px 3px 0 #704e2e}
+.spirit-card-detail-tabs{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:5px;height:30px}
+.companion-panel .spirit-card-detail-tab{position:relative;width:69px;height:30px;border:2px solid #9a7546;border-radius:8px 8px 0 0;background:#d6b98a;font-size:15px;font-weight:bold;color:#735132}
+.spirit-card-detail-tab[aria-selected=true]{background:#ffd475;color:#c67810}
+.spirit-card-detail-content{position:absolute;left:16px;right:16px;top:54px;bottom:14px;overflow:auto;font-size:14px;line-height:26px;white-space:pre-line}
+.spirit-card-detail-content .storage-stat{line-height:27px;min-height:27px;border-bottom:1px dashed #c3aa7a}
+.spirit-card-skill{margin:0 0 8px;padding:5px;border-bottom:1px dashed #bc9f6f}.spirit-card-skill span{display:block;font-size:12px}
+.companion-practice{background:rgba(0,0,0,.55)}
+.companion-practice .companion-panel{width:1024px;height:630px;background:none}
+.practice-label{position:absolute;left:100px;right:100px;top:129px;margin:0;padding:8px;border:2px solid #97743f;border-radius:13px;background:#fff0bd;color:#745526;font-weight:bold;font-size:15px;text-align:center}
+.companion-practice .fight-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.companion-practice .fight-controls{width:205px}
+.companion-practice .fight-action{font-size:13px}

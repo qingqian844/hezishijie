@@ -1,0 +1,100 @@
+/* Fixed 1024×630 game coordinates; source-led wooden daily gift panel. */
+#mapContainer #timedEventsLayer{position:absolute;inset:0;width:1024px;height:630px;z-index:970;background:rgba(37,25,16,.10);color:#604c2c;font:14px/1.4 SimSun,"Microsoft YaHei",sans-serif;cursor:default;box-sizing:border-box;}
+#timedEventsLayer *,#timedEventsLayer *::before,#timedEventsLayer *::after{box-sizing:border-box;}
+#timedEventsLayer .timed-panel{position:absolute;background-position:center;background-repeat:no-repeat;background-size:100% 100%;outline:none;}
+#timedEventsLayer p,#timedEventsLayer h2,#timedEventsLayer h3{margin:0;}
+#timedEventsLayer button{font:inherit;cursor:pointer;}
+#timedEventsLayer button:disabled{cursor:default;}
+#timedEventsLayer button:focus-visible{outline:2px solid #30abd2;outline-offset:3px;}
+#timedEventsLayer button:not(:disabled):hover{filter:brightness(1.10);transform:translateY(-1px);}
+#timedEventsLayer .timed-close{position:absolute;z-index:3;border:3px solid #a33726;background:#d84531;border-radius:50%;color:#fff6d6;font:700 30px/25px SimSun,serif;width:34px;height:34px;padding:0;box-shadow:1px 2px 1px #614226;}
+#timedEventsLayer .timed-online-panel{left:187px;top:25px;width:650px;height:524px;background-image:url('life/online-gift-frame.png');}
+#timedEventsLayer .timed-online-panel .timed-close{left:478px;top:79px;}
+#timedEventsLayer .timed-online-title{position:absolute;left:121px;top:30px;right:109px;text-align:center;color:#ff6ba0;text-shadow:-2px -2px #fffce7,2px 2px #fffce7,3px 3px #726028;font:700 32px/41px "Microsoft YaHei",KaiTi,SimSun,serif;white-space:nowrap;}
+#timedEventsLayer .timed-online-note{position:absolute;left:64px;top:84px;right:157px;text-align:center;color:#3c5195;font-size:17px;font-weight:700;line-height:29px;}
+#timedEventsLayer .timed-online-minutes,#timedEventsLayer .timed-streak-days{color:#a95732;font:700 20px/29px SimSun,serif;padding:0 8px;}
+#timedEventsLayer .timed-online-tiers{position:absolute;left:59px;top:128px;display:flex;align-items:flex-start;gap:0;width:414px;}
+#timedEventsLayer .timed-tier{width:109px;flex:0 0 109px;text-align:center;}
+#timedEventsLayer .timed-gift-icon{display:block;background-image:url('life/online-gift-icons.png');background-repeat:no-repeat;background-size:500% 100%;}
+#timedEventsLayer .timed-coin-pile{width:106px;height:92px;border-radius:4px;background-color:#ae5538;box-shadow:inset 0 1px 3px #945234;margin:0 auto;}
+#timedEventsLayer .timed-tier-arrow{flex:0 0 43px;color:#ff6b9b;font:700 38px/77px SimSun,serif;text-shadow:2px 2px #ad535f;text-align:center;}
+#timedEventsLayer .timed-tier-remaining{font-size:12px;line-height:23px;white-space:nowrap;}
+#timedEventsLayer .timed-tier-clock{color:#b76038;font:700 13px/23px SimSun,serif;}
+#timedEventsLayer .timed-claim{height:28px;min-width:89px;border:0;border-radius:4px;background:#e49740;color:#fff2d9;font-weight:700;box-shadow:2px 2px #806037;line-height:25px;}
+#timedEventsLayer .timed-claim:disabled{background:#b8ae8a;color:#f2eedb;box-shadow:2px 2px #7e7257;}
+#timedEventsLayer .timed-online-unavailable{position:absolute;left:112px;right:223px;top:278px;text-align:center;font-size:12px;line-height:17px;color:#634e31;background:#fff0c4;border:1px solid #b88850;border-radius:6px;padding:1px 4px;}
+#timedEventsLayer .timed-streak-note{position:absolute;left:64px;right:166px;top:312px;text-align:left;color:#3c5195;font-size:17px;font-weight:700;line-height:29px;}
+#timedEventsLayer .timed-daily-gifts{position:absolute;left:78px;top:354px;width:376px;display:flex;align-items:center;gap:0;}
+#timedEventsLayer .timed-daily-card{width:136px;text-align:center;}
+#timedEventsLayer .timed-daily-present{width:130px;height:103px;border-radius:9px;background-color:#b8794d;margin:auto;}
+#timedEventsLayer .timed-daily-label{display:block;font-weight:700;font-size:15px;line-height:24px;}
+#timedEventsLayer .timed-daily-arrow{width:92px;text-align:center;color:#ff6b9b;text-shadow:2px 2px #a35461;font:700 52px/80px SimSun,serif;}
+#timedEventsLayer .timed-day-claim{position:absolute;left:224px;top:481px;width:110px;}
+#timedEventsLayer .timed-premium-title{position:absolute;left:521px;top:82px;width:107px;text-align:center;white-space:pre-line;color:#5388d4;text-shadow:-1px -1px #fffae3,1px 1px #fffae3;font:700 19px/21px "Microsoft YaHei",SimSun,sans-serif;}
+#timedEventsLayer .timed-more-title{position:absolute;left:511px;top:316px;width:120px;text-align:center;color:#ee7393;text-shadow:-1px -1px #fffbea,1px 1px #fffbea;font:700 19px/23px "Microsoft YaHei",SimSun,sans-serif;}
+#timedEventsLayer .timed-premium-status,#timedEventsLayer .timed-more-status{position:absolute;right:24px;width:97px;text-align:center;font:12px/24px SimSun,serif;background:#ead7a8;border-radius:9px;color:#857046;box-shadow:0 0 5px #d4b778;}
+#timedEventsLayer .timed-premium-status{top:202px;}
+#timedEventsLayer .timed-more-status{top:413px;}
+#timedEventsLayer .timed-status{position:absolute;left:44px;right:44px;top:100%;margin-top:4px;padding:5px 8px;text-align:center;background:#fff4d1;border:1px solid #bc995e;border-radius:5px;color:#634b2b;font-size:12px;z-index:4;}
+#timedEventsLayer .timed-status[data-error="true"]{color:#a34227;}
+#timedEventsLayer .timed-status[hidden]{display:none;}
+#timedEventsLayer .timed-ice-panel{left:312px;top:173px;width:400px;height:277px;background-image:url('life/timed-item-frame.png');font-size:14px;}
+#timedEventsLayer .timed-ice-panel .timed-close{right:8px;top:8px;width:24px;height:24px;font-size:23px;line-height:18px;border-width:2px;}
+#timedEventsLayer .timed-ice-title{position:absolute;top:16px;left:40px;right:40px;text-align:center;font:700 17px/22px SimSun,serif;}
+#timedEventsLayer .timed-item-transfer{position:absolute;left:85px;top:48px;width:230px;height:68px;display:flex;align-items:center;justify-content:space-between;}
+#timedEventsLayer .timed-native-ice,#timedEventsLayer .timed-native-bag{display:block;width:68px;height:68px;background-color:#fff;border:1px solid #cecea9;border-radius:50%;background-repeat:no-repeat;background-position:center;box-shadow:1px 1px 1px #e2ddaa;}
+#timedEventsLayer .timed-native-ice{background-image:url('life/timed-ice-icon.png');background-size:48px 48px;}
+#timedEventsLayer .timed-native-bag{background-image:url('life/timed-backpack-icon.png');background-size:45px 46px;}
+#timedEventsLayer .timed-item-arrow{color:#c9c19b;font:bold 34px/60px SimSun,serif;}
+#timedEventsLayer .timed-ice-message{position:absolute;left:20px;right:20px;top:127px;text-align:center;line-height:22px;font-weight:700;}
+#timedEventsLayer .timed-ice-hint{position:absolute;left:15px;right:15px;top:158px;text-align:center;font-size:12px;line-height:18px;}
+#timedEventsLayer .timed-ice-time{position:absolute;left:20px;right:20px;top:180px;text-align:center;font-size:12px;color:#8f6032;}
+#timedEventsLayer .timed-ice-owned{position:absolute;left:20px;right:20px;top:199px;text-align:center;font-size:12px;color:#7c7654;}
+#timedEventsLayer .timed-confirm{position:absolute;left:143px;top:230px;min-width:114px;height:31px;padding:0 8px;border:2px solid #aaa17d;border-radius:12px;background:#fff9d3;color:#504d3c;font:bold 16px/25px SimSun,serif;}
+#timedEventsLayer .timed-confirm:disabled{color:#929078;background:#e9e6c5;}
+#timedEventsLayer .timed-ice-panel[data-success-day] .timed-confirm{top:217px;}
+#timedEventsLayer .timed-replayed-day{position:absolute;left:24px;right:24px;top:161px;text-align:center;font-size:12px;line-height:18px;}
+/* Two independent source-visible boards. All original-looking shapes are PNG
+ * artwork; live labels never turn the recording's claim stamp into user state. */
+#timedEventsLayer .timed-scene-gift-panel{left:172px;top:52px;width:680px;height:474px;color:#e9f8ff;font:700 16px/1.4 SimSun,"Microsoft YaHei",sans-serif;}
+#timedEventsLayer .timed-farm-gifts{left:162px;top:61px;width:700px;height:484px;color:#885326;}
+#timedEventsLayer .timed-scene-gift-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+#timedEventsLayer .timed-scene-gift-panel .timed-close{left:93%;top:11.5%;width:5.5%;height:8%;border:0;border-radius:0;background:transparent;box-shadow:none;color:transparent;font-size:0;}
+#timedEventsLayer .timed-farm-gifts .timed-close{left:88%;top:6%;width:7%;height:9.5%;}
+#timedEventsLayer .timed-scene-gift-note{position:absolute;left:6%;right:6%;top:26%;text-align:center;font-size:15px;white-space:nowrap;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-note{top:21%;font-size:14px;}
+#timedEventsLayer .timed-scene-gift-streak{position:absolute;left:21%;right:21%;top:34%;height:7%;display:flex;align-items:center;justify-content:center;gap:7px;color:#294467;font-size:18px;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-streak{top:28.5%;color:#f5ffcc;}
+#timedEventsLayer .timed-scene-gift-days{font:700 19px/1.4 "Microsoft YaHei",sans-serif;}
+#timedEventsLayer .timed-scene-gift-pictures{position:absolute;inset:0;pointer-events:none;}
+#timedEventsLayer .timed-scene-gift-picture{position:absolute;top:51%;width:15%;height:21%;object-fit:contain;}
+#timedEventsLayer .timed-scene-gift-picture-0{left:8.5%;}
+#timedEventsLayer .timed-scene-gift-picture-1{left:30.8%;}
+#timedEventsLayer .timed-scene-gift-picture-2{left:56%;}
+#timedEventsLayer .timed-scene-gift-picture-3{left:78.4%;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-picture{top:47%;height:18%;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-picture-0{left:12%;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-picture-1{left:33.6%;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-picture-2{left:54.5%;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-picture-3{left:76.2%;}
+#timedEventsLayer .timed-scene-gift-badge{position:absolute;top:45.5%;width:5.4%;height:8%;object-fit:contain;}
+#timedEventsLayer .timed-scene-gift-badge-2{left:49.8%;}
+#timedEventsLayer .timed-scene-gift-badge-3{left:73.2%;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-badge{top:40.5%;}
+#timedEventsLayer .timed-scene-gift-groups{position:absolute;inset:0;pointer-events:none;}
+#timedEventsLayer .timed-scene-gift-group{position:absolute;left:5%;top:0;width:44%;height:100%;}
+#timedEventsLayer .timed-scene-gift-group[data-tier="1"]{left:51.2%;}
+#timedEventsLayer .timed-scene-gift-labels{position:absolute;top:74%;left:0;width:100%;display:flex;justify-content:space-around;white-space:nowrap;font-size:17px;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-labels{top:67.6%;color:#c87c31;}
+#timedEventsLayer .timed-scene-gift-claim{position:absolute;left:28%;top:81.2%;width:46%;height:9.5%;border:0;background:transparent;color:#e5e8db;font:700 23px/1.4 SimSun,serif;text-shadow:1px 1px #464944;pointer-events:auto;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim{top:73.2%;color:#f0efe5;}
+#timedEventsLayer .timed-scene-gift-claim-state{position:absolute;left:0;right:0;top:92.2%;text-align:center;font-size:11px;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim-state{top:84.1%;}
+#timedEventsLayer .timed-scene-gift-qualification{position:absolute;left:7%;right:7%;top:44%;text-align:center;font-size:11px;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-qualification{top:37%;}
+#timedEventsLayer .timed-scene-gift-boundary,#timedEventsLayer .timed-scene-gift-date{position:absolute;left:21%;right:21%;text-align:center;font:12px/18px SimSun,serif;color:#f5f2dc;background:#245473;}
+#timedEventsLayer .timed-scene-gift-boundary{top:101%;}
+#timedEventsLayer .timed-scene-gift-date{top:105%;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-boundary,#timedEventsLayer .timed-farm-gifts .timed-scene-gift-date{background:#795332;}
+#timedEventsLayer .timed-scene-gift-retry{position:absolute;left:71%;top:110%;width:23%;height:26px;border:1px solid #a9baaf;background:#f6f1d2;color:#345f67;}
+#timedEventsLayer .timed-scene-gift-panel .timed-status{left:6%;right:31%;top:110%;height:26px;margin-top:0;padding:4px 8px;line-height:16px;white-space:nowrap;overflow:auto;}

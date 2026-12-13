@@ -1,0 +1,25 @@
+services:
+  game:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${PORT:-3000}:3000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATA_FILE: /app/data/world.sqlite
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      GEETEST_CAPTCHA_ID: ${GEETEST_CAPTCHA_ID:-}
+      GEETEST_CAPTCHA_KEY: ${GEETEST_CAPTCHA_KEY:-}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    volumes:
+      - world-data:/app/data
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  world-data:

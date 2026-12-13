@@ -1,0 +1,25 @@
+/* Original trash sprite and tooltip; puppy, placements and action card are reconstructed. */
+#mapContainer .station-interaction-hotspot{position:absolute;transform:translate(-50%,-100%);width:74px;height:88px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:190}
+#mapContainer .station-interaction-hotspot:focus-visible{outline:3px solid #fff394;outline-offset:3px;border-radius:8px}
+#mapContainer img.station-interaction-world-art{display:block;width:100%;height:100%;margin:0;object-fit:contain;object-position:center bottom;pointer-events:none}
+#mapContainer .station-interaction-search{width:56px;height:74px}
+#mapContainer .station-interaction-tickle{width:76px;height:80px}
+.station-interaction-hotspot:hover .station-interaction-world-art{filter:brightness(1.08)}
+#stationInteractionTooltip{pointer-events:none;white-space:nowrap;padding:0 6px}
+#stationInteractionsLayer{position:absolute;inset:0;z-index:930;width:1024px;height:630px;font:14px Arial,"Microsoft YaHei",sans-serif;color:#5e4220}
+#stationInteractionsLayer *{box-sizing:border-box}
+.station-interaction-panel{position:absolute;left:302px;top:162px;width:420px;min-height:286px;padding:24px 25px 22px 123px;border:3px solid #9b693b;border-radius:18px;background:linear-gradient(#fff9df,#f7e9b7);box-shadow:0 4px 0 #603c275e,0 8px 22px #46352642;outline:none}
+.station-interaction-title{margin:0 18px 14px 0;font-size:21px;line-height:27px;font-weight:bold}
+#mapContainer img.station-interaction-panel-art{position:absolute;left:24px;top:67px;width:74px;height:100px;margin:0;object-fit:contain;pointer-events:none}
+.station-interaction-description{margin:0 0 13px;line-height:22px;min-height:44px;overflow-wrap:anywhere}
+.station-interaction-status{margin:0 0 9px;font-size:12px;line-height:20px;color:#745331}
+.station-interaction-notice{margin:0 0 14px;min-height:40px;max-height:84px;overflow:auto;font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+#stationInteractionsLayer button{font:inherit;touch-action:manipulation;cursor:pointer}
+#stationInteractionsLayer button:focus-visible{outline:3px solid #16708c;outline-offset:3px}
+.station-interaction-action{display:block;min-width:190px;min-height:36px;margin:0 0 9px;padding:6px 14px;border:1px solid #956328;border-radius:9px;color:#533812;background:linear-gradient(#ffed9c,#e6bd68);font-weight:bold!important}
+.station-interaction-action:hover:not(:disabled){background:#fff0aa}
+.station-interaction-action:disabled{opacity:.65;cursor:default!important}
+.station-interaction-refresh{border:0;padding:3px 0;background:none;color:#195b75;font-size:12px!important;text-decoration:underline}
+.station-interaction-refresh:disabled{opacity:.55;cursor:default!important}
+.station-interaction-close{position:absolute;right:8px;top:8px;width:29px;height:29px;padding:0;border:0;background:url('/legacy/UI/public/close.svg') center/contain no-repeat}
+.station-interaction-close:hover{background-image:url('/legacy/UI/public/close_hover.svg')}

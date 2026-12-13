@@ -1,0 +1,371 @@
+import {randomUUID} from 'node:crypto';
+import {ApiError,requireAccount} from './auth.mjs';
+import {CROPS,FARM_SEEDS,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,lifeCatalog} from './life-catalog.mjs';
+import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
+import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
+import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
+import {createHomeThemeStore} from './home-theme-store.mjs';
+import {createFarmDeliveryStore} from './farm-delivery-store.mjs';
+import {createFarmProgressStore} from './farm-progress-store.mjs';
+import {createFarmSunlightStore} from './farm-sunlight-store.mjs';
+import {createFarmWaterStore} from './farm-water-store.mjs';
+import {createFarmSaleStore} from './farm-sale-store.mjs';
+import {createFarmBoostStore} from './farm-boost-store.mjs';
+import {FARM_BOOST_RULES} from './farm-boost-catalog.mjs';
+import {createFarmFlipStore} from './farm-flip-store.mjs';
+import {createFarmSowStore,farmSowClock} from './farm-sow-store.mjs';
+import {futureFarmGrowthRules,farmBalanceForPlot,farmRecipeQuotes} from './farm-balance-catalog.mjs';
+
+const fail = (status,code,message) => {throw new ApiError(status,code,message);};
+const cropById = id => CROPS.find(item=>item.id===id) || fail(404,'CROP_NOT_FOUND','请选择农场里的种子');
+const seedById = id => FARM_SEEDS.find(item=>item.id===id) || fail(404,'SEED_NOT_FOUND','请选择农场里的种子');
+function selectedSeed(body){
+  if(Object.hasOwn(body,'seedId')){
+    if(Object.hasOwn(body,'cropId'))fail(400,'INVALID_SEED_SELECTION','请只选择一种种子身份');
+    return seedById(body.seedId);
+  }
+  // The older product-key request can select only the ordinary seed.
+  cropById(body.cropId);return seedById(body.cropId);
+}
+const furnitureById = id => FURNITURE.find(item=>item.id===id) || fail(404,'FURNITURE_NOT_FOUND','家具不存在');
+function fields(body,allowed) {
+  if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');
+}
+function quantity(value=1) {
+  if(!Number.isSafeInteger(value)||value<1||value>RULES.maxQuantity)fail(400,'INVALID_QUANTITY',`数量必须是 1 至 ${RULES.maxQuantity} 的整数`);
+  return value;
+}
+const identity = profile => ({account:profile.account,name:profile.name});
+const emptyPlot = id => ({id,cropId:null,plantedAt:null,readyAt:null,watered:false,sunned:false,growthRules:null,boostBonus:0,boostAttempts:0});
+export const EPISODE2_ORDINARY_SEED_MIGRATION_ID='episode2-ordinary-seeds-growth-v1';
+export const EPISODE2_FIRST_MARKET_SEED_MIGRATION_ID='episode2-first-market-ordinary-growth-v1';
+export const EPISODE2_MUSICFLOWER_SEED_MIGRATION_ID='episode2-musicflower-growth-v1';
+function growthRules(crop,legacy=false){
+  if(crop.variant==='multi')return {version:4,seedId:crop.id,cropId:crop.cropId,variant:'multi',growthMs:crop.growthMs,yield:crop.yield,expectedYield:null,xp:crop.xp,
+    careReduction:FARM_SEED_RULES.multiCareReduction,careYieldBonus:1,careWaterYieldBonus:FARM_SEED_RULES.multiCareWaterYieldBonus,careSunYieldBonus:FARM_SEED_RULES.multiCareSunYieldBonus,reconstructed:true};
+  const strawberry=crop.id==='22000002',cotton=crop.id==='22000001',potato=crop.id==='22000003',noYieldBonus=strawberry&&!legacy;
+  return {version:legacy?1:strawberry?3:2,growthMs:legacy&&(cotton||potato)?90000:legacy&&strawberry?45000:crop.growthMs,
+    yield:legacy&&(cotton||strawberry)?2:crop.yield,expectedYield:legacy?null:crop.expectedYield??crop.yield,xp:legacy&&cotton?8:legacy&&strawberry?5:crop.xp,
+    careReduction:RULES.careReduction,careYieldBonus:noYieldBonus?0:RULES.careYieldBonus,careWaterYieldBonus:noYieldBonus?0:1,careSunYieldBonus:noYieldBonus?0:!legacy&&cotton?2:1};
+}
+function levelFor(xp) {let level=1;for(let i=1;i<RULES.xpLevels.length;i++)if(xp>=RULES.xpLevels[i])level=i+1;return level;}
+
+export function createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,resolveVisit,boostRandomIndex,flipRandomIndex}) {
+  const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks});
+  db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
+    CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
+    CREATE TABLE IF NOT EXISTS home_gifts(id TEXT PRIMARY KEY,sender TEXT NOT NULL REFERENCES users(account),recipient TEXT NOT NULL REFERENCES users(account),sender_name TEXT NOT NULL,recipient_name TEXT NOT NULL,item_id TEXT NOT NULL,item_name TEXT NOT NULL,quantity INTEGER NOT NULL CHECK(quantity>0),message TEXT NOT NULL,created_at INTEGER NOT NULL,read_at INTEGER) STRICT;
+    CREATE INDEX IF NOT EXISTS home_gifts_recipient ON home_gifts(recipient,created_at);
+    CREATE TABLE IF NOT EXISTS farm_breeding(id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,recipe_id TEXT NOT NULL,input_id TEXT NOT NULL,input_quantity INTEGER NOT NULL,result_id TEXT NOT NULL,result_quantity INTEGER NOT NULL,crystal_cost INTEGER NOT NULL,started_at INTEGER NOT NULL,ready_at INTEGER NOT NULL,collected_at INTEGER) STRICT;
+    CREATE INDEX IF NOT EXISTS farm_breeding_owner ON farm_breeding(account,collected_at);
+    CREATE TABLE IF NOT EXISTS farm_butterflies(id TEXT PRIMARY KEY,sender TEXT NOT NULL REFERENCES users(account),recipient TEXT NOT NULL REFERENCES users(account),created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL) STRICT;
+    CREATE INDEX IF NOT EXISTS farm_butterflies_recipient ON farm_butterflies(recipient,expires_at);
+    CREATE INDEX IF NOT EXISTS farm_butterflies_sender ON farm_butterflies(sender,created_at);
+    CREATE TABLE IF NOT EXISTS farm_receipts(id TEXT PRIMARY KEY,actor TEXT NOT NULL REFERENCES users(account),owner TEXT NOT NULL REFERENCES users(account),action TEXT NOT NULL,crystal_delta INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail)),created_at INTEGER NOT NULL) STRICT;
+    CREATE INDEX IF NOT EXISTS farm_receipts_actor ON farm_receipts(actor,created_at);
+    CREATE TABLE IF NOT EXISTS farm_data_migrations(id TEXT PRIMARY KEY,version INTEGER NOT NULL CHECK(version>0),applied_at INTEGER NOT NULL CHECK(applied_at>=0)) STRICT;
+    CREATE UNIQUE INDEX IF NOT EXISTS farm_breed_request_nonce ON farm_receipts(actor,json_extract(detail,'$.requestId'))
+      WHERE action='breed' AND json_type(detail,'$.requestId')='text';`);
+  // Backfill the pre-update plants once, under the same write lock as the
+  // marker. Future missing snapshots must use the new catalog, not these old
+  // durations. Do not infer a duration from already-shortened readyAt values.
+  transaction(()=>{
+    if(one('SELECT id FROM farm_data_migrations WHERE id=?',EPISODE2_ORDINARY_SEED_MIGRATION_ID))return;
+    const time=now();farmSowClock(time);
+    for(const row of db.prepare('SELECT account,data FROM farms ORDER BY account').all()){
+      const data=JSON.parse(row.data);let changed=false;
+      for(const plot of Array.isArray(data.plots)?data.plots:[]){
+        if(!plot||plot.growthRules!=null)continue;
+        const fact=ordinarySeedSourceByProductId(plot.cropId);
+        if(!fact||(plot.seedId!=null&&plot.seedId!==fact.productId))continue;
+        const hasSeedId=plot.seedId!=null,seed=hasSeedId?seedById(plot.seedId):cropById(plot.cropId);
+        plot.growthRules=growthRules({...seed,growthMs:fact.oldLocalGrowthMs},!hasSeedId);changed=true;
+      }
+      // Keep the saved timestamps, wallet, stock, care flags and ledgers. This
+      // startup migration only adds the missing growthRules field.
+      if(changed)run('UPDATE farms SET data=? WHERE account=?',JSON.stringify(data),row.account);
+    }
+    run('INSERT INTO farm_data_migrations(id,version,applied_at) VALUES(?,1,?)',EPISODE2_ORDINARY_SEED_MIGRATION_ID,time);
+  });
+  // This later source update has its own marker: an already-applied six-seed
+  // migration must not suppress it. Only rows that exist before this startup
+  // are eligible. Preserve prior rule snapshots; never estimate the base
+  // duration from readyAt/plantedAt, which may already include care reductions.
+  transaction(()=>{
+    if(one('SELECT id FROM farm_data_migrations WHERE id=?',EPISODE2_FIRST_MARKET_SEED_MIGRATION_ID))return;
+    const time=now();farmSowClock(time);
+    for(const row of db.prepare('SELECT account,data FROM farms ORDER BY account').all()){
+      const data=JSON.parse(row.data);let changed=false;
+      for(const plot of Array.isArray(data.plots)?data.plots:[]){
+        if(!plot||plot.growthRules!=null)continue;
+        const fact=firstMarketOrdinarySeedSourceByProductId(plot.cropId);
+        if(!fact||(plot.seedId!=null&&plot.seedId!==fact.productId))continue;
+        plot.growthRules={...fact.oldLocalSnapshots[plot.seedId==null?'withoutSeedId':'ordinarySeedId']};changed=true;
+      }
+      if(changed)run('UPDATE farms SET data=? WHERE account=?',JSON.stringify(data),row.account);
+    }
+    run('INSERT INTO farm_data_migrations(id,version,applied_at) VALUES(?,1,?)',EPISODE2_FIRST_MARKET_SEED_MIGRATION_ID,time);
+  });
+  // Formal r25 already has both earlier markers. This independent marker must
+  // preserve its pre-update musicflower plants even when those migrations skip.
+  // Keep complete snapshots and the stored clocks; never derive base growth
+  // from readyAt-plantedAt because care may already have shortened that clock.
+  transaction(()=>{
+    if(one('SELECT id FROM farm_data_migrations WHERE id=?',EPISODE2_MUSICFLOWER_SEED_MIGRATION_ID))return;
+    const time=now();farmSowClock(time);
+    const fact=ordinarySeedSourceByProductId('22000050');
+    if(!fact?.oldLocalSnapshots)throw new TypeError('Missing musicflower preservation facts');
+    for(const row of db.prepare('SELECT account,data FROM farms ORDER BY account').all()){
+      const data=JSON.parse(row.data);let changed=false;
+      for(const plot of Array.isArray(data.plots)?data.plots:[]){
+        if(!plot||plot.cropId!==fact.productId||plot.growthRules!=null||(plot.seedId!=null&&plot.seedId!==fact.productId))continue;
+        plot.growthRules={...fact.oldLocalSnapshots[plot.seedId==null?'withoutSeedId':'ordinarySeedId']};changed=true;
+      }
+      if(changed)run('UPDATE farms SET data=? WHERE account=?',JSON.stringify(data),row.account);
+    }
+    run('INSERT INTO farm_data_migrations(id,version,applied_at) VALUES(?,1,?)',EPISODE2_MUSICFLOWER_SEED_MIGRATION_ID,time);
+  });
+  const progress=createFarmProgressStore({db,one,run,transaction});
+  const sowing=createFarmSowStore({db,run});
+  const sunlight=createFarmSunlightStore({db,one,run});
+  const waterPurchases=createFarmWaterStore({db,one,run});
+  const bulkSales=createFarmSaleStore({db,one,run,crops:CROPS,rules:RULES});
+  const boosts=createFarmBoostStore({db,one,run,isUnlocked:(data,plot)=>levelFor(data.xp)>=RULES.plotLevels[plot.id],...(boostRandomIndex?{randomIndex:boostRandomIndex}:{})});
+  const deliveries=createFarmDeliveryStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks});
+  const flips=createFarmFlipStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,...(flipRandomIndex?{randomIndex:flipRandomIndex}:{})});
+
+  function readFarm(account,time) {
+    farmSowClock(time);
+    const row=one('SELECT data FROM farms WHERE account=?',account);
+    const data=row?JSON.parse(row.data):{xp:0,water:RULES.resourceInitial,sun:RULES.resourceInitial,resourceAt:time,seeds:{},produce:{},plots:RULES.plotLevels.map((_,id)=>emptyPlot(id))};
+    if(data.magicCrystals===undefined)data.magicCrystals=0;
+    if(!Number.isSafeInteger(data.magicCrystals)||data.magicCrystals<0||data.magicCrystals>RULES.maxCrystals)fail(409,'FARM_DATA_INVALID','农场魔法水晶资料无效');
+    if(!Array.isArray(data.butterflies))data.butterflies=[];
+    if(!data.tap)data.tap={leaking:true,since:time,nextLeakAt:null,totalClosed:0};
+    // Capture the old planting rules without rescaling its persisted readyAt.
+    // New planting has its own snapshot, so later catalog edits cannot rewrite
+    // an already planted crop's harvest or care effects.
+    for(const plot of data.plots)if(plot.cropId&&!plot.growthRules)plot.growthRules=plot.seedId?growthRules(seedById(plot.seedId)):growthRules(cropById(plot.cropId),true);
+    for(const plot of data.plots){
+      boosts.normalizePlot(plot);
+      let balance;try{balance=farmBalanceForPlot(plot);}catch{fail(409,'FARM_BALANCE_DATA_INVALID','农场成长规则暂时无法确认');}
+      if(balance&&(!Number.isSafeInteger(plot.butterflyReductionMs)||plot.butterflyReductionMs<0||plot.butterflyReductionMs>Math.round(plot.growthRules.growthMs*balance.butterflyMaxReduction)))fail(409,'FARM_BALANCE_DATA_INVALID','作物蝴蝶加速资料无效');
+    }
+    if(!data.tap.leaking&&Number.isFinite(data.tap.nextLeakAt)&&time>=data.tap.nextLeakAt){data.tap.leaking=true;data.tap.since=data.tap.nextLeakAt;data.tap.nextLeakAt=null;}
+    const periods=Math.max(0,Math.floor((time-data.resourceAt)/RULES.resourceRegenMs));
+    if(data.water===RULES.resourceMax&&data.sun===RULES.resourceMax)data.resourceAt=time;
+    else if(periods){data.water=Math.min(RULES.resourceMax,data.water+periods);data.sun=Math.min(RULES.resourceMax,data.sun+periods);data.resourceAt+=periods*RULES.resourceRegenMs;}
+    return data;
+  }
+  function saveFarm(account,data,time) {run('INSERT INTO farms VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
+  function farmView(profile,data,time,viewerAccount=profile.account) {
+    const level=levelFor(data.xp),sowStatus=sowing.view(profile.account,time);
+    return {owner:identity(profile),level,xp:data.xp,levelStartXp:RULES.xpLevels[level-1],nextLevelXp:RULES.xpLevels[level]??null,water:data.water,sun:data.sun,resourceMax:RULES.resourceMax,sowing:sowStatus.sowing,
+      resourceNextAt:data.water<RULES.resourceMax||data.sun<RULES.resourceMax?data.resourceAt+RULES.resourceRegenMs:null,seeds:{...data.seeds},produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
+      magicCrystals:data.magicCrystals,boostRules:FARM_BOOST_RULES,butterflies:data.butterflies.map(item=>({...item})),tap:{...data.tap},tasks:progress.tasks(profile.account),sunDrops:sunlight.drops(profile.account,time),
+      breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
+      visitors:db.prepare('SELECT * FROM farm_butterflies WHERE recipient=? AND expires_at>? ORDER BY created_at,id').all(profile.account,time).map(row=>({id:row.id,sender:identity(requireProfile(row.sender)),createdAt:row.created_at,expiresAt:row.expires_at})),
+      plots:data.plots.map(plot=>{const ready=!!plot.cropId&&time>=plot.readyAt,sownToday=sowStatus.counts.get(plot.id)??0;const progress=plot.cropId?Math.max(0,Math.min(1,(time-plot.plantedAt)/Math.max(1,plot.readyAt-plot.plantedAt))):0;return {...plot,...boosts.plotView(profile,data,plot,viewerAccount),sownToday,sowRemaining:sowStatus.sowing.dailyLimit-sownToday,baseYield:plot.cropId?plot.growthRules.yield:null,expectedYield:plot.cropId?plot.growthRules.expectedYield??null:null,unlocked:level>=RULES.plotLevels[plot.id],unlockLevel:RULES.plotLevels[plot.id],ready,needsWater:!!plot.cropId&&!plot.watered&&!ready,needsSun:!!plot.cropId&&!plot.sunned&&!ready,stage:ready?2:progress>=.45?1:0,progress};})};
+  }
+  function getFarm(account,owner=account) {
+    return transaction(()=>{const profile=requireProfile(account),ownerProfile=owner===account?profile:requireProfile(requireAccount(owner)),time=now(),data=readFarm(ownerProfile.account,time),viewer=ownerProfile.account===account?data:readFarm(account,time);if(ownerProfile.account===account)sunlight.ensureDrop(profile,time);saveFarm(ownerProfile.account,data,time);return {farm:farmView(ownerProfile,data,time,profile.account),viewerResources:viewerResources(viewer),serverTime:time,profile,readOnly:ownerProfile.account!==account};});
+  }
+  function viewerResources(data){return {magicCrystals:data.magicCrystals,butterflies:data.butterflies.map(item=>({...item}))};}
+  function friendFarm(account,owner){
+    const target=requireAccount(owner);if(target===account)fail(400,'BUTTERFLY_SELF','请到已接受好友的农场放飞蝴蝶');
+    if(typeof resolveVisit!=='function')fail(403,'VISIT_FORBIDDEN','需要已接受的好友才能协助农场');
+    resolveVisit(account,target,'farm');return requireProfile(target);
+  }
+  function farmAction(account,body) {
+    const keys={buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot'],sun:['action','plot'],harvest:['action','plot'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    fields(body,['action','plot','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','owner','taskId','dropId','requestId','quoteHash','pricingVersion']);
+    if(!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
+    return transaction(()=>{
+      const profile=requireProfile(account),time=now(),data=readFarm(account,time),level=levelFor(data.xp),receiptId=randomUUID();let detail={},message,otherProfile=null,otherData=null,crystalDelta=0,hook=null;
+      if(body.action==='claimTask'){
+        const result=progress.claimTask(profile,data,body.taskId,time);persist(profile);saveFarm(account,data,time);
+        return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
+      }
+      if(body.action==='collectSun'){
+        const result=sunlight.collect(profile,data,body.dropId,time);
+        if(!result.replayed){progress.recordSunPickup(profile,{receiptId:result.receiptId,time});persist(profile);saveFarm(account,data,time);}
+        return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
+      }
+      if(body.action==='buyWater'){
+        const result=waterPurchases.buy(profile,data,body,time);
+        if(!result.replayed){progress.recordWaterPurchase(profile,{receiptId:result.receiptId,time});persist(profile);saveFarm(account,data,time);}
+        return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
+      }
+      if(body.action==='boost'){
+        const result=boosts.boost(profile,data,body,time);
+        if(!result.replayed){persist(profile);saveFarm(account,data,time);}
+        return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
+      }
+      if(body.action==='sellAll'){
+        const result=bulkSales.sell(profile,data,body,time);
+        if(!result.replayed){persist(profile);saveFarm(account,data,time);}
+        return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
+      }
+      function crystals(change){if(!Number.isSafeInteger(change)||data.magicCrystals+change<0)fail(409,'CRYSTALS_REQUIRED','魔法水晶不足，可以浇水、播撒阳光或出售农产品获得');if(data.magicCrystals+change>RULES.maxCrystals)fail(409,'CRYSTAL_CAPACITY','魔法水晶已达到上限');data.magicCrystals+=change;crystalDelta+=change;}
+      if(body.action==='breed'){
+        if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId)||!Number.isSafeInteger(body.pricingVersion)||body.pricingVersion<1||typeof body.quoteHash!=='string'||!/^[a-f0-9]{64}$/.test(body.quoteHash))fail(409,'FARM_BREED_QUOTE_REQUIRED','请刷新种子研究所，确认培育费用后再开始');
+        const prior=one("SELECT id,detail FROM farm_receipts WHERE actor=? AND action='breed' AND json_type(detail,'$.requestId')='text' AND json_extract(detail,'$.requestId')=?",account,body.requestId);
+        if(prior){
+          const saved=JSON.parse(prior.detail),breeding=saved.breeding;
+          if(!breeding||breeding.recipeId!==body.recipeId||breeding.pricingVersion!==body.pricingVersion||breeding.quoteHash!==body.quoteHash)fail(409,'FARM_BREED_REQUEST_CONFLICT','这个编号已用于另一笔培育');
+          return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,receiptId:prior.id,requestId:body.requestId,breeding,replayed:true,message:'已返回原培育结果，没有再次扣费'};
+        }
+        const recipe=SEED_RECIPES.find(row=>row.id===body.recipeId);if(!recipe)fail(404,'RECIPE_NOT_FOUND','请选择种子培育配方');
+        const quote=farmRecipeQuotes([recipe],FARM_SEEDS)[0];
+        if(body.pricingVersion!==quote.pricingVersion||body.quoteHash!==quote.quoteHash)fail(409,'FARM_BREED_QUOTE_CHANGED','培育报价已变化，请刷新后重新确认');
+        if(level<recipe.level)fail(409,'RESEARCH_LEVEL_REQUIRED',`这个配方需要农场 ${recipe.level} 级`);
+        if(one('SELECT count(*) AS count FROM farm_breeding WHERE account=? AND collected_at IS NULL',account).count>=RULES.breedingSlots)fail(409,'BREEDING_CAPACITY','培育瓶已经用完，请先领取培育好的种子');
+        const inputStock=data.seeds[recipe.inputId]??0,outputStock=data.seeds[recipe.resultId]??0;
+        if(![inputStock,outputStock].every(value=>Number.isSafeInteger(value)&&value>=0&&value<=RULES.maxCropInventory))fail(409,'FARM_DATA_INVALID','种子库存暂时无法确认');
+        if(inputStock<recipe.inputQuantity)fail(409,'SEED_REQUIRED','培育所需的种子不足');
+        if(outputStock+recipe.resultQuantity>RULES.maxCropInventory)fail(409,'SEED_CAPACITY','目标种子仓库已满');
+        if(!Number.isSafeInteger(profile.coins)||profile.coins<0)fail(409,'BALANCE_LIMIT','盒币余额暂时无法确认');
+        if(profile.coins<quote.coinFee)fail(409,'INSUFFICIENT_FUNDS',`培育还需要 ${quote.coinFee} 盒币`);
+        crystals(-recipe.crystalCost);data.seeds[recipe.inputId]-=recipe.inputQuantity;profile.coins-=quote.coinFee;
+        const jobId=randomUUID();run('INSERT INTO farm_breeding VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',jobId,account,recipe.id,recipe.inputId,recipe.inputQuantity,recipe.resultId,recipe.resultQuantity,recipe.crystalCost,time,time+recipe.durationMs);
+        detail={requestId:body.requestId,breeding:{id:jobId,recipeId:recipe.id,readyAt:time+recipe.durationMs,resultId:recipe.resultId,resultQuantity:recipe.resultQuantity,coinFee:quote.coinFee,pricingVersion:quote.pricingVersion,quoteHash:quote.quoteHash,requestId:body.requestId}};message=`开始培育${cropById(recipe.resultId).name}种子，消耗 ${quote.coinFee} 盒币`;hook={action:'breed',cropId:recipe.resultId};
+      }else if(body.action==='collectBreed'){
+        if(typeof body.jobId!=='string'||body.jobId.length>80)fail(400,'INVALID_BREEDING','请选择自己的培育瓶');
+        const job=one('SELECT * FROM farm_breeding WHERE id=? AND account=?',body.jobId,account);if(!job)fail(404,'BREEDING_NOT_FOUND','没有找到这次培育');if(job.collected_at!==null)fail(409,'BREEDING_COLLECTED','这瓶种子已经领取');if(time<job.ready_at)fail(409,'BREEDING_NOT_READY','种子还在培育中');
+        if((data.seeds[job.result_id]||0)+job.result_quantity>RULES.maxCropInventory)fail(409,'SEED_CAPACITY','种子仓库已满，请先使用一些种子');
+        data.seeds[job.result_id]=(data.seeds[job.result_id]||0)+job.result_quantity;run('UPDATE farm_breeding SET collected_at=? WHERE id=?',time,job.id);detail={bredSeeds:{cropId:job.result_id,quantity:job.result_quantity}};message=`领取了 ${job.result_quantity} 颗${cropById(job.result_id).name}种子`;
+      }else if(body.action==='summonButterfly'){
+        if(data.butterflies.length>=RULES.maxButterflies)fail(409,'BUTTERFLY_CAPACITY','蝴蝶之家已经住满了');crystals(-RULES.butterflyCost);
+        const butterfly={id:randomUUID(),createdAt:time};data.butterflies.push(butterfly);detail={butterfly};message='召唤了蝴蝶，可以前往好友的农场放飞';
+      }else if(body.action==='butterfly'){
+        otherProfile=friendFarm(account,body.owner);otherData=readFarm(otherProfile.account,time);
+        if(typeof body.butterflyId!=='string'||body.butterflyId.length>80)fail(400,'INVALID_BUTTERFLY','请选择自己的蝴蝶');
+        const index=data.butterflies.findIndex(item=>item.id===body.butterflyId);if(index<0)fail(409,'BUTTERFLY_NOT_OWNED','没有这只蝴蝶，请先召唤');
+        const dayStart=Math.floor(time/86400000)*86400000;
+        if(one('SELECT count(*) AS count FROM farm_butterflies WHERE sender=? AND created_at>=?',account,dayStart).count>=RULES.butterflyDailyLimit)fail(409,'BUTTERFLY_DAILY_LIMIT','今天已经放飞了足够多的蝴蝶，明天再来吧');
+        if(one('SELECT count(*) AS count FROM farm_butterflies WHERE recipient=? AND expires_at>?',otherProfile.account,time).count>=RULES.maxActiveButterflies)fail(409,'BUTTERFLY_VISIT_CAPACITY','好友农场里的蝴蝶太多了，请稍后再来');
+        const butterfly=data.butterflies.splice(index,1)[0],expiresAt=time+RULES.butterflyDurationMs;
+        for(const plot of otherData.plots)if(plot.cropId&&time<plot.readyAt){
+          const balance=farmBalanceForPlot(plot),remaining=balance?Math.max(0,Math.round(plot.growthRules.growthMs*balance.butterflyMaxReduction)-plot.butterflyReductionMs):Infinity;
+          const before=plot.readyAt;plot.readyAt=Math.max(time+1,before-Math.min(remaining,Math.round(plot.growthRules.growthMs*RULES.butterflyCareReduction)));
+          if(balance)plot.butterflyReductionMs+=before-plot.readyAt;
+        }
+        run('INSERT INTO farm_butterflies VALUES(?,?,?,?,?)',butterfly.id,account,otherProfile.account,time,expiresAt);detail={visit:{id:butterfly.id,owner:identity(otherProfile),createdAt:time,expiresAt}};message=`蝴蝶飞到了${otherProfile.name}的农场`;hook={action:'butterfly',owner:otherProfile.account};
+      }else if(body.action==='closeWater'){
+        const target=body.owner===undefined?account:requireAccount(body.owner);
+        if(target!==account){otherProfile=friendFarm(account,target);otherData=readFarm(target,time);}
+        const tapData=otherData||data;if(!tapData.tap.leaking)fail(409,'TAP_ALREADY_CLOSED','这个水龙头已经关好了');
+        tapData.tap={leaking:false,since:null,nextLeakAt:time+RULES.tapLeakIntervalMs,totalClosed:(tapData.tap.totalClosed||0)+1};crystals(RULES.crystalRewards.closeWater);detail={tap:{...tapData.tap},owner:target};message='关好了漏水的水龙头，节约用水';hook={action:'closeWater',owner:target};
+      }else if(body.action==='buy'||body.action==='sell') {
+        const seed=body.action==='buy'?selectedSeed(body):null,crop=seed?cropById(seed.cropId):cropById(body.cropId),amount=quantity(body.quantity);
+        if(body.action==='buy') {
+          if(seed.researchOnly)fail(409,'RESEARCH_ONLY','这种种子需要在种子研究所培育');
+          if(level<seed.level)fail(409,'CROP_LEVEL_REQUIRED',`${seed.name}需要农场 ${seed.level} 级`);
+          if((data.seeds[seed.id]||0)+amount>RULES.maxCropInventory)fail(409,'SEED_CAPACITY','种子仓库已满');
+          const cost=seed.seedPrice*amount;if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');profile.coins-=cost;data.seeds[seed.id]=(data.seeds[seed.id]||0)+amount;
+          detail={purchase:{cropId:crop.id,...(seed.variant==='multi'?{seedId:seed.id}:{}),quantity:amount,cost}};message=`购买了 ${amount} 份${seed.name}种子`;
+        } else {
+          if((data.produce[crop.id]||0)<amount)fail(409,'PRODUCE_NOT_OWNED','仓库里的作物数量不足');
+          const coins=crop.sellPrice*amount;data.produce[crop.id]-=amount;profile.coins+=coins;crystals(amount*RULES.crystalRewards.sellPerItem);detail={sale:{cropId:crop.id,quantity:amount,coins}};message=`售出 ${amount} 份${crop.name}，获得 ${coins} 盒币`;hook={action:'sell',cropId:crop.id,quantity:amount};
+        }
+      } else {
+        if(!Number.isSafeInteger(body.plot)||body.plot<0||body.plot>=data.plots.length)fail(400,'INVALID_PLOT','请选择有效的田块');
+        const plot=data.plots[body.plot];if(level<RULES.plotLevels[plot.id])fail(409,'PLOT_LOCKED',`这块田需要农场 ${RULES.plotLevels[plot.id]} 级`);
+        if(body.action==='sow') {
+          const seed=selectedSeed(body),crop=cropById(seed.cropId);if(level<seed.level)fail(409,'CROP_LEVEL_REQUIRED',`${seed.name}需要农场 ${seed.level} 级`);
+          if(plot.cropId)fail(409,'PLOT_OCCUPIED','这块田已经种了作物');if((data.seeds[seed.id]||0)<1)fail(409,'SEED_REQUIRED','还没有这种种子，请先到种子商店购买');
+          const plantedAt=sowing.consume(account,plot.id,time);
+          data.seeds[seed.id]--;Object.assign(plot,{cropId:crop.id,plantedAt,readyAt:plantedAt+seed.growthMs,watered:false,sunned:false,growthRules:futureFarmGrowthRules(seed,growthRules(seed)),boostBonus:0,boostAttempts:0,butterflyReductionMs:0});
+          if(seed.variant==='multi')plot.seedId=seed.id;else delete plot.seedId;
+          detail={planting:{plot:plot.id,cropId:crop.id,...(seed.variant==='multi'?{seedId:seed.id}:{}),plantedAt}};message=`种下了${seed.name}`;hook={action:'sow',plot:plot.id,cropId:crop.id};
+        } else {
+          if(body.action==='remove') {
+            if(typeof body.cropId!=='string'||!body.cropId.length||body.cropId.length>64||!Number.isSafeInteger(body.plantedAt)||body.plantedAt<0)fail(400,'INVALID_PLANT_IDENTITY','请携带确认时的作物和播种时间');
+            // A confirmation is bound to this planting, even across tabs or
+            // after a harvest/replant. Neither value can alter the stored crop.
+            if(plot.cropId!==body.cropId||plot.plantedAt!==body.plantedAt)fail(409,'FARM_PLANT_CHANGED','这块田的作物已经变化，请重新确认铲除');
+          }
+          if(!plot.cropId)fail(409,'PLOT_EMPTY','这块田还没有作物');const crop=cropById(plot.cropId),ready=time>=plot.readyAt;
+          if(body.action==='remove') {
+            detail={removal:{plot:plot.id,cropId:crop.id}};Object.assign(plot,emptyPlot(plot.id));delete plot.seedId;delete plot.butterflyReductionMs;message=`铲除了${crop.name}，种子不返还`;
+          } else if(body.action==='harvest') {
+            if(!ready)fail(409,'CROP_NOT_READY','作物还没有成熟');
+            const amount=plot.growthRules.yield+(plot.watered?plot.growthRules.careWaterYieldBonus??plot.growthRules.careYieldBonus:0)+(plot.sunned?plot.growthRules.careSunYieldBonus??plot.growthRules.careYieldBonus:0)+plot.boostBonus;
+            if((data.produce[crop.id]||0)+amount>RULES.maxCropInventory)fail(409,'PRODUCE_CAPACITY','作物仓库已满，请先出售');
+            const earnedXp=plot.growthRules.xp;data.produce[crop.id]=(data.produce[crop.id]||0)+amount;data.xp+=earnedXp;detail={harvest:{cropId:crop.id,...(plot.seedId?{seedId:plot.seedId}:{}),quantity:amount,xp:earnedXp,...(plot.boostBonus?{boostBonus:plot.boostBonus}:{})}};hook={action:'harvest',plot:plot.id,cropId:crop.id,quantity:amount};Object.assign(plot,emptyPlot(plot.id));delete plot.seedId;delete plot.butterflyReductionMs;message=`收获 ${amount} 份${crop.name}，获得 ${earnedXp} 点经验`;
+          } else {
+            if(ready)fail(409,'CROP_ALREADY_READY','作物已经成熟，可以收获了');
+            const resource=body.action,flag=resource==='water'?'watered':'sunned';if(plot[flag])fail(409,'CARE_ALREADY_DONE',resource==='water'?'这株作物已经浇过水了':'这株作物已经照料过阳光了');
+            if(data[resource]<1)fail(409,'RESOURCE_EMPTY',resource==='water'?'水用完了，稍后会补充':'阳光用完了，稍后会补充');
+            data[resource]--;plot[flag]=true;plot.readyAt=Math.max(time+1,plot.readyAt-Math.round(plot.growthRules.growthMs*plot.growthRules.careReduction));crystals(RULES.crystalRewards[resource]);detail={care:{plot:plot.id,cropId:crop.id,kind:resource,wasDry:resource==='water',wasNeedsSun:resource==='sun'}};message=resource==='water'?'浇水完成，作物长得更快了':'阳光照料完成，作物长得更快了';hook={action:resource,plot:plot.id};
+          }
+        }
+      }
+      run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',receiptId,account,otherProfile?.account||account,body.action,crystalDelta,JSON.stringify(detail),time);
+      if(body.action==='sow')progress.recordSow(profile,{cropId:detail.planting.cropId,plot:body.plot,receiptId,time});
+      if(body.action==='harvest')progress.recordHarvest(profile,{cropId:detail.harvest.cropId,plot:body.plot,receiptId,time});
+      if(['water','sun'].includes(body.action))progress.recordCare(profile,{action:body.action,cropId:detail.care.cropId,plot:body.plot,receiptId,time});
+      if(hook)missionHooks?.farmAction?.(profile,{...hook,receiptId});
+      persist(profile);saveFarm(account,data,time);if(otherProfile)saveFarm(otherProfile.account,otherData,time);
+      return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),...(otherProfile?{targetFarm:farmView(otherProfile,otherData,time,profile.account)}:{}),receiptId,serverTime:time,message,...(body.action==='breed'?{replayed:false}:{}),...detail};
+    });
+  }
+
+  function readHome(account) {const row=one('SELECT data FROM homes WHERE account=?',account);return row?JSON.parse(row.data):{placements:[]};}
+  function saveHome(account,data,time) {run('INSERT INTO homes VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
+  function furnitureCount(profile,itemId) {return profile.inventory.furniture.filter(row=>Array.isArray(row)&&row[0]===itemId).length;}
+  function available(profile,data,itemId) {return furnitureCount(profile,itemId)-data.placements.filter(row=>row.itemId===itemId).length;}
+  function homeView(profile,data,time=now()) {return {owner:identity(profile),inventory:FURNITURE.map(item=>({itemId:item.id,owned:furnitureCount(profile,item.id),available:available(profile,data,item.id)})),placements:data.placements.map(row=>({...row})),...themes.getHomeThemes(profile.account,time)};}
+  function getHome(account,owner=account) {const profile=requireProfile(account),ownerProfile=owner===account?profile:requireProfile(requireAccount(owner)),time=now();return {profile,home:homeView(ownerProfile,readHome(ownerProfile.account),time),serverTime:time,readOnly:ownerProfile.account!==account};}
+  function coordinates(body,defaultRoom='mushroom1') {
+    const {minX,maxX,minY,maxY}=RULES.homeBounds;
+    if(!Number.isFinite(body.x)||body.x<minX||body.x>maxX||!Number.isFinite(body.y)||body.y<minY||body.y>maxY)fail(400,'INVALID_HOME_POSITION','请将家具放在房间内');
+    const rotation=body.rotation??0,room=body.room??defaultRoom;if(![0,180].includes(rotation))fail(400,'INVALID_HOME_ROTATION','请选择支持的家具朝向');if(!RULES.homeRooms.includes(room))fail(400,'INVALID_HOME_ROOM','只能在自己的房间里装修');
+    return {x:Math.round(body.x*100)/100,y:Math.round(body.y*100)/100,rotation,room};
+  }
+  function homeAction(account,body) {
+    if(['buyTheme','equipTheme','unequipTheme'].includes(body?.action)) {const result=themes.homeThemeAction(account,body);return {...result,home:homeView(result.profile,readHome(account),result.serverTime)};}
+    fields(body,['action','itemId','quantity','placementId','x','y','rotation','room']);
+    if(!['buy','place','move','store'].includes(body.action))fail(400,'INVALID_HOME_ACTION','请选择家具操作');
+    fields(body,{buy:['action','itemId','quantity'],place:['action','itemId','x','y','rotation','room'],move:['action','placementId','x','y','rotation','room'],store:['action','placementId']}[body.action]);
+    return transaction(()=>{
+      const profile=requireProfile(account),data=readHome(account),time=now(),receiptId=randomUUID();let message,placement;
+      if(body.action==='buy') {
+        const item=furnitureById(body.itemId),amount=quantity(body.quantity),cost=item.price*amount;
+        if(profile.inventory.furniture.length+amount>RULES.maxFurniture)fail(409,'FURNITURE_CAPACITY','家具仓库已满');if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');
+        profile.coins-=cost;for(let i=0;i<amount;i++)profile.inventory.furniture.push([item.id,item.name,0,'Infinity']);message=`购买了 ${amount} 件${item.name}`;missionHooks?.homePurchased?.(profile,{itemId:item.id,quantity:amount,receiptId});
+      } else if(body.action==='place') {
+        const item=furnitureById(body.itemId),position=coordinates(body);
+        if(available(profile,data,item.id)<1)fail(409,'FURNITURE_UNAVAILABLE','仓库里没有可摆放的这件家具');
+        if(data.placements.filter(row=>row.room===position.room).length>=RULES.maxRoomPlacements)fail(409,'ROOM_CAPACITY','这个房间的家具数量已达到上限');
+        placement={id:randomUUID(),itemId:item.id,...position};data.placements.push(placement);message=`摆放了${item.name}`;
+      } else {
+        if(typeof body.placementId!=='string')fail(400,'INVALID_PLACEMENT','请选择自己的家具');const index=data.placements.findIndex(row=>row.id===body.placementId);
+        if(index<0)fail(404,'PLACEMENT_NOT_FOUND','这件家具不在你的房间里');placement=data.placements[index];
+        if(body.action==='store'){data.placements.splice(index,1);message='家具已收回仓库';}
+        else {const position=coordinates(body,placement.room);if(position.room!==placement.room&&data.placements.filter(row=>row.room===position.room).length>=RULES.maxRoomPlacements)fail(409,'ROOM_CAPACITY','这个房间的家具数量已达到上限');Object.assign(placement,position);message='家具摆放已保存';}
+      }
+      persist(profile);saveHome(account,data,time);return {profile,home:homeView(profile,data,time),receiptId,serverTime:time,message,...(placement?{placement}: {})};
+    });
+  }
+  function lookupLifeUser(account) {const profile=requireProfile(requireAccount(account));return {user:identity(profile)};}
+  function giftView(row) {return {id:row.id,sender:{account:row.sender,name:row.sender_name},recipient:{account:row.recipient,name:row.recipient_name},itemId:row.item_id,itemName:row.item_name,quantity:row.quantity,message:row.message,createdAt:row.created_at,readAt:row.read_at};}
+  function giftHome(account,body) {
+    fields(body,['recipient','itemId','quantity','message']);const recipient=requireAccount(body.recipient),item=furnitureById(body.itemId),amount=quantity(body.quantity),message=body.message??'';
+    if(recipient===account)fail(400,'GIFT_SELF','请选择其他盒子作为收件人');if(typeof message!=='string'||Array.from(message).length>120||/[\u0000-\u001f\u007f]/.test(message))fail(400,'INVALID_GIFT_MESSAGE','礼物寄语最多 120 个字，请勿输入控制字符');
+    return transaction(()=>{
+      const profile=requireProfile(account),receiver=requireProfile(recipient),home=readHome(account),time=now();
+      if(available(profile,home,item.id)<amount)fail(409,'FURNITURE_UNAVAILABLE','可赠送的家具不足，请先将摆放中的家具收回');
+      if(receiver.inventory.furniture.length+amount>RULES.maxFurniture)fail(409,'RECIPIENT_CAPACITY','对方的家具仓库已满');
+      for(let i=0;i<amount;i++){const index=profile.inventory.furniture.findIndex(row=>Array.isArray(row)&&row[0]===item.id);profile.inventory.furniture.splice(index,1);receiver.inventory.furniture.push([item.id,item.name,0,'Infinity']);}
+      persist(profile);persist(receiver);const id=randomUUID();run('INSERT INTO home_gifts VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',id,account,recipient,profile.name,receiver.name,item.id,item.name,amount,message.trim(),time);
+      const gift=giftView(one('SELECT * FROM home_gifts WHERE id=?',id));return {profile,home:homeView(profile,home,time),gift,recipientProfile:receiver,serverTime:time,message:`已向${receiver.name}送出 ${amount} 件${item.name}`};
+    });
+  }
+  function homeInbox(account) {requireProfile(account);return {gifts:db.prepare('SELECT * FROM home_gifts WHERE recipient=? ORDER BY created_at DESC,rowid DESC LIMIT 100').all(account).map(giftView),serverTime:now()};}
+  function readHomeGift(account,id) {
+    if(typeof id!=='string'||id.length>80)fail(400,'INVALID_GIFT','请选择有效的礼物');
+    return transaction(()=>{requireProfile(account);const row=one('SELECT * FROM home_gifts WHERE id=? AND recipient=?',id,account);if(!row)fail(404,'GIFT_NOT_FOUND','礼物不存在');if(row.read_at===null)run('UPDATE home_gifts SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',now(),id,account);return {gift:giftView(one('SELECT * FROM home_gifts WHERE id=?',id)),serverTime:now()};});
+  }
+  return {lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+}

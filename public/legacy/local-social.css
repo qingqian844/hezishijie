@@ -1,0 +1,102 @@
+/* Keep the existing 303px native maimai notebook and recovered parrot/face art. */
+#maimai .mm-find input{min-width:0;font:14px "Microsoft YaHei",sans-serif;}
+#maimai .mm-grp-h{width:100%;box-sizing:border-box;text-align:left;flex-shrink:0;}
+#maimai .social-person{height:46px;padding:0 5px;gap:5px;font-size:14px;cursor:default;}
+#maimai .social-person-name{display:flex;flex:1;min-width:0;flex-direction:column;line-height:20px;}
+#maimai .social-person-name small{font-size:11px;font-weight:normal;color:#9a7847;}
+#maimai .social-person .mm-dot{width:27px;height:30px;}
+#maimai .social-person .mm-add{flex:none;margin-left:0;padding:3px 7px;font-size:12px;white-space:nowrap;}
+#maimai .social-request-buttons{display:flex;gap:3px;flex:none;}
+#maimai .social-yes{background:#a2ca79;}
+#maimai .social-search-head{display:flex;align-items:center;justify-content:space-between;padding:8px 2px;color:#6b4e22;font-size:14px;}
+#maimai .social-search-head button{margin-left:5px;font-size:12px;padding:3px 6px;}
+#maimai .social-status{margin:0 9px 4px;padding:5px 7px;background:#f6e4b2;border:1px solid #d8ba80;border-radius:5px;color:#6b4e22;font:12px/17px "Microsoft YaHei",sans-serif;overflow-wrap:anywhere;flex-shrink:0;}
+#maimai .social-status.social-error{color:#a94325;}
+#maimai [hidden]{display:none!important;}
+.social-menu{width:195px;box-sizing:border-box;padding:6px;box-shadow:2px 3px 0 #49321b70;color:#6b4e22;}
+.social-menu-name{display:block;padding:5px 6px 7px;border-bottom:1px solid #d4b478;font:700 13px/20px "Microsoft YaHei",sans-serif;overflow-wrap:anywhere;}
+.social-menu .social-menu-action{display:block;width:100%;padding:7px 9px;border:0;background:transparent;text-align:left;cursor:pointer;color:#6b4e22;font:14px/20px "Microsoft YaHei",sans-serif;}
+.social-menu .social-menu-action:hover,.social-menu .social-menu-action:focus-visible{background:#e9d9a8;outline:1px solid #9a7a45;}
+.social-confirm-text{padding:5px 7px;margin:0;font:13px/21px "Microsoft YaHei",sans-serif;}
+.social-visit-banner{position:absolute;left:340px;top:70px;max-width:480px;box-sizing:border-box;display:flex;align-items:center;gap:9px;padding:4px 10px;background:#fff2c6;border:2px solid #956930;border-radius:13px;color:#654315;box-shadow:1px 2px 0 #43240055;font:13px/21px "Microsoft YaHei",sans-serif;z-index:625;}
+.social-visit-banner[hidden]{display:none;}
+.social-visit-banner span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.social-return{padding:3px 8px;border:1px solid #775727;border-radius:10px;background:#cddd8b;color:#4c541c;cursor:pointer;font:12px "Microsoft YaHei",sans-serif;white-space:nowrap;}
+.social-return:hover{background:#d9e6a6;}
+.social-menu button:disabled,#maimai button:disabled{opacity:.65;cursor:default;}
+
+/* Video 06:11: blue header, cream body and two small footer links. Presence
+   changes come from the authenticated friend channel, never a demo timer. */
+.social-online-toast{position:absolute;right:15px;bottom:67px;width:210px;min-height:107px;box-sizing:border-box;z-index:675;background:linear-gradient(#fffbd1,#e7e6c6);border:2px solid #8ec3d9;border-radius:5px 5px 2px 2px;box-shadow:2px 3px 3px #4e524861;color:#303d6d;font:12px/20px SimSun,"Microsoft YaHei",sans-serif;}
+.social-toast-head{height:25px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 9px;background:linear-gradient(#54c9f4,#28b0e8);color:#3278ae;font:12px/25px Arial,sans-serif;}
+.social-toast-close{width:19px;height:19px;padding:0;border:1px solid #92dcf4;border-radius:50%;background:#66cff0;color:white;font:bold 20px/16px Arial;cursor:pointer;}
+.social-toast-text{margin:7px 8px 15px;overflow-wrap:anywhere;min-height:22px;}
+.social-text-link{padding:0;border:0;background:transparent;color:#49438c;text-decoration:underline;font:inherit;cursor:pointer;}
+.social-toast-foot{display:flex;justify-content:space-between;padding:0 9px 5px;}
+.social-toast-settings{padding:2px 7px 7px;font-size:11px;}
+.social-toast-settings[hidden]{display:none;}
+.social-toast-settings input{vertical-align:middle;margin:0 4px 0 0;}
+#maimai .social-person-name[role=button]{cursor:pointer;}
+#maimai .social-person-name[role=button]:hover .mm-nm{text-decoration:underline;}
+#mapContainer>.remote-avatar .name{pointer-events:auto;cursor:pointer;}
+#mapContainer>.remote-avatar .name:hover{text-decoration:underline;}
+
+/* Reuse the source notebook artwork; target values are a public-profile
+   projection. Unrecovered Kunta/home fields stay visibly unknown. */
+.social-card-overlay{position:absolute;inset:0;z-index:665;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
+.social-card-book{position:relative;width:800px;height:491px;color:#845422;font:13px/21px SimSun,"Microsoft YaHei",sans-serif;filter:drop-shadow(1px 3px 2px #80552145);}
+.social-card-binding-art{position:absolute;inset:0;background:url('UI/bp2.png') 0 0/800px 491px no-repeat;clip-path:polygon(0 0,100% 0,100% 65px,94% 65px,94% 97.5%,0 97.5%);pointer-events:none;}
+.social-card-title-cover{position:absolute;left:127px;top:0;width:180px;height:43px;border-radius:18px 8px 0 0;background:linear-gradient(#ffe483,#fff1a6);}
+.social-card-title{position:absolute;left:218px;right:85px;top:0;z-index:2;height:34px;box-sizing:border-box;margin:0;padding:3px 15px;background:linear-gradient(#fc5340 0%,#fa100a 36%,#cf0600 85%,#ed2b0a);border:3px solid #d95113;border-radius:10px 12px 15px 18px;box-shadow:inset 0 2px 3px #ffdd4977,0 3px 0 #ae681c;color:#ffeb55;font:bold 18px/24px "Microsoft YaHei",sans-serif;text-shadow:1px 1px #bc4920;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.social-card-close{position:absolute;right:5px;top:18px;z-index:5;width:41px;height:41px;border:0;background:transparent;border-radius:50%;font-size:0;cursor:pointer;}
+.social-card-close:hover{box-shadow:0 0 10px #fff285;}
+.social-card-photo{position:absolute;left:137px;top:57px;width:165px;height:139px;overflow:visible;pointer-events:none;}
+.social-card-avatar{position:absolute!important;left:58px!important;top:52px!important;width:50px;height:65px;transform:scale(1.7)!important;transform-origin:center center;animation:none!important;transition:none!important;}
+.social-card-avatar .moveTop{transform:scale(1)!important;animation:none!important;}
+/* Native vectors use a 53px viewport. A percentage SVG height inside the
+   auto-height moveTop falls back to 150px and pushes the foot out of the photo. */
+.social-card-avatar .box{display:block;width:53px;height:53px;overflow:visible;}
+.social-card-avatar .wearBox{position:absolute;z-index:4;}
+.social-portrait-unknown{display:block;color:#78b2d1;font:bold 67px/139px "Microsoft YaHei",sans-serif;text-align:center;}
+.social-card-name{position:absolute;left:128px;top:201px;width:183px;text-align:center;font:bold 13px/22px "Microsoft YaHei",sans-serif;color:#567019;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.social-card-personal{position:absolute;left:73px;top:247px;width:288px;height:65px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,21px);background:linear-gradient(115deg,#fff4a7,#fff8bc);box-shadow:0 0 4px 5px #fff4aa;}
+.social-card-fact{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:13px/21px SimSun,"Microsoft YaHei",sans-serif;}
+.social-card-fact b{font-weight:normal;}
+.social-card-team,.social-card-age{grid-column:1/-1;}
+.social-card-age{position:relative;overflow:visible;}
+.social-card-age:focus-visible{outline:1px solid #936328;outline-offset:1px;}
+.social-card-rule-tip{position:absolute;left:0;bottom:100%;z-index:6;display:none;width:250px;box-sizing:border-box;margin-bottom:4px;padding:5px 8px;border:1px solid #936328;border-radius:5px;background:#fffbd4;box-shadow:1px 2px 2px #79562755;color:#705220;font:12px/18px SimSun,"Microsoft YaHei",sans-serif;white-space:normal;}
+.social-card-age:hover .social-card-rule-tip,.social-card-age:focus-visible .social-card-rule-tip{display:block;}
+.social-card-citizen{position:absolute;left:112px;top:321px;width:234px;height:30px;display:flex;align-items:center;gap:8px;background:#fff4a8;}
+.social-card-citizen strong{font:bold 16px/23px "Microsoft YaHei",sans-serif;color:#dd5128;white-space:nowrap;}
+.social-card-xp{position:relative;display:block;width:128px;height:16px;overflow:hidden;border-radius:8px;background:#945e04;box-shadow:inset 0 1px 3px #472d0066;color:#fff2a0;text-align:center;font:10px/16px Arial;}
+.social-card-xp i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffd65f,#dd871d);}
+.social-card-xp span{position:relative;}
+.social-card-life{position:absolute;left:72px;top:359px;display:grid;grid-template-columns:repeat(4,1fr);width:283px;height:37px;border-radius:15px;background:#ffeda0;}
+.social-card-life-item{display:flex;align-items:center;gap:1px;min-width:0;font:10px/16px Arial,SimSun,sans-serif;white-space:nowrap;}
+/* The four icons are the native bp2 life-strip pixels at the book's 800px
+   scale. Level text is a separate live public value, never painted into art. */
+.social-card-life-item i{display:block;flex:0 0 42px;width:42px;height:33px;background-image:url('UI/bp2.png');background-size:800px 491px;background-repeat:no-repeat;}
+.social-card-life-item.home i{background-position:-75.5px -360.6px;}
+.social-card-life-item.farm i{background-position:-150.4px -360.6px;}
+.social-card-life-item.garage i{background-position:-231.2px -360.6px;}
+.social-card-life-item.spirit-room i{background-position:-311.2px -360.6px;}
+/* bp2 is a bag shell. Its lower-left ATM has no counterpart on the source
+   public card, so keep empty paper and reuse an unobstructed native border. */
+.social-card-paper-tail{position:absolute;left:66px;top:400px;width:297px;height:79px;background:#fff4a5;pointer-events:none;}
+.social-card-paper-tail:after{content:'';position:absolute;left:0;right:0;bottom:0;height:14px;background:url('UI/bp2.png') -360.4px -465.3px/800px 491px no-repeat;}
+.social-card-kunta{position:absolute;left:416px;top:35px;width:325px;height:415px;box-sizing:border-box;background:linear-gradient(100deg,#a1dcec,#88d3ec 70%,#6abbdc);border:2px solid #d6f6ed;box-shadow:inset 0 0 3px #247da1;border-radius:2px 8px 6px 2px;}
+.social-card-equipment{position:absolute;inset:8px 9px auto;height:210px;}
+.social-card-slot{position:absolute;width:38px;height:38px;border:3px solid #65b8d5;background:linear-gradient(135deg,#88cce2,#58aed3);box-shadow:inset 0 0 2px #2b8eae;border-radius:7px;}
+.social-card-slot:nth-child(1){left:0;top:0}.social-card-slot:nth-child(2){left:0;top:47px}.social-card-slot:nth-child(3){left:0;top:94px}.social-card-slot:nth-child(4){left:0;top:141px}
+.social-card-slot:nth-child(5){right:0;top:0}.social-card-slot:nth-child(6){right:0;top:47px}.social-card-slot:nth-child(7){right:0;top:94px}.social-card-slot:nth-child(8){right:0;top:141px}
+.social-card-slot:nth-child(9){left:47px;top:179px}.social-card-slot:nth-child(10){left:94px;top:179px}.social-card-slot:nth-child(11){left:141px;top:179px}.social-card-slot:nth-child(12){left:188px;top:179px}
+.social-card-lock{position:absolute;left:13px;top:18px;width:13px;height:12px;border-radius:3px;background:linear-gradient(#ffd871,#e79030);box-shadow:1px 1px 1px #857348;}.social-card-lock:before{content:'';position:absolute;left:2px;top:-8px;width:7px;height:8px;border:2px solid #9c9b80;border-bottom:0;border-radius:7px 7px 0 0;}.social-card-lock:after{content:'';position:absolute;left:6px;top:4px;width:2px;height:5px;background:#965f2a;}
+.social-card-kunta-figure{position:absolute;left:67px;top:15px;width:187px;height:150px;background:linear-gradient(#aaa9aa,#ccc8c1);border:5px solid #fff5df;box-sizing:border-box;color:#fff8e9;text-align:center;font:12px/20px "Microsoft YaHei",sans-serif;}
+.social-card-kunta-avatar{display:block;width:100%;height:100%;pointer-events:none;}
+.social-card-kunta-silhouette{width:59px;height:56px;border-radius:18px 16px 8px 9px;margin:28px auto 14px;background:#929393;box-shadow:0 0 0 3px #a5a8a8;transform:rotate(-5deg);}.social-card-kunta-silhouette:before{content:'?';font:bold 39px/54px Arial;color:#c5c8c8;}
+.social-card-combat{position:absolute;left:25px;top:248px;right:13px;min-height:124px;display:grid;grid-template-columns:1fr 1fr;gap:5px;background:linear-gradient(100deg,#eef1ed,#d7e6ef);padding:10px 12px;box-sizing:border-box;border-bottom:2px solid #6580a0;color:#515374;font:13px/20px "Microsoft YaHei",sans-serif;}
+.social-card-combat strong{grid-column:1/-1;font-size:15px;}
+.social-card-actions{position:absolute;right:83px;bottom:5px;display:flex;gap:9px;}
+.social-card-button{padding:3px 11px;border:2px solid #d1eac1;border-radius:9px;background:linear-gradient(#85d1e4,#2698c5);color:#fffbea;text-shadow:1px 1px #547c95;cursor:pointer;font:bold 13px "Microsoft YaHei",sans-serif;}.social-card-button:disabled{opacity:.65;cursor:default;}
+.social-card-status{position:absolute;left:74px;right:84px;bottom:-29px;margin:0;line-height:21px;color:#8a4123;text-align:center;background:#fff3c5d9;border-radius:7px;}.social-card-status:empty{display:none;}

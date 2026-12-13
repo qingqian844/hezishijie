@@ -1,0 +1,363 @@
+{
+  "source": "user-supplied Downloads/盒子世界/盒子世界/gui.swf",
+  "source_sha256": "1fc7f46a7bc85a0934879bbe344923a0ec340c2703ddd75015d99a2d0c9e5a0a",
+  "tool": "Official JPEXS FFDec 26.3.0 SVG export and deterministic XML vector composition; no AI artwork",
+  "symbol": "actionPop_mc / sprite 180",
+  "native_source_fps": 24,
+  "adaptation": [
+    "Original shape 124 transparent HitTest extension is excluded through the visible paper viewport; no bitmap editing.",
+    "Original shape 125 slots are placed around the unchanged existing DOM control cells instead of using original SWF registration coordinates.",
+    "Left action body sprites use exact source paths with source white-opacity overlays; hover captions and their background bubbles are omitted to avoid clipping or overlapping other fixed controls.",
+    "Source frame 1 is the quiet menu state and frame 2 supplies the full-color hover/focus state. GUI library frame 1 stops; current legacy hover behavior already raises opacity. A full original ActionScript UI controller was not recovered.",
+    "Current input inline backgroundImage stays on animated UI/emoji assets. CSS alone displays native menu icons; multiplayer emoji numbering stays 1 through 10.",
+    "Menu order 8/9 follows current emoji8.gif (source sprite 1599, kiss) / emoji9.gif (source sprite 1536, surprise), not the original emc8/emc9 display-list order."
+  ],
+  "menu_mapping": [
+    {
+      "runtime_emoji": 1,
+      "menu_sprite": 147,
+      "avatar_asset": "UI/emoji/emoji1.svg",
+      "state_1": "emoji-1-state-1.svg",
+      "state_2": "emoji-1-state-2.svg"
+    },
+    {
+      "runtime_emoji": 2,
+      "menu_sprite": 150,
+      "avatar_asset": "UI/emoji/emoji2.svg",
+      "state_1": "emoji-2-state-1.svg",
+      "state_2": "emoji-2-state-2.svg"
+    },
+    {
+      "runtime_emoji": 3,
+      "menu_sprite": 175,
+      "avatar_asset": "UI/emoji/emoji3.svg",
+      "state_1": "emoji-3-state-1.svg",
+      "state_2": "emoji-3-state-2.svg"
+    },
+    {
+      "runtime_emoji": 4,
+      "menu_sprite": 153,
+      "avatar_asset": "UI/emoji/emoji4.svg",
+      "state_1": "emoji-4-state-1.svg",
+      "state_2": "emoji-4-state-2.svg"
+    },
+    {
+      "runtime_emoji": 5,
+      "menu_sprite": 172,
+      "avatar_asset": "UI/emoji/emoji5.svg",
+      "state_1": "emoji-5-state-1.svg",
+      "state_2": "emoji-5-state-2.svg"
+    },
+    {
+      "runtime_emoji": 6,
+      "menu_sprite": 156,
+      "avatar_asset": "UI/emoji/emoji6.svg",
+      "state_1": "emoji-6-state-1.svg",
+      "state_2": "emoji-6-state-2.svg"
+    },
+    {
+      "runtime_emoji": 7,
+      "menu_sprite": 165,
+      "avatar_asset": "UI/emoji/emoji7.svg",
+      "state_1": "emoji-7-state-1.svg",
+      "state_2": "emoji-7-state-2.svg"
+    },
+    {
+      "runtime_emoji": 8,
+      "menu_sprite": 169,
+      "avatar_asset": "UI/emoji/emoji8.gif",
+      "state_1": "emoji-8-state-1.svg",
+      "state_2": "emoji-8-state-2.svg"
+    },
+    {
+      "runtime_emoji": 9,
+      "menu_sprite": 159,
+      "avatar_asset": "UI/emoji/emoji9.gif",
+      "state_1": "emoji-9-state-1.svg",
+      "state_2": "emoji-9-state-2.svg"
+    },
+    {
+      "runtime_emoji": 10,
+      "menu_sprite": 162,
+      "avatar_asset": "UI/emoji/emoji10.gif",
+      "state_1": "emoji-10-state-1.svg",
+      "state_2": "emoji-10-state-2.svg"
+    }
+  ],
+  "assets": [
+    {
+      "file": "panel.svg",
+      "sha256": "7e280e834263baec4738b22788548e03a4c6764936abb6434a187d0577061a94",
+      "bytes": 37033,
+      "description": "Original paper, left action frames, divider and ten empty expression slots; adapted to existing 296x281 DOM control layout",
+      "source_components": [
+        124,
+        125,
+        126
+      ]
+    },
+    {
+      "file": "greet-states.svg",
+      "sha256": "8454af4e042f580f0518941278388ac4aaa32f8a4cbf4ddf597c04a0b5e9ed99",
+      "bytes": 16460,
+      "description": "Two source body states; source hover-caption text and its bubble omitted from the fixed DOM icon viewport",
+      "source_components": [
+        132
+      ]
+    },
+    {
+      "file": "dance-states.svg",
+      "sha256": "a3c330b6f0012c1f5a32bb468fcf7485b42ca92865b4ccfeb8d58fa5a197ce37",
+      "bytes": 20066,
+      "description": "Two source body states; source hover-caption text and its bubble omitted from the fixed DOM icon viewport",
+      "source_components": [
+        136
+      ]
+    },
+    {
+      "file": "sit-states.svg",
+      "sha256": "0749a254cebf5519a0037be3fb3da9a02f2816e92ab17af3282eab93c0aa260a",
+      "bytes": 24432,
+      "description": "Two-state three-by-three sitting direction sheet; source arrow directions, preserving existing 43x42 click cells",
+      "source_components": [
+        139,
+        144
+      ]
+    },
+    {
+      "file": "emoji-1-state-1.svg",
+      "sha256": "1ffa76ded54827208657deb20c322005e0aefb6282742c5773e77f0ad9293adf",
+      "bytes": 6647,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        147
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-1-state-2.svg",
+      "sha256": "5b15590c88f14bc50f9d9a76aadbac577a02b9e16592cd37b61e57c595ee6d7f",
+      "bytes": 6072,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        147
+      ],
+      "frame": 2
+    },
+    {
+      "file": "emoji-2-state-1.svg",
+      "sha256": "727ce3deec6980c5691ab2317e252649eba629f1984ebb71e554e5a31019fdb1",
+      "bytes": 8853,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        150
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-2-state-2.svg",
+      "sha256": "4242c5df8b921330c8e7e1e603601ed9e2f14f7869aaa9a34f25736003500f7e",
+      "bytes": 7688,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        150
+      ],
+      "frame": 2
+    },
+    {
+      "file": "emoji-3-state-1.svg",
+      "sha256": "257050690a2a091d105a41972a7161142571e89f9b7d68727fbbabf076eb2f83",
+      "bytes": 6298,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        175
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-3-state-2.svg",
+      "sha256": "b85467ff8fe9a5e043532a2be451e41ef582a5d06a76ad23bdc98b0b05768881",
+      "bytes": 5492,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        175
+      ],
+      "frame": 2
+    },
+    {
+      "file": "emoji-4-state-1.svg",
+      "sha256": "10132338e870bcdff0888ad94bf179f2f6e8b1e0e849b794fd48a25ce0a4f909",
+      "bytes": 7521,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        153
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-4-state-2.svg",
+      "sha256": "649c695ade80f393148ed9fcb9b76313333d2221eb052c7a41cb113ffbc304c8",
+      "bytes": 6893,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        153
+      ],
+      "frame": 2
+    },
+    {
+      "file": "emoji-5-state-1.svg",
+      "sha256": "238714ccb2ed92c3c67c82a93e442a382f96c51141a911856589b1ff437e04e7",
+      "bytes": 8261,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        172
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-5-state-2.svg",
+      "sha256": "7b4bed5c885f0c9c6aa6ec5805e53c394eff2b0a619d4e9bdbd6d74e38612525",
+      "bytes": 7662,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        172
+      ],
+      "frame": 2
+    },
+    {
+      "file": "emoji-6-state-1.svg",
+      "sha256": "658746c38d47eec6d4f4ff725f4688384c9d07ea8f4c51b6e364642218da00fb",
+      "bytes": 7461,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        156
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-6-state-2.svg",
+      "sha256": "826e4238a83ba7aeed97c67d7b4b113766f483ca3a6cf64faf96816af91a5586",
+      "bytes": 6664,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        156
+      ],
+      "frame": 2
+    },
+    {
+      "file": "emoji-7-state-1.svg",
+      "sha256": "6c026d82d74c7adf4427d5ffbddae90fcf2e0695e55251aafff6bf3064153adf",
+      "bytes": 5014,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        165
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-7-state-2.svg",
+      "sha256": "60e1cbd7c63bd2b04b76a3dd2e14a7820492fec1e13bd2060ec6ecd8261f0756",
+      "bytes": 4245,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        165
+      ],
+      "frame": 2
+    },
+    {
+      "file": "emoji-8-state-1.svg",
+      "sha256": "8a5b78f505727c3134cdb4411deeb705f8a3f20ca11d69d036c256c7fcc5ae94",
+      "bytes": 10665,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        169
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-8-state-2.svg",
+      "sha256": "55d80e87c79a47d55a9062c323126705d4b0a180b507a80e45e8ec06d2681266",
+      "bytes": 9490,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        169
+      ],
+      "frame": 2
+    },
+    {
+      "file": "emoji-9-state-1.svg",
+      "sha256": "0eeb794f6664dc7fb3eca5053275298701bd10082d5b75b978596e6ab53044cd",
+      "bytes": 7442,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        159
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-9-state-2.svg",
+      "sha256": "bca61921527edd6819828dc6a49900628aae3da0f301490e9a50ad5b25c4ab81",
+      "bytes": 6278,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        159
+      ],
+      "frame": 2
+    },
+    {
+      "file": "emoji-10-state-1.svg",
+      "sha256": "5d2f4b993ec0856e92e78dac6b57c6272427db4bc59aa701cb3adb9b031d0901",
+      "bytes": 8749,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        162
+      ],
+      "frame": 1
+    },
+    {
+      "file": "emoji-10-state-2.svg",
+      "sha256": "7264b323a93165a527d8de1ed0a4526ff9730d243979a4c8eafb08f7a6916673",
+      "bytes": 8164,
+      "description": "Byte-identical native menu-state SVG exported by JPEXS; independent of avatar animation",
+      "source_components": [
+        162
+      ],
+      "frame": 2
+    }
+  ],
+  "preload": [
+    "/legacy/local-native-action.css",
+    "/legacy/UI/native-action/panel.svg",
+    "/legacy/UI/native-action/greet-states.svg",
+    "/legacy/UI/native-action/dance-states.svg",
+    "/legacy/UI/native-action/sit-states.svg",
+    "/legacy/UI/native-action/emoji-1-state-1.svg",
+    "/legacy/UI/native-action/emoji-1-state-2.svg",
+    "/legacy/UI/native-action/emoji-2-state-1.svg",
+    "/legacy/UI/native-action/emoji-2-state-2.svg",
+    "/legacy/UI/native-action/emoji-3-state-1.svg",
+    "/legacy/UI/native-action/emoji-3-state-2.svg",
+    "/legacy/UI/native-action/emoji-4-state-1.svg",
+    "/legacy/UI/native-action/emoji-4-state-2.svg",
+    "/legacy/UI/native-action/emoji-5-state-1.svg",
+    "/legacy/UI/native-action/emoji-5-state-2.svg",
+    "/legacy/UI/native-action/emoji-6-state-1.svg",
+    "/legacy/UI/native-action/emoji-6-state-2.svg",
+    "/legacy/UI/native-action/emoji-7-state-1.svg",
+    "/legacy/UI/native-action/emoji-7-state-2.svg",
+    "/legacy/UI/native-action/emoji-8-state-1.svg",
+    "/legacy/UI/native-action/emoji-8-state-2.svg",
+    "/legacy/UI/native-action/emoji-9-state-1.svg",
+    "/legacy/UI/native-action/emoji-9-state-2.svg",
+    "/legacy/UI/native-action/emoji-10-state-1.svg",
+    "/legacy/UI/native-action/emoji-10-state-2.svg"
+  ],
+  "validation": "Integrated by the root task and checked in the actual browser: native action panel is 296x281 with all 21 controls retained; emoji1 focus-visible displays original state 2 while its inline animation URL remains UI/emoji/emoji1.svg; clicking it displays the existing avatar expression. Chat and magic UI also displayed correctly in the same acceptance session. SVG parsing, references, source-state hashes and unchanged avatar/online event code passed local checks. The shared hover/focus-visible state was observed through focus-visible; actual pointer hover and every action/expression were not individually exercised in this session.",
+  "browser_evidence": [
+    "evidence/native-ui-action.png",
+    "evidence/native-ui-action-focus.png",
+    "evidence/native-ui-emoji.png",
+    "evidence/native-ui-final.png",
+    "evidence/native-ui-browser-check.json"
+  ]
+}

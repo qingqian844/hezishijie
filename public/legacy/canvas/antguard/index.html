@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta name="color-scheme" content="light only">
+<meta http-equiv="Content-Type" content="text/html" charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'" />
+<title>灭蚁小卫士</title>
+<link rel="stylesheet" href="antguard.css?v=ant2" />
+<script src="/legacy/local-api.js"></script>
+<script src="/legacy/local-audio.js"></script>
+</head>
+<body>
+<!-- 逻辑舞台固定 1024x630（父页面 #game2 的 iframe 就是这个尺寸，fit.js 已经把整块
+     缩放到设备上，所以这里只按 CSS 像素画，背板按 devicePixelRatio 加采样）。 -->
+<div id="wrap">
+  <canvas id="stage" width="1024" height="630"></canvas>
+
+  <!-- 触屏方向/动作钮：按下=按住，滑出不算松手（按 pointerId 记账） -->
+  <div id="pads">
+    <div class="pad p-left"  data-k="left"><span>◀</span></div>
+    <div class="pad p-right" data-k="right"><span>▶</span></div>
+    <div class="pad p-jump"  data-k="jump"><span>跳</span></div>
+    <div class="pad p-fire"  data-k="fire"><span>桥</span></div>
+  </div>
+
+  <!-- 开场卡：照用户给的「灭蚁小勇士」那张说明页排版（黑底 + 白色圆角卡 + 黄色立体标题） -->
+  <div id="intro">
+    <div id="card">
+      <canvas id="cardArt" width="1320" height="940"></canvas>
+      <h1 id="title">灭蚁小卫士</h1>
+      <div id="notes">
+        <p class="star">★注意：</p>
+        <p>小勇士，拿起我们的武器，去消灭白蚁吧！</p>
+        <p>按 <kbd class="k-s">S</kbd> 帮助你创建一个台阶并发攻击！</p>
+        <p class="gap"></p>
+        <p><kbd class="k-up">⬆</kbd> 跳跃，<kbd class="k-lf">⬅</kbd><kbd class="k-rt">➡</kbd> 控制方向</p>
+        <p>注意要躲开敌人的攻击：<canvas id="foes" width="232" height="44"></canvas></p>
+        <p>准备好了吗？开始行动！</p>
+      </div>
+      <p id="prize"></p>
+      <div id="btnRow">
+        <button id="startBtn">开始行动</button>
+        <button id="howBtn">玩法</button>
+      </div>
+      <p id="tip">键盘：← → 移动 · ↑ / 空格 跳跃 · S / X 光桥 · P 暂停</p>
+    </div>
+  </div>
+
+  <div id="howto">
+    <div id="howBox">
+      <h2>玩法说明</h2>
+      <ul id="howList"></ul>
+      <button id="howClose">返回</button>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+<div id="serverStatus" role="status" aria-live="polite">正在连接服务器…</div><button id="pauseBtn" type="button">暂停</button><button id="retryBtn" type="button" hidden>重试保存</button><button id="exitBtn" type="button">退出</button>
+</div>
+<script type="module" src="antguard.js"></script>
+</body>
+</html>

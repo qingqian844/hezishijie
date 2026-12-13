@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "date": "2026-10-06",
+  "scene": "10",
+  "classification": "Pixel restoration from user-supplied packaged map image; not AI reconstruction and not recovered original SWF.",
+  "source": {
+    "path": "source-files/10.jpg",
+    "sha256": "66b15592a6e96be675b6f6b1b89551cefed5034e788d45a8fe3d2853d9e0d5e6",
+    "size": [
+      1024,
+      640
+    ],
+    "workspaceArchive": "work/dream-restoration/intact-user-source-10.jpg"
+  },
+  "damagedRuntimeBackground": {
+    "path": "public/map/10.jpg",
+    "sha256": "954d9c6d739e13793d82d2d632e3c754fcf15d93c28bc0df8a8473df9ca5fb37",
+    "size": [
+      1024,
+      640
+    ],
+    "modified": false
+  },
+  "references": [
+    {
+      "path": "outputs/youku-reference/full/1470-o08.jpg",
+      "sha256": "68f379d2f5493d0c3804af427b3a71cc342d6088d65b8c0e654b4430de79c745"
+    },
+    {
+      "path": "outputs/youku-reference/full/1478-o10.jpg",
+      "sha256": "41652fc9ad180680d633e435d10d54c68cb2b7e3a72a19fc37c46dc0ddf71b0a"
+    }
+  ],
+  "sourceSearch": {
+    "downloads": "The six intact regions exist in the packaged server/assets/map/10.jpg. Original scene1027.xml references background mc_20100927155516_.swf but that binary was not found in the file inventory.",
+    "collectionManifest": {
+      "path": "work/collection-assets-all.json",
+      "sha256": "2f0ed5d54e37a863fb36dbda16c8e6b2231daf5505f7c85de0da518dd0018057",
+      "count": 135,
+      "result": "No matching dream scene or six named objects in cached full public manifest."
+    }
+  },
+  "generator": null,
+  "asset": {
+    "path": "/map/restored/dream-world-native-v1.jpg",
+    "sha256": "66b15592a6e96be675b6f6b1b89551cefed5034e788d45a8fe3d2853d9e0d5e6",
+    "size": [
+      1024,
+      640
+    ],
+    "bytes": 62635,
+    "processing": "Unmodified binary copy. No crop, repaint, color key, sharpening, resampling or JPEG re-encoding.",
+    "byteExactToSource": true
+  },
+  "sixRestoredRegions": [
+    {
+      "id": "baseball",
+      "subject": "baseball and original local starfield",
+      "sourceCropBox": [
+        478,
+        0,
+        668,
+        120
+      ],
+      "position": [
+        478,
+        0
+      ],
+      "size": [
+        190,
+        120
+      ]
+    },
+    {
+      "id": "coin",
+      "subject": "silver coin and original local starfield",
+      "sourceCropBox": [
+        800,
+        256,
+        930,
+        370
+      ],
+      "position": [
+        800,
+        256
+      ],
+      "size": [
+        130,
+        114
+      ]
+    },
+    {
+      "id": "marble",
+      "subject": "green marble and original local starfield",
+      "sourceCropBox": [
+        0,
+        242,
+        114,
+        362
+      ],
+      "position": [
+        0,
+        242
+      ],
+      "size": [
+        114,
+        120
+      ]
+    },
+    {
+      "id": "sharp",
+      "subject": "metal pencil sharpener and original local starfield",
+      "sourceCropBox": [
+        0,
+        66,
+        114,
+        246
+      ],
+      "position": [
+        0,
+        66
+      ],
+      "size": [
+        114,
+        180
+      ]
+    },
+    {
+      "id": "cluster1",
+      "subject": "upper-right original starfield",
+      "sourceCropBox": [
+        874,
+        0,
+        1024,
+        154
+      ],
+      "position": [
+        874,
+        0
+      ],
+      "size": [
+        150,
+        154
+      ]
+    },
+    {
+      "id": "cluster2",
+      "subject": "lower-left original starfield",
+      "sourceCropBox": [
+        114,
+        270,
+        334,
+        386
+      ],
+      "position": [
+        114,
+        270
+      ],
+      "size": [
+        220,
+        116
+      ]
+    }
+  ],
+  "differenceAudit": {
+    "differenceMetric": "Per pixel maximum absolute RGB channel difference, 8-bit decoded JPEG values.",
+    "meanMaxChannelDifference": 3.6946868896484375,
+    "outsideSixMeanMaxChannelDifference": 0.45906615163922176,
+    "outsideSixMaxDifference": 13,
+    "outsideThresholdCounts": {
+      "10": 2,
+      "20": 0,
+      "25": 0,
+      "40": 0,
+      "60": 0
+    },
+    "outsidePixelCount": 535376,
+    "conclusion": "All differences above 20/255 are confined to the six repair rectangles. Elsewhere maximum difference is13/255 and average0.459/255, consistent with JPEG re-encoding noise."
+  },
+  "rendering": "Root integration uses this whole static image via assetFor(scene10) and preloading. No extra repair layers, dreamWrap drift or spherical-spin routines are required.",
+  "boundaries": [
+    "The source image is clean of HUD, recorded account names, player avatars, NPC name labels and modern AI labels. It retains the lower-right original Hezi artwork watermark, also present in the damaged runtime image.",
+    "Four visible object types correspond to the video: baseball near top under HUD, pencil sharpener at upper left, green marble on left and silver coin on right. The two cluster rectangles restore starfields, not two additional invented objects.",
+    "Moon, black-hole and general composition match the packaged/current background outside these six rectangles; source packaging does not prove pixel-exact2013 video geometry, moon orientation or animation.",
+    "Modern core.js drift and spherical-spin routines are 2026 example-site work, not evidence of recovered 2013 animation.",
+    "Original background SWF remains missing; this is restoration of user-supplied packaged JPEG pixels. Native in the versioned filename describes source-pixel reuse, not SWF extraction."
+  ]
+}

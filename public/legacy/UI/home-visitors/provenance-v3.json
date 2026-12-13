@@ -1,0 +1,284 @@
+{
+  "source": "Episode 2 id_XMTMwNjQ0NjM4OA== saved frame0044, 00:44.533",
+  "sourceSha256": "661978b6d19b088d2bd526e58bcb15b2da2911287450865e9d5e8876f97730db",
+  "recoveredFromSwf": false,
+  "method": "Built-in imagegen edit of board-v2 (candidate-a), followed by a star-only refinement of candidate-a (candidate-c). Candidate-b was independently rejected for divider/flower regressions.",
+  "runtimePath": "public/legacy/UI/home-visitors/board-v3.png",
+  "sha256": "7bff2d8ba83614f76e38d9266c4ab9267063f07c711cc646f424c34f398887f3",
+  "bytes": 1886447,
+  "size": [
+    1618,
+    972
+  ],
+  "alphaBBox": [
+    14,
+    0,
+    1618,
+    957
+  ],
+  "sourceBytesAndAlphaPreserved": true,
+  "preservationScope": "Final generated candidate-c bytes and alpha are preserved; board-v2 had a different alpha margin and remains separately unchanged.",
+  "display": {
+    "panel": [
+      21,
+      18,
+      986,
+      592
+    ],
+    "image": [
+      -8.605985037406484,
+      0,
+      994.6059850374064,
+      601.2789968652037
+    ],
+    "method": "CSS clips only transparent left/bottom edges. PNG is copied byte-for-byte, without resampling, painting, alpha modification or cropping."
+  },
+  "flowers": [
+    {
+      "bbox": [
+        293,
+        67,
+        412,
+        187
+      ],
+      "centre": [
+        352.5,
+        127.0
+      ],
+      "stageCentre": [
+        229.08,
+        96.562
+      ]
+    },
+    {
+      "bbox": [
+        507,
+        69,
+        626,
+        187
+      ],
+      "centre": [
+        566.5,
+        128.0
+      ],
+      "stageCentre": [
+        360.629,
+        97.181
+      ]
+    },
+    {
+      "bbox": [
+        727,
+        69,
+        845,
+        188
+      ],
+      "centre": [
+        786.0,
+        128.5
+      ],
+      "stageCentre": [
+        495.559,
+        97.49
+      ]
+    },
+    {
+      "bbox": [
+        948,
+        69,
+        1067,
+        187
+      ],
+      "centre": [
+        1007.5,
+        128.0
+      ],
+      "stageCentre": [
+        631.718,
+        97.181
+      ]
+    },
+    {
+      "bbox": [
+        1158,
+        71,
+        1277,
+        189
+      ],
+      "centre": [
+        1217.5,
+        130.0
+      ],
+      "stageCentre": [
+        760.807,
+        98.418
+      ]
+    }
+  ],
+  "stars": [
+    {
+      "bbox": [
+        115,
+        313,
+        151,
+        348
+      ],
+      "centre": [
+        133.0,
+        330.5
+      ],
+      "stageCentre": [
+        94.151,
+        222.447
+      ]
+    },
+    {
+      "bbox": [
+        116,
+        386,
+        151,
+        420
+      ],
+      "centre": [
+        133.5,
+        403.0
+      ],
+      "stageCentre": [
+        94.458,
+        267.296
+      ]
+    },
+    {
+      "bbox": [
+        116,
+        458,
+        151,
+        492
+      ],
+      "centre": [
+        133.5,
+        475.0
+      ],
+      "stageCentre": [
+        94.458,
+        311.835
+      ]
+    },
+    {
+      "bbox": [
+        116,
+        529,
+        151,
+        563
+      ],
+      "centre": [
+        133.5,
+        546.0
+      ],
+      "stageCentre": [
+        94.458,
+        355.755
+      ]
+    },
+    {
+      "bbox": [
+        116,
+        602,
+        151,
+        636
+      ],
+      "centre": [
+        133.5,
+        619.0
+      ],
+      "stageCentre": [
+        94.458,
+        400.913
+      ]
+    },
+    {
+      "bbox": [
+        116,
+        675,
+        151,
+        709
+      ],
+      "centre": [
+        133.5,
+        692.0
+      ],
+      "stageCentre": [
+        94.458,
+        446.071
+      ]
+    },
+    {
+      "bbox": [
+        116,
+        746,
+        151,
+        780
+      ],
+      "centre": [
+        133.5,
+        763.0
+      ],
+      "stageCentre": [
+        94.458,
+        489.992
+      ]
+    }
+  ],
+  "colourThresholdPaperBounds": [
+    [
+      69.562,
+      157.185,
+      401.507,
+      569.172
+    ],
+    [
+      421.793,
+      157.804,
+      949.832,
+      568.554
+    ]
+  ],
+  "paperBoundsAreExactEdges": false,
+  "cssDecoration": {
+    "kind": "Source-observed faint rounded dotted outline around seven activity rows",
+    "stageBBox": [
+      76,
+      198,
+      395,
+      566
+    ],
+    "sourceStageBBox": [
+      75.9,
+      197.8,
+      400.7,
+      566.1
+    ],
+    "method": "Code-native dotted border, narrowed locally to stay inside the candidate left paper; not baked into the PNG or recovered Flash geometry."
+  },
+  "data": "Existing authenticated visitor/name/skin/hat/time DOM, own-house pure GET, independent 5/7 pagination and no message-write UI retained.",
+  "promptFiles": [
+    "art-source/episode2-home-book-v3/imagegen-edit-prompt.txt",
+    "art-source/episode2-home-book-v3/imagegen-refinement-prompt.txt",
+    "art-source/episode2-home-book-v3/imagegen-stars-prompt.txt"
+  ],
+  "previousVersionsPreserved": [
+    "public/legacy/UI/home-visitors/board-v1.png",
+    "public/legacy/UI/home-visitors/board-v2.png"
+  ],
+  "remaining": [
+    "Candidate left divider overcorrects about6 to8stage px left of reference.",
+    "Flower centres remain up to about21stage px from the reference; original exact character/hat registration unknown.",
+    "Star x remains about7to8stage px too far right and later rows still about7to9stage px low.",
+    "Handwritten text, tabs and close badge retain reconstruction differences.",
+    "Original guestbook module binding, read/write/delete contract and original hitArea remain unknown.",
+    "No current browser/page-render or target Linux acceptance."
+  ],
+  "strictOriginalGeometryAccepted": false,
+  "browserVisualAcceptance": false,
+  "targetLinuxDeployed": false
+}

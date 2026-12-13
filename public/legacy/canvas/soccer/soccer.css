@@ -1,0 +1,247 @@
+/* 多人足球 —— 画面本体是 canvas，这里只摆 HUD 和面板 */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #3D6C8B; }
+body { font: 14px/1.5 "Microsoft YaHei", "PingFang SC", sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+
+#stage {
+  position: absolute; left: 0; top: 0;
+  width: 1024px; height: 630px;
+  transform-origin: 0 0;
+  background: #3D6C8B;
+  touch-action: none;
+}
+#view { position: absolute; left: 0; top: 0; width: 1024px; height: 630px; }
+
+/* ---- 记分：写在背景那块石头上，读秒写在左上角小黑板 ---- */
+#rockScore {
+  position: absolute; left: 496px; top: 189px; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 7px;
+  font-size: 34px; font-weight: 800; line-height: 1;
+  color: #D93A2B; text-shadow: 0 2px 0 rgba(0, 0, 0, .32), 0 0 10px rgba(255, 120, 90, .35);
+  pointer-events: none;
+}
+#rockScore b { min-width: 20px; text-align: center; }
+#rockScore i { font-style: normal; font-size: 24px; opacity: .85; }
+#clock {
+  position: absolute; left: 61px; top: 22px; transform: translate(-50%, -50%);
+  font: 700 17px/1 Georgia, "Times New Roman", serif; letter-spacing: 1px;
+  color: #EE4B3B; text-shadow: 0 0 7px rgba(255, 90, 60, .55);
+  pointer-events: none;
+}
+
+/* ---- 名单 ---- */
+.roster {
+  position: absolute; top: 10px; width: 150px; max-height: 190px; overflow: hidden;
+  font-size: 12px; line-height: 1.35;
+}
+.roster.left { left: 10px; top: 46px; text-align: left; }   /* 让开左上角那块小黑板 */
+.roster.right { right: 84px; text-align: right; }   /* 右上角留给大世界的关闭按钮 */
+.roster em { font-style: normal; opacity: .75; }
+.roster div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roster .ai { opacity: .8; }
+.roster .me { color: #CFF08A; font-weight: 700; }
+.roster .dot { display: inline-block; width: 8px; height: 8px; border-radius: 3px; margin: 0 4px; vertical-align: 1px; }
+.roster.left .dot { background: #4FA3E3; }
+.roster.right .dot { background: #F0709C; }
+
+/* ---- 中央横幅 ---- */
+#banner {
+  position: absolute; left: 0; right: 0; top: 210px;
+  text-align: center; font-size: 74px; font-weight: 800;
+  color: #FFF6D2; text-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 0 26px rgba(255, 220, 120, .8);
+  pointer-events: none; opacity: 0; transition: opacity .15s;
+}
+#banner.on { opacity: 1; }
+#banner small { display: block; font-size: 22px; font-weight: 700; letter-spacing: 2px; margin-top: 6px; }
+
+/* ================= 开始界面（2 期）=================
+   底图 = 原版那张开始图整张放大：六个空座位、页签条、小黑板、准备、邀请好友本来就画在图里。
+   下面的 DOM 只做三件事 —— 有人坐的那张卡盖掉空位、电视屏幕里画动画、写字板贴房间列表；
+   其余位置全是透明热区。所有坐标由 delete/sc_lobby_geom.py 从参考图量出（原生 910×560 × 1.125 = 舞台 1024×630）。 */
+#lob { position: absolute; left: 0; top: 0; width: 1024px; height: 630px; display: none; }
+#lob.on { display: block; }
+#lobBg { position: absolute; left: 0; top: 0; width: 1024px; height: 630px; }
+
+/* 赛前藏掉在踢时那套 HUD：石头记分牌和两侧名单是湿地背景图上的东西，开始图里没有 */
+#stage.lobby #rockScore, #stage.lobby .roster { opacity: 0; }
+
+/* ---- 电视：屏幕内框 (338,80)-(575,218)，往里缩 4px 让出那圈黑内衬，四角跟着修圆 ---- */
+#tv { position: absolute; left: 384px; top: 94px; width: 258px; height: 147px; border-radius: 12px; }
+
+/* ---- 页签条：站台（房号）/ 场地（人数），底图已有灰板和字，只往字前贴红数字 ---- */
+.tab { position: absolute; top: 54px; height: 30px; cursor: pointer; }
+#tabLobby { left: 378px; width: 72px; }
+#tabField { left: 452px; width: 61px; }
+.tab b {
+  position: absolute; top: 6px; right: 33px;
+  font-size: 15px; font-weight: 800; color: #D8402F;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
+}
+#tabField b { right: 36px; }
+.tab.on b { color: #B22A1C; }
+
+/* ---- 座位：卡 109×78 + 队伍色条 109×18 ---- */
+#seats { position: absolute; left: 0; top: 0; width: 1024px; height: 630px; }
+.seat { position: absolute; width: 109px; height: 96px; cursor: pointer; }
+.seat .card { position: absolute; left: 0; top: 0; width: 109px; height: 78px; }
+.seat .bar { position: absolute; left: 0; top: 78px; width: 109px; height: 18px; }
+.seat .nm {
+  position: absolute; left: 4px; top: 79px; width: 101px;
+  text-align: center; font-size: 11px; font-weight: 700; line-height: 17px;
+  color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.seat .ava {
+  position: absolute; left: 24px; top: 12px; width: 62px; height: 66px;
+  background-repeat: no-repeat; background-size: 500% 400%;
+}
+.seat.A .ava { background-image: url(assets/player-blue.png); }
+.seat.B .ava { background-image: url(assets/player-red.png); }
+.seat .mvp {
+  position: absolute; left: 46px; top: -34px; width: 70px; height: 43px;
+  background: url(assets/lobby/mvp.png) center / contain no-repeat;
+}
+.seat.me .card { filter: drop-shadow(0 0 6px rgba(124, 255, 90, .95)); }
+.seat.ai .ava { filter: saturate(.8) brightness(.96); }
+.seat.rdy::after {
+  content: '✓'; position: absolute; left: 4px; top: 4px;
+  width: 20px; height: 20px; line-height: 20px; text-align: center;
+  font-size: 14px; font-weight: 800; color: #fff;
+  background: #6FBF4A; border-radius: 50%; box-shadow: 0 2px 0 rgba(0, 0, 0, .22);
+}
+/* 房主才看得见：别人座位右上角的红叉 = 请这位出去（和左边那个绿勾同一套小圆章） */
+.seat .kick {
+  position: absolute; right: 2px; top: 4px;
+  width: 20px; height: 20px; line-height: 19px; text-align: center;
+  font-size: 15px; font-weight: 800; color: #fff;
+  background: #D8402F; border-radius: 50%; box-shadow: 0 2px 0 rgba(0, 0, 0, .22);
+}
+.seat .kick:active { transform: scale(.9); }
+
+/* ---- 中央两个钮（图里带字，DOM 只管点上去和「已准备」那一态）---- */
+#readyBtn {
+  position: absolute; left: 477px; top: 327px; width: 96px; height: 97px;
+  border: 0; padding: 0; cursor: pointer; background: transparent;
+}
+/* 那颗「准备」本来就画在底图里，DOM 这颗钮只是热区：贴图会在草坪上留一方块边，
+   所以按下去用半透明白闪一下、准备好了用一圈绿光，都不贴方图。 */
+#readyBtn i { display: block; width: 100%; height: 100%; border-radius: 50%; }
+#readyBtn:active i { background: rgba(255, 255, 255, .22); }
+#readyBtn.on i { box-shadow: 0 0 15px 6px rgba(124, 255, 90, .5); }
+#readyBtn em {
+  /* 写在按钮上方：下面那 42px 是「邀请好友」，压上去两行字都糊了 */
+  position: absolute; left: -20px; right: -20px; top: -26px; display: none;
+  text-align: center; font: 700 13px/1.2 "Microsoft YaHei", sans-serif; font-style: normal;
+  color: #DFFF9A; text-shadow: 0 2px 3px rgba(0, 0, 0, .6);
+}
+#readyBtn.on em { display: block; }
+#inviteBtn {
+  position: absolute; left: 462px; top: 428px; width: 122px; height: 42px;
+  border: 0; padding: 0; cursor: pointer; background: transparent;
+}
+/* 那颗橙色胶囊也画在底图里：DOM 只当热区，按下去闪一下白当回应 */
+#inviteBtn:active { background: rgba(255, 255, 255, .25); border-radius: 21px; }
+
+/* ---- 写字板：木夹板整张是贴图，行和钮是 DOM ---- */
+#board {
+  position: absolute; left: 726px; top: 68px; width: 180px; height: 214px;
+  background: url(assets/lobby/clipboard.png) center / contain no-repeat;
+  display: none;
+}
+#board.on { display: block; }
+#boardRows { position: absolute; left: 17px; top: 43px; width: 148px; height: 104px; overflow: hidden; }
+.brow {
+  position: absolute; left: 0; width: 148px; height: 14px; line-height: 14px;
+  display: flex; align-items: center; font-size: 11px; color: #4E614A;
+  cursor: pointer; border-radius: 4px;
+}
+.brow:active { background: rgba(255, 255, 255, .55); }
+.brow .nm { flex: 1 1 auto; padding-left: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.brow .pj {
+  flex: 0 0 auto; width: 27px; height: 14px; margin-right: 3px; cursor: pointer;
+  background: url(assets/lobby/pill-invite.png) center / contain no-repeat;
+}
+.brow.here .nm { color: #B22A1C; font-weight: 800; }
+.brow.here .pj { filter: grayscale(1) brightness(1.15); }
+.brow.no .pj { display: none; }   /* 「场地」那页是名单，名单后面不挂邀请胶囊 */
+
+/* ---- 写字板底下那一格（3 期）：输房号进去 + 房主锁门 ----
+   纸面是绿条纹，所以这三个小件全用「白纸条 + 绿墨水描边」，跟那排胶囊同一套画风。
+   右边 136px 起是那颗圆形「刷新」，这一条只铺到 133px，两者不叠。 */
+#boardFoot { position: absolute; left: 17px; top: 150px; width: 116px; height: 26px; display: flex; gap: 3px; }
+#boardFoot input, #boardFoot button {
+  height: 26px; padding: 0;
+  border: 2px solid #6FA85C; border-radius: 9px;
+  background: rgba(255, 255, 255, .78);
+  color: #2F6B28; font: 700 11px/1 "Microsoft YaHei", sans-serif;
+}
+#roomIn {
+  flex: 0 0 40px; width: 40px; text-align: center; letter-spacing: 1px;
+  font-family: Georgia, "Times New Roman", serif; font-size: 13px;
+  touch-action: auto; -webkit-user-select: text; user-select: text;
+}
+#roomIn::placeholder { font: 400 10px/1 "Microsoft YaHei", sans-serif; letter-spacing: 0; color: #8FA986; }
+#boardFoot button { flex: 0 0 36px; cursor: pointer; }
+#boardFoot button:active { background: #DCEBD2; }
+#lockBtn { display: none; }
+#board.owner #lockBtn { display: block; }
+#board.locked #lockBtn { color: #B22A1C; border-color: #C98A78; }
+#refreshBtn { position: absolute; left: 136px; top: 157px; width: 43px; height: 43px; border: 0; background: transparent; cursor: pointer; }
+#closeBoard { position: absolute; left: 154px; top: 0; width: 28px; height: 28px; border: 0; background: transparent; cursor: pointer; }
+#refreshBtn:active, #closeBoard:active { transform: scale(.92); }
+
+/* ---- 赛前那句提示 ---- */
+#lobHint {
+  position: absolute; left: 0; right: 0; top: 574px;
+  text-align: center; font-size: 14px; letter-spacing: .5px;
+  color: rgba(255, 255, 255, .95); text-shadow: 0 2px 4px rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+#lobHint b { color: #FFE9A0; }
+
+/* ---- 操作提示 ---- */
+#hint {
+  position: absolute; left: 0; right: 0; bottom: 12px;
+  text-align: center; font-size: 14px; letter-spacing: .5px;
+  color: rgba(255, 255, 255, .82); text-shadow: 0 2px 4px rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+#hint b { color: #FFE9A0; }
+
+/* ---- 终场 ---- */
+#result { position: absolute; left: 0; top: 0; width: 1024px; height: 630px; display: none; }
+#result.on { display: block; }
+#resultCard {
+  position: absolute; left: 50%; top: 132px; transform: translateX(-50%);
+  width: 420px; padding: 16px 20px 18px;
+  background: rgba(20, 38, 16, .94);
+  border: 3px solid rgba(255, 255, 255, .3);
+  border-radius: 20px;
+  box-shadow: 0 10px 0 rgba(0, 0, 0, .28);
+}
+#resultHead { text-align: center; font-size: 28px; font-weight: 800; color: #FFF3C4; letter-spacing: 3px; }
+#resultRows { margin: 12px 0 4px; font-size: 15px; }
+#resultRows div {
+  display: flex; justify-content: space-between; gap: 10px;
+  padding: 6px 10px; margin: 4px 0;
+  background: rgba(255, 255, 255, .08); border-radius: 10px;
+}
+#resultRows .gain { color: #CFF08A; font-weight: 700; }
+#resultRows .goals { opacity: .85; }
+#resultTip { text-align: center; font-size: 13px; opacity: .8; margin-top: 6px; }
+
+/* ---- 提示条 ---- */
+#toast {
+  position: absolute; left: 50%; top: 76px; transform: translateX(-50%);
+  max-width: 520px; padding: 8px 18px;
+  background: rgba(0, 0, 0, .72); border-radius: 20px;
+  font-size: 15px; text-align: center;
+  opacity: 0; transition: opacity .2s; pointer-events: none;
+}
+#toast.on { opacity: 1; }
+
+.local-mode{position:fixed;bottom:6px;left:8px;font-size:11px;color:#fff8;pointer-events:none}#localReturn{position:fixed;z-index:30;left:50%;bottom:45px;transform:translateX(-50%);padding:10px 25px;border:3px solid #739944;border-radius:20px;background:#fff6bf;color:#57492e;font:bold 16px Microsoft YaHei;cursor:pointer}#localExit{position:fixed;top:10px;right:12px;width:32px;height:32px;border:3px solid #efdd9d;border-radius:50%;background:#ad6638;color:#fff;font-size:23px;cursor:pointer}
+
+/* A separate practice entry belongs to the lobby and hides with it during a match. */
+#penaltyPractice{position:absolute;top:16px;right:62px;z-index:5;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 20px;border:2px solid #6e8c43;border-radius:16px;background:#fff4ba;color:#365622;font:700 16px/1.2 "Microsoft YaHei",sans-serif;text-decoration:none;box-shadow:0 3px 0 #3e5e31}
+#penaltyPractice:hover{background:#fffbd9}#penaltyPractice:focus-visible{outline:3px solid #fff;outline-offset:3px}

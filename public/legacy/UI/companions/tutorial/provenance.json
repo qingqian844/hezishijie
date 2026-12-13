@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "scope": "Video-reference-led reconstruction. These are generated clean presentation parts, not recovered SWF exports. No account state, tutorial numerical samples, text, HUD or video overlays are embedded.",
+  "validation": "Generated images viewed against references; alpha and hashes checked. Runtime browser validation remains parent-owned.",
+  "assets": [
+    {
+      "id": "elder",
+      "path": "/legacy/UI/companions/tutorial/kunta-elder-v1.png",
+      "raw": "outputs/box-world/public/legacy/UI/companions/tutorial/raw/kunta-elder-v1.png",
+      "rawSha256": "a160c348b57c7638191fc3c1259e760685c5fa66c8bb6a01fb79a0f324005863",
+      "sha256": "b16363056abaae135fe803b1144f8872ac6ce963ef11c0131f660e962b39bf61",
+      "width": 600,
+      "height": 600,
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "prompt": "Use case: stylized-concept. Asset type: transparent cutout game tutorial portrait. Reference image 1 is a low-resolution video screenshot, style and exact character reference only. Reconstruct just the ORIGINAL Kunta spirit elder seen at the left of the cream dialogue box, full cutout, no dialogue frame, no scene, no other characters. Cute 2010 Chinese Flash game hand-painted vector cartoon shading, dark brown rounded outlines. Character is a rectangular brown wooden box-headed elder with white eyebrows, tiny oval glasses across face, large flowing white beard and moustache, small orange carrot with green leaves at top, dark green robe and sleeves, tan hands holding an orange-brown spiral-headed wooden staff at right. A very large dark green book strapped upright behind his left shoulder with yellow and red spine edges, like the reference. Keep the ORIGINAL squared box head, not a human wizard. Friendly expressive half-open eyes, three-quarter front view facing right. Entire book, carrot, staff, hands and beard visible. No extra limbs. Center subject closely in a portrait canvas with small transparent margin. Genuine transparent background. Absolutely no text, labels, letters, logo, watermark or UI. Do not copy video/player overlays.",
+      "reference": "outputs/youku-reference/full/0417-d2.jpg",
+      "method": "builtin image_gen; Sharp mechanical resize only"
+    },
+    {
+      "id": "shell",
+      "path": "/legacy/UI/companions/tutorial/guide-shell-v1.png",
+      "raw": "outputs/box-world/public/legacy/UI/companions/tutorial/raw/guide-shell-v1.png",
+      "rawSha256": "d073f03de6e76208155a75017bbb7c5bb72ac8f6e59c7856d70f1065295b20a4",
+      "sha256": "20e3708d70e4e7294b7b338a5d6ad96438ecea406c688d9710153ea74b711a09",
+      "width": 850,
+      "height": 470,
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "prompt": "Use case: ui-mockup. Asset type: transparent clean background shell for a Flash game spirit guide, target display 850 by 470. Reference screenshot is visual reference only: reproduce the large horizontal orange wooden board with thin dark brown outer edge, warm pale cream inner highlight, hand painted horizontal wavy woodgrain, cream spiral cloud ornament curling at bottom left, bottom right and upper right. Keep a clean rectangular middle, matching the reference's simple bright orange timber, not realistic photographed wood. Generate JUST this empty background board, approximately 1.8:1 aspect ratio, tight framing with small transparent margin outside cloud corners. REMOVE ALL text, title, cards, empty folded cards, character head, buttons and close icon. The runtime will add eight cards and text separately. No extra slots or dividers baked into board. 2010 Chinese Flash game cartoon illustration, clean crisp dark outline and simple smooth shading. Genuine transparent outside board. Absolutely no letters, watermark, scene or HUD; do not copy video/player overlays.",
+      "reference": "outputs/youku-reference/full/0453-e24.jpg",
+      "method": "builtin image_gen; Sharp mechanical resize only"
+    },
+    {
+      "id": "hatch",
+      "path": "/legacy/UI/companions/tutorial/guide-hatch-v1.png",
+      "raw": "outputs/box-world/public/legacy/UI/companions/tutorial/raw/guide-hatch-v1.png",
+      "rawSha256": "ed3e817bb0c39eabc7e3d11e51d865a0069e2f1fbfc744dc57c66255b9c7654e",
+      "sha256": "cf5f23ac667ada8e99d87dcbb3e698dbbd7e2fbe1e345c8fe46791568083f5d1",
+      "width": 256,
+      "height": 256,
+      "alpha": null,
+      "prompt": "Use case: stylized-concept. Asset type: square tutorial card illustration with no text. Reference screenshot first guide card is exact style/composition reference only. Reconstruct that card art alone: a cute small ivory-white round-headed spirit with two large black oval eyes, tiny green body, emerging from a small tan wooden straw incubation basket, with a few broken eggshell fragments near head. Bright yellow and orange alternating sunburst rays behind it filling square. ORIGINAL simple 2010 Chinese Flash game painted cartoon thick soft dark outlines, warm smooth gradients, ivory face not a sinister skull. Center complete basket at bottom and head upper middle. Tight square crop, no card border, no title, no typography, no words, no watermark, no game scene or player UI.",
+      "reference": "outputs/youku-reference/full/0453-e24.jpg",
+      "method": "builtin image_gen; Sharp mechanical resize only"
+    },
+    {
+      "id": "bag",
+      "path": "/legacy/UI/companions/tutorial/guide-bag-v1.png",
+      "raw": "outputs/box-world/public/legacy/UI/companions/tutorial/raw/guide-bag-v1.png",
+      "rawSha256": "008d78a539c75e7303e8c3f756de6b77091e54c4372d4f44171c5a8f75d068de",
+      "sha256": "d064cc1031c4c54ea9552a5e70380e03997e4de3af87b368d42e207de86ec7c8",
+      "width": 256,
+      "height": 256,
+      "alpha": null,
+      "prompt": "Use case: stylized-concept. Asset type: square tutorial card illustration with no text. Reference screenshot second guide card is exact style/composition reference only. Reconstruct that card art alone: one cute ivory-white round-headed little spirit with two large black oval eyes and small mint green body, together with its small round colorful yellow-orange blue-purple companion tucked at lower right, against bright blue and pale blue alternating sunburst rays filling square. 2010 Chinese Flash game painted cartoon, soft dark outlines, smooth simple gradients, cute not horror. Preserve reference compact arrangement of the large white head at upper left and colorful companion at lower right. No modern backpack object; these are the original card's creatures. Tight square crop, no card border, no title, no typography, no words, no watermark, no scene or player UI.",
+      "reference": "outputs/youku-reference/full/0453-e24.jpg",
+      "method": "builtin image_gen; Sharp mechanical resize only"
+    },
+    {
+      "id": "battle",
+      "path": "/legacy/UI/companions/tutorial/guide-battle-v1.png",
+      "raw": "outputs/box-world/public/legacy/UI/companions/tutorial/raw/guide-battle-v1.png",
+      "rawSha256": "482ddf02f7275ef86dea93fa04ae7ea69480b423b515029ad1adb4cc2e824b8e",
+      "sha256": "e76a1cad8a2734a5147c277a4431070366864819762c2a48cee95db001e217a6",
+      "width": 256,
+      "height": 256,
+      "alpha": null,
+      "prompt": "Use case: stylized-concept. Asset type: square tutorial card illustration with no text. Reference screenshot third guide card is exact style/composition reference only. Reconstruct that card art alone: two cute ivory-white round-headed small mint green-bodied spirits with two large black oval eyes, at left and right facing toward each other, throwing orange-red spark effects between them. Background bright red and orange sunburst with small golden sparkle dots, filling square. Cute original 2010 Chinese Flash game painted vector cartoon, soft dark outlines and simple smooth gradients, ivory heads not scary skulls. Center both whole creatures in square with energetic fighting pose. No weapons, no blood. Tight square crop, no card border, no title, no typography, no words, no watermark, no scene or player UI.",
+      "reference": "outputs/youku-reference/full/0453-e24.jpg",
+      "method": "builtin image_gen; Sharp mechanical resize only"
+    },
+    {
+      "id": "basket",
+      "path": "/legacy/UI/companions/tutorial/incubator-basket-v1.png",
+      "raw": "outputs/box-world/public/legacy/UI/companions/tutorial/raw/incubator-basket-v1.png",
+      "rawSha256": "0c71f8a4ce638b25035cfb19e2a47b3022142a4f59b5b80a30309e3ae2309269",
+      "sha256": "7def22fb9b01e10e7e5963d8fdeb1cb375c70dad1840cdf4185828ae817e2c5d",
+      "width": 320,
+      "height": 198,
+      "alpha": {
+        "min": 0,
+        "max": 255
+      },
+      "prompt": "Use case: stylized-concept. Asset type: transparent isolated object sprite for a 2010 Chinese Flash game tutorial. Reference screenshot is exact object/style reference only. Reconstruct ONLY the tan-orange wooden incubation basket shown highlighted in the middle-right of screenshot, no scene or tutorial outline: squat rectangular wooden straw basket/chest, open top with small pale straw threads poking upward, sloping outward rim made of rounded bamboo wood strips, simple orange bands, warm yellow front panel with small pale cream egg symbol, darker brown thin side face visible on right, short flat bottom. Perspective matches reference straight three-quarter front, object width roughly 1.6 times height. Bright clean cartoon Flash illustration with soft dark brown outlines and simple shaded woodgrain. The basket is empty, no egg or creature inside, no glowing aura. Genuine transparent background, tight framing small margin, whole object visible. No text, letters, numbers, HUD, watermark, video/player overlays or other objects.",
+      "reference": "outputs/youku-reference/full/0457-e25.jpg",
+      "method": "builtin image_gen; Sharp mechanical resize only"
+    }
+  ],
+  "publicOriginalSearch": {
+    "site": "https://collection.hezireborn.org/",
+    "catalog": "work/collection-assets-all.json",
+    "queries": [
+      "精灵",
+      "guid_sprite",
+      "hatch",
+      "长老",
+      "教学",
+      "攻略",
+      "gui",
+      "云"
+    ],
+    "result": "No matching spirit tutorial module, elder, cloud guide shell or card assets. 孵化 query returned bee incubator id126 only, a different feature; no asset copied from that item."
+  },
+  "runtimeContract": {
+    "entry": "BoxCompanions.openGuide()",
+    "mode": "tutorial",
+    "isolation": "Presentation examples only; no POST, profile edits, claim, XP grant, wallet charge or server tutorial acknowledgement.",
+    "hatch": "Server time completes the visual countdown; original hatch action runs only on takeback. Instant action creates the true instance once, then an acknowledgement returns to warehouse UI without another request."
+  }
+}

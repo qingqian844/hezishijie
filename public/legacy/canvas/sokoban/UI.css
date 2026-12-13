@@ -1,0 +1,260 @@
+*{
+    margin:0px;
+    padding:0px;
+    user-select:none;
+}
+body{
+    width: 1024px;
+    height: 630px;
+    overflow: hidden;
+}
+.game{
+    position: absolute;
+    width:1024px;
+    height: 630px;
+    background-image: linear-gradient(-45deg,#7DCEC7 25%,#B5E3DE 0,#B5E3DE 50%,#7DCEC7 0,#7DCEC7 75%,#B5E3DE 0); 
+    background-size: 120px 120px;
+}
+#canvas{
+    visibility: hidden;
+    border-radius: 50px;
+    border: 7px solid gray;
+    position: absolute;
+    left: 174px;
+    top: 94px;
+    background:url('./images/block.png');
+    padding: 0 40px;
+}
+input[type='button']{
+    font-weight: bold;
+    color: rgb(134, 122, 104);
+    font-size: 16px;
+    border:none;
+    background-color: rgba(250, 244, 222, 1);
+    padding: 14px;
+    width: 120px;
+    margin-bottom: 10px;
+    font-family: '幼圆';
+}
+input:disabled{
+    opacity: .5;
+}
+#levelText {
+    position: absolute;
+    top: 196px;
+    left: 19px;
+    font-family: '幼圆';
+    font-weight: bold;
+    font-size:40px;
+    font-weight: 900;/*设置描边宽度及颜色*/
+    -webkit-text-stroke:6px rgb(66, 179, 170);
+}
+    /*通过属性选择器结合伪元素before 实现文字外描边效果*/
+[data-content]::before {
+    /*attr()是用来获取被选中元素的某属性值,并且在样式文件中使用*/
+    content: attr(data-content);
+    position: absolute;
+    -webkit-text-stroke: 0;
+    /*文本颜色*/
+    color: #fff;
+}
+#chooseLevelPanel{
+    display: flex;
+    flex-flow: column wrap;
+    position: absolute;
+    left: 25px;
+    bottom: 15px;
+    width: 145px;
+    height: 354px;
+    z-index: 90;
+}
+@font-face {
+    font-family: 'round2';
+    src: url('../../assets/font/round2.otf');
+}
+.levelBtn{
+    float: left;
+    width: 60px;
+    height: 54px;
+    margin-bottom: 5px;
+    position: relative;
+}
+.levelBtnBG{
+    background-image: url(./images/levelBtn.png);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    width: 60px;
+    height: 54px;
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+.levelBtnText{
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 60px;
+    height: 54px;
+    line-height: 67px;
+    text-align: center;
+    /* border: 1px solid red; */
+    font-family: 'round2';
+    color: #834705;
+    font-size: 30px;
+    text-indent: -17px;
+}
+.levelBtn:nth-child(3n+2)>.levelBtnBG,.levelBtn:nth-child(3n)>.levelBtnBG{
+    -webkit-mask-image: url(./images/levelBtn.png);
+    -webkit-mask-size: 55px;
+    -webkit-mask-repeat: no-repeat; 
+}
+.levelBtn:nth-child(3n+2)>.levelBtnBG{
+    background: rgba(255,255,125,1);
+}
+.levelBtn:nth-child(3n)>.levelBtnBG{
+    background: rgba(43, 138, 119, 1);
+}
+#controlPanel{
+    position: absolute;
+    right: 70px;
+    bottom: 50px;
+    width: 120px;
+}
+#cheerUp{
+    position: absolute;
+    top: 12px;
+    left: 9px;
+    background: url(./images/level.png);
+    background-size: contain;
+    height: 169px;
+    width: 226px;
+    animation: none .8s linear 0s 1 normal;
+}
+#msg{
+    font-size: 72px;
+    color: yellow;
+    font-family: 'round2';
+    position: relative;
+    top: 80px;
+    left: -15px;
+    text-align: center;
+}
+#startBtn{
+    position: relative;
+    float: right;
+    right: 10px;
+    top: 381px;
+    background-image: url(../../assets/public/svg/comeOn.svg);
+    background-size: cover;
+    background-repeat: no-repeat;
+    width: 108px;
+    height: 39px;
+}
+#startBtn:hover{
+    background-image: url(../../assets/public/svg/comeOn_active.svg);  
+}
+#restart{
+    position: absolute;
+    top: 0;
+    right: 82px;
+    background: url(./images/restart.png);
+    background-size: contain;
+    background-repeat: no-repeat;
+    width: 172px;
+    height: 183px;
+    z-index: 90;
+    animation: none 1s linear 0s 1 normal;
+    border-radius: 0 0 80px 60px;
+}
+#help{
+    background-size: 1024px 630px;
+    position: absolute;
+    z-index: 99;
+    width: 1024px;
+    height: 630px;
+    background-color: rgba(0, 0, 0, .5);
+}
+#coverContainer{
+    position: relative;
+    z-index: 100;
+    background: url(./images/cover.jpg);
+    background-size: cover;
+    border: 8px solid white;
+    border-radius: 20px;
+    height: 425px;
+    width: 601px;
+    top: 125px;
+    left: 170px;
+}
+/* #test{
+    background: url(./images/整个界面.jpg);
+    background-size: 1024px 630px;
+    position: absolute;
+    z-index: 98;
+    width: 1024px;
+    height: 630px;
+} */
+@-webkit-keyframes push{
+    0%{
+        top: 0;
+    }
+    50%{
+        top: -183px;
+    }
+    100%{
+        top: 0;
+    }
+}
+@-webkit-keyframes pull{
+    0%{
+        left: 0;
+    }
+    50%{
+        left: -226px;
+    }
+    100%{
+        left: 0;
+    }
+}
+.list {
+    border-radius: 87% 91% 98% 100%;
+    -webkit-transition: all .35s;
+    transition: all .35s;
+    overflow: hidden;
+  }
+  
+.list:hover {
+border-radius: 95% 70% 100% 80%;
+transform: rotate(-2deg);
+}
+
+.list:nth-child(1) {
+border-radius: 59% 52% 56% 59%;
+transform: rotate(-6deg);
+}
+
+.list:nth-child(1):hover {
+border-radius: 51% 67% 56% 64%;
+transform: rotate(-4deg);
+}
+
+.list:nth-child(2) {
+border-radius: 84% 94% 83% 72%;
+transform: rotate(5deg);
+}
+
+.list:nth-child(2):hover {
+border-radius: 69% 64% 53% 70%;
+transform: rotate(0deg);
+}
+
+.list:nth-child(3) {
+border-radius: 73% 100% 82% 100%;
+transform: rotate(7deg);
+}
+
+.list:nth-child(3):hover {
+border-radius: 73%;
+transform: rotate(7deg);
+}

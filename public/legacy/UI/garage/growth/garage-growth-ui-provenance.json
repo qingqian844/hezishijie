@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "module": "local-garage-growth.js/css and server/garage-catalog.mjs/garage-store.mjs",
+  "reference": "User-authorized full Youku recording id_XMTMwNTM5Njk5Ng==, 10:03 to 11:12 observed frames",
+  "sourceLed": [
+    "robot guide/hazard dialogue",
+    "starter gift list: apple car1/simple toolbox1/wrenches30/energy5000",
+    "eight-slot guide with two occupied cards",
+    "six training mode drawer and garage-level locks",
+    "basic training1minute",
+    "egg-crystal quick completion flow",
+    "training car XP+20",
+    "race introduction"
+  ],
+  "rules": "local-rebuilt-v1",
+  "unknownOriginalRules": [
+    "later low-resolution lock digits",
+    "growth/stat formulas",
+    "training resource costs and advanced modes",
+    "egg-crystal cost/supply price",
+    "equipment timing/production",
+    "racing algorithm/rewards"
+  ],
+  "assets": {
+    "appleCar": "apple-car-v1.png: faithful AI reconstruction provided by parent; separate art provenance",
+    "robot": "robot-guide-v1.png: installed faithful AI reconstruction, true alpha, see generatedAssets.robot",
+    "training": "training-ground-v1.png: installed 1024x630 opaque AI reconstruction, see generatedAssets.training",
+    "garage": "garage-stage-v1.png: installed 1024x630 opaque AI reconstruction, see generatedAssets.garage"
+  },
+  "state": "Actual authenticated SQLite account state; no recorded account/coins/inventory values copied; old transport inventory and selected outfit unchanged",
+  "validation": {
+    "serverTests": 12,
+    "clientWithRealSQLiteTests": 9,
+    "passed": 21,
+    "browser": "pending parent integration and visual validation"
+  },
+  "generatedAssets": {
+    "generatedAt": "2026-10-06T04:47:32.240Z",
+    "skill": "imagegen",
+    "assets": {
+      "robot": {
+        "path": "/legacy/UI/garage/growth/robot-guide-v1.png",
+        "classification": "AI reconstruction from authorized video, not recovered original binary",
+        "tool": "built-in image_gen.imagegen",
+        "transparentBackground": true,
+        "references": [
+          "outputs/youku-reference/full/0611-r9.jpg",
+          "outputs/youku-reference/full/0647-r18.jpg",
+          "outputs/youku-reference/full/0643-r17.jpg",
+          "outputs/box-world/public/legacy/UI/garage/growth/apple-car-v1.png"
+        ],
+        "prompt": "Use case: stylized-concept.\nAsset type: transparent NPC sprite for a faithful reconstruction of the old Chinese Flash game Hezi World, not a UI mockup.\nReference images: 0611-r9.jpg and 0647-r18.jpg show the exact same friendly robot NPC. The other provided apple-car-v1.png is only a line/shading style reference.\nPrimary request: reconstruct only the friendly wheeled robot seen at the left of the gray dialogue panel, in a clean high-resolution transparent cutout. Preserve its original silhouette and palette.\nSubject: a large chunky rounded CRT monitor head, tilted slightly clockwise in a three-quarter front view; pale silver-white rim, teal left side vents, rounded light-cyan blue display; a friendly smiling face made from dark teal square pixel dots; three tiny amber round indicator buttons below the display. Narrow stacked gray corrugated neck/body, a silver round torso plate with a small yellow lightning bolt, shiny golden ball-jointed skeletal arms; one hand raised on viewer right, one relaxed on viewer left; small rounded silver lower body with a dark circular detail; two squat black rubber tank tread feet, viewed in three-quarter angle. Entire robot fully visible including the head and tread feet.\nStyle: original 2000s Flash toy cartoon, bold softened dark outlines, simple crisp vector-like curves and glossy shaded fills, modest few-step shading; preserve the original whimsical mechanical proportions rather than realistic metal.\nComposition: single upright full-body robot centered on a portrait canvas, roughly head occupying top third and tread feet at bottom; small padding all sides, suitable to display at 270 by 380 pixels.\nBackground: actual transparent alpha, no floor or scenery. No cast shadow detached from the sprite.\nConstraints: no dialogue panel, no yellow caution frame, no UI buttons, no apple car, no extra props/characters, no text, letters, logos, watermark, player name, account values, Youku marks. Do not include a drawn checkerboard.",
+        "raw": {
+          "path": "raw/robot-guide-v1.png",
+          "width": 1055,
+          "height": 1491,
+          "channels": 4,
+          "hasAlpha": true,
+          "bytes": 1130927,
+          "sha256": "b531206daa840bd830a5fcfae4636c5dcab0a3c6ddc0f49842d40ec86d16a98a",
+          "alpha": {
+            "min": 0,
+            "max": 255,
+            "transparentPixels": 842905,
+            "semiTransparentPixels": 728249,
+            "opaquePixels": 1851
+          },
+          "nonTransparentBounds": {
+            "left": 17,
+            "top": 37,
+            "right": 1035,
+            "bottom": 1490
+          }
+        },
+        "final": {
+          "width": 1055,
+          "height": 1491,
+          "channels": 4,
+          "hasAlpha": true,
+          "bytes": 1130927,
+          "sha256": "b531206daa840bd830a5fcfae4636c5dcab0a3c6ddc0f49842d40ec86d16a98a",
+          "alpha": {
+            "min": 0,
+            "max": 255,
+            "transparentPixels": 842905,
+            "semiTransparentPixels": 728249,
+            "opaquePixels": 1851
+          },
+          "nonTransparentBounds": {
+            "left": 17,
+            "top": 37,
+            "right": 1035,
+            "bottom": 1490
+          }
+        },
+        "processing": "Original output copied, alpha preserved; no visual editing",
+        "visualQA": {
+          "reviewed": true,
+          "scope": "Single matching cyan CRT robot, gold arms, gray body and black tread feet; complete cutout, no panel/text/watermark",
+          "fidelityBoundary": "Reconstructed from low-resolution video; source camera/layout/style retained, hidden texture and small details estimated; not pixel-exact native SWF restoration",
+          "browser": "pending root UI integration and actual visual review"
+        }
+      },
+      "training": {
+        "path": "/legacy/UI/garage/growth/training-ground-v1.png",
+        "classification": "AI reconstruction from authorized video, not recovered original binary",
+        "tool": "built-in image_gen.imagegen",
+        "transparentBackground": false,
+        "references": [
+          "outputs/youku-reference/full/0611-r9.jpg",
+          "outputs/youku-reference/full/0647-r18.jpg",
+          "outputs/youku-reference/full/0643-r17.jpg",
+          "outputs/box-world/public/legacy/UI/garage/growth/apple-car-v1.png"
+        ],
+        "prompt": "Use case: stylized-concept.\nAsset type: 1024 x 630 background layer for an old Flash game's training scene.\nReference images: 0647-r18.jpg is the training ground composition, 0643-r17.jpg is the matching old Flash palette and rendering style, apple-car-v1.png is supporting style only and MUST NOT be placed in the background.\nPrimary request: faithfully rebuild the uncovered training ground behind the robot dialogue, without ANY foreground UI, robot, car, avatars, text, numbers, HUD, watermarks.\nScene/backdrop: elevated toy-sized road practice course in a bright green park, seen obliquely from above. A broad blue-gray asphalt lane crosses diagonally from upper left toward lower right. The middle features a diagonal pale beige crossing / ramp band toward upper right. Raised curb sides have alternating black and yellow hazard markings. Keep the gray road cracks, soft hand-painted depth, green grass areas and red/yellow tiny flowers on upper middle and at sides, stacked dark gray tires near the upper left-center, a small black/yellow chevron direction board, checkered flag accents, and the simple striped sunshade/umbrella with warm colored stacked props at the middle-right grass edge. This is a flat cartoony training field, not an indoor garage and not a realistic racing stadium.\nComposition: full bleed landscape, same approximate source camera and diagonally arranged open road. Leave center road clear for the live car. No characters or embedded cars. Don't invent large buildings or giant racing structures. The framing must function at exact 1024 x 630 pixels, about 1.625:1 aspect.\nStyle: original 2000s Flash children's game environment, rounded toy-like shapes, thick muted brown/dark outlines, readable simple vector-like shading, cheerful but restrained cyan/gray/green/yellow palette. No photorealism, no 3D rendered gloss, no modern UI.\nConstraints: absolutely no text, no numbers, no road lettering, no menus, no progress bars, no dialogue box, no caution dialogue frame, no robot, no player, no vehicles, no labels, no logos, no player name, no recorded account values, no watermark or video player surroundings. Opaque background.",
+        "raw": {
+          "path": "raw/training-ground-v1.png",
+          "width": 1599,
+          "height": 984,
+          "channels": 3,
+          "hasAlpha": false,
+          "bytes": 1606830,
+          "sha256": "a8890bc99ae0b241c986d2e0d16cae08a570cd9d1643dc1a10c673c5cbe09b1d",
+          "alpha": {
+            "min": 255,
+            "max": 255,
+            "transparentPixels": 0,
+            "semiTransparentPixels": 0,
+            "opaquePixels": 1573416
+          },
+          "nonTransparentBounds": {
+            "left": 0,
+            "top": 0,
+            "right": 1598,
+            "bottom": 983
+          }
+        },
+        "final": {
+          "width": 1024,
+          "height": 630,
+          "channels": 3,
+          "hasAlpha": false,
+          "bytes": 981281,
+          "sha256": "1b9a6aafceb21eef66f3e52d19535c793260e243ab23f85ab5700d8e70f7bb01",
+          "alpha": {
+            "min": 255,
+            "max": 255,
+            "transparentPixels": 0,
+            "semiTransparentPixels": 0,
+            "opaquePixels": 645120
+          },
+          "nonTransparentBounds": {
+            "left": 0,
+            "top": 0,
+            "right": 1023,
+            "bottom": 629
+          }
+        },
+        "processing": "Mechanical exact-size Lanczos3 resize only, 1599x984 to 1024x630; no painting, extraction or content editing",
+        "visualQA": {
+          "reviewed": true,
+          "scope": "Open road/workspace and source-led toy geometry; no baked-in car/robot/player, HUD, labels, recorded values or watermarks",
+          "fidelityBoundary": "Reconstructed from low-resolution video; source camera/layout/style retained, hidden texture and small details estimated; not pixel-exact native SWF restoration",
+          "browser": "pending root UI integration and actual visual review"
+        }
+      },
+      "garage": {
+        "path": "/legacy/UI/garage/growth/garage-stage-v1.png",
+        "classification": "AI reconstruction from authorized video, not recovered original binary",
+        "tool": "built-in image_gen.imagegen",
+        "transparentBackground": false,
+        "references": [
+          "outputs/youku-reference/full/0611-r9.jpg",
+          "outputs/youku-reference/full/0647-r18.jpg",
+          "outputs/youku-reference/full/0643-r17.jpg",
+          "outputs/box-world/public/legacy/UI/garage/growth/apple-car-v1.png"
+        ],
+        "prompt": "Use case: stylized-concept.\nAsset type: 1024 x 630 background layer for the old Flash game's running car garage.\nReference images: 0611-r9.jpg and 0643-r17.jpg show the exact garage setting; apple-car-v1.png is only a style reference, do not place a car in the scene. 0647-r18.jpg is a separate training ground and should not replace the garage layout.\nPrimary request: reconstruct the garage environment hidden beneath the old menus, with the same oblique aerial camera, layout, palette and toy Flash style, completely removing all interface, characters and text.\nScene/backdrop: a large elevated oval brown-gray concrete service platform filling lower left, center and middle right, floating in a watery blue-green park/world. The platform has an outer brick-brown raised rim with yellow edging in places, a curved cyan blue translucent tiled / watery service channel around the inside perimeter (from upper left to middle-right) with round silver stepping-disc fixtures. An adjoining slightly higher cream oval service deck occupies upper right, bordered by a thick rounded brown rim, with a small triangular cyan inset near its lower edge. The curved cyan service channel connects upward to this deck as in the screenshot. Small toy greenery on upper middle and lower-right perimeter, an unobtrusive pink striped two-post freestanding blank sign/gantry at upper left-center, a red rounded toolbox-like device at the far right platform edge. Keep the open central brown concrete workspace unobstructed. Outside the raised platform use the source blue/teal watery background with simple leafy shrubs.\nStyle: faithful old 2000s Flash game environment, soft cartoon vector-like shapes and shaded color fills, muted brown outlines, playful isometric-ish toy scale, low-detail concrete surface marks, crisp clear original palette. No realistic indoor auto shop.\nComposition: full bleed 1024 x 630 landscape (1.625:1); main oval foreground workspace fills most of lower two thirds, cream upper-right deck, curved cyan channel. Live selected car will be inserted later in center; no cars baked in. Avoid huge central foreground machinery.\nConstraints: no foreground robot, no avatar, no car, no symbols/numbered parking slots, no text or numbers on the gantry, no HUD, toolbars, menus, progress bars, window frames, warning dialogue panel, buttons, player names or account values, logos, video player border or watermarks. Opaque background.",
+        "raw": {
+          "path": "raw/garage-stage-v1.png",
+          "width": 1599,
+          "height": 984,
+          "channels": 3,
+          "hasAlpha": false,
+          "bytes": 1800371,
+          "sha256": "48ba0063fbe9e3f6142e1016dce30ff8ab27a21931d46d76d65565a24585b73f",
+          "alpha": {
+            "min": 255,
+            "max": 255,
+            "transparentPixels": 0,
+            "semiTransparentPixels": 0,
+            "opaquePixels": 1573416
+          },
+          "nonTransparentBounds": {
+            "left": 0,
+            "top": 0,
+            "right": 1598,
+            "bottom": 983
+          }
+        },
+        "final": {
+          "width": 1024,
+          "height": 630,
+          "channels": 3,
+          "hasAlpha": false,
+          "bytes": 1093813,
+          "sha256": "00c228db5975997e933ab8ec06496e09075af552d233473846702aae49c53a5c",
+          "alpha": {
+            "min": 255,
+            "max": 255,
+            "transparentPixels": 0,
+            "semiTransparentPixels": 0,
+            "opaquePixels": 645120
+          },
+          "nonTransparentBounds": {
+            "left": 0,
+            "top": 0,
+            "right": 1023,
+            "bottom": 629
+          }
+        },
+        "processing": "Mechanical exact-size Lanczos3 resize only, 1599x984 to 1024x630; no painting, extraction or content editing",
+        "visualQA": {
+          "reviewed": true,
+          "scope": "Open road/workspace and source-led toy geometry; no baked-in car/robot/player, HUD, labels, recorded values or watermarks",
+          "fidelityBoundary": "Reconstructed from low-resolution video; source camera/layout/style retained, hidden texture and small details estimated; not pixel-exact native SWF restoration",
+          "browser": "pending root UI integration and actual visual review"
+        }
+      }
+    }
+  }
+}

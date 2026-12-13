@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "reference": ["outputs/youku-reference/full/0457-3.jpg", "outputs/youku-reference/full/0584-16.jpg", "outputs/youku-reference/full/0520-9.jpg"],
+  "assets": {
+    "spirit-bag-shell-v1.svg": "Locally reconstructed empty wooden double-page shell matching the video geometry; no sample text, account values, player assets or screenshot watermarks.",
+    "spirit-incubator-shell-v1.svg": "Locally reconstructed empty wooden nine-slot incubator shell matching the video geometry; decorative straw paths locally drawn."
+  },
+  "existingArt": "Original four transparent spirit PNGs plus prior AI egg/starter/storage assets retain their own provenance. No original source images were edited.",
+  "rules": "server/spirit-catalog.mjs records local-rebuilt-v1 growth, economy and combat formulas. Tutorial seedBaby sample LV20/HP10/MP10 is never adopted as player-owned data.",
+  "validation": "29 isolated tests passed (15 SQLite server + 14 DOM client with real spirit factory). Shared HTTP/WS and browser/video comparison belongs to parent integration."
+}

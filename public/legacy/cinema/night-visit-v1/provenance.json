@@ -1,0 +1,287 @@
+{
+  "created": "2026-10-06",
+  "title": "夜访短片（片段重建）",
+  "originalMovieRecovered": false,
+  "originalAudioRecovered": false,
+  "runtimeDurationSeconds": 20,
+  "durationMeaning": "local reconstruction duration for the six observed shots, not original complete film duration",
+  "processing": "Mechanical aspect-preserving center crop and resize only. No hand-drawn SVG/CSS actors, no pixel painting or color-key editing.",
+  "assets": [
+    {
+      "id": "castle",
+      "kind": "builtin image_gen source-led keyframe redraw",
+      "source": {
+        "name": "castle",
+        "source": "outputs/youku-reference/full/0216-h23.jpg",
+        "visiblePlayerTimestamp": "03:37",
+        "sourceSha256": "3809bf320fcefdf24f9f3a0441fc0df187852365ebfd146e5519d78625e6fa8a",
+        "crop": "work/cinema-source-audit/castle-source.png",
+        "rect": [
+          424,
+          224,
+          1047,
+          660
+        ],
+        "size": [
+          623,
+          436
+        ]
+      },
+      "prompt": "Faithfully reconstruct the supplied single cinematic frame as a clean high-quality raster still, preserving its camera framing, object positions, scale, colors and simple early 2000s low-polygon pre-rendered Flash animation look. This is a source-led restoration of a game movie frame, not a new illustration or a modern redesign. Horizontal approximately 10:7 aspect ratio. Keep flat geometric forms, restrained hard-edged shading, deep blue night lighting and the reference's visual density. Do not add a border, title, subtitles, HUD, watermark, pointer, logo, extra characters, effects, new action or unseen details. The image must fill the canvas. Preserve the small tan cuboid girl-like character with the reference's pink domed helmet-like hat and frilled crest wherever the reference depicts her; never replace her with a realistic human or a yellow football box. The wider contact sheet supplies visual continuity only, and the individual frame is the composition authority. A large pale-blue full moon behind an asymmetric dark bluish castle with slanted tiled roofs and warmly lit yellow windows; tree silhouette at left; dark path and steps in foreground; the tiny pink-hatted box character by the glowing doorway. Copy the reference's exact castle and perspective.",
+      "referencedImagePaths": [
+        "work/cinema-source-audit/castle-source.png",
+        "work/cinema-source-audit/six-observed-scenes-contact.jpg"
+      ],
+      "rawFile": "generated-images/exec-a5d66958-aa4c-4f4c-bf58-5788f0e97d80.png",
+      "rawArchive": "art-source/cinema/night-visit-v1/castle-raw.png",
+      "rawSha256": "d102674abd9aedd4067f87650050caaaa73f9b82510c538743b0da6b5243e50b",
+      "rawSize": [
+        1499,
+        1049
+      ],
+      "mechanicalCenterCrop": [
+        0,
+        0,
+        1499,
+        1049
+      ],
+      "runtimeFile": "castle.png",
+      "runtimeSize": [
+        640,
+        448
+      ],
+      "mode": "RGB",
+      "runtimeSha256": "ad80daef3551d064c46cc76d0cc9ad461c188ba5eb42ca8f0334f4e7901b89a3"
+    },
+    {
+      "id": "village",
+      "kind": "builtin image_gen source-led keyframe redraw",
+      "source": {
+        "name": "village",
+        "source": "outputs/youku-reference/full/0220-h24.jpg",
+        "visiblePlayerTimestamp": "03:41",
+        "sourceSha256": "c0727d7641301c872892455acf90e957e4be44032d06f497cb2d7dacd0bffa1a",
+        "crop": "work/cinema-source-audit/village-source.png",
+        "rect": [
+          424,
+          224,
+          1047,
+          660
+        ],
+        "size": [
+          623,
+          436
+        ]
+      },
+      "prompt": "Faithfully reconstruct the supplied single cinematic frame as a clean high-quality raster still, preserving its camera framing, object positions, scale, colors and simple early 2000s low-polygon pre-rendered Flash animation look. This is a source-led restoration of a game movie frame, not a new illustration or a modern redesign. Horizontal approximately 10:7 aspect ratio. Keep flat geometric forms, restrained hard-edged shading, deep blue night lighting and the reference's visual density. Do not add a border, title, subtitles, HUD, watermark, pointer, logo, extra characters, effects, new action or unseen details. The image must fill the canvas. Preserve the small tan cuboid girl-like character with the reference's pink domed helmet-like hat and frilled crest wherever the reference depicts her; never replace her with a realistic human or a yellow football box. The wider contact sheet supplies visual continuity only, and the individual frame is the composition authority. The enormous pale blue full moon high over a dark-blue starry village; rounded blue dwelling lower left, rectangular dark houses behind, pink milk-carton shaped house in lower right foreground with small white oval lamp. Preserve the source view, with no added character if she is absent here.",
+      "referencedImagePaths": [
+        "work/cinema-source-audit/village-source.png",
+        "work/cinema-source-audit/six-observed-scenes-contact.jpg"
+      ],
+      "rawFile": "generated-images/exec-66d9cb54-95b7-4191-b68a-816c0c4f04a3.png",
+      "rawArchive": "art-source/cinema/night-visit-v1/village-raw.png",
+      "rawSha256": "3c69c64961559f7d6156da198e9ad75235fa82522fc7ccba8f7d2ae53548a8de",
+      "rawSize": [
+        1499,
+        1049
+      ],
+      "mechanicalCenterCrop": [
+        0,
+        0,
+        1499,
+        1049
+      ],
+      "runtimeFile": "village.png",
+      "runtimeSize": [
+        640,
+        448
+      ],
+      "mode": "RGB",
+      "runtimeSha256": "ed10cf158dca79b8120ae1c6bdfac512a0e9cdab34940ec9187f134061e9917f"
+    },
+    {
+      "id": "milk-house",
+      "kind": "builtin image_gen source-led keyframe redraw",
+      "source": {
+        "name": "milk-house",
+        "source": "outputs/youku-reference/full/0227-startbridge00.jpg",
+        "visiblePlayerTimestamp": "03:47",
+        "sourceSha256": "02fe0645b07e8b9ea67e8616f5599cd70eeb8b741e85b45d3d44a5622377181e",
+        "crop": "work/cinema-source-audit/milk-house-source.png",
+        "rect": [
+          424,
+          224,
+          1047,
+          660
+        ],
+        "size": [
+          623,
+          436
+        ]
+      },
+      "prompt": "Faithfully reconstruct the supplied single cinematic frame as a clean high-quality raster still, preserving its camera framing, object positions, scale, colors and simple early 2000s low-polygon pre-rendered Flash animation look. This is a source-led restoration of a game movie frame, not a new illustration or a modern redesign. Horizontal approximately 10:7 aspect ratio. Keep flat geometric forms, restrained hard-edged shading, deep blue night lighting and the reference's visual density. Do not add a border, title, subtitles, HUD, watermark, pointer, logo, extra characters, effects, new action or unseen details. The image must fill the canvas. Preserve the small tan cuboid girl-like character with the reference's pink domed helmet-like hat and frilled crest wherever the reference depicts her; never replace her with a realistic human or a yellow football box. The wider contact sheet supplies visual continuity only, and the individual frame is the composition authority. Rear view of the small pink-hatted tan box character in front of the large pink milk-carton shaped house. House's dark pink open triangular roof, oval glowing white lamp and arched maroon door dominate the right half; narrow street lamps at left; blue foreground curb. Preserve the source composition.",
+      "referencedImagePaths": [
+        "work/cinema-source-audit/milk-house-source.png",
+        "work/cinema-source-audit/six-observed-scenes-contact.jpg"
+      ],
+      "rawFile": "generated-images/exec-d4353f1f-7f09-499b-bad6-99b7a7b9047c.png",
+      "rawArchive": "art-source/cinema/night-visit-v1/milk-house-raw.png",
+      "rawSha256": "67f273138ab9231e5301a3f4b89d7c1a674f31e2790c1555f8b1ea984880ecd9",
+      "rawSize": [
+        1499,
+        1049
+      ],
+      "mechanicalCenterCrop": [
+        0,
+        0,
+        1499,
+        1049
+      ],
+      "runtimeFile": "milk-house.png",
+      "runtimeSize": [
+        640,
+        448
+      ],
+      "mode": "RGB",
+      "runtimeSha256": "9edc295155f5acbe78ac77192a111c66f929a62391c36da43d789c2f3d55e8cf"
+    },
+    {
+      "id": "window-close",
+      "kind": "builtin image_gen source-led keyframe redraw",
+      "source": {
+        "name": "window-close",
+        "source": "outputs/youku-reference/full/0229-h26.jpg",
+        "visiblePlayerTimestamp": "03:49",
+        "sourceSha256": "a204cbc0229008978dc498ebbc2197c37148720fce40d5c731e110cc3639392f",
+        "crop": "work/cinema-source-audit/window-close-source.png",
+        "rect": [
+          424,
+          224,
+          1047,
+          660
+        ],
+        "size": [
+          623,
+          436
+        ]
+      },
+      "prompt": "Faithfully reconstruct the supplied single cinematic frame as a clean high-quality raster still, preserving its camera framing, object positions, scale, colors and simple early 2000s low-polygon pre-rendered Flash animation look. This is a source-led restoration of a game movie frame, not a new illustration or a modern redesign. Horizontal approximately 10:7 aspect ratio. Keep flat geometric forms, restrained hard-edged shading, deep blue night lighting and the reference's visual density. Do not add a border, title, subtitles, HUD, watermark, pointer, logo, extra characters, effects, new action or unseen details. The image must fill the canvas. Preserve the small tan cuboid girl-like character with the reference's pink domed helmet-like hat and frilled crest wherever the reference depicts her; never replace her with a realistic human or a yellow football box. The wider contact sheet supplies visual continuity only, and the individual frame is the composition authority. Close shot of the tan box character's round eyes and pink domed frilled hat peeking from outside through a dark-blue arched window. The vertical central window mullion crosses the face exactly as in the reference, with a broad dark-blue sill hiding the lower face. Keep the night scene low-lit; eyes are dark round toy eyes, not human eyes.",
+      "referencedImagePaths": [
+        "work/cinema-source-audit/window-close-source.png",
+        "work/cinema-source-audit/six-observed-scenes-contact.jpg"
+      ],
+      "rawFile": "generated-images/exec-cf19fc8f-dc41-417a-be5f-19fec3ff4f0e.png",
+      "rawArchive": "art-source/cinema/night-visit-v1/window-close-raw.png",
+      "rawSha256": "94cdde988dfc84fcdf94bb33d55f87520fe1cc3934071d6f3dad52e95bbedf4a",
+      "rawSize": [
+        1499,
+        1049
+      ],
+      "mechanicalCenterCrop": [
+        0,
+        0,
+        1499,
+        1049
+      ],
+      "runtimeFile": "window-close.png",
+      "runtimeSize": [
+        640,
+        448
+      ],
+      "mode": "RGB",
+      "runtimeSha256": "73f000ecf5f403cb1973213c72006744fd86b1b31b9e3fc5f6dba61252823a5e"
+    },
+    {
+      "id": "climb",
+      "kind": "builtin image_gen source-led keyframe redraw",
+      "source": {
+        "name": "climb",
+        "source": "outputs/youku-reference/full/0233-h27.jpg",
+        "visiblePlayerTimestamp": "03:53",
+        "sourceSha256": "85ca797745a42f670dc07c14586bafe0d517a3b9a42b3366364b48d1c8fabaa7",
+        "crop": "work/cinema-source-audit/climb-source.png",
+        "rect": [
+          424,
+          224,
+          1047,
+          660
+        ],
+        "size": [
+          623,
+          436
+        ]
+      },
+      "prompt": "Faithfully reconstruct the supplied single cinematic frame as a clean high-quality raster still, preserving its camera framing, object positions, scale, colors and simple early 2000s low-polygon pre-rendered Flash animation look. This is a source-led restoration of a game movie frame, not a new illustration or a modern redesign. Horizontal approximately 10:7 aspect ratio. Keep flat geometric forms, restrained hard-edged shading, deep blue night lighting and the reference's visual density. Do not add a border, title, subtitles, HUD, watermark, pointer, logo, extra characters, effects, new action or unseen details. The image must fill the canvas. Preserve the small tan cuboid girl-like character with the reference's pink domed helmet-like hat and frilled crest wherever the reference depicts her; never replace her with a realistic human or a yellow football box. The wider contact sheet supplies visual continuity only, and the individual frame is the composition authority. Interior low angle of a dark blue room looking toward the open arched window. The pink-hatted tan box character is at the window with both slender arms raised and hands gripping the upper horizontal window bar; large dark-blue rounded furniture backs occupy the foreground left and right. Reproduce this exact observed climbing key pose, without showing a landing or a new interior.",
+      "referencedImagePaths": [
+        "work/cinema-source-audit/climb-source.png",
+        "work/cinema-source-audit/six-observed-scenes-contact.jpg"
+      ],
+      "rawFile": "generated-images/exec-46f0e111-d499-49a6-bde2-cdd6dd326730.png",
+      "rawArchive": "art-source/cinema/night-visit-v1/climb-raw.png",
+      "rawSha256": "ce17604ea32eca6b5432c3f8ee3c4e983214dee94201ae0fa8acbc6406deb73c",
+      "rawSize": [
+        1500,
+        1049
+      ],
+      "mechanicalCenterCrop": [
+        0,
+        0,
+        1499,
+        1049
+      ],
+      "runtimeFile": "climb.png",
+      "runtimeSize": [
+        640,
+        448
+      ],
+      "mode": "RGB",
+      "runtimeSha256": "05633d309095be44f51cd0ccd56b3bbdaf3e8d82f7ba8a53f34592364515f62a"
+    },
+    {
+      "id": "flip",
+      "kind": "builtin image_gen source-led keyframe redraw",
+      "source": {
+        "name": "flip",
+        "source": "outputs/youku-reference/full/0237-h28.jpg",
+        "visiblePlayerTimestamp": "03:55",
+        "sourceSha256": "60a093afbdf9300656ecfb349c866cbc06d5fdd236d64762fd7e59951a6c6224",
+        "crop": "work/cinema-source-audit/flip-source.png",
+        "rect": [
+          424,
+          224,
+          1047,
+          660
+        ],
+        "size": [
+          623,
+          436
+        ]
+      },
+      "prompt": "Faithfully reconstruct the supplied single cinematic frame as a clean high-quality raster still, preserving its camera framing, object positions, scale, colors and simple early 2000s low-polygon pre-rendered Flash animation look. This is a source-led restoration of a game movie frame, not a new illustration or a modern redesign. Horizontal approximately 10:7 aspect ratio. Keep flat geometric forms, restrained hard-edged shading, deep blue night lighting and the reference's visual density. Do not add a border, title, subtitles, HUD, watermark, pointer, logo, extra characters, effects, new action or unseen details. The image must fill the canvas. Preserve the small tan cuboid girl-like character with the reference's pink domed helmet-like hat and frilled crest wherever the reference depicts her; never replace her with a realistic human or a yellow football box. The wider contact sheet supplies visual continuity only, and the individual frame is the composition authority. The exact observed next key pose in the same dark-blue room and arched window: the pink-hatted tan box character has flipped down head-first into the room, pink hat and body upside down near the lower foreground, her small colored spring-like appendage still near the sill. Retain the two dark-blue furniture backs. Preserve the source's partially occluded mid-flip pose; do not show her standing, landing, a happy ending or an additional action.",
+      "referencedImagePaths": [
+        "work/cinema-source-audit/flip-source.png",
+        "work/cinema-source-audit/six-observed-scenes-contact.jpg"
+      ],
+      "rawFile": "generated-images/exec-3f6fc9b6-2983-4fdd-9212-d1f817e0694d.png",
+      "rawArchive": "art-source/cinema/night-visit-v1/flip-raw.png",
+      "rawSha256": "bd5525e7c2c7ef1bcf8f1cc229ff5b4822f5d3d6a39ac25ac40a5090b0fccda5",
+      "rawSize": [
+        1499,
+        1049
+      ],
+      "mechanicalCenterCrop": [
+        0,
+        0,
+        1499,
+        1049
+      ],
+      "runtimeFile": "flip.png",
+      "runtimeSize": [
+        640,
+        448
+      ],
+      "mode": "RGB",
+      "runtimeSha256": "3222b0aba4970256a37c10e8a4ca1199f31cf97a4588e5d9c09aa75846b94d60"
+    }
+  ]
+}

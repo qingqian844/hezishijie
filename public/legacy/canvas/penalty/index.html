@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>单人点球练习</title>
+  <link rel="stylesheet" href="penalty.css">
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>单人点球练习</h1><p>10次射门 · 练习模式，不发盒币</p></div>
+    <div class="summary"><div>进球 <b id="score">0</b> · 射门 <b id="shots">0</b> / 10</div><a href="../soccer/index.html">返回3对3足球</a></div>
+  </header>
+  <div id="pitch"><canvas id="game" width="900" height="500" tabindex="0" role="img" aria-label="足球点球场" aria-describedby="instructions message"></canvas></div>
+  <footer>
+    <p id="instructions">点击球门瞄准射门；也可用方向键瞄准，空格或回车射门。</p>
+    <div class="controls"><button id="start" type="button">开始挑战</button><button id="shoot" type="button" disabled>射门</button><span id="message" role="status" aria-live="polite">点击开始，试着把球踢进球门！</span></div>
+  </footer>
+</main>
+<script src="penalty.js"></script>
+</body>
+</html>

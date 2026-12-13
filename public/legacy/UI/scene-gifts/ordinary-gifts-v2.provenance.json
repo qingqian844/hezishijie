@@ -1,0 +1,373 @@
+{
+  "date": "2026-10-06",
+  "version": "ordinary-gifts-v2",
+  "revision": "alpha-20-bounds-only",
+  "generator": "No new image generation; literal RGBA crops from an existing atlas",
+  "sourceClassification": "The original atlas is image_gen reference reconstruction, not recovered GUI/SWF pixels.",
+  "boundary": "The two reused icons better match the ordinary gold/red gift appearance visible in the garage and farm recording frames. They are appearance references, not exact recovered source symbols or proof of any gift entitlement, reward or inventory. The existing native bigPack crop and previous agent provenance remain unchanged.",
+  "sourceCopy": {
+    "source": "public/legacy/life/online-gift-icons.png",
+    "copy": "art-source/scene-gifts/ordinary-gifts-v2/online-gift-icons.source.png",
+    "sha256": "4ca2923023806a3e2ee0b99e56d6b3f28dd24c52d220e5de2e32cbe8ad90f52b",
+    "copyBytesIdentical": true
+  },
+  "originalImagegenRawCopy": {
+    "source": "art-source/timed-events/gift-icons-raw.png",
+    "copy": "art-source/scene-gifts/ordinary-gifts-v2/gift-icons-imagegen-raw.source.png",
+    "sha256": "71b800714b753f6ce9bb7645d28d97454f8e92a4cbe88f19b67055855e4107fe",
+    "copyBytesIdentical": true
+  },
+  "sourceMetadata": "art-source/scene-gifts/ordinary-gifts-v2/source-atlas-metadata.json",
+  "sourceMetadataSHA256": "5f537dd14d4089fe05b94f633d022c64724418cc11fcfccf0eb695fc22622767",
+  "sourceProvenance": "art-source/timed-events/provenance.json",
+  "sourceProvenanceSHA256": "0636a90ed453b3b5481570978cf0bb6d60beb3339425274e80f7d30c54003dd8",
+  "sourceOriginRecord": {
+    "asset": "public\\legacy\\life\\online-gift-icons.png",
+    "size": [
+      2560,
+      512
+    ],
+    "alpha": [
+      0,
+      255
+    ],
+    "assetSHA256": "4ca2923023806a3e2ee0b99e56d6b3f28dd24c52d220e5de2e32cbe8ad90f52b",
+    "raw": "art-source\\timed-events\\gift-icons-raw.png",
+    "rawSHA256": "71b800714b753f6ce9bb7645d28d97454f8e92a4cbe88f19b67055855e4107fe",
+    "rawOriginalPath": "generated-images/exec-e878c1e8-7519-45e4-b9fa-e769b641df4e.png",
+    "prompt": "Use case: background-extraction. Asset type: 5-cell transparent icon atlas for a Chinese early2010 Flash daily gift popup. Reference screenshot's icons ONLY. Exactly5 equal square cells in one horizontal row, all cells same dimensions. Cell0 a SMALL heap of bright rounded gold coins (about6), cell1 a MEDIUM heap(about14), cell2 a LARGE heap(about25); coins have simple gold shine and tan ink outline, no legible denomination. Cell3 original orange/yellow box gift with large red ribbon and red bow. Cell4 same orange/yellow gift box with red ribbon plus small red rose with green leaves. Style should match cute flat old Flash bitmap cartoon, broad paint gradients, modest thick outline, not a modern photoreal object. Each whole icon centered and occupies70% own cell width and height, transparent gutters and at least10%cell margin. No pixel crosses cells. All backgrounds real alpha. NO text, numbers, logos, UI frames, buttons, pink arrows, screenshot scenery, other objects or watermark. Total aspect5:1.",
+    "references": [
+      {
+        "path": "../youku-reference/full/2871-z28.jpg",
+        "SHA256": "3d9529160d05763695cd86211fed6bf74c1f66367a5b88cb81a43950a760b867"
+      }
+    ],
+    "transforms": [
+      {
+        "mechanical": "5equal columns, alpha-bounds crop, uniform same scale, bottom448 anchor, no painting",
+        "ops": [
+          {
+            "cell": [
+              0,
+              0,
+              434,
+              724
+            ],
+            "alphaBounds": [
+              51,
+              128,
+              428,
+              700
+            ],
+            "resize": [
+              252,
+              382
+            ],
+            "paste": [
+              130,
+              66
+            ]
+          },
+          {
+            "cell": [
+              434,
+              0,
+              868,
+              724
+            ],
+            "alphaBounds": [
+              9,
+              180,
+              433,
+              708
+            ],
+            "resize": [
+              283,
+              353
+            ],
+            "paste": [
+              626,
+              95
+            ]
+          },
+          {
+            "cell": [
+              868,
+              0,
+              1303,
+              724
+            ],
+            "alphaBounds": [
+              0,
+              109,
+              421,
+              708
+            ],
+            "resize": [
+              281,
+              400
+            ],
+            "paste": [
+              1139,
+              48
+            ]
+          },
+          {
+            "cell": [
+              1303,
+              0,
+              1737,
+              724
+            ],
+            "alphaBounds": [
+              1,
+              57,
+              419,
+              636
+            ],
+            "resize": [
+              279,
+              387
+            ],
+            "paste": [
+              1652,
+              61
+            ]
+          },
+          {
+            "cell": [
+              1737,
+              0,
+              2172,
+              724
+            ],
+            "alphaBounds": [
+              2,
+              116,
+              429,
+              700
+            ],
+            "resize": [
+              285,
+              390
+            ],
+            "paste": [
+              2161,
+              58
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "references": [
+    {
+      "source": "../youku-reference/full/1893-r25.jpg",
+      "copy": "art-source/scene-gifts/ordinary-gifts-v2/references/1893-r25.jpg",
+      "sha256": "3bc74fde88e901d1e6c580a17f6e360a7510eb556cf98177559837609ff1478d",
+      "purpose": "Garage gift board: ordinary today/tomorrow appearance evidence; today is partly covered by the claimed stamp."
+    },
+    {
+      "source": "../youku-reference/full/1916-s02.jpg",
+      "copy": "art-source/scene-gifts/ordinary-gifts-v2/references/1916-s02.jpg",
+      "sha256": "1429537234283f9386b8ee1e3cf65ff06793475dc6e7fe40e1fcbe5058078cca",
+      "purpose": "Farm gift board: ordinary today/tomorrow appearance evidence; today is partly covered by the claimed stamp."
+    },
+    {
+      "source": "../youku-reference/full/2871-z28.jpg",
+      "copy": "art-source/scene-gifts/ordinary-gifts-v2/references/2871-z28.jpg",
+      "sha256": "3d9529160d05763695cd86211fed6bf74c1f66367a5b88cb81a43950a760b867",
+      "purpose": "Actual screenshot reference recorded for the original image_gen atlas, not a new generation input."
+    }
+  ],
+  "records": [
+    {
+      "asset": "public/legacy/UI/scene-gifts/ordinary-gift-today-v2.png",
+      "url": "/legacy/UI/scene-gifts/ordinary-gift-today-v2.png",
+      "classification": "mechanically reused reference reconstruction, not original GUI",
+      "appearance": "Golden yellow gift box with red ribbon and red bow",
+      "sourceAtlas": "public/legacy/life/online-gift-icons.png",
+      "sourceAtlasCopy": "art-source/scene-gifts/ordinary-gifts-v2/online-gift-icons.source.png",
+      "sourceAtlasSHA256": "4ca2923023806a3e2ee0b99e56d6b3f28dd24c52d220e5de2e32cbe8ad90f52b",
+      "cellNumberOneBased": 4,
+      "cellIndexZeroBased": 3,
+      "cellBoxInAtlas": [
+        1536,
+        0,
+        2048,
+        512
+      ],
+      "alphaBoundsInCell": [
+        154,
+        163,
+        373,
+        388
+      ],
+      "cropSelection": {
+        "alphaThresholdInclusive": 20,
+        "maskUsedOnlyForBounds": true,
+        "originalAlphaNonzeroBoundsInCell": [
+          116,
+          61,
+          395,
+          448
+        ],
+        "comparisonAlpha64BoundsInCell": [
+          155,
+          163,
+          372,
+          388
+        ],
+        "excludedNonzeroAlphaPixels": 117,
+        "highestExcludedAlpha": 4,
+        "reason": "Low-alpha scattered pixels made the previous alpha > 0 rectangle 279x387 / 285x390, while the visible gift only filled about 58% / 57% of its height. Alpha >= 20 selects 219x225 / 228x223; alpha >= 64 differs by only 1-2 horizontal pixels. The lower threshold retains the antialiased edge while excluding distant faint scatter. Every RGBA pixel inside the selected rectangle remains unchanged, including alpha below 20."
+      },
+      "cropBoxInAtlas": [
+        1690,
+        163,
+        1909,
+        388
+      ],
+      "boxConvention": "Pillow half-open: left, top, right, bottom; alpha >= 20 determines the rectangle only; original RGBA pixels inside it are not thresholded",
+      "size": [
+        219,
+        225
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "assetSHA256": "244a710fde39df8ecc94ad241fa451d5fb441bf870a5c689508bdde6903ab9e6",
+      "rgbaSHA256": "80842474e2071c19fddd0e9b4ed2ce2e240931c3c7e002dfe9ac577537c9afdf",
+      "rgbaByteCount": 197100,
+      "verification": {
+        "decodedRGBABytesEqualAtlasRectangle": true,
+        "sourceCellReconstructionByteIdentical": true,
+        "alphaBoundsTouchAllFourEdges": true,
+        "selectionBoundsTouchAllFourEdges": true,
+        "allExcludedPixelsHaveAlphaBelow20": true,
+        "sourceAtlasHashMatchesExistingProvenance": true,
+        "sourceRawHashMatchesExistingProvenance": true
+      },
+      "transform": "literal source cell crop then rectangle selected by alpha >= 20; no pixel thresholding, resize, filter, drawing, color conversion, alpha removal or new generation"
+    },
+    {
+      "asset": "public/legacy/UI/scene-gifts/ordinary-gift-tomorrow-v2.png",
+      "url": "/legacy/UI/scene-gifts/ordinary-gift-tomorrow-v2.png",
+      "classification": "mechanically reused reference reconstruction, not original GUI",
+      "appearance": "Golden yellow gift box with red ribbon, red rose and green leaves/bow",
+      "sourceAtlas": "public/legacy/life/online-gift-icons.png",
+      "sourceAtlasCopy": "art-source/scene-gifts/ordinary-gifts-v2/online-gift-icons.source.png",
+      "sourceAtlasSHA256": "4ca2923023806a3e2ee0b99e56d6b3f28dd24c52d220e5de2e32cbe8ad90f52b",
+      "cellNumberOneBased": 5,
+      "cellIndexZeroBased": 4,
+      "cellBoxInAtlas": [
+        2048,
+        0,
+        2560,
+        512
+      ],
+      "alphaBoundsInCell": [
+        134,
+        121,
+        362,
+        344
+      ],
+      "cropSelection": {
+        "alphaThresholdInclusive": 20,
+        "maskUsedOnlyForBounds": true,
+        "originalAlphaNonzeroBoundsInCell": [
+          113,
+          58,
+          398,
+          448
+        ],
+        "comparisonAlpha64BoundsInCell": [
+          134,
+          121,
+          361,
+          344
+        ],
+        "excludedNonzeroAlphaPixels": 114,
+        "highestExcludedAlpha": 12,
+        "reason": "Low-alpha scattered pixels made the previous alpha > 0 rectangle 279x387 / 285x390, while the visible gift only filled about 58% / 57% of its height. Alpha >= 20 selects 219x225 / 228x223; alpha >= 64 differs by only 1-2 horizontal pixels. The lower threshold retains the antialiased edge while excluding distant faint scatter. Every RGBA pixel inside the selected rectangle remains unchanged, including alpha below 20."
+      },
+      "cropBoxInAtlas": [
+        2182,
+        121,
+        2410,
+        344
+      ],
+      "boxConvention": "Pillow half-open: left, top, right, bottom; alpha >= 20 determines the rectangle only; original RGBA pixels inside it are not thresholded",
+      "size": [
+        228,
+        223
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "assetSHA256": "aaf951f0a3a947ede2a30e5a19dda063d4671f533d657aba564ad7575b1d9c13",
+      "rgbaSHA256": "b99dfc4554cc20d6f295e5a997629fb67785faaef1bba1a7365790b13efacc28",
+      "rgbaByteCount": 203376,
+      "verification": {
+        "decodedRGBABytesEqualAtlasRectangle": true,
+        "sourceCellReconstructionByteIdentical": true,
+        "alphaBoundsTouchAllFourEdges": true,
+        "selectionBoundsTouchAllFourEdges": true,
+        "allExcludedPixelsHaveAlphaBelow20": true,
+        "sourceAtlasHashMatchesExistingProvenance": true,
+        "sourceRawHashMatchesExistingProvenance": true
+      },
+      "transform": "literal source cell crop then rectangle selected by alpha >= 20; no pixel thresholding, resize, filter, drawing, color conversion, alpha removal or new generation"
+    }
+  ],
+  "historicalAlphaNonzeroExports": [
+    {
+      "asset": "art-source/scene-gifts/ordinary-gifts-v2/history-alpha-nonzero/ordinary-gift-today-v2.png",
+      "purpose": "Historical alpha > 0 export, not a runtime asset",
+      "selectionAlphaThresholdInclusive": 1,
+      "alphaBoundsInCell": [
+        116,
+        61,
+        395,
+        448
+      ],
+      "size": [
+        279,
+        387
+      ],
+      "assetSHA256": "a852b696829e55a8bd5d7741e358c6a2b9db68690ba4663c045fca7361948a2a",
+      "rgbaSHA256": "afb83cbaced109f7d7202d7fca9ec001ad3255c03d410381259567d4dbcc6916"
+    },
+    {
+      "asset": "art-source/scene-gifts/ordinary-gifts-v2/history-alpha-nonzero/ordinary-gift-tomorrow-v2.png",
+      "purpose": "Historical alpha > 0 export, not a runtime asset",
+      "selectionAlphaThresholdInclusive": 1,
+      "alphaBoundsInCell": [
+        113,
+        58,
+        398,
+        448
+      ],
+      "size": [
+        285,
+        390
+      ],
+      "assetSHA256": "40d613c20758fadd117f2fb238c20c74081863d7b63a162124bd68bd121d4714",
+      "rgbaSHA256": "b4574f4aca7084db7abaecf84139c8cdbd2e0db70d530d1c32e653faf54bd169"
+    }
+  ],
+  "verificationScope": "Decoded PNG RGBA bytes, exact source rectangles, transparency bounds, file/pixel SHA256 and preserved-source hashes only. No browser, service, account, save or gameplay operation.",
+  "preservedSHA256": {
+    "public/legacy/life/online-gift-icons.png": "4ca2923023806a3e2ee0b99e56d6b3f28dd24c52d220e5de2e32cbe8ad90f52b",
+    "art-source/timed-events/gift-icons-raw.png": "71b800714b753f6ce9bb7645d28d97454f8e92a4cbe88f19b67055855e4107fe",
+    "art-source/timed-events/provenance.json": "0636a90ed453b3b5481570978cf0bb6d60beb3339425274e80f7d30c54003dd8",
+    "art-source/scene-gifts/provenance.json": "82b3a7c0a7385767c89d1653db157a1fa14137926acbe07d0eeb66fa6f91f34e",
+    "public/legacy/UI/scene-gifts/ordinary-gift-native.png": "e67830658a441e2759b37bd56a4b55d7438c7bd1a43432fe626856b2bd085c52"
+  },
+  "script": "art-source/scene-gifts/ordinary-gifts-v2/crop-ordinary-gifts-v2.py",
+  "scriptSHA256": "21b825ef06d196eda0105b9bb58d86c6faa58fe569b7f7b481ec98f96fb1e141"
+}

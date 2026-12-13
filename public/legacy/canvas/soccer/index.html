@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><script src="/legacy/local-api.js"></script><script src="/legacy/local-audio.js"></script><script src="../local-coin.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>多人足球</title>
+<link rel="stylesheet" href="soccer.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" width="1024" height="630"></canvas>
+
+  <!-- 记分写在背景那块石头上，读秒写在左上角的小黑板上 -->
+  <div id="rockScore"><b id="scoreA">0</b><i>:</i><b id="scoreB">0</b></div>
+  <div id="rosterA" class="roster left"></div>
+  <div id="rosterB" class="roster right"></div>
+
+  <!-- 中央横幅：倒计时 / 进球 -->
+  <div id="banner"></div>
+
+  <!-- ===== 开始界面 =====
+       底图就是原版那张「多人足球」开始图（delete/sc_lobby_bake.py 从参考图整张放大，一个洞都不挖）：
+       六个空座位、页签、小黑板、准备、邀请好友全画在底图里了，下面的 DOM 只盖「有人坐的那张卡」
+       和「会动的电视屏幕」，其余一律用透明热区接点击 —— 这样字体和画风不会和原版割裂。 -->
+  <div id="lob">
+    <img id="lobBg" src="assets/lobby/bg.png" alt="">
+    <canvas id="tv" width="516" height="294"></canvas>
+    <div id="tabLobby" class="tab"><b></b></div>
+    <div id="tabField" class="tab"><b></b></div>
+    <div id="seats"></div>
+    <button id="readyBtn" type="button"><i></i><em></em></button>
+    <button id="inviteBtn" type="button"></button>
+    <div id="board">
+      <div id="boardRows"></div>
+      <div id="boardFoot">
+        <input id="roomIn" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="场号">
+        <button id="goBtn" type="button">进去</button>
+        <button id="lockBtn" type="button">锁门</button>
+      </div>
+      <button id="refreshBtn" type="button"></button>
+      <button id="closeBoard" type="button"></button>
+    </div>
+    <a id="penaltyPractice" href="../penalty/index.html">单人点球练习</a>
+    <div id="lobHint"></div>
+  </div>
+
+  <!-- 读秒写在左上角那块小黑板上：必须排在开始界面之后，否则会被底图整张盖住 -->
+  <div id="clock">--:--</div>
+
+  <!-- 操作提示 -->
+  <div id="hint"></div>
+
+  <!-- 终场结算 -->
+  <div id="result">
+    <div id="resultCard">
+      <div id="resultHead">终场</div>
+      <div id="resultRows"></div>
+      <div id="resultTip"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+<script src="../game-ai.js"></script>
+<script src="soccer.js"></script>
+<span class="local-mode">本地 AI 陪练</span><button id="localReturn" hidden>返回球场 · 再来一局</button><button id="localExit" aria-label="退出足球">×</button></body>
+</html>

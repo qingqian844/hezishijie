@@ -1,0 +1,70 @@
+/* gui.swf native vectors. Layout and dispatch remain in existing game markup.
+ * Keep each .actionEmoji inline backgroundImage: the game reads it to play the
+ * animated avatar expression. These !important rules change only menu art.
+ */
+#actionPanel {
+  background-image: url('./UI/native-action/panel.svg');
+  background-repeat: no-repeat;
+  background-size: 296px 281px;
+}
+
+#actionPanel #actionGreet,
+#actionPanel #actionDance {
+  background-repeat: no-repeat;
+  background-size: 60px 120px;
+  background-position: 0 0;
+}
+#actionPanel #actionGreet { background-image: url('./UI/native-action/greet-states.svg'); }
+#actionPanel #actionDance { background-image: url('./UI/native-action/dance-states.svg'); }
+#actionPanel #actionGreet:is(:hover, :focus-visible),
+#actionPanel #actionDance:is(:hover, :focus-visible) { background-position: 0 -60px; }
+
+#actionPanel .actionSit {
+  background-image: url('./UI/native-action/sit-states.svg');
+  background-repeat: no-repeat;
+  background-size: 129px 252px;
+}
+#actionPanel .actionSit:nth-child(1) { background-position: 0 0; }
+#actionPanel .actionSit:nth-child(2) { background-position: -43px 0; }
+#actionPanel .actionSit:nth-child(3) { background-position: -86px 0; }
+#actionPanel .actionSit:nth-child(4) { background-position: 0 -42px; }
+#actionPanel .actionSit:nth-child(5) { background-position: -43px -42px; }
+#actionPanel .actionSit:nth-child(6) { background-position: -86px -42px; }
+#actionPanel .actionSit:nth-child(7) { background-position: 0 -84px; }
+#actionPanel .actionSit:nth-child(8) { background-position: -43px -84px; }
+#actionPanel .actionSit:nth-child(9) { background-position: -86px -84px; }
+#actionPanel .actionSit:nth-child(1):is(:hover, :focus-visible) { background-position: 0 -126px; }
+#actionPanel .actionSit:nth-child(2):is(:hover, :focus-visible) { background-position: -43px -126px; }
+#actionPanel .actionSit:nth-child(3):is(:hover, :focus-visible) { background-position: -86px -126px; }
+#actionPanel .actionSit:nth-child(4):is(:hover, :focus-visible) { background-position: 0 -168px; }
+#actionPanel .actionSit:nth-child(5):is(:hover, :focus-visible) { background-position: -43px -168px; }
+#actionPanel .actionSit:nth-child(6):is(:hover, :focus-visible) { background-position: -86px -168px; }
+#actionPanel .actionSit:nth-child(7):is(:hover, :focus-visible) { background-position: 0 -210px; }
+#actionPanel .actionSit:nth-child(8):is(:hover, :focus-visible) { background-position: -43px -210px; }
+#actionPanel .actionSit:nth-child(9):is(:hover, :focus-visible) { background-position: -86px -210px; }
+
+#actionPanel .actionEmoji {
+  opacity: 1;
+  background-position: center;
+  background-size: contain;
+}
+#actionPanel .actionEmoji:nth-child(1) { background-image: url('./UI/native-action/emoji-1-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(2) { background-image: url('./UI/native-action/emoji-2-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(3) { background-image: url('./UI/native-action/emoji-3-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(4) { background-image: url('./UI/native-action/emoji-4-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(5) { background-image: url('./UI/native-action/emoji-5-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(6) { background-image: url('./UI/native-action/emoji-6-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(7) { background-image: url('./UI/native-action/emoji-7-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(8) { background-image: url('./UI/native-action/emoji-8-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(9) { background-image: url('./UI/native-action/emoji-9-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(10) { background-image: url('./UI/native-action/emoji-10-state-1.svg') !important; }
+#actionPanel .actionEmoji:nth-child(1):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-1-state-2.svg') !important; }
+#actionPanel .actionEmoji:nth-child(2):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-2-state-2.svg') !important; }
+#actionPanel .actionEmoji:nth-child(3):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-3-state-2.svg') !important; }
+#actionPanel .actionEmoji:nth-child(4):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-4-state-2.svg') !important; }
+#actionPanel .actionEmoji:nth-child(5):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-5-state-2.svg') !important; }
+#actionPanel .actionEmoji:nth-child(6):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-6-state-2.svg') !important; }
+#actionPanel .actionEmoji:nth-child(7):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-7-state-2.svg') !important; }
+#actionPanel .actionEmoji:nth-child(8):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-8-state-2.svg') !important; }
+#actionPanel .actionEmoji:nth-child(9):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-9-state-2.svg') !important; }
+#actionPanel .actionEmoji:nth-child(10):is(:hover, :focus-visible) { background-image: url('./UI/native-action/emoji-10-state-2.svg') !important; }

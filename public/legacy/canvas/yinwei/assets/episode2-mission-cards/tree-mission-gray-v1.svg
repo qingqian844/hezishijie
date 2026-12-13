@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="135" height="114" viewBox="0 0 135 114" role="img" aria-labelledby="tree-title tree-description">
+  <title id="tree-title">录像灰卡轮廓重绘</title>
+  <desc id="tree-description">依据第三使命录像灰卡重绘的树怪图示：短树身、尖叶冠、浅色眼睛与弧笑、根状下沿，右侧弯臂握持未识别的竖立钝头物。不是原SWF素材或解锁彩色证据。</desc>
+  <!-- One joined silhouette keeps a continuous white outside edge and a transparent surround. -->
+  <path fill="#747571" stroke="#f9f9f4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" d="M28 41
+    C20 40 12 43 5 43 C10 36 16 31 24 29
+    C20 25 17 21 15 16 C23 17 29 21 34 25
+    C34 17 32 9 29 4 C40 7 46 15 48 23
+    C53 18 58 15 64 15 C64 21 62 25 59 29
+    C67 25 75 23 84 24 C79 32 72 38 65 40
+    C69 48 67 65 68 77 L69 88
+    C78 87 85 82 92 76 C92 71 96 67 101 65
+    L103 54 L102 50 L105 40 L105 22
+    C103 17 105 11 109 10 C114 9 117 13 116 18
+    L115 27 L117 30 L115 45 L117 49 L116 58
+    C116 64 121 66 125 69 C131 73 128 81 123 84
+    C118 88 112 90 106 89 C97 99 86 105 72 103
+    L70 109 L63 103 L59 111 L52 103 L47 112
+    L40 104 L35 112 L30 106 L26 110
+    C23 102 25 91 24 82 L24 54 C24 48 25 44 28 41Z"/>
+  <path fill="#696a67" d="M28 41 C35 36 42 34 48 29 C49 35 55 39 65 40 C54 44 41 45 28 41Z"/>
+  <path fill="none" stroke="#666763" stroke-width="1.1" stroke-linecap="round" d="M25 29 Q33 31 42 35 M34 25 Q39 30 43 35 M48 23 L45 35 M59 29 L49 36"/>
+  <ellipse cx="37" cy="62" rx="2.8" ry="4.3" fill="#e1e2dc"/>
+  <ellipse cx="54" cy="62" rx="2.8" ry="4.3" fill="#e1e2dc"/>
+  <path d="M36 78 Q45 84 55 78" fill="none" stroke="#dedfd8" stroke-width="1.65" stroke-linecap="round"/>
+  <path d="M98 72 Q107 76 119 74 M96 77 Q106 81 117 79 M95 82 Q103 86 112 84" fill="none" stroke="#d4d5ce" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,518 @@
+import {clientIp} from './client-ip.mjs';
+import {hasPublicText,describePublicText} from './moderation-content.mjs';
+import { ApiError, createRateLimiter, hashPassword, requireAccount, requireName, requirePassword, sessionCookie, verifyLoginPassword } from './auth.mjs';
+import { CATALOG, REWARD_RULES, SKINS, SKIN_COLORS, STARTER_SPIRITS } from './catalog.mjs';
+import {transportCatalogItem} from './transport-rules.mjs';
+import {gomokuFallback} from './gomoku-rules.mjs';
+import {publicPlayers,publicMosquitoes} from './community-public.mjs';
+import {unavailableCaptchaVerifier,requireCaptchaProof,captchaInvalid,captchaUnavailable} from './geetest.mjs';
+
+function json(res,status,body,headers={}) {
+  const text=JSON.stringify(body);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Content-Length':Buffer.byteLength(text),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(text);
+}
+async function readJson(req,maxBytes=16384) {
+  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))throw new ApiError(415,'JSON_REQUIRED','请使用 JSON 格式提交');
+  if(Number(req.headers['content-length'])>maxBytes){req.resume();throw new ApiError(413,'BODY_TOO_LARGE','提交内容过大');}
+  let length=0;const chunks=[];
+  for await(const chunk of req){length+=chunk.length;if(length>maxBytes){req.resume();throw new ApiError(413,'BODY_TOO_LARGE','提交内容过大');}chunks.push(chunk);}
+  let result;try{result=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{throw new ApiError(400,'INVALID_JSON','提交内容不是有效的 JSON');}
+  if(!result||typeof result!=='object'||Array.isArray(result))throw new ApiError(400,'INVALID_BODY','提交内容格式无效');return result;
+}
+function only(body,keys) {if(Object.keys(body).some(key=>!keys.includes(key)))throw new ApiError(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');}
+
+export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailableCaptchaVerifier,publicOrigin,secureCookies=publicOrigin?.startsWith('https:')||false,trustProxy=false,trustedProxyCidrs=[],onProfile,onSocial,onPrivateChat,onPostal,onOath,onYinweiDuels,onKunta,onGaragePk,onTheaterInvitations,onTeamRoomRevoked,onWorldBattles,onBhcatch,onTeamChat,getPresence=()=>null,getOnlinePlayers=()=>[],sceneNames={},isDeploymentDraining=()=>false,now=Date.now,rateLimits=true}={}) {
+  if(!store)throw new TypeError('createApi requires store');
+  const canonicalOrigin=publicOrigin?new URL(publicOrigin).origin:null;
+  const limit=createRateLimiter({now});let pendingHashes=0;
+  const notify=profile=>{if(onProfile)Promise.resolve().then(()=>onProfile(profile)).catch(error=>console.error('Profile notification failed:',error.message));};
+  const socialNotify=accounts=>{if(onSocial)Promise.resolve().then(()=>onSocial(accounts)).catch(error=>console.error('Social notification failed:',error.message));};
+  const garagePkNotify=accounts=>{if(onGaragePk&&accounts?.length)Promise.resolve().then(()=>onGaragePk(accounts)).catch(error=>console.error('Garage PK notification failed:',error.message));};
+  const activityNotify=(fn,accounts)=>{if(!fn||!accounts?.length)return;try{Promise.resolve(fn(accounts)).catch(error=>console.error('Activity notification failed:',error.message));}catch(error){console.error('Activity notification failed:',error.message);}};
+  const withPresence=rows=>rows.map(row=>({...row,presence:getPresence(row.account)}));
+  function throttle(key,rule){if(rateLimits)limit(key,rule);}
+  function sameOrigin(req) {
+    const origin=req.headers.origin,host=req.headers.host;
+    const expected=canonicalOrigin||`${req.socket.encrypted?'https':'http'}://${host}`;
+    if(typeof origin!=='string'||origin!==expected||req.headers['sec-fetch-site']==='cross-site')throw new ApiError(403,'ORIGIN_REJECTED','请从本站页面提交请求');
+  }
+  async function passwordWork(work) {if(pendingHashes>=16)throw new ApiError(503,'AUTH_BUSY','登录请求较多，请稍后再试');pendingHashes++;try{return await work()}finally{pendingHashes--;}}
+  async function verifyCaptcha(input,req,res){
+    const proof=requireCaptchaProof(input,now()),controller=new AbortController();
+    const aborted=()=>{if(!res.writableEnded)controller.abort();};res.once('close',aborted);
+    try{if(req.aborted||res.destroyed)throw captchaUnavailable();if(await captchaVerifier.verify(proof,{signal:controller.signal})!==true)throw captchaInvalid();if(controller.signal.aborted)throw captchaUnavailable();}
+    catch(error){if(error instanceof ApiError&&['CAPTCHA_REQUIRED','CAPTCHA_INVALID','CAPTCHA_UNAVAILABLE'].includes(error.code))throw error;throw captchaUnavailable();}
+    finally{res.off('close',aborted);}
+  }
+  return async function handler(req,res) {
+    let path;try{path=new URL(req.url,'http://local').pathname}catch{return false}
+    if(path==='/hezi/players.php')path='/api/community/players';
+    else if(path==='/hezi/wb.php')path='/api/community/mosquitoes';
+    if(!path.startsWith('/api/'))return false;
+    try {
+      const method=req.method||'GET',ip=clientIp(req,{trustProxy,trustedProxyCidrs});
+      store.assertIpAllowed?.(ip);
+      const duelPath=['/api/yinwei/duels','/api/yinwei/duels/action','/api/yinwei/duels/catalog'].includes(path);
+      const gomokuRoomPath=['/api/gomoku/rooms','/api/gomoku/rooms/action'].includes(path);
+      const drawGuessPath=['/api/drawguess/rooms','/api/drawguess/state','/api/drawguess/action'].includes(path);
+      const activityPath=['/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/action'].includes(path);
+      const teamActivityPath=['/api/teams/growth','/api/teams/growth/action','/api/teams/chat','/api/teams/chat/send','/api/teams/chat/read','/api/teams/combat','/api/teams/combat/action'].includes(path);
+      throttle(drawGuessPath?`drawguess-ip:${ip}`:gomokuRoomPath?`gomoku-room-ip:${ip}`:duelPath?`duel-ip:${ip}`:(activityPath||teamActivityPath)?`activity-ip:${ip}`:`all:${ip}`,{limit:drawGuessPath?9000:gomokuRoomPath||duelPath?2400:(activityPath||teamActivityPath)?3600:300,windowMs:60000});
+      if(!['GET','HEAD'].includes(method))sameOrigin(req);
+      if(path==='/api/auth/captcha'){
+        if(method!=='GET'){json(res,405,{code:'METHOD_NOT_ALLOWED',message:'请求方式不支持'},{Allow:'GET'});return true;}
+        if(new URL(req.url,'http://local').searchParams.size)throw new ApiError(400,'UNKNOWN_FIELD','安全验证配置不支持查询参数');
+        let config;try{config=captchaVerifier.getPublicConfig();}catch{throw captchaUnavailable();}
+        if(config?.provider!=='geetest-v4'||config.required!==true||typeof config.captchaId!=='string'||!/^[a-f0-9]{32}$/i.test(config.captchaId))throw captchaUnavailable();
+        json(res,200,{provider:'geetest-v4',captchaId:config.captchaId,required:true});return true;
+      }
+      if(path==='/api/community/players'||path==='/api/community/mosquitoes'){
+        if(method!=='GET'){json(res,405,{code:'METHOD_NOT_ALLOWED',message:'请求方式不支持'},{Allow:'GET'});return true;}
+        throttle(`community-read:${ip}`,{limit:120,windowMs:60000});
+        const query=new URL(req.url,'http://local').searchParams;
+        if(path==='/api/community/players'){
+          let snapshot;try{snapshot=getOnlinePlayers();if(!Array.isArray(snapshot))throw Error();}catch{throw new ApiError(503,'COMMUNITY_UNAVAILABLE','在线玩家列表暂时不可用，请稍后重试');}
+          json(res,200,publicPlayers({query,snapshot,serverTime:now(),updating:isDeploymentDraining()===true,sceneNames}));
+        }else{
+          if(query.size)throw new ApiError(400,'COMMUNITY_QUERY','蚊子怪动态不支持筛选参数');
+          if(typeof store.readPublicMosquitoEvents!=='function')throw new ApiError(503,'COMMUNITY_UNAVAILABLE','蚊子怪动态暂时不可用，请稍后重试');
+          json(res,200,publicMosquitoes({query,snapshot:store.readPublicMosquitoEvents(),sceneNames}));
+        }
+        return true;
+      }
+      const fleaPath=['/api/flea','/api/flea/action','/api/flea/catalog'].includes(path),fleaQuery=new URL(req.url,'http://local').searchParams;
+      if(fleaPath&&(path==='/api/flea'?fleaQuery.getAll('zone').length!==1||[...fleaQuery.keys()].some(key=>key!=='zone')||!/^[1-9]\d?$/.test(fleaQuery.get('zone'))||Number(fleaQuery.get('zone'))>50:[...fleaQuery.keys()].length))throw new ApiError(400,'FLEA_QUERY','跳蚤市场查询只允许一个1至50的zone');
+      if(path==='/api/flea/catalog'&&method==='GET'){json(res,200,store.fleaCatalog());return true;}
+      const garageWorkshopPath=['/api/garage/workshop','/api/garage/workshop/action','/api/garage/workshop/catalog'].includes(path);
+      if(garageWorkshopPath&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','研发和市场查询包含不允许的字段');
+      if(path==='/api/garage/workshop/catalog'&&method==='GET'){json(res,200,store.garageWorkshopCatalog());return true;}
+      const garagePkPath=['/api/garage/pk','/api/garage/pk/action','/api/garage/pk/catalog'].includes(path);
+      if(garagePkPath&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','赛车PK查询包含不允许的字段');
+      if(path==='/api/garage/pk/catalog'&&method==='GET'){json(res,200,store.garagePkCatalog());return true;}
+      if(path==='/api/catalog'&&method==='GET'){json(res,200,{items:CATALOG.map(transportCatalogItem),rewardRules:REWARD_RULES,skins:SKINS,skinColors:SKIN_COLORS,skinCosts:{standard:100,custom:2000,customGem:'12'},starterSpirits:STARTER_SPIRITS});return true;}
+      if(path==='/api/life/catalog'&&method==='GET'){json(res,200,store.lifeCatalog());return true;}
+      if(path==='/api/missions/catalog'&&method==='GET'){json(res,200,store.missionCatalog());return true;}
+      if(path==='/api/spirits/catalog'&&method==='GET'){json(res,200,store.spiritCatalog());return true;}
+      if(path==='/api/professions/catalog'&&method==='GET'){json(res,200,store.professionCatalog());return true;}
+      if(path==='/api/dream/catalog'&&method==='GET'){json(res,200,store.dreamCatalog());return true;}
+      if(path==='/api/garage/catalog'&&method==='GET'){json(res,200,store.garageCatalog());return true;}
+      if(path==='/api/mining/catalog'&&method==='GET'){json(res,200,store.miningCatalog());return true;}
+      if(path==='/api/galaxy/catalog'&&method==='GET'){json(res,200,store.galaxyCatalog());return true;}
+      if(path==='/api/teams/catalog'&&method==='GET'){json(res,200,store.teamCatalog());return true;}
+      if(path==='/api/theater/catalog'&&method==='GET'){json(res,200,store.theaterCatalog());return true;}
+      if(path==='/api/yinwei/duels/catalog'&&method==='GET'){if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','挑战目录查询包含不允许的字段');json(res,200,store.yinweiDuelCatalog());return true;}
+      if(path==='/api/craft/catalog'&&method==='GET'){if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','配方查询包含不允许的字段');json(res,200,store.craftCatalog());return true;}
+      if((path==='/api/register'||path==='/api/login')&&method==='POST'){
+        const registration=path==='/api/register';
+        throttle(`auth:${ip}`,{limit:40,windowMs:15*60000});
+        if(registration)throttle(`register:${ip}`,{limit:10,windowMs:60*60000});
+        const body=await readJson(req);
+        only(body,registration?['name','password','confirmPassword','captcha']:['account','password','captcha']);
+        if(!body.password||!(registration?body.name:body.account))throw new ApiError(400,'MISSING_CREDENTIALS','请先注册账号并设置密码');
+        if(registration)requirePassword(body.password);
+        else if(typeof body.password!=='string'||!body.password.trim())throw new ApiError(400,'MISSING_CREDENTIALS','请先注册账号并设置密码');
+        else if(Array.from(body.password).length>72)throw new ApiError(400,'INVALID_PASSWORD','密码最多为 72 个字符');
+        let profile,name,account;
+        if(registration){name=requireName(body.name);if(body.confirmPassword!==undefined&&body.confirmPassword!==body.password)throw new ApiError(400,'PASSWORD_MISMATCH','两次输入的密码不一致');}
+        else{account=requireAccount(body.account);throttle(`login:${ip}:${account}`,{limit:8,windowMs:15*60000});}
+        await verifyCaptcha(body.captcha,req,res);
+        if(registration){
+          const passwordHash=await passwordWork(()=>hashPassword(body.password));profile=store.createModeratedUser?store.createModeratedUser({name,passwordHash,ip}):store.createUser({name,passwordHash});
+        } else {
+          const user=store.findAuth(account);
+          const valid=await passwordWork(()=>verifyLoginPassword(body.password,user?.password_hash));
+          if(!user||!valid)throw new ApiError(401,'INVALID_CREDENTIALS','账号或密码错误');profile=store.getProfile(account);
+        }
+        store.assertIpAllowed?.(ip);
+        if(!registration){store.enqueueModeration?.({account:profile.account,ip,channel:'nickname',text:profile.name,eventId:'nickname:login:'+profile.account,context:{}});profile=store.getProfile(profile.account);}
+        store.deleteSession(req.headers.cookie);const session=store.createSession(profile.account);
+        json(res,registration?201:200,{profile},{'Set-Cookie':sessionCookie(session.token,{secure:secureCookies})});return true;
+      }
+      if(path==='/api/logout'&&method==='POST'){store.deleteSession(req.headers.cookie);json(res,200,{ok:true},{'Set-Cookie':sessionCookie('',{secure:secureCookies,clear:true})});return true;}
+      const routes={'/api/moderation/status':['GET'],'/api/session':['GET'],'/api/profile':['PATCH'],'/api/appearance/color':['POST'],'/api/spirits/starter':['POST'],'/api/station':['POST'],'/api/claims':['POST'],'/api/shop/purchase':['POST'],'/api/bank':['POST'],'/api/rewards/start':['POST'],'/api/rewards/claim':['POST'],'/api/register':['POST'],'/api/login':['POST'],'/api/logout':['POST'],'/api/catalog':['GET'],'/api/life/catalog':['GET'],'/api/life/users':['GET'],'/api/farm':['GET'],'/api/farm/action':['POST'],'/api/home':['GET'],'/api/home/action':['POST'],'/api/home/gift':['POST'],'/api/home/inbox':['GET'],'/api/home/inbox/read':['POST']};
+      Object.assign(routes,{'/api/home/visitors':['GET'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
+      Object.assign(routes,{'/api/private-chats':['GET'],'/api/private-chats/thread':['GET'],'/api/private-chats/send':['POST'],'/api/private-chats/read':['POST']});
+      Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/action':['POST']});
+      Object.assign(routes,{'/api/galaxy':['GET'],'/api/galaxy/pick':['POST'],'/api/galaxy/catalog':['GET']});
+      Object.assign(routes,{'/api/yinwei/missions':['GET'],'/api/yinwei/missions/action':['POST'],'/api/spirits/learning':['GET'],'/api/spirits/learning/action':['POST'],'/api/farm/flip':['GET'],'/api/farm/flip/reveal':['POST'],'/api/farm/deliveries':['GET','POST'],'/api/oaths':['GET'],'/api/oaths/action':['POST']});
+      Object.assign(routes,{'/api/online-gifts':['GET'],'/api/online-gifts/claim':['POST'],'/api/timed-events':['GET'],'/api/timed-events/claim':['POST']});
+      Object.assign(routes,{'/api/missions':['GET'],'/api/missions/action':['POST'],'/api/missions/catalog':['GET']});
+      Object.assign(routes,{'/api/station/interactions':['GET','POST']});
+      Object.assign(routes,{'/api/antguard':['GET'],'/api/antguard/action':['POST'],'/api/alchemy':['GET'],'/api/alchemy/action':['POST'],'/api/bhcatch':['GET'],'/api/bhcatch/action':['POST'],'/api/world-battles':['GET'],'/api/world-battles/action':['POST']});
+      Object.assign(routes,{'/api/library/catalog':['GET'],'/api/library/read':['POST']});
+      Object.assign(routes,{'/api/postal/catalog':['GET'],'/api/postal/letters':['GET'],'/api/postal/send':['POST'],'/api/postal/read':['POST']});
+      Object.assign(routes,{'/api/theater':['GET'],'/api/theater/action':['POST'],'/api/theater/catalog':['GET']});
+      Object.assign(routes,{'/api/theater/invitations':['GET','POST']});
+      Object.assign(routes,{'/api/gomoku':['GET'],'/api/gomoku/action':['POST'],'/api/game-ai/decision':['POST'],'/api/gomoku/rooms':['GET'],'/api/gomoku/rooms/action':['POST']});
+      Object.assign(routes,{'/api/drawguess/rooms':['GET'],'/api/drawguess/state':['GET'],'/api/drawguess/action':['POST']});
+      Object.assign(routes,{'/api/yinwei/duels':['GET'],'/api/yinwei/duels/action':['POST'],'/api/yinwei/duels/catalog':['GET']});
+      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
+      Object.assign(routes,{'/api/box-crystals':['GET'],'/api/box-crystals/exchange':['POST']});
+      Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
+      Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
+      Object.assign(routes,{'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
+      Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/catalog':['GET']});
+      Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
+      Object.assign(routes,{'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
+      Object.assign(routes,{'/api/teams/growth':['GET'],'/api/teams/growth/action':['POST'],'/api/teams/chat':['GET'],'/api/teams/chat/send':['POST'],'/api/teams/chat/read':['POST'],'/api/teams/combat':['GET'],'/api/teams/combat/action':['POST']});
+      Object.assign(routes,{'/api/garage':['GET'],'/api/garage/action':['POST'],'/api/garage/catalog':['GET'],'/api/mining':['GET'],'/api/mining/action':['POST'],'/api/mining/recycle':['POST'],'/api/mining/catalog':['GET'],'/api/teams':['GET'],'/api/teams/action':['POST'],'/api/teams/room':['GET'],'/api/teams/catalog':['GET']});
+      const publicPlayerMatch=path.match(/^\/api\/players\/([1-9]\d{6})\/public$/);
+      const postalLetterMatch=path.match(/^\/api\/postal\/letters\/(postal-letter(?::|%3[aA])[a-f0-9-]{36})$/);
+      const teamMatch=path.match(/^\/api\/teams\/([1-9]\d*)$/),saveMatch=path.match(/^\/api\/saves\/([A-Za-z0-9_-]+)$/),allowed=postalLetterMatch?['GET']:publicPlayerMatch?['GET']:teamMatch?['GET']:saveMatch?['GET','PUT']:routes[path];
+      if(!allowed)throw new ApiError(404,'NOT_FOUND','接口不存在');
+      if(!allowed.includes(method)){json(res,405,{code:'METHOD_NOT_ALLOWED',message:'请求方式不支持'},{Allow:allowed.join(', ')});return true;}
+      const session=store.resolveSession(req.headers.cookie);if(!session)throw new ApiError(401,'AUTH_REQUIRED','请先注册账号并登录');
+      const account=session.account;
+      if(drawGuessPath){
+        if(!drawGuessRooms)throw new ApiError(503,'DRAWGUESS_UNAVAILABLE','画猜房间暂未就绪，请稍后再试');
+        const initialScope={scene:session.profile.scene,server:session.profile.server};
+        if(initialScope.scene!=='coffee2')throw new ApiError(403,'GAME_SCENE_REQUIRED','请到咖啡馆2楼进入一人画大家猜');
+        const query=new URL(req.url,'http://local').searchParams;
+        function currentSession(){
+          store.assertIpAllowed?.(ip);const current=store.resolveSession(req.headers.cookie);
+          if(!current||current.account!==account||current.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
+          if(current.profile.scene!==initialScope.scene||current.profile.server!==initialScope.server)throw new ApiError(409,'GAME_SCOPE_CHANGED','场景已经改变，请重新进入小游戏');
+          return current;
+        }
+        if(path==='/api/drawguess/rooms'){
+          if([...query.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','画猜大厅请求不接受查询字段');
+          throttle(`drawguess-list:${account}`,{limit:120,windowMs:60000});currentSession();json(res,200,drawGuessRooms.list(account));return true;
+        }
+        if(path==='/api/drawguess/state'){
+          if([...query.keys()].some(key=>!['room','since'].includes(key)||query.getAll(key).length!==1)||query.has('room')&&!/^[1-9]\d{3}$/.test(query.get('room'))||query.has('since')&&(!/^(0|[1-9]\d*)$/.test(query.get('since'))||!Number.isSafeInteger(Number(query.get('since')))))throw new ApiError(400,'DRAWGUESS_QUERY','画猜查询字段无效');
+          throttle(`drawguess-state:${account}`,{limit:240,windowMs:60000});currentSession();json(res,200,drawGuessRooms.state(account,{...(query.has('room')?{room:query.get('room')}:{}),...(query.has('since')?{since:Number(query.get('since'))}:{})}));return true;
+        }
+        if([...query.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','画猜操作不接受查询字段');
+        const body=await readJson(req,16384);currentSession();
+        throttle(`drawguess-action:${account}`,{limit:2400,windowMs:60000});
+        if(body.action==='create')throttle(`drawguess-create:${account}`,{limit:10,windowMs:60000});
+        const controller=new AbortController(),abort=()=>controller.abort(),closed=()=>{if(!res.writableEnded)abort();};
+        req.once('aborted',abort);res.once('close',closed);
+        try{const result=await drawGuessRooms.action(account,body,{ip,assertCurrent:currentSession,signal:controller.signal});currentSession();if(!res.destroyed)json(res,200,result);return true;}
+        finally{req.off('aborted',abort);res.off('close',closed);}
+      }
+      if(path==='/api/gomoku/rooms'||path==='/api/gomoku/rooms/action'){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','五子棋房间请求不接受查询字段');
+        const initialScope={scene:session.profile.scene,server:session.profile.server};
+        if(initialScope.scene!=='coffee2')throw new ApiError(403,'GAME_SCENE_REQUIRED','请到咖啡馆2楼进入五子棋密室');
+        if(path==='/api/gomoku/rooms'){
+          throttle(`gomoku-rooms-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getGomokuRooms(account));return true;
+        }
+        const body=await readJson(req,4096);
+        store.assertIpAllowed?.(ip);const current=store.resolveSession(req.headers.cookie);
+        if(!current||current.account!==account||current.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
+        if(current.profile.scene!==initialScope.scene||current.profile.server!==initialScope.server)throw new ApiError(409,'GAME_SCOPE_CHANGED','场景已经改变，请重新进入小游戏');
+        throttle(`gomoku-rooms-action:${account}`,{limit:120,windowMs:60000});
+        if(body.action==='create')throttle(`gomoku-rooms-create:${account}`,{limit:10,windowMs:60000});
+        json(res,200,store.actGomokuRoom(account,body,{draining:isDeploymentDraining()}));return true;
+      }
+      if(['/api/gomoku','/api/gomoku/action','/api/game-ai/decision'].includes(path)){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','游戏请求不接受查询字段');
+        const initialScope={scene:session.profile.scene,server:session.profile.server};
+        function currentSession(){
+          store.assertIpAllowed?.(ip);const current=store.resolveSession(req.headers.cookie);
+          if(!current||current.account!==account||current.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
+          if(current.profile.scene!==initialScope.scene||current.profile.server!==initialScope.server)throw new ApiError(409,'GAME_SCOPE_CHANGED','场景已经改变，请重新进入小游戏');
+          return current;
+        }
+        const isGomoku=path!=='/api/game-ai/decision';
+        if(isGomoku&&initialScope.scene!=='coffee2')throw new ApiError(403,'GAME_SCENE_REQUIRED','请到咖啡馆2楼进入五子棋密室');
+        if(path==='/api/gomoku'){
+          throttle(`gomoku-read:${account}`,{limit:180,windowMs:60000});const value=store.getGomoku(account);if(value.profile)notify(value.profile);json(res,200,value);return true;
+        }
+        const body=await readJson(req,isGomoku?4096:131072);currentSession();
+        throttle(`game-ai-actions:${account}`,{limit:180,windowMs:60000});
+        if(!isGomoku){
+          only(body,['kind','input']);
+          if(!['soccer','draw-guess','draw-paint'].includes(body.kind))throw new ApiError(400,'GAME_AI_INPUT','请选择现有的电脑陪玩游戏');
+          if(initialScope.scene!==(body.kind==='soccer'?'7':'coffee2'))throw new ApiError(403,'GAME_SCENE_REQUIRED','请从对应场景进入这个小游戏');
+        }
+        if(isGomoku&&body.action!=='think'){
+          if(body.action==='start'){
+            throttle(`gomoku-start:${account}`,{limit:30,windowMs:60000});
+            if(isDeploymentDraining())throw new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后开始对弈');
+          }
+          const value=store.actGomoku(account,body);if(value.profile)notify(value.profile);json(res,200,value);return true;
+        }
+        const controller=new AbortController(),cancel=()=>controller.abort();
+        res.once('close',cancel);let reservation;
+        try{
+          if(isGomoku)reservation=store.reserveGomokuAi(account,body);
+          let choice;
+          try{
+            if(!gameAi)throw new ApiError(503,'GAME_AI_UNAVAILABLE','AI 暂时无法连接');
+            choice=await gameAi.decide(account,isGomoku?'gomoku':body.kind,isGomoku?{board:reservation.board,color:reservation.color,legalMoves:reservation.legalMoves}:body.input,{signal:controller.signal});
+          }catch(error){
+            if(!isGomoku||controller.signal.aborted||error.code==='GAME_AI_CANCELLED')throw error;
+            const point=gomokuFallback(reservation.board,reservation.color);
+            const reason={GAME_AI_TIMEOUT:'timeout',GAME_AI_BAD_REPLY:'invalid_response',GAME_AI_RATE:'rate_limited',GAME_AI_BUSY:'budget_exceeded'}[error.code]||'unavailable';
+            choice={decision:point,source:'fallback',reason};
+          }
+          currentSession();if(controller.signal.aborted)throw new ApiError(409,'GAME_AI_CANCELLED','本次对弈已取消');
+          const value=isGomoku?store.completeGomokuAi(account,reservation,{...choice.decision,source:choice.source,...(choice.reason?{reason:choice.reason}:{})}):choice;
+          if(value.profile)notify(value.profile);json(res,200,value);return true;
+        }catch(error){
+          if(reservation)store.cancelGomokuAi(account,reservation);throw error;
+        }finally{res.off('close',cancel);}
+      }
+      if(path==='/api/box-crystals'||path==='/api/box-crystals/exchange'){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','盒晶请求不接受查询字段');
+        throttle(`box-crystals:${account}`,{limit:60,windowMs:60000});
+        if(path==='/api/box-crystals'){json(res,200,store.getBoxCrystals(account));return true;}
+      }
+      if(path.startsWith('/api/kunta')){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','昆塔请求不接受查询字段');
+        throttle(`kunta:${account}`,{limit:180,windowMs:60000});
+        if(path==='/api/kunta/catalog'){json(res,200,store.kuntaCatalog());return true;}
+        if(path==='/api/kunta'){json(res,200,store.getKunta(account));return true;}
+      }
+      if(path==='/api/mood-bread'){
+        const query=new URL(req.url,'http://local').searchParams;
+        if([...query.keys()].some(key=>!['cursor','scope'].includes(key)||query.getAll(key).length!==1))throw new ApiError(400,'MOOD_BREAD_CURSOR','面包墙分页信息无效');
+        const options={};if(query.has('cursor'))options.cursor=query.get('cursor');if(query.has('scope'))options.scope=query.get('scope');
+        throttle(`mood-bread-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getMoodBread(account,options));return true;
+      }
+      if(path==='/api/moderation/status'){json(res,200,store.getModerationStatus(account,ip));return true;}
+      if(path.startsWith('/api/postal/')){
+        const query=new URL(req.url,'http://local').searchParams,keys=[...query.keys()];
+        if(keys.some(key=>path!=='/api/postal/letters'||!['folder','before','limit'].includes(key))||keys.some(key=>query.getAll(key).length!==1))throw new ApiError(400,'POSTAL_FIELDS','邮局查询包含不允许的字段');
+        if(path==='/api/postal/catalog'){throttle(`postal-read:${account}`,{limit:180,windowMs:60000});json(res,200,store.postalCatalog(account));return true;}
+        if(path==='/api/postal/letters'){
+          if(query.has('limit')&&!/^[1-9]\d?$/.test(query.get('limit')))throw new ApiError(400,'POSTAL_LIMIT','每页最多20封信');
+          throttle(`postal-read:${account}`,{limit:180,windowMs:60000});json(res,200,store.getPostalLetters(account,{folder:query.get('folder'),...(query.get('before')?{before:query.get('before')}:{}),...(query.has('limit')?{limit:Number(query.get('limit'))}:{})}));return true;
+        }
+        if(postalLetterMatch){throttle(`postal-read:${account}`,{limit:180,windowMs:60000});json(res,200,store.getPostalLetter(account,decodeURIComponent(postalLetterMatch[1])));return true;}
+      }
+      if(path==='/api/station/interactions'){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','物件互动不接受查询字段');
+        if(method==='GET'){throttle(`station-interaction-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getStationInteractions(account));return true;}
+      }
+      if(activityPath){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','游戏请求不接受查询字段');
+        if(method==='GET'){
+          throttle(`activity-read:${account}`,{limit:1000,windowMs:60000});
+          const context={sessionId:session.sessionId};
+          const value=path==='/api/antguard'?store.getAntguard(account,context):path==='/api/alchemy'?store.getAlchemy(account,context):path==='/api/bhcatch'?store.getBhcatch(account):store.getWorldBattles(account);
+          if(path==='/api/bhcatch')activityNotify(onBhcatch,value.notifyAccounts);
+          delete value.notifyAccounts;json(res,200,value);return true;
+        }
+      }
+      if(path.startsWith('/api/library/')&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','阅读请求不接受查询字段');
+      if(path==='/api/library/catalog'){json(res,200,store.libraryCatalog());return true;}
+      if(path==='/api/citizen/birth/claim'&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','领取请求包含不允许的查询字段');
+      if(path==='/api/flea'){throttle(`flea-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getFlea(account,Number(fleaQuery.get('zone'))));return true;}
+      if(path==='/api/garage/workshop'){throttle(`garage-workshop-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getGarageWorkshop(account));return true;}
+      if(path==='/api/garage/pk'){
+        throttle(`garage-pk-read:${account}`,{limit:240,windowMs:60000});const value=store.getGaragePk(account);
+        garagePkNotify(value.notifyAccounts);
+        delete value.notifyAccounts;json(res,200,value);return true;
+      }
+      if(duelPath)throttle(`duel-account:${account}`,{limit:900,windowMs:60000});
+      if(path==='/api/yinwei/duels'){
+        const query=new URL(req.url,'http://local').searchParams;
+        if([...query.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','挑战查询包含不允许的字段');
+        const value=store.getYinweiDuels(account);
+        delete value.notifyAccounts;json(res,200,value);return true;
+      }
+      if(publicPlayerMatch){throttle(`public-player:${account}`,{limit:90,windowMs:60000});json(res,200,store.getPublicPlayer(account,publicPlayerMatch[1]));return true;}
+      if(path==='/api/home/visitors'){
+        const query=new URL(req.url,'http://local').searchParams;
+        if([...query.keys()].some(key=>!['page','activityPage'].includes(key))||[...query.keys()].some(key=>query.getAll(key).length!==1))throw new ApiError(400,'UNKNOWN_FIELD','访客查询包含不允许的字段');
+        throttle(`home-visitors:${account}`,{limit:120,windowMs:60000});json(res,200,store.getHomeVisitors(account,Object.fromEntries(query)));return true;
+      }
+      if(path==='/api/home/welcome'){json(res,200,store.getHomeWelcome(account,session.sessionId));return true;}
+      if(path==='/api/session'){json(res,200,{profile:session.profile});return true;}
+      if(path==='/api/missions'){json(res,200,store.getMissions(account));return true;}
+      if(path==='/api/spirits'){json(res,200,store.getSpirits(account));return true;}
+      if(path==='/api/professions'){json(res,200,store.getProfessions(account));return true;}
+      if(path==='/api/dream'){json(res,200,store.getDream(account,new URL(req.url,'http://local').searchParams.get('owner')||account));return true;}
+      if(path==='/api/garage'){
+        const query=new URL(req.url,'http://local').searchParams;
+        if([...query.keys()].some(key=>key!=='owner')||query.getAll('owner').length>1)throw new ApiError(400,'UNKNOWN_FIELD','车库查询包含不允许的字段');
+        const owner=query.has('owner')?requireAccount(query.get('owner')):account;
+        json(res,200,store.getGarage(account,owner));return true;
+      }
+      if(path==='/api/theater'){json(res,200,store.getTheater(account));return true;}
+      if(path==='/api/theater/invitations'&&method==='GET'){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','邀请查询包含不允许的字段');
+        throttle(`theater-invite-read:${account}`,{limit:60,windowMs:60000});json(res,200,store.getTheaterInvitations(account));return true;
+      }
+      if(['/api/knowledge','/api/citizen/birth','/api/craft'].includes(path)){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','查询包含不允许的字段');
+        throttle(`episode2-read:${account}`,{limit:120,windowMs:60000});json(res,200,path==='/api/knowledge'?store.getKnowledge(account):path==='/api/citizen/birth'?store.getBirth(account):store.getCraft(account));return true;
+      }
+      if(path==='/api/mining'){json(res,200,store.getMining(account));return true;}
+      if(path==='/api/galaxy'){json(res,200,store.getGalaxyParts(account));return true;}
+      if(path==='/api/online-gifts'||path==='/api/timed-events'){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','活动查询包含不允许的字段');
+        throttle(`timed-read:${account}`,{limit:120,windowMs:60000});json(res,200,path==='/api/online-gifts'?store.getOnlineGifts(account):store.getTimedEvents(account));return true;
+      }
+      if(path==='/api/oaths'){throttle(`oath-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getOaths(account));return true;}
+      if(path==='/api/yinwei/missions'){if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','使命查询包含不允许的字段');throttle(`yinwei-mission-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getYinweiMissions(account));return true;}
+      if(path==='/api/spirits/learning'){if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','学习查询包含不允许的字段');throttle(`spirit-learning-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getSpiritLearning(account));return true;}
+      if(path==='/api/farm/flip'){if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','翻牌查询包含不允许的字段');throttle(`farm-flip-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getFarmFlip(account));return true;}
+      if(path==='/api/farm/deliveries'&&method==='GET'){json(res,200,store.getFarmDeliveries(account));return true;}
+      if((teamActivityPath&&path!=='/api/teams/chat'||path==='/api/teams/action')&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','堂查询包含不允许的字段');
+      if(path==='/api/teams/growth'){throttle(`team-growth-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getTeamGrowth(account));return true;}
+      if(path==='/api/teams/combat'){throttle(`team-combat-read:${account}`,{limit:120,windowMs:60000});json(res,200,store.getTeamCombat(account,{sessionId:session.sessionId}));return true;}
+      if(path==='/api/teams/chat'){
+        const q=new URL(req.url,'http://local').searchParams;
+        if([...q.keys()].some(k=>!['teamId','beforeId','limit'].includes(k))||['teamId','beforeId','limit'].some(k=>q.getAll(k).length>1)||[...q.values()].some(v=>!/^[1-9]\d*$/.test(v)))throw new ApiError(400,'TEAM_CHAT_FIELDS','堂群聊查询参数无效');
+        throttle(`team-chat-read:${account}`,{limit:180,windowMs:60000});json(res,200,store.getTeamChat(account,Object.fromEntries([...q].map(([k,v])=>[k,Number(v)]))));return true;
+      }
+      if(path==='/api/teams'){const q=new URL(req.url,'http://local').searchParams;json(res,200,store.getTeams(account,{query:q.get('query')||'',page:q.has('page')?Number(q.get('page')):1}));return true;}
+      if(path==='/api/teams/room'){const q=new URL(req.url,'http://local').searchParams;json(res,200,store.getTeamRoom(account,{...(q.has('owner')?{owner:q.get('owner')}:{}),...(q.has('teamId')?{teamId:Number(q.get('teamId'))}:{})}));return true;}
+      if(teamMatch){json(res,200,store.getTeam(account,Number(teamMatch[1])));return true;}
+      if(path==='/api/friends'){const result=store.getFriends(account);result.friends=withPresence(result.friends);json(res,200,result);return true;}
+      if(path==='/api/private-chats'){throttle(`private-chat-read:${account}`,{limit:180,windowMs:60000});json(res,200,store.getPrivateChats(account));return true;}
+      if(path==='/api/private-chats/thread'){
+        throttle(`private-chat-read:${account}`,{limit:180,windowMs:60000});const query=new URL(req.url,'http://local').searchParams;
+        if([...query.keys()].some(key=>!['peer','beforeId','limit'].includes(key)))throw new ApiError(400,'UNKNOWN_FIELD','私聊查询包含不允许的字段');
+        json(res,200,store.getPrivateThread(account,query.get('peer'),{...(query.has('beforeId')?{beforeId:query.get('beforeId')}:{}),...(query.has('limit')?{limit:Number(query.get('limit'))}:{})}));return true;
+      }
+      if(path==='/api/friends/search'){throttle(`friend-search:${account}`,{limit:60,windowMs:60000});const result=store.searchFriends(account,new URL(req.url,'http://local').searchParams.get('q')||'');result.users=withPresence(result.users);json(res,200,result);return true;}
+      if(path==='/api/friends/visit'){const query=new URL(req.url,'http://local').searchParams;const result=store.resolveVisit(account,query.get('owner')||account,query.get('scene')||'home');json(res,200,{...result,presence:getPresence(result.ownerAccount)});return true;}
+      if(path==='/api/farm'||path==='/api/home'){const owner=new URL(req.url,'http://local').searchParams.get('owner')||account;store.resolveVisit(account,owner,path==='/api/farm'?'farm':'home');json(res,200,path==='/api/farm'?store.getFarm(account,owner):store.getHome(account,owner));return true;}
+      if(path==='/api/life/users'){throttle(`life-lookup:${account}`,{limit:60,windowMs:60000});const user=new URL(req.url,'http://local').searchParams.get('account');json(res,200,store.lookupLifeUser(user));return true;}
+      if(path==='/api/home/inbox'){json(res,200,store.homeInbox(account));return true;}
+      if(saveMatch&&method==='GET'){json(res,200,store.getSave(account,saveMatch[1]));return true;}
+      const body=await readJson(req,saveMatch?70000:16384);let result;
+      if(path==='/api/kunta/action'&&['startPractice','startTower'].includes(body.action)&&isDeploymentDraining()){
+        const error=new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后开始修炼');error.retryAfter=30;throw error;
+      }
+      if(['/api/yinwei/duels/action','/api/garage/pk/action'].includes(path)&&['invite','accept'].includes(body.action)&&isDeploymentDraining()){
+        const error=new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后发起对战');error.retryAfter=30;throw error;
+      }
+      if(path==='/api/box-crystals/exchange'&&isDeploymentDraining()){
+        const error=new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后兑换盒晶');error.retryAfter=30;throw error;
+      }
+      if(path==='/api/shop/purchase'&&body.currency==='crystals'&&isDeploymentDraining()){
+        const error=new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后购买盒晶商品');error.retryAfter=30;throw error;
+      }
+      const write=()=>{
+       // These gameplay writes can outlive their initial authentication while
+       // readJson waits for a streamed body. Keep the exact original session;
+       // a new login by the same account cannot authorize the held request.
+       if(path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||(path==='/api/shop/purchase'&&body.currency==='crystals')){
+         const currentSession=store.resolveSession(req.headers.cookie);
+         if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
+       }
+      if(path==='/api/mood-bread/action'){
+        store.assertIpAllowed?.(ip);
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'MOOD_BREAD_FIELDS','面包操作不接受查询字段');
+        if(body.action==='bake')throttle(`mood-bread-bake:${account}`,{limit:6,windowMs:60000});
+        else if(body.action==='like')throttle(`mood-bread-like:${account}`,{limit:60,windowMs:60000});
+        result=store.moodBreadAction(account,body);
+      }
+      else if(path==='/api/profile')result={profile:store.updateProfile(account,body)};
+      else if(path==='/api/missions/action'){throttle(`missions:${account}`,{limit:120,windowMs:60000});result=store.missionAction(account,body);}
+      else if(path==='/api/station/interactions'){throttle(`station-interaction:${account}`,{limit:60,windowMs:60000});result=store.stationInteractionAction(account,body);}
+      else if(path==='/api/antguard/action'){throttle(`antguard:${account}`,{limit:150,windowMs:60000});result=store.antguardAction(account,body,{sessionId:session.sessionId,draining:isDeploymentDraining()});}
+      else if(path==='/api/alchemy/action'){throttle(`alchemy:${account}`,{limit:90,windowMs:60000});result=store.alchemyAction(account,body,{sessionId:session.sessionId});}
+      else if(path==='/api/bhcatch/action'){throttle(`bhcatch:${account}`,{limit:900,windowMs:60000});result=store.bhcatchAction(account,body,{draining:isDeploymentDraining()});activityNotify(onBhcatch,result.notifyAccounts);delete result.notifyAccounts;}
+      else if(path==='/api/world-battles/action'){throttle(`world-battle:${account}`,{limit:180,windowMs:60000});result=store.worldBattleAction(account,body,{draining:isDeploymentDraining()});activityNotify(onWorldBattles,result.notifyAccounts);delete result.notifyAccounts;}
+      else if(path==='/api/library/read'){throttle(`library-read:${account}`,{limit:120,windowMs:60000});result=store.readLibraryBook(account,body);}
+      else if(path==='/api/postal/send'){result=store.sendPostalLetter(account,body);}
+      else if(path==='/api/postal/read'){throttle(`postal-read-write:${account}`,{limit:180,windowMs:60000});result=store.markPostalRead(account,body);}
+      else if(path==='/api/spirits/egg'){only(body,['id']);result=store.chooseStarterEgg(account,body.id);}
+      else if(path==='/api/spirits/action'){throttle(`spirits:${account}`,{limit:120,windowMs:60000});result=store.spiritAction(account,body);}
+      else if(path==='/api/professions/action'){throttle(`professions:${account}`,{limit:120,windowMs:60000});result=store.professionAction(account,body);}
+      else if(path==='/api/dream/action'){throttle(`dream:${account}`,{limit:120,windowMs:60000});result=store.dreamAction(account,body);}
+      else if(path==='/api/garage/action'){throttle(`garage:${account}`,{limit:120,windowMs:60000});result=store.garageAction(account,body);}
+      else if(path==='/api/garage/workshop/action'){throttle(`garage-workshop:${account}`,{limit:120,windowMs:60000});result=store.garageWorkshopAction(account,body);}
+      else if(path==='/api/flea/action'){throttle(`flea:${account}`,{limit:120,windowMs:60000});result=store.fleaAction(account,body);socialNotify(result.notifyAccounts);delete result.notifyAccounts;}
+      else if(path==='/api/garage/pk/action'){
+        throttle(`garage-pk-control:${account}`,{limit:60,windowMs:60000});result=store.garagePkAction(account,body);
+        garagePkNotify(result.notifyAccounts);
+        delete result.notifyAccounts;
+      }
+      else if(path==='/api/theater/action'){throttle(`theater:${account}`,{limit:120,windowMs:60000});result=store.theaterAction(account,body);}
+      else if(path==='/api/theater/invitations'){
+        if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','邀请请求包含不允许的字段');
+        throttle(`theater-invite-write:${account}`,{limit:30,windowMs:60000});result=store.theaterInvitationAction(account,body);
+      }
+      else if(path==='/api/yinwei/duels/action'){
+        if(body.action!=='input')throttle(`duel-control:${account}`,{limit:60,windowMs:60000});
+        result=store.yinweiDuelAction(account,body);
+        const recipients=result.notifyAccounts;
+        if(body.action!=='input'&&recipients&&onYinweiDuels)Promise.resolve().then(()=>onYinweiDuels(recipients)).catch(error=>console.error('Duel notification failed:',error.message));
+        delete result.notifyAccounts;
+      }
+      else if(path==='/api/knowledge/answer'){only(body,['questionId','optionId','requestId']);throttle(`knowledge-answer:${account}`,{limit:60,windowMs:60000});result=store.answerKnowledge(account,body);}
+      else if(path==='/api/citizen/birth/claim'){only(body,[]);throttle(`birth-claim:${account}`,{limit:60,windowMs:60000});result=store.claimBirth(account);}
+      else if(path==='/api/craft/make'){only(body,['recipeId','requestId']);throttle(`craft:${account}`,{limit:60,windowMs:60000});result=store.craftItem(account,body);}
+      else if(path==='/api/mining/action'){throttle(`mining:${account}`,{limit:120,windowMs:60000});result=store.miningAction(account,body);}
+      else if(path==='/api/mining/recycle'){throttle(`mining-recycle:${account}`,{limit:60,windowMs:60000});result=store.recycleMinerals(account,body);}
+      else if(path==='/api/galaxy/pick'){only(body,['partId','requestId']);throttle(`galaxy-pick:${account}`,{limit:60,windowMs:60000});result=store.pickGalaxyPart(account,body);}
+      else if(path==='/api/online-gifts/claim'){only(body,['tierId','requestId']);throttle(`online-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimOnlineGift(account,body);}
+      else if(path==='/api/timed-events/claim'){only(body,['eventId','requestId']);throttle(`timed-event-claim:${account}`,{limit:60,windowMs:60000});result=store.claimTimedEvent(account,body);}
+      else if(path==='/api/oaths/action'){throttle(`oath-action:${account}`,{limit:90,windowMs:60000});result=store.oathAction(account,body);}
+      else if(path==='/api/teams/growth/action'){throttle(`team-growth:${account}`,{limit:90,windowMs:60000});result=store.teamGrowthAction(account,body);}
+      else if(path==='/api/teams/combat/action'){throttle(`team-combat:${account}`,{limit:180,windowMs:60000});result=store.teamCombatAction(account,body,{sessionId:session.sessionId,draining:isDeploymentDraining()});}
+      else if(path==='/api/teams/chat/send'){throttle(`team-chat-send:${account}`,{limit:60,windowMs:60000});result=store.sendTeamChat(account,body);}
+      else if(path==='/api/teams/chat/read'){throttle(`team-chat-mark:${account}`,{limit:120,windowMs:60000});result=store.markTeamChatRead(account,body);}
+      else if(path==='/api/teams/action'){throttle(`teams:${account}`,{limit:60,windowMs:60000});result=store.teamAction(account,body);}
+      else if(path==='/api/appearance/color'){only(body,['mode','color']);result=store.changeSkin(account,body);}
+      else if(path==='/api/spirits/starter'){only(body,['id']);result=store.chooseStarterSpirit(account,body.id);}
+      else if(path==='/api/station'){only(body,['server']);result={profile:store.savePosition(account,{server:body.server})};}
+      else if(path==='/api/claims'){only(body,['claim']);result=store.claimGift(account,body.claim);}
+      else if(path==='/api/shop/purchase'){if(body.currency==='crystals'){only(body,['itemId','requestId','currency','price']);result=store.purchase(account,body.itemId,body);}else{only(body,['itemId']);result=store.purchase(account,body.itemId);}}
+      else if(path==='/api/bank'){only(body,['action','amount']);result={profile:store.bank(account,body.action,body.amount)};}
+      else if(path==='/api/rewards/start'){only(body,['gameId']);throttle(`reward-start:${account}`,{limit:60,windowMs:60000});result=store.startReward(account,body.gameId);}
+      else if(path==='/api/rewards/claim'){only(body,['ticket','score']);throttle(`reward-claim:${account}`,{limit:60,windowMs:60000});result=store.claimReward(account,body.ticket,body.score);}
+      else if(path==='/api/farm/action'){throttle(`farm:${account}`,{limit:120,windowMs:60000});result=store.farmAction(account,body);}
+      else if(path==='/api/yinwei/missions/action'){throttle(`yinwei-mission:${account}`,{limit:120,windowMs:60000});result=store.yinweiMissionAction(account,body);}
+      else if(path==='/api/box-crystals/exchange'){only(body,['requestId','quantity','coinsPerCrystal']);result=store.exchangeBoxCrystals(account,body);}
+      else if(path==='/api/kunta/action'){result=store.kuntaAction(account,body);}
+      else if(path==='/api/spirits/learning/action'){throttle(`spirit-learning:${account}`,{limit:180,windowMs:60000});result=store.spiritLearningAction(account,body);}
+      else if(path==='/api/farm/flip/reveal'){only(body,['cardIndex','requestId']);throttle(`farm-flip-reveal:${account}`,{limit:60,windowMs:60000});result=store.revealFarmFlip(account,body);}
+      else if(path==='/api/farm/deliveries'){only(body,['orderId','batches','requestId']);throttle(`farm-delivery:${account}`,{limit:60,windowMs:60000});result=store.farmDeliveryAction(account,body);}
+      else if(path==='/api/home/welcome/acknowledge'){only(body,[]);result=store.acknowledgeHomeWelcome(account,session.sessionId);}
+      else if(path==='/api/home/action'){throttle(`home:${account}`,{limit:120,windowMs:60000});result=store.homeAction(account,body);}
+      else if(path==='/api/home/gift'){throttle(`home-gift:${account}`,{limit:30,windowMs:60000});result=store.giftHome(account,body);notify(result.recipientProfile);delete result.recipientProfile;}
+      else if(path==='/api/home/inbox/read'){only(body,['id']);result=store.readHomeGift(account,body.id);}
+      else if(path==='/api/friends/request'){only(body,['target']);throttle(`friend-request:${account}`,{limit:30,windowMs:60000});result=store.requestFriend(account,body.target);}
+      else if(path==='/api/friends/respond'){only(body,['requestId','decision']);result=store.respondFriend(account,body.requestId,body.decision);}
+      else if(path==='/api/friends/cancel'){only(body,['requestId']);result=store.cancelFriend(account,body.requestId);}
+      else if(path==='/api/friends/remove'){only(body,['target']);result=store.removeFriend(account,body.target);}
+      else if(path==='/api/friends/block'){only(body,['target']);result=store.blockFriend(account,body.target);}
+      else if(path==='/api/friends/unblock'){only(body,['target']);result=store.unblockFriend(account,body.target);}
+      else if(path==='/api/private-chats/send'){only(body,['recipient','text','requestId']);throttle(`private-chat-send:${account}`,{limit:60,windowMs:60000});result=store.sendPrivateMessage(account,body);}
+      else if(path==='/api/private-chats/read'){only(body,['peer','throughId']);throttle(`private-chat-read-write:${account}`,{limit:120,windowMs:60000});result=store.markPrivateRead(account,body);}
+      else if(saveMatch){only(body,['data']);result=store.setSave(account,saveMatch[1],body.data);}
+      return result;
+      };
+      result=hasPublicText(path,body)&&store.submitModeratedText?store.submitModeratedText({account,ip,write,describe:value=>describePublicText(path,account,body,value)}):write();
+      if(teamActivityPath&&result.notifyAccounts){activityNotify(onTeamChat,result.notifyAccounts);delete result.notifyAccounts;}
+      if(path==='/api/theater/invitations'){
+        if(onTheaterInvitations&&result.notifyAccounts?.length)try{await onTheaterInvitations(result.notifyAccounts,{acceptedProfile:body.action==='accept'&&!result.replayed&&result.invitation?.status==='accepted'?result.profile:null});}catch(error){console.error('Theater invitation notification failed:',error.message);}
+        delete result.notifyAccounts;
+      }
+      if(path.startsWith('/api/postal/')&&result.notifyAccounts){
+        if(onPostal&&result.notifyAccounts.length)try{await onPostal({accounts:result.notifyAccounts,type:path.endsWith('/send')?'postal-letter':'postal-read',actor:account,letter:result.letter,serverTime:result.serverTime});}catch(error){console.error('Postal notification failed:',error.message);}
+        delete result.notifyAccounts;
+      }
+      if(path.startsWith('/api/private-chats/')&&result.notifyAccounts){
+        if(onPrivateChat&&result.notifyAccounts.length)try{await onPrivateChat({accounts:result.notifyAccounts,type:path.endsWith('/send')?'private-chat-message':'private-chat-read',actor:account,...(result.message?{message:result.message}:{}),...(result.peer?{peer:result.peer}:{}),...(result.readThroughId!==undefined?{readThroughId:result.readThroughId,readAt:result.readAt}:{}),serverTime:result.serverTime});}catch(error){console.error('Private chat notification failed:',error.message);}
+        delete result.notifyAccounts;
+      }
+      if(path==='/api/oaths/action'){
+        if(onOath&&result.notifyAccounts?.length)try{await onOath(result.notifyAccounts);}catch(error){console.error('Oath notification failed:',error.message);}
+        delete result.notifyAccounts;delete result.notifyProfiles;
+      }
+      const kuntaRevision=path==='/api/kunta/action'&&!result.replayed?result.kunta?.revision:result.kuntaUpdated?.revision;
+      if(Number.isSafeInteger(kuntaRevision)&&onKunta)Promise.resolve().then(()=>onKunta(account,kuntaRevision)).catch(error=>console.error('Kunta notification failed:',error.message));
+      delete result.kuntaUpdated;
+      if(result.notifyAccounts){socialNotify(result.notifyAccounts);delete result.notifyAccounts;}
+      if(result.revokedRoom){onTeamRoomRevoked?.(result.revokedRoom);delete result.revokedRoom;}
+      // Station loot changes only private inventory and task progress. Its HTTP
+      // receipt carries the canonical profile; a generic WS profile sent first
+      // would cancel an interaction whose API snapshot still names the old room.
+      if(result.profile&&path!=='/api/station/interactions')notify(result.profile);json(res,200,result);return true;
+    } catch(error) {
+      if(res.headersSent){res.end();return true;}
+      if(error instanceof ApiError)json(res,error.status,{code:error.code,message:error.message},error.retryAfter?{'Retry-After':String(error.retryAfter)}:{});
+      else{console.error('API request failed:',error?.stack||error);json(res,500,{code:'INTERNAL_ERROR',message:'服务器暂时无法完成请求，请稍后再试'});}
+      return true;
+    }
+  };
+}

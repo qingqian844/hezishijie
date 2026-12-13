@@ -1,0 +1,268 @@
+{
+  "createdUtc": "2026-10-06T18:15:35Z",
+  "status": "frozen native byte copies; 8 runtime images",
+  "method": "Copy-Item -LiteralPath; SHA-256 and direct byte equality checked; no AI or pixel edits",
+  "sourceGui": {
+    "path": "source-files/gui.swf",
+    "sha256": "1fc7f46a7bc85a0934879bbe344923a0ec340c2703ddd75015d99a2d0c9e5a0a"
+  },
+  "sourceGuiIndex": {
+    "path": "outputs/original-flash-assets/audit/gui-instance-index.json",
+    "sha256": "e2a34d6382e0b07f858252136dff47bf361447dd267a9bc4976c77921d4c81e9"
+  },
+  "sourceGuiXml": {
+    "path": "work/gui-source-audit/gui-runtime-source.xml",
+    "sha256": "ffded560140c4db426b5789a9bdf0147cf3a980e83f05b76a921deffecd8de03"
+  },
+  "sourceEvidence": [
+    "work/full-video-shell-scripts/scripts/com/hezi/core/manager/lib/LibManager.as:164 GUI_LIB_POP_YES_NO=yesNoPop_mc",
+    "work/full-video-shell-scripts/scripts/com/hezi/core/manager/system/SystemTipManager.as:87 FRAME_绿色=3;145-168 showNewSGamePop;188-193 yes loads game",
+    "source-files/config.xml:183-185 mining preparation copy and popgame=1",
+    "source XML Sprite1659 frame3 changes depth4 to Shape71;frame1 depth1 Shape70 persists"
+  ],
+  "videoBoundary": "Episode 2 saved frames do not show the preparation popup itself; behavior and native green state are recovered from original Shell/config/GUI, not a captured Episode 2 popup screenshot",
+  "symbols": {
+    "popup": "yesNoPop_mc",
+    "popupId": 1719,
+    "backgroundId": 1659,
+    "backgroundFrame": 3,
+    "greenShapeId": 71,
+    "shadowShapeId": 70,
+    "yesButtonId": 1678,
+    "noButtonId": 1708
+  },
+  "registration": {
+    "originalPopupPosition": [
+      455,
+      375
+    ],
+    "greenShapeBounds": [
+      -174.7,
+      -223.7,
+      174.7,
+      -34
+    ],
+    "shadowShapeBounds": [
+      -172.8,
+      -216.85,
+      173.2,
+      0
+    ],
+    "buttonUnionBounds": [
+      -31,
+      -32.6,
+      31.05,
+      0.8
+    ],
+    "yesButton": [
+      -65.9,
+      -51.7
+    ],
+    "noButton": [
+      54.45,
+      -53.35
+    ],
+    "titleText": [
+      -156,
+      -216.4
+    ],
+    "messageText": [
+      -158.45,
+      -184.7
+    ]
+  },
+  "layoutFromGreenTopLeft": {
+    "containerSize": [
+      349.4,
+      223.7
+    ],
+    "background": {
+      "left": 0,
+      "top": 0,
+      "width": 349.4,
+      "height": 189.7
+    },
+    "shadow": {
+      "left": 1.9,
+      "top": 6.85,
+      "width": 346,
+      "height": 216.85
+    },
+    "yesImage": {
+      "left": 77.8,
+      "top": 139.4,
+      "width": 63,
+      "height": 34
+    },
+    "noImage": {
+      "left": 198.15,
+      "top": 137.75,
+      "width": 63,
+      "height": 34
+    },
+    "titleField": {
+      "left": 12.7,
+      "top": 5.3,
+      "width": 322.05,
+      "height": 20,
+      "fontSize": 16,
+      "textAlign": "center"
+    },
+    "messageField": {
+      "left": 14.25,
+      "top": 37,
+      "width": 317.45,
+      "height": 103.7,
+      "fontSize": 16,
+      "sourceLeading": 11.15,
+      "suggestedLineHeight": 27.15,
+      "textAlign": "center"
+    }
+  },
+  "assets": [
+    {
+      "filename": "background-71.svg",
+      "url": "/legacy/UI/mining/native-ready/background-71.svg",
+      "sourcePath": "outputs/original-flash-assets/gui-export/shapes/71.svg",
+      "characterId": 71,
+      "state": "bg_mc frame 3",
+      "bytes": 1149,
+      "dimensions": [
+        349.4,
+        189.7
+      ],
+      "pixelMode": "native SVG paths, no text",
+      "visibleText": null,
+      "sourceSha256": "52f320c2f0ce048746ebe3e97d9c65d72647d6be8d78e9765c86a86d54a8ae84",
+      "runtimeSha256": "52f320c2f0ce048746ebe3e97d9c65d72647d6be8d78e9765c86a86d54a8ae84",
+      "byteIdentical": true,
+      "manuallyViewedBeforeCopy": false
+    },
+    {
+      "filename": "shadow-70.svg",
+      "url": "/legacy/UI/mining/native-ready/shadow-70.svg",
+      "sourcePath": "outputs/original-flash-assets/gui-export/shapes/70.svg",
+      "characterId": 70,
+      "state": "bg_mc persistent shadow",
+      "bytes": 667,
+      "dimensions": [
+        346.0,
+        216.85
+      ],
+      "pixelMode": "native SVG paths, no text",
+      "visibleText": null,
+      "sourceSha256": "1771721400d5c704de9a3a02162e79d233778cccd197a9e01a17943a0952ab6c",
+      "runtimeSha256": "1771721400d5c704de9a3a02162e79d233778cccd197a9e01a17943a0952ab6c",
+      "byteIdentical": true,
+      "manuallyViewedBeforeCopy": false
+    },
+    {
+      "filename": "yes-up.png",
+      "url": "/legacy/UI/mining/native-ready/yes-up.png",
+      "sourcePath": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_1678/1_up.png",
+      "characterId": 1678,
+      "state": "up",
+      "bytes": 1973,
+      "dimensions": [
+        63,
+        34
+      ],
+      "pixelMode": "RGBA",
+      "visibleText": "确定",
+      "sourceSha256": "619391bdf6711c2ee3c41cada808d7c33e3cc9883963f3d2ace31669bb673784",
+      "runtimeSha256": "619391bdf6711c2ee3c41cada808d7c33e3cc9883963f3d2ace31669bb673784",
+      "byteIdentical": true,
+      "manuallyViewedBeforeCopy": true
+    },
+    {
+      "filename": "yes-over.png",
+      "url": "/legacy/UI/mining/native-ready/yes-over.png",
+      "sourcePath": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_1678/2_over.png",
+      "characterId": 1678,
+      "state": "over",
+      "bytes": 1941,
+      "dimensions": [
+        63,
+        34
+      ],
+      "pixelMode": "RGBA",
+      "visibleText": "确定",
+      "sourceSha256": "55d3c99be19805f292df3e63651e7d41ded983917003f2bd249b267faa090985",
+      "runtimeSha256": "55d3c99be19805f292df3e63651e7d41ded983917003f2bd249b267faa090985",
+      "byteIdentical": true,
+      "manuallyViewedBeforeCopy": true
+    },
+    {
+      "filename": "yes-down.png",
+      "url": "/legacy/UI/mining/native-ready/yes-down.png",
+      "sourcePath": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_1678/3_down.png",
+      "characterId": 1678,
+      "state": "down",
+      "bytes": 1973,
+      "dimensions": [
+        63,
+        34
+      ],
+      "pixelMode": "RGBA",
+      "visibleText": "确定",
+      "sourceSha256": "619391bdf6711c2ee3c41cada808d7c33e3cc9883963f3d2ace31669bb673784",
+      "runtimeSha256": "619391bdf6711c2ee3c41cada808d7c33e3cc9883963f3d2ace31669bb673784",
+      "byteIdentical": true,
+      "manuallyViewedBeforeCopy": true
+    },
+    {
+      "filename": "no-up.png",
+      "url": "/legacy/UI/mining/native-ready/no-up.png",
+      "sourcePath": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_1708/1_up.png",
+      "characterId": 1708,
+      "state": "up",
+      "bytes": 2035,
+      "dimensions": [
+        63,
+        34
+      ],
+      "pixelMode": "RGBA",
+      "visibleText": "取消",
+      "sourceSha256": "26d34f326eb876a90a0c8245400ffb5a97e72acae4d8418e54bc7818a01b6146",
+      "runtimeSha256": "26d34f326eb876a90a0c8245400ffb5a97e72acae4d8418e54bc7818a01b6146",
+      "byteIdentical": true,
+      "manuallyViewedBeforeCopy": true
+    },
+    {
+      "filename": "no-over.png",
+      "url": "/legacy/UI/mining/native-ready/no-over.png",
+      "sourcePath": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_1708/2_over.png",
+      "characterId": 1708,
+      "state": "over",
+      "bytes": 1990,
+      "dimensions": [
+        63,
+        34
+      ],
+      "pixelMode": "RGBA",
+      "visibleText": "取消",
+      "sourceSha256": "389eb1cbacdb35cc0a1fbf490c478d9503d69de07823086cb6be4df4c55f9d39",
+      "runtimeSha256": "389eb1cbacdb35cc0a1fbf490c478d9503d69de07823086cb6be4df4c55f9d39",
+      "byteIdentical": true,
+      "manuallyViewedBeforeCopy": true
+    },
+    {
+      "filename": "no-down.png",
+      "url": "/legacy/UI/mining/native-ready/no-down.png",
+      "sourcePath": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_1708/3_down.png",
+      "characterId": 1708,
+      "state": "down",
+      "bytes": 2035,
+      "dimensions": [
+        63,
+        34
+      ],
+      "pixelMode": "RGBA",
+      "visibleText": "取消",
+      "sourceSha256": "26d34f326eb876a90a0c8245400ffb5a97e72acae4d8418e54bc7818a01b6146",
+      "runtimeSha256": "26d34f326eb876a90a0c8245400ffb5a97e72acae4d8418e54bc7818a01b6146",
+      "byteIdentical": true,
+      "manuallyViewedBeforeCopy": true
+    }
+  ]
+}

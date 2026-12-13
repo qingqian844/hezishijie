@@ -1,0 +1,41 @@
+.sticky p{
+    float:left; padding:0; margin:0; margin-left:10px; line-height:45px; color:#000; font-size:12px;
+    max-width:180px;   /* 给右下角「不再显示」留出位置，长名字不压到它上面 */
+}
+
+/* 「XX 上线了」提示条右上角的关闭按钮 */
+.sticky .close{
+    position:absolute; top:6px; right:6px; float:none; margin:0;
+    width:20px; height:20px; border-radius:50%;
+    background:rgb(0 0 0 / 33%); color:#fff; text-align:center; text-decoration:none;
+    font:16px/19px Arial, sans-serif; cursor:pointer;
+}
+.sticky .close:hover{background:rgb(0 0 0 / 60%);}
+
+/* 右下角「不再显示」：本次登录期间不再弹上线通知（连提示音一起停） */
+.sticky .mute{
+    position:absolute; bottom:6px; right:10px; float:none; margin:0;
+    color:#1a56c4; font-size:12px; line-height:16px; text-decoration:underline; cursor:pointer;
+}
+.sticky .mute:hover{color:#0b3d91;}
+
+.wrapper{padding:20px;}
+
+.sticky {
+    position:fixed;
+    bottom:0;
+    right:0;
+    z-index:632;
+    border-radius: 5px;
+    background: #F7F1C4;
+    box-shadow: -5px 5px 0 rgb(0 0 0 / 50%);
+    height: 90px;
+    width:260px;
+}
+
+.sticky.hide{display:none;}
+
+/* Buttons */
+.sticky.close{
+
+}

@@ -1,0 +1,98 @@
+(function(){
+  'use strict';
+  var profile=null,initialized=false,pending=null;
+  function loadGame(){
+    return new Promise(function(resolve,reject){
+      var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
+      function finish(error){clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error);}else resolve();}
+      script.src='local-game.js?v=updated20261019';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
+      script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
+    });
+  }
+  function firstSceneReady(){
+    var image=document.getElementById('mapPic');
+    if(!window.BoxScenes?.current||!image?.getAttribute('src'))return Promise.reject(new Error('场景尚未准备好'));
+    if(image.complete&&!image.naturalWidth){
+      var retryURL=new URL(image.getAttribute('src'),document.baseURI);
+      retryURL.searchParams.set('loadingRetry',String(Date.now()));image.src=retryURL.href;
+    }
+    return new Promise(function(resolve,reject){
+      var timer=setTimeout(function(){finish(new Error('场景图片载入超时'));},60000),settled=false,generation=0,observer=null;
+      function finish(error){if(settled)return;settled=true;clearTimeout(timer);observer?.disconnect();image.removeEventListener('load',loaded);image.removeEventListener('error',failed);window.removeEventListener('pagehide',aborted);error?reject(error):resolve();}
+      function changed(){generation++;if(!settled&&image.complete)loaded();}
+      function current(token,src){
+        if(settled)return false;
+        // A cached replacement may complete before its mutation callback runs.
+        if(observer?.takeRecords().length){changed();return false;}
+        return token===generation&&src===image.getAttribute('src')&&image.complete;
+      }
+      function loaded(){
+        if(settled||!image.complete)return;
+        var token=++generation,src=image.getAttribute('src');
+        if(!image.naturalWidth){failed();return;}
+        if(typeof image.decode==='function')image.decode().then(function(){if(current(token,src))finish();},function(){if(current(token,src))failed();});
+        else finish();
+      }
+      function failed(){finish(new Error('场景图片载入失败'));}
+      function aborted(){finish(new Error('页面已关闭'));}
+      if(typeof window.MutationObserver==='function'){
+        observer=new window.MutationObserver(changed);observer.observe(image,{attributes:true,attributeFilter:['src']});
+      }
+      image.addEventListener('load',loaded);image.addEventListener('error',failed);window.addEventListener('pagehide',aborted,{once:true});
+      if(image.complete)loaded();
+    });
+  }
+  function initialize(){
+    window.BoxMissions?.init({profile:profile,getProfile:()=>window.BoxGame.profile,onNavigate:id=>window.BoxScenes.load(id)});
+    window.BoxProfessions?.init({profile:profile});window.BoxDream?.init();window.BoxMining?.init({profile:profile});window.BoxGalaxyParts?.init({profile:profile});
+    window.BoxTheater?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop()});window.BoxOath?.init({profile:profile});window.BoxTimedEvents?.init({profile:profile});
+    window.BoxKnowledge?.init({getProfile:()=>BoxAPI.getProfile(),loadQuestion:()=>BoxAPI.request('/api/knowledge'),submitAnswer:body=>BoxAPI.request('/api/knowledge/answer',{method:'POST',body}),stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},container:document.getElementById('mapContainer')});
+    window.BoxKnowledge?.mountEntry(document.getElementById('mapContainer'));
+    window.BoxPost?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
+    window.BoxLibrary?.init({getProfile:()=>BoxAPI.getProfile(),stopMovement:()=>window.BoxGame.stop(),claimBaozi:()=>BoxAPI.request('/api/claims',{method:'POST',body:{claim:'baozi'}}),readBook:body=>BoxAPI.request('/api/library/read',{method:'POST',body,adoptProfile:false})});
+    window.BoxSpiritLearning?.init({profile:profile,stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();}});window.BoxFarmFlip?.init({profile:profile,stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},onReward:()=>window.BoxFarm.refresh()});window.BoxFarmGuide?.init({profile:profile});window.BoxFarmDelivery?.init({profile:profile});
+    window.BoxSpiritChat?.init({stopMovement:()=>window.BoxGame.stop()});
+    window.BoxStationInteractions?.init({container:document.getElementById('mapContainer')});
+    window.BoxGarageGrowth?.init({profile:profile,applyProfile:p=>BoxAPI.adopt(p),onOpenTransport:()=>window.BoxCompanions.openGarage(),stopMovement:()=>window.BoxGame.stop()});
+    window.BoxGaragePK?.init({profile:profile});
+    window.BoxGarageWorkshop?.init({profile:profile});
+    window.BoxFleaMarket?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stopMovement:()=>window.BoxGame.stop()});
+    window.BoxBirth?.init({getRecord:()=>BoxAPI.request('/api/citizen/birth',{method:'GET',adoptProfile:false}),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
+    window.BoxCraft?.init({closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
+    window.BoxHomeVisitors?.mountEntry({container:document.getElementById('mapContainer')});
+    window.BoxCinema?.init({openArchive:()=>window.BoxGame.openNewsArchive(),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop()});
+    window.BoxOnline.start({profile:profile});initialized=true;
+  }
+  async function boot(){
+    if(!window.BoxGame){
+      profile=await BoxAPI.requireSession();profile=(await BoxAPI.request('/api/missions')).profile;
+      await window.BoxSocial?.init({profile:profile});await window.BoxPrivateChat?.init({profile:profile});
+      window.BoxTeams?.init({onVisit:async room=>{window.BoxGame?.stop();return await window.BoxScenes.navigate(room.scene);}});
+      if(profile.scene==='tang'){
+        try{await window.BoxTeams.restoreRoom(profile,{enter:false});}
+        catch{profile={...profile,scene:'home',visitOwner:profile.account};delete profile.visitTeamId;BoxAPI.adopt(profile);}
+      }
+      await loadGame();
+    }
+    if(!initialized)initialize();
+    await firstSceneReady();
+  }
+  function prepare(){
+    if(!pending)pending=boot().catch(function(error){pending=null;if(error.status===401){error.code='AUTH_REQUIRED';if(!window.BoxMobile?.navigate('/legacy/login.html'))window.top.location.replace('/legacy/login.html');}throw error;});
+    return pending;
+  }
+  var fallback=document.getElementById('gameBootFallback');
+  if(!window.BoxLoading){
+    fallback.textContent='加载程序暂时不可用，请刷新后重试。';fallback.setAttribute('role','alert');
+    var retry=document.createElement('button');retry.textContent='重新载入';retry.onclick=function(){location.reload();};
+    var login=document.createElement('a');login.href='login.html';login.target='_top';login.textContent='返回登录';login.onclick=function(event){if(window.BoxMobile?.navigate('/legacy/login.html'))event.preventDefault();};fallback.append(retry,login);return;
+  }
+  // Authentication begins immediately, including when a protected preload fails.
+  // The cover and retries share this work instead of starting duplicate sockets.
+  prepare().catch(function(){});fallback.hidden=true;
+  // The document has already loaded its scripts/styles. Do not refetch the
+  // whole login preload here; this cover waits for actual startup and map decode.
+  window.BoxLoading.run({container:document.body,assets:[],prepare:prepare,
+    onComplete:function(){document.body.classList.remove('box-game-booting');fallback.remove();}
+  }).catch(function(){fallback.hidden=false;fallback.textContent='加载程序暂时不可用，请刷新后重试。';});
+})();

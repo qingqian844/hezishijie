@@ -1,0 +1,246 @@
+[
+  {
+    "file": "map/restored/farm-video-v3.png",
+    "source": "generated-images/exec-fa52c5ef-8285-4985-80c4-00d3c349b711.png",
+    "size": [
+      1599,
+      984
+    ],
+    "mode": "RGB",
+    "alphaExtrema": null,
+    "transparentPixels": 0,
+    "corner": [
+      120,
+      214,
+      229
+    ],
+    "sha256": "9be6023d896ffa0619c8129a0168ae56ae26797fcf264932d0eb91b978750411"
+  },
+  {
+    "file": "legacy/life/crops.png",
+    "source": "generated-images/exec-bea29c52-6d4c-4d87-9613-61924c8d6f46.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "transparentPixels": 1067609,
+    "corner": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "d0f90abcca21e138285d9b6ab961eadd7f5d073d6da7318926dd693d0ae874ae"
+  },
+  {
+    "file": "legacy/life/furniture.png",
+    "source": "generated-images/exec-09d0475d-6520-470b-b40f-c4859826b03b.png",
+    "size": [
+      1536,
+      1024
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      254
+    ],
+    "transparentPixels": 1086502,
+    "corner": [
+      15,
+      4,
+      1,
+      0
+    ],
+    "sha256": "0ceb73f24c7c0afa8d3d91a2b7503205d399b1f88bf8146374c19f122da9f242"
+  },
+  {
+    "file": "legacy/life/farm-plot.png",
+    "source": "generated-images/exec-41af9f24-e165-4611-a560-abba63b0db9e.png",
+    "size": [
+      1586,
+      992
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "transparentPixels": 1025242,
+    "corner": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "2472de67918c8ea233089c5f35bf4aea2db2ba86d421ba568f18cdcec00a753e"
+  },
+  {
+    "file": "legacy/life/home-gift-frame.png",
+    "source": "generated-images/exec-aa42e464-3bb0-412c-bc2b-3baaee6fc609.png",
+    "size": [
+      1158,
+      1359
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "transparentPixels": 224592,
+    "corner": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "6b1bbba2c40875d320c98eec05fa55e994d05463bb33e73ced68829fe64bf6f4"
+  },
+  {
+    "file": "legacy/life/tools.png",
+    "source": "generated-images/exec-f938168d-b18e-4443-a365-006a247e2843.png",
+    "size": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "transparentPixels": 1099486,
+    "corner": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "3facbcc87cc68daf340552baeaec0f8c36ebc632b9d04361c4003dd4c8fe4cd2"
+  },
+  {
+    "file": "legacy/life/farm-header.png",
+    "source": "generated-images/exec-66dccb09-c76a-46b1-8fa5-ac32511c871e.png",
+    "size": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "transparentPixels": 1217061,
+    "corner": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "b12242ab36e239b65bd75b436b52dae777d8807fca28f85b83602dd6deec7e6b"
+  },
+  {
+    "file": "map/restored/spiritRoom-video-v3.png",
+    "source": "generated-images/exec-aefeb914-50a4-4d2d-a885-173174bd79b2.png",
+    "size": [
+      1599,
+      984
+    ],
+    "mode": "RGB",
+    "alphaExtrema": null,
+    "transparentPixels": 0,
+    "corner": [
+      37,
+      83,
+      72
+    ],
+    "sha256": "656509158bbb3af1df6abec8ee194389118bd8b05009c4048463bf00125c5f9f"
+  },
+  {
+    "file": "legacy/life/home-buttons.png",
+    "source": "generated-images/exec-2441df80-7526-4372-ab83-9bb06506bb97.png",
+    "size": [
+      1774,
+      887
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "transparentPixels": 847454,
+    "corner": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "23780a7b543469a3f62daa4559706480fa51217aac395e53c0bdecc61c5a6cb9"
+  },
+  {
+    "file": "legacy/life/farm-drawer.png",
+    "source": "generated-images/exec-8f189505-1b74-465d-90c8-9dfa67a6be20.png",
+    "size": [
+      2117,
+      743
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "transparentPixels": 423393,
+    "corner": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "654f969037fe0c978a2770dd4cf6fc643b88f75c5cd851634e1779931d7d64b1"
+  },
+  {
+    "file": "legacy/life/seed-jars.png",
+    "source": "generated-images/exec-d852eddd-5bea-4073-9f12-eff39b038654.png",
+    "size": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "transparentPixels": 883768,
+    "corner": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "daa2730d3e785e6be2f24cda8e46a4c408d3bb016fa262579c6a656e562de4a6"
+  },
+  {
+    "file": "legacy/life/home-warehouse-frame.png",
+    "source": "generated-images/exec-29407b20-6475-455f-bcce-9aecb400ed27.png",
+    "size": [
+      2007,
+      783
+    ],
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "transparentPixels": 491990,
+    "corner": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "963c7fa2682216a23c1c87b33f7b61fcccc9b4a6735726e7b49ce0081d99e395"
+  }
+]

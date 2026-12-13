@@ -1,0 +1,1796 @@
+[
+  {
+    "id": "1",
+    "name": "中央车站",
+    "signs": [
+      {
+        "id": "stationMaster",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "secretWay",
+        "type": 1,
+        "label": ""
+      },
+      {
+        "id": "wall-1-1",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "wall-1-2",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "npc-fireworks",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "free-gift",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "secretWay",
+        "to": "midao"
+      }
+    ]
+  },
+  {
+    "id": "midao",
+    "name": "密道",
+    "signs": [
+      {
+        "id": "sWayO",
+        "type": 1,
+        "label": "中央车站"
+      },
+      {
+        "id": "towerHall",
+        "type": 1,
+        "label": "使命之塔选层大厅"
+      },
+      {
+        "id": "ironGuard",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "sWayO",
+        "to": "1"
+      },
+      {
+        "id": "towerHall",
+        "to": "towerHall"
+      }
+    ]
+  },
+  {
+    "id": "towerHall",
+    "name": "使命之塔选层大厅",
+    "signs": [
+      {
+        "id": "towerHallO",
+        "type": 1,
+        "label": "密道"
+      },
+      {
+        "id": "wall-towerHall-1",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "tower1F",
+        "type": 0,
+        "label": "使命之塔一层"
+      },
+      {
+        "id": "meditationRoom",
+        "type": 1,
+        "label": "隐卫道场"
+      }
+    ],
+    "doors": [
+      {
+        "id": "towerHallO",
+        "to": "midao"
+      },
+      {
+        "id": "tower1F",
+        "to": "tower1F"
+      },
+      {
+        "id": "meditationRoom",
+        "to": "meditationRoom"
+      }
+    ]
+  },
+  {
+    "id": "tower1F",
+    "name": "使命之塔一层",
+    "signs": [
+      {
+        "id": "wall-tower1F-1",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "tower1FO",
+        "type": 1,
+        "label": "返回选层大厅"
+      },
+      {
+        "id": "towerBoss1",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "trainer",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "treeM1",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "treeM2",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "treeM3",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "treeM4",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "tower1FO",
+        "to": "towerHall"
+      }
+    ]
+  },
+  {
+    "id": "2",
+    "name": "BOX乐园",
+    "signs": [
+      {
+        "id": "gamehall",
+        "type": 1,
+        "label": "游戏大棚"
+      },
+      {
+        "id": "boxO",
+        "type": 1,
+        "label": "巴拉布城西"
+      },
+      {
+        "id": "dreamFactory",
+        "type": 0,
+        "label": "白日梦工厂"
+      },
+      {
+        "id": "snowMount",
+        "type": 1,
+        "label": "冰淇淋雪山"
+      },
+      {
+        "id": "raceTrack",
+        "type": 1,
+        "label": "赛车场"
+      },
+      {
+        "id": "npc-boboleft",
+        "type": 0,
+        "label": "BOBO左"
+      }
+    ],
+    "doors": [
+      {
+        "id": "gamehall",
+        "to": "gamehall"
+      },
+      {
+        "id": "boxO",
+        "to": "3"
+      },
+      {
+        "id": "snowMount",
+        "to": "snowMount"
+      },
+      {
+        "id": "raceTrack",
+        "to": "raceTrack"
+      }
+    ]
+  },
+  {
+    "id": "gamehall",
+    "name": "游戏大棚",
+    "signs": [
+      {
+        "id": "tetris",
+        "type": 2,
+        "label": "俄罗斯方块"
+      },
+      {
+        "id": "niannian",
+        "type": 0,
+        "label": "年年"
+      },
+      {
+        "id": "tetris2",
+        "type": 2,
+        "label": "俄罗斯方块"
+      },
+      {
+        "id": "sokoban",
+        "type": 3,
+        "label": "推箱子"
+      },
+      {
+        "id": "gamehallO",
+        "type": 1,
+        "label": "BOX乐园"
+      },
+      {
+        "id": "pinball",
+        "type": 3,
+        "label": "弹珠机"
+      }
+    ],
+    "doors": [
+      {
+        "id": "gamehallO",
+        "to": "2"
+      }
+    ]
+  },
+  {
+    "id": "raceTrack",
+    "name": "赛车场",
+    "signs": [
+      {
+        "id": "raceTrackO",
+        "type": 1,
+        "label": "BOX乐园"
+      },
+      {
+        "id": "drivingTest",
+        "type": 0,
+        "label": "考取驾照"
+      },
+      {
+        "id": "parkCar",
+        "type": 3,
+        "label": "倒车游戏"
+      }
+    ],
+    "doors": [
+      {
+        "id": "raceTrackO",
+        "to": "2"
+      }
+    ]
+  },
+  {
+    "id": "snowMount",
+    "name": "冰淇淋雪山",
+    "signs": [
+      {
+        "id": "snowMountO",
+        "type": 1,
+        "label": "BOX乐园"
+      },
+      {
+        "id": "digTreasure",
+        "type": 3,
+        "label": "雪山挖宝"
+      },
+      {
+        "id": "snowMan",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "snowMountO",
+        "to": "2"
+      }
+    ]
+  },
+  {
+    "id": "3",
+    "name": "巴拉布城西",
+    "signs": [
+      {
+        "id": "westleft",
+        "type": 1,
+        "label": "BOX乐园"
+      },
+      {
+        "id": "baozipu",
+        "type": 1,
+        "label": "包子铺"
+      },
+      {
+        "id": "cafe",
+        "type": 1,
+        "label": "咖啡馆"
+      },
+      {
+        "id": "boxMall",
+        "type": 1,
+        "label": "盒子商城"
+      },
+      {
+        "id": "westright",
+        "type": 1,
+        "label": "巴拉布城东"
+      },
+      {
+        "id": "westSide",
+        "type": 1,
+        "label": "DIY创意工厂"
+      },
+      {
+        "id": "lu88West",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "westleft",
+        "to": "2"
+      },
+      {
+        "id": "baozipu",
+        "to": "baozipu"
+      },
+      {
+        "id": "cafe",
+        "to": "coffee"
+      },
+      {
+        "id": "westright",
+        "to": "4"
+      },
+      {
+        "id": "boxMall",
+        "to": "mall"
+      },
+      {
+        "id": "westSide",
+        "to": "factory"
+      }
+    ]
+  },
+  {
+    "id": "baozipu",
+    "name": "包子铺",
+    "signs": [
+      {
+        "id": "baoyilong",
+        "type": 0,
+        "label": "包一笼"
+      },
+      {
+        "id": "baozi2",
+        "type": 3,
+        "label": "接包子"
+      },
+      {
+        "id": "baozipuOut",
+        "type": 1,
+        "label": "巴拉布城西"
+      }
+    ],
+    "doors": [
+      {
+        "id": "baozipuOut",
+        "to": "3"
+      }
+    ]
+  },
+  {
+    "id": "coffee",
+    "name": "咖啡馆",
+    "signs": [
+      {
+        "id": "cafeOut",
+        "type": 1,
+        "label": "巴拉布城西"
+      },
+      {
+        "id": "cafe2",
+        "type": 1,
+        "label": "咖啡馆2楼"
+      },
+      {
+        "id": "g24point",
+        "type": 3,
+        "label": "24点"
+      }
+    ],
+    "doors": [
+      {
+        "id": "cafeOut",
+        "to": "3"
+      },
+      {
+        "id": "cafe2",
+        "to": "coffee2"
+      }
+    ]
+  },
+  {
+    "id": "coffee2",
+    "name": "咖啡馆2楼",
+    "signs": [
+      {
+        "id": "cafe2Out",
+        "type": 1,
+        "label": "咖啡馆"
+      },
+      {
+        "id": "drawAndGuess",
+        "type": 3,
+        "label": "一人画大家猜"
+      },
+      {
+        "id": "peng",
+        "type": 3,
+        "label": "快餐碰碰碰"
+      },
+      {
+        "id": "wall-coffee2-1",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "cafe2-handrail",
+        "type": 1,
+        "label": ""
+      },
+      {
+        "id": "cafe2-topic",
+        "type": 1,
+        "label": ""
+      },
+      {
+        "id": "cafe2-cabinet",
+        "type": 1,
+        "label": ""
+      },
+      {
+        "id": "secretRoom",
+        "type": 0,
+        "label": "密室"
+      }
+    ],
+    "doors": [
+      {
+        "id": "cafe2Out",
+        "to": "coffee"
+      }
+    ]
+  },
+  {
+    "id": "mall",
+    "name": "盒子商城",
+    "signs": [
+      {
+        "id": "factory",
+        "type": 1,
+        "label": "DIY创意工厂"
+      },
+      {
+        "id": "boxMallO",
+        "type": 1,
+        "label": "巴拉布城西"
+      },
+      {
+        "id": "getSpaceCap",
+        "type": 0,
+        "label": "领取太空头盔"
+      },
+      {
+        "id": "shopkeeper",
+        "type": 0,
+        "label": "淘店长"
+      }
+    ],
+    "doors": [
+      {
+        "id": "factory",
+        "to": "factory"
+      },
+      {
+        "id": "boxMallO",
+        "to": "3"
+      }
+    ]
+  },
+  {
+    "id": "factory",
+    "name": "DIY创意工厂",
+    "signs": [
+      {
+        "id": "factoryO",
+        "type": 1,
+        "label": "巴拉布城西"
+      },
+      {
+        "id": "downMall",
+        "type": 1,
+        "label": "盒子商城"
+      },
+      {
+        "id": "coder",
+        "type": 0,
+        "label": "雪莉"
+      }
+    ],
+    "doors": [
+      {
+        "id": "factoryO",
+        "to": "3"
+      },
+      {
+        "id": "downMall",
+        "to": "mall"
+      }
+    ]
+  },
+  {
+    "id": "4",
+    "name": "巴拉布城东",
+    "signs": [
+      {
+        "id": "eastleft",
+        "type": 1,
+        "label": "巴拉布城西"
+      },
+      {
+        "id": "eastdown",
+        "type": 1,
+        "label": "妞妞小庄"
+      },
+      {
+        "id": "book",
+        "type": 1,
+        "label": "盒子书屋"
+      },
+      {
+        "id": "townHall",
+        "type": 1,
+        "label": "议事厅"
+      },
+      {
+        "id": "eastFun",
+        "type": 0,
+        "label": "玩乐汇"
+      },
+      {
+        "id": "postOffice",
+        "type": 1,
+        "label": "邮局"
+      },
+      {
+        "id": "quay",
+        "type": 1,
+        "label": "巴拉布城码头"
+      },
+      {
+        "id": "bank",
+        "type": 1,
+        "label": "银行"
+      },
+      {
+        "id": "square",
+        "type": 1,
+        "label": "盒子广场"
+      },
+      {
+        "id": "npc-sesame",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "eastleft",
+        "to": "3"
+      },
+      {
+        "id": "eastdown",
+        "to": "5"
+      },
+      {
+        "id": "book",
+        "to": "book"
+      },
+      {
+        "id": "townHall",
+        "to": "townHall"
+      },
+      {
+        "id": "postOffice",
+        "to": "mail"
+      },
+      {
+        "id": "quay",
+        "to": "matou"
+      },
+      {
+        "id": "bank",
+        "to": "bank"
+      },
+      {
+        "id": "square",
+        "to": "square"
+      }
+    ]
+  },
+  {
+    "id": "book",
+    "name": "盒子书屋",
+    "signs": [
+      {
+        "id": "libO",
+        "type": 1,
+        "label": "巴拉布城东"
+      },
+      {
+        "id": "paintingRoom",
+        "type": 1,
+        "label": "画室"
+      },
+      {
+        "id": "newspaper",
+        "type": 0,
+        "label": "盒报柜"
+      },
+      {
+        "id": "lib-topic",
+        "type": 1,
+        "label": ""
+      },
+      {
+        "id": "book-shelf",
+        "type": 0,
+        "label": "书架"
+      }
+    ],
+    "doors": [
+      {
+        "id": "libO",
+        "to": "4"
+      },
+      {
+        "id": "paintingRoom",
+        "to": "paintingRoom"
+      }
+    ]
+  },
+  {
+    "id": "townHall",
+    "name": "议事厅",
+    "signs": [
+      {
+        "id": "townHall2",
+        "type": 1,
+        "label": "议事厅二楼"
+      },
+      {
+        "id": "mayor",
+        "type": 0,
+        "label": "巴拉布市长"
+      },
+      {
+        "id": "townHallO",
+        "type": 1,
+        "label": "巴拉布城东"
+      },
+      {
+        "id": "hall-help",
+        "type": 0,
+        "label": "帮助中心"
+      }
+    ],
+    "doors": [
+      {
+        "id": "townHallO",
+        "to": "4"
+      },
+      {
+        "id": "townHall2",
+        "to": "townHall2"
+      }
+    ]
+  },
+  {
+    "id": "townHall2",
+    "name": "议事厅2楼",
+    "signs": [
+      {
+        "id": "npc-cattle",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "npc-tiger",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "townHall2O",
+        "type": 1,
+        "label": "议事厅"
+      }
+    ],
+    "doors": [
+      {
+        "id": "townHall2O",
+        "to": "townHall"
+      }
+    ]
+  },
+  {
+    "id": "paintingRoom",
+    "name": "画室",
+    "signs": [
+      {
+        "id": "artist",
+        "type": 0,
+        "label": "阿木"
+      },
+      {
+        "id": "paintingRoomO",
+        "type": 1,
+        "label": "盒子书屋"
+      },
+      {
+        "id": "doodle",
+        "type": 0,
+        "label": "涂鸦板"
+      },
+      {
+        "id": "doodleShow",
+        "type": 0,
+        "label": "涂鸦展示"
+      }
+    ],
+    "doors": [
+      {
+        "id": "paintingRoomO",
+        "to": "book"
+      }
+    ]
+  },
+  {
+    "id": "bank",
+    "name": "银行",
+    "signs": [
+      {
+        "id": "openATM",
+        "type": 0,
+        "label": "ATM提款机"
+      },
+      {
+        "id": "sellMine",
+        "type": 0,
+        "label": "宝石收购机"
+      },
+      {
+        "id": "bankO",
+        "type": 1,
+        "label": "巴拉布城东"
+      },
+      {
+        "id": "morgan",
+        "type": 0,
+        "label": "摩根行长"
+      }
+    ],
+    "doors": [
+      {
+        "id": "bankO",
+        "to": "4"
+      }
+    ]
+  },
+  {
+    "id": "mail",
+    "name": "邮局",
+    "signs": [
+      {
+        "id": "mail",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "postOfficeO",
+        "type": 1,
+        "label": "巴拉布城东"
+      },
+      {
+        "id": "mailhelper",
+        "type": 3,
+        "label": "邮局小帮手"
+      }
+    ],
+    "doors": [
+      {
+        "id": "postOfficeO",
+        "to": "4"
+      }
+    ]
+  },
+  {
+    "id": "square",
+    "name": "盒子广场",
+    "signs": [
+      {
+        "id": "squareO",
+        "type": 1,
+        "label": "巴拉布城东"
+      },
+      {
+        "id": "yambean",
+        "type": 0,
+        "label": "地瓜"
+      },
+      {
+        "id": "beeIncubator",
+        "type": 0,
+        "label": "蜜蜂孵化器"
+      }
+    ],
+    "doors": [
+      {
+        "id": "squareO",
+        "to": "4"
+      }
+    ]
+  },
+  {
+    "id": "matou",
+    "name": "码头",
+    "signs": [
+      {
+        "id": "dada",
+        "type": 0,
+        "label": "哒哒号"
+      },
+      {
+        "id": "quayO",
+        "type": 1,
+        "label": "巴拉布城东"
+      },
+      {
+        "id": "skinPanel",
+        "type": 0,
+        "label": "换肤器"
+      },
+      {
+        "id": "getSharkCap",
+        "type": 0,
+        "label": "领取鲨鱼帽"
+      },
+      {
+        "id": "getSwimCap",
+        "type": 0,
+        "label": "领取救生圈"
+      }
+    ],
+    "doors": [
+      {
+        "id": "dada",
+        "to": "dada"
+      },
+      {
+        "id": "quayO",
+        "to": "4"
+      }
+    ]
+  },
+  {
+    "id": "beach",
+    "name": "海滩",
+    "signs": [
+      {
+        "id": "stonehenge",
+        "type": 1,
+        "label": "巨石阵"
+      },
+      {
+        "id": "dinosaur",
+        "type": 1,
+        "label": "恐龙岛"
+      },
+      {
+        "id": "lu88Beach",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "stonehenge",
+        "to": "stonehenge"
+      },
+      {
+        "id": "dinosaur",
+        "to": "dinosaur"
+      }
+    ]
+  },
+  {
+    "id": "stonehenge",
+    "name": "巨石阵",
+    "signs": [
+      {
+        "id": "stonehengeO",
+        "type": 1,
+        "label": "海滩"
+      }
+    ],
+    "doors": [
+      {
+        "id": "stonehengeO",
+        "to": "beach"
+      }
+    ]
+  },
+  {
+    "id": "dinosaur",
+    "name": "恐龙岛",
+    "signs": [
+      {
+        "id": "dinosaurO",
+        "type": 1,
+        "label": "海滩"
+      },
+      {
+        "id": "tribe",
+        "type": 1,
+        "label": "土著部落"
+      },
+      {
+        "id": "avatarMachine",
+        "type": 0,
+        "label": "沉睡器"
+      },
+      {
+        "id": "forest",
+        "type": 1,
+        "label": "恐龙丛林"
+      }
+    ],
+    "doors": [
+      {
+        "id": "dinosaurO",
+        "to": "beach"
+      },
+      {
+        "id": "tribe",
+        "to": "tribe"
+      },
+      {
+        "id": "forest",
+        "to": "forest"
+      }
+    ]
+  },
+  {
+    "id": "tribe",
+    "name": "土著部落",
+    "signs": [
+      {
+        "id": "tribeO",
+        "type": 1,
+        "label": "恐龙岛"
+      }
+    ],
+    "doors": [
+      {
+        "id": "tribeO",
+        "to": "dinosaur"
+      }
+    ]
+  },
+  {
+    "id": "forest",
+    "name": "恐龙丛林",
+    "signs": [
+      {
+        "id": "forestO",
+        "type": 1,
+        "label": "恐龙岛"
+      },
+      {
+        "id": "dragonMouth",
+        "type": 2,
+        "label": "登上龙嘴"
+      },
+      {
+        "id": "egg1",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "forestO",
+        "to": "dinosaur"
+      },
+      {
+        "id": "dragonMouth",
+        "to": "mouth"
+      }
+    ]
+  },
+  {
+    "id": "mouth",
+    "name": "龙嘴",
+    "signs": [
+      {
+        "id": "dragonMouthO",
+        "type": 1,
+        "label": "恐龙岛"
+      },
+      {
+        "id": "zyn",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "meiYing",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": []
+  },
+  {
+    "id": "5",
+    "name": "妞妞小庄",
+    "signs": [
+      {
+        "id": "niuLeft",
+        "type": 1,
+        "label": "吐哈拉沙漠"
+      },
+      {
+        "id": "kela",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "nongshe",
+        "type": 1,
+        "label": "农舍"
+      },
+      {
+        "id": "ranch",
+        "type": 1,
+        "label": "牧场"
+      },
+      {
+        "id": "flea",
+        "type": 1,
+        "label": "跳蚤市场"
+      },
+      {
+        "id": "niuRight",
+        "type": 1,
+        "label": "巴拉布城东"
+      },
+      {
+        "id": "gaga",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "niuLeft",
+        "to": "6"
+      },
+      {
+        "id": "nongshe",
+        "to": "nongshe"
+      },
+      {
+        "id": "ranch",
+        "to": "ranch"
+      },
+      {
+        "id": "flea",
+        "to": "shichang"
+      },
+      {
+        "id": "niuRight",
+        "to": "4"
+      }
+    ]
+  },
+  {
+    "id": "nongshe",
+    "name": "农舍",
+    "signs": [
+      {
+        "id": "nongsheO",
+        "type": 1,
+        "label": "妞妞小庄"
+      },
+      {
+        "id": "volcano2",
+        "type": 1,
+        "label": ""
+      },
+      {
+        "id": "gourmand",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "jiaozihui",
+        "type": 3,
+        "label": "食神饺子会"
+      }
+    ],
+    "doors": [
+      {
+        "id": "nongsheO",
+        "to": "5"
+      },
+      {
+        "id": "volcano2",
+        "to": "volcano"
+      }
+    ]
+  },
+  {
+    "id": "ranch",
+    "name": "牧场",
+    "signs": [
+      {
+        "id": "ranchO",
+        "type": 1,
+        "label": "妞妞小庄"
+      },
+      {
+        "id": "xiaoniu",
+        "type": 0,
+        "label": "小妞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "ranchO",
+        "to": "5"
+      }
+    ]
+  },
+  {
+    "id": "shichang",
+    "name": "跳蚤市场",
+    "signs": [
+      {
+        "id": "marketO",
+        "type": 1,
+        "label": "妞妞小庄"
+      }
+    ],
+    "doors": [
+      {
+        "id": "marketO",
+        "to": "5"
+      }
+    ]
+  },
+  {
+    "id": "6",
+    "name": "吐哈拉沙漠",
+    "signs": [
+      {
+        "id": "tuhalaLeft",
+        "type": 1,
+        "label": "干巴巴湿地"
+      },
+      {
+        "id": "volcano",
+        "type": 1,
+        "label": "火焰山"
+      },
+      {
+        "id": "mineField",
+        "type": 1,
+        "label": "雷区"
+      },
+      {
+        "id": "pyramid",
+        "type": 1,
+        "label": "金字塔"
+      },
+      {
+        "id": "oasis",
+        "type": 1,
+        "label": "绿洲"
+      },
+      {
+        "id": "termitarium",
+        "type": 1,
+        "label": "白蚁窝"
+      },
+      {
+        "id": "tuhalaRight",
+        "type": 1,
+        "label": "妞妞小庄"
+      },
+      {
+        "id": "getGuardCap",
+        "type": 0,
+        "label": "领取绿色小卫士"
+      }
+    ],
+    "doors": [
+      {
+        "id": "tuhalaLeft",
+        "to": "7"
+      },
+      {
+        "id": "volcano",
+        "to": "volcano"
+      },
+      {
+        "id": "mineField",
+        "to": "boomzone"
+      },
+      {
+        "id": "pyramid",
+        "to": "pyramid"
+      },
+      {
+        "id": "oasis",
+        "to": "oasis"
+      },
+      {
+        "id": "termitarium",
+        "to": "termitarium"
+      },
+      {
+        "id": "tuhalaRight",
+        "to": "5"
+      }
+    ]
+  },
+  {
+    "id": "boomzone",
+    "name": "雷区",
+    "signs": [
+      {
+        "id": "mineFieldO",
+        "type": 1,
+        "label": "吐哈拉沙漠"
+      },
+      {
+        "id": "leiTiger",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "mineFieldO",
+        "to": "6"
+      }
+    ]
+  },
+  {
+    "id": "pyramid",
+    "name": "金字塔",
+    "signs": [
+      {
+        "id": "pyramidO",
+        "type": 1,
+        "label": "吐哈拉沙漠"
+      },
+      {
+        "id": "zuma",
+        "type": 3,
+        "label": "赛特的魔球"
+      }
+    ],
+    "doors": [
+      {
+        "id": "pyramidO",
+        "to": "6"
+      }
+    ]
+  },
+  {
+    "id": "volcano",
+    "name": "火焰山",
+    "signs": [
+      {
+        "id": "volcanoO",
+        "type": 1,
+        "label": "吐哈拉沙漠"
+      },
+      {
+        "id": "qiDada",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "volcanoO",
+        "to": "6"
+      }
+    ]
+  },
+  {
+    "id": "oasis",
+    "name": "绿洲",
+    "signs": [
+      {
+        "id": "oasisO",
+        "type": 1,
+        "label": "吐哈拉沙漠"
+      },
+      {
+        "id": "desertFight",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "oasisO",
+        "to": "6"
+      }
+    ]
+  },
+  {
+    "id": "termitarium",
+    "name": "白蚁窝",
+    "signs": [
+      {
+        "id": "termitariumO",
+        "type": 1,
+        "label": "吐哈拉沙漠"
+      }
+    ],
+    "doors": [
+      {
+        "id": "termitariumO",
+        "to": "6"
+      }
+    ]
+  },
+  {
+    "id": "7",
+    "name": "干巴巴湿地",
+    "signs": [
+      {
+        "id": "marshO",
+        "type": 1,
+        "label": "吐哈拉沙漠"
+      },
+      {
+        "id": "treeHouse",
+        "type": 1,
+        "label": "魔法树屋"
+      },
+      {
+        "id": "moodnote",
+        "type": 0,
+        "label": "心情面包机"
+      },
+      {
+        "id": "soccer",
+        "type": 3,
+        "label": "多人足球"
+      },
+      {
+        "id": "rainmaking",
+        "type": 3,
+        "label": "人工降雨"
+      },
+      {
+        "id": "frogJump",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "frogJump2",
+        "type": 3,
+        "label": ""
+      }
+    ],
+    "doors": [
+      {
+        "id": "marshO",
+        "to": "6"
+      },
+      {
+        "id": "treeHouse",
+        "to": "treeHouse"
+      }
+    ]
+  },
+  {
+    "id": "treeHouse",
+    "name": "魔法树屋",
+    "signs": [
+      {
+        "id": "treeHouseO",
+        "type": 1,
+        "label": "干巴巴湿地"
+      },
+      {
+        "id": "pandaGod",
+        "type": 0,
+        "label": "Panda神"
+      },
+      {
+        "id": "summonSprit",
+        "type": 0,
+        "label": "召唤精灵"
+      }
+    ],
+    "doors": [
+      {
+        "id": "treeHouseO",
+        "to": "7"
+      }
+    ]
+  },
+  {
+    "id": "8",
+    "name": "马里亚纳",
+    "signs": [
+      {
+        "id": "ballRoom",
+        "type": 1,
+        "label": "歌舞城"
+      },
+      {
+        "id": "inn",
+        "type": 1,
+        "label": "潜水客栈"
+      },
+      {
+        "id": "colaShip",
+        "type": 1,
+        "label": "可乐飞船"
+      },
+      {
+        "id": "ditch",
+        "type": 1,
+        "label": "土鱼沟"
+      }
+    ],
+    "doors": [
+      {
+        "id": "ballRoom",
+        "to": "ballRoom"
+      },
+      {
+        "id": "inn",
+        "to": "inn"
+      },
+      {
+        "id": "colaShip",
+        "to": "colaShip"
+      },
+      {
+        "id": "ditch",
+        "to": "ditch"
+      }
+    ]
+  },
+  {
+    "id": "ballRoom",
+    "name": "歌舞城",
+    "signs": [
+      {
+        "id": "ballroomO",
+        "type": 1,
+        "label": "马里亚纳"
+      }
+    ],
+    "doors": [
+      {
+        "id": "ballroomO",
+        "to": "8"
+      }
+    ]
+  },
+  {
+    "id": "inn",
+    "name": "潜水客栈",
+    "signs": [
+      {
+        "id": "xiaoma",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "innO",
+        "type": 1,
+        "label": "马里亚纳"
+      }
+    ],
+    "doors": [
+      {
+        "id": "innO",
+        "to": "8"
+      }
+    ]
+  },
+  {
+    "id": "divingroom",
+    "name": "潜水客栈",
+    "signs": [
+      {
+        "id": "droomO",
+        "type": 0,
+        "label": "退房"
+      }
+    ],
+    "doors": []
+  },
+  {
+    "id": "colaShip",
+    "name": "可乐飞船",
+    "signs": [
+      {
+        "id": "colaShipO",
+        "type": 1,
+        "label": "马里亚纳"
+      }
+    ],
+    "doors": [
+      {
+        "id": "colaShipO",
+        "to": "8"
+      }
+    ]
+  },
+  {
+    "id": "ditch",
+    "name": "土鱼沟",
+    "signs": [
+      {
+        "id": "ditchO",
+        "type": 1,
+        "label": "马里亚纳"
+      },
+      {
+        "id": "mosquito",
+        "type": 0,
+        "label": "巨蚊兽"
+      }
+    ],
+    "doors": [
+      {
+        "id": "ditchO",
+        "to": "8"
+      }
+    ]
+  },
+  {
+    "id": "9",
+    "name": "昆塔山洞",
+    "signs": [
+      {
+        "id": "jinnang",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": []
+  },
+  {
+    "id": "10",
+    "name": "梦乡",
+    "signs": [
+      {
+        "id": "planet",
+        "type": 1,
+        "label": "花生星球"
+      },
+      {
+        "id": "spaceStation",
+        "type": 1,
+        "label": "太空站"
+      },
+      {
+        "id": "blackHole",
+        "type": 1,
+        "label": "黑洞"
+      },
+      {
+        "id": "hulu",
+        "type": 0,
+        "label": "呼噜大侠"
+      }
+    ],
+    "doors": [
+      {
+        "id": "planet",
+        "to": "peanutplanet"
+      },
+      {
+        "id": "spaceStation",
+        "to": "spaceStation"
+      },
+      {
+        "id": "blackHole",
+        "to": "blackHole"
+      }
+    ]
+  },
+  {
+    "id": "peanutplanet",
+    "name": "花生星球",
+    "signs": [
+      {
+        "id": "getno7Cap",
+        "type": 0,
+        "label": "银河七号组装机"
+      },
+      {
+        "id": "mine",
+        "type": 1,
+        "label": "矿场"
+      },
+      {
+        "id": "peanutplanetO",
+        "type": 1,
+        "label": "梦乡"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mine",
+        "to": "peanutmine"
+      },
+      {
+        "id": "peanutplanetO",
+        "to": "10"
+      }
+    ]
+  },
+  {
+    "id": "peanutmine",
+    "name": "花生星球矿场",
+    "signs": [
+      {
+        "id": "digMine",
+        "type": 2,
+        "label": "挖矿"
+      },
+      {
+        "id": "digMine2",
+        "type": 2,
+        "label": "挖矿"
+      },
+      {
+        "id": "digMine3",
+        "type": 2,
+        "label": "挖矿"
+      },
+      {
+        "id": "miningInstruction",
+        "type": 0,
+        "label": "采矿须知"
+      },
+      {
+        "id": "mineO",
+        "type": 1,
+        "label": "花生星球"
+      }
+    ],
+    "doors": [
+      {
+        "id": "mineO",
+        "to": "peanutplanet"
+      }
+    ]
+  },
+  {
+    "id": "spaceStation",
+    "name": "太空站",
+    "signs": [
+      {
+        "id": "spaceStationO",
+        "type": 1,
+        "label": "梦乡"
+      }
+    ],
+    "doors": [
+      {
+        "id": "spaceStationO",
+        "to": "10"
+      }
+    ]
+  },
+  {
+    "id": "blackHole",
+    "name": "黑洞",
+    "signs": [
+      {
+        "id": "blackHoleO",
+        "type": 1,
+        "label": "梦乡"
+      },
+      {
+        "id": "spaceStation2",
+        "type": 1,
+        "label": "太空站"
+      }
+    ],
+    "doors": [
+      {
+        "id": "spaceStation2",
+        "to": "spaceStation"
+      },
+      {
+        "id": "blackHoleO",
+        "to": "10"
+      }
+    ]
+  },
+  {
+    "id": "dada",
+    "name": "哒哒号船",
+    "signs": [],
+    "doors": []
+  },
+  {
+    "id": "story1act1",
+    "name": "百盒汇",
+    "signs": [
+      {
+        "id": "theatreData",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": []
+  },
+  {
+    "id": "newYearPlaza",
+    "name": "新春广场",
+    "signs": [
+      {
+        "id": "fwContainer",
+        "type": 0,
+        "label": ""
+      }
+    ],
+    "doors": []
+  }
+]

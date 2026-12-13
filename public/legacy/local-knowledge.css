@@ -1,0 +1,83 @@
+/* The scene image's inherited -15px margin must not shift this modal shell. */
+#knowledgeLayer .knowledge-board{margin:0}
+.knowledge-content.knowledge-result{top:94px}
+/* Reward decoration exists only after an authenticated ten-coin receipt. */
+.knowledge-result.has-reward .knowledge-celebration{position:relative;width:371px;height:98px;line-height:normal}
+.knowledge-celebration .knowledge-chalk-art{display:block;width:371px;height:98px;overflow:visible;pointer-events:none}
+.knowledge-reward-rise{position:absolute;left:192px;top:-25px;font-family:KaiTi,STKaiti,"Microsoft YaHei",sans-serif;font-size:48px;font-weight:bold;line-height:49px;letter-spacing:2px;color:#f7a52e;text-shadow:2px 0 #fff9d5,-2px 0 #fff9d5,0 2px #fff9d5,0 -2px #fff9d5,2px 2px #fff9d5,-2px -2px #fff9d5,2px -2px #fff9d5,-2px 2px #fff9d5;animation:knowledge-reward-float 1400ms ease-out both;pointer-events:none}
+@keyframes knowledge-reward-float{from{transform:translateY(15px);opacity:0}25%{opacity:1}to{transform:translateY(0);opacity:1}}
+.knowledge-result.has-reward .knowledge-result-title{margin:3px 0 0;font-family:KaiTi,STKaiti,"Kaiti SC",serif;font-size:30px;line-height:36px;font-weight:normal;letter-spacing:2px;color:#e9e6a1;text-shadow:.6px .3px #f7edab,-.5px -.2px #b8c082}
+.knowledge-result.has-reward .knowledge-reward{margin:0;font-family:KaiTi,STKaiti,"Kaiti SC",serif;font-size:29px;line-height:35px;letter-spacing:2px;color:#e9e6a1;text-shadow:.6px .3px #f7edab,-.5px -.2px #b8c082}
+.knowledge-result.has-reward .knowledge-next{position:absolute;right:10px;top:176px;margin:0;padding:2px 12px;font-size:14px;line-height:20px}
+.knowledge-result-hint{position:absolute;left:8px;top:176px;text-align:left;font-size:13px;line-height:24px;color:#d8e3b6;z-index:2}
+.knowledge-result-hint summary{cursor:pointer;padding:0 3px;outline-offset:2px}
+.knowledge-hint-body{position:absolute;left:0;bottom:28px;width:310px;max-height:145px;overflow:auto;padding:9px 12px;border:1px solid #bccf91;border-radius:4px;background:#173e23;box-shadow:1px 2px 5px #09271280}
+.knowledge-hint-body .knowledge-answer{margin:0 0 4px}
+.knowledge-hint-body .knowledge-explanation{margin:0;line-height:19px}
+@media (prefers-reduced-motion:reduce){.knowledge-reward-rise{animation:none}}
+.knowledge-layer{position:absolute;inset:0;z-index:1350;overflow:hidden;isolation:isolate;background:rgba(0,0,0,.035);font-family:KaiTi,STKaiti,"Microsoft YaHei",sans-serif}.knowledge-layer *{box-sizing:border-box}.knowledge-panel{position:absolute;left:272px;top:112px;width:480px;height:403px;outline:none;color:#ede6a0}.knowledge-panel button{font:inherit;cursor:pointer}.knowledge-board{position:absolute;inset:0;width:480px!important;height:403px!important;pointer-events:none;user-select:none}.knowledge-title{position:absolute;top:32px;left:57px;width:365px;margin:0;font-size:32px;line-height:39px;text-align:center;font-weight:normal;letter-spacing:3px;color:#f2e9a0;text-shadow:0 0 1px #fff7a7}.knowledge-close{position:absolute;right:26px;top:34px;width:27px;height:27px;padding:0;border:0;background:transparent;color:#d5ecd1;font-size:35px!important;line-height:23px}.knowledge-close:hover{color:#f06e46}.knowledge-previous{position:absolute;left:57px;right:37px;top:80px;margin:0;font-size:13px;line-height:22px;white-space:nowrap;overflow:hidden;color:#c4e4bf;border-bottom:2px solid #a0a775;padding:0 0 6px}.knowledge-previous strong{font-size:13px;color:#ff9370;font-weight:normal}.knowledge-star{display:inline-block;margin-right:7px;color:#eee293}.knowledge-previous .knowledge-star{color:#ed8b7a}.knowledge-content{position:absolute;left:57px;top:120px;width:371px;height:174px}.knowledge-question{font-size:17px;line-height:22px;margin:0 0 12px;color:#daedce}.knowledge-options{padding-left:34px;display:grid;gap:6px}.knowledge-option{width:100%;min-height:31px;padding:3px 5px;text-align:left;border:0;border-radius:5px;background:transparent;color:#e9e8af;font-size:18px!important;line-height:24px}.knowledge-option:hover:not(:disabled),.knowledge-option:focus-visible{color:#fff9c2;background:#c5ee7923;outline:1px dashed #d5df8f}.knowledge-option:disabled{cursor:default;opacity:.65}.knowledge-message{margin:35px 10px 18px;font-size:21px;text-align:center;line-height:1.5}.knowledge-retry,.knowledge-next{display:block;margin:5px auto;padding:3px 14px;border:1px solid #d1dcad;border-radius:5px;background:#2d6038;color:#f6f1b0;line-height:23px}.knowledge-retry:hover,.knowledge-next:hover{background:#417945}.knowledge-feedback{margin:5px 0 2px;color:#ffe0a0;font-size:13px;line-height:16px}.knowledge-feedback+.knowledge-retry{margin-top:0;font-size:14px}.knowledge-result{text-align:center;top:104px;height:200px}.knowledge-result-face{font-size:53px;line-height:56px;color:#e1e399}.knowledge-result-title{margin:3px 0 1px;font-size:25px;line-height:32px;letter-spacing:1px}.knowledge-reward{margin:4px 0;font-size:24px;line-height:29px}.knowledge-practice-result{margin:3px 0;font-size:15px;color:#c1ddb5}.knowledge-answer{margin:7px 0 3px;font-size:14px}.knowledge-explanation{margin:2px 4px 6px;font-size:13px;line-height:17px;color:#c7e1ba}.knowledge-result .knowledge-next{font-size:15px;line-height:19px;padding:1px 13px;margin-top:4px}.knowledge-clock{position:absolute;left:190px;top:303px;width:94px;height:31px;line-height:31px;text-align:center;font-family:Consolas,"Courier New",monospace;font-size:27px;letter-spacing:-2px;color:#f1f0ea;text-shadow:1px 1px #000;font-weight:bold;pointer-events:none;font-variant-numeric:tabular-nums}.knowledge-counter{position:absolute;left:329px;top:305px;width:92px;height:42px;text-align:center;font-family:"Microsoft YaHei",sans-serif;font-size:12px;color:#635535}.knowledge-counter-label{display:block;height:18px;line-height:18px;font-weight:bold}.knowledge-counter-value{display:block;line-height:18px;color:#e67972;font-size:16px}.knowledge-mode{position:absolute;top:397px;width:480px;margin:0;color:#fff5d6;text-shadow:1px 1px 2px #274320;font-family:"Microsoft YaHei",sans-serif;font-size:12px;text-align:center;pointer-events:none}.knowledge-entry{position:absolute;left:632px;top:29px;z-index:302;width:60px;height:44px;padding:0;border:0;background:transparent;cursor:pointer}.knowledge-entry-icon{display:block;width:60px!important;height:44px!important;object-fit:contain;pointer-events:none}.knowledge-entry-tooltip{display:none;position:absolute;white-space:nowrap;left:50%;transform:translateX(-50%);top:46px;height:22px;line-height:22px;padding:0 5px;border-radius:4px;background:#bffbfa;color:#034675;font-size:12px;font-family:Arial,"Microsoft YaHei",sans-serif;box-shadow:2px 2px #000}.knowledge-entry:hover .knowledge-entry-tooltip,.knowledge-entry:focus-visible .knowledge-entry-tooltip{display:block}.knowledge-entry:hover{filter:brightness(1.12)}
+.knowledge-next:disabled{opacity:.65;cursor:default}.knowledge-next:disabled:hover{background:#2d6038}
+.knowledge-previous{font-size:13px}.knowledge-previous strong{font-size:11px}
+.knowledge-previous strong{font-size:11px}
+
+/* episode2-knowledge-layout-20261007: source geometry; raw PNG bytes preserved. */
+@font-face{font-family:BoxQuizDigits;src:url('/legacy/UI/knowledge/clock-digits-v1.ttf') format('truetype');font-style:normal;font-weight:normal;font-display:swap}
+#knowledgeLayer .knowledge-board{z-index:1;clip-path:inset(0 0 10.86766% 0)}
+.knowledge-green-back,.knowledge-green-face{position:absolute;left:42px;top:23px;width:398px;height:271px;pointer-events:none}
+.knowledge-green-back{z-index:0;background:#013500;border-radius:5px}
+.knowledge-green-face{z-index:2;overflow:visible}
+.knowledge-feet{position:absolute;left:0;top:359.213px;width:480px;height:39.87px;overflow:hidden;z-index:3;pointer-events:none}
+#knowledgeLayer .knowledge-feet-art{position:absolute;left:0;top:-418.016px;width:480px!important;height:468.99px!important;max-width:none;margin:0;pointer-events:none}
+.knowledge-title{left:123.5px;top:28.4px;width:226.1px;height:43.8px;overflow:hidden;font-size:0;line-height:0;text-shadow:none;z-index:4}
+#knowledgeLayer .knowledge-title-art{position:absolute;left:-11.378px;top:-16.269px;width:249.829px!important;height:74.123px!important;max-width:none;margin:0;pointer-events:none}
+.knowledge-close{left:404px;right:auto;top:30px;z-index:6}
+.knowledge-previous{left:63px;right:70px;top:84px;border:0;padding:0;z-index:4}
+.knowledge-separator{position:absolute;left:67px;top:110px;width:348px;height:13px;overflow:visible;pointer-events:none;z-index:4}
+.knowledge-content{z-index:5}
+.knowledge-content:not(.knowledge-result){left:61px;top:127px}
+.knowledge-content:not(.knowledge-result) .knowledge-question{margin-bottom:24px}
+.knowledge-content:not(.knowledge-result) .knowledge-options{padding-left:43px;gap:10px}
+.knowledge-content.knowledge-many-options .knowledge-question{margin-bottom:12px}
+.knowledge-content.knowledge-many-options .knowledge-options{gap:4px}
+.knowledge-reward-rise{left:114px;top:-16px;width:200px;height:60px;font-size:0;line-height:0;letter-spacing:0;text-shadow:none}
+.knowledge-amount-art{display:block;width:200px;height:60px;overflow:visible;pointer-events:none}
+.knowledge-result.has-reward .knowledge-celebration{height:92px}
+.knowledge-result.has-reward .knowledge-result-title{margin-top:0;font-size:33.25px;line-height:40px}
+.knowledge-result.has-reward .knowledge-reward{margin-top:5px;font-size:33.5px;line-height:40px}
+.knowledge-reward-digits{color:#d58979}
+.knowledge-clock{left:172.3px;top:303.4px;width:84.3px;height:32.85px;line-height:32.85px;font-family:BoxQuizDigits,Consolas,monospace;font-size:28px;font-weight:normal;letter-spacing:0;text-shadow:none;z-index:5}
+.knowledge-counter{left:306px;top:305px;z-index:5}
+.knowledge-counter-label{height:22px;line-height:22px;white-space:nowrap}
+.knowledge-counter-value{width:54px;height:16px;margin:0 auto;line-height:16px;font-size:12px}
+.knowledge-mode{top:407px;z-index:5}
+
+/* Keep the chalkboard's foreground/background pair together when a browser
+ * applies automatic darkening. The SVG is geometry, not foreground text. */
+#knowledgeLayer{color-scheme:only light}
+@supports (clip-path:path(evenodd,"M0 0 H1 V1 Z")){
+  #knowledgeLayer .knowledge-green-face{
+    background:#013500;
+    clip-path:path(evenodd,"M0 0 H398 V271 H219 C211 266 196 262 172 262 C151 262 131 266 122 271 H72 L14 248 L0 255 Z M391 134 Q391 129 395 129 Q399 129 398 135 L390 271 L384 271 Z");
+  }
+  #knowledgeLayer .knowledge-green-face>path{fill:transparent}
+}
+#knowledgeLayer .knowledge-panel{color:#fff8dc;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+#knowledgeLayer .knowledge-question{color:#fff8dc;font-size:20px;line-height:27px;font-weight:600}
+#knowledgeLayer .knowledge-option{color:#fff8dc;font-size:19px!important;line-height:25px;font-weight:600;min-height:32px}
+#knowledgeLayer .knowledge-content:not(.knowledge-result){height:174px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:5px}
+#knowledgeLayer .knowledge-content:not(.knowledge-result) .knowledge-question{margin-bottom:12px}
+#knowledgeLayer .knowledge-content:not(.knowledge-result) .knowledge-options{padding-left:24px;gap:6px}
+#knowledgeLayer .knowledge-content.knowledge-many-options .knowledge-question{font-size:19px;line-height:25px;margin-bottom:8px}
+#knowledgeLayer .knowledge-content.knowledge-many-options .knowledge-options{gap:3px}
+#knowledgeLayer .knowledge-many-options .knowledge-option{font-size:18px!important;line-height:22px;min-height:26px;padding:1px 5px}
+#knowledgeLayer .knowledge-option:hover:not(:disabled),#knowledgeLayer .knowledge-option:focus-visible{color:#fff;background:#345c18;outline:2px solid #ffe995}
+#knowledgeLayer .knowledge-option:disabled{opacity:1;color:#f1edcf}
+#knowledgeLayer .knowledge-previous{color:#f2efcf;font-size:14px}
+#knowledgeLayer .knowledge-previous strong{color:#ffd3a6;font-size:13px;font-weight:600}
+#knowledgeLayer .knowledge-answer,#knowledgeLayer .knowledge-explanation,#knowledgeLayer .knowledge-practice-result{color:#fff8dc}
+#knowledgeLayer .knowledge-result-title,#knowledgeLayer .knowledge-reward{color:#fff0b5;font-weight:600;text-shadow:none}
+#knowledgeLayer .knowledge-feedback{color:#fff0b5}
+#knowledgeLayer .knowledge-close{color:#fff8dc}
+#knowledgeLayer .knowledge-counter-label{color:#51441d}
+#knowledgeLayer .knowledge-counter-value{color:#9f2d21;font-weight:700}
+#knowledgeLayer .knowledge-mode{font-size:13px;color:#fff8dc;text-shadow:0 1px 2px #132e0e}

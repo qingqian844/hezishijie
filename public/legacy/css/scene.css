@@ -1,0 +1,741 @@
+.door,.flag{position: relative;}
+/* 场景取景：图渲染出来比 1024x630 的框高时，客户端只显示顶部一段，越靠下的门/路标越容易掉到框外点不到。
+   这里按场景把取景窗往下挪（margin-top 更负）。门是图片后面的相对定位元素，跟着图片一起走，所以不会错位。
+   下面每条的数值来自 delete/audit_hotspots.py 的静态审计 + 浏览器实测核对。
+   注意：1024x1890 那一批是占位图（内容画在图片底部），换成正式场景图（1024x645）后要把对应那一行删掉。 */
+#mapPic[src$="/map/divingroom.jpg"],
+#mapPic[src$="/map/homeEarly.jpg"]{margin-top:-1274px;}/* 1024x1890 占位场景统一贴到图底，门/店长/出口才露出来；ranch/ditch/spiritRoom/garden1 已换正式图摘出 */
+#wall-1-1:hover,#wall-1-2:hover,#wall-coffee2-1:hover,#wall-towerHall-1:hover,#wall-tower1F-1:hover,#wall-meditationRoom-1:hover{cursor:default;}
+#wall-1-1{top: -730px;left: 0;width: 1024px;height: 245px;}
+#wall-1-2{top: -501px;left: 0;width: 1024px;height: 100px;}
+#wall-coffee2-1{top: -975px;left: 0;width: 1024px;height: 290px;z-index: 1;}
+#wall-towerHall-1{top: -755px;left: 0;width: 1024px;height: 330px;z-index: 1;}
+#wall-tower1F-1{top: -580px;left: 0;width: 1024px;height: 200px;z-index: 1;}
+#wall-meditationRoom-1{top: -600px;left: 0;width: 1024px;height: 290px;z-index: 1;}
+#stationMaster{top: -403px;left: 250px;width: 110px;height: 105px;z-index: 2;}
+#stationMaster .bubble{position: absolute;top: -50px;left: 40px;}
+#npc-fireworks{top: -860px;left: 740px;width: 107px;height: 100px;z-index: 2;background-image: url('../map/npc/fireworksDirector.png');background-size: contain;}
+#free-gift{top: -826px;left: 132px;width: 138px;height: 126px;z-index: 2;background-image: url('../map/active/free_hat.png');background-size: contain;}
+#npc-fireworks .bubble{position: absolute;top: -40px;left: 40px;}
+#npc-sesame{top: -1130px;left: 420px;width: 110px;height: 93px;z-index: 2;background-image: url('../map/npc/badSesame_1.png');background-size: contain;}
+#npc-sesame .bubble{position: absolute;top: -30px;left: 40px;}
+#npc-tiger{top: -570px;left: 180px;width: 120px;height: 139px;z-index: 2;background-image: url('../map/npc/tiger.png');background-size: contain;}
+#npc-tiger .bubble{position: absolute;top: -30px;left: 40px;}
+#npc-tiger .npcSceneName{top: 140px;left: 38px;}
+#npc-cattle .npcSceneName{top: 140px;left: 30px;}
+#secretWay{top: -260px;left: 770px;width: 75px;height: 35px;transform: skewX(35deg);}/* 密道 */
+#secretWay:hover{background: rgb(66, 2, 2);}
+#sWayO{top: -530px; left: 0; width: 70px; height: 85px;}
+#towerHall{top: -400px;left: 40px;width: 90px;height: 95px;}
+/* 铁甲守卫（密道，2026-10-05 新增）。位置不是目测：用带掩膜的归一化互相关把立绘搜进
+   用户参考图 p2（NCC=0.968，落在 p2 的 138,301~255,391），再用 p2=0.845*midao+(27.1,4.9)
+   的标定（同一变换在拱门/台阶与顶部吊灯两处各测一次，scale 都是 0.845）反算到 midao.jpg：
+   立绘占图内 x131..270、y350..457，脚底基线 y457，正好在拱门右边的空地上。
+   top 公式：-(图高645 + 前面热区高度和(85+95) - 立绘顶 y350) = -475，
+   再减 4：#mapPic 是行内 img，行盒比图高出一截（Edge 实测 4px），所有热区的流起点
+   都被它压低 4px。这 4px 全场一致，所以别的热区是照着实机调的；我们按 p2 的图内坐标
+   定位，就得把它补回来（delete/npc_guard_render2.py 里 --dump-dom 量到的就是 354→350）。 */
+#ironGuard{top: -479px;left: 131px;width: 139px;height: 107px;z-index: 2;
+    background: url('../map/npc/ironGuard.png') center bottom/contain no-repeat;}
+#ironGuard .bubble{position: absolute;top: -42px;left: 53px;}
+#ironGuard .npcSceneName{top: 107px;left: 37px;}
+#towerHallO{top: -405px;left: 45px;width: 70px;height: 120px;z-index: 2;}
+#meditationRoom{top: -835px;left: 858px;width: 160px;height: 170px;z-index: 2;}
+#tower1F{top:-792px;left:438px;width:42px;height:50px;z-index:2}
+#towerBoss1{top:-659px;left:700px;width:120px;height:127px;z-index:2;background-image:url(../map/towerBoss1.gif);background-size:contain}
+#trainer{top:-700px;left:870px;width:95px;height:75px;}
+#treeM1{top:-845px;left:235px;z-index:2;}
+#treeM2{top: -810px;left: 180px;}
+#treeM3{top: -865px;left: 410px;}
+#treeM4{top: -975px;left: 740px;}
+#treeM1,#treeM2,#treeM3,#treeM4{width:87px;height:100px;background-image:url(../map/treeM.gif);background-size:contain;}
+#tower1FO{top:-444px;left:665px;width:66px;height:50px;}
+#gamehall{top: -230px; left: 215px; width: 175px; height: 110px;}/* box乐园 */
+#niannian{/* border: 1px solid red; */top: -570px;left: 493px;width: 194px;height: 166px;background-image: url('../map/npc/niannian.png');background-size: contain;}
+#niannian .bubble{position: absolute; top:-30px;left:95px}
+#niannian .npcSceneName{top: 166px;left: 96px;}
+#tetris{height: 90px; width: 165px; top: -340px; left: 235px;}
+#tetris2{height: 85px;width: 165px;top: -521px;left: 65px;}
+#sokoban{height: 88px;width: 100px;top: -647px;left: 688px;}
+#gamehallO{top: -643px;left: 823px;width: 200px;height: 150px;}
+/* 弹珠机：粉色抓娃娃机那台机器。热区只能追加在 gamehallO 之后，
+   前面 5 个热区高度和 = 90+166+85+88+150 = 579，画面顶部想落在图内 y=170 → top = -(645+579-170) */
+#pinball{top: -1054px;left: 828px;width: 184px;height: 215px;}
+#boxO{top: -540px; left: 830px; width: 192px; height: 140px;}
+#dreamFactory{top: -520px;left: 0;width: 210px;height: 165px;}
+#snowMount{top: -1030px;left: 620px;width: 235px;height: 230px;border-radius: 130px 130px 90px 80px;}
+#digTreasure{top: -640px;left: 217px;width: 125px;height: 140px;border-radius: 30px 10px 50px 20px;}
+#snowMountO{top: -217px;left:0;width: 110px;height: 140px;}
+#raceTrack{top: -930px;left: 810px;width: 210px;height: 170px;}
+#npc-boboleft{top: -1099px;left: 528px;width: 53px;height: 90px;}
+#npc-boboleft .bubble{position:absolute; top: -45px; left: 9px;}
+#raceTrackO{top: -411px;left: -115px;width: 255px;height: 150px;transform: rotate(-10deg) skewX(50deg);border-radius: 0 55px 90px 0;}
+#drivingTest{top: -467px;left: 516px;width: 125px;height: 75px;transform: skewX(-7deg);}
+#parkCar{top: -489px;left: 790px;width: 80px;height: 125px;border-radius: 15px 50px 22px 50px;}
+#westright{top: -820px; left: 900px; width: 100px; height: 190px;}/* 城西 */
+#westleft{top: -210px; left: 0; width: 90px; height: 60px;}
+#baozipu{top: -410px; left: 55px; width: 145px; height: 110px;}
+/* NPC */
+#baoyilong {top: -340px;left: 616px;width: 58px;height: 103px;background-image: url(../map/npc/npc1.png);}
+#baoyilong .bubble{position:absolute; top: -50px; left: 15px;}
+#baoyilong .npcSceneName{left: 8px;top: 103px;}
+#baozi2{top: -568px;left: 818px;width: 155px;height: 170px;}
+/* 包子铺左上门洞：使用场景坐标，避免前面NPC/小游戏热区的流高度把出口推到右侧桌子上。 */
+#baozipuOut{position:absolute;top:60px;left:240px;width:110px;height:170px;}
+#cafe{top: -540px; left: 390px; width: 90px; height: 120px;}
+#g24point{top: -895px;left: 462px;width: 63px;height: 60px;}
+#cafeOut{top: -605px; left: 620px; width: 120px; height: 190px;}
+#cafe2{top: -490px; left: 0; width: 100px; height: 230px; transform: rotate(-35deg) skewX(10deg);}
+/* 人物分层改了档位：core.js 的 depthUpdate() 按落点把 .sprite 排进 100~179（越靠下越前），
+   所以「站在人后面」的道具还是 1/2/3，「挡在人前面」的道具要从原来的 4/5 抬到 300 才继续挡得住。 */
+#cafe2-handrail{
+    top: -810px;
+    left: 75px;
+    height: 70px;
+    width: 192px;
+    z-index: 300;
+    background-image: url('../map/handrail.png');
+}
+#cafe2-topic{
+    top: -920px;
+    left: 388px;
+    height: 122px;
+    width: 118px;
+    z-index: 300;
+    background-image: url(../map/topic.svg),url(../map/topic.png);
+    background-size: 69px 109px,cover;
+    background-position: 33px 25px, center;
+    border-radius: 30px 40px 50px 60px;
+    background-repeat: no-repeat;
+}
+#cafe2-cabinet{
+    top: -1107px;
+    left: 899px;
+    height: 280px;
+    width: 125px;
+    z-index: 300;
+    background-image: url('../map/cabinet.png');
+}
+#drawAndGuess{top: -525px; left: 201px; width: 62px; height: 125px; z-index: 3;background-image: url('../map/easel.png');background-size: contain;background-repeat: no-repeat;}/* 画板站在人后面（人物档位 100~179，抬到 300 才挡得住，这个不该挡） */
+#secretRoom{top: -1633px;left: 360px;width: 96px;height: 205px;transform: rotate(-2deg);z-index: 2;}
+#peng{top: -792px; left: 548px; width: 105px; height: 100px; transform: rotate(5deg);z-index: 2;}
+#cafe2Out{top: -135px; left: -80px; width: 260px; height: 100px; transform: skewX(-38deg); z-index: 300;}
+#boxMall{top: -610px; left: 701px; width: 90px; height: 150px;}
+#getSpaceCap{top:-605px; left: 70px; width: 122px; height: 110px; border-radius: 150px 150px 90px 90px;}
+#boxMallO{top: -720px; left: 701px; width: 200px; height: 100px;}
+#westSide{top: -1095px;left: 611px;width: 60px;height: 70px;}
+#factory{top: -230px;left: -40px;width: 110px;height: 190px;}
+#coder{top: -770px;left: 345px;width: 240px;}
+#coder .npcSceneName{top: -12px;left: 85px;}
+#shopkeeper{top: -758px;left: 735px;width: 46px;height: 60px;}
+#shopkeeper .bubble{position:absolute;left: 5px;top: -42px;}
+#factoryO{top: -190px;left: 0;width: 270px;height: 150px;}
+#downMall{top: -730px;left: 210px;width: 45px;height: 190px;}
+#eastleft{top: -400px; left: 150px; width: 170px; height: 70px;}/* 城东 */
+#eastdown{top:-320px;left:0;width:150px;height:110px;}
+#book{top: -705px;left:375px;width:150px;height:105px;}
+#libO{top:-579px;left:175px;width:193px;height:240px;transform:rotate(-5deg)}
+#paintingRoom{top:-782px;left:930px;width:110px;height:230px;transform:rotate(10deg)}
+#newspaper{top: -610px;left: 900px;width: 64px;height: 53px;transform: rotate(5deg) skew(5deg,5deg);}
+#lib-topic{
+    top: -745px;
+    left: 288px;
+    height: 122px;
+    width: 118px;
+    z-index: 300;
+    background-image: url(../map/topic.svg),url(../map/topic.png);
+    background-size: 69px 109px,cover;
+    background-position: 33px 25px, center;
+    border-radius: 30px 40px 50px 60px;
+    background-repeat: no-repeat;
+}
+#book-shelf{
+    top: -1129px;
+    left: 650px;
+    width: 110px;
+    height: 90px;
+}
+#artist{top:-480px;left:200px;width:180px;z-index: 2;}
+#artist .bubble{position: relative; top: -25px;left: 96px;}
+#artist .bubbleDownBorder{left: 108px;}
+#artist .npcSceneName{left: 96px;top: -6px;}
+#doodle{top: -638px;left: 475px;width: 140px;height: 102px;transform: rotate(-10deg);}
+#doodleShow{top: -925px;left: 170px;width: 260px;height: 175px;transform: rotate(-10deg);z-index: 1;}
+#paintingRoomO{top: -603px;left:35px;width:115px;height:205px;transform:rotate(-11deg);}
+#townHall{top: -685px;left:485px;width:110px;height:65px;}
+#mayor{top: -536px;left: 620px;width: 65px;height: 100px;}
+#mayor .bubble{top: -50px;left: 20px;position: absolute;}
+#hall-help{
+    left: 0;
+    top: -650px;
+    width: 179px;
+    height: 250px;
+    transform: skew(0deg,-13deg);
+}
+#npc-cattle{top: -386px;left: 60px;width: 130px;height: 139px;z-index: 2;background-image: url('../map/npc/cattle.png');background-size: contain;}
+#npc-cattle .bubble{position: absolute;top: -30px;left: 35px;}
+#townHall2{top: -552px;left: 169px;width: 71px;height: 117px;}
+#townHallO{ top: -364px;left: 850px;width: 172px;height: 100px;}
+#townHall2O{top: -561px;left: 0;width: 220px;height: 250px;border-radius: 170px;}
+#eastFun{top: -775px;left: 598px;width: 97px;height: 124px;border-radius: 35px 35px 50px 55px;}
+#postOffice{top: -930px;left: 730px;width:55px;height:155px;}
+#mailhelper{top: -506px;left: 897px;width: 95px;height: 180px;}/* top 随 #mail 变高补偿 -34，保持原位 */
+#postOfficeO{top: -688px;left:480px;width:180px;height:105px;}
+#quay{top: -1112px;left:175px;width:170px;height:80px;}
+/* Quay hit areas follow the 1024x630 map, independent of the ship's image flow. */
+#skinPanel{position:absolute;top:120px;left:130px;height:250px;width:196px;border-radius:150px 150px 50px 50px;z-index:4;}
+#getSharkCap{position:absolute;top:170px;left:774px;height:53px;width:50px;border-radius:70px;background-image:url('../map/sharkcap.svg');background-size:contain;background-repeat:no-repeat;z-index:4;opacity:0.6;animation:capFloat 2.4s ease-in-out infinite;}
+#getSharkCap:hover{animation-play-state: paused;}
+@keyframes capFloat{0%,100%{transform: translateY(-6px);}50%{transform: translateY(6px);}}
+/* The map starts at the positioned body's origin. Anchor the ring pile there,
+   independently of the optional Dada ship image and other hotspots' flow. */
+#getSwimCap{position:absolute;top:420px;left:330px;height:140px;width:196px;border-radius:50%;z-index:4;}
+#quayO{position:absolute;top:65px;left:50px;width:140px;height:60px;}
+.dadaRuning{animation:seaWindow 5s infinite;}
+@keyframes seaWindow{0%{background-position:0 0}50%{background-position:0 -20px}100%{background-position:0 0}}
+@-webkit-keyframes seaWindow{0%{background-position:0 0}50%{background-position:0 -20px}100%{background-position:0 0}}
+#bank{top: -1055px;left:790px;width:150px;height:100px;border-radius:65px 70px 60px 80px;}
+#bank:hover{top: -1049px;left:798px;width:127px;background-image: url('../map/active/bankD.png');background-size:contain;background-repeat: no-repeat;border-radius: 0;}
+#bankO{top:-1070px;left:795px;width:228px;height:270px;border-radius:0 0 0 210px}
+#sellMine{top:-846px;left:343px;width:200px;height:173px}
+#openATM{top:-485px;left:0;width:195px;height:260px;border-radius:0 130px 50px 5px}
+#morgan{top: -1125px;left: 920px;width: 70px;height: 130px;}
+#morgan .bubble{position: absolute;top: -30px;left: 20px;}
+#square{top: -1080px;left: 940px;width: 82px;height: 140px;}
+#yambean{top: -508px;left: 692px;width: 60px;height: 70px;}
+#yambean .bubble{position: absolute;top: -46px;left: 12px;}
+#beeIncubator{top: -527px;left: 912px;width: 90px;height: 120px;}
+#squareO{top: -550px;left:0;width: 146px;height: 115px;}
+#niuLeft{top:-190px;left:0;width:90px;height:110px}/* 妞妞小庄 */
+#kela{top: -349px;left: 102px;width: 80px;height: 85px;}
+#kela .bubble{position: absolute;top: -46px;left: 25px;}
+#nongshe{top:-498px;left:360px;width:55px;height:85px}
+#nongshe:hover{background-image: url('../map/active/nongsheD.png');background-size: cover;height: 86px;width: 52px;}
+#gourmand{top: -472px;left: 175px;width: 102px;height: 86px;}
+#gourmand .bubble{position: absolute;top: -43px;left: 33px;}
+#jiaozihui{top: -608px;left: 845px;width: 75px;height: 35px;}
+#volcano2{top: -680px;left: 582px;width: 91px;height: 66px;}
+#nongsheO{top:-595px;left:316px;width:115px;height:145px;}
+#ranch{top:-710px;left:565px;width:90px;height:110px}
+#ranchO{top: -265px;left: 880px;width: 140px;height: 210px;}
+#flea{top:-955px;left:780px;width:240px;height:150px}
+#marketO{top: -166px;left: 0;width: 253px;height: 120px;}
+#niuRight{top:-860px;left:900px;width:120px;height:160px}
+#tuhalaLeft{top:-230px;left:0;width:100px;height:130px;}
+#volcano{top:-630px;left:190px;width:100px;height:110px;}
+#volcanoO{top: -575px;left: 645px;width:120px;height: 120px;}
+#mineField{top:-800px;left:310px;width:190px;height:95px;}
+#mineFieldO{top: -374px;left: 908px;width: 60px;height: 60px;border-radius: 60px;}
+#pyramid{top:-765px;left:607px;width:30px;height:25px;transform:rotate(-50deg) skewX(-15deg);}
+#pyramid:hover{transition-duration:1s;background:#3d1b04}
+#pyramidO{top:-120px;left:0;width:190px;height:70px}
+#zuma{top:-650px;left:180px;width:325px;height:130px;transform:rotate(-7deg) skewX(-7deg)}
+#oasis{top: -735px;left: 870px;width: 66px;height: 85px;}
+#desertFight{
+    top: -858px;
+    left: 0;
+    width: 520px;
+    height: 180px;
+    background-image: url('../map/desertFight.svg');
+}
+#oasisO{top: -275px;left: 850px;width: 172px;height: 225px;}
+#termitarium{top: -640px;left: 620px;width: 255px;height: 140px;}
+#termitariumO{top: -450px;left: 850px;width: 170px;height: 140px;}
+#tuhalaRight{top: -850px;left: 900px;width: 120px;height: 130px;}
+#getGuardCap{top: -950px;left: 850px;width: 57px;height: 56px;background-image: url('../map/active/getGuard.png');background-size: contain;}
+#dinosaur{top:-535px;left:760px;width:262px;height:120px;}/* 恐龙岛 */
+#dinosaurO{top: -180px; left: 0; width: 100px; height: 100px;}
+#stonehenge{top:-453px;left:365px;width:160px;height:90px;}
+#stonehengeO{top: -550px;left: 0;width: 215px;height: 145px;}
+#tribe{top: -470px;left: 370px;width: 85px;height: 60px;}
+#tribeO{top: -140px;left: 325px;width: 115px;height: 75px;}
+#avatarMachine{top: -495px;left: 624px;width: 111px;height: 80px;}
+#forest{top: -700px;left: 895px;width: 128px;height: 90px;}/* 恐龙丛林 */
+#egg1{top: -380px;left: 900px;width: 78px;height: 84px;z-index: 2;background-image: url('../map/active/egg.png');background-size: contain;}
+#egg1:hover{top: -380px;left: 900px;width: 78px;height: 84px;z-index: 2;background-image: url('../map/active/egg_active.png');background-size: contain;}
+#forestO{top: -440px; left: 0; width: 110px; height: 100px;}
+#dragonMouth{top: -700px; left: 900px; width: 170px; height: 130px;}/* 龙嘴 */
+#zyn{top: -340px;left: 50px;width: 126px;height: 155px;z-index: 2;background-image: url('../map/npc/zyn.png');background-size: contain;}
+#dragonMouthO{top: -305px; left: 522px; width: 40px; height: 41px; border-radius: 50px;}
+/* Keep the bright-star hitbox fixed; hover art must not resize neighboring doors. */
+#planet{top:-340px;left:345px;width:50px;height:50px;}/* 花生星球 */
+#planet::before{content:"";position:absolute;left:-24px;top:-63px;width:98px;height:176px;background:url('../map/active/peanut.png') center/contain no-repeat;opacity:0;pointer-events:none;}
+#planet:hover::before{opacity:1;animation:peanut .4s;}
+@keyframes peanut{0%{transform: rotate(15deg)} 30%{filter: grayscale(100%) brightness(200%);} 100%{transform: rotate(0deg)}}
+#spaceStation{top: -390px;left: 680px;width: 40px;height: 35px;/* border: 1px solid white; */}
+#spaceStation:hover{transition:all .4s;top: -475px; left: 560px; width: 298px; height: 200px;background: url('../map/active/spaceStation.png');background-size: cover; }
+#spaceStationO{top: -148px;left: 130px;width: 230px;height: 95px;}
+#blackHole{top: -315px;left: 810px;width: 90px;height: 80px;}
+#hulu{
+    position: absolute;
+    top: 452px;
+    left: 132px;
+    width: 85px;
+    height: 87px;
+    background: url('../map/npc/hulu.svg');
+    background-repeat: no-repeat;
+}
+#peanutplanetO{top: -480px;left: 832px;width: 190px;height: 90px;border-radius: 100px;}
+#getno7Cap{height: 145px;width: 145px;top: -605px;left: 335px;}
+#mine{height: 90px;width: 130px;top: -740px;left: 575px;}
+#miningInstruction{top: -495px;left: 920px;width: 65px;height: 85px;transform: rotate(10deg) skewX(10deg);}
+#digMine{top: -340px;left: 170px;width:220px;height:50px;border-radius:1000px 1000px 0 0}
+#digMine2{top: -560px;left: 340px;width:220px;height:50px;border-radius:1000px 1000px 0 0}
+#digMine3{top: -500px;left: 680px;width:220px;height:50px;border-radius:1000px 1000px 0 0}
+#mineO{height: 100px;width: 170px;top: -390px;left: 850px;}
+#spaceStation2{height: 120px;width: 150px;top: -350px;left: 60px;}
+#blackHoleO{height: 80px;width: 90px;top: -170px;left: 300px;border-radius: 80px;}
+#ballRoom{top: -605px;left: 10px;width: 333px;height: 300px;}/* 马里亚纳 */
+#ballroomO{top: -370px;left: 400px;width: 100px;height: 40px;border-radius: 40px;}
+#inn{top: -680px;left: 410px;width: 162px;height: 136px;}
+#innO{top: -540px; left: 270px; width: 140px; height: 105px;}
+#xiaoma{top: -460px; left: 566px;}
+#droomO{top: -385px; left: 340px; width: 64px; height: 55px;}
+#colaShip{top: -960px;left: 690px;width: 300px;height: 240px;}
+#colaShipO{top: -410px;left: 300px;width: 150px;height: 160px;border-radius: 100px 200px 70px 100px;}
+#ditch{top: -927px;left: 0;width: 402px;height: 130px;border-radius: 0 200px 0 190px;}
+#ditch:hover,#ditch:focus {background-image: url('../map/active/ditchO.png'); top: -952px;left: 0;width: 480px;height: 230px;border-radius: 0;}
+#mosquito{top: -650px;left: 50px;width: 500px;height:370px;background: url('../map/mosquito.png');background-size: cover;transition: all 1s 1;}
+#ditchO{top: -315px;left: 937px;width: 75px;height: 75px;border-radius: 50px;}
+#marshO{top: -220px; left: 860px; width: 114px; height: 170px;}/* 干巴巴湿地 */
+#frogJump2{top: -1063px;left: 820px;width: 85px;height: 60px;}
+#treeHouse{top: -712px;left: 620px;width: 110px;height: 190px;}
+#pandaGod{top: -364px;left: 315px;width: 75px;height: 90px;}
+#pandaGod .bubble{position: absolute;top: -40px;left: 16px;}
+#summonSprit{top: -550px;left: 519px;width: 155px;height: 250px;}
+#treeHouseO{top: -632px;left: 920px;width: 102px;height: 110px;}
+#moodnote{top: -782px;left: 58px;width: 66px;height: 73px;z-index: 300;background-image: url('../map/moodnote.png');background-size: contain;background-repeat: no-repeat;}
+#soccer{top: -890px;left: 369px;width: 143px;height: 144px;border-radius: 100px;}
+#rainmaking{
+    top: -1093px;
+    left: 142px;
+    width: 140px;
+    height: 60px;
+    border-radius: 100px;
+}
+#doorNo{top: -413px; color: white; left: 535px; width: 125px; overflow: hidden; text-align: center;}/* 门牌：新小家图上挪到牛奶盒房顶 */
+#doorNoE{top: -350px;color: white;left: 633px;width: 125px;overflow: hidden;text-align: center;transform: skew(5deg, -18deg);letter-spacing: -1px;font-weight: bold;}
+#farmData{top:-617px;color:#fff;left:300px;width:145px;overflow:hidden;text-align:center}/* 农场数据 */
+#garageData{color:#fff;top:-612px;left:330px;width:100px;overflow:hidden;text-align:center;}
+#meditationRoomData{top: -630px; color: white; left: 440px; width: 125px; overflow: hidden; text-align: center;}/* 道场数据 */
+#farm{top:-320px;left:0;width:160px;height:220px;}
+#farmO{top: -160px;left: 642px;width: 150px;height: 90px;}
+#lastScene{top: -461px;left:225px;width:183px;height:65px;}
+#cellRoom{top: -700px;left:560px;width:70px;height:120px;}/* 套到牛奶盒的门上 */
+#cellRoomO{top: -400px;left: 18px;width: 120px;height: 180px;}
+#cellRoomI{top: -582px;left: 840px;width: 120px;height: 180px;}
+#garage{top: -655px;left:585px;width:255px;height:110px;border-radius:10px 200px 10px 10px;}
+#garageO{top: -270px;left:0;width: 100px;height: 90px;}
+#spiritRoom{top: -895px;left:895px;width:127px;height:165px;}
+#spiritRoomO{top: -508px;left: 295px;width: 105px;height: 155px;}
+#meditationRoomO{top: -700px;left: 770px;width: 165px;height: 180px;z-index: 2;}
+#theatre{top: -578px;left: 335px;width: 95px;height: 95px;}
+#theatreData{top: -600px;left: 400px;width: 220px;overflow:hidden;text-align:center}
+/* 哒哒号 */
+#dada{position:absolute;top:330px;left:604px;width:460px;height:322px;animation:dada 3s;z-index:300;}
+#mapContainer #dada img{display:block;width:460px;height:322px;margin:0;}
+#dadaHorn{width: 70px;height: 80px;top: -60px;left: 610px;z-index:633;border-radius: 0 90px 0 60px;}
+#dada,#dada img{border-radius: 315px 0 0 0;}
+/* 哒哒号内倒计时 */
+#dadaMin{color: red; margin-top: -100px; left: 435px; font-size: 26px;}
+/* 哒哒号动画 */
+@keyframes dada{from{left:1000px;top:300px;}to{left:604px;top:330px;}}
+@-webkit-keyframes dada{from{left:1000px;top:300px;}to{left:604px;top:330px;}}
+/* 游戏按钮 */
+/* 伊妹妹 36x40 时只有 36px 高，是全场最小的 NPC；放大后脚底不动（top 同步上移 34px） */
+#mail{top: -565px; left: 382px;width: 72px;height:74px;background:url('../map/npc/emeimei.png') center bottom/contain no-repeat;}
+#frogJump{
+    height: 58px;
+    width: 59px;
+    top: -1061px;
+    left: 745px;
+    background-image: url(../map/npc/agua.svg);
+    transform: scaleX(-1);
+    background-repeat: no-repeat;
+}
+#frogJump .bubble{position: absolute;top: -44px;left: 10px;transform: scaleX(-1);}
+#fwContainer {
+    position: absolute;
+    top: 0;
+    width: 1024px;
+    height: 430px;
+    background: transparent;
+}
+#fwContainer canvas{
+    width: 1024px;
+    height: 430px;
+    /* 10-04：原来是 black + 紫色渐变当假夜空，因为旧底图是「雪地挖宝」说明书错位图。
+       换上正式烟花大会底图后改成透明，让壁纸天空露出来、烟花直接在上面炸。 */
+    background: transparent;
+}
+/* ==== NPC 形象补全 ====
+   下面这些热区在 scene.css 里原本只有 top/left/width/height（用来接点击），没有配图，
+   所以场景里看不见人、只能撞到一块透明区域。图统一用 core.js 里 dialog() 那张头像，
+   位置沿用原热区，不改动 top/left，只把形象画出来。 */
+#npc-boboleft{background:url('../map/npc/boboleft.png') center bottom/contain no-repeat;}
+#kela{background:url('../map/npc/kela.png') center bottom/contain no-repeat;}
+#gourmand{background:url('../map/npc/gourmand.png') center bottom/contain no-repeat;}
+#mayor{background:url('../map/npc/mayor.png') center bottom/contain no-repeat;}
+#morgan{background:url('../map/npc/morgan.png') center bottom/contain no-repeat;}
+#shopkeeper{background:url('../map/npc/shopkeeper.png') center bottom/contain no-repeat;}
+#stationMaster{background:url('../map/npc/fanbupa.svg') center bottom/contain no-repeat;}
+#trainer{background:url('../map/npc/trainer.png') center bottom/contain no-repeat;}
+#yambean{background:url('../map/npc/yambean.png') center bottom/contain no-repeat;}
+#pandaGod{background:url('../map/npc/panda.png') center bottom/contain no-repeat;}
+#xiaoma{width:40px;height:76px;background:url('../map/npc/qiangqiang.svg') center bottom/contain no-repeat;}
+
+/* NPC 脚下蓝名：新补的一批，top=热区高度（贴脚底），left 按立绘渲染宽居中 */
+#trainer .npcSceneName{top:75px;left:9px;}
+#shopkeeper .npcSceneName{top:60px;left:-2px;}
+#mayor .npcSceneName{top:100px;left:-6px;}
+#morgan .npcSceneName{top:130px;left:4px;}
+#mail .npcSceneName{top:74px;left:12px;}
+#yambean .npcSceneName{top:70px;left:12px;}
+#gourmand .npcSceneName{top:86px;left:20px;}
+#pandaGod .npcSceneName{top:90px;left:-8px;}
+#hulu .npcSceneName{top:87px;left:11px;}
+#xiaoma .npcSceneName{top:76px;left:-12px;}
+
+/* NPC 脚下蓝名：新补的一批，top=热区高度（贴脚底），left 按立绘渲染宽居中 */
+#stationMaster .npcSceneName{top:105px;left:30px;}
+#npc-fireworks .npcSceneName{top:100px;left:8px;}
+#npc-boboleft .npcSceneName{top:90px;left:-12px;}
+#kela .npcSceneName{top:85px;left:8px;}
+#frogJump .npcSceneName{top:58px;left:12px; transform:scaleX(-1);}
+
+/* ============ 跳蚤市场 · 分区图（贴图由 delete/flea 切好，逻辑在 script/flea-market.js） ============ */
+/* 整屏当地图看：先把所有盒子本体藏掉（自己和别人的小人都是 .sprite）。
+   这里用 display 而不是 visibility：.sprite 建出来时带着行内 display:block，
+   而 visibility 是可继承属性，将来任何子规则写一句 visibility:visible 就漏出来了。 */
+#mapContainer.fleaPicker .sprite{display:none !important;}
+#mapContainer.fleaPicker .door{display:none;}/* 保底的「回妞妞小庄」门：分区图盖上来就藏掉，出口改由底部那块陆地承担 */
+#fleaMap{position:absolute;left:0;top:0;width:1024px;height:630px;z-index:5;-webkit-tap-highlight-color:transparent;}
+/* 不整层淡入：53 块已经在一张图集里同时到了，加淡入反而多一个「卡在半透明」的失败模式 */
+#fleaStars{position:absolute;left:0;top:0;width:1024px;height:630px;}
+/* 梦乡星空（core.js 的 dreamStars() 往 #mapPic 后面塞 #dreamWrap）：
+   #mapContainer 没有 position，绝对定位会飘到外层去——沿用路标的在流里 + 负 margin 玩法。
+   图占流 625px（640 高、margin-top:-15）；包装口 margin-top:-640 对齐图顶、再占回 640 高，
+   后面的门/路标流位置分毫不动。pointer-events:none 让点击穿到图上（点地走路照常）。 */
+#dreamWrap{position:relative;height:640px;margin-top:-640px;pointer-events:none;}
+#dreamWrap canvas{position:absolute;left:0;top:0;width:1024px;height:640px;}
+/* 黑洞动效层（core.js 的 bhFx()）：同一套「在流里占回图高再原地抬起」的玩法，只是这张图 645 高 */
+#bhWrap{position:relative;height:645px;margin-top:-645px;pointer-events:none;}
+#bhWrap canvas{position:absolute;left:0;top:0;width:1024px;height:645px;}
+/* 梦乡切件：抠出来的星球/星群/削笔器盖回原位，各沿自己的小轨迹漂。
+   幅度上限 2.2px 是硬约束：贴片的不透明区只比抹平的洞大 5~6px，漂远了就把补洞的平面色掀出来。
+   削笔器 ±1.1°（角上位移约 1.6px）同理。 */
+#dreamWrap img,#bhWrap img{position:absolute;width:auto;height:auto;margin-top:0;animation-timing-function:linear;animation-iteration-count:infinite;pointer-events:none;}
+@keyframes dreamDriftA{0%{transform:translate(0,0)}25%{transform:translate(1.4px,-1.8px)}50%{transform:translate(2.2px,-0.3px)}75%{transform:translate(1px,1.6px)}100%{transform:translate(0,0)}}
+@keyframes dreamDriftB{0%{transform:translate(0,0)}30%{transform:translate(-1.8px,1.2px)}60%{transform:translate(1.4px,2px)}100%{transform:translate(0,0)}}
+@keyframes dreamDriftC{0%{transform:translate(0,0)}35%{transform:translate(1.6px,1.4px)}70%{transform:translate(-1.4px,-1.8px)}100%{transform:translate(0,0)}}
+@keyframes dreamSway{0%,100%{transform:rotate(0deg)}25%{transform:rotate(1deg)}75%{transform:rotate(-1deg)}}
+/* 浮岛：外层负责沿自己的椭圆轨道漂，内层 <i> 负责悬停放大，两层各用各的 transform 才不会互相顶掉 */
+#fleaMap .flea-node{position:absolute;cursor:pointer;
+    animation-name:fleaDriftA;animation-timing-function:linear;animation-iteration-count:infinite;animation-duration:6s;}
+#fleaMap .flea-node>i{display:block;width:100%;height:100%;background-repeat:no-repeat;
+    transform-origin:50% 58%;transition:transform .16s ease-out,filter .16s ease-out;}
+#fleaMap .flea-node:hover>i{transform:scale(1.14);
+    filter:brightness(1.1) drop-shadow(0 0 5px rgba(150,210,255,.85)) drop-shadow(0 0 14px rgba(90,160,220,.5));}
+#fleaMap .flea-node:active>i{transform:scale(1.05);}
+#fleaMap .flea-tag{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-4px);
+    display:none;white-space:nowrap;font-size:13px;letter-spacing:1px;color:#eaf4ff;
+    background:rgba(6,26,42,.82);border:1px solid rgba(150,205,240,.5);border-radius:9px;
+    padding:2px 9px;z-index:40;}
+#fleaMap .flea-node:hover .flea-tag{display:block;}
+/* 摊位登记处脚下的蓝名：大世界 NPC 那行字（.npcSceneName）是 core.js 的 sceneName() 塞进 .sprite 的，
+   而分区图整层把 .sprite 藏掉了，所以这里自己挂一份、绝对定位到石头牌子下面。
+   pointer-events:none：不许抢掉登记处那座的点击。 */
+#fleaMap #fleaBooth .flea-booth-name{position:absolute;left:50%;top:100%;transform:translate(-50%,-3px);
+    display:block;font-weight:normal;white-space:nowrap;pointer-events:none;z-index:41;
+    /* 分区图是夜空底，纯蓝字（大世界那套元件默认 color:blue）压在黑地上看不清，
+       字色不动，只在外圈加一层白光把字从夜里托出来 */
+    text-shadow:0 0 3px rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.6);}
+/* 自己正摆着摊的那座岛：直接复用世界地图的「当前位置」元件（legacy/UI/currentLoc.png 笑脸盒头
+   + 一圈一跳的黄框，见 style.css 的 .worldMapDot.currentLoc）。
+   用户 10-05：大脸再缩小一倍、挪到岛屿左下角、鼠标移上去要显示「我有摊位！」。
+   缩小一半 = 30+10padding+4border=58 → 15+5+2=29，黄圈是动画里的 border 画的，所以关键帧也得跟着 4px→2px。
+   外层 .flea-mine 不带动画也不旋转，只当悬停靶子：盒头在内层 <i> 上晃，提示气泡才不会跟着歪掉。 */
+#fleaMap .flea-mine{position:absolute;left:-2px;bottom:-2px;width:29px;height:29px;
+    pointer-events:auto;z-index:30;}
+#fleaMap .flea-mine>i{display:block;box-sizing:content-box;width:15px;height:15px;padding:5px;
+    border-radius:20px;background-color:transparent;background-image:url(../UI/currentLoc.png);
+    background-size:22px;background-repeat:no-repeat;background-position:2px 3px;
+    animation:fleaMineRing 2.5s infinite;}
+/* 气泡照岛名标签（.flea-tag）那套皮：左对齐往上长，才不会往岛外左边伸 */
+#fleaMap .flea-mine .flea-mine-tip{position:absolute;left:0;bottom:100%;
+    display:none;white-space:nowrap;font-weight:normal;font-size:12px;letter-spacing:1px;color:#eaf4ff;
+    background:rgba(6,26,42,.82);border:1px solid rgba(150,205,240,.5);border-radius:9px;
+    padding:2px 8px;z-index:40;}
+#fleaMap .flea-mine:hover .flea-mine-tip{display:block;}
+/* 点大脸时岛名标签会跟着一起冒（脸在岛里，悬停脸=悬停岛）——只留「我有摊位！」这一句 */
+#fleaMap .flea-node:has(.flea-mine:hover) .flea-tag{display:none;}
+@keyframes fleaMineRing{
+    0%{transform:rotate(-15deg);border:2px solid transparent;}
+    25%{border:2px solid #ffff00;}
+    50%{transform:rotate(15deg);border:2px solid transparent;}
+    75%{border:2px solid #ffff00;}
+    100%{transform:rotate(-15deg);border:2px solid transparent;}
+}
+#fleaMap #fleaLand{animation-name:fleaOrbit;animation-duration:18s;animation-timing-function:linear;}
+/* 门牌做成独立元素挂 z 65：陆地压在浮岛下面(z 8)，岛内标签会被 28 号岛挡住半截；
+   挂出来跟陆地跑同一条 fleaOrbit，公转同步不漂移，点它照样回庄。
+   位置按效果图红框落在陆地顶沿，像插在草坡上的入口牌，且常显（不等悬停）。 */
+#fleaMap #fleaLand .flea-tag{display:none;}
+#fleaMap #fleaLandTagWrap{position:absolute;z-index:65;
+    animation-name:fleaOrbit;animation-duration:18s;animation-timing-function:linear;animation-iteration-count:infinite;}
+#fleaMap #fleaLandTag{display:block;bottom:auto;top:0;left:0;transform:translate(-50%,0);cursor:pointer;}
+/* 前景星层：盖在所有浮岛(z 最高 59)上面，少数星群/薄雾从岛前掠过，和背景层夹出穿梭感 */
+#fleaStarsFg{position:absolute;left:0;top:0;width:1024px;height:630px;z-index:66;pointer-events:none;}
+/* 陆地这块是从底板最下沿切下来的，底边是一刀齐的直边（切图最后两行还是 65% 不透明，再下一行直接全透）。
+   以前它压在聊天栏底下看不见，抬到工具栏上面之后那条直线就露出来了，像贴图缺了一角。
+   用遮罩把最下面 14% 渐隐到透明，直线化成「融进夜空」，上面 86% 一点不动。 */
+#fleaMap #fleaLand>i{-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 86%,rgba(0,0,0,.45) 95%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 0,#000 86%,rgba(0,0,0,.45) 95%,transparent 100%);}
+#fleaHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);
+    font-size:14px;letter-spacing:2px;color:#dcecf8;text-shadow:0 1px 3px rgba(0,0,0,.8);
+    opacity:.9;transition:opacity 1.4s;pointer-events:none;z-index:30;}
+#fleaHint.out{opacity:0;}
+.flea-todo{color:#7a6a4a;font-size:12px;}
+/* 五套椭圆轨道，按区号取一套：幅度、扁率、绕行方向、起始方位都不一样，
+   再叠上每座岛各自的周期和相位（flea-market.js 里 inline 给 duration/delay），
+   整屏就不会像现在这样「所有岛一起上下」——原来只有一条 fleaBob，纯竖向 ±3px，看着像贴在一张纸上。
+   轨道都取 5 个采样点画闭合椭圆，用 linear 走，别用 ease-in-out（会在四个正方向上一点一顿）。 */
+@keyframes fleaDriftA{0%{transform:translate(0,-8px)}25%{transform:translate(9px,0)}50%{transform:translate(0,8px)}75%{transform:translate(-9px,0)}100%{transform:translate(0,-8px)}}
+@keyframes fleaDriftB{0%{transform:translate(6px,4px) rotate(1deg)}25%{transform:translate(0,11px) rotate(0deg)}50%{transform:translate(-6px,4px) rotate(-1deg)}75%{transform:translate(-4px,-6px) rotate(0deg)}100%{transform:translate(6px,4px) rotate(1deg)}}
+@keyframes fleaDriftC{0%{transform:translate(-11px,2px)}25%{transform:translate(-4px,-6px)}50%{transform:translate(11px,-2px)}75%{transform:translate(4px,6px)}100%{transform:translate(-11px,2px)}}
+@keyframes fleaDriftD{0%{transform:translate(0,9px) scale(1.012)}25%{transform:translate(-7px,0) scale(1)}50%{transform:translate(0,-9px) scale(.988)}75%{transform:translate(7px,0) scale(1)}100%{transform:translate(0,9px) scale(1.012)}}
+@keyframes fleaDriftE{0%{transform:translate(8px,-8px) rotate(-1.2deg)}25%{transform:translate(11px,4px) rotate(.4deg)}50%{transform:translate(-2px,10px) rotate(1.2deg)}75%{transform:translate(-11px,-2px) rotate(-.4deg)}100%{transform:translate(8px,-8px) rotate(-1.2deg)}}
+/* 底部那块陆地绕一条斜看过去的椭圆：横摆 ±17px、往「后面」走时抬高 12px 并缩小压暗，
+   转一圈 18 秒。原来只摆 4px、不到半度，站在屏幕前根本看不出来在动。 */
+@keyframes fleaOrbit{
+    0%{transform:translate(0,0) rotate(0deg) scale(1);filter:brightness(1)}
+    25%{transform:translate(17px,-6px) rotate(1.1deg) scale(.985);filter:brightness(.95)}
+    50%{transform:translate(0,-12px) rotate(0deg) scale(.97);filter:brightness(.9)}
+    75%{transform:translate(-17px,-6px) rotate(-1.1deg) scale(.985);filter:brightness(.95)}
+    100%{transform:translate(0,0) rotate(0deg) scale(1);filter:brightness(1)}}
+/* ---- 区内摊位浮层（script/flea-zone.js）----
+   #fleaZone 垫在人物(.sprite z=4、depthUpdate 100~179)下面、场景图上面：摊位是布景，人从摊前走过。
+   整层 pointer-events:none，只有摊位格子接点击，别挡住点地走路。
+   返回牌单独挂 #fleaZoneBack：z=620，压在摊位上面、但让开底部工具条 #menu(631)——
+   工具条上飘着的「道具」等按钮比它高，返回牌不许把那些按钮盖掉点不到。 */
+#fleaZone{position:absolute;left:0;top:0;width:1024px;height:630px;z-index:3;pointer-events:none;}
+#fleaZone .fz-slot{position:absolute;cursor:pointer;pointer-events:auto;}
+#fleaZone .fz-slot>i,#fleaZoneBack>i{display:block;width:100%;height:100%;background-repeat:no-repeat;}
+#fleaZone .fz-slot:hover>i{filter:brightness(1.08);}
+#fleaZoneBack{position:absolute;cursor:pointer;z-index:620;}
+#fleaZoneBack:hover>i{filter:brightness(1.12);}
+#fleaZoneBanner{position:absolute;display:flex;align-items:center;justify-content:center;
+    font-size:19px;font-weight:bold;color:#7a4a1f;letter-spacing:2px;pointer-events:none;
+    text-shadow:0 1px 0 rgba(255,255,255,.55);transform:rotate(-.6deg);}
+/* 黄板是斜的，招牌字跟着歪一点才像写在板上；15 字上限，超宽自动折行裁掉 */
+#fleaZone .fz-board{position:absolute;left:14%;top:6%;width:62%;height:38%;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:11px;line-height:1.25;font-weight:bold;color:#8a4a12;
+    transform:rotate(-2deg) skewX(-3deg);overflow:hidden;pointer-events:none;word-break:break-all;}
+/* 摊主名：不要白底药丸（用户：底下的字改成白字，不要白底），白字描一圈深棕边才压得住草地 */
+#fleaZone .fz-label{position:absolute;left:50%;top:100%;transform:translate(-50%,1px);
+    font-size:12px;font-weight:bold;color:#fff;white-space:nowrap;pointer-events:none;
+    text-shadow:1px 0 0 rgba(64,42,12,.9),-1px 0 0 rgba(64,42,12,.9),0 1px 0 rgba(64,42,12,.9),
+        0 -1px 0 rgba(64,42,12,.9),0 2px 5px rgba(0,0,0,.45);}
+
+/* ---------- 跳蚤市场 摊主/买家面板（flea-panel.js） ---------- */
+#fleaMask{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(20,14,6,.38);
+    z-index:9500;display:flex;align-items:center;justify-content:center;}
+#fleaMaskTop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(20,14,6,.25);
+    z-index:9600;display:flex;align-items:center;justify-content:center;}
+/* 上货竖卡：卡身 581 高、缩 0.81 后 471。flex 居中会把超出视口的高度上下各分一半，
+   margin-top 200 时下半截（约 20px）探出屏幕下沿，收到 140 后整卡落在 149~620。 */
+#fleaMaskTop .fp-restock{transform:scale(0.81);transform-origin:center center;margin-top:140px;}
+#fleaMask .fp,#fleaMaskTop .fp{position:relative;background-repeat:no-repeat;
+    filter:drop-shadow(0 6px 18px rgba(0,0,0,.45));}
+#fleaMask .fp-hit,#fleaMaskTop .fp-hit{position:absolute;cursor:pointer;}
+#fleaMask .fp-hit.fp-btn:hover,#fleaMaskTop .fp-hit.fp-btn:hover{filter:brightness(1.12);}
+#fleaMask .fp-cover,#fleaMaskTop .fp-cover{position:absolute;pointer-events:none;background-repeat:no-repeat;}
+#fleaMask .fp-sign{position:absolute;border:0;background:transparent;outline:none;
+    font-size:16px;color:#6b4a2b;text-align:center;font-weight:bold;box-sizing:border-box;}
+/* fitSign 量字宽用的临时尺子，量完就删，别在面板上闪一下 */
+#fleaMask .fp-sign-fit{position:absolute;left:-9999px;top:0;visibility:hidden;
+    font-size:16px;font-weight:bold;color:#6b4a2b;white-space:nowrap;pointer-events:none;}
+#fleaMask .fp-page{position:absolute;text-align:center;color:#6b4a2b;font-size:14px;font-weight:bold;}
+#fleaMask .fp-arrowL,#fleaMask .fp-arrowR,#fleaMask .fp-arrowB{position:absolute;background-repeat:no-repeat;}
+#fleaMask .fp-dim{position:absolute;pointer-events:none;background:rgba(238,221,186,.62);border-radius:14px;}
+#fleaMask .fp-grid{position:absolute;display:grid;}
+#fleaMask .fp-stall .fp-crate{left:14px;top:62px;width:357px;height:424px;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);}
+#fleaMask .fp-stall .fp-case{left:436px;top:62px;width:300px;height:436px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);}
+#fleaMask .fp-buy .fp-bcrate{left:304px;top:60px;width:440px;height:548px;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);}
+#fleaMask .fp-cell{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+#fleaMask .fp-cell img{max-width:66%;max-height:66%;object-fit:contain;pointer-events:none;filter:var(--fp-sticker);}
+#fleaMask .fp-cell.sel img{filter:var(--fp-sticker) drop-shadow(0 0 6px rgba(255,220,120,.95));}
+#fleaMask .fp-cell-case img{max-width:74%;max-height:74%;}
+#fleaMask .fp-cell .fp-n{position:absolute;right:5px;bottom:3px;font-size:12px;font-weight:bold;color:#fff;
+    background:rgba(90,58,18,.72);border-radius:8px;padding:0 5px;pointer-events:none;}
+#fleaMask .fp-cell-case .fp-n{left:50%;right:auto;transform:translateX(-50%);bottom:2px;
+    color:#5b3a1a;background:rgba(218,195,150,.88);border-radius:9px;padding:1px 7px;font-size:11px;white-space:nowrap;}
+#fleaMask .fp-cell .fp-price{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;font-size:12px;font-weight:bold;color:#8a5a1f;
+    background:rgba(255,250,235,.8);border-radius:8px;padding:0 5px;pointer-events:none;}
+#fleaMask .fp-brow{position:absolute;left:0;right:0;bottom:3px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;}
+#fleaMask .fp-brow .fp-n,#fleaMask .fp-brow .fp-price{position:static;transform:none;}
+#fleaMask .fp-bub,#fleaMaskTop .fp-bub{position:absolute;text-align:center;font-size:15px;font-weight:bold;color:#3f6b74;}
+#fleaMask .fp-qty,#fleaMaskTop .fp-qty{position:absolute;text-align:center;font-size:16px;font-weight:bold;color:#5b4632;}
+#fleaMask .fp-tagprice{position:absolute;text-align:center;font-size:16px;font-weight:bold;color:#6b4a2b;}
+#fleaMask .fp-cash{position:absolute;text-align:center;font-size:15px;font-weight:bold;color:#6b4a2b;}
+#fleaMask .fp-owner{position:absolute;text-align:right;color:#6b4a2b;font-size:18px;font-weight:bold;}
+#fleaMask .fp-big,#fleaMaskTop .fp-big{position:absolute;left:0;right:0;top:92px;height:240px;text-align:center;pointer-events:none;}
+#fleaMask .fp-big img,#fleaMaskTop .fp-big img{width:120px;height:120px;object-fit:contain;display:block;margin:0 auto;}
+#fleaMask .fp-big b,#fleaMaskTop .fp-big b{display:block;margin-top:4px;font-size:16px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);}
+#fleaMask .fp-buy .fp-bigbuy{left:40px;width:220px;right:auto;top:150px;height:190px;}
+#fleaMask .fp-buy .fp-bigbuy img{width:100px;height:100px;}
+#fleaMask .fp-buy .fp-bigbuy b{color:#6b4a2b;text-shadow:none;}
+/* 空箱说明：正落在木箱内腔中心（crate_box 292,42,464x580 → 中心 524,332），
+   深棕箱板上用米白字+硬投影，跟面板里其它字的分量一致 */
+#fleaMask .fp-buy .fp-empty{position:absolute;display:none;left:294px;top:292px;width:460px;height:80px;
+    line-height:80px;text-align:center;font-size:23px;font-weight:bold;letter-spacing:2px;
+    color:#fff4dd;text-shadow:0 2px 0 rgba(58,32,8,.8),0 0 10px rgba(0,0,0,.45);pointer-events:none;}
+#fleaMask .fp-pricein,#fleaMaskTop .fp-pricein{position:absolute;border:0;background:transparent;outline:none;
+    text-align:center;font-size:15px;font-weight:bold;color:#6b4a2b;}
+#fleaMaskTop .fp-coin{position:absolute;pointer-events:none;}
+/* 物品图标的白边：用户指出要「紧贴着物品自身图标的描边」，不是给格子套一个方框。
+   drop-shadow 只照不透明像素描，所以 0 模糊 + 八个方向各一遍 = 一圈贴着轮廓的白边，最后垫一层软投影；
+   这样逐张抠图/描边的活儿一概不用做，什么形状的图标都自动带边（对照图见 delete\flea\fx_ds8r2_zoom.png）。
+   ⚠ 想要边粗一点就把半径往上加 1，别把八段叠两遍：实测 24 个格子叠 16 段，无头 Edge 一屏要 25 秒，
+      8 段只要 2~3 秒，游戏里就是「点开面板卡死」；面板本身还有一层 drop-shadow，更吃不起。
+   抽成变量是因为选中态要在白边外面再叠一圈金光（filter 是一整条列表，两处不能各写各的）。
+   2026-10-05 用户说白边太粗：格子图标 2→1，大图预览 3→2（只调半径，段数仍是 8）。 */
+#fleaMask,#fleaMaskTop{
+    --fp-edge:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)
+        drop-shadow(1px 1px 0 #fff) drop-shadow(-1px 1px 0 #fff) drop-shadow(1px -1px 0 #fff) drop-shadow(-1px -1px 0 #fff);
+    --fp-edge-big:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
+        drop-shadow(2px 2px 0 #fff) drop-shadow(-2px 2px 0 #fff) drop-shadow(2px -2px 0 #fff) drop-shadow(-2px -2px 0 #fff);
+    --fp-sticker:var(--fp-edge) drop-shadow(0 2px 2px rgba(0,0,0,.42));}
+#fleaMask .fp-big img,#fleaMaskTop .fp-big img{filter:var(--fp-edge-big) drop-shadow(0 3px 4px rgba(0,0,0,.3));}
+/* 上货卡照 P2：大图往下挪一点、名字是深色字（不是白字），参考价数字跟在「参考价：」后面 */
+#fleaMaskTop .fp-big{top:100px;height:250px;}
+#fleaMaskTop .fp-big b{margin-top:45px;color:#5b4632;text-shadow:none;}
+#fleaMaskTop .fp-ref{position:absolute;font-size:16px;font-weight:bold;color:#5b4632;}
+
+/* 锦囊（昆塔山洞 map 9，2026-10-05 新增）。位置不是目测：
+   先用两块互不相干的区域（左上太极圆盘 NCC=0.964、右边金狮 NCC=0.967）把用户的参考截图 p2
+   标定到 9.jpg，得 p2 = 0.7069*9.jpg + (96.1, 52.3)，s 极差 0.0055；再把带 alpha 的立绘做掩膜
+   NCC 搜进 p2（0.814），反算到场景图。p2 里那个角色脚下多一根树桩是它自己画的，9.jpg 没有，
+   所以按 p2 量到的「含左右两片叶子的全宽 85 + 脚底基线 247」定框，宽高比跟素材保持一致（1.371 vs 1.365）。
+   case '9' 原本没有任何 sign()，它是第一个，前面高度累加和 = 0，
+   top = -(图高645 + 0 - 图内y185) - 4 = -464（那 4 是 #mapPic 行内 img 的行盒空隙）。 */
+#jinnang{top: -464px;left: 155px;width: 85px;height: 62px;z-index: 2;
+    background: url('../map/npc/jinnang.png') center bottom/contain no-repeat;}
+#jinnang .bubble{position: absolute;top: -42px;left: 27px;}
+#jinnang .npcSceneName{top: 62px;left: 24px;}
+
+/* 嘎嘎（妞妞小庄 map 5，2026-10-05 新增）。位置同样是算出来的：
+   三块互不相干的区域（Market 招牌 NCC=0.914、南瓜屋青门 0.985、圆形木牌 0.983）把 p2 标定到
+   5.jpg，得 p2 = 0.8203*5.jpg + (40.3, 11.0)，s 极差 0.0009。
+   各向同性掩膜 NCC 第一次只有 0.616，我以为是「p2 把角色压扁」，改跑 (宽,高) 二维搜索得 0.927（框 x366..470 y395..473）；
+   回头放宽搜索窗口重测，各向同性就有 0.910、两者只差 2px —— 真因是窗口下沿卡在 470、切掉了她 473 的脚底，p2 没压扁（sy/sx=0.984）。
+   按 p2 量到的「全宽 127 + 脚底基线 563」定框，高度按素材宽高比给 97（偏差 0.2%），站在石板路尽头的草地上。
+   这个 case 前面有 6 个 sign（110+85+85+110+150+160=700），gaga 追加在最后：
+   top = -(图高645 + 700 - 图内y466) - 4 = -883（那 4 是 #mapPic 行内 img 的行盒空隙）。 */
+#gaga{top: -883px;left: 397px;width: 127px;height: 97px;z-index: 2;
+    background: url('../map/npc/gaga.png') center bottom/contain no-repeat;}
+#gaga .bubble{position: absolute;top: -42px;left: 48px;}
+#gaga .npcSceneName{top: 97px;left: 46px;}
+
+/* 白毛雪人（冰淇淋雪山 snowMount，2026-10-05 新增；世界地图 sceneDesc.js 早就承诺过这个标签，属于欠账）。
+   六块互不相干的高对比区域（巧克力樱桃 0.996、粉甜甜圈 0.995/0.986、椒盐卷饼 0.991、黄桶 0.984、蓝星糖 0.977）
+   把 p2 标定到 snowMount.jpg：p2 = 0.8869*snowMount.jpg + (-5.7, -8.7)，六点回代残差 ±2px。
+   素材整张搜进 p2（不限窗口）NCC=0.930、第二名只有 0.373，框 x555..653 y187..273（98x86），没压扁。
+   反算到场景图 x632..743 / y221..318，站在大樱桃下面、奥利奥左边的奶油脊上；aspect 110/97=1.134 vs 素材 1.135。
+   该 case 前面两个 sign 各 140 高（snowMountO + digTreasure = 280），snowMan 追加在最后：
+   top = -(图高645 + 280 - 图内y221) - 4 = -708。 */
+#snowMan{top: -708px;left: 632px;width: 110px;height: 97px;z-index: 2;
+    background: url('../map/npc/snowMan.png') center bottom/contain no-repeat;}
+#snowMan .bubble{position: absolute;top: -42px;left: 40px;}
+#snowMan .npcSceneName{top: 97px;left: 23px;}
+
+/* 雷老虎（雷区 boomzone，2026-10-05 新增；sceneDesc.js 里「雷区」那一行早就挂着这个标签，属于欠账）。
+   注意：boomzone.jpg 是 1024x768，不是常见的 1024x645，所以公式里的图高取 768。
+   三块大范围区域（飞机残骸+沙丘 0.886、左边仙人掌+木梯+犁 0.872、英雄榜石屋+两颗雷 0.845）
+   把 p2 标定到 boomzone.jpg：p2 = 0.7378*scene + (142.1, 7.6)。
+   这次 s 极差 0.030 没达到 <0.01 的标准：p2 顶部被游戏工具条压掉一截、沙地本身纹理软，
+   单块的 (s, offset) 强相关 —— 三块的 dy 都是 7~8（纵向很稳），横向在虎子那个位置差 ±12px。
+   所以横向只当「站在沙地上」用，不当精度用；脚底基线在各解里落在 262~271，取 268。
+   素材整张搜进 p2（不限窗口）NCC=0.915，框 x657..720 y132..205（63x73），aspect 0.866 没被压扁。
+   反算到场景图 x698..783 / y169..268：两颗雷的左边、英雄榜石屋的左下，一片干净沙地。
+   该 case 前面只有 mineFieldO 一个门（60 高），leiTiger 追加在它之后：
+   top = -(图高768 + 60 - 图内y169) - 4 = -663（那 4 是 #mapPic 行内 img 的行盒空隙）。 */
+#leiTiger{top: -663px;left: 698px;width: 85px;height: 99px;z-index: 2;
+    background: url('../map/npc/leiTiger.png') center bottom/contain no-repeat;}
+#leiTiger .bubble{position: absolute;top: -42px;left: 27px;}
+#leiTiger .npcSceneName{top: 99px;left: 18px;}
+
+/* 七大大（火焰山 volcano，2026-10-05 新增；sceneDesc.js「火焰山」那行挂着的名单 NPC）。
+   四块大范围高对比区域（红色烟囱 0.993、翻斗车残骸 0.986、右边蓝洞岩壁 0.955、左边碎瓶子堆 0.947）
+   把 p2 标定到 volcano.jpg：p2 = 0.8810*scene + (8.8, 1.0)，s 极差 0.0067（这次很干净，不用取均值凑）。
+   素材整张搜进 p2（不限窗口）NCC=0.957 —— 顺带证明「去除GUI(35).png 就是七大大」，框 x679..788 y296..407（109x111），
+   aspect 0.978 没被压扁。反算到场景图 x761..885 / y335..461：
+   正好卡在画面里那块「收旧货」木牌的右边、发光传送卡的左边，站在岩石台上（木牌是壁纸自带的，素材里没有）。
+   该 case 前面只有出口门 volcanoO（120 高，图内 y 74..194，它盖住的就是 p2 那个红箭头牌，位置没问题），
+   qiDada 追加在它之后：top = -(图高645 + 120 - 图内y335) - 4 = -434。 */
+#qiDada{top: -434px;left: 761px;width: 124px;height: 126px;z-index: 2;
+    background: none;}
+#qiDada .bubble{position: absolute;top: -42px;left: 47px;}
+#qiDada .npcSceneName{top: 126px;left: 37px;}
+
+/* 路易88（巴拉布城西 case '3' + 海滩，2026-10-05 新增；sceneDesc.js「巴拉布城西」那行挂着的欠账 NPC）。
+   这只按日期出没，一天只在一个地方：core.js 的 lu88Where() 决定，两个热区各自包在 if 里，
+   不出现的那天根本不建 div —— 所以别人家的门永远不受影响（新热区仍是该 case 最后一个 sign）。
+   城西：两块大区域标定（左边茅草摊 NCC=0.982、BOX CAFE 杯子屋 0.868）→ p2 = 0.7444*scene + (90.0, 79.4)，
+   s 极差 0.0009；素材整张搜进 p2 NCC=0.953，框 x728..844 y409..492。反算到 3.jpg x857..1012 / y443..554。
+   这里把图内 y 从 443 下移到 459：443 会压进 #westright 的点击框（900,269,100x190，底边 458）16px，
+   点门会先被 NPC 抢走。下移 16px 仍在草地上，脚底基线 554→570。
+   该 case 前面六个门高 60+110+120+150+190+70=700 → top = -(645 + 700 - 459) - 4 = -890。 */
+#lu88West{top: -890px;left: 857px;width: 156px;height: 112px;z-index: 2;
+    background: none;}
+#lu88West .bubble{position: absolute;top: -42px;left: 62px;}
+#lu88West .npcSceneName{top: 112px;left: 46px;}
+
+/* 路易88 的另一半行程：p3（911x561）标定到 beach.jpg。
+   三块区域里灯塔那块 s=0.817 偏了（它太小、又贴着图边），右边红岩壁 0.883 和中间棕榈丛 0.857 一致，
+   只用这两块 → p3 = 0.8544*scene + (20.0, 5.5)，s 极差 0.0046；素材搜进 p3 NCC=0.907，框 x248..363 y408..491。
+   反算到 beach.jpg x267..401 / y471..567：左下水线边的湿沙上，跟 p3 里同一个位置。
+   跟 #stonehenge(365,196,160x90)、#dinosaur(760,204,262x120) 两个门的重叠面积都是 0。
+   该 case 前面两个门高 90+120=210 → top = -(645 + 210 - 471) - 4 = -388。
+   两张图共用一张 lu88.png（312x224，按城西那侧的 156x112 出 2 倍图）；海滩框 135x97 aspect 差 0.08%，contain 照样贴住底边。 */
+#lu88Beach{top: -388px;left: 267px;width: 135px;height: 97px;z-index: 2;
+    background: none;}
+#lu88Beach .bubble{position: absolute;top: -42px;left: 52px;}
+#lu88Beach .npcSceneName{top: 97px;left: 36px;}
+
+/* 魅影（龙嘴 mouth，2026-10-05 新增；sceneDesc.js 第 348 行「龙嘴」那行挂着的，副标题「摘仙姑，寻魅影」）。
+   这次 p2 就是 mouth.jpg 自己的一版渲染（蓝水晶藤、两块石碑、仙人掌、红岩上那块金色符牌全对得上），
+   所以标定是这七只里最干净的：三块大区域 NCC 0.927 / 0.705 / 0.946，s 极差 0.0046
+   → p2 = 0.7085*mouth.jpg + (90.7, 47.0)。素材整张搜进 p2（不限窗口）NCC=0.928，框 x522..709 y219..333（187x114），
+   aspect 1.640 没被压扁。反算到场景图 609,243,264x161、脚底基线 404：
+   正卡在符牌底下的向阳沙地上，嘴朝左对着那圈「回恐龙岛」的箭头门，尾巴伸到右边灰石头前面 —— 跟 p2 一模一样。
+   与 #dragonMouthO(522,344,40x41)、#zyn(50,350,126x155) 重叠面积都是 0（左边还留了 48px 给那个门）。
+   该 case 前面两个热区高 41+155=196 → top = -(图高645 + 196 - 图内y243) - 4 = -602。 */
+#meiYing{top: -602px;left: 609px;width: 264px;height: 161px;z-index: 2;
+    background: url('../map/npc/meiYing.png') center bottom/contain no-repeat;}
+#meiYing .bubble{position: absolute;top: -42px;left: 116px;}
+#meiYing .npcSceneName{top: 161px;left: 114px;}
+
+
+/* Collection raw PNGs 221/210. Full source pixels, uniform CSS scaling.
+   Keep existing hotspot boxes, bubble/name anchors and visible bottom/center.
+   Artwork may extend 1.24px past the old Lu88 box; its paint layer cannot
+   receive pointer events or cover the adjacent doorway's hit area.
+   Portraits use the unchanged 150x150 contain rule; see batch provenance. */
+#lu88West::before,#lu88Beach::before,#qiDada::before{
+    content:"";position:absolute;bottom:0;pointer-events:none;
+    background-position:center bottom;background-size:contain;background-repeat:no-repeat;
+}
+#lu88West::before{
+    left:-1.231441048035px;width:158.462882096070px;height:112px;
+    background-image:url('../map/npc/collection/lu88-221.png');
+}
+#lu88Beach::before{
+    left:-1.065670137723px;width:137.131340275445px;height:96.923076923077px;
+    background-image:url('../map/npc/collection/lu88-221.png');
+}
+#qiDada::before{
+    left:1.337455830389px;width:121.325088339223px;height:126px;
+    background-image:url('../map/npc/collection/qiDada-210.png');
+}

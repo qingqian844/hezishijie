@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "date": "2026-10-06",
+  "sourceFrames": [
+    "0076-g18.jpg",
+    "0080-g19.jpg",
+    "0093-g22.jpg",
+    "0097-g23.jpg"
+  ],
+  "sourceModule": "PlayHeziModule.as -> playBook_wwj.swf (binary missing)",
+  "firstCategoryLabel": {
+    "rendered": "新蛋上路",
+    "evidence": "第二字按低清字形视觉推定，非精确原文已恢复"
+  },
+  "rewards": "No mutation of real progress, original completion, inventory or wallet. New practice-only page marks are labeled 已演练 and reset on account change.",
+  "files": [
+    {
+      "path": "board-v1.png",
+      "sha256": "724adea8071946b47668fffaf4b4a7faacdb1df0e8c188910d1714e230f2d702",
+      "kind": "builtin-imagegen-reconstruction",
+      "reference": "outputs/youku-reference/full/0097-g23.jpg",
+      "runtime": false
+    },
+    {
+      "path": "board-v2.png",
+      "sha256": "f8649d8b808175d52586dc6dee1c1737c40e23aa0fdf680ba8a1900f6816224a",
+      "kind": "builtin-imagegen-reconstruction",
+      "reference": "outputs/youku-reference/full/0097-g23.jpg",
+      "runtime": true
+    },
+    {
+      "path": "entry-1_up.png",
+      "sha256": "13479f33dc556fe7643bebabc648d4b203fbbac1ed5d01ecf86390cc93cf0396",
+      "kind": "native-lossless-copy",
+      "source": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_2286/1_up.png",
+      "sourceSha256": "13479f33dc556fe7643bebabc648d4b203fbbac1ed5d01ecf86390cc93cf0396",
+      "hitTestOnly": false
+    },
+    {
+      "path": "entry-2_over.png",
+      "sha256": "f06829d8ff6fc5d06e934e0fa50781279a614e4de7a0e4ed1f817e325fa78be7",
+      "kind": "native-lossless-copy",
+      "source": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_2286/2_over.png",
+      "sourceSha256": "f06829d8ff6fc5d06e934e0fa50781279a614e4de7a0e4ed1f817e325fa78be7",
+      "hitTestOnly": false
+    },
+    {
+      "path": "entry-3_down.png",
+      "sha256": "ebd09650c9b3cf9539cbd6497b76158915112ac12bbdddc38e66565c921305d0",
+      "kind": "native-lossless-copy",
+      "source": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_2286/3_down.png",
+      "sourceSha256": "ebd09650c9b3cf9539cbd6497b76158915112ac12bbdddc38e66565c921305d0",
+      "hitTestOnly": false
+    },
+    {
+      "path": "entry-4_hittest.png",
+      "sha256": "9140f26cdd9682fbf191960368567ecc3c849acf5345889e3dc69a9a4e6ee9e4",
+      "kind": "native-lossless-copy",
+      "source": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_2286/4_hittest.png",
+      "sourceSha256": "9140f26cdd9682fbf191960368567ecc3c849acf5345889e3dc69a9a4e6ee9e4",
+      "hitTestOnly": true
+    },
+    {
+      "path": "entry-notice-1_up.png",
+      "sha256": "c46f56153fc7420b29df69ff700e98f1e5900e89250cca44c02cd0de253226ce",
+      "kind": "native-lossless-copy",
+      "source": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_2273/1_up.png",
+      "sourceSha256": "c46f56153fc7420b29df69ff700e98f1e5900e89250cca44c02cd0de253226ce",
+      "hitTestOnly": false
+    },
+    {
+      "path": "entry-notice-2_over.png",
+      "sha256": "9ef016636874b8e54621bf58472f8dbe3434321c25b98df2c84d98ce6c718a7e",
+      "kind": "native-lossless-copy",
+      "source": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_2273/2_over.png",
+      "sourceSha256": "9ef016636874b8e54621bf58472f8dbe3434321c25b98df2c84d98ce6c718a7e",
+      "hitTestOnly": false
+    },
+    {
+      "path": "entry-notice-3_down.png",
+      "sha256": "e3b0954be0643c4050e292280be618d92e482f5ef25bed3221893cfc48cc48a5",
+      "kind": "native-lossless-copy",
+      "source": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_2273/3_down.png",
+      "sourceSha256": "e3b0954be0643c4050e292280be618d92e482f5ef25bed3221893cfc48cc48a5",
+      "hitTestOnly": false
+    },
+    {
+      "path": "entry-notice-4_hittest.png",
+      "sha256": "0f78270e4bc52994519595e08250c58597b326a8b6a09bdf059b4b367b5f56fb",
+      "kind": "native-lossless-copy",
+      "source": "outputs/original-flash-assets/gui-export/buttons/DefineButton2_2273/4_hittest.png",
+      "sourceSha256": "0f78270e4bc52994519595e08250c58597b326a8b6a09bdf059b4b367b5f56fb",
+      "hitTestOnly": true
+    }
+  ],
+  "generatedBy": "builtin image_gen, not CLI",
+  "prompts": [
+    {
+      "target": "board-v1.png",
+      "prompt": "Use case: precise-object-edit. Asset type: game UI textless handbook background. Reconstruct only the blue open-book handbook visible in this provided low-resolution screenshot as a crisp clean high-resolution 1024×630 composition, retaining its exact flat front-facing geometry, cheerful 2010 Chinese Flash cartoon game style, cyan-blue thick cover and cream paper. Book fills canvas with slight transparent margins. Left narrow page is 25% width, right wide page 70%, dark brown vertical spine at x27%; left page has six closely spaced blank dashed horizontal rows in its upper half, no colored tab or icons or numbers. Right page contains exactly 12 blank light ice-blue paper cards arranged 4 columns × 3 rows, each with a blank blue title strip and curled bottom-right paper corner. Match screenshot card spacing/proportions. Keep header a blank blue band: remove all logos/title/characters. Absolutely no text, no Chinese or Latin characters, numbers, symbols, icons, buttons, pictures, completion stamps, playback bar, cursor, browser chrome or watermark. Remove all video/screen overlay graphics. Keep clean blank paper and image-based subtle paper/cover shading. Result is only the independent blank book UI asset, actual alpha transparency outside outer contour. Do not include yellow selection tab or a close button, these will be separate interactive elements."
+    },
+    {
+      "target": "board-v2.png",
+      "prompt": "Image 1 is the edit target. Image 2 is only geometric reference. Make ONLY the following correction to image 1: change the left narrow page dashed lines to follow image 2's close-spaced rows. The first six category rows must be 44px high each in the 1024x630 coordinate system, beginning y=107, continuing y=151,195,239,283,327,371; continue unobtrusive dashed ruled lines at 415,459,503,547. This means more fine dashed lines, not six overly-spaced rows. Everything else in image 1 must remain exactly unchanged: no logos, text, numbers, icons, selection tabs, 12 light-blue blank cards in 4 columns by 3 rows, curled corners, blank title strips, blue frame, alpha transparency. Do not import watermarks or video UI from image2. Keep image1's original dimensions and clean blank UI asset."
+    }
+  ],
+  "layoutCorrection": {
+    "date": "2026-10-06",
+    "evidence": "outputs/box-world/evidence/handbook-browser.jpg",
+    "cause": "Legacy #mapContainer img width:100% and margin-top:-15px exceeded class-only selectors. Reset with scoped #handbookLayer image rules.",
+    "sourceImageSize": [
+      1599,
+      984
+    ],
+    "renderedStage": [
+      1024,
+      630
+    ],
+    "measuredTitleCentersX": [
+      378.15,
+      549.78,
+      720.77,
+      892.72
+    ],
+    "measuredTitleCentersY": [
+      104.68,
+      264.42,
+      424.16
+    ],
+    "cssTitleCentersX": [
+      378,
+      549.5,
+      721,
+      892.5
+    ],
+    "cssTitleCentersY": [
+      104.5,
+      264.5,
+      424.5
+    ],
+    "grid": {
+      "left": 300.5,
+      "top": 86.5,
+      "cardWidth": 155,
+      "cardHeight": 134,
+      "columnGap": 16.5,
+      "rowGap": 26
+    },
+    "icon": {
+      "width": 72,
+      "height": 65,
+      "left": "50%",
+      "translateX": "-50%",
+      "top": 51
+    },
+    "emptySlots": "Transparent; no color veil over original generated board",
+    "validation": "Offline PNG pixel measurements and static specificity review; new browser screenshot belongs to root QA."
+  },
+  "lessonRevision": "lesson-provenance.json"
+}

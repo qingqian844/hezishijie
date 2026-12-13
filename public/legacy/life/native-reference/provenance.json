@@ -1,0 +1,1448 @@
+{
+  "version": 1,
+  "tool": "builtin image_gen.imagegen, transparent_background=true",
+  "method": "Faithful background/title removal requested from provided native-scale atlas crops; builtin edits were resampled by the model. Sharp only resized the whole output grid back to418x334 and mechanically rearranged 2x2 cells into a horizontal strip. Final selection uses a byte copy or transparent bottom padding. No color-key, channel recomposition, sharpening, or Python drawing of product artwork.",
+  "pixelExact": false,
+  "resolutionClaim": "Original crop scale retained. Not lossless original pixels and not an HD restoration.",
+  "alphaCaveat": "Built-in edits contain some very faint alpha residue (e.g. selected moon/lollipop second-frame bottom alpha<=2/255). No threshold deletion was applied. Visible-bound checks use alpha>24; full alpha boxes and bottom values are also recorded.",
+  "stageOrder": "source left-to-right stages1..4 -> sprite indices0..3; no growth times, yields or economy rules derived from the art",
+  "selectionApproval": "Root visually reviewed first-round source-vs-alpha-white and accepted structure, stage scale and colors; chose best attempts with this agent. Pixel-difference metrics are diagnostic only and not proof of lossless identity.",
+  "rawFiles": [
+    {
+      "path": "/legacy/life/native-reference/raw/22000030-alpha-grid-v1.png",
+      "sha256": "08b48e52027d312c8cd7f053714ba4fe813b176796bcd09dccd6dbd7ada215cf"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000030-alpha-grid-v2.png",
+      "sha256": "ea310b33e9768b63c57255ecb97898ff8aa98540f3321c83f1ab73256c7f6de0"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000030-imagegen-v1.png",
+      "sha256": "736618ff7875bcc6a17cf0b6c4f3b06e9efae318635d252799179b7b9e30c12d"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000030-imagegen-v2.png",
+      "sha256": "5fed354c3f48df615b31f1c24f7c16f2a7b23554b4c94dddb66dfe4fec1c6d66"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000030-source-grid.png",
+      "sha256": "a336a09503c7526d8fd7fb66293b003d9bac977b6966e05d99e2f5e984f18404"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000030-source-strip.png",
+      "sha256": "4710875ad4c9b7a9e7dedaa587500d153b97631448c7c4c69250e99ddf85cd3d"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000031-alpha-grid-v1.png",
+      "sha256": "02e212e6b7958f389f419a8d15be0a4e23d4715047ef3c6b4883a769d04962f4"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000031-alpha-grid-v2.png",
+      "sha256": "de9cb73de25e1b5078c4a8923853178419d634d70c435b508b5381547d7af2ba"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000031-imagegen-v1.png",
+      "sha256": "071159a3e3bc4877ca286487b2f458881f5e677d958c702e413eb0f0f873fb03"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000031-imagegen-v2.png",
+      "sha256": "aa7839ab3c798e149130f963010126a2b960eba06cc5c9c4df7ba32c2e9df0af"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000031-source-grid.png",
+      "sha256": "fcb9431e729bc327dfd9d1399e02abb27ead8e1382ece706fa0b152af628aabe"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000031-source-strip.png",
+      "sha256": "ff240c307353aabc9afc2fd23631dc00e5cd66e2b0ad8e3a08d1c71b84b59ffc"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000034-alpha-grid-v1.png",
+      "sha256": "08d2bf96200cd985da0e69a1cb873bb3b7e279598501c3f764f8a35cb9379c38"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000034-alpha-grid-v2.png",
+      "sha256": "adf5579a8db384a5151648fe1d250504296b930fdcc55223288f52e9fac75e67"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000034-imagegen-v1.png",
+      "sha256": "197a01635f26d7e00d1ce32a137957bf9cc8bd4a6a52e36a0a235f559d1e861d"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000034-imagegen-v2.png",
+      "sha256": "e1fb7024b6399e116985418477205f893aaa7e2d6594b8bfb874fc66c7b9f375"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000034-source-grid.png",
+      "sha256": "ba1db4ebe752db6e42d4bbcda91532104a9487b5435b79ac2dee0ccc8126a43b"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000034-source-strip.png",
+      "sha256": "a024f207651f72cf3fb39a38da740cc25150ae49cae160ffc2ab54fe4129ab35"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/source-134.png",
+      "sha256": "9ae2f7f44c0021fdbf1c117d14f130f16b95f32e25d43de65d564d368bc0fd0a"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/source-135.png",
+      "sha256": "717bce75b1917e8539fe87302127aa9ac248a6eab435322e9605f689fa28c0ac"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000031-verification-source-grid-shadowfix.png",
+      "sha256": "a5c97ee3056da100d7863c2f04e068b5b7c347d496d1fd582b727a9ab7c87cd4"
+    },
+    {
+      "path": "/legacy/life/native-reference/raw/22000031-verification-source-strip-shadowfix.png",
+      "sha256": "ff12bb9734b689f1daa6ba5c0ea3daee956c8179d3ee6c77ca8d329c273aed4e"
+    }
+  ],
+  "assets": [
+    {
+      "id": "22000034",
+      "name": "月半弯",
+      "sourcePage": "https://collection.hezireborn.org/f/134",
+      "sourceMetadataPage": "https://collection.hezireborn.org/api/assets/134",
+      "sourceAtlasId": 134,
+      "sourceOriginalPath": "/legacy/life/native-reference/raw/source-134.png",
+      "sourceOriginalSha256": "9ae2f7f44c0021fdbf1c117d14f130f16b95f32e25d43de65d564d368bc0fd0a",
+      "matchingConfidence": "高：月半弯，形态与名字一致，图集没有内嵌ID",
+      "sourceAttribution": "Public collection metadata: official source, author Nujxc, uploader Sherry; attribution not independently verified.",
+      "selectedAttempt": 1,
+      "path": "/legacy/life/native-reference/22000034-stages-v1.png",
+      "sha256": "690ec1a41dea438aea9b369e8d739620090e3efd4c816f2e453bda77efcad0d4",
+      "dimensions": [
+        836,
+        167
+      ],
+      "cell": [
+        209,
+        167
+      ],
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "inputGridPath": "/legacy/life/native-reference/raw/22000034-source-grid.png",
+      "inputGridSha256": "ba1db4ebe752db6e42d4bbcda91532104a9487b5435b79ac2dee0ccc8126a43b",
+      "inputGridDimensions": [
+        418,
+        334
+      ],
+      "mechanicalOperation": "Selected 836x167 pixels copied without changing RGBA samples; byte-identical copy",
+      "pixelExactToSource": false,
+      "frames": [
+        {
+          "index": 0,
+          "sourceStage": 1,
+          "rect": [
+            0,
+            0,
+            209,
+            167
+          ],
+          "inputCropBox": [
+            165,
+            193,
+            251,
+            360
+          ],
+          "verificationCropBox": [
+            165,
+            193,
+            251,
+            360
+          ],
+          "sourceOffsetInCell": [
+            61,
+            0
+          ],
+          "alphaBox": [
+            75,
+            113,
+            117,
+            162
+          ]
+        },
+        {
+          "index": 1,
+          "sourceStage": 2,
+          "rect": [
+            209,
+            0,
+            209,
+            167
+          ],
+          "inputCropBox": [
+            252,
+            193,
+            367,
+            360
+          ],
+          "verificationCropBox": [
+            252,
+            193,
+            367,
+            360
+          ],
+          "sourceOffsetInCell": [
+            47,
+            0
+          ],
+          "alphaBox": [
+            27,
+            58,
+            141,
+            167
+          ]
+        },
+        {
+          "index": 2,
+          "sourceStage": 3,
+          "rect": [
+            418,
+            0,
+            209,
+            167
+          ],
+          "inputCropBox": [
+            367,
+            193,
+            538,
+            360
+          ],
+          "verificationCropBox": [
+            367,
+            193,
+            538,
+            360
+          ],
+          "sourceOffsetInCell": [
+            19,
+            0
+          ],
+          "alphaBox": [
+            27,
+            25,
+            156,
+            160
+          ]
+        },
+        {
+          "index": 3,
+          "sourceStage": 4,
+          "rect": [
+            627,
+            0,
+            209,
+            167
+          ],
+          "inputCropBox": [
+            541,
+            193,
+            750,
+            360
+          ],
+          "verificationCropBox": [
+            541,
+            193,
+            750,
+            360
+          ],
+          "sourceOffsetInCell": [
+            0,
+            0
+          ],
+          "alphaBox": [
+            11,
+            0,
+            189,
+            161
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "version": 1,
+          "selected": true,
+          "rawPath": "/legacy/life/native-reference/raw/22000034-imagegen-v1.png",
+          "rawSha256": "197a01635f26d7e00d1ce32a137957bf9cc8bd4a6a52e36a0a235f559d1e861d",
+          "rawDimensions": [
+            1403,
+            1121
+          ],
+          "alphaGridPath": "/legacy/life/native-reference/raw/22000034-alpha-grid-v1.png",
+          "alphaGridSha256": "08d2bf96200cd985da0e69a1cb873bb3b7e279598501c3f764f8a35cb9379c38",
+          "gridDimensions": [
+            418,
+            334
+          ],
+          "prompt": "Use case: background-extraction. EDIT TARGET: the supplied 418×334 pixel original sprite contact sheet. It contains four crescent-moon plants, from tiny yellow sprout through a green-stemmed crescent to a large golden crescent boat, with the exact original blue/red paddle, stars, tendrils and white cloud details. This is archival cleanup, not illustration generation. Do only one change: remove the opaque white paper/background (including white whitespace in gaps around the sprites) and any leftover gray title lettering at the upper left, replacing those background areas with true transparent alpha. Preserve ALL four original sprite subjects without repainting, including exact dark outlines, fine details, interior white/cream highlights, colors, original soft gray oval ground shadows, relative sizes, original positions and registration. Gray oval shadows under the subjects ARE part of the sprites and MUST remain; gray title letters at top left are NOT part of the sprites and MUST be removed. Keep the exact 2×2 four-cell layout: each cell209×167; stage1 upper left, stage2 upper right, stage3 lower left, stage4 lower right. Keep exact original 418×334 canvas, no crop, no resizing subjects, no centering or normalizing individual growth stages. The tiny first stage must stay tiny relative to the full-grown fourth stage. No redraw, no smoothing/restyling, no sharpen/high-resolution reinterpretation, no new objects, no new shadows, no text, no checkerboard baked in. Change only white backdrop/title to transparency, leave every original subject detail and shadow faithful.",
+          "metrics": [
+            {
+              "id": "22000034",
+              "stage": 1,
+              "sourceNonwhiteBox": [
+                78,
+                117,
+                115,
+                160
+              ],
+              "outputAlphaBox": [
+                77,
+                116,
+                115,
+                159
+              ],
+              "edgeDelta": [
+                -1,
+                -1,
+                0,
+                -1
+              ],
+              "coloredBodyMaskIoU": 0.8719,
+              "coloredBodyMeanAbsRgbDifference": 24.72,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 1240
+            },
+            {
+              "id": "22000034",
+              "stage": 2,
+              "sourceNonwhiteBox": [
+                70,
+                63,
+                139,
+                154
+              ],
+              "outputAlphaBox": [
+                69,
+                62,
+                139,
+                154
+              ],
+              "edgeDelta": [
+                -1,
+                -1,
+                0,
+                0
+              ],
+              "coloredBodyMaskIoU": 0.9051,
+              "coloredBodyMeanAbsRgbDifference": 22.39,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 3861
+            },
+            {
+              "id": "22000034",
+              "stage": 3,
+              "sourceNonwhiteBox": [
+                30,
+                28,
+                153,
+                158
+              ],
+              "outputAlphaBox": [
+                29,
+                28,
+                153,
+                158
+              ],
+              "edgeDelta": [
+                -1,
+                0,
+                0,
+                0
+              ],
+              "coloredBodyMaskIoU": 0.8805,
+              "coloredBodyMeanAbsRgbDifference": 23.36,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 9295
+            },
+            {
+              "id": "22000034",
+              "stage": 4,
+              "sourceNonwhiteBox": [
+                13,
+                0,
+                186,
+                159
+              ],
+              "outputAlphaBox": [
+                13,
+                0,
+                187,
+                159
+              ],
+              "edgeDelta": [
+                0,
+                0,
+                1,
+                0
+              ],
+              "coloredBodyMaskIoU": 0.8914,
+              "coloredBodyMeanAbsRgbDifference": 20.56,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 17943
+            }
+          ]
+        },
+        {
+          "version": 2,
+          "selected": false,
+          "rawPath": "/legacy/life/native-reference/raw/22000034-imagegen-v2.png",
+          "rawSha256": "e1fb7024b6399e116985418477205f893aaa7e2d6594b8bfb874fc66c7b9f375",
+          "rawDimensions": [
+            1403,
+            1121
+          ],
+          "alphaGridPath": "/legacy/life/native-reference/raw/22000034-alpha-grid-v2.png",
+          "alphaGridSha256": "adf5579a8db384a5151648fe1d250504296b930fdcc55223288f52e9fac75e67",
+          "gridDimensions": [
+            418,
+            334
+          ],
+          "prompt": "EDIT THIS EXACT EXISTING IMAGE. Background removal only. The input image is a finished low-resolution original game sprite sheet, not a sketch or an invitation to redraw. Keep the original pixel appearance: SAME colors, outlines, highlights, imperfections, small details, soft gray elliptical ground shadows, and SAME relative size and position of every one of the four plant sprites. Do not render an improved/smoother/higher-resolution interpretation, do not add new detail, do not recolor, do not sharpen. Delete only the WHITE PAPER BACKGROUND outside the sprites and any small gray header letters in the extreme upper-left whitespace. Make only those deleted pixels truly transparent. Preserve interior white/cream sprite features; preserve the original gray ground shadows, which are part of each sprite. Exact original canvas 418px wide by334px tall; keep 2x2 layout, each cell209x167, stages1,2 across top and3,4 across bottom. Preserve the original tiny first sprite and larger final sprite at their native relative sizes and registration. Do NOT extract/recenter/enlarge the individual subjects. No new objects or text, no checkerboard pixels. Please perform faithful masking of the supplied artwork rather than regenerating its illustration.",
+          "metrics": [
+            {
+              "id": "22000034",
+              "stage": 1,
+              "sourceNonwhiteBox": [
+                78,
+                117,
+                115,
+                160
+              ],
+              "outputAlphaBox": [
+                78,
+                116,
+                115,
+                159
+              ],
+              "edgeDelta": [
+                0,
+                -1,
+                0,
+                -1
+              ],
+              "coloredBodyMaskIoU": 0.8817,
+              "coloredBodyMeanAbsRgbDifference": 28.65,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 1206
+            },
+            {
+              "id": "22000034",
+              "stage": 2,
+              "sourceNonwhiteBox": [
+                70,
+                63,
+                139,
+                154
+              ],
+              "outputAlphaBox": [
+                71,
+                63,
+                140,
+                167
+              ],
+              "edgeDelta": [
+                1,
+                0,
+                1,
+                13
+              ],
+              "coloredBodyMaskIoU": 0.8881,
+              "coloredBodyMeanAbsRgbDifference": 24.16,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 3821
+            },
+            {
+              "id": "22000034",
+              "stage": 3,
+              "sourceNonwhiteBox": [
+                30,
+                28,
+                153,
+                158
+              ],
+              "outputAlphaBox": [
+                29,
+                27,
+                153,
+                154
+              ],
+              "edgeDelta": [
+                -1,
+                -1,
+                0,
+                -4
+              ],
+              "coloredBodyMaskIoU": 0.7629,
+              "coloredBodyMeanAbsRgbDifference": 44.47,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 9043
+            },
+            {
+              "id": "22000034",
+              "stage": 4,
+              "sourceNonwhiteBox": [
+                13,
+                0,
+                186,
+                159
+              ],
+              "outputAlphaBox": [
+                14,
+                0,
+                187,
+                155
+              ],
+              "edgeDelta": [
+                1,
+                0,
+                1,
+                -4
+              ],
+              "coloredBodyMaskIoU": 0.7916,
+              "coloredBodyMeanAbsRgbDifference": 40.06,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 17863
+            }
+          ]
+        }
+      ],
+      "selectionReason": "v1 retains source silhouettes and stage sizes with less displacement than v2.",
+      "status": "installed for root integration; offline visual QA complete; runtime browser check owned by root"
+    },
+    {
+      "id": "22000030",
+      "name": "棒棒糖",
+      "sourcePage": "https://collection.hezireborn.org/f/135",
+      "sourceMetadataPage": "https://collection.hezireborn.org/api/assets/135",
+      "sourceAtlasId": 135,
+      "sourceOriginalPath": "/legacy/life/native-reference/raw/source-135.png",
+      "sourceOriginalSha256": "717bce75b1917e8539fe87302127aa9ac248a6eab435322e9605f689fa28c0ac",
+      "matchingConfidence": "高：棒棒糖，图集没有内嵌ID",
+      "sourceAttribution": "Public collection metadata: official source, author Nujxc, uploader Sherry; attribution not independently verified.",
+      "selectedAttempt": 1,
+      "path": "/legacy/life/native-reference/22000030-stages-v1.png",
+      "sha256": "7ceee5272c9d28d23a84f6d9103e70233176b14a2c7727d8c7dd25e3da92bd9b",
+      "dimensions": [
+        836,
+        167
+      ],
+      "cell": [
+        209,
+        167
+      ],
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "inputGridPath": "/legacy/life/native-reference/raw/22000030-source-grid.png",
+      "inputGridSha256": "a336a09503c7526d8fd7fb66293b003d9bac977b6966e05d99e2f5e984f18404",
+      "inputGridDimensions": [
+        418,
+        334
+      ],
+      "mechanicalOperation": "Selected 836x167 pixels copied without changing RGBA samples; byte-identical copy",
+      "pixelExactToSource": false,
+      "frames": [
+        {
+          "index": 0,
+          "sourceStage": 1,
+          "rect": [
+            0,
+            0,
+            209,
+            167
+          ],
+          "inputCropBox": [
+            165,
+            25,
+            251,
+            192
+          ],
+          "verificationCropBox": [
+            165,
+            25,
+            251,
+            192
+          ],
+          "sourceOffsetInCell": [
+            61,
+            0
+          ],
+          "alphaBox": [
+            84,
+            112,
+            133,
+            163
+          ]
+        },
+        {
+          "index": 1,
+          "sourceStage": 2,
+          "rect": [
+            209,
+            0,
+            209,
+            167
+          ],
+          "inputCropBox": [
+            252,
+            25,
+            367,
+            192
+          ],
+          "verificationCropBox": [
+            252,
+            25,
+            367,
+            192
+          ],
+          "sourceOffsetInCell": [
+            47,
+            0
+          ],
+          "alphaBox": [
+            77,
+            62,
+            174,
+            167
+          ]
+        },
+        {
+          "index": 2,
+          "sourceStage": 3,
+          "rect": [
+            418,
+            0,
+            209,
+            167
+          ],
+          "inputCropBox": [
+            367,
+            25,
+            538,
+            192
+          ],
+          "verificationCropBox": [
+            367,
+            25,
+            538,
+            192
+          ],
+          "sourceOffsetInCell": [
+            19,
+            0
+          ],
+          "alphaBox": [
+            44,
+            16,
+            204,
+            157
+          ]
+        },
+        {
+          "index": 3,
+          "sourceStage": 4,
+          "rect": [
+            627,
+            0,
+            209,
+            167
+          ],
+          "inputCropBox": [
+            541,
+            25,
+            750,
+            192
+          ],
+          "verificationCropBox": [
+            541,
+            25,
+            750,
+            192
+          ],
+          "sourceOffsetInCell": [
+            0,
+            0
+          ],
+          "alphaBox": [
+            37,
+            0,
+            191,
+            163
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "version": 1,
+          "selected": true,
+          "rawPath": "/legacy/life/native-reference/raw/22000030-imagegen-v1.png",
+          "rawSha256": "736618ff7875bcc6a17cf0b6c4f3b06e9efae318635d252799179b7b9e30c12d",
+          "rawDimensions": [
+            1403,
+            1121
+          ],
+          "alphaGridPath": "/legacy/life/native-reference/raw/22000030-alpha-grid-v1.png",
+          "alphaGridSha256": "08b48e52027d312c8cd7f053714ba4fe813b176796bcd09dccd6dbd7ada215cf",
+          "gridDimensions": [
+            418,
+            334
+          ],
+          "prompt": "Use case: background-extraction. EDIT TARGET: the supplied 418×334 pixel original sprite contact sheet. It contains four candy plants, from a tiny pink lollipop sprout through progressively larger pink candy-centered trees to the large tree with pink-purple-blue-orange spiral lollipops, exactly as the image. This is archival cleanup, not illustration generation. Do only one change: remove the opaque white paper/background (including white whitespace in gaps around the sprites) and any leftover gray title lettering at the upper left, replacing those background areas with true transparent alpha. Preserve ALL four original sprite subjects without repainting, including exact dark outlines, fine details, interior white/cream highlights, colors, original soft gray oval ground shadows, relative sizes, original positions and registration. Gray oval shadows under the subjects ARE part of the sprites and MUST remain; gray title letters at top left are NOT part of the sprites and MUST be removed. Keep the exact 2×2 four-cell layout: each cell209×167; stage1 upper left, stage2 upper right, stage3 lower left, stage4 lower right. Keep exact original 418×334 canvas, no crop, no resizing subjects, no centering or normalizing individual growth stages. The tiny first stage must stay tiny relative to the full-grown fourth stage. No redraw, no smoothing/restyling, no sharpen/high-resolution reinterpretation, no new objects, no new shadows, no text, no checkerboard baked in. Change only white backdrop/title to transparency, leave every original subject detail and shadow faithful.",
+          "metrics": [
+            {
+              "id": "22000030",
+              "stage": 1,
+              "sourceNonwhiteBox": [
+                87,
+                116,
+                131,
+                162
+              ],
+              "outputAlphaBox": [
+                86,
+                115,
+                131,
+                160
+              ],
+              "edgeDelta": [
+                -1,
+                -1,
+                0,
+                -2
+              ],
+              "coloredBodyMaskIoU": 0.7437,
+              "coloredBodyMeanAbsRgbDifference": 40.16,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 1562
+            },
+            {
+              "id": "22000030",
+              "stage": 2,
+              "sourceNonwhiteBox": [
+                79,
+                65,
+                151,
+                160
+              ],
+              "outputAlphaBox": [
+                79,
+                65,
+                152,
+                158
+              ],
+              "edgeDelta": [
+                0,
+                0,
+                1,
+                -2
+              ],
+              "coloredBodyMaskIoU": 0.8772,
+              "coloredBodyMeanAbsRgbDifference": 22.82,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 5003
+            },
+            {
+              "id": "22000030",
+              "stage": 3,
+              "sourceNonwhiteBox": [
+                51,
+                32,
+                152,
+                159
+              ],
+              "outputAlphaBox": [
+                50,
+                29,
+                152,
+                155
+              ],
+              "edgeDelta": [
+                -1,
+                -3,
+                0,
+                -4
+              ],
+              "coloredBodyMaskIoU": 0.7789,
+              "coloredBodyMeanAbsRgbDifference": 31.04,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 9868
+            },
+            {
+              "id": "22000030",
+              "stage": 4,
+              "sourceNonwhiteBox": [
+                40,
+                3,
+                189,
+                165
+              ],
+              "outputAlphaBox": [
+                39,
+                1,
+                189,
+                161
+              ],
+              "edgeDelta": [
+                -1,
+                -2,
+                0,
+                -4
+              ],
+              "coloredBodyMaskIoU": 0.8509,
+              "coloredBodyMeanAbsRgbDifference": 34.28,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 16866
+            }
+          ]
+        },
+        {
+          "version": 2,
+          "selected": false,
+          "rawPath": "/legacy/life/native-reference/raw/22000030-imagegen-v2.png",
+          "rawSha256": "5fed354c3f48df615b31f1c24f7c16f2a7b23554b4c94dddb66dfe4fec1c6d66",
+          "rawDimensions": [
+            1403,
+            1121
+          ],
+          "alphaGridPath": "/legacy/life/native-reference/raw/22000030-alpha-grid-v2.png",
+          "alphaGridSha256": "ea310b33e9768b63c57255ecb97898ff8aa98540f3321c83f1ab73256c7f6de0",
+          "gridDimensions": [
+            418,
+            334
+          ],
+          "prompt": "EDIT THIS EXACT EXISTING IMAGE. Background removal only. The input image is a finished low-resolution original game sprite sheet, not a sketch or an invitation to redraw. Keep the original pixel appearance: SAME colors, outlines, highlights, imperfections, small details, soft gray elliptical ground shadows, and SAME relative size and position of every one of the four plant sprites. Do not render an improved/smoother/higher-resolution interpretation, do not add new detail, do not recolor, do not sharpen. Delete only the WHITE PAPER BACKGROUND outside the sprites and any small gray header letters in the extreme upper-left whitespace. Make only those deleted pixels truly transparent. Preserve interior white/cream sprite features; preserve the original gray ground shadows, which are part of each sprite. Exact original canvas 418px wide by334px tall; keep 2x2 layout, each cell209x167, stages1,2 across top and3,4 across bottom. Preserve the original tiny first sprite and larger final sprite at their native relative sizes and registration. Do NOT extract/recenter/enlarge the individual subjects. No new objects or text, no checkerboard pixels. Please perform faithful masking of the supplied artwork rather than regenerating its illustration.",
+          "metrics": [
+            {
+              "id": "22000030",
+              "stage": 1,
+              "sourceNonwhiteBox": [
+                87,
+                116,
+                131,
+                162
+              ],
+              "outputAlphaBox": [
+                86,
+                114,
+                131,
+                160
+              ],
+              "edgeDelta": [
+                -1,
+                -2,
+                0,
+                -2
+              ],
+              "coloredBodyMaskIoU": 0.6883,
+              "coloredBodyMeanAbsRgbDifference": 47.88,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 1603
+            },
+            {
+              "id": "22000030",
+              "stage": 2,
+              "sourceNonwhiteBox": [
+                79,
+                65,
+                151,
+                160
+              ],
+              "outputAlphaBox": [
+                78,
+                63,
+                151,
+                157
+              ],
+              "edgeDelta": [
+                -1,
+                -2,
+                0,
+                -3
+              ],
+              "coloredBodyMaskIoU": 0.7809,
+              "coloredBodyMeanAbsRgbDifference": 38.92,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 5112
+            },
+            {
+              "id": "22000030",
+              "stage": 3,
+              "sourceNonwhiteBox": [
+                51,
+                32,
+                152,
+                159
+              ],
+              "outputAlphaBox": [
+                50,
+                29,
+                152,
+                156
+              ],
+              "edgeDelta": [
+                -1,
+                -3,
+                0,
+                -3
+              ],
+              "coloredBodyMaskIoU": 0.768,
+              "coloredBodyMeanAbsRgbDifference": 31.18,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 10008
+            },
+            {
+              "id": "22000030",
+              "stage": 4,
+              "sourceNonwhiteBox": [
+                40,
+                3,
+                189,
+                165
+              ],
+              "outputAlphaBox": [
+                39,
+                0,
+                188,
+                162
+              ],
+              "edgeDelta": [
+                -1,
+                -3,
+                -1,
+                -3
+              ],
+              "coloredBodyMaskIoU": 0.8275,
+              "coloredBodyMeanAbsRgbDifference": 35.98,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 17102
+            }
+          ]
+        }
+      ],
+      "selectionReason": "v1 retains source silhouettes and stage sizes with less displacement than v2.",
+      "status": "installed for root integration; offline visual QA complete; runtime browser check owned by root"
+    },
+    {
+      "id": "22000031",
+      "name": "抱抱熊",
+      "sourcePage": "https://collection.hezireborn.org/f/135",
+      "sourceMetadataPage": "https://collection.hezireborn.org/api/assets/135",
+      "sourceAtlasId": 135,
+      "sourceOriginalPath": "/legacy/life/native-reference/raw/source-135.png",
+      "sourceOriginalSha256": "717bce75b1917e8539fe87302127aa9ac248a6eab435322e9605f689fa28c0ac",
+      "matchingConfidence": "高：抱抱熊，图集没有内嵌ID",
+      "sourceAttribution": "Public collection metadata: official source, author Nujxc, uploader Sherry; attribution not independently verified.",
+      "selectedAttempt": 2,
+      "path": "/legacy/life/native-reference/22000031-stages-v1.png",
+      "sha256": "af342b135742de210bb620d8e983cb3236898a27776ced72ceb3ca8eb6b0477f",
+      "dimensions": [
+        836,
+        171
+      ],
+      "cell": [
+        209,
+        171
+      ],
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "inputGridPath": "/legacy/life/native-reference/raw/22000031-source-grid.png",
+      "inputGridSha256": "fcb9431e729bc327dfd9d1399e02abb27ead8e1382ece706fa0b152af628aabe",
+      "inputGridDimensions": [
+        418,
+        334
+      ],
+      "mechanicalOperation": "Selected 836x167 pixels copied without changing RGBA samples; append 4 transparent bottom rows to the entire strip",
+      "pixelExactToSource": false,
+      "frames": [
+        {
+          "index": 0,
+          "sourceStage": 1,
+          "rect": [
+            0,
+            0,
+            209,
+            171
+          ],
+          "inputCropBox": [
+            165,
+            193,
+            251,
+            360
+          ],
+          "verificationCropBox": [
+            165,
+            193,
+            251,
+            364
+          ],
+          "sourceOffsetInCell": [
+            61,
+            0
+          ],
+          "alphaBox": [
+            56,
+            15,
+            121,
+            167
+          ]
+        },
+        {
+          "index": 1,
+          "sourceStage": 2,
+          "rect": [
+            209,
+            0,
+            209,
+            171
+          ],
+          "inputCropBox": [
+            252,
+            193,
+            367,
+            360
+          ],
+          "verificationCropBox": [
+            252,
+            193,
+            367,
+            364
+          ],
+          "sourceOffsetInCell": [
+            47,
+            0
+          ],
+          "alphaBox": [
+            27,
+            82,
+            151,
+            166
+          ]
+        },
+        {
+          "index": 2,
+          "sourceStage": 3,
+          "rect": [
+            418,
+            0,
+            209,
+            171
+          ],
+          "inputCropBox": [
+            367,
+            193,
+            538,
+            360
+          ],
+          "verificationCropBox": [
+            367,
+            193,
+            538,
+            364
+          ],
+          "sourceOffsetInCell": [
+            19,
+            0
+          ],
+          "alphaBox": [
+            0,
+            0,
+            191,
+            165
+          ]
+        },
+        {
+          "index": 3,
+          "sourceStage": 4,
+          "rect": [
+            627,
+            0,
+            209,
+            171
+          ],
+          "inputCropBox": [
+            541,
+            193,
+            750,
+            360
+          ],
+          "verificationCropBox": [
+            541,
+            193,
+            750,
+            364
+          ],
+          "sourceOffsetInCell": [
+            0,
+            0
+          ],
+          "alphaBox": [
+            33,
+            1,
+            197,
+            167
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "version": 1,
+          "selected": false,
+          "rawPath": "/legacy/life/native-reference/raw/22000031-imagegen-v1.png",
+          "rawSha256": "071159a3e3bc4877ca286487b2f458881f5e677d958c702e413eb0f0f873fb03",
+          "rawDimensions": [
+            1403,
+            1121
+          ],
+          "alphaGridPath": "/legacy/life/native-reference/raw/22000031-alpha-grid-v1.png",
+          "alphaGridSha256": "02e212e6b7958f389f419a8d15be0a4e23d4715047ef3c6b4883a769d04962f4",
+          "gridDimensions": [
+            418,
+            334
+          ],
+          "prompt": "Use case: background-extraction. EDIT TARGET: the supplied 418×334 pixel original sprite contact sheet. It contains four leaf-and-bear plants, from a tiny green leaf bud through a larger leafy bud and a sleeping pale yellow bear in teal-green leaves to the mature standing pale yellow teddy bear in large teal-green leaves, exactly as the image. This is archival cleanup, not illustration generation. Do only one change: remove the opaque white paper/background (including white whitespace in gaps around the sprites) and any leftover gray title lettering at the upper left, replacing those background areas with true transparent alpha. Preserve ALL four original sprite subjects without repainting, including exact dark outlines, fine details, interior white/cream highlights, colors, original soft gray oval ground shadows, relative sizes, original positions and registration. Gray oval shadows under the subjects ARE part of the sprites and MUST remain; gray title letters at top left are NOT part of the sprites and MUST be removed. Keep the exact 2×2 four-cell layout: each cell209×167; stage1 upper left, stage2 upper right, stage3 lower left, stage4 lower right. Keep exact original 418×334 canvas, no crop, no resizing subjects, no centering or normalizing individual growth stages. The tiny first stage must stay tiny relative to the full-grown fourth stage. No redraw, no smoothing/restyling, no sharpen/high-resolution reinterpretation, no new objects, no new shadows, no text, no checkerboard baked in. Change only white backdrop/title to transparency, leave every original subject detail and shadow faithful.",
+          "metrics": [
+            {
+              "id": "22000031",
+              "stage": 1,
+              "sourceNonwhiteBox": [
+                75,
+                121,
+                118,
+                167
+              ],
+              "outputAlphaBox": [
+                74,
+                119,
+                118,
+                166
+              ],
+              "edgeDelta": [
+                -1,
+                -2,
+                0,
+                -1
+              ],
+              "coloredBodyMaskIoU": 0.884,
+              "coloredBodyMeanAbsRgbDifference": 33.64,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 1842
+            },
+            {
+              "id": "22000031",
+              "stage": 2,
+              "sourceNonwhiteBox": [
+                64,
+                85,
+                149,
+                166
+              ],
+              "outputAlphaBox": [
+                64,
+                84,
+                149,
+                164
+              ],
+              "edgeDelta": [
+                0,
+                -1,
+                0,
+                -2
+              ],
+              "coloredBodyMaskIoU": 0.9013,
+              "coloredBodyMeanAbsRgbDifference": 17.39,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 5978
+            },
+            {
+              "id": "22000031",
+              "stage": 3,
+              "sourceNonwhiteBox": [
+                38,
+                63,
+                180,
+                167
+              ],
+              "outputAlphaBox": [
+                38,
+                60,
+                179,
+                162
+              ],
+              "edgeDelta": [
+                0,
+                -3,
+                -1,
+                -5
+              ],
+              "coloredBodyMaskIoU": 0.8531,
+              "coloredBodyMeanAbsRgbDifference": 31.97,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 10549
+            },
+            {
+              "id": "22000031",
+              "stage": 4,
+              "sourceNonwhiteBox": [
+                35,
+                5,
+                195,
+                167
+              ],
+              "outputAlphaBox": [
+                34,
+                3,
+                195,
+                165
+              ],
+              "edgeDelta": [
+                -1,
+                -2,
+                0,
+                -2
+              ],
+              "coloredBodyMaskIoU": 0.8856,
+              "coloredBodyMeanAbsRgbDifference": 34.01,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 17609
+            }
+          ]
+        },
+        {
+          "version": 2,
+          "selected": true,
+          "rawPath": "/legacy/life/native-reference/raw/22000031-imagegen-v2.png",
+          "rawSha256": "aa7839ab3c798e149130f963010126a2b960eba06cc5c9c4df7ba32c2e9df0af",
+          "rawDimensions": [
+            1403,
+            1121
+          ],
+          "alphaGridPath": "/legacy/life/native-reference/raw/22000031-alpha-grid-v2.png",
+          "alphaGridSha256": "de9cb73de25e1b5078c4a8923853178419d634d70c435b508b5381547d7af2ba",
+          "gridDimensions": [
+            418,
+            334
+          ],
+          "prompt": "EDIT THIS EXACT EXISTING IMAGE. Background removal only. The input image is a finished low-resolution original game sprite sheet, not a sketch or an invitation to redraw. Keep the original pixel appearance: SAME colors, outlines, highlights, imperfections, small details, soft gray elliptical ground shadows, and SAME relative size and position of every one of the four plant sprites. Do not render an improved/smoother/higher-resolution interpretation, do not add new detail, do not recolor, do not sharpen. Delete only the WHITE PAPER BACKGROUND outside the sprites and any small gray header letters in the extreme upper-left whitespace. Make only those deleted pixels truly transparent. Preserve interior white/cream sprite features; preserve the original gray ground shadows, which are part of each sprite. Exact original canvas 418px wide by334px tall; keep 2x2 layout, each cell209x167, stages1,2 across top and3,4 across bottom. Preserve the original tiny first sprite and larger final sprite at their native relative sizes and registration. Do NOT extract/recenter/enlarge the individual subjects. No new objects or text, no checkerboard pixels. Please perform faithful masking of the supplied artwork rather than regenerating its illustration.",
+          "metrics": [
+            {
+              "id": "22000031",
+              "stage": 1,
+              "sourceNonwhiteBox": [
+                75,
+                121,
+                118,
+                167
+              ],
+              "outputAlphaBox": [
+                74,
+                120,
+                118,
+                166
+              ],
+              "edgeDelta": [
+                -1,
+                -1,
+                0,
+                -1
+              ],
+              "coloredBodyMaskIoU": 0.8923,
+              "coloredBodyMeanAbsRgbDifference": 30.47,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 1806
+            },
+            {
+              "id": "22000031",
+              "stage": 2,
+              "sourceNonwhiteBox": [
+                64,
+                85,
+                149,
+                166
+              ],
+              "outputAlphaBox": [
+                64,
+                84,
+                149,
+                164
+              ],
+              "edgeDelta": [
+                0,
+                -1,
+                0,
+                -2
+              ],
+              "coloredBodyMaskIoU": 0.904,
+              "coloredBodyMeanAbsRgbDifference": 15.35,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 5973
+            },
+            {
+              "id": "22000031",
+              "stage": 3,
+              "sourceNonwhiteBox": [
+                38,
+                63,
+                180,
+                167
+              ],
+              "outputAlphaBox": [
+                37,
+                60,
+                179,
+                163
+              ],
+              "edgeDelta": [
+                -1,
+                -3,
+                -1,
+                -4
+              ],
+              "coloredBodyMaskIoU": 0.8662,
+              "coloredBodyMeanAbsRgbDifference": 30.11,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 10581
+            },
+            {
+              "id": "22000031",
+              "stage": 4,
+              "sourceNonwhiteBox": [
+                35,
+                5,
+                195,
+                167
+              ],
+              "outputAlphaBox": [
+                35,
+                3,
+                195,
+                164
+              ],
+              "edgeDelta": [
+                0,
+                -2,
+                0,
+                -3
+              ],
+              "coloredBodyMaskIoU": 0.8957,
+              "coloredBodyMeanAbsRgbDifference": 31.53,
+              "alphaExtrema": [
+                0,
+                255
+              ],
+              "nonzeroAlphaPixels": 17598
+            }
+          ]
+        }
+      ],
+      "selectionReason": "v2 keeps complete visible bear contour and grey oval shadow, and is closer in leaf/face color; bottom crop corrected for verification only.",
+      "status": "installed for root integration; offline visual QA complete; runtime browser check owned by root",
+      "cropCorrection": {
+        "inputCropBottom": 360,
+        "verificationCropBottom": 364,
+        "verificationSourceStripPath": "/legacy/life/native-reference/raw/22000031-verification-source-strip-shadowfix.png",
+        "verificationSourceGridPath": "/legacy/life/native-reference/raw/22000031-verification-source-grid-shadowfix.png",
+        "note": "Actual input for both imagegen attempts remains 167px high (bottom360). A later source-boundary check extended verification to bottom364 to include the last original shadow pixels. The selected generated image already retains a closed grey oval; final padding adds space, not recovered source pixels. No channel recomposition or invented shadow repaint."
+      }
+    }
+  ],
+  "qa": {
+    "whiteContactSheet": "/legacy/life/native-reference/qa/source-vs-selected-white.png",
+    "greenContactSheet": "/legacy/life/native-reference/qa/selected-on-green.png",
+    "selectedMetrics": "/legacy/life/native-reference/qa/selected-metrics.json",
+    "scope": "12 frame alpha/canvas/copy checks and offline visual comparison; no browser or server changes"
+  },
+  "runtime": {
+    "module": "/legacy/local-farm.js",
+    "catalogIds": [
+      "22000034",
+      "22000030",
+      "22000031"
+    ],
+    "rendering": "Four frame strip with preserved aspect ratio and bottom alignment; replaces plant displays in plot, detail and warehouse.",
+    "visualPhase": "Immature drawings follow acknowledged server progress at 1/3 and 2/3. These two drawing thresholds are local display choices, not recovered original timing. Final drawing requires server-ready or server mature stage2. Client elapsed time does not enable harvest.",
+    "economics": "Existing server growth time, watering, sunlight, yields, planting requirements and actual inventory retained.",
+    "preloaded": true,
+    "verification": "21 farm client checks passed. Actual browser produce warehouse pages8/11 and9/11 show original lollipop/bear/moon sprites with real quantity0, level locks and disabled sales; no inventory, purchase, or harvest was fabricated. In-progress stages verified by acknowledgement-based client checks, not planted on this existing player."
+  }
+}

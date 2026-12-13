@@ -1,0 +1,166 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {clone,settle,avatar,ids,canonical,packet,catalog,battle,receipt,setup,dom}=require('./helpers/tower-client-fixture.cjs');
+const actions=e=>e.requests.filter(req=>req.options.method==='POST');
+const reads=e=>e.requests.filter(req=>req.url==='/api/kunta');
+const findButton=(e,expression)=>e.all('button').find(button=>expression.test(button.textContent)||expression.test(button.getAttribute('aria-label')||''));
+const requireButton=(e,expression)=>{const button=findButton(e,expression);assert.ok(button,'Missing control '+expression+' in '+e.app.textContent);return button;};
+const startControl=/^战斗$/;
+const start=e=>requireButton(e,startControl).click();
+const bambooControl=e=>e.get('.tw-panel').querySelectorAll('button').find(button=>button.textContent==='修炼竹剑');
+const nonce=body=>assert.match(body.requestId,/^[A-Za-z0-9_-]{8,80}$/);
+async function refresh(e,value){const pending=e.api.refresh(),req=e.requests.at(-1);assert.equal(req.url,'/api/kunta');e.ack(req,value);await pending;await settle();return req;}
+async function active(e,{targetId=1000,patch={},revision=4}={}){const dto=await canonical({revision}),b=await battle(dto,targetId,patch);await e.boot(packet({...dto,tower:b,busy:true}));return b;}
+const preservedWorld=e=>({coins:e.profile.coins,bankCoins:e.profile.bankCoins,inventory:clone(e.profile.inventory),progress:clone(e.profile.progress)});
+
+test('each source target remains fixed while authority supplies owned equipment and current stats',async()=>{
+ const expected=[[1000,2],[1001,4],[1002,6],[1003,8],[1004,10]];
+ for(const [targetId,level]of expected){const dto=await canonical(),e=setup({search:'?target='+targetId});await e.boot(packet(dto));assert.equal(e.api.targetId,targetId);assert.equal(e.api.state.account,'1234567');assert.equal(e.api.state.level,1);assert.equal(e.api.state.loadout.weapon.instanceId,ids[0]);assert.equal(e.api.state.loadout.talisman.instanceId,ids[1]);assert.match(e.app.textContent,new RegExp('Lv\\.?\\s*'+level));assert.doesNotMatch(e.app.textContent,/999999|unowned-counterfeit/);assert.equal(e.get('.tw-slots').querySelectorAll('button').length,12);assert.equal(e.all('.tw-main-slot').length,2);assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);assert.ok(e.requests.every(req=>req.options.adoptProfile===false));}
+});
+
+test('an accepted typed Lv2 win forwards only the backend mission revision hint without client progress or chapter completion',async()=>{
+ const e=setup(),b=await active(e),world=preservedWorld(e);requireButton(e,/^武器攻击$/).click();const req=actions(e)[0],ended={...b,turn:1,status:'won',enemyHp:0,qualified:true,endedAt:100400};ended.receipt=receipt(ended);e.ack(req,packet(await canonical({revision:5,tower:ended}),{yinweiMissionsUpdated:{account:'1234567',revision:9},replayed:true}));await settle();assert.deepEqual(e.messages.map(row=>row.data),[{type:'box-world:yinwei-missions-updated',account:'1234567',revision:9}]);assert.equal(e.messages[0].origin,'http://localhost:3210');assert.equal(e.api.state.tower.status,'won');assert.equal(e.api.state.chapterCount,0);assert.equal(e.api.state.xp,0);assert.deepEqual(preservedWorld(e),world);assert.equal(actions(e).length,1);assert.ok(e.requests.every(req=>!req.url.includes('/missions')));assert.equal(e.saveAccess,0);
+});
+test('missing or foreign hints, non-Lv2 targets and unqualified or invalid receipts cannot announce mission progress',async()=>{
+ for(const row of [
+  {hint:undefined},{hint:{account:'8888888',revision:9}},{hint:{account:'1234567',revision:'9'}},{targetId:1001,hint:{account:'1234567',revision:9}},{qualified:false,hint:{account:'1234567',revision:9}},{receiptPatch:{kind:'kuntaPractice'},hint:{account:'1234567',revision:9}},{depart:true,hint:{account:'1234567',revision:9}}
+ ]){const targetId=row.targetId||1000,e=setup({search:'?target='+targetId}),b=await active(e,{targetId});requireButton(e,/^武器攻击$/).click();const req=actions(e)[0],ended={...b,turn:1,status:'won',enemyHp:0,qualified:row.qualified!==false,endedAt:100400};ended.receipt=receipt(ended,row.receiptPatch||{});if(row.depart)e.update({scene:'towerHall'});e.ack(req,packet(await canonical({revision:5,tower:ended}),{yinweiMissionsUpdated:row.hint}));await settle();assert.equal(e.messages.length,0,JSON.stringify(row));assert.equal(e.saveAccess,0);assert.equal(actions(e).length,1);}
+});
+
+test('missing, duplicate, malformed and out-of-directory URL targets cannot create a battle',async()=>{
+ for(const search of ['', '?target=999','?target=1005','?target=1000&target=1001','?target=1e3','?target=1000.0','?target=-1000','?target=1000%2F..','?targetId=1000']){const e=setup({search});await e.boot(packet(await canonical()));assert.ok(e.api.targetId===null||e.api.targetId===undefined,search);const button=findButton(e,startControl);if(button){assert.equal(button.disabled,true,search);button.click();}assert.equal(actions(e).length,0,search);assert.equal(e.saveAccess,0,search);}
+});
+
+test('catalog target identity must agree with the fixed source directory before preparation can start',async()=>{
+ for(const patch of [{receiverId:1001},{level:20},{floor:2},{scene:'meditationRoom'},{fightType:1},{yinweiBagType:1}]){const cat=await catalog();Object.assign(cat.tower.targets.find(target=>target.targetId===1000),patch);const e=setup();await e.boot(packet(await canonical()),{catalog:cat});const button=findButton(e,startControl);if(button){assert.equal(button.disabled,true,JSON.stringify(patch));button.click();}assert.equal(actions(e).length,0,JSON.stringify(patch));assert.match(e.app.textContent,/来源|核对|目标|读取|匹配/);}
+});
+
+test('equipment actions identify one server-owned item and canonical revision, with no optimistic equip',async()=>{
+ const dto=await canonical(),e=setup();await e.boot(packet(dto));requireButton(e,/^主武器：/).click();const bamboo=bambooControl(e);assert.ok(bamboo);bamboo.click();requireButton(e,/^装备主武器$/).click();const req=actions(e)[0],body=clone(req.options.body);nonce(body);assert.deepEqual(Object.keys(body).sort(),['action','expectedRevision','instanceId','requestId','slot']);assert.equal(body.action,'equip');assert.equal(body.slot,'weapon');assert.equal(body.instanceId,ids[4]);assert.equal(body.expectedRevision,3);assert.equal(e.api.state.loadout.weapon.instanceId,ids[0]);
+ const updated=await canonical({revision:4,loadout:{weapon:ids[4],talisman:ids[1],auxiliary:Array(12).fill(null)}});e.ack(req,packet(updated));await settle();assert.equal(e.api.state.loadout.weapon.instanceId,ids[4]);assert.equal(e.api.state.stats.total.strength,8);assert.equal(e.saveAccess,0);
+});
+
+test('start freezes the selected target through a revision and nonce, never client enemy or equipment claims',async()=>{
+ const dto=await canonical(),e=setup({search:'?target=1001'});await e.boot(packet(dto));const world=preservedWorld(e),button=requireButton(e,startControl);button.click();button.click();assert.equal(actions(e).length,1);const req=actions(e)[0],body=clone(req.options.body);nonce(body);assert.deepEqual(Object.keys(body).sort(),['action','expectedRevision','requestId','targetId']);assert.deepEqual({...body,requestId:null},{action:'startTower',targetId:1001,expectedRevision:3,requestId:null});assert.equal(e.api.state.tower,null);
+ const b=await battle(dto,1001);e.ack(req,packet(await canonical({revision:4,tower:b,busy:true})));await settle();assert.equal(e.api.state.tower.target.targetId,1001);assert.deepEqual(e.api.state.tower.ownedLoadout,dto.loadout);assert.deepEqual(e.api.state.tower.combat,dto.combat);assert.deepEqual(preservedWorld(e),world);assert.equal(e.saveAccess,0);
+});
+
+test('turn and abandonment use the server battle id, fixed target and current turn without local HP changes',async()=>{
+ const e=setup(),b=await active(e,{patch:{nextTurnAt:100400}});assert.equal(requireButton(e,/^武器攻击$/).disabled,true);assert.equal(e.timerCount,1);e.advance(420);await settle();assert.equal(requireButton(e,/^武器攻击$/).disabled,false);requireButton(e,/^武器攻击$/).click();const req=actions(e)[0],body=clone(req.options.body);nonce(body);assert.deepEqual(Object.keys(body).sort(),['action','battleId','move','requestId','targetId','turn']);assert.equal(body.action,'towerTurn');assert.equal(body.battleId,b.id);assert.equal(body.targetId,1000);assert.equal(body.turn,0);assert.equal(body.move,'attack');assert.equal(e.api.state.tower.enemyHp,b.enemyHp);
+ const next={...b,turn:1,enemyHp:22,playerHp:55,nextTurnAt:100820,attacks:1};e.ack(req,packet(await canonical({revision:5,tower:next,busy:true}),{serverTime:100420}));await settle();assert.equal(e.api.state.tower.enemyHp,22);assert.equal(e.api.state.tower.playerHp,55);requireButton(e,/^返回塔层$/).click();const abandon=clone(actions(e)[1].options.body);assert.deepEqual(Object.keys(abandon).sort(),['action','battleId','requestId','targetId']);assert.equal(abandon.action,'abandonTower');assert.equal(abandon.targetId,1000);assert.equal(abandon.battleId,b.id);assert.equal(e.messages.length,0);const ended={...next,status:'abandoned',endedAt:100500};ended.receipt=receipt(ended);e.ack(actions(e)[1],packet(await canonical({revision:6,tower:ended})));await settle();assert.equal(e.api.state,null);assert.deepEqual(e.messages.map(row=>row.data),[{type:'box-world-close-game'}]);assert.equal(e.saveAccess,0);
+});
+
+test('an uncertain request retries identical claims and nonce while alternate writes and returns are blocked',async()=>{
+ const e=setup();await e.boot(packet(await canonical()));start(e);const first=actions(e)[0],body=clone(first.options.body);first.reject(Error('网络断开，结果未知'));await settle();const retry=requireButton(e,/^重试刚才的操作$/);const startButton=findButton(e,startControl);if(startButton){assert.equal(startButton.disabled,true);startButton.click();}const back=findButton(e,/^返回塔层$/);if(back){assert.equal(back.disabled,true);back.click();}assert.equal(actions(e).length,1);assert.equal(e.messages.length,0);retry.click();assert.equal(actions(e).length,2);assert.deepEqual(clone(actions(e)[1].options.body),body);
+ const dto=await canonical({revision:4}),b=await battle(dto);e.ack(actions(e)[1],packet({...dto,tower:b,busy:true},{replayed:true}));await settle();assert.equal(findButton(e,/^重试刚才的操作$/),undefined);assert.equal(e.api.state.tower.id,b.id);assert.equal(e.saveAccess,0);
+});
+
+test('a definite conflict does not retain a stale nonce and resubmission uses refreshed authority revision',async()=>{
+ const e=setup();await e.boot(packet(await canonical()));start(e);const first=actions(e)[0];first.reject(Object.assign(Error('昆塔状态已经变化，请刷新'),{status:409,code:'KUNTA_REVISION'}));await settle();assert.equal(findButton(e,/^重试刚才的操作$/),undefined);let req=e.requests.at(-1);if(req.url!=='/api/kunta'){requireButton(e,/^重新读取$/).click();req=e.requests.at(-1);}assert.equal(req.url,'/api/kunta');e.ack(req,packet(await canonical({revision:12})));await settle();start(e);const next=clone(actions(e).at(-1).options.body);assert.equal(next.expectedRevision,12);assert.notEqual(next.requestId,first.options.body.requestId);assert.equal(e.saveAccess,0);
+});
+
+test('scope departure invalidates pending writes, timers, stale controls and late replies',async()=>{
+ const triggers={account:e=>e.update({account:'8888888'}),server:e=>e.update({server:2}),scene:e=>e.update({scene:'towerHall'}),sceneEvent:e=>e.emit('box:scenechanged',{id:'towerHall'}),logout:e=>e.emit('box:logout'),hostPagehide:e=>e.emit('pagehide'),framePagehide:e=>e.context.emit('pagehide')};
+ for(const [label,leave]of Object.entries(triggers)){const e=setup(),b=await active(e,{patch:{nextTurnAt:100400}}),stale=requireButton(e,/^返回塔层$/);stale.click();const req=actions(e)[0],drawCount=e.draws.length;leave(e);assert.equal(e.api.state,null,label);assert.equal(e.app.children.length,0,label);assert.equal(e.timerCount,0,label);stale.emit('click');e.ack(req,packet(await canonical({revision:40,tower:{...b,status:'won',enemyHp:0}})));await settle();assert.equal(e.app.children.length,0,label);assert.equal(e.draws.length,drawCount,label);assert.equal(actions(e).length,1,label);assert.equal(e.saveAccess,0,label);}
+});
+
+test('departure during bootstrap rejects late catalog and public artwork before authenticated projection',async()=>{
+ for(const patch of [{account:'8888888'},{server:2},{scene:'towerHall'}]){const e=setup();await settle();const before=e.requests.length;e.update(patch);await e.boot(packet(await canonical()),{user:{account:'1234567',name:'过期盒子',kuntaAppearance:{...avatar,boxColor:'#fedcba'}}});assert.equal(e.app.children.length,0);assert.equal(e.draws.length,0);assert.equal(reads(e).length,0);assert.equal(e.requests.length,before);assert.equal(actions(e).length,0);}
+});
+
+test('foreign, malformed and older snapshots cannot change gear, target or supplied appearance',async()=>{
+ const e=setup();await e.boot(packet(await canonical()));await refresh(e,packet(await canonical({account:'8888888',revision:20,totalXp:125})));assert.equal(e.api.state.revision,3);assert.equal(e.api.targetId,1000);
+ await refresh(e,packet(await canonical({revision:1,totalXp:125})));assert.equal(e.api.state.revision,3);assert.equal(e.api.state.level,1);await refresh(e,packet(await canonical({revision:30,totalXp:125}),{serverTime:'untrusted'}));assert.equal(e.api.state.revision,3);assert.equal(e.saveAccess,0);
+});
+
+test('another target is only resumed by explicit user choice and keeps its saved battle and target ids',async()=>{
+ const e=setup({search:'?target=1000'}),dto=await canonical({revision:4}),other=await battle(dto,1001);await e.boot(packet({...dto,tower:other,busy:true}));assert.equal(e.api.targetId,1000);const attack=findButton(e,/^武器攻击$/);if(attack){assert.equal(attack.disabled,true);attack.click();}const begin=findButton(e,startControl);if(begin){assert.equal(begin.disabled,true);begin.click();}assert.equal(actions(e).length,0);assert.match(e.app.textContent,/当前战斗|结束后再挑战|Lv4/);requireButton(e,/^继续当前战斗$/).click();assert.equal(e.api.targetId,1001);assert.equal(e.api.state.tower.id,other.id);assert.equal(actions(e).length,0);assert.ok(findButton(e,/^继续战斗$/));requireButton(e,/^武器攻击$/).click();assert.equal(actions(e)[0].options.body.targetId,1001);assert.equal(actions(e)[0].options.body.battleId,other.id);assert.equal(actions(e)[0].options.body.turn,other.turn);assert.equal(e.saveAccess,0);
+});
+
+test('accepted tower settlement comes from one typed matching server receipt and cannot grant world or mission credit',async()=>{
+ const dto=await canonical({revision:6,totalXp:75}),b=await battle(dto,1000,{status:'won',enemyHp:0,attacks:4,endedAt:100400,qualified:true});b.receipt=receipt(b);b.growth={kind:'kuntaTowerSettlement',xpAdded:0,worldCoins:0,itemsGranted:[]};const e=setup(),world=preservedWorld(e);await e.boot(packet({...dto,tower:b},{growth:{xpAdded:999999,worldCoins:999999,itemsGranted:[{name:'伪奖励'}]}}));assert.equal(e.api.state.xp,75);assert.equal(e.api.state.chapterCount,0);requireButton(e,/^查看上次结果$/).click();assert.match(e.app.textContent,/胜利|获胜/);assert.doesNotMatch(e.app.textContent,/999999|伪奖励/);assert.equal(actions(e).length,0);await refresh(e,packet({...dto,tower:b}));assert.equal(e.api.state.xp,75);assert.equal(e.api.state.chapterCount,0);assert.deepEqual(preservedWorld(e),world);assert.equal(e.saveAccess,0);assert.ok(e.requests.every(req=>!req.url.includes('/missions')&&!req.url.includes('/coin')));
+});
+
+test('a foreign-kind, mismatched or nonzero-reward receipt is not accepted as tower settlement',async()=>{
+ for(const patch of [{kind:'kuntaPractice'},{id:''},{battleId:'foreign-battle-id'},{targetId:1001},{floor:2},{returnScene:'coffeeroom'},{outcome:'lost'},{xpAdded:25},{worldCoins:50},{economicReward:{coins:0}},{itemsGranted:[{itemId:'local:bamboo'}]}]){const e=setup(),dto=await canonical({revision:6}),b=await battle(dto,1000,{status:'won',enemyHp:0,endedAt:100400,qualified:true});b.receipt=receipt(b,patch);await e.boot(packet({...dto,tower:b}));assert.equal(e.api.state,null,JSON.stringify(patch));assert.equal(findButton(e,/^查看上次结果$/),undefined);assert.doesNotMatch(e.app.textContent,/战斗胜利|本场记录已由服务器保存|获得经验 25|获得盒币 50/);assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);}
+});
+
+test('return and close send only a local close signal for the current floor and invalidate the projection',async()=>{
+ const e=setup({search:'?target=1000&returnScene=coffeeroom&scene=https%3A%2F%2Fevil.invalid'});await e.boot(packet(await canonical()));requireButton(e,/^返回塔层$/).click();assert.equal(e.api.state,null);assert.equal(e.app.children.length,0);assert.equal(e.timerCount,0);assert.equal(e.messages.length,1);assert.equal(e.messages[0].origin,'http://localhost:3210');assert.deepEqual(e.messages[0].data,{type:'box-world-close-game'});assert.equal(e.replacements.length,0);assert.equal(actions(e).length,0);
+});
+
+test('unavailable secure nonces fail locally while cryptographic bytes are sufficient for exact scoped requests',async()=>{
+ const denied=setup({nonceUnavailable:true});await denied.boot(packet(await canonical()));start(denied);await settle();assert.equal(actions(denied).length,0);assert.match(denied.app.textContent,/安全|操作编号|HTTPS/);const allowed=setup({secureRandomOnly:true});await allowed.boot(packet(await canonical()));start(allowed);assert.equal(actions(allowed).length,1);nonce(actions(allowed)[0].options.body);assert.equal(actions(allowed)[0].options.body.action,'startTower');assert.equal(allowed.saveAccess,0);
+});
+
+test('a start response for a different monster or frozen scope cannot authorize a wrong-target turn',async()=>{
+ for(const patch of [{targetId:1001},{server:2},{scene:'meditationRoom'},{returnScene:'coffeeroom'}]){const e=setup(),dto=await canonical();await e.boot(packet(dto));start(e);const b=await battle(dto,patch.targetId||1000,patch.targetId?{}:patch);e.ack(actions(e)[0],packet(await canonical({revision:4,tower:b,busy:true})));await settle();assert.equal(e.api.targetId,1000);const attack=findButton(e,/^武器攻击$/);if(attack){assert.equal(attack.disabled,true,JSON.stringify(patch));attack.click();}assert.equal(actions(e).length,1,JSON.stringify(patch));assert.equal(e.saveAccess,0);}
+});
+
+test('a committed revision hint during initial read prevents stale gear drawing and coalesces one fresh read',async()=>{
+ const e=setup();await settle();for(const req of e.requests){if(req.url.startsWith('/api/players/'))e.ack(req,{user:{account:'1234567',name:'服务器盒子',kuntaAppearance:avatar}});else if(req.url==='/api/kunta/catalog')e.ack(req,await catalog());}await settle();const initial=reads(e)[0];assert.ok(initial);e.emit('box:kunta-updated',{type:'kunta-updated',account:'1234567',revision:4});e.emit('box:kunta-updated',{type:'kunta-updated',account:'1234567',revision:4});assert.equal(reads(e).length,1);const old=await canonical({revision:3});old.avatar={...avatar,boxColor:'#fedcba'};e.ack(initial,packet(old));await settle();assert.equal(e.api.state,null);assert.equal(reads(e).length,2);assert.ok(e.draws.every(draw=>draw.value.boxColor!=='#fedcba'));e.ack(reads(e)[1],packet(await canonical({revision:4})));await settle();assert.equal(e.api.state.revision,4);assert.equal(reads(e).length,2);assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);
+});
+
+test('detached equipment controls cannot resubmit an old item or old revision after canonical redraw',async()=>{
+ const e=setup();await e.boot(packet(await canonical()));requireButton(e,/^主武器：/).click();bambooControl(e).click();const stale=requireButton(e,/^装备主武器$/);stale.click();const req=actions(e)[0];e.ack(req,packet(await canonical({revision:4,loadout:{weapon:ids[4],talisman:ids[1],auxiliary:Array(12).fill(null)}})));await settle();stale.emit('click');assert.equal(actions(e).length,1);assert.equal(e.api.state.revision,4);assert.equal(e.api.state.loadout.weapon.instanceId,ids[4]);assert.equal(e.saveAccess,0);
+});
+
+test('confirmed start displays a countdown and automatically submits exact server turns without computing damage',async()=>{
+ const dto=await canonical(),e=setup();await e.boot(packet(dto));start(e);const b=await battle(dto);e.ack(actions(e)[0],packet(await canonical({revision:4,tower:b,busy:true})));await settle();assert.equal(e.get('.tw-countdown')?.textContent,'3');assert.equal(e.api.state.tower.enemyHp,32);assert.equal(actions(e).length,1);
+ for(const count of ['2','1']){e.advance(1000);await settle();assert.equal(e.get('.tw-countdown')?.textContent,count);assert.equal(actions(e).length,1);}e.advance(1000);await settle();assert.equal(e.get('.tw-countdown'),null);e.advance(1500);await settle();assert.equal(actions(e).length,2);const turn=clone(actions(e)[1].options.body);assert.equal(turn.action,'towerTurn');assert.equal(turn.battleId,b.id);assert.equal(turn.targetId,1000);assert.equal(turn.turn,0);assert.equal(turn.move,'attack');assert.equal(e.api.state.tower.enemyHp,32);assert.equal(e.api.state.tower.playerHp,b.playerHp);
+ e.ack(actions(e)[1],packet(await canonical({revision:5,tower:{...b,turn:1,enemyHp:22,playerHp:55,attacks:1,nextTurnAt:100800},busy:true}),{serverTime:e.now}));await settle();assert.equal(e.api.state.tower.enemyHp,22);assert.equal(e.api.state.tower.playerHp,55);requireButton(e,/^暂停$/).click();assert.equal(e.timerCount,0);e.advance(5000);await settle();assert.equal(actions(e).length,2);assert.equal(e.api.state.tower.enemyHp,22);assert.equal(e.saveAccess,0);
+});
+
+test('abandon acknowledgement must close a settled matching battle rather than a still-active snapshot',async()=>{
+ const e=setup(),b=await active(e);requireButton(e,/^返回塔层$/).click();const req=actions(e)[0];e.ack(req,packet(await canonical({revision:5,tower:b,busy:true})));await settle();assert.equal(e.messages.length,0);assert.ok(e.app.children.length);assert.equal(e.api.state?.tower.status,'active');assert.match(e.app.textContent,/核对|确认|结束|同步|读取/);assert.equal(e.saveAccess,0);
+});
+
+test('a terminal status without typed receipt cannot display saved victory or be accepted as settlement',async()=>{
+ const e=setup(),dto=await canonical({revision:6}),b=await battle(dto,1000,{status:'won',enemyHp:0,attacks:4,endedAt:100400,qualified:true,receipt:null});await e.boot(packet({...dto,tower:b}));const history=findButton(e,/^查看上次结果$/);if(history)history.click();assert.doesNotMatch(e.app.textContent,/战斗胜利|本场记录已由服务器保存/);assert.ok(!e.api.state?.tower||e.api.state.tower.status==='active');assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);
+});
+
+test('initial preparation requires the current owned first-floor scene before any authority request',async()=>{
+ for(const profilePatch of [{scene:'towerHall'},{scene:'tower1F',visitOwner:'8888888'},{scene:'tower1F',visitTeamId:'foreign-team'}]){const e=setup({profilePatch});await e.boot(packet(await canonical()));assert.equal(e.requests.length,0,JSON.stringify(profilePatch));assert.equal(e.api.state,null);assert.equal(findButton(e,startControl),undefined);assert.equal(e.timerCount,0);assert.match(e.app.textContent,/使命之塔一层/);assert.equal(e.saveAccess,0);}
+});
+
+test('repeated automatic resume, pause and authoritative redraw retain one timer and one pending turn',async()=>{
+ const e=setup(),b=await active(e);for(let i=0;i<3;i++){requireButton(e,/^继续战斗$/).click();assert.equal(e.timerCount,1);requireButton(e,/^暂停$/).click();assert.equal(e.timerCount,0);}e.advance(5000);await settle();assert.equal(actions(e).length,0);
+ requireButton(e,/^继续战斗$/).click();const pending=e.api.refresh(),read=reads(e).at(-1);assert.equal(e.timerCount,0);e.ack(read,packet(await canonical({revision:5,tower:b,busy:true}),{serverTime:e.now}));await pending;await settle();assert.equal(e.timerCount,1);e.advance(1500);await settle();assert.equal(actions(e).length,1);assert.equal(e.timerCount,0);const turn=actions(e)[0],count=e.requests.length;await e.api.refresh();e.advance(6000);await settle();assert.equal(e.requests.length,count);assert.equal(actions(e).length,1);assert.equal(e.api.state.tower.turn,0);
+ e.ack(turn,packet(await canonical({revision:6,tower:{...b,turn:1,attacks:1,enemyHp:22,playerHp:55,nextTurnAt:e.now},busy:true}),{serverTime:e.now}));await settle();assert.equal(e.timerCount,1);assert.equal(e.api.state.tower.turn,1);requireButton(e,/^暂停$/).click();assert.equal(e.timerCount,0);e.advance(6000);await settle();assert.equal(actions(e).length,1);assert.equal(e.saveAccess,0);
+});
+
+test('hiding the document pauses countdown and pending automatic turns until an explicit resume',async()=>{
+ const dto=await canonical(),e=setup();await e.boot(packet(dto));start(e);const b=await battle(dto);e.ack(actions(e)[0],packet(await canonical({revision:4,tower:b,busy:true})));await settle();assert.equal(e.get('.tw-countdown')?.textContent,'3');e.document.hidden=true;e.document.emit('visibilitychange');assert.equal(e.get('.tw-countdown'),null);assert.equal(e.timerCount,0);assert.ok(findButton(e,/^继续战斗$/));e.document.hidden=false;e.document.emit('visibilitychange');e.advance(10000);await settle();assert.equal(actions(e).length,1);
+ requireButton(e,/^继续战斗$/).click();e.advance(1500);await settle();assert.equal(actions(e).length,2);const turn=actions(e)[1];e.document.hidden=true;e.document.emit('visibilitychange');assert.equal(e.timerCount,0);assert.equal(e.api.state.tower.enemyHp,b.enemyHp);e.ack(turn,packet(await canonical({revision:5,tower:{...b,turn:1,attacks:1,enemyHp:22,playerHp:55,nextTurnAt:e.now},busy:true}),{serverTime:e.now}));await settle();assert.equal(e.api.state.tower.enemyHp,22);assert.equal(e.timerCount,0);assert.ok(findButton(e,/^继续战斗$/));e.document.hidden=false;e.document.emit('visibilitychange');e.advance(10000);await settle();assert.equal(actions(e).length,2);assert.equal(e.saveAccess,0);
+});
+
+test('automatic turn replies after page departure cannot repaint or schedule another turn',async()=>{
+ for(const leave of [e=>e.context.emit('pagehide'),e=>e.emit('pagehide'),e=>e.update({scene:'towerHall'})]){const e=setup(),b=await active(e);requireButton(e,/^继续战斗$/).click();e.advance(1500);await settle();const pending=actions(e)[0];assert.ok(pending);assert.equal(pending.options.body.action,'towerTurn');const draws=e.draws.length;leave(e);assert.equal(e.api.state,null);assert.equal(e.timerCount,0);assert.equal(e.app.children.length,0);e.ack(pending,packet(await canonical({revision:50,tower:{...b,turn:1,attacks:1,enemyHp:22,playerHp:55,nextTurnAt:e.now},busy:true}),{serverTime:e.now}));await settle();e.advance(10000);await settle();assert.equal(e.api.state,null);assert.equal(e.app.children.length,0);assert.equal(e.draws.length,draws);assert.equal(e.timerCount,0);assert.equal(actions(e).length,1);assert.equal(e.messages.length,0);assert.equal(e.saveAccess,0);}
+});
+
+test('unowned, duplicated and inconsistent server equipment snapshots never authorize preparation',async()=>{
+ const corruptions={duplicate:dto=>dto.bag.push(clone(dto.bag[0])),unowned:dto=>dto.loadout.weapon.instanceId='unowned-instance-uuid',wrongItem:dto=>dto.loadout.weapon.itemId='local:bamboo',wrongCombat:dto=>dto.combat.stats.total.strength++,wrongHp:dto=>dto.combat.maxHp++};
+ for(const [label,corrupt]of Object.entries(corruptions)){const e=setup(),dto=clone(await canonical());corrupt(dto);await e.boot(packet(dto));assert.equal(e.api.state,null,label);assert.equal(findButton(e,startControl),undefined,label);assert.equal(e.draws.length,0,label);assert.equal(actions(e).length,0,label);assert.equal(e.saveAccess,0,label);}
+});
+
+test('a turn acknowledgement must match its saved battle and target before replacement or continuation',async()=>{
+ for(const wrong of ['target','battle']){const e=setup(),b=await active(e);requireButton(e,/^武器攻击$/).click();const first=actions(e)[0],body=clone(first.options.body),alien=wrong==='target'?await battle(await canonical(),1001):{...b,id:'foreign-battle-id'};alien.turn=1;alien.enemyHp=1;alien.playerHp=1;e.ack(first,packet(await canonical({revision:5,tower:alien,busy:true})));await settle();assert.equal(e.api.state.tower.id,b.id,wrong);assert.equal(e.api.state.tower.target.targetId,1000,wrong);assert.equal(e.api.state.tower.enemyHp,b.enemyHp,wrong);assert.equal(e.api.state.tower.turn,0,wrong);assert.equal(e.timerCount,0,wrong);requireButton(e,/^重试刚才的操作$/).click();const next=actions(e)[1];assert.deepEqual(clone(next.options.body),body,wrong);e.ack(next,packet(await canonical({revision:5,tower:{...b,turn:1,enemyHp:22,playerHp:55,attacks:1,nextTurnAt:e.now},busy:true}),{serverTime:e.now}));await settle();assert.equal(e.api.state.tower.turn,1,wrong);assert.equal(e.api.state.tower.enemyHp,22,wrong);assert.equal(e.api.targetId,1000,wrong);assert.equal(e.saveAccess,0,wrong);}
+});
+
+test('a battle with an unowned frozen equipment instance cannot enter combat after confirmed start',async()=>{
+ const e=setup(),dto=await canonical();await e.boot(packet(dto));start(e);const req=actions(e)[0],b=await battle(dto);b.ownedLoadout.weapon.instanceId='unowned-frozen-equipment';e.ack(req,packet(await canonical({revision:4,tower:b,busy:true})));await settle();assert.equal(e.api.state.tower,null);assert.equal(e.api.state.revision,3);assert.equal(findButton(e,/^武器攻击$/),undefined);assert.equal(e.timerCount,0);e.advance(10000);await settle();assert.equal(actions(e).length,1);assert.ok(findButton(e,/^重试刚才的操作$/));assert.equal(e.saveAccess,0);
+});
+
+test('source floor levels are permanent decorations and retain existing enemy hotspot routes',async()=>{
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),d=dom(),root=new d.Events(),calls=[];
+ d.Element.prototype.appendChild=function(child){this.append(child);return child;};
+ Object.defineProperty(d.Element.prototype,'classList',{get(){const element=this;return {add(...names){element.className=[...new Set([...element.className.split(/\s+/).filter(Boolean),...names])].join(' ');},remove(...names){element.className=element.className.split(/\s+/).filter(name=>!names.includes(name)).join(' ');},contains(name){return element.className.split(/\s+/).includes(name);}};}});
+ Object.assign(root,{window:root,document:d.document,console,CustomEvent:class{constructor(type,values={}){this.type=type;Object.assign(this,values);}},setTimeout:()=>0,clearTimeout(){},dispatchEvent(event){return root.emit(event.type,event);}});
+ const container=d.document.createElement('div');container.id='mapContainer';const picture=d.document.createElement('img');picture.id='mapPic';container.append(picture);d.document.body.append(container);
+ for(const filename of ['local-scenes.js','local-scene-decorations.js'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy',filename),'utf8'),root,{filename});
+ root.BoxScenes.onHotspot((id,label,detail)=>calls.push({id,label,detail}));assert.equal(root.BoxScenes.load('tower1F',{immediate:true}),true);
+ // Receiver IDs and levels come from inspected original 1007.xml, independent
+ // of the renderer; keep this app test runnable without the outside SWF archive.
+ const sourceLevels=new Map([[1000,2],[1001,4],[1002,6],[1003,8],[1004,10]]),cat=await catalog();assert.equal(cat.tower.targets.length,sourceLevels.size);
+ for(const target of cat.tower.targets){const hotspot=d.document.getElementById(target.elementId),label=hotspot.querySelector('.npcSceneName');assert.ok(label);assert.equal(label.textContent,target.name+' Lv'+sourceLevels.get(target.targetId));assert.equal(label.style.position,'absolute');assert.equal(label.style.pointerEvents,'none');assert.equal(label.style.whiteSpace,'nowrap');for(const key of ['position','left','top','width','height'])assert.equal(hotspot.style[key],undefined,'preserve existing hotspot CSS '+key);assert.equal(hotspot.getAttribute('aria-label'),label.textContent);assert.equal(hotspot.getAttribute('role'),'button');hotspot.click();assert.equal(calls.at(-1).id,target.elementId);assert.equal(calls.at(-1).detail.scene,'tower1F');assert.equal(calls.at(-1).detail.dialogue.name,target.name);assert.equal(calls.at(-1).label,label.textContent);if(target.targetId!==1004)assert.ok(hotspot.querySelector('.scene-decoration-tree-image'));}
+ assert.equal(container.querySelectorAll('.npcSceneName').length,6,'five enemy levels plus unchanged trainer name');assert.equal(d.document.getElementById('trainer').querySelector('.npcSceneName').textContent,'小强训练师');assert.equal(d.document.getElementById('trainer').querySelector('.npcSceneName').style.position,undefined);root.BoxScenes.load('towerHall',{immediate:true});assert.equal(container.querySelectorAll('.npcSceneName').length,0);root.BoxScenes.load('tower1F',{immediate:true});assert.equal(container.querySelectorAll('.npcSceneName').length,6,'return renders one level per enemy without duplicate labels');
+});

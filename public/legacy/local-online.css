@@ -1,0 +1,8 @@
+#onlineStatus{position:absolute;z-index:690;top:73px;left:50%;transform:translateX(-50%);padding:4px 12px;border:1px solid #805926;border-radius:5px;background:#fff4d7ee;color:#714514;font:13px/20px "Microsoft YaHei","微软雅黑",sans-serif;pointer-events:none;white-space:nowrap}
+#onlineStatus[hidden]{display:none}
+#mapContainer>.remote-avatar{pointer-events:none;transition-property:left,top,transform;transition-timing-function:linear}
+#mapContainer>.remote-avatar .moveTop{pointer-events:none}
+#mapContainer>.remote-avatar .holoPlaceholder{display:none}
+#mapContainer>.remote-avatar .name{color:#14599e}
+#mapContainer>.remote-avatar .msg span{white-space:pre-wrap;overflow-wrap:anywhere}
+#mapContainer>.remote-spirit{pointer-events:auto;cursor:pointer}#mapContainer>.remote-spirit:focus-visible{outline:2px solid #fff381;border-radius:50%}

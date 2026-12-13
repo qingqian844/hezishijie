@@ -1,0 +1,64 @@
+{
+  "kind": "built-in ImageGen source-led reconstruction",
+  "references": [
+    "../youku-reference/full/2759-z01.jpg",
+    "../youku-reference/full/2866-z27.jpg"
+  ],
+  "nativeUnchanged": "/legacy/map/npc/ironGuard.png (278x214)",
+  "processing": "generated transparent PNG copied unchanged; no programmatic background deletion",
+  "scope": "Tutorial demonstration only; not actual user avatars, original SWF, mission rewards or recovered battle algorithm",
+  "assets": [
+    {
+      "file": "lesson-board-v1.png",
+      "sha256": "2a6be0fd9a9dd443475a198e472fdf24b3dc58052f0c843a3d9caa602700698c",
+      "size": [
+        1531,
+        1027
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "preparation-board-v1.png",
+      "sha256": "4ef8791b5a1320b8efa15dbcee1f971ecd47c73f9600414e7a82c1de15fc204e",
+      "size": [
+        1956,
+        804
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "tutorial-avatars-v1.png",
+      "sha256": "592b1d876ce4d0816fef4fae1b4189b2772e66647c8e69af00b97b0a04bb3c8c",
+      "size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "tutorial-icons-v1.png",
+      "sha256": "3281ac61effc5c95db14bd03b14394b899e78db7d7534df8198fe515f6bf8183",
+      "size": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        254
+      ]
+    }
+  ]
+}

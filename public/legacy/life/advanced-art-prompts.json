@@ -1,0 +1,18 @@
+{
+  "generator": "Built-in image_gen tool",
+  "rules": "Clear reconstructed artwork informed by supplied footage, not recovered original Flash artwork. Sprite slicing and proportional packing only.",
+  "assets": [
+    {
+      "key": "farm-crop-clean",
+      "prompt": "Edit target: the attached transparent 8-column by 6-row crop sprite atlas. Preserve all 43 plant identities, colors, order, and glossy hand drawn early Flash cartoon style EXACTLY. Fix the tiny foreign leaf/stem fragments above some sprites. Remove every detached fragment. Center each COMPLETE plant inside its own equal cell, each drawing must occupy at most 65 percent of cell width and 65 percent of cell height, leaving at least 17 percent completely transparent gutter ON EVERY SIDE. Absolutely no branch, stem, leaf, shadow or stray pixel crossing a cell boundary. Uniform regular 8 columns and 6 rows, 4:3 total canvas aspect ratio. First 43 cells occupied in the identical original order; last 5 cells totally transparent. No background, gridlines, labels, numbers, or new plants. Keep clean alpha. This is a game spritesheet used by fixed grid cropping; strict full transparent margins take precedence over large artwork size.",
+      "target": "extended-crops.png",
+      "generatedSource": "exec-93d2416d-5d87-4eec-9413-6a7e2145dcbf.png"
+    },
+    {
+      "key": "garage-apple-car",
+      "prompt": "Use case: stylized-concept game asset. Use the reference ONLY for the small green apple car shown in the first white reward square near the center of the original Box World video. Rebuild that SAME rounded green apple car as a clean isolated transparent PNG sprite, no surrounding UI. Apple body is green oval with a pointed green leaf on top and small brown stem, two blue-gray glossy windshield panes, tiny yellow front lamps, four dark rubber wheels with red hubs. Three-quarter view facing right, thick softly rounded dark outlines, bright simple early Flash game colors with restrained highlights. Keep the reference silhouette and proportions, cute squat apple-shaped passenger car. Entire car visible, generous transparent margin, no ground/background, no captions/numbers/logo, no dialog box, no robot. One single car, about 320x300 logical sprite. Do not include Youku watermark or browser.",
+      "target": "../UI/garage/growth/apple-car-v1.png",
+      "generatedSource": "exec-2d3a4285-532d-4cc2-9e4c-aa6fc2993d75.png"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+/* 18:46 saved episode2 frame led book reconstruction. The generated shell and
+   matching hznc_1 portrait retain their raw PNG bytes; values remain server data. */
+#missionLayer{position:absolute;inset:0;width:1024px;height:630px;z-index:950;background:rgba(28,43,47,.2);font-family:"Microsoft YaHei",Arial,sans-serif;color:#67471e}
+#missionLayer *{box-sizing:border-box}
+.mission-panel{position:absolute;left:46px;top:0;width:938px;height:630px;padding:0;background:url('UI/missions/citizen-book-v1.png') 0 0/100% 100% no-repeat;outline:none}
+.mission-book-title{position:absolute;left:249px;top:21px;width:138px;margin:0;padding:3px 4px;transform:rotate(-13deg);border-radius:7px;background:#d8f4ff;border:2px solid #99cae3;font-size:26px;line-height:36px;white-space:nowrap;text-align:center;font-weight:900;color:#ee8124;text-shadow:1px 2px #fff9d7,-1px -1px #fff9d7,1px -1px #fff9d7,-1px 1px #fff9d7}
+.mission-chapter-header{position:absolute;left:384px;top:18px;width:350px;height:63px;text-align:center}
+.mission-chapter-name{margin:0;font-size:21px;line-height:29px;color:#937039;font-weight:700;overflow-wrap:anywhere}
+.mission-chapter-progress{margin:3px 0 0;font-size:15px;line-height:20px;font-weight:700;color:#e97043}
+.mission-panel button{font-family:inherit;cursor:pointer;color:inherit;outline:none}
+.mission-panel button:disabled{cursor:default;opacity:.5}
+.mission-panel button:not(:disabled):hover{filter:brightness(1.09)}
+.mission-panel button:focus-visible{outline:3px solid #fff366;outline-offset:2px}
+.mission-panel .mission-previous-chapter:focus-visible,.mission-panel .mission-next-chapter:focus-visible{outline-offset:-3px}
+.mission-panel .mission-close{position:absolute;right:8px;top:81px;width:35px;height:36px;padding:0;border:0;background:url('UI/public/close.svg') center/contain no-repeat;font-size:0;z-index:5}
+.mission-close:not(:disabled):hover{background-image:url('UI/public/close_hover.svg')}
+.mission-citizen-tab,.mission-related-tab{position:absolute;left:9px;width:43px;margin:0;font-size:23px;line-height:28px;text-align:center;white-space:pre-line;font-weight:900;color:#ffed57;text-shadow:1px 2px #377798}
+.mission-citizen-tab{top:175px;font-size:21px}.mission-related-tab{top:266px;font-size:20px;text-shadow:1px 2px #a62679}
+.mission-panel .mission-tutorial-tab,.mission-panel .mission-citizen-toggle{position:absolute;top:580px;height:29px;padding:3px 7px;border:1px solid #be903e;border-radius:7px;background:#fff1a9;font-size:12px;line-height:21px;white-space:nowrap;z-index:3}
+.mission-panel .mission-tutorial-tab{left:68px;width:126px}.mission-panel .mission-citizen-toggle{left:208px;width:92px}
+.mission-citizen{position:absolute;left:67px;bottom:56px;width:752px;min-height:66px;margin:0;padding:8px 13px;border:2px solid #ab7728;border-radius:10px;background:#ffeaa0;box-shadow:inset 0 1px 0 #fff6cc,1px 2px 0 #51646c;color:#785126;display:flex;align-items:center;gap:12px;z-index:4}
+.mission-citizen[hidden]{display:none}
+.mission-level{width:118px;flex:none;font-size:19px;white-space:nowrap}
+.mission-experience{width:200px;flex:none;font-size:12px;line-height:22px}
+.mission-xp-track{position:relative;width:200px;height:12px;border:1px solid #886027;border-radius:6px;overflow:hidden;background:#a48e4e;box-shadow:inset 0 1px 2px #76582e}
+.mission-xp-fill{display:block;height:100%;background:linear-gradient(#d2ef83,#7ab947);border-right:1px solid #679342}
+.mission-honor{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 14px;flex:1;font-size:13px;line-height:18px;white-space:nowrap}
+.mission-honor-total{grid-column:span 2}.mission-love{color:#c22b2d}.mission-happiness{color:#a47504}.mission-flowers{color:#c64138}
+.mission-book-pages{position:absolute;inset:0;pointer-events:none}
+.mission-book-list{position:absolute;left:71px;top:141px;width:232px;height:394px;overflow:auto;padding:0 3px 4px 0;scrollbar-color:#62b9e2 #e4f4fa;scrollbar-width:thin;pointer-events:auto}
+.mission-panel .mission-entry{position:relative;display:block;width:100%;min-height:49px;margin:0 0 4px;padding:6px 43px 4px 10px;border:1px dashed #af9f7a;border-radius:0;background:#ffd14a;text-align:left;font-size:16px;line-height:22px;font-weight:700;color:#755128;overflow-wrap:anywhere}
+.mission-entry[aria-pressed=true]{background:#9fddf4!important;border-color:#859990!important;color:#4b7890!important;box-shadow:inset 0 1px #e4f8ff}
+.mission-entry-state{display:block;font-size:10px;font-weight:400;color:#806e42;line-height:14px}
+.mission-entry-icon{position:absolute;right:10px;top:7px;width:25px;height:32px;object-fit:contain}
+.mission-book-detail{position:absolute;left:326px;top:108px;width:534px;height:416px;pointer-events:auto}
+.mission-book-detail>.mission-intro{position:absolute;left:25px;top:0;width:484px;height:64px;overflow:auto;margin:0;padding:6px 5px;color:#42788e;font-size:15px;font-weight:700;line-height:22px;white-space:pre-line;overflow-wrap:anywhere;scrollbar-width:thin}
+.mission-book-page{position:absolute;left:0;top:78px;width:100%;height:279px;overflow:auto;padding:0 10px 12px 3px;scrollbar-color:#c7994a #f7e2a3;scrollbar-width:thin;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.mission-book-detail>.mission-book-page>.mission-name{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mission-name{margin:1px 0 7px;font-size:21px;line-height:29px;color:#b77827;text-shadow:0 1px #fff7cf}
+.mission-intro{margin:0 0 10px;font-size:12px;line-height:21px;white-space:pre-line;overflow-wrap:anywhere}
+.mission-npc-card{position:relative;float:left;width:172px;height:132px;margin:0 14px 8px 0;border:1px solid #99c2d1;border-radius:4px;background:#d9f3fc;overflow:hidden}
+.mission-npc-portrait{position:absolute;left:10px;top:2px;width:151px;height:114px;object-fit:contain}
+.mission-npc-caption{position:absolute;left:0;right:0;bottom:0;padding:1px 3px;background:#8ec8e7;text-align:center;font-size:12px;line-height:19px;color:#547184}
+.mission-npc-step{position:absolute;left:4px;top:4px;z-index:1;width:25px;height:25px;border-radius:50%;background:#ff9b27;color:#fff6b0;font-size:16px;line-height:25px;text-align:center;font-weight:700}
+.mission-step-title{margin:3px 0 6px;color:#9d692d;font-size:14px;line-height:22px}
+.mission-step-tip{margin:0 0 7px;white-space:pre-line;font-size:12px}
+.mission-location{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:7px 0;font-size:11px;line-height:20px;color:#94713c}
+.mission-panel .mission-small-button,.mission-panel .mission-refresh{padding:3px 9px;white-space:nowrap;background:#d8ebbd;border:1px solid #71914a;border-radius:6px;font-size:11px;line-height:17px;font-weight:700}
+.mission-dialogue{position:relative;clear:both;margin:12px 2px 5px;padding:9px 13px;border:2px solid #b78f38;border-radius:11px;background:#fffbed;box-shadow:1px 2px 0 #c8ad6f}
+.mission-dialogue:after{content:"";position:absolute;right:28px;bottom:-8px;width:13px;height:13px;border-right:2px solid #b78f38;border-bottom:2px solid #b78f38;background:#fffbed;transform:rotate(45deg)}
+.mission-npc{color:#ca882c;font-size:13px}.mission-dialogue-text{margin:4px 0 3px;font-size:13px;line-height:23px;white-space:pre-line;overflow-wrap:anywhere}
+.mission-panel .mission-reply{display:block;position:relative;margin:15px 0 11px auto;max-width:100%;padding:6px 14px;background:#d4e8f1;border:2px solid #7ea2b0;border-radius:9px;box-shadow:inset 0 1px #f1fbff,1px 2px 0 #b8ad6b;text-align:left;font-size:12px;line-height:20px;white-space:pre-line}
+.mission-conditions{padding:5px 11px;margin:9px 0;border:1px dashed #c59e55;border-radius:7px;background:#ffe8a2}.mission-condition{margin:3px 0;font-size:12px;line-height:21px}
+.mission-wait,.mission-level-rule{margin:7px 0;color:#8c7138;font-size:11px;line-height:20px}
+.mission-rewards{position:absolute;left:32px;top:361px;width:410px;height:55px;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;margin:0;padding:3px 5px;overflow:auto;font-size:11px;line-height:18px;color:#775028;scrollbar-width:thin}
+.mission-rewards strong{flex:none;width:106px;color:#ffe361;font-size:19px;line-height:27px;font-weight:900;white-space:nowrap;text-shadow:1px 1px #916025,-1px -1px #916025,1px -1px #916025,-1px 1px #916025}
+.mission-reward{position:relative;display:block;flex:none;width:44px;height:49px;border:1px solid #edd6a4;border-radius:4px;background:#fffef7;box-shadow:inset 0 1px #fff;overflow:hidden}
+.mission-reward-icon{position:absolute;left:5px;top:3px;width:32px;height:32px;object-fit:contain}.mission-reward-material{background-image:url('life/episode2/craft-materials-v1.png');background-size:300% 200%}
+.mission-reward-amount{position:absolute;right:3px;bottom:1px;max-width:38px;font-size:12px;line-height:14px;color:#795b29;font-weight:700;white-space:nowrap}
+.mission-reward-fallback-name{position:absolute;left:2px;right:2px;top:2px;height:30px;overflow:auto;font-size:10px;line-height:11px;text-align:center;overflow-wrap:anywhere;scrollbar-width:thin}
+.mission-reward-label,.mission-reward-preview-label{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mission-panel .mission-primary{display:block;clear:both;margin:12px auto 0;padding:6px 25px;min-width:120px;max-width:100%;border:2px solid #986631;border-radius:9px;background:linear-gradient(#ffe695 0,#ffdc6a 48%,#eeb44a 52%,#f4c161);box-shadow:inset 0 1px #fff7c5,1px 2px 0 #b79354;font-size:16px;line-height:23px;font-weight:700;color:#7c4d20;text-shadow:0 1px #fff0a5}
+.mission-complete{font-size:15px;line-height:26px;color:#56902f;text-align:center;margin:13px 0}.mission-receipt{text-align:center;font-size:14px;line-height:23px;color:#9b762b}.mission-receipt p{margin:4px 0}
+.mission-book-detail>.mission-tutorial-page{top:0;height:354px;padding:10px 13px}
+.mission-book-detail>.mission-tutorial-page>.mission-name{position:static;width:auto;height:auto;margin:0 0 8px;overflow:visible;clip-path:none;white-space:normal}
+.mission-tutorial-step{padding:8px 12px;margin:8px 0;background:#ffe2a0;border:1px dashed #c6a36b;border-radius:7px;font-size:14px;line-height:23px}
+.mission-chapter-navigation{position:absolute;left:368px;top:581px;width:189px;height:46px;display:flex;align-items:center;justify-content:space-between;gap:0;z-index:3}
+.mission-panel .mission-previous-chapter,.mission-panel .mission-next-chapter{width:78px;height:46px;padding:0;border:0;background:transparent;font-size:0;flex:none}
+.mission-chapter-page{flex:1;min-width:33px;text-align:center;color:#dcf7ff;text-shadow:1px 1px #3675ab;font-size:14px;line-height:23px;font-weight:700;white-space:nowrap}
+.mission-footer{position:absolute;left:591px;top:562px;width:320px;min-height:44px;display:flex;gap:8px;align-items:flex-start;padding-top:7px}
+.mission-notice{margin:0;flex:1;max-height:52px;overflow:auto;line-height:17px;font-size:11px;overflow-wrap:anywhere;color:#fff1b8;text-shadow:1px 1px #795831}.mission-notice[role=alert]{color:#ffe2ce}
+.mission-loading{position:absolute;left:341px;top:225px;width:489px;margin:0;padding:30px 20px;text-align:center;font-size:18px;line-height:28px;color:#96703c}
+
+/* Saved episode2 0014 frame led NPC scroll reconstruction. Only this mode uses
+   the local vector shell; name/text/reply stay real DOM values. Bottom curl,
+   close/book positions, notice box and backdrop opacity are local compatibility. */
+#missionLayer.mission-npc-mode{overflow:hidden;background:rgba(30,34,34,.38)}
+#missionLayer.mission-npc-mode .mission-talk-panel{left:16px;top:454px;width:1008px;height:180px;margin:0;padding:0;background:url('UI/missions/npc-dialogue-scroll-v1.svg') 0 0/1008px 180px no-repeat;overflow:visible;outline:none}
+#missionLayer.mission-npc-mode .mission-talk-name{position:absolute;left:203px;top:3px;width:165px;height:30px;margin:0;padding:0 24px;border:0;background:transparent;color:#2370c2;font-size:19px;line-height:30px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3}
+#missionLayer.mission-npc-mode .mission-talk-portrait{position:absolute;left:-16px;top:-31px;width:230px;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;object-fit:initial;pointer-events:none;z-index:2}
+#missionLayer.mission-npc-mode .mission-talk-text{position:absolute;left:234px;top:49px;width:668px;height:75px;margin:0;padding:0;border:0;background:transparent;color:#7c794d;font-size:16px;line-height:21px;font-weight:400;white-space:pre-line;overflow-wrap:anywhere;overflow:auto;scrollbar-width:thin;scrollbar-color:#bca77d #efeeb0;text-shadow:none;z-index:3}
+#missionLayer.mission-npc-mode .mission-talk-reply{display:block;position:absolute;left:671px;top:146px;width:272px;height:22px;min-width:0;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left;color:#9e745c;font-size:16px;line-height:22px;font-weight:400;text-decoration:underline;white-space:pre-line;overflow-wrap:anywhere;overflow:auto;scrollbar-width:thin;scrollbar-color:#b88e63 #e5ccad;text-shadow:none;z-index:3}
+#missionLayer.mission-npc-mode .mission-talk-reply:not(:disabled):hover{color:#7b4d35;filter:none}
+#missionLayer.mission-npc-mode .mission-talk-close{right:11px;top:13px;width:28px;height:27px;margin:0;padding:0;border:0;background:url('UI/public/close.svg') center/contain no-repeat;font-size:0;z-index:5}
+#missionLayer.mission-npc-mode .mission-talk-close:not(:disabled):hover{background-image:url('UI/public/close_hover.svg')}
+#missionLayer.mission-npc-mode .mission-talk-book{position:absolute;right:53px;top:13px;width:56px;height:27px;margin:0;padding:1px 4px;border:1px solid #956741;border-radius:4px;background:#f7e2bd;box-shadow:inset 0 1px #fff4d9;color:#6d3b23;font-size:12px;line-height:23px;white-space:nowrap;z-index:5}
+#missionLayer.mission-npc-mode .mission-talk-notice{position:absolute;left:218px;top:-82px;width:710px;max-height:66px;margin:0;padding:6px 12px;border:2px solid #9b6a45;border-radius:6px;background:rgba(255,250,218,.96);color:#6d3b23;font-size:14px;line-height:20px;white-space:pre-line;overflow-wrap:anywhere;overflow:auto;scrollbar-width:thin;text-shadow:none;z-index:6}
+#missionLayer.mission-npc-mode .mission-talk-notice:empty{display:none}
+#missionLayer.mission-npc-mode .mission-talk-notice[role=alert]{border-color:#a15238;color:#852f20}
+#missionLayer.mission-npc-mode .mission-talk-reply:focus-visible{outline-offset:2px}

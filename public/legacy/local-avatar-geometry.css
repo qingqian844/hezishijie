@@ -1,0 +1,90 @@
+/* Source color_mc/out_mc paths include the authored lid, face and shading.
+   They are not a stroked polygon with a fitted flap transform. */
+/* Native jump frames extend outside the 53px layout box. Use the renderer's
+   attribute instead of :has(), so older mobile WebViews also keep them visible. */
+.sprite[data-native-geometry="true"] .box{overflow:visible;}
+.sprite .native-avatar .native-avatar-skin{stroke:none;}
+.sprite .native-avatar-foot-bank{display:none;}
+.native-avatar-idle{display:block;}
+.native-avatar-walk-frame{display:none;}
+.native-avatar[data-motion="walk"]>.native-avatar-idle{display:none;}
+.native-avatar[data-motion="walk"][data-frame="0"]>.native-avatar-walk-frame[data-index="0"],
+.native-avatar[data-motion="walk"][data-frame="1"]>.native-avatar-walk-frame[data-index="1"],
+.native-avatar[data-motion="walk"][data-frame="2"]>.native-avatar-walk-frame[data-index="2"],
+.native-avatar[data-motion="walk"][data-frame="3"]>.native-avatar-walk-frame[data-index="3"],
+.native-avatar[data-motion="walk"][data-frame="4"]>.native-avatar-walk-frame[data-index="4"],
+.native-avatar[data-motion="walk"][data-frame="5"]>.native-avatar-walk-frame[data-index="5"],
+.native-avatar[data-motion="walk"][data-frame="6"]>.native-avatar-walk-frame[data-index="6"],
+.native-avatar[data-motion="walk"][data-frame="7"]>.native-avatar-walk-frame[data-index="7"],
+.native-avatar[data-motion="walk"][data-frame="8"]>.native-avatar-walk-frame[data-index="8"],
+.native-avatar[data-motion="walk"][data-frame="9"]>.native-avatar-walk-frame[data-index="9"],
+.native-avatar[data-motion="walk"][data-frame="10"]>.native-avatar-walk-frame[data-index="10"],
+.native-avatar[data-motion="walk"][data-frame="11"]>.native-avatar-walk-frame[data-index="11"],
+.native-avatar[data-motion="walk"][data-frame="12"]>.native-avatar-walk-frame[data-index="12"],
+.native-avatar[data-motion="walk"][data-frame="13"]>.native-avatar-walk-frame[data-index="13"],
+.native-avatar[data-motion="walk"][data-frame="14"]>.native-avatar-walk-frame[data-index="14"],
+.native-avatar[data-motion="walk"][data-frame="15"]>.native-avatar-walk-frame[data-index="15"],
+.native-avatar[data-motion="walk"][data-frame="16"]>.native-avatar-walk-frame[data-index="16"]{display:block;}
+.sprite[data-native-geometry="true"] .box{animation:none!important;transform:none;}
+.sprite[data-native-geometry="true"] .moveTop{animation:none!important;}
+/* A remote clone can briefly retain the previous walk classes. Vehicles keep
+   their own image/GIF and any registered hover, never the footstep bob. */
+.sprite[data-locomotion="ride"] .wearBox{animation:none!important;}
+/* Registered headwear shares the body's SVG/clock. Other costumes and
+   original transport animations retain their own placement rules. */
+.sprite[data-native-geometry="true"] .wearBox[data-native-hat="true"]{animation:none!important;}
+.sprite .wearBox[data-seat-mounted="true"]{visibility:hidden!important;}
+.native-avatar-wear-layer{pointer-events:none;}
+.sprite[data-native-foot="true"] .foot{animation:none!important;background-image:none!important;}
+.sprite[data-native-foot="true"] .foot::before{display:none!important;}
+.native-avatar-foot-layer{position:absolute;left:50%;top:-44px;margin-left:-26.5px;width:53px;height:53px;overflow:visible;pointer-events:none;}
+.sprite[data-native-foot="false"] .native-avatar-foot-layer{display:none;}
+/* Actions replace the ordinary body with controlled original vectors inside
+   the same SVG. Only the original foot morph GIF remains independent. */
+.sprite.dancing[data-native-geometry="true"] .box > .native-avatar,
+.sprite.dancing[data-native-foot="true"] .native-avatar-foot-layer,
+.sprite.greeting[data-native-geometry="true"] .box > .native-avatar,
+.sprite.greeting[data-native-foot="true"] .native-avatar-foot-layer{visibility:hidden;}
+/* The native sit timelines contain their own movement. Keep their registered
+   body and foot layers separate without translating the HTML stage again. */
+.native-sit-body-animation{position:absolute;left:0;top:0;width:53px;height:53px;overflow:visible;pointer-events:none;}
+.native-sit-foot-animation{position:absolute;left:50%;top:-44px;margin-left:-26.5px;width:53px;height:53px;overflow:visible;pointer-events:none;}
+.sprite .native-sit-body-animation .native-avatar-skin{stroke:none;}
+.sprite.sitting .moveTop{animation:none!important;}
+.sprite.sitting .box .native-avatar,
+.sprite.sitting .native-avatar-foot-layer{visibility:hidden;}
+.sprite.sitting .foot{animation:none!important;background-image:none!important;}
+.sprite.sitting .foot::before{display:none!important;}
+/* Original NW teacup pair: preserve the source 500ms margin curves. Only this
+   owned outfit overrides native geometry's standing/walking animation reset. */
+.sprite[data-native-transport="teacup-nw"] .moveTop,
+.sprite[data-native-transport="teacup-nw"] .moveBottom{animation:none!important;}
+.sprite[data-native-transport="teacup-nw"]:not(:is(#move,#bpAvatar,.remote-avatar)) .moveTop{margin-top:0!important;padding-bottom:0!important;}
+.sprite[data-native-transport="teacup-nw"]:not(:is(#move,#bpAvatar,.remote-avatar)) .moveBottom{margin-top:0!important;}
+.sprite:is(#move,#bpAvatar,.remote-avatar)[data-native-transport="teacup-nw"]:not(.dancing):not(.greeting):not(.sitting) .moveTop.diveFloat{animation:divef .5s infinite!important;}
+.sprite:is(#move,#bpAvatar,.remote-avatar)[data-native-transport="teacup-nw"]:not(.dancing):not(.greeting):not(.sitting) .moveBottom.dfFix{animation:dfFix .5s infinite!important;}
+/* Local compatibility with the registered native actions, not a recovered
+   Flash action rule: stop both halves and their flow padding together. */
+.sprite[data-native-transport="teacup-nw"]:is(.dancing,.greeting,.sitting) .moveTop{animation:none!important;margin-top:0!important;padding-bottom:0!important;}
+.sprite[data-native-transport="teacup-nw"]:is(.dancing,.greeting,.sitting) .moveBottom{animation:none!important;margin-top:0!important;}
+
+/* A mounted vehicle is the visible avatar. Keep native layout anchors and the
+   vehicle layer, but suppress the box and independent action body renderers. */
+.sprite[data-rider-hidden="true"] .box,
+.sprite[data-rider-hidden="true"] .foot,
+.sprite[data-rider-hidden="true"] .native-dance-animation,
+.sprite[data-rider-hidden="true"] .native-greet-animation,
+.sprite[data-rider-hidden="true"] .native-sit-body-animation,
+.sprite[data-rider-hidden="true"] .native-sit-foot-animation{visibility:hidden!important;}
+
+/* Body vectors and registered wear now live together in .box. The hidden
+   ordinary body does not hide the action SVG or its mounted hat. */
+.native-action-body-animation{position:absolute;left:0;top:0;width:53px;height:53px;overflow:visible;pointer-events:none;}
+.native-action-body-animation .native-avatar-skin{stroke:none;}
+.sprite[data-native-body-visible="true"].dancing > .moveTop > .box,
+.sprite[data-native-body-visible="true"].greeting > .moveTop > .box{visibility:visible!important;}
+.sprite[data-rider-hidden="true"] .native-action-body-animation{visibility:hidden!important;}
+.sprite[data-native-foot-visible="false"] .native-dance-animation,
+.sprite[data-native-foot-visible="false"] .native-greet-animation,
+.sprite[data-native-foot-visible="false"] .native-sit-foot-animation{visibility:hidden!important;}
+.native-avatar-wear-layer,.native-head-defs{pointer-events:none;}

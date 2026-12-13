@@ -1,0 +1,208 @@
+{
+  "scene-restore-provenance.json": [
+    {
+      "asset": "box-world/public/map/restored/farm-v2.png",
+      "size": [
+        1591,
+        989
+      ],
+      "reference": "Downloads/盒子世界/盒子世界的资源/家园农场.png",
+      "generated_original": "generated-images/exec-a8cee732-4923-4001-81cb-ede7b7dcd467.png",
+      "method": "Built-in image_gen edit",
+      "sha256": "0834fd0286f10c3d4e65d13d96b6ad776b20abe082280e39298d25ca7fdcf37e",
+      "note": "Restore lower-left scarecrow, rear-left 12 brown plots and large front green grid. HUD, crop drops, tool icons, avatar and 4399 overlay removed. Fixed well, flowers, fences, river retained. Two ImageGen iterations; precise soil-cell count correction in second. No mapping changed.",
+      "mapping_changed": false
+    },
+    {
+      "asset": "box-world/public/map/restored/spiritRoom-v2.png",
+      "size": [
+        1580,
+        996
+      ],
+      "reference": "Downloads/盒子世界/截图/360截图20150207123445856.jpg",
+      "generated_original": "generated-images/exec-472d0129-e6bc-4975-988d-d536ed72141e.png",
+      "method": "Built-in image_gen edit",
+      "sha256": "489fbfed9c7d5e91f01298419e24983831187341badc05437e5df0c0b8a43aa0",
+      "note": "Clean original green room, arched door, straw crate and three rows of orange+blue+blue plinths. Restore two wall posters instead of invented third. HUD/players/creatures/labels/watermark removed. Current source served as composition frame, user screenshot as original geometry authority. No mapping changed.",
+      "mapping_changed": false
+    }
+  ],
+  "tower-provenance.json": {
+    "reference": "Downloads/盒子世界/截图/360截图20150207132335497.jpg",
+    "asset": "box-world/public/map/restored/tower1F-v2.png",
+    "size": [
+      1581,
+      995
+    ],
+    "generated_original": "generated-images/exec-c6d74e0b-df00-42b2-9497-e2ec2ead3358.png",
+    "method": "Built-in ImageGen edit",
+    "sha256": "3e7ba37c39a8484208bb5f6eae06cbe99677c4418b6bb3ebd62df14ffbdf49a4",
+    "invariants": "Blue stone wall, left tree and chain, central open floor hole with blue teleport ring/light beam, right upper stairs and gallery, candles, window shutters, stump exit arrow, original wood-plank geometry.",
+    "removed": "All HUD, players, labels, four tree monsters, armor and trainer NPCs, floating medallion, colored foot rings and stamina callout.",
+    "review": "Generated image viewed next to original reference. Major scene positions preserved, no leftover dynamic sprites/HUD/text/watermark. Reconstructed texture differs from exact pixels. No runtime mapping edited."
+  },
+  "garage-scene-provenance.json": {
+    "reference": "Downloads/盒子世界/截图/360截图20150207140305653.jpg",
+    "reference_size": [
+      918,
+      547
+    ],
+    "asset": "box-world/public/map/restored/garage-v3.png",
+    "size": [
+      1581,
+      995
+    ],
+    "generated_original": "generated-images/exec-3dd62b16-0971-4d94-ac90-2afdd4076670.png",
+    "method": "Built-in ImageGen edit, two passes",
+    "sha256": "4eee8b874814dc4a88ac55bd17849b6029c83beeb0694ff890e3aedfde9077c3",
+    "invariants": "Suspended central gray-brown oval floor, raised cream upper-right oval platform, segmented outside road and red lamps, cyan stone channel and pale stepping stones, pink gate, sky/forest, service pad and charging machine, left red exit marker. Scene layout is from user original screenshot, not invented room.",
+    "removed": "All HUD, player/foot ring/nickname, robot NPC, yellow character beside service machine, side car shortcut icons, floating machine caption, lower-right parked cars (targeted second pass).",
+    "normalized_canvas": [
+      1024,
+      645
+    ],
+    "anchors": {
+      "exit_marker_center": [
+        41.45,
+        431.73
+      ],
+      "exit_hotspot_suggested_rect": [
+        8,
+        402,
+        87,
+        85
+      ],
+      "exit_arrival_suggested": [
+        77,
+        484
+      ],
+      "service_machine_center": [
+        288.22,
+        515.35
+      ],
+      "service_machine_base": [
+        288.87,
+        554.89
+      ],
+      "service_machine_suggested_rect": [
+        236,
+        469,
+        111,
+        92
+      ],
+      "vehicle_card_arrival_suggested": [
+        338,
+        543
+      ],
+      "gate_center": [
+        437.84,
+        116.04
+      ],
+      "upper_round_floor_center": [
+        707.28,
+        130.3
+      ]
+    },
+    "image_top_margin_note": "Coordinates above are image-normalized y on 1024x645. Existing #mapPic default margin-top:-15px means visible stage y is image y minus 15; subtract 15 for absolute stage overlays. Do not apply this subtraction to scene.css document-flow formula without accounting for its flow.",
+    "review": "Both generated passes viewed; second removes residual parked cars. Major platform geometry preserved, all scene areas empty of live sprites. AI outlines/textures reconstructed; not original pixels. No mapping/runtime code edited."
+  },
+  "garage-provenance.json": {
+    "method": "Built-in image_gen edit, not original source artwork",
+    "source": "Downloads/盒子世界/盒子世界的资源/选车（初始）.png",
+    "source_size": [
+      960,
+      642
+    ],
+    "generated_original": "generated-images/exec-babd032e-fa4a-4e17-bf79-dda1c0878a81.png",
+    "asset": "box-world/public/legacy/UI/garage/garage-restored-v2.png",
+    "asset_size": [
+      1534,
+      1025
+    ],
+    "source_sha256": "fa20a7f731976f8587f703dc89db5d348ba368a5ef3d26c6496c877f1a1b30a6",
+    "asset_sha256": "b4672fcf9631d96ed03c24e8dd1cbcac059fe4062b153112f256537f3662a696",
+    "source_geometry": "960x642 full paper-book UI. Fixed left portrait card, right title strip, vehicle card, arrow controls, resource doodles, charge staircase retained. Empty slots require HTML live content.",
+    "removed": "Player, vehicle, user id, static zero counts, title and button labels, red tutorial annotations and mouse pointers.",
+    "invariants": "Nostalgic cardboard paper book style and framing. No 3D room, new scenery, extra controls or watermark.",
+    "review": "Visually checked generated image. Clear outlines, empty cards, no tutorial layer or visible text/watermark. Minor paper doodle/medal contours are reconstructed, not exact original pixels.",
+    "mapping_changed": false,
+    "generated_geometry": {
+      "portrait_card": [
+        142,
+        300,
+        665,
+        766
+      ],
+      "vehicle_card": [
+        907,
+        196,
+        1276,
+        513
+      ],
+      "vehicle_title_strip": [
+        908,
+        122,
+        1273,
+        182
+      ],
+      "previous_arrow_center": [
+        833,
+        355
+      ],
+      "next_arrow_center": [
+        1334,
+        355
+      ],
+      "ride_button_housing": [
+        953,
+        530,
+        1249,
+        603
+      ],
+      "charge_button": [
+        927,
+        799,
+        1302,
+        902
+      ],
+      "close_center": [
+        665,
+        128
+      ]
+    }
+  },
+  "restored-files-final.json": [
+    {
+      "file": "map/restored/farm-v2.png",
+      "size": [
+        1591,
+        989
+      ],
+      "sha256": "0834fd0286f10c3d4e65d13d96b6ad776b20abe082280e39298d25ca7fdcf37e"
+    },
+    {
+      "file": "map/restored/spiritRoom-v2.png",
+      "size": [
+        1580,
+        996
+      ],
+      "sha256": "489fbfed9c7d5e91f01298419e24983831187341badc05437e5df0c0b8a43aa0"
+    },
+    {
+      "file": "map/restored/tower1F-v2.png",
+      "size": [
+        1581,
+        995
+      ],
+      "sha256": "3e7ba37c39a8484208bb5f6eae06cbe99677c4418b6bb3ebd62df14ffbdf49a4"
+    },
+    {
+      "file": "map/restored/garage-v3.png",
+      "size": [
+        1581,
+        995
+      ],
+      "sha256": "4eee8b874814dc4a88ac55bd17849b6029c83beeb0694ff890e3aedfde9077c3"
+    }
+  ]
+}

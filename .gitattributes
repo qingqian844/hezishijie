@@ -1,0 +1,12 @@
+# Preserve original bytes and line endings of the packaged game.
+* -text
+*.png binary
+*.jpg binary
+*.webp binary
+*.gif binary
+*.wasm binary
+*.mp3 binary
+*.m4a binary
+*.swf binary
+*.ttf binary
+*.otf binary

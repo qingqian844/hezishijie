@@ -1,0 +1,400 @@
+{
+  "version": 2,
+  "createdAt": "2026-10-06",
+  "tool": "builtin image_gen",
+  "classification": "AI-edited source-led reconstruction; not recovered original Flash artwork",
+  "status": "accepted-for-limited-runtime-refinement-pending-live-qa",
+  "acceptedForRuntime": true,
+  "runtimeReference": "/legacy/UI/spirit-learning/task-board-v2.png",
+  "reviewOwner": "Root accepted candidate2 after actual view_image of source, v1 and candidate2; real game screenshot acceptance pending.",
+  "scope": "Two reward wells and blank blue claim capsule only; requested preservation of all upper artwork and alpha contour.",
+  "inputs": [
+    {
+      "path": "outputs/box-world/public/legacy/UI/spirit-learning/task-board-v1.png",
+      "sha256": "087461fd6984fead90724cf7e48f60d61d0d7cf588327ad0af218ba14cedb813",
+      "size": [
+        1100,
+        980
+      ],
+      "role": "sole editable base; preserved sibling"
+    },
+    {
+      "path": "outputs/youku-reference/full/1030-l4.jpg",
+      "sha256": "a63b395cfd792414bca9091d14fe08081bf4a6d6c69b98cbd9e8832a490f187b",
+      "size": [
+        1897,
+        894
+      ],
+      "role": "historical visual geometry reference; source recorded account completed state is not current game state"
+    },
+    {
+      "path": "outputs/box-world/evidence/spirit-learning-final-live-top.png",
+      "sha256": "dbec94c0bf465746b51865da539ce688491725714dbdbea846df24b3d9df3b5d",
+      "size": [
+        1912,
+        897
+      ],
+      "role": "latest complete actual game screenshot used for measurement, not supplied as imagegen edit input; actual account remains 0/1"
+    }
+  ],
+  "measurements": {
+    "convention": "xyxy boxes with right/bottom exclusive, approximate optical boundaries. Source 360P compression implies about 1-2 source px uncertainty.",
+    "sourceWoodBody": [
+      419,
+      161,
+      1040,
+      658
+    ],
+    "liveWoodBody": [
+      689,
+      98,
+      1223,
+      526
+    ],
+    "sameWoodWidth": 550,
+    "sourceSameWidthScale": 0.8856682769726248,
+    "liveSameWidthScale": 1.0299625468164795,
+    "v1BodyAlphaThreshold": 128,
+    "v1WoodBodyOriginalCanvas": [
+      18,
+      130,
+      1082,
+      946
+    ],
+    "sourceControlsOriginalScreenshot": {
+      "leftWell": [
+        619,
+        504,
+        681,
+        568
+      ],
+      "rightWell": [
+        744,
+        504,
+        805,
+        568
+      ],
+      "blueCapsule": [
+        650,
+        574,
+        800,
+        634
+      ]
+    },
+    "mapping": "Map source wood-body x/y onto existing v1 wood-body x/y independently, retaining original 1100x980 full-canvas transparent margins. This derives desired geometry, not recovered original pixel coordinates.",
+    "targetOriginalCanvas": {
+      "leftWell": [
+        360.67,
+        693.15,
+        466.9,
+        798.23
+      ],
+      "rightWell": [
+        574.84,
+        693.15,
+        679.36,
+        798.23
+      ],
+      "blueCapsule": [
+        413.79,
+        808.08,
+        670.79,
+        906.6
+      ]
+    },
+    "targetRuntimePanel550x512": {
+      "leftWell": [
+        180.34,
+        362.14,
+        233.45,
+        417.03
+      ],
+      "rightWell": [
+        287.42,
+        362.14,
+        339.68,
+        417.03
+      ],
+      "blueCapsule": [
+        206.9,
+        422.18,
+        335.39,
+        473.65
+      ]
+    },
+    "measuredDarkWellBoundsAfterNormalizeTo1100x980": {
+      "v1": {
+        "left": [
+          322,
+          685,
+          458,
+          809
+        ],
+        "right": [
+          620,
+          685,
+          755,
+          808
+        ]
+      },
+      "attempt1": {
+        "left": [
+          351,
+          676,
+          460,
+          779
+        ],
+        "right": [
+          606,
+          675,
+          713,
+          779
+        ]
+      },
+      "attempt2": {
+        "left": [
+          367,
+          680,
+          484,
+          792
+        ],
+        "right": [
+          604,
+          680,
+          724,
+          792
+        ]
+      }
+    },
+    "measuredBlueCoreBoundsAfterNormalizeTo1100x980": {
+      "definition": "Thresholded blue interior/highlights excludes some dark outline; do not equate directly to outer capsule target.",
+      "v1": [
+        412,
+        830,
+        688,
+        909
+      ],
+      "attempt1": [
+        399,
+        808,
+        663,
+        882
+      ],
+      "attempt2": [
+        419,
+        813,
+        675,
+        890
+      ]
+    },
+    "measuredPaperWhiteBoundsAfterNormalizeTo1100x980": {
+      "definition": "Color-threshold optical estimate. Attempt 1 hue drift makes its threshold bbox unreliable; use actual comparison image.",
+      "v1": [
+        381,
+        391,
+        729,
+        648
+      ],
+      "attempt2": [
+        377,
+        386,
+        722,
+        640
+      ]
+    },
+    "candidate2Residual": {
+      "leftWellCenterRuntime": [
+        212.75,
+        384.52
+      ],
+      "rightWellCenterRuntime": [
+        332,
+        384.52
+      ],
+      "targetCentersRuntime": [
+        206.89,
+        313.55
+      ],
+      "measuredCenterSpacingRuntime": 119.25,
+      "targetCenterSpacingRuntime": 106.66,
+      "v1CenterSpacingRuntime": 148.75,
+      "candidateWellWidthsRuntime": [
+        58.5,
+        60
+      ],
+      "targetWellWidthsRuntime": [
+        53.12,
+        52.26
+      ],
+      "paperWhiteTopLeftRuntimeShift": [
+        -2,
+        -2.61
+      ],
+      "paperWhiteDimensionsPercentChange": [
+        -0.86,
+        -1.17
+      ],
+      "note": "Candidate visibly improves bottom control sizes/spacing and reduces blue width, but does not exactly reach measured source geometry. Global reconstruction slightly changes card/contour/texture; parent assesses whether acceptable in actual visual comparison."
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "rawPath": "art-source/spirit-learning/task-board-v2-attempt-1-raw.png",
+      "rawSha256": "0c50e4ee35b3669ba7fadf6c896f6bdb5b3aa02e0a8ead2ea4f4ecce8c0f6492",
+      "rawDimensions": [
+        1328,
+        1184
+      ],
+      "alphaOutsideOriginalZeroMean": 4.4459,
+      "alphaOutsideOriginalZeroGt16Fraction": 0.023579,
+      "alphaOutsideOriginalZeroGt128Fraction": 0.019301,
+      "alphaGt128Bounds": [
+        14,
+        3,
+        1069,
+        930
+      ],
+      "inputPaths": [
+        "outputs/box-world/public/legacy/UI/spirit-learning/task-board-v1.png",
+        "outputs/youku-reference/full/1030-l4.jpg"
+      ],
+      "transparentBackground": true,
+      "prompt": "Use case: precise-object-edit.\nAsset type: transparent empty historical Box World spirit-learning dialog background, sibling v2, not a new UI design.\nInput images: Image 1 is the ONLY edit target, a clean 1100x980 RGBA empty board. Image 2 is the original low-resolution recording reference; use only its bottom reward-well and confirmation-button relative geometry, never copy its text/icons/account/scene/browser.\nPrimary request: Change ONLY the two dark brown reward wells and the blank blue capsule at the bottom of Image 1 to match the measured original proportions. Preserve the entire rest of Image 1 exactly: transparent outside contour and original alpha, canvas/framing, hanging red cord, three gray nail heads, tan wooden shell and inset border, red close button, blank orange ribbon, blank dark description inset, centered paper card and green pushpin. No title/text/numbers/icons anywhere.\nComposition coordinates are in the original Image 1 1100x980 canvas, not screen CSS:\n- Replace both old large reward wells completely, restoring the matching clean wood where their old outlines were. No duplicated old edges or ghost outlines.\n- Left well outer rectangle x361..467, y693..798, center approximately (414,746), about106x105. Keep the same dark brown interior, beige outlined rounded-corner style, and line character as the old well, scaled down.\n- Right well outer rectangle x575..679, y693..798, center approximately (627,746), about104x105. This moves the right well toward the left and produces a 213-pixel center spacing; the original v1 spacing was about298 pixels. Leave a clean wood gap between the two for live DOM counts.\n- Blank blue capsule outer rectangle approximately x414..671, y808..907, center (542.5,857.5), about257x99. It is about11 percent narrower than the old capsule, a little higher, with the same blue gradient, outline, shine, roundness and visual style. No text on it.\nImportant invariants: do not move, enlarge, shrink, warp, redraw or restyle the paper card, pushpin, close X, description box, ribbon, board top/bottom, cord/nails, or blank header. The board already has calibrated anchors. Keep their object positions and sizes as pixel-identical as practical. Do not change overall wooden brightness or hue, do not simplify wood details, do not add objects. Keep full original aspect ratio and genuinely transparent outside board/hanger, no checkerboard baked in. Preserve the early-2000s Flash cartoon appearance. This is a geometry-only edit of the three bottom baked controls.",
+      "evaluation": "Not selected: larger card/contour drift and added outer alpha; retained raw for provenance."
+    },
+    {
+      "attempt": 2,
+      "rawPath": "art-source/spirit-learning/task-board-v2-attempt-2-raw.png",
+      "rawSha256": "d417eb925cecc4e8631d5c3862f14b58d0e88961abcf3eeaa5dce06fe9638377",
+      "rawDimensions": [
+        1328,
+        1184
+      ],
+      "alphaOutsideOriginalZeroMean": 1.7334,
+      "alphaOutsideOriginalZeroGt16Fraction": 0.013248,
+      "alphaOutsideOriginalZeroGt128Fraction": 0.005471,
+      "alphaGt128Bounds": [
+        17,
+        4,
+        1075,
+        933
+      ],
+      "inputPaths": [
+        "outputs/box-world/public/legacy/UI/spirit-learning/task-board-v1.png"
+      ],
+      "transparentBackground": true,
+      "prompt": "Use case: precise-object-edit. Edit ONLY the attached clean transparent empty board asset, not a new illustration. Return a transparent RGBA sibling version at the same 1100:980 aspect ratio.\nHard preservation requirement: preserve all existing pixels/alpha above original-canvas y680 and the entire wooden frame contour. Keep original canvas origin and scale. Keep hanging cord, nails, close X, orange ribbon, brown description inset, paper card and green pushpin at the EXACT original positions and sizes. Keep the paper edges, highlights, wood color and texture unchanged. No atmospheric light, no vignette, no halo, no solid/gradient backdrop: outside the original board/hanger outline must be genuinely clear alpha zero, as in the input.\nMake only these three bottom geometry edits in ORIGINAL 1100x980 coordinates:\n1. Left beige-outlined dark reward well: outer box x361 to467, y693 to798, center414/746. Smaller than input. Center x is37.64% of canvas width.\n2. Right matching well: outer box x575 to679, y693 to798, center627/746. Center x is57.00% of canvas width. Move this well substantially LEFT from the input to reduce the center-to-center gap to213 original pixels (19.36% of canvas width). Both wells are about105 pixels square, not the old134-pixel wells. Both EMPTY, no items or labels.\n3. Blue blank capsule: outer box x414 to671, y808 to907, center542.5/857.5, width257 and height99. Narrow it about11%, keeping the input blue shading/outline/shine style. No text.\nRemove every old well/capsule outline completely and restore only the same flat tan wood beneath their vacated parts. No duplicate ghost frame, no new box shadows outside the board, no new decorations.\nDo not reposition any upper component to make these edits. Specifically the paper card must retain original outer bounds approximately x363..733, y388..655 and its pushpin approximately x366..429,y376..432. Its center and lower edge are frozen; never shift or shrink it. The bottom border and original transparency are frozen. The output has NO title, words, numbers, icons, subtitles, scene, browser, checkerboard, glow, watermark or color grading. Original early Flash game art, only the THREE bottom control outlines change.",
+      "evaluation": "Root accepted as limited refinement after actual visual comparison: smaller/closer wells and narrower capsule improve source proportions; minor upper card shift accepted. Residual geometry remains recorded; not pixel matched."
+    }
+  ],
+  "output": {
+    "path": "outputs/box-world/public/legacy/UI/spirit-learning/task-board-v2.png",
+    "size": [
+      1100,
+      980
+    ],
+    "mode": "RGBA",
+    "sha256": "9a8099782c7ab4428656b75c3384534ba1aebf5760c756eba01f9313355a15be",
+    "sourceAttempt": 2
+  },
+  "transform": {
+    "operation": "mechanical resize only",
+    "from": [
+      1328,
+      1184
+    ],
+    "to": [
+      1100,
+      980
+    ],
+    "resampler": "Pillow LANCZOS",
+    "crop": false,
+    "alphaCleanup": false,
+    "recolor": false,
+    "composite": false,
+    "manualPainting": false
+  },
+  "comparisonEvidence": "work/qa/learning-board-v2-attempts-compare.png",
+  "invariants": {
+    "v1Unmodified": true,
+    "pinkBottleUnmodified": true,
+    "jsServerApiClaimNonceEconomyAndCurrent0of1Unmodified": true,
+    "currentRuntimeStillUsesV1": false,
+    "addedPreloads": [
+      "/legacy/UI/spirit-learning/task-board-v2.png"
+    ],
+    "browserOrServiceStarted": false,
+    "frozenIntroAndH3TypographyPreserved": true
+  },
+  "integration": {
+    "cssPath": "outputs/box-world/public/legacy/local-spirit-learning.css",
+    "panelSize": [
+      550,
+      512
+    ],
+    "rewardContainer": {
+      "left": 183.5,
+      "top": 355.3,
+      "width": 228.5,
+      "height": 58.5
+    },
+    "coinWrapper": {
+      "left": 0,
+      "width": 110,
+      "height": 58.5
+    },
+    "bottleWrapper": {
+      "left": 118.5,
+      "width": 110,
+      "height": 58.5
+    },
+    "coinImageBox": {
+      "left": 1.7,
+      "top": 9.5,
+      "width": 54,
+      "height": 48,
+      "fit": "contain",
+      "note": "Original coin image 256x256 alpha bounds[28,3,234,205]. Place box lower to center visible coins, preserving asset and box size."
+    },
+    "bottleImageBox": {
+      "left": 17.75,
+      "top": 5.7,
+      "width": 24,
+      "height": 47,
+      "fit": "contain",
+      "note": "Frozen original 24x41 native pixels contained without stretch or recolor."
+    },
+    "counts": {
+      "left": 68,
+      "top": 18.2,
+      "lineHeight": 22,
+      "fontSize": 16,
+      "note": "Both live counts unchanged; placed to the right of their own wells."
+    },
+    "claimHitArea": {
+      "left": 207.5,
+      "top": 423.7,
+      "width": 132,
+      "height": 43.4,
+      "lineHeight": 42,
+      "fontSize": 25,
+      "note": "Transparent live button covers v2 blue exterior threshold bounds[415,811,679,894]. Existing disabled/state logic unchanged."
+    },
+    "heading": {
+      "top": 334.6,
+      "fontSize": 22,
+      "lineHeight": 21,
+      "textShadow": ".2px 0 currentColor,-.2px 0 currentColor",
+      "note": "Root approved moving top -4px with candidate paper bottom; prior typography/content preserved."
+    },
+    "intro": {
+      "top": 144.7,
+      "fontSize": 16,
+      "lineHeight": 22,
+      "note": "Prior frozen intro preserved."
+    },
+    "addedPreload": "/legacy/UI/spirit-learning/task-board-v2.png",
+    "liveValidation": "Pending root real game screenshot; child did not use browser or start service."
+  }
+}

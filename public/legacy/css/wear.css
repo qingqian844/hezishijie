@@ -1,0 +1,415 @@
+.spaceFloat{animation:spf 2s infinite; transition: animation 2s;}
+.spfFix{animation: spfFix 2s infinite;}
+.beeFloat{animation:bf .5s infinite; transition: animation .5s;}
+.bfFix{animation: bfFix .5s infinite;}
+.swimFloat{position:absolute; animation:swimf .8s infinite ; transition: animation 2s;}
+.diveFloat{animation:divef .5s infinite;transition: animation .5s;}
+/* 戴盒帽走路的兜底曲线（没有 data-dir 时用）；8 方向各自的曲线在文件末尾由脚本生成 */
+.sprite.moving.spring .moveTop{animation:bzj 1s;}
+.sprite.moving.spring .box{animation:boxSquash 1s;transform-box:fill-box;transform-origin:50% 100%;}
+.sprite.moving.spring .foot{animation:springStep 1s;transform-origin:50% 100%;}
+.dfFix{animation:dfFix .5s infinite; transition: animation .5s;}
+/* .helicopterFloat{animation:hcf 1s infinite;transition: animation 1s;}
+.hcfFix{animation:hcfFix 1s infinite;} */
+@keyframes spf { 0%{margin-top:-12px;} 50%{margin-top:-5px;} 100%{margin-top:-12px;}}
+@keyframes swimf { 0%{margin-top:-12px;margin-left:1px;} 50%{margin-top:-9px;margin-left:0;} 100%{margin-top:-12px;margin-left:1px;}}
+@keyframes divef { 0%{margin-top:-12px;} 50%{margin-top:-9px;} 100%{margin-top:-12px;}}
+@keyframes bf { 0%{margin-top:5px;} 50%{margin-top:4px;} 100%{margin-top:5px;}}
+/* @keyframes hcf { 0%{margin-top:-20px;} 50%{margin-top:0px;} 100%{margin-top:-20px;}} */
+@keyframes bzj{0%{margin-top:0;} 12%{margin-top:-19px;} 25%{margin-top:-19px;} 37%{margin-top:-16px;} 50%{margin-top:-8px;} 62%{margin-top:-2px;} 75%{margin-top:-1px;} 88%{margin-top:2px;} 100%{margin-top:0;}}
+@keyframes boxSquash{0%{transform:scale(1,1);} 12%{transform:scale(.86,1.10);} 25%{transform:scale(.86,1.10);} 37%{transform:scale(.97,1.07);} 50%{transform:scale(1.02,1.05);} 62%{transform:scale(1.10,1.07);} 75%{transform:scale(1.10,1.05);} 88%{transform:scale(1.19,.95);} 100%{transform:scale(1,1);}}
+@keyframes springStep{0%{transform:scaleY(1);} 25%{transform:scaleY(1);} 44%{transform:scaleY(.85);} 62%{transform:scaleY(.55);} 81%{transform:scaleY(.55);} 100%{transform:scaleY(1);}}
+@keyframes dfFix { 0%{margin-top:3px;} 50%{margin-top:0px;} 100%{margin-top:3px;}}
+@keyframes spfFix { 0%{margin-top:24px;} 50%{margin-top:17px;} 100%{margin-top:24px;}}
+@keyframes bfFix { 0%{margin-top:-10px;} 50%{margin-top:-9px;} 100%{margin-top:-10px;}}
+/* @keyframes hcfFix { 0%{margin-top:40px;} 50%{margin-top:20px;} 100%{margin-top:40px;}} */
+
+/* ===== 8方向走路弹簧（自动生成，勿手改；源：delete/av_walk_build.py + av_walk_css.py）=====
+   orient 索引 = core.js orientList 下标（0↗ 1→ 2↘ 3↓ 4↙ 5← 6↖ 7↑），由 direction() 写到 #move[data-dir]
+   弹簧贴图用 avatar.swf 走路那一组（0=604 1=616 2=628 3=592 4=556 5=568 6=580 7=544），每组 17 帧拼成横雪碧图
+   雪碧图按地面阴影对齐 => 脚钉在地上；盒身/帽子 bobN 逐帧 1:1 追线圈顶端，并按方向额外下沉一点，永远咬住线圈 3px，不会断节
+   .walkani：走路期间一直挂着（换步不摘，动画不重播）；停下时等 animationiteration 播完整轮才摘
+   曲线幅度参照 wear/avatar/d3.gif：整组一起跳约 10px，最高点红盘收到盒子底下
+   本块由 av_install.py 写入 css/wear.css 末尾，改曲线请改本脚本后重跑
+*/
+/* ↗  源 DefineSprite_604，17 帧，画布 31x39，阴影锚 (14,37)，盒身下沉 4.0px */
+.sprite[data-dir="0"].spring.walkani .foot{background-image:none;animation:none;}
+.sprite[data-dir="0"].spring.walkani .moveTop{animation:none;}
+.sprite[data-dir="0"].spring.walkani .foot::before{content:'';position:absolute;left:50%;margin-left:-14.0px;top:-17.0px;width:31px;height:39px;background:url('../assets/avatar/foot-walk/w0.png') no-repeat;background-size:527px 39px;}
+.sprite[data-dir="0"].spring.walkani .foot::before{animation:fst0 0.68s steps(1,end) infinite;}
+.sprite[data-dir="0"].spring.walkani .box,.sprite[data-dir="0"].spring.walkani .wearBox{animation:bob0 0.68s steps(1,end) infinite;}
+/* →  源 DefineSprite_616，17 帧，画布 35x36，阴影锚 (21,34)，盒身下沉 6.0px */
+.sprite[data-dir="1"].spring.walkani .foot{background-image:none;animation:none;}
+.sprite[data-dir="1"].spring.walkani .moveTop{animation:none;}
+.sprite[data-dir="1"].spring.walkani .foot::before{content:'';position:absolute;left:50%;margin-left:-21.0px;top:-14.0px;width:35px;height:36px;background:url('../assets/avatar/foot-walk/w1.png') no-repeat;background-size:595px 36px;}
+.sprite[data-dir="1"].spring.walkani .foot::before{animation:fst1 0.68s steps(1,end) infinite;}
+.sprite[data-dir="1"].spring.walkani .box,.sprite[data-dir="1"].spring.walkani .wearBox{animation:bob1 0.68s steps(1,end) infinite;}
+/* ↘  源 DefineSprite_628，17 帧，画布 29x39，阴影锚 (16,37)，盒身下沉 5.0px */
+.sprite[data-dir="2"].spring.walkani .foot{background-image:none;animation:none;}
+.sprite[data-dir="2"].spring.walkani .moveTop{animation:none;}
+.sprite[data-dir="2"].spring.walkani .foot::before{content:'';position:absolute;left:50%;margin-left:-16.0px;top:-17.0px;width:29px;height:39px;background:url('../assets/avatar/foot-walk/w2.png') no-repeat;background-size:493px 39px;}
+.sprite[data-dir="2"].spring.walkani .foot::before{animation:fst2 0.68s steps(1,end) infinite;}
+.sprite[data-dir="2"].spring.walkani .box,.sprite[data-dir="2"].spring.walkani .wearBox{animation:bob2 0.68s steps(1,end) infinite;}
+/* ↓  源 DefineSprite_592，17 帧，画布 25x34，阴影锚 (12,32)，盒身下沉 4.0px */
+.sprite[data-dir="3"].spring.walkani .foot{background-image:none;animation:none;}
+.sprite[data-dir="3"].spring.walkani .moveTop{animation:none;}
+.sprite[data-dir="3"].spring.walkani .foot::before{content:'';position:absolute;left:50%;margin-left:-12.0px;top:-12.0px;width:25px;height:34px;background:url('../assets/avatar/foot-walk/w3.png') no-repeat;background-size:425px 34px;}
+.sprite[data-dir="3"].spring.walkani .foot::before{animation:fst3 0.68s steps(1,end) infinite;}
+.sprite[data-dir="3"].spring.walkani .box,.sprite[data-dir="3"].spring.walkani .wearBox{animation:bob3 0.68s steps(1,end) infinite;}
+/* ↙  源 DefineSprite_556，17 帧，画布 28x40，阴影锚 (13,38)，盒身下沉 3.0px */
+.sprite[data-dir="4"].spring.walkani .foot{background-image:none;animation:none;}
+.sprite[data-dir="4"].spring.walkani .moveTop{animation:none;}
+.sprite[data-dir="4"].spring.walkani .foot::before{content:'';position:absolute;left:50%;margin-left:-13.0px;top:-18.0px;width:28px;height:40px;background:url('../assets/avatar/foot-walk/w4.png') no-repeat;background-size:476px 40px;}
+.sprite[data-dir="4"].spring.walkani .foot::before{animation:fst4 0.68s steps(1,end) infinite;}
+.sprite[data-dir="4"].spring.walkani .box,.sprite[data-dir="4"].spring.walkani .wearBox{animation:bob4 0.68s steps(1,end) infinite;}
+/* ←  源 DefineSprite_568，17 帧，画布 34x35，阴影锚 (13,33)，盒身下沉 6.0px */
+.sprite[data-dir="5"].spring.walkani .foot{background-image:none;animation:none;}
+.sprite[data-dir="5"].spring.walkani .moveTop{animation:none;}
+.sprite[data-dir="5"].spring.walkani .foot::before{content:'';position:absolute;left:50%;margin-left:-13.0px;top:-13.0px;width:34px;height:35px;background:url('../assets/avatar/foot-walk/w5.png') no-repeat;background-size:578px 35px;}
+.sprite[data-dir="5"].spring.walkani .foot::before{animation:fst5 0.68s steps(1,end) infinite;}
+.sprite[data-dir="5"].spring.walkani .box,.sprite[data-dir="5"].spring.walkani .wearBox{animation:bob5 0.68s steps(1,end) infinite;}
+/* ↖  源 DefineSprite_580，17 帧，画布 31x40，阴影锚 (16,38)，盒身下沉 4.0px */
+.sprite[data-dir="6"].spring.walkani .foot{background-image:none;animation:none;}
+.sprite[data-dir="6"].spring.walkani .moveTop{animation:none;}
+.sprite[data-dir="6"].spring.walkani .foot::before{content:'';position:absolute;left:50%;margin-left:-16.0px;top:-18.0px;width:31px;height:40px;background:url('../assets/avatar/foot-walk/w6.png') no-repeat;background-size:527px 40px;}
+.sprite[data-dir="6"].spring.walkani .foot::before{animation:fst6 0.68s steps(1,end) infinite;}
+.sprite[data-dir="6"].spring.walkani .box,.sprite[data-dir="6"].spring.walkani .wearBox{animation:bob6 0.68s steps(1,end) infinite;}
+/* ↑  源 DefineSprite_544，17 帧，画布 23x45，阴影锚 (11,43)，盒身下沉 1.0px */
+.sprite[data-dir="7"].spring.walkani .foot{background-image:none;animation:none;}
+.sprite[data-dir="7"].spring.walkani .moveTop{animation:none;}
+.sprite[data-dir="7"].spring.walkani .foot::before{content:'';position:absolute;left:50%;margin-left:-11.0px;top:-23.0px;width:23px;height:45px;background:url('../assets/avatar/foot-walk/w7.png') no-repeat;background-size:391px 45px;}
+.sprite[data-dir="7"].spring.walkani .foot::before{animation:fst7 0.68s steps(1,end) infinite;}
+.sprite[data-dir="7"].spring.walkani .box,.sprite[data-dir="7"].spring.walkani .wearBox{animation:bob7 0.68s steps(1,end) infinite;}
+
+/* ↗ 线圈帧序（0=13号待机帧）*/@keyframes fst0{
+  0.00%{background-position:-403px 0}
+  5.88%{background-position:-434px 0}
+  11.76%{background-position:-465px 0}
+  17.65%{background-position:-496px 0}
+  23.53%{background-position:-0px 0}
+  29.41%{background-position:-31px 0}
+  35.29%{background-position:-62px 0}
+  41.18%{background-position:-93px 0}
+  47.06%{background-position:-124px 0}
+  52.94%{background-position:-155px 0}
+  58.82%{background-position:-186px 0}
+  64.71%{background-position:-217px 0}
+  70.59%{background-position:-248px 0}
+  76.47%{background-position:-279px 0}
+  82.35%{background-position:-310px 0}
+  88.24%{background-position:-341px 0}
+  94.12%{background-position:-372px 0}
+  100%{background-position:-403px 0}
+}
+/* ↗ 盒身起伏 22px、横摆 +-6.9px（线圈顶实测 1..23）*/@keyframes bob0{
+  0.00%{transform:translate(0.0px,4.0px)}
+  5.88%{transform:translate(-0.6px,4.0px)}
+  11.76%{transform:translate(-0.6px,4.0px)}
+  17.65%{transform:translate(-0.6px,4.0px)}
+  23.53%{transform:translate(0.6px,0.0px)}
+  29.41%{transform:translate(-0.6px,-7.0px)}
+  35.29%{transform:translate(-0.6px,-6.0px)}
+  41.18%{transform:translate(-0.3px,-16.0px)}
+  47.06%{transform:translate(1.5px,-17.0px)}
+  52.94%{transform:translate(1.5px,-17.0px)}
+  58.82%{transform:translate(3.1px,-18.0px)}
+  64.71%{transform:translate(3.1px,-18.0px)}
+  70.59%{transform:translate(6.3px,-17.0px)}
+  76.47%{transform:translate(6.9px,-18.0px)}
+  82.35%{transform:translate(0.6px,-2.0px)}
+  88.24%{transform:translate(-0.6px,2.0px)}
+  94.12%{transform:translate(0.0px,2.0px)}
+  100%{transform:translate(0,4.0px)}
+}
+
+/* → 线圈帧序（0=15号待机帧）*/@keyframes fst1{
+  0.00%{background-position:-525px 0}
+  5.88%{background-position:-560px 0}
+  11.76%{background-position:-0px 0}
+  17.65%{background-position:-35px 0}
+  23.53%{background-position:-70px 0}
+  29.41%{background-position:-105px 0}
+  35.29%{background-position:-140px 0}
+  41.18%{background-position:-175px 0}
+  47.06%{background-position:-210px 0}
+  52.94%{background-position:-245px 0}
+  58.82%{background-position:-280px 0}
+  64.71%{background-position:-315px 0}
+  70.59%{background-position:-350px 0}
+  76.47%{background-position:-385px 0}
+  82.35%{background-position:-420px 0}
+  88.24%{background-position:-455px 0}
+  94.12%{background-position:-490px 0}
+  100%{background-position:-525px 0}
+}
+/* → 盒身起伏 21px、横摆 +-3.9px（线圈顶实测 1..22）*/@keyframes bob1{
+  0.00%{transform:translate(0.0px,6.0px)}
+  5.88%{transform:translate(-0.4px,6.0px)}
+  11.76%{transform:translate(0.3px,1.0px)}
+  17.65%{transform:translate(-3.9px,-5.0px)}
+  23.53%{transform:translate(-3.3px,-4.0px)}
+  29.41%{transform:translate(-1.2px,-14.0px)}
+  35.29%{transform:translate(-0.6px,-14.0px)}
+  41.18%{transform:translate(-0.6px,-14.0px)}
+  47.06%{transform:translate(-0.3px,-14.0px)}
+  52.94%{transform:translate(-0.9px,-15.0px)}
+  58.82%{transform:translate(-0.6px,-10.0px)}
+  64.71%{transform:translate(0.0px,-10.0px)}
+  70.59%{transform:translate(-0.9px,-2.0px)}
+  76.47%{transform:translate(-0.9px,3.0px)}
+  82.35%{transform:translate(-0.9px,3.0px)}
+  88.24%{transform:translate(0.0px,4.0px)}
+  94.12%{transform:translate(0.6px,4.0px)}
+  100%{transform:translate(0,6.0px)}
+}
+
+/* ↘ 线圈帧序（0=11号待机帧）*/@keyframes fst2{
+  0.00%{background-position:-319px 0}
+  5.88%{background-position:-348px 0}
+  11.76%{background-position:-377px 0}
+  17.65%{background-position:-406px 0}
+  23.53%{background-position:-435px 0}
+  29.41%{background-position:-464px 0}
+  35.29%{background-position:-0px 0}
+  41.18%{background-position:-29px 0}
+  47.06%{background-position:-58px 0}
+  52.94%{background-position:-87px 0}
+  58.82%{background-position:-116px 0}
+  64.71%{background-position:-145px 0}
+  70.59%{background-position:-174px 0}
+  76.47%{background-position:-203px 0}
+  82.35%{background-position:-232px 0}
+  88.24%{background-position:-261px 0}
+  94.12%{background-position:-290px 0}
+  100%{background-position:-319px 0}
+}
+/* ↘ 盒身起伏 23px、横摆 +-3.9px（线圈顶实测 1..24）*/@keyframes bob2{
+  0.00%{transform:translate(0.0px,5.0px)}
+  5.88%{transform:translate(0.0px,5.0px)}
+  11.76%{transform:translate(-0.3px,4.0px)}
+  17.65%{transform:translate(-0.9px,4.0px)}
+  23.53%{transform:translate(-0.9px,4.0px)}
+  29.41%{transform:translate(-0.9px,3.0px)}
+  35.29%{transform:translate(0.9px,-1.0px)}
+  41.18%{transform:translate(-1.2px,-9.0px)}
+  47.06%{transform:translate(-0.6px,-8.0px)}
+  52.94%{transform:translate(0.0px,-17.0px)}
+  58.82%{transform:translate(0.9px,-15.0px)}
+  64.71%{transform:translate(0.9px,-14.0px)}
+  70.59%{transform:translate(2.1px,-17.0px)}
+  76.47%{transform:translate(2.1px,-18.0px)}
+  82.35%{transform:translate(3.9px,-13.0px)}
+  88.24%{transform:translate(3.3px,-14.0px)}
+  94.12%{transform:translate(-0.3px,1.0px)}
+  100%{transform:translate(0,5.0px)}
+}
+
+/* ↓ 线圈帧序（0=13号待机帧）*/@keyframes fst3{
+  0.00%{background-position:-325px 0}
+  5.88%{background-position:-350px 0}
+  11.76%{background-position:-375px 0}
+  17.65%{background-position:-400px 0}
+  23.53%{background-position:-0px 0}
+  29.41%{background-position:-25px 0}
+  35.29%{background-position:-50px 0}
+  41.18%{background-position:-75px 0}
+  47.06%{background-position:-100px 0}
+  52.94%{background-position:-125px 0}
+  58.82%{background-position:-150px 0}
+  64.71%{background-position:-175px 0}
+  70.59%{background-position:-200px 0}
+  76.47%{background-position:-225px 0}
+  82.35%{background-position:-250px 0}
+  88.24%{background-position:-275px 0}
+  94.12%{background-position:-300px 0}
+  100%{background-position:-325px 0}
+}
+/* ↓ 盒身起伏 17px、横摆 +-0.6px（线圈顶实测 1..18）*/@keyframes bob3{
+  0.00%{transform:translate(0.0px,4.0px)}
+  5.88%{transform:translate(-0.3px,4.0px)}
+  11.76%{transform:translate(-0.6px,4.0px)}
+  17.65%{transform:translate(-0.6px,4.0px)}
+  23.53%{transform:translate(-0.6px,0.0px)}
+  29.41%{transform:translate(-0.3px,-2.0px)}
+  35.29%{transform:translate(-0.3px,-1.0px)}
+  41.18%{transform:translate(-0.6px,-10.0px)}
+  47.06%{transform:translate(-0.6px,-11.0px)}
+  52.94%{transform:translate(-0.6px,-11.0px)}
+  58.82%{transform:translate(-0.3px,-12.0px)}
+  64.71%{transform:translate(-0.3px,-13.0px)}
+  70.59%{transform:translate(-0.3px,-10.0px)}
+  76.47%{transform:translate(-0.3px,-11.0px)}
+  82.35%{transform:translate(-0.6px,-3.0px)}
+  88.24%{transform:translate(-0.3px,0.0px)}
+  94.12%{transform:translate(0.3px,0.0px)}
+  100%{transform:translate(0,4.0px)}
+}
+
+/* ↙ 线圈帧序（0=11号待机帧）*/@keyframes fst4{
+  0.00%{background-position:-308px 0}
+  5.88%{background-position:-336px 0}
+  11.76%{background-position:-364px 0}
+  17.65%{background-position:-392px 0}
+  23.53%{background-position:-420px 0}
+  29.41%{background-position:-448px 0}
+  35.29%{background-position:-0px 0}
+  41.18%{background-position:-28px 0}
+  47.06%{background-position:-56px 0}
+  52.94%{background-position:-84px 0}
+  58.82%{background-position:-112px 0}
+  64.71%{background-position:-140px 0}
+  70.59%{background-position:-168px 0}
+  76.47%{background-position:-196px 0}
+  82.35%{background-position:-224px 0}
+  88.24%{background-position:-252px 0}
+  94.12%{background-position:-280px 0}
+  100%{background-position:-308px 0}
+}
+/* ↙ 盒身起伏 22px、横摆 +-4.8px（线圈顶实测 1..23）*/@keyframes bob4{
+  0.00%{transform:translate(0.0px,3.0px)}
+  5.88%{transform:translate(0.0px,3.0px)}
+  11.76%{transform:translate(-0.3px,3.0px)}
+  17.65%{transform:translate(-0.3px,3.0px)}
+  23.53%{transform:translate(-0.3px,3.0px)}
+  29.41%{transform:translate(0.0px,2.0px)}
+  35.29%{transform:translate(-2.1px,1.0px)}
+  41.18%{transform:translate(0.3px,-9.0px)}
+  47.06%{transform:translate(0.3px,-8.0px)}
+  52.94%{transform:translate(-0.6px,-17.0px)}
+  58.82%{transform:translate(-1.8px,-15.0px)}
+  64.71%{transform:translate(-1.8px,-15.0px)}
+  70.59%{transform:translate(-2.7px,-18.0px)}
+  76.47%{transform:translate(-2.7px,-19.0px)}
+  82.35%{transform:translate(-4.8px,-14.0px)}
+  88.24%{transform:translate(-4.8px,-14.0px)}
+  94.12%{transform:translate(-0.6px,0.0px)}
+  100%{transform:translate(0,3.0px)}
+}
+
+/* ← 线圈帧序（0=15号待机帧）*/@keyframes fst5{
+  0.00%{background-position:-510px 0}
+  5.88%{background-position:-544px 0}
+  11.76%{background-position:-0px 0}
+  17.65%{background-position:-34px 0}
+  23.53%{background-position:-68px 0}
+  29.41%{background-position:-102px 0}
+  35.29%{background-position:-136px 0}
+  41.18%{background-position:-170px 0}
+  47.06%{background-position:-204px 0}
+  52.94%{background-position:-238px 0}
+  58.82%{background-position:-272px 0}
+  64.71%{background-position:-306px 0}
+  70.59%{background-position:-340px 0}
+  76.47%{background-position:-374px 0}
+  82.35%{background-position:-408px 0}
+  88.24%{background-position:-442px 0}
+  94.12%{background-position:-476px 0}
+  100%{background-position:-510px 0}
+}
+/* ← 盒身起伏 20px、横摆 +-4.2px（线圈顶实测 1..21）*/@keyframes bob5{
+  0.00%{transform:translate(0.0px,6.0px)}
+  5.88%{transform:translate(0.3px,6.0px)}
+  11.76%{transform:translate(0.0px,1.0px)}
+  17.65%{transform:translate(4.2px,-4.0px)}
+  23.53%{transform:translate(4.2px,-4.0px)}
+  29.41%{transform:translate(2.1px,-14.0px)}
+  35.29%{transform:translate(1.8px,-14.0px)}
+  41.18%{transform:translate(1.8px,-13.0px)}
+  47.06%{transform:translate(1.5px,-13.0px)}
+  52.94%{transform:translate(1.5px,-14.0px)}
+  58.82%{transform:translate(-0.3px,-9.0px)}
+  64.71%{transform:translate(-0.3px,-10.0px)}
+  70.59%{transform:translate(1.2px,-3.0px)}
+  76.47%{transform:translate(0.9px,3.0px)}
+  82.35%{transform:translate(0.9px,3.0px)}
+  88.24%{transform:translate(0.6px,3.0px)}
+  94.12%{transform:translate(0.6px,3.0px)}
+  100%{transform:translate(0,6.0px)}
+}
+
+/* ↖ 线圈帧序（0=13号待机帧）*/@keyframes fst6{
+  0.00%{background-position:-403px 0}
+  5.88%{background-position:-434px 0}
+  11.76%{background-position:-465px 0}
+  17.65%{background-position:-496px 0}
+  23.53%{background-position:-0px 0}
+  29.41%{background-position:-31px 0}
+  35.29%{background-position:-62px 0}
+  41.18%{background-position:-93px 0}
+  47.06%{background-position:-124px 0}
+  52.94%{background-position:-155px 0}
+  58.82%{background-position:-186px 0}
+  64.71%{background-position:-217px 0}
+  70.59%{background-position:-248px 0}
+  76.47%{background-position:-279px 0}
+  82.35%{background-position:-310px 0}
+  88.24%{background-position:-341px 0}
+  94.12%{background-position:-372px 0}
+  100%{background-position:-403px 0}
+}
+/* ↖ 盒身起伏 23px、横摆 +-6.9px（线圈顶实测 1..24）*/@keyframes bob6{
+  0.00%{transform:translate(0.0px,4.0px)}
+  5.88%{transform:translate(0.6px,4.0px)}
+  11.76%{transform:translate(0.6px,4.0px)}
+  17.65%{transform:translate(0.6px,4.0px)}
+  23.53%{transform:translate(-1.2px,1.0px)}
+  29.41%{transform:translate(0.3px,-7.0px)}
+  35.29%{transform:translate(0.3px,-6.0px)}
+  41.18%{transform:translate(0.3px,-16.0px)}
+  47.06%{transform:translate(-1.8px,-17.0px)}
+  52.94%{transform:translate(-1.8px,-17.0px)}
+  58.82%{transform:translate(-3.7px,-18.0px)}
+  64.71%{transform:translate(-4.3px,-19.0px)}
+  70.59%{transform:translate(-6.9px,-18.0px)}
+  76.47%{transform:translate(-6.3px,-18.0px)}
+  82.35%{transform:translate(-0.6px,-2.0px)}
+  88.24%{transform:translate(0.3px,2.0px)}
+  94.12%{transform:translate(-0.3px,2.0px)}
+  100%{transform:translate(0,4.0px)}
+}
+
+/* ↑ 线圈帧序（0=13号待机帧）*/@keyframes fst7{
+  0.00%{background-position:-299px 0}
+  5.88%{background-position:-322px 0}
+  11.76%{background-position:-345px 0}
+  17.65%{background-position:-368px 0}
+  23.53%{background-position:-0px 0}
+  29.41%{background-position:-23px 0}
+  35.29%{background-position:-46px 0}
+  41.18%{background-position:-69px 0}
+  47.06%{background-position:-92px 0}
+  52.94%{background-position:-115px 0}
+  58.82%{background-position:-138px 0}
+  64.71%{background-position:-161px 0}
+  70.59%{background-position:-184px 0}
+  76.47%{background-position:-207px 0}
+  82.35%{background-position:-230px 0}
+  88.24%{background-position:-253px 0}
+  94.12%{background-position:-276px 0}
+  100%{background-position:-299px 0}
+}
+/* ↑ 盒身起伏 25px、横摆 +-0.3px（线圈顶实测 1..26）*/@keyframes bob7{
+  0.00%{transform:translate(0.0px,1.0px)}
+  5.88%{transform:translate(0.0px,1.0px)}
+  11.76%{transform:translate(0.0px,1.0px)}
+  17.65%{transform:translate(0.0px,1.0px)}
+  23.53%{transform:translate(0.3px,-1.0px)}
+  29.41%{transform:translate(0.3px,-12.0px)}
+  35.29%{transform:translate(0.3px,-11.0px)}
+  41.18%{transform:translate(0.0px,-24.0px)}
+  47.06%{transform:translate(0.3px,-24.0px)}
+  52.94%{transform:translate(0.3px,-23.0px)}
+  58.82%{transform:translate(0.0px,-22.0px)}
+  64.71%{transform:translate(0.0px,-24.0px)}
+  70.59%{transform:translate(0.3px,-19.0px)}
+  76.47%{transform:translate(0.3px,-19.0px)}
+  82.35%{transform:translate(0.0px,-5.0px)}
+  88.24%{transform:translate(0.3px,0.0px)}
+  94.12%{transform:translate(0.3px,0.0px)}
+  100%{transform:translate(0,1.0px)}
+}
+
+/* ===== /8方向走路弹簧 ===== */
+
+/* Complete source-authored standing/walking geometry is rendered by
+   local-avatar-geometry.js/css; no separate fitted lid transform remains. */

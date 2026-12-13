@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "date": "2026-10-06",
+  "scope": "Handbook four isolated practice lessons and full-page planting promo",
+  "frames": [
+    "0806-j6.jpg",
+    "0822-j10.jpg",
+    "0830-j12.jpg",
+    "0843-j15.jpg",
+    "0847-j16.jpg",
+    "0855-j18.jpg",
+    "0859-j19.jpg",
+    "0868-j21.jpg",
+    "0872-j22.jpg"
+  ],
+  "directory": "Five newcomer cards retained. Four additional tutorials are news/shop/inventory/help.",
+  "originalBinary": "PlayHeziModule loads missing playBook_wwj.swf; no dedicated handbook or lesson artwork found in the locally exported native GUI or all 144 collection manifest items.",
+  "sourceManifest": "work/knowledge-collection-all.json",
+  "practice": "Page-only lesson state. No API, localStorage, wallet, owned inventory, missions or original completion reward mutation. Sample 100-to-80 waterball purchase is confined to tutorial.",
+  "reusedBackdrop": "/map/1.jpg is current project backdrop, not a newly recovered exact tutorial asset. /legacy/canvas/mall/mall.jpg is existing mall shell with a different native layout version; 2x3 demo goods are DOM overlay.",
+  "files": [
+    {
+      "path": "farm-promo-v1.png",
+      "sha256": "997c6f67c9548695b2e669ce44cef00a6bdc986592feb870e2b91c0954e0352b",
+      "size": [
+        1774,
+        887
+      ],
+      "mode": "RGB",
+      "kind": "builtin-imagegen-source-led-reconstruction",
+      "sourceFrame": "outputs/youku-reference/full/0872-j22.jpg",
+      "generationIntent": "Textless farm promo artwork, yellow gardening cube with blue visor, seedling, spade, flowers and cabbage; blank labels for DOM text.",
+      "generatedFile": "exec-2d993e42-ca25-44a1-a4e3-94ef61d48a5d.png",
+      "exactOriginalPixels": false
+    },
+    {
+      "path": "lesson-guide-v1.png",
+      "sha256": "113ee6f064caebdbbee38b1de6dee45cb11e42bab203d42da4a43ed76f5cc650",
+      "size": [
+        1881,
+        836
+      ],
+      "mode": "RGBA",
+      "kind": "builtin-imagegen-source-led-reconstruction",
+      "sourceFrame": "outputs/youku-reference/full/0806-j6.jpg",
+      "generationIntent": "Transparent source-led wood-framed cream dialogue panel with wooden guide and red flag; no text.",
+      "generatedFile": "exec-7a4eea43-1908-455b-b7f4-ef5c8b8fc191.png",
+      "exactOriginalPixels": false
+    },
+    {
+      "path": "lesson-bag-v1.png",
+      "sha256": "18401ae100cdbf3069acb7a14a93ae553053f1eb7bc225bc49616e2643b1608a",
+      "size": [
+        1729,
+        910
+      ],
+      "mode": "RGBA",
+      "kind": "builtin-imagegen-source-led-reconstruction",
+      "sourceFrame": "outputs/youku-reference/full/0847-j16.jpg",
+      "generationIntent": "Transparent golden lesson backpack, blank portrait area and twelve empty slots in four columns and three rows; no text.",
+      "generatedFile": "exec-c00d3b5b-f6aa-417a-8415-e991cb17cdbc.png",
+      "exactOriginalPixels": false
+    },
+    {
+      "path": "lesson-hat-v1.png",
+      "sha256": "be1beab8f828d322870b347ddfcdf7de6e6a9449182efb51bf3f5dad79995542",
+      "size": [
+        1297,
+        1213
+      ],
+      "mode": "RGBA",
+      "kind": "builtin-imagegen-source-led-reconstruction",
+      "sourceFrame": "outputs/youku-reference/full/0847-j16.jpg",
+      "generationIntent": "Transparent red checkered cube hood with white lining and open face; independent wearable layer.",
+      "generatedFile": "exec-efc9a06d-802f-4fa2-b54f-126d483e02b4.png",
+      "exactOriginalPixels": false
+    },
+    {
+      "path": "lesson-avatar-native.svg",
+      "sha256": "9526cf01d39588fd737fae601a1bef0b8a5234befc18a02d75b42185190c87ef",
+      "kind": "native-svg-wrapper",
+      "source": "public/legacy/avatar-directions.json[3]",
+      "modification": "Wrap unchanged native direction SVG in a 66x88 viewBox; no account/profile art used."
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "source": "gui.swf",
+  "sourceSha256": "1fc7f46a7bc85a0934879bbe344923a0ec340c2703ddd75015d99a2d0c9e5a0a",
+  "method": "Original exported SVG paths, original display-list placements, no AI reconstruction or ActionScript execution",
+  "playerBubble": {
+    "sprite": 1396,
+    "shape": 1395,
+    "viewBox": [
+      0,
+      0,
+      89.45,
+      53.2
+    ],
+    "sourceScalingGridTwips": {
+      "type": "RECT",
+      "Xmax": "1442",
+      "Xmin": "303",
+      "Ymax": "682",
+      "Ymin": "352",
+      "nbits": "12"
+    },
+    "slice": [
+      17.8,
+      15.35,
+      19.1,
+      17.1
+    ],
+    "chatTail": "existing pointTo.svg retained; already source-identical",
+    "text": "existing authenticated chat textContent"
+  },
+  "magicTray": {
+    "sprite": 1370,
+    "shapes": [
+      1358,
+      1359
+    ],
+    "slotCount": 20,
+    "viewBox": [
+      0,
+      0,
+      209.9,
+      280
+    ],
+    "excluded": [
+      "sample TextFields",
+      "empty-inventory cover",
+      "goMagicShop_mc"
+    ],
+    "runtime": "existing item DOM and click handlers retained"
+  },
+  "files": {
+    "magic-tray.svg": {
+      "bytes": 57558,
+      "sha256": "24f38167d7bbe8019e8193c9800436c959bbc826043594d16b833c0494d1de9c"
+    },
+    "player-bubble.svg": {
+      "bytes": 1173,
+      "sha256": "200a20401ed1c584004493f6a6e960a276e431694a083099a80277ee485174ba"
+    }
+  }
+}

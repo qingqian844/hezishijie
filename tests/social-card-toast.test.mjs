@@ -1,0 +1,166 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+const source=readFileSync(new URL('../public/legacy/local-social.js',import.meta.url),'utf8');
+const kuntaCardSource=readFileSync(new URL('../public/legacy/local-kunta-card.js',import.meta.url),'utf8');
+const settled=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
+function environment(initial={}){
+  const requests=[],scenes=[],owners=[],farmOwners=[],listeners={},timers=new Map();let timer=0,profile={account:'1001',name:'测试盒子',revision:1,server:1,scene:'coffee2',coins:3000,inventory:{furniture:[]},...initial};
+  const descendants=element=>element.children.flatMap(child=>[child,...descendants(child)]);
+  function simple(element,selector){if(selector.startsWith('#'))return element.id===selector.slice(1);if(selector.startsWith('.'))return element.className.split(/\s+/).includes(selector.slice(1));return element.tagName===selector;}
+  function matches(element,selector){return selector.split(',').some(part=>{const tokens=part.trim().split(/\s+/);if(!simple(element,tokens.pop()))return false;let parent=element.parentNode;while(tokens.length){const token=tokens.pop();while(parent&&!simple(parent,token))parent=parent.parentNode;if(!parent)return false;parent=parent.parentNode;}return true;});}
+  class Element{
+    constructor(tag){this.tagName=tag;this.children=[];this.parentNode=null;this.id='';this.className='';this.style={};this.dataset={};this.hidden=false;this.disabled=false;this.value='';this.text='';this.attributes={};this.events={};this.classList={toggle:(name,force)=>{const names=this.className.split(/\s+/).filter(Boolean),found=names.includes(name);if(force===undefined)force=!found;this.className=(force?[...new Set([...names,name])]:names.filter(value=>value!==name)).join(' ');return force;}};}
+    get textContent(){return this.text+this.children.map(child=>child.textContent).join('');}
+    set textContent(value){this.text=String(value);this.replaceChildren();}
+    append(...children){for(const child of children){child.parentNode=this;this.children.push(child);}}
+    replaceChildren(...children){this.children.forEach(child=>child.parentNode=null);this.children=[];this.append(...children);}
+    insertBefore(child,before){child.parentNode=this;const index=this.children.indexOf(before);if(index<0)this.children.push(child);else this.children.splice(index,0,child);}
+    remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(child=>child!==this);this.parentNode=null;}
+    setAttribute(key,value){this.attributes[key]=String(value);}
+    getAttribute(key){return this.attributes[key]??null;}
+    addEventListener(type,fn){(this.events[type]??=[]).push(fn);}
+    querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
+    querySelectorAll(selector){return descendants(this).filter(child=>matches(child,selector));}
+    closest(selector){for(let child=this;child;child=child.parentNode)if(matches(child,selector))return child;return null;}
+    contains(target){return target===this||descendants(this).includes(target);}
+    getBoundingClientRect(){return {left:0,top:0,bottom:100,width:1024,height:630};}
+    focus(){document.activeElement=this;}
+    click(){if(this.disabled)return;const event={target:this,currentTarget:this,stopPropagation(){},preventDefault(){}};this.onclick?.(event);for(const fn of this.events.click||[])fn(event);}
+  }
+  const body=new Element('body'),map=new Element('div');map.id='mapContainer';body.append(map);
+  function add(tag,className,id,parent=map){const element=new Element(tag);element.className=className||'';element.id=id||'';parent.append(element);return element;}
+  const panel=add('div','','maimai');panel.style.display='none';const head=add('div','dragTitle','',panel);add('div','close','',head);const wrap=add('div','mm-wrap','',panel),find=add('div','mm-find','',wrap);add('input','mm-q','',find);add('div','mm-list','',wrap);const foot=add('div','mm-foot','',wrap);add('div','mm-findbtn','',foot);add('span','mm-ico-flower','',foot);add('span','mm-ico-parrot','',foot);
+  const toolbar=add('div','','menu');add('span','mm-badge','',toolbar);for(const id of ['doorNo','doorNoE','farmData'])add('div','',id);
+  const document={body,activeElement:null,createElement:tag=>new Element(tag),createTextNode:value=>{const text=new Element('#text');text.text=String(value);return text;},querySelector:selector=>body.querySelector(selector),addEventListener(type,fn){(listeners['document:'+type]??=[]).push(fn);}};
+  function emit(type,detail){for(const fn of listeners[type]||[])fn({detail});}
+  function adopt(value){if(value.account===profile.account&&value.revision<profile.revision)return profile;profile=value;context.BoxGame.profile=value;emit('box:profile',value);return value;}
+  const context={document,console,getComputedStyle:element=>element.style,setTimeout(fn){const id=++timer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),addEventListener(type,fn){(listeners[type]??=[]).push(fn);},BoxGame:{profile},BoxHome:{setOwner:owner=>owners.push(owner)},BoxFarm:{setOwner:owner=>farmOwners.push(owner)},BoxOnline:{rejoin(){scenes.push('rejoin');}},BoxScenes:{current:profile.scene,load(scene){this.current=scene;scenes.push(scene);emit('box:scenechanged',{id:scene});}},BoxAPI:{getProfile:()=>profile,adopt,request:(url,options={})=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject})).then(data=>{if(data.profile&&options.adoptProfile!==false)adopt(data.profile);return data;})}};
+  context.window=context;vm.runInNewContext(kuntaCardSource,context);
+  vm.runInNewContext(source,context);
+  return {api:context.BoxSocial,context,requests,scenes,owners,farmOwners,get profile(){return profile;},emit,adopt,get:selector=>document.querySelector(selector),ack:(request,data)=>request.resolve(data),tick(){const pending=[...timers.values()];timers.clear();pending.forEach(fn=>fn());},async init(data={}){await context.BoxSocial.init({profile});const request=requests.at(-1);if(request?.url==='/api/friends')request.resolve({friends:[],incoming:[],outgoing:[],blocks:[],revision:0,limit:200,...data});await settled();}};
+}
+const user=(account,name,online=false,server=1)=>({account,name,presence:{online,server,scene:'home',owner:account}});
+const incoming={id:7,sender:{account:'1002',name:'实际好友'},recipient:{account:'1001',name:'测试盒子'},state:'pending'};
+function button(e,label,selector='#maimai'){return e.get(selector).querySelectorAll('button').find(element=>element.textContent===label);}
+const body=request=>JSON.parse(JSON.stringify(request.options.body));
+
+
+test('only a known offline friend becoming online creates one notice; initial/duplicate presence does not',async()=>{
+  const e=environment();await e.init({friends:[user('1002','好友甲'),user('1003','好友乙',true)]});
+  assert.equal(e.get('.social-online-toast'),null);
+  e.api.onRealtime({type:'social-presence',user:{account:'9999',online:true}});assert.equal(e.get('.social-online-toast'),null);
+  e.api.onRealtime({type:'social-presence',user:{account:'1003',online:true}});assert.equal(e.get('.social-online-toast'),null);
+  e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true}});const first=e.get('.social-online-toast');assert.match(first.textContent,/好友甲 上线了/);assert.doesNotMatch(first.textContent,/发起聊天/);
+  e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true}});assert.equal(e.get('.social-online-toast'),first);
+  e.api.onRealtime({type:'social-presence',user:{account:'1002',online:false}});e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true}});assert.equal(e.get('.social-online-toast'),first,'rapid reconnect does not duplicate notice');
+  e.tick();assert.equal(e.get('.social-online-toast'),null);
+});
+
+test('public card PK delegates only an enrolled accepted friend to its readonly target preparation and stale cards cannot navigate',async()=>{
+  const {canonical}=await import('./helpers/auth-kunta-fixture.cjs'),dto=await canonical({account:'1002'}),e=environment(),frames=[],options=[];
+  e.context.BoxGame.openYinweiFrame=(url,title)=>frames.push({url,title});
+  const render=e.context.BoxKuntaCard.render;e.context.BoxKuntaCard.render=(holder,value,appearance,extra={})=>{options.push(extra);return render(holder,value,appearance,extra);};
+  await e.init({friends:[user('1002','真实好友')]});
+  let pending=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'真实好友',kunta:dto}});assert.equal(await pending,true);
+  const current=options.at(-1);assert.equal(typeof current.onDuel,'function');const before=e.requests.length;current.onDuel();assert.deepEqual(frames,[{url:'canvas/yinwei/index.html?view=duels&combatMode=kunta&target=1002',title:'隐卫道场'}]);assert.equal(e.get('.social-card-book'),null);assert.equal(e.requests.length,before,'a card only navigates, never invites or writes');
+  current.onDuel();assert.equal(frames.length,1,'a closed card callback stays inert');
+  pending=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'真实好友',kunta:dto}});await pending;const stale=options.at(-1);
+  const next=e.api.openCard('1003');stale.onDuel();assert.equal(frames.length,1,'old target cannot navigate after another card opens');e.ack(e.requests.at(-1),{user:{account:'1003',name:'非好友',kunta:{...dto,account:'1003'}}});await next;assert.equal(options.at(-1).onDuel,undefined);
+  pending=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'未登记好友',kunta:null}});await pending;assert.equal(options.at(-1).onDuel,undefined);
+  pending=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'错误目标',kunta:{...dto,account:'1003'}}});await pending;assert.equal(options.at(-1).onDuel,undefined);
+  assert.equal(e.requests.filter(request=>request.options.method).length,0);assert.equal(e.profile.coins,3000);assert.equal(e.profile.account,'1001');
+});
+test('self card Kunta button delegates once to the saved-scope helper instead of opening a raw iframe',async()=>{
+  const e=environment(),frames=[],raw=[];e.context.BoxGame.openYinweiFrame=(url,title)=>frames.push({url,title});e.context.BoxGame.openFrame=(...args)=>raw.push(args);await e.init();
+  const pending=e.api.openCard('1001');e.ack(e.requests.at(-1),{user:{account:'1001',name:'本人'}});assert.equal(await pending,true);
+  const own=button(e,'我的昆塔','.social-card-actions'),before=e.requests.length;assert.equal(own.disabled,false);own.click();
+  assert.deepEqual(frames,[{url:'canvas/yinwei/kunta.html',title:'我的昆塔'}]);assert.deepEqual(raw,[]);assert.equal(e.get('.social-card-book'),null);assert.equal(e.requests.length,before,'the card delegates scope confirmation and never posts a Kunta action');
+  own.click();assert.equal(frames.length,1,'the closed card button cannot reopen the iframe');
+});
+
+test('self Kunta buttons from replaced cards, closed dialogs and an old account stay inert',async()=>{
+  const invalidate={replacement:async e=>{const next=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'当前目标'}});await next;},close:e=>e.api.closeCard(),account:e=>e.adopt({...e.profile,account:'1003',name:'新账号',revision:2})};
+  for(const [label,change]of Object.entries(invalidate)){
+    const e=environment(),frames=[],raw=[];e.context.BoxGame.openYinweiFrame=(...args)=>frames.push(args);e.context.BoxGame.openFrame=(...args)=>raw.push(args);await e.init();
+    const pending=e.api.openCard('1001');e.ack(e.requests.at(-1),{user:{account:'1001',name:'本人'}});await pending;const own=button(e,'我的昆塔','.social-card-actions');assert.equal(own.disabled,false);
+    await change(e);own.click();assert.deepEqual(frames,[],label);assert.deepEqual(raw,[],label);
+  }
+});
+
+test('self Kunta entry is disabled without the scope helper and never falls back after helper removal',async()=>{
+  for(const helper of [undefined,null,{}]){
+    const e=environment(),raw=[];e.context.BoxGame.openYinweiFrame=helper;e.context.BoxGame.openFrame=(...args)=>raw.push(args);await e.init();
+    const pending=e.api.openCard('1001');e.ack(e.requests.at(-1),{user:{account:'1001',name:'本人'}});await pending;const own=button(e,'我的昆塔','.social-card-actions');assert.equal(own.disabled,true);own.click();assert.deepEqual(raw,[]);assert.ok(e.get('.social-card-book'),'missing helper leaves the current card available');
+  }
+  const e=environment(),frames=[],raw=[];e.context.BoxGame.openYinweiFrame=(...args)=>frames.push(args);e.context.BoxGame.openFrame=(...args)=>raw.push(args);await e.init();
+  const pending=e.api.openCard('1001');e.ack(e.requests.at(-1),{user:{account:'1001',name:'本人'}});await pending;const own=button(e,'我的昆塔','.social-card-actions');assert.equal(own.disabled,false);delete e.context.BoxGame.openYinweiFrame;own.click();assert.deepEqual(frames,[]);assert.deepEqual(raw,[]);assert.ok(e.get('.social-card-book'));
+});
+
+test('notice reads public card and per-page settings stop future notifications',async()=>{
+  const e=environment();await e.init({friends:[user('1002','<script>x</script>'),user('1003','另一个好友')]});
+  e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true}});
+  const toast=e.get('.social-online-toast');assert.equal(toast.querySelectorAll('script').length,0);button(e,'查看名片','.social-online-toast').click();
+  assert.equal(e.requests.at(-1).url,'/api/players/1002/public');assert.equal(e.requests.at(-1).options.adoptProfile,false);
+  button(e,'设置','.social-online-toast').click();const setting=e.get('.social-toast-settings');assert.equal(setting.hidden,false);const checkbox=setting.querySelector('input');checkbox.checked=false;checkbox.events.change[0]();e.tick();
+  e.api.onRealtime({type:'social-presence',user:{account:'1003',online:true}});assert.equal(e.get('.social-online-toast'),null);
+});
+test('public card uses source identity rows and four life icons with actual target data and literal malicious text',async()=>{
+  const e=environment({team:{id:99,name:'本人私有堂'},citizen:{level:99},garage:{level:99}});await e.init({friends:[user('1002','好友')]});const opening=e.api.openCard('1002'),read=e.requests.at(-1);
+  const cardUser={account:'1002',name:'<img src="https://evil.invalid/name" onerror=x>',team:{id:16,name:'<img src="javascript:team" onerror=x>'},boxAge:{hours:12,rule:'local-elapsed-hours-v1'},progress:{level:4,xp:125,honor:125,love:0,happiness:2,redFlowers:1,nextLevelXp:200,title:'真实称号'},home:null,farm:{level:2,xp:10},garage:{level:3,xp:400,growthRules:'local-rebuilt-v1'},followingSpirit:{level:99},professions:[{id:'football',name:'足球小将',level:2}],kunta:null};
+  e.ack(read,{user:cardUser});assert.equal(await opening,true);const card=e.get('.social-card-book'),personal=card.querySelector('.social-card-personal');
+  assert.deepEqual(personal.querySelectorAll('.social-card-fact').map(line=>line.children[0].textContent),['盒号：','堂号：','团队：','盒龄：']);
+  assert.deepEqual(personal.querySelectorAll('b').map(value=>value.textContent),['1002','16',cardUser.team.name,'12 小时']);
+  assert.equal(e.get('.social-card-title').textContent,cardUser.name+' 的名片');assert.equal(e.get('.social-card-name').textContent,cardUser.name);
+  assert.equal(personal.querySelectorAll('img,script,iframe,a').length,0);assert.equal(e.get('.social-card-title').querySelectorAll('img,script,iframe').length,0);assert.equal(e.get('.social-card-name').querySelectorAll('img,script,iframe').length,0);
+  const age=e.get('.social-card-age');assert.equal(age.dataset.rule,'local-elapsed-hours-v1');assert.equal(age.tabIndex,0);assert.equal(age.getAttribute('aria-describedby'),'social-card-age-rule');assert.equal(e.get('#social-card-age-rule').getAttribute('role'),'tooltip');assert.match(e.get('#social-card-age-rule').textContent,/注册以来.*完整小时.*本地重建规则/);
+  const life=card.querySelectorAll('.social-card-life-item');assert.deepEqual(life.map(item=>item.className),['social-card-life-item home','social-card-life-item farm','social-card-life-item garage','social-card-life-item spirit-room']);assert.deepEqual(life.map(item=>item.getAttribute('aria-label')),['小家 Lv—','农场 Lv2','车库 Lv3','精灵室 Lv—']);assert.deepEqual(life.map(item=>item.querySelector('span').textContent),['Lv—','Lv2','Lv3','Lv—']);assert.ok(life.every(item=>item.querySelector('i').getAttribute('aria-hidden')==='true'));
+  assert.equal(e.get('.social-card-citizen').textContent,'公民：Lv4125 / 200');assert.equal(e.get('.social-card-citizen').querySelector('i').style.width,'62.5%');assert.match(card.textContent,/力量：—/);assert.match(card.textContent,/属性：未知/);assert.equal(e.get('.social-card-professions'),null);assert.doesNotMatch(card.textContent,/足球小将|真实称号|荣誉：|爱心：|快乐：|红花：|本人私有堂|Lv99/);
+  assert.equal(e.profile.account,'1001');assert.equal(e.profile.coins,3000);assert.equal(read.options.adoptProfile,false);assert.equal(e.requests.filter(request=>request.options.method).length,0);
+});
+test('loading, confirmed absence and malformed growth values stay distinct and never borrow companion room levels',async()=>{
+  const e=environment();await e.init();const opening=e.api.openCard('1002');
+  assert.deepEqual(e.get('.social-card-personal').querySelectorAll('b').map(value=>value.textContent),['1002','—','—','—']);assert.equal(e.get('#social-card-age-rule'),null);assert.deepEqual(e.get('.social-card-life').querySelectorAll('span').map(value=>value.textContent),['Lv—','Lv—','Lv—','Lv—']);
+  e.ack(e.requests.at(-1),{user:{account:'1002',name:'没有堂',team:null,boxAge:{hours:0,rule:'local-elapsed-hours-v1'},farm:{level:1},garage:{level:1,xp:0,growthRules:'local-rebuilt-v1'},home:{level:44},spiritRoom:{level:55},followingSpirit:{level:66}}});assert.equal(await opening,true);
+  assert.deepEqual(e.get('.social-card-personal').querySelectorAll('b').map(value=>value.textContent),['1002','无','无','0 小时']);assert.deepEqual(e.get('.social-card-life').querySelectorAll('span').map(value=>value.textContent),['Lv—','Lv1','Lv1','Lv—']);
+  for(const value of ['2',-1,Infinity,NaN,1.5,0,Number.MAX_SAFE_INTEGER+1]){
+    const pending=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'未知值',team:{id:value,name:'未经验证的堂'},boxAge:{hours:value,rule:'local-elapsed-hours-v1'},progress:{level:value,xp:value,nextLevelXp:value},farm:{level:value},garage:{level:value,xp:0,growthRules:'local-rebuilt-v1'},followingSpirit:{level:99}}});assert.equal(await pending,true);
+    assert.equal(e.get('.social-card-hall').querySelector('b').textContent,'—');assert.equal(e.get('.social-card-team').querySelector('b').textContent,'—');assert.deepEqual(e.get('.social-card-life').querySelectorAll('span').map(row=>row.textContent),['Lv—','Lv—','Lv—','Lv—']);assert.match(e.get('.social-card-citizen').textContent,/公民：Lv—/);assert.equal(e.get('.social-card-age').querySelector('b').textContent,value===0?'0 小时':'—');
+  }
+  for(const team of [[],{},false,{id:16,name:17},{id:16,name:''},{id:16,name:'坏\n名字'}]){
+    const pending=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'坏资料',team,boxAge:{hours:12,rule:'other-rule'},farm:{level:2},garage:{level:8,growthRules:'other-rule'},followingSpirit:{level:99}}});assert.equal(await pending,true);assert.equal(e.get('.social-card-team').querySelector('b').textContent,'—');assert.equal(e.get('.social-card-age').querySelector('b').textContent,'—');assert.equal(e.get('#social-card-age-rule'),null);assert.equal(e.get('.social-card-life').querySelector('.garage').getAttribute('aria-label'),'车库 Lv—');
+  }
+});
+test('four source icon crops and the hour rule tooltip preserve compact source geometry',()=>{
+  const css=readFileSync(new URL('../public/legacy/local-social.css',import.meta.url),'utf8');
+  assert.match(css,/\.social-card-personal\{[^}]*grid-template-rows:repeat\(3,21px\)/);assert.match(css,/\.social-card-team,\.social-card-age\{grid-column:1\/-1;/);assert.match(css,/\.social-card-life\{[^}]*grid-template-columns:repeat\(4,1fr\)/);
+  assert.match(css,/\.social-card-life-item i\{[^}]*background-image:url\('UI\/bp2\.png'\)[^}]*background-size:800px 491px/);
+  for(const [kind,x] of [['home',75.5],['farm',150.4],['garage',231.2],['spirit-room',311.2]])assert.ok(css.includes('.social-card-life-item.'+kind+' i{background-position:-'+x+'px -360.6px;}'),kind+' keeps its own native source crop');
+  assert.match(css,/\.social-card-age:hover \.social-card-rule-tip,\.social-card-age:focus-visible \.social-card-rule-tip\{display:block;/);assert.doesNotMatch(css,/\.social-card-professions/);
+  assert.match(css,/\.social-card-paper-tail\{[^}]*pointer-events:none/);assert.match(css,/\.social-card-paper-tail:after\{[^}]*background:url\('UI\/bp2\.png'\)/);
+});
+test('late public responses cannot replace another card or reopen a closed card',async()=>{
+  const e=environment();await e.init();const first=e.api.openCard('1002'),old=e.requests.at(-1),second=e.api.openCard('1003'),newer=e.requests.at(-1);
+  e.ack(newer,{user:{account:'1003',name:'当前目标'}});assert.equal(await second,true);e.ack(old,{user:{account:'1002',name:'过期目标'}});assert.equal(await first,false);assert.match(e.get('.social-card-title').textContent,/当前目标/);
+  const pending=e.api.openCard('1004'),last=e.requests.at(-1);e.api.closeCard();e.ack(last,{user:{account:'1004',name:'已关闭'}});assert.equal(await pending,false);assert.equal(e.get('.social-card-book'),null);
+});
+test('invalid target/mismatched response/server denial never copy private or another account data',async()=>{
+  const e=environment();await e.init();const before=e.requests.length;assert.equal(await e.api.openCard('../session'),false);assert.equal(e.requests.length,before);
+  const open=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1003',name:'不可见人物',progress:{level:99}},profile:{account:'1003',coins:999}});assert.equal(await open,false);assert.match(e.get('.social-card-status').textContent,/名片资料无效/);assert.doesNotMatch(e.get('.social-card-book').textContent,/不可见人物|Lv99|999/);assert.equal(e.profile.account,'1001');
+  const denied=e.api.openCard('1002');e.requests.at(-1).reject(Error('当前不能查看这个盒子'));assert.equal(await denied,false);assert.match(e.get('.social-card-status').textContent,/当前不能查看/);assert.match(e.get('.social-card-combat').textContent,/体力：—/);
+});
+test('scene changes remove cards and invalidate in-flight reads',async()=>{
+  const e=environment();await e.init();const opening=e.api.openCard('1002'),request=e.requests.at(-1);e.context.BoxScenes.load('farm');assert.equal(e.get('.social-card-book'),null);e.ack(request,{user:{account:'1002',name:'迟到'}});assert.equal(await opening,false);assert.equal(e.get('.social-card-book'),null);
+});
+test('source card changes preserve friend, outgoing and blocked action permissions',async()=>{
+  for(const [data,addDisabled,visitDisabled,chatDisabled] of [[{},false,true,true],[{friends:[user('1002','好友')]},true,false,false],[{outgoing:[{...incoming,sender:incoming.recipient,recipient:incoming.sender}]},true,true,true],[{blocks:[user('1002','已屏蔽')]},true,true,true]]){
+    const e=environment();await e.init(data);const opening=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'目标',team:null}});assert.equal(await opening,true);const actions=e.get('.social-card-actions').querySelectorAll('button');assert.deepEqual(actions.map(action=>action.disabled),[addDisabled,visitDisabled,chatDisabled]);assert.equal(e.get('.social-card-paper-tail').getAttribute('aria-hidden'),'true');assert.equal(e.get('.social-card-paper-tail').textContent,'');assert.equal(e.get('.social-card-paper-tail').querySelector('button'),null);
+  }
+});
+test('account changes, logout and pagehide invalidate pending card reads and clean the dialog',async()=>{
+  for(const cleanup of [e=>e.adopt({account:'1003',name:'新登录',revision:2,server:1,scene:'coffee2',coins:25,inventory:{furniture:[]}}),e=>e.emit('box:logout'),e=>e.emit('pagehide')]){
+    const e=environment();await e.init();const opening=e.api.openCard('1002'),request=e.requests.at(-1);cleanup(e);assert.equal(e.get('.social-card-book'),null);e.ack(request,{user:{account:'1002',name:'不再有效',team:{id:1,name:'不能重开'},farm:{level:99}}});assert.equal(await opening,false);assert.equal(e.get('.social-card-book'),null);
+  }
+});

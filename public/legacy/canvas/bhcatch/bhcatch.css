@@ -1,0 +1,175 @@
+/* 捕捉成长元素 —— 画面本体是那张 canvas（底图连 HUD 一起烤好了），
+   这里只管三块 DOM：等待间、结算卡、还有右下角那颗「开炮」。
+   这一版的操作就一个动作：绳子自己在船头左右摆，按下开炮（或空格）沿此刻的方向甩出去 ——
+   所以那颗钮只画一个火焰、只在打起来之后出现，方向钮（左右挪船那两颗）整个删了。
+   皮跟着大世界/画猜那套原版走：粉底 #F2CDCD + 深字 #3A2626，按钮和输入框穿
+   legacy/assets/public/svg/true-frame.svg（按下换 true2-frame、字变绿），
+   面板后面垫一张 shadow.svg —— 用法照抄 src/miniGame/draw_and_guess/drawguess.css，不许自己另起一套。 */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0B0D12; }
+body { font: 14px/1.5 "Microsoft YaHei", "PingFang SC", sans-serif; color: #3A2626; user-select: none; -webkit-user-select: none; touch-action: none; }
+
+#stage { position: absolute; left: 0; top: 0; width: 1024px; height: 630px; transform-origin: 0 0; background: #0B0D12; touch-action: none; }
+#view { position: absolute; left: 0; top: 0; width: 1024px; height: 630px; }
+/* 打起来之后画布上点哪儿都是「甩一下」，所以给个手型；等待间/结算卡里那些按钮的指针手势不受影响 */
+body.playing #view { cursor: pointer; }
+
+/* 原版那三张贴片，反复用 */
+/* ---- 操作提示：写在底部航道下面一点，别压着树枝；穿原版手绘框 ---- */
+#hint {
+  position: absolute; left: 50%; top: 470px; transform: translateX(-50%);
+  padding: 9px 20px 11px; white-space: nowrap;
+  background: url(../../../legacy/assets/public/svg/true-frame.svg) 0 0 / 100% 100% no-repeat;
+  color: #3A2626; font-size: 14px; font-weight: 600; letter-spacing: .5px;
+  opacity: 0; transition: opacity .45s; pointer-events: none;
+}
+#hint.on { opacity: 1; }
+
+/* ---- 开炮那颗钮：这一版只有一个动作，所以全屏只有这一颗。
+       贴片用原版那两张：平常 assets/fire.svg、按下换 assets/fire_press.svg（不是自己画一个圆再糊层黑）；
+       「开炮」两个字是 HTML 的字，写在火焰下面。只在打起来之后出现（body.playing）。
+       摆在右边这块：不压右上角的飞船图标、也不压右下那两行 HUD 的字。 ---- */
+#fireBtn {
+  position: absolute; left: 892px; top: 468px; width: 92px; height: 110px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  display: none; z-index: 3;
+  color: #FFE66D; font: 700 13px/1 "Microsoft YaHei", "PingFang SC", sans-serif; letter-spacing: 2px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .66);
+}
+body.playing #fireBtn { display: block; }
+#fireBtn i {
+  display: block; width: 78px; height: 78px; margin: 0 auto 3px;
+  background: url(assets/fire.svg) 50% 50% / contain no-repeat;
+  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, .55));
+}
+#fireBtn span { display: block; }
+/* 按下：换成那张「按下去」的火焰贴片 —— 两态各有一张，别自己往矩形上糊黑 */
+#fireBtn.down i, #fireBtn:active i { background-image: url(assets/fire_press.svg); }
+/* 能甩的那一会儿：火焰轻轻呼吸一下，眼睛知道「现在按得动」 */
+#fireBtn.can i { animation: fireBreath 1.15s ease-in-out infinite; }
+/* 占着手的那一会儿（放线/收线/接绳子）：钮还在，但明显按不动 */
+#fireBtn.dim { opacity: .48; }
+#fireBtn.dim i { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5)) saturate(.3); animation: none; }
+@keyframes fireBreath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+/* 手机上这颗必须够大：指尖比鼠标指针粗得多 */
+body.touch #fireBtn { left: 880px; top: 444px; width: 122px; height: 136px; font-size: 15px; }
+body.touch #fireBtn i { width: 100px; height: 100px; }
+
+/* ---- 通用按钮：原版手绘框当背景，字还是 HTML 的字；按下换那张 active 框、字变绿 ---- */
+button {
+  font-family: inherit; cursor: pointer; border: 0; -webkit-appearance: none; appearance: none;
+  padding: 9px 18px 11px; font-size: 14px; font-weight: 600; color: #333;
+  background: url(../../../legacy/assets/public/svg/true-frame.svg) 0 0 / 100% 100% no-repeat;
+}
+button:hover { background-image: url(../../../legacy/assets/public/svg/true2-frame.svg); color: #009900; }
+button:active { background-image: url(../../../legacy/assets/public/svg/true2-frame.svg); color: #009900; transform: scale(.97); }
+button.big { font-size: 16px; font-weight: 700; padding: 11px 26px 13px; }
+button[disabled] { opacity: .45; pointer-events: none; }
+
+/* ---- 等待间：原版粉色弹窗（同画猜大厅那一块） ---- */
+/* 舞台只有 1024×630，而手机上是 touch-action:none（滚不动）：等待间这张卡必须整个放得下。
+   所以两头都留了保险 —— 内容一长就 flex-start + 自动边距（宁可贴顶也不切掉标题），
+   同时把每一块的高度压到 630 以内（探针量的是 #lobCard 的顶和底）。 */
+#lob {
+  position: absolute; left: 0; top: 0; width: 1024px; height: 630px;
+  background: rgba(0, 0, 0, .28);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 10px; overflow-y: auto; touch-action: pan-y;   /* 万一哪天真挤不下：这一层能用手指滚（body 上是 none） */
+}
+#lob.hide, #card.hide { display: none; }
+#lobCard {
+  position: relative; margin: auto 0; width: 640px; padding: 0 26px 12px;
+  background: #F2CDCD; color: #333; text-align: center;
+  box-shadow: 0 9px 0 rgba(58, 38, 38, .22), 0 18px 34px rgba(0, 0, 0, .45);
+}
+#lobHead {
+  margin: 0 -26px 6px; padding: 6px 18px; background: rgba(0, 0, 0, .05);
+  display: flex; align-items: baseline; justify-content: center; gap: 10px;
+}
+#lobHead b { font-size: 21px; letter-spacing: 3px; color: #3A2626; }
+#lobHead span { font-size: 12px; color: #7A5A5A; }
+#lobNum { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 2px; font-size: 13px; color: #5A3E3E; }
+#numTxt { font: 900 21px/1 "Microsoft YaHei", sans-serif; letter-spacing: 3px; color: #3A2626; }
+#lockBtn { font-size: 12px; padding: 6px 12px 8px; }
+#lockBtn.locked { color: #B0331F; }
+
+/* 两个位置：一张卡一个人，空位写「等待小盒子来」 */
+#seats { display: flex; gap: 10px; margin: 5px 0 3px; }
+.seat {
+  flex: 1; display: flex; align-items: center; gap: 9px; padding: 5px 10px; text-align: left;
+  background: rgba(255, 255, 255, .42); border: 0;
+}
+.seat.me { background: rgba(255, 255, 255, .68); }
+.seat i { font-style: normal; width: 34px; height: 34px; flex: none; border-radius: 9px; background: #FFBF0C; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .18); }
+.seat b { font-size: 14px; display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3A2626; }
+.seat em { font-style: normal; font-size: 11px; color: #7A5A5A; display: block; }
+.seat.empty i { background: #C9AFAF; }
+
+/* ---- 玩法演示：一块小画布，把「甩绳子 → 套住 → 扣数走完」动一遍。
+       它自己涂深色底，所以在粉面板上要垫一圈描边才不像贴了块黑洞；描边用面板里那些白卡的同一套。 ---- */
+#lobDemo {
+  display: block; width: 254px; height: 88px; margin: 4px auto 0;
+  background: #0B0D12; border: 3px solid rgba(255, 255, 255, .5);
+  box-shadow: inset 0 0 0 1px rgba(58, 38, 38, .28), 0 3px 0 rgba(58, 38, 38, .14);
+}
+#demoNote { margin: 3px 0 0; font-size: 11px; color: #7A5A5A; }
+#demoNote b { color: #3A2626; }
+
+/* ---- 键位这一行：演示动一遍，字再写一遍 —— 只有一个动作，也得让人看见是哪个动作 ---- */
+#keys { margin: 5px auto 0; font-size: 12px; color: #5A3E3E; }
+#keys kbd {
+  display: inline-block; min-width: 46px; padding: 4px 10px 6px; margin: 0 2px;
+  background: url(../../../legacy/assets/public/svg/true-frame.svg) 0 0 / 100% 100% no-repeat;
+  color: #3A2626; font: 700 12px/1.2 "Microsoft YaHei", "PingFang SC", sans-serif; text-align: center;
+}
+#keys em { font-style: normal; color: #7A5A5A; margin: 0 4px; }
+
+#rules { margin: 4px 4px 0 4px; padding-left: 18px; text-align: left; font-size: 12px; line-height: 1.4; color: #5A3E3E; }
+#lobFoot { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 5px; }
+#lobTip { margin-top: 5px; font-size: 12px; min-height: 18px; color: #B0331F; font-weight: 700; }
+#lobTip:empty { min-height: 0; margin: 0; }
+
+#joinBox { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 6px; }
+#roomIn {
+  width: 148px; height: 38px; padding: 0 14px 4px; border: 0; outline: none; -webkit-appearance: none; appearance: none;
+  background: url(../../../legacy/assets/public/svg/true-frame.svg) 0 0 / 100% 100% no-repeat;
+  color: #3A2626; font: 900 16px/1 "Microsoft YaHei", sans-serif; letter-spacing: 3px; text-align: center;
+}
+#roomIn::placeholder { color: rgba(58, 38, 38, .45); letter-spacing: 0; font-weight: 600; font-size: 12px; }
+
+/* 别人开着的黑洞：一行一个，点一下就进去（也在粉面板里面） */
+#roomList { width: 100%; max-height: 42px; overflow: auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 5px; touch-action: pan-y; }
+#roomList .r {
+  padding: 5px 12px 7px; font-size: 12px; font-weight: 600; color: #333; cursor: pointer;
+  background: url(../../../legacy/assets/public/svg/true-frame.svg) 0 0 / 100% 100% no-repeat;
+}
+#roomList .r:hover { background-image: url(../../../legacy/assets/public/svg/true2-frame.svg); color: #009900; }
+#roomList .r.full { opacity: .45; pointer-events: none; }
+#roomList .none { font-size: 12px; color: #7A5A5A; }
+
+/* ---- 结算卡：同一张粉皮 ---- */
+#card {
+  position: absolute; left: 0; top: 0; width: 1024px; height: 630px;
+  background: rgba(0, 0, 0, .28); display: flex; align-items: center; justify-content: center;
+}
+#cardBox { position: relative; width: 392px; padding: 14px 18px 16px; background: #F2CDCD; color: #333; box-shadow: 0 9px 0 rgba(58, 38, 38, .22), 0 18px 34px rgba(0, 0, 0, .45); }
+#cardHead { font-size: 19px; font-weight: 700; letter-spacing: 3px; color: #3A2626; }
+#cardWhy { font-size: 12px; color: #7A5A5A; margin: 2px 0 8px; }
+#cardRows { display: flex; flex-direction: column; gap: 5px; }
+.crow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #3A2626; }
+.crow img { width: 30px; height: 30px; flex: none; image-rendering: auto; }
+.crow b { margin-left: auto; font: 900 15px/1 "Microsoft YaHei", sans-serif; color: #2E7D14; }
+.crow.zero { opacity: .4; }
+#cardTotal { margin-top: 9px; padding-top: 8px; border-top: 2px solid rgba(58, 38, 38, .14); font-size: 13px; color: #5A3E3E; text-align: left; }
+#cardTotal b { color: #B0331F; font-size: 17px; }
+#cardTip { margin-top: 5px; font-size: 11px; line-height: 1.6; color: #7A5A5A; text-align: left; }
+#cardFoot { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+
+/* ---- 飘在中间的一句话 ---- */
+#toast {
+  position: absolute; left: 50%; top: 300px; transform: translateX(-50%);
+  padding: 10px 22px 12px; font-size: 14px; font-weight: 600; white-space: nowrap;
+  background: url(../../../legacy/assets/public/svg/true-frame.svg) 0 0 / 100% 100% no-repeat; color: #3A2626;
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+#toast.on { opacity: 1; }

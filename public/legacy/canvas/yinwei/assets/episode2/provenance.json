@@ -1,0 +1,313 @@
+{
+  "scope": "第二集隐卫战斗已观察背景和空 UI 壳重建",
+  "nativeRecovered": false,
+  "sourceInventoryProjectPath": "art-source/episode2-battle/source-inventory.json",
+  "nativeSearch": "222 de-duplicated large native/runtime PNG/JPG candidates visually inspected; no matching clean battle background. Collection read-only pages 1–3: 177 items, no fight/arena/temple/classroom/fortress match. Downloads SWF inventory lacks external game/mgame/fight/fight_ggy.swf, fight_ggy2.swf, fightc_ggy.swf. UI filename search found no fight/HP/VS/skip/tears native shell; opening_source separately inspected native-common/native-minigame/life/home-buttons and avatar emoji10, none match empty blue skip or independent tears.",
+  "rules": "Only artwork. No economic or combat rules inferred; generated backgrounds contain no characters, HUD, statistics, watermark, rewards, browser or ads.",
+  "assets": [
+    {
+      "scene": "temple",
+      "asset": "arena-temple-v1.png",
+      "dimensions": [
+        1024,
+        630
+      ],
+      "mode": "RGB",
+      "sha256": "66fec90722cfb0e9e27fa91f3da218410d83a4fdcfe6b290a85dbb134e0ea44c",
+      "rawArchive": "temple-raw.png",
+      "rawSha256": "4c71f20ea70d9cba3accc0aaf9376571049dcbca662a144419446f51d45ea482",
+      "rawDimensions": [
+        1599,
+        984
+      ],
+      "alphaBoundsCrop": null,
+      "source": {
+        "scene": "temple",
+        "source": "outputs\\youku-episode2\\full\\0203-coarse.png",
+        "sourceSha256": "541c98224e0a27a5bcc0f2e4ea446ae898b91562a485ea47456acaf1b67f544e",
+        "crop": [
+          140,
+          76,
+          1314,
+          795
+        ],
+        "reference": "temple-source-crop.png",
+        "referenceSha256": "00befeb2f628a009dbb0c475887a0998b45c244f9877c2d1864ae9e58dd8431b"
+      },
+      "supportingSourceFrames": [],
+      "prompt": "Use case: stylized-concept. Asset type: opaque raster background for a 1024×630 legacy Flash game battle stage. Input image 1 is the mechanically cropped original recording reference; use it strictly for background architecture, camera, placement and lighting, never as a finished screenshot. Reconstruct the clean background in the same early-2000s textured low-poly 3D Flash aesthetic and 1024:630 composition. Frontal Chinese temple courtyard at pink peach sunset: broad dark black upturned tiled roof at y about 28%, red brick lower facade, three dark rectangular doors along y55–74%, central golden dragon head arched over central doorway, golden ornaments near outer roof tips, thin hanging black chains across far left/right sky, small red hanging lantern left, paired red banner towers to either side, paired green patinated bronze horse statues beside the facade and green bronze guardian lions cropped at far edges. Rough gold-brown courtyard paving fills bottom 27%, uninterrupted and empty for independent actors. Preserve exact horizon, temple size, three door placement, paired props, perspective and broad color balance from reference. Where HUD obscures the upper fifth, reconstruct only continuation of the peach sky and temple roof; add no new buildings. Golden red banners may use the source decorative dragon motifs, no invented readable text. Remove ALL pink-haired and white sheep characters, dropped coins, arrows, damage numbers, life bars, portraits, player names, card slots, central VS, battle interface, watermark, Youku marks, KK marks, cursor, ad, skip button and browser/player contents. No text, no characters, no rewards, no UI. Opaque background; no transparency. Render only this single clean stage, full-bleed with no frame.",
+      "generator": "built-in image_gen",
+      "transparency": false,
+      "postprocessing": "Pillow alpha-bounds crop for transparent UI, then aspect-preserving centered fit/downscale; no manual drawing or composite"
+    },
+    {
+      "scene": "classroom",
+      "asset": "arena-classroom-v1.png",
+      "dimensions": [
+        1024,
+        630
+      ],
+      "mode": "RGB",
+      "sha256": "29eede2f88ddbcc524437421a5ce448755b4289d33ee608515541b838778084f",
+      "rawArchive": "classroom-raw.png",
+      "rawSha256": "1116574ca6f4cb02e98942687113d31a555d51c7a881c48e268794260fb12cd2",
+      "rawDimensions": [
+        1599,
+        984
+      ],
+      "alphaBoundsCrop": null,
+      "source": {
+        "scene": "classroom",
+        "source": "outputs\\youku-episode2\\full\\0252-coarse.png",
+        "sourceSha256": "04c152b9b0d2e6231100efbd5a4f9b86ff1c98fbbe896839dfc1024aeeb82a20",
+        "crop": [
+          140,
+          76,
+          1314,
+          795
+        ],
+        "reference": "classroom-source-crop.png",
+        "referenceSha256": "9cc490504215141d650c569fdb28283a550d9aadbaf7eaa86d3b12e680cdc489"
+      },
+      "supportingSourceFrames": [],
+      "prompt": "Use case: stylized-concept. Asset type: opaque raster background for a 1024×630 legacy Flash game battle stage. Input image 1 is the mechanically cropped original recording reference; use strictly as background geometry/style reference. Reconstruct the clean classroom backdrop in the same simple early-2000s Flash cartoon textured 3D aesthetic, and 1024:630 frame. Keep source frontal slight downward perspective: wide warm brown wooden plank floor running toward back wall fills lower 36%; empty foreground for independent actors. Beige back wall with muted dark green lower strip. Left tall blue-sky window, wooden divider, two long green curtains tied with small yellow bands, blue panel cabinet below. Huge dark blue school blackboard across central rear wall, now visible after removing the blue popup obscuring it. Wooden teacher desks and small wooden stools at left-middle and right-middle in their source positions; right desk long across lower-middle. Long white fluorescent lights hanging horizontally overhead. Above blackboard, red exact Chinese wall motto '好好学习 天天向上' separated by a small central rectangular portrait; reproduce these architectural letters only and do not invent a person face or other text. Keep original subject proportions, object placements, floor vanishing point, sunlight and brown/green/blue palette. Where the battle HUD obscures the top edge reconstruct beige ceiling and light fixtures only. Remove ALL combatants including purple-haired character and leafy anthropomorphic brown character, gold coin piles, flags, damage numbers, red skill text, notebook modal and its words/buttons, life bars, portraits, player names, card slots, central VS, recording watermark, cursor, skip button and browser/player contents. No combatants, no UI, no captions or numeric labels. Only source wall motto may remain. Opaque background; no transparency. Single clean stage full-bleed.",
+      "generator": "built-in image_gen",
+      "transparency": false,
+      "postprocessing": "Pillow alpha-bounds crop for transparent UI, then aspect-preserving centered fit/downscale; no manual drawing or composite"
+    },
+    {
+      "scene": "fortress",
+      "asset": "arena-fortress-v1.png",
+      "dimensions": [
+        1024,
+        630
+      ],
+      "mode": "RGB",
+      "sha256": "afb350b1f3368bf7e7995d5e1a61ad572626826fb3799eab6018bd5548074362",
+      "rawArchive": "fortress-raw.png",
+      "rawSha256": "93c029f714534101729ac76316b47b014b6e6e1d8e6ad8b59ea0dfdf22887471",
+      "rawDimensions": [
+        1599,
+        984
+      ],
+      "alphaBoundsCrop": null,
+      "source": {
+        "scene": "fortress",
+        "source": "outputs\\youku-episode2\\full\\0280-coarse.png",
+        "sourceSha256": "97a0bebf391dbf49f841b6d3ab0972378e648ebef7bfc28736caea69dea034b9",
+        "crop": [
+          140,
+          76,
+          1314,
+          795
+        ],
+        "reference": "fortress-source-crop.png",
+        "referenceSha256": "b75506e01aef43522e6e813cae7439a5f295342d8600b3b624afd9e2f6dd8fe1"
+      },
+      "supportingSourceFrames": [],
+      "prompt": "Use case: stylized-concept. Asset type: opaque raster background for a 1024×630 legacy Flash game battle stage. Input image 1 is the mechanically cropped original recording reference; use strictly for background geometry/style, not as a screenshot to reproduce. Reconstruct this empty clean medieval Chinese fortress courtyard in the same early-2000s low-poly textured 3D Flash aesthetic, 1024:630 composition. Preserve frontal slightly low perspective of huge grey stone fortification with THREE polygonal arched gate apertures: large center opening at x50% with dark passage and distant reddish stacked structures seen beyond, smaller side openings at x25% and x80%; grey bevelled arch sides, broad squared stone masonry. Black heavy chains draped across upper gate wall. Traditional dark tiled Chinese roof pavilion over central gate with short wooden balcony, muted blue plaque that has NO readable invented lettering. Thick white-grey mist drifting from left and right and around upper wall, source desaturated foggy lighting. Central broad grey paved causeway widens toward viewer, fills lower 30%; rows of dark pointed stakes/rail barricades on either side around bottom-middle. Small side towers/foreground roof edges cropped at extreme lower corners as in source. Preserve all placement, architecture proportions, central vanishing point, fog distribution and grey/blue-brown balance. Upper fifth hidden by HUD should simply continue the fog and upper roof; add no fantasy fortifications. Remove ALL life bars, portraits, names, card slots, central VS, orange countdown number 3, battle interface, actor/character/coins, watermark, Youku and KK recording marks, skip button, cursor and player/browser contents. No text, no numbers, no characters, no rewards, no UI. Opaque background; no transparency. Render a single full-bleed clean stage.",
+      "generator": "built-in image_gen",
+      "transparency": false,
+      "postprocessing": "Pillow alpha-bounds crop for transparent UI, then aspect-preserving centered fit/downscale; no manual drawing or composite"
+    },
+    {
+      "scene": "hud",
+      "asset": "battle-hud-v1.png",
+      "dimensions": [
+        1024,
+        150
+      ],
+      "mode": "RGBA",
+      "sha256": "9f347e0f2ea6c611e553db6b60e60189491ff6c35d3fe54a6d39472978d5922b",
+      "rawArchive": "hud-raw.png",
+      "rawSha256": "7fe98e34883e0678db10041788d733800fcee1089b75d9a3c6bb96bf4ca3470f",
+      "rawDimensions": [
+        2048,
+        768
+      ],
+      "alphaBoundsCrop": [
+        0,
+        8,
+        2048,
+        714
+      ],
+      "source": {
+        "scene": "hud",
+        "source": "outputs\\youku-episode2\\full\\0167-coarse.png",
+        "sourceSha256": "e359cb6aa43b884a3c4d8ddfa41be913eebf2116446ff66d3d395d8cb367501a",
+        "crop": [
+          140,
+          76,
+          1314,
+          231
+        ],
+        "reference": "hud-source-crop.png",
+        "referenceSha256": "1e3e928c170bb690a37af4b78ef73117e05c49d68ce4c5ec7e649970d0eb823d"
+      },
+      "supportingSourceFrames": [],
+      "prompt": "Use case: ui-mockup. Asset type: transparent PNG decorative battle HUD shell for a legacy Flash game, intended final display 1024×150. Input image 1 is the original cropped top HUD reference. Rebuild only its empty illustrated shell, same tan wood/stone beveled material, muted texture, pale blue cyan name strips, dark brown empty rounded stamina recesses, blank square pale beige card recesses, early-2000s flat cartoon Flash style. A single long wide horizontal strip, ratio 1024:150, no second row or extra copies. The outermost left and right each have one tall framed square portrait opening, intended 130×120, thin white edge and two small tan carved square corner ornaments exactly as reference; both portrait openings must be FULLY TRANSPARENT, no face, no color fill, no checkerboard painted in. Beside each portrait opening toward center is one large wing: pale blue blank trapezoidal upper name strip, below it long dark brown EMPTY rounded stamina bar cavity, below that one horizontal row of EXACTLY SIX empty small card square slots on EACH side, twelve total. The two wings point toward a small central gold-yellow square plaque, completely blank, for later DOM VS label. Preserve left-right mirrored broad reference arrangement, squarish card slots, simple caramel stone frame shaping; no ornate new fantasy decorations. EVERYTHING outside the shell is genuinely transparent alpha including below the wings and central plaque and in the two portrait holes. The only opaque details are illustrated frame, blank pale blue name strips, empty dark bar cavities, 12 empty beige card recesses and blank central yellow plaque. Absolutely NO text, letters, VS, names, levels, numbers, health fill, icons, faces, characters, watermark, logo, screenshot residue, battle background or coins. Transparent background, fully bounded uncut shell centered on canvas with modest transparent margin, entire one HUD visible so it can be mechanically alpha-bounds cropped and fitted to 1024×150.",
+      "generator": "built-in image_gen",
+      "transparency": true,
+      "postprocessing": "Pillow alpha-bounds crop for transparent UI, then aspect-preserving centered fit/downscale; no manual drawing or composite"
+    },
+    {
+      "scene": "skip",
+      "asset": "skip-notebook-v1.png",
+      "dimensions": [
+        340,
+        250
+      ],
+      "mode": "RGBA",
+      "sha256": "81c64a73f90e36f8e9bced172ebb2b83f4773e9a1eba6dd10d4836e4bb8b9198",
+      "rawArchive": "skip-raw.png",
+      "rawSha256": "d8736bffded1ece1a5753554a6ebac77c4454c4c9337ec07499d0b2ea08650fc",
+      "rawDimensions": [
+        1462,
+        1076
+      ],
+      "alphaBoundsCrop": [
+        0,
+        47,
+        1417,
+        1043
+      ],
+      "source": {
+        "scene": "skip",
+        "source": "outputs\\youku-episode2\\full\\0252-coarse.png",
+        "sourceSha256": "04c152b9b0d2e6231100efbd5a4f9b86ff1c98fbbe896839dfc1024aeeb82a20",
+        "crop": [
+          528,
+          326,
+          921,
+          602
+        ],
+        "reference": "skip-source-crop.png",
+        "referenceSha256": "e3f46ad59842f07aac1e32edfb3d75e66992f058e1fe04fffe777273ac926e43"
+      },
+      "supportingSourceFrames": [],
+      "prompt": "Use case: ui-mockup. Asset type: transparent PNG empty blue spiral-notebook dialog shell for a legacy Flash game, intended final display 340×250. Input image 1 is the exact original popup reference; rebuild only decorative shell in the same simple early-2000s Flash cartoon UI style. One rectangular thick bright cyan-blue beveled frame with rounded corners, thin warm ochre shadow/rim, pale creamy yellow paper interior, a vertical column of small pale blue binding holes and white spiral loops along left of the paper. Keep source frame proportions about 340:250 and source border thickness about 10 px at target. Paper blank. At lower-middle of the paper retain TWO blank rounded illustrated button bases side by side: small gold-yellow left button and blue-cyan right button, same positions/proportions as reference, about 86×34 px at target, smooth beveled shadow. Keep bottom paper strip empty for later dynamic warning text. Absolutely NO words, characters, digits, labels, red warning, close icon, people, coins, HUD, recorder marks or screenshot background. Only frame, paper, binding and two unlabelled button bases; preserve source colors and modest material rendering. Genuine transparent alpha outside the notebook, no white matte or checkerboard painted in. Single complete notebook shell centered, uncropped with modest transparent margin; interior paper and buttons opaque.",
+      "generator": "built-in image_gen",
+      "transparency": true,
+      "postprocessing": "Pillow alpha-bounds crop for transparent UI, then aspect-preserving centered fit/downscale; no manual drawing or composite"
+    },
+    {
+      "scene": "underwater",
+      "asset": "arena-underwater-v1.png",
+      "dimensions": [
+        1024,
+        630
+      ],
+      "mode": "RGB",
+      "sha256": "24afafd0cbfe409c051a6edab921a22227f8eacc6f34b1eafef9eae43d34d30e",
+      "rawArchive": "underwater-raw.png",
+      "rawSha256": "ad0f793c14f27b85e0557ca85728481bbf04e25ec92fd778effc9dfbdbe81159",
+      "rawDimensions": [
+        1599,
+        984
+      ],
+      "alphaBoundsCrop": null,
+      "source": {
+        "scene": "underwater",
+        "source": "outputs\\youku-episode2\\full\\0384-coarse.png",
+        "sourceSha256": "9d439379a161a54611ebb029b01955deeac7bfcb7c428e441e3bdcc7f26740a5",
+        "crop": [
+          140,
+          76,
+          1314,
+          795
+        ],
+        "reference": "underwater-source-crop.png",
+        "referenceSha256": "50922e2f724c845ce2b8857801bf5eee9dcb1110fdf3db6dedd59fa108922a67"
+      },
+      "supportingSourceFrames": [
+        "outputs/youku-episode2/full/0372-coarse.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: opaque 1024×630 raster battle stage for the same legacy Flash game. Input image 1 is the source scene crop from recording 0384; image 2 is the full recording 0372 as supporting geometry reference only. Produce only the background, never reproduce a game screenshot. Match the source simple cartoon illustration with thick dark brown plank outlines, faceted flat shading, saturated cobalt underwater light, and a central vanishing point. Interior of an abandoned sunken wooden ship cabin: wide cracked honey-brown wooden plank floor converging toward rear center, jagged broken splits/holes across foreground center in exact source positions; brown vertical wooden wall planks at left and right with large jagged broken central rear window, narrow openings in side planks, underwater cobalt/blue rock ridges visible outside. Back-center and left-center clusters of small brown barrels with dark purple hoops, a couple barrel clusters right-center, source tilted horizontal barrel at left. Tall curling cyan/teal seaweed rises along left-middle opening; smaller green base of three teal seaweed tendrils at right-middle. Retain source pale cream torn fabric/sail fallen across left-middle floor and small light fragments beside its left edge. Small torn blue/purple curtain remnants on the upper wooden wall where visible, muted brown/purple overhead beam in top fifth behind removed HUD. Preserve original positions, cracked floor geometry, low camera perspective and warm wood vs cold blue palette. No new ship wheel, furniture, fish, treasure, divers or invented props. Remove ALL purple-haired and sheep combatants, cyan tears from actor, coin piles, attack swirls, dust, effects, red skill names, damage numbers, life bars, portraits, player names, card slots, central VS, skip button, cursor, Youku/KK watermarks, recording/player/browser/ad contents. No text, no people, no HUD or reward. Fully opaque background, full-bleed single clean stage.",
+      "generator": "built-in image_gen",
+      "transparency": false,
+      "postprocessing": "Pillow alpha-bounds crop for transparent UI, then aspect-preserving centered fit/downscale; no manual drawing or composite"
+    },
+    {
+      "scene": "skip-button",
+      "asset": "skip-button-v1.png",
+      "dimensions": [
+        125,
+        53
+      ],
+      "mode": "RGBA",
+      "sha256": "920815803aa24cd326a5a6b0474a16a472819e08783d7d873e630fdf4b461d79",
+      "rawArchive": "skip-button-raw.png",
+      "rawSha256": "861f12d035b3c544188f1081a2ee5c6649a530e965c3c6e2bfd04e054f25684d",
+      "rawDimensions": [
+        1926,
+        817
+      ],
+      "alphaBoundsCrop": [
+        0,
+        109,
+        1846,
+        815
+      ],
+      "source": {
+        "scene": "skip-button",
+        "source": "outputs\\youku-episode2\\full\\0167-coarse.png",
+        "sourceSha256": "e359cb6aa43b884a3c4d8ddfa41be913eebf2116446ff66d3d395d8cb367501a",
+        "crop": [
+          1147,
+          702,
+          1296,
+          768
+        ],
+        "reference": "skip-button-source-crop.png",
+        "referenceSha256": "6fe801176b0350e0956ae99760ddb516afef07c484759f7fee6c01df3ee30fe5"
+      },
+      "supportingSourceFrames": [],
+      "prompt": "Use case: ui-mockup. Asset type: transparent PNG unlabelled skip button base, intended display 125×53. Input image 1 is the original source button crop. Reconstruct ONLY the blue illustrated button shell with absolutely no words. Same source simple early-2000s Flash UI: horizontal cyan-blue slightly beveled rectangle, corner ends subtly clipped/rounded as source, flat pale blue upper-left shine, dark saturated blue narrow right/bottom bevel, subtle pale off-white thin edge. Ratio125:53, no other objects. Preserve source outline and color balance rather than adding ornate fantasy decoration. Opaque blue interior completely BLANK for later dynamic DOM label. Genuine transparent alpha outside the button; no matte, no checkerboard painted, no background, no text, no numbers, no icons, no orange letters, no watermark, no recording residue. Entire single button centered with modest transparent margin, all edges visible for mechanical alpha-bounds crop/downscale.",
+      "generator": "built-in image_gen",
+      "transparency": true,
+      "postprocessing": "Pillow alpha-bounds crop and aspect-preserving scale with transparent padding; no drawing"
+    },
+    {
+      "scene": "tears",
+      "asset": "defeat-tears-v1.png",
+      "dimensions": [
+        143,
+        48
+      ],
+      "mode": "RGBA",
+      "sha256": "d546dc115dc46d587fe9c87b6cf55f33e8bbdb0a1442f70d84dcd0ec87942639",
+      "rawArchive": "tears-raw.png",
+      "rawSha256": "18f5a82c89edd7735cc0b7b232a526ee8825ad4d6ee37fa279d137022aaf7bb7",
+      "rawDimensions": [
+        2164,
+        727
+      ],
+      "alphaBoundsCrop": [
+        97,
+        51,
+        2144,
+        677
+      ],
+      "source": {
+        "scene": "tears",
+        "source": "outputs\\youku-episode2\\full\\0304-coarse.png",
+        "sourceSha256": "e70970061a13a336a8781025ef16c47c6ee378f9d3f62409e75e5708c2faa6d8",
+        "crop": [
+          235,
+          548,
+          485,
+          708
+        ],
+        "reference": "tears-source-crop.png",
+        "referenceSha256": "83c4b135022ef840a4f30143b62209615a4611849a44e7c3df7857ef74769c9a"
+      },
+      "supportingSourceFrames": [
+        "outputs/youku-episode2/full/0384-coarse.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: transparent PNG independent cartoon tears effect for existing game avatar; intended display143×48. Input image 1 is the original 0304 defeat crop; image 2 is full0384 to confirm matching effect on other actor. Reconstruct ONLY the two pale cyan tear streams spraying sideways from the eyes, no avatar. Early-2000s Flash cartoon effect: two thin pale turquoise/cyan curved ribbons with narrow white shiny core and slightly darker teal edges, sweep outwards left and right in a shallow arch and taper/drop slightly toward outside ends, tiny one or two detached aqua droplets at far left/right as in source. Keep same source proportions and low thickness; effect should not become a water splash, wings, eyebrows or cloud. Two separate streams arranged horizontally across143:48 transparent area: left originates near x55 y23 and curves to x4 y34; right originates near x88 y23 and curves to x139 y34, broad fully transparent central gap for independently rendered face. No connected bridge across center, no solid background; majority of canvas stays transparent. No head, face, eyes, body, hair, hat, mouth, coins, shadows, watermark, logo, text, pixels from recording or scenery. Genuine transparent alpha outside the two streams. A single isolated effect centered and fully visible with modest transparent margin for mechanical crop/resize.",
+      "generator": "built-in image_gen",
+      "transparency": true,
+      "postprocessing": "Pillow alpha-bounds crop and aspect-preserving scale with transparent padding; no drawing"
+    }
+  ]
+}

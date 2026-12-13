@@ -1,0 +1,201 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import garageHarness from './helpers/garage-client-harness.cjs';
+
+const source=readFileSync(new URL('../public/legacy/local-social.js',import.meta.url),'utf8');
+const kuntaCardSource=readFileSync(new URL('../public/legacy/local-kunta-card.js',import.meta.url),'utf8');
+const settled=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
+function environment(initial={}){
+  const requests=[],scenes=[],owners=[],farmOwners=[],garageOwners=[],navigations=[],listeners={},timers=new Map();let timer=0,profile={account:'1001',name:'测试盒子',revision:1,server:1,scene:'coffee2',coins:3000,inventory:{furniture:[]},...initial};
+  const descendants=element=>element.children.flatMap(child=>[child,...descendants(child)]);
+  function simple(element,selector){if(selector.startsWith('#'))return element.id===selector.slice(1);if(selector.startsWith('.'))return element.className.split(/\s+/).includes(selector.slice(1));return element.tagName===selector;}
+  function matches(element,selector){return selector.split(',').some(part=>{const tokens=part.trim().split(/\s+/);if(!simple(element,tokens.pop()))return false;let parent=element.parentNode;while(tokens.length){const token=tokens.pop();while(parent&&!simple(parent,token))parent=parent.parentNode;if(!parent)return false;parent=parent.parentNode;}return true;});}
+  class Element{
+    constructor(tag){this.tagName=tag;this.children=[];this.parentNode=null;this.id='';this.className='';this.style={};this.dataset={};this.hidden=false;this.disabled=false;this.value='';this.text='';this.attributes={};this.events={};this.classList={toggle:(name,force)=>{const names=this.className.split(/\s+/).filter(Boolean),found=names.includes(name);if(force===undefined)force=!found;this.className=(force?[...new Set([...names,name])]:names.filter(value=>value!==name)).join(' ');return force;}};}
+    get textContent(){return this.text+this.children.map(child=>child.textContent).join('');}
+    set textContent(value){this.text=String(value);this.replaceChildren();}
+    append(...children){for(const child of children){child.parentNode=this;this.children.push(child);}}
+    replaceChildren(...children){this.children.forEach(child=>child.parentNode=null);this.children=[];this.append(...children);}
+    insertBefore(child,before){child.parentNode=this;const index=this.children.indexOf(before);if(index<0)this.children.push(child);else this.children.splice(index,0,child);}
+    remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(child=>child!==this);this.parentNode=null;}
+    setAttribute(key,value){this.attributes[key]=String(value);}
+    getAttribute(key){return this.attributes[key]??null;}
+    addEventListener(type,fn){(this.events[type]??=[]).push(fn);}
+    querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
+    querySelectorAll(selector){return descendants(this).filter(child=>matches(child,selector));}
+    closest(selector){for(let child=this;child;child=child.parentNode)if(matches(child,selector))return child;return null;}
+    contains(target){return target===this||descendants(this).includes(target);}
+    getBoundingClientRect(){return {left:0,top:0,bottom:100,width:1024,height:630};}
+    focus(){document.activeElement=this;}
+    click(){if(this.disabled)return;const event={target:this,currentTarget:this,stopPropagation(){},preventDefault(){}};this.onclick?.(event);for(const fn of this.events.click||[])fn(event);}
+  }
+  const body=new Element('body'),map=new Element('div');map.id='mapContainer';body.append(map);
+  function add(tag,className,id,parent=map){const element=new Element(tag);element.className=className||'';element.id=id||'';parent.append(element);return element;}
+  const panel=add('div','','maimai');panel.style.display='none';const head=add('div','dragTitle','',panel);add('div','close','',head);const wrap=add('div','mm-wrap','',panel),find=add('div','mm-find','',wrap);add('input','mm-q','',find);add('div','mm-list','',wrap);const foot=add('div','mm-foot','',wrap);add('div','mm-findbtn','',foot);add('span','mm-ico-flower','',foot);add('span','mm-ico-parrot','',foot);
+  const toolbar=add('div','','menu');add('span','mm-badge','',toolbar);for(const id of ['doorNo','doorNoE','farmData','garageData'])add('div','',id);
+  const document={body,activeElement:null,createElement:tag=>new Element(tag),createTextNode:value=>{const text=new Element('#text');text.text=String(value);return text;},querySelector:selector=>body.querySelector(selector),addEventListener(type,fn){(listeners['document:'+type]??=[]).push(fn);}};
+  function emit(type,detail){for(const fn of listeners[type]||[])fn({detail});}
+  function adopt(value){if(value.account===profile.account&&value.revision<profile.revision)return profile;profile=value;context.BoxGame.profile=value;emit('box:profile',value);return value;}
+  const context={document,console,getComputedStyle:element=>element.style,setTimeout(fn){const id=++timer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),addEventListener(type,fn){(listeners[type]??=[]).push(fn);},BoxGame:{profile},BoxHome:{setOwner:owner=>owners.push(owner)},BoxFarm:{setOwner:owner=>farmOwners.push(owner)},BoxGarageGrowth:{setOwner:owner=>garageOwners.push(owner)},BoxOnline:{rejoin(){scenes.push('rejoin');}},BoxScenes:{current:profile.scene,load(scene){this.current=scene;scenes.push(scene);emit('box:scenechanged',{id:scene});}},BoxAPI:{getProfile:()=>profile,adopt,request:(url,options={})=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject})).then(data=>{if(data.profile&&options.adoptProfile!==false)adopt(data.profile);return data;})}};
+  context.window=context;vm.runInNewContext(kuntaCardSource,context);
+  vm.runInNewContext(source,context);
+  return {api:context.BoxSocial,context,requests,scenes,owners,farmOwners,garageOwners,navigations,get profile(){return profile;},emit,adopt,get:selector=>document.querySelector(selector),ack:(request,data)=>request.resolve(data),
+    deferScenes(){
+      const commit=context.BoxScenes.load.bind(context.BoxScenes);
+      const prepare=(scene,options={})=>{let resolve;const job={scene,options,promise:new Promise(done=>resolve=done),finish(success=true){if(job.ended)return false;job.ended=true;const entered=success&&options.beforeCommit?.()!==false;if(entered){commit(scene);options.onReady?.();}resolve(entered);return entered;}};navigations.push(job);return job;};
+      context.BoxScenes.navigate=(scene,options)=>prepare(scene,options).promise;
+      context.BoxScenes.load=(scene,options)=>{if(!options)return commit(scene);prepare(scene,options);return true;};
+    },
+    tick(){const pending=[...timers.values()];timers.clear();pending.forEach(fn=>fn());},async init(data={}){await context.BoxSocial.init({profile});const request=requests.at(-1);if(request?.url==='/api/friends')request.resolve({friends:[],incoming:[],outgoing:[],blocks:[],revision:0,limit:200,...data});await settled();}};
+}
+const user=(account,name,online=false,server=1)=>({account,name,presence:{online,server,scene:'home',owner:account}});
+const incoming={id:7,sender:{account:'1002',name:'实际好友'},recipient:{account:'1001',name:'测试盒子'},state:'pending'};
+function button(e,label,selector='#maimai'){return e.get(selector).querySelectorAll('button').find(element=>element.textContent===label);}
+const body=request=>JSON.parse(JSON.stringify(request.options.body));
+
+test('native friend notebook starts empty; actual search and add wait for server acknowledgement',async()=>{
+  const e=environment();await e.init();assert.match(e.get('.mm-list').textContent,/默认好友 \[0\/0\]/);assert.equal(e.api.friends.length,0);
+  e.get('.mm-q').value='1002';e.get('.mm-findbtn').click();assert.equal(e.requests.at(-1).url,'/api/friends/search?q=1002');
+  e.ack(e.requests.at(-1),{users:[{...user('1002','<img src=x>'),relation:'none'}]});await settled();assert.match(e.get('.mm-list').textContent,/<img src=x>/);assert.equal(e.get('.mm-list').querySelectorAll('img').length,0);
+  button(e,'加好友').click();const request=e.requests.at(-1);assert.equal(request.url,'/api/friends/request');assert.deepEqual(body(request),{target:'1002'});assert.equal(e.api.friends.length,0);assert.equal(button(e,'加好友').disabled,true);
+  e.ack(request,{message:'好友申请已发送'});await settled();assert.equal(e.requests.at(-1).url,'/api/friends');
+  e.ack(e.requests.at(-1),{friends:[],incoming:[],outgoing:[{...incoming,sender:incoming.recipient,recipient:incoming.sender}],blocks:[],revision:1});await settled();assert.equal(button(e,'等待同意').disabled,true);assert.equal(e.api.friends.length,0);
+});
+
+test('incoming decisions use the request identity and denied acceptance does not manufacture a friend',async()=>{
+  const e=environment();await e.init({incoming:[incoming]});assert.equal(e.get('.mm-badge').textContent,'1');button(e,'同意').click();
+  const request=e.requests.at(-1);assert.deepEqual(body(request),{requestId:7,decision:'accept'});assert.equal(request.url,'/api/friends/respond');assert.equal(e.api.friends.length,0);
+  const before=e.requests.length;button(e,'同意').click();assert.equal(e.requests.length,before);
+  request.reject(Error('好友名单已满'));await settled();e.ack(e.requests.at(-1),{friends:[],incoming:[incoming],outgoing:[],blocks:[],revision:0});await settled();
+  assert.equal(e.api.friends.length,0);assert.match(e.get('.social-status').textContent,/好友名单已满/);assert.equal(button(e,'同意').disabled,false);
+});
+
+test('visiting uses the actual owner and online server; house/farm doors retain owner and going home clears it',async()=>{
+  const e=environment();await e.init({friends:[user('1002','实际好友',true,2)],revision:2});button(e,'拜访').click();button(e,'参观小家','.social-menu').click();
+  const visit=e.requests.at(-1);assert.equal(visit.url,'/api/friends/visit?owner=1002&scene=home');assert.equal(e.api.ownerForScene('home'),'1001');
+  e.ack(visit,{owner:{account:'1002',name:'实际好友'},ownerAccount:'1002',readOnly:true,presence:{online:true,server:2,scene:'home',owner:'1002'}});await settled();
+  const station=e.requests.at(-1);assert.equal(station.url,'/api/station');assert.deepEqual(body(station),{server:2});assert.equal(e.scenes.length,0,'map waits for server switch');
+  e.ack(station,{profile:{...e.profile,server:2,revision:2}});await settled();assert.equal(e.scenes.at(-1),'home');assert.equal(e.api.ownerForScene('home'),'1002');assert.equal(e.owners.at(-1),'1002');assert.equal(e.farmOwners.at(-1),'1002');assert.match(e.get('#socialVisitBanner').textContent,/实际好友/);assert.equal(e.get('#doorNo').textContent,'实际好友');
+  e.context.BoxScenes.load('farm');assert.equal(e.api.ownerForScene('farm'),'1002');e.context.BoxScenes.load('mushroom1');assert.equal(e.api.ownerForScene('mushroom1'),'1002');assert.equal(e.api.ownerForScene('garage'),'1002');
+  e.api.goHome();assert.equal(e.api.ownerForScene('home'),'1001');assert.equal(e.owners.at(-1),undefined);assert.equal(e.farmOwners.at(-1),undefined);assert.equal(e.get('#socialVisitBanner').hidden,true);
+});
+
+test('a late visit response cannot replace a newer host or undo a return to own home',async()=>{
+  const e=environment();await e.init();const first=e.api.visit('1002','home'),old=e.requests.at(-1),second=e.api.visit('1003','farm'),latest=e.requests.at(-1);
+  e.ack(latest,{owner:{account:'1003',name:'另一好友'},presence:{online:false}});await second;assert.equal(e.api.ownerForScene('farm'),'1003');assert.equal(e.scenes.at(-1),'farm');
+  e.ack(old,{owner:{account:'1002',name:'迟到好友'},presence:{online:false}});assert.equal(await first,false);assert.equal(e.api.ownerForScene('farm'),'1003');
+  const visiting=e.api.visit('1002','home'),pending=e.requests.at(-1);e.api.goHome();e.ack(pending,{owner:{account:'1002',name:'迟到好友'},presence:{online:false}});assert.equal(await visiting,false);assert.equal(e.api.ownerForScene('home'),'1001');assert.equal(e.scenes.at(-1),'home');
+});
+
+test('restored host is checked before bootstrap joins, and an expired friendship restores own ownership',async()=>{
+  const e=environment({scene:'farm',visitOwner:'1002'}),initializing=e.api.init({profile:e.profile});
+  assert.equal(e.requests.at(-1).url,'/api/friends/visit?owner=1002&scene=farm');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'真实主人'},presence:{online:false}});await initializing;
+  assert.equal(e.api.ownerForScene('farm'),'1002');assert.equal(e.owners.at(-1),'1002');e.ack(e.requests.at(-1),{friends:[user('1002','真实主人')],incoming:[],outgoing:[],blocks:[],revision:1});await settled();
+  const denied=environment({scene:'farm',visitOwner:'1002'}),loading=denied.api.init({profile:denied.profile});denied.requests.at(-1).reject(Error('只有好友可以拜访'));await loading;assert.equal(denied.api.ownerForScene('farm'),'1001');assert.equal(denied.owners.at(-1),undefined);
+});
+
+test('friend notifications debounce reads, unknown presence cannot add a friend, and revocation returns home',async()=>{
+  const e=environment();await e.init({friends:[user('1002','实际好友')],revision:2});const before=e.requests.length;
+  e.api.onRealtime({type:'social-changed'});e.api.onRealtime({type:'social-changed'});e.tick();assert.equal(e.requests.length,before+1);e.ack(e.requests.at(-1),{friends:[user('1002','实际好友')],incoming:[],outgoing:[],blocks:[],revision:2});await settled();
+  e.api.onRealtime({type:'social-presence',user:{account:'9999',online:true,server:1,scene:'home'}});assert.equal(e.api.friends.length,1);
+  e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true,server:2,scene:'home',owner:'1002'}});assert.match(e.get('.mm-list').textContent,/默认好友 \[1\/1\]/);
+  const visiting=e.api.visit('1002','home');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'实际好友'},presence:{online:false}});await visiting;assert.equal(e.api.ownerForScene('home'),'1002');
+  e.api.onRealtime({type:'visit-revoked',owner:'1002',message:'好友关系已变化'});assert.equal(e.api.ownerForScene('home'),'1001');assert.equal(e.scenes.at(-1),'home');assert.equal(e.get('#socialVisitBanner').hidden,true);assert.match(e.get('.social-status').textContent,/好友关系已变化/);assert.equal(e.get('#maimai').style.display,'block','revocation reason remains visible in the native notebook');
+});
+
+test('garage menu waits for a real visit acknowledgement and keeps the same host across visitable scenes',async()=>{
+  const e=environment();await e.init({friends:[user('1002','车库主人')],revision:2});button(e,'拜访').click();button(e,'参观车库','.social-menu').click();
+  const request=e.requests.at(-1);assert.equal(request.url,'/api/friends/visit?owner=1002&scene=garage');assert.equal(e.api.ownerForScene('garage'),'1001');
+  e.ack(request,{owner:{account:'1002',name:'车库主人'},readOnly:true,presence:{online:false}});await settled();
+  assert.equal(e.scenes.at(-1),'garage');assert.equal(e.api.ownerForScene('garage'),'1002');assert.equal(e.garageOwners.at(-1),'1002');assert.equal(e.profile.account,'1001');assert.equal(e.profile.visitOwner,undefined);
+  assert.equal(e.get('#garageData').textContent,'车库主人');assert.match(e.get('#socialVisitBanner').textContent,/正在拜访 车库主人 的车库/);
+  e.context.BoxScenes.load('farm');assert.equal(e.api.ownerForScene('garage'),'1002');e.context.BoxScenes.load('garage');assert.match(e.get('#socialVisitBanner').textContent,/车库/);
+  e.context.BoxScenes.load('coffee2');assert.equal(e.api.ownerForScene('garage'),'1001');assert.equal(e.garageOwners.at(-1),undefined);assert.equal(e.get('#socialVisitBanner').hidden,true);
+});
+
+test('garage saved visit restores only after permission check and a rejected restoration keeps the viewer owner',async()=>{
+  const e=environment({scene:'garage',visitOwner:'1002'}),loading=e.api.init({profile:e.profile});
+  assert.equal(e.requests.at(-1).url,'/api/friends/visit?owner=1002&scene=garage');assert.equal(e.api.ownerForScene('garage'),'1001');
+  e.ack(e.requests.at(-1),{owner:{account:'1002',name:'恢复车库'},presence:{online:false}});await loading;e.api.sceneChanged('garage');
+  assert.equal(e.api.ownerForScene('garage'),'1002');assert.equal(e.garageOwners.at(-1),'1002');assert.equal(e.get('#garageData').textContent,'恢复车库');
+  const denied=environment({scene:'garage',visitOwner:'1002'}),failed=denied.api.init({profile:denied.profile});denied.requests.at(-1).reject(Error('只有好友可以拜访'));await failed;
+  assert.equal(denied.api.ownerForScene('garage'),'1001');assert.equal(denied.garageOwners.at(-1),undefined);assert.equal(denied.profile.visitOwner,'1002','no fabricated profile persistence');
+});
+
+test('actual box:profile account change resets the Social host, notebook and stale visit/station controls',async()=>{
+  const e=environment();await e.init({friends:[user('1002','旧好友')],revision:4});const first=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'旧好友'},presence:{online:false}});await first;
+  assert.equal(e.api.ownerForScene('garage'),'1002');e.api.open();button(e,'拜访').click();const stale=button(e,'参观车库','.social-menu');
+  const pending=e.api.visit('1003','garage'),visit=e.requests.at(-1);const next={...e.profile,account:'1009',name:'新本人',revision:0,coins:321,scene:'garage'};e.adopt(next);
+  assert.equal(e.api.ownerForScene('garage'),'1009');assert.equal(e.api.owner.account,'1009');assert.equal(e.garageOwners.at(-1),undefined);assert.equal(e.api.friends.length,0);assert.equal(e.get('.social-menu'),null);assert.equal(e.get('#socialVisitBanner').hidden,true);assert.equal(e.get('#garageData').textContent,'新本人');
+  const count=e.requests.length;stale.click();assert.equal(e.requests.length,count);e.ack(visit,{owner:{account:'1003',name:'迟到好友'},presence:{online:false}});assert.equal(await pending,false);assert.equal(e.api.ownerForScene('garage'),'1009');assert.equal(e.profile.coins,321);
+
+  const stationVisit=e.api.visit('1002','garage'),start=e.requests.at(-1);e.ack(start,{owner:{account:'1002',name:'旧好友'},presence:{online:true,server:2}});await settled();const station=e.requests.at(-1);assert.equal(station.url,'/api/station');assert.equal(station.options.adoptProfile,false);
+  e.adopt({...next,account:'1010',name:'另一本人',coins:456});e.ack(station,{profile:{...next,revision:5,server:2,coins:999}});assert.equal(await stationVisit,false);assert.equal(e.profile.account,'1010');assert.equal(e.profile.coins,456);assert.equal(e.api.ownerForScene('garage'),'1010');
+});
+
+test('garage visit leaves and revocation invalidate pending destinations and detached menu actions',async()=>{
+  const e=environment();await e.init({friends:[user('1002','真实好友')],revision:2});button(e,'拜访').click();const stale=button(e,'参观车库','.social-menu');
+  const pending=e.api.visit('1002','garage'),request=e.requests.at(-1);e.context.BoxScenes.load('coffee2');const count=e.requests.length;stale.click();assert.equal(e.requests.length,count);
+  e.ack(request,{owner:{account:'1002',name:'迟到车库'},presence:{online:false}});assert.equal(await pending,false);assert.equal(e.scenes.at(-1),'coffee2');assert.equal(e.api.ownerForScene('garage'),'1001');
+  const active=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'真实好友'},presence:{online:false}});await active;
+  e.api.onRealtime({type:'visit-revoked',owner:'1002',message:'车库拜访关系已撤销'});assert.equal(e.scenes.at(-1),'home');assert.equal(e.api.ownerForScene('garage'),'1001');assert.equal(e.garageOwners.at(-1),undefined);assert.equal(e.get('#socialVisitBanner').hidden,true);assert.match(e.get('.social-status').textContent,/关系已撤销/);
+});
+
+test('late saved garage permission cannot restore an old host after an actual account profile event',async()=>{
+  const e=environment({scene:'garage',visitOwner:'1002'}),loading=e.api.init({profile:e.profile}),request=e.requests.at(-1);
+  e.adopt({...e.profile,account:'1009',name:'新本人',revision:0,visitOwner:'1009'});e.ack(request,{owner:{account:'1002',name:'旧恢复房主'},presence:{online:false}});await loading;
+  assert.equal(e.api.ownerForScene('garage'),'1009');assert.equal(e.api.owner.account,'1009');assert.equal(e.garageOwners.at(-1),undefined);assert.equal(e.profile.account,'1009');
+});
+
+test('actual Social account event drives the official Garage owner guard and drops a held old-friend GET',async t=>{
+  const e=environment({scene:'garage'});await e.init();const reads=[];
+  // Both official modules retain their small existing DOM harnesses. Their
+  // real owner getter, profile event and setOwner hook are connected here;
+  // request payloads are controlled fixtures, not HTTP business acceptance.
+  const garage=garageHarness.createGarageHarness({profile:e.profile,request:(url,options)=>new Promise(resolve=>reads.push({url,options,resolve}))});
+  t.after(()=>garage.api.close());e.context.BoxGarageGrowth=garage.api;garage.context.BoxSocial=e.api;garage.context.BoxAPI.getProfile=()=>e.profile;garage.context.BoxAPI.adopt=e.adopt;
+  e.context.addEventListener('box:profile',event=>garage.api.onProfile(event.detail));
+  const visiting=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'旧好友车库'},presence:{online:false}});await visiting;
+  garage.api.openCars();const old=reads.at(-1),oldProfile=e.profile;assert.equal(old.url,'/api/garage?owner=1002');
+  e.adopt({...e.profile,account:'1009',name:'新本人',coins:432,revision:0,scene:'garage'});
+  assert.equal(e.api.ownerForScene('garage'),'1009');assert.equal(garage.api.visible,false);assert.equal(garage.api.state,null);
+  old.resolve({profile:oldProfile,garage:{owner:{account:'1002',name:'旧好友车库'},readOnly:true,cars:[]},readOnly:true});await settled();
+  assert.equal(garage.api.visible,false);assert.equal(garage.api.state,null);assert.equal(e.profile.account,'1009');assert.equal(e.profile.coins,432);
+  garage.api.openCars();assert.equal(reads.at(-1).url,'/api/garage');assert.equal(reads.at(-1).options.adoptProfile,false);
+});
+
+test('prepared visits retain the current host until commit and expose the destination owner before room listeners run',async()=>{
+  const e=environment({scene:'farm'});await e.init();e.deferScenes();const joined=[];e.context.addEventListener('box:scenechanged',event=>joined.push(e.api.ownerForScene(event.detail.id)));
+  const visiting=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'目标好友'},presence:{online:false}});await settled();
+  assert.equal(e.navigations.length,1);assert.equal(e.context.BoxScenes.current,'farm');assert.equal(e.api.ownerForScene('farm'),'1001');assert.equal(e.garageOwners.at(-1),undefined);assert.equal(e.scenes.length,0);
+  assert.equal(e.navigations[0].finish(),true);assert.equal(await visiting,true);assert.equal(e.context.BoxScenes.current,'garage');assert.equal(e.api.ownerForScene('garage'),'1002');assert.deepEqual(joined,['1002']);assert.equal(e.get('#garageData').textContent,'目标好友');
+});
+
+test('goHome prepares only its requested destination and opens a guide after committing own ownership',async()=>{
+  const e=environment();await e.init();const visiting=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'好友'},presence:{online:false}});await visiting;e.deferScenes();let opened=0;
+  assert.equal(e.api.goHome({scene:'spiritRoom',onReady(){opened++;assert.equal(e.context.BoxScenes.current,'spiritRoom');assert.equal(e.api.owner.account,'1001');}}),true);
+  assert.equal(e.navigations.length,1);assert.equal(e.navigations[0].scene,'spiritRoom');assert.equal(e.context.BoxScenes.current,'garage');assert.equal(e.api.owner.account,'1002');assert.equal(opened,0);
+  e.navigations[0].finish();assert.equal(opened,1);assert.equal(e.api.owner.account,'1001');assert.equal(e.scenes.filter(id=>id==='home').length,0);assert.equal(e.get('#socialVisitBanner').hidden,true);
+});
+
+test('failed preparation preserves a visited host and never opens a destination guide',async()=>{
+  const e=environment();await e.init();const visiting=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'好友'},presence:{online:false}});await visiting;e.deferScenes();let opened=0;
+  e.api.goHome({scene:'farm',onReady:()=>opened++});e.navigations[0].finish(false);assert.equal(e.context.BoxScenes.current,'garage');assert.equal(e.api.owner.account,'1002');assert.equal(opened,0);
+  const next=e.api.visit('1003','home');e.ack(e.requests.at(-1),{owner:{account:'1003',name:'下一好友'},presence:{online:false}});await settled();e.navigations[1].finish(false);assert.equal(await next,false);assert.equal(e.api.owner.account,'1002');assert.equal(e.context.BoxScenes.current,'garage');
+});
+
+test('late prepared visits cannot change a newer destination, switched identity, server or hidden page',async()=>{
+  for(const invalidate of [e=>e.api.goHome(),e=>e.adopt({...e.profile,account:'1009',name:'新本人',revision:0}),e=>e.adopt({...e.profile,server:2,revision:2}),e=>e.emit('pagehide'),e=>e.emit('box:logout')]){
+    const e=environment();await e.init();e.deferScenes();const visiting=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'迟到好友'},presence:{online:false}});await settled();
+    const old=e.navigations[0];invalidate(e);assert.equal(old.finish(),false);assert.equal(await visiting,false);assert.equal(e.context.BoxScenes.current,'coffee2');assert.notEqual(e.api.owner.account,'1002');assert.equal(e.get('#garageData').textContent,'');
+    if(e.navigations[1]){assert.equal(e.navigations[1].finish(),true);assert.equal(e.context.BoxScenes.current,'home');}
+  }
+});
+
+test('a newer prepared visit wins while the old readiness callback cannot repaint its owner',async()=>{
+  const e=environment();await e.init();e.deferScenes();const first=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'旧好友'},presence:{online:false}});await settled();
+  const second=e.api.visit('1003','farm');e.ack(e.requests.at(-1),{owner:{account:'1003',name:'新好友'},presence:{online:false}});await settled();e.navigations[1].finish();assert.equal(await second,true);assert.equal(e.navigations[0].finish(),false);assert.equal(await first,false);
+  assert.equal(e.context.BoxScenes.current,'farm');assert.equal(e.api.owner.account,'1003');assert.equal(e.get('#farmData').textContent,'新好友');assert.doesNotMatch(e.get('#socialVisitBanner').textContent,/旧好友/);
+});

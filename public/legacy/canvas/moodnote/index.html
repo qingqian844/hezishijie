@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><script src="/legacy/local-api.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心情面包机</title>
+<link rel="stylesheet" href="style.css">
+<script src="/legacy/local-audio.js"></script></head>
+<body>
+<div id="wrap">
+
+  <header id="bar">
+    <h1>心情面包机</h1>
+    <p>把今天的心情烤成面包，和全服的小盒子分享。</p>
+    <button id="closeBtn" title="关闭">×</button>
+  </header>
+
+  <main>
+    <!-- 左：机器 + 投料 -->
+    <section id="machine">
+      <div id="toaster">
+        <div id="slot"><div id="loaf"><img id="loafFace" src="/legacy/UI/emoji/emoji1.svg" alt=""></div></div>
+        <div id="body">
+          <div class="knob"></div>
+          <div class="legs"><i></i><i></i></div>
+        </div>
+      </div>
+      <div id="machineTip">选个表情，写句今天</div>
+
+      <div id="moods"></div>
+
+      <div id="composer">
+        <input id="text" type="text" maxlength="80" placeholder="今天的心情是…（最多 40 字）" autocomplete="off" aria-label="心情内容，最多40个字">
+        <button id="bake">烤一片</button>
+      </div>
+      <div id="hint" role="status"></div>
+      <button id="retryAction" type="button" hidden>重试上次点赞</button>
+    </section>
+
+    <!-- 右：面包墙 -->
+    <section id="wall">
+      <div id="wallHead"><span id="wallTitle">全服面包墙</span><b id="count">0 片</b></div>
+      <div id="wallTabs" role="tablist" aria-label="面包记录">
+        <button id="publicTab" role="tab" aria-selected="true">全服面包</button>
+        <button id="todayTab" role="tab" aria-selected="false">今日面包</button>
+      </div>
+      <div id="feed"><div class="empty">还没有人烤面包，你来开第一炉。</div></div>
+      <div id="pages"><button id="prev">上一页</button><button id="latest">最新</button><button id="next">下一页</button></div>
+      <div id="wallStatus" role="status"></div>
+    </section>
+  </main>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

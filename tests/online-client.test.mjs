@@ -1,0 +1,177 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source=fs.readFileSync(new URL('../public/legacy/local-online.js',import.meta.url),'utf8');
+function environment({embedded=false}={}){
+  const requests=[],sockets=[],received=[],dispatched=[],messages=[],stationCount={textContent:'—'},intervals=new Map(),timers=new Map(),handlers=new Map(),children=[];let id=0,position={left:'512px',top:'400px'};
+  const box={innerHTML:''},mine={dataset:{dir:'5'},style:{left:'900px',top:'500px'},classList:{contains:name=>name==='moving'},querySelector:s=>s==='.box'?box:null,querySelectorAll:()=>[]};
+  const body={appendChild:el=>children.push(el)};
+  const document={hidden:false,body,documentElement:body,querySelector:s=>s==='#move'?mine:s==='#online_box b'?stationCount:null,createElement(){return {id:'',textContent:'',hidden:false,setAttribute(){},remove(){children.splice(children.indexOf(this),1);}};},addEventListener(k,f){handlers.set('document:'+k,f);},removeEventListener(k){handlers.delete('document:'+k);}};
+  class Socket {
+    static OPEN=1;static CLOSED=3;
+    constructor(url){this.url=url;this.readyState=0;this.sent=[];sockets.push(this);}
+    send(data){this.sent.push(JSON.parse(data));}
+    close(){this.readyState=3;this.onclose?.({code:1000});}
+    receive(packet){this.onmessage?.({data:JSON.stringify(packet)});}
+  }
+  const profile={account:'1001',name:'A',server:1,skin:'lightblue'},context={document,WebSocket:Socket,location:{protocol:'http:',host:'local.test',origin:'http://local.test'},console,performance,
+    setInterval(fn){const n=++id;intervals.set(n,fn);return n;},clearInterval(n){intervals.delete(n);},setTimeout(fn){const n=++id;timers.set(n,fn);return n;},clearTimeout(n){timers.delete(n);},
+    getComputedStyle:()=>position,fetch:async url=>{requests.push(url);return {ok:true,status:200,json:async()=>Array(8).fill('<path></path>')};},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail;}},
+    addEventListener(k,f){handlers.set(k,f);},removeEventListener(k){handlers.delete(k);},dispatchEvent:event=>dispatched.push(event),BoxScenes:{current:'coffee'},BoxGame:{profile,moveTo(x,y){position={left:x+'px',top:y+'px'};},receiveChat:p=>received.push(p)}};
+  context.parent=embedded?{postMessage:(packet,origin)=>messages.push({packet,origin})}:context;context.top=context;vm.runInNewContext(source,context);
+  function connected(){context.BoxOnline.start({profile});const socket=sockets.at(-1);socket.readyState=1;socket.receive({type:'ready',account:'1001'});socket.receive({type:'presence',self:{account:'1001',scene:'coffee',server:1,x:512,y:400,direction:5},players:[]});return socket;}
+  return {context,api:context.BoxOnline,requests,sockets,received,dispatched,messages,stationCount,intervals,timers,handlers,children,mine,connected,setPosition:(x,y)=>position={left:x+'px',top:y+'px'}};
+}
+
+test('theater invitation wakeups reach only the signed-in account, including before the scene snapshot arrives',()=>{
+  const e=environment();e.api.start({profile:e.context.BoxGame.profile});const socket=e.sockets.at(-1);
+  socket.readyState=1;socket.receive({type:'ready',account:'1001'});
+  socket.receive({type:'theater-invitations-updated',account:'1002'});
+  assert.equal(e.dispatched.filter(event=>event.type==='box:theater-invitations').length,0);
+  socket.receive({type:'theater-invitations-updated',account:'1001'});
+  const invitations=e.dispatched.filter(event=>event.type==='box:theater-invitations');assert.equal(invitations.length,1);
+  assert.deepEqual({...invitations[0].detail},{type:'theater-invitations-updated',account:'1001'});
+  assert.equal(e.api.ready,false,'control packet does not pretend that a scene has joined');
+  e.api.close();
+});
+
+test('an explicit accepted-position handoff stops old room sampling until a committed scene joins',()=>{
+  const e=environment(),socket=e.connected();assert.equal(e.api.ready,true);
+  const before=socket.sent.length;
+  socket.receive({type:'account-profile',profile:{...e.context.BoxGame.profile,coins:3010}});
+  assert.equal(e.api.ready,true,'ordinary wallet notifications keep the current room');
+  socket.receive({type:'account-profile',profile:{...e.context.BoxGame.profile,scene:'home',visitOwner:'1002',x:790,y:425},positionHandoff:true});
+  assert.equal(e.api.ready,false);assert.equal(socket.sent.length,before,'receipt does not auto-join a scene before its assets commit');
+  e.setPosition(535,415);[...e.intervals.values()][0]();assert.equal(socket.sent.length,before,'old room coordinates stop sending');
+  e.context.BoxScenes.current='home';e.handlers.get('box:scenechanged')();
+  assert.equal(socket.sent.at(-1).type,'join');assert.equal(socket.sent.at(-1).scene,'home');
+  assert.equal(e.api.ready,false);e.api.close();
+});
+
+test('a forged other-account position handoff cannot stop the active player',()=>{
+  const e=environment(),socket=e.connected();socket.receive({type:'account-profile',profile:{account:'1002',scene:'home'},positionHandoff:true});
+  assert.equal(e.api.ready,true);e.api.close();
+});
+
+test('reconnecting while an accepted home is still loading cannot join or save the old visible scene',async()=>{
+  const e=environment(),socket=e.connected();
+  socket.receive({type:'account-profile',profile:{...e.context.BoxGame.profile,scene:'home',visitOwner:'1002',x:790,y:425},positionHandoff:true});
+  socket.readyState=3;await socket.onclose({code:1006});
+  const reconnect=[...e.timers.values()].at(-1);assert.equal(typeof reconnect,'function');reconnect();
+  const next=e.sockets.at(-1);assert.notEqual(next,socket);next.readyState=1;next.receive({type:'ready',account:'1001'});
+  assert.deepEqual(next.sent,[],'old visible coffee cannot overwrite the accepted destination');
+  e.context.BoxScenes.current='home';e.handlers.get('box:scenechanged')();
+  assert.equal(next.sent.at(-1).type,'join');assert.equal(next.sent.at(-1).scene,'home');
+  e.api.close();
+});
+
+test('station count and whole-world count use different real fields; malformed and stale-station updates are ignored',()=>{
+  const e=environment({embedded:true}),socket=e.connected();
+  assert.equal(e.stationCount.textContent,'—');
+  const valid={type:'counts',server:1,total:3,online:2,room:1};socket.receive(valid);
+  assert.equal(e.stationCount.textContent,'2');assert.equal(e.api.counts.total,3);assert.equal(e.api.counts.online,2);
+  const update=e.messages.at(-1);assert.equal(update.origin,'http://local.test');assert.equal(update.packet.count,3);assert.equal(update.packet.total,3);assert.equal(update.packet.online,2);assert.equal(update.packet.connected,true);assert.equal(update.packet.pageToken,e.api.counts.pageToken);
+  const sequence=e.api.counts.sequence,messages=e.messages.length;
+  for(const patch of [{server:120},{total:'3'},{online:-1},{room:3},{total:1},{total:Infinity},{total:Number.MAX_SAFE_INTEGER+1},{room:null}])socket.receive({...valid,...patch});
+  assert.equal(e.stationCount.textContent,'2');assert.equal(e.api.counts.sequence,sequence);assert.equal(e.messages.length,messages);
+  e.context.BoxGame.profile.server=120;e.api.rejoin();assert.equal(e.stationCount.textContent,'—');assert.equal(e.api.counts.connected,false);
+  socket.receive(valid);assert.equal(e.stationCount.textContent,'—');
+  socket.receive({type:'presence',self:{account:'1001',scene:'coffee',server:120,x:512,y:400,direction:5},players:[]});
+  socket.receive(valid);assert.equal(e.stationCount.textContent,'—');
+  socket.receive({...valid,server:120,online:1});assert.equal(e.stationCount.textContent,'1');assert.equal(e.api.counts.total,3);
+  e.api.close();assert.equal(e.stationCount.textContent,'—');assert.equal(e.messages.at(-1).packet.total,null);
+});
+
+test('disconnect, rejoin, revoked visits and replaced connections clear counts without accepting old socket packets',async()=>{
+  const e=environment({embedded:true}),socket=e.connected(),packet={type:'counts',server:1,total:3,online:2,room:1};socket.receive(packet);
+  const oldReceive=socket.onmessage;socket.readyState=3;await socket.onclose({code:1006});
+  assert.equal(e.stationCount.textContent,'—');assert.equal(e.api.counts.connected,false);assert.equal(e.messages.at(-1).packet.online,null);
+  socket.receive(packet);assert.equal(e.stationCount.textContent,'—','no count before a fresh matching room snapshot');
+  e.api.close();e.api.start({profile:e.context.BoxGame.profile});const next=e.sockets.at(-1);next.readyState=1;next.receive({type:'ready',account:'1001'});next.receive({type:'presence',self:{account:'1001',scene:'coffee',server:1,x:512,y:400,direction:5},players:[]});next.receive(packet);
+  assert.equal(e.stationCount.textContent,'2');const sequence=e.api.counts.sequence;oldReceive({data:JSON.stringify({...packet,total:99,online:99,room:99})});assert.equal(e.api.counts.sequence,sequence);
+  next.receive({type:'visit-revoked',owner:'1002',message:'拜访结束'});assert.equal(e.stationCount.textContent,'—');next.receive(packet);assert.equal(e.stationCount.textContent,'—');
+  e.api.close();assert.equal(e.api.counts.total,null);
+});
+
+test('online script has no automatic session request or socket; offline sends fail visibly',()=>{
+  const e=environment();assert.equal(e.requests.length,0);assert.equal(e.sockets.length,0);assert.equal(e.api.ready,false);assert.equal(e.api.sendChat('not sent'),false);assert.match(e.children[0].textContent,/未发送/);assert.equal(e.api.action('greet'),false);e.api.close();assert.equal(e.children.length,0);
+});
+
+test('chat waits for the server echo; movement samples rendered coordinates rather than CSS targets',()=>{
+  const e=environment(),socket=e.connected();assert.equal(e.api.ready,true);assert.equal(socket.url,'ws://local.test/ws');assert.equal(socket.sent[0].type,'join');
+  assert.equal(e.api.sendChat('hello'),true);assert.equal(e.received.length,0);socket.receive({type:'chat',account:'1001',name:'A',text:'hello',id:'m1'});assert.equal(e.received.length,1);
+  e.setPosition(532.25,410.75);[...e.intervals.values()][0]();const move=socket.sent.at(-1);assert.equal(move.type,'move');assert.equal(move.x,532.25);assert.equal(move.y,410.75);assert.notEqual(move.x,Number.parseFloat(e.mine.style.left));
+  const count=socket.sent.length;[...e.intervals.values()][0]();assert.equal(socket.sent.length,count,'unchanged coordinates are not resent');
+  e.api.close();assert.equal(e.intervals.size,0);assert.equal(e.timers.size,0);assert.equal(e.handlers.size,0);
+});
+
+test('scene changes wait for a matching snapshot; disconnection cannot claim chat delivery',async()=>{
+  const e=environment(),socket=e.connected();e.context.BoxScenes.current='coffee2';e.handlers.get('box:scenechanged')();assert.equal(e.api.ready,false);assert.equal(e.api.sendChat('still joining'),false);
+  socket.receive({type:'presence',self:{account:'1001',scene:'coffee',server:1,x:512,y:400,direction:5},players:[]});assert.equal(e.api.ready,false,'stale snapshot ignored');
+  socket.receive({type:'presence',self:{account:'1001',scene:'coffee2',server:1,x:512,y:400,direction:5},players:[]});assert.equal(e.api.ready,true);
+  socket.readyState=3;await socket.onclose({code:1006});assert.equal(e.api.ready,false);assert.equal(e.api.sendChat('offline'),false);assert.ok(e.requests.includes('/api/session'));assert.equal(e.timers.size,1);
+  e.api.close();assert.equal(e.timers.size,0);assert.equal(e.intervals.size,0);assert.equal(e.handlers.size,0);
+});
+
+test('dance flushes the stopped position before its action so a delayed move packet cannot cancel it remotely',()=>{
+  const e=environment(),socket=e.connected();
+  e.setPosition(550,420);e.mine.classList.contains=()=>false;
+  assert.equal(e.api.action('dance'),true);
+  const [move,action]=socket.sent.slice(-2);
+  assert.equal(move.type,'move');assert.equal(move.moving,false);assert.equal(move.x,550);assert.equal(move.y,420);
+  assert.equal(action.type,'action');assert.equal(action.kind,'dance');
+  e.api.close();
+});
+
+test('a awaited movement flush requires matching committed coordinates and room before resolving',async()=>{
+  const e=environment(),socket=e.connected();e.setPosition(537,410);e.mine.classList.contains=()=>false;
+  const pending=e.api.flushMovement({wait:true}),packet=socket.sent.at(-1);let resolved=false;pending.then(()=>resolved=true);
+  assert.equal(packet.type,'move');assert.ok(packet.requestId);assert.equal(packet.x,537);
+  socket.receive({type:'movement-saved',requestId:packet.requestId,account:'1002',scene:'coffee',server:1,owner:'',x:537,y:410,direction:5});
+  socket.receive({type:'movement-saved',requestId:packet.requestId,account:'1001',scene:'coffee2',server:1,owner:'',x:537,y:410,direction:5});
+  socket.receive({type:'movement-saved',requestId:packet.requestId,account:'1001',scene:'coffee',server:1,owner:'',x:536,y:410,direction:5});
+  await Promise.resolve();assert.equal(resolved,false);
+  socket.receive({type:'movement-saved',requestId:packet.requestId,account:'1001',scene:'coffee',server:1,owner:'',x:537,y:410,direction:5});
+  assert.equal(await pending,true);assert.equal(e.timers.size,0);e.api.close();
+});
+
+test('failed, timed out, disconnected and old-room movement confirmations cannot authorize a pickup',async()=>{
+  const e=environment(),socket=e.connected();
+  let pending=e.api.flushMovement({wait:true}),packet=socket.sent.at(-1);
+  socket.receive({type:'error',code:'movement-save',requestId:packet.requestId,message:'write failed'});assert.equal(await pending,false);
+  pending=e.api.flushMovement({wait:true});[...e.timers.values()].at(-1)();assert.equal(await pending,false);
+  pending=e.api.flushMovement({wait:true});e.context.BoxScenes.current='coffee2';e.handlers.get('box:scenechanged')();assert.equal(await pending,false);
+  socket.receive({type:'presence',self:{account:'1001',scene:'coffee2',server:1,owner:'',x:512,y:400,direction:5},players:[]});
+  pending=e.api.flushMovement({wait:true});socket.readyState=3;const disconnected=socket.onclose({code:1006});assert.equal(await pending,false);await disconnected;
+  assert.equal(await e.api.flushMovement({wait:true}),false);e.api.close();
+});
+
+test('private snapshots distinguish the owner even when the scene and server are unchanged',()=>{
+  const e=environment(),socket=e.connected();let owner='1002';e.context.BoxSocial={ownerForScene:()=>owner};e.context.BoxScenes.current='home';e.api.rejoin();
+  assert.equal(socket.sent.at(-1).owner,'1002');assert.equal(e.api.ready,false);
+  socket.receive({type:'presence',self:{account:'1001',scene:'home',server:1,x:520,y:410,direction:5},players:[]});assert.equal(e.api.ready,false,'a legacy server without owner context cannot claim a valid friend visit');
+  socket.receive({type:'presence',self:{account:'1001',scene:'home',server:1,owner:'1001',x:520,y:410,direction:5},players:[]});assert.equal(e.api.ready,false,'own-house snapshot is stale while visiting another owner');
+  socket.receive({type:'presence',self:{account:'1001',scene:'home',server:1,owner:'1002',x:512,y:400,direction:5},players:[]});assert.equal(e.api.ready,true);
+  owner='1003';e.api.rejoin();assert.equal(socket.sent.at(-1).owner,'1003');
+  socket.receive({type:'presence',self:{account:'1001',scene:'home',server:1,owner:'1002',x:600,y:440,direction:5},players:[]});assert.equal(e.api.ready,false,'previous host cannot complete the new join');
+  socket.receive({type:'presence',self:{account:'1001',scene:'home',server:1,owner:'1003',x:512,y:400,direction:5},players:[]});assert.equal(e.api.ready,true);assert.equal(e.api.room.owner,'1003');e.api.close();
+});
+
+test('a recipient-only full profile is adopted before joining, and a forged different account is ignored',()=>{
+  const e=environment(),adopted=[];let current={account:'1001',revision:3,inventory:{furniture:[]}};
+  e.context.BoxAPI={getProfile:()=>current,adopt(value){adopted.push(value);if(value.revision>=current.revision)current=value;return current;}};
+  e.api.start({profile:e.context.BoxGame.profile});const socket=e.sockets.at(-1);
+  socket.receive({type:'account-profile',profile:{account:'1001',revision:4,coins:3000,inventory:{furniture:[['14021','木木小凳',0,'Infinity']]}}});
+  assert.equal(adopted.length,1);assert.equal(current.inventory.furniture.length,1);assert.equal(e.api.ready,false);
+  socket.receive({type:'account-profile',profile:{account:'1001',revision:2,inventory:{furniture:[]}}});assert.equal(current.revision,4,'BoxAPI retains newer state');
+  socket.receive({type:'account-profile',profile:{account:'1002',revision:99,inventory:{furniture:[]}}});assert.equal(adopted.length,2,'another account never reaches adoption');e.api.close();
+});
+
+test('friend controls are delivered between rooms; outdated denied-visit replies do not undo a new host',()=>{
+  const e=environment(),socket=e.connected(),controls=[];e.context.BoxSocial={ownerForScene:()=> '1002',onRealtime:packet=>controls.push(packet)};e.context.BoxScenes.current='home';e.api.rejoin();
+  socket.receive({type:'social-changed'});socket.receive({type:'social-presence',user:{account:'1002',online:false}});assert.equal(controls.length,2);assert.equal(e.api.ready,false);
+  socket.receive({type:'error',code:'visit',message:'旧的拒绝',requested:{server:1,scene:'home',owner:'1003'}});assert.equal(controls.length,2);
+  socket.receive({type:'visit-revoked',owner:'1002',message:'好友关系已变化'});assert.equal(controls.at(-1).type,'visit-revoked');assert.equal(e.api.ready,false);e.api.close();
+});

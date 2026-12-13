@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}
+#myCanvas{display:block;background:transparent}</style></head><body>
+<canvas id="myCanvas" width="329" height="149"></canvas>
+<script src="canvas.js?v=sl1c2"></script>
+<script>
+var canvas=document.getElementById("myCanvas");
+var ctx=canvas.getContext("2d");
+enhanceContext(ctx);
+var ctrans = new cxform(0,0,0,0,255,255,255,255);
+// —— 上面这六行和下面那段尾巴是本文件唯一加/换的东西，中间 3818 字符的 shape/sprite 是原样抄的。 ——
+var frame = -1;
+var time = 0;
+var frames = [];
+
+var scalingGrids={
+}
+;
+var boundRects={
+}
+;
+function shape548(ctx,ctrans,frame,ratio,time){
+var pathData="M 37 -278 Q 101 -233 112 -188 L 125 -185 144 -189 Q 168 -219 172 -253 L 176 -282 Q 232 -203 225 -118 220 -66 162 -38 12 34 -101 -15 -214 -64 -224 -119 -233 -175 -197 -231 -161 -287 -158 -309 -162 -275 -143 -246 L -135 -197 Q -130 -155 -93 -201 -56 -247 -66 -297 -77 -346 19 -426 -16 -341 37 -278 M 144 -144 Q 125 -139 105 -144 L 92 -147 Q 77 -151 68 -159 57 -167 55 -177 44 -212 -5 -247 L -7 -249 Q -14 -213 -42 -178 -82 -129 -115 -134 -147 -128 -167 -142 L -165 -119 Q -155 -80 -70 -43 L -69 -43 Q 15 -11 128 -64 164 -83 167 -116 L 167 -149 164 -148 144 -144";
+ctx.fillStyle=tocolor(ctrans.apply([255,204,0,1]));
+drawPath(ctx,pathData,false);
+ctx.fill("evenodd");
+var pathData="M 144 -144 L 164 -148 167 -149 167 -116 Q 164 -83 128 -64 15 -11 -69 -43 L -70 -43 Q -155 -80 -165 -119 L -167 -142 Q -147 -128 -115 -134 -82 -129 -42 -178 -14 -213 -7 -249 L -5 -247 Q 44 -212 55 -177 57 -167 68 -159 77 -151 92 -147 L 105 -144 Q 125 -139 144 -144";
+ctx.fillStyle=tocolor(ctrans.apply([255,0,0,1]));
+drawPath(ctx,pathData,false);
+ctx.fill("evenodd")}
+function shape549(ctx,ctrans,frame,ratio,time){
+var pathData="M 97 -273 L 112 -279 Q 131 -323 134 -373 L 137 -415 Q 181 -300 175 -175 171 -99 126 -58 9 47 -79 -24 -167 -96 -174 -177 -181 -258 -153 -340 -126 -421 -123 -452 -126 -404 -112 -362 -109 -354 -105 -291 -102 -229 -73 -296 -44 -364 -52 -436 -60 -509 15 -625 -13 -501 29 -409 79 -343 87 -277 L 97 -273 M 130 -221 L 128 -220 112 -213 Q 97 -206 82 -213 L 72 -217 53 -234 Q 44 -247 43 -261 34 -312 -4 -364 L -5 -366 Q -11 -313 -33 -262 -64 -191 -90 -198 -114 -189 -130 -210 L -129 -177 Q -121 -119 -54 -65 12 -19 100 -96 128 -124 130 -172 L 130 -221";
+ctx.fillStyle=tocolor(ctrans.apply([255,204,0,1]));
+drawPath(ctx,pathData,false);
+ctx.fill("evenodd");
+var pathData="M 130 -221 L 130 -172 Q 128 -124 100 -96 12 -19 -54 -65 -121 -119 -129 -177 L -130 -210 Q -114 -189 -90 -198 -64 -191 -33 -262 -11 -313 -5 -366 L -4 -364 Q 34 -312 43 -261 44 -247 53 -234 L 72 -217 82 -213 Q 97 -206 112 -213 L 128 -220 130 -221";
+ctx.fillStyle=tocolor(ctrans.apply([255,0,0,1]));
+drawPath(ctx,pathData,false);
+ctx.fill("evenodd")}
+function sprite550(ctx,ctrans,frame,ratio,time){
+var clips=[];
+var frame_cnt=10;
+frame=frame%frame_cnt;
+switch(frame){
+case 0:place("shape548",canvas,ctx,[0.8584136962890625,0.0,0.0,1.2923431396484375,0.0,-2.0],ctrans,1,0,0,time);
+break;
+case 1:place("shape548",canvas,ctx,[0.8584136962890625,0.0,0.0,1.2923431396484375,0.0,-1.0],ctrans,1,0,0,time);
+break;
+case 2:place("shape548",canvas,ctx,[0.8584136962890625,0.0,0.0,1.2923431396484375,0.0,-1.0],ctrans,1,0,0,time);
+break;
+case 3:place("shape548",canvas,ctx,[1.0,0.0,0.0,1.0,0.0,0.0],ctrans,1,0,0,time);
+break;
+case 4:place("shape548",canvas,ctx,[1.0,0.0,0.0,1.0,0.0,-1.0],ctrans,1,0,0,time);
+break;
+case 5:place("shape548",canvas,ctx,[1.0,0.0,0.0,1.0,0.0,-2.0],ctrans,1,0,0,time);
+break;
+case 6:place("shape548",canvas,ctx,[1.0,0.0,0.0,1.0,0.0,-2.0],ctrans,1,0,0,time);
+break;
+case 7:place("shape548",canvas,ctx,[1.0,0.0,0.0,1.0,0.0,-3.0],ctrans,1,0,0,time);
+break;
+case 8:place("shape548",canvas,ctx,[1.0,0.0,0.0,1.0,0.0,-3.0],ctrans,1,0,0,time);
+break;
+case 9:place("shape549",canvas,ctx,[1.0,0.0,0.0,1.0,0.0,0.0],ctrans,1,0,0,time);
+break}
+}
+function sprite551(ctx,ctrans,frame,ratio,time){
+ctx.save();
+ctx.transform(1,0,0,1,157.25,92.25);
+var clips=[];
+var frame_cnt=1;
+frame=frame%frame_cnt;
+switch(frame){
+case 0:place("sprite550",canvas,ctx,[0.1999969482421875,0.0,0.0,0.1999969482421875,-112.0,32.75],ctrans,1,(0+time)%10,0,time);
+place("sprite550",canvas,ctx,[-0.16391372680664062,0.0,0.0,0.16391372680664062,114.75,36.75],ctrans,1,(0+time)%10,0,time);
+break}
+ctx.restore()}
+var frame=-1;
+var time=0;
+var frames=[];
+frames.push(0);
+
+var originalWidth = 309;
+var originalHeight = 129;
+var Flame_TOTAL = 10;
+var Flame_MS = 41;
+// ⑧（同 boom.html）：?fit=<px> 按整张画布（309 + 左右各 10 的留边 = 329）的宽折一次，
+// 画布尺寸跟绘制矩阵一起缩 —— iframe 不缩放文档，不缩的话 90×41 那一格里只有左上角一块。
+var FLAME_FULL = [329, 149];
+var FLAME_PAD = 10;
+var FLAME_FIT = Math.round(Number((location.search.match(/[?&]fit=(\d+(?:\.\d+)?)/) || [])[1]) || 0);
+var FLAME_K = FLAME_FIT > 0 ? FLAME_FIT / FLAME_FULL[0] : 1;
+if (FLAME_FIT > 0) {
+    canvas.width = Math.round(FLAME_FULL[0] * FLAME_K);
+    canvas.height = Math.round(FLAME_FULL[1] * FLAME_K);
+}
+// 源时间线 1 帧、原画布 309×129。这一页只干两件事：
+//   ① 底刷成透明（原版刷的是 #cccccc，靠 clearRect 抹干净，少一句就一帧压一帧）；
+//   ② 按 41ms 一格一直循环 —— 火苗不能越烧越快，那等于把「还剩几秒」告诉玩家。
+function drawFrame() {
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.save();
+    ctx.transform(FLAME_K,0,0,FLAME_K,FLAME_PAD * FLAME_K,FLAME_PAD * FLAME_K);
+    sprite551(ctx, ctrans, frames[0], 0, time);
+    ctx.restore();
+}
+var Flame_TIMER = null;
+// 这张 dump 的动画推在 time 上（外层 frames 只有 1 帧，内层 switch 才是那 10 格），
+// 所以下面只做「time 加一格、重画」，跟原版 nextFrame 的语义一模一样。
+function nextFrame(ctx, ctrans) {
+    time = (time + 1) % 10;
+    window.flameFrame = time;
+    drawFrame();
+}
+window.flameGoto = function (t) { time = t; window.flameFrame = t; drawFrame(); return true; };
+window.flameFrame = 0;
+if (location.search.indexOf("hold=1") < 0) {
+    Flame_TIMER = window.setInterval(function () { nextFrame(ctx, ctrans); }, 41);
+    nextFrame(ctx, ctrans);
+}
+
+</script></body></html>

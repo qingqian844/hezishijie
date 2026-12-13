@@ -1,0 +1,400 @@
+/* Same-origin authenticated multiplayer. Bootstrap calls start({profile}) only
+ * after /api/session succeeds; merely loading this script creates no connection.
+ */
+(function(root){
+  'use strict';
+  const peers=new Map();
+  let socket=null,profile=null,started=false,joined=false,generation=0,retryTimer=0,pollTimer=0,retries=0,lastSent='',directions=null,directionsPromise=null,bar=null,listeners=[];
+  let desired={server:1,scene:'coffee2',owner:''},positionHandoff=false;
+  const countsPage=root.crypto?.randomUUID?.()||('counts_'+Date.now()+'_'+Math.random().toString(36).slice(2));
+  let countsSequence=0,countsState={pageToken:countsPage,sequence:0,connected:false,server:null,total:null,online:null,room:null};
+  const privateScenes=new Set(['home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1']);
+  const $=s=>document.querySelector(s);
+  const clockTimers=new Set();
+  const movementWaiters=new Map();let movementSequence=0;
+  let pendingSit=null,selfPose=null,actionSequence=0,roomGeneration=0;
+  let sceneSync=null;
+  const moderationChannels=new Set(['chat','privateChat','postal','nickname','homeGift','teamName','teamAnnouncement','oathName','dreamText','fleaSign','theaterSpeech']);
+  const moderationEvents=new Set(),retractedChats=new Set(),retractedControls=new Set();
+  let moderationState=null,moderationTimer=0,selfChatId=null,moderationBlocked=false;
+  const hasPose=data=>Object.prototype.hasOwnProperty.call(data||{},'pose');
+  function serverPose(data,serverTime,previous){
+    const value=data?.pose;
+    if(!value||value.kind!=='sit'||!Number.isInteger(value.direction)||value.direction<0||value.direction>7||data.moving||data.direction!==undefined&&data.direction!==value.direction||!Number.isSafeInteger(value.startedAt)||value.startedAt<=0||!Number.isSafeInteger(serverTime)||serverTime<value.startedAt||serverTime>8640000000000000)return null;
+    if(previous&&previous.direction===value.direction&&previous.startedAt===value.startedAt)return previous;
+    // Convert elapsed server time once. Subsequent snapshots of the same pose
+    // keep their local origin, even if client clocks differ or packets lag.
+    return {kind:'sit',direction:value.direction,startedAt:value.startedAt,localStartedAt:Date.now()-(serverTime-value.startedAt)};
+  }
+  function applySit(el,skin,value){if(value)root.BoxAvatarActions?.sit(el,skin||'lightblue',value.direction,{startedAt:value.localStartedAt});}
+  function forgetSelfPose(stop=false){pendingSit=null;selfPose=null;if(stop){const mine=$('#move');if(mine&&root.BoxAvatarActions?.getPose?.(mine)?.kind==='sit')root.BoxAvatarActions?.stop(mine);}}
+  function localPosition(){const mine=$('#move');if(!mine)return null;const style=getComputedStyle(mine);return {x:Math.round(parseFloat(style.left)*100)/100,y:Math.round(parseFloat(style.top)*100)/100,direction:Number(mine.dataset.dir)||0,moving:mine.classList.contains('moving')};}
+  function cancelMovementWaiters(){for(const wait of movementWaiters.values()){clearLater(wait.timer);wait.resolve(false);}movementWaiters.clear();}
+  function later(fn,ms){const id=setTimeout(()=>{clockTimers.delete(id);fn();},ms);clockTimers.add(id);return id;}
+  function clearLater(id){clearTimeout(id);clockTimers.delete(id);}
+  function listen(target,name,fn){target.addEventListener(name,fn);listeners.push(()=>target.removeEventListener(name,fn));}
+  function status(text){
+    if(!bar){bar=document.createElement('div');bar.id='onlineStatus';bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');(document.body||document.documentElement).appendChild(bar);}
+    bar.textContent=text||'';bar.hidden=!text;
+  }
+  function ready(){return !!(started&&joined&&socket&&socket.readyState===WebSocket.OPEN);}
+  function ownAccount(){return String(root.BoxAPI?.getProfile?.()?.account||root.BoxGame?.profile?.account||profile?.account||'');}
+  function profileOwner(p){return p?.scene==='tang'||privateScenes.has(p?.scene)?String(p.visitOwner||p.account||''):String(p?.visitOwner||'');}
+  function profileScopeKey(p){return JSON.stringify([String(p?.account||''),p?.server,String(p?.scene||''),profileOwner(p),p?.scene==='tang'?p.visitTeamId??null:null]);}
+  function completeSceneProfile(p){return !!p&&typeof p.account==='string'&&!!p.account&&Number.isSafeInteger(p.server)&&p.server>=1&&p.server<=120&&typeof p.scene==='string'&&!!p.scene&&Number.isSafeInteger(p.revision)&&p.revision>=0&&typeof p.name==='string'&&p.inventory&&typeof p.inventory==='object'&&!Array.isArray(p.inventory)&&p.outfit&&typeof p.outfit==='object'&&!Array.isArray(p.outfit)&&Number.isSafeInteger(p.coins)&&p.coins>=0&&Number.isSafeInteger(p.bankCoins)&&p.bankCoins>=0&&(p.visitOwner===undefined||typeof p.visitOwner==='string')&&(p.scene==='tang'?Number.isSafeInteger(p.visitTeamId)&&p.visitTeamId>0:p.visitTeamId===undefined||p.visitTeamId===null||p.visitTeamId==='');}
+  function desiredOwner(scene){return scene==='tang'?String(root.BoxTeams?.ownerForScene?.(scene)||''):String(root.BoxSocial?.ownerForScene?.(scene)??(privateScenes.has(scene)?ownAccount():''));}
+  function sceneSyncScope(){return {api:root.BoxAPI,socket,generation,roomGeneration,account:ownAccount(),server:desired.server,scene:desired.scene,owner:desired.owner,teamId:desired.scene==='tang'?desired.teamId??null:null};}
+  function syncProfileFits(p,scope){return completeSceneProfile(p)&&p.account===scope.account&&p.server===scope.server&&p.scene===scope.scene&&profileOwner(p)===scope.owner&&(scope.scene!=='tang'||p.visitTeamId===scope.teamId);}
+  function sceneSyncError(){return Error('场景资料尚未确认，请稍后重新打开ATM。');}
+  function sceneSyncCurrent(slot){
+    const s=slot.scope,p=s.api?.getProfile?.();
+    if(sceneSync!==slot||!started||s.api!==root.BoxAPI||s.socket!==socket||s.generation!==generation||s.roomGeneration!==roomGeneration||String(profile?.account)!==s.account||ownAccount()!==s.account||p?.server!==s.server||String(sceneNow())!==s.scene||desired.server!==s.server||desired.scene!==s.scene||desired.owner!==s.owner||(desired.scene==='tang'?desired.teamId??null:null)!==s.teamId||desiredOwner(s.scene)!==s.owner||(s.scene==='tang'?(root.BoxTeams?.room?.teamId??null)!==s.teamId:false))return false;
+    const key=profileScopeKey(p);
+    if(key===slot.expectedKey){slot.aligned=true;return true;}
+    return !slot.aligned&&key===slot.initialKey;
+  }
+  function dropSceneConsumer(slot,consumer,error,value){
+    if(!slot.consumers.delete(consumer))return;clearLater(consumer.timer);consumer.signal?.removeEventListener('abort',consumer.abort);
+    if(error)consumer.reject(error);else consumer.resolve(value);
+    if(!slot.consumers.size){if(sceneSync===slot)sceneSync=null;slot.controller.abort();}
+  }
+  function cancelSceneSync(){const slot=sceneSync;if(!slot)return;sceneSync=null;slot.controller.abort();for(const c of [...slot.consumers])dropSceneConsumer(slot,c,sceneSyncError());}
+  function liveSceneConsumers(slot){
+    for(const c of [...slot.consumers]){let current=false;try{current=!c.signal?.aborted&&c.isCurrent();}catch{}if(!current)dropSceneConsumer(slot,c,sceneSyncError());}
+    return slot.consumers.size>0;
+  }
+  function finishSceneSync(slot,value,adopt=false){
+    if(!sceneSyncCurrent(slot)||!liveSceneConsumers(slot))return;
+    if(adopt){value=slot.scope.api.adopt(value)||slot.scope.api.getProfile?.();if(!sceneSyncCurrent(slot)||!liveSceneConsumers(slot))return;}
+    const accepted=slot.scope.api.getProfile?.()||value;
+    if(!syncProfileFits(accepted,slot.scope))throw sceneSyncError();
+    for(const c of [...slot.consumers])dropSceneConsumer(slot,c,null,accepted);
+  }
+  function wakeSceneSync(){
+    const slot=sceneSync;if(!slot)return;
+    if(!sceneSyncCurrent(slot)){cancelSceneSync();return;}if(!liveSceneConsumers(slot)||!ready()||slot.flight)return;
+    const current=slot.scope.api.getProfile?.();
+    if(syncProfileFits(current,slot.scope)){finishSceneSync(slot,current);return;}
+    const task={};slot.flight=task;
+    (async()=>{
+      try{
+        const data=await slot.scope.api.request('/api/session',{adoptProfile:false,signal:slot.controller.signal});
+        if(!sceneSyncCurrent(slot)){if(sceneSync===slot)cancelSceneSync();return;}if(!liveSceneConsumers(slot)||!ready())return;
+        const saved=data?.profile;if(!syncProfileFits(saved,slot.scope))throw sceneSyncError();
+        const latest=slot.scope.api.getProfile?.(),game=root.BoxGame?.profile;
+        const floor=Math.max(slot.revision,Number.isSafeInteger(latest?.revision)?latest.revision:0,game?.account===slot.scope.account&&Number.isSafeInteger(game.revision)?game.revision:0);
+        if(saved.revision<floor){if(syncProfileFits(latest,slot.scope)&&latest.revision>=floor)finishSceneSync(slot,latest);else throw sceneSyncError();}
+        else finishSceneSync(slot,saved,true);
+      }catch(error){if(sceneSync===slot)for(const c of [...slot.consumers])dropSceneConsumer(slot,c,error);}
+      finally{if(slot.flight===task)slot.flight=null;}
+    })();
+  }
+  function ensureSceneProfile(options={}){
+    const s=sceneSyncScope(),p=s.api?.getProfile?.();
+    if(!started||!s.api||typeof s.api.request!=='function'||typeof s.api.adopt!=='function'||!s.account||s.server!==p?.server||String(sceneNow())!==s.scene||desiredOwner(s.scene)!==s.owner)return Promise.reject(sceneSyncError());
+    if(sceneSync&&!sceneSyncCurrent(sceneSync))cancelSceneSync();
+    if(!sceneSync){const expected={account:s.account,server:s.server,scene:s.scene,visitOwner:s.owner,...(s.scene==='tang'?{visitTeamId:s.teamId}:{})};sceneSync={scope:s,initialKey:profileScopeKey(p),expectedKey:profileScopeKey(expected),aligned:false,revision:Number.isSafeInteger(p.revision)?p.revision:0,consumers:new Set(),controller:new AbortController(),flight:null};}
+    const slot=sceneSync;
+    return new Promise((resolve,reject)=>{
+      const consumer={resolve,reject,signal:options.signal,isCurrent:typeof options.isCurrent==='function'?options.isCurrent:()=>true,timer:0,abort:null};
+      consumer.abort=()=>dropSceneConsumer(slot,consumer,sceneSyncError());slot.consumers.add(consumer);
+      if(consumer.signal?.aborted){consumer.abort();return;}consumer.signal?.addEventListener('abort',consumer.abort,{once:true});
+      consumer.timer=later(consumer.abort,Number.isFinite(options.timeoutMs)?Math.max(1,Math.min(5000,options.timeoutMs)):5000);wakeSceneSync();
+    });
+  }
+  function currentAccount(account){return started&&String(account)===String(profile?.account)&&String(account)===ownAccount();}
+  function moderationTime(value){return Number.isSafeInteger(value)&&value>=0&&value<=8640000000000000;}
+  function validModerationState(value){return value&&Number.isSafeInteger(value.violations)&&value.violations>=0&&moderationTime(value.mutedUntil)&&moderationTime(value.ipBanUntil)&&moderationTime(value.serverTime)&&value.serverTime>0;}
+  function moderationNotice(){return moderationState&&currentAccount(moderationState.account)&&Date.now()<moderationState.localUntil?moderationState.message:moderationBlocked?'网络连接已被封禁，请重新登录查看服务器状态。':'';}
+  function applyModerationStatus(value,account=profile?.account){
+    if(!currentAccount(account)||!validModerationState(value)||value.account!==undefined&&String(value.account)!==String(account))return false;
+    if(moderationState&&(value.serverTime<moderationState.serverTime||value.violations<moderationState.violations&&!(value.action==='ip-banned'&&value.violations===0)))return false;
+    const until=Math.max(value.mutedUntil,value.ipBanUntil),remaining=Math.max(0,until-value.serverTime),ipBanned=value.ipBanUntil>value.serverTime;
+    const message=typeof value.message==='string'&&value.message.trim()?value.message.slice(0,500):remaining?(ipBanned?'当前网络已被封禁。':'因违规，你已被禁言。')+'剩余约'+Math.ceil(remaining/60000)+'分钟。':'';
+    clearLater(moderationTimer);moderationTimer=0;
+    const violations=value.action==='ip-banned'&&value.violations===0?Math.max(value.violations,moderationState?.violations||0):value.violations;
+    moderationState={account:String(account),violations,mutedUntil:value.mutedUntil,ipBanUntil:value.ipBanUntil,serverTime:value.serverTime,message,localUntil:Date.now()+remaining};
+    status(moderationNotice());
+    if(remaining){const saved=moderationState;moderationTimer=later(()=>{moderationTimer=0;if(moderationState===saved&&currentAccount(saved.account))status(moderationNotice());},Math.min(remaining,2147483647));}
+    return true;
+  }
+  function moderation(packet){
+    const eventId=packet.eventId??packet.id;
+    if(!currentAccount(packet.account)||typeof eventId!=='string'||!eventId.trim()||eventId.length>160||!moderationChannels.has(packet.channel)||!['muted','ip-banned'].includes(packet.action)||!validModerationState(packet)||packet.action==='muted'&&packet.violations<1||packet.nicknameChanged!==undefined&&typeof packet.nicknameChanged!=='boolean'||packet.action==='muted'&&packet.mutedUntil<=packet.serverTime||packet.action==='ip-banned'&&packet.ipBanUntil<=packet.serverTime||moderationEvents.has(eventId))return false;
+    if(!applyModerationStatus(packet,packet.account))return false;
+    moderationEvents.add(eventId);if(moderationEvents.size>100)moderationEvents.delete(moderationEvents.values().next().value);
+    root.dispatchEvent(new CustomEvent('box:moderation',{detail:{...packet,eventId}}));return true;
+  }
+  function retractChat(packet){
+    if(!currentAccount(profile?.account)||!joined||!matchingRoom(packet)||typeof packet.account!=='string'||!packet.account||typeof packet.id!=='string'||!packet.id||packet.id.length>160||!Number.isInteger(packet.server)||packet.server<1||typeof packet.scene!=='string'||typeof packet.owner!=='string')return false;
+    const key=JSON.stringify([packet.id,packet.account,packet.server,packet.scene,packet.owner]);if(retractedChats.has(key))return false;
+    retractedChats.add(key);if(retractedChats.size>300)retractedChats.delete(retractedChats.values().next().value);
+    if(packet.account===String(profile?.account)){if(selfChatId===packet.id){const msg=$('#move')?.querySelector('.msg');if(msg)msg.style.display='none';selfChatId=null;}}
+    else{const peer=peers.get(packet.account);if(peer?.chatId===packet.id){clearLater(peer.chatTimer);peer.chatTimer=0;peer.chatId=null;const msg=peer.el.querySelector('.msg');if(msg)msg.style.display='none';}}
+    root.dispatchEvent(new CustomEvent('box:chat-retracted',{detail:{...packet}}));return true;
+  }
+  function publishCounts(packet){
+    countsState={pageToken:countsPage,sequence:++countsSequence,connected:!!packet,server:desired.server,total:packet?.total??null,online:packet?.online??null,room:packet?.room??null};
+    const value=$('#online_box b');if(value)value.textContent=packet?String(packet.online):'—';
+    root.dispatchEvent(new CustomEvent('box:online-count',{detail:{type:'counts',...countsState}}));
+    if(root.parent!==root)root.parent.postMessage({type:'box-world:online-count',...countsState,count:countsState.total},location.origin);
+  }
+  function validCounts(packet){
+    return ready()&&packet.server===desired.server&&packet.server===Number(root.BoxGame?.profile?.server||profile?.server)&&
+      Number.isSafeInteger(packet.total)&&packet.total>=0&&Number.isSafeInteger(packet.online)&&packet.online>=0&&packet.online<=packet.total&&
+      Number.isSafeInteger(packet.room)&&packet.room>=0&&packet.room<=packet.online;
+  }
+  function send(packet){if(!ready())return false;socket.send(JSON.stringify(packet));return true;}
+  function depth(el,y){const k=Math.max(0,Math.min(1,(y-90)/485));el.style.setProperty('--ds',(.86+.28*k).toFixed(3));el.style.zIndex=String(Math.round(100+79*k));}
+  function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
+  function removePeer(account){const p=peers.get(String(account));if(!p)return;clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
+  function clearPeers(){for(const id of [...peers.keys()])removePeer(id);}
+  function paint(p){
+    const {el,data}=p,dir=Number(data.direction)||0,hat=data.outfit?.hat||data.hat||'default';
+    el.dataset.dir=String(dir);
+    if(directions?.[dir]&&p.drawnDirection!==dir){el.querySelector('.box').innerHTML=directions[dir];p.drawnDirection=dir;}
+    el.querySelectorAll('.spriteFace,.spriteMouth').forEach(node=>{node.style.fill=data.skin||'lightblue';});
+    root.BoxAvatarActions?.tint(el,data.skin||'lightblue');
+    const name=el.querySelector('.name');if(name)name.textContent=data.name||data.account;
+    root.BoxInventory?.applyHat(el,hat,(3-dir+8)%8);
+    const spring=root.BoxInventory?.usesSpring?.(hat)??true;
+    el.classList.toggle('spring',spring);if(!spring){clearLater(p.stepTimer);p.stepTimer=null;el.classList.remove('walkani');}
+    const spiritId=['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(data.spirit)?data.spirit:null;
+    if(spiritId&&!p.spirit){p.spirit=document.createElement('div');p.spirit.className='spirit remote-spirit';p.spirit.setAttribute('role','button');p.spirit.setAttribute('aria-label','查看 '+(data.name||data.account)+' 的精灵资料');p.spirit.tabIndex=0;p.spirit.dataset.account=String(data.account);const inspect=event=>{if(event.type==='keydown'&&event.key!=='Enter'&&event.key!==' ')return;event.preventDefault();event.stopPropagation();if(!p.spirit.hidden&&peers.get(String(p.data.account))===p)root.dispatchEvent(new CustomEvent('box:spiritinspect',{detail:{account:String(p.data.account)}}));};p.spirit.addEventListener('click',inspect);p.spirit.addEventListener('keydown',inspect);$('#mapContainer')?.appendChild(p.spirit);}
+    if(p.spirit){p.spirit.hidden=!spiritId;p.spirit.style.backgroundImage=spiritId?'url("/legacy/map/spirit/'+spiritId+'.png")':'none';p.spirit.style.left=(data.x+55)+'px';p.spirit.style.top=(data.y+35)+'px';p.spirit.style.zIndex=String(99+Math.round(79*Math.max(0,Math.min(1,(data.y-90)/485))));}
+    applySit(el,data.skin,p.pose);
+  }
+  function ensurePeer(data,serverTime){
+    if(!data||String(data.account)===String(profile?.account)||!matchingRoom(data))return null;
+    let p=peers.get(String(data.account));
+    if(!p){
+      const mine=$('#move'),container=$('#mapContainer');if(!mine||!container)return null;
+      const el=mine.cloneNode(true);el.removeAttribute('id');el.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+      el.classList.add('remote-avatar');el.classList.remove('moving','walkani','greeting','dancing','sitting','immovable');
+      root.BoxAvatarActions?.stop(el);
+      // A cloned outfit belongs to the new peer; clear its tea pair through the
+      // same wear lifecycle without touching the original avatar's DOM/state.
+      root.BoxInventory?.applyHat(el,'default');
+      el.removeAttribute('tabindex');el.dataset.account=String(data.account);el.style.transitionDuration='0s';
+      el.querySelector('.holoPlaceholder')?.remove();el.querySelectorAll('.uid').forEach(n=>n.remove());
+      const msg=el.querySelector('.msg');if(msg){msg.style.display='none';msg.querySelector('span').textContent='';}
+      const emoji=el.querySelector('.emojiBox');if(emoji){emoji.style.display='none';emoji.style.backgroundImage='none';}
+      const top=el.querySelector('.moveTop');if(top)top.style.marginTop='0';
+      const wear=el.querySelector('.wearBox');if(wear){wear.replaceChildren();wear.removeAttribute('style');delete wear.dataset.localHat;}
+      const body=el.querySelector('.box');if(body)body.style.visibility='visible';
+      p={el,data:{...data},pose:serverPose(data,serverTime??data.serverTime),stepStarted:0,stepTimer:0,chatTimer:0,actionTimer:0,emojiTimer:0};peers.set(String(data.account),p);container.appendChild(el);paint(p);
+      el.style.left=data.x+'px';el.style.top=data.y+'px';depth(el,data.y);void el.offsetWidth;
+    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data};paint(p);}
+    return p;
+  }
+  function movePeer(packet){
+    const p=peers.get(String(packet.account));if(!p)return;
+    const oldX=parseFloat(getComputedStyle(p.el).left),oldY=parseFloat(getComputedStyle(p.el).top);
+    const moved=packet.x!==p.data.x||packet.y!==p.data.y||packet.direction!==p.data.direction||!!packet.moving;
+    const next=hasPose(packet)?serverPose(packet,packet.serverTime,p.pose):moved?null:p.pose;
+    if(moved||!next)root.BoxAvatarActions?.stop(p.el);
+    p.pose=next;p.data={...p.data,...packet,...(!next?{pose:null}:{})};paint(p);p.el.classList.remove('greeting','dancing');clearLater(p.actionTimer);
+    const distance=Math.hypot(packet.x-oldX,packet.y-oldY),speed=Number.isFinite(p.data.movementSpeed)&&p.data.movementSpeed>=40&&p.data.movementSpeed<=1000?p.data.movementSpeed:100;
+    p.el.style.transitionDuration=distance>90?'0s':(distance/speed)+'s';p.el.style.left=packet.x+'px';p.el.style.top=packet.y+'px';depth(p.el,packet.y);
+    if(p.spirit)p.spirit.style.transitionDuration=p.el.style.transitionDuration;
+    clearLater(p.stepTimer);
+    if(packet.moving){
+      p.el.classList.add('moving');
+      if(p.el.classList.contains('spring')&&!p.el.classList.contains('walkani')){p.stepStarted=performance.now();p.el.classList.add('walkani');}
+    }else{
+      const elapsed=performance.now()-p.stepStarted,remaining=p.el.classList.contains('walkani')?Math.ceil(elapsed/680)*680-elapsed:0;
+      p.stepTimer=later(()=>stopPeer(p),remaining);
+    }
+  }
+  function bubble(packet){
+    const p=peers.get(String(packet.account));if(!p)return;
+    const msg=p.el.querySelector('.msg');if(!msg)return;p.chatId=packet.id??null;msg.querySelector('span').textContent=packet.text;msg.style.display='block';clearLater(p.chatTimer);p.chatTimer=later(()=>msg.style.display='none',4500);
+  }
+  function actionPacket(packet){
+    if(String(packet.account)===String(profile?.account)){
+      if(packet.kind!=='sit')return;
+      const request=pendingSit;if(!request||packet.requestId!==request.requestId||request.generation!==generation||request.roomGeneration!==roomGeneration||!matchingRoom(packet))return;
+      const mine=$('#move'),current=mine&&root.BoxAvatarActions?.getPose?.(mine),position=localPosition();
+      if(!current||current.kind!=='sit'||current.direction!==request.direction||current.startedAt!==request.startedAt||!position||position.moving||position.x!==request.x||position.y!==request.y||position.direction!==request.direction)return;
+      const authoritative=serverPose(packet,packet.serverTime,selfPose);if(!authoritative||packet.startedAt!==authoritative.startedAt||packet.direction!==authoritative.direction)return;
+      pendingSit=null;selfPose=authoritative;applySit(mine,profile.skin,selfPose);return;
+    }
+    const p=peers.get(String(packet.account));if(!p)return;
+    if(packet.kind==='emoji'){
+      const el=p.el.querySelector('.emojiBox');if(!el)return;el.style.backgroundImage='url("/legacy/UI/emoji/emoji'+packet.value+'.svg")';el.style.display='block';clearLater(p.emojiTimer);p.emojiTimer=later(()=>el.style.display='none',4500);return;
+    }
+    if(packet.kind==='sit'){
+      const next=serverPose(packet,packet.serverTime,p.pose);if(!next||packet.direction!==next.direction||packet.startedAt!==next.startedAt)return;
+      stopPeer(p);clearLater(p.actionTimer);if(p.pose!==next)root.BoxAvatarActions?.stop(p.el);
+      p.pose=next;p.data={...p.data,direction:next.direction,moving:false,pose:packet.pose};paint(p);return;
+    }
+    p.pose=null;p.data.pose=null;
+    stopPeer(p);clearLater(p.actionTimer);root.BoxAvatarActions?.stop(p.el);p.el.classList.remove('greeting','dancing');
+    if(packet.kind==='dance')root.BoxAvatarActions?.dance(p.el,p.data.skin||'lightblue');
+    else if(packet.kind==='greet')root.BoxAvatarActions?.greet(p.el,p.data.skin||'lightblue');
+  }
+  function selfPosition(data,serverTime){
+    pendingSit=null;const restored=serverPose(data,serverTime??data.serverTime,selfPose);
+    root.BoxGame?.moveTo(data.x,data.y,true);
+    const mine=$('#move');if(!mine)return;mine.dataset.dir=String(data.direction);
+    if(directions?.[data.direction]){mine.querySelector('.box').innerHTML=directions[data.direction];mine.querySelectorAll('.spriteFace,.spriteMouth').forEach(n=>n.style.fill=profile.skin||'lightblue');}
+    root.BoxInventory?.applyHat(mine,profile.outfit?.hat||profile.hat||'default',(3-data.direction+8)%8);selfPose=restored;applySit(mine,profile.skin,selfPose);lastSent='';
+  }
+  function sceneNow(){return root.BoxScenes?.current||root.BoxGame?.currentScene||root.BoxGame?.scene||profile?.scene||profile?.position?.scene||'coffee2';}
+  function matchingRoom(data){const owner=data.owner===undefined?(privateScenes.has(data.scene)?String(profile?.account||''):''):String(data.owner);return data.scene===desired.scene&&data.server===desired.server&&owner===desired.owner&&(data.scene!=='tang'||data.teamId===desired.teamId);}
+  function join(){
+    cancelSceneSync();
+    cancelMovementWaiters();
+    const scene=String(sceneNow()),owner=scene==='tang'?root.BoxTeams?.ownerForScene?.(scene)||'':root.BoxSocial?.ownerForScene?.(scene)??(privateScenes.has(scene)?String(profile?.account||''):'');
+    const next={server:Number(root.BoxGame?.profile?.server||profile?.server)||1,scene,owner:String(owner),...(scene==='tang'?{teamId:root.BoxTeams?.room?.teamId}:{})};
+    const changed=next.server!==desired.server||next.scene!==desired.scene||next.owner!==desired.owner||next.teamId!==desired.teamId;
+    if(changed){forgetSelfPose(true);clearPeers();selfChatId=null;}
+    pendingSit=null;roomGeneration++;desired=next;
+    joined=false;lastSent='';
+    publishCounts();
+    if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:'join',...desired}));
+  }
+  function logout(){close();if(root.BoxMobile?.navigate('/legacy/login.html'))return;try{root.top.location.href='/legacy/index.html?login=1';}catch{location.href='/legacy/login.html';}}
+  async function sessionStillValid(token){
+    try{const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store'});if(response.status===401&&started&&token===generation){logout();return false;}}catch{}
+    return true;
+  }
+  function receive(packet){
+    if(packet.type==='moderation'){moderation(packet);return;}
+    if(packet.type==='moderation-status'){applyModerationStatus(packet.status||packet,packet.account);return;}
+    if(packet.type==='chat-retracted'){retractChat(packet);return;}
+    if(packet.type==='moderation-retracted'){
+      const eventId=packet.eventId??packet.id,key=packet.channel+':'+eventId;
+      if(!currentAccount(packet.account)||!moderationChannels.has(packet.channel)||typeof eventId!=='string'||!eventId||eventId.length>160||retractedControls.has(key))return;
+      retractedControls.add(key);if(retractedControls.size>100)retractedControls.delete(retractedControls.values().next().value);
+      root.BoxPrivateChat?.onRealtime?.(packet);root.BoxPost?.onRealtime?.(packet);root.dispatchEvent(new CustomEvent('box:moderation-retracted',{detail:packet}));return;
+    }
+    if(packet.type==='movement-saved'){
+      const wait=movementWaiters.get(packet.requestId);if(!wait)return;
+      if(wait.generation!==generation||!ready()||String(packet.account)!==String(profile?.account)||!matchingRoom(packet)||packet.x!==wait.x||packet.y!==wait.y||packet.direction!==wait.direction)return;
+      movementWaiters.delete(packet.requestId);clearLater(wait.timer);wait.resolve(true);return;
+    }
+    if(['private-chat-message','private-chat-read'].includes(packet.type)){root.BoxPrivateChat?.onRealtime?.(packet);return;}
+    if(packet.type==='oath-changed'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:oath-changed',{detail:packet}));return;}
+    if(packet.type==='kunta-updated'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:kunta-updated',{detail:packet}));return;}
+    if(packet.type==='yinwei-duel-updated'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:yinwei-duels',{detail:packet}));return;}
+    if(packet.type==='world-battle-updated'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:world-battle-updated',{detail:packet}));return;}
+    if(packet.type==='bhcatch-updated'){if(String(packet.account)!==String(profile?.account))return;const frame=document.querySelector('#game2 iframe');if(frame?.getAttribute('src')?.startsWith('canvas/bhcatch/'))frame.contentWindow?.postMessage({type:'bhcatch-state'},location.origin);root.dispatchEvent(new CustomEvent('box:bhcatch-state',{detail:packet}));return;}
+    if(packet.type==='team-chat-updated'){if(String(packet.account)!==String(profile?.account))return;void root.BoxTeams?.refreshAddon?.();root.dispatchEvent(new CustomEvent('box:team-chat-update',{detail:packet}));return;}
+    if(packet.type==='garage-pk-updated'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:garage-pk',{detail:packet}));return;}
+    if(packet.type==='theater-invitations-updated'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:theater-invitations',{detail:packet}));return;}
+    if(packet.type==='ready'){if(String(packet.account)!==String(profile.account)){logout();return;}if(!positionHandoff)join();root.BoxPrivateChat?.reconnect?.();return;}
+    // These account-only controls must also work while a map is loading or the
+    // room snapshot has not arrived. They never become public avatar packets.
+    if(packet.type==='account-profile'){
+      if(String(packet.profile?.account)!==String(profile?.account))return;
+      if(packet.positionHandoff===true){cancelSceneSync();positionHandoff=true;joined=false;lastSent='';cancelMovementWaiters();forgetSelfPose(true);clearPeers();publishCounts();}
+      const current=root.BoxAPI?.adopt?.(packet.profile)||root.BoxAPI?.getProfile?.()||packet.profile;
+      profile=current;if(packet.positionHandoff===true&&current.scene==='volcano')root.dispatchEvent(new CustomEvent('box:world-battle-handoff',{detail:{profile:current}}));return;
+    }
+    if(['social-changed','social-presence','visit-revoked'].includes(packet.type)){
+      if(packet.type==='visit-revoked'){cancelSceneSync();joined=false;lastSent='';forgetSelfPose(true);clearPeers();publishCounts();}
+      root.BoxSocial?.onRealtime?.(packet);root.dispatchEvent(new CustomEvent('box:social',{detail:packet}));return;
+    }
+    if(packet.type==='presence'){
+      if(!packet.self||packet.self.account!==undefined&&String(packet.self.account)!==String(profile?.account)||!matchingRoom(packet.self))return;
+      const players=(packet.players||[]).filter(p=>matchingRoom(p)),present=new Set(players.map(p=>String(p.account)));
+      for(const account of peers.keys())if(!present.has(account))removePeer(account);
+      joined=true;retries=0;status(moderationNotice());root.BoxSocial?.acceptPresence?.(packet.self);selfPosition(packet.self,packet.serverTime);for(const p of players)ensurePeer(p,packet.serverTime);wakeSceneSync();return;
+    }
+    if(packet.type==='error'){
+      const wait=movementWaiters.get(packet.requestId);if(wait){movementWaiters.delete(packet.requestId);clearLater(wait.timer);wait.resolve(false);}
+      if(packet.code==='visit'&&packet.requested&&(!matchingRoom(packet.requested)))return;
+      if(packet.code==='movement'&&packet.position)selfPosition(packet.position);
+      else{status(packet.message||'消息未发送，请稍后重试');later(()=>{if(ready())status(moderationNotice());},2600);}
+      if(packet.code==='visit')root.BoxSocial?.onRealtime?.(packet);
+      root.dispatchEvent(new CustomEvent('box:online-error',{detail:packet}));return;
+    }
+    if(!joined)return;
+    if(packet.scene!==undefined&&!matchingRoom(packet))return;
+    if(packet.type==='joined')ensurePeer(packet.player,packet.serverTime);
+    else if(packet.type==='left')removePeer(packet.account);
+    else if(packet.type==='move')movePeer(packet);
+    else if(packet.type==='profile'){
+      if(String(packet.player.account)!==String(profile.account))ensurePeer(packet.player,packet.serverTime);
+    }else if(packet.type==='chat'){
+      if(typeof packet.text!=='string'||retractedChats.has(JSON.stringify([packet.id,packet.account,packet.server,packet.scene,packet.owner])))return;
+      if(String(packet.account)===String(profile?.account))selfChatId=packet.id??null;
+      bubble(packet);root.BoxGame?.receiveChat?.(packet);
+    }
+    else if(packet.type==='action')actionPacket(packet);
+    else if(packet.type==='counts'){
+      if(validCounts(packet))publishCounts(packet);
+    }
+  }
+  function connect(){
+    if(!started||moderationBlocked)return;cancelSceneSync();const token=++generation;joined=false;publishCounts();status(retries?'已断开，正在重连':'连接中…');
+    const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');socket=ws;
+    ws.onmessage=event=>{if(token!==generation)return;try{receive(JSON.parse(event.data));}catch{status('连接数据异常，正在重连');ws.close();}};
+    ws.onerror=()=>{};
+    ws.onclose=async event=>{
+      if(token!==generation||!started)return;cancelSceneSync();joined=false;cancelMovementWaiters();forgetSelfPose(true);clearPeers();publishCounts();
+      if(event.code===4003){moderationBlocked=true;generation++;clearLater(retryTimer);retryTimer=0;clearInterval(pollTimer);pollTimer=0;ws.onmessage=null;status(moderationNotice());return;}
+      if(event.code===4001){logout();return;}
+      if(event.code===4009){close();status('账号已在其他页面连接，请刷新重连');return;}
+      status('已断开，正在重连');if(!await sessionStillValid(token)||token!==generation||!started)return;
+      retryTimer=later(connect,Math.min(12000,500*2**Math.min(retries++,5))+Math.random()*250);
+    };
+  }
+  function sample(options={}){
+    const wait=options.wait===true;
+    if(!ready())return wait?Promise.resolve(false):false;const mine=$('#move');if(!mine)return wait?Promise.resolve(false):false;
+    const packet={type:'move',...localPosition()};
+    if(!Number.isFinite(packet.x)||!Number.isFinite(packet.y))return wait?Promise.resolve(false):false;
+    // A click at the current foot position can stop the local sit and finish
+    // moving before the next poll. Distinguish that cancellation from a plain
+    // stationary heartbeat; this command can only clear our connection pose.
+    if((pendingSit||selfPose)&&root.BoxAvatarActions?.getPose?.(mine)?.kind!=='sit'){packet.cancelPose=true;forgetSelfPose();}
+    if(pendingSit&&(packet.moving||packet.x!==pendingSit.x||packet.y!==pendingSit.y||packet.direction!==pendingSit.direction))forgetSelfPose();
+    if(packet.moving||selfPose&&packet.direction!==selfPose.direction)selfPose=null;
+    if(wait){
+      if(movementWaiters.size>=8)return Promise.resolve(false);
+      const requestId=root.crypto?.randomUUID?.()||('movement_'+generation+'_'+(++movementSequence)+'_'+Date.now());
+      return new Promise(resolve=>{
+        const entry={resolve,generation,x:packet.x,y:packet.y,direction:packet.direction,timer:0};
+        entry.timer=later(()=>{movementWaiters.delete(requestId);resolve(false);},5000);movementWaiters.set(requestId,entry);
+        try{socket.send(JSON.stringify({...packet,requestId}));lastSent=JSON.stringify(packet);}catch{movementWaiters.delete(requestId);clearLater(entry.timer);resolve(false);}
+      });
+    }
+    const encoded=JSON.stringify(packet);if(encoded!==lastSent){socket.send(encoded);lastSent=encoded;}
+    return true;
+  }
+  function start(options={}){
+    if(started)return api;
+    profile=options.profile||root.BoxGame?.profile;if(!profile?.account){logout();return api;}
+    started=true;joined=false;retries=0;
+    if(!directionsPromise)directionsPromise=fetch('/legacy/avatar-directions.json',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('Avatar unavailable');return r.json();}).then(data=>{if(!Array.isArray(data)||data.length!==8)throw Error('Avatar unavailable');directions=data;for(const p of peers.values())paint(p);}).catch(()=>{});
+    Promise.resolve(root.BoxInventory?.ready).then(()=>{for(const p of peers.values())paint(p);});
+    listen(root,'box:scenechanged',()=>{positionHandoff=false;join();});listen(root,'pagehide',()=>close());
+    listen(root,'box:profile',event=>{const value=event.detail?.profile||event.detail||root.BoxAPI?.getProfile?.();if(value?.account&&String(value.account)!==String(profile?.account)){close();return;}if(value?.account===profile?.account)profile=value;if(sceneSync&&!sceneSyncCurrent(sceneSync))cancelSceneSync();else wakeSceneSync();});
+    listen(document,'visibilitychange',()=>{if(!document.hidden){sample();if(started&&(!socket||socket.readyState===WebSocket.CLOSED)){clearLater(retryTimer);connect();}}});
+    pollTimer=setInterval(sample,100);connect();return api;
+  }
+  function close(){
+    cancelSceneSync();
+    cancelMovementWaiters();
+    forgetSelfPose(true);
+    started=false;joined=false;positionHandoff=false;generation++;clearInterval(pollTimer);clearLater(retryTimer);clockTimers.forEach(clearTimeout);clockTimers.clear();listeners.splice(0).forEach(off=>off());
+    moderationTimer=0;moderationState=null;moderationBlocked=false;moderationEvents.clear();retractedChats.clear();retractedControls.clear();selfChatId=null;
+    publishCounts();
+    const old=socket;socket=null;if(old){old.onmessage=null;old.onclose=null;old.onerror=null;old.close(1000,'Leaving');}clearPeers();bar?.remove();bar=null;
+  }
+  const api={start,close,rejoin:join,flushMovement:sample,applyModerationStatus,ensureSceneProfile,get sceneEpoch(){return generation+':'+roomGeneration;},get moderation(){return moderationState?{account:moderationState.account,violations:moderationState.violations,mutedUntil:moderationState.mutedUntil,ipBanUntil:moderationState.ipBanUntil,serverTime:moderationState.serverTime}:null;},get room(){return {...desired};},get counts(){return {...countsState};},get ready(){return ready();},sendChat(text){if(!ready()){status(moderationBlocked?moderationNotice():'已断开，消息未发送');return false;}return send({type:'chat',text:String(text)});},action(kind,value){
+    if(kind==='dance'||kind==='greet'||kind==='sit')sample();
+    if(kind==='dance'||kind==='greet')forgetSelfPose();
+    if(kind==='sit'){
+      pendingSit=null;if(!ready())return false;
+      const mine=$('#move'),current=mine&&root.BoxAvatarActions?.getPose?.(mine),position=localPosition();
+      const requestId=root.crypto?.randomUUID?.()||('sit_'+generation+'_'+(++actionSequence)+'_'+Date.now());
+      if(current?.kind==='sit'&&position&&!position.moving)pendingSit={requestId,generation,roomGeneration,x:position.x,y:position.y,direction:current.direction,startedAt:current.startedAt};
+      return send({type:'action',kind,value,requestId});
+    }
+    return send({type:'action',kind,value});
+  },profileChanged(){profile=root.BoxGame?.profile||profile;return send({type:'profile'});}};
+  root.BoxOnline=api;
+})(globalThis);

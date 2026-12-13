@@ -1,0 +1,21 @@
+/** Species ids/art come from the original SpriteManager and existing public
+ * art. Original external fight/train/evolution SWFs are unavailable. All
+ * numeric growth, prices and combat formulas below are local rebuilt rules,
+ * never statistics copied from the tutorial's sample seedBaby. */
+export const SPIRIT_RULES=Object.freeze({version:1,provenance:'local-rebuilt-v1',hatchMs:5000,incubatorSlots:9,bagSlots:5,maxOwned:45,maxReleased:9,eggPrice:150,instantHatchPrice:10,trainMs:10000,trainPrice:10,trainXp:20,restPrice:5,evolutionLevel:5,evolutionPrice:100,maxLevel:20,maxDailyTrialRewards:20,fightExpiryMs:900000});
+const rows=[
+  ['seedBaby','种子娃娃','wood','木',110,70,16,13,12,'叶片飞舞','喜欢阳光'],
+  ['numbMonkey','火精灵','fire','火',100,80,19,10,14,'火焰冲击',null],
+  ['dropBaby','水滴宝宝','water','水',120,80,14,14,11,'水滴冲击','喝水'],
+  ['thunderMice','雷精灵','thunder','雷',95,90,18,10,18,'电光冲击',null]
+];
+// Episode 2 frame 0056 shows dropBaby species height 72 and weight 12,
+// without units, hobby and background text. Its displayed evolution-level
+// label is source text, not the local evolution stage or operation threshold.
+// Instance stars, temperament and numeric growth remain server-owned.
+export const SPIRIT_SPECIES=Object.freeze(rows.map(([id,name,element,elementName,hp,mp,attack,defense,speed,skill,hobby])=>Object.freeze({id,name,element,elementName,egg:`/legacy/UI/companions/egg-${element}-v1.png`,image:`/legacy/map/spirit/${id}.png`,hobby,height:id==='dropBaby'?72:null,weight:id==='dropBaby'?12:null,description:id==='dropBaby'?'梦想着有一天能变成一个大水球':null,sourceEvolutionLevelLabel:id==='dropBaby'?'无':null,catalogueNumber:null,evolutionForms:null,base:Object.freeze({hp,mp,attack,defense,speed}),skills:Object.freeze([{id:'element',name:skill,mp:12,type:'damage'},{id:'heal',name:'生命恢复',mp:15,type:'heal'}].map(Object.freeze))})));
+export const SPIRIT_BY_ID=new Map(SPIRIT_SPECIES.map(row=>[row.id,row]));
+export const xpForLevel=level=>20*(level-1)*level;
+export function spiritLevel(xp){let level=1;while(level<SPIRIT_RULES.maxLevel&&xp>=xpForLevel(level+1))level++;return level;}
+export function spiritStats(species,level,evolution=0){const base=SPIRIT_BY_ID.get(species)?.base;if(!base)throw new TypeError('Unknown spirit species');const multiplier=1+Math.min(evolution,1)*.2;return {maxHp:Math.floor((base.hp+(level-1)*12)*multiplier),maxMp:Math.floor((base.mp+(level-1)*6)*multiplier),attack:Math.floor((base.attack+(level-1)*3)*multiplier),defense:Math.floor((base.defense+(level-1)*2)*multiplier),speed:base.speed+(level-1)};}
+export function spiritCatalog(){return {version:1,species:SPIRIT_SPECIES,rules:SPIRIT_RULES,ruleNotice:'成长、培养费用和战斗数值使用本地重建规则；原版完整公式尚未恢复。'};}

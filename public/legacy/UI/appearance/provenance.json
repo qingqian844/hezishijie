@@ -1,0 +1,15 @@
+{
+  "asset": "stone-color-v3.png",
+  "kind": "ImageGen reference-led reconstructed UI shell",
+  "source": "Downloads/盒子世界/截图/360截图20150207132642794.jpg",
+  "dimensions": [
+    1625,
+    968
+  ],
+  "mode": "RGBA",
+  "sha256": "84569d61d5aa032e7901f02694032caa7a356e84ad8ddc2bc5525abd79852582",
+  "iterations": 3,
+  "prompt": "Reconstruct only the grey jagged stone appearance overlay: top/bottom beams, 3x4 empty mineral slots and black quantity plaques, central striped cyan viewport with yellow trims, two upper-right recesses and lower-right blank control panel; transparent exterior/gaps, no historical avatar, numbers, wallet or text. Two cleanup edits targeted colored screenshot fringes while preserving composition.",
+  "render_note": "Small gap beside cyan viewport clipped in CSS; account avatar/minerals/coins/actions remain live HTML.",
+  "mechanics_source": "work/source/legacy/script/core.js skinSelect/skinSelectPro/paySkinChanging: standard100 coins; custom2000 coins and gem12"
+}

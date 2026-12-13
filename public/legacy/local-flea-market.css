@@ -1,0 +1,71 @@
+#fleaMarketLayer{position:absolute;inset:0;width:1024px;height:630px;z-index:790;pointer-events:auto;background:rgba(12,21,22,.24);color:#593817;font:14px Arial,"Microsoft YaHei",sans-serif}
+#fleaMarketLayer *{box-sizing:border-box}
+.flea-market-panel{position:absolute;background-repeat:no-repeat;background-size:100% 100%;outline:none}
+.flea-market-own{left:107px;top:24px;width:810px;height:560px}
+.flea-market-buyer{left:176px;top:24px;width:810px;height:683px;transform:scale(.83);transform-origin:top left}
+.flea-market-loading,.flea-market-registration{left:312px;top:164px;width:400px;min-height:190px;padding:24px;border:2px solid #98724c;border-radius:16px;background:#edd3a6;box-shadow:0 5px 18px #20150866;text-align:center}
+.flea-market-registration h2{font-size:20px;margin:0 0 18px}
+.flea-market-registration p{line-height:1.6;margin:8px 0}
+#fleaMarketLayer button{cursor:pointer;font:inherit;color:inherit}
+#fleaMarketLayer button:disabled{cursor:default;filter:grayscale(.65);opacity:.55}
+.flea-market-native{position:absolute;border:0;padding:0;margin:0;background-color:transparent;background-repeat:no-repeat;color:transparent!important;font-size:0!important}
+.flea-market-native:hover:enabled{filter:brightness(1.12)}
+#fleaMarketLayer button:focus-visible,#fleaMarketLayer input:focus-visible{outline:2px solid #fff0ab;outline-offset:2px}
+.flea-market-cover{position:absolute;background-repeat:no-repeat;pointer-events:none}
+.flea-market-tab{--flea-tab-cap-height:27px}
+.flea-market-buyer .flea-market-tab{--flea-tab-cap-height:30px}
+.flea-market-tab:before,.flea-market-tab:after{content:"";position:absolute;inset:0 0 auto;height:var(--flea-tab-cap-height);border-radius:14px;pointer-events:none}
+.flea-market-tab-inactive:before{background:rgba(238,221,186,.62)}
+.flea-market-tab:enabled:hover:after{background:rgba(255,240,204,.16)}
+.flea-market-page{position:absolute;text-align:center;font-size:18px;line-height:1.2;color:#5b3717;display:flex;align-items:center;justify-content:center;font-weight:400}
+.flea-market-sign{position:absolute;border:0;background:#fffdf8;color:#65441e;border-radius:5px;padding:2px 6px;text-align:center;font-size:15px}
+.flea-market-sign-save{position:absolute;left:520px;top:4px;height:20px;border:1px solid #aa8454;border-radius:6px;background:#ead09c;padding:0 8px;font-size:12px!important}
+.flea-market-release{position:absolute;left:649px;top:548px;height:28px;border:1px solid #876343;border-radius:8px;background:#f4dfb8;font-size:12px!important}
+.flea-market-grid{position:absolute;display:grid;gap:8px;align-content:start}
+.flea-market-grid-own-stock{left:28px;top:93px;width:320px;height:365px;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,110px)}
+.flea-market-grid-inventory{left:451px;top:100px;width:300px;height:376px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,86px)}
+.flea-market-grid-shelf{left:335px;top:101px;width:382px;height:460px;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,140px)}
+.flea-market-tile{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #e5cb9077;border-radius:7px;background:#fcebc51c;color:#fff2cb!important;padding:4px;overflow:hidden}
+.flea-market-tile:hover:enabled{background:#fcebc533;border-color:#fff3ad}
+.flea-market-icon{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}
+.flea-market-icon-empty{display:flex;align-items:center;justify-content:center;font-size:12px}
+.flea-market-item-name{font-size:12px;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flea-market-item-count{font-size:12px;white-space:nowrap}
+.flea-market-grid-inventory .flea-market-icon{height:42px;width:42px}
+.flea-market-grid-inventory .flea-market-item-count{font-size:11px}
+.flea-market-empty{color:#fff0cf;text-align:center;grid-column:1/-1;margin-top:100px;text-shadow:0 1px 2px #281906}
+.flea-market-seller{position:absolute;display:flex;justify-content:center;align-items:center;font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flea-market-buy-detail{position:absolute;left:35px;top:134px;width:234px;height:201px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.flea-market-big-icon{width:144px;height:144px;object-fit:contain;display:flex;align-items:center;justify-content:center}
+.flea-market-bubble{position:absolute;font-size:15px;display:flex;align-items:flex-start;justify-content:center;padding-top:10px;color:#453321;pointer-events:none}
+.flea-market-quantity{position:absolute;background:#fffdf7;color:#634623;text-align:center;border:0;border-radius:5px;font-size:20px;font-weight:bold;padding:0 3px;outline-offset:2px}
+.flea-market-total{position:absolute;display:flex;align-items:center;justify-content:center;font-size:16px;text-align:center;line-height:1.3;padding:4px;color:#594319}
+.flea-market-cash{position:absolute;display:flex;align-items:center;justify-content:center;font-size:18px}
+.flea-market-registration .flea-market-cash{position:static}
+.flea-market-reopen{position:absolute;left:80px;top:586px;padding:6px 12px;border:1px solid #9a7545;background:#f2dcae;border-radius:6px}
+.flea-market-restock{position:absolute;left:362px;top:24px;width:300px;height:581px;z-index:2;background-size:300px 581px;background-repeat:no-repeat;box-shadow:0 5px 20px #0007}
+.flea-market-restock-detail{position:absolute;left:38px;top:93px;width:224px;height:216px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff5da;text-align:center}
+.flea-market-reference{position:absolute;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:16px;pointer-events:none}
+.flea-market-price{position:absolute;background:#fffdf8;border:0;border-radius:4px;text-align:center;font-size:18px;color:#5b4320}
+.flea-market-confirmation{position:absolute;left:322px;top:201px;width:380px;padding:23px;z-index:3;background:#f4dfb6;border:2px solid #9a7149;border-radius:14px;box-shadow:0 4px 18px #0007;text-align:center;font-size:16px;line-height:1.6}
+.flea-market-confirmation button,.flea-market-registration button,.flea-market-loading button,.flea-market-retry{padding:6px 16px;margin:5px;border:1px solid #99754b;background:#edd09b;border-radius:8px}
+.flea-market-status{position:absolute;left:185px;top:567px;max-width:430px;padding:4px 10px;margin:0;background:#f8e7c5;border-radius:6px;text-align:center;font-size:12px;z-index:1}
+.flea-market-buyer .flea-market-status{left:345px;top:571px;max-width:380px}
+.flea-market-registration .flea-market-status,.flea-market-loading .flea-market-status{position:static}
+.flea-market-retry{position:absolute;left:30px;top:550px;font-size:12px!important}
+.flea-market-loading .flea-market-retry{position:static}
+/* Reuse the clean GUI yesNoPop green frame and native yes/no states. No sample
+   title/message is baked into these parts. Market confirmation wording is local. */
+.flea-market-registration,.flea-market-loading,.flea-market-confirmation{left:337.3px;top:193.15px;width:349.4px;height:223.7px;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background-color:transparent;background-image:url(UI/mining/native-ready/background-71.svg),url(UI/mining/native-ready/shadow-70.svg);background-position:left top,1.9px 6.85px;background-size:349.4px 189.7px,346px 216.85px;background-repeat:no-repeat;color:#15100c;font:14px SimSun,serif}
+.flea-market-registration h2,.flea-market-confirmation h2{position:absolute;left:12.7px;top:5.3px;width:322px;height:20px;margin:0;text-align:center;font:bold 16px SimSun,serif;line-height:20px}
+.flea-market-registration .flea-market-registration-copy,.flea-market-confirmation p,.flea-market-loading p{position:absolute;left:14.25px;top:37px;width:317.45px;margin:0;font:14px SimSun,serif;line-height:22px;text-align:left}
+.flea-market-registration .flea-market-cash{position:absolute;left:14.25px;top:118px;width:317px;height:20px;font:14px SimSun,serif}
+#fleaMarketLayer .flea-market-confirm,#fleaMarketLayer .flea-market-confirm-cancel,#fleaMarketLayer .flea-market-registration .flea-market-rent,#fleaMarketLayer .flea-market-registration .flea-market-close,#fleaMarketLayer .flea-market-loading .flea-market-close{position:absolute;left:77.8px;top:139.4px;width:63px;height:34px;border:0;padding:0;margin:0;border-radius:0;background:url(UI/mining/native-ready/yes-up.png) center/100% 100% no-repeat;color:transparent!important;font-size:0!important}
+#fleaMarketLayer .flea-market-confirm-cancel,#fleaMarketLayer .flea-market-registration .flea-market-close,#fleaMarketLayer .flea-market-loading .flea-market-close{left:198.15px;top:137.75px;background-image:url(UI/mining/native-ready/no-up.png)}
+#fleaMarketLayer .flea-market-confirm:enabled:hover,#fleaMarketLayer .flea-market-registration .flea-market-rent:enabled:hover{background-image:url(UI/mining/native-ready/yes-over.png)}
+#fleaMarketLayer .flea-market-confirm-cancel:enabled:hover,#fleaMarketLayer .flea-market-registration .flea-market-close:enabled:hover{background-image:url(UI/mining/native-ready/no-over.png)}
+.flea-market-loading .flea-market-retry{position:absolute;left:40px;top:132px}
+.flea-market-furniture-atlas{display:block;background:url(life/furniture.png) no-repeat;background-size:300% 200%}
+.flea-market-craft-atlas{display:block;background:url(life/episode2/craft-icons-v1.png) no-repeat;background-size:400% 200%}
+.flea-market-icon-unavailable{display:none}
+.flea-market-own .flea-market-cash{left:15px;top:545px;width:220px;height:27px;font-size:13px;justify-content:flex-start;padding-left:8px;background:#ead2a8;border-radius:5px}

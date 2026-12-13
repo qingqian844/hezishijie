@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><script src="/legacy/local-api.js"></script>
+    <meta charset="UTF-8">
+    <script src="../../script/lib/jq-3.4.1.js"></script>
+    <script src="../../script/lib/sweetalert.js"></script>
+    <script src="../../local-box-crystals.js"></script>
+    <script src="local-mall-store.js"></script>
+    <link rel="stylesheet" href="../../local-box-crystals.css">
+    <link rel="stylesheet" href="mall.css?v=episode2mallsourceui4">
+    <link rel="stylesheet" href="../../css/swal-heziify.css">
+</head>
+<body onselectstart="return false;" ondragstart="return false;" oncontextmenu="return false;" onselect="document.selection&&document.selection.empty();" oncopy="document.selection&&document.selection.empty();" onbeforecopy="return false;" onmouseup="document.selection&&document.selection.empty();">
+    <div id='mallList'></div>
+    <div id='coin' aria-label='盒币余额'>—</div>
+    <section id='mallCrystalWallet' aria-label='盒晶钱包'>
+        <span class='mall-crystal-label'>盒晶</span><output id='mallCrystalBalance' aria-live='polite'>—</output>
+        <button type='button' id='mallCrystalRefresh' aria-label='重新读取盒晶余额' title='重新读取盒晶余额'>↻</button>
+        <button type='button' id='mallCrystalExchange'>兑换</button>
+    </section>
+    <div id='mallPurchaseStatus' hidden><span id='mallPurchaseMessage' role='status' aria-live='polite'></span><button type='button' id='mallPurchaseRetry' hidden>重试刚才购买</button></div>
+    <div class='mallTab active' id='tabRec'><img class='off mall-main-source-art' src='assets/UI/episode2/mall-community-0058-original.jpg' alt=''/><img class='on' src='img/tab_rec_on.png' alt=''/></div>
+    <div class='mallTab' id='tabSq'><img class='off mall-main-source-art' src='assets/UI/episode2/mall-transport-0002-original.jpg' alt=''/><img class='on mall-main-source-art' src='assets/UI/episode2/mall-community-0058-original.jpg' alt=''/></div>
+    <div class='mallTab' id='tabJt'><img class='off mall-main-source-art' src='assets/UI/episode2/mall-community-0058-original.jpg' alt=''/><img class='on mall-main-source-art' src='assets/UI/episode2/mall-transport-0002-original.jpg' alt=''/></div>
+    <div class='mallTab mall-source-points-tab' id='tabDj' role='button' aria-label='积分商品' aria-disabled='true'>
+        <span class='mall-source-points-art' aria-hidden='true'><img src='assets/UI/episode2/mall-community-0058-original.jpg' alt=''/></span>
+    </div>
+    <div id='mallCommunityCategories' role='tablist' aria-label='社区商品分类'>
+        <img class='mall-source-community-art' src='assets/UI/episode2/mall-community-0058-original.jpg' alt='' aria-hidden='true'/>
+        <button type='button' class='mall-community-subcategory mall-community-hats' id='mallCategoryHats' aria-label='帽子' aria-selected='true'><span class='mall-community-label'>帽子</span></button>
+        <button type='button' class='mall-community-subcategory mall-community-magic' id='mallCategoryMagic' aria-label='魔法道具' aria-selected='false' disabled><span class='mall-community-label'>魔法道具</span></button>
+        <button type='button' class='mall-community-subcategory mall-community-ordinary' id='mallCategoryOrdinary' aria-label='普通道具' aria-selected='false' disabled><span class='mall-community-label'>普通道具</span><span class='mall-ordinary-hover-art' aria-hidden='true'><img src='assets/UI/episode2/ordinary-hover-generated-v3.png' alt=''/></span></button>
+    </div>
+    <div id='atmHot' title='ATM提款'></div>
+    <div id='atmWrap' style='display:none'><iframe id='atmFrame'></iframe></div>
+    <div id='preview'>
+        <div class='sprite' id='pvAvatar'>
+            <div class='moveTop'>
+                <div class='wearBox' id='pvWear'></div>
+                <svg class='box' id='pvBox'></svg>
+                <div class='foot'></div>
+            </div>
+        </div>
+        <div id='pvItem'></div>
+        <div id='pvName'></div>
+    </div>
+    <div id='pageList'>
+        <div id='p1' class='mallPage active'>01</div>
+        <div id='p2' class='mallPage'>02</div>
+    </div>
+    <marquee>盒子商城正式上线啦！现可购买盒帽、小车，更多商品陆续进货中！</marquee>
+    <script src="mall.js?v=episode2mallsourceui1"></script>
+    <script src="cap-packs.js"></script>
+    <script src="item.js"></script>
+</body>
+</html>

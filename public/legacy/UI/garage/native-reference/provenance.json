@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "itemId": "41000001",
+  "name": "苹果车",
+  "scope": "garage training/race item artwork only; never station travel",
+  "sourcePage": "https://collection.hezireborn.org/f/133",
+  "sourceMetadataPage": "https://collection.hezireborn.org/api/assets/133",
+  "sourceAttribution": "Public collection metadata: official source, author Nujxc, uploader Sherry; attribution not independently verified.",
+  "matchingConfidence": "高；苹果车",
+  "sourceId": 133,
+  "sourceOriginal": "/legacy/UI/garage/native-reference/raw/collection-133-source.png",
+  "sourceSha256": "8aeefbbb237e7d08057ba016cc73dc4316ebb6f217bdabf12f09b9b7103d9933",
+  "sourceDimensions": [
+    910,
+    560
+  ],
+  "cropBox": [
+    116,
+    62,
+    235,
+    184
+  ],
+  "cropPath": "/legacy/UI/garage/native-reference/raw/apple-car-source-crop.png",
+  "cropSha256": "b973087f923a1180f37dd9334d2ebd4e753572644183d392b35dedac0096083e",
+  "cropDimensions": [
+    119,
+    122
+  ],
+  "tool": "builtin image_gen.imagegen",
+  "transparentBackground": true,
+  "prompt": "Use case: background-extraction.\nAsset type: original low-resolution garage item sprite, apple car 41000001.\nEdit target: the provided 119x122-pixel crop of the original finished apple-car illustration. Change only the opaque white paper/background around the car to genuine transparent alpha. Preserve the entire original green apple-shaped vehicle exactly: brown stem and green leaf, lime-green apple body and swirl, tilted square dark-blue front window with its existing pale reflection, one circular blue side window, yellow front lamps, grey-green bumper, the same three visible wheels at the exact existing perspective (one far-left wheel and two right-side wheels), dark outlines, interior white highlights, and original soft grey oval ground shadow. The ground shadow is part of the sprite and must remain.\nConstraints: keep the same original facing direction, perspective, silhouette, relative colors, details, positions and 119x122 framing. This is archival white-background removal, not a redesign or upgraded illustration. Do not enlarge or recenter the car, do not redraw/smooth/sharpen or add detail, do not change square window to a round windshield, do not change wheel count or add passengers. No new objects, text, logos, watermark, checkerboard pixels or scenery. Keep original low-resolution character; remove only outside white paper.\n",
+  "rawPath": "/legacy/UI/garage/native-reference/raw/apple-car-imagegen-v1.png",
+  "rawSha256": "92b7962b6fb29b8077e1eda6bc4da67d046c5089301b49c124087ddf3f32d720",
+  "rawDimensions": [
+    1239,
+    1270
+  ],
+  "path": "/legacy/UI/garage/native-reference/apple-car-v1.png",
+  "sha256": "ed05de11744a9e10ede730c653d2f9c9a15ab4f91c009e8a35c04687366570aa",
+  "dimensions": [
+    119,
+    122
+  ],
+  "method": "Original atlas mechanically cropped at [116,62,235,184]. Builtin imagegen requested only white-paper removal with native apple-car invariants. Its output mechanically reduced as a whole to119x122 with Lanczos. Generated alpha retained; no color key, channel recomposition, repaint, added detail or sharpening.",
+  "pixelExactToSource": false,
+  "resolutionClaim": "Faithful reference-led edited reconstruction at original crop dimensions; not lossless original pixels or high-resolution restoration.",
+  "qa": {
+    "metrics": {
+      "sourceNonwhiteBox": [
+        12,
+        7,
+        108,
+        117
+      ],
+      "outputVisibleAlphaBox": [
+        11,
+        8,
+        109,
+        117
+      ],
+      "edgeDelta": [
+        -1,
+        1,
+        1,
+        0
+      ],
+      "fullAlphaBox": [
+        9,
+        5,
+        112,
+        119
+      ],
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "coloredBodyMaskIoU": 0.8099,
+      "coloredBodyMeanAbsRgbDifference": 22.22,
+      "diagnosticOnly": true
+    },
+    "contact": "/legacy/UI/garage/native-reference/qa/source-vs-alpha.png",
+    "analysis3x": "/legacy/UI/garage/native-reference/qa/source-vs-alpha-3x-analysis.png",
+    "visualStatus": "Offline reviewed at native119x122 and3x analysis: square front window, circular side window, green apple body, stem/leaf, original front-left perspective, three visible wheels and grey oval ground shadow preserved; visible bbox edge changes<=1px. No structural drift found; no retry required. Browser integration not performed by this agent.",
+    "requiredInvariants": [
+      "green apple body with stem/leaf",
+      "square front window and round side window",
+      "same front-left three-quarter perspective",
+      "three visible wheels without additions",
+      "grey oval ground shadow",
+      "no title, logos or unrelated vehicles"
+    ]
+  },
+  "runtimeStatus": "Catalog and garage growth guide/training/race reference integrated; original119x122 source-derived sprite loaded in actual browser guide at130x110 contain, source square window and three visible wheels preserved. No starter car or reward was claimed on the existing player. Station vehicles unaffected."
+}

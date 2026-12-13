@@ -1,0 +1,108 @@
+/* Episode 2 visitor book. Own-house visits are a read-only server list;
+ * the observed empty guestbook never fabricates posts or economy events. */
+(function(root){
+ 'use strict';
+ const ART='/legacy/UI/home-visitors/board-v3.png',SCENES=new Set(['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1']);
+ const HEADER='/legacy/UI/home-visitors/header-no-title-v1.png',FLOWER='/legacy/UI/home-visitors/flower-v1.png',TITLE='/legacy/UI/home-visitors/title-v1.png',FLOWER_X=[242,366,490,616,740],FLOWER_Y=90;
+ const $=s=>document.querySelector(s),make=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
+ let layer=null,panel=null,state=null,pending=false,errorText='',requestVersion=0,focusBefore=null,initialized=false,settings={},activeAccount='',entries=new Set();
+ const identity=()=>String(root.BoxAPI?.getProfile?.()?.account||'');
+ function atOwnPlace(){const p=root.BoxAPI?.getProfile?.(),scene=root.BoxScenes?.current||root.BoxGame?.currentScene||p?.scene,host=root.BoxSocial?.owner?.account||p?.visitOwner||p?.account;return !!p?.account&&SCENES.has(scene)&&String(host)===String(p.account);}
+ function control(cls,label,fn,disabled=false){const e=make('button',cls,label);e.type='button';e.disabled=disabled;e.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!e.disabled)fn();});return e;}
+ function validUser(u){return u&&/^[1-9]\d{6}$/.test(u.account)&&typeof u.name==='string'&&u.name.length>0&&u.name.length<=24&&u.outfit&&typeof u.outfit.hat==='string'&&u.outfit.hat.length<=80&&(u.skin===null||typeof u.skin==='string');}
+ const stamp=n=>Number.isSafeInteger(n)&&n>=0;
+ function validPage(p,size){return p&&p.pageSize===size&&Number.isSafeInteger(p.total)&&p.total>=0&&p.pages===Math.max(1,Math.ceil(p.total/size))&&Number.isInteger(p.page)&&p.page>=1&&p.page<=p.pages&&Array.isArray(p.items)&&p.items.length<=size;}
+ function valid(data,account){const s=data?.homeVisitors;return s?.owner?.account===account&&stamp(data.serverTime)&&validPage(s.visitors,5)&&validPage(s.activity,7)&&s.visitors.items.every(r=>validUser(r.visitor)&&stamp(r.lastVisitedAt)&&Number.isSafeInteger(r.visits)&&r.visits>=1)&&s.activity.items.every(r=>r.type==='visit'&&Number.isSafeInteger(r.id)&&r.id>0&&validUser(r.visitor)&&stamp(r.visitedAt))&&s.messages?.total===0&&s.messages.writable===false&&Array.isArray(s.messages.items)&&s.messages.items.length===0;}
+ function timeLabel(time){const parts=Object.fromEntries(new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(time)).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day+' '+parts.hour+':'+parts.minute+':'+parts.second;}
+ let portraitBank=null,portraitBankRequest=null;
+ function loadPortraitBank(){
+  if(portraitBank)return Promise.resolve(portraitBank);
+  if(!portraitBankRequest)portraitBankRequest=root.fetch('/legacy/avatar-directions.json',{credentials:'same-origin'}).then(response=>{if(!response.ok)throw Error('Avatar unavailable');return response.json();}).then(value=>{
+   if(!Array.isArray(value)||value.length!==8||value.some(row=>typeof row!=='string'||!row.includes('native-avatar')||!row.includes('native-avatar-foot-bank')))throw Error('Invalid avatar bank');
+   portraitBank=value;return value;
+  }).catch(error=>{portraitBankRequest=null;throw error;});
+  return portraitBankRequest;
+ }
+ function fitPortrait(avatar,holder,cfg){
+  const width=holder.clientWidth||90,height=holder.clientHeight||114;
+  let left=0,right=53,top=0,bottom=53;
+  if(cfg&&Number.isFinite(cfg.width)&&cfg.width>0){
+   const image=avatar.querySelector('.wearBox img'),w=cfg.width,h=Number.isFinite(cfg.height)&&cfg.height>0?cfg.height:image?.naturalWidth>0&&image.naturalHeight>0?w*image.naturalHeight/image.naturalWidth:w;
+   const zoom=Number.isFinite(cfg.scale)&&cfg.scale>0?cfg.scale:1,x=(cfg.left||0)+(w-w*zoom)/2,y=(cfg.top||0)+(h-h*zoom)/2;
+   left=Math.min(left,x);right=Math.max(right,x+w*zoom);top=Math.min(top,y);bottom=Math.max(bottom,y+h*zoom);
+  }
+  const sink=Number.isFinite(cfg?.sourceSink)?cfg.sourceSink:0;top+=sink;bottom+=sink;
+  const scale=Math.min(1.1,width/(right-left),height/(bottom-top));
+  avatar.style.setProperty('--home-visitors-scale',String(scale));
+  avatar.style.left=((width-(right-left)*scale)/2-left*scale)+'px';avatar.style.top=(height-bottom*scale)+'px';
+ }
+ function portrait(user,holder){
+  if(!user.skin||typeof document.createElementNS!=='function'||typeof root.fetch!=='function')return;
+  // A live backpack also contains seated SVG wear and native foot state outside
+  // wearBox. Start from the original body bank, never from the owner's node.
+  const avatar=make('div','sprite wear home-visitors-avatar'),top=make('div','moveTop'),wear=make('div','wearBox'),foot=make('div','foot'),box=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  avatar.dataset.dir='3';avatar.setAttribute('aria-hidden','true');box.setAttribute('class','box');box.setAttribute('viewBox','0 0 53 53');
+  top.append(wear,box,foot);avatar.append(top);holder.append(avatar);
+  const account=identity(),live=()=>!!layer?.contains(avatar)&&identity()===account&&atOwnPlace();let drawn=false;
+  function paint(){
+   if(!drawn||!live())return;
+   const cfg=root.BoxInventory?.applyHat?.(avatar,user.outfit.hat,0);fitPortrait(avatar,holder,cfg);
+   const image=wear.querySelector('img');image?.addEventListener('load',()=>{if(live())fitPortrait(avatar,holder,cfg);},{once:true});
+   root.BoxAvatarGeometry?.refresh?.();
+  }
+  loadPortraitBank().then(bank=>{
+   if(!live())return;box.innerHTML=bank[3];box.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+   const skin=/^(#[\da-f]{3,8}|lightblue|lightgreen|pink|orange|yellow|red|blue|green|purple|white|black)$/i.test(user.skin)?user.skin:'lightblue';
+   box.querySelectorAll('.spriteFace,.spriteMouth,.native-avatar-skin').forEach(node=>{node.style.fill=skin;});drawn=true;paint();
+  }).catch(()=>{});
+  Promise.resolve(root.BoxInventory?.ready).then(paint,()=>{});
+ }
+ function showTime(row){const tip=make('span','home-visitors-tooltip',timeLabel(row.lastVisitedAt).replace(' ','\n')+'来访');tip.setAttribute('role','tooltip');return tip;}
+ function decoratePaper(){
+  const pieces=[{"name":"top-rail","url":"/legacy/UI/home-visitors/board-v3.png","raw":[94,208,1524,225],"target":[66,151,882,10.0],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"spine","url":"/legacy/UI/home-visitors/board-v3.png","raw":[634,215,665,901],"target":[409,151,18,423.00000000000006],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"left","url":"/legacy/UI/home-visitors/paper-empty-v1.png","raw":[93,225,633,891],"target":[66,161,343,408.0],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"right","url":"/legacy/UI/home-visitors/paper-empty-v1.png","raw":[666,226,1525,890],"target":[426,160,522,409.0],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"activity-title","url":"/legacy/UI/home-visitors/board-v3.png","raw":[273,240,431,294],"target":[179.9281045751634,163.3921568627451,84.6797385620915,28.941176470588236],"size":[1618,972],"uniform":true,"clip":null,"opacity":null},{"name":"messages-title","url":"/legacy/UI/home-visitors/board-v3.png","raw":[1020,238,1173,295],"target":[627.4081632653061,163.87755102040816,81.18367346938776,30.244897959183675],"size":[1618,972],"uniform":true,"clip":null,"opacity":null},{"name":"star-0","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,213.57692307692307,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-1","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,256.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-2","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,299.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-3","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,343.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-4","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,386.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-5","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,429.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-6","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,473.1769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"message-arrow","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[61,99,209,334],"target":[473.15,238,44.52,77.0],"size":[1514,1039],"uniform":false,"clip":null,"opacity":0.35},{"name":"message-line1","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[259,252,946,373],"target":[530.77,291.38,192.05,33.825400291120815],"size":[1514,1039],"uniform":true,"clip":null,"opacity":0.35},{"name":"message-line2","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[109,570,1476,786],"target":[485.37,357,419.91,66.3500804681785],"size":[1514,1039],"uniform":true,"clip":"polygon(0% 43.31087584215592%,100% 43.31087584215592%,100% 68.22714148219443%,0% 79.88450433108758%)","opacity":0.35},{"name":"message-line3","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[378,747,1291,898],"target":[555.21,400.75,269.75,44.61363636363637],"size":[1514,1039],"uniform":true,"clip":"polygon(0% 79.88450433108758%,100% 68.22714148219443%,100% 100%,0% 100%)","opacity":0.35}];
+  for(const cfg of pieces){
+   const frame=make('span','home-visitors-paper-piece home-visitors-paper-'+cfg.name),image=make('img','home-visitors-paper-sprite');frame.setAttribute('aria-hidden','true');
+   const [x,y,w,h]=cfg.target,[left,top,right,bottom]=cfg.raw,sx=w/(right-left),sy=h/(bottom-top);
+   Object.assign(frame.style,{left:(x-21)+'px',top:(y-18)+'px',width:w+'px',height:h+'px'});if(cfg.opacity!==null)frame.style.opacity=String(cfg.opacity);
+   image.src=cfg.url;image.alt='';image.draggable=false;Object.assign(image.style,{left:(-left*sx)+'px',top:(-top*sy)+'px',width:(cfg.size[0]*sx)+'px',height:(cfg.size[1]*sy)+'px'});if(cfg.clip)image.style.clipPath=cfg.clip;frame.append(image);panel.append(frame);
+  }
+  for(const y of [255.2,298.6,341.5,384.6,428.1,470.9,514.4]){const line=make('span','home-visitors-paper-divider');line.style.top=(y-18)+'px';line.setAttribute('aria-hidden','true');panel.append(line);}
+  for(const x of [374.5,915]){const arrow=make('span','home-visitors-paper-scroll'),stem=make('span','home-visitors-paper-scroll-stem');arrow.style.left=(x-21)+'px';arrow.setAttribute('aria-hidden','true');arrow.append(stem);panel.append(arrow);}
+ }
+ function render(){
+  if(!panel)return;panel.replaceChildren();panel.setAttribute('aria-busy',String(pending));
+  const image=make('img','home-visitors-art home-visitors-body');image.src=ART;image.alt='访客木书，动态与留言';image.draggable=false;const header=make('img','home-visitors-art home-visitors-header');header.src=HEADER;header.alt='';header.draggable=false;header.setAttribute('aria-hidden','true');panel.append(image,header);decoratePaper();for(let i=0;i<2;i++){const frame=make('span','home-visitors-title-frame home-visitors-title-'+i),title=make('img','home-visitors-title');frame.setAttribute('aria-hidden','true');title.src=TITLE;title.alt='';title.draggable=false;frame.append(title);panel.append(frame);}
+  const visitors=state?.visitors,activity=state?.activity;
+  for(let i=0;i<5;i++){
+   const row=visitors?.items[i],slot=make('div','home-visitors-slot');slot.style.left=(FLOWER_X[i]-21)+'px';slot.style.top=(FLOWER_Y-18)+'px';const decoration=make('span','home-visitors-flower-frame'),flower=make('img','home-visitors-flower');flower.src=FLOWER;flower.alt='';flower.draggable=false;decoration.setAttribute('aria-hidden','true');decoration.append(flower);slot.append(decoration);
+   if(row){const face=control('home-visitors-person','',()=>root.BoxSocial?.openCard?.(row.visitor.account));face.setAttribute('aria-label',row.visitor.name+'，'+timeLabel(row.lastVisitedAt)+'来访');face.append(make('span','home-visitors-label',row.visitor.name),showTime(row));const holder=make('span','home-visitors-portrait');face.append(holder);portrait(row.visitor,holder);slot.append(face);}
+   else slot.append(make('span','home-visitors-none',pending&&!state?'':'无'));
+   panel.append(slot);
+  }
+  panel.append(control('home-visitors-left','',()=>turn('visitors',-1),pending||!visitors||visitors.page<=1),control('home-visitors-right','',()=>turn('visitors',1),pending||!visitors||visitors.page>=visitors.pages));
+  panel.querySelector('.home-visitors-left').setAttribute('aria-label','上一页访客');panel.querySelector('.home-visitors-right').setAttribute('aria-label','下一页访客');
+  const rows=make('div','home-visitors-activity');
+  for(const row of activity?.items||[]){const line=make('p','home-visitors-event'),name=control('home-visitors-name',row.visitor.name,()=>root.BoxSocial?.openCard?.(row.visitor.account));line.append(name,make('span','',' 来拜访了小家'),make('time','home-visitors-date',timeLabel(row.visitedAt)));rows.append(line);}
+  if(!pending&&state&&!activity.items.length)rows.append(make('p','home-visitors-empty','还没有朋友来访，快去认识一些朋友吧！'));panel.append(rows);
+  const up=control('home-visitors-up','',()=>turn('activity',-1),pending||!activity||activity.page<=1),down=control('home-visitors-down','',()=>turn('activity',1),pending||!activity||activity.page>=activity.pages);up.setAttribute('aria-label','上一页动态');down.setAttribute('aria-label','下一页动态');panel.append(up,down);
+  const message=make('div','home-visitors-messages');message.setAttribute('aria-label','留言');message.append(make('span','home-visitors-sr-only','留言板为空'));panel.append(message);
+  const exit=control('home-visitors-close','',close);exit.setAttribute('aria-label','关闭访客板');panel.append(exit);
+  const status=make('p','home-visitors-status',pending?'正在读取访客记录…':errorText||'');status.setAttribute('role',errorText?'alert':'status');if(errorText)status.append(control('home-visitors-retry','重试',()=>refresh()));panel.append(status);
+  const pages=make('span','home-visitors-pages',state?'访客 '+visitors.page+'/'+visitors.pages+'　动态 '+activity.page+'/'+activity.pages:'');panel.append(pages);
+ }
+ async function refresh(options={}){
+  if(!layer||!atOwnPlace()||!root.BoxAPI?.request)return false;
+  const account=identity(),version=++requestVersion,page=options.page??state?.visitors.page??1,activityPage=options.activityPage??state?.activity.page??1;pending=true;errorText='';render();
+  try{const data=await root.BoxAPI.request('/api/home/visitors?page='+page+'&activityPage='+activityPage,{adoptProfile:false});if(version!==requestVersion||!layer||account!==identity()||!atOwnPlace())return false;if(!valid(data,account))throw Error('访客资料暂时无法确认，请重试');state=data.homeVisitors;return true;}
+  catch(error){if(version===requestVersion&&layer&&account===identity())errorText=error.message||'访客记录读取失败';return false;}
+  finally{if(version===requestVersion&&layer){pending=false;render();}}
+ }
+ function turn(kind,direction){if(pending||!state||![-1,1].includes(direction))return false;const p=kind==='visitors'?state.visitors:kind==='activity'?state.activity:null;if(!p||p.page+direction<1||p.page+direction>p.pages)return false;return refresh(kind==='visitors'?{page:p.page+direction}:{activityPage:p.page+direction});}
+ function close(){requestVersion++;layer?.remove();layer=panel=null;state=null;pending=false;errorText='';activeAccount='';if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});focusBefore=null;}
+ function updateEntries(){for(const entry of entries){if(!entry.isConnected){entries.delete(entry);continue;}entry.hidden=!atOwnPlace();}if(layer&&!atOwnPlace())close();}
+ function accountChanged(){if(activeAccount&&activeAccount!==identity())close();updateEntries();}
+ function init(options={}){settings={...settings,...options};if(!initialized){initialized=true;root.addEventListener('box:scenechanged',()=>{close();updateEntries();});root.addEventListener('box:profile',accountChanged);root.addEventListener('pagehide',close);}return api;}
+ function open(options={}){init(options);if(!atOwnPlace())return false;if(layer)return refresh();root.BoxGame?.closePanels?.();root.BoxGame?.stop?.();activeAccount=identity();focusBefore=document.activeElement;layer=make('div','home-visitors-layer');panel=make('section','home-visitors-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','访客');panel.tabIndex=-1;layer.append(panel);(settings.container||$('#mapContainer')||document.body).append(layer);for(const event of ['pointerdown','mousedown','click'])layer.addEventListener(event,e=>e.stopPropagation());layer.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}else if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button:not(:disabled)')];if(!buttons.length)return;e.preventDefault();const i=buttons.indexOf(document.activeElement);buttons[e.shiftKey?(i<=0?buttons.length-1:i-1):(i+1)%buttons.length]?.focus();}});render();panel.focus({preventScroll:true});return refresh();}
+ function mountEntry(options={}){init(options);const container=options.container||$('#mapContainer')||document.body,entry=control('home-visitors-entry','',()=>open());entry.setAttribute('aria-label','访客');container.append(entry);entries.add(entry);updateEntries();return entry;}
+ const api={init,mountEntry,open,close,refresh,turn,assets:Object.freeze({board:ART,header:HEADER,flower:FLOWER,title:TITLE}),get visible(){return !!layer;},get state(){return state?JSON.parse(JSON.stringify(state)):null;}};root.BoxHomeVisitors=api;
+})(window);

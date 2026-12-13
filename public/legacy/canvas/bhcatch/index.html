@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<script src="/legacy/local-api.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>捕捉成长剂</title>
+<link rel="stylesheet" href="bhcatch.css?v=local-bhcatch-v1">
+</head>
+<body>
+<div id="stage">
+  <!-- 一整屏都画在这张 canvas 上：底图（含烤死的 HUD）+ 元素 + 陨石 + 飞船 + 绳子套环 + 活数字。
+       操作只有一个动作：绳子钉在船头自己左右摆，按下开炮（或空格）就沿它此刻指的方向甩出去，
+       挂住的东西一路拖回船头才算到手。方向不归你定 —— 玩的是那一下的时机。 -->
+  <canvas id="view" width="1024" height="630"></canvas>
+
+  <!-- 操作提示（键盘 / 触屏各一句），开局那几秒显示，之后淡掉 -->
+  <div id="hint"></div>
+
+  <!-- 开炮那颗钮：只在打起来之后出现（body.playing）。贴片是原版那两张 —— 平常 fire.svg、按下换 fire_press.svg -->
+  <button id="fireBtn" type="button"><i></i><span>开炮</span></button>
+
+  <!-- ===== 等待间：房号、两个位置、玩法说明 ===== -->
+  <div id="lob">
+    <div id="lobCard">
+      <div id="lobHead">
+        <b>捕捉成长剂</b>
+        <span>梦乡黑洞 · 套一网飘着的成长元素</span>
+      </div>
+      <div id="lobNum">房号 <i id="numTxt">----</i>
+        <button id="lockBtn" type="button">开着门</button>
+      </div>
+      <div id="seats"></div>
+      <!-- 玩法演示：把「自己左右摆 → 按下去甩 → 挂住 → 拖回船头」动一遍，比写十行字管用 -->
+      <canvas id="lobDemo" width="300" height="104"></canvas>
+      <div id="demoNote">绳子自己在船头左右摆 · 按下<b>空格</b>或右下角那颗<b>开炮</b>就沿这个方向甩出去 · 手机上点屏幕任意处也行</div>
+      <div id="keys"><kbd>空格</kbd><em>或</em><kbd>开炮</kbd><em>= 甩出去这一趟 · 一次按键管一整趟（摆 → 甩 → 拖回来），中途不能改主意</em></div>
+      <ul id="rules"></ul>
+      <div id="lobFoot">
+        <button id="startBtn" class="big" type="button">开始捕捉</button>
+        <button id="againBtn" type="button">换个房号</button>
+      </div>
+      <div id="lobTip"></div>
+      <!-- 输房号和「别人开着的黑洞」都在粉面板里面：以前挂在外面，黑底上手绘框只剩个轮廓，看着像另一套东西 -->
+      <div id="joinBox">
+        <input id="roomIn" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="输四位房号">
+        <button id="goBtn" type="button">进去</button>
+      </div>
+      <div id="roomList"></div>
+    </div>
+  </div>
+
+  <!-- ===== 结算卡：血空 / 主动退出 / 时间到都会弹这张，货在这一刻写进背包 ===== -->
+  <div id="card" class="hide">
+    <div id="cardBox">
+      <div id="cardHead">这一趟收获</div>
+      <div id="cardWhy"></div>
+      <div id="cardRows"></div>
+      <div id="cardTotal"></div>
+      <div id="cardTip"></div>
+      <div id="cardFoot">
+        <button id="cardBack" class="big" type="button">收进背包</button>
+        <button id="cardMore" type="button">再套一网</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+<script src="bhcatch.js?v=local-bhcatch-v1"></script>
+</body>
+</html>

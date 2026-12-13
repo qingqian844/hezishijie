@@ -1,0 +1,40 @@
+{
+  "type": "source-led imagegen empty tooltip; not native Flash frame",
+  "reference": {
+    "file": "outputs/youku-reference/full/0749-i20.jpg",
+    "sha256": "65609bc833dd872f3e204f64b2e793f380cb1c13a158a5be1a04c12afec55075",
+    "visibleState": "white blue-outlined equipment tooltip,12:26"
+  },
+  "prompt": "Create ONE small reusable empty tooltip raster asset for a faithful reconstruction of this Chinese Flash game. In the reference screenshot the white equipment speech bubble is near the lower right, around x990..1190,y446..516. Reproduce ONLY its empty bubble shape, clean and sharp: white or very slightly icy white flat interior, a thin dark blue steel outline, softly square corners with about 5px radius at final CSS size, very subtle dark offset shadow, and a short downward pointed tail centered around 83% of the bubble width. Final intended game slot is approximately 174px wide and 60px tall including tail. Overall body aspect about 3.4:1, one wide low speech bubble. Render large enough to downsample cleanly, centered tightly on a genuinely transparent background. NO TEXT, no characters, equipment, labels, numbers, page, border canvas or other assets. Keep interior completely empty for live HTML copy. This is a single original-game-style equipment tooltip, not a modern app card.",
+  "raw": {
+    "file": "art-source/garage-equipment-hover/tooltip-v1-raw.png",
+    "sha256": "a572e1c62d1c46f8c3037c4b4930d674da5370a282378b3404bd3bb895129b31",
+    "size": [
+      2134,
+      737
+    ]
+  },
+  "transform": {
+    "crop": [
+      140,
+      158,
+      1999,
+      618
+    ],
+    "alphaThresholdOnlyForBounds": 20,
+    "pixelEdits": "none; rectangular crop only; all original RGBA preserved"
+  },
+  "installed": {
+    "file": "public/legacy/UI/garage/native-collection/equipment-tip-v1.png",
+    "sha256": "0fe3f5675ca20fa502a442cb8b2b2fbd0b7dd7e856be147263354dc00c9896e8",
+    "size": [
+      1859,
+      460
+    ]
+  },
+  "limits": [
+    "Source device names and production times cannot be reliably read.",
+    "Five original device pictures retained; descriptors are local shape descriptions,not original names.",
+    "Hover/focus feedback has no request,reward,ownership or equipment transaction."
+  ]
+}

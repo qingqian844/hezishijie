@@ -1,0 +1,83 @@
+import {randomUUID} from 'node:crypto';
+import {ApiError,requireAccount} from './auth.mjs';
+import {POSTAL_VERSION,POSTAL_RULES,POSTAL_TASK_POLICY,postalContentHash} from './postal-catalog.mjs';
+
+const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
+const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'POSTAL_FIELDS','邮局请求包含不允许的字段');};
+const id=value=>{if(typeof value!=='string'||!/^postal-letter:[a-f0-9-]{36}$/.test(value))fail(404,'POSTAL_LETTER','没有找到这封信');return value;};
+function textValue(value){
+  if(typeof value!=='string'||value.length>4096)fail(400,'POSTAL_TEXT','信件内容须为1至500个字');
+  const text=value.replace(/\r\n?/g,'\n').trim(),points=Array.from(text);
+  if(!points.length||points.length>POSTAL_RULES.maxTextLength||/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(text)||points.some(point=>point.length===1&&point.charCodeAt(0)>=0xd800&&point.charCodeAt(0)<=0xdfff))fail(400,'POSTAL_TEXT','信件内容须为1至500个字，请勿输入控制字符');
+  return text;
+}
+function requestId(value){if(typeof value!=='string'||!/^[A-Za-z0-9_-]{16,80}$/.test(value))fail(400,'POSTAL_REQUEST_ID','寄信请求标识无效');return value;}
+const identity=profile=>({account:profile.account,name:profile.name});
+const ownerKey=profile=>String(profile.visitOwner||profile.account||'');
+
+export function createPostalStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,uuid=randomUUID}={}){
+  if(!db||![one,run,transaction,now,requireProfile,persist,missionHooks?.mailSent,uuid].every(fn=>typeof fn==='function'&&fn.constructor.name!=='AsyncFunction'))throw new TypeError('Postal storage requires synchronous trusted callbacks');
+  db.exec(`CREATE TABLE IF NOT EXISTS postal_letters(
+    id TEXT PRIMARY KEY,sender TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,recipient TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    sender_name TEXT NOT NULL,recipient_name TEXT NOT NULL,text TEXT NOT NULL CHECK(length(text) BETWEEN 1 AND 500),
+    content_version TEXT NOT NULL,content_hash TEXT NOT NULL CHECK(length(content_hash)=64),request_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL CHECK(created_at>=0),read_at INTEGER CHECK(read_at IS NULL OR read_at>=created_at),UNIQUE(sender,request_id),CHECK(sender<>recipient)) STRICT;
+    CREATE INDEX IF NOT EXISTS postal_sender ON postal_letters(sender,created_at,id);
+    CREATE INDEX IF NOT EXISTS postal_recipient ON postal_letters(recipient,read_at,created_at,id);
+    CREATE TABLE IF NOT EXISTS postal_send_receipts(
+    sender TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,receipt_id TEXT NOT NULL UNIQUE,
+    letter_id TEXT NOT NULL UNIQUE REFERENCES postal_letters(id) ON DELETE CASCADE,recipient TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    content_version TEXT NOT NULL,content_hash TEXT NOT NULL CHECK(length(content_hash)=64),scene TEXT NOT NULL CHECK(scene='mail'),
+    server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),visit_owner TEXT NOT NULL,created_at INTEGER NOT NULL CHECK(created_at>=0),
+    mission_context TEXT NOT NULL CHECK(json_valid(mission_context)),PRIMARY KEY(sender,request_id),CHECK(sender<>recipient)) STRICT;
+    CREATE INDEX IF NOT EXISTS postal_send_quota ON postal_send_receipts(sender,created_at);
+    CREATE TABLE IF NOT EXISTS postal_versions(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,revision INTEGER NOT NULL CHECK(revision>=0)) STRICT;`);
+  const all=(sql,...args)=>db.prepare(sql).all(...args);
+  const revision=account=>one('SELECT revision FROM postal_versions WHERE account=?',account)?.revision??0;
+  const unread=account=>one('SELECT count(*) AS n FROM postal_letters WHERE recipient=? AND read_at IS NULL',account).n;
+  function bump(accounts){const versions={};for(const account of new Set(accounts)){if(revision(account)>=Number.MAX_SAFE_INTEGER)fail(409,'POSTAL_REVISION_LIMIT','邮局状态版本已达到上限');run('INSERT INTO postal_versions VALUES(?,1) ON CONFLICT(account) DO UPDATE SET revision=revision+1',account);versions[account]=revision(account);}return versions;}
+  function time(){const value=now();if(!Number.isSafeInteger(value)||value<0)fail(409,'POSTAL_TIME','服务器时间无效');return value;}
+  function common(profile){return {owner:identity(profile),version:POSTAL_VERSION,revision:revision(profile.account),unreadCount:unread(profile.account),serverTime:time()};}
+  function letter(row,full=true){const result={id:row.id,sender:{account:row.sender,name:row.sender_name},recipient:{account:row.recipient,name:row.recipient_name},createdAt:row.created_at,readAt:row.read_at,version:row.content_version};return full?{...result,text:row.text}:{...result,preview:Array.from(row.text).slice(0,60).join('')};}
+  function permitted(account,peer){const [low,high]=account<peer?[account,peer]:[peer,account];return !!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',account,peer,peer,account);}
+  function accessible(account,value){const row=one('SELECT rowid AS ordinal,* FROM postal_letters WHERE id=? AND (sender=? OR recipient=?)',id(value),account,account);if(!row)fail(404,'POSTAL_LETTER','没有找到这封信');return row;}
+  function postalCatalog(account){return transaction(()=>{const profile=requireProfile(requireAccount(account)),friends=all('SELECT CASE WHEN account_low=? THEN account_high ELSE account_low END AS account FROM friendships WHERE account_low=? OR account_high=? ORDER BY account',account,account,account).filter(row=>permitted(account,row.account)).map(row=>identity(requireProfile(row.account)));return {...common(profile),rules:{...POSTAL_RULES},friends};});}
+  function getPostalLetters(account,options={}){
+    fields(options,['folder','before','limit']);if(!['inbox','sent'].includes(options.folder))fail(400,'POSTAL_FOLDER','请选择收件箱或已寄出');
+    const limit=options.limit??POSTAL_RULES.maxPageSize;if(!Number.isSafeInteger(limit)||limit<1||limit>POSTAL_RULES.maxPageSize)fail(400,'POSTAL_LIMIT','每页最多20封信');
+    return transaction(()=>{const profile=requireProfile(requireAccount(account)),column=options.folder==='inbox'?'recipient':'sender';let before;
+      if(options.before!==undefined){const row=accessible(account,options.before);if(row[column]!==account)fail(404,'POSTAL_LETTER','这封信不属于当前信箱');before=row.ordinal;}
+      const rows=before===undefined?all(`SELECT * FROM postal_letters WHERE ${column}=? ORDER BY rowid DESC LIMIT ?`,account,limit+1):all(`SELECT * FROM postal_letters WHERE ${column}=? AND rowid<? ORDER BY rowid DESC LIMIT ?`,account,before,limit+1),hasMore=rows.length>limit,visible=rows.slice(0,limit);
+      return {...common(profile),folder:options.folder,letters:visible.map(row=>letter(row,false)),total:one(`SELECT count(*) AS n FROM postal_letters WHERE ${column}=?`,account).n,limit,hasMore,nextBefore:hasMore?visible.at(-1).id:null};
+    });
+  }
+  function getPostalLetter(account,value){return transaction(()=>{const profile=requireProfile(requireAccount(account));return {...common(profile),letter:letter(accessible(account,value))};});}
+  function markPostalRead(account,body){
+    fields(body,['id']);return transaction(()=>{const profile=requireProfile(requireAccount(account)),row=accessible(account,body.id);if(row.recipient!==account)fail(403,'POSTAL_READ_FORBIDDEN','只有收信人可以标记已读');
+      if(row.read_at!==null)return {...common(profile),letter:letter(row),changed:false,notifyAccounts:[]};
+      const at=time();if(at<row.created_at)fail(409,'POSTAL_TIME','服务器时间无效');run('UPDATE postal_letters SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',at,row.id,account);bump([row.sender,row.recipient]);
+      return {...common(profile),letter:letter(one('SELECT * FROM postal_letters WHERE id=?',row.id)),changed:true,notifyAccounts:[row.sender,row.recipient]};
+    });
+  }
+  function sendResponse(profile,row,{replayed=false,changed=false,missions}={}){
+    return {...common(profile),profile,letter:letter(one('SELECT * FROM postal_letters WHERE id=?',row.letter_id)),...(missions?{missions}:{}),postalSend:{requestId:row.request_id,version:row.content_version,contentHash:row.content_hash,receiptId:row.receipt_id,context:{account:row.sender,scene:row.scene,server:row.server,visitOwner:String(row.visit_owner||row.sender||'')},replayed,taskAdvanced:changed},notifyAccounts:replayed?[]:[row.sender,row.recipient]};
+  }
+  function sendPostalLetter(account,body){
+    fields(body,['recipient','text','requestId','version']);requireAccount(account);const recipient=requireAccount(body.recipient),text=textValue(body.text),key=requestId(body.requestId),hash=postalContentHash(text);
+    if(body.version!==POSTAL_VERSION)fail(409,'POSTAL_VERSION','邮局内容版本已更新，请刷新');if(recipient===account)fail(400,'POSTAL_SELF','请选择其他朋友作为收信人');
+    return transaction(()=>{const profile=requireProfile(account),at=time(),previous=one('SELECT * FROM postal_send_receipts WHERE sender=? AND request_id=?',account,key);
+      if(previous){if(previous.recipient!==recipient||previous.content_version!==body.version||previous.content_hash!==hash)fail(409,'POSTAL_REQUEST_CONFLICT','这个寄信标识已用于其他信件');return sendResponse(profile,previous,{replayed:true});}
+      if(profile.scene!==POSTAL_TASK_POLICY.scene||!Number.isSafeInteger(profile.server)||profile.server<1||profile.server>120)fail(409,'POSTAL_SCENE','请在邮局寄出信件');
+      if(!permitted(account,recipient))fail(403,'POSTAL_FORBIDDEN','只有已接受且双方没有屏蔽的朋友可以收信');const receiver=requireProfile(recipient);
+      const minute=one('SELECT count(*) AS n,min(created_at) AS oldest FROM postal_send_receipts WHERE sender=? AND created_at>?',account,at-POSTAL_RULES.minuteWindowMs),offset=POSTAL_RULES.dayOffsetMinutes*60000,dayStart=Math.floor((at+offset)/86400000)*86400000-offset;
+      const day=one('SELECT count(*) AS n FROM postal_send_receipts WHERE sender=? AND created_at>=?',account,dayStart);
+      if(minute.n>=POSTAL_RULES.perMinute||day.n>=POSTAL_RULES.perDay){const error=new ApiError(429,'POSTAL_RATE_LIMIT',minute.n>=POSTAL_RULES.perMinute?'每分钟最多寄出5封信，请稍后再试':'今天已经寄出100封信，请明天再来');error.retryAfter=Math.max(1,Math.ceil(((minute.n>=POSTAL_RULES.perMinute?minute.oldest+POSTAL_RULES.minuteWindowMs:dayStart+86400000)-at)/1000));throw error;}
+      const progress=one('SELECT data FROM mission_progress WHERE account=?',account),data=progress?JSON.parse(progress.data):null,context=data?{activeId:data.activeId,step:data.step,dialogueIndex:data.dialogueIndex,acceptedAt:data.acceptedAt}:null;
+      const letterId='postal-letter:'+uuid(),receiptId='postal-send:'+uuid();
+      run('INSERT INTO postal_letters VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',letterId,account,recipient,profile.name,receiver.name,text,POSTAL_VERSION,hash,key,at);
+      run('INSERT INTO postal_send_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',account,key,receiptId,letterId,recipient,POSTAL_VERSION,hash,profile.scene,profile.server,ownerKey(profile),at,JSON.stringify(context));bump([account,recipient]);
+      const result=missionHooks.mailSent(profile,{receiptId});if(result.changed)persist(profile);return sendResponse(profile,one('SELECT * FROM postal_send_receipts WHERE sender=? AND request_id=?',account,key),result);
+    });
+  }
+  return {postalCatalog,getPostalLetters,getPostalLetter,markPostalRead,sendPostalLetter};
+}

@@ -1,0 +1,158 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {inflateSync}=require('node:zlib');
+const {createHash}=require('node:crypto');
+const publicRoot=path.join(__dirname,'../public/legacy');
+const read=name=>fs.readFileSync(path.join(publicRoot,name));
+const source=read('local-avatar-geometry.js').toString();
+const directions=JSON.parse(read('avatar-directions.json'));
+const identity=[1,0,0,1,0,0];
+const numbers=value=>(value.match(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/g)||[]).map(Number);
+const point=(m,[x,y])=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+function multiply(a,b){return [a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];}
+function transform(text=''){let result=identity;for(const [,name,args] of text.matchAll(/(matrix|translate|scale)\(([^)]*)\)/g)){const v=numbers(args),next=name==='matrix'?v:name==='translate'?[1,0,0,1,v[0],v[1]||0]:[v[0],0,0,v[1]??v[0],0,0];assert.equal(next.length,6);result=multiply(result,next);}return result;}
+function xml(markup){const root={children:[]},stack=[root];for(const [,close,tag,attrs,end] of markup.matchAll(/<(\/?)([\w:-]+)\b([^>]*?)(\/?)>/g)){if(close){assert.equal(stack.at(-1).tag,tag);stack.pop();continue;}const node={tag,attrs:Object.fromEntries([...attrs.matchAll(/([\w:-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]])),children:[]};stack.at(-1).children.push(node);if(!end)stack.push(node);}assert.equal(stack.length,1);return root;}
+function blackOutline(node,parent){const current=multiply(parent,transform(node.attrs.transform));if(node.tag==='path'&&node.attrs.fill==='#000000'&&node.attrs['fill-opacity']===undefined)return {node,matrix:current};for(const child of node.children){const found=blackOutline(child,current);if(found)return found;}}
+function contours(d,m){
+  const tokens=d.match(/[MLQZ]|[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/g),runs=[];let run=null,at=0,command,current=[0,0];
+  function close(){if(!run)return;const end=point(m,current);if(end.some((v,i)=>Math.abs(v-run.start[i])>1e-12))run.segments.push([end,run.start]);runs.push(run);run=null;}
+  while(at<tokens.length){
+    if(/^[MLQZ]$/.test(tokens[at]))command=tokens[at++];
+    if(command==='Z'){close();command=null;continue;}
+    if(command==='M'){close();current=[Number(tokens[at++]),Number(tokens[at++])];run={start:point(m,current),segments:[]};command='L';continue;}
+    assert.ok(run,'authored subpath starts with M');const start=point(m,current);
+    if(command==='L'){current=[Number(tokens[at++]),Number(tokens[at++])];run.segments.push([start,point(m,current)]);continue;}
+    assert.equal(command,'Q');const control=[Number(tokens[at++]),Number(tokens[at++])];current=[Number(tokens[at++]),Number(tokens[at++])];run.segments.push([start,point(m,control),point(m,current)]);
+  }
+  close();return runs;
+}
+const cross=(a,b)=>a[0]*b[1]-a[1]*b[0],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],subtract=(a,b)=>a.map((v,i)=>v-b[i]),midpoint=(a,b)=>a.map((v,i)=>(v+b[i])/2);
+const at=(segment,t)=>segment.length===2?segment[0].map((v,i)=>v+(segment[1][i]-v)*t):segment[0].map((v,i)=>(1-t)**2*v+2*(1-t)*t*segment[1][i]+t*t*segment[2][i]);
+// Integrate x dy-y dx over the original L/Q, including its implicit closure.
+// No sampled polygon or runtime lookup chooses the expected body contour.
+function area(run){return Math.abs(run.segments.reduce((sum,segment)=>{
+  if(segment.length===2)return sum+cross(segment[0],segment[1]);
+  const [p,q,r]=segment,a=p.map((v,i)=>v-2*q[i]+r[i]),b=p.map((v,i)=>2*(q[i]-v));
+  return sum+cross(b,a)/3+cross(p,a)+cross(p,b);
+},0)/2);}
+function support(run,axis){
+  const candidates=[];
+  for(const segment of run.segments){candidates.push(segment[0],segment.at(-1));if(segment.length===3){const [p,q,r]=segment,denominator=dot(p,axis)-2*dot(q,axis)+dot(r,axis);if(Math.abs(denominator)>1e-12){const t=(dot(p,axis)-dot(q,axis))/denominator;if(t>0&&t<1)candidates.push(at(segment,t));}}}
+  const minimum=Math.min(...candidates.map(p=>dot(p,axis))),ties=candidates.filter(p=>Math.abs(dot(p,axis)-minimum)<=1e-9);
+  // Exact flat support plateaus register at the middle of the support span.
+  return [0,1].map(i=>(Math.min(...ties.map(p=>p[i]))+Math.max(...ties.map(p=>p[i])))/2);
+}
+function roots(a,b,c){if(Math.abs(a)<1e-10)return Math.abs(b)<1e-10?(Math.abs(c)<1e-10?[0,1]:[]):[-c/b];const disc=b*b-4*a*c;if(disc<-1e-10)return [];const square=Math.sqrt(Math.max(0,disc));return [(-b-square)/(2*a),(-b+square)/(2*a)];}
+function anchors(run){
+  const left=support(run,[1,1]),right=support(run,[-1,1]),upper=midpoint(left,right),lower=midpoint(support(run,[1,-1]),support(run,[-1,-1])),ray=subtract(lower,upper),hits=[];
+  assert.ok(dot(ray,ray)>1,'source central ray is nondegenerate');
+  for(const segment of run.segments){const [p,q,r]=segment,a=r?p.map((v,i)=>v-2*q[i]+r[i]):[0,0],b=r?p.map((v,i)=>2*(q[i]-v)):subtract(q,p),c=subtract(p,upper);
+    for(const t of roots(cross(a,ray),cross(b,ray),cross(c,ray)))if(t>=-1e-9&&t<=1+1e-9){const hit=at(segment,Math.max(0,Math.min(1,t))),distance=dot(subtract(hit,upper),ray)/dot(ray,ray);if(distance>=-1e-9)hits.push({hit,distance});}
+  }
+  assert.ok(hits.length,'central ray intersects authored contour');const base=hits.sort((a,b)=>b.distance-a.distance)[0].hit;return [left,right,base];
+}
+function bbox(run){const left=support(run,[1,0])[0],right=support(run,[-1,0])[0],top=support(run,[0,1])[1],bottom=support(run,[0,-1])[1];return [left,top,right-left,bottom-top];}
+// The second-largest closed contour in this exact source out_mc is the inner
+// box. Its larger outline also includes the opened lid. This source-specific
+// selection is verified across all 8 x 18 states, not generalized to new art.
+const nativeContours=directions.map((markup,direction)=>{const root=xml(markup).children.find(n=>n.attrs.class==='native-avatar');assert.equal(root.attrs['data-direction'],String(direction));const states=root.children.filter(n=>['native-avatar-idle','native-avatar-walk-frame'].includes(n.attrs.class));assert.equal(states.length,18);return states.map((state,index)=>{assert.equal(state.attrs['data-index']??'-1',String(index-1));const found=blackOutline(state,transform(root.attrs.transform));assert.ok(found);const paths=contours(found.node.attrs.d,found.matrix).sort((a,b)=>area(b)-area(a));assert.ok(paths.length>=2);assert.ok(area(paths[1])>500);return paths[1];});});
+const nativeAnchors=nativeContours.map(states=>states.map(anchors)),nativeBounds=nativeContours.map(states=>states.map(bbox));
+function affine(from,to){const [p,q,r]=from,[u,v,w]=to,a=subtract(q,p),b=subtract(r,p),c=subtract(v,u),d=subtract(w,u),det=cross(a,b);assert.ok(Math.abs(det)>1);const xx=(c[0]*b[1]-d[0]*a[1])/det,xy=(c[1]*b[1]-d[1]*a[1])/det,yx=(d[0]*a[0]-c[0]*b[0])/det,yy=(d[1]*a[0]-c[1]*b[0])/det;return [xx,xy,yx,yy,u[0]-xx*p[0]-yx*p[1],u[1]-xy*p[0]-yy*p[1]];}
+function near(actual,expected,tolerance=0.004,message='independent source bounds'){assert.equal(actual.length,expected.length);actual.forEach((value,i)=>assert.ok(Math.abs(value-expected[i])<=tolerance,message+' coordinate '+i+': '+value+' vs '+expected[i]));}
+class Element{
+  constructor(tag='div',className=''){this.tagName=tag;this.classes=new Set(className.split(/\s+/).filter(Boolean));this.dataset={};this.style={};this.attributes={};this.children=[];this.parentNode=null;this.isConnected=true;this.handlers=new Map();this.complete=true;this.naturalWidth=232;this.classList={contains:value=>this.classes.has(value)};}
+  setAttribute(name,value){this.attributes[name]=String(value);if(name==='class')this.classes=new Set(String(value).split(/\s+/));}
+  getAttribute(name){return this.attributes[name]??null;}
+  appendChild(child){child.remove();child.parentNode=this;child.isConnected=true;this.children.push(child);return child;}
+  remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(c=>c!==this);this.parentNode=null;this.isConnected=false;}
+  addEventListener(name,fn){const set=this.handlers.get(name)||new Set();set.add(fn);this.handlers.set(name,set);}
+  removeEventListener(name,fn){this.handlers.get(name)?.delete(fn);}
+  querySelectorAll(selector){const result=[],parts=selector.split(/\s+/),last=parts.pop(),matches=n=>last.startsWith('.')?n.classes.has(last.slice(1)):n.tagName===last;const visit=n=>{for(const child of n.children){if(matches(child)&&(!parts.length||ancestor(child,parts[0])))result.push(child);visit(child);}};const ancestor=(n,selector)=>{for(let p=n.parentNode;p;p=p.parentNode)if(p.classes.has(selector.slice(1)))return true;return false;};visit(this);return result;}
+  querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
+}
+function fixture(direction,id){
+  let time=0,next=0;const frames=new Map();const el=new Element('div','sprite spring'),box=el.appendChild(new Element('svg','box')),body=box.appendChild(new Element('g','native-avatar')),hat=el.appendChild(new Element('div','wearBox')),fallback=hat.appendChild(new Element('img'));body.dataset.direction=String(direction);hat.dataset.localHat=id;
+  const doc={readyState:'complete',hidden:false,documentElement:el,querySelector:()=>null,querySelectorAll:selector=>selector==='.sprite'?[el]:[],createElementNS:(_,tag)=>new Element(tag),addEventListener(){},removeEventListener(){}};
+  const root={document:doc,performance:{now:()=>time},MutationObserver:class{constructor(fn){this.fn=fn;}observe(){}disconnect(){}},requestAnimationFrame(fn){frames.set(++next,fn);return next;},cancelAnimationFrame(id){frames.delete(id);},addEventListener(){},removeEventListener(){}};
+  vm.runInNewContext(read('canvas/mall/cap-packs.js').toString(),{window:root});vm.runInNewContext(read('local-inventory.js').toString(),{window:root,document:doc,Promise,console});vm.runInNewContext(source,{window:root,Date});
+  return {root,el,box,body,hat,fallback,cfg:root.BoxInventory.describeHat(id,(3-direction+8)%8),seat:()=>box.querySelector('.native-avatar-wear-layer'),image:()=>box.querySelector('.native-avatar-wear-image'),tick(n){time=n;const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(n));},walk(){el.classes.add('walkani');root.BoxAvatarGeometry.refresh();}};
+}
+const pngCache=new Map();
+function png(name){
+  if(pngCache.has(name))return pngCache.get(name);const bytes=read(name);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');let width,height,at=8;const chunks=[];
+  while(at<bytes.length){const n=bytes.readUInt32BE(at),type=bytes.toString('ascii',at+4,at+8),data=bytes.subarray(at+8,at+8+n);if(type==='IHDR'){width=data.readUInt32BE(0);height=data.readUInt32BE(4);assert.equal(data[8],8);assert.equal(data[9],6);assert.equal(data[12],0);}if(type==='IDAT')chunks.push(data);at+=n+12;}
+  const raw=inflateSync(Buffer.concat(chunks)),stride=width*4,pixels=Buffer.alloc(stride*height);assert.equal(raw.length,(stride+1)*height);const paeth=(a,b,c)=>{const p=a+b-c,x=Math.abs(p-a),y=Math.abs(p-b),z=Math.abs(p-c);return x<=y&&x<=z?a:y<=z?b:c;};
+  for(let y=0;y<height;y++){const filter=raw[y*(stride+1)];assert.ok(filter<=4);for(let x=0;x<stride;x++){const index=y*stride+x,left=x>=4?pixels[index-4]:0,up=y?pixels[index-stride]:0,diagonal=y&&x>=4?pixels[index-stride-4]:0,prediction=filter===0?0:filter===1?left:filter===2?up:filter===3?Math.floor((left+up)/2):paeth(left,up,diagonal);pixels[index]=(raw[y*(stride+1)+1+x]+prediction)&255;}}
+  const alpha=(x,y)=>pixels[(y*width+x)*4+3];let left=width,top=height,right=0,bottom=0;for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(alpha(x,y)>=128){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+1);bottom=Math.max(bottom,y+1);}const result={bytes,width,height,alpha,opaque:[left,top,right,bottom]};pngCache.set(name,result);return result;
+}
+function gap(image,row){const candidates=[];let from=null;for(let x=0;x<image.width;x++){if(image.alpha(x,row)<128&&from===null)from=x;else if(image.alpha(x,row)>=128&&from!==null){if(from>0&&x-from>=image.width*.08&&from<image.width*.65&&x>image.width*.35)candidates.push([from,x]);from=null;}}return candidates.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0]||null;}
+const front=[{id:'10022',file:'canvas/mall/assets/wear/custom/10022/s.png',size:[232,234],arch:162,row:194,opening:[46,186],hash:'3a4450a14eeb45da73c7c6adee552689d422f3a37ec64216f14126854fbf7c80'},{id:'10118',file:'assets/wear/community/10118-v1.png',size:[1312,1199],arch:682,row:844,opening:[397,914],hash:'df0205a93dd922f7f08d7e44392460cd25538b34a56324c0546e66801bffae3e'},{id:'10050',file:'assets/wear/10050.png',size:[590,514],arch:386,row:446,opening:[162,427],hash:'a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459'}];
+
+test('native shoulders and central base are independently derived from all 144 original quadratic contours',()=>{
+  assert.equal(createHash('sha256').update(read('avatar-directions.json')).digest('hex'),'473c835433323795682cbca58444f117e4c46be180cf7b945bad5c8242b9ec2c');
+  assert.equal(nativeAnchors.length,8);for(const states of nativeAnchors){assert.equal(states.length,18);for(const [left,right,base] of states){assert.ok([left,right,base].flat().every(Number.isFinite));assert.ok(cross(subtract(right,left),subtract(base,left))>100,'ordered, nondegenerate source triangle');assert.ok(base[1]>Math.max(left[1],right[1]),'central base is below both original shoulders');}}
+  const upper=nativeAnchors[3][0],bound=nativeBounds[3][0];assert.ok(upper[0][0]>bound[0]+1&&upper[1][0]<bound[0]+bound[2]-1,'actual shoulder supports are not bbox corners');assert.doesNotMatch(source,/headDelta/);
+});
+
+test('actual SVG matrices attach all three original landmarks through native tilt instead of diagonal bbox scaling',()=>{
+  let nonDiagonalFrames=0;
+  for(const id of ['10022','10118','10050'])for(let dir=0;dir<8;dir++){const f=fixture(dir,id),idle=nativeAnchors[dir][0];near(numbers(f.seat().getAttribute('transform')),identity,1e-10);f.walk();for(let index=0;index<17;index++){f.tick(index*40);const matrix=numbers(f.seat().getAttribute('transform')),target=nativeAnchors[dir][index+1],expected=affine(idle,target),label='hat '+id+' direction '+dir+' frame '+index;
+    for(let anchor=0;anchor<3;anchor++)near(point(matrix,idle[anchor]),target[anchor],0.006,label+' landmark '+anchor);
+    near(matrix,expected,0.006,label+' full affine');if(Math.abs(expected[1])+Math.abs(expected[2])>.01){nonDiagonalFrames++;assert.ok(Math.abs(matrix[1])+Math.abs(matrix[2])>.008,label+' follows authored tilt');}
+    assert.equal(f.hat.style.transform,'scale(1)');assert.equal(f.image().getAttribute('href'),f.cfg.src);assert.equal(f.body.dataset.frame,String(index));}f.root.BoxAvatarGeometry.destroy();}
+  assert.ok(nonDiagonalFrames>24,'independent source contains enough tilt to reject the previous bbox approach');
+});
+
+test('three preserved front PNG openings and opaque lower edges are measured from decoded pixels',()=>{
+  for(const row of front){const image=png(row.file);assert.deepEqual([image.width,image.height],row.size);assert.equal(createHash('sha256').update(image.bytes).digest('hex'),row.hash);assert.deepEqual(gap(image,row.row),row.opening);let arch;for(let y=Math.floor(image.height*.4);y<image.height;y++)if(gap(image,y)){arch=y;break;}assert.equal(arch,row.arch);assert.ok(image.opaque[3]>row.row);assert.equal(image.alpha(Math.floor((row.opening[0]+row.opening[1])/2),row.row)<128,true);}
+  const back=png('canvas/mall/assets/wear/custom/10022/n.png');assert.equal(gap(back,Math.floor(back.height*.8)),null,'source rear view is closed, not a missing front aperture');
+});
+
+test('front hats seat their real opening and opaque lower rim around the body throughout all native frames',()=>{
+  for(const row of front){const image=png(row.file),f=fixture(3,row.id),cfg=f.cfg,idle=nativeBounds[3][0],scale=cfg.width/image.width,left=cfg.left+row.opening[0]*scale,right=cfg.left+row.opening[1]*scale,rim=cfg.top+image.opaque[3]*scale,arch=cfg.top+row.arch*scale;
+    assert.ok(Math.abs((left+right)/2-(idle[0]+idle[2]/2))<3,row.id+' aperture centre seats on main body');assert.ok(right-left>idle[2]*.9&&right-left<idle[2]*1.2,row.id+' aperture covers the real box width');assert.ok(Math.abs(rim-(idle[1]+idle[3]))<6,row.id+' opaque rim ends near body bottom');assert.ok(arch>idle[1]-2&&arch<idle[1]+idle[3]*.65,row.id+' visible face opening is within body');
+    f.walk();for(let index=0;index<17;index++){f.tick(index*40);const matrix=numbers(f.seat().getAttribute('transform')),expected=affine(nativeAnchors[3][0],nativeAnchors[3][index+1]);for(const registered of [[left,cfg.top+row.row*scale],[right,cfg.top+row.row*scale],[(left+right)/2,rim],[(left+right)/2,arch]])near(point(matrix,registered),point(expected,registered),0.009,row.id+' opening/rim tracks actual three-point body frame '+index);}
+    f.root.BoxAvatarGeometry.destroy();
+  }
+});
+
+test('closed rear rabbit and cabbage hoods overlap the real box while exposing its lower body in every native frame',()=>{
+  for(const id of ['10022','10118'])for(const wear of [3,4,5]){
+    const dir=(3-wear+8)%8,f=fixture(dir,id),cfg=f.cfg,image=png(cfg.src),body=nativeBounds[dir][0],idle=nativeAnchors[dir][0],scale=cfg.width/image.width;
+    assert.equal(cfg.seatModel,'contour-three-point-v2');assert.equal(cfg.seatStrategy,'rear-hood');
+    const opaqueWidth=(image.opaque[2]-image.opaque[0])*scale,rim=cfg.top+image.opaque[3]*scale,visible=body[1]+body[3]-rim;
+    assert.ok(rim>body[1]&&rim<body[1]+body[3],id+' rear '+wear+' lower hood sits inside native body');
+    assert.ok(visible>=9&&visible<=body[3]*.6,id+' rear '+wear+' exposes '+visible+'px of authentic box body');
+    assert.ok(opaqueWidth>=body[2]*.9&&opaqueWidth<=body[2]*1.3,id+' rear '+wear+' opaque width fits the original box');
+    const centre=cfg.left+(image.opaque[0]+image.opaque[2])/2*scale;
+    assert.ok(Math.abs(centre-(body[0]+body[2]/2))<3,id+' rear '+wear+' remains centred on actual box');
+    const upper=midpoint(idle[0],idle[1]),probe=upper.map((v,i)=>v+.9*(idle[2][i]-v)),rimPoint=[centre,rim];
+    const alphaAt=p=>{let x=(p[0]-cfg.left)/cfg.width*image.width;const y=(p[1]-cfg.top)/cfg.height*image.height;if(cfg.mirror)x=image.width-x;return x<0||x>=image.width||y<0||y>=image.height?0:image.alpha(Math.floor(x),Math.floor(y));};
+    assert.ok(alphaAt(probe)<128,id+' original rear PNG leaves the lower native body visible');
+    f.walk();for(let index=0;index<17;index++){
+      f.tick(index*40);const matrix=numbers(f.seat().getAttribute('transform')),expected=affine(idle,nativeAnchors[dir][index+1]);
+      near(point(matrix,rimPoint),point(expected,rimPoint),0.009,id+' rear '+wear+' rim is seated during source frame '+index);
+      near(point(matrix,probe),point(expected,probe),0.009,id+' rear '+wear+' exposed body follows source frame '+index);
+      assert.equal(f.image().getAttribute('href'),cfg.src);
+    }
+    f.root.BoxAvatarGeometry.destroy();
+  }
+});
+
+test('mirrored SVG images reflect within their fitted image rectangle and retain true PNG proportions',()=>{
+  for(const id of ['10022','10118','10050'])for(let dir=0;dir<8;dir++){const f=fixture(dir,id),cfg=f.cfg,bytes=read(cfg.src),pixelWidth=bytes.readUInt32BE(16),pixelHeight=bytes.readUInt32BE(20);assert.ok(Math.abs(cfg.height/cfg.width-pixelHeight/pixelWidth)<1e-12);const actual=transform(f.image().getAttribute('transform')),a=point(actual,[cfg.left,cfg.top]),b=point(actual,[cfg.left+cfg.width,cfg.top]);near(cfg.mirror?[b[0],a[0]]:[a[0],b[0]],[cfg.left,cfg.left+cfg.width],1e-10);assert.equal(f.image().getAttribute('height'),String(cfg.height));f.root.BoxAvatarGeometry.destroy();}
+});
+
+const preservedViews={"10022":[{"src":"canvas/mall/assets/wear/custom/10022/s.png","mirror":false,"sha256":"3a4450a14eeb45da73c7c6adee552689d422f3a37ec64216f14126854fbf7c80"},{"src":"canvas/mall/assets/wear/custom/10022/se.png","mirror":true,"sha256":"2ef2b4b36730d9d5120014365607c9c540a96b4ab8a3662bc66d261ac95d5ad3"},{"src":"canvas/mall/assets/wear/custom/10022/e.png","mirror":true,"sha256":"589ce612b25ce7682fec9e9a32cfb4e1716870683b58eaec630de41aee13bde0"},{"src":"canvas/mall/assets/wear/custom/10022/ne.png","mirror":true,"sha256":"880db2edbd9536d8097b16528419310bba727e66ea964e359e2475eb44406967"},{"src":"canvas/mall/assets/wear/custom/10022/n.png","mirror":false,"sha256":"a3079e54dc8ba4e4c0185135c59ede5cf7cee3d3430a7d53094fb426b8553938"},{"src":"canvas/mall/assets/wear/custom/10022/nw.png","mirror":false,"sha256":"880db2edbd9536d8097b16528419310bba727e66ea964e359e2475eb44406967"},{"src":"canvas/mall/assets/wear/custom/10022/w.png","mirror":false,"sha256":"589ce612b25ce7682fec9e9a32cfb4e1716870683b58eaec630de41aee13bde0"},{"src":"canvas/mall/assets/wear/custom/10022/sw.png","mirror":false,"sha256":"2ef2b4b36730d9d5120014365607c9c540a96b4ab8a3662bc66d261ac95d5ad3"}],"10118":[{"src":"assets/wear/community/10118-v1.png","mirror":false,"sha256":"df0205a93dd922f7f08d7e44392460cd25538b34a56324c0546e66801bffae3e"},{"src":"assets/wear/community/directions/10118/se-v1.png","mirror":false,"sha256":"55ed0291f6b27abd12375167cd05cd81d31aa125aea76da7f5e505746318cdc1"},{"src":"assets/wear/community/directions/10118/e-v1.png","mirror":false,"sha256":"de3d6be2e5c3f65b2f15edb2e5d5a2288c039e65fa20b80d01f61d0c99c84665"},{"src":"assets/wear/community/directions/10118/ne-v1.png","mirror":false,"sha256":"1ae6abed09db828a41d30965650318883b79b79c34deacabf9737a67ed747b60"},{"src":"assets/wear/community/directions/10118/n-v1.png","mirror":false,"sha256":"bf90311291be2bbe4bbec99184b6f0affcfd8e20e823e88084d66600f9ba1229"},{"src":"assets/wear/community/directions/10118/nw-v1.png","mirror":false,"sha256":"c441a1222e8e0bc2863d687186685c802d7acc1da135de69f4b1e36d790d70bc"},{"src":"assets/wear/community/directions/10118/w-v1.png","mirror":false,"sha256":"0902d745c28cbb423f0c8aaccd34b1311b407641277abeea41488448b0f490e9"},{"src":"assets/wear/community/directions/10118/sw-v1.png","mirror":false,"sha256":"47395428d11e3f122813cdd3172542537ccf313077b870d60c95fd6d0a134cf3"}],"10050":[{"src":"assets/wear/10050.png","mirror":false,"sha256":"a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459"},{"src":"assets/wear/10050.png","mirror":false,"sha256":"a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459"},{"src":"assets/wear/10050.png","mirror":false,"sha256":"a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459"},{"src":"assets/wear/10050.png","mirror":false,"sha256":"a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459"},{"src":"assets/wear/10050.png","mirror":false,"sha256":"a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459"},{"src":"assets/wear/10050.png","mirror":false,"sha256":"a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459"},{"src":"assets/wear/10050.png","mirror":false,"sha256":"a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459"},{"src":"assets/wear/10050.png","mirror":false,"sha256":"a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459"}]};
+
+test('all 24 registered views retain preserved PNG bytes and mirror identity with candy honestly using one front image',()=>{
+  const packBytes=read('canvas/mall/cap-packs.js');
+  assert.equal(createHash('sha256').update(packBytes).digest('hex'),'10486c5a6d68f6f88b63820d312b42f1d3eea969f6836ff96024ff6a4a254ea0');
+  const evidence=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/source-caps-mining-20261019.json'))),packText=packBytes.toString(),packs=JSON.parse(packText.slice(packText.indexOf('{')).trim().replace(/;\s*$/,''));
+  assert.equal(evidence.oldPackIds.length,13);for(const id of evidence.oldPackIds)assert.equal(createHash('sha256').update(JSON.stringify(packs[id])).digest('hex'),evidence.packHashes[id],id+' original registration preserved');
+  for(const [id,views] of Object.entries(preservedViews))for(let wear=0;wear<8;wear++){const f=fixture((3-wear+8)%8,id),cfg=f.cfg,expected=views[wear];assert.equal(cfg.src,expected.src);assert.equal(!!cfg.mirror,expected.mirror);assert.equal(createHash('sha256').update(read(cfg.src)).digest('hex'),expected.sha256);f.root.BoxAvatarGeometry.destroy();}
+  assert.equal(new Set(preservedViews['10050'].map(row=>row.src)).size,1);assert.equal(preservedViews['10050'][0].src,'assets/wear/10050.png');
+});

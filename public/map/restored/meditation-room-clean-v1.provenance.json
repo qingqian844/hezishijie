@@ -1,0 +1,9 @@
+{
+  "kind": "built-in ImageGen edit of user-provided generated background",
+  "source": "public/map/meditationRoom.jpg",
+  "sourceSHA256": "a0b0867ce65c9cedb770b5bd82d78175cf2d290054be4335914cff36e3751ee3",
+  "raw": "generated-images/exec-8c869a52-2c23-4c61-8ff5-32edf5e0c119.png",
+  "processing": "mechanical LANCZOS resize to 1024x645",
+  "sha256": "174e0527593cc7d717e248bdd6e1a0266ada1349df3bbdadb31412646fd17a7f",
+  "scope": "remove generator corner text; minor generative texture differences; not recovered native map"
+}

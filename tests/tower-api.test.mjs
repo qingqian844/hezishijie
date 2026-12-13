@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {WebSocket} from 'ws';
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtempSync,rmSync,writeFileSync,unlinkSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve,dirname,basename} from 'node:path';
+import {createGameServer} from '../server/index.mjs';
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function fixture(t){
+ const folder=mkdtempSync(join(tmpdir(),'box-tower-http-')),dataFile=join(folder,'isolated.sqlite');let time=Date.now(),nonce=0;
+ const game=await createGameServer({dataFile,now:()=>time,apiOptions:{rateLimits:false}}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,sockets=[];
+ const db=new DatabaseSync(dataFile),id=()=>`tower-http-${++nonce}`;
+ async function api(path,{cookie,method='GET',body,requestOrigin=origin}={}){const response=await fetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method!=='GET'&&requestOrigin!==null?{Origin:requestOrigin}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,data:await response.json(),retryAfter:response.headers.get('retry-after'),cookie:response.headers.get('set-cookie')?.split(';')[0]};}
+ async function user(name){const password='isolated-tower-http-12345',r=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password}});assert.equal(r.status,201);return {account:r.data.profile.account,cookie:r.cookie};}
+ async function connect(user){
+  const socket=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:user.cookie}});sockets.push(socket);const packets=[],waiters=[];socket.on('error',()=>{});socket.on('message',raw=>{const p=JSON.parse(raw.toString());packets.push(p);for(const w of [...waiters])if(w.check(p)){waiters.splice(waiters.indexOf(w),1);clearTimeout(w.timer);w.resolve(p);}});
+  function wait(type,predicate=()=>true,from=0){const check=p=>p.type===type&&predicate(p),found=packets.slice(from).find(check);if(found)return Promise.resolve(found);return new Promise((resolve,reject)=>{const w={check,resolve,timer:setTimeout(()=>{waiters.splice(waiters.indexOf(w),1);reject(new Error('WS timeout '+type));},4000)};waiters.push(w);});}
+  await wait('ready');user.channel={packets,wait,socket,async join(scene='midao'){const from=packets.length;socket.send(JSON.stringify({type:'join',server:1,scene}));await wait('presence',p=>p.self.scene===scene,from);}};await user.channel.join();
+ }
+ const read=user=>api('/api/kunta',{cookie:user.cookie}),action=(user,body)=>api('/api/kunta/action',{method:'POST',cookie:user.cookie,body:{requestId:id(),...body}});
+ async function enroll(user){assert.equal((await api('/api/yinwei/missions/action',{cookie:user.cookie,method:'POST',body:{action:'guard',missionId:1}})).status,200);const r=await action(user,{action:'enroll',expectedRevision:0});assert.equal(r.status,200);return r;}
+ const snapshot=()=>Object.fromEntries(['kunta_state','kunta_items','kunta_events','kunta_actions','kunta_practices','yinwei_practice_completions','kunta_tower_battles','yinwei_tower_completions'].map(table=>[table,db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()]));
+ t.after(async()=>{for(const socket of sockets)socket.terminate();await game.close();db.close();const target=resolve(folder);assert.equal(dirname(target),resolve(tmpdir()));assert.ok(basename(target).startsWith('box-tower-http-'));rmSync(target,{recursive:true,force:true});});
+ return {game,db,api,user,connect,read,action,enroll,id,snapshot,folder,advance:ms=>time+=ms};
+}
+
+test('real Cookie/WS target start, frozen gear, exact-target turns and private tower hints persist without wallet or mission credit',async t=>{
+ const x=await fixture(t),a=await x.user('塔战接口甲'),b=await x.user('塔战接口乙');await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
+ assert.equal((await x.api('/api/kunta')).status,401);assert.equal((await x.api('/api/kunta/catalog')).status,401);assert.equal((await x.api('/api/kunta?account='+b.account,{cookie:a.cookie})).status,400);
+ const revision=(await x.read(a)).data.kunta.revision;assert.equal((await x.action(a,{action:'startTower',targetId:1000,expectedRevision:revision})).data.code,'KUNTA_TOWER_SCENE');
+ await a.channel.join('tower1F');const beforeProfile=x.game.store.getProfile(a.account),beforeMission=x.game.store.getYinweiMissions(a.account).yinweiMissions;
+ const body={action:'startTower',targetId:1000,expectedRevision:revision,requestId:x.id()},unchanged=x.snapshot();
+ for(const requestOrigin of ['https://foreign.invalid',null])assert.equal((await x.api('/api/kunta/action',{cookie:a.cookie,method:'POST',body,requestOrigin})).status,403);
+ assert.deepEqual(x.snapshot(),unchanged);const from=a.channel.packets.length,peerFrom=b.channel.packets.length,r=await x.api('/api/kunta/action',{cookie:a.cookie,method:'POST',body});assert.equal(r.status,200);
+ const hint=await a.channel.wait('kunta-updated',p=>p.account===a.account,from);assert.deepEqual(Object.keys(hint).sort(),['account','revision','type']);assert.equal(hint.revision,r.data.kunta.revision);
+ await pause(20);assert.equal(b.channel.packets.slice(peerFrom).some(p=>p.type==='kunta-updated'),false);
+ const initial=r.data.kunta.tower;assert.equal(initial.target.targetId,1000);assert.equal(initial.target.level,2);assert.ok(initial.ownedLoadout.weapon.instanceId);assert.equal(initial.returnScene,'tower1F');
+ const wrong=await x.action(a,{action:'towerTurn',battleId:initial.id,targetId:1001,turn:0,move:'attack'});assert.equal(wrong.status,409);assert.equal(wrong.data.code,'KUNTA_TOWER_TARGET_CONFLICT');
+ assert.equal((await x.action(b,{action:'abandonTower',battleId:initial.id,targetId:1000})).status,404);
+ let result=r;while(result.data.kunta.tower.status==='active'){const battle=result.data.kunta.tower;x.advance(401);result=await x.action(a,{action:'towerTurn',battleId:battle.id,targetId:1000,turn:battle.turn,move:'attack'});assert.equal(result.status,200);}
+ const final=result.data.kunta.tower;assert.equal(final.status,'won');assert.equal(final.receipt.kind,'kuntaTower');assert.equal(final.receipt.targetId,1000);assert.equal(final.receipt.qualified,true);assert.equal(final.receipt.worldCoins,0);assert.equal(final.receipt.xpAdded,0);assert.deepEqual(final.receipt.itemsGranted,[]);
+ assert.deepEqual(final.ownedLoadout,initial.ownedLoadout);assert.deepEqual(final.combat,initial.combat);assert.deepEqual((await x.read(a)).data.kunta.tower,final);
+ assert.equal(x.game.store.getProfile(a.account).coins,beforeProfile.coins);assert.equal(x.game.store.getProfile(a.account).bankCoins,beforeProfile.bankCoins);assert.deepEqual(x.game.store.getProfile(a.account).inventory,beforeProfile.inventory);assert.deepEqual(x.game.store.getYinweiMissions(a.account).yinweiMissions,beforeMission);
+ const publicCard=await x.api('/api/players/'+a.account+'/public',{cookie:b.cookie});assert.equal(publicCard.status,200);assert.equal(publicCard.data.user.kunta.tower,undefined);assert.equal(JSON.stringify(publicCard.data.user.kunta).includes('instanceId'),false);
+ const replay=await x.api('/api/kunta/action',{cookie:a.cookie,method:'POST',body});assert.equal(replay.data.replayed,true);assert.deepEqual(replay.data.kunta.tower,final);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_tower_completions').get().n,1);
+});
+
+test('deployment drain covers new tower start while authenticated turns and abandonment finish, with no nonce consumption for denied admission',async t=>{
+ const x=await fixture(t),a=await x.user('塔战更新关口');await x.connect(a);await x.enroll(a);await a.channel.join('tower1F');
+ const revision=(await x.read(a)).data.kunta.revision,r=await x.action(a,{action:'startTower',targetId:1001,expectedRevision:revision});assert.equal(r.status,200);const b=r.data.kunta.tower;
+ const marker=join(x.folder,'deploy-drain.json');writeFileSync(marker,JSON.stringify({schema:1,token:'isolated-tower-drain',expiresAt:Date.now()+900000}));
+ const before=x.snapshot(),body={action:'startTower',targetId:1000,expectedRevision:r.data.kunta.revision,requestId:x.id()},denied=await x.api('/api/kunta/action',{cookie:a.cookie,method:'POST',body});assert.equal(denied.status,503);assert.equal(denied.data.code,'DEPLOYMENT_DRAIN');assert.equal(denied.retryAfter,'30');assert.deepEqual(x.snapshot(),before);
+ assert.equal((await x.api('/api/kunta/action',{method:'POST',body})).status,401);x.advance(401);const turn=await x.action(a,{action:'towerTurn',battleId:b.id,targetId:1001,turn:0,move:'attack'});assert.equal(turn.status,200);assert.equal(turn.data.kunta.tower.enemyHp,34);
+ const ended=await x.action(a,{action:'abandonTower',battleId:b.id,targetId:1001});assert.equal(ended.status,200);assert.equal(ended.data.kunta.tower.status,'abandoned');assert.equal(ended.data.kunta.tower.receipt.kind,'kuntaTower');
+ const currentRevision=ended.data.kunta.revision;assert.equal((await x.action(a,{action:'startTower',targetId:1000,expectedRevision:currentRevision})).status,503);unlinkSync(marker);
+ const next=await x.action(a,{action:'startTower',targetId:1000,expectedRevision:currentRevision});assert.equal(next.status,200);assert.notEqual(next.data.kunta.tower.id,b.id);assert.equal(next.data.kunta.tower.target.targetId,1000);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_tower_completions').get().n,1);
+ await a.channel.join('towerHall');assert.equal((await x.read(a)).data.kunta.tower.status,'scope-left');assert.equal((await x.action(a,{action:'towerTurn',battleId:next.data.kunta.tower.id,targetId:1000,turn:0,move:'attack'})).data.code,'KUNTA_BATTLE_FINISHED');
+});

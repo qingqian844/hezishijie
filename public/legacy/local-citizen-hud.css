@@ -1,0 +1,17 @@
+/* Saved second-episode home-frame reconstruction. Values remain live DOM. */
+#mapContainer.citizen-hud-home #mapName,
+#mapContainer.citizen-hud-home #barImg{visibility:hidden!important}
+#citizenStatusHud.citizen-status-hud{position:absolute;left:270px;top:0;width:414px;height:70px;overflow:hidden;z-index:610;box-sizing:border-box;user-select:none;pointer-events:auto;font-family:"Microsoft YaHei",Arial,sans-serif}
+#citizenStatusHud .citizen-hud-art{position:absolute;left:0;top:-31.8px;width:414px;height:138px;max-width:none;margin:0;padding:0;pointer-events:none;user-select:none}
+#citizenStatusHud span{position:absolute;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;line-height:26px;text-align:center;pointer-events:none}
+#citizenStatusHud .citizen-hud-level{left:21px;top:2px;width:48px;height:28px;font-size:16px;color:#a1432c;text-shadow:0 1px #fff0bc}
+#citizenStatusHud .citizen-hud-name{left:190px;top:2px;width:134px;height:28px;font-size:15px;color:#f8e5c5;text-shadow:0 1px #53321d}
+#citizenStatusHud .citizen-hud-home-label{left:339px;top:2px;width:59px;height:28px;font-size:14px;color:#ffd77a;text-shadow:1px 1px #824316,-1px -1px #824316}
+#citizenStatusHud .citizen-hud-love,
+#citizenStatusHud .citizen-hud-happiness,
+#citizenStatusHud .citizen-hud-flowers{top:41px;height:23px;font-size:14px;line-height:23px;text-align:left;padding-left:7px;color:#f3ddba;text-shadow:0 1px #6d4123}
+#citizenStatusHud .citizen-hud-love{left:83px;width:70px}
+#citizenStatusHud .citizen-hud-happiness{left:185px;width:70px}
+#citizenStatusHud .citizen-hud-flowers{left:290px;width:70px}
+#citizenStatusHud .citizen-hud-xp{position:absolute;left:76px;top:7px;width:76px;height:17px;overflow:hidden;border-radius:4px;pointer-events:none}
+#citizenStatusHud .citizen-hud-xp-fill{display:block;height:100%;width:0;background:linear-gradient(#a4e85b 0%,#54b929 45%,#2d8d23 80%,#68a845 100%);border-radius:3px;box-shadow:inset 0 1px 1px #d6f3a6;pointer-events:none}

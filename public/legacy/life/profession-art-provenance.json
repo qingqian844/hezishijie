@@ -1,0 +1,424 @@
+{
+  "generatedAt": "2026-10-06T04:50:30.238040+00:00",
+  "tool": "builtin image_gen; no CLI fallback",
+  "sourceScope": "Visual reconstruction of recorded profession overview and Why Eat lesson; historical profession SWF was not recovered. Gamer and nurse accessories follow assigned asset specification, not a recovered course animation.",
+  "fullPromptFile": "work/profession-generation-prompts.json",
+  "rawGenerations": [
+    {
+      "name": "portraits",
+      "generatedPath": "generated-images/exec-e806fc68-29ab-40dd-af1f-8a75f6028269.png",
+      "workspaceCopy": {
+        "path": "outputs\\box-world\\art-source\\professions\\portraits-raw.png",
+        "sha256": "0853511ef629e0d7859bc1e09933d3521fd78ef9f70eef432f5a9f8ffd50abed",
+        "size": [
+          2172,
+          724
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ],
+        "transparentPixels": 861298
+      },
+      "generationMode": "builtin image_gen",
+      "transparent_background": true,
+      "fullPrompt": "Use case: stylized-concept. Asset type: transparent bitmap sprite atlas for a Chinese 2009-era Flash game replica. Create a NEW clean high-resolution illustration, using the supplied recording screenshot ONLY as reference for the cute yellow box character identity, dark brown hand-drawn outlines, colors and profession costumes. Do not copy any browser, game menu, cards, starburst, text, subtitles, watermark, loading paper or UI. Output an exactly regular FOUR COLUMNS BY ONE ROW atlas on genuine transparent alpha, overall very wide 4:1 proportion. Four equal SQUARE cells; each entire figure stays inside its own cell with 10% clear transparent margins and equal scale. Draw four separated yellow rounded-cube box people, with large glossy oval brown-black eyes, tiny expressive cartoon mouth, small white glove hands, red spring-base feet where visible; block-shaped heads/bodies from the old Flash game, not human children and not robots. LEFT TO RIGHT: (1) football boy, spiky dark brown hair with a few gold highlights, red scarf, holding a black-and-white football at his lower left, determined cute expression; (2) little chef, large tall pleated white chef hat, yellow box face, red neckerchief, wooden cooking spoon and white chef outfit, cheerful; (3) game expert, yellow box face, lime-green over-ear headphones, holding a dark gamepad, playful concentrated look; (4) white angel nurse, yellow box face, soft white nurse cap with one RED PLUS medical cross, white apron and little white wings, holding stethoscope, friendly. Style: simple old 2D Flash cel art, slightly uneven thick dark brown outlines, flat saturated yellow/orange coloring, small soft highlight patches, rounded silhouettes, restrained 2D shading. Preserve that handmade nostalgic game's proportions, not glossy modern 3D or anime. No text, no letters, no numbers, no labels, no logos, no watermark, no panel frame, no ground shadow, no scenic background. The only color outside each figure is alpha transparency. Absolutely no character or prop may cross a quarter boundary.",
+      "referencedImages": [
+        "outputs/youku-reference/full/1168-r13.jpg"
+      ]
+    },
+    {
+      "name": "scenes_initial",
+      "generatedPath": "generated-images/exec-01bc7f2a-09ea-4667-9e57-a292da7684b5.png",
+      "workspaceCopy": {
+        "path": "outputs\\box-world\\art-source\\professions\\scenes_initial-raw.png",
+        "sha256": "91567468cf56114016e4e2481dd26017443895d987ede8fc2aa787e366473937",
+        "size": [
+          1881,
+          836
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          254
+        ],
+        "transparentPixels": 258115
+      },
+      "generationMode": "builtin image_gen",
+      "transparent_background": true,
+      "fullPrompt": "Use case: illustration-story. Asset type: bitmap lesson-scene sprite atlas for a nostalgic Chinese yellow-box Flash game. Create a NEW high-resolution clean illustration, using the supplied recording screenshots ONLY to reconstruct their underlying artwork, yellow box hero identity, story actions, colors and thick outlines. Do not reproduce browser chrome, Youku marks, subtitles, chapter cards, blue/yellow UI frame, buttons, loading graphic or any labels. Output one EXACTLY regular THREE COLUMNS BY TWO ROWS image, overall wide 9:4 aspect ratio, target 1800x800. Every cell is the same 600x400 landscape 3:2 ratio, complete rectangular scene, no gutters or borders. Use a hard boundary between independent cells; no subject, furniture, shading or scenery crosses a cell edge. TOP ROW left to right: CELL0 the cute rounded yellow cubic box hero feels weak and has no appetite, seated behind a pale mustard trapezoid dining table, head shaded slightly purple on top, worried large brown eyes, white glove hands; a white plate of five yellow dumplings, small bowl of white rice, a little stack of steam buns, chopsticks and two red/brown sauce dishes on the table; pale warm room with simple orange pumpkin stools in background. CELL1 in the SAME warm dining room a kindly elderly box-world teacher in the foreground explains food and energy, round tan face, dark gray hair buns, blue headband and brown-gray robe, rosy cheeks and smiling closed eyes; the tired yellow cube hero and dining table are behind her, match the recording's friendly round grandma. CELL2 the SAME yellow cube hero cheerful and energetic after eating, beaming glossy brown eyes, raised white gloves, a couple of small yellow-white sparkles; the SAME rice/dumpling dining table and warm pumpkin-stool room. BOTTOM ROW left to right: CELL3 the SAME yellow cube hero kicking a black-and-white football on a simple green grass field with a white pitch line, seen in three-quarter/back pose with a red spring-like base shoe, lively clear movement, sparse flat background. CELL4 the SAME yellow cube hero sick and resting in a small bed in the same whimsical warm box-world room, purple brow, red-tipped thermometer in mouth, under a bright patchwork blanket, pillow and curved mustard bedframe with a green circular ornament; a kindly small doctor box beside the bed, tiny white medical cap with a red plus, comforting the patient. CELL5 must be EMPTY TRANSPARENT ALPHA, with no artwork or marks at all. Five story cells are opaque painted background; only the sixth is transparent. Style: classic old 2D Flash cartoon, bold slightly uneven brown outlines, large rounded yellow cube mascot, bright yellow/orange/red/cyan color blocks, simple flat shading and big readable shapes. No 3D, no photorealism, no anime humans. Absolutely no words, glyphs, numbers, UI, captions, borders, watermarks, logos or title ribbons. All five scenes align exactly to the 3x2 grid.",
+      "referencedImages": [
+        "outputs/youku-reference/full/1184-r17.jpg",
+        "outputs/youku-reference/full/1188-r18.jpg",
+        "outputs/youku-reference/full/1196-r20.jpg",
+        "outputs/youku-reference/full/1204-r22.jpg",
+        "outputs/youku-reference/full/1208-r23.jpg"
+      ]
+    },
+    {
+      "name": "scenes",
+      "generatedPath": "generated-images/exec-cc138255-6e38-48a3-a870-11cd9664a7d8.png",
+      "workspaceCopy": {
+        "path": "outputs\\box-world\\art-source\\professions\\scenes-raw.png",
+        "sha256": "895447e7fe60d375113a761b07e2ad88ea6d83ab4fd98c4c279fe4c8b1fa21d7",
+        "size": [
+          1881,
+          836
+        ],
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          254
+        ],
+        "transparentPixels": 259138
+      },
+      "generationMode": "builtin image_gen",
+      "transparent_background": true,
+      "fullPrompt": "Use case: precise-object-edit. This image is the edit target. Make ONE small correction only in the bottom-left football scene (cell 3): remove the tiny extra black-and-white soccer ball directly beside the yellow box character's gray spring and red foot. Keep the character's original gray spring and red foot intact, and continue the existing green grass behind the removed extra ball. Keep the ONE larger black-and-white football to the right, its motion swoosh and its position unchanged. Every other scene, character, prop, expression, room, border, grid location and color must remain unchanged. Preserve the exact 3-column x 2-row grid, overall 9:4 aspect ratio and same cell geometry. The bottom-right sixth cell must stay genuinely transparent, with no new artwork. No text, labels, watermarks or UI. This is a duplicate-ball correction, not a redesign.",
+      "referencedImages": [
+        "generated-images/exec-01bc7f2a-09ea-4667-9e57-a292da7684b5.png"
+      ]
+    }
+  ],
+  "sourceRecordingFrames": [
+    {
+      "file": "outputs\\youku-reference\\full\\1168-r13.jpg",
+      "sha256": "99c3d568f3b387cef52fd68d907042820861432c8c856a836a81628b0a547794",
+      "role": "recording visual reference; no UI, subtitles or watermark copied"
+    },
+    {
+      "file": "outputs\\youku-reference\\full\\1140-r6.jpg",
+      "sha256": "3c15fcb3335f5030b28e88f0f8ff1075d6638dffba934bdaa81d4ca5d8be16d5",
+      "role": "recording visual reference; no UI, subtitles or watermark copied"
+    },
+    {
+      "file": "outputs\\youku-reference\\full\\1176-r15.jpg",
+      "sha256": "36051d1fc7810096c3ddcc03a12025e40cd71f49669242b223bfb1c8cc5cebde",
+      "role": "recording visual reference; no UI, subtitles or watermark copied"
+    },
+    {
+      "file": "outputs\\youku-reference\\full\\1184-r17.jpg",
+      "sha256": "e44ed7feeb409cf586e0e32ce1f2bd02cd237ac4e9df2b51cc7d765f695363b7",
+      "role": "recording visual reference; no UI, subtitles or watermark copied"
+    },
+    {
+      "file": "outputs\\youku-reference\\full\\1188-r18.jpg",
+      "sha256": "5c021acd3c493e23d1dc322d7c377b8e395524c277e4b5094566ebddc9b224e6",
+      "role": "recording visual reference; no UI, subtitles or watermark copied"
+    },
+    {
+      "file": "outputs\\youku-reference\\full\\1196-r20.jpg",
+      "sha256": "5c9f054f02c7367519541e13a59b2bd41d07873ebc35e855ea3af0b8600dd0f7",
+      "role": "recording visual reference; no UI, subtitles or watermark copied"
+    },
+    {
+      "file": "outputs\\youku-reference\\full\\1204-r22.jpg",
+      "sha256": "d72ef80d16dd7cb7aab609e5ab2c415df52f08fd8063b7ce536ed567fa36f4e5",
+      "role": "recording visual reference; no UI, subtitles or watermark copied"
+    },
+    {
+      "file": "outputs\\youku-reference\\full\\1208-r23.jpg",
+      "sha256": "917474a0181dca7facca5f3a4895a54778b193f3e99d88fce3790b9b7806be9f",
+      "role": "recording visual reference; no UI, subtitles or watermark copied"
+    }
+  ],
+  "mechanicalAssemblyScript": "work/install-profession-art.py",
+  "mechanicalTransforms": [
+    {
+      "output": "profession-portraits.png",
+      "input": "portraits-raw.png",
+      "operations": [
+        "split raw into four equal columns",
+        "trim each column to native alpha bounding box",
+        "uniform proportional Lanczos downscale across all four figures",
+        "center each figure on a 384x384 transparent cell",
+        "concatenate horizontally into exact 1536x384 atlas"
+      ],
+      "uniformScale": 0.48265460030165913,
+      "cells": [
+        {
+          "index": 0,
+          "sourceCellBox": [
+            0,
+            0,
+            543,
+            724
+          ],
+          "alphaBoundsWithinCell": [
+            41,
+            37,
+            515,
+            700
+          ],
+          "resizedSize": [
+            229,
+            320
+          ],
+          "destinationOffset": [
+            77,
+            32
+          ]
+        },
+        {
+          "index": 1,
+          "sourceCellBox": [
+            543,
+            0,
+            1086,
+            724
+          ],
+          "alphaBoundsWithinCell": [
+            10,
+            59,
+            507,
+            676
+          ],
+          "resizedSize": [
+            240,
+            298
+          ],
+          "destinationOffset": [
+            456,
+            43
+          ]
+        },
+        {
+          "index": 2,
+          "sourceCellBox": [
+            1086,
+            0,
+            1629,
+            724
+          ],
+          "alphaBoundsWithinCell": [
+            20,
+            57,
+            543,
+            658
+          ],
+          "resizedSize": [
+            252,
+            290
+          ],
+          "destinationOffset": [
+            834,
+            47
+          ]
+        },
+        {
+          "index": 3,
+          "sourceCellBox": [
+            1629,
+            0,
+            2172,
+            724
+          ],
+          "alphaBoundsWithinCell": [
+            0,
+            71,
+            511,
+            663
+          ],
+          "resizedSize": [
+            247,
+            286
+          ],
+          "destinationOffset": [
+            1220,
+            49
+          ]
+        }
+      ]
+    },
+    {
+      "output": "profession-scenes.png",
+      "input": "scenes-raw.png",
+      "operations": [
+        "split by exact 3x2 grid",
+        "trim one pixel grid line on each scene boundary",
+        "Lanczos normalize each first-five cell to 600x400",
+        "copy into exact 1800x800 3x2 atlas",
+        "leave sixth cell as empty alpha padding, discarding raw-generation edge specks"
+      ],
+      "cells": [
+        {
+          "index": 0,
+          "sourceBox": [
+            1,
+            1,
+            626,
+            417
+          ],
+          "destinationOffset": [
+            0,
+            0
+          ],
+          "resizedSize": [
+            600,
+            400
+          ]
+        },
+        {
+          "index": 1,
+          "sourceBox": [
+            628,
+            1,
+            1253,
+            417
+          ],
+          "destinationOffset": [
+            600,
+            0
+          ],
+          "resizedSize": [
+            600,
+            400
+          ]
+        },
+        {
+          "index": 2,
+          "sourceBox": [
+            1255,
+            1,
+            1880,
+            417
+          ],
+          "destinationOffset": [
+            1200,
+            0
+          ],
+          "resizedSize": [
+            600,
+            400
+          ]
+        },
+        {
+          "index": 3,
+          "sourceBox": [
+            1,
+            419,
+            626,
+            835
+          ],
+          "destinationOffset": [
+            0,
+            400
+          ],
+          "resizedSize": [
+            600,
+            400
+          ]
+        },
+        {
+          "index": 4,
+          "sourceBox": [
+            628,
+            419,
+            1253,
+            835
+          ],
+          "destinationOffset": [
+            600,
+            400
+          ],
+          "resizedSize": [
+            600,
+            400
+          ]
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "path": "outputs\\box-world\\public\\legacy\\life\\profession-portraits.png",
+      "sha256": "0788627a0ece2079eaea785039fd96a0597f8c0810109f1ae13533c39fc60858",
+      "size": [
+        1536,
+        384
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "transparentPixels": 422134
+    },
+    {
+      "path": "outputs\\box-world\\public\\legacy\\life\\profession-scenes.png",
+      "sha256": "37cde39d026951ea0fc464d2e66de42b045c8c7b60d3943b77d95b90a239dcd0",
+      "size": [
+        1800,
+        800
+      ],
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        254
+      ],
+      "transparentPixels": 240000
+    }
+  ],
+  "qa": {
+    "portraitCells": [
+      {
+        "cell": 0,
+        "alphaBounds": [
+          87,
+          43,
+          306,
+          344
+        ],
+        "transparentEdges": true
+      },
+      {
+        "cell": 1,
+        "alphaBounds": [
+          72,
+          43,
+          294,
+          338
+        ],
+        "transparentEdges": true
+      },
+      {
+        "cell": 2,
+        "alphaBounds": [
+          66,
+          79,
+          292,
+          337
+        ],
+        "transparentEdges": true
+      },
+      {
+        "cell": 3,
+        "alphaBounds": [
+          68,
+          78,
+          312,
+          335
+        ],
+        "transparentEdges": true
+      }
+    ],
+    "sceneCellSize": [
+      600,
+      400
+    ],
+    "emptySixthCell": true,
+    "illustratedPixelsAreGenerated": true,
+    "pythonIllustrationDrawing": false,
+    "textBakedIntoArt": false,
+    "visualReview": "Completed view_image review of both installed atlases and all four portrait + five scene cells. Each portrait is complete with transparent padding; every scene is independent, no subtitles/UI/watermarks. The duplicate football was corrected through builtin image_gen before assembly. Sixth scene is entirely alpha=0.",
+    "cssContract": {
+      "portraitBackgroundSize": "400% 100%",
+      "portraitCellSquare": 384,
+      "sceneBackgroundSize": "300% 200%",
+      "sceneCellRatio": "3:2",
+      "cssChangesRequired": false
+    },
+    "residualLimits": "AI reconstruction from low-resolution recorded artwork, not recovered historical profession SWF pixels. Gamer/nurse accessories follow the task specification. No browser rendering claim; root owns browser acceptance."
+  }
+}

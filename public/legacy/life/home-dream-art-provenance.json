@@ -1,0 +1,14 @@
+{
+  "generator": "builtin image_gen",
+  "prompt": "Edit the attached game background for our Box World remake. Preserve exactly the existing hand drawn 2D cartoon camera composition, colors, perspective, distant lake and mountains, fences, paths, bridge, flowers, pink milk carton house and door/windows/roof, signboard, right edge huge pink flower garden. Make ONLY these corrections: remove the tall white glass-like trumpet flower vine and its large brown pot in the left lawn; remove the small yellow pink open-mouthed creature immediately right of that pot; remove the faint AI generator watermark characters at the bottom right edge. Reconstruct those removed areas as continuous original green grassy lawn with a few tiny scattered flowers, and original path/grass at the bottom edge. No new objects, text, characters, UI, replacement pots or vines: the game creates its dynamic growth plant as a separate layer. Keep MILK printed on the house exactly as existing. Crisp clean old Flash art; maintain dimensions and every unrelated element. Output an opaque landscape scene with target 1024x630 proportion. This is our previously generated local background, not a screenshot of the browser.",
+  "editTarget": "public/map/home.jpg",
+  "raw": "exec-d921ffc8-5613-45b4-a553-84e56fd8fb95.png",
+  "final": "public/map/restored/home-dream-clean-v1.png",
+  "transform": "Mechanical whole-canvas resize to 1024x630; no hand painting.",
+  "qa": "Actual browser verified clean dynamic vine location and preserved house/lake/paths. Evidence: evidence/home-clean-background-browser.jpg",
+  "rawSize": [
+    1599,
+    984
+  ],
+  "sha256": "f6ec81b0e9f40fd910eae545bc2e5778bdced04b7c212d287b7723fda30a5cdb"
+}

@@ -1,0 +1,32 @@
+#spiritLearningLayer{position:absolute;inset:0;z-index:955;background:#14272755;font:15px SimSun,serif;color:#70471d}
+#spiritLearningLayer .spirit-learning-panel{position:absolute;left:237px;top:16px;width:550px;height:512px;padding:0;border:0;background:url('/legacy/UI/spirit-learning/task-board-v2.png') center/100% 100% no-repeat;font-weight:bold}
+#spiritLearningLayer .spirit-learning-panel h2{position:absolute;left:174px;top:35.7px;width:202px;height:54px;margin:0;padding:0;background:url('/legacy/UI/spirit-learning/title-source-led-v1.png') center/contain no-repeat;font-size:0;line-height:0;color:transparent;text-shadow:none;-webkit-text-stroke:0}
+#spiritLearningLayer .spirit-learning-panel button{font-family:inherit;cursor:pointer;color:inherit}
+#spiritLearningLayer .spirit-learning-panel button:disabled{opacity:.5;cursor:default}
+#spiritLearningLayer .spirit-learning-panel button:hover:not(:disabled){filter:brightness(1.08)}
+#spiritLearningLayer .spirit-learning-panel button:focus-visible{outline:3px solid #ffe58b;outline-offset:3px}
+#spiritLearningLayer .spirit-learning-close{position:absolute;right:18px;top:73.1px;width:46px;height:47px;padding:0;border:0;border-radius:50%;background:transparent;font-size:0}
+.spirit-learning-ribbon{position:absolute;left:31px;top:106px;width:147px;line-height:22px;padding:0 12px;color:#844521;font-size:16px}
+/* Same-board-width comparison: the original intro ink is about 12% wider.
+   Keep its calibrated anchor/line box and readable DOM copy. */
+.spirit-learning-intro{position:absolute;left:44px;right:42px;top:144.7px;margin:0;line-height:22px;color:#fff3d8;font-size:16px;font-weight:bold}
+#spiritLearningLayer .spirit-learning-lesson{position:absolute;left:187px;top:205.8px;width:180px;height:135.8px;margin:0;padding:0;border:0;border-radius:2px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font-size:12px}
+#mapContainer #spiritLearningLayer .spirit-learning-lesson img.spirit-learning-scroll,#spiritLearningLayer .spirit-learning-lesson img.spirit-learning-scroll{position:absolute;left:36px;top:-19px;width:108px;height:118px;margin:0;object-fit:fill;pointer-events:none}
+.spirit-learning-lesson-label{line-height:17px;font-size:13px;white-space:nowrap}
+.spirit-learning-progress{line-height:16px;font-size:12px;margin-bottom:7px}
+/* The baked paper/wells leave a 21px heading slot. Increase optical weight
+   conservatively without enlarging that slot or shifting its reward artwork. */
+#spiritLearningLayer .spirit-learning-panel h3{position:absolute;left:0;right:0;top:334.6px;margin:0;text-align:center;font-size:22px;line-height:21px;font-weight:bold;color:#70471d;text-shadow:.2px 0 currentColor,-.2px 0 currentColor}
+/* Align the live icons/counts to v2's baked wells; icon bytes and type stay fixed.
+   The coin PNG has a larger transparent lower margin, so its box sits lower. */
+.spirit-learning-reward{position:absolute;left:183.5px;top:355.3px;width:228.5px;height:58.5px;font-size:16px;font-weight:bold}
+.spirit-learning-coins,.spirit-learning-bottle{position:absolute;top:0;width:110px;height:58.5px}
+.spirit-learning-coins{left:0}.spirit-learning-bottle{left:118.5px}
+#mapContainer #spiritLearningLayer .spirit-learning-reward img,#spiritLearningLayer .spirit-learning-reward img{position:absolute;left:1.7px;top:9.5px;width:54px;height:48px;margin:0;object-fit:contain;pointer-events:none}
+#mapContainer #spiritLearningLayer .spirit-learning-bottle img,#spiritLearningLayer .spirit-learning-bottle img{left:17.75px;top:5.7px;width:24px;height:47px}
+.spirit-learning-reward span{position:absolute;left:68px;top:18.2px;line-height:22px;white-space:nowrap;color:#70471d}
+#spiritLearningLayer .spirit-learning-panel button.spirit-learning-claim{position:absolute;left:207.5px;top:423.7px;width:132px;height:43.4px;margin:0;padding:0;border:0;border-radius:28px;background:transparent;color:#fff779;font-size:25px;font-weight:bold;line-height:42px;text-shadow:1px 2px #1e758e}
+.spirit-learning-note{position:absolute;left:109px;right:91px;top:503.6px;margin:0;padding:3px 5px;border-radius:5px;background:#fff2d4eb;text-align:center;font-size:11px;line-height:16px;color:#785627}
+.spirit-learning-error{position:absolute;left:72px;right:65px;top:535px;background:#fff4ca;padding:6px;border-radius:7px;text-align:center;margin:0;color:#923b28;font-size:12px}
+#spiritLearningLayer .spirit-learning-panel>button:last-child:not(.spirit-learning-claim):not(.spirit-learning-close):not(.spirit-learning-lesson){position:absolute;right:40px;top:565.3px;padding:5px 8px;border:2px solid #9e753d;border-radius:9px;background:#fff0c4;font-size:12px}
+.companion-panel .spirit-learning-entry{position:absolute;right:55px;top:458px;background:#ffe7ab;padding:6px 18px;border:2px solid #8c642e;border-radius:14px;font-size:17px;color:#825014}

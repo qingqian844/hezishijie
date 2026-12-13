@@ -1,0 +1,98 @@
+[
+  {
+    "output": "box-world/public/legacy/UI/companions/spirit-storage-v1.png",
+    "generated": "generated-images/exec-a52f8a18-95ad-4fd9-8ddb-890b66f71e31.png",
+    "reference": "Downloads/盒子世界/截图/360截图20150207140410669.jpg",
+    "size": [
+      1495,
+      1052
+    ],
+    "alpha_bbox": [
+      0,
+      10,
+      1494,
+      1040
+    ],
+    "method": "Built-in Image Gen; faithful clean UI shell restoration, live content removed"
+  },
+  {
+    "output": "box-world/public/legacy/UI/companions/spirit-starter-v1.png",
+    "generated": "generated-images/exec-b578e676-45e5-4165-b62c-30cc6f938f24.png",
+    "reference": "Downloads/盒子世界/盒子世界的资源/初始四精灵.png",
+    "size": [
+      1748,
+      899
+    ],
+    "alpha_bbox": [
+      19,
+      0,
+      1737,
+      899
+    ],
+    "method": "Built-in Image Gen; faithful clean UI shell restoration, live content removed"
+  },
+  {
+    "output": "box-world/public/legacy/UI/companions/egg-wood-v1.png",
+    "generated": "generated-images/exec-7f9a0ecf-64a3-4e5b-affd-cf054e8a4697.png",
+    "reference": "Downloads/盒子世界/盒子世界的资源/初始四精灵.png",
+    "size": [
+      1034,
+      1521
+    ],
+    "alpha_bbox": [
+      0,
+      0,
+      1022,
+      1521
+    ],
+    "method": "Built-in Image Gen; empty colored egg capsule under original transparent spirit sprite"
+  },
+  {
+    "output": "box-world/public/legacy/UI/companions/egg-fire-v1.png",
+    "generated": "generated-images/exec-776287bf-7da2-4ac0-b15a-8e25fd197d42.png",
+    "reference": "Downloads/盒子世界/盒子世界的资源/初始四精灵.png",
+    "size": [
+      1034,
+      1521
+    ],
+    "alpha_bbox": [
+      0,
+      7,
+      1016,
+      1479
+    ],
+    "method": "Built-in Image Gen; empty colored egg capsule under original transparent spirit sprite"
+  },
+  {
+    "output": "box-world/public/legacy/UI/companions/egg-water-v1.png",
+    "generated": "generated-images/exec-4bfdcaf7-3aac-4f46-8117-34f71f2d65b2.png",
+    "reference": "Downloads/盒子世界/盒子世界的资源/初始四精灵.png",
+    "size": [
+      1037,
+      1517
+    ],
+    "alpha_bbox": [
+      0,
+      0,
+      1036,
+      1517
+    ],
+    "method": "Built-in Image Gen; empty colored egg capsule under original transparent spirit sprite"
+  },
+  {
+    "output": "box-world/public/legacy/UI/companions/egg-thunder-v1.png",
+    "generated": "generated-images/exec-cd442a59-67d7-4266-91aa-b3591d6e4a29.png",
+    "reference": "Downloads/盒子世界/盒子世界的资源/初始四精灵.png",
+    "size": [
+      1035,
+      1520
+    ],
+    "alpha_bbox": [
+      0,
+      0,
+      1021,
+      1520
+    ],
+    "method": "Built-in Image Gen; empty colored egg capsule under original transparent spirit sprite"
+  }
+]

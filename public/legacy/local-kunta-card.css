@@ -1,0 +1,28 @@
+.kunta-item-icon{display:block;width:100%;height:100%;pointer-events:none;}
+.kunta-item-icon img{display:block!important;width:100%!important;height:100%!important;margin:0!important;object-fit:contain;pointer-events:none;}
+.social-card-slot.unlocked{background:linear-gradient(135deg,#7acee7,#64b9d5);}
+button.social-card-slot{box-sizing:content-box;padding:0;cursor:pointer;}
+button.social-card-slot:hover,button.kunta-main-slot:hover{box-shadow:0 0 5px #fff9ab;}
+.social-card-slot:disabled,.kunta-main-slot:disabled{cursor:default;}
+.kunta-main-slot{position:absolute;width:43px;height:43px;box-sizing:border-box;background:#bcb0a0bb;border:2px solid #fff3df;border-radius:2px;padding:1px;color:#fff6de;font:10px/14px SimSun,sans-serif;}
+.kunta-main-weapon{left:0;bottom:0;}.kunta-main-talisman{right:0;top:0;}
+.kunta-stat{grid-column:1;white-space:nowrap;}.kunta-bonus{color:#b5a429;font-weight:normal;}
+.kunta-attribute{grid-column:2;grid-row:3;}
+.social-card-combat .kunta-xp{grid-column:1/-1;grid-row:2;width:128px;height:14px;line-height:14px;margin-bottom:3px;}
+.social-card-combat:has(.kunta-xp){top:239px;gap:2px;padding-top:7px;}
+.social-card-combat:has(.kunta-xp) strong{font-size:13px;}
+/* The flame and three blue signs are CSS reconstructions of the visible card
+   frame, not recovered native symbols or their original business semantics. */
+.kunta-lesson-counter{position:absolute;right:20px;top:8px;display:flex;align-items:center;gap:4px;height:31px;color:#586078;font:12px/28px Arial,SimSun,sans-serif;cursor:help;}
+.kunta-lesson-count{max-width:38px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kunta-flame{position:relative;display:block;width:23px;height:30px;}
+.kunta-flame:before{content:'';position:absolute;left:2px;top:2px;width:19px;height:25px;box-sizing:border-box;border:2px solid #ef7734;border-radius:70% 22% 57% 51%;background:linear-gradient(135deg,#f32629 25%,#f95b20 67%,#f79422);transform:rotate(7deg);box-shadow:0 0 1px #b75624;}
+.kunta-flame-core{position:absolute;left:7px;top:13px;width:11px;height:13px;border-radius:65% 25% 55% 48%;background:#ffde58;transform:rotate(7deg);}
+.kunta-flame-core:before,.kunta-flame-core:after{content:'';position:absolute;top:6px;width:2px;height:3px;border-radius:50%;background:#b68024;}.kunta-flame-core:before{left:3px;}.kunta-flame-core:after{right:3px;}
+.kunta-counter-tip{position:absolute;right:0;bottom:100%;z-index:8;display:none;width:205px;margin-bottom:4px;padding:5px 7px;border:1px solid #627d97;border-radius:4px;background:#f4fbff;box-shadow:1px 2px 2px #3d628655;color:#496578;font:12px/18px SimSun,"Microsoft YaHei",sans-serif;white-space:normal;}
+.kunta-lesson-counter:hover .kunta-counter-tip,.kunta-lesson-counter:focus-visible .kunta-counter-tip{display:block;}.kunta-lesson-counter:focus-visible{outline:1px solid #547f9e;outline-offset:2px;}
+.kunta-side-signs{position:absolute;left:323px;top:54px;z-index:3;display:flex;flex-direction:column;justify-content:center;width:44px;height:174px;box-sizing:border-box;border:2px solid #53b6e2;border-left:0;border-radius:0 5px 7px 0;background:linear-gradient(90deg,#36a8dc,#69c9ec 85%,#1e95d0);box-shadow:2px 2px 1px #44759166;}
+.kunta-side-sign{position:relative;display:flex;justify-content:center;align-items:center;height:56px;}.kunta-side-button{display:flex;justify-content:center;align-items:center;width:40px;height:50px;box-sizing:border-box;padding:0;border:0;border-radius:7px;background:transparent;cursor:pointer;}.kunta-side-button:disabled{cursor:default;opacity:.9;}.kunta-side-pk:not(:disabled):hover{background:#a1e4f477;box-shadow:inset 0 0 3px #d8faff;}.kunta-side-button:focus-visible,.kunta-side-unavailable:focus-visible{outline:2px solid #f7e581;outline-offset:-2px;}
+.kunta-side-icon{position:relative;display:block;width:28px;height:30px;box-sizing:border-box;pointer-events:none;}.kunta-side-case{height:30px;border:3px solid #2378a6;border-radius:45% 45% 31% 31%;background:linear-gradient(90deg,#efcd4f 0 38%,#e35b35 38% 76%,#efae33 76%);box-shadow:0 1px 2px #236a90;}.kunta-side-case:before{content:'';position:absolute;left:-3px;right:-3px;top:-4px;height:13px;border:2px solid #366e8a;border-radius:50%;background:linear-gradient(#aaa98d,#717b70);}.kunta-side-shield{height:29px;border:2px solid #386f93;border-radius:45% 45% 55% 55%;background:linear-gradient(135deg,#bdcbd0 18%,#7b91a1 56%,#9db0bb);clip-path:polygon(50% 0,91% 17%,100% 48%,79% 78%,50% 100%,19% 81%,0 45%,7% 17%);box-shadow:inset 0 0 0 3px #4c7894;}.kunta-side-shield:before{content:'';position:absolute;left:6px;top:7px;width:12px;height:10px;border:2px solid #d0d9d8;border-radius:50%;transform:rotate(-20deg);}
+.kunta-pk-mark{display:flex;gap:0;transform:rotate(-8deg);pointer-events:none;font:bold 24px/30px Arial,sans-serif;text-shadow:-1px -1px #e5f9ff,1px -1px #e5f9ff,-1px 1px #e5f9ff,1px 1px #e5f9ff,2px 3px #246e9f;}.kunta-pk-mark b:first-child{color:#f8e48a;}.kunta-pk-mark b:last-child{color:#eb4b48;transform:rotate(9deg);}
+.kunta-side-tip{position:absolute;right:46px;top:50%;z-index:8;display:none;width:184px;box-sizing:border-box;padding:6px 8px;border:1px solid #477b9b;border-radius:5px;background:#f3fbff;box-shadow:1px 2px 2px #39709355;color:#40657b;font:12px/18px SimSun,"Microsoft YaHei",sans-serif;white-space:normal;transform:translateY(-50%);}.kunta-side-sign:hover .kunta-side-tip,.kunta-side-sign:focus-within .kunta-side-tip,.kunta-side-sign:focus-visible .kunta-side-tip{display:block;}
