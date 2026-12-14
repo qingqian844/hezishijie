@@ -1,11 +1,25 @@
-#homeWelcomeLayer{position:absolute;inset:0;width:1024px;height:630px;z-index:945;background:#00141e33;pointer-events:auto;font-family:"Microsoft YaHei",Arial,sans-serif}
-#homeWelcomeLayer .home-welcome-panel{position:absolute;left:212px;top:48px;width:600px;height:453px;background:url('UI/home/welcome-v1.png') center/100% 100% no-repeat;outline:0;color:#375263}
-#homeWelcomeLayer .home-welcome-title{position:absolute;left:160px;top:144px;width:375px;margin:0;text-align:center;color:#ffb221;font-size:30px;font-weight:900;-webkit-text-stroke:1px #e98312;text-shadow:0 2px #fff19e}
-#homeWelcomeLayer .home-welcome-away{position:absolute;left:132px;top:204px;width:425px;margin:0;padding:3px 0;text-align:center;background:#a3d8f9aa;border-radius:12px;color:#164c94;font-size:17px;font-weight:bold}
-#homeWelcomeLayer .home-welcome-digit{display:inline-block;padding:0 3px;background:#fff7d5;color:#f0a419;font-size:23px;text-shadow:1px 1px #87540f;border-radius:3px}
-#homeWelcomeLayer .home-welcome-visitors{position:absolute;left:139px;top:252px;width:410px;margin:0;text-align:center;font-size:16px}
-#homeWelcomeLayer .home-welcome-message{position:absolute;left:139px;top:296px;width:410px;margin:0;font-size:17px;line-height:1.5}
-#homeWelcomeLayer .home-welcome-ok{position:absolute;left:290px;top:381px;padding:3px 13px;background:linear-gradient(#fffabe,#f1ed94);border:2px solid #dcce77;border-radius:18px;color:#238bb6;font:bold 20px "Microsoft YaHei";cursor:pointer}
-#homeWelcomeLayer .home-welcome-close{position:absolute;right:31px;top:150px;width:30px;height:30px;background:url('UI/public/close.png') center/100% 100% no-repeat;border:0;cursor:pointer}
-#homeWelcomeLayer button:hover:enabled{filter:brightness(1.15);transform:translateY(-1px)}#homeWelcomeLayer button:focus-visible{outline:2px solid #fff;outline-offset:2px}#homeWelcomeLayer button:disabled{opacity:.6}
-#homeWelcomeLayer .home-welcome-status{position:absolute;left:135px;bottom:4px;width:420px;text-align:center;font-size:12px;color:#9c2020;margin:0}
+/* E1 21:54 / 33:23. The bird extends to the left; center the blue card,
+   not the outer image. Nothing outside the welcome sheet is darkened. */
+#homeWelcomeLayer{position:absolute;inset:0;width:1024px;height:630px;z-index:945;pointer-events:auto;font-family:"Microsoft YaHei",Arial,sans-serif}
+#homeWelcomeLayer .home-welcome-panel{position:absolute;left:244px;top:32px;width:492px;height:371px;background:url('UI/home/welcome-v1.png') center/100% 100% no-repeat;outline:0;color:#223e4e;filter:drop-shadow(1px 2px 1px #2d373357)}
+#homeWelcomeLayer .home-welcome-panel::before,#homeWelcomeLayer .home-welcome-panel::after{content:"";position:absolute;left:107px;top:218px;display:block;width:18px;height:18px;background:white;opacity:.77;clip-path:polygon(50% 0,65% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
+#homeWelcomeLayer .home-welcome-panel::after{left:407px;top:286px;width:23px;height:23px;transform:rotate(25deg)}
+#homeWelcomeLayer .home-welcome-title{position:absolute;left:120px;top:130px;width:294px;line-height:46px;margin:0;text-align:center;color:#ffdd22;font-size:33px;letter-spacing:2px;font-weight:900;-webkit-text-stroke:4px #df5416;paint-order:stroke fill;text-shadow:0 4px #a8330c,0 0 6px #ef7812}
+#homeWelcomeLayer .home-welcome-away,#homeWelcomeLayer .home-welcome-visitors{position:absolute;left:102px;top:188px;width:332px;height:35px;margin:0;display:flex;justify-content:center;align-items:center;gap:4px;background:#84c9e7b8;border-radius:10px;color:#123f72;font-size:17px;font-weight:bold;white-space:nowrap}
+#homeWelcomeLayer .home-welcome-visitors{top:228px;height:28px;color:#5b4425;font-size:16px;background:none}
+#homeWelcomeLayer .home-welcome-digit{display:inline-flex;gap:2px;align-items:center;font:900 21px/24px Arial,sans-serif;color:#db8410;text-shadow:1px 1px #ffe63f}
+#homeWelcomeLayer .home-welcome-digit i{display:inline-block;background:#fffefa;box-shadow:1px 2px 2px #578aa348;text-align:center;width:18px;border-radius:1px;transform:rotate(4deg)}
+#homeWelcomeLayer .home-welcome-digit i:nth-child(2n){transform:rotate(-4deg)}
+#homeWelcomeLayer .home-welcome-long{width:360px;left:88px;font-size:15px;gap:2px}
+#homeWelcomeLayer .home-welcome-long i{width:14px;font-size:17px}
+#homeWelcomeLayer .home-welcome-message{position:absolute;left:94px;top:263px;width:353px;max-height:57px;overflow:auto;margin:0;font-size:16px;line-height:19px;color:#243f4e;overflow-wrap:anywhere}
+#homeWelcomeLayer .home-welcome-nick{color:#4a3fb4;font-weight:700}
+#homeWelcomeLayer .home-welcome-ok{position:absolute;left:224px;top:319px;width:86px;height:32px;padding:0;background:linear-gradient(#fffef4,#fffba5 58%,#ffed6f);border:1px solid #d7bf4d;border-radius:18px;color:#0676ac;font:900 20px "Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:inset 0 2px white,1px 2px #bf9f4f;text-shadow:0 1px white}
+#homeWelcomeLayer .home-welcome-close{position:absolute;left:427px;top:119px;width:33px;height:33px;background:linear-gradient(#c3effe,#79adcf);border:2px solid #3c7594;border-radius:50%;cursor:pointer;box-shadow:inset 1px 2px #d0f8ff,0 2px #336283}
+#homeWelcomeLayer .home-welcome-close::before,#homeWelcomeLayer .home-welcome-close::after{content:"";position:absolute;top:12px;left:3px;width:23px;height:5px;border-radius:3px;background:#246082;transform:rotate(-45deg)}
+#homeWelcomeLayer .home-welcome-close::after{transform:rotate(45deg)}
+#homeWelcomeLayer button:hover:enabled{filter:brightness(1.1);transform:translateY(-1px)}
+#homeWelcomeLayer button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#homeWelcomeLayer button:disabled{opacity:.65}
+#homeWelcomeLayer .home-welcome-status{position:absolute;left:81px;top:359px;width:373px;text-align:center;font-size:13px;border-radius:6px;background:#fff8da;color:#9c2020;margin:0}
+#homeWelcomeLayer .home-welcome-status:empty{display:none}
