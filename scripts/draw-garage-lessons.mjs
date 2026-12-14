@@ -57,4 +57,56 @@ art('egg',96,84,`
   <path d="M46 5 38 47l14 26M59 11l1 36h13L51 71" fill="#fff5ff" fill-opacity=".45"/>
  </g><path d="M42 18l4 11 12 3-12 3-4 12-4-12-11-3 11-3z" fill="white"/>`,grad('gem','f9bfff','e551e3','8425ad'));
 art('arrow',84,78,'<path fill="url(#point)" stroke="#fff" stroke-width="5" d="M5 5 63 15 49 28 80 55 59 74 30 46 17 60z"/>',grad('point','ff9226','ff2611','ae0e09'));
-console.log('Garage lesson artwork: 8 props '+(check?'verified':'written'));
+// The black two-shelf tire stand, the pinned task slip and painted bays
+// follow the garage floor at 11:52–12:44, not a photo of a user's garage.
+art('tire',158,162,`
+ <path d="M3 140l109-41 42 13-99 48z" fill="#291f36" opacity=".29"/>
+ <g stroke="#151320" stroke-width="4">
+  <path d="M18 123V48Q18 39 27 35L104 7q8-4 12 6v81l21 8-98 48z" fill="none" stroke-width="9"/>
+  <path d="M24 102l94-35 28 15-93 42z" fill="#45414a"/>
+  <path d="M13 114l101-39 29 20v17l-99 40-31-13z" fill="#2c2b32"/>
+  <path d="M44 132l100-37v17l-100 40z" fill="#111216"/>
+  <path d="M37 63l89-36v15L37 78z" fill="#3a3b45"/>
+  <path d="M13 46l99-34 19 12-93 36z" fill="#888594"/>
+  <path d="M12 46l26 14v21L12 66zm26 14 93-36v18L38 81z" fill="#2d2c34"/>
+  <path d="M16 135V45m23 99V64m88 42V25M111 77V13" fill="none" stroke-width="10"/>
+  <path d="M15 124V47m23 91V66m88 35V29M110 71V16" fill="none" stroke-width="3" stroke="#77798a"/>
+  <path d="M41 119h33V66H49q-20 24-8 53" fill="#292730"/>
+  <g transform="rotate(15 75 96)">
+   <ellipse cx="75" cy="96" rx="25" ry="33" fill="#23212b"/>
+   <ellipse cx="75" cy="96" rx="16" ry="23" fill="url(#steel)"/>
+   <path stroke="#626673" d="M75 76v40m-14-29 28 18m0-18-28 18" fill="none" stroke-width="6"/>
+   <circle cx="75" cy="96" r="5" fill="#dbe5ea" stroke-width="2"/>
+  </g>
+  <path d="M45 58l78-30" fill="none" stroke="#bfc2cb" stroke-width="3"/>
+  <circle cx="15" cy="59" r="5" fill="url(#steel)"/><circle cx="126" cy="35" r="5" fill="url(#steel)"/>
+  <path d="M13 137h13m108-26h11" fill="none" stroke="#d25851" stroke-width="5"/>
+ </g>`,metal);
+art('xp',82,63,`
+ <g stroke="#16283e" stroke-width="3">
+  <path d="M17 34 42 8h34L54 36z" fill="#defcff"/><path d="m24 32 19-19h24L52 32z" fill="#20ddf3"/>
+  <path fill="url(#gold)" d="M6 27h16v6h-9v6h7v6h-7v5h10v6H6zm18 8h8l3 5 3-5h8l-7 10 7 11h-8l-4-6-3 6h-8l7-11zm23 0h6v2q4-4 9-2 12 4 6 17-4 7-14 3v6h-7zm8 6v9q8 3 8-5 0-8-8-4" fill-rule="evenodd"/>
+ </g>`,grad('gold','fff1a8','ff9d08'));
+const bays=[];
+for(let i=0;i<9;i++){
+ const col=i%3,row=Math.floor(i/3),x=452+col*143-row*126,y=195+col*46+row*59;
+ const active=i<2;
+ bays.push('<g transform="translate('+x+' '+y+') matrix(1 .32 -1 .5 0 0)" fill="none" stroke="'+(active?'#fffcf4':'#694e34')+'" opacity="'+(active?'.94':'.29')+'">'+
+  '<rect x="-64" y="-51" rx="15" width="128" height="102" stroke-width="'+(active?5:4)+'" '+(active?'':'stroke-dasharray="10 7"')+'/>'+
+  '<text x="0" y="22" text-anchor="middle" fill="'+(active?'white':'#634d30')+'" stroke="none" font-size="62" font-weight="900" font-family="Arial,sans-serif">'+(i+1)+'</text></g>');
+}
+art('bays',1024,630,bays.join(''));
+art('task',100,99,`
+ <path d="M6 19 82 7l13 76-75 11z" fill="#fffce8" stroke="#774529" stroke-width="5"/>
+ <path d="M21 39l16 9 20-27" fill="none" stroke="#ee4536" stroke-width="7"/>
+ <path d="M28 61l49-9M31 76l31-6" stroke="#5c7ba2" stroke-width="5"/>
+ <path d="M29 18 44 4l16 8 5 13-38 6z" fill="url(#pin)" stroke="#915219" stroke-width="4"/>
+ <circle cx="45" cy="13" r="4" fill="white"/>`,grad('pin','fff03d','ff8700'));
+art('shop',102,98,`
+ <g stroke="#512a19" stroke-width="4">
+ <path d="M12 48h77v44H12z" fill="#eca341"/>
+ <path d="M4 35 16 11h68l14 24v12Q84 66 75 48q-9 13-22 1-13 14-23-1Q16 61 4 47z" fill="#fff6cb"/>
+ <path fill="#f75425" stroke-width="2" d="M4 35 16 11h15l-7 24v17q-13 7-20-5zm36 0 3-24h16l3 24v15q-8 11-22 2zm38 0-8-24h14l14 24v12q-6 10-20 3z"/>
+ <path d="M24 64h25v27H24zm36-2h19v16H60z" fill="#86deea"/>
+ </g>`);
+console.log('Garage lesson artwork: 13 props '+(check?'verified':'written'));

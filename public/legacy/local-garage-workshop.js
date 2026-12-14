@@ -35,7 +35,7 @@
   data=state;garage=result.garage;catalog=result.catalog;versionFloor=state.version;acceptedTime=result.serverTime;acceptedSerial=serial;clockAt=result.serverTime;clockTick=localClock();actorProfile=value;
   if(result.researchCompletion)completion=result.researchCompletion;if(result.purchase)purchase=result.purchase;
   if(!catalog.offers.some(offer=>offer.id===selectedOffer))selectedOffer=catalog.offers[0].id;
-  root.BoxAPI?.adopt?.(value);failed=false;notice='';if(confirmation&&confirmation.version!==state.version)confirmation=null;render();return true;
+  root.BoxAPI?.adopt?.(value);root.BoxGarageGrowth?.onWorkshopUpdate?.(result);failed=false;notice='';if(confirmation&&confirmation.version!==state.version)confirmation=null;render();return true;
  }
  function fail(error){if(error?.name==='AbortError')return;notice=error?.message||'连接服务器失败，请重新读取';failed=true;render();config.onError?.(error);}
  async function refresh(){
@@ -78,8 +78,13 @@
  function quotePurchase(){const selected=offer(),amount=count();if(!selected||!amount||!marketOpened||!data?.marketOpenReceiptId)return;confirmation={offerId:selected.id,name:selected.name,quantity:amount,amount:selected.amount*amount,unitPrice:selected.price,totalPrice:selected.price*amount,marketReceiptId:data.marketOpenReceiptId,version:data.version};render();}
  function market(){
   header('车库市场');resources();const grid=node('div','garage-workshop-offers');
-  for(const row of catalog?.offers||[]){const tile=button('garage-workshop-offer'+(selectedOffer===row.id?' selected':''),'',()=>{selectedOffer=row.id;confirmation=null;render();},!!confirmation);tile.dataset.offerId=row.id;tile.setAttribute('aria-label','选择'+row.name);tile.setAttribute('aria-pressed',String(selectedOffer===row.id));tile.append(node('strong','garage-workshop-offer-name',row.name),node('span','garage-workshop-offer-amount','每份 '+row.amount),node('span','garage-workshop-offer-price',row.price+' 盒币'));grid.append(tile);}panel.append(grid);
+  for(const row of catalog?.offers||[]){const tile=button('garage-workshop-offer'+(selectedOffer===row.id?' selected':''),'',()=>{selectedOffer=row.id;confirmation=null;render();},!!confirmation);tile.dataset.offerId=row.id;tile.setAttribute('aria-label','选择'+row.name);tile.setAttribute('aria-pressed',String(selectedOffer===row.id));const asset={'local-energy':'energy','local-wrench':'wrench','local-egg-crystal':'egg'}[row.id];
+   tile.append(image('UI/garage/lessons/'+asset+'.svg','garage-workshop-icon',''),node('strong','garage-workshop-offer-name',row.name),node('span','garage-workshop-offer-amount','每份 '+row.amount),node('span','garage-workshop-offer-price',row.price+' 盒币'));grid.append(tile);}panel.append(grid);
   if(data){const order=node('div','garage-workshop-order'),label=node('label','garage-workshop-quantity-label','购买数量'),input=node('input','garage-workshop-quantity');input.type='number';input.min='1';input.max='100';input.step='1';input.value=quantity;input.disabled=writeBusy||!!confirmation;input.setAttribute('aria-label','购买数量，1至100');const token=scopeGeneration,view=viewGeneration,render=renderGeneration;input.addEventListener('input',()=>{if(!input.disabled&&input.isConnected&&valid(token,view)&&render===renderGeneration&&!writeBusy){quantity=String(input.value);confirmation=null;updateQuote();}});label.append(input);order.append(label,node('p','garage-workshop-quote',''),button('garage-workshop-buy','购买',quotePurchase,!marketOpened),button('garage-workshop-back','返回我的赛车',back));panel.append(order);updateQuote();}
+  if(root.BoxGarageGrowth?.openEquipment)panel.append(button('garage-workshop-devices','设备',()=>{
+   if(writeBusy||confirmation||!valid())return;
+   close();root.BoxGarageGrowth.openEquipment();
+  },writeBusy||!!confirmation));
   const saved=purchase||data?.marketPurchases[0];if(saved){const result=node('p','garage-workshop-purchase-completed','已购买 '+saved.amount+' '+(catalog?.offers.find(row=>row.id===saved.offerId)?.name||'补给')+'，花费 '+saved.totalPrice+' 盒币');result.dataset.receiptId=saved.receiptId;panel.append(result);}
   if(confirmation){const quote=confirmation,sheet=node('section','garage-workshop-confirmation');sheet.setAttribute('aria-label','确认市场购买');sheet.append(node('h3','','确认购买'),node('p','garage-workshop-confirm-copy',quote.name+' × '+quote.quantity+' 份\n获得 '+quote.amount+' '+quote.name+'\n合计 '+quote.totalPrice+' 盒币'),button('garage-workshop-confirm-buy','确认购买',()=>act('buyMarket',{offerId:quote.offerId,quantity:quote.quantity,marketReceiptId:quote.marketReceiptId},quote.version)),button('garage-workshop-confirm-cancel','取消',()=>{confirmation=null;render();}));panel.append(sheet);}
  }

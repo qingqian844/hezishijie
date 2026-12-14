@@ -97,9 +97,9 @@ test('an uninitialized garage uses its canonical initial level while home and sp
 
 test('garage level reflects real completed server production while mature timers and expired races stay untouched on card GET',t=>{
   const f=fixture(t),viewer=f.user(),owner=f.user();f.store.garageAction(owner,{action:'claimStarter'});f.store.garageAction(owner,{action:'installToolbox'});
-  for(let i=0;i<19;i++){f.advance(GARAGE_RULES.equipmentMs);f.store.garageAction(owner,{action:'collectEnergy'});}
-  assert.deepEqual(f.read(viewer,owner).garage,{level:1,xp:95,growthRules:GARAGE_RULES.provenance});
-  f.advance(GARAGE_RULES.equipmentMs);const beforeMature=f.snapshot();assert.equal(f.read(viewer,owner).garage.xp,95);assert.equal(f.snapshot(),beforeMature);
+  for(let i=0;i<99;i++){f.advance(GARAGE_RULES.equipmentMs);f.store.garageAction(owner,{action:'collectEnergy'});}
+  assert.deepEqual(f.read(viewer,owner).garage,{level:1,xp:99,growthRules:GARAGE_RULES.provenance});
+  f.advance(GARAGE_RULES.equipmentMs);const beforeMature=f.snapshot();assert.equal(f.read(viewer,owner).garage.xp,99);assert.equal(f.snapshot(),beforeMature);
   const result=f.store.garageAction(owner,{action:'collectEnergy'});assert.equal(result.garage.level,2);
   assert.deepEqual(f.read(viewer,owner).garage,{level:2,xp:100,growthRules:GARAGE_RULES.provenance});
   const instanceId=result.garage.cars[0].instanceId;f.store.garageAction(owner,{action:'startRace',instanceId,mode:'solo'});f.advance(GARAGE_RULES.raceExpiryMs);
@@ -155,4 +155,15 @@ test('actual Cookie public GET returns only the additive projection, stays read-
   assert.equal((await fetch(url,{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
   assert.equal(f.snapshot(),before);
   f.store.blockFriend(owner,viewer);const blockedBefore=f.snapshot();assert.equal((await fetch(url,{headers:{Cookie:cookie}})).status,403);assert.equal(f.snapshot(),blockedBefore);
+});
+
+test('a first-task LV2 garage displays the same level on the public card without exposing receipt details',t=>{
+ const f=fixture(t),viewer=f.user(),owner=f.user();
+ for(const action of ['claimStarter','installToolbox'])f.store.garageAction(owner,{action});
+ f.advance(GARAGE_RULES.equipmentMs);
+ f.store.garageAction(owner,{action:'collectEnergy'});
+ const {garage}=f.store.garageAction(owner,{action:'claimTask',taskId:'garage-first-output'});
+ const before=f.snapshot();
+ assert.deepEqual(f.read(viewer,owner).garage,{level:2,xp:garage.xp,growthRules:GARAGE_RULES.provenance});
+ assert.deepEqual(f.snapshot(),before);
 });

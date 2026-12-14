@@ -2,7 +2,7 @@ import {ApiError,requireAccount} from './auth.mjs';
 import {homeGrowth} from './home-growth.mjs';
 import {citizenState} from './mission-catalog.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
-import {GARAGE_RULES,garageLevel} from './garage-catalog.mjs';
+import {GARAGE_RULES,garageBuildingLevel} from './garage-catalog.mjs';
 import {PROFESSIONS,PROFESSION_COURSES} from './profession-catalog.mjs';
 import {SPIRIT_BY_ID} from './spirit-catalog.mjs';
 import {readPublicYinweiAppearance} from './yinwei-public-appearance.mjs';
@@ -59,7 +59,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     // number. An uninitialized garage has the canonical zero-XP initial state;
     // reading it must not create a row, settle a timer or migrate old data.
     const row=one('SELECT data FROM garage_state WHERE account=?',account),data=row?JSON.parse(row.data):{xp:0},xp=publicInt(data?.xp);
-    return {level:xp===null?null:garageLevel(xp),xp,growthRules:GARAGE_RULES.provenance};
+    return {level:xp===null?null:garageBuildingLevel(data),xp,growthRules:GARAGE_RULES.provenance};
   }
   function getPublicPlayer(viewer,target) {
     const account=requireAccount(viewer),other=requireAccount(target);requireProfile(account);

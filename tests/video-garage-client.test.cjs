@@ -82,3 +82,47 @@ test('a lost race response cannot indicate success, grant extra rewards or reope
  assert.equal(e.api.visible,false);assert.equal(e.intervals.size,0);e.api.openGuide();await settle();
  assert.equal(e.api.state.energy,5150);assert.equal(e.api.state.lessons.racing,true);
 });
+
+test('floor, tasks, LV2 unlock and individual clocks use authoritative garage state from the recorded route',async()=>{
+ const e=await setup({claimed:true});await enter(e);await goTrain(e);await press(e,'训练');
+ e.advance(60000);await press(e,'训练完成','返回车库','领取训练奖励');e.advance(1850);
+ await race(e);await press(e,'返回攻略');e.advance(1850);
+ await press(e,'返回车库');assert.equal(e.api.state.equipment.ready,true);
+ assert.ok(!e.get('.garage-tire-rack'));
+ await press(e,'关闭');assert.ok(e.get('#garagePlayerLot'));
+ const stale=e.get('.garage-floor-toolbox');await press(e,'.garage-floor-task');
+ assert.equal(e.get('.garage-growth-task-progress').textContent,'0/1');assert.ok(e.button('完成任务').disabled);
+ await press(e,'关闭');stale.click();await settle();assert.equal(matching(e,'collectEnergy').length,0);
+ await press(e,'.garage-floor-toolbox');assert.equal(e.get('.garage-toolbox-gain').textContent,'+1+4');
+ assert.equal(e.api.state.energy,5454);assert.equal(e.api.visible,false);
+ assert.ok(e.get('.garage-floor-hud').textContent.includes('5454'));assert.ok(!e.get('.garage-floor-bubble'));
+ await press(e,'.garage-floor-task','完成任务');
+ assert.equal(e.api.state.level,2);assert.equal(e.api.state.energy,5654);
+ await press(e,'.garage-unlocked-tire');assert.ok(e.get('.garage-tire-after').textContent.includes('5 分钟'));
+ await press(e,'取消','设备');assert.equal(matching(e,'unlockTire').length,0);
+ await press(e,'解锁普通轮胎');e.defer(true);
+ const unlock=e.button('解锁');unlock.click();unlock.click();assert.equal(matching(e,'unlockTire').length,1);
+ assert.equal(e.api.state.energy,5654);e.requests.at(-1).resolve();await settle();e.defer(false);
+ assert.equal(e.api.state.energy,4854);assert.ok(!e.get('.garage-tire-bubble').disabled);
+ await press(e,'.garage-tire-bubble');assert.equal(e.get('.garage-tire-gain').textContent,'+3+12');
+ await press(e,'小车任务','完成任务');assert.equal(e.api.state.wrenches,41);assert.equal(e.api.state.energy,5076);
+ await press(e,'前往设备');const clocks=()=>[...e.get('.garage-machine-list').querySelectorAll('.garage-machine-clock')].map(x=>x.textContent);
+ assert.deepEqual(clocks(),['下一次 1:00','下一次 5:00']);e.advance(60000);
+ assert.ok(e.button('收取轮胎产出').disabled);await press(e,'收取能量');
+ assert.equal(e.api.state.tasks.active.progress,1);e.advance(240000);
+ assert.deepEqual(clocks(),['产出已就绪','产出已就绪']);await press(e,'关闭');
+ assert.equal(e.intervals.size,0);assert.equal(e.get('.garage-floor-tire').attributes['aria-label'],'收取普通轮胎产出');
+ await press(e,'.garage-floor-tire');assert.equal(e.api.state.tasks.active.progress,2);
+ assert.ok(!e.api.visible);e.events['box:scenechange']();
+ assert.ok(!e.get('#garagePlayerLot'));assert.equal(e.saved.coins,3000);assert.deepEqual(e.errors,[]);
+});
+test('closing mid-unlock keeps the receipt, never reopens a panel and never grants output on a read',async()=>{
+ const e=await setup({claimed:true});await enter(e);e.api.openEquipment();await settle();
+ await press(e,'安装工具箱');e.advance(60000);await press(e,'收取能量','小车任务','完成任务','.garage-unlocked-tire');
+ e.defer(true);e.button('解锁').click();const pending=e.requests.at(-1);
+ e.api.close();pending.resolve();await settle();e.defer(false);
+ assert.ok(!e.api.visible);assert.ok(e.get('.garage-floor-tire'));assert.equal(e.api.state.energy,4404);
+ await enter(e);assert.equal(e.api.state.energy,4404);assert.equal(matching(e,'collectTire').length,0);
+ const tire=e.get('.garage-floor-tire');e.context.BoxSocial={ownerForScene:()=> '2000002'};
+ tire.click();await settle();assert.equal(matching(e,'collectTire').length,0);assert.equal(e.api.visible,false);
+});

@@ -13,15 +13,7 @@
 #garageGrowthLayer .garage-growth-native-part:hover .garage-growth-native-art,#garageGrowthLayer .garage-growth-native-part:focus-visible .garage-growth-native-art{filter:drop-shadow(2px 0 #fff329) drop-shadow(-2px 0 #fff329) drop-shadow(0 2px #fff329) drop-shadow(0 -2px #fff329)}
 #garageGrowthLayer .garage-growth-native-tip{display:none;position:absolute;left:50%;bottom:94%;width:190px;height:50px;box-sizing:border-box;padding:5px 11px 12px;background:url('UI/garage/native-collection/equipment-tip-v1.png') center/100% 100% no-repeat;color:#26374c;font:13px/1.2 "Microsoft YaHei",sans-serif;white-space:pre-line;transform:translateX(-50%);pointer-events:none}
 #garageGrowthLayer .garage-growth-native-part:hover .garage-growth-native-tip,#garageGrowthLayer .garage-growth-native-part:focus-visible .garage-growth-native-tip{display:block}
-#garageGrowthLayer .garage-growth-native-repair-arm{left:174px;top:218px;width:185px;height:186px}
-#garageGrowthLayer .garage-growth-native-screen-workbench{left:723px;top:198px;width:219px;height:149px}
-#garageGrowthLayer .garage-growth-native-capsule-platform{left:397px;top:212px;width:252px;height:192px}
-#garageGrowthLayer .garage-growth-native-red-machine{left:751px;top:384px;width:177px;height:173px}
-#garageGrowthLayer .garage-growth-native-steering-emblem{left:183px;top:436px;width:110px;height:58px;filter:none}
 #garageGrowthLayer .garage-growth-garage .garage-growth-empty{left:330px;top:400px;width:380px;padding:10px;border:2px solid #537a86;border-radius:8px;background:#e5f7ffdf;font-size:17px;box-sizing:border-box}
-#garageGrowthLayer .garage-growth-garage .garage-growth-car{top:145px}
-#garageGrowthLayer .garage-growth-garage .garage-growth-car-stats{top:400px}
-#garageGrowthLayer .garage-growth-garage .garage-growth-xp{bottom:114px}
 #garageGrowthLayer .garage-growth-skip{bottom:86px}
 #garageGrowthLayer .garage-growth-toolbar{gap:8px}
 #garageGrowthLayer .garage-growth-tasks{background:#2b52664d}
@@ -46,9 +38,7 @@
 #garageGrowthLayer .garage-growth-task-finished{margin-top:90px;font-size:20px;line-height:1.8}
 #garageGrowthLayer .garage-growth-task-entry{position:absolute;right:23px;top:131px;max-width:205px;padding:9px 13px;border-color:#80c6eb;background:#1686ac;color:#fff;border-radius:16px;font-size:15px}
 #garageGrowthLayer .garage-growth-task-entry[data-ready=true]{color:#fff9b4;border-color:#e5e38f;background:#3c823a}
-#garageGrowthLayer .garage-growth-production-bubble{position:absolute;left:175px;top:404px;z-index:6;box-sizing:border-box;width:49px;height:47px;padding:0;border:3px solid #6e95b1;border-radius:48%;background:#f5fdff;color:#fbc624;font-size:42px;line-height:39px;text-shadow:1px 1px #8d5822;box-shadow:0 0 8px #fff;cursor:pointer}
-#garageGrowthLayer .garage-growth-production-bubble:after{content:'';position:absolute;bottom:-10px;left:14px;border:6px solid transparent;border-top-color:#f5fdff}
-#garageGrowthLayer .garage-growth-production-bubble:disabled{filter:grayscale(1);opacity:.5;cursor:wait}
+#garageGrowthLayer .garage-growth-production-bubble{z-index:6;box-sizing:border-box;border-radius:50%}
 #garageGrowthLayer .garage-growth-production-tip{display:none;position:absolute;left:45px;top:4px;width:155px;padding:6px;border:2px solid #76b8d7;border-radius:5px;background:#f2fdff;color:#214a63;text-shadow:none;font-size:13px;line-height:18px;pointer-events:none}
 #garageGrowthLayer .garage-growth-production-bubble:hover .garage-growth-production-tip,#garageGrowthLayer .garage-growth-production-bubble:focus-visible .garage-growth-production-tip{display:block}
 #garageGrowthLayer .garage-growth-level-up{position:absolute;z-index:25;left:249px;top:153px;box-sizing:border-box;width:526px;min-height:293px;padding:20px 24px;border:10px ridge #4fb4d6;border-radius:15px;background:linear-gradient(#193b67 0 26%,#0796b9 26%);box-shadow:0 0 0 800px #07334c66;text-align:center;color:white}
@@ -277,3 +267,228 @@
 #garageGrowthLayer .garage-growth-raceDemo .garage-lesson-pick{left:412px;top:100px;width:124px;height:137px}
 #garageGrowthLayer .garage-lesson-confirm p{background:#84deed;border-radius:6px}
 #garageGrowthLayer .garage-lesson-speech .garage-lesson-content{z-index:2}
+
+/* E1 11:52–12:42 · painted bays and equipment on the existing 1024×630 stage.
+   World view remains walkable except for the actual buttons. */
+#garagePlayerLot {
+ position:absolute;inset:0;z-index:80;width:1024px;height:630px;
+ pointer-events:none;font:700 15px "Microsoft YaHei",sans-serif;
+}
+#garagePlayerLot img,#garageGrowthLayer .garage-growth-garage img,
+#garageGrowthLayer .garage-unlock img,#garageGrowthLayer .garage-machine img,
+#garageGrowthLayer .garage-growth-tasks img,#garageGrowthLayer .garage-new-tire {
+ display:block;margin:0;object-fit:contain;pointer-events:none;
+}
+#garagePlayerLot .garage-floor-bays,#garageGrowthLayer .garage-floor-bays {
+ position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;z-index:0;
+}
+#garagePlayerLot .garage-floor-pin,#garageGrowthLayer .garage-tire-rack,
+#garageGrowthLayer .garage-growth-production-bubble {
+ position:absolute;display:block;pointer-events:auto;cursor:pointer;border:0;padding:0;overflow:visible;
+ color:#fff;background:transparent;text-align:center;line-height:1.2;
+}
+#garagePlayerLot .garage-floor-pin img,#garageGrowthLayer .garage-floor-rack,
+#garageGrowthLayer .garage-machine-bubble {width:100%;height:100%;max-width:none}
+#garagePlayerLot .garage-floor-pin:hover,#garagePlayerLot .garage-floor-pin:focus-visible,
+#garageGrowthLayer .garage-tire-rack:hover img,#garageGrowthLayer .garage-tire-rack:focus-visible img {
+ filter:drop-shadow(0 0 3px #fff72e) drop-shadow(0 0 2px #fffe4f);
+}
+#garagePlayerLot .garage-floor-apple,#garageGrowthLayer .garage-growth-garage .garage-growth-car {
+ left:393px;top:122px;width:116px;height:110px;padding:0;z-index:2;
+}
+#garageGrowthLayer .garage-growth-garage .garage-growth-car-image {width:100%;height:100%}
+#garageGrowthLayer .garage-growth-garage .garage-growth-car-name {
+ display:none;position:absolute;bottom:100%;left:-6px;width:116px;font-size:14px;background:#e5f7ff;
+}
+#garageGrowthLayer .garage-growth-garage .garage-growth-car:is(:hover,:focus-visible) .garage-growth-car-name {display:block}
+#garagePlayerLot .garage-floor-fleet,#garageGrowthLayer .garage-fleet-button {
+ position:absolute;left:530px;top:206px;width:123px;height:77px;cursor:pointer;
+ background:transparent;border:0;color:transparent;z-index:2;
+}
+#garagePlayerLot .garage-floor-fleet:is(:hover,:focus-visible) b,
+#garageGrowthLayer .garage-fleet-button:is(:hover,:focus-visible) {
+ border-radius:16px;background:#174c65de;color:#fff;font-size:15px;padding:6px 14px;
+}
+#garagePlayerLot .garage-floor-task,#garagePlayerLot .garage-floor-market {right:5px;top:87px;width:70px;height:65px}
+#garagePlayerLot .garage-floor-market {top:270px}
+#garagePlayerLot .garage-floor-task b,#garagePlayerLot .garage-floor-market b,
+#garagePlayerLot .garage-floor-tag,#garageGrowthLayer .garage-floor-tag {
+ position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:9px;
+ color:#fff599;font:bold 17px "Microsoft YaHei",sans-serif;background:#ce5008;padding:1px 7px;
+ box-shadow:0 0 0 2px #ffe58c,0 2px 2px 2px #512a11;text-shadow:1px 1px #82320a;
+}
+#garagePlayerLot .garage-floor-task[data-ready=true] b {background:#37810c;color:#fff}
+#garagePlayerLot .garage-floor-tire,#garageGrowthLayer .garage-tire-rack {left:783px;top:386px;width:98px;height:101px}
+#garagePlayerLot .garage-floor-toolbox {left:854px;top:266px;width:89px;height:85px}
+#garagePlayerLot .garage-floor-toolbox img.garage-floor-wrench {position:absolute;left:35px;top:19px;width:54px;height:61px;transform:scaleX(-1)}
+#garagePlayerLot .garage-floor-pin img.garage-floor-bubble{
+ position:absolute;top:-45px;left:50%;margin-left:-33px;width:66px;height:57px;
+}
+#garageGrowthLayer .garage-growth-garage .garage-growth-hud {left:205px;top:5px;right:71px}
+#garageGrowthLayer .garage-growth-garage .garage-growth-resource {font-weight:bold;padding:5px 2px}
+#garageGrowthLayer .garage-growth-garage .garage-growth-title {
+ left:8px;min-width:0;width:183px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ top:6px;line-height:34px;font-size:18px;background:#045377e6;color:#fff068;border-radius:17px;
+}
+#garageGrowthLayer .garage-growth-owner {
+ position:absolute;z-index:7;top:38px;left:50%;transform:translateX(-50%);
+ background:#204e67ee;color:white;font-size:15px;padding:6px 19px;border-radius:17px;
+}
+#garageGrowthLayer .garage-growth-garage .garage-growth-toolbar {left:12px;top:76px;gap:7px}
+#garageGrowthLayer .garage-growth-garage .garage-growth-tool {height:42px;padding:4px 9px;border-radius:18px}
+#garageGrowthLayer .garage-growth-garage .garage-growth-car-stats,
+#garageGrowthLayer .garage-growth-garage .garage-growth-xp {
+ position:absolute;top:auto;bottom:14px;left:306px;width:352px;box-sizing:border-box;font-size:15px;
+ line-height:28px;white-space:nowrap;padding:0 8px;border-radius:16px;border-width:2px;
+}
+#garageGrowthLayer .garage-growth-garage .garage-growth-xp {left:680px;width:282px}
+#garageGrowthLayer .garage-growth-native-repair-arm{left:130px;top:152px;width:113px;height:118px}
+#garageGrowthLayer .garage-growth-native-screen-workbench{left:269px;top:38px;width:132px;height:95px}
+#garageGrowthLayer .garage-growth-native-capsule-platform{left:210px;top:390px;width:142px;height:105px}
+#garageGrowthLayer .garage-growth-native-red-machine{left:632px;top:428px;width:120px;height:118px}
+#garageGrowthLayer .garage-growth-native-steering-emblem{left:175px;top:518px}
+#garageGrowthLayer .garage-growth-native-screen-workbench .garage-growth-native-tip {top:100%;bottom:auto}
+#garageGrowthLayer .garage-growth-garage .garage-growth-task-entry {
+ right:19px;top:137px;min-width:125px;line-height:20px;padding:5px 9px;cursor:pointer;z-index:3;
+}
+#garageGrowthLayer .garage-task-entry-art {position:absolute;right:4px;bottom:90%;width:76px;height:72px}
+#garageGrowthLayer .garage-growth-production-bubble.garage-toolbox-bubble {left:901px;top:235px;width:65px;height:57px}
+#garageGrowthLayer .garage-growth-production-bubble.garage-tire-bubble {left:798px;top:352px;width:66px;height:57px}
+#garageGrowthLayer .garage-growth-production-bubble:after {content:none}
+#garageGrowthLayer .garage-growth-production-bubble:disabled {visibility:hidden;pointer-events:none}
+#garageGrowthLayer .garage-growth-production-tip {left:auto;right:96%;width:143px;line-height:24px;white-space:nowrap}
+#garageGrowthLayer .garage-growth-task-symbol {width:70px;height:53px;object-fit:contain}
+#garageGrowthLayer .garage-growth-reward-icon {width:45px;height:45px;padding:2px;border-width:2px}
+#garageGrowthLayer .garage-growth-unlock-card {padding:5px}
+#garageGrowthLayer .garage-unlocked-tire {cursor:pointer;color:#1e4160;background:linear-gradient(#fff,#d7e8f4)}
+#garageGrowthLayer .garage-new-tire {width:72px;height:69px;grid-row:1}
+:is(#garageGrowthLayer,#garagePlayerLot) .garage-machine-gain {
+ display:flex;gap:7px;flex-direction:column;position:absolute;z-index:10;
+ pointer-events:none;animation:garage-machine-award 2.6s forwards;
+}
+#garageGrowthLayer .garage-toolbox-gain {top:251px;left:883px}
+:is(#garageGrowthLayer,#garagePlayerLot) .garage-tire-gain {top:364px;left:789px}
+:is(#garageGrowthLayer,#garagePlayerLot) .garage-machine-gain b {
+ display:flex;align-items:center;gap:6px;flex-direction:row-reverse;justify-content:flex-end;
+ font:bold 28px Arial;color:#5934bb;text-shadow:0 0 5px #fff,1px 1px #fff,-1px -1px #fff,2px -1px #fff,-1px 2px #fff;
+}
+:is(#garageGrowthLayer,#garagePlayerLot) .garage-machine-gain img.garage-machine-earned {width:39px;height:38px;margin:0}
+@keyframes garage-machine-award {0%{opacity:0;transform:scale(.8)}14%{opacity:1;transform:translateY(-8px) scale(1.13)}75%{opacity:1;transform:translateY(-34px)}100%{opacity:0;transform:translateY(-55px)}}
+
+/* Market equipment and the LV2 unlock preview. */
+#garageGrowthLayer .garage-growth-equipment {
+ background:radial-gradient(ellipse at 50% 62%,#2178a1,#102e57 88%);border-color:#1884ae;
+}
+#garageGrowthLayer .garage-growth-equipment .garage-growth-title {color:#ffdf43;text-shadow:2px 2px #803b02;font-size:28px}
+#garageGrowthLayer .garage-machine-list {
+ position:absolute;top:125px;left:90px;width:834px;display:grid;grid-template-columns:1fr 1fr;gap:29px;
+}
+#garageGrowthLayer .garage-machine {
+ height:382px;box-sizing:border-box;text-align:center;padding:13px 5px;border:5px solid #5cddf5;
+ box-shadow:0 6px 0 #0a2247,inset 0 4px 12px #0669a6;outline:3px solid #17355e;
+ border-radius:18px;background:linear-gradient(#42dae9,#219fca 62%,#027795);
+}
+#garageGrowthLayer .garage-machine h3 {
+ margin:0 auto 10px;line-height:40px;font-size:22px;width:200px;border:3px solid #78c0e7;
+ background:linear-gradient(#214176,#092754);border-radius:18px;color:#fff6cf;
+}
+#garageGrowthLayer .garage-machine .garage-machine-art {
+ width:174px;height:134px;margin:0 auto;box-sizing:border-box;padding:3px;
+ background:radial-gradient(#fff,#daf6ff);border-radius:7px 7px 26px 7px;box-shadow:2px 3px #277698;
+}
+#garageGrowthLayer .garage-machine-copy,#garageGrowthLayer .garage-machine-clock {
+ display:block;margin:13px 0 7px;line-height:25px;font-size:18px;color:#fff;text-shadow:0 1px #114360;
+}
+#garageGrowthLayer .garage-machine-clock {margin:0 0 15px;color:#fff071}
+#garageGrowthLayer .garage-machine .garage-growth-equipment-action {position:static;width:178px}
+#garageGrowthLayer .garage-growth-equipment .garage-toolbox-gain {top:235px;left:338px}
+#garageGrowthLayer .garage-growth-equipment .garage-tire-gain {top:235px;left:766px}
+#garageGrowthLayer .garage-machine-tasks {position:absolute;right:49px;bottom:27px}
+#garageGrowthLayer .garage-growth-tire {
+ background:linear-gradient(#0007,#00102b99),url('UI/garage/growth/garage-stage-v1.png') center/cover;
+}
+#garageGrowthLayer .garage-unlock {
+ position:absolute;left:244px;top:87px;width:530px;height:433px;box-sizing:border-box;
+ background:linear-gradient(#18345d 65px,#0dabc0 66px,#0c95ba);border:9px solid #122954;
+ border-radius:19px;box-shadow:0 0 0 4px #1c87c7,0 9px 0 4px #11234c,inset 0 0 0 3px #57caea;text-align:center;
+}
+#garageGrowthLayer .garage-unlock h2 {
+ margin:0;line-height:63px;color:#ffd327;font:bold 33px/63px "Microsoft YaHei",sans-serif;
+ text-shadow:2px 3px #7b4214,0 0 4px #230f00;
+}
+#garageGrowthLayer .garage-tire-flag {position:absolute;left:-15px;top:-24px;width:86px;height:73px}
+#garageGrowthLayer .garage-tire-column {position:absolute;top:38px;width:156px}
+#garageGrowthLayer .garage-tire-before {left:32px}
+#garageGrowthLayer .garage-tire-after {right:32px}
+#garageGrowthLayer .garage-tire-column h3 {
+ margin:0 auto 3px;width:124px;line-height:31px;font-size:16px;border:3px ridge #e5f8ff;
+ border-radius:6px;background:linear-gradient(#445777,#253853);color:#fff;
+}
+#garageGrowthLayer .garage-unlock .garage-tire-art {
+ width:136px;height:136px;padding:6px;box-sizing:border-box;margin:2px auto 8px;
+ border:3px solid #c0e5ee;background:linear-gradient(#fff,#ceeff8);border-radius:5px;
+}
+#garageGrowthLayer .garage-tire-before .garage-tire-art {opacity:.76;filter:grayscale(.96)}
+#garageGrowthLayer .garage-tire-column p {
+ margin:0 0 0 8px;font:bold 16px/24px "Microsoft YaHei";color:#062749;text-shadow:0 1px #8beaf7;text-align:left;
+}
+#garageGrowthLayer .garage-tire-price {position:absolute;width:116px;left:198px;top:89px;font-weight:bold;font-size:16px;color:#142647}
+#garageGrowthLayer .garage-tire-price strong {
+ display:block;font:bold 44px/61px Arial;color:#366c91;letter-spacing:-3px;text-shadow:1px 2px #82e3ef;
+}
+#garageGrowthLayer .garage-tire-price b{display:block}
+#garageGrowthLayer .garage-tire-price span{font-size:15px;line-height:37px;color:#fff;text-shadow:1px 2px #11416b}
+#garageGrowthLayer .garage-tire-price .garage-tire-price-icon {width:31px;height:37px;vertical-align:middle;display:inline-block}
+#garageGrowthLayer .garage-tire-note {
+ position:absolute;left:31px;top:302px;box-sizing:border-box;width:450px;background:#066083;
+ color:#fffbd8;border-radius:9px;font-size:16px;line-height:40px;margin:0;
+}
+#garageGrowthLayer .garage-tire-buy,#garageGrowthLayer .garage-tire-no,#garageGrowthLayer .garage-machine-tasks {
+ padding:0 17px;width:131px;height:46px;cursor:pointer;background:linear-gradient(#f0ff7d,#a7dd36 45%,#6fa40e 52%,#98c927);
+ color:white;border-radius:26px;border:3px solid #283513;font:bold 24px/36px "Microsoft YaHei",sans-serif;
+ box-shadow:inset 0 0 0 2px #caff56,0 4px #124566;text-shadow:0 2px #365007,1px 1px #47650b,-1px -1px #47650b;
+}
+#garageGrowthLayer .garage-machine-tasks{font-size:21px}
+#garageGrowthLayer .garage-tire-buy,#garageGrowthLayer .garage-tire-no {position:absolute;bottom:13px;left:86px;letter-spacing:4px}
+#garageGrowthLayer .garage-tire-no {left:296px}
+@media (prefers-reduced-motion:reduce) {
+ :is(#garageGrowthLayer,#garagePlayerLot) .garage-machine-gain {animation:none}
+}
+
+/* Keep the original flow height of the owner sign and the click targets
+   of the transport machine, toolbar, and inventory while visiting. */
+#mapContainer:has(#garagePlayerLot) #garageData {visibility:hidden}
+#mapContainer .garage-growth-entry {translate:-63px 28px}
+#garagePlayerLot .garage-floor-hud {
+ position:absolute;left:267px;top:54px;max-width:580px;height:34px;display:flex;align-items:center;gap:9px;
+ background:linear-gradient(#92e3fe,#21648f 45%,#143455 55%,#3884a9);border:2px solid #19354b;
+ color:#ffef8e;border-radius:18px;box-shadow:inset 0 0 0 2px #65b9dc,0 2px #1b4058;padding:1px 10px 1px 4px;
+}
+#garagePlayerLot .garage-floor-hud strong {
+ max-width:148px;min-width:99px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;
+ line-height:27px;padding:0 12px;border-radius:15px;background:#143e61;
+}
+#garagePlayerLot .garage-floor-hud span {
+ display:flex;align-items:center;flex-direction:row-reverse;gap:2px;justify-content:space-between;
+ padding:0 6px 0 0;min-width:58px;color:#26384a;font-size:15px;line-height:26px;
+ background:linear-gradient(#fff,#bcddea);border-radius:5px;border:2px solid #426989;
+}
+#garagePlayerLot .garage-floor-hud .garage-hud-icon {height:26px;width:30px;margin:0 0 0 -4px}
+#garagePlayerLot .garage-growth-status {
+ position:absolute;bottom:81px;left:50%;transform:translateX(-50%);padding:5px 16px;border-radius:14px;
+ background:#fff7da;color:#86260a;box-shadow:0 2px 0 #a54b27;
+}
+#garageGrowthLayer .garage-growth-tasks .garage-growth-title{
+ background:#132e5c;border-radius:0 0 16px 16px;line-height:40px;top:0;
+}
+#garageGrowthLayer .garage-growth-task-reward {font-size:15px;font-weight:bold}
+#garageGrowthLayer .garage-growth-task-receipt {font-weight:bold;font-size:14px}
+#garageGrowthLayer .garage-growth-level-up h3 {margin:0 0 4px}
+#garageGrowthLayer .garage-growth-level-up {background:linear-gradient(#193b67 92px,#0796b9 93px)}
+#garageGrowthLayer .garage-growth-level-up .garage-growth-unlock-title {margin-bottom:21px}
+#garageGrowthLayer .garage-growth-native-part:focus-visible {outline:2px dashed #ffff9e}
+#garageGrowthLayer .garage-growth-native-scenery {z-index:1}
+#garageGrowthLayer .garage-growth-xp,#garageGrowthLayer .garage-growth-car-stats {z-index:2}
+#garageGrowthLayer .garage-growth-garage .garage-growth-empty {top:288px}
+#garageGrowthLayer .garage-growth-task-claim:not(:disabled),#garageGrowthLayer .garage-growth-task-equipment {cursor:pointer}
+#garagePlayerLot .garage-toolbox-gain {left:867px;top:245px}

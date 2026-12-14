@@ -27,7 +27,7 @@ test('real owned car opens recorded field hierarchy with five appearance preview
  assert.equal(all(e,'.garage-cars-owned').length,1);assert.equal(all(e,'.garage-cars-empty').length,5);
  const requests=e.requests.length;e.get('.garage-cars-owned').click();assert.equal(e.api.mode,'carDetails');assert.equal(e.requests.length,requests);
  const rows=all(e,'.garage-car-detail-field');assert.deepEqual(rows.map(row=>row.querySelector('dt').textContent),['系列','等级','功率','品质','奖牌']);
- assert.deepEqual(rows.map(row=>row.querySelector('dd').textContent),['未知','1','未知','未知','未知']);
+ assert.deepEqual(rows.map(row=>row.querySelector('dd').textContent),['水果系列','1','未知','入门级','0']);
  assert.equal(all(e,'.garage-car-growth-preview').length,5);assert.equal(all(e,'.garage-car-preview-image').length,5);
  assert.match(e.get('.garage-car-preview-note').textContent,/条件未知/);
  for(const label of ['装饰','改装','研发','拉力赛']){const control=e.button(label);assert.equal(control.disabled,true);assert.match(control.title,/原规则未知/);control.click();}
