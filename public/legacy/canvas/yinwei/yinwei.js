@@ -823,7 +823,7 @@ var Views = {
     if(name!=='battle')Battle.stop();
     this.current = name;
     if(name!=='lesson')Tutorial.cancel();
-    if(name!=='papermaker')this.closeColor();
+    if(name!=='papermaker'){this.closeColor();if(this.prologue)this.endPrologue();}
     var list = ['midao', 'papermaker', 'profile', 'bag', 'prepare', 'battle', 'lessons', 'lesson'];
     list.forEach(function (n) {
       var el = $('screen-' + n);
@@ -942,6 +942,48 @@ var Views = {
   // One confirmed click merges the look on the server, not a local account copy.
   wardrobe: false,
   draft: null,
+  prologue: null,
+  endPrologue: function() {
+    var reel=this.prologue;
+    if(!reel)return;
+    this.prologue=null;
+    clearTimeout(reel.timer);
+    $('guard-skip').onclick=null;
+    $('guard-intro').classList.add('hidden');
+    $('guard-frame').onerror=null;
+  },
+  playPrologue: function(next) {
+    this.endPrologue();
+    var reel=this.prologue={seq:this.wardrobeSeq,draft:this.draft};
+    var board=$('guard-intro'),frame=$('guard-frame'),skip=$('guard-skip');
+    var active=()=>this.prologue===reel&&this.wardrobeSeq===reel.seq&&this.current==='papermaker'&&
+      this.draft===reel.draft&&localProfile().account===reel.draft.actor;
+    var finish=()=>{
+      if(!active())return;
+      this.endPrologue();
+      next();
+      $('pm-guard').focus?.();
+    };
+    function sheet(){
+      if(!active())return;
+      clearTimeout(reel.timer);
+      board.classList.add('comic-page');
+      frame.alt='巴拉布城的月夜，乌鸦落在路标上。博士一声令下，兔子怪追赶三个盒子。';
+      frame.onerror=finish;
+      frame.src='assets/guard-comic-v1.svg';
+      reel.timer=setTimeout(finish,4750);
+    }
+    $('pm-guard').classList.add('hidden');
+    $('pm-workshop').classList.add('hidden');
+    board.classList.remove('hidden');
+    board.classList.remove('comic-page');
+    reel.finish=finish;skip.onclick=finish;skip.focus?.();
+    if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){sheet();return;}
+    frame.onerror=sheet;
+    frame.alt='跟着铁甲守卫穿过蓝色密林';
+    frame.src='assets/guard-trail-v1.svg';
+    reel.timer=setTimeout(sheet,2350);
+  },
   guard: function(text,next,label) {
     this.closeColor();
     $('pm-guard-text').textContent=text;
@@ -958,6 +1000,7 @@ var Views = {
     this.renderPapermaker();
   },
   startWardrobe: async function() {
+    this.endPrologue();
     var actor=localProfile().account,seq=++this.wardrobeSeq;
     this.wardrobe=true;this.draft=null;
     if(window.parent!==window)document.documentElement?.classList.add('over-dojo');
@@ -984,7 +1027,11 @@ var Views = {
     if(look.fresh&&!mission)Object.assign(avatar,{hair:8,brow:1,eye:4,mouth:5,blush:1,deco:0,hairColor:'#ffffff',boxColor:'#ffffff'});
     Store.state={avatar:avatar};
     this.go('papermaker');
-    if(look.fresh&&!mission)this.guard('你好！我是铁甲守卫。\n想要成为盒子隐卫吗？\n先挑选一个最酷的\n隐卫形象吧！',()=>this.showDraft(),'下一步');
+    if(look.fresh&&!mission){
+      var welcome=()=>this.guard('你好！我是铁甲守卫。\n想要成为盒子隐卫吗？\n先挑选一个最酷的\n隐卫形象吧！',()=>this.showDraft(),'下一步');
+      if(new URLSearchParams(window.location.search).get('intro')==='1')this.playPrologue(welcome);
+      else welcome();
+    }
     else this.showDraft();
   },
   commitDraft: async function(){
@@ -1732,7 +1779,13 @@ function bind() {
     if(SkipConfirm.key(event))return;
     if(event.key==='Escape'&&Views.current==='battle'){event.preventDefault();Views.go('prepare');}
   });
-  window.addEventListener?.('pagehide',function(){Battle.stop();});
+  window.addEventListener?.('pagehide',function(event){
+    if(Views.prologue){
+      if(event.persisted)Views.prologue.finish();
+      else Views.endPrologue();
+    }
+    Battle.stop();
+  });
   window.addEventListener?.('box:profile',function(){if(Battle.actor&&Battle.actor!==localProfile().account){Battle.stop();Views.go('prepare');}});
 
   // ---- 结算 ----
@@ -1743,6 +1796,7 @@ function bind() {
 async function tryClose() {
   if(Views.savingAppearance)return;
   Views.wardrobeSeq++;
+  Views.endPrologue();
   window.BoxYinweiDuels?.close();
   Battle.stop();
   try{await BoxSave.flush();}catch(error){toast('进度未保存，请检查网络后再退出');return;}

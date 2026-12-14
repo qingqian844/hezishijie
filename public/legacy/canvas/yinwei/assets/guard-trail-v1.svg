@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 392" role="img" aria-labelledby="title desc">
+  <title id="title">跟紧铁甲守卫</title>
+  <desc id="desc">蓝光穿过密林，铁甲守卫提着锤子快步向左，一只小盒子跟在后面。</desc>
+  <defs>
+    <linearGradient id="far" x2="0" y2="1">
+      <stop stop-color="#10306c"/><stop offset="1" stop-color="#174883"/>
+    </linearGradient>
+    <linearGradient id="light" x2=".73" y2="1">
+      <stop stop-color="#4f81ff" stop-opacity=".61"/><stop offset="1" stop-color="#164797" stop-opacity=".06"/>
+    </linearGradient>
+    <path id="fir" d="M0 0Q1-58-10-112L-28-126L-11-124L-12-150L-34-164L-13-159L-27-270H6L1-186L22-204L4-171L6-94L24-111L8-83L14 0"/>
+    <path id="wall" d="M0 0H230L203 39L197 97L171 67L158 112L120 83L89 121L74 101L47 160L33 144L19 223L0 229Z"/>
+    <style>
+      .walk{animation:walk 2.35s linear both}.step{animation:step .31s ease-in-out infinite alternate;transform-origin:414px 343px}
+      .swing{animation:swing .62s ease-in-out infinite alternate;transform-origin:380px 263px}
+      .follow{animation:follow .32s ease-in-out infinite alternate}
+      @keyframes walk{from{transform:translateX(48px)}to{transform:translateX(-332px)}}
+      @keyframes swing{from{transform:rotate(-6deg)}to{transform:rotate(11deg)}}
+      @keyframes step{from{transform:skewX(2deg)}to{transform:skewX(-2deg) translateY(3px)}}
+      @keyframes follow{from{transform:translateY(-11px)}to{transform:translateY(3px)}}
+      @media(prefers-reduced-motion:reduce){.walk,.step,.swing,.follow{animation:none}.walk{transform:translateX(-122px)}}
+    </style>
+  </defs>
+  <path fill="url(#far)" d="M0 0H560V392H0Z"/>
+  <g fill="#0b2a5a">
+    <use href="#fir" x="39" y="302"/><use href="#fir" x="94" y="317"/>
+    <use href="#fir" x="201" y="310"/><use href="#fir" x="319" y="314"/>
+    <use href="#fir" x="385" y="300"/><use href="#fir" x="533" y="329"/>
+    <path d="M0 0H560V70L499 61L456 85L438 48L402 120L372 113L365 151L319 115L306 149L281 110L265 152L202 106L163 179L95 171L75 200L65 178L0 195Z"/>
+  </g>
+  <g fill="#05214e">
+    <path d="M0 337L0 268L54 233L93 239L138 181L169 201L193 285L245 258L282 165L305 118L301 0H363L315 171L338 212L411 227L486 187L514 134L498 0H560V352Z"/>
+    <use href="#wall"/>
+    <path d="M102 0L119 116L91 142L74 109L57 190L8 206L88 198L126 165L133 321L172 338L146 107L181 78L144 89L160 0Z"/>
+  </g>
+  <path fill="url(#light)" d="M10 0H72L0 350V82ZM183 0H266L142 335H117ZM388 0H492L534 355H303ZM240 0H252L285 306H251Z"/>
+  <g fill="#7ebfff">
+    <circle cx="58" cy="132" r="2"/><circle cx="213" cy="177" r="1.5"/><circle cx="399" cy="57" r="1.4"/>
+    <circle cx="470" cy="97" r="2.8"/><circle cx="132" cy="231" r="1.3"/><circle cx="387" cy="201" r="1.2"/>
+  </g>
+  <g fill="#02040b">
+    <path d="M0 340L28 341Q84 313 123 322L209 341L281 332L346 342L381 325L434 337L505 329L560 326V392H0Z"/>
+    <g class="walk">
+      <g class="step">
+        <path d="M340 251Q340 210 380 199Q438 183 465 262L480 282L492 286L476 294L490 307L459 306Q468 320 482 333Q436 344 425 324L411 321L392 342L348 339Q331 330 361 318L332 295L310 295L319 287Q293 271 317 253Z"/>
+        <path class="swing" d="M375 254L301 262L293 245L280 247L267 236L260 250L242 259L253 271L252 286L269 285L280 300L292 286L307 284L303 271L375 272Z"/>
+        <path d="M464 304L506 314L492 321L453 318ZM401 275Q368 283 372 314L389 309Z"/>
+        <path fill="#c4eafa" d="M344 249L357 250Q347 263 344 249Z"/>
+      </g>
+      <g class="follow">
+        <path d="M535 261L547 249H597L607 261V310L597 319H577V330L588 342L554 342L563 329V319L535 314Z"/>
+        <path d="M561 251L555 238L566 221L571 226L565 241L569 254Z"/>
+        <circle cx="568" cy="222" r="7"/><circle cx="544" cy="301" r="2.5" fill="#9ecbff"/>
+      </g>
+    </g>
+  </g>
+</svg>

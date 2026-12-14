@@ -407,23 +407,103 @@
   function paintSound(muted){soundDown.hidden=muted;soundUp.hidden=!muted;soundDown.style.display=muted?'none':'block';soundUp.style.display=muted?'block':'none';}
   async function sound(on){try{await window.BoxAPI.request('/api/profile',{method:'PATCH',body:{sound:!!on}});}catch(error){reportError(error);}}
   soundDown.onclick=()=>sound(false);soundUp.onclick=()=>sound(true);window.addEventListener('box-audio-state',e=>paintSound(e.detail.muted));paintSound(!!window.BoxAudio?.muted);
-  function npcDialogue(d,id){
+  // Only the last reply writes. Closing the conversation or walking away
+  // invalidates the chain, even if a previous request already reached storage.
+  const guardStory=[
+    ['密道重地，闲杂人等，请勿靠近！','额，我想当隐卫。'],
+    ['隐卫之路没你想的那么简单……至少你得……','吃苦耐劳，坚持不懈。相信我，我可以的！'],
+    ['人倒是机灵。好吧，我先带你去个地方，跟紧啦……','⊙﹏⊙b汗！登记并前往道场']
+  ];
+  async function followGuard(view,reply){
+    const {account,server}=view.context,epoch=frameEpoch,step=movementVersion;
+    const current=()=>{
+      if(!npcViewCurrent(view))return false;
+      if(epoch===frameEpoch&&scene==='midao'&&step===movementVersion)return true;
+      invalidateNpcPresentation();return false;
+    };
+    const check=data=>{
+      const p=data?.profile,m=data?.yinweiMissions;
+      if(p?.account!==account||p.server!==server||p.scene!=='midao'||p.visitOwner||p.visitTeamId||
+         m?.account!==account||typeof m.enrolled!=='boolean'||typeof m.progress?.guard!=='boolean'||
+         !(m.activeId===null||Number.isSafeInteger(m.activeId)&&m.activeId>0)){
+        throw Error('密道位置尚未同步，请稍后再找铁甲守卫。');
+      }
+      return m;
+    };
+    if(!current()||view.waiting)return;
+    view.waiting=true;reply.textContent='正在联系铁甲守卫…';reply.setAttribute('aria-disabled','true');
+    try{
+      const info=await window.BoxAPI.request('/api/yinwei/missions',{adoptProfile:false});
+      if(!current())return;
+      let model=check(info);
+      // This is the introduction, never the distinct third mission's tower guard.
+      if(model.activeId===1&&!model.progress.guard){
+        const first=await window.BoxAPI.request('/api/yinwei/missions/action',{
+          method:'POST',body:{action:'guard',missionId:1},adoptProfile:false
+        });
+        if(!current())return;
+        model=check(first);
+        if(model.activeId!==1||!model.progress.guard)throw Error('交谈进度已改变，请重新打开隐卫使命。');
+        window.dispatchEvent(new CustomEvent('box:yinwei-missions-updated',{detail:{account,revision:model.revision}}));
+      }
+      if(!current())return;
+      if(!model.enrolled){
+        const requestId=window.crypto.randomUUID?.()||Array.from(window.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+        const signed=await window.BoxAPI.request('/api/kunta/action',{
+          method:'POST',body:{action:'enroll',expectedRevision:0,requestId},adoptProfile:false
+        });
+        if(!current())return;
+        if(signed?.kunta?.account!==account||!(signed.kunta.revision>0))throw Error('登记还未确认，请重新找铁甲守卫。');
+      }
+      const ticket=consumeNpcView(view,'guard');if(!ticket)return;
+      finishNpcTicket(ticket);
+      const target='meditationRoom';
+      const samePlayer=()=>{
+        const now=npcSyncIdentity();
+        return !npcPageHidden&&ticket.identityEpoch===npcIdentityEpoch&&epoch===frameEpoch&&now.account===account&&now.server===server;
+      };
+      if(!samePlayer())return;
+      const trip=window.BoxScenes.load(target,{beforeCommit:samePlayer,onReady:()=>{
+        if(samePlayer())openYinweiFrame('canvas/yinwei/index.html?view=appearance&intro=1','初入隐卫道场',target);
+      }});
+      if(trip===false&&samePlayer())modal('铁甲守卫','登记已确认，稍后可以直接去隐卫道场选择形象。');
+    }catch(error){
+      if(current()){
+        view.waiting=false;reply.textContent='重新确认登记，前往道场';reply.removeAttribute('aria-disabled');
+        if(error?.status===401)reportError(error);
+        else view.dialog.querySelector('.npcMsg').textContent=error?.message||'暂时联系不到铁甲守卫，请稍后重试。';
+      }
+    }
+  }
+  function npcDialogue(d,id,step=0){
     const opener=document.activeElement;invalidateNpcPresentation();const context=npcSyncIdentity();
     if(npcPageHidden||!context.account||!Number.isSafeInteger(context.server))return;
     const dialog=$('#dialog');dialog.replaceChildren();dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label',d.name);
+    const story=id==='ironGuard'&&context.scene==='midao'&&scene==='midao'?guardStory[step]:null;
+    dialog.classList.toggle('guard-talk',!!story);
+    if(story)stop();
     const view={dialog,context,opener,generation:npcGeneration,controls:[],used:false};npcView=view;
     const close=document.createElement('div');close.className='close';close.setAttribute('role','button');close.tabIndex=0;close.setAttribute('aria-label','关闭');
     close.onclick=()=>{if(close.isConnected&&npcViewCurrent(view))invalidateNpcPresentation(true);};
     close.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat&&!e.isComposing)close.click();}};view.controls.push(close);
     const portrait=document.createElement('div');portrait.className='npcPhoto';portrait.style.backgroundImage=`url('${d.portrait}')`;
     const name=document.createElement('div');name.className='npcName';name.textContent=d.name;
-    const msg=document.createElement('div');msg.className='npcMsg';msg.textContent=d.text.replace(/<br\s*\/?>/g,'\n');dialog.append(close,portrait,name,msg);
-    const actions=id==='ironGuard'?['隐卫使命','我知道了']:(d.buttons.length?d.buttons:['我知道了']);
+    const msg=document.createElement('div');msg.className='npcMsg';msg.textContent=story?story[0]:d.text.replace(/<br\s*\/?>/g,'\n');dialog.append(close,portrait,name,msg);
+    const actions=story?(step===0?[story[1],'隐卫使命']:[story[1]]):id==='ironGuard'?['隐卫使命','我知道了']:(d.buttons.length?d.buttons:['我知道了']);
     const routes={'包一笼':'dumplings','伊妹妹':'mailhelper','食神奶奶':'jiaozihui','阿瓜':'frogJump2'};
     actions.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
       b.onclick=async()=>{
         if(!b.isConnected||!npcViewCurrent(view)||view.used)return;
+        if(story){
+          if(i===0&&step===guardStory.length-1)return followGuard(view,b);
+          const ticket=consumeNpcView(view,'reply');
+          if(!ticket||!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);
+          if(i===0)npcDialogue(d,id,step+1);
+          else openFrame('canvas/yinwei/index.html?view=missions','隐卫使命');
+          return;
+        }
         const key=Object.hasOwn(routes,d.name)?routes[d.name]:undefined;
         const claim=d.name==='包一笼'&&i===1;
         const pending=npcClaims.get(context.account);
@@ -446,7 +526,7 @@
         }else finishNpcTicket(ticket);
       };
       b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat&&!e.isComposing)b.click();}};dialog.append(b);
-    });show('dialog');if(npcViewCurrent(view))close.focus?.();
+    });show('dialog');if(npcViewCurrent(view))(story?view.controls[1]:close).focus?.();
   }
   const games={
     peng:['快餐碰碰碰','supperzzle','快餐对对碰，快来试试吧！'],

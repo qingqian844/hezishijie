@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 804 536" role="img" aria-labelledby="title desc">
+  <title id="title">恐慌席卷盒子世界</title>
+  <desc id="desc">月下的巴拉布城，乌鸦停在路标上。博士一声令下，兔子怪紧追着三个小盒子。</desc>
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#090a4b"/><stop offset=".24" stop-color="#182360"/><stop offset=".63" stop-color="#729aca"/><stop offset="1" stop-color="#f4cab8"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#fff490"/><stop offset=".71" stop-color="#ffdb04"/><stop offset="1" stop-color="#ffd829" stop-opacity="0"/></radialGradient>
+    <linearGradient id="moon" x1=".5" y1="0" x2=".5" y2="1"><stop stop-color="#ffe636"/><stop offset="1" stop-color="#ffbb07"/></linearGradient>
+    <linearGradient id="tree" x2=".9" y2="1"><stop stop-color="#107752"/><stop offset="1" stop-color="#083e3e"/></linearGradient>
+    <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#68a744"/><stop offset="1" stop-color="#174238"/></linearGradient>
+    <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#234a72"/><stop offset="1" stop-color="#78569a"/></linearGradient>
+    <linearGradient id="street" x2="0" y2="1"><stop stop-color="#645b72"/><stop offset=".36" stop-color="#edba42"/><stop offset=".54" stop-color="#be9876"/><stop offset="1" stop-color="#575479"/></linearGradient>
+    <linearGradient id="pig" x2=".7" y2=".9"><stop stop-color="#ffe8ce"/><stop offset="1" stop-color="#ff929e"/></linearGradient>
+    <linearGradient id="wizard" x2="0" y2="1"><stop stop-color="#75b284"/><stop offset="1" stop-color="#0a6054"/></linearGradient>
+    <linearGradient id="fur" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a8a0b7"/></linearGradient>
+    <radialGradient id="eye"><stop stop-color="#fff69f"/><stop offset=".34" stop-color="#ff2d2a"/><stop offset="1" stop-color="red" stop-opacity="0"/></radialGradient>
+    <pattern id="seeds" width="33" height="39" patternUnits="userSpaceOnUse"><circle cx="18" cy="9" r="5" fill="#49814d"/><circle cx="5" cy="27" r="3" fill="#92c641"/><circle cx="29" cy="22" r="1.5" fill="#2c735e"/></pattern>
+    <g id="canopy" stroke="#062d32">
+      <circle r="67" fill="url(#tree)" stroke-width="3"/>
+      <circle r="64" fill="url(#seeds)" opacity=".64" stroke="none"/>
+      <path d="M-4 126Q-9 80-2 11L-1 42L15 18L12 34L28 24L3 50L8 126Z" fill="#3e1c0f"/>
+    </g>
+    <g id="scared" stroke="#311218" stroke-width="1.6">
+      <path d="M4 45L1 9L15 1L59 2L73 15L72 48L56 58L17 55Z" fill="url(#pig)"/>
+      <path d="M58 15L73 15L72 48L56 58Z" fill="#e36685"/><path d="M38 2Q56-6 88 11L65 10L54 9L41 10Z" fill="#f9949a"/>
+      <path d="M8 14L14 17M34 11L28 15" fill="none" stroke-width="3"/>
+      <circle cx="13" cy="26" r="4"/><circle cx="29" cy="26" r="4"/>
+      <path d="M11 42Q18 20 35 40L33 49L19 45Z" fill="#ba172d"/>
+      <path d="M30 57Q14 70 20 77Q31 88 44 65L35 59Z" fill="#ef2841"/>
+    </g>
+    <clipPath id="a"><rect x="27" y="26" width="262" height="484"/></clipPath>
+    <clipPath id="b"><rect x="315" y="26" width="462" height="224"/></clipPath>
+    <clipPath id="c"><rect x="315" y="276" width="462" height="234"/></clipPath>
+    <style>
+      .cloud{animation:mist 4.2s ease-out both}.order{animation:bang .45s 1.05s both}
+      .scamper{animation:run 1.72s 2.05s ease-out both}.pursuit{animation:lunge 1.72s 2.05s ease-out both}
+      .shout{animation:reveal .28s 1.05s both}.chase{animation:reveal .28s 2.05s both}
+      @keyframes mist{from{transform:translateX(-38px)}to{transform:translateX(36px)}}
+      @keyframes bang{0%{transform:translate(0,-22px);opacity:0}55%{transform:translate(0,7px);opacity:1}100%{transform:none}}
+      @keyframes reveal{0%{opacity:.43}100%{opacity:1}}
+      @keyframes run{0%{transform:translate(68px,-5px)}24%{transform:translate(43px,9px)}50%{transform:translate(28px,-11px)}73%{transform:translate(15px,5px)}100%{transform:none}}
+      @keyframes lunge{0%{transform:translate(120px,8px)}27%{transform:translate(96px,-13px)}52%{transform:translate(62px,4px)}78%{transform:translate(28px,-3px)}100%{transform:none}}
+      @media(prefers-reduced-motion:reduce){.cloud,.order,.shout,.chase,.scamper,.pursuit{animation:none}}
+    </style>
+  </defs>
+  <rect width="804" height="536" fill="#fff"/>
+  <g clip-path="url(#a)">
+    <path d="M16 19H291V519H16Z" fill="url(#night)"/>
+    <g fill="#c8e3f7"><circle cx="53" cy="73" r="2.7"/><circle cx="205" cy="102" r="2.2"/><circle cx="78" cy="149" r="2.6"/><path d="M127 56L130 73L146 77L130 79L127 93L124 79L110 76L124 72Z"/></g>
+    <circle cx="194" cy="218" r="102" fill="url(#glow)"/><circle cx="194" cy="218" r="73" fill="url(#moon)"/>
+    <g class="cloud" fill="#172153" opacity=".65">
+      <path d="M-18 99Q21 79 48 81Q83 45 127 95L198 111L36 107Z"/>
+      <path d="M95 188Q137 159 164 168Q209 118 266 164L340 188Z"/>
+      <path opacity=".36" d="M0 217Q50 196 93 210Q123 194 147 212L227 220Z"/>
+    </g>
+    <path fill="#ede8e7" d="M17 312Q50 279 79 303Q109 280 154 342L212 380L263 342L293 307V438H14Z"/>
+    <path fill="#bb9967" d="M25 360L71 389V461H25Z"/><path fill="#c56643" d="M21 341Q45 321 72 359L87 390L21 370Z"/>
+    <path fill="url(#leaf)" d="M19 402Q45 384 74 394Q82 370 97 389Q113 372 122 395Q162 383 300 380V516H19Z"/>
+    <path fill="#ab8569" d="M121 515Q172 427 295 410L300 432Q238 431 189 519Z"/>
+    <use href="#canopy" x="117" y="281"/><use href="#canopy" transform="translate(260 324) scale(.67)"/>
+    <g transform="rotate(-15 210 429)" stroke="#25160d" stroke-linejoin="round" stroke-width="4">
+      <path fill="#0a525c" d="M203 291H224V514H203Z"/><path fill="#159588" d="M199 277L229 304H197Z"/>
+      <path fill="#086861" d="M112 403H260L286 425L260 446H112L91 425Z"/>
+      <path fill="none" stroke="#569185" stroke-width="2" d="M112 408H259L277 425"/>
+      <text x="125" y="433" fill="#d5fdf4" stroke="none" font-family="Microsoft YaHei,sans-serif" font-size="22" font-weight="bold" letter-spacing="6">巴拉布城</text>
+    </g>
+    <g stroke="#22130f" stroke-width="4" stroke-linejoin="round">
+      <path d="M152 376L139 399L128 407M139 399L153 399M169 374L162 394L177 393M162 394L155 403" fill="none"/>
+      <path d="M118 348Q107 322 131 311Q146 301 161 313Q180 302 205 321Q221 339 221 356L266 388L238 387L249 397L207 385Q177 402 146 381Z" fill="#0a0612"/>
+      <path d="M155 313Q141 354 203 369L229 372Q194 352 194 335Q178 326 155 313Z" fill="#181b30"/>
+      <path d="M154 341Q163 363 190 364Q176 376 165 370L192 383M201 351L221 367" fill="none" stroke="#2d3550" stroke-width="3"/>
+      <path fill="#ecad00" d="M114 343L140 349Q104 378 80 417Q76 384 114 343Z"/><path fill="#ab6323" d="M139 350Q99 406 87 416L95 394Z"/>
+      <circle fill="#ff3e46" cx="139" cy="334" r="5"/>
+    </g>
+    <path fill="#513124" d="M22 466L251 464L264 497L26 506Z"/><text x="36" y="491" fill="#fff7cc" font-family="Microsoft YaHei,sans-serif" font-size="22" letter-spacing="1" font-weight="bold">恐慌席卷盒子世界</text>
+  </g>
+  <g clip-path="url(#b)">
+    <g class="shout">
+      <rect x="308" y="24" width="480" height="234" fill="url(#hill)"/>
+      <g fill="#81b383"><path d="M488 115Q533 60 615 90Q651 53 710 72Q739 46 785 82L792 148L474 159Z"/><path d="M600 89L633 44L626 94L643 70L638 112Z"/></g>
+      <path fill="#193847" d="M399 252L544 171L648 136L711 99L786 125V257Z"/>
+      <path fill="#0e1929" d="M496 253L584 181L691 158L712 134L773 115L782 156L687 184L604 204L591 261Z"/>
+      <g stroke="#281336" stroke-width="3">
+        <use href="#scared" transform="translate(565 176) scale(.56) rotate(-12)"/>
+        <g transform="translate(685 115) rotate(13)"><circle cx="23" cy="18" r="17" fill="#a57b41"/><path fill="#805128" d="M8 10L-3 6L8 18L2 24L12 30Q33 49 46 29L53 19L34 21L44 15L37 13L40 4L28 2"/></g>
+        <path d="M606 133L615 84L651 50L684 83L674 113L657 125L665 137L631 114L609 133Z" fill="#46843c"/>
+        <path d="M622 115L650 106L675 115L680 132L665 140L648 120L632 116Z" fill="#42c7c9"/>
+        <ellipse cx="670" cy="93" rx="11" ry="17" fill="white"/><circle cx="668" cy="94" r="4"/>
+      </g>
+      <g stroke="#411d25" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M296 111Q305 14 381 8Q428-3 458 53L483 98Q462 114 438 99L488 159L424 214L375 165L304 203Z" fill="url(#moon)"/>
+        <path d="M378 236L407 219L434 189L422 173L428 168L439 174L452 153Q464 144 463 158L453 178L455 189L438 202L431 205L422 231L399 247Z" fill="#e6b076"/>
+        <path fill="#f1ede2" d="M331 264L343 204L380 187L401 210L418 201L429 230L396 248L398 259Z"/>
+        <path d="M356 203H372L383 268H358Z" fill="#231b20"/>
+        <path d="M312 142Q320 190 370 200Q414 202 436 139Z" fill="url(#wizard)"/>
+        <path d="M350 183Q355 153 373 167L386 186Z" fill="#2b1020"/>
+        <path d="M357 181Q374 175 378 184" fill="none" stroke="#ed3548"/>
+        <path d="M302 142Q360 57 449 144Q381 164 302 142Z" fill="#4a4649"/><path d="M304 139Q358 66 420 121L395 132L375 113L365 144L346 126L324 138Z" fill="#a04a42"/>
+        <path d="M352 100L354 52L402 63L412 113" fill="none"/>
+        <circle cx="354" cy="52" r="5" fill="#cbc9be"/><circle cx="402" cy="63" r="5" fill="#cbc9be"/>
+        <circle cx="416" cy="134" r="10" fill="#d11421"/>
+      </g>
+      <circle cx="416" cy="134" r="32" fill="url(#eye)"/>
+      <g class="order">
+        <path fill="#ffb629" stroke="#8e270e" stroke-width="3" d="M426 29L482 56L491 6L512 52L592 33L545 74L605 104L540 103L552 163L508 129L472 165L483 106L439 135L453 93L420 70L462 73Z"/>
+        <text x="481" y="118" transform="rotate(-18 478 105)" stroke="#a22a18" fill="#fff59c" stroke-width="9" font-family="Microsoft YaHei,sans-serif" font-size="60" font-weight="bold" paint-order="stroke">去</text>
+      </g>
+    </g>
+  </g>
+  <g clip-path="url(#c)">
+    <g class="chase">
+      <rect x="307" y="274" width="475" height="241" fill="url(#street)"/>
+      <path d="M298 274L410 240L426 381L456 336L484 326L521 351L596 345L687 292L810 318V374L315 392Z" fill="#433e4c" opacity=".42"/>
+      <path d="M308 389L792 367M313 471L778 449M388 503L527 371M489 518L606 374M736 511L684 369" stroke="#413545" stroke-width="3" fill="none" opacity=".57"/>
+      <path d="M372 493L423 491L443 454L542 422L566 463L546 494L652 439L676 451L794 418" stroke="#201930" fill="none" stroke-width="27" opacity=".47"/>
+      <g class="scamper">
+        <use href="#scared" transform="translate(473 382) scale(.78) rotate(-21)" style="filter:hue-rotate(58deg)"/>
+        <use href="#scared" transform="translate(519 415) rotate(8)"/>
+        <g stroke="#532519" stroke-width="3.4" stroke-linejoin="round">
+          <path d="M376 488Q363 499 370 514L400 509L404 486L396 469Z" fill="#ec202b"/>
+          <path d="M317 425L359 364L422 367L466 421L463 469L418 475L404 491L358 481Z" fill="#e99729"/>
+          <path d="M317 425L359 364L419 415L404 491L358 481Z" fill="#ffd345"/>
+          <path d="M359 364L422 367L466 421L419 415Z" fill="#ffe98a"/>
+          <path d="M409 423L466 421L462 469L404 468Z" fill="#efae17"/>
+          <path d="M348 394Q350 403 356 402M388 429Q382 435 376 421" fill="none"/>
+          <circle cx="339" cy="416" r="7"/><circle cx="371" cy="443" r="7"/>
+          <path d="M330 424L366 453L358 471L324 435Z" fill="#eb2628"/><path d="M334 428L359 448L354 456L330 433Z" stroke="none" fill="white"/>
+        </g>
+        <path fill="#fff" d="M342 409Q355 392 358 415L350 427ZM374 435Q398 423 390 445L380 457Z"/>
+      </g>
+      <g class="pursuit" stroke="#301b35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="url(#fur)" d="M729 424C757 419 752 452 734 450Q717 448 729 424Z"/>
+        <path d="M633 346Q583 260 600 238Q618 227 649 330Q615 227 638 230Q657 230 675 342" fill="url(#fur)"/>
+        <path d="M639 334L602 249M657 334L637 245" stroke="#e85b7f" stroke-width="8"/>
+        <path fill="url(#fur)" d="M601 378Q610 320 652 328Q706 329 722 400Q746 482 666 467Q579 471 601 378Z"/>
+        <path d="M591 404L592 382Q595 353 622 383L620 394Z M629 384Q661 338 673 369L663 386Z" fill="#3abe70"/>
+        <path d="M591 379Q583 403 614 396L624 392Z M630 389L674 367Q682 393 644 393Z" fill="#693ea8"/>
+        <path d="M611 368L595 351M642 370L658 349" fill="none"/>
+        <path d="M605 405Q643 421 681 391Q698 397 691 440Q645 426 603 439Z" fill="#e82e5a" stroke="#693ea8" stroke-width="8"/>
+        <path d="M623 410L638 410L637 422L623 422Z" fill="#fff"/>
+      </g>
+      <path stroke="white" stroke-width="3.3" opacity=".66" d="M692 318H782M715 345L762 342M711 377H786M749 384H770M680 481H766M431 328H462"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#0b0a13" stroke-width="6"><rect x="27" y="26" width="262" height="484"/><rect x="315" y="26" width="462" height="224"/><rect x="315" y="276" width="462" height="234"/></g>
+</svg>

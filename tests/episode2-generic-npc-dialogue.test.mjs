@@ -278,3 +278,104 @@ test('generic dialogue neither advances mission contracts nor invents game URLs 
   const opener = e.ctx.document.createElement('button'); e.ctx.document.body.append(opener); opener.focus(); e.open(); opener.remove();
   e.key(e.control('close'), 'Enter'); assert.notEqual(e.ctx.document.activeElement, opener, 'removed opener must not be restored');
 });
+
+function atSecretWay() {
+  const e = environment(), { BoxScenes: scenesApi, BoxOnline: online } = e.ctx;
+  e.ctx.crypto = { randomUUID: () => 'daa82100-bcef-4549-bb91-c25e2ef92631' };
+  const load = scenesApi.load.bind(scenesApi);
+  scenesApi.load = (id, settings = {}) => {
+    if (settings.beforeCommit?.() === false) return false;
+    load(id); settings.onReady?.(); return true;
+  };
+  const actor = e.profile().account;
+  scenesApi.load('midao');
+  e.adoptReal(savedProfile(e, { scene: 'midao', visitOwner: '' }));
+  online.ready = false;
+  e.guard = () => e.open('ironGuard', scenes.midao.dialogues[0]);
+  e.answer = () => e.control('event1').click();
+  e.greet = () => { e.guard(); e.answer(); e.answer(); return e.control('event1'); };
+  e.model = (guard, enrolled, activeId = 1) => ({ profile: { ...e.profile() },
+    yinweiMissions: { revision: 1, account: actor, activeId, progress: { guard }, enrolled } });
+  e.join = () => {
+    online.ready = true; online.room = { scene: 'meditationRoom', server: e.profile().server };
+    e.event('box:online-count', {});
+  };
+  return e;
+}
+
+test('only the actual passage offers the three replies and retains direct access to the mission book', async () => {
+  const e = atSecretWay();
+  e.guard();
+  const first = e.control('event1');
+  assert.match(e.control('npcMsg').textContent, /闲杂人等/);
+  assert.equal(e.ctx.document.activeElement, first);
+  assert.match(first.textContent, /我想当隐卫/);
+  assert.equal(e.control('event2').textContent, '隐卫使命');
+  first.click(); first.onclick(); // detached callbacks cannot answer the second line
+  assert.match(e.control('npcMsg').textContent, /至少你得/);
+  assert.match(e.control('event1').textContent, /坚持不懈/);
+  e.answer();
+  assert.match(e.control('event1').textContent, /登记并前往道场/);
+  e.key(e.control('event1'), 'Escape');
+  assert.equal(e.transport.length, 0);
+  e.guard(); e.control('event2').click();
+  assert.equal(frame(e).src, 'canvas/yinwei/index.html?view=missions');
+});
+
+test('new guard enrolment waits for guard proof, enrolment, genuine room presence and a matching saved scene', async () => {
+  const e = atSecretWay(), send = e.greet(), task = send.click();
+  send.click(); assert.equal(e.transport.length, 1);
+  assert.equal(e.requestCalls[0].path, '/api/yinwei/missions');
+  assert.equal(e.requestCalls[0].options.adoptProfile, false);
+  e.ack(0, e.model(false, false)); await flush();
+  assert.equal(e.requestCalls[1].path, '/api/yinwei/missions/action');
+  assert.equal(JSON.stringify(e.requestCalls[1].options.body), '{"action":"guard","missionId":1}');
+  e.ack(1, e.model(true, false)); await flush();
+  assert.equal(e.requestCalls[2].path, '/api/kunta/action');
+  const body = e.requestCalls[2].options.body;
+  assert.equal(body.action, 'enroll'); assert.equal(body.expectedRevision, 0);
+  assert.equal(body.requestId, e.ctx.crypto.randomUUID());
+  assert.equal(e.ctx.BoxGame.currentScene, 'midao');
+  e.ack(2, { kunta: { account: e.profile().account, revision: 1 } }); await task;
+  assert.equal(e.ctx.BoxGame.currentScene, 'meditationRoom');
+  assert.equal(e.transport.length, 3); assert.equal(frame(e), null);
+  e.join(); assert.equal(e.requestCalls[3].path, '/api/session');
+  assert.equal(frame(e), null);
+  e.ack(3, { profile: savedProfile(e, { scene: 'meditationRoom' }) }); await flush();
+  assert.equal(frame(e).src, 'canvas/yinwei/index.html?view=appearance&intro=1');
+  assert.equal(e.requestCalls.every(c => c.options.adoptProfile === false), true);
+});
+
+test('intro does not consume later guard steps or issue duplicate enrolments and stale contexts cannot continue', async () => {
+  for (const id of [1, 2, 3, 4, null]) {
+    const e = atSecretWay(), sent = e.greet().click();
+    e.ack(0, e.model(id === 1, true, id)); await sent;
+    assert.equal(e.transport.length, 1); assert.equal(e.ctx.BoxGame.currentScene, 'meditationRoom');
+  }
+  for (const cancel of [e => e.control('close').click(), e => e.ctx.BoxScenes.load('mail'),
+    e => e.parentLogout(), e => e.event('pagehide', {}), e => e.guard(), e => e.adoptReal(savedProfile(e, { account: '8888888' }))]) {
+    const e = atSecretWay(), sent = e.greet().click();
+    e.ack(0, e.model(false, false)); await flush();
+    const done = e.model(true, false);
+    cancel(e); e.ack(1, done); await sent;
+    assert.equal(e.transport.length, 2);
+    assert.notEqual(e.ctx.BoxGame.currentScene, 'meditationRoom');
+    assert.equal(frame(e), null);
+  }
+});
+
+test('intro rejects wrong-scene or mismatched authority and retries lost acknowledgements from the current mission snapshot', async () => {
+  for (const patch of [{ scene: '1' }, { server: 9 }, { account: '9999999' }, { visitOwner: '8888888' }]) {
+    const e = atSecretWay(), reply = e.greet(), sent = reply.click(), info = e.model(false, false);
+    Object.assign(info.profile, patch); e.ack(0, info); await sent;
+    assert.equal(e.transport.length, 1); assert.match(e.control('npcMsg').textContent, /尚未同步/);
+    assert.equal(reply.getAttribute('aria-disabled'), null);
+  }
+  const e = atSecretWay(), reply = e.greet(), task = reply.click();
+  e.ack(0, e.model(true, false)); await flush();
+  e.transport[1].reject(new Error('network')); await task;
+  assert.equal(e.ctx.BoxGame.currentScene, 'midao');
+  const retry = reply.click(); e.ack(2, e.model(true, true)); await retry;
+  assert.equal(e.ctx.BoxGame.currentScene, 'meditationRoom');
+  assert.equal(e.transport.length, 3); assert.equal(e.requestCalls[2].path, '/api/yinwei/missions');
+});

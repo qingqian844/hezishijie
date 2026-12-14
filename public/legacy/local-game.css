@@ -191,6 +191,41 @@ body{position:relative}
 #mapContainer #xiaoniu>.npcSceneName{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);margin:0;color:#2346a8;font-size:13px;white-space:nowrap;text-shadow:0 1px #fff,1px 0 #fff,-1px 0 #fff;pointer-events:none}
 #mapContainer #xiaoniu:focus-visible{outline:2px solid #fff99c;outline-offset:3px;border-radius:8px}
 #dialog[aria-label="小妞"]>.npcPhoto{background-position:0 50%;background-size:200% 100%}
+/* 密道口：窄名条、信纸和右下方的回复，保留左侧的使命簿捷径。 */
+#dialog.guard-talk{
+  top:464px;left:8px;margin:0;width:1008px;height:174px;box-sizing:border-box;
+  background:linear-gradient(#e5d3af,#f7e0c7 70%,#d5b795);color:#291506;
+  border-radius:12px 11px 0 0;border:8px solid #682f25;border-bottom:0;
+  box-shadow:0 0 0 1600px #08040a80,inset 0 2px #ffefd1;
+}
+#dialog.guard-talk .npcPhoto{position:absolute;top:-55px;left:-14px;width:222px;height:207px;z-index:1}
+#dialog.guard-talk .npcMsg{
+  position:absolute;top:14px;left:193px;width:726px;height:104px;box-sizing:border-box;
+  background:#f6f3b6;border:2px solid #998676;padding:11px 18px;color:#2c2015;
+  box-shadow:inset 0 3px #fff8c7;font:17px/1.55 "Microsoft YaHei",sans-serif;
+}
+#dialog.guard-talk .npcName{
+  position:absolute;z-index:1;top:-17px;left:188px;width:154px;line-height:32px;
+  background:linear-gradient(#65cef8,#74d1ec);color:#164386;padding-left:26px;
+  clip-path:polygon(9% 0,99% 0,100% 91%,2% 100%,0 58%);font-weight:bold;
+}
+#dialog.guard-talk .close{
+  position:absolute;left:936px;top:4px;width:40px;height:40px;cursor:pointer;
+  background:#843e28;color:#ffe8b4;font:bold 32px/40px Arial;text-align:center;
+}
+#dialog.guard-talk .close:before{content:'×'}
+#dialog.guard-talk .event1,#dialog.guard-talk .event2{
+  position:absolute;top:119px;left:auto;right:66px;margin:0;float:none;line-height:36px;
+  cursor:pointer;color:#78352b;font-size:16px;max-width:580px;white-space:nowrap;
+}
+#dialog.guard-talk .event1:before{
+  content:'···';display:inline-block;position:relative;background:#fff;border-radius:50%;
+  font:bold 23px/19px Arial;color:#3a8bc0;letter-spacing:1px;padding:0 6px;margin-right:10px;
+}
+#dialog.guard-talk .event2{left:210px;right:auto;color:#225484}
+#dialog.guard-talk [role=button]:hover{color:#bd450e}
+#dialog.guard-talk [role=button]:focus-visible{outline:3px solid #15629c;outline-offset:1px}
+#dialog.guard-talk [aria-disabled=true]{cursor:progress;color:#654c42}
 
 /* The existing blue purse has a free second row below coins/ATM. */
 #backpackPic #inventoryCrystals{position:absolute;left:111px;top:465px;width:210px;height:25px;z-index:633;display:flex;align-items:center;gap:7px;box-sizing:border-box;color:#174c75;font:14px/24px 'Microsoft YaHei',sans-serif}

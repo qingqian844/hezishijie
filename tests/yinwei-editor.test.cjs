@@ -41,7 +41,7 @@ function fixture(options={}){
   const document={readyState:'loading',getElementById:el,createElement:tag=>new Element(tag),addEventListener:(name,fn)=>(events[name]??=[]).push(fn),querySelector:selector=>[...elements.values()].find(e=>e.matches(selector))||null,querySelectorAll:selector=>[...elements.values()].filter(e=>e.matches(selector))};
   const BoxAPI={getProfile:()=>profile,requireSession:async()=>{sessions.push(profile.account);if(options.sessionError)throw options.sessionError;return profile;}},BoxSave={load:async slot=>{loads.push(slot);if(options.loadError)throw options.loadError;return copy(saves.get(profile.account+':'+slot)??null);},write:async(slot,data)=>{writes.push({account:profile.account,slot,data:copy(data)});if(options.saveError)throw options.saveError;saves.set(profile.account+':'+slot,copy(data));},flush:async()=>{},status:message=>statuses.push(message)};
   const window={BoxAPI,BoxYinweiDuels:options.duels,BoxYinweiMissions:options.missions,location:{origin:'http://localhost',search:options.search||'',replace:url=>replacements.push(url)}};window.parent=options.parent||window;
-  const context=vm.createContext({console,document,BoxAPI,BoxSave,window,Image:class{set src(value){this.url=value;this.onload?.();}},Math,Date,Set,URL,URLSearchParams,setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},localStorage:{getItem(){throw Error('editor must not read shared wallet storage');},setItem(){throw Error('editor must not write shared wallet storage');}}});
+  const context=vm.createContext({console,document,BoxAPI,BoxSave,window,Image:class{set src(value){this.url=value;this.onload?.();}},Math,Date,Set,URL,URLSearchParams,setTimeout:options.schedule||(()=>1),clearTimeout(){},setInterval:()=>1,clearInterval(){},localStorage:{getItem(){throw Error('editor must not read shared wallet storage');},setItem(){throw Error('editor must not write shared wallet storage');}}});
   vm.runInContext(fs.readFileSync(path.join(directory,'../../local-kunta-appearance.js'),'utf8'),context);
   const instrumented=source.replace(/if \(document\.readyState === 'loading'\)[\s\S]*?else boot\(\);/,"globalThis.editor={Store,Render,Views,PARTS,COLORS,COLOR_PALETTE,bind,boot,challengeFriend};");assert.notEqual(instrumented,source);vm.runInContext(instrumented,context);
   const api=context.editor;api.Store.state=api.Store.defaults();api.Store.state.bag=api.Store.defaultBag();
@@ -148,7 +148,7 @@ test('a failed appearance save keeps the editor and first-time guide state while
 
 function wardrobeFixture(options={}){
   const closed=[],parent={postMessage:m=>closed.push(copy(m))};
-  const x=fixture({parent,search:'?view=appearance',saveError:Error('must not write a private simulation')});
+  const x=fixture({parent,schedule:options.schedule,search:'?view=appearance'+(options.intro?'&intro=1':''),saveError:Error('must not write a private simulation')});
   x.account({scene:'meditationRoom',server:1});const account=x.profile().account;
   const rev=options.revision??8,stamp='c'.repeat(64),avatar={...copy(x.api.Store.defaultAvatar()),...options.avatar};
   const fresh=options.fresh??true;
@@ -220,4 +220,37 @@ test('a returning user sees their real look; preview, cancel, failure and stale 
   send({yinweiMissions:{account:'7110001',revision:9,wardrobe:{fresh:false,avatar:y.api.Store.state.avatar}}});await second;
   assert.ok(v.draft);assert.equal(v.current,'papermaker');assert.deepEqual(y.writes,[]);
   await v.finishPapermaker();assert.equal(y.calls.length,3);
+});
+
+test('guard introduction is a skippable preview for the first outfit only, with no direct saves or stale callbacks',async()=>{
+  for(const early of [true,false]){
+    const timers=[];
+    const x=wardrobeFixture({intro:true,schedule:(fn,ms)=>{timers.push({fn,ms});return timers.length;}});
+    await x.api.boot();
+    const board=x.el('guard-intro'),skip=x.el('guard-skip');
+    assert.equal(board.classList.contains('hidden'),false);
+    assert.match(x.el('guard-frame').src,/guard-trail/);
+    assert.equal(x.el('pm-guard').classList.contains('hidden'),true);
+    const old=skip.onclick,advance=timers.find(t=>t.ms===2350).fn;
+    if(early){x.click(skip);advance();}
+    else {
+      advance();assert.match(x.el('guard-frame').src,/guard-comic/);
+      assert.equal(board.classList.contains('comic-page'),true);
+      timers.find(t=>t.ms===4750).fn();
+    }
+    assert.equal(board.classList.contains('hidden'),true);
+    assert.match(x.el('pm-guard-text').textContent,/铁甲守卫/);
+    x.click(x.el('pm-guard'));old();advance();
+    assert.equal(x.el('pm-workshop').classList.contains('hidden'),false);
+    assert.equal(x.calls.length,1);assert.equal(x.writes.length,0);
+  }
+  const y=wardrobeFixture({fresh:false,intro:true});await y.api.boot();
+  assert.equal(y.el('guard-intro').classList.contains('hidden'),true);
+  assert.equal(y.el('pm-workshop').classList.contains('hidden'),false);
+  const z=wardrobeFixture({intro:true});await z.api.boot();
+  const old=z.el('guard-skip').onclick;
+  await z.el('pm-exit').onclick();old();
+  assert.equal(z.el('guard-intro').classList.contains('hidden'),true);
+  assert.equal(z.el('pm-guard').classList.contains('hidden'),true);
+  assert.equal(z.writes.length,0);
 });

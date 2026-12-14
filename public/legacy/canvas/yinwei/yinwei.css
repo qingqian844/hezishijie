@@ -427,6 +427,17 @@ html, body {
 #pm-guard-next{position:absolute;bottom:11px;right:13px;font-size:16px;color:#ffce74}
 #pm-guard-next::after{content:' ▼';font-size:12px}
 .pm-guard:not(:disabled):hover #pm-guard-next{color:white}
+.guard-intro{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#020207}
+.guard-intro img{width:560px;height:392px;border:4px solid #e8ebfb;box-shadow:0 4px 32px #000b}
+.guard-intro.comic-page{background:transparent}
+.guard-intro.comic-page img{width:804px;height:536px;border:0}
+#guard-skip{
+  position:absolute;bottom:21px;right:24px;font:bold 32px/48px "Microsoft YaHei",sans-serif;
+  letter-spacing:2px;padding:0 10px 1px 13px;color:#ffed97;background:linear-gradient(#7e3d29,#441713);
+  text-shadow:0 3px #882400;box-shadow:0 3px 0 #4f140d,0 3px 7px #0009;
+  border:3px solid #ffce66;border-radius:12px;cursor:pointer;
+}
+#guard-skip:focus-visible,#guard-skip:hover{outline:3px solid white;outline-offset:2px;color:white}
 .pm-exit{
   position:absolute;top:72px;right:152px;width:35px;height:35px;border:1px solid #301b12;
   border-radius:50%;font:bold 26px/30px Arial;cursor:pointer;
