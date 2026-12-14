@@ -50,9 +50,14 @@
  function canComplete(m){return !!state?.ready&&(!m?.friendChallenge||state.progress.guard===true&&friendDone(m))&&(m?.id!==3||towerMission(m)&&state.progress.guard===true&&towerCount()===1);}
  function challengeTower(){if(busy||retry||!towerMission(current())||!state.progress.guard||towerCount()===1)return false;return navigate('tower1F');}
  function challengeFriend(){var m=current();if(busy||retry||!m?.friendChallenge||!friendRequirement(m)||!state.progress.guard||friendDone(m))return false;close();options.challenge?.();return true;}
- function edit(){if(busy||retry||selected!==state?.activeId)return false;editing=true;close();options.edit?.();return true;}
+ function edit(){if(busy||retry||selected!==state?.activeId)return false;editing=true;close();options.edit?.(state);return true;}
  async function saveAppearance(avatar){
-  if(!editing)return null;var ok=await action({action:'appearance',avatar:JSON.parse(JSON.stringify(avatar))});if(ok){editing=false;visible=true;practiceOpen=true;host.hidden=false;render();}return ok;
+  if(!editing)return null;
+  const clean=JSON.parse(JSON.stringify(avatar));
+  const body=state?.wardrobe?{action:'wardrobe',avatar:clean,stamp:state.wardrobe.stamp}:{action:'appearance',avatar:clean};
+  const ok=await action(body);
+  if(ok){editing=false;visible=true;practiceOpen=true;host.hidden=false;render();}
+  return ok;
  }
  function start(){if(!current()||current().id===3||state.enrolled===false||busy||retry)return false;practiceOpen=true;return action({action:'startBattle',missionId:state.activeId,weapon:weapon,requestId:nonce()});}
  function turn(move){var b=state?.battle;if(current()?.id===3||!b||b.status!=='active'||busy||retry)return false;return action({action:'turn',battleId:b.battleId,turn:b.turn,move:move,requestId:nonce()});}
@@ -64,7 +69,7 @@
   if(b.missionId===1){
    image=node('span','ym-mole');image.setAttribute('role','img');image.setAttribute('aria-label','地鼠');
   }else{image=node('img');image.src='/legacy/map/npc/ironGuard.png';image.alt='练习守卫';}
-  enemy.appendChild(image);enemy.appendChild(node('div','','体力 '+b.enemyHp+'/'+b.enemyMaxHp));area.appendChild(me);area.appendChild(node('b','ym-versus','对战'));area.appendChild(enemy);parent.appendChild(area);options.renderAvatar?.(cv,state.avatar);
+  enemy.appendChild(image);enemy.appendChild(node('div','','体力 '+b.enemyHp+'/'+b.enemyMaxHp));area.appendChild(me);area.appendChild(node('b','ym-versus','对战'));area.appendChild(enemy);parent.appendChild(area);options.renderAvatar?.(cv,state.wardrobe?.avatar||state.avatar);
   var log=node('div','ym-log');b.log.slice(-2).forEach(t=>log.appendChild(node('p','',t)));parent.appendChild(log);
   var controls=node('div','ym-controls');if(b.status==='active'){
    controls.appendChild(button('武器攻击',()=>turn('attack'),busy||retry));controls.appendChild(button('格挡',()=>turn('defend'),busy||retry));controls.appendChild(button('凝神',()=>turn('focus'),busy||retry||b.focusUsed));controls.appendChild(button('结束练习',()=>action({action:'abandon',battleId:b.battleId}),busy||retry));
@@ -209,7 +214,7 @@
      var second=taskCard(cards,2,'战胜1个树怪Lv2('+towerCount()+'/1)',visual=>{var tree=node('img','ym-tree');tree.src='/legacy/canvas/yinwei/assets/episode2-mission-cards/tree-mission-gray-v1.svg';tree.alt='树怪';visual.appendChild(tree);visual.appendChild(node('span','ym-step-caption','战胜1个树怪Lv2('+towerCount()+'/1)'));},challengeTower,busy||retry||!towerMission(m)||!state.progress.guard||towerCount()===1);completedCard(second,towerCount()===1);
     }else if(m.guardScene){var guardCard=taskCard(cards,1,window.BoxAPI.getProfile()?.scene===m.guardScene?(state.progress.guard?'查看守卫任务':'找铁甲守卫'):'前往'+(m.guardScene==='midao'?'密道':'道场'),visual=>{var guard=node('img','ym-guard');guard.src='/legacy/map/npc/ironGuard.png';guard.alt='铁甲守卫';visual.appendChild(guard);visual.appendChild(art('task-pointer','ym-task-pointer'));visual.appendChild(node('span','ym-step-caption',(m.guardScene==='midao'?'密道':'道场')+'找铁甲守卫'));},()=>guardStep(m),busy||retry);if(m.id===1)completedCard(guardCard,state.progress.guard===true);
      if(m.friendChallenge){completedCard(guardCard,state.progress.guard===true);var friendCard=taskCard(cards,2,'道场挑战好友',visual=>{visual.appendChild(art('mission-practice-preview','ym-practice-art','原录像好友挑战图示'));visual.appendChild(node('span','ym-step-caption',friendRequirement(m)?'道场挑战好友('+friendCount()+'/'+friendRequirement(m)+')':'好友挑战目标待刷新'));},challengeFriend,busy||retry||!friendRequirement(m)||!state.progress.guard||friendDone(m));completedCard(friendCard,friendDone(m));}
-    }else taskCard(cards,1,m.appearance?'编辑我的形象':'打开练习',visual=>{var cv=node('canvas');cv.width=120;cv.height=152;visual.appendChild(cv);options.renderAvatar?.(cv,state.avatar);},m.appearance?edit:()=>{practiceOpen=true;render();},busy||retry);
+    }else taskCard(cards,1,m.appearance?'编辑我的形象':'打开练习',visual=>{var cv=node('canvas');cv.width=120;cv.height=152;visual.appendChild(cv);options.renderAvatar?.(cv,state.wardrobe?.avatar||state.avatar);},m.appearance?edit:()=>{practiceOpen=true;render();},busy||retry);
     if(state.sectionRewards&&m.status==='active'&&!practiceOpen&&!retry&&(canComplete(m)||m.id===1&&state.progress.guard)){
      var quick=node('div','ym-quick-claim');
      if(canComplete(m)||state.enrolled===false){

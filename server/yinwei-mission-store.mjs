@@ -1,22 +1,23 @@
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {YINWEI_MISSIONS as M,YINWEI_PRACTICE_RULES as R,yinweiMissionCatalog,defaultMissionAvatar,CHAPTER_BONUS} from './yinwei-mission-catalog.mjs';
 import {TOWER_RULES as T} from './tower-catalog.mjs';
 import {kuntaLessonReward} from './kunta-catalog.mjs';
+import {APPEARANCE_RANGES as ranges,APPEARANCE_COLORS as colors,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const progress=()=>({guard:false,wins:0,appearance:false,friendChallenges:0,towerWins:0});
 const initial=()=>({version:3,index:0,level:1,progress:progress(),avatar:defaultMissionAvatar(),completed:[],battle:null,revision:0});
 function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'YINWEI_FIELDS','请求包含不允许修改的字段');}
 function token(value){if(typeof value!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(value))fail(400,'YINWEI_REQUEST','操作编号无效');return value;}
 function avatarValue(value){
- const ranges={hair:8,brow:5,eye:6,mouth:5,blush:5,deco:8},colors=['hairColor','skinColor','boxColor','blushColor'],all=[...Object.keys(ranges),...colors];fields(value,all);
+ const all=[...Object.keys(ranges),...colors];fields(value,all);
  if(all.some(k=>!Object.hasOwn(value,k)))fail(400,'YINWEI_APPEARANCE','形象数据不完整');const result={};
  for(const [key,max] of Object.entries(ranges)){if(!Number.isInteger(value[key])||value[key]<0||value[key]>=max)fail(400,'YINWEI_APPEARANCE','形象部件无效');result[key]=value[key];}
- for(const key of colors){if(typeof value[key]!=='string'||!/^#[0-9a-f]{6}$/i.test(value[key]))fail(400,'YINWEI_APPEARANCE','形象颜色无效');result[key]=value[key].toLowerCase();}return result;
+ for(const key of colors){if(typeof value[key]!=='string'||value[key].length!==7||!/^#[0-9a-f]{6}$/i.test(value[key]))fail(400,'YINWEI_APPEARANCE','形象颜色无效');result[key]=value[key].toLowerCase();}return result;
 }
 /** account is the cookie actor. Never expose the mutable internal state or accept
  * old BoxSave wins/level/XP as evidence. All operations run in one transaction. */
-export function createYinweiMissionStore({db,one,run,transaction,now=Date.now,requireProfile,uuid=randomUUID,isKuntaBusy=()=>false,hasKunta=()=>false,onChapterCompleted=()=>{}}={}){
+export function createYinweiMissionStore({db,one,run,transaction,setSave,now=Date.now,requireProfile,uuid=randomUUID,isKuntaBusy=()=>false,hasKunta=()=>false,onChapterCompleted=()=>{}}={}){
  db.exec('CREATE TABLE IF NOT EXISTS yinwei_mission_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;');
  db.exec('CREATE TABLE IF NOT EXISTS yinwei_mission_duel_receipts(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,receipt_id TEXT NOT NULL,duel_id TEXT NOT NULL,recorded_at INTEGER NOT NULL,PRIMARY KEY(account,receipt_id)) STRICT;');
  db.exec('CREATE TABLE IF NOT EXISTS yinwei_mission_tower_receipts(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,receipt_id TEXT NOT NULL,battle_id TEXT NOT NULL,mission_id INTEGER NOT NULL CHECK(mission_id=3),guard_receipt_id TEXT NOT NULL,recorded_at INTEGER NOT NULL,PRIMARY KEY(account,receipt_id),UNIQUE(account,battle_id),UNIQUE(account,mission_id)) STRICT;');
@@ -52,20 +53,45 @@ export function createYinweiMissionStore({db,one,run,transaction,now=Date.now,re
  const ready=data=>{const m=current(data);return !!m&&(!m.guardScene||data.progress.guard)&&data.progress.wins>=m.wins&&(!m.towerTarget||Number(data.progress.towerWins)>=m.towerTarget.wins)&&(!m.appearance||data.progress.appearance)&&(!m.friendChallenge||Number(data.progress.friendChallenges)>=m.friendChallenges);};
  function requireScene(profile){if(!R.allowedScenes.includes(String(profile.scene)))fail(409,'YINWEI_SCENE','请先前往密道或隐卫道场');}
  function expire(data){if(data.battle?.status==='active'&&now()>=data.battle.expiresAt){data.battle.status='expired';data.battle.endedAt=now();data.revision++;return true;}return false;}
+ // The normal save wins field-by-field just as it does in cards and duels.
+ // Bind edits to the original account, revision and visible look. A concurrent
+ // unrelated save is merged at commit time, never overwritten by the editor.
+ function wardrobe(account,data) {
+  const row=one("SELECT data FROM saves WHERE account=? AND slot='yinwei'",account);
+  const avatar=projectYinweiAppearance(row,{data:JSON.stringify({avatar:data.avatar})})||defaultMissionAvatar();
+  const fresh=!data.lookSaved&&!projectYinweiAppearance(row,null)&&Object.entries(defaultMissionAvatar()).every(([key,v])=>avatar[key]===v);
+  const stamp=createHash('sha256').update(JSON.stringify([account,data.revision,avatar,fresh])).digest('hex');
+  return {row,look:{avatar,fresh,stamp}};
+ }
  function view(profile,data,extra={}){
   const m=current(data),battle=data.battle?Object.fromEntries(Object.entries(data.battle).filter(([k])=>k!=='receipts')):null;
   return {profile,yinweiMissions:{version:data.version,account:profile.account,revision:data.revision,chapter:R.chapter,level:data.level,activeId:m?.id??null,progress:Object.fromEntries(Object.entries(data.progress).filter(([key])=>key!=='guardReceiptId')),ready:ready(data),completed:data.completed.map(v=>({...v})),avatar:{...data.avatar},battle,missions:M.map((row,index)=>({...row,status:index<data.index?'completed':index===data.index?'active':'locked',unlocked:index<=data.index})),rules:{...R},reward:null,
+   ...(setSave?{wardrobe:wardrobe(profile.account,data).look}:{}),
    enrolled:hasKunta(profile.account),chapterBonus:{...CHAPTER_BONUS,available:true},sectionRewards:Object.fromEntries(M.map(m=>[m.id,kuntaLessonReward(m.id)]))},catalog:yinweiMissionCatalog(),serverTime:now(),...extra};
  }
  function getYinweiMissions(account){return transaction(()=>{const profile=requireProfile(account),data=read(account);if(expire(data))write(account,data);return view(profile,data);});}
  function yinweiMissionAction(account,body){
-  const allowed={guard:['action','missionId'],appearance:['action','avatar'],startBattle:['action','missionId','weapon','requestId'],turn:['action','battleId','turn','move','requestId'],complete:['action','missionId'],abandon:['action','battleId']};
+  const allowed={guard:['action','missionId'],appearance:['action','avatar'],wardrobe:['action','avatar','stamp'],startBattle:['action','missionId','weapon','requestId'],turn:['action','battleId','turn','move','requestId'],complete:['action','missionId'],abandon:['action','battleId']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'YINWEI_ACTION','请选择有效的使命操作');fields(body,allowed[body.action]);
   return transaction(()=>{
    const profile=requireProfile(account),data=read(account);requireScene(profile);expire(data);const m=current(data);let message='',replayed=false,kuntaUpdated=null;
-   if(body.action==='appearance'){
-    const avatar=avatarValue(body.avatar),changed=JSON.stringify(avatar)!==JSON.stringify(data.avatar);data.avatar=avatar;
-    if(changed&&m?.appearance)data.progress.appearance=true;message=changed?'新形象已保存':'形象没有变化';
+   if(body.action==='appearance'||body.action==='wardrobe'){
+    const avatar=avatarValue(body.avatar);
+    let previous=data.avatar;
+    if(body.action==='wardrobe'){
+     if(!setSave||profile.visitOwner||profile.visitTeamId)fail(409,'YINWEI_SCENE','请返回公共道场或密道');
+     if(data.battle?.status==='active'||isKuntaBusy(account))fail(409,'YINWEI_BATTLE_ACTIVE','请在战斗结束后再保存形象');
+     const {row,look}=wardrobe(account,data);
+     if(body.stamp!==look.stamp)fail(409,'YINWEI_LOOK_STALE','形象或使命有更新，请重新打开确认');
+     previous=look.avatar;
+     const saved=row?JSON.parse(row.data):{};
+     if(!saved||typeof saved!=='object'||Array.isArray(saved))fail(409,'YINWEI_SAVE_INVALID','原演练存档异常，暂未覆盖');
+     setSave(account,'yinwei',{...saved,avatar,isFirstTime:false});
+    }
+    const changed=Object.keys(avatar).some(key=>avatar[key]!==previous[key]);
+    data.avatar=avatar;data.lookSaved=true;
+    if(changed&&m?.appearance)data.progress.appearance=true;
+    message=changed?'新形象已保存':'形象没有变化';
    }else if(body.action==='guard'){
     if(!m||body.missionId!==m.id||!m.guardScene)fail(409,'YINWEI_MISSION','当前使命不需要这项操作');
     if(profile.scene!==m.guardScene||(m.towerTarget&&(profile.visitOwner||profile.visitTeamId)))fail(409,'YINWEI_GUARD_SCENE','请先到'+(m.towerTarget?'公共':'')+(m.guardScene==='midao'?'中央车站密道':'隐卫道场')+'找守卫');

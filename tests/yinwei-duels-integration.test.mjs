@@ -68,7 +68,7 @@ async function fixture(t,now=Date.now){
 const economic=profile=>({coins:profile.coins,bankCoins:profile.bankCoins,inventory:profile.inventory});
 
 test('authenticated ordinary yinwei save displays each real owner avatar throughout natural PvP without save stats',async t=>{
- const x=await fixture(t),{a,b}=await x.pair(),own={...defaultMissionAvatar(),hair:6,eye:5,deco:7,boxColor:'#A1B2C3'},peer={...defaultMissionAvatar(),hair:4,eye:3,skinColor:'#C0FFEE'},mission={...defaultMissionAvatar(),eye:1,boxColor:'#123456'};
+ const x=await fixture(t),{a,b}=await x.pair(),own={...defaultMissionAvatar(),hair:27,eye:10,mouth:9,blush:2,deco:7,boxColor:'#A1B2C3'},peer={...defaultMissionAvatar(),hair:4,eye:3,skinColor:'#C0FFEE'},mission={...defaultMissionAvatar(),eye:1,boxColor:'#123456'};
  const beforeA=economic(x.game.store.getProfile(a.account)),beforeB=economic(x.game.store.getProfile(b.account));
  assert.equal((await x.api('/api/yinwei/missions/action',{method:'POST',cookie:a.cookie,body:{action:'appearance',avatar:mission}})).status,200);
  const savedA={avatar:own,hp:99999,hpMax:99999,strength:99999,agility:99999,level:99,wins:999,damage:999,score:999,reward:999,combatStats:{attack:999},loadout:{weapon:{atk:999}},remoteAvatar:peer},savedB={avatar:peer,hp:1,damage:0};
@@ -88,7 +88,7 @@ test('authenticated ordinary yinwei save displays each real owner avatar through
 });
 
 test('actual saved appearance ignores invalid visual fields and unknown stats with mission/default fallback',async t=>{
- const x=await fixture(t),{a,b}=await x.pair(),fallback={...defaultMissionAvatar(),eye:2,boxColor:'#123456'},malicious={hair:8,brow:-1,eye:'5',mouth:3.5,blush:null,deco:99,hairColor:['#abcdef'],skinColor:{value:'#abcdef'},boxColor:'url(javascript:bad)',blushColor:'#AABBCC',hp:999,winner:b.account,remoteAvatar:{eye:5},unexpected:'x'};
+ const x=await fixture(t),{a,b}=await x.pair(),fallback={...defaultMissionAvatar(),eye:2,boxColor:'#123456'},malicious={hair:29,brow:-1,eye:'5',mouth:3.5,blush:null,deco:99,hairColor:['#abcdef'],skinColor:{value:'#abcdef'},boxColor:'url(javascript:bad)',blushColor:'#AABBCC',hp:999,winner:b.account,remoteAvatar:{eye:5},unexpected:'x'};
  assert.equal((await x.api('/api/yinwei/missions/action',{method:'POST',cookie:a.cookie,body:{action:'appearance',avatar:fallback}})).status,200);
  assert.equal((await x.api('/api/saves/yinwei',{method:'PUT',cookie:a.cookie,body:{data:{avatar:malicious,damage:999,reward:999}}})).status,200);
  let avatar=(await x.read(b)).data.yinweiDuels.opponents[0].avatar;assert.deepEqual(avatar,{...fallback,blushColor:'#aabbcc'});assert.deepEqual(Object.keys(avatar).sort(),Object.keys(defaultMissionAvatar()).sort());

@@ -2,8 +2,8 @@ import {defaultMissionAvatar} from './yinwei-mission-catalog.mjs';
 
 // Match the existing duel cosmetic whitelist. This is a saved appearance,
 // never evidence of equipment ownership, combat statistics or growth.
-const ranges=Object.freeze({hair:8,brow:5,eye:6,mouth:5,blush:5,deco:8});
-const colors=Object.freeze(['hairColor','skinColor','boxColor','blushColor']);
+export const APPEARANCE_RANGES=Object.freeze({hair:29,brow:6,eye:11,mouth:14,blush:9,deco:8});
+export const APPEARANCE_COLORS=Object.freeze(['hairColor','skinColor','boxColor','blushColor']);
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
 function savedAvatar(row){
   if(typeof row?.data!=='string')return null;
@@ -12,10 +12,10 @@ function savedAvatar(row){
 function copyValid(source,target){
   if(!object(source))return 0;
   let copied=0;
-  for(const [key,max] of Object.entries(ranges)){
+  for(const [key,max] of Object.entries(APPEARANCE_RANGES)){
     if(Object.hasOwn(source,key)&&Number.isInteger(source[key])&&source[key]>=0&&source[key]<max){target[key]=source[key];copied++;}
   }
-  for(const key of colors){
+  for(const key of APPEARANCE_COLORS){
     const value=source[key];
     if(Object.hasOwn(source,key)&&typeof value==='string'&&value.length===7&&/^#[0-9a-f]{6}$/i.test(value)){target[key]=value.toLowerCase();copied++;}
   }

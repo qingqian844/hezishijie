@@ -7,7 +7,7 @@ const denied=(fn,code)=>assert.throws(fn,{code});
 
 test('ordinary authenticated yinwei slot wins over mission fallback without importing combat stats',async t=>{
  const x=await duelFixture(t),a=x.user('自定义甲'),b=x.user('自定义乙');x.friends(a.account,b.account);
- const mission={...defaultMissionAvatar(),eye:2,boxColor:'#123456'},own={...defaultMissionAvatar(),hair:6,eye:5,deco:7,boxColor:'#A1B2C3'},peer={...defaultMissionAvatar(),hair:3,eye:4,boxColor:'#445566'};
+ const mission={...defaultMissionAvatar(),eye:2,boxColor:'#123456'},own={...defaultMissionAvatar(),hair:28,eye:10,brow:5,blush:8,mouth:13,deco:7,boxColor:'#A1B2C3'},peer={...defaultMissionAvatar(),hair:3,eye:4,boxColor:'#445566'};
  x.world.yinweiMissionAction(a.account,{action:'appearance',avatar:mission});
  x.world.setSave(a.account,'yinwei',{avatar:own,hp:99999,hpMax:99999,strength:99999,agility:99999,level:99,wins:999,damage:999,score:999,reward:999,combatStats:{attack:999},loadout:{weapon:{atk:999}}});x.world.setSave(b.account,'yinwei',{avatar:peer});
  // A later non-appearance mission write must not supersede the normal avatar.
@@ -21,7 +21,7 @@ const economicSnapshot=(x,account)=>{const p=x.world.getProfile(account);return 
 
 test('stored visual validation ignores malformed fields and safely falls back per field',async t=>{
  const x=await duelFixture(t),a=x.user('安全形象甲'),b=x.user('安全形象乙');x.friends(a.account,b.account);const fallback={...defaultMissionAvatar(),eye:2,boxColor:'#123456',blushColor:'#112233'};x.world.yinweiMissionAction(a.account,{action:'appearance',avatar:fallback});
- const malicious={hair:-1,brow:5,eye:'5',mouth:3.5,blush:null,deco:99,hairColor:['#abcdef'],skinColor:{color:'#abcdef'},boxColor:'url(javascript:bad)',blushColor:'#AABBCC',damage:999,remoteAvatar:{eye:5},winner:b.account,hp:999,unknown:'x'};
+ const malicious={hair:-1,brow:6,eye:'5',mouth:3.5,blush:null,deco:99,hairColor:['#abcdef'],skinColor:{color:'#abcdef'},boxColor:'url(javascript:bad)',blushColor:'#AABBCC',damage:999,remoteAvatar:{eye:5},winner:b.account,hp:999,unknown:'x'};
  x.world.setSave(a.account,'yinwei',{avatar:malicious});let listed=x.duels.getYinweiDuels(b.account).yinweiDuels.opponents[0].avatar;assert.deepEqual(listed,{...fallback,blushColor:'#aabbcc'});assert.deepEqual(Object.keys(listed).sort(),Object.keys(defaultMissionAvatar()).sort());
  for(const color of ['#abcdef\n','#abcdef\r','#abcd','#ff000000','red']){x.world.setSave(a.account,'yinwei',{avatar:{boxColor:color}});assert.equal(x.duels.getYinweiDuels(b.account).yinweiDuels.opponents[0].avatar.boxColor,fallback.boxColor);}
  for(const value of [null,[],42,'avatar',{}, {avatar:[]},{avatar:null}]){x.world.setSave(a.account,'yinwei',value);assert.deepEqual(x.duels.getYinweiDuels(b.account).yinweiDuels.opponents[0].avatar,fallback);}

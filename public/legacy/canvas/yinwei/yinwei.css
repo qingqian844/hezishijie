@@ -26,12 +26,36 @@
 
 /* Video-led six lesson board. Art is reconstructed; sample state is isolated. */
 .lesson-scene-bg{position:absolute;inset:0;background:url('/map/restored/meditation-room-clean-v1.png') center/1024px 645px no-repeat}
-.lesson-menu-guard{position:absolute;left:154px;top:50px;width:180px;height:auto;pointer-events:none}
-.lesson-menu-art{position:absolute;left:25px;top:41px;width:974px;height:622px;pointer-events:none}
-.lesson-native-close{position:absolute;right:94px;top:118px;width:39px;height:39px;border:0;background:url('../../UI/public/close.svg') center/contain no-repeat;cursor:pointer}
-.lesson-native-close:hover{background-image:url('../../UI/public/close_hover.svg')}.lesson-native-close:active{background-image:url('../../UI/public/close_active.svg')}
+.lesson-menu-guard{position:absolute;left:188px;top:22px;width:150px;height:auto;pointer-events:none}
+.lesson-menu-art{position:absolute;left:32px;top:19px;width:940px;height:602px;pointer-events:none}
+.lesson-native-close{position:absolute;right:117px;top:97px;width:39px;height:39px;border:2px solid #fbdb75;border-radius:50%;box-shadow:0 2px 3px #432017;background:radial-gradient(at 40% 25%,#f44931,#a51215 65%);cursor:pointer}
+.lesson-native-close::before{content:'×';color:#fff5bb;text-shadow:0 1px #683311;font:bold 35px/31px Arial,sans-serif}
+.lesson-native-close:hover,.lesson-native-close:focus-visible{filter:brightness(1.25)}.lesson-native-close:active{transform:scale(.9)}
 .lesson-menu-card{position:absolute;width:155px;height:177px;padding:0;border:0;background:transparent;cursor:pointer;color:#ff962a;outline-offset:4px}.lesson-menu-card:hover{background:#fff39422}.lesson-menu-card:focus-visible{outline:3px solid #ffec8b}.lesson-menu-label{position:absolute;left:-8px;right:-8px;top:0;text-align:center;font-family:'round','Microsoft YaHei',sans-serif;font-size:29px;line-height:39px;font-weight:900;text-shadow:2px 2px #81300b,-1px -1px #873b10,1px -1px #873b10,-1px 1px #873b10}
-.lesson-menu-card-0{left:224px;top:179px}.lesson-menu-card-1{left:436px;top:179px}.lesson-menu-card-2{left:645px;top:179px}.lesson-menu-card-3{left:224px;top:354px}.lesson-menu-card-4{left:436px;top:354px}.lesson-menu-card-5{left:645px;top:354px}
+.lesson-menu-card-0,.lesson-menu-card-1,.lesson-menu-card-2{top:152px}
+.lesson-menu-card-3,.lesson-menu-card-4,.lesson-menu-card-5{top:320px}
+.lesson-menu-card-0,.lesson-menu-card-3{left:217px}
+.lesson-menu-card-1,.lesson-menu-card-4{left:421px}
+.lesson-menu-card-2,.lesson-menu-card-5{left:625px}
+.lesson-point{
+  position:absolute;left:477px;top:249px;z-index:6;width:414px;height:72px;
+  border:4px solid #f0ffff;border-radius:25px;
+  box-shadow:0 3px 3px #041841,0 0 0 3px #63adff;
+  background:linear-gradient(#7cb9ec,#c1e3ff);color:#243e8f;cursor:pointer;
+  font:900 26px/54px 'round',SimHei,sans-serif;letter-spacing:6px;text-shadow:0 2px 0 #d9f9ff;
+}
+.lesson-point::before{
+  content:'';display:block;position:absolute;left:-110px;top:48px;width:91px;height:87px;
+  background:linear-gradient(125deg,#ffce5a,#ff3011 52%,#bb1f0c);
+  clip-path:polygon(0 0,74% 23%,53% 38%,93% 80%,69% 100%,33% 55%,15% 75%);
+  animation:lesson-nudge .75s ease-in-out infinite alternate;
+}
+.lesson-point:hover,.lesson-point:focus-visible{filter:brightness(1.16)}
+.lesson-welcome .lesson-menu-card-0{box-shadow:0 0 0 1800px #100b0966,0 0 28px #ffe8a3;z-index:4}
+.lesson-welcome .lesson-menu-card:not(.lesson-menu-card-0):focus-visible{z-index:5;background:#50381a}
+.lesson-welcome .lesson-native-close,.lesson-welcome .lesson-menu-back{z-index:6}
+@keyframes lesson-nudge{to{transform:translate(-9px,-9px)}}
+@media(prefers-reduced-motion:reduce){.lesson-point::before{animation:none}}
 .lesson-menu-back{position:absolute;left:432px;bottom:12px;width:160px;height:30px;border:2px solid #897960;border-radius:8px;background:#e4d9b7;color:#5c4927;cursor:pointer;font:inherit;font-size:14px}
 .lesson-prep-art{position:absolute;left:0;top:-37px;width:1024px;height:470px;pointer-events:none}
 .lesson-avatar{position:absolute;top:32px;width:167px;height:165px;background-image:url('assets/tutorial-avatars-v1.png');background-repeat:no-repeat;background-size:200% 100%;pointer-events:none}.lesson-avatar-me{left:32px;background-position:left center}.lesson-avatar-enemy{left:575px;background-position:right center}
@@ -39,9 +63,9 @@
 .lesson-fight{position:absolute;left:464px;top:120px;width:97px;height:90px;border:5px solid #ad8231;border-radius:48%;background:#e5be4d;box-shadow:inset 0 0 0 3px #fff0a4,0 3px 1px #81562d;color:#794111;font:900 28px 'round','Microsoft YaHei',sans-serif;text-shadow:1px 2px #fff293;cursor:pointer}.lesson-fight:hover{filter:brightness(1.12)}
 .lesson-slots{position:absolute;top:226px;display:grid;grid-template-columns:repeat(6,63px);grid-template-rows:repeat(2,71px);gap:9px 10px;width:428px;height:151px}.lesson-me-slots{left:32px}.lesson-enemy-slots{left:562px}.lesson-slot{display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:8px;background:transparent;cursor:pointer}.lesson-slot:hover{background:#d9f9ff44}.lesson-slot:focus-visible{outline:3px solid #fff097}.lesson-slot.is-locked{cursor:not-allowed}.lesson-slot.is-locked .lesson-item-icon{width:43px;height:43px}
 .lesson-item-icon{display:block;width:54px;height:54px;flex-shrink:0;background-image:url('assets/tutorial-icons-v1.png');background-repeat:no-repeat;background-size:300% 200%;pointer-events:none}.lesson-icon-lock{background-position:0 0}.lesson-icon-sword{background-position:50% 0}.lesson-icon-mask{background-position:100% 0}.lesson-icon-armor{background-position:0 100%}.lesson-icon-potion{background-position:50% 100%}.lesson-icon-material{background-position:100% 100%}
-.lesson-teacher{position:absolute;left:132px;top:285px;width:258px;height:auto;pointer-events:none;z-index:2}.lesson-explanation{position:absolute;left:418px;top:393px;width:589px;padding:5px 12px;border:2px solid #b88e4a;border-radius:8px;background:#fff8dcef;color:#614725;z-index:3;font-size:12px;font-weight:normal;line-height:1.3}.lesson-explanation h2{font-size:16px;line-height:20px;margin-bottom:2px}.lesson-explanation #lesson-copy{height:32px;overflow:auto}.lesson-explanation #lesson-feedback{color:#9e4b22;margin-top:3px;height:31px;overflow:auto;font-weight:bold}.lesson-explanation #lesson-options{position:absolute;left:-402px;top:74px;width:390px;display:flex;gap:7px}.lesson-explanation button{margin-top:4px;padding:3px 9px;border:1px solid #9b844d;border-radius:5px;background:#fcf6dc;color:#664f21;cursor:pointer}.lesson-explanation button[aria-pressed=true]{background:#ffdd72}
+.lesson-teacher{position:absolute;left:106px;top:346px;width:207px;height:auto;pointer-events:none;z-index:2}.lesson-explanation{position:absolute;left:418px;top:393px;width:589px;padding:5px 12px;border:2px solid #b88e4a;border-radius:8px;background:#fff8dcef;color:#614725;z-index:3;font-size:12px;font-weight:normal;line-height:1.3}.lesson-explanation h2{font-size:16px;line-height:20px;margin-bottom:2px}.lesson-explanation #lesson-copy{height:32px;overflow:auto}.lesson-explanation #lesson-feedback{color:#9e4b22;margin-top:3px;height:31px;overflow:auto;font-weight:bold}.lesson-explanation #lesson-options{position:absolute;left:-402px;top:74px;width:390px;display:flex;gap:7px}.lesson-explanation button{margin-top:4px;padding:3px 9px;border:1px solid #9b844d;border-radius:5px;background:#fcf6dc;color:#664f21;cursor:pointer}.lesson-explanation button[aria-pressed=true]{background:#ffdd72}
 .lesson-inventory{position:absolute;left:15px;top:506px;width:777px;height:105px;border:2px solid #d7b470;border-radius:7px;background:#afd7dc}.lesson-cats{position:absolute;left:9px;top:5px;display:flex;gap:6px}.lesson-cat{height:27px;padding:2px 14px;border:2px solid #26739b;border-radius:8px 8px 0 0;background:#60b4d8;color:white;font:inherit;font-size:16px;cursor:pointer}.lesson-cat.active{background:#348cbf;color:#fff3a0}.lesson-quick{position:absolute;left:9px;top:36px;display:flex;gap:10px}.lesson-quick-card{position:relative;display:flex;align-items:center;justify-content:center;width:128px;height:62px;border:2px solid #4389a7;border-radius:7px;background:#d4edf1;color:#344e60;cursor:pointer}.lesson-quick-card[aria-pressed=true]{outline:3px solid #ffdc5b}.lesson-quick-card>span:not(.lesson-item-icon){width:69px;font-size:12px;line-height:1.4;text-align:center}
-.lesson-navigation{position:absolute;right:14px;bottom:26px;width:208px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.lesson-navigation button{height:34px;border:2px solid #947042;border-radius:7px;background:#f1d37b;color:#734c20;font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer}.lesson-navigation #lesson-skip{background:#96392d;color:#ffe878;font-size:21px;letter-spacing:5px}.lesson-mode-note{position:absolute;left:20px;bottom:2px;font-size:11px;font-weight:normal;color:white;text-shadow:0 1px #315166;pointer-events:none}.prep-lessons-link{position:absolute;right:18px;top:166px;padding:5px 12px;border:2px solid #a8874b;border-radius:8px;background:#f9ecc0;color:#6b4b23;font:inherit;font-size:13px;cursor:pointer;z-index:2}
+.lesson-navigation{position:absolute;right:14px;bottom:26px;width:208px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.lesson-navigation button{height:34px;border:2px solid #947042;border-radius:7px;background:#f1d37b;color:#734c20;font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer}.lesson-navigation #lesson-skip{background:#96392d;color:#ffe878;font-size:21px;letter-spacing:5px}.lesson-mode-note{position:absolute;left:20px;bottom:2px;font-size:12px;font-weight:normal;color:white;background:#263837e8;border-radius:4px;padding:1px 8px;pointer-events:none}.prep-lessons-link{position:absolute;right:18px;top:166px;padding:5px 12px;border:2px solid #a8874b;border-radius:8px;background:#f9ecc0;color:#6b4b23;font:inherit;font-size:13px;cursor:pointer;z-index:2}
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -374,15 +398,53 @@ html, body {
 /* ==================================================================
    3. 纸娃娃创建
    ================================================================== */
-.pm-wood-bg {
-  position: absolute; inset: 0;
-  background:
-    repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 20px),
-    repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 15px),
-    linear-gradient(135deg, #6d7969 0%, #586551 50%, #424e40 100%);
-  background-blend-mode: multiply;
+/* The workbench sits over the dojo rather than replacing the whole scene. */
+#screen-papermaker{
+  background:#683b26 url('/map/restored/meditation-room-clean-v1.png') center/1024px 645px no-repeat;
 }
-
+.over-dojo,.over-dojo body,.over-dojo #screen-papermaker,.over-dojo .lesson-scene-bg{background:transparent}
+.pm-canvas-frame:has(.pm-new){background:linear-gradient(#fff,#f3efef 28%,#a79999 84%,#817677)}
+.pm-canvas-frame canvas.pm-new{background:none;transform:translateY(-22px) scale(.95)}
+.pm-workshop{position:absolute;left:142px;top:62px;width:740px;height:486px}
+.pm-wood-bg{
+  position:absolute;inset:0;
+  background:
+    repeating-linear-gradient(176deg,#ffda770d 0 2px,#110d0406 2px 4px,transparent 4px 9px),
+    repeating-linear-gradient(1deg,#130a0166 0 2px,#ffc25d12 3px 5px,transparent 6px 69px),
+    repeating-linear-gradient(90deg,#48250633 0 34px,transparent 34px 307px,#29181455 307px 318px,transparent 318px 418px),
+    radial-gradient(ellipse at 47% 47%,#90825a,#615b3e 53%,#414032);
+  box-shadow:0 10px 7px #210e0880,inset 0 2px #a08154,inset 0 0 24px 8px #2d1b0cb8;
+}
+.pm-guard{
+  position:absolute;left:322px;top:174px;width:448px;height:265px;border-radius:18px;
+  color:#fff2e1;text-align:left;letter-spacing:1px;line-height:1.28;font-size:25px;font-weight:bold;
+  padding:20px 21px 22px 60px;border:23px ridge #8a8286;background:linear-gradient(#2a0709,#180305);
+  box-shadow:0 0 0 940px #17060277,inset 0 0 8px #130400;
+}
+.pm-guard:not(:disabled){cursor:pointer}
+.pm-guard img{position:absolute;width:342px;left:-278px;bottom:-47px;pointer-events:none}
+#pm-guard-text{white-space:pre-line;display:block;text-shadow:0 3px #341419}
+#pm-guard-next{position:absolute;bottom:11px;right:13px;font-size:16px;color:#ffce74}
+#pm-guard-next::after{content:' ▼';font-size:12px}
+.pm-guard:not(:disabled):hover #pm-guard-next{color:white}
+.pm-exit{
+  position:absolute;top:72px;right:152px;width:35px;height:35px;border:1px solid #301b12;
+  border-radius:50%;font:bold 26px/30px Arial;cursor:pointer;
+  background:#463412a8;color:#ffe5a7;box-shadow:0 1px #c29b6277,inset 0 2px 2px #0006
+}
+.pm-exit:hover,.pm-exit:focus-visible{background:#73371a;color:white}
+.pm-caption{
+  position:absolute;left:28px;width:270px;bottom:20px;text-align:center;
+  color:#ffe4ad;font-size:16px;letter-spacing:1px;text-shadow:1px 2px 1px #221003;
+}
+.pm-preset{
+  position:absolute;left:329px;bottom:14px;cursor:pointer;
+  font:700 16px/32px 'Microsoft YaHei',sans-serif;padding:0 18px;color:#ffe8ac;
+  background:linear-gradient(#3c3727,#29251d);box-shadow:0 2px 2px #1e1304;
+  border:1px solid #b39150;border-radius:20px;
+}
+.pm-preset:hover,.pm-preset:focus-visible{color:white;filter:brightness(1.25)}
+.pm-mask-tip{position:absolute;left:51px;top:113px;width:222px;text-align:center;font-size:17px;color:#815318}
 /* 装饰铰链 */
 .pm-hinge {
   position: absolute;
@@ -409,28 +471,21 @@ html, body {
 }
 .pm-hinge::before { left: 20px; }
 .pm-hinge::after { right: 20px; }
-.pm-hinge-top { top: 8px; }
-.pm-hinge-bottom {
-  top: auto;
-  bottom: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 30px;
+.pm-hinge-top {top:3px;width:486px;border-radius:19px 30px 19px 32px;background:linear-gradient(#3d4944,#1a221d);border-color:#20291b}
+.pm-hinge-bottom{
+  left:auto;right:-8px;transform:none;bottom:6px;height:62px;width:221px;border-radius:30px 5px 5px 25px;
+  display:flex;align-items:center;justify-content:flex-end;padding-right:22px;
+  background:linear-gradient(#2f3836,#191d1b);border-color:#232519;box-shadow:0 6px 3px #221b0dc4;
 }
+.pm-hinge-bottom:after{display:none}
 
 /* 标题横幅 */
 .pm-title-banner {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 11;
-  padding: 10px 80px;
-  background: linear-gradient(#3a2a1c, #1a0f08);
-  border: 4px solid #d9b64a;
-  border-radius: 20px 20px 12px 12px;
-  box-shadow: 0 6px 0 rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.1);
+  position:absolute;top:-8px;left:50%;transform:translateX(-50%) rotate(-1deg);
+  z-index:11;width:400px;padding:8px 0;text-align:center;
+  background:linear-gradient(#3d4540,#131a1a);border:4px solid #1b1e1a;
+  border-radius:50% 50% 24% 24% / 55% 55% 17% 17%;
+  box-shadow:0 6px 0 #231508aa,inset 0 3px 0 #ced9b922;
 }
 .pm-title-text {
   font-size: 32px;
@@ -440,19 +495,9 @@ html, body {
   font-weight: bold;
 }
 
-.pm-body {
-  position: absolute;
-  top: 108px;
-  left: 120px;
-  right: 106px;
-  bottom: 104px;
-  display: flex;
-  gap: 42px;
-}
-
-/* 左侧画布区 */
+.pm-body {position:absolute;top:73px;left:26px;right:20px;bottom:55px;display:flex;gap:28px}
 .pm-stage {
-  flex: 0 0 312px;
+  flex:0 0 275px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -464,12 +509,10 @@ html, body {
   border-radius: 8px;
   box-shadow: 0 8px 20px rgba(0,0,0,.4);
 }
-.pm-canvas-frame canvas {
-  display: block;
-  width:270px;
-  height:342px;
-  background: linear-gradient(#ffffff, #acb2b2);
-  border-radius: 4px;
+.pm-canvas-frame canvas{
+  display:block;width:243px;height:308px;
+  background:linear-gradient(#fff,#f3efef 28%,#a79999 84%,#817677);
+  border-radius:4px;
 }
 
 /* 金色角框 */
@@ -493,10 +536,10 @@ html, body {
   padding-top:16px;
 }
 .pm-grid {
-  display: grid;
-  grid-template-columns: 172px 172px;
-  grid-template-rows:repeat(3,104px);
-  gap:24px 22px;
+  display:grid;
+  grid-template-columns:172px 172px;
+  grid-template-rows:repeat(3,92px);
+  gap:15px 22px;
 }
 .pm-row[data-key=hair] { grid-column:1; grid-row:1; }
 .pm-row[data-key=brow] { grid-column:1; grid-row:2; }
@@ -505,7 +548,7 @@ html, body {
 .pm-row[data-key=blush] { grid-column:2; grid-row:3; }
 .pm-row {
   position: relative;
-  height: 104px;
+  height:92px;
   background: linear-gradient(#b8956a, #9c7a52 50%, #8a6a42);
   border: 3px solid #6b5030;
   border-radius: 2px;
@@ -516,8 +559,8 @@ html, body {
   gap: 5px;
 }
 .pm-arrow {
-  width: 25px;
-  height: 32px;
+  width:29px;
+  height:66px;
   border: none;
   background: transparent;
   color: #5de8e8;
@@ -526,7 +569,7 @@ html, body {
   text-shadow: 0 0 8px rgba(93,232,232,.6);
   transition: transform .1s;
 }
-.pm-arrow:hover { color: #7ff5f5; transform: scale(1.1); }
+.pm-arrow:hover,.pm-arrow:focus-visible {color:#ed1a17;transform:scale(1.16);text-shadow:1px 0 1px #7a1907}
 .pm-swatch {
   flex:0 0 96px;
   height: 82px;
@@ -579,7 +622,7 @@ html, body {
   top:17px;
   display: grid;
   grid-template-rows:repeat(2,44px);
-  gap:12px;
+  gap:5px;
   width:172px;
 }
 .pm-color { display:flex; align-items:center; gap:6px; }
@@ -634,8 +677,8 @@ html, body {
 /* 下一步按钮 */
 .pm-next-btn {
   position: relative;
-  padding: 12px 40px;
-  background: linear-gradient(#3a2a1c, #1a0f08);
+  width:132px;padding:7px 0;
+  background:linear-gradient(#23251f,#0d110f);
   border: 3px solid #d9b64a;
   border-radius: 12px;
   cursor: pointer;

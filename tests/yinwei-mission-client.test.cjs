@@ -149,3 +149,14 @@ test('a new account never sees the previous prize panel',async()=>{
  x.account('7100002');assert.equal(x.api.visible,false);x.server=initial('7100002');
  await x.api.open();assert.equal(x.button('知道了'),undefined);
 });
+
+test('mission four submits a single wardrobe change against the version actually edited',async()=>{
+ const x=fixture();x.setMission(4);
+ x.server.wardrobe={fresh:false,stamp:'c'.repeat(64),avatar:{hair:27}};
+ await x.api.open();x.click('编辑我的形象');
+ x.server.revision++;x.server.wardrobe={fresh:false,stamp:'d'.repeat(64),avatar:{hair:28}};
+ x.server.ready=true;
+ assert.equal(await x.api.saveAppearance({hair:28}),true);
+ assert.deepEqual(x.activeBody(),{action:'wardrobe',stamp:'c'.repeat(64),avatar:{hair:28}});
+ assert.equal(x.api.state.wardrobe.avatar.hair,28);assert.equal(x.api.visible,true);
+});

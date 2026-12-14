@@ -292,7 +292,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const community=createCommunityStore({db,one,run,transaction,now,requireProfile,resolveVisit:social.resolveVisit,getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
   const onlineGifts=createOnlineGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds});
   const {observeSceneEntry,...sceneGifts}=createSceneGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift});
-  const yinweiMissions=createYinweiMissionStore({db,one,run,transaction,now,requireProfile,
+  const yinweiMissions=createYinweiMissionStore({db,one,run,transaction,now,requireProfile,setSave,
     isKuntaBusy:account=>{if(kunta?.isKuntaBusy(account)||worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account))return true;const locked=one('SELECT d.data,d.status FROM yinwei_duel_locks l JOIN yinwei_duels d ON d.id=l.duel_id WHERE l.account=?',account);if(!locked)return false;const data=JSON.parse(locked.data);return data.rulesVersion===2&&['pending','active'].includes(locked.status)&&data.expiresAt>now();},
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
     onChapterCompleted:(account,receiptId)=>kunta.recordKuntaChapterCompletion(account,receiptId)});

@@ -5,7 +5,7 @@
 <script src="/legacy/local-audio.js"></script>
 <meta name="viewport" content="width=1024, user-scalable=no">
 <title>隐卫系统 · 盒子世界</title>
-<link rel="stylesheet" href="yinwei.css">
+<link rel="stylesheet" href="yinwei.css?v=video-61">
 <link rel="stylesheet" href="yinwei-missions.css?v=video-44">
 <link rel="stylesheet" href="yinwei-duels.css?episode2preparationr31"><link rel="stylesheet" href="/legacy/local-kunta-card.css">
 </head>
@@ -91,6 +91,7 @@
 
   <!-- ===================== 3. 纸娃娃创建 ===================== -->
   <section class="screen" id="screen-papermaker">
+    <div class="pm-workshop" id="pm-workshop">
     <div class="pm-wood-bg"></div>
 
     <!-- 顶部装饰铰链 -->
@@ -135,6 +136,16 @@
         <span class="pm-next-text">下一步</span>
       </button>
     </div>
+    <div class="pm-caption" id="pm-caption" aria-live="polite"></div>
+    <button type="button" id="pm-preset" class="pm-preset">试试粉色猫耳</button>
+    <span class="pm-mask-tip hidden" id="pm-mask-tip">面具会遮住五官</span>
+    </div>
+    <button class="pm-guard hidden" type="button" id="pm-guard">
+      <img src="/legacy/map/npc/ironGuard.png" alt="">
+      <span id="pm-guard-text"></span>
+      <span id="pm-guard-next"></span>
+    </button>
+    <button id="pm-exit" type="button" class="pm-exit hidden" aria-label="退出形象选择">×</button>
   </section>
 
   <!-- ===================== 4. 隐卫名片页 ===================== -->
@@ -315,6 +326,7 @@
     <img class="lesson-menu-guard" src="/legacy/map/npc/ironGuard.png" alt="铁甲守卫">
     <img class="lesson-menu-art" src="assets/lesson-board-v1.png" alt="">
     <div id="lesson-menu-cards"></div>
+    <button id="lesson-point" type="button" class="lesson-point hidden">点击这里开始挑战教学</button>
     <button id="lessons-close" class="lesson-native-close" aria-label="关闭隐卫攻略"></button>
     <button id="lessons-back" class="lesson-menu-back">返回我的道场</button>
   </section>
@@ -466,8 +478,9 @@
   <div id="toast" class="hidden"></div>
 </div>
 
-<script src="yinwei-missions.js?v=video-45"></script>
+<script src="yinwei-missions.js?v=video-61"></script>
 <script src="/legacy/local-kunta-card.js?v=video-45"></script><script src="yinwei-duels.js?v=video-48"></script>
-<script src="yinwei.js"></script>
+<script src="/legacy/local-kunta-appearance.js?v=video-61"></script>
+<script src="yinwei.js?v=video-61"></script>
 </body>
 </html>

@@ -42,12 +42,13 @@ function fixture(options={}){
   const BoxAPI={getProfile:()=>profile,requireSession:async()=>{sessions.push(profile.account);if(options.sessionError)throw options.sessionError;return profile;}},BoxSave={load:async slot=>{loads.push(slot);if(options.loadError)throw options.loadError;return copy(saves.get(profile.account+':'+slot)??null);},write:async(slot,data)=>{writes.push({account:profile.account,slot,data:copy(data)});if(options.saveError)throw options.saveError;saves.set(profile.account+':'+slot,copy(data));},flush:async()=>{},status:message=>statuses.push(message)};
   const window={BoxAPI,BoxYinweiDuels:options.duels,BoxYinweiMissions:options.missions,location:{origin:'http://localhost',search:options.search||'',replace:url=>replacements.push(url)}};window.parent=options.parent||window;
   const context=vm.createContext({console,document,BoxAPI,BoxSave,window,Image:class{set src(value){this.url=value;this.onload?.();}},Math,Date,Set,URL,URLSearchParams,setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},localStorage:{getItem(){throw Error('editor must not read shared wallet storage');},setItem(){throw Error('editor must not write shared wallet storage');}}});
+  vm.runInContext(fs.readFileSync(path.join(directory,'../../local-kunta-appearance.js'),'utf8'),context);
   const instrumented=source.replace(/if \(document\.readyState === 'loading'\)[\s\S]*?else boot\(\);/,"globalThis.editor={Store,Render,Views,PARTS,COLORS,COLOR_PALETTE,bind,boot,challengeFriend};");assert.notEqual(instrumented,source);vm.runInContext(instrumented,context);
   const api=context.editor;api.Store.state=api.Store.defaults();api.Store.state.bag=api.Store.defaultBag();
   function click(target){const event={target};for(let node=target;node;node=node.parentElement){node.onclick?.(event);for(const fn of node.listeners.click||[])fn(event);}for(const fn of events.click||[])fn(event);}
   function input(target,value){target.value=value;for(const fn of target.listeners.input||[])fn({target});}
   const prepare=()=>{api.Views.renderPapermaker();api.bind();};
-  return {api,el,elements,events,writes,saves,loads,sessions,statuses,replacements,BoxSave,click,input,prepare,profile:()=>profile,account:value=>{profile={...profile,...value};}};
+  return {api,el,elements,events,writes,saves,loads,sessions,statuses,replacements,BoxAPI,BoxSave,click,input,prepare,profile:()=>profile,account:value=>{profile={...profile,...value};}};
 }
 
 test('the source categories are seven labels with five real part selectors and two compact color controls',()=>{
@@ -56,10 +57,10 @@ test('the source categories are seven labels with five real part selectors and t
   assert.equal(x.el('pm-colors').querySelectorAll('input').length,0);assert.equal(x.el('pm-color-popup').classList.contains('hidden'),true);assert.match(css,/\.pm-row\[data-key=eye\][^}]*grid-row:3/);assert.match(css,/\.pm-colors\s*\{[^}]*position:absolute[^}]*grid-template-rows:repeat\(2,44px\)/);
 });
 
-test('the eye arrows really change the full preview and part canvas and wrap six supported eye styles',()=>{
+test('the eye arrows really change the full preview and part canvas and wrap eleven supported eye styles',()=>{
   const x=fixture();x.prepare();const row=x.el('pm-grid').children.find(row=>row.getAttribute('data-key')==='eye'),canvas=row.querySelector('canvas'),original=JSON.stringify(canvas.context.operations),oldAvatar=copy(x.api.Store.state.avatar);
   x.click(row.querySelectorAll('.pm-arrow')[1]);assert.equal(x.api.Store.state.avatar.eye,1);assert.notEqual(JSON.stringify(canvas.context.operations),original);assert.ok(x.el('pm-canvas').context.operations.some(op=>op[0]==='arc'));
-  assert.equal(x.writes.at(-1).slot,'yinwei');assert.equal(x.writes.at(-1).data.avatar.eye,1);for(let i=0;i<5;i++)x.click(row.querySelectorAll('.pm-arrow')[1]);assert.equal(x.api.Store.state.avatar.eye,0);x.click(row.querySelectorAll('.pm-arrow')[0]);assert.equal(x.api.Store.state.avatar.eye,5);
+  assert.equal(x.writes.at(-1).slot,'yinwei');assert.equal(x.writes.at(-1).data.avatar.eye,1);for(let i=0;i<10;i++)x.click(row.querySelectorAll('.pm-arrow')[1]);assert.equal(x.api.Store.state.avatar.eye,0);x.click(row.querySelectorAll('.pm-arrow')[0]);assert.equal(x.api.Store.state.avatar.eye,10);
   for(const key of Object.keys(oldAvatar).filter(k=>k!=='eye'))assert.equal(x.api.Store.state.avatar[key],oldAvatar[key]);
 });
 
@@ -69,10 +70,10 @@ test('the adornment selector changes face makeup rather than renaming an inert s
   assert.equal(x.api.Store.state.trainingPoints,before.trainingPoints);assert.equal(x.api.Store.state.diamond,before.diamond);assert.deepEqual(copy(x.api.Store.state.bag),before.bag);
 });
 
-test('small previews render only their actual parts and six eye/five makeup render paths are visually distinct',()=>{
+test('small previews render only their actual parts and eleven eye/nine makeup render paths are visually distinct',()=>{
   const x=fixture(),r=x.api.Render,avatar=x.api.Store.defaultAvatar(),calls=[];
   const partKeys=['shadow','spring','hairBack','box','hairFront','brow','eye','mouth','blush','deco'],originals={};for(const key of partKeys){originals[key]=r[key];r[key]=()=>calls.push(key);}r.partTo(new Element('canvas'),avatar,'eye');assert.deepEqual(calls,['eye']);calls.length=0;r.partTo(new Element('canvas'),avatar,'hair');assert.deepEqual(calls,['hairBack','hairFront']);for(const key of partKeys)r[key]=originals[key];
-  const eyes=new Set(),makeup=new Set();for(let eye=0;eye<6;eye++){const c=new Element('canvas');r.partTo(c,{...avatar,eye},'eye');eyes.add(JSON.stringify(c.context.operations));}for(let blush=0;blush<5;blush++){const c=new Element('canvas');r.partTo(c,{...avatar,blush},'blush');makeup.add(JSON.stringify(c.context.operations));}assert.equal(eyes.size,6);assert.equal(makeup.size,5);
+  const eyes=new Set(),makeup=new Set();for(let eye=0;eye<11;eye++){const c=new Element('canvas');r.partTo(c,{...avatar,eye},'eye');eyes.add(JSON.stringify(c.context.operations));}for(let blush=0;blush<9;blush++){const c=new Element('canvas');r.partTo(c,{...avatar,blush},'blush');makeup.add(JSON.stringify(c.context.operations));}assert.equal(eyes.size,11);assert.equal(makeup.size,9);
 });
 
 test('both compact color controls open the grid and HEX input changes the selected real layer with account-scoped saves',()=>{
@@ -85,7 +86,7 @@ test('both compact color controls open the grid and HEX input changes the select
 
 test('invalid HEX, unsupported avatar fields and forged part counts cannot change wallet or unrelated saved state',()=>{
   const x=fixture();x.prepare();const before=copy(x.api.Store.state);for(const value of ['bad','#fff','#GGGGGG','"><script>'])x.api.Views.setColor('boxColor',value);x.api.Views.setColor('trainingPoints','#ffffff');x.api.Views.setColor('skinColor','#ffffff');x.api.Views.turnPart('trainingPoints',1,999);x.api.Views.turnPart('eye',0,999);
-  assert.deepEqual(copy(x.api.Store.state),before);assert.equal(x.writes.length,0);x.api.Store.state.avatar.eye=5;x.api.Views.turnPart('eye',1,999);assert.equal(x.api.Store.state.avatar.eye,0);
+  assert.deepEqual(copy(x.api.Store.state),before);assert.equal(x.writes.length,0);x.api.Store.state.avatar.eye=10;x.api.Views.turnPart('eye',1,999);assert.equal(x.api.Store.state.avatar.eye,0);
 });
 
 test('the palette closes on Escape, outside click and next-screen navigation without losing its last selected color',()=>{
@@ -143,4 +144,80 @@ test('a failed appearance save keeps the editor and first-time guide state while
   x.BoxSave.write=()=>{writes++;return new Promise((resolve,fail)=>reject=fail);};
   const saving=x.api.Views.finishPapermaker();assert.equal(x.el('pm-next').disabled,true);assert.equal(x.api.Views.current,'papermaker');await x.api.Views.finishPapermaker();assert.equal(writes,1);
   reject(Error('network unavailable'));await saving;assert.equal(x.api.Views.current,'papermaker');assert.equal(x.api.Store.state.isFirstTime,true);assert.deepEqual(copy(x.api.Store.state.avatar),avatar);assert.equal(x.el('pm-next').disabled,false);assert.equal(x.el('toast').textContent,'形象未保存，请检查网络后重试');
+});
+
+function wardrobeFixture(options={}){
+  const closed=[],parent={postMessage:m=>closed.push(copy(m))};
+  const x=fixture({parent,search:'?view=appearance',saveError:Error('must not write a private simulation')});
+  x.account({scene:'meditationRoom',server:1});const account=x.profile().account;
+  const rev=options.revision??8,stamp='c'.repeat(64),avatar={...copy(x.api.Store.defaultAvatar()),...options.avatar};
+  const fresh=options.fresh??true;
+  const packet=(look,revision)=>({profile:{...x.profile(),account},yinweiMissions:{account,wardrobe:look,revision}});
+  const calls=[];
+  x.BoxAPI.request=async(path,opt)=>{
+    calls.push({path,...copy(opt)});
+    if(path==='/api/yinwei/missions')return packet({fresh,stamp,avatar},rev);
+    assert.equal(path,'/api/yinwei/missions/action');
+    if(options.commit)return options.commit(opt);
+    return packet({fresh:false,stamp:'d'.repeat(64),avatar:copy(opt.body.avatar)},rev+1);
+  };
+  return Object.assign(x,{stamp,avatar,calls,closed});
+}
+test('public dojo opens the guard and 29 outfit previews, then records one confirmed look and opens all six lessons',async()=>{
+  const x=wardrobeFixture();await x.api.boot();
+  const v=x.api.Views,d=x.api.Store.state;
+  assert.equal(v.current,'papermaker');assert.equal(x.el('pm-workshop').classList.contains('hidden'),true);
+  assert.match(x.el('pm-guard-text').textContent,/我是铁甲守卫/);
+  x.click(x.el('pm-guard'));assert.equal(x.el('pm-workshop').classList.contains('hidden'),false);
+  assert.equal(d.avatar.hair,8);assert.equal(d.avatar.boxColor,'#ffffff');
+  const palette=x.api.COLOR_PALETTE;assert.equal(new Set(palette).size,216);
+  assert.deepEqual(copy(palette.slice(-3)),['#ff99ff','#ffccff','#ffffff']);
+  const found=new Set();
+  const canvas=x.el('pm-canvas');const forward=x.el('pm-grid').children[0].querySelectorAll('.pm-arrow')[1];
+  for(let i=0;i<29;i++){
+    canvas.context.operations.length=0;x.click(forward);
+    assert.equal(d.avatar.hair,(9+i)%29);
+    assert.ok(canvas.context.operations.every(op=>op.every(v=>typeof v!=='number'||Number.isFinite(v))));
+    found.add(JSON.stringify(canvas.context.operations));
+  }
+  assert.equal(found.size,29);
+  for(const key of ['eye','brow','mouth','blush']){
+    const start=d.avatar[key],count=x.api.PARTS.find(p=>p.key===key).count,seen=new Set();
+    for(let i=0;i<count;i++){v.turnPart(key,1);seen.add(d.avatar[key]);}
+    assert.equal(seen.size,count);assert.equal(d.avatar[key],start);
+  }
+  x.click(x.el('pm-preset'));
+  assert.equal(d.avatar.hair,27);assert.equal(d.avatar.eye,10);assert.equal(d.avatar.mouth,9);assert.equal(d.avatar.brow,4);
+  assert.equal(d.avatar.boxColor,'#ffccff');assert.equal(d.avatar.hairColor,'#ff99ff');
+  assert.equal(x.calls.length,1);
+  const before=copy(d.avatar),save=v.finishPapermaker();await v.finishPapermaker();
+  x.click(forward);v.setColor('boxColor','#000000');assert.deepEqual(copy(d.avatar),before);
+  await save;
+  assert.deepEqual(x.calls[1],{path:'/api/yinwei/missions/action',method:'POST',adoptProfile:false,body:{action:'wardrobe',stamp:x.stamp,avatar:before}});
+  assert.equal(x.calls.length,2);assert.deepEqual(x.loads,[]);assert.deepEqual(x.writes,[]);
+  assert.match(x.el('pm-guard-text').textContent,/下面开始我们的隐卫教程/);
+  x.click(x.el('pm-guard'));assert.equal(v.current,'lessons');assert.equal(x.el('lesson-menu-cards').children.length,6);
+  assert.equal(x.el('lesson-point').classList.contains('hidden'),false);
+  x.click(x.el('lesson-point'));assert.equal(v.current,'lesson');assert.equal(x.el('lesson-title').textContent,'战斗基础');
+  x.click(x.el('lesson-skip'));assert.equal(v.current,'lessons');assert.equal(x.el('lesson-point').classList.contains('hidden'),true);
+  assert.deepEqual(x.writes,[]);assert.equal(x.calls.length,2);
+  x.click(x.el('lessons-back'));await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(x.closed,[{type:'box-world-close-game'}]);
+});
+test('a returning user sees their real look; preview, cancel, failure and stale response do not autosave or enter a lesson',async()=>{
+  const x=wardrobeFixture({fresh:false,avatar:{hair:28,eye:7,deco:5}});
+  await x.api.boot();assert.deepEqual(copy(x.api.Store.state.avatar),x.avatar);
+  assert.equal(x.el('pm-workshop').classList.contains('hidden'),false);
+  x.api.Views.setColor('hairColor','#abcdef');x.click(x.el('pm-preset'));
+  assert.equal(x.api.Store.state.avatar.deco,5);x.click(x.el('pm-exit'));await new Promise(r=>setImmediate(r));
+  assert.equal(x.calls.length,1);assert.deepEqual(x.writes,[]);assert.equal(x.closed.length,1);
+  let reject,send;
+  const y=wardrobeFixture({commit:()=>new Promise((yes,no)=>{send=yes;reject=no;})});
+  await y.api.boot();y.click(y.el('pm-guard'));y.click(y.el('pm-preset'));
+  const v=y.api.Views,attempt=v.finishPapermaker();reject(Error('offline'));await attempt;
+  assert.equal(y.el('pm-next').disabled,false);assert.equal(y.api.Store.state.avatar.hair,27);
+  const second=v.finishPapermaker();y.account({account:'7110002'});
+  send({yinweiMissions:{account:'7110001',revision:9,wardrobe:{fresh:false,avatar:y.api.Store.state.avatar}}});await second;
+  assert.ok(v.draft);assert.equal(v.current,'papermaker');assert.deepEqual(y.writes,[]);
+  await v.finishPapermaker();assert.equal(y.calls.length,3);
 });

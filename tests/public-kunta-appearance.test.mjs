@@ -64,7 +64,7 @@ test('invalid ordinary fields fall back per field to this target mission appeara
   const unrelated={avatar:{...defaultMissionAvatar(),boxColor:'#fedcba'}};
   assert.throws(()=>x.store.setSave(owner,'moodnote',unrelated),{code:'MOOD_BREAD_SHARED'});
   x.inspect(db=>db.prepare("INSERT INTO saves VALUES(?,'moodnote',?,?)").run(owner,JSON.stringify(unrelated),2000000000000));
-  x.store.setSave(owner,'yinwei',{avatar:{hair:8,brow:'4',eye:5,mouth:1.5,blush:null,deco:-1,hairColor:'#abcdef\n',skinColor:'red',boxColor:'#AABBCC',blushColor:['#112233'],remoteAvatar:{eye:4}}});
+  x.store.setSave(owner,'yinwei',{avatar:{hair:29,brow:'4',eye:5,mouth:1.5,blush:null,deco:-1,hairColor:'#abcdef\n',skinColor:'red',boxColor:'#AABBCC',blushColor:['#112233'],remoteAvatar:{eye:4}}});
   const before=x.snapshot(),card=x.store.getPublicPlayer(viewer,owner).user;
   assert.deepEqual(card.kuntaAppearance,{...mission,eye:5,boxColor:'#aabbcc'});assert.equal(x.snapshot(),before);
   x.store.setSave(owner,'yinwei',{avatar:null});assert.deepEqual(x.store.getPublicPlayer(viewer,owner).user.kuntaAppearance,mission);
@@ -72,7 +72,7 @@ test('invalid ordinary fields fall back per field to this target mission appeara
 
 test('missing, malformed and all-invalid visual records stay null rather than manufacturing a default avatar',()=>{
   for(const value of [null,undefined,{data:'bad-json'},{data:'null'},{data:'[]'},{data:'17'},row(null),row([]),row({}),row({level:7,hp:46}),
-    row({hair:8,brow:5,eye:6,mouth:5,blush:5,deco:8,hairColor:'red',skinColor:'url(bad)',boxColor:'#abcdef\r',blushColor:'#ff000000'})]){
+    row({hair:29,brow:6,eye:11,mouth:14,blush:9,deco:8,hairColor:'red',skinColor:'url(bad)',boxColor:'#abcdef\r',blushColor:'#ff000000'})]){
     assert.equal(projectYinweiAppearance(value,null),null);assert.equal(projectYinweiAppearance(null,value),null);
   }
   assert.deepEqual(projectYinweiAppearance(row({eye:3}),null),{...defaultMissionAvatar(),eye:3},'saved partial cosmetics use the established visual defaults only for missing fields');

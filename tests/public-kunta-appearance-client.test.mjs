@@ -42,13 +42,13 @@ async function show(e,avatar,account='1002'){
   const pending=e.api.openCard(account);e.ack(e.requests.at(-1),{user:user(account,'已保存形象',avatar)});assert.equal(await pending,true);return e.get('.social-card-book');
 }
 
-test('pure renderer draws the same Canvas commands as the existing Kunta renderer for every part variant',()=>{
+test('pure renderer draws the same Canvas commands as the editor for every part variant',()=>{
   const start=originalSource.indexOf('var Render = {'),end=originalSource.indexOf('\n};',start)+3;
-  const originalContext={};vm.runInNewContext(originalSource.slice(start,end)+'\nglobalThis.originalRenderer=Render;',originalContext);
+  const originalContext={};vm.runInNewContext(rendererSource,originalContext);vm.runInNewContext(originalSource.slice(start,end)+'\nglobalThis.originalRenderer=Render;',originalContext);
   const context={setTimeout(){throw Error('unexpected timer');},fetch(){throw Error('unexpected request');},Image(){throw Error('unexpected image');},document:new Proxy({}, {get(){throw Error('unexpected DOM initialization');}})};
   vm.runInNewContext(rendererSource,context);
-  for(let i=0;i<8;i++){
-    const avatar={...defaultMissionAvatar(),hair:i,brow:i%5,eye:i%6,mouth:i%5,blush:i%5,deco:i,hairColor:'#aa1122',skinColor:'#112233',boxColor:'#445566',blushColor:'#ccddee'};
+  for(let i=0;i<29;i++){
+    const avatar={...defaultMissionAvatar(),hair:i,brow:i%6,eye:i%11,mouth:i%14,blush:i%9,deco:i%8,hairColor:'#aa1122',skinColor:'#112233',boxColor:'#445566',blushColor:'#ccddee'};
     const old=traceContext(),current=traceContext();
     originalContext.originalRenderer.to({width:177,height:140,getContext:()=>old.context},avatar);
     assert.equal(context.BoxKuntaAppearance.draw({width:177,height:140,getContext:()=>current.context},avatar),true);
@@ -86,8 +86,8 @@ test('mismatched nested Kunta account never exposes a different actor equipment 
 });
 
 test('missing or invalid public cosmetics do not borrow the player portrait, spirit, equipment or a default Kunta',async()=>{
-  const invalid=[null,undefined,[],{}, {...defaultMissionAvatar(),hair:8},{...defaultMissionAvatar(),brow:'1'},
-    {...defaultMissionAvatar(),eye:-1},{...defaultMissionAvatar(),mouth:1.5},{...defaultMissionAvatar(),blush:5},{...defaultMissionAvatar(),deco:8},
+  const invalid=[null,undefined,[],{}, {...defaultMissionAvatar(),hair:29},{...defaultMissionAvatar(),brow:'1'},
+    {...defaultMissionAvatar(),eye:-1},{...defaultMissionAvatar(),mouth:1.5},{...defaultMissionAvatar(),blush:9},{...defaultMissionAvatar(),deco:8},
     {...defaultMissionAvatar(),skinColor:'red'},{...defaultMissionAvatar(),boxColor:'url(javascript:bad)'},{...defaultMissionAvatar(),hairColor:'#abcdef\n'},
     {...defaultMissionAvatar(),blushColor:'#ff000000'}];
   const e=environment();await e.init();

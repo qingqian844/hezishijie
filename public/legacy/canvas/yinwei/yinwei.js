@@ -75,11 +75,11 @@ var COST = { energy: 5, hp: 10, minHp: 30 };
 
 // 纸娃娃可搭配部件（首次创建隐卫时使用，右侧 ◀▶ 切换）
 var PARTS = [
-  { key: 'hair',  label: '装备', count: 8 },
-  { key: 'brow',  label: '眉毛',   count: 5 },
-  { key: 'mouth', label: '嘴巴',   count: 5 },
-  { key: 'eye',   label: '眼睛',   count: 6 },
-  { key: 'blush', label: '妆饰',   count: 5 }
+  { key: 'hair',  label: '装备', count: globalThis.BoxKuntaAppearance.ranges.hair },
+  { key: 'brow',  label: '眉毛',   count: globalThis.BoxKuntaAppearance.ranges.brow },
+  { key: 'mouth', label: '嘴巴',   count: globalThis.BoxKuntaAppearance.ranges.mouth },
+  { key: 'eye',   label: '眼睛',   count: globalThis.BoxKuntaAppearance.ranges.eye },
+  { key: 'blush', label: '妆饰',   count: globalThis.BoxKuntaAppearance.ranges.blush }
 ];
 
 // 可染色部件
@@ -87,13 +87,12 @@ var COLORS = [
   { key: 'hairColor', label: '装备颜色' },
   { key: 'boxColor', label: '盒子颜色' }
 ];
-// Local swatch values: the video confirms a grid/HEX picker, not its exact RGB table.
+// Six web-safe RGB levels, arranged in two bands of three 6 x 6 squares.
 var COLOR_PALETTE = [];
-function paletteHex(h, s, l) {
-  var a=s*Math.min(l,1-l),channel=function(n){var k=(n+h*12)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};
-  return '#'+channel(0)+channel(8)+channel(4);
+for(var row=0;row<12;row++)for(var col=0;col<18;col++){
+  var red=Math.floor(row/6)*3+Math.floor(col/6);
+  COLOR_PALETTE.push('#'+[red,col%6,row%6].map(function(i){return (i*51).toString(16).padStart(2,'0');}).join(''));
 }
-for(var paletteRow=0;paletteRow<12;paletteRow++)for(var paletteCol=0;paletteCol<18;paletteCol++)COLOR_PALETTE.push(paletteRow===0?paletteHex(0,0,paletteCol/17):paletteHex(paletteCol/18,1,.08+paletteRow*.075));
 
 /* ==================================================================
    2. 数据层 Store
@@ -145,15 +144,21 @@ var Store = {
 
   load: async function () {
     var s = await BoxSave.load('yinwei');
-    if (!s || typeof s !== 'object') s = this.defaults();
+    if (!s || typeof s !== 'object'||Array.isArray(s)) s = this.defaults();
     // 版本兼容：补齐缺失字段
     var d = this.defaults();
     for (var k in d) if (!(k in s)) s[k] = d[k];
-    if (!s.avatar) s.avatar = this.defaultAvatar();
-    for (var ak in d.avatar) if (!(ak in s.avatar)) s.avatar[ak] = d.avatar[ak];
-    if (!s.bag) s.bag = this.defaultBag();
+    var saved=s.avatar;
+    s.avatar=this.defaultAvatar();
+    if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
+      for(var ak of Object.keys(s.avatar)){
+        var valid=globalThis.BoxKuntaAppearance.validate({...s.avatar,[ak]:saved[ak]});
+        if(valid)s.avatar[ak]=valid[ak];
+      }
+    }
+    if (!s.bag||typeof s.bag!=='object'||Array.isArray(s.bag)) s.bag = this.defaultBag();
     CATS.forEach(function (c) { if (!Array.isArray(s.bag[c])) s.bag[c] = []; });
-    if (!s.loadout) s.loadout = d.loadout;
+    if (!s.loadout||typeof s.loadout!=='object'||Array.isArray(s.loadout)) s.loadout = d.loadout;
     if (!Array.isArray(s.loadout.slots) || s.loadout.slots.length !== 12) s.loadout.slots = new Array(12).fill(null);
     if (!Array.isArray(s.equip) || s.equip.length !== 6) s.equip = new Array(6).fill(null);
     if (typeof s.hpTs !== 'number') s.hpTs = Date.now();
@@ -357,26 +362,16 @@ var Items = {
    虚拟坐标 300×380。
    ================================================================== */
 var Render = {
-  OUT: '#5a3a22',
-
-  to: function (canvas, avatar, opponent) {
-    if (!canvas) return;
+  ...globalThis.BoxKuntaAppearance.createPainter(),
+  to: function(canvas,avatar,opponent) {
+    if(!canvas)return;
     if(opponent)return BattleActors.draw(canvas,opponent);
-    var ctx = canvas.getContext('2d');
-    var w = canvas.width, h = canvas.height;
-    var scale = Math.min(w / 300, h / 380);
-    ctx.clearRect(0, 0, w, h);
-    ctx.save();
-    ctx.translate((w - 300 * scale) / 2, (h - 380 * scale) / 2);
-    ctx.scale(scale, scale);
-    this.draw(ctx, avatar);
-    ctx.restore();
+    return globalThis.BoxKuntaAppearance.draw(canvas,avatar);
   },
-
   // The source editor shows only the selected part in each small white square.
   partTo: function (canvas, avatar, key) {
     if (!canvas) return;
-    var crops={hair:[20,60,260,255],brow:[104,210,92,27],mouth:[127,254,46,35],eye:[102,223,96,36],blush:[90,237,120,40]},crop=crops[key];
+    var crops={hair:[0,76,300,248],brow:[104,210,92,27],mouth:[127,254,46,35],eye:[102,223,96,36],blush:avatar.blush===6?[106,220,88,77]:avatar.blush===7?[98,205,96,45]:[90,237,120,40]},crop=crops[key];
     if(!crop)return;
     var ctx=canvas.getContext('2d'),scale=Math.min((canvas.width-12)/crop[2],(canvas.height-12)/crop[3]);
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
@@ -384,552 +379,6 @@ var Render = {
     if(key==='hair'){this.hairBack(ctx,avatar);this.hairFront(ctx,avatar);}else this[key](ctx,avatar);
     ctx.restore();
   },
-
-  draw: function (ctx, a) {
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    this.shadow(ctx);
-    this.spring(ctx);
-    this.hairBack(ctx, a);
-    this.box(ctx, a);
-    this.hairFront(ctx, a);
-    this.brow(ctx, a);
-    this.eye(ctx, a);
-    this.mouth(ctx, a);
-    this.blush(ctx, a);
-    this.deco(ctx, a);
-  },
-
-  // ---- 通用 ----
-  fillStroke: function (ctx, fill, lw) {
-    ctx.fillStyle = fill; ctx.fill();
-    ctx.lineWidth = lw === undefined ? 4 : lw;
-    ctx.strokeStyle = this.OUT; ctx.stroke();
-  },
-  fillOnly: function (ctx, fill) {
-    ctx.fillStyle = fill; ctx.fill();
-  },
-  dot: function (ctx, x, y, r, fill) {
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = fill; ctx.fill();
-  },
-
-  // ---- 地面阴影 ----
-  shadow: function (ctx) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,.10)';
-    ctx.beginPath(); ctx.ellipse(150, 340, 40, 8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  },
-
-  // ---- 弹簧（小底座 + 细线圈） ----
-  spring: function (ctx) {
-    ctx.save();
-    // 线圈
-    ctx.beginPath();
-    for (var i = 0; i <= 20; i++) {
-      var t = i / 20;
-      var x = 150 + Math.sin(t * Math.PI * 5) * 10;
-      var y = 290 + t * 30;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.lineWidth = 5; ctx.strokeStyle = '#888'; ctx.stroke();
-    // 底座
-    ctx.beginPath(); ctx.ellipse(150, 324, 22, 7, 0, 0, Math.PI * 2);
-    this.fillStroke(ctx, '#d94b3a', 3);
-    ctx.restore();
-  },
-
-  // ---- 盒子 = 脸（小方块，带盖子） ----
-  box: function (ctx, a) {
-    var bc = a.boxColor || '#e2a13c';
-    ctx.save();
-    // 主体
-    ctx.beginPath();
-    this._roundRect(ctx, 95, 195, 110, 100, 16);
-    this.fillStroke(ctx, bc, 4);
-    // 盖子
-    ctx.beginPath();
-    this._roundRect(ctx, 88, 186, 124, 18, 8);
-    this.fillStroke(ctx, bc, 3);
-    // 盖顶高光
-    ctx.beginPath();
-    ctx.moveTo(96, 191); ctx.lineTo(204, 191);
-    ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 2; ctx.stroke();
-    // 左上高光
-    ctx.beginPath();
-    ctx.moveTo(102, 202); ctx.lineTo(145, 202); ctx.lineTo(138, 214); ctx.lineTo(102, 214);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
-    ctx.restore();
-  },
-
-  _roundRect: function (ctx, x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
-  },
-
-  // ================================================================
-  //  发型后层（在盒子后面）—— 头发主体/马尾/侧发
-  // ================================================================
-  hairBack: function (ctx, a) {
-    var c = a.hairColor || '#ffffff';
-    var self = this;
-    ctx.save();
-    switch (a.hair) {
-      case 0: // 猫耳长发 —— 两侧长发 + 后发
-        // 左侧长发
-        ctx.beginPath();
-        ctx.moveTo(80, 190);
-        ctx.quadraticCurveTo(30, 220, 36, 300);
-        ctx.quadraticCurveTo(42, 320, 56, 300);
-        ctx.quadraticCurveTo(66, 240, 90, 210);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 4);
-        // 右侧长发
-        ctx.beginPath();
-        ctx.moveTo(220, 190);
-        ctx.quadraticCurveTo(270, 220, 264, 300);
-        ctx.quadraticCurveTo(258, 320, 244, 300);
-        ctx.quadraticCurveTo(234, 240, 210, 210);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 4);
-        break;
-
-      case 1: // 双马尾 —— 两侧巨大马尾
-        // 左马尾
-        ctx.beginPath();
-        ctx.moveTo(82, 180);
-        ctx.quadraticCurveTo(10, 160, 6, 220);
-        ctx.quadraticCurveTo(2, 270, 30, 280);
-        ctx.quadraticCurveTo(50, 286, 56, 260);
-        ctx.quadraticCurveTo(62, 220, 90, 200);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 4);
-        // 右马尾
-        ctx.beginPath();
-        ctx.moveTo(218, 180);
-        ctx.quadraticCurveTo(290, 160, 294, 220);
-        ctx.quadraticCurveTo(298, 270, 270, 280);
-        ctx.quadraticCurveTo(250, 286, 244, 260);
-        ctx.quadraticCurveTo(238, 220, 210, 200);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 4);
-        break;
-
-      case 2: // 刺猬头 —— 巨大放射状
-        ctx.beginPath();
-        var spikes = [
-          [150, 30], [190, 36], [230, 56], [256, 90],
-          [268, 130], [260, 170], [240, 200],
-          [60, 200], [40, 170], [32, 130],
-          [44, 90], [70, 56], [110, 36]
-        ];
-        ctx.moveTo(150, 30);
-        for (var i = 0; i < spikes.length; i++) ctx.lineTo(spikes[i][0], spikes[i][1]);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 4);
-        break;
-
-      case 4: // 波波头 —— 两侧及肩发
-        ctx.beginPath();
-        ctx.moveTo(82, 190);
-        ctx.quadraticCurveTo(50, 210, 48, 270);
-        ctx.quadraticCurveTo(46, 300, 64, 300);
-        ctx.quadraticCurveTo(78, 300, 80, 270);
-        ctx.quadraticCurveTo(82, 230, 95, 210);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 4);
-        ctx.beginPath();
-        ctx.moveTo(218, 190);
-        ctx.quadraticCurveTo(250, 210, 252, 270);
-        ctx.quadraticCurveTo(254, 300, 236, 300);
-        ctx.quadraticCurveTo(222, 300, 220, 270);
-        ctx.quadraticCurveTo(218, 230, 205, 210);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 4);
-        break;
-
-      case 6: // 侧分长发 —— 右侧大马尾
-        ctx.beginPath();
-        ctx.moveTo(210, 190);
-        ctx.quadraticCurveTo(270, 200, 276, 260);
-        ctx.quadraticCurveTo(280, 310, 256, 316);
-        ctx.quadraticCurveTo(236, 320, 230, 290);
-        ctx.quadraticCurveTo(224, 240, 215, 210);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 4);
-        break;
-
-      case 3: case 5: case 7: default: break;
-    }
-    ctx.restore();
-  },
-
-  // ================================================================
-  //  发型前层（刘海/头盔/猫耳/呆毛）—— 画在盒子前面
-  // ================================================================
-  hairFront: function (ctx, a) {
-    var c = a.hairColor || '#ffffff';
-    var self = this;
-    ctx.save();
-    switch (a.hair) {
-      case 0: // 猫耳 + 刘海
-        // 刘海
-        ctx.beginPath();
-        ctx.moveTo(95, 210);
-        ctx.quadraticCurveTo(120, 190, 150, 196);
-        ctx.quadraticCurveTo(180, 190, 205, 210);
-        ctx.quadraticCurveTo(150, 218, 95, 210);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 3);
-        // 左猫耳
-        ctx.beginPath();
-        ctx.moveTo(108, 196); ctx.lineTo(116, 148); ctx.lineTo(134, 196); ctx.closePath();
-        self.fillStroke(ctx, c, 3);
-        // 右猫耳
-        ctx.beginPath();
-        ctx.moveTo(166, 196); ctx.lineTo(184, 148); ctx.lineTo(192, 196); ctx.closePath();
-        self.fillStroke(ctx, c, 3);
-        // 耳内粉色
-        ctx.beginPath();
-        ctx.moveTo(114, 192); ctx.lineTo(119, 160); ctx.lineTo(129, 192); ctx.closePath();
-        ctx.fillStyle = '#ff9aa2'; ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(171, 192); ctx.lineTo(181, 160); ctx.lineTo(187, 192); ctx.closePath();
-        ctx.fill();
-        break;
-
-      case 1: // 双马尾 + 齐刘海
-        ctx.beginPath();
-        this._roundRect(ctx, 100, 192, 100, 18, 6);
-        self.fillStroke(ctx, c, 3);
-        break;
-
-      case 2: // 刺猬头刘海
-        ctx.beginPath();
-        ctx.moveTo(95, 212);
-        var fspikes = [
-          [106, 186], [118, 206], [130, 180], [142, 204],
-          [154, 176], [166, 204], [178, 180], [190, 206],
-          [205, 212]
-        ];
-        for (var i = 0; i < fspikes.length; i++) ctx.lineTo(fspikes[i][0], fspikes[i][1]);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 3);
-        break;
-
-      case 3: // 机器人头盔
-        ctx.beginPath();
-        ctx.moveTo(88, 200);
-        ctx.quadraticCurveTo(150, 130, 212, 200);
-        ctx.lineTo(212, 216); ctx.lineTo(88, 216); ctx.closePath();
-        self.fillStroke(ctx, '#4488cc', 4);
-        // V 字标志
-        ctx.beginPath();
-        ctx.moveTo(140, 160); ctx.lineTo(150, 180); ctx.lineTo(160, 160);
-        ctx.strokeStyle = '#ff4444'; ctx.lineWidth = 4; ctx.stroke();
-        // 天线
-        ctx.beginPath();
-        ctx.moveTo(150, 140); ctx.lineTo(150, 118);
-        ctx.strokeStyle = '#336699'; ctx.lineWidth = 4; ctx.stroke();
-        this.dot(ctx, 150, 114, 5, '#ff4444');
-        break;
-
-      case 4: // 波波头刘海
-        ctx.beginPath();
-        ctx.moveTo(95, 212);
-        ctx.quadraticCurveTo(125, 190, 150, 196);
-        ctx.quadraticCurveTo(175, 190, 205, 212);
-        ctx.quadraticCurveTo(150, 220, 95, 212);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 3);
-        break;
-
-      case 5: // 丸子头 + 呆毛
-        // 丸子
-        ctx.beginPath(); ctx.arc(150, 156, 20, 0, Math.PI * 2);
-        self.fillStroke(ctx, c, 3);
-        // 呆毛
-        ctx.beginPath();
-        ctx.moveTo(150, 138);
-        ctx.quadraticCurveTo(164, 114, 148, 106);
-        ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.stroke();
-        // 刘海
-        ctx.beginPath();
-        this._roundRect(ctx, 100, 192, 100, 16, 6);
-        self.fillStroke(ctx, c, 3);
-        break;
-
-      case 6: // 侧分刘海
-        ctx.beginPath();
-        ctx.moveTo(95, 214);
-        ctx.quadraticCurveTo(130, 188, 170, 196);
-        ctx.quadraticCurveTo(200, 202, 210, 216);
-        ctx.quadraticCurveTo(150, 222, 95, 214);
-        ctx.closePath();
-        self.fillStroke(ctx, c, 3);
-        break;
-
-      case 7: // 无（光头）
-        break;
-    }
-    ctx.restore();
-  },
-
-  // ================================================================
-  //  眉毛（brow）—— 5 种
-  // ================================================================
-  brow: function (ctx, a) {
-    ctx.save();
-    ctx.strokeStyle = this.OUT; ctx.lineWidth = 3.5;
-    var L = [122, 222], R = [178, 222];
-    switch (a.brow) {
-      case 0: break;
-      case 1: // 弯眉
-        [L, R].forEach(function (p) {
-          ctx.beginPath();
-          ctx.moveTo(p[0] - 10, p[1] + 2);
-          ctx.quadraticCurveTo(p[0], p[1] - 5, p[0] + 10, p[1] + 2);
-          ctx.stroke();
-        });
-        break;
-      case 2: // 平眉
-        [L, R].forEach(function (p) {
-          ctx.beginPath(); ctx.moveTo(p[0] - 10, p[1]); ctx.lineTo(p[0] + 10, p[1]); ctx.stroke();
-        });
-        break;
-      case 3: // 挑眉
-        [L, R].forEach(function (p) {
-          ctx.beginPath(); ctx.moveTo(p[0] - 10, p[1] + 3); ctx.lineTo(p[0] + 10, p[1] - 3); ctx.stroke();
-        });
-        break;
-      case 4: // 圆眉
-        [L, R].forEach(function (p) {
-          ctx.beginPath();
-          ctx.moveTo(p[0] - 10, p[1] + 4);
-          ctx.quadraticCurveTo(p[0], p[1] - 8, p[0] + 10, p[1] + 4);
-          ctx.stroke();
-        });
-        break;
-    }
-    ctx.restore();
-  },
-
-  // ================================================================
-  //  眼睛（eye）—— 6 种
-  // ================================================================
-  eye: function (ctx, a) {
-    ctx.save();
-    var L = [122, 240], R = [178, 240], self = this, D = '#2b1a0e';
-    function both(fn) { fn(L); fn(R); }
-    switch (a.eye) {
-      case 0: // 弯月笑眼
-        ctx.strokeStyle = D; ctx.lineWidth = 4;
-        both(function (p) {
-          ctx.beginPath();
-          ctx.moveTo(p[0] - 10, p[1]);
-          ctx.quadraticCurveTo(p[0], p[1] - 10, p[0] + 10, p[1]);
-          ctx.stroke();
-        });
-        break;
-      case 1: // 大圆眼
-        both(function (p) {
-          self.dot(ctx, p[0], p[1], 12, '#fff');
-          ctx.beginPath(); ctx.arc(p[0], p[1], 12, 0, Math.PI * 2);
-          ctx.lineWidth = 2.5; ctx.strokeStyle = D; ctx.stroke();
-          self.dot(ctx, p[0] + 1, p[1] + 1, 6, D);
-          self.dot(ctx, p[0] + 3, p[1] - 3, 2.5, '#fff');
-        });
-        break;
-      case 2: // 眯眼
-        ctx.strokeStyle = D; ctx.lineWidth = 4;
-        both(function (p) {
-          ctx.beginPath();
-          ctx.moveTo(p[0] - 10, p[1] - 2);
-          ctx.lineTo(p[0] + 10, p[1] + 3);
-          ctx.stroke();
-        });
-        break;
-      case 3: // 星星眼
-        both(function (p) {
-          ctx.fillStyle = '#ffd54f';
-          ctx.beginPath();
-          for (var i = 0; i < 10; i++) {
-            var r = i % 2 ? 5 : 12;
-            var ang = -Math.PI / 2 + i * Math.PI / 5;
-            var x = p[0] + Math.cos(ang) * r, y = p[1] + Math.sin(ang) * r;
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.closePath(); ctx.fill();
-          ctx.lineWidth = 2; ctx.strokeStyle = '#b48c1f'; ctx.stroke();
-        });
-        break;
-      case 4: // 圆点眼
-        both(function (p) { self.dot(ctx, p[0], p[1], 7, D); });
-        break;
-      case 5: // 杏眼
-        both(function (p) {
-          ctx.beginPath(); ctx.ellipse(p[0], p[1], 11, 8, 0, 0, Math.PI * 2);
-          ctx.fillStyle = '#fff'; ctx.fill();
-          ctx.lineWidth = 2.5; ctx.strokeStyle = D; ctx.stroke();
-          ctx.beginPath(); ctx.ellipse(p[0], p[1] + 1, 6, 5, 0, 0, Math.PI * 2);
-          ctx.fillStyle = D; ctx.fill();
-          self.dot(ctx, p[0] + 2, p[1] - 2, 2, '#fff');
-        });
-        break;
-    }
-    ctx.restore();
-  },
-
-  // ================================================================
-  //  嘴巴（mouth）—— 5 种
-  // ================================================================
-  mouth: function (ctx, a) {
-    ctx.save();
-    var x = 150, y = 268;
-    ctx.strokeStyle = this.OUT;
-    switch (a.mouth) {
-      case 0: // 微笑
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(x - 12, y - 2);
-        ctx.quadraticCurveTo(x, y + 9, x + 12, y - 2);
-        ctx.stroke();
-        break;
-      case 1: // 圆嘴
-        this.dot(ctx, x, y + 2, 6, '#8c3b2e');
-        ctx.beginPath(); ctx.arc(x, y + 2, 6, 0, Math.PI * 2);
-        ctx.lineWidth = 2; ctx.strokeStyle = this.OUT; ctx.stroke();
-        break;
-      case 2: // 波浪嘴
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(x - 12, y);
-        ctx.quadraticCurveTo(x - 6, y + 6, x, y);
-        ctx.quadraticCurveTo(x + 6, y - 6, x + 12, y);
-        ctx.stroke();
-        break;
-      case 3: // 一字嘴
-        ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.moveTo(x - 10, y + 2); ctx.lineTo(x + 10, y + 2); ctx.stroke();
-        break;
-      case 4: // 张嘴
-        ctx.beginPath(); ctx.ellipse(x, y + 3, 10, 8, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#8c3b2e'; ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = this.OUT; ctx.stroke();
-        break;
-    }
-    ctx.restore();
-  },
-
-  // ---- 腮红 ----
-  blush: function (ctx, a) {
-    var c = a.blushColor || '#ff9aa2';
-    ctx.save(); ctx.globalAlpha = .7;
-    var L = [108, 252], R = [192, 252];
-    switch (a.blush) {
-      case 0: break;
-      case 1: // 斜线
-        [L, R].forEach(function (p) {
-          ctx.strokeStyle = c; ctx.lineWidth = 3;
-          for (var i = -1; i <= 1; i++) {
-            ctx.beginPath();
-            ctx.moveTo(p[0] - 6 + i * 5, p[1] + 5);
-            ctx.lineTo(p[0] + 2 + i * 5, p[1] - 5);
-            ctx.stroke();
-          }
-        });
-        break;
-      case 2: // 圆点
-        [L, R].forEach(function (p) {
-          ctx.fillStyle = c;
-          ctx.beginPath(); ctx.ellipse(p[0], p[1], 10, 5, 0, 0, Math.PI * 2); ctx.fill();
-        });
-        break;
-      case 3: // 大片
-        [L, R].forEach(function (p) {
-          ctx.fillStyle = c;
-          ctx.beginPath(); ctx.ellipse(p[0], p[1] + 2, 14, 9, 0, 0, Math.PI * 2); ctx.fill();
-        });
-        break;
-      case 4: // 爱心
-        [L, R].forEach(function (p) {
-          ctx.fillStyle = c;
-          ctx.beginPath();
-          ctx.moveTo(p[0], p[1] + 7);
-          ctx.bezierCurveTo(p[0] - 10, p[1] - 2, p[0] - 6, p[1] - 10, p[0], p[1] - 3);
-          ctx.bezierCurveTo(p[0] + 6, p[1] - 10, p[0] + 10, p[1] - 2, p[0], p[1] + 7);
-          ctx.closePath(); ctx.fill();
-        });
-        break;
-    }
-    ctx.restore();
-  },
-
-  // ---- 装饰 ----
-  deco: function (ctx, a) {
-    var self = this;
-    ctx.save();
-    switch (a.deco) {
-      case 0: break;
-      case 1: // 发夹
-        ctx.beginPath();
-        this._roundRect(ctx, 196, 188, 28, 10, 4);
-        self.fillStroke(ctx, '#ff7eb3', 2);
-        break;
-      case 2: // 蝴蝶结
-        ctx.fillStyle = '#e8524f';
-        ctx.beginPath();
-        ctx.moveTo(96, 192);
-        ctx.quadraticCurveTo(80, 176, 80, 194);
-        ctx.quadraticCurveTo(80, 210, 96, 202);
-        ctx.closePath(); ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(96, 192);
-        ctx.quadraticCurveTo(112, 176, 112, 194);
-        ctx.quadraticCurveTo(112, 210, 96, 202);
-        ctx.closePath(); ctx.fill();
-        this.dot(ctx, 96, 197, 5, '#c0392b');
-        break;
-      case 3: // 星星
-        ctx.fillStyle = '#ffd54f';
-        ctx.beginPath();
-        for (var i = 0; i < 10; i++) {
-          var r = i % 2 === 0 ? 14 : 6;
-          var ang = -Math.PI / 2 + i * Math.PI / 5;
-          var x = 200 + Math.cos(ang) * r, y = 186 + Math.sin(ang) * r;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.closePath(); ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = '#b48c1f'; ctx.stroke();
-        break;
-      case 4: // 花朵
-        for (var k = 0; k < 5; k++) {
-          var a2 = k * Math.PI * 2 / 5;
-          self.dot(ctx, 202 + Math.cos(a2) * 9, 188 + Math.sin(a2) * 9, 6, '#fff1f5');
-        }
-        self.dot(ctx, 202, 188, 5, '#ffd54f');
-        break;
-      case 5: // 呆毛
-        ctx.strokeStyle = a.hairColor || '#ffffff'; ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(150, 186);
-        ctx.quadraticCurveTo(158, 156, 144, 148);
-        ctx.stroke();
-        break;
-    }
-    ctx.restore();
-  }
 };
 
 /* ==================================================================
@@ -1310,7 +759,11 @@ var Tutorial = {
   sample: function(id){return this.samples.find(function(x){return x.id===id;});},
   control: function(label,fn,cls){var button=make('button',cls||'');button.type='button';button.textContent=label;button.setAttribute('aria-label',label);button.onclick=fn;return button;},
   icon: function(kind){var icon=make('span','lesson-item-icon lesson-icon-'+kind);icon.setAttribute('aria-hidden','true');return icon;},
-  menu: function(){this.state=null;Views.go('lessons');},
+  menu: function(first=false){
+    this.state=null;Views.go('lessons');
+    $('screen-lessons').classList.toggle('lesson-welcome',first);
+    $('lesson-point').classList.toggle('hidden',!first);
+  },
   open: function(id){var lesson=this.lessons.find(function(x){return x.id===id;});if(!lesson)return false;this.state={id:id,cat:lesson.category,selected:null,materials:[],slots:new Array(12).fill(null),meHp:56,enemyHp:56,round:0,finished:false,upgrade:0,floor:1,opponent:0,combined:false,feedback:''};if(id==='items')this.state.meHp=32;Views.go('lesson');return true;},
   cancel: function(){this.state=null;},
   renderMenu: function(){var self=this,grid=$('lesson-menu-cards');grid.innerHTML='';this.lessons.forEach(function(lesson,index){var card=self.control(lesson.name,function(){self.open(lesson.id);},'lesson-menu-card lesson-menu-card-'+index);var name=make('span','lesson-menu-label');name.textContent=lesson.name;card.textContent='';card.appendChild(name);grid.appendChild(card);});},
@@ -1352,7 +805,7 @@ var Tutorial = {
     var controls=$('lesson-options');controls.innerHTML='';if(s.id==='tower')[1,2,3].forEach(function(n){var c=self.control('练习层 '+n,function(){self.setFloor(n);});c.setAttribute('aria-pressed',String(s.floor===n));controls.appendChild(c);});
     if(s.id==='friends')[0,1].forEach(function(n){var c=self.control(n?'练习对手':'地鼠',function(){self.setOpponent(n);});c.setAttribute('aria-pressed',String(s.opponent===n));controls.appendChild(c);});
   },
-  realPrepare: function(){this.cancel();Views.enemyPreview=null;Views.go('prepare');}
+  realPrepare: function(){this.cancel();if(Views.wardrobe){window.location.replace('kunta.html');return;}Views.enemyPreview=null;Views.go('prepare');}
 };
 
 var Views = {
@@ -1378,8 +831,8 @@ var Views = {
     });
     // 顶栏
     var showTop = (name !== 'midao' && name !== 'papermaker' && name !== 'lessons' && name !== 'lesson' && name !== 'battle' && name !== 'dojo');
-    $('go-missions').classList.toggle('hidden',name==='battle');
-    $('go-kunta').classList.toggle('hidden',name==='battle');
+    $('go-missions').classList.toggle('hidden',name==='battle'||name==='papermaker'||this.wardrobe);
+    $('go-kunta').classList.toggle('hidden',name==='battle'||name==='papermaker'||this.wardrobe);
     $('topbar').classList.toggle('hidden', !showTop);
     var titles = { profile: '隐卫名片', bag: '隐卫背包', prepare: '战前准备', battle: '隐卫战斗' };
     $('tb-title').textContent = titles[name] || '隐卫';
@@ -1485,8 +938,103 @@ var Views = {
   /* ================================================================
      纸娃娃创建
      ================================================================ */
+  // Preview is deliberately disconnected from the private practice save.
+  // One confirmed click merges the look on the server, not a local account copy.
+  wardrobe: false,
+  draft: null,
+  guard: function(text,next,label) {
+    this.closeColor();
+    $('pm-guard-text').textContent=text;
+    $('pm-guard-next').textContent=label||'继续';
+    $('pm-guard').setAttribute('aria-label',text+' '+(label||'继续'));
+    $('pm-guard').onclick=next;
+    $('pm-guard').disabled=!next;
+    $('pm-guard').classList.remove('hidden');
+    $('pm-workshop').classList.add('hidden');
+  },
+  showDraft: function() {
+    $('pm-guard').classList.add('hidden');
+    $('pm-workshop').classList.remove('hidden');
+    this.renderPapermaker();
+  },
+  startWardrobe: async function() {
+    var actor=localProfile().account,seq=++this.wardrobeSeq;
+    this.wardrobe=true;this.draft=null;
+    if(window.parent!==window)document.documentElement?.classList.add('over-dojo');
+    this.go('papermaker');
+    this.guard('正在取回你的隐卫形象…',null,'稍候');
+    try{
+      var packet=await window.BoxAPI.request('/api/yinwei/missions',{adoptProfile:false});
+      if(seq!==this.wardrobeSeq)return;
+      var model=packet?.yinweiMissions,profile=packet?.profile;
+      if(!actor||localProfile().account!==actor||model?.account!==actor||String(profile?.account)!==actor)throw Error();
+      if(!['midao','meditationRoom'].includes(profile.scene)||profile.visitOwner||profile.visitTeamId){
+        this.guard('请先回到隐卫道场或中央车站密道，再来选择你的形象吧！',tryClose,'返回');return;
+      }
+      this.useLook(model,false);
+    }catch(error){
+      if(seq===this.wardrobeSeq)this.guard('暂时没有取到你的形象，请再试一次。',()=>this.startWardrobe(),'重试');
+    }
+  },
+  wardrobeSeq:0,
+  useLook: function(model,mission) {
+    var look=model?.wardrobe,avatar=globalThis.BoxKuntaAppearance.validate(look?.avatar);
+    if(!avatar||!model.account||model.account!==localProfile().account||typeof look.fresh!=='boolean'||!/^[0-9a-f]{64}$/.test(look.stamp))throw Error('形象版本不匹配');
+    this.draft={actor:model.account,stamp:look.stamp,revision:model.revision,fresh:look.fresh,mission:mission,previous:Store.state};
+    if(look.fresh&&!mission)Object.assign(avatar,{hair:8,brow:1,eye:4,mouth:5,blush:1,deco:0,hairColor:'#ffffff',boxColor:'#ffffff'});
+    Store.state={avatar:avatar};
+    this.go('papermaker');
+    if(look.fresh&&!mission)this.guard('你好！我是铁甲守卫。\n想要成为盒子隐卫吗？\n先挑选一个最酷的\n隐卫形象吧！',()=>this.showDraft(),'下一步');
+    else this.showDraft();
+  },
+  commitDraft: async function(){
+    var draft=this.draft,actor=draft.actor,avatar=globalThis.BoxKuntaAppearance.validate(Store.state.avatar);
+    if(!avatar||actor!==localProfile().account){toast('账号或形象有变化，请重新打开');return;}
+    if(draft.mission){
+      var missions=window.BoxYinweiMissions;
+      if(!missions?.editing||!await missions.saveAppearance(avatar)){
+        toast('未能保存，请重试或重新打开使命书');return;
+      }
+      if(this.draft===draft&&actor===localProfile().account){
+        Store.state=draft.previous;
+        if(Store.state)Store.state.avatar=avatar;
+        this.draft=null;this.go('dojo');
+      }
+      return;
+    }
+    var packet;
+    try{
+      packet=await window.BoxAPI.request('/api/yinwei/missions/action',{method:'POST',adoptProfile:false,body:{action:'wardrobe',stamp:draft.stamp,avatar:avatar}});
+    }catch(error){
+      if(this.draft!==draft||actor!==localProfile().account)return;
+      if(error.status===409&&error.code==='YINWEI_LOOK_STALE'){
+        this.guard('形象或使命已更新，请重新读取后再修改。',()=>this.startWardrobe(),'重新读取');return;
+      }
+      toast(error.status===409?error.message:'形象未保存，请检查网络后重试');return;
+    }
+    if(this.draft!==draft||actor!==localProfile().account)return;
+    var model=packet?.yinweiMissions,look=model?.wardrobe;
+    var actual=globalThis.BoxKuntaAppearance.validate(look?.avatar);
+    if(model?.account!==actor||model.revision!==draft.revision+1||look?.fresh!==false||!actual||
+       !Object.keys(actual).every(key=>actual[key]===avatar[key])){
+      this.guard('暂时无法确认保存结果，重新读取看看吧。',()=>this.startWardrobe(),'重新读取');return;
+    }
+    this.draft=null;Store.state=null;
+    if(draft.fresh)this.guard('欢迎来到隐卫道场！\n这里是隐卫修炼的地方。\n下面开始我们的隐卫教程！',()=>Tutorial.menu(true),'开始教程');
+    else this.guard('新形象已保存！\n快去和道场里的伙伴们见个面吧！',tryClose,'返回');
+  },
+  canEditPart: function(){
+    return !this.savingAppearance&&!!Store.state?.avatar&&(!this.wardrobe||!!this.draft);
+  },
+  // Apply an entire look in a single preview, without clearing a saved accessory.
+  tryCat: function(){
+    if(!this.canEditPart())return;
+    Object.assign(Store.state.avatar,{hair:27,brow:4,eye:10,mouth:9,blush:2,hairColor:'#ff99ff',boxColor:'#ffccff'});
+    this.closeColor();this.syncPapermaker();
+  },
   renderPapermaker: function () {
     this.closeColor();
+    $('pm-exit').classList.toggle('hidden',!this.wardrobe&&!this.draft);
     var grid = $('pm-grid');
     grid.innerHTML = '';
     PARTS.forEach(function (p) {
@@ -1513,8 +1061,12 @@ var Views = {
   // 刷新形象与索引显示
   syncPapermaker: function () {
     var s = Store.state;
-    Render.to($('pm-canvas'), s.avatar);
-
+    var canvas=$('pm-canvas');
+    Render.to(canvas,s.avatar);
+    canvas.classList.toggle('pm-new',s.avatar.hair>=8);
+    var hair=s.avatar.hair;
+    $('pm-caption').textContent=globalThis.BoxKuntaAppearance.hairNames[hair]+' · '+(hair+1)+'/'+globalThis.BoxKuntaAppearance.ranges.hair;
+    $('pm-mask-tip').classList.toggle('hidden',hair!==17&&hair!==18);
     // 更新每个面板
     var rows = $('pm-grid').children;
     for (var i = 0; i < rows.length; i++) {
@@ -1531,16 +1083,25 @@ var Views = {
   },
 
   // 左右箭头切换部件
-  turnPart: function (key, d, count) {
-    var part=PARTS.find(function(p){return p.key===key;});if(!part||![-1,1].includes(d))return;
-    var s = Store.state;count=part.count;
-    s.avatar[key] = ((Number(s.avatar[key])||0) + d + count) % count;
-    this.syncPapermaker();
+  turnPart: function (key, d) {
+    var part=PARTS.find(function(p){return p.key===key;});
+    if(!this.canEditPart()||!part||![-1,1].includes(d))return false;
+    var a=Store.state.avatar;
+    // Follow the recording without changing indices on existing characters.
+    var order=a.hair>=8&&{
+      eye:[4,6,7,8,9,10,0,1,2,3,5],
+      blush:[1,8,5,6,7,0,2,3,4],
+      mouth:[5,1,6,7,8,0,9,10,11,12,13,2,3,4],
+      brow:[1,5,2,3,4,0]
+    }[key];
+    var next=((order?order.indexOf(a[key]):a[key])+d+part.count)%part.count;
+    a[key]=order?order[next]:next;
+    this.syncPapermaker();return true;
   },
 
   activeColor: null,
   openColor: function(key){
-    if(!COLORS.some(function(c){return c.key===key;}))return;
+    if(!this.canEditPart()||!COLORS.some(function(c){return c.key===key;}))return;
     if(this.activeColor===key){this.closeColor();return;}
     this.activeColor=key;$('pm-color-hex').setAttribute('data-k',key);$('pm-color-popup').classList.remove('hidden');this.syncPapermaker();
   },
@@ -1550,29 +1111,25 @@ var Views = {
   },
 
   setColor: function (key, val) {
-    if (!COLORS.some(function(c){return c.key===key;})||!/^#[0-9a-fA-F]{6}$/.test(val)) return;
+    if (!this.canEditPart()||typeof val!=='string'||val.length!==7||!COLORS.some(function(c){return c.key===key;})||!/^#[0-9a-fA-F]{6}$/.test(val)) return;
     Store.state.avatar[key] = val.toLowerCase();
-    Store.save();
+    if(!this.draft)Store.save();
     this.syncPapermaker();
   },
 
   // 下一步：保存形象，进入主界面
   finishPapermaker: async function () {
-    if(this.savingAppearance)return;
-    var s=Store.state,actor=localProfile().account,showLesson=s.isFirstTime,missionEditing=window.BoxYinweiMissions?.editing;
+    if(!this.canEditPart())return;
+    var s=Store.state,actor=localProfile().account,showLesson=s.isFirstTime;
     this.savingAppearance=true;$('pm-next').disabled=true;
     try{
-      if(!missionEditing)s.isFirstTime=false;
+      if(this.draft){await this.commitDraft();return;}
+      s.isFirstTime=false;
       await BoxSave.write('yinwei',s);
       if(actor!==localProfile().account||Store.state!==s)return;
-      if(missionEditing){
-        var accepted=await window.BoxYinweiMissions.saveAppearance(s.avatar);
-        if(!accepted)toast('使命形象保存未成功，请检查网络后重试');
-        return;
-      }
       toast('形象已保存');
       if(showLesson)Tutorial.open('basics');else this.go('profile');
-    }catch(error){s.isFirstTime=showLesson;toast('形象未保存，请检查网络后重试');}
+    }catch(error){if(!this.draft)s.isFirstTime=showLesson;toast('形象未保存，请检查网络后重试');}
     finally{this.savingAppearance=false;$('pm-next').disabled=false;}
   },
 
@@ -2014,12 +1571,19 @@ function bind() {
   $('go-lessons').onclick=function(){Tutorial.menu();};
   $('prep-lessons').onclick=function(){Tutorial.menu();};
   $('prep-challenge').onclick=function(){challengeFriend();};
-  $('lessons-back').onclick=$('lessons-close').onclick=function(){Views.go('profile');};
+  $('lessons-back').onclick=$('lessons-close').onclick=function(){if(Views.wardrobe)tryClose();else Views.go('profile');};
   $('lesson-menu').onclick=$('lesson-skip').onclick=function(){Tutorial.menu();};
+  $('lesson-point').onclick=function(){Tutorial.open('basics');};
   $('lesson-reset').onclick=function(){if(Tutorial.state)Tutorial.open(Tutorial.state.id);};
   $('lesson-real').onclick=function(){Tutorial.realPrepare();};
   $('lesson-primary').onclick=function(){Tutorial.primary();};
-  document.addEventListener('keydown',function(event){if(event.key==='Escape'){if(Views.current==='lesson'){event.preventDefault();Tutorial.menu();}else if(Views.current==='lessons'){event.preventDefault();Views.go('profile');}}});
+  document.addEventListener('keydown',function(event){
+    if(event.key!=='Escape'||event.defaultPrevented||Views.activeColor)return;
+    if(Views.current==='lesson'){event.preventDefault();Tutorial.menu();}
+    else if(Views.current==='lessons'&&$('screen-lessons').classList.contains('lesson-welcome')){event.preventDefault();Tutorial.menu();}
+    else if(Views.current==='lessons'){event.preventDefault();if(Views.wardrobe)tryClose();else Views.go('profile');}
+    else if(Views.current==='papermaker'&&(Views.wardrobe||Views.draft)){event.preventDefault();tryClose();}
+  });
   // ---- 引导 ----
   $('guide-ok').onclick = function () {
     $('guide-confirm').classList.add('hidden');
@@ -2034,15 +1598,14 @@ function bind() {
   $('npc-dialog').onclick = function () { Views.npcNext(); };
 
   // ---- 纸娃娃 ----
+  $('pm-exit').onclick=tryClose;
+  $('pm-preset').onclick=function(){Views.tryCat();};
   $('pm-grid').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.pm-arrow') : null;
     if (!b) return;
     var key = b.getAttribute('data-k');
-    var d = parseInt(b.getAttribute('data-d'), 10);
-    var count = parseInt(b.getAttribute('data-count'), 10);
-    if (!count) return;
-    Views.turnPart(key, d, count);
-    Store.save();
+    var d=Number(b.getAttribute('data-d'));
+    if(Views.turnPart(key,d)&&!Views.draft)Store.save();
   });
   $('pm-colors').addEventListener('click', function (e) {
     var button=e.target.closest?e.target.closest('[data-color-key]'):null;
@@ -2178,9 +1741,12 @@ function bind() {
 
 // 关闭：在游戏里是 iframe，通知父窗口；独立打开时退到上一页
 async function tryClose() {
+  if(Views.savingAppearance)return;
+  Views.wardrobeSeq++;
   window.BoxYinweiDuels?.close();
   Battle.stop();
   try{await BoxSave.flush();}catch(error){toast('进度未保存，请检查网络后再退出');return;}
+  if(Views.draft){Store.state=Views.draft.previous;Views.draft=null;}
   Tutorial.cancel();
   window.BoxYinweiMissions?.close();
   var closed = false;
@@ -2191,6 +1757,7 @@ async function tryClose() {
     }
   } catch (e) {}
   if (!closed) {
+    if(Views.wardrobe||Views.current==='papermaker'){window.location.replace('kunta.html');return;}
     if ($('screen-battle').classList.contains('active')) Views.go('prepare');
     else if ($('screen-bag').classList.contains('active') || $('screen-prepare').classList.contains('active') || $('screen-lesson').classList.contains('active') || $('screen-lessons').classList.contains('active')) Views.go('profile');
   }
@@ -2205,8 +1772,8 @@ function challengeFriend() {
 }
 async function boot() {
   var startView=new URLSearchParams(window.location.search).get('view');
-  var authority=startView==='missions'||startView==='duels';
-  try{if(authority)await window.BoxAPI.requireSession();else await Store.load();}catch(error){return;}
+  var authority=startView==='missions'||startView==='duels'||startView==='appearance';
+  try{if(authority)await window.BoxAPI.requireSession();else await Store.load();}catch(error){if(startView==='appearance')BoxSave.status('形象暂时无法读取，请重新进入道场。',true);return;}
   bind();
   var host=window.parent!==window?window.parent:window;
   window.BoxYinweiDuels?.init({container:$('app'),eventTarget:host,
@@ -2220,12 +1787,16 @@ async function boot() {
     prepareAssets:function(arena){arena=arena==='underwater'?'underwater':'temple';return Promise.all(['assets/episode2/arena-'+arena+'-v1.png','assets/episode2/battle-hud-v1.png','assets/episode2/defeat-tears-v1.png'].map(function(path){return Battle.asset(path);}));},
     getView:function(){return Views.current;}});
   window.BoxYinweiMissions?.init({container:$('app'),stop:function(){Tutorial.cancel();Battle.stop();},
-    edit:async function(){try{if(!Store.state)await Store.load();Views.go('papermaker');Views.renderPapermaker();}catch(error){toast('形象存档暂时无法读取，请重试');}},renderAvatar:function(canvas,avatar){Render.to(canvas,avatar);},
+    edit:function(model){
+      try{Views.useLook(model,true);}
+      catch(error){window.BoxYinweiMissions.open();toast('形象存档暂时无法读取，请重试');}
+    },renderAvatar:function(canvas,avatar){Render.to(canvas,avatar);},
     challenge:challengeFriend,
     kunta:function(){window.location.replace('kunta.html');},
     navigate:function(scene){window.parent.postMessage({type:'box-world:yinwei-mission-nav',scene:scene},window.location.origin);}});
   if(authority){$('guide-confirm').classList.add('hidden');$('topbar').classList.add('hidden');Views.current='prepare';}
   else Views.startGuide();
+  if(startView==='appearance')await Views.startWardrobe();
   if(startView==='missions')window.BoxYinweiMissions?.open();
   if(startView==='duels'){var duelParams=new URLSearchParams(window.location.search),duelTarget=duelParams.get('target');window.BoxYinweiDuels?.open({combatMode:duelParams.get('combatMode')==='kunta'?'kunta':'standard',target:/^\d{1,9}$/.test(duelTarget||'')?duelTarget:undefined});}
   if(!authority)BoxSave.status('私人演练进度按账号保存，与昆塔装备和成长分别记录。');

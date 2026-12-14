@@ -106,6 +106,7 @@
 .dojo-nav.n1{--sx:-72px}.dojo-nav.n2{--sx:-144px}.dojo-nav.n3{--sx:-216px}.dojo-nav.n4{--sx:-288px}.dojo-nav.n5{--sx:-360px}
 #dojoScene .dojo-rail button:is(:hover,:focus-visible),.dojo-rail button.dojo-nav:is(:hover,:focus-visible){transform:scale(1.07);filter:brightness(1.35) drop-shadow(0 0 4px white);color:#fff9ce}
 #dojoScene .dojo-rail .dojo-nav:active,.dojo-rail button.dojo-nav:active{transform:scale(.95)}
+#dojoScene .dojo-rail .dojo-nav.n3{--sx:-360px}
 #dojoScene .dojo-rail .dojo-nav.n5{--sx:-216px}
 #dojoScene .dojo-rail .dojo-nav.n2{animation:dojo-smile .55s ease-in-out 2 alternate}
 @keyframes dojo-smile{to{transform:translateY(-4px)}}

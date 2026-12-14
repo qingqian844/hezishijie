@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {defaultMissionAvatar} from './yinwei-mission-catalog.mjs';
+import {projectYinweiAppearance} from './yinwei-public-appearance.mjs';
 import {KUNTA_RULES as K} from './kunta-catalog.mjs';
 import {YINWEI_DUEL_RULES as R,YINWEI_DUEL_ARENAS,normalizeYinweiDuelArena,yinweiDuelCatalog} from './yinwei-duels-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -12,13 +13,6 @@ function inputValue(value){
  fields(value,['horizontal','jump','attack','skill']);
  if(Object.keys(value).length!==4||![-1,0,1].includes(value.horizontal)||typeof value.jump!=='boolean'||typeof value.attack!=='boolean'||![null,'spin','wheel'].includes(value.skill))fail(400,'DUEL_INPUT','请选择有效的移动、跳跃或技能输入');
  return {horizontal:value.horizontal,jump:value.jump,attack:value.attack,skill:value.skill};
-}
-function appearance(value,base=defaultMissionAvatar()){
- const fallback={...base},ranges={hair:8,brow:5,eye:6,mouth:5,blush:5,deco:8};
- if(!value||typeof value!=='object'||Array.isArray(value))return fallback;
- for(const[key,max]of Object.entries(ranges))if(Number.isInteger(value[key])&&value[key]>=0&&value[key]<max)fallback[key]=value[key];
- for(const key of ['hairColor','skinColor','boxColor','blushColor'])if(typeof value[key]==='string'&&value[key].length===7&&/^#[0-9a-f]{6}$/i.test(value[key]))fallback[key]=value[key].toLowerCase();
- return fallback;
 }
 
 /** Standalone, synchronous SQLite store. The HTTP actor MUST be cookie-derived.
@@ -146,11 +140,7 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
   const tables=new Set(all("SELECT name FROM sqlite_master WHERE type='table' AND name IN('saves','yinwei_mission_state')").map(row=>row.name));
   const normal=tables.has('saves')?one("SELECT data FROM saves WHERE account=? AND slot='yinwei'",account):null;
   const mission=tables.has('yinwei_mission_state')?one('SELECT data FROM yinwei_mission_state WHERE account=?',account):null;
-  const avatar=row=>{try{const state=JSON.parse(row?.data);return state&&typeof state==='object'&&!Array.isArray(state)?state.avatar:null;}catch{return null;}};
-  // Whitelist pure visual fields only. Missing/invalid normal fields fall back
-  // to this owner's mission appearance, then defaults. Stats/equipment/reward
-  // and every other save field are deliberately never forwarded or simulated.
-  return appearance(avatar(normal),appearance(avatar(mission)));
+  return projectYinweiAppearance(normal,mission)||defaultMissionAvatar();
  }
  function allocateArena(a,b){
   // A presentation rule, not a recovered original protocol. Only a completed
