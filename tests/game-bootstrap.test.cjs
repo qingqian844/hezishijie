@@ -182,3 +182,12 @@ test('yard scripts load only at the first home scene and a missing stylesheet ca
   h.head.children[1].sheet={};h.head.children[1].onload();h.window.fire('box:scenechanged');
   assert.equal(starts,1);assert.equal(h.sockets,1);
 });
+
+test('restoring a room from a save waits for its styles and retries after an error before booting gameplay',async()=>{
+  const h=harness(),styles=deferred(),rooms=[];h.profile.scene='dada';
+  h.window.BoxSceneLoading={prepareStyles:scene=>{rooms.push(scene);if(rooms.length===1)throw Error('航海样式载入失败');return styles.promise;}};
+  await assert.rejects(h.calls[0].prepare(),/航海/);assert.equal(h.scripts.length,0);
+  const task=h.calls[0].prepare();await h.flush();assert.deepEqual(rooms,['dada','dada']);assert.equal(h.scripts.length,0);
+  styles.resolve();await h.flush();assert.equal(h.scripts.length,1);
+  h.loadScript();await h.flush();h.loaded();await task;assert.equal(h.sockets,1);
+});

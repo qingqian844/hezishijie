@@ -2,29 +2,38 @@
 (function(root){
   'use strict';
   const inputs=['pointerdown','pointerup','click','dblclick','mousedown','mouseup','touchstart','touchend','wheel','keydown','keyup'];
-  // All four sheets are scoped to the farm. Preserve the original cascade
-  // order without making every station login load farming styles.
-  const styles=new Map(),farmStyles=['local-farm.css?v=video-37','local-farm-flip.css','local-farm-guide.css?v=video-36','local-farm-delivery.css'];
+  // Keep per-scene CSS in the original cascade slots. The dock and the
+  // cabin share one request, as do the mine and the sales counter.
+  const styles=new Map();
+  const groups=[
+    {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-37','local-farm-flip.css','local-farm-guide.css?v=video-36','local-farm-delivery.css']},
+    {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-40']},
+    {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-16']},
+    // Garage inventory can be opened anywhere; only the PK layer is garage-only.
+    {rooms:['garage'],id:'garagePK',title:'赛车对战',files:['local-garage-pk.css?v=video-19']}
+  ];
   function prepareStyles(scene){
-    if(scene!=='farm')return Promise.resolve();
-    const anchor=root.document.getElementById('farmStylesAnchor');
+    const group=groups.find(g=>g.rooms.includes(scene));
+    if(!group)return Promise.resolve();
+    const anchor=root.document.getElementById(group.id+'StylesAnchor');
     if(!anchor)return Promise.resolve(); // other standalone hosts have their own CSS
-    return Promise.all(farmStyles.map((href,i)=>{
+    return Promise.all(group.files.map((href,i)=>{
       if(styles.has(href))return styles.get(href);
       const link=root.document.createElement('link');
-      link.href=href;link.rel='stylesheet';link.dataset.farmSheet=String(i);
+      link.href=href;link.rel='stylesheet';link.dataset.sheetGroup=group.id;link.dataset.sheetIndex=String(i);
       const ready=new Promise((resolve,reject)=>{
         const timer=root.setTimeout(()=>finish(false),20000);
         function finish(ok){
           root.clearTimeout(timer);link.onload=link.onerror=null;
           if(ok)return resolve();
           link.remove();styles.delete(href);
-          reject(new Error('农场样式载入失败，请重试'));
+          reject(new Error(group.title+'样式载入失败，请重试'));
         }
         link.onload=()=>finish(true);link.onerror=()=>finish(false);
       });
       styles.set(href,ready);
-      const later=[...root.document.head.querySelectorAll('link[data-farm-sheet]')].find(other=>Number(other.dataset.farmSheet)>i);
+      const later=[...root.document.head.querySelectorAll('link[data-sheet-group]')]
+        .find(other=>other.dataset.sheetGroup===group.id&&Number(other.dataset.sheetIndex)>i);
       root.document.head.insertBefore(link,later||anchor);
       return ready;
     }));

@@ -384,3 +384,25 @@ test('a trip to the farm waits for all sheets as well as the decoded map', async
   for(const link of links)link.onload();await tick();assert.equal(h.commits.length,1);
   h.finalDecode.resolve();assert.equal(await trip,true);
 });
+
+test('the dock, ship, mine, bank and PK each await their own cascade slot, sharing only the intended style',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[];
+  const game=fs.readFileSync(new URL('../public/legacy/game.html',import.meta.url),'utf8');
+  for(const id of ['farm','voyage','mining','garagePK']){
+    const marker=doc.createElement('meta');marker.id=id+'StylesAnchor';h.body.append(marker);
+    assert.ok(game.includes('id="'+marker.id+'"'));
+  }
+  doc.head={querySelectorAll(){return links;},insertBefore(link,before){
+    assert.equal(before.id,link.dataset.sheetGroup+'StylesAnchor');
+    link.remove=()=>links.splice(links.indexOf(link),1);links.push(link);
+  }};
+  await styles('1');await styles('home');assert.equal(links.length,0);
+  const pending=['matou','dada','peanutmine','bank','garage'].map(styles);
+  assert.deepEqual(links.map(link=>link.href.split('?')[0]),['local-voyage.css','local-mining.css','local-garage-pk.css']);
+  const [ship,sale,garage]=links;
+  garage.onload();ship.onload();sale.onerror();
+  const result=await Promise.allSettled(pending);
+  assert.deepEqual(result.map(r=>r.status),['fulfilled','fulfilled','rejected','rejected','fulfilled']);
+  const retry=styles('bank');assert.equal(links.length,3);assert.notEqual(links[2],sale);
+  links[2].onload();await retry;await styles('peanutmine');assert.equal(links.length,3);
+});

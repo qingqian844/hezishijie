@@ -93,7 +93,7 @@
         try{await window.BoxTeams.restoreRoom(profile,{enter:false});}
         catch{profile={...profile,scene:'home',visitOwner:profile.account};delete profile.visitTeamId;BoxAPI.adopt(profile);}
       }
-      if(profile.scene==='farm')await window.BoxSceneLoading?.prepareStyles?.('farm');
+      if(window.BoxSceneLoading?.prepareStyles)await window.BoxSceneLoading.prepareStyles(profile.scene);
       await loadGame();
     }
     if(!initialized)initialize();
