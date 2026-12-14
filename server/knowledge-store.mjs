@@ -47,8 +47,21 @@ export function createKnowledgeStore({db,one,run,transaction,now=Date.now,requir
  const actor=account=>requireProfile(requireAccount(account));
  function station(profile){if(!Number.isInteger(profile.server)||profile.server<1||profile.server>120)fail(409,'KNOWLEDGE_SERVER','服务区资料无效，请重新选择服务器');return profile.server;}
  function stats(account,time){const day=knowledgeDay(time),daily=one('SELECT count(*) AS rewarded,sum(reward_coins) AS coins FROM knowledge_attempts WHERE account=? AND reward_day=? AND reward_coins>0',account,day);return {correct:one("SELECT count(*) AS n FROM knowledge_attempts WHERE account=? AND status='correct'",account).n,dailyRewarded:daily.rewarded,dailyCoins:daily.coins??0,remainingRewards:Math.max(0,R.dailyRewardLimit-daily.rewarded),day};}
- function publicQuestion(row){const q=definition(row);return {id:row.id,prompt:q.prompt,options:q.options.map(o=>({...o})),expiresAt:row.expires_at};}
- function resultFor(row,{already=false,read=false}={}){const q=definition(row);return {status:already?'already_answered':row.status,correctOptionId:q.answer,explanation:q.explanation,rewardCoins:already||read?0:row.reward_coins,...(row.status==='correct'&&!row.reward_coins?{rewardLimited:true}:{})};}
+ function publicQuestion(row){
+  const q=definition(row),options=q.options.map(o=>({...o}));
+  // 01 30:42 and 02 05:18 show the same question in different orders.
+  // One permutation per station round, never keyed by an individual ticket.
+  // Keep the authored option IDs stable for scoring and idempotent retries.
+  if(row.round_id){
+   const order=createHash('sha256').update('quiz:order:'+row.round_id).digest();
+   for(let i=options.length-1;i>0;i--){
+    const j=order[i]%(i+1);
+    [options[i],options[j]]=[options[j],options[i]];
+   }
+  }
+  return {id:row.id,prompt:q.prompt,options,expiresAt:row.expires_at};
+ }
+ function resultFor(row,{already=false,read=false}={}){const q=definition(row);return {status:already?'already_answered':row.status,correctOptionId:q.answer,answeredAt:row.answered_at,explanation:q.explanation,rewardCoins:already||read?0:row.reward_coins,...(row.status==='correct'&&!row.reward_coins?{rewardLimited:true}:{})};}
  function winner(round){
   if(!round?.previous_id)return null;const previous=one('SELECT * FROM knowledge_rounds WHERE id=? AND server=?',round.previous_id,round.server);
   if(!previous?.winner_account||!one('SELECT account FROM users WHERE account=?',previous.winner_account))return null;

@@ -117,3 +117,68 @@ test('actual bootstrap mixed stop/close callback and optional closePanels both r
   const opening=x.api.open();assert.equal(x.loads.length,1);assert.equal(x.api.visible,true);x.loads[0].resolve(x.packet());assert.equal(await opening,true);assert.deepEqual(order,separate?['close','stop']:['stop']);assert.equal(x.all('#knowledgeLayer').length,1);assert.equal(x.all('.knowledge-option').length,2);x.api.close();assert.equal(x.timers.size,0);
  }
 });
+
+function quizRound(packet,id='first'){
+ return {id,server:1,scope:'profile-server',startedAt:packet.serverTime,expiresAt:packet.question.expiresAt};
+}
+test('shared reward: tenths stop at the receipt, the common clock can still enable the next question',async()=>{
+ const x=setup({service:true}),packet=x.packet(),round=quizRound(packet);
+ const opening=x.api.open();x.loads[0].resolve({...packet,round});await opening;
+ const time=()=>x.get('.knowledge-clock').textContent;
+ assert.equal(time(),'20:00');x.advance(6100);assert.equal(time(),'13:09');
+ x.advance(900);assert.equal(time(),'13:00');x.advance(100);assert.equal(time(),'12:09');
+ const answer=x.api.answer('b');x.advance(400);assert.equal(time(),'12:09');
+ x.adopt({...x.profile,coins:210,revision:2});
+ x.answers[0].resolve({profile:x.profile,round,stats:{correct:5},result:{status:'correct',answeredAt:packet.serverTime+7300,rewardCoins:10,correctOptionId:'b'}});
+ assert.equal(await answer,true);assert.equal(time(),'12:07');
+ assert.ok(x.get('.knowledge-celebration'));assert.ok(x.button('下一题').disabled);
+ x.advance(12499);assert.ok(x.button('下一题').disabled);
+ assert.equal(time(),'12:07');assert.equal(await x.api.next(),false);
+ x.advance(1);assert.equal(x.button('下一题').disabled,false);
+ x.button('下一题').click();assert.equal(x.loads.length,2);
+ const other=x.packet();x.loads[1].resolve({...other,round:quizRound(other,'other')});await settle();
+ assert.equal(x.get('.knowledge-celebration'),null);assert.equal(x.get('.knowledge-next'),null);
+ assert.equal(x.profile.coins,210);assert.equal(time(),'20:00');x.api.close();assert.equal(x.timers.size,0);
+});
+test('a displayed option letter is not the scoring id and a miss uses the real answer as safe chalk text',async()=>{
+ const x=setup({service:true}),packet=x.packet(),round=quizRound(packet);
+ packet.question.options.reverse();packet.question.options[1].text='<img src=x>';
+ const opening=x.api.open();x.loads[0].resolve({...packet,round});await opening;
+ x.button('选择A：安第斯山脉').click();assert.equal(x.answers[0].body.optionId,'b');
+ const result={status:'incorrect',correctOptionId:'a',answeredAt:packet.serverTime+9900,rewardCoins:0,explanation:'解释'};
+ x.answers[0].resolve({stats:packet.stats,round,result});await settle();
+ const miss=x.get('.knowledge-miss');
+ assert.equal(miss.children[0].getAttribute('class'),'knowledge-chalk-art');
+ assert.equal(x.get('.knowledge-result-title').textContent,'你答错了，正确答案是');
+ assert.equal(x.get('.knowledge-answer').textContent,'<img src=x>');assert.equal(x.get('.knowledge-answer').children.length,0);
+ assert.equal(x.get('.knowledge-reward-rise'),null);assert.equal(x.api.state.correct,4);
+ x.api.close();const back=x.api.open();x.loads[1].resolve({...packet,serverTime:packet.serverTime+13200,round,result});
+ await back;assert.equal(x.get('.knowledge-clock').textContent,'10:01');assert.ok(x.button('下一题').disabled);
+ x.advance(6800);assert.equal(x.get('.knowledge-clock').textContent,'10:01');assert.equal(x.button('下一题').disabled,false);
+});
+test('quiz drag works in a half-size host and stays bounded without moving through interactive choices',async()=>{
+ const x=setup();await x.api.open();
+ const board=x.get('.knowledge-panel'),layer=x.get('.knowledge-layer'),target={closest:()=>null};let captured=0;
+ Object.assign(board,{style:{},setPointerCapture:id=>captured=id,offsetLeft:272,offsetTop:112,offsetWidth:480,offsetHeight:403});
+ Object.assign(layer,{clientWidth:1024,clientHeight:630,getBoundingClientRect:()=>({width:512,height:315})});
+ const down={pointerId:1,button:0,clientX:155,clientY:100,target};
+ board.fire('pointerdown',{...down,target:{closest:()=>true}});assert.equal(captured,0);
+ board.fire('pointerdown',down);assert.equal(captured,1);
+ board.fire('pointermove',{pointerId:2,clientX:0,clientY:0});assert.deepEqual(board.style,{});
+ board.fire('pointermove',{pointerId:1,clientX:200,clientY:117});assert.deepEqual(board.style,{left:'362px',top:'146px'});
+ board.fire('pointermove',{pointerId:1,clientX:999,clientY:-800});assert.deepEqual(board.style,{left:'544px',top:'0px'});
+ board.fire('pointerup',{pointerId:1});board.fire('pointermove',{pointerId:1,clientX:100,clientY:20});
+ assert.equal(board.style.left,'544px');assert.equal(x.answers.length,0);assert.equal(x.stops,1);
+});
+test('a mismatched round or receipt never paints a reward and retries keep the same ticket',async()=>{
+ for(const other of ['round','question']){
+  const x=setup({service:true}),p=x.packet(),round=quizRound(p),opening=x.api.open();
+  x.loads[0].resolve({...p,round});await opening;
+  const input=x.api.answer('b'),reply={profile:x.profile,stats:{correct:5},round,result:{status:'correct',rewardCoins:10}};
+  x.answers[0].resolve({...reply,...(other==='round'?{round:{...round,id:'different'}}:{receipt:{questionId:'different'}})});
+  assert.equal(await input,false);assert.equal(x.get('.knowledge-celebration'),null);assert.equal(x.api.state.correct,4);
+  const again=x.api.retry();assert.deepEqual(x.answers[1].body,x.answers[0].body);
+  x.answers[1].resolve({...reply,result:{status:'expired'}});assert.equal(await again,true);
+  assert.equal(x.get('.knowledge-clock').textContent,'00:00');assert.equal(x.get('.knowledge-celebration'),null);
+ }
+});

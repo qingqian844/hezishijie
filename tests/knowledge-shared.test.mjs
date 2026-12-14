@@ -71,3 +71,19 @@ test('deleting a winning account never transfers its committed championship to a
  const f=fixture(t),x=f.x,a=x.user(),b=x.user('7110002'),qa=x.store.getKnowledge(a),qb=x.store.getKnowledge(b);x.store.answerKnowledge(a,body(qa));const before=x.db.prepare('SELECT winner_answered_at FROM knowledge_rounds WHERE id=?').get(qa.round.id);
  x.db.prepare('DELETE FROM users WHERE account=?').run(a);x.store.answerKnowledge(b,body(qb));const after=x.db.prepare('SELECT winner_account,winner_answered_at FROM knowledge_rounds WHERE id=?').get(qa.round.id);assert.equal(after.winner_account,null);assert.equal(after.winner_answered_at,before.winner_answered_at);f.advance(20000);assert.equal(x.store.getKnowledge(b).previousWinnerProfile,null);
 });
+
+test('same writer ticket remains valid after shared display shuffling and another read retains the accepted time',t=>{
+ const f=fixture(t,{file:true}),x=f.x,a=x.user(),b=x.user('7110002');
+ const first=x.store.getKnowledge(a),second=x.store.getKnowledge(b);
+ assert.deepEqual(first.question.options,second.question.options);
+ const correct=first.question.options.find(row=>row.text==='安第斯山脉');
+ f.advance(9100);
+ const answer=x.store.answerKnowledge(a,body(first,correct.id));
+ assert.equal(answer.result.status,'correct');assert.equal(answer.result.answeredAt,f.time());
+ assert.equal(answer.result.answeredAt,answer.receipt.answeredAt);
+ const wrong=x.store.answerKnowledge(b,body(second,second.question.options.find(r=>r.id!==correct.id).id));
+ assert.equal(wrong.result.correctOptionId,correct.id);
+ f.advance(6000);f.reopen();
+ const restored=f.x.store.getKnowledge(a);assert.equal(restored.result.answeredAt,answer.result.answeredAt);
+ assert.equal(restored.result.rewardCoins,0);assert.deepEqual(restored.question.options,first.question.options);
+});

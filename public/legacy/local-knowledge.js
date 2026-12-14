@@ -7,6 +7,29 @@
   let opts={},initialized=false,fallbackProfile={},shown=false,openedServer=null,layer=null,panel=null,timer=null,entry=null,noticeTimer=null,returnFocus=null;
   let epoch=0,question=null,result=null,stats={correct:0},rules=null,previousWinner='',sharedRound=null,serverOffset=0,loading=false,pending=null,error='',attempt=null;
   const listeners=[];
+  let submittedMs=null,finalMs=null;
+  // 02 05:22: moving the board never moves the player. The host may scale
+  // the stage; convert deltas from viewport pixels back to stage pixels.
+  function enableDrag(board,host){
+    let grip=null;
+    const release=event=>{if(grip?.id===event.pointerId)grip=null;};
+    board.addEventListener('pointerdown',event=>{
+      if(grip||event.isPrimary===false||event.button!==0||event.target?.closest?.('button,summary,details,.knowledge-options,.knowledge-explanation,.knowledge-question,.knowledge-answer'))return;
+      const box=host.getBoundingClientRect(),w=host.clientWidth,h=host.clientHeight;
+      if(!(box.width&&box.height&&w&&h)||!board.setPointerCapture)return;
+      board.setPointerCapture(event.pointerId);
+      grip={id:event.pointerId,x:event.clientX,y:event.clientY,left:board.offsetLeft,top:board.offsetTop,
+        sx:w/box.width,sy:h/box.height,right:Math.max(0,w-board.offsetWidth),bottom:Math.max(0,h-board.offsetHeight-30)};
+      event.preventDefault();
+    });
+    board.addEventListener('pointermove',event=>{
+      if(!grip||event.pointerId!==grip.id||host!==layer)return;
+      const clamp=(n,max)=>Math.max(0,Math.min(max,Math.round(n)))+'px';
+      board.style.left=clamp(grip.left+(event.clientX-grip.x)*grip.sx,grip.right);
+      board.style.top=clamp(grip.top+(event.clientY-grip.y)*grip.sy,grip.bottom);
+    });
+    for(const name of ['lostpointercapture','pointercancel','pointerup'])board.addEventListener(name,release);
+  }
   const profile=()=>opts.getProfile?.()||root.BoxAPI?.getProfile?.()||fallbackProfile;
   const account=()=>String(profile()?.account||'practice-local');
   const service=()=>typeof opts.loadQuestion==='function'&&typeof opts.submitAnswer==='function';
@@ -14,9 +37,22 @@
   const now=()=>Date.now()+serverOffset;
   const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
   const button=(cls,label,fn,text=label)=>{const el=make('button',cls,text);el.type='button';el.setAttribute('aria-label',label);el.addEventListener('click',fn);return el;};
+  const vector=(tag,attrs)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [name,value] of Object.entries(attrs))el.setAttribute(name,String(value));return el;};
+  function missedAnswer(){
+    const face=make('div','knowledge-result-face knowledge-miss');
+    const svg=vector('svg',{viewBox:'0 0 371 82',class:'knowledge-chalk-art',focusable:'false'});
+    const chalk=vector('g',{fill:'none',stroke:'#f0f6cc','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'});
+    for(const d of [
+      'M184 6 C204 5 217 19 217 37 C219 56 204 70 184 69 C165 70 153 55 154 38 Q154 10 184 6 M172 10 Q188 1 201 9',
+      'M171 17 C160 16 160 36 170 36 C181 36 182 19 171 17 M169 21 Q164 24 166 28',
+      'M201 33 C192 31 189 48 201 49 C211 50 211 33 201 33 M198 36 Q194 40 196 43',
+      'M168 52 Q175 42 187 57 M166 55 L169 50 M187 58 L184 54',
+      'M49 14 L52 44 M36 28 L66 33 M105 29 L97 59 M86 40 L117 48 M295 21 L286 51 M275 31 L306 39'
+    ])chalk.append(vector('path',{d}));
+    svg.append(chalk);face.append(svg);return face;
+  }
   function rewardCelebration(coins){
     const face=make('div','knowledge-result-face knowledge-celebration');face.setAttribute('aria-hidden','true');
-    const vector=(tag,attrs)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [name,value] of Object.entries(attrs))el.setAttribute(name,String(value));return el;};
     const svg=vector('svg',{viewBox:'0 0 371 98',class:'knowledge-chalk-art',focusable:'false'});
     // Static source-led chalk strokes; no original Flash timeline is claimed.
     const stars=[[14,47,'#83cbd3',-10,.85],[86,56,'#e9e7a2',8,.72],[273,34,'#e4e49b',-7,.65],[343,53,'#ede69c',12,.8],[256,76,'#e4918a',-12,.74]];
@@ -79,19 +115,21 @@
     returnFocus=document.activeElement;layer=make('div','knowledge-layer');layer.id='knowledgeLayer';
     for(const name of ['pointerdown','pointerup','click','wheel'])layer.addEventListener(name,event=>event.stopPropagation());
     layer.addEventListener('keydown',onKey);panel=make('section','knowledge-panel');panel.tabIndex=-1;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','知识大富翁');layer.append(panel);(opts.container||document.body).append(layer);render();panel.focus();
+    enableDrag(panel,layer);
     timer=root.setInterval(tick,100);await load();return shown;
   }
-  function close(){shown=false;openedServer=null;epoch++;loading=false;pending=null;attempt=null;question=null;result=null;sharedRound=null;error='';if(timer!==null)root.clearInterval(timer);timer=null;layer?.remove();layer=null;panel=null;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
+  function close(){shown=false;submittedMs=finalMs=null;openedServer=null;epoch++;loading=false;pending=null;attempt=null;question=null;result=null;sharedRound=null;error='';if(timer!==null)root.clearInterval(timer);timer=null;layer?.remove();layer=null;panel=null;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   function destroy(){close();unmountEntry();listeners.splice(0).forEach(([name,fn])=>root.removeEventListener(name,fn));initialized=false;practices.clear();}
   async function load(){
-    if(!shown||loading||pending)return false;const token=++epoch,actor=account();loading=true;error='';attempt=null;question=null;result=null;sharedRound=null;render();
+    if(!shown||loading||pending)return false;const token=++epoch,actor=account();submittedMs=finalMs=null;loading=true;error='';attempt=null;question=null;result=null;sharedRound=null;render();
     try{
       if(service()){
         const data=await opts.loadQuestion();if(!shown||token!==epoch||account()!==actor)return false;
         const loadedQuestion=normalizeQuestion(data),loadedStats=normalizeStats(data.stats),loadedRules=normalizeRules(data.rules),loadedRound=normalizeRound(data,loadedQuestion),loadedWinner=normalizeWinner(data);
+        const loadedResult=data.result?normalizeResult(data.result,loadedQuestion):null;
         question=loadedQuestion;stats=loadedStats;rules=loadedRules;sharedRound=loadedRound;previousWinner=loadedWinner;serverOffset=data.serverTime-Date.now();
-        if(data.result)result=normalizeResult(data.result,question);
-      }else{const p=practice();question=p.question||newPracticeQuestion(p);result=p.result;stats={correct:p.correct};serverOffset=0;}
+        if(loadedResult){result=loadedResult;freezeClock(data.result);}
+      }else{const p=practice();question=p.question||newPracticeQuestion(p);result=p.result;stats={correct:p.correct};serverOffset=0;if(result)finalMs=p.finalMs??0;}
       loading=false;tick();render();return true;
     }catch(e){if(shown&&token===epoch&&account()===actor){loading=false;error=String(e?.message||'题目暂时没有载入，请重试');render();}return false;}
   }
@@ -102,13 +140,33 @@
     return {status:value.status,correctOptionId:value.correctOptionId,explanation:typeof value.explanation==='string'?value.explanation.slice(0,400):'',rewardCoins:0,rewardLimited:value.rewardLimited===true};
   }
   function remaining(){return question?Math.max(0,question.expiresAt-now()):0;}
+  function freezeClock(value){
+    const answeredAt=value.answeredAt;
+    if(value.status==='expired'){finalMs=0;return;}
+    const fromServer=Number.isSafeInteger(answeredAt)&&answeredAt>=question.expiresAt-PRACTICE_DURATION&&answeredAt<=question.expiresAt;
+    finalMs=fromServer?question.expiresAt-answeredAt:(submittedMs??remaining());
+  }
+  function syncClock(){
+    const clock=panel?.querySelector('.knowledge-clock');if(!clock)return;
+    // The recording counts 13:09, 13:08 ... 13:00, 12:09. The visible
+    // stopwatch holds the accepted time; the server deadline keeps moving.
+    const ticks=Math.ceil((finalMs??submittedMs??remaining())/100);
+    const value=String(Math.floor(ticks/10)).padStart(2,'0')+':0'+ticks%10;
+    if(clock.textContent!==value)clock.textContent=value;
+  }
   function tick(){
     if(!shown)return;
-    if(question&&!result&&!pending&&!attempt&&remaining()<=0){result={status:'expired',rewardCoins:0};if(!service())practice().result=result;render();}
-    const clock=panel?.querySelector('.knowledge-clock');if(clock){const cs=Math.ceil(remaining()/10);clock.textContent=String(Math.floor(cs/100)).padStart(2,'0')+':'+String(cs%100).padStart(2,'0');}
+    if(question&&!result&&!pending&&!attempt&&remaining()<=0){result={status:'expired',rewardCoins:0};if(!service()){const p=practice();p.result=result;p.finalMs=0;}render();}
+    syncClock();
     syncNext();
   }
-  function syncNext(){const el=panel?.querySelector('.knowledge-next');if(!el)return;const waiting=Boolean(service()&&sharedRound&&remaining()>0);el.disabled=waiting;el.textContent=waiting?'下一题（'+Math.ceil(remaining()/1000)+'秒）':'下一题';}
+  function syncNext(){
+    const el=panel?.querySelector('.knowledge-next');if(!el)return;
+    const seconds=service()&&sharedRound?Math.ceil(remaining()/1000):0;
+    const title=seconds?'下一题（'+seconds+'秒）':'下一题';
+    el.disabled=seconds>0;
+    if(el.textContent!==title)el.textContent=title;
+  }
   function nonce(){if(root.crypto?.randomUUID)return root.crypto.randomUUID();if(!root.crypto?.getRandomValues)throw Error('浏览器无法创建答题回执，请换用支持安全连接的浏览器');const bytes=root.crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;const hex=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);}
   async function answer(optionId){
     if(!shown||loading||pending||result||!question||!question.options.some(o=>o.id===optionId)||attempt&&attempt.optionId!==optionId)return false;
@@ -116,9 +174,9 @@
     const q=question,actor=account(),token=epoch;
     if(!service()){
       const p=practice(),questions=practiceQuestions(),definition=questions[p.index%questions.length],correct=optionId===definition.answer;
-      result={status:correct?'correct':'incorrect',correctOptionId:definition.answer,explanation:definition.explanation,rewardCoins:0};p.result=result;if(correct)p.correct++;stats={correct:p.correct};render();return true;
+      result={status:correct?'correct':'incorrect',correctOptionId:definition.answer,explanation:definition.explanation,rewardCoins:0};p.result=result;finalMs=p.finalMs=remaining();if(correct)p.correct++;stats={correct:p.correct};render();return true;
     }
-    if(!attempt){try{attempt={questionId:q.id,optionId,requestId:nonce()};}catch(e){error=String(e.message);render();return false;}}
+    if(!attempt){try{attempt={questionId:q.id,optionId,requestId:nonce()};submittedMs=remaining();}catch(e){error=String(e.message);render();return false;}}
     const active={...attempt};pending=active;error='';render();
     try{
       const data=await opts.submitAnswer({...active});if(!shown||token!==epoch||actor!==account()||pending!==active)return false;
@@ -128,7 +186,9 @@
         if(accepted.status!=='correct'||!validCount(data.result.rewardCoins)||!received||received.account!==actor||current?.account!==actor||!Number.isSafeInteger(received.revision)||!Number.isSafeInteger(current.revision)||current.revision<received.revision)throw Error('奖励资料尚未由账号确认，请重试');
         accepted.rewardCoins=data.result.rewardCoins;
       }
-      result=accepted;stats=acceptedStats;sharedRound=acceptedRound;if(data.previousWinner!==undefined||data.previousWinnerProfile!==undefined)previousWinner=acceptedWinner;if(acceptedRules)rules=acceptedRules;attempt=null;pending=null;render();return true;
+      if(acceptedRound&&sharedRound&&acceptedRound.id!==sharedRound.id)throw Error('题次不一致，请重试');
+      if(data.receipt?.questionId&&data.receipt.questionId!==q.id)throw Error('题目不一致，请重试');
+      result=accepted;freezeClock(data.result);stats=acceptedStats;sharedRound=acceptedRound;if(data.previousWinner!==undefined||data.previousWinnerProfile!==undefined)previousWinner=acceptedWinner;if(acceptedRules)rules=acceptedRules;attempt=null;pending=null;render();return true;
     }catch(e){if(shown&&token===epoch&&actor===account()&&pending===active){pending=null;error=String(e?.message||'答题结果尚未确认，请重试');render();}return false;}
   }
   async function next(){if(!shown||loading||pending||!result||service()&&sharedRound&&remaining()>0)return false;if(!service()){const p=practice();p.index++;newPracticeQuestion(p);}return load();}
@@ -140,42 +200,51 @@
   function render(){
     if(!shown||!panel)return;const focus=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();
     const art=make('img','knowledge-board');art.src=ASSETS.board;art.alt='';
-    const vector=(tag,attrs)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [name,value] of Object.entries(attrs))el.setAttribute(name,String(value));return el;};
     const backing=make('div','knowledge-green-back');backing.setAttribute('aria-hidden','true');
     const green=vector('svg',{viewBox:'0 0 398 271',class:'knowledge-green-face','aria-hidden':'true',focusable:'false'});
     // Opaque original-frame green; the cap, clock and pointer remain in the raw shell.
     green.append(vector('path',{d:'M0 0 H398 V271 H219 C211 266 196 262 172 262 C151 262 131 266 122 271 H72 L14 248 L0 255 Z M391 134 Q391 129 395 129 Q399 129 398 135 L390 271 L384 271 Z',fill:'#013500','fill-rule':'evenodd'}));
     const feet=make('span','knowledge-feet'),feetArt=make('img','knowledge-feet-art');feet.setAttribute('aria-hidden','true');feetArt.src=ASSETS.board;feetArt.alt='';feet.append(feetArt);
     const title=make('h2','knowledge-title','知识大富翁'),titleArt=make('img','knowledge-title-art');titleArt.src=ASSETS.title;titleArt.alt='';title.append(titleArt);
+    title.title='拖动知识大富翁';titleArt.draggable=false;art.draggable=false;feetArt.draggable=false;
     panel.append(backing,art,green,feet,title,button('knowledge-close','关闭知识大富翁',close,'×'));
     const previous=make('p','knowledge-previous');previous.append(make('span','knowledge-star','★'),make('span','','上一题最先答对的小盒子是：'),make('strong','',previousWinner||'—'));
+    previous.title=previous.textContent;
     const divider=vector('svg',{viewBox:'0 0 350 14',class:'knowledge-separator','aria-hidden':'true',focusable:'false'});divider.append(vector('path',{d:'M2 2 C23 13 61 5 85 4 S150 2 190 5 S304 18 348 1',fill:'none',stroke:'#a0a775','stroke-width':1.7,'stroke-linecap':'round'}));panel.append(previous,divider);
     const content=make('div','knowledge-content');
     if(loading)content.append(make('p','knowledge-message','正在准备题目…'));
     else if(!question){content.append(make('p','knowledge-message',error||'准备好了吗？'),button('knowledge-retry','重新载入题目',load,'重试'));}
     else if(result){
       const correct=result.status==='correct',rewarded=correct&&service()&&result.rewardCoins===10;content.className+=' knowledge-result '+(correct?'is-correct':'')+(rewarded?' has-reward':'');
-      const face=rewarded?rewardCelebration(result.rewardCoins):make('div','knowledge-result-face',correct?'☺':result.status==='expired'?'◷':'☹');face.setAttribute('aria-hidden','true');content.append(face);
-      content.append(make('p','knowledge-result-title',correct?(rewarded?'恭喜你，答对了，':'恭喜你，答对了！'):result.status==='incorrect'?'这次没答对，再接再厉！':result.status==='expired'?'答题时间到了！':'这道题已经答过了。'));
+      const wrong=result.status==='incorrect'&&!!result.correctOptionId;
+      if(wrong)content.className+=' is-miss';
+      content.setAttribute('role','status');
+      const face=rewarded?rewardCelebration(result.rewardCoins):wrong?missedAnswer():make('div','knowledge-result-face',correct?'☺':result.status==='expired'?'◷':'☹');face.setAttribute('aria-hidden','true');content.append(face);
+      content.append(make('p','knowledge-result-title',correct?(rewarded?'恭喜你，答对了，':'恭喜你，答对了！'):wrong?'你答错了，正确答案是':result.status==='incorrect'?'这次没答对，再接再厉！':result.status==='expired'?'答题时间到了！':'这道题已经答过了。'));
       if(correct&&result.rewardCoins>0){const rewardLine=make('p','knowledge-reward','获得');rewardLine.append(make('span','knowledge-reward-digits',result.rewardCoins),make('span','','盒币奖励！'));content.append(rewardLine);}
       else if(correct&&!service())content.append(make('p','knowledge-practice-result','本次练习不发放盒币'));
       else if(correct&&result.rewardLimited)content.append(make('p','knowledge-practice-result','今日奖励已达上限，答题仍可继续'));
       if(!rewarded){
-        if(result.correctOptionId){const choice=question.options.find(o=>o.id===result.correctOptionId);content.append(make('p','knowledge-answer','正确答案：'+choice.text));}
+        if(result.correctOptionId){const choice=question.options.find(o=>o.id===result.correctOptionId);content.append(make('p','knowledge-answer',wrong?choice.text:'正确答案：'+choice.text));}
         if(result.explanation)content.append(make('p','knowledge-explanation',result.explanation));
-        content.append(button('knowledge-next','下一题',next));
       }
     }else{
       if(question.options.length>3)content.className+=' knowledge-many-options';
+      if(pending||attempt)content.className+=' is-submitting';
       const prompt=make('p','knowledge-question');prompt.append(make('span','knowledge-star','★'),make('span','',question.prompt));content.append(prompt);
       const choices=make('div','knowledge-options');question.options.forEach((o,index)=>{const choice=button('knowledge-option','选择'+String.fromCharCode(65+index)+'：'+o.text,()=>answer(o.id),String.fromCharCode(65+index)+'、'+o.text);choice.disabled=Boolean(pending||attempt);choices.append(choice);});content.append(choices);
       if(pending)content.append(make('p','knowledge-feedback','正在确认答案…'));
-      else if(error){content.append(make('p','knowledge-feedback',error),button('knowledge-retry','重试提交答案',retry,'重试提交'));}
+      else if(error){content.append(make('p','knowledge-feedback',error),button('knowledge-retry',attempt?'重试提交答案':'重新载入题目',retry,attempt?'重试提交':'重试'));}
     }
-    panel.append(content,make('output','knowledge-clock','00:00'));
+    if(result&&(!result.rewardCoins||sharedRound)){
+      const advance=button('knowledge-next','下一题',next);
+      panel.append(advance);
+    }
+    const clock=make('span','knowledge-clock','00:00');clock.setAttribute('role','timer');
+    clock.setAttribute('aria-label',result?'交卷时剩余时间':'答题剩余时间');panel.append(content,clock);
     const count=make('div','knowledge-counter');count.append(make('span','knowledge-counter-label',service()?'累计答对数':'练习答对数'),make('output','knowledge-counter-value',stats.correct));panel.append(count);
-    panel.append(make('p','knowledge-mode',service()?(rules?(sharedRound?'同服共享题 · 每轮20秒 · 答对+10 · 每日最多20次奖励':'答对+10盒币 · 每题20秒 · 每日最多20次奖励'):'正在准备题目…'):'练习模式 · 不扣盒币，不发奖励'));
-    const clock=panel.querySelector('.knowledge-clock');if(clock){const cs=Math.ceil(remaining()/10);clock.textContent=String(Math.floor(cs/100)).padStart(2,'0')+':'+String(cs%100).padStart(2,'0');}
+    panel.append(make('p','knowledge-mode',service()?(!loading&&!question&&error?'题目未载入，请重试':rules?(sharedRound?'同服共享题 · 每轮20秒 · 答对+10 · 每日最多20次奖励':'答对+10盒币 · 每题20秒 · 每日最多20次奖励'):'正在准备题目…'):'练习模式 · 不扣盒币，不发奖励'));
+    syncClock();
     syncNext();
     if(focus)[...panel.querySelectorAll('button:not(:disabled)')].find(el=>el.getAttribute('aria-label')===focus)?.focus();
   }
