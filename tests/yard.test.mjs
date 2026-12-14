@@ -1,0 +1,250 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
+import {join,resolve,sep} from 'node:path';
+import {once} from 'node:events';
+import {WebSocket} from 'ws';
+import {createStore} from '../server/store.mjs';
+import {createGameServer} from '../server/index.mjs';
+import {homeGrowth,yardDay} from '../server/home-growth.mjs';
+
+function fixture(t){
+  const root=resolve('work/test-databases');
+  mkdirSync(root,{recursive:true});
+  const dir=mkdtempSync(join(root,'yard-')),filename=join(dir,'world.sqlite');
+  const live=new Map();
+  let time=Date.UTC(2026,11,14,4),next=7121000,store;
+  function reopen(){
+    store?.close();
+    store=createStore({filename,now:()=>time,accountNumber:()=>String(++next),getLiveActor:(a,{sessionId})=>
+      live.get(a)?.sessionId===sessionId?live.get(a):null});
+  }
+  reopen();
+  t.after(()=>{
+    store.close();
+    assert.equal(resolve(dir).startsWith(root+sep),true);rmSync(dir,{recursive:true,force:true});
+  });
+  const user=(name='院子盒子')=>store.createUser({name,passwordHash:'scrypt$isolated'}).account;
+  function friends(a,b){store.respondFriend(b,store.requestFriend(a,b).request.id,'accept');}
+  function move(a,owner=a,scene='home',sessionId='test-'+a,server=1){
+    store.savePosition(a,{server,scene,visitOwner:owner});
+    live.set(a,{server,scene,owner,sessionId});
+  }
+  function act(a,action,fields={},sessionId=live.get(a)?.sessionId){
+    return store.yardAction(a,{action,owner:live.get(a)?.owner,day:yardDay(time),...fields},{sessionId});
+  }
+  function patch(a,fn){
+    const db=new DatabaseSync(filename);
+    try{
+      const p=store.getProfile(a);fn(p);
+      db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a);
+    }finally{db.close();}
+  }
+  return {user,move,friends,act,advance:n=>time+=n,patch,reopen,get store(){return store;},get day(){return yardDay(time);}};
+}
+test('leaf progress is independent of citizen honor and the own welcome cannot be claimed twice',t=>{
+  const f=fixture(t),a=f.user();
+  f.move(a);
+  const before=f.store.getProfile(a);
+  assert.equal(f.store.getYard(a,a).yard.eligible,true);
+  assert.deepEqual(f.store.getProfile(a),before);
+  const r=f.act(a,'enter');assert.deepEqual(r.homeReward,{leaf:300,happiness:2});
+  assert.equal(r.profile.citizen.xp,0);assert.equal(r.profile.citizen.happiness,2);
+  assert.equal(r.profile.coins,3000);assert.equal(r.yard.owner.growth.level,2);
+  assert.deepEqual(f.store.getPublicPlayer(a,a).user.home,r.yard.owner.growth);
+  assert.deepEqual(Object.keys(r.yard.owner.growth).sort(),['growthRules','level','percent']);
+  assert.equal(f.act(a,'enter').replayed,true);f.advance(86400000);f.reopen();
+  assert.equal(f.act(a,'enter').replayed,true);
+  assert.deepEqual(f.store.getProfile(a),r.profile);
+  assert.equal(homeGrowth({yardExperience:-12}),null);
+  assert.equal(homeGrowth({yardExperience:1000000000}).percent,100);
+  assert.equal(homeGrowth({homeLevel:100,home:{level:99}}).level,1);
+});
+test('sweeping uses a three-second server timer, expires, cancels on leaving and persists one reward',t=>{
+  const f=fixture(t),a=f.user();f.move(a);f.act(a,'enter');
+  const before=f.store.getProfile(a);
+  const {ticket,remainingMs}=f.act(a,'start').sweep;assert.equal(remainingMs,3000);
+  f.advance(2500);assert.deepEqual(f.act(a,'start').sweep,{ticket,remainingMs:500});
+  assert.throws(()=>f.act(a,'sweep',{ticket}),{code:'YARD_EARLY'});
+  assert.throws(()=>f.act(a,'sweep',{ticket:'old'}),{code:'YARD_EXPIRED'});
+  assert.deepEqual(f.store.getProfile(a),before);
+  f.advance(500);f.move(a,'','coffee2');
+  assert.throws(()=>f.act(a,'sweep',{ticket,owner:a}),{code:'YARD_LOCATION'});
+  f.move(a);assert.throws(()=>f.act(a,'sweep',{ticket}),{code:'YARD_EXPIRED'});
+  const stale=f.act(a,'start').sweep.ticket;f.advance(30000);
+  assert.throws(()=>f.act(a,'sweep',{ticket:stale}),{code:'YARD_EXPIRED'});
+  const last=f.act(a,'start').sweep;f.advance(last.remainingMs);
+  const r=f.act(a,'sweep',{ticket:last.ticket});
+  assert.equal(r.yard.dirty,false);assert.equal(r.profile.yardExperience,320);
+  assert.deepEqual(r.homeReward,{leaf:20,redFlowers:1});assert.equal(r.profile.citizen.redFlowers,1);
+  assert.equal(r.yard.owner.growth.level,3);assert.equal(r.yard.owner.growth.percent,3);
+  f.reopen();assert.equal(f.store.getYard(a,a).yard.dirty,false);
+  assert.throws(()=>f.act(a,'sweep',{ticket:last.ticket}),{code:'YARD_CLEAN'});
+  f.advance(86400000);assert.ok(f.store.getYard(a,a).yard.dirty);
+});
+test('two helpers can start, but only one can finish the same chore; reward goes to the helper, not the host',t=>{
+  const f=fixture(t),a=f.user(),b=f.user(),host=f.user('房主');
+  for(const v of [a,b]){f.friends(v,host);f.move(v,host);}
+  const original=f.store.getProfile(host);
+  const start=v=>({ticket:f.act(v,'start').sweep.ticket}),first=start(a),second=start(b);f.advance(3000);
+  const r=f.act(a,'sweep',first);
+  assert.deepEqual(r.homeReward,{redFlowers:2,happiness:1});
+  assert.equal(r.profile.citizen.redFlowers,2);assert.equal(r.profile.citizen.happiness,1);
+  assert.deepEqual(r.notifyAccounts,[host]);
+  assert.throws(()=>f.act(b,'sweep',second),{code:'YARD_CLEAN'});
+  assert.deepEqual(f.store.getProfile(host),original);
+  assert.equal(f.store.getYard(b,host).yard.dirty,false);
+});
+test('real room, exact caller session, accepted friendship and current day are required even across a pending action',t=>{
+  const f=fixture(t),a=f.user(),b=f.user();
+  assert.throws(()=>f.store.getYard(a,b),{code:'VISIT_FORBIDDEN'});
+  f.move(a,b);
+  assert.throws(()=>f.act(a,'enter'),{code:'VISIT_FORBIDDEN'});
+  f.friends(a,b);
+  const before=f.store.getProfile(a);
+  assert.throws(()=>f.act(a,'enter',{},'elsewhere'),{code:'YARD_LOCATION'});
+  assert.throws(()=>f.act(a,'enter',{owner:a}),{code:'YARD_LOCATION'});
+  assert.throws(()=>f.act(a,'enter',{day:f.day-1}),{code:'YARD_NEW_DAY'});
+  for(const field of ['profile','actor','coins','leaf','slot','target','price','reward','sessionId'])
+    assert.throws(()=>f.act(a,'enter',{[field]:9999}),{code:'YARD_FIELDS'});
+  assert.throws(()=>f.act(a,'__proto__'),{code:'YARD_ACTION'});
+  assert.throws(()=>f.act(a,'envelope'),{code:'YARD_EMPTY'});
+  assert.throws(()=>f.act(a,'heart',{slot:0}),{code:'YARD_HEART'});
+  assert.deepEqual(f.store.getProfile(a),before);
+  const {ticket}=f.act(a,'start').sweep;f.advance(3000);f.store.blockFriend(b,a);
+  for(const fn of [()=>f.act(a,'enter'),()=>f.act(a,'sweep',{ticket}),()=>f.store.getYard(a,b)])
+    assert.throws(fn,{code:'VISIT_FORBIDDEN'});
+});
+test('two daily hearts at home; the red envelope and individual hearts cannot replay across parallel calls or Shanghai midnight',t=>{
+  const f=fixture(t),a=f.user();f.move(a);f.act(a,'enter');
+  const day=f.day;
+  for(const slot of ['0',1.5,-1,2])assert.throws(()=>f.act(a,'heart',{slot}),{code:'YARD_HEART'});
+  for(const slot of [0,1]){
+    const r=f.act(a,'heart',{slot});
+    assert.equal(r.profile.citizen.love,slot+1);
+    assert.throws(()=>f.act(a,'heart',{slot}),{code:'YARD_HEART'});
+  }
+  assert.equal(f.act(a,'envelope').profile.coins,3001);
+  f.reopen();assert.throws(()=>f.act(a,'envelope'),{code:'YARD_EMPTY'});
+  f.advance(12*3600000-1);assert.equal(f.day,day);assert.equal(f.store.getYard(a,a).yard.envelope,false);
+  f.advance(1);assert.throws(()=>f.act(a,'envelope',{day}),{code:'YARD_NEW_DAY'});
+  const view=f.store.getYard(a,a).yard;assert.ok(view.envelope);assert.deepEqual(view.hearts,[0,1]);
+  assert.equal(f.act(a,'envelope').profile.coins,3002);
+});
+test('friend red envelopes share 1+1 and roll back both credits if either wallet is full',t=>{
+  const f=fixture(t),a=f.user(),b=f.user('房主');
+  f.friends(a,b);f.move(a,b);
+  const r=f.act(a,'enter');assert.deepEqual(r.homeReward,{leaf:20});assert.deepEqual(r.yard.hearts,[0,1,2]);
+  assert.equal(f.act(a,'enter').replayed,true);
+  assert.deepEqual(f.store.getYard(a,b).yard.owner.growth,{level:1,percent:0,growthRules:'local-yard-v1'});
+  for(const v of [a,b]){
+    f.patch(v,p=>{p.coins=1000000000;});
+    assert.throws(()=>f.act(a,'envelope'),{code:'YARD_LIMIT'});
+    assert.equal(f.store.getProfile(v===a?b:a).coins,3000);
+    assert.equal(f.store.getYard(a,b).yard.envelope,true);
+    f.patch(v,p=>{p.coins=3000;});
+  }
+  const opened=f.act(a,'envelope');assert.equal(opened.profile.coins,3001);
+  assert.equal(f.store.getProfile(b).coins,3001);assert.equal(opened.recipientProfile.account,b);
+  assert.throws(()=>f.act(a,'envelope'),{code:'YARD_EMPTY'});
+  f.reopen();assert.equal(f.store.getProfile(a).coins,3001);
+  assert.equal(f.store.getHomeVisitors(b).homeVisitors.activity.total,0);
+});
+test('room changes, walking, and more than ten addresses cannot repeatedly settle a visit',t=>{
+  const f=fixture(t),a=f.user();
+  for(let n=0;n<11;n++){
+    const host=f.user();f.friends(a,host);f.move(a,host);
+    const r=f.act(a,'enter');
+    if(n<10)assert.equal(r.homeReward.leaf,20);
+    else{assert.equal(r.replayed,true);assert.equal(r.yard.envelope,false);assert.deepEqual(r.yard.hearts,[]);}
+    f.move(a);f.move(a,host);assert.equal(f.act(a,'enter').replayed,true);
+  }
+  assert.equal(f.store.getProfile(a).yardExperience,200);
+  f.advance(86400000);assert.equal(f.act(a,'enter').homeReward.leaf,20);
+});
+test('a first placement in the owned interior rewards leaves, not coins, and re-placing or gifting cannot repeat it',t=>{
+  const f=fixture(t),a=f.user(),b=f.user();f.friends(a,b);f.move(a);
+  f.act(a,'enter');
+  const act=body=>f.store.homeAction(a,body);
+  act({action:'buy',itemId:'14369',quantity:1});f.move(a,a,'mushroom1');
+  const place={action:'place',itemId:'14369',x:500,y:480,room:'mushroom1'};
+  const r=act(place);assert.deepEqual(r.homeReward,{leaf:150,redFlowers:2});
+  assert.equal(r.profile.coins,2950);assert.equal(r.profile.citizen.xp,0);
+  assert.equal(r.profile.citizen.honor,0);assert.equal(r.profile.yardExperience,450);
+  assert.equal(r.profile.citizen.redFlowers,2);
+  assert.deepEqual(r.home.growth,f.store.getHome(b,a).home.growth);
+  assert.equal(f.store.getHome(b,a).home.rewardedDecor,undefined);
+  assert.equal(act({action:'move',placementId:r.placement.id,x:350,y:444}).homeReward,undefined);
+  act({action:'store',placementId:r.placement.id});f.reopen();
+  assert.equal(act(place).homeReward,undefined);assert.equal(f.store.getProfile(a).yardExperience,450);
+});
+
+test('real cookie+WS flow keeps the host wallet private, rechecks membership and pushes only the committed profile',async t=>{
+  const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});
+  const dir=mkdtempSync(join(root,'yard-api-'));
+  let now=Date.UTC(2026,11,14,4);
+  const game=await createGameServer({dataFile:join(dir,'world.sqlite'),now:()=>now,secureCookies:false,apiOptions:{rateLimits:false}});
+  const sockets=[];
+  t.after(async()=>{
+    for(const ws of sockets)ws.terminate();
+    await game.close();
+    assert.ok(resolve(dir).startsWith(root+sep));rmSync(dir,{recursive:true,force:true});
+  });
+  await game.listen(0,'127.0.0.1');
+  const origin='http://127.0.0.1:'+game.server.address().port,store=game.store;
+  function user(name){
+    const {account}=store.createUser({name,passwordHash:'scrypt$isolated'});
+    const cookie='box_session='+store.createSession(account).token;
+    return {account,cookie};
+  }
+  const host=user('房主盒子'),visitor=user('来帮忙的');
+  store.respondFriend(host.account,store.requestFriend(visitor.account,host.account).request.id,'accept');
+  const post=(action,fields={})=>({action,day:yardDay(now),owner:host.account,...fields});
+  async function request(body,{cookie=visitor.cookie,url=body?'/api/yard/action':'/api/yard?owner='+host.account,from=origin}={}){
+    const response=await fetch(origin+url,{method:body?'POST':'GET',headers:{Cookie:cookie,
+      ...(body?{Origin:from,'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)});
+    return {status:response.status,...await response.json()};
+  }
+  const until=async(fn)=>{
+    const end=Date.now()+4000;
+    while(Date.now()<end){const value=fn();if(value)return value;await new Promise(r=>setTimeout(r,8));}
+    assert.fail('expected an authenticated room event');
+  };
+  async function joinRoom(actor,owner=host.account){
+    const ws=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:actor.cookie}}),packets=[];
+    ws.on('message',raw=>packets.push(JSON.parse(raw)));ws.on('error',()=>{});sockets.push(ws);
+    await once(ws,'open');ws.send(JSON.stringify({type:'join',server:1,scene:'home',owner}));
+    await until(()=>packets.find(p=>p.type==='presence'));
+    return packets;
+  }
+  assert.equal((await request(null,{cookie:''})).status,401);
+  assert.equal((await request(null,{url:'/api/yard?owner=123&owner=456'})).status,400);
+  assert.equal((await request(null,{url:'/api/yard/action'})).status,405);
+  assert.equal((await request(post('enter'))).code,'YARD_LOCATION');
+  const hp=await joinRoom(host),vp=await joinRoom(visitor);
+  assert.equal((await request(post('enter'),{from:'https://example.invalid'})).status,403);
+  assert.equal((await request(post('enter'),{cookie:'box_session='+store.createSession(visitor.account).token})).code,'YARD_LOCATION');
+  assert.equal((await request(post('enter',{actor:host.account}))).status,400);
+  assert.equal((await request(post('enter'),{url:'/api/yard/action?owner=0'})).status,400);
+  assert.equal((await request(post('enter'))).homeReward.leaf,20);
+  const result=await Promise.all([request(post('envelope')),request(post('envelope'))]);
+  assert.deepEqual(result.map(r=>r.status).sort(),[200,409]);
+  const paid=result.find(r=>r.status===200);
+  assert.equal(paid.profile.account,visitor.account);assert.equal(paid.profile.coins,3001);
+  assert.deepEqual(Object.keys(paid.yard.owner).sort(),['account','growth','name']);assert.equal(paid.recipientProfile,undefined);
+  assert.equal(paid.notifyAccounts,undefined);
+  await until(()=>hp.some(p=>p.type==='account-profile'&&p.profile.coins===3001));
+  assert.equal(vp.some(p=>p.type==='account-profile'&&p.profile.account!==visitor.account),false);
+  const sweep=await request(post('start'));assert.equal(sweep.sweep.remainingMs,3000);
+  now+=3050;
+  assert.equal((await request(post('sweep',{ticket:sweep.sweep.ticket}))).homeReward.redFlowers,2);
+  assert.equal((await request(null)).yard.dirty,false);
+  const {activity}=store.getHomeVisitors(host.account).homeVisitors;
+  assert.equal(activity.total,1);assert.equal(activity.items[0].sharedCoins,1);
+  assert.equal(activity.items[0].visitor.account,visitor.account);
+  store.blockFriend(host.account,visitor.account);
+  assert.equal(store.getHomeVisitors(host.account).homeVisitors.activity.total,0);
+  assert.equal((await request(null)).status,403);
+  assert.equal((await request(post('heart',{slot:0}))).status,403);
+});

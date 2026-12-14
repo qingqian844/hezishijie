@@ -13,6 +13,7 @@ import {createPostalStore} from './postal-store.mjs';
 import {createSocialStore} from './social-store.mjs';
 import {createSpiritStore} from './spirit-store.mjs';
 import {createProfessionStore} from './profession-store.mjs';
+import {createYardStore} from './yard-store.mjs';
 import {createDreamStore} from './dream-store.mjs';
 import {createGarageStore} from './garage-store.mjs';
 import {createGaragePkStore} from './garage-pk-store.mjs';
@@ -160,10 +161,12 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   }
   function savePosition(account,position) {
     const allowed=['server','scene','visitOwner','visitTeamId','x','y','direction']; if(!position||Object.keys(position).some(k=>!allowed.includes(k)))throw new ApiError(400,'INVALID_POSITION','场景位置无效');
-    return mutate(account,p=>{const before={scene:p.scene,x:p.x,y:p.y};if('server'in position){if(!Number.isInteger(position.server)||position.server<1||position.server>120)throw new ApiError(400,'INVALID_SERVER','服务器无效');p.server=position.server;}
+    return mutate(account,p=>{const before={scene:p.scene,owner:p.visitOwner,server:p.server,x:p.x,y:p.y};if('server'in position){if(!Number.isInteger(position.server)||position.server<1||position.server>120)throw new ApiError(400,'INVALID_SERVER','服务器无效');p.server=position.server;}
       if('scene'in position){if(typeof position.scene!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(position.scene))throw new ApiError(400,'INVALID_SCENE','场景无效');p.scene=position.scene;}
       if('visitOwner'in position){if(typeof position.visitOwner!=='string'||(position.visitOwner!==''&&!/^[1-9]\d{6}$/.test(position.visitOwner)))throw new ApiError(400,'INVALID_OWNER','房主无效');p.visitOwner=position.visitOwner;}
       if('visitTeamId'in position){if(position.visitTeamId!==null&&(!Number.isSafeInteger(position.visitTeamId)||position.visitTeamId<=0))throw new ApiError(400,'INVALID_TEAM','驻地无效');p.visitTeamId=position.visitTeamId;}
+      if(before.scene==='home'&&(p.scene!=='home'||p.visitOwner!==before.owner||p.server!==before.server))
+        run('DELETE FROM yard_brooms WHERE actor=?',account);
       if(p.scene!=='tang')delete p.visitTeamId;
       for(const key of ['x','y'])if(key in position){if(!Number.isFinite(position[key]))throw new ApiError(400,'INVALID_POSITION','位置无效');p[key]=Math.round(Math.max(key==='x'?-25:-65,Math.min(key==='x'?1000:620,position[key]))*100)/100;}
       if('direction'in position){if(!Number.isInteger(position.direction)||position.direction<0||position.direction>7)throw new ApiError(400,'INVALID_DIRECTION','方向无效');p.direction=position.direction;}
@@ -324,6 +327,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     });
   }});
   gomokuRooms=createGomokuRoomsStore({db,one,run,transaction,now,requireProfile});
+  const yard=createYardStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,resolveVisit:social.resolveVisit});
   const homeVisitors=createHomeVisitorsStore({db,transaction,requireProfile,now});
   const alchemy=createAlchemyStore({db,one,run,transaction,now,requireProfile,persist});
   antguard=createAntguardStore({db,one,run,transaction,now,requireProfile,persist});
@@ -350,5 +354,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...onlineGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...onlineGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="83" height="78" viewBox="0 0 83 78" stroke-linejoin="round" stroke-linecap="round">
+<title>领取分享使者</title>
+<defs><linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fff6a0"/><stop offset="0.500" stop-color="#ffd338"/><stop offset="1.000" stop-color="#dc7620"/></linearGradient><linearGradient id="honey" x2=".4" y2="1"><stop offset="0.000" stop-color="#ffd935"/><stop offset="0.500" stop-color="#ff9f00"/><stop offset="1.000" stop-color="#bc590d"/></linearGradient></defs>
+<ellipse cx="42" cy="67" rx="37" ry="9" fill="#23371661"/>
+<path d="M8 27L75 26L74 56L43 74L9 57Z" fill="#028adb" stroke="#143c73" stroke-width="3"/>
+<path d="M43 34L74 28L74 56L43 73Z" fill="#044999"/>
+<path d="M20 31L31 36V67L20 61ZM54 41L65 34V62L54 67Z" fill="url(#gold)" stroke="#955021" stroke-width="1.5"/>
+<path d="M3 20L42 5L80 20V32L43 49L3 31Z" fill="#29b3fb" stroke="#134383" stroke-width="2.5"/>
+<path d="M4 21L43 37L80 21M43 38V47" fill="none" stroke="#1e66a5" stroke-width="2.6"/>
+<path d="M6 19L42 6L79 19L44 34Z" fill="#98eeff"/>
+<path d="M16 24L55 10L67 14L28 29ZM24 11L66 25L57 30L14 15Z" fill="url(#gold)" stroke="#d3801a" stroke-width="1.1"/>
+<path d="M41 20Q15 17 22 6Q27-2 41 18Q50-4 60 4Q70 11 41 20Z" fill="url(#honey)" stroke="#c76a11" stroke-width="1.8"/>
+<path d="M28 7L35 14L26 11ZM51 13L58 6L59 9Z" fill="#fffdf2"/>
+<g transform="translate(12 20) scale(0.7)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+<g transform="translate(70 24) scale(0.5)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="45" viewBox="0 0 48 45" stroke-linejoin="round" stroke-linecap="round">
+<title>盒币</title>
+<defs><linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fff6a0"/><stop offset="0.500" stop-color="#ffd338"/><stop offset="1.000" stop-color="#dc7620"/></linearGradient></defs>
+<g transform="translate(18 19)"><ellipse cx="0" cy="0" rx="18" ry="18" fill="url(#gold)" stroke="#c56208" stroke-width="1.6"/></g>
+<g transform="translate(29 26)"><ellipse cx="0" cy="0" rx="18" ry="18" fill="url(#gold)" stroke="#c56208" stroke-width="1.6"/></g>
+<text x="29" y="32" fill="#fff8a8" stroke="#dc8809" stroke-width="2" paint-order="stroke" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" font-weight="900">币</text>
+</svg>

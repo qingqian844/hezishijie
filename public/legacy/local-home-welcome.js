@@ -39,5 +39,5 @@
  }
  root.addEventListener('box:scenechanged',()=>{if(!atOwnHome())close();else inspect();});
  root.addEventListener('pagehide',()=>{checkedAccount='';close();});
- root.BoxHomeWelcome={inspect,close,get visible(){return !!layer;}};
+ root.BoxHomeWelcome={inspect,close,get pending(){return pending;},get visible(){return !!layer;}};
 })(window);

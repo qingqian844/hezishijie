@@ -44,3 +44,8 @@ body.home-room #mapContainer #topBar #tbTower{left:726px}
 body.home-room #mapContainer #topBar #tbGift{left:780px}
 body.home-room #mapContainer #topBar #tbScroll{left:822px}
 body.home-room #mapContainer #topBar #openMall{left:865px}
+
+#citizenStatusHud.citizen-hud-visit{height:34px}
+#citizenStatusHud.citizen-hud-visit .citizen-hud-love,
+#citizenStatusHud.citizen-hud-visit .citizen-hud-happiness,
+#citizenStatusHud.citizen-hud-visit .citizen-hud-flowers{display:none}

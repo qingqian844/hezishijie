@@ -112,7 +112,8 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
           run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,host.account,'pop',day,data.bubble.id,time);
           data.bubble=null;data.nextBubbleAt=time+R.bubbleIntervalMs;data.height=Math.min(R.maxHeight,data.height+R.bubbleGrowth);data.totalPopped++;
           const own=host.account===account,actorData=own?data:read(account);
-          earned=Math.max(0,Math.min(1000000-actorData.dreamValue,own?R.bubbleDreamValue:R.friendBubbleDreamValue));
+          const points=own?R.ownPopValues[(data.totalPopped-1)%R.ownPopValues.length]:R.friendBubbleDreamValue;
+          earned=Math.max(0,Math.min(1000000-actorData.dreamValue,points));
           actorData.dreamValue+=earned;
           if(!own)write(account,actorData,time);
           message='泡泡破啦，梦想之藤正在成长！';

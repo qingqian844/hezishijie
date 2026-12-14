@@ -76,7 +76,7 @@
       if(dismiss)close();
       if(celebrate)showPlantBurst();
       if(body.action==='pop'){
-        afterPop=true;
+        afterPop=!isMine();
         showCloudResult(data.dreamValueEarned);
       }else if(!inspecting)toast(data.message||'梦想之藤已更新');
       return true;

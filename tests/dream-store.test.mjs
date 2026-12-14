@@ -67,7 +67,7 @@ test('bubble timing, identity, expiration, replay and daily cap are decided on t
   const x=fixture(t),a=x.user();plant(x,a);assert.equal(x.store.getDream(a).dream.bubble,null);
   assert.throws(()=>x.store.dreamAction(a,{action:'pop',bubbleId:'fabricated'}),{code:'DREAM_BUBBLE_GONE'});
   for(let n=0;n<R.maxPopsPerOwnerPerUtcDay;n++){
-    x.advance(R.bubbleIntervalMs);const bubble=x.store.getDream(a).dream.bubble;assert.ok(bubble?.id);const result=x.store.dreamAction(a,{action:'pop',bubbleId:bubble.id});assert.equal(result.dream.viewer.dreamValue,n+1);assert.equal(result.dream.height,n+1);
+    x.advance(R.bubbleIntervalMs);const bubble=x.store.getDream(a).dream.bubble;assert.ok(bubble?.id);const result=x.store.dreamAction(a,{action:'pop',bubbleId:bubble.id});assert.equal(result.dreamValueEarned,[4,5,3,4,5][n]);assert.equal(result.dream.viewer.dreamValue,[4,9,12,16,21][n]);assert.equal(result.dream.height,n+1);
     assert.throws(()=>x.store.dreamAction(a,{action:'pop',bubbleId:bubble.id}),{code:'DREAM_BUBBLE_GONE'});
   }
   x.advance(R.bubbleIntervalMs);assert.equal(x.store.getDream(a).dream.bubble,null);assert.equal(x.store.getDream(a).dream.popsRemaining,0);

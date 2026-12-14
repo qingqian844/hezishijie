@@ -131,6 +131,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       if(path==='/api/logout'&&method==='POST'){store.deleteSession(req.headers.cookie);json(res,200,{ok:true},{'Set-Cookie':sessionCookie('',{secure:secureCookies,clear:true})});return true;}
       const routes={'/api/moderation/status':['GET'],'/api/session':['GET'],'/api/profile':['PATCH'],'/api/appearance/color':['POST'],'/api/spirits/starter':['POST'],'/api/station':['POST'],'/api/claims':['POST'],'/api/handbook/map':['POST'],'/api/handbook/practice':['POST'],'/api/quay/rent':['POST'],'/api/shop/purchase':['POST'],'/api/bank':['POST'],'/api/rewards/start':['POST'],'/api/rewards/claim':['POST'],'/api/register':['POST'],'/api/login':['POST'],'/api/logout':['POST'],'/api/catalog':['GET'],'/api/life/catalog':['GET'],'/api/life/users':['GET'],'/api/farm':['GET'],'/api/farm/action':['POST'],'/api/home':['GET'],'/api/home/action':['POST'],'/api/home/gift':['POST'],'/api/home/inbox':['GET'],'/api/home/inbox/read':['POST']};
+      Object.assign(routes,{'/api/yard':['GET'],'/api/yard/action':['POST']});
       Object.assign(routes,{'/api/home/models':['GET'],'/api/home/visitors':['GET'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
       Object.assign(routes,{'/api/private-chats':['GET'],'/api/private-chats/thread':['GET'],'/api/private-chats/send':['POST'],'/api/private-chats/read':['POST']});
       Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/action':['POST']});
@@ -316,6 +317,12 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         delete value.notifyAccounts;json(res,200,value);return true;
       }
       if(publicPlayerMatch){throttle(`public-player:${account}`,{limit:90,windowMs:60000});json(res,200,store.getPublicPlayer(account,publicPlayerMatch[1]));return true;}
+      if(path==='/api/yard'){
+        const q=new URL(req.url,'http://local').searchParams;
+        if([...q.keys()].some(k=>k!=='owner')||q.getAll('owner').length>1)throw new ApiError(400,'YARD_QUERY','请选择要去的小家');
+        throttle(`yard-read:${account}`,{limit:90,windowMs:60000});
+        json(res,200,store.getYard(account,q.get('owner')??account));return true;
+      }
       if(path==='/api/home/visitors'){
         const query=new URL(req.url,'http://local').searchParams;
         if([...query.keys()].some(key=>!['page','activityPage'].includes(key))||[...query.keys()].some(key=>query.getAll(key).length!==1))throw new ApiError(400,'UNKNOWN_FIELD','访客查询包含不允许的字段');
@@ -407,7 +414,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -431,6 +438,13 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/spirits/egg'){only(body,['id']);result=store.chooseStarterEgg(account,body.id);}
       else if(path==='/api/spirits/action'){throttle(`spirits:${account}`,{limit:120,windowMs:60000});result=store.spiritAction(account,body);}
       else if(path==='/api/professions/action'){throttle(`professions:${account}`,{limit:120,windowMs:60000});result=store.professionAction(account,body);}
+      else if(path==='/api/yard/action'){
+        throttle(`yard-write:${account}`,{limit:60,windowMs:60000});
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'YARD_FIELDS','小家操作不接受查询字段');
+        const {recipientProfile,...own}=store.yardAction(account,body,{sessionId:session.sessionId});
+        result=own;
+        if(recipientProfile)notify(recipientProfile);
+      }
       else if(path==='/api/dream/action'){throttle(`dream:${account}`,{limit:120,windowMs:60000});result=store.dreamAction(account,body);}
       else if(path==='/api/garage/action'){throttle(`garage:${account}`,{limit:120,windowMs:60000});result=store.garageAction(account,body);}
       else if(path==='/api/garage/workshop/action'){throttle(`garage-workshop:${account}`,{limit:120,windowMs:60000});result=store.garageWorkshopAction(account,body);}

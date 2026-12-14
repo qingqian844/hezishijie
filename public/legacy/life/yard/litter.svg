@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="103" height="60" viewBox="0 0 103 60" stroke-linejoin="round" stroke-linecap="round">
+<title>打扫卫生</title>
+<defs><linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fff6a0"/><stop offset="0.500" stop-color="#ffd338"/><stop offset="1.000" stop-color="#dc7620"/></linearGradient><linearGradient id="silver" x2="0" y2="1"><stop offset="0.000" stop-color="#fff"/><stop offset="0.500" stop-color="#c6d2ff"/><stop offset="1.000" stop-color="#606ea1"/></linearGradient></defs>
+<ellipse cx="53" cy="47" rx="49" ry="10" fill="#23371661"/>
+<g transform="rotate(16 56 35)"><rect x="30" y="20" width="62" height="26" rx="2" fill="#a7a4a6" stroke="#604940" stroke-width="2"/></g>
+<g transform="rotate(-38 31 26)"><rect x="7" y="18" width="47" height="17" rx="8" fill="#3baad5" stroke="#59321d" stroke-width="2"/></g>
+<g transform="rotate(12 74 15)"><rect x="59" y="2" width="34" height="25" rx="4" fill="url(#silver)" stroke="#624849" stroke-width="2"/></g>
+<g transform="rotate(-25 20 42)"><rect x="6" y="34" width="28" height="18" rx="8" fill="#dc270d" stroke="#59321d" stroke-width="1.6"/></g>
+<g transform="rotate(-18 51 45)"><rect x="38" y="38" width="25" height="12" rx="2" fill="url(#gold)" stroke="#59321d" stroke-width="1.6"/></g>
+</svg>

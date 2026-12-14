@@ -1,4 +1,5 @@
 import {ApiError,requireAccount} from './auth.mjs';
+import {homeGrowth} from './home-growth.mjs';
 import {citizenState} from './mission-catalog.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 import {GARAGE_RULES,garageLevel} from './garage-catalog.mjs';
@@ -68,7 +69,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     let level=1;for(let i=1;i<LIFE_RULES.xpLevels.length;i++)if(xp>=LIFE_RULES.xpLevels[i])level=i+1;
     const professions=PROFESSIONS.map(career=>({id:career.id,name:career.name,level:1+PROFESSION_COURSES.filter(course=>course.professionId===career.id&&one('SELECT completed FROM profession_progress WHERE account=? AND course_id=?',other,course.id)?.completed===course.total).length}));
     const kunta=getPublicKunta(other);
-    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:typeof p.citizen?.title==='string'?p.citizen.title:null,nextLevelXp:c.nextLevelXp},home:null,farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
+    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:typeof p.citizen?.title==='string'?p.citizen.title:null,nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
   }
   function recordPresence(account,online=true) {
     requireProfile(account);const time=now();

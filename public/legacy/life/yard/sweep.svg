@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="78" height="97" viewBox="0 0 78 97" stroke-linejoin="round" stroke-linecap="round">
+<title>清扫垃圾</title>
+<defs><linearGradient id="wood" x2="0" y2="1"><stop offset="0.000" stop-color="#f2c878"/><stop offset="0.500" stop-color="#d28b41"/><stop offset="1.000" stop-color="#8c4c1d"/></linearGradient><linearGradient id="honey" x2=".4" y2="1"><stop offset="0.000" stop-color="#ffd935"/><stop offset="0.500" stop-color="#ff9f00"/><stop offset="1.000" stop-color="#bc590d"/></linearGradient></defs>
+<path d="M33 8Q33 0 39 1Q43 1 42 7L39 61H33Z" fill="url(#wood)" stroke="#59321d" stroke-width="2"/>
+<path d="M25 59L45 58Q56 78 72 83Q39 103 6 87Q23 84 25 59Z" fill="url(#honey)" stroke="#59321d" stroke-width="2.5"/>
+<path d="M26 72L17 87M29 73L26 89M35 70V92M41 71L45 90M47 73L54 88M50 77L60 86" fill="none" stroke="#9a5507" stroke-width="1.8"/>
+<rect x="23" y="56" width="24" height="9" rx="4" fill="#d53629" stroke="#59321d" stroke-width="1.6"/>
+<rect x="26" y="60" width="18" height="2" rx="1" fill="#fffb61"/>
+</svg>

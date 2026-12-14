@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="57" viewBox="0 0 64 57" stroke-linejoin="round" stroke-linecap="round">
+<title>爱心</title>
+<defs><linearGradient id="seal" x2="0" y2="1"><stop offset="0.000" stop-color="#ff9891"/><stop offset="0.333" stop-color="#ee0922"/><stop offset="0.667" stop-color="#d1031b"/><stop offset="1.000" stop-color="#aa0110"/></linearGradient></defs>
+<path d="M32 54C25 47 3 37 3 19C3 1 24-2 32 11C43-2 62 2 61 19C61 35 44 47 32 54Z" fill="url(#seal)" stroke="#560f0d" stroke-width="3"/>
+<path d="M13 33Q27 46 45 32Q38 43 32 47Z" fill="#b81c29"/>
+<g transform="rotate(-28,16,15)"><ellipse cx="16" cy="15" rx="6" ry="4" fill="white"/></g>
+<ellipse cx="25" cy="16" rx="2.7" ry="2.7" fill="#fff8de"/>
+<ellipse cx="49" cy="10" rx="3.5" ry="2" fill="#ffbbb6"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="46" height="53" viewBox="0 0 46 53" stroke-linejoin="round" stroke-linecap="round">
+<title>小家经验</title>
+<defs><linearGradient id="moss" x2="0" y2="1"><stop offset="0.000" stop-color="#def652"/><stop offset="0.500" stop-color="#83b718"/><stop offset="1.000" stop-color="#4f7719"/></linearGradient></defs>
+<path d="M5 44Q-2 7 41 4Q42 34 5 44Z" fill="url(#moss)" stroke="#36552c" stroke-width="2.8"/>
+<path d="M5 50Q11 29 31 14M13 34L28 27M20 25L19 16" fill="none" stroke="#4c7414" stroke-width="2.3"/>
+<path d="M8 30Q9 16 25 12Q14 18 8 30Z" fill="#effd99"/>
+</svg>

@@ -4,6 +4,7 @@ import {CROPS,FARM_SEEDS,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,lifeCatalog}
 import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
+import {homeGrowth,firstDecoration} from './home-growth.mjs';
 import {createModelHouse,workshopView} from './home-model-store.mjs';
 import {createHomeCheckout,giftAddress} from './home-checkout.mjs';
 import {createHomeThemeStore} from './home-theme-store.mjs';
@@ -325,7 +326,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   function furnitureCount(profile,itemId) {return profile.inventory.furniture.filter(row=>Array.isArray(row)&&row[0]===itemId).length;}
   function available(profile,data,itemId) {return furnitureCount(profile,itemId)-data.placements.filter(row=>row.itemId===itemId).length;}
   function homeView(profile,data,time=now(),readOnly=false) {
-    return {owner:identity(profile),roomsLocked:data.roomsLocked===true,
+    return {owner:identity(profile),growth:homeGrowth(profile),roomsLocked:data.roomsLocked===true,
       ...(!readOnly?{workshop:workshopView(data,time)}:{}),
       inventory:FURNITURE.map(item=>({itemId:item.id,owned:furnitureCount(profile,item.id),available:available(profile,data,item.id)})),
       placements:data.placements.map(row=>({...row})),...themes.getHomeThemes(profile.account,time)};
@@ -393,7 +394,10 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         if(body.action==='store'){data.placements.splice(index,1);message='家具已收回仓库';}
         else {const position=coordinates(body,furnitureById(placement.itemId),placement.room);if(position.room!==placement.room&&data.placements.filter(row=>row.room===position.room).length>=RULES.maxRoomPlacements)fail(409,'ROOM_CAPACITY','这个房间的家具数量已达到上限');Object.assign(placement,position);message='家具摆放已保存';}
       }
-      persist(profile);saveHome(account,data,time);return {profile,home:homeView(profile,data,time),receiptId,serverTime:time,message,...(placement?{placement}: {})};
+      const homeReward=body.action==='place'?firstDecoration(profile,data,placement):null;
+      persist(profile);saveHome(account,data,time);
+      return {profile,home:homeView(profile,data,time),receiptId,serverTime:time,message,
+        ...(placement?{placement}:{}),...(homeReward?{homeReward}:{})};
     });
   }
   function lookupLifeUser(account) {const profile=requireProfile(requireAccount(account));return {user:identity(profile)};}

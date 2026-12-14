@@ -143,3 +143,26 @@ test('interiors show the room name; visiting changes only the title, never the H
   assert.equal(e.get('#citizenStatusHud').classList.contains('citizen-hud-room'),false);
   assert.equal(e.get('.citizen-hud-name').textContent,initial().name);
 });
+
+test('the leaf is house growth, not citizen honor; unrelated owners and malformed growth cannot overwrite the panel',()=>{
+  const e=fixture(),ctx=e.context,owner={account:'9999999',name:'小可'};
+  ctx.BoxSocial={owner,ownerForScene:()=>owner.account};
+  ctx.BoxYard={growth:{...owner,growth:{level:13,percent:7,growthRules:'local-yard-v1'}}};
+  e.scene('home');
+  const hud=e.get('#citizenStatusHud'),xp=e.get('.citizen-hud-xp');
+  assert.equal(e.get('.citizen-hud-level').textContent,'LV 13');
+  assert.equal(e.get('.citizen-hud-title').textContent,'小可的小家');
+  assert.equal(xp.getAttribute('aria-valuenow'),'7');
+  assert.equal(xp.getAttribute('aria-label'),'小家经验');
+  assert.ok(hud.classList.contains('citizen-hud-visit'));
+  const reset=()=>{
+    ctx.BoxCitizenHud.render();
+    assert.equal(xp.getAttribute('aria-label'),'公民经验');
+    assert.equal(e.get('.citizen-hud-level').textContent,'LV 4');
+    assert.equal(e.get('.citizen-hud-love').textContent,'2');
+    assert.equal(hud.classList.contains('citizen-hud-visit'),false);
+  };
+  ctx.BoxYard.growth.account='0000000';reset();
+  ctx.BoxYard.growth.account=owner.account;ctx.BoxYard.growth.growth.percent=101;reset();
+  ctx.BoxYard.growth.growth.percent=0;ctx.BoxYard.growth.growth.growthRules='unknown';reset();
+});

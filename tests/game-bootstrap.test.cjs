@@ -40,11 +40,11 @@ function harness({auth,loading=true}={}){
   window.BoxLoading=BoxLoading;window.BoxAPI=BoxAPI;window.BoxScenes={current:null,load(){}};window.MutationObserver=MutationObserver;
   window.BoxOnline={start({profile:p}){assert.equal(p.account,profile.account);sockets++;}};
   window.BoxMissions={init(){initializations++;}};window.top={location:{replace:path=>redirects.push(path)}};
-  const document={baseURI:'http://localhost/legacy/game.html',body,createElement:tag=>node(tag),getElementById:id=>id==='mapPic'?image:id==='gameBootFallback'?fallback:null};
+  const document={head:node('head'),baseURI:'http://localhost/legacy/game.html',body,createElement:tag=>node(tag),getElementById:id=>id==='mapPic'?image:id==='gameBootFallback'?fallback:null};
   const context={window,document,BoxAPI,location:{reload(){}},setTimeout(fn,delay){const id=++serial;timers.set(id,fn);timerDelays.set(id,delay);return id;},clearTimeout(id){timers.delete(id);timerDelays.delete(id);},Promise,Error,URL,Date};
   vm.runInNewContext(source,context);
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
-  return {profile,body,fallback,image,window,calls,scripts,redirects,timers,timerDelays,flush,
+  return {profile,body,head:document.head,fallback,image,window,calls,scripts,redirects,timers,timerDelays,flush,
     get observerCount(){return observers.size;},
     get authCount(){return authCount;},get sockets(){return sockets;},get initializations(){return initializations;},
     setDecode(fn){decode=fn;},loadScript(index=scripts.length-1){window.BoxGame={profile,stop(){},closePanels(){}};window.BoxScenes.current=profile.scene;image.setAttribute('src','/map/restored/spiritRoom-video-v3.png');scripts[index].onload();},
@@ -166,4 +166,17 @@ test('missing loading runtime offers refresh and login while keeping the map hid
   assert.equal(h.fallback.getAttribute('role'),'alert');assert.match(h.fallback.textContent,/刷新后重试/);
   assert.equal(h.fallback.children[0].textContent,'重新载入');assert.equal(h.fallback.children[1].href,'login.html');
   assert.equal(h.fallback.children[1].target,'_top');assert.equal(h.body.classList.contains('box-game-booting'),true);
+});
+
+test('yard scripts load only at the first home scene and a missing stylesheet can be retried without a second socket',async()=>{
+  const h=harness(),boot=h.calls[0].prepare();await h.flush();h.loadScript();await h.flush();h.loaded();await boot;
+  assert.equal(h.scripts.length,1);assert.equal(h.head.children.length,0);
+  h.window.BoxScenes.current='home';h.window.fire('box:scenechanged');h.window.fire('box:scenechanged');
+  assert.equal(h.scripts.length,2);assert.match(h.scripts[1].src,/^local-yard\.js\?v=/);
+  assert.equal(h.head.children.length,1);assert.match(h.head.children[0].href,/^local-yard\.css\?v=/);
+  let starts=0;h.window.BoxYard={init(){starts++;}};h.scripts[1].onload();assert.equal(starts,0);
+  h.head.children[0].onerror();h.window.fire('box:scenechanged');
+  assert.equal(h.scripts.length,2);assert.equal(h.head.children.length,2);
+  h.head.children[1].sheet={};h.head.children[1].onload();h.window.fire('box:scenechanged');
+  assert.equal(starts,1);assert.equal(h.sockets,1);
 });

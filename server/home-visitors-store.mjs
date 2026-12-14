@@ -31,9 +31,10 @@ export function createHomeVisitorsStore({db,transaction,requireProfile,now=Date.
         FROM community_home_visits WHERE ${where} GROUP BY visitor ORDER BY last_visited_at DESC,visitor ASC LIMIT ? OFFSET ?`)
         .all(...args,HOME_VISITOR_RULES.visitorPageSize,(page-1)*HOME_VISITOR_RULES.visitorPageSize)
         .map(row=>({visitor:appearance(row.visitor),lastVisitedAt:row.last_visited_at,visits:row.visits}));
-      const activity=db.prepare(`SELECT id,visitor,visited_at FROM community_home_visits WHERE ${where}
+      const activity=db.prepare(`SELECT id,visitor,visited_at,
+          (SELECT coins FROM yard_visit_gifts WHERE visit=id) AS shared FROM community_home_visits WHERE ${where}
         ORDER BY visited_at DESC,id DESC LIMIT ? OFFSET ?`).all(...args,HOME_VISITOR_RULES.activityPageSize,(activityPage-1)*HOME_VISITOR_RULES.activityPageSize)
-        .map(row=>({id:row.id,type:'visit',visitor:appearance(row.visitor),visitedAt:row.visited_at}));
+        .map(row=>({id:row.id,type:'visit',visitor:appearance(row.visitor),visitedAt:row.visited_at,...(row.shared===1?{sharedCoins:1}:{})}));
       return {homeVisitors:{owner:{account:actor,name:p.name},
         visitors:{page,pageSize:HOME_VISITOR_RULES.visitorPageSize,total:visitorTotal,pages:visitorPages,items:visitors},
         activity:{page:activityPage,pageSize:HOME_VISITOR_RULES.activityPageSize,total:activityTotal,pages:activityPages,items:activity},

@@ -211,7 +211,7 @@
       if(stale){if(attempt===0)continue;throw Error('家具仓库正在同步，请稍后再打开。');}
       const nextHome=data.home;
       if(!nextHome||!Array.isArray(nextHome.inventory)||!Array.isArray(nextHome.placements))throw Error('家具资料没有完整载入，请重试');
-      home=nextHome;setWorkshopClock(data);
+      home=nextHome;setWorkshopClock(data);root.BoxCitizenHud?.render?.();
       if(data.profile){applyingHomeProfile=true;try{root.BoxAPI.adopt?.(data.profile);}finally{applyingHomeProfile=false;}}
       if(drop&&!busy&&!previewStillValid())cancelPreview();
       renderFurniture();emitTheme();showRoomMenu();if(panel)renderWarehouse();if(giftPanel)giftCounter();return home;
@@ -236,6 +236,8 @@
         return true;
       }
       if(data.home&&!olderProfile(data.profile)){home=data.home;setWorkshopClock(data);}else await refresh();
+      root.BoxCitizenHud?.render?.();
+      if(data.homeReward)root.BoxYard?.reward?.(data.homeReward);
       if(body.action==='store')clearSelection();
       else if(data.placement?.id)selectedPlacement=String(data.placement.id);
       if(selectedPlacement){const row=home.placements.find(row=>String(row.id)===selectedPlacement);draft=row?{...row}:null;}
@@ -1689,5 +1691,9 @@
       refresh().catch(error=>{if(version===sceneVersion&&isInside())announce(error.message,true);});
     }
   }
-  root.BoxHome={showWarehouse,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!$('#homeAlbum');},get owner(){return ownerAccount;},get activeTheme(){return activeTheme();}};
+  root.BoxHome={showWarehouse,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!$('#homeAlbum');},get owner(){return ownerAccount;},
+    get growth(){
+      if(!isInside()||!home?.owner?.account||home.owner.account!==(ownerAccount||root.BoxAPI?.getProfile?.()?.account))return null;
+      return {account:home.owner.account,name:home.owner.name,growth:home.growth};
+    },get activeTheme(){return activeTheme();}};
 })(window);

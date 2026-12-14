@@ -230,4 +230,58 @@ prop('vine','梦想之藤',114,155,
   [[53,15,1],[51,39,-1],[56,70,1],[47,99,-1],[52,137,1],[77,97,1],[34,126,-1]].map(([x,y,s])=>
     g(`translate(${x} ${y}) scale(${s} 1)`,path('M0 0Q0-21 24-13Q19 1 0 0',moss,vine,1.8)+path('M0 0L13-9',none,'#e0ef8f',1.7))).join(''),
   star(91,89,5),star(19,52,6),star(71,27,5));
+// Loose interactive props from the recorded yards. Keep the house foundation
+// untouched so visitors can see the same rooms, shadows and companions.
+const lacquer=grad('seal',['#ff9891','#ee0922','#d1031b','#aa0110']);
+prop('heart','爱心',64,57,
+  path('M32 54C25 47 3 37 3 19C3 1 24-2 32 11C43-2 62 2 61 19C61 35 44 47 32 54Z',lacquer,'#560f0d',3),
+  path('M13 33Q27 46 45 32Q38 43 32 47Z','#b81c29'),
+  g('rotate(-28,16,15)',oval(16,15,6,4,'white')),oval(25,16,2.7,2.7,'#fff8de'),oval(49,10,3.5,2,'#ffbbb6'));
+prop('leaf','小家经验',46,53,
+  path('M5 44Q-2 7 41 4Q42 34 5 44Z',moss,'#36552c',2.8),
+  path('M5 50Q11 29 31 14M13 34L28 27M20 25L19 16',none,'#4c7414',2.3),
+  path('M8 30Q9 16 25 12Q14 18 8 30Z','#effd99'));
+prop('petal','小红花',49,51,
+  repeat(5,i=>g('rotate('+(i*72)+' 24.5 25.5)',oval(24.5,12,10.5,11.5,rose,'#d72e57',1.4))),
+  oval(24,26,8.7,8.7,gold,'#e17c16',1.5),oval(22,23,4,2,'#fff1a1'));
+prop('joy','快乐',48,48,oval(24,24,22,22,gold,'#623007',3),
+  oval(15,19,3,5,bark),oval(33,19,3,5,bark),path('M9 27Q23 48 39 26',none,bark,3),
+  g('rotate(-20 14 8)',oval(14,8,5,2,'#fffbe4')));
+const token=(x,y)=>xy(x,y,oval(0,0,18,18,gold,'#c56208',1.6));
+prop('yuan','盒币',48,45,token(18,19),token(29,26),label(29,32,'币',17,'#fff8a8','#dc8809',2));
+prop('sweep','清扫垃圾',78,97,
+  path('M33 8Q33 0 39 1Q43 1 42 7L39 61H33Z',wood,bark,2),
+  path('M25 59L45 58Q56 78 72 83Q39 103 6 87Q23 84 25 59Z',honey,bark,2.5),
+  path('M26 72L17 87M29 73L26 89M35 70V92M41 71L45 90M47 73L54 88M50 77L60 86',none,'#9a5507',1.8),
+  box(23,56,24,9,4,'#d53629',bark),box(26,60,18,2,1,'#fffb61'));
+prop('litter','打扫卫生',103,60,shade(53,47,49,10),
+  g('rotate(16 56 35)',
+    box(30,20,62,26,2,'#a7a4a6','#604940',2),box(27,15,62,26,2,'#fff7ea','#604940',2),
+    box(32,19,26,14,1,'#ababbd'),repeat(4,i=>box(62,20+i*4,21,2,0,'#9f9495'))),
+  g('rotate(-38 31 26)',box(7,18,47,17,8,'#3baad5',bark,2),box(35,17,13,19,2,'#e0eff4','#3b78a4'),
+    box(4,21,6,12,1,'#dd1220',bark),box(10,22,21,4,2,'#9be6fb')),
+  g('rotate(12 74 15)',box(59,2,34,25,4,silver,'#624849',2),box(63,6,25,14,2,white,'#a38f9a',1.5)),
+  g('rotate(-25 20 42)',box(6,34,28,18,8,'#dc270d',bark),oval(17,43,6,9,honey),oval(32,43,4,8,silver,bark)),
+  g('rotate(-18 51 45)',box(38,38,25,12,2,gold,bark),path('M40 43H61',none,'#fffdb0',2.3)));
+prop('packet','压岁钱',66,46,box(2,2,62,42,4,'#ff171d','#9e070e',2.7),
+  path('M4 5L33 26L62 5','#e40812','#8e151c',2.6),oval(33,24,6,6,gold,'#bb6204',1));
+prop('fortune','送福',129,126,
+  path('M6 111Q0 55 25 42Q57 0 104 45Q125 53 122 110Z',white,bark,2.3),
+  box(32,12,65,41,19,'#131c23',bark,2.5),box(55,4,18,16,4,'#326932',bark),
+  box(28,27,74,8,4,gold,edge),oval(65,27,8,9,'#ee3034',bark,2),
+  repeat(2,i=>xy(i?109:20,35,oval(0,0,9,10,gold,bark,2)+oval(0,0,5,5,'#e62f26'))),
+  oval(64,67,52,39,'#ffad74',bark,2.2),
+  path('M36 59Q42 52 48 59M81 59Q87 52 93 59',none,'#332733',4),
+  path('M14 92Q2 113 22 121L26 110Q65 129 105 110L108 121Q127 114 115 92L101 61Q62 48 28 62Z','#301826',bark,2),
+  oval(65,86,45,28,'#fa5143',bark,2.5),path('M33 83Q62 92 98 81Q67 109 33 83Z','#8b1a1f'),
+  oval(63,65,8,6,'#ffc28c',edge,2),oval(102,73,4,4,white));
+prop('sharebox','领取分享使者',83,78,
+  shade(42,67,37,9),
+  path('M8 27L75 26L74 56L43 74L9 57Z','#028adb','#143c73',3),
+  path('M43 34L74 28L74 56L43 73Z','#044999'),path('M20 31L31 36V67L20 61ZM54 41L65 34V62L54 67Z',gold,'#955021',1.5),
+  path('M3 20L42 5L80 20V32L43 49L3 31Z','#29b3fb','#134383',2.5),
+  path('M4 21L43 37L80 21M43 38V47',none,'#1e66a5',2.6),path('M6 19L42 6L79 19L44 34Z','#98eeff'),
+  path('M16 24L55 10L67 14L28 29ZM24 11L66 25L57 30L14 15Z',gold,'#d3801a',1.1),
+  path('M41 20Q15 17 22 6Q27-2 41 18Q50-4 60 4Q70 11 41 20Z',honey,'#c76a11',1.8),
+  path('M28 7L35 14L26 11ZM51 13L58 6L59 9Z',white),star(12,20,7),star(70,24,5));
 console.log('Yard: '+made.length+' landmarks · '+made.join(', '));

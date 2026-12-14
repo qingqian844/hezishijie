@@ -102,10 +102,10 @@
     const progress=user?.progress,level=node('div','social-card-citizen');level.append(node('strong','','公民：Lv'+stat(publicInt(progress?.level,1))));
     const track=node('span','social-card-xp'),xp=publicNumber(progress?.xp),next=publicNumber(progress?.nextLevelXp),fill=node('i','');
     fill.style.width=xp!==null&&next!==null&&next>0?Math.max(0,Math.min(100,xp/next*100))+'%':'0%';track.append(fill,node('span','',stat(progress?.xp)+' / '+stat(progress?.nextLevelXp)));level.append(track);
-    // Home and Spirit Room have no public growth projection. A carried
+    // Only show verified server-side house growth. A carried
     // followingSpirit is an individual companion, never the room's level.
     const life=node('div','social-card-life');
-    for(const [kind,label,value] of [['home','小家',null],['farm','农场',publicInt(user?.farm?.level,1)],['garage','车库',user?.garage?.growthRules==='local-rebuilt-v1'?publicInt(user.garage.level,1):null],['spirit-room','精灵室',null]]){
+    for(const [kind,label,value] of [['home','小家',user?.home?.growthRules==='local-yard-v1'?publicInt(user.home.level,1):null],['farm','农场',publicInt(user?.farm?.level,1)],['garage','车库',user?.garage?.growthRules==='local-rebuilt-v1'?publicInt(user.garage.level,1):null],['spirit-room','精灵室',null]]){
       const item=node('div','social-card-life-item '+kind),description=label+' Lv'+stat(value),icon=node('i','');icon.setAttribute('aria-hidden','true');
       item.setAttribute('role','img');item.setAttribute('aria-label',description);item.append(icon,node('span','', 'Lv'+stat(value)));life.append(item);
     }

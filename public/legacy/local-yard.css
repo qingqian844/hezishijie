@@ -1,0 +1,52 @@
+/* Buttons sit over the scenery, not in a full-size hit rectangle. */
+#mapContainer .yard-pickups{position:absolute;inset:0;width:1024px;height:630px;pointer-events:none;user-select:none}
+.yard-pickup,.yard-target{position:absolute;box-sizing:border-box;padding:0;margin:0;border:0;background:transparent center/contain no-repeat}
+.yard-pickup{z-index:6;pointer-events:none}
+.yard-target{z-index:190;cursor:pointer;border-radius:40%;pointer-events:auto;touch-action:manipulation}
+.yard-target:disabled{cursor:wait}
+.yard-target:focus-visible{outline:3px dashed #fffcad}
+.yard-pickup.lit{filter:brightness(1.1) drop-shadow(0 0 4px #fffba7)}
+.yr-litter{background-image:url(life/yard/litter.svg)}
+.yr-packet{background-image:url(life/yard/packet.svg);transform:rotate(5deg)}
+.yr-heart{background-image:url(life/yard/heart.svg)}
+.yr-yuan{background-image:url(life/yard/yuan.svg)}
+.yr-petal{background-image:url(life/yard/petal.svg)}
+.yr-leaf{background-image:url(life/yard/leaf.svg)}
+.yr-joy{background-image:url(life/yard/joy.svg)}
+.yard-icon{display:inline-block;flex:none;width:53px;height:53px;background-position:center;background-size:contain;background-repeat:no-repeat}
+.yard-sweeping{position:absolute;left:440px;top:400px;width:112px;height:112px;z-index:212;pointer-events:none}
+.yard-sweeping i{display:block;width:86px;height:103px;margin-left:6px;background:url(life/yard/sweep.svg) center/contain no-repeat;transform-origin:74% 10%}
+.yard-sweeping span{display:block;width:112px;height:10px;overflow:hidden;border-radius:7px;background:#804f23;box-shadow:0 0 0 1px #aa6a20,0 1px 1px #fff6a5}
+.yard-sweeping span::before{content:"";display:block;height:100%;background:linear-gradient(#ffff8c,#ffbd37 60%,#e99007);transform-origin:left;animation:yard-fill var(--duration) linear both}
+.yard-receipts{position:absolute;z-index:888;left:258px;top:117px;width:508px;display:flex;align-items:center;flex-flow:column;gap:3px;pointer-events:none;user-select:none}
+.yard-reward{display:flex;gap:7px;align-items:center;justify-content:center;font:900 56px/60px Arial,sans-serif;color:#ffab15;filter:drop-shadow(0 2px 2px #73380888);transform:rotate(-2deg)}
+.yard-reward strong{font-weight:900;-webkit-text-stroke:7px white;paint-order:stroke fill;text-shadow:0 3px 1px #9a642d}
+.yard-fortune{position:absolute;left:85px;top:-60px;width:320px;height:315px;isolation:isolate}
+.yard-fortune::before,.yard-fortune::after{content:"";position:absolute;inset:auto 0 0;height:203px;background:#f00612;border-radius:8px}
+.yard-fortune::before{height:100%;background:linear-gradient(#fa1420 0 24%,#bf0208 37%,#df040c 70%);clip-path:polygon(0 36%,49% 0,52% 0,100% 36%,100% 100%,0 100%)}
+.yard-fortune::after{clip-path:polygon(0 0,50% 51%,100% 0,100% 100%,0 100%)}
+.yard-fortune b{position:absolute;z-index:2;left:0;bottom:0;width:100%;height:203px;border-radius:7px;background:#f00612 url(life/yard/fortune.svg) center/132px auto no-repeat}
+.yard-fortune i{position:absolute;left:120px;top:129px;width:80px;height:80px;transform:translate(var(--dx),var(--dy))}
+.yard-fortune ~ .yard-reward{position:relative;left:195px;z-index:2}
+.yard-fortune + .yard-reward{left:0;animation-delay:2.15s;animation-duration:1.95s}
+.yard-fortune span,.yard-message{box-sizing:border-box;text-align:center;font:700 18px/28px "Microsoft YaHei",sans-serif;color:#fff8d0;text-shadow:1px 1px #622118;background:#6d3409ed;border:2px solid #ffe3a6;border-radius:18px;padding:3px 16px}
+.yard-fortune span{position:absolute;bottom:-43px;left:0;right:0;width:max-content;margin:auto}
+@keyframes yard-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes yard-swish{from{transform:rotate(-23deg)}to{transform:rotate(21deg)}}
+@keyframes yard-pulse{to{transform:translateY(-4px) scale(1.07)}}
+@keyframes yard-up{0%{opacity:0;transform:translateY(84px) scale(.7)}14%{opacity:1;transform:translateY(30px) scale(1.08)}28%{transform:translateY(15px)}74%{opacity:1}100%{opacity:0;transform:translateY(-80px)}}
+@keyframes yard-open{0%{opacity:.2;transform:translate(220px,170px) scale(.15) rotate(10deg)}22%{transform:scale(1.04) rotate(-2deg)}37%{opacity:1;transform:none}77%{opacity:1}100%{opacity:0;transform:scale(.93)}}
+@keyframes yard-flip{0%,12%{transform:rotateY(0)}20%{transform:rotateY(90deg)}21%,35%{transform:none;background:#f00612 url(life/yard/packet.svg) center/100% 100% no-repeat}36%,100%{opacity:0}}
+@keyframes yard-shower{0%,35%{opacity:0}40%{opacity:1}50%{transform:translate(var(--dx),calc(-40px + var(--dy))) scale(1.1)}61%{z-index:4;transform:translate(var(--dx),-62px)}84%,100%{z-index:4;transform:translate(calc(1.7 * var(--dx)),290px) rotate(330deg) scale(.75);opacity:0}}
+@keyframes yard-flap{0%,35%{clip-path:inset(36% 0 0)}36%,100%{clip-path:polygon(0 36%,49% 0,52% 0,100% 36%,100% 100%,0 100%)}}
+@media(prefers-reduced-motion:no-preference){
+  .yard-pickup.yr-heart{animation:yard-pulse .89s ease-in-out alternate infinite}
+  .yard-sweeping i{animation:yard-swish .26s ease-in-out alternate infinite}
+  .yard-reward{animation:yard-up 2.8s ease-out both}
+  .yard-fortune{animation:yard-open 2.5s ease-out both}
+  .yard-fortune b{animation:yard-flip 2.5s linear both}
+  .yard-fortune::before{animation:yard-flap 2.5s linear both}
+  .yard-fortune i{animation:yard-shower 2.5s ease-in both}
+}
+
+@media(prefers-reduced-motion:reduce){.yard-fortune b{display:none}.yard-fortune+.yard-reward{top:-50px}}

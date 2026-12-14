@@ -3,15 +3,15 @@
  * Original growth/economy code is missing. Rates below are reconstructed, not
  * recovered original rules; no coins or inventory are minted by this module. */
 export const DREAM_RULES=Object.freeze({
-  version:2,provenance:'episodes-1-3/local-growth-v2',
+  version:3,provenance:'episodes-1-3/local-growth-v3',
   // Existing integers are preserved: the sign displays tenths of a metre.
   stepsPerMetre:10,friendsPerPage:5,
   maxTextLength:50,initialHeight:0,maxHeight:1000,
   firstPlantCost:0,waterHeight:1,waterPerPairPerUtcDay:1,
   bubbleIntervalMs:60000,bubbleLifetimeMs:600000,bubbleGrowth:1,
-  bubbleDreamValue:1,friendBubbleDreamValue:4,maxPopsPerOwnerPerUtcDay:5,
+  ownPopValues:Object.freeze([4,5,3]),friendBubbleDreamValue:4,maxPopsPerOwnerPerUtcDay:5,
   stages:Object.freeze([{id:'seed',name:'梦想种子',height:0},{id:'sprout',name:'嫩芽',height:1},{id:'vine',name:'成长中的藤',height:5},{id:'leafy',name:'繁茂的藤',height:15},{id:'bloom',name:'开花的梦想',height:30}]),
-  reconstructed:Object.freeze(['首次种植免费','灌溉日限与每次长高0.1米','将第二集串门时的云朵 +4 对应到访客梦想值，自家每次仍加1','泡泡生成间隔、有效期、数量与成长值','藤阶段与高度阈值','好友拜访权限沿用当前服务器'])
+  reconstructed:Object.freeze(['首次种植免费','灌溉日限与每次长高0.1米','串门云朵 +4；自家按第一、三集出现的 +4、+5、+3 循环，顺序为本地设定','泡泡生成间隔、有效期、数量与成长值','藤阶段与高度阈值','好友拜访权限沿用当前服务器'])
 });
 export const DREAM_SOURCE=Object.freeze({
   title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，快点写下你的梦想，种下梦想的种子吧',

@@ -1,4 +1,5 @@
-/* Read-only home HUD. Values belong to the authenticated player, never the visited owner. */
+/* Room and yard progress uses the validated house record. The three counters
+ * are the player's own and are folded away while visiting another yard. */
 (function(root){
   'use strict';
   // Copied from the public mission catalog's local reconstructed rules, not a historical XP formula.
@@ -56,22 +57,31 @@
     const room=Object.hasOwn(roomNames,current)?roomNames[current]:'';
     if(!target||(!room&&!['home','homeEarly'].includes(current))||typeof value?.account!=='string'||!value.account){remove();return;}
     if(!hud||hud.parentNode!==target||account!==value.account){remove();mount(target,value.account);}
-    const c=value.citizen||{},level=valid(c.level)&&c.level>=1?String(c.level):'—';
+    const c=value.citizen||{},source=room?root.BoxHome?.growth:root.BoxYard?.growth;
+    const expected=(room?root.BoxHome?.owner:root.BoxSocial?.ownerForScene?.('home'))||root.BoxSocial?.owner?.account||value.account;
+    const progress=source?.account===expected?source?.growth:null;
+    const home=progress?.growthRules==='local-yard-v1'&&valid(progress.level)&&progress.level>=1&&progress.level<=100&&
+      valid(progress.percent)&&progress.percent<=100&&typeof source.name==='string';
+    const visiting=home&&source.account!==value.account&&!room;
+    const level=home?String(progress.level):valid(c.level)&&c.level>=1?String(c.level):'—';
+    if(visiting)hud.classList.add('citizen-hud-visit');else hud.classList.remove('citizen-hud-visit');
+    hud.setAttribute('aria-label',home?'小家状态':'本人公民状态');
     fields.level.textContent='LV '+level;
     if(room)hud.classList.add('citizen-hud-room');else hud.classList.remove('citizen-hud-room');
-    fields.label.textContent=room||'我的小家';
+    fields.label.textContent=room||(visiting?'的小家':'我的小家');
     const host=root.BoxSocial?.owner;
-    const name=room&&host?.account===root.BoxHome?.owner&&typeof host?.name==='string'?host.name:value.name;
+    const name=home?source.name:room&&host?.account===root.BoxHome?.owner&&typeof host?.name==='string'?host.name:value.name;
     fields.name.textContent=(typeof name==='string'?name:'—')+(room?'的':'');
     for(const [field,key,label] of [['love','love','爱心'],['happiness','happiness','快乐'],['flowers','redFlowers','红花']]){
       const text=shown(c[key]);fields[field].textContent=text;fields[field].setAttribute('aria-label',label+' '+text);
     }
-    const percent=experience(c),xp=shown(c.xp);
+    const percent=home?progress.percent:experience(c),xp=shown(c.xp);
+    fields.xp.setAttribute('aria-label',home?'小家经验':'公民经验');
     fields.fill.style.width=(percent===null?0:percent)+'%';
     if(percent===null)fields.xp.removeAttribute('data-percent');else fields.xp.setAttribute('data-percent',Math.floor(percent)+'%');
     fields.xp.setAttribute('aria-valuemin','0');fields.xp.setAttribute('aria-valuemax','100');
     if(percent===null)fields.xp.removeAttribute('aria-valuenow');else fields.xp.setAttribute('aria-valuenow',String(percent));
-    fields.xp.setAttribute('aria-valuetext','经验 '+xp+'；本级进度 '+(percent===null?'—':percent+'%'));
+    fields.xp.setAttribute('aria-valuetext',home?'小家经验 '+percent+'%':'经验 '+xp+'；本级进度 '+(percent===null?'—':percent+'%'));
   }
   function close(){
     if(listening){
@@ -93,6 +103,6 @@
     }
     render();
   }
-  root.BoxCitizenHud=Object.freeze({init,close});
+  root.BoxCitizenHud=Object.freeze({init,close,render});
   init();
 })(window);

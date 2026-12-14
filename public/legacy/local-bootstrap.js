@@ -9,6 +9,26 @@
       script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
     });
   }
+  // Only private homes need the garden artwork and interactions. Keep the
+  // main preload small and never block scene entry on an optional prop.
+  var yardStyle=null,yardScript=null;
+  function loadYard(){
+    if(!['home','mushroom1','garden1','bear1','strawberry1'].includes(window.BoxScenes?.current))return;
+    function ready(){if(yardStyle?.sheet&&window.BoxYard){
+      window.removeEventListener('box:scenechanged',loadYard);
+      window.BoxYard.init();
+    }}
+    if(!yardStyle){
+      yardStyle=document.createElement('link');yardStyle.rel='stylesheet';yardStyle.href='local-yard.css?v=video-14';
+      yardStyle.onload=ready;yardStyle.onerror=()=>{yardStyle.remove();yardStyle=null;};
+      document.head.appendChild(yardStyle);
+    }
+    if(!yardScript){
+      yardScript=document.createElement('script');yardScript.src='local-yard.js?v=video-14';
+      yardScript.onload=ready;yardScript.onerror=()=>{yardScript.remove();yardScript=null;};
+      document.body.appendChild(yardScript);
+    }
+  }
   function firstSceneReady(){
     var image=document.getElementById('mapPic');
     if(!window.BoxScenes?.current||!image?.getAttribute('src'))return Promise.reject(new Error('场景尚未准备好'));
@@ -61,7 +81,7 @@
     window.BoxCraft?.init({closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
     window.BoxHomeVisitors?.mountEntry({container:document.getElementById('mapContainer')});
     window.BoxCinema?.init({openArchive:()=>window.BoxGame.openNewsArchive(),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop()});
-    window.BoxOnline.start({profile:profile});initialized=true;
+    window.BoxOnline.start({profile:profile});window.addEventListener('box:scenechanged',loadYard);loadYard();initialized=true;
   }
   async function boot(){
     if(!window.BoxGame){
