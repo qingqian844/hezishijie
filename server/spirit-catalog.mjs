@@ -2,7 +2,7 @@
  * art. Original external fight/train/evolution SWFs are unavailable. All
  * numeric growth, prices and combat formulas below are local rebuilt rules,
  * never statistics copied from the tutorial's sample seedBaby. */
-export const SPIRIT_RULES=Object.freeze({version:1,provenance:'local-rebuilt-v1',hatchMs:5000,incubatorSlots:9,bagSlots:5,maxOwned:45,maxReleased:9,eggPrice:150,instantHatchPrice:10,trainMs:10000,trainPrice:10,trainXp:20,restPrice:5,evolutionLevel:5,evolutionPrice:100,maxLevel:20,maxDailyTrialRewards:20,fightExpiryMs:900000});
+export const SPIRIT_RULES=Object.freeze({version:1,provenance:'local-rebuilt-v1',hatchMs:5000,incubatorSlots:9,bagSlots:5,maxOwned:45,maxReleased:9,eggPrice:150,instantHatchPrice:10,trainMs:10000,trainPrice:10,trainXp:20,restPrice:5,evolutionLevel:5,evolutionPrice:100,maxLevel:21,maxDailyTrialRewards:20,fightExpiryMs:900000});
 const rows=[
   ['seedBaby','种子娃娃','wood','木',110,70,16,13,12,'叶片飞舞','喜欢阳光'],
   ['numbMonkey','火精灵','fire','火',100,80,19,10,14,'火焰冲击',null],
@@ -13,8 +13,15 @@ const rows=[
 // without units, hobby and background text. Its displayed evolution-level
 // label is source text, not the local evolution stage or operation threshold.
 // Instance stars, temperament and numeric growth remain server-owned.
-export const SPIRIT_SPECIES=Object.freeze(rows.map(([id,name,element,elementName,hp,mp,attack,defense,speed,skill,hobby])=>Object.freeze({id,name,element,elementName,egg:`/legacy/UI/companions/egg-${element}-v1.png`,image:`/legacy/map/spirit/${id}.png`,hobby,height:id==='dropBaby'?72:null,weight:id==='dropBaby'?12:null,description:id==='dropBaby'?'梦想着有一天能变成一个大水球':null,sourceEvolutionLevelLabel:id==='dropBaby'?'无':null,catalogueNumber:null,evolutionForms:null,base:Object.freeze({hp,mp,attack,defense,speed}),skills:Object.freeze([{id:'element',name:skill,mp:12,type:'damage'},{id:'heal',name:'生命恢复',mp:15,type:'heal'}].map(Object.freeze))})));
+// E1 23:13 shows a level-21 fire monkey. Linking that appearance to
+// our existing evolution (not to every fire egg) is a local convention.
+const COOL_MONKEY=Object.freeze({name:'酷酷猴',height:80,weight:18,hobby:'发呆',description:'不是在耍酷，就是在准备耍酷的猴子'});
+export const SPIRIT_SPECIES=Object.freeze(rows.map(([id,name,element,elementName,hp,mp,attack,defense,speed,skill,hobby])=>Object.freeze({id,name,element,elementName,egg:`/legacy/UI/companions/egg-${element}-v1.png`,image:`/legacy/map/spirit/${id}.png`,hobby,height:id==='dropBaby'?72:null,weight:id==='dropBaby'?12:null,description:id==='dropBaby'?'梦想着有一天能变成一个大水球':null,sourceEvolutionLevelLabel:id==='dropBaby'?'无':null,catalogueNumber:null,evolutionForms:id==='numbMonkey'?Object.freeze([COOL_MONKEY]):null,base:Object.freeze({hp,mp,attack,defense,speed}),skills:Object.freeze([{id:'element',name:skill,mp:12,type:'damage'},{id:'heal',name:'生命恢复',mp:15,type:'heal'}].map(Object.freeze))})));
 export const SPIRIT_BY_ID=new Map(SPIRIT_SPECIES.map(row=>[row.id,row]));
+export function spiritForm(id,evolution){
+  const base=SPIRIT_BY_ID.get(id);
+  return (evolution===1&&base?.evolutionForms?.[0])||base;
+}
 export const xpForLevel=level=>20*(level-1)*level;
 export function spiritLevel(xp){let level=1;while(level<SPIRIT_RULES.maxLevel&&xp>=xpForLevel(level+1))level++;return level;}
 // E1 09:47, E2 00:56. This is the observed starter's disposition,

@@ -30,10 +30,20 @@
       if(!el.disabled&&el.isConnected!==false&&(token===revision||room?.node===el.parentNode))fn(event);
     });return el;
   }
-  function ownedSpirits(){return (Array.isArray(profile.inventory?.spirits)?profile.inventory.spirits:[]).filter(row=>row&&IDS.has(row.id)).map(row=>({...row,name:spiritCatalog?.species?.find(item=>item.id===row.id)?.name||STARTERS.find(starter=>starter.id===row.id).name}));}
+  function ownedSpirits(){return (Array.isArray(profile.inventory?.spirits)?profile.inventory.spirits:[]).filter(row=>row&&IDS.has(row.id)).map(row=>({...row,name:formRow(row)?.name||cardString(row.name)||STARTERS.find(starter=>starter.id===row.id).name}));}
   const instance=row=>row?.instanceId||row?.id;
   const chosen=()=>ownedSpirits().find(row=>instance(row)===selectedSpirit)||ownedSpirits()[0];
   const sourceRow=id=>spiritCatalog?.species?.find(row=>row.id===id);
+  function formRow(row){
+    const source=sourceRow(row.id),evolved=source?.evolutionForms?.[0];
+    return row.evolution===1&&evolved?{...source,...evolved}:source;
+  }
+  function elementArt(row,className){
+    const icon=make('img',className),type=STARTERS.find(item=>item.id===row.id);
+    icon.alt='';icon.draggable=false;
+    if(type)icon.src=type.egg==='water'?'UI/companions/episode2/water-element-badge-v2.png':'UI/companions/episode1/'+type.egg+'-badge.svg';
+    return icon;
+  }
   function transports(){return (Array.isArray(profile.inventory?.transports)?profile.inventory.transports:[]).filter(Array.isArray).map(row=>({id:String(row[0]),name:String(row[1]||row[0])}));}
   function followed(){return typeof profile.spirit==='string'&&ownedSpirits().some(row=>row.id===profile.spirit)?profile.spirit:null;}
   function worn(){return String(profile.outfit?.hat||profile.hat||'default');}
@@ -42,6 +52,10 @@
   // Indoor portraits share the crowned idle pose from E1 09:28–09:52
   // and E2 00:56. World actors keep their separate moving image.
   function bagPicture(row,className){
+    if(row.id==='numbMonkey'&&(row.evolution??row.evolutionStage)===1){
+      const img=make('img',className+' bag-idle-monkey');
+      img.src='UI/companions/episode1/cool-monkey.svg';img.alt=row.name;img.draggable=false;return img;
+    }
     if(row.id!=='dropBaby')return picture(row.id,row.name,className);
     const viewport=make('span',className+' bag-idle-water'),img=make('img','bag-idle-image');
     img.src='UI/companions/episode2/water-idle-with-ring-v2.png';img.alt=row.name;img.draggable=false;viewport.append(img);return viewport;
@@ -286,9 +300,7 @@
     if(selected){
       const element=STARTERS.find(row=>row.id===selected.id).element,badge=make('div','storage-element');
       badge.setAttribute('aria-label','属性：'+element);
-      if(selected.id==='dropBaby'){
-        const icon=make('img','storage-water-icon');icon.alt='';icon.src='UI/companions/episode2/water-element-badge-v2.png';badge.append(icon);
-      }else badge.append(picture(selected.id,'','storage-element-icon'),make('span','storage-element-label',element));
+      badge.append(elementArt(selected,selected.id==='dropBaby'?'storage-water-icon':'storage-element-icon'));
       panel.append(badge,make('div','storage-name',selected.name),rating(selected),bagPicture(selected,'storage-picture'));
       const inspect=button('storage-inspect','查看精灵资料',()=>openCard({account:profile.account,instanceId:instance(selected)}));inspect.disabled=busy||spiritTab==='release';panel.append(inspect);
       const carrying=selected.instanceId?selected.location==='bag':selected.id===followed(),carry=button('storage-carry',spiritTab==='release'?'接回精灵':carrying?'收回精灵':'带走精灵',()=>spiritTab==='release'?act({action:'restore',instanceId:instance(selected)}):selected.instanceId?carrySpirit(selected):mutate('/api/profile',{spirit:selected.id===followed()?null:selected.id}));
@@ -382,7 +394,8 @@
     const rows=ownedSpirits().filter(row=>row.location==='bag');if(!rows.some(row=>instance(row)===selectedSpirit))selectedSpirit=instance(rows[0])||'';const row=rows.find(row=>instance(row)===selectedSpirit);
     if(row){
       const element=sourceRow(row.id)?.elementName||STARTERS.find(item=>item.id===row.id)?.element,badge=make('div','bag-element');badge.setAttribute('aria-label','属性：'+element);
-      const elementPicture=picture(row.id,'','bag-element-picture');if(row.id==='dropBaby'){badge.classList.add('bag-element-water');elementPicture.src='UI/companions/episode2/water-element-badge-v2.png';}badge.append(elementPicture);
+      if(row.id==='dropBaby')badge.classList.add('bag-element-water');
+      badge.append(elementArt(row,'bag-element-picture'));
       panel.append(badge,make('div','bag-spirit-name',row.name),bagPicture(row,'bag-spirit-picture'),rating(row));
       const inspect=button('bag-inspect','查看精灵资料',()=>openCard({account:profile.account,instanceId:row.instanceId}));inspect.disabled=busy;panel.append(inspect);
       const following=profile.spiritInstance===row.instanceId;
@@ -393,13 +406,13 @@
       bagTool(following?'收回跟随':'跟随','bag-follow',following?'recall':'follow',()=>act({action:'follow',instanceId:row.instanceId}),!ready||locked,'免费'+(following?'收回跟随':'跟随'));
       bagTabs(false);
       const aptitude=toolControl('资质资料','bag-aptitude-link',()=>{detailTab='aptitude';renderStorage();});aptitude.setAttribute('aria-description','查看当前可用的资质资料');
-      const info=make('div','bag-details');const type=sourceRow(row.id);
+      const info=make('div','bag-details');const type=formRow(row);
       if(detailTab==='information'){
         const left=make('div','bag-info-column'),right=make('div','bag-info-column');
-        [['等级',knownNumber(row.level)],['身高',knownNumber(type?.height)],['体重',knownNumber(type?.weight)],['升级所需经验',knownNumber(row.experienceToNextLevel)]].forEach(([label,value])=>left.append(stat(label,value,'bag-value')));
-        [['图鉴序号',knownNumber(row.catalogueNumber)??'未知'],['爱好',type?.hobby||null],['进化等级',type?.sourceEvolutionLevelLabel||null]].forEach(([label,value])=>right.append(stat(label,value,'bag-value')));
+        [['等级',knownNumber(row.level)],['身高',cardNumber(row.height)??cardNumber(type?.height)],['体重',cardNumber(row.weight)??cardNumber(type?.weight)],['升级所需经验',knownNumber(row.experienceToNextLevel)]].forEach(([label,value])=>left.append(stat(label,value,'bag-value')));
+        [['图鉴序号',knownNumber(row.catalogueNumber)??'未知'],['爱好',cardString(row.hobby)||type?.hobby||null],['进化等级',type?.sourceEvolutionLevelLabel||null]].forEach(([label,value])=>right.append(stat(label,value,'bag-value')));
         info.append(left,right,stat('性格',typeof row.temperament==='string'?row.temperament:null,'bag-temperament'));
-        info.append(make('p','bag-biography','背景：'+(type?.description||'暂无背景资料。')));
+        info.append(make('p','bag-biography','背景：'+(cardString(row.description)||type?.description||'暂无背景资料。')));
       }else if(detailTab==='attributes'){
         [['HP',knownNumber(row.hp)],['HP上限',knownNumber(row.stats?.maxHp)],['MP',knownNumber(row.mp)],['MP上限',knownNumber(row.stats?.maxMp)],['攻击',knownNumber(row.stats?.attack)],['防御',knownNumber(row.stats?.defense)],['速度',knownNumber(row.stats?.speed)],['成长经验',knownNumber(row.xp)]].forEach(([label,value])=>info.append(stat(label,value,'bag-value')));
       }else if(detailTab==='skills'){
@@ -556,7 +569,7 @@
     if(kind!=='trial')return;const context=trialContext,view=revision,renderGuard=++trialRender;panel.replaceChildren();closeControl();panel.append(make('h2','growth-title','精灵试炼'));
     const rows=ownedSpirits().filter(row=>typeof row.instanceId==='string'&&row.instanceId),pages=Math.max(1,Math.ceil(rows.length/9));trialPage=Math.max(1,Math.min(trialPage,pages));if(!rows.some(row=>row.instanceId===trialSelected))trialSelected='';const selected=rows.find(row=>row.instanceId===trialSelected),usable=()=>context===trialContext&&view===revision&&renderGuard===trialRender&&kind==='trial'&&trialHere(context)&&!busy&&!trialLoading&&trialReady;
     panel.append(make('div','storage-count','本人共有 '+rows.length+' 只精灵'));
-    if(selected){panel.append(make('div','storage-name',selected.name),picture(selected.id,selected.name,'storage-picture'),rating(selected),details(selected));const start=button('storage-cultivate','开始精灵试炼',()=>{if(usable()&&trialSelected===selected.instanceId&&ownedSpirits().some(row=>row.instanceId===selected.instanceId)&&!spiritState?.training?.some(row=>row.instanceId===selected.instanceId)&&spiritState?.fight?.status!=='active'&&knownNumber(selected.hp)>0)startBattle(selected.instanceId,'trial');});actionContents(start,'试炼','UI/bb_button/spirit.png');start.disabled=!usable()||spiritState?.training?.some(row=>row.instanceId===selected.instanceId)||spiritState?.fight?.status==='active'||!(knownNumber(selected.hp)>0);panel.append(start);}else panel.append(make('p','storage-empty-bag',rows.length?'请选择一只本人精灵，再开始试炼。':'还没有精灵，请先在精灵小屋孵化。'));
+    if(selected){panel.append(make('div','storage-name',selected.name),bagPicture(selected,'storage-picture'),rating(selected),details(selected));const start=button('storage-cultivate','开始精灵试炼',()=>{if(usable()&&trialSelected===selected.instanceId&&ownedSpirits().some(row=>row.instanceId===selected.instanceId)&&!spiritState?.training?.some(row=>row.instanceId===selected.instanceId)&&spiritState?.fight?.status!=='active'&&knownNumber(selected.hp)>0)startBattle(selected.instanceId,'trial');});actionContents(start,'试炼','UI/bb_button/spirit.png');start.disabled=!usable()||spiritState?.training?.some(row=>row.instanceId===selected.instanceId)||spiritState?.fight?.status==='active'||!(knownNumber(selected.hp)>0);panel.append(start);}else panel.append(make('p','storage-empty-bag',rows.length?'请选择一只本人精灵，再开始试炼。':'还没有精灵，请先在精灵小屋孵化。'));
     const grid=make('div','storage-grid');for(const row of rows.slice((trialPage-1)*9,trialPage*9)){const pick=button('storage-slot','选择试炼精灵 '+row.name+' LV'+levelText(row),()=>{if(usable()&&ownedSpirits().some(item=>item.instanceId===row.instanceId)){trialSelected=row.instanceId;errorText='';renderTrial();}});pick.disabled=!usable();pick.dataset.instance=row.instanceId;pick.setAttribute('aria-pressed',String(trialSelected===row.instanceId));pick.append(picture(row.id,row.name,'storage-slot-picture'));grid.append(pick);}panel.append(grid);
     const previous=button('storage-previous','上一页试炼精灵',()=>{if(usable()){trialPage--;renderTrial();}}),next=button('storage-next','下一页试炼精灵',()=>{if(usable()){trialPage++;renderTrial();}});previous.disabled=!usable()||trialPage<=1;next.disabled=!usable()||trialPage>=pages;panel.append(previous,next,make('div','storage-page',trialPage+'/'+pages));
     panel.append(make('p','storage-info-note','本地试炼选择界面；原 spriteTrial_eagle 完整面板尚未恢复。'));
@@ -567,6 +580,7 @@
     panel.append(picture(row.id,row.name,'growth-picture'),make('div','growth-name',row.name+' LV'+levelText(row)));const rules=spiritCatalog?.rules,task=spiritState?.training?.find(item=>item.instanceId===row.instanceId),body=make('div','growth-details');
     [['经验',knownNumber(row.xp)],['升级还需',knownNumber(row.experienceToNextLevel)],['成长阶段',knownNumber(row.evolution)],['HP',knownNumber(row.hp)],['MP',knownNumber(row.mp)]].forEach(([label,value])=>body.append(stat(label,value,'growth-value')));panel.append(body);
     if(task){const remaining=make('p','growth-countdown');remaining.dataset.readyAt=String(task.readyAt);panel.append(remaining);const complete=toolControl('领取培养经验','growth-train',()=>act({action:'finishTraining',instanceId:row.instanceId}));complete.dataset.unlockAt=String(task.readyAt);}
+    else if(rules?.maxLevel&&row.level>=rules.maxLevel)toolControl('已满级','growth-train',()=>{},true);
     else toolControl('培养 '+(knownNumber(rules?.trainPrice)??'—')+'币','growth-train',()=>act({action:'train',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanPay(rules?.trainPrice));
     toolControl('恢复 '+(knownNumber(rules?.restPrice)??'—')+'币','growth-rest',()=>act({action:'rest',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanRest(row)||!spiritCanPay(rules?.restPrice));
     toolControl('进化 '+(knownNumber(rules?.evolutionPrice)??'—')+'币','growth-evolve',()=>act({action:'evolve',instanceId:row.instanceId}),!rules||!row.instanceId||spiritLocked(row)||!spiritCanEvolve(row));
@@ -683,8 +697,8 @@
     return out;
   }
   function ownCardSpirit(row){
-    if(!row)return null;const type=sourceRow(row.id);
-    return publicSpirit({...row,name:row.name,element:type?.element,elementName:type?.elementName,hobby:type?.hobby,height:type?.height,weight:type?.weight,description:type?.description,evolutionStage:row.evolution,...row.stats});
+    if(!row)return null;const type=formRow(row);
+    return publicSpirit({...row,name:row.name,element:type?.element,elementName:type?.elementName,hobby:cardString(row.hobby)||type?.hobby,height:cardNumber(row.height)??type?.height,weight:cardNumber(row.weight)??type?.weight,description:cardString(row.description)||type?.description,evolutionStage:row.evolution,...row.stats});
   }
   function cardData(){
     if(!cardContext)return null;if(cardContext.account!==profile.account)return cardContext.data;
@@ -724,24 +738,32 @@
       panel.append(make('p','spirit-card-empty',cardLoading?'正在读取精灵资料':own?'这只精灵已不在你的背包或仓库中。':'这位盒子当前没有可查看的跟随精灵。'));
       cardAction(panel,'重新读取','spirit-card-retry',loadCard,cardLoading||busy);panel.append(statusText());return;
     }
-    if(IDS.has(row.id))panel.append(picture(row.id,row.name||'精灵','spirit-card-picture'));
+    const starter=STARTERS.find(item=>item.id===row.id);
+    if(starter){
+      if(row.id!=='dropBaby')panel.append(make('div','spirit-card-floor'));
+      panel.append(bagPicture(row,'spirit-card-picture'));
+    }
     else panel.append(make('div','spirit-card-picture-unavailable','暂无精灵图片'));
-    panel.append(make('div','spirit-card-name',row.name||'精灵'),make('div','spirit-card-element',row.elementName||({wood:'木',fire:'火',water:'水',thunder:'雷'}[row.element])||'—'),rating(row));
+    const badge=make('div','spirit-card-element');
+    badge.setAttribute('role','img');badge.setAttribute('aria-label','属性：'+(starter?.element||'—'));
+    if(starter)badge.append(elementArt(row,row.id==='dropBaby'?'storage-water-icon':'spirit-card-icon'));
+    else badge.textContent='—';
+    panel.append(make('div','spirit-card-name',row.name||'精灵'),badge,rating(row));
     const info=make('div','spirit-card-info');
-    for(const [label,value]of [['等级',row.level],['图鉴序号',row.catalogueNumber],['身高',row.height],['体重',row.weight],['爱好',row.hobby],['性格',row.temperament]])info.append(stat(label,value,'spirit-card-value',label==='图鉴序号'?'未知':'—'));
+    for(const [label,value]of [['等级',row.level],['图鉴序号',row.catalogueNumber],['身高',row.height],['体重',row.weight],['爱好',row.hobby],['性格',row.temperament?.split(/[（(]/,1)[0]||null]])info.append(stat(label,value,'spirit-card-value',label==='图鉴序号'?'未知':'—'));
     const owner=make('p','spirit-card-owner');owner.append(make('span','','主人：'));
     const canOwner=typeof settings.openOwner==='function'||typeof root.BoxCommunity?.openPlayer==='function';
-    cardAction(owner,data.owner.name,'spirit-card-owner-link',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;const account=data.owner.account;close();if(settings.openOwner)settings.openOwner(account);else root.BoxCommunity?.openPlayer?.(account);},!canOwner).setAttribute('aria-label','查看主人 '+data.owner.name+'（'+data.owner.account+'）');
+    const ownerLink=cardAction(owner,data.owner.name,'spirit-card-owner-link',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;const account=data.owner.account;close();if(settings.openOwner)settings.openOwner(account);else root.BoxCommunity?.openPlayer?.(account);},!canOwner);ownerLink.setAttribute('aria-label','查看主人 '+data.owner.name+'（'+data.owner.account+'）');ownerLink.title='盒号：'+data.owner.account;
     owner.append(make('span','spirit-card-owner-account','盒号：'+data.owner.account));info.append(owner,make('p','spirit-card-biography','背景：'+(row.description||'暂无背景资料。')));panel.append(info);
     const actions=make('div','spirit-card-actions');
     if(own){
       const canChat=typeof root.BoxSpiritChat?.open==='function';
       cardAction(actions,canChat?'聊天':'聊天暂未开放','spirit-card-chat',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;root.BoxSpiritChat?.open(row.instanceId);},!canChat||cardLoading||busy);
     }
-    const more=cardAction(actions,cardExpanded?'收起':'更多','spirit-card-more',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;cardExpanded=!cardExpanded;renderCard();},cardLoading||busy);more.setAttribute('aria-expanded',String(cardExpanded));more.setAttribute('aria-description','展开当前服务器提供的真实精灵资料');
+    const more=cardAction(panel,cardExpanded?'收起':'更多','spirit-card-more',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;cardExpanded=!cardExpanded;renderCard();},cardLoading||busy);more.setAttribute('aria-expanded',String(cardExpanded));more.setAttribute('aria-description','展开当前服务器提供的真实精灵资料');
     if(!own)cardAction(actions,'切磋','spirit-card-practice',()=>{if(cardContext===context&&kind==='card'&&revision===view)startPractice();},cardLoading||busy);
     panel.append(actions);
-    if(cardExpanded)renderCardDetails(row);else panel.append(make('p','spirit-card-note',own?'— 表示暂无资料':'切磋为本地演练，不发出对战邀请，也不产生奖励。'));
+    if(cardExpanded)renderCardDetails(row);else if(!own)panel.append(make('p','spirit-card-note','切磋为本地演练，不发出对战邀请，也不产生奖励。'));
     panel.append(statusText());
   }
   function renderCardDetails(row){
@@ -749,7 +771,7 @@
     const body=make('section','spirit-card-more-sheet');body.setAttribute('aria-label','更多精灵资料');
     const tabs=make('div','spirit-card-detail-tabs');for(const [id,label]of [['information','信息'],['attributes','属性'],['skills','技能'],['aptitude','资质']]){const control=cardAction(tabs,label,'spirit-card-detail-tab',()=>{if(kind==='card'&&cardContext===context&&revision===view){cardTab=id;renderCard();}});control.setAttribute('role','tab');control.setAttribute('aria-selected',String(id===cardTab));}tabs.setAttribute('role','tablist');body.append(tabs);
     const content=make('div','spirit-card-detail-content');
-    if(cardTab==='information')for(const [label,value]of [['成长经验',row.xp],['升级所需经验',row.experienceToNextLevel],['进化阶段',row.evolutionStage],['图鉴序号',row.catalogueNumber]])content.append(stat(label,value,'spirit-card-extra'));
+    if(cardTab==='information')for(const [label,value]of [['性格',row.temperament],['成长经验',row.xp],['升级所需经验',row.experienceToNextLevel],['进化阶段',row.evolutionStage],['图鉴序号',row.catalogueNumber]])content.append(stat(label,value,'spirit-card-extra'));
     else if(cardTab==='attributes')for(const [label,value]of [['HP',row.hp],['HP上限',row.maxHp],['MP',row.mp],['MP上限',row.maxMp],['攻击',row.attack],['防御',row.defense],['速度',row.speed]])content.append(stat(label,value,'spirit-card-extra'));
     else if(cardTab==='skills'){for(const skill of row.skills){const entry=make('p','spirit-card-skill',skill.name+' · MP '+(skill.mp??'—'));if(skill.description)entry.append(make('span','',skill.description));content.append(entry);}if(!row.skills.length)content.append(make('p','','暂无技能资料'));}
     else content.append(make('p','','星级：'+(row.stars??'—')+'\n资质：—'));

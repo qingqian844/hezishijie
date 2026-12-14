@@ -4,7 +4,7 @@ import {citizenState} from './mission-catalog.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 import {GARAGE_RULES,garageBuildingLevel} from './garage-catalog.mjs';
 import {PROFESSIONS,PROFESSION_COURSES} from './profession-catalog.mjs';
-import {SPIRIT_BY_ID} from './spirit-catalog.mjs';
+import {SPIRIT_BY_ID,spiritForm} from './spirit-catalog.mjs';
 import {readPublicYinweiAppearance} from './yinwei-public-appearance.mjs';
 
 const publicInt=(value,min=0)=>Number.isSafeInteger(value)&&value>=min?value:null;
@@ -26,7 +26,7 @@ export function followingSpirit(profile) {
     const id=publicText(skill.id,80),name=publicText(skill.name,80),cost=publicInt(skill.mp);
     return id&&name&&cost!==null?[{id,name,mp:cost}]:[];
   }):[];
-  return {instanceId,id:source.id,name:source.name,element:source.element,
+  return {instanceId,id:source.id,name:spiritForm(source.id,row.evolution).name,element:source.element,
     level:publicInt(row.level,1),xp:publicInt(row.xp),experienceToNextLevel:publicInt(row.experienceToNextLevel),evolutionStage:publicInt(row.evolution),
     temperament:publicText(row.temperament),stars:publicInt(row.stars),catalogueNumber:publicInt(row.catalogueNumber),
     height:publicNumber(row.height),weight:publicNumber(row.weight),hobby:publicText(row.hobby??source.hobby),description:publicText(row.description,1000),

@@ -124,3 +124,16 @@ test('authenticated HTTP returns only the target following instance and refuses 
   }
   assert.equal(f.read(a,a),null);assert.equal(f.read(a,b).instanceId,row.instanceId);
 });
+
+test('E1 23:13 evolved monkey card follows its specific instance and does not copy another owner or stars',t=>{
+  const f=fixture(t),a=f.user('小溪'),b=f.user('小山'),row=f.hatch(b,'numbMonkey');
+  f.follow(b,row);
+  assert.equal(f.read(a,b).name,'火精灵');
+  f.patch(b,p=>{p.inventory.spirits[0].xp=8400;p.coins=500;});
+  f.store.spiritAction(b,{action:'evolve',instanceId:row.instanceId});
+  f.reopen();const before=f.snapshot(),card=f.read(a,b);
+  assert.deepEqual([card.id,card.instanceId,card.name,card.level,card.height,card.weight,card.hobby,card.stars],
+    ['numbMonkey',row.instanceId,'酷酷猴',21,80,18,'发呆',null]);
+  assert.match(card.description,/耍酷/);
+  assert.equal(f.snapshot(),before);
+});

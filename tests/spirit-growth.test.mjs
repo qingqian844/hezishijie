@@ -149,3 +149,21 @@ test('trial expiry is anchored to the same instant as the persisted trial start'
   const record=e.db.prepare('SELECT * FROM spirit_trial_starts WHERE fight_id=?').get(fight.fightId);
   assert.equal(fight.expiresAt-record.started_at,R.fightExpiryMs);
 });
+
+test('the filmed level 21 can be earned; paid training stops without a debit at the new cap',t=>{
+  const e=setup();t.after(()=>e.db.close());
+  const {instanceId}=e.hatch('numbMonkey').hatched;
+  const profile=e.profile;
+  profile.inventory.spirits[0].xp=xpForLevel(21)-R.trainXp;
+  e.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(profile),e.account);
+  e.action({action:'evolve',instanceId});
+  assert.equal(e.profile.inventory.spirits[0].level,20);
+  e.action({action:'train',instanceId});
+  e.advance(R.trainMs);
+  e.action({action:'finishTraining',instanceId});
+  const result=e.profile,pet=result.inventory.spirits[0];
+  assert.equal(pet.level,21);assert.equal(pet.experienceToNextLevel,0);
+  assert.equal(pet.name,'酷酷猴');assert.equal(pet.id,'numbMonkey');
+  rejected(()=>e.action({action:'train',instanceId}),'SPIRIT_MAX_LEVEL');
+  assert.deepEqual(e.profile,result);
+});

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 166">
+  <title>酷酷猴</title>
+  <defs>
+    <linearGradient id="fur" x2=".28" y2="1">
+      <stop stop-color="#ff4350"/><stop offset=".55" stop-color="#d10d28"/><stop offset="1" stop-color="#86091b"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff578"/><stop offset=".55" stop-color="#ffb51e"/><stop offset="1" stop-color="#ff5319"/>
+    </linearGradient>
+    <radialGradient id="ember" cx=".4" cy=".7" r=".68">
+      <stop stop-color="#ffdc32"/><stop offset=".55" stop-color="#ff7218"/><stop offset="1" stop-color="#dc1116"/>
+    </radialGradient>
+    <style>
+      @media (prefers-reduced-motion:no-preference) {
+        #tail {transform-origin:66px 139px;animation:flick 1.6s ease-in-out infinite}
+        #mane {transform-origin:80px 65px;animation:waver 1s ease-in-out infinite alternate}
+        @keyframes flick {0%,85%,100%{transform:rotate(-12deg)}40%,60%{transform:rotate(41deg)}}
+        @keyframes waver {to{transform:skewX(-4deg) scaleY(.94)}}
+      }
+    </style>
+  </defs>
+  <g stroke="#64101c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+    <g id="tail">
+      <path d="M72 137Q33 148 21 128" fill="none" stroke-width="6"/>
+      <path d="M72 137Q33 148 21 128" fill="none" stroke="#cf1632" stroke-width="3"/>
+      <path fill="url(#ember)" d="M27 130Q14 139 10 126L9 114L15 118L17 107Q32 120 27 130Z"/>
+      <path fill="gold" stroke="none" d="M17 130L15 120L20 123L21 117Q29 130 17 130"/>
+    </g>
+    <path fill="url(#fur)" d="M60 105Q39 124 58 139Q49 153 70 152L75 142L80 152Q101 157 93 141Q112 114 86 103Z"/>
+    <path fill="#ffcf5f" d="M65 108Q70 118 82 113L74 134Q63 128 65 108Z"/>
+    <path fill="#c8142e" d="M60 106Q49 103 47 129L60 132L66 118M88 107Q98 111 93 132L79 131L80 118"/>
+    <path fill="url(#ember)" d="M43 140L48 119L52 125L57 115L61 125L65 121Q69 154 56 153Q40 150 43 140ZM75 143L78 122L82 126L87 115L91 125L96 120Q101 154 87 155Q76 153 75 143Z"/>
+    <path fill="#ffb825" stroke="none" d="M48 147L54 132L60 150ZM80 147L85 132L90 151Z"/>
+    <g transform="rotate(16 75 86)">
+      <path fill="url(#fur)" d="M51 78C37 40 22 28 18 46C15 72 37 113 53 96M95 76C114 34 138 29 135 48C131 77 110 99 95 96"/>
+      <path fill="url(#ember)" d="M43 87Q29 79 26 55Q40 61 43 87ZM103 87Q120 72 125 55Q109 62 103 87Z"/>
+      <path fill="url(#fur)" d="M40 69Q48 46 78 50Q109 53 108 85L112 82L106 95L109 94Q102 111 72 111Q42 112 37 93L33 90L38 86Z"/>
+      <g id="mane">
+        <path fill="url(#fur)" d="M65 65Q43 50 56 18L59 24L72 2L75 13L81 5L82 18L89 13Q98 53 65 65Z"/>
+        <path fill="#f71a3d" stroke="none" d="M62 55Q55 47 60 26L62 30L72 7L72 20L77 14L76 26L84 21Q82 46 62 55Z"/>
+        <path fill="none" stroke="#ff7c72" stroke-width="2" d="M60 42L62 33L67 27"/>
+      </g>
+      <path fill="#480e24" d="M37 71L62 81Q64 98 48 99Q36 97 37 71ZM79 81L104 70Q107 99 91 99Q77 96 79 81Z"/>
+      <path fill="#1d1120" d="M43 78Q54 74 56 91Q42 100 43 78ZM84 91Q82 75 99 78Q97 100 84 91Z"/>
+      <g stroke="none" fill="white">
+        <circle cx="47" cy="83" r="2.7"/><circle cx="53" cy="90" r="1.2"/>
+        <circle cx="89" cy="84" r="2.9"/><circle cx="96" cy="90" r="1.4"/>
+        <path d="M44 95L53 96L47 97M87 96L99 93L94 97"/>
+      </g>
+      <path fill="url(#gold)" stroke="#80200c" d="M65 80L31 69L39 66L34 59Q54 63 65 80ZM76 80Q89 63 109 59L104 65L111 68Z"/>
+      <path fill="#ffde72" stroke="#9e3519" stroke-width="1.4" d="M51 94Q58 93 60 87Q70 83 78 90L82 94Q93 99 83 106Q59 113 49 103Q44 97 51 94"/>
+      <path fill="none" stroke-width="1.8" d="M55 101Q62 98 76 101M64 92L66 91M72 91L74 92"/>
+    </g>
+  </g>
+</svg>

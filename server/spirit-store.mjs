@@ -1,6 +1,6 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {SPIRIT_RULES as R,SPIRIT_SPECIES,SPIRIT_BY_ID,spiritLevel,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog} from './spirit-catalog.mjs';
+import {SPIRIT_RULES as R,SPIRIT_SPECIES,SPIRIT_BY_ID,spiritLevel,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog} from './spirit-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'SPIRIT_FIELDS','精灵请求包含不允许修改的字段');};
 const initial=()=>({version:1,eggs:[],training:[],released:[],fight:null,tutorial:{hatch:false,bag:false,battle:false},trialRewards:{day:0,count:0}});
@@ -29,7 +29,13 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     if(!safeInt(row.hp))set('hp',stats.maxHp);else if(row.hp>stats.maxHp)set('hp',stats.maxHp);
     if(!safeInt(row.mp))set('mp',stats.maxMp);else if(row.mp>stats.maxMp)set('mp',stats.maxMp);
     if(!['bag','storage'].includes(row.location))set('location','storage');
-    set('name',source.name);set('element',source.element);set('skills',source.skills);set('experienceToNextLevel',level===R.maxLevel?0:xpForLevel(level+1)-row.xp);
+    const form=spiritForm(row.id,row.evolution);
+    if(form!==source||(row.id==='dropBaby'&&row.trait===WATER_STARTER)){
+      for(const key of ['height','weight','hobby','description']){
+        if(row[key]===undefined&&form[key]!=null)set(key,form[key]);
+      }
+    }
+    set('name',form.name);set('element',source.element);set('skills',source.skills);set('experienceToNextLevel',level===R.maxLevel?0:xpForLevel(level+1)-row.xp);
     set('growthRules',R.provenance);set('evolutionLevel',R.evolutionLevel);return changed;
   }
   function migrate(profile){profile.inventory??={};profile.inventory.spirits??=[];let changed=false;
@@ -169,7 +175,10 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
         if(body.action==='carry'){if(row.location!=='bag'&&profile.inventory.spirits.filter(row=>row.location==='bag').length>=R.bagSlots)fail(409,'SPIRIT_BAG_FULL','随身背包只有五个位置');row.location='bag';message='精灵已放入背包';}
         else if(body.action==='store'){row.location='storage';if(profile.spiritInstance===row.instanceId){profile.spirit=null;profile.spiritInstance=null;}message='精灵已返回仓库';}
         else if(body.action==='follow'){if(row.location!=='bag')fail(409,'SPIRIT_NOT_IN_BAG','请先把精灵放入随身背包');if(profile.spiritInstance===row.instanceId){profile.spirit=null;profile.spiritInstance=null;message='已收回跟随精灵';}else{profile.spirit=row.id;profile.spiritInstance=row.instanceId;message='精灵正在跟随';}}
-        else if(body.action==='train'){charge(profile,R.trainPrice);data.training.push({instanceId:row.instanceId,startedAt:now(),readyAt:now()+R.trainMs,xp:R.trainXp});message='培养开始';}
+        else if(body.action==='train'){
+          if(row.level>=R.maxLevel)fail(409,'SPIRIT_MAX_LEVEL','这只精灵已满级，无需再付费培养');
+          charge(profile,R.trainPrice);data.training.push({instanceId:row.instanceId,startedAt:now(),readyAt:now()+R.trainMs,xp:R.trainXp});message='培养开始';
+        }
         else if(body.action==='finishTraining'){const index=data.training.findIndex(task=>task.instanceId===row.instanceId);if(index<0)fail(404,'TRAINING_NOT_FOUND','这只精灵没有培养任务');const task=data.training[index];if(now()<task.readyAt)fail(409,'TRAINING_NOT_READY','培养还没有完成');extra.training={xp:task.xp,levels:addXp(row,task.xp)};data.training.splice(index,1);message='培养完成，获得'+task.xp+'经验';}
         else if(body.action==='rest'){if(row.hp===row.stats.maxHp&&row.mp===row.stats.maxMp)fail(409,'SPIRIT_ALREADY_RESTED','精灵状态已经恢复');charge(profile,R.restPrice);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;message='体力和魔法值已恢复';}
         else if(body.action==='evolve'){if(row.evolution)fail(409,'SPIRIT_ALREADY_EVOLVED','这只精灵已经完成成长进化');if(row.level<R.evolutionLevel)fail(409,'SPIRIT_LEVEL_REQUIRED','精灵需要达到'+R.evolutionLevel+'级');charge(profile,R.evolutionPrice);row.evolution=1;enrich(row);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;message='成长进化完成';}

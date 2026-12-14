@@ -66,3 +66,18 @@ test('public refresh of the same owner is ordered, and own older profile reads d
 test('detached close controls from an older card/practice cannot close the new dialog',async()=>{
   const e=setup();e.api.openCard({account:'1000002'});await settle();const old=e.label('关闭精灵资料');e.label('切磋').click();const oldPractice=e.label('关闭演练');e.api.openCard({account:'1000001',instanceId:'owned-real'});await settle();old.click();oldPractice.click();assert.equal(e.api.mode,'card');assert.equal(e.api.visible,true);
 });
+
+test('E1 public evolved fire portrait and crowned water card use the selected instance, not a species placeholder',async()=>{
+  const spirit=remote({id:'numbMonkey',name:'酷酷猴',element:'fire',evolutionStage:1,level:21,stars:1,height:80,weight:18,hobby:'发呆'});
+  const e=setup({publicData:{user:{account:'1000002',name:'真实玩家',followingSpirit:spirit}}});
+  e.api.openCard({account:'1000002'});await settle();
+  assert.match(e.get('.spirit-card-picture').src,/cool-monkey\.svg$/);
+  assert.match(e.get('.spirit-card-icon').src,/fire-badge\.svg$/);
+  assert.match(e.get('.spirit-card-info').textContent,/等级：21.*身高：80.*体重：18.*爱好：发呆/);
+  const own=setup({profile:{inventory:{spirits:[creature({temperament:'浮躁（速度+10%，防御-10%）',height:72,weight:12,stars:1})]}}});
+  own.api.openCard({account:'1000001'});await settle();
+  assert.match(own.get('.bag-idle-image').src,/water-idle-with-ring-v2\.png$/);
+  assert.match(own.get('.spirit-card-info').textContent,/身高：72.*性格：浮躁主人/);
+  own.label('更多').click();
+  assert.match(own.get('.spirit-card-detail-content').textContent,/速度\+10%，防御-10%/);
+});

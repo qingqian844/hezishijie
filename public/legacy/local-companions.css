@@ -283,26 +283,37 @@
 .companion-card .companion-panel{width:430px;height:375px;background-image:url('UI/companions/spirit-card-shell-v1.png');background-size:430px 375px;background-position:left top}
 .companion-card .spirit-card-expanded{width:780px}
 .companion-panel .spirit-card-close{left:386px;top:9px;width:36px;height:36px;z-index:4}
-.spirit-card-picture{position:absolute;left:38px;top:56px;width:136px;height:155px}
+.spirit-card-floor{position:absolute;left:45px;top:166px;width:121px;height:40px;border-radius:50%;background:radial-gradient(ellipse,#79ac36 14%,#b7dc67 40%,#b19343 52%,#fff1b4 56%,#a2883d 64%,#fbe9ad 68%,#a28342 70%,transparent 72%)}
+.spirit-card-picture{position:absolute;left:38px;top:56px;width:136px;height:142px;transform-origin:50% 92%}
+.spirit-card-picture.bag-idle-monkey{left:41px;top:44px;width:136px;height:154px}
+.spirit-card-picture.bag-idle-water{left:25px;top:50px;width:161px;height:164px;overflow:hidden}
+.spirit-card-picture .bag-idle-image{position:absolute;left:-20px;top:-11px;width:201px;height:201px}
+@media(prefers-reduced-motion:no-preference){
+ .spirit-card-picture{animation:spirit-card-breathe 1.3s ease-in-out infinite alternate}
+ @keyframes spirit-card-breathe{to{transform:scale(1.02,.975)}}
+}
 .spirit-card-picture-unavailable{position:absolute;left:38px;top:90px;width:136px;font-size:13px;text-align:center}
-.spirit-card-name{position:absolute;left:34px;top:217px;width:143px;height:22px;line-height:22px;text-align:center;background:#fff4d2;font-size:15px;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.spirit-card-element{position:absolute;left:31px;top:28px;width:30px;height:27px;border:2px solid #bd8a3e;border-radius:50%;background:#ffe6a2;text-align:center;font-size:17px;font-weight:bold;line-height:23px;color:#b66413}
-.companion-card .storage-stars{left:69px;top:28px;width:108px;height:22px}
-.companion-card .storage-stars-value{font-size:12px;min-width:11px}
-.companion-card .storage-star{width:17px;height:20px}
-.spirit-card-info{position:absolute;left:192px;top:28px;width:197px;height:224px;font-size:13px;line-height:21px;overflow:auto}
-.spirit-card-info .storage-stat{line-height:21px;min-height:21px}
-.spirit-card-info .storage-stat-value{max-width:131px}
-.spirit-card-owner{margin:0;min-height:39px;line-height:19px}
-.companion-panel .spirit-card-owner-link{position:relative;max-width:145px;color:#4464ca;text-decoration:underline;vertical-align:top;overflow-wrap:anywhere;text-align:left}
-.spirit-card-owner-account{display:block;font-size:11px;color:#876842}
-.spirit-card-biography{margin:3px 0 0;font-size:12px;line-height:17px;white-space:pre-line;overflow-wrap:anywhere}
-.spirit-card-actions{position:absolute;left:33px;top:277px;display:flex;gap:10px;height:35px}
-.companion-panel .spirit-card-more,.companion-panel .spirit-card-chat,.companion-panel .spirit-card-practice,.companion-panel .spirit-card-retry{position:relative;height:34px;min-width:78px;padding:0 10px;border:2px solid #977632;border-radius:12px;background:linear-gradient(#fffbe3,#ffe57c);box-shadow:inset 0 1px white;font-size:19px;font-weight:900;color:#df8826;text-shadow:1px 1px #fff4af}
-.companion-panel .spirit-card-chat:not(:disabled){color:#a04a0d;cursor:pointer}
+.spirit-card-name{position:absolute;left:41px;top:217px;width:129px;height:23px;line-height:23px;text-align:center;background:#fff4d2;font-size:16px;color:#4e361d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spirit-card-element{position:absolute;left:30px;top:28px;width:31px;height:32px;overflow:hidden;text-align:center;font-size:17px;line-height:30px}
+.spirit-card-icon{width:100%;height:100%}
+.companion-card .storage-stars{left:68px;top:32px;width:113px;height:22px;gap:0}
+.companion-card .storage-stars-value{position:absolute;left:100%;font-size:12px}
+.companion-card .storage-stars[data-known=true] .storage-stars-value{display:none}
+.companion-card .storage-star{width:21px;height:22px}
+.spirit-card-info{position:absolute;left:197px;top:28px;width:200px;height:216px;font-size:16px;line-height:24.5px;color:#443421;overflow:auto}
+.spirit-card-info .storage-stat{line-height:24.5px;min-height:24.5px}
+.spirit-card-info .storage-stat-value{max-width:136px}
+.spirit-card-owner{margin:0;display:flex;min-height:24.5px;line-height:24.5px}
+.companion-panel .spirit-card-owner-link{position:relative;max-width:145px;color:#384bb4;text-decoration:underline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.spirit-card-owner-account{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.spirit-card-biography{margin:3px 0 0;font-size:14px;line-height:18px;white-space:pre-line;overflow-wrap:anywhere}
+.spirit-card-actions{position:absolute;left:30px;top:267px;display:flex;gap:9px;height:40px}
+.companion-panel .spirit-card-more{left:316px;top:316px;width:84px;height:35px;text-decoration:underline;text-underline-offset:3px;font-size:15px;font-weight:bold;color:#58290a}
+.companion-panel .spirit-card-actions button,.companion-panel .spirit-card-retry{position:relative;height:40px;min-width:86px;padding:0 8px;border:2px solid #8c4a10;border-radius:13px;background:linear-gradient(#fffffa 8%,#fffcda 36%,#ffdf54 48%,#ffeb76 85%,#d9901d);box-shadow:inset 0 2px 2px white,0 1px 3px #784515;font-size:21px;font-weight:900;color:#c24f0c;text-shadow:1px 1px #fff4af}
+.companion-panel .spirit-card-actions button:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 2px 3px #b06312}
 .companion-panel .spirit-card-chat:disabled{font-size:12px;color:#84663d;opacity:.65}
 .companion-panel .spirit-card-retry{position:absolute;left:164px;top:277px;font-size:14px}
-.spirit-card-note{position:absolute;left:27px;top:318px;width:373px;margin:0;font-size:11px;line-height:16px;color:#6c491f;text-align:center}
+.spirit-card-note{position:absolute;left:29px;top:315px;width:271px;margin:0;padding:2px 6px;font-size:12px;line-height:17px;background:#ffe8af;border-radius:6px;color:#633917;text-align:left}
 .spirit-card-empty{position:absolute;left:35px;top:115px;width:350px;text-align:center;white-space:pre-line;font-size:17px;line-height:1.7}
 .spirit-card-more-sheet{position:absolute;left:442px;top:13px;width:332px;height:346px;border:5px solid #a47039;border-radius:12px;background:linear-gradient(120deg,#fff7d5,#e7ddbd);box-shadow:inset 0 0 0 2px #fff2c9,2px 3px 0 #704e2e}
 .spirit-card-detail-tabs{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:5px;height:30px}
