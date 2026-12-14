@@ -78,11 +78,267 @@
     s.layer.append(art,control);
     return art;
   }
+  const shareId='canvas/mall/assets/wear/custom/share/s.png',beeId='life/yard/bee.png';
+  const flowerId=level=>'life/yard-flower/hua_'+level+'.png';
+  function flowerLevel(g){
+    const n=g?.level;
+    return Number.isInteger(n)&&n>=0&&n<=5?n:0;
+  }
+  function gardenSpots(s,g){
+    const self=g.self,own=s.owner===s.actor,level=flowerLevel(g);
+    const yard=s.layer.parentNode;
+    yard?.classList.add('yr-growing');
+    // Retain the old static flower as a fallback if the API or yard module
+    // is unavailable. Only start the sprouting animation on arrival / upgrade.
+    const flower=spot(s,'flower',level?'果丁丁 LV '+level:'小花的愿望',level?947:911,level?216:244,level?143:125,level?182:126,el=>open(s,'flower',el));
+    if(s.lastLevel!==level&&level)flower.classList.add('yr-bloom');
+    s.lastLevel=level;
+    if(level){
+      flower.append(make('i','yr-stem'));
+      const bloom=make('i','yr-blossom');bloom.style.backgroundImage='url('+flowerId(level)+')';
+      flower.append(bloom,make('strong','','LV'+level+': 果丁丁'));
+      if(own&&self.fruit>0)flower.append(make('b','yr-fruit',self.fruit));
+    }else{
+      flower.append(make('i','yr-bud'),make('i','yr-thought'));
+    }
+    spot(s,'guide','小花攻略',874,314,43,45,el=>open(s,'guide',el));
+    spot(s,'hive','蜂巢储物柜',779,99,84,114,el=>open(s,'hive',el));
+    if(!own||!self.share){
+      const label=own?'领取分享使者套装':g.exchanged?'查看礼物盒':'交换礼物盒';
+      const gift=spot(s,'sharebox',label,489,334,68,63,el=>open(s,'share',el));
+      if(g.exchanged)gift.classList.add('yr-done');
+    }
+  }
+  function picture(src,cls,alt=''){
+    const image=make('img',cls);
+    image.src=src;image.alt=alt;image.draggable=false;return image;
+  }
+  function control(text,handler,cls='yr-cta'){
+    const el=make('button',cls,text);el.type='button';
+    el.addEventListener('click',e=>{e.stopPropagation();if(!el.disabled&&el.isConnected)handler(el);});
+    return el;
+  }
+  function close(){
+    const p=active?.popup;
+    if(!p)return;
+    active.popup=null;p.layer.remove();p.controller.abort();
+    if(p.focus?.isConnected)p.focus.focus({preventScroll:true});
+  }
+  function visible(s,p){return !!p&&current(s)&&p===s.popup;}
+  function open(s,page,focus,peer=null){
+    if(!current(s)||!s.yard?.garden)return;
+    root.BoxGame?.closePanels?.();close();root.BoxGame?.stop?.();
+    if(!current(s))return;
+    const layer=make('div','yr-overlay'),box=make('section','yr-window');
+    const p=s.popup={layer,box,focus,peer,page,controller:new AbortController()};
+    for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','keyup','wheel'])layer.addEventListener(type,e=>e.stopPropagation());
+    layer.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(e.key==='Escape'){e.preventDefault();close();}
+      if(e.key==='Tab'){
+        const choices=[...box.querySelectorAll('button')].filter(el=>!el.disabled);
+        const first=choices[0],last=choices.at(-1);
+        if(e.shiftKey&&doc.activeElement===first||!e.shiftKey&&doc.activeElement===last){
+          e.preventDefault();(e.shiftKey?last:first)?.focus({preventScroll:true});
+        }
+      }
+    });
+    layer.addEventListener('click',e=>{if(e.target===layer)close();});
+    box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.tabIndex=-1;
+    layer.append(box);s.layer.parentNode.append(layer);
+    pageView(s,p,page);
+  }
+  function openExchange(account,name){
+    if(!root.BoxYard.canExchange||!account||account===active.actor)return;
+    open(active,'share',null,{account,name});
+  }
+  function status(p,message){
+    const msg=make('p','yr-status',message);
+    msg.setAttribute('role','status');p.footer.replaceChildren(msg);
+  }
+  function submit(s,p,el,action,fields={}){
+    if(!visible(s,p)||p.pending)return;
+    p.pending=true;
+    for(const button of p.box.querySelectorAll('button'))if(!button.classList.contains('yr-close'))button.disabled=true;
+    el.disabled=false;
+    schedule(s,el,action,fields,(data,error)=>{
+      if(!visible(s,p))return;
+      p.pending=false;
+      if(error){pageView(s,p,p.page);status(p,error.message||'稍后再试吧');return;}
+      if(!data){status(p,'小家资料有变化，请重新打开');return;}
+      if(action==='claimShare'||action==='claimBee'){
+        p.prize=action;pageView(s,p,'claimed');
+      }else{
+        p.result={action,text:data.message};pageView(s,p,'result');
+      }
+    },p);
+  }
+  async function wear(s,p,el,id){
+    if(!visible(s,p)||p.pending||!id)return;
+    const page=p.page;
+    p.pending=true;
+    for(const button of p.box.querySelectorAll('button'))if(!button.classList.contains('yr-close'))button.disabled=true;
+    try{
+      const ok=await root.BoxGame?.equipHat?.(id);
+      if(!visible(s,p))return;
+      if(!ok||String(profile()?.outfit?.hat)!==id)throw Error('还没戴好，请再试一次');
+      p.pending=false;
+      pageView(s,p,page==='claimed'?(p.prize==='claimShare'?'share':'hive'):page);
+      status(p,id===s.yard.garden.self.share?'分享使者已穿好！':'小蜜蜂帽已戴好！');
+    }catch(error){
+      if(visible(s,p)){p.pending=false;pageView(s,p,page);status(p,error.message);}
+    }
+  }
+  function pageView(s,p,page){
+    if(!visible(s,p))return;
+    const garden=s.yard.garden,self=garden.self,own=s.owner===s.actor,level=flowerLevel(garden);
+    const box=p.box,peer=p.peer||s.yard.owner,target=peer.account!==s.actor;
+    p.page=page;p.revision=(p.revision||0)+1;
+    const title={share:'分享使者',claimed:'系统提示',result:'系统提示',flower:'我的小花',hive:'蜂巢储物柜',
+      guide:'小花攻略',records:'授粉记录',ranking:'勤劳蜜蜂榜'}[page];
+    box.className='yr-window yr-page-'+page;
+    box.setAttribute('aria-label',title);
+    const exit=control('×',close,'yr-close');exit.setAttribute('aria-label','关闭'+title);
+    const heading=make('h2','',title),content=make('div','yr-content'),actions=make('div','yr-actions');
+    const footer=p.footer=make('div','yr-footer');
+    box.replaceChildren(exit,heading,content,actions,footer);
+    const to=name=>()=>pageView(s,p,name);
+    const text=value=>content.append(make('p','',value));
+    const button=(label,fn,cls)=>actions.append(control(label,fn,cls));
+    const goHome=()=>{close();root.BoxSocial?.goHome?.();};
+    const friends=()=>{close();root.BoxSocial?.open?.();};
+    const wardrobe=(id,label,claim)=>{
+      if(!id)button('领取'+label,own?el=>submit(s,p,el,claim):goHome);
+      else if(profile()?.outfit?.hat!==id)button((claim==='claimBee'?'戴上':'穿上')+label,el=>wear(s,p,el,id));
+      else return true;
+      return false;
+    };
+    const collect=()=>button('摘果实 ×'+Math.min(100,self.fruit),el=>submit(s,p,el,'harvest',{harvested:self.harvested}));
+    if(page==='share'){
+      if(!self.share&&own&&!target){
+        text('想得到幸福种子，让我们的小家变得更美丽吗？');
+        text('穿上分享使者，点击伙伴们交换礼物盒，得到幸福种子，让小家开花。');
+        button('领取分享使者套装',el=>submit(s,p,el,'claimShare'));
+      }else if(!self.share){
+        text('先到自己的小家，点门边的蓝色礼盒，免费领取分享使者套装。');
+        button('回家领套装',goHome);
+      }else{
+        text(target?'和'+peer.name+'交换礼物盒':'穿上分享使者，到朋友的小家点蓝色礼盒，或点击同院好友名片。');
+        const done=target&&peer.account===s.owner&&garden.exchanged;
+        text(done?'今天已经交换过啦，明天再来吧！':target?'交换后各得 1 颗幸福种子，双方的装扮都会保留。':'已有幸福种子 '+self.seeds+' 颗。');
+        if(!done&&self.giftsLeft&&wardrobe(self.share,'分享使者套装','claimShare')){
+          if(target)button('交换礼物盒',el=>submit(s,p,el,'exchange',{partner:peer.account}));
+          else button('找朋友',friends);
+        }else if(!self.giftsLeft)text('今天的礼物已送完。');
+        if(own&&self.seeds)button('去种花',to('flower'),'yr-light');
+        if(!own)button('回我的小家',goHome,'yr-light');
+      }
+      box.append(picture('life/yard/sharebox.svg','yr-present'));
+    }else if(page==='claimed'){
+      const share=p.prize==='claimShare';
+      const row=make('div','yr-claim-pictures');
+      row.append(picture(share?shareId:beeId,'',share?'分享使者套装':'小蜜蜂帽'),make('span','','→'),picture('UI/bb_button/backpack.png','','背包'));
+      content.append(row);
+      text(share?'戴分享使者交换礼物盒，交换越多，就能得到更多的幸福种子！':'戴上小蜜蜂，去朋友小家，为花授粉啦！');
+      button('确定',close,'yr-light');
+      button(share?'穿上分享使者套装':'戴上小蜜蜂帽',el=>wear(s,p,el,share?self.share:self.bee));
+    }else if(page==='result'){
+      const {action,text:message}=p.result;
+      const src={exchange:'life/yard/seed.svg',nurture:flowerId(level),pollinate:'life/yard/honey.svg',harvest:'life/yard/fruit.svg'}[action];
+      content.append(picture(src,'yr-earned'));text(message);
+      button('确定',close,'yr-light');
+      if(action==='exchange')button(own?'去种花':'回家种花',own?to('flower'):goHome);
+      if(action==='pollinate')button('查看蜂巢',to('hive'));
+    }else if(page==='guide'){
+      const stages=make('div','yr-stages');
+      for(let i=0;i<=5;i++)stages.append(picture(flowerId(i),'',i?'LV '+i:'花苞'));
+      content.append(stages);
+      text('① 领分享使者套装，穿好后和已领套装的好友交换礼物盒。每天同一对好友可换一次，最多 10 次。');
+      text('② 回家点花苞。每用 1 颗种子升一级，最高 LV5。');
+      text('③ 在自家蜂巢领小蜜蜂帽。戴好去好友家，点开花的果丁丁授粉，自己得蜂蜜，房主得果实。每天每家一次，最多帮 10 家。');
+      button('分享使者',to('share'));button('蜂巢储物柜',to('hive'),'yr-light');
+    }else if(page==='flower'){
+      heading.textContent=own?'我的小花':s.yard.owner.name+'的小花';
+      box.setAttribute('aria-label',heading.textContent);exit.setAttribute('aria-label','关闭'+heading.textContent);
+      const summary=make('div','yr-flower-summary');
+      summary.append(picture(flowerId(level),'','果丁丁'),make('b','',level?'果丁丁  LV '+level:'花苞'));
+      content.append(summary);
+      if(own){
+        text('幸福种子 '+self.seeds+' 颗　·　可摘果实 '+self.fruit+' 颗');
+        if(level<5&&self.seeds)button('种下 1 颗幸福种子',el=>submit(s,p,el,'nurture',{level}));
+        else if(level<5){
+          text('交换礼物盒，让小花快快长大。');
+          button('分享使者',to('share'));
+        }else text('我的小花长大了，请好友来授粉吧！');
+        if(self.fruit)collect();
+      }else if(!level){
+        text('花儿还没开，和小伙伴交换礼物盒吧。');button('分享使者',to('share'));
+      }else if(garden.pollinated||!self.pollenLeft){
+        text(garden.pollinated?'今天已经帮这朵小花授过粉了！':'今天已经帮过 10 位好友啦！');
+        button('查看蜂巢',to('hive'));
+      }else if(!self.bee){
+        text('到自家的蜂巢储物柜领取小蜜蜂帽，再来帮忙吧。');button('回我的小家',goHome);
+      }else if(wardrobe(self.bee,'小蜜蜂帽','claimBee')){
+        text('小蜜蜂，给朋友的小花授粉，采一罐蜂蜜吧。');button('为小花授粉',el=>submit(s,p,el,'pollinate'));
+      }else text('戴上小蜜蜂帽才能为朋友的小花授粉。');
+      button('小花攻略',to('guide'),'yr-light');
+    }else if(page==='hive'){
+      const shelf=make('div','yr-shelf');
+      for(const [icon,label,n] of [['honey','背包蜂蜜',self.honey],['seed','幸福种子',self.seeds],['fruit','待摘果实',self.fruit]]){
+        const cell=make('div','');
+        cell.append(picture('life/yard/'+icon+'.svg',''),make('strong','',n),make('span','',label));
+        shelf.append(cell);
+      }
+      content.append(shelf);
+      text('累计授粉 '+self.pollen+' 次　·　交换礼物盒 '+self.presents+' 次');
+      const links=make('div','yr-links');
+      links.append(control('授粉记录',to('records'),'yr-light'),control('勤劳蜜蜂榜',to('ranking'),'yr-light'),control('小花攻略',to('guide'),'yr-light'));
+      content.append(links);
+      if(!own&&!self.bee)button('回家领小蜜蜂帽',goHome);
+      else if(wardrobe(self.bee,'小蜜蜂帽','claimBee'))button('找朋友',friends);
+      if(own&&self.fruit)collect();
+      else if(own)button('我的小花',to('flower'),'yr-light');
+      else button('查看小花',to('flower'),'yr-light');
+    }else{
+      button('返回蜂巢',to('hive'),'yr-light');book(s,p,content);
+    }
+    box.focus({preventScroll:true});
+  }
+  async function book(s,p,content){
+    const revision=p.revision,ranking=p.page==='ranking';
+    content.append(make('p','','正在查看蜂巢…'));
+    try{
+      const data=await root.BoxAPI.request('/api/yard/hive',{adoptProfile:false,signal:p.controller.signal});
+      if(!visible(s,p)||revision!==p.revision)return;
+      const hive=data.hive,rows=ranking?hive?.ranking:hive?.records;
+      if(hive?.viewer!==s.actor||!Array.isArray(rows))throw Error('蜂巢记录暂时无法查看');
+      content.replaceChildren(make('p','',ranking?'自己和好友的累计授粉次数':'最近 30 条授粉和礼物交换 · 北京时间'));
+      if(!rows.length)content.append(make('p','yr-empty',ranking?'快戴上小蜜蜂帽，去朋友的小家授粉吧！':'暂时没有记录。'));
+      const list=make('ol','yr-book');
+      list.tabIndex=0;
+      for(const row of rows){
+        const line=make('li','');
+        if(ranking){
+          line.append(make('span','',row.name),make('strong','',row.pollen+' 次'));
+        }else{
+          const stamp=new Date(row.at+8*3600000);
+          const label=Number.isFinite(stamp.getTime())?stamp.toISOString().slice(5,16).replace('T',' '):'';
+          const text=row.kind==='exchange'?'和'+row.name+'交换了礼物盒':row.kind==='helping'?'我为'+row.name+'授了粉':row.name+'帮我授了粉';
+          line.append(make('time','',label),make('span','',text));
+        }
+        list.append(line);
+      }
+      content.append(list);
+    }catch(error){
+      if(visible(s,p)&&revision===p.revision)content.replaceChildren(make('p','',error.message));
+    }
+  }
   function render(s){
     const yard=s.yard,own=s.actor===s.owner;
-    const stamp=JSON.stringify([yard.day,yard.hearts,yard.envelope,yard.dirty]);
+    const stamp=JSON.stringify([yard.day,yard.hearts,yard.envelope,yard.dirty,yard.garden]);
     if(stamp===s.stamp)return;
     s.stamp=stamp;s.layer.replaceChildren();
+    if(yard.garden)gardenSpots(s,yard.garden);
     if(yard.dirty)spot(s,'litter','打扫院子',488,466,94,55,el=>schedule(s,el,'start'));
     if(yard.envelope)spot(s,'packet','打开压岁钱红包',724,411,46,35,el=>schedule(s,el,'envelope'));
     const hearts=own?mineSpots:guestSpots;
@@ -96,17 +352,22 @@
     const y=data?.yard;
     if(y?.viewer!==s.actor||y?.owner?.account!==s.owner||!Array.isArray(y.hearts)||!Number.isSafeInteger(y.day)||
         (data.profile&&data.profile.account!==s.actor))throw Error('小家资料不匹配');
+    if((s.yard?.garden||y.garden)&&(!y.garden?.self||!Number.isInteger(y.garden.level)||y.garden.level<0||y.garden.level>5))
+      throw Error('小花资料不完整，请稍后再试');
+    const changed=JSON.stringify(s.yard?.garden)!==JSON.stringify(y.garden);
     s.yard=y;
     if(data.profile)root.BoxAPI.adopt(data.profile);
     if(!current(s))return false;
     render(s);
+    const p=s.popup;
+    if(p&&changed&&y.garden&&!p.pending&&!['claimed','result'].includes(p.page))pageView(s,p,p.page);
     root.BoxCitizenHud?.render?.();
     return true;
   }
-  async function act(s,action,more={}){
+  async function act(s,action,more={},popup){
     const day=s.yard.day;
     await root.BoxOnline.ensureSceneProfile({isCurrent:()=>current(s),timeoutMs:5000,signal:s.controller.signal});
-    if(!current(s))return;
+    if(!current(s)||popup&&!visible(s,popup))return;
     const data=await root.BoxAPI.request('/api/yard/action',{method:'POST',body:{owner:s.owner,day,action,...more},
       adoptProfile:false,signal:s.controller.signal});
     if(!accept(s,data))return;
@@ -129,6 +390,7 @@
       else if(action==='envelope')openEnvelope(s,data.homeReward);
       else reward(data.homeReward);
     }
+    return data;
   }
   function denied(s,error){
     if(error?.code==='VISIT_FORBIDDEN'||error?.code==='HOME_LOCKED'||error?.status===401){
@@ -138,16 +400,20 @@
   }
   // Serialize distinct taps (including a pair of quick hearts). Never replay
   // mutations on an uncertain connection. Re-read authoritative state instead.
-  function schedule(s,el,action,more){
+  function schedule(s,el,action,more,done,popup){
     if(el.disabled)return;
     el.disabled=true;s.read++;s.queued++;
     s.chain=s.chain.then(async()=>{
       if(!current(s))return;
-      try{await act(s,action,more);}
+      try{
+        if(popup&&!visible(s,popup))return;
+        const data=await act(s,action,more,popup);done?.(data);
+      }
       catch(error){
         if(current(s)&&!denied(s,error)){
           s.refresh=true;
-          transient(make('div','yard-message',error?.message||'请再试一次'),3000);
+          if(done)done(null,error);
+          else transient(make('div','yard-message',error?.message||'请再试一次'),3000);
         }
       }finally{
         el.disabled=false;s.queued--;
@@ -174,11 +440,12 @@
     }
   }
   function reset(){
+    close();
     const old=active;active=null;
     fx?.remove();fx=null;
     if(!old)return;
     root.clearInterval(old.interval);root.clearTimeout(old.timeout);root.clearTimeout(old.delay);
-    old.controller.abort();old.finish?.();old.layer.remove();
+    old.controller.abort();old.finish?.();old.layer.parentNode?.classList.remove('yr-growing');old.layer.remove();
     root.BoxCitizenHud?.render?.();
   }
   function mount(){
@@ -203,5 +470,7 @@
     root.addEventListener('pagehide',reset);root.addEventListener('box:logout',reset);
     mount();
   }
-  root.BoxYard=Object.freeze({init,reward,get growth(){return current(active)?active.yard?.owner:null;}});
+  root.BoxYard=Object.freeze({init,reward,close,openExchange,
+    get canExchange(){return current(active)&&!!active.yard?.garden?.self?.share&&profile()?.outfit?.hat===active.yard.garden.self.share;},
+    get growth(){return current(active)?active.yard?.owner:null;}});
 })(window);

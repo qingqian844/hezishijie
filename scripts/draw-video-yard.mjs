@@ -284,4 +284,29 @@ prop('sharebox','领取分享使者',83,78,
   path('M16 24L55 10L67 14L28 29ZM24 11L66 25L57 30L14 15Z',gold,'#d3801a',1.1),
   path('M41 20Q15 17 22 6Q27-2 41 18Q50-4 60 4Q70 11 41 20Z',honey,'#c76a11',1.8),
   path('M28 7L35 14L26 11ZM51 13L58 6L59 9Z',white),star(12,20,7),star(70,24,5));
+// Sapling, fruit, hive jars, and the missing due-north bee costume.
+const lime=grad('lime',['#e3f982','#80c724','#368b21']),apple=grad('apple',['#ffadb0','#fb4b40','#c01f3e']);
+prop('fruit','果实',68,66,shade(33,60,25,5),
+  path('M32 26Q1 16 6 40Q12 62 30 60Q47 66 57 46Q69 17 32 26Z',apple,'#85152c',2.8),
+  path('M24 27Q33 32 43 26M34 26Q33 8 23 6',none,bark,4),
+  path('M34 22Q34 2 61 5Q53 27 34 22Z',lime,'#407819',2.7),
+  path('M35 22L52 12',none,'#449a1c',2.4),oval(16,34,4,5,white),star(48,34,6));
+prop('seed','幸福种子',62,62,shade(31,54,26,5),
+  path('M28 11Q26 21 16 25C-19 46 30 71 51 47Q65 30 28 11Z',grad('seed',['#ffdf8e','#dd8525','#c54e16']),'#813808',2.8),
+  path('M29 14Q33 5 55 6Q52 23 29 14Q4 24 7 3Q25 0 29 14Z',lime,'#358423',2.5),
+  path('M29 47C-1 34 25 19 29 32C33 17 59 35 29 47Z','#ff648d','#a11946',1.6),oval(20,31,3,1.8,white),star(50,23,6));
+prop('honey','蜂蜜',62,66,shade(31,60,24,5),
+  path('M16 11H46L45 20Q60 31 53 55Q51 61 31 61Q10 61 8 54Q3 30 17 19Z',grad('glas',['#fffed7','#ffdd6b','#ed8712']),bark,2.8),
+  path('M12 29Q20 23 31 29Q43 36 50 29Q56 40 50 54Q32 62 12 53Q6 40 12 29Z',honey,'#c15d13',1.6),
+  path('M11 7Q32 1 51 7L52 17Q34 22 10 17Z','#ef6652',bark,2),
+  repeat(4,i=>path('M'+(15+i*10)+' 8l2 9',none,'#fff3bd',2)),oval(31,42,16,13,'#fff7b5','#ba570a'),
+  xy(31,42,g('scale(.77)',bee())),star(13,26,5),star(48,45,4));
+const stripe='#432612';
+prop('bee-n','小蜜蜂帽 · 背面',146,140,
+  path('M56 35Q35 3 22 10M85 34Q101 4 124 9',none,stripe,5.2),oval(21,11,9,8,stripe),oval(124,11,9,8,stripe),
+  path('M60 35Q27 10 37 3Q49-6 71 27Q89-7 105 4Q116 15 83 34Z','#bdefff','#728974',2),
+  path('M29 29Q61 21 117 31Q145 36 140 97Q138 134 112 136H31Q5 128 5 82Q5 38 29 29Z','#ffb309',stripe,3.5),
+  box(14,35,119,96,36,stripe),box(26,46,96,77,28,'#ffb414',stripe,3),
+  box(37,53,74,64,23,'#37200f',stripe,2),path('M63 79Q71 62 84 79L74 116Z','#150e0d',stripe,2),
+  oval(52,60,9,3,'#7a4a27'),oval(68,61,4,2,'#77442a'));
 console.log('Yard: '+made.length+' landmarks · '+made.join(', '));

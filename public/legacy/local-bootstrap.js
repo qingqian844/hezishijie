@@ -5,7 +5,7 @@
     return new Promise(function(resolve,reject){
       var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
       function finish(error){clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error);}else resolve();}
-      script.src='local-game.js?v=video-9';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
+      script.src='local-game.js?v=video-15';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
       script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
     });
   }
@@ -19,12 +19,12 @@
       window.BoxYard.init();
     }}
     if(!yardStyle){
-      yardStyle=document.createElement('link');yardStyle.rel='stylesheet';yardStyle.href='local-yard.css?v=video-14';
+      yardStyle=document.createElement('link');yardStyle.rel='stylesheet';yardStyle.href='local-yard.css?v=video-15';
       yardStyle.onload=ready;yardStyle.onerror=()=>{yardStyle.remove();yardStyle=null;};
       document.head.appendChild(yardStyle);
     }
     if(!yardScript){
-      yardScript=document.createElement('script');yardScript.src='local-yard.js?v=video-14';
+      yardScript=document.createElement('script');yardScript.src='local-yard.js?v=video-15';
       yardScript.onload=ready;yardScript.onerror=()=>{yardScript.remove();yardScript=null;};
       document.body.appendChild(yardScript);
     }

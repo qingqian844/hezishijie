@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="62" height="66" viewBox="0 0 62 66" stroke-linejoin="round" stroke-linecap="round">
+<title>蜂蜜</title>
+<defs><linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fff6a0"/><stop offset="0.500" stop-color="#ffd338"/><stop offset="1.000" stop-color="#dc7620"/></linearGradient><linearGradient id="honey" x2=".4" y2="1"><stop offset="0.000" stop-color="#ffd935"/><stop offset="0.500" stop-color="#ff9f00"/><stop offset="1.000" stop-color="#bc590d"/></linearGradient><linearGradient id="glas" x2="0" y2="1"><stop offset="0.000" stop-color="#fffed7"/><stop offset="0.500" stop-color="#ffdd6b"/><stop offset="1.000" stop-color="#ed8712"/></linearGradient></defs>
+<ellipse cx="31" cy="60" rx="24" ry="5" fill="#23371661"/>
+<path d="M16 11H46L45 20Q60 31 53 55Q51 61 31 61Q10 61 8 54Q3 30 17 19Z" fill="url(#glas)" stroke="#59321d" stroke-width="2.8"/>
+<path d="M12 29Q20 23 31 29Q43 36 50 29Q56 40 50 54Q32 62 12 53Q6 40 12 29Z" fill="url(#honey)" stroke="#c15d13" stroke-width="1.6"/>
+<path d="M11 7Q32 1 51 7L52 17Q34 22 10 17Z" fill="#ef6652" stroke="#59321d" stroke-width="2"/>
+<path d="M15 8l2 9" fill="none" stroke="#fff3bd" stroke-width="2"/><path d="M25 8l2 9" fill="none" stroke="#fff3bd" stroke-width="2"/><path d="M35 8l2 9" fill="none" stroke="#fff3bd" stroke-width="2"/><path d="M45 8l2 9" fill="none" stroke="#fff3bd" stroke-width="2"/>
+<ellipse cx="31" cy="42" rx="16" ry="13" fill="#fff7b5" stroke="#ba570a" stroke-width="1.5"/>
+<g transform="translate(31 42)"><g transform="scale(.77)"><ellipse cx="0" cy="1" rx="11" ry="10" fill="#ffe69d" stroke="#59321d" stroke-width="1.8"/><path d="M-1-7C7-15 6-19 0-15L-4-10Q-13-16-10-10L-5-5" fill="#dffeff" stroke="#26315c" stroke-width="1.2"/><path d="M1-8Q7-10 11-6L16 2 12 1Q11 10 1 10Q5 0 1-8" fill="#59321d"/><path d="M4-7Q11-2 6 7" fill="none" stroke="#ffb214" stroke-width="3"/><ellipse cx="-3" cy="3" rx="8" ry="7" fill="url(#gold)" stroke="#59321d" stroke-width="1"/><ellipse cx="-8" cy="3" rx="1" ry="1.3" fill="#59321d"/><ellipse cx="-3" cy="4" rx="1" ry="1.3" fill="#59321d"/><ellipse cx="0" cy="7" rx="2" ry="1.5" fill="#ff9146"/></g></g>
+<g transform="translate(13 26) scale(0.5)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+<g transform="translate(48 45) scale(0.4)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+</svg>

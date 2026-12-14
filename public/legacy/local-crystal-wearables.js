@@ -41,7 +41,7 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
   });
   const thumbnails=new Set(["10031","10086","10085","10038","10030","10123","10029","10023","10147","10224","10196","10192","10191"]);
   const cars=new Set(['falalabaozi','aomamabanma']);
-  const aliases=Object.freeze({'40002':'falalabaozi','40001':'aomamabanma','40000':'snailcar','10158':'beegift','10159':'ice','10197':'paopaotun'});
+  const aliases=Object.freeze({'10104':'share','10112':'bee','40002':'falalabaozi','40001':'aomamabanma','40000':'snailcar','10158':'beegift','10159':'ice','10197':'paopaotun'});
   const canonical=value=>Object.hasOwn(aliases,value)?aliases[value]:String(value);
   const image=id=>'assets/wear/video/'+id+'.svg';
   const compass=['S','SE','E','NE','N','NW','W','SW'];
@@ -75,6 +75,19 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
         headAnchor:{space:'frame-pixels-before-mirror',source,target:[cx,contact],
           sheetSource:[frame.x+source[0],anchorY],kind:'vector-contact',placementAlreadyApplied:true}};
     }
+    // This costume contains its own face. Never show the square or its
+    // spring through the wings. Three-quarter and side art face opposite ways.
+    if(id==='bee'){
+      const [src,width,height]=[
+        ['life/yard/bee.png',57,55.36],
+        ['canvas/drawAndGuess/assets/wear/cap/bee-ld.png',61,57.21],
+        ['life/yard/bee-r.png',64,55.11],
+        ['life/yard/bee-lt.png',62,58.63],
+        ['life/yard/bee-n.svg',58,55.62]
+      ][side];
+      return {id,src,width,height,top:54-height,left:26.5-width/2,mirror:side===2?dir===6:dir===1||dir===3,
+        attachmentRole:'costume',scale:1,showBody:false,showFoot:false,paddingBottom:0};
+    }
     if(id==='ice'){
       // The five transparent cells are not equal-width, and face left.
       const [x,w]=[[0,141],[433,155],[282,150],[589,152],[141,141]][side];
@@ -97,6 +110,7 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
     return null;
   }
   function icon(id){
+    if(canonical(id)==='bee')return describe(id,0);
     if(thumbnails.has(id))return {src:image(id)};
     if(Object.hasOwn(strips,id))return describe(id,0);
     return null;
@@ -131,6 +145,10 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
     '10082':'跟着圣诞老人从天上来的！',
     '10206':'第三届盒帽设计大赛冠军作品！',
     '10168':'戴上铅笔帽，开心上学校。',
+    share:'交换礼物盒，得到幸福种子，花儿快高长大！',
+    bee:'戴上小蜜蜂，去朋友小家，为花授粉啦！',
+    '12108':'小家院子的花结出的果实。',
+    '12139':'帮朋友小家花朵授粉获得。',
     'beegift':'2010 年六一盒帽比赛的冠军盒帽！',
     '10119':'带你环游盒子世界。',
     '10053':'因为是忍者，所以最能忍！',

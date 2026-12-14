@@ -1,0 +1,52 @@
+[
+  {
+    "file": "space.png",
+    "bytes": 40441,
+    "sha256": "73bfed864cd5e4ea5a69334031c15a93daa007fcc7f7995619cc8667d09f4691"
+  },
+  {
+    "file": "space-l.png",
+    "bytes": 13384,
+    "sha256": "369c07da31ebf62b088c921cf14ed9f644fbe2ac1000ab11c8a06f25a33e6fd5"
+  },
+  {
+    "file": "space-ld.png",
+    "bytes": 28779,
+    "sha256": "e1aeec665aeb6296533d3fe54ffd84eea2d8a07d1ca150307817f7801702e9bb"
+  },
+  {
+    "file": "space-lt.png",
+    "bytes": 14715,
+    "sha256": "8790ff5425f2479281ddb99b91f5e8982d437e4872e3f953c59ecb6ecc4ae401"
+  },
+  {
+    "file": "cap/space-t.png",
+    "bytes": 39517,
+    "sha256": "89399938a8c079e2b06193f9eb734dc3b266c8f1a0813aa93bc03a9e538bf1cc"
+  },
+  {
+    "file": "shark.png",
+    "bytes": 19770,
+    "sha256": "8f1c06fa5a406d9fbe7786138dcba32f337c4f6aeb72f5604f38dfc568137756"
+  },
+  {
+    "file": "cap/shark-t.png",
+    "bytes": 14701,
+    "sha256": "f8f370e17626f7f0da2505d3700a1ca1bcc9b6f35cb2bbdcc29866114a4eaed2"
+  },
+  {
+    "file": "cap/shark-lt.png",
+    "bytes": 17992,
+    "sha256": "2921dd4f27ef744a265cb182f012bb216c016abaf3d926a0b97f097b34b064d2"
+  },
+  {
+    "file": "cap/shark-ld.gif",
+    "bytes": 38388,
+    "sha256": "1c23fbe0be3fce9e5f857f4646be8472b69dffae9b1f2d0ea5b4c9d64f9830de"
+  },
+  {
+    "file": "cap/shark-l.png",
+    "bytes": 21194,
+    "sha256": "f252c81959286da46d96361270649597780c26b75a457b3ae6536828743d425c"
+  }
+]

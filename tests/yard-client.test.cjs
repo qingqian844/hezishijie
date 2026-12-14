@@ -14,7 +14,7 @@ function fixture(guest=false){
   doc.getElementById=id=>h.get('#'+id);
   const create=doc.createElement;
   doc.createElement=tag=>{
-    const el=create(tag);el.style.setProperty=(k,v)=>{el.style[k]=v;};return el;
+    const el=create(tag);el.classList.contains=name=>el.className.split(/\s+/).includes(name);el.style.setProperty=(k,v)=>{el.style[k]=v;};return el;
   };
   c.BoxSocial={ownerForScene:()=>account};c.BoxScenes.current='home';
   c.BoxOnline={async ensureSceneProfile(options){sync.push(options);assert.ok(options.isCurrent());}};
@@ -107,4 +107,85 @@ test('an out-of-order read cannot revive a collected heart; a failed write reche
   assert.equal(e.get('.yard-message').textContent,'请再试');
   assert.equal(e.requests[4].url,e.requests[0].url);await e.ack(4,{yard:{hearts:[]}});
   assert.equal(e.select('.yard-reward').length,1);assert.deepEqual(e.posts(),['heart','heart']);
+});
+
+function flower(level=0,fields={}){
+  return {level,exchanged:false,pollinated:false,self:{level,seeds:0,fruit:0,harvested:0,presents:0,pollen:0,share:'',bee:'',honey:0,
+    giftsLeft:10,pollenLeft:10,...fields}};
+}
+const hit=(e,label)=>{
+  const el=e.get('.yr-window').querySelectorAll('button').find(item=>item.textContent===label);
+  assert.ok(el,label);el.click();return el;
+};
+test('the blue gift needs a receipt, moves to the bag once and equips only after an explicit choice',async()=>{
+  const e=fixture(),worn=[];
+  e.c.BoxGame={equipHat:async hat=>{worn.push(hat);e.adopt({...e.profile,outfit:{hat},revision:3});return true;}};
+  await e.ack(0,{yard:{garden:flower()}});
+  assert.equal(e.get('.yt-flower').getAttribute('aria-label'),'小花的愿望');
+  e.get('.yt-sharebox').click();
+  hit(e,'领取分享使者套装').click();await settle();
+  assert.deepEqual(e.posts(),['claimShare']);
+  assert.equal(e.get('.yr-page-claimed'),null);
+  await e.ack(1,{yard:{garden:flower(0,{share:'share'})},profile:{...e.profile,revision:2}});
+  assert.deepEqual(worn,[]);assert.equal(e.get('.yt-sharebox'),null);
+  assert.match(e.get('.yr-page-claimed').textContent,/幸福种子/);
+  assert.equal(e.c.BoxYard.canExchange,false);
+  hit(e,'穿上分享使者套装');await settle();
+  assert.deepEqual(worn,['share']);assert.equal(e.c.BoxYard.canExchange,true);
+  e.c.BoxYard.openExchange('2211000','好友甲');
+  assert.match(e.get('.yr-page-share').textContent,/好友甲/);
+  hit(e,'交换礼物盒');await settle();
+  assert.deepEqual({...e.requests[2].options.body},{owner:e.viewer,day:e.yard.day,partner:'2211000',action:'exchange'});
+  const self={share:'share',seeds:1};
+  await e.ack(2,{yard:{garden:flower(0,self)},message:'各得一颗'});
+  hit(e,'去种花');hit(e,'种下 1 颗幸福种子');await settle();
+  assert.equal(e.requests[3].options.body.level,0);assert.ok(e.get('.yr-bud'));
+  await e.ack(3,{yard:{garden:flower(1,{...self,seeds:0})},message:'开花啦'});
+  assert.equal(e.get('.yr-bud'),null);assert.match(e.get('.yr-blossom').style.backgroundImage,/hua_1\.png/);
+  assert.equal(e.get('.yt-flower').getAttribute('aria-label'),'果丁丁 LV 1');
+  hit(e,'确定');assert.equal(e.get('.yr-window'),null);
+});
+test('bee book keeps the current page, ignores obsolete reads, handles private replies and renders names as text',async()=>{
+  const e=fixture(true);
+  await e.ack(0,{yard:{garden:flower(1,{bee:'bee'})}});
+  e.get('.yt-hive').click();hit(e,'授粉记录');
+  assert.equal(e.requests[1].url,'/api/yard/hive');
+  hit(e,'返回蜂巢');hit(e,'勤劳蜜蜂榜');
+  const hive={viewer:e.viewer,records:[{name:'old',at:0,kind:'helped'}],ranking:[{name:'<b>朋友</b>',pollen:9}]};
+  await e.ack(2,{hive});await e.ack(1,{hive});
+  const list=e.get('.yr-book');
+  assert.equal(list.textContent,'<b>朋友</b>9 次');assert.equal(list.querySelector('b'),null);
+  hit(e,'返回蜂巢');hit(e,'授粉记录');
+  await e.ack(3,{hive:{...hive,viewer:e.account}});
+  assert.equal(e.get('.yr-book'),null);
+  hit(e,'返回蜂巢');hit(e,'授粉记录');
+  e.fire('box:logout');assert.equal(e.requests[4].options.signal.aborted,true);
+  await e.ack(4,{hive});assert.equal(e.get('.yr-overlay'),null);
+  assert.equal(e.get('#mapContainer').className.includes('yr-growing'),false);
+});
+test('a flower visitor wears the bee before pollination, retries only by hand and cannot harvest host fruit',async()=>{
+  const e=fixture(true),garden=flower(1,{bee:'bee'});
+  e.c.BoxGame={equipHat:async hat=>{e.adopt({...e.profile,outfit:{hat},revision:2});return true;}};
+  await e.ack(0,{yard:{garden}});
+  e.get('.yt-flower').click();
+  hit(e,'戴上小蜜蜂帽');await settle();
+  hit(e,'为小花授粉');await settle();
+  e.requests[1].reject(Error('网络延迟'));await settle();
+  assert.match(e.get('.yr-status').textContent,/网络延迟/);
+  assert.deepEqual(e.posts(),['pollinate']);
+  await e.ack(2,{yard:{garden}});
+  hit(e,'为小花授粉');await settle();
+  await e.ack(3,{yard:{garden:{...flower(1,{bee:'bee',honey:1,fruit:3}),pollinated:true}},message:'得到蜂蜜'});
+  hit(e,'查看蜂巢');assert.doesNotMatch(e.get('.yr-window').textContent,/摘果实 ×/);
+  hit(e,'查看小花');assert.match(e.get('.yr-content').textContent,/授过粉/);
+  assert.deepEqual(e.posts(),['pollinate','pollinate']);
+});
+test('closing a pending yard choice before room sync cancels the unsent action',async()=>{
+  const e=fixture();let resume;
+  await e.ack(0,{yard:{garden:flower()}});
+  e.c.BoxOnline.ensureSceneProfile=()=>new Promise(r=>{resume=r;});
+  e.get('.yt-sharebox').click();hit(e,'领取分享使者套装');await settle();
+  e.get('.yr-close').click();resume();await settle();
+  assert.deepEqual(e.posts(),[]);assert.equal(e.get('.yr-overlay'),null);
+  assert.ok(e.get('.yt-sharebox'));
 });

@@ -17,8 +17,8 @@ function fixture(t){
   let time=Date.UTC(2026,11,14,4),next=7121000,store;
   function reopen(){
     store?.close();
-    store=createStore({filename,now:()=>time,accountNumber:()=>String(++next),getLiveActor:(a,{sessionId})=>
-      live.get(a)?.sessionId===sessionId?live.get(a):null});
+    store=createStore({filename,now:()=>time,accountNumber:()=>String(++next),getLiveActor:(a,{sessionId}={})=>
+      (sessionId===undefined||live.get(a)?.sessionId===sessionId)?live.get(a):null});
   }
   reopen();
   t.after(()=>{
@@ -243,8 +243,148 @@ test('real cookie+WS flow keeps the host wallet private, rechecks membership and
   const {activity}=store.getHomeVisitors(host.account).homeVisitors;
   assert.equal(activity.total,1);assert.equal(activity.items[0].sharedCoins,1);
   assert.equal(activity.items[0].visitor.account,visitor.account);
+  const url='/api/yard/hive';
+  assert.equal((await request(null,{url,cookie:''})).status,401);
+  assert.equal((await request(null,{url:url+'?owner='+host.account})).status,400);
+  assert.equal((await request(null,{url})).hive.viewer,visitor.account);
+  assert.equal((await request(post('claimShare'))).code,'YARD_NOT_MINE');
+  const prize=await request(post('claimShare'),{cookie:host.cookie});
+  assert.equal(prize.yard.garden.self.share,'share');
+  assert.equal(prize.profile.account,host.account);
+  assert.equal((await request(null)).yard.garden.self.share,'');
   store.blockFriend(host.account,visitor.account);
   assert.equal(store.getHomeVisitors(host.account).homeVisitors.activity.total,0);
   assert.equal((await request(null)).status,403);
   assert.equal((await request(post('heart',{slot:0}))).status,403);
+});
+
+function readyPair(t){
+  const f=fixture(t),a=f.user('小蜜蜂'),b=f.user('小花园');
+  f.friends(a,b);
+  for(const who of [a,b]){
+    f.move(who);
+    f.act(who,'claimShare');f.act(who,'claimBee');
+  }
+  f.store.updateProfile(a,{outfit:{hat:'share'}});f.move(a,b);
+  return {f,a,b};
+}
+test('costumes are personal, free and cannot be sold, reissued or silently equipped',async t=>{
+  const {fleaItemDescriptor}=await import('../server/flea-catalog.mjs');
+  const f=fixture(t),a=f.user(),b=f.user();f.move(a);f.friends(a,b);
+  const before=f.store.getProfile(a);
+  for(const action of ['claimShare','claimBee']){
+    const first=f.act(a,action),again=f.act(a,action);
+    assert.equal(first.profile.coins,before.coins);
+    assert.deepEqual(first.profile.outfit,before.outfit);
+    assert.equal(again.replayed,true);assert.equal(again.profile,undefined);
+    assert.throws(()=>f.act(a,action,{coins:100}),{code:'YARD_FIELDS'});
+  }
+  assert.deepEqual(f.store.getProfile(a).inventory.caps.map(r=>r[0]),['share','bee']);
+  for(const id of ['share','10104','bee','10112'])assert.equal(fleaItemDescriptor('caps',[id,'帽',0,'Infinity']),null);
+  f.move(a,b);assert.throws(()=>f.act(a,'claimShare'),{code:'YARD_NOT_MINE'});
+  f.move(b);f.patch(b,p=>{p.inventory.caps=[['10104','旧分享使者',0,'Infinity'],['10112','旧蜜蜂',0,'Infinity']];});
+  assert.equal(f.act(b,'claimShare').yard.garden.self.share,'10104');
+  assert.equal(f.act(b,'claimBee').yard.garden.self.bee,'10112');
+  assert.equal(f.store.getProfile(b).inventory.caps.length,2);
+});
+
+test('exchange is per unordered friend pair per day, requires outfit, rewards both parties and survives reopening',t=>{
+  const {f,a,b}=readyPair(t);
+  const third=f.user();f.friends(a,third);
+  assert.throws(()=>f.act(a,'exchange',{partner:a}),{code:'YARD_PARTNER'});
+  assert.throws(()=>f.act(a,'exchange',{partner:third}),{code:'YARD_PARTNER'});
+  f.move(a,third);
+  assert.throws(()=>f.act(a,'exchange',{partner:third}),{code:'YARD_GIFT_WAIT'});
+  f.move(a,b);f.store.updateProfile(a,{outfit:{hat:'bee'}});
+  assert.throws(()=>f.act(a,'exchange',{partner:b}),{code:'YARD_SHARE'});
+  f.store.updateProfile(a,{outfit:{hat:'share'}});
+  const result=f.act(a,'exchange',{partner:b});
+  assert.deepEqual(result.notifyAccounts,[b]);assert.equal(result.yard.garden.self.seeds,1);
+  assert.equal(result.yard.garden.exchanged,true);assert.equal(result.yard.garden.self.giftsLeft,9);
+  assert.equal(result.yard.garden.self.presents,1);
+  assert.throws(()=>f.act(a,'exchange',{partner:b}),{code:'YARD_EXCHANGED'});
+  f.reopen();f.move(b,a);f.store.updateProfile(b,{outfit:{hat:'share'}});
+  assert.throws(()=>f.act(b,'exchange',{partner:a}),{code:'YARD_EXCHANGED'});
+  assert.equal(f.store.getYard(b,b).yard.garden.self.seeds,1);
+  f.advance(86400000);
+  assert.equal(f.act(b,'exchange',{partner:a}).yard.garden.self.seeds,2);
+  assert.equal(f.store.getYard(a,a).yard.garden.self.seeds,2);
+  assert.throws(()=>f.act(a,'nurture',{level:0}),{code:'YARD_NOT_MINE'});
+  f.move(a);assert.equal(f.act(a,'nurture',{level:0}).yard.garden.level,1);
+  assert.throws(()=>f.act(a,'nurture',{level:0}),{code:'YARD_CHANGED'});
+  assert.equal(f.act(a,'nurture',{level:1}).yard.garden.level,2);
+  assert.throws(()=>f.act(a,'nurture',{level:2}),{code:'YARD_SEED'});
+});
+
+test('pollination grows actual fruit for the owner, honey goes to the helper, spent receipts and full bags never double grant',t=>{
+  const {f,a,b}=readyPair(t);
+  assert.throws(()=>f.act(a,'pollinate'),{code:'YARD_BEE'});
+  f.act(a,'exchange',{partner:b});
+  f.store.updateProfile(a,{outfit:{hat:'bee'}});
+  assert.throws(()=>f.act(a,'pollinate'),{code:'YARD_BUD'});
+  f.act(b,'nurture',{level:0});
+  assert.throws(()=>f.act(b,'pollinate'),{code:'YARD_SELF'});
+  assert.throws(()=>f.act(b,'harvest',{harvested:0}),{code:'YARD_NO_FRUIT'});
+  f.patch(a,p=>{p.inventory.items=Array(10000).fill(['石头','i',3]);});
+  assert.throws(()=>f.act(a,'pollinate'),{code:'YARD_BAG_FULL'});
+  assert.equal(f.store.getYard(b,b).yard.garden.self.fruit,0);
+  f.patch(a,p=>{p.inventory.items=[];});
+  const receipt=f.act(a,'pollinate');
+  assert.equal(receipt.yard.garden.self.honey,1);
+  assert.equal(receipt.yard.garden.self.fruit,0);assert.equal(receipt.yard.garden.level,1);
+  assert.equal(receipt.yard.garden.pollinated,true);
+  assert.deepEqual(receipt.profile.inventory.items,[['蜂蜜','12139',3]]);
+  assert.throws(()=>f.act(a,'pollinate'),{code:'YARD_POLLINATED'});
+  assert.throws(()=>f.act(a,'harvest',{harvested:0}),{code:'YARD_NOT_MINE'});
+  assert.equal(f.store.getYard(b,b).yard.garden.self.fruit,1);
+  f.patch(b,p=>{p.inventory.items=Array(10000).fill(['石头','i',3]);});
+  assert.throws(()=>f.act(b,'harvest',{harvested:0}),{code:'YARD_BAG_FULL'});
+  f.advance(86400000);f.act(a,'pollinate');
+  f.patch(b,p=>{p.inventory.items.pop();});
+  const part=f.act(b,'harvest',{harvested:0});assert.equal(part.yard.garden.self.fruit,1);
+  f.patch(b,p=>{p.inventory.items=p.inventory.items.slice(-1);});
+  assert.throws(()=>f.act(b,'harvest',{harvested:0}),{code:'YARD_CHANGED'});
+  const harvest=f.act(b,'harvest',{harvested:1});
+  assert.equal(harvest.yard.garden.self.harvested,2);
+  assert.deepEqual(harvest.profile.inventory.items,[['果实','12108',3],['果实','12108',3]]);
+  f.reopen();assert.equal(f.store.getYard(b,b).yard.garden.self.fruit,0);
+  const {records,ranking}=f.store.getYardHive(b).hive;
+  assert.equal(records.length,3);assert.equal(records.find(x=>x.kind==='helped').name,'小蜜蜂');
+  assert.deepEqual(ranking.map(x=>({...x})),[{account:a,name:'小蜜蜂',pollen:2}]);
+  assert.equal(f.store.getYardHive(a).hive.records.filter(r=>r.kind==='helping').length,2);
+  f.store.blockFriend(a,b);
+  assert.throws(()=>f.act(a,'pollinate'),{code:'VISIT_FORBIDDEN'});
+  assert.deepEqual(f.store.getYardHive(b).hive,{viewer:b,records:[],ranking:[]});
+  assert.equal(f.store.getYardHive(a).hive.records.length,0);
+});
+
+test('a five-stage flower stops growing without spending the spare seed; repeated addresses respect the daily gift budget',t=>{
+  const {f,a,b}=readyPair(t);
+  for(let i=0;i<11;i++){
+    const peer=i?f.user():b;
+    if(i){f.friends(a,peer);f.move(peer);f.act(peer,'claimShare');f.move(a,peer);}
+    if(i<10)f.act(a,'exchange',{partner:peer});
+    else assert.throws(()=>f.act(a,'exchange',{partner:peer}),{code:'YARD_GIFT_LIMIT'});
+  }
+  f.move(a);
+  for(let level=0;level<5;level++)assert.equal(f.act(a,'nurture',{level}).yard.garden.level,level+1);
+  assert.throws(()=>f.act(a,'nurture',{level:5}),{code:'YARD_BLOOM'});
+  assert.equal(f.store.getYard(a,a).yard.garden.self.seeds,5);
+  const guest=f.store.getYard(b,a).yard.garden;
+  assert.equal(guest.level,5);assert.equal(guest.self.seeds,1);assert.equal(guest.self.level,0);
+  assert.deepEqual(Object.keys(guest).sort(),['exchanged','level','pollinated','self']);
+});
+
+test('a card in my own yard can exchange only with a present authenticated friend on this shard',t=>{
+  const {f,a,b}=readyPair(t),peer=f.user();
+  f.move(a);
+  const send=partner=>f.act(a,'exchange',{partner});
+  for(const stranger of [peer,'7125999'])assert.throws(()=>send(stranger),{code:'YARD_PARTNER'});
+  assert.throws(()=>send(b),{code:'YARD_PARTNER'});
+  f.move(b,a,'home',undefined,2);
+  assert.throws(()=>send(b),{code:'YARD_PARTNER'});
+  f.move(b,a);
+  assert.equal(send(b).yard.garden.self.seeds,1);
+  assert.equal(f.store.getYard(b,a).yard.garden.self.seeds,1);
+  assert.throws(()=>send(b),{code:'YARD_EXCHANGED'});
 });

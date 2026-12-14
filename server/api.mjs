@@ -131,7 +131,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       if(path==='/api/logout'&&method==='POST'){store.deleteSession(req.headers.cookie);json(res,200,{ok:true},{'Set-Cookie':sessionCookie('',{secure:secureCookies,clear:true})});return true;}
       const routes={'/api/moderation/status':['GET'],'/api/session':['GET'],'/api/profile':['PATCH'],'/api/appearance/color':['POST'],'/api/spirits/starter':['POST'],'/api/station':['POST'],'/api/claims':['POST'],'/api/handbook/map':['POST'],'/api/handbook/practice':['POST'],'/api/quay/rent':['POST'],'/api/shop/purchase':['POST'],'/api/bank':['POST'],'/api/rewards/start':['POST'],'/api/rewards/claim':['POST'],'/api/register':['POST'],'/api/login':['POST'],'/api/logout':['POST'],'/api/catalog':['GET'],'/api/life/catalog':['GET'],'/api/life/users':['GET'],'/api/farm':['GET'],'/api/farm/action':['POST'],'/api/home':['GET'],'/api/home/action':['POST'],'/api/home/gift':['POST'],'/api/home/inbox':['GET'],'/api/home/inbox/read':['POST']};
-      Object.assign(routes,{'/api/yard':['GET'],'/api/yard/action':['POST']});
+      Object.assign(routes,{'/api/yard':['GET'],'/api/yard/hive':['GET'],'/api/yard/action':['POST']});
       Object.assign(routes,{'/api/home/models':['GET'],'/api/home/visitors':['GET'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
       Object.assign(routes,{'/api/private-chats':['GET'],'/api/private-chats/thread':['GET'],'/api/private-chats/send':['POST'],'/api/private-chats/read':['POST']});
       Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/action':['POST']});
@@ -317,6 +317,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         delete value.notifyAccounts;json(res,200,value);return true;
       }
       if(publicPlayerMatch){throttle(`public-player:${account}`,{limit:90,windowMs:60000});json(res,200,store.getPublicPlayer(account,publicPlayerMatch[1]));return true;}
+      if(path==='/api/yard/hive'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'YARD_QUERY','只能查看自己的蜂巢');
+        throttle(`yard-book:${account}`,{limit:48,windowMs:60000});
+        json(res,200,store.getYardHive(account));return true;
+      }
       if(path==='/api/yard'){
         const q=new URL(req.url,'http://local').searchParams;
         if([...q.keys()].some(k=>k!=='owner')||q.getAll('owner').length>1)throw new ApiError(400,'YARD_QUERY','请选择要去的小家');

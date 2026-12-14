@@ -24,8 +24,9 @@ const registrations={
   shark:[['shark.png',94,-45,-22,false],['cap/shark-ld.gif',80,-19,-21,true],['cap/shark-l.png',85,-10,-24,true],['cap/shark-lt.png',70,-5,-10,true],['cap/shark-t.png',85,-15,-19,false],['cap/shark-lt.png',70,-5,-5,false],['cap/shark-l.png',85,-10,-10,false],['cap/shark-ld.gif',80,-18,-5,false]]
 };
 test('all ten source PNG/GIF files retain the native NW bytes and provenance hashes',()=>{
-  const art=path.join(__dirname,'../art-source/map-entry-hats'),manifest=JSON.parse(fs.readFileSync(path.join(art,'assets-provenance.json'),'utf8').replace(/^\uFEFF/,''));assert.equal(manifest.length,10);
-  for(const item of manifest){const bytes=fs.readFileSync(path.join(legacy,'canvas/mall/assets/wear',item.file));assert.deepEqual(bytes,fs.readFileSync(path.join(art,'native-inputs/wear',item.file)));assert.equal(bytes.length,item.bytes);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),item.sha256);assert.ok(bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||bytes.subarray(0,6).toString()==='GIF89a');}
+  const art=path.join(__dirname,'../art-source/map-entry-hats'),full=path.join(art,'assets-provenance.json');
+  const manifest=JSON.parse(fs.readFileSync(fs.existsSync(full)?full:path.join(__dirname,'fixtures/map-entry-hats.json'),'utf8').replace(/^\uFEFF/,''));assert.equal(manifest.length,10);
+  for(const item of manifest){const bytes=fs.readFileSync(path.join(legacy,'canvas/mall/assets/wear',item.file));if(fs.existsSync(full))assert.deepEqual(bytes,fs.readFileSync(path.join(art,'native-inputs/wear',item.file)));assert.equal(bytes.length,item.bytes);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),item.sha256);assert.ok(bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||bytes.subarray(0,6).toString()==='GIF89a');}
   assert.equal(manifest.find(item=>item.file==='space.png').sha256,'73bfed864cd5e4ea5a69334031c15a93daa007fcc7f7995619cc8667d09f4691');assert.equal(manifest.find(item=>item.file==='shark.png').sha256,'8f1c06fa5a406d9fbe7786138dcba32f337c4f6aeb72f5604f38dfc568137756');
 });
 test('source aliases preserve each NW direction registration and original native body geometry',()=>{

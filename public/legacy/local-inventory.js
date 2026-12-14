@@ -10,7 +10,7 @@
   // aliases must agree for both the owner and every remote avatar.
   const MEMBER_IDS=new Set(['zztest','10075','10224','paopaotun','10197','10196','10191','10192']);
   const TRANSPORT_IDS = new Set(['snailcar','40000','40001','40002','40004','f6','40005','40006','zhentan007','40007','paopaohu','40008','tieniuiniu','40009','40028','40029','40034','teacup','aomamabanma','falalabaozi']);
-  const FLOAT_IDS = new Set(['swim','10040','shark','10033','space','10007','no7','10020','bee','ghost','soul','ice','10159','airballon','10119','smile','cloud','change','mooncake']);
+  const FLOAT_IDS = new Set(['swim','10040','shark','10033','space','10007','no7','10020','bee','10112','ghost','soul','ice','10159','airballon','10119','smile','cloud','change','mooncake']);
   function motionFor(id) {
     id = String(id || 'default');
     if (TRANSPORT_IDS.has(id)) return 'ride';
@@ -353,6 +353,8 @@
     if (row.kind === 'caps' && row.id === 'no7') return 'canvas/dig_mine/assets/no7.png';
     if (row.kind === 'items' && row.id === '60040001') return 'UI/item/medium-potion.svg';
     if (row.kind === 'items' && row.id === '71000014') return 'UI/missions/worm.svg';
+    if (row.kind === 'items' && row.id === '12108') return 'life/yard/fruit.svg';
+    if (row.kind === 'items' && row.id === '12139') return 'life/yard/honey.svg';
     if (row.kind === 'items' && row.id === '71000008') return 'UI/missions/glass.svg';
     if (row.kind === 'items' && stackIcons.has(row.id)) return stackIcons.get(row.id);
     if (row.kind === 'items' && row.id === 'drivingLicense') return 'canvas/driving_license/assets/drivingLicense.png';
@@ -360,6 +362,7 @@
     const alias=window.BoxVideoWear?.canonical?.(row.id)??row.id;
     const packId = PACK_ALIASES[alias] || alias, pack = PACK_IDS.has(packId) && window.CAP_PACKS?.[packId];
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
+    if (alias==='bee') return 'life/yard/bee.png';
     if (row.id === 'diaochan') return ASSET + 'wear/diaochan.svg';
     if (row.id === '10119') return ASSET + 'wear/airballon.png';
     if (row.id === '40034') return ASSET + 'wear/teacup.png';

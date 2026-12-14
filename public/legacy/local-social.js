@@ -126,6 +126,13 @@
       const add=button(known==='friend'?'已是好友':known==='outgoing'?'等待同意':'加好友',event=>requestFromCard(user,panel,displayedVersion,event.currentTarget),'social-card-button');add.disabled=known!=='none'||writing;
       actions.append(add);
       const visitButton=button('拜访小家',()=>{closeCard();visit(user.account,'home');},'social-card-button');visitButton.disabled=known!=='friend';actions.append(visitButton);
+      if(known==='friend'&&root.BoxYard?.canExchange){
+        const share=button('交换礼物盒',()=>{
+          if(displayedVersion!==cardVersion||!card?.contains(panel)||!root.BoxYard?.canExchange)return;
+          closeCard();root.BoxYard.openExchange(user.account,user.name);
+        },'social-card-button');
+        actions.append(share);
+      }
       const chatButton=button('发起聊天',()=>{closeCard();root.BoxPrivateChat?.open?.(user.account);},'social-card-button');chatButton.disabled=known!=='friend';actions.append(chatButton);
     }
     if(user?.account===account()){

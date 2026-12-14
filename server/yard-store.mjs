@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
+import {createGarden,gardenFields} from './yard-garden.mjs';
 import {homeGrowth,rewardHome,yardDay} from './home-growth.mjs';
 
 // Episodes 1 01:47, 17:00 & 31:39; 2 00:35 & 16:41; 3 21:30.
@@ -7,7 +8,7 @@ import {homeGrowth,rewardHome,yardDay} from './home-growth.mjs';
 // the number of visits that earn rewards are local game rules.
 const SWEEP_MS=3000,EXPIRE_MS=30000,MAX_REWARDED_VISITS=10;
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
-const extraFields={enter:[],start:[],sweep:['ticket'],heart:['slot'],envelope:[]};
+const extraFields={...gardenFields,enter:[],start:[],sweep:['ticket'],heart:['slot'],envelope:[]};
 function validate(body){
   if(!body||typeof body!=='object'||typeof body.action!=='string'||!Object.hasOwn(extraFields,body.action))
     fail(400,'YARD_ACTION','请选择院子里的操作');
@@ -34,6 +35,7 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
     actor TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     ticket TEXT NOT NULL,session_hash TEXT NOT NULL,server INTEGER NOT NULL,started_at INTEGER NOT NULL) STRICT;`);
+  const garden=createGarden({db,one,run,requireProfile,resolveVisit,getLiveActor});
   const dirty=(host,day)=>!one("SELECT 1 FROM yard_events WHERE owner=? AND day=? AND kind='sweep'",host,day);
   const opened=(actor,host,day,kind)=>!!one('SELECT 1 FROM yard_events WHERE actor=? AND owner=? AND day=? AND kind=?',actor,host,day,kind);
   const visits=(actor,day)=>one("SELECT count(*) AS n FROM yard_events WHERE actor=? AND day=? AND kind='visit'",actor,day).n;
@@ -52,7 +54,7 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
       !hasVisit&&visits(actor,day)<MAX_REWARDED_VISITS;
     const heartSlots=mine?[0,1]:[0,1,2];
     const hearts=hasVisit?heartSlots.filter(i=>!opened(actor,owner,day,'heart'+i)):[];
-    return {day,owner:{account:owner,name:host.name,growth:homeGrowth(host)},viewer:actor,eligible,hearts,
+    return {day,owner:{account:owner,name:host.name,growth:homeGrowth(host)},viewer:actor,eligible,hearts,garden:garden.view(profile,owner,day),
       dirty:dirty(owner,day),envelope:hasVisit&&!opened(actor,owner,day,'envelope')};
   }
   function getYard(account,owner){
@@ -74,6 +76,11 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
       const record=kind=>run('INSERT INTO yard_events(actor,owner,day,kind,created_at) VALUES(?,?,?,?,?)',
         account,owner,day,kind,time);
       let homeReward,recipientProfile;
+      if(Object.hasOwn(gardenFields,action)){
+        const {save,peer,...receipt}=garden.apply(profile,host,body,time);
+        if(save)persist(profile);
+        return reply({...receipt,...(save?{profile}:{}),...(peer?{notifyAccounts:[peer]}:{})});
+      }
       if(action==='enter'){
         if(!yard.eligible)return reply({replayed:true});
         record(mine?'welcome':'visit');
@@ -114,5 +121,5 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
         ...(!mine&&action==='sweep'?{notifyAccounts:[owner]}:{})});
     });
   }
-  return {getYard,yardAction};
+  return {getYard,yardAction,getYardHive:garden.book};
 }

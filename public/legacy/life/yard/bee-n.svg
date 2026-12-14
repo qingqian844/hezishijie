@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="140" viewBox="0 0 146 140" stroke-linejoin="round" stroke-linecap="round">
+<title>小蜜蜂帽 · 背面</title>
+<defs></defs>
+<path d="M56 35Q35 3 22 10M85 34Q101 4 124 9" fill="none" stroke="#432612" stroke-width="5.2"/>
+<ellipse cx="21" cy="11" rx="9" ry="8" fill="#432612"/>
+<ellipse cx="124" cy="11" rx="9" ry="8" fill="#432612"/>
+<path d="M60 35Q27 10 37 3Q49-6 71 27Q89-7 105 4Q116 15 83 34Z" fill="#bdefff" stroke="#728974" stroke-width="2"/>
+<path d="M29 29Q61 21 117 31Q145 36 140 97Q138 134 112 136H31Q5 128 5 82Q5 38 29 29Z" fill="#ffb309" stroke="#432612" stroke-width="3.5"/>
+<rect x="14" y="35" width="119" height="96" rx="36" fill="#432612"/>
+<rect x="26" y="46" width="96" height="77" rx="28" fill="#ffb414" stroke="#432612" stroke-width="3"/>
+<rect x="37" y="53" width="74" height="64" rx="23" fill="#37200f" stroke="#432612" stroke-width="2"/>
+<path d="M63 79Q71 62 84 79L74 116Z" fill="#150e0d" stroke="#432612" stroke-width="2"/>
+<ellipse cx="52" cy="60" rx="9" ry="3" fill="#7a4a27"/>
+<ellipse cx="68" cy="61" rx="4" ry="2" fill="#77442a"/>
+</svg>

@@ -50,3 +50,82 @@
 }
 
 @media(prefers-reduced-motion:reduce){.yard-fortune b{display:none}.yard-fortune+.yard-reward{top:-50px}}
+
+/* The bulb in the yard and the blue campaign box, episodes 1 01:54 and
+   2 16:41. Use the six local plant stages; the house photo is unchanged. */
+#mapContainer.yr-growing #homeYardFlower{visibility:hidden}
+.yr-hive{background:none}
+.yr-guide{background-image:url(life/yard/guide.svg)}
+.yr-sharebox{background-image:url(life/yard/sharebox.svg);transform-origin:bottom}
+.yr-sharebox.yr-done{filter:saturate(.68)}
+.yr-sharebox.yr-done::after{content:"✓";position:absolute;right:-2px;bottom:0;width:21px;border:2px solid white;border-radius:50%;background:#59a41e;color:white;text-align:center;font:900 16px/21px Arial}
+.yr-bud,.yr-thought,.yr-stem,.yr-blossom,.yr-flower strong,.yr-fruit{position:absolute;display:block;box-sizing:border-box}
+.yr-bud{bottom:3px;left:56px;width:68px;height:59px;background:url(life/yard-flower/hua_0.png) center bottom/contain no-repeat;filter:drop-shadow(3px 5px 1px #46170056)}
+.yr-thought{left:0;top:4px;width:79px;height:62px;border-radius:25px;background:#fff url(life/yard-flower/hua_1.png) center/33px auto no-repeat;box-shadow:0 1px 4px #7f8c5888}
+.yr-thought::before,.yr-thought::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.yr-thought::before{width:13px;height:11px;bottom:-12px;right:14px}.yr-thought::after{width:8px;height:7px;bottom:-20px;right:8px}
+.yr-blossom{bottom:0;left:-12px;width:154px;height:171px;background-position:center bottom;background-size:contain;background-repeat:no-repeat;transform-origin:56% 99%}
+.yr-stem{opacity:0;left:7px;bottom:36px;height:108px;width:51px;border-right:6px solid #549722;border-radius:58%;transform-origin:bottom;transform:rotate(-18deg)}
+.yr-flower strong{bottom:7px;right:0;min-width:85px;border:3px ridge #ce8b40;border-radius:3px;padding:1px 4px;background:#fff5d7;box-shadow:1px 2px 2px #612f18ad;color:#672e11;text-align:center;font:700 13px/18px "Microsoft YaHei",sans-serif}
+.yr-flower strong::after{content:"";position:absolute;left:45%;top:100%;width:8px;height:27px;background:linear-gradient(90deg,#794327,#e3a473,#6d3d23);z-index:-1}
+.yr-fruit{top:56px;right:4px;min-width:38px;height:39px;padding-top:9px;color:#fff;text-shadow:1px 1px 1px #670c29;text-align:center;background:url(life/yard/fruit.svg) center/contain no-repeat;font:800 16px/26px Arial}
+@media(prefers-reduced-motion:no-preference){
+  .yr-bloom .yr-stem{animation:yr-stalk 1.7s ease-in-out}
+  .yr-bloom .yr-blossom{animation:yr-open-flower 1.94s ease-out both}
+  .yr-thought{animation:yr-wish 1.7s ease-in-out infinite alternate}
+  .yr-sharebox:not(.yr-done){animation:yr-wobble 3s ease-in-out infinite}
+  @keyframes yr-stalk{0%{opacity:0;transform:scaleY(0)}30%,65%{opacity:1;transform:rotate(-18deg)}94%{opacity:0}}
+  @keyframes yr-open-flower{0%,22%{transform:scale(.32,.08);opacity:0}37%{transform:scale(.23,.34);opacity:1}72%{transform:scale(.73,.85) rotate(-6deg)}92%{transform:scale(1.05)}100%{transform:none}}
+  @keyframes yr-wish{to{transform:translateY(-5px)}}
+  @keyframes yr-wobble{0%,66%,86%,100%{transform:none}71%{transform:rotate(-7deg)}76%{transform:rotate(7deg)}81%{transform:rotate(-3deg)}}
+}
+.yr-overlay{position:absolute;inset:0;width:1024px;height:630px;z-index:942;display:grid;place-items:center;pointer-events:auto;background:#06161f60;text-align:center;font:17px/1.52 "Microsoft YaHei",sans-serif;color:#603c21}
+.yr-window{position:relative;box-sizing:border-box;min-width:378px;width:456px;max-height:540px;overflow:visible;padding:18px 27px 19px;border:5px solid #924f23;border-radius:24px 23px 25px 21px;box-shadow:0 5px 0 #5c341c,0 8px 18px #4c240451,inset 0 0 0 6px #ffc152,inset 0 0 0 9px #ffe6a1;outline:none;background:linear-gradient(#fffad9,#fff5d0 75%,#ffeab4)}
+.yr-window h2{margin:0 0 8px;padding:0;color:#995214;text-align:center;text-shadow:0 2px white;font:900 25px/34px "Microsoft YaHei",sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.yr-content p,.yr-footer p{padding:0;margin:7px 0;overflow-wrap:anywhere;font-size:17px;line-height:1.55}
+.yr-window button{box-sizing:border-box;cursor:pointer;touch-action:manipulation;margin:0;white-space:nowrap;letter-spacing:0;font:700 16px/25px "Microsoft YaHei",sans-serif}
+.yr-window button:disabled{opacity:.57;cursor:wait}
+.yr-window button:focus-visible{outline:3px solid #008bbe;outline-offset:4px}
+.yr-window button:not(:disabled):hover{filter:brightness(1.09)}
+.yr-window button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
+.yr-window .yr-close{position:absolute;right:8px;top:8px;z-index:2;border:2px solid #7a3a10;border-radius:50%;color:#fff6c3;background:linear-gradient(#ffc438,#e87310);box-shadow:0 2px #85451e;padding:0;width:32px;height:32px;font:800 28px/25px Arial}
+.yr-cta,.yr-light{height:37px;border-radius:12px;border:2px solid #824310;color:#602806;background:linear-gradient(#ffdd54,#ffab10 52%,#fa8210 54%,#ffad11);box-shadow:inset 0 2px 1px #fff9a1,0 2px #ca7610;text-shadow:0 1px #fff29e;padding:3px 13px}
+.yr-light{background:linear-gradient(#fffef8,#fff4ba);color:#5b3616;border-color:#ae6a2f;box-shadow:inset 0 2px white,0 2px #dbb26e}
+.yr-actions,.yr-links,.yr-stages,.yr-claim-pictures,.yr-shelf,.yr-flower-summary{display:flex;align-items:center;justify-content:center;gap:10px}
+.yr-actions{margin:14px 0 4px;flex-wrap:wrap}
+.yr-status{color:#904408;font-weight:bold}
+.yr-page-share{transform:translate(-29px,-52px);width:369px;padding:34px 26px 20px 30px;background:linear-gradient(160deg,#bcefff,#a6e7ff 85%);border:0;border-radius:10px;box-shadow:0 0 0 3px #219fdb,2px 7px 0 #0a75a5,0 9px 15px #41331c55;color:#123855}
+.yr-page-share::before{content:"";position:absolute;z-index:-1;inset:-17px;border:19px solid transparent;border-radius:18px;background:repeating-linear-gradient(90deg,#24b9ff 0 24px,#62ddff 24px 33px,#ffd34a 34px 64px,#66dfff 65px 103px,#f37725 104px 134px,#23baf4 135px 151px);box-shadow:inset 0 0 0 2px #b7eefe,0 5px 0 #1687ba;mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none}
+.yr-page-share h2{display:none}
+.yr-page-share .yr-close{right:3px;top:4px;width:29px;height:29px;background:linear-gradient(#33e1fa,#0095d7 68%);border-color:#00365b;color:#00365b;box-shadow:none;font-size:26px}
+.yr-page-share .yr-actions{margin-right:27px}
+.yr-page-share p{text-align:left;text-indent:2em;font-size:18px;line-height:1.3;margin:4px 0}
+.yr-page-share .yr-cta{font-size:18px}
+/* Override the scene-wide map photo crop, not just the preferred size. */
+#mapContainer .yr-window img{margin:0;object-fit:contain;max-width:none}
+#mapContainer .yr-window .yr-present{position:absolute;bottom:-43px;right:-55px;width:96px;height:90px;pointer-events:none}
+.yr-page-claimed,.yr-page-result{width:402px;background:#fff9db;border:3px solid #714831;border-radius:8px;box-shadow:0 4px 0 #532f2280,inset 0 0 0 4px #fffde5;padding:11px 19px 22px;transform:translateY(-29px)}
+.yr-page-claimed h2,.yr-page-result h2{font-size:20px;color:#382219;line-height:32px}
+#mapContainer .yr-claim-pictures img{width:75px;height:75px;padding:11px;box-sizing:border-box;border:2px solid #dcbe8f;border-radius:50%;background:white;object-fit:contain}
+.yr-claim-pictures span{color:#99866a;font:bold 42px/44px Arial}
+#mapContainer .yr-window .yr-earned{display:block;margin:2px auto;width:87px;height:88px;object-fit:contain}
+.yr-page-guide p{text-align:left;font-size:16px}
+.yr-stages{gap:2px;margin-top:6px;background:#f3d898;border-radius:16px;padding:5px 4px;align-items:flex-end}
+#mapContainer .yr-stages img{width:61px;height:76px;object-fit:contain;object-position:bottom}
+#mapContainer .yr-stages img:first-child{width:40px;height:38px}
+#mapContainer .yr-stages img:nth-child(2){height:61px}
+.yr-flower-summary{flex-direction:column;gap:4px;margin:4px auto}
+#mapContainer .yr-flower-summary img{width:133px;height:136px;object-fit:contain;object-position:bottom}
+.yr-flower-summary b{background:#975319;border:2px solid #793b13;color:#fff2b5;padding:1px 16px;border-radius:6px}
+.yr-shelf{gap:7px}
+.yr-shelf>div{display:grid;grid-template-columns:56px 1fr;align-items:center;padding:9px 7px 6px;width:108px;border-radius:14px;background:linear-gradient(#9d622b,#c5843c);border:2px solid #e6b34f;box-shadow:inset 0 3px 5px #5f360bb5;color:#fffada;text-shadow:1px 2px #733b13}
+#mapContainer .yr-shelf img{width:54px;height:54px}
+.yr-shelf strong{font:bold 21px/31px Arial;overflow-wrap:anywhere}
+.yr-shelf span{grid-column:1/-1;font-weight:bold;font-size:16px}
+.yr-links{gap:7px;margin:14px 0 18px}.yr-links button{font-size:15px;padding:2px 11px}
+.yr-book{max-height:271px;overflow-y:auto;margin:6px 0;padding:0 5px;background:#f9e5ab;border-radius:12px;list-style:decimal inside;counter-reset:pos}
+.yr-book li{display:flex;gap:9px;align-items:center;padding:6px 5px;min-height:25px;border-bottom:1px dashed #ba8a44;text-align:left;font-size:15px;overflow-wrap:anywhere}
+.yr-book time{flex:none;font:14px/20px Arial;color:#84541e}
+.yr-page-ranking li::before{counter-increment:pos;content:counter(pos);border-radius:50%;background:#b67628;color:white;font:bold 14px/25px Arial;width:25px;text-align:center}
+.yr-book strong{margin-left:auto;flex:none;color:#914807}
+.yr-empty{min-height:100px;padding-top:32px!important;color:#964c1a}

@@ -175,3 +175,26 @@ test('recommendations paginate without clipping; blank transport and community c
  assert.ok(e.all('.mall-empty-cell').every(n=>n.getAttribute('aria-hidden')==='true'&&!n.querySelector('input')));
  assert.equal(e.purchases.length,0);
 });
+
+test('yard gifts and legacy aliases turn in eight directions without confusing the bee with the contest gift',async()=>{
+ const api=(await createMallFixture()).context.BoxInventory;
+ for(const [id,alias] of [['share','10104'],['bee','10112']]){
+  const poses=new Set();
+  for(let dir=0;dir<8;dir++){
+   const cfg=api.describeHat(id,dir);
+   assert.equal(shape(cfg),shape(api.describeHat(alias,dir)));
+   assert.ok(read(cfg.src).length>100);
+   poses.add(shape(cfg));
+   if(id==='bee'){
+    assert.equal(cfg.attachmentRole,'costume');
+    assert.equal(cfg.showBody,false);assert.equal(cfg.showFoot,false);
+    assert.equal(!!cfg.mirror,[1,3,6].includes(dir));
+    assert.equal(cfg.top+cfg.height,54);
+    assert.notEqual(cfg.src,api.describeHat('10158',dir).src);
+   }else{
+    assert.equal(cfg.attachmentRole,'head');assert.ok(cfg.headAttachment);
+   }
+  }
+  assert.equal(poses.size,8,id);
+ }
+});
