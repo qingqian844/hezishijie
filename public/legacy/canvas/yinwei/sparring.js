@@ -1,0 +1,421 @@
+/* Episode 2 02:35/05:38: the visitor chooses a dojo, not an online PK
+ * opponent. The combat movie is a projection of one acknowledged settlement. */
+(function(root){
+ 'use strict';
+ const host=root.parent||root,api=host.BoxAPI||root.BoxAPI,app=document.getElementById('sparring');
+ const profile=()=>api.getProfile(),events=[];
+ const node=(tag,cls='',text)=>{
+  const e=document.createElement(tag);if(cls)e.className=cls;
+  if(text!==undefined)e.textContent=String(text);return e;
+ };
+ const idOK=s=>typeof s==='string'&&/^[1-9]\d{6}$/.test(s);
+ const params=new URLSearchParams(root.location.search);
+ let actor,server,k=null,visit=null,closed=false,reading=false,sending=false,retry=null,hint=-1;
+ let view='roster',mode='challenge',tab=params.get('tab')==='friends'?'friends':'recommended',page=1;
+ let tip='',ready=false,failed=false,epoch=0,arena=null,timer=0,receipt=null,selected=null;
+ const here=()=>!closed&&actor&&String(profile()?.account)===actor&&profile()?.server===server&&
+  profile()?.scene==='meditationRoom'&&(!host.BoxScenes?.current||host.BoxScenes.current==='meditationRoom');
+ const floor=()=>Math.max(hint,k?.revision??-1);
+ const busy=()=>reading||sending;
+ const blocked=()=>!k||!visit||busy()||!!retry||failed||hint>k.revision;
+ const board=root.BoxBattleBoard.create({app,button,render,mutate,blocked});
+ function listen(target,type,fn){
+  target.addEventListener(type,fn);events.push(()=>target.removeEventListener(type,fn));
+ }
+ function stopAnimation(){clearTimeout(timer);arena?.motion?.destroy();arena=null;}
+ const underlying=()=>host.document?.getElementById('dojoScene');
+ function stop(){
+  if(closed)return;closed=true;epoch++;stopAnimation();events.splice(0).forEach(remove=>remove());
+  underlying()?.classList.remove('dojo-visiting');
+  app.replaceChildren();k=visit=receipt=null;
+ }
+ function close(){
+  if(sending||closed)return;
+  host.postMessage({type:'box-world-close-game'},root.location.origin);stop();
+ }
+ function go(view,scene='meditationRoom'){
+  if(sending||retry||!here())return;
+  host.postMessage({type:'box-world:yinwei-mission-nav',scene,view,combatMode:'kunta'},root.location.origin);stop();
+ }
+ function button(label,fn,cls='tw-button',disabled=false){
+  const b=node('button',cls,label);b.type='button';b.disabled=disabled||busy();
+  b.addEventListener('click',()=>{
+   const modal=app.querySelector('.tw-mask');
+   if(!b.disabled&&here()&&!busy()&&app.contains(b)&&(!modal||modal.contains(b)))fn();
+  });
+  return b;
+ }
+ function cross(label,fn){const b=button(label,fn,'tw-panel-close');b.setAttribute('aria-label',label);return b;}
+ function picture(person,holder,box=false){
+  holder.setAttribute('aria-hidden','true');
+  if(box&&host.BoxSocial?.portrait&&host.document?.getElementById('bpAvatar')){
+   host.BoxSocial.portrait(person,holder);return;
+  }
+  const canvas=node('canvas');canvas.width=165;canvas.height=205;
+  root.BoxKuntaAppearance.draw(canvas,person.avatar);holder.append(canvas);
+ }
+ function displayName(member,rows){
+  const matches=rows.filter(m=>m.name===member.name);
+  if(matches.length===1&&member.name!==profile()?.name)return member.name;
+  return member.name+' · '+member.account;
+ }
+ function nonce(){
+  if(root.crypto?.randomUUID)return root.crypto.randomUUID();
+  return Array.from(root.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ const key=()=>'kunta-visit-pending:'+actor+':'+server;
+ function pending(body){
+  retry=body;
+  try{if(body)root.sessionStorage.setItem(key(),JSON.stringify(body));else root.sessionStorage.removeItem(key());}catch{}
+ }
+ function restore(){
+  try{
+   const b=JSON.parse(root.sessionStorage.getItem(key()));
+   if(b&&['spar','equip','unequip'].includes(b.action)&&typeof b.requestId==='string'&&Number.isSafeInteger(b.expectedRevision))retry=b;
+  }catch{}
+ }
+ function own(next){
+  return String(next?.account)===actor&&Number.isSafeInteger(next.revision)&&next.slots?.length===12&&
+   next.dojo&&Array.isArray(next.bag)&&next.loadout?.auxiliary?.length===12;
+ }
+ function validPerson(p){
+  return idOK(p?.account)&&typeof p.name==='string'&&Number.isSafeInteger(p.level)&&p.level>0&&p.level<=31;
+ }
+ function canonical(data,target){
+  const v=data.visit,venue=v?.venue,r=v?.roster;
+  if(!own(data.kunta)||!Number.isFinite(data.serverTime)||!Number.isFinite(v?.resetAt)||!Number.isSafeInteger(v?.day)||!Number.isSafeInteger(v.limit)||v.cost!==5||
+    !validPerson(venue)||venue.account!==target||venue.kunta?.account!==target||
+    venue.holder&&(!validPerson(venue.holder)||venue.holder.kunta?.account!==venue.holder.account)||
+    !Array.isArray(venue.students)||!venue.students.every(validPerson)||!Array.isArray(v.history)||
+    !Array.isArray(r?.members)||r.members.length>6||!r.members.every(validPerson)||
+    !Number.isSafeInteger(r.page)||!Number.isSafeInteger(r.pages)||!['friends','recommended'].includes(r.tab))
+   throw Error('道场资料不完整，请重新读取');
+  if(data.kunta.revision<floor())return false;
+  k=data.kunta;visit=v;page=r.page;tab=r.tab;return true;
+ }
+ function checkReceipt(data,body){
+  const s=data.sparring,g=data.growth,p=data.profile;
+  if(!own(data.kunta)||String(p?.account)!==actor||p.server!==server||p.scene!=='meditationRoom'||
+   !Number.isSafeInteger(p.revision)||!s||s.target!==body.target||s.day!==body.day||s.mode!==body.mode||
+   !validPerson(s.me)||s.me.account!==actor||!validPerson(s.enemy)||s.enemy.account!==body.opponent||
+   !['temple','underwater'].includes(s.arena)||!['won','lost'].includes(s.outcome)||
+   !s.id||g?.outcome!==s.outcome||g.prize!=='awarded'||g.day!==s.day||
+   ![g.worldCoins,g.ordersAdded,g.xpAdded].every(n=>Number.isSafeInteger(n)&&n>=0)||
+   !Array.isArray(s.rounds)||s.rounds.length<1||s.rounds.length>120)return false;
+  let a=s.me.stamina,b=s.enemy.stamina;
+  const attack=h=>h&&['kick','wheel','punch','spin'].includes(h.move)&&Number.isSafeInteger(h.damage)&&h.damage>0;
+  for(const row of s.rounds){
+   if(a<=0||b<=0||!attack(row?.attack))return false;
+   b-=row.attack.damage;if(b===0?row.reply!==null:!attack(row.reply))return false;
+   a-=row.reply?.damage??0;
+   if(a<0||b<0||a!==row.playerHp||b!==row.enemyHp)return false;
+  }
+  return s.outcome==='won'?a>0&&b===0:b>0&&a===0;
+ }
+ async function read(target=visit?.venue.account||actor,screen=view,options={}){
+  if(!here()||busy()||retry||arena)return;
+  if(['error','enroll','limit','student'].includes(screen))screen=target===actor?'roster':'visit';
+  const t=++epoch;reading=true;failed=false;tip='';selected=null;
+  const destTab=options.tab||tab,destPage=options.page||page;
+  const path='/api/kunta/sparring?tab='+destTab+'&page='+destPage+'&target='+target;
+  try{
+   if(!ready)render();
+   for(let i=0;i<2;i++){
+    const data=await api.request(path,{adoptProfile:false});
+    if(!here()||t!==epoch)return;
+    if(!canonical(data,target))continue;
+    ready=true;view=screen;tip=options.message||'';
+    if(!['prepare','ask'].includes(view))board.dismiss();
+    if(['prepare','ask'].includes(view)&&options.opponent&&
+      (opponent()?.account!==options.opponent||mode==='recruit'&&!visit.venue.canRecruit)){
+     view='visit';tip='对手已变化，请重新发起挑战。';board.dismiss();
+    }
+    if(view==='alternatives'&&target===actor)view='roster';
+    return;
+   }
+   throw Error('资料已更新，请再试一次。');
+  }catch(e){
+   if(t===epoch){tip=e.message;failed=true;view=e.code==='KUNTA_VISIT_ENROLL'?'enroll':'error';}
+  }finally{if(t===epoch&&here()){reading=false;render();}}
+ }
+ const opponent=()=>mode==='recruit'&&visit?.venue.holder?visit.venue.holder:visit?.venue;
+ const used=(kind)=>visit.history.some(r=>r.mode===kind&&
+  (r.target===visit.venue.account||r.opponent===(kind==='recruit'&&visit.venue.holder||visit.venue).account));
+ function choose(kind){
+  if(blocked()||actor===visit.venue.account)return;
+  mode=kind;
+  if(visit.history.length>=visit.limit){tip='今天已经切磋了六次，明天再来吧！';view='limit';}
+  else if(used(kind)){
+   if(kind==='recruit'){tip='你今天已经收过他了，明天再来吧！';view='limit';}
+   else{read(visit.venue.account,'alternatives',{tab:'recommended',page:1});return;}
+  }else if(kind==='recruit'&&!visit.venue.canRecruit){tip='今天不能在这家道场收徒。';view='limit';}
+  else{view=kind==='recruit'?'ask':'prepare';tip='';}
+  render();
+ }
+ function mutate(action,fields={}){
+  if(blocked()||k.busy)return;
+  let requestId;
+  try{requestId=nonce();}catch{tip='无法生成操作编号，请用 HTTPS 打开游戏。';render();return;}
+  void submit({action,...fields,expectedRevision:k.revision,requestId});
+ }
+ function fight(){
+  if(blocked()||view!=='prepare'||board.showingBag)return;
+  const other=opponent();
+  mutate('spar',{mode,target:visit.venue.account,opponent:other.account,opponentRevision:other.kunta.revision,server,day:visit.day});
+ }
+ async function submit(body){
+  if(!here()||busy())return;
+  const t=++epoch;sending=true;tip='';pending(body);render();
+  try{
+   const data=await api.request('/api/kunta/action',{method:'POST',body,adoptProfile:false});
+   if(!here()||t!==epoch)return;
+   if(!own(data.kunta)||body.action==='spar'&&!checkReceipt(data,body))throw Error('回执暂时无法核对。');
+   pending(null);
+   if(data.kunta.revision>=(k?.revision??-1))k=data.kunta;
+   sending=false;
+   if(body.action!=='spar'){
+    if(!visit||floor()>k.revision){await read();return;}
+    tip=data.message||'装备已更新';render();return;
+   }
+   api.adopt?.(data.profile);if(!here()||t!==epoch)return;
+   mode=body.mode;receipt={...data.sparring,growth:data.growth,replayed:data.replayed};
+   board.dismiss();startMovie();
+  }catch(e){
+   if(!here()||t!==epoch)return;
+   sending=false;
+   if(!retry){tip='战斗记录已保存。请回到道场查看。';stopAnimation();view='error';failed=true;}
+   else if(!e.status||e.status>=500)tip=e.message||'连接中断';
+   else{
+    pending(null);board.dismiss();
+    if(e.code==='KUNTA_VISIT_PLAYED'&&body.mode==='challenge'){
+     await read(body.target,'alternatives',{tab:'recommended',page:1});return;
+    }
+    await read(visit?.venue.account||actor,visit&&visit.venue.account!==actor?'visit':'roster',{message:e.message});return;
+   }
+   render();
+  }
+ }
+ function openList(){
+  board.dismiss();selected=null;tip='';
+  read(visit?.venue.account||actor,'roster',{page:1,tab:'recommended'});
+ }
+ function back(){
+  if(sending)return;
+  if(retry||failed||!visit){close();return;}
+  if(view==='movie'){finishMovie();return;}
+  if(view==='result'){dismissResult();return;}
+  if(board.showingBag){board.dismiss();render();return;}
+  if((view==='roster'&&actor===visit.venue.account)||view==='visit'){close();return;}
+  view='visit';selected=null;tip='';render();
+ }
+ function roster(){
+  const {members,pages}=visit.roster;
+  const wrap=node('section','sv-list');wrap.setAttribute('aria-label','选择道场');
+  const strip=node('div','sv-tabs');
+  for(const [id,title] of [['recommended','推荐'],['friends','好友']]){
+   const b=button(title,()=>read(visit.venue.account,'roster',{tab:id,page:1}),'sv-tab');
+   b.setAttribute('aria-pressed',String(tab===id));strip.append(b);
+  }
+  const turn=step=>read(visit.venue.account,'roster',{page:page+step});
+  const controls=node('div','sv-chooser');
+  controls.append(button('联机 PK',()=>go('duels'),'sv-online'),
+   node('span','sv-count','今日切磋 '+visit.history.length+'/'+visit.limit+'　'+page+'/'+pages),
+   button('刷新',()=>read(visit.venue.account,'roster',{page:page%pages+1}),'sv-refresh'));
+  const cards=node('div','sv-cards');
+  for(let i=0;i<6;i++){
+   const member=members[i];
+   if(!member){cards.append(node('span','sv-seat empty'));continue;}
+   const b=button('',()=>read(member.account,'visit'),'sv-seat');
+   const shown=displayName(member,members);
+   const label='拜访 '+shown+' Lv'+member.level+' 的道场';
+   b.setAttribute('aria-label',label);b.title=label;
+   const photo=node('div','sv-photo');picture(member,photo,true);
+   const played=visit.history.some(r=>r.mode==='challenge'&&r.target===member.account);
+   b.append(photo,node('span','sv-level','Lv'+member.level),node('span','sv-who'+(shown===member.name?'':' namesake'),shown));
+   if(played)b.append(node('span','sv-played','已挑战'));
+   cards.append(b);
+  }
+  if(!members.length)cards.append(node('p','sv-empty',tab==='friends'?'还没有登记隐卫的好友，先去「推荐」看看吧！':'还没有其它隐卫登记。请朋友到密道与铁甲守卫交谈，就能来切磋啦。'));
+  wrap.append(strip,controls,cards,button('上一页',()=>turn(-1),'sv-page prev',page===1),
+   button('下一页',()=>turn(1),'sv-page next',page===pages),cross('收起道场名单',back));
+  app.append(wrap);
+ }
+ function venue(){
+  const v=visit.venue;
+  if(v.account===actor)return;
+  const section=node('section','sv-venue');
+  section.setAttribute('aria-label',v.name+' 的道场');
+  if(view!=='visit'){section.inert=true;section.setAttribute('aria-hidden','true');}
+  const title=node('div','sv-title'),name=node('b','',v.name+' 的道场');
+  title.append(node('span','','Lv'+v.level),name,node('span','sv-fire',v.popularity));
+  const holder=node('div','sv-holder');
+  if(v.holder){
+   picture(v.holder,holder);
+   const owner=node('span','',v.holder.name);
+   holder.append(owner);holder.title='今日师父：'+v.holder.name;
+  }else holder.classList.add('vacant');
+  section.append(title,holder);
+  if(v.holder?.account!==actor){
+   const label=v.holder?'抢徒弟':'收徒弟';
+   const b=button(label,()=>choose('recruit'),'sv-recruit',!v.canRecruit);
+   b.title='挑战'+(v.holder?.name||v.name)+'，胜方留名至今日结束';section.append(b);
+  }
+  const rail=node('nav','dojo-rail');
+  const open=file=>{if(here()&&!retry&&!sending)host.BoxGame?.openYinweiFrame?.('canvas/yinwei/'+file,'隐卫道场','meditationRoom');};
+  for(const [title,index,fn] of [
+   ['商城',0,()=>host.BoxGame?.openFrame('canvas/mall/mall.html','盒子商城')],
+   ['使命',1,()=>open('index.html?view=missions')],['好友',2,openList],['挑战',3,()=>choose('challenge')],
+   ['背包',4,()=>open('kunta.html?view=bag')],['返回',5,close]
+  ]){
+   const b=button(title,fn,'dojo-nav n'+index);b.title=title;rail.append(b);
+  }
+  section.append(rail);
+  for(let i=0;i<v.students.length;i++){
+   const person=v.students[i],label='徒弟 '+person.name;
+   const b=button('',()=>{selected=person;view='student';render();},'sv-pupil p'+i);
+   if(i>3){const portrait=node('div');picture(person,portrait);b.append(portrait);}
+   b.setAttribute('aria-label',label);b.title=label;b.append(node('span','',person.name));section.append(b);
+  }
+  app.append(section);
+ }
+ function modal(title,cls=''){
+  const p=node('section','sv-dialog '+cls);
+  p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label',title);
+  p.append(node('h2','',title),cross('关闭提示',back));
+  const layer=node('div','sv-shade tw-mask');layer.append(p);app.append(layer);return p;
+ }
+ function alter(){
+  const p=modal('哈哈，今天已经挑战过他啦，去其它道场看看吧！','list');
+  const rows=visit.roster.members.filter(m=>m.account!==visit.venue.account&&!visit.history.some(r=>r.mode==='challenge'&&r.target===m.account));
+  for(const member of rows){
+   const b=button('',()=>read(member.account,'visit'),'sv-jump');
+   const name=displayName(member,rows);
+   b.setAttribute('aria-label','马上去 '+name+' 的道场');
+   b.title=name;
+   b.append(node('span','','Lv'+member.level),node('span','sv-rival'+(name===member.name?'':' namesake'),name),node('b','','马上去'));p.append(b);
+  }
+  if(!rows.length)p.append(node('p','sv-reminder','这一页都挑战过了，明天再来吧！'),button('查看道场',openList));
+ }
+ function prepare(){
+  const rival=opponent(),peer=rival.kunta;
+  const low=k.dojo.energy<visit.cost,reason=k.busy?'请先结束当前修炼或联机 PK。':low?'精力不足，回道场行囊补充精力吧。':
+    mode==='challenge'?'仅与对方当前装备切磋，不计联机使命':'获胜可留名至今天结束，不改变对方的好友关系';
+  board.prepare({own:{name:profile().name,avatar:k.avatar,kunta:k},
+    rival:{...peer,name:rival.name,kunta:peer},onFight:fight,label:'道场切磋备战',
+    policy:'每场精力 −'+visit.cost+'　·　'+reason+'　·　今日 '+visit.history.length+'/'+visit.limit});
+  if(low){const start=app.querySelector('.tw-start');if(start)start.disabled=true;}
+  if(!board.showingBag){
+   app.append(cross('取消备战',back));
+   if(low)app.append(button('道场行囊',()=>go('pack'),'tw-button sv-more'));
+  }
+ }
+ function render(){
+  if(!here()||arena)return;
+  underlying()?.classList.toggle('dojo-visiting',!!visit&&visit.venue.account!==actor);
+  app.replaceChildren();app.dataset.view=view;
+  if(sending||retry||failed||!ready){
+   const enrolling=view==='enroll';
+   const label=sending?'正在确认…':retry?'上次操作还没有确认':failed?enrolling?'成为隐卫':'暂时不能拜访':'正在读取道场…';
+   const p=modal(label,'message');
+   if(tip)p.append(node('p','',tip));
+   if(!busy()){
+    if(retry)p.append(button('重试原操作',()=>submit(retry)));
+    else if(enrolling)p.append(button('前往密道',()=>go('room','midao')));
+    else p.append(button('重新读取',()=>read(actor,'roster')));
+   }
+   return;
+  }
+  if(view==='prepare')prepare();
+  else{
+   if(view!=='roster')venue();
+   if(view==='roster')roster();
+   if(view==='ask'){
+    const text=visit.venue.holder?'大胆，竟敢抢我的徒弟！':'想做我的师父？先看看你的本事如何！';
+    const p=modal(text,'ask');
+    p.append(node('p','sv-reminder','切磋获胜可留名至今日结束'),button('挑战',()=>{view='prepare';render();},'sv-fight'));
+   }else if(view==='limit')modal(tip,'warning').append(button('确定',back));
+   else if(view==='alternatives')alter();
+   else if(view==='student'&&selected){
+    const p=modal('要去他的道场和他师父一决高下吗？','warning');
+    p.append(button('确定',()=>selected.account===actor?close():read(selected.account,'visit')),button('取消',back));
+   }
+  }
+  if(tip&&view!=='limit'){const n=node('p','sv-tip',tip);n.setAttribute('role','status');app.append(n);}
+ }
+ function startMovie(){
+  const r=receipt;
+  app.replaceChildren();view='movie';app.dataset.view=view;
+  arena=root.BoxBattleBoard.arena({app,key:r.id,battleId:r.id,label:'道场切磋',
+   art:r.arena,alt:r.arena==='temple'?'宫殿':'海底',me:r.me,enemy:r.enemy});
+  const hp={me:r.me.stamina,enemy:r.enemy.stamina},meter=node('output','tw-countdown',3);
+  const skip=button('跳过',finishMovie,'tw-skip-entry');skip.title='跳过已结算的切磋回放，不花盒晶';
+  arena.update(hp);
+  if(!arena.motion||r.replayed||document.hidden){finishMovie();return;}
+  arena.live.append(meter,skip);arena.motion.enter();
+  function turn(index){
+   if(!here()||view!=='movie')return;
+   const row=r.rounds[index],final=index===r.rounds.length-1;
+   const snapshot={...row,status:final?r.outcome:'active',receipt:final?r.growth:null};
+   const plan={key:r.id+':'+index,move:'attack',snapshot,attack:row.attack,reply:row.reply,
+    enemyDamage:row.attack.damage,playerDamage:row.reply?.damage||0,counter:!!row.reply,
+    playerMove:row.attack.move,enemyMove:row.reply?.move};
+   arena.motion.playTurn(plan,{onImpact(side){
+    if(!here()||view!=='movie')return;
+    hp[side]=side==='me'?row.playerHp:row.enemyHp;arena.update(hp);
+   },onDone:()=>final?finishMovie():turn(index+1)});
+  }
+  function count(n){
+   if(!here()||view!=='movie')return;
+   if(!n){meter.remove();turn(0);return;}
+   meter.textContent=String(n);
+   timer=setTimeout(()=>count(n-1),root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?130:860);
+  }
+  count(3);
+ }
+ function finishMovie(){
+  if(!here()||view!=='movie'||!arena)return;
+  view='result';app.dataset.view=view;clearTimeout(timer);
+  const r=receipt,final=r.rounds[r.rounds.length-1];
+  arena.motion?.project({...final,status:r.outcome});
+  arena.update({me:final.playerHp,enemy:final.enemyHp});arena.live.replaceChildren();
+  const p=root.BoxBattleBoard.panel(r.outcome==='won'?'战斗胜利':'战斗失败','tw-result '+r.outcome+' prize-board',arena.live);
+  const sheet=board.prizes(p,r.growth,dismissResult);
+  if(r.titleWon||r.replayed)sheet.append(node('p','sv-caption',r.replayed?'上次结算 · 不重复发奖':'收徒成功！今天可在这里看到你的头像。'));
+  if(!r.replayed&&k.level>r.me.level)sheet.append(node('p','sv-caption','升级了！Lv'+r.me.level+' → Lv'+k.level));
+ }
+ function dismissResult(){
+  const id=receipt.target;stopAnimation();receipt=null;
+  view='visit';ready=false;
+  void read(id,'visit');
+ }
+ async function boot(){
+  try{
+   if(!profile())await api.requireSession();
+   if(closed)return;actor=String(profile()?.account||'');server=profile()?.server;
+   if(!here()){close();return;}
+   restore();
+   for(const name of ['pagehide','box:logout'])listen(host,name,stop);
+   if(host!==root)listen(root,'pagehide',stop);
+   listen(host,'box:profile',()=>{if(!here())stop();});
+   listen(host,'box:scenechanged',e=>{if(!here()||e.detail?.id&&e.detail.id!=='meditationRoom')stop();});
+   listen(host,'box:kunta-updated',e=>{
+    const update=e.detail;
+    if(!here()||String(update?.account)!==actor||!Number.isSafeInteger(update.revision)||update.revision<=floor())return;
+    hint=update.revision;
+    if(!busy()&&!retry&&!arena)read(undefined,view,{opponent:opponent()?.account});
+   });
+   listen(host,'box:social',e=>{
+    if(e.detail?.type==='social-changed'&&here()&&!busy()&&!arena&&!retry)read(undefined,view,{opponent:opponent()?.account});
+   });
+   listen(root,'keydown',e=>{if(e.key==='Escape'&&!busy()){e.preventDefault();back();}});
+   listen(document,'visibilitychange',()=>{
+    if(document.hidden&&view==='movie')finishMovie();
+    else if(!document.hidden&&here()&&!busy()&&!arena&&!retry&&view!=='student')read(undefined,view,{opponent:opponent()?.account});
+   });
+   if(retry){render();return;}
+   const target=params.get('target');
+   if(idOK(target)&&target!==actor)await read(target,'visit');else await read(actor,'roster');
+  }catch(e){if(!closed)app.replaceChildren(node('p','sv-tip',e.message),button('返回',close));}
+ }
+ root.BoxSparring={close:stop};boot();
+})(window);

@@ -343,7 +343,7 @@
     const account = String(api?.getProfile?.()?.account || '');
     const server = api?.getProfile?.()?.server;
     let closed = false, reading = false, queued = false, revision = -1, hint = -1;
-    let selected = -1, wake, failed = false;
+    let selected = -1, wake;
     const current = () => !closed && getSceneId() === 'meditationRoom' &&
       String(api?.getProfile?.()?.account || '') === account && api?.getProfile?.()?.server === server;
     const listen = (target, type, handler) => {
@@ -376,6 +376,18 @@
     const training = () => open('training.html', '隐卫训练');
     const card = () => open('kunta.html', '我的昆塔');
     const challenge = () => open('index.html?view=duels&combatMode=kunta', '好友挑战');
+    const visit = (target='') => open('sparring.html'+(target?'?target='+target:''), '道场切磋');
+    const rail = document.createElement('nav');
+    rail.className = 'dojo-rail';
+    for (const [label, key, handler] of [
+      ['商城',0,()=>window.BoxGame?.openFrame('canvas/mall/mall.html','盒子商城')],
+      ['使命',1,()=>open('index.html?view=missions','隐卫使命')],
+      ['好友',2,()=>visit()],['背包',4,()=>open('kunta.html?view=bag','隐卫背包')],
+      ['联机',5,challenge]
+    ]) {
+      button(label,'dojo-nav n'+key,rail,handler).textContent = label;
+    }
+    root.appendChild(rail);
     root.id = 'dojoScene';
     container.classList.add('dojo-active');
     const drum = button('太极鼓 · 隐卫训练', 'dojo-drum', root, training);
@@ -399,20 +411,60 @@
     const menu = document.createElement('div');
     menu.className = 'dojo-mini scene-hotspot';
     menu.hidden = true;
-    const pupils = [[390,444], [466,467], [574,467], [646,444]].map(([x,y], index) => {
+    const plaque = button('今日师父','dojo-master',root,()=>{ if (master) visit(master.account); });
+    let master = null, students = [];
+    plaque.hidden = true;
+    const pupils = [[390,444], [466,467], [574,467], [646,444], [350,350], [611,350]].map(([x,y], index) => {
       const el = button('隐卫学徒 '+(index+1), 'dojo-pupil', root, () => {
         if (selected === index) { hide(); return; }
         hide(); selected = index;
         menu.style.left = x + 'px'; menu.style.top = y + 'px';
+        studentVisit.hidden = !students[index];
         menu.hidden = false;
         el.setAttribute('aria-expanded', 'true');
       });
       el.setAttribute('aria-expanded', 'false');
+      if (index > 3) el.hidden = true;
       el.style.left = x + 'px'; el.style.top = y + 'px';
       return el;
     });
     for (const [label, cls, fn] of [['训练','train',training], ['挑战','duel',challenge], ['名片','card',card]]) {
       button(label, 'mini-' + cls, menu, fn).textContent = label;
+    }
+    const studentVisit = button('拜访', 'mini-visit', menu, () => {
+      const pupil = students[selected];
+      if (pupil) visit(pupil.account);
+    });
+    studentVisit.textContent = '拜访';
+    const valid = p => p && /^[1-9]\d{6}$/.test(p.account) && typeof p.name === 'string';
+    const portrait = (el, person) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 165; canvas.height = 205;
+      window.BoxKuntaAppearance?.draw(canvas, person.avatar);
+      el.appendChild(canvas);
+    };
+    function titles(data) {
+      master = valid(data?.holder) ? data.holder : null;
+      students = Array.isArray(data?.students) ? data.students.filter(valid).slice(0,6) : [];
+      plaque.replaceChildren(); plaque.hidden = !master;
+      if (master) {
+        portrait(plaque,master);
+        plaque.appendChild(span(master.name));
+        plaque.title = '今日师父 '+master.name+' · 前去拜访';
+        plaque.setAttribute('aria-label',plaque.title);
+      }
+      pupils.forEach((el,index)=>{
+        const pupil = students[index];
+        el.replaceChildren();
+        el.hidden = index > 3 && !pupil;
+        el.title = pupil ? '徒弟 '+pupil.name : '隐卫学徒 '+(index+1);
+        el.setAttribute('aria-label',el.title);
+        if (pupil) {
+          if (index > 3) portrait(el,pupil);
+          el.appendChild(span(pupil.name));
+        }
+      });
+      if (selected >= 0) studentVisit.hidden = !students[selected];
     }
     root.appendChild(menu);
     container.appendChild(root);
@@ -420,7 +472,7 @@
     function owner() {
       name.textContent = (api?.getProfile?.()?.name || '我') + ' 的道场';
     }
-    function paint(k, now) {
+    function paint(k, now, data) {
       const d = k?.dojo, job = d?.active;
       rank.textContent = k ? 'Lv'+k.level : 'Lv—';
       percent.textContent = k ? k.xpPercent + '%' : '—';
@@ -435,7 +487,8 @@
       drum.title = !job ? '太极鼓 · 隐卫训练' : done ? '训练完成，点击领奖' :
         '训练中 · 剩余 '+Math.ceil((job.endsAt-now)/60000)+' 分钟';
       clearTimeout(wake);
-      const next = [d?.nextEnergyAt, job?.endsAt].filter(t => t > now);
+      titles(data);
+      const next = [d?.nextEnergyAt, job?.endsAt, data?.resetAt].filter(t => t > now);
       if (next.length) wake = setTimeout(read, Math.min(...next) - now + 100);
     }
     async function read() {
@@ -443,17 +496,16 @@
       if (reading) { queued = true; return; }
       reading = true;
       try {
-        const {kunta:k,serverTime} = await api.request('/api/kunta', {adoptProfile:false});
+        const {kunta:k,serverTime,dojoVisitors} = await api.request('/api/kunta', {adoptProfile:false});
         if (!current() || (k && String(k.account) !== account) || !Number.isFinite(serverTime)) return;
         if ((k?.revision ?? -1) < Math.max(revision, hint)) return;
         revision = k?.revision ?? -1;
-        failed = false;
-        paint(k, serverTime);
+        paint(k, serverTime, dojoVisitors);
       } catch {
-        if (current()) failed = true;
+        if (current()) titles(null);
       } finally {
         reading = false;
-        if (queued && (failed || revision < hint)) { queued = false; read(); }
+        if (queued && current()) { queued = false; read(); }
         else queued = false;
       }
     }
@@ -470,6 +522,8 @@
       if (String(packet?.account) !== account || !Number.isSafeInteger(packet?.revision) || packet.revision <= Math.max(hint,revision)) return;
       hint = packet.revision; read();
     });
+    listen(window, 'box:dojo-changed', e => { if (String(e.detail?.account) === account) read(); });
+    listen(window, 'box:social', e => { if (e.detail?.type === 'social-changed') read(); });
     listen(window, 'box:profile', () => { if (current()) owner(); else destroy(); });
     listen(window, 'box:logout', destroy);
     listen(window, 'keydown', e => { if (e.key === 'Escape') hide(); });

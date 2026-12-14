@@ -172,7 +172,7 @@ test('authority battle return posts only current-frame close and never navigates
 test('six-card friend pages contain only GET identities, saved appearances and real Kunta levels, retaining focus across a refresh',async()=>{
   const opponents=Array.from({length:8},(_,index)=>{const account=String(7000000+index),combat=combatSnapshot({level:index+2});return {account,name:'服务器好友'+index,avatar:{...avatar,boxColor:index%2?'#123abc':'#e2a13c'},available:true,preparation:preparedFighter({account,combat})};});
   const e=setup(),before=clone(opponents);await e.load(packet(null,{opponents}));
-  assert.equal(e.get('.yd-friends').children.length,6);assert.equal(e.get('.yd-friends').querySelectorAll('button').length,6);assert.equal(e.get('.yd-friend-page-label').textContent,'1 / 2');assert.equal(e.button('推荐道场暂未开放').disabled,true);assert.equal(e.button('道场好友').getAttribute('aria-pressed'),'true');assert.equal(actions(e).length,0);
+  assert.equal(e.get('.yd-friends').children.length,6);assert.equal(e.get('.yd-friends').querySelectorAll('button').length,6);assert.equal(e.get('.yd-friend-page-label').textContent,'1 / 2');assert.ok(!e.button('推荐道场（单人切磋）'));assert.equal(e.button('道场好友').getAttribute('aria-pressed'),'true');assert.equal(actions(e).length,0);
   e.button('下一页道场好友').click();assert.equal(e.get('.yd-friend-page-label').textContent,'2 / 2');assert.equal(e.get('.yd-friends').querySelectorAll('button').length,2);assert.equal(e.get('.yd-friends').querySelectorAll('.yd-friend-empty').length,4);assert.equal(e.button('下一页道场好友').disabled,true);
   e.button('挑战服务器好友7（7000007）').focus();await update(e,packet(null,{revision:2,opponents}));assert.equal(e.document.activeElement,e.button('挑战服务器好友7（7000007）'));assert.equal(e.get('.yd-friend-page-label').textContent,'2 / 2');
   e.button('挑战服务器好友7（7000007）').click();assert.equal(e.get('.yd-owner-name').textContent,'服务器好友7');assert.equal(e.get('.yd-owner-level').textContent,'Lv9');assert.equal(e.get('.yd-owner-scene').dataset.account,'7000007');assert.ok(e.draws.some(value=>value.avatar.boxColor==='#123abc'));assert.equal(e.get('.yd-preparation'),null);assert.equal(actions(e).length,0);assert.deepEqual(opponents,before);e.api.close();
@@ -217,4 +217,16 @@ test('authority standalone owner exit uses the fixed real Kunta entrance without
   const context={authority:true,window,host:window,$:()=>element,Store,Battle:{stop:()=>calls.push('stop')},Tutorial:{cancel:()=>calls.push('cancel')},Render:{to(){}}};vm.runInNewContext(source.slice(viewsStart,viewsEnd),context);vm.runInNewContext(source.slice(bridgeStart,bridgeEnd),context);
   bridge.leaveBattle({keepOpen:true});assert.equal(context.Views.current,'dojo');assert.equal(calls.filter(value=>Array.isArray(value)&&value[0]==='replace').length,0);assert.equal(storeReads,0);
   assert.doesNotThrow(()=>bridge.leaveBattle());assert.deepEqual(calls.filter(value=>Array.isArray(value)&&value[0]==='replace'),[['replace','kunta.html']]);assert.equal(storeReads,0);assert.deepEqual(profile,before);
+});
+
+test('embedded roster can open solo recommendations without sending an invitation or allowing a detached click',async()=>{
+  const e=setup(),sent=[];
+  e.context.location={origin:'http://localhost:17272'};
+  e.parent.postMessage=(data,origin)=>sent.push([clone(data),origin]);
+  e.api.init({...e.options,embedded:true});await e.load(packet(null,{opponents:[]}));
+  const recommendations=e.button('推荐道场（单人切磋）');
+  recommendations.click();
+  assert.deepEqual(sent,[[{type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:'sparring'},e.context.location.origin]]);
+  e.api.close();recommendations.click();
+  assert.equal(sent.length,1);assert.equal(actions(e).length,0);
 });

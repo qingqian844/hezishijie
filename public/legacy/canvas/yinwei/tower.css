@@ -122,3 +122,11 @@
 .tw-drop.band{--dx:24px;background-image:url(assets/dojo-bands.svg)}
 .tw-drop.order{--dx:122px;background-image:url(assets/reward-green-preview-v2.png)}
 @keyframes tw-drop{0%{transform:translate(0,-40px) scale(.2);opacity:0}32%{transform:translate(calc(var(--dx)*.47),-124px);opacity:1}60%{transform:translate(calc(var(--dx)*.8),25px)}78%{transform:translate(var(--dx),-17px)}93%{opacity:1}100%{transform:translate(var(--dx),23px);opacity:0}}
+
+.tw-main-slot.opponent.weapon{left:575px}.tw-main-slot.opponent.talisman{left:692px}
+.tw-hp i[data-health="half"]{background:linear-gradient(#fff16c,#ee9d11)}
+.tw-hp i[data-health="low"]{background:linear-gradient(#ff9043,#e52b13)}
+.tw-fighter.enemy[data-actor-kind="owned"] .tw-pose>canvas{transform:scaleX(-1)}
+.tw-fighter.enemy .tw-held-equipment{left:17px;transform:scaleX(-1) rotate(24deg)}
+.tw-fighter .tw-critical{color:#ffff4f;font-size:33px;white-space:nowrap}
+.tw-stats>div:first-child{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}

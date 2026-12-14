@@ -123,6 +123,13 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
     if(disposed||!Number.isSafeInteger(revision)||revision<0)return;
     const c=accounts.get(String(account));if(c&&!c.removed&&await authenticated(c))send(c,{type:'kunta-updated',account:c.account,revision});
   }
+  async function notifyDojo(values){
+    if(disposed)return;
+    for(const account of new Set(values||[])){
+      const c=accounts.get(String(account));
+      if(c&&!c.removed&&await authenticated(c))send(c,{type:'dojo-changed',account:c.account});
+    }
+  }
   async function notifyGaragePk(values){
     if(disposed)return;
     for(const account of new Set(values||[])){const c=accounts.get(String(account));if(c&&!c.removed&&await authenticated(c)){const profile=store.getProfile?.(c.account);if(profile)updateProfile(profile);send(c,{type:'garage-pk-updated',account:c.account});}}
@@ -433,7 +440,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
-  return {getCounts,getOnlinePlayers,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
+  return {getCounts,getOnlinePlayers,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
     if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));

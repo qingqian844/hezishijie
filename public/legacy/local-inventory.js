@@ -244,7 +244,11 @@
     if (!sprite) return null;
     const layer = sprite.querySelector('.wearBox');
     if (!layer) return null;
-    const cfg = describeHat(id, direction);
+    // Cards inside embedded games share the inventory renderer. Resolve
+    // the local asset in the host before either an image or an atlas loads.
+    const art = describeHat(id, direction);
+    const cfg = art && sprite.ownerDocument && sprite.ownerDocument !== document ?
+      {...art, src:new URL(art.src, document.baseURI).href} : art;
     if(cfg?.attachmentRole){sprite.dataset.attachmentRole=cfg.attachmentRole;layer.dataset.attachmentRole=cfg.attachmentRole;}
     else{delete sprite.dataset.attachmentRole;delete layer.dataset.attachmentRole;}
     sprite.dataset.locomotion = motionFor(id);

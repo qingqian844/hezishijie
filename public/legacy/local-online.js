@@ -317,6 +317,7 @@
     if(['private-chat-message','private-chat-read'].includes(packet.type)){root.BoxPrivateChat?.onRealtime?.(packet);return;}
     if(packet.type==='oath-changed'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:oath-changed',{detail:packet}));return;}
     if(packet.type==='kunta-updated'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:kunta-updated',{detail:packet}));return;}
+    if(packet.type==='dojo-changed'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:dojo-changed',{detail:packet}));return;}
     if(packet.type==='yinwei-duel-updated'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:yinwei-duels',{detail:packet}));return;}
     if(packet.type==='world-battle-updated'){if(String(packet.account)!==String(profile?.account))return;root.dispatchEvent(new CustomEvent('box:world-battle-updated',{detail:packet}));return;}
     if(packet.type==='bhcatch-updated'){if(String(packet.account)!==String(profile?.account))return;const frame=document.querySelector('#game2 iframe');if(frame?.getAttribute('src')?.startsWith('canvas/bhcatch/'))frame.contentWindow?.postMessage({type:'bhcatch-state'},location.origin);root.dispatchEvent(new CustomEvent('box:bhcatch-state',{detail:packet}));return;}

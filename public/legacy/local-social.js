@@ -86,11 +86,19 @@
     const avatar=source.cloneNode(true);avatar.removeAttribute('id');avatar.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
     avatar.className='sprite wear social-card-avatar';avatar.removeAttribute('style');
     root.BoxAvatarActions?.stop?.(avatar);avatar.querySelectorAll('.name,.uid,.msg,.emojiBox,.holoPlaceholder').forEach(el=>el.remove());
+    // A clone may still be wearing the owner's SVG mount. Cards in another
+    // document aren't visited by the main scene's geometry observer.
+    avatar.querySelectorAll('.native-avatar-wear-layer,.native-head-defs').forEach(el=>el.remove());
+    avatar.querySelectorAll('[data-head-clip]').forEach(el=>{el.removeAttribute('clip-path');el.removeAttribute('data-head-clip');});
     const skin=/^(#[\da-f]{3,8}|lightblue|lightgreen|pink|orange|yellow|red|blue|green|purple|white|black)$/i.test(user.skin)?user.skin:'lightblue';
     avatar.querySelectorAll('.spriteFace,.spriteMouth,.native-avatar-skin').forEach(el=>{el.style.fill=skin;});
-    const wear=avatar.querySelector('.wearBox');if(wear){wear.replaceChildren();wear.removeAttribute('style');wear.dataset.localHat='default';}
-    holder.append(avatar);root.BoxInventory?.applyHat?.(avatar,user.outfit?.hat||'default',0);
-    Promise.resolve(root.BoxInventory?.ready).then(()=>{if(card?.contains(avatar))root.BoxInventory?.applyHat?.(avatar,user.outfit?.hat||'default',0);});
+    const wear=avatar.querySelector('.wearBox');if(wear){wear.replaceChildren();delete wear.dataset.nativeHat;delete wear.dataset.seatMounted;wear.removeAttribute('style');wear.dataset.localHat='default';}
+    holder.append(avatar);
+    function wearHat(){
+      root.BoxInventory?.applyHat?.(avatar,user.outfit?.hat||'default',0);
+    }
+    wearHat();
+    Promise.resolve(root.BoxInventory?.ready).then(()=>{if(avatar.isConnected&&holder.contains(avatar))wearHat();});
   }
   function renderCard(user,message=''){
     if(!card)return;const displayedVersion=cardVersion;card.replaceChildren();
@@ -391,6 +399,6 @@
     }else setHost(mine());
     refresh().catch(error=>report(error.message,true));return api;
   }
-  const api={init,open,close,toggle,refresh,search,findFriends,visit,goHome,openCard,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
+  const api={init,open,close,toggle,refresh,search,findFriends,visit,goHome,portrait,openCard,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
   root.BoxSocial=api;
 })(globalThis);

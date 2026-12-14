@@ -19,7 +19,7 @@ async function preview({account=a,revision=1,current=null,...extra}={}){
   const own=await canonical({account}),other=await canonical({account:account===a?b:a}),me=publicPerson(own,'当前本人'),peer=publicPerson(other,'当前好友');
   return packet(current,{account,revision,preview:preparation(me),opponents:[{account:peer.account,name:peer.name,avatar:peer.avatar,available:true,preparation:peer}],...extra});
 }
-async function open(e,options={}){const account=e.profile.account;await e.load(await preview({account}),{target:account===a?b:a,combatMode:'kunta',...options});assert.equal(e.inventoryReads.length,1);return e;}
+async function open(e,options={}){const account=e.profile.account;await e.load(await preview({account}),{target:account===a?b:a,combatMode:'kunta',...options});enterPreparation(e);assert.equal(e.inventoryReads.length,1);return e;}
 async function deliver(e,dto,index=e.inventoryReads.length-1,extra={}){const value=privatePacket(dto,extra);assert.equal(Object.hasOwn(value,'profile'),Object.hasOwn(extra,'profile'));e.inventoryReads[index].resolve(value);await flush();return value;}
 async function refresh(e,value){const task=e.api.refresh();e.ack(e.requests.at(-1),value);await task;await flush();}
 function noWrite(e){assert.equal(posts(e).length,0);assert.equal(e.entered,0);assert.equal(e.keyListenerCount,0);assert.equal(e.profile.coins,2718);}
@@ -45,7 +45,7 @@ test('the actual Cookie GET envelope without profile loads only the canonical se
   const e=environment(),own=await canonical(),other=await canonical({account:b}),dto=await preview(),before=clone(own),profile=clone(e.profile);
   // A peer preview may contain surplus data. It must never become the owned bag.
   dto.yinweiDuels.opponents[0].preparation.bag=other.bag.map(item=>({...item,instanceId:'peer-secret-'+item.instanceId}));
-  await e.load(dto,{target:b,combatMode:'kunta'});assert.equal(e.inventoryReads.length,1);const delivered=await deliver(e,own);
+  await e.load(dto,{target:b,combatMode:'kunta'});enterPreparation(e);assert.equal(e.inventoryReads.length,1);const delivered=await deliver(e,own);
   assert.ok(e.context.BoxKuntaCard.validate(own));assert.deepEqual(ids(e),own.bag.filter(item=>item.type==='talisman').map(item=>item.instanceId));assert.ok(ids(e).length>0,'Real no-profile envelope must populate the bag');
   assert.equal(e.get('.yd-inventory-retry'),null);assert.equal(e.get('.yd-friends'),null);assert.equal(e.get('.yd-mode'),null);assert.equal(e.get('.yd-refresh'),null);
   assert.equal(e.get('#yinweiDuelPanel').classList.contains('yd-source-preparation'),true);assert.equal(e.get('#yinweiDuelPanel').classList.contains('yd-source-embedded'),true);assert.equal(e.get('.yd-close').hidden,true);
@@ -75,7 +75,7 @@ test('the actual bag pages twelve items without copying peer slots or losing rea
 });
 
 test('the optional inventory callback preserves compatibility and an unregistered self never copies the peer bag',async()=>{
-  const absent=setup();await absent.load(await preview(),{target:b,combatMode:'kunta'});assert.equal(cells(absent).length,0);grid(absent);noWrite(absent);absent.api.close();
+  const absent=setup();await absent.load(await preview(),{target:b,combatMode:'kunta'});enterPreparation(absent);assert.equal(cells(absent).length,0);grid(absent);noWrite(absent);absent.api.close();
   const e=environment();await open(e);await deliver(e,null);for(const label of ['法宝','武器','面具','法具','材料']){e.button(label).click();assert.equal(cells(e).length,0);grid(e);}assert.equal(e.get('.yd-inventory-retry'),null);noWrite(e);e.api.close();
 });
 
@@ -111,12 +111,12 @@ test('even silent account/server/scene drift rejects a late private response and
 });
 
 test('a rejected old private task after account replacement cannot clear or redraw the new account inventory',async()=>{
-  const e=environment();await open(e);const old=e.inventoryReads[0];e.api.close();e.update({account:b,name:'另一个真实本人'},{emit:false});await e.load(await preview({account:b}),{target:a,combatMode:'kunta'});assert.equal(e.inventoryReads.length,2);
+  const e=environment();await open(e);const old=e.inventoryReads[0];e.api.close();e.update({account:b,name:'另一个真实本人'},{emit:false});await e.load(await preview({account:b}),{target:a,combatMode:'kunta'});enterPreparation(e);assert.equal(e.inventoryReads.length,2);
   const rows=[{account:b,instance_id:'second-account-private-weapon',item_id:'local:wood',acquired_receipt_id:'second-account-receipt'}],own=await canonical({account:b,rows,loadout:{weapon:rows[0].instance_id,talisman:null,auxiliary:Array(12).fill(null)}});await deliver(e,own,1);e.button('武器').click();assert.deepEqual(ids(e),[rows[0].instance_id]);const panel=e.get('.yd-panel');old.reject(Error('旧账号迟回包'));await flush();assert.equal(e.get('.yd-panel'),panel);assert.deepEqual(ids(e),[rows[0].instance_id]);assert.equal(e.get('.yd-inventory-retry'),null);noWrite(e);e.api.close();
 });
 
 test('late old success cannot replace a new same-account opening or its in-flight private read',async()=>{
-  const e=environment(),oldDto=await canonical();await open(e);e.api.close();await e.load(await preview({revision:2}),{target:b,combatMode:'kunta'});assert.equal(e.inventoryReads.length,2);
+  const e=environment(),oldDto=await canonical();await open(e);e.api.close();await e.load(await preview({revision:2}),{target:b,combatMode:'kunta'});enterPreparation(e);assert.equal(e.inventoryReads.length,2);
   await deliver(e,oldDto,0);assert.equal(cells(e).length,0);const fresh=await canonical({rows:[],revision:10,loadout:{weapon:null,talisman:null,auxiliary:Array(12).fill(null)}});await deliver(e,fresh,1);assert.equal(cells(e).length,0);assert.equal(e.get('.yd-inventory-retry'),null);assert.equal(e.inventoryReads.length,2);noWrite(e);e.api.close();
 });
 
@@ -142,7 +142,7 @@ function assertReady(e,key,expected){if(readyClasses[key])assert.equal(e.get('.y
 test('all six actual preparation assets gate readiness and warm reopening never creates another preload or action',async()=>{
   const e=environment({deferPreparationArt:true}),own=await canonical();await open(e);await deliver(e,own);assert.deepEqual(e.images.map(image=>image.src).sort(),Object.values(preparationSources).sort());for(const key of Object.keys(preparationSources))assertReady(e,key,false);
   for(const image of e.images)image.load();await flush();for(const key of Object.keys(preparationSources))assertReady(e,key,true);assert.equal(e.get('.yd-inventory-tools').getAttribute('aria-hidden'),'true');assert.equal(e.get('.yd-inventory-tools').querySelectorAll('button').length,0);assert.equal(e.get('.yd-inventory-tabs').children.length,5);assert.ok(cells(e).length);noWrite(e);
-  e.api.close();await e.load(await preview({revision:2}),{target:b,combatMode:'kunta'});await deliver(e,own,1);assert.equal(e.images.length,6);for(const key of Object.keys(preparationSources))assertReady(e,key,true);assert.equal(e.inventoryReads.length,2);noWrite(e);e.api.close();
+  e.api.close();await e.load(await preview({revision:2}),{target:b,combatMode:'kunta'});enterPreparation(e);await deliver(e,own,1);assert.equal(e.images.length,6);for(const key of Object.keys(preparationSources))assertReady(e,key,true);assert.equal(e.inventoryReads.length,2);noWrite(e);e.api.close();
 });
 
 test('each failed or zero-size source-art preload leaves truthful text, private items and usable fight without automatic retry',async()=>{
@@ -159,7 +159,7 @@ test('an actual inventory-frame or decorative-toolbar image error after successf
 
 test('old inventory and toolbar DOM errors cannot redraw a refreshed, replacement-account or departed preparation',async()=>{
   for(const replace of ['refresh','account','scene','close']){const e=environment({deferPreparationArt:false});await open(e);await deliver(e,await canonical());const images=[e.get('.yd-inventory-frame'),e.get('.yd-inventory-tools-art')];assert.ok(images.every(image=>image?.isConnected));
-    if(replace==='refresh')await refresh(e,await preview({revision:2}));else if(replace==='account'){e.api.close();e.update({account:b,name:'另一个本人'},{emit:false});await e.load(await preview({account:b}),{target:a,combatMode:'kunta'});await deliver(e,await canonical({account:b}),1);}else if(replace==='scene')e.update({scene:'midao'});else e.api.close();
+    if(replace==='refresh')await refresh(e,await preview({revision:2}));else if(replace==='account'){e.api.close();e.update({account:b,name:'另一个本人'},{emit:false});await e.load(await preview({account:b}),{target:a,combatMode:'kunta'});enterPreparation(e);await deliver(e,await canonical({account:b}),1);}else if(replace==='scene')e.update({scene:'midao'});else e.api.close();
     const board=e.get('.yd-preparation'),requests=e.requests.length,draws=e.draws.length;assert.ok(images.every(image=>!image.isConnected));for(const image of images)image.emit('error');await flush();assert.equal(e.get('.yd-preparation'),board);assert.equal(e.requests.length,requests);assert.equal(e.draws.length,draws);if(board){assertReady(e,'inventory',true);assertReady(e,'tools',true);}else{assert.equal(e.api.visible,false);assert.equal(e.timerCount,0);}noWrite(e);e.api.close();
   }
 });
@@ -168,3 +168,11 @@ test('new inventory and toolbar display failures do not postpone the accepted se
   const e=environment({deferPreparationArt:false,deferAssets:true}),current=active({phase:'countdown',startsAt:102700}),before=clone(current);await e.load(packet(current));await deliver(e,await canonical());assert.equal(e.entered,0);e.advance(1800);e.get('.yd-inventory-frame').emit('error');e.get('.yd-inventory-tools-art').emit('error');await flush();assertReady(e,'inventory',false);assertReady(e,'tools',false);assert.equal(posts(e).length,0);assert.equal(e.entered,0);assert.deepEqual(current,before);
   e.assets[0].resolve();await flush();assert.equal(e.entered,1);assert.equal(e.get('#battle-countdown').textContent,'1');assert.equal(posts(e).length,0);e.advance(1100);await flush();assert.equal(posts(e).length,0,'Elapsed countdown alone never authorizes input');assert.equal(e.get('#battle-countdown').classList.contains('hidden'),false);e.api.close();
 });
+
+function enterPreparation(e){
+  assert.equal(e.get('.yd-preparation'),null);
+  const start=e.button('进入战前准备');
+  assert.ok(start);
+  start.click();
+  assert.ok(e.get('.yd-preparation'));
+}

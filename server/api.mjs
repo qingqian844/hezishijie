@@ -22,7 +22,7 @@ async function readJson(req,maxBytes=16384) {
 }
 function only(body,keys) {if(Object.keys(body).some(key=>!keys.includes(key)))throw new ApiError(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');}
 
-export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailableCaptchaVerifier,publicOrigin,secureCookies=publicOrigin?.startsWith('https:')||false,trustProxy=false,trustedProxyCidrs=[],onProfile,onSocial,onHomeChanged,onPrivateChat,onPostal,onOath,onYinweiDuels,onKunta,onGaragePk,onTheaterInvitations,onTeamRoomRevoked,onWorldBattles,onBhcatch,onTeamChat,getPresence=()=>null,getOnlinePlayers=()=>[],sceneNames={},isDeploymentDraining=()=>false,now=Date.now,rateLimits=true}={}) {
+export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailableCaptchaVerifier,publicOrigin,secureCookies=publicOrigin?.startsWith('https:')||false,trustProxy=false,trustedProxyCidrs=[],onProfile,onSocial,onHomeChanged,onPrivateChat,onPostal,onOath,onYinweiDuels,onKunta,onDojo,onGaragePk,onTheaterInvitations,onTeamRoomRevoked,onWorldBattles,onBhcatch,onTeamChat,getPresence=()=>null,getOnlinePlayers=()=>[],sceneNames={},isDeploymentDraining=()=>false,now=Date.now,rateLimits=true}={}) {
   if(!store)throw new TypeError('createApi requires store');
   const canonicalOrigin=publicOrigin?new URL(publicOrigin).origin:null;
   const limit=createRateLimiter({now});let pendingHashes=0;
@@ -150,7 +150,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/gomoku':['GET'],'/api/gomoku/action':['POST'],'/api/game-ai/decision':['POST'],'/api/gomoku/rooms':['GET'],'/api/gomoku/rooms/action':['POST']});
       Object.assign(routes,{'/api/drawguess/rooms':['GET'],'/api/drawguess/state':['GET'],'/api/drawguess/action':['POST']});
       Object.assign(routes,{'/api/yinwei/duels':['GET'],'/api/yinwei/duels/action':['POST'],'/api/yinwei/duels/catalog':['GET']});
-      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
+      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
       Object.assign(routes,{'/api/box-crystals':['GET'],'/api/box-crystals/exchange':['POST']});
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
@@ -263,6 +263,16 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','盒晶请求不接受查询字段');
         throttle(`box-crystals:${account}`,{limit:60,windowMs:60000});
         if(path==='/api/box-crystals'){json(res,200,store.getBoxCrystals(account));return true;}
+      }
+      if(path==='/api/kunta/sparring'){
+        throttle('kunta-visit:'+account,{limit:60,windowMs:60000});
+        const options={};
+        for(const [key,value] of new URL(req.url,'http://local').searchParams){
+          if(!['tab','page','target'].includes(key)||Object.hasOwn(options,key)||key==='page'&&!/^[1-9]\d{0,5}$/.test(value))
+            throw new ApiError(400,'KUNTA_VISIT_FIELDS','道场访问参数无效');
+          options[key]=key==='page'?Number(value):value;
+        }
+        json(res,200,store.getSparring(account,options));return true;
       }
       if(path.startsWith('/api/kunta')){
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','昆塔请求不接受查询字段');
@@ -423,7 +433,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/home/inbox'){json(res,200,store.homeInbox(account));return true;}
       if(saveMatch&&method==='GET'){json(res,200,store.getSave(account,saveMatch[1]));return true;}
       const body=await readJson(req,saveMatch?70000:16384);let result;
-      if(path==='/api/kunta/action'&&['startPractice','startTower','startTraining'].includes(body.action)&&isDeploymentDraining()){
+      if(path==='/api/kunta/action'&&['startPractice','startTower','startTraining','spar'].includes(body.action)&&isDeploymentDraining()){
         const error=new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后开始修炼');error.retryAfter=30;throw error;
       }
       if(['/api/yinwei/duels/action','/api/garage/pk/action'].includes(path)&&['invite','accept'].includes(body.action)&&isDeploymentDraining()){
@@ -595,6 +605,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       const kuntaRevision=path==='/api/kunta/action'&&!result.replayed?result.kunta?.revision:result.kuntaUpdated?.revision;
       if(Number.isSafeInteger(kuntaRevision)&&onKunta)Promise.resolve().then(()=>onKunta(account,kuntaRevision)).catch(error=>console.error('Kunta notification failed:',error.message));
+      if(path==='/api/kunta/action'&&!result.replayed&&result.sparring?.titleWon){
+        // Refresh the title in the pupil's dojo and the outgoing master's
+        // row of pupils. No opponent/visitor information goes on the socket.
+        activityNotify(onDojo,[result.sparring.target,result.sparring.enemy.account]);
+      }
       delete result.kuntaUpdated;
       if(result.notifyAccounts){socialNotify(result.notifyAccounts);delete result.notifyAccounts;}
       if(result.revokedRoom){onTeamRoomRevoked?.(result.revokedRoom);delete result.revokedRoom;}

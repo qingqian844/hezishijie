@@ -7,7 +7,7 @@
   const ids=new Map([[1000,{level:2,elementId:'treeM1',name:'小树怪'}],[1001,{level:4,elementId:'treeM2',name:'小树怪'}],[1002,{level:6,elementId:'treeM3',name:'小树怪'}],[1003,{level:8,elementId:'treeM4',name:'小树怪'}],[1004,{level:10,elementId:'towerBoss1',name:'护目战神'}]]);
   const arenas={classroom:'classroom',citygate:'fortress',palace:'temple',undersea:'underwater'},listeners=[];
   const query=new URLSearchParams(root.location.search),param=query.get('target');
-  let targetId=query.getAll('target').length===1&&/^100[0-4]$/.test(param||'')?Number(param):null,opened=true,actor='',server=0,generation=0,serial=0,acceptedSerial=0,hintedRevision=-1,state=null,catalog=null,person=null,busy=false,retryBody=null,notice='',failed=false,view='prepare',selectedItem=null,slot=null,dialog='',auto=false,closing=false,wake=0,clockAt=0,clockTick=0,countdown=0,arena=null,motionBusy=false,motionEpoch=0,resultReady=true,shownHp=null,skipQuote=null;
+  let targetId=query.getAll('target').length===1&&/^100[0-4]$/.test(param||'')?Number(param):null,opened=true,actor='',server=0,generation=0,serial=0,acceptedSerial=0,hintedRevision=-1,state=null,catalog=null,person=null,busy=false,retryBody=null,notice='',failed=false,view='prepare',auto=false,closing=false,wake=0,clockAt=0,clockTick=0,countdown=0,arena=null,motionBusy=false,motionEpoch=0,resultReady=true,shownHp=null,skipQuote=null;
   const profile=()=>host.BoxAPI?.getProfile?.()||root.BoxAPI?.getProfile?.();
   const request=(path,options={})=>(host.BoxAPI||root.BoxAPI).request(path,{...options,adoptProfile:false});
   const same=()=>opened&&String(profile()?.account||'')===actor&&profile()?.server===server&&profile()?.scene==='tower1F'&&!profile()?.visitOwner&&!profile()?.visitTeamId;
@@ -113,81 +113,32 @@
   async function start(){if(blocked()||state.busy)return;auto=false;const ok=await mutate('startTower',{targetId});if(!ok||!same()){view='prepare';render();return;}view='battle';if(battle()?.status==='active'){auto=true;countdown=3;}render();}
   function turn(move){const b=battle();if(!b||b.status!=='active'||b.nextTurnAt>time()||blocked()||motionBusy)return Promise.resolve(false);return mutate('towerTurn',{battleId:b.id,targetId:b.target.targetId,turn:b.turn,move});}
   async function leave(){closeSkipQuote();if(busy||retryBody||closing)return;closing=true;auto=false;cancelMotion();const b=battle()||state?.tower;if(b?.status==='active'){const ok=await mutate('abandonTower',{battleId:b.id,targetId:b.target.targetId});if(!ok||!same()){closing=false;render();return;}}if(same()){host.postMessage({type:'box-world-close-game'},root.location.origin);stop();}}
-  function figure(cls,isMe,owned){const e=node('div',cls),fighter=cls.includes('tw-fighter'),body=fighter?node('div','tw-pose'):e;if(fighter)e.append(node('span','tw-ground-shadow'),body);if(isMe){const c=node('canvas');c.width=165;c.height=205;body.append(c);root.BoxKuntaAppearance?.draw(c,state?.avatar||person?.kuntaAppearance);if(fighter&&owned?.weapon){const item=node('span','tw-held-equipment');item.setAttribute('aria-label',owned.weapon.name);item.dataset.instanceId=owned.weapon.instanceId;item.append(icon(owned.weapon));body.append(item);}}else{const img=node('img');img.alt=target()?.name||'';img.src=targetId===1004?'/legacy/map/npc/humu.png':'assets/episode2-battle-actors/tree-opponent-v1.png';body.append(img);}if(fighter){const tears=node('img','tw-defeat-tears');tears.alt='';tears.src='assets/episode2/defeat-tears-v1.png';body.append(tears);e.dataset.actorKind=isMe?'owned':targetId===1004?'humu':'tree';}return e;}
-  function icon(item){return item?root.BoxKuntaCard.icon(item):node('span');}
-  function equipped(slot){return typeof slot==='number'?state.loadout.auxiliary[slot]:state.loadout[slot];}
-  let tab='talisman',page=0;
-  function equipmentBar(){
-    const strip=node('section','tw-bag'),tabs=node('nav','tw-inventory-tabs'),grid=node('div','tw-bag-items');
-    strip.setAttribute('aria-label','本人昆塔装备');
-    for(const [id,label] of [['talisman','法宝'],['weapon','武器'],['mask','面具'],['auxiliary','法具'],['material','材料']]){
-      const b=button(label,()=>{tab=id;page=0;render();},'tw-category');
-      b.setAttribute('aria-pressed',String(tab===id));tabs.append(b);
-    }
-    const materials=[['橡皮筋','bands'],['臭臭泥','mud']].filter(([,key])=>state.dojo?.[key]>0)
-      .map(([name,key])=>({name,count:state.dojo[key],art:'assets/dojo-'+key+'.svg'}));
-    const list=tab==='material'?materials:state.bag.filter(item=>item.type===tab);
-    const maxPage=Math.max(0,Math.ceil(list.length/12)-1);page=Math.min(page,maxPage);
-    for(const item of list.slice(page*12,page*12+12)){
-      if(item.art){
-        const cell=node('span','tw-material');cell.append(prizeIcon(item.name,item.art),node('b','',item.count));
-        cell.title=item.name+' × '+item.count;grid.append(cell);continue;
-      }
-      const b=button('',()=>{selectedItem=item.instanceId;slot=null;dialog='bag';render();},'tw-bag-item',state.busy||blocked());
-      const name=item.name+(item.equippedSlot!=null?' · 已装备':'');
-      b.title=name;b.setAttribute('aria-label',name);b.append(icon(item));
-      if(item.equippedSlot!=null)b.append(node('small','','✓'));
-      grid.append(b);
-    }
-    strip.append(tabs,grid);
-    if(maxPage)for(const [step,label] of [[-1,'上一页'],[1,'下一页']])
-      strip.append(button(label,()=>{page+=step;render();},'tw-page '+(step<0?'previous':'next'),page+step<0||page+step>maxPage));
-    app.append(strip);
-  }
-  function card(label,name,level,hp,attribute,stats,own=false){
-    const box=node('div','tw-info '+label);
-    box.append(node('h2','',name));
-    const rows=node('div','tw-details');
-    rows.append(node('span','','等级 Lv'+level),node('span','','体力 '+hp));
-    if(attribute)rows.append(node('span','','属性 '+attribute));
-    if(stats?.strength)rows.append(node('span','','力量 '+stats.strength));
-    if(stats?.agility)rows.append(node('span','tw-agility','敏捷 '+stats.agility));
-    if(!attribute)rows.append(node('span','tw-location','使命之塔一层'));
-    box.append(rows);
-    if(own&&state.dojo){
-      const energy=node('p','tw-counts');
-      for(const [label,value,art] of [['精力',state.dojo.energy,'dojo-energy.svg'],['密令',state.secretOrders,'reward-green-preview-v2.png']]){
-        if(Number.isSafeInteger(value))energy.append(prizeIcon(label,'assets/'+art),node('b','',value));
-      }
-      box.append(energy);
-    }
-    return box;
+  const board=root.BoxBattleBoard.create({app,button,render,mutate,blocked});
+  function opponent(t){
+    return {name:t.name,level:t.level,stamina:t.combat.maxHp,attribute:t.combat.attribute,
+      strength:t.combat.strength,agility:t.combat.agility,kind:targetId===1004?'humu':'tree',
+      art:targetId===1004?'/legacy/map/npc/humu.png':'assets/episode2-battle-actors/tree-opponent-v1.png'};
   }
   function prepare(){
-    const section=node('section','tw-prepare');section.setAttribute('aria-label','指定怪物备战');section.append(figure('tw-photo me',true),figure('tw-photo enemy',false));
-    const t=target(),c=state.combat,me=card('me',person?.name||profile()?.name||'我的昆塔',state.level,c.maxHp,state.attribute||'普通',c.stats.total,true);
-    const enemyCard=card('enemy',t.name,t.level,t.combat.maxHp,t.combat.attribute,t.combat);
     const today=state.towerPrizes?.filter(v=>v.targetId===targetId).map(v=>v.outcome==='won'?'胜':'负')||[];
     const note=today.length?'今日已领：'+today.join('、')+'。':'';
-    section.append(me,enemyCard,button('战斗',start,'tw-button primary tw-start',blocked()||state.busy),
-      node('p','tw-policy','精力 −5　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note));
-    for(const main of ['weapon','talisman']){const item=equipped(main),b=button('',()=>{slot=main;dialog='bag';selectedItem=null;render();},'tw-main-slot '+main,state.busy||blocked());b.setAttribute('aria-label',(main==='weapon'?'主武器':'主法宝')+'：'+(item?.name||'未装备'));b.append(icon(item));section.append(b);}
-    const grid=node('div','tw-slots'),enemy=node('div','tw-slots enemy');for(let i=0;i<12;i++){const entry=state.slots[i],item=equipped(i),b=button('',()=>{slot=i;dialog='bag';selectedItem=null;render();},'tw-slot'+(!entry.unlocked?' locked':''),state.busy||blocked()||!entry.unlocked);b.setAttribute('aria-label','辅助装备 '+(i+1)+'：'+(entry.unlocked?(item?.name||'空'):'昆塔 Lv'+entry.unlockLevel+' 开放'));b.title=b.getAttribute('aria-label');b.append(icon(item));grid.append(b);enemy.append(node('span','tw-slot'));}section.append(grid,enemy);app.append(section);
-    equipmentBar();
-    const other=state.tower;if(other?.status==='active'&&other.target.targetId!==targetId){notice='正在与 '+other.target.name+' Lv'+other.target.level+' 战斗，结束后再挑战新目标';const footer=node('div','tw-footer');footer.append(button('继续当前战斗',()=>{targetId=other.target.targetId;view='battle';auto=false;dialog='';render();},'tw-button primary',!!retryBody||stale()));app.append(footer);}else if(battle()&&battle().status!=='active'){const footer=node('div','tw-footer');footer.append(button('查看上次结果',()=>{view='battle';render();},'tw-button',!!retryBody));app.append(footer);}
+    board.prepare({own:{name:person?.name||profile()?.name||'我的昆塔',kunta:state,avatar:state.avatar||person?.kuntaAppearance},
+      rival:opponent(target()),onFight:start,label:'指定怪物备战',
+      policy:'精力 −5　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note});
+    const other=state.tower;if(other?.status==='active'&&other.target.targetId!==targetId){notice='正在与 '+other.target.name+' Lv'+other.target.level+' 战斗，结束后再挑战新目标';const footer=node('div','tw-footer');footer.append(button('继续当前战斗',()=>{targetId=other.target.targetId;view='battle';auto=false;board.dismiss();render();},'tw-button primary',!!retryBody||stale()));app.append(footer);}else if(battle()&&battle().status!=='active'){const footer=node('div','tw-footer');footer.append(button('查看上次结果',()=>{view='battle';render();},'tw-button',!!retryBody));app.append(footer);}
   }
-  function panel(title,cls='',parent=app){const mask=node('div','tw-mask'),p=node('section','tw-panel '+cls);p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label',title);p.append(node('h2','',title));mask.append(p);parent.append(mask);return p;}
-  function bag(){const p=panel('昆塔背包'),allowed=state.bag.filter(item=>slot===null||(slot==='weapon'?item.type==='weapon':slot==='talisman'?item.type==='talisman':item.type==='auxiliary'));p.append(button('关闭',()=>{dialog='';render();},'tw-panel-close',!!retryBody));const grid=node('div','tw-bag-items');if(!selectedItem&&allowed[0])selectedItem=allowed[0].instanceId;for(const item of allowed){const b=button('',()=>{selectedItem=item.instanceId;render();},'tw-bag-item',!!retryBody);b.setAttribute('aria-pressed',String(item.instanceId===selectedItem));b.append(icon(item),node('span','',item.name));grid.append(b);}p.append(grid);const item=allowed.find(x=>x.instanceId===selectedItem),controls=node('div','tw-buttons');if(item){p.append(node('p','',item.name+' · Lv'+item.levelReq));if(item.equippedSlot!==null&&item.equippedSlot!==undefined)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'tw-button',state.busy||blocked()));else{const slots=item.type==='weapon'?['weapon']:item.type==='talisman'?['talisman']:state.slots.filter(s=>s.unlocked).map(s=>s.index);for(const dest of slots){if(slot!==null&&slot!==dest)continue;controls.append(button(dest==='weapon'?'装备主武器':dest==='talisman'?'装备主法宝':'辅助位 '+(dest+1),()=>mutate('equip',{instanceId:item.instanceId,slot:dest}),'tw-button primary',state.busy||blocked()||state.level<item.levelReq));}}}else p.append(node('p','','背包里暂时没有这一类装备'));p.append(controls);}
   function ensureArena(b){
-    const key=b.id+':'+b.target.targetId;if(arena?.key===key)return arena;destroyArena();app.replaceChildren();
-    const stage=node('section','tw-combat-stage'),bg=node('img','tw-arena'),hud=node('div','tw-hud'),art=node('img','tw-hud-art'),live=node('div','tw-live');stage.setAttribute('aria-label','使命之塔战斗场');stage.dataset.battleId=b.id;
-    bg.src='assets/episode2/arena-'+arenas[b.target.arena]+'-v1.png';bg.alt=({classroom:'教室',citygate:'城门',palace:'宫殿',undersea:'海底'})[b.target.arena];art.src='assets/episode2/battle-hud-v1.png';art.alt='';
-    const portrait=figure('tw-portrait me',true),me=figure('tw-fighter me',true,b.ownedLoadout),enemy=figure('tw-fighter enemy',false);hud.append(portrait,figure('tw-portrait enemy',false),art,node('b','tw-vs','VS'));const stats={};
-    for(const [side,name,max,lv] of [['me',person?.name||profile()?.name||'我的昆塔',b.playerMaxHp,b.combat.level],['enemy',b.target.name,b.enemyMaxHp,b.target.level]]){const row=node('div','tw-stats '+side),hpbar=node('div','tw-hp'),fill=node('i'),label=node('span');hpbar.append(fill,label);row.append(node('div','',name+'　Lv'+lv),hpbar);hud.append(row);stats[side]={fill,label,max};const slots=node('div','tw-hud-slots '+side);for(let i=0;i<6;i++){const cell=node('span');if(side==='me')cell.append(icon(i===0?b.ownedLoadout?.weapon:i===1?b.ownedLoadout?.talisman:b.ownedLoadout?.auxiliary?.[i-2]));slots.append(cell);}hud.append(slots);}
-    stage.append(bg,hud,me,enemy,live);app.append(stage);arena={key,stage,live,me,enemy,stats,portrait,avatarStamp:JSON.stringify(state.avatar),entered:false,motion:null};
-    arena.motion=root.BoxTowerMotion?.create({stage,actors:{me,enemy},paintDefeat(side,defeated){if(side==='me')root.BoxKuntaAppearance?.draw(me.querySelector('canvas'),defeated?{...state.avatar,eye:4,mouth:3,brow:2}:state.avatar);}});return arena;
+    const key=b.id+':'+b.target.targetId;
+    if(arena?.key===key)return arena;
+    destroyArena();app.replaceChildren();
+    arena=root.BoxBattleBoard.arena({app,key,battleId:b.id,label:'使命之塔战斗场',
+      art:arenas[b.target.arena],alt:({classroom:'教室',citygate:'城门',palace:'宫殿',undersea:'海底'})[b.target.arena],
+      me:{name:person?.name||profile()?.name||'我的昆塔',stamina:b.playerMaxHp,level:b.combat.level,
+        avatar:state.avatar||person?.kuntaAppearance,loadout:b.ownedLoadout},
+      enemy:{...opponent(b.target),name:b.enemyName,stamina:b.enemyMaxHp}});
+    return arena;
   }
-  function updateHud(b){if(!arena)return;const hp=shownHp||{me:b.playerHp,enemy:b.enemyHp};for(const side of ['me','enemy']){const row=arena.stats[side];row.fill.style.width=Math.max(0,Math.min(100,hp[side]/row.max*100))+'%';row.label.textContent=hp[side]+' / '+row.max;}const stamp=JSON.stringify(state.avatar);if(stamp!==arena.avatarStamp){arena.avatarStamp=stamp;root.BoxKuntaAppearance?.draw(arena.me.querySelector('canvas'),state.avatar);root.BoxKuntaAppearance?.draw(arena.portrait.querySelector('canvas'),state.avatar);}}
+  function updateHud(b){arena?.update(shownHp||{me:b.playerHp,enemy:b.enemyHp},state.avatar);}
   function animateAcceptedTurn(body,before,data){
     const next=battle();if(body.action!=='towerTurn'||data.replayed||document.hidden||view!=='battle'||!arena?.motion||!before||before.status!=='active'||before.id!==next?.id||before.target.targetId!==next.target.targetId||body.turn!==before.turn||next.turn!==before.turn+1||!['active','won','lost'].includes(next.status))return;
     // Only differences between validated snapshots are displayed. Source move
@@ -196,35 +147,12 @@
     const token=++motionEpoch;motionBusy=true;resultReady=false;shownHp={me:before.playerHp,enemy:before.enemyHp};
     const played=arena.motion.playTurn(plan,{onImpact(side){if(token!==motionEpoch||!same())return;shownHp[side]=side==='me'?next.playerHp:next.enemyHp;updateHud(next);},onDone(){if(token!==motionEpoch||!same())return;motionBusy=false;resultReady=true;shownHp=null;render();}});if(!played){motionBusy=false;resultReady=true;shownHp=null;}
   }
-  const drops={
-    xpAdded:['经验','assets/reward-exp-v2.png'],bandsAdded:['橡皮筋','assets/dojo-bands.svg'],
-    worldCoins:['盒币','/legacy/UI/spirit-learning/coins-v1.png'],ordersAdded:['密令','assets/reward-green-preview-v2.png']
-  };
-  function prizeIcon(label,src){
-    const img=node('img');img.src=src;img.title=label;img.alt=label;return img;
-  }
   function outcome(stage,b){
     const r=b.receipt,awarded=r.prize==='awarded',won=b.status==='won';
-    const p=panel(won?'战斗胜利':b.status==='lost'?'战斗失败':'本场战斗已结束','tw-result '+b.status+(awarded?' prize-board':''),stage.live);
+    const p=root.BoxBattleBoard.panel(won?'战斗胜利':b.status==='lost'?'战斗失败':'本场战斗已结束','tw-result '+b.status+(awarded?' prize-board':''),stage.live);
     const controls=node('div','tw-buttons'),again=()=>{view='prepare';notice='';render();};
     if(awarded){
-      const sheet=node('div','tw-prize-page'),rewards=node('div','tw-prizes');
-      sheet.append(node('h3','','战斗获得：'),rewards);
-      for(const [key,[label,src]]of Object.entries(drops)){
-        if(!r[key])continue;
-        const cell=node('span','tw-prize');cell.title=label+' +'+r[key];
-        cell.append(prizeIcon(label,src),node('b','','+'+r[key]));rewards.append(cell);
-      }
-      sheet.append(button('知道了',leave,'tw-ok',!!retryBody));p.append(sheet);
-      if(r.promotion){
-        const stats=node('div','tw-prize-page tw-promoted');
-        stats.append(node('h3','','升级了：'));
-        for(const [key,label] of [['level','等级'],['stamina','体力'],['strength','力量'],['agility','敏捷']]){
-          const row=node('p'),prefix=key==='level'?'Lv':'';
-          row.append(node('span','',label+'：'),node('b','',prefix+r.promotion.from[key]),node('i','','➜'),node('b','',prefix+r.promotion.to[key]));stats.append(row);
-        }
-        p.append(stats);
-      }
+      board.prizes(p,r,leave,!!retryBody);
     }else{
       const reason={'daily-claimed':'今天已领过这只塔怪的同结果奖励','needs-attack':'需要使用武器攻击才可获得奖励',unfinished:'本次战斗未决出有效胜负'}[r.prize];
       p.append(node('p','tw-result-target',b.target.name+' Lv'+b.target.level));
@@ -248,7 +176,7 @@
     }else{auto=false;countdown=0;if(resultReady)outcome(stage,b);}
   }
   function render(){
-    clearTimeout(wake);wake=0;syncSkipQuote();if(!same())return;app.querySelector('.tw-shell')?.remove();if(view!=='battle'||!state||!target()){destroyArena();app.replaceChildren();}if(state&&target()){if(view==='battle')combat();else prepare();if(dialog==='bag')bag();}else {const empty=node('section','tw-empty');empty.append(node('h2','','使命之塔'),node('p','',!targetId?'没有选择有效的塔怪':state===null&&catalog?'请先成为隐卫并登记昆塔，再挑战塔怪':'正在读取备战资料'));app.append(empty);}
+    clearTimeout(wake);wake=0;syncSkipQuote();if(!same())return;app.querySelector('.tw-shell')?.remove();if(view!=='battle'||!state||!target()){destroyArena();app.replaceChildren();}if(state&&target()){if(view==='battle')combat();else prepare();}else {const empty=node('section','tw-empty');empty.append(node('h2','','使命之塔'),node('p','',!targetId?'没有选择有效的塔怪':state===null&&catalog?'请先成为隐卫并登记昆塔，再挑战塔怪':'正在读取备战资料'));app.append(empty);}
     const shell=node('div','tw-shell');app.append(shell);if(view!=='battle'){const heading=node('h1','tw-title','备战');heading.setAttribute('aria-label','使命之塔一层 · '+(target()?target().name+' Lv'+target().level+' 备战':''));shell.append(heading);}
     if(view!=='battle'||!battle()||battle().status==='active'||!resultReady)shell.append(button('返回塔层',leave,'tw-close',!!retryBody));const status=node('p','tw-status',view==='battle'&&!failed?'':notice);status.setAttribute('role','status');shell.append(status);
     if(retryBody){const footer=node('div','tw-footer');footer.append(button('重试刚才的操作',async()=>{const body=retryBody,ok=await action(body);if(ok&&same()&&body.action==='startTower'){view='battle';auto=false;render();}},'tw-button primary'));shell.append(footer);}else if(failed){const footer=node('div','tw-footer');footer.append(button('重新读取',refresh,'tw-button'));shell.append(footer);}
@@ -258,7 +186,7 @@
     catch(error){notice=error.message||'塔战暂时无法打开';failed=true;auto=false;if(actor&&same())render();else app.append(node('p','tw-empty',notice));}
   }
   for(const name of ['box:logout','pagehide'])listen(host,name,stop);if(host!==root)listen(root,'pagehide',stop);listen(host,'box:profile',()=>{if(actor&&!same())stop();});listen(host,'box:scenechanged',e=>{const next=e.detail?.id||e.detail?.scene;if(actor&&(!same()||next&&next!=='tower1F'))stop();});
-  listen(host,'box:kunta-updated',e=>{const hint=e.detail;if(!same()||String(hint?.account)!==actor||!Number.isSafeInteger(hint.revision)||hint.revision<=Math.max(hintedRevision,state?.revision??-1))return;hintedRevision=hint.revision;if(!busy&&!retryBody)refresh();});listen(root,'keydown',e=>{if(skipQuote&&(e.key==='Escape'||e.key==='Tab')){e.preventDefault();if(e.key==='Escape'){if(!skipQuote.paying){closeSkipQuote(true);}}else if(quoteMatches(skipQuote.scope)){const choices=[skipQuote.pay,skipQuote.cancel,skipQuote.exchange,skipQuote.read].filter(b=>!b.disabled&&!b.hidden),at=choices.indexOf(document.activeElement);choices[(at+(e.shiftKey?-1:1)+choices.length)%choices.length]?.focus?.();}else closeSkipQuote();return;}if(e.key==='Escape'&&!busy&&!retryBody){e.preventDefault();if(dialog){dialog='';render();}else leave();}});listen(document,'visibilitychange',()=>{if(document.hidden){closeSkipQuote();auto=false;countdown=0;cancelMotion();render();}});
+  listen(host,'box:kunta-updated',e=>{const hint=e.detail;if(!same()||String(hint?.account)!==actor||!Number.isSafeInteger(hint.revision)||hint.revision<=Math.max(hintedRevision,state?.revision??-1))return;hintedRevision=hint.revision;if(!busy&&!retryBody)refresh();});listen(root,'keydown',e=>{if(skipQuote&&(e.key==='Escape'||e.key==='Tab')){e.preventDefault();if(e.key==='Escape'){if(!skipQuote.paying){closeSkipQuote(true);}}else if(quoteMatches(skipQuote.scope)){const choices=[skipQuote.pay,skipQuote.cancel,skipQuote.exchange,skipQuote.read].filter(b=>!b.disabled&&!b.hidden),at=choices.indexOf(document.activeElement);choices[(at+(e.shiftKey?-1:1)+choices.length)%choices.length]?.focus?.();}else closeSkipQuote();return;}if(e.key==='Escape'&&!busy&&!retryBody){e.preventDefault();if(board.showingBag){board.dismiss();render();}else leave();}});listen(document,'visibilitychange',()=>{if(document.hidden){closeSkipQuote();auto=false;countdown=0;cancelMotion();render();}});
   listen(host,'box:crystals',()=>paintSkipQuote());
   if(host!==root)app.classList.add('embedded');
   root.BoxTowerBattle={refresh,close:stop,get state(){return state;},get targetId(){return targetId;}};boot();

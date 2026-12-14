@@ -85,3 +85,11 @@ test('third tower entry rejects foreign canonical scope and cannot open from a c
 test('mission refresh hints cross only the current own-account iframe and carry a revision rather than client wins',()=>{
  const x=fixture(),hints=[],oldFrame=x.frame().contentWindow;x.window.addEventListener('box:yinwei-missions-updated',event=>hints.push(event.detail));const valid={type:'box-world:yinwei-missions-updated',account:'bridge-player',revision:14,towerWins:1,ready:true};for(const extra of [{origin:'https://other.invalid'},{source:{}}])x.send(valid,extra);for(const patch of [{account:'another-player'},{revision:'14'},{revision:-1}])x.send({...valid,...patch});assert.deepEqual(hints,[]);x.send(valid);assert.deepEqual(JSON.parse(JSON.stringify(hints)),[{account:'bridge-player',revision:14}]);x.close();x.send({...valid,revision:15},{source:oldFrame});x.send({...valid,revision:15});const before=x.actions.length;x.send({type:'box-world:yinwei-mission-nav',scene:'tower1F'});assert.equal(x.actions.length,before);assert.equal(hints.length,1);assert.equal(x.requests.length,0);assert.equal(x.profile().coins,120);
 });
+
+test('solo recommendation navigation uses a fixed URL after joining the saved dojo, not a message-provided opponent',async()=>{
+ const x=fixture(),message={type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:'sparring',target:'9991234'};
+ x.send(message,{source:{}});assert.deepEqual(x.actions,[]);
+ x.send(message);assert.equal(x.frame(),null);
+ x.join();x.ack();await flush();
+ assert.equal(x.frame().src,'canvas/yinwei/sparring.html');assert.equal(x.pendingListeners(),0);
+});

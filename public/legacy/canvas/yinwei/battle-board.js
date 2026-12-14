@@ -1,0 +1,213 @@
+/* Shared visual layer for the tower and the solo dojo. No network, timers or
+ * currency mutation. Consumers own lifecycle, eligibility and input locking. */
+(function(root){
+  'use strict';
+  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
+  function icon(item){return item?root.BoxKuntaCard.icon(item):node('span');}
+  const drops={
+    xpAdded:['经验','assets/reward-exp-v2.png'],bandsAdded:['橡皮筋','assets/dojo-bands.svg'],
+    worldCoins:['盒币','/legacy/UI/spirit-learning/coins-v1.png'],ordersAdded:['密令','assets/reward-green-preview-v2.png']
+  };
+  function prizeIcon(label,src){
+    const img=node('img');img.src=src;img.title=label;img.alt=label;return img;
+  }
+  function figure(cls,person){
+    const e=node('div',cls),fighter=cls.includes('tw-fighter'),body=fighter?node('div','tw-pose'):e;
+    if(fighter)e.append(node('span','tw-ground-shadow'),body);
+    if(person.art){
+      const img=node('img');img.alt=person.name;img.src=person.art;body.append(img);
+    }else{
+      const c=node('canvas');c.width=165;c.height=205;body.append(c);
+      root.BoxKuntaAppearance?.draw(c,person.avatar);
+      const weapon=person.loadout?.weapon;
+      if(fighter&&weapon){
+        const item=node('span','tw-held-equipment');item.setAttribute('aria-label',weapon.name);
+        if(weapon.instanceId)item.dataset.instanceId=weapon.instanceId;
+        item.append(icon(weapon));body.append(item);
+      }
+    }
+    if(fighter){
+      const tears=node('img','tw-defeat-tears');tears.alt='';tears.src='assets/episode2/defeat-tears-v1.png';
+      body.append(tears);e.dataset.actorKind=person.kind||'owned';
+    }
+    return e;
+  }
+  function panel(title,cls,parent){
+    const mask=node('div','tw-mask'),p=node('section','tw-panel '+cls);
+    p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label',title);
+    p.append(node('h2','',title));mask.append(p);parent.append(mask);return p;
+  }
+  function create({app,button,render,mutate,blocked}){
+    let slot=null,selectedItem=null,dialog='',state=null;
+    function dismiss(){dialog='';selectedItem=null;slot=null;}
+  function equipped(slot){return typeof slot==='number'?state.loadout.auxiliary[slot]:state.loadout[slot];}
+  let tab='talisman',page=0;
+  function equipmentBar(){
+    const strip=node('section','tw-bag'),tabs=node('nav','tw-inventory-tabs'),grid=node('div','tw-bag-items');
+    strip.setAttribute('aria-label','本人昆塔装备');
+    for(const [id,label] of [['talisman','法宝'],['weapon','武器'],['mask','面具'],['auxiliary','法具'],['material','材料']]){
+      const b=button(label,()=>{tab=id;page=0;render();},'tw-category');
+      b.setAttribute('aria-pressed',String(tab===id));tabs.append(b);
+    }
+    const materials=[['橡皮筋','bands'],['臭臭泥','mud']].filter(([,key])=>state.dojo?.[key]>0)
+      .map(([name,key])=>({name,count:state.dojo[key],art:'assets/dojo-'+key+'.svg'}));
+    const list=tab==='material'?materials:state.bag.filter(item=>item.type===tab);
+    const maxPage=Math.max(0,Math.ceil(list.length/12)-1);page=Math.min(page,maxPage);
+    for(const item of list.slice(page*12,page*12+12)){
+      if(item.art){
+        const cell=node('span','tw-material');cell.append(prizeIcon(item.name,item.art),node('b','',item.count));
+        cell.title=item.name+' × '+item.count;grid.append(cell);continue;
+      }
+      const b=button('',()=>{selectedItem=item.instanceId;slot=null;dialog='bag';render();},'tw-bag-item',state.busy||blocked());
+      const name=item.name+(item.equippedSlot!=null?' · 已装备':'');
+      b.title=name;b.setAttribute('aria-label',name);b.append(icon(item));
+      if(item.equippedSlot!=null)b.append(node('small','','✓'));
+      grid.append(b);
+    }
+    strip.append(tabs,grid);
+    if(maxPage)for(const [step,label] of [[-1,'上一页'],[1,'下一页']])
+      strip.append(button(label,()=>{page+=step;render();},'tw-page '+(step<0?'previous':'next'),page+step<0||page+step>maxPage));
+    app.append(strip);
+  }
+  function card(label,name,level,hp,attribute,stats,own=false){
+    const box=node('div','tw-info '+label);
+    box.append(node('h2','',name));
+    const rows=node('div','tw-details');
+    rows.append(node('span','','等级 Lv'+level),node('span','','体力 '+hp));
+    if(attribute)rows.append(node('span','','属性 '+attribute));
+    if(stats?.strength)rows.append(node('span','','力量 '+stats.strength));
+    if(stats?.agility)rows.append(node('span','tw-agility','敏捷 '+stats.agility));
+    if(!attribute)rows.append(node('span','tw-location','使命之塔一层'));
+    box.append(rows);
+    if(own&&state.dojo){
+      const energy=node('p','tw-counts');
+      for(const [label,value,art] of [['精力',state.dojo.energy,'dojo-energy.svg'],['密令',state.secretOrders,'reward-green-preview-v2.png']]){
+        if(Number.isSafeInteger(value))energy.append(prizeIcon(label,'assets/'+art),node('b','',value));
+      }
+      box.append(energy);
+    }
+    return box;
+  }
+    function prepare({own,rival,onFight,policy,label}){
+      state=own.kunta;
+      const other=rival.kunta;
+      const section=node('section','tw-prepare');section.setAttribute('aria-label',label);
+      section.append(figure('tw-photo me',own),figure('tw-photo enemy',rival),
+        card('me',own.name,state.level,state.stamina,state.attribute||'普通',state,true),
+        card('enemy',rival.name,rival.level,rival.stamina,rival.attribute,rival),
+        button('战斗',onFight,'tw-button primary tw-start',blocked()||state.busy),
+        node('p','tw-policy',policy));
+      const pick=(index)=>{slot=index;selectedItem=null;dialog='bag';render();};
+      for(const main of ['weapon','talisman']){
+        const item=equipped(main),b=button('',()=>pick(main),'tw-main-slot '+main,state.busy||blocked());
+        b.setAttribute('aria-label',(main==='weapon'?'主武器':'主法宝')+'：'+(item?.name||'未装备'));
+        b.append(icon(item));section.append(b);
+        if(other?.loadout[main]){
+          const slot=node('span','tw-main-slot opponent '+main);slot.append(icon(other.loadout[main]));
+          slot.title=other.loadout[main].name;section.append(slot);
+        }
+      }
+      const grid=node('div','tw-slots'),enemy=node('div','tw-slots enemy');
+      for(let i=0;i<12;i++){
+        const entry=state.slots[i],item=equipped(i);
+        const b=button('',()=>pick(i),'tw-slot'+(!entry.unlocked?' locked':''),state.busy||blocked()||!entry.unlocked);
+        b.setAttribute('aria-label','辅助装备 '+(i+1)+'：'+(entry.unlocked?(item?.name||'空'):'昆塔 Lv'+entry.unlockLevel+' 开放'));
+        b.title=b.getAttribute('aria-label');b.append(icon(item));grid.append(b);
+        const peer=other?.slots[i],cell=node('span','tw-slot'+(peer&&!peer.unlocked?' locked':''));
+        if(peer){
+          cell.title=peer.unlocked?(peer.item?.name||'空'):'昆塔 Lv'+peer.unlockLevel+' 开放';
+          cell.append(icon(peer.item));
+        }
+        enemy.append(cell);
+      }
+      section.append(grid,enemy);app.append(section);equipmentBar();
+      if(dialog==='bag')bag();
+    }
+    function bag(){
+      const p=panel('昆塔背包','',app),allowed=state.bag.filter(item=>slot===null||item.type===(typeof slot==='number'?'auxiliary':slot));
+      p.append(button('关闭',()=>{dismiss();render();},'tw-panel-close',blocked()));
+      const grid=node('div','tw-bag-items');
+      if(!selectedItem&&allowed[0])selectedItem=allowed[0].instanceId;
+      for(const item of allowed){
+        const b=button('',()=>{selectedItem=item.instanceId;render();},'tw-bag-item',blocked());
+        b.setAttribute('aria-pressed',String(item.instanceId===selectedItem));
+        b.append(icon(item),node('span','',item.name));grid.append(b);
+      }
+      p.append(grid);
+      const item=allowed.find(x=>x.instanceId===selectedItem),controls=node('div','tw-buttons');
+      if(item){
+        p.append(node('p','',item.name+' · Lv'+item.levelReq));
+        if(item.equippedSlot!=null)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'tw-button',state.busy||blocked()));
+        else{
+          const slots=item.type==='auxiliary'?state.slots.filter(s=>s.unlocked).map(s=>s.index):[item.type];
+          for(const dest of slots){
+            if(slot!==null&&slot!==dest)continue;
+            controls.append(button(dest==='weapon'?'装备主武器':dest==='talisman'?'装备主法宝':'辅助位 '+(dest+1),
+             ()=>mutate('equip',{instanceId:item.instanceId,slot:dest}),'tw-button primary',state.busy||blocked()||state.level<item.levelReq));
+          }
+        }
+      }else p.append(node('p','','背包里暂时没有这一类装备'));
+      p.append(controls);
+    }
+    function prizes(p,r,leave,disabled=false){
+      const sheet=node('div','tw-prize-page'),rewards=node('div','tw-prizes');
+      sheet.append(node('h3','','战斗获得：'),rewards);
+      for(const [key,[label,src]]of Object.entries(drops)){
+        if(!r[key])continue;
+        const cell=node('span','tw-prize');cell.title=label+' +'+r[key];
+        cell.append(prizeIcon(label,src),node('b','','+'+r[key]));rewards.append(cell);
+      }
+      sheet.append(button('知道了',leave,'tw-ok',disabled));p.append(sheet);
+      if(r.promotion){
+        const stats=node('div','tw-prize-page tw-promoted');
+        stats.append(node('h3','','升级了：'));
+        for(const [key,label] of [['level','等级'],['stamina','体力'],['strength','力量'],['agility','敏捷']]){
+          const row=node('p'),prefix=key==='level'?'Lv':'';
+          row.append(node('span','',label+'：'),node('b','',prefix+r.promotion.from[key]),node('i','','➜'),node('b','',prefix+r.promotion.to[key]));stats.append(row);
+        }
+        p.append(stats);
+      }
+      return sheet;
+    }
+    return {prepare,prizes,dismiss,get showingBag(){return !!dialog;}};
+  }
+  function arena({app,key,battleId,label,art,alt,me,enemy}){
+    const stage=node('section','tw-combat-stage'),bg=node('img','tw-arena'),hud=node('div','tw-hud');
+    const strip=node('img','tw-hud-art'),live=node('div','tw-live');
+    stage.setAttribute('aria-label',label);stage.dataset.battleId=battleId;
+    bg.src='assets/episode2/arena-'+art+'-v1.png';bg.alt=alt;strip.src='assets/episode2/battle-hud-v1.png';strip.alt='';
+    const stats={},actors={},people={me,enemy},portrait=figure('tw-portrait me',me);
+    hud.append(portrait,figure('tw-portrait enemy',enemy),strip,node('b','tw-vs','VS'));
+    for(const [side,person] of Object.entries(people)){
+      actors[side]=figure('tw-fighter '+side,person);
+      const row=node('div','tw-stats '+side),hpbar=node('div','tw-hp'),fill=node('i'),label=node('span');
+      hpbar.append(fill,label);row.append(node('div','',person.name+'　Lv'+person.level),hpbar);hud.append(row);
+      stats[side]={fill,label,max:person.stamina};
+      const slots=node('div','tw-hud-slots '+side),gear=person.loadout;
+      for(let i=0;i<6;i++){
+        const cell=node('span');if(gear)cell.append(icon(i===0?gear.weapon:i===1?gear.talisman:gear.auxiliary?.[i-2]));
+        slots.append(cell);
+      }
+      hud.append(slots);
+    }
+    stage.append(bg,hud,actors.me,actors.enemy,live);app.append(stage);
+    const motion=root.BoxTowerMotion?.create({stage,actors,paintDefeat(side,defeated){
+      const person=people[side];
+      if(!person.art)root.BoxKuntaAppearance?.draw(actors[side].querySelector('canvas'),
+       defeated?{...person.avatar,eye:4,mouth:3,brow:2}:person.avatar);
+    }});
+    function update(hp,avatar){
+      for(const side of ['me','enemy']){
+        const row=stats[side];row.fill.style.width=Math.max(0,Math.min(100,hp[side]/row.max*100))+'%';
+        row.label.textContent=hp[side]+' / '+row.max;
+        row.fill.dataset.health=hp[side]*4<=row.max?'low':hp[side]*2<=row.max?'half':'full';
+      }
+      if(avatar&&JSON.stringify(avatar)!==JSON.stringify(me.avatar)){
+        me.avatar=avatar;root.BoxKuntaAppearance?.draw(actors.me.querySelector('canvas'),avatar);
+        root.BoxKuntaAppearance?.draw(portrait.querySelector('canvas'),avatar);
+      }
+    }
+    return {key,stage,live,...actors,stats,portrait,entered:false,motion,update};
+  }
+  root.BoxBattleBoard=Object.freeze({create,arena,panel});
+})(window);

@@ -19,13 +19,13 @@
     function echo(side,dir,offset,y,angle){if(reduced())return;const original=pose(side).querySelector('canvas')||pose(side).querySelector('img');if(!original)return;
       const n=effect('tw-actor-echo',side,360),copy=make(original.tagName==='CANVAS'?'canvas':'img','');if(original.tagName==='CANVAS'){copy.width=original.width;copy.height=original.height;copy.getContext('2d')?.drawImage(original,0,0);}else{copy.src=original.src;copy.alt='';}n.append(copy);n.style.transform='translate('+(offset-dir*45)+'px,'+y+'px) rotate('+angle+'deg)';}
     function distance(side){const width=stage.clientWidth||1024,me=Number.isFinite(actors.me.offsetLeft)?actors.me.offsetLeft:141,en=Number.isFinite(actors.enemy.offsetLeft)?actors.enemy.offsetLeft:width-311;return (side==='me'?en-me:me-en)-(side==='me'?58:-58);}
-    function pop(side,value,positive=false){if(!value)return;const n=effect('tw-damage'+(positive?' tw-heal':''),side,850);n.textContent=(positive?'+':'−')+value;n.setAttribute('aria-label',(positive?'体力增加':'体力减少')+value);}
+    function pop(side,value,positive=false,critical=false){if(!value)return;const n=effect('tw-damage'+(critical?' tw-critical':'')+(positive?' tw-heal':''),side,850);n.textContent=(critical?'暴击 ':'')+(positive?'+':'−')+value;n.setAttribute('aria-label',(positive?'体力增加':'体力减少')+value);}
     function netHp(plan){const delta=plan.playerHeal-plan.playerDamage,n=effect('tw-damage tw-net-hp'+(delta>0?' tw-heal':''),'me',850);n.textContent=delta===0?'本回合体力未变':'本回合体力净变化 '+(delta>0?'+':'−')+Math.abs(delta);n.setAttribute('aria-label',n.textContent);}
-    function hit(side,value,guard){actors[side].classList.add('tw-struck');effect('tw-blue-spark',side,360);effect('tw-impact-ring',side,460);if(guard){const n=effect('tw-guard-word',side,500);n.textContent='挡';}pop(side,value);if(!reduced())transform(side,side==='me'?-20:20,10,side==='me'?-7:7,1.04,.87,70);stage.classList.add('tw-shaking');later(()=>stage.classList.remove('tw-shaking'),170);later(()=>{actors[side].classList.remove('tw-struck');transform(side,0,0,0,1,1,130);},170);}
-    function action(side,kind,delta,onImpact,onEnd,{guard=false}={}){
+    function hit(side,value,guard,critical){actors[side].classList.add('tw-struck');effect('tw-blue-spark',side,360);effect('tw-impact-ring',side,460);if(guard){const n=effect('tw-guard-word',side,500);n.textContent='挡';}pop(side,value,false,critical);if(!reduced())transform(side,side==='me'?-20:20,10,side==='me'?-7:7,1.04,.87,70);stage.classList.add('tw-shaking');later(()=>stage.classList.remove('tw-shaking'),170);later(()=>{actors[side].classList.remove('tw-struck');transform(side,0,0,0,1,1,130);},170);}
+    function action(side,kind,delta,onImpact,onEnd,{guard=false,critical=false}={}){
       const dir=side==='me'?1:-1,target=side==='me'?'enemy':'me',travel=distance(side),short=reduced(),duration=short?260:1160;
       stage.setAttribute('data-motion-phase',side);actors[side].classList.add('tw-acting');actors[side].setAttribute('data-visual-move',kind);caption(side,kind);
-      if(short){later(()=>{hit(target,delta,guard);onImpact?.();},100);later(()=>{actors[side].classList.remove('tw-acting');onEnd();},duration);return;}
+      if(short){later(()=>{hit(target,delta,guard,critical);onImpact?.();},100);later(()=>{actors[side].classList.remove('tw-acting');onEnd();},duration);return;}
       transform(side,-24*dir,6,-7*dir,1.03,.9,220);effect(kind==='spin'?'tw-spin-dust':'tw-step-dust',side,500);
       later(()=>{
         if(kind==='guard'){
@@ -43,7 +43,7 @@
           later(()=>{transform(side,travel,-18,(kind==='wheel'?680:kind==='kick'?22:12)*dir,1.04,.85,190);echo(side,dir,travel*.75,-45,(kind==='wheel'?500:10)*dir);},140);
         }
       },240);
-      later(()=>{hit(target,delta,guard);onImpact?.();if(kind==='spin'||kind==='charge')effect('tw-spin-dust',target,430);},580);
+      later(()=>{hit(target,delta,guard,critical);onImpact?.();if(kind==='spin'||kind==='charge')effect('tw-spin-dust',target,430);},580);
       later(()=>{transform(side,kind==='leaf'?0:kind==='guard'?travel*.1:travel*.68,-48,-9*dir,1,1,160);},760);
       later(()=>{transform(side,0,0,0,1,1,280);effect('tw-step-dust',side,420);},880);
       later(()=>{pose(side).style.transform='';pose(side).style.transition='';actors[side].classList.remove('tw-acting');onEnd();},duration);
@@ -62,11 +62,11 @@
     function playTurn(plan,{onImpact,onDone}={}){
       if(disposed||seen.has(plan.key))return false;seen.add(plan.key);clear();active=true;stage.classList.add('tw-motion-active');
       const done=()=>finish(plan.snapshot,()=>onDone?.());
-      const reply=()=>{if(plan.counter)action('enemy',plan.enemyMove,plan.move==='focus'?0:plan.playerDamage,()=>{if(plan.move==='focus')netHp(plan);onImpact?.('me');},done,{guard:plan.move==='defend'});else{if(plan.move==='focus'){netHp(plan);onImpact?.('me');}done();}};
+      const reply=()=>{if(plan.counter)action('enemy',plan.enemyMove,plan.move==='focus'?0:plan.playerDamage,()=>{if(plan.move==='focus')netHp(plan);onImpact?.('me');},done,{guard:plan.move==='defend'||plan.reply?.blocked,critical:plan.reply?.critical});else{if(plan.move==='focus'){netHp(plan);onImpact?.('me');}done();}};
       if(plan.move==='focus'){
         // The accepted snapshot exposes net HP only; do not invent separate heal and counter-hit amounts.
         stage.setAttribute('data-motion-phase','me');caption('me','凝神');effect('tw-focus-aura','me',reduced()?220:700);later(reply,reduced()?220:760);
-      }else action('me',plan.playerMove,plan.enemyDamage,()=>onImpact?.('enemy'),reply);
+      }else action('me',plan.playerMove,plan.enemyDamage,()=>onImpact?.('enemy'),reply,{guard:plan.attack?.blocked,critical:plan.attack?.critical});
       return true;
     }
     function enter(){if(disposed)return;clear();if(reduced())return;stage.setAttribute('data-motion-phase','entry');for(const side of ['me','enemy']){actors[side].classList.add('tw-entering');pose(side).style.opacity='0';transform(side,side==='me'?-50:50,-75,side==='me'?-12:12,.78,.8);later(()=>{pose(side).style.opacity='1';transform(side,0,12,0,1.06,.85,220);effect('tw-step-dust',side,460);},side==='me'?120:250);later(()=>{transform(side,0,0,0,1,1,170);actors[side].classList.remove('tw-entering');},side==='me'?370:500);}later(()=>stage.removeAttribute('data-motion-phase'),700);}

@@ -108,3 +108,28 @@ test('dojo HTTP clocks and training receipts use only this account, WS sends a p
  await pause(30);
  assert.equal(b.channel.packets.slice(fromB).some(p=>p.type==='kunta-updated'&&p.account===a.account),false);
 });
+
+test('visiting a dojo uses a public snapshot; POST settles for the authenticated visitor only',async t=>{
+ const x=await fixture(t),a=await x.user('海风'),b=await x.user('竹影');
+ await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
+ const path='/api/kunta/sparring',cookie=a.cookie;
+ assert.equal((await x.api(path)).status,401);
+ assert.equal((await x.api(path,{cookie})).status,409);
+ await a.channel.join('meditationRoom');
+ for(const suffix of ['?viewer='+b.account,'?page=0','?target='+b.account+'&target='+a.account,'?tab=friends&tab=recommended'])
+  assert.equal((await x.api(path+suffix,{cookie})).status,400);
+ const read=await x.api(path+'?target='+b.account+'&tab=recommended&page=1',{cookie});
+ assert.equal(read.status,200);const {visit,kunta}=read.data;
+ assert.equal(visit.venue.kunta.account,b.account);assert.doesNotMatch(JSON.stringify(visit),/instanceId|bag|secretOrders|practice|coins|bankCoins/);
+ const body={action:'spar',mode:'challenge',expectedRevision:kunta.revision,requestId:x.id(),server:1,
+  day:visit.day,target:b.account,opponent:b.account,opponentRevision:visit.venue.kunta.revision};
+ const beforeA=a.channel.packets.length,beforeB=b.channel.packets.length;
+ assert.equal((await x.api('/api/kunta/action',{method:'POST',cookie,body,originHeader:null})).status,403);
+ const result=await x.action(a,body);assert.equal(result.status,200);
+ assert.equal(result.data.sparring.enemy.account,b.account);
+ await a.channel.wait('kunta-updated',p=>p.revision===result.data.kunta.revision,beforeA);
+ assert.ok(!(b.channel.packets.slice(beforeB).some(p=>p.type==='kunta-updated')));
+ assert.equal((await x.action(a,body)).data.replayed,true);
+ assert.equal((await x.api(path,{cookie})).data.visit.history.length,1);
+ assert.equal((await x.read(b)).data.kunta.totalXp,0);
+});

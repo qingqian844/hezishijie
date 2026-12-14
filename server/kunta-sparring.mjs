@@ -1,0 +1,159 @@
+import {randomInt} from 'node:crypto';
+import {ApiError} from './auth.mjs';
+import {KUNTA_RULES} from './kunta-catalog.mjs';
+import {awardDojoMaterials,spendEnergy} from './kunta-dojo.mjs';
+
+// Episode 2 02:35–03:33, 05:38–06:28, 07:04–07:15.
+// A solo fight against a public equipment snapshot, NOT a pending/accepted
+// realtime duel. It never writes the other player's profile or mission state.
+const pageSize=6,limit=6;
+const terms={
+ won:{xp:119,coins:56,orders:10},
+ lost:{xp:56,coins:38,orders:3}
+};
+const modes=['challenge','recruit'];
+const invalid=()=>{throw new ApiError(400,'KUNTA_VISIT_FIELDS','道场访问参数无效');};
+const fail=(suffix,message)=>{throw new ApiError(409,'KUNTA_VISIT_'+suffix,message);};
+const changed=()=>fail('CHANGED','道场资料已变化，请重新选择对手。');
+const validId=value=>typeof value==='string'&&/^[1-9]\d{6}$/.test(value);
+const openHere=p=>p.scene==='meditationRoom'&&(!p.visitOwner||p.visitOwner===p.account)&&!p.visitTeamId;
+const requireHere=p=>{if(!openHere(p))fail('SCENE','请回到自己的隐卫道场，再去其它道场。');};
+const startOf=day=>day*86400000-KUNTA_RULES.dayOffsetMinutes*60000;
+const display=(p,k)=>({account:p.account,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},level:k.level});
+const fighter=(p,k)=>({account:p.account,name:p.name,level:k.level,avatar:k.avatar,
+ stamina:k.stamina,strength:k.strength,agility:k.agility,loadout:k.loadout});
+const movePool=['punch','kick','spin','wheel'];
+const movePower={punch:0,kick:1,spin:2,wheel:3};
+
+// Local combat rules. Bound the damage/guard rolls and persist the exact
+// overkill-clipped HP changes so a replay never rolls or settles twice.
+function strike(attacker,defender,hp){
+ const move=movePool[randomInt(movePool.length)];
+ const blocked=randomInt(100)<Math.min(27,defender.agility);
+ const critical=!blocked&&randomInt(100)<Math.min(25,attacker.agility);
+ const force=Math.max(2,attacker.strength-2+movePower[move]+randomInt(3));
+ const raw=blocked?Math.max(2,Math.floor(force/3)):critical?2*force:force;
+ return {move,damage:Math.min(hp,raw),blocked,critical};
+}
+function play(me,rival){
+ let playerHp=me.stamina,enemyHp=rival.stamina;
+ const rounds=[];
+ while(playerHp>0&&enemyHp>0){
+  const attack=strike(me,rival,enemyHp);enemyHp-=attack.damage;
+  const reply=enemyHp?strike(rival,me,playerHp):null;
+  playerHp-=reply?.damage??0;
+  rounds.push({attack,reply,playerHp,enemyHp});
+ }
+ return {rounds,outcome:enemyHp===0?'won':'lost'};
+}
+export const SPARRING_FIELDS=['action','requestId','expectedRevision','server','day','mode','target','opponent','opponentRevision'];
+export function validateSparring(body){
+ if(!validId(body.target)||!validId(body.opponent)||!modes.includes(body.mode)||
+    !Number.isSafeInteger(body.day)||!Number.isSafeInteger(body.server)||
+    !Number.isSafeInteger(body.opponentRevision)||body.opponentRevision<0)invalid();
+}
+
+export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,persist,addXp,event}){
+ // A daily inscription is just a game result, not an accepted friendship,
+ // invitation or permanent master/student relationship. Latest win takes it.
+ db.exec(`CREATE TABLE IF NOT EXISTS kunta_dojo_titles(
+  dojo TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+  champion TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+  earned_day INTEGER NOT NULL, earned_at INTEGER NOT NULL,CHECK(dojo<>champion)
+ ) STRICT;
+ CREATE INDEX IF NOT EXISTS kunta_dojo_supporters ON kunta_dojo_titles(champion,earned_day,earned_at);`);
+ const blocked=(a,b)=>!!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);
+ const played=(account,today)=>{
+  const start=startOf(today);
+  return all(`SELECT json_extract(payload,'$.mode') AS mode,json_extract(payload,'$.target') AS target,json_extract(payload,'$.opponent') AS opponent
+   FROM kunta_events WHERE account=? AND source_kind='sparring' AND created_at>=? AND created_at<?`,account,start,start+86400000);
+ };
+ function master(account,today){
+  const row=one('SELECT champion FROM kunta_dojo_titles WHERE dojo=? AND earned_day=?',account,today);
+  return row&&!blocked(account,row.champion)?row.champion:null;
+ }
+ function card(viewer,id){
+  if(blocked(viewer,id))return null;
+  const k=project(id);if(!k)return null;
+  const p=actor(id);
+  return {...display(p,k),avatar:k.avatar};
+ }
+ function lineage(viewer,id,today){
+  const champion=master(id,today);
+  const holder=champion?card(viewer,champion):null;
+  const students=all('SELECT dojo FROM kunta_dojo_titles WHERE champion=? AND earned_day=? ORDER BY earned_at DESC,dojo LIMIT ?',id,today,limit)
+   .filter(r=>!blocked(id,r.dojo)).map(r=>card(viewer,r.dojo)).filter(Boolean);
+  return {students,holder,canRecruit:viewer!==id&&viewer!==champion&&(!champion||!!holder)};
+ }
+ function ownTitles(account){
+  const today=day(now());
+  const {holder,students}=lineage(account,account,today);
+  return {holder,students,resetAt:startOf(today+1)};
+ }
+ function owner(viewer,id,today){
+  const k=project(id);
+  if(!k||blocked(viewer,id))fail('UNAVAILABLE','这间道场暂时无法访问，请换一家吧。');
+  const p=actor(id),{holder,students,canRecruit}=lineage(viewer,id,today);
+  const popularity=read(id)?.dojo?.popularity;
+  return {...display(p,k),kunta:k,popularity:Number.isSafeInteger(popularity)?popularity:0,students,
+   holder:holder?{...holder,kunta:project(holder.account)}:null,canRecruit};
+ }
+ function list(viewer,tab,page,xp,history){
+  const friends=tab==='friends';
+  // Use scalar XP only for proximity. Read six public profiles, never return
+  // the profiles/gear bags of everyone on the server or accept a SQL sort key.
+  const scope=`FROM kunta_state k WHERE k.account<>?
+   AND NOT EXISTS(SELECT 1 FROM social_blocks WHERE (actor=? AND target=k.account) OR (target=? AND actor=k.account))
+   ${friends?'AND EXISTS(SELECT 1 FROM friendships WHERE account_low=min(k.account,?) AND account_high=max(k.account,?))':''}`;
+  const args=friends?[viewer,viewer,viewer,viewer,viewer]:[viewer,viewer,viewer];
+  const count=one('SELECT COUNT(*) AS n '+scope,...args).n;
+  const pages=Math.max(1,Math.ceil(count/pageSize));
+  page=Math.min(page,pages);
+  const exclude=[...new Set(history.flatMap(r=>[r.target,r.opponent]))];
+  const demote=exclude.length?'k.account IN ('+exclude.map(()=>'?').join(',')+'),':'';
+  const rows=all(`SELECT k.account ${scope} ORDER BY ${demote}abs(json_extract(k.data,'$.totalXp')-?),k.account LIMIT ? OFFSET ?`,
+   ...args,...exclude,xp,pageSize,(page-1)*pageSize);
+  const members=rows.map(r=>card(viewer,r.account)).filter(Boolean);
+  return {tab,page,pages,members};
+ }
+ function get(profile,options={}){
+  if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).some(k=>!['tab','page','target'].includes(k)))invalid();
+  const {tab='recommended',page=1,target=profile.account}=options;
+  if(!['recommended','friends'].includes(tab)||!Number.isSafeInteger(page)||page<1||page>1e6||!validId(target))invalid();
+  requireHere(profile);
+  const viewer=profile.account,self=read(viewer);
+  if(!self)fail('ENROLL','先在密道登记成为隐卫吧！');
+  const time=now(),today=day(time),history=played(viewer,today);
+  return {day:today,resetAt:startOf(today+1),limit,history,cost:KUNTA_RULES.combatEnergy,
+   venue:owner(viewer,target,today),roster:list(viewer,tab,page,self.totalXp,history)};
+ }
+ function settle(profile,state,body){
+  requireHere(profile);
+  const account=profile.account,time=now(),today=day(time),target=body.target;
+  if(body.server!==profile.server||body.day!==today||target===account||body.opponent===account)changed();
+  const history=played(account,today);
+  if(history.length>=limit)fail('LIMIT','今天已经切磋了六次，明天再来吧！');
+  const venue=owner(account,target,today),recruit=body.mode==='recruit';
+  if(recruit&&!venue.canRecruit)changed();
+  const rival=recruit&&venue.holder?venue.holder:venue;
+  if(rival.account!==body.opponent||rival.kunta.revision!==body.opponentRevision)changed();
+  if(history.some(r=>r.mode===body.mode&&(r.target===target||r.opponent===rival.account)))
+   fail('PLAYED',recruit?'你今天已经收过他了，明天再来吧！':'哈哈，今天已经挑战过他啦，去其它道场看看吧！');
+  const me=fighter(profile,project(account)),enemy=fighter(rival,rival.kunta);
+  spendEnergy(state,time,KUNTA_RULES.combatEnergy);
+  const {rounds,outcome}=play(me,enemy);
+  const result=terms[outcome],id=uuid();
+  const xpAdded=addXp(state,result.xp);
+  awardDojoMaterials(state,time,{bands:0,orders:result.orders});
+  profile.coins+=result.coins;persist(profile);
+  const titleWon=recruit&&outcome==='won';
+  if(titleWon)run(`INSERT INTO kunta_dojo_titles VALUES(?,?,?,?) ON CONFLICT(dojo) DO UPDATE SET
+   champion=excluded.champion,earned_day=excluded.earned_day,earned_at=excluded.earned_at`,target,account,today,time);
+  const growth={prize:'awarded',outcome,xpAdded,ordersAdded:result.orders,worldCoins:result.coins,day:today};
+  if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon},time))
+   fail('PLAYED','今天已经来过这家道场了。');
+  return {message:outcome==='won'?'战斗胜利':'战斗失败',growth,
+   sparring:{id,day:today,mode:body.mode,target,titleWon,me,enemy,outcome,rounds,arena:history.length%2?'underwater':'temple'}};
+ }
+ return {get,settle,ownTitles};
+}

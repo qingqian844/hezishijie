@@ -107,7 +107,15 @@
     }
     panel.append(scene);
     const strip=node('section','yd-friend-strip');strip.setAttribute('aria-label','道场好友选择');
-    const tabs=node('div','yd-friend-tabs'),recommend=button('yd-friend-tab','推荐道场暂未开放',()=>{},'推荐'),friends=button('yd-friend-tab','道场好友',()=>{},'好友');recommend.disabled=true;recommend.title='推荐道场暂未开放';friends.setAttribute('aria-pressed','true');tabs.append(recommend,friends);
+    const tabs=node('div','yd-friend-tabs'),friends=button('yd-friend-tab','道场好友',()=>{},'好友');
+    if(config.embedded&&typeof config.eventTarget?.postMessage==='function'){
+      const recommend=button('yd-friend-tab','推荐道场（单人切磋）',()=>{
+        if(!recommend.isConnected||!opened||failed||controlBusy||liveStatuses.has(duel?.status)||!scopeValid())return;
+        config.eventTarget.postMessage({type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:'sparring'},root.location.origin);
+      },'推荐');
+      recommend.disabled=!scopeValid();recommend.title='推荐道场 · 单人切磋，不算联机使命';tabs.append(recommend);
+    }
+    friends.setAttribute('aria-pressed','true');tabs.append(friends);
     strip.append(tabs,button('btn btn-grey yd-refresh','刷新道场好友',refresh,'刷新'));
     const people=state.opponents||[],pages=Math.ceil(people.length/6);friendPage=Math.max(0,Math.min(friendPage,Math.max(0,pages-1)));
     const list=node('div','yd-friends');list.setAttribute('role','list');const page=people.slice(friendPage*6,(friendPage+1)*6);

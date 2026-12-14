@@ -82,11 +82,11 @@
 #dojoScene .dojo-bar{position:relative;display:block;color:#fff;width:82px;height:19px;background:#2e2020;border:2px solid #875d37;border-radius:5px;overflow:hidden}
 #dojoScene .dojo-bar span{position:absolute;inset:0;line-height:15px;text-shadow:1px 1px #101530;font-size:12px}
 #dojoScene .dojo-bar span:first-child{background:linear-gradient(#a5f5fb,#1493eb 53%,#174694)}
-#dojoScene .dojo-supply{display:flex;align-items:center;justify-content:center;gap:42px;z-index:633;left:377px;top:40px;width:263px;height:32px;line-height:26px;color:#432506;text-shadow:0 1px #fcecb7}
+#dojoScene .dojo-supply{display:flex;align-items:center;justify-content:center;gap:30px;z-index:633;left:377px;top:40px;width:263px;height:32px;line-height:26px;color:#432506;text-shadow:0 1px #fcecb7}
 #dojoScene .dojo-supply:hover{color:#9d2309}
-#dojoScene :is(.dojo-fire,.dojo-energy,.dojo-orders){display:block;padding-left:32px;line-height:29px;min-width:58px;text-align:left;background:transparent url(canvas/yinwei/assets/dojo-flame.svg) left center/29px 29px no-repeat}
-#dojoScene .dojo-energy{background-image:none;padding-left:46px;min-width:78px}
-#dojoScene .dojo-orders{background-image:url(canvas/yinwei/assets/reward-green-preview-v2.png)}
+#dojoScene :is(.dojo-fire,.dojo-energy,.dojo-orders){display:block;box-sizing:border-box;padding-left:32px;line-height:29px;min-width:58px;text-align:left;background:transparent url(canvas/yinwei/assets/dojo-flame.svg) left center/29px 29px no-repeat}
+#dojoScene .dojo-energy{background-image:none;padding-left:55px;min-width:90px}
+#dojoScene .dojo-orders{width:79px;background-image:url(canvas/yinwei/assets/reward-green-preview-v2.png)}
 #dojoScene .dojo-mini{position:absolute;z-index:620}
 #dojoScene .dojo-mini[hidden]{display:none}
 #dojoScene .dojo-mini button{width:53px;padding-top:33px;line-height:19px;color:white;text-shadow:-1px -1px #0b2254,1px -1px #0b2254,-1px 1px #0b2254,1px 1px #0b2254;filter:drop-shadow(1px 3px 2px #190e0a77)}
@@ -99,3 +99,27 @@
 #dojoScene .dojo-mini button:hover:before{background-color:#fff2b4;border-color:#ac470f}
 #mapContainer.dojo-active :is(#mapName,#barImg,#meditationRoomData){visibility:hidden!important}
 #mapContainer.dojo-active>.knowledge-entry{left:671px;top:1px}
+
+/* Right-hand buttons of the dojo and its embedded visitor view. */
+.dojo-rail{position:absolute;top:103px;right:9px;width:72px;z-index:630;display:flex;flex-direction:column;gap:3px}
+#dojoScene .dojo-rail button,.dojo-rail button.dojo-nav{position:relative;width:72px;height:65px;border:0;cursor:pointer;padding:0 0 3px;margin:0;display:flex;align-items:flex-end;justify-content:center;background:transparent url('/legacy/canvas/yinwei/assets/dojo-menu.svg') var(--sx,0px) 0px/432px 72px no-repeat;pointer-events:auto;filter:drop-shadow(0 2px 1px #5c2818);color:#ffcf32;letter-spacing:1px;font:900 17px/22px SimHei,'Microsoft YaHei',sans-serif;-webkit-text-stroke:4px #692307;paint-order:stroke fill;text-shadow:0 2px #ad3e08;transition:transform .12s}
+.dojo-nav.n1{--sx:-72px}.dojo-nav.n2{--sx:-144px}.dojo-nav.n3{--sx:-216px}.dojo-nav.n4{--sx:-288px}.dojo-nav.n5{--sx:-360px}
+#dojoScene .dojo-rail button:is(:hover,:focus-visible),.dojo-rail button.dojo-nav:is(:hover,:focus-visible){transform:scale(1.07);filter:brightness(1.35) drop-shadow(0 0 4px white);color:#fff9ce}
+#dojoScene .dojo-rail .dojo-nav:active,.dojo-rail button.dojo-nav:active{transform:scale(.95)}
+#dojoScene .dojo-rail .dojo-nav.n5{--sx:-216px}
+#dojoScene .dojo-rail .dojo-nav.n2{animation:dojo-smile .55s ease-in-out 2 alternate}
+@keyframes dojo-smile{to{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){#dojoScene .dojo-rail .dojo-nav.n2{animation:none}}
+
+/* The inscription is a daily server result, not a social relationship. */
+#dojoScene.dojo-visiting{visibility:hidden}
+#dojoScene button[hidden]{display:none}
+#dojoScene .dojo-master{display:flex;align-items:center;flex-direction:column;left:712px;top:150px;width:81px;height:91px;border-radius:6px;background:#efd7b1;color:#4c2008;font-size:15px}
+#dojoScene .dojo-master:hover{box-shadow:0 0 10px #fff58f}
+#dojoScene .dojo-master canvas{width:61px;height:68px}
+#dojoScene .dojo-master span{width:95px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px #ffeac6}
+#dojoScene .dojo-pupil span{position:absolute;left:50%;top:51px;transform:translateX(-50%);color:#fff4d8;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:7px;background:#713715df;font-size:13px;padding:1px 6px}
+#dojoScene .dojo-pupil canvas{width:55px;height:53px;border-radius:50%;background:#7c3c11ac;border:1px solid #ffbc57}
+#dojoScene .dojo-mini .mini-visit{left:-26px;top:44px}
+#dojoScene .dojo-pupil[aria-expanded=true] span{visibility:hidden}
+#dojoScene .dojo-mini .mini-visit:before{background-image:url(canvas/yinwei/assets/dojo-flame.svg)}

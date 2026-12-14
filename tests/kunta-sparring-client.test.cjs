@@ -1,0 +1,173 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {setup,settle,clone}=require('./helpers/tower-client-fixture.cjs');
+
+async function fixture(t,options={}){
+ const {kuntaFixture}=await import('./helpers/kunta-fixture.mjs');
+ const x=kuntaFixture(t);
+ const register=name=>{const id=x.user(name);x.enroll(id);return id;};
+ const a=register('青松'),b=register('竹影'),c=register('雨点');
+ x.scene(a,'meditationRoom');x.friends(a,b);
+ const e=setup({script:'canvas/yinwei/sparring.js',appId:'sparring',account:a,
+  profilePatch:{name:'青松'},scene:'meditationRoom',search:'',motion:true,...options});
+ e.host.BoxAPI.adopt=p=>e.update(p);
+ const last=()=>e.requests.at(-1),view=()=>e.app.dataset.view;
+ const response=(req=last())=>{
+  assert.equal(req.options.adoptProfile,false);
+  if(req.options.body){
+   assert.equal(req.url,'/api/kunta/action');
+   assert.equal(req.options.method,'POST');
+   return x.act(a,clone(req.options.body));
+  }
+  const url=new URL(req.url,'http://local');
+  assert.equal(url.pathname,'/api/kunta/sparring');
+  const q=Object.fromEntries(url.searchParams);q.page=+q.page;
+  return x.world.getSparring(a,q);
+ };
+ const ack=async(data=response())=>{e.ack(last(),data);await settle();return data;};
+ const reject=async(status,code)=>{last().reject(Object.assign(Error('正在恢复连接'),{status,code}));await settle();};
+ const pick=label=>{const el=e.button(label);assert.ok(el,'missing '+label);el.click();};
+ const visit=async()=>{
+  await ack();pick('拜访 竹影 Lv1 的道场');await ack();assert.equal(view(),'visit');
+ };
+ return {x,a,b,c,e,register,last,view,response,ack,reject,pick,visit};
+}
+test('real recommended roster, paging, accepted friends and separate live-PK entry',async t=>{
+ const {e,register,ack,pick,view,last}=await fixture(t);
+ for(const i of '甲乙丙丁戊')register('邻居'+i);
+ await ack();
+ assert.equal(e.all('.sv-seat').length,6);
+ assert.equal(e.all('.sv-who').length,6);
+ assert.ok(e.button('上一页').disabled);
+ pick('下一页');pick('下一页');assert.equal(e.requests.length,2);
+ assert.match(last().url,/page=2/);await ack();
+ assert.equal(e.all('.sv-who').length,1);
+ assert.ok(e.button('下一页').disabled);
+ pick('刷新');await ack();assert.equal(e.all('.sv-who').length,6);
+ pick('好友');assert.match(last().url,/tab=friends&page=1/);await ack();
+ assert.deepEqual(e.all('.sv-who').map(i=>i.textContent),['竹影']);
+ pick('拜访 竹影 Lv1 的道场');await ack();assert.equal(view(),'visit');
+ assert.match(e.app.textContent,/竹影 的道场/);pick('好友');await ack();
+ assert.equal(view(),'roster');pick('收起道场名单');assert.equal(view(),'visit');
+ pick('好友');await ack();pick('联机 PK');
+ assert.deepEqual(e.messages.at(-1).data,{type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:'duels',combatMode:'kunta'});
+ assert.equal(e.saveAccess,0);assert.equal(e.app.children.length,0);
+});
+test('challenge shows both loadouts; real unequip then one settlement, full movie and another dojo',async t=>{
+ const {x,e,a,b,ack,visit,view,last,pick}=await fixture(t);
+ await visit();pick('挑战');assert.equal(view(),'prepare');
+ assert.equal(e.all('.tw-slot').length,24);
+ assert.match(e.get('.tw-prepare').textContent,/青松.*竹影.*精力 −5/);
+ e.get('.tw-main-slot').click();pick('卸下');
+ assert.equal(last().options.body.action,'unequip');
+ await ack();assert.ok(e.button('装备主武器'));
+ pick('关闭');assert.ok(e.button('主武器：未装备'));
+ const start=e.button('战斗');start.click();start.click();
+ assert.equal(e.requests.length,4);
+ const b1=clone(last().options.body);
+ assert.equal(b1.expectedRevision,x.revision(a));assert.equal(b1.opponent,b);assert.equal(b1.mode,'challenge');
+ e.emit('box:kunta-updated',{account:a,revision:b1.expectedRevision+1});
+ assert.equal(e.requests.length,4);
+ const r=await ack();
+ assert.equal(view(),'movie');assert.equal(e.profile.coins,r.profile.coins);
+ assert.equal(e.get('.tw-countdown').textContent,'3');
+ e.tick(160000);assert.equal(view(),'result');assert.equal(e.timerCount,0);
+ assert.ok(e.get('.tw-result').classList.contains(r.sparring.outcome));
+ assert.equal(e.all('.tw-prize').length,3);
+ assert.match(e.app.textContent,new RegExp('\\+'+r.growth.worldCoins));
+ assert.equal(e.saveAccess,0);pick('知道了');await ack();assert.equal(view(),'visit');
+ pick('挑战');await ack();assert.equal(view(),'alternatives');
+ assert.equal(e.all('.sv-jump').length,1);
+ pick('马上去 雨点 的道场');await ack();
+ assert.match(e.app.textContent,/雨点 的道场/);pick('返回');
+ assert.equal(e.messages.at(-1).data.type,'box-world-close-game');
+ assert.equal(x.world.getSparring(a).visit.history.length,1);
+});
+test('a title sends the challenger to the master, not the pupil; skip playback does not spend currency',async t=>{
+ const {x,e,a,b,c,ack,last,pick,view}=await fixture(t);
+ const {day}=x.world.getSparring(a).visit;
+ x.db.prepare('INSERT INTO kunta_dojo_titles VALUES(?,?,?,?)').run(b,c,day,x.now());
+ await ack();pick('拜访 雨点 Lv1 的道场');await ack();
+ pick('徒弟 竹影');assert.equal(view(),'student');
+ pick('确定');await ack();assert.match(e.get('.sv-holder').textContent,/雨点/);
+ pick('抢徒弟');assert.equal(view(),'ask');
+ e.get('.sv-fight').click();assert.equal(view(),'prepare');assert.match(e.app.textContent,/雨点/);
+ pick('战斗');const req=last();
+ assert.equal(req.options.body.target,b);assert.equal(req.options.body.mode,'recruit');
+ assert.equal(req.options.body.opponent,c);
+ await ack();pick('跳过');e.tick(110000);assert.equal(view(),'result');
+ assert.equal(last(),req);assert.equal(e.timerCount,0);
+ pick('知道了');await ack();assert.equal(view(),'visit');
+ if(e.button('抢徒弟')){pick('抢徒弟');assert.equal(view(),'limit');pick('确定');}
+ else assert.match(e.get('.sv-holder').textContent,/青松/);
+ assert.equal(x.world.getSparring(a).visit.history.length,1);
+});
+test('lost response, invalid turn data and durable retry use the same nonce, never award twice',async t=>{
+ const {x,e,a,ack,last,pick,view,visit,reject,response}=await fixture(t);
+ await visit();pick('收徒弟');assert.equal(view(),'ask');
+ e.get('.sv-fight').click();pick('战斗');
+ const req=last(),r=response();await reject(503,'SERVICE');
+ assert.equal(e.get('.tw-combat-stage'),null);
+ pick('重试原操作');assert.deepEqual(last().options.body,req.options.body);
+ const tamper=response();tamper.sparring.rounds[0].enemyHp++;
+ await ack(tamper);assert.equal(e.get('.tw-combat-stage'),null);
+ pick('重试原操作');assert.deepEqual(last().options.body,req.options.body);
+ const replay=await ack();assert.ok(replay.replayed);assert.equal(view(),'result');
+ assert.match(e.app.textContent,/不重复发奖/);
+ assert.equal(e.profile.coins,r.profile.coins);assert.equal(x.world.getSparring(a).visit.history.length,1);
+});
+test('expired target or challenge cannot silently substitute a new opponent and cannot replay after scene change',async t=>{
+ const {x,e,a,b,c,visit,view,ack,reject,last,pick,response}=await fixture(t);
+ await visit();pick('收徒弟');e.get('.sv-fight').click();
+ const s=x.db.prepare('INSERT INTO kunta_dojo_titles VALUES(?,?,?,?)');
+ s.run(b,c,x.world.getSparring(a).visit.day,x.now());
+ e.document.emit('visibilitychange');await ack();assert.equal(view(),'visit');
+ assert.match(e.app.textContent,/对手已变化/);
+ pick('挑战');pick('战斗');await reject(409,'KUNTA_VISIT_CHANGED');
+ assert.equal(last().options.body,undefined);
+ await ack();assert.equal(view(),'visit');assert.equal(e.get('.tw-prepare'),null);
+ pick('挑战');pick('战斗');
+ const r=response();e.update({scene:'towerHall'});await ack(r);
+ assert.equal(e.app.children.length,0);assert.equal(e.timerCount,0);assert.notEqual(e.profile.coins,r.profile.coins);
+});
+test('blocks, not enrolled, stale reads and low energy show safe recovery paths',async t=>{
+ const {x,e,a,b,view,reject,last,pick,ack,response}=await fixture(t);
+ await reject(503);pick('重新读取');
+ const old=response();
+ const k=x.act(a,{action:'unequip',slot:'talisman',expectedRevision:x.revision(a)}).kunta;
+ e.emit('box:kunta-updated',{account:a,revision:k.revision});
+ await ack(old);assert.equal(e.requests.length,3);
+ await ack();pick('拜访 竹影 Lv1 的道场');
+ const data=response();data.kunta.dojo.energy=1;await ack(data);
+ pick('挑战');assert.ok(e.button('战斗').disabled);assert.ok(e.button('道场行囊'));
+ x.world.blockFriend(b,a);e.emit('box:social',{type:'social-changed'});
+ assert.match(last().url,new RegExp(b));await reject(409,'KUNTA_VISIT_UNAVAILABLE');
+ assert.equal(view(),'error');assert.doesNotMatch(e.app.textContent,/竹影/);pick('重新读取');await ack();
+ assert.doesNotMatch(e.app.textContent,/竹影/);
+ const y=await fixture(t);await y.reject(409,'KUNTA_VISIT_ENROLL');y.pick('前往密道');
+ assert.equal(y.e.messages.at(-1).data.scene,'midao');
+});
+test('visibility, logout and nonce availability stop animation and prevent unconfirmed writes',async t=>{
+ const {e,visit,pick,ack,view}=await fixture(t);
+ await visit();pick('挑战');pick('战斗');await ack();assert.equal(view(),'movie');
+ e.document.hidden=true;e.document.emit('visibilitychange');assert.equal(view(),'result');
+ assert.equal(e.timerCount,0);
+ e.emit('box:logout');e.tick(100000);assert.equal(e.app.children.length,0);
+ const y=await fixture(t,{nonceUnavailable:true});
+ await y.visit();y.pick('挑战');y.pick('战斗');
+ assert.equal(y.e.requests.length,2);assert.match(y.e.app.textContent,/HTTPS/);
+});
+
+test('namesakes carry the correct box number on the roster and visibility changes do not auto-start a fight',async t=>{
+ const {register,e,b,ack,pick,view}=await fixture(t);
+ const other=register('竹影');await ack();
+ assert.ok(e.button('拜访 竹影 · '+other+' Lv1 的道场'));pick('拜访 竹影 · '+b+' Lv1 的道场');
+ await ack();e.document.emit('visibilitychange');await ack();assert.equal(view(),'visit');
+ assert.ok(e.requests.every(req=>!req.options.body));
+});
+test('visitor pages include native idle-frame masks, and a shared board renderer',async()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const html=fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/yinwei/sparring.html'),'utf8');
+ assert.match(html,/href="\/legacy\/local-avatar-geometry\.css"/);
+ assert.match(html,/battle-board\.js[\s\S]+sparring\.js/);
+});

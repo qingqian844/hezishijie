@@ -6,6 +6,7 @@ import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-publi
 import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials} from './kunta-dojo.mjs';
+import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 import {defaultMissionAvatar,YINWEI_MISSIONS,CHAPTER_BONUS} from './yinwei-mission-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -189,13 +190,27 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   return clone(w);
  }
  function view(account,extra={}){const profile=actor(account),wallet=walletProjection(account);return {kunta:projection(account,read(account),{privateFields:true}),enrollment:eligibility(profile),serverTime:now(),...(wallet?{boxCrystals:wallet}:{}),...extra};}
- function getKunta(account){return transaction(()=>{actor(account);const state=read(account);if(state)expireCombat(account,state);return view(account);});}
+ function getKunta(account){
+  return transaction(()=>{
+   const p=actor(account),state=read(account);
+   if(state)expireCombat(account,state);
+   return view(account,state&&p.scene==='meditationRoom'?{dojoVisitors:sparring.ownTitles(account)}:{});
+  });
+ }
+ const sparring=createSparring({db,one,run,all,actor,read,project:getPublicKunta,day,now,uuid,persist,addXp,event});
+ function getSparring(account,options){
+  return transaction(()=>{
+   const visit=sparring.get(actor(account),options);
+   return view(account,{visit});
+  });
+ }
  function idle(account){if(isKuntaBusy(account)||isOtherCombatBusy(account))fail(409,'KUNTA_BUSY','请先结束当前修炼或好友挑战');}
  function kuntaAction(account,body){
-  const allowed={...DOJO_ACTION_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
+  const allowed={...DOJO_ACTION_FIELDS,spar:SPARRING_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(!Object.hasOwn(allowed,body?.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
+  if(body.action==='spar')validateSparring(body);
   if(body.action==='claimTraining')token(body.trainingId);
   if('courseId'in body&&!Number.isSafeInteger(body.courseId)||'itemId'in body&&typeof body.itemId!=='string')fail(400,'KUNTA_FIELDS','训练项目或道具编号无效');
   if(['equip','unequip'].includes(body.action))slotValue(body.slot);
@@ -240,8 +255,12 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     }result.message='隐卫登记已保存';
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');deriveKuntaCombat(state,items(account));
-    if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['equip','unequip','startPractice','startTower'].includes(body.action))idle(account);
-    if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)){
+    if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower'].includes(body.action))idle(account);
+    if(body.action==='spar'){
+     result=sparring.settle(profile,state,body);
+     state.revision++;write(account,state);
+     Object.assign(result.growth,levelNotifications(account,state,result.growth.xpAdded));
+    }else if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)){
      const {message,receipt}=dojoAction(state,profile,body,{now,uuid,persist,addXp});
      if(!event(account,'dojo',body.requestId,receipt))throw new Error('Kunta dojo effect collision');
      state.revision++;write(account,state);
@@ -356,5 +375,5 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   state.chapterCount++;state.revision++;write(account,state);
   return {recorded:true,xpAdded,reward,revision:state.revision,...levelNotifications(account,state,xpAdded)};
  }
- return {creditOathExperience,getKunta,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {creditOathExperience,getKunta,getSparring,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="72" viewBox="0 0 432 72">
+ <defs>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffdbd"/><stop offset=".5" stop-color="#ffc01b"/><stop offset="1" stop-color="#da6113"/></linearGradient>
+  <linearGradient id="red" x2=".3" y2="1"><stop stop-color="#ff8f47"/><stop offset=".36" stop-color="#f53230"/><stop offset="1" stop-color="#9a130c"/></linearGradient>
+  <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#11cdd8"/><stop offset=".5" stop-color="#1264b8"/><stop offset="1" stop-color="#2c2870"/></linearGradient>
+  <g id="glove" fill="url(#red)">
+   <path d="M4 38Q-3 32 1 22L2 10Q4 0 18 1Q29 1 30 12V20Q35 18 35 23Q36 30 28 36V42H6Z"/>
+   <path d="M29 12Q29 19 21 23L20 29M2 23Q4 20 11 20" fill="none"/>
+   <path d="M3 33H30V44H3Z" fill="url(#gold)"/><path d="M7 14Q7 6 17 6" stroke="#fff7de" stroke-width="4"/>
+  </g>
+  <g id="art" stroke="#6d2d12" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+   <path fill="url(#red)" d="M21 50L25 23H19L13 32L7 27L27 9L35 11L45 7L63 25L55 32L49 22L53 50Z"/>
+   <path fill="url(#gold)" d="M19 35L44 7L49 12L26 43Z"/><path fill="url(#blue)" d="M20 34L53 31L55 39L19 43Z"/>
+   <path fill="#f8e3b3" d="M101 42L94 14H126L130 40Z"/><path fill="url(#red)" d="M89 18Q82 14 90 9H128Q136 11 130 18Z M96 48Q89 42 96 39H134Q142 43 136 48Z"/>
+   <path d="M103 25H119M105 31H115"/><path fill="url(#gold)" d="M84 11L106 31L105 38L98 36L78 17L80 9Z"/>
+   <circle cx="180" cy="29" r="23" fill="url(#gold)"/><path fill="#381c13" d="M165 31Q180 37 196 29Q184 57 165 31"/>
+   <path d="M165 24Q169 13 174 24M185 23Q190 14 195 23" fill="none" stroke-width="4"/>
+   <path d="M166 9Q172 6 178 7" stroke="#fff" stroke-width="4"/>
+   <use href="#glove" transform="translate(221 14) rotate(-20 17 17)"/><use href="#glove" transform="translate(250 6) rotate(15 17 17)"/>
+   <path d="M311 17Q305 1 324 9Q345 2 338 17" fill="url(#red)"/>
+   <path fill="url(#gold)" d="M311 19Q277 53 324 53Q369 54 338 19Z"/><circle cx="324" cy="37" r="13" fill="url(#red)"/>
+   <path d="M320 33H328V41H320Z" fill="url(#gold)"/><path d="M310 18L340 17" stroke="#14879f" stroke-width="5"/>
+   <path fill="url(#blue)" d="M374 16L395 7L418 15L424 42L401 53L374 46Z"/>
+   <path d="M375 18L402 28L418 17M402 28V51" fill="none" stroke="#ffca24" stroke-width="5"/>
+   <path fill="url(#red)" d="M385 18L395 10L406 18L397 25Z"/>
+  </g>
+  <filter id="rim" x="-10%" y="-30%" width="120%" height="170%"><feMorphology operator="dilate" radius="2.2" in="SourceAlpha" result="outline"/><feFlood flood-color="#ffeb94"/><feComposite in2="outline" operator="in"/></filter>
+ </defs>
+ <use href="#art" filter="url(#rim)"/><use href="#art"/>
+</svg>
