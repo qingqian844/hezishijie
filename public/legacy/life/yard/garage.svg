@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297" height="126" viewBox="0 0 297 126" stroke-linejoin="round" stroke-linecap="round">
+<title>跑跑车库</title>
+<defs><linearGradient id="wood" x2="0" y2="1"><stop offset="0.000" stop-color="#f2c878"/><stop offset="0.500" stop-color="#d28b41"/><stop offset="1.000" stop-color="#8c4c1d"/></linearGradient><linearGradient id="lane" x2="0" y2="1"><stop offset="0.000" stop-color="#f9cb8f"/><stop offset="0.500" stop-color="#fff2cb"/><stop offset="1.000" stop-color="#bb884a"/></linearGradient><linearGradient id="blue" x2="0" y2="1"><stop offset="0.000" stop-color="#064d88"/><stop offset="0.500" stop-color="#1169a6"/><stop offset="1.000" stop-color="#11618b"/></linearGradient></defs>
+<path d="M40 41L160 13 304 103 211 173 95 125Z" fill="url(#lane)" stroke="#b4814b" stroke-width="2"/>
+<path d="M54 40L103 26 129 41 119 50 130 56 174 44 159 29 170 26 235 74 209 82 174 63 153 68 202 101 131 123Z" fill="#88d27e"/>
+<path d="M73 39L105 31 114 39 98 55ZM122 65L161 53 169 57 149 76ZM172 89L197 74 213 78 193 101Z" fill="#ffe37d" stroke="#e2b947" stroke-width="1.6"/>
+<path d="M79 42L109 33 99 48ZM133 65L166 57 150 72Z" fill="#f17f16" stroke="#d27623" stroke-width="1"/>
+<path d="M133 19L162 12 306 100 274 111Z" fill="#232027" stroke="#632e19" stroke-width="1.8"/>
+<g transform="translate(135 18)"><path d="M0 0L12-3 17 19 6 12Z" fill="#ffde33"/></g><g transform="translate(156 31)"><path d="M0 0L12-3 17 19 6 12Z" fill="#ffde33"/></g><g transform="translate(177 44)"><path d="M0 0L12-3 17 19 6 12Z" fill="#ffde33"/></g><g transform="translate(198 57)"><path d="M0 0L12-3 17 19 6 12Z" fill="#ffde33"/></g><g transform="translate(219 70)"><path d="M0 0L12-3 17 19 6 12Z" fill="#ffde33"/></g><g transform="translate(240 83)"><path d="M0 0L12-3 17 19 6 12Z" fill="#ffde33"/></g><g transform="translate(261 96)"><path d="M0 0L12-3 17 19 6 12Z" fill="#ffde33"/></g>
+<rect x="37" y="48" width="9" height="50" rx="3" fill="url(#wood)" stroke="#59321d" stroke-width="2"/>
+<rect x="77" y="61" width="11" height="61" rx="4" fill="url(#wood)" stroke="#59321d" stroke-width="2"/>
+<g transform="matrix(1 .365 0 1 6 2)"><rect x="2" y="0" width="91" height="46" rx="5" fill="#183257" stroke="#59321d" stroke-width="3"/><rect x="0" y="1" width="88" height="43" rx="5" fill="url(#blue)" stroke="#44def7" stroke-width="3"/><path d="M6 6H82" fill="none" stroke="#8de8ff" stroke-width="1.4"/><text x="44" y="30" fill="#f8fb97" stroke="#153f59" stroke-width="3" paint-order="stroke" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="19" font-weight="900">跑跑车库</text></g>
+</svg>

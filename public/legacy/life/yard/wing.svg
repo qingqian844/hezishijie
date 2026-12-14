@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="72" viewBox="0 0 112 72" stroke-linejoin="round" stroke-linecap="round">
+<title>梦想之翼</title>
+<defs><linearGradient id="wing" x2="0" y2="1"><stop offset="0.000" stop-color="#fff"/><stop offset="0.500" stop-color="#ebf6ff"/><stop offset="1.000" stop-color="#b6c7db"/></linearGradient></defs>
+<g transform="translate(54 44)"><ellipse cx="0" cy="0" rx="17" ry="16" fill="#d6fffd50" stroke="#e4ffed" stroke-width="2"/><ellipse cx="-6" cy="-6" rx="5" ry="3" fill="#fffdf2"/><path d="M-9 9Q4 16 12 4" fill="none" stroke="#fffdf2" stroke-width="2"/></g>
+<g transform="translate(55 43) scale(1 1)"><path d="M4 0Q12-28 50-34Q49-22 41-20L51-19Q49-12 36-9L44-7Q38-3 29-3Q28 2 19 0Q14 6 4 0" fill="url(#wing)" stroke="#99b5ca" stroke-width="1.2"/><path d="M18-12Q31-23 44-27M21-7L40-15M12-2Q12-10 20-13" fill="none" stroke="#bccfe0" stroke-width="1.5"/><path d="M7 0Q35-31 46-30Q18-22 7-2" fill="#fffdf2"/></g><g transform="translate(55 43) scale(-1 1)"><path d="M4 0Q12-28 50-34Q49-22 41-20L51-19Q49-12 36-9L44-7Q38-3 29-3Q28 2 19 0Q14 6 4 0" fill="url(#wing)" stroke="#99b5ca" stroke-width="1.2"/><path d="M18-12Q31-23 44-27M21-7L40-15M12-2Q12-10 20-13" fill="none" stroke="#bccfe0" stroke-width="1.5"/><path d="M7 0Q35-31 46-30Q18-22 7-2" fill="#fffdf2"/></g>
+<g transform="translate(45 48) scale(0.6)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+<g transform="translate(82 15) scale(0.5)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+<g transform="translate(17 16) scale(0.5)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+</svg>

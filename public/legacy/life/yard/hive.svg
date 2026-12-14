@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="134" viewBox="0 0 84 134" stroke-linejoin="round" stroke-linecap="round">
+<title>蜂巢储物柜</title>
+<defs><linearGradient id="honey" x2=".4" y2="1"><stop offset="0.000" stop-color="#ffd935"/><stop offset="0.500" stop-color="#ff9f00"/><stop offset="1.000" stop-color="#bc590d"/></linearGradient><linearGradient id="hole" x2="0" y2="1"><stop offset="0.000" stop-color="#46200b"/><stop offset="1.000" stop-color="#823b0c"/></linearGradient></defs>
+<path d="M38-2V45" fill="none" stroke="#59321d" stroke-width="3"/>
+<path d="M39 4V44" fill="none" stroke="#db9745" stroke-width="1"/>
+<ellipse cx="41" cy="121" rx="29" ry="5" fill="#23371661"/>
+<path d="M23 63Q23 49 35 48Q36 43 30 40Q31 36 37 39L43 34Q49 37 42 46Q57 45 61 55Q71 57 73 74Q79 79 71 93Q70 107 58 112Q54 120 38 120Q14 117 11 101Q2 94 8 82Q5 64 23 59Z" fill="url(#honey)" stroke="#773711" stroke-width="2.4"/>
+<path d="M16 62Q32 68 61 55M10 79Q44 84 71 74M11 98Q40 103 72 91M23 112Q45 113 61 108" fill="none" stroke="#c16d16" stroke-width="2"/>
+<path d="M16 67Q32 69 41 64M14 82Q25 85 39 82M15 101Q29 105 39 103" fill="none" stroke="#ffdf65" stroke-width="2.7"/>
+<ellipse cx="47" cy="83" rx="17" ry="19" fill="#864204" stroke="#f59a22" stroke-width="2"/>
+<ellipse cx="50" cy="84" rx="14" ry="16" fill="url(#hole)"/>
+<g transform="translate(22 71) rotate(-6)"><text x="0" y="3" fill="#88441e" stroke="#f8aa25" stroke-width="1.7" paint-order="stroke" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" font-weight="900">储</text></g><g transform="translate(22 85) rotate(-6)"><text x="0" y="3" fill="#88441e" stroke="#f8aa25" stroke-width="1.7" paint-order="stroke" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" font-weight="900">物</text></g><g transform="translate(22 99) rotate(-6)"><text x="0" y="3" fill="#88441e" stroke="#f8aa25" stroke-width="1.7" paint-order="stroke" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" font-weight="900">柜</text></g>
+<ellipse cx="32" cy="57" rx="6" ry="2.3" fill="#ffeca0"/>
+</svg>

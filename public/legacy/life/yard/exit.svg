@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="54" height="51" viewBox="0 0 54 51" stroke-linejoin="round" stroke-linecap="round">
+<title>离开小家</title>
+<defs><linearGradient id="wood" x2="0" y2="1"><stop offset="0.000" stop-color="#f2c878"/><stop offset="0.500" stop-color="#d28b41"/><stop offset="1.000" stop-color="#8c4c1d"/></linearGradient><linearGradient id="exit" x2="0" y2="1"><stop offset="0.000" stop-color="#fff5c3"/><stop offset="0.500" stop-color="#ffda65"/><stop offset="1.000" stop-color="#dc8122"/></linearGradient></defs>
+<ellipse cx="26" cy="43" rx="21" ry="6" fill="#23371661"/>
+<path d="M6 22H47L45 37Q29 51 8 38Z" fill="url(#wood)" stroke="#71371b" stroke-width="2"/>
+<path d="M8 30l-1 8" fill="none" stroke="#784321" stroke-width="1.4"/><path d="M14 30l-1 8" fill="none" stroke="#784321" stroke-width="1.4"/><path d="M20 30l-1 8" fill="none" stroke="#784321" stroke-width="1.4"/><path d="M26 30l-1 8" fill="none" stroke="#784321" stroke-width="1.4"/><path d="M32 30l-1 8" fill="none" stroke="#784321" stroke-width="1.4"/><path d="M38 30l-1 8" fill="none" stroke="#784321" stroke-width="1.4"/><path d="M44 30l-1 8" fill="none" stroke="#784321" stroke-width="1.4"/>
+<ellipse cx="26" cy="25" rx="22" ry="18" fill="#eda854" stroke="#59321d" stroke-width="2"/>
+<ellipse cx="26" cy="22" rx="20" ry="17" fill="url(#exit)" stroke="#fff6b8" stroke-width="2.5"/>
+<ellipse cx="26" cy="21" rx="14" ry="11" fill="#fff8cd" stroke="#ffc544" stroke-width="1.5"/>
+<path d="M16 15L20 18 33 10 39 15 26 24 30 27 14 28Z" fill="#e7401c" stroke="#a73212" stroke-width="1.4"/>
+<path d="M22 20L32 13" fill="none" stroke="#fc9d42" stroke-width="2"/>
+</svg>

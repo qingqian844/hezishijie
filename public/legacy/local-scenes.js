@@ -214,6 +214,42 @@
     if(pic.getAttribute('src')!==prepared)pic.src=prepared;
   }
   window.addEventListener('box:hometheme',refreshHomeTheme);
+  // Scene 1001. Art rectangles follow the preserved 1024 x 630 yard;
+  // arrival points are separate from clickable roofs/signs. The theatre
+  // keeps its original arrival (its XML item has no walk target).
+  const yardDoors={
+    farm:       {rect:[0,329,160,150],foot:[148,475],art:'farm'},
+    theatre:    {rect:[327,289,110,113],foot:[382,343],art:'theatre'},
+    cellRoom:   {rect:[558,243,80,109],foot:[586,367]},
+    // Only the exposed part of the road and the brass arrow accept clicks:
+    // the bottoms of the illustrations extend under the inventory toolbar.
+    garage:     {rect:[576,516,297,126],hit:[576,516,176,54],foot:[620,504],art:'garage'},
+    lastScene:  {rect:[359,513,54,51],foot:[323,540],art:'exit'},
+    spiritRoom: {rect:[840,372,212,176],foot:[785,515],art:'spirit'}
+  };
+  function placeYardDoor(container,el,{rect,hit=rect,art}){
+    const bounds=([x,y,w,h])=>({position:'absolute',left:x+'px',top:y+'px',
+      width:w+'px',height:h+'px',margin:'0'});
+    Object.assign(el.style,bounds(hit));el.tabIndex=0;el.setAttribute('role','button');
+    el.classList.add('yard-door');
+    let picture;
+    if(art){
+      // The player walks in FRONT of every prop, even if standing in its
+      // doorway. Only the invisible interaction target sits above an avatar.
+      picture=document.createElement('span');
+      picture.className='scene-decoration yard-building yard-'+art;
+      picture.setAttribute('aria-hidden','true');
+      Object.assign(picture.style,bounds(rect),{backgroundImage:'url("/legacy/life/yard/'+art+'.svg")'});
+      container.appendChild(picture);
+      for(const key of ['pointerenter','focus'])el.addEventListener(key,()=>picture.classList.add('lit'));
+      for(const key of ['pointerleave','blur'])el.addEventListener(key,()=>picture.classList.remove('lit'));
+    }
+    el.addEventListener('keydown',event=>{
+      if(event.key!=='Enter'&&event.key!==' ')return;
+      event.preventDefault();event.stopPropagation();
+      if(!event.isComposing&&!event.repeat&&el.isConnected)el.click();
+    });
+  }
   function applyScene(id) {
     const scene=SCENES[id]; const container=get('mapContainer'), pic=get('mapPic');
     if (!scene || !container || !pic) return false;
@@ -261,6 +297,8 @@
           Object.assign(n.style,{position:'absolute',top:'calc(100% + 12px)',left:'50%',width:'max-content',transform:'translateX(-50%)',color:'#f2a0ee',fontWeight:'bold',whiteSpace:'nowrap',pointerEvents:'none',zIndex:'3',textShadow:'0 0 2px #fff,1px 1px 0 #fff'});
           el.appendChild(n);
         }
+        const yard=id==='home'?yardDoors[op.id]:null;
+        if(yard)placeYardDoor(container,el,yard);
         const portal=scene.mirrorPortal?.id===op.id?scene.mirrorPortal:null;
         if(portal){
           el.classList.add('mirror-portal');el.setAttribute('role','button');el.tabIndex=0;
@@ -283,7 +321,9 @@
           const target=destination || (op.id==='lastScene'||op.id==='lastSceneE' ? previousPublic : null);
           if(target){
             // A scene door is reached on foot; world-map/menu travel still loads directly.
-            if(typeof window.onSceneExit==='function')window.onSceneExit(target,portal?{clientX:portal.foot[0],pageY:portal.foot[1]}:event,el);
+            if(yard&&(!el.isConnected||current!==id))return;
+            const foot=yard?.foot||portal?.foot;
+            if(typeof window.onSceneExit==='function')window.onSceneExit(target,foot?{clientX:foot[0],pageY:foot[1]}:event,el);
             return;
           }
           if(op.id==='cafe2-handrail'){window.BoxGame?.moveTo(event.clientX-25,event.pageY-65);return;}

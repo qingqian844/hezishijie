@@ -218,3 +218,63 @@ test('a changed warehouse refuses the old confirmation and recalculates the numb
   assert.ok(button(e,'摆放已有的 1 件'));assert.equal(button(e,'确认摆放 2 件'),undefined);
   assert.equal(e.get('#homeFurniture').children.length,0);
 });
+
+test('yard blackboard and music sign respect home ownership and disappear on exit',async()=>{
+  const e=await open(),acts=[];
+  e.context.BoxHomeVisitors={open:()=>acts.push('visitors')};
+  e.context.BoxDream={open:()=>acts.push('vine')};
+  e.context.BoxSocial={openCard:owner=>acts.push(owner),goHome:()=>acts.push('home')};
+  e.api.sceneChanged('home');
+  const bell=e.get('#yardBulletin'),music=e.get('#yardMusic');
+  bell.click();e.get('#yardWings').click();
+  assert.deepEqual(acts,['visitors','vine']);
+  e.api.setOwner('7777777');
+  assert.ok(music.disabled);
+  assert.match(bell.getAttribute('aria-label'),/房主名片/);
+  music.click();bell.click();
+  assert.deepEqual(acts,['visitors','vine','7777777']);
+  e.api.setOwner('');e.api.sceneChanged('home');
+  assert.equal(e.get('#mapContainer').querySelectorAll('.yard-details').length,1);
+  assert.equal(music.disabled,false);
+  e.api.sceneChanged('farm');bell.click();music.click();
+  assert.equal(e.get('#homeYardDetails'),null);
+  assert.equal(acts.length,3);
+});
+
+test('music sign waits for room readiness, shares the arrival read and shows the real four-piece model',async()=>{
+  const e=await open();
+  e.api.sceneChanged('home');
+  let trip;
+  e.context.BoxSocial={goHome:options=>{trip=options;}};
+  const before=e.requests.length;
+  e.get('#yardMusic').click();
+  assert.equal(trip.scene,'mushroom1');assert.equal(e.get('#homeLayer'),null);
+  e.api.sceneChanged(trip.scene);
+  const ready=trip.onReady();
+  assert.equal(e.requests.length,before+1);
+  assert.equal(e.requests.at(-1).url,'/api/home');
+  e.ack(e.requests.at(-1),{home:e.state});await ready;
+  const tour=e.get('#homeTour');
+  assert.match(tour.getAttribute('aria-label'),/音乐客厅/);
+  assert.match(tour.textContent,/音响双人沙发/);
+  assert.match(tour.textContent,/0\/4/);
+  assert.equal(e.requests.length,before+1);
+});
+
+test('a delayed music room response cannot re-open a closed preview or leak it to a different host',async()=>{
+  for(const action of ['close','visit','leave']){
+    const e=await open('warehouse');
+    let trip;e.context.BoxSocial={goHome:options=>{trip=options;}};
+    e.api.sceneChanged('home');e.get('#yardMusic').click();
+    await e.enter(trip.scene);
+    const ready=trip.onReady();await settle();
+    const catalog=e.requests.at(-1);
+    assert.equal(catalog.url,'/api/home/models');
+    if(action==='close')e.api.close();
+    if(action==='visit')e.api.setOwner('7777777');
+    if(action==='leave')e.api.sceneChanged('home');
+    e.ack(catalog,e.catalog);await ready;await settle();
+    assert.equal(e.get('#homeTour'),null);
+    assert.equal(e.get('#homeLayer'),null);
+  }
+});

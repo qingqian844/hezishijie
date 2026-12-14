@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="176" viewBox="0 0 212 176" stroke-linejoin="round" stroke-linecap="round">
+<title>精灵小屋</title>
+<defs><linearGradient id="gold" x2="0" y2="1"><stop offset="0.000" stop-color="#fff6a0"/><stop offset="0.500" stop-color="#ffd338"/><stop offset="1.000" stop-color="#dc7620"/></linearGradient><linearGradient id="wood" x2="0" y2="1"><stop offset="0.000" stop-color="#f2c878"/><stop offset="0.500" stop-color="#d28b41"/><stop offset="1.000" stop-color="#8c4c1d"/></linearGradient><linearGradient id="wall" x2="0" y2="1"><stop offset="0.000" stop-color="#fff9ce"/><stop offset="0.500" stop-color="#ffe2a5"/><stop offset="1.000" stop-color="#be8540"/></linearGradient><linearGradient id="amethyst" x2="0" y2="1"><stop offset="0.000" stop-color="#d8d9fd"/><stop offset="0.500" stop-color="#aa95db"/><stop offset="1.000" stop-color="#7063ac"/></linearGradient><linearGradient id="door" x2="0" y2="1"><stop offset="0.000" stop-color="#956acb"/><stop offset="1.000" stop-color="#dca3e9"/></linearGradient><linearGradient id="cap" x2=".43" y2="1"><stop offset="0.000" stop-color="#3a3475"/><stop offset="0.333" stop-color="#6350a2"/><stop offset="0.667" stop-color="#9678c4"/><stop offset="1.000" stop-color="#484095"/></linearGradient><linearGradient id="ice" x2="0" y2="1"><stop offset="0.000" stop-color="#cbffff"/><stop offset="0.500" stop-color="#7ce7ff"/><stop offset="1.000" stop-color="#49bcee"/></linearGradient></defs>
+<ellipse cx="151" cy="156" rx="64" ry="14" fill="#23371661"/>
+<g transform="translate(39 88) rotate(8)"><text x="0" y="5" fill="#fcf0fd" stroke="#76546c" stroke-width="3.1" paint-order="stroke" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" font-weight="900">精灵小屋</text></g>
+<path d="M80 124L43 92" fill="none" stroke="#71371b" stroke-width="3"/>
+<ellipse cx="82" cy="138" rx="23" ry="16" fill="url(#amethyst)" stroke="#4e4281" stroke-width="2"/><ellipse cx="107" cy="146" rx="23" ry="16" fill="url(#amethyst)" stroke="#4e4281" stroke-width="2"/><ellipse cx="132" cy="152" rx="23" ry="16" fill="url(#amethyst)" stroke="#4e4281" stroke-width="2"/><ellipse cx="157" cy="154" rx="23" ry="16" fill="url(#amethyst)" stroke="#4e4281" stroke-width="2"/><ellipse cx="182" cy="152" rx="23" ry="16" fill="url(#amethyst)" stroke="#4e4281" stroke-width="2"/><ellipse cx="207" cy="147" rx="23" ry="16" fill="url(#amethyst)" stroke="#4e4281" stroke-width="2"/>
+<path d="M76 127Q81 85 87 77L196 72 211 97V144C189 159 97 159 78 139Z" fill="url(#wall)" stroke="#67391d" stroke-width="3.4"/>
+<path d="M79 108Q113 69 160 100L184 111 209 105V136L190 141 192 127 176 127 166 116 134 115 128 128 110 111Z" fill="#b0774e"/>
+<path d="M86 144V125C87 101 120 98 123 125L124 149Z" fill="url(#wood)" stroke="#632719" stroke-width="3"/>
+<path d="M90 143L91 123Q96 99 113 118L119 128V146Z" fill="url(#door)" stroke="#3f2852" stroke-width="2"/>
+<ellipse cx="111" cy="134" rx="2.5" ry="3" fill="url(#gold)" stroke="#71371b" stroke-width="1.5"/>
+<ellipse cx="108" cy="109" rx="5" ry="6" fill="url(#gold)" stroke="#59321d" stroke-width="1.5"/>
+<path d="M131 119Q132 114 143 120L141 131 132 131ZM177 126L194 123 195 135 177 139Z" fill="url(#gold)" stroke="#6d381a" stroke-width="2.3"/>
+<path d="M73 86Q57 109 68 114Q94 103 100 82Z" fill="#1572bb" stroke="#26315c" stroke-width="2"/>
+<path d="M69 109L73 88 85 69 87 79Z" fill="#5ff6ff"/>
+<path d="M76 67Q84 35 116 19C159-1 216 14 234 57L228 101Q211 119 178 125L143 124 126 115 103 110 87 95 99 98 78 85 84 69 70 75Z" fill="url(#cap)" stroke="#26315c" stroke-width="3.4"/>
+<path d="M89 63Q90 49 103 48L111 48 122 36Q149 28 156 45Q180 42 183 63L187 90 160 67 136 64Q111 82 112 64L102 74Z" fill="#493880"/>
+<path d="M104 98Q98 72 122 61Q132 59 139 51Q149 41 155 55Q171 46 174 69L158 90 131 86 122 99Z" fill="#9278be"/>
+<path d="M74 74Q79 52 98 43L88 55 112 53 140 39Q111 63 108 68L94 92Q89 84 92 67ZM117 85Q122 66 139 59L133 75Q144 87 163 84Q190 78 211 61L193 87 210 82Q205 95 188 108L205 106Q179 129 143 121L155 104Q139 104 130 89Z" fill="url(#ice)" stroke="#4261ae" stroke-width="1.6"/>
+<path d="M82 68L89 58 105 55 93 62ZM148 94L175 88 198 75 174 97Z" fill="#f0fffa"/>
+<ellipse cx="187" cy="39" rx="6" ry="12" fill="#efeafa61"/>
+<ellipse cx="128" cy="30" rx="9" ry="4" fill="#c8b7f9aa"/>
+<ellipse cx="150" cy="25" rx="3" ry="2" fill="#e9e5f9"/>
+<g transform="translate(112 35) scale(0.6)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+<g transform="translate(181 27) scale(1)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fffdf2"/></g>
+<g transform="translate(195 63) scale(0.6)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fffdf2"/></g>
+<g transform="translate(142 111) scale(0.8)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+<g transform="translate(103 108) scale(0.4)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+<g transform="translate(158 29) scale(0.4)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+</svg>

@@ -82,13 +82,16 @@ body{position:relative}
 #mySpirit[hidden],.remote-spirit[hidden]{display:none!important}
 #garageTransport{position:absolute;left:236px;top:454px;width:111px;height:92px;z-index:310;cursor:pointer}
 #garageTransport:focus-visible{outline:2px solid #fff18b;border-radius:12px}
-/* Keep flow heights intact while placing home entrances on the visible art.
-   The original garage and exit centers fell below the opaque bottom toolbar. */
-/* Cover the garage sign through its lower plinth. Compensate the extra height
-   so the following home entrances retain their legacy flow positions. */
-#garage{top:-844px;left:690px;width:155px;height:138px;margin-bottom:-28px;border-radius:10px}
-#lastScene{top:-513px}
-#cellRoom{top:-810px}
+/* Each home door has its own stage rectangle. Do not put these drawings
+   on the high-z door: a player should never disappear behind the sign. */
+#mapContainer>.yard-building{z-index:3;background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none;user-select:none}
+#mapContainer>.yard-building.lit{filter:brightness(1.13) drop-shadow(0 0 4px #fff094)}
+#mapContainer>.yard-door{border-radius:15px;box-sizing:border-box;touch-action:manipulation}
+#mapContainer>.yard-door:focus-visible{outline:3px solid #fff7a3;outline-offset:-4px}
+#mapContainer>#cellRoom.yard-door:hover{background:#ffef9a27;box-shadow:0 0 12px #ffe56f}
+#mapContainer>#spiritRoom.yard-door{clip-path:polygon(29% 0,100% 0,100% 93%,20% 99%,13% 75%,0 74%,0 39%,16% 39%)}
+#mapContainer>#garage.yard-door{clip-path:polygon(0 0,54% 32%,100% 16%,100% 100%,0 100%)}
+#mapContainer>#lastScene.yard-door{border-radius:50%}
 
 /* The legacy hover crop contains opaque wall pixels from a different scene.
    Keep the 85px flow height and animate only the leaf from the current map;

@@ -32,6 +32,8 @@ function setup({rules={},showroomPreviews=[],inventory=[],placements=[],themeInv
     }
     get textContent(){return this._text+this.children.map(child=>child.textContent).join('');}
     set textContent(value){this._text=String(value);this.replaceChildren();}
+    set isConnected(value){this._connected=value;for(const child of this.children)child.isConnected=value;}
+    get isConnected(){return !!this._connected;}
     append(...nodes){for(const node of nodes){node.parentNode=this;node.isConnected=this.isConnected;this.children.push(node);}}
     replaceChildren(...nodes){for(const child of this.children){child.parentNode=null;child.isConnected=false;}this.children=[];this.append(...nodes);}
     remove(){if(this.parentNode){this.parentNode.children=this.parentNode.children.filter(child=>child!==this);this.parentNode=null;}this.isConnected=false;}

@@ -39,3 +39,25 @@
 @keyframes dream-plant-ring{0%{transform:scale(.45) rotate(-25deg);opacity:0}15%{opacity:1}75%{opacity:1}100%{transform:scale(1.2) rotate(50deg);opacity:0}}
 @keyframes dream-plant-glint{0%,100%{opacity:0;transform:scale(.4)}20%,65%{opacity:1;transform:scale(1)}40%{transform:scale(.65)}}
 @media(prefers-reduced-motion:reduce){.dream-plant-burst{animation:none}.dream-plant-particle{animation:none}}
+
+/* 1001: keep the old treehouse untouched. The sign and tin do not
+   overlap each other or block either of the outdoor performance venues. */
+#mapContainer[data-scene-id="home"] .dream-garden{left:151px;top:238px;width:177px;height:177px;z-index:4}
+#mapContainer[data-scene-id="home"] .dream-garden-sign{left:19px;top:91px;width:93px;height:33px;transform:none;background:#fffbdb;border:3px solid #9d5421;box-shadow:inset 0 0 0 1px #e4ca8c,0 2px #753919;line-height:24px;font-size:15px;padding:0;color:#64462c}
+#mapContainer[data-scene-id="home"] .dream-garden-sign::before{content:"?";position:absolute;left:-15px;top:1px;box-sizing:border-box;width:22px;height:25px;line-height:21px;background:linear-gradient(#da4615,#ad2407);color:#fee552;border:2px solid #723012;border-radius:46% 15% 15% 53%;font-size:19px}
+#mapContainer[data-scene-id="home"] .dream-garden-sign::after{left:41px;top:28px;height:36px;width:7px;background:linear-gradient(to right,#db9d56,#fff5bb);border-width:1px}
+#mapContainer[data-scene-id="home"] .dream-watering-can{left:16px;top:122px;width:74px;height:55px;transform:none;background:url(life/yard/can.svg) center/contain no-repeat}
+#mapContainer[data-scene-id="home"] .dream-watering-can i{display:none}
+#mapContainer[data-scene-id="home"] .dream-vine{left:96px;bottom:3px}
+#mapContainer[data-scene-id="home"] .dream-pot{width:43px;height:43px;left:10px;background:linear-gradient(96deg,#946d2e,#ddc97b,#c89951,#79672a);border-radius:6px 6px 19px 16px}
+#mapContainer[data-scene-id="home"] .dream-pot::before{left:-6px;top:-7px;background:#422211;width:51px;border:2px solid #836532;height:14px}
+#mapContainer[data-scene-id="home"] .dream-garden[data-stage]:not([data-stage=empty]) .dream-vine:before{content:"";position:absolute;left:-9px;bottom:45px;width:85px;height:79px;background:url(life/yard/vine.svg) center bottom/contain no-repeat;z-index:1}
+#mapContainer[data-scene-id="home"] .dream-garden[data-stage=seed] .dream-vine:before{height:31px}
+#mapContainer[data-scene-id="home"] .dream-garden[data-stage=vine] .dream-vine:before{height:123px}
+#mapContainer[data-scene-id="home"] .dream-garden:is([data-stage=leafy],[data-stage=bloom]) .dream-vine:before{height:150px;left:-27px;width:113px}
+#mapContainer[data-scene-id="home"] .dream-garden[data-stage=bloom] .dream-vine:after{bottom:163px;left:43px}
+#mapContainer[data-scene-id="home"] .dream-garden :is(.dream-leaf,.dream-stem){display:none}
+#mapContainer[data-scene-id="home"] .dream-bubble{left:100px;top:7px;width:55px;height:55px;z-index:2}
+#mapContainer[data-scene-id="home"] .dream-bubble::after{content:"";position:absolute;inset:14px 5px 15px;background:radial-gradient(ellipse at 27% 61%,#eefaff 0 20%,transparent 23%),radial-gradient(ellipse at 52% 46%,#b0eefe 0 42%,transparent 45%),radial-gradient(ellipse at 78% 75%,#fff 0 21%,transparent 25%);filter:drop-shadow(1px 2px 1px #8097f2)}
+#mapContainer[data-scene-id="home"] .dream-garden button:hover{filter:brightness(1.1)}
+#mapContainer[data-scene-id="home"] .dream-garden .dream-watering-can:hover{transform:rotate(-8deg)}

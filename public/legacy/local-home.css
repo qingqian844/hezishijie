@@ -1,6 +1,6 @@
 /* Static original hua_1 yard decoration; six supplied stages are preserved as
  * assets, but no client-side growing state or ownership is invented. */
-#mapContainer #homeYardFlower{position:absolute;left:883px;top:128px;width:145px;height:175px;background:url('life/yard-flower/hua_1.png') center/contain no-repeat;pointer-events:none;user-select:none;z-index:124;}
+#mapContainer #homeYardFlower{position:absolute;left:883px;top:128px;width:145px;height:175px;background:url('life/yard-flower/hua_1.png') center/contain no-repeat;pointer-events:none;user-select:none;z-index:4;}
 /* The recording's wooden warehouse drawer and flowered gift frame. Raster
    frames and furniture are reconstructed assets; live labels remain editable. */
 #homeLayer,#homeGiftLayer,#homePurchaseLayer,#homeFurniture{font-family:"Microsoft YaHei",Arial,sans-serif;color:#754820}
@@ -418,4 +418,34 @@ body.home-arranging .remote-avatar,body.home-arranging .remote-avatar *{visibili
 @media(prefers-reduced-motion:no-preference){
   @keyframes home-find{from{transform:translateY(-14px) scale(.8)}to{transform:none}}
   #homeTour .home-model-object[aria-pressed=true] .home-model-stamp{animation:home-find .24s ease-out}
+}
+
+/* Scene 1001. Independent drawing and hit layers; never trap the whole lawn. */
+#homeYardDetails{position:absolute;inset:0;width:1024px;height:630px;pointer-events:none}
+#mapContainer #homeYardFlower{z-index:4}
+.yard-detail,.yard-link{position:absolute;padding:0;margin:0;border:0;border-radius:16px;box-sizing:border-box;background:transparent center/contain no-repeat}
+.yard-detail{z-index:4;pointer-events:none}
+.yard-link{z-index:189;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.yard-link:disabled{cursor:default;pointer-events:none}
+.yard-link:focus-visible{outline:3px solid #fff495;outline-offset:-3px}
+.yard-detail.lit{filter:brightness(1.12) drop-shadow(0 0 4px #fff497)}
+.yard-music{left:0;top:172px;width:178px;height:160px;border-radius:50% 50% 30% 30%}
+.yard-music.yard-detail{background-image:url(life/yard/music.svg)}
+.yard-bulletin{left:691px;top:302px;width:151px;height:145px;border-radius:34px}
+.yard-bulletin.yard-detail{background:url(life/yard/paper.svg) 13px 51px/116px 65px no-repeat;transform:rotate(3deg)}
+.yard-parrot{position:absolute;left:4px;top:-41px;width:175px;height:133px;background:url(UI/home/welcome-v1.png) top left/contain no-repeat;clip-path:polygon(0 0,32% 0,32% 29%,28% 29%,30% 38%,22% 33%,20% 38%,16% 42%,13% 42%,13% 65%,0 65%);transform-origin:12% 59%}
+.yard-wing{left:411px;top:130px;width:112px;height:72px;border-radius:50%}
+.yard-wing.yard-detail{background-image:url(life/yard/wing.svg)}
+.yard-hive{left:738px;top:22px;width:84px;height:134px}
+.yard-hive.yard-detail{background-image:url(life/yard/hive.svg)}
+.yard-bee{position:absolute;width:29px;height:28px;top:48px;left:68px;background:url(life/yard/bee.svg) center/contain no-repeat}
+.yard-bee:nth-child(2){top:69px;left:98px;width:27px;animation-delay:-1.7s}
+.yard-bee:nth-child(3){top:85px;left:63px;animation-delay:-2.4s}
+@media(prefers-reduced-motion:no-preference){
+  .yard-hive .yard-bee{animation-name:yard-buzz;animation-iteration-count:infinite;animation-duration:3.3s;animation-timing-function:ease-in-out}
+  .yard-parrot{animation:yard-chirp 4.7s ease-in-out infinite}
+  .yard-detail.yard-wing{animation:yard-flight 2.7s ease-in-out alternate infinite}
+  @keyframes yard-buzz{0%,100%{transform:translate(0,0)}23%{transform:translate(6px,-7px) rotate(11deg)}54%{transform:translate(13px,2px)}77%{transform:translate(1px,5px) rotate(-7deg)}}
+  @keyframes yard-chirp{0%,61%,76%,100%{transform:rotate(-5deg)}65%,71%{transform:rotate(4deg)}69%{transform:rotate(-7deg)}}
+  @keyframes yard-flight{from{transform:translateY(3px) rotate(3deg)}to{transform:translateY(-4px) rotate(-3deg)}}
 }

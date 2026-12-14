@@ -1134,7 +1134,8 @@
     if(busy)for(const button of panel.querySelectorAll('button'))button.disabled=true;
     updateEditor();
   }
-  async function showWarehouse(tab){
+  let arrivalRead=null;
+  async function showWarehouse(tab,fromArrival=false){
     if(!canOpenWarehouse()){close();announce('请回到我的家打开家具系统。');return false;}
     if(busy)return false;removePreview();resetTour();folded=false;dismissNotice();
     root.BoxCompanions?.close();root.BoxAppearance?.close();
@@ -1143,8 +1144,14 @@
     panel.append(make('div','home-loading','正在打开家具仓库……'));
     const openingScene=sceneVersion,openingOwner=ownerAccount;
     try{
-      await refresh();
+      // The music sign opens immediately after sceneChanged. Join the
+      // very same room read, unless an edit/owner change superseded it.
+      const read=fromArrival&&arrivalRead?.version===refreshVersion?arrivalRead:null;
+      if(read)await read.pending;
+      else await refresh();
       if(openingScene!==sceneVersion||openingOwner!==ownerAccount||!canOpenWarehouse()||!panel)return false;
+      if(read&&read.version!==refreshVersion)return false;
+      if(read&&panel.querySelector('.home-loading'))renderWarehouse();
       if(warehouseTab==='inbox')loadInbox();
       if(warehouseTab==='shop'){
         if(checkoutEnabled&&shopFilter!=='wallpaper'){shopFilter='wallpaper';renderWarehouse();}
@@ -1495,7 +1502,40 @@
       }
     },120);
   }
+  // E3 02:50: the music stage in the grass leads into the owner's
+  // interior. Wait for a committed scene and its catalogue before opening
+  // the preview; a later excursion / close / account change wins.
+  function visitMusicRoom(){
+    if(scene!=='home'||busy||!canOpenWarehouse())return;
+    const account=root.BoxAPI?.getProfile?.()?.account;
+    const onReady=async()=>{
+      if(!account||account!==root.BoxAPI?.getProfile?.()?.account||scene!=='mushroom1'||!canOpenWarehouse())return;
+      const generation=sceneVersion,opened=showWarehouse('model',true),drawer=panel;
+      if(!await opened||generation!==sceneVersion||!hasModels)return;
+      if(loadingModels)await loadingModels;
+      if(!drawer||drawer!==panel||generation!==sceneVersion||warehouseTab!=='models'||roomPreview||
+          warehouseFilter!=='all'||warehousePage!==0||!ownedByMe()||root.BoxAPI.getProfile()?.account!==account)return;
+      const music=modelCatalog?.rooms.find(r=>r.id==='32000027');
+      if(music)openRoomPreview(music,0);
+    };
+    const options={scene:'mushroom1',onReady};
+    if(root.BoxSocial?.goHome)root.BoxSocial.goHome(options);
+    else root.BoxScenes?.load?.('mushroom1',options);
+  }
+  function syncYardControls(){
+    const own=canOpenWarehouse();
+    const poster=$('#yardBulletin'),music=$('#yardMusic');
+    if(poster){
+      const label=own?'小家黑板报 · 查看访客':'小家黑板报 · 查看房主名片';
+      poster.title=label;poster.setAttribute('aria-label',label);
+    }
+    if(music){
+      music.disabled=busy||!own;
+      music.title=own?'打造音乐样板房':'回自己小家后可参观音乐样板房';
+    }
+  }
   function showRoomMenu(){
+    if(scene==='home')syncYardControls();
     const nav=$('#homeRoomTools'),yard=scene==='home'||scene==='homeEarly';
     if((!isInside()&&!yard)||!canOpenWarehouse()){
       nav?.remove();return;
@@ -1543,18 +1583,54 @@
     scene=String(id);sceneVersion++;refreshVersion++;close();clearRoom();emitTheme();$('#homeNotice')?.remove();renderYardFlower();
     document.body.classList.toggle('home-room',isInside());
     showRoomMenu();
+    arrivalRead=null;
     if(!isInside())return;
-    const version=sceneVersion;
-    refresh().catch(error=>{if(version===sceneVersion&&isInside())announce(error.message,true);});
+    const version=sceneVersion,pending=refresh();
+    arrivalRead={version:refreshVersion,pending};
+    pending.catch(error=>{
+      if(arrivalRead?.pending===pending)arrivalRead=null;
+      if(version===sceneVersion&&isInside()&&!panel)announce(error.message,true);
+    });
   }
   function renderYardFlower(){
     const old=$('#homeYardFlower');
-    if(scene!=='home'){old?.remove();return;}
+    if(scene!=='home'){old?.remove();$('#homeYardDetails')?.remove();return;}
     if(old)return;
     /* Static native counterpart of the same baked background flower. This is
      * scene decoration, not a claimed player-owned/growing plant. */
     const flower=make('span','home-yard-flower');flower.id='homeYardFlower';flower.setAttribute('aria-hidden','true');
-    flower.dataset.source='hua_1';$('#mapContainer')?.append(flower);
+    const details=make('div','yard-details');details.id='homeYardDetails';
+    const draw=cls=>{
+      const el=make('span','yard-detail yard-'+cls);el.setAttribute('aria-hidden','true');details.append(el);return el;
+    };
+    function entry(id,cls,label,handler){
+      // The painted copy is behind players. Independent clear controls keep
+      // the artwork clickable without eclipsing someone standing in front.
+      const art=draw(cls);
+      const button=control('yard-link yard-'+cls,'',event=>{
+        event.stopPropagation();
+        if(!button.isConnected||scene!=='home'||button.disabled||busy)return;
+        root.BoxGame?.stop?.();root.BoxGame?.closePanels?.();handler();
+      });
+      button.id=id;button.title=label;button.setAttribute('aria-label',label);
+      button.addEventListener('pointerdown',stopEvent);
+      for(const name of ['pointerenter','focus'])button.addEventListener(name,()=>art.classList.add('lit'));
+      for(const name of ['pointerleave','blur'])button.addEventListener(name,()=>art.classList.remove('lit'));
+      details.append(button);return art;
+    }
+    entry('yardMusic','music','打造音乐样板房',visitMusicRoom);
+    const board=entry('yardBulletin','bulletin','小家黑板报',()=>{
+      if(canOpenWarehouse())root.BoxHomeVisitors?.open?.();
+      else {
+        const owner=ownerAccount||root.BoxAPI?.getProfile?.()?.visitOwner;
+        if(owner)root.BoxSocial?.openCard?.(String(owner));
+      }
+    });
+    board.append(make('i','yard-parrot'));
+    entry('yardWings','wing','梦想之翼',()=>root.BoxDream?.open?.());
+    const hive=draw('hive');
+    for(let i=0;i<3;i++)hive.append(make('i','yard-bee'));
+    flower.dataset.source='hua_1';$('#mapContainer')?.append(flower,details);
   }
   function handleHotspot(id){if(id!=='homeDecoration')return false;showWarehouse();return true;}
   function queueInventoryRefresh(){
@@ -1592,9 +1668,9 @@
   });
   function endSession(){
     refreshVersion++;sceneVersion++;clearTimeout(themeTimer);themeTimer=0;
-    home=null;scene='';ownerAccount='';inbox=[];inboxLoaded=false;
+    home=null;scene='';ownerAccount='';arrivalRead=null;inbox=[];inboxLoaded=false;
     themeBuyTickets.clear();orderTickets.clear();furnitureSignature=null;
-    close();clearRoom();dismissNotice();$('#homeYardFlower')?.remove();
+    close();clearRoom();dismissNotice();renderYardFlower();
   }
   root.addEventListener('box:logout',endSession);
   root.addEventListener('pagehide',endSession);

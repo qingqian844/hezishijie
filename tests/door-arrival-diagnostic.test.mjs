@@ -239,3 +239,37 @@ test('a new walk cancels the dragon mouth return instead of jumping to the islan
   assert.equal(e.ctx.BoxGame.currentScene,'mouth');
 });
 
+test('six yard landmarks use walk targets rather than roof clicks; all hit centres clear the bottom toolbar',()=>{
+  const e=environment(),map=e.node('#mapContainer'),trips=[];
+  e.ctx.onSceneExit=(target,pos,door)=>trips.push([door.id,pos.clientX,pos.pageY,target]);
+  const places=[
+    ['farm',148,475,'farm'],['theatre',382,343,'story1act1'],['cellRoom',586,367,'mushroom1'],
+    ['garage',620,504,'garage'],['lastScene',323,540],['spiritRoom',785,515,'spiritRoom']
+  ];
+  const drawings=map.querySelectorAll('.yard-building');
+  assert.equal(drawings.length,5); // The milk carton is part of the original background.
+  for(const el of drawings)assert.match(el.style.backgroundImage,/^url\("\/legacy\/life\/yard\/[a-z]+\.svg"\)$/);
+  for(const place of places){
+    const el=e.get(place[0]);
+    assert.equal(el.tabIndex,0);assert.equal(el.style.zIndex,'190');
+    assert.ok(parseInt(el.style.height)/2+parseInt(el.style.top)<560);
+    el.click({clientX:30,pageY:125});
+    assert.deepEqual(trips.at(-1).slice(0,place.length),place);
+    for(const key of el.events.get('keydown')){
+      const ev={key:'Enter',preventDefault(){},stopPropagation(){}};
+      key({...ev,repeat:true});key({...ev,isComposing:true});key({...ev,key:'Escape'});key(ev);
+    }
+    assert.deepEqual(trips.at(-1).slice(0,place.length),place);
+  }
+  assert.equal(trips.length,12);
+  const stale=e.get('garage');
+  assert.equal(stale.style.height,'54px');
+  e.ctx.BoxScenes.load('coffee2');
+  assert.equal(map.querySelectorAll('.yard-building').length,0);
+  stale.click();
+  assert.equal(trips.length,12);
+  e.ctx.BoxScenes.load('home');
+  assert.equal(map.querySelectorAll('.yard-building').length,5);
+  e.get('lastScene').click();
+  assert.equal(trips.at(-1)[3],'coffee2');
+});

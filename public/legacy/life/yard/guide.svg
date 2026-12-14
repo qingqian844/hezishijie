@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="43" height="45" viewBox="0 0 43 45" stroke-linejoin="round" stroke-linecap="round">
+<title>小花攻略</title>
+<defs><linearGradient id="rose" x2="0" y2="1"><stop offset="0.000" stop-color="#ffdfac"/><stop offset="0.500" stop-color="#ff7eae"/><stop offset="1.000" stop-color="#d51f5d"/></linearGradient></defs>
+<g transform="rotate(0 21 22)"><ellipse cx="21" cy="13" rx="10" ry="11" fill="url(#rose)" stroke="#a73535" stroke-width="1.4"/></g><g transform="rotate(72 21 22)"><ellipse cx="21" cy="13" rx="10" ry="11" fill="url(#rose)" stroke="#a73535" stroke-width="1.4"/></g><g transform="rotate(144 21 22)"><ellipse cx="21" cy="13" rx="10" ry="11" fill="url(#rose)" stroke="#a73535" stroke-width="1.4"/></g><g transform="rotate(216 21 22)"><ellipse cx="21" cy="13" rx="10" ry="11" fill="url(#rose)" stroke="#a73535" stroke-width="1.4"/></g><g transform="rotate(288 21 22)"><ellipse cx="21" cy="13" rx="10" ry="11" fill="url(#rose)" stroke="#a73535" stroke-width="1.4"/></g>
+<ellipse cx="21" cy="22" rx="13" ry="12" fill="#ec0060"/>
+<text x="21" y="33" fill="#fffe29" stroke="#b01b07" stroke-width="3.5" paint-order="stroke" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="30" font-weight="900">?</text>
+<g transform="translate(11 13) scale(0.4)"><path d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" fill="#fff8b5"/></g>
+</svg>
