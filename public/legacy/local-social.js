@@ -261,7 +261,7 @@
     if(options.beforeCommit?.()===false)return false;
     const entered=scenes.load(scene)!==false;if(entered)options.onReady?.();return entered;
   }
-  async function visit(target,scene='home',{isCurrent}={}){
+  async function visit(target,scene='home',{isCurrent,station:fixedServer}={}){
     // A cancelled dream/visitor picker must not move the player on late
     // friendship or station replies. Scene loading owns later cancellation.
     const cancelled=()=>typeof isCurrent==='function'&&!isCurrent();
@@ -271,7 +271,7 @@
       const data=await request('/api/friends/visit?owner='+encodeURIComponent(target)+'&scene='+scene);
       if(token!==version||who!==account()||cancelled())return false;
       const owner=data.owner;if(!owner||owner.account!==target)throw Error('房主资料无效');
-      const presence=data.presence,server=presence?.online?Number(presence.server):Number(root.BoxAPI.getProfile()?.server||profile?.server)||1;
+      const presence=data.presence,server=Number.isSafeInteger(fixedServer)&&fixedServer>0&&fixedServer<=120?fixedServer:presence?.online?Number(presence.server):Number(root.BoxAPI.getProfile()?.server||profile?.server)||1;
       if(Number.isInteger(server)&&server!==Number(root.BoxAPI.getProfile()?.server||profile?.server)){
         const result=await root.BoxAPI.request('/api/station',{method:'POST',body:{server},adoptProfile:false});
         if(who!==account())return false;

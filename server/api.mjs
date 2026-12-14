@@ -135,6 +135,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/home/models':['GET'],'/api/home/visitors':['GET'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
       Object.assign(routes,{'/api/private-chats':['GET'],'/api/private-chats/thread':['GET'],'/api/private-chats/send':['POST'],'/api/private-chats/read':['POST']});
       Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/action':['POST']});
+      Object.assign(routes,{'/api/parties':['GET'],'/api/parties/action':['POST']});
       Object.assign(routes,{'/api/galaxy':['GET'],'/api/galaxy/pick':['POST'],'/api/galaxy/catalog':['GET']});
       Object.assign(routes,{'/api/yinwei/missions':['GET'],'/api/yinwei/missions/action':['POST'],'/api/spirits/learning':['GET'],'/api/spirits/learning/action':['POST'],'/api/farm/flip':['GET'],'/api/farm/flip/reveal':['POST'],'/api/farm/deliveries':['GET','POST'],'/api/oaths':['GET'],'/api/oaths/action':['POST']});
       Object.assign(routes,{'/api/online-gifts':['GET'],'/api/online-gifts/claim':['POST'],'/api/timed-events':['GET'],'/api/timed-events/claim':['POST']});
@@ -268,6 +269,17 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         throttle(`kunta:${account}`,{limit:180,windowMs:60000});
         if(path==='/api/kunta/catalog'){json(res,200,store.kuntaCatalog());return true;}
         if(path==='/api/kunta'){json(res,200,store.getKunta(account));return true;}
+      }
+      if(path==='/api/parties'||path==='/api/parties/action'){
+        const query=new URL(req.url,'http://local').searchParams,options=Object.create(null);
+        for(const [key,value] of query){
+          if(path!=='/api/parties'||!['kind','page','id'].includes(key)||Object.hasOwn(options,key)||
+            (key==='page'&&!/^[1-9][0-9]{0,6}$/.test(value)))throw new ApiError(400,'PARTY_FIELDS','派对查询参数无效');
+          options[key]=key==='page'?Number(value):value;
+        }
+        if(path==='/api/parties'){
+          throttle(`party-read:${account}`,{limit:90,windowMs:60000});json(res,200,store.getParties(account,options));return true;
+        }
       }
       if(path==='/api/mood-bread'){
         const query=new URL(req.url,'http://local').searchParams;
@@ -428,7 +440,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -496,6 +508,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(sceneGiftPath){only(body,['requestId','day']);throttle(`scene-gift-claim:${account}`,{limit:60,windowMs:60000});result=store.claimSceneGift(account,sceneGiftPath[1],body);}
       else if(path==='/api/timed-events/claim'){only(body,['eventId','requestId']);throttle(`timed-event-claim:${account}`,{limit:60,windowMs:60000});result=store.claimTimedEvent(account,body);}
       else if(path==='/api/oaths/action'){throttle(`oath-action:${account}`,{limit:90,windowMs:60000});result=store.oathAction(account,body);}
+      else if(path==='/api/parties/action'){
+        store.assertIpAllowed?.(ip);
+        throttle(`party-action:${account}`,{limit:36,windowMs:60000});
+        result=store.partyAction(account,body,{sessionId:session.sessionId});
+      }
       else if(path==='/api/teams/growth/action'){throttle(`team-growth:${account}`,{limit:90,windowMs:60000});result=store.teamGrowthAction(account,body);}
       else if(path==='/api/teams/combat/action'){throttle(`team-combat:${account}`,{limit:180,windowMs:60000});result=store.teamCombatAction(account,body,{sessionId:session.sessionId,draining:isDeploymentDraining()});}
       else if(path==='/api/teams/chat/send'){throttle(`team-chat-send:${account}`,{limit:60,windowMs:60000});result=store.sendTeamChat(account,body);}

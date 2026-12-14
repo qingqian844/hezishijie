@@ -47,6 +47,7 @@
 | 1 · 16:04–16:13 | 继续翻页参观 27 间主题样板房，点家具找材料，回「材料」页看累计数量。室内点地面或家具走动；改布局用「仓库 → 调整本屋」或「已摆放 → 调整位置」，同款可点「下一件」轮选。 |
 | 2 · 28:39–30:40、30:45–31:05、34:06、37:18 | 戴银河七号进花生星球矿场，点棕色矿区。绿圈标示去向，移动到达后自动开采，点矿车「继续工作」。在银行点宝石收购机，悬停或聚焦看矿石，选择数量，点上排可移回，点「出售」后看粉色回执。 |
 | 3 · 07:42–14:20 | 码头租救生圈或鲨鱼帽（每天 50 盒币），戴救生圈登哒哒号。同一站台一起等开船，白天遇袭后不断点击汽笛，一起抵御海怪。船沉返回码头，不会再直接跳过航程。 |
+| 3 · 09:36–09:42 | 顶栏点「派对」查看公共/私人便签和个人历程。点「我要举办」选主题、地点和开始时间。好友可报名或取消报名；确认站台后点前往，抵达会场再签到。船上只看板和报名，靠岸再前往。 |
 | 3 · 15:59–16:13 | 中央车站有音乐周舞台、八键琴、乐器和气球公告。公告可去歌舞城、查看音符种子或重播开场等。歌舞城点鼓、音响、话筒演奏，鼓和音响会掉落自己的可拾取奖励。其他玩家在相同场景能听到演奏。 |
 
 ## 参考画面和补完规则的区别
@@ -87,6 +88,8 @@
 - 职业课使用第 1 集中裁出的 9 个无声教学片段，保留可操作的按钮、字幕、动态进度条和学完提示。无视频解码能力或系统开启减少动态效果时仍可学习。小厨师每段 15 荣誉；颠球前五段依次 7、9、9、5、6，未完整拍到的最后一段按 7 计。每段 8 秒、荣誉同时计入成长、部分材料安排、第二轮沿用同一组短片为本地规则。未拍到的进阶足球课沿用原项目的毕业结算，不增设收费或解锁未还原的职业。
 - 旧版职业学习表会在事务内升级：保留进行中的课、结算凭据和历史时间。已学完的颠球/为何要吃饭直接记为满进度，不补发、不重扣；升级前请备份数据库。
 
+- 派对板的蓝/粉分栏、三项累计、剩余申请次数、主题、地点、主办人和时间状态取自第 3 集。顶栏三态图来自项目资料中 party_btn 对应的按钮 2097，板面用 CSS 重建，不预填视频里的玩家和数字。录像只拍到浏览，以下为本版规则：北京时间每日可提交公共 1 场、私人 3 场，免费，每场 30 分钟；可立即开始或预约未来 24 小时的整点/半点，同一主办人时段不重叠。开场前可取消，不退当天次数，也不计入累计。公共场地选自开放地图；私人场地是主办人的院子，限好友可见，黑名单双向隐藏。现场签到兼报名（主办人不计报名数），校验当前会话、站台和实际房间，不额外发奖。题目只是聚会主题，不强制开启战斗或转赠物品。
+
 ## 针对性检查
 
 在 Node.js 24 下，先按[项目说明](../README.md)安装依赖。下面各组使用本地测试夹具，不连接游戏生产环境。
@@ -115,6 +118,7 @@ node scripts/draw-theater-tree.mjs --check
 node scripts/draw-video-furniture.mjs --check
 node scripts/draw-room-collection.mjs --check
 node --test tests/farm-supplies.test.mjs tests/farm-supplies-client.test.mjs tests/episode2-market-wallet.test.mjs
+node --test tests/parties.test.mjs tests/parties-client.test.cjs tests/social-api.test.mjs tests/social-client.test.mjs
 node scripts/draw-video-wear.mjs --check
 node --test tests/video-wardrobe.test.mjs tests/episode2-transport-mall-client.test.mjs tests/episode2-community-mall-client.test.mjs
 node --test tests/episode2-airballoon.test.mjs tests/episode2-teacup-client.test.cjs tests/inventory-fidelity.test.cjs tests/online-client.test.mjs
