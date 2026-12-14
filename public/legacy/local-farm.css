@@ -494,3 +494,16 @@ body.box-farm-active #mapContainer>.knowledge-entry{top:50px;left:116px}
 .farm-drawer .farm-bin-market{right:223px;width:62px;top:20px;border:1px solid #844915;border-radius:14px;background:linear-gradient(#fff6a9,#ecb84b)}
 .farm-drawer .farm-bulk-sell{border-radius:14px}
 .farm-drawer .farm-open-market:focus-visible{outline:3px solid #fff2b8;outline-offset:1px}
+
+/* The ordinary shelves have 58 occupied tiles. Other seeds keep their own
+   shelf, preserving the two empty spaces on the last recorded page. */
+:is(#farmModal,#farmMarketBackdrop) .farm-market-more{position:absolute;left:121px;top:584px;width:151px;height:34px;line-height:28px;border:2px solid #914910;border-radius:18px;background:linear-gradient(#fffcd1,#ffd053 52%,#ff9f26);font:900 16px "Microsoft YaHei",sans-serif;color:#85370a!important;text-shadow:0 1px #fff7b2;box-shadow:inset 0 0 0 2px #fff2be,0 2px #70370d;cursor:pointer}
+:is(#farmModal,#farmMarketBackdrop) .farm-market-more:hover{filter:brightness(1.08)}
+:is(#farmModal,#farmMarketBackdrop) .farm-market-extra-title{position:absolute;top:589px;left:287px;font:700 17px/30px "Microsoft YaHei",sans-serif;color:#ffefc2;text-shadow:0 1px 2px #5d2a15}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-pages>span{background:#663913;color:#ffedb1;text-shadow:1px 1px #4b240d}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-item-empty:after{display:none}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-item-name{font-size:13px;color:#fffce2;text-shadow:0 1px #35520e,1px 0 #35520e,-1px 0 #35520e,0 -1px #35520e}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-item .farm-illustrated-jar{top:14px;left:23px;width:89px;height:93px;pointer-events:none;background-repeat:no-repeat}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-item[aria-disabled=true] .farm-illustrated-jar{top:14px;left:22px;width:87px;height:90px}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-lock{background:linear-gradient(130deg,#fff3,transparent 44%);border-width:7px;border-color:#fff #d1d3d9 #adb9c1 #f5f7f8}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-lock:before{border-color:#dce7e8;right:-6px;bottom:-6px;border-radius:23px 0 23px 0}

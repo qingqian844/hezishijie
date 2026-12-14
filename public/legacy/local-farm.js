@@ -6,7 +6,7 @@
   const ART='/legacy/life/';
   const CROP_COLUMNS=Object.freeze({strawberry:0,cotton:1,rice:2,apple:3});
   const SOURCE_CROPS=new Set(['22000034','22000030','22000031']);
-  const PRODUCE_ART=Object.freeze({'22000001':'episode2/produce-cotton-v1.png','22000002':'episode2/produce-strawberry-v1.png','22000016':'episode2/produce-dotgrass-v1.png'});
+  const PRODUCE_ART=Object.freeze({'22000026':'market/produce-stars.svg','22000001':'episode2/produce-cotton-v1.png','22000002':'episode2/produce-strawberry-v1.png','22000016':'episode2/produce-dotgrass-v1.png'});
   // Seven readable ordinary seeds now have individual reconstructed jars.
   // Other missing seed artwork retains the atlas; none is a recovered SWF.
   const SEED_ART=Object.freeze({"22000001":"/legacy/life/episode2/seed-ordinary-cotton-v1.png","22000003":"/legacy/life/episode2/seed-potato-v1.png","22000004":"/legacy/life/episode2/seed-ordinary-rice-v1.png","22000012":"/legacy/life/episode2/seed-ordinary-bamboo-v1.png","22000018":"/legacy/life/episode2/seed-ordinary-umbrella-v1.png","22000020":"/legacy/life/episode2/seed-ordinary-colorflower-v1.png","22000023":"/legacy/life/episode2/seed-ordinary-pumpkin-v1.png","22000024":"/legacy/life/episode2/seed-ordinary-balloongrass-v1.png","22000050":"/legacy/life/episode2/seed-ordinary-musicflower-v1.png","22000002":"/legacy/life/episode2/seed-ordinary-strawberry-v1.png","22000022":"/legacy/life/episode2/seed-ordinary-heartbubble-v1.png","22000016":"/legacy/life/episode2/seed-ordinary-dotgrass-v1.png"});
@@ -22,6 +22,7 @@
   let layer=null,modal=null,tip=null,header=null,drawer=null,field=null;
   let farm=null,crops=[],seeds=[],recipes=[],rules={},waterRules={},sunRules={},taskCatalog=[],profile={},viewerResources={},catalogTask=null,active=false,busy=false,farmReadOnly=false;
   let drawerTab='seeds',selectedCrop='',selectedPlot=null,quantity=1,ownerAccount='';
+  let shelves=[],moreSeeds=[],otherShelves=false;
   let marketTab='seeds',marketPage=0,marketPlot=null,marketBackdrop=null,purchaseContext=null,purchaseQuantity=1,removeContext=null,saleContext=null;
   let marketWallet=null,marketWalletEpoch=0;
   let cropPage=0,selectedRecipe='',advancedMode='',friendChoices=[],friendsTask=null,selectedFriend='',selectedButterfly='',featureSignature='';
@@ -38,6 +39,24 @@
   function button(className,label,fn){const el=make('button',className);el.type='button';el.setAttribute('aria-label',label);el.addEventListener('click',fn);return el;}
   function knownCrop(id){return crops.find(row=>String(row.id)===String(id));}
   function knownSeed(id){return seeds.find(row=>String(row.id)===String(id));}
+  const buyLevel=row=>number(row.marketLevel??row.level);
+  const marketRows=()=>otherShelves?moreSeeds:(shelves.length?shelves:seeds);
+  function arrangeShelves(pages){
+    shelves=[];moreSeeds=[];otherShelves=false;
+    if(!Array.isArray(pages)||!pages.length)return;
+    const ordered=[],seen=new Set();
+    // Fall back to the existing stock order on older/incomplete catalogues.
+    for(const page of pages){
+      if(!Array.isArray(page)||page.length<1||page.length>12)return;
+      for(const id of page){
+        const row=knownSeed(id);
+        if(!row||seen.has(row.id))return;
+        ordered.push(row);seen.add(row.id);
+      }
+    }
+    shelves=ordered;
+    moreSeeds=seeds.filter(row=>!seen.has(row.id));
+  }
   function seedSelection(row){return row?.variant==='multi'?{seedId:String(row.id)}:{cropId:String(row?.cropId||row?.id)};}
   function cropKey(row){return row?.key||({'22000002':'strawberry','22000001':'cotton','22000004':'rice','22000005':'apple'})[String(row?.id)]||'strawberry';}
   function sourceCropStage(plot){
@@ -69,9 +88,10 @@
     el.style.backgroundPosition=(column*100/3)+'% '+(Math.max(0,Math.min(2,number(stage)))*50)+'%';
     return el;
   }
+  const jarArt=row=>row?.jarImage||(row?.variant==='multi'?row.image:SEED_ART[String(row?.id)]);
   function seedPicture(row){
     const el=make('span','farm-seed-picture farm-seed-jar');el.setAttribute('aria-hidden','true');
-    const individual=row?.variant==='multi'?row.image:SEED_ART[String(row?.id)];
+    const individual=jarArt(row);if(row?.jarImage)el.classList.add('farm-illustrated-jar');
     if(individual){el.style.backgroundImage='url("'+individual+'")';el.style.backgroundSize='contain';el.style.backgroundPosition='center';return el;}
     const column=CROP_COLUMNS[cropKey(row)]??((number(row?.artIndex)+1)%4);
     el.style.backgroundImage='url("'+ART+'seed-jars.png")';el.style.backgroundPosition=(column*100/3)+'% 50%';return el;
@@ -105,7 +125,7 @@
     if(!active||busy||!drawer||drawerTab!=='seeds'||modal||!ownFarm()||!row||row!==knownSeed(row.id)||number(row.level)>number(farm?.level)||quantityOf('seeds',row.id)<1)return false;
     cancelSeedCarry();cancelSunWalk();root.BoxGame?.stop?.();hideTip();selectedTool='';layer.dataset.tool='';
     seedCarry={id:String(row.id),actor:actorAccount(),server:seedServer(),owner:viewOwner()};
-    seedCarryIcon=make('div','farm-carried-seed');seedCarryIcon.dataset.seed=String(row.id);if(!(row.variant==='multi'?row.image:SEED_ART[String(row.id)]))seedCarryIcon.dataset.atlasColumn=String(CROP_COLUMNS[cropKey(row)]??((number(row.artIndex)+1)%4));seedCarryIcon.setAttribute('aria-hidden','true');seedCarryIcon.append(seedPicture(row));layer.append(seedCarryIcon);drawer.dataset.carrying='true';
+    seedCarryIcon=make('div','farm-carried-seed');seedCarryIcon.dataset.seed=String(row.id);if(!jarArt(row))seedCarryIcon.dataset.atlasColumn=String(CROP_COLUMNS[cropKey(row)]??((number(row.artIndex)+1)%4));seedCarryIcon.setAttribute('aria-hidden','true');seedCarryIcon.append(seedPicture(row));layer.append(seedCarryIcon);drawer.dataset.carrying='true';
     if(event?.detail!==0&&Number.isFinite(event?.clientX)&&Number.isFinite(event?.clientY))moveSeedPointer(event);
     if(!seedPointer){const point=bedPosition(farm?.plots?.[selectedPlot])||BEDS[0];seedPointer={x:point[0],y:point[1]};}
     positionSeedCarry();message('点击要播种的空田地，按 Esc 收起种子');return true;
@@ -182,7 +202,7 @@
     if(crops.length)return crops;
     if(!catalogTask)catalogTask=root.BoxAPI.request('/api/life/catalog').then(data=>{
       crops=Array.isArray(data.crops)?data.crops:[];recipes=Array.isArray(data.recipes)?data.recipes:[];rules=data.rules?.farm||data.rules||{};
-      seeds=Array.isArray(data.seeds)&&data.seeds.length?data.seeds:crops;
+      seeds=Array.isArray(data.seeds)&&data.seeds.length?data.seeds:crops;arrangeShelves(data.farmMarketPages);
       waterRules=data.rules?.waterPurchase||{};sunRules=data.rules?.sunlight||{};taskCatalog=Array.isArray(data.farmTasks)?data.farmTasks:[];
       if(!crops.length)throw Error('种子目录暂时无法读取，请重试');
       selectedCrop=String(crops[0].id);return crops;
@@ -286,7 +306,7 @@
     finally{if(contextValid(token,actor,owner)){busy=false;render();if(!farm||reconcile)refresh();if(effect)animateCare(effect.plot,effect.action);}else if(active&&actor===actorAccount()&&busy&&!farm){busy=false;render();refresh();}}
   }
   function seedActionAllowed(action,body){
-    const row=knownSeed(body.seedId||body.cropId);if(!row||number(row.level)>number(farm?.level))return false;
+    const row=knownSeed(body.seedId||body.cropId);if(!row||(action==='buy'?buyLevel(row):number(row.level))>number(farm?.level))return false;
     if(row.variant==='multi'?(String(body.seedId)!==String(row.id)||body.cropId!==undefined):(body.seedId!==undefined||String(body.cropId)!==String(row.cropId||row.id)))return false;
     if(action==='buy')return !row.researchOnly&&Number.isSafeInteger(row.seedPrice)&&row.seedPrice>=0&&Number.isSafeInteger(body.quantity)&&body.quantity>=1&&body.quantity<=99&&row.seedPrice*body.quantity<=number(profile.coins);
     const plot=farm?.plots?.find(plot=>plot.id===body.plot);
@@ -840,7 +860,7 @@
     const value=make('output','farm-quantity-value',quantity);value.setAttribute('aria-label','数量');
     const plus=button('farm-quantity-plus','增加数量',guard(()=>{quantity=Math.min(99,quantity+1);renderDrawer();}));plus.disabled=busy||quantity>=99;counter.append(minus,value,plus);details.append(counter);
     const controls=make('div','farm-drawer-actions');
-    const buy=button('farm-confirm','购买'+row.name+'种子',guard(()=>showPurchase(row)));buy.textContent='再买种子';buy.disabled=busy||!ownFarm()||!!row.researchOnly||number(row.level)>number(farm.level);controls.append(buy);
+    const buy=button('farm-confirm','购买'+row.name+'种子',guard(()=>showPurchase(row)));buy.textContent='再买种子';buy.disabled=busy||!ownFarm()||!!row.researchOnly||buyLevel(row)>number(farm.level);controls.append(buy);
     const sow=button('farm-confirm','播种'+row.name,guard(()=>{
       if(selectedPlot===null){beginSeedCarry(row);return;}
       act('sow',{plot:number(selectedPlot),...seedSelection(row)});
@@ -852,7 +872,13 @@
   }
   function showMarket(cropId){
     if(!active||busy)return false;if(!ownFarm()){message('请回自己的农场购买物品');return false;}
-    marketPlot=selectedPlot;preparePanel();closeDrawer();closeModal();marketTab='seeds';marketPage=Math.floor(Math.max(0,seeds.findIndex(row=>String(row.id)===cropId))/12);const panel=modalPanel('农场市场');modal.dataset.mode='market';if(cropId)modal.dataset.focusSeed=String(cropId);renderMarket(panel);return true;
+    marketPlot=selectedPlot;preparePanel();closeDrawer();closeModal();marketTab='seeds';
+    const target=typeof cropId==='string'?knownSeed(cropId):null;
+    otherShelves=!!target&&moreSeeds.includes(target);
+    marketPage=target?Math.floor(Math.max(0,marketRows().indexOf(target))/12):0;
+    const panel=modalPanel('农场市场');modal.dataset.mode='market';
+    if(target)modal.dataset.focusSeed=target.id;
+    renderMarket(panel);return true;
   }
   function showLuckyFarm(){
     if(!active||busy||!farm)return false;if(!ownFarm()){message('请回自己的农场参加幸运格子');return false;}
@@ -861,7 +887,7 @@
   function marketTabs(panel){
     const screen=modal;
     const tabs=make('div','farm-market-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','农场市场分类');
-    for(const [id,label]of [['seeds','种子'],['backgrounds','背景'],['tools','农具'],['reagents','合成剂']]){const control=button('farm-market-tab',label,()=>{if(busy||modal!==screen)return;marketTab=id;marketPage=0;renderMarket();});control.textContent=label;control.disabled=busy;control.setAttribute('role','tab');control.setAttribute('aria-selected',String(id===marketTab));tabs.append(control);}panel.append(tabs);
+    for(const [id,label]of [['seeds','种子'],['backgrounds','背景'],['tools','农具'],['reagents','合成剂']]){const control=button('farm-market-tab',label,()=>{if(busy||modal!==screen)return;marketTab=id;otherShelves=false;marketPage=0;renderMarket();});control.textContent=label;control.disabled=busy;control.setAttribute('role','tab');control.setAttribute('aria-selected',String(id===marketTab));tabs.append(control);}panel.append(tabs);
   }
   function marketWalletService(){const service=root.BoxCrystals;return service&&typeof service.subscribe==='function'&&typeof service.refresh==='function'&&typeof service.open==='function'&&typeof service.close==='function'&&typeof service.setOperationPending==='function'&&'state'in service?service:null;}
   function marketWalletContext(){const p=root.BoxAPI?.getProfile?.()||profile;return {account:String(p?.account||''),server:p?.server,scene:p?.scene,visitOwner:p?.visitOwner||null,visitTeamId:p?.visitTeamId||null,owner:viewOwner()};}
@@ -902,7 +928,7 @@
   }
   function renderMarket(existing){
     if(!active||modal?.dataset.mode!=='market')return;
-    const signature=JSON.stringify([marketTab,marketPage,farm?.level,busy,ownFarm(),seeds]);if(!existing&&modal.dataset.signature===signature){syncMarketWallet();return;}
+    const signature=JSON.stringify([marketTab,otherShelves,marketPage,farm?.level,busy,ownFarm(),seeds.length]);if(!existing&&modal.dataset.signature===signature){syncMarketWallet();return;}
     const panel=existing||modalPanel('农场市场');modal.dataset.mode='market';panel.classList.add('farm-market-dialog');
     modal.dataset.signature=signature;
     const screen=modal,current=()=>active&&modal===screen&&modal.dataset.mode==='market';
@@ -917,10 +943,21 @@
       const water=button('farm-market-water','购买清水',()=>{if(current())showWater();});water.append(toolPicture(0),make('strong','','清水'),make('span','',Number.isSafeInteger(waterRules.unitPrice)?waterRules.unitPrice+'盒币 / 点':'暂时无法购买'));water.disabled=busy||!ownFarm()||!Number.isSafeInteger(waterRules.unitPrice);panel.append(water,make('p','farm-market-category-note','其它农具暂未开放'));return;
     }
     if(marketTab!=='seeds'){panel.append(make('p','farm-market-empty',marketTab==='backgrounds'?'农场背景暂未开放':'合成剂暂未开放'));return;}
-    const pages=Math.max(1,Math.ceil(seeds.length/12));marketPage=Math.max(0,Math.min(pages-1,marketPage));const grid=make('div','farm-market-grid');
-    const rows=seeds.slice(marketPage*12,marketPage*12+12);
+    const shelf=marketRows(),pages=Math.max(1,Math.ceil(shelf.length/12));
+    marketPage=Math.max(0,Math.min(pages-1,marketPage));
+    if(moreSeeds.length){
+      const label=otherShelves?'返回农贸市场':'更多种子';
+      const swap=button('farm-market-more',label,()=>{
+        if(!current()||busy)return;
+        otherShelves=!otherShelves;marketPage=0;renderMarket();
+      });
+      swap.textContent=label;swap.disabled=busy;panel.append(swap);
+      if(otherShelves)panel.append(make('span','farm-market-extra-title','更多种子'));
+    }
+    const grid=make('div','farm-market-grid');
+    const rows=shelf.slice(marketPage*12,marketPage*12+12);
     for(const row of rows){
-      const allowed=!row.researchOnly&&Number.isSafeInteger(row.seedPrice)&&row.seedPrice>=0,unlocked=number(row.level)<=number(farm.level),control=button('farm-market-item','购买'+row.name+'种子',()=>{if(current()&&allowed&&unlocked)showPurchase(row);});control.disabled=busy||!ownFarm();control.setAttribute('aria-disabled',String(!allowed||!unlocked));control.dataset.crop=String(row.id);
+      const allowed=!row.researchOnly&&Number.isSafeInteger(row.seedPrice)&&row.seedPrice>=0,unlocked=buyLevel(row)<=number(farm.level),control=button('farm-market-item','购买'+row.name+'种子',()=>{if(current()&&allowed&&unlocked)showPurchase(row);});control.disabled=busy||!ownFarm();control.setAttribute('aria-disabled',String(!allowed||!unlocked));control.dataset.crop=String(row.id);
       if(modal.dataset.focusSeed===String(row.id))control.classList.add('farm-market-target');
       const price=make('span','farm-market-price',allowed?row.seedPrice+' 盒币':'研究获得');price.dataset.amount=allowed?String(row.seedPrice):'研究获得';
       control.append(seedPicture(row),make('strong','farm-market-item-name',row.name+'种子'),make('span','farm-market-growth',Number.isFinite(row.growthMs)?Math.ceil(row.growthMs/60000)+' 分钟':'成长时间：—'),price);
@@ -931,7 +968,7 @@
         make('span','','成长时间：'+(Number.isFinite(row.growthMs)?Math.ceil(row.growthMs/60000)+'分钟':'—')),
         make('span','','预计产量：'+(Number.isSafeInteger(row.expectedYield)?row.expectedYield:'—')),
         make('span','','收获经验：'+(row.source?.harvestXpConfirmedByVideo===true&&Number.isSafeInteger(row.xp)?row.xp:'—')));
-      if(!unlocked||row.researchOnly)info.append(make('span','farm-market-info-requirement',row.researchOnly?'需要研究获得':'需要农场达到 LV'+number(row.level)));
+      if(!unlocked||row.researchOnly)info.append(make('span','farm-market-info-requirement',row.researchOnly?'需要研究获得':'需要农场达到 LV'+buyLevel(row)));
       const showInfo=()=>{if(!current()||busy)return;grid.querySelectorAll('.farm-market-info').forEach(node=>{node.hidden=true;});info.hidden=false;};
       control.addEventListener('pointerenter',showInfo);control.addEventListener('focus',showInfo);
       control.addEventListener('pointerleave',()=>{info.hidden=true;});control.addEventListener('blur',()=>{info.hidden=true;});
@@ -942,7 +979,7 @@
     const pagesBar=make('nav','farm-market-pages'),previous=button('farm-page-button','上一页市场',()=>{if(current()&&marketPage>0&&!busy){marketPage--;renderMarket();}}),next=button('farm-page-button','下一页市场',()=>{if(current()&&marketPage<pages-1&&!busy){marketPage++;renderMarket();}});previous.textContent='◀';next.textContent='▶';previous.disabled=busy||marketPage===0;next.disabled=busy||marketPage>=pages-1;pagesBar.append(previous,make('span','',marketPage+1+' / '+pages),next);panel.append(pagesBar);
   }
   function showPurchase(row){
-    if(!active||busy||!ownFarm()||!row||row.researchOnly||!Number.isSafeInteger(row.seedPrice)||row.seedPrice<0||number(row.level)>number(farm?.level))return false;
+    if(!active||busy||!ownFarm()||!row||row.researchOnly||!Number.isSafeInteger(row.seedPrice)||row.seedPrice<0||buyLevel(row)>number(farm?.level))return false;
     preparePanel();const plot=modal?.dataset.mode==='market'?marketPlot:selectedPlot;
     // The recorded purchase dialog sits above the current catalog page.
     // Keep that real view as an inert backdrop; its old callbacks already
@@ -957,7 +994,7 @@
   function updatePurchaseControls(panel,row){
     const valid=purchaseValid(),cost=valid?purchaseQuantity*row.seedPrice:null;
     const text=panel.querySelector('.farm-purchase-cost');if(text){text.textContent=valid?String(cost):'请填写1至99的整数数量';if(valid)text.classList.remove('farm-purchase-invalid');else text.classList.add('farm-purchase-invalid');}
-    const confirm=panel.querySelector('.farm-purchase-confirm');if(confirm){confirm.disabled=busy||!ownFarm()||!valid||row.researchOnly||number(row.level)>number(farm?.level)||cost>number(profile.coins);confirm.textContent=busy?'购买中…':'购买';}
+    const confirm=panel.querySelector('.farm-purchase-confirm');if(confirm){confirm.disabled=busy||!ownFarm()||!valid||row.researchOnly||buyLevel(row)>number(farm?.level)||cost>number(profile.coins);confirm.textContent=busy?'购买中…':'购买';}
     const minus=panel.querySelector('.farm-quantity-minus'),plus=panel.querySelector('.farm-quantity-plus');if(minus)minus.disabled=busy||!valid||purchaseQuantity<=1;if(plus)plus.disabled=busy||!valid||purchaseQuantity>=99;
   }
   async function purchaseSeeds(){

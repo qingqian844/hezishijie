@@ -36,7 +36,7 @@ test('market hover follows source information bubble, preserves forecast uncerta
   const catalog=await realCatalog(),e=setup({catalog});await e.load({...makeFarm(),level:9});e.api.showMarket();
   const cotton=e.get('[data-crop="22000001"]'),potato=e.get('[data-crop="22000003"]'),cottonInfo=cotton.querySelector('.farm-market-info'),potatoInfo=potato.querySelector('.farm-market-info');
   assert.equal(cottonInfo.hidden,true);cotton.emit('pointerenter');assert.equal(cottonInfo.hidden,false);assert.match(cottonInfo.textContent,/预计产量：13/);assert.match(cottonInfo.textContent,/收获经验：2/);
-  potato.emit('pointerenter');assert.equal(cottonInfo.hidden,true);assert.equal(potatoInfo.hidden,false);assert.match(potatoInfo.textContent,/成长时间：15分钟/);assert.match(potatoInfo.textContent,/预计产量：—/);
+  potato.emit('pointerenter');assert.equal(cottonInfo.hidden,true);assert.equal(potatoInfo.hidden,false);assert.match(potatoInfo.textContent,/成长时间：15分钟/);assert.match(potatoInfo.textContent,/预计产量：8/);
   potato.emit('pointerleave');assert.equal(potatoInfo.hidden,true);cotton.emit('focus');assert.equal(cottonInfo.hidden,false);cotton.emit('blur');assert.equal(cottonInfo.hidden,true);
   e.api.close();cotton.emit('pointerenter');assert.equal(cottonInfo.hidden,true);assert.equal(e.get('.farm-market-dialog'),null);assert.equal(post(e).length,0);
 });
@@ -67,12 +67,13 @@ test('market displays 12 catalog slots, real source cotton/strawberry prices, an
   assert.equal(cotton.querySelector('.farm-market-price').textContent,'12 盒币');assert.equal(cotton.querySelector('.farm-market-growth').textContent,'3 分钟');
   assert.equal(strawberry.querySelector('.farm-market-price').textContent,'16 盒币');assert.equal(strawberry.querySelector('.farm-market-growth').textContent,'9 分钟');
   for(let n=0;n<3;n++)label(e,'下一页市场').click();assert.equal(e.get('.farm-market-pages').textContent,'◀4 / 5▶');assert.equal(label(e,'下一页市场').disabled,false);
+  label(e,'更多种子').click();
   const research=label(e,'购买汽车嘟嘟种子');assert.equal(research.disabled,false);assert.equal(research.getAttribute('aria-disabled'),'true');research.click();assert.equal(e.get('.farm-purchase-input'),null);assert.equal(e.get('.farm-market-grid').children.length,12);assert.equal(post(e).length,0);
 });
 
 test('market rejects level-gated and research-only crops without starting a purchase',async()=>{
   const e=setup();await e.load();e.api.showMarket();label(e,'购买棉花种子').click();assert.equal(e.get('.farm-purchase-input'),null);assert.equal(post(e).length,0);
-  const catalog=await realCatalog(),other=setup({catalog});await other.load({...makeFarm(),level:9});other.api.showMarket();for(let n=0;n<3;n++)label(other,'下一页市场').click();label(other,'购买汽车嘟嘟种子').click();assert.equal(other.get('.farm-purchase-input'),null);assert.equal(post(other).length,0);
+  const catalog=await realCatalog(),other=setup({catalog});await other.load({...makeFarm(),level:9});other.api.showMarket();for(let n=0;n<3;n++)label(other,'下一页市场').click();label(other,'更多种子').click();label(other,'购买汽车嘟嘟种子').click();assert.equal(other.get('.farm-purchase-input'),null);assert.equal(post(other).length,0);
 });
 
 test('selecting a product and cancelling cannot purchase or copy market items into stock',async()=>{
@@ -90,8 +91,8 @@ test('purchase quantity is integer 1..99 and actual wallet gates the confirmed t
 });
 
 test('purchase opens acknowledged inventory on the purchased crop page and remembers a selected empty plot',async()=>{
-  const catalog=await realCatalog(),e=setup({catalog}),farm=makeFarm(),rows=catalog.crops.slice(0,7),row=rows[6];farm.level=9;
-  farm.seeds=Object.fromEntries(rows.slice(0,6).map(item=>[item.id,1]));await e.load(farm);e.get('[data-plot="2"]').click();label(e,'打开农场市场').click();label(e,'购买'+row.name+'种子').click();inputQuantity(e,4);label(e,'确认购买'+row.name+'种子').click();
+  const catalog=await realCatalog(),e=setup({catalog}),farm=makeFarm(),rows=catalog.crops.slice(0,7),row=rows[6];farm.level=11;
+  farm.seeds=Object.fromEntries(rows.slice(0,6).map(item=>[item.id,1]));await e.load(farm);e.get('[data-plot="2"]').click();label(e,'打开农场市场').click();for(let i=0;i<3;i++)label(e,'下一页市场').click();label(e,'购买'+row.name+'种子').click();inputQuantity(e,4);label(e,'确认购买'+row.name+'种子').click();
   assert.equal(farm.seeds[row.id],undefined);e.ack(post(e)[0],{...farm,seeds:{...farm.seeds,[row.id]:4}},{profile:{...e.profile,coins:3000-row.seedPrice*4}});await settle();
   assert.equal(e.get('.farm-crop-pages').textContent,'◀2 / 2▶');assert.equal(e.get('[data-crop="'+row.id+'"]').getAttribute('aria-pressed'),'true');assert.equal(e.get('.farm-sow-hint').textContent,'第3块田地');assert.equal(e.get('.farm-seed-count').textContent,'4');
 });

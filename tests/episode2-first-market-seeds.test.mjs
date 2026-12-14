@@ -10,17 +10,17 @@ import {join,resolve,sep} from 'node:path';
 import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
 import {createLifeStore,EPISODE2_ORDINARY_SEED_MIGRATION_ID as oldMigrationId,EPISODE2_FIRST_MARKET_SEED_MIGRATION_ID as migrationId} from '../server/life-store.mjs';
-import {CROPS,FARM_SEEDS,lifeCatalog} from '../server/life-catalog.mjs';
+import {priorPlantingSeed,CROPS,FARM_SEEDS,lifeCatalog} from '../server/life-catalog.mjs';
 import {FIRST_MARKET_ORDINARY_SEED_SOURCE,FIRST_MARKET_MULTI_SEED_SOURCE,firstMarketOrdinarySeedSourceByProductId} from '../server/farm-first-market-source.mjs';
 
 const ordinary=[
-  {id:'22000022',name:'爱心泡泡',price:79,minutes:45,oldPrice:174,oldMs:630000,yield:2,xp:25,level:3,sale:129},
+  {id:'22000022',name:'爱心泡泡',price:79,minutes:45,oldPrice:174,oldMs:630000,oldXp:25,yield:10,xp:15,level:3,sale:10,forecast:10},
   {id:'22000016',name:'点子草',price:11,minutes:6,oldPrice:82,oldMs:285000,oldXp:13,yield:12,xp:8,level:3,sale:1,forecast:12}
 ];
 const variants=[
-  {id:'seed-e2-cotton-multi',cropId:'22000001',key:'cotton',price:45,minutes:120,yield:40,xp:4,level:1,ordinaryPrice:12,ordinaryMinutes:3,ordinaryYield:10,ordinaryXp:2},
+  {id:'seed-e2-cotton-multi',cropId:'22000001',key:'cotton',price:45,minutes:120,yield:45,xp:4,level:1,ordinaryPrice:12,ordinaryMinutes:3,ordinaryYield:10,ordinaryXp:2},
   {id:'seed-e2-strawberry-multi',cropId:'22000002',key:'strawberry',price:82,minutes:240,yield:45,forecast:45,xp:3,level:1,ordinaryPrice:16,ordinaryMinutes:9,ordinaryYield:9,ordinaryXp:3},
-  {id:'seed-e2-heartbubble-multi',cropId:'22000022',key:'heartbubble',price:400,minutes:1200,yield:50,forecast:50,xp:75,level:3,ordinaryPrice:79,ordinaryMinutes:45,ordinaryYield:2,ordinaryXp:25},
+  {id:'seed-e2-heartbubble-multi',cropId:'22000022',key:'heartbubble',price:400,minutes:1200,yield:50,forecast:50,xp:75,level:3,ordinaryPrice:79,ordinaryMinutes:45,ordinaryYield:10,ordinaryXp:15},
   {id:'seed-e2-dotgrass-multi',cropId:'22000016',key:'dotgrass',price:20,minutes:180,yield:48,xp:16,level:4,ordinaryPrice:11,ordinaryMinutes:6,ordinaryYield:12,ordinaryXp:8}
 ];
 const oldMultiIds=['seed-e2-potato-multi','seed-e2-pumpkin-multi','seed-e2-rice-multi','seed-e2-apple-multi'];
@@ -70,13 +70,13 @@ function prepareOldFarm(x,account){
   });
 }
 
-test('43 products / 51 distinct local seeds preserve exact old four variants and expose source-qualified new facts',()=>{
-  const catalog=lifeCatalog();assert.equal(CROPS.length,43);assert.equal(FARM_SEEDS.length,51);assert.equal(new Set(FARM_SEEDS.map(s=>s.id)).size,51);
-  assert.equal(FARM_SEEDS.filter(s=>s.variant==='ordinary').length,43);assert.equal(FARM_SEEDS.filter(s=>s.variant==='multi').length,8);
-  assert.deepEqual(Array.from({length:Math.ceil(catalog.seeds.length/12)},(_,i)=>catalog.seeds.slice(i*12,i*12+12).length),[12,12,12,12,3]);
+test('43 products / 72 distinct local seeds preserve exact four-variant planting baseline and expose source-qualified new facts',()=>{
+  const catalog=lifeCatalog();assert.equal(CROPS.length,43);assert.equal(FARM_SEEDS.length,72);assert.equal(new Set(FARM_SEEDS.map(s=>s.id)).size,72);
+  assert.equal(FARM_SEEDS.filter(s=>s.variant==='ordinary').length,43);assert.equal(FARM_SEEDS.filter(s=>s.variant==='multi').length,29);
+  assert.deepEqual(catalog.farmMarketPages.map(page=>page.length),[12,12,12,12,10]);
   // Hash of the full old four-row contract recorded before this change,
   // including original fields, source qualifiers, ordinary mapping and order.
-  const oldRows=FARM_SEEDS.filter(s=>oldMultiIds.includes(s.id));
+  const oldRows=oldMultiIds.map(priorPlantingSeed);
   assert.equal(createHash('sha256').update(JSON.stringify(oldRows)).digest('hex'),'5b597943a678e8c4c96bb9aef33a598b2df1030ab41bceb650abba6c5f293610');
   assert.equal(createHash('sha256').update(readFileSync(new URL('../server/farm-ordinary-seed-source.mjs',import.meta.url),'utf8').replace(/\r\n/g,'\n')).digest('hex'),'da1f43f88a204a7a8db1cf7578e7f064dc44eec9fb48434c0d7e20b31b7b8593');
   assert.equal(oldMigrationId,'episode2-ordinary-seeds-growth-v1');assert.notEqual(oldMigrationId,migrationId);
@@ -84,7 +84,7 @@ test('43 products / 51 distinct local seeds preserve exact old four variants and
   assert.equal(firstMarketOrdinarySeedSourceByProductId('p20_22000022'),null);
   for(const row of variants){const seed=FARM_SEEDS.find(s=>s.id===row.id),crop=CROPS.find(c=>c.id===row.cropId);
     assert.equal(seed.seedId,row.id);assert.equal(seed.cropId,row.cropId);assert.equal(seed.variant,'multi');assert.equal(seed.seedPrice,row.price);assert.equal(seed.growthMs,row.minutes*60000);
-    assert.equal(seed.yield,row.yield);assert.equal(seed.xp,row.xp);assert.equal(seed.level,row.level);if(!row.forecast){assert.equal(seed.yield,crop.yield*4);assert.equal(seed.xp,crop.xp*2);}
+    assert.equal(seed.yield,row.yield);assert.equal(seed.xp,row.xp);assert.equal(seed.level,row.level);if(!row.forecast){assert.equal(seed.yield,Math.max(crop.yield*4,Math.ceil(row.price/crop.sellPrice)));assert.equal(seed.xp,crop.xp*2);}
     assert.equal(seed.expectedYield,row.forecast??null);assert.equal(seed.image,'/legacy/life/episode2/seed-multi-'+row.key+'-v1.png');
     assert.equal(seed.source.evidenceEpisode,1);assert.equal(seed.source.video,'episode1 full/2060-t08.jpg actual 1/5');
     assert.equal(seed.source.secondEpisodeFullCellIdentityRecovered,false);assert.equal(seed.source.allFivePagesOrderingRecovered,false);
@@ -98,7 +98,8 @@ test('43 products / 51 distinct local seeds preserve exact old four variants and
   for(const row of ordinary){const crop=CROPS.find(c=>c.id===row.id),seed=FARM_SEEDS.find(s=>s.id===row.id),fact=firstMarketOrdinarySeedSourceByProductId(row.id);
     for(const item of [crop,seed]){assert.equal(item.name,row.name);assert.equal(item.seedPrice,row.price);assert.equal(item.growthMs,row.minutes*60000);assert.equal(item.yield,row.yield);assert.equal(item.xp,row.xp);assert.equal(item.level,row.level);assert.equal(item.sellPrice,row.sale);assert.equal(item.expectedYield,row.forecast??null);
       assert.equal(item.source.unlockLevelConfirmedByVideo,false);
-      for(const flag of ['yieldForecastConfirmedByVideo','harvestXpConfirmedByVideo','sellPriceConfirmedByVideo'])assert.equal(item.source[flag],!!row.forecast);
+      for(const flag of ['yieldForecastConfirmedByVideo','harvestXpConfirmedByVideo'])assert.equal(item.source[flag],!!row.forecast);
+      assert.equal(item.source.sellPriceConfirmedByVideo,row.id==='22000016');
       for(const key of ['historicalSeedSku','historicalSeedToProductMapping','requiredFarmLevel'])assert.equal(item.source[key],null);
       assert.equal(item.source.expectedYield,row.forecast??null);assert.equal(item.source.harvestXp,row.forecast?row.xp:null);
     }
@@ -165,8 +166,8 @@ test('independent startup marker upgrades missing/null old two-ID snapshots once
 });
 
 test('both independent migrations ignore all eight multi identities including missing snapshots when both markers were absent',t=>{
-  const x=fixture(t),a=x.user(),all=FARM_SEEDS.filter(seed=>seed.variant==='multi');
-  x.patchFarm(a,data=>{data.plotBeds=all.map((_,i)=>i);});
+  const x=fixture(t),a=x.user(),all=FARM_SEEDS.filter(seed=>seed.variant==='multi').slice(0,8);
+  x.patchFarm(a,data=>{data.xp=680;data.plotBeds=all.map((_,i)=>i);});
   for(const [index,seed] of all.entries()){buy(x,a,seed.id);sow(x,a,seed.id,index);}
   x.patchFarm(a,data=>{for(const [index,plot] of data.plots.entries())if(plot.seedId&&index%2)index===5?delete plot.growthRules:plot.growthRules=null;});
   x.inspect(db=>{for(const id of [oldMigrationId,migrationId])db.prepare('DELETE FROM farm_data_migrations WHERE id=?').run(id);});
@@ -261,7 +262,7 @@ test('episode 2 22:16–23:37: four forecasts, visible XP and all four exact sal
     ['22000017',15,8,14,42,84],
     ['22000002',16,9,3,36,72]
   ];
-  x.patchFarm(a,f=>{f.xp=100;});
+  x.patchFarm(a,f=>{f.xp=160;});
   let balance=x.store.getProfile(a).coins;
   for(const [i,[id,price,amount]] of rows.entries()){
     const receipt=buy(x,a,id,1);

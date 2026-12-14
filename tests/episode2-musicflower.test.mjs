@@ -80,12 +80,12 @@ function assertOldMarkersKept(x,before){
 }
 
 test('musicflower uses the video quote with existing stock keys and independent recipe pricing',()=>{
-  assert.equal(CROPS.length,43);assert.equal(FARM_SEEDS.length,51);
+  assert.equal(CROPS.length,43);assert.equal(FARM_SEEDS.length,72);
   const crop=CROPS.find(row=>row.id===ID),seed=FARM_SEEDS.find(row=>row.id===ID),source=ordinarySeedSourceByProductId(ID);
   assert.equal(priorPlantingSeed(ID).level,6);assert.equal(source.oldLocalGrowthMs,435000);
   for(const row of [crop,seed]){
     assert.equal(row.name,'音乐花');assert.equal(row.seedPrice,21);assert.equal(row.growthMs,NEW_MS);
-    assert.equal(row.sellPrice,90);assert.equal(row.yield,2);assert.equal(row.xp,18);assert.equal(row.level,5);assert.equal(row.researchOnly,false);assert.equal(row.expectedYield,null);
+    assert.equal(row.sellPrice,75);assert.equal(row.yield,2);assert.equal(row.xp,18);assert.equal(row.level,5);assert.equal(row.researchOnly,false);assert.equal(row.expectedYield,null);
     assert.equal(row.source.seedPriceConfirmedByVideo,true);assert.equal(row.source.growthConfirmedByVideo,true);
     for(const flag of ['seedSkuRecovered','yieldForecastConfirmedByVideo','harvestXpConfirmedByVideo','unlockLevelConfirmedByVideo','sellPriceConfirmedByVideo'])assert.equal(row.source[flag],false);
     for(const key of ['historicalSeedSku','historicalSeedToProductMapping','expectedYield','harvestXp','requiredFarmLevel'])assert.equal(row.source[key],null);
@@ -190,7 +190,7 @@ test('real two-Cookie HTTP uses21coin purchase and15min future sowing, preservin
   assert.equal(plot.growthRules.yield,2);assert.equal(plot.growthRules.xp,18);assert.equal(plot.growthRules.balanceVersion,1);assert.equal(plot.growthRules.careReduction,0.10);assert.equal(plot.growthRules.expectedYield,null);
   const planted=x.snapshot();x.advance(NEW_MS-1);assert.equal((await request({action:'harvest',plot:0})).body.code,'CROP_NOT_READY');assert.equal(x.snapshot(),planted);
   x.advance(1);response=await request({action:'harvest',plot:0});assert.equal(response.status,200);assert.equal(response.body.harvest.quantity,2);assert.equal(response.body.harvest.xp,18);
-  response=await request({action:'sell',cropId:ID,quantity:1});assert.equal(response.body.sale.coins,90);assert.equal(response.body.profile.coins,3069);
+  response=await request({action:'sell',cropId:ID,quantity:1});assert.equal(response.body.sale.coins,75);assert.equal(response.body.profile.coins,3054);
   assert.equal(x.store.getProfile(b).coins,3000);assert.deepEqual(x.store.getFarm(b).farm.seeds,{});
   await closeServer();x.cleanup();
 });

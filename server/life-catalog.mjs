@@ -15,6 +15,8 @@ import {FARM_SOW_RULES} from './farm-sow-store.mjs';
 import {buildFarmSeedCatalog,FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
+import {applyHarvestFootage} from './farm-video-harvest.mjs';
+import {marketProduct,buildMarketSeeds,FARM_MARKET_PAGES,FARM_XP_LEVELS} from './farm-video-market.mjs';
 import {FARM_BALANCE_RULES,farmRecipeQuotes} from './farm-balance-catalog.mjs';
 
 const SOURCE_CROPS = Object.freeze([
@@ -36,14 +38,13 @@ const sourced = (item,index) => ({id:item[0],name:item[1],description:item[2],ar
 const catalogRows=SOURCE_CROPS.map((item,index)=>({
   ...sourced(item,index),key:'crop'+item[0],seedPrice:22+index*4,sellPrice:15+index*3,growthMs:60000+index*15000,yield:2,xp:6+Math.floor(index/2),level:Math.min(9,1+Math.floor(index/5)),researchOnly:item[0]==='22000044'
 }));
-// Episode 2 confirms only the ordinary potato seed price and duration. Keep
-// its other local crop rules and position in the 43-product catalog intact.
+// Snapshot baseline before the later tooltips were reviewed. Do not edit
+// these yields or timers when changing the market: old plants need them.
 Object.assign(catalogRows.find(row=>row.id==='22000003'),{seedPrice:21,growthMs:900000,
   source:{kind:'farmProduct',seedSkuRecovered:false,seedPriceConfirmedByVideo:true,growthConfirmedByVideo:true,yieldForecastConfirmedByVideo:false,harvestXpConfirmedByVideo:false,sellPriceConfirmedByVideo:false,video:'episode2 21:27 0030-21m27s.jpg'},economyReconstructed:true});
 // Apply ordinary facts after FIRST_CROPS has supplied its local rules, including
 // the explicit rice row. Harvest product names and inventory keys stay intact.
 const mergedCrops=[...FIRST_CROPS.map(row=>({...catalogRows.find(item=>item.id===row.id),...row})),...catalogRows.filter(row=>!FIRST_CROPS.some(item=>item.id===row.id))];
-import {applyHarvestFootage} from './farm-video-harvest.mjs';
 const preVideoCrops=Object.freeze(mergedCrops.map(crop=>{
   const fact=ordinarySeedSourceByProductId(crop.id)??firstMarketOrdinarySeedSourceByProductId(crop.id);
   if(!fact)return Object.freeze(crop);
@@ -56,8 +57,8 @@ const preVideoCrops=Object.freeze(mergedCrops.map(crop=>{
 const preVideoSeeds=buildFarmSeedCatalog(preVideoCrops);
 const preservedPlants=new Map(preVideoSeeds.map(seed=>[seed.id,seed]));
 export const priorPlantingSeed=id=>preservedPlants.get(id);
-export const CROPS=Object.freeze(preVideoCrops.map(applyHarvestFootage));
-export const FARM_SEEDS=Object.freeze(preVideoSeeds.map(applyHarvestFootage));
+export const CROPS=Object.freeze(preVideoCrops.map(crop=>marketProduct(applyHarvestFootage(crop))));
+export const FARM_SEEDS=buildMarketSeeds(preVideoSeeds,CROPS,applyHarvestFootage);
 
 // Recipes, cost, guaranteed output and durations are explicit local rules. The
 // source confirms crystal+seed study and the researched car seed, not a formula.
@@ -146,7 +147,7 @@ export const LIFE_RULES = Object.freeze({
   // The field has 20 selectable patches; sowing/boost ledgers still use 12 stable plot IDs.
   plotLevels:[1,1,1,1,2,2,3,3,4,4,5,5],
   plotExpansion:Object.freeze({beds:20,initial:4,cost:100,priceConfirmedFor:5}),
-  xpLevels:[0,10,30,60,100,160,240,360,500],
+  xpLevels:FARM_XP_LEVELS,
   resourceInitial:8,resourceMax:12,resourceRegenMs:180000,
   careReduction:0.15,careYieldBonus:1,
   maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},
@@ -157,6 +158,6 @@ export const LIFE_RULES = Object.freeze({
   homeWallY:Object.freeze(Object.fromEntries(FURNITURE.filter(wallMinimum).map(item=>[item.id,wallMinimum(item)]))),
   homeRooms:['mushroom1','garden1','bear1','strawberry1'],
   homeBounds:{minX:80,maxX:930,minY:260,maxY:540},
-  farm:{maxWater:12,maxSun:12,regenMs:180000,levelXp:[0,10,30,60,100,160,240,360,500],maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000}
+  farm:{maxWater:12,maxSun:12,regenMs:180000,levelXp:FARM_XP_LEVELS,maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000}
 });
-export const lifeCatalog = () => ({crops:CROPS,seeds:FARM_SEEDS,furniture:FURNITURE,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,rules:{...LIFE_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});
+export const lifeCatalog = () => ({crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,furniture:FURNITURE,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,rules:{...LIFE_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});

@@ -229,7 +229,7 @@ test('new arrivals: count the right variant, not ordinary seeds, previous orders
   const start=reachPotato(x,a);
   assert.equal(start.farm.tasks[8].status,'active');assert.equal(progress(),0);
   x.store.farmAction(a,{action:'buy',cropId:'22000003',quantity:2});
-  x.store.farmAction(a,{action:'buy',seedId:'seed-e2-rice-multi',quantity:2});
+  x.store.farmAction(a,{action:'buy',seedId:'seed-e2-balloongrass-multi',quantity:2});
   x.store.savePosition(a,{scene:'farm',visitOwner:b,x:440,y:420});buy(1);
   x.store.savePosition(a,{scene:'farm',visitOwner:'',x:440,y:420});
   assert.equal(progress(),0);

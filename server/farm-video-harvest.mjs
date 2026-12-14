@@ -6,8 +6,16 @@ const sales = new Map([
   ['22000017', [42,84]], ['22000002', [36,72]]
 ]);
 const harvests = new Map([
+  ['22000022', [10,15,'episode1 34:20']],
+  ['22000024', [12,18,'episode2 20:52']],
+  ['22000021', [2,36,'episode2 21:15']],
+  ['22000006', [8,12,'episode2 21:02']],
+  ['22000003', [8,5,'episode2 21:25']],
+  ['22000042', [5,12,'episode2 21:50']],
+  ['seed-e2-potato-multi', [38,6,'episode2 21:53']],
+  ['seed-e2-corn-multi', [41,33,'episode2 21:14']],
   ['22000016', [12,8,'episode2 19:58 / 22:26']],
-  ['22000017', [8,14,'episode2 22:16–22:26']],
+  ['22000017', [8,14,'episode2 21:51 / 22:16–22:26']],
   ['22000026', [12,20,'episode2 22:17–22:24']],
   ['seed-e2-strawberry-multi', [45,3,'episode1 34:38']],
   ['seed-e2-heartbubble-multi', [50,75,'episode1 34:37–34:39']]
@@ -42,10 +50,9 @@ export function applyHarvestFootage(row) {
     Object.assign(source,{observedAvailableByLevel:level,unlockLevelConfirmedByVideo:false});
   }
   if(row.id==='22000017'){
-    // The video timer is partly occluded; its 22:16 tooltip still has 7 min
-    // left. Use the local twelve-minute timer, not the previous five minutes.
+    // The 21:51 hover confirms 12 minutes despite the covered shelf label.
     Object.assign(item,{seedPrice:15,growthMs:12*60000});
-    Object.assign(source,{seedPriceConfirmedByVideo:true,seedPriceVideo:'episode2 20:56',growthConfirmedByVideo:false});
+    Object.assign(source,{seedPriceConfirmedByVideo:true,seedPriceVideo:'episode2 20:56 / 21:51',growthConfirmedByVideo:true});
   }else if(row.id==='22000026'){
     // Not on any of the five visible shelves. Keep a supplementary local seed
     // at a feasible price for its now-known 24-coin harvest.

@@ -12,7 +12,7 @@ import {CROPS,LIFE_RULES,lifeCatalog} from '../server/life-catalog.mjs';
 import {createFarmSaleStore} from '../server/farm-sale-store.mjs';
 import harness from './farm-progress-harness.cjs';
 const {setup,settle}=harness;
-const cotton='22000001',wheat='22000007';
+const cotton='22000001',strawberry='22000002';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 async function fixture(t){
@@ -65,19 +65,19 @@ test('empty bulk HTTP never credits and rejects unauthenticated, forged, foreign
   assert.throws(()=>module.sell(foreignProfile,{produce:{},magicCrystals:0},body,Date.now()),{code:'FARM_SALE_SCENE_REQUIRED'});db.close();
 });
 
-test('natural HTTP crops, current-client confirmation, atomic rollback and independent-connection retries settle all current produce once',{timeout:650000},async t=>{
+test('natural HTTP crops, current-client confirmation, atomic rollback and independent-connection retries settle all current produce once',{timeout:1120000},async t=>{
   const x=await fixture(t);await x.ok(x.a,{action:'buy',cropId:cotton,quantity:9});
   async function plant(cropId,plot){await x.ok(x.a,{action:'sow',cropId,plot});await x.ok(x.a,{action:'water',plot});await x.ok(x.a,{action:'sun',plot});}
   async function mature(plots){
-    const deadline=Date.now()+220000;
+    const deadline=Date.now()+580000;
     while(true){const current=await x.ok(x.a);if(plots.every(id=>current.farm.plots[id].ready))return current;if(Date.now()>deadline)assert.fail('natural server maturity exceeded its actual expected deadline');await sleep(500);}
   }
   // Two four-plot cotton cycles provide >99 of one product through ordinary
   // purchase/sow/care/natural server time/harvest. No stock, XP, growth snapshot
-  // or server clock is patched. The real harvest unlocks level 2 for wheat.
+  // or server clock is patched. The real harvest unlocks level 2 before we add a second low-level crop.
   for(let cycle=0;cycle<2;cycle++){for(let plot=0;plot<4;plot++)await plant(cotton,plot);await mature([0,1,2,3]);for(let plot=0;plot<4;plot++)await x.ok(x.a,{action:'harvest',plot});}
   const grown=await x.ok(x.a);assert.ok(grown.farm.produce[cotton]>99);assert.ok(grown.farm.level>=2);
-  await x.ok(x.a,{action:'buy',cropId:wheat,quantity:2});await plant(wheat,0);await mature([0]);await x.ok(x.a,{action:'harvest',plot:0});
+  await x.ok(x.a,{action:'buy',cropId:strawberry,quantity:2});await plant(strawberry,0);await mature([0]);await x.ok(x.a,{action:'harvest',plot:0});
   const owned=await x.ok(x.a),q=owned.farm.saleAllQuote,initial=x.state(x.a);assert.equal(q.typeCount,2);assert.ok(q.items.find(item=>item.cropId===cotton).quantity>99);assert.equal(q.totalQuantity,Object.values(owned.farm.produce).reduce((a,b)=>a+b,0));assert.equal(q.coins,q.items.reduce((a,b)=>a+b.quantity*CROPS.find(crop=>crop.id===b.cropId).sellPrice,0));
 
   await t.test('current formal client presents the real full quote, cancels without a write and submits only nonce/hash',async()=>{

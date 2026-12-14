@@ -56,9 +56,9 @@ export async function fixture(t){
   function snapshot(){return JSON.stringify([stored(a),stored(b)]);}
   // Only fixture setup uses SQL: unlock higher-level jars in this temporary DB.
   // Every stock, wallet and planting mutation under test is a real HTTP action.
-  function levelNine(user){inspect(db=>{
+  function setXp(user,xp=500){inspect(db=>{
     const row=db.prepare('SELECT data FROM farms WHERE account=?').get(user.account),farm=JSON.parse(row.data);
-    farm.xp=500;db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(farm),user.account);
+    farm.xp=xp;db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(farm),user.account);
   });}
   async function friends(){
     const sent=await ok('/api/friends/request',{method:'POST',cookie:a.cookie,body:{target:b.account}});
@@ -102,5 +102,5 @@ export async function fixture(t){
     }
     return {e,capture,drain,bind,get current(){return current;}};
   }
-  return {game,api,ok,a,b,stored,snapshot,levelNine,friends,adapter,http};
+  return {game,api,ok,a,b,stored,snapshot,levelNine:user=>setXp(user),setXp,friends,adapter,http};
 }

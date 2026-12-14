@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import harness from './farm-progress-harness.cjs';
-import {fixture} from './helpers/farm-http-client-fixture.mjs';
+import {fixture as makeFixture} from './helpers/farm-http-client-fixture.mjs';
+async function fixture(t){const x=await makeFixture(t);x.setXp(x.a,60);x.setXp(x.b,60);return x;}
 const {settle,label}=harness;
 const potato='22000003',multi='seed-e2-potato-multi';
 const plain=value=>JSON.parse(JSON.stringify(value));
@@ -37,8 +38,8 @@ function seedCount(e,id){
 test('actual HTTP catalog and VM market hover retain both SQLite accounts and expose distinct ordinary/multi potato evidence',async t=>{
   const x=await fixture(t),client=x.adapter(x.a),e=client.e;await client.drain();
   const catalog=e.requests.find(request=>request.url==='/api/life/catalog');assert.equal(catalog.httpStatus,200);
-  assert.equal(catalog.reply.crops.length,43);assert.equal(catalog.reply.seeds.length,51);
-  assert.deepEqual(catalog.reply.seeds.filter(row=>row.variant==='multi').map(row=>[row.id,row.cropId,row.seedPrice,row.growthMs]),[
+  assert.equal(catalog.reply.crops.length,43);assert.equal(catalog.reply.seeds.length,72);
+  assert.deepEqual(catalog.reply.seeds.filter(row=>row.variant==='multi').slice(0,8).map(row=>[row.id,row.cropId,row.seedPrice,row.growthMs]),[
     [multi,potato,98,21600000],['seed-e2-pumpkin-multi','22000023',60,21600000],
     ['seed-e2-rice-multi','22000004',113,28800000],['seed-e2-apple-multi','22000005',105,18000000],
     ['seed-e2-cotton-multi','22000001',45,7200000],['seed-e2-strawberry-multi','22000002',82,14400000],['seed-e2-heartbubble-multi','22000022',400,72000000],['seed-e2-dotgrass-multi','22000016',20,10800000]
@@ -51,8 +52,8 @@ test('actual HTTP catalog and VM market hover retain both SQLite accounts and ex
   assert.equal(variant.querySelector('.farm-market-growth').textContent,'360 分钟');
   assert.notEqual(variant.querySelector('.farm-seed-jar').style.backgroundImage,ordinary.querySelector('.farm-seed-jar').style.backgroundImage);
   variant.emit('pointerenter');assert.equal(variant.querySelector('.farm-market-info').hidden,false);
-  assert.match(variant.querySelector('.farm-market-info').textContent,/预计产量：—/);
-  assert.match(variant.querySelector('.farm-market-info').textContent,/收获经验：—/);
+  assert.match(variant.querySelector('.farm-market-info').textContent,/预计产量：38/);
+  assert.match(variant.querySelector('.farm-market-info').textContent,/收获经验：6/);
   const locked=marketCard(e,'seed-e2-rice-multi');assert.equal(locked.disabled,false);assert.equal(locked.getAttribute('aria-disabled'),'true');
   locked.focus();locked.emit('focus');assert.equal(e.document.activeElement,locked);assert.equal(locked.querySelector('.farm-market-info').hidden,false);
   locked.click();assert.equal(e.get('.farm-purchase-dialog'),null);assert.equal(posts(e).length,0);
@@ -62,12 +63,12 @@ test('actual HTTP catalog and VM market hover retain both SQLite accounts and ex
 });
 
 test('all four real VM multi buy/sow paths debit exact costs, persist separate stock and retain product IDs and video readyAt durations',async t=>{
-  const x=await fixture(t);x.levelNine(x.a);x.game.store.savePosition(x.a.account,{scene:'farm',x:440,y:430});
+  const x=await fixture(t);x.setXp(x.a,680);x.game.store.savePosition(x.a.account,{scene:'farm',x:440,y:430});
   const beforeB=x.stored(x.b),client=x.adapter(x.a),e=client.e;await client.drain();
   const catalog=e.requests[0].reply,oldMultiIds=[multi,'seed-e2-pumpkin-multi','seed-e2-rice-multi','seed-e2-apple-multi'];
   const rows=catalog.seeds.filter(row=>oldMultiIds.includes(row.id));
   assert.deepEqual(rows.map(row=>row.id),oldMultiIds,'this contract retains the original four independently stocked variants; the new four have their own real HTTP suite');
-  assert.equal(e.requests.find(request=>request.url==='/api/farm').reply.farm.level,9);
+  assert.equal(e.requests.find(request=>request.url==='/api/farm').reply.farm.level,10);
   let expectedCoins=x.stored(x.a).profile.coins;
   for(let index=0;index<rows.length;index++){
     const row=rows[index],ordinary=catalog.seeds.find(seed=>seed.id===row.cropId);
@@ -86,7 +87,7 @@ test('all four real VM multi buy/sow paths debit exact costs, persist separate s
     assert.equal(plot.seedId,row.id);assert.equal(plot.cropId,row.cropId);assert.equal(plot.readyAt-plot.plantedAt,row.growthMs);
     assert.equal(plot.growthRules.seedId,row.id);assert.equal(plot.growthRules.cropId,row.cropId);assert.equal(plot.growthRules.variant,'multi');
     assert.equal(plot.growthRules.growthMs,row.growthMs);assert.equal(plot.growthRules.yield,row.yield);assert.equal(plot.growthRules.xp,row.xp);
-    assert.equal(plot.expectedYield,null);assert.equal(plot.growthRules.reconstructed,true);
+    assert.equal(plot.expectedYield,row.expectedYield);assert.equal(plot.growthRules.reconstructed,true);
     assert.equal(stored.plots[index].seedId,row.id);assert.equal(stored.plots[index].cropId,row.cropId);assert.equal(stored.plots[index].readyAt,plot.readyAt);
     assert.equal(stored.seeds[row.id],2);assert.equal(stored.seeds[row.cropId],2);assert.deepEqual(stored.produce,{});
     assert.equal(seedCount(e,row.id),'2');assert.equal(seedCount(e,row.cropId),'2');

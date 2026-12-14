@@ -17,7 +17,7 @@ function fixture(t){
   let time=Date.UTC(2026,9,7,3),serial=8300000,store;const instances=[];
   const open=()=>{const next=createStore({filename,now:()=>time,accountNumber:()=>String(++serial)});instances.push(next);return next;};store=open();
   function inspect(fn){const db=new DatabaseSync(filename,{timeout:5000});db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
-  function user(name='种子变体盒子'){const p=store.createUser({name,passwordHash:'scrypt$isolated-seed-variant-fixture'});store.getFarm(p.account);return p.account;}
+  function user(name='种子变体盒子'){const p=store.createUser({name,passwordHash:'scrypt$isolated-seed-variant-fixture'});store.getFarm(p.account);patchFarm(p.account,f=>{f.xp=60;});return p.account;}
   function patchFarm(a,fn){inspect(db=>{const f=JSON.parse(db.prepare('SELECT data FROM farms WHERE account=?').get(a).data);fn(f);db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(f),a);});}
   function patchProfile(a,fn){inspect(db=>{const p=store.getProfile(a);fn(p);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a);});}
   const snapshot=()=>inspect(db=>JSON.stringify(['users','farms','farm_receipts','farm_sowing_days','farm_planting_clocks'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()])));
@@ -29,15 +29,15 @@ const sow=(x,a,seedId,plot=0)=>x.store.farmAction(a,{action:'sow',seedId,plot});
 const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
 
 test('seed identities preserve all ordinary keys and four separately evidenced multi prices and durations',()=>{
-  const catalog=lifeCatalog();assert.equal(CROPS.length,43);assert.equal(catalog.seeds.length,51);
-  assert.equal(new Set(catalog.seeds.map(row=>row.id)).size,51);
+  const catalog=lifeCatalog();assert.equal(CROPS.length,43);assert.equal(catalog.seeds.length,72);
+  assert.equal(new Set(catalog.seeds.map(row=>row.id)).size,72);
   for(const crop of CROPS){const seed=FARM_SEEDS.find(row=>row.id===crop.id);assert.equal(seed.cropId,crop.id);assert.equal(seed.variant,'ordinary');assert.equal(seed.seedPrice,crop.seedPrice);assert.equal(seed.growthMs,crop.growthMs);}
-  const rows=FARM_SEEDS.filter(row=>row.variant==='multi');
+  const rows=FARM_SEEDS.filter(row=>row.variant==='multi').slice(0,8);
   assert.deepEqual(rows.map(row=>[row.id,row.cropId,row.seedPrice,row.growthMs]),[
     [multi,potato,98,21600000],['seed-e2-pumpkin-multi','22000023',60,21600000],['seed-e2-rice-multi','22000004',113,28800000],['seed-e2-apple-multi','22000005',105,18000000],
     ['seed-e2-cotton-multi','22000001',45,7200000],['seed-e2-strawberry-multi','22000002',82,14400000],['seed-e2-heartbubble-multi','22000022',400,72000000],['seed-e2-dotgrass-multi','22000016',20,10800000]
   ]);
-  for(const row of rows){const shown=({'seed-e2-strawberry-multi':45,'seed-e2-heartbubble-multi':50})[row.id];assert.equal(row.expectedYield,shown??null);assert.equal(row.source.seedSkuRecovered,false);assert.equal(row.source.harvestXpConfirmedByVideo,!!shown);assert.equal(row.source.semanticProductMappingReconstructed,true);assert.equal(row.source.seedPriceConfirmedByVideo,true);assert.equal(row.source.growthConfirmedByVideo,true);}
+  for(const row of rows){const shown=({[multi]:38,'seed-e2-strawberry-multi':45,'seed-e2-heartbubble-multi':50})[row.id];assert.equal(row.expectedYield,shown??null);assert.equal(row.source.seedSkuRecovered,false);assert.equal(row.source.harvestXpConfirmedByVideo,!!shown);assert.equal(row.source.semanticProductMappingReconstructed,true);assert.equal(row.source.seedPriceConfirmedByVideo,true);assert.equal(row.source.growthConfirmedByVideo,true);}
   assert.equal(FARM_SEED_RULES.reconstructed,true);assert.equal(catalog.rules.seedVariants.multiYieldMultiplier,4);
 });
 
@@ -47,18 +47,18 @@ test('ordinary and multi potato purchase, stock and planting remain distinct whi
   assert.deepEqual(r.purchase,{cropId:potato,seedId:multi,quantity:2,cost:196});assert.equal(r.profile.coins,2762);
   assert.equal(r.farm.seeds[potato],2);assert.equal(r.farm.seeds[multi],2);
   const ordinary=sow(x,a,potato,0).farm.plots[0],variant=sow(x,a,multi,1).farm.plots[1];
-  assert.equal(ordinary.readyAt-ordinary.plantedAt,900000);assert.equal(ordinary.seedId,undefined);assert.equal(ordinary.growthRules.yield,2);
-  assert.equal(variant.cropId,potato);assert.equal(variant.seedId,multi);assert.equal(variant.readyAt-variant.plantedAt,21600000);assert.equal(variant.growthRules.version,4);assert.equal(variant.growthRules.yield,8);assert.equal(variant.growthRules.xp,14);assert.equal(variant.expectedYield,null);
+  assert.equal(ordinary.readyAt-ordinary.plantedAt,900000);assert.equal(ordinary.seedId,undefined);assert.equal(ordinary.growthRules.yield,8);
+  assert.equal(variant.cropId,potato);assert.equal(variant.seedId,multi);assert.equal(variant.readyAt-variant.plantedAt,21600000);assert.equal(variant.growthRules.version,4);assert.equal(variant.growthRules.yield,38);assert.equal(variant.growthRules.xp,6);assert.equal(variant.expectedYield,38);
   r=x.store.getFarm(a);assert.equal(r.farm.seeds[potato],1);assert.equal(r.farm.seeds[multi],1);assert.equal(r.farm.plots[0].sownToday,1);assert.equal(r.farm.plots[1].sownToday,1);
 });
 
 test('server maturity keeps the longer variant timer and only merges actual harvested products for sale',t=>{
   const x=fixture(t),a=x.user();buy(x,a,potato);buy(x,a,multi);sow(x,a,potato);sow(x,a,multi,1);
-  x.advance(900000);let r=x.store.farmAction(a,{action:'harvest',plot:0});assert.equal(r.harvest.quantity,2);
+  x.advance(900000);let r=x.store.farmAction(a,{action:'harvest',plot:0});assert.equal(r.harvest.quantity,8);
   const before=x.snapshot();rejected(()=>x.store.farmAction(a,{action:'harvest',plot:1}),'CROP_NOT_READY');assert.equal(x.snapshot(),before);
-  x.advance(20700000);r=x.store.farmAction(a,{action:'harvest',plot:1});assert.equal(r.harvest.seedId,multi);assert.equal(r.harvest.cropId,potato);assert.equal(r.harvest.quantity,8);
-  assert.equal(r.farm.produce[potato],10);assert.equal(r.farm.produce[multi],undefined);assert.equal(r.farm.plots[1].seedId,undefined);assert.equal(r.farm.xp,21);
-  r=x.store.farmAction(a,{action:'sell',cropId:potato,quantity:10});assert.equal(r.sale.coins,210);assert.equal(r.profile.coins,3091);assert.equal(r.farm.produce[potato],0);
+  x.advance(20700000);r=x.store.farmAction(a,{action:'harvest',plot:1});assert.equal(r.harvest.seedId,multi);assert.equal(r.harvest.cropId,potato);assert.equal(r.harvest.quantity,38);
+  assert.equal(r.farm.produce[potato],46);assert.equal(r.farm.produce[multi],undefined);assert.equal(r.farm.plots[1].seedId,undefined);assert.equal(r.farm.xp,71);
+  r=x.store.farmAction(a,{action:'sell',cropId:potato,quantity:46});assert.equal(r.sale.coins,230);assert.equal(r.profile.coins,3111);assert.equal(r.farm.produce[potato],0);
 });
 
 test('conflicting selectors, fake historical SKUs, forged prices and another owner cannot substitute ordinary stock',t=>{

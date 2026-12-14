@@ -305,7 +305,10 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         const seed=body.action==='buy'?selectedSeed(body):null,crop=seed?cropById(seed.cropId):cropById(body.cropId),amount=quantity(body.quantity);
         if(body.action==='buy') {
           if(seed.researchOnly)fail(409,'RESEARCH_ONLY','这种种子需要在种子研究所培育');
-          if(level<seed.level)fail(409,'CROP_LEVEL_REQUIRED',`${seed.name}需要农场 ${seed.level} 级`);
+          // Only purchases use the shelf lock. Existing stock, gifts and
+          // recipe output keep their planting level after the catalogue update.
+          const requiredLevel=seed.marketLevel??seed.level;
+          if(level<requiredLevel)fail(409,'CROP_LEVEL_REQUIRED',`${seed.name}需要农场 ${requiredLevel} 级`);
           if((data.seeds[seed.id]||0)+amount>RULES.maxCropInventory)fail(409,'SEED_CAPACITY','种子仓库已满');
           const cost=seed.seedPrice*amount;if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');profile.coins-=cost;data.seeds[seed.id]=(data.seeds[seed.id]||0)+amount;
           detail={purchase:{cropId:crop.id,...(seed.variant==='multi'?{seedId:seed.id}:{}),quantity:amount,cost}};message=`购买了 ${amount} 份${seed.name}种子`;

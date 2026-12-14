@@ -7,11 +7,11 @@ export const FARM_BALANCE_RULES=freeze({
   overrides:{
     '22000001':{yield:10,careReduction:0.15,careWaterYieldBonus:1,careSunYieldBonus:2},
     '22000002':{yield:9,careReduction:0.04,careWaterYieldBonus:0,careSunYieldBonus:0},
-    '22000003':{yield:2,careReduction:0.15,careWaterYieldBonus:1,careSunYieldBonus:1},
+    '22000003':{careReduction:0.15,careWaterYieldBonus:1,careSunYieldBonus:1},
     '22000004':{yield:2,careReduction:0.15,careWaterYieldBonus:1,careSunYieldBonus:1},
     '22000012':{yield:2,careReduction:0.05,careWaterYieldBonus:0,careSunYieldBonus:0},
     '22000018':{yield:2,careReduction:0.15,careWaterYieldBonus:0,careSunYieldBonus:0},
-    '22000022':{yield:2,careReduction:0.15,careWaterYieldBonus:0,careSunYieldBonus:1}
+    '22000022':{careReduction:0.15,careWaterYieldBonus:0,careSunYieldBonus:1}
   },
   boost:{maxAttempts:2,maxBonus:1,successBonusValues:[1]},
   butterflyMaxReduction:0.10,

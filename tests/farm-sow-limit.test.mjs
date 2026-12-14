@@ -16,7 +16,7 @@ function fixture(t){
   let time=Date.UTC(2026,9,6,3),number=7810000,store;const stores=[];
   const open=()=>{const s=createStore({filename,now:()=>time,accountNumber:()=>String(++number)});stores.push(s);return s;};store=open();
   function inspect(fn){const db=new DatabaseSync(filename,{timeout:5000});db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
-  function user(name='播种盒子'){const a=store.createUser({name,passwordHash:'scrypt$isolated-sowing-fixture-not-login'}).account;store.getFarm(a);return a;}
+  function user(name='播种盒子'){const a=store.createUser({name,passwordHash:'scrypt$isolated-sowing-fixture-not-login'}).account;store.getFarm(a);patchFarm(a,f=>{f.xp=60;});return a;}
   function patchProfile(a,fn){inspect(db=>{const p=store.getProfile(a);fn(p);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a);});}
   function patchFarm(a,fn){inspect(db=>{const f=JSON.parse(db.prepare('SELECT data FROM farms WHERE account=?').get(a).data);fn(f);db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(f),a);});}
   const snapshot=()=>inspect(db=>JSON.stringify(['users','farms','farm_receipts','farm_sowing_days','farm_planting_clocks','farm_task_sows','farm_task_events'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()])));
@@ -30,15 +30,15 @@ const rejected=(fn,code)=>assert.throws(fn,e=>e.code===code);
 
 test('episode 2 potato facts and ten-sow ceiling are explicit while other rules stay reconstructed',()=>{
   const p=CROPS.find(c=>c.id===potato);assert.equal(p.seedPrice,21);assert.equal(p.growthMs,900000);assert.equal(p.seedSkuRecovered,undefined);assert.equal(p.source.seedSkuRecovered,false);
-  assert.equal(p.source.seedPriceConfirmedByVideo,true);assert.equal(p.source.growthConfirmedByVideo,true);assert.equal(p.source.harvestXpConfirmedByVideo,false);assert.equal(p.source.sellPriceConfirmedByVideo,false);assert.equal(p.economyReconstructed,true);
-  assert.equal(p.yield,2);assert.equal(p.xp,7);assert.equal(p.sellPrice,21);assert.equal(CROPS.length,43);assert.deepEqual(CROPS.slice(0,4).map(c=>c.id),['22000002','22000001','22000004','22000005']);
+  assert.equal(p.source.seedPriceConfirmedByVideo,true);assert.equal(p.source.growthConfirmedByVideo,true);assert.equal(p.source.harvestXpConfirmedByVideo,true);assert.equal(p.source.sellPriceConfirmedByVideo,false);assert.equal(p.economyReconstructed,true);
+  assert.equal(p.yield,8);assert.equal(p.xp,5);assert.equal(p.sellPrice,5);assert.equal(CROPS.length,43);assert.deepEqual(CROPS.slice(0,4).map(c=>c.id),['22000002','22000001','22000004','22000005']);
   assert.equal(lifeCatalog().rules.sowing.dailyLimit,10);assert.equal(FARM_SOW_RULES.resetReconstructed,true);assert.equal(FARM_SOW_RULES.source.historicalTimezoneRecovered,false);
 });
 
 test('authenticated potato purchase debits 21 each and new unwatered planting lasts fifteen minutes',t=>{
   const x=fixture(t),a=x.user();let r=x.buy(a,2);assert.equal(r.purchase.cost,42);assert.equal(r.profile.coins,2958);assert.equal(r.farm.seeds[potato],2);
   r=x.sow(a);assert.equal(r.farm.plots[0].readyAt,x.now()+900000);assert.equal(r.farm.plots[0].growthRules.growthMs,900000);assert.equal(r.farm.plots[0].sowRemaining,9);
-  x.advance(899999);rejected(()=>x.action(a,{action:'harvest',plot:0}),'CROP_NOT_READY');x.advance(1);r=x.action(a,{action:'harvest',plot:0});assert.equal(r.harvest.quantity,2);assert.equal(r.farm.plots[0].sownToday,1);assert.equal(r.farm.plots[0].sowRemaining,9);
+  x.advance(899999);rejected(()=>x.action(a,{action:'harvest',plot:0}),'CROP_NOT_READY');x.advance(1);r=x.action(a,{action:'harvest',plot:0});assert.equal(r.harvest.quantity,8);assert.equal(r.farm.plots[0].sownToday,1);assert.equal(r.farm.plots[0].sowRemaining,9);
 });
 
 test('ten committed sows count per owner and plot; removal never refunds seeds or a daily chance',t=>{

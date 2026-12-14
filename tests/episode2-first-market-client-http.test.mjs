@@ -24,7 +24,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 test('HTTP catalog exposes all four new identities and market/purchase art without altering either account or inventing forecasts',async t=>{
  const x=await fixture(t);x.levelNine(x.a);const client=x.adapter(x.a),e=client.e;await client.drain();
  const catalog=e.requests.find(r=>r.url==='/api/life/catalog').reply;
- assert.equal(catalog.crops.length,43);assert.equal(catalog.seeds.length,51);assert.equal(new Set(catalog.seeds.map(r=>r.id)).size,51);assert.equal(catalog.seeds.filter(r=>r.variant==='multi').length,8);
+ assert.equal(catalog.crops.length,43);assert.equal(catalog.seeds.length,72);assert.equal(new Set(catalog.seeds.map(r=>r.id)).size,72);assert.equal(catalog.seeds.filter(r=>r.variant==='multi').length,29);
  const before=x.snapshot();
  for(const [key,cropId,name,price,minutes]of facts){
   const id='seed-e2-'+key+'-multi',row=catalog.seeds.find(r=>r.id===id);assert.equal(row.cropId,cropId);const expected=({strawberry:[45,3],heartbubble:[50,75]})[key];assert.equal(row.expectedYield,expected?.[0]??null);assert.equal(row.source.harvestXpConfirmedByVideo,!!expected);assert.equal(row.source.requiredFarmLevel,null);assert.equal(row.source.historicalSeedSku,null);
@@ -35,7 +35,7 @@ test('HTTP catalog exposes all four new identities and market/purchase art witho
   label(e,'返回农场市场').click();assert.equal(e.get('.farm-market-pages').textContent,page);e.api.close();
   const address=x.game.server.address(),response=await fetch('http://127.0.0.1:'+address.port+row.image);assert.equal(response.status,200);assert.equal(sha(Buffer.from(await response.arrayBuffer())),sha(readFileSync(new URL('../public'+row.image,import.meta.url))));
  }
- assert.equal(posts(e).length,0);assert.equal(x.snapshot(),before);e.api.showMarket();while(!label(e,'下一页市场').disabled)label(e,'下一页市场').click();assert.equal(e.get('.farm-market-pages').textContent,'◀5 / 5▶');assert.equal(e.get('.farm-market-grid').querySelectorAll('[data-crop]').length,3);assert.equal(e.get('.farm-market-grid').children.length,12);
+ assert.equal(posts(e).length,0);assert.equal(x.snapshot(),before);e.api.showMarket();while(!label(e,'下一页市场').disabled)label(e,'下一页市场').click();assert.equal(e.get('.farm-market-pages').textContent,'◀5 / 5▶');assert.equal(e.get('.farm-market-grid').querySelectorAll('[data-crop]').length,10);assert.equal(e.get('.farm-market-grid').children.length,12);
 });
 
 test('all four actual client purchases debit once, keep ordinary stocks separate and sow/care the correct persisted multi snapshots',async t=>{

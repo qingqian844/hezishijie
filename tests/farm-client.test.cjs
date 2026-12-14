@@ -210,6 +210,7 @@ test('seed drawer uses labelled bottle sprites while produce uses harvested artw
 test('43-crop pagination reaches the actual research-only seed and atlas cell without inventing inventory',async()=>{
   const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm=makeFarm();farm.level=9;farm.produce={'22000051':4};await e.load(quoteProduce(farm,lifeCatalog()));e.api.showMarket();
   for(let page=0;page<3;page++)label(e,'下一页市场').click();assert.equal(e.get('.farm-market-pages').textContent,'◀4 / 5▶');assert.equal(e.get('.farm-market-grid').children.length,12);assert.equal(label(e,'下一页市场').disabled,false);
+  label(e,'更多种子').click();
   const research=label(e,'购买汽车嘟嘟种子');assert.equal(research.disabled,false);assert.equal(research.getAttribute('aria-disabled'),'true');research.click();assert.equal(e.get('.farm-purchase-input'),null);research.emit('focus');assert.equal(research.querySelector('.farm-market-info').hidden,false);assert.match(research.querySelector('.farm-market-info').textContent,/需要研究获得/);assert.ok(e.get('[data-crop="22000044"]').textContent.includes('研究获得'));assert.equal(e.requests.length,2);assert.equal(farm.seeds['22000044'],undefined);
   e.api.showDrawer('produce');e.get('[data-crop="22000051"]').click();assert.equal(label(e,'出售七彩音符').disabled,false);const picture=e.get('[data-crop="22000051"]').querySelector('.farm-seed-picture');assert.ok(picture.style.backgroundImage.includes('extended-crops.png'));assert.equal(picture.style.backgroundPosition,(200/7)+'% 100%');
 });

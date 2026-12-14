@@ -16,12 +16,12 @@ export const FARM_SEED_RULES = Object.freeze({
   ordinaryStockKeysPreserved:true,
   multiYieldMultiplier:4,
   multiXpMultiplier:2,
-  multiLevelRule:'same as local ordinary product',
+  multiLevelRule:'use marketLevel to buy, level to plant; old stock remains plantable',
   multiCareReduction:0.15,
   multiCareWaterYieldBonus:1,
   multiCareSunYieldBonus:1,
   reconstructed:true,
-  source:{seedPriceAndGrowthConfirmedByVideo:true,productMapping:'semantic local mapping by the readable crop name; historical SKU relation not recovered',yield:'local 4x ordinary base yield, not recovered',xp:'local 2x ordinary XP, not recovered',level:'local ordinary unlock level, not recovered',care:'local existing farm rules, not recovered'}
+  source:{seedPriceAndGrowthConfirmedByVideo:true,productMapping:'semantic local mapping by the readable crop name; historical SKU relation not recovered',yield:'recorded forecast when available, otherwise local base with seed cost floor',xp:'recorded XP when available, otherwise local',level:'local ordinary unlock level, not recovered',care:'local existing farm rules, not recovered'}
 });
 
 export function buildFarmSeedCatalog(crops){
