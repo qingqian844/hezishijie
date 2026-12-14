@@ -22,7 +22,7 @@ function beginBuy(e,id=multi,quantity=1){
 async function buy(client,id,quantity){
   const before=posts(client.e).length;beginBuy(client.e,id,quantity).click();
   assert.equal(posts(client.e).length,before+1);const request=posts(client.e).at(-1);
-  await client.drain();assert.equal(request.httpStatus,200);return request;
+  await client.drain();assert.equal(request.httpStatus,200);label(client.e,'去农场仓库').click();return request;
 }
 async function sow(client,row,plot){
   client.e.api.close();client.e.api.showDrawer('seeds',plot,row.id);

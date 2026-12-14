@@ -93,7 +93,8 @@ test('purchase quantity is integer 1..99 and actual wallet gates the confirmed t
 test('purchase opens acknowledged inventory on the purchased crop page and remembers a selected empty plot',async()=>{
   const catalog=await realCatalog(),e=setup({catalog}),farm=makeFarm(),rows=catalog.crops.slice(0,7),row=rows[6];farm.level=11;
   farm.seeds=Object.fromEntries(rows.slice(0,6).map(item=>[item.id,1]));await e.load(farm);e.get('[data-plot="2"]').click();label(e,'打开农场市场').click();for(let i=0;i<3;i++)label(e,'下一页市场').click();label(e,'购买'+row.name+'种子').click();inputQuantity(e,4);label(e,'确认购买'+row.name+'种子').click();
-  assert.equal(farm.seeds[row.id],undefined);e.ack(post(e)[0],{...farm,seeds:{...farm.seeds,[row.id]:4}},{profile:{...e.profile,coins:3000-row.seedPrice*4}});await settle();
+  assert.equal(farm.seeds[row.id],undefined);e.ack(post(e)[0],{...farm,seeds:{...farm.seeds,[row.id]:4}},{purchase:{cropId:row.id,quantity:4,cost:row.seedPrice*4},profile:{...e.profile,coins:3000-row.seedPrice*4}});await settle();
+  label(e,'去农场仓库').click();
   assert.equal(e.get('.farm-crop-pages').textContent,'◀2 / 2▶');assert.equal(e.get('[data-crop="'+row.id+'"]').getAttribute('aria-pressed'),'true');assert.equal(e.get('.farm-sow-hint').textContent,'第3块田地');assert.equal(e.get('.farm-seed-count').textContent,'4');
 });
 
@@ -197,5 +198,49 @@ test('purchase backdrop is removed on successful commit, explicit close, scene a
     else if(action==='scene')e.scene('home');
     else e.setProfile({account:'BACKDROP-NEW',name:'新盒子',coins:4000,revision:1,scene:'farm'});
     assert.equal(e.get('#farmMarketBackdrop'),null);assert.equal(e.get('#farmModal'),null);
+  }
+});
+
+test('a matching purchase returns to the original market page; polling, duplicate clicks and stale controls cannot re-order',async()=>{
+  for(const action of ['okay','escape','close']){
+    const catalog=await realCatalog(),e=setup({catalog}),farm={...makeFarm(),level:5};
+    await e.load(farm);
+    const seedId='seed-e2-potato-multi',cropId='22000003';
+    e.api.showMarket(seedId);
+    label(e,'购买多产土豆种子').click();inputQuantity(e,2);
+    const order=e.get('.farm-purchase-confirm');
+    order.click();order.click();
+    assert.equal(post(e).length,1);assert.equal(e.get('.farm-seed-receipt'),null);
+    const after={...farm,seeds:{[seedId]:2}},profile={...e.profile,coins:2804,revision:2};
+    e.ack(post(e)[0],after,{purchase:{cropId,seedId,quantity:2,cost:196},profile});await settle();
+    const receipt=e.get('.farm-seed-receipt'),ok=label(e,'知道了'),use=label(e,'去农场仓库');
+    assert.ok(receipt);assert.equal(e.document.activeElement,ok);
+    assert.equal(receipt.querySelector('.farm-bought-count').textContent,'×2');
+    assert.equal(receipt.querySelector('.farm-bought-message').textContent,'已经放入农场仓库！');
+    assert.match(receipt.querySelector('.farm-seed-jar').style.backgroundImage,/multi-potato/);
+    assert.equal(e.get('#farmMarketBackdrop').querySelector('.farm-market-coin-balance').textContent,'2804');
+    assert.equal(e.get('.farm-drawer'),null);
+    e.api.refresh();await settle();e.ack(e.requests.at(-1),after,{profile});await settle();
+    assert.equal(e.get('.farm-seed-receipt'),receipt);
+    if(action==='escape')e.get('#farmModal').emit('keydown',{key:'Escape'});
+    else if(action==='close')receipt.querySelector('.farm-close').click();
+    else ok.click();
+    use.click();ok.click();order.click();
+    assert.equal(e.get('#farmMarketBackdrop'),null);assert.equal(e.get('.farm-seed-receipt'),null);
+    assert.equal(e.get('.farm-market-pages').textContent,'◀2 / 5▶');
+    assert.equal(e.get('.farm-drawer'),null);assert.equal(post(e).length,1);
+  }
+});
+
+test('ordinary receipt cannot falsely announce a mismatched jar, price, owner, quantity or missing stock',async()=>{
+  const catalog=await realCatalog(),id='22000003';
+  for(const mutate of [d=>d.purchase.cost++,d=>d.purchase.quantity++,d=>d.purchase.seedId='seed-e2-potato-multi',
+    d=>d.purchase.cropId='22000002',d=>delete d.purchase,d=>delete d.farm.seeds[id],d=>d.readOnly=true,d=>d.profile.account='other']){
+    const e=setup({catalog}),farm={...makeFarm(),level:5};
+    await e.load(farm);purchase(e,'土豆');e.get('.farm-purchase-confirm').click();
+    const reply={farm:{...farm,seeds:{[id]:1}},profile:{...e.profile,coins:2979,revision:2},purchase:{cropId:id,cost:21,quantity:1}};
+    mutate(reply);e.ack(post(e)[0],reply.farm,reply);await settle();
+    assert.equal(e.profile.coins,3000);assert.equal(e.get('.farm-seed-receipt'),null);
+    assert.match(e.get('.farm-purchase-error').textContent,/回执/);assert.equal(post(e).length,1);
   }
 });

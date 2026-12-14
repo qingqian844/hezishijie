@@ -136,6 +136,13 @@ test('real client follows a task to page two and lets players browse the other s
   click('更多种子');assert.equal(page(),'◀1 / 2▶');
   const extra=cells();click('下一页市场');extra.push(...cells());
   assert.equal(new Set([...pages.flat(),...extra.map(n=>n.dataset.crop)]).size,72);
+  for(const cell of extra){
+    const file=byId(cell.dataset.crop).jarImage;
+    assert.equal(cell.querySelector('.farm-seed-jar').style.backgroundImage,'url("'+file+'")');
+    assert.ok(existsSync(new URL('../public'+file,import.meta.url)),file);
+    ids.push(file);
+  }
+  assert.equal(new Set(ids).size,72);
   click('返回农贸市场');assert.equal(page(),'◀1 / 5▶');
   e.api.showMarket('22000026');assert.equal(e.get('.farm-market-target').dataset.crop,'22000026');
   assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);

@@ -507,3 +507,25 @@ body.box-farm-active #mapContainer>.knowledge-entry{top:50px;left:116px}
 :is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-item[aria-disabled=true] .farm-illustrated-jar{top:14px;left:22px;width:87px;height:90px}
 :is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-lock{background:linear-gradient(130deg,#fff3,transparent 44%);border-width:7px;border-color:#fff #d1d3d9 #adb9c1 #f5f7f8}
 :is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-lock:before{border-color:#dce7e8;right:-6px;bottom:-6px;border-radius:23px 0 23px 0}
+
+/* Episode 2 21:29. Only this panel is interactive; the original shelf
+   underneath stays on its current page until the receipt is dismissed. */
+#farmModal[data-mode=seedReceipt]{align-items:flex-start;background:#170b024f}
+#farmModal .farm-seed-receipt{top:48px;width:550px;height:430px;color:#6d2b0a;filter:drop-shadow(1px 4px 3px #41211560)}
+#farmModal .farm-seed-receipt .farm-close{right:32px;top:47px;width:55px;height:52px}
+.farm-bought-title{position:absolute;left:92px;right:89px;top:125px;line-height:60px;margin:0;font-size:43px;letter-spacing:1px;font-weight:1000;text-align:center;color:#ffd54c;-webkit-text-stroke:6px #68280f;paint-order:stroke fill;text-shadow:0 5px #772608,2px 6px 0 #69240c;transform:rotate(-2deg)}
+.farm-bought-item{position:absolute;top:183px;left:76px;right:70px;height:68px;display:flex;align-items:center;gap:14px;font-size:23px;font-weight:900;white-space:nowrap;text-shadow:0 1px #ffecb3}
+.farm-bought-item .farm-seed-picture{position:relative;left:auto;top:auto;width:62px;height:62px;flex:none}
+.farm-bought-count{width:58px;color:#854009;font-weight:1000}
+.farm-bought-message{letter-spacing:1px}
+#farmModal .farm-seed-receipt .farm-bought-okay{top:274px;left:202px;width:143px;height:56px;line-height:50px;font-size:25px;font-weight:900;border-radius:29px}
+#farmModal .farm-seed-receipt .farm-bought-use{position:absolute;top:330px;left:206px;width:135px;height:35px;line-height:28px;text-align:center;background:transparent;border:0;box-shadow:none;font-weight:bold;font-size:15px;color:#7d3813!important;text-decoration:underline;text-underline-offset:3px}
+.farm-seed-receipt button:focus-visible{outline:3px solid #116087;outline-offset:2px}
+.farm-seed-receipt button:hover{filter:brightness(1.1)}
+.farm-purchase-error{position:absolute;top:345px;left:78px;width:388px;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;font:bold 15px/25px "Microsoft YaHei",sans-serif;color:#922707;background:#fff1c4ed;border-radius:14px;pointer-events:none}
+.farm-purchase-error:empty{display:none}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-price:after{font-size:15px;font-weight:800}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-wallet,
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-crystals{color:#502605;text-shadow:0 1px #fcce74;gap:10px;width:151px}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-crystal-icon{clip-path:polygon(50% 0,69% 40%,85% 36%,100% 88%,84% 98%,5% 95%,0 58%,26% 54%);background:conic-gradient(from 88deg at 47% 44%,#871489,#e776ed 12%,#6a126a 27%,#ab2ad4 42%,#ff94f2 63%,#9b1ec8 69%,#ed6af0 86%,#7e1383)}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-title{top:-9px;left:35px;width:361px;height:91px}

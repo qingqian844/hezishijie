@@ -74,7 +74,14 @@ export function marketProduct(row){
 }
 
 export function buildMarketSeeds(original,products,applyHarvest){
-  const existing=new Map(original.map(s=>[s.id,s])),all=new Map(original.map(s=>[s.id,applyHarvest(s)]));
+  const existing=new Map(original.map(s=>[s.id,s])),all=new Map();
+  for(const row of original){
+    const seed=applyHarvest(row);
+    if(!market.has(Number(seed.cropId.slice(-2)))){
+      all.set(row.id,Object.freeze({...seed,jarImage:'/legacy/life/market/extra-'+row.id+'.svg',
+        source:Object.freeze({...seed.source,originalArtRecovered:false,artReconstructed:true})}));
+    }else all.set(row.id,seed);
+  }
   for(const [n,card] of market){
     const crop=products.find(row=>row.id===card.cropId);
     if(!crop||!position.has(n)||crop.researchOnly)throw Error('Invalid farm shelf: '+card.id);

@@ -101,7 +101,7 @@ async function fixture(t,{stock=false,multiStock=false,suppressMessage=false}={}
   assert.equal(e.requests.find(request=>request.url==='/api/farm').reply.farm.level,10);
   async function buy(id,quantity){
     const before=posts(e).length;beginBuy(e,id,quantity).click();assert.equal(posts(e).length,before+1);
-    const request=posts(e).at(-1);await drain();assert.equal(request.error,undefined);return request;
+    const request=posts(e).at(-1);await drain();assert.equal(request.error,undefined);label(e,'去农场仓库').click();return request;
   }
   async function sow(id,plot){
     const row=c.seeds.find(seed=>seed.id===id);assert.ok(row);e.api.close();e.api.showDrawer('seeds',plot,id);
@@ -174,6 +174,7 @@ test('all six ordinary purchase dialogs keep cropId only and adopt actual SQLite
     await x.drain();assert.equal(request.error,undefined);coins-=price*3;
     assert.deepEqual(request.reply.purchase,{cropId:id,quantity:3,cost:price*3});assert.equal(request.reply.profile.coins,coins);
     assert.equal(e.profile.coins,coins);assert.equal(x.stored().profile.coins,coins);assert.equal(x.stored().farm.seeds[id],3);
+  label(e,'去农场仓库').click();
     const slot=e.get('[data-crop="'+id+'"]');assert.ok(slot);assert.equal(slot.getAttribute('aria-pressed'),'true');
     assert.equal(slot.querySelector('.farm-seed-name').textContent,seedName+'种子');assert.equal(slot.querySelector('.farm-seed-count').textContent,'3');
     assert.equal(slot.querySelector('.farm-seed-jar').style.backgroundImage,'url("'+runtime(key)+'")');

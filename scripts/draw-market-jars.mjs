@@ -82,6 +82,38 @@ function motif(n){
     case 24:return balloon();
     case 25:return rice(lime,green);
     case 26:return stars();
+    case 27:return leaf(-2,-9,-22,.84)
+      +p('M0-20Q-18-21-18-12L-24-16L-19-3L-23-4Q-15 26 0 21Q21 22 23-2L17 2L22-14L13-9Q9-20 0-20Z',pink,berry,2.5)
+      +ellipse(0,3,14,14,cream,berry)+repeat(7,i=>rot(i*360/7,0,3,dot(0,-6,1.5,ink)))+dot(0,3,2,ink);
+    case 28:return l('M0-24V20',wood,2)
+      +p('M-17 5Q-18-17 0-17Q17-17 17 5Z',blue,pine,2.4)+ellipse(0,5,17,4,teal,pine)+shine(-6,-8)
+      +p('M-2 11L7 12L2 24L-5 20Z',pink,berry,1.6)+star(8,-8,.7);
+    case 30:return rot(22,0,0,l('M0-6V25',wood,5)+l('M0-6V24',white,1.8)
+      +circle(0,-6,17,pink,berry)+l('M5 7Q-9 10-13-4T4-19Q16-13 9-2Q0 6-5-2T2-9',cream,3.4)+shine(-7,-14));
+    case 31:case 35:{
+      const bear=n===31,coat=bear?brown:orange;
+      const ears=bear?circle(-14,-10,9,brown,wood)+circle(14,-10,9,brown,wood)
+        :p('M-21 2L-22-22L-4-10H4L22-22L21 2Z',coat,wood,2.7);
+      return ears+ellipse(0,3,20,17,coat,wood)+ellipse(0,9,10,7,vanilla,wood)
+        +dot(-8,0,2.1,ink)+dot(8,0,2.1,ink)+ellipse(0,6,3.2,2,ink,ink)
+        +(bear?shine(-7,-8):l('M-14 7L-25 4M-14 10L-24 13M14 7L25 4M14 10L24 13',ink,2.4));
+    }
+    case 33:return ellipse(0,16,24,5,teal,pine)+p('M-19 13L-12-12H12L19 13Q0 23-19 13Z',yellow,wood,2)
+      +ellipse(0,-12,13,5,orange,wood)+circle(2,-17,6,red,berry)+shine(-8,-4);
+    case 34:return p('M-7-21Q-14 0 16 7Q21 8 23 3Q11 28-10 17Q-32-1-7-21Z',yellow,wood,2)
+      +star(7,-8,1.2)+star(19,-18,.7)+shine(-12,1);
+    case 36:return ellipse(0,14,24,9,lime,pine)+repeat(5,i=>rot(-64+32*i,0,15,
+      p('M0 14Q-15 0 0-18Q15 0 0 14Z',i%2?pink:vanilla,berry,2)))+ellipse(0,11,9,5,yellow,wood);
+    case 37:return leaf(0,19,-80,.8)+leaf(0,16,68,.8)+ellipse(-8,-4,7,18,white,wood)
+      +ellipse(8,-4,7,18,white,wood)+e(-8,-6,3,12,pink)+e(8,-6,3,12,pink)+circle(0,10,8,lime,pine);
+    case 44:return rect(-14,-14,28,24,9,teal,pine,2.5)+rect(-21,-5,42,19,7,red,berry,2.5)
+      +circle(-12,14,7,ink,ink)+circle(12,14,7,ink,ink)+dot(-12,14,3,cream)+dot(12,14,3,cream)+rect(-9,-10,18,5,2,white)+shine(15,1);
+    case 48:return repeat(6,i=>rot(i*60,0,0,l('M0 0V-22M-7-17L0-11L7-17','#2b6498',5)
+      +l('M0 0V-22M-7-17L0-11L7-17','#b5faff',2.5)))+circle(0,0,6,teal,'#2b6498');
+    case 49:return p('M-14 0H14L0 24Z',yellow,wood,2)+l('M-7 6L4 15M5 6L-4 15',wood,1.5)
+      +circle(0,-10,12,cream,wood)+circle(-9,-3,10,pink,berry)+circle(9,-3,10,teal,pine)+shine(-12,-7);
+    case 51:return repeat(5,i=>at(-18+9*i,4-i*2,rect(-3,-9,6,21,3,rainbow[i],ink,1.6)))
+      +rot(12,0,0,l('M4 13V-21Q11-11 20-15',ink,5)+ellipse(-4,15,8,6,purple)+shine(-6,12));
     case 29:return wheel();
     case 42:return honey();
     case 43:return clown();
