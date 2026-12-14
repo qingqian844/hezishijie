@@ -2,6 +2,33 @@
 (function(root){
   'use strict';
   const inputs=['pointerdown','pointerup','click','dblclick','mousedown','mouseup','touchstart','touchend','wheel','keydown','keyup'];
+  // All four sheets are scoped to the farm. Preserve the original cascade
+  // order without making every station login load farming styles.
+  const styles=new Map(),farmStyles=['local-farm.css?v=video-37','local-farm-flip.css','local-farm-guide.css?v=video-36','local-farm-delivery.css'];
+  function prepareStyles(scene){
+    if(scene!=='farm')return Promise.resolve();
+    const anchor=root.document.getElementById('farmStylesAnchor');
+    if(!anchor)return Promise.resolve(); // other standalone hosts have their own CSS
+    return Promise.all(farmStyles.map((href,i)=>{
+      if(styles.has(href))return styles.get(href);
+      const link=root.document.createElement('link');
+      link.href=href;link.rel='stylesheet';link.dataset.farmSheet=String(i);
+      const ready=new Promise((resolve,reject)=>{
+        const timer=root.setTimeout(()=>finish(false),20000);
+        function finish(ok){
+          root.clearTimeout(timer);link.onload=link.onerror=null;
+          if(ok)return resolve();
+          link.remove();styles.delete(href);
+          reject(new Error('农场样式载入失败，请重试'));
+        }
+        link.onload=()=>finish(true);link.onerror=()=>finish(false);
+      });
+      styles.set(href,ready);
+      const later=[...root.document.head.querySelectorAll('link[data-farm-sheet]')].find(other=>Number(other.dataset.farmSheet)>i);
+      root.document.head.insertBefore(link,later||anchor);
+      return ready;
+    }));
+  }
   function create(options){
     const cache=new Map(),document=root.document;
     let job=null,hidden=false,sequence=0;
@@ -56,7 +83,7 @@
     const painted=()=>new Promise(resolve=>{if(root.requestAnimationFrame)root.requestAnimationFrame(()=>root.requestAnimationFrame(resolve));else root.setTimeout(resolve,0);});
     async function run(trip){
       try{
-        await prepare(trip.assets);
+        await Promise.all([prepare(trip.assets),prepareStyles(trip.target)]);
         if(!valid(trip)){if(job===trip)close(trip,false);return;}
         if(trip.layer)await painted();
         if(!valid(trip)){if(job===trip)close(trip,false);return;}
@@ -97,5 +124,5 @@
     root.addEventListener('pageshow',()=>{hidden=false;});
     return {start,prepare,cancel,sourceFor(src){return cache.get(src)?.ready?cache.get(src).url||src:src;},get active(){return !!job;},get ready(){return job?.promise||Promise.resolve(true);}};
   }
-  root.BoxSceneLoading={create};
+  root.BoxSceneLoading={create,prepareStyles};
 })(typeof window==='undefined'?globalThis:window);

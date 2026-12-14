@@ -415,7 +415,7 @@
       if(settings.immediate||!window.BoxGame||!loader())return Promise.resolve(immediate(id,settings));
       return loader().start(id,settings)||Promise.resolve(false);
     },
-    prepare(id){const assets=assetsFor(String(id));return assets&&loader()?loader().prepare(assets):Promise.resolve();},
+    prepare(id){const assets=assetsFor(String(id));return assets&&loader()?Promise.all([loader().prepare(assets),window.BoxSceneLoading.prepareStyles?.(String(id))]).then(([art])=>art):Promise.resolve();},
     get loading(){return !!loading?.active;},
     assetFor(id){return assetFor(String(id));},
     onHotspot(fn){hotspotHandler=typeof fn==='function'?fn:null;return api;},

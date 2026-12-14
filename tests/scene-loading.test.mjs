@@ -354,3 +354,33 @@ test('central-station travel prepares real decoded room art and retains immediat
   assert.ok(html.indexOf('local-scene-loading.js') >= 0);
   assert.ok(html.indexOf('local-scene-loading.js') < html.indexOf('local-scenes.js'));
 });
+
+test('farm sheets are not fetched at login elsewhere; duplicate arrivals coalesce and one failed sheet retries in order', async () => {
+  const h=harness(), doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles;
+  const marker=doc.createElement('meta');marker.id='farmStylesAnchor';h.body.append(marker);
+  const links=[];
+  doc.head={querySelectorAll(){return links;},insertBefore(node,before){
+    node.remove=()=>links.splice(links.indexOf(node),1);
+    links.splice(before===marker?links.length:links.indexOf(before),0,node);
+  }};
+  await styles('coffee2');assert.equal(links.length,0);
+  const first=styles('farm'),second=styles('farm');
+  assert.equal(links.length,4);assert.equal(links[0].href.split('?')[0],'local-farm.css');
+  const original=[...links];
+  for(const [i,link] of original.entries())i===1?link.onerror():link.onload();
+  await assert.rejects(first,/农场/);await assert.rejects(second,/农场/);assert.equal(links.length,3);
+  const retry=styles('farm');assert.equal(links.length,4);
+  assert.deepEqual(links.map(e=>e.href),original.map(e=>e.href));
+  assert.notEqual(links[1],original[1]);assert.equal(links[0],original[0]);assert.equal(links[2],original[2]);
+  links[1].onload();await retry;await styles('farm');assert.equal(links.length,4);
+});
+
+test('a trip to the farm waits for all sheets as well as the decoded map', async ()=>{
+  const h=harness({assets:{farm:['/map/farm.jpg']}}),doc=h.context.document,links=[];
+  const marker=doc.createElement('meta');marker.id='farmStylesAnchor';h.body.append(marker);
+  doc.head={querySelectorAll(){return links;},insertBefore(node){links.push(node);}};
+  const trip=h.api.start('farm');
+  await h.finish(h.images[0]);assert.equal(h.commits.length,0);
+  for(const link of links)link.onload();await tick();assert.equal(h.commits.length,1);
+  h.finalDecode.resolve();assert.equal(await trip,true);
+});

@@ -25,7 +25,11 @@ function configuration() {
 function asset(url) {
   assert.equal(typeof url, 'string');
   assert.match(url, /^\/(?:legacy|map)\//, 'travel assets must stay on the local game origin');
-  const file = path.resolve(publicDir, '.' + url);
+  // Cache versions identify network responses, never on-disk filenames.
+  const resource=new URL(url,'http://localhost');
+  assert.equal(resource.origin,'http://localhost');
+  assert.match(resource.search,/^(?:\?v=[a-zA-Z0-9_-]+)?$/);
+  const file=path.resolve(publicDir,'.'+decodeURIComponent(resource.pathname));
   assert.ok(file.startsWith(publicDir + path.sep), 'asset stays within the public directory');
   assert.ok(fs.existsSync(file), `missing asset ${url}`);
   assert.ok(fs.statSync(file).isFile() && fs.statSync(file).size > 0, `empty asset ${url}`);
