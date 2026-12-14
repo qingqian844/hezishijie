@@ -14,7 +14,7 @@ const catalogue={crops:[
 const makeFarm=()=>({owner:{account:'TEST-1',name:'种田小盒子'},level:1,xp:0,nextLevelXp:10,levelStartXp:0,water:8,sun:8,seeds:{},produce:{},plots:Array.from({length:12},(_,id)=>({id,unlocked:id<4,cropId:null,stage:0,ready:false,watered:false,sunned:false}))});
 function setup({catalog=catalogue}={}){
   const requests=[],listeners={},intervals=new Map(),timeouts=new Map();let now=100000,timerId=0;
-  let profile={account:'TEST-1',name:'种田小盒子',coins:3000};
+  let profile={account:'TEST-1',name:'种田小盒子',coins:3000,scene:'farm'};
   const descendants=node=>node.children.flatMap(child=>[child,...descendants(child)]);
   function matches(node,selector){
     if(selector.startsWith('.'))return node.className.split(/\s+/).includes(selector.slice(1));
@@ -149,10 +149,37 @@ test('a late pre-purchase GET cannot replace committed inventory or the global w
   e.ack(oldRead,farm,{profile:{...e.profile,coins:3000}});await settle();assert.equal(e.get('.farm-seed-count').textContent,'1');assert.equal(e.profile.coins,2988);assert.equal(e.get('.farm-wallet').textContent,'盒币：2988');
 });
 
-test('bulk selling honors the server maximum and displays the requested batch size',async()=>{
-  const e=setup(),farm=makeFarm();farm.produce={'22000002':250};await e.load(farm);e.api.showDrawer('produce');const sell=label(e,'出售99个草莓');assert.equal(sell.textContent,'出售所选99个');sell.click();
-  assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'sell',cropId:'22000002',quantity:99});assert.equal(e.get('.farm-seed-count').textContent,'250');
-  e.ack(e.requests[2],{...farm,produce:{'22000002':151}});await settle();assert.equal(e.get('.farm-seed-count').textContent,'151');
+function quoteProduce(farm,catalog=catalogue,hash='a'.repeat(64)){
+  const items=Object.entries(farm.produce).filter(([,n])=>n>0).map(([cropId,quantity])=>{
+    const row=catalog.crops.find(c=>c.id===cropId);
+    return {cropId,quantity,name:row.name,unitPrice:row.sellPrice,coins:quantity*row.sellPrice};
+  });
+  const amount=items.reduce((total,item)=>total+item.quantity,0);
+  return {...farm,saleAllQuote:{items,canSellAll:!!amount,quoteHash:hash,ownerAccount:farm.owner.account,typeCount:items.length,
+    totalQuantity:amount,coins:items.reduce((total,item)=>total+item.coins,0),crystals:amount}};
+}
+function quotedSale(e,request,cropId,quantity,hash='a'.repeat(64)){
+  const {requestId}=request.options.body;
+  assert.match(requestId,/^[0-9a-f-]{36}$/);
+  assert.deepEqual(requestBody(request),{action:'sell',cropId,quantity,requestId,quoteHash:hash});
+  assert.equal(request.options.adoptProfile,false);return requestId;
+}
+function ackItem(e,req,farm,coins,extra={}){
+  const {requestId,quoteHash,cropId,quantity}=req.options.body;
+  e.ack(req,farm,{requestId,quoteHash,sale:{cropId,quantity,coins},receiptId:'a-real-receipt',replayed:false,
+    profile:{...e.profile,coins:e.profile.coins+coins},...extra});
+}
+test('single sale limits the largest batch to 99 and confirms the chosen price and stock',async()=>{
+  const e=setup(),farm=quoteProduce({...makeFarm(),produce:{'22000002':250}});await e.load(farm);
+  e.api.showDrawer('produce');label(e,'草莓，数量 250').click();
+  assert.equal(e.get('.farm-sale-input').value,'1');assert.equal(e.get('.farm-sale-total').textContent,'9');
+  label(e,'最大出售数量').click();assert.equal(e.get('.farm-sale-input').value,'99');assert.equal(e.get('.farm-sale-total').textContent,'891');
+  assert.equal(label(e,'增加出售数量').disabled,true);assert.match(e.get('.farm-sale-feedback').textContent,/99/);
+  assert.equal(e.requests.length,2);label(e,'出售草莓').click();quotedSale(e,e.requests[2],'22000002',99);
+  assert.equal(e.get('.farm-seed-count').textContent,'250');
+  ackItem(e,e.requests[2],quoteProduce({...farm,produce:{'22000002':151}}),891);
+  await settle();assert.equal(e.get('.farm-seed-count').textContent,'151');assert.equal(e.get('.farm-sold-coins').textContent,'891');
+  label(e,'知道了').click();assert.equal(e.get('#farmModal'),null);assert.ok(e.get('.farm-drawer'));
 });
 
 test('farm drawer keeps the newer adopted wallet when a valid farm read contains an older profile revision',async()=>{
@@ -181,7 +208,7 @@ test('seed drawer uses labelled bottle sprites while produce uses harvested artw
 });
 
 test('43-crop pagination reaches the actual research-only seed and atlas cell without inventing inventory',async()=>{
-  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm=makeFarm();farm.level=9;farm.produce={'22000051':4};await e.load(farm);e.api.showMarket();
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm=makeFarm();farm.level=9;farm.produce={'22000051':4};await e.load(quoteProduce(farm,lifeCatalog()));e.api.showMarket();
   for(let page=0;page<3;page++)label(e,'下一页市场').click();assert.equal(e.get('.farm-market-pages').textContent,'◀4 / 5▶');assert.equal(e.get('.farm-market-grid').children.length,12);assert.equal(label(e,'下一页市场').disabled,false);
   const research=label(e,'购买汽车嘟嘟种子');assert.equal(research.disabled,false);assert.equal(research.getAttribute('aria-disabled'),'true');research.click();assert.equal(e.get('.farm-purchase-input'),null);research.emit('focus');assert.equal(research.querySelector('.farm-market-info').hidden,false);assert.match(research.querySelector('.farm-market-info').textContent,/需要研究获得/);assert.ok(e.get('[data-crop="22000044"]').textContent.includes('研究获得'));assert.equal(e.requests.length,2);assert.equal(farm.seeds['22000044'],undefined);
   e.api.showDrawer('produce');e.get('[data-crop="22000051"]').click();assert.equal(label(e,'出售七彩音符').disabled,false);const picture=e.get('[data-crop="22000051"]').querySelector('.farm-seed-picture');assert.ok(picture.style.backgroundImage.includes('extended-crops.png'));assert.equal(picture.style.backgroundPosition,(200/7)+'% 100%');
@@ -253,13 +280,15 @@ const requestBody = request => JSON.parse(JSON.stringify(request.options.body));
 test('warehouse harvested images keep canonical names, actual stock and selection while bookflower and other produce remain available', async () => {
   const { lifeCatalog } = await import('../server/life-catalog.mjs'), catalog = lifeCatalog(), e = setup({ catalog }), farm = makeFarm();
   farm.level = 9; farm.produce = { '22000001': 7, '22000002': 11, '22000016': 4, '22000017': 2, '22000004': 3, '22000005': 6 };
-  const original = JSON.stringify(farm); await e.load(farm); e.api.showDrawer('produce');
+  const original = JSON.stringify(farm); await e.load(quoteProduce(farm,catalog)); e.api.showDrawer('produce');
   for (const [id, url] of Object.entries(warehouseProductURLs)) {
     const row = catalog.crops.find(row => row.id === id), slot = warehouseSlot(e, id), picture = warehousePicture(e, id);
     assert.equal(picture.style.backgroundImage, 'url("' + url + '")'); assert.equal(picture.className.includes('farm-seed-jar'), false);
     assert.equal(slot.querySelector('.farm-seed-name').textContent, row.name); assert.equal(slot.querySelector('.farm-seed-count').textContent, String(farm.produce[id]));
     assert.equal(slot.getAttribute('aria-label'), row.name + '，数量 ' + farm.produce[id]); slot.click();
-    assert.equal(warehouseSlot(e, id).getAttribute('aria-pressed'), 'true'); assert.equal(e.get('.farm-quantity-value').textContent, '1'); assert.equal(label(e, '出售' + row.name).disabled, false);
+    assert.equal(warehouseSlot(e, id).getAttribute('aria-pressed'), 'true'); assert.equal(e.get('.farm-sale-input').value, '1'); assert.equal(label(e, '出售' + row.name).disabled, false);
+    assert.equal(e.get('.farm-sale-picture').style.backgroundImage,picture.style.backgroundImage);
+    e.api.closeModal();
   }
   assert.equal(warehousePicture(e, '22000017').style.backgroundImage, 'url("/legacy/life/episode2/produce-bookflower-v1.png")');
   for (const id of ['22000004', '22000005']) { assert.equal(warehousePicture(e, id).style.backgroundImage, 'url("/legacy/life/crops.png")'); assert.ok(warehousePicture(e, id).style.backgroundPosition.endsWith('100%')); }
@@ -270,13 +299,15 @@ test('each new harvested thumbnail sells only the chosen canonical item and quan
   const { lifeCatalog } = await import('../server/life-catalog.mjs'), catalog = lifeCatalog();
   for (const [id, url] of Object.entries(warehouseProductURLs)) {
     const e = setup({ catalog }), farm = makeFarm(), row = catalog.crops.find(row => row.id === id); farm.level = 9; farm.seeds = { [id]: 3 }; farm.produce = { [id]: 5, '22000004': 1 };
-    await e.load(farm); e.api.showDrawer('produce', null, id); label(e, '增加数量').click(); assert.equal(e.get('.farm-quantity-value').textContent, '2');
+    await e.load(quoteProduce(farm,catalog));e.api.showDrawer('produce',null,id);warehouseSlot(e,id).click();
+    label(e,'增加出售数量').click();assert.equal(e.get('.farm-sale-input').value,'2');
     const sell = label(e, '出售' + row.name); sell.click(); sell.click();
-    assert.equal(e.requests.length, 3); assert.equal(e.requests[2].url, '/api/farm/action'); assert.deepEqual(requestBody(e.requests[2]), { action: 'sell', cropId: id, quantity: 2 });
+    assert.equal(e.requests.length, 3); assert.equal(e.requests[2].url, '/api/farm/action'); quotedSale(e,e.requests[2],id,2);
     assert.equal(warehouseSlot(e, id).querySelector('.farm-seed-count').textContent, '5'); assert.equal(e.profile.coins, 3000); assert.equal(farm.produce[id], 5); assert.equal(farm.seeds[id], 3);
-    const remaining = { ...farm, produce: { ...farm.produce, [id]: 3 } }; e.ack(e.requests[2], remaining, { profile: { ...e.profile, coins: 3123 } }); await settle();
+    const remaining = quoteProduce({ ...farm, produce: { ...farm.produce, [id]: 3 } },catalog);ackItem(e,e.requests[2],remaining,row.sellPrice*2);await settle();
     assert.equal(warehouseSlot(e, id).querySelector('.farm-seed-count').textContent, '3'); assert.equal(warehousePicture(e, id).style.backgroundImage, 'url("' + url + '")');
-    assert.equal(warehouseSlot(e, id).getAttribute('aria-pressed'), 'true'); assert.equal(e.get('.farm-wallet').textContent, '盒币：3123'); assert.equal(e.profile.coins, 3123); assert.equal(remaining.seeds[id], 3);
+    assert.equal(warehouseSlot(e, id).getAttribute('aria-pressed'), 'true');assert.equal(e.get('.farm-sold-coins').textContent,String(row.sellPrice*2));
+    assert.equal(e.profile.coins,3000+row.sellPrice*2);assert.equal(remaining.seeds[id],3);
   }
 });
 
@@ -308,13 +339,54 @@ test('unknown and prototype-key product IDs keep their old produce fallback with
 
 test('an owner change invalidates old warehouse buttons and an in-flight sale while the visitor receives only that owners real stock', async () => {
   const { lifeCatalog } = await import('../server/life-catalog.mjs'), e = setup({ catalog: lifeCatalog() }), farm = makeFarm(); farm.level = 9; farm.produce = { '22000001': 5 };
-  await e.load(farm); e.api.showDrawer('produce'); const oldSlot = warehouseSlot(e, '22000001'), oldSell = label(e, '出售棉花'); oldSell.click(); const write = e.requests[2];
-  assert.deepEqual(requestBody(write), { action: 'sell', cropId: '22000001', quantity: 1 }); e.api.setOwner('REAL-FRIEND'); await settle(); assert.equal(e.get('.farm-drawer'), null);
+  await e.load(quoteProduce(farm,lifeCatalog()));e.api.showDrawer('produce');const oldSlot=warehouseSlot(e,'22000001');oldSlot.click();
+  const oldSell=label(e,'出售棉花');oldSell.click();const write=e.requests[2];
+  quotedSale(e,write,'22000001',1);e.api.setOwner('REAL-FRIEND');await settle();assert.equal(e.get('.farm-drawer'),null);
   oldSlot.click(); oldSell.click(); assert.equal(e.requests.length, 3);
   e.ack(write, { ...farm, produce: { '22000001': 4 } }, { profile: { ...e.profile, coins: 9999 } }); await settle();
   const read = e.requests[3]; assert.equal(read.url, '/api/farm?owner=REAL-FRIEND'); assert.equal(e.profile.coins, 3000);
   const friend = { ...makeFarm(), owner: { account: 'REAL-FRIEND', name: '当前实际主人' }, level: 9, produce: { '22000002': 2, '22000016': 9 } }; e.ack(read, friend, { readOnly: true }); await settle(); e.api.showDrawer('produce', null, '22000016');
   assert.equal(e.get('.farm-owner').textContent, '当前实际主人的农场'); assert.equal(warehouseSlot(e, '22000001'), undefined); assert.equal(warehouseSlot(e, '22000016').querySelector('.farm-seed-count').textContent, '9');
-  assert.equal(warehousePicture(e, '22000016').style.backgroundImage, 'url("/legacy/life/episode2/produce-dotgrass-v1.png")'); assert.equal(label(e, '出售点子草').disabled, true); assert.equal(label(e, '出售9个点子草').disabled, true);
-  const count = e.requests.length; label(e, '出售点子草').click(); oldSell.click(); oldSlot.click(); assert.equal(e.requests.length, count); assert.equal(e.profile.coins, 3000); assert.equal(friend.produce['22000016'], 9);
+  assert.equal(warehousePicture(e, '22000016').style.backgroundImage, 'url("/legacy/life/episode2/produce-dotgrass-v1.png")');
+  const count=e.requests.length;warehouseSlot(e,'22000016').click();assert.equal(label(e,'出售点子草'),undefined);assert.equal(e.get('.farm-bulk-sell').disabled,true);
+  oldSell.click();oldSlot.click();assert.equal(e.requests.length,count);assert.equal(e.profile.coins,3000);assert.equal(friend.produce['22000016'],9);
+});
+
+test('a produce popup can be cancelled, rejects invalid quantities and becomes stale on changed stock',async()=>{
+  const e=setup(),farm=quoteProduce({...makeFarm(),produce:{'22000002':8}});await e.load(farm);e.api.showDrawer('produce');
+  const open=()=>label(e,'草莓，数量 8').click();open();
+  const input=e.get('.farm-sale-input'),submit=label(e,'出售草莓');
+  label(e,'草莓详情').click();assert.match(e.get('.farm-sale-info').textContent,/单价 9/);
+  for(const value of ['','0','-1','1.5','002','0x2','9','1e1',' 4']){
+    input.value=value;input.emit('input');assert.equal(submit.disabled,true);submit.emit('click');
+  }
+  assert.equal(e.requests.length,2);
+  label(e,'最大出售数量').click();assert.equal(input.value,'8');assert.equal(submit.disabled,false);
+  e.api.closeModal();submit.click();assert.equal(e.requests.length,2);open();
+  const next=label(e,'出售草莓');assert.equal(e.get('.farm-sale-input').value,'1');
+  e.api.refresh();await settle();e.ack(e.requests[2],quoteProduce({...farm,produce:{'22000002':7}},catalogue,'c'.repeat(64)));await settle();
+  assert.equal(next.disabled,true);assert.match(e.get('.farm-sale-feedback').textContent,/价格已变/);
+  next.emit('click');assert.equal(e.requests.length,3);assert.equal(e.get('.farm-sold-coins'),null);
+});
+test('an inconsistent item receipt cannot credit the wallet and checking it later cannot resell stock',async()=>{
+  const e=setup(),farm=quoteProduce({...makeFarm(),produce:{'22000002':8}});await e.load(farm);e.api.showDrawer('produce');
+  label(e,'草莓，数量 8').click();label(e,'最大出售数量').click();label(e,'出售草莓').click();
+  const original=e.requests[2],next=quoteProduce({...farm,produce:{'22000002':0}},catalogue,'e'.repeat(64));
+  quotedSale(e,original,'22000002',8);ackItem(e,original,next,99);
+  await settle();assert.equal(e.profile.coins,3000);assert.equal(e.get('.farm-sold-coins'),null);assert.equal(e.requests[3].url,'/api/farm');
+  e.ack(e.requests[3],next,{profile:{...e.profile,coins:3072}});await settle();e.api.closeModal();
+  const retry=label(e,'核对上笔出售');assert.equal(retry.disabled,false);retry.click();
+  assert.equal(e.get('.farm-sale-input').disabled,true);assert.equal(e.get('.farm-sale-input').value,'8');
+  label(e,'出售草莓').click();const again=e.requests[4];assert.deepEqual(requestBody(again),requestBody(original));
+  ackItem(e,again,next,72,{replayed:true,profile:{...e.profile,coins:3072}});await settle();
+  assert.equal(e.get('.farm-sold-coins').textContent,'72');assert.equal(e.profile.coins,3072);
+  assert.equal(e.get('.farm-seed-count').textContent,'0');assert.equal(label(e,'草莓，数量 0').disabled,true);
+  label(e,'知道了').click();assert.equal(label(e,'核对上笔出售'),undefined);
+  e.api.close();e.api.showDrawer('produce');assert.equal(e.get('.farm-seed-count'),null);
+});
+test('a late sale response never forces a receipt over another window',async()=>{
+  const e=setup(),farm=quoteProduce({...makeFarm(),produce:{'22000002':2}});await e.load(farm);e.api.showDrawer('produce');
+  label(e,'草莓，数量 2').click();label(e,'出售草莓').click();const request=e.requests[2];
+  e.api.closeModal();ackItem(e,request,quoteProduce({...farm,produce:{'22000002':1}}),9);await settle();
+  assert.equal(e.get('#farmModal'),null);assert.equal(e.profile.coins,3009);assert.equal(e.get('.farm-seed-count').textContent,'1');
 });

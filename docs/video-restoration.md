@@ -22,6 +22,7 @@
 | 1 · 17:36–18:28、19:30–21:05 | 底栏 → 盒子职业 → 足球小将·颠球（6 段）或妙手小厨师·为何要吃饭（每 5 段一星，共两星）。打开连看可连续上课；也可随时停下，保留已完成进度。每段首次完成后领 27 盒币、荣誉及对应材料，材料可在背包的道具栏查看。点画面中央重播不重复发奖。 |
 | 1 · 36:04、40:49，2 · 21:32、23:05 | 农场 → 在 20 格草地上用耙子选空位 → 确认开启新种植盆 → 直接进种子仓库。新农场有 4 盆，第 5 盆 100 盒币，钱不够时显示红字且禁止开启。好友可看布局，不可代付。 |
 | 1 · 36:42，2 · 21:42 | 自己的农场 → 任务。「阳光灿烂」捡一次阳光后可领 4 经验、20 盒币，旧号完成过的可补领，不挡后续任务。「魔法水晶」交完后打开「新品上架」，点种子图直达市场，购买 2 瓶**多产土豆**后回任务领 30 经验、100 盒币。普通土豆、接任务前买的都不计。数值来自任务牌，片中没展示发奖；按本地回执一次结算。 |
+| 2 · 23:19–23:37 | 自家农场 → 仓库 → 收获物。点图标检查单价，输数量或用「− / + / 最大」看总价，点「出售」，收到实收数量和盒币后点「知道了」。售罄位置暂留 0，重开仓库再收拢。保留「全部出售」和送货小车的独立流程。 |
 | 1 · 38:26、43:26 | 农场 → 送货 → 食神奶奶、小妞。首次看订单时播放各自的故事，也可重看。不代选数量、不自动出售。任务书相关故事及盒子电影院可回看剧情。 |
 | 1 · 15:43，2 · 18:08，3 · 03:06–03:26 | 小家墙面商店可先预览再购买，仓库中支持续期。春意浓浓、蓝色海洋、夏日星空分别为 1000、900、1200 盒币，续 30 天分别为 720、720、960 盒币。音乐天堂按 8 折 191 盒晶出售，区分两种钱包。 |
 | 1 · 30:42、31:06，2 · 15:34、17:06，3 · 16:50、22:31 | 牧场知识大富翁：保留原题，补回 6 道可辨认的昆塔题和 18 道游戏练习题，共 32 题。沿用全服同步、20 秒换题。 |
@@ -84,6 +85,7 @@ node --test tests/home-arrange.test.cjs tests/home-scene-access.test.cjs tests/s
 node --test tests/home-showroom.test.cjs tests/episode2-home-store.test.mjs tests/episode2-home-client.test.cjs tests/episode2-lamp-coins-store.test.mjs
 node --test tests/magic-items.test.mjs tests/magic-client.test.mjs tests/magic-mall.test.mjs tests/episode2-flea-market.test.mjs
 node --test tests/home-themes.test.mjs tests/home-client.test.cjs tests/handbook-client.test.cjs tests/knowledge-store.test.mjs
+node --test tests/life-api.test.mjs tests/farm-client.test.cjs tests/farm-market-client.test.cjs tests/farm-progression.test.mjs tests/farm-progress-client.test.cjs tests/farm-expansion-client.test.cjs
 node --test tests/cinema-client.test.cjs tests/farm-video-client.test.mjs tests/episode2-mission-book-client.test.cjs tests/mission-api.test.mjs
 node --test tests/home-models.test.mjs tests/home-models-client.test.cjs tests/decor-coins-store.test.mjs
 node --test tests/dream-store.test.mjs tests/dream-client.test.cjs tests/social-api.test.mjs tests/social-client.test.mjs

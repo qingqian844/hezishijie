@@ -207,7 +207,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     resolveVisit(account,target,'farm');return requireProfile(target);
   }
   function farmAction(account,body) {
-    const keys={openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot'],sun:['action','plot'],harvest:['action','plot'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    const keys={openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot'],sun:['action','plot'],harvest:['action','plot'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
     fields(body,['action','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','owner','taskId','dropId','requestId','quoteHash','pricingVersion']);
     if(!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
@@ -307,8 +307,17 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
           const cost=seed.seedPrice*amount;if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');profile.coins-=cost;data.seeds[seed.id]=(data.seeds[seed.id]||0)+amount;
           detail={purchase:{cropId:crop.id,...(seed.variant==='multi'?{seedId:seed.id}:{}),quantity:amount,cost}};message=`购买了 ${amount} 份${seed.name}种子`;
         } else {
+          const quoted=Object.hasOwn(body,'requestId')||Object.hasOwn(body,'quoteHash');
+          if(quoted){
+            const previous=bulkSales.checkItem(profile,data,body);
+            if(previous)return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...previous};
+          }
           if((data.produce[crop.id]||0)<amount)fail(409,'PRODUCE_NOT_OWNED','仓库里的作物数量不足');
-          const coins=crop.sellPrice*amount;data.produce[crop.id]-=amount;profile.coins+=coins;crystals(amount*RULES.crystalRewards.sellPerItem);detail={sale:{cropId:crop.id,quantity:amount,coins}};message=`售出 ${amount} 份${crop.name}，获得 ${coins} 盒币`;hook={action:'sell',cropId:crop.id,quantity:amount};
+          const coins=crop.sellPrice*amount;
+          if(!Number.isSafeInteger(profile.coins)||profile.coins<0||!Number.isSafeInteger(profile.coins+coins))fail(400,'BALANCE_LIMIT','余额超出允许范围');
+          data.produce[crop.id]-=amount;profile.coins+=coins;crystals(amount*RULES.crystalRewards.sellPerItem);
+          detail={sale:{cropId:crop.id,quantity:amount,coins},...(quoted?{requestId:body.requestId,quoteHash:body.quoteHash}:{})};
+          message=`售出 ${amount} 份${crop.name}，获得 ${coins} 盒币`;hook={action:'sell',cropId:crop.id,quantity:amount};
         }
       } else {
         if(!Number.isSafeInteger(body.plot)||body.plot<0||body.plot>=data.plots.length)fail(400,'INVALID_PLOT','请选择有效的田块');
@@ -350,7 +359,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
       if(['water','sun'].includes(body.action))progress.recordCare(profile,{action:body.action,cropId:detail.care.cropId,plot:body.plot,receiptId,time});
       if(hook)missionHooks?.farmAction?.(profile,{...hook,receiptId});
       persist(profile);saveFarm(account,data,time);if(otherProfile)saveFarm(otherProfile.account,otherData,time);
-      return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),...(otherProfile?{targetFarm:farmView(otherProfile,otherData,time,profile.account)}:{}),receiptId,serverTime:time,message,...(body.action==='breed'?{replayed:false}:{}),...detail};
+      return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),...(otherProfile?{targetFarm:farmView(otherProfile,otherData,time,profile.account)}:{}),receiptId,serverTime:time,message,...(body.action==='breed'||body.action==='sell'&&detail.requestId?{replayed:false}:{}),...detail};
     });
   }
 

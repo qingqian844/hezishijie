@@ -196,3 +196,45 @@ test('legacy ground is grandfathered at the old level; receipt failure cannot sp
   assert.equal(state().profile.coins,a.profile.coins);assert.equal(state().farm.nextPlot.plot,8);
   assert.equal(db.prepare("SELECT count(*) n FROM farm_receipts WHERE action='openPlot'").get().n,0);
 });
+
+test('item sales: two matching HTTP requests debit one crop batch once, return one immutable receipt and keep subsequent harvests',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('邻居草地');
+  const post=(body,who=a)=>x.request('/api/farm/action',{method:'POST',body,cookie:who.cookie});
+  const go=(user,owner='')=>x.store.savePosition(user.account,{scene:'farm',visitOwner:owner,x:480,y:408});
+  const snapshot=()=>x.store.getFarm(a.account);
+  go(a);go(b);
+  x.store.farmAction(a.account,{action:'buy',cropId:cotton,quantity:2});
+  for(const plot of [0,1])x.store.farmAction(a.account,{action:'sow',cropId:cotton,plot});
+  x.advance(180001);const before=x.store.farmAction(a.account,{action:'harvest',plot:0});
+  const price=CROPS.find(item=>item.id===cotton).sellPrice;
+  const body={action:'sell',cropId:cotton,quantity:4,requestId:'same-item-123',quoteHash:before.farm.saleAllQuote.quoteHash};
+  for(const extra of [{quoteHash:'00'},{requestId:'x'},{owner:b.account},{coins:100},{unitPrice:0},{quantity:0},{quantity:1.1},{quantity:100},{requestId:undefined},{quoteHash:undefined},{quantity:undefined}]){
+    const bad=await post({...body,...extra});assert.equal(bad.status,400);assert.equal(snapshot().profile.coins,before.profile.coins);
+  }
+  assert.equal((await post(body,b)).body.code,'FARM_SALE_CHANGED');
+  go(a,b.account);assert.equal((await post(body)).body.code,'FARM_SALE_SCENE_REQUIRED');go(a);
+  const replies=await Promise.all([post(body),post(body)]);
+  for(const reply of replies)assert.equal(reply.status,200);
+  const fresh=replies.find(row=>!row.body.replayed).body,copy=replies.find(row=>row.body.replayed).body;
+  assert.deepEqual(fresh.sale,{cropId:cotton,quantity:4,coins:4*price});
+  assert.deepEqual(copy.sale,fresh.sale);assert.equal(fresh.receiptId,copy.receiptId);assert.equal(fresh.quoteHash,body.quoteHash);
+  assert.equal(fresh.requestId,body.requestId);assert.equal(fresh.profile.coins,before.profile.coins+4*price);
+  assert.equal(copy.farm.magicCrystals,before.farm.magicCrystals+4);
+  assert.equal(copy.farm.produce[cotton],before.farm.produce[cotton]-4);
+  const later=x.store.farmAction(a.account,{action:'harvest',plot:1});
+  const replay=x.reopen().farmAction(a.account,body);
+  assert.equal(replay.replayed,true);assert.equal(replay.receiptId,fresh.receiptId);
+  assert.equal(replay.farm.produce[cotton],later.farm.produce[cotton]);assert.equal(replay.profile.coins,later.profile.coins);
+  assert.equal((await post({...body,requestId:'stale-new-id'})).body.code,'FARM_SALE_CHANGED');
+  for(const extra of [{quantity:2},{cropId:strawberry},{quoteHash:later.farm.saleAllQuote.quoteHash}]){
+    assert.equal((await post({...body,...extra})).body.code,'FARM_SALE_REQUEST_CONFLICT');
+  }
+  assert.equal(x.db().prepare("SELECT count(*) n FROM farm_receipts WHERE action='sell' AND actor=?").get(a.account).n,1);
+  assert.equal(snapshot().profile.coins,later.profile.coins);assert.equal(snapshot().farm.produce[cotton],later.farm.produce[cotton]);
+  // A quoted write must still run through the original receipt + wallet transaction.
+  const db=x.db();
+  db.exec("CREATE TRIGGER reject_farm_item BEFORE INSERT ON farm_receipts WHEN NEW.action='sell' BEGIN SELECT RAISE(ABORT,'item rejected'); END");
+  assert.throws(()=>x.store.farmAction(a.account,{...body,requestId:'reject-next-1',quoteHash:later.farm.saleAllQuote.quoteHash}),/item rejected/);
+  assert.equal(snapshot().farm.magicCrystals,later.farm.magicCrystals);
+  assert.equal(snapshot().farm.produce[cotton],later.farm.produce[cotton]);assert.equal(snapshot().profile.coins,later.profile.coins);
+});

@@ -113,7 +113,7 @@ test('detached purchase confirmation and input cannot buy for a new modal or acc
 });
 
 test('detached warehouse sell, tabs, paging and close controls cannot touch a replacement owner inventory',async()=>{
-  const e=setup(),farm={...makeFarm(),produce:{'22000002':8}};await e.load(farm);e.api.showDrawer('produce');const oldSell=label(e,'出售草莓'),oldTab=label(e,'背景'),oldClose=label(e,'收起农场仓库');
+  const e=setup(),farm={...makeFarm(),produce:{'22000002':8}};await e.load(farm);e.api.showDrawer('produce');const oldSell=label(e,'草莓，数量 8'),oldTab=label(e,'背景'),oldClose=label(e,'收起农场仓库');
   e.setProfile({account:'TEST-NEW',name:'新盒子',coins:4000,revision:1,scene:'farm'});await settle();e.ack(e.requests.at(-1),{...farm,owner:{account:'TEST-NEW',name:'新盒子'},produce:{'22000002':2}});await settle();e.api.showDrawer('produce');const current=e.get('.farm-drawer');
   oldSell.click();oldTab.click();oldClose.click();assert.equal(e.get('.farm-drawer'),current);assert.equal(e.get('.farm-seed-count').textContent,'2');assert.equal(post(e).length,0);
 });

@@ -16,10 +16,10 @@ test('real 51-seed catalog preserves 43 ordinary IDs and the four earlier multi 
  const c=await catalog();assert.equal(c.crops.length,43);assert.equal(c.seeds.length,51);assert.equal(c.seeds.filter(r=>r.variant==='ordinary').length,43);
  for(const row of c.seeds.filter(r=>r.variant==='ordinary')){assert.equal(row.id,row.cropId);assert.ok(c.crops.find(p=>p.id===row.id));}
  const expected=[['potato','22000003',98,360],['pumpkin','22000023',60,360],['rice','22000004',113,480],['apple','22000005',105,300]];
- const provenance=JSON.parse(fs.readFileSync(path.join(__dirname,'../art-source/episode2-multi-seeds/provenance.json')));
+ const jarHashes=require('./helpers/farm-jar-hashes.cjs');
  for(const[name,crop,price,minutes]of expected){const row=c.seeds.find(r=>r.id==='seed-e2-'+name+'-multi');assert.equal(row.cropId,crop);assert.equal(row.seedPrice,price);assert.equal(row.growthMs,minutes*60000);assert.equal(row.expectedYield,null);assert.equal(row.source.harvestXpConfirmedByVideo,false);
   assert.equal(row.image,'/legacy/life/episode2/seed-multi-'+name+'-v1.png');const original=c.crops.find(r=>r.id===crop);assert.equal(row.yield,original.yield*4);assert.equal(row.xp,original.xp*2);assert.equal(row.level,original.level);
-  const file=fs.readFileSync(path.join(__dirname,'../public',row.image));assert.equal(createHash('sha256').update(file).digest('hex'),provenance.files.find(r=>r.id===name).sha256);
+  const file=fs.readFileSync(path.join(__dirname,'../public',row.image));assert.equal(createHash('sha256').update(file).digest('hex'),jarHashes[name]);
  }
  const {e,farm}=await loaded();e.api.showMarket();for(let page=0;page<4;page++)label(e,'下一页市场').click();assert.equal(e.get('.farm-market-pages').textContent,'◀5 / 5▶');assert.equal(e.get('.farm-market-grid').querySelectorAll('[data-crop]').length,3);assert.equal(label(e,'下一页市场').disabled,true);assert.equal(posts(e).length,0);assert.equal(e.profile.coins,3000);assert.deepEqual(farm.seeds,{[cropId]:2,[id]:2});
 });

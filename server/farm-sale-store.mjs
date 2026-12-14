@@ -8,7 +8,9 @@ const ownScene=profile=>profile.scene==='farm'&&(!profile.visitOwner||profile.vi
 // This local contract uses the existing per-product prices/crystal rewards and
 // the water/boost account + requestId pattern, inside life-store's transaction.
 export function createFarmSaleStore({db,one,run,crops,rules}){
-  db.exec(`CREATE TABLE IF NOT EXISTS farm_bulk_sales(
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_item_sale_nonce ON farm_receipts(actor,json_extract(detail,'$.requestId'))
+      WHERE action='sell' AND json_type(detail,'$.requestId')='text';
+    CREATE TABLE IF NOT EXISTS farm_bulk_sales(
     id TEXT PRIMARY KEY REFERENCES farm_receipts(id),account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL CHECK(length(request_id) BETWEEN 8 AND 80),quote_hash TEXT NOT NULL CHECK(length(quote_hash)=64),
     total_quantity INTEGER NOT NULL CHECK(total_quantity>0),coins INTEGER NOT NULL CHECK(coins>0),crystals INTEGER NOT NULL CHECK(crystals>=0),
@@ -39,6 +41,25 @@ export function createFarmSaleStore({db,one,run,crops,rules}){
     return {ownerAccount:profile.account,quoteHash,items,typeCount:items.length,totalQuantity,coins,crystals,
       canSellAll:viewerAccount===profile.account&&ownScene(profile)&&totalQuantity>0,reconstructed:true};
   }
+  // The same stock/price snapshot backs both windows. Check the previous
+  // receipt first: a timeout after a commit must not sell the next harvest.
+  function checkItem(profile,data,body){
+    const {requestId,quoteHash,cropId,quantity}=body;
+    if(!ownScene(profile))fail(403,'FARM_SALE_SCENE_REQUIRED','请回到自己的农场出售收获物');
+    if(typeof requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(requestId))fail(400,'INVALID_REQUEST_ID','出售请求编号无效');
+    if(typeof quoteHash!=='string'||!/^[a-f0-9]{64}$/.test(quoteHash))fail(400,'INVALID_SALE_QUOTE','请重新确认收获物库存');
+    if(!Number.isSafeInteger(quantity)||quantity<1||quantity>rules.maxQuantity)fail(400,'INVALID_QUANTITY','请确认出售数量');
+    const prior=one(`SELECT id,detail FROM farm_receipts WHERE actor=? AND owner=? AND action='sell'
+      AND json_type(detail,'$.requestId')='text' AND json_extract(detail,'$.requestId')=?`,profile.account,profile.account,requestId);
+    if(prior){
+      const receipt=JSON.parse(prior.detail);
+      if(receipt.quoteHash!==quoteHash||receipt.sale.cropId!==cropId||receipt.sale.quantity!==quantity)
+        fail(409,'FARM_SALE_REQUEST_CONFLICT','这个编号已用于另一笔出售');
+      return {receiptId:prior.id,...receipt,replayed:true,message:'上次出售已成交，没有重复出售'};
+    }
+    if(quote(profile,data).quoteHash!==quoteHash)fail(409,'FARM_SALE_CHANGED','库存或价格已变化，请重选收获物');
+    return null;
+  }
   function sell(profile,data,body,time){
     if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId))fail(400,'INVALID_REQUEST_ID','全部出售请求编号无效');
     if(typeof body.quoteHash!=='string'||!/^[a-f0-9]{64}$/.test(body.quoteHash))fail(400,'INVALID_SALE_QUOTE','请重新确认全部出售的库存');
@@ -62,5 +83,5 @@ export function createFarmSaleStore({db,one,run,crops,rules}){
     run('INSERT INTO farm_bulk_sales VALUES(?,?,?,?,?,?,?,?,?)',id,profile.account,body.requestId,body.quoteHash,current.totalQuantity,current.coins,current.crystals,JSON.stringify(saleAll),time);
     return {receiptId:id,saleAll,replayed:false,message:`全部售出 ${current.typeCount} 种、${current.totalQuantity} 份收获物，获得 ${current.coins} 盒币`};
   }
-  return {quote,sell};
+  return {quote,sell,checkItem};
 }

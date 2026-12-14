@@ -57,6 +57,7 @@ async function fixture(t,{stock=false,multiStock=false,suppressMessage=false}={}
     fs.rmSync(target,{recursive:true,force:true});
   });
   const actor=store.createUser({name:'隔离普通种子客户端',passwordHash:'scrypt$isolated-fixture-not-login'}).account;
+  store.savePosition(actor,{scene:'farm',x:513,y:419,visitOwner:''});
   store.getFarm(actor);
   function inspect(fn){const db=new DatabaseSync(filename,{timeout:5000});try{return fn(db);}finally{db.close();}}
   // Only the new temporary fixture's unlock level is seeded directly. Its seed
@@ -65,6 +66,8 @@ async function fixture(t,{stock=false,multiStock=false,suppressMessage=false}={}
     const farm=JSON.parse(db.prepare('SELECT data FROM farms WHERE account=?').get(actor).data);
     farm.xp=500;db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(farm),actor);
   });
+  // Six concurrent plots need two real expansions on a new farm.
+  if(stock&&multiStock)for(const plot of [4,5])store.farmAction(actor,{action:'openPlot',plot,bed:plot});
   if(stock)for(const [cropId]of ordinaryFacts)store.farmAction(actor,{action:'buy',cropId,quantity:3});
   if(multiStock)for(const [seedId]of multiFacts)store.farmAction(actor,{action:'buy',seedId,quantity:2});
   const c=store.lifeCatalog();e=setup({catalog:c});e.setProfile(store.getProfile(actor));
@@ -198,7 +201,7 @@ test('all six ordinary sow controls consume only the existing ordinary key and r
   assert.equal(posts(e).length,6);
 });
 
-test('bamboo harvest and product warehouse remain bamboo material and a real old-protocol sale credits the product price',async t=>{
+test('bamboo harvest and product warehouse remain bamboo material and a quoted single-item sale credits the product price',async t=>{
   const x=await fixture(t,{stock:true}),{e}=x,id='22000012',product=x.c.crops.find(row=>row.id===id),coins=x.stored().profile.coins;
   await x.sow(id,0);x.advance(540000);e.api.refresh();await x.drain();e.get('[data-plot="0"]').click();
   assert.equal(e.get('.farm-dialog-title').textContent,'斑竹');const harvest=label(e,'收获竹材');assert.ok(harvest);harvest.click();await x.drain();
@@ -206,11 +209,17 @@ test('bamboo harvest and product warehouse remain bamboo material and a real old
   assert.equal(harvested.reply.harvest.cropId,id);assert.equal(harvested.reply.harvest.quantity,2);assert.equal(x.stored().farm.produce[id],2);assert.equal(x.stored().farm.seeds[id],2);
   e.api.close();e.api.showDrawer('produce',null,id);const slot=e.get('[data-crop="'+id+'"]');assert.ok(slot);
   assert.equal(slot.querySelector('.farm-seed-name').textContent,'竹材');assert.equal(slot.querySelector('.farm-seed-count').textContent,'2');
-  assert.equal(label(e,'出售斑竹'),undefined);const sell=label(e,'出售竹材');assert.ok(sell);sell.click();await x.drain();
-  const sold=posts(e).at(-1);assert.equal(sold.error,undefined);assert.deepEqual(plain(sold.options.body),{action:'sell',cropId:id,quantity:1});
+  slot.click();assert.equal(label(e,'出售斑竹'),undefined);const sell=label(e,'出售竹材');assert.ok(sell);sell.click();await x.drain();
+  const sold=posts(e).at(-1);assert.equal(sold.error,undefined);const {quoteHash,requestId}=sold.options.body;
+  assert.deepEqual(plain(sold.options.body),{action:'sell',cropId:id,quantity:1,quoteHash,requestId});
+  assert.match(quoteHash,/^[a-f0-9]{64}$/);assert.match(requestId,/^[a-f0-9-]{36}$/);
+  assert.equal(sold.reply.requestId,requestId);assert.equal(sold.reply.replayed,false);assert.equal(sold.reply.quoteHash,quoteHash);
+  assert.equal(e.get('.farm-sold-coins').textContent,String(product.sellPrice));
+  assert.match(e.get('.farm-sale-feedback').textContent,/竹材/);assert.doesNotMatch(e.get('.farm-sale-feedback').textContent,/斑竹/);
+  label(e,'知道了').click();
   assert.deepEqual(sold.reply.sale,{cropId:id,quantity:1,coins:product.sellPrice});assert.equal(x.stored().profile.coins,coins+product.sellPrice);
   assert.equal(e.profile.coins,coins+product.sellPrice);assert.equal(x.stored().farm.produce[id],1);assert.equal(x.stored().farm.seeds[id],2);
-  assert.match(e.get('.farm-notice').textContent,/竹材/);assert.doesNotMatch(e.get('.farm-notice').textContent,/斑竹/);
+  assert.equal(e.get('.farm-seed-count').textContent,'1');
 });
 
 test('an actual ordinary receipt without its optional message still uses bamboo seed names for buy and sow fallbacks',async t=>{
@@ -222,13 +231,13 @@ test('an actual ordinary receipt without its optional message still uses bamboo 
 
 test('four existing multi market and actual buy/sow paths keep independent stock, prices, durations, unknown forecast/XP and frozen jar bytes',async t=>{
   const x=await fixture(t),{e}=x;let coins=3000;
-  const provenance=JSON.parse(fs.readFileSync(path.join(__dirname,'../art-source/episode2-multi-seeds/provenance.json')));
+  const jarHashes=require('./helpers/farm-jar-hashes.cjs');
   for(let index=0;index<multiFacts.length;index++){
     const [id,cropId,price,minutes,yieldValue,xp,,key]=multiFacts[index],row=x.c.seeds.find(seed=>seed.id===id);
     e.api.showMarket();const card=findMarket(e,id);assert.equal(card.querySelector('.farm-market-price').textContent,price+' 盒币');assert.equal(card.querySelector('.farm-market-growth').textContent,minutes+' 分钟');
     card.emit('focus');assert.match(card.querySelector('.farm-market-info').textContent,/预计产量：—/);assert.match(card.querySelector('.farm-market-info').textContent,/收获经验：—/);
     assert.equal(card.querySelector('.farm-seed-jar').style.backgroundImage,'url("'+row.image+'")');
-    const bytes=fs.readFileSync(path.join(__dirname,'../public',row.image));assert.equal(createHash('sha256').update(bytes).digest('hex'),provenance.files.find(file=>file.id===key).sha256);
+    const bytes=fs.readFileSync(path.join(__dirname,'../public',row.image));assert.equal(createHash('sha256').update(bytes).digest('hex'),jarHashes[key]);
     const bought=await x.buy(id,2);coins-=price*2;assert.deepEqual(plain(bought.options.body),{action:'buy',seedId:id,quantity:2});assert.equal(e.profile.coins,coins);
     assert.deepEqual(bought.reply.purchase,{cropId,seedId:id,quantity:2,cost:price*2});assert.equal(x.stored().farm.seeds[id],2);assert.equal(x.stored().farm.seeds[cropId],undefined);
     const planted=await x.sow(id,index),plot=planted.reply.farm.plots[index];assert.deepEqual(plain(planted.options.body),{action:'sow',plot:index,seedId:id});
