@@ -449,3 +449,11 @@ body.box-farm-active #mySpirit{z-index:99}
 .farm-expand-dialog .farm-close{top:46px;right:31px}
 body.box-farm-active #mapContainer>.knowledge-entry{top:50px;left:116px}
 .farm-plot:not(:disabled) .farm-plant-hit{position:absolute;left:34%;width:32%;bottom:30%;height:77%;pointer-events:auto;cursor:pointer}
+
+/* The task pin opens the market but never places an order itself. */
+#farmModal .farm-task-seed{margin:0;padding:0;background:none;border:none;pointer-events:auto;opacity:1}
+#farmModal .farm-task-seed .farm-seed-picture{width:52px;height:58px;left:2px;top:0;transform:rotate(-9deg)}
+#farmModal .farm-task-seed .farm-seed-picture+.farm-seed-picture{left:30px;top:4px;transform:rotate(9deg)}
+#farmModal .farm-task-seed:not(:disabled):hover{transform:translateY(-3px)}
+#farmModal .farm-market-item.farm-market-target{outline:4px solid #ffdc35;outline-offset:-5px;box-shadow:inset 0 0 14px 6px #fffbc4}
+#farmModal .farm-task-claim:enabled{background:linear-gradient(#ffe694,#feb62f 51%,#ed7406 52%,#ffab20);border-color:#874316;color:white!important}

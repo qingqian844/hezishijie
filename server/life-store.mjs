@@ -344,6 +344,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         }
       }
       run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',receiptId,account,otherProfile?.account||account,body.action,crystalDelta,JSON.stringify(detail),time);
+      if(body.action==='buy')progress.recordSeedPurchase(profile,{cropId:detail.purchase.cropId,receiptId,time});
       if(body.action==='sow')progress.recordSow(profile,{cropId:detail.planting.cropId,plot:body.plot,receiptId,time});
       if(body.action==='harvest')progress.recordHarvest(profile,{cropId:detail.harvest.cropId,plot:body.plot,receiptId,time});
       if(['water','sun'].includes(body.action))progress.recordCare(profile,{action:body.action,cropId:detail.care.cropId,plot:body.plot,receiptId,time});

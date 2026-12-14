@@ -31,27 +31,32 @@ function reachSunCare(x,account){
 }
 function reachCrystalTask(x,account){reachSunCare(x,account);x.store.farmAction(account,{action:'sun',plot:0});return x.claim(account,6);}
 
-test('the eight novice tasks retain source reward boundaries and crystal progress uses phase-local care receipts',()=>{
-  assert.deepEqual(FARM_TASKS.map(t=>[t.name,t.action,t.target,t.reward]),[['初来乍到','sow',4,{xp:4,coins:20}],['阳光灿烂','collectSun',1,null],['收获的喜悦','harvest',4,{xp:6,coins:30}],['再种点什么','sow',4,{xp:8,coins:30}],['宝贵的水','buyWater',1,{xp:8,coins:50}],['干枯的植物','water',1,{xp:12,coins:50}],['晒晒太阳','sun',1,{xp:12,coins:50}],['魔法水晶','collectCrystal',5,{xp:20,coins:70}]]);
-  assert.ok(FARM_TASKS.every(item=>!item.source.originalTaskIdRecovered));assert.equal(FARM_TASKS[1].source.rewardConfirmedByVideo,false);assert.equal(FARM_TASKS[5].dryStateReconstructed,true);assert.equal(SUN.reconstructed,true);assert.equal(FARM_TASKS[6].sunStateReconstructed,true);assert.equal(FARM_TASKS[6].source.rewardConfirmedByVideo,true);assert.equal(FARM_TASKS[6].source.rewardPaymentObserved,false);assert.equal(FARM_TASKS[7].source.rewardPaymentObserved,false);assert.equal(FARM_TASKS[7].progressMode,'careReceipts');assert.equal(FARM_TASKS[7].phaseStartReconstructed,true);
+test('the nine novice tasks retain source reward boundaries and crystal progress uses phase-local care receipts',()=>{
+  assert.deepEqual(FARM_TASKS.map(t=>[t.name,t.action,t.target,t.reward]),[['初来乍到','sow',4,{xp:4,coins:20}],['阳光灿烂','collectSun',1,{xp:4,coins:20}],['收获的喜悦','harvest',4,{xp:6,coins:30}],['再种点什么','sow',4,{xp:8,coins:30}],['宝贵的水','buyWater',1,{xp:8,coins:50}],['干枯的植物','water',1,{xp:12,coins:50}],['晒晒太阳','sun',1,{xp:12,coins:50}],['魔法水晶','collectCrystal',5,{xp:20,coins:70}],['新品上架','buy',2,{xp:30,coins:100}]]);
+  assert.ok(FARM_TASKS.every(item=>!item.source.originalTaskIdRecovered));assert.equal(FARM_TASKS[1].source.rewardConfirmedByVideo,true);assert.equal(FARM_TASKS[5].dryStateReconstructed,true);assert.equal(SUN.reconstructed,true);assert.equal(FARM_TASKS[6].sunStateReconstructed,true);assert.equal(FARM_TASKS[6].source.rewardConfirmedByVideo,true);assert.equal(FARM_TASKS[6].source.rewardPaymentObserved,false);assert.equal(FARM_TASKS[7].source.rewardPaymentObserved,false);assert.equal(FARM_TASKS[7].progressMode,'careReceipts');assert.equal(FARM_TASKS[7].phaseStartReconstructed,true);
 });
 
 test('actual sow, sunlight, harvest, strawberry, paid water and dry care complete the ordered chain with one-time rewards',async t=>{
   const x=await fixture(t),a=x.user();x.plant(a,cotton);let r=x.claim(a,0);assert.deepEqual(r.reward,{xp:4,coins:20});assert.equal(r.farm.tasks[1].status,'active');assert.equal(r.farm.xp,4);
-  const before=x.store.getProfile(a);r=x.collect(a);assert.equal(r.farm.sun,9);assert.equal(r.profile.coins,before.coins);assert.equal(r.farm.xp,4);assert.equal(r.farm.tasks[1].status,'complete');assert.equal(r.farm.tasks[2].status,'active');
-  assert.throws(()=>x.claim(a,1),{code:'FARM_TASK_REWARD_UNCONFIRMED'});x.advance(180000);
+  const before=x.store.getProfile(a);r=x.collect(a);assert.equal(r.farm.sun,9);assert.equal(r.profile.coins,before.coins);assert.equal(r.farm.xp,4);assert.equal(r.farm.tasks[1].status,'ready');assert.equal(r.farm.tasks[2].status,'active');
+  assert.equal(r.farm.tasks[1].canClaim,true);x.advance(180000);
   for(let plot=0;plot<4;plot++)x.store.farmAction(a,{action:'harvest',plot});assert.equal(x.store.getFarm(a).farm.produce[cotton],40);assert.equal(x.store.getFarm(a).farm.tasks[2].current,4);
   r=x.claim(a,2);assert.deepEqual(r.reward,{xp:6,coins:30});assert.equal(r.farm.xp,18);
   x.plant(a,strawberry);r=x.claim(a,3);assert.deepEqual(r.reward,{xp:8,coins:30});assert.equal(r.farm.xp,26);
   const bought=x.store.farmAction(a,{action:'buyWater',quantity:1,requestId:'ordered-chain-buy-water'});assert.equal(bought.waterPurchase.cost,100);assert.equal(bought.farm.tasks[4].current,1);
   r=x.claim(a,4);assert.deepEqual(r.reward,{xp:8,coins:50});assert.equal(r.farm.xp,34);assert.equal(r.farm.plots[0].needsWater,true);
   r=x.store.farmAction(a,{action:'water',plot:0});assert.equal(r.farm.tasks[5].current,1);assert.equal(r.farm.plots[0].needsWater,false);assert.equal(r.farm.magicCrystals,1);
-  r=x.claim(a,5);assert.deepEqual(r.reward,{xp:12,coins:50});assert.equal(r.farm.xp,46);assert.equal(r.profile.coins,2968);assert.deepEqual(r.farm.tasks.map(task=>task.status),['claimed','complete','claimed','claimed','claimed','claimed','active','locked']);
+  r=x.claim(a,5);assert.deepEqual(r.reward,{xp:12,coins:50});assert.equal(r.farm.xp,46);assert.equal(r.profile.coins,2968);assert.deepEqual(r.farm.tasks.map(task=>task.status),['claimed','ready','claimed','claimed','claimed','claimed','active','locked','locked']);
   assert.equal(r.farm.plots[0].needsSun,true);const sunBefore=r.farm.sun,inventoryBefore=r.profile.inventory;
   r=x.store.farmAction(a,{action:'sun',plot:0});assert.equal(r.farm.tasks[6].status,'ready');assert.equal(r.farm.tasks[6].current,1);assert.equal(r.farm.tasks[6].canClaim,true);assert.equal(r.farm.plots[0].needsSun,false);assert.equal(r.farm.sun,sunBefore-1);assert.equal(r.care.wasNeedsSun,true);assert.equal(r.care.kind,'sun');assert.equal(r.farm.magicCrystals,2);assert.equal(r.farm.xp,46);assert.equal(r.profile.coins,2968);assert.deepEqual(r.profile.inventory,inventoryBefore);
   r=x.claim(a,6);assert.deepEqual(r.reward,{xp:12,coins:50});assert.equal(r.farm.xp,58);assert.equal(r.profile.coins,3018);assert.equal(r.farm.tasks[7].status,'active');assert.equal(r.farm.tasks[7].current,0);assert.throws(()=>x.store.farmAction(a,{action:'sun',plot:0}),{code:'CARE_ALREADY_DONE'});
   for(const index of [0,2,3,4,5,6]){const snap=x.snapshot();assert.throws(()=>x.claim(a,index),{code:'FARM_TASK_ALREADY_CLAIMED'});assert.equal(x.snapshot(),snap);}
   x.reopen();assert.equal(x.store.getFarm(a).farm.tasks[5].status,'claimed');assert.equal(x.store.getFarm(a).farm.tasks[6].status,'claimed');assert.equal(x.store.getProfile(a).coins,3018);
+  // Older players may be further along, as sunshine used to have no payout.
+  const late=x.claim(a,1);
+  assert.deepEqual(late.reward,{xp:4,coins:20});assert.equal(late.profile.coins,3038);assert.equal(late.farm.xp,62);
+  assert.equal(late.farm.tasks[7].status,'active');
+  assert.throws(()=>x.claim(a,1),{code:'FARM_TASK_ALREADY_CLAIMED'});
 });
 
 test('sunlight or harvest before its task opens cannot be retroactively credited to later steps',async t=>{
@@ -81,7 +86,7 @@ test('sunlight capacity and failed persistence roll back the pickup and ordered 
   const x=await fixture(t),a=x.user();x.plant(a,cotton);x.claim(a,0);const drop=x.store.getFarm(a).farm.sunDrops[0];x.store.savePosition(a,{scene:'farm',x:drop.x,y:drop.y});
   x.patchFarm(a,f=>{f.sun=12;});let before=x.snapshot();assert.throws(()=>x.store.farmAction(a,{action:'collectSun',dropId:drop.id}),{code:'SUNLIGHT_CAPACITY'});assert.equal(x.snapshot(),before);
   x.patchFarm(a,f=>{f.sun=8;});x.patchProfile(a,p=>{p.revision=Number.MAX_SAFE_INTEGER;});before=x.snapshot();assert.throws(()=>x.store.farmAction(a,{action:'collectSun',dropId:drop.id}),{code:'REVISION_LIMIT'});assert.equal(x.snapshot(),before);
-  x.patchProfile(a,p=>{p.revision=0;});assert.equal(x.store.farmAction(a,{action:'collectSun',dropId:drop.id}).farm.tasks[1].status,'complete');
+  x.patchProfile(a,p=>{p.revision=0;});assert.equal(x.store.farmAction(a,{action:'collectSun',dropId:drop.id}).farm.tasks[1].status,'ready');
 });
 
 test('sunlight spawn interval, daily cap and independent accounts are persistent local rules',async t=>{
@@ -208,4 +213,76 @@ test('previous six-reward schema preserves a completed unrewarded sun task and p
   x.inspect(db=>{const rows=db.prepare('SELECT * FROM farm_task_claims').all();db.exec("DROP TABLE farm_task_claims; CREATE TABLE farm_task_claims(account TEXT NOT NULL REFERENCES users(account),task_id TEXT NOT NULL,receipt_id TEXT NOT NULL UNIQUE REFERENCES farm_receipts(id),xp INTEGER NOT NULL,coins INTEGER NOT NULL,claimed_at INTEGER NOT NULL, CHECK(task_id IN ('local-farm-first-cotton','local-farm-harvest-cotton','local-farm-sow-strawberry','local-farm-buy-water','local-farm-water-dry')),PRIMARY KEY(account,task_id)) STRICT;");for(const row of rows)db.prepare('INSERT INTO farm_task_claims VALUES(?,?,?,?,?,?)').run(row.account,row.task_id,row.receipt_id,row.xp,row.coins,row.claimed_at);});
   x.reopen();assert.equal(x.snapshot(),before);const r=x.store.getFarm(a);assert.equal(r.farm.tasks[6].status,'ready');assert.equal(r.farm.tasks[7].status,'locked');assert.equal(r.profile.coins,2968);
   const paid=x.claim(a,6);assert.equal(paid.profile.coins,3018);assert.equal(paid.farm.xp,58);assert.equal(paid.farm.tasks[7].current,0);assert.equal(paid.farm.tasks[7].status,'active');assert.throws(()=>x.claim(a,6),{code:'FARM_TASK_ALREADY_CLAIMED'});
+});
+
+function reachPotato(x,a){
+  reachCrystalTask(x,a);
+  for(const [action,plot] of [['water',1],['sun',1],['water',2],['sun',2],['water',3]])x.store.farmAction(a,{action,plot});
+  return x.claim(a,7);
+}
+test('new arrivals: count the right variant, not ordinary seeds, previous orders, foreign shops or the number of clicks',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('土豆邻居');
+  const seedId='seed-e2-potato-multi',buy=(quantity=1)=>x.store.farmAction(a,{action:'buy',seedId,quantity});
+  const progress=()=>x.store.getFarm(a).farm.tasks[8].current;
+  x.patchFarm(a,f=>{f.xp=100;});
+  assert.equal(buy(2).farm.tasks[8].status,'locked');
+  const start=reachPotato(x,a);
+  assert.equal(start.farm.tasks[8].status,'active');assert.equal(progress(),0);
+  x.store.farmAction(a,{action:'buy',cropId:'22000003',quantity:2});
+  x.store.farmAction(a,{action:'buy',seedId:'seed-e2-rice-multi',quantity:2});
+  x.store.savePosition(a,{scene:'farm',visitOwner:b,x:440,y:420});buy(1);
+  x.store.savePosition(a,{scene:'farm',visitOwner:'',x:440,y:420});
+  assert.equal(progress(),0);
+  const first=buy();assert.equal(first.purchase.cost,98);assert.equal(progress(),1);
+  assert.throws(()=>x.claim(a,8),{code:'FARM_TASK_INCOMPLETE'});
+  x.reopen();assert.equal(progress(),1);
+  const bought=buy();assert.equal(progress(),2);assert.equal(bought.farm.tasks[8].canClaim,true);
+  const paid=x.claim(a,8);assert.deepEqual(paid.reward,{xp:30,coins:100});
+  assert.equal(paid.profile.coins,bought.profile.coins+100);assert.equal(paid.farm.xp,bought.farm.xp+30);
+  assert.equal(x.store.getFarm(b).farm.tasks[8].current,0);assert.equal(x.store.getFarm(b).farm.tasks[8].status,'locked');
+  const snap=x.snapshot();x.reopen();assert.throws(()=>x.claim(a,8),{code:'FARM_TASK_ALREADY_CLAIMED'});assert.equal(x.snapshot(),snap);
+});
+test('one two-bottle order advances the task exactly once and a failed write pays nothing',async t=>{
+  const x=await fixture(t),a=x.user();reachPotato(x,a);
+  const body={action:'buy',seedId:'seed-e2-potato-multi',quantity:2};
+  const before=x.snapshot();
+  x.inspect(db=>db.exec("CREATE TRIGGER reject_potato BEFORE INSERT ON farm_task_events WHEN NEW.task_id='local-farm-new-potato' BEGIN SELECT raise(ABORT,'reject potato'); END"));
+  assert.throws(()=>x.store.farmAction(a,body),/reject potato/);assert.equal(x.snapshot(),before);
+  x.inspect(db=>db.exec('DROP TRIGGER reject_potato'));
+  const order=x.store.farmAction(a,body);
+  assert.equal(order.purchase.cost,196);assert.equal(order.farm.tasks[8].current,2);assert.equal(order.farm.tasks[8].status,'ready');
+  assert.equal(x.inspect(db=>db.prepare("SELECT count(*) n FROM farm_task_events WHERE receipt_id=? AND task_id='local-farm-new-potato'").get(order.receiptId).n),1);
+  x.store.farmAction(a,body);assert.equal(x.store.getFarm(a).farm.tasks[8].current,2);
+  const paid=x.claim(a,8);assert.equal(paid.farm.tasks[8].status,'claimed');
+});
+
+test('a farm that finished all eight old cards keeps its seven rewards, can collect the sun, and continues with new arrivals',async t=>{
+  const x=await fixture(t),a=x.user(),finished=reachPotato(x,a);
+  const before=x.snapshot();
+  x.inspect(db=>{
+    db.exec(`CREATE TABLE old_claims(
+      account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,task_id TEXT NOT NULL,
+      receipt_id TEXT NOT NULL UNIQUE REFERENCES farm_receipts(id),xp INTEGER NOT NULL,coins INTEGER NOT NULL,claimed_at INTEGER NOT NULL CHECK(claimed_at>=0),
+      CHECK((task_id='local-farm-first-cotton' AND xp=4 AND coins=20) OR (task_id='local-farm-harvest-cotton' AND xp=6 AND coins=30)
+        OR (task_id='local-farm-sow-strawberry' AND xp=8 AND coins=30) OR (task_id='local-farm-buy-water' AND xp=8 AND coins=50)
+        OR (task_id='local-farm-water-dry' AND xp=12 AND coins=50) OR (task_id='local-farm-sun-missing' AND xp=12 AND coins=50)
+        OR (task_id='local-farm-collect-crystals' AND xp=20 AND coins=70)),
+      PRIMARY KEY(account,task_id)) STRICT;
+      INSERT INTO old_claims SELECT * FROM farm_task_claims;
+      DROP TABLE farm_task_claims;
+      ALTER TABLE old_claims RENAME TO farm_task_claims;`);
+  });
+  x.reopen();assert.equal(x.snapshot(),before);
+  assert.deepEqual(x.store.getFarm(a).farm.tasks.map(row=>row.status),
+    ['claimed','ready','claimed','claimed','claimed','claimed','claimed','claimed','active']);
+  assert.throws(()=>x.claim(a,7),{code:'FARM_TASK_ALREADY_CLAIMED'});
+  const late=x.claim(a,1);
+  assert.equal(late.farm.xp,finished.farm.xp+4);assert.equal(late.profile.coins,finished.profile.coins+20);
+  const order=x.store.farmAction(a,{action:'buy',seedId:'seed-e2-potato-multi',quantity:2});
+  const last=x.claim(a,8);assert.equal(last.profile.coins,order.profile.coins+100);
+  assert.equal(last.farm.xp,order.farm.xp+30);assert.ok(last.farm.tasks.every(row=>row.status==='claimed'));
+  const after=x.snapshot();x.reopen();
+  for(const i of [1,7,8])assert.throws(()=>x.claim(a,i),{code:'FARM_TASK_ALREADY_CLAIMED'});
+  assert.equal(x.snapshot(),after);
+  assert.deepEqual(x.inspect(db=>db.prepare('PRAGMA foreign_key_check').all()),[]);
 });

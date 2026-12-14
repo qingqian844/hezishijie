@@ -389,7 +389,8 @@
     const crop=knownCrop(task.cropId)?.name||'作物',count=number(task.target);
     if(task.action==='sow')return '在自己的田地种下 '+count+' 株'+crop+'。';
     if(task.action==='harvest')return '收获自己农场的 '+count+' 株'+crop+'。';
-    if(task.action==='collectSun')return '点击地上的阳光，走到附近把它拾起来吧。';
+    if(task.action==='collectSun')return '植物需要阳光的照耀，快去为你的植物收集 1 个阳光吧。';
+    if(task.action==='buy'&&task.seedId)return '最近农场的市场里新上了多产土豆种子，快去买 2 瓶吧。';
     if(task.action==='buyWater')return '每个农场里都有一个水龙头，点击顶部的水购买清水吧。';
     if(task.action==='water')return '使用浇水壶，给缺水的植物浇水。';
     if(task.action==='sun')return '使用阳光工具，解除植物缺阳光的状态。';
@@ -397,6 +398,17 @@
     return '按照任务目标完成农场操作。';
   }
   function taskPicture(task){
+    if(task.action==='buy'&&task.seedId){
+      const seed=knownSeed(task.seedId);
+      if(seed){
+        const target=button('farm-task-picture farm-task-seed','去市场查看'+seed.name+'种子',()=>{
+          if(target.isConnected&&active&&ownFarm()&&!busy&&modal?.dataset.mode==='tasks'&&selectedTaskId===task.id)showMarket(task.seedId);
+        });
+        target.append(seedPicture(seed),seedPicture(seed));
+        target.disabled=busy||!ownFarm()||task.status!=='active';
+        return target;
+      }
+    }
     if(task.cropId)return cropPicture(knownCrop(task.cropId),2,'farm-task-picture');
     if(task.action==='buyWater')return make('span','farm-task-picture farm-advanced-icon farm-tap-icon');
     if(task.action==='collectCrystal')return make('span','farm-task-picture farm-advanced-icon farm-crystal-icon');
@@ -406,7 +418,8 @@
   function showTasks(){
     if(!active||busy)return false;
     preparePanel();closeDrawer();advancedMode='';progressMode='tasks';
-    if(!tasks().some(task=>task.id===selectedTaskId))selectedTaskId=(tasks().find(task=>task.canClaim)||tasks().find(task=>task.status==='active')||tasks()[0])?.id||'';
+    const list=tasks(),selected=list.find(task=>task.id===selectedTaskId);
+    if(!selected||!['ready','active'].includes(selected.status))selectedTaskId=(list.find(task=>task.canClaim)||list.find(task=>task.status==='active')||selected||list[0])?.id||'';
     renderProgress(true);if(!farm)refresh();return true;
   }
   function waterLimit(){return Math.max(0,Math.min(number(waterRules.maxQuantity),number(waterRules.capacity)-number(farm?.water)));}
@@ -451,7 +464,7 @@
       const list=tasks();if(!list.length){panel.append(make('p','farm-task-description','正在读取农场任务…'));return;}
       const index=Math.max(0,list.findIndex(task=>task.id===selectedTaskId)),task=list[index];selectedTaskId=task.id;
       panel.append(make('h3','farm-task-name',task.name),make('p','farm-task-description',taskDescription(task)),taskPicture(task));
-      const labelText=task.action==='sow'?'播种'+(knownCrop(task.cropId)?.name||'作物'):task.action==='harvest'?'收获'+(knownCrop(task.cropId)?.name||'作物'):task.action==='collectSun'?'拾取阳光':task.action==='buyWater'?'购买清水':task.action==='water'?'为缺水植物浇水':task.action==='sun'?'为植物播撒阳光':task.action==='collectCrystal'?'收集魔法水晶':'完成任务';
+      const labelText=task.action==='sow'?'播种'+(knownCrop(task.cropId)?.name||'作物'):task.action==='harvest'?'收获'+(knownCrop(task.cropId)?.name||'作物'):task.action==='collectSun'?'拾取阳光':task.action==='buyWater'?'购买清水':task.action==='water'?'为缺水植物浇水':task.action==='sun'?'为植物播撒阳光':task.action==='collectCrystal'?'收集魔法水晶':task.action==='buy'&&task.seedId?'购买'+(knownSeed(task.seedId)?.name||'多产土豆')+'种子':'完成任务';
       panel.append(make('p','farm-task-target',labelText),make('output','farm-task-progress',number(task.current)+' / '+number(task.target)));
       const status=task.status==='locked'?'完成前一个任务后开启':task.status==='claimed'?'奖励已领取':task.status==='complete'?'已完成':task.canClaim?'任务已完成':'进行中';
       panel.append(make('p','farm-task-status',status),make('h3','farm-task-reward-title','任务奖励'));
@@ -732,7 +745,7 @@
   }
   function showMarket(cropId){
     if(!active||busy)return false;if(!ownFarm()){message('请回自己的农场购买物品');return false;}
-    marketPlot=selectedPlot;preparePanel();closeDrawer();closeModal();marketTab='seeds';marketPage=Math.floor(Math.max(0,seeds.findIndex(row=>String(row.id)===cropId))/12);const panel=modalPanel('农场市场');modal.dataset.mode='market';renderMarket(panel);return true;
+    marketPlot=selectedPlot;preparePanel();closeDrawer();closeModal();marketTab='seeds';marketPage=Math.floor(Math.max(0,seeds.findIndex(row=>String(row.id)===cropId))/12);const panel=modalPanel('农场市场');modal.dataset.mode='market';if(cropId)modal.dataset.focusSeed=String(cropId);renderMarket(panel);return true;
   }
   function showLuckyFarm(){
     if(!active||busy||!farm)return false;if(!ownFarm()){message('请回自己的农场参加幸运格子');return false;}
@@ -801,6 +814,7 @@
     const rows=seeds.slice(marketPage*12,marketPage*12+12);
     for(const row of rows){
       const allowed=!row.researchOnly&&Number.isSafeInteger(row.seedPrice)&&row.seedPrice>=0,unlocked=number(row.level)<=number(farm.level),control=button('farm-market-item','购买'+row.name+'种子',()=>{if(current()&&allowed&&unlocked)showPurchase(row);});control.disabled=busy||!ownFarm();control.setAttribute('aria-disabled',String(!allowed||!unlocked));control.dataset.crop=String(row.id);
+      if(modal.dataset.focusSeed===String(row.id))control.classList.add('farm-market-target');
       const price=make('span','farm-market-price',allowed?row.seedPrice+' 盒币':'研究获得');price.dataset.amount=allowed?String(row.seedPrice):'研究获得';
       control.append(seedPicture(row),make('strong','farm-market-item-name',row.name+'种子'),make('span','farm-market-growth',Number.isFinite(row.growthMs)?Math.ceil(row.growthMs/60000)+' 分钟':'成长时间：—'),price);
       // The recorded market shows an immediate cream information bubble.

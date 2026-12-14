@@ -127,3 +127,21 @@ test('plain HTTP origins can create secure UUID purchase nonces without crypto.r
 test('shared close hook removes the farm modal or pending pickup without removing actual farm state',async()=>{
   const farm=dataFarm();groundSun(farm);const e=await loaded(farm);e.api.showTasks();e.api.close();assert.equal(e.get('#farmModal'),null);assert.equal(e.api.active,true);label(e,'拾取地上的阳光').click();const arrival=e.moves[0].options.onArrival;e.api.close();await arrival();assert.equal(e.get('.farm-sun-walking'),null);assert.equal(e.saves.length,0);assert.equal(posts(e).length,0);assert.equal(e.get('.farm-water').textContent,'8');
 });
+
+test('episode 2 task picture finds the multi-yield potato page, never buys automatically and cannot pay early',async()=>{
+  const catalog={...CATALOG,seeds:[...Array.from({length:12},(_,i)=>({...catalogue.crops[0],id:String(i)})),{id:'seed-e2-potato-multi',variant:'multi',level:1,name:'多产土豆',image:'/legacy/life/episode2/seed-potato-v1.png',cropId:'22000003',seedPrice:98,growthMs:21600000}]};
+  const farm=dataFarm(),e=setup({catalog});
+  const task={id:'local-farm-new-potato',action:'buy',name:'新品上架',cropId:'22000003',seedId:catalog.seeds.at(-1).id,status:'active',canClaim:false,quantity:2,current:1,target:2,reward:{xp:30,coins:100}};
+  farm.tasks=[...farm.tasks.map(item=>({...item,status:'claimed'})),task];await e.load(farm);
+  e.api.showTasks();assert.equal(e.get('.farm-task-name').textContent,'新品上架');
+  assert.match(e.get('.farm-task-description').textContent,/多产土豆.*2 瓶/);
+  assert.equal(e.get('.farm-task-target').textContent,'购买多产土豆种子');assert.equal(e.get('.farm-task-progress').textContent,'1 / 2');
+  assert.equal(e.get('.farm-task-claim').disabled,true);
+  const picture=e.get('.farm-task-seed');assert.equal(picture.children.length,2);picture.click();
+  assert.equal(e.get('.farm-task-dialog'),null);assert.ok(e.get('.farm-market-target'));
+  assert.equal(e.get('.farm-market-target').getAttribute('aria-label'),'购买多产土豆种子');assert.equal(posts(e).length,0);
+  e.api.close();picture.click();assert.equal(e.get('.farm-market-grid'),null);
+  e.api.refresh();await settle();e.ack(e.requests.at(-1),{...farm,tasks:[{...task,status:'ready',current:2,canClaim:true}]});await settle();
+  e.api.showTasks();assert.equal(e.get('.farm-task-claim').disabled,false);assert.equal(e.get('.farm-task-seed').disabled,true);
+  e.get('.farm-task-claim').click();assert.deepEqual(plain(posts(e)[0].options.body),{action:'claimTask',taskId:task.id});
+});
