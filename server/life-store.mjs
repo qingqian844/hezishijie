@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {CROPS,FARM_SEEDS,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,lifeCatalog} from './life-catalog.mjs';
+import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as RULES,lifeCatalog} from './life-catalog.mjs';
 import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
@@ -44,7 +44,7 @@ export const EPISODE2_ORDINARY_SEED_MIGRATION_ID='episode2-ordinary-seeds-growth
 export const EPISODE2_FIRST_MARKET_SEED_MIGRATION_ID='episode2-first-market-ordinary-growth-v1';
 export const EPISODE2_MUSICFLOWER_SEED_MIGRATION_ID='episode2-musicflower-growth-v1';
 function growthRules(crop,legacy=false){
-  if(crop.variant==='multi')return {version:4,seedId:crop.id,cropId:crop.cropId,variant:'multi',growthMs:crop.growthMs,yield:crop.yield,expectedYield:null,xp:crop.xp,
+  if(crop.variant==='multi')return {version:4,seedId:crop.id,cropId:crop.cropId,variant:'multi',growthMs:crop.growthMs,yield:crop.yield,expectedYield:crop.expectedYield??null,xp:crop.xp,
     careReduction:FARM_SEED_RULES.multiCareReduction,careYieldBonus:1,careWaterYieldBonus:FARM_SEED_RULES.multiCareWaterYieldBonus,careSunYieldBonus:FARM_SEED_RULES.multiCareSunYieldBonus,reconstructed:true};
   const strawberry=crop.id==='22000002',cotton=crop.id==='22000001',potato=crop.id==='22000003',noYieldBonus=strawberry&&!legacy;
   return {version:legacy?1:strawberry?3:2,growthMs:legacy&&(cotton||potato)?90000:legacy&&strawberry?45000:crop.growthMs,
@@ -81,7 +81,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         if(!plot||plot.growthRules!=null)continue;
         const fact=ordinarySeedSourceByProductId(plot.cropId);
         if(!fact||(plot.seedId!=null&&plot.seedId!==fact.productId))continue;
-        const hasSeedId=plot.seedId!=null,seed=hasSeedId?seedById(plot.seedId):cropById(plot.cropId);
+        const hasSeedId=plot.seedId!=null,seed=priorPlantingSeed(plot.cropId)??cropById(plot.cropId);
         plot.growthRules=growthRules({...seed,growthMs:fact.oldLocalGrowthMs},!hasSeedId);changed=true;
       }
       // Keep the saved timestamps, wallet, stock, care flags and ledgers. This
@@ -167,7 +167,10 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     // Capture the old planting rules without rescaling its persisted readyAt.
     // New planting has its own snapshot, so later catalog edits cannot rewrite
     // an already planted crop's harvest or care effects.
-    for(const plot of data.plots)if(plot.cropId&&!plot.growthRules)plot.growthRules=plot.seedId?growthRules(seedById(plot.seedId)):growthRules(cropById(plot.cropId),true);
+    for(const plot of data.plots)if(plot.cropId&&!plot.growthRules){
+      const seed=plot.seedId?seedById(plot.seedId):cropById(plot.cropId);
+      plot.growthRules=growthRules(priorPlantingSeed(seed.id)??seed,!plot.seedId);
+    }
     for(const plot of data.plots){
       boosts.normalizePlot(plot);
       let balance;try{balance=farmBalanceForPlot(plot);}catch{fail(409,'FARM_BALANCE_DATA_INVALID','农场成长规则暂时无法确认');}

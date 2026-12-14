@@ -10,7 +10,6 @@ export const FARM_BALANCE_RULES=freeze({
     '22000003':{yield:2,careReduction:0.15,careWaterYieldBonus:1,careSunYieldBonus:1},
     '22000004':{yield:2,careReduction:0.15,careWaterYieldBonus:1,careSunYieldBonus:1},
     '22000012':{yield:2,careReduction:0.05,careWaterYieldBonus:0,careSunYieldBonus:0},
-    '22000016':{yield:1,careReduction:0.10,careWaterYieldBonus:0,careSunYieldBonus:0},
     '22000018':{yield:2,careReduction:0.15,careWaterYieldBonus:0,careSunYieldBonus:0},
     '22000022':{yield:2,careReduction:0.15,careWaterYieldBonus:0,careSunYieldBonus:1}
   },

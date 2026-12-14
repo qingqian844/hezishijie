@@ -6,22 +6,20 @@ import {once} from 'node:events';
 import {Worker} from 'node:worker_threads';
 import {mkdirSync,mkdtempSync,readFileSync,lstatSync,realpathSync,rmSync} from 'node:fs';
 import {dirname,join,relative,resolve,sep} from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
 import {createLifeStore,EPISODE2_ORDINARY_SEED_MIGRATION_ID,EPISODE2_FIRST_MARKET_SEED_MIGRATION_ID,EPISODE2_MUSICFLOWER_SEED_MIGRATION_ID as migrationId} from '../server/life-store.mjs';
 import {CROPS,FARM_SEEDS,lifeCatalog} from '../server/life-catalog.mjs';
 import {ordinarySeedSourceByProductId} from '../server/farm-ordinary-seed-source.mjs';
 
-// The frozen formal r25 modules are read-only baseline inputs, never modified.
-// Database fixtures are new small files below this managed E26 candidate.
+// Portable legacy fixture: build the exact old rows in the test DB. A fresh
+// checkout must not need a second copy of, or execute code from, r25.
+import {farmRecipeQuotes} from '../server/farm-balance-catalog.mjs';
+import {SEED_RECIPES,priorPlantingSeed} from '../server/life-catalog.mjs';
 const candidate=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const workspace=JSON.parse(readFileSync(resolve(candidate,'../workspace.json'),'utf8'));
-assert.equal(resolve(workspace.candidate),candidate);
-const baseline=resolve(workspace.source);
-assert.equal(baseline,resolve(candidate,'../../episode2-market-wallet-r25/candidate'));
-const {createStore:createOldStore}=await import(pathToFileURL(join(baseline,'server/store.mjs')).href);
-const oldCatalog=await import(pathToFileURL(join(baseline,'server/life-catalog.mjs')).href);
+const legacyRecipes=()=>farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS.map(row=>
+  row.id===ID ? {...row,seedPrice:122}:row));
 const ID='22000050',OLD_MS=435000,NEW_MS=900000;
 const oldMarkerIds=[EPISODE2_ORDINARY_SEED_MIGRATION_ID,EPISODE2_FIRST_MARKET_SEED_MIGRATION_ID];
 const protectedTables=['users','farms','farm_receipts','farm_data_migrations','farm_breeding','farm_sowing_days','farm_planting_clocks','farm_task_sows','farm_task_events','sessions'];
@@ -32,8 +30,9 @@ function fixture(t,kind='old'){
   const testRoot=resolve(candidate,'work/test-databases');mkdirSync(testRoot,{recursive:true});
   const directory=mkdtempSync(join(testRoot,'musicflower-')),filename=join(directory,'world.sqlite');
   let time=Date.UTC(2026,9,25,8),serial=8800000,store;const instances=[];
-  const open=next=>{store=(next==='old'?createOldStore:createStore)({filename,now:()=>time,accountNumber:()=>String(++serial)});instances.push(store);return store;};
-  open(kind);
+  const open=()=>{store=createStore({filename,now:()=>time,accountNumber:()=>String(++serial)});instances.push(store);return store;};
+  open();
+  if(kind==='old')inspect(db=>db.prepare('DELETE FROM farm_data_migrations WHERE id=?').run(migrationId));
   function inspect(fn){const db=new DatabaseSync(filename,{timeout:5000});db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
   const rows=table=>{assert.ok(protectedTables.includes(table));return inspect(db=>db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all());};
   const saved=account=>inspect(db=>db.prepare('SELECT * FROM farms WHERE account=?').get(account));
@@ -43,7 +42,7 @@ function fixture(t,kind='old'){
   function user(name='音乐花本地验收',xp=500){const account=store.createUser({name,passwordHash:'scrypt$isolated-musicflower-fixture'}).account;store.getFarm(account);patchFarm(account,data=>{data.xp=xp;});return account;}
   const snapshot=(tables=protectedTables)=>JSON.stringify(tables.map(table=>[table,rows(table)]));
   const close=()=>{for(const instance of instances)instance.close();};
-  const reopen=()=>{close();return open('current');};
+  const reopen=()=>{close();return open();};
   function initializeLife(){return inspect(db=>{
     const one=(sql,...args)=>db.prepare(sql).get(...args),run=(sql,...args)=>db.prepare(sql).run(...args);
     const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const value=fn();db.exec('COMMIT');return value;}catch(error){db.exec('ROLLBACK');throw error;}};
@@ -80,16 +79,13 @@ function assertOldMarkersKept(x,before){
   return music[0];
 }
 
-test('musicflower has the new direct source quote only; other50 seed rows and local rules/order remain exact r25',()=>{
+test('musicflower uses the video quote with existing stock keys and independent recipe pricing',()=>{
   assert.equal(CROPS.length,43);assert.equal(FARM_SEEDS.length,51);
-  assert.deepEqual(FARM_SEEDS.map(row=>row.id),oldCatalog.FARM_SEEDS.map(row=>row.id));
-  assert.deepEqual(FARM_SEEDS.filter(row=>row.id!==ID),oldCatalog.FARM_SEEDS.filter(row=>row.id!==ID));
-  assert.deepEqual(CROPS.filter(row=>row.id!==ID),oldCatalog.CROPS.filter(row=>row.id!==ID));
-  const old=oldCatalog.CROPS.find(row=>row.id===ID),crop=CROPS.find(row=>row.id===ID),seed=FARM_SEEDS.find(row=>row.id===ID),source=ordinarySeedSourceByProductId(ID);
-  assert.equal(old.seedPrice,122);assert.equal(old.growthMs,OLD_MS);assert.equal(old.level,6);
+  const crop=CROPS.find(row=>row.id===ID),seed=FARM_SEEDS.find(row=>row.id===ID),source=ordinarySeedSourceByProductId(ID);
+  assert.equal(priorPlantingSeed(ID).level,6);assert.equal(source.oldLocalGrowthMs,435000);
   for(const row of [crop,seed]){
     assert.equal(row.name,'音乐花');assert.equal(row.seedPrice,21);assert.equal(row.growthMs,NEW_MS);
-    assert.equal(row.sellPrice,90);assert.equal(row.yield,2);assert.equal(row.xp,18);assert.equal(row.level,6);assert.equal(row.researchOnly,false);assert.equal(row.expectedYield,null);
+    assert.equal(row.sellPrice,90);assert.equal(row.yield,2);assert.equal(row.xp,18);assert.equal(row.level,5);assert.equal(row.researchOnly,false);assert.equal(row.expectedYield,null);
     assert.equal(row.source.seedPriceConfirmedByVideo,true);assert.equal(row.source.growthConfirmedByVideo,true);
     for(const flag of ['seedSkuRecovered','yieldForecastConfirmedByVideo','harvestXpConfirmedByVideo','unlockLevelConfirmedByVideo','sellPriceConfirmedByVideo'])assert.equal(row.source[flag],false);
     for(const key of ['historicalSeedSku','historicalSeedToProductMapping','expectedYield','harvestXp','requiredFarmLevel'])assert.equal(row.source[key],null);
@@ -101,7 +97,7 @@ test('musicflower has the new direct source quote only; other50 seed rows and lo
   assert.equal(source.oldLocalSeedPrice,122);assert.equal(source.oldLocalGrowthMs,OLD_MS);assert.equal(source.page,2);assert.equal(source.cell,'R1C3');
   assert.deepEqual(source.oldLocalSnapshots.withoutSeedId,oldRules(false));assert.deepEqual(source.oldLocalSnapshots.ordinarySeedId,oldRules(true));
   assert.equal(Object.isFrozen(source.oldLocalSnapshots.withoutSeedId),true);
-  const oldRecipes=oldCatalog.lifeCatalog().recipes,recipes=lifeCatalog().recipes;
+  const oldRecipes=legacyRecipes(),recipes=lifeCatalog().recipes;
   assert.deepEqual(recipes.filter(row=>row.id!=='study-notes'),oldRecipes.filter(row=>row.id!=='study-notes'));
   assert.equal(oldRecipes.find(row=>row.id==='study-notes').coinFee,136);assert.equal(recipes.find(row=>row.id==='study-notes').coinFee,338);
 });
@@ -110,7 +106,7 @@ test('independent new marker preserves missing old music snapshots despite both 
   const x=fixture(t),a=x.user('缺失快照旧账号'),b=x.user('完整旧账号'),c=x.user('其他旧账号');prepareLegacyMusic(x,a);
   buy(x,b,3);sow(x,b,0);sow(x,b,1);sow(x,b,2);
   x.patchFarm(b,data=>{
-    data.plots[0].growthRules.keptExtra={note:'complete r25 balanced snapshot'};
+    Object.assign(data.plots[0].growthRules,{growthMs:OLD_MS,keptExtra:{note:'complete r25 balanced snapshot'}});
     data.plots[1].growthRules={...oldRules(true),keptExtra:'complete ordinary legacy'};
     data.plots[2].growthRules=null;data.plots[2].seedId='seed-e2-rice-multi';
   });
@@ -171,8 +167,8 @@ test('two actual SQLite startups serialize the independent marker with both prio
   assert.deepEqual(data.plots[0].growthRules,oldRules(false));assert.deepEqual(data.plots[1].growthRules,oldRules(true));x.cleanup();
 });
 
-test('real two-Cookie HTTP uses21coin purchase and15min future sowing, preserving localLV6/harvest/sale and auth/owner guards',async t=>{
-  const x=fixture(t,'current'),a=x.user('HTTP音乐花甲',160),b=x.user('HTTP音乐花乙',160),low=x.user('本地五级边界',100);
+test('real two-Cookie HTTP uses21coin purchase and15min future sowing, preserving observed LV5/harvest/sale and auth/owner guards',async t=>{
+  const x=fixture(t,'current'),a=x.user('HTTP音乐花甲',100),b=x.user('HTTP音乐花乙',160),low=x.user('本地四级边界',99);
   const sa=x.store.createSession(a),sb=x.store.createSession(b),sl=x.store.createSession(low);
   const api=createApi({store:x.store,now:x.now,rateLimits:false});
   const server=createServer(async(req,res)=>{if(!await api(req,res)){res.writeHead(404);res.end();}});server.listen(0,'127.0.0.1');await once(server,'listening');
@@ -180,7 +176,7 @@ test('real two-Cookie HTTP uses21coin purchase and15min future sowing, preservin
   const closeServer=async()=>{if(server.listening){server.closeAllConnections?.();await new Promise(done=>server.close(done));}};t.after(closeServer);
   async function request(body,token=sa.token,headers={}){const response=await fetch(origin+'/api/farm/action',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(token?{Cookie:'box_session='+token}:{}),...headers},body:JSON.stringify(body)});return {status:response.status,body:await response.json()};}
   const catalogResponse=await fetch(origin+'/api/life/catalog'),catalog=await catalogResponse.json();assert.equal(catalogResponse.status,200);
-  const seed=catalog.seeds.find(row=>row.id===ID);assert.equal(seed.seedPrice,21);assert.equal(seed.growthMs,NEW_MS);assert.equal(seed.level,6);
+  const seed=catalog.seeds.find(row=>row.id===ID);assert.equal(seed.seedPrice,21);assert.equal(seed.growthMs,NEW_MS);assert.equal(seed.level,5);
   const before=x.snapshot();assert.equal((await request({action:'buy',cropId:ID,quantity:1},'')).status,401);
   assert.equal((await request({action:'buy',cropId:ID,quantity:1},sa.token,{Origin:'https://other.invalid'})).status,403);
   assert.equal((await request({action:'buy',cropId:ID,quantity:1},sl.token)).body.code,'CROP_LEVEL_REQUIRED');assert.equal(x.snapshot(),before);
@@ -208,11 +204,21 @@ test('new purchase and sow persistence failures roll back wallet, seed stock, pl
   before=x.snapshot();rejected(()=>buy(x,a),'REVISION_LIMIT');assert.equal(x.snapshot(),before);rejected(()=>sow(x,a),'REVISION_LIMIT');assert.equal(x.snapshot(),before);assert.deepEqual(x.saved(b),other);x.cleanup();
 });
 
-test('study-notes future fee338 coexists with the real r25 fee136 job and nonce, and stale new requests cannot debit',t=>{
+test('study-notes future fee338 coexists with the persisted r25 fee136 job and nonce, and stale new requests cannot debit',t=>{
   const x=fixture(t),a=x.user(),b=x.user('培育旧回执旁观账号');buy(x,a,4);x.patchFarm(a,data=>{data.magicCrystals=30;});
-  const oldQuote=x.store.lifeCatalog().recipes.find(row=>row.id==='study-notes');assert.equal(oldQuote.coinFee,136);
+  const oldQuote=legacyRecipes().find(row=>row.id==='study-notes');assert.equal(oldQuote.coinFee,136);
   const oldBody={action:'breed',recipeId:oldQuote.id,pricingVersion:oldQuote.pricingVersion,quoteHash:oldQuote.quoteHash,requestId:'musicflower-r25-original-nonce'};
-  const oldResult=x.store.farmAction(a,oldBody);assert.equal(oldResult.breeding.coinFee,136);
+  // Seed the old in-flight order, debit and signed quote together. The new
+  // service must recognise it before checking *today's* more expensive fee.
+  const breeding={id:'job-25',recipeId:oldQuote.id,readyAt:x.now()+oldQuote.durationMs,resultId:oldQuote.resultId,
+    resultQuantity:oldQuote.resultQuantity,coinFee:136,pricingVersion:1,quoteHash:oldQuote.quoteHash,requestId:oldBody.requestId};
+  const oldResult={breeding,receiptId:'receipt-25'};
+  x.patchFarm(a,data=>{data.seeds[ID]-=2;data.magicCrystals-=10;});
+  x.patchProfile(a,p=>{p.coins-=136;});
+  x.inspect(db=>{
+    db.prepare('INSERT INTO farm_breeding VALUES(?,?,?,?,?,?,?,?,?,?,NULL)').run(breeding.id,a,oldQuote.id,ID,2,breeding.resultId,2,10,x.now(),breeding.readyAt);
+    db.prepare('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)').run(oldResult.receiptId,a,a,'breed',-10,JSON.stringify({requestId:oldBody.requestId,breeding}),x.now());
+  });
   const oldJob=x.rows('farm_breeding').find(row=>row.id===oldResult.breeding.id),oldReceipt=x.rows('farm_receipts').find(row=>row.id===oldResult.receiptId);
   const accountBefore=x.profile(a),farmBefore=x.saved(a),otherBefore=x.saved(b);x.reopen();
   assert.deepEqual(x.profile(a),accountBefore);assert.deepEqual(x.saved(a),farmBefore);assert.deepEqual(x.saved(b),otherBefore);

@@ -51,7 +51,7 @@ test('farm care advances server growth, consumes resources once and preserves th
   r=x.store.farmAction(a.account,{action:'sun',plot:0});assert.equal(r.farm.sun,7);assert.equal(r.farm.plots[0].readyAt,base-43200);
   assert.throws(()=>x.store.farmAction(a.account,{action:'harvest',plot:0}),{code:'CROP_NOT_READY'});x.advance(496799);assert.equal(x.store.getFarm(a.account).farm.plots[0].ready,false);x.advance(1);r=x.store.getFarm(a.account);assert.equal(r.farm.plots[0].ready,true);assert.equal(r.farm.plots[0].stage,2);
   r=x.store.farmAction(a.account,{action:'harvest',plot:0});assert.equal(r.harvest.quantity,9);assert.equal(r.farm.produce[strawberry],9);assert.equal(r.farm.xp,3);assert.equal(r.farm.plots[0].cropId,null);
-  r=x.store.farmAction(a.account,{action:'sell',cropId:strawberry,quantity:9});assert.equal(r.sale.coins,108);assert.equal(r.profile.coins,3092);assert.equal(r.farm.produce[strawberry],0);
+  r=x.store.farmAction(a.account,{action:'sell',cropId:strawberry,quantity:9});assert.equal(r.sale.coins,18);assert.equal(r.profile.coins,3002);assert.equal(r.farm.produce[strawberry],0);
 });
 test('farm progression unlocks crops and offers new plots without automatic payment, duplicate harvest cannot mint produce or XP',async t=>{
   const x=await fixture(t),a=x.user();assert.throws(()=>x.store.farmAction(a.account,{action:'buy',cropId:rice}),{code:'CROP_LEVEL_REQUIRED'});assert.throws(()=>x.store.farmAction(a.account,{action:'sow',plot:4,cropId:strawberry}),{code:'PLOT_LOCKED'});

@@ -43,7 +43,8 @@ Object.assign(catalogRows.find(row=>row.id==='22000003'),{seedPrice:21,growthMs:
 // Apply ordinary facts after FIRST_CROPS has supplied its local rules, including
 // the explicit rice row. Harvest product names and inventory keys stay intact.
 const mergedCrops=[...FIRST_CROPS.map(row=>({...catalogRows.find(item=>item.id===row.id),...row})),...catalogRows.filter(row=>!FIRST_CROPS.some(item=>item.id===row.id))];
-export const CROPS=Object.freeze(mergedCrops.map(crop=>{
+import {applyHarvestFootage} from './farm-video-harvest.mjs';
+const preVideoCrops=Object.freeze(mergedCrops.map(crop=>{
   const fact=ordinarySeedSourceByProductId(crop.id)??firstMarketOrdinarySeedSourceByProductId(crop.id);
   if(!fact)return Object.freeze(crop);
   return Object.freeze({...crop,seedPrice:fact.seedPrice,growthMs:fact.growthMs,expectedYield:null,
@@ -52,7 +53,11 @@ export const CROPS=Object.freeze(mergedCrops.map(crop=>{
       historicalSeedSku:null,historicalSeedToProductMapping:null,expectedYield:null,harvestXp:null,requiredFarmLevel:null,
       semanticProductMappingReconstructed:true,video:'episode2 continuous/'+fact.frame,page:fact.page,cell:fact.cell,productAssociation:fact.productAssociation,...fact.sourceMetadata},economyReconstructed:true});
 }));
-export const FARM_SEEDS=buildFarmSeedCatalog(CROPS);
+const preVideoSeeds=buildFarmSeedCatalog(preVideoCrops);
+const preservedPlants=new Map(preVideoSeeds.map(seed=>[seed.id,seed]));
+export const priorPlantingSeed=id=>preservedPlants.get(id);
+export const CROPS=Object.freeze(preVideoCrops.map(applyHarvestFootage));
+export const FARM_SEEDS=Object.freeze(preVideoSeeds.map(applyHarvestFootage));
 
 // Recipes, cost, guaranteed output and durations are explicit local rules. The
 // source confirms crystal+seed study and the researched car seed, not a formula.

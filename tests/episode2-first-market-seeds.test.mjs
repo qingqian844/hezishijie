@@ -14,14 +14,14 @@ import {CROPS,FARM_SEEDS,lifeCatalog} from '../server/life-catalog.mjs';
 import {FIRST_MARKET_ORDINARY_SEED_SOURCE,FIRST_MARKET_MULTI_SEED_SOURCE,firstMarketOrdinarySeedSourceByProductId} from '../server/farm-first-market-source.mjs';
 
 const ordinary=[
-  {id:'22000022',name:'爱心泡泡',price:79,minutes:45,oldPrice:174,oldMs:630000,xp:25,level:8,sale:129},
-  {id:'22000016',name:'点子草',price:11,minutes:6,oldPrice:82,oldMs:285000,xp:13,level:4,sale:60}
+  {id:'22000022',name:'爱心泡泡',price:79,minutes:45,oldPrice:174,oldMs:630000,yield:2,xp:25,level:3,sale:129},
+  {id:'22000016',name:'点子草',price:11,minutes:6,oldPrice:82,oldMs:285000,oldXp:13,yield:12,xp:8,level:3,sale:1,forecast:12}
 ];
 const variants=[
   {id:'seed-e2-cotton-multi',cropId:'22000001',key:'cotton',price:45,minutes:120,yield:40,xp:4,level:1,ordinaryPrice:12,ordinaryMinutes:3,ordinaryYield:10,ordinaryXp:2},
-  {id:'seed-e2-strawberry-multi',cropId:'22000002',key:'strawberry',price:82,minutes:240,yield:36,xp:6,level:1,ordinaryPrice:16,ordinaryMinutes:9,ordinaryYield:9,ordinaryXp:3},
-  {id:'seed-e2-heartbubble-multi',cropId:'22000022',key:'heartbubble',price:400,minutes:1200,yield:8,xp:50,level:8,ordinaryPrice:79,ordinaryMinutes:45,ordinaryYield:2,ordinaryXp:25},
-  {id:'seed-e2-dotgrass-multi',cropId:'22000016',key:'dotgrass',price:20,minutes:180,yield:8,xp:26,level:4,ordinaryPrice:11,ordinaryMinutes:6,ordinaryYield:2,ordinaryXp:13}
+  {id:'seed-e2-strawberry-multi',cropId:'22000002',key:'strawberry',price:82,minutes:240,yield:45,forecast:45,xp:3,level:1,ordinaryPrice:16,ordinaryMinutes:9,ordinaryYield:9,ordinaryXp:3},
+  {id:'seed-e2-heartbubble-multi',cropId:'22000022',key:'heartbubble',price:400,minutes:1200,yield:50,forecast:50,xp:75,level:3,ordinaryPrice:79,ordinaryMinutes:45,ordinaryYield:2,ordinaryXp:25},
+  {id:'seed-e2-dotgrass-multi',cropId:'22000016',key:'dotgrass',price:20,minutes:180,yield:48,xp:16,level:4,ordinaryPrice:11,ordinaryMinutes:6,ordinaryYield:12,ordinaryXp:8}
 ];
 const oldMultiIds=['seed-e2-potato-multi','seed-e2-pumpkin-multi','seed-e2-rice-multi','seed-e2-apple-multi'];
 const protectedTables=['users','farms','farm_receipts','farm_sowing_days','farm_planting_clocks','farm_task_sows','farm_task_events','farm_data_migrations'];
@@ -53,7 +53,7 @@ function fixture(t){
 const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
 const buy=(x,a,seedId,quantity=1)=>x.store.farmAction(a,{action:'buy',seedId,quantity});
 const sow=(x,a,seedId,plot=0)=>x.store.farmAction(a,{action:'sow',seedId,plot});
-const oldRules=(row,hasSeedId)=>({version:hasSeedId?2:1,growthMs:row.oldMs,yield:2,expectedYield:hasSeedId?2:null,xp:row.xp,careReduction:0.15,careYieldBonus:1,careWaterYieldBonus:1,careSunYieldBonus:1});
+const oldRules=(row,hasSeedId)=>({version:hasSeedId?2:1,growthMs:row.oldMs,yield:2,expectedYield:hasSeedId?2:null,xp:row.oldXp??row.xp,careReduction:0.15,careYieldBonus:1,careWaterYieldBonus:1,careSunYieldBonus:1});
 function oldPlant(row,id,time,{seedId=false,snapshot='null',cared=false}={}){
   const plot={id,cropId:row.id,...(seedId?{seedId:row.id}:{}),plantedAt:time-54321-id,readyAt:time+123456+id,watered:cared,sunned:cared,boostBonus:0,boostAttempts:0,keptField:'old-plant-'+id};
   if(snapshot==='null')plot.growthRules=null;
@@ -78,25 +78,29 @@ test('43 products / 51 distinct local seeds preserve exact old four variants and
   // including original fields, source qualifiers, ordinary mapping and order.
   const oldRows=FARM_SEEDS.filter(s=>oldMultiIds.includes(s.id));
   assert.equal(createHash('sha256').update(JSON.stringify(oldRows)).digest('hex'),'5b597943a678e8c4c96bb9aef33a598b2df1030ab41bceb650abba6c5f293610');
-  assert.equal(createHash('sha256').update(readFileSync(new URL('../server/farm-ordinary-seed-source.mjs',import.meta.url))).digest('hex'),'9b05ef1bcace7719bc3a702039639999bdb9734ffcec5ab63c0d1b61406dd5f0');
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../server/farm-ordinary-seed-source.mjs',import.meta.url),'utf8').replace(/\r\n/g,'\n')).digest('hex'),'da1f43f88a204a7a8db1cf7578e7f064dc44eec9fb48434c0d7e20b31b7b8593');
   assert.equal(oldMigrationId,'episode2-ordinary-seeds-growth-v1');assert.notEqual(oldMigrationId,migrationId);
   assert.equal(FIRST_MARKET_ORDINARY_SEED_SOURCE.length,2);assert.equal(FIRST_MARKET_MULTI_SEED_SOURCE.length,4);
   assert.equal(firstMarketOrdinarySeedSourceByProductId('p20_22000022'),null);
   for(const row of variants){const seed=FARM_SEEDS.find(s=>s.id===row.id),crop=CROPS.find(c=>c.id===row.cropId);
     assert.equal(seed.seedId,row.id);assert.equal(seed.cropId,row.cropId);assert.equal(seed.variant,'multi');assert.equal(seed.seedPrice,row.price);assert.equal(seed.growthMs,row.minutes*60000);
-    assert.equal(seed.yield,row.yield);assert.equal(seed.xp,row.xp);assert.equal(seed.level,row.level);assert.equal(seed.yield,crop.yield*4);assert.equal(seed.xp,crop.xp*2);
-    assert.equal(seed.expectedYield,null);assert.equal(seed.image,'/legacy/life/episode2/seed-multi-'+row.key+'-v1.png');
+    assert.equal(seed.yield,row.yield);assert.equal(seed.xp,row.xp);assert.equal(seed.level,row.level);if(!row.forecast){assert.equal(seed.yield,crop.yield*4);assert.equal(seed.xp,crop.xp*2);}
+    assert.equal(seed.expectedYield,row.forecast??null);assert.equal(seed.image,'/legacy/life/episode2/seed-multi-'+row.key+'-v1.png');
     assert.equal(seed.source.evidenceEpisode,1);assert.equal(seed.source.video,'episode1 full/2060-t08.jpg actual 1/5');
     assert.equal(seed.source.secondEpisodeFullCellIdentityRecovered,false);assert.equal(seed.source.allFivePagesOrderingRecovered,false);
     assert.equal(seed.source.secondEpisodeSameCellQuoteConfirmed,row.key!=='cotton');
-    for(const flag of ['seedSkuRecovered','yieldForecastConfirmedByVideo','harvestXpConfirmedByVideo','unlockLevelConfirmedByVideo'])assert.equal(seed.source[flag],false);
-    for(const key of ['historicalSeedSku','historicalSeedToProductMapping','expectedYield','harvestXp','requiredFarmLevel'])assert.equal(seed.source[key],null);
+    for(const flag of ['seedSkuRecovered','unlockLevelConfirmedByVideo'])assert.equal(seed.source[flag],false);
+    for(const key of ['historicalSeedSku','historicalSeedToProductMapping','requiredFarmLevel'])assert.equal(seed.source[key],null);
+    assert.equal(seed.source.expectedYield,row.forecast??null);assert.equal(seed.source.harvestXp,row.forecast?row.xp:null);
+    for(const flag of ['yieldForecastConfirmedByVideo','harvestXpConfirmedByVideo'])assert.equal(seed.source[flag],!!row.forecast);
     assert.equal(seed.source.seedPriceConfirmedByVideo,true);assert.equal(seed.source.growthConfirmedByVideo,true);
   }
   for(const row of ordinary){const crop=CROPS.find(c=>c.id===row.id),seed=FARM_SEEDS.find(s=>s.id===row.id),fact=firstMarketOrdinarySeedSourceByProductId(row.id);
-    for(const item of [crop,seed]){assert.equal(item.name,row.name);assert.equal(item.seedPrice,row.price);assert.equal(item.growthMs,row.minutes*60000);assert.equal(item.yield,2);assert.equal(item.xp,row.xp);assert.equal(item.level,row.level);assert.equal(item.sellPrice,row.sale);assert.equal(item.expectedYield,null);
-      for(const flag of ['yieldForecastConfirmedByVideo','harvestXpConfirmedByVideo','unlockLevelConfirmedByVideo','sellPriceConfirmedByVideo'])assert.equal(item.source[flag],false);
-      for(const key of ['historicalSeedSku','historicalSeedToProductMapping','expectedYield','harvestXp','requiredFarmLevel'])assert.equal(item.source[key],null);
+    for(const item of [crop,seed]){assert.equal(item.name,row.name);assert.equal(item.seedPrice,row.price);assert.equal(item.growthMs,row.minutes*60000);assert.equal(item.yield,row.yield);assert.equal(item.xp,row.xp);assert.equal(item.level,row.level);assert.equal(item.sellPrice,row.sale);assert.equal(item.expectedYield,row.forecast??null);
+      assert.equal(item.source.unlockLevelConfirmedByVideo,false);
+      for(const flag of ['yieldForecastConfirmedByVideo','harvestXpConfirmedByVideo','sellPriceConfirmedByVideo'])assert.equal(item.source[flag],!!row.forecast);
+      for(const key of ['historicalSeedSku','historicalSeedToProductMapping','requiredFarmLevel'])assert.equal(item.source[key],null);
+      assert.equal(item.source.expectedYield,row.forecast??null);assert.equal(item.source.harvestXp,row.forecast?row.xp:null);
     }
     assert.equal(fact.oldLocalSeedPrice,row.oldPrice);assert.equal(fact.oldLocalGrowthMs,row.oldMs);assert.deepEqual(fact.oldLocalSnapshots.withoutSeedId,oldRules(row,false));assert.deepEqual(fact.oldLocalSnapshots.ordinarySeedId,oldRules(row,true));
   }
@@ -111,7 +115,7 @@ for(const row of variants)test(row.key+': actual SQLite buy / separate stock / m
   const plain=sow(x,a,row.cropId).farm.plots[0];let variant=sow(x,a,row.id,1).farm.plots[1];
   assert.equal(plain.seedId,undefined);assert.equal(plain.readyAt-plain.plantedAt,row.ordinaryMinutes*60000);
   assert.equal(variant.cropId,row.cropId);assert.equal(variant.seedId,row.id);assert.equal(variant.readyAt-variant.plantedAt,row.minutes*60000);assert.equal(variant.growthRules.version,4);
-  assert.equal(variant.growthRules.yield,row.yield);assert.equal(variant.growthRules.xp,row.xp);assert.equal(variant.expectedYield,null);
+  assert.equal(variant.growthRules.yield,row.yield);assert.equal(variant.growthRules.xp,row.xp);assert.equal(variant.expectedYield,row.forecast??null);
   const initialReady=variant.readyAt,reduction=Math.round(row.minutes*60000*0.15);
   result=x.store.farmAction(a,{action:'water',plot:1});assert.equal(result.farm.plots[1].readyAt,initialReady-reduction);assert.equal(result.farm.magicCrystals,1);
   result=x.store.farmAction(a,{action:'sun',plot:1});variant=result.farm.plots[1];assert.equal(variant.readyAt,initialReady-2*reduction);assert.equal(result.farm.magicCrystals,2);
@@ -130,10 +134,10 @@ for(const row of variants)test(row.key+': actual SQLite buy / separate stock / m
 for(const row of ordinary)test(row.name+': new ordinary price/timer, old product stock and local harvest/sale rules stay authoritative',t=>{
   const x=fixture(t),a=x.user();const coins=x.store.getProfile(a).coins;let r=x.store.farmAction(a,{action:'buy',cropId:row.id,quantity:2});
   assert.deepEqual(r.purchase,{cropId:row.id,quantity:2,cost:row.price*2});assert.equal(r.profile.coins,coins-row.price*2);
-  const plot=sow(x,a,row.id).farm.plots[0];assert.equal(plot.seedId,undefined);assert.equal(plot.growthRules.version,2);assert.equal(plot.growthRules.growthMs,row.minutes*60000);assert.equal(plot.growthRules.yield,2);assert.equal(plot.growthRules.xp,row.xp);
+  const plot=sow(x,a,row.id).farm.plots[0];assert.equal(plot.seedId,undefined);assert.equal(plot.growthRules.version,2);assert.equal(plot.growthRules.growthMs,row.minutes*60000);assert.equal(plot.growthRules.yield,row.yield);assert.equal(plot.growthRules.xp,row.xp);
   x.advance(row.minutes*60000-1);rejected(()=>x.store.farmAction(a,{action:'harvest',plot:0}),'CROP_NOT_READY');x.advance(1);
-  r=x.store.farmAction(a,{action:'harvest',plot:0});assert.equal(r.harvest.quantity,2);assert.equal(r.harvest.xp,row.xp);assert.equal(r.farm.produce[row.id],2);
-  r=x.store.farmAction(a,{action:'sell',cropId:row.id,quantity:2});assert.equal(r.sale.coins,row.sale*2);assert.equal(r.farm.seeds[row.id],1);assert.equal(r.farm.produce[row.id],0);
+  r=x.store.farmAction(a,{action:'harvest',plot:0});assert.equal(r.harvest.quantity,row.yield);assert.equal(r.harvest.xp,row.xp);assert.equal(r.farm.produce[row.id],row.yield);
+  r=x.store.farmAction(a,{action:'sell',cropId:row.id,quantity:row.yield});assert.equal(r.sale.coins,row.sale*row.yield);assert.equal(r.farm.seeds[row.id],1);assert.equal(r.farm.produce[row.id],0);
 });
 
 test('independent startup marker upgrades missing/null old two-ID snapshots once, preserving full/v2/multi/other-ID data and all timestamps/ledgers',t=>{
@@ -149,9 +153,9 @@ test('independent startup marker upgrades missing/null old two-ID snapshots once
     data.plots[7]={...oldPlant(ordinary[1],7,x.now()),cropId:'22000003'};
     data.plots[8]={...oldPlant(ordinary[1],8,x.now()),cropId:'22000004',seedId:'seed-e2-rice-multi'};
   });
-  x.seedClocks();x.forgetNewMigration();const oldMarker=x.rows('farm_data_migrations');assert.deepEqual(oldMarker.map(r=>r.id),[oldMigrationId]);
+  x.seedClocks();x.forgetNewMigration();const oldMarker=x.rows('farm_data_migrations');assert.deepEqual(oldMarker.map(r=>r.id),[oldMigrationId,'episode2-musicflower-growth-v1']);
   const before=new Map([a,b,c].map(account=>[account,x.saved(account)]));const untouched=JSON.stringify(protectedTables.filter(t=>!['farms','farm_data_migrations'].includes(t)).map(t=>[t,x.rows(t)]));
-  x.reopen();const markers=x.rows('farm_data_migrations');assert.equal(markers.length,2);assert.deepEqual(markers.find(r=>r.id===oldMigrationId),oldMarker[0]);assert.equal(markers.filter(r=>r.id===migrationId).length,1);assert.equal(markers.find(r=>r.id===migrationId).version,1);
+  x.reopen();const markers=x.rows('farm_data_migrations');assert.equal(markers.length,3);assert.deepEqual(markers.find(r=>r.id===oldMigrationId),oldMarker[0]);assert.equal(markers.filter(r=>r.id===migrationId).length,1);assert.equal(markers.find(r=>r.id===migrationId).version,1);
   for(const account of [a,b]){const prior=JSON.parse(before.get(account).data),saved=x.saved(account),data=JSON.parse(saved.data);assert.equal(saved.updated_at,before.get(account).updated_at);
     for(const [index,plot] of data.plots.entries()){const row=ordinary[Math.floor(index/4)];assert.deepEqual(plot.growthRules,oldRules(row,index%4>=2));const {growthRules,...rest}=plot;assert.deepEqual(rest,(({growthRules,...rest})=>rest)(prior.plots[index]));}
     const {plots,...rest}=data;assert.deepEqual(rest,(({plots,...rest})=>rest)(prior));
@@ -162,13 +166,14 @@ test('independent startup marker upgrades missing/null old two-ID snapshots once
 
 test('both independent migrations ignore all eight multi identities including missing snapshots when both markers were absent',t=>{
   const x=fixture(t),a=x.user(),all=FARM_SEEDS.filter(seed=>seed.variant==='multi');
+  x.patchFarm(a,data=>{data.plotBeds=all.map((_,i)=>i);});
   for(const [index,seed] of all.entries()){buy(x,a,seed.id);sow(x,a,seed.id,index);}
   x.patchFarm(a,data=>{for(const [index,plot] of data.plots.entries())if(plot.seedId&&index%2)index===5?delete plot.growthRules:plot.growthRules=null;});
   x.inspect(db=>{for(const id of [oldMigrationId,migrationId])db.prepare('DELETE FROM farm_data_migrations WHERE id=?').run(id);});
   const before=x.saved(a),ledgers=JSON.stringify(protectedTables.filter(name=>!['farms','farm_data_migrations'].includes(name)).map(name=>[name,x.rows(name)]));
-  x.reopen();assert.deepEqual(x.saved(a),before);assert.deepEqual(x.rows('farm_data_migrations').map(row=>row.id).sort(),[oldMigrationId,migrationId].sort());
+  x.reopen();assert.deepEqual(x.saved(a),before);assert.deepEqual(x.rows('farm_data_migrations').map(row=>row.id).sort(),[oldMigrationId,migrationId,'episode2-musicflower-growth-v1'].sort());
   assert.equal(JSON.stringify(protectedTables.filter(name=>!['farms','farm_data_migrations'].includes(name)).map(name=>[name,x.rows(name)])),ledgers);
-  const farm=x.store.getFarm(a).farm;for(const [index,seed] of all.entries()){assert.equal(farm.plots[index].seedId,seed.id);assert.equal(farm.plots[index].growthRules.version,4);assert.equal(farm.plots[index].growthRules.growthMs,seed.growthMs);assert.equal(farm.plots[index].growthRules.yield,seed.yield);assert.equal(farm.plots[index].growthRules.xp,seed.xp);}
+  const farm=x.store.getFarm(a).farm;for(const [index,seed] of all.entries()){assert.equal(farm.plots[index].seedId,seed.id);assert.equal(farm.plots[index].growthRules.version,4);assert.equal(farm.plots[index].growthRules.growthMs,seed.growthMs);const [qty,xp]=({5:[36,6],7:[8,26]})[index]??[seed.yield,seed.xp];assert.equal(farm.plots[index].growthRules.yield,qty);assert.equal(farm.plots[index].growthRules.xp,xp);}
 });
 
 test('post-marker future missing snapshots never become old plants; API planting also keeps the new two durations across restart',t=>{
@@ -222,7 +227,7 @@ test('local levels, independent stock, fake SKUs/selectors, another owner and in
 });
 
 test('every new seed buy/sow/care/harvest persistence failure rolls back wallet, stock, clocks, resources, receipts and other account',t=>{
-  const x=fixture(t),a=x.user(),b=x.user('回滚保护账号');for(const [i,row] of variants.entries()){buy(x,a,row.id,2);sow(x,a,row.id,i);}
+  const x=fixture(t),a=x.user(),b=x.user('回滚保护账号');x.patchFarm(a,data=>{data.plotBeds=data.plots.map(p=>p.id);});for(const [i,row] of variants.entries()){buy(x,a,row.id,2);sow(x,a,row.id,i);}
   const other=x.saved(b);x.inspect(db=>db.exec("CREATE TRIGGER first_market_action_fail BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'first market action save failure'); END;"));
   for(const [i,row] of variants.entries()){const before=x.snapshot();assert.throws(()=>buy(x,a,row.id),/first market action save failure/);assert.equal(x.snapshot(),before);
     assert.throws(()=>sow(x,a,row.id,i+4),/first market action save failure/);assert.equal(x.snapshot(),before);
@@ -249,3 +254,53 @@ test('actual two-Cookie HTTP buys all four and rejects spoofing/owner substituti
   assert.equal(x.store.getProfile(a).coins,3000-variants.reduce((n,r)=>n+r.price,0));assert.equal(x.store.getProfile(b).coins,3000);assert.deepEqual(x.store.getFarm(b).farm.seeds,{});
 });
 
+test('episode 2 22:16–23:37: four forecasts, visible XP and all four exact sale receipts',t=>{
+  const x=fixture(t),a=x.user(),rows=[
+    ['22000016',11,12,8,24,24],
+    ['22000026',22,12,20,12,24],
+    ['22000017',15,8,14,42,84],
+    ['22000002',16,9,3,36,72]
+  ];
+  x.patchFarm(a,f=>{f.xp=100;});
+  let balance=x.store.getProfile(a).coins;
+  for(const [i,[id,price,amount]] of rows.entries()){
+    const receipt=buy(x,a,id,1);
+    assert.equal(receipt.profile.coins,balance-=price);
+    const plot=sow(x,a,id,i).farm.plots[i];
+    assert.equal(plot.growthRules.yield,amount);assert.equal(plot.expectedYield,amount);
+  }
+  x.advance(20*60000);x.reopen();
+  for(const [i,[id,,amount,xp]] of rows.entries()){
+    const result=x.store.farmAction(a,{action:'harvest',plot:i});
+    assert.equal(result.harvest.xp,xp);assert.equal(result.harvest.quantity,amount);assert.equal(result.harvest.cropId,id);
+  }
+  x.patchFarm(a,f=>{f.produce=Object.fromEntries(rows.map(([id,,,,qty])=>[id,qty]));});
+  x.store.savePosition(a,{scene:'farm',x:480,y:408});
+  let quote=x.store.getFarm(a).farm.saleAllQuote;
+  assert.equal(quote.coins,204);
+  for(const [id,,,,quantity,coins] of rows){
+    const order={action:'sell',cropId:id,quantity,quoteHash:quote.quoteHash,requestId:'sale-ep2-'+id};
+    const result=x.store.farmAction(a,order);quote=result.farm.saleAllQuote;
+    assert.equal(result.profile.coins,balance+=coins);assert.equal(result.sale.coins,coins);
+    assert.equal(result.farm.produce[id],0);
+    assert.equal(x.store.farmAction(a,order).profile.coins,balance);
+  }
+});
+
+test('catalog changes affect new sowing only, not prior timers, harvests, or incomplete multi snapshots',t=>{
+  const x=fixture(t),a=x.user();
+  const time=x.now(),id=ordinary[1].id;
+  x.patchFarm(a,data=>{
+    data.plots[0]={...oldPlant(ordinary[1],0,time),growthRules:{...oldRules(ordinary[1],true),growthMs:360000,yield:1}};
+    data.plots[1]={...oldPlant(ordinary[1],1,time),seedId:'seed-e2-dotgrass-multi'};
+    data.plots[2]={...oldPlant(ordinary[1],2,time),cropId:'22000017'};
+  });
+  x.reopen();const plots=x.store.getFarm(a).farm.plots;
+  for(const [i,qty,xp,ms] of [[0,1,13,360000],[1,8,26,10800000],[2,2,14,300000]]){
+    const p=plots[i];assert.equal(p.readyAt,time+123456+i);
+    assert.equal(p.growthRules.yield,qty);assert.equal(p.growthRules.xp,xp);assert.equal(p.growthRules.growthMs,ms);
+  }
+  x.advance(200000);x.reopen();
+  assert.equal(x.store.farmAction(a,{action:'harvest',plot:0}).harvest.quantity,1);
+  buy(x,a,id,1);assert.equal(sow(x,a,id,0).farm.plots[0].growthRules.yield,12);
+});

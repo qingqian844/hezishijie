@@ -37,7 +37,7 @@ test('seed identities preserve all ordinary keys and four separately evidenced m
     [multi,potato,98,21600000],['seed-e2-pumpkin-multi','22000023',60,21600000],['seed-e2-rice-multi','22000004',113,28800000],['seed-e2-apple-multi','22000005',105,18000000],
     ['seed-e2-cotton-multi','22000001',45,7200000],['seed-e2-strawberry-multi','22000002',82,14400000],['seed-e2-heartbubble-multi','22000022',400,72000000],['seed-e2-dotgrass-multi','22000016',20,10800000]
   ]);
-  for(const row of rows){assert.equal(row.expectedYield,null);assert.equal(row.source.seedSkuRecovered,false);assert.equal(row.source.harvestXpConfirmedByVideo,false);assert.equal(row.source.semanticProductMappingReconstructed,true);assert.equal(row.source.seedPriceConfirmedByVideo,true);assert.equal(row.source.growthConfirmedByVideo,true);}
+  for(const row of rows){const shown=({'seed-e2-strawberry-multi':45,'seed-e2-heartbubble-multi':50})[row.id];assert.equal(row.expectedYield,shown??null);assert.equal(row.source.seedSkuRecovered,false);assert.equal(row.source.harvestXpConfirmedByVideo,!!shown);assert.equal(row.source.semanticProductMappingReconstructed,true);assert.equal(row.source.seedPriceConfirmedByVideo,true);assert.equal(row.source.growthConfirmedByVideo,true);}
   assert.equal(FARM_SEED_RULES.reconstructed,true);assert.equal(catalog.rules.seedVariants.multiYieldMultiplier,4);
 });
 

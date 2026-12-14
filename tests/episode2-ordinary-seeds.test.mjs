@@ -30,10 +30,10 @@ function fixture(t){
   function inspect(fn){const db=new DatabaseSync(filename,{timeout:5000});db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
   function patchFarm(account,fn){inspect(db=>{const data=JSON.parse(db.prepare('SELECT data FROM farms WHERE account=?').get(account).data);fn(data);db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(data),account);});}
   function patchProfile(account,fn){inspect(db=>{const data=store.getProfile(account);fn(data);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(data),account);});}
-  function user(name='六项普通种子盒子'){const account=store.createUser({name,passwordHash:'scrypt$isolated-ordinary-seed-fixture'}).account;store.getFarm(account);patchFarm(account,data=>{data.xp=500;});return account;}
+  function user(name='六项普通种子盒子'){const account=store.createUser({name,passwordHash:'scrypt$isolated-ordinary-seed-fixture'}).account;store.getFarm(account);patchFarm(account,data=>{data.xp=500;data.plotBeds=data.plots.map(p=>p.id);});return account;}
   const rows=table=>inspect(db=>db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all());
   const initialFirstMarketMarker=rows('farm_data_migrations').find(row=>row.id===firstMarketMigrationId);assert.ok(initialFirstMarketMarker);
-  const ordinaryMarkers=()=>{const all=rows('farm_data_migrations'),legacy=all.filter(row=>row.id===migrationId);assert.deepEqual(all.find(row=>row.id===firstMarketMigrationId),initialFirstMarketMarker);assert.equal(all.length,legacy.length+1);return legacy;};
+  const ordinaryMarkers=()=>{const all=rows('farm_data_migrations'),legacy=all.filter(row=>row.id===migrationId);assert.deepEqual(all.find(row=>row.id===firstMarketMigrationId),initialFirstMarketMarker);assert.equal(all.filter(row=>row.id==='episode2-musicflower-growth-v1').length,1);assert.equal(all.length,legacy.length+2);return legacy;};
   const saved=account=>inspect(db=>db.prepare('SELECT * FROM farms WHERE account=?').get(account));
   const snapshot=()=>JSON.stringify(protectedTables.map(table=>[table,rows(table)]));
   const forgetMigration=()=>inspect(db=>db.prepare('DELETE FROM farm_data_migrations WHERE id=?').run(migrationId));
@@ -56,7 +56,7 @@ function oldPlant(row,id,time,seedId=false){
 }
 
 test('six exact ordinary facts retain product identities and local rules, with unknown original rules and independent multi facts',()=>{
-  assert.equal(CROPS.length,43);assert.equal(FARM_SEEDS.length,51);assert.equal(EPISODE2_ORDINARY_SEED_SOURCE.length,6);
+  assert.equal(CROPS.length,43);assert.equal(FARM_SEEDS.length,51);assert.equal(EPISODE2_ORDINARY_SEED_SOURCE.length,7);
   assert.equal(Object.isFrozen(EPISODE2_ORDINARY_SEED_SOURCE),true);assert.equal(ordinarySeedSourceByProductId('p20_22000012'),null);
   for(const row of facts){
     const crop=CROPS.find(item=>item.id===row.id),seed=FARM_SEEDS.find(item=>item.id===row.id),source=ordinarySeedSourceByProductId(row.id);

@@ -59,7 +59,7 @@ test('actual care and produce sales award crystals once with server receipts; fo
   const before=x.snapshot();r=await x.request(a,{action:'water',plot:0});assert.equal(r.status,409);assert.equal(r.body.code,'CARE_ALREADY_DONE');assert.equal(x.snapshot(),before);
   r=await x.request(a,{action:'sun',plot:0});assert.equal(r.body.farm.magicCrystals,2);x.advance(strawberryGrowth);
   r=await x.request(a,{action:'harvest',plot:0});assert.equal(r.body.harvest.quantity,9);assert.equal(r.body.farm.magicCrystals,2);
-  r=await x.request(a,{action:'sell',cropId:strawberry,quantity:9});assert.equal(r.body.farm.magicCrystals,11);assert.equal(r.body.profile.coins,3092);
+  r=await x.request(a,{action:'sell',cropId:strawberry,quantity:9});assert.equal(r.body.farm.magicCrystals,11);assert.equal(r.body.profile.coins,3002);
   assert.deepEqual(x.db.prepare('SELECT crystal_delta FROM farm_receipts ORDER BY rowid').all().map(row=>row.crystal_delta),[0,0,1,1,0,9]);
   for(const body of [{action:'summonButterfly',magicCrystals:900},{action:'breed',recipeId:'study-potato',receiptId:'client-award'},{action:'water',plot:0,owner:a.account}]){
     const snap=x.snapshot();assert.equal((await x.request(a,body)).status,400);assert.equal(x.snapshot(),snap);

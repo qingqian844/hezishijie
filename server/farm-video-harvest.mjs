@@ -1,0 +1,62 @@
+// Only the quoted totals/forecasts and XP below were visible. These are local
+// product keys, not seed SKUs. The old crop list remains available for reading
+// incomplete pre-update saves; no retroactive harvest, clock or wallet edits.
+const sales = new Map([
+  ['22000016', [24,24]], ['22000026', [12,24]],
+  ['22000017', [42,84]], ['22000002', [36,72]]
+]);
+const harvests = new Map([
+  ['22000016', [12,8,'episode2 19:58 / 22:26']],
+  ['22000017', [8,14,'episode2 22:16–22:26']],
+  ['22000026', [12,20,'episode2 22:17–22:24']],
+  ['seed-e2-strawberry-multi', [45,3,'episode1 34:38']],
+  ['seed-e2-heartbubble-multi', [50,75,'episode1 34:37–34:39']]
+]);
+
+// A visible *unlocked* tile establishes an upper bound, not the precise
+// threshold. Never increase a previous local threshold for an existing seed.
+const availableBy = new Map([
+  ['22000016',3],['22000022',3],['seed-e2-heartbubble-multi',3],
+  ['22000050',5],['22000026',5]
+]);
+
+export function applyHarvestFootage(row) {
+  const sale=sales.get(row.cropId??row.id), harvest=harvests.get(row.id), level=availableBy.get(row.id);
+  if(!sale && !harvest && !level)return row;
+  const source={...row.source}, item={...row,source};
+  if(sale){
+    const [quantity,coins]=sale;
+    item.sellPrice=coins/quantity;
+    Object.assign(source,{sellPriceConfirmedByVideo:true,saleVideo:'episode2 23:25–23:37',saleQuantity:quantity,saleCoins:coins});
+  }
+  if(harvest){
+    const [expectedYield,xp,harvestVideo]=harvest;
+    // The game displays a forecast. The local engine still uses a deterministic
+    // base plus any individual planting's care and boost bonuses.
+    Object.assign(item,{expectedYield,yield:expectedYield,xp});
+    Object.assign(source,{expectedYield,harvestXp:xp,harvestVideo,constantYieldReconstructed:true,
+      yieldForecastConfirmedByVideo:true,harvestXpConfirmedByVideo:true});
+  }
+  if(level){
+    item.level=Math.min(item.level,level);
+    Object.assign(source,{observedAvailableByLevel:level,unlockLevelConfirmedByVideo:false});
+  }
+  if(row.id==='22000017'){
+    // The video timer is partly occluded; its 22:16 tooltip still has 7 min
+    // left. Use the local twelve-minute timer, not the previous five minutes.
+    Object.assign(item,{seedPrice:15,growthMs:12*60000});
+    Object.assign(source,{seedPriceConfirmedByVideo:true,seedPriceVideo:'episode2 20:56',growthConfirmedByVideo:false});
+  }else if(row.id==='22000026'){
+    // Not on any of the five visible shelves. Keep a supplementary local seed
+    // at a feasible price for its now-known 24-coin harvest.
+    item.seedPrice=22;
+    source.seedPriceConfirmedByVideo=false;
+  }else if(row.id==='seed-e2-dotgrass-multi'){
+    // No direct quote for this forecast: keep local multipliers, explicitly
+    // leaving the two tooltip fields unconfirmed.
+    item.yield=4*harvests.get('22000016')[0];
+    item.xp=2*harvests.get('22000016')[1];
+  }
+  Object.freeze(source);
+  return Object.freeze(item);
+}
