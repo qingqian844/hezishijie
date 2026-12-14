@@ -55,6 +55,10 @@ function harness({ bank = nativeBank } = {}) {
     querySelectorAll(selector) {
       const options = selector.split(',').map(value => value.trim());
       const matches = (node, option) => {
+        if (option.includes(' > ')) {
+          const [parent, child] = option.split(' > ');
+          return node.matches(child) && !!node.parentNode?.matches(parent);
+        }
         const chain = option.split(/\s+/); if (!node.matches(chain.pop())) return false;
         let parent = node.parentNode;
         while (chain.length) { const cls = chain.pop(); while (parent && !parent.matches(cls)) parent = parent.parentNode; if (!parent) return false; parent = parent.parentNode; }
@@ -94,7 +98,12 @@ function harness({ bank = nativeBank } = {}) {
   const context = vm.createContext({
     document, Image, MutationObserver: Observer, Promise, WeakMap, Set, Map, Math, Number, Object, console,
     Date: class extends Date { static now() { return time; } }, performance: { now: () => time },
-    fetch(url) { return new Promise((resolve, reject) => requests.push({ url, resolve, reject })); },
+    fetch(url) {
+      if (url === '/legacy/UI/avatar/native/action-poses.json') {
+        return Promise.resolve({ ok: true, json: async () => JSON.parse(fs.readFileSync(path.join(legacy, 'UI/avatar/native/action-poses.json'), 'utf8')) });
+      }
+      return new Promise((resolve, reject) => requests.push({ url, resolve, reject }));
+    },
     setTimeout(fn, ms) { const id = ++next; timers.set(id, { fn, ms }); return id; }, clearTimeout: id => timers.delete(id),
     requestAnimationFrame(fn) { const id = ++next; frames.set(id, fn); return id; }, cancelAnimationFrame: id => frames.delete(id),
     addEventListener: document.addEventListener, removeEventListener: document.removeEventListener,
@@ -105,8 +114,8 @@ function harness({ bank = nativeBank } = {}) {
   function sprite(direction = 3) {
     const el = new Element(); el.className = 'sprite spring'; el.dataset.dir = String(direction);
     const top = el.appendChild(new Element()); top.className = 'moveTop';
-    const box = top.appendChild(new Element()); box.className = 'box';
-    box.innerHTML = '<svg><g class="native-avatar" transform="translate(26.5 56)"></g><g class="native-avatar-foot-bank"><g class="native-avatar-idle"></g></g></svg>';
+    const box = top.appendChild(new Element('svg')); box.className = 'box';
+    box.innerHTML = '<g class="native-avatar" transform="translate(26.5 56)"></g><g class="native-avatar-foot-bank"><g class="native-avatar-idle"></g></g>';
     const foot = top.appendChild(new Element()); foot.className = 'foot';
     const wear = top.appendChild(new Element()); wear.className = 'wearBox'; wear.appendChild(new Element('img'));
     const name = el.appendChild(new Element()); name.className = 'name'; name.textContent = 'current profile name';
@@ -212,7 +221,7 @@ test('body-bank and outfit redraws restore a lost sit overlay at the existing el
   const h = harness(), sprite = h.sprite(), operation = h.api.sit(sprite, 'red', 5); h.ready(); await operation; h.frame(1500);
   const old = sprite.querySelector('.native-sit-body-animation'), box = sprite.querySelector('.box'), foot = sprite.querySelector('.foot');
   const name = sprite.querySelector('.name'), wear = sprite.querySelector('.wearBox'), ring = sprite.querySelector('.holoPlaceholder');
-  box.innerHTML = '<svg><g class="native-avatar"></g><g class="native-avatar-foot-bank"></g></svg>';
+  box.innerHTML = '<g class="native-avatar"></g><g class="native-avatar-foot-bank"></g>';
   box.style.visibility = 'hidden'; foot.style.display = 'none'; wear.appendChild(new h.Element('img')); h.setTime(1750); h.mutate();
   assert.equal(old.isConnected, false); assert.equal(sprite.querySelectorAll('.native-sit-body-animation').length, 1); assert.equal(sprite.querySelectorAll('.native-sit-foot-animation').length, 1);
   assert.deepEqual(frameNumbers(sprite), [9, 9, 9]); assert.equal(h.api.getPose(sprite).startedAt, 1000);
@@ -299,7 +308,7 @@ test('nine sit buttons stop at the actual visible position, face correctly, then
 test('local face redraw uses getPose to preserve the sitting clock through actual body replacement', async () => {
   const h = harness(), player = h.sprite(3), box = player.querySelector('.box'); box.id = 'me';
   const operation = h.api.sit(player, 'red', 3); h.ready(); await operation; h.frame(1500);
-  Object.assign(h.context, { player, profile: { skin: 'blue' }, directions: Array.from({ length: 8 }, () => '<svg><g class="native-avatar"></g></svg>'),
+  Object.assign(h.context, { player, profile: { skin: 'blue' }, directions: Array.from({ length: 8 }, () => '<g class="native-avatar"></g>'),
     $: selector => h.document.querySelector(selector), paint() { h.api.tint(player, 'blue'); } });
   h.context.BoxInventory = { applyHat() {} };
   vm.runInContext(gameSource.slice(gameSource.indexOf('function face('), gameSource.indexOf('function stop(')), h.context);
@@ -314,7 +323,13 @@ test('sitting suppresses the standing walk bank even when a stray walking class 
   const operation = h.api.sit(sprite, 'red', 3); h.ready(); await operation;
   sprite.classList.add('walkani'); h.mutate(); h.frame(1620);
   assert.equal(sprite.querySelector('.native-avatar').dataset.motion, 'idle'); assert.equal(sprite.querySelector('.native-avatar').dataset.frame, '0');
-  assert.deepEqual(frameNumbers(sprite), [6, 6, 6]); h.pagehide(); assert.equal(h.frames.size, 0);
+  assert.deepEqual(frameNumbers(sprite), [6, 6, 6]);
+  for (let ms = 1700; ms <= 3200; ms += 100) h.frame(ms);
+  assert.deepEqual(frameNumbers(sprite), [22, 16, 16]);
+  assert.equal(h.frames.size, 0, 'a held seated pose must not keep a whole-scene frame loop alive');
+  h.mutate();
+  assert.equal(h.frames.size, 0);
+  h.pagehide(); assert.equal(h.frames.size, 0);
 });
 
 test('sit CSS uses the existing body and foot registration and preserves outfit visibility without another vertical shift', () => {

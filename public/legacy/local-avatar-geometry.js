@@ -101,7 +101,9 @@
     // Calling getHeadPose renders its body first, so no RAF ordering can make
     // the accessory use a neighbouring frame of a fast action.
     const pose=root.BoxAvatarActions?.getHeadPose?.(sprite,Date.now());
-    record.action=!!pose||['greeting','dancing','sitting'].some(name=>sprite.classList.contains(name));
+    // Sitting holds its last head frame. The foot can finish its own timeline;
+    // subsequent redraws / outfit changes already pass through the observer.
+    record.action=pose?!pose.headSettled:['greeting','dancing','sitting'].some(name=>sprite.classList.contains(name));
     const direction=pose?.direction??Number(record.body.dataset.direction??sprite.dataset.dir);
     const idle=seatAnchors[direction]?.[0],frame=pose?.anchors||(moving?seatAnchors[direction]?.[index+1]:idle);
     // Stage costumes are already registered in the 53px body coordinates but

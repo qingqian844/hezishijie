@@ -4,7 +4,6 @@ import {once} from 'node:events';
 import {mkdir,mkdtemp,writeFile} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {randomBytes} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {WebSocket} from 'ws';
 import {createGameServer} from '../server/index.mjs';
@@ -25,7 +24,14 @@ async function fixture(t){
     const response=await fetch(base+path,{method,headers:{Origin:base,...(cookie?{Cookie:cookie}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)});
     return {status:response.status,data:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]};
   }
-  async function register(name){const result=await api('/api/register',{method:'POST',body:{name,password:randomBytes(18).toString('base64url')}});assert.equal(result.status,201);return {account:result.data.profile.account,cookie:result.cookie,profile:result.data.profile};}
+  // Seed isolated sessions without making a public registration or invoking a real captcha service.
+  async function register(name){
+    const profile=game.store.createUser({name,passwordHash:'scrypt$isolated-avatar-test-only'});
+    const cookie='box_session='+game.store.createSession(profile.account).token;
+    const session=await api('/api/session',{cookie});
+    assert.equal(session.status,200);assert.equal(session.data.profile.account,profile.account);
+    return {account:profile.account,cookie,profile};
+  }
   async function connect(user){
     const ws=new WebSocket(base.replace('http:','ws:')+'/ws',{origin:base,headers:{Cookie:user.cookie}}),packets=[],waiters=[];sockets.push(ws);ws.on('error',()=>{});
     ws.on('message',data=>{const packet=JSON.parse(data.toString());packets.push(packet);for(const entry of [...waiters])if(entry.check(packet)){waiters.splice(waiters.indexOf(entry),1);clearTimeout(entry.timer);entry.resolve(packet);}});

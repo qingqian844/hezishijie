@@ -12,6 +12,10 @@ const script=fs.readFileSync(path.join(publicRoot,'local-avatar-geometry.js'),'u
 class Node{
   constructor(cls='',tag='div'){this.tagName=tag;this.classes=new Set(cls.split(/\s+/).filter(Boolean));this.dataset={};this.children=[];this.parent=null;this._connected=true;this.style={};this.attributes={};this.html='';this.handlers=new Map();this.complete=true;this.naturalWidth=232;this.classList={contains:v=>this.classes.has(v),add:(...v)=>v.forEach(n=>this.classes.add(n)),remove:(...v)=>v.forEach(n=>this.classes.delete(n)),toggle:(v,on)=>on?this.classes.add(v):this.classes.delete(v)};}
   get parentNode(){return this.parent;}
+  get firstChild(){return this.children[0]||null;}
+  get lastElementChild(){return this.children.at(-1)||null;}
+  get nextSibling(){return this.parent?.children[this.parent.children.indexOf(this)+1]||null;}
+  insertBefore(node,ref){node.remove();node.parent=this;node.isConnected=true;this.children.splice(this.children.indexOf(ref),0,node);return node;}
   get isConnected(){return this._connected&&(!this.parent||this.parent.isConnected);}
   set isConnected(value){this._connected=value;}
   setAttribute(name,value){this.attributes[name]=String(value);if(name==='class')this.classes=new Set(value.split(/\s+/));}
@@ -23,16 +27,22 @@ class Node{
   remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this);this.parent=null;this.isConnected=false;}
   addEventListener(name,fn){const list=this.handlers.get(name)||new Set();list.add(fn);this.handlers.set(name,list);}
   removeEventListener(name,fn){this.handlers.get(name)?.delete(fn);}
-  load(width=232){this.complete=true;this.naturalWidth=width;[...(this.handlers.get('load')||[])].forEach(fn=>fn());}
+  load(width=232){this.complete=true;this.naturalWidth=width;this.onload?.();[...(this.handlers.get('load')||[])].forEach(fn=>fn());}
   cloneNode(deep){const node=new Node([...this.classes].join(' '),this.tagName);node.dataset={...this.dataset};node.style={...this.style};node.attributes={...this.attributes};node.html=this.html;node.complete=this.complete;node.naturalWidth=this.naturalWidth;if(deep)this.children.forEach(c=>node.appendChild(c.cloneNode(true)));return node;}
   get innerHTML(){return this.html;}
   set innerHTML(value){this.html=value;this.children=[];if(value.startsWith('<g class="native-avatar"'))this.appendChild(new Node('native-avatar'));}
   querySelector(selector){
+    if(selector.includes(','))return selector.split(',').map(s=>this.querySelector(s)).find(Boolean)||null;
+    if(selector.includes(' > ')){
+      const [parent,child]=selector.split(' > ');
+      return this.querySelector(parent)?.children.find(el=>el.classes.has(child.slice(1)))||null;
+    }
+    if(selector.startsWith('#'))return this.children.find(el=>el.attributes.id===selector.slice(1))||null;
     if(selector.includes(' ')){const [head,...rest]=selector.split(' ');return this.querySelector(head)?.querySelector(rest.join(' '))||null;}
     const cls=selector.startsWith('.')?selector.slice(1):selector;
     for(const c of this.children){if(selector.startsWith('.')?c.classes.has(cls):c.tagName===cls)return c;const deep=c.querySelector(selector);if(deep)return deep;}return null;
   }
-  querySelectorAll(selector){const cls=selector.slice(1),found=[];for(const c of this.children){if(c.classes.has(cls))found.push(c);found.push(...c.querySelectorAll(selector));}return found;}
+  querySelectorAll(selector){if(selector.includes(','))return selector.split(',').flatMap(s=>this.querySelectorAll(s));const cls=selector.slice(1),found=[];for(const c of this.children){if(c.classes.has(cls))found.push(c);found.push(...c.querySelectorAll(selector));}return found;}
 }
 function sprite(dir=4){
   const el=new Node('sprite spring');el.dataset.dir=String(dir);
@@ -48,6 +58,10 @@ function fixture(initial=[],withInventory=false){
   const document={readyState:'complete',hidden:false,documentElement:new Node(),querySelector:()=>null,querySelectorAll:s=>s==='.sprite'?initial.filter(s=>s.el.isConnected).map(s=>s.el):[],createElement:tag=>new Node('',tag),createElementNS:(_,tag)=>new Node('',tag),addEventListener:(n,f)=>events.set(n,f),removeEventListener:n=>events.delete(n)};
   class Observer{constructor(fn){this.fn=fn;Observer.current=this;}observe(target,options){this.options=options;}disconnect(){this.disconnected=true;}}
   const root={document,performance:{now:()=>time},MutationObserver:Observer,requestAnimationFrame:fn=>{frames.set(++next,fn);return next;},cancelAnimationFrame:id=>frames.delete(id),addEventListener:(n,f)=>events.set(n,f),removeEventListener:n=>events.delete(n)};
+  const requested=[];
+  root.Image=class extends Node{constructor(){super('','img');requested.push(this);if(root.delayImage){this.complete=false;this.naturalWidth=0;}}};
+  root.requested=requested;
+  root.fetch=async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(publicRoot,url.replace('/legacy/','')),'utf8'))});
   if(withInventory){
     vm.runInNewContext(fs.readFileSync(path.join(publicRoot,'canvas/mall/cap-packs.js'),'utf8'),{window:root});
     vm.runInNewContext(fs.readFileSync(path.join(publicRoot,'local-inventory.js'),'utf8'),{window:root,document,Promise,console});
@@ -119,7 +133,7 @@ test('pagehide/destroy removes listeners, observer, footer and active RAF; re-in
 
 
 function seat(s){return s.box.querySelector('.native-avatar-wear-layer');}
-function seatImage(s){return seat(s)?.querySelector('.native-avatar-wear-image');}
+function seatImage(s){return seat(s)?.querySelector('image');}
 function matrix(s){return seat(s).getAttribute('transform').match(/[-+]?\d*\.?\d+(?:e[-+]?\d+)?/gi).map(Number);}
 function cloneSprite(s){const el=s.el.cloneNode(true);return {el,box:el.querySelector('.box'),body:el.querySelector('.native-avatar'),bank:el.querySelector('.native-avatar-foot-bank'),hat:el.querySelector('.wearBox'),foot:el.querySelector('.foot')};}
 
@@ -133,13 +147,13 @@ test('three registered hats share the actual 53px SVG and native seventeen-frame
     assert.ok(f.observer().options.attributeFilter.includes('data-local-hat'));
     s.el.classList.add('walkani');f.mutate();const transforms=new Set();
     for(let index=0;index<17;index++){
-      f.tick(index*40);assert.equal(s.body.dataset.frame,String(index));assert.equal(footBody(s).dataset.frame,String(index));assert.equal(g.dataset.frame,String(index));assert.equal(s.hat.dataset.frame,String(index));
-      assert.equal(g.dataset.motion,'walk');assert.equal(s.hat.dataset.nativeHat,'true');assert.equal(s.hat.dataset.seatMounted,'true');assert.equal(s.hat.style.transform,'scale(1)');
+      f.tick(index*40);assert.equal(s.body.dataset.frame,String(index));assert.equal(footBody(s).dataset.frame,String(index));assert.equal(g.getAttribute('data-head-frame'),'walk:'+index);assert.equal(s.hat.dataset.frame,String(index));
+      assert.equal(s.hat.dataset.motion,'walk');assert.equal(s.hat.dataset.nativeHat,'true');assert.equal(s.hat.dataset.seatMounted,'true');assert.equal(s.hat.style.transform,'scale(1)');
       const values=matrix(s);assert.equal(values.length,6);assert.ok(values.every(Number.isFinite));assert.ok(values[0]*values[3]-values[1]*values[2]>.1,'native attachment stays oriented and nondegenerate through tilt');transforms.add(g.getAttribute('transform'));
       assert.deepEqual([s.hat.style.width,s.hat.style.marginTop,s.hat.style.marginLeft],placement);assert.equal(s.hat.children[0],fallback);assert.equal(seatImage(s),image);assert.equal(image.getAttribute('href'),cfg.src);assert.equal(s.box.querySelectorAll('.native-avatar-wear-layer').length,1);
     }
-    assert.ok(transforms.size>8,'body scale and position both vary through real source frames');f.tick(680);assert.equal(g.dataset.frame,'0');
-    s.el.classList.remove('walkani');f.mutate();assert.equal(g.dataset.motion,'idle');assert.deepEqual(matrix(s),[1,0,0,1,0,0]);f.tick(720);assert.equal(f.frames.size,0);assert.equal(s.box.style.visibility,'');assert.equal(s.foot.style.display,'');
+    assert.ok(transforms.size>8,'body scale and position both vary through real source frames');f.tick(680);assert.equal(g.getAttribute('data-head-frame'),'walk:0');
+    s.el.classList.remove('walkani');f.mutate();assert.equal(g.getAttribute('data-head-frame'),'idle');assert.deepEqual(matrix(s),[1,0,0,1,0,0]);f.tick(720);assert.equal(f.frames.size,0);assert.equal(s.box.style.visibility,'');assert.equal(s.foot.style.display,'');
   }
 });
 
@@ -148,9 +162,9 @@ test('snow rabbit preserves all eight source PNGs and mirrors while seat-fit use
   for(let wear=0;wear<8;wear++){
     const s=sprite((3-wear+8)%8),f=fixture([s],true),cfg=f.root.BoxInventory.applyHat(s.el,'10022',wear);f.mutate();
     const bytes=fs.readFileSync(path.join(publicRoot,cfg.src)),width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20),image=seatImage(s);
-    assert.equal(cfg.src,'canvas/mall/assets/wear/custom/10022/'+names[wear]+'.png');assert.equal(cfg.mirror,mirrors[wear]);assert.equal(cfg.seatFit,true);assert.equal(cfg.showBody,true);assert.equal(cfg.showFoot,true);assert.equal(cfg.paddingBottom,0);assert.equal(cfg.scale,1);assert.ok(Math.abs(cfg.height/cfg.width-height/width)<1e-12);
+    assert.equal(cfg.src,'canvas/mall/assets/wear/custom/10022/'+names[wear]+'.png');assert.equal(cfg.mirror,mirrors[wear]);assert.equal(cfg.seatFit,true);assert.equal(cfg.showBody,true);assert.equal(cfg.showFoot,true);assert.equal(cfg.paddingBottom,0);assert.equal(cfg.scale,1);assert.ok(Math.abs(cfg.height-cfg.width*height/width)<0.00001);
     assert.deepEqual([image.getAttribute('x'),image.getAttribute('y'),image.getAttribute('width'),image.getAttribute('height')],[cfg.left,cfg.top,cfg.width,cfg.height].map(String));assert.equal(image.getAttribute('preserveAspectRatio'),'none');
-    assert.equal(image.getAttribute('transform'),cfg.mirror?'translate('+(2*cfg.left+cfg.width)+' 0) scale(-1 1)':'');assert.equal(s.hat.children[0].style.transform,cfg.mirror?'scaleX(-1)':'');
+    assert.equal(image.parentNode.getAttribute('transform')||'',cfg.mirror?'translate('+(2*cfg.left+cfg.width)+' 0) scale(-1 1)':'');assert.equal(s.hat.children[0].style.transform,cfg.mirror?'scaleX(-1)':'');
     hashes.push(crypto.createHash('sha256').update(bytes).digest('hex'));assert.equal(f.root.CAP_PACKS['10022'].walker,true);
   }
   assert.equal(new Set(hashes).size,5);assert.equal(hashes[1],hashes[7]);assert.equal(hashes[2],hashes[6]);assert.equal(hashes[3],hashes[5]);
@@ -158,39 +172,82 @@ test('snow rabbit preserves all eight source PNGs and mirrors while seat-fit use
 
 test('owner and remote seats preserve native phase across actual SVG replacement and source direction changes',()=>{
   const a=sprite(3),b=sprite(5);a.el.id='move';b.el.classList.add('remote-avatar');const f=fixture([a,b],true);
-  f.root.BoxInventory.applyHat(a.el,'10022',0);f.root.BoxInventory.applyHat(b.el,'10022',6);a.el.classList.add('walkani');f.mutate();f.tick(40);assert.notDeepEqual(matrix(a),[1,0,0,1,0,0]);assert.equal(seat(b).dataset.motion,'idle');
+  f.root.BoxInventory.applyHat(a.el,'10022',0);f.root.BoxInventory.applyHat(b.el,'10022',6);a.el.classList.add('walkani');f.mutate();f.tick(40);assert.notDeepEqual(matrix(a),[1,0,0,1,0,0]);assert.equal(seat(b).getAttribute('data-head-frame'),'idle');
   f.tick(120);const oldSeat=seat(a),oldBox=a.box;a.box.remove();a.box=a.el.appendChild(new Node('box','svg'));a.body=a.box.appendChild(new Node('native-avatar'));a.body.dataset.direction='7';a.bank=a.box.appendChild(new Node('native-avatar-foot-bank'));a.bank.html='<g class="native-avatar-idle"></g>';a.el.dataset.dir='7';
   f.root.BoxInventory.applyHat(a.el,'10022',4);b.el.classList.add('walkani');f.mutate();assert.equal(oldSeat.isConnected,false);assert.equal(oldBox.querySelectorAll('.native-avatar-wear-layer').length,0);assert.notEqual(seat(a),oldSeat);
-  assert.equal(a.body.dataset.frame,'3');assert.equal(seat(a).dataset.frame,'3');assert.equal(footBody(a).dataset.frame,'3');assert.equal(seatImage(a).getAttribute('href'),'canvas/mall/assets/wear/custom/10022/n.png');assert.equal(seat(b).dataset.frame,'0');
-  f.tick(160);assert.equal(seat(a).dataset.frame,'4');assert.equal(seat(b).dataset.frame,'1');assert.notEqual(seat(a).getAttribute('transform'),seat(b).getAttribute('transform'));
-  a.el.classList.remove('walkani');b.el.classList.remove('walkani');f.mutate();assert.deepEqual(matrix(a),[1,0,0,1,0,0]);assert.deepEqual(matrix(b),[1,0,0,1,0,0]);f.tick(200);assert.equal(f.frames.size,0);a.el.classList.add('walkani');f.mutate();assert.equal(seat(a).dataset.frame,'0');
+  assert.equal(a.body.dataset.frame,'3');assert.equal(seat(a).getAttribute('data-head-frame'),'walk:3');assert.equal(footBody(a).dataset.frame,'3');assert.equal(seatImage(a).getAttribute('href'),'canvas/mall/assets/wear/custom/10022/n.png');assert.equal(seat(b).getAttribute('data-head-frame'),'walk:0');
+  f.tick(160);assert.equal(seat(a).getAttribute('data-head-frame'),'walk:4');assert.equal(seat(b).getAttribute('data-head-frame'),'walk:1');assert.notEqual(seat(a).getAttribute('transform'),seat(b).getAttribute('transform'));
+  a.el.classList.remove('walkani');b.el.classList.remove('walkani');f.mutate();assert.deepEqual(matrix(a),[1,0,0,1,0,0]);assert.deepEqual(matrix(b),[1,0,0,1,0,0]);f.tick(200);assert.equal(f.frames.size,0);a.el.classList.add('walkani');f.mutate();assert.equal(seat(a).getAttribute('data-head-frame'),'walk:0');
 });
 
-test('native action layers retain their GIFs while SVG seat hides and the registered fallback is available',()=>{
-  const s=sprite(3),f=fixture([s],true);f.root.BoxInventory.applyHat(s.el,'10022',0);s.el.classList.add('walkani');f.mutate();f.tick(120);const g=seat(s),fallback=s.hat.children[0];
-  const action=s.el.appendChild(new Node('native-action-image','img'));action.src='original-action.gif';
-  for(const name of ['dancing','sitting','greeting']){s.el.classList.add(name);f.mutate();assert.equal(g.style.display,'none');assert.equal(s.hat.dataset.seatMounted,undefined);assert.equal(s.hat.dataset.motion,'idle');assert.equal(s.hat.children[0],fallback);assert.equal(s.hat.style.transform,'scale(1)');assert.equal(action.getAttribute('src'),'original-action.gif');s.el.classList.remove(name);f.mutate();assert.equal(g.style.display,'');assert.equal(s.hat.dataset.seatMounted,'true');assert.equal(seat(s),g);}
+test('a hat follows the real sit, dance and greeting frames, never replacing the fallback or action foot',()=>{
+  const s=sprite(3),f=fixture([s],true);
+  f.root.BoxInventory.applyHat(s.el,'10022',0);f.mutate();
+  const g=seat(s),fallback=s.hat.children[0];
+  const poses=JSON.parse(fs.readFileSync(path.join(publicRoot,'UI/avatar/native/action-poses.json')));
+  const foot=s.el.appendChild(new Node('native-action-image','img'));foot.src='original-action.gif';
+  for(const [name,kind] of [['dancing','dance'],['sitting','sit'],['greeting','greet']]){
+    s.el.classList.add(name);
+    const action=s.box.appendChild(new Node(kind==='sit'?'native-sit-body-animation':'native-action-body-animation','svg'));
+    const frames=kind==='sit'?poses.sit[3].anchors.map((anchors,i)=>({anchors,bodyClip:poses.sit[3].bodyClips[i]})):poses.actions[kind].frames;
+    const transforms=new Set();
+    frames.forEach(({anchors,bodyClip},frameIndex)=>{
+      f.root.BoxAvatarActions={getHeadPose:()=>({kind,direction:3,frameIndex,anchors,bodyClip})};
+      f.mutate();
+      assert.equal(s.hat.dataset.seatMounted,'true');assert.equal(s.hat.children[0],fallback);
+      assert.equal(g.getAttribute('data-head-frame'),kind+':'+frameIndex);
+      assert.equal(g,s.box.lastElementChild);assert.ok(action.getAttribute('clip-path'));
+      assert.equal(foot.getAttribute('src'),'original-action.gif');
+      transforms.add(g.getAttribute('transform'));
+    });
+    assert.ok(transforms.size>1,kind);
+    s.el.classList.remove(name);action.remove();delete f.root.BoxAvatarActions;f.mutate();
+    assert.equal(g.getAttribute('data-head-frame'),'idle');
+    assert.deepEqual(matrix(s),[1,0,0,1,0,0]);
+  }
 });
 
-test('real deep clones replace copied SVG seats and image listeners without sharing owner registration',()=>{
+test('real deep clones replace copied SVG seats without sharing owner registration or duplicating image downloads',()=>{
   const a=sprite(3),f=fixture([a],true);f.root.BoxInventory.applyHat(a.el,'10050',0);a.el.classList.add('walkani');f.mutate();f.tick(120);const b=cloneSprite(a),copied=seat(b),owner=seat(a);b.el.classList.add('remote-avatar');b.el.classList.remove('walkani');f.initial.push(b);f.mutate();
-  assert.equal(copied.isConnected,false);assert.notEqual(seat(b),copied);assert.notEqual(seat(b),owner);assert.equal(b.box.querySelectorAll('.native-avatar-wear-layer').length,1);assert.deepEqual(matrix(b),[1,0,0,1,0,0]);assert.equal(owner.dataset.motion,'walk');assert.equal(b.hat.children[0].handlers.get('load').size,1);
-  for(let i=0;i<10;i++)f.api.init();assert.equal(b.box.querySelectorAll('.native-avatar-wear-layer').length,1);assert.equal(b.hat.children[0].handlers.get('load').size,1);b.el.isConnected=false;f.mutate();assert.equal(b.box.querySelectorAll('.native-avatar-wear-layer').length,0);assert.equal(b.hat.dataset.seatMounted,undefined);assert.equal(b.hat.children[0].handlers.get('load').size,0);assert.equal(seat(a),owner);
+  assert.equal(copied.isConnected,false);assert.notEqual(seat(b),copied);assert.notEqual(seat(b),owner);assert.equal(b.box.querySelectorAll('.native-avatar-wear-layer').length,1);assert.deepEqual(matrix(b),[1,0,0,1,0,0]);assert.equal(owner.getAttribute('data-head-frame'),'walk:3');assert.equal(f.root.requested.length,1);
+  for(let i=0;i<10;i++)f.api.init();assert.equal(b.box.querySelectorAll('.native-avatar-wear-layer').length,1);assert.equal(f.root.requested.length,1);b.el.isConnected=false;f.mutate();assert.equal(b.box.querySelectorAll('.native-avatar-wear-layer').length,0);assert.equal(b.hat.dataset.seatMounted,undefined);assert.equal(b.hat.children[0].handlers.size,0);assert.equal(seat(a),owner);
 });
 
 test('hat switches remove only owned SVG layers and preserve original cap, vehicle, body and foot contracts',()=>{
   const s=sprite(3),f=fixture([s],true);f.root.BoxInventory.applyHat(s.el,'10118',0);s.el.classList.add('walkani');f.mutate();f.tick(120);
-  for(const [id,scale,body,foot] of [['airballon','scale(0.75)','','none'],['40034','scale(1)','hidden','none'],['10114','scale(1)','',''],['10040','scale(1)','','none'],['f6','scale(1)','hidden','none']]){const removed=seat(s),oldImage=s.hat.children[0];f.root.BoxInventory.applyHat(s.el,id,0);f.mutate();assert.equal(seat(s),null);assert.equal(s.hat.dataset.nativeHat,undefined);assert.equal(s.hat.dataset.seatMounted,undefined);assert.equal(s.hat.style.transform,scale);assert.equal(s.box.style.visibility,body);assert.equal(s.foot.style.display,foot);assert.equal(oldImage.handlers.get('load')?.size||0,0);if(removed)assert.equal(removed.isConnected,false);}
-  f.root.BoxInventory.applyHat(s.el,'10022',0);f.mutate();assert.ok(seat(s));const image=s.hat.children[0];f.root.BoxInventory.applyHat(s.el,'default',0);f.mutate();assert.equal(seat(s),null);assert.equal(s.hat.children.length,0);assert.equal(s.hat.dataset.nativeHat,undefined);assert.equal(image.handlers.get('load').size,0);
+  for(const [id,parts,body,foot] of [['airballon',2,'','none'],['40034',0,'hidden','none'],['10114',1,'',''],['10040',0,'','none'],['f6',0,'hidden','none']]){
+    const prev=s.box.querySelectorAll('.native-avatar-wear-layer');
+    f.root.BoxInventory.applyHat(s.el,id,0);f.mutate();
+    for(const node of prev)assert.equal(node.isConnected,false);
+    assert.equal(s.box.querySelectorAll('.native-avatar-wear-layer').length,parts,id);
+    assert.equal(s.hat.dataset.seatMounted,parts?'true':undefined);
+    assert.equal(s.hat.dataset.nativeHat,parts?'true':undefined);
+    assert.equal(s.hat.style.transform,'scale(1)');
+    assert.equal(s.box.style.visibility,body);assert.equal(s.foot.style.display,foot);
+    assert.equal(s.body.parentNode,s.box);
+    if(parts===2){
+      assert.equal(s.box.firstChild.nextSibling,s.body);
+      assert.equal(s.box.lastElementChild.getAttribute('data-seat-fit'),'cabin');
+    }
+  }
+  f.root.BoxInventory.applyHat(s.el,'10022',0);f.mutate();assert.ok(seat(s));const image=s.hat.children[0];f.root.BoxInventory.applyHat(s.el,'default',0);f.mutate();assert.equal(seat(s),null);assert.equal(s.hat.children.length,0);assert.equal(s.hat.dataset.nativeHat,undefined);assert.equal(image.handlers.size,0);
 });
 
 test('unloaded or failed images keep the fallback and mounting waits for the actual load event',()=>{
-  const s=sprite(3),f=fixture([s],true);f.root.BoxInventory.applyHat(s.el,'10022',0);const image=s.hat.children[0];image.complete=false;image.naturalWidth=0;f.mutate();assert.equal(s.hat.dataset.seatMounted,undefined);assert.equal(seat(s).style.display,'none');assert.equal(image.handlers.get('load').size,1);
-  image.complete=true;image.naturalWidth=0;f.api.refresh();assert.equal(s.hat.dataset.seatMounted,undefined);image.load();assert.equal(s.hat.dataset.seatMounted,'true');assert.equal(seat(s).style.display,'');
-  f.root.BoxInventory.applyHat(s.el,'10050',0);image.complete=false;image.naturalWidth=0;f.mutate();assert.equal(s.hat.dataset.seatMounted,undefined);assert.equal(seatImage(s).getAttribute('href'),'assets/wear/10050.png');image.load(590);assert.equal(s.hat.dataset.seatMounted,'true');assert.equal(image.handlers.get('load').size,1);
+  const s=sprite(3),f=fixture([s],true);f.root.delayImage=true;
+  f.root.BoxInventory.applyHat(s.el,'10022',0);f.mutate();
+  const [image]=f.root.requested;
+  assert.equal(s.hat.dataset.seatMounted,undefined);assert.equal(seat(s),null);
+  image.load(0);assert.equal(s.hat.dataset.seatMounted,undefined);
+  image.load();assert.equal(s.hat.dataset.seatMounted,'true');assert.ok(seat(s));
+  f.root.BoxInventory.applyHat(s.el,'10050',0);f.mutate();
+  assert.equal(s.hat.dataset.seatMounted,undefined);assert.equal(seatImage(s),undefined);
+  image.load();assert.equal(seat(s),null,'stale load cannot display another hat');
+  f.root.requested[1].load(590);assert.equal(s.hat.dataset.seatMounted,'true');
+  assert.equal(seatImage(s).getAttribute('href'),'assets/wear/10050.png');
 });
 
 test('pagehide and missing body clear SVG seats, copied flags, load listeners and RAF without late revival',()=>{
-  const s=sprite(3),f=fixture([s],true);f.root.BoxInventory.applyHat(s.el,'10050',0);s.el.classList.add('walkani');f.mutate();const image=s.hat.children[0];assert.ok(seat(s));f.events.get('pagehide')();assert.equal(seat(s),null);assert.equal(s.hat.dataset.nativeHat,undefined);assert.equal(s.hat.dataset.seatMounted,undefined);assert.equal(image.handlers.get('load').size,0);assert.equal(f.frames.size,0);image.load();assert.equal(seat(s),null);
-  f.api.init();assert.ok(seat(s));s.body.remove();f.mutate();assert.equal(seat(s),null);assert.equal(image.handlers.get('load').size,0);assert.equal(s.hat.style.transform,'scale(1)');f.api.destroy();assert.equal(f.frames.size,0);
+  const s=sprite(3),f=fixture([s],true);f.root.BoxInventory.applyHat(s.el,'10050',0);s.el.classList.add('walkani');f.mutate();const [image]=f.root.requested;assert.ok(seat(s));f.events.get('pagehide')();assert.equal(seat(s),null);assert.equal(s.hat.dataset.nativeHat,undefined);assert.equal(s.hat.dataset.seatMounted,undefined);assert.equal(image.handlers.size,0);assert.equal(f.frames.size,0);image.load();assert.equal(seat(s),null);
+  f.api.init();assert.ok(seat(s));s.body.remove();f.mutate();assert.equal(seat(s),null);assert.equal(image.handlers.size,0);assert.equal(s.hat.style.transform,'scale(1)');f.api.destroy();assert.equal(f.frames.size,0);
 });

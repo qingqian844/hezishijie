@@ -6,7 +6,8 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 
 const app = path.resolve(__dirname, '..');
-const evidence = path.join(app, 'art-source/episode2-native-sit');
+// The optional archival evidence is not part of the public game repository.
+const evidence = path.join(process.env.BOX_ART_SOURCE_DIR || path.join(app, 'art-source'), 'episode2-native-sit');
 const native = path.join(app, 'public/legacy/UI/avatar/native');
 const readJSON = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');

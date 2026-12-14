@@ -26,6 +26,20 @@ test('transport source strip tracks two pages and leaves 03–08 inactive',async
  e.get('#tabSq').click();e.get('#p9').click();assert.equal(e.document.body.dataset.mallPageGroup,'1');e.get('#tabJt').click();assert.equal(e.all('#mallCurrentPageMarker').length,1);assert.equal(e.get('#p1').getAttribute('aria-current'),'page');assert.equal(e.get('#mallSourceGroup1'),null);assert.equal(e.get('#mallPagePrevious'),null);assert.equal(e.document.body.dataset.mallPageGroup,undefined);assert.equal(e.purchases.length,0);
 });
 
+test('all nine transport book previews hide the rider and changing back to a hat restores it',async()=>{
+ const e=await setup();e.openTransportSource();
+ for(const id of ids){
+  e.card(id).querySelector('dt').click();
+  assert.equal(e.get('#pvAvatar .box').style.visibility,'hidden',id);
+  assert.equal(e.get('#pvAvatar .foot').style.display,'none',id);
+  assert.ok(e.get('#pvWear').querySelector('img').src,id);
+ }
+ e.get('#tabSq').click();
+ e.card('10179').querySelector('dt').click();
+ assert.equal(e.get('#pvAvatar .box').style.visibility,'visible');
+ assert.equal(e.get('#pvAvatar .foot').style.display,'block');
+});
+
 test('with wallet unavailable crystal cars remain previewable but forced clicks cannot charge',async()=>{
  const e=await setup();e.openTransportSource();const count=e.dialogs.length;for(const id of ['40029','40028']){const card=e.card(id);card.querySelector('dt').click();assert.equal(e.get('#pvName').textContent,CATALOG.find(row=>row.id===id).name);assert.equal(e.get('#pvWear').querySelector('img').src,'assets/wear/transport/'+id+'-v1.png');const button=card.querySelector('input');button.disabled=false;button.fire('click');assert.equal(e.purchases.length,0);assert.equal(e.dialogs.length,count);}assert.equal(e.context.bpTransList.length,0);
 });

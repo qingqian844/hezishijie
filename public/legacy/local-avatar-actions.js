@@ -220,7 +220,7 @@
     if(states.get(sprite)!==state||state.frameIndex<0)return null;
     const anchors=state.kind==='sit'?state.headEntry.anchors[state.frameIndex]:state.entry.frames[state.frameIndex].anchors;
     const bodyClip=state.kind==='sit'?state.headEntry.bodyClips[state.frameIndex]:state.entry.frames[state.frameIndex].bodyClip;
-    return Object.freeze({kind:state.kind,direction:state.direction,frameIndex:state.frameIndex,anchors,bodyClip,startedAt:state.startedAt,registration:Object.freeze([26.5,56])});
+    return Object.freeze({kind:state.kind,headSettled:state.kind==='sit'&&state.frameIndex===state.headEntry.anchors.length-1,direction:state.direction,frameIndex:state.frameIndex,anchors,bodyClip,startedAt:state.startedAt,registration:Object.freeze([26.5,56])});
   }
   root.addEventListener('pagehide',()=>{for(const sprite of [...active])stop(sprite);sitObserver?.disconnect();sitObserver=null;});
   root.BoxAvatarActions={dance,greet,sit,getPose,getHeadPose,stop,tint};

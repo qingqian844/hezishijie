@@ -117,14 +117,14 @@ var PV={
     'smile':{src:'wear/smile.png',w:70,h:70,mt:-12,ml:-10,foot:0,body:0},
     'teacup':{src:'wear/teacup.png',w:128,mt:-15,ml:-37,foot:0,body:0},
     '40034':{src:'wear/teacup.png',w:128,mt:-15,ml:-37,foot:0,body:0},
-    // Source-led static layers. No original directions or passenger mask recovered.
-    '40029':{src:'wear/transport/40029-v1.png',w:120,mt:-10,ml:-34,foot:0},
-    '40028':{src:'wear/transport/40028-v1.png',w:126,mt:-3,ml:-37,foot:0},
-    '40009':{src:'wear/transport/40009-v1.png',w:128,mt:-3,ml:-38,foot:0},
-    '40008':{src:'wear/transport/40008-v1.png',w:120,mt:-10,ml:-34,foot:0},
-    '40007':{src:'wear/transport/40007-v1.png',w:120,mt:-10,ml:-34,foot:0},
-    '40006':{src:'wear/transport/40006-v1.png',w:126,mt:-12,ml:-37,foot:0},
-    '40005':{src:'wear/transport/40005-v1.png',w:140,mt:0,ml:-42,foot:0},
+    // Static catalogue art for the book. Keep the live vehicle rule: no box behind the car.
+    '40029':{src:'wear/transport/40029-v1.png',w:120,mt:-10,ml:-34,foot:0,body:0},
+    '40028':{src:'wear/transport/40028-v1.png',w:126,mt:-3,ml:-37,foot:0,body:0},
+    '40009':{src:'wear/transport/40009-v1.png',w:128,mt:-3,ml:-38,foot:0,body:0},
+    '40008':{src:'wear/transport/40008-v1.png',w:120,mt:-10,ml:-34,foot:0,body:0},
+    '40007':{src:'wear/transport/40007-v1.png',w:120,mt:-10,ml:-34,foot:0,body:0},
+    '40006':{src:'wear/transport/40006-v1.png',w:126,mt:-12,ml:-37,foot:0,body:0},
+    '40005':{src:'wear/transport/40005-v1.png',w:140,mt:0,ml:-42,foot:0,body:0},
     'n95':{src:'wear/N95.png',w:45,mt:37,ml:3},
     'scarfw':{src:'wear/cap/scarfw.svg',w:60,mt:5,ml:-2,svg:1}
 };
