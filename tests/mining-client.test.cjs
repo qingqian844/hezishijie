@@ -1,18 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../public/legacy/local-mining.js'),'utf8'),settle=()=>new Promise(resolve=>setImmediate(resolve));
-function installSaleModal(context){
-  // Reuse primitive DOM support while executing the shipped SweetAlert itself.
-  const proto=Object.getPrototypeOf(context.document.body);
-  Object.defineProperty(proto,'classList',{configurable:true,get(){const el=this;return {add(...names){el.className=[...new Set([...el.className.split(/\s+/).filter(Boolean),...names])].join(' ');},remove(...names){el.className=el.className.split(/\s+/).filter(name=>!names.includes(name)).join(' ');},contains(name){return el.className.split(/\s+/).includes(name);}};}});
-  proto.appendChild=function(node){this.append(node);return node;};
-  const fixture=fs.readFileSync(path.join(__dirname,'episode2-dream-mining-reminder-client-20261021.test.mjs'),'utf8');
-  const adapter=fixture.slice(fixture.indexOf('function modalDOM('),fixture.indexOf('\nasync function setup(')).replace('isConnected: { configurable: true, get() { return this === body || !!this.parentNode?.isConnected; } },','isConnected: { configurable: true, get() { return this === body || !!this.parentNode?.isConnected; }, set() {} },');
-  context.setTimeout??=((fn,delay=0)=>{const timer=setTimeout(fn,delay);timer.unref();return timer;});context.clearTimeout??=clearTimeout;context.Object=vm.runInContext('({}).constructor',context);
-  vm.runInNewContext(adapter+'\nmodalDOM;',{vm,read:name=>fs.readFileSync(path.join(__dirname,'../public/legacy',name),'utf8')})({context,body:context.document.body});
-  const fire=proto.fire;proto.fire=function(type,extra={}){return fire.call(this,type,{currentTarget:this,...extra});};proto.emit=proto.fire;proto.click=function(){if(!this.disabled)this.fire('click');};
-}
+const {installSaleModal}=require('./helpers/mining-sale-modal.cjs');
 async function knowSale(x,coins){
-  await new Promise(resolve=>setTimeout(resolve,0));const modal=x.get('.swal-modal');assert.ok(modal);assert.equal(modal.querySelector('.swal-title').textContent,'系统提示');assert.equal(modal.querySelector('.swal-text').textContent,'成功出售矿石，恭喜你获得'+coins+'盒币。');
+  await new Promise(resolve=>setTimeout(resolve,0));const modal=x.get('.swal-modal');assert.ok(modal);assert.equal(modal.querySelector('.swal-title')?.textContent||'','');assert.equal(modal.querySelector('.swal-text').textContent,'成功出售矿石，恭喜你获得'+coins+'盒币。');
   const buttons=modal.querySelectorAll('button');assert.equal(buttons.length,1);assert.equal(buttons[0].textContent,'知道了');buttons[0].click();await settle();assert.equal(x.api.visible,false);assert.equal(x.get('#miningLayer'),null);
 }
 function setup(catalog){
@@ -78,4 +68,46 @@ test('failed preparation start remains deliberate and a successful late start ca
 
 test('leaving during the preparation read, logout, and account replacement all prevent late old-account confirmation',async()=>{
  const {miningCatalog}=await import('../server/mining-catalog.mjs');for(const leave of ['box:scenechanged','box:logout','account-change']){const x=setup(miningCatalog()),pending=x.api.openMine();await settle();x.requests[0].resolve(miningCatalog());await settle();if(leave==='account-change')x.replaceProfile({...x.profile,account:'REAL-2',name:'另一盒子'});else x.emit(leave,{id:'3'});x.ack(x.requests[1],x.state);await pending;assert.equal(x.get('#miningLayer'),null);assert.equal(x.requests.length,2);assert.equal(x.api.visible,false);assert.equal(x.profile.inventory.gems.length,0);}
+});
+
+test('travel marker and interpolation follow only the accepted destination; clicks during travel cannot erase the dig',async()=>{
+ const {miningCatalog}=await import('../server/mining-catalog.mjs'),x=setup(miningCatalog());
+ const s={...active(),sessionMode:'timed-round',targetMode:'free-point',expiresAt:300000};
+ const frames=new Map();let nonce=0;
+ x.context.requestAnimationFrame=fn=>{frames.set(++nonce,fn);return nonce;};
+ x.context.cancelAnimationFrame=id=>frames.delete(id);
+ await x.load('mine',{...x.state,active:s});
+ const click=(a,b)=>x.get('.mining-ground').emit('click',{clientX:270+a,clientY:155+b});
+ assert.equal(x.get('.mining-target').hidden,true);
+ click(0,0);assert.equal(x.requests.length,2);
+ assert.equal(x.get('.mining-notice').dataset.error,'true');
+ click(350,160);const marker=x.get('.mining-target');
+ assert.equal(marker.hidden,false);assert.equal(marker.style.left,'350px');assert.equal(marker.style.top,'160px');
+ const moved={...s,position:{x:350,y:160,fromX:250,fromY:260,movedAt:100000,arrivalAt:101000},probe:{id:'mine-A',x:350,y:160}};
+ x.ack(x.requests[2],{...x.state,active:moved});await settle();
+ assert.equal(frames.size,1);
+ x.tick(500);
+ const [id,travel]=frames.entries().next().value;frames.delete(id);travel();
+ assert.equal(x.get('.mining-robot').style.left,'265px');assert.equal(x.get('.mining-robot').style.top,'130px');
+ click(220,220);assert.equal(x.requests.length,3);
+ x.tick(545);await settle();
+ assert.equal(x.requests.length,4);assert.equal(x.requests[3].options.body.probeId,'mine-A');
+ assert.equal(x.get('.mining-target').hidden,true);
+ assert.equal(frames.size,0);
+ x.ack(x.requests[3],{...x.state,active:{...moved,dig:{id:'dig-A',startedAt:101045,readyAt:105545}}});await settle();
+ x.tick(4600);await settle();assert.ok(x.get('.mining-settling'));assert.equal(x.get('.mining-cart'),null);
+ x.requests[4].reject(Error('回执未确认'));await settle();assert.equal(x.get('.mining-settling'),null);
+ assert.equal(x.get('.mining-notice').dataset.error,'true');
+ assert.equal(x.get('.mining-cart'),null);
+});
+test('scene cleanup cancels the last animation frame and does not issue a move from an abandoned view',async()=>{
+ const {miningCatalog}=await import('../server/mining-catalog.mjs'),x=setup(miningCatalog());
+ const s={...active(),sessionMode:'timed-round',targetMode:'free-point',position:{...active().position,x:370,arrivalAt:101000}};
+ const frames=new Map();let key=0;
+ x.context.requestAnimationFrame=fn=>{frames.set(++key,fn);return key;};
+ x.context.cancelAnimationFrame=id=>frames.delete(id);
+ await x.load('mine',{...x.state,active:s});
+ assert.equal(frames.size,1);const stale=frames.values().next().value;
+ x.emit('box:scenechanged',{id:'1'});stale();x.tick(2000);
+ assert.equal(frames.size,0);assert.equal(x.requests.length,2);
 });

@@ -29,10 +29,13 @@
 | 1 · 14:44–15:39，2 · 18:20–18:26，3 · 03:00–04:10 | 格子屋右边点「仓库」，点家具图块收起抽屉，再点地面摆放。拖动松开即保存，方向键微调，右键或 Esc 取消预览。墙面卡片可点「+」续期，例如蓝色海洋 720 盒币续 30 天。图鉴中选已有家具进入仓库，未拥有的跳转到店里对应页，不会自动购买。 |
 | 1 · 06:35、16:04–16:13，3 · 03:21–03:48 | 自己的房间 → 仓库 → 样板房。参观海洋客房（23 件）、琴键书房（12 件）、星空卧室（32 件），点单件看同款，也可在空房中按仓库余量试摆，确认前能看到实际墙面和将摆放的家具。 |
 | 1 · 16:04–16:13 | 继续翻页参观 27 间主题样板房，点家具找材料，回「材料」页看累计数量。室内点地面或家具走动；改布局用「仓库 → 调整本屋」或「已摆放 → 调整位置」，同款可点「下一件」轮选。 |
+| 2 · 28:39–30:40、30:45–31:05、34:06、37:18 | 戴银河七号进花生星球矿场，点棕色矿区。绿圈标示去向，移动到达后自动开采，点矿车「继续工作」。在银行点宝石收购机，悬停或聚焦看矿石，选择数量，点上排可移回，点「出售」后看粉色回执。 |
 | 3 · 07:42–14:20 | 码头租救生圈或鲨鱼帽（每天 50 盒币），戴救生圈登哒哒号。同一站台一起等开船，白天遇袭后不断点击汽笛，一起抵御海怪。船沉返回码头，不会再直接跳过航程。 |
 | 3 · 15:59–16:13 | 中央车站有音乐周舞台、八键琴、乐器和气球公告。公告可去歌舞城、查看音符种子或重播开场等。歌舞城点鼓、音响、话筒演奏，鼓和音响会掉落自己的可拾取奖励。其他玩家在相同场景能听到演奏。 |
 
 ## 参考画面和补完规则的区别
+
+- 采矿：按第二集校正目标圈、移动、采矿车和倒计时，矿石回收机保留 12 个固定格及老蜜琥珀侧槽。下排显示背包总数，上排是待售数量；交易完成后上排暂留本次回执，余额与库存取服务端最新结果，不重复扣减。每局 200 秒、单次 4.5 秒、概率、单种单批 99 颗和背包容量 2,000 沿用本地规则，**无每日获奖次数上限**。
 
 - 院子保留现有底图，按录像参照物和 1001 场景配置重画入口。人物可以走到画面前面，点击建筑后走到对应落脚点。录像中未点击的音乐招牌、黑板和翅膀分别连接现有样板房、访客或名片、梦想值，不伪造来访记录或收费。
 - 录像清楚显示蓝盒、分享使者领奖提示、幸福种子、花苞与「LV1: 果丁丁」；装扮、蜂蜜、果实和授粉说明分别对照资料中的 10104、10112、12139、12108。花的六张阶段图用现有素材，小蜜蜂的方向图来自所给资源包和本地补绘，未把比赛的「蜜蜂礼包」当作小蜜蜂帽。**补全规则**：两件装扮各免费领一次，不自动穿、不转卖；好友互换不消耗衣物，同一对每日一次，双方各得 1 种子；每颗升一级至 LV5。开花后每人每天可给每位好友授粉一次，访客获蜂蜜、主人待摘果实各 1。交换和授粉各限每日 10 次，按北京时间。一次最多摘 100 颗，背包未放下的留在蜂巢。记录和排行只显示自己及仍是好友的玩家，不发未确认的勋章。
@@ -74,6 +77,7 @@ node --test tests/cinema-client.test.cjs tests/farm-video-client.test.mjs tests/
 node --test tests/home-models.test.mjs tests/home-models-client.test.cjs tests/decor-coins-store.test.mjs
 node --test tests/dream-store.test.mjs tests/dream-client.test.cjs tests/social-api.test.mjs tests/social-client.test.mjs
 node --test tests/door-arrival-diagnostic.test.mjs tests/home-scene-access.test.cjs tests/home-visitors-client.test.cjs
+node --test tests/mining-client.test.cjs tests/mining-store.test.mjs tests/episode2-mining-bank-client.test.cjs tests/episode2-mining-bank-http.test.mjs tests/episode2-mining-animation.test.cjs
 node scripts/draw-video-yard.mjs --check
 node scripts/draw-theater-tree.mjs --check
 node scripts/draw-video-furniture.mjs --check

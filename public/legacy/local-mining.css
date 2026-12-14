@@ -76,8 +76,13 @@
   left:18.25px;top:18.25px;width:5px;height:5px;background:#e41900;
 }
 
-/* The reference has fixed category slots and an additional side well.
- * The side well's business is unknown: it is decoration, not a 13th item. */
+/* 30:46–31:04: 12 fixed slots plus a side well for amber. The frame
+ * already includes the recessed wells and stone buttons. Positions below
+ * follow the 900 × 500 artwork, non-uniformly scaled to the stage. */
+#miningLayer .mining-notice[data-error=false] {
+  width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0;
+}
+#miningLayer .mining-bank-close {right:21px;top:3px;}
 #miningLayer .mining-panel.mining-bank {
   left:42.7887px;top:29.2758px;width:913.7141px;height:538.5992px;
 }
@@ -85,7 +90,7 @@
   left:169.34px;right:auto;top:31.1px;width:501.1px;
   font: bold 18px SimSun,serif;line-height:24px;letter-spacing:6px;
 }
-#miningLayer .mining-bank-own-title {top:296.22px;}
+#miningLayer .mining-bank-own-title {top:284px;}
 #miningLayer .mining-bank-staged {
   left:169.34px;top:74.85px;width:501.1px;height:158.4px;
   grid-template-columns:repeat(6,70px);grid-template-rows:repeat(2,70px);
@@ -114,23 +119,23 @@
 }
 /* Frame artwork already draws these wells and buttons. Avoid a second frame. */
 #miningLayer .mining-bank-preview {
-  left:692.26px;top:66.1px;width:140.54px;height:129.5px;
+  left:698px;top:61px;width:141px;height:125px;
   border:0;border-radius:0;background:transparent;padding:7px;
 }
 #miningLayer .mining-bank-preview-name {
-  left:694px;top:212.22px;width:141.42px;height:37.62px;
+  left:703px;top:202px;width:141.42px;height:37.62px;
   border:0;border-radius:0;background:transparent;
   font:bold 16px SimSun,serif;line-height:37.62px;
 }
 #miningLayer .mining-bank-preview-name[data-empty=true] {color:transparent;}
 #miningLayer .mining-bank-sell,#miningLayer .mining-bank-reset {
-  left:697.49px;top:346.97px;width:137.06px;height:54.25px;
+  left:701px;top:326px;width:141px;height:54px;
   border:0;border-radius:0;background:transparent;box-shadow:none;
   padding:0;font:bold 24px SimSun,serif!important;
 }
-#miningLayer .mining-bank-reset {top:411.72px;height:56px;}
+#miningLayer .mining-bank-reset {top:393px;height:56px;}
 #miningLayer .mining-bank-total {
-  left:726.3px;top:476.47px;width:106.5px;height:28.88px;
+  left:729px;top:458px;width:108px;height:29px;
   border:0;border-radius:0;background:transparent;
   font:bold 16px SimSun,serif;line-height:28.88px;
 }
@@ -139,6 +144,27 @@
   background:url('canvas/tetris/coin.svg') center/contain no-repeat;text-shadow:none;
 }
 #miningLayer .mining-bank-total[data-empty=true] {color:transparent;}
+#miningLayer .mining-bank-sell:not(:disabled):is(:hover,:focus-visible),
+#miningLayer .mining-bank-reset:not(:disabled):is(:hover,:focus-visible),
+#miningLayer .mining-quantity-confirm:is(:hover,:focus-visible) {
+  color:#b90f05!important;text-shadow:1px 1px #fbddaf;
+}
+#miningLayer .mining-bank-sell[data-pending=true] {font-size:19px!important}
+#miningLayer .mining-quantity-dialog {left:286px;top:380px;}
+#miningLayer .mining-quantity-dialog .mining-quantity-confirm {
+  font:bold 21px SimSun,serif!important;color:#eee6d7!important;
+  text-shadow:1px 1px 1px #24170e,-1px -1px 1px #24170e;
+}
+#miningLayer .mining-quantity-dialog button:is(:hover,:focus-visible) {color:#b90f05!important}
+#miningLayer .mining-bank-staged .mining-stone-slot, #miningLayer .mining-owned-cell .mining-stone-slot {
+  background:linear-gradient(160deg,#171311,#151210 42%,#201c1b);
+  box-shadow:inset 2px 3px 5px #0c0906;
+  border-radius:7% 15% 7% 12% / 12% 9% 14% 6%;
+}
+#miningLayer .mining-bank-staged .mining-stone-slot:nth-child(even),
+#miningLayer .mining-owned-cell:nth-child(even) .mining-stone-slot {
+  border-radius:15% 7% 12% 7% / 7% 9% 8% 15%;
+}
 #miningLayer .mining-bank-wallet {
   right:0;top:0;width:1px;height:1px;padding:0;border:0;overflow:hidden;
   clip-path:inset(50%);white-space:nowrap;
@@ -168,4 +194,57 @@
     radial-gradient(ellipse 2.2px 1.6px at 10px 6px,#bc884e 0 36%,#79512f 42% 67%,transparent 77%),
     radial-gradient(ellipse 1.8px 1.6px at 14px 2.4px,#c49358 0 36%,#805532 42% 67%,transparent 77%),
     radial-gradient(ellipse 2.3px 1.7px at 17.4px 5.8px,#c49358 0 36%,#805532 42% 67%,transparent 77%);
+}
+
+/* The target belongs to the pending order, not to completed holes. It
+ * stays in the 500×370 plane when the stage is scaled on a small screen. */
+#miningLayer .mining-target {
+  position:absolute;z-index:2;pointer-events:none;width:28px;height:12px;
+  transform:translate(-50%,-50%);border:2px solid #a2de29;border-radius:50%;
+  box-shadow:0 1px 2px #57360090,inset 0 0 4px #97b51e;background:#b0d40021;
+}
+#miningLayer .mining-settling {
+  position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);pointer-events:none;
+  opacity:0;animation:mining-ack .15s linear .18s forwards;
+  font:italic 900 27px/33px Arial,sans-serif;color:#fffbde;
+  text-shadow:1px 1px 1px #b16d21,-1px -1px 1px #964e17;border-bottom:3px solid #fff1c3;
+}
+@keyframes mining-ack {to{opacity:1}}
+/* 30:54 and 31:03. One reflection sweeps across the faceted minerals. */
+#miningLayer .mining-bank-preview[data-facet=true]::after,
+#miningLayer .mining-bank-staged .mining-stone-slot[data-facet=true]::after,
+#miningLayer .mining-quantity-dialog[data-facet=true]::after {
+  content:'';position:absolute;pointer-events:none;width:27px;height:27px;
+  top:21%;left:57%;background:white;transform:scale(0);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  animation:mining-glint 1.13s ease-in-out infinite;
+}
+#miningLayer .mining-bank-staged .mining-stone-slot[data-facet=true]::after {width:13px;height:13px;top:23%;left:58%}
+#miningLayer .mining-quantity-dialog[data-facet=true]::after {width:17px;height:17px;left:61px;top:34px}
+@keyframes mining-glint {
+  0%,55%,100%{transform:scale(0) rotate(0deg)}
+  22%{transform:scale(1) rotate(28deg)}
+}
+@media (prefers-reduced-motion:reduce) {
+  #miningLayer .mining-bank [data-facet=true]::after {content:none}
+  #miningLayer .mining-settling {animation:none;opacity:1}
+}
+/* Unlike the generic alert, the pink receipt has a blank title strip.
+ * Keep it centred on the game plane even when game.html is opened alone. */
+.swal-overlay .swal-modal[class*="mining-sale-ack-"] {
+  position:absolute;left:297px;top:194px;width:395px;height:216px;
+  margin:0;box-sizing:border-box;padding:0;border-top:31px solid #e4babb;
+}
+.swal-modal[class*="mining-sale-ack-"] .swal-text {
+  display:block;text-align:center;box-sizing:border-box;color:#20100e;
+  font:16px/19px SimSun,serif;width:263px;padding:0;margin:40px auto 0;
+}
+.swal-modal[class*="mining-sale-ack-"] .swal-footer {
+  position:absolute;left:0;right:0;bottom:29px;margin:0;padding:0;text-align:center;
+}
+.swal-modal[class*="mining-sale-ack-"] .swal-button {
+  font:900 22px/40px SimSun,serif;width:94px;height:40px;padding:0;
+}
+.swal-modal[class*="mining-sale-ack-"] .swal-button:focus-visible {
+  outline:2px solid #884027;outline-offset:2px;
 }

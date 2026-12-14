@@ -4,6 +4,7 @@ import {mkdtempSync,mkdirSync,rmSync,existsSync,readdirSync} from 'node:fs';
 import {resolve,join,relative,sep,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
+import {fixtureChallenge} from './fixture-challenge.mjs';
 import {createGameServer} from '../../server/index.mjs';
 import {GALAXY_PARTS,GALAXY_RULES} from '../../server/galaxy-parts-catalog.mjs';
 import harness from './mining-bank-client-harness.cjs';
@@ -21,7 +22,8 @@ export async function fixture(t,cleanupRecords){
   const tempRoot=resolve(project,'work/test-databases');mkdirSync(tempRoot,{recursive:true});
   const directory=mkdtempSync(join(tempRoot,'episode2-mining-bank-http-'));
   const filename=join(directory,'world.sqlite'),notifications=[],httpTrace=[];
-  const game=await createGameServer({dataFile:filename,now:()=>time,apiOptions:{now:()=>time,rateLimits:false,onProfile:value=>notifications.push(structuredClone(value))}});
+  const challenge=fixtureChallenge();
+  const game=await createGameServer({dataFile:filename,captchaVerifier:challenge,now:()=>time,apiOptions:{now:()=>time,rateLimits:false,onProfile:value=>notifications.push(structuredClone(value))}});
   await game.listen(0,'127.0.0.1');
   const address=game.server.address(),origin='http://127.0.0.1:'+address.port;
   assert.ok(address.port>0&&!new Set([4173,4174]).has(address.port));
@@ -44,7 +46,7 @@ export async function fixture(t,cleanupRecords){
     return result;
   }
   async function ok(path,options){const result=await http(path,options);assert.equal(result.status,200,JSON.stringify({path,status:result.status,code:result.body.code}));return result.body;}
-  const registration=await http('/api/register',{method:'POST',body:{name:'回收隔离玩家',password:'Isolated-'+randomUUID()}});
+  const registration=await http('/api/register',{method:'POST',body:{name:'回收隔离玩家',captcha:challenge.issue(time),password:'Isolated-'+randomUUID()}});
   assert.equal(registration.status,201);assert.ok(cookie.startsWith('box_session='));account=registration.body.profile.account;
   // Obtain the required owned hat through the real parts/assembly store rules.
   // Only scene movement is a direct authorized store operation in this fixture.

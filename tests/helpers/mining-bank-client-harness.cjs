@@ -28,6 +28,7 @@ function setup(t,catalog,{account='9511001',server=1,scene='bank',stock={}}={}){
     fetch(url,options){return new Promise((resolve,reject)=>{const request={url,options,body:options.body===undefined?undefined:JSON.parse(options.body),done:false,resolve(data,status=200){if(this.done)return;this.done=true;resolve({ok:status>=200&&status<300,status,json:async()=>structuredClone(data)});},reject(error){if(this.done)return;this.done=true;reject(error);}};options.signal?.addEventListener('abort',()=>request.reject(Object.assign(Error('aborted'),{name:'AbortError'})),{once:true});requests.push(request);});}
   };
   context.window=context;context.parent=context;context.top=context;vm.createContext(context);
+  require('./mining-sale-modal.cjs').installSaleModal(context);
   vm.runInContext(fs.readFileSync(path.join(project,'public/legacy/local-api.js'),'utf8'),context,{filename:'local-api.js'});
   const gems=quantities=>catalog.minerals.flatMap(row=>Array.from({length:quantities[row.id]||0},()=>[row.id,row.name]));
   context.BoxAPI.adopt({account,name:'隔离VM矿石玩家',revision:0,coins:3000,bankCoins:0,server,scene,sound:false,inventory:{caps:[['no7','银河七号']],gems:gems(stock)},outfit:{hat:'no7'}});

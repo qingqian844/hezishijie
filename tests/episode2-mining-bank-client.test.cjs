@@ -1,16 +1,12 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict');
 const {setup}=require('./helpers/mining-bank-client-harness.cjs');
-// Share only DOM primitives from the existing fixture, without registering its
-// tests. The actual SweetAlert script creates and handles every sale modal.
-const fixtureSource=fs.readFileSync(path.join(__dirname,'mining-client.test.cjs'),'utf8');
-const installSaleModal=vm.runInNewContext(fixtureSource.slice(fixtureSource.indexOf('function installSaleModal('),fixtureSource.indexOf('\nasync function knowSale('))+'\ninstallSaleModal;',{fs,path,vm,__dirname});
 const copy=value=>JSON.parse(JSON.stringify(value));
-async function fixture(t,stock){const {miningCatalog}=await import('../server/mining-catalog.mjs');const x=setup(t,miningCatalog(),{stock});installSaleModal(x.context);return x;}
+async function fixture(t,stock){const {miningCatalog}=await import('../server/mining-catalog.mjs');const x=setup(t,miningCatalog(),{stock});return x;}
 const sale=(items,coins=items.reduce((sum,row)=>sum+row.quantity*2,0))=>({items,coins,receiptId:'isolated-vm-sale-receipt'});
 function remaining(x,name,count){assert.ok(x.label('选择'+name+'，剩余'+count+'颗'));}
 async function knowSale(x,coins,count){
-  await new Promise(resolve=>setTimeout(resolve,0));const modal=x.get('.swal-modal');assert.ok(modal);assert.equal(modal.querySelector('.swal-title').textContent,'系统提示');assert.equal(modal.querySelector('.swal-text').textContent,'成功出售矿石，恭喜你获得'+coins+'盒币。');assert.equal(x.get('.mining-bank-total').textContent,String(coins));
+  await new Promise(resolve=>setTimeout(resolve,0));const modal=x.get('.swal-modal');assert.ok(modal);assert.equal(modal.querySelector('.swal-title')?.textContent||'','');assert.equal(modal.querySelector('.swal-text').textContent,'成功出售矿石，恭喜你获得'+coins+'盒币。');assert.equal(x.get('.mining-bank-total').textContent,String(coins));
   assert.equal(x.get('.mining-bank-staged').querySelector('.mining-stone-count').textContent,String(count));assert.equal(x.label('出售所选矿石').disabled,true);assert.equal(x.label('重选矿石').disabled,true);
   const buttons=modal.querySelectorAll('button');assert.equal(buttons.length,1);assert.equal(buttons[0].textContent,'知道了');buttons[0].click();await x.flush();assert.equal(x.api.visible,false);assert.equal(x.get('#miningLayer'),null);assert.equal(x.context.BoxScenes.current,'bank');
 }
@@ -102,4 +98,29 @@ for(const left of [1,0])test('bank owned total changes only with acknowledged re
   assert.equal(owned().querySelector('.mining-stone-count').textContent,String(left));assert.equal(owned().dataset.owned,String(left>0));assert.equal(owned().disabled,true);
   assert.equal(x.current.inventory.gems.length,left);assert.equal(x.current.coins,3000+(5-left)*2);assert.equal(x.get('.mining-bank-sell').dataset.pending,'false');
   await knowSale(x,(5-left)*2,5-left);await x.open({'12038':left});assert.equal(owned().disabled,left===0);remaining(x,'花生石',left);assert.equal(x.get('.mining-bank-total').textContent,'0');
+});
+
+test('a preview keeps the same pointer target, focus changes only the preview and resetting removes selection and preview',async t=>{
+  const x=await fixture(t,{'12038':3,'12029':3});await x.open();
+  const a=x.label('选择花生石，剩余3颗'),b=x.label('选择黑金刚，剩余3颗');
+  a.emit('pointerenter');assert.equal(x.get('.mining-bank-preview-name').textContent,'花生石');
+  assert.equal(x.label('选择花生石，剩余3颗'),a);assert.equal(x.get('.mining-bank-preview').dataset.facet,'false');
+  b.emit('focus');assert.equal(x.get('.mining-bank-preview-name').textContent,'黑金刚');
+  assert.equal(x.get('.mining-bank-preview').dataset.facet,'true');assert.equal(x.label('选择黑金刚，剩余3颗'),b);
+  b.click();x.label('确定矿石数量').click();x.choose('12038',1);
+  const top=x.label('移回黑金刚');top.emit('pointerenter');
+  assert.equal(x.label('移回黑金刚'),top);assert.equal(x.get('.mining-bank-preview-name').textContent,'黑金刚');
+  assert.equal(x.get('.mining-bank-total').textContent,'202');
+  x.label('重选矿石').click();assert.equal(x.get('.mining-bank-total').textContent,'0');
+  assert.equal(x.get('.mining-bank-preview-name').dataset.empty,'true');
+  assert.equal(x.get('.mining-bank-preview').children.length,0);assert.equal(x.pending('/api/mining/recycle'),undefined);
+});
+test('a committed sale leaves the final quantity in the bag, even while its original tray is visible',async t=>{
+  const x=await fixture(t,{'12038':5});await x.open();x.choose('12038',2);
+  remaining(x,'花生石',3);x.label('出售所选矿石').click();
+  const req=x.pending('/api/mining/recycle');
+  req.resolve(x.response({'12038':3},x.profile({'12038':3},{revision:1,coins:3004}),{sale:sale(req.body.items,4)}));
+  await x.flush();remaining(x,'花生石',3);
+  assert.equal(x.get('.mining-bank-owned').children[0].querySelector('.mining-stone-count').textContent,'3');
+  await knowSale(x,4,2);
 });

@@ -6,7 +6,7 @@
   let catalog=null,state=null,profile={},layer=null,panel=null,mode='',open=false,busy=false,preparing=false,initialized=false,version=0,readTask=null,catalogTask=null;
   let clockAt=0,clockTick=0,timer=null,autoTask=null,wantedProbe='',blockedDig='',outcome=null,notice='',noticeError=false,selection=new Map(),preview='',pendingSale=null,picker=null,returnFocus=null,signature='',gemSignature='',stateScope='',observedScope='',identityEpoch=0,writeTask=null,refreshDeferred=false,adopting=false;
   let dreamVisit='',dreamHidden=false,dreamLoggedOut=false;
-  let saleAck=null,saleAckSerial=0;
+  let saleAck=null,saleAckSerial=0,target=null,travelFrame=null,settling=false;
   const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
   const button=(cls,label,fn)=>{const el=make('button',cls);el.type='button';el.setAttribute('aria-label',label);el.addEventListener('click',fn);return el;};
   const mineral=id=>catalog?.minerals?.find(row=>row.id===String(id)||row.legacyId===String(id));
@@ -67,17 +67,21 @@
   function ownsSaleModal(ack){const modal=document.querySelector('.swal-modal');return !!ack&&modal===ack.modal&&modal?.isConnected&&modal.classList.contains(ack.mark);}
   function dropSaleAck(){const ack=saleAck;saleAck=null;if(ownsSaleModal(ack))root.swal.close();}
   function saleContext(context){return open&&mode==='bank'&&version===context.version&&own()===context.account&&scope()===context.room&&identityEpoch===context.epoch;}
-  function hide(){dropSaleAck();open=false;preparing=false;version++;clearInterval(timer);timer=null;layer?.remove();layer=null;panel=null;wantedProbe='';outcome=null;picker=null;signature='';busy=false;writeTask=null;autoTask=null;refreshDeferred=false;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
+  function hide(){stopTravel();target=null;settling=false;dropSaleAck();open=false;preparing=false;version++;clearInterval(timer);timer=null;layer?.remove();layer=null;panel=null;wantedProbe='';outcome=null;picker=null;signature='';busy=false;writeTask=null;autoTask=null;refreshDeferred=false;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   async function quit(){if(busy)return;if(mode==='mine'&&!preparing&&state?.active){const result=await action('stop',{sessionId:state.active.id});if(!result)return;}hide();}
   async function beginRound(){if(busy||!open||mode!=='mine'||!preparing)return;const result=await action('start');if(!result||!open||mode!=='mine')return;preparing=false;signature='';render();tick();}
-  async function show(next){dropSaleAck();const token=++version,account=own(),room=scope();open=true;mode=next;preparing=false;notice='';noticeError=false;wantedProbe='';blockedDig='';outcome=null;signature='';if(stateScope!==room){state=null;stateScope='';}if(next==='bank'){selection=new Map();preview='';if(pendingSale?.account!==account||pendingSale?.epoch!==identityEpoch)pendingSale=null;}mount();render();await init();if(!open||token!==version||account!==own()||room!==scope())return;if(next!=='notice'){const result=await refresh();if(!result)return;}if(!open||mode!==next||token!==version||account!==own()||room!==scope())return;if(next==='mine'&&(!state?.active||state.active.status!=='active')&&!state?.active?.dig){preparing=true;signature='';render();}tick();}
+  async function show(next){stopTravel();target=null;settling=false;dropSaleAck();const token=++version,account=own(),room=scope();open=true;mode=next;preparing=false;notice='';noticeError=false;wantedProbe='';blockedDig='';outcome=null;signature='';if(stateScope!==room){state=null;stateScope='';}if(next==='bank'){selection=new Map();preview='';if(pendingSale?.account!==account||pendingSale?.epoch!==identityEpoch)pendingSale=null;}mount();render();await init();if(!open||token!==version||account!==own()||room!==scope())return;if(next!=='notice'){const result=await refresh();if(!result)return;}if(!open||mode!==next||token!==version||account!==own()||room!==scope())return;if(next==='mine'&&(!state?.active||state.active.status!=='active')&&!state?.active?.dig){preparing=true;signature='';render();}tick();}
   function icon(row,cls='mining-mineral-image'){const img=make('img',cls);img.src=row.icon;img.alt=row.name;img.draggable=false;return img;}
   function render(){
-    if(!open||!panel)return;const next=JSON.stringify([mode,state,catalog?.minerals?.length,busy,preparing,outcome,notice,noticeError,[...selection],preview,profile.coins,picker,pendingSale?.body,saleAck?.receiptId]);if(signature===next)return;signature=next;const focus=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();panel.className='mining-panel mining-'+(mode==='notice'?'instructions':mode);panel.setAttribute('aria-label',mode==='mine'?'银河七号采矿':mode==='bank'?'矿石回收区':'采矿须知');
+    if(!open||!panel)return;const next=JSON.stringify([mode,state,catalog?.minerals?.length,busy,preparing,outcome,notice,noticeError,[...selection],profile.coins,picker,pendingSale?.body,saleAck?.receiptId]);if(signature===next)return;signature=next;const focus=document.activeElement?.getAttribute?.('aria-label');stopTravel();panel.replaceChildren();panel.className='mining-panel mining-'+(mode==='notice'?'instructions':mode);panel.setAttribute('aria-label',mode==='mine'?'银河七号采矿':mode==='bank'?'矿石回收区':'采矿须知');
     if(mode==='notice'){panel.append(button('mining-notice-close','关闭采矿须知',quit));}
     else if(!catalog||!state){panel.append(make('p','mining-loading','正在读取矿石资料…'),button('mining-retry','重新读取矿石资料',refresh),button('mining-close','关闭矿石窗口',quit));}
     else if(mode==='mine'){if(preparing)renderPreparation();else renderMine();}else renderBank();
-    if(notice&&mode!=='notice'){const text=make('p','mining-notice',notice);text.dataset.error=String(noticeError);text.setAttribute('aria-live','polite');panel.append(text);}
+    if(notice&&mode!=='notice'&&(noticeError||!panel.querySelector('.mining-cart-copy'))){
+      // Normal results already appear on the cart or in the sale receipt.
+      const text=make('p','mining-notice',notice);
+      text.dataset.error=String(noticeError);text.setAttribute('aria-live',noticeError?'assertive':'polite');panel.append(text);
+    }
     const restore=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled)')].find(el=>el.getAttribute('aria-label')===focus);restore?.focus();tickDisplay();
   }
   function renderPreparation(){
@@ -89,39 +93,105 @@
     if(session){
       for(const hole of session.holes||[]){const mark=make('i','mining-dug');mark.style.left=(hole.x-10)+'px';mark.style.top=(hole.y-5)+'px';patch.append(mark);}
       const robot=make('div','mining-robot');robot.id='miningRobot';const bar=make('span','mining-energy'),volume=make('i');volume.style.width=session.energy+'%';bar.append(volume);const sprite=make('span','mining-robot-sprite');sprite.dataset.direction=session.position.x<session.position.fromX?'left':'right';robot.append(bar,sprite);patch.append(robot);
-      if(session.sessionMode!=='energy-manual'&&session.sessionMode!=='timed-round'){const probe=button('mining-probe','走到矿点并开采',e=>{e.stopPropagation();moveTo(session.probe.x,session.probe.y,session.probe.id);});probe.style.left=(session.probe.x-14)+'px';probe.style.top=(session.probe.y-5)+'px';probe.disabled=busy||!!session.dig||session.status!=='active'||session.energy<(catalog.rules.legacyEnergyCost??10);patch.append(probe);}else patch.append(make('p','mining-ground-hint','点击棕色矿区，到达后开始开采'));
+      if(session.sessionMode!=='energy-manual'&&session.sessionMode!=='timed-round'){const probe=button('mining-probe','走到矿点并开采',e=>{e.stopPropagation();moveTo(session.probe.x,session.probe.y,session.probe.id);});probe.style.left=(session.probe.x-14)+'px';probe.style.top=(session.probe.y-5)+'px';probe.disabled=busy||!!session.dig||session.status!=='active'||session.energy<(catalog.rules.legacyEnergyCost??10);patch.append(probe);}else{
+        const marker=make('i','mining-target');marker.setAttribute('aria-hidden','true');
+        patch.append(marker,make('p','mining-ground-hint','点击棕色矿区，到达后开始开采'));
+      }
+      if(settling&&busy){const label=make('span','mining-settling','LOADING');label.setAttribute('role','status');patch.append(label);}
       const clock=make('span','mining-clock');clock.setAttribute('aria-label',session.sessionMode==='energy-manual'?'单次开采进度':session.sessionMode==='timed-round'?'这一轮采矿剩余时间':'旧采矿轮剩余时间');if(session.sessionMode==='energy-manual'||session.sessionMode==='timed-round'){clock.className+=' mining-clock-dial';clock.append(make('i','mining-clock-hand'));}patch.append(clock);
       if(noticeError){const retry=button('mining-operation-retry','重试采矿操作',async()=>{blockedDig='';if(session.dig){const r=await action('finish',{sessionId:session.id,digId:session.dig.id});if(r?.outcome){outcome=r.outcome;signature='';render();}}else await refresh();});retry.textContent='重试';retry.disabled=busy;patch.append(retry);}
     }else{const start=button('mining-start','开始采矿',()=>action('start'));start.textContent='开始采矿';start.disabled=busy;patch.append(start);}panel.append(patch);
     const timeUp=session?.sessionMode==='timed-round'&&session.status==='expired'&&!session.dig;
     if(outcome||session&&(session.status==='expired'||session.energy===0)&&!session.dig){
       const cart=make('div','mining-cart'),message=timeUp?'挖矿时间到啦，休息一下再挖吧。对了，银行的摩根行长在回收宝石哦，可以去了解下宝石的行情呐！':outcome?'恭喜你挖到了一个['+outcome.item.name+']，请继续努力哦。':session?.energy===0?'银河七号能量用完啦，休息一下再挖吧。银行的摩根行长在回收宝石哦！':'这一轮采矿时间到啦，休息一下再挖吧。银行的摩根行长在回收宝石哦！';
-      if(outcome&&!timeUp){const row=mineral(outcome.item.id);if(row)cart.append(make('i','mining-cart-shadow'),icon(row,'mining-cart-mineral'));}cart.append(make('p','mining-cart-copy',message));
+      if(outcome&&!timeUp){const row=mineral(outcome.item.id);if(row)cart.append(make('i','mining-cart-shadow'),icon(row,'mining-cart-mineral'));}const copy=make('p','mining-cart-copy',message);copy.setAttribute('role','status');cart.append(copy);
       if(timeUp){cart.className+=' mining-cart-time-up';const close=button('mining-time-up-close','结束这一轮采矿',quit);close.disabled=busy;cart.append(close);}
       else{const continued=button('mining-continue','继续工作',async()=>{outcome=null;signature='';if(session&&(session.status==='expired'||session.energy===0)){if(!await action('stop',{sessionId:session.id}))return;await action('start');}render();});continued.textContent='继续工作';continued.disabled=busy;cart.append(continued);}panel.append(cart);
     }
   }
-  function clickGround(event){if(event.target?.closest?.('button')||outcome||busy||!state?.active||state.active.dig||state.active.status!=='active')return;const rect=event.currentTarget.getBoundingClientRect(),x=Math.round((event.clientX-rect.left)*500/rect.width),y=Math.round((event.clientY-rect.top)*370/rect.height);moveTo(x,y,['energy-manual','timed-round'].includes(state.active.sessionMode)?'free-point':'');}
-  async function moveTo(x,y,probeId=''){if(busy||!state?.active||state.active.dig||outcome||state.active.status!=='active')return;wantedProbe=probeId;const result=await action('move',{sessionId:state.active.id,x,y});if(!result)wantedProbe='';else if(probeId==='free-point')wantedProbe=result.mining?.active?.probe?.id||'';tick();}
+  function clickGround(event){
+    if(event.target?.closest?.('button')||outcome||busy||!state?.active||state.active.dig||state.active.status!=='active')return;
+    const rect=event.currentTarget.getBoundingClientRect();
+    if(!rect.width||!rect.height||wantedProbe||serverTime()<state.active.position.arrivalAt)return;
+    const x=Math.round((event.clientX-rect.left)*500/rect.width),y=Math.round((event.clientY-rect.top)*370/rect.height);
+    const free=['energy-manual','timed-round'].includes(state.active.sessionMode);
+    if(free){
+      const bounds=catalog?.rules?.bounds;
+      if(bounds&&((x-bounds.x)/bounds.rx)**2+((y-bounds.y)/bounds.ry)**2>1){
+        notify('请在棕色矿区内移动',true);return;
+      }
+    }
+    moveTo(x,y,free?'free-point':'');
+  }
+  async function moveTo(x,y,probeId=''){
+    const current=state?.active;
+    // Do not lose an acknowledged target by sending a second move while the
+    // first one is still in flight. The server will reject that second order.
+    if(!open||mode!=='mine'||busy||!current||current.dig||outcome||current.status!=='active'||
+       serverTime()<current.position.arrivalAt||wantedProbe)return;
+    const token=version+1;
+    wantedProbe=probeId;
+    target=probeId==='free-point'?{x,y}:null;
+    const result=await action('move',{sessionId:current.id,x,y});
+    if(!open||mode!=='mine'||version!==token)return;
+    if(!result)wantedProbe='';
+    else if(probeId==='free-point')wantedProbe=result.mining?.active?.probe?.id||'';
+    target=null;tick();
+  }
+  function stopTravel(){
+    if(travelFrame!=null)root.cancelAnimationFrame?.(travelFrame);
+    travelFrame=null;
+  }
+  // Ticks still decide dig/finish at server times. Only interpolate the
+  // current travel segment between them, never issue requests from a frame.
+  function drawTravel(robot,p,time){
+    const ratio=p.arrivalAt<=p.movedAt?1:Math.max(0,Math.min(1,(time-p.movedAt)/(p.arrivalAt-p.movedAt)));
+    robot.style.left=(p.fromX+(p.x-p.fromX)*ratio-35)+'px';
+    robot.style.top=(p.fromY+(p.y-p.fromY)*ratio-80)+'px';
+    if(ratio<1&&travelFrame==null&&root.requestAnimationFrame&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      travelFrame=root.requestAnimationFrame(()=>{
+        travelFrame=null;
+        if(open&&mode==='mine'&&robot.isConnected&&state?.active?.position===p)drawTravel(robot,p,serverTime());
+      });
+    }
+  }
   function tickDisplay(){
-    if(!open||preparing||mode!=='mine'||!state?.active||!panel)return;const session=state.active,position=session.position,time=serverTime(),ratio=position.arrivalAt<=position.movedAt?1:Math.max(0,Math.min(1,(time-position.movedAt)/(position.arrivalAt-position.movedAt))),robot=panel.querySelector('.mining-robot');
-    if(robot){robot.style.left=(position.fromX+(position.x-position.fromX)*ratio-35)+'px';robot.style.top=(position.fromY+(position.y-position.fromY)*ratio-80)+'px';updateDigSprite(robot.querySelector('.mining-robot-sprite'),session,time);}const clock=panel.querySelector('.mining-clock');if(clock){if(session.sessionMode==='energy-manual'||session.sessionMode==='timed-round'){const timed=session.sessionMode==='timed-round',progress=timed?Math.max(0,Math.min(1,(time-session.startedAt)/Math.max(1,session.expiresAt-session.startedAt))):session.dig?Math.max(0,Math.min(1,(time-session.dig.startedAt)/(session.dig.readyAt-session.dig.startedAt))):0,hand=clock.querySelector('.mining-clock-hand');if(hand)hand.style.transform='rotate('+Math.round(progress*360)+'deg)';clock.setAttribute('aria-label',timed?'这一轮采矿剩余 '+Math.max(0,Math.ceil((session.expiresAt-time)/1000))+'秒':session.dig?'单次开采进度 '+Math.round(progress*100)+'%':'等待选择矿点');}else clock.textContent=String(Math.max(0,Math.ceil((session.expiresAt-time)/1000)));}
-    if(Number.isFinite(session.expiresAt)&&time>=session.expiresAt&&session.status==='active'&&!session.dig){wantedProbe='';state={...state,active:{...session,status:'expired'}};signature='';render();}
+    if(!open||preparing||mode!=='mine'||!state?.active||!panel)return;
+    const session=state.active,position=session.position,time=serverTime(),robot=panel.querySelector('.mining-robot');
+    if(robot){drawTravel(robot,position,time);updateDigSprite(robot.querySelector('.mining-robot-sprite'),session,time);}
+    const marker=panel.querySelector('.mining-target');
+    if(marker){
+      const goal=target||(wantedProbe&&session.probe.id===wantedProbe?session.probe:null);
+      marker.hidden=!goal||!!session.dig||session.status!=='active'||!!outcome;
+      if(!marker.hidden){marker.style.left=goal.x+'px';marker.style.top=goal.y+'px';}
+    }
+    const clock=panel.querySelector('.mining-clock');
+    if(clock){
+      const timed=session.sessionMode==='timed-round';
+      if(timed||session.sessionMode==='energy-manual'){
+        const start=timed?session.startedAt:session.dig?.startedAt,end=timed?session.expiresAt:session.dig?.readyAt;
+        const progress=end>start?Math.max(0,Math.min(1,(time-start)/(end-start))):0;
+        const hand=clock.querySelector('.mining-clock-hand');
+        if(hand)hand.style.transform='rotate('+Math.round(progress*360)+'deg)';
+        clock.setAttribute('aria-label',timed?'这一轮采矿剩余 '+Math.max(0,Math.ceil((session.expiresAt-time)/1000))+'秒':session.dig?'单次开采进度 '+Math.round(progress*100)+'%':'等待选择矿点');
+      }else clock.textContent=String(Math.max(0,Math.ceil((session.expiresAt-time)/1000)));
+    }
+    if(Number.isFinite(session.expiresAt)&&time>=session.expiresAt&&session.status==='active'&&!session.dig){target=null;wantedProbe='';state={...state,active:{...session,status:'expired'}};signature='';render();}
   }
   async function tick(){
     tickDisplay();if(!open||preparing||mode!=='mine'||busy||autoTask||outcome)return;const session=state?.active;if(!session)return;
-    if(session.dig&&serverTime()>=session.dig.readyAt+40&&blockedDig!==session.dig.id){const digId=session.dig.id,task=(async()=>{const r=await action('finish',{sessionId:session.id,digId});if(autoTask!==task)return;if(r?.outcome){outcome=r.outcome;wantedProbe='';signature='';render();sound('2.mp3');}else blockedDig=digId;})().finally(()=>{if(autoTask===task)autoTask=null;});autoTask=task;await task;return;}
+    if(session.dig&&serverTime()>=session.dig.readyAt+40&&blockedDig!==session.dig.id){settling=true;const digId=session.dig.id,task=(async()=>{const r=await action('finish',{sessionId:session.id,digId});if(autoTask!==task)return;settling=false;if(r?.outcome){outcome=r.outcome;wantedProbe='';signature='';render();sound('2.mp3');}else blockedDig=digId;})().finally(()=>{if(autoTask===task)autoTask=null;});autoTask=task;await task;return;}
     if(wantedProbe&&wantedProbe===session.probe.id&&session.status==='active'&&serverTime()>=session.position.arrivalAt+40){wantedProbe='';const task=(async()=>{const r=await action('dig',{sessionId:session.id,probeId:session.probe.id});if(autoTask===task&&r)sound('1.mp3');})().finally(()=>{if(autoTask===task)autoTask=null;});autoTask=task;await task;}
   }
   function stage(id,delta){if(busy||saleAck)return;const max=Math.min(99,quantity(id)),count=Math.max(0,Math.min(max,(selection.get(id)||0)+delta));if(count)selection.set(id,count);else selection.delete(id);preview=id;pendingSale=null;signature='';render();}
   function quantityLimit(){if(!picker)return 0;return picker.remove?(selection.get(picker.id)||0):Math.max(0,Math.min(99-(selection.get(picker.id)||0),quantity(picker.id)-(selection.get(picker.id)||0)));}
-  function chooseQuantity(id,remove=false){if(busy||saleAck||picker)return;picker={id,remove,count:1};if(!quantityLimit()){picker=null;return;}preview=id;signature='';render();panel.querySelector('.mining-quantity-number')?.focus();}
+  function chooseQuantity(id,remove=false){if(busy||saleAck||picker||mode!=='bank'||!open)return;picker={id,remove,count:1};if(!quantityLimit()){picker=null;return;}preview=id;signature='';render();panel.querySelector('.mining-quantity-number')?.focus();}
   function closeQuantity(){picker=null;signature='';render();}
   function setQuantity(value){if(!picker)return;const parsed=Number(value);if(!Number.isFinite(parsed))return;picker.count=Math.max(1,Math.min(quantityLimit(),Math.floor(parsed)));for(const input of panel.querySelectorAll('input')){if(input.className==='mining-quantity-number'||input.className==='mining-quantity-slider')input.value=String(picker.count);}}
   function confirmQuantity(){if(!picker||busy)return;const chosen=picker,count=Math.min(quantityLimit(),Math.max(1,Math.floor(chosen.count)));picker=null;if(count>0)stage(chosen.id,chosen.remove?-count:count);else{signature='';render();}}
   function renderQuantity(){
     if(!picker)return;const max=quantityLimit(),row=mineral(picker.id);if(!row||max<1){picker=null;return;}picker.count=Math.min(max,picker.count);
-    const shade=make('div','mining-quantity-shade'),dialog=make('section','mining-quantity-dialog');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label',(picker.remove?'移回':'选择')+row.name+'数量');dialog.append(icon(row,'mining-quantity-image'));
+    const shade=make('div','mining-quantity-shade'),dialog=make('section','mining-quantity-dialog');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label',(picker.remove?'移回':'选择')+row.name+'数量');dialog.dataset.facet=String(!!row.inlay);dialog.append(icon(row,'mining-quantity-image'));
     const number=make('input','mining-quantity-number');number.type='number';number.min='1';number.max=String(max);number.step='1';number.value=String(picker.count);number.setAttribute('aria-label','矿石数量');number.addEventListener('input',()=>setQuantity(number.value));number.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmQuantity();}});
     const slider=make('input','mining-quantity-slider');slider.type='range';slider.min='1';slider.max=String(max);slider.step='1';slider.value=String(picker.count);slider.setAttribute('aria-label','调整矿石数量');slider.addEventListener('input',()=>setQuantity(slider.value));
     const minus=button('mining-quantity-minus','减少矿石数量',()=>setQuantity(picker.count-1));minus.textContent='−';const plus=button('mining-quantity-plus','增加矿石数量',()=>setQuantity(picker.count+1));plus.textContent='+';const confirm=button('mining-quantity-confirm','确定矿石数量',confirmQuantity);confirm.textContent='确 定';const close=button('mining-quantity-close','取消矿石选择',closeQuantity);close.textContent='×';dialog.append(number,minus,slider,plus,confirm,close);shade.append(dialog);panel.append(shade);
@@ -143,11 +213,64 @@
     Promise.resolve(knowing).then(value=>{if(value!==true||saleAck!==ack||!saleContext(ack)||!ownsSaleModal(ack))return;saleAck=null;selection.clear();hide();});
   }
   function renderBank(){
-    panel.append(make('h2','mining-bank-title','矿石回收区'),make('h2','mining-bank-own-title','我的矿石'));const close=button('mining-bank-close','关闭矿石回收区',quit);close.disabled=busy;panel.append(close);
-    const staged=make('div','mining-bank-staged'),owned=make('div','mining-bank-owned'),shown=saleAck?new Map(saleAck.items.map(row=>[row.itemId,row.quantity])):selection;const selected=[...shown];for(const [index,id]of ORDER.entries()){const count=shown.get(id)||0,row=count?mineral(id):null;const slot=button('mining-stone-slot',''+(row?'移回'+row.name:'空回收槽 '+(index+1)),()=>{if(row)chooseQuantity(row.id,true);});slot.dataset.itemId=id;if(id==='old-honey-amber')Object.assign(slot.style,{position:'absolute',left:'-84.68px',top:'46.38px',width:'74.21px',height:'70.88px',zIndex:'1'});slot.disabled=busy||!!saleAck||!row;if(row)slot.append(icon(row),make('span','mining-stone-count',count));staged.append(slot);}
-    for(const id of ORDER){const row=mineral(id),held=quantity(id),remaining=held-(selection.get(id)||0);if(!row)continue;const cell=make('div','mining-owned-cell'),slot=button('mining-stone-slot','选择'+row.name+'，剩余'+remaining+'颗',()=>chooseQuantity(id));slot.disabled=busy||!!saleAck||remaining<=0||selection.get(id)>=99;slot.dataset.owned=String(held>0);if(id==='old-honey-amber')Object.assign(cell.style,{position:'absolute',left:'-89.92px',top:'48.13px',width:'78.57px',height:'85px',zIndex:'1'});slot.addEventListener('pointerenter',()=>{if(!saleAck&&!picker&&preview!==id){preview=id;signature='';render();}});slot.append(icon(row),make('span','mining-stone-count',held));cell.append(slot,make('span','mining-stone-price',row.price+' 盒币'));owned.append(cell);}panel.append(staged,owned);
-    const row=mineral(preview)||mineral(selected.at(-1)?.[0]);const previewBox=make('div','mining-bank-preview');if(row)previewBox.append(icon(row,'mining-bank-preview-image'));const previewName=make('p','mining-bank-preview-name',row?.name||'选择矿石');previewName.dataset.empty=String(!row);panel.append(previewBox,previewName);
-    const sale=button('mining-bank-sell','出售所选矿石',sell);sale.textContent=pendingSale?'确认结果':'出 售';sale.dataset.pending=String(!!pendingSale);sale.disabled=busy||!!saleAck||(!pendingSale&&!selection.size);const reset=button('mining-bank-reset','重选矿石',()=>{if(busy||saleAck)return;selection.clear();pendingSale=null;signature='';render();});reset.textContent='重 选';reset.disabled=busy||!!saleAck||(!pendingSale&&!selection.size);const value=make('p','mining-bank-total',total());value.dataset.empty=String(!saleAck&&!selection.size&&!pendingSale);panel.append(sale,reset,value,make('span','mining-bank-wallet','盒币：'+profile.coins));renderQuantity();
+    panel.append(make('h2','mining-bank-title','矿石回收区'),make('h2','mining-bank-own-title','我的矿石'));
+    const close=button('mining-bank-close','关闭矿石回收区',quit);
+    close.disabled=busy;panel.append(close);
+    // Keep the real focus/click target in the DOM. Pointer entry used to
+    // rebuild the entire bank including that target, losing taps on Safari.
+    const previewBox=make('div','mining-bank-preview'),previewName=make('p','mining-bank-preview-name');
+    function display(row){
+      previewBox.replaceChildren();previewBox.dataset.facet=String(!!row?.inlay);
+      if(row)previewBox.append(icon(row,'mining-bank-preview-image'));
+      previewName.textContent=row?.name||'选择矿石';
+      previewName.dataset.empty=String(!row);
+    }
+    function previewOn(slot,row){
+      const show=()=>{
+        if(!row||!slot.isConnected||busy||saleAck||picker||preview===row.id)return;
+        preview=row.id;display(row);
+      };
+      slot.addEventListener('pointerenter',show);
+      slot.addEventListener('focus',show);
+    }
+    const staged=make('div','mining-bank-staged'),owned=make('div','mining-bank-owned');
+    const shown=saleAck?new Map(saleAck.items.map(row=>[row.itemId,row.quantity])):selection;
+    display(mineral(preview)||mineral([...shown.keys()].at(-1)));
+    for(const [index,id] of ORDER.entries()){
+      const count=shown.get(id)||0,row=count?mineral(id):null;
+      const slot=button('mining-stone-slot',row?'移回'+row.name:'空回收槽 '+(index+1),()=>{if(row)chooseQuantity(row.id,true);});
+      slot.dataset.itemId=id;
+      if(id==='old-honey-amber')Object.assign(slot.style,{position:'absolute',left:'-84.68px',top:'46.38px',width:'74.21px',height:'70.88px',zIndex:'1'});
+      slot.disabled=busy||!!saleAck||!row;
+      if(row){slot.dataset.facet=String(!!row.inlay);slot.append(icon(row),make('span','mining-stone-count',count));previewOn(slot,row);}
+      staged.append(slot);
+    }
+    for(const id of ORDER){
+      const row=mineral(id);if(!row)continue;
+      // Once acknowledged, held comes from the post-sale inventory. The
+      // upper tray is the receipt, not another reservation against it.
+      const held=quantity(id),reserved=saleAck?0:selection.get(id)||0,remaining=Math.max(0,held-reserved);
+      const cell=make('div','mining-owned-cell'),slot=button('mining-stone-slot','选择'+row.name+'，剩余'+remaining+'颗',()=>chooseQuantity(id));
+      slot.dataset.itemId=id;
+      slot.disabled=busy||!!saleAck||remaining<=0||reserved>=99;
+      slot.dataset.owned=String(held>0);
+      if(id==='old-honey-amber')Object.assign(cell.style,{position:'absolute',left:'-89.92px',top:'48.13px',width:'78.57px',height:'85px',zIndex:'1'});
+      previewOn(slot,row);
+      slot.append(icon(row),make('span','mining-stone-count',held));
+      cell.append(slot,make('span','mining-stone-price',row.price+' 盒币'));owned.append(cell);
+    }
+    panel.append(staged,owned,previewBox,previewName);
+    const sale=button('mining-bank-sell','出售所选矿石',sell);
+    sale.textContent=pendingSale?'确认结果':'出 售';sale.dataset.pending=String(!!pendingSale);
+    sale.disabled=busy||!!saleAck||(!pendingSale&&!selection.size);
+    const reset=button('mining-bank-reset','重选矿石',()=>{
+      if(busy||saleAck)return;
+      selection.clear();pendingSale=null;preview='';notice='';noticeError=false;signature='';render();
+    });
+    reset.textContent='重 选';reset.disabled=sale.disabled;
+    const value=make('p','mining-bank-total',total());value.dataset.empty=String(!saleAck&&!selection.size&&!pendingSale);
+    panel.append(sale,reset,value,make('span','mining-bank-wallet','盒币：'+profile.coins));
+    renderQuantity();
   }
   async function init(options={}){profile=options.profile||root.BoxAPI?.getProfile?.()||profile;
     if(!initialized){initialized=true;gemSignature=gems(profile);observedScope=scope();root.addEventListener('box:profile',event=>{if(!event.detail?.account)return;const current=root.BoxAPI?.getProfile?.()||event.detail,accountChanged=profile.account&&profile.account!==current.account;if(accountChanged){identityEpoch++;hide();state=null;stateScope='';selection.clear();pendingSale=null;}profile=current;dreamReminder();const room=scope();if(room!==observedScope){observedScope=room;hide();state=null;stateScope='';selection.clear();}const changed=gemSignature!==gems(profile);gemSignature=gems(profile);if(open){signature='';render();if(changed&&!adopting){if(busy)refreshDeferred=true;else if(mode==='bank')refresh();}}});root.addEventListener('box:logout',()=>{dreamLoggedOut=true;dreamVisit='';identityEpoch++;hide();state=null;stateScope='';profile={};selection.clear();pendingSale=null;});root.addEventListener('box:scenechanged',()=>{observedScope=scope();hide();dreamReminder();});root.addEventListener('pagehide',()=>{dreamHidden=true;hide();});root.addEventListener('pageshow',()=>{dreamHidden=false;dreamReminder();});}dreamReminder();if(mode!=='notice')await loadCatalog();return catalog;

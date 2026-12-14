@@ -11,7 +11,8 @@ const postcss = require('postcss');
 
 const project = path.resolve(__dirname, '..');
 const css = postcss.parse(fs.readFileSync(path.join(project, 'public/legacy/local-mining.css'), 'utf8'));
-const manifest = JSON.parse(fs.readFileSync(path.join(project, 'evidence/episode2/mining-animation-manifest.json'), 'utf8'));
+const evidence = path.join(project, 'evidence/episode2/mining-animation-manifest.json');
+const manifest = JSON.parse(fs.readFileSync(fs.existsSync(evidence) ? evidence : path.join(__dirname, 'fixtures/mining-bounds.json'), 'utf8'));
 const strip = fs.readFileSync(path.join(project, 'public/legacy/canvas/dig_mine/diging.png'));
 const standing = fs.readFileSync(path.join(project, 'public/legacy/canvas/dig_mine/assets/no7.png'));
 const selector = '#miningLayer .mining-robot-sprite[data-digging=true]';
