@@ -11,7 +11,7 @@
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
     'game.html','local-game.js?v=video-39','local-bootstrap.js?v=video-39','local-audio.js','local-mobile.js','local-loading.js','script/lib/sweetalert.js',
-    'local-scene-loading.js?v=video-38','local-scenes.js?v=video-38','local-quay.js','local-voyage.js','local-inventory.js?v=video-15','local-navigation.js','local-api.js',
+    'local-scene-loading.js?v=video-38','local-scenes.js?v=video-38','local-quay.js','local-voyage.js?v=video-40','local-inventory.js?v=video-15','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-11','local-avatar-actions.js','local-online.js?v=video-9','local-companions.js?v=video-20','local-spirit-learning.js','local-spirit-chat.js?v=video-11','local-flea.js',
     'local-scene-companions.js?v=video-20','local-appearance.js','local-scene-decorations.js','local-travel.js','local-travel-routes.js','local-farm-supplies.js?v=video-37','local-farm.js?v=video-37','local-farm-guide.js?v=video-36',
     'local-farm-delivery.js','local-farm-flip.js','local-home.js?v=video-14','local-missions.js?v=video-13','local-kunta-appearance.js','local-kunta-card.js','local-kunta-card.css',
@@ -20,7 +20,7 @@
     'local-handbook.js?v=video-5','local-oath.js','local-party.js?v=video-39','local-timed-events.js?v=video-32','local-knowledge.js','local-library.js','local-postal.js','local-cinema.js',
     'local-birth-certificate.js','local-garage-workshop.js?v=video-18','local-flea-market.js','local-craft.js','local-home-visitors.js?v=video-14','local-citizen-hud.js?v=video-14','css/style.css',
     'local-loading.css','css/scene.css','css/wear.css','local-native-common.css','css/msg-sender.css',
-    'local-library.css','local-postal.css','local-oath.css','local-party.css?v=video-39','local-timed-events.css?v=video-32','local-voyage.css',
+    'local-library.css','local-postal.css','local-oath.css','local-party.css?v=video-39','local-timed-events.css?v=video-32','local-voyage.css?v=video-40',
     'local-knowledge.css','local-cinema.css','local-birth-certificate.css','local-craft.css','local-home-visitors.css','local-home.css?v=video-12a','local-private-chat.css',
     'local-galaxy-parts.css','local-social.css','local-missions.css?v=video-13','local-citizen-hud.css?v=video-14','local-avatar-geometry.css','local-professions.css?v=video-6','local-dream.css?v=video-13b',
     'local-garage-growth.css?v=video-19','local-garage-pk.css?v=video-19','local-garage-workshop.css?v=video-18','local-flea-market.css','local-theater.css?v=video-11','local-theater-avatar.css?v=video-11','local-handbook.css?v=video-5',

@@ -127,6 +127,7 @@
   function chart(){
     const v=view;
     if(!valid(v))return;
+    if(v.scene==='dada'&&(!v.poster.hidden||v.state?.phase==='lost'))return;
     const {panel}=openSheet(v,'voyage-chart','恐龙岛航线');
     const stamps=element('div','voyage-trail');
     for(const [key,name] of [['matou','码头'],['dada','哒哒号'],['beach','海滩'],['dinosaur','恐龙岛']]){
@@ -137,6 +138,36 @@
       element('p','','章鱼出没：6:00 – 24:00。大家轮流或一起点绿色摇柄，鸣响汽笛赶走章鱼！船舱破损就会返回码头。'),
       button('voyage-primary','知道了',closeSheet));
   }
+  // The instrument opens the parchment, not a portal. The helm still explains
+  // the rules. Never grant a landing from an illustration or a local timer.
+  function islandChart(){
+    const v=view;
+    if(!valid(v)||v.scene!=='dada'||['warning','lost','arrived'].includes(v.state?.phase))return;
+    const modal=openSheet(v,'voyage-island-chart','恐龙岛航线');
+    const {panel}=modal;
+    const map=element('img','voyage-island-map');
+    map.alt='航线古图：沿着树林上方的虚线，绕过翼龙，抵达恐龙岛。';
+    const status=element('div','voyage-chart-hint','正在展开航线图…');
+    status.setAttribute('role','status');
+    const live=()=>sheet===modal&&valid(v);
+    map.onload=()=>{
+      if(!live())return;
+      status.textContent='';panel.classList.add('is-unrolled');
+    };
+    map.onerror=()=>{if(live())chart();};
+    panel.append(map,status);
+    for(const [key,name,hint] of [
+      ['trees','出发地','请在码头戴好救生圈，登船后和伙伴们一起等开船。'],
+      ['wings','海上探险','遇到章鱼时，一起点机器右下方的绿色手柄，鸣响汽笛！'],
+      ['island','恐龙岛','抵达海滩后，跟着路标前往恐龙岛。']
+    ]){
+      const show=()=>{if(live())status.textContent=hint;};
+      const hot=button('voyage-chart-stop '+key,'',show);
+      hot.setAttribute('aria-label',name);hot.addEventListener('focus',show);
+      hot.addEventListener('mouseenter',show);panel.append(hot);
+    }
+    map.src='UI/voyage/island-chart-v1.webp';
+  }
   function dock(v){
     const sign=button('voyage-timetable scene-extra','连接码头中…',()=>window.BoxQuay.board());
     const label=button('voyage-instructions scene-extra','乘船须知',chart);
@@ -145,22 +176,32 @@
   function animate(el,keyframes,duration=420){
     if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)el?.animate?.(keyframes,{duration,easing:'ease-out'});
   }
-  function say(v,line,duration=3600){
+  function say(v,line,duration=3600,voice='sailor'){
     clearTimeout(v.speech);
+    v.talk.dataset.voice=voice;
     v.talk.textContent=line;v.talk.hidden=false;
     if(duration)v.speech=setTimeout(()=>{if(valid(v))v.talk.hidden=true;},duration);
+  }
+  function turnHandle(v){
+    v.lastTurn=performance.now();
+    animate(v.handle,[
+      {transform:'translate(0,0)'},{transform:'translate(14px,-14px)',offset:.16},
+      {transform:'translate(29px,4px)',offset:.38},{transform:'translate(8px,35px)',offset:.6},
+      {transform:'translate(-17px,21px)',offset:.83},{transform:'translate(0,0)'}
+    ],860);
+    animate(v.puff,[{opacity:0,transform:'translate(0,0) scale(.4)'},{opacity:1,offset:.35},{opacity:0,transform:'translate(-80px,-45px) scale(1.5)'}],850);
   }
   function soundHorn(){
     const v=view;
     if(!valid(v)||v.scene!=='dada')return;
     const s=v.state,time=performance.now();
+    if(v.reconnecting)return;
     if(!s||!window.BoxOnline?.ready){say(v,'正在连接哒哒号，请稍等。');return;}
-    if(time<v.cooldown)return;
-    v.cooldown=time+1200;
+    if(time<v.cooldown||['warning','lost','arrived'].includes(s.phase))return;
     if(s.phase==='battle'&&!window.BoxOnline.soundHorn(s.id)){say(v,'汽笛还在连接，请再试一次。');return;}
+    v.cooldown=time+1100;
     window.BoxAudio?.playEffect?.('ship-horn',{volume:0.4});
-    animate(byId('dadaHorn'),[{transform:'rotate(0deg)'},{transform:'rotate(-60deg)'},{transform:'rotate(0deg)'}],720);
-    animate(v.puff,[{opacity:0,transform:'translate(0,0) scale(.4)'},{opacity:1,offset:.35},{opacity:0,transform:'translate(-80px,-45px) scale(1.5)'}],850);
+    turnHandle(v);
     if(s.phase==='boarding')say(v,'开船后遇到大章鱼，大家就一起摇动绿色手柄吧！');
   }
   function meter(v,side,label){
@@ -171,9 +212,12 @@
     return hp=>{bar.setAttribute('aria-valuenow',String(hp));fill.style.width=hp+'%';name.textContent=label+' '+hp;};
   }
   function cabin(v){
-    const captain=button('voyage-captain scene-extra','闪电叉叉',()=>say(v,'章鱼最怕汽笛声，快点机器右下方的绿色手柄！'));
+    const captain=button('voyage-captain scene-extra','闪电又又',()=>{if(v.poster.hidden&&v.state?.phase!=='lost')say(v,'章鱼最怕汽笛声，快点机器右下方的绿色手柄！');});
+    const helm=button('voyage-helm scene-extra','',chart);helm.setAttribute('aria-label','乘船须知');
     const notice=button('voyage-sign scene-extra','章鱼出没',chart);
     notice.append(element('span','','6:00 - 24:00'));
+    const watch=element('img','voyage-watch');watch.alt='';watch.hidden=true;
+    watch.onload=()=>{watch.hidden=false;};watch.src='UI/voyage/watch-v1.webp';notice.append(watch);
     v.clock=element('div','voyage-clock','连接中…');
     v.clock.setAttribute('role','timer');
     v.talk=element('div','voyage-talk');v.talk.hidden=true;v.talk.setAttribute('role','status');
@@ -181,24 +225,57 @@
     v.battle=element('div','voyage-fight');v.battle.hidden=true;
     v.monster=meter(v,'red','章鱼海霸王');v.ship=meter(v,'green','哒哒号');
     v.battle.append(element('div','voyage-call','点绿色手柄，齐鸣汽笛！'));
-    v.poster=element('div','voyage-poster');v.poster.hidden=true;
-    v.glass=element('div','voyage-glass');
-    for(const css of ['small-1','small-2','main-1','main-2'])v.glass.append(element('div','voyage-port '+css));
-    v.layer.append(v.glass,captain,notice,v.clock,v.puff,v.battle,v.talk,v.poster);
+    v.poster=element('div','voyage-poster');v.poster.hidden=true;v.poster.setAttribute('role','status');
+    v.poster.addEventListener('click',event=>event.stopPropagation());
+    v.glass=element('div','voyage-glass');v.glass.setAttribute('aria-hidden','true');
+    for(const css of ['small','main-1','main-2']){
+      const port=element('div','voyage-port '+css);
+      if(css!=='small')port.append(element('i',''));
+      v.glass.append(port);
+    }
+    v.layer.append(v.glass,captain,helm,notice,v.clock,v.puff,v.battle,v.talk,v.poster);
     byId('dadaMin').textContent='–';
-    byId('dadaHorn').setAttribute('aria-label','摇动绿色手柄，鸣响汽笛');
+    const horn=byId('dadaHorn');
+    horn.setAttribute('aria-label','摇动绿色手柄，鸣响汽笛');
+    v.handle=element('span','voyage-handle');v.handle.append(element('i',''));horn.replaceChildren(v.handle);
+    v.lastTurn=-Infinity;
     const exit=button('voyage-disembark scene-extra','下船',()=>window.BoxQuay.land('matou'));
     v.layer.append(exit);v.exit=exit;
     v.check=setInterval(()=>{
-      if(!valid(v))return;
+      if(!valid(v)||v.state?.phase==='arrived')return;
       if(performance.now()-v.last>5500&&!v.reconnecting){
         v.reconnecting=true;say(v,'正在重新连接航班… 也可以点右侧的「下船」回码头。',0);v.exit.hidden=false;
       }
     },1500);
   }
+  function poster(v,lost){
+    const still=element('img','voyage-cue');
+    const label=lost?'很遗憾，战斗失败，\n下次我们一定要更努力！':'不好，大章鱼来了！\n团结起来，迎战章鱼！';
+    v.poster.replaceChildren(element('strong','',label),still);
+    byId('sceneTooltip')?.remove();
+    v.poster.hidden=false;
+    // Keep the live text and the drawn fallback until this particular clip
+    // loads. Late image events must not reopen a dismissed or expired cue.
+    still.hidden=true;still.alt='';
+    still.onload=()=>{
+      if(!valid(v)||v.poster.hidden||!v.poster.contains(still))return;
+      still.hidden=false;
+      if(!lost)v.poster.append(element('span','voyage-whirlpool'));
+    };
+    still.src='UI/voyage/'+(lost?'defeat':'warning')+'-v1.webp';
+    if(!lost){
+      const dismiss=button('','×',()=>{v.poster.hidden=true;});
+      dismiss.setAttribute('aria-label','关闭预警');v.poster.append(dismiss);
+    }
+  }
   function renderCabin(v,s,old){
     if(s.phase==='arrived'){
-      closeSheet();window.BoxQuay.land(s.destination);return;
+      if(old?.phase==='arrived')return;
+      closeSheet();clearTimeout(v.speech);
+      v.poster.hidden=v.battle.hidden=v.talk.hidden=v.exit.hidden=true;
+      v.layer.dataset.phase='arrived';
+      byId('dadaHorn')?.classList.remove('is-needed');
+      window.BoxQuay.land(s.destination);return;
     }
     const changed=s.phase!==old?.phase;
     const boarding=s.phase==='boarding',fighting=s.phase==='battle',lost=s.phase==='lost';
@@ -210,20 +287,13 @@
       v.layer.dataset.phase=s.phase;
       v.clock.textContent=boarding?'距开船时间：':'距到达时间：';
       v.battle.hidden=!['battle','warning','lost'].includes(s.phase);
-      v.talk.hidden=true;v.poster.hidden=true;
+      clearTimeout(v.speech);v.talk.hidden=true;v.poster.hidden=true;v.poster.replaceChildren();
+      v.cooldown=0;
       byId('dadaHorn')?.classList.toggle('is-needed',fighting);
       if(s.phase==='sailing')window.BoxAudio?.playEffect?.('ship-horn');
-      if(s.phase==='warning'||lost){
-        closeSheet();
-        v.poster.hidden=false;
-        v.poster.replaceChildren(element('strong','',lost?'很遗憾，战斗失败，\n下次我们一定要更努力！':'不好，大章鱼来了！\n团结起来，迎战章鱼！'));
-      }
-      if(s.phase==='warning'){
-        const dismiss=button('','×',()=>{v.poster.hidden=true;});
-        dismiss.setAttribute('aria-label','关闭预警');v.poster.append(dismiss);
-      }
+      if(s.phase==='warning'||lost){closeSheet();poster(v,lost);}
       if(fighting){
-        closeSheet();say(v,'哇塞，小盒子们看起来多美味啊！\n我章鱼海霸王的口水，都忍不住流下来了～～');
+        closeSheet();say(v,'哇塞，小盒子们看起来多美味啊！\n我章鱼海霸王的口水，都忍不住流下来了～～',3600,'monster');
       }
       if(s.phase==='won'){
         window.BoxAudio?.playEffect?.('win');
@@ -236,10 +306,15 @@
     }
     if(fighting&&old?.phase==='battle'){
       if(s.shipHp<old.shipHp)animate(v.glass,[{transform:'translate(0)'},{transform:'translate(-3px,3px)'},{transform:'translate(2px,-2px)'},{transform:'translate(0)'}],330);
-      if(s.horns>old.horns&&Math.floor(old.horns/10)!==Math.floor(s.horns/10))say(v,'啊～～不要发出这种声音！！\n我要进入船舱，撕裂你们！！！');
+      // A fleet echo animates the crank, never another blow or sound.
+      if(s.horns>old.horns&&performance.now()-v.lastTurn>=1000)turnHandle(v);
+      if((s.horns>old.horns&&Math.floor(old.horns/10)!==Math.floor(s.horns/10))||
+        (s.horns>0&&Math.ceil(s.shipHp/15)<Math.ceil(old.shipHp/15))){
+        say(v,'啊～～不要发出这种声音！！\n我要进入船舱，撕裂你们！！！',3200,'angry');
+      }
     }
     if(lost&&s.deadline-s.serverTime<5000&&!v.poster.hidden){
-      v.poster.hidden=true;say(v,'哈哈哈，你们这群小屁孩居然敢跟我斗！\n你们还太嫩了！记住，我还会等你们来的！',0);
+      v.poster.hidden=true;say(v,'哈哈哈，你们这群小屁孩居然敢跟我斗！\n你们还太嫩了！记住，我还会等你们来的！',0,'angry');
     }
   }
   function receive({server,scene,state:s}){
@@ -251,7 +326,7 @@
     if(v.scene==='matou'){
       const ship=byId('dada');
       const minutes=Math.ceil((s.departure-s.serverTime)/60000);
-      const text=s.available?s.departure?'距开船还有 '+minutes+' 分钟':'哒哒号 · 请上船':'距下一班开船 '+minutes+' 分钟';
+      const text=s.available?s.departure?'距开船还有 '+minutes+' 分钟':'船已到达，请上船。':'距下一班开船 '+minutes+' 分钟';
       if(text!==v.sign.textContent)v.sign.textContent=text;
       if(ship)ship.hidden=!s.available;
     }else renderCabin(v,s,old);
@@ -282,7 +357,7 @@
   }
   function handleHotspot(id){
     if(current()==='matou'&&['getSwimCap','getSharkCap'].includes(id)){rent(id==='getSwimCap'?'swim':'shark');return true;}
-    if(current()==='dada'&&['dadaHorn','dadaSea','dadaMin'].includes(id)){if(id==='dadaHorn')soundHorn();else chart();return true;}
+    if(current()==='dada'&&['dadaHorn','dadaSea','dadaMin'].includes(id)){if(id==='dadaHorn')soundHorn();else islandChart();return true;}
     return false;
   }
   window.addEventListener('box:scenechanged',mount);

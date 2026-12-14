@@ -1,66 +1,79 @@
 /* The original stage is 1024 × 630; keep geometry in stage pixels (including
    the 15px map bleed) so the shell's touch/rotation scale applies just once. */
 .voyage-layer,.voyage-sheet{position:absolute;left:0;top:0;width:1024px;height:630px;pointer-events:none}
+.voyage-layer:not([data-phase=battle]) .voyage-call{display:none}
 .voyage-layer button,.voyage-sheet button{border:0;background:none;cursor:pointer;color:inherit;pointer-events:auto;font:inherit;touch-action:manipulation}
 .voyage-layer [hidden],.voyage-sheet [hidden],#mapContainer #dada[hidden]{display:none!important}
 .voyage-layer button:focus-visible,.voyage-sheet button:focus-visible,#mapContainer #dadaHorn:focus-visible,#mapContainer #dadaSea:focus-visible{outline:4px solid #feef61;outline-offset:3px}
 .voyage-layer .voyage-timetable,.voyage-layer .voyage-instructions,.voyage-layer .voyage-disembark{
   position:absolute;z-index:205;font-weight:900;font-size:17px
 }
-.voyage-layer .voyage-timetable{top:192px;left:754px;height:69px;width:211px;color:#ff6651;
+.voyage-layer .voyage-timetable{top:200px;left:780px;height:68px;width:181px;padding:0 3px;font-size:16px;color:#ff6651;
   background:linear-gradient(#24232a,#110d15);border:7px ridge #645855;border-radius:15px;
   box-shadow:0 7px 1px #260f19,0 13px 9px #0006,inset 0 0 0 2px #150606;text-shadow:0 0 5px #b61909}
-.voyage-timetable:after{content:'';position:absolute;bottom:-40px;left:75px;border-style:solid;border-width:30px 24px 0;border-color:#52232b transparent transparent}
+.voyage-timetable:after{content:'';position:absolute;bottom:-40px;left:63px;border-style:solid;border-width:30px 24px 0;border-color:#52232b transparent transparent}
 .voyage-layer .voyage-instructions{left:134px;top:449px;transform:rotate(-18deg);background:#ffeed6;border:2px outset #c6b4a1;box-shadow:0 5px #594334;color:#732920;letter-spacing:2px;padding:5px 13px}
 .voyage-layer .voyage-disembark{left:887px;top:370px;color:#482409;padding:6px 20px;background:#fff0b6;border:3px solid #92542c;border-radius:15px;box-shadow:0 3px #50341b}
 .voyage-layer button:hover,#mapContainer #getSwimCap:hover,#mapContainer #dada:hover{filter:brightness(1.1) drop-shadow(0 0 4px #ffdd64)}
 /* Shark helmet on the yellow submarine, never behind the timetable. */
-#mapContainer #getSharkCap{left:674px;top:142px;width:72px;height:63px;opacity:1;z-index:195;filter:drop-shadow(0 1px 3px #fff)}
+#mapContainer #getSharkCap{left:704px;top:143px;width:72px;height:63px;opacity:1;z-index:195;filter:drop-shadow(0 1px 3px #fff)}
 #mapContainer #getSharkCap:is(:hover,:focus-visible){filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #ffe244)}
 #mapContainer #dadaSea,#mapContainer #dadaMin,#mapContainer #dadaHorn{position:absolute;z-index:200;margin:0}
-#mapContainer #dadaSea{left:578px;top:142px;width:144px;height:171px;border-radius:50%}
+#mapContainer #dadaSea{left:368px;top:417px;width:145px;height:107px;border-radius:14px}
+.voyage-layer .voyage-helm{position:absolute;left:578px;top:142px;width:144px;height:171px;border-radius:50%;z-index:89}
+.voyage-layer .voyage-helm:hover{box-shadow:inset 0 0 13px #ffe284}
 #mapContainer #dadaSea:hover{box-shadow:0 0 12px 5px #ffe284,inset 0 0 12px 5px #ffe284}
-#mapContainer #dadaMin{top:523px;left:388px;width:92px;height:50px;color:#ff4934;text-shadow:0 0 4px #c3180d;font:bold 31px/48px Georgia;text-align:center}
-#mapContainer #dadaHorn{top:482px;left:598px;height:94px;width:107px;transform-origin:10px 11px;touch-action:manipulation}
-#dadaHorn:before,#dadaHorn:after{content:'';position:absolute;transform:rotate(36deg);transform-origin:0 50%}
-#dadaHorn:before{left:5px;top:4px;width:60px;height:10px;border-radius:5px;background:linear-gradient(#271708,#f0c389,#683016)}
-#dadaHorn:after{left:18px;top:4px;width:64px;height:24px;border-radius:40% 50% 50% 35%;border:2px solid #043a21;background:radial-gradient(at 25% 18%,#bef5a7,#198849 21%,#056e35 52%,#003b21 86%);box-shadow:0 3px 2px #051b1b80}
-#dadaHorn:hover:after,#dadaHorn.is-needed:after{animation:horn-call .85s ease-in-out infinite alternate}
+#mapContainer #dadaMin{top:534px;left:388px;width:92px;height:50px;color:#ff4934;text-shadow:0 0 4px #c3180d;font:bold 31px/48px Georgia;text-align:center}
+#mapContainer #dadaHorn{top:494px;left:598px;height:93px;width:105px;touch-action:manipulation}
+.voyage-handle{position:absolute;inset:0;transform-origin:10px 11px;pointer-events:none}
+.voyage-handle i{position:absolute;left:13px;top:8px;width:25px;height:22px;border-radius:50%;background:radial-gradient(at 34% 21%,#c6ffaf,#13974e 30%,#025431 65%,#073714 93%);z-index:1}
+.voyage-handle:before,.voyage-handle:after{content:'';position:absolute;transform:rotate(36deg);transform-origin:0 50%}
+.voyage-handle:before{left:5px;top:4px;width:60px;height:10px;border-radius:5px;background:linear-gradient(#271708,#f0c389,#683016)}
+.voyage-handle:after{left:31px;top:15px;width:52px;height:21px;border-radius:40% 50% 50% 35%;border:2px solid #043a21;background:radial-gradient(at 25% 18%,#bef5a7,#198849 21%,#056e35 52%,#003b21 86%);box-shadow:0 3px 2px #051b1b80}
+#dadaHorn:hover .voyage-handle:after,#dadaHorn.is-needed .voyage-handle:after{animation:horn-call .85s ease-in-out infinite alternate}
 @keyframes horn-call{to{box-shadow:0 0 7px 5px #ff9,0 0 24px 9px #ffbd18;filter:brightness(1.4)}}
-.voyage-clock{position:absolute;z-index:97;left:376px;top:477px;width:121px;height:44px;text-align:center;font:bold 17px/44px "Microsoft YaHei",sans-serif;transform:rotate(-2deg);background:#061f1d;border-radius:8px;color:#d0f094;text-shadow:0 0 7px #89f269}
+.voyage-clock{position:absolute;z-index:97;left:378px;top:482px;width:119px;height:43px;text-align:center;font:bold 17px/44px "Microsoft YaHei",sans-serif;transform:rotate(-2deg);background:#061f1d;border-radius:8px;color:#d0f094;text-shadow:0 0 7px #89f269}
 .voyage-puff{position:absolute;left:227px;top:321px;opacity:0;z-index:212;font:900 32px/1 sans-serif;color:#feeb6a;-webkit-text-stroke:1.4px #7e3513}
-.voyage-layer .voyage-captain{position:absolute;left:852px;top:220px;width:129px;height:146px;padding-top:114px;z-index:93;
-  font-size:17px;color:#183997;text-shadow:0 1px 2px white;font-weight:bold;white-space:nowrap}
-.voyage-captain:before{content:'';position:absolute;left:15px;top:-4px;width:99px;height:128px;
-  background:url('UI/login-reference-v7/sailor.png') left top/400% 100% no-repeat;transform:scaleX(-1)}
+.voyage-layer .voyage-captain{position:absolute;left:868px;top:241px;width:109px;height:116px;padding-top:95px;z-index:93;
+  font-size:16px;color:#183997;text-shadow:0 1px 2px white;font-weight:bold;white-space:nowrap}
+.voyage-captain:after{content:'';position:absolute;z-index:-1;left:10px;top:71px;width:89px;height:18px;border:3px solid #81efd4;border-radius:50%;background:#6144317d;box-shadow:0 0 4px #9dffcd}
+.voyage-captain:before{content:'';position:absolute;left:8px;top:0;width:91px;height:94px;
+  background:url('world-atlas/assets/characters/shandian-youyou.png') center/contain no-repeat;transform-origin:50% 95%;animation:voyage-sway 2.6s ease-in-out alternate infinite}
+@keyframes voyage-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 .voyage-layer .voyage-sign{position:absolute;z-index:90;left:798px;top:404px;width:93px;height:114px;color:#17160d;font-size:18px;
   font-weight:900;line-height:21px;padding-top:7px;background:#ffd52c;border:3px solid #282019;border-radius:6px;
   box-shadow:0 4px #624220,2px 6px 5px #4727147a}
 .voyage-sign span{display:block;margin-top:54px;font:bold 14px/25px Arial,sans-serif;background:#221a13;color:#ffda3e}
 .voyage-sign span:before{content:'';position:absolute;left:12px;top:32px;width:64px;height:49px;transform:rotate(-22deg);background:url('UI/voyage/kraken.svg') center/cover;filter:brightness(0)}
-.voyage-glass{position:absolute;inset:0;z-index:1;overflow:hidden}
-.voyage-port{position:absolute;overflow:hidden;border-radius:50%;background:linear-gradient(#97d9f3 0%,#def3ff 47%,#2589ce 48%,#19659c 100%)}
-.voyage-port.small-1{left:21px;top:115px;width:94px;height:128px;transform:rotate(16deg)}
-.voyage-port.small-2{left:170px;top:82px;width:80px;height:116px;transform:rotate(14deg)}
-/* Trace the painted frames instead of leaving a second rim of sky below them. */
-.voyage-port.main-1{left:380px;top:-32px;width:213px;height:240px;border-radius:0;clip-path:path("M1 155 Q1 100 54 26 H200 C239 155 160 226 76 238 Q6 233 1 155Z")}
-.voyage-port.main-2{left:762px;top:-26px;width:212px;height:245px;border-radius:0;clip-path:path("M7 30 H126 Q195 59 208 162 C212 249 154 258 95 233 Q-16 181 7 30Z")}
-.voyage-port:before,.voyage-port:after{content:'';position:absolute;inset:0}
-.voyage-port:before{inset:-20%;transform:rotate(-15deg);background:linear-gradient(transparent 41%,#2198e2 42%,#1d6c9e);animation:voyage-sea 4s ease-in-out alternate infinite}
-.main-1:before,.main-2:before{transform:none}
-.main-1:after,.main-2:after{background:radial-gradient(ellipse at 50% 51%,transparent 0 26%,#223438 27% 29%,transparent 30%),repeating-conic-gradient(#242e2e 0deg 2deg,transparent 3deg 60deg);mask-image:radial-gradient(ellipse at 50% 51%,transparent 25%,black 26%)}
-@keyframes voyage-sea{to{translate:0 12px}}
-.voyage-layer:is([data-phase="battle"],[data-phase="lost"]) .voyage-port:before{background: url('UI/voyage/kraken.svg') center/cover;animation:voyage-tentacles 3s ease-in-out alternate infinite}
-.voyage-layer[data-phase="battle"] .main-2:before{animation-delay:-1.65s;scale:-1 1}
-@keyframes voyage-tentacles{from{translate:-10px -14px;rotate:-10deg}to{translate:14px 8px;rotate:4deg}}
-.voyage-glass:is([data-cracks="1"],[data-cracks="2"]) .main-1,
-.voyage-glass[data-cracks="2"] .main-2{background:#b3dded}
-.voyage-glass:is([data-cracks="1"],[data-cracks="2"]) .main-1:after,
-.voyage-glass[data-cracks="2"] .main-2:after{
-  background:repeating-conic-gradient(from 8deg at 45% 54%,#ffffffe8 0deg .6deg,transparent 1deg 20deg,#fff9 21deg 22deg,transparent 23deg 51deg),
-    repeating-radial-gradient(ellipse at 45% 54%,transparent 0 21px,#ffffff87 22px 23px,transparent 24px 32px),
-    radial-gradient(ellipse at 50% 51%,transparent 0 26%,#223438 27% 29%,transparent 30%),repeating-conic-gradient(#242e2e 0deg 2deg,transparent 3deg 60deg);
-  mask-image:none}
+#mapContainer .voyage-watch{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);margin:0;border-radius:9px}
+/* Let the painted ship's alpha windows, crossbars and moving sea show through
+   until the attack. The three masks cover precisely four panes, not the HUD. */
+#mapContainer #mapPic.dadaRuning{position:absolute;top:0;left:0;margin:0;width:1024px;height:645px;display:block}
+.voyage-glass{position:absolute;inset:0;z-index:1;overflow:hidden;display:none}
+.voyage-layer:is([data-phase=battle],[data-phase=lost]) .voyage-glass{display:block}
+.voyage-port{position:absolute;overflow:hidden;background:#497688 url('UI/voyage/kraken.svg') center/cover}
+.voyage-port.small{left:22px;top:81px;width:235px;height:170px;clip-path:path("M0 103 Q8 40 51 39 Q97 43 95 93 Q87 157 36 161 Q1 157 0 103Z M148 67 C147 11 189 -8 214 17 C252 51 210 127 169 115 Q148 99 148 67Z")}
+.voyage-port.small:before{content:'';position:absolute;inset:0;background:url('UI/voyage/kraken-port-v1.webp') center/100% 100%}
+.voyage-port.main-1{left:382px;top:35px;width:211px;height:174px;clip-path:path("M1 90 Q3 54 16 37 L24 35 L37 20 H44 V0 H118 V20 H207 C211 95 165 139 149 145 L130 140 L102 169 Q9 184 1 90Z")}
+.voyage-port.main-2{left:754px;top:47px;width:215px;height:179px;clip-path:path("M15 1 H125 V34 H208 Q233 161 148 171 L107 169 L86 146 L53 146 Q4 89 15 1Z")}
+.voyage-port:is(.main-1,.main-2):before,.voyage-port:is(.main-1,.main-2):after{
+  content:'';position:absolute;inset:0;background-repeat:no-repeat;
+  background-size:calc(var(--frames) * 100%) 100%;animation:voyage-strip var(--period) steps(var(--frames)) infinite}
+.voyage-port.main-1{--frames:14;--period:1.4s;
+  mask-image:linear-gradient(to bottom,transparent 11%,#000 18%),radial-gradient(ellipse 45px 32px at 38% 6%,#000 53%,transparent)}
+.voyage-port.main-1:before{top:21px;background-image:url('UI/voyage/kraken-arm-v1.webp')}
+.voyage-port.main-1:after{left:44px;width:74px;height:21px;background-image:url('UI/voyage/kraken-eye-v1.webp')}
+.voyage-port.main-2{--frames:10;--period:1s;
+  mask-image:linear-gradient(to bottom,transparent 18%,#000 25%),radial-gradient(ellipse 66px 65px at 30% 30%,#000 62%,transparent)}
+.voyage-port.main-2:before{top:34px;background-image:url('UI/voyage/kraken-curl-v1.webp')}
+.voyage-port.main-2:after{left:14px;width:112px;height:34px;background-image:url('UI/voyage/kraken-tip-v1.webp')}
+@keyframes voyage-strip{to{background-position:calc(100% * var(--frames) / (var(--frames) - 1)) 0}}
+.voyage-glass:is([data-cracks="1"],[data-cracks="2"]) .main-1 i,.voyage-glass[data-cracks="2"] .main-2 i{
+  position:absolute;inset:0;z-index:1;background:url('UI/voyage/fracture-v1.svg') center/100% 100% no-repeat}
+.voyage-glass[data-cracks="1"] .main-1 i{transform:translate(55px,11px) scale(.66)}
+.voyage-glass[data-cracks="2"] .main-2 i{transform:translate(-34px,15px) scale(-.57,.69) rotate(23deg)}
+.voyage-layer[data-phase=lost] .voyage-port:is(.main-1,.main-2):before,
+.voyage-layer[data-phase=lost] .voyage-port:is(.main-1,.main-2):after{animation-play-state:paused}
 .voyage-bar{position:absolute;z-index:201;top:443px;width:215px;height:31px;border:9px solid white;border-radius:10px;box-shadow:0 0 4px #54412c;background:#071420}
 .voyage-bar.red{left:61px;background:#6e1211}
 .voyage-bar.green{right:39px}
@@ -68,24 +81,29 @@
 .voyage-bar.green i{margin-left:auto;background:linear-gradient(#7ae14b,#1ca813 42%,#04720b)}
 .voyage-bar b{position:absolute;inset:0;text-align:center;font:bold 16px/31px Arial;color:white;text-shadow:1px 2px 2px #241010}
 .voyage-bar:after{content:'';position:absolute;top:-26px;width:78px;height:76px;border:6px solid white;box-shadow:0 0 3px #47221892}
-.voyage-bar.red:after{left:-59px;border-radius:12px;background:#89c1d7 url('UI/voyage/kraken.svg') center/cover}
+.voyage-bar.red:after{left:-59px;border-radius:12px;background:#89c1d7 url('UI/voyage/kraken-avatar-v1.webp') center/cover}
 .voyage-bar.green:after{right:-50px;border-radius:50%;background:#f7ca21 url('UI/emoji/emoji5.svg') center/70% no-repeat}
 .voyage-call{position:absolute;z-index:205;left:683px;top:516px;border-radius:22px;background:#271506e3;padding:6px 15px;font:bold 17px/1.3 "Microsoft YaHei",sans-serif;color:#ffef9e}
-.voyage-talk{position:absolute;z-index:214;left:200px;top:131px;width:460px;min-height:66px;border-radius:16px;border:7px solid #fff9;
-  box-shadow:0 5px 0 #62462e6e,inset 0 0 3px #af7c4b;padding:16px 25px 13px 117px;color:#2b1508;white-space:pre-line;
-  background:#fffcf0e8;font:bold 21px/1.54 "Microsoft YaHei",sans-serif}
-.voyage-talk:before{content:'';position:absolute;left:-9px;top:-21px;width:96px;height:95px;background:#fff2b8 url('UI/login-reference-v7/sailor.png') left top/400% 100%;border:4px solid #77512e;border-radius:15px;box-shadow:0 0 0 5px #ffffffe0}
-.voyage-layer:is([data-phase="battle"],[data-phase="lost"]) .voyage-talk:before{background:#557282 url('UI/voyage/kraken.svg') center/cover}
-.voyage-layer[data-phase="lost"] .voyage-talk{color:#c5250b}
-.voyage-poster{position:absolute;z-index:225;left:195px;top:112px;width:620px;height:400px;background:#82d3fa url('UI/voyage/splash.svg') center/cover;border:6px solid white;
+.voyage-talk{position:absolute;z-index:214;left:194px;top:131px;width:625px;min-height:103px;box-sizing:border-box;border-radius:14px;border:7px solid #fff9;
+  box-shadow:0 5px 0 #62462e6e,inset 0 0 3px #af7c4b;padding:18px 14px 10px 110px;color:#2b1508;white-space:pre-line;
+  background:#fffcf0e8;font:bold 21px/1.4 "Microsoft YaHei",sans-serif}
+.voyage-talk:before{content:'';position:absolute;left:-9px;top:-15px;width:74px;height:74px;background:#fff2b8 url('world-atlas/assets/characters/shandian-youyou.png') center/contain no-repeat;border:4px solid #77512e;border-radius:12px;box-shadow:0 0 0 5px #ffffffe0}
+.voyage-talk:is([data-voice=monster],[data-voice=angry]):before{background:#557282 url('UI/voyage/kraken-avatar-v1.webp') center/cover}
+.voyage-talk[data-voice=angry]{color:#b23d0d}
+.voyage-poster{position:absolute;pointer-events:auto;z-index:225;left:195px;top:112px;width:620px;height:400px;background:#82d3fa url('UI/voyage/splash.svg') center/cover;border:6px solid white;
   border-radius:7px;box-shadow:0 4px 18px #4d2919b0;overflow:hidden}
-.voyage-poster button{position:absolute;right:4px;top:4px;width:42px;height:42px;border-radius:50%;color:white;font:900 34px/38px sans-serif;background:#db3622;border:2px solid white}
+#mapContainer:has(.voyage-poster:not([hidden])) #sceneTooltip{display:none}
+.voyage-poster button{position:absolute;z-index:3;right:4px;top:4px;width:42px;height:42px;border-radius:50%;color:white;font:900 34px/38px sans-serif;background:#db3622;border:2px solid white}
 .voyage-poster strong{display:block;white-space:pre-line;font:bold 39px/1.3 "Microsoft YaHei",sans-serif;letter-spacing:3px;color:#c62716;padding:26px 42px;text-shadow:0 2px #fffbce}
 .voyage-layer[data-phase="warning"] .voyage-poster:after{content:'';position:absolute;left:220px;bottom:39px;width:184px;height:64px;border-radius:50%;
   background:repeating-radial-gradient(ellipse,#0d2841 0 46%,#bbf8ff 47% 55%,#106ab5 56% 67%,#fff 68% 70%);box-shadow:-18px 3px 0 -4px #d9ffff,17px -7px 0 -7px #fff;animation:voyage-pool 1.2s infinite alternate ease-in-out}
 @keyframes voyage-pool{0%{transform:scale(.6) rotate(-7deg)}100%{transform:scale(1.3) rotate(4deg)}}
 .voyage-layer[data-phase="lost"] .voyage-poster{background-image:url('UI/voyage/splash.svg#failed')}
 .voyage-layer[data-phase="lost"] .voyage-poster strong{color:#082f73}
+#mapContainer .voyage-cue{position:absolute;z-index:1;inset:0;margin:0;width:100%;height:100%}
+.voyage-whirlpool{position:absolute;z-index:2;bottom:0;left:25.333%;width:52.667%;height:30.052%;--frames:26;
+  background:url('UI/voyage/whirlpool-v1.webp') 0 0/2600% 100% no-repeat;
+  animation:voyage-strip 3.25s steps(26) infinite}
 .voyage-sheet{display:grid;place-items:center;pointer-events:auto;z-index:635}
 .voyage-panel{position:relative;box-sizing:border-box;text-align:center;font:bold 20px/1.48 "Microsoft YaHei",sans-serif;color:#213980}
 .voyage-panel button.voyage-close{position:absolute;right:12px;top:12px;z-index:2;border-radius:50%;width:43px;height:43px;color:#124998;background:#ffea34;font:bold 38px/39px Arial;box-shadow:0 3px 0 #083964,0 0 0 3px #fa9f18}
@@ -121,6 +139,24 @@
 .voyage-stamp:before{content:'';display:block;width:98px;height:98px;margin-bottom:6px;border-radius:50%;background:var(--scene) center/cover;border:5px solid #c19262;box-shadow:0 2px 0 #71462a}
 .voyage-stamp.is-here:before{border-color:#f9d838;box-shadow:0 0 0 4px #c7560a}
 .voyage-chart .voyage-primary{margin-top:15px}
+/* Episode 03, 10:31. The painted cross remains the close button. */
+.voyage-island-chart{width:606px;height:430px;transform:translate(23px,-17px);filter:drop-shadow(1px 6px 4px #3d241771)}
+.voyage-island-chart h2{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+#mapContainer .voyage-island-map{position:absolute;inset:0;width:100%;height:100%;margin:0;visibility:hidden;
+  clip-path:polygon(1% 2.5%,21% 2%,25% 4%,26% 2.5%,39% 2%,41% 4%,44% .3%,59% 2.6%,70% 1.5%,92% 2%,99.6% 3.4%,100% 32%,97% 44%,91% 48%,97% 49%,98% 57%,97.5% 78%,85% 81%,86.5% 89%,83% 90%,84% 94%,83% 99%,51% 99.5%,26% 98.5%,2.4% 99%,2% 89%,11% 88%,15% 86%,11% 84%,.6% 83%,1% 47%,.3% 43%,2% 35%,.4% 30%)}
+#mapContainer .is-unrolled .voyage-island-map{visibility:visible}
+.voyage-panel.is-unrolled .voyage-close{right:14px;top:13px;background:transparent;color:transparent;box-shadow:none;width:54px;height:54px}
+.voyage-panel.is-unrolled .voyage-close:hover{background:#ffde6070}
+.voyage-chart-stop{position:absolute;border-radius:48%;visibility:hidden}
+.is-unrolled .voyage-chart-stop{visibility:visible}
+.voyage-chart-stop.trees{left:88px;top:201px;width:394px;height:149px}
+.voyage-chart-stop.wings{left:283px;top:51px;width:253px;height:135px}
+.voyage-chart-stop.island{left:43px;top:40px;width:105px;height:99px}
+.voyage-chart-stop:is(:focus-visible,:hover){box-shadow:inset 0 0 14px #fffa5b,0 0 7px #ffefa5}
+.voyage-chart-hint{position:absolute;bottom:-46px;left:0;right:0;border-radius:18px;padding:6px 12px;background:#fff6ca;border:2px solid #8c5a28;color:#64260c;font-size:19px}
+.voyage-chart-hint:empty{display:none}
 @media(prefers-reduced-motion:reduce){
-  .voyage-layer *,.voyage-layer *:before,.voyage-layer *:after,#mapContainer #dadaHorn:after{animation:none!important;transition:none!important}
+  .voyage-whirlpool{display:none}
+  #mapContainer #mapPic.dadaRuning{animation:none}
+  .voyage-layer *,.voyage-layer *:before,.voyage-layer *:after,#mapContainer .voyage-handle:after{animation:none!important;transition:none!important}
 }

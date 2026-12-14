@@ -56,7 +56,9 @@ test('first paint conceals legacy placeholders before any deferred startup scrip
   assert.match(html,/<body class="box-game-booting">/);
   assert.match(html,/body\.box-game-booting #mapContainer\{visibility:hidden\}/);
   assert.ok(html.indexOf('local-loading.css')<html.indexOf('<body'));
-  assert.ok(html.indexOf('src="local-loading.js"')<html.indexOf('src="local-bootstrap.js"'));
+  const scripts=[...html.matchAll(/<script\s+defer\s+src="([^"?]+)(?:\?[^"]*)?"/g)].map(match=>match[1]);
+  const loading=scripts.indexOf('local-loading.js'),bootstrap=scripts.indexOf('local-bootstrap.js');
+  assert.ok(loading>=0&&bootstrap>loading,'deferred loading script must exist and precede bootstrap, including versioned URLs');
 });
 
 test('shared startup waits for authenticated profile, actual scene image and decode before uncovering',async()=>{
