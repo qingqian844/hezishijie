@@ -455,8 +455,10 @@
       if(request.itemId==='feather'){root.BoxGame?.stop?.();sample();}
       return send({...request,type:'magic'});
     },
-    playMusic(key){return ['1','ballRoom'].includes(desired.scene)&&send({type:'music-note',key});},
-    collectMusic(id){return desired.scene==='ballRoom'&&send({type:'music-collect',id});},
+    playMusic(key,split=false){
+      return ['1','ballRoom'].includes(desired.scene)&&send({type:'music-note',key,...(split?{split:true}:{})});
+    },
+    collectMusic(id,part){return desired.scene==='ballRoom'&&send({type:'music-collect',id,...(part?{part}:{})});},
     soundHorn(id){return desired.scene==='dada'&&Number.isSafeInteger(id)&&send({type:'dada-horn',id});},
     start,close,rejoin:join,flushMovement:sample,applyModerationStatus,ensureSceneProfile,get sceneEpoch(){return generation+':'+roomGeneration;},get moderation(){return moderationState?{account:moderationState.account,violations:moderationState.violations,mutedUntil:moderationState.mutedUntil,ipBanUntil:moderationState.ipBanUntil,serverTime:moderationState.serverTime}:null;},get room(){return {...desired};},get counts(){return {...countsState};},get ready(){return ready();},sendChat(text){if(!ready()){status(moderationBlocked?moderationNotice():'已断开，消息未发送');return false;}return send({type:'chat',text:String(text)});},action(kind,value){
     if(kind==='dance'||kind==='greet'||kind==='sit')sample();

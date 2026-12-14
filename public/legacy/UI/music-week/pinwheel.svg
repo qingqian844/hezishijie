@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="a"><stop stop-color="#ff7464"/><stop offset=".55" stop-color="#ef1b34"/><stop offset="1" stop-color="#9d001a"/></linearGradient>
+    <linearGradient id="b" x2=".6" y2="1"><stop stop-color="#ffe767"/><stop offset=".65" stop-color="#ffac00"/><stop offset="1" stop-color="#e65702"/></linearGradient>
+    <linearGradient id="c"><stop stop-color="#0f9786"/><stop offset="1" stop-color="#0bfae8"/></linearGradient>
+    <linearGradient id="d" x2=".85" y2=".5"><stop stop-color="#7be9ff"/><stop offset=".68" stop-color="#1381e6"/><stop offset="1" stop-color="#3734a9"/></linearGradient>
+  </defs>
+  <g stroke="#3d2329" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M23 24 Q17 11 11 8 C25 -2 37 1 42 17 Q34 11 23 24" fill="url(#a)"/>
+    <path d="M24 23 Q36 17 40 11 C50 25 47 37 31 42 Q37 34 24 23" fill="url(#b)"/>
+    <path d="M25 24 Q31 37 37 40 C23 50 11 47 6 31 Q14 37 25 24" fill="url(#c)"/>
+    <path d="M24 25 Q11 31 8 37 C-2 23 1 11 17 6 Q11 14 24 25" fill="url(#d)"/>
+    <path d="M11 23 23 24 24 13 26 24 37 25 25 26 23 36 22 25Z" fill="#42264f" stroke="none" opacity=".6"/>
+    <circle cx="24" cy="24" r="4.8" fill="#ffd54c"/><circle cx="23" cy="22" r="2.2" fill="#fff" stroke="none"/>
+  </g>
+</svg>

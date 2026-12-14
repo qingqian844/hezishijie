@@ -92,15 +92,21 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 当前规则可从 GET catalog 的 rewardRules 获取。主要换算：挖宝 `floor(score/100)`；人工降雨 `floor(score/50)`；怀旧接包子 `round(score/20)`；赛特魔球 `floor(score/20)`；24 点正确题 score=1 得 10；俄罗斯方块 score=消行数，每行 2；五子棋 score 仅允许 10/3/1，分别对应胜/和/负。弹珠机接受原客户端结算值 0–60 并封顶 60。其他旧游戏桥须按对应 rule 的 divisor 换算，不能直接提交任意 coins。
 
-资格奖励：driving_license（score=5、至少 15 秒）发驾驶证；assemble_no7（score=6、至少 5 秒）发银河七号；dig_mine（score=1、至少 4 秒）由服务器随机选择矿物。前两者重复通关不复制物品；矿物每天每账号最多 60 份。物品数据结构：caps `[id,name,0,"Infinity"]`，items `[name,id]`，gems `[id,name]`。reward.items 中为 `{category,id,name}`。
+资格奖励：driving_license（score=5、至少 15 秒）发驾驶证；assemble_no7（集齐零件、score=6、至少 5 秒）发银河七号。已拥有的资格物品不重复发放。采矿使用独立的 `GET /api/mining`、`POST /api/mining/action`、`POST /api/mining/recycle`，不再走 dig_mine 票据；无每日矿物份数上限，矿石背包容量 2000。物品数据结构：caps `[id,name,0,"Infinity"]`，items `[name,id]`，gems `[id,name]`。reward.items 中为 `{category,id,name}`。
 
 每日总游戏盒币上限 5000（UTC 日界）。服务端执行票据归属、时长、分数上限、每日上限、幂等和钱包事务；**客户端仍负责小游戏模拟，不能据此宣称已完整反作弊**。原始成绩可以被改动的风险仍存在，联网竞技游戏应进一步采用服务器判定胜负。
+
+## 歌舞城演奏（WebSocket）
+
+同服同场发送 `music-note {key,split:true}`（仅 ballRoom 的 drums、stereo）。旁人只收到音符；本人按乐器取得 `music-drop {key,id,delay,lifetime,split:true,fall}`，时长单位毫秒。演奏结束先发 `music-collect {id,part:"fitness"}`，收到成功的 `music-result` 后可独立拾取 `part:"coins"`、`part:"honor"`。每部分仅可领取一次；每日次数与间隔仅在首步扣减。切图、掉线和超时使未领部分失效。旧客户端不传 split 和 part 时仍使用原合并奖励。中央车站的键盘等乐器只同步声音。
 
 ## 游戏存档
 
 `GET /api/saves/:slot` → `{data,updatedAt}`；没有存档时 data 为 null。
 
-`PUT /api/saves/:slot {data}` → `{data,updatedAt}`。slot 白名单：yinwei、moodnote、sokoban、park_car、24point、jiaozi、supperzzle、tetris、zuma。每份 JSON 最大 64 KB、嵌套最多 30 层；递归拒绝 account/password/token/session/inventory/coin/coins/bankCoins/savings 等权威字段，存档不会回写 profile。
+`PUT /api/saves/:slot {data}` → `{data,updatedAt}`。slot 白名单：yinwei、sokoban、park_car、24point、jiaozi、supperzzle、tetris、zuma。每份 JSON 最大 64 KB、嵌套最多 30 层；递归拒绝 account/password/token/session/inventory/coin/coins/bankCoins/savings 等权威字段，存档不会回写 profile。
+
+旧 moodnote 仅保留读取，写入返回 409；心情面包改用全服共享的 `GET /api/mood-bread` 和 `POST /api/mood-bread/action`。
 
 ## 农场与家具
 

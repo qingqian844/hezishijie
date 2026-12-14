@@ -18,7 +18,7 @@
   function button(cls,name,action,text){
     const el=node('button','mw-button '+cls,text);
     el.type='button';el.title=name;el.setAttribute('aria-label',name);
-    el.addEventListener('click',e=>{e.stopPropagation();action();});
+    el.addEventListener('click',e=>{e.stopPropagation();if(el.isConnected)action(e);});
     return el;
   }
   function after(view,run,ms){
@@ -28,6 +28,8 @@
   function dispose(view){
     if(!view)return;
     view.timers.forEach(clearTimeout);view.timers.clear();
+    for(const badge of view.awards||[])badge.remove();
+    if(view.backdrop)view.backdrop.removeEventListener('load',view.align);
     if(view.film){view.film.onended=view.film.onerror=null;view.film.pause();view.film.removeAttribute('src');view.film.load();}
     view.el.remove();
   }
@@ -78,7 +80,7 @@
   function play(view,key){
     if(stage!==view||scene()!==view.scene)return;
     unlock();flash(view,key);
-    const sent=root.BoxOnline?.playMusic(key);
+    const sent=root.BoxOnline?.playMusic(key,view.scene==='ballRoom'&&Object.hasOwn(albums,key));
     if(key==='mic')byId('actionDance')?.click();
     if(!sent&&view.scene==='ballRoom')hint(view,'正在连接舞台，连好后再试一次。');
   }
@@ -88,7 +90,10 @@
     view.hide=after(view,()=>{view.info.hidden=true;},4400);
   }
   function instrument(view,key,name,cls){
-    const el=button('mw-instrument '+cls,name,()=>play(view,key));
+    const el=button('mw-instrument '+cls,name,event=>{
+      if(view.scene==='ballRoom'&&Object.hasOwn(albums,key))entertainment(view,key,event);
+      else{hideChoice(view);play(view,key);}
+    });
     view.keys.set(key,el);view.el.append(el);return el;
   }
   function keyboard(view,fn){
@@ -116,71 +121,205 @@
     instrument(view,'drums','击鼓','mw-beat').textContent='♪';
     view.el.append(button('mw-test','音乐记忆挑战',challenge,'挑战'));
   }
+  const ballroomArt='UI/music-week/',albums={
+    drums:{instrument:'架子鼓',side:'mw-at-drums',left:632,top:179,outline:'drums-outline.svg'},
+    stereo:{instrument:'音响',side:'mw-at-stereo',left:192,top:158,outline:'amp-outline.svg'}
+  };
+  const icons={fitness:ballroomArt+'fitness.svg',coins:'UI/spirit-learning/coins-v1.png',honor:'UI/missions/honor-60002-v1.png'};
+  const labels={fitness:'体力',coins:'盒币',honor:'奖章'};
+  function hideChoice(view,restore=false){
+    const choice=view.choice;if(!choice)return;
+    view.choice=null;choice.origin.setAttribute('aria-expanded','false');choice.el.remove();
+    if(restore)choice.origin.focus?.({preventScroll:true});
+  }
+  function entertainment(view,key,event){
+    if(view!==stage||scene()!=='ballRoom')return;
+    const origin=view.keys.get(key),album=albums[key];
+    if(view.choice?.origin===origin){hideChoice(view,true);return;}
+    hideChoice(view);
+    // 15:59, 16:02, 16:57: the little windmill appears just over the
+    // place clicked. A second gesture chooses the actual entertainment.
+    const control=button('mw-entertain',album.instrument+' · 娱乐',()=>{
+      if(view.choice?.el!==control||stage!==view)return;
+      hideChoice(view,true);
+      for(const current of view.drops.values()){
+        if(current.key!==key)continue;
+        hint(view,current.items.size?'先捡起上次演奏的奖励吧！':'这场演奏还没结束呢！');
+        return;
+      }
+      play(view,key);
+    });
+    control.append(picture(ballroomArt+'pinwheel.svg'),node('span','','娱乐'));
+    let x=album.left,y=album.top;
+    if(event.detail&&Number.isFinite(event.clientX)&&Number.isFinite(event.clientY)){
+      const r=view.el.getBoundingClientRect();
+      if(r.width&&r.height){
+        x=Math.round(1024*(event.clientX-r.left)/r.width)-27;
+        y=Math.round(630*(event.clientY-r.top)/r.height)-75;
+      }
+    }
+    control.style.left=Math.max(0,Math.min(x,965))+'px';
+    control.style.top=Math.max(50,Math.min(y,470))+'px';
+    origin.setAttribute('aria-expanded','true');view.el.append(control);view.choice={origin,el:control};
+    control.focus({preventScroll:true});
+  }
   function ballroom(view){
     const lights=node('div','mw-floor');
     for(let i=0;i<24;i++)lights.append(node('i',''));
     view.el.append(lights);
-    instrument(view,'stereo','打开音响','mw-stereo');
-    instrument(view,'drums','敲击架子鼓','mw-drums');
+    for(const key of ['stereo','drums']){
+      const album=albums[key],target=instrument(view,key,key==='drums'?'敲击架子鼓':'打开音响','mw-'+key);
+      target.setAttribute('aria-expanded','false');
+      const line=picture(ballroomArt+album.outline);line.className='mw-outline';view.el.append(line);
+    }
     instrument(view,'mic','对着话筒跳舞','mw-mic');
     const mimi=button('mw-mimi','咪咪美人鱼',()=>{
+      hideChoice(view);
       const p=account();
-      hint(view,'点音响或架子鼓，再捡起舞台上的奖励。点话筒一起跳舞！\n舞台体力 '+(p.musicFitness||0)+' · 荣誉 '+(p.citizen?.honor||0));
+      hint(view,'点音响或架子鼓，再点小风车「娱乐」。演完别忘分别捡盒币和奖章。点话筒一起跳舞！\n舞台体力 '+(p.musicFitness||0)+' · 荣誉 '+(p.citizen?.honor||0));
     });
     mimi.append(picture('world-atlas/assets/characters/mermaid-mimi.png'),node('span','','咪咪美人鱼'));view.el.append(mimi);
     view.info=node('div','mw-hint');view.info.setAttribute('role','status');view.info.hidden=true;view.el.append(view.info);
   }
+  function performer(key){
+    const el=node('span','mw-player '+albums[key].side);
+    el.setAttribute('aria-hidden','true');
+    const face=node('span','mw-soloist'),wand=node('span','mw-wand');
+    face.append(picture(ballroomArt+'busker.svg'));wand.append(picture(ballroomArt+'pinwheel.svg'));
+    el.append(node('i','mw-spring'),node('i','mw-shoe'),face,wand,node('i','mw-glove'));return el;
+  }
   function removeDrop(view,id){
     const ticket=view.drops.get(id);
-    if(ticket){ticket.el.remove();view.drops.delete(id);}
+    if(!ticket)return;
+    ticket.el.remove();view.drops.delete(id);
+    for(const timer of ticket.timers){clearTimeout(timer);view.timers.delete(timer);}
+    ticket.timers.clear();
+  }
+  function later(view,ticket,fn,ms){
+    const timer=after(view,()=>{
+      ticket.timers.delete(timer);
+      if(view===stage&&view.drops.get(ticket.id)===ticket)fn();
+    },ms);ticket.timers.add(timer);
+  }
+  function collect(view,ticket,part){
+    const {id}=ticket;
+    if(view!==stage||scene()!==view.scene||view.drops.get(id)!==ticket||ticket.done.has(part))return;
+    const pending=ticket.pending.get(part),item=ticket.items.get(part);
+    if(pending&&!pending.retry)return;
+    if(!item&&part!=='fitness')return;
+    if(item)item.disabled=true;
+    const request={};ticket.pending.set(part,request);
+    if(!root.BoxOnline?.collectMusic(id,part==='legacy'?undefined:part)){
+      removeDrop(view,id);hint(view,'舞台已断开，请重新演奏。');return;
+    }
+    later(view,ticket,()=>{
+      if(ticket.pending.get(part)!==request||request.wait)return;
+      // Let a slow acknowledgement through until the user actually retries.
+      if(item){item.disabled=false;request.retry=true;hint(view,'没收到拾取结果，可以再点一次。');}
+      else{removeDrop(view,id);hint(view,'暂时未收到演奏结果，请重新进入歌舞城。');}
+    },5000);
+  }
+  function land(view,ticket){
+    const {key}=ticket,album=albums[key],drum=key==='drums';
+    const tray=node('div','mw-prizes '+album.side);
+    tray.style.setProperty('--fall',ticket.fall+'ms');
+    ticket.el.remove();ticket.el=tray;view.el.append(tray);
+    for(const part of ticket.split?['coins','honor']:['legacy']){
+      const name=part==='legacy'?(drum?'拾取奖章和体力':'拾取奖章和盒币'):album.instrument+' · 拾取'+labels[part];
+      const item=button('mw-drop mw-'+part,name,()=>collect(view,ticket,part));
+      if(part==='legacy')item.append(picture(icons.honor),picture(drum?icons.fitness:icons.coins));
+      else item.append(picture(icons[part]));
+      tray.append(item);ticket.items.set(part,item);
+    }
   }
   function showDrop(view,packet){
-    if(view.drops.has(packet.id)||!['drums','stereo'].includes(packet.key))return;
-    const drum=packet.key==='drums',side=drum?'mw-at-drums':'mw-at-stereo';
-    const ticket={el:node('span','mw-player '+side),ready:false};
-    ticket.el.append(picture(smile));view.el.append(ticket.el);view.drops.set(packet.id,ticket);
-    after(view,()=>{
-      if(!view.drops.has(packet.id))return;
-      ticket.el.remove();
-      const prize=button('mw-drop '+side,drum?'拾取奖章和体力':'拾取奖章和盒币',()=>{
-        if(!ticket.ready)return;
-        ticket.ready=false;prize.disabled=true;
-        if(!root.BoxOnline?.collectMusic(packet.id)){
-          removeDrop(view,packet.id);hint(view,'舞台已断开，请重新演奏。');return;
-        }
-        after(view,()=>{ticket.ready=true;prize.disabled=false;},1250);
-      });
-      prize.append(picture('UI/missions/honor-60002-v1.png'),drum?node('b','','体'):picture('UI/spirit-learning/coins-v1.png'));
-      ticket.ready=true;ticket.el=prize;view.el.append(prize);
-    },packet.delay);
-    after(view,()=>removeDrop(view,packet.id),packet.lifetime);
+    const {id,key,delay,lifetime,split}=packet;
+    if(!Object.hasOwn(albums,key)||typeof id!=='string'||!id||id.length>64||view.drops.has(id)||
+       !Number.isInteger(delay)||delay<0||delay>10000||!Number.isInteger(lifetime)||lifetime<=delay||lifetime>60000||
+       split!==undefined&&split!==true)return;
+    // One instrument has at most one live ticket. Ignore timers and detached
+    // controls belonging to a previous performance, even after a tab sleeps.
+    for(const other of view.drops.values())if(other.key===key)removeDrop(view,other.id);
+    const ticket={id,key,split,delays:0,el:performer(key),done:new Set(),pending:new Map(),timers:new Set(),items:new Map(),
+      fall:Number.isInteger(packet.fall)&&packet.fall>0&&packet.fall<=1000?packet.fall:500};
+    view.el.append(ticket.el);view.drops.set(id,ticket);
+    later(view,ticket,()=>split?collect(view,ticket,'fitness'):land(view,ticket),delay);
+    later(view,ticket,()=>removeDrop(view,id),lifetime);
+  }
+  function earned(view,ticket,part){
+    const fitness=part==='fitness';
+    const el=node('span','mw-earned mw-'+part+' '+albums[ticket.key].side);
+    el.setAttribute('role','status');el.setAttribute('aria-label',labels[part]+' +1');
+    el.append(picture(icons[part]),node('b','',fitness?'体 +1':'+1'));
+    if(fitness){
+      view.awards.add(el);byId('mapContainer').append(el);
+    }else view.el.append(el);
+    after(view,()=>{view.awards.delete(el);el.remove();},fitness?1700:1100);
   }
   function receive(packet){
     const view=stage;
-    if(!view||packet.scene!==view.scene||packet.scene!==scene()||packet.server!==account().server)return;
+    if(!view||packet?.scene!==view.scene||packet.scene!==scene()||packet.server!==account().server)return;
     if(packet.type==='music-note'){flash(view,packet.key);return;}
     if(view.scene!=='ballRoom')return;
     if(packet.type==='music-drop'){showDrop(view,packet);return;}
-    if(packet.type!=='music-result'||!view.drops.has(packet.id))return;
-    if(packet.reason!=='wait')removeDrop(view,packet.id);
-    if(!packet.reward){
-      hint(view,({wait:'过两秒再捡，奖励还在！',limit:'今日舞台奖励已领满，还可以继续演奏。',full:'背包已满。'})[packet.reason]||'请重新进入歌舞城。');
+    const ticket=view.drops.get(packet.id),part=ticket?.split?packet.part:'legacy';
+    if(packet.type!=='music-result'||!ticket||ticket.key!==packet.key||!ticket.pending.has(part))return;
+    if(packet.reason==='wait'){
+      const attempt=ticket.pending.get(part);
+      if(attempt.wait)return;attempt.wait=true;attempt.retry=false;
+      if(part==='fitness'&&++ticket.delays>3){
+        removeDrop(view,ticket.id);hint(view,'这场演奏未能结束，请稍后再试。');return;
+      }
+      const ms=Number.isSafeInteger(packet.retryMs)?Math.min(2400,Math.max(100,packet.retryMs)):2200;
+      later(view,ticket,()=>{
+        if(ticket.pending.get(part)!==attempt)return;
+        ticket.pending.delete(part);
+        if(part==='fitness')collect(view,ticket,part);
+        else ticket.items.get(part).disabled=false;
+      },ms);
+      if(part!=='fitness')hint(view,'过两秒再捡，奖励还在！');
       return;
     }
-    const text=packet.reward.fitness?'体 +1':'盒币 +1',side=packet.reward.fitness?'mw-at-drums':'mw-at-stereo';
-    const reward=node('span','mw-earned '+side);
-    reward.setAttribute('role','status');reward.append(picture('UI/missions/honor-60002-v1.png'),node('b','','+1　'+text));
-    view.el.append(reward);after(view,()=>reward.remove(),1700);
+    const reward=packet.reward;
+    if(!reward){
+      if(packet.reason==='full'&&ticket.split&&part!=='fitness'){
+        finishPart(view,ticket,part);hint(view,labels[part]+'已满。');return;
+      }
+      removeDrop(view,packet.id);
+      hint(view,({limit:'今日舞台奖励已领满，还可以继续演奏。',full:'背包已满。'})[packet.reason]||'请重新进入歌舞城。');return;
+    }
+    const parts=ticket.split?[part]:['honor',ticket.key==='drums'?'fitness':'coins'];
+    if(Object.keys(labels).some(name=>reward[name]!==Number(parts.includes(name))))return;
+    for(const name of parts)earned(view,ticket,name);
+    finishPart(view,ticket,part);
+  }
+  function finishPart(view,ticket,part){
+    ticket.pending.delete(part);ticket.done.add(part);
+    ticket.items.get(part)?.remove();
+    if(part==='fitness')land(view,ticket);
+    else if(ticket.done.size===(ticket.split?3:1))removeDrop(view,ticket.id);
   }
   function mount(){
     dispose(stage);stage=null;
     const id=scene(),map=byId('mapContainer');
     if(!map||!['1','ballRoom'].includes(id))return;
     const el=node('div','mw-stage scene-extra '+(id==='1'?'mw-central':'mw-ballroom'));
-    const view={el,scene:id,keys:new Map(),timers:new Set(),drops:new Map()};stage=view;
+    const view={el,scene:id,keys:new Map(),timers:new Set(),drops:new Map(),awards:new Set()};stage=view;
     el.addEventListener('click',e=>e.stopPropagation());
     if(id==='1')station(view);else ballroom(view);
     map.append(el);
+    if(id==='ballRoom'){
+      // The inline backdrop includes a baseline gap which differs by host.
+      const backdrop=byId('mapPic');
+      if(!backdrop)return;
+      view.backdrop=backdrop;
+      view.align=()=>{
+        if(view!==stage)return;
+        const img=backdrop.getBoundingClientRect(),rect=el.getBoundingClientRect();
+        if(rect.height)el.style.setProperty('--map-top',((img.top-rect.top)*630/rect.height)+'px');
+      };
+      backdrop.addEventListener('load',view.align);view.align();
+    }
   }
   // A local listening game. No simulated payout: the recordings show the
   // activity link but not its settlement rules.
@@ -312,8 +451,15 @@
     if(request==='intro:'+id)intro(true);
     else if(request==='music:'+id&&scene()==='1')bulletin();
   }
+  root.addEventListener('pointerdown',e=>{
+    const choice=stage?.choice;
+    if(choice&&!choice.el.contains(e.target)&&!choice.origin.contains(e.target))hideChoice(stage);
+  },true);
   root.addEventListener('keydown',event=>{
     if(event.isComposing||event.ctrlKey||event.metaKey||event.altKey||event.defaultPrevented)return;
+    if(stage?.choice&&event.key==='Escape'){
+      event.preventDefault();event.stopImmediatePropagation();hideChoice(stage,true);return;
+    }
     if(sheet&&event.key==='Escape'){
       event.preventDefault();event.stopImmediatePropagation();(sheet.escape||close)();return;
     }
@@ -329,7 +475,10 @@
   },true);
   root.addEventListener('box:scenechanged',()=>{close();mount();});
   root.addEventListener('box:online-count',e=>{
-    if(!e.detail?.connected&&stage?.drops)for(const id of stage.drops.keys())removeDrop(stage,id);
+    if(!e.detail?.connected&&stage){
+      hideChoice(stage);
+      for(const id of stage.drops.keys())removeDrop(stage,id);
+    }
   });
   function shutdown(){
     close();dispose(stage);stage=null;
