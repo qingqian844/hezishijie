@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,dirname,basename} from 'node:path';
+import {fixtureChallenge} from './fixture-challenge.mjs';
 import {createGameServer} from '../../server/index.mjs';
 import harness from '../farm-progress-harness.cjs';
 const {setup,settle}=harness;
@@ -11,7 +12,8 @@ export async function fixture(t){
   const directory=mkdtempSync(join(tmpdir(),'box-seed-client-http-'));
   const filename=join(directory,'world.sqlite');
   assert.equal(dirname(resolve(directory)),resolve(tmpdir()));
-  const game=await createGameServer({dataFile:filename,secureCookies:false,apiOptions:{rateLimits:false}});
+  const challenge=fixtureChallenge();
+  const game=await createGameServer({captchaVerifier:challenge,dataFile:filename,secureCookies:false,apiOptions:{rateLimits:false}});
   const clients=[],http=[];
   t.after(async()=>{
     for(const e of clients)e.scene('market');
@@ -34,9 +36,9 @@ export async function fixture(t){
   async function ok(path,options){const result=await api(path,options);assert.equal(result.status,path==='/api/register'?201:200,result.data.message);return result;}
   async function user(name){
     const password='isolated-seed-client-http-12345';
-    const signup=await ok('/api/register',{method:'POST',body:{name,password,confirmPassword:password}});
+    const signup=await ok('/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue()}});
     await ok('/api/logout',{method:'POST',cookie:signup.cookie,body:{}});
-    const login=await ok('/api/login',{method:'POST',body:{account:signup.data.profile.account,password}});
+    const login=await ok('/api/login',{method:'POST',body:{account:signup.data.profile.account,password,captcha:challenge.issue()}});
     assert.match(login.cookie,/^box_session=/);
     return {account:login.data.profile.account,cookie:login.cookie,profile:login.data.profile};
   }

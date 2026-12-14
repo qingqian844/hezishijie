@@ -133,14 +133,33 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   const sunlight=createFarmSunlightStore({db,one,run});
   const waterPurchases=createFarmWaterStore({db,one,run});
   const bulkSales=createFarmSaleStore({db,one,run,crops:CROPS,rules:RULES});
-  const boosts=createFarmBoostStore({db,one,run,isUnlocked:(data,plot)=>levelFor(data.xp)>=RULES.plotLevels[plot.id],...(boostRandomIndex?{randomIndex:boostRandomIndex}:{})});
+  const boosts=createFarmBoostStore({db,one,run,isUnlocked:(data,plot)=>plot.id<data.plotBeds.length,...(boostRandomIndex?{randomIndex:boostRandomIndex}:{})});
   const deliveries=createFarmDeliveryStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks});
   const flips=createFarmFlipStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,...(flipRandomIndex?{randomIndex:flipRandomIndex}:{})});
 
+  // Plot IDs key existing planting/boost histories. Ground positions are a
+  // separate, append-only selection so moving the fifth bed never resets a timer.
+  function normalizeBeds(data){
+    const rules=RULES.plotExpansion;
+    if(data.plotBeds===undefined){
+      // Freeze previously accessible ground once, including any occupied slot.
+      const last=data.plots.findLastIndex(plot=>plot.cropId||RULES.plotLevels[plot.id]<=levelFor(data.xp));
+      data.plotBeds=Array.from({length:Math.max(last+1,rules.initial)},(_,id)=>id);
+    }
+    const ids=data.plotBeds;
+    if(!Array.isArray(ids)||ids.length<rules.initial||ids.length>RULES.plotLevels.length||
+      new Set(ids).size!==ids.length||ids.some((id,i)=>!Number.isSafeInteger(id)||id<0||id>=rules.beds||i<rules.initial&&i!==id)||
+      data.plots.some((plot,i)=>plot.id!==i||i>=ids.length&&plot.cropId))fail(409,'FARM_DATA_INVALID','种植盆位置资料无效');
+  }
+  function nextPlot(data){
+    const plot=data.plotBeds.length;
+    return plot>=RULES.plotLevels.length?null:{plot,level:RULES.plotLevels[plot],cost:RULES.plotExpansion.cost};
+  }
   function readFarm(account,time) {
     farmSowClock(time);
     const row=one('SELECT data FROM farms WHERE account=?',account);
     const data=row?JSON.parse(row.data):{xp:0,water:RULES.resourceInitial,sun:RULES.resourceInitial,resourceAt:time,seeds:{},produce:{},plots:RULES.plotLevels.map((_,id)=>emptyPlot(id))};
+    normalizeBeds(data);
     if(data.magicCrystals===undefined)data.magicCrystals=0;
     if(!Number.isSafeInteger(data.magicCrystals)||data.magicCrystals<0||data.magicCrystals>RULES.maxCrystals)fail(409,'FARM_DATA_INVALID','农场魔法水晶资料无效');
     if(!Array.isArray(data.butterflies))data.butterflies=[];
@@ -175,7 +194,8 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
       magicCrystals:data.magicCrystals,boostRules:FARM_BOOST_RULES,butterflies:data.butterflies.map(item=>({...item})),tap:{...data.tap},tasks:progress.tasks(profile.account),sunDrops:sunlight.drops(profile.account,time),
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:db.prepare('SELECT * FROM farm_butterflies WHERE recipient=? AND expires_at>? ORDER BY created_at,id').all(profile.account,time).map(row=>({id:row.id,sender:identity(requireProfile(row.sender)),createdAt:row.created_at,expiresAt:row.expires_at})),
-      plots:data.plots.map(plot=>{const ready=!!plot.cropId&&time>=plot.readyAt,sownToday=sowStatus.counts.get(plot.id)??0;const progress=plot.cropId?Math.max(0,Math.min(1,(time-plot.plantedAt)/Math.max(1,plot.readyAt-plot.plantedAt))):0;return {...plot,...boosts.plotView(profile,data,plot,viewerAccount),sownToday,sowRemaining:sowStatus.sowing.dailyLimit-sownToday,baseYield:plot.cropId?plot.growthRules.yield:null,expectedYield:plot.cropId?plot.growthRules.expectedYield??null:null,unlocked:level>=RULES.plotLevels[plot.id],unlockLevel:RULES.plotLevels[plot.id],ready,needsWater:!!plot.cropId&&!plot.watered&&!ready,needsSun:!!plot.cropId&&!plot.sunned&&!ready,stage:ready?2:progress>=.45?1:0,progress};})};
+      nextPlot:viewerAccount===profile.account?nextPlot(data):null,
+      plots:data.plots.map(plot=>{const ready=!!plot.cropId&&time>=plot.readyAt,sownToday=sowStatus.counts.get(plot.id)??0;const progress=plot.cropId?Math.max(0,Math.min(1,(time-plot.plantedAt)/Math.max(1,plot.readyAt-plot.plantedAt))):0;return {...plot,...boosts.plotView(profile,data,plot,viewerAccount),sownToday,sowRemaining:sowStatus.sowing.dailyLimit-sownToday,baseYield:plot.cropId?plot.growthRules.yield:null,expectedYield:plot.cropId?plot.growthRules.expectedYield??null:null,bed:data.plotBeds[plot.id]??null,unlocked:plot.id<data.plotBeds.length,unlockLevel:RULES.plotLevels[plot.id],ready,needsWater:!!plot.cropId&&!plot.watered&&!ready,needsSun:!!plot.cropId&&!plot.sunned&&!ready,stage:ready?2:progress>=.45?1:0,progress};})};
   }
   function getFarm(account,owner=account) {
     return transaction(()=>{const profile=requireProfile(account),ownerProfile=owner===account?profile:requireProfile(requireAccount(owner)),time=now(),data=readFarm(ownerProfile.account,time),viewer=ownerProfile.account===account?data:readFarm(account,time);if(ownerProfile.account===account)sunlight.ensureDrop(profile,time);saveFarm(ownerProfile.account,data,time);return {farm:farmView(ownerProfile,data,time,profile.account),viewerResources:viewerResources(viewer),serverTime:time,profile,readOnly:ownerProfile.account!==account};});
@@ -187,8 +207,8 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     resolveVisit(account,target,'farm');return requireProfile(target);
   }
   function farmAction(account,body) {
-    const keys={buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot'],sun:['action','plot'],harvest:['action','plot'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
-    fields(body,['action','plot','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','owner','taskId','dropId','requestId','quoteHash','pricingVersion']);
+    const keys={openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot'],sun:['action','plot'],harvest:['action','plot'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    fields(body,['action','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','owner','taskId','dropId','requestId','quoteHash','pricingVersion']);
     if(!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now(),data=readFarm(account,time),level=levelFor(data.xp),receiptId=randomUUID();let detail={},message,otherProfile=null,otherData=null,crystalDelta=0,hook=null;
@@ -266,6 +286,18 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         if(target!==account){otherProfile=friendFarm(account,target);otherData=readFarm(target,time);}
         const tapData=otherData||data;if(!tapData.tap.leaking)fail(409,'TAP_ALREADY_CLOSED','这个水龙头已经关好了');
         tapData.tap={leaking:false,since:null,nextLeakAt:time+RULES.tapLeakIntervalMs,totalClosed:(tapData.tap.totalClosed||0)+1};crystals(RULES.crystalRewards.closeWater);detail={tap:{...tapData.tap},owner:target};message='关好了漏水的水龙头，节约用水';hook={action:'closeWater',owner:target};
+      }else if(body.action==='openPlot'){
+        if(profile.scene!=='farm'||profile.visitOwner&&profile.visitOwner!==account)fail(403,'FARM_PLOT_SCENE_REQUIRED','请回到自己的农场开启种植盆');
+        if(!Number.isSafeInteger(body.bed)||body.bed<0||body.bed>=RULES.plotExpansion.beds||!Number.isSafeInteger(body.plot))fail(400,'INVALID_PLOT','请选择空草地');
+        const offer=nextPlot(data);
+        // Compare the expected ordinal as well as the bed. Two simultaneous
+        // choices (even of different patches) cannot spend the same quote twice.
+        if(!offer||offer.plot!==body.plot||data.plotBeds.includes(body.bed))fail(409,'FARM_PLOT_CHANGED','种植盆已变化，请重新选择空草地');
+        if(level<offer.level)fail(409,'PLOT_LOCKED',`农场达到 ${offer.level} 级后才能开启`);
+        if(!Number.isSafeInteger(profile.coins)||profile.coins<offer.cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足，无法开启');
+        profile.coins-=offer.cost;data.plotBeds.push(body.bed);
+        detail={expansion:{plot:offer.plot,bed:body.bed,cost:offer.cost}};
+        message=`已开启第 ${offer.plot+1} 个种植盆，花费 ${offer.cost} 盒币`;
       }else if(body.action==='buy'||body.action==='sell') {
         const seed=body.action==='buy'?selectedSeed(body):null,crop=seed?cropById(seed.cropId):cropById(body.cropId),amount=quantity(body.quantity);
         if(body.action==='buy') {
@@ -280,7 +312,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         }
       } else {
         if(!Number.isSafeInteger(body.plot)||body.plot<0||body.plot>=data.plots.length)fail(400,'INVALID_PLOT','请选择有效的田块');
-        const plot=data.plots[body.plot];if(level<RULES.plotLevels[plot.id])fail(409,'PLOT_LOCKED',`这块田需要农场 ${RULES.plotLevels[plot.id]} 级`);
+        const plot=data.plots[body.plot];if(plot.id>=data.plotBeds.length)fail(409,'PLOT_LOCKED','请先点击空草地开启种植盆');
         if(body.action==='sow') {
           const seed=selectedSeed(body),crop=cropById(seed.cropId);if(level<seed.level)fail(409,'CROP_LEVEL_REQUIRED',`${seed.name}需要农场 ${seed.level} 级`);
           if(plot.cropId)fail(409,'PLOT_OCCUPIED','这块田已经种了作物');if((data.seeds[seed.id]||0)<1)fail(409,'SEED_REQUIRED','还没有这种种子，请先到种子商店购买');

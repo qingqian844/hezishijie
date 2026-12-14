@@ -138,7 +138,9 @@ export const FURNITURE = Object.freeze([
 ]);
 export const LIFE_RULES = Object.freeze({
   reconstructed:true,
+  // The field has 20 selectable patches; sowing/boost ledgers still use 12 stable plot IDs.
   plotLevels:[1,1,1,1,2,2,3,3,4,4,5,5],
+  plotExpansion:Object.freeze({beds:20,initial:4,cost:100,priceConfirmedFor:5}),
   xpLevels:[0,10,30,60,100,160,240,360,500],
   resourceInitial:8,resourceMax:12,resourceRegenMs:180000,
   careReduction:0.15,careYieldBonus:1,

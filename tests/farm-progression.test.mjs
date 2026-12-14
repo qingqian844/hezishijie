@@ -163,7 +163,8 @@ test('crystal collection starts at its active phase, counts actual care receipts
   x.store.farmAction(a,{action:'sell',cropId:cotton,quantity:1});assert.equal(x.store.getFarm(a).farm.tasks[7].current,0);
   for(const [action,plot] of [['water',1],['sun',1],['water',2],['sun',2]])x.store.farmAction(a,{action,plot});
   r=x.store.getFarm(a);assert.equal(r.farm.tasks[7].current,4);assert.equal(r.farm.tasks[7].canClaim,false);
-  x.store.farmAction(a,{action:'buy',cropId:strawberry,quantity:2});const spent=x.store.farmAction(a,{action:'breed',recipeId:'study-potato'});
+  x.store.farmAction(a,{action:'buy',cropId:strawberry,quantity:2});const {pricingVersion,quoteHash}=x.store.lifeCatalog().recipes.find(row=>row.id==='study-potato');
+  const spent=x.store.farmAction(a,{action:'breed',recipeId:'study-potato',pricingVersion,quoteHash,requestId:randomUUID()});
   assert.equal(spent.farm.magicCrystals,r.farm.magicCrystals-3);assert.equal(spent.farm.tasks[7].current,4);
   x.reopen();assert.equal(x.store.getFarm(a).farm.tasks[7].current,4);r=x.store.farmAction(a,{action:'water',plot:3});assert.equal(r.farm.tasks[7].current,5);assert.equal(r.farm.tasks[7].status,'ready');
   const before=x.store.getFarm(a),second=x.open();

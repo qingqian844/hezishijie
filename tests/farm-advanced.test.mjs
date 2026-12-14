@@ -9,7 +9,13 @@ import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
 import {createLifeStore} from '../server/life-store.mjs';
 import {hashPassword} from '../server/auth.mjs';
-import {CROPS,SEED_RECIPES,LIFE_RULES} from '../server/life-catalog.mjs';
+import {CROPS,SEED_RECIPES,LIFE_RULES,lifeCatalog} from '../server/life-catalog.mjs';
+import {randomUUID} from 'node:crypto';
+
+function breed(recipeId){
+  const {pricingVersion,quoteHash}=lifeCatalog().recipes.find(recipe=>recipe.id===recipeId)??{pricingVersion:1,quoteHash:'0'.repeat(64)};
+  return {action:'breed',recipeId,pricingVersion,quoteHash,requestId:randomUUID()};
+}
 
 const strawberry='22000002',potato='22000003',stool='14021';
 const strawberryGrowth=CROPS.find(row=>row.id===strawberry).growthMs;
@@ -62,8 +68,8 @@ test('actual care and produce sales award crystals once with server receipts; fo
 
 test('breeding consumes real stock, respects three bottles, server readiness and one collection across restart',async t=>{
   const x=await fixture(t),a=x.user(),b=x.user('另一位研究者');x.patchFarm(a,{magicCrystals:12,seeds:{[strawberry]:8}});
-  const jobs=[];for(let i=0;i<3;i++){const r=await x.request(a,{action:'breed',recipeId:'study-potato'});assert.equal(r.status,200);jobs.push(r.body.breeding.id);assert.equal(r.body.farm.seeds[strawberry],6-i*2);assert.equal(r.body.farm.magicCrystals,9-i*3);}
-  let snap=x.snapshot();assert.equal((await x.request(a,{action:'breed',recipeId:'study-potato'})).body.code,'BREEDING_CAPACITY');assert.equal(x.snapshot(),snap);
+  const jobs=[];for(let i=0;i<3;i++){const r=await x.request(a,breed('study-potato'));assert.equal(r.status,200);jobs.push(r.body.breeding.id);assert.equal(r.body.farm.seeds[strawberry],6-i*2);assert.equal(r.body.farm.magicCrystals,9-i*3);}
+  let snap=x.snapshot();assert.equal((await x.request(a,breed('study-potato'))).body.code,'BREEDING_CAPACITY');assert.equal(x.snapshot(),snap);
   assert.equal((await x.request(b,{action:'collectBreed',jobId:jobs[0]})).body.code,'BREEDING_NOT_FOUND');assert.equal(x.snapshot(),snap);
   assert.equal((await x.request(a,{action:'collectBreed',jobId:jobs[0]})).body.code,'BREEDING_NOT_READY');assert.equal(x.snapshot(),snap);
   x.advance(30000);x.patchFarm(a,{seeds:{[strawberry]:2,[potato]:9999}});snap=x.snapshot();assert.equal((await x.request(a,{action:'collectBreed',jobId:jobs[0]})).body.code,'SEED_CAPACITY');assert.equal(x.snapshot(),snap);
@@ -74,10 +80,10 @@ test('breeding consumes real stock, respects three bottles, server readiness and
 
 test('research failures leave crystals, seeds and jobs intact; researched car seeds cannot be bought',async t=>{
   const x=await fixture(t),a=x.user();x.patchFarm(a,{seeds:{[strawberry]:1},magicCrystals:10});
-  for(const [body,code] of [[{action:'breed',recipeId:'study-potato'},'SEED_REQUIRED'],[{action:'breed',recipeId:'study-car'},'RESEARCH_LEVEL_REQUIRED'],[{action:'breed',recipeId:'unknown'},'RECIPE_NOT_FOUND'],[{action:'buy',cropId:'22000044'},'RESEARCH_ONLY']]){
+  for(const [body,code] of [[breed('study-potato'),'SEED_REQUIRED'],[breed('study-car'),'RESEARCH_LEVEL_REQUIRED'],[breed('unknown'),'RECIPE_NOT_FOUND'],[{action:'buy',cropId:'22000044'},'RESEARCH_ONLY']]){
     const snap=x.snapshot();assert.equal((await x.request(a,body)).body.code,code);assert.equal(x.snapshot(),snap);
   }
-  x.patchFarm(a,{seeds:{[strawberry]:2},magicCrystals:2});const snap=x.snapshot();assert.equal((await x.request(a,{action:'breed',recipeId:'study-potato'})).body.code,'CRYSTALS_REQUIRED');assert.equal(x.snapshot(),snap);
+  x.patchFarm(a,{seeds:{[strawberry]:2},magicCrystals:2});const snap=x.snapshot();assert.equal((await x.request(a,breed('study-potato'))).body.code,'CRYSTALS_REQUIRED');assert.equal(x.snapshot(),snap);
 });
 
 test('only an owned summoned butterfly can visit an accepted friend and its real effects survive restart',async t=>{
@@ -130,12 +136,12 @@ test('mission hook receipts use the same SQLite transaction as farming and furni
     persist:profile=>{profile.revision++;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(profile),profile.account);},
     transaction:fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}},
     resolveVisit:(...args)=>x.store.resolveVisit(...args),missionHooks:{farmAction:(...args)=>hook('farm',...args),homePurchased:(...args)=>hook('home',...args)}});
-  for(const body of [{action:'breed',recipeId:'study-potato'},{action:'closeWater',owner:b.account}]){
+  for(const body of [breed('study-potato'),{action:'closeWater',owner:b.account}]){
     const snap=x.snapshot();assert.throws(()=>life.farmAction(a.account,body),/injected mission/);assert.equal(x.snapshot(),snap);assert.equal(one('SELECT count(*) AS n FROM test_hook_receipts').n,0);
   }
   let snap=x.snapshot();assert.throws(()=>life.homeAction(a.account,{action:'buy',itemId:stool,quantity:2}),/injected mission/);assert.equal(x.snapshot(),snap);assert.equal(one('SELECT count(*) AS n FROM test_hook_receipts').n,0);
-  reject=false;const farm=life.farmAction(a.account,{action:'breed',recipeId:'study-potato'}),home=life.homeAction(a.account,{action:'buy',itemId:stool,quantity:2});
-  assert.notEqual(farm.receiptId,home.receiptId);assert.equal(one('SELECT count(*) AS n FROM test_hook_receipts').n,2);assert.equal(x.store.getProfile(a.account).testHookCount,2);assert.equal(x.store.getProfile(a.account).coins,2800);assert.equal(x.store.getFarm(a.account).farm.seeds[strawberry],4);
+  reject=false;const farm=life.farmAction(a.account,breed('study-potato')),home=life.homeAction(a.account,{action:'buy',itemId:stool,quantity:2});
+  assert.notEqual(farm.receiptId,home.receiptId);assert.equal(one('SELECT count(*) AS n FROM test_hook_receipts').n,2);assert.equal(x.store.getProfile(a.account).testHookCount,2);assert.equal(farm.breeding.coinFee,10);assert.equal(x.store.getProfile(a.account).coins,2790);assert.equal(x.store.getFarm(a.account).farm.seeds[strawberry],4);
   const payloads=db.prepare('SELECT kind,payload FROM test_hook_receipts ORDER BY rowid').all().map(row=>[row.kind,JSON.parse(row.payload)]);
   assert.equal(payloads[0][1].action,'breed');assert.equal(payloads[0][1].cropId,potato);assert.equal(payloads[1][1].itemId,stool);assert.equal(payloads[1][1].quantity,2);
 });

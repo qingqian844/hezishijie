@@ -23,7 +23,7 @@ async function fixture(t) {
   function user(name='农场盒子'){const profile=store.createUser({name,passwordHash}),session=store.createSession(profile.account);return {account:profile.account,profile,cookie:`box_session=${session.token}`};}
   async function request(path,{method='GET',body,cookie,headers={}}={}) {const response=await fetch(origin+path,{method,headers:{...(method==='GET'?{}:{Origin:origin}),...(body===undefined?{}:{'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,body:await response.json()};}
   t.after(async()=>{await new Promise(done=>server.close(done));for(const instance of openStores)instance.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
-  return {store,filename,user,request,notifications,now:()=>time,advance:ms=>time+=ms,reopen:()=>{const instance=createStore({filename,now:()=>time});openStores.push(instance);return instance;}};
+  return {store,filename,user,request,notifications,db:()=>{const db=new DatabaseSync(filename);openStores.push(db);return db;},now:()=>time,advance:ms=>time+=ms,reopen:()=>{const instance=createStore({filename,now:()=>time});openStores.push(instance);return instance;}};
 }
 
 test('life catalog uses recovered IDs/prices and identifies reconstructed rules',()=>{
@@ -53,11 +53,11 @@ test('farm care advances server growth, consumes resources once and preserves th
   r=x.store.farmAction(a.account,{action:'harvest',plot:0});assert.equal(r.harvest.quantity,9);assert.equal(r.farm.produce[strawberry],9);assert.equal(r.farm.xp,3);assert.equal(r.farm.plots[0].cropId,null);
   r=x.store.farmAction(a.account,{action:'sell',cropId:strawberry,quantity:9});assert.equal(r.sale.coins,108);assert.equal(r.profile.coins,3092);assert.equal(r.farm.produce[strawberry],0);
 });
-test('farm progression unlocks crops and plots, duplicate harvest cannot mint produce or XP',async t=>{
+test('farm progression unlocks crops and offers new plots without automatic payment, duplicate harvest cannot mint produce or XP',async t=>{
   const x=await fixture(t),a=x.user();assert.throws(()=>x.store.farmAction(a.account,{action:'buy',cropId:rice}),{code:'CROP_LEVEL_REQUIRED'});assert.throws(()=>x.store.farmAction(a.account,{action:'sow',plot:4,cropId:strawberry}),{code:'PLOT_LOCKED'});
   x.store.farmAction(a.account,{action:'buy',cropId:strawberry,quantity:4});for(const plot of [0,1,2,3])x.store.farmAction(a.account,{action:'sow',plot,cropId:strawberry});x.advance(strawberryGrowth);
   const results=await Promise.all(Array.from({length:8},()=>x.request('/api/farm/action',{method:'POST',cookie:a.cookie,body:{action:'harvest',plot:0}})));assert.equal(results.filter(row=>row.status===200).length,1);assert.equal(x.store.getFarm(a.account).farm.produce[strawberry],9);assert.equal(x.store.getFarm(a.account).farm.xp,3);
-  for(const plot of [1,2,3])x.store.farmAction(a.account,{action:'harvest',plot});const r=x.store.getFarm(a.account);assert.equal(r.farm.level,2);assert.equal(r.farm.plots.filter(row=>row.unlocked).length,6);assert.equal(r.farm.nextLevelXp,30);assert.equal(x.store.farmAction(a.account,{action:'buy',cropId:rice}).farm.seeds[rice],1);
+  for(const plot of [1,2,3])x.store.farmAction(a.account,{action:'harvest',plot});const r=x.store.getFarm(a.account);assert.equal(r.farm.level,2);assert.equal(r.farm.plots.filter(row=>row.unlocked).length,4);assert.deepEqual(r.farm.nextPlot,{plot:4,level:2,cost:100});assert.equal(r.farm.nextLevelXp,30);assert.equal(x.store.farmAction(a.account,{action:'buy',cropId:rice}).farm.seeds[rice],1);
 });
 test('farm inventory, level, resource and fake client fields cannot bypass validation',async t=>{
   const x=await fixture(t),a=x.user();
@@ -119,4 +119,80 @@ test('inventory and wallet capacity failures roll back gift transfers and farm s
 test('SQLite restart preserves planted time, mature crop, warehouse placements and recipient inbox',async t=>{
   const x=await fixture(t),a=x.user('持久盒子'),b=x.user('持久朋友');x.store.farmAction(a.account,{action:'buy',cropId:strawberry});x.store.farmAction(a.account,{action:'sow',plot:0,cropId:strawberry});x.store.homeAction(a.account,{action:'buy',itemId:stool,quantity:2});const placement=x.store.homeAction(a.account,{action:'place',itemId:stool,x:300,y:420,room:'strawberry1'}).placement;
   x.store.giftHome(a.account,{recipient:b.account,itemId:stool,message:'重启后也还在'});x.store.close();x.advance(strawberryGrowth);const reopened=x.reopen();assert.equal(reopened.getFarm(a.account).farm.plots[0].ready,true);assert.equal(reopened.farmAction(a.account,{action:'harvest',plot:0}).farm.produce[strawberry],9);assert.equal(reopened.getHome(a.account).home.placements[0].id,placement.id);assert.equal(reopened.getHome(a.account).home.placements[0].room,'strawberry1');assert.equal(reopened.homeInbox(b.account).gifts[0].message,'重启后也还在');assert.equal(reopened.getProfile(a.account).coins,2784);
+});
+
+test('episode 2: expanding the farm picks a free bed and debits just one concurrent confirmation',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('拜访农场');
+  const open={action:'openPlot',plot:4,bed:18},post=body=>x.request('/api/farm/action',{method:'POST',cookie:a.cookie,body});
+  const farm=()=>x.store.getFarm(a.account).farm;
+  const sql=x.db();
+  const coins=()=>x.store.getProfile(a.account).coins;
+  const freeze=(xp,money)=>{
+    sql.prepare("UPDATE farms SET data=json_set(data,'$.xp',?) WHERE account=?").run(xp,a.account);
+    sql.prepare("UPDATE users SET profile=json_set(profile,'$.coins',?) WHERE account=?").run(money,a.account);
+  };
+  const position=(scene,owner='')=>x.store.savePosition(a.account,{scene,x:440,y:440,visitOwner:owner});
+  position('farm');
+  assert.deepEqual(farm().plots.filter(p=>p.unlocked).map(p=>p.bed),[0,1,2,3]);
+  assert.equal((await post(open)).body.code,'PLOT_LOCKED');
+  freeze(100,63);
+  assert.equal(farm().level,5);assert.deepEqual(farm().nextPlot,{plot:4,level:2,cost:100});
+  assert.equal((await post(open)).body.code,'INSUFFICIENT_FUNDS');
+  assert.equal(coins(),63);
+  freeze(100,1000);
+  position('farm',b.account);assert.equal((await post(open)).status,403);
+  position('home');assert.equal((await post(open)).status,403);
+  position('farm');
+  for(const body of [{cost:1},{price:0},{owner:b.account},{plot:'4'},{bed:-1},{bed:20},{bed:null},{bed:1.5}]){
+    assert.equal((await post({...open,...body})).status,400);
+  }
+  for(const body of [{bed:0},{plot:5}]){
+    assert.equal((await post({...open,...body})).body.code,'FARM_PLOT_CHANGED');
+  }
+  assert.equal(coins(),1000);
+  assert.throws(()=>x.store.farmAction(a.account,{action:'sow',plot:4,cropId:strawberry}),{code:'PLOT_LOCKED'});
+  const results=await Promise.all([post(open),post(open),post({...open,bed:9})]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409,409]);
+  const winner=results.find(r=>r.status===200).body;
+  const {bed}=winner.expansion;assert.ok([18,9].includes(bed));
+  assert.equal(winner.farm.plots[4].bed,bed);assert.equal(winner.farm.plots[4].unlocked,true);
+  assert.equal(winner.profile.coins,900);assert.equal(coins(),900);
+  const receipts=sql.prepare("SELECT id,detail FROM farm_receipts WHERE action='openPlot'").all();
+  assert.equal(receipts.length,1);assert.equal(receipts[0].id,winner.receiptId);
+  assert.deepEqual(JSON.parse(receipts[0].detail).expansion,{plot:4,bed,cost:100});
+  assert.equal((await post({...open,plot:5,bed})).body.code,'FARM_PLOT_CHANGED');
+  assert.equal(coins(),900);
+  const visitor=x.store.getFarm(b.account,a.account);
+  assert.equal(visitor.farm.plots[4].bed,bed);assert.equal(visitor.farm.nextPlot,null);
+  assert.equal(visitor.readOnly,true);
+  await post({action:'buy',cropId:strawberry,quantity:1});
+  const planted=(await post({action:'sow',plot:4,cropId:strawberry})).body.farm.plots[4];
+  assert.equal(planted.bed,bed);assert.equal(planted.cropId,strawberry);assert.equal(planted.sownToday,1);
+  assert.deepEqual(x.reopen().getFarm(a.account).farm.plots[4],planted);
+  x.advance(strawberryGrowth);
+  const after=(await post({action:'harvest',plot:4})).body.farm.plots[4];
+  assert.equal(after.bed,bed);assert.equal(after.cropId,null);assert.equal(after.unlocked,true);
+  const before=coins();
+  for(let plot=5;plot<12;plot++)assert.equal((await post({action:'openPlot',plot,bed:plot===bed?12:plot})).status,200);
+  assert.equal(coins(),before-700);assert.equal(farm().nextPlot,null);
+  assert.equal((await post({action:'openPlot',plot:12,bed:17})).status,409);
+  assert.equal(coins(),before-700);
+});
+
+test('legacy ground is grandfathered at the old level; receipt failure cannot spend or unlock a bed',async t=>{
+  const x=await fixture(t),a=x.user();
+  x.store.savePosition(a.account,{scene:'farm',x:500,y:430});
+  x.store.getFarm(a.account);
+  const db=x.db();
+  db.prepare("UPDATE farms SET data=json_set(json_remove(data,'$.plotBeds'),'$.xp',30) WHERE account=?").run(a.account);
+  const state=()=>x.store.getFarm(a.account);
+  const prior=state();
+  assert.equal(prior.farm.plots.filter(p=>p.unlocked).length,8);assert.equal(prior.farm.nextPlot.plot,8);
+  assert.equal(prior.profile.coins,a.profile.coins);
+  db.prepare("UPDATE farms SET data=json_set(data,'$.xp',100) WHERE account=?").run(a.account);
+  assert.equal(state().farm.plots.filter(p=>p.unlocked).length,8);
+  db.exec("CREATE TRIGGER reject_bed BEFORE INSERT ON farm_receipts WHEN NEW.action='openPlot' BEGIN SELECT raise(ABORT,'reject bed'); END");
+  assert.throws(()=>x.store.farmAction(a.account,{action:'openPlot',plot:8,bed:17}),/reject bed/);
+  assert.equal(state().profile.coins,a.profile.coins);assert.equal(state().farm.nextPlot.plot,8);
+  assert.equal(db.prepare("SELECT count(*) n FROM farm_receipts WHERE action='openPlot'").get().n,0);
 });

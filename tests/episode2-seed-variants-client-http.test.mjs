@@ -62,7 +62,8 @@ test('actual HTTP catalog and VM market hover retain both SQLite accounts and ex
 });
 
 test('all four real VM multi buy/sow paths debit exact costs, persist separate stock and retain product IDs and video readyAt durations',async t=>{
-  const x=await fixture(t);x.levelNine(x.a);const beforeB=x.stored(x.b),client=x.adapter(x.a),e=client.e;await client.drain();
+  const x=await fixture(t);x.levelNine(x.a);x.game.store.savePosition(x.a.account,{scene:'farm',x:440,y:430});
+  const beforeB=x.stored(x.b),client=x.adapter(x.a),e=client.e;await client.drain();
   const catalog=e.requests[0].reply,oldMultiIds=[multi,'seed-e2-pumpkin-multi','seed-e2-rice-multi','seed-e2-apple-multi'];
   const rows=catalog.seeds.filter(row=>oldMultiIds.includes(row.id));
   assert.deepEqual(rows.map(row=>row.id),oldMultiIds,'this contract retains the original four independently stocked variants; the new four have their own real HTTP suite');
@@ -92,14 +93,21 @@ test('all four real VM multi buy/sow paths debit exact costs, persist separate s
     e.api.close();e.get('[data-plot="'+index+'"]').click();assert.equal(e.get('.farm-dialog-title').textContent,row.name);
     assert.match(e.get('.farm-yield').textContent,new RegExp('本地基础收获 '+row.yield));
   }
+  e.api.close();assert.equal(e.get('[data-plot="4"]'),null);e.get('[data-bed="12"]').click();
+  assert.equal(e.get('.farm-expand-confirm').disabled,false);e.get('.farm-expand-confirm').click();await client.drain();
+  const expansion=posts(e).at(-1);
+  assert.deepEqual(plain(expansion.options.body),{action:'openPlot',plot:4,bed:12});
+  assert.deepEqual(expansion.reply.expansion,{plot:4,bed:12,cost:100});expectedCoins-=100;
+  assert.equal(e.profile.coins,expectedCoins);
   const ordinary=catalog.seeds.find(row=>row.id===potato),planted=await sow(client,ordinary,4),plot=planted.reply.farm.plots[4];
+  assert.equal(plot.bed,12);
   assert.deepEqual(plain(planted.options.body),{action:'sow',plot:4,cropId:potato});
   assert.equal(planted.reply.planting.seedId,undefined);assert.equal(plot.seedId,undefined);assert.equal(plot.readyAt-plot.plantedAt,ordinary.growthMs);
   assert.equal(x.stored(x.a).farm.seeds[potato],1);assert.equal(x.stored(x.a).farm.seeds[multi],2);
   assert.equal(x.stored(x.a).profile.coins,expectedCoins);assert.equal(e.profile.coins,expectedCoins);
   e.api.close();e.api.showDrawer('produce');assert.equal(e.get('.farm-inventory-empty').textContent,'还没有收获物，成熟后收获到仓库');
   assert.equal(e.get('[data-crop="'+multi+'"]'),null);assert.deepEqual(x.stored(x.b),beforeB);
-  assert.equal(posts(e).length,13,'eight purchases and five plantings, each one actual HTTP POST');
+  assert.equal(posts(e).length,14,'eight purchases, one expansion and five plantings, each one actual HTTP POST');
 });
 
 test('two real Cookie sessions enforce friend ownership and VM read-only controls cannot reuse an old buy or sow node',async t=>{

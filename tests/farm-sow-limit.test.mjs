@@ -97,7 +97,7 @@ test('profile or farm persistence failure rolls back sow counter seed snapshot r
 
 test('mature or cared plants can be removed but no produce XP currency or care resource is returned',t=>{
   const x=fixture(t),a=x.user();x.buy(a,2);x.sow(a);x.action(a,{action:'water',plot:0});x.action(a,{action:'sun',plot:0});
-  x.patchFarm(a,f=>{f.plots[0].boostBonus=2;f.plots[0].boostAttempts=1;});x.advance(900000);const before=x.store.getFarm(a),r=x.remove(a);
+  x.patchFarm(a,f=>{f.plots[0].boostBonus=1;f.plots[0].boostAttempts=1;});x.advance(900000);const before=x.store.getFarm(a),r=x.remove(a);
   for(const key of ['water','sun','xp','magicCrystals'])assert.equal(r.farm[key],before.farm[key]);assert.deepEqual(r.farm.produce,before.farm.produce);assert.deepEqual(r.farm.seeds,before.farm.seeds);assert.equal(r.profile.coins,before.profile.coins);
   assert.equal(r.farm.plots[0].ready,false);assert.equal(r.farm.plots[0].watered,false);assert.equal(r.farm.plots[0].sunned,false);assert.equal(r.farm.plots[0].boostBonus,0);assert.equal(r.farm.plots[0].boostAttempts,0);assert.equal(r.farm.plots[0].growthRules,null);assert.equal(r.farm.plots[0].sownToday,1);
 });

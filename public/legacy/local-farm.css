@@ -426,3 +426,26 @@ body.box-farm-active #mySpirit{z-index:99}
 .farm-carried-seed[data-atlas-column="1"] .farm-seed-picture{width:40.910958904px;height:54.547945205px;left:-1.249923452px;top:-7.534246575px;background-size:163.643835616px 54.547945205px!important;background-position:-40.910958904px 0.000000000px!important}
 .farm-carried-seed[data-atlas-column="2"] .farm-seed-picture{width:40.910958904px;height:54.547945205px;left:-1.249923452px;top:-7.534246575px;background-size:163.643835616px 54.547945205px!important;background-position:-81.821917808px 0.000000000px!important}
 .farm-carried-seed[data-atlas-column="3"] .farm-seed-picture{width:40.910958904px;height:54.547945205px;left:-1.249923452px;top:-7.534246575px;background-size:163.643835616px 54.547945205px!important;background-position:-122.732876712px 0.000000000px!important}
+
+/* Transparent plot corners should not intercept clicks on nearby ground. */
+.farm-plot{width:178px;height:74px;margin:6px 0 0 -5px;pointer-events:none}
+.farm-bed-image{background-size:120% 142%;pointer-events:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);transform:skewX(13deg)}
+.farm-plot .farm-plant{margin-left:5px}
+.farm-plot .farm-bed-image{cursor:pointer}
+.farm-plot:disabled .farm-bed-image{pointer-events:none}
+.farm-free-bed{position:absolute;width:174px;height:70px;pointer-events:auto;padding:0;border:0;background:transparent;transform:skewX(13deg);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#farmLayer .farm-free-bed:not(:disabled){cursor:url('/legacy/life/yard/rake.svg') 14 36,pointer}
+.farm-free-bed:not(:disabled):is(:hover,:focus-visible,:active)::after{content:"";position:absolute;inset:0;pointer-events:none;background:#fff620;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 6%,7% 50%,50% 94%,93% 50%,50% 6%)}
+#farmModal[data-mode=expand]{align-items:flex-start;padding-top:50px;background:#24130359}
+.farm-remove-dialog.farm-expand-dialog{width:545px;height:426px;text-align:center;font-weight:bold}
+.farm-expand-dialog .farm-expand-sample{position:absolute;left:169px;top:90px;width:205px;height:95px;background:url('/legacy/life/farm-plot.png') center/95% 125% no-repeat;filter:drop-shadow(0 4px 0 #85b73f)}
+.farm-expand-dialog p{position:absolute;left:0;width:100%;margin:0}
+.farm-expand-question{top:193px;font-size:24px;letter-spacing:2px;color:#77340f}
+.farm-expand-price{top:239px;color:#4b4b12;font-size:19px}
+.farm-expand-price strong{margin:0 15px;color:#9c4613;font-size:24px;text-shadow:0 1px #fff7aa}
+.farm-expand-dialog .farm-confirm{left:210px;top:291px;width:125px;letter-spacing:5px}
+#farmModal .farm-expand-confirm:disabled{opacity:1;background:linear-gradient(#ddd,#8b8989);border-color:#57443a;box-shadow:inset 0 3px 0 #fff8;text-shadow:0 2px 2px #24221d}
+.farm-expand-notice{top:347px;font-size:16px;color:#93260c}
+.farm-expand-dialog .farm-close{top:46px;right:31px}
+body.box-farm-active #mapContainer>.knowledge-entry{top:50px;left:116px}
+.farm-plot:not(:disabled) .farm-plant-hit{position:absolute;left:34%;width:32%;bottom:30%;height:77%;pointer-events:auto;cursor:pointer}
