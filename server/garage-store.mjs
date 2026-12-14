@@ -1,11 +1,11 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {GARAGE_RULES as R,GARAGE_STARTER as S,GARAGE_TIRE as tire,garageBuildingLevel,GARAGE_LESSONS,GARAGE_MODES,GARAGE_TASKS,garageXpForLevel,garageLevel,garageCarStats,garageCatalog} from './garage-catalog.mjs';
+import {GARAGE_RULES as R,GARAGE_STARTER as S,GARAGE_TIRE as tire,GARAGE_PAINTS,garageBuildingLevel,GARAGE_LESSONS,GARAGE_MODES,GARAGE_TASKS,garageXpForLevel,garageLevel,garageCarStats,garageCatalog} from './garage-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const initial=()=>({version:1,cars:[],selectedCarId:null,xp:0,energy:0,wrenches:0,toolboxes:0,eggCrystals:0,equipment:null,training:null,race:null,tutorial:{dialogueIndex:0,claimed:false,trained:false,raced:false,skipped:false},dailyRace:{day:0,count:0}});
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'GARAGE_FIELDS','车库请求包含不允许修改的字段');};
 const initialTasks=()=>({version:1,activeId:GARAGE_TASKS[0].id,progress:0,claims:[]});
-export function createGarageStore({db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,missionHooks={},uuid=randomUUID,random=randomInt}={}){
+export function createGarageStore({db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,missionHooks={},uuid=randomUUID,random=randomInt}={}){
  db.exec('CREATE TABLE IF NOT EXISTS garage_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;');
  const read=account=>{const row=one('SELECT data FROM garage_state WHERE account=?',account),data=row?JSON.parse(row.data):initial();if(!data.tasks)data.tasks=initialTasks();return data;};
  const write=(account,data)=>run('INSERT INTO garage_state VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),now());
@@ -22,7 +22,7 @@ export function createGarageStore({db,one,run,transaction,now=Date.now,requirePr
  function requireIdle(data,account,pkId){if(account&&isGarageWorkshopBusy(account))fail(409,'GARAGE_WORKSHOP_BUSY','请先收取当前研发车辆');if(account&&isGaragePkBusy(account,pkId))fail(409,'GARAGE_PK_BUSY','请先结束当前赛车PK');if(data.training)fail(409,'GARAGE_TRAINING_ACTIVE','请先完成当前训练');if(racing(data)&&now()<data.race.expiresAt)fail(409,'GARAGE_RACE_ACTIVE','当前比赛还没有结束');}
  // Trusted read-only business snapshot: no host-state migration, expiry, write
  // or full foreign profile is performed when PK validates an owned instance.
- function getGarageCarSnapshot(account,instanceId){requireProfile(account);const car=enrich(owner(read(account),instanceId));return structuredClone({instanceId:car.instanceId,id:car.id,name:car.name,xp:car.xp,level:car.level,stats:car.stats,image:car.image,growthRules:car.growthRules});}
+ function getGarageCarSnapshot(account,instanceId){requireProfile(account);const car=enrich(owner(read(account),instanceId));return structuredClone({instanceId:car.instanceId,id:car.id,name:car.name,xp:car.xp,level:car.level,stats:car.stats,image:car.image,...(car.paintId?{paintId:car.paintId}:{}),growthRules:car.growthRules});}
  function requireGaragePkIdle(account,{pkId}={}){requireProfile(account);requireIdle(read(account),account,pkId);}
  function taskView(data){const current=GARAGE_TASKS.find(task=>task.id===data.tasks.activeId);return {active:current?{...current,reward:{...current.reward},progress:data.tasks.progress,ready:data.tasks.progress>=current.target}:null,completed:!current,claimed:data.tasks.claims.map(row=>({...row}))};}
  function recordProduction(data,source){const current=GARAGE_TASKS.find(task=>task.id===data.tasks.activeId);if(current&&(!current.source||source===current.source))data.tasks.progress=Math.min(current.target,data.tasks.progress+1);}
@@ -32,7 +32,7 @@ export function createGarageStore({db,one,run,transaction,now=Date.now,requirePr
   const device=row=>row?{...row,ready:now()>=row.readyAt,remainingMs:Math.max(0,row.readyAt-now())}:null;
   const training=data.training?{...data.training,remainingMs:Math.max(0,data.training.readyAt-now()),ready:now()>=data.training.readyAt}:null;
   const race=data.race?{...data.race,ready:now()>=data.race.readyAt,remainingMs:Math.max(0,data.race.readyAt-now()),racers:data.race.racers.map(c=>({...c,progress:Math.max(0,Math.min(1,(now()-data.race.startedAt)/c.durationMs))}))}:null;
-  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(enrich),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
+  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(enrich),selectedCarId:data.selectedCarId,xp:data.xp,level:garageBuildingLevel(data),experienceToNextLevel:garageBuildingLevel(data)===R.maxLevel?0:garageXpForLevel(garageBuildingLevel(data)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:device(data.equipment),tire:device(data.tire),training,race,...(!readOnly&&{completedFriendRaces:countGarageRaces(profile.account),lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
  }
  const response=(profile,data,extra={})=>({profile,garage:view(profile,data),readOnly:false,serverTime:now(),...extra});
  function getGarage(account,ownerAccount=account){return transaction(()=>{
@@ -118,8 +118,23 @@ export function createGarageStore({db,one,run,transaction,now=Date.now,requirePr
   recordProduction(data,item.id);
   return {equipmentId:item.id,energy,garageXp};
  }
+ function paintCar(profile,data,body){
+  const account=profile.account;
+  if(profile.scene!=='garage'||(profile.visitOwner&&profile.visitOwner!==account))fail(403,'GARAGE_PAINT_SCENE','请回到自己的车库装饰赛车');
+  const car=owner(data,body.instanceId);
+  requireIdle(data,account);
+  if(![S.car.id,'41000001'].includes(car.id))fail(400,'GARAGE_PAINT_CAR','这款车暂不支持装饰');
+  if(body.previousPaintId!==(car.paintId||''))fail(409,'GARAGE_PAINT_CHANGED','装饰已变化，请重新打开小车装饰');
+  const paint=GARAGE_PAINTS.find(p=>p.id===body.paintId);
+  if(!paint&&body.paintId!=='')fail(400,'GARAGE_PAINT_UNKNOWN','请选择已有的涂装');
+  if(body.previousPaintId===body.paintId)fail(409,'GARAGE_PAINT_SAME','当前已经是这个外观');
+  if(!paint){delete car.paintId;return '已恢复原色';}
+  if(countGarageRaces(account)<paint.races)fail(409,'GARAGE_PAINT_LOCKED','与好友完成 '+paint.races+' 场赛车 PK 后解锁');
+  car.paintId=paint.id;
+  return '已装饰：'+paint.name;
+ }
  function garageAction(account,body){
-  const allowed={claimTrainingLesson:['action'],startRaceLesson:['action'],tapRaceBubble:['action','lessonId'],claimRaceLesson:['action','lessonId'],claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode','lesson'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],unlockTire:['action'],collectTire:['action'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
+  const allowed={paintCar:['action','instanceId','paintId','previousPaintId'],claimTrainingLesson:['action'],startRaceLesson:['action'],tapRaceBubble:['action','lessonId'],claimRaceLesson:['action','lessonId'],claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode','lesson'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],unlockTire:['action'],collectTire:['action'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'GARAGE_ACTION','请选择有效的车库操作');fields(body,allowed[body.action]);
   return transaction(()=>{const profile=requireProfile(account),data=read(account),levelBefore=garageBuildingLevel(data);expire(data);let extra={},message='';
    if(body.action==='claimStarter'){
@@ -134,7 +149,8 @@ export function createGarageStore({db,one,run,transaction,now=Date.now,requirePr
     for(const key of ['energy','wrenches'])addResource(data,key,task.reward[key]);data.xp+=task.reward.garageXp;
     const receipt={taskId:task.id,receiptId:uuid(),claimedAt:now()};data.tasks.claims.push(receipt);data.tasks.activeId=GARAGE_TASKS[index+1]?.id||null;data.tasks.progress=0;
     extra.taskReceipt={...receipt,name:task.name,reward:{...task.reward}};message=task.name+'已完成，奖励已放入车库';
-   }else if(body.action==='selectCar'){requireIdle(data,account);owner(data,body.instanceId);data.selectedCarId=body.instanceId;message='已选择赛车';}
+   }else if(body.action==='paintCar'){message=paintCar(profile,data,body);}
+   else if(body.action==='selectCar'){requireIdle(data,account);owner(data,body.instanceId);data.selectedCarId=body.instanceId;message='已选择赛车';}
    else if(body.action==='train'){
     requireIdle(data,account);const car=owner(data,body.instanceId),mode=GARAGE_MODES.find(m=>m.id===body.mode);if(!mode)fail(400,'GARAGE_TRAINING_MODE','请选择有效的训练模式');if(garageBuildingLevel(data)<mode.garageLevel)fail(409,'GARAGE_LEVEL_REQUIRED','需要车库 LV'+mode.garageLevel);
     // E1 11:52: 30 starter wrenches + 2 + 3 remain after the guided lap.

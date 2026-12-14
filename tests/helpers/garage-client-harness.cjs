@@ -35,12 +35,12 @@ function createGarageHarness({profile:initialProfile,request,now=Date.now,advanc
  return{api,context,get,button,requests,intervals,events,errors,opener,get profile(){return profile;},get stops(){return stops;},get transportCalls(){return transportCalls;},defer:v=>deferred=v,advance(ms){if(advance)advance(ms);for(const fn of [...intervals.values()])fn();},adopt(p){profile=p;api.onProfile(p);}};
 }
 
-async function setup({coins=3000,claimed=false}={}){
+async function setup({coins=3000,claimed=false,countGarageRaces}={}){
  const {createGarageStore}=await import('../../server/garage-store.mjs'),db=new DatabaseSync(':memory:');db.exec('CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL);CREATE TABLE claims(account TEXT,claim TEXT,claimed_at INTEGER,PRIMARY KEY(account,claim));');
- let profile={account:'1000001',revision:0,coins,inventory:{transports:[['f6','交通工具']]},outfit:{hat:'f6'}},time=100000,serial=0;
+ let profile={account:'1000001',scene:'garage',revision:0,coins,inventory:{transports:[['f6','交通工具']]},outfit:{hat:'f6'}},time=100000,serial=0;
  db.prepare('INSERT INTO users VALUES(?,?)').run(profile.account,JSON.stringify(profile));
  const one=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a),requireProfile=a=>JSON.parse(one('SELECT profile FROM users WHERE account=?',a).profile),transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const out=fn();db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}},persist=p=>{p.revision=requireProfile(p.account).revision+1;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),p.account);};
- const store=createGarageStore({db,one,run,requireProfile,transaction,persist,now:()=>time,uuid:()=> 'garage-'+(++serial),random:min=>min});if(claimed)profile=store.garageAction(profile.account,{action:'claimStarter'}).profile;
+ const store=createGarageStore({db,one,run,countGarageRaces,requireProfile,transaction,persist,now:()=>time,uuid:()=> 'garage-'+(++serial),random:min=>min});if(claimed)profile=store.garageAction(profile.account,{action:'claimStarter'}).profile;
  const harness=createGarageHarness({profile,now:()=>time,advance:ms=>time+=ms,request:(url,options,account)=>{
   const parsed=new URL(url,'http://fixture');return parsed.pathname==='/api/garage'?store.getGarage(account,parsed.searchParams.get('owner')??account):store.garageAction(account,options.body);
  }});

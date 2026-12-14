@@ -30,7 +30,12 @@ test('real owned car opens recorded field hierarchy with five appearance preview
  assert.deepEqual(rows.map(row=>row.querySelector('dd').textContent),['水果系列','1','未知','入门级','0']);
  assert.equal(all(e,'.garage-car-growth-preview').length,5);assert.equal(all(e,'.garage-car-preview-image').length,5);
  assert.match(e.get('.garage-car-preview-note').textContent,/条件未知/);
- for(const label of ['装饰','改装','研发','拉力赛']){const control=e.button(label);assert.equal(control.disabled,true);assert.match(control.title,/原规则未知/);control.click();}
+ e.button('装饰').click();await settle();
+ assert.equal(e.api.mode,'paint');assert.equal(all(e,'.garage-paint-empty').length,12);
+ assert.equal(all(e,'.garage-paint-color').length,0);assert.equal(e.button('装饰').disabled,true);assert.equal(e.button('恢复').disabled,true);
+ assert.equal(e.get('.garage-paint-page').textContent,'1/1');assert.match(e.get('.garage-paint-note').textContent,/PK 完赛 0\/1/);
+ e.button('取消').click();assert.equal(e.api.mode,'carDetails');
+ for(const label of ['改装','研发','拉力赛']){const control=e.button(label);assert.equal(control.disabled,true);assert.match(control.title,/原规则未知/);control.click();}
  assert.equal(e.button('训练').disabled,false);assert.equal(e.button('挑战赛').disabled,false);assert.match(e.button('挑战赛').title,/原挑战赛规则暂未恢复/);
  e.button('返回我的赛车').click();assert.equal(e.api.mode,'cars');assert.equal(e.get('.garage-cars-page').textContent,'1/1');
  assert.equal(e.api.state.selectedCarId,id);assert.equal(writes(e).length,0);assert.equal(savedGarage(e),garage);assert.equal(JSON.stringify(e.saved),profile);
@@ -96,4 +101,28 @@ test('closed or superseded GET cannot replace a later tutorial; refresh failure 
  e.api.close();e.defer(false);e.api.openCars();await settle();const state=e.api.state;e.defer('all');const refresh=e.api.refresh(),failed=e.requests.at(-1);failed.reject(Error('读取失败'));await refresh;
  assert.equal(e.api.mode,'cars');assert.equal(e.api.state,state);assert.equal(all(e,'.garage-cars-owned').length,1);assert.match(e.get('.garage-growth-status').textContent,/读取失败/);assert.equal(writes(e).length,0);
  e.defer(false);e.api.openCars();await settle();assert.equal(e.get('.garage-growth-status').textContent,'');assert.equal(all(e,'.garage-cars-owned').length,1);
+});
+
+test('decoration tray refreshes earned paints; preview / cancel stays local, fit once to the chosen instance, clear to original',async()=>{
+ let n=0;
+ const e=await setup({claimed:true,countGarageRaces:()=>n}),seed=replaceCars(e,7);
+ e.api.openCars();await settle();e.button('下一页').click();e.get('.garage-cars-owned').click();n=2;
+ e.button('装饰').click();await settle();assert.equal(all(e,'.garage-paint-color').length,2);assert.equal(all(e,'.garage-paint-empty').length,10);
+ e.button('草莓红').click();assert.equal(e.get('.garage-paint-preview').dataset.paint,'berry');
+ assert.equal(e.api.state.cars[6].paintId,undefined);assert.equal(e.button('装饰').disabled,false);
+ e.button('取消').click();assert.equal(writes(e).length,0);assert.equal(e.get('.garage-car-detail-image').dataset.paint,undefined);
+ e.button('装饰').click();await settle();assert.equal(e.button('装饰').disabled,true);
+ e.button('海浪蓝').click();const apply=e.button('装饰');apply.click();apply.click();await settle();
+ assert.equal(e.api.mode,'carDetails');assert.equal(writes(e).length,1);
+ assert.equal(e.get('.garage-car-detail-image').dataset.paint,'ocean');
+ assert.equal(e.api.state.cars[0].paintId,undefined);assert.equal(e.api.state.selectedCarId,seed.selectedCarId);
+ e.button('返回我的赛车').click();assert.equal(e.get('.garage-cars-page').textContent,'2/2');
+ assert.equal(e.get('.garage-cars-image').dataset.paint,'ocean');
+ e.get('.garage-cars-owned').click();e.button('装饰').click();await settle();
+ assert.equal(e.button('装饰').disabled,true);
+ e.button('恢复').click();assert.equal(e.get('.garage-paint-preview').dataset.paint,undefined);
+ assert.equal(e.api.state.cars[6].paintId,'ocean');
+ e.button('装饰').click();await settle();
+ assert.equal(e.api.mode,'carDetails');assert.equal(e.api.state.cars[6].paintId,undefined);
+ assert.equal(writes(e).length,2);assert.equal(JSON.parse(savedGarage(e)).cars[6].paintId,undefined);
 });

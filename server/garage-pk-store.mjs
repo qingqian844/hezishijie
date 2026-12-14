@@ -19,6 +19,7 @@ export function createGaragePkStore({db,one,run,transaction,requireProfile,persi
  CREATE TABLE IF NOT EXISTS garage_pk_actions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,body TEXT NOT NULL,pk_id TEXT NOT NULL REFERENCES garage_pk_sessions(pk_id) ON DELETE CASCADE,created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;
  CREATE TABLE IF NOT EXISTS garage_pk_completions(pk_id TEXT NOT NULL REFERENCES garage_pk_sessions(pk_id) ON DELETE CASCADE,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,opponent TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,detail TEXT NOT NULL CHECK(json_valid(detail)),completed_at INTEGER NOT NULL,PRIMARY KEY(pk_id,account),CHECK(account<>opponent)) STRICT;
  CREATE TABLE IF NOT EXISTS garage_pk_versions(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,version INTEGER NOT NULL CHECK(version>=0)) STRICT;
+ CREATE INDEX IF NOT EXISTS garage_pk_paints ON garage_pk_completions(account);
  CREATE INDEX IF NOT EXISTS garage_pk_challenger_history ON garage_pk_sessions(challenger,created_at);
  CREATE INDEX IF NOT EXISTS garage_pk_recipient_history ON garage_pk_sessions(recipient,created_at);`);
  const all=(sql,...args)=>db.prepare(sql).all(...args);
@@ -119,5 +120,8 @@ export function createGaragePkStore({db,one,run,transaction,requireProfile,persi
  }
  function garagePkPresenceChanged(account){const result=transaction(()=>{actor(account);return {notifyAccounts:sweepAccounts([account],now())};});notify(result.notifyAccounts);return result;}
  function sweepGaragePk(){const result=transaction(()=>{const changed=[];for(const r of all("SELECT pk_id FROM garage_pk_sessions WHERE status IN('pending','active')")){const row=read(r.pk_id);if(advance(row,now()))changed.push(...people(row));}return {notifyAccounts:[...new Set(changed)]};});notify(result.notifyAccounts);return result;}
- return {garagePkCatalog,getGaragePk,garagePkAction,garagePkPresenceChanged,sweepGaragePk,isGaragePkBusy(account,exceptPkId){const row=current(account);return !!row&&live.has(row.status)&&row.pk_id!==exceptPkId;}};
+ // Only terminal, valid races write a single per-player completion. Do not
+ // use the limited UI history, invites or mission progress as entitlement.
+ const completedFriendRaces=account=>one('SELECT count(*) AS n FROM garage_pk_completions WHERE account=?',account).n;
+ return {garagePkCatalog,getGaragePk,completedFriendRaces,garagePkAction,garagePkPresenceChanged,sweepGaragePk,isGaragePkBusy(account,exceptPkId){const row=current(account);return !!row&&live.has(row.status)&&row.pk_id!==exceptPkId;}};
 }
