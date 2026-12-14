@@ -88,7 +88,12 @@ export function createTeamGrowthStore({db,one,run,transaction,now=Date.now,requi
       return {profile,growth:growthView(account,time),operation,replayed:false,notifyAccounts:recipients(m.team_id),serverTime:time};
     });
   }
-  function teamSummary(account,teamId){const s=read(teamId);return {level:s.level,experience:s.relicXp,experienceRequired:s.relicLevel*R.relicXpPerLevel,growthAvailable:true,badgeLevel:s.badgeLevel,relicLevel:s.relicLevel};}
+  function teamSummary(account,teamId){
+    const s=read(teamId),relic=TEAM_RELICS.find(item=>item.id===s.relicKind);
+    return {level:s.level,experience:s.relicXp,experienceRequired:s.relicLevel*R.relicXpPerLevel,
+      growthAvailable:true,badgeLevel:s.badgeLevel,relicLevel:s.relicLevel,
+      relicKind:relic?.id||'',relicName:relic?.name||'',relicMaxed:s.relicLevel>=R.maxRelicLevel};
+  }
   function onTeamMembershipChanged(account){const m=getMembership(account),row=one('SELECT * FROM team_growth_members WHERE account=?',account);if(!m||row&&(m.team_id!==row.team_id||m.joined_at!==row.joined_at)){run('DELETE FROM team_growth_members WHERE account=?',account);run('DELETE FROM team_chat_reads WHERE account=?',account);}}
   function chatVersion(teamId){return one('SELECT revision FROM team_chat_versions WHERE team_id=?',teamId)?.revision||0;}
   function bump(teamId){const current=chatVersion(teamId);if(current>=Number.MAX_SAFE_INTEGER)fail(409,'TEAM_CHAT_REVISION','堂群聊版本已达到上限');run('INSERT INTO team_chat_versions VALUES(?,1) ON CONFLICT(team_id) DO UPDATE SET revision=revision+1',teamId);return current+1;}

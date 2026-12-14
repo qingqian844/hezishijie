@@ -15,6 +15,8 @@ export function createTeamCombatStore({db,one,run,transaction,now=Date.now,requi
  CREATE TABLE IF NOT EXISTS team_combat_wars(id TEXT PRIMARY KEY,attacker INTEGER NOT NULL REFERENCES teams(id),defender INTEGER NOT NULL REFERENCES teams(id),status TEXT NOT NULL CHECK(status IN('waiting','registration','completed','expired')),data TEXT NOT NULL CHECK(json_valid(data)),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS team_combat_war_halls(team_id INTEGER PRIMARY KEY REFERENCES teams(id),war_id TEXT NOT NULL REFERENCES team_combat_wars(id)) STRICT;
  CREATE TABLE IF NOT EXISTS team_combat_war_settlements(war_id TEXT PRIMARY KEY REFERENCES team_combat_wars(id),receipt_id TEXT NOT NULL UNIQUE,report_hash TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),created_at INTEGER NOT NULL) STRICT;
+ CREATE INDEX IF NOT EXISTS combat_wars_attacker_done ON team_combat_wars(attacker,id) WHERE status='completed';
+ CREATE INDEX IF NOT EXISTS combat_wars_defender_done ON team_combat_wars(defender,id) WHERE status='completed';
  CREATE TABLE IF NOT EXISTS team_combat_locks(account TEXT PRIMARY KEY REFERENCES users(account),kind TEXT NOT NULL,object_id TEXT NOT NULL,expires_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS team_combat_bosses(event_id TEXT PRIMARY KEY,team_id INTEGER NOT NULL REFERENCES teams(id),day TEXT NOT NULL,data TEXT NOT NULL CHECK(json_valid(data)),UNIQUE(team_id,day)) STRICT;
  CREATE TABLE IF NOT EXISTS team_combat_boss_rewards(account TEXT NOT NULL REFERENCES users(account),event_id TEXT NOT NULL REFERENCES team_combat_bosses(event_id),coins INTEGER NOT NULL CHECK(coins>=0),created_at INTEGER NOT NULL,PRIMARY KEY(account,event_id)) STRICT;
@@ -26,6 +28,25 @@ export function createTeamCombatStore({db,one,run,transaction,now=Date.now,requi
   INSERT INTO team_combat_membership_epoch VALUES(OLD.account,1) ON CONFLICT(account) DO UPDATE SET serial=serial+1;
  END;`);
  const all=(q,...args)=>db.prepare(q).all(...args),actor=account=>{requireAccount(account);const p=requireProfile(account);if(p?.account!==account)fail(403,'TEAM_COMBAT_ACCOUNT','只能使用本人账号');return p;};
+ // Project only settled outcomes, never roster, treasury, report or mere declarations.
+ // Reading the receipt instead of maintaining counters also covers old saves and retries.
+ const records=db.prepare(`
+   WITH finished AS (
+     SELECT w.attacker,w.defender,json_extract(s.result,'$.winner') AS victor
+       FROM team_combat_wars w JOIN team_combat_war_settlements s ON s.war_id=w.id
+       WHERE w.status='completed' AND (w.attacker=? OR w.defender=?)
+         AND json_extract(s.result,'$.reason')<>'empty-roster'
+         AND json_type(s.result,'$.winner') IN ('integer','null')
+   )
+   SELECT count(*) FILTER (WHERE victor=?) AS wins,
+          count(*) FILTER (WHERE victor<>? AND victor IN (attacker,defender)) AS losses,
+          count(*) FILTER (WHERE victor IS NULL) AS draws
+   FROM finished`);
+ function teamBattleRecord(id){
+   positive(id);
+   const {wins,losses,draws}=records.get(id,id,id,id),total=wins+losses+draws;
+   return {wins,losses,draws,winRate:total?Math.floor(100*wins/total):0};
+ }
  function clock(){const t=now();if(!Number.isSafeInteger(t)||t<0||t>253402271999999)fail(503,'TEAM_COMBAT_CLOCK','堂战时钟不可用');return t;}
  const membership=account=>one('SELECT m.*,t.owner,t.name,t.created_at FROM team_members m JOIN teams t ON t.id=m.team_id AND t.active=1 WHERE m.account=?',account);
  function member(account,id){actor(account);const m=membership(account);if(!m||id!==undefined&&m.team_id!==positive(id))fail(403,'TEAM_MEMBERSHIP_REQUIRED','你已不是这个堂的成员');return m;}
@@ -88,5 +109,5 @@ export function createTeamCombatStore({db,one,run,transaction,now=Date.now,requi
    const operation={id:randomUUID(),requestId:body.requestId,action:body.action,teamId:m.team_id,effect,createdAt:time};run('INSERT INTO team_combat_actions VALUES(?,?,?,?,?)',account,body.requestId,hash,JSON.stringify(operation),time);return {...view(account,context),operation,replayed:false,notifyAccounts:[...notify]};
   });
  }
- return {getTeamCombat,teamCombatAction,getTeamCombatSnapshot,isTeamCombatBusy,onTeamCombatMembershipChanged,sweepTeamCombat};
+ return {teamBattleRecord,getTeamCombat,teamCombatAction,getTeamCombatSnapshot,isTeamCombatBusy,onTeamCombatMembershipChanged,sweepTeamCombat};
 }

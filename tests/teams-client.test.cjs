@@ -25,7 +25,7 @@ function setup(){let next=0,deferReads=false;const requests=[],deferred=[],timer
 }
 test('explicit initialization is idempotent and destroy removes directory and group polling and listeners',()=>{const x=setup();assert.equal(x.requests.length,0);x.api.init();x.api.init();assert.equal(x.timers.size,2);assert.deepEqual([...x.timers.values()].map(fn=>fn.delay).sort((a,b)=>a-b),[2000,15000]);assert.equal(x.requests.length,0);x.api.destroy();assert.equal(x.timers.size,0);assert.equal(x.listeners['box:scenechanged'].length,0);});
 test('directory uses real server counts and textContent for user-controlled names/announcements',async()=>{const x=setup();x.team.name='<img src=x>';x.team.announcement='<script>bad()</script>';await x.open();assert.match(x.get('.teams-total').textContent,/1个堂/);assert.equal(x.get('.teams-name').textContent,x.team.name);assert.equal(x.get('.teams-announcement').textContent,x.team.announcement);assert.equal(x.get('img'),null);assert.equal(x.get('script'),null);assert.equal(x.get('.teams-paging').textContent,'‹1/1›');});
-test('search encodes query and pages are derived from server response',async()=>{const x=setup();await x.open();x.get('.teams-search-input').value='名字 & 正文';x.get('.teams-search').fire('submit');await settle();assert.ok(x.requests.some(r=>r.url.includes('query='+encodeURIComponent('名字 & 正文'))));x.listing.teams=[];x.listing.total=0;x.listing.pages=0;await x.api.refresh();assert.match(x.get('.teams-empty').textContent,/没有找到/);assert.equal(x.get('.teams-paging').textContent,'‹1/0›');});
+test('search encodes query and pages are derived from server response',async()=>{const x=setup();await x.open();x.get('.teams-search-input').value='名字 & 正文';x.get('.teams-search').fire('submit');await settle();assert.ok(x.requests.some(r=>r.url.includes('query='+encodeURIComponent('名字 & 正文'))));x.listing.teams=[];x.listing.total=0;x.listing.pages=0;await x.api.refresh();assert.match(x.get('.teams-empty').textContent,/没有找到/);assert.equal(x.get('.teams-paging').textContent,'‹0/0›');});
 test('application waits for server echo, blocks duplicate submission, then displays pending confirmation',async()=>{const x=setup();await x.open();x.button('申请加入').click();const req=x.deferred.at(-1);assert.equal(req.options.body.action,'apply');assert.equal(req.options.body.teamId,1);assert.equal(x.get('.teams-dialog'),null);assert.equal(x.button('申请加入').disabled,true);x.button('申请加入').click();assert.equal(x.deferred.length,1);x.team.relation='pending';x.team.canApply=false;x.team.requestId=8;req.resolve({team:x.team,profile:structuredClone(x.profile),message:'申请成功，请耐心等待！'});await settle();assert.ok(x.button('取消申请'));assert.equal(x.get('.teams-confirm-text').textContent,'申请成功，请耐心等待！');assert.equal(x.get('.teams-panel').inert,true);x.button('确定').click();assert.equal(x.get('.teams-panel').inert,false);});
 test('failed application does not claim success or alter membership and can be retried',async()=>{const x=setup();await x.open();x.button('申请加入').click();x.deferred.at(-1).reject(Error('连接已断开'));await settle();assert.match(x.get('.teams-status').textContent,/连接已断开/);assert.equal(x.get('.teams-dialog'),null);assert.equal(x.button('申请加入').disabled,false);assert.equal(x.api.state.selected.relation,'none');});
 test('create failure retains typed name and announcement without local inventory changes',async()=>{const x=setup();await x.open();x.button('我要建堂').click();x.get('#newTeamName').value='我们的堂';x.get('#newTeamAnnouncement').value='一起努力';x.button('创建').click();assert.equal(x.deferred.at(-1).options.body.name,'我们的堂');x.deferred.at(-1).reject(Error('堂名已经使用'));await settle();assert.equal(x.get('#newTeamName').value,'我们的堂');assert.equal(x.get('#newTeamAnnouncement').value,'一起努力');assert.match(x.get('.teams-dialog-error').textContent,/已经使用/);});
@@ -56,3 +56,33 @@ test('restoration with explicit entry treats a false navigation result as failur
   const x=setup();x.api.init({onVisit:async()=>false});await assert.rejects(x.api.restoreRoom({scene:'tang',visitOwner:'1234562',visitTeamId:1},{enter:true}),/切换已取消/);assert.equal(x.api.room,null);
 });
 test('token purchase needs user confirmation and server success before profile/disabled button changes',async()=>{const x=setup();x.team.relation='owner';x.listing.membership={id:1,role:'owner'};await x.open();x.button('我的堂').click();await settle();x.button('散堂令 · 1币').click();assert.equal(x.deferred.length,0);assert.match(x.get('.teams-confirm-text').textContent,/1盒币/);x.button('确定').click();const req=x.deferred.at(-1);assert.equal(req.options.body.action,'buyDisbandToken');assert.equal(x.profile.coins,3000);req.resolve({team:x.team,profile:{...x.profile,coins:2999,inventory:{items:[['散堂令','12132',3]]}},message:'已购买散堂令'});await settle();assert.equal(x.profile.coins,2999);assert.equal(x.button('散堂令 · 1币').disabled,true);});
+
+test('the hall level is not the relic level; show the actual relic and server receipt totals',async()=>{
+  const x=setup();let inspected='';x.context.BoxSocial={openCard:who=>{inspected=who;}};
+  Object.assign(x.team,{level:68,maxMembers:454,relicKind:'fan',relicName:'大力芭蕉扇',relicLevel:6,experience:392,experienceRequired:600,battle:{winRate:50,wins:3,losses:2,draws:1}});
+  await x.open();
+  assert.equal(x.get('.teams-hall-level').textContent,'堂等级：68');
+  assert.match(x.get('.teams-identity').textContent,/1\/454/);
+  x.button('堂主').click();assert.equal(inspected,'1234562');
+  assert.equal(x.get('.teams-level-text').textContent,'Lv 6 大力芭蕉扇');
+  assert.equal(x.get('.teams-level-bar').getAttribute('aria-valuenow'),'65');
+  assert.equal(x.get('.teams-xp').textContent,'392 / 600');
+  assert.match(x.get('.teams-relic-icon').style.backgroundImage,/directory\.svg#fan/);
+  assert.equal(x.get('.teams-battle').textContent,'胜率：50%胜：3负：2平：1');
+  x.team.relicMaxed=true;x.team.experience=0;await x.api.refresh();
+  assert.equal(x.get('.teams-level-bar').children[0].style.width,'100%');assert.equal(x.get('.teams-xp').textContent,'满级');
+  x.team.relicKind='other';await x.api.refresh();assert.equal(x.get('.teams-relic-icon').style.backgroundImage,undefined);
+  assert.equal(x.get('.teams-level-text').textContent,'尚未选定堂器');
+});
+
+test('directory refresh keeps the draft while typing, and avoids re-rendering unchanged results',async()=>{
+  const x=setup();await x.open();const input=x.get('.teams-search-input'),poll=[...x.timers.values()].find(f=>f.delay===15000);
+  const count=x.requests.length;x.document.activeElement=input;input.value='水榭';input.fire('input');poll();await settle();
+  assert.equal(x.requests.length,count);x.document.activeElement=x.document.body;poll();await settle();
+  assert.equal(x.get('.teams-search-input'),input);
+  x.team.announcement='新公告';poll();await settle();
+  assert.equal(x.get('.teams-announcement').textContent,'新公告');assert.equal(x.get('.teams-search-input').value,'水榭');
+  x.button('?').click();assert.match(x.get('.teams-dialog').textContent,/堂器/);
+  x.button('确定').click();assert.equal(x.get('.teams-dialog'),null);
+  x.api.destroy();
+});

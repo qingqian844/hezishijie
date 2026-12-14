@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>堂器图鉴</title>
+  <style>.seal { display: none } .seal:target { display: inline }</style>
+  <defs>
+    <linearGradient id="gold" x2=".6" y2="1">
+      <stop stop-color="#fff39b"/><stop offset=".48" stop-color="#ffc237"/><stop offset=".8" stop-color="#c75d15"/><stop offset="1" stop-color="#ffe870"/>
+    </linearGradient>
+    <linearGradient id="jade" x2=".66" y2=".9">
+      <stop stop-color="#9ae921"/><stop offset=".48" stop-color="#49c142"/><stop offset="1" stop-color="#0c7851"/>
+    </linearGradient>
+    <radialGradient id="blue" cx=".38" cy=".3" r=".73">
+      <stop stop-color="white"/><stop offset=".32" stop-color="#66e2ff"/><stop offset=".81" stop-color="#2462eb"/><stop offset="1" stop-color="#231263"/>
+    </radialGradient>
+    <linearGradient id="fire" x1=".5" x2=".5" y2="1">
+      <stop stop-color="#fffaa9"/><stop offset=".35" stop-color="#ffb10e"/><stop offset=".76" stop-color="#ff4208"/><stop offset="1" stop-color="#8b0f1a"/>
+    </linearGradient>
+    <path id="pommel" d="M21 41l3 6 3-6-3-3z" fill="url(#fire)" stroke="#831d35"/>
+    <path id="handle" d="M22 16v25h4V16Z" fill="url(#gold)"/>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" stroke="#60290f" fill="url(#gold)">
+    <g id="fan" class="seal" transform="rotate(43 24 24)">
+      <use href="#handle"/><use href="#pommel"/>
+      <path d="M24 3C2-4-2 15 11 23q4 5 8 4l-2 6 7-1 7 1-2-6q4 1 8-4C50 15 46-4 24 3Z"/>
+      <path d="M24 7C7-1 3 14 14 20L24 27 34 20C45 14 41-1 24 7Z" fill="url(#jade)" stroke="#98841c"/>
+      <path d="M24 0v32m-8-21 8 6 9-6m-16 8 7 5 7-5" stroke="#fbd52c" fill="none" stroke-width="2"/>
+      <circle cx="24" cy="29" r="3" fill="url(#jade)"/>
+    </g>
+    <g id="wuxing" class="seal">
+      <circle cx="24" cy="24" r="20" stroke-width="2.5" stroke="#552b2a"/>
+      <circle cx="24" cy="24" r="15.5" fill="#773a21"/>
+      <path d="m24 6 10 32L7 18h34L14 38Z" fill="none" stroke="#fabb27" stroke-width="3"/>
+      <circle cx="24" cy="24" r="5"/><circle cx="24" cy="6" r="4" fill="url(#fire)"/>
+      <circle cx="7" cy="18" r="4" fill="url(#jade)"/><circle cx="41" cy="18" r="4" fill="url(#blue)"/>
+      <circle cx="14" cy="38" r="4" fill="#ae61d7"/><circle cx="34" cy="38" r="4" fill="#fff29f"/>
+    </g>
+    <g id="ring" class="seal" stroke="#251455" transform="rotate(32 24 24)">
+      <path fill="#935add" fill-rule="evenodd" d="M24 0c2 8 18 9 18 26a18 18 0 1 1-36 0c0-17 16-18 18-26Zm0 16a12 12 0 1 0 0 24 12 12 0 0 0 0-24Z"/>
+      <path fill="#381180" d="M8 26c0-13 11-12 16-20 5 8 16 7 16 20-5-14-27-14-32 0Z"/>
+      <path fill="#dcafff" d="m16 12 8-7 8 7-8 8Z"/><circle cx="24" cy="12" r="5" fill="url(#blue)"/>
+      <use href="#pommel"/>
+    </g>
+    <g id="whisk" class="seal" transform="rotate(45 24 24)">
+      <use href="#handle"/><path d="M24 46V12" stroke="#ffe295"/><path fill="url(#fire)" d="M22 8Q19 6 24 1q5 5 2 7l3 8q5 7 0 13l-1-5-4 8-4-8-1 5q-5-6 0-13Z"/>
+      <path d="M24 12q7 10 0 14-6-3 0-14" fill="#ffe03a" stroke="#f0650b"/><path d="m19 10 10-1v4l-10 1Z"/>
+      <path d="M23 17v5" stroke="#fff6bc" stroke-width="2"/>
+    </g>
+    <g id="staff" class="seal" transform="rotate(42 24 24)">
+      <use href="#handle"/><path d="M24 45V10" stroke="#ffcfec" stroke-width="3"/>
+      <path d="M19 19Q7 5 21 2l-4 8 7-4 8-4q6 8-3 17l-5 4Z"/>
+      <circle cx="24" cy="12" r="6" fill="#ce313c"/><path d="M22 11l3-3" stroke="#fff4c8" stroke-width="2"/>
+      <path d="M20 18l9-1-1 5-8 1Z"/><use href="#pommel"/>
+    </g>
+    <g id="sword" class="seal" transform="rotate(43 24 24)" stroke="#123272">
+      <path fill="#75383c" d="M21 32h6v13h-6Z"/>
+      <path fill="#64ceff" d="m24 0 5 10v21H19V10Z"/>
+      <path fill="#3368d9" d="M24 4v24l4 2V10Z"/>
+      <path d="M21 12v13" stroke="#dcffff"/>
+      <path fill="#4982fc" d="m12 28 12 2 12-2-4 6H16Z"/>
+      <circle cx="24" cy="31" r="6" fill="url(#blue)"/><circle cx="24" cy="44" r="3" fill="url(#blue)"/>
+    </g>
+  </g>
+</svg>

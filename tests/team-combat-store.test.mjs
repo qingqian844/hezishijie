@@ -12,12 +12,18 @@ test('membership-derived relic has actual equipment state, real Kunta snapshot a
 test('war requires genuine officers, explicit acceptance, ordered actual enrolment, mutual combat locks and server replay',t=>{
  const f=halls(t),{x,a,b,c,one,two}=f;denied(()=>x.fight(c,'declare',{rivalTeamId:two}),'TEAM_OFFICER_REQUIRED');x.act(a,'donate',{amount:10000});x.act(b,'donate',{amount:10000});const id=war(f);x.fight(a,'join',{warId:id});x.fight(c,'join',{warId:id});x.fight(b,'join',{warId:id});assert.equal(x.combat.isTeamCombatBusy(a),true);x.update(a,{scene:'meditationRoom',visitOwner:'',visitTeamId:null});denied(()=>x.kunta.kuntaAction(a,{action:'startPractice',requestId:randomUUID(),expectedRevision:x.kunta.getKunta(a).kunta.revision}),'KUNTA_BUSY');x.residence(a,one);
  const beforeGold=x.store.getTeamGrowth(a).growth.gold+x.store.getTeamGrowth(b).growth.gold,result=x.fight(a,'settle',{warId:id}),report=result.combat.war.report;assert.equal(report.fighters[0].length,2);assert.equal(report.fighters[1].length,1);assert.ok(report.events.length>0);assert.equal(result.combat.war.status,'completed');assert.equal(x.combat.isTeamCombatBusy(a),false);assert.equal(x.store.getTeamGrowth(a).growth.gold+x.store.getTeamGrowth(b).growth.gold,beforeGold);assert.ok(result.operation.effect.outcome.gold<=400);assert.equal(x.profile(a).coins,90000);assert.equal(x.combat.getTeamCombat(b).combat.war.id,id);
+ const ids=[one,two];for(const [i,id] of ids.entries()){
+  const won=Number(report.winner===i),lost=Number(report.winner===1-i);
+  assert.deepEqual(x.combat.teamBattleRecord(id),{wins:won,losses:lost,draws:1-won-lost,winRate:100*won});
+ }
 });
 test('unaccepted declarations expire with horn/day refund and no treasury or player reward',t=>{
  const {x,a,two}=halls(t);const started=x.fight(a,'declare',{rivalTeamId:two});assert.equal(started.combat.horns,23);x.advance(started.combat.rules.acceptMs);const after=x.combat.getTeamCombat(a).combat;assert.equal(after.war.status,'expired');assert.equal(after.horns,24);assert.equal(after.declared,0);assert.equal(after.war.outcome.gold,0);assert.equal(x.profile(a).coins,100000);
+ assert.deepEqual(x.combat.teamBattleRecord(two),{wins:0,losses:0,draws:0,winRate:0});
 });
 test('frozen signup cannot survive membership epoch reset or grant a ghost/empty-roster win',t=>{
  const f=halls(t),{x,a,b,c,one}=f,id=war(f);x.fight(c,'join',{warId:id});x.fight(b,'join',{warId:id});x.store.teamAction(c,{action:'leave'});x.join(c,one,a);x.fight(a,'settle',{warId:id});const result=x.combat.getTeamCombat(a).combat.war;assert.equal(result.report.fighters[0].length,0);assert.equal(result.outcome.winner,null);assert.equal(result.outcome.gold,0);
+ assert.deepEqual(x.combat.teamBattleRecord(one),{wins:0,losses:0,draws:0,winRate:0});
 });
 test('boss accepts only current authenticated standing hall session; fake damage, stale events, conflicts and unknown fields reject',t=>{
  const {x,a}=halls(t);x.setTime(Date.UTC(2026,9,20,11));const eventId=x.combat.getTeamCombat(a).combat.boss.eventId;
@@ -50,4 +56,15 @@ test('expired actual war locks remain busy until one authoritative sweep settles
 test('daily account reward survives hall recreation so a second genuine boss KO cannot farm another 120 coins',t=>{
  const {x,a,one}=halls(t);x.setTime(Date.UTC(2026,9,20,11));function defeat(){const eventId=x.combat.getTeamCombat(a).combat.boss.eventId;let result;while(x.combat.getTeamCombat(a).combat.boss.hp>0){x.advance(600);result=x.fight(a,'bossHit',{eventId});}return result;}
  const first=defeat();assert.equal(x.profile(a).coins,100120);assert.equal(first.operation.effect.rewards[0].coins,120);x.store.teamAction(a,{action:'buyDisbandToken'});x.store.teamAction(a,{action:'disband',confirmed:true});const next=x.create(a,'新建真实堂');assert.notEqual(next,one);x.residence(a,next);const second=defeat();assert.equal(second.operation.effect.rewards[0].coins,0);assert.equal(second.operation.effect.rewards[0].reason,'daily-limit');assert.equal(x.profile(a).coins,100119);assert.equal(x.one('SELECT count(*) n FROM team_combat_boss_daily_awards WHERE account=?',a).n,1);assert.equal(x.one('SELECT sum(coins) n FROM team_combat_boss_rewards WHERE account=?',a).n,120);
+});
+
+test('historical results count once on both sides; draws stay in the denominator',t=>{
+ const {x,one,two}=halls(t),expected={wins:1,losses:1,draws:1,winRate:33};
+ for(const [i,winner] of [one,two,null].entries()){
+  const id='past-'+i;
+  x.run('INSERT INTO team_combat_wars VALUES(?,?,?,?,?,?,?)',id,one,two,'completed','{}',0,0);
+  x.run('INSERT INTO team_combat_war_settlements VALUES(?,?,?,?,?)',id,'team-war:'+id,'digest',JSON.stringify({winner,reason:'round-cap'}),0);
+ }
+ x.run('INSERT INTO team_combat_wars VALUES(?,?,?,?,?,?,?)','stale',one,two,'completed','{}',0,0);
+ x.rebuildCombat();assert.deepEqual(x.combat.teamBattleRecord(one),expected);assert.deepEqual(x.combat.teamBattleRecord(two),expected);
 });

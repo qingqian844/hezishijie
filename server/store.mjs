@@ -288,7 +288,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     areFriends:(a,b)=>{const [low,high]=[a,b].sort();return a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);},
     onCarPk:missions.missionHooks.carPk,onCommitted:onGaragePkCommitted});
   const mining=createMiningStore({db,one,run,transaction,now,requireProfile,persist});
-  const teams=createTeamStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getLiveActor});
+  const teams=createTeamStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getLiveActor,getBattleRecord:id=>teamCombat?.teamBattleRecord(id)});
   const community=createCommunityStore({db,one,run,transaction,now,requireProfile,resolveVisit:social.resolveVisit,getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
   const onlineGifts=createOnlineGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds});
   const {observeSceneEntry,...sceneGifts}=createSceneGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift});

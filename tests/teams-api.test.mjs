@@ -6,6 +6,7 @@ import {mkdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {resolve,join,sep} from 'node:path';
 import {WebSocket} from 'ws';
 import {createGameServer} from '../server/index.mjs';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {hashPassword} from '../server/auth.mjs';
 
 // These are real production HTTP + WS factories with per-test on-disk SQLite.
@@ -15,11 +16,11 @@ let passwordHash;
 const delay=ms=>new Promise(done=>setTimeout(done,ms));
 async function fixture(t,{rateLimits=false}={}){
   const testRoot=resolve('work/test-databases');mkdirSync(testRoot,{recursive:true});const directory=mkdtempSync(join(testRoot,'teams-api-')),filename=join(directory,'world.sqlite'),sockets=[];
-  const app=await createGameServer({dataFile:filename,secureCookies:false,apiOptions:{rateLimits}});await app.listen(0,'127.0.0.1');const origin='http://127.0.0.1:'+app.server.address().port;
+  const challenge=fixtureChallenge(),app=await createGameServer({captchaVerifier:challenge,dataFile:filename,secureCookies:false,apiOptions:{rateLimits}});await app.listen(0,'127.0.0.1');const origin='http://127.0.0.1:'+app.server.address().port;
   t.after(async()=>{for(const ws of sockets)if(ws.readyState!==WebSocket.CLOSED)ws.terminate();await app.close();const target=resolve(directory);assert.ok(target.startsWith(testRoot+sep));rmSync(target,{recursive:true,force:true});});
   passwordHash??=await hashPassword(password);
   async function request(user,path,{method='GET',body,headers={}}={}){const response=await fetch(origin+path,{method,headers:{...(user?{Cookie:user.cookie}:{}),...(method==='GET'?{}:{Origin:origin}),...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,body:await response.json(),headers:response.headers};}
-  async function user(name){const profile=app.store.createUser({name,passwordHash});const result=await request(null,'/api/login',{method:'POST',body:{account:profile.account,password}});assert.equal(result.status,200);const cookie=result.headers.get('set-cookie')?.split(';')[0];assert.ok(cookie?.startsWith('box_session='));return {account:profile.account,cookie};}
+  async function user(name){const profile=app.store.createUser({name,passwordHash});const result=await request(null,'/api/login',{method:'POST',body:{account:profile.account,password,captcha:challenge.issue()}});assert.equal(result.status,200);const cookie=result.headers.get('set-cookie')?.split(';')[0];assert.ok(cookie?.startsWith('box_session='));return {account:profile.account,cookie};}
   const action=(who,body,options={})=>request(who,'/api/teams/action',{method:'POST',body,...options});
   async function create(who,name='测试真实堂'){const r=await action(who,{action:'create',name,announcement:'真实多人测试'});assert.equal(r.status,200);return r.body.team;}
   async function connect(who){const ws=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:who.cookie}});sockets.push(ws);const log=[],waiters=[];ws.on('error',()=>{});ws.on('message',raw=>{const packet=JSON.parse(raw.toString());log.push(packet);for(const w of [...waiters])if(w.check(packet)){clearTimeout(w.timer);waiters.splice(waiters.indexOf(w),1);w.resolve(packet);}});

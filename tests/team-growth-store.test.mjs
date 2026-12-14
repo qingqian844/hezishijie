@@ -14,6 +14,11 @@ test('donation, contribution caps, gold upgrades and relic levels change only au
   const donated=x.act(a,'donate',{amount:10000});assert.equal(donated.profile.coins,90000);assert.equal(donated.growth.gold,100);assert.equal(donated.growth.contribution,10);assert.equal(donated.growth.relicXp,100);
   const second=x.act(a,'donate',{amount:1000});assert.equal(second.growth.contribution,10);assert.equal(second.growth.gold,110);
   assert.equal(x.act(a,'upLevel').growth.level,2);assert.equal(x.store.getTeam(a,id).team.level,2);x.act(a,'setRelic',{kind:'wuxing'});const upgraded=x.act(a,'upRelic');assert.equal(upgraded.growth.relicLevel,2);assert.equal(upgraded.growth.gold,90);assert.equal(upgraded.growth.relicXp,10);
+  for(const record of [x.store.getTeam(a,id).team,x.store.getTeams(a).teams[0]]){
+    assert.equal(record.maxMembers,322);assert.equal(record.relicName,'五行金轮');assert.equal(record.relicKind,'wuxing');
+    assert.equal(record.relicLevel,2);assert.equal(record.experience,10);assert.equal(record.experienceRequired,200);
+    assert.equal(record.relicMaxed,false);assert.equal(record.gold,undefined);
+  }
   denied(()=>x.act(a,'setRelic',{kind:'fan'}),'TEAM_RELIC_SET');assert.deepEqual(x.profile(a).inventory,before.inventory);assert.equal(x.profile(a).bankCoins,before.bankCoins);x.advance(86400000);assert.equal(x.act(a,'donate',{amount:1000}).growth.contribution,11);
 });
 

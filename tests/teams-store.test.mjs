@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
 import {join,resolve,sep} from 'node:path';
 import {createTeamStore} from '../server/team-store.mjs';
-import {TEAM_RULES as R,teamCatalog} from '../server/team-catalog.mjs';
+import {TEAM_RULES as R,teamCatalog,teamCapacity} from '../server/team-catalog.mjs';
 import {ApiError} from '../server/auth.mjs';
 
 function fixture(t){const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const dir=mkdtempSync(join(root,'teams-')),filename=join(dir,'teams.sqlite');let db,context,store,n=1256700,time=2000000000000,failPersist=false;
@@ -32,3 +32,21 @@ test('original 12132 token costs one coin, requires owner, and duplicate purchas
 test('insufficient funds and transaction failures cannot charge or consume disband tokens partially',t=>{const x=fixture(t),a=x.user(),id=create(x,a).team.id;const p=x.context.requireProfile(a);p.coins=0;x.context.persist(p);assert.throws(()=>x.store.teamAction(a,{action:'buyDisbandToken'}),{code:'INSUFFICIENT_FUNDS'});assert.equal(x.context.requireProfile(a).inventory.items.length,0);p.coins=5;x.context.persist(p);x.failPersist(true);assert.throws(()=>x.store.teamAction(a,{action:'buyDisbandToken'}),/persist failed/);assert.equal(x.context.requireProfile(a).coins,5);assert.equal(x.context.requireProfile(a).inventory.items.length,0);x.failPersist(false);x.store.teamAction(a,{action:'buyDisbandToken'});x.failPersist(true);assert.throws(()=>x.store.teamAction(a,{action:'disband',confirmed:true}),/persist failed/);assert.equal(x.store.getTeam(a,id).team.memberCount,1);assert.equal(x.context.requireProfile(a).inventory.items[0][1],'12132');x.failPersist(false);const done=x.store.teamAction(a,{action:'disband',confirmed:true});assert.equal(done.consumed.quantity,1);assert.equal(x.context.requireProfile(a).inventory.items.length,0);assert.throws(()=>x.store.teamAction(a,{action:'disband',confirmed:true}),{code:'TEAM_OWNER_REQUIRED'});});
 test('restore verifies saved tang owner and team id and rejects old room after same-owner recreation',t=>{const x=fixture(t),a=x.user(),b=x.user(),id=create(x,a).team.id,p=x.context.requireProfile(b);p.scene='tang';p.visitOwner=a;p.visitTeamId=id;x.context.persist(p);const restored=x.store.getTeamRoom(b);assert.equal(restored.room.owner,a);assert.equal(restored.room.teamId,id);assert.equal(restored.room.roomKey,'team:'+id);x.store.teamAction(a,{action:'buyDisbandToken'});x.store.teamAction(a,{action:'disband',confirmed:true});const next=create(x,a,'重建堂').team.id;assert.notEqual(next,id);assert.throws(()=>x.store.getTeamRoom(b),{code:'TEAM_ROOM_UNAVAILABLE'});assert.throws(()=>x.store.resolveTeamRoom(b,a,id),{code:'TEAM_ROOM_UNAVAILABLE'});assert.equal(x.store.getTeamRoom(b,{owner:a,teamId:next}).room.teamId,next);delete p.visitTeamId;x.context.persist(p);assert.equal(x.store.getTeamRoom(b).room.teamId,next);p.scene='home';x.context.persist(p);assert.throws(()=>x.store.getTeamRoom(b),{code:'TEAM_ROOM_REQUIRED'});});
 test('disband consumes exactly one server-owned token and never trusts a client inventory',t=>{const x=fixture(t),a=x.user();create(x,a);const p=x.context.requireProfile(a);p.inventory.items=[['散堂令','12132',3],['散堂令',12132,3],['其他物品','9',3]];x.context.persist(p);assert.throws(()=>x.store.teamAction(a,{action:'disband',confirmed:true,inventory:p.inventory}),{code:'UNKNOWN_FIELD'});const r=x.store.teamAction(a,{action:'disband',confirmed:true});assert.equal(r.profile.inventory.items.length,2);assert.equal(String(r.profile.inventory.items[0][1]),'12132');assert.equal(r.profile.coins,3000);});
+
+test('the directory, requests and approvals use the same current level capacity',t=>{
+  assert.deepEqual([1,2,6,68,99,100].map(teamCapacity),[320,322,330,454,516,520]);
+  const x=fixture(t),owner=x.user(),id=create(x,owner).team.id;
+  const full=()=>x.store.getTeam(owner,id).team;
+  assert.equal(full().maxMembers,320);
+  const candidate=x.user(),waiting=apply(x,candidate,id);
+  for(let i=1;i<320;i++)x.context.run("INSERT INTO team_members VALUES(?,?,'member',?)",x.user(),id,0);
+  assert.throws(()=>accept(x,owner,waiting.request.id),{code:'TEAM_FULL'});
+  const slot=x.user(),visitor=x.user();
+  assert.throws(()=>apply(x,slot,id),{code:'TEAM_FULL'});
+  x.context.run('INSERT INTO team_growth_state(team_id,data,updated_at) VALUES(?,?,?)',id,JSON.stringify({level:2,relicKind:'fan',relicLevel:1,relicXp:14,badgeLevel:1}),0);
+  assert.equal(x.store.getTeams(visitor).teams[0].maxMembers,322);
+  assert.equal(x.store.getTeam(slot,id).team.canApply,true);
+  accept(x,owner,waiting.request.id);accept(x,owner,apply(x,slot,id).request.id);
+  assert.equal(full().memberCount,322);assert.equal(x.store.getTeam(visitor,id).team.canApply,false);
+  assert.throws(()=>apply(x,visitor,id),{code:'TEAM_FULL'});
+});

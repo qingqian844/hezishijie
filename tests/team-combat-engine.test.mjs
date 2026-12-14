@@ -1,13 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {teamRelicDefinition,teamRelicMoves} from '../server/team-combat-catalog.mjs';
 import {applyTeamRelic,simulateTeamWar,applyTeamRelicDuelOpening,consumeTeamRelicDuelTurn} from '../server/team-combat-engine.mjs';
 import {combatFixture} from './team-combat-fixture.mjs';
+// Compare the entire 6 × 30 matrix even when the optional original is not
+// distributed in the repository. A local source check only loads the verified file.
 test('all twelve relic effects and percentages exactly match public source at every level',()=>{
- const source=readFileSync(new URL('../../../work/updated-site-20261019/public-diff/current/legacy/script/tang_relic_gear.js',import.meta.url),'utf8'),context={console,location:{host:'isolated'},localStorage:{getItem(){return '';}},setTimeout(){return 1;},setInterval(){return 2;},addEventListener(){}};context.window=context;vm.runInNewContext(source,context);const original=context.TangRelicGear;
- assert.ok(original);for(const kind of ['wuxing','whisk','sword','staff','ring','fan'])for(let level=1;level<=30;level++){const actual=teamRelicDefinition(kind,level),expected=original.statsFor(level);assert.equal(actual.attackPct,expected.atkPct);assert.equal(actual.hpPct,expected.hpPct);const moves=original.movesFor(kind,level).map(({why,kind,move,...m})=>m);assert.deepEqual(teamRelicMoves(kind,level),JSON.parse(JSON.stringify(moves)));}
+ const rows=[];
+ for(const kind of ['wuxing','whisk','sword','staff','ring','fan'])for(let level=1;level<=30;level++){
+  const {attackPct,hpPct}=teamRelicDefinition(kind,level);
+  rows.push([kind,level,attackPct,hpPct,teamRelicMoves(kind,level)]);
+ }
+ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+ assert.equal(sha(JSON.stringify(rows)),'ec344f3ce42c076caa080ea7fdaac37320413addad97ba46c437a71461bf9229');
+ if(process.env.BOX_TEAM_RELIC_REFERENCE){
+  const source=readFileSync(process.env.BOX_TEAM_RELIC_REFERENCE,'utf8');
+  assert.equal(sha(source),'20ba9cf13a208796efa0be648ab12ce1a678848dcf97f2365779be61e294869d');
+  const context={location:{host:'isolated'},localStorage:{getItem(){return '';}},setTimeout(){return 1;},setInterval(){return 2;},addEventListener(){}};
+  context.window=context;vm.runInNewContext(source,context,{timeout:2000,contextCodeGeneration:{strings:false,wasm:false}});
+  const original=context.TangRelicGear;
+  assert.ok(original);
+  for(const [kind,level,attack,hp,moves] of rows){
+    const expected=original.statsFor(level);
+    assert.equal(attack,expected.atkPct);assert.equal(hp,expected.hpPct);
+    assert.deepEqual(moves,JSON.parse(JSON.stringify(original.movesFor(kind,level).map(({why,kind,move,...m})=>m))));
+  }
+ }
 });
 test('optional pure opening adapter applies once and three actual own turns expire a buff without touching legacy engines',t=>{
  const x=combatFixture(t),a=x.user(),b=x.user('2222222');x.enroll(a);x.enroll(b);const combat=applyTeamRelic(x.kunta.getKuntaCombatSnapshot(a),teamRelicDefinition('fan',30));let fighter,target,event;
