@@ -11,10 +11,10 @@ export const settle=async()=>{await new Promise(resolve=>setImmediate(resolve));
 export const plain=value=>value==null?value:JSON.parse(JSON.stringify(value));
 export const RULES=Object.freeze({initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true});
 
-export async function createMarketWalletFixture({candidateRoot=BASE_CANDIDATE_ROOT,profile:initialProfile,serviceMode='actual'}={}){
- const sources=Object.fromEntries(['local-farm.js','local-box-crystals.js','local-game.js'].map(name=>[name,path.join(candidateRoot,'public/legacy',name)]));
+export async function createMarketWalletFixture({candidateRoot=BASE_CANDIDATE_ROOT,profile:initialProfile,serviceMode='actual',farmSnapshot=null,savedSession=[]}={}){
+ const sources=Object.fromEntries(['local-farm-supplies.js','local-farm.js','local-box-crystals.js','local-game.js'].map(name=>[name,path.join(candidateRoot,'public/legacy',name)]));
  const {lifeCatalog}=await import(pathToFileURL(path.join(candidateRoot,'server/life-catalog.mjs')).href);
- const catalog=plain(lifeCatalog()),requests=[],adoptions=[],hostEvents=[],errors=[],registrations=new WeakMap(),intervals=new Map(),timeouts=new Map(),storage=new Map();
+ const catalog=plain(lifeCatalog()),requests=[],adoptions=[],hostEvents=[],errors=[],registrations=new WeakMap(),intervals=new Map(),timeouts=new Map(),storage=new Map(savedSession);
  let profile={account:'7121526',server:1,scene:'farm',visitOwner:null,visitTeamId:null,name:'市场测试甲',coins:12000,revision:1,...plain(initialProfile||{})},uuid=0,timer=0,now=1780000000000;
  let document,context;
  const listeners=target=>{if(!registrations.has(target))registrations.set(target,new Map());return registrations.get(target);};
@@ -88,6 +88,7 @@ export async function createMarketWalletFixture({candidateRoot=BASE_CANDIDATE_RO
  // outer sandbox property leaves the context's window binding installed.
  if(serviceMode==='missing'){assert.equal(vm.runInContext('delete window.BoxCrystals',vmContext),true);assert.equal(vm.runInContext('typeof window.BoxCrystals',vmContext),'undefined');}
  else if(serviceMode==='legacy')context.BoxCrystals={capture(){return {};},open(){hostEvents.push({kind:'legacy-open'});},close(){hostEvents.push({kind:'legacy-close'});}};
+ vm.runInContext(fs.readFileSync(sources['local-farm-supplies.js'],'utf8'),vmContext,{filename:sources['local-farm-supplies.js']});
  vm.runInContext(fs.readFileSync(sources['local-farm.js'],'utf8'),vmContext,{filename:sources['local-farm.js']});
  // Execute the actual game callbacks. This preserves document closeAll before
  // wallet window keydown, including an exchange mask that is a farm sibling.
@@ -108,7 +109,7 @@ export async function createMarketWalletFixture({candidateRoot=BASE_CANDIDATE_RO
   async seedWallet(balance=17,revision=1){assert.equal(this.wallet.accept(this.walletData(balance,{revision})),true,'actual wallet public accept');await settle();},
   async rejectWalletReads(error=Object.assign(Error('offline fixture read failed'),{status:503})){for(const request of this.pendingWalletReads())request.reject(error);await settle();},
   setProfile(patch){api.adopt({...profile,...plain(patch),revision:patch.revision??profile.revision+1});},
-  async loadFarmReads(){for(let pass=0;pass<8;pass++){let count=0;for(const row of requests.filter(r=>!r.settled)){if(row.url==='/api/life/catalog'){row.resolve(plain(catalog));count++;}else if(row.url==='/api/farm'||row.url.startsWith('/api/farm?')){const owner=new URL('http://local.test'+row.url).searchParams.get('owner')||row.scope.account;row.resolve({farm:farmFor(owner),profile:plain(row.scope),serverTime:now,readOnly:owner!==row.scope.account});count++;}}await settle();if(!count)return;}throw Error('unbounded farm fixture read loop');},
+  async loadFarmReads(){for(let pass=0;pass<8;pass++){let count=0;for(const row of requests.filter(r=>!r.settled)){if(row.url==='/api/life/catalog'){row.resolve(plain(catalog));count++;}else if(row.url==='/api/farm'||row.url.startsWith('/api/farm?')){const owner=new URL('http://local.test'+row.url).searchParams.get('owner')||row.scope.account;row.resolve({farm:farmSnapshot&&owner===farmSnapshot.owner?.account?plain(farmSnapshot):farmFor(owner),profile:plain(row.scope),serverTime:now,readOnly:owner!==row.scope.account});count++;}}await settle();if(!count)return;}throw Error('unbounded farm fixture read loop');},
   showMarket(){assert.equal(this.farm.showMarket(),true,'actual public market opens');return this.get('.farm-market-dialog');},
   key(key,target=document.activeElement||document.body,properties={}){return dispatch(target,'keydown',{key,...properties});},
   windowEvent(type,properties={}){return dispatch(context,type,{bubbles:false,...properties});},

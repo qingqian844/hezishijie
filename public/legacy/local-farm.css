@@ -562,3 +562,49 @@ body.box-farm-active #mapContainer>.knowledge-entry .knowledge-entry-tooltip{lef
 :is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-crystals{color:#502605;text-shadow:0 1px #fcce74;gap:10px;width:151px}
 :is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-crystal-icon{clip-path:polygon(50% 0,69% 40%,85% 36%,100% 88%,84% 98%,5% 95%,0 58%,26% 54%);background:conic-gradient(from 88deg at 47% 44%,#871489,#e776ed 12%,#6a126a 27%,#ab2ad4 42%,#ff94f2 63%,#9b1ec8 69%,#ed6af0 86%,#7e1383)}
 :is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-market-title{top:-9px;left:35px;width:361px;height:91px}
+
+/* 01 36:16, 02 22:09: supplies use the same racks as the seed jars.
+   Seasonal overlays never receive clicks and sit below beds and actors. */
+.farm-scenery{pointer-events:none;position:absolute;inset:0;z-index:1;background:no-repeat center/100% 100%}
+body.box-farm-active:has(#farmLayer[data-landscape=snow]) #mapPic{filter:saturate(.66) hue-rotate(35deg) brightness(1.11)}
+body.box-farm-active:has(#farmLayer[data-landscape=festival]) #mapPic{filter:saturate(1.06) sepia(.17)}
+body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-rotate(-23deg) brightness(1.05)}
+.farm-dose-pointer{position:absolute;pointer-events:none;z-index:940;width:42px;height:42px;filter:drop-shadow(1px 2px 2px #57361977)}
+.farm-supply-image{pointer-events:none;object-fit:contain;filter:drop-shadow(0 2px 2px #40190566)}
+.farm-supply-tile>.farm-supply-image{position:absolute;top:12px;left:20px;width:96px;height:96px}
+.farm-supply-tile[data-kind=backgrounds]>.farm-supply-image{top:8px;left:11px;width:113px;height:113px;border-radius:21px;object-fit:cover;border:2px solid #ffffb2}
+.farm-supply-featured{position:absolute;top:11px;left:14px;width:24px;height:24px;font-size:17px;color:#fff643;text-shadow:0 1px #a56018;background:radial-gradient(circle at 55% 20%,#bbfa20,#559f0a 64%,#106627);border:2px solid #e4a414;border-radius:50%;line-height:19px;box-shadow:0 2px 3px #552003}
+.farm-supply-info{width:190px}
+.farm-supply-info>b{display:block;color:#964316}
+.farm-supply-tile:is(:hover,:focus),.farm-supply-slot:is(:hover,:focus){z-index:12}
+:is(#farmModal,#farmMarketBackdrop)[data-mode=market] .farm-supply-tile[data-currency=crystals] .farm-market-price::before{left:-27px;top:-9px;width:27px;height:29px;clip-path:polygon(50% 0,69% 40%,85% 36%,100% 88%,84% 98%,5% 95%,0 58%,26% 54%);background:conic-gradient(from 88deg at 47% 44%,#871489,#e776ed 12%,#6a126a 27%,#ab2ad4 42%,#ff94f2 63%,#9b1ec8 69%,#ed6af0 86%,#7e1383)}
+.farm-supply-slot>.farm-supply-image{position:absolute;top:4px;left:29px;width:84px;height:84px}
+.farm-supply-slot[data-kind=backgrounds]>.farm-supply-image{object-fit:cover;left:10px;width:121px;height:85px;border-radius:10px}
+.farm-supply-slot .farm-seed-count{padding:0 6px;background:#563716dd;color:#fff9d1;font-size:15px;border-radius:10px;line-height:21px}
+.farm-supply-slot .farm-seed-name{font-size:13px}
+.farm-drawer .farm-open-market.farm-bin-market{width:86px;right:213px;font-size:14px}
+.farm-supply-retry,.farm-supply-trial{position:absolute;top:-36px;left:401px;font-size:14px;font-weight:700;line-height:27px;width:132px;border:2px solid #79531e;border-radius:17px;text-shadow:0 1px #ffdb80;background:linear-gradient(#fffabe,#f0b73c);box-shadow:inset 0 2px #fffce5,0 2px #543410;z-index:15}
+.farm-drawer>.farm-supply-retry{left:205px}
+.farm-market-dialog>.farm-supply-retry{top:auto;bottom:10px;left:645px}
+.farm-supply-trial:disabled{background:#fff5ba;opacity:1!important;font-weight:400}
+.farm-use-reagent{border:1px solid #8c3a1c;border-radius:10px;padding:0 5px;background:#ffed9a;color:#803d10;line-height:20px;font-size:11px}
+.farm-fusion-slot .farm-seed-picture{width:50px;height:55px}
+.farm-supply-ask{text-align:center}
+.farm-supply-ask img{width:102px;height:100px}
+.farm-supply-checkout{text-align:center;display:grid;grid-template-columns:175px 1fr;align-items:center;min-height:319px;padding:14px 22px 22px}
+.farm-supply-checkout .farm-dialog-title{margin:0 28px 10px}
+.farm-supply-checkout :is(h2,p,.farm-supply-buttons){grid-column:1/-1}
+.farm-supply-product,.farm-supply-summary{display:flex;align-items:center;justify-content:center;flex-direction:column;height:144px;gap:7px}
+.farm-supply-product{border:2px solid #af7737;border-radius:18px;background:linear-gradient(#6a3a18,#966421);color:#fffbca;font-size:16px}
+.farm-supply-product img{width:138px;height:102px;border-radius:12px}
+.farm-supply-summary{font-size:17px;gap:12px}
+.farm-supply-counter,.farm-supply-buttons{display:flex;justify-content:center;gap:12px;align-items:center}
+.farm-supply-count{height:34px;width:68px;border:2px solid #ab7937;border-radius:10px;box-shadow:inset 1px 2px 3px #59341150;font-size:19px;text-align:center;color:#6e4419}
+.farm-supply-step{width:32px;height:32px;padding:0;background:linear-gradient(#fffdd1,#eead31);border:2px solid #965e21;border-radius:50%;font-size:23px;font-weight:bold;line-height:26px}
+.farm-supply-cost{font-size:21px;color:#8d3517}
+.farm-supply-description{font-size:14px;line-height:22px;margin:12px 0 0}
+.farm-supply-error{font-size:14px;line-height:25px;min-height:25px;margin:0 0 6px;color:#b52511}
+.farm-supply-buttons .farm-confirm:first-child{background:linear-gradient(#f9ffc1,#a2d554);border-color:#6d8311}
+#farmModal[data-mode=scenery]{box-sizing:border-box;background:transparent;align-items:flex-end;padding:0 0 76px}
+#farmModal[data-mode=scenery] .farm-dialog{width:auto;min-height:58px;display:flex;align-items:center;gap:21px;padding:9px 59px 9px 24px;font-size:16px}
+#farmModal[data-mode=scenery] .farm-close{top:12px}

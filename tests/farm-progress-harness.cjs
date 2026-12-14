@@ -52,6 +52,7 @@ function setup({catalog=catalogue}={}){
     BoxAPI:{getProfile:()=>profile,adopt(value){if(value?.account===profile.account&&Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return profile;profile=value;emit('box:profile',profile);return profile;},request(url,options){return new Promise((resolve,reject)=>requests.push({url,options,resolve,reject})).then(data=>{if(data.profile&&options?.adoptProfile!==false)context.BoxAPI.adopt(data.profile);return data;});}}
   };
   context.window=context;function emit(type,detail){for(const fn of listeners[type]||[])fn({detail});}
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/local-farm-supplies.js'),'utf8'),context);
   vm.runInNewContext(source,context);
   return {api:context.BoxFarm,requests,moves,saves,ui,emit,timeouts,context,document,setProfile(value){context.BoxAPI.adopt(value);},get now(){return now;},arrive(){return moves.at(-1).options.onArrival();},runTimeout(delay){const pending=[...timeouts.entries()].filter(([,timer])=>timer.delay===delay);for(const [id,timer] of pending){timeouts.delete(id);timer.fn();}},get:selector=>document.querySelector(selector),get profile(){return profile;},
     tick(ms=1000){now+=ms;for(const fn of intervals.values())fn();},

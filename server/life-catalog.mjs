@@ -18,6 +18,7 @@ import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-sour
 import {applyHarvestFootage} from './farm-video-harvest.mjs';
 import {marketProduct,buildMarketSeeds,FARM_MARKET_PAGES,FARM_XP_LEVELS} from './farm-video-market.mjs';
 import {FARM_BALANCE_RULES,farmRecipeQuotes} from './farm-balance-catalog.mjs';
+import {FARM_SUPPLIES,FARM_SUPPLY_RULES} from './farm-supply-catalog.mjs';
 
 const SOURCE_CROPS = Object.freeze([
   ['22000001','棉花','盒子农场种棉花。'],['22000002','草莓','盒子农场种植草莓。'],['22000003','土豆','盒子农场种土豆。'],['22000004','水稻','盒子农场种水稻。'],['22000005','苹果','盒子农场种苹果。'],
@@ -160,4 +161,4 @@ export const LIFE_RULES = Object.freeze({
   homeBounds:{minX:80,maxX:930,minY:260,maxY:540},
   farm:{maxWater:12,maxSun:12,regenMs:180000,levelXp:FARM_XP_LEVELS,maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000}
 });
-export const lifeCatalog = () => ({crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,furniture:FURNITURE,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,rules:{...LIFE_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});
+export const lifeCatalog = () => ({crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,farmSupplies:FARM_SUPPLIES,furniture:FURNITURE,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,rules:{...LIFE_RULES,farmSupplies:FARM_SUPPLY_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});

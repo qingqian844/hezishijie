@@ -18,6 +18,7 @@ import {FARM_BOOST_RULES} from './farm-boost-catalog.mjs';
 import {createFarmFlipStore} from './farm-flip-store.mjs';
 import {createFarmSowStore,farmSowClock} from './farm-sow-store.mjs';
 import {futureFarmGrowthRules,farmBalanceForPlot,farmRecipeQuotes} from './farm-balance-catalog.mjs';
+import {createFarmSupplyStore,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
 
 const fail = (status,code,message) => {throw new ApiError(status,code,message);};
 const cropById = id => CROPS.find(item=>item.id===id) || fail(404,'CROP_NOT_FOUND','请选择农场里的种子');
@@ -130,6 +131,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   });
   const progress=createFarmProgressStore({db,one,run,transaction});
   const sowing=createFarmSowStore({db,run});
+  const changeSupply=createFarmSupplyStore({db,one,run,purchaseBoxCrystalItem,getBoxCrystals});
   const sunlight=createFarmSunlightStore({db,one,run});
   const waterPurchases=createFarmWaterStore({db,one,run});
   const bulkSales=createFarmSaleStore({db,one,run,crops:CROPS,rules:RULES});
@@ -173,6 +175,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     }
     for(const plot of data.plots){
       boosts.normalizePlot(plot);
+      if(plot.foodBonus!==undefined&&(!plot.cropId||![1,2].includes(plot.foodBonus)))fail(409,'FARM_SUPPLY_DATA','营养剂资料无效');
       let balance;try{balance=farmBalanceForPlot(plot);}catch{fail(409,'FARM_BALANCE_DATA_INVALID','农场成长规则暂时无法确认');}
       if(balance&&(!Number.isSafeInteger(plot.butterflyReductionMs)||plot.butterflyReductionMs<0||plot.butterflyReductionMs>Math.round(plot.growthRules.growthMs*balance.butterflyMaxReduction)))fail(409,'FARM_BALANCE_DATA_INVALID','作物蝴蝶加速资料无效');
     }
@@ -195,6 +198,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     return {owner:identity(profile),level,xp:data.xp,levelStartXp:RULES.xpLevels[level-1],nextLevelXp:RULES.xpLevels[level]??null,water:data.water,sun:data.sun,resourceMax:RULES.resourceMax,sowing:sowStatus.sowing,
       resourceNextAt:data.water<RULES.resourceMax||data.sun<RULES.resourceMax?data.resourceAt+RULES.resourceRegenMs:null,seeds:{...data.seeds},produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
       magicCrystals:data.magicCrystals,boostRules:FARM_BOOST_RULES,butterflies:data.butterflies.map(item=>({...item})),tap:{...data.tap},tasks:progress.tasks(profile.account),sunDrops:sunlight.drops(profile.account,time),
+      supplies:suppliesView(data,time,viewerAccount===profile.account),
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:db.prepare('SELECT * FROM farm_butterflies WHERE recipient=? AND expires_at>? ORDER BY created_at,id').all(profile.account,time).map(row=>({id:row.id,sender:identity(requireProfile(row.sender)),createdAt:row.created_at,expiresAt:row.expires_at})),
       nextPlot:viewerAccount===profile.account?nextPlot(data):null,
@@ -210,11 +214,19 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     resolveVisit(account,target,'farm');return requireProfile(target);
   }
   function farmAction(account,body) {
-    const keys={openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
-    fields(body,['action','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','owner','taskId','dropId','requestId','quoteHash','pricingVersion']);
-    if(!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
+    const keys={...SUPPLY_ACTIONS,openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    fields(body,['action','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','owner','taskId','dropId','requestId','quoteHash','pricingVersion','supplyId','unitPrice','currency']);
+    if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now(),data=readFarm(account,time),level=levelFor(data.xp),receiptId=randomUUID();let detail={},message,otherProfile=null,otherData=null,crystalDelta=0,hook=null;
+      if(Object.hasOwn(SUPPLY_ACTIONS,body.action)){
+        const result=changeSupply(profile,data,body,time,level);
+        if(!result.replayed){
+          if(body.action==='buySupply'&&body.currency==='coins')persist(profile);
+          saveFarm(account,data,time);
+        }
+        return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
+      }
       if(body.action==='claimTask'){
         const result=progress.claimTask(profile,data,body.taskId,time);persist(profile);saveFarm(account,data,time);
         return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
@@ -346,12 +358,12 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
           }
           if(!plot.cropId)fail(409,'PLOT_EMPTY','这块田还没有作物');const crop=cropById(plot.cropId),ready=time>=plot.readyAt;
           if(body.action==='remove') {
-            detail={removal:{plot:plot.id,cropId:crop.id}};Object.assign(plot,emptyPlot(plot.id));delete plot.seedId;delete plot.butterflyReductionMs;message=`铲除了${crop.name}，种子不返还`;
+            detail={removal:{plot:plot.id,cropId:crop.id}};Object.assign(plot,emptyPlot(plot.id));delete plot.seedId;delete plot.foodBonus;delete plot.butterflyReductionMs;message=`铲除了${crop.name}，种子不返还`;
           } else if(body.action==='harvest') {
             if(!ready)fail(409,'CROP_NOT_READY','作物还没有成熟');
-            const amount=plot.growthRules.yield+(plot.watered?plot.growthRules.careWaterYieldBonus??plot.growthRules.careYieldBonus:0)+(plot.sunned?plot.growthRules.careSunYieldBonus??plot.growthRules.careYieldBonus:0)+plot.boostBonus;
+            const amount=plot.growthRules.yield+(plot.watered?plot.growthRules.careWaterYieldBonus??plot.growthRules.careYieldBonus:0)+(plot.sunned?plot.growthRules.careSunYieldBonus??plot.growthRules.careYieldBonus:0)+plot.boostBonus+(plot.foodBonus??0);
             if((data.produce[crop.id]||0)+amount>RULES.maxCropInventory)fail(409,'PRODUCE_CAPACITY','作物仓库已满，请先出售');
-            const earnedXp=plot.growthRules.xp;data.produce[crop.id]=(data.produce[crop.id]||0)+amount;data.xp+=earnedXp;detail={harvest:{cropId:crop.id,...(plot.seedId?{seedId:plot.seedId}:{}),quantity:amount,xp:earnedXp,...(plot.boostBonus?{boostBonus:plot.boostBonus}:{})}};hook={action:'harvest',plot:plot.id,cropId:crop.id,quantity:amount};Object.assign(plot,emptyPlot(plot.id));delete plot.seedId;delete plot.butterflyReductionMs;message=`收获 ${amount} 份${crop.name}，获得 ${earnedXp} 点经验`;
+            const earnedXp=plot.growthRules.xp;data.produce[crop.id]=(data.produce[crop.id]||0)+amount;data.xp+=earnedXp;detail={harvest:{cropId:crop.id,...(plot.seedId?{seedId:plot.seedId}:{}),quantity:amount,xp:earnedXp,...(plot.foodBonus?{foodBonus:plot.foodBonus}:{}),...(plot.boostBonus?{boostBonus:plot.boostBonus}:{})}};hook={action:'harvest',plot:plot.id,cropId:crop.id,quantity:amount};Object.assign(plot,emptyPlot(plot.id));delete plot.seedId;delete plot.foodBonus;delete plot.butterflyReductionMs;message=`收获 ${amount} 份${crop.name}，获得 ${earnedXp} 点经验`;
           } else {
             if(ready)fail(409,'CROP_ALREADY_READY','作物已经成熟，可以收获了');
             const resource=body.action,flag=resource==='water'?'watered':'sunned';if(plot[flag])fail(409,'CARE_ALREADY_DONE',resource==='water'?'这株作物已经浇过水了':'这株作物已经照料过阳光了');

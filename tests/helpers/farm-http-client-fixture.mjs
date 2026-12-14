@@ -60,6 +60,12 @@ export async function fixture(t){
     const row=db.prepare('SELECT data FROM farms WHERE account=?').get(user.account),farm=JSON.parse(row.data);
     farm.xp=xp;db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(farm),user.account);
   });}
+  // Test account funding, before the adapter opens. Crystal grants must
+  // still go through the ordinary exchange and use its real wallet ledger.
+  function fund(user,coins){
+    assert.ok([a,b].includes(user)&&Number.isSafeInteger(coins)&&coins>=0);
+    inspect(db=>db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',?) WHERE account=?").run(coins,user.account));
+  }
   async function friends(){
     const sent=await ok('/api/friends/request',{method:'POST',cookie:a.cookie,body:{target:b.account}});
     await ok('/api/friends/respond',{method:'POST',cookie:b.cookie,body:{requestId:sent.data.request.id,decision:'accept'}});
@@ -102,5 +108,5 @@ export async function fixture(t){
     }
     return {e,capture,drain,bind,get current(){return current;}};
   }
-  return {game,api,ok,a,b,stored,snapshot,levelNine:user=>setXp(user),setXp,friends,adapter,http};
+  return {game,api,ok,a,b,stored,snapshot,fund,levelNine:user=>setXp(user),setXp,friends,adapter,http};
 }
