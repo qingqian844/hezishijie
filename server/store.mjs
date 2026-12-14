@@ -297,7 +297,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
     onChapterCompleted:(account,receiptId)=>kunta.recordKuntaChapterCompletion(account,receiptId)});
   const boxCrystals=createBoxCrystalStore({db,one,run,transaction,now,requireProfile,persist});
-  kunta=createKuntaStore({db,one,run,transaction,now,requireProfile,
+  const {creditOathExperience,...kuntaModule}=createKuntaStore({db,one,run,transaction,now,requireProfile,
+    onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
     spendBoxCrystals:boxCrystals.spendBoxCrystals,getBoxCrystals:boxCrystals.getBoxCrystals,
     getTowerMissionScope:yinweiMissions.getYinweiTowerMissionScope,onTowerCompleted:yinweiMissions.recordYinweiTowerVictory,
     isOtherCombatBusy:account=>{
@@ -306,6 +307,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     if(locked&&['pending','active'].includes(locked.status)&&JSON.parse(locked.data).expiresAt>now())return true;
     return yinweiMissions.isYinweiMissionBusy(account);
   }});
+  kunta=kuntaModule;
   const yinweiDuels=createYinweiDuelsStore({db,one,run,transaction,now,requireProfile,getPresence,
     getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,isKuntaBusy:account=>kunta.isKuntaBusy(account)||worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account),
     isMissionBusy:yinweiMissions.isYinweiMissionBusy,
@@ -315,7 +317,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   Object.assign(yinweiMissions,yinweiDuels);
   const spiritLearning=createSpiritLearningStore({db,one,run,transaction,now,requireProfile,persist});
   const timedEvents=createTimedEventStore({db,one,run,transaction,now,requireProfile,persist});
-  const oaths=createOathStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
+  const {issueOathGifts,...oaths}=createOathStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,
+    getPublicKunta:kunta.getPublicKunta,grantXp:creditOathExperience});
   const parties=createPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,resolveVisit:social.resolveVisit});
   const theater=createTheaterStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,projectFollowingSpirit:(viewer,actor)=>viewer!==actor.account&&one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',viewer,actor.account,actor.account,viewer)?null:followingSpirit(actor)});
   const knowledge=createKnowledgeStore({db,one,run,transaction,now,requireProfile,persist});

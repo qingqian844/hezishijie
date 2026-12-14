@@ -14,7 +14,7 @@ async function fixture(t){
   const dir=mkdtempSync(join(root,'oath-http-'));let nextAccount=4334500,seq=0,time=Date.now(),realtime;
   const store=createStore({filename:join(dir,'world.sqlite'),accountNumber:()=>String(++nextAccount),now:()=>time});
   const notices=[];
-  const api=createApi({store,now:()=>time,rateLimits:false,onOath:async accounts=>{notices.push(accounts);await realtime.notifyOaths(accounts);}});
+  const api=createApi({store,now:()=>time,rateLimits:false,onKunta:(account,revision)=>realtime.notifyKunta(account,revision),onOath:async accounts=>{notices.push(accounts);await realtime.notifyOaths(accounts);}});
   const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));
   realtime=attachRealtime({server,store,sceneIds:['ranch','coffee2']});server.listen(0,'127.0.0.1');await once(server,'listening');
   const origin=`http://127.0.0.1:${server.address().port}`;
@@ -62,7 +62,7 @@ test('three real confirmations form once through concurrent HTTP and persist one
   const body={action:'form',lobbyId,requestId:x.nonce()},results=await Promise.all([x.action(b,body),x.action(b,body)]);
   assert.ok(results.every(r=>r.status===200));assert.equal(results[0].body.receipt.id,results[1].body.receipt.id);
   assert.equal(results.filter(r=>r.body.replayed).length,1);const id=results[0].body.oath.group.id;
-  for(const actor of [a,b,c]){const state=(await x.request('/api/oaths',actor)).body;assert.equal(state.profile.account,actor.account);assert.equal(state.oath.group.id,id);assert.equal(state.oath.group.members.length,3);assert.equal(state.profile.oath.title,'桃园结义');assert.equal(state.profile.coins,3000);assert.equal(state.oath.rules.experienceSharingAvailable,false);}
+  for(const actor of [a,b,c]){const state=(await x.request('/api/oaths',actor)).body;assert.equal(state.profile.account,actor.account);assert.equal(state.oath.group.id,id);assert.equal(state.oath.group.members.length,3);assert.equal(state.profile.oath.title,'桃园结义');assert.equal(state.profile.coins,3000);assert.equal(state.oath.rules.experienceSharingAvailable,true);assert.deepEqual(state.oath.group.experienceGifts,[]);}
   const renamed=await x.action(c,{action:'rename',groupId:id,name:'闪亮'});assert.equal(renamed.status,200);
   for(const actor of [a,b,c])assert.equal(x.store.getProfile(actor.account).oath.title,'结义-闪亮');
   assert.equal((await x.action(a,{action:'dissolve',groupId:id,useToken:false})).status,409);
@@ -94,4 +94,51 @@ test('oath notices and updated private profiles reach only participants, includi
   assert.equal(sockets[3].packets.some(p=>p.type==='oath-changed'||(p.type==='account-profile'&&p.profile?.oath)),false);
   assert.equal((await x.request('/api/oaths',d)).body.oath.group,null);
   assert.equal(Object.hasOwn(formed.body,'notifyAccounts'),false);assert.equal(Object.hasOwn(formed.body,'notifyProfiles'),false);
+});
+
+test('earned level notifies oath members only, HTTP hides recipients, ranch claim races pay once and update only the owner guard',async t=>{
+  const x=await fixture(t),{a,b,c,lobbyId}=await x.trio(),stranger=x.user('路过牧场');
+  await x.action(c,{action:'form',lobbyId});
+  const scene=(p,scene)=>x.store.savePosition(p.account,{scene,server:1});
+  for(const player of [a,b]){
+    scene(player,'midao');
+    x.store.yinweiMissionAction(player.account,{action:'guard',missionId:1});
+    x.store.kuntaAction(player.account,{action:'enroll',requestId:x.nonce(),expectedRevision:0});
+  }
+  scene(b,'ranch');
+  const recipient=await x.connect(b),outsider=await x.connect(stranger);
+  const play=async body=>x.request('/api/kunta/action',a,{body:{requestId:x.nonce(),...body}});
+  try{
+    x.notices.length=0;let finished;
+    for(let i=0;i<4;i++){
+      let response=await play({action:'startPractice',expectedRevision:x.store.getKunta(a.account).kunta.revision});
+      assert.equal(response.status,200);
+      while(response.body.kunta.practice.status==='active'){
+        const battle=response.body.kunta.practice;x.advance(410);
+        response=await play({action:'turn',battleId:battle.id,turn:battle.turn,move:'attack'});
+        assert.equal(response.status,200);
+        assert.equal(response.body.notifyOathMembers,undefined);assert.equal(response.body.growth?.notifyOathMembers,undefined);
+      }
+      finished=response.body;
+    }
+    assert.equal(finished.kunta.level,2);assert.deepEqual(x.notices,[[a.account,b.account,c.account]]);
+    await recipient.wait(p=>p.type==='oath-changed');
+    const group=(await x.request('/api/oaths',b)).body.oath.group;
+    assert.equal(group.experienceGifts.length,1);assert.equal(group.members[0].guard.level,2);
+    const claim={action:'claimExperience',giftId:group.experienceGifts[0].id,groupId:group.id,requestId:x.nonce()};
+    assert.equal((await x.action(stranger,claim)).status,403);assert.equal((await x.action(c,claim)).status,404);
+    assert.equal((await x.action(b,{...claim,xpAdded:1000})).status,400);
+    const replies=await Promise.all([x.action(b,claim),x.action(b,claim)]);
+    assert.deepEqual(replies.map(row=>row.status),[200,200]);assert.equal(replies.filter(row=>row.body.replayed).length,1);
+    assert.deepEqual(replies[0].body.receipt,replies[1].body.receipt);
+    for(const {body} of replies){
+      assert.equal(body.receipt.xpAdded,25);assert.deepEqual(body.oath.group.experienceGifts,[]);
+      assert.equal(body.notifyAccounts,undefined);assert.equal(body.kuntaUpdated,undefined);
+    }
+    const kunta=x.store.getKunta(b.account).kunta;assert.equal(kunta.totalXp,25);
+    await recipient.wait(p=>p.type==='kunta-updated'&&p.account===b.account&&p.revision===kunta.revision);
+    assert.equal(outsider.packets.some(p=>['kunta-updated','oath-changed'].includes(p.type)),false);
+    assert.equal((await x.action(b,{...claim,requestId:x.nonce()})).status,409);
+    assert.equal(x.store.getKunta(b.account).kunta.totalXp,25);
+  }finally{recipient.ws.close();outsider.ws.close();}
 });

@@ -8,6 +8,8 @@
   let pollTimer=0,clockTimer=0,eventTimer=0,notice=null,clockServer=0,clockLocal=0;
   let renameDraft='',selectedRecipient='',tokenQuantity=1,ceremonyGroup=null,phase='bow';
   const animationTimers=new Set(),tickets=new Map(),seenCeremonies=new Set();
+  let shareReceipt=null;
+  let composingName=false;
   let lastProfileOath='';
   const $=selector=>document.querySelector(selector);
   const num=value=>typeof value==='number'&&Number.isFinite(value)?value:0;
@@ -27,7 +29,7 @@
   function report(text,error=false){if(!statusNode)return;statusNode.textContent=String(text||'');statusNode.hidden=!text;statusNode.dataset.error=String(error);}
   function clearAnimation(){for(const id of animationTimers)clearTimeout(id);animationTimers.clear();ceremonyGroup=null;}
   function clearTimers(){clearTimeout(pollTimer);clearTimeout(eventTimer);clearInterval(clockTimer);pollTimer=eventTimer=clockTimer=0;clearAnimation();}
-  function close(){generation++;readVersion++;clearTimers();layer?.remove();layer=panel=statusNode=null;state=null;busy=false;changePending=false;mode='entry';const focus=focusBefore;focusBefore=null;if(focus?.isConnected)focus.focus({preventScroll:true});}
+  function close(){generation++;readVersion++;clearTimers();layer?.remove();layer=panel=statusNode=null;state=null;shareReceipt=null;composingName=false;busy=false;changePending=false;mode='entry';const focus=focusBefore;focusBefore=null;if(focus?.isConnected)focus.focus({preventScroll:true});}
   function clearNotice(){notice?.remove();notice=null;}
   function countClock(){if(!layer)return;const left=remaining(),label=$('#oathCountdown');if(label)label.textContent=String(left);const ready=$('#oathReady');if(ready)ready.disabled=busy||left===0||!state?.lobby?.canReady;const form=$('#oathForm');if(form)form.disabled=busy||!canForm();if(state?.lobby&&left===0){const hint=$('#oathExpiry');if(hint)hint.textContent='等待时间已到，正在核对服务器状态…';}}
   function schedulePoll(){clearTimeout(pollTimer);if(layer)pollTimer=setTimeout(async()=>{pollTimer=0;if(layer&&!busy)await refresh();if(layer)schedulePoll();},state?.lobby?1500:5000);}
@@ -42,17 +44,22 @@
     if(Number.isInteger(latest?.revision)&&Number.isInteger(data.profile.revision)&&data.profile.revision<latest.revision)return false;
     if(Number.isInteger(state?.revision)&&Number.isInteger(next.revision)&&next.revision<state.revision)return false;
     const previousLobby=state?.lobby?.id,previousGroup=state?.group?.id;
+    const previousContent=state&&JSON.stringify(state);
     state={...next,invitations:Array.isArray(next.invitations)?next.invitations:[],candidates:Array.isArray(next.candidates)?next.candidates:[]};
+    if(previousGroup!==state.group?.id){shareReceipt=null;composingName=false;}
     clockServer=data.serverTime;clockLocal=clock();lastProfileOath=signature(data.profile);
     profile=root.BoxAPI.adopt?.(data.profile)||currentProfile()||data.profile;
     if(previousLobby&&state.group?.lobbyId===previousLobby&&state.group.id!==previousGroup&&mode!=='ceremony'&&mode!=='success')startCeremony(state.group);
     else if(mode==='ceremony'||mode==='success'){
       if(!state.group||String(state.group.id)!==String(ceremonyGroup?.id)){clearAnimation();mode=state.group?'detail':state.lobby?'waiting':'entry';render();}
-      else render();
+      // Keep the animated actors in place when the same group polls again.
     }else{
-      if(state.group){if(!['rename','token','dissolve'].includes(mode)||String(state.group.id)!==String(previousGroup))mode='detail';}
+      if(state.group){if(!['rename','token','dissolve','rewards'].includes(mode)||String(state.group.id)!==String(previousGroup))mode='detail';}
       else mode=state.lobby?'waiting':'entry';
-      render();
+      // Don't reset a native friend picker, focus/hover, or an IME on each silent check.
+      const unchanged=previousContent===JSON.stringify(state);
+      if(unchanged&&!busy)countClock();
+      else if(mode!=='rename'||!composingName)render();
     }
     return true;
   }
@@ -72,25 +79,36 @@
     const receipt=data?.receipt;if(!receipt||!receipt.id||String(receipt.action)!==action||String(receipt.requestId)!==nonce)return false;
     for(const key of ['groupId','lobbyId','invitationId'])if(fields[key]!==undefined&&receipt[key]!==undefined&&String(fields[key])!==String(receipt[key]))return false;
     if(action==='form'&&(!data.formation||String(data.formation.receiptId)!==String(receipt.id)||String(data.formation.groupId)!==String(data.oath?.group?.id)||String(data.oath?.group?.lobbyId)!==String(fields.lobbyId)))return false;
+    if(action==='claimExperience'){
+      const offered=gifts().find(row=>row.id===fields.giftId);
+      const members=data.oath?.group?.members;
+      const level=Array.isArray(members)?members.find(row=>String(row.account)===account)?.guard?.level:null;
+      return !!offered&&receipt.groupId===fields.groupId&&receipt.giftId===fields.giftId&&
+        data.oath?.group?.id===fields.groupId&&Array.isArray(data.oath.group.experienceGifts)&&
+        !data.oath.group.experienceGifts.some(row=>row.id===fields.giftId)&&
+        Number.isSafeInteger(receipt.xpAdded)&&receipt.xpAdded>=1&&receipt.xpAdded<=offered.xp&&
+        Number.isSafeInteger(receipt.level)&&receipt.level>0&&Number.isSafeInteger(level)&&level>=receipt.level;
+    }
     return true;
   }
   async function action(actionName,fields={}){
     if(busy||!layer||!inRanch()||!state)return false;
-    const epoch=generation,who=account,key=ticketKey(actionName,fields),nonce=requestId(key);busy=true;readVersion++;const version=readVersion;render();report('正在等待服务器确认…');let reread=false;
+    const epoch=generation,who=account,key=ticketKey(actionName,fields),nonce=requestId(key);shareReceipt=null;busy=true;readVersion++;const version=readVersion;render();report('正在等待服务器确认…');let reread=false;
     try{
       const data=await root.BoxAPI.request('/api/oaths/action',{method:'POST',body:{action:actionName,...fields,requestId:nonce},adoptProfile:false});
       if(!live(epoch,who)||version!==readVersion)return false;
       if(!receiptValid(data,actionName,fields,nonce))throw Error('没有收到有效的结义回执，请重试');
       if(!accept(data)){tickets.delete(key);reread=true;report('操作已收到回执，正在核对最新关系…');return true;}
       tickets.delete(key);
-      if(actionName==='form')startCeremony(state.group);
+      if(actionName==='form'){if(!ceremonyGroup)startCeremony(state.group);}
+      else if(actionName==='claimExperience')shareReceipt=data.receipt;
       else if(actionName==='rename'){renameDraft='';mode='detail';}
       else if(actionName==='buyToken')mode='token';
       else if(actionName==='dissolve'){mode='entry';renameDraft='';}
       else if(actionName==='leaveLobby')mode=state.group?'detail':'entry';
-      report(data.message||'操作已确认');return true;
+      if(!shareReceipt&&actionName!=='form')report(data.message||'操作已确认');else report('');return true;
     }catch(error){
-      if(live(epoch,who)&&version===readVersion){report(error.message||'暂未收到回执，请重试',true);reread=['OATH_LOBBY_EXPIRED','OATH_LOBBY_UNAVAILABLE','OATH_GROUP_UNAVAILABLE','OATH_NOT_READY','OATH_FRIENDSHIP_REQUIRED','OATH_SCENE_REQUIRED'].includes(error.code);}
+      if(live(epoch,who)&&version===readVersion){report(error.message||'暂未收到回执，请重试',true);reread=['OATH_LOBBY_EXPIRED','OATH_LOBBY_UNAVAILABLE','OATH_GROUP_UNAVAILABLE','OATH_GROUP_FORBIDDEN','OATH_GIFT_UNKNOWN','OATH_GIFT_TAKEN','OATH_NOT_READY','OATH_FRIENDSHIP_REQUIRED','OATH_SCENE_REQUIRED'].includes(error.code);}
       return false;
     }finally{
       if(live(epoch,who)&&version===readVersion){busy=false;render();if(reread||changePending){changePending=false;await refresh();}schedulePoll();}
@@ -99,6 +117,10 @@
   function canForm(){const lobby=state?.lobby;return !!lobby&&lobby.canForm===true&&remaining()>0&&checkPeople(lobby.members,true)&&lobby.members.every(row=>row.ready===true);}
   function portrait(user){
     const holder=node('div','oath-portrait');holder.setAttribute('aria-hidden','true');const source=$('#bpAvatar');
+    if(user?.guard?.avatar&&root.BoxKuntaAppearance?.draw){
+      const canvas=node('canvas','oath-guard-portrait');canvas.width=210;canvas.height=180;
+      if(root.BoxKuntaAppearance.draw(canvas,user.guard.avatar)){holder.append(canvas);return holder;}
+    }
     if(!source?.cloneNode||!user?.skin){holder.append(node('span','oath-portrait-missing','?'));return holder;}
     const avatar=source.cloneNode(true);avatar.removeAttribute('id');for(const child of avatar.querySelectorAll('[id]'))child.removeAttribute('id');avatar.className='sprite wear oath-avatar';avatar.removeAttribute('style');root.BoxAvatarActions?.stop?.(avatar);
     for(const child of avatar.querySelectorAll('.name,.uid,.msg,.emojiBox,.holoPlaceholder'))child.remove();
@@ -110,7 +132,25 @@
   }
   function memberCard(user,index,{ready=false,detail=false}={}){
     const card=node('div','oath-member');card.dataset.slot=String(index);if(detail)card.classList.add('oath-detail-member');
-    if(user){card.dataset.account=String(user.account);card.append(portrait(user),node('span','oath-member-name',user.name),node('span','oath-member-account','盒号 '+user.account));
+    if(user){
+      card.dataset.account=String(user.account);
+      const picture=portrait(user);
+      card.append(picture,node('span','oath-member-name',user.name),node('span','oath-member-account','盒号 '+user.account));
+      if(Number.isSafeInteger(user.guard?.level)&&user.guard.level>0){
+        card.append(node('span','oath-guard-level','Lv'+user.guard.level));
+        const {stamina,strength,agility}=user.guard;
+        if([stamina,strength,agility].every(n=>Number.isSafeInteger(n)&&n>=0)){
+          picture.id='oathPortrait'+index;
+          picture.tabIndex=0;picture.removeAttribute('aria-hidden');picture.setAttribute('role','img');
+          picture.setAttribute('aria-label',user.name+'的隐卫，体力 '+stamina+'，力量 '+strength+'，敏捷 '+agility);
+          const stats=node('span','oath-guard-stats');stats.setAttribute('aria-hidden','true');
+          for(const [label,value] of [['体力',stamina],['力量',strength],['敏捷',agility]]){
+            const line=node('span','');line.append(node('span','',label),node('b','',value));stats.append(line);
+          }
+          picture.append(stats);
+          picture.addEventListener('click',()=>picture.focus({preventScroll:true}));
+        }
+      }
       if(ready){const own=String(user.account)===account;const pill=own?button(user.ready?'已确定结义':'准备好了','oath-ready',()=>{if(!busy&&state.lobby?.canReady&&remaining()>0)action('ready',{lobbyId:state.lobby.id});}):node('span','oath-ready',user.ready?'已确定结义':'等待确认');pill.dataset.ready=String(user.ready===true);if(own){pill.id='oathReady';pill.disabled=busy||user.ready||!state?.lobby?.canReady||remaining()===0;}card.append(pill);}
     }else{card.append(node('div','oath-portrait oath-empty-portrait','…'),node('span','oath-member-name','等待朋友加入'),node('span','oath-ready','等待加入'));}
     return card;
@@ -142,22 +182,85 @@
   }
   function groupPeople(group){const self=group.members.find(row=>String(row.account)===account);return [self,...group.members.filter(row=>String(row.account)!==account)];}
   function dateText(value){const date=new Date(value);if(!Number.isFinite(date.getTime()))return '以服务器时间为准';return date.getFullYear()+'年'+(date.getMonth()+1)+'月'+date.getDate()+'日';}
+  function sharing(){
+    return state?.rules?.experienceSharingAvailable===true&&Number.isSafeInteger(state.rules.experiencePerLevel)&&state.rules.experiencePerLevel>0;
+  }
+  function gifts(){
+    const {group}=state||{};
+    if(!sharing()||!Array.isArray(group?.experienceGifts))return [];
+    const seen=new Set();
+    return group.experienceGifts.filter(row=>{
+      if(typeof row?.id!=='string'||!/^[a-z0-9_-]{1,80}$/i.test(row.id)||seen.has(row.id)||
+         !Number.isSafeInteger(row.level)||row.level<2||!Number.isSafeInteger(row.xp)||row.xp<1||
+         !group.members.some(member=>member.account===row.earner))return false;
+      seen.add(row.id);return true;
+    });
+  }
+  function rewards(){
+    subPanel('结义经验');
+    const groupId=state.group.id,offers=gifts(),self=groupPeople(state.group)[0];
+    const full=self.guard?.level>=state.rules.maxGuardLevel;
+    const tip=!self.guard?'先到中央车站密道登记隐卫，礼物会为你保留。':full?'已达隐卫最高级，不能再领取经验。':
+      '修炼或完成使命升级，三人各得一份。领取经验不会再触发分享。';
+    panel.append(node('p','oath-reward-intro',tip));
+    const list=node('div','oath-gifts');list.setAttribute('aria-label','待领取的结义经验');
+    for(const gift of offers){
+      const member=state.group.members.find(row=>row.account===gift.earner);
+      const row=node('div','oath-gift');
+      const from=member.account===account?'我':member.name;
+      const claim=button('领取','oath-orange oath-claim',()=>{
+        if(mode!=='rewards'||state?.group?.id!==groupId||!panel?.contains(row)||!gifts().some(value=>value.id===gift.id))return;
+        action('claimExperience',{groupId,giftId:gift.id});
+      });
+      claim.id='oathGift-'+gift.id;
+      claim.setAttribute('aria-label','领取'+from+'升到 Lv'+gift.level+'的 '+gift.xp+' 点经验');
+      claim.disabled=busy||!self.guard||full;
+      const label=node('span','oath-gift-from',from+' 升到 Lv'+gift.level);label.title=label.textContent;
+      row.append(label,node('b','','+'+gift.xp+' 经验'),claim);list.append(row);
+    }
+    if(!offers.length)list.append(node('p','oath-empty-gifts',shareReceipt?'本次经验已领取完毕':'目前还没有待领取的结义经验'));
+    const result=node('p','oath-gift-receipt',shareReceipt?'隐卫经验 +'+shareReceipt.xpAdded+'　领取时 Lv'+shareReceipt.level:'');
+    result.setAttribute('role','status');
+    const exit=button('返回关系','oath-small oath-gifts-back',back);exit.disabled=busy;
+    panel.append(list,result,exit);
+  }
   function detail(){
     const group=state.group;panel.className='oath-panel oath-detail-panel';panel.append(closeControl());
-    const rename=button('修改','oath-orange oath-rename-open',()=>{renameDraft=String(group.name||'');mode='rename';render();});rename.disabled=busy||!group.canRename;panel.append(rename,node('h2','oath-group-name',group.name||'桃园结义'));
+    const editing=mode==='rename';
+    if(editing)rename();
+    else{
+      const edit=button('修改','oath-orange oath-rename-open',()=>{
+        renameDraft=String(group.name||'');mode='rename';render();
+        $('#oathRenameInput')?.focus({preventScroll:true});
+      });
+      edit.disabled=busy||!group.canRename;
+      const name=node('h2','oath-group-name',group.name||'桃园结义');name.title=name.textContent;
+      panel.append(edit,name);
+    }
+    if(!group.name&&group.canRename)panel.append(node('p','oath-rename-tip','取一个闪亮的结义名称吧！'));
     const people=node('div','oath-detail-members');groupPeople(group).forEach((person,index)=>people.append(memberCard(person,index,{detail:true})));panel.append(people);
     panel.append(node('p','oath-current-title','称号：'+String(group.title||'桃园结义')));
     const rules=node('p','oath-detail-rules');rules.append(node('span','','结义关系 '),node('b','','3'),node('span','',' 个月内不得解除。保护期内，请使用“割袍断义”令牌。'),node('br'),node('span','oath-protected-date','保护截止：'+dateText(group.protectedUntil)));panel.append(rules);
-    const token=button('割袍断义','oath-token-open',()=>{mode='dissolve';render();});const icon=node('span','oath-token-icon');icon.setAttribute('aria-hidden','true');token.append(icon);token.disabled=busy;panel.append(token);
-    const replay=button('重看拜礼','oath-small oath-replay',()=>startCeremony(group));replay.disabled=busy;panel.append(replay);
-    panel.append(node('p','oath-share-boundary','原版经验分享规则尚未恢复，当前不发分享经验。'));
+    const token=button('割袍断义','oath-token-open',()=>{mode='dissolve';render();});const icon=node('span','oath-token-icon');icon.setAttribute('aria-hidden','true');token.append(icon);token.disabled=busy||editing;panel.append(token);
+    const replay=button('重看拜礼','oath-small oath-replay',()=>startCeremony(group));replay.disabled=busy||editing;panel.append(replay);
+    if(sharing()){
+      const count=gifts().length;
+      const openGifts=button(count?'领取经验 ('+count+')':'结义经验','oath-small oath-gifts-open',()=>{
+        shareReceipt=null;mode='rewards';report('');render();
+      });
+      openGifts.disabled=busy||editing;openGifts.dataset.pending=String(count>0);
+      panel.append(openGifts,node('p','oath-share-boundary','一人隐卫升级，三人分享经验。每份 '+state.rules.experiencePerLevel+' 点，解除前请领完。'));
+    }else panel.append(node('p','oath-share-boundary','当前未开放分享经验。'));
   }
   function subPanel(title){panel.className='oath-panel oath-wait-panel oath-subpanel';panel.append(closeControl(),node('h2','oath-title',title));}
-  function back(){if(!busy){mode=state?.group?'detail':state?.lobby?'waiting':'entry';render();report('');}}
+  function back(){if(!busy){shareReceipt=null;composingName=false;mode=state?.group?'detail':state?.lobby?'waiting':'entry';render();report('');}}
   function rename(){
-    subPanel('修改结义名称');const form=node('form','oath-rename-form');form.addEventListener('submit',event=>{event.preventDefault();event.stopPropagation();submitRename();});
+    const form=node('form','oath-rename-form');form.addEventListener('submit',event=>{event.preventDefault();event.stopPropagation();if(!event.isComposing&&!composingName&&panel?.contains(form))submitRename();});
     const input=node('input','oath-rename-input');input.id='oathRenameInput';input.type='text';input.maxLength=(int(state.rules.nameMaxLength)||12)*2;input.value=renameDraft;input.setAttribute('aria-label','结义名称');input.disabled=busy;input.addEventListener('input',()=>{renameDraft=input.value;});
-    form.append(node('label','','结义名称'),input,node('p','','最多 '+int(state.rules.nameMaxLength)+' 个字，保存后称号由服务器更新。'));
+    input.addEventListener('compositionstart',()=>{composingName=true;});
+    input.addEventListener('compositionend',()=>{if(panel?.contains(input)){composingName=false;renameDraft=input.value;}});
+    input.placeholder='结义名称';input.title='最多 '+int(state.rules.nameMaxLength)+' 个字，确认后同步三人称号';
+    form.append(input);
     const submit=node('button','oath-orange','确定');submit.type='submit';submit.disabled=busy||!state.group.canRename;const cancel=button('取消','oath-small',back);cancel.disabled=busy;form.append(submit,cancel);panel.append(form);
   }
   function submitRename(){const name=String($('#oathRenameInput')?.value||'').trim(),max=int(state?.rules?.nameMaxLength);if(!name||Array.from(name).length>max){report('请输入 1～'+max+' 个字的名称',true);return;}renameDraft=name;if(state.group?.canRename)action('rename',{groupId:state.group.id,name});}
@@ -171,35 +274,82 @@
   function dissolve(){
     subPanel('解除结义关系');const group=state.group;panel.append(node('p','oath-dissolve-people',groupPeople(group).map(row=>row.name+'（'+row.account+'）').join('、')),
       node('p','oath-dissolve-copy',group.requiresToken?'关系仍在保护期内，确认解除会消耗 1 枚割袍断义令牌。':'保护期结束。是否确认解除三人的结义关系？'),node('p','oath-token-owned','拥有令牌：'+int(state.tokenOwned)),node('p','oath-protected-date','保护截止：'+dateText(group.protectedUntil)));
+    if(sharing())panel.append(node('p','oath-dissolve-warning','解除后所有成员未领的结义经验将失效。'));
     const confirm=button(busy?'确认中…':'确认解除','oath-orange oath-dissolve-confirm',()=>{if(group.canDissolve&&(!group.requiresToken||int(state.tokenOwned)>0))action('dissolve',{groupId:group.id,useToken:group.requiresToken===true});});confirm.disabled=busy||!group.canDissolve||(group.requiresToken&&int(state.tokenOwned)<1);const cancel=button('取消','oath-small',back);cancel.disabled=busy;panel.append(confirm,cancel);
     if(group.requiresToken){const buy=button('购买割袍断义','oath-small oath-token-shop',()=>{tokenQuantity=1;mode='token';render();});buy.disabled=busy;panel.append(buy);}
   }
   function startCeremony(group){
     if(!group||!checkPeople(group.members,true)||!layer)return false;clearAnimation();ceremonyGroup=group;seenCeremonies.add(account+':'+group.id);mode='ceremony';phase='bow';render();const epoch=generation,who=account,id=String(group.id);
-    for(const [delay,next] of [[2100,'bowls'],[4300,'swords'],[6900,'success']]){
-      const timer=setTimeout(()=>{animationTimers.delete(timer);if(!live(epoch,who)||String(state?.group?.id)!==id||String(ceremonyGroup?.id)!==id)return;phase=next;if(next==='success')mode='success';render();},delay);animationTimers.add(timer);
+    for(const [delay,next] of [[2100,'bowls'],[3980,'cheer'],[5100,'swords'],[8750,'success'],[17300,'detail']]){
+      const timer=setTimeout(()=>{
+        animationTimers.delete(timer);
+        if(!live(epoch,who)||String(state?.group?.id)!==id||String(ceremonyGroup?.id)!==id)return;
+        if(next==='detail'){
+          if(mode!=='success')return;
+          clearAnimation();mode='detail';
+        }else{
+          phase=next;if(next==='success')mode='success';
+        }
+        render();
+      },delay);
+      animationTimers.add(timer);
     }
     return true;
   }
   function ceremony(){
-    panel.className='oath-panel oath-ceremony';panel.dataset.phase=phase;panel.append(closeControl());const altar=node('div','oath-altar');altar.setAttribute('aria-hidden','true');panel.append(altar);
-    const actors=node('div','oath-ceremony-members');ceremonyGroup.members.forEach((person,index)=>{const sprite=node('div','oath-ceremony-member');sprite.dataset.slot=String(index);const pose=node('span','oath-actor');pose.setAttribute('aria-hidden','true');const name=node('span','oath-banner',person.name);sprite.append(pose,name);actors.append(sprite);});panel.append(actors,node('p','oath-ceremony-verse',phase==='swords'?'不求同年同月同日注册，但求同年同月同日登陆。':'桃园结义，共赴盒子世界。'));
+    panel.className='oath-panel oath-ceremony';panel.dataset.phase=phase;panel.append(closeControl());
+    if(phase==='bow'||phase==='bowls'){
+      const altar=node('div','oath-altar');altar.setAttribute('aria-hidden','true');panel.append(altar);
+    }
+    if(phase!=='swords'){
+      const actors=node('div','oath-ceremony-members');
+      ceremonyGroup.members.forEach((person,index)=>{
+        const sprite=node('div','oath-ceremony-member');sprite.dataset.slot=String(index);
+        const pose=node('span','oath-actor');pose.setAttribute('aria-hidden','true');
+        sprite.append(pose);
+        if(phase==='bow'){
+          const name=node('span','oath-banner',person.name);name.title=person.name;
+          if(Array.from(person.name).length>6)name.classList.add('oath-long-name');
+          sprite.append(name);
+        }
+        actors.append(sprite);
+      });panel.append(actors);
+    }
+    if(phase==='bowls')panel.append(node('p','oath-ceremony-verse','共同进步\n同心协力\n行侠仗义\n忠肝义胆'));
+    if(phase==='swords'){
+      panel.append(node('div','oath-pledge'),node('p','oath-ceremony-verse','不求同年\n同月同日注册\n但求同年\n同月同日登陆'));
+    }
     panel.append(button('查看关系','oath-small oath-skip',()=>{clearAnimation();mode='detail';render();}));
   }
   function success(){
-    panel.className='oath-panel oath-ceremony oath-success';panel.append(closeControl(),node('h2','oath-success-title','结义成功'),node('p','oath-success-award','获得“'+String(state.group?.title||'桃园结义')+'”称号'),node('p','oath-success-names',state.group.members.map(row=>row.name).join(' · ')),node('p','oath-success-boundary','原版经验分享规则尚未恢复，当前不发分享经验。'),button('查看结义关系','oath-orange',()=>{clearAnimation();mode='detail';render();}));
+    panel.className='oath-panel oath-ceremony oath-success';panel.dataset.phase='success';
+    const award=node('p','oath-success-award');
+    award.append(node('span','','获得 “'),node('b','',state.group?.title||'桃园结义'),node('span','','” 称号'));
+    const hint=node('p','oath-success-boundary');
+    if(sharing())hint.append(node('span','','常来 '),node('b','','牧场'),node('span','',' 看看吧，领取朋友赠予的奖励。'));
+    else hint.textContent='当前不发分享经验。';
+    panel.append(closeControl(),node('h2','oath-success-title','结义成功'),award,
+      node('p','oath-success-copy',sharing()?'一人隐卫升级，三人分享经验。':'帮助朋友，珍惜友情，让我们更快乐。'),
+      hint,node('p','oath-success-names',state.group.members.map(row=>row.name).join(' · ')),
+      button('查看结义关系','oath-orange',()=>{clearAnimation();mode='detail';render();}));
   }
   function render(){
-    if(!panel||!layer)return;const active=document.activeElement,focusId=panel.contains(active)?active?.id:'',selection=typeof active?.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;panel.replaceChildren();layer.dataset.mode=mode;
+    if(!panel||!layer)return;
+    const active=document.activeElement,focusId=panel.contains(active)?active?.id:'';
+    const selection=typeof active?.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;
+    const giftScroll=panel.querySelector('.oath-gifts')?.scrollTop||0;
+    panel.replaceChildren();layer.dataset.mode=mode;
     if(!state){panel.className='oath-panel oath-wait-panel';panel.append(closeControl(),node('h2','oath-title','桃园结义'),node('p','oath-loading','正在读取真实结义状态…'),button('刷新','oath-orange oath-retry',()=>refresh()));return;}
     if(mode==='ceremony'&&ceremonyGroup&&state.group)ceremony();
     else if(mode==='success'&&ceremonyGroup&&state.group)success();
-    else if(state.group&&mode==='rename')rename();else if(state.group&&mode==='token')token();else if(state.group&&mode==='dissolve')dissolve();else if(state.group)detail();else if(state.lobby)waiting();else entry();
+    else if(state.group&&mode==='rewards'&&sharing())rewards();
+    else if(state.group&&mode==='rename')detail();else if(state.group&&mode==='token')token();else if(state.group&&mode==='dissolve')dissolve();else if(state.group)detail();else if(state.lobby)waiting();else entry();
+    const giftList=panel.querySelector('.oath-gifts');if(giftList)giftList.scrollTop=giftScroll;
     if(focusId){const target=$('#'+focusId);if(target&&!target.disabled){target.focus({preventScroll:true});if(selection&&target.setSelectionRange)target.setSelectionRange(...selection);}}
   }
   async function open(){
     if(!initialized)init();if(!inRanch())return false;clearNotice();root.BoxGame?.stop?.();
-    if(layer){await refresh();return true;}generation++;readVersion++;focusBefore=document.activeElement;layer=node('section','oath-layer');layer.id='oathLayer';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-label','桃园结义');layer.addEventListener('pointerdown',stop);layer.addEventListener('click',stop);layer.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(['rename','token','dissolve'].includes(mode)&&!busy)back();else close();}});
+    if(layer){await refresh();return true;}generation++;readVersion++;focusBefore=document.activeElement;layer=node('section','oath-layer');layer.id='oathLayer';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-label','桃园结义');layer.addEventListener('pointerdown',stop);layer.addEventListener('click',stop);layer.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.isComposing&&!composingName){event.preventDefault();event.stopPropagation();if(['rename','token','dissolve','rewards'].includes(mode)&&!busy)back();else close();}});
     panel=node('div','oath-panel oath-wait-panel');panel.id='oathPanel';panel.tabIndex=-1;statusNode=node('p','oath-status');statusNode.id='oathStatus';statusNode.setAttribute('aria-live','polite');statusNode.hidden=true;layer.append(panel,statusNode);($('#mapContainer')||document.body).append(layer);render();panel.focus({preventScroll:true});clockTimer=setInterval(countClock,250);await refresh();if(layer)schedulePoll();return !!layer;
   }
   function sceneChanged(id){scene=String(id||'');if(scene!==SCENE){close();clearNotice();}}
@@ -219,6 +369,7 @@
   });
   root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id));
   root.addEventListener('box:oath-changed',event=>onChange(event.detail||{}));
+  root.addEventListener('box:logout',()=>{close();clearNotice();tickets.clear();seenCeremonies.clear();initialized=false;account='';profile=null;});
   root.addEventListener('pagehide',()=>{close();clearNotice();tickets.clear();seenCeremonies.clear();initialized=false;});
   root.BoxOath={init,open,close,refresh,sceneChanged,handleHotspot,onRealtime,onChange,get visible(){return !!layer;},get initialized(){return initialized;}};
 })(window);

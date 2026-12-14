@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 443 427" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="brush" stroke="#4a3422">
+      <path fill="#dcc698" d="M-15 284 Q-9 86 -7 43 L0 4 8 44 14 284Z" stroke-width="7"/>
+      <path d="M0 14Q-3 100 0 282" stroke-width="3"/>
+      <path d="M-38 278Q-6 286 36 277L40 288Q-10 298 -38 289ZM-9 296H8V370L-12 375Z" stroke-width="7" fill="#513521"/>
+      <path d="M-6 302L6 308 -6 314 6 320 -6 326 6 332 -6 338 6 344" stroke-width="3" stroke="#c2ad84"/>
+    </g>
+  </defs>
+  <use href="#brush" transform="translate(209 25) rotate(26)"/>
+  <use href="#brush" transform="translate(226 24) rotate(-26)"/>
+  <use href="#brush" transform="translate(218 31) rotate(7)"/>
+  <g stroke="#fff3d7" opacity=".55">
+    <path stroke-width="8" d="M5 160Q184 312 420 220M23 291Q247 375 433 196"/>
+    <path stroke-width="3" d="M100 232Q274 327 430 214"/>
+  </g>
+</svg>

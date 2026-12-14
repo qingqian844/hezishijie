@@ -584,6 +584,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if(onPrivateChat&&result.notifyAccounts.length)try{await onPrivateChat({accounts:result.notifyAccounts,type:path.endsWith('/send')?'private-chat-message':'private-chat-read',actor:account,...(result.message?{message:result.message}:{}),...(result.peer?{peer:result.peer}:{}),...(result.readThroughId!==undefined?{readThroughId:result.readThroughId,readAt:result.readAt}:{}),serverTime:result.serverTime});}catch(error){console.error('Private chat notification failed:',error.message);}
         delete result.notifyAccounts;
       }
+      if(path==='/api/kunta/action'||path==='/api/yinwei/missions/action'){
+        const members=result.notifyOathMembers||result.kuntaUpdated?.notifyOathMembers;
+        delete result.notifyOathMembers;
+        if(members?.length&&onOath)try{await onOath(members);}catch(error){console.error('Oath notification failed:',error.message);}
+      }
       if(path==='/api/oaths/action'){
         if(onOath&&result.notifyAccounts?.length)try{await onOath(result.notifyAccounts);}catch(error){console.error('Oath notification failed:',error.message);}
         delete result.notifyAccounts;delete result.notifyProfiles;

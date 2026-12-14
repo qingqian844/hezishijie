@@ -1,10 +1,11 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {OATH_RULES as R,oathCatalog,oathProtectedUntil} from './oath-catalog.mjs';
+import {createOathRewards} from './oath-rewards.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const pair=(a,b)=>a<b?[a,b]:[b,a];
-const actionKeys=Object.freeze({create:[],invite:['lobbyId','recipient'],join:['invitationId'],decline:['invitationId'],ready:['lobbyId'],leaveLobby:['lobbyId'],form:['lobbyId'],rename:['groupId','name'],buyToken:['quantity'],dissolve:['groupId','useToken']});
+const actionKeys=Object.freeze({create:[],claimExperience:['groupId','giftId'],invite:['lobbyId','recipient'],join:['invitationId'],decline:['invitationId'],ready:['lobbyId'],leaveLobby:['lobbyId'],form:['lobbyId'],rename:['groupId','name'],buyToken:['quantity'],dissolve:['groupId','useToken']});
 function id(value){if(typeof value!=='string'||! /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value))fail(400,'INVALID_OATH_ID','结义记录编号无效');return value.toLowerCase();}
 function nonce(value){if(typeof value!=='string'||! /^[A-Za-z0-9_-]{8,80}$/.test(value))fail(400,'INVALID_OATH_REQUEST','操作编号无效，请重试');return value;}
 function groupName(value){
@@ -29,7 +30,7 @@ function normalize(body){
  * transaction/persist helpers; never expose mission hooks as client actions.
  * Notifications contain account IDs, not another member's private profile.
  */
-export function createOathStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks}){
+export function createOathStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,grantXp,getPublicKunta=()=>null}){
   db.exec(`CREATE TABLE IF NOT EXISTS oath_lobbies(
     id TEXT PRIMARY KEY,host TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,server INTEGER NOT NULL CHECK(server>0),
     state TEXT NOT NULL CHECK(state IN ('waiting','formed','cancelled','expired')),created_at INTEGER NOT NULL CHECK(created_at>=0),
@@ -113,6 +114,13 @@ export function createOathStore({db,one,run,transaction,now=Date.now,requireProf
   function canForm(p,lobby,time){const rows=memberRows(lobby.id);if(!rows.some(row=>row.account===p.account)||rows.length!==3||rows.some(row=>!row.ready))return false;
     const ps=rows.map(row=>profile(row.account));return ps.every(other=>other.scene===R.scene&&!other.visitOwner&&other.server===lobby.server&&!myGroup(other.account))&&ps.every((other,i)=>ps.slice(i+1).every(next=>friends(other.account,next.account)))&&time<lobby.expires_at;
   }
+  const gifts=createOathRewards({db,one,run,clock,myGroup,groupRows,bump,atRanch,needGroup,grantXp});
+  function guardMember(account){
+    const member=identity(profile(account)),guard=getPublicKunta(account);
+    if(guard)member.guard={level:guard.level,avatar:guard.avatar,
+      stamina:guard.stamina,strength:guard.strength,agility:guard.agility};
+    return member;
+  }
   function state(p,time){
     const group=myGroup(p.account),lobby=myLobby(p.account,time),tokenOwned=tokenCount(p),inRanch=p.scene===R.scene&&!p.visitOwner;
     const invitations=all("SELECT i.*,l.expires_at FROM oath_invitations i JOIN oath_lobbies l ON l.id=i.lobby_id WHERE i.recipient=? AND i.state='pending' AND l.state='waiting' AND l.expires_at>? ORDER BY i.created_at,i.id",p.account,time)
@@ -122,8 +130,9 @@ export function createOathStore({db,one,run,transaction,now=Date.now,requireProf
       .map(row=>profile(row.account)).filter(other=>friends(p.account,other.account)&&other.scene===R.scene&&!other.visitOwner&&other.server===p.server&&!myGroup(other.account)&&!myLobby(other.account,time)&&!one("SELECT 1 FROM oath_invitations WHERE lobby_id=? AND recipient=? AND state='pending'",lobby?.id??'',other.account))
       .filter(other=>rows.every(row=>friends(row.account,other.account))).map(identity):[];
     return {profile:p,serverTime:time,oath:{revision:revision(p.account),rules:R,tokenOwned,group:group?{id:group.id,lobbyId:group.lobby_id,name:group.name,title:group.title,createdAt:group.created_at,protectedUntil:group.protected_until,
-      members:groupRows(group.id).map(row=>identity(profile(row.account))),canRename:inRanch,canDissolve:inRanch&&(time>=group.protected_until||tokenOwned>0),requiresToken:time<group.protected_until}:null,
-      lobby:lobby?{id:lobby.id,host:identity(profile(lobby.host)),expiresAt:lobby.expires_at,members:rows.map(row=>({...identity(profile(row.account)),ready:!!row.ready,slot:row.slot})),canInvite:inRanch&&p.server===lobby.server&&lobby.host===p.account&&rows.length+pending<3,
+      experienceGifts:gifts.pending(p.account,group.id),
+      members:groupRows(group.id).map(row=>guardMember(row.account)),canRename:inRanch,canDissolve:inRanch&&(time>=group.protected_until||tokenOwned>0),requiresToken:time<group.protected_until}:null,
+      lobby:lobby?{id:lobby.id,host:identity(profile(lobby.host)),expiresAt:lobby.expires_at,members:rows.map(row=>({...guardMember(row.account),ready:!!row.ready,slot:row.slot})),canInvite:inRanch&&p.server===lobby.server&&lobby.host===p.account&&rows.length+pending<3,
         canReady:inRanch&&p.server===lobby.server&&!rows.find(row=>row.account===p.account)?.ready,canForm:canForm(p,lobby,time)}:null,invitations,candidates}};
   }
   function getOaths(account){return transaction(()=>{const p=profile(account),time=clock();expire(time);return state(p,time);});}
@@ -131,6 +140,12 @@ export function createOathStore({db,one,run,transaction,now=Date.now,requireProf
     const {requestId,data,hash}=normalize(body);
     return transaction(()=>{
       let p=profile(account);const time=clock(),previous=one('SELECT * FROM oath_action_receipts WHERE account=? AND request_id=?',p.account,requestId);
+      const previousClaim=gifts.prior(p.account,requestId);
+      if(data.action==='claimExperience'&&!previous){
+        const result=gifts.claim(p,data,requestId,previousClaim,time);
+        return {...state(p,time),...result};
+      }
+      if(previousClaim||data.action==='claimExperience')fail(409,'OATH_REQUEST_CONFLICT','这个操作编号已经用于另一项操作');
       if(previous){if(previous.request_hash!==hash)fail(409,'OATH_REQUEST_CONFLICT','这个操作编号已经用于另一项操作');expire(time);const detail=JSON.parse(previous.detail),response=state(p,time);
         return {...response,receipt:{id:previous.id,requestId,action:previous.action,...detail},replayed:true,message:'已返回原操作结果',notifyAccounts:[],...(detail.formation&&response.oath.group?.id===detail.groupId?{formation:detail.formation}:{})};}
       // Deadline checks precede cleanup so an expired member gets a precise
@@ -204,5 +219,5 @@ export function createOathStore({db,one,run,transaction,now=Date.now,requireProf
       return {...state(p,time),receipt:{id:receiptId,requestId,action:data.action,...detail},replayed:false,message,notifyAccounts:[...notify],...(detail.formation?{formation:detail.formation}:{})};
     });
   }
-  return {oathCatalog,getOaths,oathAction};
+  return {oathCatalog,getOaths,oathAction,issueOathGifts:gifts.issue};
 }

@@ -1,0 +1,116 @@
+[
+  {
+    "asset": "public/legacy/life/oath-wait-frame.png",
+    "size": [
+      1404,
+      1061
+    ],
+    "alpha": {
+      "min": 0,
+      "max": 255
+    },
+    "assetSHA256": "2ce5ea29f7c7e50f4f579db7454d1cb00f65ec08a5130fe752f494d5bb4d31b0",
+    "promptSHA256": "f63bf3ad4b48c0b9fbde9afd398c4a2dca77592eed964c17c953d31f2caaa21a",
+    "references": [
+      "0befe50146df068240f9190d3d85a6f80755eef43323c443578ac4f280e5392d"
+    ]
+  },
+  {
+    "asset": "public/legacy/life/oath-detail-frame.png",
+    "size": [
+      987,
+      1432
+    ],
+    "alpha": {
+      "min": 0,
+      "max": 255
+    },
+    "assetSHA256": "2d3c2924a18aa7d2106833aa0ee0b0e33cdcdc48eada844d7166a70a3cb3ad17",
+    "promptSHA256": "248b1f01b1af70be8071e9c2b10ea9854ea621ff46414a2ef6d0d9125629eec0",
+    "references": [
+      "3841d313980250acf416eb91e22fe89aaa48757f68428242996632b5e57e14fe"
+    ]
+  },
+  {
+    "asset": "public/legacy/life/oath-clouds.png",
+    "size": [
+      1586,
+      992
+    ],
+    "alpha": {
+      "min": 255,
+      "max": 255
+    },
+    "assetSHA256": "2ce63cb0ec409eef9fcc104e37dbdba783437097a34126b7491a04b27b0a52e3",
+    "promptSHA256": "bdd2aebf852feab5fa4d9998ce1697a3f0132ad1847ac0b1635544fdeb07e8c8",
+    "references": [
+      "f7f97cda892dcaa2addbf010ca999299e7abe9e9d77dd3d92277b403e10b5f54"
+    ]
+  },
+  {
+    "asset": "public/legacy/life/oath-altar.png",
+    "size": [
+      1562,
+      973
+    ],
+    "alpha": {
+      "min": 0,
+      "max": 255
+    },
+    "assetSHA256": "dad6026d101c0ce55489d66356713a0587838fd768d4c9246c3b1488750cc06e",
+    "promptSHA256": "241e5e6c7cda4fdc91734ceb20f53231be87f523c94936bd8bfa4c74304bb4ba",
+    "references": [
+      "7a6869ca89a12baf134defcd8130c7612763d6c3be2286e25ad201da1a188182"
+    ]
+  },
+  {
+    "asset": "public/legacy/life/oath-actors.png",
+    "size": [
+      1536,
+      512
+    ],
+    "alpha": {
+      "min": 0,
+      "max": 255
+    },
+    "assetSHA256": "9b9b192cb737bdd62fede950bf3654af678902cd67dca7be57db9e17477dadf9",
+    "promptSHA256": "9667452f40c4a9ff8d0cf941ce44f65f86c04b04636fbef5f9fa1aedbf1931f7",
+    "references": [
+      "7a6869ca89a12baf134defcd8130c7612763d6c3be2286e25ad201da1a188182",
+      "fbaf7355c427b0788ceb67526bcac3e155f69d0b511f38676aa5018d2cecedc2",
+      "220a1061849ecc77d7f19ec188515e8b4ef3ea3b05616dd7cd064cae7bce432a"
+    ]
+  },
+  {
+    "asset": "public/legacy/life/oath-fan.png",
+    "size": [
+      1992,
+      763
+    ],
+    "alpha": {
+      "min": 0,
+      "max": 255
+    },
+    "assetSHA256": "a9a3c7fe8229638bf73eee5396ec5cf0d304848f32195b164d9f77dfbd54b674",
+    "promptSHA256": "dfee333be0266d6fbc775c8dd3b0b5492ddfa4aa6c29ed7c91e43416dd8ecddd",
+    "references": [
+      "0befe50146df068240f9190d3d85a6f80755eef43323c443578ac4f280e5392d"
+    ]
+  },
+  {
+    "asset": "public/legacy/life/oath-token.png",
+    "size": [
+      967,
+      1176
+    ],
+    "alpha": {
+      "min": 0,
+      "max": 255
+    },
+    "assetSHA256": "2c0ce2394b2f3df0a3c44bc7976062bfe0191f2cec9c0ad74ff24931600fc662",
+    "promptSHA256": "bf7ac1d842088e4604403a1fddae87c418b3a7fce34e8a3e8b8b45424e2a7611",
+    "references": [
+      "3841d313980250acf416eb91e22fe89aaa48757f68428242996632b5e57e14fe"
+    ]
+  }
+]

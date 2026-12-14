@@ -29,7 +29,7 @@
 #oathLayer .oath-candidates{max-width:265px;height:26px;padding:2px 5px;border:1px solid #c5ac72;border-radius:4px;background:#ffefc7;color:#6b532b;font-size:12px;}
 #oathLayer .oath-small{display:inline-block;border:1px solid #c9a265;border-radius:12px;padding:4px 11px;background:#f7e5b8;color:#785a29;font-size:12px;white-space:nowrap;}
 #oathLayer .oath-orange{display:inline-block;border:2px solid #fff1c3;border-radius:18px;padding:5px 18px;background:#e78948;color:#fff3ca;box-shadow:0 1px 2px #9f7748;font-weight:bold;font-size:15px;}
-#oathLayer .oath-rules{position:absolute;left:128px;right:66px;top:334px;margin:0;color:#6f9aa3;font-size:14px;line-height:21px;}
+#oathLayer .oath-rules{position:absolute;left:128px;right:66px;top:334px;margin:0;color:#3c686d;font-size:14px;line-height:21px;}
 #oathLayer .oath-rules b,#oathLayer .oath-detail-rules b{display:inline-block;background:#e28c48;color:#ffebbf;padding:0 5px;border-radius:8px;}
 #oathLayer .oath-fan{position:absolute;bottom:-14px;left:198px;width:204px;height:87px;border:0;background:transparent url('life/oath-fan.png') center/100% 100% no-repeat;color:#a93128;font:700 35px/65px KaiTi,STKaiti,SimSun,serif;padding:0 0 14px;}
 #oathLayer .oath-fan:disabled{filter:grayscale(1);opacity:.55;}
@@ -45,25 +45,26 @@
 #oathLayer .oath-loading{position:absolute;left:85px;right:55px;top:185px;text-align:center;}
 #oathLayer .oath-retry{position:absolute;left:265px;top:268px;}
 #oathLayer .oath-group-name{position:absolute;top:30px;left:54px;right:95px;text-align:center;font-size:18px;color:#735735;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;}
-#oathLayer .oath-rename-open{position:absolute;right:70px;top:20px;padding:4px 10px;font-size:12px;}
+#oathLayer .oath-rename-open{position:absolute;right:70px;top:26px;padding:4px 10px;font-size:12px;}
 #oathLayer .oath-detail-members{position:absolute;top:91px;left:0;right:0;height:282px;}
 #oathLayer .oath-detail-member{position:absolute;transform:translateX(-50%);}
 #oathLayer .oath-detail-member[data-slot="0"]{top:0;left:50%;}
 #oathLayer .oath-detail-member[data-slot="1"]{top:148px;left:26%;}
 #oathLayer .oath-detail-member[data-slot="2"]{top:148px;left:74%;}
 #oathLayer .oath-current-title{position:absolute;top:374px;left:39px;right:39px;text-align:center;font-size:13px;margin:0;color:#7b6438;}
-#oathLayer .oath-detail-rules{position:absolute;left:47px;right:43px;top:398px;font-size:13px;line-height:22px;color:#6e9da3;margin:0;}
+#oathLayer .oath-detail-rules{position:absolute;left:47px;right:43px;top:398px;font-size:13px;line-height:22px;color:#365f65;margin:0;}
 #oathLayer .oath-protected-date{font-size:11px;color:#836b3d;}
 #oathLayer .oath-token-open{position:absolute;bottom:42px;right:36px;background:transparent;border:0;padding:4px 0 4px 27px;color:#6c5737;font:16px KaiTi,STKaiti,SimSun,serif;}
 #oathLayer .oath-token-icon{position:absolute;left:0;top:0;width:24px;height:29px;background:url('life/oath-token.png') center/contain no-repeat;}
 #oathLayer .oath-replay{position:absolute;bottom:47px;left:40px;}
-#oathLayer .oath-share-boundary{position:absolute;bottom:14px;left:31px;right:29px;text-align:center;font-size:10px;color:#887249;margin:0;}
+#oathLayer .oath-share-boundary{position:absolute;bottom:14px;left:31px;right:29px;text-align:center;font-size:11px;color:#69542b;margin:0;}
 #oathLayer .oath-subpanel{font-size:14px;text-align:center;}
-#oathLayer .oath-rename-form{position:absolute;left:121px;right:68px;top:171px;}
-#oathLayer .oath-rename-form label{display:block;margin-bottom:10px;}
-#oathLayer .oath-rename-input{width:264px;height:35px;border:1px solid #b6945c;border-radius:4px;background:#fff5dd;padding:4px 8px;color:#594427;}
-#oathLayer .oath-rename-form p{font-size:12px;line-height:22px;margin:12px 0 29px;}
-#oathLayer .oath-rename-form button{margin:0 6px;}
+#oathLayer .oath-rename-form{position:absolute;left:72px;right:58px;top:25px;display:flex;align-items:center;gap:4px;}
+#oathLayer .oath-rename-input{width:156px;height:31px;border:1px solid #b6945c;border-radius:14px;background:#fffaf3;padding:4px 8px;text-align:center;color:#953521;font-size:15px;}
+#oathLayer .oath-rename-form .oath-orange{background:#649924;padding:4px 11px;font-size:13px;}
+#oathLayer .oath-rename-form .oath-small{padding:4px 9px;}
+#oathLayer .oath-rename-tip{position:absolute;top:61px;left:232px;z-index:2;width:128px;padding:7px 10px;background:#fffde1;border-radius:8px;box-shadow:1px 2px 3px #6e46165c;margin:0;line-height:17px;font-size:12px;pointer-events:none;animation:oath-hint 7s linear both;}
+#oathLayer .oath-rename-tip::before{content:"";position:absolute;bottom:100%;left:24px;border:7px solid transparent;border-bottom-color:#fffde1;}
 #oathLayer .oath-token-preview{position:absolute;left:110px;top:148px;width:74px;height:88px;background:url('life/oath-token.png') center/contain no-repeat;}
 #oathLayer .oath-token-price{position:absolute;left:198px;right:48px;top:153px;font-size:18px;}
 #oathLayer .oath-token-owned{position:absolute;left:193px;right:44px;top:196px;font-size:14px;}
@@ -72,29 +73,80 @@
 #oathLayer .oath-token-total{position:absolute;left:120px;right:72px;top:293px;}
 #oathLayer .oath-token-buy{position:absolute;left:218px;top:357px;}
 #oathLayer .oath-token-buy+.oath-small{position:absolute;left:322px;top:364px;}
-#oathLayer .oath-dissolve-people{position:absolute;left:108px;right:59px;top:136px;line-height:25px;overflow-wrap:anywhere;}
-#oathLayer .oath-dissolve-copy{position:absolute;left:125px;right:70px;top:207px;line-height:24px;}
-#oathLayer .oath-dissolve-copy+.oath-token-owned{left:120px;right:70px;top:274px;}
-#oathLayer .oath-dissolve-copy~.oath-protected-date{position:absolute;left:120px;right:70px;top:309px;}
+#oathLayer .oath-dissolve-people{position:absolute;left:108px;right:59px;top:115px;line-height:21px;margin:0;overflow-wrap:anywhere;}
+#oathLayer .oath-dissolve-copy{position:absolute;left:125px;right:70px;top:196px;line-height:23px;margin:0;}
+#oathLayer .oath-dissolve-copy+.oath-token-owned{left:120px;right:70px;top:279px;margin:0;}
+#oathLayer .oath-dissolve-copy~.oath-protected-date{position:absolute;left:120px;right:70px;top:309px;margin:0;}
 #oathLayer .oath-dissolve-confirm{position:absolute;left:209px;top:349px;}
 #oathLayer .oath-dissolve-confirm+.oath-small{position:absolute;left:348px;top:356px;}
-#oathLayer .oath-token-shop{position:absolute;right:60px;bottom:19px;}
-#oathLayer .oath-ceremony{inset:0;width:1024px;height:630px;background-image:url('life/oath-clouds.png');overflow:hidden;}
-#oathLayer .oath-altar{position:absolute;inset:0;background:url('life/oath-altar.png') center/100% 100% no-repeat;}
-#oathLayer .oath-ceremony-members{position:absolute;left:192px;top:196px;width:420px;height:242px;display:flex;}
-#oathLayer .oath-ceremony-member{position:relative;width:140px;height:242px;}
-#oathLayer .oath-actor{display:block;width:190px;height:190px;position:absolute;left:-24px;bottom:0;background:url('life/oath-actors.png') 0% 50%/300% 100% no-repeat;transform-origin:50% 90%;}
-#oathLayer .oath-ceremony[data-phase="bowls"] .oath-actor{background-position:50% 50%;}
-#oathLayer .oath-ceremony[data-phase="swords"] .oath-actor{background-position:100% 50%;}
-#oathLayer .oath-ceremony[data-phase="bow"] .oath-actor{animation:oath-bow 2.1s ease-in-out;}
-#oathLayer .oath-banner{position:absolute;top:0;left:50px;width:39px;min-height:92px;max-height:190px;overflow:hidden;writing-mode:vertical-rl;letter-spacing:2px;padding:9px 6px;background:#f9f2da;color:#382e25;font:18px KaiTi,STKaiti,SimSun,serif;border-top:7px solid #554436;border-bottom:7px solid #554436;}
-#oathLayer .oath-ceremony-verse{position:absolute;left:125px;right:100px;bottom:63px;text-align:center;font:22px KaiTi,STKaiti,SimSun,serif;color:#523a25;}
+#oathLayer .oath-token-shop{position:absolute;right:60px;bottom:31px;}
+#oathLayer .oath-guard-portrait{display:block;width:138px;height:118px;margin:-22px 0 0 -21px;}
+#oathLayer .oath-portrait[tabindex]{cursor:help;}
+#oathLayer .oath-portrait:focus-visible{outline:2px solid #179ab4;outline-offset:3px;}
+#oathLayer .oath-guard-stats{display:none;position:absolute;inset:0;z-index:1;background:#231809e5;color:#fff0c4;font:14px/24px SimSun,serif;padding:8px 12px;}
+#oathLayer .oath-guard-stats>span{display:flex;justify-content:space-between;}
+#oathLayer .oath-guard-stats b{font-family:Arial,sans-serif;color:#fff;}
+#oathLayer .oath-portrait:hover .oath-guard-stats,#oathLayer .oath-portrait:focus .oath-guard-stats{display:block;}
+#oathLayer .oath-portrait[tabindex]::before{content:"";position:absolute;z-index:1;left:0;top:0;width:24px;height:24px;border:2px solid #db8e40;border-radius:50%;background:#fbe19b url('UI/emoji/emoji1.svg') center/90% auto no-repeat;pointer-events:none;}
+#oathLayer .oath-guard-level{position:absolute;right:10px;top:68px;padding:0 5px;background:#664628de;color:#ffd279;font:bold 13px/20px Arial,sans-serif;border-radius:9px 0 0 0;}
+#oathLayer .oath-gifts-open{position:absolute;bottom:47px;left:139px;min-width:100px;}
+#oathLayer .oath-gifts-open[data-pending=true]{background:#ffe08c;color:#8b3112;border-color:#c88735;font-weight:bold;}
+#oathLayer .oath-reward-intro{position:absolute;left:87px;right:47px;top:99px;line-height:22px;margin:0;}
+#oathLayer .oath-gifts{position:absolute;left:91px;right:49px;top:137px;max-height:192px;overflow:auto;overscroll-behavior:contain;padding:0 8px 1px 0;scrollbar-color:#b59961 #ecd4a1;}
+#oathLayer .oath-gift{display:grid;grid-template-columns:minmax(0,1fr) 98px 84px;gap:4px;align-items:center;padding:6px 10px;background:#fff0cebf;border:1px solid #cbae76;border-radius:7px;}
+#oathLayer .oath-gift+.oath-gift{margin-top:6px;}
+#oathLayer .oath-gift-from{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;}
+#oathLayer .oath-gift b{color:#973f1b;}
+#oathLayer .oath-claim{line-height:18px;background:#ad4e1a;color:#fff9df;}
+#oathLayer .oath-gift-receipt{position:absolute;top:338px;left:90px;right:48px;margin:0;color:#3e6617;font-weight:bold;}
+#oathLayer .oath-empty-gifts{margin:65px 0 0;font:21px KaiTi,STKaiti,SimSun,serif;}
+#oathLayer .oath-gifts-back{position:absolute;left:265px;top:382px;padding:6px 20px;font-size:14px;}
+#oathLayer .oath-dissolve-warning{position:absolute;left:115px;right:63px;top:249px;margin:0;font-size:13px;color:#9b3820;}
+#oathLayer .oath-ceremony{inset:0;width:1024px;height:630px;background-image:linear-gradient(#7457503b,#664a393d),url('life/oath-clouds.png');overflow:hidden;color:#3e2d1c;font-family:KaiTi,STKaiti,SimSun,serif;}
+#oathLayer .oath-ceremony .oath-close{z-index:3;}
+#oathLayer .oath-altar{position:absolute;inset:0;background:url('life/oath-altar.png') center/100% 100% no-repeat;filter:saturate(.6);opacity:.88;pointer-events:none;}
+#oathLayer [data-phase="bow"] .oath-altar{transform:translate(-78px,6px) scale(.92);}
+#oathLayer [data-phase="bowls"] .oath-altar{background-position:0 0;clip-path:inset(0 0 51% 45%);transform:translate(52px,46px) scale(.79);}
+#oathLayer .oath-ceremony-members{position:absolute;inset:0;pointer-events:none;}
+#oathLayer .oath-ceremony-member{position:absolute;width:0;height:0;left:329px;top:412px;}
+#oathLayer .oath-ceremony-member[data-slot="1"]{left:424px;top:383px;}
+#oathLayer .oath-ceremony-member[data-slot="2"]{left:523px;top:348px;}
+#oathLayer .oath-actor{display:block;width:214px;height:214px;position:absolute;left:-107px;bottom:-21px;background:url('life/oath-actors.png') 0% 50%/300% 100% no-repeat;transform-origin:50% 90%;filter:saturate(.79) brightness(.94);}
+#oathLayer [data-phase="bow"] .oath-actor{animation:oath-bow 2.1s ease-in-out;}
+#oathLayer .oath-banner{position:absolute;bottom:94px;left:-16px;width:30px;height:172px;overflow:hidden;writing-mode:vertical-rl;letter-spacing:3px;text-orientation:upright;background:linear-gradient(#27180e 8%,#fff6de 8% 92%,#27180e 92%);font:18px/30px KaiTi,STKaiti,SimSun,serif;text-align:center;animation:oath-scroll .35s ease-out both;transform-origin:top;}
+#oathLayer .oath-long-name{height:185px;line-height:30px;letter-spacing:0;font-size:12px;}
+#oathLayer [data-phase="bowls"] .oath-ceremony-member{left:317px;top:526px;}
+#oathLayer [data-phase="bowls"] .oath-ceremony-member[data-slot="1"]{left:494px;}
+#oathLayer [data-phase="bowls"] .oath-ceremony-member[data-slot="2"]{left:675px;}
+#oathLayer [data-phase="bowls"] .oath-actor{width:390px;height:390px;left:-195px;bottom:-34px;background-position:50% 50%;animation:oath-toast 1.8s ease-in-out;}
+#oathLayer [data-phase="cheer"] .oath-ceremony-member{left:266px;top:556px;transform:rotate(-12deg);}
+#oathLayer [data-phase="cheer"] .oath-ceremony-member[data-slot="1"]{left:494px;transform:none;}
+#oathLayer [data-phase="cheer"] .oath-ceremony-member[data-slot="2"]{left:723px;transform:rotate(9deg);}
+#oathLayer [data-phase="cheer"] .oath-actor{width:380px;height:380px;left:-190px;bottom:-29px;background-position:100% 50%;animation:oath-cheer 1s ease-in-out;}
+#oathLayer .oath-ceremony-verse{position:absolute;left:288px;top:137px;writing-mode:vertical-lr;white-space:pre;margin:0;font:38px/1.28 KaiTi,STKaiti,SimSun,serif;letter-spacing:4px;animation:oath-fade .3s ease-out both;}
+#oathLayer [data-phase="swords"] .oath-ceremony-verse{left:555px;top:174px;writing-mode:vertical-rl;font-size:39px;letter-spacing:6px;animation-delay:.8s;}
+#oathLayer .oath-pledge{position:absolute;left:168px;top:211px;width:443px;height:427px;background:url('life/oath-pledge.svg') center/contain no-repeat;animation:oath-zoom 1.1s ease-out both;}
 #oathLayer .oath-skip{position:absolute;bottom:16px;right:25px;}
-#oathLayer .oath-success-title{position:absolute;top:120px;left:180px;right:180px;text-align:center;color:#a4312a;font:700 65px KaiTi,STKaiti,SimSun,serif;letter-spacing:8px;}
-#oathLayer .oath-success-award{position:absolute;top:284px;left:120px;right:120px;text-align:center;font:700 30px KaiTi,STKaiti,SimSun,serif;color:#a4312a;}
-#oathLayer .oath-success-names{position:absolute;top:353px;left:140px;right:140px;text-align:center;color:#7c542a;font-size:18px;overflow-wrap:anywhere;}
-#oathLayer .oath-success-boundary{position:absolute;top:419px;left:140px;right:140px;text-align:center;color:#7f5b33;font-size:13px;}
-#oathLayer .oath-success>.oath-orange{position:absolute;left:424px;top:495px;}
+#oathLayer .oath-success{text-align:center;font-size:27px;}
+#oathLayer .oath-success p{position:absolute;left:140px;right:140px;margin:0;}
+#oathLayer .oath-success-title{position:absolute;top:169px;left:0;right:0;margin:0 auto;color:#981a12;font:700 75px/102px KaiTi,STKaiti,SimSun,serif;letter-spacing:12px;animation:oath-write 1.15s steps(4) both;}
+#oathLayer .oath-success-award{top:279px;font:bold 31px/50px KaiTi,STKaiti,SimSun,serif;color:#8e150c;animation:oath-fade .28s 1s ease-out both;}
+#oathLayer .oath-success-award b{padding:4px 8px;background:#be4d372f;border-radius:18px;}
+#oathLayer .oath-success-copy{top:349px;font:bold 33px/44px KaiTi,STKaiti,SimSun,serif;animation:oath-fade .36s 1.45s ease-out both;}
+#oathLayer .oath-success-boundary{top:410px;font-size:26px;animation:oath-fade .36s 1.9s ease-out both;}
+#oathLayer .oath-success-boundary b{position:relative;}
+#oathLayer .oath-success-boundary b::before{content:"";position:absolute;inset:-8px -14px;border-radius:51% 42% 50% 41%;border:5px solid #a41a0c;transform:rotate(-8deg);}
+#oathLayer .oath-success-names{top:468px;color:#643c21;font-size:21px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;animation:oath-fade .3s 2.2s ease-out both;}
+#oathLayer .oath-success>.oath-orange{position:absolute;left:50%;transform:translateX(-50%);top:524px;}
 #mapContainer #oathNotice{position:absolute;right:13px;bottom:81px;z-index:951;border:1px solid #9d7747;background:#ffe9b9;border-radius:16px;color:#715229;padding:7px 15px;font:13px "Microsoft YaHei",sans-serif;cursor:pointer;}
-@keyframes oath-bow{0%,100%{transform:rotate(0)}45%{transform:rotate(7deg) translateY(5px)}}
-@media(prefers-reduced-motion:reduce){#oathLayer .oath-actor{animation:none!important;}}
+@keyframes oath-bow{0%,85%,100%{transform:scaleY(1)}38%,55%{transform:scaleY(.81) skewX(-6deg)}}
+@keyframes oath-scroll{from{transform:scaleY(0)}}
+@keyframes oath-toast{0%,100%{transform:translateY(4px)}45%,58%{transform:translateY(-10px) rotate(-6deg)}}
+@keyframes oath-cheer{0%,100%{transform:translateY(3px)}45%,65%{transform:translateY(-25px)}}
+@keyframes oath-zoom{from{transform:translate(104px,-165px) scale(.58)}}
+@keyframes oath-fade{from{opacity:0}}
+@keyframes oath-write{from{clip-path:inset(0 67% 0 33%)}to{clip-path:inset(0 33% 0 33%)}}
+@media(prefers-reduced-motion:reduce){#oathLayer .oath-ceremony *{animation:none!important;}}
+
+@keyframes oath-hint{0%,82%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#oathLayer .oath-rename-tip{animation:none;}}

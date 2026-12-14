@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_WIN_ITEMS,kuntaCatalog} from './kunta-catalog.mjs';
-import {deriveKuntaCombat,kuntaItemProjection} from './kunta-combat.mjs';
+import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.mjs';
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
 import {defaultMissionAvatar} from './yinwei-mission-catalog.mjs';
 import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
@@ -17,7 +17,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),spendBoxCrystals=null,getBoxCrystals=null}={}){
+export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],spendBoxCrystals=null,getBoxCrystals=null}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_events(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,source_kind TEXT NOT NULL,source_id TEXT NOT NULL,effect_version INTEGER NOT NULL,payload TEXT NOT NULL CHECK(json_valid(payload)),created_at INTEGER NOT NULL,PRIMARY KEY(account,source_kind,source_id,effect_version)) STRICT;
@@ -56,6 +56,28 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  }
  function addXp(state,amount){const added=Math.min(amount,Math.max(0,maxXp-state.totalXp));state.totalXp+=added;return added;}
  function event(account,kind,sourceId,payload){return Number(run('INSERT OR IGNORE INTO kunta_events VALUES(?,?,?,?,?,?)',account,kind,sourceId,R.version,JSON.stringify(payload),now()).changes)>0;}
+ // Pass only levels earned by verified play to the oath hook. A gift
+ // can itself finish a level, but must never create a chain of new gifts.
+ function levelNotifications(account,state,amount){
+  if(!amount)return {};
+  const from=kuntaGrowth(state.totalXp-amount).level,to=kuntaGrowth(state.totalXp).level;
+  const members=to>from?onLevelEarned(account,from,to):[];
+  return members.length?{notifyOathMembers:members}:{};
+ }
+ function creditOathExperience(account,giftId,amount){
+  const state=read(account);
+  if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先到密道登记成为隐卫，再回牧场领奖');
+  idle(account);
+  deriveKuntaCombat(state,items(account));
+  if(!Number.isSafeInteger(amount)||amount<1||state.revision>=Number.MAX_SAFE_INTEGER)fail(409,'KUNTA_STATE_INVALID','隐卫资料异常，请稍后重试');
+  const xpAdded=addXp(state,amount);
+  if(!xpAdded)fail(409,'KUNTA_MAX_LEVEL','你已经达到隐卫等级上限');
+  if(!event(account,'oath',giftId,{kind:'oathExperience',xpAdded,itemsGranted:[],rulesVersion:R.version,economicReward:null})){
+   fail(409,'OATH_GIFT_TAKEN','这份结义经验已经领取');
+  }
+  state.revision++;write(account,state);
+  return {xpAdded,level:kuntaGrowth(state.totalXp).level,revision:state.revision};
+ }
  function recordKuntaPracticeCompletion(account,battleId){
   const receipt=one("SELECT * FROM yinwei_practice_completions WHERE account=? AND battle_id=? AND kind='kuntaPractice'",account,battleId),battle=readPractice(account,battleId),state=read(account);
   if(!receipt||!state||!battle||receipt.rules_version!==R.version||battle.rulesVersion!==R.version||receipt.outcome!==battle.status||receipt.started_at!==battle.startedAt||receipt.completed_at!==battle.endedAt)fail(400,'KUNTA_RECEIPT','修炼回执无法核对');
@@ -65,7 +87,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   if(qualified){state.qualifiedWins++;const itemId=KUNTA_WIN_ITEMS[state.qualifiedWins-1];if(itemId)itemsGranted.push(grant(account,state,itemId,receipt.receipt_id));}
   const effect={kind:'kuntaPracticeGrowth',receiptId:receipt.receipt_id,battleId,outcome:receipt.outcome,qualified,day:day(now()),xpQuotaUsed,xpAdded,itemsGranted,rulesVersion:R.version,economicReward:null};
   if(!event(account,'practice',battleId,effect))throw new Error('Kunta practice effect collision');
-  state.revision++;write(account,state);return effect;
+  state.revision++;write(account,state);return {...effect,...levelNotifications(account,state,xpAdded)};
  }
  function finishPractice(account,state,b,status){
   if(b.status!=='active')return null;b.status=status;b.endedAt=now();b.qualified=status==='won'&&b.attacks>0;b.receiptId='kunta-practice:'+b.id;
@@ -249,13 +271,19 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     }
    }
    if(result.growth?.yinweiMissionsUpdated){result.yinweiMissionsUpdated=result.growth.yinweiMissionsUpdated;delete result.growth.yinweiMissionsUpdated;}
-   run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),now());return view(account,{replayed:false,...result});
+   const notifyOathMembers=result.growth?.notifyOathMembers;
+   if(notifyOathMembers)delete result.growth.notifyOathMembers;
+   run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),now());
+   return view(account,{replayed:false,...result,...(notifyOathMembers?{notifyOathMembers}:{})});
   });
  }
  function recordKuntaChapterCompletion(account,receiptId){
   const row=one('SELECT * FROM yinwei_chapter_completions WHERE account=? AND receipt_id=? AND growth_eligible=1',account,receiptId),state=read(account);
   if(!row||!state)return {recorded:false};if(one("SELECT 1 FROM kunta_events WHERE account=? AND source_kind='chapter' AND source_id=? AND effect_version=?",account,receiptId,R.version))return {recorded:false};
-  idle(account);const xpAdded=addXp(state,R.chapterXp);event(account,'chapter',receiptId,{kind:'kuntaLessonGrowth',receiptId,missionId:row.mission_id,xpAdded,itemsGranted:[],rulesVersion:R.version,economicReward:null});state.chapterCount++;state.revision++;write(account,state);return {recorded:true,xpAdded,revision:state.revision};
+  idle(account);const xpAdded=addXp(state,R.chapterXp);
+  if(!event(account,'chapter',receiptId,{kind:'kuntaLessonGrowth',receiptId,missionId:row.mission_id,xpAdded,itemsGranted:[],rulesVersion:R.version,economicReward:null}))throw new Error('Kunta chapter effect collision');
+  state.chapterCount++;state.revision++;write(account,state);
+  return {recorded:true,xpAdded,revision:state.revision,...levelNotifications(account,state,xpAdded)};
  }
- return {getKunta,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {creditOathExperience,getKunta,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

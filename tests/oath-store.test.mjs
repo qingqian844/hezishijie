@@ -50,15 +50,15 @@ async function fixture(t){
   function form(accounts){const lobbyId=prepare(accounts);for(const account of accounts)act(account,{action:'ready',lobbyId});return act(accounts[2],{action:'form',lobbyId});}
   const inspect=fn=>fn(instance.db);
   function patch(account,fn){inspect(db=>{const p=JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(account).profile);fn(p);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),account);});}
-  const tables=['users','oath_lobbies','oath_lobby_members','oath_invitations','oath_groups','oath_group_members','oath_action_receipts','oath_formations','oath_token_purchases','oath_dissolutions','oath_titles','oath_versions'];
+  const tables=['users','oath_lobbies','oath_lobby_members','oath_invitations','oath_groups','oath_group_members','oath_action_receipts','oath_formations','oath_token_purchases','oath_dissolutions','oath_titles','oath_versions','oath_experience_gifts'];
   const snapshot=()=>inspect(db=>JSON.stringify(tables.map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()])));
   function reopen(){instance.db.close();connections.splice(connections.indexOf(instance.db),1);instance=open();return instance.module;}
   t.after(()=>{for(const db of connections)db.close();store.close();const target=resolve(dir);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
   return {store,get oath(){return instance.module;},user,friends,mesh,act,prepare,form,inspect,patch,snapshot,reopen,open,now:()=>time,advance:ms=>time+=ms,setTime:value=>time=value,hooks,failHook:value=>hookFailure=value};
 }
 
-test('oath rules separate visible source facts from unavailable sharing and use calendar-month protection',()=>{
-  assert.equal(oathCatalog().rules,R);assert.deepEqual([R.members,R.waitMs,R.protectionMonths,R.token.id,R.token.price,R.token.currency],[3,30000,3,'12129',5000,'coins']);assert.equal(R.experienceSharingAvailable,false);assert.equal(R.friendRewardsAvailable,false);assert.equal(R.source.originalTitleIdRecovered,false);assert.equal(R.source.tokenPaymentObserved,false);
+test('oath rules separate visible source facts from local sharing terms and use calendar-month protection',()=>{
+  assert.equal(oathCatalog().rules,R);assert.deepEqual([R.members,R.waitMs,R.protectionMonths,R.token.id,R.token.price,R.token.currency],[3,30000,3,'12129',5000,'coins']);assert.equal(R.experienceSharingAvailable,true);assert.equal(R.friendRewardsAvailable,true);assert.equal(R.experiencePerLevel,25);assert.equal(R.source.originalTitleIdRecovered,false);assert.equal(R.source.tokenPaymentObserved,false);
   assert.equal(oathProtectedUntil(Date.UTC(2026,0,31,12,34,56,789)),Date.UTC(2026,3,30,12,34,56,789));assert.equal(oathProtectedUntil(Date.UTC(2023,10,30)),Date.UTC(2024,1,29));assert.equal(oathProtectedUntil(Date.UTC(2024,10,30)),Date.UTC(2025,1,28));assert.throws(()=>oathProtectedUntil(-1),RangeError);
 });
 

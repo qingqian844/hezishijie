@@ -73,7 +73,7 @@ test('form requires three distinct individually ready members plus canonical can
 });
 
 test('formation animates only after a matching real receipt and committed three-person group',async()=>{
-  const ready=structuredClone(people).map(row=>({...row,ready:true}));const e=await setup().open(oath({lobby:lobby({members:ready,canForm:true})}));e.get('#oathForm').click();const req=e.lastPost(),g=group();const p={...e.profile,revision:2,oath:{groupId:g.id,title:g.title}};e.ack(req,oath({revision:2,group:g}),p,{formation:{receiptId:'receipt-'+e.requests.indexOf(req),groupId:g.id,createdAt:100000}});await settle();assert.equal(e.get('#oathLayer').dataset.mode,'ceremony');assert.equal(e.get('.oath-ceremony-members').children.length,3);assert.match(e.get('.oath-ceremony-members').textContent,/真实甲真实乙真实丙/);assert.equal(e.profile.coins,15000);assert.equal(e.profile.oath.title,'桃园结义');e.runTimer(2100);assert.equal(e.get('.oath-ceremony').dataset.phase,'bowls');e.runTimer(4300);assert.equal(e.get('.oath-ceremony').dataset.phase,'swords');e.runTimer(6900);assert.equal(e.get('#oathLayer').dataset.mode,'success');assert.match(e.get('.oath-success-boundary').textContent,/不发分享经验/);assert.equal(e.requests.filter(row=>row.options.method==='POST').length,1);
+  const ready=structuredClone(people).map(row=>({...row,ready:true}));const e=await setup().open(oath({lobby:lobby({members:ready,canForm:true})}));e.get('#oathForm').click();const req=e.lastPost(),g=group();const p={...e.profile,revision:2,oath:{groupId:g.id,title:g.title}};e.ack(req,oath({revision:2,group:g}),p,{formation:{receiptId:'receipt-'+e.requests.indexOf(req),groupId:g.id,createdAt:100000}});await settle();assert.equal(e.get('#oathLayer').dataset.mode,'ceremony');assert.equal(e.get('.oath-ceremony-members').children.length,3);assert.match(e.get('.oath-ceremony-members').textContent,/真实甲真实乙真实丙/);assert.equal(e.profile.coins,15000);assert.equal(e.profile.oath.title,'桃园结义');e.runTimer(2100);assert.equal(e.get('.oath-ceremony').dataset.phase,'bowls');e.runTimer(3980);assert.equal(e.get('.oath-ceremony').dataset.phase,'cheer');e.runTimer(5100);assert.equal(e.get('.oath-ceremony').dataset.phase,'swords');e.runTimer(8750);assert.equal(e.get('#oathLayer').dataset.mode,'success');assert.match(e.get('.oath-success-boundary').textContent,/不发分享经验/);assert.equal(e.requests.filter(row=>row.options.method==='POST').length,1);
 });
 
 test('other participants see newly committed group from canonical poll, old groups open in detail',async()=>{
@@ -146,7 +146,19 @@ test('Escape returns from a subdialog and closes only the current oath panel wit
 });
 
 test('registered art assets have real alpha/opaque contracts and provenance, no video players in runtime',()=>{
-  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../art-source/oath-ui/provenance.json'),'utf8'));assert.equal(manifest.records.length,7);for(const row of manifest.records){assert.ok(fs.existsSync(path.join(__dirname,'..',row.asset)));assert.equal(row.assetSHA256.length,64);assert.ok(row.prompt);assert.ok(row.references.every(ref=>ref.SHA256.length===64));assert.equal(row.alpha.max,255);assert.equal(row.alpha.min,row.asset.includes('clouds')?255:0);}const actors=manifest.records.find(row=>row.asset.includes('actors'));assert.deepEqual(actors.size,[1536,512]);assert.doesNotMatch(source,/v\.youku|iframe|innerHTML|claimReward/);
+  // A clone contains the shipped bitmaps and their digests, not local reference images or prompts.
+  const manifest=require('./fixtures/oath-asset-digests.json');
+  assert.equal(manifest.length,7);
+  for(const row of manifest){
+    const data=fs.readFileSync(path.join(__dirname,'..',row.asset));
+    assert.equal(require('node:crypto').createHash('sha256').update(data).digest('hex'),row.assetSHA256);
+    assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],row.size);
+    assert.match(row.promptSHA256,/^[a-f0-9]{64}$/);
+    assert.ok(row.references.length>0&&row.references.every(ref=>/^[a-f0-9]{64}$/.test(ref)));
+    assert.equal(row.alpha.max,255);assert.equal(row.alpha.min,row.asset.includes('clouds')?255:0);
+  }
+  assert.deepEqual(manifest.find(row=>row.asset.includes('actors')).size,[1536,512]);
+  assert.doesNotMatch(source,/v\.youku|iframe|innerHTML|claimReward/);
 });
 
 test('a WS change invalidates pending reads immediately and queues one refresh after a write',async()=>{
@@ -158,7 +170,7 @@ test('oath state revision prevents stale ready/group data even with an equal pro
 });
 
 test('canonical dissolution during a ceremony removes all actors and pending phases',async()=>{
-  const e=await setup().open(oath({group:group()}));e.button('重看拜礼').click();assert.equal(e.get('#oathLayer').dataset.mode,'ceremony');await e.refresh(oath({revision:2}),{...e.profile,revision:2,oath:null});assert.equal(e.get('#oathLayer').dataset.mode,'entry');assert.equal(e.get('.oath-ceremony-member'),null);assert.equal([...e.timers.values()].filter(row=>[2100,4300,6900].includes(row.delay)).length,0);e.runTimer(6900);assert.equal(e.get('.oath-success-title'),null);
+  const e=await setup().open(oath({group:group()}));e.button('重看拜礼').click();assert.equal(e.get('#oathLayer').dataset.mode,'ceremony');await e.refresh(oath({revision:2}),{...e.profile,revision:2,oath:null});assert.equal(e.get('#oathLayer').dataset.mode,'entry');assert.equal(e.get('.oath-ceremony-member'),null);assert.equal([...e.timers.values()].filter(row=>[2100,3980,5100,8750,17300].includes(row.delay)).length,0);e.runTimer(8750);assert.equal(e.get('.oath-success-title'),null);
 });
 
 test('valid but older purchase acknowledgement clears its nonce and rereads canonical funds',async()=>{
@@ -167,4 +179,119 @@ test('valid but older purchase acknowledgement clears its nonce and rereads cano
 
 test('canonical polling preserves rename draft and focus without forging title',async()=>{
   const e=await setup().open(oath({group:group()}));e.button('修改').click();const input=e.get('#oathRenameInput');input.value='正在输入';input.fire('input');input.focus();await e.refresh(oath({revision:2,group:group()}));assert.equal(e.get('#oathRenameInput').value,'正在输入');assert.equal(e.context.document.activeElement,e.get('#oathRenameInput'));assert.equal(e.profile.oath,undefined);assert.equal(e.lastPost(),undefined);
+});
+
+const gift={id:'gift-1',level:2,earner:'1002',xp:25};
+function sharingState({offers=[gift],level=1,revision=1,name='真实乙',groupId='group-1'}={}){
+  const members=structuredClone(people).map((p,i)=>({
+    ...p,name:i===1?name:p.name,
+    guard:i!==0||level?{level:i===0?level:2,avatar:{id:p.account},stamina:60,strength:6,agility:10}:null
+  }));
+  return oath({revision,rules:{...RULES,experienceSharingAvailable:true,experiencePerLevel:25,maxGuardLevel:26},
+    group:group({id:groupId,members,experienceGifts:offers})});
+}
+
+test('ranch detail draws enrolled guards, validates offers, and claims only with a matching server receipt',async()=>{
+  const e=setup(),draws=[];
+  e.context.BoxKuntaAppearance={draw(canvas,avatar){draws.push(avatar.id);assert.equal(canvas.tagName,'canvas');return true;}};
+  await e.open(sharingState({offers:[gift,{...gift},{...gift,id:'<bad>'},{...gift,id:'fake',earner:'unknown'},null]}));
+  assert.deepEqual(draws,people.map(p=>p.account));
+  assert.equal(e.get('.oath-guard-level').textContent,'Lv1');
+  assert.match(e.get('#oathPortrait0').getAttribute('aria-label'),/体力 60，力量 6，敏捷 10/);
+  assert.equal(e.get('.oath-guard-stats').textContent,'体力60力量6敏捷10');
+  const original=e.get('#oathPortrait0');
+  await e.refresh(sharingState({offers:[gift,{...gift},{...gift,id:'<bad>'},{...gift,id:'fake',earner:'unknown'},null]}));
+  assert.equal(e.get('#oathPortrait0'),original);
+  assert.equal(e.get('.oath-gifts-open').textContent,'领取经验 (1)');
+  e.get('.oath-gifts-open').click();
+  const stale=e.get('.oath-claim');
+  assert.match(e.get('.oath-gift').textContent,/真实乙 升到 Lv2\+25 经验/);
+  stale.click();stale.click();
+  const req=e.lastPost(),body=req.options.body;
+  assert.deepEqual(Object.keys(body).sort(),['action','giftId','groupId','requestId']);
+  assert.equal(body.action,'claimExperience');assert.equal(body.giftId,gift.id);
+  assert.equal(body.groupId,'group-1');assert.equal(e.get('.oath-claim').disabled,true);
+  assert.equal(e.requests.filter(r=>r.options.method==='POST').length,1);
+  assert.equal(e.get('.oath-gift-receipt').textContent,'');
+  req.resolve({...e.data(sharingState({offers:[],revision:2,level:2}),{...e.profile,revision:2}),
+    receipt:{id:'ok',...body,xpAdded:25,level:2}});
+  await settle();
+  assert.equal(e.profile.revision,2);
+  assert.equal(e.get('.oath-gift'),null);assert.match(e.get('.oath-gift-receipt').textContent,/经验 \+25.*Lv2/);
+  stale.click();assert.equal(e.lastPost(),req);
+  e.button('返回关系').click();assert.equal(e.get('.oath-gifts-open').textContent,'结义经验');
+  e.get('.oath-token-open').click();
+  assert.match(e.get('.oath-dissolve-warning').textContent,/所有成员/);
+});
+
+test('a missing, mismatched, exaggerated or still-pending reward does not mutate local state; retry reuses the nonce',async()=>{
+  const e=await setup().open(sharingState());
+  e.get('.oath-gifts-open').click();
+  let nonce;
+  for(const bad of [{giftId:'gift-2'},{groupId:'g'},{requestId:'other'},{xpAdded:26},{level:3},{xpAdded:0},{}]){
+    e.get('.oath-claim').click();
+    const req=e.lastPost(),body=req.options.body;
+    nonce??=body.requestId;
+    assert.equal(nonce,body.requestId);
+    const offers=Object.keys(bad).length?[]:[gift];
+    const receipt={id:'receipt',...body,xpAdded:25,level:1,...bad};
+    req.resolve({...e.data(sharingState({offers,revision:2}),{...e.profile,revision:2}),receipt});
+    await settle();
+    assert.equal(e.get('#oathStatus').dataset.error,'true');assert.equal(e.get('.oath-gift-receipt').textContent,'');
+    assert.notEqual(e.profile.revision,2);assert.ok(e.get('.oath-claim'));
+  }
+  e.get('.oath-claim').click();
+  const req=e.lastPost();
+  assert.equal(req.options.body.requestId,nonce);
+  req.resolve({...e.data(sharingState({revision:2,offers:[],level:26})),receipt:{id:'ok',...req.options.body,xpAdded:1,level:26}});
+  await settle();assert.match(e.get('.oath-gift-receipt').textContent,/经验 \+1.*Lv26/);
+});
+
+test('unregistered and capped players keep gifts; stale controls cannot claim for a replaced group or after logout',async()=>{
+  const e=await setup().open(sharingState({level:0}));
+  e.get('.oath-gifts-open').click();
+  assert.match(e.get('.oath-reward-intro').textContent,/登记隐卫/);
+  assert.equal(e.get('.oath-claim').disabled,true);
+  await e.refresh(sharingState({level:26,revision:2}));
+  assert.match(e.get('.oath-reward-intro').textContent,/最高级/);
+  assert.equal(e.get('.oath-claim').disabled,true);
+  await e.refresh(sharingState({level:2,revision:3}));
+  const claim=e.get('.oath-claim');assert.ok(!claim.disabled);
+  await e.refresh(sharingState({revision:4,groupId:'group-2'}));
+  claim.click();assert.equal(e.lastPost(),undefined);
+  e.get('.oath-gifts-open').click();e.get('.oath-claim').click();const req=e.lastPost();
+  e.emit('box:logout');assert.equal(e.get('#oathLayer'),null);
+  req.resolve({...e.data(sharingState({revision:5,groupId:'group-2',offers:[]}),{...e.profile,revision:5}),
+    receipt:{id:'ok',...req.options.body,xpAdded:25,level:1}});
+  await settle();assert.notEqual(e.profile.revision,5);assert.equal(e.get('#oathLayer'),null);
+});
+
+test('poll keeps the same bow animation, replays through the ranch hint and returns to relationships without a write',async()=>{
+  const e=await setup().open(sharingState({name:'名字很长的好友'}));
+  e.button('重看拜礼').click();
+  const actors=e.get('.oath-ceremony-members');
+  await e.refresh(sharingState({revision:2}));
+  assert.equal(e.get('.oath-ceremony-members'),actors);
+  e.runTimer(2100);assert.equal(e.get('.oath-banner'),null);
+  assert.match(e.get('.oath-ceremony-verse').textContent,/忠肝义胆/);
+  e.runTimer(3980);assert.ok(e.get('.oath-actor'));e.runTimer(5100);
+  assert.equal(e.get('.oath-actor'),null);assert.ok(e.get('.oath-pledge'));
+  e.runTimer(8750);
+  assert.match(e.get('.oath-success-copy').textContent,/一人隐卫升级，三人分享经验/);
+  assert.match(e.get('.oath-success-boundary').textContent,/牧场/);
+  e.runTimer(17300);assert.ok(e.get('.oath-gifts-open'));assert.equal(e.lastPost(),undefined);
+});
+
+test('a ranch poll during IME input does not remove the active input or submit the unfinished name',async()=>{
+  const e=await setup().open(sharingState());
+  e.button('修改').click();const input=e.get('#oathRenameInput');
+  input.fire('compositionstart');input.value='桃';input.fire('input');
+  await e.refresh(sharingState({revision:2}));
+  assert.equal(e.get('#oathRenameInput'),input);
+  e.get('.oath-rename-form').fire('submit');assert.equal(e.lastPost(),undefined);
+  assert.equal(e.get('.oath-detail-members').children.length,3);
+  assert.equal(e.get('.oath-gifts-open').disabled,true);assert.equal(e.get('.oath-token-open').disabled,true);
+  input.value='桃花岛';input.fire('compositionend');
+  await e.refresh(sharingState({revision:3}));assert.equal(e.get('#oathRenameInput').value,'桃花岛');
+  e.get('.oath-rename-form').fire('submit');assert.equal(e.lastPost().options.body.name,'桃花岛');
 });

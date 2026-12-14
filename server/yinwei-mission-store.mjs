@@ -100,7 +100,7 @@ export function createYinweiMissionStore({db,one,run,transaction,now=Date.now,re
     if(isKuntaBusy(account))fail(409,'YINWEI_BATTLE_ACTIVE','请先结束当前昆塔修炼');
     const completion={id:m.id,receiptId:uuid(),completedAt:now(),reward:null};data.completed.push(completion);
     run('INSERT INTO yinwei_chapter_completions VALUES(?,?,?,?,?)',account,m.id,completion.receiptId,hasKunta(account)?1:0,completion.completedAt);
-    const growth=onChapterCompleted(account,completion.receiptId);if(growth?.recorded)kuntaUpdated={account,revision:growth.revision};
+    const growth=onChapterCompleted(account,completion.receiptId);if(growth?.recorded)kuntaUpdated={account,revision:growth.revision,...(growth.notifyOathMembers?{notifyOathMembers:growth.notifyOathMembers}:{})};
     data.index++;data.level=M[data.index]?.level??10;data.progress=progress();data.battle=null;message=data.index===M.length?'新手试炼全部完成':'已完成 '+m.name;
    }
    data.revision++;write(account,data);return view(profile,data,{message,replayed,...(kuntaUpdated?{kuntaUpdated}:{})});
