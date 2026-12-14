@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdtempSync,mkdirSync,rmSync,readFileSync} from 'node:fs';
 import {resolve,join,dirname,basename} from 'node:path';
 import {WebSocket} from 'ws';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {createGameServer} from '../server/index.mjs';
 import garageHarness from './helpers/garage-client-harness.cjs';
 
@@ -21,7 +22,8 @@ async function fixture(t){
   const directory=mkdtempSync(join(fixtureRoot,'episode2-garage-visits-'));
   const filename=join(directory,'world.sqlite'),sockets=[];
   assert.equal(dirname(resolve(directory)),fixtureRoot);
-  const game=await createGameServer({dataFile:filename,secureCookies:false,apiOptions:{rateLimits:false}});
+  const challenge=fixtureChallenge();
+  const game=await createGameServer({dataFile:filename,captchaVerifier:challenge,secureCookies:false,apiOptions:{rateLimits:false}});
   t.after(async()=>{
     for(const ws of sockets)ws.terminate();
     game.server.closeAllConnections();await game.close();
@@ -41,10 +43,10 @@ async function fixture(t){
   async function ok(user,path,options){const result=await api(user,path,options);assert.equal(result.status,path==='/api/register'?201:200,result.data.message);return result.data;}
   async function user(name){
     const password='isolated-garage-visits-only-12345';
-    const signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password}});
+    const signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue()}});
     assert.equal(signup.status,201,signup.data.message);assert.match(signup.cookie,/^box_session=/);
     await ok({cookie:signup.cookie},'/api/logout',{method:'POST',body:{}});
-    const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password}});
+    const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password,captcha:challenge.issue()}});
     assert.equal(login.status,200,login.data.message);assert.match(login.cookie,/^box_session=/);
     return {account:login.data.profile.account,cookie:login.cookie,profile:login.data.profile};
   }

@@ -4,6 +4,7 @@ import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
 import {resolve,join,dirname,basename} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {WebSocket} from 'ws';
+import {fixtureChallenge} from './fixture-challenge.mjs';
 import {createGameServer} from '../../server/index.mjs';
 import {MISSIONS,CITIZEN_LEVEL_XP} from '../../server/mission-catalog.mjs';
 import harness from './garage-pk-client-harness.cjs';
@@ -18,7 +19,8 @@ export async function fixture(t,{natural=false,third=false}={}){
   assert.equal(dirname(resolve(directory)),fixtureRoot);
   let clock=Date.now(),game,origin;const sockets=[],games=[],clients=[],http=[];
   const now=natural?()=>Date.now():()=>clock;
-  async function start(){game=await createGameServer({dataFile:filename,now,secureCookies:false,apiOptions:{rateLimits:false}});games.push(game);const address=await game.listen(0,'127.0.0.1');origin='http://127.0.0.1:'+address.port;}
+  const challenge=fixtureChallenge();
+  async function start(){game=await createGameServer({dataFile:filename,captchaVerifier:challenge,now,secureCookies:false,apiOptions:{rateLimits:false}});games.push(game);const address=await game.listen(0,'127.0.0.1');origin='http://127.0.0.1:'+address.port;}
   await start();
   t.after(async()=>{
     for(const client of clients)client.e.api.close();
@@ -36,9 +38,9 @@ export async function fixture(t,{natural=false,third=false}={}){
   async function ok(user,path,options){const value=await api(user,path,options);assert.equal(value.status,path==='/api/register'?201:200,value.data.message);return value.data;}
   async function user(name){
     const password='isolated-garage-pk-http-only-12345';
-    const signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password}});assert.equal(signup.status,201,signup.data.message);
+    const signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue(now())}});assert.equal(signup.status,201,signup.data.message);
     await ok({cookie:signup.cookie},'/api/logout',{method:'POST',body:{}});
-    const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password}});assert.equal(login.status,200,login.data.message);assert.match(login.cookie,/^box_session=/);
+    const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password,captcha:challenge.issue(now())}});assert.equal(login.status,200,login.data.message);assert.match(login.cookie,/^box_session=/);
     return {account:login.data.profile.account,cookie:login.cookie,profile:login.data.profile};
   }
   const a=await user('隔离赛车甲'),b=await user('隔离赛车乙'),c=third?await user('隔离赛车第三人'):null;

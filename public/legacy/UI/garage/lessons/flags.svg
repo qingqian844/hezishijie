@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 96" width="116" height="96"><defs><pattern id="grid" width="24" height="24" patternTransform="skewX(31)" patternUnits="userSpaceOnUse"><path fill="white" d="M0 0h24v24H0z"/><path fill="#182436" d="M0 0h12v12H0zM12 12h12v12H12z"/></pattern><linearGradient id="fold" x1="0" x2="1"><stop stop-color="#fff" stop-opacity=".6"/><stop offset=".43" stop-color="#647a8f" stop-opacity=".12"/><stop offset=".71" stop-color="#121021" stop-opacity=".57"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient></defs><g stroke-linecap="round" stroke-linejoin="round">
+ <path stroke-width="7" stroke="#613925" d="m21 21 52 67m16-69L35 88"/>
+ <g stroke-width="2" stroke="#311f23">
+  <path d="M87 20q-18-29-42-8L25 44q19-18 40 8z" fill="#ffe030"/>
+  <path d="M19 17Q49-4 65 7q15 12 24 2l24 37q-13 9-24 0-21-13-43 7z" fill="url(#grid)"/>
+  <path d="M19 17Q49-4 65 7q15 12 24 2l24 37q-13 9-24 0-21-13-43 7z" fill="url(#fold)"/>
+  <circle cx="17" cy="14" r="6" fill="#ffbe39"/>
+ </g></g></svg>

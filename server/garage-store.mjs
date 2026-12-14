@@ -1,6 +1,6 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {GARAGE_RULES as R,GARAGE_STARTER as S,GARAGE_MODES,GARAGE_TASKS,garageXpForLevel,garageLevel,garageCarStats,garageCatalog} from './garage-catalog.mjs';
+import {GARAGE_RULES as R,GARAGE_STARTER as S,GARAGE_LESSONS,GARAGE_MODES,GARAGE_TASKS,garageXpForLevel,garageLevel,garageCarStats,garageCatalog} from './garage-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const initial=()=>({version:1,cars:[],selectedCarId:null,xp:0,energy:0,wrenches:0,toolboxes:0,eggCrystals:0,equipment:null,training:null,race:null,tutorial:{dialogueIndex:0,claimed:false,trained:false,raced:false,skipped:false},dailyRace:{day:0,count:0}});
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'GARAGE_FIELDS','车库请求包含不允许修改的字段');};
@@ -27,7 +27,7 @@ export function createGarageStore({db,one,run,transaction,now=Date.now,requirePr
  function view(profile,data,{readOnly=false}={}){
   const training=data.training?{...data.training,remainingMs:Math.max(0,data.training.readyAt-now()),ready:now()>=data.training.readyAt}:null;
   const race=data.race?{...data.race,ready:now()>=data.race.readyAt,remainingMs:Math.max(0,data.race.readyAt-now()),racers:data.race.racers.map(c=>({...c,progress:Math.max(0,Math.min(1,(now()-data.race.startedAt)/c.durationMs))}))}:null;
-  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(enrich),selectedCarId:data.selectedCarId,xp:data.xp,level:garageLevel(data.xp),experienceToNextLevel:garageLevel(data.xp)===R.maxLevel?0:garageXpForLevel(garageLevel(data.xp)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:data.equipment?{...data.equipment,ready:now()>=data.equipment.readyAt,remainingMs:Math.max(0,data.equipment.readyAt-now())}:null,training,race,tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
+  return {version:2,owner:{account:profile.account,name:profile.name},readOnly,cars:data.cars.map(enrich),selectedCarId:data.selectedCarId,xp:data.xp,level:garageLevel(data.xp),experienceToNextLevel:garageLevel(data.xp)===R.maxLevel?0:garageXpForLevel(garageLevel(data.xp)+1)-data.xp,energy:data.energy,wrenches:data.wrenches,toolboxes:data.toolboxes,eggCrystals:data.eggCrystals,equipment:data.equipment?{...data.equipment,ready:now()>=data.equipment.readyAt,remainingMs:Math.max(0,data.equipment.readyAt-now())}:null,training,race,...(!readOnly&&{lessons:{training:!!data.lessons?.training,racing:!!data.lessons?.racing}}),tasks:taskView(data),tutorial:{...data.tutorial,claimed:claim(profile.account)},canClaimStarter:!readOnly&&!claim(profile.account),rules:R.provenance};
  }
  const response=(profile,data,extra={})=>({profile,garage:view(profile,data),readOnly:false,serverTime:now(),...extra});
  function getGarage(account,ownerAccount=account){return transaction(()=>{
@@ -64,8 +64,42 @@ export function createGarageStore({db,one,run,transaction,now=Date.now,requirePr
   // Solo racing is not the mission's friend-PK/car-manufacturing event.
   missionHooks.specialAction?.(profile,{action:'carRally',receiptId:race.raceId,success:true});return{race,message:'比赛完成，第'+place+'名'};
  }
+ // The recording uses a real training completion, then a separate five-lane
+ // practice race. Only these two receipts carry rewards, never the demo result.
+ function lessonStep(data,account,body){
+  if(!claim(account))fail(409,'GARAGE_GIFT_REQUIRED','请先领取赛车装备');
+  const training=body.action==='claimTrainingLesson',key=training?'training':'racing';
+  const lessons=data.lessons??={};
+  if(lessons[key])fail(409,'GARAGE_LESSON_CLAIMED','已经领过这项攻略奖励，请重新打开小车攻略');
+  const at=now();
+  if(training){
+   if(!data.tutorial.trained)fail(409,'GARAGE_LESSON_TRAIN','请先完成一次小车训练');
+  }else{
+   requireIdle(data,account);
+   if(body.action==='startRaceLesson'){
+    data.lessonRun={id:uuid(),startedAt:at};
+    return {lessonId:data.lessonRun.id};
+   }
+   const run=data.lessonRun;
+   if(!run||run.id!==body.lessonId||at-run.startedAt>15*60000)
+    fail(409,'GARAGE_LESSON_EXPIRED','教学已失效，请重新打开小车攻略');
+   if(body.action==='tapRaceBubble'){
+    if(at-run.startedAt<3600)fail(409,'GARAGE_LESSON_WAIT','比赛刚开始，请稍等');
+    // A lost acknowledgment may be safely retried without resetting the timer.
+    run.tappedAt??=at;
+    return {lessonId:run.id};
+   }
+   if(!Number.isSafeInteger(run.tappedAt)||at-run.tappedAt<2400)
+    fail(409,'GARAGE_LESSON_WAIT','请先点击赛道气泡并完成教学');
+   delete data.lessonRun;
+  }
+  const reward=GARAGE_LESSONS[key];
+  for(const resource of ['wrenches','energy'])addResource(data,resource,reward[resource]);
+  lessons[key]={receiptId:uuid(),claimedAt:at};
+  return {lessonReceipt:{...lessons[key],key,reward:{...reward}},message:'恭喜完成'+(training?'训练':'比赛')+'教程'};
+ }
  function garageAction(account,body){
-  const allowed={claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
+  const allowed={claimTrainingLesson:['action'],startRaceLesson:['action'],tapRaceBubble:['action','lessonId'],claimRaceLesson:['action','lessonId'],claimStarter:['action'],claimTask:['action','taskId'],selectCar:['action','instanceId'],train:['action','instanceId','mode','lesson'],finishTraining:['action','trainingId'],quickFinish:['action','trainingId'],buySupply:['action','kind','quantity'],installToolbox:['action'],collectEnergy:['action'],startRace:['action','instanceId','mode'],finishRace:['action','raceId'],abandonRace:['action','raceId'],tutorialNext:['action','index'],skipTutorial:['action']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'GARAGE_ACTION','请选择有效的车库操作');fields(body,allowed[body.action]);
   return transaction(()=>{const profile=requireProfile(account),data=read(account),levelBefore=garageLevel(data.xp);expire(data);let extra={},message='';
    if(body.action==='claimStarter'){
@@ -83,7 +117,15 @@ export function createGarageStore({db,one,run,transaction,now=Date.now,requirePr
    }else if(body.action==='selectCar'){requireIdle(data,account);owner(data,body.instanceId);data.selectedCarId=body.instanceId;message='已选择赛车';}
    else if(body.action==='train'){
     requireIdle(data,account);const car=owner(data,body.instanceId),mode=GARAGE_MODES.find(m=>m.id===body.mode);if(!mode)fail(400,'GARAGE_TRAINING_MODE','请选择有效的训练模式');if(garageLevel(data.xp)<mode.garageLevel)fail(409,'GARAGE_LEVEL_REQUIRED','需要车库 LV'+mode.garageLevel);
-    if(data.wrenches<mode.wrenches)fail(409,'GARAGE_WRENCHES_REQUIRED','扳手不足，可以在补给处购买');if(data.energy<mode.energy)fail(409,'GARAGE_ENERGY_REQUIRED','赛车能量不足');data.wrenches-=mode.wrenches;data.energy-=mode.energy;
+    // E1 11:52: 30 starter wrenches + 2 + 3 remain after the guided lap.
+    // The allowance is consumed on start and cannot discount a normal replay.
+    if(body.lesson!==undefined){
+     if(body.lesson!==true||mode.id!=='basic'||car.id!==S.car.id)fail(400,'GARAGE_LESSON_CAR','教学使用苹果车和基础训练');
+     if(!claim(account)||data.tutorial.trained||data.lessons?.freeLap)fail(409,'GARAGE_LESSON_USED','首次训练已经完成');
+     (data.lessons??={}).freeLap=true;
+    }else{
+     if(data.wrenches<mode.wrenches)fail(409,'GARAGE_WRENCHES_REQUIRED','扳手不足，可以在补给处购买');if(data.energy<mode.energy)fail(409,'GARAGE_ENERGY_REQUIRED','赛车能量不足');data.wrenches-=mode.wrenches;data.energy-=mode.energy;
+    }
     data.selectedCarId=car.instanceId;data.training={trainingId:uuid(),instanceId:car.instanceId,mode:mode.id,startedAt:now(),readyAt:now()+mode.durationMs,xp:mode.xp};extra.training=data.training;message='训练开始';
    }else if(['finishTraining','quickFinish'].includes(body.action))extra=completeTraining(data,body.trainingId,body.action==='quickFinish');
    else if(body.action==='buySupply'){
@@ -96,6 +138,8 @@ export function createGarageStore({db,one,run,transaction,now=Date.now,requirePr
    else if(body.action==='finishRace')extra=finishRace(profile,data,body.raceId);
    else if(body.action==='abandonRace'){
     if(!racing(data)||data.race.raceId!==body.raceId)fail(404,'GARAGE_RACE_NOT_FOUND','当前没有这场比赛');data.race.status='abandoned';data.race.endedAt=now();message='已退出比赛';
+   }else if(['claimTrainingLesson','startRaceLesson','tapRaceBubble','claimRaceLesson'].includes(body.action)){
+    extra=lessonStep(data,account,body);message=extra.message||'比赛教学进行中';
    }else if(body.action==='tutorialNext'){
     if(!Number.isSafeInteger(body.index)||body.index!==data.tutorial.dialogueIndex||body.index<0||body.index>3)fail(409,'GARAGE_TUTORIAL_STEP','教学对白已经变化，请刷新');if(body.index===1&&!claim(account))fail(409,'GARAGE_GIFT_REQUIRED','请先领取赛车装备');data.tutorial.dialogueIndex++;message='继续了解小车玩法';
    }else if(body.action==='skipTutorial'){data.tutorial.skipped=true;message='已关闭教学提示，可在小车攻略继续查看';}

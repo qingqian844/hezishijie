@@ -151,3 +151,129 @@
 @keyframes garage-demo-cue{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
 @keyframes garage-demo-disc{from{transform:scale(.88);opacity:.1}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){#garageGrowthLayer .garage-growth-raceDemo *{animation:none!important;transition:none!important}}
+
+/* E1 10:05–11:44 · 1024×630 fixed stage, with the same paper cards for
+   touch, pointer and keyboard. Keep the existing world and transport art. */
+#garageGrowthLayer .garage-growth-guide,#garageGrowthLayer .garage-growth-lesson{background:#badceb url('UI/garage/growth/garage-stage-v1.png') center/cover no-repeat;border:0}
+#garageGrowthLayer .garage-growth-lesson:is([data-phase="driving"],[data-phase="quick"],[data-phase="finished"]){background-image:url('UI/garage/growth/training-ground-v1.png')}
+#garageGrowthLayer .garage-lesson-dim{position:absolute;inset:0;z-index:2;background:#0b101b85;pointer-events:auto}
+#garageGrowthLayer .garage-lesson-top{position:absolute;left:281px;top:-5px;display:flex;align-items:center;gap:6px;padding:4px 16px 6px;border:3px solid #13364b;border-radius:0 0 23px 23px;background:linear-gradient(#9fddf1,#295b78 46%,#153754 55%,#3887a0);color:#ffef8e;font:bold 18px/34px "Microsoft YaHei",sans-serif;text-align:center}
+#garageGrowthLayer .garage-lesson-top strong{min-width:185px;max-width:235px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;border-radius:20px;background:#154363;box-shadow:0 0 0 2px #73d5f9 inset}
+#garageGrowthLayer .garage-lesson-top span{position:relative;min-width:60px;padding:0 6px 0 33px;border:2px solid #7c809d;background:#fbfafc;color:#233c5f;border-radius:7px}
+#garageGrowthLayer .garage-lesson-top b{min-width:62px}
+#garageGrowthLayer .garage-lesson-top img{position:absolute;top:-2px;left:-6px;width:38px;height:38px;object-fit:contain;margin:0}
+#garageGrowthLayer .garage-lesson-parked,#garageGrowthLayer .garage-lesson-pick{position:absolute;left:412px;top:100px;width:124px;height:137px;padding:0;object-fit:contain;margin:0;background:none;border:0}
+#garageGrowthLayer .garage-lesson-board{position:absolute;left:202px;top:115px;width:682px;height:420px;box-sizing:border-box;z-index:4;border:3px solid #582b1b;border-radius:17px;background:repeating-linear-gradient(135deg,#ffb421 0 41px,#d88109 45px,#995029 47px 87px,#b86913 90px);box-shadow:0 3px 0 #c57715,inset 2px 2px 0 #ffde737a,inset -3px -4px 0 #90351150,0 8px 10px #16081966}
+#garageGrowthLayer .garage-lesson-board:before{content:"";position:absolute;inset:23px 27px 22px;border-radius:19px;border:3px solid #513536;background:linear-gradient(178deg,#c2bdc7,#7b747b 34%,#625e63 48%,#544f52 49%,#625d62);box-shadow:0 2px 2px #ffcf5d,inset 0 1px 4px #fff9}
+#garageGrowthLayer .garage-lesson-gears{position:absolute;right:24px;top:-88px;height:86px;width:148px;object-fit:cover;object-position:top;transform:scaleX(-1);pointer-events:none}
+#garageGrowthLayer .garage-lesson-bolt{position:absolute;z-index:1;width:17px;height:17px;background:linear-gradient(125deg,#f3f4ff 1%,#8f8394 39%,#2a1719 40% 50%,#cbbed7 51%,#645b70);border:3px solid #552c1c;border-radius:50%;box-shadow:0 2px 0 #85401266;pointer-events:none}
+#garageGrowthLayer .bolt-0{top:6px;left:6px}
+#garageGrowthLayer .bolt-1{top:6px;right:6px}
+#garageGrowthLayer .bolt-2{bottom:6px;left:6px}
+#garageGrowthLayer .bolt-3{bottom:6px;right:6px}
+#garageGrowthLayer .garage-lesson-title{position:absolute;top:-36px;left:0;right:0;margin:0;text-align:center;color:#ffe84a;font:1000 51px/1.24 "Microsoft YaHei",sans-serif;letter-spacing:4px;paint-order:stroke fill;-webkit-text-stroke:13px #62241e;text-shadow:0 5px #f09510,0 12px 2px #46231f;transform:rotate(-2deg);pointer-events:none}
+#garageGrowthLayer .garage-lesson-board .garage-growth-close{top:-28px;right:-11px;width:54px;height:54px;border:3px solid #19557b;background:linear-gradient(#a4f4ff,#33d6fd 51%,#10c3e0 52%,#7cebf4);color:#17102d;padding:0}
+#garageGrowthLayer .garage-lesson-board .garage-growth-close:after{font:bold 48px/40px Arial}
+#garageGrowthLayer .garage-lesson-coach{position:absolute;left:-84px;top:-46px;z-index:3;width:155px;height:222px;object-fit:contain;margin:0;filter:drop-shadow(3px 5px 2px #1309207a);pointer-events:none}
+#garageGrowthLayer .garage-lesson-board .garage-growth-guide-grid{inset:74px 54px 67px;padding:0;gap:22px 12px;border:0;border-radius:0;background:none;box-shadow:none;grid-template-columns:repeat(4,minmax(0,1fr))}
+#garageGrowthLayer .garage-growth-guide-grid :is(.garage-growth-guide-card,.garage-growth-guide-empty){position:relative;display:flex;flex-direction:column;align-items:center;padding:3px 4px;border:3px solid #c1b7ab;border-radius:3px 3px 24px 3px;box-shadow:0 3px 0 #30252d7a,0 0 6px #fff5 inset;background:linear-gradient(140deg,#fff 18%,#dff7fc 79%,#fef6da 80%,#fffcf1 86%,#fff);text-align:center}
+#garageGrowthLayer .garage-growth-guide-grid .garage-growth-guide-empty{background:linear-gradient(140deg,#fff,#e4e3e6 80%,#eee7ce 81%,#fff)}
+#garageGrowthLayer .garage-growth-guide-card strong,#garageGrowthLayer .garage-growth-guide-empty:before{content:'';display:block;width:96%;height:31px;border-radius:2px;box-shadow:0 1px 1px #a5aaac;background:linear-gradient(#83cdeb,#438fc9);color:white;text-shadow:0 2px 1px #164070;font:bold 19px/31px "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-growth-guide-empty:before{background:linear-gradient(#a8c6d4,#c5d7df)}
+#garageGrowthLayer .garage-growth-guide-grid .garage-growth-guide-car{width:73px;height:69px;object-fit:contain;margin:0}
+#garageGrowthLayer .garage-growth-guide-card .garage-lesson-stamp{position:absolute;z-index:1;right:3px;bottom:1px;padding:0 5px;border:4px solid #c31f35;border-radius:7px;box-shadow:inset 0 0 0 2px #fff,0 2px 1px #53223d56;background:#fff8ecda;color:#c31f35;transform:rotate(-12deg);font:900 22px/28px "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-growth-guide-card .garage-lesson-sub{position:absolute;bottom:1px;color:#244568;font-weight:bold}
+#garageGrowthLayer .garage-growth-guide-card .garage-lesson-tooltip{position:absolute;left:-7px;bottom:100%;z-index:6;text-align:left;display:none;width:118px;padding:6px 8px;border:4px solid #187ddd;border-radius:10px;background:linear-gradient(#fff,#c0f6ff);color:#82292e;box-shadow:1px 3px 4px #0004;font:bold 15px/1.42 "Microsoft YaHei",sans-serif;pointer-events:none}
+#garageGrowthLayer .garage-lesson-tooltip b,#garageGrowthLayer .garage-lesson-tooltip i{display:block;font-style:normal}
+#garageGrowthLayer .garage-lesson-tooltip b{background:#68b6ff;padding-left:6px;border-radius:3px}
+#garageGrowthLayer .garage-growth-guide-card:is(:hover,:focus-visible){border-color:#e4584b;z-index:6}
+#garageGrowthLayer .garage-growth-guide-card:is(:hover,:focus-visible) .garage-lesson-tooltip{display:block}
+#garageGrowthLayer .garage-lesson-setup{position:absolute;bottom:29px;left:234px;width:200px;height:34px;border:2px solid #78401b;background:linear-gradient(#ffed9a,#efa72b);color:#582b0f;border-radius:14px;font:bold 18px "Microsoft YaHei",sans-serif;cursor:pointer}
+#garageGrowthLayer .garage-lesson-skip{right:13px;bottom:89px;min-width:93px;z-index:10;font-size:20px;border:4px solid #6e2915;color:#692811;background:linear-gradient(#ffed7e,#ffbf29 50%,#ed7717 51%,#ffb438);box-shadow:0 2px 0 #5a270e,inset 0 0 0 2px #ffe17a}
+#garageGrowthLayer .garage-lesson-gains{position:absolute;top:25px;left:0;right:0;text-align:center;pointer-events:none;animation:garage-lesson-gain 3s both;z-index:5}
+#garageGrowthLayer .garage-lesson-gains b{display:inline-flex;align-items:center;flex-direction:row-reverse;font:bold 45px/55px Arial;color:#ff951d;paint-order:stroke fill;-webkit-text-stroke:7px #fff;text-shadow:0 3px 5px #733413;margin:4px 12px}
+#garageGrowthLayer .garage-lesson-gains img{width:54px;height:49px;object-fit:contain}
+@keyframes garage-lesson-gain{0%{transform:translateY(12px);opacity:0}10%,73%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-40px)}}
+#garageGrowthLayer .garage-lesson-speech{left:343px;top:178px;width:494px;height:339px}
+#garageGrowthLayer .garage-lesson-speech .garage-lesson-coach{left:-150px;top:-29px;width:230px;height:342px}
+#garageGrowthLayer .garage-lesson-content{position:absolute;left:59px;right:39px;top:33px;bottom:38px;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;text-shadow:0 1px 3px #251c29,0 1px 1px #403448}
+#garageGrowthLayer .garage-lesson-content p{margin:0;white-space:pre-line;font:bold 24px/1.36 "Microsoft YaHei",sans-serif;letter-spacing:.5px}
+#garageGrowthLayer .garage-lesson-items{display:flex;gap:8px;padding-bottom:10px;color:white;margin:9px 0 14px}
+#garageGrowthLayer .garage-lesson-items>div{display:flex;flex-direction:column;gap:2px}
+#garageGrowthLayer .garage-lesson-items .garage-lesson-icon{width:78px;height:80px;background:white;border:1px solid #373949;box-shadow:1px 2px 0 #301d2d;border-radius:9px;object-fit:contain;margin:0}
+#garageGrowthLayer .garage-lesson-items strong{font:bold 15px/1.5 "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-lesson-items b{font:bold 19px/1.2 Arial}
+#garageGrowthLayer .garage-lesson-next{position:absolute;right:31px;bottom:27px;z-index:6;display:flex;align-items:center;gap:5px;justify-content:end;width:calc(100% - 70px);height:calc(100% - 54px);padding:0 5px 6px 0;align-items:end;border:0;background:none;cursor:pointer;color:white;text-shadow:0 2px 2px #251727;font:bold 15px/25px "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-lesson-next .garage-lesson-mouse{width:33px;height:41px;object-fit:contain;margin:0;animation:garage-lesson-mouse 1.3s infinite alternate}
+@keyframes garage-lesson-mouse{to{transform:translateY(-4px);filter:brightness(1.22)}}
+#garageGrowthLayer .garage-lesson-topic{position:absolute;inset:0}
+#garageGrowthLayer .garage-lesson-topic strong{position:absolute;left:-16px;top:-20px;z-index:5;width:196px;height:128px;line-height:128px;font-size:38px;transform:rotate(-7deg);background:radial-gradient(#f95310,#ffa40d);clip-path:polygon(0 45%,20% 32%,17% 2%,38% 14%,50% 0,62% 17%,83% 2%,81% 31%,100% 33%,87% 55%,98% 77%,76% 73%,70% 100%,52% 84%,29% 98%,26% 78%,5% 82%,16% 59%)}
+#garageGrowthLayer .garage-lesson-topic b{position:absolute;top:12px;right:9px;font:bold 22px/1.3 "Microsoft YaHei",sans-serif;white-space:pre-line}
+#garageGrowthLayer .garage-lesson-vignette{position:absolute;bottom:35px;left:25px;right:15px;height:134px;display:flex;justify-content:center;align-items:center}
+#garageGrowthLayer .garage-lesson-vignette img{width:107px;height:116px;object-fit:contain;min-width:0;filter:drop-shadow(0 3px 3px #3336)}
+#garageGrowthLayer .topic-0 .garage-lesson-vignette,#garageGrowthLayer .topic-1 .garage-lesson-vignette{height:175px;left:47px;right:49px;background:url('UI/garage/growth/training-ground-v1.png') center/cover;border-radius:50%}
+#garageGrowthLayer .topic-1 .garage-lesson-vignette{background-image:url('UI/garage/race-demo/track-v1.png')}
+#garageGrowthLayer .topic-1 img{height:86px}
+#garageGrowthLayer .topic-1 img:first-child{transform:translateY(-24px)}
+#garageGrowthLayer .topic-1 img:last-child{transform:translateY(24px)}
+#garageGrowthLayer .garage-lesson-compact{left:329px;top:154px;width:445px;height:317px}
+#garageGrowthLayer .garage-lesson-compact .garage-lesson-coach{top:19px;width:211px;height:325px}
+#garageGrowthLayer .garage-lesson-compact .garage-lesson-content{bottom:54px}
+#garageGrowthLayer .garage-lesson-compact .garage-lesson-content p{line-height:1.32}
+#garageGrowthLayer .garage-growth-panel .garage-growth-status:not(:empty){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:780px;border:2px solid #ffcc79;background:#fff3d6;color:#752813;border-radius:14px;padding:6px 22px;text-shadow:none;pointer-events:none}
+#garageGrowthLayer .garage-lesson-hint{position:absolute;left:50%;top:323px;z-index:7;margin:0;padding:13px 35px;min-width:226px;color:#163978;text-align:center;font:bold 24px/1.4 "Microsoft YaHei",sans-serif;border:4px solid #eefaff;border-radius:27px;box-shadow:0 0 0 3px #2d508d,0 5px 3px #3313258f,inset 0 3px 3px #6ba8d5;background:linear-gradient(#c1e3ff,#70b1f0);transform:translateX(-50%);pointer-events:none}
+#garageGrowthLayer .garage-lesson-pick{z-index:4;border-radius:50%;cursor:pointer;box-shadow:0 0 12px 4px #fff6;background:radial-gradient(#feffcf,#fff9 52%,transparent 70%)}
+#garageGrowthLayer .garage-lesson-pick .garage-lesson-car{width:124px;height:137px;object-fit:contain}
+#garageGrowthLayer .garage-lesson-pointer{position:absolute;width:61px;height:56px;object-fit:contain;margin:0;right:-54px;bottom:-29px;animation:garage-lesson-pointer .74s ease-in-out infinite alternate;pointer-events:none}
+@keyframes garage-lesson-pointer{to{translate:-7px -6px}}
+#garageGrowthLayer .garage-lesson-sheet{position:absolute;z-index:6;left:245px;top:37px;width:526px;height:446px;box-sizing:border-box;background:url('UI/garage/race-demo/result-panel-v1.png') center/100% 100% no-repeat;text-align:center;color:#06385b}
+#garageGrowthLayer .garage-lesson-sheet .garage-lesson-name{position:absolute;top:88px;left:175px;width:180px;font:bold 21px/31px "Microsoft YaHei",sans-serif;color:#f4f8ff;text-shadow:0 1px 2px #000;background:#1e3241;border:3px solid #bccbcf;border-radius:7px}
+#garageGrowthLayer .garage-lesson-sheet .garage-lesson-car{position:absolute;left:206px;top:157px;width:127px;height:127px;background:#fff7cc;object-fit:contain;box-shadow:inset 0 0 0 3px #6a6b87;border-radius:7px}
+#garageGrowthLayer .garage-lesson-stats{position:absolute;left:0;right:0;top:291px;margin:0;font:bold 19px/1.6 "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-lesson-buttons{position:absolute;left:69px;right:62px;top:348px;display:flex;gap:9px;justify-content:center}
+#garageGrowthLayer .garage-lesson-sheet button,#garageGrowthLayer .garage-lesson-mode button,#garageGrowthLayer .garage-lesson-speed,#garageGrowthLayer .garage-lesson-take{min-width:116px;min-height:45px;border:3px solid #34371d;box-shadow:0 4px #173341,0 0 0 3px #fff9 inset;border-radius:26px;background:linear-gradient(#f4ffbe,#aed334 51%,#74a522 52%,#cdf677);color:#24420d;font:bold 20px/1.3 "Microsoft YaHei",sans-serif;cursor:pointer}
+#garageGrowthLayer .garage-lesson-sheet button:nth-child(3),#garageGrowthLayer .garage-lesson-speed{background:linear-gradient(#fff5a2,#ffd353 48%,#ffad1c 51%,#ffdd6c);color:#5f300c}
+#garageGrowthLayer .garage-lesson-sheet button.garage-lesson-purple,#garageGrowthLayer .garage-lesson-mode button{background:linear-gradient(#fff1ff,#f3c0ff 48%,#e293f1 51%,#ffc8ff);border-color:#6f2b7b;color:#602371;box-shadow:0 0 6px 4px #ffdfff,0 0 18px 10px #fffc,0 2px 2px #fff inset}
+#garageGrowthLayer .garage-lesson-sheet .garage-lesson-pointer{bottom:54px;right:278px;transform:rotate(-77deg)}
+#garageGrowthLayer .garage-lesson-sheet-tip{left:765px;top:232px;min-width:342px;padding-inline:12px;white-space:nowrap}
+#garageGrowthLayer .garage-lesson-select{left:348px;top:336px}
+#garageGrowthLayer .garage-lesson-drawer{position:absolute;inset:auto 0 0;z-index:4;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;height:155px;padding:19px 36px;background:linear-gradient(#2983b8,#112f50 17%,#133650);box-shadow:inset 0 0 0 8px #2765a0,inset 0 0 0 14px #448faa;border:4px solid #0c2141;border-radius:17px}
+#garageGrowthLayer .garage-lesson-mode{display:flex;align-items:center;flex-direction:column;justify-content:center;background:linear-gradient(#caf3ff,#fff);border:6px solid #577887;border-radius:23px;box-shadow:inset 0 2px #fff,0 0 0 3px #172e46;color:#083c68;font:bold 17px/25px "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-lesson-mode button{min-height:33px;min-width:90px;font-size:17px;margin-top:6px}
+#garageGrowthLayer .garage-lesson-lock{background:linear-gradient(#717881,#313843);color:#e5e6e7;text-shadow:0 1px #17212b;position:relative}
+#garageGrowthLayer .garage-lesson-lock span{color:#85d7ff}
+#garageGrowthLayer .garage-lesson-lock:after{content:'';width:21px;height:29px;margin-top:5px;background:#19202c;clip-path:polygon(10% 0,90% 0,100% 36%,70% 53%,97% 100%,3% 100%,30% 53%,0 36%)}
+#garageGrowthLayer .garage-growth-lesson[data-phase="drawer"] .garage-lesson-skip{bottom:248px}
+#garageGrowthLayer .garage-growth-lesson .garage-lesson-confirm,#garageGrowthLayer .garage-growth-training .garage-lesson-confirm{top:62px;left:248px;width:526px;height:441px;z-index:15}
+#garageGrowthLayer .garage-lesson-confirm p,#garageGrowthLayer .garage-lesson-confirm span{position:absolute;left:72px;right:65px;margin:0;top:197px;font:bold 21px/43px "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-lesson-confirm span{top:319px;font-size:16px;line-height:24px;background:#acefff;border-radius:5px}
+#garageGrowthLayer .garage-lesson-confirm button{position:absolute;top:251px;padding:0 13px}
+#garageGrowthLayer .garage-lesson-confirm .garage-lesson-crystal{position:absolute;left:238px;top:144px;width:67px;height:54px;object-fit:contain}
+#garageGrowthLayer .garage-lesson-confirm .garage-lesson-no{right:88px}
+#garageGrowthLayer .garage-lesson-confirm .garage-lesson-yes{left:103px}
+#garageGrowthLayer .garage-lesson-confirm .garage-lesson-buy{font-size:17px;left:80px}
+#garageGrowthLayer .garage-lesson-watch{position:absolute;top:1px;left:1px;width:161px;height:90px;padding:3px 0 2px 82px;border:6px ridge #2f739f;background:#0f2e50;border-radius:9px;text-align:center;color:#fff}
+#garageGrowthLayer .garage-lesson-watch strong,#garageGrowthLayer .garage-lesson-watch span{display:block;font:bold 17px/23px "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-lesson-speed{margin-top:6px;font-size:18px;min-height:31px}
+#garageGrowthLayer .garage-lesson-watch .garage-lesson-portrait{position:absolute;left:3px;top:6px;background:#fff;width:82px;height:80px;object-fit:contain;border-radius:8px}
+#garageGrowthLayer .garage-lesson-driving{position:absolute;left:429px;top:223px;width:118px;height:122px;object-fit:contain;animation:garage-lesson-drive 6.4s linear infinite;margin:0}
+@keyframes garage-lesson-drive{0%{transform:translate(695px,-481px)}100%{transform:translate(-653px,425px)}}
+#garageGrowthLayer .garage-lesson-road-tip{top:490px;min-width:460px;font-size:20px}
+#garageGrowthLayer .garage-lesson-take{position:absolute;z-index:5;top:443px;left:411px;width:202px}
+#garageGrowthLayer .garage-lesson-xp,#garageGrowthLayer .garage-lesson-win{position:absolute;left:0;right:0;text-align:center;top:67px;color:#fffd92;paint-order:stroke fill;-webkit-text-stroke:6px #ca4a11;font:bold 30px "Microsoft YaHei",sans-serif;pointer-events:none}
+#garageGrowthLayer .garage-lesson-win{z-index:5;top:216px;font-size:64px;letter-spacing:4px;color:#ffd65c;-webkit-text-stroke:12px #af2812;text-shadow:0 5px 0 #ee6d1d,0 11px 2px #7e2111;animation:garage-lesson-win .3s ease-out}
+@keyframes garage-lesson-win{from{transform:scale(.62);opacity:.1}to{transform:scale(1);opacity:1}}
+#garageGrowthLayer .garage-lesson-rivals{position:absolute;inset:0;padding:23px;z-index:3;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(2,1fr);gap:13px;border:19px ridge #ad7922;border-radius:27px;background:repeating-linear-gradient(65deg,#665b5d 0 3px,#62585a 4px 40px)}
+#garageGrowthLayer .garage-lesson-rival,#garageGrowthLayer .garage-lesson-rival-locked{grid-column:span 4;position:relative;font:bold 35px/1.2 "Microsoft YaHei",sans-serif;border:5px solid #453837;box-shadow:0 4px #7a716b inset;border-radius:5px;display:flex;justify-content:center;align-items:center;writing-mode:vertical-rl;letter-spacing:5px;color:#c6bfad;text-shadow:0 3px #1b1414;transform:rotate(-2deg)}
+#garageGrowthLayer .garage-lesson-rival{cursor:pointer;writing-mode:horizontal-tb;background:url('UI/garage/race-demo/track-v1.png') center/cover;border:9px solid white;box-shadow:0 3px 6px #301d14;color:transparent;text-shadow:none;transform:rotate(-6deg)}
+#garageGrowthLayer .garage-lesson-rivals .garage-lesson-rival-locked:nth-child(even){transform:rotate(3deg)}
+#garageGrowthLayer .garage-lesson-rival-locked:nth-child(n+4){grid-column:span 3}
+#garageGrowthLayer .garage-lesson-rival .garage-lesson-master{position:absolute;bottom:0;left:0;width:243px;height:217px;object-fit:contain}
+#garageGrowthLayer .garage-lesson-rival .garage-lesson-checker{position:absolute;right:4px;top:7px;width:93px;height:86px}
+#garageGrowthLayer .garage-lesson-rival-tip{top:361px}
+@media(prefers-reduced-motion:reduce){#garageGrowthLayer .garage-lesson-driving,#garageGrowthLayer .garage-lesson-pointer,#garageGrowthLayer .garage-lesson-mouse,#garageGrowthLayer .garage-lesson-win{animation:none}}
+
+#garageGrowthLayer .garage-lesson-sheet .garage-demo-challenge-button{position:static;min-width:116px;padding:0 10px}
+#garageGrowthLayer .garage-growth-raceDemo .garage-lesson-pick{left:412px;top:100px;width:124px;height:137px}
+#garageGrowthLayer .garage-lesson-confirm p{background:#84deed;border-radius:6px}
+#garageGrowthLayer .garage-lesson-speech .garage-lesson-content{z-index:2}

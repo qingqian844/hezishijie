@@ -4,6 +4,7 @@ import {mkdtempSync,mkdirSync,realpathSync,rmSync} from 'node:fs';
 import {resolve,join,dirname,basename} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {WebSocket} from 'ws';
+import {fixtureChallenge} from './fixture-challenge.mjs';
 import {createGameServer} from '../../server/index.mjs';
 import {MISSIONS,CITIZEN_LEVEL_XP} from '../../server/mission-catalog.mjs';
 
@@ -28,7 +29,8 @@ export async function fixture(t,{natural=false,users=2}={}){
     const actual=realpathSync(target);assert.equal(actual,target);assert.equal(dirname(actual),root);assert.ok(basename(actual).startsWith(prefix));assert.ok(created.has(actual));
     rmSync(actual,{recursive:true,force:true});created.delete(actual);
   });
-  async function start(){game=await createGameServer({dataFile:filename,now,secureCookies:false,apiOptions:{rateLimits:false}});games.push(game);const address=await game.listen(0,'127.0.0.1');origin='http://127.0.0.1:'+address.port;}
+  const challenge=fixtureChallenge();
+  async function start(){game=await createGameServer({dataFile:filename,captchaVerifier:challenge,now,secureCookies:false,apiOptions:{rateLimits:false}});games.push(game);const address=await game.listen(0,'127.0.0.1');origin='http://127.0.0.1:'+address.port;}
   await start();
   async function api(user,path,{method='GET',body,headers={}}={}){
     const response=await fetch(origin+path,{method,headers:{...(user?.cookie?{Cookie:user.cookie}:{}),...(method!=='GET'?{Origin:origin,'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
@@ -39,9 +41,9 @@ export async function fixture(t,{natural=false,users=2}={}){
   async function ok(user,path,options){const response=await api(user,path,options);assert.equal(response.status,path==='/api/register'?201:200,response.data.message);return response.data;}
   async function register(name){
     const password='isolated-workshop-http-only-12345';
-    const signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password}});assert.equal(signup.status,201,signup.data.message);
+    const signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue(now())}});assert.equal(signup.status,201,signup.data.message);
     await ok({cookie:signup.cookie},'/api/logout',{method:'POST',body:{}});
-    const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password}});assert.equal(login.status,200,login.data.message);assert.ok(/^box_session=/.test(login.cookie));
+    const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password,captcha:challenge.issue(now())}});assert.equal(login.status,200,login.data.message);assert.ok(/^box_session=/.test(login.cookie));
     assert.ok(signup.cookie!==login.cookie);return {account:login.data.profile.account,cookie:login.cookie,profile:login.data.profile};
   }
   const a=await register('隔离研发甲'),b=users>=2?await register('隔离研发乙'):null,c=users>=3?await register('隔离研发丙'):null;

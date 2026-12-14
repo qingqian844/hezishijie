@@ -92,7 +92,9 @@
   const changedActor=floorActor!==next.actor;stopScope();if(changedActor)versionFloor=-1;floorActor=next.actor;bound=next;leaving=false;
   if(initialized&&bound.actor&&bound.scene==='garage'){watchTimer=setInterval(()=>refresh(),1200);refresh();}
  }
- function setOwner(value){ownerOverride=String(value||profile()?.account||'');reconcile();}
+ // The garage can bind its owner before the PK module starts on a saved
+ // garage scene. Leave the first subscription to init in that case.
+ function setOwner(value){ownerOverride=String(value||profile()?.account||'');if(initialized)reconcile();}
  function renderEntry(){
   entry?.remove();entry=null;if(!validScope()||!data?.current||!checkedPK(data.current))return;
   const pk=data.current,label=pk.status==='pending'?(pk.recipient.account===bound.actor?'收到 '+pk.challenger.name+' 的赛车PK邀请':'等待 '+pk.recipient.name+' 应战'):'继续赛车PK';
