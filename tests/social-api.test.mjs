@@ -9,6 +9,9 @@ import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
 import {attachRealtime} from '../server/realtime.mjs';
 import {hashPassword} from '../server/auth.mjs';
+import {DatabaseSync} from 'node:sqlite';
+import {randomUUID} from 'node:crypto';
+import {createSocialStore} from '../server/social-store.mjs';
 
 let passwordHash;
 const sleep=ms=>new Promise(done=>setTimeout(done,ms));
@@ -232,4 +235,50 @@ test('dream directory is a read-only, session-scoped projection; the GO visit st
   f.store.blockFriend(b.account,a.account);
   assert.deepEqual((await f.request(a,endpoint)).body.friends,[]);
   assert.equal((await f.request(a,'/api/friends/visit?scene=home&owner='+b.account)).status,403);
+});
+
+test('friends endpoint projects only my active hall summary; inspecting it never reads or acknowledges messages',async t=>{
+  const f=await fixture(t),a=f.user('春风堂主'),b=f.user('春风成员'),other=f.user('路过的盒子');
+  const teamId=f.store.teamAction(a.account,{action:'create',name:'春风堂'}).team.id;
+  const req=f.store.teamAction(b.account,{action:'apply',teamId});
+  f.store.teamAction(a.account,{action:'respond',requestId:req.outgoing[0].id,decision:'accept'});
+  const sent=f.store.sendTeamChat(a.account,{teamId,requestId:randomUUID(),text:'一起去农场'});
+  const list=async person=>{const r=await f.request(person,'/api/friends');assert.equal(r.status,200);return r.body;};
+  assert.equal((await list(other)).teamChat,null);
+  assert.equal((await list(a)).teamChat.unread,0);
+  for(let i=0;i<2;i++){
+    const summary=await list(b);
+    assert.deepEqual(summary.teamChat,{id:teamId,name:'春风堂',unread:1});
+    assert.equal(summary.limit,500);assert.doesNotMatch(JSON.stringify(summary),/一起去农场|春风堂主/);
+  }
+  f.store.markTeamChatRead(b.account,{teamId,throughId:sent.message.id});
+  assert.equal((await list(b)).teamChat.unread,0);
+  f.store.teamAction(a.account,{action:'kick',target:b.account});
+  assert.equal((await list(b)).teamChat,null);
+});
+
+test('large notebook reads both ends without loading 500 profiles and enforces capacity at acceptance',t=>{
+  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+  db.exec('CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL) STRICT');
+  const one=(sql,...args)=>db.prepare(sql).get(...args),run=(sql,...args)=>db.prepare(sql).run(...args);
+  let reads=0;
+  const s=createSocialStore({db,one,run,transaction:fn=>fn(),requireProfile:account=>{
+    reads++;return JSON.parse(one('SELECT profile FROM users WHERE account=?',account).profile);
+  }});
+  const me='1000250',ids=Array.from({length:504},(_,i)=>String(1000000+i));
+  for(const account of ids)run('INSERT INTO users VALUES(?,?)',account,JSON.stringify({account,name:'盒子'+account,coins:999}));
+  const other=ids.filter(a=>a!==me);
+  for(const peer of other.slice(0,499))run('INSERT INTO friendships VALUES(?,?,?)',...[me,peer].sort(),42);
+  const slot=s.requestFriend(other[499],me).request,last=s.requestFriend(other[500],me).request;
+  s.respondFriend(me,slot.id,'accept');
+  assert.throws(()=>s.respondFriend(me,last.id,'accept'),{code:'FRIEND_LIMIT'});
+  assert.throws(()=>s.requestFriend(me,other[501]),{code:'FRIEND_LIMIT'});
+  reads=0;
+  const list=s.getFriends(me),addresses=s.friendAccounts(me);
+  assert.ok(reads<=3,'only self and one pending application should need profiles');
+  assert.equal(list.friends.length,500);assert.equal(list.incoming[0].id,last.id);
+  assert.deepEqual(list.friends.map(row=>row.account).sort(),other.slice(0,500));
+  assert.deepEqual(addresses.map(row=>row.account).sort(),other.slice(0,500));
+  assert.ok(addresses.every(row=>Object.keys(row).length===1));
+  assert.ok(list.friends.every(row=>row.name==='盒子'+row.account&&Object.keys(row).sort().join()==='account,name,since'));
 });

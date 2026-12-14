@@ -50,3 +50,19 @@ test('entry startup remains small and excludes the optional world artwork catalo
   assert.ok(catalogue.includes('/legacy/wear/avatar/gifAni/stroke_dance.gif'));
   assert.ok(!entry.includes('/legacy/wear/avatar/gifAni/stroke_dance.gif'),'animated world art should not block entering the game');
 });
+
+test('backpack and notebook carry both native standing layers but not duplicate motion banks',()=>{
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8').replaceAll('\r','');
+  const native=JSON.parse(fs.readFileSync(path.join(legacy,'avatar-directions.json'),'utf8'));
+  const svgAfter=id=>html.slice(html.indexOf('id="'+id+'"')).match(/<svg\b[^>]*>([\s\S]*?)<\/svg>/)[1];
+  const portrait=svgAfter('bpAvatar');
+  assert.equal((portrait.match(/class="native-avatar-idle"/g)||[]).length,2);
+  assert.doesNotMatch(portrait,/native-avatar-walk-frame/);
+  for(const layer of ['native-avatar','native-avatar-foot-bank']){
+    const open='<g class="'+layer+'"';
+    const canonical=native[3].slice(native[3].indexOf(open)).split('<g class="native-avatar-walk-frame"')[0];
+    assert.ok(portrait.includes(canonical+'</g>'),'exact original idle drawing: '+layer);
+  }
+  const actor=html.match(/<svg\b[^>]*id="me"[^>]*>([\s\S]*?)<\/svg>/)[1];
+  assert.ok(actor===native[5].replaceAll('\r',''),'do not trim the fallback walking avatar');
+});

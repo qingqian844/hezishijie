@@ -3,7 +3,9 @@ import {ApiError, requireAccount} from './auth.mjs';
 
 export const VISITABLE_SCENES = Object.freeze(['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1','garage']);
 const visitable = new Set(VISITABLE_SCENES);
-const MAX_FRIENDS = 200, MAX_PENDING = 200;
+// The recordings show 6/420 and 12/449. 500 is a local capacity, not a
+// recovered maximum. Pending applications still use their own smaller cap.
+const MAX_FRIENDS = 500, MAX_PENDING = 200;
 const identity = p => ({account:String(p.account), name:String(p.name)});
 const pair = (a,b) => a < b ? [a,b] : [b,a];
 const id = value => {
@@ -19,6 +21,7 @@ const id = value => {
 export function createSocialStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,isHomeLocked}) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS friendships(account_low TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,account_high TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,created_at INTEGER NOT NULL,PRIMARY KEY(account_low,account_high),CHECK(account_low<account_high)) STRICT;
+    CREATE INDEX IF NOT EXISTS friendships_high ON friendships(account_high,account_low);
     CREATE TABLE IF NOT EXISTS friend_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,sender TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,recipient TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,account_low TEXT NOT NULL,account_high TEXT NOT NULL,state TEXT NOT NULL CHECK(state IN ('pending','accepted','rejected','cancelled')),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,CHECK(sender<>recipient),CHECK(account_low<account_high)) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS friend_request_pending_pair ON friend_requests(account_low,account_high) WHERE state='pending';
     CREATE INDEX IF NOT EXISTS friend_requests_recipient ON friend_requests(recipient,state);
@@ -49,12 +52,20 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
     const [low,high]=pair(a,b),pending=one("SELECT sender FROM friend_requests WHERE account_low=? AND account_high=? AND state='pending'",low,high);
     return pending ? pending.sender===a?'outgoing':'incoming' : 'none';
   }
+  // The room change path needs only the destination accounts, never the
+  // other players' profiles, pending requests or block lists.
+  function friendAccounts(account){
+    return all('SELECT account_high AS account FROM friendships WHERE account_low=? UNION ALL SELECT account_low FROM friendships WHERE account_high=?',account,account);
+  }
   function getFriends(account) {
     actor(account);
-    const rows=all('SELECT CASE WHEN account_low=? THEN account_high ELSE account_low END AS account,created_at FROM friendships WHERE account_low=? OR account_high=? ORDER BY created_at,account',account,account,account);
+    const friends=all(`SELECT u.account,json_extract(u.profile,'$.name') AS name,f.created_at AS since
+      FROM (SELECT account_high AS peer,created_at FROM friendships WHERE account_low=?
+        UNION ALL SELECT account_low AS peer,created_at FROM friendships WHERE account_high=?) f
+      JOIN users u ON u.account=f.peer ORDER BY since,u.account`,account,account);
     const incoming=all("SELECT * FROM friend_requests WHERE recipient=? AND state='pending' ORDER BY created_at,id",account).map(publicRequest);
     const outgoing=all("SELECT * FROM friend_requests WHERE sender=? AND state='pending' ORDER BY created_at,id",account).map(publicRequest);
-    return {friends:rows.map(row=>({...actor(row.account),since:row.created_at})),incoming,outgoing,blocks:all('SELECT target FROM social_blocks WHERE actor=? ORDER BY created_at,target',account).map(row=>actor(row.target)),revision:one('SELECT revision FROM social_versions WHERE account=?',account)?.revision||0,limit:MAX_FRIENDS};
+    return {friends,incoming,outgoing,blocks:all('SELECT target FROM social_blocks WHERE actor=? ORDER BY created_at,target',account).map(row=>actor(row.target)),revision:one('SELECT revision FROM social_versions WHERE account=?',account)?.revision||0,limit:MAX_FRIENDS};
   }
   function searchFriends(account,query) {
     actor(account);
@@ -129,5 +140,5 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
       throw new ApiError(403,'HOME_LOCKED','主人已经锁门，暂时不能进屋。');
     return {owner:host,ownerAccount:host.account,readOnly:host.account!==viewer.account};
   }
-  return {isSocialBlocked:blocked,getFriends,searchFriends,requestFriend,respondFriend,cancelFriend,removeFriend,blockFriend,unblockFriend,resolveVisit};
+  return {isSocialBlocked:blocked,friendAccounts,getFriends,searchFriends,requestFriend,respondFriend,cancelFriend,removeFriend,blockFriend,unblockFriend,resolveVisit};
 }

@@ -53,6 +53,10 @@ function environment(initial={}){
 const user=(account,name,online=false,server=1)=>({account,name,presence:{online,server,scene:'home',owner:account}});
 const incoming={id:7,sender:{account:'1002',name:'实际好友'},recipient:{account:'1001',name:'测试盒子'},state:'pending'};
 function button(e,label,selector='#maimai'){return e.get(selector).querySelectorAll('button').find(element=>element.textContent===label);}
+function expandFriends(e){
+  const header=e.get('.mm-list').querySelectorAll('.mm-grp-h').find(b=>b.dataset.group==='f');
+  if(header.getAttribute('aria-expanded')!=='true')header.click();
+}
 const body=request=>JSON.parse(JSON.stringify(request.options.body));
 
 test('native friend notebook starts empty; actual search and add wait for server acknowledgement',async()=>{
@@ -73,7 +77,7 @@ test('incoming decisions use the request identity and denied acceptance does not
 });
 
 test('visiting uses the actual owner and online server; house/farm doors retain owner and going home clears it',async()=>{
-  const e=environment();await e.init({friends:[user('1002','实际好友',true,2)],revision:2});button(e,'拜访').click();button(e,'参观小家','.social-menu').click();
+  const e=environment();await e.init({friends:[user('1002','实际好友',true,2)],revision:2});expandFriends(e);button(e,'拜访').click();button(e,'参观小家','.social-menu').click();
   const visit=e.requests.at(-1);assert.equal(visit.url,'/api/friends/visit?owner=1002&scene=home');assert.equal(e.api.ownerForScene('home'),'1001');
   e.ack(visit,{owner:{account:'1002',name:'实际好友'},ownerAccount:'1002',readOnly:true,presence:{online:true,server:2,scene:'home',owner:'1002'}});await settled();
   const station=e.requests.at(-1);assert.equal(station.url,'/api/station');assert.deepEqual(body(station),{server:2});assert.equal(e.scenes.length,0,'map waits for server switch');
@@ -106,7 +110,7 @@ test('friend notifications debounce reads, unknown presence cannot add a friend,
 });
 
 test('garage menu waits for a real visit acknowledgement and keeps the same host across visitable scenes',async()=>{
-  const e=environment();await e.init({friends:[user('1002','车库主人')],revision:2});button(e,'拜访').click();button(e,'参观车库','.social-menu').click();
+  const e=environment();await e.init({friends:[user('1002','车库主人')],revision:2});expandFriends(e);button(e,'拜访').click();button(e,'参观车库','.social-menu').click();
   const request=e.requests.at(-1);assert.equal(request.url,'/api/friends/visit?owner=1002&scene=garage');assert.equal(e.api.ownerForScene('garage'),'1001');
   e.ack(request,{owner:{account:'1002',name:'车库主人'},readOnly:true,presence:{online:false}});await settled();
   assert.equal(e.scenes.at(-1),'garage');assert.equal(e.api.ownerForScene('garage'),'1002');assert.equal(e.garageOwners.at(-1),'1002');assert.equal(e.profile.account,'1001');assert.equal(e.profile.visitOwner,undefined);
@@ -126,7 +130,7 @@ test('garage saved visit restores only after permission check and a rejected res
 
 test('actual box:profile account change resets the Social host, notebook and stale visit/station controls',async()=>{
   const e=environment();await e.init({friends:[user('1002','旧好友')],revision:4});const first=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'旧好友'},presence:{online:false}});await first;
-  assert.equal(e.api.ownerForScene('garage'),'1002');e.api.open();button(e,'拜访').click();const stale=button(e,'参观车库','.social-menu');
+  assert.equal(e.api.ownerForScene('garage'),'1002');e.api.open();expandFriends(e);button(e,'拜访').click();const stale=button(e,'参观车库','.social-menu');
   const pending=e.api.visit('1003','garage'),visit=e.requests.at(-1);const next={...e.profile,account:'1009',name:'新本人',revision:0,coins:321,scene:'garage'};e.adopt(next);
   assert.equal(e.api.ownerForScene('garage'),'1009');assert.equal(e.api.owner.account,'1009');assert.equal(e.garageOwners.at(-1),undefined);assert.equal(e.api.friends.length,0);assert.equal(e.get('.social-menu'),null);assert.equal(e.get('#socialVisitBanner').hidden,true);assert.equal(e.get('#garageData').textContent,'新本人');
   const count=e.requests.length;stale.click();assert.equal(e.requests.length,count);e.ack(visit,{owner:{account:'1003',name:'迟到好友'},presence:{online:false}});assert.equal(await pending,false);assert.equal(e.api.ownerForScene('garage'),'1009');assert.equal(e.profile.coins,321);
@@ -136,7 +140,7 @@ test('actual box:profile account change resets the Social host, notebook and sta
 });
 
 test('garage visit leaves and revocation invalidate pending destinations and detached menu actions',async()=>{
-  const e=environment();await e.init({friends:[user('1002','真实好友')],revision:2});button(e,'拜访').click();const stale=button(e,'参观车库','.social-menu');
+  const e=environment();await e.init({friends:[user('1002','真实好友')],revision:2});expandFriends(e);button(e,'拜访').click();const stale=button(e,'参观车库','.social-menu');
   const pending=e.api.visit('1002','garage'),request=e.requests.at(-1);e.context.BoxScenes.load('coffee2');const count=e.requests.length;stale.click();assert.equal(e.requests.length,count);
   e.ack(request,{owner:{account:'1002',name:'迟到车库'},presence:{online:false}});assert.equal(await pending,false);assert.equal(e.scenes.at(-1),'coffee2');assert.equal(e.api.ownerForScene('garage'),'1001');
   const active=e.api.visit('1002','garage');e.ack(e.requests.at(-1),{owner:{account:'1002',name:'真实好友'},presence:{online:false}});await active;
@@ -215,6 +219,7 @@ test('episode 3 friend notebook puts online first, preserves card access and sho
   const e=environment(),peers=[];let count=2;
   e.context.BoxPrivateChat={open:peer=>peers.push(peer),unreadFor:peer=>peer==='1002'?count:0};
   await e.init({friends:[user('1002','小松鼠'),user('1003','星星',true)],incoming:[incoming]});
+  expandFriends(e);
   const rows=e.get('.mm-list').querySelectorAll('.mm-friend');
   assert.deepEqual(rows.map(row=>row.dataset.account),['1003','1002']);
   const name=rows[1].querySelector('.social-person-name');
@@ -232,6 +237,55 @@ test('episode 3 friend notebook puts online first, preserves card access and sho
   button(e,'发起聊天','.social-online-toast').click();assert.equal(e.get('.social-online-toast'),null);
   assert.equal(peers.length,5);assert.equal(peers.at(-1),'1002');
   name.click();assert.equal(peers.length,5,'stale friend hit area must not trigger another chat');
-  const applicant=e.get('.mm-list').querySelectorAll('.social-person-name').at(-1);
+  const applicant=e.get('.mm-list').querySelectorAll('.social-person-name').find(el=>el.closest('.social-person').querySelector('.social-request-buttons'));
+  assert.ok(applicant);
   applicant.click();assert.equal(e.requests.at(-1).url,'/api/players/1002/public');assert.equal(peers.length,5);
+});
+
+test('three folded notebook headers, 12/449 real friends; online peers first without remount on travel',async()=>{
+  const e=environment(),opened=[];
+  const friends=Array.from({length:449},(_,i)=>user(String(2000+i),'好友'+(449-i),i>=437));
+  e.context.BoxPrivateChat={open:id=>opened.push(id),unreadFor:id=>id==='2448'?1:0};
+  await e.init({friends,blocks:[{account:'3000',name:'免打扰'}],revision:3,limit:500});
+  const list=e.get('.mm-list'),heads=list.querySelectorAll('.mm-grp-h');
+  assert.deepEqual(heads.map(h=>h.textContent),['唛群 [0]','默认好友 [12/449]','黑名单 [0/1]']);
+  assert.ok(heads.every(h=>h.getAttribute('aria-expanded')==='false'));
+  assert.equal(list.querySelectorAll('.social-person').length,0);
+  expandFriends(e);
+  const rows=list.querySelectorAll('.mm-friend');
+  assert.equal(rows.length,449);
+  assert.deepEqual(rows.slice(0,12).map(el=>el.dataset.account),Array.from({length:12},(_,i)=>String(2448-i)));
+  assert.equal(rows[0].dataset.unread,'true');
+  assert.equal(rows[12].querySelector('.mm-dot').className.split(' ').includes('off'),true);
+  list.scrollTop=444;
+  e.api.onRealtime({type:'social-presence',user:{account:'2448',online:true,scene:'farm',server:3}});
+  assert.equal(e.get('.mm-friend')===rows[0],true);
+  e.api.onRealtime({type:'social-presence',user:{account:'2448',online:false}});
+  assert.equal(list.scrollTop,444);
+  assert.ok(button(e,'默认好友 [11/449]'));
+  e.get('.mm-friend .social-person-name').click();
+  assert.deepEqual(opened,['2447']);
+});
+
+test('notebook sends only current hall identity, refreshes its unread count, and forgets it on account change',async()=>{
+  const e=environment(),opened=[];
+  const data={teamChat:{id:17,name:'<b>春风</b>',unread:1},revision:1};
+  e.context.BoxTeams={open:async()=>true,openChat:async id=>{opened.push(id);return true;}};
+  await e.init(data);e.api.open();e.ack(e.requests.at(-1),data);await settled();
+  button(e,'唛群 [1]').click();
+  assert.equal(e.get('.mm-team-name').textContent,data.teamChat.name);
+  assert.equal(e.get('.mm-team-name b'),null);
+  const first=e.requests.length;
+  e.emit('box:team-chat-update',{account:'9999'});e.tick();assert.equal(e.requests.length,first);
+  e.emit('box:team-chat-update',{account:e.profile.account});e.emit('box:team-chat-update',{account:e.profile.account});e.tick();
+  assert.equal(e.requests.length,first+1);assert.equal(e.requests.at(-1).url,'/api/friends');
+  e.ack(e.requests.at(-1),{...data,teamChat:{...data.teamChat,unread:111}});await settled();
+  const entry=e.get('.mm-team-chat');
+  assert.equal(e.get('.mm-team-count').textContent,'99+');assert.match(entry.getAttribute('aria-label'),/111 条未读/);
+  entry.click();await settled();assert.deepEqual(opened,[17]);assert.equal(e.get('#maimai').style.display,'none');
+  e.api.open();e.get('.mm-q').value='前一位';e.adopt({...e.profile,account:'9000',revision:0});
+  e.ack(e.requests.at(-1),data);await settled();
+  entry.click();assert.deepEqual(opened,[17]);assert.equal(e.get('.mm-q').value,'');
+  assert.ok(button(e,'唛群 [0]'));assert.equal(e.get('.mm-team-chat'),null);
+  assert.doesNotMatch(e.get('.mm-list').textContent,/春风/);
 });

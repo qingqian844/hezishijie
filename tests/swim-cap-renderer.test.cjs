@@ -25,7 +25,7 @@ function environment(id='swim'){
   for(const key of ['#backpackPic','#bpList','#bpPage','#coin','#avatar','#bpPrePage','#bpNextPage','#backpack'])nodes.set(key,new Element());
   const categories=Array.from({length:7},()=>new Element('li')),tabs=['all','vip','normal'].map(filter=>Object.assign(new Element('button'),{dataset:{filter}}));
   const profile={coins:218,outfit:{hat:'default'},inventory:{caps:[[id,'救生圈',0,'Infinity']],transports:[],items:[]}},requests=[],responses=[],prompts=[];
-  const context={document:{querySelector:key=>nodes.get(key)||null,querySelectorAll:key=>key==='#bpType li'?categories:key==='#backpackPic .bag-tab'?tabs:[],createElement:tag=>new Element(tag),head:new Element()},queueMicrotask,console,CAP_PACKS:{},swal(config){prompts.push(config);return Promise.resolve(responses.shift()??false);},top:{location:{replace(){}}}};
+  const context={addEventListener(){},document:{querySelector:key=>nodes.get(key)||null,querySelectorAll:key=>key==='#bpType li'?categories:key==='#backpackPic .bag-tab'?tabs:[],createElement:tag=>new Element(tag),head:new Element()},queueMicrotask,console,CAP_PACKS:{},swal(config){prompts.push(config);return Promise.resolve(responses.shift()??false);},top:{location:{replace(){}}}};
   context.window=context;vm.runInNewContext(source,context);const api=context.BoxInventory;
   api.init({getProfile:()=>profile,renderHat:()=>api.applyHat(mine,profile.outfit.hat),equipHat:value=>new Promise((resolve,reject)=>requests.push({id:value,resolve,reject}))});
   return {api,mine,bp,nodes,profile,requests,responses,prompts};

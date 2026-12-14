@@ -99,6 +99,13 @@ export function createTeamGrowthStore({db,one,run,transaction,now=Date.now,requi
   function bump(teamId){const current=chatVersion(teamId);if(current>=Number.MAX_SAFE_INTEGER)fail(409,'TEAM_CHAT_REVISION','堂群聊版本已达到上限');run('INSERT INTO team_chat_versions VALUES(?,1) ON CONFLICT(team_id) DO UPDATE SET revision=revision+1',teamId);return current+1;}
   function chatMessage(row){return {id:row.id,teamId:row.team_id,sender:{account:row.sender,name:row.sender_name},text:row.text,createdAt:row.created_at,retracted:!!row.retracted,requestId:row.request_id};}
   function chatMeta(account,m){const cursor=one('SELECT * FROM team_chat_reads WHERE account=? AND team_id=?',account,m.team_id),through=cursor?.joined_at===m.joined_at?cursor.through_id:0;return {throughId:through,unread:one('SELECT count(*) n FROM team_chat_messages WHERE team_id=? AND sender<>? AND id>? AND created_at>=?',m.team_id,account,through,m.joined_at).n};}
+  // Only the membership of the signed-in player is projected into 唛唛.
+  // Looking at the notebook must not mark messages read or expose history.
+  function teamChatSummary(account){
+    const current=getMembership(account);
+    if(!current)return null;
+    return {id:current.team_id,name:current.name,unread:chatMeta(account,current).unread};
+  }
   function getTeamChat(account,options={}){
     if(!plain(options)||Object.keys(options).some(k=>!['teamId','beforeId','limit'].includes(k)))fail(400,'TEAM_CHAT_FIELDS','群聊查询包含不允许的字段');
     const {membership:m,team}=member(account,options.teamId),limit=options.limit??R.chatHistory,before=options.beforeId;
@@ -120,5 +127,5 @@ export function createTeamGrowthStore({db,one,run,transaction,now=Date.now,requi
   }
   function markTeamChatRead(account,body){fields(body,['teamId','throughId']);positive(body.teamId);if(!Number.isSafeInteger(body.throughId)||body.throughId<0)fail(400,'TEAM_CHAT_CURSOR','已读位置无效');return transaction(()=>{const {membership:m}=member(account,body.teamId);if(body.throughId&&!one('SELECT 1 FROM team_chat_messages WHERE id=? AND team_id=? AND created_at>=?',body.throughId,m.team_id,m.joined_at))fail(404,'TEAM_CHAT_MESSAGE','这条消息不属于当前堂会话');const through=Math.max(chatMeta(account,m).throughId,body.throughId),time=clock();run('INSERT INTO team_chat_reads VALUES(?,?,?,?,?) ON CONFLICT(account,team_id) DO UPDATE SET joined_at=excluded.joined_at,through_id=excluded.through_id,updated_at=excluded.updated_at',account,m.team_id,m.joined_at,through,time);return {teamId:m.team_id,...chatMeta(account,m),serverTime:time};});}
   function retractTeamChat(job){const c=job?.context;if(c?.field!=='teamChat'||!Number.isSafeInteger(c.id)||!Number.isSafeInteger(c.teamId))return {profiles:[],notifyAccounts:[]};const row=one('SELECT * FROM team_chat_messages WHERE id=? AND team_id=? AND sender=? AND text=?',c.id,c.teamId,job.account,job.text);if(!row)return {profiles:[],notifyAccounts:[]};run("UPDATE team_chat_messages SET text='[内容已撤回]',retracted=1 WHERE id=?",row.id);bump(row.team_id);return {profiles:[],notifyAccounts:[...new Set([job.account,...recipients(row.team_id)])]};}
-  return {...online,getTeamGrowth,teamGrowthAction,getTeamChat,sendTeamChat,markTeamChatRead,retractTeamChat,teamGrowthSummary:teamSummary,getTeamRank:rankOf,canTeamOfficer:canOfficer,onTeamMembershipChanged};
+  return {...online,getTeamGrowth,teamGrowthAction,teamChatSummary,getTeamChat,sendTeamChat,markTeamChatRead,retractTeamChat,teamGrowthSummary:teamSummary,getTeamRank:rankOf,canTeamOfficer:canOfficer,onTeamMembershipChanged};
 }

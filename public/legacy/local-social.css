@@ -1,4 +1,4 @@
-/* Keep the existing 303px native maimai notebook and recovered parrot/face art. */
+/* Native maimai notebook and recovered parrot/face art. */
 #maimai .mm-find input{min-width:0;font:14px "Microsoft YaHei",sans-serif;}
 #maimai .mm-grp-h{width:100%;box-sizing:border-box;text-align:left;flex-shrink:0;}
 #maimai .social-person{height:46px;padding:0 5px;gap:5px;font-size:14px;cursor:default;}
@@ -111,13 +111,13 @@
 #maimai .mm-find{padding:3px 6px;gap:4px;font-size:15px}
 #maimai .mm-find input{height:24px;padding:0 3px}
 #maimai .mm-list{padding:0 6px 2px;overflow-x:hidden;overscroll-behavior:contain}
-#maimai .mm-grp-h{height:24px;margin:5px 0 1px;padding:1px 4px 1px 1px;gap:6px;border-radius:8px;font-size:14px;font-weight:500}
+#maimai .mm-grp-h{height:24px;margin:3px 0 0;padding:1px 4px 1px 1px;gap:3px;border-radius:8px;font-size:14px;font-weight:500}
 #maimai .mm-tri{width:20px;height:20px;border-radius:6px}
 #maimai .mm-tri:after{top:4px;left:7px;border-width:6px 0 6px 7px}
 #maimai .mm-empty{padding:6px;font-size:13px}
 #maimai .social-person{padding:2px;gap:3px;height:42px}
 #maimai .social-person .mm-add{padding:2px 4px}
-#maimai .social-person.mm-friend{height:25px;gap:3px;padding:0 1px 0 10px;border-radius:2px;cursor:pointer}
+#maimai .social-person.mm-friend{height:25px;gap:3px;padding:0 1px 0 22px;border-radius:2px;cursor:pointer}
 #maimai .mm-friend:is(:hover,:focus-within){background:#dbc393}
 #maimai .mm-friend .mm-dot{position:relative;flex:none;width:22px;height:24px;background-size:127% auto}
 #maimai .mm-chat-count{position:absolute;right:-2px;top:0;min-width:12px;height:13px;padding:0 2px;box-sizing:border-box;text-align:center;border-radius:7px;background:#a82910;color:#fff;font:10px/13px Arial;pointer-events:none}
@@ -126,6 +126,16 @@
 #maimai .mm-friend .mm-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:500}
 #maimai .mm-friend .mm-add{border:none;padding:1px 5px;line-height:22px;background:transparent;color:#7d5220;font-weight:400}
 #maimai .mm-friend .mm-add:hover{background:#fff4c0}
+#maimai .mm-grp-h[aria-expanded=true]{background-color:#e4d8a0}
+#maimai .mm-team-chat{display:flex;align-items:center;gap:4px;width:100%;height:26px;padding:1px 4px 1px 21px;cursor:pointer;border:0;border-radius:3px;background:transparent;color:#563a19;font:14px "Microsoft YaHei",sans-serif}
+#maimai .mm-team-chat:before{content:"";flex:none;width:19px;height:21px;background:url("/legacy/UI/bb_button/maimai.png") center/contain no-repeat}
+#maimai .mm-team-name{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#maimai .mm-team-count{padding:0 4px;border-radius:8px;background:#a7290f;color:#fff;font:bold 11px/16px Arial}
+#maimai .mm-team-chat:is(:hover,:focus-visible){background:#dbc393}
+#maimai .mm-friend[data-unread=true] .mm-nm,#maimai .mm-grp-h[data-unread=true]{color:#ae260c;font-weight:700}
+@media (hover:hover) and (pointer:fine){
+  #maimai .mm-friend:not(:hover,:focus-within) .mm-add{opacity:0}
+}
 #maimai .mm-friend small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
 #maimai .mm-foot{padding:4px 7px 2px;gap:9px}
 #maimai .mm-findbtn{padding:2px 8px 2px 27px;font-size:14px}

@@ -415,7 +415,12 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/teams'){const q=new URL(req.url,'http://local').searchParams;json(res,200,store.getTeams(account,{query:q.get('query')||'',page:q.has('page')?Number(q.get('page')):1}));return true;}
       if(path==='/api/teams/room'){const q=new URL(req.url,'http://local').searchParams;json(res,200,store.getTeamRoom(account,{...(q.has('owner')?{owner:q.get('owner')}:{}),...(q.has('teamId')?{teamId:Number(q.get('teamId'))}:{})}));return true;}
       if(teamMatch){json(res,200,store.getTeam(account,Number(teamMatch[1])));return true;}
-      if(path==='/api/friends'){const result=store.getFriends(account);result.friends=withPresence(result.friends);json(res,200,result);return true;}
+      if(path==='/api/friends'){
+        const result=store.getFriends(account);
+        result.friends=withPresence(result.friends);
+        result.teamChat=store.teamChatSummary?.(account)??null;
+        json(res,200,result);return true;
+      }
       if(path==='/api/private-chats'){throttle(`private-chat-read:${account}`,{limit:180,windowMs:60000});json(res,200,store.getPrivateChats(account));return true;}
       if(path==='/api/private-chats/thread'){
         throttle(`private-chat-read:${account}`,{limit:180,windowMs:60000});const query=new URL(req.url,'http://local').searchParams;

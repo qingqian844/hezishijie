@@ -5,11 +5,14 @@
   'use strict';
   const visitScenes=new Set(['home','homeEarly','farm','garage','mushroom1','garden1','bear1','strawberry1']);
   const privateScenes=new Set([...visitScenes,'garage','spiritRoom','story1act1']);
-  let profile=null,host=null,initialized=false,state={friends:[],incoming:[],outgoing:[],blocks:[],revision:-1,limit:200};
+  const emptyList=()=>({friends:[],incoming:[],outgoing:[],blocks:[],teamChat:null,revision:-1,limit:500});
+  let profile=null,host=null,initialized=false,state=emptyList();
   let version=0,readVersion=0,searchVersion=0,searchResults=null,writing=false,refreshTimer=0,menu=null,banner=null,statusNode=null;
   let card=null,cardVersion=0,cardFocus=null,friendAck=null,toast=null,toastTimer=0,onlineNotices=true;
   const noticeTimes=new Map();
-  const expanded={f:true,r:true,o:false,b:false};
+  const initialGroups=()=>({g:false,f:false,b:false,r:true,o:false});
+  let expanded=initialGroups();
+  const names=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
   const $=selector=>document.querySelector(selector);
   const account=()=>String(root.BoxAPI?.getProfile?.()?.account||profile?.account||'');
   const mine=()=>{const p=root.BoxAPI?.getProfile?.()||profile;return p?{account:String(p.account),name:String(p.name)}:null;};
@@ -177,7 +180,16 @@
     if(!initialized)return false;const token=++readVersion,who=account();
     const data=await request('/api/friends');
     if(token!==readVersion||who!==account()||Number(data.revision)<state.revision)return false;
-    state={friends:Array.isArray(data.friends)?data.friends:[],incoming:Array.isArray(data.incoming)?data.incoming:[],outgoing:Array.isArray(data.outgoing)?data.outgoing:[],blocks:Array.isArray(data.blocks)?data.blocks:[],revision:Number(data.revision)||0,limit:Number(data.limit)||200};
+    const chat=data.teamChat;
+    state={
+      friends:Array.isArray(data.friends)?data.friends:[],
+      incoming:Array.isArray(data.incoming)?data.incoming:[],
+      outgoing:Array.isArray(data.outgoing)?data.outgoing:[],
+      blocks:Array.isArray(data.blocks)?data.blocks:[],
+      revision:Number(data.revision)||0,limit:Number(data.limit)||500,
+      teamChat:Number.isSafeInteger(chat?.id)&&chat.id>0&&typeof chat.name==='string'&&chat.name?
+        {id:chat.id,name:chat.name,unread:Number.isSafeInteger(chat.unread)&&chat.unread>0?chat.unread:0}:null
+    };
     root.BoxPrivateChat?.reconcileFriends?.({friends:state.friends,blocks:state.blocks,revision:state.revision});
     // A mutation or a friend's name change can invalidate displayed search state.
     if(searchResults)searchResults=searchResults.map(user=>({...user,relation:relation(user.account)}));
@@ -199,6 +211,7 @@
     const count=root.BoxPrivateChat?.unreadFor?.(row.dataset.account)||0;
     const dot=row.querySelector('.mm-chat-count'),name=row.querySelector('.social-person-name');
     dot.textContent=count>99?'99+':String(count);dot.hidden=!count;
+    row.dataset.unread=String(count>0);
     name.setAttribute('aria-label',name.dataset.action+(count?'，'+count+' 条未读':''));
   }
   function refreshUnread(event){
@@ -234,14 +247,48 @@
     if(direct)updateUnread(row);
     return row;
   }
-  function group(list,key,title,rows){
-    const container=node('section','mm-grp'),head=button('',()=>{expanded[key]=!expanded[key];render();},'mm-grp-h');
-    head.setAttribute('aria-expanded',String(expanded[key]));const triangle=node('i','mm-tri'+(expanded[key]?' down':''));triangle.setAttribute('aria-hidden','true');head.append(triangle,document.createTextNode(title));container.append(head);
-    if(expanded[key]){if(rows.length)rows.forEach(row=>container.append(row));else container.append(node('div','mm-empty','暂无'));}
+  function group(list,key,title,rows,unread=0){
+    const container=node('section','mm-grp');
+    const head=button('',()=>{expanded[key]=!expanded[key];render(key);},'mm-grp-h');
+    head.dataset.group=key;
+    head.setAttribute('aria-expanded',String(expanded[key]));
+    const triangle=node('i','mm-tri'+(expanded[key]?' down':''));
+    triangle.setAttribute('aria-hidden','true');head.append(triangle,document.createTextNode(title));
+    if(unread){head.dataset.unread='true';head.setAttribute('aria-label',title+'，'+unread+' 条未读');}
+    container.append(head);
+    // Hundreds of offline peers should cost no DOM nodes until expanded.
+    if(expanded[key]){
+      const children=rows();
+      if(children.length)container.append(...children);else container.append(node('div','mm-empty','暂无'));
+    }
     list.append(container);
   }
-  function render(){
-    const list=$('#maimai .mm-list');if(!list)return;list.replaceChildren();
+  async function openTeam(team){
+    const who=account(),teams=root.BoxTeams;
+    if(!teams?.open||!teams.openChat){report('堂花名册暂时无法打开',true);return;}
+    close();
+    try{
+      const ok=team?await teams.openChat(team.id):await teams.open();
+      if(!ok&&who===account())scheduleRefresh();
+    }catch{
+      if(who===account()&&!teams.visible){open();report('唛群暂时无法打开，请重试',true);}
+    }
+  }
+  function teamRows(team){
+    if(!team)return [button('去堂花名册',()=>openTeam(null),'mm-team-chat')];
+    const entry=button('',()=>openTeam(team),'mm-team-chat');
+    const count=team.unread;
+    entry.append(node('span','mm-team-name',team.name));
+    if(count)entry.append(node('span','mm-team-count',count>99?'99+':count));
+    entry.title=team.name+' · 堂群聊';
+    entry.setAttribute('aria-label',entry.title+(count?'，'+count+' 条未读':''));
+    return [entry];
+  }
+  function render(focusGroup){
+    const list=$('#maimai .mm-list');if(!list)return;
+    const scroll=searchResults?0:list.scrollTop;
+    const active=focusGroup||document.activeElement?.dataset?.group;
+    list.replaceChildren();
     if(searchResults){
       const header=node('div','social-search-head');header.append(node('b','', '查找结果'),button('返回名单',()=>{searchResults=null;render();}));list.append(header);
       if(!searchResults.length)list.append(node('div','mm-empty','没有找到这个盒子。'));
@@ -255,18 +302,28 @@
         const row=personRow(user,add);list.append(row);
       }
     }else{
-      const friends=[...state.friends].sort((a,b)=>Number(!!b.presence?.online)-Number(!!a.presence?.online));
-      group(list,'f','默认好友 ['+friends.filter(user=>user.presence?.online).length+'/'+friends.length+']',friends.map(user=>{
+      const {friends,teamChat}=state,online=friends.filter(user=>user.presence?.online).length;
+      group(list,'g','唛群 ['+(teamChat?1:0)+']',()=>teamRows(teamChat),teamChat?.unread);
+      if(state.incoming.length)group(list,'r','好友申请 ['+state.incoming.length+']',()=>state.incoming.map(row=>{
+        const buttons=node('span','social-request-buttons');
+        buttons.append(button('同意',()=>write('/api/friends/respond',{requestId:row.id,decision:'accept'}),'mm-add social-yes'),
+          button('拒绝',()=>write('/api/friends/respond',{requestId:row.id,decision:'reject'}),'mm-add social-no'));
+        return personRow(row.sender,buttons);
+      }));
+      group(list,'f','默认好友 ['+online+'/'+friends.length+']',()=>[...friends].sort((a,b)=>
+        Number(!!b.presence?.online)-Number(!!a.presence?.online)||names.compare(a.name,b.name)
+      ).map(user=>{
         const action=button('拜访',event=>showMenu(user,event.currentTarget));action.setAttribute('aria-label','拜访 '+user.name);
         action.title='查看名片、拜访或管理好友';
         const row=personRow(user,action,true);row.addEventListener('contextmenu',event=>{event.preventDefault();showMenu(user,row);});return row;
       }));
-      group(list,'r','好友申请 ['+state.incoming.length+']',state.incoming.map(row=>{
-        const buttons=node('span','social-request-buttons');buttons.append(button('同意',()=>write('/api/friends/respond',{requestId:row.id,decision:'accept'}),'mm-add social-yes'),button('拒绝',()=>write('/api/friends/respond',{requestId:row.id,decision:'reject'})));
-        return personRow(row.sender,buttons);
-      }));
-      group(list,'o','发出的申请 ['+state.outgoing.length+']',state.outgoing.map(row=>personRow(row.recipient,button('撤回',()=>write('/api/friends/cancel',{requestId:row.id})))));
-      group(list,'b','黑名单 ['+state.blocks.length+']',state.blocks.map(user=>personRow(user,button('移出',()=>write('/api/friends/unblock',{target:user.account})))));
+      // Blocks never disclose a blocked player's online status.
+      group(list,'b','黑名单 [0/'+state.blocks.length+']',()=>state.blocks.map(user=>
+        personRow(user,button('移出',()=>write('/api/friends/unblock',{target:user.account})))));
+      if(state.outgoing.length)group(list,'o','发出的申请 ['+state.outgoing.length+']',()=>state.outgoing.map(row=>
+        personRow(row.recipient,button('撤回',()=>write('/api/friends/cancel',{requestId:row.id})))));
+      if(active)Array.from(list.querySelectorAll('.mm-grp-h')).find(head=>head.dataset.group===active)?.focus({preventScroll:true});
+      if(scroll)list.scrollTop=scroll;
     }
     const badge=$('#menu .mm-badge');if(badge){badge.textContent=String(state.incoming.length);badge.style.display=state.incoming.length?'block':'none';badge.setAttribute('aria-label',state.incoming.length+' 条好友申请');}
   }
@@ -353,7 +410,13 @@
   function onRealtime(packet){
     if(packet.type==='social-changed'){scheduleRefresh();return;}
     if(packet.type==='social-presence'){
-      const user=state.friends.find(value=>value.account===packet.user?.account);if(user){const wasOnline=!!user.presence?.online;user.presence={online:!!packet.user.online,server:packet.user.server,scene:packet.user.scene,owner:packet.user.owner};if(!wasOnline&&user.presence.online)notifyOnline(user);render();}return;
+      const user=state.friends.find(value=>value.account===packet.user?.account);
+      if(!user)return;
+      const wasOnline=!!user.presence?.online;
+      user.presence={online:!!packet.user.online,server:packet.user.server,scene:packet.user.scene,owner:packet.user.owner};
+      if(!wasOnline&&user.presence.online)notifyOnline(user);
+      if(wasOnline!==user.presence.online)render();
+      return;
     }
     if(packet.type==='visit-revoked'||packet.type==='error'&&packet.code==='visit'){
       goHome();open();report(packet.message||'当前不能拜访这个小家',true);
@@ -365,6 +428,13 @@
   }
   function close(){const panel=$('#maimai');if(panel)panel.style.display='none';closeMenu();}
   function toggle(){const panel=$('#maimai');if(!panel)return;if(panel.style.display==='none'||getComputedStyle(panel).display==='none')open();else close();}
+  function resetList(){
+    ++version;++readVersion;++searchVersion;clearTimeout(refreshTimer);refreshTimer=0;
+    closeMenu();closeCard();closeNotice();noticeTimes.clear();
+    searchResults=null;state=emptyList();expanded=initialGroups();
+    const input=$('#maimai .mm-q');if(input)input.value='';
+    report('');render();
+  }
   async function init(options={}){
     if(initialized)return api;profile=options.profile||root.BoxAPI?.getProfile?.();if(!profile?.account)return api;
     initialized=true;host=mine();
@@ -380,18 +450,21 @@
       closer.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();close();}};
     }
     root.addEventListener('box:privatechatunread',refreshUnread);
+    root.addEventListener('box:team-chat-update',event=>{
+      if(String(event.detail?.account)===account()&&$('#maimai')?.style.display==='block')scheduleRefresh();
+    });
     root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id||currentScene()));
     root.addEventListener('box:profile',event=>{const value=event.detail?.profile||event.detail;if(value?.account===account()){
       const changed=profile?.account!==value.account,scopeChanged=profile?.server!==value.server||profile?.scene!==value.scene;profile=value;
       if(!changed&&scopeChanged)closeCard();
-      if(changed){++version;++readVersion;++searchVersion;clearTimeout(refreshTimer);refreshTimer=0;closeMenu();closeCard();closeNotice();noticeTimes.clear();searchResults=null;state={friends:[],incoming:[],outgoing:[],blocks:[],revision:-1,limit:200};setHost(mine());report('');render();scheduleRefresh();}
+      if(changed){resetList();setHost(mine());scheduleRefresh();}
       else if(host?.account===account())host=mine();paintHouse();
     }});
     document.addEventListener('pointerdown',event=>{if(menu&&!menu.contains(event.target)&&!event.target.closest('#maimai'))closeMenu();});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMenu();closeCard();closeNotice();}});
     document.addEventListener('click',event=>{const peer=event.target?.closest?.('.remote-avatar'),name=event.target?.closest?.('.name');if(peer&&name&&safeAccount(peer.dataset.account)){event.preventDefault();event.stopImmediatePropagation();openCard(peer.dataset.account);}},true);
     root.addEventListener('pagehide',()=>{++version;++readVersion;clearTimeout(refreshTimer);closeMenu();closeCard();closeNotice();noticeTimes.clear();});
-    root.addEventListener('box:logout',()=>{++version;++readVersion;closeMenu();closeCard();closeNotice();});
+    root.addEventListener('box:logout',()=>{close();resetList();});
     render();
     const restoredOwner=profile.visitOwner,restoredAccount=account(),restoreVersion=version;
     if(visitScenes.has(profile.scene)&&safeAccount(restoredOwner)&&restoredOwner!==account()){

@@ -187,8 +187,16 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
   }
   function duelPresenceChanged(account){try{const result=store.yinweiDuelPresenceChanged?.(account);if(result?.notifyAccounts?.length)void notifyYinweiDuels(result.notifyAccounts);}catch(error){console.error('Duel presence update failed:',error.message);}try{store.garagePkPresenceChanged?.(account);}catch(error){console.error('Garage PK presence update failed:',error.message);}}
   function notifyPresence(account){
-    if(typeof store.getFriends!=='function')return;
-    try{for(const friend of store.getFriends(account).friends||[]){const c=accounts.get(friend.account);if(c&&!c.removed)send(c,{type:'social-presence',user:{account,...getPresence(account)}});}}catch{}
+    if(!store.friendAccounts&&!store.getFriends)return;
+    try{
+      const friends=store.friendAccounts?.(account)??store.getFriends(account).friends??[];
+      let packet;
+      for(const friend of friends){
+        const c=accounts.get(friend.account);if(!c||c.removed)continue;
+        packet??={type:'social-presence',user:{account,...getPresence(account)}};
+        send(c,packet);
+      }
+    }catch{}
   }
   function revokeVisit(c,message='好友关系已变化，已结束这次拜访'){
     if(!c.room||!PRIVATE.has(c.scene)||(c.scene!=='tang'&&c.owner===c.account))return;

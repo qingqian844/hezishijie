@@ -74,3 +74,13 @@ test('authorized deputy actually edits announcements while removed membership re
   const x=teamFixture(t),a=x.user(),b=x.user('2222222'),id=x.create(a);x.join(b,id,a);x.residence(a,id);x.act(a,'setRank',{target:b,rank:'deputy'});const h=browser(x,b);await h.api.open();h.button('我的堂').click();await settled();h.button('修改公告').click();h.get('.teams-textarea').value='副堂主真实公告';h.button('保存').click();await settled();assert.equal(x.store.getTeam(a,id).team.announcement,'副堂主真实公告');assert.equal(h.api.state.mode,'manage');
   await h.api.openGrowth();x.store.teamAction(a,{action:'kick',target:b});await h.api.refreshAddon();assert.equal(h.api.state.mode,'directory');assert.equal(h.api.state.growth,null);assert.equal(h.get('.teams-addon-nav'),null);assert.match(h.get('.teams-status').textContent,/不在这个堂/);h.api.destroy();
 });
+
+test('a stale notebook entry must never silently open another hall group',async t=>{
+  const x=teamFixture(t),a=x.user(),id=x.create(a),h=browser(x,a);
+  assert.equal(await h.api.openChat(id+1),false);
+  assert.equal(h.calls.some(c=>c.url.startsWith('/api/teams/chat?')),false);
+  assert.equal(h.api.state.mode,'directory');
+  assert.equal(await h.api.openChat(id),true);
+  assert.equal(h.api.state.chat.team.id,id);
+  h.api.destroy();
+});

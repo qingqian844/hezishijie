@@ -108,6 +108,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 旧 moodnote 仅保留读取，写入返回 409；心情面包改用全服共享的 `GET /api/mood-bread` 和 `POST /api/mood-bread/action`。
 
+## 唛唛名单
+
+`GET /api/friends` 返回 `{friends,incoming,outgoing,blocks,revision,limit,teamChat}`。好友上限 500，待处理申请上限仍为 200。仅好友带在线状态。已入堂时 `teamChat` 为当前堂的 `{id,name,unread}`，否则为 `null`。未读数独立于好友版本；查看名单不取消息、不更新已读位置。唛群点击后用原有堂群聊接口再次验证成员资格及堂号。
+
 ## 农场与家具
 
 历史录屏确认播种、浇水、阳光照料、收获、出售与家具仓库/赠礼的可见玩法，但不提供完整成长和经济数值。`life-catalog.mjs` 使用恢复配置中的农作物 ID/名称和家具 ID/名称/价格；成长周期、产量、等级、资源补充、摆放边界为本次本地重建规则，目录以 `rules.reconstructed:true` 明示。它们不属于通用客户端存档，全部由 `life-store.mjs` 在 SQLite 事务内维护。

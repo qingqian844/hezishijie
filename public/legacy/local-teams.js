@@ -26,6 +26,9 @@
     let team=null;
     if(id){const detail=await root.BoxAPI.request('/api/teams/'+id,{adoptProfile:false});if(!canShow())return null;team=detail.team;}
     if(quiet&&list&&JSON.stringify([list.page,list.query,list.teams,list.membership,list.total,selected])===JSON.stringify([data.page,data.query,data.teams,data.membership,data.total,team]))return list;
+    if(list?.membership?.id!==data.membership?.id){
+      chatData=null;chatDraft='';pendingChat=null;growthData=null;pendingGrowth=null;
+    }
     selected=team;list=data;page=data.page;notice='';render();return list;
   }
   async function action(body,{confirmSuccess=false}={}){
@@ -143,7 +146,18 @@
   function addonCurrent(t){return !!layer&&t.epoch===epoch&&t.account===openedAccount&&account()===t.account&&t.mode===mode&&t.version===addonVersion;}
   function openCombat(){if(root.BoxTeamCombat)return root.BoxTeamCombat.open();const generation=epoch,who=account();if(!combatScript)combatScript=new Promise((resolve,reject)=>{const script=make('script');script.src='/legacy/team-combat-assets/client.js';script.addEventListener('load',()=>root.BoxTeamCombat?resolve(root.BoxTeamCombat):reject(Error('堂战模块未载入')));script.addEventListener('error',()=>reject(Error('堂战模块未连接成功')));document.body.append(script);}).catch(error=>{combatScript=null;throw error;});return combatScript.then(mod=>generation===epoch&&who===account()?mod.open():false).catch(error=>{if(generation===epoch&&who===account())status(errorText(error),true);return false;});}
   function renderAddonNav(){layer?.querySelector('.teams-addon-nav')?.remove();if(!list?.membership)return;const nav=make('nav','teams-addon-nav');nav.setAttribute('aria-label','我的堂功能');nav.append(button('teams-small-button','堂成长 / 俸禄',()=>openAddon('growth')),button('teams-small-button','唛群 · 堂群聊',()=>openAddon('chat')),button('teams-small-button','堂战 / 年兽',openCombat));layer.append(nav);}
-  async function openAddon(kind){if(!layer&&!(await open()))return false;if(!list?.membership){status('请先加入一个堂。');return false;}readVersion++;mode=kind;growthData=null;chatData=null;notice='正在读取本堂资料…';render();return updateAddon();}
+  async function openAddon(kind,expectedTeamId){
+    const who=account();
+    if(!layer&&!(await open()))return false;
+    if(!layer||who!==account()||openedAccount!==who||overlay||busy)return false;
+    if(!list?.membership){status('请先加入一个堂。');return false;}
+    // The player may have changed halls after the notebook was opened.
+    if(expectedTeamId!==undefined&&expectedTeamId!==list.membership.id){
+      status('唛群已经变化，请重新打开好友名单。',true);return false;
+    }
+    readVersion++;mode=kind;growthData=null;chatData=null;notice='正在读取本堂资料…';render();
+    return updateAddon();
+  }
   async function updateAddon(forceBottom=false){
     if(!layer||!['growth','chat'].includes(mode)||busy)return false;const t=addonTicket();
     try{const data=await root.BoxAPI.request(t.mode==='growth'?'/api/teams/growth':'/api/teams/chat?teamId='+list.membership.id,{adoptProfile:false});if(!addonCurrent(t))return false;
@@ -181,7 +195,16 @@
   function renderChat(){const box=make('section','teams-chat teams-addon-body');box.append(button('teams-button teams-addon-back','返回花名册',directory),make('h3','','唛群 · '+(chatData?.team.name||list?.membership?.name||'本堂')));const messages=make('div','teams-chat-messages');messages.setAttribute('role','log');messages.setAttribute('aria-live','polite');box.append(messages);const form=make('form','teams-chat-form'),input=make('textarea','teams-chat-input');input.value=chatDraft;input.maxLength=240;input.setAttribute('aria-label','发送给本堂全部成员的消息');input.placeholder='全体堂成员共享，可在不同场景聊天';input.addEventListener('input',()=>chatDraft=input.value);const send=button('teams-button','发送',()=>form.requestSubmit());form.append(input,send);form.addEventListener('submit',e=>{e.preventDefault();void sendChat();});box.append(form);if(pendingChat)box.append(button('teams-small-button','重试上次消息',()=>sendChat(true)));return box;}
   function paintChat(forceBottom=false){
     const log=panel?.querySelector('.teams-chat-messages');if(!log||!chatData)return;const stick=forceBottom||!log.childNodes.length||log.scrollHeight-log.scrollTop-log.clientHeight<48,top=log.scrollTop;log.replaceChildren();for(const message of chatData.messages){const row=make('p','teams-chat-message');row.append(make('strong','',message.sender.name+'（'+message.sender.account+'） '),make('span','',message.text));log.append(row);}if(!chatData.messages.length)log.append(make('p','teams-chat-empty','本堂还没有消息。'));if(stick)log.scrollTop=log.scrollHeight;else log.scrollTop=top;
-    const last=chatData.messages.at(-1);if(stick&&last&&last.id>chatData.throughId){const t={epoch,account:openedAccount,teamId:chatData.team.id};void root.BoxAPI.request('/api/teams/chat/read',{method:'POST',body:{teamId:t.teamId,throughId:last.id},adoptProfile:false}).then(data=>{if(t.epoch===epoch&&account()===t.account&&chatData?.team.id===t.teamId)chatData.throughId=data.throughId;}).catch(()=>{});}
+    const last=chatData.messages.at(-1);
+    if(stick&&last&&last.id>chatData.throughId){
+      const t={epoch,account:openedAccount,teamId:chatData.team.id};
+      void root.BoxAPI.request('/api/teams/chat/read',{method:'POST',body:{teamId:t.teamId,throughId:last.id},adoptProfile:false}).then(data=>{
+        if(t.epoch!==epoch||account()!==t.account||chatData?.team.id!==t.teamId||data.teamId!==t.teamId)return;
+        if(Number.isSafeInteger(data.throughId)&&data.throughId>=chatData.throughId){
+          chatData.throughId=data.throughId;chatData.unread=data.unread;
+        }
+      }).catch(()=>{});
+    }
   }
   async function sendChat(retry=false){
     if(busy||!chatData||mode!=='chat'||account()!==openedAccount)return false;
@@ -195,5 +218,5 @@
   function onScene(event){if(mode!=='chat')close();const scene=event?.detail?.id||root.BoxScenes?.current||root.BoxAPI?.getProfile?.()?.scene;if(scene&&scene!=='tang')clearRoom();}
   function init(config={}){options={...options,...config};if(initialized)return root.BoxTeams;initialized=true;root.addEventListener('box:scenechanged',onScene);root.addEventListener('box:profile',onAccount);root.addEventListener('box:accountchanged',onAccount);root.addEventListener('pagehide',destroy);poll=setInterval(()=>{if(mayPoll())refresh({quiet:true}).catch(e=>status(errorText(e),true));},15000);addonPoll=setInterval(()=>{if(layer&&!overlay&&!busy&&!document.hidden&&['growth','chat'].includes(mode))void updateAddon();},2000);return root.BoxTeams;}
   function destroy(){initialized=false;close();clearRoom();clearInterval(poll);clearInterval(addonPoll);poll=addonPoll=0;root.removeEventListener('box:scenechanged',onScene);root.removeEventListener('box:profile',onAccount);root.removeEventListener('box:accountchanged',onAccount);root.removeEventListener('pagehide',destroy);}
-  root.BoxTeams={init,open,openGrowth:()=>openAddon('growth'),openChat:()=>openAddon('chat'),openCombat,refreshAddon:()=>updateAddon(),close,refresh,visit,restoreRoom,ownerForScene,clearRoom,handleHotspot,destroy,get room(){return currentRoom?{...currentRoom}:null;},get visible(){return !!layer;},get state(){return {list,selected,mode,growth:growthData,chat:chatData};}};
+  root.BoxTeams={init,open,openGrowth:()=>openAddon('growth'),openChat:teamId=>openAddon('chat',teamId),openCombat,refreshAddon:()=>updateAddon(),close,refresh,visit,restoreRoom,ownerForScene,clearRoom,handleHotspot,destroy,get room(){return currentRoom?{...currentRoom}:null;},get visible(){return !!layer;},get state(){return {list,selected,mode,growth:growthData,chat:chatData};}};
 })(window);
