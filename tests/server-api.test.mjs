@@ -9,6 +9,7 @@ import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
 import {hashPassword,verifyPassword,createRateLimiter} from '../server/auth.mjs';
 import {GALAXY_PARTS,GALAXY_RULES} from '../server/galaxy-parts-catalog.mjs';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 
 const PASSWORD='local-Test-12345';
 test('galaxy HTTP pickups use the session actor, actual scene and coordinates, and stable request receipts',async t=>{
@@ -30,10 +31,15 @@ test('galaxy HTTP pickups use the session actor, actual scene and coordinates, a
 });
 async function fixture(t,opts={}) {
   const tempRoot=resolve('work/test-databases');mkdirSync(tempRoot,{recursive:true});const directory=mkdtempSync(join(tempRoot,'api-')),filename=join(directory,'world.sqlite');let time=Date.now();
-  const store=createStore({filename,now:()=>time,...opts.store});const api=createApi({store,now:()=>time,rateLimits:false,...opts.api});
+  const challenge=fixtureChallenge();t.after(()=>challenge.close());
+  const store=createStore({filename,now:()=>time,...opts.store});const api=createApi({store,captchaVerifier:challenge,now:()=>time,rateLimits:false,...opts.api});
   const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end()}}));server.listen(0,'127.0.0.1');await once(server,'listening');const origin=`http://127.0.0.1:${server.address().port}`;
   t.after(async()=>{await new Promise(r=>server.close(r));store.close();const target=resolve(directory);assert.ok(target.startsWith(tempRoot+sep));rmSync(target,{recursive:true,force:true});});
-  async function request(path,{method='GET',body,cookie,headers={}}={}){const r=await fetch(origin+path,{method,headers:{...(method==='GET'?{}:{Origin:origin}),...(body===undefined?{}:{'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});return{status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie'),headers:r.headers};}
+  async function request(path,{method='GET',body,cookie,headers={}}={}){
+    if(method==='POST'&&['/api/login','/api/register'].includes(path)&&body&&!Object.hasOwn(body,'captcha')){
+      body={...body,captcha:challenge.issue(time)};
+    }
+    const r=await fetch(origin+path,{method,headers:{...(method==='GET'?{}:{Origin:origin}),...(body===undefined?{}:{'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});return{status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie'),headers:r.headers};}
   async function register(name='测试盒子'){const r=await request('/api/register',{method:'POST',body:{name,password:PASSWORD,confirmPassword:PASSWORD}});assert.equal(r.status,201);return{account:r.body.profile.account,cookie:r.cookie.split(';')[0],profile:r.body.profile,header:r.cookie};}
   return {store,filename,request,register,origin,now:()=>time,advance:ms=>time+=ms};
 }
@@ -44,8 +50,11 @@ test('password salt and constant-time verifier: equal passwords have different s
 test('register/login/session/logout use real credentials, generated accounts and HttpOnly cookies',async t=>{
   const x=await fixture(t),a=await x.register(),b=await x.register();assert.match(a.account,/^[1-9]\d{6}$/);assert.notEqual(a.account,b.account);assert.match(a.header,/HttpOnly/);assert.match(a.header,/SameSite=Lax/);assert.match(a.header,/Max-Age=604800/);assert.equal(a.profile.coins,3000);assert.equal(a.profile.bankCoins,0);
   let r=await x.request('/api/login',{method:'POST',body:{account:'',password:''}});assert.equal(r.status,400);assert.equal(r.body.message,'请先注册账号并设置密码');
-  r=await x.request('/api/login',{method:'POST',body:{account:'1',password:PASSWORD}});assert.equal(r.status,404);assert.equal(r.body.code,'ACCOUNT_NOT_FOUND');assert.equal(x.store.getProfile('1'),null);
-  r=await x.request('/api/login',{method:'POST',body:{account:a.account,password:'wrong'}});assert.equal(r.status,401);
+  const unverified=await x.request('/api/login',{method:'POST',body:{account:a.account,password:PASSWORD,captcha:null}});
+  assert.equal(unverified.status,403);assert.equal(unverified.body.code,'CAPTCHA_REQUIRED');
+  const missing=await x.request('/api/login',{method:'POST',body:{account:'1',password:PASSWORD}});
+  assert.equal(missing.status,401);assert.equal(missing.body.code,'INVALID_CREDENTIALS');assert.equal(x.store.getProfile('1'),null);
+  r=await x.request('/api/login',{method:'POST',body:{account:a.account,password:'wrong'}});assert.equal(r.status,401);assert.deepEqual(r.body,missing.body);
   r=await x.request('/api/login',{method:'POST',body:{account:a.account,password:PASSWORD},cookie:a.cookie});assert.equal(r.status,200);const cookie=r.cookie.split(';')[0];assert.notEqual(cookie,a.cookie);assert.equal((await x.request('/api/session',{cookie:a.cookie})).status,401);assert.equal((await x.request('/api/session',{cookie})).body.profile.account,a.account);
   const db=new DatabaseSync(x.filename);const user=db.prepare('SELECT password_hash FROM users WHERE account=?').get(a.account),session=db.prepare('SELECT token_hash FROM sessions WHERE account=?').get(a.account);assert.ok(!user.password_hash.includes(PASSWORD));assert.ok(!session.token_hash.includes(cookie.split('=')[1]));assert.equal(session.token_hash.length,64);db.close();
   let revoked;x.store.subscribeSessionRevoked(value=>revoked=value);assert.equal((await x.request('/api/logout',{method:'POST',cookie})).status,200);assert.equal(revoked.account,a.account);assert.equal((await x.request('/api/session',{cookie})).status,401);
@@ -91,9 +100,12 @@ test('station, one-time NPC claims, save whitelist and no wallet escalation thro
   assert.equal((await x.request('/api/station',{method:'POST',body:{server:121},cookie:a.cookie})).status,400);
   r=await x.request('/api/claims',{method:'POST',body:{claim:'baozi'},cookie:a.cookie});assert.equal(r.status,200);assert.equal(r.body.profile.inventory.caps[0][0],'baozi');assert.equal((await x.request('/api/claims',{method:'POST',body:{claim:'baozi'},cookie:a.cookie})).status,409);
   assert.equal((await x.request('/api/profile',{method:'PATCH',body:{outfit:{hat:'baozi'}},cookie:a.cookie})).status,200);
-  assert.equal((await x.request('/api/saves/moodnote',{method:'PUT',body:{data:{items:[{text:'今天很好',mood:1}]}},cookie:a.cookie})).status,200);
-  assert.equal((await x.request('/api/saves/moodnote',{cookie:a.cookie})).body.data.items[0].text,'今天很好');
-  assert.equal((await x.request('/api/saves/moodnote',{method:'PUT',body:{data:{nested:{coins:123}}},cookie:a.cookie})).status,400);assert.equal(x.store.getProfile(a.account).coins,3000);
+  const retired=await x.request('/api/saves/moodnote',{method:'PUT',body:{data:{items:[{text:'今天很好',mood:1}]}},cookie:a.cookie});
+  assert.equal(retired.status,409);assert.equal(retired.body.code,'MOOD_BREAD_SHARED');
+  assert.equal((await x.request('/api/saves/moodnote',{cookie:a.cookie})).body.data,null);
+  assert.equal((await x.request('/api/saves/sokoban',{method:'PUT',body:{data:{level:4}},cookie:a.cookie})).status,200);
+  assert.equal((await x.request('/api/saves/sokoban',{cookie:a.cookie})).body.data.level,4);
+  assert.equal((await x.request('/api/saves/sokoban',{method:'PUT',body:{data:{nested:{coins:123}}},cookie:a.cookie})).status,400);assert.equal(x.store.getProfile(a.account).coins,3000);
 });
 test('book and NPC share one baozi claim and preserve a native 10180 hat without issuing a duplicate',async t=>{
   const x=await fixture(t),a=await x.register('原包子帽盒子');

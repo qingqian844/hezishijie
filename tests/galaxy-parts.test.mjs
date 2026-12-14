@@ -26,7 +26,10 @@ test('six exact recovered parts have explicit reconstructed pickups and new user
   const x=await fixture(t),a=x.user(),catalog=x.store.galaxyCatalog();
   assert.deepEqual(catalog.parts.map(part=>[part.id,part.name]),[['12021','隔离罩'],['12022','挖掘器'],['12023','操作室'],['12024','定位杆1'],['12025','定位杆2'],['12026','定位杆3']]);
   assert.equal(catalog.parts.every(part=>part.scene==='10'&&part.source.idNameRecovered&&part.source.coordinatesReconstructed&&!part.source.coordinatesRecovered),true);
-  assert.deepEqual(catalog.parts.filter(part=>part.source.sceneConfirmedByVideo).map(part=>part.id),['12023','12025']);
+  assert.deepEqual(catalog.parts.map(part=>[part.source.sceneConfirmedByVideo,part.source.clip,part.x,part.y]),[
+    [true,'24:29',370,388],[true,'24:38',627,390],[true,'24:31',993,350],
+    [true,'24:37',555,479],[true,'24:35',528,97],[true,'24:33',952,93]
+  ]);
   for(const part of catalog.parts)assert.equal(existsSync(resolve('public'+part.image)),true);
   const before=x.store.getProfile(a),state=x.store.getGalaxyParts(a);assert.equal(state.galaxy.parts.every(part=>part.owned===0&&!part.claimed),true);assert.equal(state.galaxy.complete,false);assert.equal(state.galaxy.assembled,false);assert.deepEqual(state.profile,before);assert.deepEqual(before.inventory.items,[]);
 });
@@ -125,4 +128,18 @@ test('migration recognizes actual legacy items without inventing acquisition tim
 test('assembled ownership cannot be recreated by removing an owned cap or by using a private visit pose',async t=>{
   const x=await fixture(t),a=x.user();x.collect(a);const ticket=x.store.startReward(a,'assemble_no7');x.advance(ticket.minDurationMs);x.store.claimReward(a,ticket.ticket,6);x.patch(a,p=>{p.inventory.caps=[];});assert.throws(()=>x.store.startReward(a,'assemble_no7'),{code:'GALAXY_ALREADY_ASSEMBLED'});
   const b=x.user('拜访状态');x.at(b,GALAXY_PARTS[0]);x.patch(b,p=>{p.visitOwner=a;});assert.throws(()=>x.store.pickGalaxyPart(b,{partId:'12021',requestId:'private-visit-pickup'}),{code:'GALAXY_SCENE_REQUIRED'});assert.equal(x.store.getGalaxyParts(b).galaxy.parts.some(part=>part.owned),false);
+});
+
+test('all six recorded anchors remain collectable at clamped ground positions with real receipts',async t=>{
+  const x=await fixture(t),a=x.user();
+  for(const part of GALAXY_PARTS){
+    x.at(a,{...part,x:Math.min(970,part.x),y:Math.max(155,part.y)});
+    const body={partId:part.id,requestId:'dream-route-'+part.id},result=x.store.pickGalaxyPart(a,body);
+    const row=result.galaxy.parts.find(row=>row.id===part.id);
+    assert.ok(row.claimed&&row.owned&&!row.consumed);assert.equal(result.pickup.partId,part.id);
+    assert.equal(row.receiptId,result.pickup.id);assert.equal(row.receiptId,result.receiptId);
+    assert.equal(result.profile.inventory.items.filter(item=>item[1]===part.id).length,1);
+    assert.equal(x.store.pickGalaxyPart(a,body).receiptId,result.receiptId);
+  }
+  assert.ok(x.store.getGalaxyParts(a).galaxy.canAssemble);
 });

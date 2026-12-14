@@ -37,7 +37,7 @@
     starting = api().request('/api/rewards/start',{method:'POST',body:{gameId:id}}).then(data => {
       if (!data.ticket) throw Object.assign(new Error('未取得奖励凭证。'),{code:'missing_ticket'});
       if (data.profile) accept(data.profile);
-      ticket = {ticket:data.ticket,gameId:id,expiresAt:data.expiresAt}; return ticket;
+      ticket = {ticket:data.ticket,gameId:id,expiresAt:data.expiresAt,startedLocallyAt:Date.now(),minDurationMs:Number(data.minDurationMs)||0}; return ticket;
     }).finally(()=>{starting=null;});
     return starting;
   }
@@ -84,7 +84,7 @@
   function sync() { return ready.then(()=>api().refresh()).then(accept).catch(error=>{notice(msg(error,'钱包同步'));return null;}); }
   window.heziCoin = {add,begin,claimScore,paint,sync,msg,ready,notice,read,get gameId(){return gameId;},get lastReward(){return lastReward;},
     store(){notice('余额由服务器保存，不能直接修改。');return read();}};
-  ready.then(()=>{paint(read());if(rules[gameId]&&!rules[gameId].entryCost)return begin(gameId);}).catch(error=>{
+  ready.then(()=>{paint(read());if(gameId!=='assemble_no7'&&rules[gameId]&&!rules[gameId].entryCost)return begin(gameId);}).catch(error=>{
     const show=()=>notice(msg(error)); if(document.body)show();else document.addEventListener('DOMContentLoaded',show,{once:true});
   });
   window.addEventListener('box:profile',()=>paint(read()));
