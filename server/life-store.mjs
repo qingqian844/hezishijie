@@ -210,7 +210,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     resolveVisit(account,target,'farm');return requireProfile(target);
   }
   function farmAction(account,body) {
-    const keys={openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot'],sun:['action','plot'],harvest:['action','plot'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    const keys={openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
     fields(body,['action','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','owner','taskId','dropId','requestId','quoteHash','pricingVersion']);
     if(!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
@@ -336,11 +336,13 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
           if(seed.variant==='multi')plot.seedId=seed.id;else delete plot.seedId;
           detail={planting:{plot:plot.id,cropId:crop.id,...(seed.variant==='multi'?{seedId:seed.id}:{}),plantedAt}};message=`种下了${seed.name}`;hook={action:'sow',plot:plot.id,cropId:crop.id};
         } else {
-          if(body.action==='remove') {
+          // Direct field clicks carry the planting identity; legacy detail
+          // actions without either field still follow the original contract.
+          if(body.action==='remove'||'cropId'in body||'plantedAt'in body) {
             if(typeof body.cropId!=='string'||!body.cropId.length||body.cropId.length>64||!Number.isSafeInteger(body.plantedAt)||body.plantedAt<0)fail(400,'INVALID_PLANT_IDENTITY','请携带确认时的作物和播种时间');
             // A confirmation is bound to this planting, even across tabs or
             // after a harvest/replant. Neither value can alter the stored crop.
-            if(plot.cropId!==body.cropId||plot.plantedAt!==body.plantedAt)fail(409,'FARM_PLANT_CHANGED','这块田的作物已经变化，请重新确认铲除');
+            if(plot.cropId!==body.cropId||plot.plantedAt!==body.plantedAt)fail(409,'FARM_PLANT_CHANGED',body.action==='remove'?'这块田的作物已经变化，请重新确认铲除':'这块田的作物已经变化，请刷新后重试');
           }
           if(!plot.cropId)fail(409,'PLOT_EMPTY','这块田还没有作物');const crop=cropById(plot.cropId),ready=time>=plot.readyAt;
           if(body.action==='remove') {

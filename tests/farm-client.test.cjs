@@ -320,7 +320,7 @@ test('the three warehouse replacements never substitute seed jars, mature beds, 
     // Only existing catalog tasks are used; no dotgrass task identity/reward is invented.
     farm.tasks = catalog.farmTasks.filter(task => task.cropId === id).map(task => ({ ...task, status: 'active', current: 0, canClaim: false }));
     await e.load(farm); const fieldPicture = e.get('[data-plot="0"]').querySelector('.farm-plant'), fieldURL = fieldPicture.style.backgroundImage;
-    assert.equal(fieldURL.includes(url), false); assert.ok(fieldURL.includes(id === '22000016' ? 'extended-crops.png' : 'crops.png'));
+    assert.equal(fieldURL.includes(url), false);assert.ok(fieldURL.includes(id==='22000016'?'field/dot.svg':'crops.png'));
     e.api.showDrawer('seeds', null, id); const seed = warehousePicture(e, id); assert.ok(seed.className.includes('farm-seed-jar')); assert.equal(seed.style.backgroundImage.includes(url), false);
     const originalSeedURL = seed.style.backgroundImage; label(e, '收获物').click(); assert.equal(warehousePicture(e, id).style.backgroundImage, 'url("' + url + '")');
     label(e, '种子').click(); assert.equal(warehousePicture(e, id).style.backgroundImage, originalSeedURL); e.api.closeDrawer(); e.get('[data-plot="0"]').click();

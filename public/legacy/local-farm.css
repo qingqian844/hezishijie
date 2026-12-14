@@ -9,30 +9,65 @@
 #farmLayer img,#farmLayer .farm-crop-image,#farmLayer .farm-plant,#farmModal .farm-detail-picture{pointer-events:none}
 .box-farm-active #barImg,.box-farm-active #mapName{visibility:hidden!important}
 .box-farm-active #tbTower,.box-farm-active #tbGift,.box-farm-active #tbScroll,.box-farm-active #openMall{visibility:hidden}
-.farm-status-header{position:absolute;left:269px;top:0;width:755px;height:60px;z-index:610;background:url('/legacy/life/farm-header.png') center/100% auto no-repeat;pointer-events:auto;font-size:15px;font-weight:700;text-shadow:0 1px #f8d89e}
-.farm-owner{position:absolute;left:32px;top:19px;width:195px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;color:#ffecb4;text-shadow:1px 2px #624418}
-.farm-level{position:absolute;left:224px;top:20px;color:#254e0c;white-space:nowrap}
-.farm-xp{position:absolute;left:334px;top:20px;width:136px;height:20px;border:2px solid #9e6a31;border-radius:12px;background:#314b11;overflow:hidden;text-align:center;color:#fffdd3;text-shadow:0 1px #314b11}
+.farm-status-header{position:absolute;left:246px;top:0;width:778px;height:52px;z-index:610;background:url('/legacy/life/farm-header.png') center/100% auto no-repeat;pointer-events:auto;font-size:16px;font-weight:700;text-shadow:0 1px #f8d89e}
+.farm-owner{position:absolute;left:49px;top:11px;line-height:28px;width:190px;border-radius:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;color:#ffefc2;text-shadow:1px 1px #624418;background:linear-gradient(90deg,#89341600,#833610bb 12%,#9d4822d1 85%,#863f0d00)}
+.farm-level{position:absolute;left:245px;top:13px;line-height:24px;color:#24590f;white-space:nowrap}
+.farm-xp{position:absolute;left:337px;top:15px;width:135px;height:21px;border:2px solid #95642c;border-radius:12px;background:#314b11;overflow:hidden;text-align:center;color:#fffdd3;text-shadow:0 1px #314b11;line-height:17px}
 .farm-xp-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#bde82d,#619016);border-radius:9px}
-.farm-xp-value{position:relative;font-size:12px;line-height:16px}
-.farm-resource{position:absolute;top:8px;height:43px;min-width:73px;border:0;background:transparent;display:flex;align-items:center;gap:2px;font-size:17px;padding:0;line-height:24px}
-.farm-sun{left:492px}.farm-water{left:590px}
+.farm-xp-value{position:relative;font:700 15px/17px Arial;text-shadow:-1px 0 2px #203e0e,1px 2px 1px #243d23}
+.farm-resource,.farm-crystals{position:absolute;top:5px;height:41px;width:76px;border:0;background:transparent;display:flex;align-items:center;gap:3px;font-size:17px;font-weight:bold;padding:0;line-height:24px}
+.farm-sun{left:492px}.farm-water{left:569px}.farm-crystals{left:637px;width:89px;font-size:15px;gap:1px}
+.farm-water-icon,.farm-sun-icon,.farm-gem-icon{flex:none;width:30px;height:34px;background:center/contain no-repeat;filter:drop-shadow(0 1px 1px #7b370b7a)}
+.farm-water-icon{background-image:url('life/field/farm-drop.svg')}.farm-sun-icon{background-image:url('life/field/farm-sun.svg')}.farm-gem-icon{background-image:url('life/field/farm-crystal.svg')}
+.farm-crystals[data-long=true]{font-size:13px}
+.farm-crystals[data-long=true] .farm-gem-icon{width:24px}
 .farm-tool-image{display:inline-block;flex:none;width:39px;height:39px;background:url('/legacy/life/tools.png') 0 50%/300% 100% no-repeat;vertical-align:middle;pointer-events:none}
-.farm-visitor{position:absolute;right:8px;bottom:2px;font-size:10px;color:#fff0bc;text-shadow:0 1px #714a25}
+.farm-visitor{position:absolute;left:115px;bottom:-18px;padding:2px 9px;border-radius:9px;background:#795319;font-size:10px;color:#fff0bc;text-shadow:0 1px #714a25}
 .farm-loading{position:absolute;left:252px;top:20px;color:#fff0bc}
 /* Keep the field's plot depths below scene actors; farm controls stay above. */
 .farm-field{position:absolute;inset:0;pointer-events:none;z-index:90}
 body.box-farm-active #mySpirit{z-index:99}
 .farm-plot{position:absolute;width:168px;height:86px;padding:0;border:0;background:transparent;pointer-events:auto;overflow:visible;transition:filter .14s,transform .14s}
-.farm-plot:not(:disabled):hover{transform:translateY(-2px)}
+#farmLayer .farm-plot:not(:disabled):is(:hover,:focus-visible) .farm-plant{filter:drop-shadow(0 2px #ffeb35) drop-shadow(1px -2px #fffb18) drop-shadow(-2px 1px #fff851)}
+.farm-plot:not(:disabled):is(:hover,:focus-visible) .farm-bed-image::after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 5%,6% 50%,50% 95%,94% 50%,50% 5%);background:#fff641}
 .farm-bed-image{position:absolute;inset:0;background:url('/legacy/life/farm-plot.png') center/120% 140% no-repeat;pointer-events:none}
 .farm-plant{position:absolute;left:39px;bottom:20px;width:90px;height:100px;background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 3px 1px #43331e44)}
-.farm-ready{position:absolute;left:54px;top:-48px;padding:2px 8px;background:#fff4b5;color:#78510d;border:1px solid #a07928;border-radius:12px;font-size:11px;box-shadow:1px 2px #74481877;pointer-events:none;animation:farm-ready-bob 1.5s ease-in-out infinite}
-.farm-care-marks{position:absolute;right:22px;bottom:12px;display:flex;pointer-events:none}
-.farm-care-marks .farm-tool-image{width:18px;height:18px}
+.farm-plant[data-field-art],.farm-detail-picture[data-field-art]{background-position:center bottom;background-size:contain}
+.farm-plant[data-field-art][data-grown=false]{height:77px;bottom:25px}
+.farm-plant[data-field-art=book][data-grown=false]{height:62px}
+.farm-plant[data-field-art=book][data-grown=true]{height:97px;bottom:16px}
+.farm-plant[data-field-art=stars][data-grown=true]{width:108px;left:31px;height:108px}
+#farmLayer .farm-quick-mark{position:absolute;width:38px;height:38px;border:0;padding:0;pointer-events:auto;background:transparent center/contain no-repeat;filter:drop-shadow(0 1px 1px #ac6722) drop-shadow(0 0 1px white)}
+#farmLayer .farm-quick-harvest{background-image:url('life/field/ready.svg');animation:farm-ready-bob 1.6s ease-in-out infinite}
+#farmLayer .farm-quick-water{background-image:url('life/field/water.svg')}
+#farmLayer .farm-quick-sun{background-image:url('life/field/sun.svg')}
+#farmLayer .farm-quick-mark:not(:disabled):is(:hover,:focus-visible){filter:drop-shadow(0 0 2px white) drop-shadow(0 1px 3px #fff825);scale:1.2}
+#farmLayer .farm-quick-mark:disabled{pointer-events:none}
+#farmLayer .farm-plot:disabled,#farmLayer .farm-quick-mark:disabled,#farmLayer .farm-status-header button:disabled{opacity:1}
+.farm-needs-care{position:absolute;overflow:hidden;clip-path:inset(50%);height:1px;width:1px;pointer-events:none}
 .farm-care-effect{position:absolute;left:59px;top:-55px;width:50px;height:50px;background:url('/legacy/life/tools.png') 0 50%/300% 100% no-repeat;animation:farm-care-pop .85s ease-out both;pointer-events:none;z-index:5;filter:drop-shadow(0 0 5px #fff2a3)}
 .farm-plot-tip{position:absolute;max-width:225px;min-height:22px;line-height:20px;padding:1px 7px;border-radius:6px;color:#164b60;background:#a6f0fc;font-size:12px;z-index:710;box-shadow:2px 3px 0 #000;white-space:nowrap;pointer-events:none}
 .farm-plot-tip[hidden],.farm-notice[hidden]{display:none}
+.farm-plot-tip[data-style]{width:202px;padding:9px 12px;line-height:21px;color:#422c22;border:2px solid #613628;border-radius:11px;background:linear-gradient(#fff2e9f8,#fde6d3ed);font:14px/21px "Microsoft YaHei",sans-serif;box-shadow:1px 2px 3px #2a170d55;white-space:normal}
+.farm-plot-tip[data-style] strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;padding-bottom:7px}
+.farm-plot-tip[data-style] p{margin:0}.farm-plot-tip[data-style] b{color:#228148}.farm-plot-tip[data-style] b.farm-tip-loss{color:#b0351c}
+.farm-plot-tip[data-style]::before{content:'';position:absolute;left:calc(50% - 8px);width:14px;height:14px;transform:rotate(45deg);background:#ffede0;border:2px solid #613628}
+.farm-plot-tip[data-style=above]::before{bottom:-9px;border-left:0;border-top:0}
+.farm-plot-tip[data-style=below]::before{top:-9px;border-right:0;border-bottom:0}
+.farm-tip-meter,.farm-pick-wait{overflow:hidden;border:2px solid #c5edfa;border-radius:12px;background:linear-gradient(#102643,#10578a);box-shadow:inset 0 2px 2px #0d1c2a,0 1px 1px #776658}
+.farm-tip-meter{height:19px;margin:7px 0 1px}
+.farm-tip-meter i,.farm-pick-wait::before{display:block;content:'';height:100%;border-radius:6px;background:linear-gradient(#fffed1,#ffca4a 44%,#f78918)}
+.farm-pick-wait{position:absolute;left:45px;top:-31px;width:88px;height:16px;pointer-events:none}
+.farm-pick-wait::before{animation:farm-pick-bar .48s ease-out both}
+.farm-pick-burst{position:absolute;z-index:560;pointer-events:none;color:#2230c2}
+.farm-pick-glow{position:absolute;left:-66px;top:-88px;width:132px;height:114px;background:radial-gradient(ellipse,#fffcd8,#fff54980 41%,#ffff5a00 73%);animation:farm-pick-pop .8s ease-out both}
+.farm-pick-burst .farm-plant{width:31px;height:31px;animation:farm-pick-float .95s ease-out both}
+.farm-pick-number{position:absolute;transform:translateX(-50%);font:900 19px/24px "Microsoft YaHei",sans-serif;white-space:nowrap;paint-order:stroke;-webkit-text-stroke:3px #fffffb;text-shadow:0 1px 5px #fff;animation:farm-pick-tally 1.5s linear both}
+@keyframes farm-pick-bar{from{width:0}to{width:92%}}
+@keyframes farm-pick-tally{0%{opacity:0}10%,72%{opacity:1}100%{transform:translate(-50%,-64px);opacity:0}}
+@keyframes farm-pick-pop{0%{transform:scale(.45);opacity:0}32%{opacity:1}100%{transform:scale(1.4);opacity:0}}
+@keyframes farm-pick-float{from{transform:translateY(8px) scale(.5);opacity:0}32%,70%{opacity:1}to{transform:translateY(-98px) rotate(14deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#farmLayer .farm-quick-harvest,.farm-pick-number{animation:none}.farm-pick-burst .farm-plant,.farm-pick-glow,.farm-pick-wait{display:none}}
 .farm-side-button{position:absolute;z-index:590;width:66px;height:57px;padding:0;border:0;background:transparent;pointer-events:auto;transition:transform .16s}
 .farm-side-left{left:12px}.farm-side-right{right:8px}
 .farm-side-button img{position:absolute;left:12px;top:0;width:41px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 1px #5b4319)}
@@ -84,10 +119,8 @@ body.box-farm-active #mySpirit{z-index:99}
 .farm-yield{font-size:12px;line-height:22px;margin:0}
 .farm-plant-actions{display:flex;align-items:center;justify-content:center;gap:15px;min-height:58px;margin-top:16px}
 .farm-readonly{font-size:13px}
-.farm-crystals{position:absolute;left:685px;top:9px;min-width:66px;height:40px;padding:0;border:0;background:transparent;display:flex;align-items:center;gap:1px;font-size:12px;font-weight:700}
 .farm-advanced-icon{display:inline-block;width:46px;height:46px;flex:none;background:url('/legacy/life/advanced-tools.png') 0 50%/400% 100% no-repeat;vertical-align:middle;pointer-events:none}
 .farm-crystal-icon{background-position:0 50%}.farm-butterfly-icon{background-position:33.333333% 50%}.farm-study-icon{background-position:66.666667% 50%}.farm-tap-icon{background-position:100% 50%}
-.farm-crystals .farm-advanced-icon{width:31px;height:34px}
 .farm-crop-pages{position:absolute;left:676px;right:76px;top:32px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:12px;font-weight:700;color:#fff3ca}
 .farm-page-button{border:1px solid #735020;border-radius:9px;background:#ebd58e;box-shadow:0 2px #60471c;color:#634719!important;width:27px;height:25px;font-size:14px;padding:0}
 .farm-tools-list{gap:12px}.farm-tool-choice{width:160px}.farm-resource-note{left:48px;right:45px;top:auto;bottom:0;font-size:11px;line-height:18px}
@@ -155,8 +188,6 @@ body.box-farm-active #mySpirit{z-index:99}
 .farm-water-friend-note{position:absolute;left:106px;top:315px;width:254px;margin:0;font-size:13px;font-weight:700;line-height:20px;color:#41837c}
 .farm-water-go{position:absolute;right:78px;top:310px;min-width:53px;height:29px;border-radius:19px;background:linear-gradient(#ffed83,#f6b52f);font-size:14px;padding:0 7px}
 .farm-plant-needs{margin:4px 0;color:#98722b;font-size:11px;line-height:17px}
-.farm-needs-care{position:absolute;left:48px;top:-58px;display:flex;gap:1px;pointer-events:none;filter:drop-shadow(0 0 3px #fff8b9)}
-.farm-needs-care .farm-tool-image{width:26px;height:26px}
 .farm-sun-drops{position:absolute;inset:0;pointer-events:none}
 .farm-sun-drop{position:absolute;width:54px;height:54px;border:0;border-radius:50%;background:radial-gradient(circle,#fffcdbe6,#ffe26ab3 38%,#ffef4500 70%);z-index:460;pointer-events:auto;filter:drop-shadow(0 0 7px #ffe986);padding:5px;animation:farm-sun-glow 1.3s ease-in-out infinite}
 .farm-sun-drop-picture{width:44px;height:44px;filter:drop-shadow(0 0 3px #fff9cf)}
@@ -172,7 +203,7 @@ body.box-farm-active #mySpirit{z-index:99}
 @keyframes farm-butterfly-wings{50%{transform:scaleX(.6)}}
 @keyframes farm-ready-bob{50%{transform:translateY(-4px)}}
 @keyframes farm-care-pop{0%{opacity:0;transform:translateY(6px) rotate(-16deg) scale(.7)}25%{opacity:1}65%{opacity:1;transform:translateY(-12px) rotate(10deg) scale(1.12)}100%{opacity:0;transform:translateY(-30px) rotate(15deg) scale(.9)}}
-@media(prefers-reduced-motion:reduce){.farm-plot,.farm-side-button{transition:none}.farm-ready,.farm-care-effect,.farm-leak-drop,.farm-arriving-butterfly,.farm-arriving-butterfly .farm-advanced-icon,.farm-sun-drop{animation:none}.farm-care-effect{opacity:1}}
+@media(prefers-reduced-motion:reduce){.farm-plot,.farm-side-button{transition:none}.farm-care-effect,.farm-leak-drop,.farm-arriving-butterfly,.farm-arriving-butterfly .farm-advanced-icon,.farm-sun-drop{animation:none}.farm-care-effect{opacity:1}}
 
 .farm-boost-summary{margin:5px 0;color:#79529a;font-weight:bold;font-size:13px}.farm-boost-hint{margin:4px 0;font-size:11px;line-height:16px;color:#6b624c}.farm-plant-actions .farm-boost{background:#dfd1ed;border-color:#9b79b4}.farm-boost .farm-crystal-icon{width:25px;height:25px;margin-right:3px}.farm-care-effect.farm-crystal-icon{width:58px;height:58px}
 /* x04 warehouse: six horizontal owned slots, five live tabs. x10 market:
@@ -447,7 +478,9 @@ body.box-farm-active #mySpirit{z-index:99}
 #farmModal .farm-expand-confirm:disabled{opacity:1;background:linear-gradient(#ddd,#8b8989);border-color:#57443a;box-shadow:inset 0 3px 0 #fff8;text-shadow:0 2px 2px #24221d}
 .farm-expand-notice{top:347px;font-size:16px;color:#93260c}
 .farm-expand-dialog .farm-close{top:46px;right:31px}
-body.box-farm-active #mapContainer>.knowledge-entry{top:50px;left:116px}
+body.box-farm-active #mapContainer>.knowledge-entry{top:338px;left:953px}
+body.box-farm-active #mapContainer>.knowledge-entry::after{content:'知识';position:absolute;top:39px;left:0;right:0;color:#ffedbe;font-size:16px;font-weight:900;text-shadow:2px 2px 1px #763210,-1px -1px 1px #763210}
+body.box-farm-active #mapContainer>.knowledge-entry .knowledge-entry-tooltip{left:auto;right:60px;transform:none;top:8px}
 .farm-plot:not(:disabled) .farm-plant-hit{position:absolute;left:34%;width:32%;bottom:30%;height:77%;pointer-events:auto;cursor:pointer}
 
 /* The task pin opens the market but never places an order itself. */
