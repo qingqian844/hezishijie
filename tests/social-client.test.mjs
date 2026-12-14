@@ -210,3 +210,28 @@ test('a closed dream picker cannot send the visitor to a different house or stat
   assert.equal(await e.api.visit('1002','home',{isCurrent:()=>false}),false);
   assert.equal(e.requests.at(-1),pending);
 });
+
+test('episode 3 friend notebook puts online first, preserves card access and shows confirmed unread per friend',async()=>{
+  const e=environment(),peers=[];let count=2;
+  e.context.BoxPrivateChat={open:peer=>peers.push(peer),unreadFor:peer=>peer==='1002'?count:0};
+  await e.init({friends:[user('1002','小松鼠'),user('1003','星星',true)],incoming:[incoming]});
+  const rows=e.get('.mm-list').querySelectorAll('.mm-friend');
+  assert.deepEqual(rows.map(row=>row.dataset.account),['1003','1002']);
+  const name=rows[1].querySelector('.social-person-name');
+  assert.equal(name.getAttribute('aria-label'),'与 小松鼠 发起聊天，2 条未读');
+  assert.equal(rows[0].querySelector('.mm-chat-count').hidden,true);
+  name.click();rows[0].querySelector('.mm-dot').click();
+  for(const key of ['Enter',' '])for(const fn of name.events.keydown)fn({key,preventDefault(){},stopPropagation(){}});
+  assert.deepEqual(peers,['1002','1003','1002','1002']);assert.equal(e.get('.social-card-book'),null);
+  count=0;e.emit('box:privatechatunread',{account:'9999'});assert.equal(rows[1].querySelector('.mm-chat-count').hidden,false);
+  e.emit('box:privatechatunread',{account:'1001'});assert.equal(rows[1].querySelector('.mm-chat-count').hidden,true);
+  assert.equal(name.getAttribute('aria-label'),'与 小松鼠 发起聊天');
+  rows[0].querySelector('.mm-add').click();button(e,'查看名片','.social-menu').click();
+  assert.equal(e.requests.at(-1).url,'/api/players/1003/public');
+  e.api.closeCard();e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true,server:1,scene:'home',owner:'1002'}});
+  button(e,'发起聊天','.social-online-toast').click();assert.equal(e.get('.social-online-toast'),null);
+  assert.equal(peers.length,5);assert.equal(peers.at(-1),'1002');
+  name.click();assert.equal(peers.length,5,'stale friend hit area must not trigger another chat');
+  const applicant=e.get('.mm-list').querySelectorAll('.social-person-name').at(-1);
+  applicant.click();assert.equal(e.requests.at(-1).url,'/api/players/1002/public');assert.equal(peers.length,5);
+});

@@ -43,7 +43,7 @@
 
 /* Reuse the source notebook artwork; target values are a public-profile
    projection. Unrecovered Kunta/home fields stay visibly unknown. */
-.social-card-overlay{position:absolute;inset:0;z-index:665;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
+.social-card-overlay{position:absolute;inset:0;z-index:980;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
 .social-card-book{position:relative;width:800px;height:491px;color:#845422;font:13px/21px SimSun,"Microsoft YaHei",sans-serif;filter:drop-shadow(1px 3px 2px #80552145);}
 .social-card-binding-art{position:absolute;inset:0;background:url('UI/bp2.png') 0 0/800px 491px no-repeat;clip-path:polygon(0 0,100% 0,100% 65px,94% 65px,94% 97.5%,0 97.5%);pointer-events:none;}
 .social-card-title-cover{position:absolute;left:127px;top:0;width:180px;height:43px;border-radius:18px 8px 0 0;background:linear-gradient(#ffe483,#fff1a6);}
@@ -100,3 +100,38 @@
 .social-card-actions{position:absolute;right:83px;bottom:5px;display:flex;gap:9px;}
 .social-card-button{padding:3px 11px;border:2px solid #d1eac1;border-radius:9px;background:linear-gradient(#85d1e4,#2698c5);color:#fffbea;text-shadow:1px 1px #547c95;cursor:pointer;font:bold 13px "Microsoft YaHei",sans-serif;}.social-card-button:disabled{opacity:.65;cursor:default;}
 .social-card-status{position:absolute;left:74px;right:84px;bottom:-29px;margin:0;line-height:21px;color:#8a4123;text-align:center;background:#fff3c5d9;border-radius:7px;}.social-card-status:empty{display:none;}
+
+/* Both pages of the narrow notebook stay clear of the bottom action bar. */
+#maimai{left:797px;top:29px;width:205px;height:517px;border-width:1px;border-radius:17px 14px 8px 8px;box-shadow:inset 0 0 0 2px #fff8d5,1px 2px 3px #4935165c;background:#fbf2cf repeating-linear-gradient(180deg,transparent 0 24px,#9a7a4515 24px 25px)}
+#maimai .dragTitle{top:3px;left:5px;right:5px;height:38px;border-radius:16px 12px 8px 16px;background:linear-gradient(#ead28e,#b38b4c);border:1px solid #ad844a;box-shadow:inset 0 1px 2px white}
+#maimai .dragTitle .titleName{left:46px;top:6px;background:none;line-height:25px;font-size:16px;padding:0;border:none}
+#maimai .dragTitle .icon{left:-6px;top:-3px}
+#maimai .dragTitle .close{right:2px;top:7px;width:23px;height:23px;cursor:pointer}
+#maimai .mm-wrap{top:46px;height:466px;font-size:14px}
+#maimai .mm-find{padding:3px 6px;gap:4px;font-size:15px}
+#maimai .mm-find input{height:24px;padding:0 3px}
+#maimai .mm-list{padding:0 6px 2px;overflow-x:hidden;overscroll-behavior:contain}
+#maimai .mm-grp-h{height:24px;margin:5px 0 1px;padding:1px 4px 1px 1px;gap:6px;border-radius:8px;font-size:14px;font-weight:500}
+#maimai .mm-tri{width:20px;height:20px;border-radius:6px}
+#maimai .mm-tri:after{top:4px;left:7px;border-width:6px 0 6px 7px}
+#maimai .mm-empty{padding:6px;font-size:13px}
+#maimai .social-person{padding:2px;gap:3px;height:42px}
+#maimai .social-person .mm-add{padding:2px 4px}
+#maimai .social-person.mm-friend{height:25px;gap:3px;padding:0 1px 0 10px;border-radius:2px;cursor:pointer}
+#maimai .mm-friend:is(:hover,:focus-within){background:#dbc393}
+#maimai .mm-friend .mm-dot{position:relative;flex:none;width:22px;height:24px;background-size:127% auto}
+#maimai .mm-chat-count{position:absolute;right:-2px;top:0;min-width:12px;height:13px;padding:0 2px;box-sizing:border-box;text-align:center;border-radius:7px;background:#a82910;color:#fff;font:10px/13px Arial;pointer-events:none}
+#maimai .mm-chat-count[hidden]{display:none}
+#maimai .mm-friend .social-person-name{line-height:25px}
+#maimai .mm-friend .mm-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:500}
+#maimai .mm-friend .mm-add{border:none;padding:1px 5px;line-height:22px;background:transparent;color:#7d5220;font-weight:400}
+#maimai .mm-friend .mm-add:hover{background:#fff4c0}
+#maimai .mm-friend small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+#maimai .mm-foot{padding:4px 7px 2px;gap:9px}
+#maimai .mm-findbtn{padding:2px 8px 2px 27px;font-size:14px}
+#maimai [role=button]:focus-visible,#maimai button:focus-visible{outline:2px solid #0874ad;outline-offset:-1px}
+#mapContainer .social-online-toast{right:0;bottom:75px;z-index:973;width:233px;min-height:122px;font-size:14px}
+.social-toast-head:before{content:'';width:19px;height:19px;background:url('UI/private-chat-notice-icon.png') center/contain no-repeat;margin-right:6px}
+.social-toast-head span{margin-right:auto}
+.social-toast-foot .social-text-link{padding:3px 1px;font-size:13px}
+#mapContainer:has(.pc-toast) .social-online-toast{visibility:hidden}

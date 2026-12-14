@@ -46,6 +46,7 @@
 | 1 · 06:35、16:04–16:13，3 · 03:21–03:48 | 自己的房间 → 仓库 → 样板房。参观海洋客房（23 件）、琴键书房（12 件）、星空卧室（32 件），点单件看同款，也可在空房中按仓库余量试摆，确认前能看到实际墙面和将摆放的家具。 |
 | 1 · 16:04–16:13 | 继续翻页参观 27 间主题样板房，点家具找材料，回「材料」页看累计数量。室内点地面或家具走动；改布局用「仓库 → 调整本屋」或「已摆放 → 调整位置」，同款可点「下一件」轮选。 |
 | 2 · 28:39–30:40、30:45–31:05、34:06、37:18 | 戴银河七号进花生星球矿场，点棕色矿区。绿圈标示去向，移动到达后自动开采，点矿车「继续工作」。在银行点宝石收购机，悬停或聚焦看矿石，选择数量，点上排可移回，点「出售」后看粉色回执。 |
+| 3 · 01:16–01:38、05:06–07:30 | 右下角唛唛 → 点好友名或头像私聊。点「好友名单」再选一位，顶部头像和左右箭头可以切换会话。上方 × 收起整本，名字旁的 × 只关当前会话。切换和换场景保留各自的草稿，退出账号后清空。点会话名字看名片，点「拜访」看好友操作。 |
 | 3 · 07:42–14:20 | 码头租救生圈或鲨鱼帽（每天 50 盒币），戴救生圈登哒哒号。同一站台一起等开船，白天遇袭后不断点击汽笛，一起抵御海怪。船沉返回码头，不会再直接跳过航程。 |
 | 3 · 09:36–09:42 | 顶栏点「派对」查看公共/私人便签和个人历程。点「我要举办」选主题、地点和开始时间。好友可报名或取消报名；确认站台后点前往，抵达会场再签到。船上只看板和报名，靠岸再前往。 |
 | 3 · 15:59–16:13 | 中央车站有音乐周舞台、八键琴、乐器和气球公告。公告可去歌舞城、查看音符种子或重播开场等。歌舞城点鼓、音响、话筒演奏，鼓和音响会掉落自己的可拾取奖励。其他玩家在相同场景能听到演奏。 |
@@ -98,6 +99,7 @@
 ```sh
 node --test tests/professions-store.test.mjs tests/professions-api.test.mjs tests/professions-client.test.cjs tests/public-card-fields.test.mjs
 node --test tests/voyage-client.test.cjs tests/dada-voyage.test.mjs tests/music-week.test.mjs tests/newcomer.test.mjs tests/station-selection.test.cjs
+node --test tests/social-client.test.mjs tests/social-card-toast.test.mjs tests/private-chat-client.test.mjs tests/private-chat-api.test.mjs tests/private-chat-store.test.mjs
 node --test tests/theater-avatar-runtime.test.cjs tests/theater-spirit-chat-entry.test.cjs tests/spirit-chat-client.test.mjs
 node --test tests/home-arrange.test.cjs tests/home-scene-access.test.cjs tests/social-api.test.mjs tests/online-client.test.mjs tests/episode2-citizen-hud-client.test.cjs
 node --test tests/home-showroom.test.cjs tests/episode2-home-store.test.mjs tests/episode2-home-client.test.cjs tests/episode2-lamp-coins-store.test.mjs

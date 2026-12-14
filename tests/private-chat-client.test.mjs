@@ -120,3 +120,94 @@ test('the source forty-message log keeps the newest canonical records in order',
   const e=environment();await e.init();await e.open('1002',Array.from({length:40},(_,i)=>message(i+1)),{readThroughId:40});for(let id=41;id<=43;id++)e.api.onRealtime({type:'private-chat-message',peer:'1002',revision:id,message:message(id)});
   const rows=e.get('.pc-log').querySelectorAll('.pc-message');assert.equal(rows.length,40);assert.equal(rows[0].dataset.messageId,'4');assert.equal(rows.at(-1).dataset.messageId,'43');
 });
+
+async function historyResponse(e,peer,options={}){
+  const request=e.requests.at(-1);
+  assert.equal(request.url,'/api/private-chats/thread?peer='+peer+'&limit=40');
+  e.ack(request,{peer:{account:peer,name:peer==='1002'?'真实好友':'另一好友'},messages:[],revision:0,readThroughId:0,...options});
+  await settle();
+}
+
+test('episode 3 notebook switches by tab, arrows and keyboard; closing a page is not deleting it',async()=>{
+  const e=environment(),calls=[];
+  Object.assign(e.context.BoxSocial,{openCard:peer=>calls.push(peer),open:()=>calls.push('friends'),findFriends:()=>calls.push('find')});
+  await e.init();await e.open();e.type('在码头等你');await e.open('1003');e.type('我在车站');
+  const pages=()=>e.get('.pc-tabs').querySelectorAll('.pc-tab');
+  assert.deepEqual(pages().map(x=>x.dataset.peer),['1003','1002']);
+  assert.equal(pages()[0].getAttribute('aria-selected'),'true');
+  e.get('.pc-next').click();await historyResponse(e,'1002');assert.equal(e.get('.pc-input').value,'在码头等你');
+  e.get('.pc-peer-title').click();assert.deepEqual(calls,['1002']);
+  pages()[1].fire('keydown',{key:'ArrowRight'});await historyResponse(e,'1003');
+  assert.equal(e.get('.pc-input').value,'我在车站');
+  pages()[1].click();await historyResponse(e,'1002');
+  e.get('.pc-tab-close').click();await historyResponse(e,'1003');
+  assert.equal(e.get('.pc-next').disabled,true);assert.equal(e.get('.pc-previous').disabled,true);
+  assert.equal(pages().length,1);assert.equal(e.get('.pc-input').value,'我在车站');
+  e.get('.pc-tab-close').click();assert.equal(e.api.visible,false);assert.deepEqual(calls,['1002','friends']);
+  await e.open('1002');assert.equal(e.get('.pc-input').value,'在码头等你');
+  e.get('.pc-find').click();assert.equal(e.api.visible,false);
+  assert.deepEqual(calls,['1002','friends','find']);
+  await e.open('1003');e.get('.pc-close').click();assert.equal(e.api.visible,false);
+  await e.open('1002');assert.equal(pages().length,2);
+  e.emit('box:logout');await e.init();await e.open();
+  assert.equal(pages().length,1);assert.equal(e.get('.pc-input').value,'');
+});
+
+test('a closed tab cannot hijack focus or overwrite another peer with a late acknowledgement',async()=>{
+  const e=environment();await e.init();await e.open();e.type('先送我去车站');
+  await e.open('1003');e.type('在船上见');e.enter();const send=e.requests.at(-1);
+  e.type('船几点开？');e.get('.pc-tab-close').click();await historyResponse(e,'1002');
+  const current=e.get('.pc-input');
+  const reply=message(5,'1001','1003','在船上见',body(send).requestId);
+  e.ack(send,{message:reply,revision:5});await settle();
+  assert.equal(e.get('.pc-input'),current);assert.equal(current.value,'先送我去车站');
+  assert.equal(e.get('.pc-message-text'),null);
+  await e.open('1003',[reply]);assert.equal(e.get('.pc-input').value,'船几点开？');
+  assert.equal(e.get('.pc-log').querySelectorAll('.pc-message-text').length,1);
+  e.api.reconcileFriends({friends:[{account:'1003',name:'新昵称'}],revision:1});
+  assert.equal(e.get('.pc-tabs').children.length,1);assert.equal(e.get('.pc-previous').disabled,true);
+  assert.equal(e.get('.pc-input'),e.context.document.activeElement);
+  assert.match(e.get('.pc-peer-title').textContent,/新昵称/);
+});
+
+test('incoming message during IME keeps candidates, selection and draft; waits to send a read cursor',async()=>{
+  const e=environment();await e.init();await e.open();
+  const before=e.requests.length,input=e.get('.pc-input');input.focus();
+  input.fire('compositionstart');e.type('去ma');
+  const incoming=message(7,'1002','1001','一起去吗？');
+  e.api.onRealtime({type:'private-chat-message',peer:'1002',revision:1,message:incoming});
+  e.enter();e.get('.pc-compose').fire('submit');
+  assert.equal(e.requests.length,before);assert.equal(e.get('.pc-input'),input);assert.equal(e.get('.pc-message-text'),null);
+  input.value='去码头';input.setSelectionRange(1,2);input.fire('compositionend');
+  assert.equal(e.get('.pc-input'),input);assert.equal(input.value,'去码头');assert.equal(input.selectionStart,1);assert.equal(input.selectionEnd,2);
+  assert.match(e.get('.pc-message-text').textContent,/一起去吗/);
+  assert.deepEqual(body(e.requests.at(-1)),{peer:'1002',throughId:7});
+  assert.equal(e.requests.length,before+1);
+  e.api.onRealtime({type:'private-chat-read',actor:'1001',peer:'1002',revision:2,readThroughId:7});
+  assert.equal(e.get('.pc-input'),input);assert.equal(e.context.document.activeElement,input);
+  e.enter();assert.equal(body(e.requests.at(-1)).text,'去码头');
+});
+
+test('reading older messages or viewing a card defers the read receipt until the bottom is visible',async()=>{
+  const e=environment();await e.init();await e.open();
+  const log=e.get('.pc-log'),before=e.requests.length;
+  Object.assign(log,{scrollHeight:900,clientHeight:240,scrollTop:236});log.fire('scroll');
+  assert.equal(e.get('.pc-latest').hidden,false);
+  e.api.onRealtime({type:'private-chat-message',peer:'1002',revision:1,message:message(8,'1002','1001')});
+  assert.equal(e.get('.pc-log').scrollTop,236);assert.equal(e.requests.length,before);
+  const card=e.context.document.createElement('div');card.className='social-card-overlay';e.get('#mapContainer').append(card);
+  e.get('.pc-latest').click();assert.equal(e.get('.pc-latest').hidden,true);
+  assert.equal(e.requests.length,before);card.remove();e.api.resumeReading();
+  assert.equal(e.requests.length,before+1);assert.deepEqual(body(e.requests.at(-1)),{peer:'1002',throughId:8});
+});
+
+test('incoming chats update unread badges only after server summary and never create or select a tab',async()=>{
+  const e=environment();await e.init();await e.open();await e.open('1003');e.type('等我回来');
+  const input=e.get('.pc-input');e.api.onRealtime({type:'private-chat-message',peer:'1002',revision:2,message:message(20,'1002','1001')});
+  assert.equal(e.api.unreadFor('1002'),0);assert.equal(e.get('.pc-tab-unread'),null);
+  e.tick(100);e.ack(e.requests.at(-1),{owner:{account:'1001'},threads:[{peer:{account:'1002'},unread:3},{peer:{account:'1004'},unread:1}],unread:4,revision:2});
+  await settle();assert.equal(e.api.unreadFor('1002'),3);assert.equal(e.api.unreadFor('1004'),1);
+  assert.equal(e.get('.pc-tabs').children.length,2);assert.equal(e.get('.pc-tab-unread').textContent,'3');
+  assert.equal(e.get('.pc-input'),input);assert.equal(input.value,'等我回来');
+  assert.equal(e.get('.pc-log').dataset.peer,'1003');
+});
