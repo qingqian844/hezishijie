@@ -4,13 +4,15 @@ import http from 'node:http';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename,dirname,join,resolve} from 'node:path';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {createGameServer} from '../server/index.mjs';
 
 const PASSWORD='local-spirit-session-fixture-only';
 
 async function fixture(t){
   const temporaryRoot=resolve(tmpdir()),directory=mkdtempSync(join(temporaryRoot,'box-spirit-session-'));
-  const game=await createGameServer({dataFile:join(directory,'world.sqlite'),publicOrigin:'',moderation:false,apiOptions:{rateLimits:false}});
+  const challenge=fixtureChallenge();
+  const game=await createGameServer({captchaVerifier:challenge,dataFile:join(directory,'world.sqlite'),publicOrigin:'',moderation:false,apiOptions:{rateLimits:false}});
   const address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port;
   const pending=new Set();let observed=null;
   // Observe a real resolver result without changing authentication or mocking
@@ -29,6 +31,7 @@ async function fixture(t){
     rmSync(target,{recursive:true,force:true});
   });
   async function request(path,{body,cookie,method=body?'POST':'GET'}={}){
+    if(path==='/api/register'||path==='/api/login')body={...body,captcha:challenge.issue()};
     const response=await fetch(origin+path,{method,headers:{Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},...(body?{body:JSON.stringify(body)}:{})});
     return {status:response.status,body:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]};
   }

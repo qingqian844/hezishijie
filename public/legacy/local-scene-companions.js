@@ -6,24 +6,25 @@
   const STARTER_NAMES={seedBaby:'木精灵',dropBaby:'水精灵',numbMonkey:'火精灵',thunderMice:'雷精灵'};
   const ELEMENTS={wood:'木',water:'水',fire:'火',thunder:'雷'};
   // Native coordinates of the restored 1580x996 room. The orange plinths
-  // remain empty: the available source does not recover their hatch rules.
+  // open the storage panel. Carried companions do not also stand here.
   const PLINTHS=[[1120,466],[1323,468],[1156,624],[1362,624],[1190,789],[1436,789]];
   let layer=null,tooltip=null,signature='',disposed=false;
   const $=id=>document.getElementById(id);
   function make(tag,className,text){const node=document.createElement(tag);node.className=className;if(text!==undefined)node.textContent=String(text);return node;}
   function profile(){const value=root.BoxAPI?.getProfile?.();return value?.account?value:null;}
-  function owned(value){return (Array.isArray(value?.inventory?.spirits)?value.inventory.spirits:[]).filter(row=>row&&IMAGE_IDS.has(row.id)).slice(0,PLINTHS.length);}
+  function owned(value){return (Array.isArray(value?.inventory?.spirits)?value.inventory.spirits:[]).filter(row=>row&&row.location!=='bag'&&IMAGE_IDS.has(row.id)).slice(0,PLINTHS.length);}
   function name(row){return String(row.name||STARTER_NAMES[row.id]||'精灵').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24);}
   function level(row){return Number.isSafeInteger(row.level)&&row.level>0?row.level:null;}
   function element(row){return typeof row.element==='string'?(ELEMENTS[row.element]||row.element.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)):'';}
   function description(row){return [name(row),level(row)===null?'':'Lv'+level(row),element(row)?element(row)+'属性':''].filter(Boolean).join('　');}
   function hideTooltip(){if(tooltip)tooltip.hidden=true;}
   function clear(){layer?.remove();layer=null;tooltip=null;signature='';}
-  function inspect(id,event){
+  function inspect(row,event){
     event?.stopPropagation();hideTooltip();
     // Recheck current ownership when clicked; a removed record cannot open a
     // previous render's detail. This event only inspects and never equips.
-    if(root.BoxScenes?.current==='spiritRoom'&&owned(profile()).some(row=>row.id===id))root.dispatchEvent(new CustomEvent('box:spiritinspect',{detail:{id}}));
+    if(root.BoxScenes?.current!=='spiritRoom'||!owned(profile()).some(item=>item.id===row.id&&item.instanceId===row.instanceId))return;
+    root.dispatchEvent(new CustomEvent('box:spiritinspect',{detail:{id:row.id,...(row.instanceId&&{instanceId:row.instanceId})}}));
   }
   function showTooltip(row,point){
     if(!tooltip||!layer)return;
@@ -38,7 +39,7 @@
     const value=profile(),container=$('mapContainer'),pic=$('mapPic');
     if(root.BoxScenes?.current!=='spiritRoom'||!value||!container||!pic){clear();return;}
     const title=$('mapName');if(title)title.textContent=String(value.name||'小盒子').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)+'的精灵小屋';
-    const rows=owned(value),next=JSON.stringify([value.account,rows.map(row=>[row.id,row.name,row.level,row.element])]);
+    const rows=owned(value),next=JSON.stringify([value.account,rows.map(row=>[row.id,row.instanceId,row.name,row.level,row.element])]);
     if(!force&&layer?.isConnected&&next===signature)return;
     const focused=document.activeElement?.dataset?.sceneSpirit;
     clear();signature=next;
@@ -64,7 +65,7 @@
       control.addEventListener('pointerenter',event=>showTooltip(row,{x:event.clientX-frame.left,y:event.clientY-frame.top}));
       control.addEventListener('pointerleave',hideTooltip);control.addEventListener('pointerdown',event=>{event.stopPropagation();hideTooltip();});
       control.addEventListener('focus',()=>showTooltip(row,{x:x+38,y:y-104}));control.addEventListener('blur',hideTooltip);
-      control.addEventListener('click',event=>inspect(row.id,event));
+      control.addEventListener('click',event=>inspect(row,event));
       control.addEventListener('keydown',event=>{if(event.key==='Escape')hideTooltip();if(['Enter',' ','Escape'].includes(event.key))event.stopPropagation();});
       layer.appendChild(control);
     });

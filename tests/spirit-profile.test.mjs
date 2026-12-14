@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createStore} from '../server/store.mjs';
 import {hashPassword} from '../server/auth.mjs';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {createGameServer} from '../server/index.mjs';
 import {WebSocket} from 'ws';
 
@@ -42,9 +43,9 @@ test('owned companion and follow state survive reopening the SQLite database',()
     s.updateProfile(p.account,{spirit:null});s.close();s=createStore({filename});assert.equal(s.getProfile(p.account).spirit,null);
   }finally{s.close();rmSync(dir,{recursive:true,force:true});}
 });
-async function fixture(t,apiOptions={}){const game=await createGameServer({dataFile:':memory:',apiOptions:{rateLimits:false,...apiOptions}});const address=await game.listen(0);const origin='http://127.0.0.1:'+address.port;t.after(()=>game.close());
+async function fixture(t,apiOptions={}){const challenge=fixtureChallenge(),game=await createGameServer({captchaVerifier:challenge,dataFile:':memory:',apiOptions:{rateLimits:false,...apiOptions}});const address=await game.listen(0);const origin='http://127.0.0.1:'+address.port;t.after(()=>game.close());
   async function request(path,body,cookie,method=body?'POST':'GET'){const r=await fetch(origin+path,{method,headers:{Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};}
-  async function register(name){return request('/api/register',{name,password:'unit-fixture-only'});}
+  async function register(name){const password='unit-fixture-only';return request('/api/register',{name,password,confirmPassword:password,captcha:challenge.issue()});}
   return {game,origin,request,register};
 }
 test('starter API is authenticated, validates body, and concurrent requests cannot duplicate the claim',async t=>{
@@ -108,4 +109,31 @@ test('HTTP spirit and appearance edits reach live peers without client profile n
   assert.ok(visible);assert.equal(visible.spirit,'seedBaby');assert.equal(visible.name,'Changed');assert.equal(visible.skin,'#FFC2E2');assert.equal(visible.hat,'baozi');
   assert.equal(visible.server,1);assert.equal(visible.scene,'coffee2');assert.equal(visible.x,532);assert.equal(visible.y,404);
   assert.deepEqual(Object.keys(visible).sort(),expectedKeys);assert.equal(visible.pose,null);assert.equal(visible.serverTime,presence.serverTime);assert.ok(Number.isSafeInteger(visible.serverTime)&&visible.serverTime>0&&visible.serverTime<=Date.now()+1000);
+});
+
+test('E1 authenticated nursery uses the stored egg, not client time, species or reward fields',async t=>{
+  const f=await fixture(t),a=await f.register('孵化验收甲'),b=await f.register('孵化验收乙');
+  const egg=(body)=>f.request('/api/spirits/egg',body,a.cookie);
+  const action=(body,user=a)=>f.request('/api/spirits/action',body,user.cookie);
+  assert.equal((await egg({id:'dropBaby',incubation:'manual',readyAt:0})).status,400);
+  const offer=await egg({id:'dropBaby',incubation:'manual'});
+  assert.equal(offer.status,200);
+  const {eggId}=offer.body.egg;
+  assert.equal(offer.body.egg.readyAt,null);assert.equal(offer.body.egg.manual,true);
+  assert.equal((await action({action:'startHatch',eggId},b)).status,404);
+  assert.equal((await action({action:'hatch',eggId})).status,409);
+  assert.equal((await action({action:'startHatch',eggId,stars:5})).status,400);
+  const starts=await Promise.all([1,2].map(()=>action({action:'startHatch',eggId})));
+  assert.deepEqual(starts.map(r=>r.status).sort(),[200,409]);
+  const receipts=await Promise.all([1,2].map(()=>action({action:'instantHatch',eggId})));
+  assert.deepEqual(receipts.map(r=>r.status).sort(),[200,404]);
+  const born=receipts.find(r=>r.status===200).body;
+  assert.equal(born.firstDiscovery,true);assert.equal(born.hatched.location,'storage');
+  assert.equal(born.profile.coins,offer.body.profile.coins-10);
+  const snapshot=(await f.request('/api/spirits',null,a.cookie)).body;
+  assert.deepEqual(snapshot.spirits.discovered,['dropBaby']);assert.equal(snapshot.spirits.eggs.length,0);
+  assert.equal(snapshot.spirits.owned[0].instanceId,born.hatched.instanceId);
+  assert.equal(snapshot.spirits.owned[0].stars,1);assert.equal(snapshot.spirits.owned[0].stats.speed,12);
+  assert.equal(snapshot.profile.spirit,null);
+  assert.deepEqual((await f.request('/api/spirits',null,b.cookie)).body.spirits.discovered,[]);
 });

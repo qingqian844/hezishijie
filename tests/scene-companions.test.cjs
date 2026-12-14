@@ -90,3 +90,14 @@ test('six blue display slots do not populate orange hatch platforms with histori
   const e=setup({account:'1012121',name:'Owner',inventory:{spirits:ids.map((id,index)=>({id,name:id,level:index+1,element:'wood'}))},spirit:null});
   assert.equal(e.api.count,6);assert.equal(e.profile.inventory.spirits.length,7);assert.equal(e.slots()[5].dataset.sceneSpirit,'hmz');assert.equal(e.slots().some(node=>node.dataset.sceneSpirit==='ppg'),false);
 });
+
+test('bag spirits do not leave a second model on a plinth and identical species keep distinct inspection targets',()=>{
+  const pet=(instanceId,location)=>({instanceId,location,id:'dropBaby',name:'水滴宝宝',level:1,element:'water'});
+  const e=setup({account:'1012121',name:'Owner',inventory:{spirits:[pet('a','bag'),pet('b','storage'),pet('c','storage')]},spirit:'dropBaby',spiritInstance:'a'});
+  assert.equal(e.slots().length,2);
+  const button=e.slots()[1];button.click();
+  assert.equal(e.events.filter(event=>event.type==='box:spiritinspect')[0].detail.instanceId,'c');
+  e.adopt({...e.profile,inventory:{spirits:[pet('b','storage'),pet('a','storage'),pet('c','bag')]}});
+  button.click();assert.equal(e.events.filter(event=>event.type==='box:spiritinspect').length,1);
+  e.slots()[1].click();assert.equal(e.events.filter(event=>event.type==='box:spiritinspect')[1].detail.instanceId,'a');
+});

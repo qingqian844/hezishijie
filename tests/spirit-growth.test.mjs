@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {createSpiritStore} from '../server/spirit-store.mjs';
 import {SPIRIT_RULES as R,xpForLevel} from '../server/spirit-catalog.mjs';
-function setup(initial={}){
+function setup(initial={},clockStep=0){
   const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL);CREATE TABLE claims(account TEXT,claim TEXT,claimed_at INTEGER,PRIMARY KEY(account,claim));');
   let time=100000,serial=0;const events=[];
   const profile={account:'1000001',revision:0,server:1,scene:'spiritRoom',coins:3000,inventory:{spirits:[]},spirit:null,...initial};
@@ -11,7 +11,7 @@ function setup(initial={}){
   const one=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a),requireProfile=account=>{const row=one('SELECT profile FROM users WHERE account=?',account);if(!row)throw Error('not owned');return JSON.parse(row.profile);};
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}};
   const persist=p=>{p.revision=requireProfile(p.account).revision+1;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),p.account);};
-  const store=createSpiritStore({db,one,run,transaction,requireProfile,persist,now:()=>time,uuid:()=>`instance-${++serial}`,random:()=>0,missionHooks:{spiritAction:(p,event)=>events.push({...event,owned:p.inventory.spirits.some(row=>row.instanceId===event.instanceId)}),spiritTrial:(p,event)=>events.push({...event,action:'trial',owned:p.inventory.spirits.some(row=>row.instanceId===event.instanceId)})}});
+  const store=createSpiritStore({db,one,run,transaction,requireProfile,persist,now:()=>time+=clockStep,uuid:()=>`instance-${++serial}`,random:()=>0,missionHooks:{spiritAction:(p,event)=>events.push({...event,owned:p.inventory.spirits.some(row=>row.instanceId===event.instanceId)}),spiritTrial:(p,event)=>events.push({...event,action:'trial',owned:p.inventory.spirits.some(row=>row.instanceId===event.instanceId)})}});
   return {store,db,events,account:profile.account,advance(ms){time+=ms;},get profile(){return requireProfile(profile.account);},get state(){return store.getSpirits(profile.account);},action(body){return store.spiritAction(profile.account,body);},hatch(id='dropBaby'){const res=store.chooseStarterEgg(profile.account,id);time+=R.hatchMs;return store.spiritAction(profile.account,{action:'hatch',eggId:res.egg.eggId});}};
 }
 const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
@@ -84,4 +84,68 @@ test('foreign instance/fight identifiers, expiry and two simultaneous fights nev
 });
 test('release box is reversible, individual and cannot reopen the one-time starter claim',()=>{
   const e=setup(),row=e.hatch().hatched;e.action({action:'follow',instanceId:row.instanceId});e.action({action:'release',instanceId:row.instanceId});assert.equal(e.profile.inventory.spirits.length,0);assert.equal(e.profile.spirit,null);assert.equal(e.state.spirits.released[0].instanceId,row.instanceId);assert.equal(e.state.spirits.canChooseStarter,false);rejected(()=>e.store.chooseStarterEgg(e.account,'dropBaby'),'STARTER_ALREADY_CHOSEN');e.action({action:'restore',instanceId:row.instanceId});assert.equal(e.profile.inventory.spirits[0].instanceId,row.instanceId);assert.equal(e.profile.inventory.spirits[0].location,'storage');assert.equal(e.state.spirits.released.length,0);
+});
+
+test('E1 egg tray is untimed until explicit confirmation; retrieval, discovery and carry are distinct',()=>{
+  const e=setup();
+  rejected(()=>e.store.chooseStarterEgg(e.account,'dropBaby','now'),'INVALID_INCUBATION');
+  assert.equal(e.state.spirits.canChooseStarter,true);
+  const egg=e.store.chooseStarterEgg(e.account,'dropBaby','manual').egg;
+  const {eggId}=egg;
+  assert.equal(egg.manual,true);
+  e.advance(88000);
+  assert.equal(e.state.spirits.eggs[0].readyAt,null);assert.equal(e.state.spirits.eggs[0].ready,false);
+  assert.deepEqual(e.state.spirits.discovered,[]);
+  for(const action of ['instantHatch','hatch'])rejected(()=>e.action({action,eggId}),'EGG_NOT_STARTED');
+  rejected(()=>e.action({action:'startHatch',eggId:'not-mine'}),'EGG_NOT_FOUND');
+  rejected(()=>e.action({action:'startHatch',eggId,readyAt:1}),'SPIRIT_FIELDS');
+  assert.equal(e.profile.coins,3000);assert.equal(e.events.length,0);
+  const started=e.action({action:'startHatch',eggId}).egg;
+  assert.equal(started.readyAt-started.startedAt,5000);assert.equal(started.remainingMs,5000);
+  e.advance(4999);
+  rejected(()=>e.action({action:'startHatch',eggId}),'EGG_IN_PROGRESS');
+  rejected(()=>e.action({action:'hatch',eggId}),'EGG_NOT_READY');
+  e.advance(1);
+  const result=e.action({action:'hatch',eggId}),id=result.hatched.instanceId;
+  assert.equal(result.hatched.location,'storage');assert.equal(result.firstDiscovery,true);
+  assert.equal(result.hatched.temperament,'浮躁（速度+10%，防御-10%）');assert.equal(result.hatched.stars,1);
+  assert.equal(result.hatched.stats.speed,12);assert.equal(result.hatched.stats.defense,13);
+  rejected(()=>e.action({action:'hatch',eggId}),'EGG_NOT_FOUND');
+  assert.deepEqual(e.state.spirits.discovered,['dropBaby']);
+  assert.equal(e.events.length,1);
+  e.action({action:'carry',instanceId:id});e.action({action:'follow',instanceId:id});
+  assert.equal(e.profile.spiritInstance,id);assert.equal(e.profile.coins,3000);
+  const fight=e.action({action:'startFight',instanceId:id,mode:'trial'}).fight;
+  assert.deepEqual(fight.player.stats,result.hatched.stats);
+  e.action({action:'abandonFight',fightId:fight.fightId});
+  const other=e.action({action:'buyEgg',id:'dropBaby',incubation:'manual'}).egg;
+  e.action({action:'startHatch',eggId:other.eggId});e.advance(5000);
+  const second=e.action({action:'hatch',eggId:other.eggId}).hatched;
+  assert.equal(second.stats.speed,11);assert.equal(second.stats.defense,14);
+  assert.equal(second.temperament,undefined);assert.equal(second.stars,undefined);
+});
+test('a manually purchased egg cannot be double-charged or grant another species discovery',()=>{
+  const e=setup();
+  const first=e.store.chooseStarterEgg(e.account,'seedBaby','manual').egg;
+  e.action({action:'startHatch',eggId:first.eggId});e.advance(5000);
+  const old=e.action({action:'instantHatch',eggId:first.eggId}).hatched;
+  assert.equal(e.profile.coins,3000);
+  e.action({action:'release',instanceId:old.instanceId});
+  assert.deepEqual(e.state.spirits.discovered,['seedBaby']);
+  rejected(()=>e.action({action:'buyEgg',id:'seedBaby',incubation:'bad'}),'INVALID_INCUBATION');
+  const {eggId}=e.action({action:'buyEgg',id:'seedBaby',incubation:'manual'}).egg;
+  assert.equal(e.profile.coins,3000-R.eggPrice);
+  e.action({action:'startHatch',eggId});
+  const paid=e.action({action:'instantHatch',eggId});
+  assert.equal(paid.firstDiscovery,false);assert.equal(paid.hatched.location,'storage');
+  rejected(()=>e.action({action:'instantHatch',eggId}),'EGG_NOT_FOUND');
+  assert.equal(e.profile.coins,3000-R.eggPrice-R.instantHatchPrice);
+  assert.deepEqual(e.state.spirits.discovered,['seedBaby']);
+});
+
+test('trial expiry is anchored to the same instant as the persisted trial start',()=>{
+  const e=setup({inventory:{spirits:[{id:'seedBaby',instanceId:'tick',location:'bag'}]}},1);
+  const fight=e.action({action:'startFight',instanceId:'tick',mode:'trial'}).fight;
+  const record=e.db.prepare('SELECT * FROM spirit_trial_starts WHERE fight_id=?').get(fight.fightId);
+  assert.equal(fight.expiresAt-record.started_at,R.fightExpiryMs);
 });

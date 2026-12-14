@@ -37,5 +37,10 @@ test('displayed icons and board are installed PNGs with provenance, and the orig
  const folder=path.resolve(__dirname,'../public/legacy/UI/spirit-learning'),metadata=JSON.parse(fs.readFileSync(path.join(folder,'provenance.json'),'utf8'));
  for(const file of ['task-board-v1.png',...images.map(e=>path.basename(e.src))]){const data=fs.readFileSync(path.join(folder,file));assert.deepEqual([...data.subarray(0,8)],[137,80,78,71,13,10,26,10]);const record=metadata.outputs.find(r=>r.path===file);assert.ok(record);assert.equal(require('node:crypto').createHash('sha256').update(data).digest('hex'),record.sha256);}
  assert.ok(images.every(e=>e.src.startsWith('/legacy/UI/spirit-learning/')));assert.ok(x.flat().some(e=>e.textContent.includes('瓶装道具仅预览，不发放')));assert.equal(images.find(e=>e.alt==='未识别的瓶装奖励预览').src,'/legacy/UI/spirit-learning/pink-bottle-native-v1.png');
- const native=fs.readFileSync(metadata.nativeSource.path),installed=fs.readFileSync(path.join(folder,'pink-bottle-native-v1.png'));assert.deepEqual(installed,native);assert.equal(x.calls.filter(c=>c.options.method==='POST').length,0);
+ // The GitHub distribution contains installed art and its provenance, not
+ // the full Flash export. Compare bytes as well when the export is present.
+ const installed=fs.readFileSync(path.join(folder,'pink-bottle-native-v1.png'));
+ assert.equal(require('node:crypto').createHash('sha256').update(installed).digest('hex'),metadata.nativeSource.sha256);
+ if(fs.existsSync(metadata.nativeSource.path))assert.deepEqual(installed,fs.readFileSync(metadata.nativeSource.path));
+ assert.equal(x.calls.filter(c=>c.options.method==='POST').length,0);
 });

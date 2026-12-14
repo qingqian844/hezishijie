@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdtempSync,mkdirSync,realpathSync,rmSync} from 'node:fs';
 import {basename,dirname,join,resolve} from 'node:path';
 import {WebSocket} from 'ws';
+import {fixtureChallenge} from './fixture-challenge.mjs';
 import {createGameServer} from '../../server/index.mjs';
 import {MISSIONS,CITIZEN_LEVEL_XP,citizenState} from '../../server/mission-catalog.mjs';
 
@@ -19,7 +20,7 @@ export async function spiritTrialHttpFixture(t){
   const root=realpathSync(configured),directory=mkdtempSync(join(root,prefix));
   const target=realpathSync(directory),filename=join(target,'world.sqlite');
   assert.equal(dirname(target),root);assert.ok(basename(target).startsWith(prefix));created.add(target);
-  const sockets=[],requests=[],games=[];let game,origin;
+  const challenge=fixtureChallenge(),sockets=[],requests=[],games=[];let game,origin;
   t.after(async()=>{
     for(const socket of sockets)socket.ws.terminate();
     for(const server of games){server.server.closeAllConnections();await server.close();}
@@ -29,7 +30,7 @@ export async function spiritTrialHttpFixture(t){
     rmSync(actual,{recursive:true,force:true});created.delete(actual);
   });
   async function start(){
-    game=await createGameServer({dataFile:filename,secureCookies:false,apiOptions:{rateLimits:false}});
+    game=await createGameServer({dataFile:filename,captchaVerifier:challenge,secureCookies:false,apiOptions:{rateLimits:false}});
     games.push(game);const address=await game.listen(0,'127.0.0.1');
     assert.ok(![4173,4174].includes(address.port));origin='http://127.0.0.1:'+address.port;
   }
@@ -50,10 +51,10 @@ export async function spiritTrialHttpFixture(t){
   }
   async function register(name){
     const password='isolated-spirit-trial-http-12345';
-    const signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password}});
+    const signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue()}});
     assert.equal(signup.status,201,signup.data.message);assert.ok(signup.cookie);
     await ok({cookie:signup.cookie},'/api/logout',{method:'POST',body:{}});
-    const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password}});
+    const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password,captcha:challenge.issue()}});
     assert.equal(login.status,200,login.data.message);assert.match(login.cookie,/^box_session=/);
     assert.notEqual(login.cookie,signup.cookie);
     return {account:login.data.profile.account,cookie:login.cookie};

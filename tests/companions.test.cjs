@@ -22,11 +22,11 @@ async function setup(initial={}){
   const body=new Element('body');body.isConnected=true;const document={body,activeElement:body,createElement:tag=>new Element(tag),querySelector:selector=>body.querySelector(selector)};
   class ClientDate extends Date{static now(){return time;}}
   const context={document,console,Date:ClientDate,Promise,setTimeout,clearTimeout,setInterval:fn=>{intervals.set(++intervalIndex,fn);return intervalIndex;},clearInterval:id=>intervals.delete(id),confirm:()=>true,BoxInventory:{describeHat(){return null;},applyHat(){}},addEventListener(name,fn){listeners[name]=fn;},BoxAPI:{getProfile:()=>state,adopt:value=>{state=value;context.BoxCompanions.onProfile(value);},request:(url,opts={})=>{
-    const row={url,opts};requests.push(row);const execute=()=>{try{let value;if(url==='/api/spirits')value=store.getSpirits(state.account);else if(url==='/api/spirits/egg')value=store.chooseStarterEgg(state.account,opts.body.id);else if(url==='/api/spirits/action')value=store.spiritAction(state.account,opts.body);else throw Error('unexpected API');return Promise.resolve(value);}catch(error){return Promise.reject(error);}};
+    const row={url,opts};requests.push(row);const execute=()=>{try{let value;if(url==='/api/spirits')value=store.getSpirits(state.account);else if(url==='/api/spirits/egg')value=store.chooseStarterEgg(state.account,opts.body.id,opts.body.incubation);else if(url==='/api/spirits/action')value=store.spiritAction(state.account,opts.body);else throw Error('unexpected API');return Promise.resolve(value);}catch(error){return Promise.reject(error);}};
     if(opts.method&&deferWrites)return new Promise((resolve,reject)=>{row.resolve=()=>execute().then(resolve,reject);row.reject=reject;});return execute();}}};context.window=context;
   vm.runInNewContext(source,context);const api=context.BoxCompanions;api.init({profile:state,equipHat:id=>new Promise((resolve,reject)=>equipment.push({id,resolve,reject})),onError:e=>errors.push(e),stopMovement:()=>requests.push({stopped:true})});
   const get=s=>document.querySelector(s),label=text=>[...get('#companionLayer').querySelectorAll('button')].find(el=>el.getAttribute('aria-label')===text);
-  return {api,context,get,label,requests,equipment,errors,store,db,intervals,get state(){return state;},get saved(){return requireProfile(state.account);},advance(ms){time+=ms;for(const fn of [...intervals.values()])fn();},defer(value=true){deferWrites=value;},adopt(value){state=value;api.onProfile(value);},async born(id='dropBaby'){const egg=store.chooseStarterEgg(state.account,id).egg;time+=5000;const result=store.spiritAction(state.account,{action:'hatch',eggId:egg.eggId});state=result.profile;api.onProfile(state);return result.hatched;}};
+  return {api,context,get,label,listeners,requests,equipment,errors,store,db,intervals,get state(){return state;},get saved(){return requireProfile(state.account);},advance(ms){time+=ms;for(const fn of [...intervals.values()])fn();},defer(value=true){deferWrites=value;},adopt(value){state=value;api.onProfile(value);},async born(id='dropBaby'){const egg=store.chooseStarterEgg(state.account,id).egg;time+=5000;const result=store.spiritAction(state.account,{action:'hatch',eggId:egg.eggId});state=result.profile;api.onProfile(state);return result.hatched;}};
 }
 test('initial selection uses real egg time; mature preview waits for one server-approved takeback before warehouse',async()=>{
   const e=await setup();e.api.openSpirits();await settle();assert.equal(e.api.mode,'starter');assert.equal(e.label('确认选择精灵').disabled,true);assert.equal([...e.get('.starter-choices').querySelectorAll('button')].length,4);
@@ -76,10 +76,10 @@ test('warehouse refuses a sixth carried instance until a real store action frees
 });
 test('released instance restore is free at 44 owned and disabled at the real 45-owned capacity',async()=>{
   const spirits=Array.from({length:45},(_,i)=>({id:'dropBaby',instanceId:'owned-'+i,xp:0,evolution:0,location:'storage',hp:120,mp:80}));const e=await setup({inventory:{spirits,transports:[]}});
-  e.api.openSpirits('owned-0');await settle();e.label('放生精灵').click();await settle();await settle();assert.equal(e.state.inventory.spirits.length,44);
+  e.api.openSpirits('owned-0');await settle();e.label('放生精灵').click();e.label('确定').click();await settle();await settle();assert.equal(e.state.inventory.spirits.length,44);
   const bought=e.store.spiritAction(e.state.account,{action:'buyEgg',id:'seedBaby'});e.adopt(bought.profile);e.advance(5000);const hatched=e.store.spiritAction(e.state.account,{action:'hatch',eggId:bought.egg.eggId});e.adopt(hatched.profile);await e.api.refresh();assert.equal(e.state.inventory.spirits.length,45);
   e.label('放生箱').click();assert.equal(e.label('接回精灵').disabled,true);const before=e.requests.length;e.label('接回精灵').click();assert.equal(e.requests.length,before);
-  e.api.openSpirits('owned-1');await settle();e.label('放生精灵').click();await settle();await settle();e.label('放生箱').click();assert.equal(e.label('接回精灵').disabled,false);const coins=e.state.coins;e.label('接回精灵').click();await settle();assert.equal(e.state.inventory.spirits.length,45);assert.equal(e.state.inventory.spirits.find(row=>row.instanceId==='owned-0').location,'storage');assert.equal(e.state.coins,coins);
+  e.api.openSpirits('owned-1');await settle();e.label('放生精灵').click();e.label('确定').click();await settle();await settle();e.label('放生箱').click();assert.equal(e.label('接回精灵').disabled,false);const coins=e.state.coins;e.label('接回精灵').click();await settle();assert.equal(e.state.inventory.spirits.length,45);assert.equal(e.state.inventory.spirits.find(row=>row.instanceId==='owned-0').location,'storage');assert.equal(e.state.coins,coins);
 });
 test('battle shows both HP/MP, sends only move/expected turn and adopts server rewards',async()=>{
   const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();assert.equal(e.api.mode,'fight');assert.equal([...e.get('#companionLayer').querySelectorAll('.fight-meter')].length,4);const before=e.state.inventory.spirits[0].mp;e.label('技能').click();await settle();assert.equal(e.state.inventory.spirits[0].mp,before-12);assert.ok(e.get('.fight-float'));const request=e.requests.filter(row=>row.url==='/api/spirits/action').at(-1);assert.deepEqual(Object.keys(request.opts.body).sort(),['action','expectedTurn','fightId','move']);while(e.api.state.fight.status==='active'){e.label('普攻').click();await settle();}assert.match(e.get('.fight-result').textContent,/获得 20 经验 · 0 盒币/);assert.equal(e.state.inventory.spirits[0].xp,20);assert.ok(e.api.state.tutorial.battle);e.label('返回精灵背包').click();assert.equal(e.api.mode,'storage');
@@ -91,7 +91,7 @@ test('closed or scene-changed late actions adopt truth without reopening UI or r
   const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();e.defer();e.label('培养 10币').click();const req=e.requests.at(-1);e.api.sceneChanged();assert.equal(e.api.visible,false);assert.equal(e.intervals.size,0);req.resolve();await settle();assert.equal(e.api.visible,false);assert.equal(e.saved.coins,2990);assert.equal(e.saved.inventory.spirits[0].xp,0);
 });
 test('release is individual and reversible without allowing another starter claim',async()=>{
-  const e=await setup(),row=await e.born();e.api.openSpirits(row.instanceId);await settle();e.label('精灵仓库').click();e.label('放生精灵').click();await settle();await settle();assert.equal(e.saved.inventory.spirits.length,0);e.label('放生箱').click();assert.equal(e.get('.storage-count').textContent,'放生箱中共有1只精灵');e.label('接回精灵').click();await settle();assert.equal(e.state.inventory.spirits[0].instanceId,row.instanceId);assert.equal(e.state.inventory.spirits[0].location,'storage');assert.equal(e.api.state.canChooseStarter,false);
+  const e=await setup(),row=await e.born();e.api.openSpirits(row.instanceId);await settle();e.label('精灵仓库').click();e.label('放生精灵').click();e.label('确定').click();await settle();await settle();assert.equal(e.saved.inventory.spirits.length,0);e.label('放生箱').click();assert.equal(e.get('.storage-count').textContent,'放生箱中共有1只精灵');e.label('接回精灵').click();await settle();assert.equal(e.state.inventory.spirits[0].instanceId,row.instanceId);assert.equal(e.state.inventory.spirits[0].location,'storage');assert.equal(e.api.state.canChooseStarter,false);
 });
 test('guide has three viewing cards and five empty slots; real completion remains a server acknowledgement',async()=>{
   const e=await setup();await e.born();e.api.openGuide();await settle();assert.equal([...e.get('.guide-cards').querySelectorAll('.guide-card')].length,8);assert.equal([...e.get('.guide-cards').querySelectorAll('button')].length,3);assert.equal([...e.get('.guide-cards').querySelectorAll('.guide-card-empty')].length,5);assert.equal(e.get('.guide-intro').textContent,'请选择一个想要观看的教学动画');assert.match(e.get('.guide-cards').textContent,/精灵孵化已完成/);assert.match(e.get('.guide-cards').textContent,/精灵战斗未完成/);
@@ -143,4 +143,55 @@ test('taking one ready egg opens its actual warehouse entry even while other que
 });
 test('new clean shells contain no sample values, screenshot pixels or embedded text',()=>{
   for(const name of ['spirit-bag-shell-v1.svg','spirit-incubator-shell-v1.svg']){const svg=fs.readFileSync(path.join(__dirname,'../public/legacy/UI/companions',name),'utf8');assert.ok(svg.includes('<svg'));assert.ok(!svg.includes('<image'));assert.ok(!svg.includes('<text'));assert.ok(!/LV20|130\/130|优酷|KK/.test(svg));}assert.ok(!source.includes('培养暂未开放'));assert.ok(!source.includes('localStorage'));assert.ok(!source.includes('won:true'));
+});
+
+function nursery(e){
+  const {document}=e.context,map=document.createElement('div');map.id='mapContainer';document.body.append(map);
+  e.context.BoxScenes={current:'spiritRoom'};
+  e.listeners['box:scenechanged']({detail:{id:'spiritRoom'}});
+}
+test('E1 owner onboarding, manual tray, cancel and confirm, discovery, bag and follow',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1});nursery(e);await settle();
+  assert.equal(e.api.mode,'welcome');assert.equal(e.requests.some(r=>r.opts?.method==='POST'),false);
+  e.label('听长老介绍精灵').click();
+  for(const element of '木火水雷'){
+    assert.ok(e.get('.starter-lesson').textContent.includes(element+'系精灵'));
+    assert.equal(e.label('水精灵').disabled,true);
+    e.label('下一种精灵').click();
+  }
+  e.label('水精灵').click();e.label('确认选择精灵').click();await settle();
+  assert.equal(e.api.mode,'welcome');e.label('查看精灵攻略').click();await settle();
+  assert.equal(e.api.mode,'guide');e.advance(90000);
+  e.label('关闭').click();e.get('.spirit-room-basket').click();await settle();
+  assert.equal(e.label('孵化').disabled,true);assert.equal(e.get('.incubator-preview'),null);
+  e.label('选择水滴宝宝的蛋').click();e.label('孵化').click();
+  const stale=e.label('确定');e.label('再想想').click();stale.click();await settle();
+  assert.equal(e.api.state.eggs[0].startedAt,null);assert.equal(e.state.inventory.spirits.length,0);
+  e.label('孵化').click();e.label('确定').click();await settle();
+  assert.equal(e.get('.incubator-remaining').textContent,'5秒');assert.equal(e.label('选择水滴宝宝的蛋'),undefined);
+  e.label('瞬间孵化 10币').click();e.label('再想想').click();e.advance(5000);
+  assert.equal(e.state.inventory.spirits.length,0);e.label('取回').click();await settle();
+  assert.equal(e.state.coins,3000);assert.equal(e.state.inventory.spirits[0].location,'storage');
+  assert.match(e.get('.spirit-decision').textContent,/取回成功/);
+  e.label('知道了').click();e.label('去图鉴').click();await settle();
+  assert.equal(e.get('.album-progress').textContent,'已发现 1 / 4');assert.match(e.get('.album-detail').textContent,/水滴宝宝/);
+  e.label('关闭').click();e.api.openSpirits();await settle();
+  assert.ok(e.get('.bag-empty'));e.label('精灵仓库').click();
+  e.label('放生精灵').click();e.label('再想想').click();assert.equal(e.saved.inventory.spirits.length,1);
+  e.label('带走精灵').click();await settle();
+  e.label('知道了').click();assert.ok(e.get('.bag-details'));e.label('跟随').click();await settle();
+  assert.equal(e.saved.spirit,'dropBaby');assert.equal(e.saved.inventory.spirits.length,1);
+  e.label('精灵仓库').click();assert.equal(e.get('.storage-count').textContent,'仓库中共有0只精灵');
+  assert.equal(e.get('.storage-page').textContent,'0/0');assert.equal(e.label('带走精灵'),undefined);
+  e.label('精灵背包').click();e.label('寄养').click();await settle();e.label('精灵仓库').click();
+  assert.equal(e.get('.storage-count').textContent,'仓库中共有1只精灵');assert.equal(e.saved.spirit,null);
+  e.api.sceneChanged();assert.equal(e.get('#spiritRoomTools'),null);
+});
+test('a guest, stale room read or closed dialog cannot auto-select or start an egg',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,visitOwner:'1000002'});nursery(e);await settle();
+  assert.equal(e.api.visible,false);assert.equal(e.get('#spiritRoomTools'),null);
+  const me=await setup({scene:'spiritRoom',server:1});let resume;
+  me.context.BoxOnline={room:{owner:me.state.account,scene:'spiritRoom',server:1},ready:true,ensureSceneProfile:()=>new Promise(resolve=>{resume=resolve;})};
+  nursery(me);await settle();me.api.sceneChanged();resume();await settle();
+  assert.equal(me.api.visible,false);assert.equal(me.requests.some(r=>r.url==='/api/spirits'),false);
 });

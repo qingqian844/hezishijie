@@ -317,3 +317,87 @@
 .companion-practice .fight-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .companion-practice .fight-controls{width:205px}
 .companion-practice .fight-action{font-size:13px}
+
+/* E1 · The elder's tour, the real incubator and the discovery book. */
+.spirit-room-tools{position:absolute;inset:0;z-index:186;pointer-events:none;font-family:"Microsoft YaHei",sans-serif}
+.spirit-room-tools button{position:absolute;pointer-events:auto;cursor:pointer;padding:0;background:none;border:0}
+.spirit-room-tools button:focus-visible,.spirit-room-tools .spirit-room-basket:hover,.spirit-room-tools .spirit-room-plinth:hover{outline:3px solid #ffdf54;outline-offset:2px;box-shadow:0 0 16px 5px #ffed75bd}
+.spirit-room-basket{left:109px;top:195px;width:125px;height:85px;border-radius:45%}
+.spirit-room-basket:not([data-count=""]):after{position:absolute;right:4px;top:-12px;content:attr(data-count);min-width:25px;border-radius:14px;color:white;background:#ec3717;font:bold 17px/25px sans-serif;border:2px solid #fff5bf;box-shadow:0 1px 3px #785429}
+.spirit-room-plinth{left:558px;top:278px;width:109px;height:49px;border-radius:50%}
+.spirit-room-link{right:3px;width:60px;height:66px;filter:drop-shadow(0 2px 1px #573323)}
+.spirit-room-link:hover{transform:scale(1.09)}
+.spirit-room-link img{display:block;width:46px;height:46px;object-fit:contain;pointer-events:none;margin:auto;border-radius:13px}
+.spirit-room-link span{position:relative;display:block;margin-top:-8px;color:#fff8ab;font:bold 17px/20px "Microsoft YaHei",sans-serif;text-shadow:1.5px 1.5px #833f21,-1.5px -1.5px #833f21,1.5px -1.5px #833f21,-1.5px 1.5px #833f21}
+.companion-welcome{background:#090500a6}
+.companion-welcome .companion-panel{width:1024px;height:630px}
+.companion-welcome .companion-close,.companion-album .companion-close{right:28px;top:34px;width:37px;height:37px;background:url('UI/public/close.png') center/contain no-repeat;z-index:8}
+.companion-welcome .tutorial-dialogue-text{font-size:24px;line-height:1.48;right:50px}
+.spirit-room-received{position:absolute;top:31px;left:467px;width:86px;height:110px;filter:drop-shadow(0 4px 12px #ffdd36)}
+.spirit-room-plus{position:absolute;top:58px;left:549px;color:#fff575;font:bold 29px/1.2 sans-serif;text-shadow:2px 2px #b96304,-1px -1px #b96304}
+.starter-elder{position:absolute;top:-43px;left:-33px;width:171px;height:178px;object-fit:contain}
+.starter-title{left:116px;right:80px;top:63px;font-size:33px}
+.starter-choice[aria-pressed=true]{background:radial-gradient(ellipse,#fcdb6399,transparent 70%)}
+.starter-choice:disabled .starter-hint{display:none}
+.starter-hint{top:6px;left:-8px;right:-8px;transform:translateY(-100%);padding:4px;color:#96551c;background:#fffcf4;border:2px solid #e1b67a;line-height:1.45;z-index:3}
+.starter-hint:after{position:absolute;content:"";left:calc(50% - 10px);top:100%;border:10px solid transparent;border-top-color:#fff9e9}
+.starter-hint strong,.starter-hint span{display:block}
+.starter-hint strong{border-radius:3px;background:#ffdeae;font-size:16px}
+.starter-hint span+span{border-top:1px dashed #ebc37c;font-size:14px}
+.companion-panel .starter-lesson{top:25px;width:338px;min-height:82px;z-index:4;padding:10px 45px 10px 19px;text-align:left;background:linear-gradient(#b2cfff,#8ec0ff);border:4px solid #fcffff;box-shadow:0 0 0 3px #31548b,0 4px 8px #552e27;border-radius:24px;font-size:19px;line-height:1.4;color:#1f456f}
+.starter-lesson strong{color:#b32915}
+.starter-lesson:after{content:"";position:absolute;left:calc(50% - 17px);top:calc(100% + 9px);width:34px;height:41px;clip-path:polygon(25% 0,75% 0,75% 50%,100% 50%,50% 100%,0 50%,25% 50%);background:linear-gradient(#e7130c,#ff9720)}
+.starter-lesson .tutorial-mouse{right:10px;bottom:19px}
+.companion-panel .starter-skip{right:96px;bottom:47px;font-weight:bold;font-size:17px;color:#613408;text-decoration:underline}
+.companion-panel .guide-incubator{left:55px;top:458px;height:39px;font-size:17px;padding:6px 18px}
+.incubator-tray-time{position:absolute;bottom:6px;left:0;right:0;color:#fff6ce;font-weight:bold;text-shadow:1px 2px 2px #4e250f}
+.companion-panel[data-manual=true] .incubator-hatch,.companion-panel[data-manual=true] .incubator-instant,.spirit-decision .spirit-decision-btn{left:101px;top:410px;width:132px;height:44px;border:3px solid #563b69;border-radius:23px;font-size:21px;line-height:1;color:#fff;background:linear-gradient(#5edffd,#079eed 50%,#0675d8);box-shadow:inset 0 2px 2px #dff9ff,0 2px 0 #be9055;text-shadow:0 2px #1c76bd;font-weight:bold}
+.companion-panel[data-manual=true] .incubator-instant{font-size:15px}
+.companion-panel[data-manual=true] .incubator-hatch:disabled{filter:grayscale(1);opacity:.7}
+.companion-panel .incubator-buy-egg{font-size:14px;font-weight:bold}
+.spirit-decision{position:absolute;inset:-200px;z-index:30;display:flex;align-items:center;justify-content:center;background:#fcf4d15c}
+.spirit-decision-box{width:435px;min-height:250px;padding:18px 28px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;border:7px solid #af6939;border-radius:18px 18px 45px 18px;background:linear-gradient(140deg,#fff8dd,#e7dfbf);box-shadow:inset 0 0 0 4px #fff9df,inset 0 0 10px 7px #b57832,0 0 0 5px #eebb7f,0 0 0 8px #8a5029,0 0 0 11px #ffecb9,0 8px 17px #563817}
+.spirit-decision-box p{margin:0;color:#74481e;text-align:center;font-size:23px;line-height:1.4;white-space:pre-line;font-weight:bold}
+.spirit-decision-art{width:80px;height:80px;padding:6px;border:3px solid #784316;border-radius:8px;background:#a9773d;box-shadow:inset 0 2px 8px #714013}
+.spirit-decision-actions{display:flex;gap:45px}
+.spirit-decision .spirit-decision-btn{position:static;width:115px}
+.companion-album .companion-panel{width:795px;height:490px;background:url('UI/companions/tutorial/guide-shell-v1.png') center/100% 100% no-repeat}
+.companion-album .guide-title{top:19px}
+.album-progress{position:absolute;right:88px;top:57px;font-size:17px;color:#76431e;font-weight:bold}
+.album-book{position:absolute;inset:95px 64px 85px;display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(90deg,#fff5ca 40%,#efd397 49%,#b17a3f 50%,#ffe6a8 51%,#fff3c2 62%);border-radius:23px 23px 45px 23px;border:3px solid #8b5822;box-shadow:0 4px 0 #b48044,0 6px 0 #684824,inset 0 2px 7px #bd955a}
+.album-pages{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;padding:19px 29px;gap:12px}
+.companion-panel .album-slot{position:relative;background:#e9cc91;box-shadow:inset 0 2px 6px #b5894d;border-radius:12px;font-size:16px}
+.companion-panel .album-slot[aria-pressed=true]{background:#ffdb4b;box-shadow:0 0 0 3px #d99411,inset 0 2px 8px #fff5a4}
+.album-art,.album-secret{display:block;width:79px;height:75px;margin:auto!important;line-height:75px;font-size:46px;color:#cca366}
+.album-detail{padding:34px 30px;color:#75491f;font-size:17px;line-height:1.5}
+.album-detail h3{margin:0 0 16px;font-size:26px;color:#913a0c}
+.album-detail strong{color:#267e70}.album-detail p{margin:10px 0}
+.companion-panel .album-incubator,.companion-panel .album-storage{bottom:36px;left:283px;width:100px}
+.companion-panel .album-storage{left:410px}
+
+/* Use the existing crowned idle sheet in the incubator and both storage sizes. */
+.companion-storage .bag-idle-water,.companion-incubator .bag-idle-water,.storage-element{overflow:hidden}
+.bag-idle-water.storage-picture .bag-idle-image,.bag-idle-water.storage-slot-picture .bag-idle-image,.bag-idle-water.incubator-ready-picture .bag-idle-image{position:absolute;left:-16%;top:-21%;width:132%;height:132%}
+.storage-water-icon{position:absolute;left:-13px;top:-16px;width:56px;height:58px}
+.companion-storage .storage-info{font-size:15px;line-height:20px}
+.companion-storage .storage-info-note{top:485px;font-size:12px;color:#71552e}
+.companion-panel .storage-carry{left:150px}
+.companion-panel .storage-cultivate{left:228px}
+.companion-panel .storage-release-action{left:73px;top:283px;width:70px;height:46px;font-size:15px;font-weight:bold;text-decoration:none}
+.companion-panel .storage-action-icon{left:14px;top:-7px;width:42px;height:40px}
+.companion-panel .storage-action-label{color:#fff272}
+.companion-panel .spirit-tool:focus-visible{outline-color:#2080d6}
+.spirit-five-bag .spirit-incubator-link,.spirit-five-bag .spirit-guide-link,.spirit-five-bag .spirit-fight-link,.spirit-five-bag .bag-aptitude-link,.spirit-five-bag .bag-tutorial-complete{color:#fff9ce;text-shadow:1px 1px #653201,-1px -1px #653201,1px -1px #653201,-1px 1px #653201;font-size:14px}
+.spirit-room-link img{border-radius:20px}
+.spirit-room-link span{color:#fff7cd;text-shadow:2px 1.5px #18549b,-1.5px -1.5px #18549b,1.5px -1.5px #18549b,-1.5px 1.5px #18549b}
+.album-progress{right:135px}
+.companion-welcome .companion-close,.companion-album .companion-close,.companion-starter .companion-close,.companion-guide .companion-close,.companion-incubator .companion-close{border-radius:50%;border:2px solid #8f4816;background:radial-gradient(circle at 45% 20%,#ff786f,#d5141c 65%,#8d1115);box-shadow:0 2px 2px #6c3323}
+.companion-welcome .companion-close:after,.companion-album .companion-close:after,.companion-starter .companion-close:after,.companion-guide .companion-close:after,.companion-incubator .companion-close:after{content:"×";display:block;color:#fff6cd;font:900 34px/28px Arial;transform:rotate(-6deg)}
+.companion-panel .guide-elder{left:-19px;top:-8px;width:163px;height:177px;overflow:visible}
+.companion-panel .guide-elder-picture{width:100%;height:100%;left:0;top:0}
+.companion-panel .guide-title{font-size:40px;color:#ffbb20;text-shadow:1px 2px #873503,-2px -1px #a24700,2px -1px #a24700,-2px 2px #a24700,0 5px #712513}
+.companion-panel .guide-intro{top:102px}
+.companion-panel .guide-incubator{font-size:16px}
+.companion-panel .guide-card-status{font-weight:900;color:#ad2509}
+.starter-lesson:focus-visible{outline:none}
+.companion-panel .starter-choice[aria-pressed=true]:not(:disabled) .starter-hint{opacity:1}

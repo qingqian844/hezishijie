@@ -17,5 +17,13 @@ export const SPIRIT_SPECIES=Object.freeze(rows.map(([id,name,element,elementName
 export const SPIRIT_BY_ID=new Map(SPIRIT_SPECIES.map(row=>[row.id,row]));
 export const xpForLevel=level=>20*(level-1)*level;
 export function spiritLevel(xp){let level=1;while(level<SPIRIT_RULES.maxLevel&&xp>=xpForLevel(level+1))level++;return level;}
-export function spiritStats(species,level,evolution=0){const base=SPIRIT_BY_ID.get(species)?.base;if(!base)throw new TypeError('Unknown spirit species');const multiplier=1+Math.min(evolution,1)*.2;return {maxHp:Math.floor((base.hp+(level-1)*12)*multiplier),maxMp:Math.floor((base.mp+(level-1)*6)*multiplier),attack:Math.floor((base.attack+(level-1)*3)*multiplier),defense:Math.floor((base.defense+(level-1)*2)*multiplier),speed:base.speed+(level-1)};}
+// E1 09:47, E2 00:56. This is the observed starter's disposition,
+// not a blanket change to all water species or to pre-existing saves.
+export const WATER_STARTER='water-starter-e1';
+export function spiritStats(species,level,evolution=0,trait=null){const base=SPIRIT_BY_ID.get(species)?.base;if(!base)throw new TypeError('Unknown spirit species');const multiplier=1+Math.min(evolution,1)*.2;const stats={maxHp:Math.floor((base.hp+(level-1)*12)*multiplier),maxMp:Math.floor((base.mp+(level-1)*6)*multiplier),attack:Math.floor((base.attack+(level-1)*3)*multiplier),defense:Math.floor((base.defense+(level-1)*2)*multiplier),speed:base.speed+(level-1)};
+  if(species==='dropBaby'&&trait===WATER_STARTER){
+    stats.speed=Math.round(stats.speed*1.1);stats.defense=Math.round(stats.defense*.9);
+  }
+  return stats;
+}
 export function spiritCatalog(){return {version:1,species:SPIRIT_SPECIES,rules:SPIRIT_RULES,ruleNotice:'成长、培养费用和战斗数值使用本地重建规则；原版完整公式尚未恢复。'};}
