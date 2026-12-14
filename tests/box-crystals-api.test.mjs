@@ -86,9 +86,9 @@ test('HTTP paid tower uses actual wallet, completes during drain and permanently
  const battle=start.data.kunta.tower,body={action:'skipTower',requestId:randomUUID(),battleId:battle.id,targetId:1000,turn:battle.turn,expectedRevision:start.data.kunta.revision};
  const before=f.snapshot(),insufficient=await f.api('/api/kunta/action',{cookie,method:'POST',body});assert.equal(insufficient.status,409);assert.equal(insufficient.data.code,'BOX_CRYSTAL_INSUFFICIENT');assert.deepEqual(f.snapshot(),before);
  assert.equal((await exchange(f.api,cookie,{requestId:randomUUID(),coinsPerCrystal:1000,quantity:2})).status,200);f.drain(true);
- const paid=await f.api('/api/kunta/action',{cookie,method:'POST',body});assert.equal(paid.status,200);assert.equal(paid.data.kunta.tower.status,'won');assert.equal(paid.data.boxCrystals.balance,0);assert.equal(paid.data.skipPayment.receipt.amount,2);assert.equal(paid.data.kunta.tower.receipt.worldCoins,0);
+ const paid=await f.api('/api/kunta/action',{cookie,method:'POST',body});assert.equal(paid.status,200);assert.equal(paid.data.kunta.tower.status,'won');assert.equal(paid.data.boxCrystals.balance,0);assert.equal(paid.data.skipPayment.receipt.amount,2);assert.equal(paid.data.kunta.tower.receipt.worldCoins,15);
  const terminal=f.snapshot(),again=await f.api('/api/kunta/action',{cookie,method:'POST',body});assert.equal(again.status,200);assert.equal(again.data.replayed,true);assert.deepEqual(again.data.skipPayment,paid.data.skipPayment);assert.deepEqual(f.snapshot(),terminal);
- assert.equal(f.x.world.getProfile(a).coins,1000);assert.equal(f.snapshot().box_crystal_spend_receipts.length,1);assert.equal(f.snapshot().yinwei_tower_completions.length,1);
+ assert.equal(f.x.world.getProfile(a).coins,1015);assert.equal(f.snapshot().box_crystal_spend_receipts.length,1);assert.equal(f.snapshot().yinwei_tower_completions.length,1);
 });
 
 test('legacy 100-coin quotes and missing quotes cannot silently charge the 1000-coin rate',async t=>{

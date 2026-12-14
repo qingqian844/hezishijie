@@ -56,6 +56,12 @@ export function dojoView(state,profile,now){
  return {...dojo,maxEnergy,nextEnergyAt:dojo.energy<maxEnergy?energyAt+step:null,
   courses:structuredClone(DOJO_COURSES),tonics:owned,coins:profile.coins};
 }
+export function awardDojoMaterials(state,now,{bands,orders}){
+ const dojo=materialState(state,now);
+ dojo.bands=counter(dojo.bands+counter(bands));
+ state.secretOrders=counter(counter(state.secretOrders??0)+counter(orders));
+ state.dojo=dojo;
+}
 export function spendEnergy(state,now,amount){
  const dojo=materialState(state,now);
  if(dojo.energy<amount)fail('ENERGY','精力不足，请休息一会儿，或到道场用药水补充精力。');

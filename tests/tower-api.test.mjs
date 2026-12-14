@@ -27,7 +27,7 @@ async function fixture(t){
  return {game,db,api,user,connect,read,action,enroll,id,snapshot,folder,advance:ms=>time+=ms};
 }
 
-test('real Cookie/WS target start, frozen gear, exact-target turns and private tower hints persist without wallet or mission credit',async t=>{
+test('real Cookie/WS target start, frozen gear, exact-target turns and private tower hints award the real wallet once without auto-claiming the mission',async t=>{
  const x=await fixture(t),a=await x.user('塔战接口甲'),b=await x.user('塔战接口乙');await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
  assert.equal((await x.api('/api/kunta')).status,401);assert.equal((await x.api('/api/kunta/catalog')).status,401);assert.equal((await x.api('/api/kunta?account='+b.account,{cookie:a.cookie})).status,400);
  const revision=(await x.read(a)).data.kunta.revision;assert.equal((await x.action(a,{action:'startTower',targetId:1000,expectedRevision:revision})).data.code,'KUNTA_TOWER_SCENE');
@@ -41,10 +41,10 @@ test('real Cookie/WS target start, frozen gear, exact-target turns and private t
  const wrong=await x.action(a,{action:'towerTurn',battleId:initial.id,targetId:1001,turn:0,move:'attack'});assert.equal(wrong.status,409);assert.equal(wrong.data.code,'KUNTA_TOWER_TARGET_CONFLICT');
  assert.equal((await x.action(b,{action:'abandonTower',battleId:initial.id,targetId:1000})).status,404);
  let result=r;while(result.data.kunta.tower.status==='active'){const battle=result.data.kunta.tower;x.advance(401);result=await x.action(a,{action:'towerTurn',battleId:battle.id,targetId:1000,turn:battle.turn,move:'attack'});assert.equal(result.status,200);}
- const final=result.data.kunta.tower;assert.equal(final.status,'won');assert.equal(final.receipt.kind,'kuntaTower');assert.equal(final.receipt.targetId,1000);assert.equal(final.receipt.qualified,true);assert.equal(final.receipt.worldCoins,0);assert.equal(final.receipt.xpAdded,0);assert.deepEqual(final.receipt.itemsGranted,[]);
+ const final=result.data.kunta.tower;assert.equal(final.status,'won');assert.equal(final.receipt.kind,'kuntaTower');assert.equal(final.receipt.targetId,1000);assert.equal(final.receipt.qualified,true);assert.equal(final.receipt.worldCoins,15);assert.equal(final.receipt.xpAdded,104);assert.deepEqual(final.receipt.itemsGranted,[]);
  assert.deepEqual(final.ownedLoadout,initial.ownedLoadout);assert.deepEqual(final.combat,initial.combat);assert.deepEqual((await x.read(a)).data.kunta.tower,final);
- assert.equal(x.game.store.getProfile(a.account).coins,beforeProfile.coins);assert.equal(x.game.store.getProfile(a.account).bankCoins,beforeProfile.bankCoins);assert.deepEqual(x.game.store.getProfile(a.account).inventory,beforeProfile.inventory);assert.deepEqual(x.game.store.getYinweiMissions(a.account).yinweiMissions,beforeMission);
- const publicCard=await x.api('/api/players/'+a.account+'/public',{cookie:b.cookie});assert.equal(publicCard.status,200);assert.equal(publicCard.data.user.kunta.tower,undefined);assert.equal(JSON.stringify(publicCard.data.user.kunta).includes('instanceId'),false);
+ assert.equal(x.game.store.getProfile(a.account).coins,beforeProfile.coins+15);assert.equal(x.game.store.getProfile(a.account).bankCoins,beforeProfile.bankCoins);assert.deepEqual(x.game.store.getProfile(a.account).inventory,beforeProfile.inventory);assert.deepEqual(x.game.store.getYinweiMissions(a.account).yinweiMissions,beforeMission);
+ const publicCard=await x.api('/api/players/'+a.account+'/public',{cookie:b.cookie});assert.equal(publicCard.status,200);assert.equal(publicCard.data.user.kunta.tower,undefined);assert.equal(JSON.stringify(publicCard.data.user.kunta).includes('instanceId'),false);assert.equal(publicCard.data.user.kunta.towerPrizes,undefined);assert.equal(publicCard.data.user.kunta.dojo,undefined);
  const replay=await x.api('/api/kunta/action',{cookie:a.cookie,method:'POST',body});assert.equal(replay.data.replayed,true);assert.deepEqual(replay.data.kunta.tower,final);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_tower_completions').get().n,1);
 });
 
@@ -53,7 +53,7 @@ test('deployment drain covers new tower start while authenticated turns and aban
  const revision=(await x.read(a)).data.kunta.revision,r=await x.action(a,{action:'startTower',targetId:1001,expectedRevision:revision});assert.equal(r.status,200);const b=r.data.kunta.tower;
  const marker=join(x.folder,'deploy-drain.json');writeFileSync(marker,JSON.stringify({schema:1,token:'isolated-tower-drain',expiresAt:Date.now()+900000}));
  const before=x.snapshot(),body={action:'startTower',targetId:1000,expectedRevision:r.data.kunta.revision,requestId:x.id()},denied=await x.api('/api/kunta/action',{cookie:a.cookie,method:'POST',body});assert.equal(denied.status,503);assert.equal(denied.data.code,'DEPLOYMENT_DRAIN');assert.equal(denied.retryAfter,'30');assert.deepEqual(x.snapshot(),before);
- assert.equal((await x.api('/api/kunta/action',{method:'POST',body})).status,401);x.advance(401);const turn=await x.action(a,{action:'towerTurn',battleId:b.id,targetId:1001,turn:0,move:'attack'});assert.equal(turn.status,200);assert.equal(turn.data.kunta.tower.enemyHp,34);
+ assert.equal((await x.api('/api/kunta/action',{method:'POST',body})).status,401);x.advance(401);const turn=await x.action(a,{action:'towerTurn',battleId:b.id,targetId:1001,turn:0,move:'attack'});assert.equal(turn.status,200);assert.equal(turn.data.kunta.tower.enemyHp,14);
  const ended=await x.action(a,{action:'abandonTower',battleId:b.id,targetId:1001});assert.equal(ended.status,200);assert.equal(ended.data.kunta.tower.status,'abandoned');assert.equal(ended.data.kunta.tower.receipt.kind,'kuntaTower');
  const currentRevision=ended.data.kunta.revision;assert.equal((await x.action(a,{action:'startTower',targetId:1000,expectedRevision:currentRevision})).status,503);unlinkSync(marker);
  const next=await x.action(a,{action:'startTower',targetId:1000,expectedRevision:currentRevision});assert.equal(next.status,200);assert.notEqual(next.data.kunta.tower.id,b.id);assert.equal(next.data.kunta.tower.target.targetId,1000);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_tower_completions').get().n,1);

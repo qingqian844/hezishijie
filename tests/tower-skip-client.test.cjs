@@ -42,7 +42,7 @@ test('opening clears the auto-turn deadline and cancellation, Escape and focus r
 
 test('a quote may wait for an in-flight normal turn and then pays only its new turn and revision',async()=>{
  const {e,b}=await open();e.button('继续战斗').click();e.tick(1200);await settle();assert.equal(writes(e).length,1);assert.equal(writes(e)[0].options.body.action,'towerTurn');const p=await show(e);assert.equal(e.get('.tw-skip-pay').disabled,true);assert.match(p.textContent,/回合|等待/);e.get('.tw-skip-pay').emit('click');assert.equal(writes(e).length,1);
- const next=await turnAck(e,b,{enemyHp:22,playerHp:55,attacks:1});assert.ok(quote(e));assert.equal(e.timerCount,0);const before=clone(e.api.state),req=pay(e);assertPayBody(req,e,next);assert.equal(writes(e).length,2);assert.deepEqual(e.api.state,before);assert.equal(e.wallet.snapshot.balance,4);e.tick(10000);await settle();assert.equal(writes(e).length,2,'payment cannot race an automatic attack');e.ack(req,await paidAck(e,next,req));await settle();assert.equal(e.api.state.tower.status,'won');
+ const next=await turnAck(e,b,{enemyHp:12,playerHp:55,attacks:1});assert.ok(quote(e));assert.equal(e.timerCount,0);const before=clone(e.api.state),req=pay(e);assertPayBody(req,e,next);assert.equal(writes(e).length,2);assert.deepEqual(e.api.state,before);assert.equal(e.wallet.snapshot.balance,4);e.tick(10000);await settle();assert.equal(writes(e).length,2,'payment cannot race an automatic attack');e.ack(req,await paidAck(e,next,req));await settle();assert.equal(e.api.state.tower.status,'won');
 });
 
 test('payment has six exact fields, secure UUID v4 fallback, one flight and no optimistic debit or HP',async()=>{
@@ -59,7 +59,7 @@ test('an unknown payment closes the quote and retries only the original six-fiel
  const {e,b}=await open(),before=clone(e.api.state),world=clone(e.profile);await show(e);const req=pay(e),body=clone(req.options.body);req.reject(Error('网络结果未知'));await settle();assert.equal(quote(e),null);assert.equal(e.timerCount,0);assert.deepEqual(e.api.state,before);assert.deepEqual(e.profile,world);assert.equal(e.wallet.snapshot.balance,4);e.tick(10000);await settle();assert.equal(writes(e).length,1);const retry=e.button('重试刚才的操作');assert.ok(retry);retry.click();assert.deepEqual(clone(writes(e)[1].options.body),body);assert.equal(writes(e)[1].options.adoptProfile,false);const result=await paidAck(e,b,writes(e)[1],{replayed:true});e.ack(writes(e)[1],result);await settle();assert.equal(e.api.state.tower.status,'won');assert.equal(e.wallet.snapshot.balance,2);assert.equal(writes(e).length,2);assert.equal(e.timerCount,0);
 });
 
-test('paid wins and losses use normal zero-reward results and only a qualified Lv2 win emits one mission hint',async()=>{
+test('legacy paid wins and losses preserve zero-reward results and only a qualified Lv2 win emits one mission hint',async()=>{
  for(const [status,targetId]of [['won',1000],['lost',1000],['won',1001]]){const {e,b}=await open({search:'?target='+targetId,motion:true}),world=clone(e.profile);await show(e);const req=pay(e),result=await paidAck(e,b,req,{status,hint:true});e.ack(req,result);await settle();assert.equal(quote(e),null);assert.equal(e.button('跳过'),undefined);assert.equal(e.api.state.tower.status,status);assert.equal(e.api.state.tower.skipPayment.receipt.amount,2);assert.equal(e.wallet.snapshot.balance,2);e.tick(10000);await settle();assert.ok(e.get('.tw-result'));assert.match(e.get('.tw-result').textContent,/经验\+0物品0盒币\+0/);assert.deepEqual(e.messages.map(row=>row.data),status==='won'&&targetId===1000?[{type:'box-world:yinwei-missions-updated',account:'1234567',revision:9}]:[]);assert.equal(e.api.state.tower.receipt.xpAdded,0);assert.equal(e.api.state.tower.receipt.worldCoins,0);assert.deepEqual(e.api.state.tower.receipt.itemsGranted,[]);assert.equal(e.api.state.tower.receipt.economicReward,null);assert.equal(writes(e).length,1);assert.deepEqual(e.profile,world);assert.equal(e.saveAccess,0);}
 });
 
@@ -85,5 +85,17 @@ test('refresh, current battle replacement and a new page remove quotes and leave
 
 test('preparation and terminal history have no payment, while normal attack retry retains its own original body',async()=>{
  const e=attachWallet(setup());await e.boot(packet(await canonical()));assert.equal(e.button('跳过'),undefined);assert.equal(quote(e),null);noPayments(e);const dto=await canonical({revision:4}),b=await battle(dto,1000,{status:'won',enemyHp:0,qualified:true,endedAt:100400});b.receipt=receipt(b);const ended=attachWallet(setup());await ended.boot(packet({...dto,tower:b}));ended.button('查看上次结果').click();assert.equal(ended.button('跳过'),undefined);assert.equal(quote(ended),null);assert.doesNotMatch(ended.app.textContent,/支付成功|扣除.*盒晶/);noPayments(ended);
- const normal=await open();normal.e.button('继续战斗').click();normal.e.tick(1200);await settle();const req=writes(normal.e)[0],body=clone(req.options.body),before=clone(normal.e.api.state);assert.equal(body.action,'towerTurn');req.reject(Error('网络结果未知'));await settle();assert.deepEqual(normal.e.api.state,before);assert.equal(normal.e.timerCount,0);normal.e.button('重试刚才的操作').click();assert.deepEqual(clone(writes(normal.e)[1].options.body),body);await turnAck(normal.e,normal.b,{enemyHp:22,playerHp:55});assert.equal(normal.e.api.state.tower.turn,1);assert.equal(normal.e.wallet.snapshot.balance,4);noPayments(normal.e);
+ const normal=await open();normal.e.button('继续战斗').click();normal.e.tick(1200);await settle();const req=writes(normal.e)[0],body=clone(req.options.body),before=clone(normal.e.api.state);assert.equal(body.action,'towerTurn');req.reject(Error('网络结果未知'));await settle();assert.deepEqual(normal.e.api.state,before);assert.equal(normal.e.timerCount,0);normal.e.button('重试刚才的操作').click();assert.deepEqual(clone(writes(normal.e)[1].options.body),body);await turnAck(normal.e,normal.b,{enemyHp:12,playerHp:55});assert.equal(normal.e.api.state.tower.turn,1);assert.equal(normal.e.wallet.snapshot.balance,4);noPayments(normal.e);
+});
+
+test('paid knockout shows the validated defeat materials and no bonus XP or promotion',async()=>{
+ const {e,b}=await open({search:'?target=1001',motion:true});await show(e);
+ const req=pay(e),result=await paidAck(e,b,req,{status:'lost'}),next=result.kunta.tower;
+ next.attacks=next.turn;
+ Object.assign(next.receipt,{prize:'awarded',bandsAdded:2,ordersAdded:5,worldCoins:93,economicReward:{coins:93},promotion:null});
+ next.growth={...clone(next.receipt),kind:'kuntaTowerSettlement',receiptId:next.receipt.id};
+ e.ack(req,result);await settle();
+ assert.equal(e.wallet.snapshot.balance,2);assert.ok(e.get('.prize-board'));assert.equal(e.get('.tw-promoted'),null);
+ assert.deepEqual(e.all('.tw-prize').map(i=>i.title),['橡皮筋 +2','盒币 +93','密令 +5']);
+ assert.equal(e.all('.tw-drop').length,0);
 });

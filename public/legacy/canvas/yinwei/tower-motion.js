@@ -51,6 +51,11 @@
     function finish(snapshot,onEnd){const loser=snapshot.status==='won'&&snapshot.enemyHp===0?'enemy':snapshot.status==='lost'&&snapshot.playerHp===0?'me':null;
       if(!loser){active=false;stage.classList.remove('tw-motion-active');stage.removeAttribute('data-motion-phase');onEnd();return;}
       const winner=loser==='me'?'enemy':'me';stage.setAttribute('data-motion-phase','ko');pose(loser).style.transform='';pose(loser).style.transition='';actors[loser].classList.add('tw-defeated');paintDefeat?.(loser,true);actors[winner].classList.add('tw-winner');
+      if(!reduced()&&snapshot.receipt?.prize==='awarded'){
+        for(const [key,cls]of [['worldCoins','coins'],['bandsAdded','band'],['ordersAdded','order']]){
+          if(snapshot.receipt[key]>0)effect('tw-drop '+cls,'enemy',1230);
+        }
+      }
       if(!reduced()){later(()=>transform(winner,0,-38,0,1,1.03,190),140);later(()=>transform(winner,0,0,0,1.05,.93,200),350);later(()=>transform(winner,0,0,0,1,1,130),570);}
       later(()=>{active=false;stage.classList.remove('tw-motion-active');stage.removeAttribute('data-motion-phase');onEnd();},1300);
     }

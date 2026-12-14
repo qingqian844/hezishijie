@@ -47,3 +47,78 @@
 /* The payment quote pauses combat and uses only authenticated wallet values. */
 .tw-skip-dialog{height:285px}.tw-skip-notebook{height:285px}.tw-skip-title{top:55px;font-size:20px}.tw-skip-balance{position:absolute;left:28px;right:20px;top:107px;margin:0;font-size:15px;line-height:23px;color:#415a70}
 .tw-skip-pay{cursor:pointer;opacity:1}.tw-skip-pay:disabled{cursor:not-allowed;opacity:.55}.tw-skip-cancel:disabled{opacity:.55;cursor:default}.tw-skip-dialog .tw-skip-exchange,.tw-skip-dialog .tw-skip-read{top:220px;left:98px;width:150px;height:18px;line-height:18px;font-size:13px;color:#285f8b;text-decoration:underline}.tw-skip-boundary{top:243px;font-size:12px;line-height:17px}.tw-skip-dialog button:focus-visible{outline:3px solid white;outline-offset:2px;border-radius:8px}.tw-skip-dialog [hidden]{display:none!important}
+
+/* Episode 2 · 03:57 / 04:37. The same art has transparent bleed on all
+   four edges. Align the usable 1024 × 416 board, not the PNG canvas. */
+.tw-prepare{top:0;height:416px;background-position:-5.2px -38.1px;background-size:1035.8px 486px}
+.tw-prepare::before{content:"";position:absolute;left:18px;top:10px;width:991px;height:396px;pointer-events:none;background:url(assets/preparation-board-v1.png) -5438.415px -59.151px/11819.488px 500.604px no-repeat}
+.tw-title{width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.tw-photo{top:31px;height:159px;width:171px;background:url(assets/episode2/preparation-source-r32/portrait-frame-v1.png) center/194px 180px no-repeat}
+.tw-photo.me{left:32px}.tw-photo.enemy{right:auto;left:574px}
+.tw-photo canvas,.tw-photo img{max-height:151px;max-width:146px}
+.tw-info{top:38px;width:234px;height:144px;color:#4b3a31;font:700 14px/26px SimSun,'Microsoft YaHei',sans-serif}
+.tw-info.me{left:204px;background:url(assets/preparation-board-v1.png) -191px -69.5px/991px 447.3px no-repeat}
+.tw-info.enemy{left:744px;right:auto;width:249px;background:url(assets/preparation-board-v1.png) -194.4px -69.5px/1008.5px 447.3px no-repeat}
+.tw-info{top:36.7px;width:244.7px;height:142.4px;padding:3px 6px 0 14px;z-index:0}.tw-photo{z-index:1}
+.tw-info h2{font-size:17px;line-height:30px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tw-details{display:grid;grid-template-columns:94px 1fr;line-height:27px}
+.tw-agility{grid-column:2}.tw-location{grid-column:1/-1}
+.tw-counts{display:grid;grid-template-columns:24px 70px 24px 1fr;align-items:center;font:14px/23px Arial}
+.tw-counts img{width:21px;height:21px;object-fit:contain}
+.tw-button.tw-start{left:452px;top:113px;width:115px;height:116px;border:0;border-radius:50%;background:transparent url(assets/episode2/preparation-r31/battle-button-v1.png) -18px -16px/152px 152px no-repeat;font-size:0}
+.tw-button.tw-start:not(:disabled):hover{filter:brightness(1.12)}
+.tw-main-slot.weapon{left:31px;top:137px}.tw-main-slot.talisman{left:152px;top:30px}
+.tw-main-slot,.tw-photo.enemy::before,.tw-photo.enemy::after{background:url(assets/preparation-board-v1.png) -27.5px -147px/929px 394px no-repeat;width:52px;height:52px}
+.tw-photo.enemy::before,.tw-photo.enemy::after{content:"";position:absolute;left:1px;top:106px}
+.tw-photo.enemy::after{top:-2px;left:118px}
+.tw-main-slot{z-index:2;display:flex;align-items:center;justify-content:center}
+.tw-slots{top:223px;left:16px;grid-template-columns:repeat(6,66px);grid-auto-rows:60px;gap:13px 11px;width:451px}.tw-slots.enemy{left:562px;column-gap:10px}
+.tw-slot,.tw-slot.locked{position:relative;width:66px;height:60px;opacity:1;background:url(assets/preparation-board-v1.png) -31.5px -217.8px/1043.9px 390.9px no-repeat}
+.tw-slot.locked::after{content:"";position:absolute;left:19px;top:12px;width:28px;height:33px;background:url(assets/tutorial-icons-v1.png) -12.24px -10.2px/142.41px 94.94px no-repeat}
+.tw-prepare .kunta-item-icon,.tw-prepare .kunta-item-icon img{width:44px;height:44px;object-fit:contain}
+.tw-policy{position:absolute;left:90px;right:90px;top:366px;text-align:center;color:#285168;font-size:13px;margin:0}
+.tw-bag{left:0;top:493px;right:auto;width:1024px;height:137px;padding:0;border-radius:0;border:0;background:transparent url(assets/episode2/preparation-source-r32/inventory-frame-v1.png) 0 0/1024px 192px no-repeat}
+.tw-bag::before{content:"";position:absolute;left:808px;top:-25px;width:180px;height:48px;background:url(assets/episode2/preparation-source-r32/inventory-tools-v1.png) -16.4px -26.8px/212.5px 99.91px no-repeat}
+.tw-inventory-tabs{display:flex;position:absolute;left:20px;top:9px;gap:2px}
+.tw-category,.tw-page{border:0;padding:0;background:none;width:85px;color:white;font:bold 17px/26px SimSun,'Microsoft YaHei',sans-serif;text-shadow:0 1px 2px #235884}
+.tw-category[aria-pressed=true]{color:#fff382;text-shadow:0 2px 2px #01486b}
+.tw-page{position:absolute;top:9px;right:225px;width:65px;color:#2a6173;text-shadow:none;font-size:14px}.tw-page.previous{right:295px}
+.tw-bag .tw-bag-items{position:absolute;left:20px;top:55px;display:grid;grid-template-columns:repeat(12,76px);gap:6.55px}
+.tw-bag .tw-bag-item,.tw-material{position:relative;display:flex;align-items:center;justify-content:center;width:76px;height:64px;background:transparent;border:0;padding:0}
+.tw-bag .tw-bag-item .kunta-item-icon,.tw-bag .tw-bag-item img,.tw-material img{width:51px;height:51px;object-fit:contain}
+.tw-bag .tw-bag-item small,.tw-material b{position:absolute;right:3px;bottom:0;color:white;text-shadow:1px 1px 2px #063e4f;font:bold 15px/19px Arial}
+.tw-bag .tw-bag-item small{background:#478803;border-radius:50%;width:19px;top:3px;bottom:auto}
+.tw-category:hover,.tw-main-slot:not(:disabled):hover,.tw-slot:not(:disabled):hover,.tw-bag .tw-bag-item:not(:disabled):hover{box-shadow:inset 0 0 0 2px #fff49c;border-radius:8px}
+.tw-panel .tw-bag-items{flex-wrap:wrap;max-height:190px;overflow:auto}
+.tw-panel .tw-bag-item[aria-pressed=true]{background:#fff3be;border-color:#f1ab2e}
+.tw-close{top:11px;right:14px;left:auto;width:32px;height:32px;padding:0;border:0;background:url('../../UI/public/close.svg') center/contain no-repeat;font-size:0}
+.tw-close:hover{background-image:url('../../UI/public/close_hover.svg')}
+.tw-footer{left:auto;top:425px;right:15px;z-index:13;pointer-events:none}
+.tw-footer button{pointer-events:auto}
+.tw-status{left:20px;top:432px;right:auto;width:max-content;max-width:765px;padding:2px 12px;line-height:21px}
+.tw-combat-stage~.tw-shell .tw-status{top:566px;left:145px;max-width:680px}
+.tw-combat-stage~.tw-shell .tw-footer{top:559px;right:30px}
+.embedded .tw-prepare~.tw-shell .tw-close{display:none}
+.tw-combat-stage~.tw-shell .tw-close{top:578px;left:22px;right:auto;width:99px;height:33px;color:#653f13;font:bold 15px/29px SimSun;border-radius:10px;border:2px solid #d28c38;background:#ffde82}
+.tw-combat-stage~.tw-shell .tw-close:hover{filter:brightness(1.1)}
+.tw-combat-stage~.tw-shell .tw-status:not(:empty){top:496px;left:150px;background:#fff3d5}
+.tw-live .tw-mask{background:#150e0e80;padding-top:201px}
+.tw-panel.tw-result.prize-board{border:0;border-radius:0;background:none;box-shadow:none;display:flex;gap:12px;align-items:flex-start;justify-content:center;padding:0;width:max-content;min-height:350px}
+.tw-result.prize-board h2{width:570px;height:190px;left:50%;right:auto;top:-198px;transform:translateX(-50%);margin-left:26px;font-size:0;text-shadow:none;color:transparent;background:url(assets/episode2/duel-result-r27/victory-title-v1.png) center/contain no-repeat}
+.tw-result.prize-board.lost h2{width:590px;height:224px;top:-212px;margin-left:50px;background-image:url(assets/episode2/duel-result-r27/defeat-title-v1.png)}
+.tw-prize-page{position:relative;width:369px;height:350px;padding:19px 26px;background:url(assets/episode2/duel-result-r27/panel-v1.png) calc(50% - .5px) calc(50% + 1.6px)/108.37% 111.46% no-repeat;text-align:left;color:#302236}
+.tw-prize-page h3{margin:0 0 10px;font:900 29px/39px 'Microsoft YaHei',SimHei,sans-serif;color:#f9a019;-webkit-text-stroke:5px #934700;paint-order:stroke fill;text-shadow:0 3px 1px #fff}
+.tw-prizes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 7px}
+.tw-prize{display:flex;align-items:center;gap:4px;font:700 18px Arial}
+.tw-prize img{width:46px;height:40px;object-fit:contain}
+.tw-prize-page.tw-promoted{width:342px;height:311px;padding:25px 33px}
+.tw-promoted p{display:grid;grid-template-columns:87px 54px 49px 58px;align-items:center;text-align:center;margin:0;font:700 21px/51px 'Microsoft YaHei',SimHei,sans-serif}
+.tw-promoted p span{text-align:left}.tw-promoted i{font:900 34px/45px Arial;color:#ff8307;text-shadow:0 2px 0 #ad4810,1px 0 #fff6a8}
+.tw-ok{position:absolute;left:50%;bottom:32px;transform:translateX(-50%);padding:0;width:96px;height:37px;border:1px solid #076909;border-radius:15px;box-shadow:inset 0 2px 1px #f4ffd589,0 3px 0 #fcfff7;color:white;background:linear-gradient(#3bb018,#05750b);font:700 18px/32px 'Microsoft YaHei',sans-serif}
+.lost .tw-ok{border-color:#a47918;color:#754812;background:linear-gradient(#ffdb48,#efa61c)}.tw-ok:hover{filter:brightness(1.1)}
+.tw-result.prize-board .tw-buttons{bottom:-51px}.tw-result.prize-board .tw-button{height:31px;width:115px;font-size:14px;border-width:2px}
+.tw-drop{position:absolute;left:46px;top:145px;width:44px;height:41px;z-index:8;background:center/contain no-repeat;animation:tw-drop 1160ms ease-out both}
+.tw-drop.coins{--dx:-102px;background-image:url('/legacy/UI/spirit-learning/coins-v1.png')}
+.tw-drop.band{--dx:24px;background-image:url(assets/dojo-bands.svg)}
+.tw-drop.order{--dx:122px;background-image:url(assets/reward-green-preview-v2.png)}
+@keyframes tw-drop{0%{transform:translate(0,-40px) scale(.2);opacity:0}32%{transform:translate(calc(var(--dx)*.47),-124px);opacity:1}60%{transform:translate(calc(var(--dx)*.8),25px)}78%{transform:translate(var(--dx),-17px)}93%{opacity:1}100%{transform:translate(var(--dx),23px);opacity:0}}

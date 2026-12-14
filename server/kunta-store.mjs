@@ -5,7 +5,7 @@ import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
 import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
-import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy} from './kunta-dojo.mjs';
+import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials} from './kunta-dojo.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 import {defaultMissionAvatar,YINWEI_MISSIONS,CHAPTER_BONUS} from './yinwei-mission-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -57,7 +57,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   return {...kuntaItemProjection({instance_id:instanceId,item_id:itemId},{privateFields:true,equippedSlot:slot}),instanceId,itemId};
  }
  function addXp(state,amount){const added=Math.min(amount,Math.max(0,maxXp-state.totalXp));state.totalXp+=added;return added;}
- function event(account,kind,sourceId,payload){return Number(run('INSERT OR IGNORE INTO kunta_events VALUES(?,?,?,?,?,?)',account,kind,sourceId,R.version,JSON.stringify(payload),now()).changes)>0;}
+ function event(account,kind,sourceId,payload,time=now()){return Number(run('INSERT OR IGNORE INTO kunta_events VALUES(?,?,?,?,?,?)',account,kind,sourceId,R.version,JSON.stringify(payload),time).changes)>0;}
  // Pass only levels earned by verified play to the oath hook. A gift
  // can itself finish a level, but must never create a chain of new gifts.
  function levelNotifications(account,state,amount){
@@ -97,16 +97,49 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   // The ledger, snapshot, growth and owned item inserts share one transaction.
   const growth=recordKuntaPracticeCompletion(account,b.id);Object.assign(state,read(account));return growth;
  }
+ // One bonus for each target/outcome per local day. Read only immutable
+ // settlement events; abandoning, timed-out and old zero-reward fights do not
+ // consume the slot. Both visual skip and paced turns call finishTower.
+ function paidTowerResults(account,time){
+  const start=day(time)*86400000-R.dayOffsetMinutes*60000;
+  return all(`SELECT json_extract(payload,'$.targetId') AS targetId,json_extract(payload,'$.outcome') AS outcome
+   FROM kunta_events WHERE account=? AND source_kind='tower' AND created_at>=? AND created_at<?
+   AND json_extract(payload,'$.prize')='awarded'`,account,start,start+86400000);
+ }
+ function applyTowerPrize(account,state,b,growth){
+  // Old saves retain their frozen HP, damage and pre-reward contract.
+  if(b.rules?.growth?.policy!==T.growth.policy||b.rules.growth.version!==T.growth.version)return;
+  growth.prize='unfinished';
+  if(!['won','lost'].includes(b.status))return;
+  if(!b.attacks){growth.prize='needs-attack';return;}
+  if(!b.qualified&&!(b.status==='lost'&&b.playerHp===0&&b.enemyHp>0))return;
+  const targetId=b.target.targetId,terms=b.target.prizes?.[b.status];
+  if(!terms||!TOWER_TARGET_BY_ID.has(targetId))throw Error('Missing frozen tower prize');
+  if(paidTowerResults(account,b.endedAt).some(r=>r.targetId===targetId&&r.outcome===b.status)){
+   growth.prize='daily-claimed';return;
+  }
+  if(typeof persist!=='function')throw Error('No tower wallet writer');
+  const p=actor(account),gear=items(account);
+  const before=deriveKuntaCombat(state,gear).combat;
+  const xpAdded=addXp(state,terms.xp);
+  awardDojoMaterials(state,b.endedAt,terms);
+  p.coins+=terms.coins;persist(p);
+  Object.assign(growth,{prize:'awarded',day:day(b.endedAt),xpAdded,bandsAdded:terms.bands,ordersAdded:terms.orders,
+   worldCoins:terms.coins,economicReward:{coins:terms.coins}});
+  const after=deriveKuntaCombat(state,gear).combat;
+  if(after.level>before.level)growth.promotion={from:{level:before.level,...before.stats.total},to:{level:after.level,...after.stats.total}};
+ }
  function finishTower(account,state,b,status){
   if(b.status!=='active')return null;b.status=status;b.endedAt=now();b.qualified=status==='won'&&b.attacks>0&&b.enemyHp===0;b.receiptId='kunta-tower:'+b.id;
   const growth={kind:'kuntaTowerSettlement',receiptId:b.receiptId,battleId:b.id,targetId:b.target.targetId,floor:b.target.floor,outcome:status,qualified:b.qualified,
    rulesVersion:b.rulesVersion,xpAdded:0,itemsGranted:[],worldCoins:0,economicReward:null};
+  applyTowerPrize(account,state,b,growth);
   // Independent typed ledger: a private practice can never become tower proof.
   writeTower(account,b);run('INSERT INTO yinwei_tower_completions VALUES(?,?,?,?,?,?,?,?,?,?,?)',account,b.id,b.receiptId,'kuntaTower',b.target.targetId,b.target.floor,status,b.qualified?1:0,b.rulesVersion,b.startedAt,b.endedAt);
-  if(!event(account,'tower',b.id,growth))throw new Error('Kunta tower effect collision');
+  if(!event(account,'tower',b.id,growth,b.endedAt))throw new Error('Kunta tower effect collision');
   state.revision++;write(account,state);const mission=onTowerCompleted(account,b.id);
   if(mission&&typeof mission.then==='function')throw new TypeError('Tower completion hook must be synchronous');
-  return {...growth,...(mission?.recorded?{yinweiMissionsUpdated:{account,revision:mission.revision}}:{})};
+  return {...growth,...levelNotifications(account,state,growth.xpAdded),...(mission?.recorded?{yinweiMissionsUpdated:{account,revision:mission.revision}}:{})};
  }
  function expire(account,state){const b=currentPractice(account,state);if(b?.status!=='active')return;
   const p=actor(account);if(now()>=b.expiresAt)finishPractice(account,state,b,'expired');else if(p.server!==b.server||p.scene!==b.scene)finishPractice(account,state,b,'scope-left');
@@ -137,8 +170,11 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    dto.practice=b?{...clone(b),growth,receipt:b.receiptId?{id:b.receiptId,kind:'kuntaPractice',outcome:b.status,qualified:b.qualified,xpAdded:growth?.xpAdded??0,itemsGranted:clone(growth?.itemsGranted??[]),rulesVersion:b.rulesVersion}:null}:null;
    dto.practiceProgress={qualifiedWins:state.qualifiedWins,dailyXpWins:dailyXpWins(account),xpWinsRemaining:Math.max(0,R.dailyXpWins-dailyXpWins(account))};
    const tower=currentTower(account,state),towerEffect=tower?.receiptId?one("SELECT payload FROM kunta_events WHERE account=? AND source_kind='tower' AND source_id=? AND effect_version=?",account,tower.id,R.version):null,towerGrowth=towerEffect?JSON.parse(towerEffect.payload):null;
+   dto.towerPrizes=paidTowerResults(account,now()).map(({targetId,outcome})=>({targetId,outcome}));
    dto.tower=tower?{...Object.fromEntries(Object.entries(clone(tower)).filter(([key])=>key!=='missionScope')),growth:towerGrowth,receipt:tower.receiptId?{id:tower.receiptId,kind:'kuntaTower',battleId:tower.id,targetId:tower.target.targetId,floor:tower.target.floor,returnScene:tower.returnScene,outcome:tower.status,qualified:tower.qualified,
-    xpAdded:0,itemsGranted:[],worldCoins:0,economicReward:null,rulesVersion:tower.rulesVersion}:null}:null;
+    xpAdded:towerGrowth?.xpAdded??0,itemsGranted:[],worldCoins:towerGrowth?.worldCoins??0,economicReward:clone(towerGrowth?.economicReward??null),
+    ...(towerGrowth?.prize?{prize:towerGrowth.prize,bandsAdded:towerGrowth.bandsAdded??0,ordersAdded:towerGrowth.ordersAdded??0,
+      promotion:clone(towerGrowth.promotion??null)}:{}),rulesVersion:tower.rulesVersion}:null}:null;
    dto.busy=isKuntaBusy(account)||isOtherCombatBusy(account);dto.combat=clone(derived.combat);
   }return dto;
  }
@@ -181,7 +217,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     // A matching retry returns current lifecycle state without redoing its
     // original action. Conflicting fingerprints must reject before settlement.
     const state=read(account);if(state)expireCombat(account,state);
-    return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)?{profile}:{}),...JSON.parse(replay.result)});
+    const prior=JSON.parse(replay.result);
+    return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
    }
    let state=read(account),result={message:'',growth:null};
    if(body.action==='skipTower'){
@@ -192,7 +229,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
      // Bind a new retry UUID in the existing permanent action ledger, without
      // another wallet alias/spend or replacing a newer current tower battle.
      run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),now());
-     return view(account,{replayed:true,...result});
+     return view(account,{replayed:true,...result,...(paid.id===state?.towerId?{profile:actor(account)}:{})});
     }
    }else if(state)expireCombat(account,state);
    if('expectedRevision'in body&&body.expectedRevision!==(state?.revision??0))fail(409,'KUNTA_REVISION','昆塔状态已经变化，请刷新后再操作');
@@ -287,7 +324,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    const notifyOathMembers=result.growth?.notifyOathMembers;
    if(notifyOathMembers)delete result.growth.notifyOathMembers;
    run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),now());
-   return view(account,{replayed:false,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)?{profile}:{}),...result,...(notifyOathMembers?{notifyOathMembers}:{})});
+   const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.growth?.prize==='awarded';
+   return view(account,{replayed:false,...(changed?{profile:actor(account)}:{}),...result,...(notifyOathMembers?{notifyOathMembers}:{})});
   });
  }
  function recordKuntaChapterCompletion(account,receiptId){
