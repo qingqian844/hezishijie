@@ -76,7 +76,7 @@ test('actual Cookie peers in a saved version3 room retain wolf-red-wolf state, N
 });
 
 test('current Cookie peers receive the same v4 source script feed and presentation without invented actor speech or rewards',async t=>{
-  const source=JSON.parse(readFileSync(new URL('../../../work/episode2-theater-continuous-source-20261009/observations.json',import.meta.url),'utf8'));
+  const source=JSON.parse(readFileSync(new URL('./fixtures/episode2-theater-observation-core.json',import.meta.url),'utf8'));
   const semantic=text=>text.replace(/[\p{P}\p{S}\s]/gu,'');
   const x=await fixture(t),a=x.user('当前树演员'),b=x.user('当前狼演员');x.yard(a);await x.friend(a,b);x.yard(b,a.account);
   const room=(await joinRole(x,a)).body.theater.room;await joinRole(x,b,'10220');

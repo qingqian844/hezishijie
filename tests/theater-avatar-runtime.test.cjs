@@ -23,6 +23,7 @@ function harness({ delayedBank = false, invalidBank = false, retryBank = false }
     get className() { return this._className; }
     set className(v) { this._className = String(v); }
     get isConnected() { return this === document?.body || !!this.parentNode?.isConnected; }
+    get firstChild() { return this.children[0] || null; }
     get parentElement() { return this.parentNode; }
     append(...nodes) { nodes.forEach(node => this.appendChild(node)); }
     appendChild(node) { node.remove(); node.parentNode = this; this.children.push(node); return node; }
@@ -44,7 +45,12 @@ function harness({ delayedBank = false, invalidBank = false, retryBank = false }
     }
     querySelectorAll(selector) {
       const parts = selector.split(',').map(x => x.trim()), result = [];
-      const match = (node, sel) => { const chain = sel.split(/\s+/); if (!node.matches(chain.pop())) return false; let p = node.parentNode; while (chain.length) { const s = chain.pop(); while (p && !p.matches(s)) p = p.parentNode; if (!p) return false; p = p.parentNode; } return true; };
+      const match = (node, sel) => {
+        if (sel.includes('>')) {
+          const [parent, child] = sel.split('>').map(x => x.trim());
+          return node.matches(child) && node.parentNode?.matches(parent);
+        }
+        const chain = sel.split(/\s+/); if (!node.matches(chain.pop())) return false; let p = node.parentNode; while (chain.length) { const s = chain.pop(); while (p && !p.matches(s)) p = p.parentNode; if (!p) return false; p = p.parentNode; } return true; };
       const visit = el => { for (const node of el.children) { if (parts.some(s => match(node, s))) result.push(node); visit(node); } }; visit(this); return result;
     }
     querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
@@ -70,8 +76,11 @@ function harness({ delayedBank = false, invalidBank = false, retryBank = false }
   document = { body, documentElement: body, readyState: 'complete', hidden: false, createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag), querySelectorAll: s => body.querySelectorAll(s), addEventListener(k, fn) { listeners.set(k, [...(listeners.get(k) || []), fn]); }, removeEventListener(k, fn) { listeners.set(k, (listeners.get(k) || []).filter(x => x !== fn)); } };
   class MutationObserver { constructor(fn) { this.fn = fn; this.active = false; observers.push(this); } observe() { this.active = true; } disconnect() { this.active = false; } }
   const fetchBank = delayedBank ? new Promise(resolve => { bankResolve = resolve; }) : Promise.resolve(invalidBank ? [] : originalBank);
-  const context = vm.createContext({ document, Image: FakeImage, MutationObserver, Promise, Set, Map, WeakMap, Number, Math, Date, console, performance: { now: () => now },
-    fetch(url, options) { requests.push({ url, options }); return Promise.resolve({ ok: true, json: () => retryBank && requests.length > 1 ? originalBank : fetchBank }); },
+  const context = vm.createContext({ document, Image: FakeImage, MutationObserver, Promise, Set, Map, WeakMap, Number, Math, Date: class extends Date { static now() { return now; } }, console, performance: { now: () => now },
+    fetch(url, options) {
+      if (url.endsWith('/body-surfaces.json')) return Promise.resolve({ ok: true, json: () => JSON.parse(fs.readFileSync(path.join(legacy, 'UI/avatar/native/body-surfaces.json'), 'utf8')) });
+      if (url.endsWith('/action-poses.json')) return Promise.resolve({ ok: true, json: () => JSON.parse(fs.readFileSync(path.join(legacy, 'UI/avatar/native/action-poses.json'), 'utf8')) });
+      requests.push({ url, options }); return Promise.resolve({ ok: true, json: () => retryBank && requests.length > 1 ? originalBank : fetchBank }); },
     setTimeout(fn, ms) { const id = ++sequence; timers.set(id, { fn, ms }); return id; }, clearTimeout(id) { timers.delete(id); }, requestAnimationFrame(fn) { const id = ++sequence; timers.set(id, { fn, raf: true }); return id; }, cancelAnimationFrame(id) { timers.delete(id); },
     addEventListener: document.addEventListener, removeEventListener: document.removeEventListener
   });
@@ -94,7 +103,7 @@ async function actor(h, roleId = '10220', options = {}) { const node = h.api.cre
 test('supports the five independent costumes; unknown roles and costume IDs leave the existing renderer available', async () => {
   const h = harness(); for (const roleId of ['10241', '10242', '10269', '10270', '', 'constructor', '__proto__', 'toString']) assert.equal(h.api.create({ roleId }), null);
   assert.equal(h.requests.length, 0); const wolf = await actor(h), tree = await actor(h, '10223');
-  assert.equal(wolf.dataset.role, '10220'); assert.equal(tree.querySelector('img').getAttribute('src'), '/legacy/assets/wear/10237.png');
+  assert.equal(wolf.dataset.role, '10220'); assert.equal(tree.querySelector('img').getAttribute('src'), '/legacy/life/episode2/theater-pine-s.svg');
   assert.equal(h.requests.length, 1); assert.equal(h.requests[0].url, '/legacy/avatar-directions.json');
 });
 
@@ -141,10 +150,17 @@ test('provided, unknown and NPC local-default skins remain isolated across actor
   h.api.update(peer, { skin: undefined }); assert.equal(peer.querySelector('.native-avatar-skin').style.fill, 'lightblue');
 });
 
-test('builds clean private DOM without IDs or copied world outfit state', async () => {
+function assertPrivateIds(node) {
+  const ids = node.querySelectorAll('[id]');
+  assert.equal(ids.length,1);
+  assert.equal(ids[0].tagName,'CLIPPATH');
+  assert.match(ids[0].id,/^head-seat-\d+-body$/);
+  assert.equal(node.querySelector('.native-avatar').getAttribute('clip-path'),'url(#'+ids[0].id+')');
+}
+test('only the private head clip may own an ID; no copied world outfit state', async () => {
   const h = harness(), world = new h.Element(); world.setAttribute('id', 'move'); world.dataset.nativeTransport = 'teacup-nw'; world.className = 'sprite dancing'; h.body.appendChild(world);
   const outfit = new h.Element('img'); outfit.setAttribute('src', '/owned-player-outfit.png'); world.appendChild(outfit);
-  const node = await actor(h, '10223'); assert.equal(node.querySelectorAll('[id]').length, 0); assert.equal(node.id, undefined);
+  const node = await actor(h, '10223'); assertPrivateIds(node); assert.equal(node.id, undefined);
   assert.equal(node.dataset.nativeTransport, undefined); assert.equal(node.classList.contains('dancing'), false); assert.equal(outfit.getAttribute('src'), '/owned-player-outfit.png'); assert.equal(world.dataset.nativeTransport, 'teacup-nw');
 });
 
@@ -163,16 +179,16 @@ test('movement drives the existing native geometry walk bank and stops back at i
 
 test('same wave pose and skin-only updates keep the actual native GIF performance alive', async () => {
   const h = harness(), node = await actor(h, '10220', { skin: '#ffdd00' }); h.api.update(node, { pose: 'wave' }); h.finishImages(); await tick();
-  const layer = node.querySelector('.native-greet-animation'), color = layer.querySelector('.gifColor'), urls = layer.children.map(el => el.style.backgroundImage), imageCount = h.images.length;
+  const layer = node.querySelector('.native-greet-animation'), color = node.querySelector('.native-action-color-frame .native-avatar-skin'), urls = layer.children.map(el => el.style.backgroundImage), imageCount = h.images.length;
   h.api.update(node, { pose: 'wave', skin: '#40a8ec' }); h.api.update(node, { pose: 'wave', skin: '#40a8ec' });
   assert.equal(h.calls.greet, 1); assert.equal(h.images.length, imageCount); assert.equal(node.querySelector('.native-greet-animation'), layer);
-  assert.deepEqual(layer.children.map(el => el.style.backgroundImage), urls); assert.match(color.style.filter, /#40a8ec/);
+  assert.deepEqual(layer.children.map(el => el.style.backgroundImage), urls); assert.equal(color.style.fill, '#40a8ec');
 });
 
 test('skin updates during pending native GIF readiness use the latest tint without another performance', async () => {
   const h = harness(), node = await actor(h, '10220', { skin: 'red' }); h.api.update(node, { pose: 'wave' }); const count = h.images.length;
   h.api.update(node, { pose: 'wave', skin: '#4488ee' }); assert.equal(h.images.length, count); assert.equal(h.calls.greet, 1);
-  h.finishImages(); await tick(); assert.match(node.querySelector('.native-greet-animation .gifColor').style.filter, /#4488ee/);
+  h.finishImages(); await tick(); assert.equal(node.querySelector('.native-greet-body-animation .native-avatar-skin').style.fill, '#4488ee');
 });
 
 test('pose changes supersede pending GIF resources instead of accepting the stale action', async () => {
@@ -189,7 +205,7 @@ test('moving cancels pending action loads and cannot replay an unchanged stale p
 
 test('synchronous persistent-node reparenting retains the GIF, body and native timer', async () => {
   const h = harness(), first = new h.Element(), second = new h.Element(); h.body.append(first, second); const node = await actor(h); first.appendChild(node);
-  h.api.update(node, { pose: 'dance' }); h.finishImages(); await tick(); const gif = node.querySelector('.native-dance-animation'), body = node.querySelector('.native-avatar'), timers = [...h.timers.keys()];
+  h.api.update(node, { pose: 'dance' }); h.finishImages(); await tick(); h.flush(); const gif = node.querySelector('.native-dance-animation'), body = node.querySelector('.native-avatar'), timers = [...h.timers.keys()];
   first.replaceChildren(); second.appendChild(node); h.flush(); h.api.update(node, { pose: 'dance' });
   assert.equal(node.querySelector('.native-dance-animation'), gif); assert.equal(node.querySelector('.native-avatar'), body); assert.deepEqual([...h.timers.keys()], timers); assert.equal(h.calls.dance, 1);
 });
@@ -207,8 +223,8 @@ test('late bank resolution uses surviving latest state and cannot revive a dispo
 });
 
 test('dispose cancels an active private action without touching a separate native world action', async () => {
-  const h = harness(), node = await actor(h), world = new h.Element(); world.className = 'sprite'; h.body.appendChild(world);
-  const operation = h.context.BoxAvatarActions.greet(world, '#ef70aa'); h.api.update(node, { pose: 'dance' }); h.finishImages(); await operation; await tick(); const worldGif = world.querySelector('.native-greet-animation');
+  const h = harness(), node = await actor(h), world = new h.Element(); world.className = 'sprite'; world.innerHTML = '<svg class="box"></svg>'; h.body.appendChild(world);
+  const operation = h.context.BoxAvatarActions.greet(world, '#ef70aa'); h.api.update(node, { pose: 'dance' }); h.finishImages(); await operation; await tick(); const worldGif = world.querySelector('.native-greet-animation'); assert.ok(worldGif);
   assert.equal(h.api.dispose(node), true); assert.equal(h.api.dispose(node), false); assert.equal(node.children.length, 0); assert.equal(world.querySelector('.native-greet-animation'), worldGif); assert.equal(world.classList.contains('greeting'), true);
 });
 
@@ -248,8 +264,10 @@ test('the three new costumes keep their actor roots and original eight-direction
     assert.equal(node.dataset.dir, '7');
     h.api.update(node, { moving: false, path: { from: { x: 500, y: 400 }, to: { x: 530, y: 400 }, startedAt: 100, endsAt: 200 }, time: 250 });
     assert.equal(box.querySelector('.native-avatar').dataset.direction, '1'); assert.equal(node.querySelector('.box'), box);
-    assert.equal(node.style.left, '0px'); assert.equal(node.style.top, '0px'); assert.equal(node.querySelectorAll('[id]').length, 0);
+    assert.equal(node.style.left, '0px'); assert.equal(node.style.top, '0px'); assertPrivateIds(node);
   }
+  const ids=h.body.querySelectorAll('[id]').map(el=>el.id);
+  assert.equal(new Set(ids).size,newCostumeRoles.length);
   assert.equal(h.requests.length, 1);
 });
 
@@ -276,7 +294,7 @@ test('new hat identities and finite hood views remain separate from actual, unkn
       h.api.update(player, { path: { from: { x: 500, y: 400 }, to: { x: 470, y: 400 } } });
       assert.equal(player.dataset.costumeMirror, 'false'); assert.equal(image.getAttribute('src'), '/legacy/life/episode2/theater-red-hood-back-v1.png');
     } else {
-      assert.equal(player.dataset.costumeView, 'front-static'); assert.equal(player.dataset.costumeMirror, 'false'); assert.equal(image.getAttribute('src'), src);
+      assert.equal(player.dataset.costumeView, 'cap'); assert.equal(player.dataset.costumeMirror, 'true'); assert.equal(image.getAttribute('src'), src);
     }
     assert.ok(player.querySelector('.native-avatar')); assert.ok(player.querySelector('.native-avatar-foot-layer')); assert.equal(player.dataset.costumeApproximation, 'video-reference-static');
   }
@@ -287,14 +305,14 @@ test('each new actor keeps its actual greet and dance GIF, timer and hat through
   for (const roleId of newCostumeRoles) {
     const node = await actor(h, roleId, { skin: '#ef7da1' }); first.appendChild(node); const hat = node.querySelector('img');
     for (const [pose, method, selector] of [['wave', 'greet', '.native-greet-animation'], ['dance', 'dance', '.native-dance-animation']]) {
-      const priorCalls = h.calls[method]; h.api.update(node, { pose }); h.finishImages(); await tick();
+      const priorCalls = h.calls[method]; h.api.update(node, { pose }); h.finishImages(); await tick(); h.flush();
       const gif = node.querySelector(selector), body = node.querySelector('.native-avatar'), urls = gif.children.map(el => el.style.backgroundImage), timers = [...h.timers.keys()], imageCount = h.images.length;
       assert.equal(h.calls[method], priorCalls + 1);
       first.replaceChildren(); second.appendChild(node); h.flush();
       h.api.update(node, { pose, skin: '#40a8ec' }); h.api.update(node, { pose, skin: '#40a8ec' });
       assert.equal(node.querySelector(selector), gif); assert.equal(node.querySelector('.native-avatar'), body); assert.equal(node.querySelector('img'), hat);
       assert.deepEqual(gif.children.map(el => el.style.backgroundImage), urls); assert.deepEqual([...h.timers.keys()], timers); assert.equal(h.images.length, imageCount);
-      assert.equal(h.calls[method], priorCalls + 1); assert.match(gif.querySelector('.gifColor').style.filter, /#40a8ec/);
+      assert.equal(h.calls[method], priorCalls + 1); assert.equal(node.querySelector('.native-action-color-frame .native-avatar-skin').style.fill, '#40a8ec');
       first.appendChild(node); h.flush();
     }
     h.api.dispose(node);
@@ -326,4 +344,77 @@ test('delayed native readiness uses surviving new actor state and never revives 
   assert.equal(nodes[2].querySelector('.native-avatar').dataset.direction, '6'); assert.equal(nodes[2].querySelector('.native-avatar-skin').style.fill, '#719fdc'); assert.ok(nodes[2].querySelector('.native-dance-animation'));
   assert.equal(nodes[1].children.length, 0); assert.equal(h.api.update(nodes[1], {}), false);
   h.pagehide(); h.finishImages(); await tick(); for (const node of nodes) assert.equal(node.children.length, 0);
+});
+
+// Check the visible attachment rather than just the actor's direction flag.
+test('costume registration is rigid and follows the same 17 walk frames as the head on every path', async () => {
+  const h = harness(), node = await actor(h);
+  await tick();
+  const outlines = JSON.parse(fs.readFileSync(path.join(legacy, 'UI/avatar/native/body-surfaces.json'), 'utf8')).directions;
+  const seat = node.querySelector('.theater-costume-seat'), costume = seat.querySelector('.theater-costume');
+  assert.equal(seat.style.transform, 'none');
+  for (const [x,y] of [[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]]) {
+    h.api.update(node, { moving: true, path: { from: {x:0,y:0}, to: {x,y} } });
+    const body = node.querySelector('.box > .native-avatar'), frames = [], contactY = [];
+    for (let i=0; i<17; i++) {
+      assert.equal(body.dataset.frame, String(i));
+      assert.equal(body.getAttribute('clip-path'),'url(#'+body.getAttribute('data-head-clip')+'-body)');
+      assert.equal(node.querySelectorAll('.native-head-defs').length,1);
+      assert.equal(node.querySelector('.native-head-defs path').getAttribute('d'),outlines[node.dataset.dir][i+1]);
+      assert.equal(seat.getAttribute('data-head-frame'), 'walk:'+i);
+      const [a,b,c,d,e,f] = seat.style.transform.slice(7,-1).split(',').map(Number);
+      assert.ok([a,b,c,d,e,f].every(Number.isFinite));
+      assert.ok(Math.abs(a*d-b*c-1)<0.00003 && b===-c && a===d);
+      contactY.push(b*26.5+d*14+f);
+      frames.push(seat.style.transform);
+      h.advance(40);
+    }
+    // The source holds six drawings for two frames during the spring.
+    assert.deepEqual(frames.map(m=>frames.indexOf(m)),[0,1,1,3,4,4,6,6,8,8,10,11,11,13,13,15,16]);
+    assert.ok(Math.max(...contactY)-Math.min(...contactY)>13);
+    h.api.update(node, { moving: false });
+    assert.equal(seat.style.transform, 'none');
+    assert.equal(seat.getAttribute('data-head-frame'), 'idle');
+    assert.equal(node.querySelector('.native-head-defs path').getAttribute('d'),outlines[node.dataset.dir][0]);
+    assert.equal(seat.querySelector('.theater-costume'), costume);
+  }
+  assert.match(fs.readFileSync(path.join(legacy, 'local-theater-avatar.css'), 'utf8'), /\.theater-costume\{animation:none!important/);
+});
+
+test('actions face front together with the costume; stopping restores the prior walking direction', async () => {
+  const h = harness(), node = await actor(h, '10219', {direction:7});
+  const seat = node.querySelector('.theater-costume-seat');
+  for (const [pose,kind] of [['wave','greet'],['dance','dance']]) {
+    assert.equal(node.dataset.costumeView, 'back');
+    h.api.update(node,{pose}); h.finishImages(); await tick(); h.flush();
+    assert.equal(node.dataset.costumeView,'front');
+    assert.equal(node.dataset.dir,'7');
+    assert.equal(node.querySelector('.native-avatar').getAttribute('clip-path'), null);
+    assert.ok(node.querySelector('.native-action-body-animation').getAttribute('clip-path'));
+    const transforms = new Set();
+    for (let frame=0;frame<18;frame++) {
+      assert.equal(seat.getAttribute('data-head-frame'),kind+':'+frame);
+      assert.equal(node.querySelector('.native-action-body-animation').dataset.frame,String(frame));
+      transforms.add(seat.style.transform);
+      h.advance(80);
+    }
+    assert.ok(transforms.size>1);
+    h.api.update(node,{pose:'stand'}); h.flush();
+    assert.equal(node.dataset.costumeView,'back');
+    assert.equal(seat.style.transform,'none');
+  }
+});
+
+test('stage bark hood uses five authored cuts and only mirrors the west-facing costume', async () => {
+  const h=harness(), node=await actor(h,'10223'), img=node.querySelector('img');
+  for (const [dir,[x,y,cut,flip]] of [[1,-1,'ne',false],[1,0,'e',false],[1,1,'se',false],[0,1,'s',false],[-1,1,'se',true],[-1,0,'e',true],[-1,-1,'ne',true],[0,-1,'n',false]].entries()) {
+    h.api.update(node,{moving:true,path:{from:{x:0,y:0},to:{x,y}}});
+    assert.equal(node.dataset.dir,String(dir));
+    assert.equal(node.dataset.costumeView,cut);
+    assert.equal(img.classList.contains('mirror'),flip);
+    assert.equal(img.getAttribute('src'),'/legacy/life/episode2/theater-pine-'+cut+'.svg');
+    const svg=fs.readFileSync(path.join(legacy,'life/episode2/theater-pine-'+cut+'.svg'),'utf8');
+    assert.match(svg,/viewBox="0 0 78 80"/);
+    assert.doesNotMatch(svg,/script|href=|onload=/i);
+  }
 });

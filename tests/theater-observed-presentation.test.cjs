@@ -181,3 +181,55 @@ test('local source reconstruction uses real PNG media and scoped non-interceptin
   for(const filename of ['curtain-first-act','opening-performance-blank','thought-crying-red','thought-wolf-dinner','thought-wolf-closed','thought-wolf-open','thought-wolf-red-confrontation']){const png=fs.readFileSync(path.join(legacy,'UI/theater-observed-v4',filename+'-v1.png'));assert.deepEqual(png.subarray(0,8),Buffer.from([137,80,78,71,13,10,26,10]));assert.equal(png.toString('ascii',12,16),'IHDR');assert.ok(png.readUInt32BE(16)>0&&png.readUInt32BE(20)>0);}
   assert.match(tail,/img\.theater-curtain-cloth\{[^}]*width:1024px!important;[^}]*height:535px!important/);assert.match(tail,/\.theater-opening-count\{[^}]*top:-\d+px/);assert.doesNotMatch(tail,/\.theater-curtain-(?:half|left|right)\{/);
 });
+
+const treeLine={id:'1022-tree-opening-v4',roleId:'10223',offsetMs:8500,durationMs:10500,act:0,sceneId:1022,presentation:null,text:'我们的故事开始了~~'};
+test('13:32 line and 13:38 mark follow the shared clock and require a click from the tree actor',async()=>{
+  const e=setup(await catalogPromise,{serverClock:108500}),state=stateFor('1000001',{cue:treeLine});
+  await e.load(state);
+  const prompt=e.get('.theater-cue-action');
+  assert.equal(prompt.dataset.phase,'say');
+  assert.equal(e.get('[data-cueline="10223"]').hidden,true);
+  assert.equal(prompt.style.left,'532px');
+  assert.equal(e.get('.theater-cue-timer').textContent,'8');
+  assert.equal(e.requests.length,2);
+  prompt.click();prompt.click();
+  assert.deepEqual(copy(e.requests[2].options.body),{action:'roomAct',roomId:state.room.id,cueId:treeLine.id});
+  assert.equal(e.requests.length,3);
+  Object.assign(state.room.actors[0],{speechAt:108550,text:treeLine.text});
+  e.ack(e.requests[2],state,{serverTime:108550});await settle();
+  assert.equal(e.get('.theater-cue-action'),null);
+  assert.equal(e.get('.theater-chat-bubble').textContent,treeLine.text);
+  assert.equal(e.get('.theater-chat-bubble').hidden,false);
+  await e.refresh(state,{serverTime:113900});
+  const mark=e.get('.theater-cue-action');
+  assert.equal(mark.dataset.phase,'walk');
+  assert.equal(e.get('.theater-chat-bubble').hidden,true);
+  assert.ok(e.get('.theater-mark-box'));
+  assert.equal(e.get('.theater-cue-timer').textContent,'8');
+  prompt.click();assert.equal(e.requests.length,4);
+  mark.click();
+  assert.deepEqual(copy(e.requests[4].options.body),{action:'roomMove',roomId:state.room.id,x:874,y:310});
+  state.room.actors[0].path={from:{x:532,y:408},to:{x:874,y:310},startedAt:114000,endsAt:116000};
+  e.ack(e.requests[4],state,{serverTime:114000});await settle();
+  assert.equal(e.get('.theater-cue-action'),null);
+  assert.equal(e.requests.length,5);
+  assert.ok(e.requests.slice(2).every(row=>row.options.adoptProfile===false));e.api.destroy();
+});
+
+test('cue markers time out or disappear after a generation change and never play for the audience',async()=>{
+  const e=setup(await catalogPromise,{serverClock:108500});
+  const state=stateFor('1000001',{cue:treeLine});
+  await e.load(state);
+  const old=e.get('.theater-cue-action');
+  await e.refresh(stateFor('1000001',{cue:treeLine,generation:2}),{serverTime:114950});
+  assert.equal(e.get('.theater-cue-timer').textContent,'7');old.click();
+  const late=e.get('.theater-cue-action');e.tick(1000);late.click();
+  assert.equal(e.get('.theater-cue-action'),null);
+  assert.ok(e.requests.every(row=>row.options.method!=='POST'));e.api.destroy();
+  for(const [account,version] of [['1000002',4],['1000001',3]]){
+    const other=setup(await catalogPromise,{account,serverClock:108500});
+    await other.load(stateFor(account,{cue:treeLine,version}));
+    assert.equal(other.get('.theater-cue-action'),null);
+    assert.equal(other.requests.length,2);other.api.destroy();
+  }
+});

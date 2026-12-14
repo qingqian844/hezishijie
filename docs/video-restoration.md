@@ -19,6 +19,8 @@
 | 2 · 10:49 | 盒子商城 → 交通工具第 2 页。试乘法拉拉豹子车、奥马马斑马车和尼奔奔蜗牛车，分别是 50000、10000、800 盒币，蜗牛车原价 1000。最近浏览栏可点回商品，确认购买后在背包装备。 |
 | 2 · 11:47、11:53、12:00、12:15 | 盒子商城 → 社区 → 帽子。补齐 04、06、07、08 页共 36 格：22 件可以购买（16 件盒晶、6 件盒币），9 件售完、5 件需会员，仅供预览。可在第 8 页试戴七彩热气球，盒身在吊篮前后两层之间。购买后打开背包，点新帽子试穿，走动、转身或请同站玩家观察。 |
 | 2 · 12:35、19:09 | 顶栏或背包 → 公民打造。黑墨水、卫生纸、牛皮纸帽为 39 盒晶，红兔兔、防毒面具为 69 盒晶。选择材料与盒币打造，或直接用盒晶购买，二者不会一起扣。已有的款式从可选清单移除。 |
+| 2 · 13:06–13:41 | 进入百盒汇 → 选《小红帽》→ 扮演一棵树 → 开始演出。第一幕点击橙色气泡说出开场白，接着点右侧蓝色标记走位；也可自行走动。绿色脚圈标出自己。树的舞台戏服按录像另绘，不会改背包里的树帽。 |
+| 2 · 13:37–14:23 | 百盒汇演出中点自己的跟随精灵 → 聊天 → 快捷语言。六句话点选即发送；手写内容仍可回车发送。对话只在自己与精灵间显示，不替你说台词，也不广播给其他演员。五种戏服跟着角色走动、挥手和跳舞，动作结束恢复朝向。 |
 | 2 · 17:29–18:24 | 小家 → 家居店：墙面、桌椅、床、灯具、摆设和清洁用品按录像的格子和标价展示。可以用盒币或盒晶购买，家具也能直接送给好友。买蜡烛地灯花 50 盒币，收货后到家具仓库里摆放、转向。 |
 | 1 · 14:44–15:39，2 · 18:20–18:26，3 · 03:00–04:10 | 格子屋右边点「仓库」，点家具图块收起抽屉，再点地面摆放。拖动松开即保存，方向键微调，右键或 Esc 取消预览。墙面卡片可点「+」续期，例如蓝色海洋 720 盒币续 30 天。图鉴中选已有家具进入仓库，未拥有的跳转到店里对应页，不会自动购买。 |
 | 1 · 06:35、16:04–16:13，3 · 03:21–03:48 | 自己的房间 → 仓库 → 样板房。参观海洋客房（23 件）、琴键书房（12 件）、星空卧室（32 件），点单件看同款，也可在空房中按仓库余量试摆，确认前能看到实际墙面和将摆放的家具。 |
@@ -28,6 +30,7 @@
 
 ## 参考画面和补完规则的区别
 
+- 剧场气泡按现有联机时间轴拟合；数字是提示，错过也不会自动替玩家发言或挪动。其他人只看得到实际发出的台词、剧本展示和服务器确认的位置。部分戏服的角度靠镜像补足。精灵闲聊中无法辨清的回答按本地口吻补全。
 - 练习中显示的 100 → 80 是示例钱包，不扣真实盒币、不会买入水球；示例红帽不改变实际装扮。五课首次奖励由服务端按账号与课程记录，完成后可重温。只有旧版练习章而没有发奖记录的账号，可重做对应练习领取一次。格子屋等场景的背包余额以联机进房后核对的资料为准。
 - [魔法道具](../public/legacy/data/magic-items.json)沿用手册和炼金锅的物品。价格、作用对象和效果参考项目的原始配置及道具逻辑，非全部出自录像。单次购买 1–99 件，以服务端单价、数量和订单回执为准。跳蚤市场拆分寄售按件数，不按背包记录的行数。使用前须已连上场景；同一站、同一场景及同一房主的玩家能看到特效，不共享余额和背包。目标离开或冲突时不扣道具。
 - 竹蜻蜓、聚光灯和百变豆约 9 秒，泡泡糖放大 30% 约 10 秒，无形蘑菇保留一点轮廓及名字约 10.7 秒。变身从 6 张现有精灵图中选取。流星羽毛只送自己回当前地图的入口，不移动别人；航程、剧情与部分战斗场景有限制。这些是本版的表现和保护规则，不提供战斗加成。
@@ -54,12 +57,14 @@
 ```sh
 node --test tests/professions-store.test.mjs tests/professions-api.test.mjs tests/professions-client.test.cjs tests/public-card-fields.test.mjs
 node --test tests/dada-voyage.test.mjs tests/music-week.test.mjs tests/newcomer.test.mjs tests/station-selection.test.cjs
+node --test tests/theater-avatar-runtime.test.cjs tests/theater-spirit-chat-entry.test.cjs tests/spirit-chat-client.test.mjs
 node --test tests/home-arrange.test.cjs tests/home-scene-access.test.cjs tests/social-api.test.mjs tests/online-client.test.mjs tests/episode2-citizen-hud-client.test.cjs
 node --test tests/home-showroom.test.cjs tests/episode2-home-store.test.mjs tests/episode2-home-client.test.cjs tests/episode2-lamp-coins-store.test.mjs
 node --test tests/magic-items.test.mjs tests/magic-client.test.mjs tests/magic-mall.test.mjs tests/episode2-flea-market.test.mjs
 node --test tests/home-themes.test.mjs tests/home-client.test.cjs tests/handbook-client.test.cjs tests/knowledge-store.test.mjs
 node --test tests/cinema-client.test.cjs tests/farm-video-client.test.mjs tests/episode2-mission-book-client.test.cjs tests/mission-api.test.mjs
 node --test tests/home-models.test.mjs tests/home-models-client.test.cjs tests/decor-coins-store.test.mjs
+node scripts/draw-theater-tree.mjs --check
 node scripts/draw-video-furniture.mjs --check
 node scripts/draw-room-collection.mjs --check
 node scripts/draw-video-wear.mjs --check

@@ -83,6 +83,18 @@
       group.appendChild(front);record.back=back;box.insertBefore(back,record.body);back.classList.add('native-avatar-wear-layer');box.appendChild(group);
     }else{group.appendChild(paint(record,cfg,'head'));if(cfg.underBody)box.insertBefore(group,record.body);else box.appendChild(group);}
   }
+  function fitInside(record,box,pose,direction,moving,index){
+    // The registered outline preserves the main body and face while tucking
+    // the loose lid underneath headwear. The SVG art itself stays untouched.
+    loadSurfaces();
+    const path=pose?.bodyClip||(pose?null:surfaces?.[direction]?.[moving?index+1:0]);
+    const body=pose?box?.querySelector('.native-action-body-animation,.native-sit-body-animation'):record.body;
+    if(!box||!path||!body){restoreClip(record);return;}
+    if(record.clipped?.[0]!==body)restoreClip(record);
+    if(record.defs?.parentNode!==box){record.defs=svg('defs','native-head-defs');box.appendChild(record.defs);}
+    attr(body,'clip-path',clip(record,'body',path,pose?'':'translate(-26.5 -56)'));
+    attr(body,'data-head-clip',record.key);record.clipped=[body];
+  }
   function followHead(sprite,record,moving,index){
     const layer=sprite.querySelector('.wearBox');
     if(record.hat!==layer){clearSeat(record);record.back?.remove();record.back=null;record.hat=layer;}
@@ -90,12 +102,27 @@
     // the accessory use a neighbouring frame of a fast action.
     const pose=root.BoxAvatarActions?.getHeadPose?.(sprite,Date.now());
     record.action=!!pose||['greeting','dancing','sitting'].some(name=>sprite.classList.contains(name));
-    const direction=pose?.direction??Number(record.body.dataset.direction??sprite.dataset.dir),cfg=layer&&root.BoxInventory?.describeHat(layer.dataset.localHat,(3-direction+8)%8);
+    const direction=pose?.direction??Number(record.body.dataset.direction??sprite.dataset.dir);
+    const idle=seatAnchors[direction]?.[0],frame=pose?.anchors||(moving?seatAnchors[direction]?.[index+1]:idle);
+    // Stage costumes are already registered in the 53px body coordinates but
+    // aren't inventory items. Move the registration (not the mirrored image)
+    // with this exact body frame, including when an action takes over the pose.
+    if(layer?.classList.contains('theater-costume')){
+      const seat=layer.parentNode;
+      if(!seat?.classList.contains('theater-costume-seat'))return;
+      root.BoxTheaterAvatar?.orientCostume?.(sprite,direction);
+      fitInside(record,sprite.querySelector('.box'),pose,direction,moving,index);
+      const matrix=idle&&frame&&idle!==frame?seatMatrix(idle,frame,true,[26.5,14]):null;
+      const transform=matrix?'matrix('+matrix.map(v=>Number(v.toFixed(5))).join(',')+')':'none';
+      if(seat.style.transform!==transform)seat.style.transform=transform;
+      attr(seat,'data-head-frame',pose?pose.kind+':'+pose.frameIndex:(moving?'walk:'+index:'idle'));
+      return;
+    }
+    const cfg=layer&&root.BoxInventory?.describeHat(layer.dataset.localHat,(3-direction+8)%8);
     if(!cfg||!['head','cabin'].includes(cfg.attachmentRole)||!Number.isFinite(cfg.height)||cfg.height<=0||!readyImage(cfg.src)){
       clearSeat(record);record.back?.remove();record.back=null;return;
     }
     const box=sprite.querySelector('.box');if(!box)return;
-    const idle=seatAnchors[direction]?.[0],frame=pose?.anchors||(moving?seatAnchors[direction]?.[index+1]:idle);
     const matrix=cfg.attachmentRole==='cabin'?[1,0,0,1,0,0]:idle&&frame?seatMatrix(idle,frame,cfg.headAttachment?.fit==='rigid',cfg.headAnchor?.target):null;
     if(!matrix){clearSeat(record);record.back?.remove();record.back=null;return;}
     if(record.signature!==JSON.stringify([cfg.id,cfg.src,cfg.left,cfg.top,cfg.width,cfg.height,cfg.mirror,cfg.frame,cfg.frameClipPath,cfg.underBody,cfg.cabinAttachment])){record.back?.remove();record.back=null;}
@@ -108,17 +135,8 @@
     layer.dataset.nativeHat='true';layer.dataset.seatMounted='true';stamp(layer,moving,index);layer.style.transform='scale(1)';
     const transform='matrix('+matrix.map(value=>Number(value.toFixed(5))).join(' ')+')';attr(record.mount,'transform',transform);
     attr(record.mount,'data-local-hat',cfg.id);attr(record.mount,'data-head-frame',pose?pose.kind+':'+pose.frameIndex:(moving?'walk:'+index:'idle'));attr(record.mount,'data-seat-fit',cfg.headAttachment?.fit||'cabin');
-    restoreClip(record);
-    if(cfg.attachmentRole==='head'&&cfg.headAttachment?.lidMode==='inside'){
-      loadSurfaces();const path=pose?.bodyClip||(pose?null:surfaces?.[direction]?.[moving?index+1:0]);
-      if(path){
-        // The audited surface includes the original main body and expressions,
-        // padded beyond their exact curves. Only external flap pixels are
-        // omitted for inside-lid headwear; original vector paths stay intact.
-        const body=pose?box.querySelector('.native-action-body-animation,.native-sit-body-animation'):record.body;
-        if(body){attr(body,'clip-path',clip(record,'body',path,pose?'':'translate(-26.5 -56)'));attr(body,'data-head-clip',record.key);record.clipped=[body];}
-      }
-    }
+    if(cfg.attachmentRole==='head'&&cfg.headAttachment?.lidMode==='inside')fitInside(record,box,pose,direction,moving,index);
+    else restoreClip(record);
   }
   function inspect(sprite,time){
     const body=sprite.querySelector('.box > .native-avatar');

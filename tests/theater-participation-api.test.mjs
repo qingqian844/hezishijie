@@ -7,6 +7,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync, mkdtempSync, rmSync} from 'node:fs';
 import {resolve, join, sep} from 'node:path';
 import {createStore} from '../server/store.mjs';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {createApi} from '../server/api.mjs';
 import {CITIZEN_LEVEL_XP, MISSIONS, citizenState} from '../server/mission-catalog.mjs';
 import {THEATER_PARTICIPATION_POLICY as POLICY} from '../server/theater-participation-policy.mjs';
@@ -28,10 +29,11 @@ async function fixture(t) {
   const directory = mkdtempSync(join(root, 'theater-participation-http-'));
   const filename = join(directory, 'world.sqlite');
   let time = Date.UTC(2026, 9, 9, 9), serial = 6700000, store, api;
+  const challenge = fixtureChallenge();
   function reopen() {
     store?.close();
     store = createStore({filename, now: () => time, accountNumber: () => String(++serial)});
-    api = createApi({store, now: () => time, rateLimits: false});
+    api = createApi({store, now: () => time, rateLimits: false, captchaVerifier: challenge});
   }
   reopen();
   const server = createServer((req, res) => api(req, res).then(handled => {
@@ -51,7 +53,7 @@ async function fixture(t) {
     // Password/session tokens never enter assertion messages, logs or fixtures.
     const response = await fetch(origin + '/api/register', {method: 'POST',
       headers: {Origin: origin, 'Content-Type': 'application/json'},
-      body: JSON.stringify({name, password: 'Qa-' + randomBytes(24).toString('hex')})});
+      body: JSON.stringify({name, captcha: challenge.issue(time), password: 'Qa-' + randomBytes(24).toString('hex')})});
     const body = await response.json();
     assert.equal(response.status, 201, body.code || 'registration failed');
     const cookie = response.headers.get('set-cookie')?.split(';')[0];
@@ -127,6 +129,7 @@ async function fixture(t) {
   }
   t.after(async () => {
     await new Promise(done => server.close(done));
+    challenge.close();
     store.close();
     const target = resolve(directory);
     assert.ok(target.startsWith(root + sep));

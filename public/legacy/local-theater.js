@@ -137,9 +137,9 @@
     finally{clearStartPreparation(preparation);if(actionTask===owner){actionTask=null;busy=false;if(open){render();if(token!==version)refresh();}}}
   }
   function rolePortrait(role,cls='theater-role-art'){const el=make('span',cls);el.setAttribute('aria-hidden','true');const index=role.artIndex;el.style.backgroundPosition=(index%5*25)+'% '+(Math.floor(index/5)*100)+'%';return el;}
-  // Empty costume slots are not players: the recorded wolf/grandmother show only hats.
+  // In the recordings the vacant red, wolf and grandmother cards show only headwear.
   function vacantRolePortrait(role){
-    const urls={'10220':'/legacy/life/episode2/theater-wolf-head-front-v1.png','10222':'/legacy/life/episode2/theater-grandmother-hair-v1.png'};
+    const urls={'10219':'/legacy/life/episode2/theater-red-hood-back-v1.png','10220':'/legacy/life/episode2/theater-wolf-head-front-v1.png','10222':'/legacy/life/episode2/theater-grandmother-hair-v1.png'};
     const host=rolePortrait(role),originalClass=host.className,source=Object.prototype.hasOwnProperty.call(urls,role.id)?urls[role.id]:null;if(!source)return host;
     host.className=originalClass+' theater-vacant-costume';host.dataset.vacantCostume=role.id;
     const image=make('img','theater-vacant-costume-image');image.alt='';image.draggable=false;
@@ -207,9 +207,9 @@
       node.setAttribute('role','button');node.setAttribute('aria-label','查看我的精灵资料');
       if(!record.spiritListeners){const click=event=>{event.preventDefault();event.stopPropagation();openStageSpirit(record,node);},keydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openStageSpirit(record,node);}};record.spiritActionIdentity=identity;record.spiritListeners=[['click',click],['keydown',keydown]];for(const [type,fn] of record.spiritListeners)node.addEventListener(type,fn);}
     }else if(record.spiritListeners){for(const [type,fn] of record.spiritListeners)node.removeEventListener?.(type,fn);record.spiritListeners=null;}
-    // Reuse the world's 40x50 image and +55/+35 offset from the native body's
-    // top-left; the stage anchor is its foot at +26.5/+65. This is a local fit.
-    node.style.left=(position.x+28.5)+'px';node.style.top=(position.y-30)+'px';
+    // The pet walks beside the actor. At the right wing the pet moves to the
+    // left as seen at 13:42; keep the full target inside the stage.
+    node.style.left=(position.x+(position.x>825?-68.5:28.5))+'px';node.style.top=(position.y-30)+'px';
     // Keep the same actor/companion paint order even during a deferred IME render.
     if(record.el.parentNode&&node.parentNode!==record.el.parentNode)record.el.parentNode.insertBefore(node,record.el);
   }
@@ -221,8 +221,8 @@
   }
   function pruneStageAvatars(){for(const [key,record] of stageAvatars)if(!stageAvatarKeys.has(key)){root.BoxTheaterAvatar?.dispose(record.sprite);disposeStageSpirit(record);stageAvatars.delete(key);}}
   function actorSkin(member){return member?.account===ownIdentity()?profile.skin:member?.skin;}
-  function personPortrait(role,skin){
-    const sprite=avatarReady?root.BoxTheaterAvatar?.create({roleId:role.id,skin}):null;if(!sprite)return rolePortrait(role);
+  function personPortrait(role,skin,direction=3){
+    const sprite=avatarReady?root.BoxTheaterAvatar?.create({roleId:role.id,skin,direction}):null;if(!sprite)return rolePortrait(role);
     const host=make('span','theater-role-art theater-native-portrait');host.setAttribute('aria-hidden','true');sprite.style.left='50%';sprite.style.top='62px';host.append(sprite);previewAvatars.push(sprite);return host;
   }
   // The source toolbar card is a static role diagram. Native default yellow is a local color fit.
@@ -265,13 +265,15 @@
     paintStartPreparation();const restore=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled)')].find(el=>el.getAttribute('aria-label')===focused);restore?.focus();if(selection&&Number.isInteger(selection.start)&&Number.isInteger(selection.end))restore?.setSelectionRange?.(selection.start,selection.end,selection.direction);tick();
   }
   function renderLibrary(){
-    panel.append(make('h2','theater-library-title','百盒汇小剧场'),make('p','theater-welcome','欢迎来到百盒汇小剧场！和伙伴一起演出，完成星光灿烂的小明星梦想。翻开故事书，开始我们的故事吧！'));
+    const intro=make('p','theater-welcome');
+    intro.append(make('strong','',profile.name||'小盒子'),make('span','','，欢迎来到百盒汇小剧场。邀请朋友们一起演出，变成星光灿烂的小明星，创造我们的梦想世界吧！'));
+    panel.append(make('h2','theater-library-title','百盒汇小剧场'),intro);
     for(const row of catalog.stories){const control=button('theater-book-spine theater-spine-'+row.id,'打开'+row.title,()=>showBook(row.id),row.title);control.disabled=busy;panel.append(control);}panel.append(make('span','theater-new','new'));
   }
   function renderBook(){
     const row=story(selectedStory);if(!row){showLibrary();return;}
     panel.append(make('h2','theater-book-heading theater-synopsis-title','故事简介'),make('h2','theater-book-heading theater-role-title','故事角色'),make('p','theater-synopsis',row.synopsis));
-    const grid=make('div','theater-roles');for(const role of row.roles){const control=button('theater-role','扮演'+role.name,()=>{selectedRole=role.id;notice='';render();});control.dataset.selected=String(role.id===selectedRole);control.disabled=busy;control.setAttribute('aria-pressed',String(role.id===selectedRole));control.append(rolePortrait(role),make('b','theater-role-label',role.name));const tip=make('span','theater-role-tip',role.description);tip.setAttribute('role','tooltip');control.append(tip);grid.append(control);}panel.append(grid);
+    const grid=make('div','theater-roles');for(const role of row.roles){const control=button('theater-role','扮演'+role.name,()=>{selectedRole=role.id;notice='';render();});control.dataset.selected=String(role.id===selectedRole);control.disabled=busy;control.setAttribute('aria-pressed',String(role.id===selectedRole));control.append(row.id==='red-riding-hood'?personPortrait(role,'#fcbf14',4):rolePortrait(role),make('b','theater-role-label',role.name));const tip=make('span','theater-role-tip',role.description);tip.setAttribute('role','tooltip');control.append(tip);grid.append(control);}panel.append(grid);
     const start=button('theater-start','开始演出',showLobby,'开始演出');start.disabled=busy||!selectedRole;panel.append(start,button('theater-return','返回故事目录',showLibrary,'返回'));
     if(!selectedRole)panel.append(make('p','theater-role-hint','选择一个你想扮演的角色'));
   }
@@ -317,7 +319,7 @@
     const selected=row.roles.find(role=>role.id===room.mine.roleId),actor=make('div','theater-lobby-actor');actor.setAttribute('aria-label',selected.name+'，扮演者'+profile.name);actor.append(personPortrait(selected,profile.skin),make('b','theater-lobby-actor-name',selected.name));panel.append(actor);
     const cards=make('div','theater-lobby-cards');for(const role of stageRoles(row)){
       const occupied=room.actors.find(member=>member.roleId===role.id),mine=occupied?.account===ownIdentity(),card=make('div','theater-lobby-card');card.dataset.role=role.id;
-      card.append(make('span','theater-lobby-owner',occupied?occupied.name:'无扮演者'),occupied?personPortrait(role,actorSkin(occupied)):vacantRolePortrait(role),make('b','theater-lobby-role-name',role.name));
+      card.append(make('span','theater-lobby-owner',occupied?occupied.name:'无扮演者'),occupied?personPortrait(role,actorSkin(occupied),4):role.id==='10221'?personPortrait(role,'#fcbf14',4):vacantRolePortrait(role),make('b','theater-lobby-role-name',role.name));
       const invite=button('theater-lobby-join',occupied?'角色'+role.name+'已参演':'邀请伙伴扮演'+role.name,()=>{if(cards.parentNode===panel)showInvitationComposer(room,role);},occupied?(occupied.ready?'已准备':'待准备'):'邀请');invite.disabled=busy||!!occupied;card.append(invite);
       if(!occupied){const switchRole=button('theater-role-switch','改演'+role.name,()=>action('roomJoin',{storyId:row.id,roleId:role.id}),'');switchRole.disabled=busy;card.append(switchRole);}if(mine)card.dataset.mine='true';cards.append(card);
     }panel.append(cards);
@@ -362,9 +364,73 @@
       const elapsed=clock.elapsed;host.hidden=elapsed>=5000;if(host.hidden)return;const phase=elapsed>=4270?'confrontation':elapsed>=3980?'wolf-open':elapsed>=3000?'wolf-closed':elapsed>=1000?'dinner':'crying';host.dataset.phase=phase;for(const image of host.querySelectorAll('.theater-thought-image'))image.hidden=image.dataset.phase!==phase;
     }
   }
+  // Episode 2 13:32 / 13:38. The two prompts are private controls, not a
+  // second timeline: a poll, another actor or the client clock never performs
+  // the line or walk. The server still owns position, speech and participation.
+  const treeMove={x:874,y:310};
+  function promptPhase(room,clock){
+    if(!clock?.active||room.phase!=='performing'||room.storyId!=='red-riding-hood'||room.act!==0||
+       room.cue?.id!=='1022-tree-opening-v4'||room.cue.roleId!=='10223'||!room.cue.text||
+       room.mine?.account!==ownIdentity()||!room.mine.membershipId||room.mine.roleId!=='10223')return null;
+    const member=room.actors.find(actor=>actor.account===room.mine.account&&actor.roleId===room.mine.roleId);
+    if(!member)return null;
+    const start=room.startedAt+room.cue.offsetMs,walk=clock.elapsed>=5400;
+    if(walk){
+      if(member.path?.startedAt>=start+5400||clock.elapsed>=7400)return null;
+      return {name:'walk',position:treeMove,seconds:8-Math.floor((clock.elapsed-5400)/1000)};
+    }
+    if(member.speechAt>=start||member.text===room.cue.text)return null;
+    return {name:'say',position:sharedPoint(member),seconds:8-Math.floor(clock.elapsed/1000)};
+  }
+  function updatePrompt(room,clock){
+    const cue=room.cue,phase=promptPhase(room,clock);
+    let prompt=panel?.querySelector('.theater-cue-action');
+    if(prompt&&(!phase||prompt.dataset.phase!==phase.name||prompt.dataset.cue!==cue.id||prompt.cueMembership!==room.mine.membershipId)){
+      prompt.remove();prompt=null;
+    }
+    if(!phase||!panel)return;
+    const walk=phase.name==='walk';
+    if(!prompt){
+      const generation=room.mine.membershipId;
+      prompt=button('theater-cue-action',walk?'走到舞台右侧':'点击表演：'+cue.text,event=>{
+        event.preventDefault();event.stopPropagation();
+        const latest=state?.room;
+        if(!open||busy||!prompt.isConnected||prompt.parentNode!==panel||mode!=='stage'||
+           latest?.id!==room.id||latest?.mine?.membershipId!==generation||latest?.cue?.id!==cue.id||
+           promptPhase(latest,observedCueClock(latest))?.name!==phase.name)return;
+        return walk?action('roomMove',{roomId:room.id,...treeMove}):action('roomAct',{roomId:room.id,cueId:cue.id});
+      });
+      prompt.dataset.phase=phase.name;prompt.dataset.cue=cue.id;prompt.cueMembership=generation;
+      const glyph=make('span','theater-cue-glyph'),number=make('b','theater-cue-timer');
+      glyph.setAttribute('aria-hidden','true');number.setAttribute('aria-hidden','true');
+      if(walk)glyph.append(make('i','theater-mark-box'));
+      else for(let i=0;i<3;i++)glyph.append(make('i','theater-cue-dot'));
+      prompt.append(glyph,number);panel.append(prompt);
+    }
+    prompt.disabled=busy;
+    prompt.style.left=phase.position.x+'px';prompt.style.top=(phase.position.y-(walk?20:53))+'px';
+    prompt.querySelector('.theater-cue-timer').textContent=String(phase.seconds);
+    for(const [i,dot] of [...prompt.querySelectorAll('.theater-cue-dot')].entries())dot.hidden=i>Math.floor(clock.elapsed/300)%3;
+  }
   function updateObservedCueVisuals(){
     const room=state?.room;if(!room||room.timelineVersion!==4)return;const clock=observedCueClock(room),speaker=cuePerformer(room);
-    for(const line of panel?.querySelectorAll('.theater-line')||[])if(line.dataset.cueline){line.hidden=line.dataset.cue!==room.cue?.id||!clock?.active||!!speaker?.text;if(speaker&&line.dataset.cue===room.cue?.id){const position=sharedPoint(speaker);line.style.left=position.x+'px';line.style.top=(position.y-86)+'px';}}
+    // The orange control precedes the actor's line. Its counter must not
+    // cover the speech. In the recording the line clears at the walk mark.
+    updatePrompt(room,clock);
+    const opening=room.cue?.id==='1022-tree-opening-v4';
+    const done=opening&&clock?.elapsed>=5400;
+    const prompting=opening&&!!panel?.querySelector('.theater-cue-action');
+    for(const line of panel?.querySelectorAll('.theater-line')||[])if(line.dataset.cueline){
+      line.hidden=line.dataset.cue!==room.cue?.id||!clock?.active||!!speaker?.text||prompting||done;
+      if(speaker&&line.dataset.cue===room.cue?.id){
+        const position=sharedPoint(speaker);
+        line.style.left=Math.max(103,Math.min(921,position.x))+'px';line.style.top=(position.y-86)+'px';
+      }
+    }
+    if(opening&&speaker?.account&&speaker.text===room.cue.text){
+      const bubble=panel?.querySelector('[data-bubble="'+speaker.account+'"]');
+      if(bubble)bubble.hidden=done;
+    }
     const host=panel?.querySelector('.theater-observed-presentation');if(host)updateObservedHost(host,room,clock,speaker);
   }
   function clearObservedCarryover(){clearInterval(observedCarryoverTimer);observedCarryoverTimer=null;if(observedCarryover){for(const avatar of observedCarryover.avatars){root.BoxTheaterAvatar?.dispose(avatar);const index=previewAvatars.indexOf(avatar);if(index>=0)previewAvatars.splice(index,1);}observedCarryover.host.remove();observedCarryover=null;}}
@@ -377,7 +443,7 @@
     const avatarStart=previewAvatars.length,host=observedPresentation(row,snapshot.room);if(!host)return;host.className+=' theater-observed-carryover';map.append(host);observedCarryover={...snapshot,host,avatars:previewAvatars.slice(avatarStart)};
     const paint=()=>{if(!observedCarryover)return;const current=observedCarryover,clock=observedCueClock(current.room);if(open||!sameInvitationScope(current.scope,invitationScope())||!clock?.active||clock.elapsed>=5000||!current.host.isConnected){clearObservedCarryover();return;}updateObservedHost(current.host,current.room,clock,null);};paint();if(observedCarryover)observedCarryoverTimer=setInterval(paint,50);
   }
-  function updateSharedPositions(){for(const actor of state.room.actors){const node=panel?.querySelector('[data-account="'+actor.account+'"]');if(!node)continue;const position=sharedPoint(actor);node.style.left=position.x+'px';node.style.top=position.y+'px';node.dataset.moving=String(!!position.moving);drawSharedAvatar(node,actor,null,position);const bubble=panel?.querySelector('[data-bubble="'+actor.account+'"]');if(bubble){bubble.style.left=position.x+'px';bubble.style.top=(position.y-95)+'px';}}for(const npc of state.room.npcs){const node=panel?.querySelector('[data-npc="'+npc.roleId+'"]');if(!node)continue;const position=sharedPoint(npc);node.style.left=position.x+'px';node.style.top=position.y+'px';node.dataset.moving=String(!!position.moving);drawSharedAvatar(node,null,npc,position);const line=panel?.querySelector('[data-npcline="'+npc.roleId+'"]');if(line){line.style.left=position.x+'px';line.style.top=(position.y-86)+'px';}}updateObservedCueVisuals();}
+  function updateSharedPositions(){for(const actor of state.room.actors){const node=panel?.querySelector('[data-account="'+actor.account+'"]');if(!node)continue;const position=sharedPoint(actor);node.style.left=position.x+'px';node.style.top=position.y+'px';node.dataset.moving=String(!!position.moving);drawSharedAvatar(node,actor,null,position);const bubble=panel?.querySelector('[data-bubble="'+actor.account+'"]');if(bubble){bubble.style.left=Math.max(103,Math.min(921,position.x))+'px';bubble.style.top=(position.y-95)+'px';}}for(const npc of state.room.npcs){const node=panel?.querySelector('[data-npc="'+npc.roleId+'"]');if(!node)continue;const position=sharedPoint(npc);node.style.left=position.x+'px';node.style.top=position.y+'px';node.dataset.moving=String(!!position.moving);drawSharedAvatar(node,null,npc,position);const line=panel?.querySelector('[data-npcline="'+npc.roleId+'"]');if(line){line.style.left=position.x+'px';line.style.top=(position.y-86)+'px';}}updateObservedCueVisuals();}
   function preserveComposition(input){input.addEventListener('compositionstart',()=>{composing=true;});input.addEventListener('compositionend',()=>{composing=false;draft=input.value;if(pendingRender){pendingRender=false;render();}});}
   function renderSharedStage(row,room){
     if(room.phase==='completed'){panel.append(make('h2','theater-finished-title','谢谢演出！'),make('p','theater-finished-copy','故事演完了，和伙伴们一起谢幕吧。'),button('theater-finished-return','返回故事目录',showLibrary,'返回故事目录'));const cast=make('div','theater-curtain-cast');stageRoles(row).forEach(role=>cast.append(rolePortrait(role)));panel.append(cast);return;}
@@ -386,7 +452,7 @@
     const walking=button('theater-walk-area','舞台上移动',event=>{if(busy)return;const rect=event.currentTarget.getBoundingClientRect();return action('roomMove',{roomId:room.id,x:Math.max(95,Math.min(940,(event.clientX-rect.left)*1024/rect.width)),y:Math.max(310,Math.min(500,(event.clientY-rect.top)*535/rect.height))});});walking.tabIndex=-1;panel.append(walking);
     const cast=make('div','theater-stage-cast');for(const role of stageRoles(row)){
       const member=room.actors.find(actor=>actor.roleId===role.id),npc=room.npcs.find(actor=>actor.roleId===role.id);if(!member&&!npc?.visible)continue;const position=sharedPoint(member||npc),record=sharedActor(room,role,member,npc),actor=record.el;actor.dataset.role=role.id;actor.dataset.speaking=String(room.cue?.roleId===role.id);actor.dataset.mine=String(member?.account===ownIdentity());actor.dataset.pose=member?.pose||npc.pose;actor.dataset.moving=String(!!position.moving);if(member){actor.dataset.account=member.account;actor.setAttribute('role','img');actor.setAttribute('aria-label',role.name+'，扮演者'+member.name+'，盒号'+member.account);}else actor.dataset.npc=role.id;actor.style.left=position.x+'px';actor.style.top=position.y+'px';syncStageSpirit(record,member,position);if(record.spirit)cast.append(record.spirit);cast.append(actor);
-      if(member?.text){const bubble=make('p','theater-chat-bubble',member.text);bubble.dataset.bubble=member.account;bubble.style.left=position.x+'px';bubble.style.top=(position.y-95)+'px';panel.append(bubble);}
+      if(member?.text){const bubble=make('p','theater-chat-bubble',member.text);bubble.dataset.bubble=member.account;bubble.style.left=Math.max(103,Math.min(921,position.x))+'px';bubble.style.top=(position.y-95)+'px';panel.append(bubble);}
     }panel.append(cast);
     const speaker=room.timelineVersion===4?cuePerformer(room):room.cue&&!room.actors.some(member=>member.roleId===room.cue.roleId)?room.npcs.find(actor=>actor.roleId===room.cue.roleId):null;
     if(room.cue?.text&&speaker){const position=sharedPoint(speaker),line=make('div','theater-line');if(room.timelineVersion===4){line.dataset.cueline=speaker.roleId;line.dataset.cue=room.cue.id;}else line.dataset.npcline=speaker.roleId;line.setAttribute('aria-live','polite');line.style.left=position.x+'px';line.style.top=(position.y-86)+'px';line.append(make('b','theater-speaker',row.roles.find(role=>role.id===room.cue.roleId)?.name),make('p','theater-line-copy',room.cue.text));panel.append(line);}

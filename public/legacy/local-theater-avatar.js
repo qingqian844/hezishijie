@@ -34,14 +34,21 @@
     record.node.querySelectorAll('.native-avatar-skin,.spriteFace,.spriteMouth').forEach(el=>{el.style.fill=record.skin;});
     root.BoxAvatarActions?.tint(record.node,record.skin);
   }
-  function costume(record){
-    const dir=record.direction,back=dir===0||dir===1||dir===5||dir===6||dir===7;
-    const directional=record.roleId==='10220'||record.roleId==='10219';
-    const view=directional?(back?'back':'front'):'front-static';
-    // The observed red rear-oblique silhouette has its white tail on the left.
-    // Assigning it to these directions is a local fit, not recovered SWF slots.
-    const mirrored=directional&&(back?(record.roleId==='10219'?dir===0||dir===1||dir===7:dir===5||dir===6):dir===2);
-    const src=record.roleId==='10223'?'/legacy/assets/wear/10237.png':record.roleId==='10220'?'/legacy/life/episode2/theater-wolf-head-'+view+'-v1.png':record.roleId==='10219'?'/legacy/life/episode2/theater-red-hood-'+view+'-v1.png':record.roleId==='10221'?'/legacy/life/episode2/theater-hunter-cap-v1.png':'/legacy/life/episode2/theater-grandmother-hair-v1.png';
+  function orientCostume(node,dir){
+    const record=records.get(node);
+    if(!record||record.disposed||dir===record.costumeDirection)return;
+    record.costumeDirection=dir;
+    const back=dir===0||dir===1||dir===5||dir===6||dir===7;
+    const tree=record.roleId==='10223',hood=record.roleId==='10219'||record.roleId==='10220';
+    const view=tree?['ne','e','se','s','se','e','ne','n'][dir]:hood?(back?'back':'front'):'cap';
+    // The red hood's white tail points left in the rear-oblique footage.
+    // Reverse the silhouette on the opposite side, never the body or its face.
+    const mirrored=tree?(dir>=4&&dir<=6):hood?
+      (back?(record.roleId==='10219'?dir===0||dir===1||dir===7:dir===5||dir===6):dir===2):dir<=2;
+    const src='/legacy/life/episode2/theater-'+(tree?'pine-'+view+'.svg':
+      record.roleId==='10220'?'wolf-head-'+view+'-v1.png':
+      record.roleId==='10219'?'red-hood-'+view+'-v1.png':
+      record.roleId==='10221'?'hunter-cap-v1.png':'grandmother-hair-v1.png');
     if(record.img.getAttribute('src')!==src)record.img.setAttribute('src',src);
     record.hat.dataset.view=view;record.hat.dataset.mirror=String(mirrored);record.img.classList.toggle('mirror',mirrored);
     record.node.dataset.costumeView=view;record.node.dataset.costumeMirror=String(mirrored);
@@ -73,7 +80,8 @@
       record.drawnDirection=record.direction;record.node.dataset.avatarReady='true';
       tint(record);root.BoxAvatarGeometry?.refresh();
     }
-    costume(record);syncAction(record);
+    const active=record.node.classList.contains('greeting')||record.node.classList.contains('dancing');
+    orientCostume(record.node,active?3:record.direction);syncAction(record);
   }
   function inspectConnections(){
     let changed=false;
@@ -107,8 +115,8 @@
   function create(options={}){
     const roleId=String(options.roleId||'');if(!own(roles,roleId))return null;
     const node=make('div','sprite theater-native-avatar spring'),top=make('div','moveTop'),hat=make('div','wearBox theater-costume '+roles[roleId].className);
-    const img=make('img','theater-costume-img'),box=doc.createElementNS(ns,'svg'),foot=make('div','foot'),bottom=make('div','moveBottom');
-    box.setAttribute('class','box');box.setAttribute('viewBox','0 0 53 53');box.setAttribute('aria-hidden','true');img.setAttribute('alt','');img.setAttribute('aria-hidden','true');hat.appendChild(img);top.append(hat,box,foot);node.append(top,bottom);node.setAttribute('role','img');
+    const seat=make('div','theater-costume-seat'),img=make('img','theater-costume-img'),box=doc.createElementNS(ns,'svg'),foot=make('div','foot'),bottom=make('div','moveBottom');
+    box.setAttribute('class','box');box.setAttribute('viewBox','0 0 53 53');box.setAttribute('aria-hidden','true');img.setAttribute('alt','');img.setAttribute('aria-hidden','true');hat.appendChild(img);seat.appendChild(hat);top.append(seat,box,foot);node.append(top,bottom);node.setAttribute('role','img');
     node.dataset.role=roleId;node.dataset.costumeId=roles[roleId].costumeId;node.dataset.avatarReady='false';
     const record={node,top,hat,img,box,foot,roleId,npc:options.npc===true,direction:direction(options.direction??3),drawnDirection:null,pose:'stand',blockedPose:null,actionPose:'stand',moving:false,connected:false,everMounted:false,disposed:false};
     records.set(node,record);live.add(record);node.dataset.dir=String(record.direction);skin(record,options.skin);observe();paint(record);ready();return node;
@@ -138,5 +146,5 @@
     if(!live.size){observer?.disconnect();observer=null;if(listening)root.removeEventListener?.('pagehide',pagehide);listening=false;}
     return true;
   }
-  root.BoxTheaterAvatar={create,update,dispose,ready};
+  root.BoxTheaterAvatar={create,update,dispose,ready,orientCostume};
 })(window);

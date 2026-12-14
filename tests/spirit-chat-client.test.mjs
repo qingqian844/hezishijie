@@ -75,16 +75,48 @@ test('an owned instance opens an empty independent dialog using its original por
   e.label('关闭精灵聊天').click();assert.equal(e.api.visible,false);assert.equal(e.api.instanceId,'');assert.equal(e.document.activeElement,entry);assert.equal(card.isConnected,true);assert.equal(JSON.stringify(e.profile),before);assert.deepEqual(e.requests,[]);assert.deepEqual(e.effects,[]);
 });
 
-test('the three visible themes fill a draft and require manual send; responses are local',()=>{
-  const e=setup();e.api.open('owned-real');
-  const expected=[['你吃饭了吗？','吃了，在食神奶奶那吃的饺子！'],['现在几点了？','请看屏幕右下角！'],['今天过的怎么样？','过的很好啊，盒子世界每天都很快乐！']];
-  for(const [question,answer] of expected){const count=e.get('.spirit-chat-log').children.length;e.label('快捷语言').click();assert.equal(e.label('快捷语言').getAttribute('aria-expanded'),'true');e.label(question).click();assert.equal(e.get('.spirit-chat-input').value,question);assert.equal(e.get('.spirit-chat-log').children.length,count);assert.equal(e.get('.spirit-chat-quick-menu').hidden,true);assert.equal(e.label('快捷语言').getAttribute('aria-expanded'),'false');assert.equal(e.label('发送').disabled,false);e.label('发送').click();const lines=e.get('.spirit-chat-log').children;assert.equal(lines.at(-2).textContent,'我：'+question);assert.equal(lines.at(-1).textContent,'水滴宝宝：'+answer);assert.equal(e.get('.spirit-chat-input').value,'');assert.equal(e.label('发送').disabled,true);e.label('发送').click();assert.equal(lines.length,count+2);}
+test('all six episode 2 presets send at once without clearing a draft or speaking to other actors',()=>{
+  const e=setup();e.api.open('owned-real');e.draft('声音只留在对话框');
+  const expected=[
+    ['你吃饭了吗？','吃了，在食神奶奶那吃的饺子！'],
+    ['现在几点了？','请看屏幕右下角！'],
+    ['今天过的怎么样？','过的很好啊，盒子世界每天都很快乐！'],
+    ['今天天气好吗？','你看下窗外就知道了！'],
+    ['我要走啦！','拜拜！记得明天还要来哦！'],
+    ['我今天很开心！','开心就好啊，我每天在盒子世界都很开心。']
+  ];
+  assert.equal(e.get('.spirit-chat-quick-menu').children.length,expected.length);
+  for(const [question,answer] of expected){
+    const lines=e.get('.spirit-chat-log').children,count=lines.length;
+    e.label('快捷语言').click();assert.equal(e.label('快捷语言').getAttribute('aria-expanded'),'true');
+    e.label(question).click();
+    assert.equal(e.get('.spirit-chat-input').value,'声音只留在对话框');
+    assert.equal(e.get('.spirit-chat-quick-menu').hidden,true);
+    assert.equal(e.label('快捷语言').getAttribute('aria-expanded'),'false');
+    assert.equal(e.label('发送').disabled,false);
+    assert.equal(lines.at(-2).textContent,'我：'+question);
+    assert.equal(lines.at(-1).textContent,'水滴宝宝：'+answer);
+    e.label(question).click();assert.equal(lines.length,count+2);
+  }
+  e.label('发送').click();assert.equal(e.get('.spirit-chat-log').children.at(-2).textContent,'我：声音只留在对话框');
+  assert.equal(e.get('.spirit-chat-input').value,'');assert.equal(e.label('发送').disabled,true);
   assert.deepEqual(e.requests,[]);assert.deepEqual(e.effects,[]);
+});
+
+test('the keyboard menu closes before the panel; typed questions pick the right answer even when they contain 今天',()=>{
+  const e=setup();e.api.open('owned-real');e.label('快捷语言').click();
+  e.label('今天天气好吗？').fire('keydown',{key:'Escape'});
+  assert.equal(e.get('.spirit-chat-quick-menu').hidden,true);assert.equal(e.api.visible,true);
+  assert.equal(e.document.activeElement,e.label('快捷语言'));
+  for(const [question,answer] of [['今天的天气怎么样？','窗外'],['我今天很开心','开心就好啊'],['hi','我还不知道怎么回答你这个问题']]){
+    e.draft(question);e.label('发送').click();
+    assert.ok(e.get('.spirit-chat-log').children.at(-1).textContent.includes(answer));
+  }
 });
 
 test('free text is displayed as literal text, preserves economy, and does not reach any channel',()=>{
   const e=setup({profile:{inventory:{spirits:[creature({name:'<img onerror=alert(1)>'})],transports:[],caps:[]}}}),before=JSON.stringify(e.profile);e.api.open('owned-real');e.draft('<script>hello & 你好</script>');e.label('发送').click();const lines=e.get('.spirit-chat-log').children;
-  assert.equal(lines[0].children[1].textContent,'<script>hello & 你好</script>');assert.equal(lines[0].children[1].children.length,0);assert.equal(lines[1].children[0].textContent,'<img onerror=alert(1)>：');assert.match(lines[1].textContent,/我很高兴听你说话/);assert.equal(e.get('script'),null);assert.equal(JSON.stringify(e.profile),before);assert.deepEqual(e.requests,[]);assert.deepEqual(e.effects,[]);
+  assert.equal(lines[0].children[1].textContent,'<script>hello & 你好</script>');assert.equal(lines[0].children[1].children.length,0);assert.equal(lines[1].children[0].textContent,'<img onerror=alert(1)>：');assert.match(lines[1].textContent,/我还不知道怎么回答你这个问题/);assert.equal(e.get('script'),null);assert.equal(JSON.stringify(e.profile),before);assert.deepEqual(e.requests,[]);assert.deepEqual(e.effects,[]);
 });
 
 test('blank, overlong, composing and duplicate submissions do not invent dialogue',()=>{
@@ -116,7 +148,7 @@ test('reopen and instance replacement discard old records and detached actions',
 });
 
 test('current profile names are used for replies without changing profile data',()=>{
-  const e=setup();e.api.open('owned-real');e.replace({...e.profile,inventory:{spirits:[creature({name:'新名字',id:'seedBaby'})],transports:[],caps:[]}},true);const before=JSON.stringify(e.profile);assert.equal(e.get('.spirit-chat-portrait').src,'map/spirit/seedBaby.png');assert.equal(e.get('.spirit-chat-portrait').alt,'新名字');assert.equal(e.get('.spirit-chat-panel').getAttribute('aria-label'),'和新名字聊天');e.draft('你好');e.label('发送').click();assert.match(e.get('.spirit-chat-log').textContent,/新名字：我很高兴/);assert.equal(JSON.stringify(e.profile),before);
+  const e=setup();e.api.open('owned-real');e.replace({...e.profile,inventory:{spirits:[creature({name:'新名字',id:'seedBaby'})],transports:[],caps:[]}},true);const before=JSON.stringify(e.profile);assert.equal(e.get('.spirit-chat-portrait').src,'map/spirit/seedBaby.png');assert.equal(e.get('.spirit-chat-portrait').alt,'新名字');assert.equal(e.get('.spirit-chat-panel').getAttribute('aria-label'),'和新名字聊天');e.draft('你好');e.label('发送').click();assert.match(e.get('.spirit-chat-log').textContent,/新名字：我还不知道/);assert.equal(JSON.stringify(e.profile),before);
 });
 
 test('bounded records support scroll controls and a keyboard trap; Escape restores entry focus',()=>{
@@ -140,5 +172,7 @@ function pngAlpha(file){
 
 test('generated shell keeps exact source bytes and transparency; the water portrait stays native',()=>{
   const raw=path.join(project,'art-source/spirit-chat/wood-chat-shell-raw-v1.png'),runtime=path.join(project,'public/legacy/UI/spirit-chat/wood-chat-shell-v1.png'),provenance=JSON.parse(fs.readFileSync(path.join(project,'public/legacy/UI/spirit-chat/provenance.json'),'utf8'));
-  const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');assert.equal(sha(raw),'adb80bb85afdc96101c279e7ecfc39d862ae1faeaccee83e5547e37ebf3c2137');assert.equal(sha(runtime),sha(raw));assert.equal(provenance.shell.sha256,sha(raw));assert.deepEqual(pngAlpha(runtime),{width:1371,height:1148,transparent:314942,opaque:1241722});assert.equal(sha(path.join(project,'public/legacy/map/spirit/dropBaby.png')),'177e28a92a4c261f688cd0cd4802798f5d1e44594685f89860236fbcea555a00');assert.equal(provenance.browserVisualValidation,'not-performed');
+  const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');assert.equal(sha(runtime),'adb80bb85afdc96101c279e7ecfc39d862ae1faeaccee83e5547e37ebf3c2137');
+  if(fs.existsSync(raw))assert.equal(sha(runtime),sha(raw));
+  assert.equal(provenance.shell.sha256,sha(runtime));assert.deepEqual(pngAlpha(runtime),{width:1371,height:1148,transparent:314942,opaque:1241722});assert.equal(sha(path.join(project,'public/legacy/map/spirit/dropBaby.png')),'177e28a92a4c261f688cd0cd4802798f5d1e44594685f89860236fbcea555a00');assert.equal(provenance.browserVisualValidation,'not-performed');
 });

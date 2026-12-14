@@ -3,7 +3,16 @@
 (function(root){
   'use strict';
   const SPECIES=Object.freeze({seedBaby:'种子娃娃',dropBaby:'水滴宝宝',numbMonkey:'火精灵',thunderMice:'雷精灵'});
-  const QUESTIONS=Object.freeze(['你吃饭了吗？','现在几点了？','今天过的怎么样？']);
+  // Episode 2, 14:07–14:22: one click sends the chosen line to the pet,
+  // never to the shared stage chat. Keep typed drafts separate from presets.
+  const QUESTIONS=[
+    ['你吃饭了吗？','吃了，在食神奶奶那吃的饺子！',/吃饭|吃了吗|吃了没|饿不饿/],
+    ['现在几点了？','请看屏幕右下角！',/几点|时间/],
+    ['今天过的怎么样？','过的很好啊，盒子世界每天都很快乐！',/今天过的怎么样|过得怎么样/],
+    ['今天天气好吗？','你看下窗外就知道了！',/天气|下雨|下雪|晴天/],
+    ['我要走啦！','拜拜！记得明天还要来哦！',/我要走|再见|拜拜|回头见/],
+    ['我今天很开心！','开心就好啊，我每天在盒子世界都很开心。',/开心|高兴|快乐/]
+  ];
   const MAX_TEXT=120,MAX_RECORDS=40;
   let settings={},initialized=false,session=null,layer=null,panel=null,input=null,sendButton=null,log=null,quickButton=null,quickMenu=null,scrollRange=null,status=null,returnFocus=null,version=0;
   const make=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;};
@@ -36,22 +45,36 @@
   function record(speaker,text){const line=make('p','spirit-chat-message');line.append(make('span','spirit-chat-speaker',speaker+'：'),make('span','spirit-chat-text',text));log.append(line);while(log.children.length>MAX_RECORDS)log.children[0].remove();}
   function reply(text){
     const normalized=text.replace(/[\s？?！!。]/g,'');
-    if(/吃饭|吃了吗|吃了没|饿不饿/.test(normalized))return '吃了，在食神奶奶那吃的饺子！';
-    if(/几点|时间/.test(normalized))return '请看屏幕右下角！';
-    if(/今天|过得|怎么样|开心/.test(normalized))return '过的很好啊，盒子世界每天都很快乐！';
-    return '我很高兴听你说话。我们也可以聊聊吃饭、时间和今天的心情。';
+    // Match the topic before the broad “怎么样” at the end of a question.
+    const match=QUESTIONS.find(([, ,pattern])=>pattern.test(normalized));
+    if(match)return match[1];
+    if(/怎么样/.test(normalized))return QUESTIONS[2][1];
+    return '我还不知道怎么回答你这个问题哦！';
   }
   function draftChanged(token){if(!current(token))return;sendButton.disabled=!input.value.trim();status.textContent='';}
-  function send(token=version){
+  function setQuick(open){
+    quickMenu.hidden=!open;
+    quickButton.setAttribute('aria-expanded',String(open));
+  }
+  function send(token,choice){
     const value=current(token);if(!value)return false;
-    const text=input.value.trim();
+    const text=choice?choice[0]:input.value.trim();
     if(!text){sendButton.disabled=true;return false;}
     if([...text].length>MAX_TEXT){status.textContent='一次最多说'+MAX_TEXT+'个字。';return false;}
-    record('我',text);record(value.name,reply(text));input.value='';sendButton.disabled=true;quickMenu.hidden=true;quickButton.setAttribute('aria-expanded','false');status.textContent='';log.scrollTop=log.scrollHeight;syncScroll();input.focus();return true;
+    record('我',text);record(value.name,choice?choice[1]:reply(text));
+    if(!choice)input.value='';
+    sendButton.disabled=!input.value.trim();
+    setQuick(false);status.textContent='';log.scrollTop=log.scrollHeight;syncScroll();
+    if(choice)quickButton.focus();else input.focus();
+    return true;
   }
   function keydown(event,token){
     if(!current(token))return;
-    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();return;}
+    if(event.key==='Escape'){
+      event.preventDefault();event.stopPropagation();
+      if(!quickMenu.hidden){setQuick(false);quickButton.focus();}else close();
+      return;
+    }
     if(event.key==='Tab'){
       const controls=[...panel.querySelectorAll('button,input,[tabindex="0"]')].filter(node=>!node.disabled&&!node.hidden&&!(quickMenu.hidden&&quickMenu.contains(node)));
       const first=controls[0],last=controls[controls.length-1];
@@ -80,9 +103,16 @@
     const portrait=make('img','spirit-chat-portrait');portrait.src='map/spirit/'+value.row.id+'.png';portrait.alt=value.name;portrait.draggable=false;
     const exit=control('spirit-chat-close','关闭精灵聊天',()=>{if(current(token))close();});exit.textContent='×';
     log=make('div','spirit-chat-log');log.setAttribute('role','log');log.setAttribute('aria-live','polite');log.setAttribute('aria-label','本次问答记录');log.tabIndex=0;
-    const quick=quickButton=control('spirit-chat-quick','快捷语言',()=>{if(!current(token))return;quickMenu.hidden=!quickMenu.hidden;quick.setAttribute('aria-expanded',String(!quickMenu.hidden));});quick.setAttribute('aria-expanded','false');quick.setAttribute('aria-controls','spiritChatQuickMenu');
+    const quick=quickButton=control('spirit-chat-quick','快捷语言',()=>{
+      if(!current(token))return;
+      setQuick(quickMenu.hidden);
+    });
+    quick.setAttribute('aria-expanded','false');quick.setAttribute('aria-controls','spiritChatQuickMenu');
     quickMenu=make('div','spirit-chat-quick-menu');quickMenu.id='spiritChatQuickMenu';quickMenu.hidden=true;
-    for(const question of QUESTIONS)quickMenu.append(control('spirit-chat-question',question,()=>{if(!current(token))return;input.value=question;quickMenu.hidden=true;quick.setAttribute('aria-expanded','false');draftChanged(token);input.focus();}));
+    quickMenu.setAttribute('role','group');quickMenu.setAttribute('aria-label','点一句直接和精灵聊天');
+    for(const choice of QUESTIONS)quickMenu.append(control('spirit-chat-question',choice[0],()=>{
+      if(current(token)&&!quickMenu.hidden)send(token,choice);
+    }));
     input=make('input','spirit-chat-input');input.type='text';input.autocomplete='off';input.maxLength=MAX_TEXT*2;input.setAttribute('aria-label','对精灵说的话');input.addEventListener('input',()=>draftChanged(token));
     input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&!event.shiftKey){event.preventDefault();event.stopPropagation();send(token);}});
     sendButton=control('spirit-chat-send','发送',()=>send(token));sendButton.disabled=true;
@@ -91,6 +121,9 @@
     scrollRange=make('input','spirit-chat-scroll');scrollRange.type='range';scrollRange.min='0';scrollRange.max='0';scrollRange.value='0';scrollRange.disabled=true;scrollRange.setAttribute('aria-label','聊天记录位置');scrollRange.addEventListener('input',()=>{if(!current(token))return;log.scrollTop=Number(scrollRange.value)||0;});log.addEventListener('scroll',()=>{if(current(token))syncScroll();});
     status=make('p','spirit-chat-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     panel.append(portrait,exit,log,quick,quickMenu,input,sendButton,up,down,scrollRange,status);layer.append(panel);document.body.append(layer);
+    layer.addEventListener('pointerdown',event=>{
+      if(current(token)&&!quickMenu.hidden&&event.target!==quick&&!quickMenu.contains(event.target))setQuick(false);
+    });
     for(const type of ['pointerdown','click'])layer.addEventListener(type,event=>event.stopPropagation());layer.addEventListener('keydown',event=>keydown(event,token));input.focus();syncScroll();return true;
   }
   function onProfile(){if(session)current();}

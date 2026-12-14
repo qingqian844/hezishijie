@@ -299,7 +299,8 @@
 .spirit-card-biography{margin:3px 0 0;font-size:12px;line-height:17px;white-space:pre-line;overflow-wrap:anywhere}
 .spirit-card-actions{position:absolute;left:33px;top:277px;display:flex;gap:10px;height:35px}
 .companion-panel .spirit-card-more,.companion-panel .spirit-card-chat,.companion-panel .spirit-card-practice,.companion-panel .spirit-card-retry{position:relative;height:34px;min-width:78px;padding:0 10px;border:2px solid #977632;border-radius:12px;background:linear-gradient(#fffbe3,#ffe57c);box-shadow:inset 0 1px white;font-size:19px;font-weight:900;color:#df8826;text-shadow:1px 1px #fff4af}
-.companion-panel .spirit-card-chat{font-size:12px;color:#84663d;opacity:.65}
+.companion-panel .spirit-card-chat:not(:disabled){color:#a04a0d;cursor:pointer}
+.companion-panel .spirit-card-chat:disabled{font-size:12px;color:#84663d;opacity:.65}
 .companion-panel .spirit-card-retry{position:absolute;left:164px;top:277px;font-size:14px}
 .spirit-card-note{position:absolute;left:27px;top:318px;width:373px;margin:0;font-size:11px;line-height:16px;color:#6c491f;text-align:center}
 .spirit-card-empty{position:absolute;left:35px;top:115px;width:350px;text-align:center;white-space:pre-line;font-size:17px;line-height:1.7}

@@ -41,9 +41,9 @@
   }
   function knownNumber(value,max=Number.MAX_SAFE_INTEGER){return Number.isSafeInteger(value)&&value>=0&&value<=max?value:null;}
   function levelText(row){return knownNumber(row.level)??'—';}
-  function stat(label,value,className){
+  function stat(label,value,className,unknown='—'){
     const row=make('p','storage-stat '+className);row.dataset.known=String(value!==null);
-    row.append(make('span','storage-stat-label',label+'：'),make('span','storage-stat-value '+className+'-value',value??'—'));return row;
+    row.append(make('span','storage-stat-label',label+'：'),make('span','storage-stat-value '+className+'-value',value??unknown));return row;
   }
   function rating(row){
     const stars=knownNumber(row.stars,5),el=make('div','storage-stars');el.dataset.known=String(stars!==null);el.setAttribute('role','img');el.setAttribute('aria-label','星级：'+(stars??'—'));
@@ -440,15 +440,18 @@
     else panel.append(make('div','spirit-card-picture-unavailable','暂无精灵图片'));
     panel.append(make('div','spirit-card-name',row.name||'精灵'),make('div','spirit-card-element',row.elementName||({wood:'木',fire:'火',water:'水',thunder:'雷'}[row.element])||'—'),rating(row));
     const info=make('div','spirit-card-info');
-    for(const [label,value]of [['等级',row.level],['图鉴序号',row.catalogueNumber],['身高',row.height],['体重',row.weight],['爱好',row.hobby],['性格',row.temperament]])info.append(stat(label,value,'spirit-card-value'));
+    for(const [label,value]of [['等级',row.level],['图鉴序号',row.catalogueNumber],['身高',row.height],['体重',row.weight],['爱好',row.hobby],['性格',row.temperament]])info.append(stat(label,value,'spirit-card-value',label==='图鉴序号'?'未知':'—'));
     const owner=make('p','spirit-card-owner');owner.append(make('span','','主人：'));
     const canOwner=typeof settings.openOwner==='function'||typeof root.BoxCommunity?.openPlayer==='function';
     cardAction(owner,data.owner.name,'spirit-card-owner-link',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;const account=data.owner.account;close();if(settings.openOwner)settings.openOwner(account);else root.BoxCommunity?.openPlayer?.(account);},!canOwner).setAttribute('aria-label','查看主人 '+data.owner.name+'（'+data.owner.account+'）');
     owner.append(make('span','spirit-card-owner-account','盒号：'+data.owner.account));info.append(owner,make('p','spirit-card-biography','背景：'+(row.description||'暂无背景资料。')));panel.append(info);
     const actions=make('div','spirit-card-actions');
+    if(own){
+      const canChat=typeof root.BoxSpiritChat?.open==='function';
+      cardAction(actions,canChat?'聊天':'聊天暂未开放','spirit-card-chat',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;root.BoxSpiritChat?.open(row.instanceId);},!canChat||cardLoading||busy);
+    }
     const more=cardAction(actions,cardExpanded?'收起':'更多','spirit-card-more',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;cardExpanded=!cardExpanded;renderCard();},cardLoading||busy);more.setAttribute('aria-expanded',String(cardExpanded));more.setAttribute('aria-description','展开当前服务器提供的真实精灵资料');
-    if(own){const canChat=typeof root.BoxSpiritChat?.open==='function';cardAction(actions,canChat?'聊天':'聊天暂未开放','spirit-card-chat',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;root.BoxSpiritChat?.open(row.instanceId);},!canChat||cardLoading||busy);}
-    else cardAction(actions,'切磋','spirit-card-practice',()=>{if(cardContext===context&&kind==='card'&&revision===view)startPractice();},cardLoading||busy);
+    if(!own)cardAction(actions,'切磋','spirit-card-practice',()=>{if(cardContext===context&&kind==='card'&&revision===view)startPractice();},cardLoading||busy);
     panel.append(actions);
     if(cardExpanded)renderCardDetails(row);else panel.append(make('p','spirit-card-note',own?'— 表示暂无资料':'切磋为本地演练，不发出对战邀请，也不产生奖励。'));
     panel.append(statusText());

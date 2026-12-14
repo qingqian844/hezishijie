@@ -165,7 +165,7 @@ test('late, failed and unsupported native previews keep static fallback without 
   assert.equal(myIllustration(unsupported).dataset.portraitPurpose, 'role-illustration'); assert.equal(myIllustration(unsupported).querySelector('.theater-native-avatar'), null); assert.equal(a.created.length, 0);
 });
 
-test('only the two proven vacant preparation roles use static head images independently of the native bank', async () => {
+test('the three observed headwear-only preparation roles use static head images independently of the native bank', async () => {
   for (const roleId of ['10223', '10219']) {
     const { e, a, beforeProfile } = await previewEnvironment({ roleId, ready: Promise.resolve(false) });
     for (const [id, src] of [['10220', '/legacy/life/episode2/theater-wolf-head-front-v1.png'], ['10222', '/legacy/life/episode2/theater-grandmother-hair-v1.png']]) {
@@ -174,7 +174,12 @@ test('only the two proven vacant preparation roles use static head images indepe
       assert.equal(head.querySelector('.theater-native-avatar'), null); assert.equal(head.querySelector('.box'), null); assert.equal(head.querySelector('.foot'), null);
       assert.match(card.textContent, /无扮演者/); assert.equal(label(e, '邀请伙伴扮演' + (id === '10220' ? '大灰狼' : '外婆')).disabled, false);
     }
-    for (const id of ['10219', '10221', '10223'].filter(id => id !== roleId)) {
+    if (roleId !== '10219') {
+      const hood=previewCard(e,'10219').querySelector('.theater-vacant-costume');
+      assert.equal(hood.querySelector('img').getAttribute('src'),'/legacy/life/episode2/theater-red-hood-back-v1.png');
+      assert.equal(hood.querySelector('.theater-native-avatar'),null);
+    }
+    for (const id of ['10221', '10223'].filter(id => id !== roleId)) {
       const art = previewCard(e, id).querySelector('.theater-role-art'); assert.equal(art.querySelector('img'), null); assert.equal(art.dataset.vacantCostume, undefined);
     }
     assert.equal(a.created.length, 0); assert.equal(e.requests.length, 2); assert.equal(JSON.stringify(e.profile), beforeProfile);
