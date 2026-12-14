@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50">
+ <defs></defs>
+ <g stroke="#49230e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="#813c85" d="M4 39q-4-5 4-9l4-5c4-5 4-1 6-7 6-10 13-4 15 1q6-2 7 8l7 7c3 7-8 8-16 6q-13 7-27-1Z"/>
+  <path fill="#bf75ce" stroke="none" d="M12 33l3-9 9-5-3-2q7-4 10 4l-1 4q6-8 9 6l3 4-9-2q-14 9-21 0Z"/>
+  <path stroke="white" fill="none" stroke-width="3" d="M13 31l3-4M20 25l5-3M36 26l2 3"/>
+  <path stroke="#672861" fill="none" d="M10 15q-3-3-1-6t0-5M21 9q-3-4 1-7M36 14q4-5 1-10"/>
+ </g>
+</svg>

@@ -7,9 +7,9 @@
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
   const number=v=>Number.isSafeInteger(v)&&v>=0;
   function validate(v){
-    if(!v||!/^\d{1,9}$/.test(String(v.account))||v.rulesVersion!==1||!number(v.level)||v.level<1||v.level>26||!number(v.revision))return null;
+    if(!v||!/^\d{1,9}$/.test(String(v.account))||v.rulesVersion!==1||!number(v.level)||v.level<1||v.level>31||!number(v.revision))return null;
     if(!v.stats||!['base','bonus','total'].every(group=>keys.every(key=>number(v.stats[group]?.[key])&&v.stats[group][key]<=100000)))return null;
-    if(!number(v.xp)||!(v.level===26?v.nextLevelXp===null:number(v.nextLevelXp))||!Number.isFinite(v.xpPercent)||v.xpPercent<0||v.xpPercent>100)return null;
+    if(!number(v.xp)||!(v.level===31?v.nextLevelXp===null:number(v.nextLevelXp))||!Number.isFinite(v.xpPercent)||v.xpPercent<0||v.xpPercent>100)return null;
     if(Object.hasOwn(v,'completedLessons')&&v.completedLessons!==null&&!number(v.completedLessons))return null;
     if(!Array.isArray(v.slots)||v.slots.length!==12||!v.loadout||!Array.isArray(v.loadout.auxiliary)||v.loadout.auxiliary.length!==12)return null;
     const item=i=>i===null||!!(i&&Object.hasOwn(art,i.itemId)&&typeof i.name==='string'&&i.name.length<=50);
@@ -44,7 +44,7 @@
       if(item)b.append(icon(item));else b.append(node('span','',title));if(options.onSlot){b.disabled=!!options.disabled;b.addEventListener('click',()=>{if(active(b))options.onSlot(slot);});}figure.append(b);
     }
     holder.append(figure);const stats=node('div','social-card-combat');stats.append(node('strong','','昆塔 Lv'+(v?v.level:'—')));
-    const track=node('span','social-card-xp kunta-xp'),fill=node('i');fill.style.width=(v?v.xpPercent:0)+'%';track.append(fill,node('span','',v?(v.level===26?'已达最高等级':v.xpPercent.toFixed(0)+'%'):'—'));stats.append(track);
+    const track=node('span','social-card-xp kunta-xp'),fill=node('i');fill.style.width=(v?v.xpPercent:0)+'%';track.append(fill,node('span','',v?(v.level===31?'已达最高等级':v.xpPercent.toFixed(0)+'%'):'—'));stats.append(track);
     // The source frame shows a flame and count, but does not establish its
     // original meaning. Only the public server completedLessons is displayed.
     const count=v&&number(v.completedLessons)?v.completedLessons:'—',counter=node('span','kunta-lesson-counter');

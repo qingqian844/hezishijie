@@ -37,6 +37,7 @@
   let towerHallStyle = null;
   let towerHallFailed = false;
   let tooltip = null;
+  let dojo = null;
   let destroyed = false;
 
   function getSceneId() {
@@ -49,6 +50,8 @@
   }
 
   function clear() {
+    dojo?.destroy();
+    dojo = null;
     document.getElementById('mapContainer')?.classList.remove('tower-hall-decoration-active');
     hideTooltip();
     paopao?.remove();
@@ -331,6 +334,150 @@
     container.appendChild(paopao);
   }
 
+  // Episode 2, 02:22–02:28. Keep scene flags and their layout in place;
+  // all interaction is a separate layer on top of the 1024×645 painted room.
+  function decorateDojo(container) {
+    const api = window.BoxAPI;
+    const root = document.createElement('div');
+    const listeners = [];
+    const account = String(api?.getProfile?.()?.account || '');
+    const server = api?.getProfile?.()?.server;
+    let closed = false, reading = false, queued = false, revision = -1, hint = -1;
+    let selected = -1, wake, failed = false;
+    const current = () => !closed && getSceneId() === 'meditationRoom' &&
+      String(api?.getProfile?.()?.account || '') === account && api?.getProfile?.()?.server === server;
+    const listen = (target, type, handler) => {
+      target.addEventListener(type, handler);
+      listeners.push(() => target.removeEventListener(type, handler));
+    };
+    function button(label, cls, parent, fn) {
+      const el = document.createElement('button');
+      el.className = 'scene-hotspot ' + cls;
+      el.type = 'button';
+      el.title = label;
+      el.setAttribute('aria-label', label);
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        if (current()) fn();
+      });
+      parent.appendChild(el);
+      return el;
+    }
+    const hide = () => {
+      selected = -1;
+      menu.hidden = true;
+      for (const pupil of pupils) pupil.setAttribute('aria-expanded', 'false');
+    };
+    function open(file, title) {
+      hide();
+      window.BoxGame?.stop?.();
+      window.BoxGame?.openYinweiFrame('canvas/yinwei/' + file, title, 'meditationRoom');
+    }
+    const training = () => open('training.html', '隐卫训练');
+    const card = () => open('kunta.html', '我的昆塔');
+    const challenge = () => open('index.html?view=duels&combatMode=kunta', '好友挑战');
+    root.id = 'dojoScene';
+    container.classList.add('dojo-active');
+    const drum = button('太极鼓 · 隐卫训练', 'dojo-drum', root, training);
+    const banner = button('我的昆塔', 'dojo-sign', root, card);
+    const wallet = button('隐卫精力与密令', 'dojo-supply', root, training);
+    const status = document.createElement('span');
+    status.className = 'dojo-label';
+    drum.appendChild(status);
+    const span = (text, cls = '') => {
+      const el = document.createElement('span');
+      el.textContent = text;
+      el.className = cls;
+      return el;
+    };
+    const rank = span('Lv—'), bar = span('', 'dojo-bar'), name = span('', 'dojo-name'), flame = span('—', 'dojo-fire');
+    const fill = span(''), percent = span('');
+    bar.append(fill, percent);
+    banner.append(rank, bar, name, flame);
+    const energy = span('—', 'dojo-energy'), orders = span('—', 'dojo-orders');
+    wallet.append(energy, orders);
+    const menu = document.createElement('div');
+    menu.className = 'dojo-mini scene-hotspot';
+    menu.hidden = true;
+    const pupils = [[390,444], [466,467], [574,467], [646,444]].map(([x,y], index) => {
+      const el = button('隐卫学徒 '+(index+1), 'dojo-pupil', root, () => {
+        if (selected === index) { hide(); return; }
+        hide(); selected = index;
+        menu.style.left = x + 'px'; menu.style.top = y + 'px';
+        menu.hidden = false;
+        el.setAttribute('aria-expanded', 'true');
+      });
+      el.setAttribute('aria-expanded', 'false');
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      return el;
+    });
+    for (const [label, cls, fn] of [['训练','train',training], ['挑战','duel',challenge], ['名片','card',card]]) {
+      button(label, 'mini-' + cls, menu, fn).textContent = label;
+    }
+    root.appendChild(menu);
+    container.appendChild(root);
+
+    function owner() {
+      name.textContent = (api?.getProfile?.()?.name || '我') + ' 的道场';
+    }
+    function paint(k, now) {
+      const d = k?.dojo, job = d?.active;
+      rank.textContent = k ? 'Lv'+k.level : 'Lv—';
+      percent.textContent = k ? k.xpPercent + '%' : '—';
+      fill.style.width = k ? k.xpPercent + '%' : '0%';
+      flame.textContent = d?.popularity ?? 0;
+      energy.textContent = d?.energy ?? '—';
+      orders.textContent = k?.secretOrders ?? 0;
+      wallet.title = '精力 '+energy.textContent+' / 100 · 密令 '+orders.textContent;
+      const done = job && now >= job.endsAt;
+      status.textContent = !job ? '训练' : done ? '领奖' : '训练中';
+      drum.classList.toggle('dojo-ready', !!done);
+      drum.title = !job ? '太极鼓 · 隐卫训练' : done ? '训练完成，点击领奖' :
+        '训练中 · 剩余 '+Math.ceil((job.endsAt-now)/60000)+' 分钟';
+      clearTimeout(wake);
+      const next = [d?.nextEnergyAt, job?.endsAt].filter(t => t > now);
+      if (next.length) wake = setTimeout(read, Math.min(...next) - now + 100);
+    }
+    async function read() {
+      if (!current() || !account || !api?.request) return;
+      if (reading) { queued = true; return; }
+      reading = true;
+      try {
+        const {kunta:k,serverTime} = await api.request('/api/kunta', {adoptProfile:false});
+        if (!current() || (k && String(k.account) !== account) || !Number.isFinite(serverTime)) return;
+        if ((k?.revision ?? -1) < Math.max(revision, hint)) return;
+        revision = k?.revision ?? -1;
+        failed = false;
+        paint(k, serverTime);
+      } catch {
+        if (current()) failed = true;
+      } finally {
+        reading = false;
+        if (queued && (failed || revision < hint)) { queued = false; read(); }
+        else queued = false;
+      }
+    }
+    function destroy() {
+      closed = true;
+      container.classList.remove('dojo-active');
+      clearTimeout(wake);
+      listeners.splice(0).forEach(off => off());
+      root.remove();
+    }
+    owner(); paint(null, 0); read();
+    listen(window, 'box:kunta-updated', e => {
+      const packet = e.detail;
+      if (String(packet?.account) !== account || !Number.isSafeInteger(packet?.revision) || packet.revision <= Math.max(hint,revision)) return;
+      hint = packet.revision; read();
+    });
+    listen(window, 'box:profile', () => { if (current()) owner(); else destroy(); });
+    listen(window, 'box:logout', destroy);
+    listen(window, 'keydown', e => { if (e.key === 'Escape') hide(); });
+    listen(container, 'pointerdown', e => { if (!root.contains(e.target)) hide(); });
+    listen(document, 'visibilitychange', () => { if (!document.hidden) read(); });
+    return {destroy};
+  }
+
   function refresh() {
     if (destroyed) return;
     const container = document.getElementById('mapContainer');
@@ -339,6 +486,7 @@
     if (id === 'tower1F') decorateTrees(container);
     if (id === 'garage') decorateGarage(container);
     if (id === 'towerHall') decorateTowerHall(container);
+    if (id === 'meditationRoom' && !dojo) dojo = decorateDojo(container);
   }
 
   function onSceneChanged(event) {

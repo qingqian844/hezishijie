@@ -48,10 +48,10 @@ test('first chapter grants once, unlike practice; receipt stays fixed after equi
 
 test('old guards default to zero orders; a cap changes actual XP, not the preview or other awards',t=>{
  const {x,a,read,missions,claim}=first(t);
- x.db.prepare("UPDATE kunta_state SET data=json_set(json_remove(data,'$.secretOrders'),'$.totalXp',9990) WHERE account=?").run(a);
+ x.db.prepare("UPDATE kunta_state SET data=json_set(json_remove(data,'$.secretOrders'),'$.totalXp',13865) WHERE account=?").run(a);
  x.reopen();assert.equal(read().secretOrders,0);x.missionFight(a);
  const receipt=claim().yinweiMissions.completed[0].reward;
- assert.equal(receipt.xpAdded,10);assert.equal(read().level,26);
+ assert.equal(receipt.xpAdded,10);assert.equal(read().level,31);
  assert.equal(receipt.ordersAdded,20);assert.equal(read().secretOrders,20);
  assert.equal(missions().sectionRewards[1].xp,100);assert.equal(read().bag.length,3);
 });

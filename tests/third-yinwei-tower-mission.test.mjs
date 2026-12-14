@@ -163,3 +163,32 @@ test('wallet, lesson and Kunta effects commit together, even if the last write f
  assert.equal(done.profile.coins,coins+600);assert.equal(x.world.getKunta(a).kunta.secretOrders,100);
  assert.equal(act(x,a,{action:'complete',missionId:3}).replayed,true);assert.equal(x.world.getProfile(a).coins,coins+600);
 });
+
+test('eight real missions grant the chapter leaves once; they work on this account in the dojo',t=>{
+ const {x,a}=third(t);guard(x,a);finish(x,a,start(x,a));act(x,a,{action:'complete',missionId:3});x.scene(a);
+ const avatar=mission(x,a).avatar;
+ act(x,a,{action:'appearance',avatar:{...avatar,hair:(avatar.hair+1)%8}});
+ act(x,a,{action:'complete',missionId:4});
+ for(const missionId of [5,6,7,8]){
+  let b=act(x,a,{action:'startBattle',missionId,weapon:'bamboo',requestId:x.id()}).yinweiMissions.battle;
+  while(b.status==='active'){
+   const move=missionId===5&&!b.focusUsed?'focus':missionId===6&&b.defends<2?'defend':'attack';
+   x.advance(401);b=act(x,a,{action:'turn',battleId:b.battleId,turn:b.turn,move,requestId:x.id()}).yinweiMissions.battle;
+  }
+  assert.equal(b.status,'won');assert.equal(mission(x,a).ready,true);
+  const result=act(x,a,{action:'complete',missionId});
+  if(missionId===8){
+   const r=result.yinweiMissions.completed.at(-1).reward;
+   assert.deepEqual(r.chapterBonus,{id:'60040005',name:'人参叶',quantity:5});
+   assert.equal(result.profile.inventory.items.filter(i=>i[1]===r.chapterBonus.id).length,5);
+  }
+ }
+ x.reopen();x.scene(a,'meditationRoom');assert.equal(act(x,a,{action:'complete',missionId:8}).replayed,true);
+ const count=()=>x.world.getProfile(a).inventory.items.filter(i=>i[1]==='60040005').length;
+ assert.equal(count(),5);
+ const b=x.act(a,{action:'startPractice',expectedRevision:x.revision(a)}).kunta.practice;
+ x.act(a,{action:'abandon',battleId:b.id});
+ const done=x.act(a,{action:'useTonic',itemId:'60040005',expectedRevision:x.revision(a)});
+ assert.equal(done.kunta.dojo.energy,100);assert.equal(count(),4);
+ assert.equal(x.world.getYinweiMissions(a).yinweiMissions.completed.at(-1).reward.chapterBonus.quantity,5);
+});

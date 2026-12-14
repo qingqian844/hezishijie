@@ -51,7 +51,8 @@ test('new completed mission lessons grant 100XP once; historical completed secti
 });
 test('legitimate real practice growth unlocks level8 slot and max-level arithmetic has nullable next XP',t=>{
  const x=kuntaFixture(t),a=x.user();x.enroll(a);for(let n=0;n<49;n++){if(n&&n%5===0)x.advance(86400000);x.fight(a);}let state=x.world.getKunta(a).kunta;assert.equal(state.level,8);assert.equal(state.totalXp,1225);assert.equal(state.slots[2].unlocked,true);assert.equal(state.slots[3].unlocked,false);assert.equal(equip(x,a,owned(x,a,'local:stamina-charm'),2).kunta.loadout.auxiliary[2].itemId,'local:stamina-charm');
- assert.deepEqual(kuntaGrowth(10000),{level:26,totalXp:10000,xp:0,nextLevelXp:null,xpPercent:100});
+ assert.deepEqual(kuntaGrowth(10000),{level:26,totalXp:10000,xp:0,nextLevelXp:725,xpPercent:0});
+ assert.deepEqual(kuntaGrowth(13875),{level:31,totalXp:13875,xp:0,nextLevelXp:null,xpPercent:100});
 });
 test('v2 pending and active locks block old mission/NPC/gear, require both enrollments; v1 retains fixed stats',t=>{
  const x=kuntaFixture(t),a=x.user(),b=x.user('对方');x.enroll(a);x.friends(a,b);x.scene(a,'meditationRoom');x.scene(b,'meditationRoom');denied(()=>x.duel(a,{action:'invite',target:b,combatMode:'kunta'}),'KUNTA_NOT_ENROLLED');x.scene(b);x.enroll(b);x.scene(b,'meditationRoom');

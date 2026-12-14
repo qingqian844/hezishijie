@@ -1,0 +1,272 @@
+/* 太极鼓训练册。计时基于服务器；开始、领取、解锁和使用道具只走昆塔记账接口。 */
+(function(root){
+ 'use strict';
+ const host=root.parent||root,api=host.BoxAPI||root.BoxAPI,byId=id=>document.getElementById(id);
+ const courses=byId('courses'),tools=byId('tools'),rank=byId('rank'),message=byId('message'),popup=byId('popup');
+ const profile=()=>api.getProfile(),events=[];
+ const items={
+  bands:['橡皮筋','assets/dojo-bands.svg'],coins:['盒币','/legacy/UI/spirit-learning/coins-v1.png'],
+  energy:['精力','assets/dojo-energy.svg'],popularity:['人气','assets/dojo-flame.svg'],
+  mud:['臭臭泥','assets/dojo-mud.svg'],orders:['密令','assets/reward-green-preview-v2.png'],
+  xp:['经验','assets/reward-exp-v2.png']
+ };
+ let actor,server,k=null,dead=false,sending=false,ready=false,failed=false,retry=null,hint=-1,timer=0;
+ let clock=0,since=0,selected=null,remaining=null,claim=null,notice='',source=null;
+ const here=()=>!dead&&actor&&String(profile()?.account)===actor&&profile()?.server===server&&
+   profile()?.scene==='meditationRoom'&&(!host.BoxScenes?.current||host.BoxScenes.current==='meditationRoom');
+ const time=()=>clock+Math.max(0,performance.now()-since);
+ const floor=()=>Math.max(hint,k?.revision??-1);
+ const node=(tag,cls='',txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=String(txt);return el;};
+ function listen(target,type,fn){target.addEventListener(type,fn);events.push(()=>target.removeEventListener(type,fn));}
+ function stop(){
+  dead=true;clearInterval(timer);events.splice(0).forEach(remove=>remove());
+  byId('dojo').replaceChildren();k=null;
+ }
+ function close(){host.postMessage({type:'box-world-close-game'},root.location.origin);stop();}
+ function button(label,fn,cls='',disabled=false){
+  const el=node('button',cls,label);el.type='button';el.disabled=sending||disabled;
+  el.addEventListener('click',()=>{
+   if(!el.disabled&&!sending&&here()&&byId('dojo').contains(el)&&(!selected||popup.contains(el)))fn();
+  });
+  return el;
+ }
+ function icon(key){
+  const image=node('img','icon');image.src=items[key][1];image.alt=items[key][0];image.draggable=false;return image;
+ }
+ function item(key,value,details=false){
+  const name=items[key][0],el=node('span','item');
+  el.title=name+' × '+value;
+  el.append(icon(key),node('span','',value));
+  if(details)el.append(node('small','',name));
+  return el;
+ }
+ function duration(ms){
+  const seconds=Math.max(0,Math.ceil(ms/1000));
+  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(v=>String(v).padStart(2,'0')).join(':');
+ }
+ function nonce(){
+  if(root.crypto?.randomUUID)return root.crypto.randomUUID();
+  return Array.from(root.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ const cacheKey=()=>'kunta-dojo-pending:'+actor+':'+server;
+ function remember(body){
+  retry=body;
+  try{if(body)root.sessionStorage.setItem(cacheKey(),JSON.stringify(body));else root.sessionStorage.removeItem(cacheKey());}catch{}
+ }
+ function restore(){
+  try{
+   const body=JSON.parse(root.sessionStorage.getItem(cacheKey()));
+   if(body&&['claimTraining','startTraining','useTonic','unlockTraining'].includes(body.action)&&
+      typeof body.requestId==='string'&&Number.isSafeInteger(body.expectedRevision))retry=body;
+  }catch{}
+ }
+ function receive(data){
+  if(!here())return false;
+  const next=data?.kunta,p=data?.profile;
+  if(!Number.isFinite(data?.serverTime)||next!==null&&
+    (String(next?.account)!==actor||!Number.isSafeInteger(next.revision)||next.dojo?.courses?.length!==3||
+     !Array.isArray(next.dojo.tonics)||!Array.isArray(next.dojo.unlocked))||
+    p&&(String(p.account)!==actor||p.server!==server||p.scene!=='meditationRoom'))throw Error('训练资料不符，请重新打开道场');
+  if((next?.revision??-1)<floor())return false;
+  k=next;clock=data.serverTime;since=performance.now();ready=true;
+  if(p)api.adopt(p);
+  return here();
+ }
+ async function refresh(){
+  if(!here()||sending)return;
+  sending=true;failed=false;
+  if(!ready)render();
+  try{
+   for(let n=0;n<2;n++){
+    const data=await api.request('/api/kunta',{adoptProfile:false});
+    if(!here())return;
+    if(receive(data)){if(!retry)notice='';return;}
+   }
+   throw Error('训练记录已有更新，请重新读取');
+  }catch(e){failed=true;notice=e.message||'暂时无法读取训练记录';}
+  finally{sending=false;if(here())render();}
+ }
+ function begin(action,fields){
+  if(!here()||sending||retry||!ready||failed||!k||hint>k.revision)return;
+  try{return submit({action,...fields,expectedRevision:k.revision,requestId:nonce()});}
+  catch{notice='浏览器无法生成训练编号，请使用 HTTPS 重新打开';render();}
+ }
+ async function submit(body){
+  if(!here()||sending)return;
+  sending=true;selected=null;notice='正在核对训练记录…';remember(body);render();
+  let reread=false;
+  try{
+   const data=await api.request('/api/kunta/action',{method:'POST',body,adoptProfile:false});
+   if(!here())return;
+   const receipt=data?.trainingReceipt;
+   if(!data?.kunta||!data.profile||receipt?.kind!==body.action||
+      body.trainingId&&body.trainingId!==receipt.trainingId||body.itemId&&body.itemId!==receipt.itemId||
+      body.courseId&&body.courseId!==receipt.courseId)throw Error('尚未确认回执');
+   const accepted=receive(data);
+   if(!here())return;
+   remember(null);failed=false;notice=data.message;
+   if(accepted&&body.action==='claimTraining')selected={kind:'receipt',receipt:data.trainingReceipt};
+   if(!accepted)reread=true;
+   host.dispatchEvent(new CustomEvent('box:kunta-updated',{detail:{account:actor,revision:data.kunta.revision}}));
+  }catch(e){
+   if(!here())return;
+   if(e.status&&e.status<500){
+    remember(null);notice=e.message||'操作未完成';reread=e.status===409;
+   }else notice='尚未拿到回执，请用原编号重试。';
+  }finally{
+   sending=false;
+   if(here()){
+    if(!retry&&(reread||hint>(k?.revision??-1))){
+     const why=notice;await refresh();
+     if(here()&&!failed){notice=why;render();}
+    }else render();
+   }
+  }
+ }
+ function tick(){
+  if(!here()||sending||failed||retry||!k)return;
+  if(remaining&&claim){
+   const ms=k.dojo.active.endsAt-time(),done=ms<=0;
+   const line=done?'训练完成':duration(ms);
+   if(remaining.textContent!==line)remaining.textContent=line;
+   if(done&&claim.textContent!=='领取奖励'){claim.disabled=!!k.busy;claim.textContent='领取奖励';claim.setAttribute('aria-label',claim.title+' · 领取奖励');}
+  }
+  if(!selected&&k.dojo.nextEnergyAt&&time()>=k.dojo.nextEnergyAt)refresh();
+ }
+ const eligible=row=>k.level>=row.level&&k.dojo.popularity>=row.popularity&&
+   k.secretOrders>=row.cost.orders&&k.dojo.mud>=row.cost.mud&&k.dojo.coins>=row.cost.coins;
+ function card(row){
+  const d=k.dojo,unlocked=d.unlocked.includes(row.id),training=d.active?.courseId===row.id;
+  const box=node('section','course'+(unlocked?'':' locked')+(training?' running':''));
+  const art=node('div','art'),img=node('img'),fame=node('b');
+  img.alt='';img.draggable=false;img.src='assets/dojo-'+row.id+'.svg';
+  fame.title='训练完成人气 +'+row.fame;
+  fame.append(icon('popularity'),node('span','','+'+row.fame));
+  art.append(img,node('h2','',row.name),fame);
+  const info=node('div','info'),loot=node('div','loot');
+  let action;
+  if(unlocked){
+   if(training){
+    remaining=node('p','time',duration(d.active.endsAt-time()));
+    info.append(node('p','','剩余时间'),remaining);
+    action=claim=button('训练中',()=>begin('claimTraining',{trainingId:d.active.id}),'launch',true);
+   }else{
+    info.append(node('p','','训练时间'),node('p','',row.minutes+'分钟'));
+    action=button('训练',()=>begin('startTraining',{courseId:row.id}),'launch',!!d.active||k.busy);
+   }
+   loot.append(node('strong','','可获得'));
+  }else{
+   info.append(node('p','','解锁条件'),node('p',d.popularity<row.popularity?'short':'','人气'+row.popularity),
+    node('p',k.level<row.level?'short':'','隐卫Lv'+row.level));
+   action=button('解锁',()=>show({kind:'unlock',row}),'launch',!eligible(row)||k.busy);
+   action.title='人气 '+row.popularity+'、隐卫 Lv'+row.level+'，还需支付下方材料';
+  }
+  for(const [key,n] of Object.entries(unlocked?row.gain:row.cost))loot.append(item(key,n));
+  const more=button('?',()=>show({kind:'detail',row}),'blue more');
+  more.setAttribute('aria-label',row.name+'说明');loot.append(more);
+  action.title=training?row.name:action.title;
+  action.setAttribute('aria-label',row.name+' · '+(training?'训练中':unlocked?'训练':'解锁'));
+  box.append(art,info,loot,action);return box;
+ }
+ function show(data){source=document.activeElement;selected=data;dialog();}
+ function dismiss(){
+  selected=null;dialog();
+  if(source?.isConnected)source.focus();
+  tick();
+ }
+ function dialog(){
+  popup.replaceChildren();popup.hidden=!selected;
+  for(const el of [courses,tools,byId('close')])el.inert=!!selected;
+  if(!selected)return;
+  const {kind,row,receipt}=selected,d=k.dojo;
+  const title=node('h2');title.id='question';popup.append(title);
+  const line=txt=>popup.append(node('p','',txt));
+  const group=amounts=>{
+   const group=node('div');
+   for(const [key,n] of Object.entries(amounts))if(n>0)group.append(item(key,n,true));
+   popup.append(group);
+  };
+  if(kind==='receipt'){
+   title.textContent=d.courses.find(r=>r.id===receipt.courseId).name+'完成！';
+   group(Object.fromEntries(Object.keys(items).map(key=>[key,receipt[key+'Added']])));
+   if(!receipt.energyAdded)line('精力已满。');
+   line('奖励已存入你的账号。');
+  }else if(kind==='pack'){
+   title.textContent='我的道场 · 精力 '+d.energy+' / '+d.maxEnergy;
+   group({bands:d.bands,mud:d.mud,orders:k.secretOrders,coins:d.coins});
+   line('橡皮筋 '+d.bands+'　臭臭泥 '+d.mud+'　密令 '+k.secretOrders);
+   line('每次修炼或闯塔消耗 5 精力，每 3 分钟恢复 1 点。');
+   if(d.tonics.length){
+    line(d.energy===d.maxEnergy?'精力充沛，无需使用道具。':'选择要使用的道具，精力最多恢复到 100。');
+    const list=node('div','tonics');
+    for(const tonic of d.tonics)list.append(button(tonic.name+' ×'+tonic.quantity+'　+'+tonic.energy,()=>show({kind:'tonic',tonic}),'',k.busy||d.energy===d.maxEnergy));
+    popup.append(list);
+   }else line('背包暂无药水。完成第一章八节使命可得人参叶。');
+  }else if(kind==='tonic'){
+   const {tonic}=selected;
+   title.textContent='使用一份'+tonic.name+'？';
+   line('精力 '+d.energy+' → '+Math.min(d.energy+tonic.energy,d.maxEnergy));
+   if(d.energy+tonic.energy>d.maxEnergy)line('超过上限的精力不会保留。');
+   popup.append(button('确认使用',()=>begin('useTonic',{itemId:tonic.itemId})));
+  }else if(kind==='unlock'){
+   title.textContent='解锁'+row.name+'？';line('本次将扣除以下材料，之后可反复训练。');group(row.cost);
+   popup.append(button('确认解锁',()=>begin('unlockTraining',{courseId:row.id})));
+  }else{
+   title.textContent=row.name+' · '+row.minutes+'分钟';
+   if(!d.unlocked.includes(row.id)){
+    line('人气 '+d.popularity+'/'+row.popularity+'　隐卫 Lv'+k.level+' / Lv'+row.level);
+    line('解锁需要：'+Object.entries(row.cost).map(([key,n])=>items[key][0]+' '+n).join('、'));
+   }
+   line('训练结束后回到太极鼓领取：');group({...row.gain,...row.extra,popularity:row.fame});
+   line('离线也会计时。已满的精力和经验不再增加。');
+  }
+  popup.append(button(['unlock','tonic'].includes(kind)?'取消':'知道了',dismiss,'blue'));
+  popup.lastChild?.focus?.();
+ }
+ function render(){
+  if(dead)return;
+  courses.replaceChildren();rank.replaceChildren();tools.replaceChildren();remaining=claim=null;
+  byId('actor').textContent=profile()?.name||'隐卫';
+  if(!ready||retry&&!sending||failed){
+   const panel=node('div','center');panel.append(node('p','',sending?'正在读取训练记录…':retry?'上次操作还没有确认，重试不会重复扣费或领奖。':notice));
+   if(!sending)panel.append(button(retry?'重试原操作':'重新读取',()=>retry?submit(retry):refresh()));
+   courses.append(panel);selected=null;
+  }else if(!k){
+   const panel=node('div','center');panel.append(node('p','','成为隐卫后就能来训练了！请到中央车站密道，和铁甲守卫交谈，再打开「我的昆塔」登记。'));
+   panel.append(button('前往密道',()=>host.postMessage({type:'box-world:yinwei-mission-nav',scene:'midao'},root.location.origin)));
+   courses.append(panel);
+  }else{
+   const d=k.dojo;rank.append(node('span','','Lv'+k.level),icon('popularity'),node('span','',d.popularity));
+   tools.append(button('精力 '+d.energy+'/'+d.maxEnergy+' · 行囊',()=>show({kind:'pack'}),'blue'));
+   for(const row of d.courses)courses.append(card(row));
+   if(selected?.row)selected=null;
+  }
+  message.textContent=notice||(k?.busy?'请先结束当前战斗。':k?.dojo.active?'离开道场后仍会继续训练。':'');
+  dialog();tick();
+ }
+ async function boot(){
+  listen(byId('close'),'click',close);
+  for(const type of ['pagehide','box:logout'])listen(host,type,stop);
+  if(host!==root)listen(root,'pagehide',stop);
+  try{
+   if(!profile())await api.requireSession();
+   if(dead)return;
+   actor=String(profile()?.account||'');server=profile()?.server;
+   if(!here())throw Error('请从自己的隐卫道场进入训练册。');
+   restore();
+   listen(host,'box:scenechanged',e=>{if(!here()||e.detail?.id&&e.detail.id!=='meditationRoom')stop();});
+   listen(host,'box:profile',()=>{if(!here())stop();});
+   listen(host,'box:kunta-updated',e=>{
+    const {account,revision}=e.detail||{};
+    if(!here()||String(account)!==actor||!Number.isSafeInteger(revision)||revision<=floor())return;
+    hint=revision;
+    if(!sending&&!retry){selected=null;refresh();}
+   });
+   listen(document,'visibilitychange',()=>{if(!document.hidden&&!selected&&!retry)refresh();});
+   listen(root,'keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(selected)dismiss();else close();}});
+   timer=setInterval(tick,500);
+   await refresh();
+  }catch(e){if(!dead)courses.replaceChildren(node('p','center',e.message));}
+ }
+ root.BoxDojo={close:stop};boot();
+})(window);

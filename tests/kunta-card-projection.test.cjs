@@ -10,8 +10,8 @@ test('canonical server projection draws twelve auxiliary slots, two main slots a
   assert.ok(e.holder.querySelectorAll('img').every(img=>/^\/legacy\/canvas\/yinwei\/assets\/kunta-equipment-v1\/(wood|bamboo|training-seal|stamina-charm|agility-charm)\.svg$/.test(img.src)));
 });
 
-test('Lv26 accepts the canonical null XP threshold and fully open twelve auxiliary positions',async()=>{
-  const e=projection(),dto=await canonical({totalXp:100000});assert.equal(dto.level,26);assert.equal(dto.nextLevelXp,null);
+test('Lv31 accepts the canonical null XP threshold and fully open twelve auxiliary positions',async()=>{
+  const e=projection(),dto=await canonical({totalXp:100000});assert.equal(dto.level,31);assert.equal(dto.nextLevelXp,null);
   assert.ok(e.api.render(e.holder,dto,null));assert.equal(e.holder.querySelectorAll('.social-card-lock').length,0);assert.equal(e.holder.querySelectorAll('.unlocked').length,12);assert.match(e.holder.querySelector('.kunta-xp').textContent,/已达最高等级/);assert.equal(e.holder.querySelector('.kunta-xp').children[0].style.width,'100%');
 });
 
@@ -21,7 +21,7 @@ test('unknown projection preserves unknown numbers and all fourteen slots withou
 });
 
 test('malformed public projections never reveal claimed statistics or external image URLs',async()=>{
-  const canonicalDto=await canonical(),invalid=[{rulesVersion:2},{account:'recorded-actor'},{level:0},{level:27},{xp:-1},{xpPercent:101},{slots:canonicalDto.slots.slice(1)},{stats:{...canonicalDto.stats,total:{stamina:Infinity,strength:6,agility:10}}},{loadout:{...canonicalDto.loadout,weapon:{itemId:'https://evil.invalid/weapon.svg',name:'external'}}}];
+  const canonicalDto=await canonical(),invalid=[{rulesVersion:2},{account:'recorded-actor'},{level:0},{level:32},{xp:-1},{xpPercent:101},{slots:canonicalDto.slots.slice(1)},{stats:{...canonicalDto.stats,total:{stamina:Infinity,strength:6,agility:10}}},{loadout:{...canonicalDto.loadout,weapon:{itemId:'https://evil.invalid/weapon.svg',name:'external'}}}];
   for(const patch of invalid){const e=projection(),dto={...clone(canonicalDto),...patch};assert.equal(e.api.render(e.holder,dto,null),null,JSON.stringify(patch));assert.match(e.holder.querySelector('.social-card-combat').textContent,/力量：—/);assert.equal(e.holder.querySelectorAll('img').length,0);assert.equal(e.draws.length,0);}
   const e=projection(),icon=e.api.icon({...canonicalDto.loadout.weapon,artKey:'https://evil.invalid/counterfeit.svg',url:'javascript:alert(1)',image:'https://evil.invalid/photo'});assert.equal(icon.querySelector('img').src,'/legacy/canvas/yinwei/assets/kunta-equipment-v1/wood.svg');assert.equal(e.api.icon({itemId:'unknown',name:'伪造'}).children.length,0);
 });

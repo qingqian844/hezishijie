@@ -89,6 +89,11 @@
    rows.push([image,item.name,'1']);
   }
   if(coins)rows.push(['coins-preview','盒币',String(coins)]);
+  var bonus=earned?.chapterBonus,expected=state.chapterBonus;
+  if(bonus){
+   if(m.id!==8||expected?.id!=='60040005'||bonus.id!==expected.id||bonus.quantity!==5||bonus.quantity!==expected.quantity)return null;
+   rows.push(['chapter-leaf-preview','人参叶',String(bonus.quantity)]);
+  }
   return rows;
  }
  function acceptedReward(m,receipt){
@@ -186,6 +191,11 @@
   clearWake();if(!visible||!host)return;host.replaceChildren();host.hidden=false;var book=node('div','ym-book'),header=node('header','ym-heading');
   book.appendChild(node('strong','ym-brand','隐卫使命'));header.appendChild(node('span','ym-chapter-title',state?.chapter||'第1章：新手试炼'));header.appendChild(node('p','ym-progress','完成使命 '+(state?.completed.length||0)+'/8'));book.appendChild(header);book.appendChild(button('×',close,false,'ym-close'));
   book.appendChild(node('span','ym-chapter-reward-label','本章奖励'));var chapterReward=node('div','ym-chapter-reward');chapterReward.appendChild(art('chapter-leaf-preview','ym-chapter-leaf','人参叶外观预览'));chapterReward.appendChild(node('span','ym-chapter-quantity','5'));chapterReward.setAttribute('aria-label','原目录章奖励人参叶5，本地练习不发');chapterReward.setAttribute('data-source-preview','true');chapterReward.title='人参叶 ×5，仅原目录外观预览，本地练习不发';book.appendChild(chapterReward);
+  if(state?.chapterBonus?.available){
+   var reward=state.completed.find(r=>r.id===8)?.reward?.chapterBonus;
+   var tip=reward?'本章已领：人参叶 ×5':state.completed.length===8?'本章已完成，无补领记录':'成为隐卫并完成全章：人参叶 ×5，使用一片恢复 20 点精力';
+   chapterReward.title=tip;chapterReward.setAttribute('aria-label',tip);chapterReward.setAttribute('data-source-preview','false');
+  }
   book.appendChild(node('span','ym-side-tab ym-side-active','隐卫之路'));book.appendChild(node('span','ym-side-tab ym-side-story','相关故事'));
   var nav=node('nav','ym-directory');nav.setAttribute('aria-label','第一章使命目录');
   (state?.missions||[]).forEach(m=>{var b=button(m.name,()=>{selected=m.id;notice='';practiceOpen=false;render();},busy,'ym-chapter'+(selected===m.id?' selected':'')+' ym-status-'+m.status);b.setAttribute('aria-pressed',String(selected===m.id));b.setAttribute('aria-label',m.name+'，'+({locked:'未解锁',completed:'已完成',active:'当前使命'}[m.status]||''));var icon=art(m.status==='locked'?'mission-lock':m.status==='completed'?'mission-check':'mission-question','ym-state-icon ym-state-'+m.status);icon.setAttribute('aria-hidden','true');b.appendChild(icon);nav.appendChild(b);});book.appendChild(nav);

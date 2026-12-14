@@ -80,3 +80,31 @@ test('actual Cookie start and turn retries at expiry return the persisted termin
  assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM kunta_actions WHERE account=?').get(a.account).n,nonceCount);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_practice_completions WHERE account=?').get(a.account).n,1);
  const after=x.game.store.getProfile(a.account);for(const key of ['coins','bankCoins','inventory'])assert.deepEqual(after[key],before[key]);
 });
+
+test('dojo HTTP clocks and training receipts use only this account, WS sends a private revision',async t=>{
+ const x=await fixture(t),a=await x.user('道场甲'),b=await x.user('道场乙');
+ await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
+ const body={action:'startTraining',courseId:1,expectedRevision:1,requestId:x.id()};
+ assert.equal((await x.action(a,body)).status,409);
+ await a.channel.join('meditationRoom');await b.channel.join('meditationRoom');
+ const fromA=a.channel.packets.length,fromB=b.channel.packets.length;
+ for(const extra of [{account:b.account},{energy:99},{cost:0},{endsAt:1},{courseId:'1'}])
+  assert.equal((await x.action(a,{...body,...extra})).status,400);
+ const started=await x.action(a,body);assert.equal(started.status,200);
+ const job=started.data.kunta.dojo.active;
+ assert.equal(job.endsAt,started.data.serverTime+3600000);
+ const hint=await a.channel.wait('kunta-updated',p=>p.revision===2,fromA);
+ assert.deepEqual(Object.keys(hint).sort(),['account','revision','type']);
+ assert.equal((await x.read(b)).data.kunta.dojo.active,null);
+ const claim={action:'claimTraining',trainingId:job.id,expectedRevision:2,requestId:x.id()};
+ assert.equal((await x.action(a,claim)).status,409);
+ x.advance(3600000);
+ assert.equal((await x.action(b,{...claim,expectedRevision:1})).status,409);
+ const paid=await x.action(a,claim);assert.equal(paid.status,200);
+ assert.equal(paid.data.profile.coins,started.data.profile.coins+120);
+ assert.equal(paid.data.kunta.dojo.active,null);assert.equal(paid.data.trainingReceipt.ordersAdded,2);
+ assert.equal((await x.action(a,claim)).data.replayed,true);
+ assert.equal((await x.read(a)).data.kunta.dojo.bands,5);
+ await pause(30);
+ assert.equal(b.channel.packets.slice(fromB).some(p=>p.type==='kunta-updated'&&p.account===a.account),false);
+});

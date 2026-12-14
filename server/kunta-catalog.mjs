@@ -1,11 +1,11 @@
 // All numerical rules and item identities below are explicit local rules.
 // Collection asset numbers and the recorded player's values are never item IDs.
 import {towerCatalog} from './tower-catalog.mjs';
-export const KUNTA_RULES=Object.freeze({version:1,provenance:'local-authoritative-reconstruction',maxLevel:26,
+export const KUNTA_RULES=Object.freeze({version:1,provenance:'local-authoritative-reconstruction',maxLevel:31,
  allowedScenes:Object.freeze(['midao','meditationRoom','towerHall','tower1F']),enrollScene:'midao',
  slotUnlockLevels:Object.freeze([1,1,8,10,12,14,16,18,20,22,24,26]),
  base:Object.freeze({stamina:56,strength:6,agility:10}),growth:Object.freeze({staminaPerLevel:4,strengthEveryLevels:2,agilityEveryLevels:3}),
- xpBase:100,xpPerLevel:25,practiceXp:25,dailyXpWins:5,chapterXp:50,
+ xpBase:100,xpPerLevel:25,practiceXp:25,dailyXpWins:5,combatEnergy:5,chapterXp:50,
  practice:Object.freeze({enemyHp:40,enemyDamage:5,defendDamage:4,defendedDamage:1,focusHeal:14,minTurnMs:400,maxTurns:60,expiryMs:1200000}),
  dayOffsetMinutes:480,duelReward:null,economicReward:null});
 const item=(itemId,name,type,bonuses,artKey,description)=>Object.freeze({itemId,name,type,levelReq:1,bonuses:Object.freeze({stamina:0,strength:0,agility:0,...bonuses}),artKey,description,provenance:'local-reconstruction',originalItemId:null});

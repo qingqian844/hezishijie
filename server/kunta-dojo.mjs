@@ -1,0 +1,124 @@
+import {ApiError} from './auth.mjs';
+import {kuntaGrowth} from './kunta-combat.mjs';
+
+// Ep.2 02:25: cards, first duration, the two unlock prices and levels.
+// The remaining timings and bonus amounts are explicit local rules. Kunta
+// practice, battle HP and dojo energy are separate accounts.
+export const DOJO_COURSES=Object.freeze([
+ {id:1,name:'拉筋练骨',minutes:60,fame:2,level:1,popularity:0,cost:null,
+  gain:{bands:5,coins:120,energy:3},extra:{mud:1,xp:12,orders:2}},
+ {id:2,name:'研读秘籍',minutes:90,fame:3,level:21,popularity:10,cost:{coins:10000,orders:100,mud:20},
+  gain:{bands:8,coins:260,energy:5},extra:{mud:3,xp:24,orders:4}},
+ {id:3,name:'打扫道场',minutes:120,fame:4,level:31,popularity:50,cost:{coins:20000,orders:200,mud:100},
+  gain:{bands:12,coins:420,energy:8},extra:{mud:5,xp:36,orders:6}}
+].map(row=>Object.freeze({...row,cost:row.cost&&Object.freeze(row.cost),gain:Object.freeze(row.gain),extra:Object.freeze(row.extra)})));
+
+export const DOJO_ACTION_FIELDS=Object.freeze({
+ startTraining:['action','courseId','requestId','expectedRevision'],
+ claimTraining:['action','trainingId','requestId','expectedRevision'],
+ unlockTraining:['action','courseId','requestId','expectedRevision'],
+ useTonic:['action','itemId','requestId','expectedRevision']
+});
+const tonics=[
+ ['60040002','小瓶药水',3],['60040001','中瓶药水',5],['60040000','大瓶药水',8],
+ ['60040004','露水酸奶',10],['60040003','大旺红枣',15],['60040005','人参叶',20],
+ ['60040007','马鞭草',25],['60040006','苦石莲',30],['60040010','金银花',35],
+ ['60040011','枸杞',40],['60040009','山药',45],['60040012','番红花',50]
+].map(([itemId,name,energy])=>({itemId,name,energy}));
+const maxEnergy=100,step=180000;
+const courseIds=DOJO_COURSES.map(row=>row.id);
+const fail=(code,message)=>{throw new ApiError(409,'KUNTA_'+code,message);};
+const counter=n=>{
+ if(!Number.isSafeInteger(n)||n<0)fail('TRAINING_STATE','道场数据异常，请稍后重试');
+ return n;
+};
+function materialState(state,now){
+ const saved=state.dojo??{},last=counter(saved.energyAt??now),energy=counter(saved.energy??maxEnergy);
+ const active=saved.active,unlocked=saved.unlocked??[1];
+ if(energy>maxEnergy||!Array.isArray(unlocked)||!unlocked.includes(1)||new Set(unlocked).size!==unlocked.length||
+    unlocked.some(id=>!courseIds.includes(id)))fail('TRAINING_STATE','道场数据异常，请稍后重试');
+ if(active){
+  const course=DOJO_COURSES.find(row=>row.id===active.courseId);
+  if(!course||!unlocked.includes(course.id)||typeof active.id!=='string'||!active.id||
+    counter(active.endsAt)!==counter(active.startedAt)+course.minutes*60000)
+   fail('TRAINING_STATE','请稍后再来查询这次训练');
+ }
+ const ticks=Math.max(0,Math.floor((now-last)/step)),available=Math.min(maxEnergy,energy+ticks);
+ return {energy:available,energyAt:available===maxEnergy?now:last+ticks*step,
+  popularity:counter(saved.popularity??0),bands:counter(saved.bands??0),mud:counter(saved.mud??0),
+  unlocked:[...unlocked],active:active?{...active}:null};
+}
+export function dojoView(state,profile,now){
+ const {energyAt,...dojo}=materialState(state,now),items=profile.inventory?.items??[];
+ const counts=new Map();
+ for(const i of items)counts.set(i[1],(counts.get(i[1])??0)+1);
+ const owned=tonics.filter(item=>counts.has(item.itemId)).map(item=>({...item,quantity:counts.get(item.itemId)}));
+ return {...dojo,maxEnergy,nextEnergyAt:dojo.energy<maxEnergy?energyAt+step:null,
+  courses:structuredClone(DOJO_COURSES),tonics:owned,coins:profile.coins};
+}
+export function spendEnergy(state,now,amount){
+ const dojo=materialState(state,now);
+ if(dojo.energy<amount)fail('ENERGY','精力不足，请休息一会儿，或到道场用药水补充精力。');
+ dojo.energy-=amount;state.dojo=dojo;
+}
+function restore(dojo,amount,time){
+ const before=dojo.energy;
+ dojo.energy=Math.min(maxEnergy,before+amount);
+ if(dojo.energy===maxEnergy)dojo.energyAt=time;
+ return dojo.energy-before;
+}
+// Called inside the same BEGIN IMMEDIATE as Kunta revision, nonce ledger,
+// level notifications and profile writes. Never accept quantities from a client.
+export function dojoAction(state,profile,body,{now,uuid,persist,addXp}){
+ if(profile.scene!=='meditationRoom'||profile.visitOwner&&profile.visitOwner!==profile.account||profile.visitTeamId)
+  fail('TRAINING_SCENE','请回到自己的隐卫道场');
+ const time=now(),dojo=materialState(state,time),row=DOJO_COURSES.find(r=>r.id===body.courseId);
+ let receipt={kind:body.action},message,wallet=false;
+ if(body.action==='useTonic'){
+  const item=tonics.find(row=>row.itemId===body.itemId);
+  if(!item)throw new ApiError(400,'KUNTA_TONIC','请选择恢复精力的道具');
+  const index=profile.inventory.items.findIndex(i=>i[1]===item.itemId);
+  if(index<0)fail('TONIC_EMPTY','背包里没有这种道具了');
+  if(dojo.energy===maxEnergy)fail('ENERGY_FULL','精力已满，不用消耗道具');
+  const amount=restore(dojo,item.energy,time);
+  profile.inventory.items.splice(index,1);wallet=true;
+  receipt={...receipt,itemId:item.itemId,energyAdded:amount};message='已使用'+item.name+'，精力 +'+amount;
+ }else if(body.action==='claimTraining'){
+  const job=dojo.active;
+  if(!job||job.id!==body.trainingId)fail('TRAINING_MISSING','这次训练已领取或不存在');
+  if(job.endsAt>time)fail('TRAINING_EARLY','训练尚未结束，请稍后回来');
+  const course=DOJO_COURSES.find(r=>r.id===job.courseId);
+  const {bands,coins,energy}=course.gain,{xp,mud,orders}=course.extra;
+  state.secretOrders=counter((state.secretOrders??0)+orders);
+  dojo.bands=counter(dojo.bands+bands);dojo.mud=counter(dojo.mud+mud);
+  dojo.popularity=counter(dojo.popularity+course.fame);
+  profile.coins=counter(profile.coins+coins);wallet=true;dojo.active=null;
+  receipt={...receipt,trainingId:job.id,courseId:course.id,bandsAdded:bands,coinsAdded:coins,ordersAdded:orders,
+   energyAdded:restore(dojo,energy,time),popularityAdded:course.fame,mudAdded:mud,xpAdded:addXp(state,xp)};
+  message=course.name+'训练完成，奖励已到账';
+ }else{
+  if(!row)throw new ApiError(400,'KUNTA_COURSE','请选择有效的训练项目');
+  if(body.action==='unlockTraining'){
+   if(dojo.unlocked.includes(row.id)||!row.cost)fail('TRAINING_UNLOCKED','这个项目已解锁');
+   if(kuntaGrowth(state.totalXp).level<row.level||dojo.popularity<row.popularity)
+    fail('TRAINING_LEVEL','还需要隐卫 Lv'+row.level+'、人气 '+row.popularity);
+   const {coins,orders,mud}=row.cost;
+   if(profile.coins<coins||counter(state.secretOrders??0)<orders||dojo.mud<mud)
+    fail('TRAINING_COST','解锁需要 '+coins+' 盒币、'+orders+' 密令和 '+mud+' 份臭臭泥');
+   profile.coins-=coins;wallet=true;state.secretOrders-=orders;dojo.mud-=mud;dojo.unlocked.push(row.id);
+   receipt={...receipt,courseId:row.id,cost:{...row.cost}};message='已解锁'+row.name;
+  }else if(body.action==='startTraining'){
+   if(!dojo.unlocked.includes(row.id))fail('TRAINING_LOCKED','请先解锁这个项目');
+   if(dojo.active)fail('TRAINING_ACTIVE','已有一项训练，请先完成并领奖');
+   dojo.active={id:uuid(),courseId:row.id,startedAt:time,endsAt:time+row.minutes*60000};
+   receipt={...receipt,trainingId:dojo.active.id,courseId:row.id,endsAt:dojo.active.endsAt};
+   message=row.name+'开始了，离开道场也会继续计时';
+  }else throw new ApiError(400,'KUNTA_ACTION','训练操作无效');
+ }
+ if(wallet){
+  if(typeof persist!=='function')throw new Error('No inventory writer');
+  persist(profile);
+ }
+ state.dojo=dojo;
+ return {receipt,message,wallet};
+}

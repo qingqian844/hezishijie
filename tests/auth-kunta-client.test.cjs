@@ -153,7 +153,7 @@ test('zero-XP victory explains only the authoritative qualification, quota or ma
   for(const [patch,totalXp,reason,absent] of [
     [{qualified:false,attacks:0,xpQuotaUsed:false},0,/未使用武器攻击.*不计入合格胜利/,/今日经验次数已用完|已达最高等级/],
     [{qualified:true,attacks:4,xpQuotaUsed:false},125,/今日经验次数已用完/,/未使用武器攻击|已达最高等级/],
-    [{qualified:true,attacks:4,xpQuotaUsed:true},10000,/已达最高等级.*不再增加经验/,/未使用武器攻击|今日经验次数已用完/]
+    [{qualified:true,attacks:4,xpQuotaUsed:true},13875,/已达最高等级.*不再增加经验/,/未使用武器攻击|今日经验次数已用完/]
   ]){
     const receipt={id:'receipt-server-zero-0001',kind:'kuntaPractice',outcome:'won',qualified:patch.qualified,xpAdded:0,itemsGranted:[]},growth={kind:'kuntaPracticeGrowth',qualified:patch.qualified,xpQuotaUsed:patch.xpQuotaUsed,xpAdded:0,itemsGranted:[],economicReward:null},e=setup();
     await e.boot(packet(await canonical({totalXp,practice:battle({status:'won',enemyHp:0,attacks:patch.attacks,qualified:patch.qualified,endedAt:100400,receipt,growth})})));e.button('道场修炼').click();const copy=e.get('.ak-dialog').textContent;assert.match(copy,/修炼胜利/);assert.match(copy,/获得经验 0/);assert.match(copy,reason);assert.doesNotMatch(copy,absent);assert.equal(e.api.state.totalXp,totalXp);assert.equal(actions(e).length,0);assert.equal(e.profile.coins,2718);assert.equal(e.saveAccess,0);
@@ -161,7 +161,7 @@ test('zero-XP victory explains only the authoritative qualification, quota or ma
 });
 
 test('authenticated journey shows maximum level instead of a null XP denominator and preserves ordinary XP',async()=>{
-  const e=setup();await e.boot(packet(await canonical({totalXp:10000})));assert.match(e.get('.ak-journey').textContent,/已达最高等级/);assert.doesNotMatch(e.get('.ak-journey').textContent,/null|经验：0 \/ /);assert.match(e.get('.ak-journey').textContent,/合格胜利/);const normal=setup();await normal.boot(packet(await canonical({totalXp:125})));assert.match(normal.get('.ak-journey').textContent,/经验：25 \/ 125/);assert.equal(actions(e).length,0);assert.equal(actions(normal).length,0);
+  const e=setup();await e.boot(packet(await canonical({totalXp:13875})));assert.match(e.get('.ak-journey').textContent,/已达最高等级/);assert.doesNotMatch(e.get('.ak-journey').textContent,/null|经验：0 \/ /);assert.match(e.get('.ak-journey').textContent,/合格胜利/);const normal=setup();await normal.boot(packet(await canonical({totalXp:125})));assert.match(normal.get('.ak-journey').textContent,/经验：25 \/ 125/);assert.equal(actions(e).length,0);assert.equal(actions(normal).length,0);
 });
 
 test('authenticated card PK delegate navigates the equipment duel route only with current settled state',async()=>{

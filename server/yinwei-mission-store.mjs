@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {YINWEI_MISSIONS as M,YINWEI_PRACTICE_RULES as R,yinweiMissionCatalog,defaultMissionAvatar} from './yinwei-mission-catalog.mjs';
+import {YINWEI_MISSIONS as M,YINWEI_PRACTICE_RULES as R,yinweiMissionCatalog,defaultMissionAvatar,CHAPTER_BONUS} from './yinwei-mission-catalog.mjs';
 import {TOWER_RULES as T} from './tower-catalog.mjs';
 import {kuntaLessonReward} from './kunta-catalog.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -55,7 +55,7 @@ export function createYinweiMissionStore({db,one,run,transaction,now=Date.now,re
  function view(profile,data,extra={}){
   const m=current(data),battle=data.battle?Object.fromEntries(Object.entries(data.battle).filter(([k])=>k!=='receipts')):null;
   return {profile,yinweiMissions:{version:data.version,account:profile.account,revision:data.revision,chapter:R.chapter,level:data.level,activeId:m?.id??null,progress:Object.fromEntries(Object.entries(data.progress).filter(([key])=>key!=='guardReceiptId')),ready:ready(data),completed:data.completed.map(v=>({...v})),avatar:{...data.avatar},battle,missions:M.map((row,index)=>({...row,status:index<data.index?'completed':index===data.index?'active':'locked',unlocked:index<=data.index})),rules:{...R},reward:null,
-   enrolled:hasKunta(profile.account),sectionRewards:Object.fromEntries(M.map(m=>[m.id,kuntaLessonReward(m.id)]))},catalog:yinweiMissionCatalog(),serverTime:now(),...extra};
+   enrolled:hasKunta(profile.account),chapterBonus:{...CHAPTER_BONUS,available:true},sectionRewards:Object.fromEntries(M.map(m=>[m.id,kuntaLessonReward(m.id)]))},catalog:yinweiMissionCatalog(),serverTime:now(),...extra};
  }
  function getYinweiMissions(account){return transaction(()=>{const profile=requireProfile(account),data=read(account);if(expire(data))write(account,data);return view(profile,data);});}
  function yinweiMissionAction(account,body){
@@ -105,7 +105,7 @@ export function createYinweiMissionStore({db,one,run,transaction,now=Date.now,re
     const growth=onChapterCompleted(account,completion.receiptId);
     if(growth?.recorded){
      completion.reward=growth.reward??null;
-     if(completion.reward?.coinsAdded)Object.assign(profile,requireProfile(account));
+     if(completion.reward?.coinsAdded||completion.reward?.chapterBonus)Object.assign(profile,requireProfile(account));
      kuntaUpdated={account,revision:growth.revision,...(growth.notifyOathMembers?{notifyOathMembers:growth.notifyOathMembers}:{})};
     }
     data.index++;data.level=M[data.index]?.level??10;data.progress=progress();data.battle=null;message=data.index===M.length?'新手试炼全部完成':'已完成 '+m.name;

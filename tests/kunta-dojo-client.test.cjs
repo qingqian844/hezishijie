@@ -1,0 +1,91 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
+const {readFileSync}=require('node:fs'),{join}=require('node:path');
+const {dom,settle,clone}=require('./helpers/auth-kunta-fixture.cjs');
+const source=readFileSync(join(__dirname,'../public/legacy/canvas/yinwei/training.js'),'utf8');
+async function setup(storage=new Map()){
+ const {dojoView}=await import('../server/kunta-dojo.mjs');
+ const {Events,document,Element}=dom();
+ Object.defineProperty(Element.prototype,'lastChild',{get(){return this.children.at(-1);}});
+ const root=new Events(),host=new Events(),requests=[],adopted=[],messages=[],now=2500000000000;
+ let elapsed=0,tick,counter=0;
+ const p={account:'8880001',server:1,scene:'meditationRoom',name:'<青松>',inventory:{items:[]},coins:19000};
+ const state={account:p.account,level:1,revision:7,secretOrders:100,dojo:dojoView({},p,now)};
+ const packet={serverTime:now,kunta:state};
+ const byId=id=>document.getElementById(id);
+ for(const id of ['dojo','actor','courses','tools','message','rank','close','popup']){
+  const e=new Element('div');e.id=id;(byId('dojo')||document.body).append(e);
+ }
+ host.BoxAPI={getProfile:()=>p,request:(url,options)=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject})),adopt:v=>adopted.push(v)};
+ host.postMessage=data=>messages.push(data);
+ host.dispatchEvent=e=>host.emit(e.type,e);
+ Object.assign(root,{parent:host,window:root,document,location:{origin:'http://localhost:8080'},performance:{now:()=>elapsed},
+  CustomEvent:class {constructor(type,init){this.type=type;this.detail=init.detail;}},
+  crypto:{randomUUID:()=>'training-uuid-'+(++counter)},
+  setInterval:fn=>(tick=fn,1),clearInterval:()=>{tick=null;},
+  sessionStorage:{getItem:key=>storage.get(key),setItem:(key,v)=>storage.set(key,v),removeItem:key=>storage.delete(key)}});
+ vm.runInNewContext(source,root);
+ function find(label){return document.body.querySelectorAll('button').find(el=>el.getAttribute('aria-label')===label||el.textContent===label);}
+ function click(label){const el=find(label);assert.ok(el,'button '+label);el.click();return el;}
+ const respond=async(data,idx=requests.length-1)=>{requests[idx].resolve(clone(data));await settle();};
+ return {root,host,p,state,now,packet,requests,adopted,messages,byId,find,click,respond,advance:n=>{elapsed+=n;tick?.();},stopped:()=>!tick};
+}
+test('one real server hour, no client-selected payout or double click, close cleans up',async()=>{
+ const x=await setup(),{state,packet,now,p}=x;
+ assert.equal(x.requests[0].url,'/api/kunta');await x.respond(packet);
+ assert.equal(x.byId('actor').textContent,'<青松>');
+ assert.equal(x.find('研读秘籍 · 解锁').disabled,true);x.click('拉筋练骨说明');
+ assert.match(x.byId('popup').textContent,/60分钟.*橡皮筋.*密令/);x.click('知道了');
+ const first=x.click('拉筋练骨 · 训练');first.click();assert.equal(x.requests.length,2);
+ assert.deepEqual(clone(x.requests[1].options.body),{action:'startTraining',courseId:1,expectedRevision:7,requestId:'training-uuid-1'});
+ state.revision++;state.dojo.active={courseId:1,id:'training-key',startedAt:now,endsAt:now+3600000};
+ await x.respond({...packet,profile:p,trainingReceipt:{kind:'startTraining',courseId:1}});
+ assert.equal(x.find('拉筋练骨 · 训练中').disabled,true);
+ x.advance(3599999);assert.match(x.byId('courses').textContent,/00:00:01/);
+ x.advance(1);x.click('拉筋练骨 · 领取奖励');
+ assert.deepEqual(clone(x.requests[2].options.body),{action:'claimTraining',trainingId:'training-key',expectedRevision:8,requestId:'training-uuid-2'});
+ state.revision++;state.dojo.active=null;
+ await x.respond({...packet,serverTime:now+3600000,profile:{...p,coins:p.coins+120},
+  trainingReceipt:{kind:'claimTraining',courseId:1,trainingId:'training-key',coinsAdded:120,energyAdded:0,bandsAdded:5,xpAdded:7}});
+ assert.match(x.byId('popup').textContent,/拉筋练骨完成.*120盒币.*7经验.*已满/);
+ x.click('知道了');assert.equal(x.adopted.at(-1).coins,19120);assert.ok(x.find('拉筋练骨 · 训练'));
+ x.byId('close').click();assert.equal(x.stopped(),true);assert.equal(x.messages[0].type,'box-world-close-game');
+});
+test('unlock is confirmed, recover a lost response across closing and reopening with the same nonce',async()=>{
+ const storage=new Map(),x=await setup(storage);
+ x.state.level=21;x.state.dojo.popularity=10;x.state.dojo.mud=20;
+ await x.respond(x.packet);x.click('研读秘籍 · 解锁');assert.equal(x.requests.length,1);
+ assert.match(x.byId('popup').textContent,/10000盒币.*100密令.*20臭臭泥/);
+ x.click('取消');assert.equal(x.requests.length,1);
+ x.click('研读秘籍 · 解锁');x.click('确认解锁');
+ const body=clone(x.requests[1].options.body);
+ assert.equal(body.expectedRevision,7);assert.equal(body.action,'unlockTraining');
+ x.requests[1].reject(Error('timeout'));await settle();assert.ok(x.find('重试原操作'));x.root.emit('pagehide');
+ const y=await setup(storage);y.state.dojo.unlocked.push(2);y.state.revision=8;
+ await y.respond(y.packet);
+ assert.equal(y.requests.length,1);y.click('重试原操作');assert.deepEqual(clone(y.requests[1].options.body),body);
+ await y.respond({...y.packet,profile:y.p,trainingReceipt:{kind:'unlockTraining',courseId:2},replayed:true});
+ assert.equal(storage.size,0);assert.ok(y.find('研读秘籍 · 训练'));
+});
+test('a newer private hint rejects a stale read; profile switch disposes the timer and refuses late adoption',async()=>{
+ const x=await setup();
+ x.host.emit('box:kunta-updated',{detail:{account:'9990002',revision:70}});
+ x.host.emit('box:kunta-updated',{detail:{account:x.p.account,revision:8}});
+ await x.respond(x.packet);assert.equal(x.requests.length,2);assert.equal(x.find('训练'),undefined);
+ x.state.revision=8;x.state.dojo.energy=80;x.state.dojo.tonics=[{name:'人参叶',quantity:4,energy:20,itemId:'60040005'}];
+ await x.respond(x.packet);x.click('精力 80/100 · 行囊');x.click('人参叶 ×4　+20');
+ assert.match(x.byId('popup').textContent,/80 → 100/);x.click('确认使用');
+ assert.equal(x.requests[2].options.body.itemId,'60040005');assert.equal(x.requests[2].options.body.action,'useTonic');
+ const pending={...x.packet,profile:{...x.p},trainingReceipt:{kind:'useTonic',itemId:'60040005'}};
+ x.p.account='9998887';x.host.emit('box:profile');
+ await x.respond(pending);assert.equal(x.stopped(),true);assert.equal(x.adopted.length,0);
+ assert.equal(x.byId('dojo').textContent,'');
+});
+test('a rejected claim refreshes the real job, never invents a receipt, and cannot be replayed by a previous view',async()=>{
+ const x=await setup();
+ x.state.dojo.active={id:'ready-001',courseId:1,endsAt:x.now};await x.respond(x.packet);
+ x.click('拉筋练骨 · 领取奖励');x.requests[1].reject(Object.assign(Error('任务已变化'),{status:409}));await settle();
+ assert.equal(x.requests[2].url,'/api/kunta');
+ x.state.dojo.active=null;x.state.revision++;
+ await x.respond(x.packet);assert.match(x.byId('message').textContent,/任务已变化/);
+ assert.ok(x.find('拉筋练骨 · 训练'));assert.equal(x.byId('popup').hidden,true);assert.equal(x.adopted.length,0);
+});
