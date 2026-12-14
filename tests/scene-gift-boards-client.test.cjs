@@ -53,11 +53,65 @@ function setup(){
   };
 }
 
-test('garage and farm boards preserve the two source layouts, unknown scene state and no claim writes',async()=>{
-  for(const [room,method,title,mode]of [['garage','openGarageGifts','小车礼包来蛋蛋','garage-gifts'],['farm','openFarmGifts','农场好礼送不停','farm-gifts']]){
-    const e=setup();e.scene(room);e.api.init({profile:e.profile});const opening=e.api[method]();const read=e.requests.at(-1);assert.equal(read.url,'/api/online-gifts');assert.equal(read.options.adoptProfile,false);read.resolve(e.data(online({streakDays:82})));assert.equal(await opening,true);
-    assert.equal(e.api.mode,mode);assert.equal(e.get('.timed-scene-gift-title').textContent,title);assert.equal(e.get('.timed-scene-gift-days').textContent,'未知');assert.equal(e.get('.timed-scene-gift-date').textContent,'当前日期：'+DAY);assert.equal(e.get('#timedEventsLayer').querySelectorAll('.timed-scene-gift-picture').length,4);assert.equal(e.get('#timedEventsLayer').querySelectorAll('.timed-scene-gift-badge').length,2);
-    assert.equal(e.get('.timed-scene-gift-qualification').textContent,'另一档资格：未知');for(const claim of e.get('#timedEventsLayer').querySelectorAll('.timed-scene-gift-claim')){assert.equal(claim.disabled,true);claim.click();claim.fire('click');}assert.equal(e.lastPost(),undefined);assert.doesNotMatch(e.get('#timedEventsLayer').textContent,/已领取|82/);assert.equal(e.profile.coins,25);assert.equal(e.profile.inventory.items.length,7);
+function board(e,scene='farm',options={}){
+  const days=options.days??1,claimed=options.claimed===true;
+  const prizes=n=>scene==='garage'?[{id:'energy',quantity:500},{id:'wrenches',quantity:1}]:
+    [{id:'22000001',quantity:2},...(n>1?[{id:'22000005',quantity:2}]:[])];
+  return {profile:{...e.profile,scene,visitOwner:e.profile.account,revision:e.profile.revision+1},serverTime:TIME,
+    sceneGifts:{scene,day:DAY,timezone:'Asia/Shanghai',revision:claimed?2:1,streakDays:days,
+      inScene:true,claimed,canClaim:!claimed,claimId:claimed?'receipt':null,today:prizes(days),tomorrow:prizes(days+1)}};
+}
+function ackBoard(e,req,scene='farm',days=1){
+  const data=board(e,scene,{days,claimed:true});
+  data.receipt={scene,day:DAY,id:'receipt',requestId:req.options.body.requestId,claimedAt:TIME,items:structuredClone(data.sceneGifts.today)};
+  return data;
+}
+async function openBoard(e,scene='farm',days=1){
+  e.scene(scene);e.api.init({profile:e.profile});const job=e.api.open(scene+'-gifts');
+  e.requests.at(-1).resolve(board(e,scene,{days}));await job;
+}
+test('garage and farm use independent calendars: preview, submit only the day, stamp after acknowledgement, refresh real stock',async()=>{
+  for(const [room,days,title,preview,amount] of [['farm',1,'农场好礼送不停','棉花种子 ×2',1],['farm',2,'农场好礼送不停','苹果种子 ×2',2],['garage',1,'小车礼包来蛋蛋','能量 ×500',2]]){
+    const e=setup();let refreshes=0;
+    e.context[room==='farm'?'BoxFarm':'BoxGarageGrowth']={active:true,refresh(){refreshes++;}};
+    await openBoard(e,room,days);const read=e.requests[0];
+    assert.equal(read.url,'/api/'+room+'/gifts');assert.equal(read.options.adoptProfile,false);
+    assert.equal(e.api.mode,room+'-gifts');assert.equal(e.get('.timed-scene-gift-title').textContent,title);
+    assert.equal(e.get('.timed-scene-gift-days').textContent,String(days));assert.equal(e.get('.timed-scene-gift-date').textContent,'当前日期：'+DAY);
+    const all=k=>e.get('#timedEventsLayer').querySelectorAll('.'+k);
+    assert.equal(all('timed-scene-gift-picture').length,4);assert.equal(all('timed-scene-gift-badge').length,2);
+    assert.equal(all('timed-board-peek').length,2);assert.ok(all('timed-board-tip')[0].textContent.includes(preview));
+    assert.ok(all('timed-board-tip')[1].textContent.includes(room==='farm'?'苹果种子':'扳手'));
+    assert.equal(e.get('.timed-scene-gift-qualification').textContent,'另一档资格：未知');
+    const [ordinary,other]=all('timed-scene-gift-claim');
+    assert.equal(other.disabled,true);other.fire('click');assert.equal(e.lastPost(),undefined);
+    assert.equal(ordinary.disabled,false);ordinary.click();ordinary.fire('click');
+    const req=e.lastPost();assert.equal(e.requests.length,2);assert.equal(req.url,read.url+'/claim');
+    assert.deepEqual(Object.keys(req.options.body).sort(),['day','requestId']);assert.equal(req.options.body.day,DAY);
+    assert.equal(e.get('.timed-board-stamp'),null);assert.equal(refreshes,0);
+    req.resolve(ackBoard(e,req,room,days));await settle();
+    assert.equal(e.get('.timed-board-stamp').textContent,'已领取');assert.equal(all('timed-board-plus').length,amount);
+    assert.equal(e.get('.timed-scene-gift-claim').disabled,true);assert.equal(refreshes,1);
+    assert.equal(e.profile.coins,25);assert.equal(e.profile.inventory.items.length,7);
+  }
+});
+test('bad receipt or lost response keeps same ticket, no false stamp; stale reads cannot undo the stamp',async()=>{
+  const e=setup();await openBoard(e);const claim=()=>{e.get('.timed-scene-gift-claim').click();return e.lastPost();};
+  const lost=claim();lost.reject(Error('网络连接中断'));await settle();
+  const wrong=claim(),data=ackBoard(e,wrong);data.receipt.items[0].quantity=100;
+  wrong.resolve(data);await settle();assert.equal(e.get('.timed-board-stamp'),null);
+  const retry=claim();assert.equal(retry.options.body.requestId,lost.options.body.requestId);
+  retry.resolve({...ackBoard(e,retry),replayed:true});await settle();assert.ok(e.get('.timed-board-stamp'));
+  const refresh=e.api.refresh();e.requests.at(-1).resolve(board(e));await settle();
+  e.requests.at(-1).resolve(board(e));await refresh;assert.ok(e.get('.timed-board-stamp'));
+});
+test('foreign visit, old room and stale player cannot turn a late write into an award',async()=>{
+  const e=setup();e.context.BoxSocial={ownerForScene:()=> '1002'};await openBoard(e);
+  e.get('.timed-scene-gift-claim').fire('click');assert.equal(e.lastPost(),undefined);
+  for(const leave of [x=>x.api.close(),x=>x.scene('garage'),x=>x.setProfile({...x.profile,account:'1002'})]){
+    const x=setup();await openBoard(x);x.get('.timed-scene-gift-claim').click();
+    const req=x.lastPost(),data=ackBoard(x,req);leave(x);req.resolve(data);await settle();
+    assert.equal(x.adoptions.length,1);assert.equal(x.api.visible,false);
   }
 });
 
@@ -68,22 +122,22 @@ test('scene boards reject the wrong scene or an absent account before any reques
 
 test('read failure has a read-only retry and never replaces unknown status with a success stamp',async()=>{
   const e=setup();e.scene('garage');e.api.init({profile:e.profile});const opening=e.api.openGarageGifts();e.requests.at(-1).reject(Error('连接中断'));await opening;assert.equal(e.get('.timed-scene-gift-days').textContent,'未知');assert.equal(e.get('.timed-scene-gift-date').textContent,'正在核对当前账号…');assert.match(e.get('#timedStatus').textContent,/连接中断/);
-  e.button('重新读取').click();assert.equal(e.requests.at(-1).url,'/api/online-gifts');e.requests.at(-1).resolve(e.data(online()));await settle();assert.equal(e.get('.timed-scene-gift-date').textContent,'当前日期：'+DAY);assert.equal(e.get('.timed-scene-gift-retry'),null);assert.equal(e.get('#timedStatus').hidden,true);assert.equal(e.lastPost(),undefined);
+  e.button('重新读取').click();assert.equal(e.requests.at(-1).url,'/api/garage/gifts');e.requests.at(-1).resolve(board(e,'garage'));await settle();assert.equal(e.get('.timed-scene-gift-date').textContent,'当前日期：'+DAY);assert.equal(e.get('.timed-scene-gift-retry'),null);assert.equal(e.get('#timedStatus').hidden,true);assert.equal(e.lastPost(),undefined);
 });
 
-test('foreign account or fabricated online reward response is rejected by the scene board',async()=>{
-  for(const bad of ['foreign','claimed','reward']){const e=setup();e.scene('farm');e.api.init({profile:e.profile});const opening=e.api.openFarmGifts();const value=online();if(bad==='claimed')value.tiers[0].claimed=true;if(bad==='reward')value.tiers[1].reward={coins:999};e.requests.at(-1).resolve(e.data(value,bad==='foreign'?{...e.profile,account:'1009'}:e.profile));await opening;assert.equal(e.adoptions.length,0);assert.equal(e.get('.timed-scene-gift-date').textContent,'正在核对当前账号…');assert.equal(e.get('.timed-scene-gift-days').textContent,'未知');assert.equal(e.lastPost(),undefined);assert.ok(e.get('#timedStatus').textContent);}
+test('foreign account or fabricated scene reward response is rejected by the scene board',async()=>{
+  for(const bad of ['foreign','claimed','reward']){const e=setup();e.scene('farm');e.api.init({profile:e.profile});const opening=e.api.openFarmGifts();const value=board(e);if(bad==='claimed')value.sceneGifts.claimed=true;if(bad==='reward')value.sceneGifts.tomorrow[0].quantity=999;if(bad==='foreign')value.profile.account='1009';e.requests.at(-1).resolve(value);await opening;assert.equal(e.adoptions.length,0);assert.equal(e.get('.timed-scene-gift-date').textContent,'正在核对当前账号…');assert.equal(e.get('.timed-scene-gift-days').textContent,'未知');assert.equal(e.lastPost(),undefined);assert.ok(e.get('#timedStatus').textContent);}
 });
 
 test('switching from garage to farm cannot adopt or display a delayed garage response',async()=>{
-  const e=setup();e.scene('garage');e.api.init({profile:e.profile});const first=e.api.openGarageGifts(),old=e.requests.at(-1);e.scene('farm');const second=e.api.openFarmGifts(),current=e.requests.at(-1);old.resolve(e.data(online({day:'2026-10-05',streakDays:999})));await first;assert.equal(e.adoptions.length,0);assert.equal(e.get('.timed-scene-gift-title').textContent,'农场好礼送不停');current.resolve(e.data(online()));await second;assert.equal(e.get('.timed-scene-gift-date').textContent,'当前日期：'+DAY);assert.doesNotMatch(e.get('#timedEventsLayer').textContent,/999/);assert.equal(e.intervals.size,1);assert.equal(e.lastPost(),undefined);
+  const e=setup();e.scene('garage');e.api.init({profile:e.profile});const first=e.api.openGarageGifts(),old=e.requests.at(-1);e.scene('farm');const second=e.api.openFarmGifts(),current=e.requests.at(-1);old.resolve(e.data(online({day:'2026-10-05',streakDays:999})));await first;assert.equal(e.adoptions.length,0);assert.equal(e.get('.timed-scene-gift-title').textContent,'农场好礼送不停');current.resolve(board(e));await second;assert.equal(e.get('.timed-scene-gift-date').textContent,'当前日期：'+DAY);assert.doesNotMatch(e.get('#timedEventsLayer').textContent,/999/);assert.equal(e.intervals.size,1);assert.equal(e.lastPost(),undefined);
 });
 
 test('close, Escape, pagehide, scene and account change clear pending scene-board requests and timers',async()=>{
   for(const leave of [e=>e.api.close(),e=>e.get('#timedEventsLayer').fire('keydown',{key:'Escape'}),e=>e.emit('pagehide'),e=>e.scene('home'),e=>e.setProfile({...e.profile,account:'1009',revision:1,coins:9})]){
     const e=setup();e.scene('garage');e.api.init({profile:e.profile});const original=structuredClone(e.profile),opening=e.api.openGarageGifts(),read=e.requests.at(-1);leave(e);read.resolve(e.data(online(),original));await opening;assert.equal(e.api.visible,false);assert.equal(e.get('#timedEventsLayer'),null);assert.equal(e.timers.size,0);assert.equal(e.intervals.size,0);assert.equal(e.adoptions.length,0);assert.equal(e.lastPost(),undefined);
   }
-  const e=setup();e.scene('farm');e.api.init({profile:e.profile});const opening=e.api.openFarmGifts();e.requests.at(-1).resolve(e.data(online()));await opening;e.aria('关闭农场好礼送不停').click();assert.equal(e.api.visible,false);assert.equal(e.intervals.size,0);
+  const e=setup();e.scene('farm');e.api.init({profile:e.profile});const opening=e.api.openFarmGifts();e.requests.at(-1).resolve(board(e));await opening;e.aria('关闭农场好礼送不停').click();assert.equal(e.api.visible,false);assert.equal(e.intervals.size,0);
 });
 
 test('existing generic online gift and desert ice entries retain their separate modes and requests',async()=>{
@@ -93,7 +147,7 @@ test('existing generic online gift and desert ice entries retain their separate 
 
 test('server login streak, browser time and unrelated fields never synthesize scene-entry days or qualification',async()=>{
   const e=setup();e.scene('farm');e.api.init({profile:e.profile});const opening=e.api.openFarmGifts();e.requests.at(-1).resolve(e.data(online({streakDays:400,garageDays:1,farmDays:2,claimed:true,vip:true})));await opening;e.tick(86400000);assert.equal(e.get('.timed-scene-gift-days').textContent,'未知');assert.equal(e.get('.timed-scene-gift-qualification').textContent,'另一档资格：未知');assert.deepEqual(e.get('#timedEventsLayer').querySelectorAll('.timed-scene-gift-claim-state').map(row=>row.textContent),['领取状态：未知','领取状态：未知']);
-  e.runTimer(15000);assert.equal(e.requests.at(-1).url,'/api/online-gifts');e.requests.at(-1).resolve(e.data(online({day:'2026-10-07',streakDays:401})));await settle();assert.equal(e.get('.timed-scene-gift-date').textContent,'当前日期：2026-10-07');assert.equal(e.get('.timed-scene-gift-days').textContent,'未知');assert.equal(e.lastPost(),undefined);
+  e.runTimer(15000);assert.equal(e.requests.at(-1).url,'/api/farm/gifts');e.requests.at(-1).resolve(e.data(online({day:'2026-10-07',streakDays:401})));await settle();assert.equal(e.get('.timed-scene-gift-date').textContent,'正在核对当前账号…');assert.equal(e.get('.timed-scene-gift-days').textContent,'未知');assert.equal(e.lastPost(),undefined);
 });
 
 test('six frozen runtime PNGs match provenance hashes and preserve actual RGBA source crops',()=>{

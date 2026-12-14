@@ -183,7 +183,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     return data;
   }
   function saveFarm(account,data,time) {run('INSERT INTO farms VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
-  // Private bridge for online-gift-store. It owns the transaction and receipt.
+  // Private bridge for calendar rewards. The caller owns the transaction and receipt.
   function grantSignInSeeds(account,seed,time){
     const data=readFarm(account,time),id=seedById(seed.id).id,current=data.seeds[id]??0;
     if(!Number.isSafeInteger(current)||current<0||current+quantity(seed.quantity)>RULES.maxCropInventory)

@@ -84,13 +84,9 @@
 #timedEventsLayer .timed-scene-gift-group{position:absolute;left:5%;top:0;width:44%;height:100%;}
 #timedEventsLayer .timed-scene-gift-group[data-tier="1"]{left:51.2%;}
 #timedEventsLayer .timed-scene-gift-labels{position:absolute;top:74%;left:0;width:100%;display:flex;justify-content:space-around;white-space:nowrap;font-size:17px;}
-#timedEventsLayer .timed-farm-gifts .timed-scene-gift-labels{top:67.6%;color:#c87c31;}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-labels{top:66.5%;color:#9d5015;}
 #timedEventsLayer .timed-scene-gift-claim{position:absolute;left:28%;top:81.2%;width:46%;height:9.5%;border:0;background:transparent;color:#e5e8db;font:700 23px/1.4 SimSun,serif;text-shadow:1px 1px #464944;pointer-events:auto;}
 #timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim{top:73.2%;color:#f0efe5;}
-#timedEventsLayer .timed-scene-gift-claim-state{position:absolute;left:0;right:0;top:92.2%;text-align:center;font-size:11px;}
-#timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim-state{top:84.1%;}
-#timedEventsLayer .timed-scene-gift-qualification{position:absolute;left:7%;right:7%;top:44%;text-align:center;font-size:11px;}
-#timedEventsLayer .timed-farm-gifts .timed-scene-gift-qualification{top:37%;}
 #timedEventsLayer .timed-scene-gift-boundary,#timedEventsLayer .timed-scene-gift-date{position:absolute;left:21%;right:21%;text-align:center;font:12px/18px SimSun,serif;color:#f5f2dc;background:#245473;}
 #timedEventsLayer .timed-scene-gift-boundary{top:101%;}
 #timedEventsLayer .timed-scene-gift-date{top:105%;}
@@ -118,3 +114,40 @@
 #timedEventsLayer .timed-heart-seed{background-image:url('life/episode2/seed-ordinary-heartbubble-v1.png');background-size:46px;}
 #timedEventsLayer .timed-potion{background-image:url('UI/item/medium-potion.svg');background-size:51px;}
 #timedEventsLayer .timed-farm-stock{background-image:url('UI/item/farm-stock.svg');background-size:52px;}
+
+/* Keep the printed button art in place; cover only today's live control. */
+#timedEventsLayer .timed-scene-gift-group[data-tier="0"] .timed-scene-gift-claim{left:25.5%;width:52%;top:79.6%;height:11.4%}
+#timedEventsLayer .timed-scene-gift-claim[data-tier="0"]:enabled{background:linear-gradient(#d5eb6c,#96b738 52%,#668921 56%,#819d27);color:white;text-shadow:0 2px 2px #322202,1px 0 2px #615f16;border:3px solid #26380e;border-radius:36px;box-shadow:inset 0 3px 1px #fffdb0,0 2px 1px #021d2d}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="0"]{left:30.2%;width:48.6%;top:71.5%;height:10.6%}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="0"]:enabled{background:linear-gradient(#ffed9f,#ffcd4e 46%,#ffab22 58%,#ff8d04);border-color:#873105;box-shadow:inset 0 3px 1px #fffacb,0 2px 1px #531e02;text-shadow:1px 2px 2px #762302,-1px -1px 1px #bb6a1a}
+#timedEventsLayer .timed-scene-gift-claim[data-tier="1"]{color:#fff;text-shadow:1px 1px 2px #362510;left:21%;top:80.2%;width:54%}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-claim[data-tier="1"]{top:71.4%;left:23%}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-group[data-tier="0"] .timed-scene-gift-labels{left:7%}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-picture{top:47.8%}
+#timedEventsLayer .timed-garage-gifts .timed-scene-gift-picture{top:53%}
+#timedEventsLayer .timed-scene-gift-claim[data-tier="1"]{font-size:18px}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-streak{top:26.6%;color:#fffdeb;text-shadow:1px 1px 1px #50700e}
+#timedEventsLayer .timed-scene-gift-days{display:inline-block;color:#75d8ff;background:#1a2849;min-width:42px;text-align:center;border-radius:5px;font-weight:900}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-days{background:none;color:#65460d;text-shadow:none;min-width:20px}
+#timedEventsLayer .timed-farm-gifts .timed-scene-gift-note{font:700 15px/1.2 SimSun;color:#752b0d;top:20.5%}
+#timedEventsLayer .timed-scene-gift-claim-state,#timedEventsLayer .timed-scene-gift-qualification,#timedEventsLayer .timed-scene-gift-date{position:absolute;inset:auto;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#timedEventsLayer .timed-board-peek{position:absolute;top:50%;width:15%;height:23%;padding:0;background:transparent;border:0;pointer-events:auto;z-index:1}
+#timedEventsLayer .timed-farm-gifts .timed-board-peek{top:45%;height:21%}
+#timedEventsLayer .timed-board-tip{position:absolute;display:none;bottom:110%;left:50%;transform:translateX(-50%);width:276px;padding:10px;gap:10px;flex-wrap:wrap;justify-content:center;background:linear-gradient(#fff4d7,#dfaf87);border:5px solid #975634;border-radius:15px;color:#543515;box-shadow:0 4px 8px #42230d70;pointer-events:none}
+#timedEventsLayer .timed-board-tip::after{content:'';position:absolute;top:100%;border:15px solid transparent;border-top-color:#975634}
+#timedEventsLayer .timed-board-tip b{flex-basis:100%;width:100%;font:700 17px/1.6 "Microsoft YaHei",sans-serif;background:#abca38;border:2px dashed #47781d;border-radius:22px;color:white;text-shadow:0 1px 2px #456619}
+#timedEventsLayer .timed-garage-gifts .timed-board-tip{background:linear-gradient(#f7fcff,#a3d8ee);border-color:#103d69;color:#132649}
+#timedEventsLayer .timed-garage-gifts .timed-board-tip::after{border-top-color:#103d69}
+#timedEventsLayer .timed-board-prize{display:flex;flex-direction:column;gap:6px;align-items:center;min-width:95px;font-size:16px}
+#timedEventsLayer .timed-prize-icon{object-fit:contain;width:76px;height:76px;padding:5px;background:#fffdf6;box-shadow:1px 2px 2px #75461760}
+#timedEventsLayer .timed-board-peek:focus .timed-board-tip,#timedEventsLayer .timed-board-peek:hover .timed-board-tip{display:flex}
+#timedEventsLayer .timed-board-peek:focus{z-index:2}
+#timedEventsLayer .timed-board-peek:hover{z-index:3}
+#timedEventsLayer .timed-board-stamp{position:absolute;left:6%;top:57%;width:18%;border:4px double #cf0639;padding:0 4px;transform:rotate(-13deg);text-align:center;border-radius:3px;color:#c90732;background:#fffbebdd;font:900 26px/34px SimHei,"Microsoft YaHei",sans-serif;box-shadow:0 0 4px white;pointer-events:none}
+#timedEventsLayer .timed-farm-gifts .timed-board-stamp{left:10.5%;top:52%}
+#timedEventsLayer .timed-board-burst{position:absolute;inset:0;pointer-events:none;z-index:3}
+#timedEventsLayer .timed-board-plus{position:absolute;top:41%;left:50%;display:flex;gap:6px;line-height:1;align-items:center;font:900 46px/1 Arial;color:#ffad11;paint-order:stroke;-webkit-text-stroke:5px white;text-shadow:1px 3px 4px #6e300a;animation:board-prize 1.55s ease-out both}
+#timedEventsLayer .timed-board-plus+.timed-board-plus{animation-delay:.38s}
+#timedEventsLayer .timed-board-plus img{background:none;box-shadow:none;width:58px;height:58px;padding:0;filter:drop-shadow(0 2px 2px #64380075)}
+@keyframes board-prize{0%{transform:translate(-50%,0) scale(.6);opacity:0}16%{opacity:1}75%{opacity:1}100%{transform:translate(-50%,-218px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#timedEventsLayer .timed-board-plus{animation:none;left:29%;top:46%}#timedEventsLayer .timed-board-plus+.timed-board-plus{left:56%}}

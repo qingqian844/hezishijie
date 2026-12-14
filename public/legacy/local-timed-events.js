@@ -1,5 +1,4 @@
-/* Online gifts, source-visible scene gift boards, and daily desert ice.
- * Scene gift boards are read-only: login streak is not scene-entry streak. */
+/* Online rewards, independent farm / garage entry calendars and daily desert ice. */
 (function(root){
   'use strict';
   const ICE='local-desert-ice-daily',ICE_SCENE='6';
@@ -23,7 +22,7 @@
   const serverNow=()=>clockServer+Math.max(0,clock()-clockLocal);
   const validDay=day=>typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day);
   const sceneGift=()=>SCENE_GIFTS[mode]||null;
-  const readsOnline=()=>mode!=='ice';
+  const readsOnline=()=>mode==='online';
   const inContext=()=>!!account&&actor()===account&&(mode==='ice'?currentScene()===ICE_SCENE:!sceneGift()||currentScene()===sceneGift().scene);
   const live=(epoch,who,room)=>!!layer&&generation===epoch&&account===who&&actor()===who&&currentScene()===room&&inContext();
   const bagSignature=p=>JSON.stringify(p?.inventory?.items||[]);
@@ -34,7 +33,7 @@
   function timeText(ms){if(ms===null||ms===undefined||!Number.isFinite(ms))return '--:--';const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
   function iceEvent(){return state?.events?.find(row=>row.id===ICE)||null;}
   function canClaim(){const event=iceEvent();return mode==='ice'&&!!event&&event.canClaim===true&&event.claimed===false&&event.active===true&&event.inScene===true&&currentScene()===ICE_SCENE&&serverNow()<event.windowEnd&&serverNow()>=event.windowStart;}
-  function schedulePoll(){clearTimeout(pollTimer);if(layer)pollTimer=setTimeout(async()=>{pollTimer=0;if(layer&&!busy)await refresh();if(layer)schedulePoll();},readsOnline()?15000:10000);}
+  function schedulePoll(){clearTimeout(pollTimer);if(layer)pollTimer=setTimeout(async()=>{pollTimer=0;if(layer&&!busy)await refresh();if(layer)schedulePoll();},mode!=='ice'?15000:10000);}
   function scheduleRefresh(){if(!layer)return;if(busy){changedWhileBusy=true;return;}readVersion++;clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{refreshTimer=0;if(layer&&!busy)refresh();},100);}
   const DAILY='local-daily-login',PRIZES=[200,500,1000],MINUTES=[10,30,60];
   function validReward(id,reward){
@@ -60,20 +59,99 @@
     if(!event||event.scene!==ICE_SCENE||event.item?.id!=='12113'||event.item?.quantity!==200||event.cost!==0||!Number.isFinite(event.windowStart)||!Number.isFinite(event.windowEnd)||event.windowStart>=event.windowEnd)throw Error('冰弹领取状态暂时无法读取');
     return true;
   }
+  const prizes={
+    '22000001':['棉花种子','life/episode2/seed-ordinary-cotton-v1.png'],
+    '22000005':['苹果种子','life/market/ordinary-apple.svg'],
+    energy:['能量','UI/garage/lessons/energy.svg'],wrenches:['扳手','UI/garage/lessons/wrench.svg']
+  };
+  const sceneOwner=()=>String(root.BoxSocial?.ownerForScene?.(currentScene())||account);
+  const ownScene=()=>sceneOwner()===account;
+  const sceneUrl=()=>'/api/'+sceneGift().scene+'/gifts';
+  function validPrize(items,room,days){
+    const plan=room==='garage'?[['energy',500],['wrenches',1]]:days>=2?[['22000001',2],['22000005',2]]:[['22000001',2]];
+    return Array.isArray(items)&&items.length===plan.length&&plan.every(([id,n],i)=>items[i]?.id===id&&items[i]?.quantity===n);
+  }
+  const dayAt=time=>Number.isSafeInteger(time)&&time>=0&&time<=253402271999999?new Date(time+28800000).toISOString().slice(0,10):'';
+  function checkBoard(next,data){
+    const {scene:room,streakDays:days,claimed,claimId,inScene,canClaim,revision}=next,p=data.profile;
+    if(room!==sceneGift().scene||dayAt(data.serverTime)!==next.day||!Number.isSafeInteger(days)||days<0||
+       inScene!==(p.scene===room&&(!p.visitOwner||p.visitOwner===p.account))||
+       (claimId!==null&&(typeof claimId!=='string'||!claimId))||claimed!==!!claimId||(claimed&&!days)||
+       revision!==(claimed?2:days?1:0)||canClaim!==!!(days&&inScene&&!claimed)||
+       !validPrize(next.today,room,days)||!validPrize(next.tomorrow,room,days+1))
+      throw Error('请重新读取场景礼包');
+  }
+  function sceneAck(data,nonce,day,room,days){
+    const r=data?.receipt,g=data?.sceneGifts;
+    return !!r?.id&&r.requestId===nonce&&r.day===day&&r.scene===room&&dayAt(r.claimedAt)===day&&
+      r.claimedAt<=data.serverTime&&validPrize(r.items,room,days)&&
+      (g?.day===day?g.streakDays===days&&g.claimId===r.id&&g.claimed===true:g?.day>day&&data.replayed===true);
+  }
+  async function claimBoard(){
+    if(!sceneGift()||busy||readError||!layer||!inContext()||!ownScene()||!state?.canClaim)return false;
+    const key=ticketKey(mode),day=state.day,days=state.streakDays;
+    const nonce=tickets.get(key)||root.crypto.randomUUID();tickets.set(key,nonce);
+    const epoch=generation,who=account,room=currentScene(),version=++readVersion;
+    busy=true;render();report('正在核对礼包…');let reread=false,fly=null;
+    try{
+      const data=await root.BoxAPI.request(sceneUrl()+'/claim',{method:'POST',body:{day,requestId:nonce},adoptProfile:false});
+      if(!live(epoch,who,room)||version!==readVersion||!ownScene())return false;
+      if(!sceneAck(data,nonce,day,room,days))throw Error('还没核对到这份礼包，请重试');
+      const adopted=accept(data);tickets.delete(key);
+      if(room==='farm')root.BoxFarm?.refresh?.();else root.BoxGarageGrowth?.refresh?.();
+      if(!adopted){reread=true;report('正在核对领取结果…');}
+      else if(day===state.day){report('');fly=data.receipt.items;}
+      else report(day+' 的礼包已经到账');
+      return true;
+    }catch(error){
+      if(live(epoch,who,room)&&version===readVersion){
+        if(error.code){tickets.delete(key);reread=['SCENE_GIFT_ENTRY','SCENE_GIFT_NEW_DAY','SCENE_GIFT_CLAIMED','SCENE_GIFT_CONFLICT'].includes(error.code);}
+        report(error.message||'还没核对到这份礼包，请重试',true);
+      }
+      return false;
+    }finally{
+      if(live(epoch,who,room)&&version===readVersion){
+        busy=false;render();if(fly)flyRewards(fly);
+        if(reread||changedWhileBusy){changedWhileBusy=false;await refresh();}schedulePoll();
+      }
+    }
+  }
+  function prizeIcon(item){
+    const img=node('img','timed-prize-icon');img.src='/legacy/'+prizes[item.id][1];img.alt=prizes[item.id][0];return img;
+  }
+  function flyRewards(items){
+    const burst=node('div','timed-board-burst');burst.setAttribute('role','status');
+    for(const item of items){
+      const line=node('div','timed-board-plus');line.append(prizeIcon(item),node('strong','','+'+item.quantity));burst.append(line);
+    }
+    burst.addEventListener('animationend',e=>{if(e.target===burst.lastElementChild)burst.remove();});panel.append(burst);
+  }
+  function prizePeek(pictures,index,picture){
+    const items=index?state.tomorrow:state.today,days=Math.max(1,state.streakDays+index);
+    const peek=button('','timed-board-peek timed-scene-gift-picture-'+index,()=>{peek.focus();});
+    peek.setAttribute('aria-label',(index?'明日':'今日')+'礼包：'+items.map(p=>prizes[p.id][0]+'×'+p.quantity).join('，'));
+    const tip=node('span','timed-board-tip');
+    tip.append(node('b','','连续进入'+sceneGift().place+' '+days+' 天可领取'));
+    for(const item of items){
+      const label=node('span','timed-board-prize');label.append(prizeIcon(item),node('span','',prizes[item.id][0]+' ×'+item.quantity));tip.append(label);
+    }
+    picture.alt='';peek.append(tip);pictures.append(peek);
+  }
   function accept(data){
-    const next=readsOnline()?data?.onlineGifts:data?.timedEvents,latest=currentProfile();
+    const next=sceneGift()?data?.sceneGifts:readsOnline()?data?.onlineGifts:data?.timedEvents,latest=currentProfile();
     if(!next||!data.profile||String(data.profile.account)!==account||!Number.isFinite(data.serverTime)||!validDay(next.day)||next.timezone!=='Asia/Shanghai')throw Error('当前账号的领取状态暂时无法读取');
-    if(readsOnline())checkOnline(next);else checkIce(next);
+    if(sceneGift())checkBoard(next,data);else if(readsOnline())checkOnline(next);else checkIce(next);
     if(Number.isInteger(latest?.revision)&&Number.isInteger(data.profile.revision)&&data.profile.revision<latest.revision)return false;
-    if(readsOnline()&&state?.day===next.day&&Number.isInteger(state.revision)&&Number.isInteger(next.revision)&&next.revision<state.revision)return false;
+    if(mode!=='ice'&&state?.day===next.day&&Number.isInteger(state.revision)&&Number.isInteger(next.revision)&&next.revision<state.revision)return false;
     if(lastDay&&next.day<lastDay)return false;
     state=next;lastDay=next.day;clockServer=data.serverTime;clockLocal=clock();lastInventory=bagSignature(data.profile);
+    if(sceneGift()&&state.claimed)tickets.delete(ticketKey(mode));
     profile=root.BoxAPI.adopt?.(data.profile)||currentProfile()||data.profile;render();return true;
   }
   async function refresh({retry=false}={}){
     if(!layer||busy||!inContext())return null;const epoch=generation,who=account,room=currentScene(),version=++readVersion;
     try{
-      const data=await root.BoxAPI.request(readsOnline()?'/api/online-gifts':'/api/timed-events',{adoptProfile:false});
+      const data=await root.BoxAPI.request(sceneGift()?sceneUrl():readsOnline()?'/api/online-gifts':'/api/timed-events',{adoptProfile:false});
       if(!live(epoch,who,room)||version!==readVersion)return null;
       const hadError=!!readError;readError='';
       if(!accept(data)){if(!retry)return refresh({retry:true});readError='领取状态正在更新，请稍后刷新';report(readError,true);render();return null;}
@@ -185,25 +263,31 @@
     const config=sceneGift();panel.className='timed-panel timed-scene-gift-panel timed-'+mode;
     panel.style.backgroundImage="url('/legacy/UI/scene-gifts/"+config.art+"')";
     panel.append(closeControl(),node('h2','timed-scene-gift-title',config.title));
-    const note=node('p','timed-scene-gift-note',mode==='garage-gifts'?'连续进入车库天数越多，礼包就越好，每天都来领一下吧！':'连续进入农场，查看今日与明日礼包。');panel.append(note);
-    const streak=node('p','timed-scene-gift-streak');streak.append(node('span','','连续进入'+config.place+' '),node('strong','timed-scene-gift-days','未知'),node('span','',' 天'));panel.append(streak);
+    const note=node('p','timed-scene-gift-note',mode==='garage-gifts'?'连续进入车库，每天都来领一下小车礼包吧！':'每天进入盒子农场，点击下方的礼包，连续进入还能领到更多种子。');panel.append(note);
+    const streak=node('p','timed-scene-gift-streak');streak.append(node('span','','你已连续进入'+config.place+' '),node('strong','timed-scene-gift-days',state?state.streakDays:'未知'),node('span','',' 天'));panel.append(streak);
     const pictures=node('div','timed-scene-gift-pictures');
     for(let index=0;index<4;index++){
       const picture=node('img','timed-scene-gift-picture timed-scene-gift-picture-'+index);picture.src='/legacy/UI/scene-gifts/'+(['ordinary-gift-today-v2.png','ordinary-gift-tomorrow-v2.png','star-gift-today-v1.png','star-gift-tomorrow-v1.png'][index]);picture.alt=(index<2?'普通':'另一档')+(index%2?'明日':'今日')+'礼包图示，奖励内容未知';pictures.append(picture);
+      if(index<2&&state&&!readError)prizePeek(pictures,index,picture);
       if(index>=2){const badge=node('img','timed-scene-gift-badge timed-scene-gift-badge-'+index);badge.src='/legacy/UI/scene-gifts/qualification-badge-native.png';badge.alt='录像另一档徽记，当前资格未知';pictures.append(badge);}
     }
     panel.append(pictures);
-    // The existing endpoint authenticates the account and supplies server day.
-    // It has no scene-entry streak, scene gift receipts, or qualification data.
-    // Never copy onlineGifts.streakDays/claimed or the recording's 1/已领取.
     const groups=node('div','timed-scene-gift-groups');
+    const ready=!!state?.canClaim&&ownScene()&&!busy&&!readError;
+    const locked=!state?'领取状态：未知':!ownScene()||!state.inScene||!state.streakDays?'请先回到自己的'+config.place:state.claimed?'今日礼包已领取':'领取今日礼包';
     for(let group=0;group<2;group++){
       const card=node('section','timed-scene-gift-group');card.dataset.tier=String(group);
       card.setAttribute('aria-label',group?'另一档礼包，资格未知':'普通礼包');
       const labels=node('div','timed-scene-gift-labels');labels.append(node('span','','今日礼包'),node('span','','明日礼包'));card.append(labels);
-      const claim=button('领取','timed-scene-gift-claim',()=>{});claim.disabled=true;claim.dataset.tier=String(group);claim.title='领取状态与奖励规则未知，暂未开放';claim.setAttribute('aria-label',(group?'另一档':'普通')+'礼包领取，暂未开放');card.append(claim,node('p','timed-scene-gift-claim-state','领取状态：未知'));groups.append(card);
+      const retry=state&&tickets.has(ticketKey(mode))&&!busy&&!state.claimed;
+      const claim=button(group?'领取':busy?'核对中':retry?'核对领取':'领取','timed-scene-gift-claim',claimBoard);
+      claim.disabled=!!group||!ready;claim.dataset.tier=String(group);
+      claim.title=group?'另一档礼包暂未开放':locked;claim.setAttribute('aria-label',claim.title);
+      card.append(claim,node('p','timed-scene-gift-claim-state',group?'领取状态：未知':locked));groups.append(card);
     }
-    panel.append(groups,node('p','timed-scene-gift-qualification','另一档资格：未知'),node('p','timed-scene-gift-boundary','奖励内容未知，领取暂未开放。'));
+    panel.append(groups,node('p','timed-scene-gift-qualification','另一档资格：未知'));
+    if(state?.claimed)panel.append(node('span','timed-board-stamp','已领取'));
+    if(state&&!state.claimed&&(!state.canClaim||!ownScene())&&!readError)panel.append(node('p','timed-scene-gift-boundary',locked+'后再来领取。'));
     const date=node('p','timed-scene-gift-date',state?'当前日期：'+state.day:'正在核对当前账号…');panel.append(date);
     if(readError){const retry=button('重新读取','timed-scene-gift-retry',()=>refresh());panel.append(retry);}
   }

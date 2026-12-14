@@ -192,6 +192,12 @@ export function createGarageStore({db,one,run,transaction,now=Date.now,requirePr
   });
  }
  // Only server business modules use this bridge inside their own transaction.
+ // Internal only: the gift calendar owns the transaction and receipt.
+ function grantGarageGift(account,items){
+  const data=read(account);
+  for(const {id,quantity} of items)addResource(data,id,quantity);
+  write(account,data);
+ }
  const garageWorkshopBridge=Object.freeze({read,write,view,claimed:claim,requireIdle});
- return{garageCatalog,getGarage,garageAction,getGarageCarSnapshot,requireGaragePkIdle,garageWorkshopBridge};
+ return{grantGarageGift,garageCatalog,getGarage,garageAction,getGarageCarSnapshot,requireGaragePkIdle,garageWorkshopBridge};
 }

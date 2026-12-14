@@ -38,6 +38,7 @@ import {createPrivateChatStore} from './private-chat-store.mjs';
 import {createGalaxyPartsStore} from './galaxy-parts-store.mjs';
 import {createOathStore} from './oath-store.mjs';
 import {createOnlineGiftStore} from './online-gift-store.mjs';
+import {createSceneGiftStore} from './scene-gift-store.mjs';
 import {createTimedEventStore} from './timed-event-store.mjs';
 import {createSpiritLearningStore} from './spirit-learning-store.mjs';
 import {createYinweiMissionStore} from './yinwei-mission-store.mjs';
@@ -170,6 +171,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if(p.scene!=='tang')delete p.visitTeamId;
       for(const key of ['x','y'])if(key in position){if(!Number.isFinite(position[key]))throw new ApiError(400,'INVALID_POSITION','位置无效');p[key]=Math.round(Math.max(key==='x'?-25:-65,Math.min(key==='x'?1000:620,position[key]))*100)/100;}
       if('direction'in position){if(!Number.isInteger(position.direction)||position.direction<0||position.direction>7)throw new ApiError(400,'INVALID_DIRECTION','方向无效');p.direction=position.direction;}
+      if('scene'in position)observeSceneEntry(p);
       if('scene'in position)missions.missionHooks.sceneJoined(p,{scene:p.scene,fromScene:before.scene});
       if('x'in position||'y'in position)missions.missionHooks.positionMoved(p,{scene:p.scene,from:{x:before.x,y:before.y},to:{x:p.x,y:p.y}});
     }).profile;
@@ -278,7 +280,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist});
   const dream=createDreamStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit});
   let garagePk,garageWorkshop;
-  const garage=createGarageStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false});
+  const {grantGarageGift,...garage}=createGarageStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false});
   garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks});
   garagePk=createGaragePkStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getGarageCarSnapshot:garage.getGarageCarSnapshot,requireGaragePkIdle:(account,...args)=>{if(worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account))throw new ApiError(409,'GARAGE_PK_COMBAT_BUSY','请先结束当前战斗');return garage.requireGaragePkIdle(account,...args);},
     isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),
@@ -288,6 +290,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const teams=createTeamStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getLiveActor});
   const community=createCommunityStore({db,one,run,transaction,now,requireProfile,resolveVisit:social.resolveVisit,getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
   const onlineGifts=createOnlineGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds});
+  const {observeSceneEntry,...sceneGifts}=createSceneGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift});
   const yinweiMissions=createYinweiMissionStore({db,one,run,transaction,now,requireProfile,
     isKuntaBusy:account=>{if(kunta?.isKuntaBusy(account)||worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account))return true;const locked=one('SELECT d.data,d.status FROM yinwei_duel_locks l JOIN yinwei_duels d ON d.id=l.duel_id WHERE l.account=?',account);if(!locked)return false;const data=JSON.parse(locked.data);return data.rulesVersion===2&&['pending','active'].includes(locked.status)&&data.expiresAt>now();},
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
@@ -354,5 +357,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...onlineGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }
