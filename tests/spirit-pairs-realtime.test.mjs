@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {once} from 'node:events';
+import {WebSocket} from 'ws';
+import {createStore} from '../server/store.mjs';
+import {attachRealtime} from '../server/realtime.mjs';
+
+async function fixture(t){
+  const store=createStore({filename:':memory:'}),server=http.createServer(),sockets=[];
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  const origin='http://127.0.0.1:'+server.address().port;
+  const realtime=attachRealtime({server,store,sceneIds:['2','1'],origin});
+  t.after(async()=>{
+    for(const ws of sockets)ws.terminate();
+    await realtime.close();await new Promise(r=>server.close(r));store.close();
+  });
+  async function connect(name,species,scene='2'){
+    const {account}=store.createUser({name,passwordHash:'scrypt$in-memory-test-only'});
+    const {egg}=store.chooseStarterEgg(account,species);
+    const {hatched:{instanceId}}=store.spiritAction(account,{action:'instantHatch',eggId:egg.eggId});
+    store.spiritAction(account,{action:'follow',instanceId});
+    const {token}=store.createSession(account);
+    const ws=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:'box_session='+token}});
+    sockets.push(ws);const out=[],waiters=new Set();
+    ws.on('message',bytes=>{
+      const packet=JSON.parse(bytes);out.push(packet);
+      for(const w of waiters)if(w.test(packet)){waiters.delete(w);clearTimeout(w.timer);w.resolve(packet);}
+    });
+    function wait(test,from=0){
+      const item=out.slice(from).find(test);if(item)return Promise.resolve(item);
+      return new Promise((resolve,reject)=>{
+        const w={test,resolve,timer:setTimeout(()=>{waiters.delete(w);reject(Error('No matching event for '+name+': '+out.slice(-5).map(p=>p.phase||p.type)));},6500)};
+        waiters.add(w);
+      });
+    }
+    const send=p=>ws.send(JSON.stringify(p));
+    async function join(scene){
+      const from=out.length;send({type:'join',server:1,scene});await wait(p=>p.type==='presence'&&p.self.scene===scene,from);
+    }
+    await wait(p=>p.type==='ready');await join(scene);
+    const pair=(phase,from=0)=>wait(p=>p.type==='spirit-pair'&&p.phase===phase,from);
+    const invite=(other,mode='duel')=>send({type:'spirit-pair',op:'invite',target:other.account,senderInstance:instanceId,targetInstance:other.instanceId,mode});
+    const act=(op,id,extra)=>send({type:'spirit-pair',op,id,...extra});
+    const snapshot=()=>{const p=store.getProfile(account);return {coins:p.coins,spirits:p.inventory.spirits};};
+    return {account,instanceId,act,pair,snapshot,invite,join,ws,out};
+  }
+  const a=await connect('溪水','dropBaby'),b=await connect('树苗','seedBaby');
+  return {store,realtime,a,b,connect};
+}
+test('real sockets: an acknowledged duel is private; identical turns and stale room messages cannot do damage',async t=>{
+  const {a,b,connect}=await fixture(t),observer=await connect('围观','numbMonkey');
+  const before=[a.snapshot(),b.snapshot()];a.invite(b);
+  const req=await b.pair('request');assert.equal(req.self,1);assert.equal((await a.pair('request')).id,req.id);
+  b.act('accept',req.id);
+  const first=await a.pair('play');assert.equal(first.actor,1);assert.equal(first.turn,1);
+  const index=a.out.length;
+  b.act('play',req.id,{move:'element',turn:1});b.act('play',req.id,{move:'element',turn:1});
+  const turn=await a.pair('play',index);assert.equal(turn.actor,0);assert.equal(turn.turn,2);
+  assert.ok(turn.fighters[0].hp<first.fighters[0].hp);assert.equal(turn.fighters[1].mp,first.fighters[1].mp-12);
+  await b.pair('error');
+  await b.join('1');assert.equal((await a.pair('cancelled')).id,req.id);
+  a.act('play',req.id,{move:'element',turn:2});await a.pair('error');
+  assert.deepEqual([a.snapshot(),b.snapshot()],before);
+  assert.ok(!observer.out.some(p=>p.type==='spirit-pair'));
+});
+test('real sockets: same scene only, mutual greetings and disconnect release the pair',async t=>{
+  const {a,b,connect}=await fixture(t),c=await connect('海风','numbMonkey','1');
+  c.invite(a,'meet');await c.pair('error');
+  const before=[a.snapshot(),b.snapshot()];
+  a.invite(b,'meet');const {id}=await b.pair('request');b.act('accept',id);
+  await a.pair('play');a.act('play',id,{move:'spin',turn:1});b.act('play',id,{move:'spin',turn:1});
+  assert.deepEqual((await a.pair('finished')).choices,['spin','spin']);await b.pair('finished');
+  assert.deepEqual([a.snapshot(),b.snapshot()],before);
+  const n=a.out.length;b.invite(a);const next=await a.pair('request',n);
+  a.act('accept',next.id);await a.pair('play',n);b.ws.close();
+  assert.equal((await a.pair('cancelled',n)).id,next.id);
+});
+test('the store rejects training spirits and cancels a pending invitation on a real follow change',async t=>{
+  const {a,b,store,realtime}=await fixture(t);
+  b.invite(a);await a.pair('request');
+  store.spiritAction(b.account,{action:'follow',instanceId:b.instanceId});
+  realtime.updateProfile(store.getProfile(b.account));
+  await a.pair('cancelled');
+  store.spiritAction(b.account,{action:'follow',instanceId:b.instanceId});
+  store.spiritAction(b.account,{action:'train',instanceId:b.instanceId});
+  a.invite(b);await a.pair('error');
+  assert.equal(b.out.filter(p=>p.type==='spirit-pair'&&p.phase==='request').length,1);
+});

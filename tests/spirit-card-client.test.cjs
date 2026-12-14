@@ -81,3 +81,50 @@ test('E1 public evolved fire portrait and crowned water card use the selected in
   own.label('更多').click();
   assert.match(own.get('.spirit-card-detail-content').textContent,/速度\+10%，防御-10%/);
 });
+
+function useOnline(e){
+  const sent=[],ctx=e.context;
+  ctx.BoxOnline={pairSpirit(packet){sent.push({...packet});return true;}};
+  ctx.setTimeout=()=>1;ctx.clearTimeout=()=>{};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/local-spirit-pairs.js'),'utf8'),ctx);
+  const find=name=>ctx.document.body.querySelectorAll('button').find(el=>el.textContent===name);
+  function receive(fields={}){
+    ctx.BoxSpiritPairs.receive({account:'1000001',id:'pair1',phase:'request',mode:'duel',type:'spirit-pair',self:0,
+      fighters:['dropBaby','seedBaby'].map((id,i)=>({id,name:'精灵'+i,owner:'玩家'+i,level:3,hp:55,mp:14,maxHp:60,maxMp:30,skill:'水滴冲击'})),
+      turn:0,actor:null,log:[],serverTime:100,expiresAt:20100,...fields});
+  }
+  return {sent,find,receive,reset:ctx.BoxSpiritPairs.reset};
+}
+test('E1 23:13 shows both real invites plus a separate solo practice that never sends a packet',async()=>{
+  const e=setup(),f=useOnline(e);
+  e.api.openCard({account:'1000002'});await settle();
+  assert.ok(e.label('联谊'));assert.ok(e.label('切磋'));e.label('单人演练').click();
+  assert.equal(e.api.mode,'practice');assert.equal(f.sent.length,0);
+  e.api.openCard({account:'1000002'});await settle();e.label('切磋').click();
+  assert.equal(e.api.visible,false);
+  assert.deepEqual(f.sent,[{op:'invite',mode:'duel',target:'1000002',senderInstance:'owned-real',targetInstance:'remote-real'}]);
+  f.receive({account:'1000003'});assert.ok(!f.find('撤回邀请'));
+  f.receive();assert.ok(f.find('撤回邀请'));assert.ok(!f.find('接受'));
+  const old=f.find('撤回邀请');
+  f.receive({phase:'play',actor:1,turn:1});assert.ok(f.find('普通攻击').disabled);
+  old.click();assert.equal(f.sent.length,1);
+  f.receive({phase:'play',actor:0,turn:2});assert.ok(f.find('生命恢复 · 15').disabled);
+  const move=f.find('水滴冲击 · 12');move.click();move.click();
+  assert.equal(f.sent.length,2);assert.deepEqual(f.sent.at(-1),{op:'play',move:'element',id:'pair1',turn:2});
+  f.receive({phase:'finished',turn:2,winner:0});
+  assert.match(e.get('.spair-turn').textContent,/你赢了/);f.find('知道了').click();assert.equal(e.intervals.size,0);
+  assert.ok(!e.get('.spair-playing'));
+});
+test('invitations never auto-accept; both greeting choices appear at the end only; leaving removes timers and handlers',async()=>{
+  const e=setup(),f=useOnline(e);
+  f.receive({mode:'meet',self:1});assert.equal(f.sent.length,0);assert.ok(f.find('婉拒'));
+  f.find('接受').click();assert.deepEqual(f.sent.at(-1),{op:'accept',id:'pair1'});
+  f.receive({mode:'meet',self:1,phase:'play',turn:1});const old=f.find('转圈');
+  f.find('击掌').click();assert.deepEqual(f.sent.at(-1),{op:'play',move:'clap',turn:1,id:'pair1'});
+  f.receive({mode:'meet',self:1,phase:'play',choice:'clap',turn:1});
+  assert.ok(!f.find('击掌'));assert.ok(!e.get('.spair-gesture'));
+  f.receive({mode:'meet',self:1,phase:'finished',choices:['hug','clap'],message:'认识你很高兴！',turn:1});
+  assert.match(e.get('.spair-arena').textContent,/击掌.*抱抱/);
+  f.reset();old.click();assert.equal(f.sent.length,2);assert.equal(e.intervals.size,0);
+  assert.ok(!e.get('.spair-playing'));
+});

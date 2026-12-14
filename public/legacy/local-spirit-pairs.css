@@ -1,0 +1,60 @@
+.spair-invite,.spair-playing,.spair-notice{position:absolute;z-index:942;color:#643514;font:15px/1.4 "Microsoft YaHei",sans-serif}
+.spair-invite{right:16px;top:84px;width:326px}
+.spair-playing{inset:0;display:grid;place-items:center;background:rgba(34,17,5,.44)}
+.spair-panel{box-sizing:border-box;background:linear-gradient(#fffce8,#ffe5a3);border:4px solid #874514;border-radius:22px;box-shadow:inset 0 0 0 3px #ffd168,inset 0 0 0 5px #fffbe1,0 4px #633415,0 7px 22px #40200a80;padding:0 19px 16px;text-align:center;outline:none}
+.spair-playing .spair-panel{width:558px}
+.spair-head{position:relative;display:inline-flex;justify-content:center;min-width:168px;margin:-10px auto 8px;padding:5px 18px;background:linear-gradient(#f98529,#bf380e);color:#fff8bb;text-shadow:1px 2px #942906;font-weight:900;font-size:22px;letter-spacing:2px;border:3px solid #a14212;border-radius:8px 8px 26px 26px;box-shadow:inset 0 2px #ffca43,0 2px 0 #e8b44c}
+.spair-time{position:absolute;left:calc(100% + 17px);top:13px;font-size:15px;color:#844321;text-shadow:none;white-space:nowrap;letter-spacing:0}
+.spair-invite .spair-head{min-width:119px;font-size:18px}
+.spair-invite .spair-time{left:calc(100% + 10px)}
+.spair-summary{display:flex;align-items:center;gap:6px;margin:2px 0;text-align:left;overflow-wrap:anywhere;font-size:16px}
+.spair-summary .spair-portrait{width:72px;height:76px;flex:none}
+.spair-portrait{object-fit:contain;pointer-events:none;user-select:none}
+.spair-actions{display:flex;gap:8px;align-items:center;justify-content:center}
+.spair-button{box-sizing:border-box;font:700 16px/32px "Microsoft YaHei",sans-serif;color:#713715;padding:0 14px;min-width:72px;white-space:nowrap;cursor:pointer;background:linear-gradient(#fff9cb,#ffd137 53%,#ffb927);border:2px solid #9b5516;border-radius:14px;box-shadow:inset 0 2px #fffedf,0 2px 0 #9b5516}
+.spair-button.spair-soft{color:#825426;background:linear-gradient(#fffff5,#f6d695)}
+.spair-button:disabled{cursor:default;filter:saturate(.3);opacity:.62}
+.spair-button:not(:disabled):hover{filter:brightness(1.1)}
+.spair-button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
+.spair-button:focus-visible{outline:3px solid #1979bd;outline-offset:2px}
+.spair-tip{font-size:13px;margin:6px 0 9px;color:#754221}
+.spair-notice{z-index:955;left:50%;transform:translateX(-50%);top:75px;border:2px solid #936022;border-radius:12px;background:#fff9df;padding:9px 15px;margin:0;text-align:center;pointer-events:none}
+.spair-arena{position:relative;display:flex;justify-content:space-around;background:radial-gradient(ellipse at 50% 125%,#9acb46 33%,#b9e55a 49%,#fefbbc 50%,transparent 53%),linear-gradient(#81d3ec,#fffcd8 76%);border:2px solid #c68233;border-radius:16px;box-shadow:inset 0 2px 3px #7a481b3b;overflow:hidden;padding:6px 0 10px}
+.spair-player{position:relative;width:175px;text-align:center}
+.spair-owner,.spair-caption{position:relative;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px white}
+.spair-owner{font-size:17px;color:#204665}
+.spair-figure{position:relative;height:120px}
+.spair-figure:has(.spair-portrait:not(.spair-water))::before{content:"";position:absolute;bottom:4px;left:36px;width:101px;height:19px;border-radius:50%;background:#88561947}
+.spair-figure .spair-portrait{position:relative;display:block;width:138px;height:121px;margin:0 auto;transform-origin:50% 95%}
+.spair-figure .spair-water{top:7px}
+.spair-mine .spair-portrait{scale:-1 1}
+.spair-caption{font-weight:bold;margin:2px 0}
+.spair-meter{position:relative;height:18px;margin-top:3px;border:1px solid #73451c;background:#6e442a;border-radius:13px;box-shadow:0 1px 0 #fff5ac;overflow:hidden}
+.spair-fill{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(#f5814d,#df3615)}
+.spair-mp .spair-fill{background:linear-gradient(#50ccec,#1874bf)}
+.spair-meter b{position:relative;display:block;color:#fff;font:700 13px/18px Arial,"Microsoft YaHei",sans-serif;text-shadow:0 1px 3px #391702,0 1px 1px #381e08}
+.spair-heart,.spair-vs{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-8deg);color:#fdc12b;font:900 italic 33px Arial;text-shadow:1px 3px #b54117,-1px -1px #fff5dc}
+.spair-heart{color:#ff5353;font-size:42px}
+.spair-gesture{position:absolute;top:0;right:-10px;z-index:2;color:#97361d;font-weight:bold;padding:2px 8px;background:#fff;border:2px solid #c08436;border-radius:14px}
+.spair-turn{color:#893910;font-size:18px;font-weight:bold;margin:9px 0 6px}
+.spair-history{border:1px dashed #bd8e4b;border-radius:8px;background:#fff6d89c;text-align:left;padding:4px 12px;min-height:61px}
+.spair-history p{margin:0;font-size:14px;line-height:20px}
+.spair-history p:last-child{font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ .spair-step .spair-figure{animation:spair-step .5s}
+ .spair-peer.spair-step .spair-figure{animation-name:spair-back}
+ .spair-heal .spair-portrait{animation:spair-heal 1s}
+ .spair-hit .spair-portrait{animation:spair-hit .16s .19s 2}
+ .spair-greeting .spair-heart{animation:spair-pulse .9s ease infinite alternate}
+ .spair-clap .spair-portrait{animation:spair-clap .48s ease 4}
+ .spair-spin .spair-portrait{animation:spair-spin 1s ease-in-out 2}
+ .spair-mine .spair-hug{animation:spair-step 1.2s ease 2}
+ .spair-peer .spair-hug{animation:spair-back 1.2s ease 2}
+ @keyframes spair-step{50%{transform:translate(66px,-12px) rotate(10deg)}}
+ @keyframes spair-back{50%{transform:translate(-66px,-12px) rotate(-10deg)}}
+ @keyframes spair-heal{50%{filter:drop-shadow(0 0 10px #4cff36) brightness(1.4)}}
+ @keyframes spair-hit{50%{transform:translateX(8px);filter:brightness(1.5)}}
+ @keyframes spair-pulse{to{transform:translate(-50%,-50%) scale(1.18)}}
+ @keyframes spair-spin{to{transform:rotateY(360deg)}}
+ @keyframes spair-clap{50%{transform:translateY(-13px) rotate(8deg)}}
+}

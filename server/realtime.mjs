@@ -7,6 +7,7 @@ import {createDadaFleet} from './dada-fleet.mjs';
 import {isRental} from './quay.mjs';
 import {createMagicRoom} from './magic-room.mjs';
 import {createMusicStage} from './music-stage.mjs';
+import {createSpiritPairs} from './spirit-pairs.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 
 const PRIVATE=new Set(['home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1','tang']);
@@ -31,6 +32,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
   const fleet=createDadaFleet();
   const magic=createMagicRoom({store,accounts,rooms,scope,send,broadcast,allowed,now:gameTime});
   const music=createMusicStage({store,send,broadcast,scope,allowed,updateProfile,now:gameTime});
+  const spiritPairs=createSpiritPairs({store,accounts,rooms,scope,send,allowed,visitAllowed,now:gameTime});
   function quayUpdate(c,time){
     if(!c.room||c.removed||!['matou','dada'].includes(c.scene))return;
     const state=c.scene==='matou'?fleet.dock(c.server,time):fleet.read(c,time);
@@ -40,6 +42,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
   }
   function tickQuay(){
     const time=gameTime();
+    spiritPairs.tick(time);
     for(const c of clients.values())if(c.room&&!c.removed)quayUpdate(c,time);
   }
   function worldSpeed(account){try{const value=store.getWorldBattleSpeed?.(String(account));return typeof value==='number'&&Number.isFinite(value)&&value>0&&value<=4?value:1;}catch{return 1;}}
@@ -73,6 +76,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
       if(Number.isSafeInteger(profile.revision)&&Number.isSafeInteger(c.profile?.revision)&&profile.revision<c.profile.revision)continue;
       c.profile=profile;
       syncMovementSpeed(c);
+      spiritPairs.changed(c);
       // Wallet and inventories are private. Appearance remains the only profile
       // information broadcast to other players, including friends in this room.
       send(c,{type:'account-profile',profile});
@@ -221,7 +225,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
     }
   }
   function notifySocial(list){
-    for(const account of new Set(list||[])){duelPresenceChanged(String(account));const c=accounts.get(String(account));if(c&&!c.removed){visitAllowed(c);send(c,{type:'social-changed'});}}
+    for(const account of new Set(list||[])){duelPresenceChanged(String(account));const c=accounts.get(String(account));if(c&&!c.removed){visitAllowed(c);spiritPairs.changed(c);send(c,{type:'social-changed'});}}
   }
   function notifyModeration(result,job){
     if(disposed||!result?.applied)return;
@@ -274,7 +278,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
     const now=Date.now();if(!force&&now-c.saved<1000)return;c.saved=now;
     try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction});if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
-  function leave(c){magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
+  function leave(c){spiritPairs.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeOnline(c){
     if(disposed||c.removed||accounts.get(c.account)!==c)return;
     try{store.recordPresence?.(c.account,true);}catch{}
@@ -348,6 +352,7 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
     }
     if(!visitAllowed(c))return;
     if(!c.room){error(c,'join','请先加入场景');return;}
+    if(m.type==='spirit-pair'){spiritPairs.receive(c,m);return;}
     if(m.type==='magic'){magic.use(c,m);return;}
     if(m.type==='music-note'||m.type==='music-collect'){music.play(c,m);return;}
     if(m.type==='dada-horn'){

@@ -190,5 +190,11 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
       persist(profile);return response(profile,data,{message,...extra});
     });
   }
-  return {spiritCatalog,getSpirits,chooseStarterEgg,spiritAction};
+  // Read-only check for a room challenge. Expire only the local copy here;
+  // a presence check must not migrate, charge, or persist either profile.
+  function spiritAvailable(account,instanceId){
+    const data=read(account);expired(data);
+    return !locked(data,instanceId);
+  }
+  return {spiritCatalog,getSpirits,chooseStarterEgg,spiritAction,spiritAvailable};
 }

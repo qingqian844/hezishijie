@@ -187,7 +187,7 @@
   function depth(el,y){const k=Math.max(0,Math.min(1,(y-90)/485));el.style.setProperty('--ds',(.86+.28*k).toFixed(3));el.style.zIndex=String(Math.round(100+79*k));}
   function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
   function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
-  function clearPeers(){magicSnapshot=null;root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
+  function clearPeers(){magicSnapshot=null;root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
   function paint(p){
     const {el,data}=p,dir=Number(data.direction)||0,hat=data.outfit?.hat||data.hat||'default';
     el.dataset.dir=String(dir);
@@ -365,6 +365,10 @@
     }
     if(!joined)return;
     if(packet.scene!==undefined&&!matchingRoom(packet))return;
+    if(packet.type==='spirit-pair'){
+      if(packet.scene!==undefined&&currentAccount(packet.account))root.BoxSpiritPairs?.receive(packet);
+      return;
+    }
     if(['music-note','music-drop','music-result'].includes(packet.type)){root.BoxMusicWeek?.receive(packet);return;}
     if(packet.type==='magic-result'){root.BoxMagic?.reply(packet);return;}
     if(packet.type==='magic'){
@@ -450,6 +454,7 @@
   }
   const api={
     loadMagic,
+    pairSpirit(request){return !!request&&send({...request,type:'spirit-pair'});},
     castMagic(request){
       if(!ready()||!request)return false;
       if(request.itemId==='feather'){root.BoxGame?.stop?.();sample();}

@@ -249,3 +249,19 @@ test('home invalidations are scoped by owner, scene, station and current presenc
   assert.equal(seen.length,0);s.receive(packet);assert.deepEqual(JSON.parse(JSON.stringify(seen)),[packet]);
   s.receive({type:'visit-revoked',owner:'1002'});s.receive(packet);assert.equal(seen.length,1);
 });
+
+test('spirit-pair packets are bound to the active account, server, scene and room cycle',()=>{
+  const e=environment(),seen=[];let cleared=0;
+  e.context.BoxSpiritPairs={receive:p=>seen.push(p),reset:()=>cleared++};
+  assert.equal(e.api.pairSpirit({op:'cancel'}),false);
+  const socket=e.connected(),p={type:'spirit-pair',account:'1001',scene:'coffee',owner:'',server:1,phase:'request'};
+  for(const bad of [{account:'1002'},{owner:'1001'},{scene:'coffee2'},{server:2},{scene:undefined}]){
+    socket.receive({...p,...bad});
+  }
+  socket.receive(p);assert.equal(seen.length,1);
+  assert.ok(e.api.pairSpirit({op:'accept',id:'test'}));
+  assert.deepEqual(socket.sent.at(-1),{type:'spirit-pair',op:'accept',id:'test'});
+  const n=cleared;e.context.BoxScenes.current='coffee2';e.api.rejoin();
+  socket.receive(p);assert.equal(seen.length,1);assert.ok(cleared>n);
+  e.api.close();assert.equal(e.api.pairSpirit({op:'cancel'}),false);
+});

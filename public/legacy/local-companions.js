@@ -761,9 +761,20 @@
       cardAction(actions,canChat?'聊天':'聊天暂未开放','spirit-card-chat',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;root.BoxSpiritChat?.open(row.instanceId);},!canChat||cardLoading||busy);
     }
     const more=cardAction(panel,cardExpanded?'收起':'更多','spirit-card-more',()=>{if(cardContext!==context||kind!=='card'||revision!==view)return;cardExpanded=!cardExpanded;renderCard();},cardLoading||busy);more.setAttribute('aria-expanded',String(cardExpanded));more.setAttribute('aria-description','展开当前服务器提供的真实精灵资料');
-    if(!own)cardAction(actions,'切磋','spirit-card-practice',()=>{if(cardContext===context&&kind==='card'&&revision===view)startPractice();},cardLoading||busy);
+    const online=typeof root.BoxSpiritPairs?.invite==='function';
+    if(!own){
+      const here=()=>cardContext===context&&kind==='card'&&revision===view;
+      if(online){
+        const ask=mode=>{
+          if(here()&&root.BoxSpiritPairs.invite(mode,data.owner.account,row.instanceId))close();
+        };
+        cardAction(actions,'联谊','spirit-card-meet',()=>ask('meet'),cardLoading||busy);
+        cardAction(actions,'切磋','spirit-card-duel',()=>ask('duel'),cardLoading||busy);
+        cardAction(panel,'单人演练','spirit-card-solo',()=>{if(here())startPractice();},cardLoading||busy);
+      }else cardAction(actions,'切磋','spirit-card-practice',()=>{if(here())startPractice();},cardLoading||busy);
+    }
     panel.append(actions);
-    if(cardExpanded)renderCardDetails(row);else if(!own)panel.append(make('p','spirit-card-note','切磋为本地演练，不发出对战邀请，也不产生奖励。'));
+    if(cardExpanded)renderCardDetails(row);else if(!own&&!online)panel.append(make('p','spirit-card-note','切磋为本地演练，不发出对战邀请，也不产生奖励。'));
     panel.append(statusText());
   }
   function renderCardDetails(row){
