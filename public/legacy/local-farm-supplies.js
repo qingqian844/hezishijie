@@ -86,13 +86,27 @@
     function remember(){
       try{root.sessionStorage?.setItem(storage,JSON.stringify([...tickets].slice(-8)));}catch{}
     }
+    function trialItems(farm){
+      const items={...rules.trial};
+      for(const [course,lesson]of Object.entries(farm?.lessons||{})){
+        if(!lesson?.completed||!lesson.toolCount)continue;
+        const id=course==='delivery'?'food':'speed';
+        items[id]-=lesson.toolCount;
+        if(!items[id])delete items[id];
+      }
+      return items;
+    }
     function matches(result,intent){
       const detail=result.supply,copy=detail?.intent,request=intent.requestId;
       if(!copy||!uuid.test(result.receiptId)||result.requestId!==request||typeof result.replayed!=='boolean'||
         result.readOnly||!result.farm?.supplies?.stock||Object.keys(copy).length!==Object.keys(intent).length||
         Object.keys(intent).some(key=>copy[key]!==intent[key]))return false;
       const row=find(intent.supplyId);
-      if(intent.action==='claimSupplies')return result.farm.supplies.claimed&&Object.entries(rules.trial||{}).every(([k,n])=>detail.items?.[k]===n);
+      if(intent.action==='claimSupplies'){
+        const expected=trialItems(result.farm);
+        return result.farm.supplies.claimed&&Object.keys(detail.items||{}).length===Object.keys(expected).length&&
+          Object.entries(expected).every(([k,n])=>detail.items?.[k]===n);
+      }
       if(intent.action==='setLandscape')return (row?.days?row.id:null)===detail.active;
       if(!row)return false;
       if(intent.action==='applySupply'){
@@ -404,7 +418,7 @@
         const claim=button('farm-supply-trial','领取试用农具',guard(()=>send({action:'claimSupplies'})));
         claim.disabled=!enabled()||ui.farm.level<rules.trialLevel;
         claim.textContent=ui.farm.level<rules.trialLevel?'农场 LV '+rules.trialLevel+' 可领取':'领取试用农具';
-        claim.title=Object.entries(rules.trial).map(([id,n])=>find(id)?.name+' × '+n).join('、');
+        claim.title=Object.entries(trialItems(ui.farm)).map(([id,n])=>find(id)?.name+' × '+n).join('、');
         panel.append(claim);
       }
       if(tab==='backgrounds'&&state.active){

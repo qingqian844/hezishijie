@@ -1,5 +1,5 @@
-/* Independent teaching demonstrations: no farm actions, wallet writes or
- * mission events. Tutorial samples are confined to this local state machine. */
+/* Tutorial plots, money and orders are isolated demonstrations.
+ * The only inventory effects are the server's one-time lesson awards. */
 (function(root){
   'use strict';
   const ART='/legacy/life/';
@@ -69,11 +69,69 @@
     ['玉米','corn',30,62],['玫瑰','rose',45,79],['糯米','glutinous',9,10]
   ];
   let timer=null;
+  // A local completion stamp from an older version is not a reward receipt.
+  // Only queue actions the player actually took. Replay of the same milestone
+  // on another tab or after a network error is safe on the server.
+  const checkpoints={
+    sow:['market','buy','plant'],harvest:['harvest','produce','sell'],delivery:['truck','merchant','sell']
+  };
+  const lessonState=id=>root.BoxFarm?.lessonStatus?.()?.[id];
+  function session(row){
+    if(typeof root.BoxFarm?.submitLesson!=='function'||lessonState(row.id)?.completed)return null;
+    return {row,steps:[],cursor:0,pending:null,finishing:false,actor:account,server:String(currentProfile()?.server??'')};
+  }
+  function same(run){
+    return run&&demo?.run===run&&!!layer&&allowed()&&run.actor===account&&run.server===String(currentProfile()?.server??'');
+  }
+  function flush(run){
+    if(run.pending)return run.pending;
+    const drain=async()=>{
+      while(same(run)&&run.cursor<run.steps.length){
+        const step=run.steps[run.cursor];
+        const receipt=await root.BoxFarm.submitLesson(run.row.id,step);
+        run.cursor++;
+        if(step==='finish')return receipt;
+      }
+    };
+    run.pending=drain().finally(()=>{run.pending=null;});
+    return run.pending;
+  }
+  function rememberStep(action){
+    const run=demo.run;
+    if(!run||!checkpoints[course.id].includes(action))return;
+    run.steps.push(action);
+    // Do not stall dialogue during a slow connection. The first unsent
+    // checkpoint is retried before the next step or the explicit finish.
+    flush(run).catch(()=>{});
+  }
+  async function finish(){
+    const run=demo.run;
+    if(!run){complete();return;}
+    if(run.finishing)return;
+    run.finishing=true;
+    const control=layer.querySelector('.fg-next');control.disabled=true;
+    const status=layer.querySelector('.fg-speech-status')||node('p','fg-speech-status');
+    status.setAttribute('role','status');status.textContent='灰灰正在核对奖励…';
+    if(!status.isConnected)layer.append(status);
+    try{
+      if(run.pending)await run.pending.catch(()=>{});
+      if(!same(run))return;
+      if(run.steps.at(-1)!=='finish')run.steps.push('finish');
+      const receipt=await flush(run);
+      if(!same(run))return;
+      if(!receipt)throw Error('进度暂未确认，请重试');
+      complete(receipt);
+    }catch(error){
+      if(!same(run))return;
+      run.finishing=false;control.disabled=false;control.focus({preventScroll:true});
+      status.textContent=(error?.message||'进度尚未确认')+'，点对话框重试';
+    }
+  }
   let account='',profile=null,owner='',scene='',layer=null,course=null,index=0,demo=null,completed=new Set(),focusBefore=null;
   const $=selector=>document.querySelector(selector);
   const currentProfile=()=>root.BoxAPI?.getProfile?.()||profile;
   const currentScene=()=>String(root.BoxScenes?.current||root.BoxGame?.scene||scene||currentProfile()?.scene||'');
-  const allowed=()=>currentScene()==='farm'&&account&&String(currentProfile()?.account)===account&&(!owner||owner===account)&&(!root.BoxFarm?.ownerAccount||String(root.BoxFarm.ownerAccount)===account);
+  const allowed=()=>currentScene()==='farm'&&account&&(!currentProfile()?.visitOwner||String(currentProfile().visitOwner)===account)&&String(currentProfile()?.account)===account&&(!owner||owner===account)&&(!root.BoxFarm?.ownerAccount||String(root.BoxFarm.ownerAccount)===account);
   function node(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;}
   function stop(event){event.stopPropagation();}
   function button(text,className,fn){const el=node('button',className,text);el.type='button';el.addEventListener('click',event=>{event.stopPropagation();if(!el.disabled&&el.isConnected&&allowed())fn();});return el;}
@@ -94,12 +152,21 @@
     const row=COURSES.find(item=>item.id===id);if(!row||!layer||!allowed())return false;
     clearTimer();course=row;index=0;
     demo={wallet:20000,seeds:0,produce:id==='delivery'?50:0,planted:id==='harvest',ready:id==='harvest',
-      drawer:'',window:'',sold:0,level:1,crystals:0,favor:1};
+      run:session(row),drawer:'',window:'',sold:0,level:1,crystals:0,favor:1};
     renderLesson();return true;
   }
-  function complete(){
-    const title=course.name;
+  function complete(receipt){
+    const row=course,title=row.name;
     completed.add(course.id);saveProgress();returnToMenu();
+    if(receipt){
+      const labels=row.rewards.filter(label=>receipt.lesson.toolCount||label.includes('种子'));
+      const status=layer.querySelector('.fg-reward-status');
+      if(status){
+        status.dataset.earned='true';
+        status.textContent=receipt.replayed?'本课已领过奖励，不重复发放。':
+          '已放入农场仓库：'+labels.join('、')+(receipt.lesson.toolCount?'':'（农具已随试用包发放）');
+      }
+    }
     const banner=node('p','fg-done','恭喜完成'+title);banner.setAttribute('role','status');layer.append(banner);
     timer=root.setTimeout(()=>{timer=null;banner.remove();},1400);
   }
@@ -140,8 +207,9 @@
       case 'merchant': demo.window='order';break;
       case 'sell': if(!sell())return false;break;
       case 'sold': demo.window=course.id==='delivery'?'delivery':'';break;
-      case 'finish': complete();return true;
+      case 'finish': finish();return true;
     }
+    rememberStep(action);
     index++;renderLesson();return true;
   }
   function renderMenu(last){
@@ -158,13 +226,20 @@
       const card=button('','fg-course',()=>begin(row.id));card.dataset.course=row.id;card.setAttribute('aria-label',row.name);
       card.append(node('strong','fg-course-head',row.name),icon(i));
       const tip=node('span','fg-course-tip');tip.id='fg-tip-'+row.id;tip.setAttribute('role','tooltip');
-      tip.append(node('b','','奖励物品'),...row.rewards.map(label=>node('span','',label)));
+      const state=lessonState(row.id);
+      tip.append(node('b','',state?.completed?'已领取':'奖励物品'),...row.rewards.map(label=>node('span','',label)));
+      if(state&&root.BoxFarm?.trialClaimed&&!state.toolCount)tip.append(node('span','fg-prepaid','农具已随试用包发放'));
       card.setAttribute('aria-describedby',tip.id);card.append(tip);
-      if(completed.has(row.id))card.append(node('span','fg-completed','已完成'));
+      if(state?state.completed:completed.has(row.id))card.append(node('span','fg-completed','已完成'));
       grid.append(card);
     }
     const exit=button('','fg-guide-close',close);exit.setAttribute('aria-label','关闭农场攻略');
-    panel.append(grid,exit);layer.append(panel);
+    panel.append(grid,exit);
+    if(typeof root.BoxFarm?.submitLesson==='function'){
+      const status=node('p','fg-reward-status','每课首次完成可获奖励。练习里的余额和收成不带出课堂。');
+      status.setAttribute('role','status');panel.append(status);
+    }
+    layer.append(panel);
     (last?grid.querySelector('[data-course="'+last+'"]'):panel)?.focus({preventScroll:true});
   }
   function avatar(){
@@ -337,7 +412,16 @@
   function sceneChanged(id){scene=String(id||'');if(scene!=='farm')close();}
   function handleHotspot(id){if(!['farmGuide','farmScarecrow','scarecrow'].includes(id))return false;open();return true;}
   root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id));
-  root.addEventListener('box:profile',event=>{const value=event.detail?.profile||event.detail;if(value?.account&&String(value.account)!==account){owner='';init({profile:value});}});
+  root.addEventListener('box:profile',event=>{
+    const value=event.detail?.profile||event.detail;
+    if(!value?.account)return;
+    if(String(value.account)!==account){owner='';init({profile:value});}
+    else{
+      if(String(profile?.server??'')!==String(value.server??'')||value.visitOwner&&String(value.visitOwner)!==account)close();
+      profile=value;
+    }
+  });
+  root.addEventListener('box:logout',()=>{close();owner='';account='';profile=null;completed.clear();});
   root.addEventListener('pagehide',close);
   document.addEventListener('keydown',event=>{
     if(!layer)return;

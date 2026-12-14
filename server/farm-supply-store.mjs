@@ -43,6 +43,12 @@ function add(state,id,count){
   if(!whole(next,rules.maxStock))fail(409,'FARM_SUPPLY_CAPACITY','农具仓库放不下了，请先使用一些');
   state.stock[id]=next;return next;
 }
+// Called only by the server's fixed lesson table, never with client-provided items.
+export function addLessonSupply(data,id,count){
+  const state=inventory(data);
+  if(state.claimed)return 0;
+  add(state,id,count);data.supplies=state;return count;
+}
 
 function grow(data,body,item,time){
   if(Object.hasOwn(body,'jobId')||!whole(body.plot,data.plots.length-1)||!whole(body.plantedAt)||typeof body.cropId!=='string')
@@ -74,7 +80,7 @@ function finishJob(run,account,body,time){
 
 // Called inside life-store's write transaction. Inventory, farm receipt, any
 // wallet debit and any change to a breeding job are committed together.
-export function createFarmSupplyStore({db,one,run,purchaseBoxCrystalItem,getBoxCrystals}){
+export function createFarmSupplyStore({db,one,run,purchaseBoxCrystalItem,getBoxCrystals,trialLeft}){
   const where="action IN ('buySupply','applySupply','setLandscape','claimSupplies')";
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS farm_supply_requests ON farm_receipts(actor,json_extract(detail,'$.requestId')) WHERE ${where};`);
 
@@ -132,8 +138,9 @@ export function createFarmSupplyStore({db,one,run,purchaseBoxCrystalItem,getBoxC
     }else if(action==='claimSupplies'){
       if(level<rules.trialLevel)fail(409,'FARM_TRIAL_LEVEL','农场达到 '+rules.trialLevel+' 级后可以领取');
       if(state.claimed)fail(409,'FARM_TRIAL_CLAIMED','你已经领取过试用农具啦');
-      for(const [id,count]of Object.entries(rules.trial))add(state,id,count);
-      state.claimed=true;detail.items=rules.trial;message='试用农具已放入仓库';
+      const items=trialLeft(account);
+      for(const [id,count]of Object.entries(items))add(state,id,count);
+      state.claimed=true;detail.items=items;message='试用农具已放入仓库';
     }else if(action==='setLandscape'){
       if(supplyId!=='default'&&(!item.days||!(state.leases[supplyId]>time)))
         fail(409,'FARM_LANDSCAPE_EXPIRED','还没有这款背景或有效期已过');

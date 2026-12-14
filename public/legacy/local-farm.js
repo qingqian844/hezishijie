@@ -225,6 +225,42 @@
     const quantity=harvestAmount(plot);
     return typeof result.receiptId==='string'&&!!result.receiptId&&harvest?.cropId===plot.cropId&&harvest.seedId===plot.seedId&&harvest.quantity===quantity&&harvest.xp===snapshot.xp;
   }
+  // Milestones have no effect on the live farm. Only the last reply carries
+  // inventory; invalidate any older poll before allowing it to replace stock.
+  async function submitLesson(courseId,step){
+    const actor=actorAccount(),owner=viewOwner(),server=seedServer(),grant=step==='finish';
+    const changed=()=>Error('农场资料已变化，请回到自己的农场重新打开');
+    if(!active||busy||!farm?.lessons?.[courseId]||!saleSceneAllowed()||owner!==actor)throw changed();
+    if(grant)busy=true;
+    const token=grant?++requestRevision:requestRevision;
+    try{
+      const result=await root.BoxAPI.request('/api/farm/action',{method:'POST',body:{action:'lessonStep',courseId,step},adoptProfile:false});
+      if(!contextValid(token,actor,owner)||server!==seedServer()||!saleSceneAllowed())throw changed();
+      const lesson=result?.lesson;
+      if(result?.actor!==actor||String(result.server??'')!==server||result.readOnly||
+        typeof result.replayed!=='boolean'||!(/^[a-f0-9-]{36}$/.test(result.receiptId))||
+        lesson?.courseId!==courseId||lesson.step!==step)throw Error('教程进度未确认，请重试');
+      if(grant){
+        const state=result.farm?.lessons?.[courseId],rule={
+          sow:['22000016',6,'speed',3],harvest:['22000017',6,'speed',3],delivery:['22000026',5,'food',1]
+        }[courseId];
+        const bag=result.farm?.supplies;
+        if(!rule||!responseMatches(result,actor,owner)||state?.completed!==true||state.receiptId!==result.receiptId||
+          state.toolCount!==lesson.toolCount||lesson.seedId!==rule[0]||lesson.seedCount!==rule[1]||lesson.toolId!==rule[2]||
+          !(lesson.toolCount===rule[3]||bag?.claimed&&lesson.toolCount===0)||
+          !result.replayed&&(!(result.farm.seeds?.[rule[0]]>=rule[1])||lesson.toolCount>0&&!(bag?.stock?.[rule[2]]>=rule[3])))
+          throw Error('教程奖励回执暂时无法核对，请重试');
+        accept(result);
+      }
+      return result;
+    }finally{
+      if(grant&&contextValid(token,actor,owner)){busy=false;render();}
+      else if(grant&&active&&actor===actorAccount()&&busy&&!farm){busy=false;render();refresh();}
+    }
+  }
+  function lessonStatus(){
+    return active&&ownFarm()&&actorAccount()===viewOwner()?farm?.lessons:null;
+  }
   function preparePanel(){cancelSeedCarry();cancelSunWalk();root.BoxGame?.stop?.();root.BoxFarmGuide?.close?.();root.BoxFarmDelivery?.close?.();root.BoxFarmFlip?.close?.();hideTip();}
   function ownerName(){return farm?.owner?.name||farm?.ownerName||profile.name||'小盒子';}
   function quantityOf(type,id){const bag=farm?.[type];return Math.max(0,Math.floor(number(bag?.[String(id)])));}
@@ -1349,7 +1385,7 @@
     root.addEventListener('box:logout',()=>{itemTickets.clear();leave();});
     root.addEventListener('pagehide',()=>{waterTickets.clear();boostTickets.clear();saleTickets.clear();itemTickets.clear();leave();});sceneChanged(root.BoxScenes?.current);return api;
   }
-  const api={init,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;}};
+  const api={init,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
   root.BoxFarm=api;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window);

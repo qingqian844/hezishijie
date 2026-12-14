@@ -121,3 +121,10 @@
 .fg-world[data-action=harvest] .fg-demo-plot:hover .fg-mature,.fg-world .fg-target:is(:hover,:focus-visible) .fg-ready{filter:drop-shadow(0 0 6px #ffef38)}
 @keyframes fg-arrow-bob{50%{translate:0 -5px}}
 @media(prefers-reduced-motion:reduce){.fg-layer *,.fg-world .fg-target::after{animation:none!important}}
+
+.fg-speech-status,.fg-reward-status{position:absolute;z-index:13;left:100px;right:100px;bottom:119px;border-radius:16px;background:#fff5ca;color:#7e3d12;border:2px solid #915320;text-align:center;font-size:18px;line-height:27px;margin:0;padding:7px 10px;box-shadow:0 3px 4px #40260944}
+.fg-reward-status{bottom:58px;left:85px;right:85px;color:#3c590c;border-color:#a0c846;background:#ffffda}
+.fg-reward-status[data-earned=true]{font-size:20px;font-weight:700}
+.fg-guide-panel .fg-course-tip{width:180px}
+.fg-course-tip .fg-prepaid{color:#9c3415;font-size:13px;background:#fff2d1}
+.fg-world button.fg-dialogue:disabled{cursor:progress}

@@ -19,6 +19,7 @@ import {createFarmFlipStore} from './farm-flip-store.mjs';
 import {createFarmSowStore,farmSowClock} from './farm-sow-store.mjs';
 import {futureFarmGrowthRules,farmBalanceForPlot,farmRecipeQuotes} from './farm-balance-catalog.mjs';
 import {createFarmSupplyStore,suppliesView,SUPPLY_ACTIONS} from './farm-supply-store.mjs';
+import {createFarmLessons} from './farm-lesson-store.mjs';
 
 const fail = (status,code,message) => {throw new ApiError(status,code,message);};
 const cropById = id => CROPS.find(item=>item.id===id) || fail(404,'CROP_NOT_FOUND','请选择农场里的种子');
@@ -131,7 +132,8 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   });
   const progress=createFarmProgressStore({db,one,run,transaction});
   const sowing=createFarmSowStore({db,run});
-  const changeSupply=createFarmSupplyStore({db,one,run,purchaseBoxCrystalItem,getBoxCrystals});
+  const lessons=createFarmLessons({db,run,addSeeds});
+  const changeSupply=createFarmSupplyStore({db,one,run,purchaseBoxCrystalItem,getBoxCrystals,trialLeft:lessons.trialLeft});
   const sunlight=createFarmSunlightStore({db,one,run});
   const waterPurchases=createFarmWaterStore({db,one,run});
   const bulkSales=createFarmSaleStore({db,one,run,crops:CROPS,rules:RULES});
@@ -186,12 +188,15 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     return data;
   }
   function saveFarm(account,data,time) {run('INSERT INTO farms VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
-  // Private bridge for calendar rewards. The caller owns the transaction and receipt.
-  function grantSignInSeeds(account,seed,time){
-    const data=readFarm(account,time),id=seedById(seed.id).id,current=data.seeds[id]??0;
+  // The caller owns the enclosing transaction and receipt.
+  function addSeeds(data,seed){
+    const id=seedById(seed.id).id,current=data.seeds[id]??0;
     if(!Number.isSafeInteger(current)||current<0||current+quantity(seed.quantity)>RULES.maxCropInventory)
       fail(409,'SEED_CAPACITY','种子仓库已满，请先使用一些种子');
-    data.seeds[id]=current+seed.quantity;saveFarm(account,data,time);
+    data.seeds[id]=current+seed.quantity;
+  }
+  function grantSignInSeeds(account,seed,time){
+    const data=readFarm(account,time);addSeeds(data,seed);saveFarm(account,data,time);
   }
   function farmView(profile,data,time,viewerAccount=profile.account) {
     const level=levelFor(data.xp),sowStatus=sowing.view(profile.account,time);
@@ -199,6 +204,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
       resourceNextAt:data.water<RULES.resourceMax||data.sun<RULES.resourceMax?data.resourceAt+RULES.resourceRegenMs:null,seeds:{...data.seeds},produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
       magicCrystals:data.magicCrystals,boostRules:FARM_BOOST_RULES,butterflies:data.butterflies.map(item=>({...item})),tap:{...data.tap},tasks:progress.tasks(profile.account),sunDrops:sunlight.drops(profile.account,time),
       supplies:suppliesView(data,time,viewerAccount===profile.account),
+      ...(viewerAccount===profile.account?{lessons:lessons.view(profile.account)}:{}),
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:db.prepare('SELECT * FROM farm_butterflies WHERE recipient=? AND expires_at>? ORDER BY created_at,id').all(profile.account,time).map(row=>({id:row.id,sender:identity(requireProfile(row.sender)),createdAt:row.created_at,expiresAt:row.expires_at})),
       nextPlot:viewerAccount===profile.account?nextPlot(data):null,
@@ -214,11 +220,20 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     resolveVisit(account,target,'farm');return requireProfile(target);
   }
   function farmAction(account,body) {
-    const keys={...SUPPLY_ACTIONS,openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
-    fields(body,['action','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','owner','taskId','dropId','requestId','quoteHash','pricingVersion','supplyId','unitPrice','currency']);
+    const keys={...SUPPLY_ACTIONS,lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId'],collectBreed:['action','jobId'],summonButterfly:['action'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
+    fields(body,['action','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','owner','taskId','dropId','requestId','quoteHash','pricingVersion','supplyId','unitPrice','currency']);
     if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now(),data=readFarm(account,time),level=levelFor(data.xp),receiptId=randomUUID();let detail={},message,otherProfile=null,otherData=null,crystalDelta=0,hook=null;
+      if(body.action==='lessonStep'){
+        const result=lessons.advance(profile,data,body,time);
+        // Partial steps are tiny receipts. Do not rewrite farms or broadcast
+        // a profile each time the player follows a teaching prompt.
+        const info={...result,actor:account,server:profile.server,serverTime:time};
+        if(body.step!=='finish')return info;
+        if(!result.replayed)saveFarm(account,data,time);
+        return {...info,farm:farmView(profile,data,time),viewerResources:viewerResources(data)};
+      }
       if(Object.hasOwn(SUPPLY_ACTIONS,body.action)){
         const result=changeSupply(profile,data,body,time,level);
         if(!result.replayed){
