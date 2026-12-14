@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-export const FARM_WATER_RULES=Object.freeze({unitPrice:100,currency:'coins',maxQuantity:99,capacity:12,source:{priceConfirmedByVideo:true,video:'t25/t26 35:31-35:35; w19 water10 to11'},capacityReconstructed:true});
+export const FARM_WATER_RULES=Object.freeze({unitPrice:100,currency:'coins',maxQuantity:99,capacity:99,source:{priceConfirmedByVideo:true,video:'t25/t26 35:31-35:35; w19 water10 to11'},capacityReconstructed:true});
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 export function createFarmWaterStore({db,one,run}){
   db.exec(`CREATE TABLE IF NOT EXISTS farm_water_purchases(
@@ -14,8 +14,8 @@ export function createFarmWaterStore({db,one,run}){
     const prior=one('SELECT * FROM farm_water_purchases WHERE account=? AND request_id=?',profile.account,body.requestId);
     if(prior){if(prior.quantity!==body.quantity)fail(409,'WATER_REQUEST_CONFLICT','这个编号已经用于另一笔购水');return {receiptId:prior.id,waterPurchase:view(prior),replayed:true,message:'这笔购水已经完成'};}
     if(profile.scene!=='farm'||profile.visitOwner&&profile.visitOwner!==profile.account)fail(403,'WATER_SCENE_REQUIRED','请回到自己的农场购买水');
-    if(!Number.isSafeInteger(data.water)||data.water<0||data.water+body.quantity>12)fail(409,'WATER_CAPACITY','水已经充足，购买数量超出容量');
-    const cost=body.quantity*100;if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');
+    if(!Number.isSafeInteger(data.water)||data.water<0||data.water+body.quantity>FARM_WATER_RULES.capacity)fail(409,'WATER_CAPACITY','水已经充足，购买数量超出容量');
+    const cost=body.quantity*FARM_WATER_RULES.unitPrice;if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足');
     const id=randomUUID(),waterPurchase={id,requestId:body.requestId,quantity:body.quantity,cost,createdAt:time};profile.coins-=cost;data.water+=body.quantity;
     run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',id,profile.account,profile.account,'buyWater',0,JSON.stringify({waterPurchase}),time);
     run('INSERT INTO farm_water_purchases VALUES(?,?,?,?,?,?)',id,profile.account,body.requestId,body.quantity,cost,time);

@@ -325,7 +325,13 @@ test('the three warehouse replacements never substitute seed jars, mature beds, 
     const originalSeedURL = seed.style.backgroundImage; label(e, '收获物').click(); assert.equal(warehousePicture(e, id).style.backgroundImage, 'url("' + url + '")');
     label(e, '种子').click(); assert.equal(warehousePicture(e, id).style.backgroundImage, originalSeedURL); e.api.closeDrawer(); e.get('[data-plot="0"]').click();
     assert.equal(e.get('.farm-detail-picture').style.backgroundImage, fieldURL); assert.equal(e.get('.farm-detail-picture').style.backgroundImage.includes(url), false); e.api.closeModal();
-    if (farm.tasks.length) { e.api.showTasks(); assert.equal(e.get('.farm-task-picture').style.backgroundImage, fieldURL); assert.equal(e.get('.farm-task-picture').style.backgroundImage.includes(url), false); }
+    if (farm.tasks.length) {
+      e.api.showTasks();
+      const picture=e.get('.farm-task-picture').style.backgroundImage;
+      assert.equal(picture,'url("/legacy/life/field/task-sow.svg")');
+      assert.equal(picture.includes(url),false);assert.notEqual(picture,fieldURL);
+      assert.equal(e.get('.farm-task-target').textContent,'播种'+catalog.crops.find(row=>row.id===id).name);
+    }
     assert.equal(e.requests.length, 2); assert.equal(e.profile.coins, 3000); assert.equal(farm.produce[id], 3);
   }
 });

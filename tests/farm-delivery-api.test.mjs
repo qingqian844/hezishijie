@@ -63,3 +63,30 @@ test('paid water HTTP uses the true price and request identity without crediting
   const first=await x.request(a,path,{method:'POST',body});assert.equal(first.status,200);assert.equal(first.body.profile.coins,2000);assert.equal(first.body.farm.water,10);assert.equal(first.body.waterPurchase.cost,1000);assert.equal(first.body.farm.tasks[4].current,0);
   const replay=await x.request(a,path,{method:'POST',body});assert.equal(replay.body.replayed,true);assert.equal(replay.body.profile.coins,2000);assert.equal(replay.body.farm.water,10);assert.equal(replay.body.receiptId,first.body.receiptId);
 });
+
+test('parallel farm board is linked to the authenticated farm and its real pickups, not client-supplied progress',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('旁观者'),path='/api/farm/action';
+  x.patchFarm(a,f=>{f.xp=360;});
+  const get=user=>x.request(user,'/api/farm'),post=(user,body)=>x.request(user,path,{method:'POST',body});
+  const [{id:taskId},harvest]=(await get(a)).body.farm.challengeTasks;
+  const claim={action:'claimTask',taskId};
+  assert.equal((await post(a,{...claim,current:10})).status,400);
+  assert.equal((await post(a,claim)).body.code,'FARM_TASK_INCOMPLETE');
+  const visits=[];
+  for(let i=1;i<=10;i++){
+    const drop=(await get(a)).body.farm.sunDrops[0];
+    x.store.savePosition(a.account,{scene:'farm',x:drop.x,y:drop.y});
+    const body={action:'collectSun',dropId:drop.id};
+    if(i===1)assert.equal((await post(b,body)).body.code,'SUNLIGHT_NOT_FOUND');
+    const ack=await post(a,body);assert.equal(ack.status,200);assert.equal(ack.body.farm.challengeTasks[0].current,i);
+    assert.equal(ack.body.farm.tasks[0].status,'active');visits.push(ack.body.receiptId);
+    x.advance(45000);
+  }
+  assert.equal(new Set(visits).size,10);
+  const replay=await post(a,claim);assert.equal(replay.status,200);
+  assert.equal(replay.body.profile.coins,3050);assert.equal(replay.body.farm.xp,380);
+  assert.equal(replay.body.farm.challengeTasks[1].id,harvest.id);
+  assert.equal(replay.body.farm.challengeTasks[1].status,'active');
+  assert.equal((await post(a,claim)).body.code,'FARM_TASK_ALREADY_CLAIMED');
+  assert.equal((await post(b,claim)).body.code,'FARM_TASK_INCOMPLETE');
+});

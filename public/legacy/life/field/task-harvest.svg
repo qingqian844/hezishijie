@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 151 100" stroke-linecap="round" stroke-linejoin="round">
+<title>收获成熟的农作物</title>
+<defs>
+<linearGradient id="jade" x2=".22" y2="1"><stop offset="0" stop-color="#c2ff20"/><stop offset="0.5" stop-color="#36cf66"/><stop offset="1" stop-color="#008763"/></linearGradient>
+<linearGradient id="slate" x2=".22" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="0.5" stop-color="#f8f8fa"/><stop offset="1" stop-color="#a29ab6"/></linearGradient>
+<linearGradient id="leaf" x2=".22" y2="1"><stop offset="0" stop-color="#a0ef31"/><stop offset="0.5" stop-color="#2eae09"/><stop offset="1" stop-color="#06724e"/></linearGradient>
+<linearGradient id="rose" x2=".22" y2="1"><stop offset="0" stop-color="#ffcdda"/><stop offset="0.5" stop-color="#ee4286"/><stop offset="1" stop-color="#b00057"/></linearGradient>
+</defs>
+<g stroke="#135012" stroke-width="2">
+<path d="M24 87Q25 58 4 39Q26 38 31 47Q28 26 6 18Q26 9 40 31Q36 11 21 4Q59 7 64 33Q66 14 92 4Q74 23 80 44Q98 24 113 29Q94 45 87 85Z" fill="url(#leaf)"/>
+<path d="M47 85Q36 40 17 31Q52 28 60 57Q60 22 84 20Q73 29 74 53Q93 31 111 40L79 83Z" fill="url(#jade)"/>
+<path d="M45 83Q42 62 32 61Q54 56 56 71M79 72Q82 53 98 52" fill="#78e840"/></g>
+<path d="M55 81Q44 72 58 65Q54 54 68 53Q77 38 84 54Q106 54 96 70Q96 87 78 84Q66 96 55 81Z" stroke="#679347" stroke-width="2" fill="url(#slate)"/>
+<path d="M133 89C139 79 152 75 140 65Q144 47 129 48L109 39L119 24Q119 16 111 13Q105 12 100 19L85 39Q79 49 89 52L108 56Q93 58 91 71Q90 89 113 89Z" fill="url(#slate)" stroke="#634854" stroke-width="3"/>
+<path d="M128 61Q123 50 108 56Q102 61 112 66L119 71M131 70L119 71Q114 75 123 79M101 67Q94 75 112 80" stroke="#a386a2" stroke-width="3" fill="none"/>
+<path d="M104 18L89 8L84 23L100 33Z" fill="#b394dc" stroke="#774780" stroke-width="2"/>
+<path d="M116 87L144 74L148 84Q138 96 119 96Z" fill="white" stroke="#806f89" stroke-width="2"/>
+</svg>

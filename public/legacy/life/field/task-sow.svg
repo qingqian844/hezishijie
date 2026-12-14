@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" stroke-linecap="round" stroke-linejoin="round">
+<title>在地里播种</title>
+<defs>
+<linearGradient id="gold" x2=".22" y2="1"><stop offset="0" stop-color="#fff692"/><stop offset="0.5" stop-color="#ffb207"/><stop offset="1" stop-color="#ee6500"/></linearGradient>
+<linearGradient id="clay" x2=".22" y2="1"><stop offset="0" stop-color="#edb455"/><stop offset="0.5" stop-color="#b56322"/><stop offset="1" stop-color="#6c2a00"/></linearGradient>
+<linearGradient id="jade" x2=".22" y2="1"><stop offset="0" stop-color="#c2ff20"/><stop offset="0.5" stop-color="#36cf66"/><stop offset="1" stop-color="#008763"/></linearGradient>
+</defs>
+<path d="M3 44L70 16L157 43V56L88 94 4 62Z" fill="url(#jade)" stroke="#51330f" stroke-width="3"/>
+<path d="M4 45L73 15L156 42L88 78Z" fill="url(#clay)" stroke="#754417" stroke-width="4"/>
+<path d="M4 45L73 15L156 42L88 78Z" fill="none" stroke="#fad893" stroke-width="2"/>
+<path d="M6 52L88 84L155 49M6 59L88 90L155 55" fill="none" stroke="#763a0c" stroke-width="5"/>
+<path d="M16 65V53M30 70V59M44 76V64M58 82V69M72 88V74M88 94V81M102 86V73M116 79V66M130 71V59M144 64V52" fill="none" stroke="#e5ad64" stroke-width="6"/>
+<path d="M28 46q13-14 20 0m4 12q7-11 14-2m30-16q15-18 24 3M88 62q8-15 14-9M46 36q9-12 13 0" stroke="#7e3b09" fill="none" stroke-width="7"/>
+<path d="M71 48C58 30 58 7 65 6Q93-2 101 18C105 31 88 52 82 60Z" stroke="#68360c" stroke-width="4" fill="url(#clay)"/>
+<path d="M66 23Q67 6 83 11" stroke="#ffe090" stroke-width="5" fill="none"/>
+<path d="M58 56Q74 41 86 61Q98 52 111 52L86 67Z" fill="#8d4109" stroke="#632a04" stroke-width="2"/>
+<path d="M55 55Q74 46 81 55M94 56L101 54" stroke="#c67825" stroke-width="3" fill="none"/>
+</svg>

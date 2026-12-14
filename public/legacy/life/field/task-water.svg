@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 101 100" stroke-linecap="round" stroke-linejoin="round">
+<title>浇灌植物</title>
+<defs>
+<linearGradient id="jade" x2=".22" y2="1"><stop offset="0" stop-color="#c2ff20"/><stop offset="0.5" stop-color="#36cf66"/><stop offset="1" stop-color="#008763"/></linearGradient>
+<linearGradient id="rose" x2=".22" y2="1"><stop offset="0" stop-color="#ffcdda"/><stop offset="0.5" stop-color="#ee4286"/><stop offset="1" stop-color="#b00057"/></linearGradient>
+<linearGradient id="sky" x2=".22" y2="1"><stop offset="0" stop-color="#e6ffff"/><stop offset="0.5" stop-color="#58d4ff"/><stop offset="1" stop-color="#1972e5"/></linearGradient>
+</defs>
+<path d="M28 95Q45 66 35 44T58 27" fill="none" stroke="#104622" stroke-width="10"/>
+<path d="M28 95Q45 66 35 44T58 27" fill="none" stroke="#79d62a" stroke-width="5"/>
+<path d="M34 80Q0 91 7 54Q35 48 34 80M36 72Q40 49 61 58Q67 84 36 72M52 24Q35 1 62 3Q82 7 76 25" fill="url(#jade)" stroke="#125013" stroke-width="3"/>
+<path d="M62 16C80 6 105 34 87 45C79 54 48 55 43 38Q39 21 62 16Z" fill="url(#rose)" stroke="#830c47" stroke-width="3"/>
+<path d="M53 27Q64 20 70 26M81 26L85 36M57 33L59 40" fill="none" stroke="#4c1934" stroke-width="4"/>
+<path d="M68 43Q70 36 76 40" stroke="#690020" stroke-width="3" fill="none"/>
+<path d="M21 18Q46 48 20 49Q2 49 21 18M67 61C72 74 92 82 75 91C61 100 48 83 67 61" fill="url(#sky)" stroke="#2779bc" stroke-width="2.5"/>
+<path d="M16 40L17 35M64 84Q61 80 65 76" stroke="white" stroke-width="4" fill="none"/>
+</svg>

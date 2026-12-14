@@ -69,7 +69,19 @@ body.box-farm-active #mySpirit{z-index:99}
 @keyframes farm-pick-float{from{transform:translateY(8px) scale(.5);opacity:0}32%,70%{opacity:1}to{transform:translateY(-98px) rotate(14deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){#farmLayer .farm-quick-harvest,.farm-pick-number{animation:none}.farm-pick-burst .farm-plant,.farm-pick-glow,.farm-pick-wait{display:none}}
 .farm-side-button{position:absolute;z-index:590;width:66px;height:57px;padding:0;border:0;background:transparent;pointer-events:auto;transition:transform .16s}
-.farm-side-left{left:12px}.farm-side-right{right:8px}
+.farm-side-left{left:8px;width:61px;height:46px}.farm-side-right{right:8px}
+.farm-side-left:not(.farm-task-badge) img{width:37px;height:36px}
+.farm-side-left:not(.farm-task-badge) span{font-size:14px;bottom:0}
+.farm-task-badge{left:10px;width:56px}
+#farmLayer[data-challenge=false] .farm-side-left:not(.farm-task-badge){margin-top:7px}
+#farmLayer[data-challenge=false] .farm-task-badge{margin-top:22px}
+.farm-task-badge[hidden]{display:none}
+.farm-task-badge img{width:54px;height:45px;left:1px}
+.farm-task-badge span{display:none}
+.farm-task-badge:is(:hover,:focus-visible) span{display:block;left:51px;top:10px;right:auto;bottom:auto;width:78px;border:1px solid #975814;border-radius:5px;background:#fff8da;font-size:15px;color:#452200;padding:2px;text-shadow:none;box-shadow:0 1px 3px #71491c88}
+.farm-task-badge[data-mark]::after{position:absolute;pointer-events:none}
+.farm-task-badge[data-mark=new]::after{content:"new";left:-1px;top:-3px;background:#ff2410;color:#fff;border:2px solid white;border-radius:5px;font:bold 18px/.88 Arial,sans-serif;transform:rotate(-13deg);padding:0 3px 3px;box-shadow:1px 2px 2px #652403aa}
+.farm-task-badge[data-mark=ready]::after{content:"";width:31px;height:13px;border:solid #60ce01;border-width:0 0 9px 9px;border-radius:4px;left:12px;top:6px;transform:rotate(-47deg);filter:drop-shadow(0 2px #286a14) drop-shadow(0 -2px #fff) drop-shadow(2px 1px #fff) drop-shadow(-2px 1px #fff)}
 .farm-side-button img{position:absolute;left:12px;top:0;width:41px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 1px #5b4319)}
 .farm-side-button span{position:absolute;left:0;right:0;bottom:1px;text-align:center;color:#ffedbe;font-size:16px;font-weight:900;text-shadow:2px 2px #80451b,-2px -2px #80451b,2px -2px #80451b,-2px 2px #80451b}
 .farm-side-button:hover{transform:scale(1.1)}
@@ -150,28 +162,48 @@ body.box-farm-active #mySpirit{z-index:99}
 .farm-butterfly-inventory b{font-size:14px}.farm-butterfly-target{font-size:14px;line-height:23px}
 /* The task and water frames are source-led blank raster reconstructions. Live
    captions, progress, quantity and acknowledged rewards are separate DOM. */
-.farm-task-dialog{width:600px;height:429px;min-height:0;padding:0;border:0;border-radius:0;background:url('/legacy/life/farm-task-frame.png') center/100% 100% no-repeat;box-shadow:none}
-.farm-task-dialog .farm-close{right:50px;top:38px;width:43px;height:47px;background:transparent}
-.farm-task-heading{position:absolute;left:0;right:0;top:-12px;margin:0;text-align:center;font-size:30px;color:#ef940f;line-height:42px;font-weight:900;text-shadow:2px 2px #fff7dc,-2px -2px #fff7dc,2px -2px #fff7dc,-2px 2px #fff7dc,3px 5px #724414}
-.farm-task-name{position:absolute;left:101px;top:62px;width:102px;margin:0;font-size:13px;line-height:20px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4d3011}
-.farm-task-description{position:absolute;left:106px;right:105px;top:94px;height:39px;margin:0;display:flex;align-items:center;font-size:13px;line-height:18px;color:#fff2c4}
-.farm-task-picture{position:absolute;left:262px;top:155px;width:83px;height:63px;background-size:400% 300%;background-repeat:no-repeat;pointer-events:none}
-.farm-task-picture.farm-tool-image{background-size:300% 100%;width:65px;height:65px;left:270px}
-.farm-task-picture.farm-advanced-icon{background-size:400% 100%;width:72px;height:72px;left:268px;top:147px}
-.farm-task-target{position:absolute;left:230px;right:230px;top:213px;margin:0;text-align:center;font-size:11px;line-height:17px;color:#66471b}
-.farm-task-progress{position:absolute;left:255px;right:255px;top:232px;text-align:center;font-weight:700;font-size:12px;color:#d04922;line-height:18px}
-.farm-task-status{position:absolute;left:160px;right:150px;top:254px;margin:0;text-align:center;font-size:11px;line-height:18px;color:#674414}
-.farm-task-reward-title{position:absolute;left:0;right:0;top:274px;margin:0;text-align:center;font-size:20px;line-height:24px;color:#553308}
-.farm-task-rewards{position:absolute;left:160px;right:150px;top:302px;height:47px;display:flex;align-items:center;justify-content:center;gap:27px}
-.farm-task-reward{display:flex;align-items:center;gap:6px;font-size:14px;color:#88521b;white-space:nowrap}
-.farm-task-reward b{width:40px;height:40px;border:2px solid #e6c35f;border-radius:6px;background:#754805;box-shadow:inset 0 1px 3px #3a250a;display:flex;align-items:center;justify-content:center;line-height:20px;text-shadow:1px 1px #532504}
-.farm-task-exp-icon{color:#cde45a;font-size:14px;font-style:italic}.farm-task-coin-icon{color:#ffdc49;font-size:24px}
-.farm-task-reward-unknown{font-size:13px;color:#704817}
-.farm-task-claim{position:absolute;left:248px;top:352px;min-width:112px;height:37px;border-radius:20px;background:linear-gradient(#e7eac2,#8f996f);color:#fff9d4!important;text-shadow:1px 2px #453811;box-shadow:inset 0 2px #f0f5d0,0 2px #624620}
-.farm-task-claim:disabled{opacity:.75!important}
-.farm-task-pages{position:absolute;left:111px;right:95px;bottom:28px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#775021;pointer-events:none}
-.farm-task-pages button{pointer-events:auto;background:#c7dd76}
-.farm-task-pages>span{position:absolute;right:36px;bottom:4px}
+.farm-modal-layer[data-mode=tasks]{background:#110a004f}
+.farm-task-dialog{width:674px;height:492px;min-height:0;padding:0;border:0;border-radius:0;background:url('/legacy/life/farm-task-frame.png') center/100% 100% no-repeat;box-shadow:none;color:#4c280e}
+.farm-task-dialog .farm-close{right:54px;top:48px;width:51px;height:56px;background:transparent}
+.farm-task-heading{position:absolute;left:0;right:0;top:2px;margin:0;text-align:center;font:900 47px/60px "Microsoft YaHei",sans-serif;color:#ff9800;letter-spacing:3px;-webkit-text-stroke:6px #fff;paint-order:stroke fill;filter:drop-shadow(0 2px 0 #671c07) drop-shadow(1px 4px 0 #631b0f) drop-shadow(1px 2px 2px #552103)}
+@supports (-webkit-background-clip:text){.farm-task-heading::after{position:absolute;inset:0;content:attr(data-ink);-webkit-text-stroke:0;background:linear-gradient(#db3500 14%,#ff6500 46%,#ffb800 53%,#ffd406 90%);-webkit-text-fill-color:transparent;-webkit-background-clip:text}}
+.farm-task-name{position:absolute;left:125px;top:68px;width:114px;margin:0;font-size:15px;line-height:29px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4d3011;transform:rotate(-1.5deg)}
+.farm-task-description{position:absolute;left:124px;right:118px;top:103px;height:47px;margin:0;display:flex;align-items:center;font-size:16px;line-height:21px;color:#fff4ce}
+.farm-task-targets{position:absolute;left:0;right:0;top:162px;display:flex;justify-content:center;gap:23px}
+.farm-task-paper{width:150px;height:120px;position:relative;text-align:center}
+.farm-task-paper:not(:only-child){border-radius:3px 4px 8px 3px;border:1px solid #dbbd8f;background:linear-gradient(110deg,#fff5d6,#fffdf1 52%,#f8e9cd);box-shadow:-6px 4px #66340870;transform:rotate(1deg)}
+.farm-task-paper:not(:only-child)::before{content:"";position:absolute;left:-3px;top:-7px;border-radius:50%;background:radial-gradient(circle at 30% 26%,#def115,#9abf00 42%,#5f8c00 69%,#395c00);width:18px;height:18px;border:1px solid #80a300;box-shadow:4px 5px #729600,6px 8px #536a00,10px 11px 4px #74510d7a}
+.farm-task-paper:not(:only-child)::after{content:"";position:absolute;right:0;bottom:0;border:6px solid #e7d2a3;border-right-color:#b47925;border-bottom-color:#c58730;border-radius:7px 0}
+.farm-task-paper:not(:only-child)+.farm-task-paper{transform:rotate(-1deg)}
+.farm-task-targets[data-multiple=true]::before{content:"";position:absolute;top:-2px;height:128px;width:46px;background:linear-gradient(#ffcf64,#ffcf64 28%,#c9812a 29%,#935218 33%,#e9a939 34%,#f6b44a 96%,#b77622)}
+.farm-task-targets[data-multiple=true]::after{content:"";position:absolute;left:251px;top:-9px;width:38px;height:10px;background:linear-gradient(175deg,#ffce60,#f9c050);border-radius:50% 50% 0 0}
+.farm-task-picture{position:absolute;left:12px;top:10px;width:126px;height:73px;background-size:contain;background-position:center;background-repeat:no-repeat;pointer-events:none;filter:drop-shadow(-2px 0 0 #fff) drop-shadow(1px 2px 0 white) drop-shadow(1px 2px 1px #86552488)}
+.farm-task-picture.farm-advanced-icon{background-size:400% 100%;width:74px;height:74px;left:39px}
+.farm-task-target{position:absolute;left:0;right:0;top:83px;margin:0;font-size:14px;line-height:18px;color:#51300f;white-space:nowrap}
+.farm-task-progress{position:absolute;left:0;right:0;top:101px;font-weight:700;font-size:14px;color:#c84218;line-height:18px}
+.farm-task-progress::before{content:"("}.farm-task-progress::after{content:")"}
+.farm-task-progress[data-done=true]{color:transparent}
+.farm-task-progress[data-done=true]::before{content:"已完成";position:absolute;inset:0;color:#543313}
+.farm-task-status{position:absolute;left:134px;width:128px;bottom:61px;margin:0;text-align:left;font-weight:700;font-size:14px;line-height:24px;color:#663710;text-shadow:0 1px #ffda79}
+.farm-task-reward-title{position:absolute;left:0;right:0;top:298px;margin:0;text-align:center;font-size:23px;line-height:28px;color:#452601;text-shadow:0 1px #ffe39a}
+.farm-task-rewards{position:absolute;left:80px;right:80px;top:328px;height:55px;display:flex;align-items:center;justify-content:center;gap:40px}
+.farm-task-reward{display:flex;align-items:center;gap:4px;font-size:17px;color:#573309;white-space:nowrap;min-width:90px}
+.farm-task-exp-icon,.farm-task-coin-icon{font-size:0;background:center/94% auto no-repeat}
+.farm-task-exp-icon{background-image:url('/legacy/life/field/task-exp.svg')}
+.farm-task-coin-icon{background-image:url('/legacy/UI/spirit-learning/coins-v1.png')}
+.farm-task-reward b{width:49px;height:49px;border:2px solid #f8d673;border-radius:7px;background-color:#633d00;box-shadow:inset 0 1px 2px #3a250a}
+.farm-task-reward-unknown{font-size:15px;color:#704817}
+.farm-task-claim{position:absolute;left:276px;top:390px;min-width:124px;height:45px;border:3px solid #9c4211;border-radius:24px;background:linear-gradient(#ffffce 0%,#ffc83d 38%,#f1880b 49%,#ffb707 80%);color:#fff!important;font-size:21px;letter-spacing:1px;-webkit-text-stroke:3px #7c2403;paint-order:stroke fill;text-shadow:0 2px #812903;box-shadow:inset 0 3px #ffffa2,0 2px 0 #7c3516,0 3px 3px #8144258f}
+.farm-task-claim:disabled{opacity:1!important;filter:grayscale(1)}
+.farm-task-claim:not(:disabled):hover{filter:brightness(1.09)}
+.farm-task-pages{position:absolute;left:92px;right:90px;bottom:60px;display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#492708;pointer-events:none}
+.farm-task-pages button{width:34px;height:28px;pointer-events:auto;background:linear-gradient(#f3fbaf,#a6c049)}
+.farm-task-pages>span{position:absolute;right:44px;bottom:4px}
+.farm-task-payout{position:absolute;left:406px;top:156px;width:220px;z-index:890;pointer-events:none}
+.farm-task-payout span{display:flex;align-items:center;justify-content:center;gap:7px;color:#fa9e00;font:bold 54px/62px Arial,sans-serif;-webkit-text-stroke:8px white;paint-order:stroke fill;filter:drop-shadow(0 2px 2px #80401aab);animation:farm-prize 1.45s ease-out both}
+.farm-task-payout span+span{animation-delay:.24s}
+.farm-task-payout b{width:52px;height:50px;filter:drop-shadow(0 1px 0 white)}
+@keyframes farm-prize{0%{opacity:0;transform:translateY(40px) scale(.6)}15%{opacity:1;transform:translateY(6px) scale(1.08)}44%{opacity:1;transform:translateY(-15px)}100%{opacity:0;transform:translateY(-146px)}}
 .farm-water-dialog{width:520px;height:400px;min-height:0;border:0;border-radius:0;background:url('/legacy/life/farm-water-frame.png') center/100% 100% no-repeat;box-shadow:none;padding:0}
 .farm-water-dialog .farm-close{right:44px;top:37px;width:40px;height:43px;background:transparent}
 .farm-water-preview{position:absolute;left:113px;top:113px;width:90px;height:90px;background-size:400% 100%;pointer-events:none}
@@ -189,8 +221,11 @@ body.box-farm-active #mySpirit{z-index:99}
 .farm-water-go{position:absolute;right:78px;top:310px;min-width:53px;height:29px;border-radius:19px;background:linear-gradient(#ffed83,#f6b52f);font-size:14px;padding:0 7px}
 .farm-plant-needs{margin:4px 0;color:#98722b;font-size:11px;line-height:17px}
 .farm-sun-drops{position:absolute;inset:0;pointer-events:none}
-.farm-sun-drop{position:absolute;width:54px;height:54px;border:0;border-radius:50%;background:radial-gradient(circle,#fffcdbe6,#ffe26ab3 38%,#ffef4500 70%);z-index:460;pointer-events:auto;filter:drop-shadow(0 0 7px #ffe986);padding:5px;animation:farm-sun-glow 1.3s ease-in-out infinite}
-.farm-sun-drop-picture{width:44px;height:44px;filter:drop-shadow(0 0 3px #fff9cf)}
+.farm-sun-drop{position:absolute;width:54px;height:54px;border:0;border-radius:50%;background:radial-gradient(circle,#fffcdb80,#ffe26a66 38%,#ffef4500 70%);z-index:460;pointer-events:auto;filter:drop-shadow(0 0 7px #ffe986);padding:5px;animation:farm-sun-glow 1.3s ease-in-out infinite}
+.farm-sun-drop-picture{display:block;width:44px;height:44px;pointer-events:none;background:url('/legacy/life/field/farm-sun.svg') center/contain no-repeat;filter:drop-shadow(0 0 3px #fff9cf)}
+.farm-sun-arriving{animation:farm-sun-land .84s ease-in-out both}
+@keyframes farm-sun-land{0%{opacity:0;transform:translate(-25px,-159px) rotate(-80deg)}25%{opacity:1}80%{transform:translate(3px,1px) rotate(15deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.farm-sun-arriving,.farm-task-payout span{animation:none}}
 .farm-sun-walking{position:absolute;left:350px;right:350px;bottom:77px;z-index:860;background:#fff3bada;border:2px solid #ad8443;border-radius:15px;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:9px;color:#79531b;font-size:12px;pointer-events:auto}
 .farm-sun-cancel{border:1px solid #ac7a2b;background:#f3d568;border-radius:8px;font-size:11px;padding:2px 7px;color:#624416!important;white-space:nowrap}
 .farm-guide-hotspot{left:850px;top:355px;width:135px;height:180px;border-radius:50px}
@@ -484,7 +519,7 @@ body.box-farm-active #mapContainer>.knowledge-entry .knowledge-entry-tooltip{lef
 .farm-plot:not(:disabled) .farm-plant-hit{position:absolute;left:34%;width:32%;bottom:30%;height:77%;pointer-events:auto;cursor:pointer}
 
 /* The task pin opens the market but never places an order itself. */
-#farmModal .farm-task-seed{margin:0;padding:0;background:none;border:none;pointer-events:auto;opacity:1}
+#farmModal .farm-task-seed{left:32px;width:88px;margin:0;padding:0;background:none;border:none;pointer-events:auto;opacity:1}
 #farmModal .farm-task-seed .farm-seed-picture{width:52px;height:58px;left:2px;top:0;transform:rotate(-9deg)}
 #farmModal .farm-task-seed .farm-seed-picture+.farm-seed-picture{left:30px;top:4px;transform:rotate(9deg)}
 #farmModal .farm-task-seed:not(:disabled):hover{transform:translateY(-3px)}

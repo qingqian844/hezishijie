@@ -183,8 +183,15 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     }
     if(!data.tap.leaking&&Number.isFinite(data.tap.nextLeakAt)&&time>=data.tap.nextLeakAt){data.tap.leaking=true;data.tap.since=data.tap.nextLeakAt;data.tap.nextLeakAt=null;}
     const periods=Math.max(0,Math.floor((time-data.resourceAt)/RULES.resourceRegenMs));
-    if(data.water===RULES.resourceMax&&data.sun===RULES.resourceMax)data.resourceAt=time;
-    else if(periods){data.water=Math.min(RULES.resourceMax,data.water+periods);data.sun=Math.min(RULES.resourceMax,data.sun+periods);data.resourceAt+=periods*RULES.resourceRegenMs;}
+    // Purchases and pickups can be banked beyond the free regeneration
+    // ceiling. Never truncate an existing paid balance on the next timer tick.
+    const cap=RULES.resourceRegenMax;
+    if(data.water>=cap&&data.sun>=cap)data.resourceAt=time;
+    else if(periods){
+      if(data.water<cap)data.water=Math.min(cap,data.water+periods);
+      if(data.sun<cap)data.sun=Math.min(cap,data.sun+periods);
+      data.resourceAt+=periods*RULES.resourceRegenMs;
+    }
     return data;
   }
   function saveFarm(account,data,time) {run('INSERT INTO farms VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);}
@@ -201,10 +208,11 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   function farmView(profile,data,time,viewerAccount=profile.account) {
     const level=levelFor(data.xp),sowStatus=sowing.view(profile.account,time);
     return {owner:identity(profile),level,xp:data.xp,levelStartXp:RULES.xpLevels[level-1],nextLevelXp:RULES.xpLevels[level]??null,water:data.water,sun:data.sun,resourceMax:RULES.resourceMax,sowing:sowStatus.sowing,
-      resourceNextAt:data.water<RULES.resourceMax||data.sun<RULES.resourceMax?data.resourceAt+RULES.resourceRegenMs:null,seeds:{...data.seeds},produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
+      resourceRegenMax:RULES.resourceRegenMax,
+      resourceNextAt:data.water<RULES.resourceRegenMax||data.sun<RULES.resourceRegenMax?data.resourceAt+RULES.resourceRegenMs:null,seeds:{...data.seeds},produce:{...data.produce},saleAllQuote:bulkSales.quote(profile,data,viewerAccount),
       magicCrystals:data.magicCrystals,boostRules:FARM_BOOST_RULES,butterflies:data.butterflies.map(item=>({...item})),tap:{...data.tap},tasks:progress.tasks(profile.account),sunDrops:sunlight.drops(profile.account,time),
       supplies:suppliesView(data,time,viewerAccount===profile.account),
-      ...(viewerAccount===profile.account?{lessons:lessons.view(profile.account)}:{}),
+      ...(viewerAccount===profile.account?{challengeTasks:progress.challenges(profile.account,data.xp),lessons:lessons.view(profile.account)}:{}),
       breeding:db.prepare('SELECT * FROM farm_breeding WHERE account=? AND collected_at IS NULL ORDER BY started_at,id').all(profile.account).map(row=>({id:row.id,recipeId:row.recipe_id,inputId:row.input_id,inputQuantity:row.input_quantity,resultId:row.result_id,resultQuantity:row.result_quantity,crystalCost:row.crystal_cost,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at})),
       visitors:db.prepare('SELECT * FROM farm_butterflies WHERE recipient=? AND expires_at>? ORDER BY created_at,id').all(profile.account,time).map(row=>({id:row.id,sender:identity(requireProfile(row.sender)),createdAt:row.created_at,expiresAt:row.expires_at})),
       nextPlot:viewerAccount===profile.account?nextPlot(data):null,
@@ -248,7 +256,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
       }
       if(body.action==='collectSun'){
         const result=sunlight.collect(profile,data,body.dropId,time);
-        if(!result.replayed){progress.recordSunPickup(profile,{receiptId:result.receiptId,time});persist(profile);saveFarm(account,data,time);}
+        if(!result.replayed){progress.recordSunPickup(profile,{receiptId:result.receiptId,time,xp:data.xp});persist(profile);saveFarm(account,data,time);}
         return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
       }
       if(body.action==='buyWater'){
@@ -390,7 +398,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
       run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',receiptId,account,otherProfile?.account||account,body.action,crystalDelta,JSON.stringify(detail),time);
       if(body.action==='buy')progress.recordSeedPurchase(profile,{cropId:detail.purchase.cropId,receiptId,time});
       if(body.action==='sow')progress.recordSow(profile,{cropId:detail.planting.cropId,plot:body.plot,receiptId,time});
-      if(body.action==='harvest')progress.recordHarvest(profile,{cropId:detail.harvest.cropId,plot:body.plot,receiptId,time});
+      if(body.action==='harvest')progress.recordHarvest(profile,{cropId:detail.harvest.cropId,plot:body.plot,receiptId,time,xp:data.xp});
       if(['water','sun'].includes(body.action))progress.recordCare(profile,{action:body.action,cropId:detail.care.cropId,plot:body.plot,receiptId,time});
       if(hook)missionHooks?.farmAction?.(profile,{...hook,receiptId});
       persist(profile);saveFarm(account,data,time);if(otherProfile)saveFarm(otherProfile.account,otherData,time);

@@ -2,7 +2,9 @@ import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 // Video confirms a floating ground sunlight pickup gives +1 sun. Its spawning
 // interval, position, lifetime, daily limit and proximity are local rules.
-export const FARM_SUNLIGHT_RULES=Object.freeze({scene:'farm',x:805,y:465,radius:75,intervalMs:180000,lifetimeMs:120000,dailyLimit:20,quantity:1,reconstructed:true});
+export const FARM_SUNLIGHT_RULES=Object.freeze({scene:'farm',x:805,y:465,radius:75,intervalMs:45000,lifetimeMs:120000,dailyLimit:20,quantity:1,capacity:99,reconstructed:true});
+// Several landings are visible around the path, not above the planting tools.
+const landings=[[805,465],[682,435],[478,436],[592,481]];
 const RULES=FARM_SUNLIGHT_RULES,fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const ownFarm=profile=>profile.scene===RULES.scene&&(!profile.visitOwner||profile.visitOwner===profile.account);
 export function createFarmSunlightStore({db,one,run}){
@@ -15,11 +17,12 @@ export function createFarmSunlightStore({db,one,run}){
   function drops(account,time){return db.prepare('SELECT id,x,y,expires_at AS expiresAt FROM farm_sunlight_drops WHERE account=? AND claimed_at IS NULL AND expires_at>? ORDER BY spawned_at').all(account,time);}
   function ensureDrop(profile,time){
     if(!ownFarm(profile)||drops(profile.account,time).length)return;
-    const last=one('SELECT spawned_at FROM farm_sunlight_drops WHERE account=? ORDER BY spawned_at DESC LIMIT 1',profile.account);
+    const last=one('SELECT spawned_at,x FROM farm_sunlight_drops WHERE account=? ORDER BY spawned_at DESC LIMIT 1',profile.account);
     if(last&&time-last.spawned_at<RULES.intervalMs)return;
     const dayStart=Math.floor(time/86400000)*86400000;
     if(one('SELECT count(*) AS count FROM farm_sunlight_drops WHERE account=? AND claimed_at>=?',profile.account,dayStart).count>=RULES.dailyLimit)return;
-    run('INSERT INTO farm_sunlight_drops VALUES(?,?,?,?,?,?,NULL,NULL)',randomUUID(),profile.account,RULES.x,RULES.y,time,time+RULES.lifetimeMs);
+    const [x,y]=landings[(landings.findIndex(point=>point[0]===last?.x)+1)%landings.length];
+    run('INSERT INTO farm_sunlight_drops VALUES(?,?,?,?,?,?,NULL,NULL)',randomUUID(),profile.account,x,y,time,time+RULES.lifetimeMs);
   }
   function collect(profile,data,dropId,time){
     if(typeof dropId!=='string'||!/^[0-9a-f-]{36}$/.test(dropId))fail(400,'INVALID_SUNLIGHT_DROP','请选择地面上真实的阳光球');
@@ -29,7 +32,7 @@ export function createFarmSunlightStore({db,one,run}){
     if(drop.claimed_at!==null)return {receiptId:drop.receipt_id,replayed:true,sunPickup:{id:drop.id,quantity:1,createdAt:drop.claimed_at},message:'这个阳光球已经拾取过了'};
     if(time>=drop.expires_at)fail(409,'SUNLIGHT_EXPIRED','这个阳光球已经消失，请等待新的阳光');
     if(!Number.isFinite(profile.x)||!Number.isFinite(profile.y)||Math.hypot(profile.x-drop.x,profile.y-drop.y)>RULES.radius)fail(409,'SUNLIGHT_TOO_FAR','请先走到阳光球附近');
-    if(!Number.isSafeInteger(data.sun)||data.sun<0||data.sun>=12)fail(409,'SUNLIGHT_CAPACITY','阳光已经充足，请先照料作物');
+    if(!Number.isSafeInteger(data.sun)||data.sun<0||data.sun>=RULES.capacity)fail(409,'SUNLIGHT_CAPACITY','阳光已经充足，请先照料作物');
     const dayStart=Math.floor(time/86400000)*86400000;
     if(one('SELECT count(*) AS count FROM farm_sunlight_drops WHERE account=? AND claimed_at>=?',profile.account,dayStart).count>=RULES.dailyLimit)fail(429,'SUNLIGHT_DAILY_LIMIT','今天已经拾取了足够的阳光');
     const receiptId=randomUUID(),sunPickup={id:drop.id,quantity:1,createdAt:time};data.sun++;

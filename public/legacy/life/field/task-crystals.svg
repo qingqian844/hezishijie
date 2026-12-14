@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 100" stroke-linecap="round" stroke-linejoin="round">
+<title>魔法水晶</title>
+<defs>
+<linearGradient id="lilac" x2=".22" y2="1"><stop offset="0" stop-color="#ffe1ff"/><stop offset="0.5" stop-color="#dfa1ff"/><stop offset="1" stop-color="#974ce4"/></linearGradient>
+<linearGradient id="slate" x2=".22" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="0.5" stop-color="#f8f8fa"/><stop offset="1" stop-color="#a29ab6"/></linearGradient>
+</defs>
+<defs><g id="stone" stroke="#9447ca" stroke-width="2">
+<path d="M4 46L20 12L53 6L77 33L65 71L29 75Z" fill="url(#lilac)"/>
+<path d="M4 46L23 39L20 12L42 21L53 6L60 32L77 33L53 59L65 71L37 59L29 75L23 39Z" fill="#f8d3ff"/>
+<path d="M23 39L42 21L60 32L53 59L37 59Z" fill="url(#lilac)"/>
+<path d="M23 39L42 21L60 32L31 41Z" fill="#fff" stroke="none" opacity=".65"/></g></defs>
+<use href="#stone" transform="translate(-2 7) scale(.85)"/><use href="#stone" transform="translate(29) scale(1.05)"/><use href="#stone" transform="translate(78 42) scale(.65)"/>
+<path d="M52 13L55 24L65 27L55 29L52 40L49 29L38 27L49 24ZM103 26L106 33L112 35L106 37L103 43L101 37L95 35L101 33Z" fill="#fff"/>
+</svg>

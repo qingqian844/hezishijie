@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 107 100" stroke-linecap="round" stroke-linejoin="round">
+<title>农场经验</title>
+<defs>
+<linearGradient id="leaf" x2=".22" y2="1"><stop offset="0" stop-color="#a0ef31"/><stop offset="0.5" stop-color="#2eae09"/><stop offset="1" stop-color="#06724e"/></linearGradient>
+<linearGradient id="gold" x2=".22" y2="1"><stop offset="0" stop-color="#fff692"/><stop offset="0.5" stop-color="#ffb207"/><stop offset="1" stop-color="#ee6500"/></linearGradient>
+</defs>
+<path d="M51 78Q62 58 49 30Q45 44 30 46Q8 48 7 10C25 7 44 2 53 25Q69 6 96 25C91 47 81 56 64 51Q68 70 65 74" fill="url(#leaf)" stroke="#fffef0" stroke-width="8"/>
+<path d="M51 78Q62 58 49 30Q45 44 30 46Q8 48 7 10C25 7 44 2 53 25Q69 6 96 25C91 47 81 56 64 51Q68 70 65 74" fill="url(#leaf)" stroke="#40650b" stroke-width="3"/>
+<path d="M25 21Q41 24 50 32M62 35Q75 28 84 30" fill="none" stroke="#baff31" stroke-width="3"/>
+<g fill="url(#gold)" stroke="#fff" paint-order="stroke fill" stroke-width="8" transform="rotate(-8 53 64)">
+<path d="M12 41H43L41 51H25L23 58H37L35 66H21L20 73H36L34 82H4ZM40 54H52L56 62L63 54H75L61 69L69 83H56L52 75L45 83H32L46 68ZM75 51H87C108 47 107 84 81 82L78 92H65Z"/>
+</g><path d="M85 58Q97 55 87 69L83 70Z" fill="#917422"/>
+</svg>

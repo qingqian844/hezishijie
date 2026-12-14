@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" stroke-linecap="round" stroke-linejoin="round">
+<title>农场任务</title>
+<defs>
+<linearGradient id="clay" x2=".22" y2="1"><stop offset="0" stop-color="#edb455"/><stop offset="0.5" stop-color="#b56322"/><stop offset="1" stop-color="#6c2a00"/></linearGradient>
+<linearGradient id="leaf" x2=".22" y2="1"><stop offset="0" stop-color="#a0ef31"/><stop offset="0.5" stop-color="#2eae09"/><stop offset="1" stop-color="#06724e"/></linearGradient>
+<linearGradient id="rose" x2=".22" y2="1"><stop offset="0" stop-color="#ffcdda"/><stop offset="0.5" stop-color="#ee4286"/><stop offset="1" stop-color="#b00057"/></linearGradient>
+<linearGradient id="gold" x2=".22" y2="1"><stop offset="0" stop-color="#fff692"/><stop offset="0.5" stop-color="#ffb207"/><stop offset="1" stop-color="#ee6500"/></linearGradient>
+</defs>
+<g stroke-width="11" stroke="#fff8db" fill="#ffaa0b"><path d="M10 76Q1 67 12 61L30 53Q20 32 41 34L46 10Q63-3 72 23L85 24L91 46L110 58Q119 67 103 76L67 92Q59 96 46 92Z"/></g>
+<path d="M8 71L60 48L111 66L111 74L60 96L8 80Z" stroke="#63361a" stroke-width="4" fill="url(#clay)"/>
+<path d="M9 67L57 44L110 62L61 86L8 73Z" stroke="#663014" stroke-width="3" fill="#845526"/>
+<path d="M58 67Q17 64 17 39Q38 35 47 46Q35 31 47 11Q72 20 66 38Q72 22 100 24Q105 52 80 58Q99 48 108 55Q94 76 58 67" stroke="#165726" stroke-width="4" fill="url(#leaf)"/>
+<path d="M31 43Q55 51 58 67M58 67Q70 47 87 40" stroke="#d1ff63" fill="none" stroke-width="3"/>
+<path d="M57 10L68 31L92 28L73 46L78 66L57 54L38 67L42 44L25 29L48 29Z" stroke="#893600" stroke-width="4" fill="url(#gold)"/>
+<path d="M58 24L61 37L72 36L64 43L67 53L57 48L49 53L51 42L43 37L53 36Z" stroke="#b8580a" stroke-width="2" fill="#ff6900"/>
+<path d="M15 68L55 82M105 63L64 82" stroke="#efbe5d" stroke-width="3" fill="none"/>
+</svg>

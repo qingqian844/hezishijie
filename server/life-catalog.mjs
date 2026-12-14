@@ -8,7 +8,7 @@ import {ROOM_FURNITURE,wallMinimum} from './room-furniture.mjs';
 import {VIDEO_FURNITURE,SHOWROOM_PREVIEWS} from './video-furniture.mjs';
 import {HOME_THEMES,HOME_THEME_RULES} from './home-theme-catalog.mjs';
 import {farmDeliveryCatalog} from './farm-delivery-catalog.mjs';
-import {FARM_TASKS} from './farm-progress-store.mjs';
+import {FARM_TASKS,FARM_CHALLENGES} from './farm-progress-store.mjs';
 import {FARM_SUNLIGHT_RULES} from './farm-sunlight-store.mjs';
 import {FARM_WATER_RULES} from './farm-water-store.mjs';
 import {FARM_SOW_RULES} from './farm-sow-store.mjs';
@@ -149,7 +149,7 @@ export const LIFE_RULES = Object.freeze({
   plotLevels:[1,1,1,1,2,2,3,3,4,4,5,5],
   plotExpansion:Object.freeze({beds:20,initial:4,cost:100,priceConfirmedFor:5}),
   xpLevels:FARM_XP_LEVELS,
-  resourceInitial:8,resourceMax:12,resourceRegenMs:180000,
+  resourceInitial:8,resourceMax:FARM_WATER_RULES.capacity,resourceRegenMax:12,resourceRegenMs:180000,
   careReduction:0.15,careYieldBonus:1,
   maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},
   breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,
@@ -159,6 +159,6 @@ export const LIFE_RULES = Object.freeze({
   homeWallY:Object.freeze(Object.fromEntries(FURNITURE.filter(wallMinimum).map(item=>[item.id,wallMinimum(item)]))),
   homeRooms:['mushroom1','garden1','bear1','strawberry1'],
   homeBounds:{minX:80,maxX:930,minY:260,maxY:540},
-  farm:{maxWater:12,maxSun:12,regenMs:180000,levelXp:FARM_XP_LEVELS,maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000}
+  farm:{maxWater:FARM_WATER_RULES.capacity,maxSun:FARM_SUNLIGHT_RULES.capacity,resourceRegenMax:12,regenMs:180000,levelXp:FARM_XP_LEVELS,maxCrystals:1000000,crystalRewards:{water:1,sun:1,sellPerItem:1,closeWater:1},breedingSlots:3,butterflyCost:3,maxButterflies:20,butterflyDurationMs:300000,maxActiveButterflies:12,butterflyCareReduction:0.05,butterflyDailyLimit:5,tapLeakIntervalMs:21600000}
 });
-export const lifeCatalog = () => ({crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,farmSupplies:FARM_SUPPLIES,furniture:FURNITURE,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,rules:{...LIFE_RULES,farmSupplies:FARM_SUPPLY_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});
+export const lifeCatalog = () => ({crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,farmSupplies:FARM_SUPPLIES,furniture:FURNITURE,showroomPreviews:SHOWROOM_PREVIEWS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,farmChallenges:FARM_CHALLENGES,rules:{...LIFE_RULES,farmSupplies:FARM_SUPPLY_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});

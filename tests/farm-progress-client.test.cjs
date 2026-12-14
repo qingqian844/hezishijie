@@ -25,7 +25,11 @@ test('task drawer uses server progress, cannot claim active/locked tasks, and pr
 
 test('a real task claim waits for matching acknowledgement and cannot double-submit',async()=>{
   const farm=dataFarm();farm.tasks[0]={...farm.tasks[0],current:4,status:'ready',canClaim:true};const e=await loaded(farm);e.api.showTasks();e.get('.farm-task-claim').click();e.get('.farm-task-claim').click();const req=posts(e)[0];assert.deepEqual(plain(req.options.body),{action:'claimTask',taskId:'first-cotton'});assert.equal(req.options.adoptProfile,false);assert.equal(e.profile.coins,3000);assert.equal(e.get('.farm-task-progress').textContent,'4 / 4');assert.equal(posts(e).length,1);
-  const next={...farm,xp:4,tasks:farm.tasks.map((task,index)=>index===0?{...task,status:'claimed',canClaim:false}:index===1?{...task,status:'active'}:task)};e.ack(req,next,{profile:{...e.profile,coins:3020,revision:2},receiptId:randomUUID(),taskId:'first-cotton',reward:{xp:4,coins:20}});await settle();assert.equal(e.profile.coins,3020);assert.equal(e.get('.farm-task-claim').textContent,'已领取');assert.equal(e.get('.farm-task-claim').disabled,true);assert.equal(e.get('.farm-xp-value').textContent,'4');
+  const next={...farm,xp:4,tasks:farm.tasks.map((task,index)=>index===0?{...task,status:'claimed',canClaim:false}:index===1?{...task,status:'active'}:task)};e.ack(req,next,{profile:{...e.profile,coins:3020,revision:2},receiptId:randomUUID(),taskId:'first-cotton',reward:{xp:4,coins:20}});await settle();assert.equal(e.profile.coins,3020);assert.equal(e.get('.farm-task-dialog'),null);
+  assert.match(e.get('.farm-task-payout').textContent,/农场经验\+4.*盒币\+20/);
+  e.runTimeout(1880);assert.equal(e.get('.farm-task-payout'),null);
+  label(e,'任务').click();assert.equal(e.get('.farm-task-name').textContent,'阳光灿烂');
+  label(e,'上一个农场任务').click();assert.equal(e.get('.farm-task-claim').textContent,'已领取');assert.equal(e.get('.farm-task-claim').disabled,true);assert.equal(e.get('.farm-xp-value').textContent,'4');
 });
 
 test('an ambiguous task claim rereads actual state without a second automatic reward request',async()=>{
@@ -109,7 +113,7 @@ test('source task text uses DOM text and needs-water/sun visuals reflect acknowl
 
 test('newly confirmed server reward replaces a cached unknown task without hardcoded reward inference',async()=>{
   const farm=dataFarm();farm.tasks[0]={...farm.tasks[0],status:'claimed'};farm.tasks[1]={...farm.tasks[1],status:'complete',current:1};farm.tasks[2]={...farm.tasks[2],status:'claimed'};farm.tasks[3]={...farm.tasks[3],status:'active'};const e=await loaded(farm);e.api.showTasks();assert.equal(e.get('.farm-task-name').textContent,'晒晒太阳');assert.equal(e.get('.farm-task-reward-unknown').textContent,'奖励尚未确认');
-  e.api.refresh();await settle();const next={...farm,tasks:farm.tasks.map(task=>task.id==='sun-missing'?{...task,reward:{xp:12,coins:50},current:1,status:'ready',canClaim:true}:task)};e.ack(e.requests.at(-1),next);await settle();assert.equal(e.get('.farm-task-reward-unknown'),null);assert.equal(e.get('.farm-task-claim').disabled,false);assert.match(e.get('.farm-task-rewards').textContent,/12.*50/);e.get('.farm-task-claim').click();const req=posts(e)[0];assert.deepEqual(plain(req.options.body),{action:'claimTask',taskId:'sun-missing'});e.ack(req,next,{receiptId:randomUUID(),taskId:'sun-missing',reward:{xp:12,coins:50}});await settle();assert.equal(e.profile.coins,3000); // test ACK contains the actual unchanged wallet; no client +50.
+  e.api.refresh();await settle();const next={...farm,tasks:farm.tasks.map(task=>task.id==='sun-missing'?{...task,reward:{xp:12,coins:50},current:1,status:'ready',canClaim:true}:task)};e.ack(e.requests.at(-1),next);await settle();assert.equal(e.get('.farm-task-reward-unknown'),null);assert.equal(e.get('.farm-task-claim').disabled,false);assert.match(e.get('.farm-task-rewards').textContent,/12.*50/);e.get('.farm-task-claim').click();const req=posts(e)[0];assert.deepEqual(plain(req.options.body),{action:'claimTask',taskId:'sun-missing'});e.ack(req,{...next,tasks:next.tasks.map(t=>t.id==='sun-missing'?{...t,status:'claimed',canClaim:false}:t)},{receiptId:randomUUID(),taskId:'sun-missing',reward:{xp:12,coins:50}});await settle();assert.equal(e.profile.coins,3000); // test ACK contains the actual unchanged wallet; no client +50.
 });
 
 test('an unexpected farm owner is rejected before its profile or sunlight controls are adopted',async()=>{
@@ -144,4 +148,81 @@ test('episode 2 task picture finds the multi-yield potato page, never buys autom
   e.api.refresh();await settle();e.ack(e.requests.at(-1),{...farm,tasks:[{...task,status:'ready',current:2,canClaim:true}]});await settle();
   e.api.showTasks();assert.equal(e.get('.farm-task-claim').disabled,false);assert.equal(e.get('.farm-task-seed').disabled,true);
   e.get('.farm-task-claim').click();assert.deepEqual(plain(posts(e)[0].options.body),{action:'claimTask',taskId:task.id});
+});
+
+const bothBoards=()=>({...dataFarm(),level:8,xp:175,sun:42,water:34,challengeTasks:[
+  {id:'sunshine',name:'阳光普照（一）',action:'collectSun',current:10,target:10,status:'ready',canClaim:true,reward:{xp:20,coins:50}},
+  {id:'harvest',name:'大丰收（一）',action:'harvest',current:0,target:8,status:'locked',canClaim:false,reward:{xp:30,coins:100},
+    goals:['22000004','22000002'].map(cropId=>({cropId,current:0,target:4}))}
+]});
+
+test('parallel badges select their own tasks and show independent ready, unread and done states',async()=>{
+  const farm=bothBoards(),e=await loaded(farm),other=label(e,'进阶农场任务');
+  assert.equal(label(e,'任务').dataset.mark,'new');assert.equal(other.dataset.mark,'ready');assert.equal(other.hidden,false);
+  other.click();assert.equal(e.get('.farm-task-name').textContent,'阳光普照（一）');
+  assert.equal(e.get('.farm-task-progress').dataset.done,'true');
+  assert.match(e.get('.farm-task-description').textContent,/拾取10个阳光/);
+  assert.match(e.get('.farm-task-picture').style.backgroundImage,/farm-sun\.svg/);
+  const stale=e.get('.farm-task-claim');label(e,'下一个农场任务').click();stale.click();
+  assert.equal(posts(e).length,0);assert.equal(e.get('.farm-task-claim').disabled,true);
+  label(e,'关闭').click();label(e,'任务').click();assert.equal(e.get('.farm-task-name').textContent,'初来乍到');
+  label(e,'关闭').click();assert.equal(label(e,'任务').dataset.mark,'');assert.equal(other.dataset.mark,'ready');
+  other.click();e.get('.farm-task-claim').click();const req=posts(e)[0];
+  assert.deepEqual(plain(req.options.body),{action:'claimTask',taskId:'sunshine'});
+  const [first,last]=farm.challengeTasks;
+  e.ack(req,{...farm,xp:195,challengeTasks:[{...first,status:'claimed',canClaim:false},
+    {...last,status:'active',current:5,goals:last.goals.map((g,i)=>({...g,current:i?1:4}))}]},
+    {receiptId:randomUUID(),taskId:first.id,reward:first.reward,profile:{...e.profile,coins:3050,revision:2}});
+  await settle();assert.equal(e.get('.farm-task-dialog'),null);assert.equal(e.profile.coins,3050);
+  assert.match(e.get('.farm-task-payout').textContent,/\+20.*\+50/);
+  assert.equal(other.dataset.mark,'new');other.click();assert.equal(other.dataset.mark,'');
+  assert.equal(e.get('.farm-task-name').textContent,'大丰收（一）');
+  assert.match(e.get('.farm-task-description').textContent,/4棵.*水稻.*4棵.*草莓/);
+  const papers=e.get('.farm-task-dialog').querySelectorAll('.farm-task-paper');
+  assert.equal(papers.length,2);
+  assert.deepEqual(papers.map(row=>row.querySelector('.farm-task-target').textContent),['收获水稻','收获草莓']);
+  assert.deepEqual(papers.map(row=>row.querySelector('.farm-task-progress').textContent),['4 / 4','1 / 4']);
+  assert.deepEqual(papers.map(row=>row.querySelector('.farm-task-progress').dataset.done),['true','false']);
+  assert.equal(e.get('.farm-task-claim').disabled,true);assert.equal(posts(e).length,1);
+});
+
+test('no payout on a missing claimed state, late owner switch or visitor click',async()=>{
+  const locked=await loaded();assert.equal(label(locked,'进阶农场任务').hidden,true);
+  for(const switched of [true,false]){
+    const farm=bothBoards(),e=await loaded(farm),button=label(e,'进阶农场任务');
+    button.click();e.get('.farm-task-claim').click();const req=posts(e)[0];
+    if(switched){e.api.setOwner('friend');await settle();}
+    e.ack(req,farm,{receiptId:randomUUID(),taskId:'sunshine',reward:farm.challengeTasks[0].reward,profile:{...e.profile,coins:3050,revision:2}});
+    await settle();assert.equal(e.get('.farm-task-payout'),null);
+    assert.equal(e.profile.coins,3000);assert.equal(posts(e).length,1);
+    if(switched){
+      e.ack(e.requests.at(-1),{...farm,owner:{account:'friend',name:'朋友'}},{readOnly:true});await settle();
+      assert.equal(button.hidden,true);button.click();assert.equal(e.get('.farm-task-dialog'),null);
+      assert.equal(label(e,'任务').dataset.mark,'');
+    }else assert.match(e.get('.farm-notice').textContent,/回执/);
+  }
+});
+
+test('sun above the free ceiling can be picked at the actual landing and is animated only once',async()=>{
+  const farm=bothBoards(),drop=groundSun(farm);drop.x=478;drop.y=436;
+  const e=setup({catalog:{...CATALOG,rules:{...CATALOG.rules,farm:{maxSun:99}}}});await e.load(farm);
+  assert.ok(e.get('.farm-sun-arriving'));label(e,'拾取地上的阳光').click();
+  assert.equal(e.get('.farm-sun-arriving'),null);assert.deepEqual([e.moves[0].x,e.moves[0].y],[453,371]);
+  e.arrive();await settle();e.saves[0].resolve(true);await settle();
+  assert.deepEqual(plain(posts(e)[0].options.body),{action:'collectSun',dropId:drop.id});
+  e.ack(posts(e)[0],{...farm,sun:43,sunDrops:[]},{receiptId:randomUUID(),sunPickup:{id:drop.id,quantity:1}});
+  await settle();assert.equal(e.get('.farm-sun-drop'),null);assert.match(e.get('.farm-sun').textContent,/43/);
+  assert.equal(e.get('.farm-pick-number').textContent,'阳光 +1');
+  assert.equal(e.get('.farm-pick-burst').style.left,'478px');
+});
+
+test('unread task marks survive a tab reload by player, without writing rewards or progression',async()=>{
+  const saved=new Map(),storage={getItem:key=>saved.get(key),setItem:(k,v)=>saved.set(k,v)};
+  const farm=bothBoards(),first=setup({catalog:CATALOG});
+  first.context.sessionStorage=storage;await first.load(farm);
+  label(first,'任务').click();assert.equal(saved.size,1);assert.deepEqual([...saved.values()],['1']);
+  const second=setup({catalog:CATALOG});second.context.sessionStorage=storage;
+  await second.load(farm);assert.equal(label(second,'任务').dataset.mark,'');
+  assert.equal(label(second,'进阶农场任务').dataset.mark,'ready');assert.equal(posts(second).length,0);
+  assert.equal(second.profile.coins,3000);
 });
