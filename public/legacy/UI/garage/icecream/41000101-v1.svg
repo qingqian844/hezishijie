@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="name">
+ <title id="name">水果冰淇淋赛车</title>
+ <defs>
+  <radialGradient id="gelato" cx=".31" cy=".17" r=".78">
+   <stop stop-color="#ffd2e0"/><stop offset=".47" stop-color="#fd627d"/><stop offset="1" stop-color="#d72b56"/>
+  </radialGradient>
+  <linearGradient id="choc" x2=".46" y2="1">
+   <stop stop-color="#ab1f32"/><stop offset="1" stop-color="#781136"/>
+  </linearGradient>
+  <linearGradient id="glass" x2=".32" y2="1">
+   <stop stop-color="#ccf3fe"/><stop offset=".25" stop-color="#649cca"/><stop offset="1" stop-color="#354970"/>
+  </linearGradient>
+  <pattern id="waffle" patternUnits="userSpaceOnUse" width="22" height="24">
+   <rect width="22" height="24" fill="#f9b053"/>
+   <path d="M0 0L22 24M0 24L22 0" fill="none" stroke="#ba6427" stroke-width="3"/>
+  </pattern>
+  <g id="wheel" stroke="#482425" stroke-width="3">
+   <rect x="-17" y="-22" width="31" height="44" rx="16" fill="#672821"/>
+   <ellipse cx="12" rx="17" ry="22" fill="#fff1b4"/><ellipse cx="13" cy="-2" rx="12" ry="16" fill="#fcf6f4" stroke="#ae9386"/>
+   <path d="M16-13Q7-9 8 3" fill="none" stroke="#fff" stroke-width="5"/>
+   <ellipse cx="15" cy="2" rx="5" ry="7" fill="#ffe95d" stroke="#9b5e47" stroke-width="2"/>
+  </g>
+ </defs>
+ <ellipse cx="119" cy="202" rx="108" ry="29" fill="#351c1a" opacity=".34"/>
+ <g stroke="#502117" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <use href="#wheel" transform="translate(54 187)"/>
+  <path d="M32 143Q28 68 107 56Q179 32 210 112L223 136L200 185L121 206L37 189Z" fill="url(#gelato)"/>
+  <path d="M118 188L141 169L186 146L219 128Q230 135 212 169L129 204Z" fill="url(#choc)"/>
+  <path d="M29 143L119 155L121 197Q102 212 54 195L31 185Z" fill="url(#gelato)"/>
+  <path d="M29 170Q18 175 27 190Q50 206 113 210L134 196L137 180L104 187L47 180Z" fill="#dedede"/>
+  <path d="M32 183Q58 194 106 197" stroke="#fff" fill="none" stroke-width="5"/>
+  <use href="#wheel" transform="translate(192 182) scale(.91)"/>
+  <use href="#wheel" transform="translate(121 199) scale(1.05)"/>
+  <path d="M26 139Q33 101 57 76Q95 41 149 56Q173 72 169 97L136 128L121 165L111 182Q76 190 38 175Z" fill="url(#gelato)"/>
+
+  <path d="M42 97Q45 68 86 54Q138 33 177 63Q198 79 208 104Q177 88 186 109Q188 126 176 122L154 102Q138 99 136 112Q129 132 117 106L94 99L76 101Q67 104 65 97Z" fill="url(#choc)"/>
+  <path d="M50 100Q79 88 116 107L103 154Q57 153 37 139L41 115Z" fill="#ffe5be" stroke="#974e24" stroke-width="3"/>
+  <path d="M53 104Q73 94 110 111L99 148Q64 146 43 136L45 118Z" fill="url(#glass)" stroke="#2d4665" stroke-width="3"/>
+  <path d="M65 109L52 130Q52 118 58 110L66 107M77 114L67 132" stroke="#e2f7fc" stroke-width="5" fill="none" opacity=".83"/>
+  <ellipse cx="162" cy="136" rx="18" ry="22" fill="url(#glass)" stroke="#744239"/>
+  <path d="M155 135Q155 127 165 122" stroke="#c9ecf9" stroke-width="5" fill="none"/>
+  <path d="M146 167L153 164" fill="none" stroke="#d7e3e8" stroke-width="6"/>
+  <g fill="#ffe95d" stroke="#b7600f" stroke-width="3">
+   <ellipse cx="37" cy="158" rx="8" ry="11"/><ellipse cx="101" cy="169" rx="10" ry="12"/>
+  </g>
+  <path d="M39 153L37 159M103 162L99 169" stroke="white" fill="none" stroke-width="5"/>
+  <path d="M53 157L82 161M52 163L81 167M55 169L79 172" fill="none" stroke="#833e2e"/>
+  <path d="M122 77Q134 19 179 21Q173 73 122 77Z" fill="#65be31"/><path d="M139 60L162 38M136 62L152 64M149 52L147 42" fill="none" stroke="#348928"/><path d="M126 76Q113 61 119 34Q129 10 153 26Q174 49 126 76Z" fill="#f54b55"/><path d="M110 24L126 26L128 12L140 20L155 13L151 27L138 28L133 39L127 29Z" fill="#459f2f"/><g fill="#ffdb79" stroke="none"><circle cx="126" cy="47" r="2.9"/><circle cx="142" cy="38" r="3"/><circle cx="131" cy="58" r="3"/><circle cx="146" cy="50" r="2.5"/></g>
+  <g fill="none" stroke-width="5">
+   <path d="M72 71L78 78M107 64L114 66M172 79L165 84" stroke="#ff808e"/>
+   <path d="M74 85L85 83M105 78L98 86M153 76L160 72" stroke="#fff2b8"/>
+   <path d="M95 71L102 69M130 87L137 83M184 83L188 90" stroke="#62e9e8"/>
+  </g>
+ </g>
+</svg>

@@ -1,5 +1,15 @@
 export const GARAGE_RULES=Object.freeze({provenance:'local-rebuilt-v1',maxLevel:25,maxResource:1000000,trainMs:60000,trainXp:20,trainGarageXp:10,quickCrystals:1,crystalPrice:20,wrenchPrice:1,energyPack:1000,energyPrice:20,equipmentMs:60000,equipmentEnergy:4,equipmentGarageXp:1,raceMs:30000,raceEnergy:200,raceExpiryMs:900000,maxDailyRaceRewards:20});
 export const GARAGE_STARTER=Object.freeze({car:{id:'appleCar',name:'苹果车',image:'/legacy/UI/garage/native-reference/apple-car-v1.png'},toolboxes:1,wrenches:30,energy:5000});
+// The item list confirms names and series, not the exchange terms. A catalogue
+// price of 999999 was a placeholder. No wallet or membership is involved here.
+export const GARAGE_CAPACITY=60;
+export const ICE_CREAM_CARS=Object.freeze([
+ ['41000099','冰淇淋',1000,0],['41000100','冰淇淋甜筒',0,2],
+ ['41000101','水果冰淇淋',0,4],['41000102','奶油冰淇淋',0,6],['41000103','美味冰淇淋',0,8]
+].map(([id,name,energy,scoops])=>Object.freeze({
+ id,name,energy,scoops,image:'/legacy/UI/garage/icecream/'+id+'-v1.svg',
+ series:'冰淇淋系列',provenance:'local-exchange-v1'
+})));
 // E1 12:45 shows an empty tray and names friend PK as one source.
 // Permanent palettes, unlock thresholds and free fitting are local rules.
 export const GARAGE_PAINTS=Object.freeze([
@@ -38,4 +48,4 @@ export const GARAGE_MODES=Object.freeze([
 export const garageXpForLevel=level=>50*(Math.max(1,Math.min(25,Math.floor(level)))-1)*Math.max(1,Math.min(25,Math.floor(level)));
 export function garageLevel(xp){let level=1;while(level<GARAGE_RULES.maxLevel&&xp>=garageXpForLevel(level+1))level++;return level;}
 export function garageCarStats(level){return{speed:40+level*2,acceleration:20+level,handling:30+level};}
-export function garageCatalog(){return{version:2,rules:{...GARAGE_RULES},lessons:GARAGE_LESSONS,paints:GARAGE_PAINTS,tire:GARAGE_TIRE,starter:{...GARAGE_STARTER},modes:GARAGE_MODES.map(m=>({...m})),tasks:GARAGE_TASKS.map(task=>({...task,reward:{...task.reward}})),sources:{gift:'video 0611-r9',basicTraining:'0647-r18 1 minute; 0659-r21 experience +20',quickFinish:'episode 1 10:55, one egg crystal; optional',locks:'0643-r17 six modes; later lock numbers indistinct',race:'0623-r12 race guide; original race algorithm unavailable',tasks:'i frames 0712/0723/0736/0753: task names, 1/1/5 collection targets, 200/210/200 energy, 5/6/20 garage XP, 3 wrenches each; dedicated source IDs unavailable'},reconstructed:['mode ids/names, later lock levels and costs','garage/car XP curve and statistics','supply prices, no wrench deduction on the first guided lap inferred from final balances, tutorial gates and race timing','toolbox interval, first task garage level floor, immediate starter equipment output after completing both lessons','single-player race timing, NPC performance and rewards','local task and equipment IDs; each new task counts fresh collections only']};}
+export function garageCatalog(){return{version:2,rules:{...GARAGE_RULES},iceCream:{offers:ICE_CREAM_CARS,maxCars:GARAGE_CAPACITY,cropId:'22000049'},lessons:GARAGE_LESSONS,paints:GARAGE_PAINTS,tire:GARAGE_TIRE,starter:{...GARAGE_STARTER},modes:GARAGE_MODES.map(m=>({...m})),tasks:GARAGE_TASKS.map(task=>({...task,reward:{...task.reward}})),sources:{gift:'video 0611-r9',basicTraining:'0647-r18 1 minute; 0659-r21 experience +20',quickFinish:'episode 1 10:55, one egg crystal; optional',locks:'0643-r17 six modes; later lock numbers indistinct',race:'0623-r12 race guide; original race algorithm unavailable',tasks:'i frames 0712/0723/0736/0753: task names, 1/1/5 collection targets, 200/210/200 energy, 5/6/20 garage XP, 3 wrenches each; dedicated source IDs unavailable'},reconstructed:['mode ids/names, later lock levels and costs','garage/car XP curve and statistics','supply prices, no wrench deduction on the first guided lap inferred from final balances, tutorial gates and race timing','toolbox interval, first task garage level floor, immediate starter equipment output after completing both lessons','single-player race timing, NPC performance and rewards','local task and equipment IDs; each new task counts fresh collections only','ice cream series illustrations and one-per-model exchange for energy or harvested scoops']};}

@@ -1,7 +1,7 @@
-import {GARAGE_RULES,GARAGE_STARTER} from './garage-catalog.mjs';
+import {GARAGE_RULES,GARAGE_STARTER,GARAGE_CAPACITY} from './garage-catalog.mjs';
 
 export const GARAGE_WORKSHOP_RULES_VERSION='local-garage-workshop-v1';
-export const GARAGE_WORKSHOP_RULES=Object.freeze({rulesVersion:GARAGE_WORKSHOP_RULES_VERSION,maxCars:60,maxResource:GARAGE_RULES.maxResource,durationMs:60000,deterministic:true,completionMode:'manual-collect',marketMissionMode:'purchase',originalMarketTrigger:null});
+export const GARAGE_WORKSHOP_RULES=Object.freeze({rulesVersion:GARAGE_WORKSHOP_RULES_VERSION,maxCars:GARAGE_CAPACITY,maxResource:GARAGE_RULES.maxResource,durationMs:60000,deterministic:true,completionMode:'manual-collect',marketMissionMode:'purchase',originalMarketTrigger:null});
 export const GARAGE_WORKSHOP_RECIPE=Object.freeze({id:'local-apple-car',name:'苹果车研发',rulesVersion:GARAGE_WORKSHOP_RULES_VERSION,sourceCarId:'41000001',originalTemplateId:null,originalRecipe:null,originalPrice:null,originalDurationMs:null,originalSuccessRate:null,durationMs:60000,cost:Object.freeze({wrenches:30,energy:500,coins:0,materials:Object.freeze([])}),output:Object.freeze({id:'appleCar',sourceCarId:'41000001',name:'苹果车',image:GARAGE_STARTER.car.image,xp:0,quantity:1}),reward:null});
 export const GARAGE_WORKSHOP_OFFERS=Object.freeze([
  {id:'local-wrench',name:'扳手',resource:'wrenches',amount:1,currency:'coins',price:GARAGE_RULES.wrenchPrice},

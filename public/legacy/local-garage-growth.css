@@ -82,7 +82,7 @@
 #garageGrowthLayer .garage-car-growth-preview{display:grid;place-items:center;min-width:0}
 #garageGrowthLayer .garage-car-preview-image{position:static;width:100%;height:100%;object-fit:contain}
 #garageGrowthLayer .garage-car-preview-unknown{font-size:13px;color:#b7e7f3}
-#garageGrowthLayer .garage-car-preview-note{position:absolute;left:12.8%;top:73.2%;width:48%;margin:0;color:#bdefff;font-size:10px;text-align:center;white-space:nowrap}
+#garageGrowthLayer .garage-car-preview-note{position:absolute;left:12.8%;top:71.8%;width:48%;margin:0;color:white;font-size:12px;line-height:15px;text-align:center;white-space:nowrap;text-shadow:0 1px 2px #003058}
 #garageGrowthLayer .garage-car-detail-train,#garageGrowthLayer .garage-car-detail-challenge,#garageGrowthLayer .garage-car-detail-rally,#garageGrowthLayer .garage-car-detail-decoration,#garageGrowthLayer .garage-car-detail-modify,#garageGrowthLayer .garage-car-detail-research{position:absolute;padding:0;border:0;background:transparent;box-shadow:none;font:bold 21px 'Microsoft YaHei',sans-serif;color:#fff9e7;text-shadow:1px 1px #385568;cursor:pointer}
 #garageGrowthLayer .garage-car-detail-train,#garageGrowthLayer .garage-car-detail-challenge,#garageGrowthLayer .garage-car-detail-rally{top:77.5%;width:23.4%;height:10.3%}
 #garageGrowthLayer .garage-car-detail-train{left:11.4%;color:#64427d;text-shadow:0 1px #efdcfb}
@@ -539,3 +539,89 @@
 :is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot) img[data-paint=ocean]{filter:hue-rotate(136deg) saturate(1.3)}
 :is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot) img[data-paint=berry]{filter:hue-rotate(-78deg) saturate(1.28)}
 :is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot) img[data-paint=grape]{filter:hue-rotate(200deg) saturate(1.19)}
+
+/* Summer counter: five different models, not one car with paid upgrades. */
+#garageGrowthLayer .garage-ice-entry,#garageGrowthLayer .garage-use-car{
+ position:absolute;top:14%;right:12%;padding:4px 12px;border:2px solid #aa471a;
+ border-radius:18px;box-shadow:0 2px #853625,inset 0 2px #fff8c9;
+ background:linear-gradient(#fff4ac,#ffb631);color:#7c290f;font:bold 16px/23px "Microsoft YaHei",sans-serif;cursor:pointer
+}
+#garageGrowthLayer .garage-parked-flag{
+ position:absolute;left:7%;top:2%;color:#fffce2;background:#14653b;border:2px solid #c9f792;
+ padding:2px 6px;border-radius:13px;font:bold 13px/17px "Microsoft YaHei",sans-serif
+}
+#garageGrowthLayer .garage-use-car{left:13%;right:auto;top:51%;width:34%;font-size:15px;line-height:19px;padding:1px}
+#garageGrowthLayer [data-switchable="yes"] .garage-car-detail-image{top:23%;height:27%}
+#garageGrowthLayer .garage-car-growth-preview{min-height:0}
+#garageGrowthLayer .garage-car-preview-image{min-height:0;min-width:0}
+#garageGrowthLayer .garage-growth-exchange{
+ position:absolute;inset:0;width:1024px;height:630px;background:#16153791;
+ border:0;box-shadow:none;display:grid;place-items:center
+}
+#garageGrowthLayer .garage-growth-exchange .garage-growth-title{
+ z-index:2;left:342px;top:55px;box-sizing:border-box;width:340px;line-height:57px;
+ background:linear-gradient(#ff8ba9 2%,#fd538b 47%,#dc2564 48%,#ec3570 96%);
+ border:4px solid #96234e;border-radius:20px;box-shadow:inset 0 2px 0 #ffc0d3,0 3px 0 #c67861;
+ color:#fff8dc;text-shadow:0 2px #981542;letter-spacing:2px;font-size:28px
+}
+#garageGrowthLayer .garage-growth-exchange .garage-growth-close{
+ right:55px;top:68px;color:#fff2c8;background:linear-gradient(#ff875c,#d03544);border-color:#fff;box-shadow:0 2px 0 #9b3733
+}
+#garageGrowthLayer .ice-tray{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;isolation:isolate;
+ box-sizing:border-box;width:926px;height:487px;gap:15px;margin-top:14px;padding-top:30px;
+ background:radial-gradient(ellipse at 50% 48%,#fcfff3 0 30%,#dbfcfa 84%,#88d4df);
+ border:6px solid #36aaba;outline:4px solid #134866;border-radius:37px;
+ box-shadow:inset 0 4px #fcffff,inset 0 -6px #8bdbd9,0 7px 0 #083454,0 13px 21px #1914248c;color:#264863
+}
+#garageGrowthLayer .ice-tray:before{
+ content:"";position:absolute;inset:0 0 auto;height:66px;border-radius:30px 30px 5px 5px;
+ background:repeating-linear-gradient(90deg,#ec5780 0 36px,#fff3de 36px 72px);
+ mask:radial-gradient(circle at 18px 48px,#000 18px,transparent 19px) left top/36px 66px repeat-x,linear-gradient(#000,#000) top/100% 48px no-repeat;
+ z-index:-1;box-shadow:inset 0 4px 0 #ffffff5e
+}
+#garageGrowthLayer .ice-balances{
+ position:absolute;top:15px;left:43px;right:43px;display:flex;justify-content:space-between;pointer-events:none
+}
+#garageGrowthLayer .ice-balances span{
+ position:relative;display:flex;align-items:center;justify-content:center;background:#28516b;color:#fff4b1;
+ border-radius:18px;padding:3px 17px;box-shadow:inset 0 3px 0 #0a354d,0 0 0 2px white;
+ font:bold 17px/22px "Microsoft YaHei",sans-serif;white-space:pre
+}
+#garageGrowthLayer .ice-balances span:before{content:'';display:block;margin-right:10px;width:16px;height:21px;transform:skewX(-7deg)}
+#garageGrowthLayer .ice-energy:before{background:#ffd236;clip-path:polygon(27% 0,100% 0,62% 40%,99% 40%,16% 100%,31% 58%,0 58%)}
+#garageGrowthLayer .ice-balances .ice-fruit:before{
+ height:17px;background:radial-gradient(circle at 36% 23%,#fff4eb 6%,#fcc1d1 18%,#ef7099 55%,#ae3764 100%);
+ border-radius:50% 50% 43% 47%;box-shadow:inset -2px -3px #c9527d
+}
+#garageGrowthLayer .ice-models{display:grid;grid-template-columns:repeat(5,163px);gap:11px;margin-top:42px}
+#garageGrowthLayer .ice-card{
+ display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;height:237px;
+ background:linear-gradient(#fff 0,#f5fdff 55%,#d3f6ff 100%);border:3px solid #56afcf;
+ border-radius:21px;box-shadow:0 4px #317698,inset 0 -5px #bde7f6
+}
+#garageGrowthLayer .ice-card:nth-child(even){background:linear-gradient(#fff 6%,#fff1e2);border-color:#f2906c;box-shadow:0 4px #bf6148,inset 0 -5px #ffd8bc}
+#garageGrowthLayer .ice-model{width:148px;height:119px;object-fit:contain;filter:drop-shadow(0 4px 2px #38649733)}
+#garageGrowthLayer .ice-card h3,#garageGrowthLayer .ice-receipt h3{margin:0;font-size:20px;line-height:1.35;color:#224861}
+#garageGrowthLayer .ice-price{font-weight:bold;color:#913740;font-size:15px}
+#garageGrowthLayer .ice-buttons{display:flex;gap:16px;justify-content:center}
+#garageGrowthLayer .ice-action,#garageGrowthLayer .ice-sub{
+ cursor:pointer;box-sizing:border-box;min-width:105px;line-height:24px;
+ padding:5px 16px;font:bold 16px/24px "Microsoft YaHei",sans-serif;color:#57300c;
+ border-radius:19px;border:2px solid #a54b06;background:linear-gradient(#fff79c,#ffb414);
+ box-shadow:inset 0 3px #fff,0 3px #964617
+}
+#garageGrowthLayer .ice-card button{font-size:15px;padding:4px 9px}
+#garageGrowthLayer .ice-sub{background:linear-gradient(#f7ffff,#7dd8eb);color:#214d67;border-color:#2082a6;box-shadow:inset 0 3px #fff,0 3px #267092}
+#garageGrowthLayer .ice-tray button:focus-visible,#garageGrowthLayer .garage-ice-entry:focus-visible{outline:3px solid #6e2265}
+#garageGrowthLayer .ice-hint{margin:3px 0 0;font-size:16px;color:#0a415b}
+#garageGrowthLayer .ice-local{font-size:13px;color:#426174}
+#garageGrowthLayer .ice-confirm{display:flex;gap:35px;align-items:center;margin-top:24px}
+#garageGrowthLayer .ice-large{width:338px;height:292px;object-fit:contain;filter:drop-shadow(0 6px 5px #27567355)}
+#garageGrowthLayer .ice-receipt h3{font-size:33px;color:#1e627f}
+#garageGrowthLayer .ice-receipt p{font-size:21px;color:#ac3f37;font-weight:bold;margin:12px 0}
+#garageGrowthLayer .ice-receipt .ice-buttons{justify-content:flex-start;margin-top:25px}
+#garageGrowthLayer .ice-receipt small{font-size:16px}
+#garageGrowthLayer .garage-growth-exchange .garage-growth-status{bottom:16px;left:67px;right:67px;color:white;
+ font-size:16px;line-height:30px;background:#533236ea;border-radius:15px}
+#garageGrowthLayer .garage-growth-exchange .garage-growth-status:empty{display:none}

@@ -205,6 +205,21 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   function grantSignInSeeds(account,seed,time){
     const data=readFarm(account,time);addSeeds(data,seed);saveFarm(account,data,time);
   }
+  // Private bridge for the garage. A quote never creates a farm, advances a
+  // crop or marks any tasks. The garage already owns the write transaction.
+  const scoopId='22000049',scoopSeed=seedById(scoopId);
+  function iceCreamStock(account,spend=0){
+    if(!Number.isSafeInteger(spend)||spend<0)throw TypeError('Invalid scoop quantity');
+    const saved=one('SELECT data FROM farms WHERE account=?',account);
+    const farm=saved?JSON.parse(saved.data):null;
+    const stock=farm?.produce?.[scoopId]??0,valid=Number.isSafeInteger(stock)&&stock>=0&&stock<=RULES.maxCropInventory;
+    if(spend){
+      if(!valid||stock<spend)fail(409,'GARAGE_SCOOPS_REQUIRED','仓库里的冰淇淋球不足，请先去自己的农场收获。');
+      farm.produce[scoopId]=stock-spend;
+      saveFarm(account,farm,now());
+    }
+    return {scoops:valid?stock-spend:null,farmLevel:levelFor(farm?.xp??0),seedLevel:scoopSeed.marketLevel??scoopSeed.level};
+  }
   function farmView(profile,data,time,viewerAccount=profile.account) {
     const level=levelFor(data.xp),sowStatus=sowing.view(profile.account,time);
     return {owner:identity(profile),level,xp:data.xp,levelStartXp:RULES.xpLevels[level-1],nextLevelXp:RULES.xpLevels[level]??null,water:data.water,sun:data.sun,resourceMax:RULES.resourceMax,sowing:sowStatus.sowing,
@@ -505,5 +520,5 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     if(typeof id!=='string'||id.length>80)fail(400,'INVALID_GIFT','请选择有效的礼物');
     return transaction(()=>{requireProfile(account);const row=one('SELECT * FROM home_gifts WHERE id=? AND recipient=?',id,account);if(!row)fail(404,'GIFT_NOT_FOUND','礼物不存在');if(row.read_at===null)run('UPDATE home_gifts SET read_at=? WHERE id=? AND recipient=? AND read_at IS NULL',now(),id,account);return {gift:giftView(one('SELECT * FROM home_gifts WHERE id=?',id)),serverTime:now()};});
   }
-  return {grantSignInSeeds,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
+  return {iceCreamStock,grantSignInSeeds,lifeCatalog:()=>{const catalog=lifeCatalog();return {...catalog,rules:{...catalog.rules,boost:FARM_BOOST_RULES}};},getFarm,farmAction,...deliveries,...flips,getHome,isHomeLocked,homeAction,lookupLifeUser,giftHome,homeInbox,readHomeGift};
 }

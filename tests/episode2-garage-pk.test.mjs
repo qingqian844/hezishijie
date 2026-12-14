@@ -162,3 +162,28 @@ test('E1 decoration uses completed friend PK, not invitation, acceptance, tutori
  x.store.garageAction(a,{action:'train',mode:'basic',instanceId:own});
  rejected(()=>paint(a,own,'','berry'),'GARAGE_TRAINING_ACTIVE');
 });
+
+test('an ice cream racer keeps its model, stats and earned livery in both PK views without disclosing farm stock',t=>{
+ const x=fixture(t),exchange=()=>x.store.garageAction(x.b,{action:'exchangeCar',carId:'41000099',energy:1000,scoops:0});
+ const busy=x.invite().pk;rejected(exchange,'GARAGE_PK_BUSY');
+ x.action(x.b,{action:'reject',pkId:busy.pkId});
+ const ice=exchange().exchange.car,pk=()=>{
+  const invitation=x.invite({opponentCarInstanceId:ice.instanceId}).pk;
+  return x.action(x.b,{action:'accept',pkId:invitation.pkId}).pk;
+ };
+ assert.match(ice.image,/41000099-v1\.svg$/);
+ const paint=()=>x.store.garageAction(x.b,{action:'paintCar',instanceId:ice.instanceId,previousPaintId:'',paintId:'ocean'});
+ rejected(paint,'GARAGE_PAINT_LOCKED');
+ const first=pk();
+ assert.equal(first.racers[1].car.id,ice.id);assert.equal(first.racers[1].car.image,ice.image);
+ assert.deepEqual(first.racers[1].car.stats,first.racers[0].car.stats);
+ assert.equal(x.finish(first).result.draw,true);paint();
+ const next=pk();
+ for(const account of [x.a,x.b]){
+  const view=x.store.getGaragePk(account).garagePk.current;
+  assert.equal(view.racers[1].car.paintId,'ocean');assert.equal(view.racers[1].car.name,'冰淇淋');
+  assert.equal(view.racers[1].car.image,ice.image);
+  assert.doesNotMatch(JSON.stringify(view),/"scoops"|"iceCream"|"farmLevel"/);
+ }
+ assert.equal(x.finish(next).status,'completed');
+});

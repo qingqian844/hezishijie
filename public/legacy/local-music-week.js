@@ -415,7 +415,7 @@
     ['培育','七彩音符种子',605,50,'#ffcf17','♫',()=>farm('study')],
     ['种植','仙音音乐花',814,145,'#f46d81','life/episode2/seed-ordinary-musicflower-v1.png',()=>farm('market')],
     ['测试你的','音乐记忆力',225,307,'#9fda32','UI/emoji/emoji5.svg',challenge],
-    ['赛车挑战','车库赛道',441,306,'#37cbff','UI/garage/growth/garage-stage-v1.png',()=>root.BoxGame.handbookAction('garage')],
+    ['兑换','冰淇淋赛车',441,306,'#37cbff','UI/garage/icecream/41000099-v1.svg',()=>home('garage',()=>root.BoxGarageGrowth?.openExchange())],
     ['盒子商城','蜗牛飞车',648,292,'#bd7bf9','canvas/mall/assets/wear/custom/snailcar/sw.png',()=>root.BoxGame.handbookAction('shop')]
   ];
   function bulletin(){
