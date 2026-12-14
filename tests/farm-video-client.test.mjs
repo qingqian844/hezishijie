@@ -143,10 +143,43 @@ test('guide has exactly three playable courses and five empty source slots, with
 });
 
 function next(e){e.get('.fg-next').click();}
-function sowUntilBuy(e){e.guide.open('sow');next(e);next(e);e.get('.fg-warehouse').click();e.get('.fg-market').click();}
+function speak(e,count){for(let i=0;i<count;i++)next(e);}
+function sowUntilBuy(e){
+  e.guide.open('sow');speak(e,6);e.get('.fg-warehouse').click();
+  assert.equal(e.get('.fg-demo-item'),null);
+  speak(e,2);e.get('.fg-market').click();speak(e,2);
+  assert.equal(e.get('.fg-market-grid').children.length,12);
+  assert.equal(e.get('.fg-market-grid').querySelectorAll('.fg-locked').length,11);
+  e.aria('购买草莓种子').click();assert.equal(e.get('.fg-window'),null);
+  e.aria('购买棉花种子').click();
+}
+function harvestUntilSale(e){
+  e.guide.open('harvest');speak(e,5);assert.ok(e.get('.fg-ready'));
+  e.aria('收获成熟棉花').click();assert.match(e.get('.fg-gain').textContent,/棉花 \+12.*经验 \+2/);
+  e.aria('查看升级结果').click();assert.equal(e.timers.size,0);
+  assert.match(e.get('.fg-window-title').textContent,/升级到 2 级/);speak(e,2);
+  e.button('知道了','#farmGuideLayer').click();e.get('.fg-warehouse').click();
+  assert.equal(e.get('.fg-demo-item'),null);
+  e.button('收获物','#farmGuideLayer').click();next(e);
+  e.aria('选择收获的棉花').click();
+}
 
 test('the sow tutorial only advances along the highlighted actions, and its purchase is isolated',()=>{
-  const e=environment();e.init();e.guide.open('sow');const first=e.guide.lesson.step;e.get('.fg-market').click();e.get('.fg-demo-plot').click();assert.equal(e.guide.lesson.step,first);next(e);next(e);e.get('.fg-warehouse').click();e.get('.fg-market').click();assert.equal(e.get('.fg-wallet').textContent,'教学余额：20000盒币');e.button('购买','#farmGuideLayer').click();assert.match(e.get('.fg-demo-item').textContent,/棉花种子 × 1/);e.aria('选择棉花种子').click();e.aria('播种到种植盆').click();next(e);e.get('.fg-care').click();assert.ok(e.get('.fg-ready'));next(e);assert.equal(e.guide.lesson,null);assert.equal(e.get('.fg-completed').textContent,'已完成');assert.equal(e.profile.coins,1000);assert.equal(e.requests.length,0);assert.equal(e.events.length,0);assert.deepEqual(JSON.parse(e.stored.get('box-farm-guide:1001')),['sow']);
+  const e=environment();e.init();e.guide.open('sow');
+  const first=e.guide.lesson.step,stale=e.get('.fg-next');
+  e.get('.fg-market').click();e.get('.fg-demo-plot').click();assert.equal(e.guide.lesson.step,first);
+  assert.equal(e.get('.fg-world').querySelectorAll('.fg-empty-plot').length,3);
+  sowUntilBuy(e);assert.equal(e.get('.fg-wallet').textContent,'教学余额：20000盒币');
+  assert.match(e.get('.fg-window').textContent,/成长时间：3 分钟.*数量：1.*价格：12 盒币/);
+  e.button('购买','#farmGuideLayer').click();assert.match(e.get('.fg-window').textContent,/购买成功.*棉花种子 × 1/);
+  assert.equal(e.get('.fg-wallet').textContent,'教学余额：19988盒币');
+  e.button('知道了','#farmGuideLayer').click();e.aria('关闭市场').click();
+  const step=e.guide.lesson.step;stale.click();assert.equal(e.guide.lesson.step,step);
+  next(e);e.aria('开始播种').click();assert.equal(e.get('.fg-item-name').textContent,'棉花种子');assert.equal(e.get('.fg-item-count').textContent,'1');
+  e.aria('选择棉花种子').click();assert.ok(e.get('.fg-held-jar'));e.aria('播种到种植盆').click();
+  assert.ok(e.get('.fg-cotton'));assert.equal(e.get('.fg-ready'),null);assert.equal(e.get('.fg-item-count').textContent,'0');
+  speak(e,2);assert.equal(e.get('.fg-done').textContent,'恭喜完成播种教程');
+  assert.equal(e.guide.lesson,null);assert.equal(e.get('.fg-completed').textContent,'已完成');assert.equal(e.profile.coins,1000);assert.equal(e.requests.length,0);assert.equal(e.events.length,0);assert.deepEqual(JSON.parse(e.stored.get('box-farm-guide:1001')),['sow']);
 });
 
 test('return and skip do not grant course completion, account progress, wallet or mission rewards',()=>{
@@ -154,11 +187,28 @@ test('return and skip do not grant course completion, account progress, wallet o
 });
 
 test('harvest demo has bounded sale quantity and never adds produce to the real inventory',()=>{
-  const e=environment();e.init();e.guide.open('harvest');next(e);e.aria('收获成熟棉花').click();next(e);e.get('.fg-warehouse').click();e.aria('选择收获的棉花').click();assert.match(e.get('.fg-window').textContent,/现有 12 个/);const before=e.guide.lesson.step;e.get('.fg-sale-quantity').value='99';e.button('出售','#farmGuideLayer').click();assert.equal(e.guide.lesson.step,before);e.button('最大','#farmGuideLayer').click();assert.equal(e.get('.fg-sale-quantity').value,'12');e.button('出售','#farmGuideLayer').click();next(e);assert.equal(e.get('.fg-completed').textContent,'已完成');assert.equal(e.profile.coins,1000);assert.equal(e.profile.inventory,undefined);assert.equal(e.requests.length,0);
+  const e=environment();e.init();harvestUntilSale(e);
+  assert.match(e.get('.fg-window').textContent,/现有 12 个/);
+  const before=e.guide.lesson.step;
+  for(const value of ['99','0','-1','0.99','1e1','NaN','']){
+    e.get('.fg-sale-quantity').value=value;e.button('出售','#farmGuideLayer').click();
+    assert.equal(e.guide.lesson.step,before);
+  }
+  e.button('最大','#farmGuideLayer').click();assert.equal(e.get('.fg-sale-quantity').value,'12');
+  e.button('出售','#farmGuideLayer').click();assert.match(e.get('.fg-window').textContent,/共获得：12/);
+  assert.equal(e.get('.fg-item-count').textContent,'0');
+  e.button('知道了','#farmGuideLayer').click();speak(e,3);
+  assert.equal(e.get('.fg-completed').textContent,'已完成');assert.equal(e.profile.coins,1000);assert.equal(e.profile.inventory,undefined);assert.equal(e.requests.length,0);
 });
 
 test('delivery tutorial uses four teaching tabs, finishes locally and never enters real delivery APIs',()=>{
-  const e=environment();e.init();e.guide.open('delivery');next(e);e.aria('点击小车开始送货').click();assert.equal(e.get('.fg-delivery-tabs').children.length,4);e.aria('向小妞出售棉花').click();assert.match(e.get('.fg-demo-order-total').textContent,/50.*100/);e.button('出售','#farmGuideLayer').click();next(e);next(e);next(e);assert.equal(e.guide.lesson,null);assert.equal(e.get('.fg-completed').textContent,'已完成');assert.equal(e.delivery.visible,false);assert.equal(e.profile.coins,1000);assert.equal(e.requests.length,0);
+  const e=environment();e.init();e.guide.open('delivery');speak(e,2);e.aria('点击小车开始送货').click();
+  assert.equal(e.get('.fg-delivery-tabs').children.length,4);next(e);
+  e.aria('向小妞出售棉花').click();assert.match(e.get('.fg-demo-order-total').textContent,/50.*100/);
+  next(e);e.button('出售','#farmGuideLayer').click();assert.equal(e.get('.fg-demo-favor').textContent,'好感度 3');
+  assert.match(e.get('.fg-demo-order-total').textContent,/100 盒币.*魔法水晶 × 2/);
+  speak(e,2);e.button('知道了','#farmGuideLayer').click();speak(e,4);
+  assert.equal(e.guide.lesson,null);assert.equal(e.get('.fg-completed').textContent,'已完成');assert.equal(e.delivery.visible,false);assert.equal(e.profile.coins,1000);assert.equal(e.requests.length,0);
 });
 
 test('tutorial completion is local per account; malformed persisted progress cannot fabricate courses',()=>{
@@ -183,4 +233,22 @@ test('delivery clips open once for each merchant and are replayable without crea
  e.button('取消','#farmDeliveryOrder').click();e.select('nongse_1');
  assert.deepEqual(calls,['cotton','cotton','cake']);assert.equal(e.requests.length,requests);
  e.scene('home');assert.equal(owned,null);
+});
+
+test('one-unit sale matches the recording and pending farm lesson effects cannot leak past Escape or pagehide',()=>{
+  const e=environment();e.init();harvestUntilSale(e);
+  e.button('出售','#farmGuideLayer').click();assert.match(e.get('.fg-window').textContent,/共获得：1 盒币/);
+  assert.equal(e.get('.fg-item-count').textContent,'11');
+  const press=(key,shiftKey=false)=>e.context.document.dispatchEvent({type:'keydown',key,shiftKey,preventDefault(){},stopPropagation(){}});
+  press('Escape');assert.equal(e.get('.fg-completed'),null);
+  assert.equal(e.context.document.activeElement,e.aria('收获教程'));
+  press('Tab',true);assert.equal(e.context.document.activeElement,e.aria('播种教程'));
+  assert.match(e.get('.fg-course-tip').textContent,/点子草种子 × 6.*高速生长剂 × 3/);
+  e.guide.open('harvest');speak(e,5);e.aria('收获成熟棉花').click();
+  const [{fn,delay}]=e.timers.values();assert.ok(delay>0&&delay<2000);
+  press('Escape');assert.equal(e.timers.size,0);e.guide.open('harvest');fn();
+  assert.equal(e.guide.lesson.step,1);assert.equal(e.stored.size,0);
+  speak(e,5);e.aria('收获成熟棉花').click();[...e.timers.values()][0].fn();
+  assert.match(e.get('.fg-demo-level').textContent,/02/);e.fire('pagehide');assert.equal(e.timers.size,0);
+  assert.equal(e.requests.length,0);
 });
