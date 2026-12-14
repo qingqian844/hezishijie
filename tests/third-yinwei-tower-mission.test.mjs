@@ -97,7 +97,7 @@ test('abandoned, expired and canonical scope-left target battles never advance t
  r=start(x,a);x.scene(a,'towerHall');assert.equal(x.world.getKunta(a).kunta.tower.status,'scope-left');assert.equal(mission(x,a).progress.towerWins,0);assert.equal(count(x,'yinwei_mission_tower_receipts'),0);
 });
 
-test('first true guard-bound Lv2 win persists, replay is once, manual completion grants only existing local 50XP',t=>{
+test('first true guard-bound Lv2 win persists, replay is once, manual completion grants 200XP, 50 orders and 600 coins once',t=>{
  const {x,a,b}=third(t),before=economic(x,a),beforePeer=mission(x,b),beforeK=x.world.getKunta(a).kunta;
  guard(x,a);const guarded=JSON.parse(x.db.prepare('SELECT data FROM yinwei_mission_state WHERE account=?').get(a).data).progress;x.advance(10);const repeatedView=guard(x,a).yinweiMissions.progress,repeated=JSON.parse(x.db.prepare('SELECT data FROM yinwei_mission_state WHERE account=?').get(a).data).progress;
  assert.equal(repeatedView.guardReceiptId,undefined);
@@ -107,10 +107,12 @@ test('first true guard-bound Lv2 win persists, replay is once, manual completion
  assert.equal(mission(x,a).ready,true);assert.equal(mission(x,a).activeId,3);assert.equal(mission(x,a).progress.towerWins,1);assert.equal(x.world.getKunta(a).kunta.totalXp,beforeK.totalXp);
  assert.equal(x.world.recordYinweiTowerVictory(a,battle.id).recorded,false);assert.equal(count(x,'yinwei_mission_tower_receipts'),1);
  finish(x,a,start(x,a));assert.equal(count(x,'yinwei_mission_tower_receipts'),1);assert.equal(mission(x,a).progress.towerWins,1);
- x.reopen();assert.equal(mission(x,a).ready,true);const done=act(x,a,{action:'complete',missionId:3});assert.equal(done.yinweiMissions.activeId,4);assert.equal(done.yinweiMissions.completed.at(-1).reward,null);
- assert.equal(x.world.getKunta(a).kunta.totalXp,beforeK.totalXp+50);assert.equal(x.world.getKunta(a).kunta.chapterCount,beforeK.chapterCount+1);
- assert.deepEqual(x.world.getKunta(a).kunta.bag,beforeK.bag);assert.deepEqual(economic(x,a),before);assert.deepEqual(mission(x,b),beforePeer);
- x.reopen();assert.equal(act(x,a,{action:'complete',missionId:3}).replayed,true);assert.equal(x.world.getKunta(a).kunta.totalXp,beforeK.totalXp+50);
+ x.reopen();assert.equal(mission(x,a).ready,true);const done=act(x,a,{action:'complete',missionId:3});assert.equal(done.yinweiMissions.activeId,4);assert.deepEqual(done.yinweiMissions.completed.at(-1).reward,{xpAdded:200,ordersAdded:50,coinsAdded:600,itemsGranted:[]});
+ assert.equal(done.profile.coins,before.coins+600);assert.equal(x.world.getKunta(a).kunta.secretOrders,beforeK.secretOrders+50);
+ assert.equal(x.world.getKunta(a).kunta.totalXp,beforeK.totalXp+200);assert.equal(x.world.getKunta(a).kunta.chapterCount,beforeK.chapterCount+1);
+ assert.deepEqual(x.world.getKunta(a).kunta.bag,beforeK.bag);assert.deepEqual(economic(x,a),{...before,coins:before.coins+600});assert.deepEqual(mission(x,b),beforePeer);
+ x.reopen();assert.equal(act(x,a,{action:'complete',missionId:3}).replayed,true);assert.equal(x.world.getKunta(a).kunta.totalXp,beforeK.totalXp+200);
+ assert.equal(x.world.getProfile(a).coins,before.coins+600);assert.equal(x.world.getKunta(a).kunta.secretOrders,beforeK.secretOrders+50);
 });
 
 test('failed mission write rolls back final HP, typed ledger, mission receipt, event and action nonce together',t=>{
@@ -148,5 +150,16 @@ test('concurrent independent SQLite stores settle and manually complete once acr
  const b=r.kunta.tower,xp=x.world.getKunta(a).kunta.totalXp;x.advance(401);
  const results=await concurrent(x,a,{action:'towerTurn',battleId:b.id,targetId:1000,turn:b.turn,move:'attack',requestId:x.id()});
  assert.ok(results.every(row=>row.ok),JSON.stringify(results));assert.deepEqual(results.map(row=>row.replayed).sort(),[false,true]);assert.equal(count(x,'yinwei_mission_tower_receipts'),1);assert.equal(count(x,'yinwei_tower_completions'),1);assert.equal(mission(x,a).progress.towerWins,1);assert.equal(x.world.getKunta(a).kunta.totalXp,xp);
- const completions=await concurrent(x,a,{action:'complete',missionId:3});assert.ok(completions.every(row=>row.ok),JSON.stringify(completions));assert.deepEqual(completions.map(row=>row.replayed).sort(),[false,true]);assert.equal(x.world.getKunta(a).kunta.totalXp,xp+50);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_chapter_completions WHERE account=? AND mission_id=3').get(a).n,1);
+ const completions=await concurrent(x,a,{action:'complete',missionId:3});assert.ok(completions.every(row=>row.ok),JSON.stringify(completions));assert.deepEqual(completions.map(row=>row.replayed).sort(),[false,true]);assert.equal(x.world.getKunta(a).kunta.totalXp,xp+200);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_chapter_completions WHERE account=? AND mission_id=3').get(a).n,1);
+});
+
+test('wallet, lesson and Kunta effects commit together, even if the last write fails',t=>{
+ const {x,a}=third(t);guard(x,a);finish(x,a,start(x,a));assert.equal(mission(x,a).ready,true);
+ const before=snapshot(x),coins=x.world.getProfile(a).coins;
+ x.db.exec("CREATE TRIGGER fail_after_wallet BEFORE UPDATE ON yinwei_mission_state BEGIN SELECT RAISE(ABORT,'wallet-test'); END;");
+ assert.throws(()=>act(x,a,{action:'complete',missionId:3}),/wallet-test/);
+ x.db.exec('DROP TRIGGER fail_after_wallet');x.reopen();assert.deepEqual(snapshot(x),before);
+ const done=act(x,a,{action:'complete',missionId:3});assert.equal(done.replayed,false);
+ assert.equal(done.profile.coins,coins+600);assert.equal(x.world.getKunta(a).kunta.secretOrders,100);
+ assert.equal(act(x,a,{action:'complete',missionId:3}).replayed,true);assert.equal(x.world.getProfile(a).coins,coins+600);
 });

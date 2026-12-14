@@ -38,7 +38,16 @@ test('actual Cookie/WS API enforces actor, Origin, strict fields, private hints 
  const worn=await x.action(a,{action:'equip',instanceId:charm.instanceId,slot:0,expectedRevision:won.data.kunta.revision});assert.equal(worn.status,200);assert.equal(worn.data.kunta.stamina,62);
  assert.equal((await x.api('/api/saves/yinwei',{method:'PUT',cookie:a.cookie,body:{data:{hp:99999,level:99,exp:99999,equipment:{atk:9999}}}})).status,200);assert.equal((await x.read(a)).data.kunta.stamina,62);assert.equal((await x.read(a)).data.kunta.totalXp,25);
  const oldStart=await x.mission(a,{action:'startBattle',missionId:1,weapon:'bamboo',requestId:x.id()});assert.equal(oldStart.status,200);let oldResult=oldStart;while(oldResult.data.yinweiMissions.battle.status==='active'){const battle=oldResult.data.yinweiMissions.battle;x.advance(401);oldResult=await x.mission(a,{action:'turn',battleId:battle.battleId,turn:battle.turn,move:'attack',requestId:x.id()});assert.equal(oldResult.status,200);}
- const ownerFrom=a.channel.packets.length,peerFrom=b.channel.packets.length,completed=await x.mission(a,{action:'complete',missionId:1});assert.equal(completed.status,200);assert.equal(completed.data.kuntaUpdated,undefined);const lessonHint=await a.channel.wait('kunta-updated',p=>p.account===a.account,ownerFrom);assert.equal(lessonHint.revision,(await x.read(a)).data.kunta.revision);assert.equal((await x.read(a)).data.kunta.totalXp,75);await pause(20);assert.equal(b.channel.packets.slice(peerFrom).some(p=>p.type==='kunta-updated'),false);
+ const ownerFrom=a.channel.packets.length,peerFrom=b.channel.packets.length,completed=await x.mission(a,{action:'complete',missionId:1});assert.equal(completed.status,200);assert.equal(completed.data.kuntaUpdated,undefined);const lessonHint=await a.channel.wait('kunta-updated',p=>p.account===a.account,ownerFrom);assert.equal(lessonHint.revision,(await x.read(a)).data.kunta.revision);assert.equal((await x.read(a)).data.kunta.totalXp,125);await pause(20);assert.equal(b.channel.packets.slice(peerFrom).some(p=>p.type==='kunta-updated'),false);
+ const reward=completed.data.yinweiMissions.completed[0].reward;
+ assert.equal(reward.xpAdded,100);assert.equal(reward.ordersAdded,20);
+ assert.equal(reward.itemsGranted[0].itemId,'local:witch-broom');
+ assert.equal((await x.read(a)).data.kunta.secretOrders,20);
+ assert.equal((await x.read(b)).data.kunta.secretOrders,0);
+ const again=await x.mission(a,{action:'complete',missionId:1});
+ assert.equal(again.data.replayed,true);
+ assert.deepEqual(again.data.yinweiMissions.completed[0].reward,reward);
+ assert.equal((await x.read(a)).data.kunta.bag.filter(row=>row.itemId==='local:witch-broom').length,1);
 });
 test('actual two-Cookie WS v2 fight freezes real equipment, reaches KO and keeps public projections and XP private',async t=>{
  const x=await fixture(t),a=await x.user('装备实战甲'),b=await x.user('装备实战乙'),c=await x.user('旁观盒子');for(const user of[a,b,c])await x.connect(user);await x.enroll(a);await x.enroll(b);await x.fight(a);let r=await x.fight(a),bamboo=r.data.kunta.bag.find(v=>v.itemId==='local:bamboo');r=await x.action(a,{action:'equip',instanceId:bamboo.instanceId,slot:'weapon',expectedRevision:r.data.kunta.revision});assert.equal(r.status,200);

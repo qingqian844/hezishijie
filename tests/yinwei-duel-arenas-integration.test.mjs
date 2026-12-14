@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import assert from 'node:assert/strict';
 import {WebSocket} from 'ws';
 import {DatabaseSync} from 'node:sqlite';
@@ -13,11 +14,12 @@ import {YINWEI_DUEL_RULES as R} from '../server/yinwei-duels-catalog.mjs';
 // Only the clock is controlled; no seeded progress or replacement presence.
 async function fixture(t){
  const folder=mkdtempSync(join(tmpdir(),'box-duel-arenas-http-')),dataFile=join(folder,'isolated.sqlite');let time=Date.now(),nonce=0;
- const game=await createGameServer({dataFile,now:()=>time,apiOptions:{rateLimits:false}}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,sockets=[],db=new DatabaseSync(dataFile);
+ const challenge=fixtureChallenge();
+ const game=await createGameServer({captchaVerifier:challenge,dataFile,now:()=>time,apiOptions:{rateLimits:false}}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,sockets=[],db=new DatabaseSync(dataFile);
  const id=()=>`arena-real-http-${++nonce}`;
  async function api(path,{user,method='GET',body}={}){const response=await fetch(origin+path,{method,headers:{...(user?{Cookie:user.cookie}:{}),...(method!=='GET'?{Origin:origin}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,data:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]};}
- async function register(name){const password='isolated-arena-integration-12345',signup=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password}});assert.equal(signup.status,201);const account=signup.data.profile.account;
-  await api('/api/logout',{user:{cookie:signup.cookie},method:'POST',body:{}});const login=await api('/api/login',{method:'POST',body:{account,password}});assert.equal(login.status,200);return {account,cookie:login.cookie};}
+ async function register(name){const password='isolated-arena-integration-12345',signup=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue(time)}});assert.equal(signup.status,201);const account=signup.data.profile.account;
+  await api('/api/logout',{user:{cookie:signup.cookie},method:'POST',body:{}});const login=await api('/api/login',{method:'POST',body:{account,password,captcha:challenge.issue(time)}});assert.equal(login.status,200);return {account,cookie:login.cookie};}
  async function connect(user){
   const socket=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:user.cookie}});sockets.push(socket);const packets=[],waiters=[];
   socket.on('error',()=>{});socket.on('message',raw=>{const p=JSON.parse(raw.toString());packets.push(p);for(const w of [...waiters])if(w.check(p)){waiters.splice(waiters.indexOf(w),1);clearTimeout(w.timer);w.resolve(p);}});

@@ -60,7 +60,10 @@ test('invalid ordinary fields fall back per field to this target mission appeara
   const x=fixture(t),viewer=x.user('读取者'),owner=x.user('保存者');
   const mission={...defaultMissionAvatar(),hair:3,brow:4,eye:2,mouth:4,blush:3,deco:5,skinColor:'#112233',boxColor:'#456789'};
   x.mission(owner,mission);
-  x.store.setSave(owner,'moodnote',{avatar:{...defaultMissionAvatar(),boxColor:'#fedcba'}});
+  // Old mood notes may remain in saves, but active writes use the shared wall.
+  const unrelated={avatar:{...defaultMissionAvatar(),boxColor:'#fedcba'}};
+  assert.throws(()=>x.store.setSave(owner,'moodnote',unrelated),{code:'MOOD_BREAD_SHARED'});
+  x.inspect(db=>db.prepare("INSERT INTO saves VALUES(?,'moodnote',?,?)").run(owner,JSON.stringify(unrelated),2000000000000));
   x.store.setSave(owner,'yinwei',{avatar:{hair:8,brow:'4',eye:5,mouth:1.5,blush:null,deco:-1,hairColor:'#abcdef\n',skinColor:'red',boxColor:'#AABBCC',blushColor:['#112233'],remoteAvatar:{eye:4}}});
   const before=x.snapshot(),card=x.store.getPublicPlayer(viewer,owner).user;
   assert.deepEqual(card.kuntaAppearance,{...mission,eye:5,boxColor:'#aabbcc'});assert.equal(x.snapshot(),before);

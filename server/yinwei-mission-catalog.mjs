@@ -12,6 +12,6 @@ export const YINWEI_MISSIONS=Object.freeze([
  {id:7,name:'武器的魅力',level:9,wins:1,weapon:'bamboo',goal:'选择竹剑，使用武器攻击赢得练习。'},
  {id:8,name:'战神的考验',level:10,wins:1,goal:'战胜最后的练习守卫，完成本章试炼。'}
 ]);
-export const YINWEI_PRACTICE_RULES=Object.freeze({version:1,provenance:'local-reconstruction-no-economic-reward',allowedScenes:['midao','meditationRoom','towerHall','tower1F'],minTurnMs:400,battleExpiryMs:1200000,maxTurns:60,playerHp:56,chapter:'第1章：新手试炼'});
+export const YINWEI_PRACTICE_RULES=Object.freeze({version:1,provenance:'local-practice-manual-lesson-rewards',allowedScenes:['midao','meditationRoom','towerHall','tower1F'],minTurnMs:400,battleExpiryMs:1200000,maxTurns:60,playerHp:56,chapter:'第1章：新手试炼'});
 export function yinweiMissionCatalog(){return {chapter:YINWEI_PRACTICE_RULES.chapter,missions:YINWEI_MISSIONS.map(m=>({...m,source:'original-directory-local-goals'})),rules:{...YINWEI_PRACTICE_RULES},reward:null,sourceRewardPreview:{id:'60040005',name:'人参叶',quantity:5,available:false}};}
 export const defaultMissionAvatar=()=>({hair:0,brow:1,eye:0,mouth:0,blush:1,deco:0,hairColor:'#ffffff',skinColor:'#fff4e2',boxColor:'#e2a13c',blushColor:'#ff9aa2'});

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import assert from 'node:assert/strict';
 import {WebSocket} from 'ws';
 import {DatabaseSync} from 'node:sqlite';
@@ -13,8 +14,9 @@ import {YINWEI_DUEL_RULES as DUEL_RULES} from '../server/yinwei-duels-catalog.mj
 // Actual HTTP API + actual authenticated WS rooms + actual SQLite hook.
 // No route interception, synthetic presence registry or replacement receipt hook.
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function fixture(t){
- const folder=mkdtempSync(join(tmpdir(),'box-yinwei-integration-')),dataFile=join(folder,'world.sqlite'),game=await createGameServer({dataFile});
+async function fixture(t,now=Date.now){
+ const challenge=fixtureChallenge();
+ const folder=mkdtempSync(join(tmpdir(),'box-yinwei-integration-')),dataFile=join(folder,'world.sqlite'),game=await createGameServer({captchaVerifier:challenge,dataFile,now});
  const address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,sockets=[];
  let nonce=0;const id=()=>`integration-duel-${++nonce}`;
  async function api(path,{method='GET',cookie,body,originHeader=origin,headers={}}={}){
@@ -22,8 +24,8 @@ async function fixture(t){
   return {status:response.status,data:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0],retryAfter:response.headers.get('retry-after')};
  }
  async function register(name){
-  const password='actual-ws-integration-12345',signup=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password}});assert.equal(signup.status,201);
-  await api('/api/logout',{method:'POST',cookie:signup.cookie,body:{}});const login=await api('/api/login',{method:'POST',body:{account:signup.data.profile.account,password}});assert.equal(login.status,200);assert.notEqual(login.cookie,signup.cookie);
+  const password='actual-ws-integration-12345',signup=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue()}});assert.equal(signup.status,201);
+  await api('/api/logout',{method:'POST',cookie:signup.cookie,body:{}});const login=await api('/api/login',{method:'POST',body:{account:signup.data.profile.account,password,captcha:challenge.issue()}});assert.equal(login.status,200);assert.notEqual(login.cookie,signup.cookie);
   return {account:login.data.profile.account,cookie:login.cookie};
  }
  async function connect(user){
@@ -154,7 +156,11 @@ test('actual getPresence synchronously rejects an expired WS session before its 
 });
 
 test('actual default API allows >300 valid same-IP inputs but retains finite account, control and IP budgets',async t=>{
- const x=await fixture(t),{a,b}=await x.pair(),state=await x.start(a,b),duelId=state.id;let sequenceA=0,sequenceB=0;
+ // Keep the 60-second budget deterministic even on a saturated build host.
+ // Registration and countdown still use the normal wall clock.
+ let frozen=null;
+ const x=await fixture(t,()=>frozen??Date.now()),{a,b}=await x.pair(),state=await x.start(a,b),duelId=state.id;let sequenceA=0,sequenceB=0;
+ frozen=Date.now();
  for(let i=0;i<160;i++){const results=await Promise.all([x.action(a,{action:'input',duelId,sequence:++sequenceA,input:{horizontal:0,jump:false,attack:false,skill:null}}),x.action(b,{action:'input',duelId,sequence:++sequenceB,input:{horizontal:0,jump:false,attack:false,skill:null}})]);assert.ok(results.every(r=>r.status===200),'320 legal same-IP inputs must bypass legacy 300 budget');}
  let denied;for(let i=0;i<850;i++){const result=await x.action(a,{action:'input',duelId,sequence:++sequenceA,input:{horizontal:0,jump:false,attack:false,skill:null}});if(result.status===429){denied=result;break;}assert.equal(result.status,200);}assert.equal(denied?.data.code,'RATE_LIMITED');assert.ok(Number(denied.retryAfter)>0);
  // The other actor still has a separate account budget; its non-input controls

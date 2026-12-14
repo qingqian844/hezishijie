@@ -4,9 +4,9 @@ import {duelFixture} from './helpers/yinwei-duels-fixture.mjs';
 import {YINWEI_DUEL_RULES as R} from '../server/yinwei-duels-catalog.mjs';
 
 async function registered(x,name){
- const password='isolated-http-duels-54321',signup=await x.request('/api/register',{method:'POST',body:{name,password,confirmPassword:password}});assert.equal(signup.status,201);
+ const password='isolated-http-duels-54321',signup=await x.request('/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:x.captcha()}});assert.equal(signup.status,201);
  const account=signup.data.profile.account;assert.match(signup.cookie,/^box_session=[A-Za-z0-9_-]{43}$/);await x.request('/api/logout',{method:'POST',cookie:signup.cookie,body:{}});
- const login=await x.request('/api/login',{method:'POST',body:{account,password}});assert.equal(login.status,200);assert.notEqual(login.cookie,signup.cookie);
+ const login=await x.request('/api/login',{method:'POST',body:{account,password,captcha:x.captcha()}});assert.equal(login.status,200);assert.notEqual(login.cookie,signup.cookie);
  x.scene(account);x.connect(account,login.cookie);return {account,cookie:login.cookie,oldCookie:signup.cookie};
 }
 const act=(x,user,body,headers={})=>x.request('/api/yinwei/duels/action',{method:'POST',cookie:user.cookie,body:{requestId:x.id(),...body},headers});

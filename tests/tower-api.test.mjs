@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import assert from 'node:assert/strict';
 import {WebSocket} from 'ws';
 import {DatabaseSync} from 'node:sqlite';
@@ -9,10 +10,11 @@ import {createGameServer} from '../server/index.mjs';
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function fixture(t){
  const folder=mkdtempSync(join(tmpdir(),'box-tower-http-')),dataFile=join(folder,'isolated.sqlite');let time=Date.now(),nonce=0;
- const game=await createGameServer({dataFile,now:()=>time,apiOptions:{rateLimits:false}}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,sockets=[];
+ const challenge=fixtureChallenge();
+ const game=await createGameServer({captchaVerifier:challenge,dataFile,now:()=>time,apiOptions:{rateLimits:false}}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,sockets=[];
  const db=new DatabaseSync(dataFile),id=()=>`tower-http-${++nonce}`;
  async function api(path,{cookie,method='GET',body,requestOrigin=origin}={}){const response=await fetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method!=='GET'&&requestOrigin!==null?{Origin:requestOrigin}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,data:await response.json(),retryAfter:response.headers.get('retry-after'),cookie:response.headers.get('set-cookie')?.split(';')[0]};}
- async function user(name){const password='isolated-tower-http-12345',r=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password}});assert.equal(r.status,201);return {account:r.data.profile.account,cookie:r.cookie};}
+ async function user(name){const password='isolated-tower-http-12345',r=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue(time)}});assert.equal(r.status,201);return {account:r.data.profile.account,cookie:r.cookie};}
  async function connect(user){
   const socket=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:user.cookie}});sockets.push(socket);const packets=[],waiters=[];socket.on('error',()=>{});socket.on('message',raw=>{const p=JSON.parse(raw.toString());packets.push(p);for(const w of [...waiters])if(w.check(p)){waiters.splice(waiters.indexOf(w),1);clearTimeout(w.timer);w.resolve(p);}});
   function wait(type,predicate=()=>true,from=0){const check=p=>p.type===type&&predicate(p),found=packets.slice(from).find(check);if(found)return Promise.resolve(found);return new Promise((resolve,reject)=>{const w={check,resolve,timer:setTimeout(()=>{waiters.splice(waiters.indexOf(w),1);reject(new Error('WS timeout '+type));},4000)};waiters.push(w);});}

@@ -46,7 +46,7 @@ function concurrent(x,a,{action='complete',missionId=2}={}){
  return Promise.all([1,2].map(()=>new Promise((resolve,reject)=>{const worker=new Worker(source,{eval:true,workerData:{filename,account:a,action,missionId,time:x.now(),profiles,storeUrl:new URL('../server/store.mjs',import.meta.url).href}});worker.once('message',resolve);worker.once('error',reject);worker.once('exit',code=>{if(code!==0)reject(new Error('worker exit '+code));});})));
 }
 
-test('two real challenge settlements gate readiness for both winner and loser; only manual completion grants +50 once',t=>{
+test('two real challenge settlements gate readiness for both winner and loser; only manual completion grants +100 once',t=>{
  const {x,a,b}=second(t),before=[a,b].map(who=>({xp:x.world.getKunta(who).kunta.totalXp,economic:economic(x,who)}));
  assert.equal(YINWEI_MISSIONS[1].friendChallenges,2);
  for(const who of [a,b]){assert.equal(mission(x,who).progress.friendChallenges,0);assert.equal(mission(x,who).ready,false);reject(()=>act(x,who,{action:'complete',missionId:2}),'YINWEI_NOT_READY');}
@@ -56,7 +56,10 @@ test('two real challenge settlements gate readiness for both winner and loser; o
  const secondMatch=challenge(x,a,b);assert.notEqual(secondMatch.id,first.id);
  for(const [i,who] of [a,b].entries()){
   assert.equal(mission(x,who).progress.friendChallenges,2);assert.equal(mission(x,who).ready,true);assert.equal(x.world.getKunta(who).kunta.totalXp,before[i].xp);assert.equal(count(x,'yinwei_mission_duel_receipts',who),2);
-  const done=act(x,who,{action:'complete',missionId:2});assert.equal(done.yinweiMissions.activeId,3);assert.equal(x.world.getKunta(who).kunta.totalXp,before[i].xp+50);assert.equal(act(x,who,{action:'complete',missionId:2}).replayed,true);assert.equal(x.world.getKunta(who).kunta.totalXp,before[i].xp+50);assert.deepEqual(economic(x,who),before[i].economic);
+  const done=act(x,who,{action:'complete',missionId:2});assert.equal(done.yinweiMissions.activeId,3);assert.equal(x.world.getKunta(who).kunta.totalXp,before[i].xp+100);assert.equal(act(x,who,{action:'complete',missionId:2}).replayed,true);assert.equal(x.world.getKunta(who).kunta.totalXp,before[i].xp+100);assert.deepEqual(economic(x,who),before[i].economic);
+  const award=done.yinweiMissions.completed.at(-1).reward,guard=x.world.getKunta(who).kunta;
+  assert.deepEqual(award,{xpAdded:100,ordersAdded:30,coinsAdded:0,itemsGranted:[{itemId:'local:base-badge',name:'密道徽章'}]});
+  assert.equal(guard.secretOrders,50);assert.equal(guard.bag.filter(item=>item.itemId==='local:base-badge').length,1);
  }
 });
 
@@ -93,7 +96,7 @@ test('abandoned and nonparticipating matches issue no completion and cannot sati
 test('two SQLite connections racing the final KO settle both receipts and both counters exactly once',async t=>{
  const {x,a,b}=second(t);challenge(x,a,b);const id=prepareFinalTick(x,a,b),results=await concurrent(x,a,{action:'settle'});
  assert.ok(results.every(r=>r.ok),JSON.stringify(results));assert.equal(x.db.prepare('SELECT status FROM yinwei_duels WHERE id=?').get(id).status,'completed');assert.equal(count(x,'yinwei_duel_locks'),0);
- for(const who of [a,b]){assert.equal(count(x,'yinwei_duel_completions',who),2);assert.equal(count(x,'yinwei_mission_duel_receipts',who),2);assert.equal(mission(x,who).progress.friendChallenges,2);assert.equal(mission(x,who).ready,true);assert.equal(x.world.getKunta(who).kunta.totalXp,50);}
+ for(const who of [a,b]){assert.equal(count(x,'yinwei_duel_completions',who),2);assert.equal(count(x,'yinwei_mission_duel_receipts',who),2);assert.equal(mission(x,who).progress.friendChallenges,2);assert.equal(mission(x,who).ready,true);assert.equal(x.world.getKunta(who).kunta.totalXp,100);}
 });
 
 test('second participant persistence failure rolls the KO, first participant counter and both receipts back together',t=>{
@@ -103,17 +106,17 @@ test('second participant persistence failure rolls the KO, first participant cou
  const done=x.world.getYinweiDuels(a).yinweiDuels.history.find(d=>d.id===id);assert.equal(done.status,'completed');for(const who of [a,b]){assert.equal(mission(x,who).progress.friendChallenges,2);assert.equal(count(x,'yinwei_mission_duel_receipts',who),2);}
 });
 
-test('concurrent manual completion produces one chapter receipt and +50 once; completed historical chapters stay complete after reopen',async t=>{
+test('concurrent manual completion produces one chapter receipt and +100 once; completed historical chapters stay complete after reopen',async t=>{
  const {x,a,b}=second(t);challenge(x,a,b);challenge(x,a,b);const beforeXp=x.world.getKunta(a).kunta.totalXp,results=await concurrent(x,a);
- assert.ok(results.every(r=>r.ok&&r.activeId===3),JSON.stringify(results));assert.equal(results.filter(r=>r.replayed===true).length,1);assert.equal(count(x,'yinwei_chapter_completions',a),2);assert.equal(x.world.getKunta(a).kunta.totalXp,beforeXp+50);
- const completed=structuredClone(mission(x,a).completed),history=snapshot(x);x.reopen();assert.deepEqual(snapshot(x),history);assert.deepEqual(mission(x,a).completed,completed);assert.equal(mission(x,a).activeId,3);assert.equal(act(x,a,{action:'complete',missionId:2}).replayed,true);assert.equal(x.world.getKunta(a).kunta.totalXp,beforeXp+50);
+ assert.ok(results.every(r=>r.ok&&r.activeId===3),JSON.stringify(results));assert.equal(results.filter(r=>r.replayed===true).length,1);assert.equal(count(x,'yinwei_chapter_completions',a),2);assert.equal(x.world.getKunta(a).kunta.totalXp,beforeXp+100);
+ const completed=structuredClone(mission(x,a).completed),history=snapshot(x);x.reopen();assert.deepEqual(snapshot(x),history);assert.deepEqual(mission(x,a).completed,completed);assert.equal(mission(x,a).activeId,3);assert.equal(act(x,a,{action:'complete',missionId:2}).replayed,true);assert.equal(x.world.getKunta(a).kunta.totalXp,beforeXp+100);
 });
 
-test('manual completion persistence failure rolls chapter receipt and +50 growth back; retry succeeds once',t=>{
+test('manual completion persistence failure rolls chapter receipt and +100 growth back; retry succeeds once',t=>{
  const {x,a,b}=second(t);challenge(x,a,b);challenge(x,a,b);const before=snapshot(x);
  x.db.exec("CREATE TRIGGER fail_complete_save BEFORE UPDATE ON yinwei_mission_state BEGIN SELECT RAISE(ABORT,'manual-complete-save-failure'); END;");
  assert.throws(()=>act(x,a,{action:'complete',missionId:2}),/manual-complete-save-failure/);assert.deepEqual(snapshot(x),before);x.db.exec('DROP TRIGGER fail_complete_save');
- act(x,a,{action:'complete',missionId:2});assert.equal(x.world.getKunta(a).kunta.totalXp,100);assert.equal(act(x,a,{action:'complete',missionId:2}).replayed,true);assert.equal(x.world.getKunta(a).kunta.totalXp,100);
+ act(x,a,{action:'complete',missionId:2});assert.equal(x.world.getKunta(a).kunta.totalXp,200);assert.equal(act(x,a,{action:'complete',missionId:2}).replayed,true);assert.equal(x.world.getKunta(a).kunta.totalXp,200);
 });
 
 test('version3 unfinished one-receipt state remains 1/2 without schema/data migration and completed legacy history is never downgraded',t=>{

@@ -31,12 +31,12 @@ function fixture(t,{callbacks=true,balance=2}={}){
    },...(callbacks?{spendBoxCrystals:input=>{debitCalls++;return wallet.spendBoxCrystals(input);},getBoxCrystals:a=>readWrapper?readWrapper(wallet.getBoxCrystals(a)):wallet.getBoxCrystals(a)}:{})});
  }
  db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON; CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL) STRICT;CREATE TABLE saves(account TEXT,slot TEXT,data TEXT,PRIMARY KEY(account,slot)) STRICT;CREATE TABLE test_tower_hooks(account TEXT,battle_id TEXT PRIMARY KEY) STRICT;');
- for(const account of [A,B])run('INSERT INTO users VALUES(?,?)',account,JSON.stringify({account,name:'真实工厂隔离测试',coins:3000,bankCoins:0,revision:0,server:1,scene:'midao',visitOwner:'',visitTeamId:'',inventory:{caps:[],furniture:[],spirits:[]},outfit:{hat:'default'}}));
+ for(const account of [A,B])run('INSERT INTO users VALUES(?,?)',account,JSON.stringify({account,name:'真实工厂隔离测试',coins:Math.max(3000,balance*1000),bankCoins:0,revision:0,server:1,scene:'midao',visitOwner:'',visitTeamId:'',inventory:{caps:[],furniture:[],spirits:[]},outfit:{hat:'default'}}));
  stores();
  for(const account of [A,B]){mission.yinweiMissionAction(account,{action:'guard',missionId:1});kunta.kuntaAction(account,{action:'enroll',requestId:id(),expectedRevision:0});}
  function position(account,patch){transaction(()=>{const p=requireProfile(account);Object.assign(p,patch);persist(p);});}
  position(A,{scene:'tower1F'});position(B,{scene:'tower1F'});
- if(balance)wallet.exchangeBoxCrystals(A,{requestId:randomUUID(),quantity:balance});
+ if(balance)wallet.exchangeBoxCrystals(A,{requestId:randomUUID(),quantity:balance,coinsPerCrystal:1000});
  const act=(body,a=A)=>kunta.kuntaAction(a,{requestId:randomUUID(),...body});
  const get=(a=A)=>kunta.getKunta(a);
  const start=(targetId=1000,a=A)=>act({action:'startTower',targetId,expectedRevision:get(a).kunta.revision},a);
@@ -57,7 +57,7 @@ for(const [targetId,outcome] of [[1000,'won'],[1004,'lost']])test(`paid skip use
  assert.equal(p.kunta.tower.status,outcome);assert.deepEqual(comparable(p.kunta.tower),comparable(n.kunta.tower));assert.equal(p.kunta.revision,n.kunta.revision);assert.deepEqual(p.growth,n.growth);
  assert.equal(paid.now(),at);assert.equal(p.kunta.tower.endedAt,at);assert.equal(p.skipPayment.strategy,'attack');assert.equal(p.skipPayment.turnsSimulated,p.kunta.tower.turn);
  assert.equal(p.skipPayment.receipt.amount,2);assert.equal(p.skipPayment.receipt.sourceId,p.kunta.tower.id);assert.equal(p.boxCrystals.balance,0);assert.equal(paid.count('box_crystal_spend_receipts'),1);assert.equal(paid.count('yinwei_tower_completions'),1);assert.equal(paid.count('test_tower_hooks'),1);
- assert.equal(p.growth.xpAdded,0);assert.equal(p.growth.worldCoins,0);assert.deepEqual(p.growth.itemsGranted,[]);assert.equal(paid.profile(A).coins,2800);
+ assert.equal(p.growth.xpAdded,0);assert.equal(p.growth.worldCoins,0);assert.deepEqual(p.growth.itemsGranted,[]);assert.equal(paid.profile(A).coins,1000);
 });
 
 test('skip continues actual focus/defend/damaged state and captured loadout instead of resetting battle',t=>{
@@ -70,9 +70,9 @@ test('skip continues actual focus/defend/damaged state and captured loadout inst
 test('exact2 and no wallet preserve true insufficient state; no profile is adopted from wallet GET',t=>{
  const x=fixture(t,{balance:0}),r=x.start(),body=x.skipBody(r),before=x.snapshot();
  reject(()=>x.act(body),'BOX_CRYSTAL_INSUFFICIENT');assert.deepEqual(x.snapshot(),before);assert.equal(x.wallet.getBoxCrystals(A).boxCrystals.balance,0);
- x.wallet.exchangeBoxCrystals(A,{requestId:randomUUID(),quantity:1});const one=x.snapshot();reject(()=>x.act(body),'BOX_CRYSTAL_INSUFFICIENT');assert.deepEqual(x.snapshot(),one);
- x.wallet.exchangeBoxCrystals(A,{requestId:randomUUID(),quantity:1});x.readWrapper(v=>({...v,profile:{...v.profile,coins:999999,revision:999999,scene:'farm'}}));
- const done=x.act(body);assert.equal(done.boxCrystals.balance,0);assert.equal(done.profile,undefined);assert.equal(x.profile(A).coins,2800);assert.equal(x.profile(A).scene,'tower1F');assert.equal(done.kunta.tower.status,'won');
+ x.wallet.exchangeBoxCrystals(A,{requestId:randomUUID(),quantity:1,coinsPerCrystal:1000});const one=x.snapshot();reject(()=>x.act(body),'BOX_CRYSTAL_INSUFFICIENT');assert.deepEqual(x.snapshot(),one);
+ x.wallet.exchangeBoxCrystals(A,{requestId:randomUUID(),quantity:1,coinsPerCrystal:1000});x.readWrapper(v=>({...v,profile:{...v.profile,coins:999999,revision:999999,scene:'farm'}}));
+ const done=x.act(body);assert.equal(done.boxCrystals.balance,0);assert.equal(done.profile,undefined);assert.equal(x.profile(A).coins,1000);assert.equal(x.profile(A).scene,'tower1F');assert.equal(done.kunta.tower.status,'won');
 });
 
 test('permanent same/different nonce replay, restart, old paid battle and altered fingerprint never double charge or settle',t=>{
@@ -135,7 +135,7 @@ test('real guard-bound third mission paid victory uses original hook once and mi
  }
  for(const account of [a,b]){x.world.yinweiMissionAction(account,{action:'complete',missionId:2});assert.equal(x.world.getYinweiMissions(account).yinweiMissions.activeId,3);}
  x.scene(a,'midao');x.world.yinweiMissionAction(a,{action:'guard',missionId:3});
- x.world.exchangeBoxCrystals(a,{quantity:2,requestId:randomUUID()});x.scene(a,'tower1F');
+ x.world.exchangeBoxCrystals(a,{quantity:2,coinsPerCrystal:1000,requestId:randomUUID()});x.scene(a,'tower1F');
  const started=x.act(a,{action:'startTower',targetId:1000,expectedRevision:x.revision(a)}),battle=started.kunta.tower;
  const body={action:'skipTower',battleId:battle.id,targetId:1000,turn:0,expectedRevision:started.kunta.revision,requestId:randomUUID()};
  const tables=['users','box_crystal_wallets','box_crystal_spend_receipts','kunta_state','kunta_actions','kunta_events','kunta_tower_battles','yinwei_tower_completions','yinwei_mission_state','yinwei_mission_tower_receipts'];

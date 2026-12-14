@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_WIN_ITEMS,kuntaCatalog} from './kunta-catalog.mjs';
+import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
 import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.mjs';
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
 import {defaultMissionAvatar} from './yinwei-mission-catalog.mjs';
@@ -11,13 +11,13 @@ const clone=value=>structuredClone(value);
 const token=value=>{if(typeof value!=='string'||value.length<8||value.length>80||/[^A-Za-z0-9_-]/.test(value))fail(400,'KUNTA_REQUEST','操作编号无效');return value;};
 const day=time=>Math.floor((time+R.dayOffsetMinutes*60000)/86400000);
 const maxXp=Array.from({length:R.maxLevel-1},(_,index)=>R.xpBase+R.xpPerLevel*index).reduce((a,b)=>a+b,0);
-const initial=avatar=>({schemaVersion:1,rulesVersion:R.version,revision:0,totalXp:0,qualifiedWins:0,chapterCount:0,avatar,
+const initial=avatar=>({schemaVersion:1,rulesVersion:R.version,revision:0,totalXp:0,secretOrders:0,qualifiedWins:0,chapterCount:0,avatar,
  loadout:{weapon:null,talisman:null,auxiliary:Array(12).fill(null)},practiceId:null});
 function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==allowed.length||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'KUNTA_FIELDS','请求包含不允许修改的字段');}
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],spendBoxCrystals=null,getBoxCrystals=null}={}){
+export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],creditLessonCoins=null,spendBoxCrystals=null,getBoxCrystals=null}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_events(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,source_kind TEXT NOT NULL,source_id TEXT NOT NULL,effect_version INTEGER NOT NULL,payload TEXT NOT NULL CHECK(json_valid(payload)),created_at INTEGER NOT NULL,PRIMARY KEY(account,source_kind,source_id,effect_version)) STRICT;
@@ -128,6 +128,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    stamina:derived.combat.stats.total.stamina,strength:derived.combat.stats.total.strength,agility:derived.combat.stats.total.agility,stats:clone(derived.combat.stats),
    loadout,slots:derived.slots.map(value=>({...value,item:privateFields?loadout.auxiliary[value.index]:value.item})),chapterCount:state.chapterCount,completedLessons:state.chapterCount,avatar:readPublicYinweiAppearance(one,account)||projectYinweiAppearance({data:JSON.stringify({avatar:state.avatar})},null)||defaultMissionAvatar()};
   if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
+   dto.secretOrders=state.secretOrders??0;
    dto.bag=rows.map(row=>kuntaItemProjection(row,{privateFields:true,equippedSlot:equipped.get(row.instance_id)??null}));
    const b=currentPractice(account,state),effect=b?.receiptId?one("SELECT payload FROM kunta_events WHERE account=? AND source_kind='practice' AND source_id=? AND effect_version=?",account,b.id,R.version):null,growth=effect?JSON.parse(effect.payload):null;
    dto.practice=b?{...clone(b),growth,receipt:b.receiptId?{id:b.receiptId,kind:'kuntaPractice',outcome:b.status,qualified:b.qualified,xpAdded:growth?.xpAdded??0,itemsGranted:clone(growth?.itemsGranted??[]),rulesVersion:b.rulesVersion}:null}:null;
@@ -280,10 +281,21 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  function recordKuntaChapterCompletion(account,receiptId){
   const row=one('SELECT * FROM yinwei_chapter_completions WHERE account=? AND receipt_id=? AND growth_eligible=1',account,receiptId),state=read(account);
   if(!row||!state)return {recorded:false};if(one("SELECT 1 FROM kunta_events WHERE account=? AND source_kind='chapter' AND source_id=? AND effect_version=?",account,receiptId,R.version))return {recorded:false};
-  idle(account);const xpAdded=addXp(state,R.chapterXp);
-  if(!event(account,'chapter',receiptId,{kind:'kuntaLessonGrowth',receiptId,missionId:row.mission_id,xpAdded,itemsGranted:[],rulesVersion:R.version,economicReward:null}))throw new Error('Kunta chapter effect collision');
+  idle(account);
+  const {xp,orders,coins,item}=kuntaLessonReward(row.mission_id);
+  const balance=(state.secretOrders??0)+orders;
+  if(!Number.isSafeInteger(balance)||balance<orders)fail(409,'KUNTA_ORDERS_LIMIT','密令余额异常，请稍后重试');
+  const xpAdded=addXp(state,xp),items=item?[grant(account,state,item.itemId,receiptId)]:[];
+  state.secretOrders=balance;
+  const reward={xpAdded,ordersAdded:orders,coinsAdded:coins,itemsGranted:items.map(({itemId,name})=>({itemId,name}))};
+  if(!event(account,'chapter',receiptId,{kind:'kuntaLessonGrowth',receiptId,missionId:row.mission_id,...reward,itemsGranted:items,
+   rulesVersion:R.version,economicReward:coins?{coins}:null}))throw new Error('Kunta chapter effect collision');
+  if(coins){
+   if(typeof creditLessonCoins!=='function')throw new Error('Kunta lesson wallet unavailable');
+   creditLessonCoins(account,coins);
+  }
   state.chapterCount++;state.revision++;write(account,state);
-  return {recorded:true,xpAdded,revision:state.revision,...levelNotifications(account,state,xpAdded)};
+  return {recorded:true,xpAdded,reward,revision:state.revision,...levelNotifications(account,state,xpAdded)};
  }
  return {creditOathExperience,getKunta,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

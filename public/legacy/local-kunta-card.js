@@ -3,7 +3,7 @@
   'use strict';
   const keys=['stamina','strength','agility'];
   const renderings=new WeakMap();
-  const art=Object.freeze({'local:wood':'wood','local:bamboo':'bamboo','local:training-seal':'training-seal','local:stamina-charm':'stamina-charm','local:agility-charm':'agility-charm'});
+  const art=Object.freeze({'local:wood':'wood','local:bamboo':'bamboo','local:training-seal':'training-seal','local:stamina-charm':'stamina-charm','local:agility-charm':'agility-charm','local:witch-broom':'reward-wood-preview','local:base-badge':'reward-badge-preview'});
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
   const number=v=>Number.isSafeInteger(v)&&v>=0;
   function validate(v){
@@ -19,7 +19,9 @@
   }
   function icon(item,cls='kunta-item-icon'){
     const box=node('span',cls);if(!item||!Object.hasOwn(art,item.itemId))return box;
-    const image=node('img');image.src='/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+art[item.itemId]+'.svg';image.alt=item.name;box.append(image);return box;
+    const image=node('img');const key=art[item.itemId];
+    image.src='/legacy/canvas/yinwei/assets/'+(key.startsWith('reward-')?key+'-v2.png':'kunta-equipment-v1/'+key+'.svg');
+    image.alt=item.name;box.append(image);return box;
   }
   function label(item){return item?item.name:'空';}
   function render(holder,value,appearance,options={}){

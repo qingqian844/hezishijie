@@ -26,7 +26,7 @@ test('stored visual validation ignores malformed fields and safely falls back pe
  for(const color of ['#abcdef\n','#abcdef\r','#abcd','#ff000000','red']){x.world.setSave(a.account,'yinwei',{avatar:{boxColor:color}});assert.equal(x.duels.getYinweiDuels(b.account).yinweiDuels.opponents[0].avatar.boxColor,fallback.boxColor);}
  for(const value of [null,[],42,'avatar',{}, {avatar:[]},{avatar:null}]){x.world.setSave(a.account,'yinwei',value);assert.deepEqual(x.duels.getYinweiDuels(b.account).yinweiDuels.opponents[0].avatar,fallback);}
  // A different slot/another account can never supply this player's visuals.
- x.world.setSave(a.account,'moodnote',{avatar:{...defaultMissionAvatar(),eye:5}});x.world.setSave(b.account,'yinwei',{avatar:{...defaultMissionAvatar(),eye:4}});assert.deepEqual(x.duels.getYinweiDuels(b.account).yinweiDuels.opponents[0].avatar,fallback);
+ x.db.prepare("INSERT INTO saves VALUES(?,'moodnote',?,?)").run(a.account,JSON.stringify({avatar:{...defaultMissionAvatar(),eye:5}}),x.now());x.world.setSave(b.account,'yinwei',{avatar:{...defaultMissionAvatar(),eye:4}});assert.deepEqual(x.duels.getYinweiDuels(b.account).yinweiDuels.opponents[0].avatar,fallback);
  assert.equal(x.count('yinwei_duel_completions'),0);
 });
 

@@ -63,7 +63,7 @@ test('one earned guard level creates three persistent ranch gifts, not automatic
 
 test('a verified mission chapter shares once; a gift completing a guard level cannot generate an XP loop',t=>{
   const {x,a,b,c,members,gifts,play,claim,rewards,kunta}=family(t);
-  play(b,3);x.scene(b,'ranch');play(a,2);x.missionFight(a);
+  play(b,3);x.scene(b,'ranch');x.scene(a);x.missionFight(a);
   assert.equal(rewards().length,0);
   const complete=()=>x.world.yinweiMissionAction(a,{action:'complete',missionId:1});
   assert.deepEqual(complete().kuntaUpdated.notifyOathMembers,members);assert.equal(complete().replayed,true);

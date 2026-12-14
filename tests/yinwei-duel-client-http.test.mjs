@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import assert from 'node:assert/strict';
 import {WebSocket} from 'ws';
 import {mkdtempSync,rmSync} from 'node:fs';
@@ -13,10 +14,11 @@ async function until(check,label,limit=5000){const deadline=Date.now()+limit;whi
 // realtime presence and persistence below use the actual isolated server.
 // There is no browser, intercepted route or synthetic presence registry.
 async function fixture(t){
-  const directory=mkdtempSync(join(tmpdir(),'box-yinwei-duel-client-')),game=await createGameServer({dataFile:join(directory,'world.sqlite')}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port;
+ const challenge=fixtureChallenge();
+  const directory=mkdtempSync(join(tmpdir(),'box-yinwei-duel-client-')),game=await createGameServer({captchaVerifier:challenge,dataFile:join(directory,'world.sqlite')}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port;
   const sockets=[],clients=[],inflight=new Set();
   async function api(path,{method='GET',body,cookie}={}){const response=await fetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method!=='GET'?{Origin:origin,'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Object.assign(Error(data.message||data.error?.message||'request failed'),{status:response.status,code:data.code});return {data,cookie:response.headers.get('set-cookie')?.split(';')[0]};}
-  async function user(name){const password='isolated-real-client-12345',signup=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password}});await api('/api/logout',{method:'POST',cookie:signup.cookie,body:{}});const login=await api('/api/login',{method:'POST',body:{account:signup.data.profile.account,password}});return {account:login.data.profile.account,cookie:login.cookie,name};}
+  async function user(name){const password='isolated-real-client-12345',signup=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue()}});await api('/api/logout',{method:'POST',cookie:signup.cookie,body:{}});const login=await api('/api/login',{method:'POST',body:{account:signup.data.profile.account,password,captcha:challenge.issue()}});return {account:login.data.profile.account,cookie:login.cookie,name};}
   async function connect(user){const socket=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:user.cookie}});sockets.push(socket);const messages=[],waiters=[];socket.on('error',()=>{});socket.on('message',raw=>{const message=JSON.parse(raw.toString());messages.push(message);for(const waiter of [...waiters])if(waiter.matches(message)){waiters.splice(waiters.indexOf(waiter),1);clearTimeout(waiter.timer);waiter.resolve(message);}if(message.type==='yinwei-duel-updated')user.client?.emit('box:yinwei-duels',message);});
     const wait=(type,start=0)=>{const found=messages.slice(start).find(message=>message.type===type);if(found)return Promise.resolve(found);return new Promise((resolve,reject)=>{const waiter={matches:message=>message.type===type,resolve,timer:setTimeout(()=>reject(Error('WS timeout '+type)),5000)};waiters.push(waiter);});};await wait('ready');const start=messages.length;socket.send(JSON.stringify({type:'join',scene:'meditationRoom',server:1}));await wait('presence',start);return socket;}
   function adapter(user){const e=client.setup();e.update(game.store.getProfile(user.account));e.api.init({request(path,options={}){const request={url:path,options};e.requests.push(request);const task=api(path,{cookie:user.cookie,method:options.method||'GET',body:options.body}).then(result=>{request.reply=result.data;return result.data;}).finally(()=>inflight.delete(task));inflight.add(task);return task;}});clients.push(e);user.client=e;return e;}

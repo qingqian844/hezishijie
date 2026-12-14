@@ -14,10 +14,25 @@ export const KUNTA_ITEMS=Object.freeze([
  item('local:training-seal','修炼符','talisman',{stamina:4},'training-seal','本地修炼起始法宝，增加4点最大体力。'),
  item('local:stamina-charm','体力护符','auxiliary',{stamina:2},'stamina-charm','首次真实修炼胜利获得的本地辅助法宝。'),
  item('local:bamboo','修炼竹剑','weapon',{strength:2},'bamboo','第二次真实修炼胜利获得，增加2点力量。'),
- item('local:agility-charm','敏捷护符','auxiliary',{agility:1},'agility-charm','第三次真实修炼胜利获得的本地辅助法宝。')]);
+ item('local:agility-charm','敏捷护符','auxiliary',{agility:1},'agility-charm','第三次真实修炼胜利获得的本地辅助法宝。'),
+ item('local:witch-broom','女巫扫把','weapon',{agility:1},'witch-broom','在密道完成「捣蛋的地鼠」获得。装备后增加1点敏捷。'),
+ item('local:base-badge','密道徽章','auxiliary',{stamina:2},'base-badge','在道场完成「秘密基地」获得。装入辅助格增加2点体力。')]);
 export const KUNTA_ITEM_BY_ID=new Map(KUNTA_ITEMS.map(row=>[row.itemId,row]));
 export const KUNTA_STARTER=Object.freeze(['local:wood','local:training-seal']);
 export const KUNTA_WIN_ITEMS=Object.freeze(['local:stamina-charm','local:bamboo','local:agility-charm']);
+
+// Episode 1 / 50:38 & episode 2 / 06:42, 15:58. Quantities are visible;
+// item identifiers, badge name and equipment effects are local. Never use a
+// preview sent by the caller, and never re-price a previously issued receipt.
+const lesson=(xp,orders,itemId=null,coins=0)=>Object.freeze({xp,orders,itemId,coins});
+export const KUNTA_LESSONS=Object.freeze({
+ 1:lesson(100,20,'local:witch-broom'),2:lesson(100,30,'local:base-badge'),3:lesson(200,50,null,600)
+});
+export function kuntaLessonReward(id){
+ const {xp,orders,itemId,coins}=KUNTA_LESSONS[id]??lesson(KUNTA_RULES.chapterXp,0);
+ return {xp,orders,coins,item:itemId?{itemId,name:KUNTA_ITEM_BY_ID.get(itemId).name}:null};
+}
+
 export function kuntaCatalog(){return {rules:structuredClone(KUNTA_RULES),items:KUNTA_ITEMS.map(row=>structuredClone(row)),tower:towerCatalog(),
  formulas:{xp:'100 + 25 * (level - 1)',stamina:'56 + 4 * (level - 1)',strength:'6 + floor((level - 1) / 2)',agility:'10 + floor((level - 1) / 3)',
   attackDamage:'max(1,10 + totalStrength - 6)',spinDamage:'max(1,14 + totalStrength - 6)',wheelDamage:'max(1,18 + totalStrength - 6)',

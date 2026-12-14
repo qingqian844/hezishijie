@@ -7,6 +7,7 @@ import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {createStore} from '../../server/store.mjs';
 import {createApi} from '../../server/api.mjs';
+import {fixtureChallenge} from './fixture-challenge.mjs';
 import {ApiError,hashPassword,hashToken,readSessionToken} from '../../server/auth.mjs';
 import {createYinweiDuelsStore} from '../../server/yinwei-duels-store.mjs';
 
@@ -58,10 +59,11 @@ export async function duelFixture(t,{http=false}={}){
    }else reply(res,200,url.pathname.endsWith('/catalog')?duels.yinweiDuelCatalog():duels.getYinweiDuels(session.account));
   }catch(error){reply(res,error.status||500,{code:error.code||'INTERNAL',message:error.message});}return true;
  }
- if(http){const api=createApi({store:world,rateLimits:false,now:()=>time});server=createServer((req,res)=>adapter(req,res).then(done=>done||api(req,res)).then(done=>{if(!done){res.writeHead(404);res.end();}}));server.listen(0,'127.0.0.1');await once(server,'listening');origin='http://127.0.0.1:'+server.address().port;}
+ const challenge=fixtureChallenge();
+ if(http){const api=createApi({captchaVerifier:challenge,store:world,rateLimits:false,now:()=>time});server=createServer((req,res)=>adapter(req,res).then(done=>done||api(req,res)).then(done=>{if(!done){res.writeHead(404);res.end();}}));server.listen(0,'127.0.0.1');await once(server,'listening');origin='http://127.0.0.1:'+server.address().port;}
  const request=async(path,{method='GET',body,cookie,headers={}}={})=>{const response=await fetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method!=='GET'?{Origin:origin,'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,cookie:response.headers.get('set-cookie')?.split(';')[0],data:await response.json()};};
  t.after(async()=>{if(server){server.closeAllConnections();await new Promise(done=>server.close(done));}for(const c of extraConnections)if(c.isOpen)c.close();if(db.isOpen)db.close();world.close();const target=resolve(directory);assert.equal(dirname(target),resolve(tmpdir()));assert.ok(basename(target).startsWith('box-yinwei-duels-'));rmSync(target,{recursive:true,force:true});});
- return {get world(){return world;},get db(){return db;},get duels(){return duels;},origin,request,user,friends,connect,id,action,start,input,approach,knockout,presence,banned,now:()=>time,advance:ms=>time+=ms,
+ return {get world(){return world;},get db(){return db;},get duels(){return duels;},origin,request,captcha:()=>challenge.issue(time),user,friends,connect,id,action,start,input,approach,knockout,presence,banned,now:()=>time,advance:ms=>time+=ms,
   scene(account,scene='meditationRoom',server=1){world.savePosition(account,{scene,server});const p=presence.get(account);if(p)presence.set(account,{...p,scene,server});},
   disconnect(account){presence.delete(account);return duels.yinweiDuelPresenceChanged(account);},
   hookFailure(fn){hookFailure=fn;},

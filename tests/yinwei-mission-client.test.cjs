@@ -89,3 +89,63 @@ test('detached third navigation controls cannot act after closing, changing acco
 test('mission revision hints trigger an own-account canonical read without supplying client progress or completing the chapter',async()=>{
  const x=thirdMission(fixture());x.server.progress.guard=true;await x.api.open();for(const hint of [{account:'7100002',revision:20},{account:'7100001',revision:x.server.revision},{account:'7100001',revision:'20'}])x.emit('box:yinwei-missions-updated',{detail:hint});assert.equal(x.calls.length,1);let reply;x.reply(()=>new Promise(resolve=>reply=resolve));x.emit('box:yinwei-missions-updated',{detail:{account:'7100001',revision:20,towerWins:1,ready:true}});assert.equal(x.calls.length,2);assert.equal(x.calls.at(-1).path,'/api/yinwei/missions');assert.equal(x.api.state.progress.towerWins,0);assert.equal(x.api.state.activeId,3);x.server.progress.towerWins=1;x.server.ready=true;x.server.revision=20;reply({profile:{account:'7100001'},yinweiMissions:copy(x.server)});await new Promise(resolve=>setImmediate(resolve));assert.equal(x.api.state.progress.towerWins,1);assert.equal(x.api.state.activeId,3);assert.equal(x.calls.filter(c=>c.options.method==='POST').length,0);x.api.close();x.emit('box:yinwei-missions-updated',{detail:{account:'7100001',revision:21}});assert.equal(x.calls.length,2);
 });
+
+const offers={
+ 1:{xp:100,orders:20,item:{itemId:'local:witch-broom',name:'女巫扫把'},coins:0},
+ 2:{xp:100,orders:30,item:{itemId:'local:base-badge',name:'密道徽章'},coins:0},
+ 3:{xp:200,orders:50,item:null,coins:600}
+};
+const realBook=async(enrolled=true)=>{
+ const x=fixture();Object.assign(x.server,{enrolled,sectionRewards:copy(offers)});
+ x.reply(()=>({profile:{account:x.server.account,scene:'midao'},yinweiMissions:copy(x.server)}));
+ await x.api.open();return x;
+};
+function awardReply(x,{replayed=false,patch={},receipt=true}={}){
+ x.reply(()=>{
+  x.setMission(2);x.server.ready=false;
+  if(receipt)Object.assign(x.server.completed[0],{receiptId:'fixture-receipt',reward:{xpAdded:100,ordersAdded:20,coinsAdded:0,itemsGranted:[copy(offers[1].item)],...patch}});
+  return {replayed,yinweiMissions:copy(x.server)};
+ });
+}
+test('in-scene guard, enrollment and manual claim use distinct server actions; actual level cap is shown',async()=>{
+ const x=await realBook(false);
+ x.server.progress.guard=true;x.server.revision++;
+ assert.equal(x.button('开始练习').disabled,true);await x.click('找铁甲守卫');assert.deepEqual(x.nav,[]);assert.deepEqual(x.activeBody(),{action:'guard',missionId:1});
+ assert.equal(x.button('完成本节'),undefined);
+ x.reply(()=>({kunta:{account:x.server.account,revision:1}}));
+ await x.click('成为隐卫');assert.equal(x.calls.at(-1).path,'/api/kunta/action');
+ assert.deepEqual(Object.keys(x.activeBody()).sort(),['action','expectedRevision','requestId']);
+ assert.equal(x.activeBody().action,'enroll');assert.equal(x.activeBody().expectedRevision,0);
+ assert.equal(x.button('完成本节').disabled,true);
+ Object.assign(x.server,{ready:true,enrolled:true});x.server.revision++;await x.api.refresh();x.click('收起练习');
+ const old=x.button('完成本节');
+ awardReply(x,{patch:{xpAdded:8}});await x.click('完成本节');
+ assert.deepEqual(x.activeBody(),{action:'complete',missionId:1});
+ const panel=x.flat().find(e=>e.className==='ym-completion');assert.ok(panel);
+ assert.deepEqual(x.flat(panel).filter(e=>e.className==='ym-earned-label').map(e=>e.textContent),['经验','密令','女巫扫把']);
+ assert.deepEqual(x.flat(panel).filter(e=>e.tagName==='b').map(e=>e.textContent),['8','20','1']);
+ const count=x.calls.length;await old.onclick();assert.equal(x.calls.length,count);
+ x.emit('keydown',{key:'Escape',preventDefault(){}});assert.equal(x.api.visible,true);assert.equal(x.button('知道了'),undefined);
+ x.click('捣蛋的地鼠');const strip=x.flat().find(e=>e.className==='ym-reward');assert.equal(strip.getAttribute('aria-label'),'已得奖励');
+ assert.deepEqual(x.flat(strip).filter(e=>e.tagName==='b').map(e=>e.textContent),['8','20','1']);
+});
+test('stale, incomplete and contradictory rewards cannot appear as new receipts',async()=>{
+ for(const fields of [{replayed:true},{receipt:false},{patch:{xpAdded:101}},{patch:{ordersAdded:25}},{patch:{coinsAdded:600}},{patch:{itemsGranted:[offers[2].item]}}]){
+  const x=await realBook();Object.assign(x.server,{ready:true});x.server.revision++;await x.api.refresh();
+  awardReply(x,fields);await x.click('完成本节');assert.equal(x.button('知道了'),undefined);
+  assert.equal(x.calls.length,3);
+ }
+});
+test('a lost enrollment response retries on the enrollment endpoint, never on the mission endpoint',async()=>{
+ const x=await realBook(false);x.server.progress.guard=true;x.server.revision++;await x.click('找铁甲守卫');
+ x.reply(()=>Promise.reject(new Error('断开')));await x.click('成为隐卫');
+ const first=x.activeBody();x.reply(()=>({kunta:{account:x.server.account}}));
+ await x.click('重试刚才的操作');assert.equal(x.calls.at(-1).path,'/api/kunta/action');
+ assert.deepEqual(first,x.activeBody());assert.equal(x.api.state.enrolled,true);
+});
+test('a new account never sees the previous prize panel',async()=>{
+ const x=await realBook();x.server.ready=true;x.server.revision++;await x.api.refresh();
+ awardReply(x);await x.click('完成本节');assert.ok(x.shown(x.button('知道了')));
+ x.account('7100002');assert.equal(x.api.visible,false);x.server=initial('7100002');
+ await x.api.open();assert.equal(x.button('知道了'),undefined);
+});

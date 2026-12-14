@@ -34,3 +34,46 @@
 .ym-reward-title{top:0}
 .ym-footer{top:588px}
 .ym-tree{position:absolute;left:35px;top:20px;width:120px;height:110px;object-fit:contain;pointer-events:none}.ym-tree-level{position:absolute;right:15px;top:34px;font:700 16px/22px SimSun,serif;color:#da69a0;text-shadow:1px 1px #fff;pointer-events:none}.ym-step-check{position:absolute;right:9px;top:3px;z-index:2;width:35px;height:32px;object-fit:contain;pointer-events:none}
+
+/* The directory remains under the reward panel, just like the book in episode 1. */
+.ym-detail .ym-quick-claim{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:12px;color:#375d1a;font-weight:bold;font-size:14px}
+.ym-quick-claim .ym-complete{margin:0;padding:7px 19px;font-size:16px}
+.ym-read-notice{left:350px;top:365px;max-width:347px;max-height:38px;overflow:auto}
+.ym-book .ym-earned-label{display:none}
+.ym-reward-item b{background:#ffffffba;padding:0 2px;border-radius:4px}
+.ym-practice .ym-controls{justify-content:center;gap:6px}
+.ym-practice .ym-complete{margin:6px auto;padding:7px 23px}
+.ym-practice .ym-notice{margin:5px auto;padding:4px 8px}
+.ym-practice .ym-requirement{margin:3px 0 5px}
+.ym-practice.ym-playing{padding:1px 10px;background:#e5f9ff}
+.ym-playing>.ym-requirement,.ym-playing>.ym-controls:first-of-type,.ym-playing>.ym-count,.ym-playing>.ym-boundary,.ym-playing>.ym-complete:disabled{display:none}
+.ym-playing .ym-combat{margin:5px 0 4px;border:none}
+.ym-playing .ym-combatant{position:relative;background:#fffdf4;border:1px solid #8fc5de;border-radius:9px;box-shadow:0 2px #82bed844;font-size:13px;padding:3px 0}
+.ym-playing .ym-combatant canvas,.ym-playing .ym-combatant img,.ym-combatant .ym-mole{width:62px;height:70px;display:block;margin:auto}
+.ym-mole{background:url('assets/tutorial-avatars-v1.png') right center / 200% 100% no-repeat}
+.ym-playing .ym-log{max-height:35px;text-align:center;padding:2px 5px}
+.ym-playing .ym-log p{margin:0;font-size:13px;line-height:17px}
+.ym-playing .ym-notice,.ym-playing>.ym-button{display:inline-block;margin:0 5px 3px 0;font-size:13px;max-width:360px}
+.ym-playing .ym-controls{margin:5px 0}
+.ym-playing .ym-controls:empty{display:none}
+.ym-playing .ym-controls .ym-button{padding:4px 11px}
+.ym-retry{position:absolute;left:350px;top:416px}
+.ym-confetti{position:absolute;inset:0;display:grid;place-items:center;z-index:4}
+.ym-completion{position:relative;box-sizing:border-box;width:408px;height:241px;padding:24px 15px 13px;text-align:center;color:#793000;border-radius:32px;background:linear-gradient(#fffabc,#fff899) padding-box,linear-gradient(#ffea15,#ffcb00 64%,#ff9304) border-box;border:23px solid transparent;box-shadow:0 3px 0 #c56f04,0 7px 20px #7b310449}
+.ym-completion:before,.ym-completion:after{position:absolute;content:'✦　★　✦';font-size:37px;line-height:1;letter-spacing:-6px;white-space:nowrap;left:-28px;top:-48px;color:#fff;transform:rotate(11deg);text-shadow:0 3px #ef9f12,0 -12px #fe4c85,3px -24px #6bbb40}
+.ym-completion:after{left:auto;right:-25px;transform:rotate(-11deg);text-shadow:0 3px #ff8d00,0 -12px #fee134,3px -24px #ff9833}
+.ym-won{position:absolute;z-index:2;top:-62px;left:36px;right:36px;font:1000 48px/80px 'Microsoft YaHei',sans-serif;letter-spacing:2px;transform:rotate(-4deg);color:#ef337d;-webkit-text-stroke:7px #fff;paint-order:stroke fill;filter:drop-shadow(0 3px #b91954) drop-shadow(0 -2px #ee6a97)}
+.ym-awarded{margin:0 0 14px;font:bold 16px/22px 'Microsoft YaHei',sans-serif}
+.ym-completion .ym-reward-items{justify-content:space-evenly;gap:0;padding:0}
+.ym-completion .ym-reward-item{width:100px;height:82px;border:0;background:none;color:#752f03}
+.ym-completion .ym-reward-art{width:47px;height:48px;top:0;left:8px;filter:drop-shadow(0 2px 1px #a7800038)}
+.ym-completion .ym-reward-item b{right:auto;left:58px;top:13px;bottom:auto;color:#b24400;background:none;font:bold 17px/22px Arial}
+.ym-completion .ym-earned-label{position:absolute;top:52px;left:0;right:0;font:bold 16px/22px 'Microsoft YaHei',sans-serif}
+.ym-completion .ym-complete{margin:7px auto 0;padding:4px 28px;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){
+ .ym-completion{animation:ym-prize-in .23s ease-out both}
+ @keyframes ym-prize-in{0%{transform:scale(.78);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+}
+
+.ym-playing .ym-log{max-height:38px;box-sizing:content-box}
+.ym-practice.ym-playing>.ym-notice{margin:2px 5px 2px 0}

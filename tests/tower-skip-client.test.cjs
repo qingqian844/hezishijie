@@ -4,7 +4,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {clone,settle,canonical,packet,battle,receipt,setup}=require('./helpers/tower-client-fixture.cjs');
 const writes=e=>e.requests.filter(req=>req.options.method==='POST');
 const quote=e=>e.get('.tw-skip-dialog');
-const RULES={initialBalance:0,coinsPerCrystal:100,towerSkipCost:2,singlePlayerOnly:true};
+const RULES={initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true};
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const wallet=(balance=4,revision=0)=>({balance,revision,rules:clone(RULES)});
 function attachWallet(e){

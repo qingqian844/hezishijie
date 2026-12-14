@@ -31,7 +31,7 @@ test('legacy count1 with two already accepted genuine private receipts projects 
   const saved=legacyCounter(x,who),xp=x.world.getKunta(who).kunta.totalXp,state=mission(x,who);
   assert.equal(state.version,3);assert.equal(state.progress.friendChallenges,2);assert.equal(state.ready,true);assert.equal(raw(x,who),saved);assert.equal(x.world.getKunta(who).kunta.totalXp,xp);
   x.reopen();assert.equal(mission(x,who).progress.friendChallenges,2);assert.equal(raw(x,who),saved);
-  act(x,who,{action:'complete',missionId:2});assert.equal(mission(x,who).activeId,3);assert.equal(x.world.getKunta(who).kunta.totalXp,xp+50);assert.equal(act(x,who,{action:'complete',missionId:2}).replayed,true);assert.equal(x.world.getKunta(who).kunta.totalXp,xp+50);
+  act(x,who,{action:'complete',missionId:2});assert.equal(mission(x,who).activeId,3);assert.equal(x.world.getKunta(who).kunta.totalXp,xp+100);assert.equal(act(x,who,{action:'complete',missionId:2}).replayed,true);assert.equal(x.world.getKunta(who).kunta.totalXp,xp+100);
  }
 });
 
@@ -71,7 +71,7 @@ test('invalid or absent guard time with legacy count2/99 fails closed at 0/2 and
  for(const friendChallenges of [2,99])for(const patch of [{guard:true,guardAt:undefined},{guard:true,guardAt:null},{guard:true,guardAt:'2000000000000'},{guard:true,guardAt:'Infinity'},{guard:true,guardAt:Number.POSITIVE_INFINITY},{guard:false,guardAt:x.now()}]){
   const saved=legacyCounter(x,a,{...patch,friendChallenges}),state=mission(x,a);
   assert.equal(state.version,3);assert.equal(state.activeId,2);assert.equal(state.progress.friendChallenges,0);assert.equal(state.ready,false);assert.equal(raw(x,a),saved);
-  assert.throws(()=>act(x,a,{action:'complete',missionId:2}),{code:'YINWEI_NOT_READY'});assert.equal(raw(x,a),saved);assert.equal(x.world.getKunta(a).kunta.totalXp,50);
+  assert.throws(()=>act(x,a,{action:'complete',missionId:2}),{code:'YINWEI_NOT_READY'});assert.equal(raw(x,a),saved);assert.equal(x.world.getKunta(a).kunta.totalXp,100);
  }
  x.scene(a,'midao');act(x,a,{action:'guard',missionId:2});x.scene(a,'meditationRoom');challenge(x,a,b);challenge(x,a,b);
  assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_mission_duel_receipts WHERE account=?').get(a).n,2);

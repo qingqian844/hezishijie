@@ -299,6 +299,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const boxCrystals=createBoxCrystalStore({db,one,run,transaction,now,requireProfile,persist});
   const {creditOathExperience,...kuntaModule}=createKuntaStore({db,one,run,transaction,now,requireProfile,
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
+    creditLessonCoins:(account,coins)=>{const profile=requireProfile(account);profile.coins+=coins;persist(profile);},
     spendBoxCrystals:boxCrystals.spendBoxCrystals,getBoxCrystals:boxCrystals.getBoxCrystals,
     getTowerMissionScope:yinweiMissions.getYinweiTowerMissionScope,onTowerCompleted:yinweiMissions.recordYinweiTowerVictory,
     isOtherCombatBusy:account=>{

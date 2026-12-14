@@ -66,3 +66,13 @@ test('replaced or detached card controls cannot reopen a duel or invoke stale sl
   e.api.render(e.holder,dto,null,{onDuel:()=>calls.push('current duel'),onSlot:()=>calls.push('current slot')});oldPk.emit('click');oldSlot.emit('click');assert.deepEqual(calls,[]);const currentPk=e.holder.querySelector('.kunta-side-pk'),currentSlot=e.holder.querySelector('.social-card-slot');currentPk.click();currentSlot.click();assert.deepEqual(calls,['current duel','current slot']);
   e.holder.remove();currentPk.emit('click');currentSlot.emit('click');assert.deepEqual(calls,['current duel','current slot']);
 });
+
+test('lesson items stay visible on player cards and only use local reward images',async()=>{
+ const e=projection(),dto=await canonical();
+ for(const [slot,itemId,name,art] of [['weapon','local:witch-broom','女巫扫把','wood'],[0,'local:base-badge','密道徽章','badge']]){
+  const item={itemId,name,artKey:'https://example.invalid/wrong.png'};
+  if(slot===0)dto.slots[0].item=dto.loadout.auxiliary[0]=item;else dto.loadout.weapon=item;
+  assert.equal(e.api.icon(item).querySelector('img').src,'/legacy/canvas/yinwei/assets/reward-'+art+'-preview-v2.png');
+  assert.ok(e.api.render(e.holder,dto,null));
+ }
+});
