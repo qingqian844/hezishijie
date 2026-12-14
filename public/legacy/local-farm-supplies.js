@@ -391,9 +391,18 @@
         if(basics){ui.tools(guard);return true;}
       }
       const rows=items.filter(item=>item.tab===tab&&(item.days?state.leases?.[item.id]>ui.time():quantity(item)>0));
+      if(tab==='backgrounds')rows.unshift(null); // permanent original landscape, before rentals
       const pages=Math.max(1,Math.ceil(rows.length/6));toolPage=Math.min(toolPage,pages-1);
       const grid=make('div','farm-seed-grid farm-supply-grid');
       for(const row of rows.slice(toolPage*6,toolPage*6+6)){
+        if(!row){
+          const tile=button('farm-seed-slot farm-supply-slot farm-default-landscape','使用永久农场原景',guard(()=>send({action:'setLandscape',supplyId:'default'})));
+          const image=make('img','farm-supply-image');image.src='/map/restored/farm-video-v3.png';image.alt='';image.draggable=false;
+          tile.setAttribute('aria-pressed',String(!state.active));tile.disabled=!enabled()||!state.active;
+          tile.dataset.kind='backgrounds';tile.dataset.item='default';
+          tile.append(image,make('span','farm-seed-name','农场原景'),make('span','farm-seed-count','永久'));
+          grid.append(tile);continue;
+        }
         const label=row.days?'预览'+row.name:'使用'+row.name+'，数量 '+quantity(row);
         const tile=button('farm-seed-slot farm-supply-slot',label,guard(event=>{
           if(row.days)tryBackground(row,true);
@@ -425,7 +434,7 @@
         const reset=button('farm-open-market farm-bin-market','恢复原农场背景',guard(()=>send({action:'setLandscape',supplyId:'default'})));
         reset.textContent='恢复原景';panel.append(reset);
       }
-      const text=tab==='backgrounds'?'还没有农场背景':tab==='reagents'?'还没有合成剂':'试试市场的农具，浇水和收获在「常用工具」里';
+      const text=tab==='reagents'?'还没有合成剂':'试试市场的农具，浇水和收获在「常用工具」里';
       if(!rows.length)panel.append(make('p','farm-inventory-empty',text));
       return true;
     }

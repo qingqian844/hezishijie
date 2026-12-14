@@ -228,3 +228,15 @@ test('a late purchase response after visiting a friend never adopts a wallet or 
   assert.equal(h.wallet.state.pending,false);assert.equal(h.wallet.state.boxCrystals.balance,8);
   assert.equal(tickets().length,1);
 });
+
+test('the permanent first landscape tile also restores a purchased theme without another debit',async t=>{
+  const {x,open,balance}=await marketWallet(t),{h,click,deliver,sync}=await open();
+  click('背景');await sync();click('购买欢乐雪地');await sync();click('确认购买欢乐雪地');await deliver();
+  click('去农场仓库');click('预览欢乐雪地');click('使用欢乐雪地');await deliver();
+  h.farm.showDrawer('backgrounds');
+  assert.equal(x.read().supplies.active,'snow');assert.equal(balance(),31);
+  click('使用永久农场原景');await deliver();
+  assert.equal(x.read().supplies.active,null);assert.equal(balance(),31);
+  assert.ok(h.label('使用永久农场原景').disabled);
+  assert.ok(h.label('预览欢乐雪地'));assert.equal(h.errors.length,0);
+});
