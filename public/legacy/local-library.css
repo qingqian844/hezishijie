@@ -9,3 +9,48 @@
 .library-notice{position:absolute;bottom:-28px;left:70px;right:70px;margin:0;padding:5px 9px;border:1px solid #dfc582;border-radius:5px;background:#fff9d8;color:#934127;font-size:14px;line-height:22px;text-align:center;z-index:6}.library-success-overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.08)}.library-success{width:400px;min-height:220px;background:#fffac4;border:1px solid #dbcf81;box-shadow:0 3px 15px #594b4855;text-align:center}.library-success h3{margin:0;padding:9px;background:#f0e5ab;font-size:20px;font-weight:normal}.library-success p{margin:44px 14px 29px;font-size:18px}.library-success-confirm{margin:0 auto 20px;padding:3px 19px;border:2px solid #689c4c;border-radius:12px;background:#f8ffd9;color:#387b34;font-size:20px!important;font-weight:bold!important}
 #libraryLayer img{margin:0}#libraryLayer .library-shelf-art{width:650px;height:534px}#libraryLayer .library-reader-art{width:752px;height:530px}
 @media(prefers-reduced-motion:no-preference){.library-book-entry,.library-stack,.library-page-button,.library-claim{transition:background-color .12s}}
+
+.library-panel .library-stack-title{position:absolute;left:404px;width:151px;height:40px;padding:0 0 1px;border:1px solid #ba915c;border-radius:4px;background:linear-gradient(#fffbed,#f3e9cc 75%,#e3cfab);color:#704123;font:bold 16px/34px "Microsoft YaHei",sans-serif;box-shadow:0 2px 0 1px #613d29}
+.library-stack-title:hover,.library-stack-title:focus-visible{color:#a92a15;filter:brightness(1.08)}
+.library-stack-0{top:304px;transform:rotate(-1deg)}.library-stack-1{top:361px;transform:rotate(1deg)}.library-stack-2{top:418px;transform:rotate(-2deg)}
+.library-spine-title{top:16px;height:269px;display:flex;align-items:center;gap:6px;letter-spacing:2px}
+.library-series{color:#8a251e;font-size:15px;letter-spacing:0}.library-short-title{font-size:16px;color:#1c486a;letter-spacing:2px}
+.library-volume-2 .library-short-title{color:#a1222e}
+.library-volume-single .library-short-title{color:#6a3416;font-size:20px;letter-spacing:5px}
+.library-cover{left:323px;top:34px;width:378px;height:484px}
+.library-cover .library-close{top:58px;right:-39px}
+.library-cover .library-return{left:108px;bottom:-39px}
+.library-jacket{position:absolute;inset:0;padding:0;border:0;background:none;filter:drop-shadow(3px 8px 8px #27110791)}
+.library-jacket-art{position:absolute;inset:0;width:378px;height:484px}
+.library-jacket-1 img{filter:hue-rotate(60deg)}.library-jacket-2 img{filter:hue-rotate(225deg)}
+.library-banner,.library-jacket-title,.library-jacket-open{position:absolute;left:36px;width:335px;display:block;text-align:center;font-family:"Microsoft YaHei",sans-serif;font-weight:900}
+.library-banner{top:58px;color:#ffde48;text-shadow:1px 3px #78321c,-1px -1px #663217,0 4px 6px #190b14;transform:rotate(-6deg);font-size:26px}
+.library-jacket-title{top:97px;color:#fff4fa;transform:rotate(-6deg);text-shadow:2px 3px #8a1c3f,-1px -1px #81202c,1px 4px 5px #290717;font-size:39px;letter-spacing:1px}
+.library-jacket-open{bottom:16px;left:107px;width:195px;line-height:32px;color:#fff2a2;font-size:15px;border:1px solid #fcd676;background:#190729d9;border-radius:22px}
+.library-jacket:hover .library-jacket-open{color:#491c16;background:#fff197}
+.library-reward-page .library-page-heading{margin-bottom:12px;text-align:left;color:#4e4998}
+.library-promo{font:16px/29px "Microsoft YaHei",sans-serif;text-align:center;color:#772709;background:linear-gradient(151deg,#ffe5b2,#ff9964);padding:12px 4px 16px;transform:rotate(-1deg);box-shadow:1px 3px #af391933}
+.library-promo strong{font-size:22px;text-shadow:0 1px #fff4d3}.library-promo p{margin:2px 0 5px}
+.library-promo span{display:block;text-align:left;padding-left:24px}.library-promo .library-chosen{font-weight:bold}
+.library-panel .library-more{margin:9px auto 0;border:2px solid #ee531e;border-radius:16px;padding:1px 13px;color:#9c300d;background:#ffeb76;font-weight:bold}
+.library-more:hover{filter:brightness(1.1)}
+.library-reward-page .library-claim{display:flex;align-items:center;justify-content:flex-start;gap:18px;margin:24px 0 0 6px;height:51px;padding:0 4px;border-radius:26px 8px 8px 26px}
+.library-hat,.library-bag{width:75px;height:75px;object-fit:contain;background:white;border-radius:50%;padding:13px;border:2px solid #cfc29d;box-shadow:0 3px #63462c33}
+.library-claim .library-hat{background:#52488d;border-color:#c7bcff}
+.library-transfer{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;color:#b39a59;font:bold 39px/1 sans-serif}
+.library-success p{margin:10px 12px 22px}
+@media(prefers-reduced-motion:no-preference){
+ .library-cover .library-jacket{transform-origin:left center;animation:library-open .29s ease-out}
+ .library-forward .library-paper-left,.library-backward .library-paper-right{animation:library-turn .3s ease-out;transform-origin:calc(100% + 42px) center;--angle:81deg}
+ .library-backward .library-paper-right{transform-origin:-42px center;--angle:-81deg}
+ @keyframes library-open{from{opacity:.3;transform:perspective(800px) rotateY(38deg)}}
+ @keyframes library-turn{from{opacity:.25;transform:perspective(810px) rotateY(var(--angle));background:#fff}to{opacity:1;transform:perspective(810px) rotateY(0);background:transparent}}
+}
+
+/* The shelf navigation belongs on the bottom timber, not below it. */
+.library-shelf .library-shelf-nav{top:469px;left:444px;width:156px;gap:5px}
+.library-shelf-nav .library-page-button{box-sizing:border-box;width:32px;min-width:32px;height:32px;padding:0;border:2px solid #9b7d5d;border-radius:50%;font-size:0!important;color:#433426;background:linear-gradient(#fff,#d2c9b8);box-shadow:0 2px 2px #4c2610a6}
+.library-shelf-nav .library-page-button::after{content:'◀';font-size:17px;line-height:26px}
+.library-shelf-nav .library-page-button:last-child::after{content:'▶'}
+.library-shelf-nav .library-shelf-number{padding:1px 13px;color:#7d2409;background:#ff9337;border:1px solid #ac591b;font-size:15px;border-radius:16px}
+.library-shelf .library-shelf-nav button:disabled{opacity:.82;color:#82735f}

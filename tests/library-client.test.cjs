@@ -26,7 +26,7 @@ function setup(){
  function end(id=api.books[0].id){api.open();api.read(id);for(let i=0;i<7;i++)api.turn(1);}
  return {api,context,document,listeners,requests,opener,adopt,emit,end,claim,get profile(){return profile;},get stops(){return stops;},get:s=>body.querySelector(s),all:s=>body.querySelectorAll(s),button:label=>body.querySelectorAll('button').find(n=>n.getAttribute('aria-label')===label),async accept(index=0,id='baozi'){adopt({...profile,revision:profile.revision+1,inventory:{...profile.inventory,caps:[[id,'包子帽',0,'Infinity']]}});requests[index].resolve({profile});await settle();}};
 }
-test('two shelf pages and all four original stories are usable without automatic requests or mutations',()=>{
+test('two shelf pages and all seven original stories are usable without automatic requests or mutations',()=>{
  const x=setup(),before=JSON.stringify(x.profile);x.api.open();assert.equal(x.stops,1);assert.equal(x.all('.library-book-entry').length,1);assert.equal(x.api.shelfPage,1);assert.equal(x.api.turnShelf(-1),false);x.button('下一页书架').click();assert.equal(x.api.shelfPage,2);assert.equal(x.all('.library-book-entry').length,3);assert.equal(x.api.turnShelf(1),false);
  for(const book of x.api.books){assert.equal(x.api.read(book.id),true);assert.match(x.get('.library-panel').textContent,/原创短篇/);assert.equal(x.all('.library-paper').length,2);assert.equal(x.api.turn(-1),false);for(let n=1;n<=7;n++){assert.equal(x.api.turn(1),true);assert.equal(x.api.spread,n);}assert.equal(x.api.turn(1),false);assert.deepEqual(x.all('.library-folio').map(n=>n.textContent),['14','15']);assert.ok(x.button('免费领取包子帽'));}
  assert.equal(x.requests.length,0);assert.equal(JSON.stringify(x.profile),before);assert.equal(x.api.read('invented'),false);
@@ -116,4 +116,40 @@ test('logout and pagehide release listeners, reject late reads and prevent old n
 test('reading keeps focus trap, Escape and pointer isolation without triggering the independent final-page hat claim',async()=>{
  const x=readingSetup();x.readFirst();const layer=x.get('.library-layer');let blocked=0,prevented=0;for(const name of ['pointerdown','pointerup','click','wheel'])layer.fire(name,{stopPropagation(){blocked++;}});layer.fire('keydown',{key:'Tab',stopPropagation(){blocked++;},preventDefault(){prevented++;}});assert.equal(x.document.activeElement,x.button('关闭书房阅读'));for(let i=0;i<7;i++)x.api.turn(1);assert.ok(x.button('免费领取包子帽'));assert.equal(x.requests.length,0);layer.fire('keydown',{key:'Escape',stopPropagation(){blocked++;},preventDefault(){prevented++;}});assert.equal(x.api.book,'');layer.fire('keydown',{key:'Escape',stopPropagation(){blocked++;},preventDefault(){prevented++;}});assert.equal(x.api.visible,false);assert.ok(blocked>=7&&prevented>=3);await x.acceptRead();assert.equal(x.get('#libraryLayer'),null);
  const current=readingSetup();current.readFirst();await current.acceptRead();for(let i=0;i<7;i++)current.api.turn(1);assert.equal(current.button('免费领取包子帽').disabled,false);assert.equal(current.requests.length,0);
+});
+
+test('adventure covers are previews, the last spread grants one real hat only after server acceptance',async()=>{
+ const x=readingSetup();x.api.open();assert.equal(x.all('.library-stack-title').length,3);
+ x.button('下一页书架').click();
+ for(const title of ['白毛富人的烦恼','寻找日光水镜','恐龙岛危机']){
+   x.button('阅读'+title).click();assert.ok(x.button('翻开'+title));assert.equal(x.api.book,'');
+   assert.equal(x.api.turnShelf(-1),false);x.button('返回书架').click();
+ }
+ assert.equal(x.reads.length,0);x.button('阅读恐龙岛危机').click();x.button('翻开恐龙岛危机').click();
+ assert.equal(x.reads[0].body.bookId,'island-signal');
+ x.button('阅读给灯塔的回信').click();assert.equal(x.api.spread,5);
+ x.button('下一页故事').click();x.button('下一页故事').click();assert.equal(x.button('免费领取包子帽').disabled,true);
+ assert.equal(x.reads.length,1);assert.equal(x.requests.length,0);await x.acceptRead();
+ assert.equal(x.api.spread,7);assert.equal(x.button('免费领取包子帽').disabled,false);
+ const grant=x.api.claimHat();assert.equal(x.get('.library-success'),null);assert.equal(await x.api.claimHat(),false);
+ await x.accept();assert.equal(await grant,true);assert.ok(x.get('.library-transfer'));assert.equal(x.requests.length,1);
+ x.button('确定').click();assert.ok(x.button('已拥有包子帽').disabled);
+ x.button('回到历险记书架').click();assert.equal(x.api.shelfPage,2);assert.equal(x.api.book,'');
+});
+test('rapid navigation cannot lose a reading failure or start a duplicate receipt',async()=>{
+ const x=readingSetup();x.readFirst();x.api.turn(1);x.api.read('wind-post');assert.equal(x.reads.length,1);
+ x.reads[0].reject(Error('稍后重试'));await settle();x.api.turn(1);assert.equal(x.api.spread,2);
+ x.button('重试打开书本').click();assert.deepEqual(x.reads[1].body,x.reads[0].body);
+ await x.acceptRead(1);assert.equal(x.api.busy,false);assert.equal(x.api.spread,2);
+});
+
+test('cover and reader keep keyboard navigation scoped after replacing a focused control',()=>{
+ const x=setup();x.api.open();x.button('下一页书架').click();
+ const b=x.button('阅读恐龙岛危机');b.focus();b.click();
+ assert.equal(x.document.activeElement,x.button('翻开恐龙岛危机'));
+ const key=key=>x.get('.library-layer').fire('keydown',{key});
+ key('ArrowRight');assert.equal(x.document.activeElement,x.get('.library-panel'));
+ assert.equal(x.api.book,'island-signal');key('ArrowRight');assert.equal(x.api.spread,1);
+ key('Escape');assert.equal(x.api.book,'');assert.equal(x.api.shelfPage,2);
+ x.button('阅读寻找日光水镜').click();key('ArrowLeft');assert.ok(x.button('阅读寻找日光水镜'));
 });

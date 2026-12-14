@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 484">
+ <title>恐龙岛危机 · 海上求援</title>
+ <defs>
+  <linearGradient id="sky" x1="0" x2=".2" y1="0" y2="1">
+   <stop stop-color="#230d27"/><stop offset=".43" stop-color="#ae3826"/><stop offset=".59" stop-color="#ffd680"/><stop offset=".85" stop-color="#71235b"/><stop offset="1" stop-color="#200e32"/>
+  </linearGradient>
+  <linearGradient id="flare"><stop stop-color="#ffe357" stop-opacity=".2"/><stop offset="1" stop-color="white"/></linearGradient>
+  <linearGradient id="ink" x1=".35" x2=".7" y2="1"><stop stop-color="#65d5ef"/><stop offset=".44" stop-color="#1186b6"/><stop offset="1" stop-color="#15286a"/></linearGradient>
+  <linearGradient id="night" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#0c152d"/><stop offset="1" stop-color="#512455"/></linearGradient>
+  <radialGradient id="port"><stop stop-color="#fcfb9a"/><stop offset=".55" stop-color="#f46d18"/><stop offset="1" stop-color="#b61d2f"/></radialGradient>
+  <pattern id="tiny" width="19" height="12" patternUnits="userSpaceOnUse"><circle cx="4" cy="3" r="1" fill="#fff1ba" opacity=".38"/></pattern>
+  <g id="citizen" stroke="#4f1c26" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+   <path fill="url(#port)" d="M-4 22Q-1 36 -13 36Q-20 47 -7 47H11Q22 40 9 34L7 22Z"/>
+   <path fill="#ffae23" d="M-33-18L-19-31L36-27L28-16L28 24L38 12L36-27L28-16Z"/>
+   <rect x="-34" y="-18" width="62" height="44" rx="7" fill="#ffda40"/>
+   <path fill="none" d="M-27-6L-13-1M5-1L18-7"/>
+   <ellipse cx="-19" cy="5" rx="5" ry="8" fill="#241133"/><ellipse cx="10" cy="5" rx="5" ry="8" fill="#241133"/>
+   <path fill="#f85045" d="M-13 18Q-8 8-1 14L2 20L-12 21Z"/>
+   <g fill="white" stroke="none"><circle cx="-20" cy="3" r="2"/><circle cx="9" cy="3" r="2"/></g>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H378V484H0Z"/>
+ <path fill="url(#tiny)" d="M0 0H378V274H0Z"/>
+ <path fill="#ed3980" opacity=".55" d="M0 0H378V54L0 38Z"/>
+ <path fill="url(#flare)" opacity=".77" d="M220 237L379 163V194ZM221 245L379 223V244ZM219 255L379 271V309ZM220 260L357 356L343 371Z"/>
+ <path fill="#6c2542" d="M0 289L84 244L143 286L208 264L308 279L378 258V484H0Z"/>
+ <path fill="url(#night)" d="M0 304Q48 270 93 307T185 305T279 308T378 281V484H0Z"/>
+ <g transform="rotate(-10 87 244)" stroke="#40122c" stroke-width="4" stroke-linejoin="round">
+  <path fill="#fff5cb" d="M75 213H103L115 305H64Z"/>
+  <path fill="#d93632" d="M74 230H105L109 255H71Z"/>
+  <rect fill="#76314c" x="65" y="205" width="48" height="9" rx="3"/>
+  <path fill="#ffee60" d="M73 181H104V205H73Z"/>
+  <path fill="#b73335" d="M60 180L88 159L118 180Z"/>
+ </g>
+ <g transform="rotate(18 220 260)" stroke="#472040" stroke-width="5">
+  <ellipse cx="220" cy="255" rx="82" ry="90" fill="#cf8460"/>
+  <ellipse cx="219" cy="249" rx="73" ry="82" fill="url(#night)" stroke="#ffd18c"/>
+  <ellipse cx="217" cy="244" rx="64" ry="74" fill="#28476a"/>
+  <path fill="#48abc8" d="M182 284V246Q208 221 241 250L255 292Z"/>
+  <path fill="#f9c053" d="M184 250L165 235L156 251Q166 273 184 267M245 251L271 233L280 245L250 270"/>
+  <path fill="#f9d561" d="M183 219Q180 183 216 183Q250 184 251 218L240 237H193Z"/>
+  <path fill="#fff7cd" d="M180 217Q174 204 197 203H245Q260 206 251 216L230 224L208 213L194 222Z"/>
+  <path fill="none" stroke="#ffb282" stroke-width="13" d="M181 294A35 35 0 0 1 251 294Z"/>
+  <path fill="none" stroke="#fff8df" stroke-width="4" d="M158 228Q164 185 205 174"/>
+ </g>
+ <path d="M0 353L108 306L159 296L195 305L225 289L258 303L365 256L378 484H0Z" fill="#351a4d" opacity=".63"/>
+ <g stroke="#2d1946" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="url(#ink)" d="M273 368Q366 382 364 323Q364 310 343 318Q346 342 265 335ZM184 398Q132 375 108 422Q120 385 158 360L199 366Z"/>
+  <path fill="url(#ink)" d="M319 410Q334 370 310 340L327 330L298 320L282 307L288 295L256 299C163 278 137 362 168 403L185 416Z"/>
+  <path fill="#183d71" d="M181 402Q167 373 245 363Q324 357 315 411Q262 449 181 402Z"/>
+  <path fill="#daf2f4" d="M196 340Q235 361 313 323Q275 368 208 353Z"/>
+  <path d="M222 345L219 353M237 344L239 355M258 341L261 351M275 337L279 346M290 332L293 339" stroke-width="2"/>
+  <circle cx="238" cy="314" r="18" fill="#e85139"/><circle cx="238" cy="314" r="10" fill="#6fe8f2"/>
+  <path fill="none" d="M267 314Q277 300 288 310"/>
+ </g>
+ <use href="#citizen" transform="translate(242 408) rotate(-8) scale(1.38)"/>
+ <use href="#citizen" transform="translate(92 359) rotate(-21) scale(.83)"/>
+ <g transform="translate(137 422) rotate(9)">
+  <use href="#citizen"/>
+  <path d="M-34-20Q-52-51-41-69Q-31-80-16-31L8-31Q14-76 27-68Q44-64 26-20Q42 19 19 22L-27 22Q-42 12-34-20Z" fill="#fff5dd" stroke="#601d49" stroke-width="3"/>
+  <path d="M-32-42L-39-60M16-40L24-59" stroke="#f492a1" stroke-width="6" stroke-linecap="round"/>
+  <ellipse rx="26" ry="17" fill="#ffb6a4"/>
+  <path d="M-21-4L-12 0L-19 3M17-5L9 0L17 4M-7 13Q0 1 5 11" stroke="#692741" stroke-width="3" fill="none"/>
+ </g>
+ <path fill="#efe046" d="M0 3H28V481H0Z"/><path fill="none" stroke="#aa630e" stroke-width="2" d="M10 4V481M25 4V481"/>
+ <path fill="url(#tiny)" d="M0 4H28V481H0Z"/>
+ <path fill="none" stroke="#ffeba8" opacity=".69" stroke-width="2" d="M30 1H377V483H30Z"/>
+</svg>

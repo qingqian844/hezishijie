@@ -2,7 +2,8 @@
  * original writing, not the missing historical novel. Rewards stay on server. */
 (function(root){
   'use strict';
-  const ASSETS=Object.freeze({shelfOne:'/legacy/UI/library/shelf-one-v1.png',shelfTwo:'/legacy/UI/library/shelf-two-v1.png',reader:'/legacy/UI/library/reader-v1.png'});
+  const ASSETS=Object.freeze({shelfOne:'/legacy/UI/library/shelf-one-v1.png',shelfTwo:'/legacy/UI/library/shelf-two-v1.png',reader:'/legacy/UI/library/reader-v1.png',
+    cover:'/legacy/UI/library/island-cover.svg',hat:'/legacy/canvas/mall/assets/wear/custom/baozi/s.png',bag:'/legacy/UI/bb_button/backpack.png'});
   const BOOKS=Object.freeze([
     {id:'wind-post',title:'风铃邮局',sections:['没有地址的信','沿着风寻找','月亮下的回信'],paragraphs:[
       '早晨，小棠在门口捡到一封信。信封没有地址，只画着一枚小小的风铃。风吹过来时，纸边轻轻响了一声。',
@@ -59,10 +60,53 @@
       '小安把纸条收进盒子，把橘子分给邻居。那只原本空荡荡的屋子，渐渐装满了许多人的故事。',
       '新年夜，他从屋顶的小窗看星星。远处许多窗户也亮着，山坡像变成了一张安静的星图。',
       '小安关上门，却没有关掉窗边的灯。他知道，总会有人朝着这点光，走完回家的最后一段路。'
+    ]},
+    {id:'feather-secret',title:'白毛富人的烦恼',sections:['一枚会唱歌的扣子','满仓库的晴天','交换一阵风'],paragraphs:[
+      '白先生有一座仓库。每逢海上刮起雾，他便拉开抽屉，从里面挑一小块晴天，别在领口上。',
+      '可是今天，抽屉里有东西在唱歌。他伸手一摸，摸到一枚圆滚滚的蓝扣子。它翻了个身，发出一声短短的汽笛。',
+      '“我哪有这样的衣服？”白先生把扣子贴到耳边。汽笛后头传来一句话：“请把早晨还给我们！”',
+      '白先生吓得竖起了满头白毛。他叫来跑腿的小栎，翻开厚厚的账本。三年前的今天，他买下了码头最后一个晴朗的早晨。',
+      '小栎赶去码头。卖鱼人正举着一盏灯，在雾里给客人挑鱼。海鸥蹲成一排，没有一只肯起飞。',
+      '“我只是想让仓库亮一点。”白先生打开门，里面亮得人睁不开眼。他摸着墙走了很久，才找到写着‘码头’的箱子。',
+      '箱盖一掀，一排金色的波纹就溜到他脚边。可它们谁也不肯往外走。没有海风，波纹就找不到回家的路。',
+      '仓库里有整整三百种晴天，却没有一阵风。小栎把两根手指含在嘴里，吹出一声长哨。',
+      '码头上，海鸥听见了。最小的一只张开翅膀，第二只也跟着扑扇。那点小风越吹越大，一直吹进仓库。',
+      '波纹游出了门，一串又一串。白先生站在门边，想伸手拦一拦，忽然听见蓝扣子笑了。',
+      '太阳从海面升起来的时候，大家才发现，那根本不是扣子，而是一扇从船上掉下来的小舷窗。',
+      '白先生把舷窗安回船头。第二天，他的仓库里一块晴天也没有了。可他拉开窗帘，屋子竟然比以前还亮。'
+    ]},
+    {id:'sun-mirror',title:'寻找日光水镜',sections:['照不见自己的镜子','树根下的站台','最后一束光'],paragraphs:[
+      '湿地有一面镜子，只照得出不在跟前的东西。小栎站在镜子前，看见了一条挂满水珠的船缆。',
+      '“这是哒哒号的缆绳！”她刚把手放到镜框上，一串凉丝丝的气泡就从指缝里冒出来。',
+      '镜子那头的岸上，芦苇倒着长。小栎跳下去，鞋底稳稳地踩住了天空。口袋里的车票却掉到了树梢上。',
+      '一只系着领结的蜗牛替她捡回车票。“请问，去海边的车往哪儿开？”蜗牛指了指树根。',
+      '树根底下果然有个小站台。站牌写着：每日一班，日落时发车。小栎看看头顶，太阳纹丝不动。',
+      '“我们有好几天没有影子了，”蜗牛说，“要是能找到日光水镜，或许能把太阳送回去。”',
+      '小栎趴下来观察水珠。每一颗里面都有小小的她，只有一颗，里面是一条挂满水珠的船缆。',
+      '她用手心托起那颗水珠。水珠里传来急促的声音：“谁在那边？我们的船迷路了！”',
+      '小栎认出了船上水手的声音。她将水珠举高，想让他看见站牌，阳光却先一步穿过了水珠。',
+      '一束细细的光落到站台上。蜗牛高兴地喊起来：“快看！我的影子，连领结也有！”',
+      '太阳缓缓滑向海面。末班车来了，车厢里坐着一船水手。大家你看看我，我看看你，忍不住笑起来。',
+      '小栎下车时把水珠留在站台。此后，每当船只走进浓雾，树根下就会准时亮起一盏灯。'
+    ]},
+    {id:'island-signal',title:'恐龙岛危机',sections:['海怪敲了三下','会走路的小岛','给灯塔的回信'],paragraphs:[
+      '哒哒号快到恐龙岛了。小栎已经能看见岸边那座红白相间的灯塔。奇怪的是，灯塔正在一寸一寸地往海里走。',
+      '咚、咚咚！有谁从外面敲了三下船舷。小栎推开舷窗，一只比窗子还大的眼睛正好奇地望着她。',
+      '船长举起望远镜：“海怪！”大伙儿都躲进船舱。小栎没来得及关窗，一条湿漉漉的触手递进来一只小鞋。',
+      '鞋底有三道短短的划痕。它太大了，够小栎在里面睡个午觉。她记得，岛上只有小恐龙穿这样的鞋。',
+      '灯塔又走了一步。小栎这才发现，它下面露出了四只脚，其中一只光着，正小心翼翼地避开礁石。',
+      '“是小恐龙背着灯塔在走！”船长转动舵轮，绕到岛的另一边。那儿原本有座小桥，如今只剩两排木桩。',
+      '隔着海峡，三只刚出壳的小恐龙挤在一块礁石上。潮水涨得太快，大恐龙想借灯塔的光，给孩子们照出一条路。',
+      '可是灯塔太重，光也只照得到天上。小栎朝那只大眼睛敲了三下窗框。咚、咚咚！',
+      '八条触手一起伸出海面。第一条接住鞋，第二条扶住灯塔，剩下的六条手拉着手，搭成一座软绵绵的桥。',
+      '小恐龙不敢动。小栎从口袋掏出一块点心，掰成三份。它们闻到香味，摇摇晃晃地跑过了桥。',
+      '最后一只刚跑到岸上，海水就漫过了礁石。大恐龙低下头，把灯塔放回原处，又把那只小鞋递还给了海怪。',
+      '回程的夜里，灯塔忽然闪了三下。一长，两短。小栎跑到船头，也用手电照了三下。远处，八条触手向她挥了挥。'
     ]}
   ].map(book=>Object.freeze({...book,sections:Object.freeze(book.sections),paragraphs:Object.freeze(book.paragraphs)})));
+  const ADVENTURES=BOOKS.slice(4),volumeOf=book=>ADVENTURES.indexOf(book)+1;
   const READ_VERSION='local-library-book-read-v1';
-  let options={},fallbackProfile={},initialized=false,layer=null,panel=null,shown=false,shelf=0,bookId='',spread=0,epoch=0,pending=null,returnFocus=null,notice='',success=false;
+  let options={},fallbackProfile={},initialized=false,layer=null,panel=null,shown=false,shelf=0,bookId='',coverId='',flip='',spread=0,epoch=0,pending=null,returnFocus=null,notice='',success=false;
   let renderVersion=0,readVersion=0,identityEpoch=0,knownScope=null,readPending=null,readAttempt=null,terminal=false,nonceSequence=0;
   const listeners=[];
   const profile=()=>options.getProfile?.()||root.BoxAPI?.getProfile?.()||fallbackProfile;
@@ -72,7 +116,7 @@
   const sameScope=(a,b)=>a.account===b.account&&a.server===b.server&&a.scene===b.scene&&a.visitOwner===b.visitOwner;
   function syncIdentity(){const next=readScope();if(knownScope&&(next.account!==knownScope.account||next.server!==knownScope.server))identityEpoch++;knownScope=next;return next;}
   const button=(cls,label,fn,text)=>{const el=make('button',cls,text),scope=syncIdentity(),ticket={epoch,renderVersion,identityEpoch,scope};el.type='button';el.setAttribute('aria-label',label);el.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const current=syncIdentity();if(!terminal&&shown&&panel&&el.isConnected&&[...panel.querySelectorAll('button')].includes(el)&&ticket.epoch===epoch&&ticket.renderVersion===renderVersion&&ticket.identityEpoch===identityEpoch&&sameScope(ticket.scope,current))fn();});return el;};
-  const readCurrent=task=>!terminal&&shown&&task.version===readVersion&&task.epoch===epoch&&task.identityEpoch===identityEpoch&&bookId===task.body.bookId&&sameScope(task.scope,syncIdentity());
+  const readCurrent=task=>!terminal&&shown&&task.version===readVersion&&task.identityEpoch===identityEpoch&&bookId===task.body.bookId&&sameScope(task.scope,syncIdentity());
   const reading=()=>Boolean(readPending&&readCurrent(readPending));
   const busy=()=>Boolean(pending&&pending.account===account())||reading();
   function cancelRead(){readVersion++;readAttempt=null;readPending=null;}
@@ -100,14 +144,24 @@
     options.stopMovement?.();returnFocus=document.activeElement;layer=make('div','library-layer');layer.id='libraryLayer';
     for(const name of ['pointerdown','pointerup','click','wheel'])layer.addEventListener(name,event=>event.stopPropagation());
     layer.addEventListener('keydown',onKey);panel=make('section','library-panel');panel.tabIndex=-1;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');layer.append(panel);(options.container||document.body).append(layer);render();panel.focus();
+    // Warm the two page backgrounds only for actual library visitors.
+    if(typeof root.Image==='function')for(const url of [ASSETS.shelfTwo,ASSETS.reader,ASSETS.cover]){
+      const image=new root.Image();image.src=url;
+    }
   }
-  function close(){shown=false;epoch++;cancelRead();success=false;notice='';layer?.remove();layer=null;panel=null;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
+  function close(){shown=false;coverId='';flip='';epoch++;cancelRead();success=false;notice='';layer?.remove();layer=null;panel=null;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   function destroy(){close();listeners.splice(0).forEach(([name,fn])=>root.removeEventListener(name,fn));initialized=false;}
   function currentBook(){return BOOKS.find(book=>book.id===bookId);}
-  function turnShelf(delta){if(!shown||bookId||![-1,1].includes(delta))return false;const next=shelf+delta;if(next<0||next>1)return false;shelf=next;notice='';render();return true;}
-  function read(id){if(terminal||!shown||!BOOKS.some(book=>book.id===id))return false;if(readPending&&readCurrent(readPending)&&bookId===id)return true;cancelRead();epoch++;bookId=id;spread=0;notice='';success=false;render();const scope=syncIdentity();if(typeof options.readBook==='function'&&/^\d{1,9}$/.test(scope.account)&&scope.server>=1&&scope.server<=120&&scope.scene==='book'){const nonce=root.crypto?.randomUUID?.()||'library-'+Date.now().toString(36)+'-'+(++nonceSequence).toString(36)+'-'+Math.random().toString(36).slice(2);readAttempt={scope,identityEpoch,epoch,version:readVersion,body:{bookId:id,version:READ_VERSION,nonce},request:options.readBook,failed:false};sendRead(readAttempt);}return true;}
-  function turn(delta){if(!shown||!bookId||success||![-1,1].includes(delta))return false;const next=spread+delta;if(next<0||next>7)return false;epoch++;spread=next;notice='';render();return true;}
-  function back(){epoch++;cancelRead();bookId='';spread=0;notice='';success=false;render();}
+  function turnShelf(delta){if(!shown||bookId||coverId||![-1,1].includes(delta))return false;const next=shelf+delta;if(next<0||next>1)return false;shelf=next;notice='';render();return true;}
+  function read(id){if(terminal||!shown||!BOOKS.some(book=>book.id===id))return false;if(readPending&&readCurrent(readPending)&&bookId===id)return true;cancelRead();epoch++;coverId='';flip='';bookId=id;spread=0;notice='';success=false;render();const scope=syncIdentity();if(typeof options.readBook==='function'&&/^\d{1,9}$/.test(scope.account)&&scope.server>=1&&scope.server<=120&&scope.scene==='book'){const nonce=root.crypto?.randomUUID?.()||'library-'+Date.now().toString(36)+'-'+(++nonceSequence).toString(36)+'-'+Math.random().toString(36).slice(2);readAttempt={scope,identityEpoch,version:readVersion,body:{bookId:id,version:READ_VERSION,nonce},request:options.readBook,failed:false};sendRead(readAttempt);}return true;}
+  function goSpread(next){
+    if(next<0||next>7||next===spread)return false;
+    epoch++;flip=next>spread?'forward':'backward';spread=next;
+    if(!readAttempt?.failed)notice='';
+    render();return true;
+  }
+  function turn(delta){if(!shown||!bookId||success||![-1,1].includes(delta))return false;return goSpread(spread+delta);}
+  function back(){epoch++;cancelRead();bookId='';coverId='';flip='';spread=0;notice='';success=false;render();}
   async function sendRead(task){
     if(!readCurrent(task)||reading())return false;readPending=task;task.failed=false;notice='';render();
     try{
@@ -122,40 +176,85 @@
     finally{if(readPending===task)readPending=null;if(readCurrent(task))render();}
   }
   function onKey(event){
-    event.stopPropagation();if(event.key==='Escape'){event.preventDefault();if(success){success=false;render();}else if(bookId)back();else close();}
-    else if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();const delta=event.key==='ArrowLeft'?-1:1;if(bookId)turn(delta);else turnShelf(delta);}
+    event.stopPropagation();if(event.key==='Escape'){event.preventDefault();if(success){success=false;render();}else if(coverId||bookId)back();else close();}
+    else if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();const delta=event.key==='ArrowLeft'?-1:1;if(bookId)turn(delta);else if(coverId){if(delta===1)read(coverId);else back();}else turnShelf(delta);}
     else if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled)')];if(success){const confirm=panel.querySelector('.library-success-confirm');event.preventDefault();confirm?.focus();return;}const first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first?.focus();}}
   }
   function render(){
-    if(!shown||!panel)return;renderVersion++;const focused=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();panel.className='library-panel '+(bookId?'library-reader':'library-shelf');panel.setAttribute('aria-label',bookId?currentBook().title+'·原创短篇':'盒子书房');panel.setAttribute('aria-busy',String(busy()));
+    if(!shown||!panel)return;renderVersion++;const focused=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();panel.className='library-panel '+(bookId?'library-reader':coverId?'library-cover':'library-shelf');panel.setAttribute('aria-label',bookId?currentBook().title+'·原创短篇':coverId?'历险记封面':'盒子书屋');panel.setAttribute('aria-busy',String(busy()));
     panel.append(button('library-close','关闭书房阅读',close));
-    if(bookId)renderReader();else renderShelf();
+    if(bookId)renderReader();else if(coverId)renderCover();else renderShelf();
     if(notice){const status=make('p','library-notice',notice);status.setAttribute('role','status');if(readAttempt?.failed&&readCurrent(readAttempt))status.append(button('library-read-retry','重试打开书本',()=>sendRead(readAttempt),'重试'));panel.append(status);}
-    if(success)renderSuccess();else [...panel.querySelectorAll('button:not(:disabled)')].find(el=>el.getAttribute('aria-label')===focused)?.focus();
+    if(success)renderSuccess();
+    else{
+      const previous=[...panel.querySelectorAll('button:not(:disabled)')].find(el=>el.getAttribute('aria-label')===focused);
+      (previous||(coverId?panel.querySelector('.library-jacket'):null)||panel).focus({preventScroll:true});
+    }
+  }
+  function picture(src,cls){
+    const img=make('img',cls);img.src=src;img.alt='';return img;
+  }
+  function renderCover(){
+    const book=BOOKS.find(b=>b.id===coverId),volume=volumeOf(book);
+    const cover=button('library-jacket library-jacket-'+volume,'翻开'+book.title,()=>read(book.id));
+    cover.append(picture(ASSETS.cover,'library-jacket-art'),
+      make('span','library-banner','盒子勇士历险记 '+volume),
+      make('strong','library-jacket-title',book.title),
+      make('span','library-jacket-open','原创短篇　翻开阅读 ›'));
+    panel.append(cover,button('library-return','返回书架',back,'返回书架'));
   }
   function renderShelf(){
-    const art=make('img','library-shelf-art');art.src=shelf?ASSETS.shelfTwo:ASSETS.shelfOne;art.alt='';panel.append(art,make('h2','library-shelf-title','盒子书房'),make('p','library-shelf-subtitle','原创小故事　翻开一本，开始阅读'));
-    const entries=shelf?BOOKS.slice(1):BOOKS.slice(0,1);
-    entries.forEach((book,index)=>{const item=button('library-book-entry '+(shelf?'library-volume-'+index:'library-volume-single'),'阅读'+book.title,()=>read(book.id));item.append(make('span','library-spine-title',book.title));panel.append(item);});
-    panel.append(button('library-stack','阅读风铃邮局',()=>read(BOOKS[0].id),'翻开故事书'));
+    panel.append(picture(shelf?ASSETS.shelfTwo:ASSETS.shelfOne,'library-shelf-art'),
+      make('h2','library-shelf-title',shelf?'盒子勇士历险记':'盒子书屋'),
+      make('p','library-shelf-subtitle',shelf?'点击书脊翻开封面　·　读至末页领取包子帽':'原创小故事　翻开一本，开始阅读'));
+    const entries=shelf?ADVENTURES:BOOKS.slice(0,1);
+    entries.forEach((book,index)=>{
+      const item=button('library-book-entry '+(shelf?'library-volume-'+index:'library-volume-single'),'阅读'+book.title,()=>{
+        if(!shelf)return read(book.id);
+        coverId=book.id;epoch++;render();
+      });
+      const spine=make('span','library-spine-title');
+      if(shelf)spine.append(make('small','library-series','盒子勇士历险记'+'①②③'[index]));
+      spine.append(make('span','library-short-title',book.title));item.append(spine);panel.append(item);
+    });
+    if(!shelf)BOOKS.slice(1,4).forEach((book,i)=>panel.append(button('library-stack-title library-stack-'+i,'阅读'+book.title,()=>read(book.id),book.title)));
+    else panel.append(button('library-stack','返回原创小故事',()=>turnShelf(-1),'原创小故事'));
     const nav=make('nav','library-shelf-nav');nav.setAttribute('aria-label','书架翻页');const prev=button('library-page-button','上一页书架',()=>turnShelf(-1),'上一页'),next=button('library-page-button','下一页书架',()=>turnShelf(1),'下一页');prev.disabled=shelf===0;next.disabled=shelf===1;nav.append(prev,make('span','library-shelf-number',(shelf+1)+'/2'),next);panel.append(nav);
   }
   function appendPage(page,number,book){
     const heading=make('h3','library-page-heading'),body=make('div','library-page-copy');
-    if(number===0){page.className+=' library-title-page';heading.textContent=book.title;body.append(make('p','library-original','原创短篇'),make('p','library-intro','在一段小小的旅程里，发现身边的温暖。'),make('p','library-reading-hint','点击“下一页”或按方向键翻阅。'));}
-    else if(number===1){heading.textContent='目录';book.sections.forEach((title,index)=>{const target=1+index*2;body.append(button('library-toc-entry','阅读'+title,()=>{spread=target;render();},title+'　'+(target*2)));});body.append(make('p','library-original-note','本书为原创短篇故事。'));}
-    else if(number===15){heading.textContent='故事读完了';body.append(make('p','library-end-copy','谢谢你读到这里。把今天发现的温暖，也分享给身边的人吧。'),make('p','library-original-note','原创短篇 · '+book.title));const claimed=ownsHat(),claim=button('library-claim',claimed?'已拥有包子帽':'免费领取包子帽',claimHat,claimed?'已拥有包子帽':busy()?'正在领取…':'免费领取包子帽');claim.disabled=claimed||busy();body.append(claim,button('library-back-end','返回书架',back,'返回书架'));}
+    if(number===0){page.className+=' library-title-page';heading.textContent=book.title;body.append(make('p','library-original','原创短篇'),make('p','library-intro',volumeOf(book)?'盒子勇士历险记 · 第'+volumeOf(book)+'册':'在一段小小的旅程里，发现身边的温暖。'),make('p','library-reading-hint','点击“下一页”或按方向键翻阅。'));}
+    else if(number===1){heading.textContent='目录';book.sections.forEach((title,index)=>{const target=1+index*2;body.append(button('library-toc-entry','阅读'+title,()=>goSpread(target),title+'　'+(target*2)));});body.append(make('p','library-original-note','本书为原创短篇故事。'));}
+    else if(number===15){
+      heading.textContent='故事读完了';page.className+=' library-reward-page';
+      const promo=make('div','library-promo');
+      promo.append(make('strong','','盒子勇士历险记'),make('p','','想再读一个故事吗？'),
+        ...ADVENTURES.map((entry,i)=>make('span',entry===book?'library-chosen':'','第'+(i+1)+'册　'+entry.title)),
+        button('library-more','回到历险记书架',()=>{shelf=1;back();},'翻开历险记书架'));
+      const claimed=ownsHat(),label=claimed?'已拥有包子帽':'免费领取包子帽',claim=button('library-claim',label,claimHat);
+      claim.disabled=claimed||busy();claim.append(picture(ASSETS.hat,'library-hat'),make('span','',claimed?label:reading()?'确认阅读中…':busy()?'正在领取…':label));
+      body.append(promo,claim);
+    }
+    else if(number===14&&volumeOf(book)){
+      const notes=[
+        '白先生在船舱里留了一张纸条：有谁知道，为什么没点灯的夜里，一面小镜子会照亮整片水面？',
+        '这天，信箱里多了一张湿漉漉的船票。票上只有一行歪歪扭扭的字：快来恐龙岛，灯塔不见了！',
+        '那枚会唱歌的扣子，照不见自己的镜子，还有灯塔传来的三声问候，小栎一件也没忘。下一次开船，你要不要一起来？'
+      ];
+      heading.textContent='写在最后';body.append(make('p','',notes[volumeOf(book)-1]),make('p','library-the-end',book===ADVENTURES.at(-1)?'（完）':'（未完待续）'));
+    }
     else if(number===14){heading.textContent='写在最后';body.append(make('p','','一封信、一把伞、一颗种子，或是一扇亮着灯的窗，都可以成为一段故事的开始。下一次路过熟悉的街角时，也停下来看看吧。'),make('p','','也许，你正是另一个故事里温暖的朋友。'),make('p','library-the-end','（完）'));}
     else{const index=number-2;heading.textContent=book.sections[Math.min(2,Math.floor(index/4))];body.append(make('p','',book.paragraphs[index]));}
-    page.append(heading,body,make('span','library-folio',number));
+    page.append(heading,body,make('span','library-folio',number||''));
   }
   function renderReader(){
     const book=currentBook(),art=make('img','library-reader-art');art.src=ASSETS.reader;art.alt='';panel.append(art);
     for(let side=0;side<2;side++){const page=make('article','library-paper '+(side?'library-paper-right':'library-paper-left'));appendPage(page,spread*2+side,book);panel.append(page);}
+    if(flip){panel.className+=' library-'+flip;flip='';}
     const prev=button('library-reader-prev library-page-button','上一页故事',()=>turn(-1),'上一页'),next=button('library-reader-next library-page-button','下一页故事',()=>turn(1),'下一页');prev.disabled=spread===0||success;next.disabled=spread===7||success;panel.append(prev,next,button('library-return','返回书架',back,'返回书架'));
   }
   async function claimHat(){
-    if(!shown||!bookId||spread!==7||busy())return false;
+    if(!shown||success||!bookId||spread!==7||busy())return false;
     if(ownsHat()){notice='你已经拥有包子帽了。';render();return false;}
     if(!account()){notice='请先登录后领取。';render();return false;}
     if(typeof options.claimBaozi!=='function'){notice='领取暂时不可用，请稍后重试。';render();return false;}
@@ -169,7 +268,13 @@
     finally{if(pending===task)pending=null;if(shown&&task.account===account())render();}
   }
   function renderSuccess(){
-    const overlay=make('div','library-success-overlay'),dialog=make('section','library-success');dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','系统提示');dialog.append(make('h3','','系统提示'),make('p','','获得包子帽，已放入背包中。'),button('library-success-confirm','确定',()=>{success=false;render();},'确定'));overlay.append(dialog);panel.append(overlay);dialog.querySelector('button')?.focus();
+    const overlay=make('div','library-success-overlay'),dialog=make('section','library-success'),transfer=make('div','library-transfer');
+    dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','系统提示');
+    transfer.setAttribute('aria-hidden','true');
+    transfer.append(picture(ASSETS.hat,'library-hat'),make('span','','→'),picture(ASSETS.bag,'library-bag'));
+    dialog.append(make('h3','','系统提示'),transfer,make('p','','获得包子帽，已放入背包中。'),
+      button('library-success-confirm','确定',()=>{success=false;render();},'确定'));
+    overlay.append(dialog);panel.append(overlay);dialog.querySelector('button')?.focus();
   }
   root.BoxLibrary={init,open,close,destroy,read,turn,turnShelf,claimHat,ownsHat,assets:ASSETS,books:BOOKS,handleHotspot(id){if(terminal||id!=='book-shelf')return false;open();return true;},get visible(){return shown;},get busy(){return busy();},get shelfPage(){return shelf+1;},get book(){return bookId;},get spread(){return spread;}};
 })(window);

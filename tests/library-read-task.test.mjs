@@ -44,11 +44,11 @@ function fixture(t){
   t.after(()=>db.close());return {db,one,run,missions,library,user,patch,prepare,talk,body,snapshot,profile:requireProfile,request,advance:ms=>time+=ms,failPersist:value=>failPersist=value,failHook:value=>failHook=value};
 }
 
-test('server catalog is exactly the existing four client stories and all three art files stay outside the reading contract',()=>{
+test('server catalog is exactly the seven client stories and the art files stay outside the reading contract',()=>{
   const sandbox={};sandbox.window=sandbox;vm.runInNewContext(readFileSync(new URL('../public/legacy/local-library.js',import.meta.url),'utf8'),sandbox);
   assert.deepEqual(JSON.parse(JSON.stringify(sandbox.BoxLibrary.books)),JSON.parse(JSON.stringify(LIBRARY_BOOKS)));
-  assert.equal(LIBRARY_BOOKS.length,4);for(const b of LIBRARY_BOOKS)assert.match(libraryContentHash(b),/^[a-f0-9]{64}$/);
-  assert.equal(Object.keys(sandbox.BoxLibrary.assets).length,3);
+  assert.equal(LIBRARY_BOOKS.length,7);for(const b of LIBRARY_BOOKS)assert.match(libraryContentHash(b),/^[a-f0-9]{64}$/);
+  assert.equal(Object.keys(sandbox.BoxLibrary.assets).length,6);
 });
 
 test('1028 accepts source dialogues, one real book request reaches ready without money or inventory, then normal claim pays once',t=>{
@@ -131,4 +131,14 @@ test('actual public-book savePosition with empty visitOwner returns client-compa
 
 test('a historical receipt with an empty public-scene owner replays with canonical context without rewriting or granting new credit',t=>{
   const x=fixture(t),account=x.user(),body=x.body();x.patch(account,{visitOwner:''});const first=x.library.readLibraryBook(account,body);assert.equal(first.libraryRead.context.visitOwner,account);assert.equal(x.one('SELECT visit_owner FROM library_read_receipts').visit_owner,account);x.run('UPDATE library_read_receipts SET visit_owner=? WHERE account=?','',account);const saved=x.snapshot();const replay=x.library.readLibraryBook(account,body);assert.equal(replay.libraryRead.context.visitOwner,String(replay.profile.visitOwner||replay.profile.account));assert.equal(replay.libraryRead.replayed,true);assert.equal(replay.libraryRead.taskAdvanced,false);assert.equal(replay.libraryRead.receiptId,first.libraryRead.receiptId);assert.equal(x.snapshot(),saved);assert.equal(x.one('SELECT count(*) AS n FROM mission_receipts').n,0);
+});
+
+test('the third adventure can advance 1028 once, without claiming the hat or paying out for the cover',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);x.talk(a);x.talk(a);
+  const before=x.profile(a),req=x.body('island-signal'),res=x.library.readLibraryBook(a,req);
+  assert.equal(res.book.title,'恐龙岛危机');assert.equal(res.book.paragraphs.length,12);
+  assert.equal(res.libraryRead.taskAdvanced,true);assert.equal(res.missions.active.status,'ready');
+  assert.equal(x.library.readLibraryBook(a,req).libraryRead.receiptId,res.libraryRead.receiptId);
+  assert.deepEqual(x.profile(a).inventory,before.inventory);
+  assert.equal(x.one('SELECT count(*) AS n FROM library_read_receipts').n,1);
 });
