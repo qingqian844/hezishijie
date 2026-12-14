@@ -80,7 +80,12 @@
    for(let n=0;n<2;n++){
     const data=await api.request('/api/kunta',{adoptProfile:false});
     if(!here())return;
-    if(receive(data)){if(!retry)notice='';return;}
+    const initial=!ready;
+    if(receive(data)){
+     if(!retry)notice='';
+     if(initial&&k&&!retry&&root.location.search==='?view=pack')selected={kind:'pack'};
+     return;
+    }
    }
    throw Error('训练记录已有更新，请重新读取');
   }catch(e){failed=true;notice=e.message||'暂时无法读取训练记录';}

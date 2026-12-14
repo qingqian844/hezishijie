@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const {readFileSync}=require('node:fs'),{join}=require('node:path');
 const {dom,settle,clone}=require('./helpers/auth-kunta-fixture.cjs');
 const source=readFileSync(join(__dirname,'../public/legacy/canvas/yinwei/training.js'),'utf8');
-async function setup(storage=new Map()){
+async function setup(storage=new Map(),search=''){
  const {dojoView}=await import('../server/kunta-dojo.mjs');
  const {Events,document,Element}=dom();
  Object.defineProperty(Element.prototype,'lastChild',{get(){return this.children.at(-1);}});
@@ -18,7 +18,7 @@ async function setup(storage=new Map()){
  host.BoxAPI={getProfile:()=>p,request:(url,options)=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject})),adopt:v=>adopted.push(v)};
  host.postMessage=data=>messages.push(data);
  host.dispatchEvent=e=>host.emit(e.type,e);
- Object.assign(root,{parent:host,window:root,document,location:{origin:'http://localhost:8080'},performance:{now:()=>elapsed},
+ Object.assign(root,{parent:host,window:root,document,location:{search,origin:'http://localhost:8080'},performance:{now:()=>elapsed},
   CustomEvent:class {constructor(type,init){this.type=type;this.detail=init.detail;}},
   crypto:{randomUUID:()=>'training-uuid-'+(++counter)},
   setInterval:fn=>(tick=fn,1),clearInterval:()=>{tick=null;},
@@ -88,4 +88,14 @@ test('a rejected claim refreshes the real job, never invents a receipt, and cann
  x.state.dojo.active=null;x.state.revision++;
  await x.respond(x.packet);assert.match(x.byId('message').textContent,/任务已变化/);
  assert.ok(x.find('拉筋练骨 · 训练'));assert.equal(x.byId('popup').hidden,true);assert.equal(x.adopted.length,0);
+});
+
+test('a bag shortcut opens the pack only on the first settled read',async()=>{
+ const x=await setup(new Map(),'?view=pack');
+ await x.respond(x.packet);assert.match(x.byId('popup').textContent,/我的道场 · 精力/);
+ x.root.emit('keydown',{key:'Escape',preventDefault(){}});
+ assert.equal(x.byId('popup').hidden,true);
+ x.host.emit('box:kunta-updated',{detail:{account:x.p.account,revision:8}});
+ x.state.revision=8;await x.respond(x.packet);
+ assert.equal(x.byId('popup').hidden,true);
 });

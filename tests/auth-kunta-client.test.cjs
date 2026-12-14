@@ -171,3 +171,62 @@ test('authenticated card PK delegate navigates the equipment duel route only wit
   e.get('.kunta-main-weapon').click();e.button('卸下').click();pk();assert.equal(e.messages.length,1,'pending write blocks a captured sidebar callback');actions(e)[0].reject(Error('连接已断开'));await settle();pk();assert.equal(e.messages.length,1,'uncertain original nonce blocks navigation');hint(e,4);pk();assert.equal(e.messages.length,1);e.api.close();pk();assert.equal(e.messages.length,1,'closed instance cannot navigate');
   const updating=setup(),updatedDelegate=capture(updating);await updating.boot(packet(await canonical()));const beforeHint=updatedDelegate();hint(updating,5);beforeHint();assert.equal(updating.messages.length,0,'a pending authoritative revision cannot be bypassed by a previously captured callback');assert.equal(actions(updating).length,0);
 });
+
+const redBag=()=>setup({search:'?view=bag',scene:'tower1F'});
+async function withSupplies(extra={}){
+ const dto=await canonical();dto.secretOrders=31;dto.completedLessons=3;
+ dto.dojo={energy:80,maxEnergy:100,bands:3,mud:2,tonics:[{name:'人参叶',itemId:'60040005',energy:20,quantity:5}]};
+ return Object.assign(dto,extra);
+}
+test('red bag opens the equipment book, reuses actual stats and filters only owned records',async()=>{
+ const e=redBag(),dto=await withSupplies();
+ await e.boot(packet(dto));
+ assert.equal(e.get('.ak-inventory').getAttribute('aria-label'),'隐卫背包');
+ assert.equal(e.all('.social-card-slot').length,12);assert.equal(e.all('.ak-pocket-cell').length,20);
+ assert.equal(e.all('.occupied').length,8);assert.equal(e.all('.empty').length,12);
+ assert.equal(e.get('.energy').title,'精力：80');assert.equal(e.get('.orders').title,'密令：31');
+ assert.equal(e.get('.kunta-lesson-count').textContent,'3');
+ assert.ok(e.button('上一页').disabled);assert.ok(e.button('下一页').disabled);
+ e.button('材料').click();assert.equal(e.all('.occupied').length,2);
+ e.button('橡皮筋 × 3').click();assert.match(e.get('.ak-dialog').textContent,/闯塔/);
+ e.button('×').click();e.button('密使').click();assert.equal(e.all('.occupied').length,0);
+ e.button('全部').click();e.button('武器').click();assert.equal(e.all('.occupied').length,2);
+ e.button('法宝和法具').click();assert.equal(e.all('.occupied').length,3);
+ e.button('恢复精力').click();assert.equal(e.all('.occupied').length,1);e.button('人参叶 × 5').click();
+ assert.match(e.get('.ak-dialog').textContent,/20 点精力/);e.button('去道场行囊').click();
+ assert.deepEqual(e.messages.map(m=>m.data),[{type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:'pack',combatMode:'kunta'}]);
+ assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);
+});
+test('red bag holds the original request through connection loss, adopts only server gear, and visits the actual dojo',async()=>{
+ const e=redBag();await e.boot(packet(await withSupplies()));
+ e.button('修炼竹剑 × 1').click();assert.match(e.get('.ak-dialog').textContent,/修炼竹剑 · Lv1/);
+ e.button('装备主武器').click();const req=actions(e)[0],body=clone(req.options.body);
+ assert.deepEqual(body,{action:'equip',instanceId:'owned-instance-5',slot:'weapon',expectedRevision:3,requestId:body.requestId});
+ req.reject(Error('响应中断'));await settle();
+ assert.equal(e.button('去道场').disabled,true);assert.equal(e.button('关闭').disabled,true);
+ assert.equal(e.api.state.loadout.weapon.name,'修炼木剑');e.button('重试刚才的操作').click();
+ assert.deepEqual(clone(actions(e)[1].options.body),body);
+ e.ack(actions(e)[1],packet(await canonical({revision:4,loadout:{weapon:'owned-instance-5',talisman:'owned-instance-2',auxiliary:Array(12).fill(null)}}),{replayed:true}));
+ await settle();e.button('×').click();
+ assert.ok(e.button('修炼竹剑 × 1 · 已装备'));assert.ok(e.button('主武器：修炼竹剑'));
+ e.button('辅助装备 3：昆塔 Lv8 开放').click();assert.match(e.get('.ak-status').textContent,/Lv8/);assert.equal(e.get('.ak-dialog'),null);
+ e.button('去道场').click();assert.equal(e.messages[0].data.view,'room');assert.equal(e.messages[0].data.scene,'meditationRoom');
+ assert.equal(e.saveAccess,0);assert.equal(actions(e).length,2);
+});
+test('book pages clamp after a newer inventory read and the card links back into the same book',async()=>{
+ const e=redBag(),dto=await withSupplies();
+ for(let i=0;i<17;i++)dto.bag.push({...dto.bag[0],name:'长剑'+i,instanceId:'fixture-long-'+i,equippedSlot:null});
+ await e.boot(packet(dto));assert.equal(e.all('.occupied').length,20);
+ e.button('下一页').click();assert.equal(e.all('.occupied').length,5);assert.ok(e.button('下一页').disabled);
+ const stale=e.button('长剑16 × 1');
+ const read=e.api.refresh();e.ack(reads(e).at(-1),packet(await canonical({revision:4})));await read;await settle();
+ assert.equal(e.all('.occupied').length,5);assert.ok(e.button('上一页').disabled);
+ stale.click();assert.equal(e.get('.ak-dialog'),null);
+ e.button('我的昆塔').click();assert.ok(e.get('.ak-journey'));e.button('昆塔背包').click();assert.ok(e.get('.ak-inventory'));
+ assert.equal(e.saveAccess,0);assert.equal(actions(e).length,0);
+});
+test('book entry for a non-member preserves the guard requirement and never invents owned gear',async()=>{
+ const e=redBag();await e.boot(packet(null,{enrollment:{eligible:false}}));
+ assert.equal(e.get('.ak-inventory'),null);assert.equal(e.get('.ak-pocket-cell'),null);e.button('前往密道').click();
+ assert.equal(e.messages[0].data.scene,'midao');assert.equal(actions(e).length,0);
+});

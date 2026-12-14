@@ -44,14 +44,14 @@ function projection(){
   vm.runInNewContext(source('local-kunta-card.js'),context);
   return {...d,context,api:context.BoxKuntaCard,holder,draws};
 }
-function setup({account='1234567',scene='meditationRoom',server=1,nonceUnavailable=false,secureRandomOnly=false}={}){
+function setup({account='1234567',scene='meditationRoom',server=1,search='',nonceUnavailable=false,secureRandomOnly=false}={}){
   const d=dom(),requests=[],draws=[],messages=[],replacements=[],timers=new Map();let now=100000,nextTimer=0,nonce=0,saveAccess=0,profile={account,name:'当前盒子',server,scene,coins:2718,revision:88,progress:{level:20},kunta:{level:999,strength:999999},inventory:{weapons:['unowned-counterfeit']}};
   const app=d.document.createElement('main');app.id='kunta-app';d.document.body.append(app);
   const host=new d.Events(),root=new d.Events();
   const request=(url,options={})=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}));
   const api={getProfile:()=>profile,request,requireSession:async()=>profile};
   Object.assign(host,{BoxAPI:api,postMessage:(data,origin)=>messages.push({data:clone(data),origin})});
-  Object.assign(root,{window:root,parent:host,document:d.document,console,BoxAPI:api,performance:{now:()=>now},location:{origin:'http://localhost:3210',replace:url=>replacements.push(url)},crypto:nonceUnavailable?{}:secureRandomOnly?{getRandomValues:array=>crypto.randomFillSync(array)}:{randomUUID:()=>('00000000-0000-4000-8000-'+String(++nonce).padStart(12,'0'))},BoxSave:new Proxy({},{get(){saveAccess++;throw Error('BoxSave must not be read');},set(){saveAccess++;throw Error('BoxSave must not be written');}}),BoxKuntaAppearance:{validate:value=>value&&value.boxColor?value:null,draw:(canvas,value)=>{if(!value||!value.boxColor)return false;draws.push({canvas,value:clone(value)});return true;}}});
+  Object.assign(root,{window:root,parent:host,document:d.document,console,BoxAPI:api,performance:{now:()=>now},location:{search,origin:'http://localhost:3210',replace:url=>replacements.push(url)},crypto:nonceUnavailable?{}:secureRandomOnly?{getRandomValues:array=>crypto.randomFillSync(array)}:{randomUUID:()=>('00000000-0000-4000-8000-'+String(++nonce).padStart(12,'0'))},BoxSave:new Proxy({},{get(){saveAccess++;throw Error('BoxSave must not be read');},set(){saveAccess++;throw Error('BoxSave must not be written');}}),BoxKuntaAppearance:{validate:value=>value&&value.boxColor?value:null,draw:(canvas,value)=>{if(!value||!value.boxColor)return false;draws.push({canvas,value:clone(value)});return true;}}});
   Object.assign(root,{setTimeout:(fn,ms)=>{const id=++nextTimer;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id)});
   vm.runInNewContext(source('local-kunta-card.js'),root);
   vm.runInNewContext(source('canvas/yinwei/kunta.js'),root);

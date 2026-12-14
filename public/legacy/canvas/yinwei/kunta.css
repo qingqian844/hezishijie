@@ -13,3 +13,84 @@
 .ak-bag-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0;min-height:130px;}.ak-bag-item{padding:6px 4px;border:2px solid #64aac8;background:#dcf2fb;border-radius:7px;color:#42677b;font:12px/17px SimSun;}.ak-bag-item[aria-pressed=true]{border-color:#e79f36;background:#fff1cc;}.ak-bag-item .kunta-item-icon{height:57px;}.ak-bag-item small{display:block;color:#9b6332;}
 .ak-detail{min-height:86px;padding:8px 12px;background:#fff7d8;border:1px solid #cbaa73;border-radius:7px;}.ak-detail p{margin:2px 0;}.ak-equip-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;}.ak-empty{padding:18px;text-align:center;}.ak-rule-copy{max-height:380px;overflow:auto;user-select:text;-webkit-user-select:text;}.ak-rule-copy p{margin:8px 0;}
 .ak-arena{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;gap:7px;text-align:center;padding:9px;background:#eaf4f3;border-radius:9px;}.ak-fighter canvas,.ak-fighter img{display:block;width:100px;height:118px;object-fit:contain;margin:0 auto;}.ak-hp{height:15px;border-radius:8px;overflow:hidden;background:#aa4045;margin:5px 10px;}.ak-hp i{display:block;height:100%;background:linear-gradient(#acde60,#5bb43d);}.ak-log{height:91px;overflow:auto;background:#fff4d4;border-radius:7px;margin:10px 0;padding:7px 11px;font-size:12px;}.ak-log p{margin:0;}.ak-controls{display:flex;justify-content:center;gap:9px;}.ak-result{padding:5px 0;text-align:center;color:#a36523;font-weight:bold;}
+
+/* Episode 2 05:10. The red bag's open book is separate from the
+   public card and the unrelated citizen bag. Only the character projection
+   and our original, account-scoped equip dialog are shared. */
+.ak-inventory{position:relative;width:820px;height:480px;isolation:isolate;color:#323852;font:bold 15px/22px SimSun,"Microsoft YaHei",sans-serif;filter:drop-shadow(1px 4px 1px #38241066)}
+.ak-inventory button{padding:0;border:0;background:none;color:inherit}
+.ak-inventory button:hover:not(:disabled){filter:brightness(1.12)}
+.ak-inventory button:focus-visible{outline:3px solid #ffcf36;outline-offset:1px}
+.ak-inventory::before,.ak-inventory::after{content:"";position:absolute;z-index:-2}
+.ak-inventory::before{left:34px;top:18px;width:753px;height:462px;border:2px solid #eda440;border-radius:17px 20px 6px 6px;background:linear-gradient(#ffce67,#e79933);box-shadow:inset 2px 0 0 #fff1b7,1px 3px 0 #96642f}
+.ak-inventory::after{left:45px;right:45px;top:25px;bottom:10px;border-radius:13px 16px 5px 5px;background:linear-gradient(96deg,#fff 0%,#9dd8ee33 6%,#98d3ec00 25%),linear-gradient(90deg,#9ad9f4,#b2e8fc 44%,#83bfe8 48.8%,#58a7d7 49.9%,#d59543 49.9% 50.85%,#a2e9ff 50.85% 51.8%,#b0e4f8 54%,#8bd6ee);box-shadow:inset 0 2px 3px #f3fdff,inset -1px -2px 6px #62b8df}
+.ak-spine{position:absolute;left:391px;top:50px;width:38px;height:396px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;z-index:2;pointer-events:none}
+.ak-spine i{position:relative;width:32px;height:16px;border:5px solid #aa9a8c;border-bottom:0;border-radius:19px 19px 0 0;filter:drop-shadow(0 2px 0 #46506380);box-shadow:inset 0 2px #685c57,0 -1px #786f6a}
+.ak-spine i::before{content:"";position:absolute;left:-4px;top:-5px;width:26px;height:11px;border:2px solid #f2ece7;border-bottom:0;border-radius:16px 16px 0 0;opacity:.85}
+.ak-spine i::after{content:"";position:absolute;left:-6px;top:7px;width:7px;height:6px;border-radius:50%;background:#8c8075;box-shadow:27px 0 #8c8075}
+.ak-title{position:absolute;top:0;left:152px;z-index:3;margin:0;width:150px;height:36px;line-height:33px;border-radius:5px 5px 11px 11px;text-align:center;color:#edffc5;font-weight:900;font-size:21px;letter-spacing:2px;background:linear-gradient(96deg,#024d1a,#0a8a39 28%,#095e22 80%,#05863a);box-shadow:inset 1px 2px 4px #063d23,0 3px 3px #36350a87;text-shadow:0 2px #235422}
+.ak-inventory .ak-book-close{position:absolute;z-index:4;right:-5px;top:15px;width:43px;height:43px;border-radius:50%;font-size:0;background:url(assets/mission-close-v2.png) center/contain no-repeat;box-shadow:0 0 0 2px #e7a940,1px 2px 3px #835420}
+.ak-inventory .social-card-kunta{left:62px;top:50px;width:328px;height:378px;border:0;box-shadow:none;background:none;color:#413a52}
+.ak-inventory .social-card-equipment{inset:6px 10px auto 5px;height:227px}
+.ak-inventory .social-card-kunta-figure{left:76px;top:5px;width:180px;height:162px;border:0;box-shadow:0 3px 0 #70b1c9;background:url(assets/episode2/preparation-source-r32/portrait-frame-v1.png) center/202px 180px no-repeat}
+.ak-inventory .kunta-main-slot{width:55px;height:54px;font:11px/18px SimSun,sans-serif;box-shadow:0 1px 0 #b08e78;background:url(assets/preparation-board-v1.png) -29px -153px/975px 409px no-repeat}
+.ak-inventory .kunta-main-weapon{left:1px;bottom:1px}.ak-inventory .kunta-main-talisman{right:1px;top:1px}
+.ak-inventory .social-card-slot,.ak-pocket-cell{box-sizing:border-box;width:49px;height:49px;border:2px solid #56b3d9;border-radius:6px;background:url(assets/preparation-board-v1.png) -27px -179px/872px 321px no-repeat;box-shadow:inset 2px 2px 4px #398db95c}
+.ak-inventory .social-card-slot:nth-child(4n+1){top:0}
+.ak-inventory .social-card-slot:nth-child(4n+2){top:54px}
+.ak-inventory .social-card-slot:nth-child(4n+3){top:108px}
+.ak-inventory .social-card-slot:nth-child(4n+4){top:162px}
+.ak-inventory .social-card-slot:nth-child(n+9){top:176px}
+.ak-inventory .social-card-slot:nth-child(9){left:55px}.ak-inventory .social-card-slot:nth-child(10){left:108px}
+.ak-inventory .social-card-slot:nth-child(11){left:161px}.ak-inventory .social-card-slot:nth-child(12){left:214px}
+.ak-inventory .social-card-lock{left:10px;top:8px;width:26px;height:31px;background:url(assets/tutorial-icons-v1.png) -11px -9px/132px 88px no-repeat;box-shadow:none}
+.ak-inventory .social-card-lock::before,.ak-inventory .social-card-lock::after,.ak-inventory .kunta-side-signs{display:none}
+.ak-inventory .social-card-combat{left:15px;top:237px;right:auto;width:298px;min-height:136px;padding:6px 12px 7px 19px;grid-template-columns:147px 1fr;grid-template-rows:19px 26px repeat(3,24px);gap:1px;border-bottom:3px solid #6faac5;background:linear-gradient(100deg,#ebecf6,#d7dfee);box-shadow:0 -2px 3px #498daaaa;font:bold 15px/22px SimSun,"Microsoft YaHei",sans-serif;color:#352c3c}
+.ak-emblem{position:absolute;top:6px;left:10px;width:37px;height:37px;background:radial-gradient(#e3f7fe 47%,#f7bf39 48%,#d59322 60%,#75819b 64%,#b2cadd 70%);border-radius:50%;overflow:hidden;box-shadow:0 1px 2px #776251}
+.ak-emblem canvas{width:100%;height:100%;object-fit:contain}
+.ak-inventory .social-card-combat::after{content:"";position:absolute;top:52px;left:18px;right:12px;border-top:1px dashed #aeacbc}
+.ak-inventory .social-card-combat strong{margin-left:39px;font:bold 14px/19px Arial,SimSun,sans-serif}
+.ak-inventory .kunta-xp{margin:2px 0 0 38px;width:111px;height:16px;line-height:16px;font-size:12px;color:#ffe092}
+.ak-inventory .kunta-xp i{background:linear-gradient(#1eaacd,#047ab0);border-radius:8px}
+.ak-inventory .kunta-lesson-counter{right:auto;left:179px;top:10px;font-size:15px}
+.ak-inventory .kunta-bonus{font-weight:bold;color:#0c704d}
+.ak-inventory .ak-balance{display:flex;gap:10px;align-items:center;padding-left:7px;grid-column:2;grid-row:4}
+.ak-inventory .orders{grid-row:5}
+.ak-balance img{width:21px;height:21px;object-fit:contain}
+.ak-visit::before{content:"";position:absolute;z-index:-1;inset:-10px -36px -6px;background:linear-gradient(#f0a448,#e59433);clip-path:polygon(10% 0,90% 0,100% 100%,0 100%)}
+.ak-inventory .ak-visit{position:absolute;left:189px;bottom:12px;width:94px;height:32px;line-height:30px;font-size:19px;border-radius:7px;color:#ffffb0;text-shadow:1px 2px #055c8b;background:linear-gradient(#00c3ef,#0478b9);box-shadow:0 2px 0 3px #a16d29,0 3px 1px 4px #e7a342}
+.ak-bag-tabs{position:absolute;top:4px;left:452px;display:flex;gap:3px}
+.ak-inventory .ak-bag-tab{width:59px;height:25px;border-radius:13px 13px 0 0;background:#58bbe9;color:#215784;box-shadow:inset 0 2px 2px #ffffffaa}
+.ak-inventory .ak-bag-tab[aria-pressed=true]{background:linear-gradient(#d7f4ff,#ade3f8)}
+.ak-pockets{position:absolute;left:452px;top:52px;display:grid;grid-template-columns:repeat(4,67px);grid-auto-rows:75px;gap:2px 11px}
+.ak-inventory .ak-pocket-cell{position:relative;width:67px;height:58px;display:flex;align-items:center;justify-content:center;background:url(assets/preparation-board-v1.png) -31.5px -209.5px/1044px 377px no-repeat;border-radius:7px;border:0}
+.ak-pocket-cell::before{content:"";position:absolute;left:3px;right:3px;top:59px;height:16px;background:#fffefa;box-shadow:0 1px 1px #95887555;transform:skewX(-2deg);border-radius:3px 2px 1px 2px}
+.ak-pocket-cell .kunta-item-icon,.ak-pocket-cell>img{width:49px;height:49px;object-fit:contain;filter:drop-shadow(1px 2px 1px #1b6d8a80)}
+.ak-pocket-cell i{position:absolute;right:0;top:0;width:17px;height:17px;line-height:17px;background:#279436;border:1px solid #f4ffc9;border-radius:50%;font-style:normal;color:white}
+.ak-pocket-cell b{position:absolute;width:100%;left:0;top:59px;font:14px/16px Arial;color:#252336}
+.ak-inventory .ak-pocket-cell.occupied:hover,.ak-inventory .social-card-slot:hover{box-shadow:inset 0 0 0 2px #ffdf74}
+.ak-page-turn{position:absolute;left:498px;bottom:8px;width:210px;height:34px;display:flex;align-items:center;justify-content:space-between;color:#132a62;font:bold 16px/25px Arial}
+.ak-page-turn button{width:44px;height:30px;font-size:0}
+.ak-page-turn .ak-prev{background:url(assets/page-arrow-left-v2.png) center/contain no-repeat}
+.ak-page-turn .ak-next{background:url(assets/page-arrow-right-v2.png) center/contain no-repeat}
+.ak-spurs{position:absolute;top:58px;display:flex;flex-direction:column;padding-bottom:6px;border-radius:10px;background:linear-gradient(150deg,#36b4ee,#076eb2);box-shadow:0 2px 0 #6f7b76}
+.ak-spurs.left{left:6px;width:40px;padding:10px 0;height:209px}
+.ak-spurs.right{right:-5px;width:50px;height:401px}
+.ak-inventory .ak-spur{width:100%;height:46px;position:relative;border-radius:0 9px 9px 0}
+.ak-inventory .ak-spur[aria-pressed=true]{background:linear-gradient(#c7edff,#98d9f6)}
+.ak-spur img{width:35px;height:35px;object-fit:contain}
+.ak-inventory .ak-spurs.left button{height:58px}
+.ak-spurs.left button::before{content:"";position:absolute;top:11px;left:0;width:40px;height:40px;background:url(assets/episode2/preparation-source-r32/inventory-tools-v1.png) -15px -22px/177px 84px no-repeat;pointer-events:none}
+.ak-spurs.left .mission::before{background-position-x:-66px}.ak-spurs.left .fire::before{background-position-x:-112px}
+.ak-spurs button:focus-visible::after,.ak-spurs button:hover::after{content:attr(aria-label);position:absolute;z-index:4;top:9px;left:105%;width:max-content;background:#fff4cc;color:#86501a;border-radius:6px;font:14px/26px SimSun,sans-serif;padding:0 7px;box-shadow:0 1px 2px #69391988}
+.ak-spurs.right button::after{left:auto;right:105%}
+.ak-supply-detail{text-align:center;font-size:16px}.ak-supply-detail img{width:74px;height:74px;object-fit:contain}
+.ak-reading{padding:15px 30px;background:#fff4cc;border-radius:6px}
+.ak-status.over{z-index:12;top:544px}
+.ak-dialog .ak-bag-grid{min-height:75px;max-height:218px;overflow:auto}
+.ak-dialog{overflow:auto}
+
+.ak-inventory .social-card-slot,.ak-inventory .ak-pocket-cell{background-color:#72c5e8}
+.ak-inventory .ak-pocket-cell.empty::after,.ak-inventory .social-card-slot.unlocked:has(.kunta-empty-slot)::before{content:"";position:absolute;inset:0;opacity:.17;background:url(assets/kunta-equipment-v1/training-seal.svg) center/50% 65% no-repeat;filter:grayscale(1) hue-rotate(150deg);mix-blend-mode:multiply}
+.ak-inventory .social-card-slot.unlocked:has(.kunta-empty-slot)::before{pointer-events:none}
+.ak-inventory .social-card-combat .kunta-counter-tip{width:140px}

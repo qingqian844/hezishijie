@@ -255,3 +255,14 @@ test('external scenechange invalidates the old motion without overwriting normal
 test('pagehide clears travel without moving the actor or refocusing the map',async()=>{
   const e=setup({scene:'1'});e.startJourney();await e.loadAssets();e.tick(1200);e.node('#move').style.left='222px';e.node('#move').style.top='444px';e.ctx.dispatchEvent(new e.ctx.CustomEvent('pagehide'));assert.equal(e.ctx.BoxTravel.active,false);still(e,['222px','444px']);assert.notEqual(e.ctx.document.activeElement,e.node('#openMap'));assert.equal(e.timers.size,0);assert.deepEqual(e.sceneLoads,['1']);
 });
+
+test('the red bag opens authenticated inventory directly, with no extra confirmation or duplicated close control',async()=>{
+ const e=setup(),scope=yinweiScene(e,{ready:true});
+ const opened=e.node('#disabledItem').onclick();assert.equal(scope.frame(),null);
+ assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+ e.requests[0].resolve({profile:scope.saved()});assert.equal(await opened,true);
+ assert.equal(scope.frame().src,'canvas/yinwei/kunta.html?view=bag');assert.equal(scope.frame().title,'隐卫背包');
+ assert.equal(e.node('#game2 .close').style.display,'none');
+ const html=fs.readFileSync(new URL('../public/legacy/game.html',import.meta.url),'utf8');
+ assert.match(html,/aria-label="隐卫背包" id="disabledItem"/);assert.match(html,/aria-label="堂花名册" id="tangBtn"/);
+});
