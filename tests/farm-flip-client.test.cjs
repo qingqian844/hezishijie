@@ -24,6 +24,141 @@ test('a cross-day idempotent replay confirms the old receipt without occupying a
 test('foreign and malformed GETs do not adopt another account or expose an actionable board',async()=>{const e=setup(),data=e.packet();data.farmFlip.owner.account='999999';await e.load(data);assert.equal(e.adopts.length,0);assert.equal(e.api.state,null);assert.ok(e.all('.farm-flip-card').every(n=>n.disabled));assert.match(e.get('.farm-flip-status').textContent,/无法确认/);});
 test('stale GET revisions are retried and cannot overwrite a later true daily state',async()=>{const e=setup();e.setProfile({...e.profile,revision:5});const data=e.packet();data.profile.revision=4;const open=e.api.open();e.requests[0].resolve(data);await settle();assert.equal(e.requests.length,2);e.requests[1].resolve(e.packet({remaining:0,canReveal:false}));await open;assert.equal(e.profile.revision,5);assert.equal(e.api.state.remaining,0);});
 test('foreign-farm, capacity-full and used-daily states keep all cards disabled with accurate feedback',async()=>{const e=setup();await e.load(e.packet({accessible:false,canReveal:false}));assert.equal(await e.api.reveal(0),false);assert.match(e.get('.farm-flip-access').textContent,/自己的农场/);e.api.close();await e.load(e.packet({capacityAvailable:false,canReveal:false}));assert.ok(e.all('.farm-flip-card').every(n=>n.disabled));assert.match(e.get('.farm-flip-access').textContent,/仓库已满/);e.api.close();await e.load(e.packet({remaining:0,canReveal:false}));assert.equal(e.all('.farm-flip-lock').length,9);assert.equal(await e.api.reveal(0),false);});
-test('membership and extra chances are explanatory UI only, with no fake spending or external iframe',async()=>{const e=setup();await e.load();e.button('成为密使').click();assert.match(e.get('.farm-flip-info').textContent,/暂不开放/);e.button('知道了').click();e.button('再翻翻格子').click();assert.match(e.get('.farm-flip-info').textContent,/不会扣除盒币或魔法水晶/);assert.equal(e.requests.length,1);assert.equal(e.all('iframe').length,0);assert.equal(e.profile.coins,300);});
+test('membership and a legacy board without a validated quote are informational only',async()=>{const e=setup();await e.load();e.button('成为密使').click();assert.match(e.get('.farm-flip-info').textContent,/暂不开放/);e.button('知道了').click();e.button('再翻翻格子').click();assert.match(e.get('.farm-flip-info').textContent,/不会扣除盒币或魔法水晶/);assert.equal(e.requests.length,1);assert.equal(e.all('iframe').length,0);assert.equal(e.profile.coins,300);});
 test('scene changes cancel animation; Escape, focus restoration and lifecycle listeners are clean',async()=>{const e=setup();e.api.init();assert.equal(e.listeners.get('box:scenechanged').size,1);await e.load();const job=e.api.reveal(1);e.requests[1].resolve(e.success(e.requests[1]));await job;assert.equal(e.timeouts.size,1);e.emit('box:scenechanged',{id:'home'});assert.equal(e.timeouts.size,0);assert.equal(e.intervals.size,0);await e.tick();assert.equal(e.api.visible,false);assert.equal(e.context.document.activeElement,e.opener);await e.load();e.button('成为密使').click();const key={key:'Escape',preventDefault(){},stopPropagation(){}};for(const f of e.get('.farm-flip-layer').events.keydown)f(key);assert.equal(e.get('.farm-flip-info'),null);assert.equal(e.api.visible,true);for(const f of e.get('.farm-flip-layer').events.keydown)f(key);assert.equal(e.api.visible,false);e.api.destroy();assert.equal(e.listeners.get('box:profile').size,0);});
 test('callback errors cannot invalidate a valid receipt and declared local art files exist',async()=>{const e=setup();e.api.init({onReward(){throw Error('root refresh failed');}});await e.load();const job=e.api.reveal(8);e.requests[1].resolve(e.success(e.requests[1]));assert.equal(await job,true);await e.tick();assert.ok(e.get('.farm-flip-result'));for(const url of Object.values(e.api.assets))assert.ok(fs.existsSync(path.join(__dirname,'../public',url)),url);});
+
+// Simulate the actual shared wallet contract, including the operation lock and
+// the separate refresh when closing its own modal. No client-side debit.
+function paidFixture(balance=21){
+  const e=setup(),id=()=>e.context.crypto.randomUUID(),afterId=id(),scope={account:e.profile.account,scene:'farm',generation:1};
+  const initial=e.success({options:{body:{requestId:id(),cardIndex:4}}});
+  initial.receiptId=initial.result.receiptId=afterId;
+  initial.boxCrystals={balance,revision:1};
+  const rules={paid:{available:true,currency:'boxCrystals',advertisedPrice:8}};
+  Object.assign(initial.farmFlip,{lastGrant:initial.result,canBuy:true,paidReady:false,chanceId:null,rules});
+  let current=null,lock='',opened=null,count=0,releaseCount=0;
+  const service=e.context.BoxCrystals={
+    capture:()=>scope,
+    accept(data,context){
+      if(context!==scope||data.profile.account!==scope.account||data.boxCrystals.revision<current?.revision)return false;
+      e.context.BoxAPI.adopt(data.profile);current=data.boxCrystals;return true;
+    },
+    get state(){return {scope,boxCrystals:lock?null:current,canTrade:!lock&&!!current};},
+    open(opts){opened=opts;count++;return true;},
+    close(opts){if(!opened||opts.owner!==opened.owner)return false;const modal=opened;opened=null;modal.onClose();return true;},
+    reserveOperation(requestId,context){
+      if(lock||scope!==context)return null;lock=requestId;
+      return ()=>{assert.equal(lock,requestId);lock='';releaseCount++;};
+    }
+  };
+  function confirm(){
+    e.button('我要翻格子').click();
+    const ok=e.get('.farm-flip-confirm-pay');ok.click();return ok;
+  }
+  function paid(req){
+    const purchase={...req.options.body,day:initial.farmFlip.day,chanceId:id()};
+    const d=e.packet({rules,canBuy:false,paidReady:true,chanceId:purchase.chanceId,lastPurchase:purchase,lastGrant:initial.result});
+    d.profile.revision++;Object.assign(d,{purchase,replayed:false,boxCrystals:{revision:2,balance:balance-8}});
+    return d;
+  }
+  return Object.assign(e,{afterId,id,initial,paid,confirm,service,scope,summary:()=>({lock,releaseCount,count,opened,balance:current?.balance})});
+}
+test('a deliberate click opens the recorded 8-crystal question, while cancel, stale buttons, Esc and idle refresh cannot pay',async()=>{
+  const e=paidFixture();await e.load(e.initial);
+  assert.equal(e.get('.farm-flip-balance').textContent,'21');
+  assert.equal(e.all('.farm-flip-lock').length,9);
+  e.button('我要翻格子').click();const stale=e.button('确定');
+  assert.match(e.get('.farm-flip-confirm').textContent,/确定要花8盒晶增加1次翻格子机会吗/);
+  assert.equal(e.context.document.activeElement,e.button('取消'));
+  for(const timer of e.intervals.values())timer();
+  e.button('取消').click();stale.click();
+  assert.equal(e.get('.farm-flip-confirm'),null);e.button('我要翻格子').click();
+  for(const handle of e.get('.farm-flip-layer').events.keydown)handle({key:'Escape',preventDefault(){},stopPropagation(){}});
+  assert.equal(e.requests.length,1);assert.equal(e.summary().balance,21);assert.equal(e.summary().lock,'');
+  assert.equal(e.api.visible,true);assert.equal(e.get('.farm-flip-confirm'),null);
+});
+test('confirmation sends exactly one verified offer; only the resulting paid card uses the server chance ID',async()=>{
+  const e=paidFixture();await e.load(e.initial);
+  const ok=e.confirm(),req=e.requests[1];ok.click();
+  assert.equal(e.requests.length,2);assert.equal(req.url,'/api/farm/flip/chance');
+  assert.equal(req.options.method,'POST');assert.equal(req.options.adoptProfile,false);
+  const body=req.options.body;
+  assert.deepEqual({...body},{requestId:e.summary().lock,price:8,currency:'boxCrystals',afterId:e.afterId});
+  assert.ok(body.requestId);assert.equal(await e.api.reveal(3),false);
+  const paid=e.paid(req);req.resolve(paid);await settle();
+  assert.equal(e.summary().balance,13);assert.equal(e.summary().releaseCount,1);
+  assert.equal(e.rewards.length,0);assert.equal(e.all('.farm-flip-lock').length,0);assert.equal(e.button('我要翻格子'),undefined);
+  const job=e.api.reveal(6),r=e.requests[2],d=e.success(r);
+  assert.equal(r.options.body.chanceId,paid.purchase.chanceId);
+  assert.deepEqual(Object.keys(r.options.body),['cardIndex','requestId','chanceId']);
+  d.result.chanceId=r.options.body.chanceId;d.receiptId=d.result.receiptId=e.id();
+  Object.assign(d.farmFlip,{lastGrant:d.result,canBuy:true,paidReady:false,lastPurchase:paid.purchase,rules:e.initial.farmFlip.rules});
+  d.boxCrystals=paid.boxCrystals;r.resolve(d);assert.ok(await job);
+  assert.equal(e.all('.is-ghost').length,8);assert.equal(e.all('.is-flipping').length,1);
+  assert.equal(await e.api.refresh(),null);await e.tick();assert.equal(e.all('.farm-flip-lock').length,9);
+  assert.match(e.get('.farm-flip-result-copy').textContent,/火龙果种子\+2/);e.button('确定').click();
+  assert.equal(e.get('.farm-flip-balance').textContent,'13');
+  assert.equal(e.requests.length,3);assert.equal(e.rewards.length,1);
+});
+test('insufficient crystals only open exchange; closing it reads the wallet but cannot automatically purchase',async()=>{
+  const e=paidFixture(6);await e.load(e.initial);
+  e.button('我要翻格子').click();assert.match(e.get('.farm-flip-confirm').textContent,/还差2盒晶/);
+  assert.equal(e.button('确定'),undefined);e.get('.farm-flip-confirm-pay').click();
+  const modal=e.summary().opened;assert.ok(modal);assert.equal(e.requests.length,1);assert.equal(e.summary().count,1);
+  assert.equal(e.service.close({owner:{}}),false);e.service.close({owner:modal.owner});
+  const read=e.requests[1];assert.equal(read.url,'/api/farm/flip');
+  read.resolve({...e.initial,boxCrystals:{revision:2,balance:8}});await settle();
+  assert.equal(e.get('.farm-flip-balance').textContent,'8');assert.equal(e.requests.length,2);
+  e.button('兑换盒晶').click();e.api.close();assert.equal(e.summary().opened,null);assert.equal(e.requests.length,2);
+});
+test('if a debit response is lost only GET can reconcile it, including on reopen, and retry uses the same ID',async()=>{
+  for(const committed of [true,false]){
+    const e=paidFixture();await e.load(e.initial);e.confirm();
+    const sent=e.requests[1],response=e.paid(sent);sent.reject(Error('offline'));await settle();
+    assert.equal(e.summary().lock,'');assert.equal(e.get('.farm-flip-extra').disabled,true);
+    e.button('核对上次购买').click();assert.equal(e.requests[2].url,'/api/farm/flip');
+    e.requests[2].resolve(committed?response:e.initial);await settle();
+    assert.equal(e.requests.length,3);
+    if(!committed){
+      e.button('重试同一笔').click();e.button('确定').click();
+      assert.deepEqual(e.requests[3].options.body,sent.options.body);
+      e.requests[3].resolve({...response,replayed:true});await settle();
+    }
+    assert.equal(e.summary().balance,13);assert.equal(e.api.state.chanceId,response.purchase.chanceId);
+    e.api.close();await e.load(response);assert.equal(e.button('我要翻格子'),undefined);
+    assert.equal(e.requests.filter(r=>r.options.method==='POST').length,committed?1:2);
+  }
+});
+test('malformed quote, stale wallet, mismatched ticket, foreign owner, and malformed receipt cannot authorize or display a new turn',async()=>{
+  const e=paidFixture(),data=structuredClone(e.initial);
+  data.farmFlip.rules.paid.advertisedPrice=9;await e.load(data);assert.equal(e.button('我要翻格子'),undefined);
+  await e.load(e.initial);e.button('我要翻格子').click();
+  e.service.accept({...e.initial,boxCrystals:{revision:2,balance:13}},e.scope);
+  e.button('确定').click();assert.equal(e.requests.at(-1).url,'/api/farm/flip');assert.equal(e.requests.length,3);
+  const foreign='ffffeeee-0000-4000-8000-111122223333';
+  for(const forge of [d=>{d.purchase.afterId=foreign;},d=>{d.farmFlip.chanceId=foreign;},d=>{d.profile.account='2000001';},
+    d=>{d.boxCrystals.balance=30;},d=>{d.purchase.price=1;},d=>{d.purchase.requestId=foreign;}]){
+    const x=paidFixture();await x.load(x.initial);x.confirm();const bad=x.paid(x.requests[1]);forge(bad);x.requests[1].resolve(bad);
+    await settle();assert.equal(x.api.state.remaining,0);assert.equal(x.summary().balance,21);assert.equal(x.summary().lock,'');
+    assert.ok(x.button('核对上次购买'));assert.equal(x.rewards.length,0);
+  }
+});
+test('switching account while paying releases the old wallet but does not adopt a late receipt',async()=>{
+  const e=paidFixture();await e.load(e.initial);e.confirm();const sent=e.requests[1],reply=e.paid(sent);
+  const count=e.adopts.length;e.setProfile({account:'2000002',revision:1,scene:'farm'});
+  sent.resolve(reply);await settle();assert.equal(e.summary().lock,'');assert.equal(e.adopts.length,count);
+  assert.equal(e.api.visible,false);assert.equal(e.summary().balance,21);
+});
+test('at midnight the restored free card and the unused paid ticket remain distinct in the client',async()=>{
+  const e=paidFixture();await e.load(e.initial);e.confirm();
+  const sent=e.requests[1],response=e.paid(sent);sent.resolve(response);await settle();e.api.close();
+  const next=structuredClone(response);Object.assign(next.farmFlip,{day:'2026-10-07',lastGrant:null,chanceId:null});
+  await e.load(next);assert.match(e.get('.farm-flip-remaining').textContent,/本次免费/);
+  const work=e.api.reveal(3),req=e.requests.at(-1),data=e.success(req);
+  assert.equal(req.options.body.chanceId,undefined);
+  data.result.day=next.farmFlip.day;data.farmFlip={...next.farmFlip,chanceId:response.purchase.chanceId,lastGrant:data.result};
+  data.boxCrystals=response.boxCrystals;req.resolve(data);assert.equal(await work,true);await e.tick();
+  assert.ok(e.get('.farm-flip-result'));e.button('确定').click();assert.match(e.get('.farm-flip-remaining').textContent,/盒晶翻牌/);
+  assert.equal(e.api.state.remaining,1);assert.equal(e.summary().balance,13);
+});

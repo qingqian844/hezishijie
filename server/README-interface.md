@@ -108,6 +108,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 | 路由 | 请求 | 响应 |
 |---|---|---|
+| GET /api/farm/flip | 无参数 | 仅本人农场九宫格，上海日、免费/付费下一轮、最新翻牌回执、额外机会与独立盒晶钱包。 |
+| POST /api/farm/flip/reveal | `cardIndex` 0–8、`requestId`；仅付费轮还要带当前 `chanceId` | 服务端发两颗种子。只传免费轮参数不能消耗已付费的机会。 |
+| POST /api/farm/flip/chance | `requestId`（新 UUID）、`afterId`（当前已用尽的翻牌回执 ID）、`currency: "boxCrystals"`、`price: 8` | 同一轮最多购买一次。使用盒晶商城账本；不扣盒币或魔法水晶，不直接发种子。已买未用的机会跨天保留，新一天先用免费轮。相同请求重试返回原购买记录和当前九宫格。 |
 | `GET /api/life/catalog` | 无；公开 | `{crops,furniture,rules}` |
 | `GET /api/farm` | 可选 `?owner=真实账号` | `{farm,serverTime,profile,readOnly}` |
 | `POST /api/farm/action` | `{action,cropId?,plot?,quantity?}` | `{farm,serverTime,profile,message,...操作结果}` |

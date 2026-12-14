@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
@@ -62,4 +63,32 @@ test('capacity failure over HTTP leaves its nonce available and retry succeeds o
 test('API failure during the final farm write rolls back profile and receipt without a fake success',async t=>{
   const f=await fixture(t),before=f.snapshot(),body={cardIndex:8,requestId:'http-rollback-01'};f.db.exec("CREATE TRIGGER fail_api_flip_save BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'test farm save failure'); END;");
   const res=await f.reveal(body);assert.equal(res.status,500);assert.equal(res.data.result,undefined);assert.equal(f.snapshot(),before);f.db.exec('DROP TRIGGER fail_api_flip_save');const retry=await f.reveal(body);assert.equal(retry.status,200);assert.equal(retry.data.replayed,false);assert.equal(f.db.prepare('SELECT count(*) n FROM farm_flip_reveals').get().n,1);
+});
+
+test('extra flip has a separate authenticated quote, a durable purchase and a server-checked paid reveal',async t=>{
+  const x=await fixture(t),{a,b,store,db}=x;
+  const chance='/api/farm/flip/chance',buy=(body,options={})=>x.request(chance,{method:'POST',body,...options});
+  db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',16000) WHERE account=?").run(a);
+  store.exchangeBoxCrystals(a,{requestId:randomUUID(),quantity:16,coinsPerCrystal:1000});
+  const free=(await x.reveal({cardIndex:1,requestId:randomUUID()})).data;
+  const intent={requestId:randomUUID(),price:8,currency:'boxCrystals',afterId:free.receiptId};
+  assert.equal((await x.request(chance)).status,405);
+  assert.equal((await buy(intent,{authenticated:false})).status,401);
+  assert.equal((await buy(intent,{actor:b})).status,409);
+  assert.equal((await buy(intent,{requestOrigin:'https://foreign.example'})).status,403);
+  assert.equal((await buy({...intent,account:b})).status,400);
+  assert.equal((await buy({...intent,price:1})).status,409);
+  assert.equal((await x.request()).data.boxCrystals.balance,16);
+  const pair=await Promise.all([buy(intent),buy(intent)]);
+  assert.deepEqual(pair.map(r=>r.status),[200,200]);assert.deepEqual(pair.map(r=>r.data.replayed).sort(),[false,true]);
+  const saved=(await x.request()).data;
+  assert.equal(saved.boxCrystals.balance,8);assert.equal(saved.farmFlip.remaining,1);assert.equal(saved.farmFlip.lastPurchase.requestId,intent.requestId);
+  const body={cardIndex:1,requestId:randomUUID(),chanceId:saved.farmFlip.chanceId};
+  assert.equal((await x.reveal(body,{actor:b})).status,409);
+  assert.equal((await x.reveal({...body,qty:3})).status,400);
+  assert.equal((await x.reveal({cardIndex:0,requestId:randomUUID()})).status,409);
+  const hit=await x.reveal(body);assert.equal(hit.status,200);assert.equal(hit.data.result.chanceId,body.chanceId);
+  assert.equal((await x.reveal(body)).data.replayed,true);assert.equal(hit.data.boxCrystals.balance,8);
+  assert.equal(Object.values(store.getFarm(a).farm.seeds).reduce((a,b)=>a+b,0),4);
+  assert.equal((await buy(intent)).data.farmFlip.remaining,0);
 });

@@ -3,14 +3,70 @@
 .farm-flip-panel{position:relative;width:1024px;height:630px;outline:none}.farm-flip-board{position:absolute;left:70px;top:44px;width:860px!important;height:540px!important;object-fit:fill}
 .farm-flip-title{position:absolute;left:313px;top:63px;width:468px;height:57px;margin:0;display:flex;justify-content:space-between;align-items:center;color:#2cc8ef;font-size:40px;line-height:52px;font-weight:900;text-shadow:2px 2px #532713,-2px -2px #532713,2px -2px #532713,-2px 2px #532713,0 4px #5a2816;letter-spacing:0}.farm-flip-title span{display:block;width:60px;text-align:center;transform:rotate(-5deg)}.farm-flip-title span:nth-child(even){transform:rotate(4deg)}.farm-flip-hot-title{color:#ff923c}
 .farm-flip-close{position:absolute;left:840px;top:87px;width:39px;height:40px;padding:0;border:0;background:none;color:#ffad1d;font:bold 57px/34px Arial!important;text-shadow:2px 0 #a8490a,-2px 0 #a8490a,0 2px #a8490a,0 -2px #a8490a,0 4px #7c490b;z-index:3;transform:rotate(7deg)}
-.farm-flip-instruction{position:absolute;left:282px;top:148px;width:295px;height:42px;margin:0;text-align:center;font-weight:900;font-size:18px;line-height:22px;color:#23b3e3;text-shadow:1px 1px #544015,-1px -1px #544015}
+.farm-flip-instruction{position:absolute;left:282px;top:148px;width:295px;white-space:pre-line;height:42px;margin:0;text-align:center;font-weight:900;font-size:18px;line-height:22px;color:#23b3e3;text-shadow:-1px -1px #273049,1px -1px #273049,-1px 1px #273049,1px 1px #273049,0 2px #273049}
 .farm-flip-grid{position:absolute;left:293px;top:202px;width:273px;height:247px;display:grid;grid-template-columns:repeat(3,87px);grid-template-rows:repeat(3,79px);gap:5px 6px}
 .farm-flip-card{position:relative;border:0;padding:0;background:transparent url('/legacy/UI/farm-flip/card-v1.png') center/121% 121% no-repeat;transform-style:preserve-3d;color:#f5e5b6;box-shadow:0 2px 3px #542c0b;border-radius:5px;overflow:hidden}.farm-flip-card:not(:disabled):hover{filter:brightness(1.2);transform:translateY(-2px)}.farm-flip-question{font:bold 49px/77px Georgia,serif;text-shadow:1px 2px #a27339;opacity:.9}.farm-flip-card.is-revealed{background:#573319;border:3px solid #c89621;box-shadow:inset 0 0 14px #ffd739,0 0 10px #ffed6f}.farm-flip-card.is-flipping{animation:farm-flip-reveal .48s ease-in-out}.farm-flip-card.is-locked{border:4px solid #b8bec0;box-shadow:inset 0 0 0 2px #eef5f5}
 .farm-flip-lock{position:absolute;width:12px;height:15px;background:#293539;bottom:3px;right:6px;border-radius:4px 4px 2px 2px}.farm-flip-lock:before{content:'';position:absolute;left:2px;top:-6px;width:8px;height:10px;border:3px solid #293539;border-radius:8px}
-.farm-flip-seed,.farm-flip-result-seed{display:block;background:url('/legacy/life/seed-jars.png') 0 50%/400% 100% no-repeat;width:55px;height:59px;margin:4px auto}.farm-flip-card-quantity{position:absolute;right:4px;bottom:2px;font-weight:bold;color:#fff0a5;font-size:14px;text-shadow:1px 1px #512915}
-.farm-flip-rules{position:absolute;left:607px;top:170px;width:206px;height:275px;padding:0 9px;font-weight:bold;font-size:16px;line-height:23px}.farm-flip-rules p{margin:0 0 16px}.farm-flip-rules p:nth-child(2){color:#a14515;margin-bottom:5px}.farm-flip-rules p:last-child{font-size:15px;line-height:22px;margin-top:18px}
+.farm-flip-seed,.farm-flip-result-seed{display:block;background:url('/legacy/life/seed-jars.png') center/contain no-repeat;width:55px;height:59px;margin:4px auto}
+.farm-flip-rules{position:absolute;left:601px;top:170px;width:206px;height:275px;padding:0 9px;font-weight:bold;font-size:16px;line-height:23px}.farm-flip-rules p{margin:0 0 16px}.farm-flip-rules p:nth-child(2){color:#a14515;margin-bottom:5px}.farm-flip-rules p:last-child{font-size:15px;line-height:22px;margin-top:18px}
 .farm-flip-member,.farm-flip-extra,.farm-flip-retry{border:2px solid #a5540b;border-radius:18px;background:linear-gradient(#ffe890,#ffb824 55%,#f09b0b);box-shadow:inset 0 1px #fff4b1,0 2px #703c14;color:#7c3d03;font-weight:bold!important;text-shadow:0 1px #fff0a8}.farm-flip-member{height:30px;min-width:103px;display:block;margin:0 auto 16px;padding:0 12px;font-size:15px!important}
-.farm-flip-remaining{position:absolute;left:282px;top:462px;width:297px;margin:0;font-size:16px;line-height:24px;text-align:center;font-weight:bold}.farm-flip-extra{position:absolute;left:376px;top:493px;min-width:117px;height:30px;padding:0 11px;font-size:14px!important}.farm-flip-local-rule{position:absolute;left:575px;top:505px;width:230px;text-align:center;font-size:11px;line-height:17px;color:#886543}
-.farm-flip-access{position:absolute;left:295px;top:529px;width:508px;margin:0;text-align:center;color:#9c301b;font-size:13px;line-height:20px}.farm-flip-status{position:absolute;left:240px;top:577px;width:584px;text-align:center;margin:0;font-size:14px;line-height:20px;color:#842c0f;text-shadow:0 1px #fff7cb}.farm-flip-retry{position:absolute;right:184px;top:538px;height:28px;padding:0 10px;font-size:13px!important}
+.farm-flip-remaining{position:absolute;left:282px;top:458px;width:297px;margin:0;font-size:16px;line-height:24px;text-align:center;font-weight:bold}.farm-flip-extra{position:absolute;left:376px;top:493px;min-width:117px;height:30px;padding:0 11px;font-size:14px!important}
+.farm-flip-access{position:absolute;left:295px;top:529px;width:508px;margin:0;text-align:center;color:#9c301b;font-size:13px;line-height:20px}.farm-flip-status{position:absolute;left:240px;top:564px;width:584px;text-align:center;margin:0;font-size:14px;line-height:20px;color:#842c0f;text-shadow:0 1px #fff7cb}.farm-flip-retry{position:absolute;right:184px;top:527px;height:28px;padding:0 10px;font-size:13px!important}
 .farm-flip-result,.farm-flip-info{position:absolute;left:315px;top:180px;width:396px;min-height:238px;padding:0 23px 58px;background:#fffbd0;border:2px solid #d7c986;box-shadow:0 4px 14px #51330a75;z-index:5;color:#63592c;text-align:center}.farm-flip-result h3,.farm-flip-info h3{margin:0 -22px 14px;padding:5px;font-size:19px;font-weight:normal;background:linear-gradient(#f4eabc,#fbf5ce)}.farm-flip-result-icons{display:flex;justify-content:center;align-items:center;gap:13px;height:82px}.farm-flip-result-seed{width:74px;height:78px;margin:0;background-color:white;border:2px solid #dfdcc4;border-radius:50%}.farm-flip-result-backpack{width:78px!important;height:78px!important;object-fit:contain;border:2px solid #dfdcc4;border-radius:50%;background:#fff}.farm-flip-result-arrow{font:bold 32px Arial;color:#d1ca95}.farm-flip-result-copy{font-size:16px;line-height:26px;margin:14px 0 10px}.farm-flip-result-ok,.farm-flip-info-ok{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);border:3px solid #78a55a;border-radius:10px;padding:2px 15px;color:#348040;background:linear-gradient(#fffbd3,#e4f5ae);font-weight:bold!important;box-shadow:inset 0 0 0 2px #fffef0;font-size:20px!important}.farm-flip-info{padding-top:0;min-height:220px}.farm-flip-info p{font-size:18px;line-height:28px;margin:28px 0 10px}
 @keyframes farm-flip-reveal{0%{transform:rotateY(90deg);filter:brightness(2)}55%{transform:rotateY(0);filter:brightness(1.7)}100%{transform:none;filter:none}}@media(prefers-reduced-motion:reduce){.farm-flip-card.is-flipping{animation:none}.farm-flip-card:not(:disabled):hover{transform:none}}
+
+.farm-flip-payment{
+  position:absolute;left:300px;top:485px;width:509px;height:33px;display:flex;align-items:center;
+  gap:4px;color:#63370d;font-size:14px;font-weight:700
+}
+.farm-flip-payment .farm-flip-extra{position:static;min-width:106px;padding:0 9px;margin-right:8px}
+.farm-flip-price{margin-right:2px}
+.farm-flip-money,.farm-flip-gem{display:grid;place-items:center;height:31px;padding:0 6px;background:#86451b;color:#ffe844}
+.farm-flip-money{margin-right:-4px;border-radius:5px 0 0 5px}
+.farm-flip-balance{
+  flex:1;min-width:0;text-align:right;padding:0 4px;background:white;
+  border-block:4px solid #86451b;height:31px;line-height:23px;font-size:17px;font-weight:normal;color:#672753
+}
+.farm-flip-gem{
+  margin-left:-4px;border-radius:0 5px 5px 0;color:#dd5bff;font:900 33px/30px Georgia,serif;
+  text-shadow:0 1px 0 #42116d,1px 0 1px #9e1bb0,0 -1px #ffecff
+}
+#farmFlipLayer .farm-flip-exchange{
+  padding:0 8px;height:32px;border:2px solid #a72e6c;border-radius:12px;color:white;
+  background:linear-gradient(#ff98cc,#ed5e9d 52%,#d62475);font-size:16px;text-shadow:0 1px #80124a;box-shadow:inset 0 1px white,0 1px #943556
+}
+.farm-flip-payment button:disabled{filter:saturate(.4)}
+.farm-flip-payment button:enabled:hover,.farm-flip-confirm button:enabled:hover{filter:brightness(1.12)}
+.farm-flip-confirm{
+  position:absolute;left:266px;top:116px;width:519px;height:394px;z-index:6;
+  background:url('/legacy/life/farm-water-frame.png') center/100% 100% no-repeat
+}
+.farm-flip-confirm-copy{
+  position:absolute;inset:19% 14% 22% 18%;padding:48px 5px 0;
+  text-align:center;font-size:28px;line-height:39px;letter-spacing:1px;font-weight:900;color:#5f2d09;
+  background:linear-gradient(#f4be89,#ffdfb0 14%,#f6c38e 67%,#fedbac);
+  text-shadow:0 1px #fcf0d7;border-radius:7px
+}
+.farm-flip-confirm-copy b{font-size:31px;color:#cc1008}
+.farm-flip-confirm-pay,.farm-flip-cancel{
+  position:absolute;top:67%;width:119px;height:46px;border:3px solid #9e410d;
+  font-size:21px!important;font-weight:900!important;color:white;border-radius:24px;
+  background:linear-gradient(#fff9be,#ffd561 26%,#ffbc18 54%,#ff800c);
+  box-shadow:0 3px 0 #67260e,inset 0 0 4px #ffe69d;
+  text-shadow:1.5px 1px #7c2e08,-1.5px -1px #7c2e08,1px -1px #7c2e08,-1px 1.5px #7c2e08
+}
+.farm-flip-confirm-pay{left:24%}.farm-flip-cancel{right:20%}
+.farm-flip-dismiss{position:absolute;top:8%;right:7%;width:58px;height:55px;background:none;border:0}
+.farm-flip-card.is-ghost{background:#422113;box-shadow:inset 0 0 10px #1e1009;border:2px solid #b8791b}
+.farm-flip-card.is-ghost .farm-flip-seed{filter:grayscale(1) brightness(1.5);opacity:.82}
+.farm-flip-card.is-flipping:after,.farm-flip-card.is-flipping:before{
+  content:"✦";position:absolute;top:0;left:8px;color:#fffaba;font-size:25px;
+  text-shadow:0 0 4px #fff200,0 0 7px #ffed41;animation:farm-flip-spark .57s ease-in-out 3 alternate
+}
+.farm-flip-card.is-flipping:after{top:auto;bottom:2px;left:auto;right:7px;animation-delay:.18s}
+@keyframes farm-flip-spark{from{transform:scale(.35);opacity:.32}to{transform:scale(1.25) rotate(80deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.farm-flip-card.is-flipping:after,.farm-flip-card.is-flipping:before{animation:none}}
+
+.farm-flip-warmup{position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.farm-flip-warmup img{width:1px;height:1px}
+.farm-flip-price{text-shadow:0 1px #fff1c8,1px 0 #fff1c8,-1px 0 #fff1c8}

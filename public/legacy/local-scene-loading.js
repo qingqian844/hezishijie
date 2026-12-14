@@ -6,7 +6,7 @@
   // cabin share one request, as do the mine and the sales counter.
   const styles=new Map();
   const groups=[
-    {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-37','local-farm-flip.css','local-farm-guide.css?v=video-36','local-farm-delivery.css']},
+    {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-37','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-40']},
     {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-16']},
     // Garage inventory can be opened anywhere; only the PK layer is garage-only.

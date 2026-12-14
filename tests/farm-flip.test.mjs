@@ -37,9 +37,9 @@ async function race(x,account,requests){
 }
 const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
 
-test('flip catalog marks the free chance and actual example separately from its rebuilt pool and unavailable currency',()=>{
+test('flip catalog marks the free chance and actual example separately from its rebuilt pool and confirmed price with local wallet rules',()=>{
   assert.equal(R.dailyFreeLimit,1);assert.equal(R.cardCount,9);assert.equal(R.timezone,'Asia/Shanghai');assert.equal(R.source.ordinaryDailyLimitRecovered,true);assert.deepEqual(R.source.observedReward,{name:'火龙果种子',quantity:2});
-  assert.equal(R.source.rewardPoolRecovered,false);assert.equal(R.source.probabilityRecovered,false);assert.equal(R.source.seedSkuRecovered,false);assert.equal(R.paid.available,false);assert.equal(R.paid.currency,'boxCrystals');assert.equal(R.envoy.available,false);assert.equal(R.envoy.advertisedDailyLimit,2);
+  assert.equal(R.source.rewardPoolRecovered,false);assert.equal(R.source.probabilityRecovered,false);assert.equal(R.source.seedSkuRecovered,false);assert.equal(R.paid.available,true);assert.equal(R.paid.advertisedPrice,8);assert.equal(R.paid.currency,'boxCrystals');assert.equal(R.envoy.available,false);assert.equal(R.envoy.advertisedDailyLimit,2);
   assert.deepEqual(REWARDS.map(r=>r.cropId),['22000001','22000002','22000004','22000005','22000027']);assert.ok(REWARDS.every(r=>r.quantity===2));assert.equal(R.rewardProbability,.2);assert.ok(Object.isFrozen(REWARDS[0]));
 });
 
@@ -63,7 +63,7 @@ test('same nonce returns its original result without reroll or incrementing the 
   rejected(()=>x.reveal(a,3,'same-flip-request'),'FLIP_REQUEST_CONFLICT');assert.equal(x.snapshot(),before);
 });
 
-test('new nonces cannot regrant the same day and caller cannot upgrade itself to envoy or buy extra',t=>{
+test('new nonces cannot regrant the same day and caller cannot upgrade itself to envoy or buy extra via reveal',t=>{
   const x=fixture(t),a=x.user();x.reveal(a);const before=x.snapshot();rejected(()=>x.reveal(a,7),'FARM_FLIP_DAILY_LIMIT');
   for(const extra of [{envoy:true},{quantity:2},{paid:true},{coins:8},{boxCrystals:8},{reward:REWARDS[4]},{action:'buyChance'}])rejected(()=>x.life.revealFarmFlip(a,{cardIndex:0,requestId:randomUUID(),...extra}),'UNKNOWN_FIELD');
   assert.equal(x.snapshot(),before);assert.equal(x.read(a).farmFlip.remaining,0);
@@ -155,4 +155,109 @@ test('SQL constraints and the receipt guard reject forged crop quantity day card
   for(const fields of [{quantity:3},{card_index:9},{crop_id:'12113'},{day:'2026-10-07'},{prize_index:5},{created_at:-1}])assert.throws(()=>forged(fields));
   assert.throws(()=>x.db.prepare('INSERT INTO farm_flip_reveals VALUES(?,?,?,?,?,?,?,?,?,?)').run(randomUUID(),b,randomUUID(),'f'.repeat(64),original.day,0,4,'22000027',2,original.created_at),/receipt mismatch|FOREIGN KEY/);
   assert.equal(JSON.stringify(x.read(b).farm.seeds),seedstock);assert.equal(x.db.prepare('SELECT count(*) n FROM farm_flip_reveals').get().n,1);assert.equal(farmFlipDay(x.now()),'2026-10-06');
+});
+
+function topUp(x,a,n=24){
+  x.patchProfile(a,p=>{p.coins=1000*n+123;});
+  return x.core.exchangeBoxCrystals(a,{requestId:randomUUID(),quantity:n,coinsPerCrystal:1000});
+}
+const buyBody=afterId=>({requestId:randomUUID(),afterId,price:8,currency:'boxCrystals'});
+const crystalRows=x=>JSON.stringify(['users','farms','farm_receipts','farm_flip_reveals','farm_flip_chances','farm_flip_bonus_reveals','box_crystal_shop_receipts','box_crystal_wallets']
+  .map(table=>x.db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()));
+
+test('a confirmed paid turn belongs to the exhausted board, not an inventory item, and cannot be consumed as a free turn',t=>{
+  const x=fixture(t),a=x.user(),s=x.core;topUp(x,a);const before=s.getFarmFlip(a);
+  assert.equal(before.boxCrystals.balance,24);assert.equal(before.farmFlip.canBuy,false);
+  rejected(()=>s.buyFarmFlipChance(a,buyBody(randomUUID())),'FLIP_BOARD_CHANGED');
+  const free=x.reveal(a,4),intent=buyBody(free.receiptId),p=s.buyFarmFlipChance(a,intent);
+  assert.equal(p.profile.coins,123);assert.equal(p.farm.magicCrystals,0);
+  assert.deepEqual(p.profile.inventory,free.profile.inventory);assert.deepEqual(p.farm.seeds,free.farm.seeds);
+  assert.equal(p.boxCrystals.balance,16);assert.equal(p.farmFlip.remaining,1);assert.equal(p.farmFlip.canBuy,false);
+  assert.equal(p.farmFlip.canReveal,true);assert.equal(p.farmFlip.paidReady,true);assert.equal(p.farmFlip.lastResult,null);
+  assert.equal(p.farmFlip.chanceId,p.purchase.chanceId);assert.deepEqual(p.farmFlip.cards,Array(9).fill(null));
+  assert.deepEqual(p.purchase,p.farmFlip.lastPurchase);assert.equal(p.purchase.afterId,free.receiptId);
+  const snapshot=crystalRows(x);
+  assert.equal(s.buyFarmFlipChance(a,intent).replayed,true);
+  rejected(()=>s.buyFarmFlipChance(a,buyBody(free.receiptId)),'FLIP_BOARD_CHANGED');
+  rejected(()=>s.buyFarmFlipChance(a,{...intent,afterId:randomUUID()}),'FLIP_REQUEST_CONFLICT');
+  rejected(()=>s.exchangeBoxCrystals(a,{requestId:intent.requestId,quantity:1,coinsPerCrystal:1000}),'BOX_CRYSTAL_REQUEST_REUSED');
+  rejected(()=>s.revealFarmFlip(a,{requestId:intent.requestId,cardIndex:2,chanceId:p.purchase.chanceId}),'FLIP_REQUEST_CONFLICT');
+  rejected(()=>x.reveal(a,4),'FARM_FLIP_DAILY_LIMIT');
+  assert.equal(crystalRows(x),snapshot);
+  const body={cardIndex:2,requestId:randomUUID(),chanceId:p.purchase.chanceId};
+  const hit=s.revealFarmFlip(a,body),replay=s.revealFarmFlip(a,body);
+  assert.equal(hit.farmFlip.canBuy,true);assert.equal(hit.farmFlip.paidReady,false);assert.equal(hit.farmFlip.remaining,0);
+  assert.equal(hit.result.chanceId,p.purchase.chanceId);assert.equal(replay.replayed,true);
+  assert.equal(replay.receiptId,hit.receiptId);assert.equal(hit.boxCrystals.balance,16);
+  assert.equal(Object.values(s.getFarm(a).farm.seeds).reduce((a,b)=>a+b,0),4);
+  rejected(()=>s.revealFarmFlip(a,{...body,requestId:randomUUID()}),'FLIP_BOARD_CHANGED');
+  rejected(()=>s.revealFarmFlip(a,{...body,chanceId:randomUUID()}),'FLIP_REQUEST_CONFLICT');
+  const next=s.buyFarmFlipChance(a,buyBody(hit.receiptId));
+  assert.equal(next.boxCrystals.balance,8);assert.notEqual(next.purchase.chanceId,p.purchase.chanceId);
+  assert.deepEqual(s.buyFarmFlipChance(a,intent).purchase,p.purchase);
+  assert.deepEqual(s.revealFarmFlip(a,body).farmFlip,next.farmFlip);
+  rejected(()=>s.revealFarmFlip(a,{...body,requestId:randomUUID()}),'FLIP_BOARD_CHANGED');
+});
+test('the recorded quote requires 8 real box crystals, own farm, capacity and the specific exhausted round',t=>{
+  const x=fixture(t),a=x.user(),other=x.user('另一位小农夫'),s=x.core;
+  topUp(x,a,7);x.patchFarm(a,f=>{f.magicCrystals=30;});x.patchProfile(a,p=>{p.coins=99999;});
+  const free=x.reveal(a),intent=buyBody(free.receiptId),snapshot=crystalRows(x);
+  rejected(()=>s.buyFarmFlipChance(a,intent),'BOX_CRYSTAL_INSUFFICIENT');
+  rejected(()=>s.buyFarmFlipChance(other,intent),'FLIP_BOARD_CHANGED');
+  for(const fields of [{price:0},{price:7},{price:'8'},{currency:'coins'},{currency:'magicCrystals'}]){
+    rejected(()=>s.buyFarmFlipChance(a,{...intent,...fields}),'FLIP_PRICE_CHANGED');
+  }
+  for(const fields of [{owner:other},{account:a},{quantity:2},{envoy:true},{reward:'seed'}]){
+    rejected(()=>s.buyFarmFlipChance(a,{...intent,...fields}),'UNKNOWN_FIELD');
+  }
+  for(const fields of [{afterId:null},{requestId:'abc'}]){
+    rejected(()=>s.buyFarmFlipChance(a,{...intent,...fields}),'INVALID_FLIP_REQUEST');
+  }
+  assert.equal(crystalRows(x),snapshot);
+  s.savePosition(a,{scene:'farm',visitOwner:other});rejected(()=>s.buyFarmFlipChance(a,intent),'FARM_FLIP_SCENE_REQUIRED');
+  s.savePosition(a,{scene:'farm',visitOwner:''});x.patchFarm(a,f=>{f.seeds['22000001']=9999;});
+  rejected(()=>s.buyFarmFlipChance(a,intent),'SEED_CAPACITY');
+  assert.equal(s.getBoxCrystals(a).boxCrystals.balance,7);assert.equal(s.getProfile(a).coins,99999);
+});
+test('paid turn survives restart and Shanghai midnight, free turns take priority; yesterday’s offer can never debit again',t=>{
+  const x=fixture(t),a=x.user(),s=x.core;topUp(x,a,16);const yesterday=x.reveal(a),intent=buyBody(yesterday.receiptId);
+  const ticket=s.buyFarmFlipChance(a,intent).purchase,body={requestId:randomUUID(),cardIndex:5,chanceId:ticket.chanceId};
+  x.advance(86400000);const fresh=createStore({filename:x.filename,now:x.now});
+  try{
+    const board=fresh.getFarmFlip(a).farmFlip;
+    assert.ok(board.paidReady);assert.equal(board.chanceId,null);assert.equal(board.remaining,1);assert.equal(board.lastResult,null);
+    rejected(()=>fresh.revealFarmFlip(a,body),'FLIP_BOARD_CHANGED');
+    rejected(()=>fresh.buyFarmFlipChance(a,buyBody(yesterday.receiptId)),'FLIP_BOARD_CHANGED');
+    const today=x.reveal(a,3);assert.equal(today.farmFlip.chanceId,body.chanceId);assert.equal(today.farmFlip.remaining,1);
+    assert.equal(fresh.buyFarmFlipChance(a,intent).boxCrystals.balance,8);
+    const paid=fresh.revealFarmFlip(a,body);
+    assert.equal(paid.farmFlip.remaining,0);assert.equal(paid.farmFlip.canBuy,true);assert.equal(paid.boxCrystals.balance,8);
+    assert.equal(Object.values(paid.farm.seeds).reduce((a,b)=>a+b,0),6);
+    x.advance(86400000);assert.equal(fresh.revealFarmFlip(a,body).farmFlip.remaining,1);
+    rejected(()=>fresh.buyFarmFlipChance(a,buyBody(paid.receiptId)),'FLIP_BOARD_CHANGED');
+  }finally{fresh.close();}
+});
+test('failed credit issue or failed seed write rolls back its entire transaction; a retry can still succeed',t=>{
+  const x=fixture(t),a=x.user();topUp(x,a,8);
+  const free=x.reveal(a),s=x.core,intent=buyBody(free.receiptId),snapshot=crystalRows(x);
+  x.db.exec("CREATE TRIGGER fail_credit BEFORE INSERT ON farm_flip_chances BEGIN SELECT RAISE(ABORT,'injected payment failure'); END;");
+  assert.throws(()=>s.buyFarmFlipChance(a,intent),/injected payment/);assert.equal(crystalRows(x),snapshot);
+  x.db.exec('DROP TRIGGER fail_credit');
+  const {chanceId}=s.buyFarmFlipChance(a,intent).purchase,second=crystalRows(x),body={requestId:randomUUID(),cardIndex:6,chanceId};
+  x.db.exec("CREATE TRIGGER fail_bonus BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'injected bonus failure'); END;");
+  assert.throws(()=>s.revealFarmFlip(a,body),/injected bonus/);assert.equal(crystalRows(x),second);
+  x.db.exec('DROP TRIGGER fail_bonus');assert.equal(s.getFarmFlip(a).farmFlip.chanceId,chanceId);
+  assert.equal(s.revealFarmFlip(a,body).farmFlip.remaining,0);assert.equal(s.getBoxCrystals(a).boxCrystals.balance,0);
+  assert.deepEqual(x.db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+test('two SQLite connections cannot debit the same offer or spend a paid chance twice',async t=>{
+  const x=fixture(t),a=x.user(),s=x.core;topUp(x,a);const free=x.reveal(a);
+  const offers=await race(x,a,[{buy:buyBody(free.receiptId)},{buy:buyBody(free.receiptId)}]);
+  assert.equal(offers.filter(row=>row.ok).length,1);assert.equal(offers.find(row=>!row.ok).code,'FLIP_BOARD_CHANGED');
+  assert.equal(s.getBoxCrystals(a).boxCrystals.balance,16);
+  const chanceId=offers.find(row=>row.ok).receiptId;
+  const hits=await race(x,a,[{cardIndex:0,requestId:randomUUID(),chanceId},{cardIndex:2,requestId:randomUUID(),chanceId}]);
+  assert.equal(hits.filter(row=>row.ok).length,1);assert.equal(hits.find(row=>!row.ok).code,'FLIP_BOARD_CHANGED');
+  assert.equal(Object.values(s.getFarm(a).farm.seeds).reduce((a,b)=>a+b,0),4);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM farm_flip_bonus_reveals').get().n,1);
 });

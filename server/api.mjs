@@ -137,7 +137,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/action':['POST']});
       Object.assign(routes,{'/api/parties':['GET'],'/api/parties/action':['POST']});
       Object.assign(routes,{'/api/galaxy':['GET'],'/api/galaxy/pick':['POST'],'/api/galaxy/catalog':['GET']});
-      Object.assign(routes,{'/api/yinwei/missions':['GET'],'/api/yinwei/missions/action':['POST'],'/api/spirits/learning':['GET'],'/api/spirits/learning/action':['POST'],'/api/farm/flip':['GET'],'/api/farm/flip/reveal':['POST'],'/api/farm/deliveries':['GET','POST'],'/api/oaths':['GET'],'/api/oaths/action':['POST']});
+      Object.assign(routes,{'/api/yinwei/missions':['GET'],'/api/yinwei/missions/action':['POST'],'/api/spirits/learning':['GET'],'/api/spirits/learning/action':['POST'],'/api/farm/flip':['GET'],'/api/farm/flip/reveal':['POST'],'/api/farm/flip/chance':['POST'],'/api/farm/deliveries':['GET','POST'],'/api/oaths':['GET'],'/api/oaths/action':['POST']});
       Object.assign(routes,{'/api/online-gifts':['GET'],'/api/online-gifts/claim':['POST'],'/api/timed-events':['GET'],'/api/timed-events/claim':['POST']});
       Object.assign(routes,{'/api/farm/gifts':['GET'],'/api/farm/gifts/claim':['POST'],'/api/garage/gifts':['GET'],'/api/garage/gifts/claim':['POST']});
       Object.assign(routes,{'/api/missions':['GET'],'/api/missions/action':['POST'],'/api/missions/catalog':['GET']});
@@ -560,7 +560,12 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/box-crystals/exchange'){only(body,['requestId','quantity','coinsPerCrystal']);result=store.exchangeBoxCrystals(account,body);}
       else if(path==='/api/kunta/action'){result=store.kuntaAction(account,body);}
       else if(path==='/api/spirits/learning/action'){throttle(`spirit-learning:${account}`,{limit:180,windowMs:60000});result=store.spiritLearningAction(account,body);}
-      else if(path==='/api/farm/flip/reveal'){only(body,['cardIndex','requestId']);throttle(`farm-flip-reveal:${account}`,{limit:60,windowMs:60000});result=store.revealFarmFlip(account,body);}
+      else if(path==='/api/farm/flip/reveal'){only(body,['cardIndex','requestId','chanceId']);throttle(`farm-flip-reveal:${account}`,{limit:60,windowMs:60000});result=store.revealFarmFlip(account,body);}
+      else if(path==='/api/farm/flip/chance'){
+        only(body,['requestId','afterId','currency','price']);
+        throttle(`farm-flip-chance:${account}`,{limit:20,windowMs:60000});
+        result=store.buyFarmFlipChance(account,body);
+      }
       else if(path==='/api/farm/deliveries'){only(body,['orderId','batches','requestId']);throttle(`farm-delivery:${account}`,{limit:60,windowMs:60000});result=store.farmDeliveryAction(account,body);}
       else if(path==='/api/home/welcome/acknowledge'){only(body,[]);result=store.acknowledgeHomeWelcome(account,session.sessionId);}
       else if(path==='/api/home/action'){throttle(`home:${account}`,{limit:120,windowMs:60000});result=store.homeAction(account,body);

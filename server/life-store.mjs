@@ -139,7 +139,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   const bulkSales=createFarmSaleStore({db,one,run,crops:CROPS,rules:RULES});
   const boosts=createFarmBoostStore({db,one,run,isUnlocked:(data,plot)=>plot.id<data.plotBeds.length,...(boostRandomIndex?{randomIndex:boostRandomIndex}:{})});
   const deliveries=createFarmDeliveryStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks});
-  const flips=createFarmFlipStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,...(flipRandomIndex?{randomIndex:flipRandomIndex}:{})});
+  const flips=createFarmFlipStore({db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,...(flipRandomIndex?{randomIndex:flipRandomIndex}:{})});
 
   // Plot IDs key existing planting/boost histories. Ground positions are a
   // separate, append-only selection so moving the fifth bed never resets a timer.
