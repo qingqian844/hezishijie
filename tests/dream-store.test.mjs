@@ -75,7 +75,7 @@ test('bubble timing, identity, expiration, replay and daily cap are decided on t
 });
 test('friend pops grow the host vine and persist the actor dream value, without exposing either private profile',t=>{
   const x=fixture(t),a=x.user(),b=x.user('好友盒子');x.befriend(a,b);plant(x,b);x.advance(R.bubbleIntervalMs);const bubble=x.store.getDream(a,b).dream.bubble;
-  const result=x.store.dreamAction(a,{action:'pop',owner:b,bubbleId:bubble.id});assert.equal(result.profile.account,a);assert.equal(result.dream.height,1);assert.equal(result.dream.viewer.dreamValue,1);assert.equal(x.store.getDream(a).dream.planted,false);assert.equal(x.store.getDream(b).dream.viewer.dreamValue,0);x.reopen();assert.equal(x.store.getDream(a).dream.viewer.dreamValue,1);
+  const result=x.store.dreamAction(a,{action:'pop',owner:b,bubbleId:bubble.id});assert.equal(result.profile.account,a);assert.equal(result.dream.height,1);assert.equal(result.dream.viewer.dreamValue,4);assert.equal(result.dreamValueEarned,4);assert.equal(result.dream.heightMetres,0.1);assert.equal(x.store.getDream(a).dream.planted,false);assert.equal(x.store.getDream(b).dream.viewer.dreamValue,0);x.reopen();assert.equal(x.store.getDream(a).dream.viewer.dreamValue,4);
 });
 test('only validated plant/water operations advance original task 1003; rewards remain in claim transaction',t=>{
   const x=fixture(t),a=x.user(),b=x.user('好友盒子');x.befriend(a,b);plant(x,b);x.setMission(a,1);
@@ -91,4 +91,56 @@ test('hook failure rolls back plant/height/receipts/profile atomically; retry re
   const x=fixture(t),a=x.user(),b=x.user('好友盒子');x.befriend(a,b);plant(x,b);x.failHook(true);
   assert.throws(()=>plant(x,a),/hook failed/);assert.equal(x.store.getDream(a).dream.planted,false);assert.equal(x.context.one("SELECT count(*) AS n FROM dream_receipts WHERE actor=? AND kind='plant'",a).n,0);
   assert.throws(()=>x.store.dreamAction(a,{action:'water',owner:b}),/hook failed/);assert.equal(x.store.getDream(b).dream.height,0);x.failHook(false);assert.equal(x.store.dreamAction(a,{action:'water',owner:b}).dream.height,1);
+});
+
+test('dream list returns five accepted, planted and unblocked friends per page, not profiles, bubbles or strangers',t=>{
+  const x=fixture(t),mine=x.user('小芽'),people=[];
+  const stranger=x.user('还没通过');plant(x,stranger);x.social.requestFriend(stranger,mine);
+  const empty=x.user('空盆');x.befriend(empty,mine);
+  const hidden=x.user('不再拜访');x.befriend(hidden,mine);plant(x,hidden);x.social.blockFriend(hidden,mine);
+  for(let i=0;i<7;i++){
+    const other=x.user('朋友'+i);
+    if(i%2)x.befriend(other,mine);else x.befriend(mine,other);
+    const text=i===0?'我爱 <花园> 🌷':'梦想 '+i;
+    plant(x,other,text);people.push({account:other,name:'朋友'+i,text});
+  }
+  x.advance(R.bubbleIntervalMs*2);
+  const before=x.context.one('SELECT total_changes() AS n').n;
+  const page=x.store.dreamFriends(mine),last=x.store.dreamFriends(mine,2);
+  assert.equal(page.page,1);assert.equal(page.hasNext,true);
+  assert.equal(last.hasNext,false);
+  assert.deepEqual(JSON.parse(JSON.stringify([...page.friends,...last.friends])),people);
+  assert.deepEqual(x.store.dreamFriends(mine,1,people[2].account).friends.map(p=>p.account),
+    people.filter((_,i)=>i!==2).slice(0,5).map(p=>p.account));
+  assert.equal(x.store.dreamFriends(mine,3).friends.length,0);
+  assert.equal(x.context.one('SELECT total_changes() AS n').n,before);
+  assert.equal(x.context.one("SELECT count(*) AS n FROM dream_gardens WHERE json_extract(data,'$.bubble') IS NOT NULL").n,0);
+  for(const page of [-1,0,1.2,'2',1001])assert.throws(()=>x.store.dreamFriends(mine,page),{code:'DREAM_PAGE'});
+  assert.throws(()=>x.store.dreamFriends(mine,1,'not-an-account'),{code:'INVALID_ACCOUNT'});
+  // Even an inconsistent older database retaining both directions of blocks is filtered.
+  x.context.run('INSERT INTO social_blocks VALUES(?,?,?)',mine,people[0].account,x.time());
+  x.context.run('INSERT INTO social_blocks VALUES(?,?,?)',people[1].account,mine,x.time());
+  const filtered=x.store.dreamFriends(mine);
+  assert.deepEqual(filtered.friends.map(p=>p.name),people.slice(2).map(p=>p.name));
+  assert.equal(filtered.hasNext,false);
+  x.social.removeFriend(mine,people[2].account);
+  assert.equal(x.store.dreamFriends(mine).friends.length,4);
+});
+
+test('popping reports only the dream value that actually fits and keeps the garden growth unit compatible',t=>{
+  const x=fixture(t),a=x.user(),b=x.user('花花');x.befriend(a,b);plant(x,a);plant(x,b);
+  x.context.run("UPDATE dream_gardens SET data=json_set(data,'$.height',67,'$.dreamValue',999999) WHERE account=?",a);
+  assert.equal(x.store.getDream(a).dream.heightMetres,6.7);
+  x.advance(R.bubbleIntervalMs);const bubble=x.store.getDream(a,b).dream.bubble;
+  const body={action:'pop',owner:b,bubbleId:bubble.id};
+  assert.throws(()=>x.store.dreamAction(a,{...body,dreamValueEarned:900}),{code:'UNKNOWN_FIELD'});
+  const receipt=x.store.dreamAction(a,body);
+  assert.equal(receipt.dreamValueEarned,1);
+  assert.equal(receipt.dream.viewer.dreamValue,1000000);
+  assert.equal(receipt.profile.coins,3000);
+  assert.throws(()=>x.store.dreamAction(a,body),{code:'DREAM_BUBBLE_GONE'});
+  x.advance(R.bubbleIntervalMs);
+  const second=x.store.getDream(a,b).dream.bubble;
+  assert.equal(x.store.dreamAction(a,{...body,bubbleId:second.id}).dreamValueEarned,0);
+  x.reopen();assert.equal(x.store.getDream(b).dream.heightMetres,0.2);
 });

@@ -199,3 +199,14 @@ test('a newer prepared visit wins while the old readiness callback cannot repain
   const second=e.api.visit('1003','farm');e.ack(e.requests.at(-1),{owner:{account:'1003',name:'新好友'},presence:{online:false}});await settled();e.navigations[1].finish();assert.equal(await second,true);assert.equal(e.navigations[0].finish(),false);assert.equal(await first,false);
   assert.equal(e.context.BoxScenes.current,'farm');assert.equal(e.api.owner.account,'1003');assert.equal(e.get('#farmData').textContent,'新好友');assert.doesNotMatch(e.get('#socialVisitBanner').textContent,/旧好友/);
 });
+
+test('a closed dream picker cannot send the visitor to a different house or station on a delayed reply',async()=>{
+  const e=environment();await e.init();let showing=true;
+  const trip=e.api.visit('1002','home',{isCurrent:()=>showing}),pending=e.requests.at(-1);
+  showing=false;
+  e.ack(pending,{owner:{account:'1002',name:'好友'},presence:{online:true,server:2}});
+  assert.equal(await trip,false);assert.equal(e.api.ownerForScene('home'),'1001');
+  assert.equal(e.requests.at(-1),pending);assert.equal(e.scenes.length,0);
+  assert.equal(await e.api.visit('1002','home',{isCurrent:()=>false}),false);
+  assert.equal(e.requests.at(-1),pending);
+});

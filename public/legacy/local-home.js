@@ -1627,7 +1627,7 @@
       }
     });
     board.append(make('i','yard-parrot'));
-    entry('yardWings','wing','梦想之翼',()=>root.BoxDream?.open?.());
+    entry('yardWings','wing','梦想之翼',()=>root.BoxDream?.openWings?.());
     const hive=draw('hive');
     for(let i=0;i<3;i++)hive.append(make('i','yard-bee'));
     flower.dataset.source='hua_1';$('#mapContainer')?.append(flower,details);

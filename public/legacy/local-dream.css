@@ -61,3 +61,65 @@
 #mapContainer[data-scene-id="home"] .dream-bubble::after{content:"";position:absolute;inset:14px 5px 15px;background:radial-gradient(ellipse at 27% 61%,#eefaff 0 20%,transparent 23%),radial-gradient(ellipse at 52% 46%,#b0eefe 0 42%,transparent 45%),radial-gradient(ellipse at 78% 75%,#fff 0 21%,transparent 25%);filter:drop-shadow(1px 2px 1px #8097f2)}
 #mapContainer[data-scene-id="home"] .dream-garden button:hover{filter:brightness(1.1)}
 #mapContainer[data-scene-id="home"] .dream-garden .dream-watering-can:hover{transform:rotate(-8deg)}
+
+/* E2 16:32: continuous wood above and below a five-row green address book.
+   Reuse the same vine frame as the editor: crop only the blank middle. */
+.dream-directory{top:4px;height:613px;background-position:center top;background-size:486px 403px}
+.dream-directory::before{display:block;left:0;top:218px;bottom:0;width:486px;height:auto;border:0;border-radius:0;filter:none;transform:none;z-index:0;background:url(UI/dream/panel-v1.png) center bottom/486px 414px no-repeat;clip-path:inset(1px 0 0)}
+.dream-mine,.dream-friend-title,.dream-directory .dream-friends{position:absolute;box-sizing:border-box;border-radius:21px}
+.dream-mine{left:49px;top:123px;width:388px;height:100px;z-index:2;background:linear-gradient(#fffea9,#f9ffb2);border:4px solid #b5c762;box-shadow:0 2px 1px #916029}
+.dream-mine h3,.dream-friend-title{font:bold 18px/32px "Microsoft YaHei",sans-serif;text-align:center;margin:0;color:#3f3930}
+.dream-mine .dream-saved-text{top:30px;left:4px;width:372px;height:59px;line-height:19px;padding:0 7px;color:#32382c;font-size:15px;border-radius:4px}
+.dream-friend-title{left:141px;top:227px;z-index:3;width:204px;background:#fcffac;border:2px solid #b4ca69;box-shadow:0 2px 0 #719f48;padding:2px 0}
+.dream-directory .dream-friends{top:245px;left:50px;width:386px;height:311px;padding:36px 10px 14px;background:linear-gradient(95deg,#98cb57,#b4dc6a 29%,#96ce54);box-shadow:inset 0 2px 2px #738e37,0 1px 3px #875019;z-index:2}
+.dream-lines{display:grid;grid-template-rows:repeat(5,1fr);gap:9px;height:100%;min-width:0}
+.dream-friend{position:relative;box-sizing:border-box;background:linear-gradient(#fbffbf,#f5f99b);min-width:0;border-radius:24px;border:1px solid #dbeb7a;box-shadow:0 2px 0 #64933778;display:flex;align-items:center}
+.dream-friend-name{min-width:0;flex:1;box-sizing:border-box;border:0;border-radius:20px;padding:2px 8px 2px 12px;color:#3d392c;font:600 15px/30px "Microsoft YaHei",sans-serif;text-align:left;background:transparent;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;cursor:help}
+.dream-go{position:relative;box-sizing:border-box;width:68px;margin:-1px -12px -1px 0;height:34px;font:1000 21px/25px Arial,sans-serif;padding:0;border-radius:24px;border:2px solid #28874a;background:radial-gradient(ellipse at 40% 17%,#e3ff9f 4%,transparent 29%),linear-gradient(#91df77,#229854 64%,#146b49);box-shadow:inset 0 0 0 2px #9eca5a,0 2px 0 #416a2d;color:#ffe653;text-shadow:1px 1px 0 #5d4000,-1px -1px 0 #654001,1px -1px 0 #654001,-1px 1px 0 #654001;cursor:pointer}
+.dream-go:enabled:hover,.dream-step:enabled:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.dream-go:focus-visible,.dream-step:focus-visible,.dream-friend-name:focus-visible{outline:3px solid #176aca;outline-offset:1px}
+.dream-go:disabled,.dream-step:disabled{filter:grayscale(.8);cursor:default;opacity:.7}
+.dream-friend-tip{display:none;position:absolute;z-index:8;left:50px;bottom:calc(100% - 4px);max-width:260px;box-sizing:border-box;padding:7px 9px;border-radius:4px;border:1px solid #97793b;background:#fffef2;color:#251907;box-shadow:2px 3px 0 #452d1a87;font:14px/20px "Microsoft YaHei",sans-serif;white-space:pre-line;overflow-wrap:anywhere;max-height:106px;overflow:auto;pointer-events:none}
+.dream-friend:focus-within .dream-friend-tip{display:block}
+.dream-friend-name:focus{box-shadow:inset 0 0 0 2px #c68b34}
+@media(hover:hover){.dream-friend:hover .dream-friend-tip{display:block}}
+.dream-empty{grid-row:2/4;margin:0;align-self:center;text-align:center;font-size:16px;font-weight:bold;color:#354d21;overflow-wrap:anywhere}
+.dream-again{grid-row:4;margin:auto;align-self:center}
+.dream-turn{position:absolute;inset:42% -40px auto;display:flex;justify-content:space-between;pointer-events:none}
+.dream-step{pointer-events:auto;width:33px;height:43px;padding:0 0 4px 0;cursor:pointer;background:linear-gradient(#b6e06d,#449659);border:2px solid #276435;color:#fdf5a0;font:bold 36px/31px Arial,sans-serif;text-shadow:1px 2px #276435;border-radius:42%;box-shadow:inset 1px 2px 0 #d8ff8b,0 3px 0 #613e1f}
+.dream-directory .dream-status{bottom:31px;line-height:21px;color:#582909;font-size:14px;text-shadow:0 1px #ffeb9b}
+.dream-visitor{height:343px;top:131px}
+.dream-visitor .dream-title{top:39px;font-size:31px}
+.dream-visitor .dream-subtitle{top:75px}
+.dream-visitor .dream-prompt,.dream-wing-panel .dream-prompt{font:bold 17px/24px "Microsoft YaHei",sans-serif;color:#383724;text-align:center}
+.dream-visitor .dream-prompt{top:110px}
+.dream-visitor .dream-saved-text{top:149px;height:94px;color:#333a1f;line-height:19px}
+.dream-visitor .dream-care-actions{top:251px}
+.dream-visitor .dream-close{top:44px}
+.dream-visitor .dream-status{bottom:24px;font-size:14px}
+.dream-care-actions button:disabled{cursor:default;color:#fff;background:#688652}
+.dream-wing-panel .dream-prompt::before{content:"";background:url(life/yard/wing.svg) center/contain no-repeat;display:inline-block;width:42px;height:26px;vertical-align:middle;margin-right:6px}
+.dream-wing-panel .dream-saved-text{color:#3e4632;text-align:center;line-height:1.65;padding-top:12px}
+.dream-wing-info{display:block;font-size:13px;color:#855127;margin-top:8px}
+.dream-status:empty{display:none}
+.dream-button{color:#fff6ad;text-shadow:0 1px 1px #433400,1px 0 #4d6825,-1px 0 #4d6825,0 -1px #4d6825}
+.dream-button:enabled:hover{color:#fff7e0}
+.dream-garden .dream-seed{position:absolute;cursor:pointer;background:transparent;left:107px;bottom:5px;width:54px;height:60px;z-index:2;border:0;border-radius:15px}
+.dream-garden:not([data-stage=empty]) .dream-seed{height:93px}
+.dream-layer.dream-after{background:#061d2982}
+.dream-another{left:292px;top:136px;width:451px;height:364px;border:5px solid #157fc6;border-radius:24px 26px 31px 24px;box-shadow:0 5px 0 #1b3d53aa,inset 0 5px #f5ffffcc,inset 0 0 9px 6px #5cc8ff;background:radial-gradient(circle at 96% 70%,#fff9 0 2px,transparent 5px 17px,#fffc 18px,transparent 21px),linear-gradient(#beefff,#249cea 20%,#79deff 40%,#229ded 89%,#2eb2f6)}
+.dream-another::before{display:block;transform:none;filter:none;z-index:0;box-sizing:border-box;left:24px;top:20px;width:390px;height:316px;background:linear-gradient(115deg,#fffbe2,#ffeac1);border:3px solid #c49046;border-radius:7px 8px 58px 6px;box-shadow:inset 0 0 0 6px #fff9e6,inset 0 9px 2px #b68346,inset -11px -8px 0 #cfab71,2px 4px 0 #367bae}
+.dream-another::after{display:block;position:absolute;box-sizing:border-box;top:-27px;left:-13px;width:130px;height:125px;border:0;background:url("UI/native-action/emoji-6-state-1.svg") center/contain no-repeat;filter:drop-shadow(0 3px white) drop-shadow(3px 0 white) drop-shadow(-3px 0 white) drop-shadow(0 -3px white) drop-shadow(1px 4px 1px #583e22aa);transform:rotate(-13deg)}
+.dream-another .dream-close{right:-17px;top:-17px;width:43px;height:43px;border:3px solid #9c150f;background:linear-gradient(#ff8773,#df1106 67%,#fe4831);font-size:35px;color:white;box-shadow:inset 0 0 3px 2px #ffb293,1px 3px #5a341d66}
+.dream-another-title{position:absolute;left:124px;top:39px;right:46px;color:#632d19;font:bold 23px/1.17 "Microsoft YaHei",sans-serif;margin:0}
+.dream-another .dream-friends{position:absolute;left:66px;top:105px;width:300px;height:208px}
+.dream-another .dream-lines{gap:6px}
+.dream-another .dream-friend{background:#ffe0a6;border:2px dashed #a4602f;box-shadow:none;padding:3px 16px;height:36px;justify-content:space-between}
+.dream-another .dream-friend-name{max-width:171px;background:linear-gradient(#653116,#512616);color:#fff6bc;font:600 15px/23px "Microsoft YaHei",sans-serif;box-shadow:inset 0 2px #361906}
+.dream-another .dream-go{height:28px;width:59px;margin:0;background:linear-gradient(#fee094,#ff8c0a 61%,#ffbc38);border-color:#a3490b;color:#882b00;text-shadow:0 1px #fff282;box-shadow:inset 0 0 0 2px #ffe06e;line-height:23px}
+.dream-another .dream-turn{left:-47px;right:-47px}
+.dream-another .dream-status{bottom:1px;color:#fff;line-height:21px;text-shadow:0 1px 1px #193766}
+.dream-prize{display:flex;align-items:center;justify-content:center;gap:7px;position:absolute;top:69px;left:405px;min-width:194px;height:70px;color:#ffab17;font:1000 50px/70px Arial,sans-serif;z-index:1160;pointer-events:none;-webkit-text-stroke:2px #fff;filter:drop-shadow(0 1px 2px #582e10a0);animation:dream-float-up 2.4s ease both}
+.dream-prize:before{content:"";width:52px;height:34px;background:radial-gradient(ellipse at 35% 34%,white 0 17%,transparent 20%),radial-gradient(ellipse at 75% 62%,#fff 0 22%,transparent 25%),radial-gradient(ellipse at 48% 49%,#baf7ff 0 48%,transparent 51%),radial-gradient(ellipse at 25% 61%,white 0 24%,transparent 27%);filter:drop-shadow(1px 3px 0 #68b4de)}
+@keyframes dream-float-up{0%{transform:translateY(9px) scale(.5);opacity:0}15%{opacity:1}78%{opacity:1}100%{transform:translateY(-78px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.dream-prize{animation:none;top:56px}}

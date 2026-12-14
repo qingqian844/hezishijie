@@ -32,33 +32,71 @@
     }
     stage().append(plantBurst);plantBurstTimer=setTimeout(clearPlantBurst,2000);
   }
-  function close(){presentationVersion++;clearPlantBurst();closeConfirmation();layer?.remove();layer=null;panel=null;notice='';if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;}
+  function close(){
+    presentationVersion++;resetDirectory();view='vine';clearPlantBurst();closeConfirmation();
+    layer?.remove();layer=null;panel=null;notice='';
+    if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;
+  }
   function errorMessage(error){return error?.message||'梦想之藤暂时没有连接成功，请重试';}
   async function loadCatalog(){
     if(catalog)return catalog;
     if(!catalogPromise)catalogPromise=root.BoxAPI.request('/api/dream/catalog',{adoptProfile:false}).then(data=>{if(!data.source||!data.rules)throw Error('梦想目录未完整载入');catalog=data;return data;}).catch(error=>{catalogPromise=null;throw error;});
     return catalogPromise;
   }
-  async function refresh(){
+  async function refresh({silent=false}={}){
     if(!initialized||!root.BoxAPI?.request)return null;
-    const seq=++readVersion,epoch=generation,host=targetOwner();
+    const seq=++readVersion,epoch=generation,host=targetOwner(),who=account();
     const data=await root.BoxAPI.request('/api/dream'+(host?'?owner='+encodeURIComponent(host):''),{adoptProfile:false});
-    if(seq!==readVersion||epoch!==generation||host!==targetOwner())return null;
-    if(!data.dream||String(data.dream.owner?.account)!==host)throw Error('梦想资料没有完整载入，请重试');
+    if(seq!==readVersion||epoch!==generation||host!==targetOwner()||who!==account())return null;
+    if(!data.dream||String(data.dream.owner?.account)!==host||data.dream.viewer?.account&&String(data.dream.viewer.account)!==who)
+      throw Error('梦想资料没有完整载入，请重试');
+    const changed=dream?.text!==data.dream.text||dream?.viewer.canWater!==data.dream.viewer.canWater||
+      (view==='wing'&&dream?.viewer.dreamValue!==data.dream.viewer.dreamValue);
     dream=data.dream;if(data.profile)root.BoxAPI.adopt?.(data.profile);
-    paintGarden();if(panel&&!confirmLayer&&!busy&&dream.planted)renderPanel();return dream;
+    paintGarden();
+    if(!silent&&changed&&panel&&!confirmLayer&&!busy&&dream.planted&&(view==='vine'||view==='wing'))renderPanel();
+    return dream;
   }
   async function action(body,{dismiss=false}={}){
-    if(busy)return false;const epoch=generation,host=targetOwner(),presentation=presentationVersion;readVersion++;lock(true);setStatus('正在保存……');
+    if(busy||travelling)return false;
+    const epoch=generation,host=targetOwner(),who=account(),presentation=presentationVersion,inspecting=body.action==='inspect';
+    const valid=()=>epoch===generation&&host===targetOwner()&&who===account();
+    readVersion++;lock(true);if(!inspecting)setStatus('正在保存……');
+    let afterPop=false;
     try{
-      const data=await root.BoxAPI.request('/api/dream/action',{method:'POST',body});
+      const data=await root.BoxAPI.request('/api/dream/action',{method:'POST',body,adoptProfile:false});
+      if(data.profile&&who===account()&&String(data.profile.account)===who)root.BoxAPI.adopt?.(data.profile);
+      if(!valid())return true;
       readVersion++;
-      if(epoch!==generation||host!==targetOwner())return true;
-      if(data.dream)dream=data.dream;notice='';
-      const celebrate=body.action==='plant'&&data.dream?.planted&&isMine()&&presentation===presentationVersion;
-      if(dismiss)close();else if(panel)renderPanel();paintGarden();if(celebrate)showPlantBurst();toast(data.message||'梦想之藤已更新');return true;
-    }catch(error){if(epoch===generation&&host===targetOwner()){setStatus(errorMessage(error),true);toast(errorMessage(error),true);}return false;}
-    finally{busy=false;if(layer){layer.setAttribute('aria-busy','false');if(confirmLayer){for(const b of layer.querySelectorAll('button'))b.disabled=false;}else renderPanel();}paintGarden();}
+      if(!data.dream||String(data.dream.owner?.account)!==host)throw Error('梦想资料没有完整载入，请重试');
+      dream=data.dream;
+      if(presentation!==presentationVersion)return true;
+      notice='';
+      const celebrate=body.action==='plant'&&dream?.planted&&isMine();
+      if(dismiss)close();
+      if(celebrate)showPlantBurst();
+      if(body.action==='pop'){
+        afterPop=true;
+        showCloudResult(data.dreamValueEarned);
+      }else if(!inspecting)toast(data.message||'梦想之藤已更新');
+      return true;
+    }catch(error){
+      if(valid()&&presentation===presentationVersion){
+        if(error?.code==='DREAM_BUBBLE_GONE')refresh().catch(()=>{});
+        setStatus(errorMessage(error),true);
+        if(!panel||confirmLayer)toast(errorMessage(error),true);
+      }
+      return false;
+    }finally{
+      busy=false;
+      if(layer){
+        layer.setAttribute('aria-busy','false');
+        if(confirmLayer){for(const b of layer.querySelectorAll('button'))b.disabled=false;}
+        else renderPanel();
+      }
+      paintGarden();
+      if(afterPop&&valid()&&presentation===presentationVersion)moreFriends();
+    }
   }
   function confirmDream(){
     const value=draft.normalize('NFC').trim(),count=Array.from(value).length,max=catalog?.rules.maxTextLength||50;
@@ -69,12 +107,170 @@
     const yes=button('dream-button dream-confirm-yes','确定',async()=>{const text=pendingText;const ok=await action({action:'plant',text,confirmed:true},{dismiss:true});if(!ok&&confirmLayer){closeConfirmation();}});
     const back=button('dream-confirm-close','×',()=>{if(!busy)closeConfirmation();});back.setAttribute('aria-label','返回修改梦想');dialog.append(yes,back);confirmLayer.append(dialog);layer.append(confirmLayer);yes.focus({preventScroll:true});
   }
+  // The five names on the green board (E2 16:32) and the five orange
+  // shortcuts after a pop (16:44) are two views of the same user's friends.
+  // Keep the page independent of the 15-second garden refresh.
+  let view='vine',directory=null,travelling=false,gardenKey='',visitorSession='',rewardTimer=0;
+  const metres=d=>String(Number.isFinite(d.heightMetres)?d.heightMetres:(Number(d.height)||0)/10);
+  function resetDirectory(){directory=null;travelling=false;}
+  function currentPage(page){
+    return !!panel&&directory===page&&page.visitor===account()&&page.host===targetOwner();
+  }
+  function loadFriends(page=1){
+    if(!panel||travelling)return;
+    const focus=document.activeElement?.dataset?.dreamFocus;
+    const next=directory={page,focus,visitor:account(),host:targetOwner(),pending:true,rows:[],hasNext:false,error:''};
+    const path='/api/dream/friends?page='+page+(next.host!==next.visitor?'&skip='+encodeURIComponent(next.host):'');
+    root.BoxAPI.request(path,{adoptProfile:false}).then(data=>{
+      if(!currentPage(next))return;
+      if(data?.page!==page||typeof data.hasNext!=='boolean'||!Array.isArray(data.friends)||
+         data.friends.length>5||data.friends.some(item=>!/^\d{1,9}$/.test(item?.account)||typeof item.account!=='string'||
+           [next.visitor,next.host].includes(item.account)||typeof item.name!=='string'||typeof item.text!=='string'))
+        throw Error('朋友的梦想暂时没有载入');
+      next.rows=data.friends;next.hasNext=data.hasNext;
+    }).catch(error=>{if(currentPage(next))next.error=errorMessage(error);}).finally(()=>{
+      if(!currentPage(next))return;
+      next.pending=false;drawList();
+    });
+    drawList();
+  }
+  async function goToDream(page,target){
+    if(busy||travelling||!currentPage(page)||!page.rows.some(row=>row.account===target))return;
+    travelling=true;setStatus('正在拜访…');drawList();
+    const isCurrent=()=>travelling&&currentPage(page);
+    let ok=false;
+    try{ok=await root.BoxSocial?.visit?.(target,'home',{isCurrent});}
+    catch{/* A visit refusal does not reveal private room details. */}
+    if(!isCurrent())return;
+    travelling=false;
+    if(ok){close();return;}
+    setStatus('暂时不能拜访，好友名单已更新。',true);
+    loadFriends(page.page);
+  }
+  function drawList(){
+    const area=panel?.querySelector('.dream-friends'),page=directory;
+    if(!area||!page||!currentPage(page))return;
+    const previousFocus=document.activeElement?.dataset?.dreamFocus||page.focus;
+    if(!page.pending)page.focus='';
+    const more=view==='more'||view==='water';
+    area.replaceChildren();
+    const lines=make('div','dream-lines');area.append(lines);
+    const empty=text=>lines.append(make('p','dream-empty',text));
+    if(page.pending)empty('正在寻找朋友的梦想……');
+    else if(page.error){
+      empty(page.error);
+      const again=button('dream-button dream-again','重试',()=>{if(currentPage(page))loadFriends(page.page);});
+      again.dataset.dreamFocus='retry';lines.append(again);
+    }else if(!page.rows.length){
+      empty(page.page===1?'还没有其他朋友种下梦想。':'本页没有更多梦想了。');
+      if(page.page===1&&root.BoxSocial?.open){
+        const find=button('dream-button dream-again','找朋友',()=>{
+          if(!currentPage(page)||busy)return;
+          close();root.BoxSocial.open();
+        });
+        find.dataset.dreamFocus='search';lines.append(find);
+      }
+    }else for(const friend of page.rows){
+      const full=friend.name+'：'+friend.text;
+      const line=make('div','dream-friend');
+      const text=button('dream-friend-name',more?friend.name:full,()=>{
+        // Safari doesn't focus tapped buttons automatically. An explicit
+        // focus keeps the whole line available even on a touch screen.
+        if(currentPage(page))text.focus({preventScroll:true});
+      });
+      text.disabled=travelling||busy;text.setAttribute('aria-label',full);
+      text.dataset.dreamFocus='text'+friend.account;
+      const go=button('dream-go','GO',()=>goToDream(page,friend.account));
+      go.setAttribute('aria-label','拜访 '+friend.name+' 的小家');
+      go.dataset.dreamFocus=friend.account;go.disabled=busy||travelling;
+      const tip=make('bdi','dream-friend-tip',full.replace(/\s+/g,' '));
+      tip.id='dreamFriendTip'+friend.account;tip.setAttribute('role','tooltip');
+      go.setAttribute('aria-describedby',tip.id);
+      line.append(text,go,tip);lines.append(line);
+    }
+    if(page.page>1||page.hasNext){
+      const pager=make('div','dream-turn');
+      for(const [dir,label,allowed] of [[-1,'上一页',page.page>1],[1,'下一页',page.hasNext]]){
+        const turn=button('dream-step',dir===1?'›':'‹',()=>{
+          if(!currentPage(page)||busy||travelling||page.pending)return;
+          notice='';setStatus('');loadFriends(page.page+dir);
+        });
+        turn.dataset.dreamFocus='turn'+dir;turn.setAttribute('aria-label',label+'朋友的梦想');
+        turn.disabled=!allowed||busy||travelling||page.pending;pager.append(turn);
+      }
+      area.append(pager);
+    }
+    if(previousFocus&&!page.pending){
+      const choices=Array.from(area.querySelectorAll('button')).filter(b=>!b.disabled);
+      (choices.find(b=>b.dataset.dreamFocus===previousFocus)||choices[0])?.focus({preventScroll:true});
+    }
+  }
+  function showList(){
+    const list=make('section','dream-friends');list.setAttribute('aria-label','朋友的梦想');
+    panel.append(list);if(!directory)loadFriends();else drawList();
+  }
+  function pop(){
+    if(busy||travelling||!dream?.viewer.canPop||!dream.bubble)return;
+    return action({action:'pop',owner:dream.owner.account,bubbleId:dream.bubble.id});
+  }
+  function showCloudResult(points){
+    if(!stage()||!HOME.has(scene)||!Number.isSafeInteger(points)||points<=0)return;
+    clearTimeout(rewardTimer);$('#dreamPrize')?.remove();
+    const prize=make('div','dream-prize','+'+points);prize.id='dreamPrize';
+    prize.setAttribute('role','status');prize.setAttribute('aria-label','梦想值增加 '+points);
+    stage().append(prize);rewardTimer=setTimeout(()=>prize.remove(),2400);
+  }
+  function resetPrize(){clearTimeout(rewardTimer);$('#dreamPrize')?.remove();}
+  function moreFriends(mode='more'){
+    if(!HOME.has(scene)||busy||travelling)return;
+    if(!layer){open(undefined,mode);return;}
+    resetDirectory();view=mode;notice='';renderPanel();panel.focus({preventScroll:true});
+  }
+  function ownBoard(){
+    panel.classList.toggle('dream-directory',true);
+    const mine=make('section','dream-mine');
+    mine.append(make('h3','','我的梦想'),make('bdi','dream-saved-text',dream.text));
+    panel.append(mine,make('h3','dream-friend-title','朋友的梦想'));
+    showList();
+  }
+  function visitBoard(){
+    layer.classList.toggle('dream-after',true);
+    panel.classList.toggle('dream-another',true);
+    panel.setAttribute('aria-label','去朋友家看看');
+    const title=make('h2','dream-another-title',view==='more'?'扎过泡泡了，去别人家看看吧！':'去朋友家，帮他们的梦想之藤浇水吧！');
+    const x=button('dream-close','×',close);x.setAttribute('aria-label','关闭串门名单');
+    panel.append(title,x);
+    showList();
+  }
+  function wingBoard(){
+    panel.classList.toggle('dream-wing-panel',true);
+    const prompt=make('p','dream-prompt','我的梦想值：'+(dream.viewer.dreamValue||0));
+    const info=make('p','dream-saved-text','扎一扎泡泡，梦想之藤就会慢慢长高。去朋友家，还可以帮忙浇水！');
+    info.append(make('b','dream-wing-info','梦想值仅作成长记录，兑换尚未开放。'));
+    const bar=make('div','dream-care-actions');
+    const sign=button('dream-button','梦想之藤',()=>{close();open();});
+    const visit=button('dream-button','去朋友家',()=>moreFriends('water'));
+    bar.append(sign,visit);
+    panel.append(prompt,info,bar);
+  }
   function renderPanel(){
-    if(!panel)return;panel.replaceChildren();
-    const heading=make('h2','dream-title',catalog?.source.title||'梦想之藤'),subtitle=make('p','dream-subtitle',catalog?.source.subtitle||'每个人都有一个梦想');
-    const x=button('dream-close','×',()=>close());x.setAttribute('aria-label','关闭梦想之藤');panel.append(heading,subtitle,x);
-    if(!dream){panel.append(make('p','dream-loading','正在打开梦想之藤……'));return;}
-    if(!dream.planted&&isMine()){
+    if(!panel)return;
+    const before=document.activeElement?.dataset?.dreamFocus;
+    panel.className='dream-panel';
+    layer.classList.toggle('dream-after',false);panel.replaceChildren();
+    const status=make('p','dream-status',notice);status.setAttribute('role','status');
+    if(view==='more'||view==='water'){
+      visitBoard();panel.append(status);return;
+    }
+    const wing=view==='wing';
+    const heading=make('h2','dream-title',wing?'梦想之翼':catalog?.source.title||'梦想之藤');
+    const subtitle=make('p','dream-subtitle',catalog?.source.subtitle||'每个人都有一个梦想');
+    const x=button('dream-close','×',close);
+    x.dataset.dreamFocus='close';
+    x.setAttribute('aria-label',wing?'关闭梦想之翼':'关闭梦想之藤');panel.append(heading,subtitle,x);
+    if(!dream){panel.append(make('p','dream-loading','正在打开梦想之藤……'),status);return;}
+    if(wing)wingBoard();
+    else if(!dream.planted&&isMine()){
       panel.append(make('p','dream-prompt',catalog?.source?.prompt||'小盒子，快点写下你的梦想，种下梦想的种子吧'));
       const label=make('label','dream-input-label','写下你的梦想'),input=make('textarea','dream-input');label.htmlFor='dreamText';input.id='dreamText';input.value=draft;input.setAttribute('aria-describedby','dreamRemaining');input.spellcheck=false;
       const counter=make('p','dream-counter');counter.id='dreamRemaining';
@@ -82,63 +278,134 @@
       function update(){draft=input.value;const length=Array.from(draft).length;remaining.textContent=Math.max(0,50-length);counter.classList.toggle('too-long',length>50);}
       input.addEventListener('input',update);update();
       const submit=button('dream-button dream-submit','写好了',confirmDream);panel.append(label,input,counter,submit);
+    }else if(dream.planted&&isMine()){
+      ownBoard();
     }else{
-      panel.append(make('p','dream-prompt',dream.owner.name+'的梦想'));
-      const value=make('div','dream-saved-text',dream.text||'这位小盒子还没有写下梦想。');panel.append(value);
+      panel.classList.toggle('dream-visitor',true);
+      const prompt=make('p','dream-prompt','朋友的梦想');prompt.title=dream.owner.name+'的梦想';
+      panel.append(prompt,make('div','dream-saved-text',dream.text||'这位小盒子还没有写下梦想。'));
       if(dream.planted){
-        panel.append(make('p','dream-height','梦想之藤 '+dream.height+' 米'));
         const care=make('div','dream-care-actions');
-        if(!isMine()){const water=button('dream-button','帮忙浇水',()=>action({action:'water',owner:dream.owner.account}));water.disabled=busy||!dream.viewer.canWater;care.append(water);}
-        if(dream.bubble){const pop=button('dream-button','扎泡泡',()=>action({action:'pop',owner:dream.owner.account,bubbleId:dream.bubble.id}));pop.disabled=busy||!dream.viewer.canPop;care.append(pop);}
-        panel.append(care);
+        const water=button('dream-button',dream.viewer.wateredToday?'今天已灌溉':'灌溉梦想',()=>{
+          if(!busy&&dream.viewer.canWater)action({action:'water',owner:dream.owner.account});
+        });
+        water.disabled=busy||!dream.viewer.canWater;
+        water.dataset.dreamFocus='water';care.append(water);panel.append(care);
       }
     }
-    const status=make('p','dream-status',notice);status.setAttribute('role','status');panel.append(status);
+    panel.append(status);
     if(busy)for(const b of panel.querySelectorAll('button'))b.disabled=true;
+    if(before){
+      const control=Array.from(panel.querySelectorAll('button')).find(b=>b.dataset.dreamFocus===before&&!b.disabled);
+      (control||x).focus({preventScroll:true});
+    }
   }
-  async function open(requestedOwner){
+  async function open(requestedOwner,mode='vine'){
     if(!initialized)init();if(requestedOwner!==undefined&&String(requestedOwner||'')!==owner)setOwner(requestedOwner);
     if(layer){panel?.focus({preventScroll:true});return true;}
-    returnFocus=document.activeElement;draft='';notice='';const epoch=generation;
+    view=mode;resetDirectory();
+    returnFocus=document.activeElement;draft='';notice='';const epoch=generation,opened=++presentationVersion;
     layer=make('section','dream-layer');layer.id='dreamLayer';layer.addEventListener('pointerdown',stop);layer.addEventListener('click',stop);
     layer.addEventListener('keydown',e=>{
       e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(!busy){if(confirmLayer)closeConfirmation();else close();}return;}
       if(e.key==='Tab'){const scope=confirmLayer||panel,items=[...scope.querySelectorAll('button,textarea')].filter(el=>!el.disabled);if(!items.length){e.preventDefault();return;}const index=items.indexOf(document.activeElement);if(e.shiftKey&&index<=0){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&index===items.length-1){e.preventDefault();items[0].focus();}}
     });
-    panel=make('section','dream-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','梦想之藤');panel.tabIndex=-1;layer.append(panel);stage()?.append(layer);renderPanel();panel.focus({preventScroll:true});
+    panel=make('section','dream-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+    panel.setAttribute('aria-label',view==='wing'?'梦想之翼':'梦想之藤');panel.tabIndex=-1;
+    layer.append(panel);stage()?.append(layer);
+    if(view==='more'||view==='water'){renderPanel();panel.focus({preventScroll:true});return true;}
+    panel.append(make('p','dream-loading','正在打开……'));panel.focus({preventScroll:true});
     try{
-      await Promise.all([loadCatalog(),refresh()]);if(epoch!==generation||!layer)return false;
+      const [,state]=await Promise.all([loadCatalog(),refresh({silent:true})]);
+      if(opened!==presentationVersion||epoch!==generation||!layer)return false;
+      if(!state&&!dream)throw Error('梦想资料正在更新，请重试');
       renderPanel();panel.querySelector('textarea')?.focus({preventScroll:true});
-      // The original mission accepts reopening an already-planted vine. Its
-      // server-side inspect action verifies state and grants no direct reward.
-      if(isMine()&&dream.planted)await action({action:'inspect'});return true;
-    }catch(error){if(epoch===generation&&panel){setStatus(errorMessage(error),true);const retry=button('dream-button dream-retry','重试',()=>{close();open();});panel.append(retry);}return false;}
+      // The original mission accepts reopening an already-planted vine.
+      if(view==='vine'&&isMine()&&dream.planted)await action({action:'inspect'});
+      return true;
+    }catch(error){
+      if(epoch===generation&&opened===presentationVersion&&panel){
+        panel.replaceChildren();
+        const x=button('dream-close','×',close);x.setAttribute('aria-label','关闭梦想之藤');
+        const retry=button('dream-button dream-retry','重试',()=>{close();open(undefined,mode);});
+        panel.append(x,make('p','dream-loading',errorMessage(error)),retry);
+      }
+      return false;
+    }
   }
   function paintGarden(){
-    if(!initialized||!HOME.has(scene)||!stage()){garden?.remove();garden=null;return;}
-    if(!garden){garden=make('div','dream-garden');garden.id='dreamGarden';garden.addEventListener('pointerdown',stop);garden.addEventListener('click',stop);stage().append(garden);}
+    if(!initialized||!HOME.has(scene)||!stage()){garden?.remove();garden=null;gardenKey='';return;}
+    if(!garden){
+      garden=make('div','dream-garden');garden.id='dreamGarden';
+      garden.addEventListener('pointerdown',stop);garden.addEventListener('click',stop);stage().append(garden);
+    }
+    const key=[generation,targetOwner(),!!dream?.planted,dream?.height,dream?.stage?.id,dream?.bubble?.id,
+      !!dream?.viewer.canPop,!!dream?.viewer.canWater,busy].join('/');
+    if(key===gardenKey)return;
+    gardenKey=key;
+    const focused=garden.querySelectorAll('button');
+    const active=Array.from(focused).includes(document.activeElement)?document.activeElement.getAttribute('aria-label'):'';
     garden.replaceChildren();garden.dataset.stage=dream?.planted?(dream.stage?.id||'seed'):'empty';
     const plant=make('div','dream-vine');plant.setAttribute('aria-hidden','true');
     if(dream?.planted)plant.append(make('i','dream-stem'),make('i','dream-leaf leaf-a'),make('i','dream-leaf leaf-b'),make('i','dream-leaf leaf-c'));
     plant.append(make('i','dream-pot'));garden.append(plant);
-    const sign=button('dream-garden-sign',dream?.planted?dream.height+'米':'梦想之藤',()=>open());sign.setAttribute('aria-label','打开梦想之藤');sign.append(make('span','dream-hotspot-tip','梦想之藤'));garden.append(sign);
-    const water=button('dream-watering-can','',()=>{if(busy)return;if(dream?.viewer.canWater)action({action:'water',owner:dream.owner.account});else if(isMine())toast('到好友的小家，帮助灌溉梦想之藤吧！');else open();});
-    water.setAttribute('aria-label','灌溉梦想之藤');water.append(make('i','can-body'),make('i','can-handle'),make('i','can-spout'),make('span','dream-hotspot-tip','灌溉梦想之藤'));water.disabled=busy;garden.append(water);
-    if(dream?.bubble){const bubble=button('dream-bubble','',()=>{if(!busy)action({action:'pop',owner:dream.owner.account,bubbleId:dream.bubble.id});});bubble.setAttribute('aria-label','扎梦想泡泡');bubble.append(make('span','dream-hotspot-tip','扎梦想泡泡'));bubble.disabled=busy||!dream.viewer.canPop;garden.append(bubble);}
+    const host=targetOwner(),current=el=>initialized&&!busy&&key===gardenKey&&host===targetOwner()&&el.parentNode===garden;
+    const read=e=>{if(current(e.currentTarget||e.target))open();};
+    const sign=button('dream-garden-sign',dream?.planted?metres(dream)+'米':'梦想之藤',read);
+    sign.setAttribute('aria-label','打开梦想之藤');
+    sign.append(make('span','dream-hotspot-tip','梦想之藤'));garden.append(sign);
+    const seed=button('dream-seed','',read);seed.setAttribute('aria-label',dream?.planted?'查看梦想':'种下梦想');
+    seed.append(make('span','dream-hotspot-tip',dream?.planted?'查看梦想':'种下梦想'));garden.append(seed);
+    const water=button('dream-watering-can','',()=>{
+      if(!current(water))return;
+      if(dream?.viewer.canWater)action({action:'water',owner:dream.owner.account});
+      else if(isMine())moreFriends('water');
+      else open();
+    });
+    water.setAttribute('aria-label','灌溉梦想之藤');
+    water.append(make('i','can-body'),make('i','can-handle'),make('i','can-spout'),make('span','dream-hotspot-tip','灌溉梦想之藤'));
+    water.disabled=busy;garden.append(water);
+    if(dream?.bubble){
+      const bubble=button('dream-bubble','',()=>{if(current(bubble))pop();});
+      bubble.setAttribute('aria-label','扎梦想泡泡');bubble.append(make('span','dream-hotspot-tip','扎梦想泡泡'));
+      bubble.disabled=busy||!dream.viewer.canPop;garden.append(bubble);
+    }
+    if(active&&!layer){
+      const moved=Array.from(garden.querySelectorAll('button')).find(b=>b.getAttribute('aria-label')===active);
+      if(moved&&!moved.disabled)moved.focus({preventScroll:true});
+    }
   }
-  function setOwner(value){const next=value?String(value):'';if(next===owner)return;owner=next;generation++;readVersion++;dream=null;draft='';close();paintGarden();if(initialized&&HOME.has(scene))refresh().catch(error=>toast(errorMessage(error),true));}
+  function setOwner(value){const next=value?String(value):'';if(next===owner)return;owner=next;generation++;readVersion++;dream=null;draft='';resetPrize();close();paintGarden();if(initialized&&HOME.has(scene))refresh().catch(error=>toast(errorMessage(error),true));}
   function sceneChanged(id){
-    if(!initialized)return;scene=String(id);generation++;readVersion++;close();dream=null;clearTimeout(toastTimer);$('#dreamNotice')?.remove();
+    if(!initialized)return;scene=String(id);generation++;readVersion++;resetPrize();close();dream=null;clearTimeout(toastTimer);$('#dreamNotice')?.remove();
     owner=root.BoxSocial?.ownerForScene?.(scene)||'';paintGarden();
     if(HOME.has(scene))refresh().catch(error=>{if(HOME.has(scene))toast(errorMessage(error),true);});
   }
   function handleHotspot(id){if(['dreamSeed','dreamVine','dreamGarden'].includes(id)){open();return true;}if(id==='dreamWater'){if(dream?.viewer.canWater)action({action:'water',owner:dream.owner.account});else open();return true;}return false;}
   function onScene(e){sceneChanged(e.detail?.id||root.BoxScenes?.current||'');}
+  function socialChanged(event){
+    if(event.type==='box:social'&&event.detail?.type!=='social-changed')return;
+    if(directory&&!travelling)loadFriends(directory.page);
+    if(!busy&&HOME.has(scene)&&!document.hidden)refresh().catch(()=>{});
+  }
+  function profileChanged(){
+    if(visitorSession&&account()!==visitorSession)destroy();
+  }
   function init(){
-    if(initialized)return root.BoxDream;initialized=true;root.addEventListener('box:scenechanged',onScene);root.addEventListener('pagehide',destroy);
+    if(initialized)return root.BoxDream;initialized=true;visitorSession=account();
+    root.addEventListener('box:social',socialChanged);
+    root.addEventListener('box:moderation-retracted',socialChanged);
+    root.addEventListener('box:profile',profileChanged);root.addEventListener('box:logout',destroy);root.addEventListener('box:scenechanged',onScene);root.addEventListener('pagehide',destroy);
     poll=setInterval(()=>{if(HOME.has(scene)&&!busy&&!document.hidden)refresh().catch(()=>{});},15000);
     sceneChanged(root.BoxScenes?.current||root.BoxGame?.currentScene||root.BoxAPI?.getProfile?.()?.scene||'');return root.BoxDream;
   }
-  function destroy(){initialized=false;generation++;readVersion++;clearInterval(poll);clearTimeout(toastTimer);poll=0;close();garden?.remove();garden=null;$('#dreamNotice')?.remove();root.removeEventListener('box:scenechanged',onScene);root.removeEventListener('pagehide',destroy);}
-  root.BoxDream={init,open,close,refresh,setOwner,sceneChanged,handleHotspot,destroy,get visible(){return !!layer;},get state(){return dream;}};
+  function destroy(){
+    initialized=false;visitorSession='';resetPrize();dream=null;gardenKey='';draft='';generation++;readVersion++;
+    root.removeEventListener('box:social',socialChanged);
+    root.removeEventListener('box:moderation-retracted',socialChanged);
+    root.removeEventListener('box:profile',profileChanged);root.removeEventListener('box:logout',destroy);
+    clearInterval(poll);clearTimeout(toastTimer);poll=0;close();garden?.remove();garden=null;
+    $('#dreamNotice')?.remove();root.removeEventListener('box:scenechanged',onScene);root.removeEventListener('pagehide',destroy);
+  }
+  root.BoxDream={init,open,openFriends:()=>open(undefined,'water'),openWings:()=>open(undefined,'wing'),close,refresh,setOwner,sceneChanged,handleHotspot,destroy,get visible(){return !!layer;},get state(){return dream;}};
 })(window);

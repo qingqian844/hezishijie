@@ -102,3 +102,123 @@ test('a plant saved after the panel was closed remains persisted without resurre
   const x=setup();await x.init();const write=await confirmPlant(x);x.api.close();x.ack(write,plantedState(x));await settle();
   assert.equal(x.api.state.planted,true);assert.equal(x.api.visible,false);assert.ok(x.get('.dream-stem'));assert.equal(x.get('.dream-plant-burst'),null);
 });
+
+function listing(x){
+  const pending=[],trips=[],call=x.context.BoxAPI.request;
+  x.context.BoxAPI.request=(url,opts)=>{
+    if(!url.startsWith('/api/dream/friends'))return call(url,opts);
+    return new Promise((resolve,reject)=>pending.push({url,opts,resolve,reject}));
+  };
+  x.context.BoxSocial.visit=(account,scene,options)=>new Promise(resolve=>trips.push({account,scene,...options,resolve}));
+  const rows=Array.from({length:7},(_,i)=>({account:String(1234562+i),name:'好朋友'+(i+1),
+    text:i===0?'<img title="梦想"> 喜欢开花':'喜欢去旅行'+i}));
+  const page=n=>({page:n,hasNext:n===1,friends:rows.slice(5*(n-1),n*5)});
+  return {pending,trips,page,rows};
+}
+async function openOwn(x){
+  x.world.set(x.profile.account,plantedState(x));await x.init();const opening=x.api.open();await settle();
+  const req=x.deferred.at(-1);assert.equal(req.options.body.action,'inspect');
+  x.ack(req,plantedState(x));await opening;await settle();
+}
+
+test('second episode dream sign shows five safe rows, persistent focus across polls, next page and a single GO trip',async()=>{
+  const x=setup(),list=listing(x);
+  await openOwn(x);
+  assert.equal(list.pending.length,1);assert.equal(list.pending[0].url,'/api/dream/friends?page=1');
+  assert.equal(list.pending[0].opts.adoptProfile,false);
+  list.pending[0].resolve(list.page(1));await settle();
+  const layer=x.get('#dreamLayer');
+  assert.equal(x.get('.dream-saved-text').textContent,'希望种下梦想');
+  assert.equal(layer.querySelectorAll('.dream-go').length,5);
+  assert.equal(x.get('.dream-friend-tip').textContent,list.rows[0].name+'：'+list.rows[0].text);
+  assert.equal(x.get('img'),null);
+  const first=x.get('.dream-go');first.focus();
+  const sign=x.get('.dream-garden-sign');
+  await x.api.refresh();assert.equal(x.document.activeElement,first);
+  assert.equal(x.get('.dream-go'),first);assert.equal(x.get('.dream-garden-sign'),sign);
+  assert.equal(list.pending.length,1);
+  layer.querySelectorAll('.dream-step')[1].click();
+  first.click();assert.equal(list.trips.length,0);
+  assert.equal(list.pending[1].url,'/api/dream/friends?page=2');
+  list.pending[1].resolve(list.page(2));await settle();
+  assert.equal(layer.querySelectorAll('.dream-go').length,2);
+  const go=x.get('.dream-go');
+  go.click();go.click();
+  assert.equal(list.trips.length,1);
+  const visit=list.trips[0];assert.equal(visit.account,list.rows[5].account);
+  assert.equal(visit.scene,'home');assert.ok(visit.isCurrent());
+  visit.resolve(false);await settle();assert.match(x.get('.dream-status').textContent,/不能拜访/);
+  list.pending[2].resolve(list.page(2));await settle();
+  x.get('.dream-go').click();const retry=list.trips[1];
+  assert.ok(retry.isCurrent());x.api.close();assert.equal(retry.isCurrent(),false);
+  retry.resolve(false);await settle();assert.equal(x.api.visible,false);
+  assert.equal(list.pending.length,3);
+});
+
+test('water can shortcuts offer retry and find friends; late pages never appear in another home',async()=>{
+  const x=setup(),list=listing(x);let finds=0;
+  x.context.BoxSocial.open=()=>finds++;await x.init();x.get('.dream-watering-can').click();
+  assert.match(x.get('.dream-another-title').textContent,/浇水/);
+  list.pending[0].reject(Error('试试重来'));await settle();assert.match(x.get('.dream-empty').textContent,/试试重来/);
+  x.get('.dream-again').click();list.pending[1].resolve({friends:[],page:1,hasNext:false});await settle();
+  assert.equal(x.get('.dream-go'),null);x.get('.dream-again').click();assert.equal(finds,1);
+  x.get('.dream-watering-can').click();
+  const friend=list.rows[0].account;x.setHost(friend);x.api.setOwner(friend);
+  list.pending[2].resolve(list.page(1));await settle();
+  assert.equal(x.api.visible,false);assert.equal(x.get('.dream-friends'),null);
+  assert.equal(x.api.state.owner.account,friend);
+});
+
+test('popping a friend bubble opens a different house list only on confirmation and wings show real earned value',async()=>{
+  const x=setup(),list=listing(x),host=list.rows[0].account;
+  x.setHost(host);
+  const other={...x.world.get(host),planted:true,text:'我想飞',height:28,bubble:{id:'cloud'},viewer:{canPop:true,canWater:true,dreamValue:0}};
+  x.world.set(host,other);await x.init();
+  assert.match(x.get('.dream-garden-sign').textContent,/2\.8米/);
+  const bubble=x.get('.dream-bubble');bubble.click();bubble.click();
+  assert.equal(x.deferred.length,1);assert.equal(list.pending.length,0);
+  assert.equal(x.deferred[0].options.body.bubbleId,'cloud');
+  const after={...other,bubble:null,height:29,viewer:{...other.viewer,canPop:false,dreamValue:4}};
+  x.world.set(host,after);x.ack(x.deferred[0],after,{dreamValueEarned:4});await settle();
+  assert.equal(x.get('.dream-bubble'),null);assert.match(x.get('.dream-garden-sign').textContent,/2\.9米/);
+  assert.equal(x.get('#dreamPrize').textContent,'+4');
+  assert.match(x.get('.dream-another-title').textContent,/扎过泡泡了/);
+  assert.equal(list.pending[0].url,'/api/dream/friends?page=1&skip='+host);
+  list.pending[0].resolve({friends:list.rows.slice(1,6),page:1,hasNext:true});await settle();
+  const names=x.get('#dreamLayer').querySelectorAll('.dream-friend-name');
+  assert.equal(names.length,5);assert.equal(names[0].textContent,list.rows[1].name);
+  x.api.close();await x.api.openWings();
+  assert.match(x.get('.dream-prompt').textContent,/梦想值：4/);
+  assert.equal(x.deferred.length,1);
+  x.api.destroy();assert.equal(x.get('#dreamPrize'),null);assert.equal(x.timers.size,0);
+});
+
+test('missing, expired or superseded bubble never produces a false prize or opens a delayed picker',async()=>{
+  for(const failure of ['conflict','leave','dismiss']){
+    const x=setup(),list=listing(x);
+    const planted={...plantedState(x),bubble:{id:'cloud'},viewer:{canPop:true}};
+    x.world.set(x.profile.account,planted);await x.init();x.get('.dream-bubble').click();
+    const req=x.deferred[0];x.world.set(x.profile.account,{...plantedState(x),bubble:null});
+    if(failure==='conflict')req.reject(Object.assign(Error('泡泡消失了'),{code:'DREAM_BUBBLE_GONE'}));
+    else{
+      if(failure==='leave')x.api.sceneChanged('coffee');
+      if(failure==='dismiss')x.api.close();
+      x.ack(req,plantedState(x),{dreamValueEarned:1});
+    }
+    await settle();assert.equal(x.get('#dreamPrize'),null);assert.equal(x.get('.dream-bubble'),null);
+    assert.equal(x.api.visible,false);assert.equal(list.pending.length,0);
+  }
+});
+
+test('detached garden controls cannot inspect, spend water or pop in a different yard',async()=>{
+  const x=setup(),list=listing(x),[a,b]=list.rows;
+  for(const {account} of [a,b])x.world.set(account,{...x.world.get(a.account),owner:{account,name:'朋友'},planted:true,text:'去旅行',height:1,
+    bubble:{id:'cloud-'+account},viewer:{canWater:true,canPop:true}});
+  x.setHost(a.account);await x.init();
+  const buttons=['.dream-garden-sign','.dream-watering-can','.dream-bubble'].map(sel=>x.get(sel));
+  x.setHost(b.account);x.api.setOwner(b.account);await settle();
+  for(const old of buttons)old.click();
+  await settle();assert.equal(x.api.visible,false);assert.equal(x.deferred.length,0);
+  x.get('.dream-bubble').click();
+  assert.equal(x.deferred[0].options.body.bubbleId,'cloud-'+b.account);
+});

@@ -296,7 +296,7 @@
   const links=new Map([
     ['1002:2',['theater','进入百盒汇剧场','BoxTheater','open']],
     ['1003:2',['dream-vine','打开梦想之藤','BoxDream','open']],
-    ['1003:3',['dream-vine','拜访好友，帮忙浇水','BoxSocial','open']],
+    ['1003:3',['dream-vine','拜访好友，帮忙浇水','BoxDream','openFriends']],
     ['1004:3',['furniture-purchase','打开家具店','BoxHome','showWarehouse','store']],
     ['1006:2',['farm-sow','打开种子仓库','BoxFarm','showDrawer','seeds']],
     ['1006:3',['farm-care','打开浇水和阳光工具','BoxFarm','showDrawer','tools']],
@@ -320,7 +320,7 @@
     function validTarget(){
       if(typeof root[host]?.[actionName]!=='function'||root[host]?.busy)return false;
       const p=liveProfile(),who=String(p.account||'');
-      if(host==='BoxSocial')return true;
+      if(host==='BoxSocial'||host==='BoxDream'&&actionName==='openFriends')return true;
       if(String(p.visitOwner||who)!==who||String(root.BoxSocial?.owner?.account||who)!==who)return false;
       if(host==='BoxFarm'||host==='BoxFarmDelivery'){
         return root.BoxFarm?.active!==false&&String(root.BoxFarm?.ownerAccount||who)===who;

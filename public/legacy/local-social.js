@@ -254,23 +254,26 @@
     if(options.beforeCommit?.()===false)return false;
     const entered=scenes.load(scene)!==false;if(entered)options.onReady?.();return entered;
   }
-  async function visit(target,scene='home'){
-    if(!safeAccount(target)||!['home','farm','garage'].includes(scene))return false;
+  async function visit(target,scene='home',{isCurrent}={}){
+    // A cancelled dream/visitor picker must not move the player on late
+    // friendship or station replies. Scene loading owns later cancellation.
+    const cancelled=()=>typeof isCurrent==='function'&&!isCurrent();
+    if(cancelled()||!safeAccount(target)||!['home','farm','garage'].includes(scene))return false;
     const token=++version,who=account();++readVersion;closeMenu();report('正在前往…');
     try{
       const data=await request('/api/friends/visit?owner='+encodeURIComponent(target)+'&scene='+scene);
-      if(token!==version||who!==account())return false;
+      if(token!==version||who!==account()||cancelled())return false;
       const owner=data.owner;if(!owner||owner.account!==target)throw Error('房主资料无效');
       const presence=data.presence,server=presence?.online?Number(presence.server):Number(root.BoxAPI.getProfile()?.server||profile?.server)||1;
       if(Number.isInteger(server)&&server!==Number(root.BoxAPI.getProfile()?.server||profile?.server)){
         const result=await root.BoxAPI.request('/api/station',{method:'POST',body:{server},adoptProfile:false});
         if(who!==account())return false;
         if(result.profile?.account===who)root.BoxAPI.adopt(result.profile);
-        if(token!==version){root.BoxOnline?.rejoin?.();return false;}
+        if(token!==version||cancelled()){root.BoxOnline?.rejoin?.();return false;}
       }
       const station=currentServer();close();
       return await navigateScene(scene,{beforeCommit(){if(token!==version||who!==account()||station!==currentServer())return false;setHost(owner);return true;},onReady(){report('');paintHouse();}},true);
-    }catch(error){if(token===version&&who===account())report(error.message,true);return false;}
+    }catch(error){if(token===version&&who===account()&&!cancelled())report(error.message,true);return false;}
   }
   function goHome(options={}){
     const token=++version,who=account(),station=currentServer(),scene=String(options.scene||'home');++readVersion;closeMenu();close();

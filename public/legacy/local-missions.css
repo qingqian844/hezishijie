@@ -100,6 +100,8 @@
   -webkit-text-stroke:6px #a6330d;paint-order:stroke fill;filter:drop-shadow(0 0 3px white);animation:mission-sign-bob .76s ease-in-out infinite alternate}
 .huihui-entry{z-index:455;left:874px;top:290px;width:68px;height:68px}
 .huihui-entry .story-npc-sign{top:14px;left:25px}
+/* The marker belongs to Gaga, not the clickable dream pot behind her. */
+.gaga-entry .story-npc-sign{top:-42px;left:84px;font-size:36px;pointer-events:none}
 @keyframes mission-sign-bob{to{transform:translateY(-6px) rotate(-5deg)}}
 @media(prefers-reduced-motion:reduce){.story-npc-sign{animation:none}}
 .mission-panel button.mission-related-tab{color:#ffed57;border:0;background:none;padding:0;font-weight:bold}

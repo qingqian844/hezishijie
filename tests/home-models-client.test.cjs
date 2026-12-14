@@ -222,17 +222,17 @@ test('a changed warehouse refuses the old confirmation and recalculates the numb
 test('yard blackboard and music sign respect home ownership and disappear on exit',async()=>{
   const e=await open(),acts=[];
   e.context.BoxHomeVisitors={open:()=>acts.push('visitors')};
-  e.context.BoxDream={open:()=>acts.push('vine')};
+  e.context.BoxDream={openWings:()=>acts.push('wing')};
   e.context.BoxSocial={openCard:owner=>acts.push(owner),goHome:()=>acts.push('home')};
   e.api.sceneChanged('home');
   const bell=e.get('#yardBulletin'),music=e.get('#yardMusic');
   bell.click();e.get('#yardWings').click();
-  assert.deepEqual(acts,['visitors','vine']);
+  assert.deepEqual(acts,['visitors','wing']);
   e.api.setOwner('7777777');
   assert.ok(music.disabled);
   assert.match(bell.getAttribute('aria-label'),/房主名片/);
   music.click();bell.click();
-  assert.deepEqual(acts,['visitors','vine','7777777']);
+  assert.deepEqual(acts,['visitors','wing','7777777']);
   e.api.setOwner('');e.api.sceneChanged('home');
   assert.equal(e.get('#mapContainer').querySelectorAll('.yard-details').length,1);
   assert.equal(music.disabled,false);

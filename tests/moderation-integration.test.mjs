@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync,mkdtempSync,rmSync} from 'node:fs';
@@ -25,8 +26,8 @@ function controlled(predicate=isSample){
 }
 async function fixture(t,{provider=job=>isSample(job)?violation(job.text):allow(),apiOptions={},moderation={}}={}){
   const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'moderation-integration-')),dataFile=join(directory,'world.sqlite');
-  let time=Date.UTC(2026,9,9,4),sequence=0,game,origin;const sockets=[];
-  const start=async nextProvider=>{game=await createGameServer({dataFile,now:()=>time,secureCookies:false,apiOptions:{trustProxy:false,rateLimits:false,...apiOptions},moderation:{provider:nextProvider,pollMs:10,timeoutMs:3000,retryBaseMs:1000,concurrency:2,...moderation}});await game.listen(0,'127.0.0.1');origin='http://127.0.0.1:'+game.server.address().port;};
+  let time=Date.UTC(2026,9,9,4),sequence=0,game,origin;const sockets=[],challenge=fixtureChallenge();
+  const start=async nextProvider=>{game=await createGameServer({dataFile,now:()=>time,secureCookies:false,captchaVerifier:challenge,apiOptions:{trustProxy:false,rateLimits:false,...apiOptions},moderation:{provider:nextProvider,pollMs:10,timeoutMs:3000,retryBaseMs:1000,concurrency:2,...moderation}});await game.listen(0,'127.0.0.1');origin='http://127.0.0.1:'+game.server.address().port;};
   await start(provider);
   function inspect(fn){const db=new DatabaseSync(dataFile);try{return fn(db);}finally{db.close();}}
   const rows=sql=>inspect(db=>db.prepare(sql).all());
@@ -35,7 +36,7 @@ async function fixture(t,{provider=job=>isSample(job)?violation(job.text):allow(
     const response=await fetch(origin+path,{method,headers:{...(actor?{Cookie:actor.cookie}:{}),...(actor?.ip?{'X-Forwarded-For':actor.ip}:{}),...(!['GET','HEAD'].includes(method)?{Origin:origin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:JSON.stringify(body)});
     return {status:response.status,body:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0],retryAfter:response.headers.get('retry-after')};
   }
-  async function register(name,ip){const password='Moderation-isolated-only-12345',r=await api('/api/register',null,{body:{name,password,confirmPassword:password},headers:ip?{'X-Forwarded-For':ip}:{}});assert.equal(r.status,201,r.body.code);return {account:r.body.profile.account,cookie:r.cookie,ip};}
+  async function register(name,ip){const password='Moderation-isolated-only-12345',r=await api('/api/register',null,{body:{name,password,confirmPassword:password,captcha:challenge.issue(time)},headers:ip?{'X-Forwarded-For':ip}:{}});assert.equal(r.status,201,r.body.code);return {account:r.body.profile.account,cookie:r.cookie,ip};}
   async function friends(a,b){const r=await api('/api/friends/request',a,{body:{target:b.account}});assert.equal(r.status,200);assert.equal((await api('/api/friends/respond',b,{body:{requestId:r.body.request.id,decision:'accept'}})).status,200);}
   async function connect(actor,{joinScene='coffee2',server=1}={}){
     const ws=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:actor.cookie,...(actor.ip?{'X-Forwarded-For':actor.ip}:{})}}),packets=[];sockets.push(ws);ws.on('error',()=>{});ws.on('message',raw=>packets.push(JSON.parse(raw.toString())));

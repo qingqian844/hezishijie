@@ -214,7 +214,7 @@ test('picture sequences use only acknowledged progress, including the 3+2 farm p
 });
 test('the illustrated actions open a single matching tool, never sell, harvest, spend or fabricate progress',async t=>{
   for(const [id,number,scene,host,method,args] of [
-    ['1003',2,'home','BoxDream','open',[]],['1003',3,'home','BoxSocial','open',[]],
+    ['1003',2,'home','BoxDream','open',[]],['1003',3,'home','BoxDream','openFriends',[]],
     ['1004',3,'mushroom1','BoxHome','showWarehouse',['store']],
     ['1006',2,'farm','BoxFarm','showDrawer',['seeds']],['1006',3,'farm','BoxFarm','showDrawer',['tools']],
     ['1006',4,'farm','BoxFarm','showHarvest',[]],['1006',5,'farm','BoxFarmDelivery','open',[]],

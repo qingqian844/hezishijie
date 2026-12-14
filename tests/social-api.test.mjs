@@ -214,3 +214,22 @@ test('only invited households receive a change signal; locking removes current r
   assert.equal((await act({action:'lockRooms',locked:false})).status,200);
   const accepted=await wb.join('garden1',1,a.account);assert.equal(accepted.self.owner,a.account);
 });
+
+test('dream directory is a read-only, session-scoped projection; the GO visit still checks the friendship',async t=>{
+  const f=await fixture(t),a=f.user('梦里'),b=f.user('小飞'),c=f.user('远星'),endpoint='/api/dream/friends';
+  f.friends(a,b);
+  const planted=await f.request(b,'/api/dream/action',{method:'POST',body:{action:'plant',text:'撑一片星空',confirmed:true}});
+  assert.equal(planted.status,200);
+  assert.equal((await f.request(null,endpoint)).status,401);
+  assert.equal((await f.request(a,endpoint,{method:'POST',body:{}})).status,405);
+  for(const q of ['?page=0','?page=2.5','?page=1&page=1','?owner='+a.account,'?account='+a.account,'?skip=x']){
+    assert.equal((await f.request(c,endpoint+q)).status,400,q);
+  }
+  assert.deepEqual((await f.request(c,endpoint)).body.friends,[]);
+  assert.deepEqual((await f.request(a,endpoint+'?page=1')).body,
+    {page:1,hasNext:false,friends:[{account:b.account,name:'小飞',text:'撑一片星空'}]});
+  assert.deepEqual((await f.request(a,endpoint+'?skip='+b.account)).body.friends,[]);
+  f.store.blockFriend(b.account,a.account);
+  assert.deepEqual((await f.request(a,endpoint)).body.friends,[]);
+  assert.equal((await f.request(a,'/api/friends/visit?scene=home&owner='+b.account)).status,403);
+});

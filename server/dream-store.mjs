@@ -15,6 +15,7 @@ const empty=()=>({version:1,text:null,plantedAt:null,height:0,totalWater:0,total
 
 /** Mount routes in the authenticated API; account must always come from cookie.
  * GET /api/dream/catalog -> dreamCatalog()
+ * GET /api/dream/friends?page=1&skip=... -> dreamFriends(account, page, skip)
  * GET /api/dream?owner=... -> getDream(account, owner)
  * POST /api/dream/action -> dreamAction(account, body)
  * Hooks run INSIDE this transaction. Never expose a client event/hook endpoint.
@@ -43,12 +44,36 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
   }
   function view(account,host,data,viewer,time){
     const planted=!!data.text,isOwner=host.account===account,watered=!!one("SELECT 1 FROM dream_receipts WHERE actor=? AND owner=? AND kind='water' AND day=?",account,host.account,dayAt(time));
-    return {owner:identity(host),planted,text:data.text,plantedAt:data.plantedAt,height:data.height,stage:dreamStage(data.height),totalWater:data.totalWater,totalPopped:data.totalPopped,
+    return {owner:identity(host),planted,text:data.text,plantedAt:data.plantedAt,height:data.height,heightMetres:data.height/R.stepsPerMetre,stage:dreamStage(data.height),totalWater:data.totalWater,totalPopped:data.totalPopped,
       bubble:data.bubble?{...data.bubble}:null,nextBubbleAt:data.height<R.maxHeight?data.nextBubbleAt:null,popsRemaining:Math.max(0,R.maxPopsPerOwnerPerUtcDay-popCount(host.account,time)),
       viewer:{account,dreamValue:viewer.dreamValue,canPlant:isOwner&&!planted,canWater:planted&&!isOwner&&!watered&&data.height<R.maxHeight,wateredToday:watered,canPop:planted&&!!data.bubble&&data.height<R.maxHeight},
       rulesVersion:R.provenance};
   }
   function response(profile,host,data,time,extra={}){return {profile,dream:view(profile.account,host,data,host.account===profile.account?data:read(profile.account),time),serverTime:time,...extra};}
+  // Only already-readable gardens of the session user's accepted friends.
+  // Do not call getDream in a loop: that would also create bubbles and
+  // generate stale profile snapshots just for opening the address book.
+  function dreamFriends(account,page=1,skip=''){
+    requireAccount(account);
+    if(skip!=='')requireAccount(skip);
+    if(!Number.isSafeInteger(page)||page<1||page>1000)
+      fail(400,'DREAM_PAGE','请选择有效的页码');
+    const perPage=R.friendsPerPage;
+    const rows=db.prepare(`WITH peers AS MATERIALIZED (
+      SELECT account_high AS other,created_at FROM friendships WHERE account_low=?
+      UNION ALL
+      SELECT account_low,created_at FROM friendships WHERE account_high=?
+    )
+    SELECT peers.other AS account,json_extract(u.profile,'$.name') AS name,
+           json_extract(g.data,'$.text') AS text
+    FROM peers JOIN dream_gardens g ON g.account=peers.other JOIN users u ON u.account=peers.other
+    WHERE peers.other<>? AND json_type(g.data,'$.text')='text' AND length(json_extract(g.data,'$.text'))>0
+      AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE b.actor=? AND b.target=peers.other)
+      AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE b.actor=peers.other AND b.target=?)
+    ORDER BY peers.created_at,peers.other
+    LIMIT ? OFFSET ?`).all(account,account,skip,account,account,perPage+1,(page-1)*perPage);
+    return {friends:rows.slice(0,perPage),page,hasNext:rows.length>perPage};
+  }
   function getDream(account,owner){
     return transaction(()=>{const profile=requireProfile(requireAccount(account)),host=hostFor(account,owner),data=read(host.account),time=now();if(prepareBubble(host.account,data,time))write(host.account,data,time);return response(profile,host,data,time);});
   }
@@ -60,7 +85,7 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
     if(body.action==='plant'&&body.confirmed!==true)fail(400,'DREAM_CONFIRMATION','提交后不能修改，请先确认你的梦想');
     const submitted=body.action==='plant'?dreamText(body.text):null;
     return transaction(()=>{
-      const profile=requireProfile(requireAccount(account)),time=now(),host=hostFor(account,body.owner),data=read(host.account),day=dayAt(time),id=randomUUID();let message;
+      const profile=requireProfile(requireAccount(account)),time=now(),host=hostFor(account,body.owner),data=read(host.account),day=dayAt(time),id=randomUUID();let message,earned=0;
       if(body.action==='plant'){
         if(data.text)fail(409,'DREAM_ALREADY_PLANTED','梦想已经种下，提交后不能修改');
         Object.assign(data,{text:submitted,plantedAt:time,height:R.initialHeight,nextBubbleAt:time+R.bubbleIntervalMs});
@@ -86,13 +111,16 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
           if(popCount(host.account,time)>=R.maxPopsPerOwnerPerUtcDay)fail(409,'DREAM_DAILY_LIMIT','今天的梦想泡泡已经收集好了');
           run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,host.account,'pop',day,data.bubble.id,time);
           data.bubble=null;data.nextBubbleAt=time+R.bubbleIntervalMs;data.height=Math.min(R.maxHeight,data.height+R.bubbleGrowth);data.totalPopped++;
-          const actorData=host.account===account?data:read(account);actorData.dreamValue=Math.min(1000000,actorData.dreamValue+R.bubbleDreamValue);if(actorData!==data)write(account,actorData,time);
+          const own=host.account===account,actorData=own?data:read(account);
+          earned=Math.max(0,Math.min(1000000-actorData.dreamValue,own?R.bubbleDreamValue:R.friendBubbleDreamValue));
+          actorData.dreamValue+=earned;
+          if(!own)write(account,actorData,time);
           message='泡泡破啦，梦想之藤正在成长！';
         }
       }
       prepareBubble(host.account,data,time);write(host.account,data,time);persist(profile);
-      return response(profile,host,data,time,{receiptId:id,message,...(body.action==='water'?{notifyAccounts:[host.account]}:{})});
+      return response(profile,host,data,time,{receiptId:id,message,...(body.action==='pop'?{dreamValueEarned:earned}:{}),...(body.action==='water'?{notifyAccounts:[host.account]}:{})});
     });
   }
-  return {dreamCatalog,getDream,dreamAction};
+  return {dreamCatalog,getDream,dreamFriends,dreamAction};
 }

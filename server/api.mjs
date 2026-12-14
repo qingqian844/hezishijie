@@ -154,7 +154,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
       Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
       Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
-      Object.assign(routes,{'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
+      Object.assign(routes,{'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/friends':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
       Object.assign(routes,{'/api/teams/growth':['GET'],'/api/teams/growth/action':['POST'],'/api/teams/chat':['GET'],'/api/teams/chat/send':['POST'],'/api/teams/chat/read':['POST'],'/api/teams/combat':['GET'],'/api/teams/combat/action':['POST']});
       Object.assign(routes,{'/api/garage':['GET'],'/api/garage/action':['POST'],'/api/garage/catalog':['GET'],'/api/mining':['GET'],'/api/mining/action':['POST'],'/api/mining/recycle':['POST'],'/api/mining/catalog':['GET'],'/api/teams':['GET'],'/api/teams/action':['POST'],'/api/teams/room':['GET'],'/api/teams/catalog':['GET']});
       const publicPlayerMatch=path.match(/^\/api\/players\/([1-9]\d{6})\/public$/);
@@ -326,6 +326,14 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/missions'){json(res,200,store.getMissions(account));return true;}
       if(path==='/api/spirits'){json(res,200,store.getSpirits(account));return true;}
       if(path==='/api/professions'){json(res,200,store.getProfessions(account));return true;}
+      if(path==='/api/dream/friends'){
+        const q=new URL(req.url,'http://local').searchParams;
+        if([...q.keys()].some(k=>!['page','skip'].includes(k)||q.getAll(k).length!==1)||
+           (q.has('page')&&!/^[1-9]\d{0,3}$/.test(q.get('page'))))
+          throw new ApiError(400,'DREAM_QUERY','请选择好友梦想的页码');
+        throttle(`dream-friends:${account}`,{limit:120,windowMs:60000});
+        json(res,200,store.dreamFriends(account,Number(q.get('page')??1),q.get('skip')??''));return true;
+      }
       if(path==='/api/dream'){json(res,200,store.getDream(account,new URL(req.url,'http://local').searchParams.get('owner')||account));return true;}
       if(path==='/api/garage'){
         const query=new URL(req.url,'http://local').searchParams;
