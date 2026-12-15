@@ -32,15 +32,50 @@ test('native-looking close retains a meaningful accessible name and clears the a
  const x=fixture();x.api.open();await flush();const dismiss=x.flat().find(e=>e.className==='spirit-learning-close');assert.equal(dismiss.getAttribute('aria-label'),'关闭精灵任务');assert.equal(dismiss.title,'关闭精灵任务');dismiss.listeners.click[0]({stopPropagation(){}});assert.equal(x.api.visible,false);assert.equal(x.intervals.size,0);assert.equal(x.calls.filter(c=>c.options.method==='POST').length,0);
 });
 
-test('displayed icons and board are installed PNGs with provenance, and the original pink bottle stays preview-only',async()=>{
+test('displayed icons and board are installed PNGs with provenance, and the pink bottle is a usable reward',async()=>{
  const x=fixture();x.api.open();await flush();const images=x.flat().filter(e=>e.tagName==='img');assert.equal(images.length,3);
  const folder=path.resolve(__dirname,'../public/legacy/UI/spirit-learning'),metadata=JSON.parse(fs.readFileSync(path.join(folder,'provenance.json'),'utf8'));
  for(const file of ['task-board-v1.png',...images.map(e=>path.basename(e.src))]){const data=fs.readFileSync(path.join(folder,file));assert.deepEqual([...data.subarray(0,8)],[137,80,78,71,13,10,26,10]);const record=metadata.outputs.find(r=>r.path===file);assert.ok(record);assert.equal(require('node:crypto').createHash('sha256').update(data).digest('hex'),record.sha256);}
- assert.ok(images.every(e=>e.src.startsWith('/legacy/UI/spirit-learning/')));assert.ok(x.flat().some(e=>e.textContent.includes('瓶装道具仅预览，不发放')));assert.equal(images.find(e=>e.alt==='未识别的瓶装奖励预览').src,'/legacy/UI/spirit-learning/pink-bottle-native-v1.png');
+ assert.ok(images.every(e=>e.src.startsWith('/legacy/UI/spirit-learning/')));assert.ok(x.flat().some(e=>e.textContent.includes('精灵活力瓶可在精灵背包或战斗中使用')));assert.equal(images.find(e=>e.alt==='精灵活力瓶').src,'/legacy/UI/spirit-learning/pink-bottle-native-v1.png');
  // The GitHub distribution contains installed art and its provenance, not
  // the full Flash export. Compare bytes as well when the export is present.
  const installed=fs.readFileSync(path.join(folder,'pink-bottle-native-v1.png'));
  assert.equal(require('node:crypto').createHash('sha256').update(installed).digest('hex'),metadata.nativeSource.sha256);
  if(fs.existsSync(metadata.nativeSource.path))assert.deepEqual(installed,fs.readFileSync(metadata.nativeSource.path));
  assert.equal(x.calls.filter(c=>c.options.method==='POST').length,0);
+});
+
+test('final lesson acknowledgement waits for the clock, settles once, and clears reward art on exit',async()=>{
+ const x=fixture(),session={lesson:'bag',id:'bag-id',step:4,total:5,paid:false,readyAt:2012000};
+ x.result={...x.result,sessionId:session.id,spiritLearning:{...x.result.spiritLearning,sessions:[session]}};
+ x.api.begin('bag');await flush();
+ session.step=5;x.api.step('bag',5);await flush();
+ assert.deepEqual(x.calls.map(c=>c.options.body.action),['begin','step']);
+ assert.equal(x.timeouts.size,1);
+ x.result={...x.result,serverTime:2013000,receipt:{lesson:'bag',receiptId:'abc',coins:100,items:[{id:'leaf',name:'青草露',count:3},{id:'spring',name:'蓝泉水',count:3}]}};
+ session.paid=true;x.tick();await flush();
+ assert.equal(x.calls.at(-1).options.body.action,'finish');
+ assert.equal(x.calls.at(-1).options.body.sessionId,'bag-id');
+ assert.equal(x.flat().filter(e=>e.textContent==='+3').length,2);
+ assert.equal(x.api.unpaid('bag'),undefined);
+ x.api.step('bag',5);await flush();assert.equal(x.calls.length,3);
+ x.emit('box:scenechanged');assert.equal(x.timeouts.size,0);assert.equal(x.flat().length,1);
+});
+test('an earlier unpaid course is read-only until explicit recovery, and a retry receipt never celebrates twice',async()=>{
+ const x=fixture(),session={id:'old-id',lesson:'battle',step:5,total:5,paid:false,readyAt:1999999,completed:true};
+ x.result={...x.result,sessionId:session.id,spiritLearning:{...x.result.spiritLearning,sessions:[session]}};
+ await x.api.read();assert.equal(x.api.unpaid('battle').id,session.id);
+ assert.ok(x.calls.every(c=>!c.options.body));
+ x.result.receipt={lesson:'battle',receiptId:'old',coins:100};x.result.replayed=true;
+ x.api.collect('battle');await flush();
+ assert.deepEqual(x.calls.slice(1).map(c=>c.options.body.action),['begin','finish']);
+ assert.equal(x.api.unpaid('battle'),undefined);assert.equal(x.flat().length,1);
+});
+test('scene exit discards a scheduled lesson payout',async()=>{
+ const x=fixture(),session={lesson:'hatch',id:'id',step:10,total:10,readyAt:2012000};
+ x.result={...x.result,sessionId:'id',spiritLearning:{...x.result.spiritLearning,sessions:[session]}};
+ x.api.begin('hatch');x.api.step('hatch',10);await flush();
+ assert.equal(x.timeouts.size,1);
+ x.emit('box:scenechanged');x.tick();await flush();
+ assert.equal(x.calls.length,1);assert.equal(x.timeouts.size,0);
 });

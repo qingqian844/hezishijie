@@ -3,6 +3,7 @@ import {FARM_SUPPLIES} from './farm-supply-catalog.mjs';
 import {MODEL_MATERIALS} from './home-model-catalog.mjs';
 import {GARAGE_PAINTS} from './garage-catalog.mjs';
 import {SPIRIT_SPECIES} from './spirit-catalog.mjs';
+import {medicineRows} from './spirit-medicines.mjs';
 
 const garageTools=[
   ['wrenches','扳手','wrench','赛车训练的消耗品。'],
@@ -45,7 +46,8 @@ export function backpackStock(one,account,farm,garage,races){
     if(garage&&races>=row.races)put('paint',row.id,row.name,1,'已解锁的赛车涂装，可以重复使用。',{image:'/legacy/UI/garage/native-reference/apple-car-v1.png'});
   }
   const spirit=one('SELECT data FROM spirit_state WHERE account=?',account);
-  const eggs=spirit&&JSON.parse(spirit.data)?.eggs;
+  const data=spirit&&JSON.parse(spirit.data),eggs=data?.eggs;
+  stock.medicine=medicineRows(data);
   if(Array.isArray(eggs))for(const row of SPIRIT_SPECIES){
     const count=eggs.filter(egg=>egg?.id===row.id&&egg.eggId).length;
     put('eggs',row.id,row.name+'蛋',count,'在精灵孵化器查看孵化进度。',{image:row.egg});

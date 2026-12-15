@@ -1,0 +1,45 @@
+import {ApiError} from './auth.mjs';
+
+// E1 08:10, 08:19, 08:55, 17:11: bottle colours, quantities and a +20 capsule.
+// Names, other effects and starter distribution are local gameplay rules.
+const medicines=[
+  ['leaf','青草露',20,0,'leaf-v1.svg'],
+  ['spring','蓝泉水',0,15,'spring-v1.svg'],
+  ['vitality','精灵活力瓶',40,20,'pink-bottle-native-v1.png'],
+  ['lemon','柠檬味胶囊',20,0,'lemon-v1.svg'],
+  ['berry','草莓味胶囊',40,0,'berry-v1.svg']
+].map(([id,name,hp,mp,file])=>({
+  id,name,hp,mp,image:'/legacy/UI/spirit-learning/'+file,
+  description:[hp&&'HP +'+hp,mp&&'MP +'+mp].filter(Boolean).join('，')+'。在精灵背包或单人战斗中使用。'
+}));
+export const LESSON_KIT=kit({leaf:3,spring:3});
+export const TASK_KIT=kit({vitality:1});
+export const STARTER_KIT=kit({lemon:1,berry:1});
+
+function kit(counts){
+  return Object.freeze(medicines.filter(m=>Number.isSafeInteger(counts?.[m.id])&&counts[m.id]>0)
+    .map(m=>Object.freeze({...m,count:counts[m.id]})));
+}
+export function medicineRows(data){return kit(data?.medicines);}
+export function grantMedicines(data,items){
+  data.medicines??={};
+  for(const {id,count} of items){
+    const prior=data.medicines[id]??0;
+    if(!Number.isSafeInteger(prior)||prior<0||!Number.isSafeInteger(prior+count))
+      throw new ApiError(409,'MEDICINE_LIMIT','药品数量异常，本次未发放');
+    data.medicines[id]=prior+count;
+  }
+  return items;
+}
+export function useMedicine(data,target,id){
+  const medicine=medicines.find(m=>m.id===id);
+  if(!medicine)throw new ApiError(400,'MEDICINE_UNKNOWN','请选择精灵药品');
+  const count=data.medicines?.[id];
+  if(!Number.isSafeInteger(count)||count<1)throw new ApiError(409,'MEDICINE_EMPTY','这件道具已经用完了');
+  const hp=Math.max(0,Math.min(medicine.hp,target.stats.maxHp-target.hp));
+  const mp=Math.max(0,Math.min(medicine.mp,target.stats.maxMp-target.mp));
+  if(!(hp>0||mp>0))throw new ApiError(409,'MEDICINE_FULL','当前不需要恢复，未消耗道具');
+  target.hp+=hp;target.mp+=mp;
+  data.medicines[id]--;
+  return {id,name:medicine.name,hp,mp,remaining:count-1};
+}

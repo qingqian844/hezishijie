@@ -155,6 +155,7 @@
       ['equipment','paint'].includes(page)?'garage':'farm';
     root.BoxGame.closePanels();
     if(page==='eggs'){root.BoxCompanions.openIncubator();return;}
+    if(page==='medicine'){root.BoxCompanions.openMedicines(id);return;}
     const same=()=>belongs(session,profile())&&root.BoxGame.scene===scene&&
       root.BoxSocial.ownerForScene(scene)===session.account&&!view;
     const onReady=async()=>{

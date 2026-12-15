@@ -30,3 +30,12 @@
 .spirit-learning-error{position:absolute;left:72px;right:65px;top:535px;background:#fff4ca;padding:6px;border-radius:7px;text-align:center;margin:0;color:#923b28;font-size:12px}
 #spiritLearningLayer .spirit-learning-panel>button:last-child:not(.spirit-learning-claim):not(.spirit-learning-close):not(.spirit-learning-lesson){position:absolute;right:40px;top:565.3px;padding:5px 8px;border:2px solid #9e753d;border-radius:9px;background:#fff0c4;font-size:12px}
 .companion-panel .spirit-learning-entry{position:absolute;right:55px;top:458px;background:#ffe7ab;padding:6px 18px;border:2px solid #8c642e;border-radius:14px;font-size:17px;color:#825014}
+
+.spirit-lesson-winnings{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:1010;display:flex;align-items:center;gap:14px;padding:6px 15px;border-radius:26px;background:#fff7d3f2;border:2px solid #ffba36;box-shadow:0 3px 5px #5d300e4d;pointer-events:none;animation:spirit-lesson-rise 3s ease-out both}
+.spirit-lesson-winnings span{display:flex;align-items:center;gap:2px;color:#a04001;font:900 22px 'Microsoft YaHei',sans-serif}
+.spirit-lesson-winnings img{display:block;width:40px;height:41px;object-fit:contain}
+@keyframes spirit-lesson-rise{0%{transform:translate(-50%,45px);opacity:0}12%,78%{opacity:1}100%{transform:translate(-50%,-47px);opacity:0}}
+.companion-guide .companion-panel .guide-collect{position:absolute;top:146px;left:149px;padding:3px 12px;border-radius:15px;border:2px solid #805527;background:linear-gradient(#fff7aa,#ffbb30);color:#854114;font:bold 14px 'Microsoft YaHei',sans-serif}
+.companion-guide .companion-panel .guide-collect[data-tutorial="bag"]{left:311px}
+.companion-guide .companion-panel .guide-collect[data-tutorial="battle"]{left:473px}
+@media(prefers-reduced-motion:reduce){.spirit-lesson-winnings{animation:none}}

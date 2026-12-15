@@ -133,3 +133,12 @@ test('右页仅共享本次背包读回，过期页、跨站、换账号和新�
   w.BoxGame.scene='farm';e.adopt({...e.profile,account:'new',revision:2});
   await calls.at(-1).onReady();assert.equal(opened.length,1);
 });
+
+test('药品只跳转本人当前库存的精灵背包，不进入农场也不直接消费',async()=>{
+ const {api,w,ack,calls,requests}=openBook(),stock={medicine:[{id:'spring'}]};
+ w.BoxCompanions={openMedicines:id=>calls.push(id)};
+ await ack({stock});api.openStock('medicine','leaf',stock);assert.deepEqual(calls,[]);
+ api.openStock('medicine','spring',stock);
+ assert.equal(calls.at(-1),'spring');assert.equal(requests.length,1);
+ assert.equal(api.stock,null);
+});

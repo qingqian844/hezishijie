@@ -39,7 +39,7 @@ test('denied egg selection preserves inventory, restores controls and supports r
   const e=await setup();e.api.openSpirits();await settle();e.label('木精灵').click();e.defer();e.label('确认选择精灵').click();e.requests.at(-1).reject(Error('服务器未批准领取'));await settle();assert.equal(e.saved.inventory.spirits.length,0);assert.equal(e.api.mode,'starter');assert.equal(e.label('确认选择精灵').disabled,false);assert.equal(e.get('.companion-status').textContent,'服务器未批准领取');e.defer(false);e.label('确认选择精灵').click();await settle();assert.equal(e.api.mode,'incubator');
 });
 test('five-slot bag uses carried instances independently of following and detail tabs contain server data',async()=>{
-  const e=await setup(),row=await e.born();e.api.openSpirits(row.instanceId);await settle();e.label('精灵背包').click();assert.ok(e.get('.bag-slots'));assert.equal(e.state.spirit,null);assert.match(e.get('.bag-details').textContent,/身高：72/);assert.match(e.get('.bag-details').textContent,/体重：12/);e.label('属性').click();assert.match(e.get('.bag-details').textContent,/HP上限：120/);e.label('技能').click();assert.match(e.get('.bag-details').textContent,/水滴冲击/);assert.equal(e.label('道具').disabled,true);e.label('资质资料').click();assert.match(e.get('.bag-details').textContent,/资质：—/);e.label('跟随').click();await settle();assert.equal(e.state.spirit,'dropBaby');assert.equal(e.state.spiritInstance,row.instanceId);e.label('收回跟随').click();await settle();assert.equal(e.state.spirit,null);assert.equal(e.saved.inventory.spirits.length,1);
+  const e=await setup(),row=await e.born();e.api.openSpirits(row.instanceId);await settle();e.label('精灵背包').click();assert.ok(e.get('.bag-slots'));assert.equal(e.state.spirit,null);assert.match(e.get('.bag-details').textContent,/身高：72/);assert.match(e.get('.bag-details').textContent,/体重：12/);e.label('属性').click();assert.match(e.get('.bag-details').textContent,/HP上限：120/);e.label('技能').click();assert.match(e.get('.bag-details').textContent,/水滴冲击/);assert.equal(e.label('道具').disabled,false);e.label('资质资料').click();assert.match(e.get('.bag-details').textContent,/资质：—/);e.label('跟随').click();await settle();assert.equal(e.state.spirit,'dropBaby');assert.equal(e.state.spiritInstance,row.instanceId);e.label('收回跟随').click();await settle();assert.equal(e.state.spirit,null);assert.equal(e.saved.inventory.spirits.length,1);
 });
 test('cultivation is playable, timed by server and grants real XP instead of a disabled placeholder',async()=>{
   const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();const coins=e.state.coins;e.label('培养 10币').click();await settle();assert.equal(e.state.coins,coins-10);assert.equal(e.saved.inventory.spirits[0].xp,0);assert.equal(e.label('领取培养经验').disabled,true);e.advance(10000);await e.api.refresh();assert.equal(e.label('领取培养经验').disabled,false);e.label('领取培养经验').click();await settle();assert.equal(e.state.inventory.spirits[0].xp,20);assert.equal(e.label('培养 10币').disabled,false);
@@ -194,4 +194,57 @@ test('a guest, stale room read or closed dialog cannot auto-select or start an e
   me.context.BoxOnline={room:{owner:me.state.account,scene:'spiritRoom',server:1},ready:true,ensureSceneProfile:()=>new Promise(resolve=>{resume=resolve;})};
   nursery(me);await settle();me.api.sceneChanged();resume();await settle();
   assert.equal(me.api.visible,false);assert.equal(me.requests.some(r=>r.url==='/api/spirits'),false);
+});
+
+test('E1 bag: ten slots, full HP never wastes a capsule, cancel is free and confirm spends once',async()=>{
+ const e=await setup(),row=await e.born();
+ e.api.openMedicines('berry');await settle();
+ const grid=e.get('.spirit-medicine-grid');
+ assert.equal(grid.children.length,10);
+ assert.equal(e.label('草莓味胶囊').dataset.focus,'true');
+ assert.equal(e.label('草莓味胶囊').textContent,'01');
+ assert.equal(e.label('柠檬味胶囊').disabled,true);
+ e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();
+ e.label('普攻').click();await settle();e.label('离开战斗').click();await settle();
+ e.label('道具').click();
+ const before=e.requests.length,coins=e.state.coins;
+ e.label('柠檬味胶囊').click();assert.match(e.get('.spirit-decision').textContent,/HP \+20/);
+ e.label('再想想').click();assert.equal(e.requests.length,before);
+ e.label('柠檬味胶囊').click();e.defer();const choice=e.label('使用');choice.click();choice.click();
+ assert.equal(e.requests.length,before+1);
+ const pending=e.requests.at(-1);
+ assert.deepEqual(Object.keys(pending.opts.body).sort(),['action','expectedRevision','instanceId','medicineId']);
+ assert.equal(pending.opts.body.medicineId,'lemon');
+ await pending.resolve();await settle();
+ assert.equal(e.saved.coins,coins);
+ assert.equal(e.saved.inventory.spirits[0].hp,e.saved.inventory.spirits[0].stats.maxHp);
+ assert.equal(e.label('柠檬味胶囊'),undefined);
+ assert.match(e.get('.spirit-medicine-note').textContent,/已使用柠檬味胶囊/);
+});
+test('combat tray: no writes on open/close; a capsule submits one guarded move, with counterattack',async()=>{
+ const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();
+ const before=e.requests.length;
+ e.label('道具').click();assert.equal(e.get('.spirit-medicine-grid').children.length,6);
+ assert.equal(e.label('草莓味胶囊').disabled,true);
+ e.label('收起道具').click();assert.equal(e.requests.length,before);
+ e.label('普攻').click();await settle();
+ e.label('道具').click();e.defer();const med=e.label('草莓味胶囊');med.click();med.click();
+ const pending=e.requests.at(-1);
+ assert.equal(pending.opts.body.move,'medicine');assert.equal(pending.opts.body.expectedTurn,1);
+ await pending.resolve();await settle();
+ assert.equal(e.api.state.fight.turn,2);assert.match(e.get('.fight-log').textContent,/恢复.+生命我方 受到/);
+ assert.ok(!e.get('.fight-medicines'));
+ e.label('道具').click();assert.equal(e.label('草莓味胶囊'),undefined);
+});
+
+test('own-room course stamps follow lesson receipts, not an actual hatch or a demonstration outside',async()=>{
+ const e=await setup({scene:'spiritRoom',server:1});await e.born();
+ let settled=false;
+ e.context.BoxSpiritLearning={read:async()=>({profile:e.state}),paid:id=>id==='bag'&&settled,
+   unpaid:id=>id==='bag'&&!settled,collect:id=>{if(id==='bag')settled=true;}};
+ nursery(e);await settle();e.api.openGuide();await settle();
+ const cards=()=>e.get('.guide-cards').textContent;
+ assert.match(cards(),/精灵孵化未完成精灵背包待领取/);
+ e.label('领取精灵背包奖励').click();e.api.openGuide();await settle();
+ assert.match(cards(),/精灵背包已完成/);assert.ok(!e.label('领取精灵背包奖励'));
 });

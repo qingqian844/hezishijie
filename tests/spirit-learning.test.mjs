@@ -7,13 +7,81 @@ import {once} from 'node:events';
 import {createSpiritLearningStore} from '../server/spirit-learning-store.mjs';
 import {createStore,defaultProfile} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
-function fixture(t){const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL) STRICT');let time=100000,broken=false;const one=(sql,...a)=>db.prepare(sql).get(...a),run=(sql,...a)=>db.prepare(sql).run(...a),requireProfile=a=>JSON.parse(one('SELECT profile FROM users WHERE account=?',a).profile),persist=p=>{if(broken)throw Error('write failed');p.revision++;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),p.account);},transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}},store=createSpiritLearningStore({db,one,run,transaction,now:()=>time,requireProfile,persist});for(const account of ['1000001','1000002']){const p=defaultProfile(account,'学习盒子');p.scene='spiritRoom';p.visitOwner=account;run('INSERT INTO users VALUES(?,?)',account,JSON.stringify(p));}t.after(()=>db.close());const action=(body,a='1000001')=>store.spiritLearningAction(a,body);return {db,store,action,profile:requireProfile,advance:n=>time+=n,break:v=>broken=v,patch(a,values){run('UPDATE users SET profile=? WHERE account=?',JSON.stringify({...requireProfile(a),...values}),a);},complete(){const id=action({action:'begin',lesson:'bag'}).sessionId;for(let index=1;index<=5;index++)action({action:'step',sessionId:id,index});time+=12000;return id;},snapshot(){return JSON.stringify(['users','spirit_learning_sessions','spirit_learning_claims'].map(n=>db.prepare('SELECT * FROM '+n).all()));}};}
-test('read is private, nonmutating and keeps unknown original bottle unavailable',t=>{const x=fixture(t),before=x.snapshot(),r=x.store.getSpiritLearning('1000001');assert.equal(r.spiritLearning.reward.coins,100);assert.equal(r.spiritLearning.reward.item,null);assert.equal(r.spiritLearning.completed,0);assert.equal(x.snapshot(),before);});
+function fixture(t){const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT NOT NULL) STRICT');let time=100000,broken=false;const one=(sql,...a)=>db.prepare(sql).get(...a),run=(sql,...a)=>db.prepare(sql).run(...a),requireProfile=a=>JSON.parse(one('SELECT profile FROM users WHERE account=?',a).profile),persist=p=>{if(broken)throw Error('write failed');p.revision++;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),p.account);},transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}},store=createSpiritLearningStore({db,one,run,transaction,now:()=>time,requireProfile,persist});for(const account of ['1000001','1000002']){const p=defaultProfile(account,'学习盒子');p.scene='spiritRoom';p.visitOwner=account;run('INSERT INTO users VALUES(?,?)',account,JSON.stringify(p));}t.after(()=>db.close());const action=(body,a='1000001')=>store.spiritLearningAction(a,body);return {db,store,action,profile:requireProfile,advance:n=>time+=n,break:v=>broken=v,patch(a,values){run('UPDATE users SET profile=? WHERE account=?',JSON.stringify({...requireProfile(a),...values}),a);},complete(){const id=action({action:'begin',lesson:'bag'}).sessionId;for(let index=1;index<=5;index++)action({action:'step',sessionId:id,index});time+=12000;return id;},snapshot(){return JSON.stringify(['users','spirit_learning_sessions','spirit_learning_claims','spirit_lesson_rewards','spirit_state'].map(n=>db.prepare('SELECT * FROM '+n).all()));}};}
+test('read is private, nonmutating and previews one local bottle without awarding it',t=>{const x=fixture(t),before=x.snapshot(),r=x.store.getSpiritLearning('1000001');assert.equal(r.spiritLearning.reward.coins,100);assert.equal(r.spiritLearning.reward.item.id,'vitality');assert.equal(r.spiritLearning.completed,0);assert.equal(x.snapshot(),before);});
 test('ordered lesson steps plus a server clock are required; tutorial never directly grants a spirit or coin',t=>{const x=fixture(t),id=x.action({action:'begin',lesson:'bag'}).sessionId;assert.throws(()=>x.action({action:'step',sessionId:id,index:5}),{code:'LEARNING_STEP_ORDER'});for(let index=1;index<=5;index++)x.action({action:'step',sessionId:id,index});assert.equal(x.store.getSpiritLearning('1000001').spiritLearning.completed,0);assert.throws(()=>x.action({action:'claim',requestId:randomUUID()}),{code:'LEARNING_INCOMPLETE'});x.advance(12000);assert.equal(x.store.getSpiritLearning('1000001').spiritLearning.canClaim,true);assert.equal(x.profile('1000001').coins,3000);assert.equal(x.profile('1000001').inventory.spirits.length,0);});
 test('completed learning claims the known 100 coins exactly once for every retry key',t=>{const x=fixture(t);x.complete();const requestId=randomUUID(),r=x.action({action:'claim',requestId});assert.equal(r.profile.coins,3100);assert.equal(r.spiritLearning.claimed,true);for(const nonce of [requestId,randomUUID()]){const replay=x.action({action:'claim',requestId:nonce});assert.equal(replay.replayed,true);assert.equal(replay.receipt.receiptId,r.receipt.receiptId);}assert.equal(x.profile('1000001').coins,3100);assert.equal(x.profile('1000002').coins,3000);});
 test('session steps belong to the cookie actor; restart/replay does not skip to completion',t=>{const x=fixture(t),id=x.action({action:'begin',lesson:'hatch'}).sessionId;assert.throws(()=>x.action({action:'step',sessionId:id,index:1},'1000002'),{code:'LEARNING_NOT_FOUND'});x.action({action:'step',sessionId:id,index:1});assert.equal(x.action({action:'begin',lesson:'hatch'}).sessionId,id);assert.equal(x.action({action:'step',sessionId:id,index:1}).replayed,true);assert.equal(x.store.getSpiritLearning('1000001').spiritLearning.sessions[0].step,1);});
-test('own spirit-room scene is required for start, step and first claim',t=>{const x=fixture(t),id=x.complete();for(const patch of [{scene:'coffee2'},{scene:'spiritRoom',visitOwner:'1000002'}]){x.patch('1000001',patch);for(const body of [{action:'begin',lesson:'battle'},{action:'step',sessionId:id,index:5},{action:'claim',requestId:randomUUID()}])assert.throws(()=>x.action(body),{code:'SPIRIT_LEARNING_SCENE'});}assert.equal(x.profile('1000001').coins,3000);});
-test('forged reward, owner, skipped step, invalid lesson and nonce are rejected without SQL mutations',t=>{const x=fixture(t);for(const body of [{action:'claim',requestId:randomUUID(),coins:999},{action:'begin',lesson:'bag',owner:'1000002'},{action:'begin',lesson:'other'},{action:'step',sessionId:'foreign',index:1},{action:'claim',requestId:'no'}]){const before=x.snapshot();assert.throws(()=>x.action(body));assert.equal(x.snapshot(),before);}});
+test('own spirit-room scene is required for start, step and first claim',t=>{const x=fixture(t),id=x.complete();for(const patch of [{scene:'coffee2'},{scene:'spiritRoom',visitOwner:'1000002'}]){x.patch('1000001',patch);for(const body of [{action:'begin',lesson:'battle'},{action:'finish',sessionId:id},{action:'step',sessionId:id,index:5},{action:'claim',requestId:randomUUID()}])assert.throws(()=>x.action(body),{code:'SPIRIT_LEARNING_SCENE'});}assert.equal(x.profile('1000001').coins,3000);});
+test('forged reward, owner, skipped step, invalid lesson and nonce are rejected without SQL mutations',t=>{const x=fixture(t);for(const body of [{action:'claim',requestId:randomUUID(),coins:999},{action:'begin',lesson:'bag',owner:'1000002'},{action:'begin',lesson:'other'},{action:'begin',lesson:['bag']},{action:'finish',sessionId:'forged',coins:1},{action:'step',sessionId:'foreign',index:1},{action:'claim',requestId:'no'}]){const before=x.snapshot();assert.throws(()=>x.action(body));assert.equal(x.snapshot(),before);}});
 test('persistence failure rolls back reward and claim ledger; retry awards once',t=>{const x=fixture(t);x.complete();const before=x.snapshot(),requestId=randomUUID();x.break(true);assert.throws(()=>x.action({action:'claim',requestId}),/write failed/);assert.equal(x.snapshot(),before);x.break(false);assert.equal(x.action({action:'claim',requestId}).profile.coins,3100);});
 test('balance cap cannot leave a claim receipt or partial credit',t=>{const x=fixture(t);x.complete();x.patch('1000001',{coins:1000000000});const before=x.snapshot();assert.throws(()=>x.action({action:'claim',requestId:randomUUID()}),{code:'BALANCE_LIMIT'});assert.equal(x.snapshot(),before);});
-test('real HTTP learning preserves auth, Origin, strict fields and concurrent once-only claim',async t=>{let time=100000,number=7100000;const store=createStore({filename:':memory:',now:()=>time,accountNumber:()=>String(++number)}),a=store.createUser({name:'学习接口',passwordHash:'scrypt$isolated-learning-fixture'}).account;store.savePosition(a,{scene:'spiritRoom',visitOwner:a});const cookie='box_session='+store.createSession(a).token,api=createApi({store,rateLimits:false}),server=createServer((q,r)=>api(q,r).then(ok=>{if(!ok){r.writeHead(404);r.end();}}));server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;t.after(async()=>{await new Promise(done=>server.close(done));store.close();});const request=async(body,{auth=true,headerOrigin=origin,path='/api/spirits/learning/action'}={})=>{const r=await fetch(origin+path,{method:body?'POST':'GET',headers:{...(auth?{Cookie:cookie}:{}),...(body?{Origin:headerOrigin,'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};};assert.equal((await request(null,{auth:false,path:'/api/spirits/learning'})).status,401);assert.equal((await request({action:'begin',lesson:'bag'},{headerOrigin:'https://other.test'})).status,403);assert.equal((await request(null,{path:'/api/spirits/learning?owner=123'})).status,400);const begun=await request({action:'begin',lesson:'bag'});assert.equal(begun.status,200);for(let index=1;index<=5;index++)assert.equal((await request({action:'step',sessionId:begun.data.sessionId,index})).status,200);time+=12000;const results=await Promise.all([1,2].map(()=>request({action:'claim',requestId:randomUUID()})));assert.deepEqual(results.map(r=>r.status),[200,200]);assert.equal(store.getProfile(a).coins,3100);assert.equal(results[0].data.receipt.receiptId,results[1].data.receipt.receiptId);});
+test('real HTTP learning preserves auth, Origin, strict fields and concurrent once-only claim',async t=>{let time=100000,number=7100000;const store=createStore({filename:':memory:',now:()=>time,accountNumber:()=>String(++number)}),a=store.createUser({name:'学习接口',passwordHash:'scrypt$isolated-learning-fixture'}).account;store.savePosition(a,{scene:'spiritRoom',visitOwner:a});const cookie='box_session='+store.createSession(a).token,api=createApi({store,rateLimits:false}),server=createServer((q,r)=>api(q,r).then(ok=>{if(!ok){r.writeHead(404);r.end();}}));server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;t.after(async()=>{await new Promise(done=>server.close(done));store.close();});const request=async(body,{auth=true,headerOrigin=origin,path='/api/spirits/learning/action'}={})=>{const r=await fetch(origin+path,{method:body?'POST':'GET',headers:{...(auth?{Cookie:cookie}:{}),...(body?{Origin:headerOrigin,'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};};assert.equal((await request(null,{auth:false,path:'/api/spirits/learning'})).status,401);assert.equal((await request({action:'begin',lesson:'bag'},{headerOrigin:'https://other.test'})).status,403);assert.equal((await request(null,{path:'/api/spirits/learning?owner=123'})).status,400);const begun=await request({action:'begin',lesson:'bag'});assert.equal(begun.status,200);for(let index=1;index<=5;index++)assert.equal((await request({action:'step',sessionId:begun.data.sessionId,index})).status,200);time+=12000;const results=await Promise.all([1,2].map(()=>request({action:'claim',requestId:randomUUID()})));assert.deepEqual(results.map(r=>r.status),[200,200]);assert.equal(store.getProfile(a).coins,3100);assert.equal(results[0].data.receipt.receiptId,results[1].data.receipt.receiptId);
+ const lessons=await Promise.all([1,2].map(()=>request({action:'finish',sessionId:begun.data.sessionId})));
+ assert.deepEqual(lessons.map(r=>r.status),[200,200]);
+ assert.equal(lessons[0].data.receipt.receiptId,lessons[1].data.receipt.receiptId);
+ assert.equal(lessons.filter(r=>r.data.replayed).length,1);
+ assert.equal(store.getProfile(a).coins,3200);
+ const medicines=store.getSpirits(a).spirits.medicines;
+ assert.deepEqual(medicines.map(r=>[r.id,r.count]),[['leaf',3],['spring',3],['vitality',1]]);
+ assert.deepEqual(store.getBackpack(a).book.stock.medicine,medicines);
+ const {egg}=store.chooseStarterEgg(a,'dropBaby');
+ const {hatched:{instanceId}}=store.spiritAction(a,{action:'instantHatch',eggId:egg.eggId});
+ const {fightId}=store.spiritAction(a,{action:'startFight',instanceId,mode:'trial'}).spirits.fight;
+ const turn={action:'fightTurn',fightId};
+ store.spiritAction(a,{...turn,expectedTurn:0,move:'element'});
+ const blue=store.spiritAction(a,{...turn,expectedTurn:1,move:'medicine',medicineId:'spring'});
+ assert.equal(blue.events[0].kind,'mana');assert.equal(blue.events[0].amount,12);
+ assert.equal(blue.spirits.fight.player.mp,blue.spirits.fight.player.stats.maxMp);
+ store.spiritAction(a,{...turn,expectedTurn:2,move:'element'});
+ const pink=store.spiritAction(a,{...turn,expectedTurn:3,move:'medicine',medicineId:'vitality'});
+ assert.deepEqual(pink.events.map(r=>r.kind),['heal','mana','damage']);
+ assert.deepEqual(store.getBackpack(a).book.stock.medicine.map(r=>r.count),[3,2,1,1]);
+ assert.equal(store.getSpirits(a).spirits.fight.turn,4);
+});
+
+test('each guide lesson settles once, separately from 好好学习, preserving existing spirit data',t=>{
+ const x=fixture(t),a='1000001',foreign='1000002';
+ const before=x.profile(a);
+ for(const [lesson,total] of [['hatch',10],['bag',5],['battle',5]]){
+  const {sessionId}=x.action({action:'begin',lesson}),finish={action:'finish',sessionId};
+  for(let index=1;index<=total;index++)x.action({action:'step',sessionId,index});
+  x.advance(11999);
+  assert.throws(()=>x.action(finish),{code:'LEARNING_INCOMPLETE'});
+  x.advance(1);
+  assert.throws(()=>x.action(finish,foreign),{code:'LEARNING_NOT_FOUND'});
+  const unchanged=x.snapshot();
+  x.break(true);
+  assert.throws(()=>x.action(finish),/write failed/);
+  x.break(false);
+  assert.equal(x.snapshot(),unchanged);
+  const result=x.action(finish);
+  assert.equal(result.spiritLearning.sessions.find(row=>row.id===sessionId).paid,true);
+  assert.equal(result.receipt.lesson,lesson);
+  assert.deepEqual(result.receipt.items.map(r=>r.count),[3,3]);
+  const paid=x.snapshot();
+  const replay=x.action(finish);
+  assert.equal(replay.replayed,true);
+  assert.deepEqual(replay.receipt,result.receipt);
+  assert.equal(x.snapshot(),paid);
+ }
+ const claim=x.action({action:'claim',requestId:randomUUID()});
+ assert.equal(claim.receipt.item.count,1);
+ assert.equal(claim.profile.coins,before.coins+400);
+ assert.equal(x.profile(foreign).coins,before.coins);
+ const data=JSON.parse(x.db.prepare('SELECT data FROM spirit_state WHERE account=?').get(a).data);
+ assert.deepEqual(data.medicines,{leaf:9,spring:9,vitality:1});
+ assert.deepEqual(data.eggs,[]);
+ assert.equal(x.db.prepare('SELECT count(*) AS n FROM spirit_state').get().n,1);
+});
+
+test('the original coin-only task receipt cannot turn into an unearned bottle after upgrading',t=>{
+ const x=fixture(t),a='1000001',receipt={requestId:randomUUID(),receiptId:randomUUID(),coins:100};
+ x.db.prepare('INSERT INTO spirit_learning_claims VALUES(?,?,?,?,?)').run(a,receipt.requestId,receipt.receiptId,JSON.stringify(receipt),0);
+ const before=x.snapshot();
+ const r=x.action({action:'claim',requestId:randomUUID()});
+ assert.equal(r.spiritLearning.reward.item,null);
+ assert.equal(r.replayed,true);
+ assert.deepEqual(r.receipt,receipt);
+ assert.equal(x.snapshot(),before);
+});
