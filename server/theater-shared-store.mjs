@@ -51,6 +51,16 @@ function npcPosition(story,role,time,version=THEATER_SHARED_RULES.timelineVersio
   }
   if(story.id==='red-riding-hood'&&role==='10220'){const part=Math.max(0,Math.min(1,(time-10000)/40000));return {x:560+280*part,y:400-30*part};}if(story.id==='red-riding-hood'&&role==='10223')return {x:530,y:415};if(story.id==='red-riding-hood'&&role==='10219')return {x:590,y:415};const index=story.roles.findIndex(row=>row.id===role);return {x:350+index*125,y:405+(index%2)*25};
 }
+function actorEntrance(story,role,count){
+  if(story.id==='red-riding-hood'&&count>1){
+    // Real players are all visible from the first frame. Stage the wolf
+    // beside the tree, and leave room for the red hood and grandmother.
+    if(role==='10220')return {x:390,y:394};
+    if(role==='10219')return {x:132,y:398};
+    if(role==='10222')return {x:259,y:423};
+  }
+  return npcPosition(story,role,0);
+}
 function npcPath(story,role,room){
   if(room.phase!=='performing'||room.timeline_version<2||story.id!=='red-riding-hood')return null;
   if(room.timeline_version>=4){
@@ -207,9 +217,18 @@ export function createSharedTheaterStore({db,one,run,transaction,now=Date.now,re
     const {room,member}=assertMember(account,body.roomId,time);if(room.server!==scope.server||room.owner!==scope.owner)fail(403,'THEATER_ROOM_SCOPE','请回到这场演出的院子');
     if(body.action==='roomReady'){if(room.phase!=='lobby')fail(409,'THEATER_ROOM_PHASE','演出已经开始');if(typeof body.ready!=='boolean')fail(400,'THEATER_READY','请选择准备状态');run('UPDATE theater_room_members SET ready=? WHERE room_id=? AND account=?',Number(body.ready),room.id,account);return {message:body.ready?'准备好了':'暂时取消准备'};}
     if(body.action==='roomStart'){
-      if(room.phase==='performing')return {replayed:true,message:'演出已经开始'};if(room.phase!=='lobby')fail(409,'THEATER_ROOM_PHASE','请重新选择故事');if(members(room.id).some(actor=>!actor.ready))fail(409,'THEATER_NOT_READY','请等已参演的小盒子准备好');
+      if(room.phase==='performing')return {replayed:true,message:'演出已经开始'};
+      if(room.phase!=='lobby')fail(409,'THEATER_ROOM_PHASE','请重新选择故事');
+      const cast=members(room.id);
+      if(cast.some(actor=>!actor.ready))fail(409,'THEATER_NOT_READY','请等已参演的小盒子准备好');
       run("UPDATE theater_rooms SET phase='performing',started_at=?,cue_index=0,timeline_version=? WHERE id=?",time,THEATER_SHARED_RULES.timelineVersion,room.id);
-      for(const actor of members(room.id)){const pos=npcPosition(stories(room.story_id),actor.role_id,0);run('UPDATE theater_room_members SET x=?,y=?,from_x=?,from_y=?,walk_at=?,walk_until=?,pose=\'stand\',speech=\'\',membership_id=? WHERE room_id=? AND account=?',pos.x,pos.y,pos.x,pos.y,time,time,actor.membership_id||randomUUID(),room.id,actor.account);run('INSERT INTO theater_room_participations(room_id,account,eligible,mission_context,rules_version) VALUES(?,?,1,?,?)',room.id,actor.account,JSON.stringify(participationContext(actor.account)),PARTICIPATION.version);}return {message:'演出开始了，空角由舞台演员接替'};
+      const story=stories(room.story_id);
+      for(const actor of cast){
+        const pos=actorEntrance(story,actor.role_id,cast.length);
+        run('UPDATE theater_room_members SET x=?,y=?,from_x=?,from_y=?,walk_at=?,walk_until=?,pose=\'stand\',speech=\'\',membership_id=? WHERE room_id=? AND account=?',pos.x,pos.y,pos.x,pos.y,time,time,actor.membership_id||randomUUID(),room.id,actor.account);
+        run('INSERT INTO theater_room_participations(room_id,account,eligible,mission_context,rules_version) VALUES(?,?,1,?,?)',room.id,actor.account,JSON.stringify(participationContext(actor.account)),PARTICIPATION.version);
+      }
+      return {message:'演出开始了，空角由舞台演员接替'};
     }
     if(room.phase!=='performing')fail(409,'THEATER_ROOM_PHASE','请先开始演出');
     if(body.action==='roomMove'){

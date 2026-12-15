@@ -67,7 +67,12 @@ test('shared HTTP completion settles both mission1002 participants once across r
 test('actual Cookie peers in a saved version3 room retain wolf-red-wolf state, NPC entry and unique returning cues without scripted control of real actors',async t=>{
   const x=await fixture(t),a=x.user('树演员'),b=x.user('狼演员');x.yard(a);await x.friend(a,b);x.yard(b,a.account);const room=(await joinRole(x,a)).body.theater.room;await joinRole(x,b,'10220');await act(x,a,room,'roomStart');
   // Freeze this historical unreadable-return case at v3. Current v4 is tested below.
-  x.inspect(db=>db.prepare('UPDATE theater_rooms SET timeline_version=3 WHERE id=?').run(room.id));
+  x.inspect(db=>{
+    db.prepare('UPDATE theater_rooms SET timeline_version=3 WHERE id=?').run(room.id);
+    // Restore the actor's original v3 coordinates as well: roomStart above
+    // constructs a new room with separate multiplayer marks.
+    db.prepare('UPDATE theater_room_members SET x=552,y=372,from_x=552,from_y=372 WHERE room_id=? AND account=?').run(room.id,b.account);
+  });
   let firstWolfId;for(const [elapsed,roleId] of [[20000,'10220'],[40000,'10219'],[60000,'10220']]){
     x.advance(20000);const peers=await Promise.all([x.state(a),x.state(b)]);assert.ok(peers.every(response=>response.status===200));const [left,right]=peers.map(response=>response.body.theater.room);assert.deepEqual(left.cue,right.cue);assert.equal(left.cue.roleId,roleId);assert.equal(left.timelineVersion,3);assert.equal(left.actors.find(actor=>actor.account===b.account).position.x,552);
     if(elapsed===20000)firstWolfId=left.cue.id;else if(elapsed===40000){assert.equal(left.cue.text,'外婆生病了，让我去看看她。');assert.equal(left.npcs.find(npc=>npc.roleId==='10219').position.x,61);assert.equal(left.npcs.find(npc=>npc.roleId==='10219').path.to.x,588);}else{assert.notEqual(left.cue.id,firstWolfId);assert.equal(left.cue.text,null);assert.equal(left.npcs.find(npc=>npc.roleId==='10219').position.x,588);assert.equal((await act(x,b,room,'roomAct',{cueId:firstWolfId})).body.code,'THEATER_CUE');assert.equal((await act(x,b,room,'roomAct',{cueId:left.cue.id})).body.code,'THEATER_NO_FIXED_LINE');}
@@ -82,6 +87,9 @@ test('current Cookie peers receive the same v4 source script feed and presentati
   const room=(await joinRole(x,a)).body.theater.room;await joinRole(x,b,'10220');
   const started=(await act(x,a,room,'roomStart')).body.theater.room;
   assert.equal(started.timelineVersion,4);assert.equal(started.totalCues,22);assert.equal(started.endsAt-started.startedAt,203000);
+  const footX=(state,roleId)=>state.actors.find(actor=>actor.roleId===roleId).position.x;
+  assert.equal(footX(started,'10223'),541);
+  assert.ok(Math.abs(footX(started,'10223')-footX(started,'10220'))>=110);
   assert.equal(started.cue.text,null);assert.equal(started.cue.presentation,'opening-curtain');
   let elapsed=0;
   for(const [target,lineId,presentation] of [[5000,'tree-first',null],[19000,'wolf-first',null],[50500,'red-entry',null],[70500,null,'wolf-portrait'],[74500,'wolf-second',null],[80900,null,'wolf-imagination']]){

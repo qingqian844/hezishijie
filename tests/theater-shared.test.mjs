@@ -48,3 +48,43 @@ test('explicit leave, scene/server changes and revoked access release roles; lea
 test('one departed participant loses eligibility while remaining cast completes once and empty roles receive NPCs',t=>{const x=fixture(t),a=x.user(),b=x.user(),room=joinRoom(x,a);x.visit(b,a);joinRoom(x,b,'10220');const started=command(x,a,room,'roomStart').room;command(x,b,room,'roomLeave');assert.equal(x.store.read(a).room.npcs.some(p=>p.roleId==='10220'),true);const done=heartbeatToEnd(x,[a],started);assert.equal(done.phase,'completed');assert.equal(x.db.prepare('SELECT COUNT(*) n FROM settled WHERE account=?').get(a).n,1);assert.equal(x.db.prepare('SELECT COUNT(*) n FROM settled WHERE account=?').get(b).n,0);assert.equal(x.store.read(b).room,null);});
 test('SQLite reopen preserves room/cast/movement/cue/receipt and a restart after offline expiry cancels rather than resets the old show',t=>{const x=fixture(t,{file:true}),a=x.user(),room=joinRoom(x,a);const started=command(x,a,room,'roomStart').room;x.advance(20000);command(x,a,room,'roomMove',{x:875,y:350});x.restart();const resumed=x.store.read(a).room;assert.equal(resumed.id,room.id);assert.equal(resumed.cue.roleId,'10220');assert.equal(resumed.startedAt,started.startedAt);assert.equal(resumed.actors[0].path.to.x,875);const done=heartbeatToEnd(x,[a],started);x.restart();assert.equal(x.store.read(a).room.receiptId,done.receiptId);assert.equal(x.db.prepare('SELECT COUNT(*) n FROM settled').get().n,1);command(x,a,room,'roomLeave');const next=joinRoom(x,a);command(x,a,next,'roomStart');x.advance(60000);x.restart();assert.equal(x.store.read(a).room,null);assert.equal(x.db.prepare('SELECT phase FROM theater_rooms WHERE id=?').get(next.id).phase,'cancelled');});
 test('completion of multiple real participants and mission receipts is atomic under persistence failure',t=>{const x=fixture(t),a=x.user(),b=x.user(),room=joinRoom(x,a);x.visit(b,a);joinRoom(x,b,'10220');const started=command(x,a,room,'roomStart').room;while(x.time<started.endsAt-1000){x.advance(Math.min(10000,started.endsAt-1000-x.time));x.store.read(a);x.store.read(b);}x.advance(1000);x.breakPersist(true);const before=x.snapshot();assert.throws(()=>x.store.read(a),/injected persistence/);assert.equal(x.snapshot(),before);x.breakPersist(false);assert.equal(x.store.read(a).room.phase,'completed');assert.equal(x.db.prepare('SELECT COUNT(*) n FROM settled').get().n,2);const receipts=x.db.prepare('SELECT receipt_id FROM theater_room_participations ORDER BY account').all();x.store.read(b);assert.deepEqual(x.db.prepare('SELECT receipt_id FROM theater_room_participations ORDER BY account').all(),receipts);});
+
+test('小红帽全员开场站位分开且两端一致；重放开演或读档不重排真实演员',t=>{
+  const x=fixture(t,{file:true}),roles=['10223','10220','10219','10221','10222'];
+  const users=roles.map((id,i)=>x.user('演员'+i)),[host,wolf]=users;
+  const room=joinRoom(x,host);
+  for(let i=1;i<users.length;i++){
+    x.visit(users[i],host);
+    joinRoom(x,users[i],roles[i]);
+  }
+  const positions=room=>Object.fromEntries(room.actors.map(a=>[a.roleId,a.position]));
+  const start=command(x,host,room,'roomStart').room;
+  const points=positions(start);
+  assert.equal(start.actors.length,roles.length);
+  assert.deepEqual(points['10223'],{x:541,y:404,moving:false});
+  for(const [i,role] of roles.entries()){
+    const point=points[role];
+    assert.ok(point.x>=95&&point.x<=940&&point.y>=310&&point.y<=500);
+    assert.equal(point.moving,false);
+    for(const other of roles.slice(i+1))assert.ok(Math.abs(point.x-points[other].x)>=110,role+' / '+other);
+  }
+  assert.deepEqual(positions(x.store.read(wolf).room),points);
+  command(x,wolf,room,'roomMove',{x:860,y:351});
+  x.advance(3000);
+  const replay=command(x,host,room,'roomStart');
+  assert.equal(replay.replayed,true);
+  assert.deepEqual(positions(replay.room)['10220'],{x:860,y:351,moving:false});
+  x.restart();
+  assert.deepEqual(positions(x.store.read(host).room),positions(replay.room));
+});
+
+test('单人开场保持原站位，NPC 的登场时刻和路径不随真人调整',t=>{
+  const x=fixture(t),a=x.user('狼演员'),room=joinRoom(x,a,'10220');
+  const started=command(x,a,room,'roomStart').room;
+  assert.deepEqual(started.actors[0].position,{x:552,y:372,moving:false});
+  assert.equal(started.npcs.find(n=>n.roleId==='10219').visible,false);
+  x.advance(51000);
+  const npc=x.store.read(a).room.npcs.find(n=>n.roleId==='10219');
+  assert.equal(npc.visible,true);
+  assert.deepEqual(npc.path.from,{x:61,y:398});
+});

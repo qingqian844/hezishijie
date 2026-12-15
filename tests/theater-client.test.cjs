@@ -105,3 +105,166 @@ test('an observed active role without readable source dialogue shows no invented
   await e.load(state);assert.equal(e.get('.theater-line-copy'),null);assert.equal(e.get('.theater-chat-bubble'),null);const own=label(e,'填写舞台台词');assert.equal(own.disabled,false);assert.equal(own.textContent,'正在表演!');own.click();assert.equal(e.document.activeElement,e.get('.theater-chat-input'));assert.equal(e.requests.length,2);
   const input=e.get('.theater-chat-input');input.value='我来演小红帽';input.emit('input');label(e,'发送舞台发言').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[2].options.body)),{action:'roomSpeak',roomId:state.room.id,text:'我来演小红帽'});
 });
+
+async function openCasting(title='小红帽'){
+  const {theaterCatalog}=await import('../server/theater-catalog.mjs');
+  const catalog=theaterCatalog(),e=setup(catalog);
+  const empty=await e.load({...e.state,sharedRules:{pollMs:1000},room:null});
+  label(e,'打开'+title).click();
+  const start=label(e,'开始演出');
+  assert.equal(start.disabled,false);
+  start.click();
+  assert.equal(e.get('.theater-casting').getAttribute('aria-label'),title+' · 选择角色');
+  assert.equal(e.requests.length,2);
+  return {e,catalog,empty,start};
+}
+
+async function castPoll(e,view){
+  const count=e.requests.length;
+  e.tick(1001);await settle();
+  assert.equal(e.requests.length,count+1);
+  assert.equal(e.requests.at(-1).url,'/api/theater');
+  e.ack(e.requests.at(-1),view);await settle();
+}
+
+test('第一集：候场返回剧本，合上剧本仍在书架，可再选另一部；退出书架才离场',async()=>{
+  const {e,start}=await openCasting('丑小龙的梦想');
+  assert.equal(e.get('.theater-lobby-alt-title').textContent,'丑小龙的梦想');
+  assert.ok(label(e,'扮演利牙哥'));
+  const exit=label(e,'退出选角，返回剧本');
+  exit.click();
+  assert.ok(e.get('.theater-book'));
+  assert.equal(e.document.activeElement,label(e,'开始演出'));
+  exit.click();start.click(); // 已经翻页的按钮不能替这一页退出或参演
+  assert.ok(e.get('.theater-book'));
+  const close=label(e,'合上剧本，返回书架');
+  close.click();
+  assert.equal(e.document.activeElement,label(e,'打开丑小龙的梦想'));
+  label(e,'打开小红帽').click();
+  close.click();
+  assert.ok(label(e,'扮演小红帽'));
+  e.get('#theaterLayer').emit('keydown',{key:'Escape'});
+  assert.equal(e.document.activeElement,label(e,'打开小红帽'));
+  e.get('#theaterLayer').emit('keydown',{key:'Escape'});
+  assert.equal(e.api.visible,false);
+  assert.equal(e.requests.length,2);
+});
+
+test('第二集：扮演弹窗可取消；轮询不会打断确认，服务端回执前不邀请、不开始、也不重复占位',async()=>{
+  const {e,catalog,empty}=await openCasting();
+  const cards=e.get('.theater-lobby-cards');
+  assert.equal(cards.children.length,5);
+  assert.equal(e.document.body.querySelectorAll('.theater-cast-open').length,5);
+  assert.equal(label(e,'开始当前剧目'),undefined);
+  assert.equal(label(e,'邀请伙伴扮演小红帽'),undefined);
+  const tree=label(e,'扮演一棵树');
+  tree.click();
+  assert.equal(e.get('.theater-cast-confirm').getAttribute('role'),'alertdialog');
+  assert.match(e.get('.theater-cast-confirm').textContent,/你确定要扮演此角色吗/);
+  assert.equal(e.get('.theater-casting').inert,true);
+  const cancelled=label(e,'确定扮演一棵树'),no=label(e,'取消扮演');
+  assert.equal(e.document.activeElement,cancelled);
+  e.get('.theater-cast-shade').emit('keydown',{key:'Tab'});
+  assert.equal(e.document.activeElement,no);
+  no.click();cancelled.click();
+  assert.equal(e.document.activeElement,tree);
+  assert.equal(e.get('.theater-casting').inert,false);
+  tree.click();e.get('.theater-cast-shade').emit('keydown',{key:'Escape'});
+  assert.equal(e.get('.theater-cast-confirm'),null);
+  assert.equal(e.document.activeElement,tree);
+  tree.click();
+  const yes=label(e,'确定扮演一棵树');
+  assert.equal(e.requests.length,2);
+  await castPoll(e,empty);
+  assert.equal(e.get('.theater-lobby-cards'),cards);
+  assert.equal(yes,label(e,'确定扮演一棵树'));
+  yes.click();yes.click();tree.click();
+  assert.equal(e.requests.length,4);
+  assert.equal(e.get('.theater-cast-confirm'),null);
+  assert.equal(label(e,'扮演一棵树').disabled,true);
+  assert.equal(label(e,'开始当前剧目'),undefined);
+  assert.deepEqual(JSON.parse(JSON.stringify(e.requests[3].options.body)),{action:'roomJoin',storyId:'red-riding-hood',roleId:'10223'});
+  e.ack(e.requests[3],sharedState(catalog));await settle();
+  assert.equal(e.get('.theater-casting'),null);
+  assert.ok(label(e,'邀请伙伴扮演小红帽'));
+  assert.equal(e.document.activeElement,label(e,'开始当前剧目'));
+  assert.equal(e.requests.length,4);
+});
+
+test('同院有人先参演：未被选的角色还能选，被抢占的角色或换场后遗留的确认不能提交',async()=>{
+  const {e,catalog,empty}=await openCasting();
+  label(e,'扮演一棵树').click();
+  const yes=label(e,'确定扮演一棵树');
+  const other=sharedState(catalog,{patch:{mine:null}});
+  const wolf=other.room.actors[1],tree={...other.room.actors[0],account:'REAL-3',name:'第三个伙伴'};
+  await castPoll(e,{...other,room:{...other.room,actors:[wolf]}});
+  assert.equal(yes,label(e,'确定扮演一棵树'));
+  assert.match(e.get('.theater-lobby-cards').textContent,/真正的狼演员/);
+  await castPoll(e,{...other,room:{...other.room,actors:[wolf,tree]}});
+  assert.equal(e.get('.theater-cast-confirm'),null);
+  assert.match(e.get('.theater-notice').textContent,/重新选择角色/);
+  assert.equal(label(e,'角色一棵树已参演').disabled,true);
+  yes.click();
+  label(e,'扮演小红帽').click();
+  const beforeRelease=label(e,'确定扮演小红帽');
+  await castPoll(e,empty);
+  beforeRelease.click();
+  assert.equal(e.get('.theater-cast-confirm'),null);
+  await castPoll(e,{...other,room:{...other.room,actors:[wolf],phase:'performing'}});
+  assert.equal(label(e,'扮演小红帽').disabled,true);
+  assert.match(e.get('.theater-lobby-instructions').textContent,/演出已经开始/);
+  await castPoll(e,{...other,room:{...other.room,actors:[wolf],storyId:catalog.stories[1].id}});
+  assert.match(e.get('.theater-lobby-instructions').textContent,/另一部剧目/);
+  assert.equal(e.get('.theater-cast-open'),null);
+  assert.ok(e.requests.every(req=>!req.options?.body));
+});
+
+test('确认被拒时只重读候场，不自动重试；换地图后遗留的确认不生效',async()=>{
+  const {e,empty}=await openCasting();
+  label(e,'扮演一棵树').click();label(e,'确定扮演一棵树').click();
+  e.requests[2].reject(new Error('这个角色刚被选走了'));await settle();
+  assert.match(e.get('.theater-notice').textContent,/刚被选走/);
+  assert.equal(e.requests[3].url,'/api/theater');
+  e.ack(e.requests[3],empty);await settle();
+  label(e,'扮演小红帽').click();
+  const stale=label(e,'确定扮演小红帽');
+  e.scene();stale.click();
+  assert.equal(e.requests.length,4);
+  assert.equal(e.api.visible,false);
+  assert.equal(e.get('#theaterLayer'),null);
+});
+
+test('扮演请求在换场后才成功时释放刚占的角色，不重新打开剧场',async()=>{
+  const {e,catalog}=await openCasting();
+  label(e,'扮演一棵树').click();label(e,'确定扮演一棵树').click();
+  e.scene();
+  e.ack(e.requests[2],sharedState(catalog));await settle();
+  assert.equal(e.requests.length,4);
+  assert.equal(e.requests[3].options.body.action,'roomLeave');
+  assert.equal(e.requests[3].options.body.roomId,'shared-real-room');
+  assert.equal(e.api.visible,false);
+  assert.equal(e.get('#theaterLayer'),null);
+});
+
+test('准备室只在普通心跳保留按钮；准备状态变化或主动刷新让旧操作失效',async()=>{
+  const {theaterCatalog}=await import('../server/theater-catalog.mjs');
+  const catalog=theaterCatalog(),e=setup(catalog),state=sharedState(catalog);
+  await e.load(state);
+  const start=label(e,'开始当前剧目'),switchRole=label(e,'改演小红帽');
+  await castPoll(e,sharedState(catalog));
+  assert.equal(label(e,'开始当前剧目'),start);
+  const waiting=sharedState(catalog);
+  waiting.room.actors[1].ready=false;
+  await castPoll(e,waiting);
+  assert.equal(label(e,'开始当前剧目').disabled,true);
+  start.click();switchRole.click();
+  assert.equal(e.requests.length,4);
+  const staleInvite=label(e,'邀请伙伴扮演小红帽');
+  e.tick(1001);await settle();
+  const manual=e.api.refresh();
+  e.ack(e.requests[4],waiting);await manual;
+  assert.notEqual(label(e,'邀请伙伴扮演小红帽'),staleInvite);
+  staleInvite.click();
+  assert.equal(e.get('#theaterInvitationsLayer'),null);
+  assert.equal(e.requests.length,5);
+});
