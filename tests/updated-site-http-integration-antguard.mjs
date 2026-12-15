@@ -9,7 +9,7 @@ test('actual HTTP antguard accepts controls on server time and settles a termina
  const early=await x.action(actor,'antguard',{action:'input',version:R.version,runId,fromFrame:0,inputs:Array(180).fill(0)});assert.equal(early.status,409);assert.equal(early.data.code,'ANTGUARD_TIME');assert.equal((await x.read(actor,'antguard')).data.antguard.current.frame,0);
  let frame=0,lastBody,last;
  while(['play','clear'].includes(game.state().mode)){
-  const inputs=[];for(let i=0;i<R.maxBatch;i++){const mask=(frame+i)%30<10?12:0;if(!game.step(mask))break;inputs.push(mask);}assert.ok(inputs.length,'terminal input batch is nonempty');
+  const inputs=[];for(let i=0;i<R.maxBatch;i++){const mask=frame+i<180&&(frame+i)%30<10?12:0;if(!game.step(mask))break;inputs.push(mask);}assert.ok(inputs.length,'terminal input batch is nonempty');
   x.advance(inputs.length*17);lastBody={action:'input',version:R.version,requestId:x.id(),runId,fromFrame:frame,inputs};last=await x.action(actor,'antguard',lastBody);assert.equal(last.status,200,JSON.stringify(last.data));frame=last.data.operation.frame;assert.equal(frame,game.state().frame);assert.equal(last.data.operation.score,game.state().score);assert.ok(frame<22000,'ordinary controls eventually reach a terminal game');
  }
  assert.ok(['over','win'].includes(last.data.operation.mode));assert.equal((await x.action(actor,'antguard',lastBody)).data.replayed,true);

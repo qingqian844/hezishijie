@@ -1,6 +1,6 @@
 import {createHash,randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {WORLD_BATTLE_RULES as R,WORLD_BATTLE_ITEMS as ITEMS,worldBattlePhase,worldBattleEats} from './world-battle-catalog.mjs';
+import {WORLD_BATTLE_RULES as R,WORLD_BATTLE_ITEMS as ITEMS,worldBattlePhase,worldBattleEats,ditchWindow} from './world-battle-catalog.mjs';
 import {initAmmoClaims,ammoType,itemCount,mapPickups,pickAmmo} from './world-ammo.mjs';
 
 const fail=(s,c,m)=>{throw new ApiError(s,'WORLD_BATTLE_'+c,m);};
@@ -51,8 +51,59 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
   run('INSERT INTO world_battle_awards VALUES(?,?,?,?,?)',account,eventId,kind,day(t),grant);
   if(grant){p.coins+=grant;persist(p);}return grant;
  }
- function bossCamp(p){const c=camp(p.account),known=R.camps.find(x=>x.id===c.camp);if(!known)fail(403,'CAMP','先到巨石阵头骨选择阵营');if(p.outfit?.hat!==known.cap||!p.inventory?.caps?.some(x=>x[0]===known.cap))fail(403,'CAMP_HAT','打巨蚊兽必须戴上本阵营帽');}
- function bossView(b,t){if(!b)return null;return {...b,phase:worldBattlePhase(b,t),lastHits:undefined};}
+ function campHat(p){
+  const known=R.camps.find(x=>x.id===camp(p.account).camp);
+  if(!known)return null;
+  const equipped=p.outfit?.hat===known.cap&&p.inventory?.caps?.some(x=>x[0]===known.cap);
+  return {known,equipped};
+ }
+ function bossCamp(p){
+  const hat=campHat(p);
+  if(!hat)fail(403,'CAMP','先到巨石阵头骨选择阵营');
+  if(!hat.equipped)fail(403,'CAMP_HAT','打巨蚊兽必须戴上本阵营帽');
+ }
+ function newBoss(scene,t,arrival){
+  const r=R.boss,liveAt=t+r.warnMs,endsAt=liveAt+r.liveMs;
+  return {id:randomUUID(),map:scene,state:'warning',hp:r.hp,maxHp:r.hp,liveAt,endsAt,
+    restUntil:endsAt+r.restMs,damage:{},lastHits:{},revision:1,...(arrival?{arrival}:{})};
+ }
+ function encounter(t,b){
+  const {start,end,open}=ditchWindow(t),{warnMs,liveMs}=R.boss;
+  const taken=!!b&&b.liveAt-warnMs>=start;
+  // A prior manual encounter in this window counts too. Never replace an
+  // ongoing fight or end it early at the hour boundary.
+  const latest=end-warnMs-liveMs;
+  return {start,end,open,taken,latest,
+    available:open&&!taken&&t<=latest&&!(b&&(['warning','live'].includes(b.state)||t<b.restUntil))};
+ }
+ function arrive(t,context,notify){
+  const audience=context?.worldBattleAudience;
+  if(typeof audience!=='function'||!encounter(t,null).available||draining(context))return;
+  const map=R.boss.encounters.scene;
+  // Only the ticker supplies live attendance. No GET, presence packet, or
+  // client action can start a timer. Check the committed profile in-lock.
+  for(const [server,accounts] of audience(map)){
+   if(!Number.isInteger(server)||server<1||server>120||!accounts.length)continue;
+   const current=read(server,'boss',map);
+   if(!encounter(t,current).available)continue;
+   for(const account of accounts){
+    let p;
+    try{p=profile(account);}catch{continue;}
+    if(p.server!==server||!live(p,map)||!campHat(p)?.equipped)continue;
+    if(!(count(p,'fireball')||count(p,'icebomb'))||isOtherCombatBusy(account))continue;
+    save(server,'boss',map,newBoss(map,t,'window'));
+    for(const id of accounts)notify.add(id);
+    break;
+   }
+  }
+ }
+ function bossView(b,t,account){
+  if(!b)return null;
+  // Damage and per-player settlement maps stay inside the transaction.
+  const {damage,lastHits,awards,...common}=b;
+  return {...common,phase:worldBattlePhase(b,t),myDamage:damage?.[account]||0,
+    myReward:awards?.[account]??null};
+ }
  function slNew(){return {id:null,phase:'waiting',members:[],holder:null,fuseAt:0,restAt:0,startedAt:0,lastPassAt:0,drops:[],fx:[],events:[],revision:0};}
  function event(s,value){s.events.push({id:randomUUID(),...value});s.events=s.events.slice(-20);s.revision++;}
  function sameServerLive(account,server,scene){try{const p=profile(account);return p.server===server&&live(p,scene);}catch{return false;}}
@@ -88,9 +139,28 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
   const fx=s.fx.filter(x=>x.until>t);if(fx.length!==s.fx.length){s.fx=fx;changed=true;}return changed;
  }
  function advanceBoss(b,server,scene,t){if(!b)return false;if(['warning','live'].includes(b.state)&&t>=b.endsAt){b.state='escaped';b.finishedAt=t;b.revision++;return true;}if(b.state==='warning'&&t>=b.liveAt){b.state='live';b.revision++;return true;}return false;}
- function settle(t,context={}){const notify=new Set();for(const row of all('SELECT * FROM world_battle_rooms')){const s=JSON.parse(row.data);let changed=false;if(row.kind==='saolei'){const before=s.members.map(x=>x.account);changed=advanceSl(s,row.server,t,context);if(changed){for(const a of before)notify.add(a);for(const m of s.members)notify.add(m.account);}}else changed=advanceBoss(s,row.server,row.scene,t);if(changed){save(row.server,row.kind,row.scene,s);for(const q of all('SELECT account FROM users WHERE json_extract(profile,\'$.server\')=?',row.server))notify.add(q.account);}}return [...notify];}
+ function settle(t,context={}){
+  const notify=new Set();
+  for(const row of all('SELECT * FROM world_battle_rooms')){
+   const s=JSON.parse(row.data);
+   if(row.kind==='saolei'){
+    const before=s.members.map(x=>x.account);
+    if(!advanceSl(s,row.server,t,context))continue;
+    for(const a of before)notify.add(a);
+    for(const m of s.members)notify.add(m.account);
+   }else if(!advanceBoss(s,row.server,row.scene,t))continue;
+   save(row.server,row.kind,row.scene,s);
+   // Boss transitions never need to push unrelated players' inventories.
+   if(row.kind==='boss'&&typeof context.worldBattleAudience==='function'){
+    for(const account of context.worldBattleAudience(row.scene).get(row.server)||[])notify.add(account);
+   }else{
+    for(const q of all("SELECT account FROM users WHERE json_extract(profile,'$.server')=?",row.server))notify.add(q.account);
+   }
+  }
+  return [...notify];
+ }
  function slView(s,t){if(!s)return {phase:'waiting',id:null,members:[],holder:null,drops:[],fx:[],events:[],revision:0};return {id:s.id,phase:s.phase,members:s.members,holder:s.holder,drops:s.drops.map(({createdAt,...x})=>x),fx:s.fx.map(x=>({account:x.account,kind:x.kind,ms:Math.max(0,x.until-t)})),events:s.events,revision:s.revision};}
- function view(p,t){const c=camp(p.account);return {now:t,rules:R,scope:{account:p.account,server:p.server,scene:p.scene,online:live(p)},pickups:mapPickups(one,p,t),camp:{id:c.camp,nextAt:c.next_at},boss:bossView(read(p.server,'boss',p.scene),t),saolei:slView(read(p.server,'saolei','boomzone'),t),ammo:{fireball:count(p,'fireball'),icebomb:count(p,'icebomb')},fruits:{huoluoluo:count(p,'huoluoluo'),dongdongguo:count(p,'dongdongguo')}};}
+ function view(p,t){const c=camp(p.account),b=read(p.server,'boss',p.scene);return {now:t,rules:R,scope:{account:p.account,server:p.server,scene:p.scene,online:live(p)},pickups:mapPickups(one,p,t),camp:{id:c.camp,nextAt:c.next_at},boss:bossView(b,t,p.account),encounter:p.scene===R.boss.encounters.scene?encounter(t,b):null,saolei:slView(read(p.server,'saolei','boomzone'),t),ammo:{fireball:count(p,'fireball'),icebomb:count(p,'icebomb')},fruits:{huoluoluo:count(p,'huoluoluo'),dongdongguo:count(p,'dongdongguo')}};}
  const response=(account,t,extra={})=>{const p=profile(account);return {profile:p,worldBattles:view(p,t),...extra};};
  function getWorldBattles(account){profile(account);return response(account,clock());}
  function readPublicMosquitoEvents(){
@@ -142,7 +212,7 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
     }else if(body.action==='boss-start'){
      if(draining(context))throw new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后加入新对战');
      if(b&&['warning','live'].includes(b.state))fail(409,'BOSS_ACTIVE','本场巨蚊兽已经出现');if(b&&t<b.restUntil)fail(429,'BOSS_REST','巨蚊兽还在休息');
-     b={id:randomUUID(),map:p.scene,state:'warning',hp:R.boss.hp,maxHp:R.boss.hp,liveAt:t+R.boss.warnMs,endsAt:t+R.boss.warnMs+R.boss.liveMs,restUntil:t+R.boss.warnMs+R.boss.liveMs+R.boss.restMs,damage:{},lastHits:{},revision:1};detail.bossId=b.id;save(p.server,'boss',p.scene,b);
+     b=newBoss(p.scene,t);detail.bossId=b.id;save(p.server,'boss',p.scene,b);
     }else{
      if(!['fireball','icebomb'].includes(body.weapon))fail(400,'WEAPON','请选择火球或冰弹');if(!b||b.id!==body.bossId||b.state!=='live')fail(409,'BOSS_NOT_LIVE','这只巨蚊兽尚未落地或本场已经结束');if(t>=b.endsAt)fail(409,'BOSS_EXPIRED','巨蚊兽已经离开');const phase=worldBattlePhase(b,t);if(!worldBattleEats(phase,body.weapon))fail(409,'ELEMENT','属性不对，这一发没有扣除');if(t-(b.lastHits[account]??-Infinity)<R.boss.hitMs)fail(429,'HAND','射击太快，这一发没有扣除');
      add(p,body.weapon,-1);persist(p);const damage=Math.min(R.boss.damage,b.hp);b.hp-=damage;b.damage[account]=(b.damage[account]||0)+damage;b.lastHits[account]=t;b.revision++;detail.damage=damage;detail.bossId=b.id;detail.weapon=body.weapon;
@@ -170,7 +240,15 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
    return response(account,t,{receipt:detail,replayed:false,notifyAccounts:[...notify]});
   });if(!result.replayed)try{onCommitted(result.notifyAccounts);}catch{}return result;
  }
- function sweepWorldBattles(context={}){const notifyAccounts=transaction(()=>settle(clock(),context));if(notifyAccounts.length)try{onCommitted(notifyAccounts);}catch{}return {notifyAccounts};}
+ function sweepWorldBattles(context={}){
+  const notifyAccounts=transaction(()=>{
+   const t=clock(),notify=new Set(settle(t,context));
+   arrive(t,context,notify);
+   return [...notify];
+  });
+  if(notifyAccounts.length)try{onCommitted(notifyAccounts);}catch{}
+  return {notifyAccounts};
+ }
  function getWorldBattleSpeed(account){const p=profile(account);if(p.scene!=='boomzone'||!live(p))return 1;const s=read(p.server,'saolei','boomzone'),fx=s?.fx?.find(x=>x.account===account&&x.until>clock());return fx?(R.saolei.fxSpeed[fx.kind]||1):1;}
  return {readPublicMosquitoEvents,getWorldBattles,worldBattleAction,sweepWorldBattles,getWorldBattleSpeed,worldBattlePresenceChanged(){return sweepWorldBattles();},isWorldBattleBusy(account){const p=profile(account),s=read(p.server,'saolei','boomzone'),b=read(p.server,'boss',p.scene);return !!(s?.phase==='active'&&s.members.some(x=>x.account===account)||b?.state==='live'&&b.damage?.[account]>0&&clock()<b.endsAt);},worldBattleCatalog:()=>({rules:R})};
 }

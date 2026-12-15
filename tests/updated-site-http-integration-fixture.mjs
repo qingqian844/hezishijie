@@ -11,7 +11,7 @@ import {createGameServer} from '../server/index.mjs';
 export const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export const modules=[['antguard','termitarium'],['alchemy','treeHouse'],['bhcatch','blackHole'],['world-battles','stonehenge']];
 export async function fixture(t){
- const directory=mkdtempSync(join(tmpdir(),'box-updated-http-')),dataFile=join(directory,'isolated.sqlite');let time=Date.now();const sockets=[],held=[],trace=[];
+ const directory=mkdtempSync(join(tmpdir(),'box-updated-http-')),dataFile=join(directory,'isolated.sqlite');let time=Date.UTC(2026,9,19,4);const sockets=[],held=[],trace=[];
  const challenge=fixtureChallenge();t.after(()=>challenge.close());
  const game=await createGameServer({captchaVerifier:challenge,dataFile,now:()=>time,moderation:false,apiOptions:{now:()=>time,rateLimits:false}}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,db=new DatabaseSync(dataFile,{readOnly:true});assert.ok(address.port>0&&!new Set([4173,4174]).has(address.port));
  async function api(path,{actor,cookie=actor?.cookie,method='GET',body,originHeader=origin}={}){

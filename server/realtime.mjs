@@ -89,19 +89,34 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     activityPresenceChanged(account);
   }
   function getCounts(){const servers={};let total=0;for(const c of clients.values())if(c.room&&!c.removed){total++;servers[c.server]=(servers[c.server]||0)+1;}return {total,servers};}
-  function getOnlinePlayers(){
-    if(disposed)return [];
+  function* authenticatedOccupants(scene){
+    if(disposed)return;
     if(typeof store.readSessionValidity!=='function')throw new TypeError('Readonly session validation required for public presence');
-    const players=[];
     for(const c of clients.values()){
+      if(scene!==undefined&&scene!==c.scene)continue;
       if(c.removed||!c.room||accounts.get(c.account)!==c||c.ws.readyState!==WebSocket.OPEN||!rooms.get(c.room)?.has(c))continue;
       const session=store.readSessionValidity(c.cookie);
       if(!session||session.account!==c.account||session.sessionId!==c.sessionId)continue;
       try{store.assertIpAllowed?.(c.ip);}catch{continue;}
+      yield c;
+    }
+  }
+  function getOnlinePlayers(){
+    const players=[];
+    for(const c of authenticatedOccupants()){
       const name=Array.from(String(c.profile?.name||'玩家').replace(/[\u0000-\u001f\u007f]/g,'')).slice(0,24).join('');
       players.push({name:name||'玩家',sceneId:c.scene,server:c.server});
     }
     return players;
+  }
+  // Ticker only: never include these internal account ids in a public roster.
+  function worldBattleAudience(scene){
+    const groups=new Map();
+    for(const c of authenticatedOccupants(scene)){
+      if(!groups.has(c.server))groups.set(c.server,[]);
+      groups.get(c.server).push(c.account);
+    }
+    return groups;
   }
   function getPresence(account){
     const absent={online:false,authenticated:false,server:null,scene:null,owner:null};
@@ -499,7 +514,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
-  return {getCounts,getOnlinePlayers,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
+  return {getCounts,getOnlinePlayers,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
     if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));

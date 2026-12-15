@@ -108,8 +108,11 @@ test('the ditch placard reveals supplies, survives refresh, and automatically op
  void x.api.refresh();await x.reply(x.pending());assert.equal(hud.hidden,false);
  x.get('.lwb-summon').click();await x.reply(x.pending('POST'));
  assert.equal(hud.hidden,false);assert.equal(sign.hidden,true);assert.ok(x.get('.lwb-boss-warning'));
+ const swarm=x.getAll('.lwb-mosquito');assert.equal(swarm.length,6);
+ assert.ok(swarm.every(n=>n.tagName==='I'&&n.getAttribute('aria-hidden')==='true'));
  x.advance(5000);x.store.sweepWorldBattles();void x.api.refresh();await x.reply(x.pending());
  assert.ok(x.get('.wbBoss'));assert.equal(x.get('.wbSlot').disabled,false);
+ assert.equal(x.getAll('.lwb-mosquito').length,0);assert.equal(x.get('.lwb-boss-warning'),null);
 });
 
 test('one slow read is shared by polls, while an earlier GET cannot overwrite a successful pickup',async t=>{
@@ -138,4 +141,42 @@ test('a lost upstream reply is resolved only via an explicit retry of the origin
  await x.reply(retry);x.get('.lwb-ok').click();
  assert.equal(x.get('.lwb-icebomb').disabled,false);
  assert.equal(x.profile.inventory.items[0][3],200);
+});
+
+test('using the live body chooses a stocked element, preserves the target across polls and shows only committed hits',async t=>{
+ const x=fixture(t);await x.reply(x.pending());
+ x.get('.lwb-sign').click();x.get('.lwb-supply-ice').click();await x.reply(x.pending('POST'));
+ assert.match(x.get('.lwb-notice').textContent,/补给 10 发/);
+ x.get('.lwb-summon').click();await x.reply(x.pending('POST'));
+ assert.match(x.get('.lwb-boss-warning').textContent,/5 秒/);
+ x.advance(5000);x.store.sweepWorldBattles();void x.api.refresh();await x.reply(x.pending());
+ const boss=x.get('.wbBoss'),ammo=x.get('.s-ice'),gauge=x.get('#HPBar');
+ assert.equal(gauge.style.width,'100%');assert.ok(x.get('.lwb-gas'));
+ void x.api.refresh();await x.reply(x.pending());assert.equal(x.get('.wbBoss'),boss);assert.equal(x.get('.s-ice'),ammo);
+ boss.click();const hit=x.pending('POST');
+ assert.equal(hit.options.body.weapon,'icebomb');assert.equal(x.get('.lwb-hit-cloud'),null);
+ assert.equal(gauge.style.width,'100%');await x.reply(hit);
+ assert.equal(x.get('.wbBoss'),boss);assert.equal(x.get('.lwb-hit-count').textContent,'−15');
+ assert.match(x.get('.lwb-notice').textContent,/命中/);assert.match(x.get('.lwb-hp-label').textContent,/165\/180/);
+ assert.ok(x.get('.lwb-hit-cloud'));assert.ok(parseFloat(gauge.style.width)<100);
+ assert.equal(x.profile.inventory.items[0][3],9);
+ x.advance(180000);x.store.sweepWorldBattles();void x.api.refresh();await x.reply(x.pending());
+ assert.equal(x.get('.wbBoss'),null);assert.ok(x.get('.lwb-boss-result'));
+ x.advance(6001);void x.api.refresh();await x.reply(x.pending());
+ assert.equal(x.get('.lwb-boss-result'),null);x.get('.lwb-sign').click();
+ const start=x.get('.lwb-summon');assert.ok(start.disabled);assert.match(start.textContent,/休息中/);
+});
+test('the video hours belong to the ditch only and the manual maps still have a usable sign',async t=>{
+ for(const scene of ['volcano','dinosaur']){
+  const x=fixture(t,{scene});await x.reply(x.pending());
+  const s=x.get('.lwb-sign');assert.doesNotMatch(s.textContent,/15:00|19:00/);
+  s.click();assert.equal(x.get('#wbHud').hidden,false);assert.match(s.textContent,/点击召集/);
+ }
+});
+test('wearing a shark hat does not silently switch camps or enter combat with the wrong hat',async t=>{
+ const x=fixture(t);const r=x.pending(),state=x.execute(r);state.profile.outfit.hat='shark';
+ await x.reply(r,state);x.get('.lwb-sign').click();
+ assert.equal(x.get('.lwb-wear-camp').textContent,'戴上恐龙');
+ assert.match(x.get('.lwb-rule-badge').textContent,/戴好阵营帽/);
+ assert.equal(x.profile.outfit.hat,'shark');assert.equal(x.pending('POST'),undefined);
 });

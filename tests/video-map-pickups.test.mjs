@@ -31,6 +31,8 @@ test('episode 3 14:37–14:40: rent a shark hat, take both free baskets and actu
   assert.equal(fire.status,200);assert.deepEqual(fire.worldBattles.ammo,{icebomb:200,fireball:200});
   assert.equal(u.profile.coins,before.coins);assert.equal(u.profile.bankCoins,before.bankCoins);
   assert.equal(u.profile.revision,before.revision+2);
+  // Exercise the manual summon outside the two automatic attendance windows.
+  g.advance(start+3600000);
   await a.join('stonehenge');
   const camp=await post(u,{action:'camp-choose',camp:'tuzhu'});assert.equal(camp.status,200);
   await a.join('ditch');

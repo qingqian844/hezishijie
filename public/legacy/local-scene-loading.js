@@ -10,7 +10,7 @@
     {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-64']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-55','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-40']},
-    {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone'],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-75']},
+    {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone'],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-76']},
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-73']},
     {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-16']},
     // Garage inventory can be opened anywhere; only the PK layer is garage-only.

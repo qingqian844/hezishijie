@@ -156,10 +156,13 @@
   })();
   return check.promise;
  }
- async function act(body,retry=false){if(busy||!active||receiptPanel)return;const c=context();if(!snapshot||!same(snapshot.scope,c)){say('正在确认当前场景，请稍后再试');refresh();return;}const request=retry?pending:{...body,requestId:uuid()};if(!request)return;pending=request;busy=true;checking=null;const revision=seq;paintDisabled();
+ async function act(body,retry=false){if(busy||!active||receiptPanel||(!retry&&pending?.action?.startsWith('boss-')))return;const c=context();if(!snapshot||!same(snapshot.scope,c)){say('正在确认当前场景，请稍后再试');refresh();return;}const request=retry?pending:{...body,requestId:uuid()};if(!request)return;pending=request;busy=true;checking=null;const revision=seq;paintDisabled();
   if(pickup(request)){
    notice?.remove();notice=null;
    setTimeout(()=>{if(revision===seq&&busy&&pending===request)say('正在确认领取……');},450);
+  }else if(request.action.startsWith('boss-')){
+   notice?.remove();notice=null;
+   setTimeout(()=>{if(revision===seq&&busy&&pending===request)say('正在确认……');},500);
   }else say('正在确认……');
   try{
    const result=await api('/api/world-battles/action',{method:'POST',body:request});
@@ -174,20 +177,26 @@
    }
    pending=null;paintDisabled();
    if(pickup(request)){collected(r,result.replayed);return;}
-   say(result.replayed?'已确认上次操作，没有重复扣除':r.action==='boss-hit'?'命中 −'+r.damage:
-     r.action==='boss-supply'?'补给 '+r.quantity+' 发，花费 '+r.cost+' 盒币':
-     r.action==='saolei-pick'?'果子已放进背包':'操作已保存');
+   if(request.action.startsWith('boss-')){
+    if(!result.replayed&&r.action==='boss-hit'&&r.bossId===snapshot.boss?.id)impact(c.scene,r);
+    brief(result.replayed?'已确认上次操作，没有重复扣除':r.action==='boss-hit'?
+      (snapshot.boss?.state==='defeated'?'巨蚊兽被击败了！':'命中 −'+r.damage):
+      r.action==='boss-supply'?'补给 '+r.quantity+' 发，花费 '+r.cost+' 盒币':'召集成功，注意上方的倒计时。');
+    return;
+   }
+   say(result.replayed?'已确认上次操作，没有重复扣除':r.action==='saolei-pick'?'果子已放进背包':'操作已保存');
   }catch(e){
    if(revision!==seq||!same(context(),c))return;
    busy=false;if(e.status>=400&&e.status<500&&!([408,425].includes(e.status)))pending=null;
    if(request.action==='basket-claim'&&!pending)giftMessage(e.message||'领取失败，请稍后再试。');
+   else if(request.action.startsWith('boss-')&&!pending)brief(e.message||'操作暂时失败');
    else say(e.message||'回执暂未收到，请重试同一笔操作');
    paintDisabled();
   }
  }
  function paintDisabled(){
   for(const b of layer?.querySelectorAll('button[data-world-action]')||[]){
-   b.disabled=!!(busy||receiptPanel||pickup(pending)||b.dataset.requiresLive==='true'&&snapshot?.boss?.state!=='live');
+   b.disabled=!!(busy||receiptPanel||pickup(pending)||pending?.action?.startsWith('boss-')||b.dataset.resting==='true'||b.dataset.requiresLive==='true'&&snapshot?.boss?.state!=='live');
   }
  }
  function control(key,cls,label,fn){let el=controls.get(key);if(!el?.isConnected){el=button(cls,label,fn);el.dataset.worldAction=key;layer.append(el);controls.set(key,el);}el.disabled=busy;return el;}
@@ -209,26 +218,158 @@
   if(!sign.children.length){
    sign.setAttribute('aria-controls','wbHud');sign.setAttribute('aria-label','巨蚊兽出没，查看召集与补给');
    sign.title='巨蚊兽出没 · 点击查看召集与补给';
-   sign.append(node('strong','','巨蚊兽出没'),node('i'),node('span','','15:00 – 16:00'),node('span','','19:00 – 20:00'));
+   sign.append(node('strong','','巨蚊兽出没'),node('i'));
+   if(snapshot.encounter){
+    for(const hour of snapshot.rules.boss.encounters.hours)sign.append(node('span','',hour+':00 – '+(hour+1)+':00'));
+    sign.title='土鱼沟 · 戴阵营帽并备好弹药，点击查看场次';
+   }else sign.append(node('span','','点击召集'),node('span','','火球 · 冰弹'));
   }
   sign.dataset.scene=c.scene;
   const current=snapshot.boss?.id;
   if(current&&current!==previousBoss){previousBoss=current;manualHud=false;}
  }
- function paintBoss(){const c=context(),b=snapshot.boss,r=snapshot.rules.boss,on=r.maps.includes(c.scene);if(!on){discard('boss');return;}
-  bossSign(c);
-  let ctl=controls.get('boss-controls');if(!ctl?.isConnected){ctl=node('div','lwb-boss-controls');layer.append(ctl);controls.set('boss-controls',ctl);}const oldFocus=[...ctl.children].indexOf(document.activeElement);ctl.replaceChildren();ctl.setAttribute('role','group');ctl.setAttribute('aria-label','巨蚊兽弹药');
-  const addButton=(text,action)=>{const bt=button('lwb-ammo',text,()=>act(action));bt.dataset.worldAction='boss-'+action.action;bt.disabled=busy;ctl.append(bt);return bt;};
-  if(!b||!['warning','live'].includes(b.state)){const start=addButton('召集巨蚊兽',{action:'boss-start'});start.classList.add('lwb-summon');}
-  for(const w of ['fireball','icebomb']){const kind=w==='fireball'?'fire':'ice',name=w==='fireball'?'火球':'冰弹',a=addButton('',{action:'boss-hit',bossId:b?.id,weapon:w});a.className='lwb-ammo wbSlot s-'+kind;a.dataset.requiresLive='true';a.setAttribute('aria-label',(w==='fireball'?'1 ':'2 ')+name+'，剩余'+snapshot.ammo[w]+'发');const well=node('span','wbWell'),image=node('img');image.src=ART[w];image.alt='';well.append(image,node('span','wbKey',kind==='fire'?'1':'2'));a.append(well);a.disabled=busy||b?.state!=='live';const pill=node('div','wbPill p-'+kind);pill.append(node('span','wbLabel'),node('span','wbCount',snapshot.ammo[w]));ctl.append(pill);const supply=addButton('补'+name+'10发 · 10币',{action:'boss-supply',weapon:w});supply.classList.add('lwb-supply-'+kind);supply.title='用10盒币补充10发'+name;ctl.append(node('span','wbHead h-'+kind));}
-  ctl.id='wbHud';ctl.className='lwb-boss-controls ph-'+(b?.phase||'norm');
-  showHud();if(oldFocus>=0&&!ctl.hidden)ctl.children[oldFocus]?.focus({preventScroll:true});
-  let stage=controls.get('boss-stage');if(!stage?.isConnected){stage=node('div','wbLayer');stage.id='wbLayer';layer.append(stage);controls.set('boss-stage',stage);}stage.replaceChildren();if(!b)return;
-  const p=PERCH[c.scene];if(b.state==='warning'){const warning=node('div','lwb-boss-warning','成群的蚊子出现了……巨蚊兽正在接近');stage.append(warning);for(let i=0;i<6;i++){const m=node('img','lwb-mosquito');m.src='/legacy/map/mosquito.png';m.alt='';m.style.left=(p.left+(i%3)*80)+'px';m.style.top=(p.top+60+Math.floor(i/3)*60)+'px';stage.append(m);}return;}
-  if(b.state!=='live'){const text=node('div','lwb-boss-result',b.state==='defeated'?'巨蚊兽被击败了！':'巨蚊兽已经离开');stage.append(text);return;}
-  const boss=button('wbBoss wb-'+b.phase,'',()=>hitBest());boss.dataset.worldAction='boss-body';boss.style.left=p.left+'px';boss.style.top=p.top+'px';boss.setAttribute('aria-label','攻击巨蚊兽，剩余'+b.hp+'点生命');const hp=node('div','lwb-boss-hp');hp.style.left=p.left+'px';hp.style.top=Math.max(0,p.top-12)+'px';hp.append(node('b','','巨蚊兽 '+b.hp+'/'+b.maxHp+' · '+({norm:'普通',ice:'冰属性',fire:'火属性'}[b.phase]||'')));const rail=node('div','lwb-hp-rail HPBar'),fill=node('span');fill.id='HPBar';fill.style.width=Math.max(0,Math.min(100,b.hp/b.maxHp*100))+'%';rail.append(fill);hp.append(rail);stage.append(boss,hp);boss.disabled=busy;
+ function brief(text){
+  say(text);
+  const current=notice;
+  setTimeout(()=>{
+   if(notice===current&&!pending&&!busy&&current?.textContent===text){current.remove();notice=null;}
+  },3200);
  }
- function hitBest(weapon){const b=snapshot?.boss;if(b?.state!=='live')return;act({action:'boss-hit',bossId:b.id,weapon:weapon||(b.phase==='fire'?'icebomb':'fireball')});}
+ function impact(scene,r){
+  const p=PERCH[scene];if(!p||!layer)return;
+  const cloud=node('i','lwb-hit-cloud'),n=node('b','lwb-hit-count','−'+r.damage);
+  for(const el of [cloud,n]){
+   el.setAttribute('aria-hidden','true');
+   el.style.left=p.left+75+'px';el.style.top=p.top+92+'px';layer.append(el);
+   const done=()=>el.remove();el.addEventListener('animationend',done);setTimeout(done,1000);
+  }
+ }
+ function campStatus(){
+  const camp=snapshot.rules.camps.find(row=>row.id===snapshot.camp?.id);
+  if(!camp)return {text:'到巨石阵点头骨，先加入一个阵营。'};
+  const p=root.BoxAPI?.getProfile?.();
+  if(p?.outfit?.hat!==camp.cap){
+   const owns=p?.inventory?.caps?.some(row=>row[0]===camp.cap);
+   return {text:owns?'戴好阵营帽才能参战。':'请到巨石阵重新领取阵营帽。',hat:owns?camp:null};
+  }
+  if(!snapshot.ammo.fireball&&!snapshot.ammo.icebomb)return {text:'还没有弹药，海滩和马里亚纳可领。'};
+  const w=snapshot.encounter;
+  if(w?.available)return {ready:true,text:'出没时段 · 满足条件后自动召集'};
+  if(w?.open&&w.taken)return {ready:true,text:'本时段已出没，休息后可手动召集。'};
+  if(w?.open&&snapshot.now>w.latest)return {ready:true,text:'本时段即将结束，仍可手动召集。'};
+  return {ready:true,text:w?'出没时段外也可以手动召集。':'点击召集，同站同地图一起挑战。'};
+ }
+ async function wearCamp(hat){
+  if(busy||pending||!root.BoxGame?.equipHat)return;
+  const from=context(),revision=seq;busy=true;checking=null;paintDisabled();
+  try{
+   const changed=await root.BoxGame.equipHat(hat.cap);
+   if(seq===revision&&same(context(),from))brief(changed?'已戴上'+hat.capName+'。':'装扮切换中，请稍后再试。');
+  }catch(e){if(seq===revision&&same(context(),from))brief(e.message||'暂时不能换装');}
+  finally{if(seq===revision){busy=false;paintDisabled();refresh();}}
+ }
+ function paintBoss(){
+  const c=context(),b=snapshot.boss,r=snapshot.rules.boss;
+  if(!r.maps.includes(c.scene)){discard('boss');return;}
+  bossSign(c);
+  let ctl=controls.get('boss-controls');
+  if(!ctl?.isConnected){
+   ctl=node('div','lwb-boss-controls');ctl.id='wbHud';
+   layer.append(ctl);controls.set('boss-controls',ctl);
+   ctl.setAttribute('role','group');ctl.setAttribute('aria-label','巨蚊兽弹药');
+  }
+  const fight=b?.state==='live'||b?.state==='warning';
+  const status=campStatus(),badge=controls.get('rule');
+  const remaining=Math.max(0,Math.ceil(((b?.restUntil||0)-snapshot.now)/1000));
+  const counter=fight?(b.state==='warning'?'即将落地':'还剩 '+Math.max(0,Math.ceil((b.endsAt-snapshot.now)/1000))+' 秒'):
+     remaining?'休息中 '+remaining+' 秒':'召集巨蚊兽';
+  if(badge){
+   badge.replaceChildren(node('strong','',labelText()));
+   const tip=fight&&status.ready?
+     (b.state==='warning'?'等巨蚊兽落地后再出招。':'按 1、2 发射，或直接点击巨蚊兽。'):status.text;
+   badge.append(node('span','',tip));
+  }
+  const state=[b?.id,b?.state,snapshot.ammo.fireball,snapshot.ammo.icebomb,!!remaining,status.hat?.cap].join('|');
+  // Do not replace a button under a held pointer for each poll or damage tick.
+  if(ctl.dataset.state!==state){
+   ctl.dataset.state=state;
+   const focusKey=document.activeElement?.dataset?.worldAction;
+   ctl.replaceChildren();
+   const add=(cls,text,key,fn)=>{
+    const bt=button('lwb-ammo '+cls,text,fn);bt.dataset.worldAction='boss-'+key;ctl.append(bt);return bt;
+   };
+   if(!fight){
+    const start=add('lwb-summon',counter,'start',()=>act({action:'boss-start'}));
+    start.dataset.resting=String(!!remaining);
+   }else ctl.append(node('b','lwb-time',counter));
+   for(const weapon of ['fireball','icebomb']){
+    const fire=weapon==='fireball',kind=fire?'fire':'ice',name=fire?'火球':'冰弹',key=fire?'1':'2';
+    const a=add('wbSlot s-'+kind,'','hit-'+kind,()=>hitBest(weapon));
+    a.dataset.requiresLive='true';a.setAttribute('aria-label',key+' '+name+'，剩余'+snapshot.ammo[weapon]+'发');
+    const well=node('span','wbWell'),image=node('img');image.src=ART[weapon];image.alt='';
+    well.append(image,node('span','wbKey',key));a.append(well);
+    const pill=node('div','wbPill p-'+kind);
+    pill.append(node('span','wbLabel'),node('span','wbCount',snapshot.ammo[weapon]));ctl.append(pill);
+    const text='补'+name+r.supplyQty+'发 · '+r.supplyPrice+'币';
+    const supply=add('lwb-supply-'+kind,text,'supply-'+kind,()=>act({action:'boss-supply',weapon}));
+    supply.title='用'+r.supplyPrice+'盒币补充'+r.supplyQty+'发'+name;
+    ctl.append(node('span','wbHead h-'+kind));
+   }
+   if(status.hat)add('lwb-wear-camp','戴上'+status.hat.capName,'wear',()=>wearCamp(status.hat));
+   if(focusKey&&!ctl.hidden)[...ctl.children].find(n=>n.dataset.worldAction===focusKey)?.focus({preventScroll:true});
+  }
+  ctl.className='lwb-boss-controls ph-'+(b?.phase||'norm');
+  const time=ctl.querySelector('.lwb-summon,.lwb-time');if(time)time.textContent=counter;
+  showHud();
+  let stage=controls.get('boss-stage');
+  if(!stage?.isConnected){
+   stage=node('div','wbLayer');stage.id='wbLayer';layer.append(stage);controls.set('boss-stage',stage);
+  }
+  if(!b){stage.replaceChildren();delete stage.dataset.state;return;}
+  const p=PERCH[c.scene],key=b.id+':'+b.state;
+  if(stage.dataset.state!==key){stage.dataset.state=key;stage.replaceChildren();}
+  if(b.state==='warning'){
+   let warning=stage.querySelector('.lwb-boss-warning');
+   if(!warning){
+    warning=node('div','lwb-boss-warning');warning.setAttribute('role','status');stage.append(warning);
+    for(let i=0;i<6;i++){
+     const m=node('i','lwb-mosquito');m.setAttribute('aria-hidden','true');
+     m.style.left=(p.left+i%3*85)+'px';m.style.top=(p.top+60+Math.floor(i/3)*65)+'px';
+     m.style.animationDelay=-i*.15+'s';stage.append(m);
+    }
+   }
+   const seconds=Math.max(0,Math.ceil((b.liveAt-snapshot.now)/1000));
+   warning.textContent=seconds?'小广播：成群的蚊子出现了，巨蚊兽 '+seconds+' 秒后落地！':'巨蚊兽正在落地……';
+   return;
+  }
+  if(b.state!=='live'){
+   if(snapshot.now-(b.finishedAt??b.endsAt)>6000){stage.replaceChildren();return;}
+   if(!stage.children.length){
+    const title=b.state==='defeated'?'巨蚊兽被击败了！':'巨蚊兽已经离开';
+    const reward=b.myReward==null?'':b.myReward?' 获得 '+b.myReward+' 盒币。':' 今天的奖励已达上限。';
+    stage.append(node('div','lwb-boss-result',title+reward));
+   }
+   return;
+  }
+  let boss=stage.querySelector('.wbBoss');
+  if(!boss){
+   boss=button('wbBoss','',()=>hitBest());boss.dataset.worldAction='boss-body';
+   boss.style.left=p.left+'px';boss.style.top=p.top+'px';boss.append(node('i','lwb-gas'));
+   const hp=node('div','lwb-boss-hp');
+   hp.style.left=p.left+'px';hp.style.top=Math.max(54,p.top-12)+'px';
+   const rail=node('div','lwb-hp-rail HPBar'),fill=node('span');fill.id='HPBar';
+   rail.append(fill);hp.append(node('b','lwb-hp-label'),rail);stage.append(boss,hp);
+  }
+  boss.className='wbBoss wb-'+b.phase;boss.setAttribute('aria-label','攻击巨蚊兽，剩余'+b.hp+'点生命');
+  stage.querySelector('.lwb-hp-label').textContent='巨蚊兽 '+b.hp+'/'+b.maxHp+' · '+({norm:'普通',ice:'冰属性',fire:'火属性'}[b.phase]||'');
+  stage.querySelector('#HPBar').style.width=Math.max(0,Math.min(100,b.hp/b.maxHp*100))+'%';
+ }
+ function hitBest(weapon){
+  const b=snapshot?.boss;
+  if(b?.state!=='live'||busy||pending||receiptPanel)return;
+  const best=b.phase==='fire'?'icebomb':b.phase==='norm'&&!snapshot.ammo.fireball?'icebomb':'fireball';
+  act({action:'boss-hit',bossId:b.id,weapon:weapon||best});
+ }
  function sprite(account){if(account===context().account)return document.getElementById('move');return [...document.querySelectorAll('#mapContainer .sprite[data-account]')].find(el=>el.dataset.account===account)||null;}
  function paintPlayers(s){const want=new Set();for(const m of s.members){const el=sprite(m.account);if(!el)continue;want.add(m.account);let suit=suits.get(m.account);if(!suit||suit.parentNode!==el){suit?.remove();suit=node('div','lwb-suit');el.append(suit);suits.set(m.account,suit);}suit.className='lwb-suit lwb-suit-'+m.suit;el.classList.add('lwb-suited');el.classList.toggle('lwb-holding',s.holder===m.account);const fx=s.fx.find(f=>f.account===m.account);el.classList.toggle('lwb-speed-up',fx?.kind==='up');el.classList.toggle('lwb-speed-down',fx?.kind==='down');let flame=el.querySelector('.lwb-boost-flame');if(fx?.kind==='up'&&!flame){flame=node('iframe','lwb-boost-flame');flame.title='加速火苗';flame.src='/legacy/wear/prop/saolei/flame.html?fit=90';el.append(flame);}else if(fx?.kind!=='up')flame?.remove();}
   for(const [a,n] of suits)if(!want.has(a)){n.parentNode?.classList.remove('lwb-holding','lwb-speed-up','lwb-speed-down','lwb-suited');n.parentNode?.querySelector('.lwb-boost-flame')?.remove();n.remove();suits.delete(a);}
@@ -255,6 +396,6 @@
  function destroy(){active=false;clearInterval(poll);poll=null;clear();lastSignature='';}
  root.LocalWorldBattles={configure,refresh,sceneChanged,openCamp,close(){closeCamp();dismissReceipt();manualHud=false;showHud();},clear,destroy,speedOf,clipWalk};
  root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('pagehide',destroy);root.addEventListener('box:world-battle-updated',refresh);
- document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,[contenteditable="true"]'))return;if(e.key==='Escape'){if(receiptPanel){e.stopPropagation();dismissReceipt();}else{closeCamp();manualHud=false;showHud();}return;}if(receiptPanel)return;if(['1','2'].includes(e.key)&&snapshot?.rules.boss.maps.includes(context().scene)){e.preventDefault();hitBest(e.key==='1'?'fireball':'icebomb');}});
+ document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,[contenteditable="true"]'))return;if(e.key==='Escape'){if(receiptPanel){e.stopPropagation();dismissReceipt();}else{closeCamp();manualHud=false;showHud();}return;}if(receiptPanel||e.repeat||e.isComposing||e.defaultPrevented)return;if(['1','2'].includes(e.key)&&snapshot?.rules.boss.maps.includes(context().scene)){e.preventDefault();hitBest(e.key==='1'?'fireball':'icebomb');}});
  document.addEventListener('click',e=>{if(!active||context().scene!=='boomzone'||snapshot?.saolei.holder!==context().account)return;const el=e.target?.closest?.('#mapContainer .sprite');if(!el)return;const a=el.id==='move'?context().account:el.dataset.account;if(a&&a!==context().account&&snapshot.saolei.members.some(m=>m.account===a)){e.preventDefault();e.stopPropagation();act({action:'saolei-pass',roundId:snapshot.saolei.id,target:a});}},true);
 })(window);

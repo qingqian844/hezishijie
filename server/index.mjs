@@ -94,7 +94,7 @@ export async function createGameServer(options={}){
   duelTick.unref();
   const garagePkTick=setInterval(()=>{try{store.sweepGaragePk();}catch(error){console.error('Garage PK simulation failed:',error.message);}},100);
   garagePkTick.unref();
-  const worldBattleTick=setInterval(()=>{try{const result=store.sweepWorldBattles?.();if(result?.notifyAccounts?.length)void realtime.notifyWorldBattles(result.notifyAccounts).catch(error=>console.error('World battle notification failed:',error.message));}catch(error){console.error('World battle simulation failed:',error.message);}},500);
+  const worldBattleTick=setInterval(()=>{try{const result=store.sweepWorldBattles?.({worldBattleAudience:realtime.worldBattleAudience});if(result?.notifyAccounts?.length)void realtime.notifyWorldBattles(result.notifyAccounts).catch(error=>console.error('World battle notification failed:',error.message));}catch(error){console.error('World battle simulation failed:',error.message);}},500);
   worldBattleTick.unref();
   const teamCombatTick=setInterval(()=>{try{const result=store.sweepTeamCombat?.();if(result?.notifyAccounts?.length)void realtime.notifyTeamChat(result.notifyAccounts).catch(error=>console.error('Team combat notification failed:',error.message));}catch(error){console.error('Team combat simulation failed:',error.message);}},1000);
   teamCombatTick.unref();

@@ -11,7 +11,7 @@ import {createGameServer} from '../server/index.mjs';
 import {createAntguardGame} from '../server/antguard-engine.mjs';
 
 async function fixture(t){
- const directory=mkdtempSync(join(tmpdir(),'box-activity-drain-')),filename=join(directory,'world.sqlite'),marker=join(directory,'deploy-drain.json'),sockets=[];let time=Date.now();
+ const directory=mkdtempSync(join(tmpdir(),'box-activity-drain-')),filename=join(directory,'world.sqlite'),marker=join(directory,'deploy-drain.json'),sockets=[];let time=Date.UTC(2026,9,19,4); // Manual summon: noon in Beijing.
  const challenge=fixtureChallenge();t.after(()=>challenge.close());
  const game=await createGameServer({captchaVerifier:challenge,dataFile:filename,now:()=>time,moderation:false,secureCookies:false,apiOptions:{now:()=>time,rateLimits:false}});await game.listen(0,'127.0.0.1');const origin='http://127.0.0.1:'+game.server.address().port,db=new DatabaseSync(filename,{readOnly:true});
  async function api(actor,module,body){const response=await fetch(origin+'/api/'+module,{method:body===undefined?'GET':'POST',headers:{...(actor?{Cookie:actor.cookie}:{}),...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,data:await response.json()};}
@@ -26,8 +26,9 @@ const drained=r=>{assert.equal(r.status,503,JSON.stringify(r.data));assert.equal
 
 test('drain preserves antguard start/input/settlement receipts and existing controls, but admits no new run',async t=>{
  const x=await fixture(t),a=await x.user('灭蚁维护恢复','termitarium'),state=await x.read(a,'antguard'),version=state.data.antguard.rules.version,start={action:'start',version,requestId:randomUUID()},begun=await x.action(a,'antguard',start);assert.equal(begun.status,200);const runId=begun.data.operation.runId,game=createAntguardGame(begun.data.antguard.current.snapshot.seed,begun.data.antguard.current.snapshot),before=x.profile(a);x.drain();const replay=await x.action(a,'antguard',start);assert.equal(replay.status,200);assert.equal(replay.data.replayed,true);assert.equal(replay.data.operation.runId,runId);drained(await x.action(a,'antguard',{action:'start',version}));assert.equal(x.count('antguard_runs'),1);assert.equal((await x.action(a,'antguard',{action:'abandon',version,requestId:start.requestId,runId})).data.code,'ANTGUARD_REQUEST_CONFLICT');
+ // Release controls after one burst. Repeating jumps on random layouts can outlive the test bound.
  let frame=0,last;
- while(['play','clear'].includes(game.state().mode)){const inputs=[];for(let i=0;i<state.data.antguard.rules.maxBatch;i++){if(!game.step((frame+i)%30<10?12:0))break;inputs.push((frame+i)%30<10?12:0);}assert.ok(inputs.length);x.advance(inputs.length*17);const body={action:'input',version,requestId:randomUUID(),runId,fromFrame:frame,inputs};last=await x.action(a,'antguard',body);assert.equal(last.status,200,JSON.stringify(last.data));frame=last.data.operation.frame;assert.ok(frame<22000);}
+ while(['play','clear'].includes(game.state().mode)){const inputs=[];for(let i=0;i<state.data.antguard.rules.maxBatch;i++){if(!game.step(frame+i<180&&(frame+i)%30<10?12:0))break;inputs.push(frame+i<180&&(frame+i)%30<10?12:0);}assert.ok(inputs.length);x.advance(inputs.length*17);const body={action:'input',version,requestId:randomUUID(),runId,fromFrame:frame,inputs};last=await x.action(a,'antguard',body);assert.equal(last.status,200,JSON.stringify(last.data));frame=last.data.operation.frame;assert.equal(frame,game.state().frame);assert.equal(last.data.operation.score,game.state().score);assert.ok(frame<22000);}
  const settle={action:'settle',version,requestId:randomUUID(),runId},done=await x.action(a,'antguard',settle);assert.equal(done.status,200);const after=x.profile(a);assert.equal(after.coins,before.coins+done.data.operation.coins);const repeated=await x.action(a,'antguard',settle);assert.equal(repeated.status,200);assert.equal(repeated.data.replayed,true);assert.equal(repeated.data.operation.receiptId,done.data.operation.receiptId);assert.deepEqual(x.profile(a),after);assert.equal(x.count('antguard_runs',"status='settled'"),1);drained(await x.action(a,'antguard',{action:'start',version}));
 });
 
@@ -54,4 +55,22 @@ test('drain is trusted context, never a body override, and does not bypass real 
  const x=await fixture(t),a=await x.user('维护认证灭蚁','termitarium'),b=await x.user('维护认证捕捉','blackHole'),c=await x.user('维护认证世界','stonehenge'),av=(await x.read(a,'antguard')).data.antguard.rules.version,bh=await x.bhBody(b,'create');assert.equal((await x.action(c,'world-battles',{action:'camp-choose',camp:'konglong'})).status,200);x.drain();
  assert.throws(()=>x.game.store.antguardAction(a.account,{action:'start',version:av,requestId:randomUUID()},{sessionId:x.game.store.resolveSession(b.cookie).sessionId,draining:true}),{code:'ANTGUARD_SESSION'});
  assert.equal((await x.action(a,'antguard',{action:'start',version:av,draining:false})).status,400);await a.join('coffee2');assert.equal((await x.action(a,'antguard',{action:'start',version:av})).data.code,'ANTGUARD_SCENE');assert.equal((await x.action(b,'bhcatch',{...bh,contextToken:randomUUID()})).data.code,'BHCATCH_IDENTITY_CHANGED');assert.equal((await x.action(b,'bhcatch',{...bh,draining:false})).status,400);assert.equal((await x.action(c,'world-battles',{action:'boss-start'})).data.code,'WORLD_BATTLE_SCOPE');assert.equal((await x.action(c,'world-battles',{action:'boss-start',draining:false})).status,400);assert.equal(x.count('antguard_runs'),0);assert.equal(x.count('bhcatch_rooms'),0);assert.equal(x.count('world_battle_rooms'),0);
+});
+
+test('draining suppresses the timed ditch encounter even with a verified equipped player; the same slot resumes after drain',async t=>{
+ const x=await fixture(t),u=await x.user('海底维护','stonehenge');
+ assert.equal((await x.action(u,'world-battles',{action:'camp-choose',camp:'tuzhu'})).status,200);
+ await u.join('ditch');
+ assert.equal((await x.action(u,'world-battles',{action:'boss-supply',weapon:'icebomb'})).status,200);
+ const before=x.profile(u),feed={worldBattleAudience:x.game.realtime.worldBattleAudience};
+ x.drain();x.advance(3*3600000);x.game.store.sweepWorldBattles(feed);
+ assert.equal(x.game.store.getWorldBattles(u.account).worldBattles.boss,null);assert.deepEqual(before,x.profile(u));
+ x.undrain();x.game.store.sweepWorldBattles(feed);
+ const first=x.game.store.getWorldBattles(u.account).worldBattles.boss;
+ assert.equal(first.state,'warning');assert.equal(first.arrival,'window');
+ x.drain();x.advance(5000);x.game.store.sweepWorldBattles(feed);
+ assert.equal(x.game.store.getWorldBattles(u.account).worldBattles.boss.state,'live');
+ x.advance(180000);x.game.store.sweepWorldBattles(feed);
+ assert.equal(x.game.store.getWorldBattles(u.account).worldBattles.boss.state,'escaped');
+ assert.deepEqual(before,x.profile(u));assert.equal(x.count('world_battle_awards'),0);
 });
