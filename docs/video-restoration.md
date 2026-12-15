@@ -179,9 +179,10 @@
 
 ## 针对性检查
 
+- 塔战与道场：`node --test tests/episode2-yinwei-battle.test.cjs tests/tower-client.test.cjs tests/tower-motion-client.test.cjs tests/tower-skip-client.test.cjs tests/kunta-sparring-client.test.cjs tests/social-card-toast.test.mjs`。覆盖慢加载、体力方向、奖励顺序、结算重试和回塔升级提醒。
 - 昆塔海报、读取进度、切场与重试：`node --test tests/loading-motion.test.cjs tests/loading-entry.test.cjs tests/scene-loading.test.mjs tests/game-bootstrap.test.cjs`
 - 好友名片、跨站导航和收信人：`node --test tests/social-client.test.mjs tests/social-api.test.mjs tests/social-card-toast.test.mjs tests/video-map-stations.test.mjs tests/episode2-generic-npc-dialogue.test.mjs`
-- 潜水客栈、私人房间、换站限制与重新登录：`node --test tests/video-dive-inn.test.mjs tests/video-dive-client.test.cjs tests/episode2-generic-npc-dialogue.test.mjs tests/online-client.test.mjs`
+- 潜水客栈、私人房间、换站限制与重新登录：`node --test tests/video-dive-inn.test.mjs tests/video-expedition-stops.test.mjs tests/episode2-generic-npc-dialogue.test.mjs tests/online-client.test.mjs`
 - 海底补给、重复领取、旧弹药与战斗：`node --test tests/video-map-pickups.test.mjs tests/video-mosquito-window.test.mjs tests/world-battle-client.test.mjs tests/world-battle-store.test.mjs tests/world-battle-concurrency.test.mjs tests/timed-events-api.test.mjs tests/inventory-fidelity.test.cjs`。
 - 地图换站、房间隔离和快捷入口：`node --test tests/video-map-stations.test.mjs tests/video-map-journeys.test.cjs tests/realtime.test.mjs tests/online-client.test.mjs`
 - 绿点、双人过门与探险：`node --test tests/video-expedition-stops.test.mjs tests/map-world-navigation.test.mjs tests/kunta-expeditions.test.mjs tests/kunta-api-integration.test.mjs tests/video-expeditions-client.test.cjs`。
@@ -214,6 +215,7 @@ node --test tests/home-models.test.mjs tests/home-models-client.test.cjs tests/d
 node --test tests/dream-store.test.mjs tests/dream-client.test.cjs tests/social-api.test.mjs tests/social-client.test.mjs
 node --test tests/door-arrival-diagnostic.test.mjs tests/home-scene-access.test.cjs tests/home-visitors-client.test.cjs
 node --test tests/mining-client.test.cjs tests/mining-store.test.mjs tests/episode2-mining-bank-client.test.cjs tests/episode2-mining-bank-http.test.mjs tests/episode2-mining-animation.test.cjs
+node scripts/draw-market-jars.mjs --check
 node scripts/draw-garage-lessons.mjs --check
 node --test tests/episode2-garage-pk.test.mjs tests/episode2-garage-pk-client.test.cjs tests/episode2-garage-visits-client.test.cjs
 node --test tests/garage-tasks.test.mjs tests/garage-car-browser-client.test.cjs tests/public-card-fields.test.mjs tests/episode2-garage-workshop-client.test.cjs
