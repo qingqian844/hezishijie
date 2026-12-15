@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 
 const source=fs.readFileSync(path.join(__dirname,'../public/legacy/local-loading.js'),'utf8');
-function harness({fetcher,imageLoader,reducedMotion=false}={}) {
+function harness({fetcher,imageLoader,reducedMotion=false,storage=null,theme=null}={}) {
   let now=0,serial=0,urlSerial=0;
   const timers=new Map(),frames=new Map(),liveURLs=new Set(),objectBlobs=new Map(),requests=[],nodes=[],images=[];
   class Node {
@@ -32,6 +32,7 @@ function harness({fetcher,imageLoader,reducedMotion=false}={}) {
     getBoundingClientRect(){return {left:0,top:0,width:1024,height:630};}
   }
   const document={baseURI:'http://localhost/legacy/login.html',createElement:tag=>new Node(tag),querySelector:()=>host};
+  document.getElementById=id=>id==='loginContainer'&&theme?{dataset:{loginTheme:theme}}:null;
   document.documentElement=new Node('html');document.body=new Node('body');document.documentElement.append(document.body);
   const host=new Node(),oldChild=new Node('input');document.body.append(host);host.append(oldChild);document.activeElement=oldChild;
   const media=new Node();media.matches=reducedMotion;
@@ -45,7 +46,7 @@ function harness({fetcher,imageLoader,reducedMotion=false}={}) {
     get src(){return this._src;}
   }
   const window=new Node(),top={location:{}};
-  const context={document,location:{origin:'http://localhost'},top,URL:LocalURL,Image,AbortController,Blob,Uint8Array,
+  const context={document,localStorage:storage,location:{origin:'http://localhost'},top,URL:LocalURL,Image,AbortController,Blob,Uint8Array,
     performance:{now:()=>now},getComputedStyle:()=>({position:'static'}),
     setTimeout(fn,ms){const id=++serial;timers.set(id,{fn,at:now+ms});return id;},
     clearTimeout(id){timers.delete(id);},requestAnimationFrame(fn){const id=++serial;frames.set(id,fn);return id;},cancelAnimationFrame(id){frames.delete(id);},
@@ -337,4 +338,49 @@ for(const phase of ['backoff','body','image'])test(`cancelling during ${phase} r
   if(stream){stream.push('late image bytes');stream.close();}if(lateLoad)lateLoad();await advance(h,400000);
   assert.equal(resourceRequests(h,'pending.png').length,1);assert.equal(prepared,0);assert.equal(completed,0);assertClean(h);
   if(pendingImage){assert.equal(pendingImage.src,'');assert.equal(pendingImage.onload,null);assert.equal(pendingImage.onerror,null);}
+});
+
+test('01 00:30: the movie poster follows music week, using only decoded local assets and real counts',async()=>{
+  const saved={getItem(name){assert.equal(name,'box-world-login-theme');return 'music';}};
+  const h=harness({storage:saved}),pending=deferred();
+  const run=h.api.run({container:h.host,minDuration:0,prepare:()=>pending.promise});
+  await h.flush();
+  const stage=h.find('box-loading-stage');
+  assert.ok(stage.classList.contains('loading-kunta'));
+  assert.match(h.find('loading-poster-line').textContent,/昆塔：盒子总动员》2013暑期上映/);
+  assert.match(stage.style.backgroundImage,/blob:test-/);
+  assert.equal(h.find('box-loading-status').textContent,'正在进入盒子世界……');
+  assert.equal(h.find('loading-count').textContent,'100%  [3/3]');
+  assert.equal(h.find('box-loading-progress').getAttribute('aria-valuenow'),'3');
+  assert.equal(h.requests.length,3);
+  for(const file of ['music-week-kunta-v1.webp','mouse-v2.png','hammer.png']){
+    assert.equal(resourceRequests(h,file).length,1);
+    assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy/UI/loading',file)));
+  }
+  assert.equal(h.api.active,true);
+  stage.fire('pointerdown',{clientX:540,clientY:555});
+  assert.equal(h.find('box-loading-mouse').dataset.motion,'stunned');
+  pending.resolve();await h.flush();await finish(h,run);assertClean(h);
+});
+test('a login theme switch takes precedence; blocked storage never interrupts a plaza login',async()=>{
+  for(const theme of [null,'music','plaza']){
+    const h=harness({theme,storage:{getItem(){throw Error('storage disabled');}}});
+    const run=h.api.run({container:h.host,minDuration:0});await h.flush();
+    assert.equal(h.find('box-loading-stage').classList.contains('loading-kunta'),theme==='music');
+    assert.equal(resourceRequests(h,'reference-frame.png').length,theme==='music'?0:1);
+    assert.equal(resourceRequests(h,'background-v3.png').length,theme==='music'?0:1);
+    await finish(h,run);assertClean(h);
+  }
+});
+test('a failed music load keeps its honest count and retry hides the error without forcing another login',async()=>{
+  let ready=false,h;
+  h=harness({theme:'music',fetcher:async url=>h.response(url,{ok:ready||!url.endsWith('/blocked.html'),status:404})});
+  const run=h.api.run({container:h.host,minDuration:0,assets:['blocked.html']});await h.flush();
+  assert.equal(h.find('box-loading-stage').classList.contains('load-failed'),true);
+  assert.equal(h.find('box-loading-error').hidden,false);
+  assert.match(h.find('loading-count').textContent,/^(?:0|25|50|75)%  \[[0-3]\/4\]$/);
+  ready=true;h.find('box-loading-retry').fire('click');await h.flush();
+  assert.equal(h.find('box-loading-stage').classList.contains('load-failed'),false);
+  assert.equal(h.find('loading-count').textContent,'100%  [4/4]');
+  await finish(h,run);assertClean(h);
 });

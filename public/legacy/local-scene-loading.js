@@ -20,13 +20,14 @@
     // Garage inventory can be opened anywhere; only the PK layer is garage-only.
     {rooms:['garage'],id:'garagePK',title:'赛车对战',files:['local-garage-pk.css?v=video-19']}
   ];
-  function prepareStyles(scene){
-    return Promise.all(groups.filter(g=>g.rooms.includes(scene)).map(loadGroup));
+  function prepareStyles(scene){return Promise.all(styleJobs(scene));}
+  function styleJobs(scene){
+    return groups.filter(g=>g.rooms.includes(scene)).flatMap(loadGroup);
   }
   function loadGroup(group){
     const anchor=root.document.getElementById(group.id+'StylesAnchor');
-    if(!anchor)return Promise.resolve(); // other standalone hosts have their own CSS
-    return Promise.all(group.files.map((href,i)=>{
+    if(!anchor)return []; // other standalone hosts have their own CSS
+    return group.files.map((href,i)=>{
       if(styles.has(href))return styles.get(href);
       const link=root.document.createElement('link');
       link.href=href;link.rel='stylesheet';link.dataset.sheetGroup=group.id;link.dataset.sheetIndex=String(i);
@@ -45,7 +46,7 @@
         .find(other=>other.dataset.sheetGroup===group.id&&Number(other.dataset.sheetIndex)>i);
       root.document.head.insertBefore(link,later||anchor);
       return ready;
-    }));
+    });
   }
   function create(options){
     const cache=new Map(),document=root.document;
@@ -75,10 +76,14 @@
       });
       return entry;
     }
-    function prepare(assets){return Promise.all([...new Set(assets.filter(Boolean))].map(src=>image(src).promise));}
+    function imageJobs(assets){return [...new Set(assets.filter(Boolean))].map(src=>image(src).promise);}
+    function prepare(assets){return Promise.all(imageJobs(assets));}
+    function updateProgress(trip){
+      if(job===trip&&trip.layer?.dataset.state!=='error')trip.cover?.progress(trip.done,trip.total);
+    }
     function close(trip,result){
       if(job!==trip)return;
-      job=null;root.clearTimeout(trip.showTimer);trip.off.forEach(off=>off());trip.layer?.remove();
+      job=null;root.clearTimeout(trip.showTimer);trip.off.forEach(off=>off());trip.cover?.dispose();trip.layer?.remove();
       if(trip.previousBusy===null)trip.container?.removeAttribute('aria-busy');else trip.container?.setAttribute('aria-busy',trip.previousBusy);
       trip.resolve(result);prune();
     }
@@ -87,21 +92,45 @@
       if(!valid(trip))return;
       if(!trip.layer){
         const layer=document.createElement('section');layer.id='sceneLoading';layer.className='scene-loading';layer.setAttribute('role','status');layer.setAttribute('aria-live','polite');
-        const panel=document.createElement('div');panel.className='scene-loading-panel';
-        const name=document.createElement('strong');name.textContent='正在前往'+options.name(trip.target);
-        const track=document.createElement('div');track.className='scene-loading-track';track.setAttribute('aria-hidden','true');track.appendChild(document.createElement('span'));
-        const message=document.createElement('p');message.className='scene-loading-message';message.textContent='正在准备场景，请稍候…';
-        panel.append(name,track,message);layer.appendChild(panel);trip.layer=layer;trip.panel=panel;trip.message=message;trip.container.appendChild(layer);
+        trip.layer=layer;trip.container.appendChild(layer);
+        try{trip.cover=root.BoxLoading?.mountScene?.(layer,options.name(trip.target));}
+        catch{layer.replaceChildren();} // Never lose retry/cancel if decoration fails.
+        if(!trip.cover){
+          const panel=document.createElement('div');panel.className='scene-loading-panel';
+          const name=document.createElement('strong');name.textContent='正在前往'+options.name(trip.target);
+          const track=document.createElement('div');track.className='scene-loading-track';track.setAttribute('aria-hidden','true');track.appendChild(document.createElement('span'));
+          const message=document.createElement('p');message.className='scene-loading-message';message.textContent='正在准备场景，请稍候…';
+          panel.append(name,track,message);layer.appendChild(panel);trip.panel=panel;trip.message=message;
+        }else updateProgress(trip);
       }
       if(error){
-        trip.layer.dataset.state='error';trip.message.textContent='场景暂时未能载入，请重试。';
-        for(const [label,action] of [['重试',()=>{trip.panel.querySelectorAll('button').forEach(b=>b.remove());delete trip.layer.dataset.state;trip.message.textContent='正在准备场景，请稍候…';run(trip);}],['取消',()=>cancel()]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;trip.panel.appendChild(b);}
+        trip.layer.dataset.state='error';
+        const retry=()=>{
+          if(job!==trip||trip.layer.dataset.state!=='error')return;
+          trip.panel?.querySelectorAll('button').forEach(b=>b.remove());
+          delete trip.layer.dataset.state;
+          if(trip.message)trip.message.textContent='正在准备场景，请稍候…';
+          run(trip);
+        };
+        const back=()=>{if(job===trip&&trip.layer.dataset.state==='error')cancel();};
+        if(trip.cover){trip.cover.fail(retry,back);return;}
+        trip.message.textContent='场景暂时未能载入，请重试。';
+        for(const [label,action] of [['重试',retry],['取消',back]]){
+          const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;trip.panel.appendChild(b);
+        }
       }
     }
     const painted=()=>new Promise(resolve=>{if(root.requestAnimationFrame)root.requestAnimationFrame(()=>root.requestAnimationFrame(resolve));else root.setTimeout(resolve,0);});
     async function run(trip){
+      // Count actual unique decoded images, required sheets and the last
+      // mapPic handoff. A retry owns new counters, not old promise callbacks.
+      const attempt=trip.attempt={};trip.done=trip.total=0;
       try{
-        await Promise.all([prepare(trip.assets),prepareStyles(trip.target)]);
+        const pending=[...imageJobs(trip.assets),...styleJobs(trip.target)];
+        trip.total=pending.length+1;updateProgress(trip);
+        await Promise.all(pending.map(p=>p.then(()=>{
+          if(trip.attempt===attempt&&job===trip){trip.done++;updateProgress(trip);}
+        })));
         if(!valid(trip)){if(job===trip)close(trip,false);return;}
         if(trip.layer)await painted();
         if(!valid(trip)){if(job===trip)close(trip,false);return;}
@@ -113,10 +142,12 @@
         const pic=document.getElementById('mapPic');
         if(committed&&pic&&typeof pic.decode==='function')await pic.decode();
         if(job!==trip)return;
+        if(committed){trip.done++;updateProgress(trip);}
         close(trip,committed);
         const current=context();
         if(committed&&!hidden&&current.account===trip.context.account&&current.server===trip.context.server&&current.scene===trip.target)trip.options.onReady?.();
       }catch(error){
+        trip.attempt=null;
         if(job!==trip)return;
         if(trip.committing){close(trip,false);return;}
         if(!valid(trip)){close(trip,false);return;}

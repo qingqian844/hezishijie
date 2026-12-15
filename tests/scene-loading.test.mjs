@@ -40,6 +40,7 @@ function harness({ withLoader = true, busy = null, assets, blobFetch = false } =
     querySelectorAll(selector) { const selectors = selector.split(',').map(value => value.trim()), result = []; const visit = el => el.children.forEach(child => { if (selectors.some(value => child.matches(value))) result.push(child); visit(child); }); visit(this); return result; }
     querySelector(selector) { if (selector.includes(' ')) return null; return this.querySelectorAll(selector)[0] || null; }
     addEventListener() {}
+    removeEventListener() {}
     click() { this.onclick?.({ target: this }); }
   }
   const body = new Element('body'), container = new Element(); container.id = 'mapContainer'; body.appendChild(container);
@@ -477,4 +478,55 @@ test('the ranch oath, parrot greeting and visitor book load only in scenes that 
   const retry=styles('ranch');links[2].onload();await retry;
   await styles('garden1');await styles('bear1');await styles('strawberry1');
   assert.equal(links.length,3);
+});
+
+function withPlate(h){
+  const ctx=h.context;ctx.URL=URL;ctx.document.baseURI='http://localhost/legacy/game.html';
+  ctx.performance={now:()=>0};ctx.cancelAnimationFrame=ctx.clearTimeout;
+  vm.runInContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  return h;
+}
+test('03 02:42: destination and real decoded counter, no wait on poster art, clean disposal including the mouse',{timeout:5000},async()=>{
+  const h=withPlate(harness({assets:{home:['/a.jpg','/b.png','/a.jpg']}}));
+  const trip=h.api.start('home');await h.finish(h.images[0]);
+  await h.advance(99);assert.equal(h.layer,null);await h.advance(1);
+  const layer=h.layer,count=layer.querySelector('.loading-count');
+  assert.match(layer.querySelector('.loading-kunta').style.backgroundImage,/music-week-kunta-v1.webp/);
+  assert.equal(layer.querySelector('.box-loading-status').textContent,'正在进入home……');
+  assert.ok(!layer.querySelector('.box-loading-mouse').hidden);
+  assert.equal(h.images.length,2);assert.equal(count.textContent,'33%  [1/3]');
+  await h.finish(h.images[1]);await h.advance(32);
+  assert.deepEqual(h.commits,['home']);assert.equal(count.textContent,'66%  [2/3]');
+  assert.equal(h.context.BoxLoading.active,false);
+  h.finalDecode.resolve();assert.equal(await trip,true);assert.equal(count.textContent,'100%  [3/3]');
+  assert.equal(h.layer,null);assert.equal(h.timers.size,0);assert.equal(h.inputHandlers,0);
+});
+test('a late sheet, failed image and obsolete retry cannot advance a new trip',{timeout:5000},async()=>{
+  const h=withPlate(harness({assets:{farm:['/farm.jpg'],inn:['/inn.jpg']}})),links=[];
+  const sheet=h.context.document.createElement('meta');sheet.id='farmStylesAnchor';h.body.append(sheet);
+  h.context.document.head={querySelectorAll:()=>links,insertBefore:node=>links.push(node)};
+  const trip=h.api.start('farm');await h.advance(100);
+  const count=h.layer.querySelector('.loading-count');
+  await h.finish(h.images[0]);assert.equal(count.textContent,'16%  [1/6]');
+  links[0].onerror();await tick();
+  assert.equal(h.layer.dataset.state,'error');
+  const [again,cancel]=h.layer.querySelectorAll('button');
+  assert.equal(again.textContent,'重试');assert.equal(cancel.textContent,'取消');
+  again.click();assert.equal(links.length,5);
+  for(const link of links.slice(1,4))link.onload();await tick();
+  assert.equal(count.textContent,'66%  [4/6]');
+  links[4].onerror();await tick();again.click();cancel.click();
+  assert.equal(links.length,5);assert.equal(h.api.active,true);
+  const next=h.api.start('inn');assert.equal(await trip,false);assert.equal(h.layer,null);
+  await h.advance(100);h.images[1].fail();await tick();
+  const buttons=h.layer.querySelectorAll('button');assert.equal(buttons.length,2);
+  buttons[1].click();assert.equal(await next,false);assert.equal(h.timers.size,0);
+  assert.equal(h.current,'coffee2');assert.equal(h.inputHandlers,0);
+});
+test('decorative poster failure and cached destinations do not affect arrival',{timeout:5000},async()=>{
+  const h=withPlate(harness());let calls=0;
+  h.context.BoxLoading.mountScene=()=>{calls++;throw Error('decorative problem');};
+  const cold=h.api.start('west');await h.advance(100);assert.ok(h.layer.querySelector('.scene-loading-panel'));
+  await h.finish(h.images[0]);await h.advance(32);h.finalDecode.resolve();assert.equal(await cold,true);
+  assert.equal(await h.api.start('west'),true);assert.equal(calls,1);assert.equal(h.timers.size,0);
 });

@@ -2,7 +2,7 @@
 
 Visual reference: the user's `Screen Recording 2026-10-05 at 22.11.08.mov` (10.68 seconds). The user explicitly requested background, logo and interaction together. The maintenance notice is not reproduced in normal successful loading.
 
-Current rendering uses:
+The plaza entry theme uses:
 
 - `reference-frame.png`: an unmodified extracted video frame (2258×1656). CSS shows only the game canvas rectangle (169,324)–(2089,1476), normalized to the existing 1024×630 canvas. It preserves the visible canyon, sun, sky, clouds and side landscape.
 - `background-v3.png`: Image Gen restoration from the normalized reference. It repairs the central notice/bar/count/hammer/mouse overlays while preserving the HeziReborn composition. The visible logo lettering behind the notice cannot be recovered exactly from the recording.
@@ -21,3 +21,7 @@ Hammer prompt: reference-led gray rubber mallet with dark outlines, orange-brown
 Motion observed in the recording: short eased mouse darts separated by pauses, about 300ms of hit recoil, then fast escape; orange/yellow pointed impact and white bubbles to the lower-right; direction-dependent hammer poses and a downward strike. The worker and logo are static. The implementation uses real loaded-resource counts (19 login /14 station /83 game), with a 2.6s minimum and completion fade. Authenticated resources retain the existing same-origin cookie; redirected login HTML does not count as a successful game preload.
 
 New directory check (2026-10-06): all 152 images in `Downloads/盒子世界` are flattened historical screenshots/reference art; no exact loading background, logo, worker, hammer, mouse, login or station asset was found. These are reference-led reconstructions, not recovered original source assets. Exact pixel equivalence is not claimed.
+
+## Music week and scene changes
+
+`music-week-kunta-v1.webp` is a reconstruction of the movie artwork visible at 00:30 in episode 1 and 02:42 in episode 3. The actual station, room and resource counts are computed by the client. Music week reuses the mouse and hammer, not the HeziReborn window mask. See the [art notes and prompt](../../../../docs/video-restoration.md#昆塔载入画面).

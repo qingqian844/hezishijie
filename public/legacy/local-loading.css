@@ -24,3 +24,45 @@
 @keyframes box-loading-impact{0%{opacity:1;transform:scale(.5)}24%{opacity:1;transform:scale(1.1)}75%{opacity:1}100%{opacity:0;transform:scale(.75)}}
 @keyframes box-loading-particle{0%{opacity:1;transform:translate(var(--from-x,12px),var(--from-y,0px)) scale(.7)}35%{opacity:1}100%{opacity:0;transform:translate(var(--px),var(--py)) scale(.35)}}
 @media(prefers-reduced-motion:reduce){.box-loading,.box-loading .box-loading-fill{transition:none}.box-loading .box-loading-hammer.is-striking,.box-loading .box-loading-particle,.box-loading .box-loading-impact,.box-loading .box-loading-hit-dot{animation:none}.box-loading .box-loading-particle{transform:translate(calc(var(--px)*.35),calc(var(--py)*.35))}}
+
+/* Episodes 1 & 3: the movie art is a single static plate. The count,
+   mallet, mouse and dated caption remain separate from its background. */
+.box-loading .loading-kunta{
+  background-color:#9ad5dc;
+  background-image:linear-gradient(#64b8c7,#e4efdb 58%,#d8a76d 71%,#83432b);
+  font-family:"Microsoft YaHei",sans-serif;
+}
+.box-loading .loading-kunta:before{content:none}
+.box-loading .loading-kunta .box-loading-progress{
+  left:341px;top:417px;width:342px;height:38px;padding:7px 9px;
+  border:1px solid #2a69aa;border-radius:20px;
+  background:linear-gradient(#c7eaff,#549dfd 39%,#1a6ae3 75%,#4287dd);
+  box-shadow:0 1px 1px #122969,0 0 3px 2px #fff8,inset 0 2px 1px #e3faff;
+}
+.box-loading .loading-kunta .box-loading-progress:before{inset:5px 7px;background:#143982;box-shadow:inset 0 2px 3px #0f2043}
+.box-loading .loading-kunta .box-loading-fill{border:1px solid #df6b07;background:linear-gradient(#ffe462,#feb500 44%,#ff8a00 90%,#ffe146);box-shadow:inset 0 1px #fff199}
+.box-loading .loading-kunta .loading-count{
+  position:absolute;inset:0;text-align:center;color:#46140e;font:bold 18px/36px Arial,sans-serif;
+  white-space:pre;text-shadow:0 0 2px #fff9da,0 0 3px #fff7c8;
+  -webkit-text-stroke:3px #fff5c8;paint-order:stroke fill;
+}
+.box-loading .loading-kunta .box-loading-status{
+  top:460px;color:#412300;font:700 17px/31px "Microsoft YaHei",sans-serif;
+  -webkit-text-stroke:2px #ffedbd;paint-order:stroke fill;text-shadow:0 1px 3px #fff4cf;
+}
+.box-loading .loading-poster-line{
+  position:absolute;left:0;right:0;top:495px;border-block:2px solid #ffde64;text-align:center;
+  background:linear-gradient(90deg,transparent,#ab6b13ab 15%,#ac700ec9 85%,transparent);
+  font:900 26px/51px "Microsoft YaHei",sans-serif;color:#ffe128;letter-spacing:.4px;
+  -webkit-text-stroke:5px #4f2408;paint-order:stroke fill;
+  filter:drop-shadow(0 1px 1px #fff);text-shadow:0 0 5px white;
+}
+.box-loading .loading-kunta.load-failed .loading-poster-line{display:none}
+.box-loading .loading-kunta.load-failed .box-loading-error{
+  left:210px;top:499px;width:604px;z-index:8;border:2px solid #ffdb71;border-radius:20px;
+  padding:9px 0 12px;background:#412513e8;
+}
+.box-loading .loading-kunta .box-loading-retry{display:inline-block;margin:6px 12px 0}
+#sceneLoading.scene-loading>.box-loading{background:#a2dada}
+#sceneLoading .loading-kunta .box-loading-mouse{background-size:95.124px 46.418px;background-position:-15.283px -9.639px}
+#sceneLoading .loading-kunta>.box-loading-status{z-index:2}

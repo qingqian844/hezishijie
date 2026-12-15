@@ -7,6 +7,7 @@
 | 参考片段 | 入口与变化 |
 | --- | --- |
 | 1 · 00:00–00:33，2 · 07:30 | 登录页右上角可切换“欢乐音乐周”和原来的“欢迎回家”。选服每页 10 站（4、3、3），显示站点人数、推荐站台和首次引导。保留 120 站、翻页和输入站台号。 |
+| 1 · 00:30，3 · 02:42、07:41 | 切到「欢乐音乐周」再登录、选站，可见**昆塔**电影海报、百分比和锤子追老鼠。进游戏后从沙漠回小家、从海滩去码头等普通转场较慢时也会出现，显示真实目的地。已经准备好的场景直接进入。 |
 | 1 · 00:33–01:42 | 新注册选站后播放开场，支持跳过。新手手册 → 新蛋上路 → 换场景，从练习用中央车站点开地图，选巴拉布城西。首次完成获得 **200 盒币、10 个竹蜻蜓、新手专属盒帽**，去公民背包查看。模拟路线不会改变实际房间，重复练习不重复发奖。 |
 | 1 · 01:43、09:34、25:17、47:51、50:44，2 · 03:45、27:25，3 · 06:07 | 顶栏 → 在线礼包 → 今日登录，获得爱心泡泡种子 2 颗、中瓶药水 1 瓶。在农场种子栏和背包查看。在线累计 10、30、60 分钟，分三次领取 200、500、1000 盒币。 |
 | 1 · 06:56–09:54，2 · 00:56 | 从小家走进自己的精灵小屋。跟昆塔长老认识四系精灵，选蛋后先看攻略。点门左侧纸箱 → 选蛋 → 孵化 → 确定 → 等 5 秒 → 取回。首次发现可去图鉴。点底栏精灵 → 精灵仓库 → 带走 → 知道了 → 跟随；寄养会送回仓库。 |
@@ -154,8 +155,21 @@
 
 </details>
 
+### 昆塔载入画面
+
+<details><summary>画面来源、进度算法和生成提示词</summary>
+
+[载入图 WebP](../public/legacy/UI/loading/music-week-kunta-v1.webp) 是用内置 image_gen 参考第 3 集 02:42 画面重绘的静态海报。人物、光影和字形并非原画。电影横幅为当时的宣传文案；文字、加载进度、敲击反馈独立绘制，锤子与老鼠复用原有本地图。原来的「欢迎回家」登录和选服不切换为电影海报。
+
+进度不照搬录像里的数字。启动按本次实际请求及成功读取的资源计数，进度到头后仍需等待认证和首张图。普通转场超过 100 毫秒才显示，计入去重后的图片、场景样式和最后的地图解码。老鼠不影响进度、没有奖励，场景读完直接进入，不为展示海报额外等待。中央车站的交通动画不替换为这个画面。
+
+> Reconstruct just the raster backdrop for a vintage 2013 Chinese browser-game loading screen, following this user's own low-resolution gameplay reference image. This is ONE landscape in-game art plate, aspect 1024:630 (1.625:1), edge to edge. Not a screenshot, no UI shell. Match the supplied composition, color and proportions as closely as possible: softly lit teal and pale cyan sky with light wispy streaks, an amber dusty hazy Arizona canyon with far mesas at y=60% tapering toward the middle, canyon ledges and rock formations in lower portion. Faint circular sun halo centered around (39%,26%). Prominent glossy 3D animated film title in upper center as in the reference: big block "KUNTA" (exactly five yellow capital letters with warm red beveled edge, thin white highlight, dark blue 3D shadow, small TM at upper right); directly below "昆塔" (exactly these two simplified Chinese characters in very bold angular extruded white characters on navy-blue, arranged horizontally). Title block KUNTA from x=24% to 76%, y=22% to 44%, 昆塔 extends down to y=64%, like the reference. Preserve the same three little toy-like childlike cartoon mascots with cube-shaped faces, big brown eyes, smiles, same helmets, scale and expressions: one small peering down from above/right of the T/A wearing a blue pilot helmet with antenna & earphones and blue mittens, one in a bright magenta knitted hat and red scarf looking up, leaning out at lower left of the Chinese title, and one in a green-yellow leafy turtle helmet and teal at lower right. Faces are warm and cheerful. Keep all three fully visible, and the top one inside frame. Bottom of logo and all mascots MUST be above y=65%. Bottom 35 percent is JUST UNINTERRUPTED SCENIC DESERT LANDSCAPE, light sand in center. The actual progress bar, slogan, hammer, mouse, counters and status are separate live elements in the game; do NOT render any of them. No stamps, recording interface, video platform decorations or recording marks, no browser chrome, no banner strips, no extra writing. Crisp, clean restored details with warm light and slightly nostalgic 3D family cartoon aesthetic. The ONLY text in the art is KUNTA, 昆塔 and tiny TM.
+
+</details>
+
 ## 针对性检查
 
+- 昆塔海报、读取进度、切场与重试：`node --test tests/loading-motion.test.cjs tests/loading-entry.test.cjs tests/scene-loading.test.mjs tests/game-bootstrap.test.cjs`
 - 好友名片、跨站导航和收信人：`node --test tests/social-client.test.mjs tests/social-api.test.mjs tests/social-card-toast.test.mjs tests/video-map-stations.test.mjs tests/episode2-generic-npc-dialogue.test.mjs`
 - 潜水客栈、私人房间、换站限制与重新登录：`node --test tests/video-dive-inn.test.mjs tests/video-dive-client.test.cjs tests/episode2-generic-npc-dialogue.test.mjs tests/online-client.test.mjs`
 - 海底补给、重复领取、旧弹药与战斗：`node --test tests/video-map-pickups.test.mjs tests/video-mosquito-window.test.mjs tests/world-battle-client.test.mjs tests/world-battle-store.test.mjs tests/world-battle-concurrency.test.mjs tests/timed-events-api.test.mjs tests/inventory-fidelity.test.cjs`。
