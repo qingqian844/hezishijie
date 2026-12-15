@@ -522,6 +522,17 @@
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
         if(id==='ironGuard'&&i===0){if(npcTicketCurrent(ticket))openFrame('canvas/yinwei/index.html?view=missions','隐卫使命');return;}
+        if(context.scene==='2'&&i===0&&(id==='npc-boboright'||id==='parkSnack')){
+          if(npcTicketCurrent(ticket)){
+            stop();
+            if(id==='parkSnack')window.BoxCinema?.gallery();
+            else{
+              const door=$('#raceTrack');
+              if(door?.isConnected)window.onSceneExit('raceTrack',{clientX:845,pageY:483},door);
+            }
+          }
+          finishNpcTicket(ticket);return;
+        }
         if(id==='xiaoma'&&context.scene==='inn'&&i===0){
           try{
             if(!await modal('系统提示','目前暂不增长盒龄，是否免费入住A套餐房间？',true)||!npcTicketCurrent(ticket))return;

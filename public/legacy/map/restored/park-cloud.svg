@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 262 224" width="262" height="224">
+  <title>白日梦工厂 · 云朵场记板</title>
+  <defs>
+    <linearGradient id="cloud" x1=".4" y1="0" x2=".51" y2="1">
+      <stop stop-color="#fff"/><stop offset=".24" stop-color="#eefaff"/><stop offset=".54" stop-color="#cfe9fc"/>
+      <stop offset=".78" stop-color="#a4d5f0"/><stop offset="1" stop-color="#76accf"/>
+    </linearGradient>
+    <path id="puff" d="M4 92Q36 66 67 84C80 42 125 34 149 56Q183 39 197 76C257 70 264 126 220 150L196 160Q185 186 143 185Q119 208 83 199Q43 230 13 203Z"/>
+  </defs>
+  <g stroke="#6b4036" stroke-width="2.3" stroke-linejoin="round">
+    <g transform="translate(143 34) rotate(-31)">
+      <path d="M-21-14Q-5-37 23-23L30-8 20 20-16 20-24 3Z" fill="#62b744"/>
+      <rect x="-16" width="35" height="25" y="-8" rx="10" fill="#ffcd83"/>
+      <path d="M-23-5Q-13-25 20-13L22-6-7-3Z" fill="#94d832"/>
+      <ellipse cx="-7" cy="4" rx="3" ry="4" fill="#382623"/><ellipse cx="8" cy="4" rx="3" ry="4" fill="#382623"/>
+      <path d="M-5 10Q0 18 6 10" fill="#fff"/>
+      <path d="M4-14Q2-32 17-25T38-28" fill="none" stroke="#4a8521" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-14 17-22 30 8 37 17 19" fill="#57ad4a"/>
+      <circle cx="25" cy="-12" r="9" fill="#ffba19"/>
+      <circle cx="25" cy="-12" r="5" fill="#12b392" stroke="white" stroke-width="1"/>
+    </g>
+    <g transform="translate(186 57) rotate(20)">
+      <path d="M-32 12Q-35-16-9-19Q-20-33-4-33L3-22Q35-22 26 13L-2 24Z" fill="#ec246c"/>
+      <rect x="-20" y="-7" width="35" height="28" rx="10" fill="#ffc999"/>
+      <path d="M-30 4Q-27-13-10-13L-2-3 2-12Q15-16 21-5L16 0-17-4-22 4Z" fill="#ff599b" stroke="#b92059"/>
+      <circle cx="-11" cy="5" r="2.6"/><circle cx="6" cy="5" r="2.6"/>
+      <path d="M-8 10Q-2 23 4 10Z" fill="#fff"/>
+    </g>
+    <g transform="translate(224 94) rotate(43)">
+      <rect x="-17" y="-9" width="36" height="28" rx="10" fill="#ffcd83"/>
+      <path d="M-22 11Q-33-17-7-20L-1-27 6-20Q31-18 19 12L11 5 10-3-13-1-17 11Z" fill="#056db6"/>
+      <path d="M-7-15 4-17 7-8-5-8Z" fill="#81dfff"/>
+      <circle r="3" cx="-6" cy="4"/><circle r="3" cx="9" cy="4"/>
+      <path d="M-4 12 Q1 18 6 10" fill="white"/>
+    </g>
+  </g>
+  <use href="#puff" fill="#5681ab" stroke="#6080a8" stroke-width="9" transform="translate(0 5)"/>
+  <use href="#puff" fill="url(#cloud)" stroke="#fff" stroke-width="5"/>
+  <path d="M33 140Q73 153 82 141T184 108L234 116Q218 144 177 138L144 163Q87 156 33 172Z" fill="#72bfe8" opacity=".44"/>
+  <path d="M72 91Q85 54 128 57" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>
+</svg>

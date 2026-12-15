@@ -4,6 +4,7 @@ const CLASSIC_IDS = Object.freeze(['mayor-classic','zuozuo','baoyilong-classic',
 const EXISTING_PORTRAITS = Object.freeze({
   'station-master':'map/npc/fanbupa.svg','fireworks-director':'map/npc/fireworksDirector.png','tower-boss-1':'map/npc/humu.png',
   trainer:'map/npc/trainer.png','tree-monster':'map/npc/restored/treeM-stump-v2.png','bobo-left':'map/npc/boboleft.png',
+  'bobo-right':'map/npc/boboright.png','park-snack':'map/npc/restored/park-snack.svg',
   niannian:'map/npc/niannian_2.png',shopkeeper:'map/npc/shopkeeper.png',sherry:'map/npc/sherry.png',
   'bad-sesame':'map/npc/badSesame.png',cattle:'map/npc/cattle_2.png',tiger:'map/npc/tiger_2.png',amu:'map/npc/amu.png',
   emeimei:'map/npc/emeimei.png',zyn:'map/npc/zyn_2.png',agua:'map/npc/agua.svg','panda-god':'map/npc/panda.png',
@@ -21,7 +22,7 @@ export function validImagePath(value) {
 }
 export function validateCatalog(raw) {
   require(raw && raw.schema === 1 && Array.isArray(raw.scenes) && Array.isArray(raw.characters), 'Invalid atlas catalogue');
-  require(raw.scenes.length === 9 && raw.characters.length === 38 && raw.sourceRecordCount === 42, 'Unexpected atlas inventory');
+  require(raw.scenes.length === 9 && raw.characters.length === 40 && raw.sourceRecordCount === Object.keys(APPEARANCE_PATHS).length, 'Unexpected atlas inventory');
   const sceneIds = new Set(), names = new Set(), characterIds = new Set(), appearanceIds = new Set();
   const scenes = raw.scenes.map(scene => {
     require(scene && SCENE_IDS.includes(scene.id) && !sceneIds.has(scene.id) && text(scene.name), 'Invalid scene entry');
@@ -44,6 +45,6 @@ export function validateCatalog(raw) {
     });
     return Object.freeze({id:character.id, name:character.name, variants:Object.freeze(variants)});
   });
-  require(appearanceIds.size === 42, 'Appearance count changed');
-  return Object.freeze({schema:1, scenes:Object.freeze(scenes), characters:Object.freeze(characters), sourceRecordCount:42});
+  require(appearanceIds.size === raw.sourceRecordCount, 'Appearance count changed');
+  return Object.freeze({schema:1, scenes:Object.freeze(scenes), characters:Object.freeze(characters), sourceRecordCount:appearanceIds.size});
 }

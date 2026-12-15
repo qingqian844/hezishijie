@@ -197,6 +197,16 @@
         "id": "npc-boboleft",
         "type": 0,
         "label": "BOBO左"
+      },
+      {
+        "id": "npc-boboright",
+        "type": 0,
+        "label": "BOBO右"
+      },
+      {
+        "id": "parkSnack",
+        "type": 0,
+        "label": "奶泡泡"
       }
     ],
     "doors": [

@@ -17,8 +17,8 @@
   },
   "inventory": {
     "previewScenes": 9,
-    "characterNames": 38,
-    "appearances": 42,
+    "characterNames": 40,
+    "appearances": 44,
     "importedCharacterImages": 23
   },
   "importedFiles": [
@@ -215,6 +215,20 @@
       "sha256": "ff1c538e6d216b27f6f8931fcc4afbaa45526dd6b8016c988d621d74c949abdf"
     }
   ],
+  "parkAdditions": [
+    {
+      "id": "bobo-right",
+      "source": "HeziRemake.zip: HeziRemake/public/assets/objects/npc/boboright.png",
+      "path": "public/legacy/map/npc/boboright.png",
+      "sha256": "56a3271224b3529d2e3e3035b9e106e7909fcbc5b081a0501810a44919dca7c1"
+    },
+    {
+      "id": "park-snack",
+      "source": "Local vector drawing based on the third supplied video at 05:57 and 07:26",
+      "path": "public/legacy/map/npc/restored/park-snack.svg",
+      "sha256": "ebe5cdee86adccb6cb05807d146f422cea69e7c26d3f8e94307230d2470090eb"
+    }
+  ],
   "preferredExistingPortraits": [
     {
       "id": "station-master",
@@ -318,5 +332,5 @@
       "reason": "Use the existing original farm merchant sprite instead."
     }
   ],
-  "catalogueSha256": "8df35d7573398b940fb3dbc18ee7910b2ef7362968bd26f63af52395c1ff7fac"
+  "catalogueSha256": "28ffda49e7c680423a5691fd828c17dfa84eb1e3eafe5332fcf88aca6596150f"
 }

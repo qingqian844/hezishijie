@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sourceRecordCount": 42,
+  "sourceRecordCount": 44,
   "scenes": [
     {
       "id": "mirrorBeach",
@@ -391,6 +391,28 @@
           "id": "bobo-left",
           "label": "熟悉的造型",
           "src": "/legacy/map/npc/boboleft.png"
+        }
+      ]
+    },
+    {
+      "id": "bobo-right",
+      "name": "BOBO右",
+      "variants": [
+        {
+          "id": "bobo-right",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/boboright.png"
+        }
+      ]
+    },
+    {
+      "id": "park-snack",
+      "name": "奶泡泡",
+      "variants": [
+        {
+          "id": "park-snack",
+          "label": "熟悉的造型",
+          "src": "/legacy/map/npc/restored/park-snack.svg"
         }
       ]
     },

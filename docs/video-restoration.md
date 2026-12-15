@@ -83,6 +83,7 @@
 | 1 · 40:06、2 · 00:27、3 · 16:42 | 唛唛 → 展开默认好友（在线数/总数，在线优先）、黑名单或唛群。有未读时名称标红。加入堂后可直接从唛群进入该堂群聊；有申请时另显示处理入口。画面中有 6/420、2/4、12/449；500 人上限及唛群复用堂聊是本地规则。 |
 | 1 · 40:19–40:25，2 · 08:01 | 地图左上角点当前站台，输入 1–120 中的另一站，按「切换站台」或回车。画面中的 2 号站台切到 1 号后落在中央车站；这里也保留原账号、背包和好友，换到新站并从旧站离开。右下角五个图标分别前往自己的盒子屋、农场、精灵小屋、跑跑车库和隐卫道场。船上不能用地图。 |
 | 3 · 01:16–01:38、05:06–07:30 | 右下角唛唛 → 点好友名字私聊。点「好友名单」再选一位，顶部头像和左右箭头可以切换会话。上方 × 收起整本，名字旁的 × 只关当前会话。切换和换场景保留各自的草稿，退出账号后清空。点会话名字看名片，点「拜访」看好友操作。 |
+| 3 · 05:57–07:30 | BOX 乐园 → 点左边倒数的白云进「白日梦工厂」，选布景、演员、动作和时长，拖动角色，输入台词，点胶片增删或移动镜头。可放映、暂停、拖动进度和存剧照。找奶泡泡去盒子电影院，找 BOBO 右去赛车场。 |
 | 3 · 05:59–06:12 | 点同场玩家的盒子，在「名片」「勋章」之间选，点昵称仍直达名片。名片左侧笑脸加好友 → 确定 → 对方在唛唛的「好友申请」里同意。右下角出现带时间和昵称的提醒，点「发起聊天」开私聊，点昵称重看名片。 |
 | 3 · 15:08–15:16 | 唛唛 → 默认好友 → 点小盒子头像看名片。点头像下的绿色「站台＋场景」或放大镜去找好友；和录像一样，若在 20 站台潜水客栈同一间大厅，会提示「已经在潜水客栈了！不用转换场景。」点旁边的爱心信封可预填收信好友，寄信仍需到邮局。 |
 | 3 · 07:42–14:20 | 码头租救生圈或鲨鱼帽（每天 50 盒币），戴救生圈登哒哒号。同一站台一起等开船，白天遇袭后不断点击汽笛，一起抵御海怪。船沉返回码头，不会再直接跳过航程。 |
@@ -159,6 +160,7 @@
 - 旧版职业学习表会在事务内升级：保留进行中的课、结算凭据和历史时间。已学完的颠球/为何要吃饭直接记为满进度，不补发、不重扣；升级前请备份数据库。
 
 - 第 3 集能确认头像菜单、名片、左侧加好友、申请回执和通过提醒。勋章内页和其余侧签按现有功能衔接：只读公民与职业进度，私聊、拜访、写信、拉黑和交换礼物仍按实际关系及所在房间判断。通过提醒仅发给在线申请人，需好友名单与本次申请相符。登录、上线和普通刷新不能冒充通过；勾选设置仅在本次登录内有效。
+- **乐园与短片**：原片拍到了云朵倒数、两边的 BOBO 和端着点心的角色。原资料的 `app_101 / film_xj` 对应白日梦工厂；没有拍到工厂内部。右向导采用所给素材包，云、点心角色按录像重绘。奶泡泡的称呼和引导、演员与分镜均为本地补完，不是旧版制片规则。每次 1–6 格，每格 2、3 或 5 秒，台词限 20 字。只在本机绘制，关窗清空；支持的浏览器可点「制成短片」后保存无声视频，不录屏、不取麦克风、不上传。拍自己时只取盒子的基础颜色。
 - 第 3 集拍到了名片上的位置、放大镜、爱心信封和同场提示。跨图、确认换站、写信为本地补全。只用已同意好友的实时位置，离线不回退到存档；房主、门锁需重新核验，不能借好友跳过船票、头盔、镜子或入住限制。换站先到中央车站再转场，不追踪移动，不自动寄出信件。
 - 派对板的蓝/粉分栏、三项累计、剩余申请次数、主题、地点、主办人和时间状态取自第 3 集。顶栏三态图来自项目资料中 party_btn 对应的按钮 2097，板面用 CSS 重建，不预填视频里的玩家和数字。录像只拍到浏览，以下为本版规则：北京时间每日可提交公共 1 场、私人 3 场，免费，每场 30 分钟；可立即开始或预约未来 24 小时的整点/半点，同一主办人时段不重叠。开场前可取消，不退当天次数，也不计入累计。公共场地选自开放地图；私人场地是主办人的院子，限好友可见，黑名单双向隐藏。现场签到兼报名（主办人不计报名数），校验当前会话、站台和实际房间，不额外发奖。题目只是聚会主题，不强制开启战斗或转赠物品。
 - 马里亚纳弹药、数量、「系统提示」和左侧巨蚊牌取自第 3 集；项目旧活动与场景资料给出 12113 冰弹 / 12112 火球、每天领取时段、每种限领一次、可捡的场景和飞入背包动画。此版在服务端按北京时间记账，两处海边篮子共享每日次数，沙漠旧活动也计入冰弹额度。散落点在冰激凌雪山、海滩（冰弹）、吐哈拉沙漠、土著部落（火球），一次一枚；每 10 分钟换点、每种每天最多 10 枚为本版规则。旧编号和现用弹药都能用，领取不等于消耗。告示的两段时间不是领取时段。
@@ -214,6 +216,7 @@ node --test tests/professions-store.test.mjs tests/professions-api.test.mjs test
 node --test tests/oath-store.test.mjs tests/oath-api.test.mjs tests/oath-rewards.test.mjs tests/oath-client.test.cjs tests/kunta-store.test.mjs tests/kunta-api-integration.test.mjs
 node --test tests/kunta-sparring.test.mjs tests/kunta-sparring-client.test.cjs tests/kunta-dojo.test.mjs tests/kunta-dojo-client.test.cjs
 node --test tests/voyage-client.test.cjs tests/dada-voyage.test.mjs tests/music-week.test.mjs tests/newcomer.test.mjs tests/station-selection.test.cjs
+node --test tests/box-park.test.mjs tests/video-expedition-stops.test.mjs tests/episode2-generic-npc-dialogue.test.mjs
 node --test tests/social-client.test.mjs tests/social-card-toast.test.mjs tests/private-chat-client.test.mjs tests/private-chat-api.test.mjs tests/private-chat-store.test.mjs
 node --test tests/theater-avatar-runtime.test.cjs tests/theater-spirit-chat-entry.test.cjs tests/spirit-chat-client.test.mjs
 node --test tests/home-arrange.test.cjs tests/home-scene-access.test.cjs tests/social-api.test.mjs tests/online-client.test.mjs tests/episode2-citizen-hud-client.test.cjs

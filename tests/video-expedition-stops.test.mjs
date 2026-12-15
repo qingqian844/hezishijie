@@ -179,3 +179,33 @@ test('the guest cabin can only be reached from reception; door and bed are separ
  out.click();bed.click();assert.equal(exits.length,1);assert.equal(opened.length,1);
  load('8');load('home');get('lastScene').click();assert.equal(exits.at(-1)[0],'8');
 });
+
+test('BOX park keeps the slate, both BOBOs, snack host and four doors independent, including on a keyboard',()=>{
+ const {load,get,api,opened,exits}=world();
+ const data=JSON.parse(readFileSync(new URL('../public/legacy/scene-data.json',import.meta.url))).find(x=>x.id==='2');
+ load('2');
+ const slate=get('dreamFactory'),guide=get('npc-boboright');
+ assert.equal(slate.children[0].getAttribute('aria-hidden'),'true');
+ assert.equal(slate.children[0].children[0].textContent.split('\n').join(''),'0987654321');
+ assert.deepEqual([...api.scenes['2'].dialogues].map(d=>d.name),['BOBO左','BOBO右','奶泡泡']);
+ const spot=data.signs.filter(sign=>sign.type===0);
+ for(const {id,label} of data.signs){
+   const button=get(id);
+   assert.equal(button.getAttribute('role'),'button');
+   assert.equal(button.getAttribute('aria-label'),label);
+   assert.equal(button.tabIndex,0);
+   button.emit('keydown',{key:'Enter',repeat:true});
+   button.emit('keydown',{key:' ',isComposing:true});
+   button.emit('keydown',{key:'Enter'});
+ }
+ assert.deepEqual(opened.map(a=>a.slice(0,2)),spot.map(s=>[s.id,s.label]));
+ assert.deepEqual(exits,[
+   ['gamehall',304,512,'gamehall'],['3',913,352,'boxO'],
+   ['snowMount',727,288,'snowMount'],['raceTrack',845,483,'raceTrack']
+ ]);
+ get('raceTrack').emit('click',{detail:1,clientX:931,pageY:419});
+ assert.deepEqual(exits.at(-1),['raceTrack',931,419,'raceTrack']);
+ load('raceTrack');slate.click();guide.click();
+ load('2');guide.emit('keydown',{key:'Enter'});slate.click();
+ assert.equal(opened.length,4);assert.equal(exits.length,5);
+});

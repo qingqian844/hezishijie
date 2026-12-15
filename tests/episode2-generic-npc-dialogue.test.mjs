@@ -453,3 +453,22 @@ test('friend navigation keeps normal travel permissions and defers the last pres
   assert.equal(calls[0].options.beforeCommit(),false);
   game.travelTo('8');assert.equal(calls.length,1);assert.match(e.notices.at(-1).text,/鲨鱼帽/);
 });
+
+test('BOX park hosts only route explicit current-scene choices and never make purchases',()=>{
+ const e=environment(),exits=[];let screenings=0;
+ e.ctx.BoxCinema={close(){},gallery(){screenings++;}};
+ e.ctx.onSceneExit=(scene,where,el)=>exits.push([scene,where.clientX,where.pageY,el.id]);
+ const ask=id=>{
+   e.open(id,scenes['2'].dialogues[id==='parkSnack'?2:1]);
+   return e.control('event1');
+ };
+ ask('parkSnack').click();assert.equal(screenings,0);
+ e.ctx.BoxScenes.load('2');e.adoptReal(savedProfile(e,{scene:'2',visitOwner:''}));
+ ask('parkSnack');e.control('event2').click();assert.equal(screenings,0);
+ const first=ask('parkSnack');assert.equal(first.textContent,'盒子电影院');first.click();first.onclick();
+ assert.equal(screenings,1);
+ const go=ask('npc-boboright');assert.equal(go.textContent,'去赛车场');
+ go.click();go.onclick();assert.deepEqual(exits,[['raceTrack',845,483,'raceTrack']]);
+ const stale=ask('parkSnack');e.ctx.BoxScenes.load('8');stale.onclick();
+ assert.equal(screenings,1);assert.equal(e.transport.length,0);
+});

@@ -50,7 +50,12 @@
 #treeM4{top: -975px;left: 740px;}
 #treeM1,#treeM2,#treeM3,#treeM4{width:87px;height:100px;background-image:url(../map/treeM.gif);background-size:contain;}
 #tower1FO{top:-444px;left:665px;width:66px;height:50px;}
-#gamehall{top: -230px; left: 215px; width: 175px; height: 110px;}/* box乐园 */
+/* BOX乐园 · E3 05:57–07:30. Absolute geometry keeps adding an actor
+   from changing the clickable area of the next building. */
+#mapContainer[data-scene-id="2"]>.door,#mapContainer[data-scene-id="2"]>.flag{
+    position:absolute;touch-action:manipulation
+}
+#gamehall{top:397px;left:203px;width:177px;height:135px}
 #niannian{/* border: 1px solid red; */top: -570px;left: 493px;width: 194px;height: 166px;background-image: url('../map/npc/niannian.png');background-size: contain;}
 #niannian .bubble{position: absolute; top:-30px;left:95px}
 #niannian .npcSceneName{top: 166px;left: 96px;}
@@ -61,14 +66,56 @@
 /* 弹珠机：粉色抓娃娃机那台机器。热区只能追加在 gamehallO 之后，
    前面 5 个热区高度和 = 90+166+85+88+150 = 579，画面顶部想落在图内 y=170 → top = -(645+579-170) */
 #pinball{top: -1054px;left: 828px;width: 184px;height: 215px;}
-#boxO{top: -540px; left: 830px; width: 192px; height: 140px;}
-#dreamFactory{top: -520px;left: 0;width: 210px;height: 165px;}
-#snowMount{top: -1030px;left: 620px;width: 235px;height: 230px;border-radius: 130px 130px 90px 80px;}
+#boxO{top:155px;left:874px;width:150px;height:209px;border-radius:66% 0 0 28%}
+#dreamFactory{
+    top:309px;left:-46px;width:262px;height:224px;z-index:181;
+    background:url('../map/restored/park-cloud.svg') center/contain no-repeat;
+    clip-path:polygon(0 43%,39% 25%,67% 0,100% 22%,100% 66%,65% 89%,0 100%)
+}
+#dreamFactory .park-slate{
+    position:absolute;top:93px;left:81px;width:91px;height:61px;transform:rotate(-16deg);
+    border:2px solid #655142;border-radius:7px;overflow:hidden;
+    box-shadow:0 1px 3px #426e92;background:
+    radial-gradient(circle,#ffffff10 0 20px,#8a9097 21px,transparent 22px 25px,#707079 26px,transparent 27px),
+    linear-gradient(transparent 49%,#a2a8b2 50%,transparent 52%),
+    linear-gradient(90deg,#fff 49%,#aaa 50%,#fff 51%);
+    font:900 36px/61px Arial,sans-serif;text-align:center;color:#261f29
+}
+#dreamFactory .park-slate span{
+    display:block;white-space:pre;animation:park-reel 9s steps(10,end) infinite
+}
+@keyframes park-reel{to{transform:translateY(-100%)}}
+#dreamFactory .park-slate:after{
+    content:"";position:absolute;top:0;bottom:50%;left:50%;width:1px;
+    transform-origin:50% 100%;background:#2c302958;animation:park-wipe .9s linear infinite
+}
+@keyframes park-wipe{to{transform:rotate(360deg)}}
+#snowMount{top:42px;left:632px;width:231px;height:223px;border-radius:130px 130px 90px 80px;}
 #digTreasure{top: -640px;left: 217px;width: 125px;height: 140px;border-radius: 30px 10px 50px 20px;}
 #snowMountO{top: -217px;left:0;width: 110px;height: 140px;}
-#raceTrack{top: -930px;left: 810px;width: 210px;height: 170px;}
-#npc-boboleft{top: -1099px;left: 528px;width: 53px;height: 90px;}
-#npc-boboleft .bubble{position:absolute; top: -45px; left: 9px;}
+#raceTrack{top:365px;left:815px;width:209px;height:169px;border-radius:54px 0 0 50px;}
+#npc-boboleft{top:350px;left:527px;width:55px;height:91px}
+#npc-boboright{top:389px;left:756px;width:55px;height:91px;background:url('../map/npc/boboright.png') center bottom/contain no-repeat}
+#parkSnack{top:227px;left:554px;width:95px;height:93px;background:url('../map/npc/restored/park-snack.svg') center bottom/contain no-repeat}
+#mapContainer[data-scene-id="2"]>:is(#npc-boboleft,#npc-boboright,#parkSnack){z-index:180}
+#mapContainer[data-scene-id="2"]>.bubbleCtx .bubble{
+    position:absolute;top:-44px;left:50%;transform:translateX(-50%);text-align:center;
+    padding:0;width:30px;height:18px;font:900 17px/16px sans-serif
+}
+#mapContainer[data-scene-id="2"]>.bubbleCtx .bubble:before{
+    content:"";position:absolute;bottom:-9px;right:6px;width:10px;height:10px;
+    clip-path:polygon(0 0,100% 0,50% 100%);background:linear-gradient(#008000 55%,white 55%)
+}
+#mapContainer[data-scene-id="2"]>.bubbleCtx .npcSceneName{
+    position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);
+    font:14px/18px SimSun,sans-serif;white-space:nowrap;color:#131c99;text-shadow:0 0 2px white,1px 0 white
+}
+#mapContainer[data-scene-id="2"]>.flag:is(:hover,:focus-visible){filter:drop-shadow(0 0 5px #fff37d)}
+#mapContainer[data-scene-id="2"]>.door:focus-visible{outline:3px dashed #fff681}
+@media(prefers-reduced-motion:reduce){
+    #dreamFactory .park-slate span,#dreamFactory .park-slate:after,#mapContainer[data-scene-id="2"]>.bubbleCtx .bubble:after{animation:none}
+    #dreamFactory .park-slate span{transform:translateY(-40%)}
+}
 #raceTrackO{top: -411px;left: -115px;width: 255px;height: 150px;transform: rotate(-10deg) skewX(50deg);border-radius: 0 55px 90px 0;}
 #drivingTest{top: -467px;left: 516px;width: 125px;height: 75px;transform: skewX(-7deg);}
 #parkCar{top: -489px;left: 790px;width: 80px;height: 125px;border-radius: 15px 50px 22px 50px;}
@@ -399,7 +446,6 @@
 /* NPC 脚下蓝名：新补的一批，top=热区高度（贴脚底），left 按立绘渲染宽居中 */
 #stationMaster .npcSceneName{top:105px;left:30px;}
 #npc-fireworks .npcSceneName{top:100px;left:8px;}
-#npc-boboleft .npcSceneName{top:90px;left:-12px;}
 #kela .npcSceneName{top:85px;left:8px;}
 #frogJump .npcSceneName{top:58px;left:12px; transform:scaleX(-1);}
 
