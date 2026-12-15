@@ -282,3 +282,24 @@ test('large notebook reads both ends without loading 500 profiles and enforces c
   assert.ok(addresses.every(row=>Object.keys(row).length===1));
   assert.ok(list.friends.every(row=>row.name==='盒子'+row.account&&Object.keys(row).sort().join()==='account,name,since'));
 });
+
+test('the card locator verifies live station and owner and never changes either profile on read',async t=>{
+  const f=await fixture(t),a=f.user('出发咯'),b=f.user('海边的星星'),via='/api/friends/visit?owner='+b.account+'&scene=home';
+  assert.equal((await f.request(a,via)).status,403);
+  f.friends(a,b);
+  assert.equal((await f.request(a,via)).body.presence.online,false);
+  const peer=await f.connect(b),me=await f.connect(a);
+  await me.join('coffee',1);
+  await peer.join('coffee2',20);
+  const a0=f.store.getProfile(a.account),b0=f.store.getProfile(b.account);
+  const reading=(await f.request(a,via)).body;
+  assert.deepEqual(reading.owner,{account:b.account,name:b.profile.name});
+  assert.deepEqual(reading.presence,{online:true,authenticated:true,server:20,scene:'coffee2',owner:''});
+  assert.deepEqual(f.store.getProfile(a.account),a0);assert.deepEqual(f.store.getProfile(b.account),b0);
+  const from=me.log.length;
+  await peer.join('farm',20,b.account);
+  const notice=await me.wait('social-presence',p=>p.user.account===b.account&&p.user.scene==='farm',{from});
+  assert.equal(notice.user.owner,b.account);
+  assert.equal((await f.request(a,via)).body.presence.scene,'farm');
+  f.store.blockFriend(b.account,a.account);assert.equal((await f.request(a,via)).status,403);
+});

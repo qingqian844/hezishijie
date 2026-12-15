@@ -441,3 +441,15 @@ test('a guest sits on reaching the shell bed, not after walking away',()=>{
  assert.deepEqual(position(e),['188px','240px']);
  e.ctx.BoxGame.moveTo(450,0);e.tick(9000);assert.equal(position(e)[1],'295px');
 });
+
+test('friend navigation keeps normal travel permissions and defers the last presence check until scene commit',()=>{
+  const e=reception(),calls=[];
+  e.ctx.BoxScenes.load=(id,options)=>{calls.push({id,options});return true;};
+  const game=e.ctx.BoxGame;
+  assert.match(game.mapPermission('8'),/鲨鱼帽/);assert.match(game.mapPermission('10'),/太空头盔/);
+  let canMeet=true;
+  game.travelTo('ballRoom',{beforeCommit:()=>canMeet});
+  assert.equal(calls.length,1);assert.equal(calls[0].id,'ballRoom');canMeet=false;
+  assert.equal(calls[0].options.beforeCommit(),false);
+  game.travelTo('8');assert.equal(calls.length,1);assert.match(e.notices.at(-1).text,/鲨鱼帽/);
+});

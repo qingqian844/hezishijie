@@ -41,7 +41,7 @@
   function ownsFriendAck(ack){return !!ack&&$('.swal-modal')===ack.modal&&document.body.contains(ack.text)&&ack.modal.contains(ack.text);}
   function dropFriendAck(){const ack=friendAck;friendAck=null;if(ownsFriendAck(ack))root.swal.close();}
   function closeCard(){
-    dropFriendAck();++cardVersion;
+    dropFriendAck();++cardVersion;locationCard=null;
     if(!card)return;
     card.remove();card=null;cardFocus?.focus?.();cardFocus=null;
     root.BoxPrivateChat?.resumeReading?.();
@@ -103,12 +103,145 @@
     wearHat();
     Promise.resolve(root.BoxInventory?.ready).then(()=>{if(avatar.isConnected&&holder.contains(avatar))wearHat();});
   }
+  // E3 15:09–15:16: the green strip identifies a *friend's* actual
+  // station and scene. A directory result or a saved profile isn't presence.
+  let locationCard=null;
+  function destination(presence){
+    const id=presence?.scene,server=presence?.server,scenes=root.BoxScenes?.scenes;
+    if(presence?.online!==true||!Number.isSafeInteger(server)||server<1||server>120||
+       typeof id!=='string'||!scenes||!Object.prototype.hasOwnProperty.call(scenes,id))return null;
+    const name=publicText(scenes[id]?.name);
+    return name?{id,server,name,owner:presence.owner||''}:null;
+  }
+  function friendPlace(target){
+    if(relation(target)!=='friend')return null;
+    return destination(state.friends.find(row=>row.account===target)?.presence);
+  }
+  function samePlace(a,b){
+    return !!a&&a.server===b?.server&&a.id===b.id&&a.owner===b.owner;
+  }
+  function placeLabel(place){return place.server+'站台'+place.name;}
+  function updateLocation(){
+    const bar=locationCard;
+    if(!bar||!card?.contains(bar.panel))return;
+    const friend=relation(bar.target)==='friend',place=friendPlace(bar.target);
+    const unavailable=state.friends.find(row=>row.account===bar.target)?.presence?.online?'位置暂不可用':'好友不在线';
+    bar.strip.hidden=!friend;bar.name.hidden=friend;
+    bar.text.textContent=bar.busy?'正在确认…':place?placeLabel(place):unavailable;
+    bar.find.disabled=bar.busy||!place||writing;
+    bar.find.title=place?'去找好友：'+placeLabel(place):unavailable;
+    bar.find.setAttribute('aria-label',bar.find.title);
+    bar.letter.disabled=!friend||bar.busy||writing||!root.BoxPost?.openCompose;
+    if(!friend)bar.text.textContent='';
+  }
+  function mountLocation(panel,name,target){
+    if(!safeAccount(target)||target===account())return;
+    const strip=node('div','social-card-place');
+    const text=node('span','social-place-label');
+    const find=button('',()=>findFriend(bar),'social-place-find');
+    const lens=node('i','social-place-lens');lens.setAttribute('aria-hidden','true');
+    find.append(text,lens);
+    const letter=button('',()=>{
+      if(locationCard!==bar||bar.busy||relation(target)!=='friend'||!root.BoxPost?.openCompose)return;
+      closeCard();close();root.BoxPrivateChat?.close?.();root.BoxPost.openCompose(target);
+    },'social-place-letter');
+    letter.title='给好友写信';letter.setAttribute('aria-label',letter.title);
+    const bar=locationCard={target,panel,name,strip,text,find,letter,busy:false};
+    strip.append(find,letter);panel.append(strip);updateLocation();
+  }
+  const islandRooms=new Set(['beach','dinosaur','stonehenge','forest','tribe','mouth','jurassicForest']);
+  function travelWarning(place,target){
+    const from=currentScene(),to=place.id;
+    if(from==='divingroom'||from==='dada')return root.BoxGame?.mapPermission?.('1')||'请先离开当前场景。';
+    if(to==='divingroom')return '这是好友的客房，约在潜水客栈大厅见吧！';
+    if(to==='dada')return '请先去码头乘坐哒哒号。';
+    if(visitScenes.has(to))return place.owner===target?'':'好友正在别人的小家做客，暂时不能跟去。';
+    if(place.owner||privateScenes.has(to)||['tang','towerHall','tower1F','meditationRoom'].includes(to))
+      return '这里不能直接进入，请从对应入口前往。';
+    if(islandRooms.has(to)||to==='mirrorBeach')return '请从码头乘哒哒号到恐龙岛。';
+    if(['mirrorWetland','mirrorDitch','reverseBlackHole'].includes(to))return '请通过场景里的镜子进入反转世界。';
+    const gate=['inn','ballRoom','colaShip','ditch'].includes(to)?'8':
+      ['peanutplanet','peanutmine','spaceStation'].includes(to)?'10':to;
+    return root.BoxGame?.mapPermission?.(gate)||'';
+  }
+  function alreadyHere(place){
+    const line=node('p','social-place-here');
+    line.append(document.createTextNode('已经在'),node('b','',place.name),document.createTextNode('了！不用转换场景。'));
+    root.swal?.({title:'系统提示',content:line,buttons:'确定',className:'social-place-message'});
+  }
+  async function findFriend(bar){
+    if(locationCard!==bar||bar.busy||writing||$('.swal-overlay--show-modal'))return;
+    const {target,panel}=bar,place=friendPlace(target),online=root.BoxOnline;
+    if(!place)return;
+    const who=account(),source=currentScene(),server=currentServer(),epoch=online?.sceneEpoch;
+    const sameUser=()=>who===account()&&root.BoxOnline===online;
+    const active=()=>sameUser()&&locationCard===bar&&!!card?.contains(panel)&&server===currentServer()&&source===currentScene();
+    const fresh=()=>samePlace(place,friendPlace(target));
+    const message=text=>{const line=panel.querySelector('.social-card-status');if(line)line.textContent=text;};
+    const changed='好友的位置变了，请重新选择。';
+    const blocked=()=>root.BoxTravel?.active||root.BoxWorldAtlas?.busy||root.BoxScenes?.loading||root.BoxLoading?.active;
+    const ready=()=>online?.ready&&epoch===online.sceneEpoch&&online.room?.server===server&&online.room?.scene===source;
+    if(!ready()||blocked())return message('请等当前场景连接成功后再试。');
+    bar.busy=true;updateLocation();message('');
+    let changing=false;
+    try{
+      // Reuse the authenticated, read-only permission check. It verifies both
+      // block directions, accepted friendship and any room lock at click time.
+      const room=visitScenes.has(place.id);
+      const data=await request('/api/friends/visit?owner='+encodeURIComponent(target)+'&scene='+(room?place.id:'home'));
+      if(!active())return;
+      if(!ready()||blocked()||!fresh()||data.owner?.account!==target)return message(changed);
+      if(!samePlace(place,destination(data.presence))){
+        // If a socket update was missed, refresh the label, not the itinerary.
+        scheduleRefresh();return message(changed);
+      }
+      if(server===place.server&&source===place.id&&place.id!=='divingroom'&&
+          (visitScenes.has(source)?place.owner===target&&ownerForScene(source)===target:!privateScenes.has(source)&&!place.owner)){
+        closeCard();close();root.BoxPrivateChat?.close?.();return alreadyHere(place);
+      }
+      const denied=travelWarning(place,target);
+      if(denied)return message(denied);
+      if(server!==place.server){
+        const go=await root.swal?.({title:'系统提示',text:'要切换到'+placeLabel(place)+'去找好友吗？',buttons:['取消','确定'],className:'social-place-message'});
+        if(!go||!active())return;
+        if(!fresh()||!ready()||blocked())return message(changed);
+        await root.BoxScenes.prepare('1');
+        if(!active())return;
+        if(!fresh()||!ready()||blocked()||travelWarning(place,target))return message(changed);
+        root.BoxGame.stop();changing=true;
+        await online.switchStation(place.server);
+        // The confirmed switch itself closes the original card and loads the
+        // central station. Never follow an old response into a different room.
+        if(!sameUser()||!online.ready||online.room?.server!==place.server||currentServer()!==place.server||
+           currentScene()!=='1'||online.room.scene!=='1'||card)return;
+        if(!fresh()||travelWarning(place,target)){
+          root.swal?.({title:'系统提示',text:changed,buttons:'确定'});return;
+        }
+      }
+      closeCard();close();root.BoxPrivateChat?.close?.();root.BoxGame.stop();
+      if(changing&&place.id==='1')return;
+      const scope=online.sceneEpoch,stamp=++version;
+      const current=()=>stamp===version&&sameUser()&&scope===online.sceneEpoch&&online.ready&&
+        currentServer()===place.server&&fresh()&&!travelWarning(place,target);
+      if(room){
+        navigateScene(place.id,{beforeCommit(){
+          if(!current())return false;
+          setHost(data.owner);return true;
+        },onReady:paintHouse});
+      }else root.BoxGame.travelTo(place.id,{beforeCommit:current});
+    }catch(error){
+      if(active())message(error.message||'暂时无法找到好友，请重试。');
+    }finally{
+      if(locationCard===bar){bar.busy=false;updateLocation();}
+    }
+  }
   function renderCard(user,message=''){
-    if(!card)return;const displayedVersion=cardVersion;card.replaceChildren();
+    if(!card)return;const displayedVersion=cardVersion;locationCard=null;card.replaceChildren();
     const panel=node('section','social-card-book');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',String(user?.name||'盒子')+'的名片');
     panel.addEventListener('pointerdown',event=>event.stopPropagation());panel.addEventListener('click',event=>event.stopPropagation());
     panel.append(node('div','social-card-binding-art'),node('div','social-card-title-cover'),node('h2','social-card-title',(user?.name||'盒子')+' 的名片'),button('关闭',closeCard,'social-card-close'));
-    const photo=node('div','social-card-photo');portrait(user||{},photo);panel.append(photo,node('div','social-card-name',user?.name||'正在读取…'));
+    const photo=node('div','social-card-photo'),name=node('div','social-card-name',user?.name||'正在读取…');
+    portrait(user||{},photo);panel.append(photo,name);
     if(typeof user?.progress?.title==='string'&&user.progress.title){
       const tag=node('div','social-card-worn-title',user.progress.title);
       tag.title=user.progress.title;tag.setAttribute('aria-label','称号：'+tag.title);panel.append(tag);
@@ -152,15 +285,15 @@
       const known=relation(user.account);
       const add=button(known==='friend'?'已是好友':known==='outgoing'?'等待同意':'加好友',event=>requestFromCard(user,panel,displayedVersion,event.currentTarget),'social-card-button');add.disabled=known!=='none'||writing;
       actions.append(add);
-      const visitButton=button('拜访小家',()=>{closeCard();visit(user.account,'home');},'social-card-button');visitButton.disabled=known!=='friend';actions.append(visitButton);
+      const visitButton=button('拜访小家',()=>{if(relation(user.account)!=='friend')return;closeCard();visit(user.account,'home');},'social-card-button');visitButton.disabled=known!=='friend';actions.append(visitButton);
       if(known==='friend'&&root.BoxYard?.canExchange){
         const share=button('交换礼物盒',()=>{
-          if(displayedVersion!==cardVersion||!card?.contains(panel)||!root.BoxYard?.canExchange)return;
+          if(displayedVersion!==cardVersion||!card?.contains(panel)||relation(user.account)!=='friend'||!root.BoxYard?.canExchange)return;
           closeCard();root.BoxYard.openExchange(user.account,user.name);
         },'social-card-button');
         actions.append(share);
       }
-      const chatButton=button('发起聊天',()=>{closeCard();root.BoxPrivateChat?.open?.(user.account);},'social-card-button');chatButton.disabled=known!=='friend';actions.append(chatButton);
+      const chatButton=button('发起聊天',()=>{if(relation(user.account)==='friend'){closeCard();root.BoxPrivateChat?.open?.(user.account);}},'social-card-button');chatButton.disabled=known!=='friend';actions.append(chatButton);
     }
     if(user?.account===account()){
       const ownKunta=button('我的昆塔',()=>{
@@ -170,6 +303,7 @@
       ownKunta.disabled=writing||typeof root.BoxGame?.openYinweiFrame!=='function';actions.append(ownKunta);
     }
     panel.append(actions,node('p','social-card-status',message||''));card.append(panel);panel.querySelector('.social-card-close')?.focus();
+    if(!message)mountLocation(panel,name,user.account);
   }
   async function openCard(target){
     if(!safeAccount(target))return false;dropFriendAck();const token=++cardVersion,who=account();closeMenu();
@@ -185,11 +319,15 @@
   function scheduleRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{refreshTimer=0;if(!writing)refresh().catch(error=>report(error.message,true));},120);}
   async function refresh(){
     if(!initialized)return false;const token=++readVersion,who=account();
+    // A list read may finish after a newer socket move or disconnect. Keep
+    // only that newer presence, never a friend removed by the list response.
+    const prior=new Map(state.friends.map(row=>[row.account,row.presence]));
     const data=await request('/api/friends');
     if(token!==readVersion||who!==account()||Number(data.revision)<state.revision)return false;
+    const moves=new Map(state.friends.filter(row=>prior.get(row.account)!==row.presence).map(row=>[row.account,row.presence]));
     const chat=data.teamChat;
     state={
-      friends:Array.isArray(data.friends)?data.friends:[],
+      friends:Array.isArray(data.friends)?data.friends.map(row=>moves.has(row.account)?{...row,presence:moves.get(row.account)}:row):[],
       incoming:Array.isArray(data.incoming)?data.incoming:[],
       outgoing:Array.isArray(data.outgoing)?data.outgoing:[],
       blocks:Array.isArray(data.blocks)?data.blocks:[],
@@ -200,7 +338,7 @@
     root.BoxPrivateChat?.reconcileFriends?.({friends:state.friends,blocks:state.blocks,revision:state.revision});
     // A mutation or a friend's name change can invalidate displayed search state.
     if(searchResults)searchResults=searchResults.map(user=>({...user,relation:relation(user.account)}));
-    render();return true;
+    updateLocation();render();return true;
   }
   function relation(target){
     if(target===account())return 'self';if(state.blocks.some(user=>user.account===target))return 'blocked';
@@ -227,7 +365,11 @@
   }
   function personRow(user,extra,chat=false){
     const row=node('div','mm-row social-person');
-    const face=node('span','mm-dot'+(user.presence?.online?'':' off'));face.setAttribute('aria-hidden','true');
+    const face=chat?button('',()=>{
+      if(!writing&&relation(user.account)==='friend')openCard(user.account);
+    },'mm-dot'+(user.presence?.online?'':' off')):node('span','mm-dot'+(user.presence?.online?'':' off'));
+    if(chat){face.title='查看 '+user.name+' 的名片';face.setAttribute('aria-label',face.title);}
+    else face.setAttribute('aria-hidden','true');
     const name=node('span','social-person-name'),strong=node('b','mm-nm',user.name),small=node('small','',user.account);
     const direct=chat&&!!root.BoxPrivateChat?.open;
     function activate(){
@@ -247,7 +389,6 @@
     if(direct){
       row.className+=' mm-friend';row.dataset.account=user.account;
       const dot=node('span','mm-chat-count');dot.setAttribute('aria-hidden','true');face.append(dot);
-      face.addEventListener('click',event=>{event.stopPropagation();activate();});
       row.addEventListener('click',event=>{if(event.target===row)activate();});
     }
     row.append(face,name);if(extra)row.append(extra);
@@ -421,6 +562,7 @@
       if(!user)return;
       const wasOnline=!!user.presence?.online;
       user.presence={online:!!packet.user.online,server:packet.user.server,scene:packet.user.scene,owner:packet.user.owner};
+      if(locationCard?.target===user.account)updateLocation();
       if(!wasOnline&&user.presence.online)notifyOnline(user);
       if(wasOnline!==user.presence.online)render();
       return;

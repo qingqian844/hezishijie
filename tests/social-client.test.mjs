@@ -225,7 +225,10 @@ test('episode 3 friend notebook puts online first, preserves card access and sho
   const name=rows[1].querySelector('.social-person-name');
   assert.equal(name.getAttribute('aria-label'),'与 小松鼠 发起聊天，2 条未读');
   assert.equal(rows[0].querySelector('.mm-chat-count').hidden,true);
-  name.click();rows[0].querySelector('.mm-dot').click();
+  name.click();const face=rows[0].querySelector('.mm-dot');
+  assert.equal(face.tagName,'button');assert.equal(face.getAttribute('aria-label'),'查看 星星 的名片');
+  face.click();assert.equal(e.requests.at(-1).url,'/api/players/1003/public');
+  assert.ok(e.get('.social-card-book'));e.api.closeCard();rows[0].querySelector('.social-person-name').click();
   for(const key of ['Enter',' '])for(const fn of name.events.keydown)fn({key,preventDefault(){},stopPropagation(){}});
   assert.deepEqual(peers,['1002','1003','1002','1002']);assert.equal(e.get('.social-card-book'),null);
   count=0;e.emit('box:privatechatunread',{account:'9999'});assert.equal(rows[1].querySelector('.mm-chat-count').hidden,false);
@@ -288,4 +291,134 @@ test('notebook sends only current hall identity, refreshes its unread count, and
   entry.click();assert.deepEqual(opened,[17]);assert.equal(e.get('.mm-q').value,'');
   assert.ok(button(e,'唛群 [0]'));assert.equal(e.get('.mm-team-chat'),null);
   assert.doesNotMatch(e.get('.mm-list').textContent,/春风/);
+});
+
+async function locate({source='inn',scene='inn',server=20,owner='',friend=true}={}){
+  const e=environment({server:20,scene:source}),calls=[],dialogs=[],mail=[];
+  const presence={online:true,scene,server,owner},peer={account:'1002',name:'小海星'};
+  const {BoxOnline:live,BoxGame:game,BoxScenes:maps}=e.context;
+  maps.scenes={inn:{name:'潜水客栈'},dada:{name:'哒哒号船'},ballRoom:{name:'歌舞城'},divingroom:{name:'潜水客栈'},
+    '1':{name:'中央车站'},coffee:{name:'咖啡馆'},farm:{name:'农场'},home:{name:'小家院子'},mushroom1:{name:'格子屋'},
+    beach:{name:'海滩'},tang:{name:'堂'},mirrorDitch:{name:'反转落水沟'},peanutmine:{name:'花生星球矿场'}};
+  Object.assign(live,{sceneEpoch:'a',ready:true,room:{server:20,scene:source}});
+  game.stop=()=>{};game.mapPermission=id=>source==='dada'?'不能使用地图':id==='10'?'要戴太空头盔':'';
+  game.travelTo=(id,options)=>calls.push({id,options});
+  e.context.swal=options=>{dialogs.push(options);return Promise.resolve(false);};
+  e.context.BoxPost={openCompose:id=>mail.push(id)};
+  e.context.BoxPrivateChat={open(){},close(){},unreadFor(){return 0;}};
+  const row={...peer,presence};
+  await e.init({friends:friend?[row]:[]});
+  const opening=e.api.openCard(peer.account);
+  // An untrusted presence nested in a public response must not be used.
+  e.ack(e.requests.at(-1),{user:{...peer,presence:{...presence,scene:'dada'}}});
+  assert.equal(await opening,true);
+  const find=e.get('.social-place-find'),letter=e.get('.social-place-letter');
+  return {e,live,maps,game,calls,dialogs,find,letter,mail,
+    move(changes){e.api.onRealtime({type:'social-presence',user:{account:peer.account,...presence,...changes}});},
+    async lookup(changes={}){
+      const count=e.requests.length;
+      find.click();find.click();assert.equal(e.requests.length,count+1);
+      const request=e.requests.at(-1);
+      assert.equal(request.url,'/api/friends/visit?owner=1002&scene='+(['farm','mushroom1'].includes(scene)?scene:'home'));
+      assert.equal(request.options.adoptProfile,false);
+      e.ack(request,{owner:peer,presence:{...presence,...changes}});await settled();
+    }};
+}
+
+test('15:11–15:16: locate a friend at 20站台潜水客栈 without opening a duplicate room',async()=>{
+  const p=await locate();
+  assert.equal(p.find.textContent,'20站台潜水客栈');assert.equal(p.find.disabled,false);
+  assert.equal(p.e.get('.social-card-name').hidden,true);
+  await p.lookup();
+  assert.equal(p.calls.length,0);assert.equal(p.e.scenes.length,0);
+  assert.equal(p.e.get('.social-card-book'),null);
+  assert.equal(p.dialogs[0].title,'系统提示');
+  assert.equal(p.dialogs[0].content.textContent,'已经在潜水客栈了！不用转换场景。');
+  assert.equal(p.dialogs[0].content.querySelector('b').textContent,'潜水客栈');
+  p.letter.click();assert.deepEqual(p.mail,[]);
+});
+
+test('only accepted friends get a live locator; no stale room or mail after an account change or removal',async()=>{
+  const stranger=await locate({friend:false});
+  assert.equal(stranger.find.disabled,true);assert.equal(stranger.e.get('.social-card-place').hidden,true);
+  assert.equal(stranger.e.get('.social-card-name').hidden,false);assert.equal(stranger.letter.disabled,true);
+  const p=await locate();
+  p.move({scene:'ballRoom'});assert.equal(p.find.textContent,'20站台歌舞城');
+  p.move({online:false});assert.equal(p.find.disabled,true);assert.equal(p.find.textContent,'好友不在线');
+  for(const value of [{server:121},{server:'1'},{scene:'constructor'},{scene:'<b>站台</b>'}]){
+    p.move(value);assert.equal(p.find.disabled,true);assert.equal(p.find.querySelector('b'),null);
+    assert.equal(p.find.textContent,'位置暂不可用');
+  }
+  p.move({scene:'coffee',server:2});assert.equal(p.find.textContent,'2站台咖啡馆');
+  const refresh=p.e.api.refresh();p.e.ack(p.e.requests.at(-1),{friends:[],revision:2});await refresh;
+  assert.equal(p.e.get('.social-card-place').hidden,true);p.letter.click();assert.deepEqual(p.mail,[]);
+  const visits=p.e.requests.length;button(p.e,'拜访小家','.social-card-book').click();assert.equal(p.e.requests.length,visits);
+  const q=await locate();q.move({online:false});q.letter.click();q.letter.click();
+  assert.deepEqual(q.mail,['1002']);assert.equal(q.e.get('.social-card-book'),null);
+});
+
+test('public travel checks the original room again before arrival and never follows a moved or closed card',async()=>{
+  const p=await locate({scene:'ballRoom'});await p.lookup();
+  assert.equal(p.calls.length,1);assert.equal(p.calls[0].id,'ballRoom');
+  assert.equal(p.calls[0].options.beforeCommit(),true);
+  p.move({scene:'coffee'});assert.equal(p.calls[0].options.beforeCommit(),false);
+  const stale=await locate({scene:'coffee'});await stale.lookup({scene:'inn'});
+  assert.equal(stale.calls.length,0);assert.match(stale.e.get('.social-card-status').textContent,/变了/);
+  stale.e.tick();assert.equal(stale.e.requests.at(-1).url,'/api/friends');
+  for(const reason of ['close','move','replace','logout','reconnect']){
+    const q=await locate({scene:'coffee'});
+    const hold=q.lookup(); // settle() permits the card to change before a reply resumes
+    if(reason==='close')q.e.api.closeCard();
+    if(reason==='move')q.move({scene:'ballRoom'});
+    if(reason==='logout')q.e.emit('box:logout',{});
+    if(reason==='replace')q.e.adopt({...q.e.profile,account:'1009'});
+    if(reason==='reconnect')q.live.sceneEpoch='next';
+    await hold;assert.equal(q.calls.length,0,reason);
+  }
+});
+
+test('follow a verified house owner, never a different host, locked room, cabin or restricted itinerary',async()=>{
+  const p=await locate({scene:'farm',owner:'1002'});p.e.deferScenes();await p.lookup();
+  assert.equal(p.e.api.ownerForScene('farm'),'1001');assert.equal(p.e.navigations[0].scene,'farm');
+  assert.equal(p.e.navigations[0].finish(),true);assert.equal(p.e.api.ownerForScene('farm'),'1002');
+  const locked=await locate({scene:'mushroom1',owner:'1002'});locked.find.click();
+  assert.match(locked.e.requests.at(-1).url,/scene=mushroom1/);
+  locked.e.requests.at(-1).reject(Error('主人已经锁门'));await settled();
+  assert.match(locked.e.get('.social-card-status').textContent,/锁门/);assert.equal(locked.e.api.ownerForScene('mushroom1'),'1001');
+  for(const settings of [{scene:'farm',owner:'1003'},{scene:'beach'},{scene:'dada'},{scene:'divingroom'},
+      {scene:'peanutmine'},{scene:'mirrorDitch'},{scene:'tang',owner:'1002'},{source:'dada'},{source:'divingroom'}]){
+    const q=await locate(settings);await q.lookup();
+    assert.equal(q.calls.length,0);assert.equal(q.e.scenes.length,0);assert.ok(q.e.get('.social-card-status').textContent,JSON.stringify(settings));
+  }
+});
+
+test('switching stations requires explicit confirmation and verified landing before a second hop',async()=>{
+  for(const reason of ['cancel','yes','switched','disconnect','abandoned','busy','already']){
+    const p=await locate({server:2,scene:reason==='already'?'1':'coffee'}),stations=[];
+    p.e.context.swal=async options=>{assert.match(options.text,/2站台/);return reason!=='cancel';};
+    p.maps.prepare=async id=>{assert.equal(id,'1');if(reason==='abandoned')p.e.api.closeCard();};
+    p.live.switchStation=async server=>{
+      stations.push(server);p.e.adopt({...p.e.profile,server,scene:'1',revision:2});
+      p.live.sceneEpoch='b';p.live.room={server,scene:'1'};p.maps.load('1');
+      if(reason==='switched')p.maps.load('ballRoom');
+      if(reason==='disconnect')p.live.ready=false;
+    };
+    if(reason==='busy'){p.live.ready=false;p.find.click();}else await p.lookup();
+    await settled();
+    assert.deepEqual(stations,['cancel','abandoned','busy'].includes(reason)?[]:[2],reason);
+    assert.deepEqual(p.calls.map(c=>c.id),reason==='yes'?['coffee']:[],reason);
+    if(reason==='yes')assert.equal(p.calls[0].options.beforeCommit(),true);
+    assert.equal(p.e.requests.some(req=>req.url==='/api/station'),false);
+  }
+});
+
+test('a late roster refresh can revoke a friend but cannot move them back or bring them online',async()=>{
+  const p=await locate({scene:'coffee'}),snapshot={account:'1002',name:'小海星',presence:{online:true,scene:'coffee',server:20}};
+  for(const [i,change] of [{scene:'ballRoom'},{online:false},{online:true,scene:'inn'}].entries()){
+    const read=p.e.api.refresh();p.move(change);
+    p.e.ack(p.e.requests.at(-1),{revision:i+2,friends:i===2?[]:[snapshot]});await read;
+    if(i===0)assert.equal(p.find.textContent,'20站台歌舞城');
+    if(i===1)assert.equal(p.find.textContent,'好友不在线');
+    if(i===2)assert.equal(p.e.get('.social-card-place').hidden,true);
+  }
 });

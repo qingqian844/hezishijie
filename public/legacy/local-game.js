@@ -210,7 +210,7 @@
     if((id==='8'||id==='deepSea')&&!['shark','10033'].includes(hat))return '鲨鱼出没，危险！请戴上码头租借的“鲨鱼帽”进入！';
     return '';
   }
-  function travelTo(id){
+  function travelTo(id,{beforeCommit}={}){
     if(window.BoxTravel?.active)return false;
     if(scene===id){modal('系统提示','已经在'+window.BoxScenes.name+'了！不用转换场景。');return false;}
     const denied=mapPermission(id);
@@ -222,9 +222,9 @@
       return false;
     }
     clearMapPreview();
-    if(scene!=='1'||!window.BoxTravel)return window.BoxScenes?.load(id);
+    if(scene!=='1'||!window.BoxTravel)return window.BoxScenes?.load(id,beforeCommit?{beforeCommit}:undefined);
     const context=npcSyncIdentity(),identityEpoch=npcIdentityEpoch;
-    return window.BoxTravel.travel(id,{origin:scene,commit:()=>{const current=npcSyncIdentity();if(npcPageHidden||identityEpoch!==npcIdentityEpoch||!npcSameContext(context,current))return false;const error=mapPermission(id);if(error){modal('系统提示',error);return false;}return window.BoxScenes.load(id,{immediate:true});},onStart:()=>{closeAll();stop();$('#sceneTooltip')?.remove();document.body.style.cursor='';},onFinish:finishMapJourney});
+    return window.BoxTravel.travel(id,{origin:scene,commit:()=>{const current=npcSyncIdentity();if(npcPageHidden||identityEpoch!==npcIdentityEpoch||!npcSameContext(context,current))return false;const error=mapPermission(id);if(error){modal('系统提示',error);return false;}if(beforeCommit?.()===false)return false;return window.BoxScenes.load(id,{immediate:true});},onStart:()=>{closeAll();stop();$('#sceneTooltip')?.remove();document.body.style.cursor='';},onFinish:finishMapJourney});
   }
   function clearMapPreview(){
     $('#worldMapPreview')?.remove();$$('.worldMapDot').forEach(dot=>dot.removeAttribute('aria-describedby'));
@@ -638,5 +638,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();
