@@ -1557,9 +1557,19 @@
         "id": "droomO",
         "type": 0,
         "label": "退房"
+      },
+      {
+        "id": "droomBed",
+        "type": 0,
+        "label": "贝壳床 · 坐下休息"
       }
     ],
-    "doors": []
+    "doors": [
+      {
+        "id": "droomO",
+        "to": "inn"
+      }
+    ]
   },
   {
     "id": "colaShip",

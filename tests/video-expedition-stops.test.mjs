@@ -25,7 +25,7 @@ function world(){
   dispatchEvent:event=>ctx.emit(event.type,event),
   onSceneExit:(to,{clientX,pageY},node)=>exits.push([to,clientX,pageY,node.id]),
   onSceneHotspot:(id,label,detail)=>opened.push([id,label,detail.scene,detail.expedition]),
-  BoxGame:{moveTo:(x,y,now)=>moves.push([x+25,y+65,now])}});
+  BoxOnline:{ready:true},BoxGame:{moveTo:(x,y,now)=>moves.push([x+25,y+65,now])}});
  runInNewContext(source,ctx);
  const api=ctx.BoxScenes;
  return {api,moves,opened,exits,get,load:id=>{
@@ -157,4 +157,25 @@ test('underwater art follows the real picture origin at half scale, including la
  top=120.5;pic.emit('load');assert.equal(root.style['--dive-origin'],'-15px');
  load('8');assert.equal(root.style['--dive-art'],'url("/map/8.jpg")');
  load('ditch');top=80;pic.emit('load');assert.equal(root.style['--dive-origin'],'-15px');
+});
+
+test('the guest cabin can only be reached from reception; door and bed are separate keyboard targets',async()=>{
+ const {load,get,api,opened,exits}=world();
+ assert.equal(api.load('divingroom'),false);
+ const hash=JSON.parse(readFileSync(new URL('../public/legacy/scene-data.json',import.meta.url))).find(row=>row.id==='divingroom');
+ load('inn');load('divingroom');
+ assert.equal(api.assetFor('divingroom'),'/map/restored/divingroom-v1.webp');
+ assert.ok(existsSync(new URL('../public'+api.assetFor('divingroom'),import.meta.url)));
+ for(const sign of hash.signs){
+   const el=get(sign.id);assert.equal(el.getAttribute('aria-label'),sign.label);
+   assert.equal(el.getAttribute('role'),'button');assert.equal(el.tabIndex,0);
+ }
+ assert.ok(get('cabinWindow'));const bed=get('droomBed'),out=get('droomO');
+ bed.emit('keydown',{key:' '});assert.deepEqual(opened.at(-1).slice(0,3),['droomBed','贝壳床 · 坐下休息','divingroom']);
+ assert.equal(api.load('1'),false);assert.equal(await api.navigate('home'),false);
+ assert.equal(api.current,'divingroom');assert.equal(exits.length,0);
+ out.emit('keydown',{key:'Enter'});assert.deepEqual(exits,[['inn',878,380,'droomO']]);
+ load('inn');assert.equal(!!get('cabinWindow'),false);assert.ok(get('xiaoma'));
+ out.click();bed.click();assert.equal(exits.length,1);assert.equal(opened.length,1);
+ load('8');load('home');get('lastScene').click();assert.equal(exits.at(-1)[0],'8');
 });

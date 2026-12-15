@@ -134,6 +134,7 @@
     const oldX=parseFloat(getComputedStyle(player).left),oldY=parseFloat(getComputedStyle(player).top);
     const hasNavigation=scene==='coffee'||scene==='coffee2';
     if(!exit&&!hasNavigation){x=Math.max(5,Math.min(970,x));y=Math.max(155,Math.min(490,y));}
+    if(scene==='divingroom'&&!exit&&!instant)y=Math.max(295,y);
     if(!instant){const foot=window.LocalWorldBattles?.clipWalk(scene,{x:oldX+25,y:oldY+65},{x:x+25,y:y+65});if(foot){x=foot.x-25;y=foot.y-65;}}
     stop(!instant&&usesSpring()&&player.classList.contains('walkani'));
     const version=movementVersion;
@@ -187,6 +188,7 @@
     if(!permit())return;
     moveTo(event.clientX-25,event.pageY-65,false,{exit:true,doorId:door.id,onArrival:()=>{
       if(scene!==origin||!door.isConnected||!permit())return;
+      if(scene==='divingroom'&&!window.BoxOnline?.ready){modal('系统提示','客栈正在重新连接，请稍后退房。');return;}
       if(window.BoxTheater?.handleHotspot(door.id))return;
       window.BoxScenes?.load(destination);
     }});
@@ -199,6 +201,7 @@
     else if(result.reason!=='pagehide')$('#openMap').focus();
   }
   function mapPermission(id){
+    if(scene==='divingroom')return '想要离开，得先点右侧的舱门退房哦！';
     if(scene==='dada')return '船上危险！不能使用地图！';
     const hat=String(profile.outfit?.hat||profile.hat||'default');
     if((id==='10'||id==='blackHole')&&!['space','10007'].includes(hat))return '戴上太空头盔才能去梦乡哦，去盒子商城领取吧！';
@@ -212,7 +215,7 @@
     if(scene===id){modal('系统提示','已经在'+window.BoxScenes.name+'了！不用转换场景。');return false;}
     const denied=mapPermission(id);
     if(denied){
-      if((id==='10'||id==='blackHole')&&scene!=='dada'){
+      if((id==='10'||id==='blackHole')&&scene!=='dada'&&scene!=='divingroom'){
         const context=npcSyncIdentity(),identityEpoch=npcIdentityEpoch,generation=npcGeneration;
         modal('系统提示',denied,['取消','去看看']).then(go=>{if(go&&!npcPageHidden&&identityEpoch===npcIdentityEpoch&&generation===npcGeneration&&npcSameContext(context,npcSyncIdentity())){closeAll();window.BoxScenes?.load('mall');}});
       }else modal('系统提示',denied);
@@ -249,7 +252,7 @@
     const groups=[['1','midao','towerHall','meditationRoom'],['10','peanutmine','peanutplanet','spaceStation'],['2','gamehall','raceTrack','snowMount'],['3','coffee2','coffee','mall','factory','baozipu'],['4','townHall','townHall2','mail','bank','matou','dada','book','paintingRoom','square'],['5','nongshe','ranch','shichang','home','homeEarly','farm','spiritRoom','garage','cellRoom','mushroom1','garden1','bear1','strawberry1'],['6','boomzone','volcano','pyramid','oasis','termitarium'],['dinosaur','beach','stonehenge','tribe','forest','mouth'],['9','tang'],['8','ballRoom','colaShip','ditch','inn','divingroom'],['7','treeHouse']];
     const group=groups.find(ids=>ids.includes(scene))?.[0]||scene,i=mapPoints.findIndex(p=>p[0]===group);$$('.worldMapDot').forEach((d,n)=>d.classList.toggle('currentLoc',i===n));
   }
-  function openWorldMap(){if(scene==='dada'){modal('系统提示','船上危险！不能使用地图！');return false;}window.BoxTeamCombat?.close();toggle('worldMap');updateMapLabel();updateMarker();return true;}
+  function openWorldMap(){if(scene==='dada'||scene==='divingroom'){modal('系统提示',mapPermission('1'));return false;}window.BoxTeamCombat?.close();toggle('worldMap');updateMapLabel();updateMarker();return true;}
   $('#openMap').onclick=openWorldMap;
   $('#backpack').onclick=()=>{window.BoxTeamCombat?.close();toggle('backpackPic');$('#bpAvatar .box').innerHTML=front;paint();};
   $('#action').onclick=()=>{window.BoxTeamCombat?.close();hide('magicPanel');toggle('actionPanel')};
@@ -288,7 +291,10 @@
   $('#actionGreet').onclick=()=>{stop();window.BoxAvatarActions?.greet(player,profile.skin);hide('actionPanel');window.BoxOnline?.action('greet');};
   $('#actionDance').onclick=()=>{stop();window.BoxAvatarActions?.dance(player,profile.skin);hide('actionPanel');window.BoxOnline?.action('dance');};
   const sitDirections=[6,7,0,5,null,1,4,3,2];
-  $$('.actionSit').forEach((b,i)=>{b.setAttribute('aria-label',sitDirections[i]===null?'按当前朝向坐下':'朝向'+(i+1)+'坐下');b.onclick=()=>{const dir=sitDirections[i]??Number(player.dataset.dir??3);stop();face(dir);window.BoxAvatarActions?.sit(player,profile.skin,dir);hide('actionPanel');window.BoxOnline?.action('sit');};});
+  function sitDown(dir){
+    stop();face(dir);window.BoxAvatarActions?.sit(player,profile.skin,dir);hide('actionPanel');window.BoxOnline?.action('sit');
+  }
+  $$('.actionSit').forEach((b,i)=>{b.setAttribute('aria-label',sitDirections[i]===null?'按当前朝向坐下':'朝向'+(i+1)+'坐下');b.onclick=()=>sitDown(sitDirections[i]??Number(player.dataset.dir??3));});
   $$('.actionEmoji').forEach((b,i)=>{b.setAttribute('aria-label','表情'+(i+1));b.onclick=()=>{const box=$('#move .emojiBox');box.style.backgroundImage=b.style.backgroundImage;box.style.display='block';hide('actionPanel');window.BoxOnline?.action('emoji',i+1);clearTimeout(emojiTimer);emojiTimer=setTimeout(()=>box.style.display='none',4500);};});
   function preventArtworkDrag(e){
     if(e.target.closest?.('img')&&!e.target.closest('input,textarea,[contenteditable]:not([contenteditable="false"])'))e.preventDefault();
@@ -516,6 +522,19 @@
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
         if(id==='ironGuard'&&i===0){if(npcTicketCurrent(ticket))openFrame('canvas/yinwei/index.html?view=missions','隐卫使命');return;}
+        if(id==='xiaoma'&&context.scene==='inn'&&i===0){
+          try{
+            if(!await modal('系统提示','目前暂不增长盒龄，是否免费入住A套餐房间？',true)||!npcTicketCurrent(ticket))return;
+            const ok=()=>window.BoxOnline?.ready&&window.BoxOnline.room?.scene==='inn'&&window.BoxOnline.room.server===context.server;
+            if(!ok()){modal('系统提示','潜水客栈正在连接，请稍后再试。');return;}
+            // Loading closes the NPC dialog (and its ticket) on purpose.
+            // Recheck the original guest, scene and socket at commit.
+            const epoch=window.BoxOnline.sceneEpoch;
+            const live=()=>ok()&&epoch===window.BoxOnline.sceneEpoch&&!npcPageHidden&&ticket.identityEpoch===npcIdentityEpoch&&npcSameContext(context,npcSyncIdentity());
+            window.BoxScenes.load('divingroom',{beforeCommit:live});
+          }finally{finishNpcTicket(ticket);}
+          return;
+        }
         if(id==='zuozuo'&&context.scene==='ditch'&&i===0){
           if(npcTicketCurrent(ticket))window.LocalWorldBattles?.openSupplies?.();
           finishNpcTicket(ticket);return;
@@ -567,6 +586,10 @@
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='droomBed'&&scene==='divingroom'){
+      const [x,y]=window.BoxScenes.scenes.divingroom.ops.find(op=>op.id===id).doorway.foot;
+      moveTo(x-25,y-65,false,{exit:true,onArrival:()=>{if(scene==='divingroom')sitDown(2);}});return;
+    }
     if(details?.scene===scene&&Number.isSafeInteger(details.expedition)){stop();openYinweiFrame('canvas/yinwei/expedition.html?area='+details.expedition,'隐卫探险',scene);return;}
     if(id==='antGuard'){stop();openYinweiFrame('canvas/antguard/index.html','灭蚁小卫士');return;}if(id==='alchemyPot'){stop();openYinweiFrame('canvas/alchemy/index.html','炼金锅');return;}if(id==='bhCatch'){stop();openYinweiFrame('canvas/bhcatch/index.html','捕捉成长剂');return;}if(id==='stonehengeSecret'){closeAll();stop();window.LocalWorldBattles?.openCamp();return;}if(window.BoxVoyage?.handleHotspot(id))return;if(id==='dada'){window.BoxQuay?.board();return;}if(id==='getSwimCap'){claimQuaySwim();return;}if(id==='getSpaceCap'||id==='getSharkCap'){claimMapHat(id==='getSpaceCap'?'space':'shark');return;}if(window.BoxBirth?.handleHotspot(id))return;if(window.BoxCraft?.handleHotspot(id))return;if(['farmFlip','luckyFarm','farmLucky','luckyFlip','showCard'].includes(id)){window.BoxFarm?.handleHotspot('farmFlip');return;}if(window.BoxTimedEvents?.handleHotspot(id))return;if(window.BoxKnowledge?.handleAction(id))return;if(id==='homeDecoration'){closeAll();window.BoxHome?.showWarehouse();return;}if(window.BoxOath?.handleHotspot(id))return;if(window.BoxLibrary?.handleHotspot(id))return;if(window.BoxGalaxyParts?.handleHotspot(id))return;if(window.BoxTheater?.handleHotspot(id))return;if(window.BoxTeams?.handleHotspot(id))return;if(window.BoxMining?.handleHotspot(id))return;if(window.BoxDream?.handleHotspot(id))return;if(window.BoxFarmGuide?.handleHotspot(id))return;if(window.BoxFarmDelivery?.handleHotspot(id))return;if(window.BoxFarm?.handleHotspot(id))return;if(games[id]){launchGame(id);return;}if(id==='skinPanel'){closeAll();window.BoxAppearance?.open();return;}if(id==='garageGrowth'||id==='garageGuide'){closeAll();stop();if(id==='garageGuide')window.BoxGarageGrowth?.openGuide();else window.BoxGarageGrowth?.open();return;}if(id==='garageTransport'){closeAll();window.BoxCompanions?.openGarage();return;}if(id==='summonSprit'){closeAll();window.BoxCompanions?.openSpirits();return;}if(id==='newspaper'){openFrame('local-news.html','往期盒报');return;}if(id==='meditationRoomData'){return openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔');}if(scene==='tower1F'&&Object.hasOwn(towerTargets,id)){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+towerTargets[id],'使命之塔备战','tower1F');}if(details?.dialogue){npcDialogue(details.dialogue,id);return;}if(label)modal(label,'更多内容敬请期待。');};
   window.addEventListener('box:spiritinspect',e=>{const account=String(e.detail?.account||profile.account);if(!/^[1-9]\d{6}$/.test(account))return;let instanceId;if(account===profile.account){const rows=profile.inventory?.spirits||[],row=e.detail?.instanceId?rows.find(item=>item.instanceId===e.detail.instanceId&&item.id===e.detail.id):e.detail?.id?rows.find(item=>item.id===e.detail.id):rows.find(item=>item.instanceId===profile.spiritInstance);if(!row?.instanceId)return;instanceId=row.instanceId;}closeAll();stop();window.BoxCompanions?.openCard({account,instanceId});});

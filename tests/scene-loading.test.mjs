@@ -444,7 +444,7 @@ test('the ditch needs trail art, activities and coastal styles; none blocks a ce
   await styles('1');assert.equal(links.length,0);
   const trip=styles('ditch'),dive=styles('8');
   assert.deepEqual(links.map(a=>a.href.split('?')[0]),['local-world-battles.css','local-expeditions.css','local-dive.css']);
-  links[2].onload();await styles('inn');await styles('ballRoom');await styles('colaShip');
+  links[2].onload();await styles('inn');await styles('divingroom');await styles('ballRoom');await styles('colaShip');
   links[0].onload();await dive;
   links[1].onload();await trip;
   await styles('beach');await styles('volcano');assert.equal(links.length,3);

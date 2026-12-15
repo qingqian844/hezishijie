@@ -306,3 +306,20 @@ test('cancelled, rejected, cross-account, stale, incomplete or superseded statio
     api.close();assert.equal(timers.size,0);
   }
 });
+
+test('guest-room retry belongs to one join and a failed checkout restores only the correct guest',async()=>{
+ const {api,context,socket,timers,handlers}=stationClient(),loads=[];
+ context.BoxScenes.load=id=>loads.push(id);
+ const goto=scene=>{context.BoxScenes.current=scene;handlers.get('box:scenechanged')();};
+ const failed=(scene,resume,retry=false)=>socket.receive({type:'error',code:'inn',message:'客房尚未确认',requested:{scene,server:1},resume,retry});
+ goto('divingroom');
+ await assert.rejects(api.switchStation(4),/退房/);
+ failed('divingroom','inn',true);
+ const retry=[...timers.values()].at(-1);retry();
+ assert.equal(socket.sent.at(-1).scene,'divingroom');
+ const epoch=api.sceneEpoch;
+ retry();assert.equal(api.sceneEpoch,epoch);
+ goto('inn');failed('divingroom','inn');assert.deepEqual(loads,[]);
+ failed('inn','divingroom');assert.deepEqual(loads,['divingroom']);
+ api.close();
+});

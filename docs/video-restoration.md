@@ -80,6 +80,7 @@
 | 3 · 14:37–14:45 | 白天 15:00–16:00（北京时间）戴鲨鱼帽到马里亚纳，点右下两只竹篮，分别领冰弹 200 个和火球 200 枚。海滩也有两个篮子。背包 → 道具核对，进土鱼沟点左边「巨蚊兽出没」牌查看弹量与召集入口。 |
 | 3 · 14:45 | 土鱼沟左侧「巨蚊兽出没」：北京时间 **15:00–16:00**、**19:00–20:00**。先在巨石阵点头骨选择阵营。带好弹药，到土鱼沟后点告示换回本阵营帽，等小广播和落地倒计时。按 1 发火球、2 发冰弹，或直接点巨蚊兽。火克冰、冰克火，普通属性两种都可用。 |
 | 3 · 14:38–15:43 | 马里亚纳：悬停或聚焦左下的拉链，沿缝隙去土鱼沟，点右下「作作」看阵营和补给；右侧贝壳返回。点中央大鱼嘴进潜水客栈，走到左上的圆门出门。回到马里亚纳点左上章鱼，进入歌舞城。 |
+| 3 · 15:02–15:38（大厅）＋旧版脚本 | 潜水客栈 → 小马枪枪 → 我要住店 → 确认免费入住 A 套餐。点左边的贝壳床坐下休息，点右边有红色手轮的舱门「退房」回前台。 |
 | 3 · 15:59–16:13、16:57–17:21 | 歌舞城 → 点白描边的架子鼓或音响 → 点风车「娱乐」→ 小盒子摇风车，表演结束时底部头像旁浮出盾牌「体 +1」。在乐器旁分别捡盒币和奖章，点咪咪美人鱼看舞台体力与荣誉。可同时开两件乐器，点话筒能跳舞。同场玩家能听到演奏，但不能代捡。中央车站另有八键琴、音乐周舞台和气球公告。 |
 
 ## 参考画面和补完规则的区别
@@ -139,9 +140,21 @@
 - 马里亚纳弹药、数量、「系统提示」和左侧巨蚊牌取自第 3 集；项目旧活动与场景资料给出 12113 冰弹 / 12112 火球、每天领取时段、每种限领一次、可捡的场景和飞入背包动画。此版在服务端按北京时间记账，两处海边篮子共享每日次数，沙漠旧活动也计入冰弹额度。散落点在冰激凌雪山、海滩（冰弹）、吐哈拉沙漠、土著部落（火球），一次一枚；每 10 分钟换点、每种每天最多 10 枚为本版规则。旧编号和现用弹药都能用，领取不等于消耗。告示的两段时间不是领取时段。
 - 告示只拍清了土鱼沟的两个时段，并没有拍到具体刷新算法。**本地补完**：每站、每时段一次，在场有已戴本阵营帽、持有弹药且没有其他对战的玩家才会自动召集；要留足 5 秒预告和 180 秒战斗时间。本时段手动召集过就不再自动重复，已有战斗和休息期不会被覆盖。三张图的手动召集保留。单纯到场不会扣道具、进入战斗锁或分奖励。QQ 播报 `/hezi/wb.php` 继续只读真实场次；没有已确认的下一场时，不把时段或休息结束时间当成生成时刻。
 - 第 3 集 14:45 和 15:02–15:38 能看见作作、灯链、小马枪枪、舱盖开合、茶桌遮挡和出入口。两位 NPC 的名字与造型来自项目中已有的地图资料和角色图。出口按当前底图定位，不复用低清屏幕坐标；作作的说明文字、拉环切换灯光和舱盖周期是本版补充，并非录像中已演示的任务或机关。
+- 第 3 集只拍到了大厅，没进客房。免费 A 套餐、入住不增加盒龄、退房返回前台和按盒号分房沿用项目旧脚本。贝壳床和鱼窗是本版补完。关页重登仍在自己的房间，门口退房后才能再通过地图换站、串门。不会扣盒币、盒晶或消耗鲨鱼帽。
+
+### 潜水客栈客房图
+
+<details><summary>客房画面来源与生成提示词</summary>
+
+[客房背景 WebP](../public/map/restored/divingroom-v1.webp) 用内置 image_gen 根据以下文字生成，转为 WebP 后作为可行走场景底图使用。门、床、气泡与角色由游戏单独渲染；没有将视频截图铺成地图，也不需要在线生成图片。
+
+> A single original finished background plate for a classic children's social point-and-click game, horizontal landscape composition 1.59:1 (1024 x 645). A whimsical underwater hotel guest cabin hand-built as a charming 3D miniature with painted clay, old diving brass, warm coral lacquer, enameled iron and enamel-blue details. Cozy and sunny, clear rich colors. Front cutaway dollhouse view with a moderately high camera angle looking slightly down. It is a playable room: leave the entire lower 45% mostly open luminous turquoise tiled floor with caustic ripple light and soft reflections, center to foreground absolutely clear for the player to walk on. No character, avatar, lettering, numbers, text, logos, icons, watermark, buttons or UI. The upper 55% is a round rust-red submarine cabin wall with ribs of coiled hose, glass portholes and a bit of nautical pipework. On the LEFT against the back wall is a charming made-up small bed built from an open pink scallop shell and soft blue duvet with a cream pillow, with a glowing warm little pearl lamp beside it. Directly in CENTER on back wall a wide round-cornered capsule-shaped brass-trim aquarium window shows sunbeams through clear blue undersea water, small silhouettes of passing fish, colorful sea plants at lower border. On the RIGHT at around 83% of image width is one very obvious round exit hatch, a marine silver blue pressure door with rivets and a red ship-wheel in center and yellow lamp above. Clear path from center to door. A few starfish and coral details frame only the outermost bottom corners. Everything reads clearly at small game size. Tactile, whimsical and appealing, smooth chunky shapes, soft shadow, stylized realistic macro studio lighting in a tabletop miniature, no depth of field blur, no flat illustration, no dark corners, no panoramic distortion, not a grid, no border.
+
+</details>
 
 ## 针对性检查
 
+- 潜水客栈、私人房间、换站限制与重新登录：`node --test tests/video-dive-inn.test.mjs tests/video-dive-client.test.cjs tests/episode2-generic-npc-dialogue.test.mjs tests/online-client.test.mjs`
 - 海底补给、重复领取、旧弹药与战斗：`node --test tests/video-map-pickups.test.mjs tests/video-mosquito-window.test.mjs tests/world-battle-client.test.mjs tests/world-battle-store.test.mjs tests/world-battle-concurrency.test.mjs tests/timed-events-api.test.mjs tests/inventory-fidelity.test.cjs`。
 - 地图换站、房间隔离和快捷入口：`node --test tests/video-map-stations.test.mjs tests/video-map-journeys.test.cjs tests/realtime.test.mjs tests/online-client.test.mjs`
 - 绿点、双人过门与探险：`node --test tests/video-expedition-stops.test.mjs tests/map-world-navigation.test.mjs tests/kunta-expeditions.test.mjs tests/kunta-api-integration.test.mjs tests/video-expeditions-client.test.cjs`。

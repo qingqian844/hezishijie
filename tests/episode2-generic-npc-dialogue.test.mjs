@@ -392,3 +392,52 @@ test('the ditch guide opens the real supplies only by explicit choice and only w
  const stale=ask();e.ctx.BoxScenes.load('8');stale.onclick();
  assert.equal(opened,1);assert.equal(e.transport.length,0);
 });
+
+function reception(){
+ const e=environment();
+ e.ctx.BoxScenes.scenes.divingroom=scenes.divingroom;
+ e.ctx.BoxScenes.load('inn');
+ e.adoptReal(savedProfile(e,{scene:'inn',visitOwner:''}));
+ Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'inn',server:e.profile().server},sceneEpoch:3});
+ e.open('xiaoma',scenes.inn.dialogues[0]);
+ e.stay=()=>e.control('event1').click();
+ return e;
+}
+
+test('free check-in has one real confirmation, checks the same guest at decode, and never dispatches a payment',async()=>{
+ const e=reception(),accepted=[];
+ const load=e.ctx.BoxScenes.load.bind(e.ctx.BoxScenes);
+ e.ctx.BoxScenes.load=(id,options)=>{accepted.push({id,options});return true;};
+ const old=e.control('event1');assert.equal(old.textContent,'我要住店');
+ const request=e.stay();old.onclick();
+ assert.equal(e.prompts.length,1);assert.match(e.prompts[0].options.text,/暂不增长盒龄.*免费入住A套餐/);
+ e.prompts[0].resolve(true);await request;await flush();
+ assert.equal(accepted.length,1);assert.equal(accepted[0].id,'divingroom');
+ e.ctx.BoxGame.closePanels();assert.equal(accepted[0].options.beforeCommit(),true);
+ e.ctx.BoxOnline.sceneEpoch++;assert.equal(accepted[0].options.beforeCommit(),false);
+ assert.equal(e.transport.length,0);
+ load('divingroom');assert.equal(e.ctx.BoxGame.travelTo('10'),false);
+ assert.equal(e.ctx.BoxGame.handbookAction('map'),false);
+ assert.match(e.notices.at(-1).text,/退房/);assert.equal(e.prompts.length,1);
+});
+
+test('cancel, stale guest, disconnected lobby and superseded confirmation stay out of the room',async()=>{
+ for(const change of [null,e=>e.ctx.BoxScenes.load('8'),e=>e.parentLogout(),e=>e.ctx.BoxOnline.ready=false,
+   e=>e.ctx.BoxOnline.room.scene='8',e=>e.adoptReal(savedProfile(e,{server:5})),e=>e.open('xiaoma',scenes.inn.dialogues[0])]){
+   const e=reception(),request=e.stay();
+   change?.(e);e.prompts[0].resolve(!!change);await request;await flush();
+   assert.equal(e.sceneLoads.includes('divingroom'),false);assert.equal(e.transport.length,0);
+ }
+});
+
+test('a guest sits on reaching the shell bed, not after walking away',()=>{
+ const e=reception(),actions=[];
+ e.ctx.BoxOnline.action=kind=>actions.push(kind);
+ e.ctx.BoxScenes.load('divingroom');
+ const bed=()=>e.ctx.onSceneHotspot('droomBed','贝壳床 · 坐下休息',{scene:'divingroom'});
+ bed();e.ctx.BoxGame.moveTo(631,390);e.tick(9000);
+ assert.deepEqual(actions,[]);
+ bed();e.tick(9000);assert.deepEqual(actions,['sit']);
+ assert.deepEqual(position(e),['188px','240px']);
+ e.ctx.BoxGame.moveTo(450,0);e.tick(9000);assert.equal(position(e)[1],'295px');
+});

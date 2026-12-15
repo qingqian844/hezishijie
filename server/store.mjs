@@ -165,6 +165,10 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     const allowed=['server','scene','visitOwner','visitTeamId','x','y','direction']; if(!position||Object.keys(position).some(k=>!allowed.includes(k)))throw new ApiError(400,'INVALID_POSITION','场景位置无效');
     return mutate(account,p=>{const before={scene:p.scene,owner:p.visitOwner,server:p.server,x:p.x,y:p.y};if('server'in position){if(!Number.isInteger(position.server)||position.server<1||position.server>120)throw new ApiError(400,'INVALID_SERVER','服务器无效');p.server=position.server;}
       if('scene'in position){if(typeof position.scene!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(position.scene))throw new ApiError(400,'INVALID_SCENE','场景无效');p.scene=position.scene;}
+      // Selection after a new login can restore the same guest cabin on
+      // another station. Live party/friend redirects must first check out.
+      if(before.scene==='divingroom'&&before.server!==p.server&&getLiveActor(account)?.scene==='divingroom')
+        throw new ApiError(409,'INN_CHECKOUT','请先从潜水客栈退房。');
       if('visitOwner'in position){if(typeof position.visitOwner!=='string'||(position.visitOwner!==''&&!/^[1-9]\d{6}$/.test(position.visitOwner)))throw new ApiError(400,'INVALID_OWNER','房主无效');p.visitOwner=position.visitOwner;}
       if('visitTeamId'in position){if(position.visitTeamId!==null&&(!Number.isSafeInteger(position.visitTeamId)||position.visitTeamId<=0))throw new ApiError(400,'INVALID_TEAM','驻地无效');p.visitTeamId=position.visitTeamId;}
       if(before.scene==='home'&&(p.scene!=='home'||p.visitOwner!==before.owner||p.server!==before.server))

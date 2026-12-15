@@ -12,7 +12,7 @@
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-40']},
     {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone'],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-76']},
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-73']},
-    {rooms:['8','ditch','inn','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-77']},
+    {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-78']},
     {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-16']},
     // Garage inventory can be opened anywhere; only the PK layer is garage-only.
     {rooms:['garage'],id:'garagePK',title:'赛车对战',files:['local-garage-pk.css?v=video-19']}

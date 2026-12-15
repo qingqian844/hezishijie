@@ -298,6 +298,7 @@
     if(!Number.isSafeInteger(server)||server<1||server>120)throw Error('请输入 1 到 120 之间的站台号。');
     if(server===desired.server)throw Error('你已经在这个站台了。');
     if(desired.scene==='dada')throw Error('船上危险！不能使用地图！');
+    if(desired.scene==='divingroom')throw Error('请先从潜水客栈退房。');
     const api=root.BoxAPI,current=api?.getProfile?.();
     if(!ready()||positionHandoff||committingStation||!api?.adopt||!root.BoxScenes?.load||
        !currentAccount(current?.account)||current.server!==desired.server||String(sceneNow())!==desired.scene)
@@ -418,6 +419,20 @@
     }
     if(packet.type==='error'){
       if(packet.code==='station'){if(transfer&&packet.requestId===transfer.requestId)cancelStation(packet.message);return;}
+      if(packet.code==='inn'){
+        if(!packet.requested||!matchingRoom(packet.requested)||joined)return;
+        const epoch=roomGeneration,token=generation;
+        if(packet.retry){
+          later(()=>{if(started&&!joined&&generation===token&&roomGeneration===epoch)join();},1150);
+          status(packet.message);return;
+        }
+        if(['inn','divingroom'].includes(packet.resume)){
+          if(String(sceneNow())===packet.resume)join();
+          else root.BoxScenes?.load(packet.resume);
+          root.swal?.('系统提示',packet.message);
+        }
+        return;
+      }
       const wait=movementWaiters.get(packet.requestId);if(wait){movementWaiters.delete(packet.requestId);clearLater(wait.timer);wait.resolve(false);}
       if(packet.code==='visit'&&packet.requested&&(!matchingRoom(packet.requested)))return;
       if(packet.code==='movement'&&packet.position)selfPosition(packet.position);

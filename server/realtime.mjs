@@ -49,7 +49,12 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   function playerSpeed(profile,account){return movementSpeed(profile)*worldSpeed(account);}
   function syncMovementSpeed(c){const next=playerSpeed(c.profile,c.account);if(c.authorizedSpeed!==undefined&&next!==c.authorizedSpeed){c.credit=Math.min(c.credit,80,next*MOVE_BURST_SECONDS);c.moveAt=Date.now();}c.authorizedSpeed=next;return next;}
   function send(c,data){if(c.ws.readyState===WebSocket.OPEN&&c.ws.bufferedAmount<262144)c.ws.send(JSON.stringify(data));}
-  function roomKey(c){return c.server+':'+c.scene+':'+(c.scene==='tang'?'team:'+c.teamId:PRIVATE.has(c.scene)?c.owner:'public');}
+  // A guest cabin is private even on the same station. It is not a house:
+  // visitors, clients and moderation payloads cannot choose its occupant.
+  function roomKey(c){
+    const group=c.scene==='divingroom'?'sleep:'+c.account:c.scene==='tang'?'team:'+c.teamId:PRIVATE.has(c.scene)?c.owner:'public';
+    return c.server+':'+c.scene+':'+group;
+  }
   function scope(c){return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{teamId:c.teamId}:{})};}
   function profileFields(profile,account){
     const hat=safeHat(effectiveHat(profile));
@@ -249,7 +254,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     if(disposed||!result?.applied)return;
     for(const profile of result.profiles||[])updateProfile(profile);
     if(job.channel==='chat'){
-      const ctx=job.context,key=ctx.server+':'+ctx.scene+':'+(ctx.scene==='tang'?'team:'+ctx.teamId:PRIVATE.has(ctx.scene)?ctx.owner:'public');
+      const ctx=job.context,key=roomKey({...ctx,account:job.account});
       broadcast(key,{type:'chat-retracted',id:job.eventId,account:job.account,...ctx});
     }
     for(const account of result.notifyAccounts||[job.account]){
@@ -352,6 +357,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         deny('当前场景已有变化，请重新打开地图。');return;
       }
       if(c.scene==='dada'){deny('船上危险！不能使用地图！');return;}
+      if(c.scene==='divingroom'){deny('请先从潜水客栈退房。');return;}
       if(server===c.server){deny('你已经在这个站台了。');return;}
       if(!allowed(c,'join',1,5)){deny('换站太快了，请稍后再试。');return;}
       try{
@@ -363,8 +369,17 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       c.profile=transferProfile;m={server,scene:'1'};
     }
     if(transfer||m.type==='join'){
-      if(!transfer&&!allowed(c,'join',1,5)){error(c,'rate','切换场景太快');return;}
+      const origin=c.room?c:c.profile?.position||c.profile;
+      const cabin=origin?.scene==='divingroom'||m.scene==='divingroom';
+      const declined=(message,retry=false)=>error(c,'inn',message,{
+        requested:{scene:m.scene,server:m.server},resume:origin.scene==='divingroom'?'divingroom':'inn',retry
+      });
       if(!station(m.server)||!scenes.has(m.scene)){error(c,'room','场景不存在');return;}
+      if(!transfer&&!allowed(c,'join',1,5)){
+        if(cabin&&origin)declined('切换太快，正在重新确认客房。',true);
+        else error(c,'rate','切换场景太快');
+        return;
+      }
       if(c.positionHandoff&&(m.server!==c.positionHandoff.server||m.scene!==c.positionHandoff.scene)){error(c,'handoff','正在前往火焰山，请先接收服务器传送');return;}
       let owner='',teamId=null;
       if(PRIVATE.has(m.scene)){
@@ -380,6 +395,10 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         }catch(errorValue){error(c,'visit',errorValue.message||'当前不能拜访这个小家',{requested:{server:m.server,scene:m.scene,owner,...(m.scene==='tang'?{teamId:m.teamId}:{})}});return;}
       }else if(m.owner!==undefined&&m.owner!==''){error(c,'visit','公共场景不能指定房主',{requested:{server:m.server,scene:m.scene,owner:m.owner}});return;}
       const same=c.room&&c.server===m.server&&c.scene===m.scene&&c.owner===owner&&c.teamId===teamId;
+      if(cabin&&(!origin||origin.server!==m.server||![origin.scene,m.scene].every(s=>s==='inn'||s==='divingroom'))){
+        if(!origin){error(c,'room','客房状态未确认');return;}
+        declined(origin.scene==='divingroom'?'请先从潜水客栈退房。':'请找潜水客栈的小马枪枪办理入住。');return;
+      }
       if(!same){
         if(m.scene==='dada'){
           const state=fleet.board({account:c.account,server:m.server,previous:c.scene,previousServer:c.server,profile:c.profile},gameTime());
@@ -389,8 +408,17 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         // Use only the previous authenticated room and the same foot points
         // as local-scenes.js. Never accept an arrival position from a join.
         const stops=sceneStops?.[m.scene]?.landings;
-        const landing=(c.room&&c.server===m.server&&stops?.[c.scene])||stops?.default;
+        const landing=(origin?.server===m.server&&(c.room||cabin)&&stops?.[origin.scene])||stops?.default;
         const [footX,footY]=landing||[537,465];
+        // Save guest check-in/out before changing the roster. A failed write
+        // must not leave the guest asleep only on one side of the connection.
+        if(cabin&&origin.scene!==m.scene){
+          try{
+            transferProfile=store.savePosition(c.account,{server:m.server,scene:m.scene,visitOwner:'',x:footX-25,y:footY-65,direction:5});
+            if(transferProfile?.account!==c.account||transferProfile.scene!==m.scene||transferProfile.server!==m.server)throw Error();
+            c.profile=transferProfile;
+          }catch{declined('客房状态未保存，请稍后再试。');return;}
+        }
         const first=!c.hasJoined;leave(c);c.server=m.server;c.scene=m.scene;c.owner=owner;c.teamId=teamId;c.positionHandoff=null;
         const stored=c.profile?.position||c.profile;
         const storedOwner=PRIVATE.has(m.scene)?String(stored?.visitOwner||c.account):'';
@@ -399,7 +427,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         c.credit=80;c.moveAt=Date.now();c.room=roomKey(c);c.hasJoined=true;
         if(!rooms.has(c.room))rooms.set(c.room,new Set());rooms.get(c.room).add(c);
         const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);
-        if(!transfer){
+        if(!transferProfile){
           try{store.recordHomeVisit?.(c.account,c.owner,c.scene);}catch{}
           await save(c,true);
         }else c.saved=serverTime;
