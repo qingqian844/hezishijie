@@ -24,7 +24,7 @@ async function fixture(t,{rateLimits=false}={}){
  t.after(async()=>{await new Promise(done=>server.close(done));store.close();const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
  return {store,user,request,inspect,seed,snapshot,answerFor,friends,advance:ms=>time+=ms};
 }
-const writes=[['/api/knowledge/answer',{questionId:randomUUID(),optionId:'A',requestId:randomUUID()}],['/api/craft/buy',{recipeId:'10276',requestId:randomUUID(),price:39,currency:'crystals'}],['/api/craft/make',{recipeId:'10276',requestId:randomUUID()}],['/api/citizen/birth/claim',{}]];
+const writes=[['/api/knowledge/answer',{questionId:randomUUID(),optionId:'A',requestId:randomUUID()}],['/api/craft/buy',{recipeId:'10276',requestId:randomUUID(),price:39,currency:'crystals'}],['/api/craft/make',{recipeId:'10276',requestId:randomUUID()}],['/api/citizen/birth/claim',{}],['/api/citizen/birth/gift',{}]];
 test('episode 2 private reads/writes require valid real Cookies and craft source catalog is public',async t=>{
  const x=await fixture(t);for(const path of ['/api/knowledge','/api/citizen/birth','/api/craft','/api/home/visitors']){assert.equal((await x.request(null,path)).status,401);assert.equal((await x.request({cookie:'box_session=invalid'},path)).status,401);}for(const [path,body] of writes)assert.equal((await x.request(null,path,{method:'POST',body})).status,401);
  assert.equal((await x.request({cookie:'box_session=invalid'},'/api/citizen/birth/claim',{method:'POST',body:{}})).status,401);
@@ -84,4 +84,23 @@ test('gas-mask HTTP transaction uses the recorded recipe and concurrent retry co
 test('own visitor HTTP pages use real visits only, preserve empty messages, and hide blocked records',async t=>{
  const x=await fixture(t),a=x.user('访客板房主'),b=x.user('真实朋友'),c=x.user('别的房主');x.friends(a,b);for(let n=0;n<9;n++){x.store.recordHomeVisit(b.account,a.account,'home');x.advance(1000);}const before=x.snapshot(),first=await x.request(a,'/api/home/visitors?page=1&activityPage=2');assert.equal(first.status,200);assert.equal(first.body.homeVisitors.owner.account,a.account);assert.equal(first.body.homeVisitors.visitors.total,1);assert.equal(first.body.homeVisitors.visitors.items[0].visitor.name,'真实朋友');assert.equal(first.body.homeVisitors.activity.items.length,2);assert.deepEqual(first.body.homeVisitors.messages,{total:0,items:[],writable:false});assert.equal((await x.request(c,'/api/home/visitors')).body.homeVisitors.activity.total,0);assert.equal(x.snapshot(),before);
  x.store.blockFriend(b.account,a.account);const blocked=await x.request(a,'/api/home/visitors');assert.equal(blocked.body.homeVisitors.visitors.total,0);assert.equal(blocked.body.homeVisitors.activity.total,0);
+});
+
+test('birth hat is session-scoped and only available after the certificate at Kela, not during a read',async t=>{
+ const x=await fixture(t),a=x.user(),b=x.user(),url='/api/citizen/birth/gift';
+ const post=(who,body={},extra='')=>x.request(who,url+extra,{method:'POST',body});
+ assert.equal((await post(a)).body.code,'BIRTH_REQUIRED');
+ const opened=await x.request(a,'/api/citizen/birth/claim',{method:'POST',body:{}});
+ assert.equal(opened.body.birth.claimed,true);
+ const before=x.snapshot();
+ assert.equal((await post(a,{account:b.account})).status,400);
+ assert.equal((await post(a,{id:'kucha'})).status,400);
+ assert.equal((await post(a,{},'?owner='+b.account)).status,400);
+ assert.equal((await post(a)).body.code,'BIRTH_LOCATION');
+ assert.equal((await post(b)).body.code,'BIRTH_REQUIRED');
+ assert.equal(x.snapshot(),before);
+ x.store.savePosition(a.account,{server:1,scene:'5',x:420,y:480});
+ assert.equal((await post(a)).body.code,'BIRTH_LOCATION');
+ assert.equal((await x.request(a,url,{method:'POST',body:{},headers:{Origin:'https://example.invalid'}})).status,403);
+ assert.equal((await x.request(a,url,{method:'POST',raw:'null'})).status,400);
 });

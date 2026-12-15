@@ -156,7 +156,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
       Object.assign(routes,{'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
-      Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
+      Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/citizen/birth/gift':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
       Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
       Object.assign(routes,{'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/friends':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
       Object.assign(routes,{'/api/teams/growth':['GET'],'/api/teams/growth/action':['POST'],'/api/teams/chat':['GET'],'/api/teams/chat/send':['POST'],'/api/teams/chat/read':['POST'],'/api/teams/combat':['GET'],'/api/teams/combat/action':['POST']});
@@ -332,7 +332,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       if(path.startsWith('/api/library/')&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','阅读请求不接受查询字段');
       if(path==='/api/library/catalog'){json(res,200,store.libraryCatalog());return true;}
-      if(path==='/api/citizen/birth/claim'&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','领取请求包含不允许的查询字段');
+      if(['/api/citizen/birth/claim','/api/citizen/birth/gift'].includes(path)&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','领取请求包含不允许的查询字段');
       if(path==='/api/flea'){throttle(`flea-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getFlea(account,Number(fleaQuery.get('zone'))));return true;}
       if(path==='/api/garage/workshop'){throttle(`garage-workshop-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getGarageWorkshop(account));return true;}
       if(path==='/api/garage/pk'){
@@ -521,6 +521,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       else if(path==='/api/knowledge/answer'){only(body,['questionId','optionId','requestId']);throttle(`knowledge-answer:${account}`,{limit:60,windowMs:60000});result=store.answerKnowledge(account,body);}
       else if(path==='/api/citizen/birth/claim'){only(body,[]);throttle(`birth-claim:${account}`,{limit:60,windowMs:60000});result=store.claimBirth(account);}
+      else if(path==='/api/citizen/birth/gift'){only(body,[]);throttle(`birth-gift:${account}`,{limit:30,windowMs:60000});result=store.claimBirthGift(account,{sessionId:session.sessionId});}
       else if(path==='/api/craft/buy'){
         only(body,['recipeId','requestId','currency','price']);
         if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','请勿附带购买参数');

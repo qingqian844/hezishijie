@@ -327,7 +327,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const parties=createPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,resolveVisit:social.resolveVisit});
   const theater=createTheaterStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,projectFollowingSpirit:(viewer,actor)=>viewer!==actor.account&&one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',viewer,actor.account,actor.account,viewer)?null:followingSpirit(actor)});
   const knowledge=createKnowledgeStore({db,one,run,transaction,now,requireProfile,persist});
-  const birth=createBirthStore({db,one,run,transaction,now,requireProfile});
+  const birth=createBirthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,
+    reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const craft=createCraftStore({db,one,run,transaction,now,requireProfile,persist,boxCrystals,missionHooks:missions.missionHooks,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   gomoku=createGomokuStore({db,one,run,transaction,now,requireProfile,award(account,{gameId,coins,score}){
     return mutate(account,p=>{

@@ -4,7 +4,7 @@
   const ASSET = 'canvas/mall/assets/';
   const PACK_IDS = new Set(["10022","10318","10084","10114","10162","10182","aquarius","baozi","cattle","n95","snailcar","tiger","zztest","aomamabanma","beegift","blackmj","bohemao","caomei","cpkj","cpky","diaochan","falalabaozi","happy_game","konglong","kucha","liubei","meiying_b","MJ","paopaohu","paopaotun","share","shituotuo","shunv","simayi","snail_hat","sunbottle","sunflower","tent","tieniuiniu","touzi","tuzhu","xiahouyuan","xigua","zhangfeii","zhenji","zhentan007","zhihuihuapen","zhoutai","zhugeliang","10045","10106","10120","10180","10365","40006","40007","40008"]);
   // Canonical inventory IDs share source packages; no duplicate shop products.
-  const PACK_ALIASES = Object.freeze({"10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40000":"snailcar","40001":"aomamabanma","40002":"falalabaozi","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
+  const PACK_ALIASES = Object.freeze({"10026":"kucha","10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40000":"snailcar","40001":"aomamabanma","40002":"falalabaozi","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
   // Locomotion belongs to the equipped item, not its speed or whether its
   // art happens to include the box. Numeric catalog IDs and preserved source
   // aliases must agree for both the owner and every remote avatar.
@@ -196,7 +196,7 @@
     const original=String(id||'default'),video=window.BoxVideoWear;
     const view=video?.describe?.(original,direction);
     if(view)return view.id===original?view:{...view,id:original};
-    const canonical=video?.canonical?.(original)??original;
+    const canonical=original==='10026'?'kucha':video?.canonical?.(original)??original;
     if(original!==canonical){
       const shared=describeHat(canonical,direction);
       return shared?{...shared,id:original}:null;
@@ -405,6 +405,7 @@
     if (row.kind === 'items') return '';
     const alias=window.BoxVideoWear?.canonical?.(row.id)??row.id;
     const packId = PACK_ALIASES[alias] || alias, pack = PACK_IDS.has(packId) && window.CAP_PACKS?.[packId];
+    if (packId==='kucha') return ASSET+'wear/custom/kucha/sw.png';
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
     if (alias==='bee') return 'life/yard/bee.png';
     if (row.id === 'diaochan') return ASSET + 'wear/diaochan.svg';

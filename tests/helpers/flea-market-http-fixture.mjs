@@ -4,6 +4,7 @@ import {mkdtempSync,mkdirSync,realpathSync,rmSync} from 'node:fs';
 import {resolve,join,dirname,basename} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {WebSocket} from 'ws';
+import {fixtureChallenge} from './fixture-challenge.mjs';
 import {createGameServer} from '../../server/index.mjs';
 import {MISSIONS,CITIZEN_LEVEL_XP} from '../../server/mission-catalog.mjs';
 
@@ -18,7 +19,7 @@ export async function fixture(t,{users=2,time=Date.UTC(2026,9,7,4)}={}){
   assert.equal(dirname(target),root);assert.ok(basename(target).startsWith(prefix));created.add(target);
   const began=Date.now(),games=[],sockets=[],clients=[],http=[];let offset=time-began,game,origin;
   // Daylight offset only; normal passage of wall-clock time is retained.
-  const now=()=>Date.now()+offset;
+  const now=()=>Date.now()+offset,challenge=fixtureChallenge();
   t.after(async()=>{
     for(const client of clients)client.e.dispatch('pagehide');
     for(const socket of sockets)socket.ws.terminate();
@@ -27,14 +28,14 @@ export async function fixture(t,{users=2,time=Date.UTC(2026,9,7,4)}={}){
     // Only this invocation's newly created, closed and checked fixture is removed.
     rmSync(actual,{recursive:true,force:true});created.delete(actual);
   });
-  async function start(){game=await createGameServer({dataFile:filename,now,secureCookies:false,apiOptions:{rateLimits:false}});games.push(game);const address=await game.listen(0,'127.0.0.1');origin='http://127.0.0.1:'+address.port;}
+  async function start(){game=await createGameServer({dataFile:filename,captchaVerifier:challenge,now,secureCookies:false,apiOptions:{rateLimits:false}});games.push(game);const address=await game.listen(0,'127.0.0.1');origin='http://127.0.0.1:'+address.port;}
   await start();
   async function api(user,path,{method='GET',body,headers={}}={}){
     const response=await fetch(origin+path,{method,headers:{...(user?.cookie?{Cookie:user.cookie}:{}),...(method!=='GET'?{Origin:origin,'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
     const result={status:response.status,data:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]};http.push({path,method,status:result.status});return result;
   }
   async function ok(user,path,options){const result=await api(user,path,options);assert.equal(result.status,path==='/api/register'?201:200,result.data.message);return result.data;}
-  async function register(name){const password='isolated-flea-http-only-12345',signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password}});assert.equal(signup.status,201,signup.data.message);await ok({cookie:signup.cookie},'/api/logout',{method:'POST',body:{}});const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password}});assert.equal(login.status,200,login.data.message);assert.ok(/^box_session=/.test(login.cookie));assert.notEqual(login.cookie,signup.cookie);return {account:login.data.profile.account,cookie:login.cookie};}
+  async function register(name){const password='isolated-flea-http-only-12345',signup=await api(null,'/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue(now())}});assert.equal(signup.status,201,signup.data.message);await ok({cookie:signup.cookie},'/api/logout',{method:'POST',body:{}});const login=await api(null,'/api/login',{method:'POST',body:{account:signup.data.profile.account,password,captcha:challenge.issue(now())}});assert.equal(login.status,200,login.data.message);assert.ok(/^box_session=/.test(login.cookie));assert.notEqual(login.cookie,signup.cookie);return {account:login.data.profile.account,cookie:login.cookie};}
   const a=await register('隔离摊主甲'),b=users>=2?await register('隔离买家乙'):null,c=users>=3?await register('隔离买家丙'):null;
   function inspect(fn){const db=new DatabaseSync(filename,{timeout:5000});try{return fn(db);}finally{db.close();}}
   const profile=user=>inspect(db=>JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(user.account).profile));

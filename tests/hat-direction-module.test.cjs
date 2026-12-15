@@ -89,3 +89,19 @@ test('unowned incomplete directional descriptors never suppress the original reg
   const f=fixture();f.root.BoxHatDirections={describe:()=>({...f.originalFront,directionRegistration:true,sourceType:'local-direction-reconstruction',left:999}),isDescriptor:()=>false};
   assert.equal(f.root.BoxInventory.describeHat('10050',0).left,f.originalFront.left);
 });
+
+test('birth gift and historic 10026 both sit on the eight real, registered Kela cap views',()=>{
+ const {root}=fixture();
+ const dirs=new Set();
+ for(let d=0;d<8;d++){
+  const live=root.BoxInventory.describeHat('kucha',d),legacy=root.BoxInventory.describeHat('10026',d);
+  assert.equal(live.attachmentRole,'head');assert.equal(live.seatFit,true);
+  assert.equal(live.headAnchor.placementAlreadyApplied,true);
+  assert.equal(live.imageFrame.view,'source-direction');
+  assert.equal(live.showBody,true);assert.equal(live.showFoot,true);
+  assert.equal(legacy.id,'10026');assert.equal(live.src,legacy.src);
+  assert.deepEqual(legacy.headAnchor,live.headAnchor);assert.ok(fs.existsSync(path.join(candidate,'public/legacy',live.src)));
+  dirs.add(live.src);
+ }
+ assert.equal(dirs.size,8);
+});

@@ -24,7 +24,8 @@
 .birth-row{position:absolute;left:0;width:268px;min-height:31px;display:flex;align-items:center;font-size:15px;line-height:27px}
 .birth-row-account{top:0}.birth-row-name{top:35px}.birth-row-born{top:74px}
 .birth-label{width:67px;font-size:13px;font-weight:bold;line-height:17px;white-space:normal}
-.birth-row-born .birth-label{width:42px;padding-right:25px}
+.birth-row-born .birth-label{white-space:pre-line}
+.birth-row-name .birth-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .birth-value{width:200px;margin:0;text-align:center;font-size:16px;font-weight:500;color:#a74d1d;overflow-wrap:anywhere}
 .birth-date,.birth-clock{display:block;font-size:15px;line-height:19px;white-space:nowrap}
 .birth-mayor-title{position:absolute;left:149px;top:432px;width:108px;text-align:center;color:white;font:bold 15px/27px "Microsoft YaHei",sans-serif;transform:rotate(2deg)}
@@ -34,3 +35,19 @@
 .birth-layer .birth-retry{position:relative;display:inline-block;margin-left:8px;padding:0 2px;color:#e5faff;font-size:11px;line-height:18px;text-decoration:underline}
 .birth-retry:disabled{opacity:.5;cursor:wait}
 
+/* Episode 2, 09:17. Keep both notes on the small blue panel, not the
+   certificate. Mask its button and reuse the original footprint as a seal. */
+.birth-note{color:#073b60;font-size:16px;line-height:21px;background:url("UI/birth/entry-shell-v1.png") no-repeat}
+.birth-note p{position:absolute;left:51px;top:77px;width:276px;margin:0;color:inherit;font:inherit;overflow-wrap:anywhere}
+.birth-note .birth-note-name{top:106px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.birth-note .birth-note-text{top:78px;font-size:15px;line-height:19px}
+.birth-note .birth-note-tip{top:139px;width:269px;font-size:15px;line-height:19px}
+.birth-note::before{content:"";position:absolute;left:84px;top:191px;width:202px;height:56px;background:#05baf0 url("UI/birth/entry-shell-v1.png") -84px -116px no-repeat;border-radius:12px}
+.birth-note .birth-footprint{position:absolute;left:130px;top:146px;width:38px;height:38px;transform:rotate(-14deg) scale(1.2);background:url("UI/birth/entry-shell-v1.png") -224px -199px no-repeat;border-radius:10px;box-shadow:0 2px 1px #1a7899}
+#birthLayer .birth-hat{position:absolute;left:195px;top:144px;width:76px;height:49px;object-fit:contain;filter:drop-shadow(1px 1px 0 white) drop-shadow(-1px -1px 0 white)}
+#birthLayer .birth-known{left:121px;top:205px;width:128px;height:40px;color:#283a00;font:bold 20px/34px "Microsoft YaHei",sans-serif;text-shadow:0 1px #f6ff96;border:2px solid #256408;border-radius:23px;background:linear-gradient(#b7ef64,#62c10b);box-shadow:inset 0 3px 0 #e4ff9e,0 2px 0 #204514}
+#birthLayer .birth-known:is(:hover,:focus-visible){color:#fff;text-shadow:0 1px #bf6500;background:linear-gradient(#ffe56e,#ff9c00);border-color:#c75300;box-shadow:inset 0 3px 0 #fffc9e,0 2px 0 #98410b}
+#birthLayer .birth-entry-copy{top:85px;left:116px;width:228px;font-size:15px;line-height:21px;color:#073b60}
+.birth-value,.birth-note-account,.birth-note-name{user-select:text;cursor:text}
+.birth-layer .birth-footer:not([hidden]){left:278px;top:569px;width:468px;padding:4px 6px;background:#05365bd9;border-radius:11px;box-sizing:border-box}
+.birth-layer .birth-retry:disabled{visibility:hidden}

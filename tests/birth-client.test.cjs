@@ -151,3 +151,54 @@ test('Escape and focus trap work during a read; closePanels can include BoxBirth
   const e=setup(),p=e.api.openCertificate();await settle();assert.equal(e.api.visible,true);const layer=e.get('#birthLayer');layer.emit('keydown',{key:'Tab',shiftKey:true});assert.equal(e.document.activeElement.getAttribute('aria-label'),'关闭出生证');layer.emit('keydown',{key:'Escape'});assert.equal(e.api.visible,false);e.requests[0].resolve(e.response());await p;assert.equal(e.api.visible,false);assert.equal(e.panelCloses,1);
 });
 
+async function kela(e){
+ assert.ok(e.api.handleHotspot('kela'));await settle();
+ e.requests.at(-1).resolve(e.response({claimed:true,claimedAt}));await settle();
+ assert.ok(e.get('.birth-certificate'));
+}
+function hatReceipt(e){
+ return {gift:{id:'kucha',sourceId:'10026',claimedAt},profile:{...e.profile,revision:e.profile.revision+1,
+   inventory:{...e.profile.inventory,caps:[['kucha','小裤衩帽',0,'Infinity']]}}};
+}
+test('Kela: closing the real certificate starts one gift, then the two blue notices show only local data',async()=>{
+ const e=setup();e.context.BoxAPI.adopt=p=>e.update(p);
+ e.api.handleHotspot('kela');await settle();e.requests[0].resolve(e.response());await settle();
+ e.button('领出生证').click();await settle();e.requests[1].resolve(e.response({claimed:true,claimedAt}));await settle();
+ const close=e.button('关闭出生证');close.click();close.click();await settle();
+ assert.equal(e.requests.length,3);assertRequest(e.requests[2],'POST','/api/citizen/birth/gift');
+ assert.equal(e.get('.birth-hat'),null);assert.equal(e.profile.inventory.caps,undefined);
+ e.requests[2].resolve(hatReceipt(e));await settle();
+ assert.equal(e.get('.birth-shell'),null); // blue note paints its own background over the baked-in button
+ assert.ok(e.get('.birth-hat').src.endsWith('/kucha/sw.png'));assert.equal(e.profile.inventory.caps.length,1);
+ assert.match(e.get('.birth-note-text').textContent,/小裤衩帽/);
+ const first=e.button('知道了');first.click();first.click();assert.equal(e.get('.birth-note-account').textContent,'盒号：1234567');
+ e.update({...e.profile,name:'<i>新名字</i>'});assert.equal(e.get('.birth-note-name').textContent,'姓名：<i>新名字</i>');
+ assert.equal(e.get('.birth-note-name').children.length,0);
+ e.button('知道了').click();assert.equal(e.api.visible,false);await kela(e);
+ e.button('关闭出生证').click();assert.equal(e.api.visible,false);assert.equal(e.requests.length,4);
+});
+test('direct views, scene changes, dismissal, and native hats cannot start a new Kela write',async()=>{
+ for(const path of ['direct','scene','escape','native']){
+  const e=setup();if(path==='native')e.update({...e.profile,inventory:{caps:[['10026','小裤衩帽',0,'Infinity']]}});
+  if(path==='direct')await e.certificate({claimed:true,claimedAt});else await kela(e);
+  const old=e.button('关闭出生证');
+  if(path==='scene')e.emit('box:scenechanged');else if(path==='escape')e.get('#birthLayer').emit('keydown',{key:'Escape'});
+  old.click();await settle();assert.equal(e.api.visible,false);assert.equal(e.requests.length,1);
+ }
+});
+test('birth gift never invents success on refusal, retry or a late foreign receipt',async()=>{
+ const e=setup(),adopted=[];e.context.BoxAPI.adopt=p=>adopted.push(p);
+ await kela(e);e.button('关闭出生证').click();await settle();e.requests[1].reject(Error('重连后领取'));await settle();
+ assert.match(e.get('.birth-status').textContent,/重连/);assert.equal(e.get('.birth-hat'),null);
+ e.button('重试领取').click();await settle();assertRequest(e.requests[2],'POST','/api/citizen/birth/gift');
+ const foreign=hatReceipt(e);foreign.profile.account='7654321';e.requests[2].resolve(foreign);await settle();
+ assert.equal(e.get('.birth-hat'),null);assert.equal(adopted.length,0);assert.match(e.get('.birth-status').textContent,/确认/);
+ e.button('重试领取').click();await settle();const ok=hatReceipt(e);e.update({...e.profile,account:'7654321'});
+ e.requests[3].resolve(ok);await settle();assert.equal(adopted.length,0);assert.equal(e.api.visible,false);
+});
+
+test('closing a pending direct read does not reopen the certificate',async()=>{
+ const e=setup(),p=e.api.openCertificate();await settle();e.button('关闭出生证').click();
+ assert.equal(e.api.visible,false);e.requests[0].resolve(e.response({claimed:true,claimedAt}));await p;
+ assert.equal(e.api.visible,false);assert.equal(e.requests.length,1);
+});
