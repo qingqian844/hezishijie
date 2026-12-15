@@ -10,7 +10,7 @@ export function advanceTowerCombat(b,move,time){
   b.attacks++;b.enemyHp=Math.max(0,b.enemyHp-damage);line='武器攻击造成'+damage+'点伤害。';
  }
  else if(move==='defend'){
-  const damage=guard?1:b.rules.defendDamage;
+  const damage=b.rules.counterDamage??(guard?1:b.rules.defendDamage);
   b.defends++;b.enemyHp=Math.max(0,b.enemyHp-damage);line='格挡反击造成'+damage+'点伤害。';
  }
  else{b.focusUsed=true;b.playerHp=Math.min(b.playerMaxHp,b.playerHp+b.rules.focusHeal);line='凝神恢复'+b.rules.focusHeal+'点体力。';}

@@ -446,7 +446,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/home/inbox'){json(res,200,store.homeInbox(account));return true;}
       if(saveMatch&&method==='GET'){json(res,200,store.getSave(account,saveMatch[1]));return true;}
       const body=await readJson(req,saveMatch?70000:16384);let result;
-      if(path==='/api/kunta/action'&&['startPractice','startTower','startTraining','spar'].includes(body.action)&&isDeploymentDraining()){
+      if(path==='/api/kunta/action'&&['startPractice','startTower','startExpedition','startTraining','spar'].includes(body.action)&&isDeploymentDraining()){
         const error=new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后开始修炼');error.retryAfter=30;throw error;
       }
       if(['/api/yinwei/duels/action','/api/garage/pk/action'].includes(path)&&['invite','accept'].includes(body.action)&&isDeploymentDraining()){

@@ -1,0 +1,98 @@
+import {ApiError} from './auth.mjs';
+import {expeditionRules,expeditionTarget} from './expedition-catalog.mjs';
+import {spendEnergy} from './kunta-dojo.mjs';
+import {advanceTowerCombat} from './tower-combat-step.mjs';
+import {isRental} from './quay.mjs';
+
+const fail=(code,text,status=409)=>{throw new ApiError(status,'EXPEDITION_'+code,text);};
+export const EXPEDITION_FIELDS=Object.freeze({
+ startExpedition:['action','requestId','areaId','depth','gate','expectedRevision'],
+ expeditionTurn:['action','requestId','expeditionId','turn','move'],
+ leaveExpedition:['action','requestId','expeditionId']
+});
+const hats={deepSea:['鲨鱼帽','shark','10033'],blackHole:['太空头盔','space','10007']};
+function checkGear(profile,time){
+ const needed=Object.hasOwn(hats,profile.scene)?hats[profile.scene]:null;
+ if(!needed)return;
+ const worn=String(profile.outfit?.hat);
+ if(!needed.slice(1).includes(worn)||!profile.inventory?.caps?.some(row=>String(row[0])===worn&&(!isRental(row)||row[3]>time)))
+  fail('GEAR','请戴好'+needed[0]+'再来探险。');
+}
+export function validateExpedition(body,token){
+ if(body.action==='startExpedition'){
+  if(!expeditionTarget(body.areaId,body.depth))fail('AREA','请选择有效的探险地点和关卡。',400);
+  if(!expeditionRules(body.gate)||(!body.depth)!==(!body.gate))fail('GATE','请从四个入口选择一个。',400);
+ }else{
+  token(body.expeditionId);
+  if(body.action==='expeditionTurn'&&(!Number.isSafeInteger(body.turn)||body.turn<0||!['attack','defend','focus'].includes(body.move)))
+   fail('TURN','请选择有效的探险行动。',400);
+ }
+}
+function scoped(b,p){
+ return p.scene===b.scene&&p.server===b.server&&!p.visitOwner&&!p.visitTeamId;
+}
+// Keep one bounded encounter and a first-clear index on the private Kunta
+// record. Do not mint tower proof, campaign progress or tradable inventory.
+// All writes share the owning Kunta transaction, event and request ledgers.
+export function createExpeditions({event,addXp,levelNotifications,uuid,write,now}){
+ function finish(account,state,status,time){
+  const b=state.expedition;
+  if(b.status!=='active')throw new Error('Expedition already closed');
+  b.status=status;b.endedAt=time;
+  const t=b.target,record={kind:'expedition',id:'expedition:'+b.id,outcome:status,
+   key:t.key,areaId:t.id,depth:t.depth,scene:t.scene,xpAdded:0,itemId:null,first:false};
+  if(status==='won'&&b.enemyHp===0&&b.attacks>0&&!Object.hasOwn(state.explored??{},t.key)){
+   const log=state.explored??={};
+   log[t.key]={at:time,itemId:t.itemId,receiptId:record.id};
+   record.first=true;record.itemId=t.itemId;record.xpAdded=addXp(state,t.xp);
+  }
+  b.receipt=record;
+  if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
+  state.revision++;write(account,state);
+  return {...record,...levelNotifications(account,state,record.xpAdded)};
+ }
+ function expire(profile,state){
+  const b=state?.expedition;
+  if(b?.status!=='active')return null;
+  const time=now();
+  if(time>=b.expiresAt)return finish(profile.account,state,'expired',time);
+  if(!scoped(b,profile))return finish(profile.account,state,'scope-left',time);
+  return null;
+ }
+ function act(p,state,body,derive){
+  const account=p.account,time=now();
+  if(body.action==='startExpedition'){
+   const target=expeditionTarget(body.areaId,body.depth),rules=expeditionRules(body.gate);
+   if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
+    fail('SCENE','请先回到这处探险入口所在的公共场景。');
+   checkGear(p,time);
+   if(body.depth>1&&!Object.hasOwn(state.explored??{},expeditionTarget(body.areaId,body.depth-1).key))
+    fail('LOCKED','先通过前一关，再向深处出发。');
+   const {combat,privateLoadout}=derive();
+   spendEnergy(state,time,rules.energy);
+   if(body.gate===1)combat.attackDamage+=2;
+   if(body.gate===2)combat.maxHp+=16;
+   if(body.gate===3)rules.counterDamage=4;
+   state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate:body.gate,
+    target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
+    enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
+    startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
+   state.revision++;write(account,state);
+   return {growth:null,message:'开始挑战'+target.name};
+  }
+  const b=state.expedition;
+  if(!b||b.id!==body.expeditionId)fail('NOT_FOUND','没有找到本场探险。',404);
+  if(b.status!=='active'||time>=b.expiresAt||!scoped(b,p))fail('OVER','探险已结束，请重新打开。');
+  if(body.action==='leaveExpedition')
+   return {growth:finish(account,state,'abandoned',time),message:'已退出探险。'};
+  if(body.turn!==b.turn)fail('TURN','回合变化，请刷新。');
+  if(time<b.nextTurnAt)fail('FAST','请等待本回合结束。',429);
+  if(body.move==='focus'&&b.focusUsed)fail('FOCUS','每场只能凝神一次。');
+  if(body.move==='defend'&&b.lastMove==='defend')fail('DEFEND','不能连续格挡。');
+  const {line,outcome}=advanceTowerCombat(b,body.move,time);
+  b.lastMove=body.move;
+  if(outcome)return {growth:finish(account,state,outcome,time),message:line};
+  state.revision++;write(account,state);return {growth:null,message:line};
+ }
+ return {expire,act};
+}

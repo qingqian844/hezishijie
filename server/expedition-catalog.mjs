@@ -1,0 +1,78 @@
+// The six green stops are visible at E2 08:01 and E3 14:56. The scene XML
+// links a public hub to a fubenType, not directly to the mission tower.
+// The forest's item descriptions say 侏罗森林; its actual gate is 远古地洞.
+// Combat costs, gate effects and XP are local, not recovered server values.
+const grades=['普通','优良','精致','稀有','传说','史诗'];
+const gates=[
+ {id:1,name:'突击',hint:'每次攻击多造成 2 点伤害'},
+ {id:2,name:'坚韧',hint:'本场体力上限增加 16 点'},
+ {id:3,name:'反击',hint:'本场格挡不受伤，反击造成 4 点伤害'},
+ {id:4,name:'凝神',hint:'本场凝神额外恢复 24 点体力'}
+];
+const rules={version:1,source:'local-expeditions-v1',energy:5,expiryMs:1200000,minTurnMs:400,
+ maxTurns:60,defendDamage:3,defendedDamage:1,focusHeal:14};
+// Each row preserves the non-contiguous type_62 item identities in depth
+// order, NOT document order. The old 999999 price is not a purchase price.
+const routes=[
+ [1,'boxSchool','教学楼',1054,'firefly','classroom','萤火虫',[62072022,62072003,62072023,62072024,62072025,62072026]],
+ [5,'boxSchool','实验楼',1062,'gas','classroom','氟利昂',[62072032,62072006,62072033,62072034,62072035,62072036]],
+ [2,'illusionSwamp','蘑菇沼泽',1058,'mushroom','temple','幻彩蘑菇',[62072027,62072005,62072028,62072029,62072030,62072031]],
+ [3,'illusionSwamp','毒蝎巢穴',1059,'scorpion','fortress','紫尾蝎',[62072037,62072038,62072007,62072039,62072040,62072041]],
+ [11,'illusionSwamp','野蛮花园',1070,'flytrap','temple','馋嘴食人花',[62072072,62072016,62072073,62072074,62072075,62072076]],
+ [4,'gravelDesert','热刺迷城',1061,'cactus','fortress','仙人守卫',[62072042,62072043,62072008,62072044,62072045,62072046]],
+ [7,'gravelDesert','龙骨沙丘',1065,'vulture','temple','大嘴秃鹫',[62072057,62072058,62072012,62072059,62072060,62072061]],
+ [12,'gravelDesert','荒芜之地',1071,'wolf','fortress','沙漠巨狼',[62072077,62072078,62072017,62072079,62072080,62072081]],
+ [6,'deepSea','诺亚遗迹',1064,'crab','underwater','螃蟹将军',[62072047,62072048,62072049,62072010,62072050,62072051]],
+ [13,'deepSea','迷失隧道',1072,'hammerhead','underwater','锤头狂鲨',[62072082,62072083,62072084,62072019,62072085,62072086]],
+ [10,'deepSea','海底神殿',1069,'octopus','underwater','大嘴章鱼',[62072067,62072068,62072069,62072014,62072070,62072071]],
+ [8,'jurassicForest','远古地洞',1067,'chief','temple','部落酋长',[62072052,62072053,62072054,62072011,62072055,62072056]],
+ [14,'jurassicForest','荆棘虫谷',1073,'beetle','fortress','装甲独角仙',[62072087,62072088,62072089,62072090,62072020,62072091]],
+ [9,'blackHole','发条星球',1068,'captain','fortress','好奇号舰长',[62072062,62072063,62072064,62072065,62072013,62072066]]
+].map(([id,scene,name,sourceId,art,arena,enemy,items])=>({id,scene,name,sourceId,art,arena,enemy,items}));
+// XML type 9 receiver IDs. Unreadable labels use descriptive local names.
+const sentries=[
+ [1072,'boxSchool','怪学生','student','classroom'],
+ [1073,'boxSchool','教导主任','teacher','classroom'],
+ [1512,'boxSchool','外语老师','english','classroom'],
+ [1513,'boxSchool','数学老师','math','classroom'],
+ [1106,'illusionSwamp','菜蘑菇','mushroom','temple'],
+ [1107,'illusionSwamp','幻彩蘑菇','mushroom','temple'],
+ [1176,'gravelDesert','仙人球','ball','fortress'],
+ [1177,'gravelDesert','仙人守卫','cactus','fortress'],
+ [1241,'deepSea','虾兵','shrimp','underwater'],
+ [1242,'deepSea','螃蟹将军','crab','underwater'],
+ [1276,'jurassicForest','部落勇士','warrior','temple'],
+ [1277,'jurassicForest','部落酋长','chief','temple']
+].map(([id,scene,name,art,arena])=>({id,scene,name,art,arena,enemy:name,items:[]}));
+const directory=new Map([...routes,...sentries].map(row=>[row.id,row]));
+const habitats={boxSchool:'盒子校园',illusionSwamp:'迷幻沼泽',gravelDesert:'砂砾荒漠',
+ deepSea:'深蓝海底',jurassicForest:'侏罗森林',blackHole:'黑洞'};
+function target(row,depth){
+ const {id,scene,name,enemy,art,arena}=row;
+ const field=depth===0,heavy=['teacher','chief','crab','cactus','captain','beetle'].includes(art);
+ const itemId=row.items[depth-1]??null,grade=grades[depth-1]??null;
+ const maxHp=field?(heavy?34:25):22+depth*7+(heavy?6:0);
+ const attackDamage=field?(heavy?7:5):4+depth;
+ const guard=field?0:Math.floor((depth-1)/2);
+ return {id,scene,name:enemy,area:name,art,arena,depth,itemId,grade,
+  key:field?'sentry:'+id:'item:'+itemId,xp:field?10:10+depth*5,
+  level:field?(heavy?4:2):depth*2,combat:{maxHp,attackDamage,guard,strength:attackDamage,agility:6+depth,attribute:'普通'}};
+}
+export function expeditionTarget(id,depth){
+ const row=directory.get(id);
+ if(!row||!Number.isInteger(depth)||depth<(row.items.length?1:0)||depth>row.items.length)return null;
+ return target(row,depth);
+}
+export function expeditionCatalog(){
+ const areas=[...directory.values()].map(row=>{
+  const {id,scene,name,sourceId,art,items}=row;
+  return {id,scene,name,sourceId:sourceId??null,art,field:!items.length,
+   stages:items.length?items.map((_,i)=>target(row,i+1)):[target(row,0)]};
+ });
+ return structuredClone({rules,gates,habitats,areas});
+}
+export function expeditionRules(gate){
+ if(!Number.isInteger(gate)||gate<0||gate>gates.length)return null;
+ return {...rules,defendDamage:gate===3?4:rules.defendDamage,defendedDamage:gate===3?0:rules.defendedDamage,
+  focusHeal:gate===4?rules.focusHeal+24:rules.focusHeal};
+}
