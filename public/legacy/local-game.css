@@ -175,7 +175,7 @@ body{position:relative}
 #worldMapPreview{z-index:636;pointer-events:none;max-height:500px;max-width:300px}
 /* Six expedition branches. Keep the dot centers in 1024×630 stage space
    (the printed map itself is offset up 15 px). */
-#worldMap::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("UI/expeditions/green-stops.svg") 0 0/1024px 630px no-repeat}
+#worldMap::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("UI/expeditions/green-stops.svg?v=video-74") 0 0/1024px 630px no-repeat}
 #Dot13{top: 133px;left: 893px;}
 #Dot14{top: 389px;left: 807px;}
 #Dot15{top: 409px;left: 145px;}

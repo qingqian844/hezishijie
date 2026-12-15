@@ -318,8 +318,37 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   async function message(c,m){
     if(!await authenticated(c))return;
     if(!m||typeof m!=='object'||Array.isArray(m)||typeof m.type!=='string'){error(c,'packet','消息格式错误');return;}
-    if(m.type==='join'){
-      if(!allowed(c,'join',1,5)){error(c,'rate','切换场景太快');return;}
+    // Map travel uses the same serialized, authenticated channel as walking.
+    // Persist the fixed destination before publishing a departure, so a bad
+    // station, stale origin or failed write leaves the old room untouched.
+    const transfer=m.type==='switch-station',stationRequest=m.requestId;
+    let transferProfile;
+    if(transfer){
+      const {requestId,server,fromServer,fromScene}=m;
+      if(typeof requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(requestId)){
+        error(c,'station','换站编号无效');return;
+      }
+      const deny=message=>error(c,'station',message,{requestId});
+      if(!station(server)||!scenes.has('1')||Object.keys(m).some(key=>!['type','requestId','server','fromServer','fromScene'].includes(key))){
+        deny('请输入 1 到 120 之间的站台号。');return;
+      }
+      if(!c.room||c.removed||accounts.get(c.account)!==c||c.positionHandoff||fromServer!==c.server||fromScene!==c.scene||
+         c.profile?.scene!==c.scene||c.profile?.server!==c.server){
+        deny('当前场景已有变化，请重新打开地图。');return;
+      }
+      if(c.scene==='dada'){deny('船上危险！不能使用地图！');return;}
+      if(server===c.server){deny('你已经在这个站台了。');return;}
+      if(!allowed(c,'join',1,5)){deny('换站太快了，请稍后再试。');return;}
+      try{
+        // SQLite writes synchronously; do not yield to the old room's disconnect save.
+        transferProfile=store.savePosition(c.account,{server,scene:'1',visitOwner:'',x:512,y:400,direction:5});
+        if(c.removed||accounts.get(c.account)!==c)return;
+        if(transferProfile?.account!==c.account||transferProfile.scene!=='1'||transferProfile.server!==server)throw Error();
+      }catch{deny('站台暂时无法切换，请稍后再试。');return;}
+      c.profile=transferProfile;m={server,scene:'1'};
+    }
+    if(transfer||m.type==='join'){
+      if(!transfer&&!allowed(c,'join',1,5)){error(c,'rate','切换场景太快');return;}
       if(!station(m.server)||!scenes.has(m.scene)){error(c,'room','场景不存在');return;}
       if(c.positionHandoff&&(m.server!==c.positionHandoff.server||m.scene!==c.positionHandoff.scene)){error(c,'handoff','正在前往火焰山，请先接收服务器传送');return;}
       let owner='',teamId=null;
@@ -354,9 +383,18 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         c.x=restored?stored.x:footX-25;c.y=restored?stored.y:footY-65;c.direction=restored?stored.direction:5;c.moving=false;
         c.credit=80;c.moveAt=Date.now();c.room=roomKey(c);c.hasJoined=true;
         if(!rooms.has(c.room))rooms.set(c.room,new Set());rooms.get(c.room).add(c);
-        const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);try{store.recordHomeVisit?.(c.account,c.owner,c.scene);}catch{}await save(c,true);observeOnline(c);duelPresenceChanged(c.account);activityPresenceChanged(c.account);syncMovementSpeed(c);
+        const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);
+        if(!transfer){
+          try{store.recordHomeVisit?.(c.account,c.owner,c.scene);}catch{}
+          await save(c,true);
+        }else c.saved=serverTime;
+        observeOnline(c);duelPresenceChanged(c.account);activityPresenceChanged(c.account);syncMovementSpeed(c);
       }
-      const serverTime=Date.now();send(c,{type:'presence',...magic.snapshot(c),self:player(c,serverTime),players:[...(rooms.get(c.room)||[])].filter(x=>x!==c).map(x=>player(x,serverTime)),serverTime});quayUpdate(c,gameTime());counts();notifyPresence(c.account);return;
+      const serverTime=Date.now();
+      send(c,{type:'presence',...magic.snapshot(c),self:player(c,serverTime),
+        players:[...(rooms.get(c.room)||[])].filter(x=>x!==c).map(x=>player(x,serverTime)),serverTime,
+        ...(transfer?{stationTransfer:{requestId:stationRequest,profile:transferProfile}}:{})});
+      quayUpdate(c,gameTime());counts();notifyPresence(c.account);return;
     }
     if(!visitAllowed(c))return;
     if(!c.room){error(c,'join','请先加入场景');return;}

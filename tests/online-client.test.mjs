@@ -265,3 +265,44 @@ test('spirit-pair packets are bound to the active account, server, scene and roo
   socket.receive(p);assert.equal(seen.length,1);assert.ok(cleared>n);
   e.api.close();assert.equal(e.api.pairSpirit({op:'cancel'}),false);
 });
+
+function stationClient(){
+  const e=environment(),socket=e.connected(),loads=[];
+  const p=Object.assign(e.context.BoxGame.profile,{scene:'coffee',coins:30,bankCoins:10,revision:3,inventory:{},outfit:{}});
+  e.context.BoxAPI={getProfile:()=>p,adopt(value){return Object.assign(p,value);}};
+  e.context.BoxScenes.load=(id,options)=>{loads.push([id,options.immediate]);e.context.BoxScenes.current=id;e.handlers.get('box:scenechanged')();return true;};
+  const answer=()=>({type:'presence',players:[],self:{account:'1001',server:120,scene:'1',owner:'',x:512,y:400,direction:5},
+    stationTransfer:{requestId:socket.sent.at(-1).requestId,profile:{...p,revision:4,scene:'1',server:120,visitOwner:''}}});
+  return {...e,socket,p,loads,answer};
+}
+test('map station transfer waits for a correlated presence and commits a single join with the latest wallet',async()=>{
+  const {api,socket,p,loads,answer}=stationClient(),before=api.sceneEpoch;
+  for(const server of [0,1,121,3.1,'120'])await assert.rejects(api.switchStation(server),/站台/);
+  const trip=api.switchStation(120),req=socket.sent.at(-1);
+  assert.deepEqual(req,{type:'switch-station',requestId:req.requestId,server:120,fromServer:1,fromScene:'coffee'});
+  assert.equal(api.ready,false);assert.equal(api.flushMovement(),false);assert.equal(p.server,1);
+  await assert.rejects(api.switchStation(2),/连接/);
+  const packet=answer();socket.receive({...packet,stationTransfer:{...packet.stationTransfer,requestId:'not_yours'}});
+  assert.equal(loads.length,0);assert.equal(p.server,1);assert.equal(api.room.scene,'coffee');
+  packet.stationTransfer.profile.coins=50;socket.receive(packet);
+  assert.equal((await trip).coins,50);assert.equal(p.server,120);assert.equal(api.ready,true);
+  assert.equal(api.room.server,120);assert.equal(api.room.scene,'1');assert.notEqual(api.sceneEpoch,before);
+  socket.receive(packet);
+  assert.deepEqual(loads,[['1',true]]);assert.equal(socket.sent.length,2,'only initial join and switch');api.close();
+});
+test('cancelled, rejected, cross-account, stale, incomplete or superseded station replies cannot move the player',async()=>{
+  for(const problem of ['reject','account','revision','incomplete','join','timeout','close']){
+    const {api,socket,p,timers,loads,answer}=stationClient(),trip=api.switchStation(120),packet=answer();
+    const check=assert.rejects(trip,/场景|超时|未确认|稍后/);
+    if(problem==='reject')socket.receive({type:'error',code:'station',message:'稍后再试',requestId:packet.stationTransfer.requestId});
+    if(problem==='account')packet.self.account='1002';
+    if(problem==='revision')p.revision=5;
+    if(problem==='incomplete')delete packet.stationTransfer.profile.bankCoins;
+    if(problem==='join')api.rejoin();
+    if(problem==='timeout')[...timers.values()].at(-1)();
+    if(problem==='close')api.close();
+    socket.receive(packet);
+    await check;assert.equal(loads.length,0,problem);assert.equal(p.server,1);assert.equal(api.room.scene,'coffee');
+    api.close();assert.equal(timers.size,0);
+  }
+});

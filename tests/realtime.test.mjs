@@ -12,7 +12,7 @@ async function fixture(t){
   const store={resolveSession(cookie){const s=sessions.get(cookie);return s?{...s,profile:{...profiles.get(s.account)}}:null;},getProfile(account){return {...profiles.get(account)};},savePosition(account,p){Object.assign(profiles.get(account),p);return {...profiles.get(account)};},subscribeSessionRevoked(fn){revoked.add(fn);return()=>revoked.delete(fn);}};
   const server=http.createServer((req,res)=>{res.writeHead(404);res.end();});server.listen(0,'127.0.0.1');await once(server,'listening');
   const origin='http://127.0.0.1:'+server.address().port,url=origin.replace('http:','ws:')+'/ws';
-  const realtime=attachRealtime({server,store,sceneIds:['coffee','coffee2','home','farm'],origin});
+  const realtime=attachRealtime({server,store,sceneIds:['1','coffee','coffee2','home','farm'],origin});
   const sockets=[];
   t.after(async()=>{sockets.forEach(s=>s.terminate());await realtime.close();await new Promise(resolve=>server.close(resolve));assert.equal(revoked.size,0);});
   async function connect(cookie='sid=a'){
@@ -123,4 +123,18 @@ test('expired sessions are rechecked without activity; duplicate account tabs ca
 test('oversized websocket payloads and sustained flooding are bounded',async t=>{
   const f=await fixture(t),a=await f.connect();await a.join();const tooBig=once(a.ws,'close');a.ws.send('x'.repeat(5000));assert.equal((await tooBig)[0],1009);
   const b=await f.connect('sid=b');await b.join();const flood=once(b.ws,'close');for(let i=0;i<70;i++)b.send({type:'move',x:512,y:400,direction:5});assert.equal((await flood)[0],1008);
+});
+
+test('station write failure never announces an arrival or removes the old room',async t=>{
+  const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b'),c=await f.connect('sid=c');
+  await a.join();await b.join();await c.join('1',2);
+  const n=b.log.length,m=c.log.length;
+  f.store.savePosition=()=>{throw Error('disk unavailable');};
+  a.send({type:'switch-station',fromServer:1,fromScene:'coffee',server:2,requestId:'map_12345'});
+  const error=await a.wait('error',p=>p.code==='station');
+  assert.equal(error.requestId,'map_12345');assert.doesNotMatch(error.message,/disk/);
+  a.send({type:'move',x:522,y:400,direction:1,moving:true});await b.wait('move',p=>p.x===522,{from:n});
+  assert.ok(!b.log.slice(n).some(p=>p.type==='left'));
+  assert.ok(!c.log.slice(m).some(p=>p.type==='joined'));
+  assert.equal(f.profiles.get('1001').server,1);
 });

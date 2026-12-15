@@ -1,3 +1,30 @@
-#worldMap #worldAtlasEntry{position:absolute;left:391px;top:41px;z-index:636;width:88px;height:29px;border:2px solid #fff0af;border-radius:18px;background:#fff6d1;color:#815016;box-shadow:0 2px 3px #65451666;font:bold 14px "Microsoft YaHei",sans-serif;cursor:pointer;touch-action:manipulation}
+#worldMap #worldAtlasEntry{position:absolute;left:411px;top:34px;z-index:636;width:88px;height:29px;border:2px solid #fff0af;border-radius:18px;background:#fff6d1;color:#815016;box-shadow:0 2px 3px #65451666;font:bold 14px "Microsoft YaHei",sans-serif;cursor:pointer;touch-action:manipulation}
 #worldMap #worldAtlasEntry:hover{background:#fffbe8}
 #worldMap #worldAtlasEntry:focus-visible{outline:3px solid #218ab8;outline-offset:2px}
+
+/* Map paper and compass stay fixed while the station ticket unfolds. */
+#worldMap #worldMapName{left:257px;top:29px;width:140px;height:25px;font-size:0;pointer-events:none}
+#worldMapName[data-place]::after{content:attr(data-place);display:inline-block;max-width:137px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:2px 5px;font:bold 13px/19px "Microsoft YaHei",sans-serif;color:#492a15;background:#fff4cae8;border-radius:10px}
+#mapStation,#mapShortcuts{position:absolute;z-index:637;font:15px "Microsoft YaHei",sans-serif}
+#mapStation{left:121px;top:13px;width:132px;filter:drop-shadow(0 3px 1px #331c1566);text-align:center}
+#mapStation::before{content:"";position:absolute;left:-80px;top:-14px;width:93px;height:80px;background:url("UI/map.png") -68px -51px no-repeat;transform:rotate(2deg);clip-path:polygon(0 6%,91% 0,100% 98%,8% 100%);pointer-events:none;z-index:2}
+#mapStation button,#mapShortcuts button{box-sizing:border-box;cursor:pointer;touch-action:manipulation;font-family:inherit}
+#mapStationNumber{position:relative;z-index:1;color:white;width:100%;height:39px;background:linear-gradient(#4fbde8,#2197d4);border:3px solid white;box-shadow:inset 0 -2px #126aa9;border-radius:7px 14px 14px 7px;padding:0 21px 1px 7px;font-size:16px;text-shadow:0 1px #286797}
+#mapStationNumber::after{content:"";position:absolute;top:12px;right:7px;width:18px;height:12px;background:white;clip-path:polygon(0 0,100% 0,50% 100%)}
+#mapStationNumber[aria-expanded=true]::after{transform:rotate(180deg)}
+#mapStationForm{margin:-15px 0 0 2px;background:linear-gradient(#2497d4,#46bde1);padding:17px 5px 10px;border:2px solid #2c86bc;border-radius:0 0 6px 6px;color:white}
+#mapStationForm[hidden],#mapStationNotice:empty{display:none}
+#mapStationInput{box-sizing:border-box;width:111px;height:27px;text-align:center;font:bold 17px Arial;border:2px solid #6a9ab8;border-radius:15px;background:#fffef5;box-shadow:inset 0 2px 3px #77502233;color:#503022}
+#mapStationForm small{display:block;letter-spacing:-.4px;font-size:12px;line-height:22px}
+#mapStationForm button{width:98px;height:32px;border:2px solid #fff8b8;border-radius:9px;background:linear-gradient(#fff,#ffec92);box-shadow:1px 2px #817f13;font-size:18px;font-weight:bold;color:#bd6500;text-shadow:0 1px white}
+#mapStation button:hover{filter:brightness(1.1)}
+#mapStationNotice{position:absolute;top:100%;left:0;margin:6px 0;padding:6px 10px;border:2px solid #fdca73;background:#fffbe4;color:#9c2c14;font-size:14px;border-radius:10px;width:174px}
+#mapShortcuts{left:849px;top:371px;width:109px}
+#mapShortcuts button{display:flex;align-items:center;gap:6px;border:0;background:transparent;text-align:left;padding:0;width:100%;height:29px;border-radius:14px;color:#1d1a15;font-size:15px;font-weight:bold;text-shadow:0 1px 1px #fff8e1}
+#mapShortcuts button:hover,#mapShortcuts button:focus-visible{background:#fffddd;color:#a4490c}
+#mapStation :focus-visible,#mapShortcuts :focus-visible{outline:3px solid #743607;outline-offset:1px}
+#mapShortcuts button::before{content:"";width:36px;height:29px;flex:none;background:url("UI/expeditions/home-routes.svg") 0 0/36px 145px no-repeat;filter:drop-shadow(0 1px 1px #fff8d8)}
+#mapShortcuts button:nth-child(2)::before{background-position-y:-29px}
+#mapShortcuts button:nth-child(3)::before{background-position-y:-58px}
+#mapShortcuts button:nth-child(4)::before{background-position-y:-87px}
+#mapShortcuts button:nth-child(5)::before{background-position-y:-116px}

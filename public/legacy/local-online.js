@@ -65,7 +65,7 @@
     if(!bar){bar=document.createElement('div');bar.id='onlineStatus';bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');(document.body||document.documentElement).appendChild(bar);}
     bar.textContent=text||'';bar.hidden=!text;
   }
-  function ready(){return !!(started&&joined&&socket&&socket.readyState===WebSocket.OPEN);}
+  function ready(){return !!(started&&!transfer&&joined&&socket&&socket.readyState===WebSocket.OPEN);}
   function ownAccount(){return String(root.BoxAPI?.getProfile?.()?.account||root.BoxGame?.profile?.account||profile?.account||'');}
   function profileOwner(p){return p?.scene==='tang'||privateScenes.has(p?.scene)?String(p.visitOwner||p.account||''):String(p?.visitOwner||'');}
   function profileScopeKey(p){return JSON.stringify([String(p?.account||''),p?.server,String(p?.scene||''),profileOwner(p),p?.scene==='tang'?p.visitTeamId??null:null]);}
@@ -287,7 +287,62 @@
   }
   function sceneNow(){return root.BoxScenes?.current||root.BoxGame?.currentScene||root.BoxGame?.scene||profile?.scene||profile?.position?.scene||'coffee2';}
   function matchingRoom(data){const owner=data.owner===undefined?(privateScenes.has(data.scene)?String(profile?.account||''):''):String(data.owner);return data.scene===desired.scene&&data.server===desired.server&&owner===desired.owner&&(data.scene!=='tang'||data.teamId===desired.teamId);}
+  // A station switch is a single authenticated room change. No late response
+  // can take an account away from a newer scene, or resubmit the old position.
+  let transfer=null,transferSerial=0,committingStation=false;
+  function cancelStation(message='场景已变化，请重新选择站台。'){
+    if(!transfer)return;
+    const slot=transfer;transfer=null;clearLater(slot.timer);slot.reject(Error(message));
+  }
+  async function switchStation(server){
+    if(!Number.isSafeInteger(server)||server<1||server>120)throw Error('请输入 1 到 120 之间的站台号。');
+    if(server===desired.server)throw Error('你已经在这个站台了。');
+    if(desired.scene==='dada')throw Error('船上危险！不能使用地图！');
+    const api=root.BoxAPI,current=api?.getProfile?.();
+    if(!ready()||positionHandoff||committingStation||!api?.adopt||!root.BoxScenes?.load||
+       !currentAccount(current?.account)||current.server!==desired.server||String(sceneNow())!==desired.scene)
+      throw Error('请等站台连接成功后再试。');
+    const requestId=root.crypto?.randomUUID?.()||('station_'+generation+'_'+(++transferSerial)+'_'+Date.now());
+    cancelSceneSync();cancelMovementWaiters();
+    return new Promise((resolve,reject)=>{
+      transfer={scope:sceneSyncScope(),requestId,server,resolve,reject,timer:later(()=>{
+        // An unacknowledged write has an ambiguous destination. Rejoin our
+        // still-visible room so a delayed response cannot split the two sides.
+        cancelStation('换站超时，请稍后再试。');join();
+      },8000)};
+      try{socket.send(JSON.stringify({type:'switch-station',requestId,server,fromServer:desired.server,fromScene:desired.scene}));}
+      catch{cancelStation('站台连接已断开。');}
+    });
+  }
+  function acceptStation({self,stationTransfer,players}){
+    const slot=transfer;
+    if(!slot||slot.requestId!==stationTransfer.requestId)return false;
+    const {scope:s,server}=slot,destination={account:s.account,server,scene:'1',owner:''};
+    const latest=s.api.getProfile(),p=stationTransfer.profile;
+    if(!started||s.api!==root.BoxAPI||s.socket!==socket||s.generation!==generation||s.roomGeneration!==roomGeneration||
+       !currentAccount(s.account)||String(sceneNow())!==s.scene||!syncProfileFits(p,destination)||
+       p.visitTeamId!=null||!Array.isArray(players)||self?.account!==s.account||self.server!==server||
+       self.scene!=='1'||self.owner||self.teamId!=null||
+       (latest?.revision>p.revision&&!syncProfileFits(latest,destination))){
+      cancelStation('换站资料未确认，请重新选择站台。');join();return false;
+    }
+    clearLater(slot.timer);transfer=null;
+    cancelSceneSync();forgetSelfPose(true);clearPeers();selfChatId=null;pendingSit=null;
+    desired={server,scene:'1',owner:''};roomGeneration++;joined=false;lastSent='';
+    committingStation=true;
+    try{
+      profile=s.api.adopt(p);
+      // The map preloads the scene before sending the request. Its synchronous
+      // scenechanged event must not send a second join over this presence.
+      if(!syncProfileFits(profile,destination)||!root.BoxScenes.load('1',{immediate:true}))throw Error();
+      slot.resolve(profile);return true;
+    }catch{
+      slot.reject(Error('中央车站加载失败，请刷新后重试。'));socket?.close();return false;
+    }finally{committingStation=false;}
+  }
   function join(){
+    if(committingStation)return;
+    cancelStation();
     cancelSceneSync();
     cancelMovementWaiters();
     const scene=String(sceneNow()),owner=scene==='tang'?root.BoxTeams?.ownerForScene?.(scene)||'':root.BoxSocial?.ownerForScene?.(scene)??(privateScenes.has(scene)?String(profile?.account||''):'');
@@ -334,7 +389,7 @@
     // room snapshot has not arrived. They never become public avatar packets.
     if(packet.type==='account-profile'){
       if(String(packet.profile?.account)!==String(profile?.account))return;
-      if(packet.positionHandoff===true){cancelSceneSync();positionHandoff=true;joined=false;lastSent='';cancelMovementWaiters();forgetSelfPose(true);clearPeers();publishCounts();}
+      if(packet.positionHandoff===true){cancelStation();cancelSceneSync();positionHandoff=true;joined=false;lastSent='';cancelMovementWaiters();forgetSelfPose(true);clearPeers();publishCounts();}
       const current=root.BoxAPI?.adopt?.(packet.profile)||root.BoxAPI?.getProfile?.()||packet.profile;
       profile=current;if(packet.positionHandoff===true&&current.scene==='volcano')root.dispatchEvent(new CustomEvent('box:world-battle-handoff',{detail:{profile:current}}));return;
     }
@@ -344,13 +399,14 @@
       return;
     }
     if(['social-changed','social-presence','visit-revoked'].includes(packet.type)){
-      if(packet.type==='visit-revoked'){cancelSceneSync();joined=false;lastSent='';forgetSelfPose(true);clearPeers();publishCounts();}
+      if(packet.type==='visit-revoked'){cancelStation();cancelSceneSync();joined=false;lastSent='';forgetSelfPose(true);clearPeers();publishCounts();}
       root.BoxSocial?.onRealtime?.(packet);root.dispatchEvent(new CustomEvent('box:social',{detail:packet}));return;
     }
     if(packet.type==='quay-return'&&desired.scene==='dada'&&matchingRoom(packet)){
       root.BoxVoyage?.returnToDock(packet.message);return;
     }
     if(packet.type==='presence'){
+      if(packet.stationTransfer&&!acceptStation(packet))return;
       if(!packet.self||packet.self.account!==undefined&&String(packet.self.account)!==String(profile?.account)||!matchingRoom(packet.self))return;
       const players=(packet.players||[]).filter(p=>matchingRoom(p)),present=new Set(players.map(p=>String(p.account)));
       for(const account of peers.keys())if(!present.has(account))removePeer(account);
@@ -361,6 +417,7 @@
       wakeSceneSync();syncAfterJoin();return;
     }
     if(packet.type==='error'){
+      if(packet.code==='station'){if(transfer&&packet.requestId===transfer.requestId)cancelStation(packet.message);return;}
       const wait=movementWaiters.get(packet.requestId);if(wait){movementWaiters.delete(packet.requestId);clearLater(wait.timer);wait.resolve(false);}
       if(packet.code==='visit'&&packet.requested&&(!matchingRoom(packet.requested)))return;
       if(packet.code==='movement'&&packet.position)selfPosition(packet.position);
@@ -401,12 +458,12 @@
     }
   }
   function connect(){
-    if(!started||moderationBlocked)return;cancelSceneSync();const token=++generation;joined=false;publishCounts();status(retries?'已断开，正在重连':'连接中…');
+    if(!started||moderationBlocked)return;cancelStation();cancelSceneSync();const token=++generation;joined=false;publishCounts();status(retries?'已断开，正在重连':'连接中…');
     const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');socket=ws;
     ws.onmessage=event=>{if(token!==generation)return;try{receive(JSON.parse(event.data));}catch{status('连接数据异常，正在重连');ws.close();}};
     ws.onerror=()=>{};
     ws.onclose=async event=>{
-      if(token!==generation||!started)return;cancelSceneSync();joined=false;cancelMovementWaiters();forgetSelfPose(true);clearPeers();publishCounts();
+      if(token!==generation||!started)return;cancelStation('站台连接已断开。');cancelSceneSync();joined=false;cancelMovementWaiters();forgetSelfPose(true);clearPeers();publishCounts();
       if(event.code===4003){moderationBlocked=true;generation++;clearLater(retryTimer);retryTimer=0;clearInterval(pollTimer);pollTimer=0;ws.onmessage=null;status(moderationNotice());return;}
       if(event.code===4001){logout();return;}
       if(event.code===4009){close();status('账号已在其他页面连接，请刷新重连');return;}
@@ -449,6 +506,7 @@
     pollTimer=setInterval(sample,100);connect();return api;
   }
   function close(){
+    cancelStation();
     cancelSceneSync();
     cancelMovementWaiters();
     forgetSelfPose(true);
@@ -458,7 +516,7 @@
     const old=socket;socket=null;if(old){old.onmessage=null;old.onclose=null;old.onerror=null;old.close(1000,'Leaving');}clearPeers();bar?.remove();bar=null;
   }
   const api={
-    loadMagic,
+    loadMagic,switchStation,
     pairSpirit(request){return !!request&&send({...request,type:'spirit-pair'});},
     castMagic(request){
       if(!ready()||!request)return false;

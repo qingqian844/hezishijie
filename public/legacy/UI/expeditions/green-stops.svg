@@ -8,6 +8,23 @@
   <radialGradient id="red" cx=".5" cy=".15" r=".8"><stop stop-color="#ff9767"/><stop offset=".7" stop-color="#d52412"/><stop offset="1" stop-color="#651910"/></radialGradient>
   <g id="tree"><path fill="#67411a" d="M-3 5h6l-1 20 7 2h-18l7-4z"/><circle fill="url(#moss)" cy="-1" r="15"/><circle fill="url(#moss)" cy="4" cx="-9" r="10"/><circle fill="url(#moss)" cy="3" cx="9" r="10"/><path fill="none" stroke="#593510" stroke-width="2" d="M0 18l-7-11m8 8 7-9"/></g>
  </defs>
+ <!-- Continue the printed terrain under the station fold and route icons. -->
+ <path fill="#af898d" d="M64 52L158 42 299 26 388 29 391 71Q410 114 357 104L145 130 80 102Z"/>
+ <path fill="#674c4c" d="M74 50L160 41 208 36 294 118 365 52 393 51 393 89 354 82 294 136 182 55 76 61Z"/>
+ <path fill="#d6c6ae" d="M148 43L203 38 291 119 239 127Z"/>
+ <path fill="#b1e5fb" d="M276 31L306 27 379 30 384 70 333 81Z"/>
+ <path fill="#c3b29d" d="M57 56L175 46 182 132 139 143 113 101 65 90Z"/>
+ <path fill="#674c4c" d="M174 51H185V136L174 140Z"/>
+ <path fill="#bf9d99" d="M135 77L174 80 174 125 144 112Z"/>
+ <path d="M145 169Q218 97 403 113" fill="none" stroke="#fff" stroke-linecap="round" stroke-opacity=".58" stroke-width="5" stroke-dasharray="0 8"/>
+ <path fill="#caa991" d="M767 399H956V582H766Z"/>
+ <path fill="#92c94b" d="M731 466L791 455 820 469 869 463 925 423 956 476V582H737L712 525Z"/>
+ <path fill="#83b943" d="M715 472L779 453 832 508 809 579 747 582 724 557Z"/>
+ <path fill="#fff" fill-opacity=".58" d="M806 519H956V582H806Z"/>
+ <g font-family="Microsoft YaHei,sans-serif" text-anchor="middle" font-weight="bold">
+  <text x="881" y="548" fill="#961e15" font-size="20" stroke="#961e15" stroke-width=".65">盒子世界地图</text>
+  <text x="881" y="572" fill="#2b1b16" font-size="13">比例尺 1：200000</text>
+ </g>
  <g stroke="#196123" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="6 7">
   <path d="M144 170Q88 177 81 223M816 325Q849 365 819 401M132 347Q108 399 158 422M384 482Q448 528 378 544M599 107Q593 60 560 68M822 102Q856 122 905 145"/>
  </g>

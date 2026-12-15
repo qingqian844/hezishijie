@@ -72,6 +72,7 @@
 | 1 · 30:17–30:39 | 公民背包右页 → 沿右侧翻看「盒帽、交通工具、道具、农场道具、赛车道具、精灵道具、材料」。例如选农场种子，点一罐可去自己仓库定位；在「材料 → 小家」看模型材料或打开家具仓库。「道具 → 魔法」中选择已拥有的魔法道具，点「选择目标」后再使用。 |
 | 1 · 58:48–59:08 | 巴拉布城东 → 盒子书屋。书架第 2 页选第三册《恐龙岛危机》，点封面，翻到 14–15 页领取包子帽，核对提示和背包。前后翻页也支持方向键。封面为新绘，三册书名按画面整理，模糊处为拟题；目录、正文为新写的原创短篇，不是原著。末页导回书架，不模拟已失效的外部购书。 |
 | 1 · 40:06、2 · 00:27、3 · 16:42 | 唛唛 → 展开默认好友（在线数/总数，在线优先）、黑名单或唛群。有未读时名称标红。加入堂后可直接从唛群进入该堂群聊；有申请时另显示处理入口。画面中有 6/420、2/4、12/449；500 人上限及唛群复用堂聊是本地规则。 |
+| 1 · 40:19–40:25，2 · 08:01 | 地图左上角点当前站台，输入 1–120 中的另一站，按「切换站台」或回车。画面中的 2 号站台切到 1 号后落在中央车站；这里也保留原账号、背包和好友，换到新站并从旧站离开。右下角五个图标分别前往自己的盒子屋、农场、精灵小屋、跑跑车库和隐卫道场。船上不能用地图。 |
 | 3 · 01:16–01:38、05:06–07:30 | 右下角唛唛 → 点好友名或头像私聊。点「好友名单」再选一位，顶部头像和左右箭头可以切换会话。上方 × 收起整本，名字旁的 × 只关当前会话。切换和换场景保留各自的草稿，退出账号后清空。点会话名字看名片，点「拜访」看好友操作。 |
 | 3 · 07:42–14:20 | 码头租救生圈或鲨鱼帽（每天 50 盒币），戴救生圈登哒哒号。同一站台一起等开船，白天遇袭后不断点击汽笛，一起抵御海怪。船沉返回码头，不会再直接跳过航程。 |
 | 3 · 09:36–09:42 | 顶栏点「派对」查看公共/私人便签和个人历程。点「我要举办」选主题、地点和开始时间。好友可报名或取消报名；确认站台后点前往，抵达会场再签到。船上只看板和报名，靠岸再前往。 |
@@ -135,6 +136,7 @@
 
 ## 针对性检查
 
+- 地图换站、房间隔离和快捷入口：`node --test tests/video-map-stations.test.mjs tests/video-map-journeys.test.cjs tests/realtime.test.mjs tests/online-client.test.mjs`
 - 绿点、双人过门与探险：`node --test tests/video-expedition-stops.test.mjs tests/map-world-navigation.test.mjs tests/kunta-expeditions.test.mjs tests/kunta-api-integration.test.mjs tests/video-expeditions-client.test.cjs`。
 - 背包库存、资料与结义称号：`node --test tests/inventory-fidelity.test.cjs tests/video-backpack-client.test.cjs tests/oath-api.test.mjs tests/public-card-fields.test.mjs tests/game-profile.test.mjs tests/native-sit-online-client.test.mjs tests/social-card-toast.test.mjs`。
 - 公告跳转：`node --test tests/music-week-client.test.cjs tests/home-models-client.test.cjs tests/episode2-transport-mall-client.test.mjs`。
