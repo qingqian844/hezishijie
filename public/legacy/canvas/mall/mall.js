@@ -16,10 +16,17 @@ var EPISODE2_TRANSPORTS={
     'aomamabanma':'assets/wear/custom/aomamabanma/i.png',
     'snailcar':'assets/wear/custom/snailcar/sw.png'
 };
-// Display-only source facts: Episode 2 626.733s / 649.058s.
-// Text is corroborated by config.xml cars/40034; no purchase rule changes.
+// 02 · 10:26–11:46 / 03 · 01:01: filmed item descriptions. The points quote comes from the server.
+// A tooltip can describe a product; it cannot make a preview buyable.
 var MALL_SOURCE_DESCRIPTIONS=Object.freeze({
-    '40034':'2013年“清凉夏天”交通工具设计大赛冠军。（设计者：李一凡）'
+    '40034':'2013年“清凉夏天”交通工具设计大赛冠军。（设计者：李一凡）',
+    '40029':'拥有我，你将可以享受雪上飞驰的乐趣。',
+    '10358':'智勇双全的样子。',
+    '10254':'我是盒子世界超级勇士，拥有超凡能力哦！',
+    '10195':'化成蝴蝶翩翩飞。',
+    '10271':'女巫，女巫，快快坐上扫把，飞起来吧！',
+    '10161':'妞妞小庄里长了个大西瓜，清凉一夏！',
+    '10252':'我们既果敢，又有胆略，相信自己的力量。'
 });
 var MALL_SOURCE_HOT_ITEMS=Object.freeze({'40034':true,'40004':true,'40008':true,'aomamabanma':true,'snailcar':true,'10022':true,'10353':true,'10206':true,'beegift':true,'10119':true});
 function mallProductName(row){
@@ -36,6 +43,7 @@ function mallAttachSourceDescription(card,row){
     var id=String(row.id);
     var info=Object.hasOwn(MALL_SOURCE_DESCRIPTIONS,id)?MALL_SOURCE_DESCRIPTIONS[id]:
         (row.description||window.BoxVideoWear?.description(id)||window.CAP_PACKS?.[id]?.desc);
+    if(row.mallPoints)info=(typeof info==='string'?info:'')+'购买可获得'+row.mallPoints+'点商城积分。';
     if(typeof info!=='string'||!info)return;
     var tip=document.createElement('div');tip.id='mall-source-description-'+id;tip.className='mall-source-description';tip.setAttribute('role','tooltip');tip.hidden=true;
     tip.textContent=info;
@@ -131,7 +139,28 @@ var PV={
     'n95':{src:'wear/N95.png',w:45,mt:37,ml:3},
     'scarfw':{src:'wear/cap/scarfw.svg',w:60,mt:5,ml:-2,svg:1}
 };
-var CATTYPE={rec:null,sq:0,jt:2,dj:3,magic:3};
+var CATTYPE={rec:null,sq:0,jt:2,dj:20,magic:3};
+var exhibits=[];
+function exhibitArt(row){
+    var art=document.createElement('span');art.className='mall-gift-art';
+    var index=Number(row.id)-80001;
+    art.style.backgroundPosition=(index%8)*100/7+'% '+Math.floor(index/8)*100/3+'%';
+    art.setAttribute('aria-hidden','true');return art;
+}
+function showExhibit(row){
+    $('#pvName').text(row.name);
+    $('#pvAvatar').hide();
+    $('#pvItem').empty().append(exhibitArt(row)).show();
+    document.querySelectorAll('.mall-exhibit').forEach(function(el){el.setAttribute('aria-pressed',String(el.dataset.exhibit===row.id));});
+}
+function exhibitCard(row){
+    var card=document.createElement('button');card.type='button';card.className='mall-exhibit';card.dataset.exhibit=row.id;
+    var label=document.createElement('strong');label.textContent=row.name;
+    var note=document.createElement('span');note.textContent='图录 '+row.id.slice(-2)+' · 仅展示';
+    card.append(exhibitArt(row),label,note);
+    card.addEventListener('click',function(){if(card.isConnected&&curCat==='dj')showExhibit(row);});
+    return card;
+}
 // 02 · 10:21–10:23: the same products as Community/Transport, not duplicate
 // SKUs. Where the filmed offer differs, always display today's server quote.
 var hotOrder=['40034','ice','10031','10086','10163','10055','10179','10254','10265'];
@@ -200,6 +229,7 @@ function renderMallPager(pl,pages){
     else marker.style.display=typeof curPage==='number'?'block':'none';
 }
 function catRows(){
+    if(curCat==='dj')return exhibits.map(function(row){return {row:row};});
     var r=[];
     for(var i=0;i<item.length;i++){
         if(CATTYPE[curCat]===null||item[i].type===CATTYPE[curCat]) r.push({row:item[i],g:i});
@@ -294,7 +324,10 @@ function mallProductElement(row,index){
     if(curCat==='rec'&&recommendation==='hot'&&hotOrder.includes(row.id)||Object.hasOwn(MALL_SOURCE_HOT_ITEMS,String(row.id))||row.magic&&(row.id==='libao'||row.id==='fireball')){var hot=document.createElement('span');hot.className='mall-source-hot';hot.textContent='热销';dl.append(hot);}
     if(row.previewReason==='sold-out'){var stamp=document.createElement('span');stamp.className='mall-sold-out';stamp.textContent='已售完';dl.append(stamp);}
     if(row.previewReason==='membership-unavailable'){var badge=document.createElement('span');badge.className='mall-member-badge';badge.textContent='密使';dl.append(badge);}
-    if(row.currency==='crystals'&&(row.communityPage||row.packSize)){var point=document.createElement('span');point.className='mall-source-points';point.textContent='★';point.setAttribute('aria-label','商城积分');dl.append(point);}
+    if(row.mallPoints||(row.currency==='crystals'&&row.packSize)){
+        var point=document.createElement('span');point.className='mall-source-points';point.textContent='★';
+        point.setAttribute('aria-label',row.mallPoints?'购买可获得'+row.mallPoints+'点商城积分':'商城积分');dl.append(point);
+    }
     return dl;
 }
 //左侧白纸预览：盒帽/交通工具戴在正面盒子上，道具放大小图标
@@ -415,14 +448,18 @@ function mallPurchaseConfirmation(row){
       .then(function(yes){return yes?quantity:0;});
 }
 // Source-led 12:08 receipt; only the purchase ACK below opens it.
-function showMallPurchaseSuccess(itemName){
+function showMallPurchaseSuccess(itemName,destination,awarded){
     var content=document.createElement('div');content.className='mall-purchase-success-content';
     content.setAttribute('aria-label','购买成功');
     var art=document.createElement('img');art.className='mall-purchase-success-art';
     art.src='assets/UI/episode2/purchase-success-v2.png';art.alt='';art.setAttribute('aria-hidden','true');
     var copy=document.createElement('p');copy.className='mall-purchase-success-copy';
-    copy.textContent='“'+String(itemName)+'”已经放入“背包”';
+    copy.textContent='“'+String(itemName)+'”已经放入“'+destination+'”';
     content.append(art,copy);
+    if(Number.isSafeInteger(awarded)&&awarded>0){
+        var bonus=document.createElement('p');bonus.className='mall-success-award';bonus.textContent='商城积分 +'+awarded;
+        content.append(bonus);
+    }
     return swal({content:content,className:'mall-purchase-success',
         button:{text:'知道了',className:'mall-purchase-success-confirm'}});
 }
@@ -448,6 +485,7 @@ $(function() {
     // Recent views are scoped to the open shop. No persistent cross-account history.
     var recent=[],recentPanel=document.querySelector('#mallRecent'),recentScope=null;
     function showRecent(){
+        if(recentPanel)recentPanel.hidden=curCat==='dj';
         if(!recentPanel)return;
         if(recentScope&&!BoxMallStore.isCurrent(recentScope))recent=[];
         recentPanel.replaceChildren();
@@ -478,15 +516,23 @@ $(function() {
         if(retry){retry.hidden=!pending;retry.disabled=buying||!!pending?.inflight;}
         if(status)status.hidden=!state.notice&&!pending;
     }
-    function finishPurchase(promise,name,scope){
-        return promise.then(function(data){if(!BoxMallStore.isCurrent(scope))return;var inv=BoxMallStore.read()?.inventory||{};bpCapList=inv.caps||[];bpTransList=inv.transports||[];bpItemList=inv.items||[];coin=BoxMallStore.read()?.coins;var units=data.receipt?.units||data.receipt?.quantity;showMallPurchaseSuccess((data.item&&data.item.name||name)+(units>1?' × '+units:''));})
+    function finishPurchase(promise,name,scope,itemId){
+        return promise.then(function(data){
+            if(!BoxMallStore.isCurrent(scope))return;
+            var inv=BoxMallStore.read()?.inventory||{};
+            bpCapList=inv.caps||[];bpTransList=inv.transports||[];bpItemList=inv.items||[];coin=BoxMallStore.read()?.coins;
+            var units=data.receipt?.units||data.receipt?.quantity;
+            var product=item.find(function(row){return row.id===itemId;})||data.item;
+            var destination=product?.type===2?'交通工具':'背包';
+            showMallPurchaseSuccess((data.item&&data.item.name||name)+(units>1?' × '+units:''),destination,data.receipt?.mallPointsAwarded);
+        })
         .catch(function(error){if(!BoxMallStore.isCurrent(scope))return;swal('系统提示',heziCoin.msg(error,'购买'));})
         .finally(function(){buying=false;updateBuyButtons();});
     }
     var unsubscribe=BoxMallStore.subscribe(updateBuyButtons);
     document.querySelector('#mallCrystalExchange')?.addEventListener('click',function(){BoxMallStore.openExchange();});
     document.querySelector('#mallCrystalRefresh')?.addEventListener('click',function(){BoxMallStore.refreshWallet();});
-    document.querySelector('#mallPurchaseRetry')?.addEventListener('click',function(){var p=BoxMallStore.state.pending;if(!p||p.inflight||buying)return;buying=true;var scope=BoxMallStore.capture();updateBuyButtons();finishPurchase(BoxMallStore.retry(),p.name,scope);});
+    document.querySelector('#mallPurchaseRetry')?.addEventListener('click',function(){var p=BoxMallStore.state.pending;if(!p||p.inflight||buying)return;buying=true;var scope=BoxMallStore.capture();updateBuyButtons();finishPurchase(BoxMallStore.retry(),p.name,scope,p.itemId);});
     window.addEventListener('pagehide',unsubscribe,{once:true});
     // A historic offer is not an entitlement. Its single, fixed deeplink
     // previews the current item; the normal server-backed buy flow is unchanged.
@@ -494,7 +540,16 @@ $(function() {
     item=[];
     buildList();
     BoxMallStore.ready.then(function(catalog){
-        item=(catalog.items||[]).map(function(row){return Object.assign({},row,{type:Number(row.type)});});
+        var awards=catalog.mallPoints?.awards||{};
+        item=(catalog.items||[]).map(function(row){
+            var points=row.currency==='crystals'&&row.purchasable===true&&Object.hasOwn(awards,row.id)?awards[row.id]:0;
+            return Object.assign({},row,{type:Number(row.type),mallPoints:Number.isSafeInteger(points)&&points>0?points:0});
+        });
+        var book=catalog.mallPoints?.exhibits;
+        if(Array.isArray(book)&&book.length===26&&book.every(function(row,i){return row?.id===String(80001+i)&&typeof row.name==='string';})){
+            exhibits=book;
+            document.querySelector('#tabDj')?.setAttribute('aria-disabled','false');
+        }
         var magicTab=document.querySelector('#mallCategoryMagic');
         if(magicTab){
             magicTab.disabled=!item.some(function(row){return row.magic;});
@@ -526,12 +581,15 @@ $(function() {
             requested=false;recommendation=b.dataset.page;curPage=1;curPageGroup=0;buildList();
         });
     });
+    document.querySelector('#tabDj')?.addEventListener('keydown',function(e){
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();this.click();}
+    });
     //分类标签
     $(document).on('click','.mallTab',function(){
         var k=this.id.substr(3).toLowerCase();
-        // The source points shop has no recovered products or payment protocol.
-        // A forced click cannot reinterpret ordinary coin goods as points goods.
-        if(k==='dj'||CATTYPE[k]===undefined||k===curCat) return;
+        // Catalogue-only entries never share purchase handlers with real inventory.
+
+        if((k==='dj'&&!exhibits.length)||CATTYPE[k]===undefined||k===curCat)return;
         requested=false;curCat=k;curPage=mallEntryPage(catRows());curPageGroup=0;
         $('.mallTab').removeClass('active');
         $(this).addClass('active');
@@ -551,7 +609,7 @@ $(function() {
         if(pages.indexOf(curPage)<0)curPage=pages[0];
         $('#mallList').empty();
         var visible=mallRowsForPage(rows,curPage);
-        for (let i=0;i<visible.length;i++) $('#mallList').append(mallProductElement(visible[i].row,visible[i].g));
+        for (let i=0;i<visible.length;i++) $('#mallList').append(curCat==='dj'?exhibitCard(visible[i].row):mallProductElement(visible[i].row,visible[i].g));
         // The historical JPEG contains nine printed coin icons and Buy buttons.
         // Leave a blank paper cell over each unused slot (see 02 · 11:01).
         for(let i=visible.length;i<9;i++){
@@ -560,7 +618,7 @@ $(function() {
         }
         updateBuyButtons();
         renderMallPager($('#pageList'),pages);
-        if(visible.length) pvShow(visible[0].row);
+        if(visible.length)(curCat==='dj'?showExhibit:pvShow)(visible[0].row);
         else $('#pvName').text('');
     }
     $(document).on('click','.mallPage',function(e){
@@ -597,6 +655,6 @@ $(function() {
         buying=true;updateBuyButtons();
         if(crystal&&balance&&balance.balance<row.price){swal({title:'盒晶不足',text:'需要'+row.price+'盒晶，当前'+balance.balance+'盒晶。',buttons:['再想想','兑换盒晶']}).then(function(exchange){if(exchange&&BoxMallStore.isCurrent(scope))BoxMallStore.openExchange();}).finally(function(){buying=false;updateBuyButtons();});return;}
         mallPurchaseConfirmation(row)
-        .then(function(buy){if(!buy||!BoxMallStore.isCurrent(scope)){buying=false;updateBuyButtons();return;}return finishPurchase(BoxMallStore.purchase(row.id,false,buy),name,scope);});
+        .then(function(buy){if(!buy||!BoxMallStore.isCurrent(scope)){buying=false;updateBuyButtons();return;}return finishPurchase(BoxMallStore.purchase(row.id,false,buy),name,scope,row.id);});
     }
 });

@@ -30,21 +30,62 @@ dl.mallItem{
    Source viewport [473,233,554,290]; source bitmap bytes stay unmodified. */
 body[data-mall-category="jt"]::after{content:'';position:absolute;left:282.700767px;top:130.25px;width:70.710997px;height:49.875px;background:url('assets/UI/episode2/mall-transport-0002-original.jpg') -412.917306px -203.875px / 1656.034101px 782.25px no-repeat;pointer-events:none}
 /* Original decoded video bytes supply the community tab art below. */
-.mall-price-crystals{color:#6841ad}
-.mall-currency-name{margin-left:4px;font:12px "Microsoft YaHei",Arial,sans-serif;color:#6841ad}
-#mallCrystalWallet{position:absolute;left:28px;top:322px;width:205px;height:28px;display:flex;align-items:center;gap:5px;box-sizing:border-box;z-index:5;font:13px "Microsoft YaHei",Arial,sans-serif}
-.mall-crystal-label{color:#5c248b;font-weight:bold;white-space:nowrap}
-#mallCrystalBalance{display:block;min-width:60px;flex:1;overflow:hidden;text-align:right;padding:3px 5px;border-radius:5px;background:#fffef1;color:#6c388d;font-weight:bold;white-space:nowrap}
-#mallCrystalWallet button{height:25px;padding:0 6px;border:1px solid #ad72b9;border-radius:6px;background:#f8e8ff;color:#64247b;white-space:nowrap;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}
-#mallCrystalRefresh{padding:0 3px!important;font-size:17px!important}
-#mallCrystalWallet button:disabled{opacity:.55;cursor:default}
-#mallCrystalWallet button:focus-visible,#mallPurchaseRetry:focus-visible{outline:2px solid #126cad;outline-offset:2px}
+.mall-price-crystals{color:#b4275d}
+.mall-price-crystals:has(del) .mall-current-price{color:#224baf}
+.mall-currency-name{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
+/* 02 10:54 / 03 01:07: balances share one page; no network value is painted as zero on a failed read. */
+#mallPocket{
+    position:absolute;left:15px;top:278px;width:212px;height:127px;z-index:5;box-sizing:border-box;
+    padding:1px 4px 0 7px;background:linear-gradient(90deg,#fffe9a,#fffc9f 81%,#fffd9d);border-radius:8px;
+    font:bold 16px/24px "Microsoft YaHei",sans-serif;
+}
+#mallPocket>div:not(#mallPocketActions),#mallCrystalWallet{
+    display:grid;grid-template-columns:46px 1fr 28px;position:relative;align-items:center;width:190px;height:29px;
+}
+#mallPocket span{text-align:center;color:#048ef3;-webkit-text-stroke:.8px #174995;letter-spacing:1px;text-shadow:0 1px #fff}
+#mallPocket .mall-crystal-label{color:#ff9331;-webkit-text-stroke-color:#ba5818}
+#mallPointWallet span{color:#5bb62e;-webkit-text-stroke-color:#266629}
+#mallPocket output{
+    display:block;box-sizing:border-box;text-align:right;padding:0 7px 0 3px;height:23px;width:100%;border-radius:7px;
+    background:#fffef0;color:#442615;font:bold 16px/23px Arial,sans-serif;white-space:nowrap;overflow:hidden;
+}
+#mallCoins::after,#mallCrystalWallet::after,#mallPointWallet::after,.mall-source-points{
+    content:'';display:block;width:26px;height:25px;margin-left:-4px;
+}
+#mallCoins::after{background:url('./mall.jpg') -193px -299px;border-radius:8px}
+#mallCrystalWallet::after{background:url('./img/crystals.svg') center/contain no-repeat}
+#mallCrystalRefresh{
+    position:absolute;right:-17px;top:4px;border:0;padding:0;width:21px;height:21px;border-radius:50%;
+    background:#fff9e6;box-shadow:0 1px 2px #98663d;color:#973680;font:bold 16px/21px Arial;cursor:pointer
+}
+#mallPointWallet::after,.mall-source-points{
+    border-radius:50%;background:radial-gradient(circle at 46% 32%,#c7f535,#56ae15 55%,#188b23 67%,#13601e 78%);
+    box-shadow:inset 0 0 0 1.5px #487918,0 2px 1px #bd9241;content:'★';
+    font:bold 20px/24px Arial;text-align:center;color:#ffcf22;text-shadow:1px 1px #b46f13,0 -1px #fff794
+}
+#mallPocketActions{display:flex;gap:6px;width:187px;margin-left:4px;background:#fffc9f;padding:4px 0 6px}
+#mallPocketActions button{
+    flex:1;box-sizing:border-box;padding:0;width:90px;height:36px;cursor:pointer;border-radius:8px;white-space:nowrap;
+    font:bold 16px/29px "Microsoft YaHei",sans-serif;color:white;text-shadow:0 1px #9c1b64;
+    border:1px solid #c9197e;box-shadow:inset 0 1px #ffcbeb,1px 2px #a33068;background:linear-gradient(#ff79c8,#ff259d 55%,#e81485)
+}
+#mallPocketActions #atmHot{
+    background:linear-gradient(#43a9ff,#167aff 60%,#1871d4);text-shadow:0 1px #1554af;
+    border-color:#006ec6;box-shadow:inset 0 1px #b8ecff,1px 2px #26619c
+}
+#mallPocket button:hover:enabled{filter:brightness(1.1)}
+#mallPocket button:active:enabled{transform:translateY(1px)}
+#mallPocket button:focus-visible{outline:2px solid #126cad;outline-offset:1px}
+#mallPocket button:disabled{opacity:.55;cursor:default}
+#mallPurchaseRetry:focus-visible{outline:2px solid #126cad;outline-offset:2px}
 #mallPurchaseStatus{position:absolute;left:278px;top:548px;width:728px;min-height:28px;z-index:8;display:flex;align-items:center;justify-content:center;gap:10px;color:#784a20;font:13px "Microsoft YaHei",Arial,sans-serif}
 #mallPurchaseStatus[hidden],#mallPurchaseRetry[hidden]{display:none}
 #mallPurchaseRetry{padding:4px 10px;border:1px solid #b58138;border-radius:7px;background:#fff3bd;color:#754418;font:13px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}
-/* The historical JPEG has a gold coin baked into every slot. Cover that icon
-   only for source crystal previews; this glyph is local UI artwork. */
-.mall-price-crystals::before{content:'◆';position:absolute;left:-24px;top:-3px;width:24px;height:23px;background:#f9e7df;color:#a936ca;font-size:23px;line-height:23px;text-align:center;text-shadow:1px 1px #6b147f}
+/* Cover the printed coin only for crystal prices. */
+.mall-price-crystals::before{
+    content:'';position:absolute;left:-30px;top:-5px;width:28px;height:24px;
+    background:url('./img/crystals.svg') center/25px 24px no-repeat,linear-gradient(90deg,#f2d2c5 0 13%,#f9e7df 18%);border-radius:3px
+}
 .mall-original-price{font-size:12px;color:#aa6a7f;margin-right:3px}
 .mall-discount{font-size:13px;color:#075bd3;margin-left:5px;text-shadow:0 1px #fff}
 #mallList .mall-preview-only input{background:#ffd263;border:1px solid #eca534;border-radius:7px;color:#82571e;font:bold 12px "Microsoft YaHei",Arial,sans-serif;opacity:.9;cursor:default}
@@ -52,7 +93,7 @@ body[data-mall-category="jt"]::after{content:'';position:absolute;left:282.70076
 #mallList .mall-crop img,#pvItem .mall-crop img{max-width:none!important;max-height:none!important;margin:0!important;object-fit:fill;filter:none!important;-webkit-filter:none!important}
 .mall-sold-out{position:absolute;left:8px;top:65px;padding:0 4px;border:2px solid #bd3c32;color:#bd3c32;background:rgba(255,237,224,.87);font:bold 16px "Microsoft YaHei",Arial,sans-serif;transform:rotate(-22deg);pointer-events:none}
 .mall-member-badge{position:absolute;right:8px;top:3px;border-radius:12px;background:#c43c28;color:#fff;padding:1px 5px;font:bold 10px "Microsoft YaHei",Arial,sans-serif;pointer-events:none}
-.mall-source-points{position:absolute;left:94px;bottom:8px;width:21px;height:21px;border-radius:50%;color:#ffd644;background:#35905b;border:2px solid #cab553;line-height:21px;text-align:center;font-size:16px;pointer-events:none}
+.mall-source-points{position:absolute;left:94px;bottom:9px;margin-left:0;pointer-events:none}
 body[data-mall-category="sq"] #pageList{left:396px;width:466px}
 body[data-mall-category="sq"] #pageList .mall-existing-page{width:86px;font:12px/25px "Microsoft YaHei",Arial,sans-serif}
 .mallItem dt{
@@ -85,13 +126,7 @@ body[data-mall-category="sq"] #pageList .mall-existing-page{width:86px;font:12px
     background: linear-gradient(#ffa60f,#fc9004); color:white;
     font: bold 17px/26px round,"Microsoft YaHei",sans-serif;
 }
-#coin{
-    position: absolute;
-    top: 295px;
-    left: 72px;
-    text-align: right;
-    width: 110px;
-}
+
 #pageList{
     position: absolute;
     bottom: 23px;
@@ -150,18 +185,7 @@ marquee{
 #tabSq img.mall-main-source-art{left:-494.375px}
 #tabJt img.mall-main-source-art{left:-645.75px}
 #tabDj{left: 691px;top: 73px;width: 150px;}
-/* ===== ATM提款：背景烤死按钮(87,357)-(171,391)盖热区，点击在商城里叠一层 ATM 页 ===== */
-#atmHot{
-    position: absolute;
-    left: 84px;
-    top: 353px;
-    width: 92px;
-    height: 42px;
-    cursor: pointer;
-    z-index: 5;
-    border-radius: 12px;
-}
-#atmHot:hover{background: rgba(255,255,255,.18);}
+/* ATM and exchange buttons live in the wallet above; the frame covers the whole book. */
 #atmWrap{
     position: absolute;
     left: 0;
@@ -216,9 +240,9 @@ marquee{
 #pvItem img{width: 60px;filter: drop-shadow(4px 4px 5px rgba(96,62,18,.5));}
 #pvName{
     position: absolute;
-    bottom: 3px; /* 五改：字挪进背景蓝横幅(y249..278)的垂直中心 */
-    left: 20px;  /* 横幅中心在场景 x≈130，预览框在 x34，故右移 20 居中到横幅 */
-    width: 150px;
+    bottom: 8px;
+    left: 9px;
+    width: 141px;
     text-align: center;
     font-weight: bold;
     font-size: 13px;
@@ -288,7 +312,7 @@ body[data-mall-category="sq"] #mallCommunityCategories{display:block}
 #mallCategoryOrdinary .mall-ordinary-hover-art{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #mallCategoryOrdinary:hover .mall-ordinary-hover-art{display:block}
 #mallCategoryOrdinary .mall-ordinary-hover-art img{position:absolute;left:-75.552042px;top:-33.478261px;width:254.988142px;height:106.851449px;max-width:none;max-height:none;pointer-events:none;object-fit:fill}
-#tabDj.mall-source-points-tab{left:679.904518px;top:70.75px;width:151.897698px;height:46.375px;filter:none;cursor:default}
+#tabDj.mall-source-points-tab{left:679.904518px;top:70.75px;width:151.897698px;height:46.375px;filter:none;cursor:pointer}
 #tabDj .mall-source-points-art{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #tabDj.mall-source-points-tab .mall-source-points-art img{position:absolute;left:-810.121057px;top:-144.375px;width:1656.034101px;height:782.25px;max-width:none;max-height:none;object-fit:fill;pointer-events:none}
 /* Source-only display details for the observed transport cards. */
@@ -416,3 +440,40 @@ body[data-mall-category="magic"] #pvItem img{width:96px;height:94px;object-fit:c
   outline:3px solid #ff9f1a;outline-offset:-3px;
   box-shadow:0 0 0 2px #fff88d,inset 0 0 12px #ffd763; border-radius:11px;
 }
+
+/* 盒晶星标和确认回执。无兑换渠道时图录不会发起任何订单。 */
+.mall-success-award{position:absolute;left:65px;top:249px;width:391px;text-align:center;color:#247121;font:bold 17px/22px "Microsoft YaHei",sans-serif;margin:0}
+#tabDj[aria-disabled="true"]{cursor:default}
+#tabDj:focus-visible,#mallList .mall-exhibit:focus-visible{outline:3px solid #126cad;outline-offset:-2px}
+#tabDj.active .mall-source-points-art,#tabDj:not(.active) .mall-points-selected{display:none}
+.mall-points-selected{
+    position:absolute;inset:0;display:grid;place-items:center;box-sizing:border-box;color:#d54561;text-shadow:0 1px #fff;
+    background:linear-gradient(#fff3c4,#f4d4aa);border:2px solid #bf8b63;border-bottom:0;border-radius:9px 9px 0 0;
+    box-shadow:inset 0 2px #fff9d9;font:bold 23px/1 "Microsoft YaHei",sans-serif
+}
+#mallExhibitNote,#mallPointsHelp,body[data-mall-category=dj] #mallRecent{display:none}
+body[data-mall-category=dj] #mallExhibitNote{
+    display:block;position:absolute;left:275px;top:124px;box-sizing:border-box;width:735px;padding:0 14px;
+    background:#f6d8ae;color:#7e4515;font:bold 20px/56px "Microsoft YaHei",sans-serif
+}
+#mallExhibitNote span{margin-left:16px;font:15px/1.5 "Microsoft YaHei",sans-serif;color:#794937}
+body[data-mall-category=dj] #mallPointsHelp{
+    display:block;position:absolute;left:16px;top:444px;width:187px;padding:14px 7px;color:#754428;
+    background:#fff0db;font:15px/1.6 "Microsoft YaHei",sans-serif;border-radius:8px;transform:rotate(-2deg)
+}
+#mallList .mall-exhibit{
+    float:left;box-sizing:border-box;width:240px;height:100px;margin:16px 5px 3px 0;cursor:pointer;
+    border:2px solid #dcaa83;border-radius:10px;box-shadow:0 3px 1px #987355,inset 0 1px #ffffe9;
+    background:linear-gradient(#fff2dc,#f5d0b8);display:grid;grid-template-columns:82px 1fr;grid-template-rows:1fr 34px;
+    text-align:left;align-items:center;padding:6px;column-gap:7px;color:#592e17;font:14px/19px "Microsoft YaHei",sans-serif
+}
+#mallList .mall-exhibit strong{font-size:16px;overflow-wrap:anywhere}
+#mallList .mall-exhibit[aria-pressed=true],#mallList .mall-exhibit:hover{background:linear-gradient(#fff9cc,#ffdf82);border-color:#ca8118}
+#mallList .mall-exhibit span:last-child{color:#795435}
+.mall-gift-art{
+    display:block;margin:auto;grid-row:1/-1;width:80px;height:80px;
+    background:url('img/point-gifts.svg') 0 0 / 800% 400% no-repeat;filter:drop-shadow(1px 3px 1px #783b2529)
+}
+body[data-mall-category=dj] #pvItem{top:8px}
+#pvItem .mall-gift-art{width:125px;height:125px}
+body[data-mall-category=dj] #pvName{font-size:12px;line-height:14px;white-space:normal;bottom:4px;height:28px;display:grid;place-items:center}

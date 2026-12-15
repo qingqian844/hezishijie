@@ -28,7 +28,7 @@ export async function createMallFixture({catalogReady,hash=''}={}){
  }
  const document={addEventListener,createElement:tag=>new Element(tag),querySelector:selector=>document.body.querySelector(selector),querySelectorAll:selector=>document.body.querySelectorAll(selector)};document.body=new Element('body');
  function element(tag,id,className,parent=document.body){const node=new Element(tag);node.id=id||'';node.className=className||'';parent.append(node);return node;}
- for(const id of ['coin','atmWrap','atmFrame','atmHot','pvName','pvItem','mallList','mallRecent','pageList'])element('div',id);
+ for(const id of ['coin','mallPointsBalance','atmWrap','atmFrame','atmHot','pvName','pvItem','mallList','mallRecent','pageList'])element('div',id);
  // Read actual production control IDs, labels, disabled state and image URLs.
  // This VM helper proves handlers and markup only; it does not simulate CSS paint.
  const readAttributes=(node,attributes)=>{for(const match of attributes.matchAll(/([\w-]+)='([^']*)'/g)){if(match[1]==='class')node.className=match[2];else node.setAttribute(match[1],match[2]);}node.disabled=/(?:^|\s)disabled(?:\s|$)/.test(attributes);};

@@ -81,8 +81,10 @@ const handler = createApi({
 | `GET /api/station/interactions` | 无；登录后读取 | `{profile,station,serverTime}`。角色位于 7 时返回湿地规则与四项漂流瓶动作，其他地点沿用车站规则。按服务端档案计算距离、冷却、可用性，不发材料。 |
 | `POST /api/station/interactions` | `{version,targetId,action,requestId}`，版本和目标取自上面的响应，编号为 UUID | 需在对应地点由服务器确认走到 64 像素内。湿地 `local-wetland-bottle-v1`：`wetland-pray/study/ask/bless`（每个目标均带 wetland- 前缀，action 不带）。回传物品回执、重放标记与更新后的状态；两处共用编号空间和 UTC 每日 20 次上限，湿地不调用 1018 任务钩子。 |
 | `POST /api/station` | `{server:1..120}` | `{profile}` |
-| `GET /api/catalog` | 无；公开 | `items`（装扮、载具等）、`magicItems`（魔法与火球，含 `currency`、`price`，整包有 `packSize`）、奖励规则及外观资料 |
-| `POST /api/shop/purchase` | 普通盒币装扮 `{itemId}`，盒晶装扮另带 `requestId,currency,price`。魔法道具须传 `{itemId,requestId,currency,price,quantity}`，新请求用 UUID；`coins` 买 1–99 件，`crystals` 买一包（quantity=1）。 | `{profile,item}`；盒币魔法附 `receipt.coinsSpent`；盒晶商品附 `boxCrystals,receipt`，魔法包另有 `receipt.units` 表示实际件数。原单重试返回当前资料和原回执，不重复发货。 |
+| `GET /api/catalog` | 无；公开 | `items`（装扮、载具等）、`magicItems`（魔法与火球，含 `currency`、`price`，整包有 `packSize`）、`mallPoints`（`awards` 为每单赠分，`exhibits` 只能翻阅，不是商品）、奖励规则及外观资料 |
+| `GET /api/box-crystals` | 当前账号 | `profile,boxCrystals`。其中 `balance` 为盒晶，`mallPoints` 为商城积分，由服务器按已结算标星商品回执汇总，两者不能互换。 |
+| `POST /api/box-crystals/exchange` | `{requestId,quantity,coinsPerCrystal:1000}`，数量为要换入的盒晶 | 兑换本身不赠商城积分。原单回放使用原汇率。 |
+| `POST /api/shop/purchase` | 普通盒币装扮 `{itemId}`，盒晶装扮另带 `requestId,currency,price`。魔法道具须传 `{itemId,requestId,currency,price,quantity}`，新请求用 UUID；`coins` 买 1–99 件，`crystals` 买一包（quantity=1）。 | `{profile,item}`；盒币魔法附 `receipt.coinsSpent`；盒晶商品附 `boxCrystals,receipt`，标星商品有 `receipt.mallPointsAwarded`，魔法包另有 `receipt.units` 表示实际件数。原单重试返回当前资料和原回执，不重复发货。 |
 | `POST /api/bank` | `{action:"deposit"或"withdraw",amount:正整数}` | `{profile}` |
 | `POST /api/claims` | `{claim:"baozi"或"police"}` | `{profile,item}` |
 

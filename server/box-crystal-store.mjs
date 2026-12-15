@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
+import {mallAward} from './mall-points.mjs';
 
 const MAX_BALANCE=1_000_000_000;
 const RULES=Object.freeze({initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true});
@@ -96,6 +97,18 @@ export function createBoxCrystalStore({db,one,run,transaction,now=Date.now,requi
  CREATE TRIGGER IF NOT EXISTS box_crystal_spend_shop_request_unique BEFORE INSERT ON box_crystal_spend_receipts
  WHEN EXISTS(SELECT 1 FROM box_crystal_shop_receipts WHERE account=NEW.account AND request_id=NEW.request_id)
  BEGIN SELECT RAISE(ABORT,'box crystal request already used'); END;`);
+ // 旧版本的商城回执已经存有完整商品快照。仅首次建表时回填，不读
+ // 今日价格，不根据当前持有的装扮/道具猜消费，也不改动历史订单。
+ if(!one("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='mall_point_awards'")){
+  db.exec(`CREATE TABLE mall_point_awards(
+    receipt_id TEXT PRIMARY KEY REFERENCES box_crystal_shop_receipts(id) ON DELETE CASCADE,
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    points INTEGER NOT NULL CHECK(points BETWEEN 1 AND 100)
+  ) STRICT;
+  CREATE INDEX mall_point_awards_account ON mall_point_awards(account,points);`);
+  for(const row of db.prepare('SELECT id,account,item_json FROM box_crystal_shop_receipts').iterate())
+   award(row.account,row.id,JSON.parse(row.item_json));
+ }
  });
 
  function actor(account){return requireProfile(requireAccount(account));}
@@ -105,8 +118,15 @@ export function createBoxCrystalStore({db,one,run,transaction,now=Date.now,requi
   if(row&&(!Number.isSafeInteger(row.balance)||row.balance<0||row.balance>MAX_BALANCE||!Number.isSafeInteger(row.revision)||row.revision<1||!Number.isSafeInteger(row.created_at)||row.created_at<0||!Number.isSafeInteger(row.updated_at)||row.updated_at<row.created_at))fail(409,'BOX_CRYSTAL_STATE','盒晶账户状态无效，请稍后再试');
   return row;
  }
- const projection=row=>({balance:row?.balance??0,revision:row?.revision??0,rules:{...RULES}});
- const view=account=>projection(wallet(account));
+ function award(account,id,item){
+  const points=mallAward(item);
+  if(points)run('INSERT INTO mall_point_awards(receipt_id,account,points) VALUES(?,?,?)',id,account,points);
+ }
+ function view(account){
+  const row=wallet(account);
+  const {points}=one('SELECT COALESCE(SUM(points),0) AS points FROM mall_point_awards WHERE account=?',account);
+  return {balance:row?.balance??0,revision:row?.revision??0,mallPoints:points,rules:{...RULES}};
+ }
  const response=account=>({boxCrystals:view(account),profile:actor(account)});
  function writeWallet(account,row,balance,time){
   if(!Number.isSafeInteger(balance)||balance<0||balance>MAX_BALANCE)fail(409,'BOX_CRYSTAL_BALANCE_LIMIT','盒晶余额超出允许范围');
@@ -119,7 +139,12 @@ export function createBoxCrystalStore({db,one,run,transaction,now=Date.now,requi
  }
  function exchangeReceipt(row){return {id:row.id,requestId:row.request_id,kind:'exchange',quantity:row.quantity,coinsPerCrystal:row.coins_per_crystal,coinsSpent:row.coins_spent,crystalsAdded:row.crystals_added,balanceBefore:row.balance_before,balanceAfter:row.balance_after,walletRevision:row.wallet_revision,createdAt:row.created_at};}
  function spendReceipt(row){return {id:row.id,requestId:row.request_id,kind:'spend',sourceKind:row.source_kind,sourceId:row.source_id,amount:row.amount,balanceBefore:row.balance_before,balanceAfter:row.balance_after,walletRevision:row.wallet_revision,createdAt:row.created_at};}
- function shopReceipt(row){return {id:row.id,requestId:row.request_id,kind:'shopPurchase',itemId:row.item_id,currency:'crystals',crystalsSpent:row.crystals_spent,balanceBefore:row.balance_before,balanceAfter:row.balance_after,walletRevision:row.wallet_revision,createdAt:row.created_at};}
+ function shopReceipt(row){
+  const award=one('SELECT points FROM mall_point_awards WHERE receipt_id=?',row.id);
+  return {id:row.id,requestId:row.request_id,kind:'shopPurchase',itemId:row.item_id,currency:'crystals',crystalsSpent:row.crystals_spent,
+   balanceBefore:row.balance_before,balanceAfter:row.balance_after,walletRevision:row.wallet_revision,createdAt:row.created_at,
+   ...(award?{mallPointsAwarded:award.points}:{})};
+ }
  const reused=()=>fail(409,'BOX_CRYSTAL_REQUEST_REUSED','同一操作编号不能用于不同的盒晶交易');
  function getBoxCrystals(account){return transaction(()=>{actor(account);return response(account);});}
  function exchangeBoxCrystals(account,input){
@@ -175,6 +200,7 @@ export function createBoxCrystalStore({db,one,run,transaction,now=Date.now,requi
    const time=clock(),after=before-item.price,revision=writeWallet(account,row,after,time),id=randomUUID();
    grantItem(profile,item,id);
    run('INSERT INTO box_crystal_shop_receipts(id,account,request_id,request_hash,item_id,item_json,crystals_spent,balance_before,balance_after,wallet_revision,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,account,requestId,hash({itemId:item.id}),item.id,JSON.stringify(item),item.price,before,after,revision,time);
+   award(account,id,item);
    return {...response(account),item,receipt:shopReceipt(one('SELECT * FROM box_crystal_shop_receipts WHERE id=?',id))};
   });
  }

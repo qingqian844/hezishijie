@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+ <title>商城纪念品图录 · 仅展示</title>
+ <defs>
+  <linearGradient id="red" x2="0.2" y2="1">
+   <stop stop-color="#ffadba"/><stop offset=".55" stop-color="#f45172"/><stop offset="1" stop-color="#be3e63"/>
+  </linearGradient>
+  <linearGradient id="blue" x2="0.2" y2="1">
+   <stop stop-color="#a1effc"/><stop offset=".55" stop-color="#50b6e8"/><stop offset="1" stop-color="#4268a4"/>
+  </linearGradient>
+  <linearGradient id="gold" x2="0.2" y2="1">
+   <stop stop-color="#fffcc0"/><stop offset=".42" stop-color="#ffd63a"/><stop offset="1" stop-color="#e88614"/>
+  </linearGradient>
+  <linearGradient id="cream" x2=".1" y2="1">
+   <stop stop-color="#fff"/><stop offset="1" stop-color="#ead1aa"/>
+  </linearGradient>
+  <linearGradient id="silver" x2=".2" y2="1">
+   <stop stop-color="#eef6ff"/><stop offset="1" stop-color="#8286bc"/>
+  </linearGradient>
+  <path id="star" d="m32 18 4 8 9 1-7 7 2 9-8-5-8 5 2-9-7-7 9-1Z" fill="url(#gold)" stroke="#9b501f" stroke-width="1.5"/>
+  <g id="face">
+   <path d="M24 27v3m16-3v3" fill="none" stroke="#43272e" stroke-width="3"/>
+   <path d="M26 34q6 9 12 0Z" fill="#fff"/>
+  </g>
+  <g id="bow" stroke="#8f2b51" fill="url(#red)">
+   <path d="M29 29q-10-13-12 0t12 3m6-3q10-13 12 0t-12 3Z"/>
+   <circle cx="32" cy="31" r="5"/>
+  </g>
+  <g id="pen">
+   <rect x="26" y="8" width="12" height="39" rx="4"/>
+   <path d="M26 46h12l-6 12Z" fill="#fffbd9"/><path d="M32 54v4M30 10V6h4v4m4 2 4 2v11M26 35h12M26 39h12" fill="none"/>
+   <path d="M29 15v13" stroke="#fff" fill="none"/>
+  </g>
+  <g id="book">
+   <path d="M14 13 48 5l5 41-5 8-36 5Z" fill="#744050"/>
+   <path d="m12 52 39-6-3 6-35 6Z" fill="#fff3c5"/>
+   <path d="M9 12 48 5l5 41-40 7Z"/><path fill="none" d="m14 12 4 39m1-34 24-4" stroke="#fff5d7"/>
+  </g>
+  <g id="cup">
+   <path d="M18 13h28l-2 41q-12 6-24 0Z"/>
+   <rect x="16" y="10" width="32" height="10" rx="3" fill="url(#cream)"/>
+   <path d="M22 10V6h20v4m4 14q14-3 8 12l-7 10" fill="none"/>
+   <path d="m22 24 2 23" fill="none" stroke="#fff6d4"/>
+  </g>
+  <g id="mouse">
+   <path d="M13 31Q13 9 32 9t19 22v8c0 25-38 25-38 0Z"/>
+   <path d="M14 31h36M32 10v21" fill="none"/><rect x="29" y="16" width="6" height="11" rx="3" fill="#fbf5e4"/>
+   <path d="M20 34v5q0 7 6 10" fill="none" stroke="#fff6d5"/>
+  </g>
+  <g id="badge">
+   <path d="m20 35-9 21 10-3 7 8 5-19 6 19 6-8 9 3-11-23Z" fill="url(#red)"/>
+   <circle cx="32" cy="27" r="23" fill="url(#gold)"/>
+   <circle cx="32" cy="27" r="18"/>
+   <path d="M13 25Q14 12 28 8" stroke="#fff8ce" fill="none"/>
+  </g>
+ </defs>
+ <g stroke="#643b3b" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+  <g>
+   <path d="M22 19C20 1 44 1 42 19" fill="none" stroke-width="5"/>
+   <rect x="9" y="14" width="46" height="43" rx="13" fill="url(#red)"/>
+   <rect x="15" y="30" width="34" height="21" rx="6" fill="url(#cream)"/>
+   <use href="#bow" transform="translate(0 7)"/><path d="M19 23h26m-4 0v4" fill="none"/>
+  </g>
+  <g transform="translate(64)">
+   <use href="#pen" fill="#78d69b" transform="translate(1 -4) rotate(-17 32 32)"/>
+   <use href="#pen" fill="url(#gold)" transform="translate(1 -3) rotate(26 32 32)"/>
+   <path d="M8 31q1-6 7-6h35q6 0 6 6l4 16q1 7-7 7H10q-6 0-5-7Z" fill="url(#red)"/>
+   <path d="M10 30h44M15 30v5" fill="none"/>
+   <use href="#bow" transform="translate(8 19) scale(.75)"/>
+  </g>
+  <g transform="translate(128)">
+   <use href="#pen" fill="url(#red)" transform="rotate(17 32 32) translate(-13 3)"/>
+   <use href="#pen" fill="url(#gold)" transform="rotate(22 32 32)"/>
+   <use href="#pen" fill="url(#blue)" transform="rotate(30 32 32) translate(13 -3)"/>
+  </g>
+  <g transform="translate(192) rotate(8 32 32)">
+   <path d="M11 34Q15-6 49 9Q61 14 54 32" fill="none" stroke-width="5"/>
+   <rect x="7" y="25" width="49" height="31" rx="7" fill="url(#red)"/>
+   <path d="M7 26h49l-3 9-21 8-22-8Z" fill="url(#cream)"/>
+   <use href="#bow" transform="translate(0 10)"/>
+  </g>
+  <g transform="translate(256)">
+   <use href="#book" fill="url(#blue)"/>
+   <path d="m18 25 28-4 2 17-28 5Z" fill="#fff6cc"/><path d="m18 25 16 8 12-12" fill="none"/>
+  </g>
+  <g transform="translate(320)">
+   <use href="#book" fill="#59c5af"/>
+   <ellipse cx="32" cy="32" rx="12" ry="10" fill="#afdb41"/><circle cx="44" cy="24" r="6" fill="#d9fa71"/>
+   <path d="M45 22v1m-10 2-7 15m-7-11 21 6" fill="none"/>
+  </g>
+  <g transform="translate(384)">
+   <rect x="22" y="3" width="20" height="58" rx="7" fill="url(#red)"/>
+   <circle cx="32" cy="31" r="20" fill="url(#gold)"/><circle cx="32" cy="31" r="15" fill="url(#cream)"/>
+   <path d="m32 20v11l9 6" fill="none" stroke-width="3"/><use href="#bow" transform="translate(15 -6) scale(.55)"/>
+  </g>
+  <g transform="translate(448) rotate(-10 32 32)">
+   <path d="M8 8q24 6 48 0-5 26 0 48-20-6-48 0 5-24 0-48Z" fill="url(#blue)"/>
+   <rect x="14" y="14" width="36" height="36" rx="11" fill="url(#gold)"/><use href="#face"/>
+  </g>
+  <g transform="translate(0 64)"><use href="#cup" fill="url(#red)"/><use href="#bow" transform="translate(5 10) scale(.85)"/></g>
+  <g transform="translate(64 64)"><use href="#cup" fill="url(#blue)"/><use href="#star" transform="translate(6 10) scale(.81)"/></g>
+  <g transform="translate(128 64)">
+   <path d="m13 16-7-7Q17-1 23 9l-6 8m34-1 7-7Q47-1 41 9l6 8M19 49l-6 9m32-9 6 9" fill="url(#red)" stroke-width="4"/>
+   <circle cx="32" cy="32" r="23" fill="url(#red)"/><circle cx="32" cy="32" r="18" fill="url(#cream)"/>
+   <path d="M32 18v14l-10 7" fill="none" stroke-width="3"/><circle cx="32" cy="32" r="3" fill="url(#gold)"/>
+  </g>
+  <g transform="translate(192 64)"><path d="M32 15Q27-1 10 5" fill="none"/><use href="#mouse" fill="url(#blue)"/></g>
+  <g transform="translate(256 64) rotate(22 32 32)"><use href="#mouse" fill="url(#cream)"/><circle cx="32" cy="43" r="5" fill="#abc5ce"/></g>
+  <g transform="translate(320 64) rotate(6 32 32)">
+   <path d="M7 6h50v36L44 57H7Z" fill="#fff1ca"/><path d="M57 42H43l1 15" fill="url(#gold)"/>
+   <rect x="12" y="12" width="19" height="19" rx="4" fill="url(#gold)"/><use href="#face" transform="translate(5 5) scale(.52)"/>
+   <use href="#star" transform="translate(19 -3) scale(.76)"/><use href="#bow" transform="translate(-4 17) scale(.85)"/>
+  </g>
+  <g transform="translate(384 64)"><use href="#badge" fill="url(#blue)"/><use href="#star" transform="translate(0 -3)"/></g>
+  <g transform="translate(448 64)"><use href="#badge" fill="#72b740"/><path d="M32 42V21m0 9Q9 28 22 18q10-3 10 12m0-3q2-19 12-11 7 10-12 11" fill="#c1f977"/></g>
+  <g transform="translate(0 128)"><use href="#badge" fill="url(#red)"/><path d="M20 18h24v10q-1 7-12 13-11-6-12-13Z" fill="url(#gold)"/><path d="m25 27 6 6 9-10" stroke="white" stroke-width="3" fill="none"/></g>
+  <g transform="translate(64 128)">
+   <ellipse cx="32" cy="56" rx="14" ry="4" fill="#e33a39"/><path d="M33 42q17 4 0 6t0 6M13 29 3 38m48-9 9 8" fill="none" stroke-width="3"/>
+   <rect x="10" y="7" width="44" height="37" rx="8" fill="url(#gold)"/><use href="#face" transform="translate(0 -4)"/>
+   <path d="m16 15 29 0" fill="none" stroke="#fff5a1"/>
+  </g>
+  <g transform="translate(128 128)">
+   <path d="M26 23Q15 5 34 5t2 18" stroke-width="4" fill="none"/>
+   <path d="m9 20 12 8q11-5 21 0l12-8-2 20q1 17-20 17T11 40Z" fill="url(#red)"/>
+   <path d="M13 38q12-2 19 9 7-11 19-9-1 18-19 18T13 38Z" fill="#fff1de"/>
+   <path d="M22 35v2m20-2v2m-11 9h2" stroke-width="3"/>
+  </g>
+  <g transform="translate(192 128) rotate(-25 32 32)">
+   <path d="M9 48h46l-3-6-17-4V23h19q6 0 5-4L35 11H29L5 19q-1 4 5 4h19v15L12 42Z" fill="url(#blue)"/>
+   <rect x="26" y="4" width="12" height="51" rx="6" fill="url(#gold)"/><path d="M19 8h26" stroke-width="4" fill="none"/>
+  </g>
+  <g transform="translate(256 128) rotate(-12 32 32)">
+   <rect x="11" y="6" width="42" height="52" rx="6" fill="#a13431"/><rect x="15" y="10" width="34" height="43" rx="3" fill="#723346" stroke="#ffdb68"/>
+   <path d="M23 27h18m-16 7h14m-19 8h24" stroke="url(#gold)" stroke-width="4"/><circle cx="32" cy="18" r="4" fill="url(#gold)"/>
+  </g>
+  <g transform="translate(320 128)">
+   <path d="M19 27Q11 4 31 5t13 27l-10 8-11-3Z" fill="url(#gold)"/>
+   <circle cx="31" cy="20" r="11" fill="#ffdeba"/><path d="M24 16q10 1 13-9l4 10m-13 3h1m5 0h1" fill="url(#gold)"/>
+   <path d="M25 32h12q0 11 6 14l10-4q0 8-5 9 0 1-3 8l-7-8q-17-1-13-19" fill="#46bfb5"/><use href="#bow" transform="translate(23 -4) scale(.5)"/>
+  </g>
+  <g transform="translate(384 128)"><use href="#badge" fill="url(#gold)"/><use href="#face" transform="translate(0 -5)"/></g>
+  <g transform="translate(448 128)"><use href="#badge" fill="#8e63bf"/><path d="M42 19Q23 12 24 28q2 16 19 7-18 0-10-16" fill="url(#gold)"/><use href="#star" transform="translate(25 9) scale(.45)"/></g>
+  <g transform="translate(0 192)"><use href="#badge" fill="#393854"/><path d="M17 24q16-5 30 0l-2 9q-15 4-26 0Z" fill="url(#cream)"/><path d="M25 26v5m14-5v5" stroke-width="3"/></g>
+  <g transform="translate(64 192)"><use href="#badge" fill="#8adbd4"/><path d="M19 21h26v15H19Z" fill="#393658"/><path d="M18 18l25-8 2 7-26 6Zm2 6h24" fill="url(#cream)"/><path d="m29 25 9 4-9 5Z" fill="white"/></g>
+ </g>
+</svg>

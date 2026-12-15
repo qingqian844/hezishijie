@@ -5,28 +5,37 @@
     <script src="../../script/lib/jq-3.4.1.js"></script>
     <script src="../../script/lib/sweetalert.js"></script>
     <script src="../../local-box-crystals.js"></script>
-    <script src="local-mall-store.js?v=video-94"></script>
+    <script src="local-mall-store.js?v=video-95"></script>
     <script src="../../local-crystal-wearables.js?v=video-4"></script>
     <link rel="stylesheet" href="../../local-box-crystals.css">
-    <link rel="stylesheet" href="mall.css?v=video-94">
+    <link rel="stylesheet" href="mall.css?v=video-95">
     <link rel="stylesheet" href="../../css/swal-heziify.css">
 </head>
 <body onselectstart="return false;" ondragstart="return false;" oncontextmenu="return false;" onselect="document.selection&&document.selection.empty();" oncopy="document.selection&&document.selection.empty();" onbeforecopy="return false;" onmouseup="document.selection&&document.selection.empty();">
     <div id='mallList'></div>
     <section id='mallRecent' aria-label='最近浏览的商品'></section>
-    <div id='coin' aria-label='盒币余额'>—</div>
-    <section id='mallCrystalWallet' aria-label='盒晶钱包'>
-        <span class='mall-crystal-label'>盒晶</span><output id='mallCrystalBalance' aria-live='polite'>—</output>
-        <button type='button' id='mallCrystalRefresh' aria-label='重新读取盒晶余额' title='重新读取盒晶余额'>↻</button>
-        <button type='button' id='mallCrystalExchange'>兑换</button>
+    <section id='mallPocket' aria-label='我的钱包'>
+        <div id='mallCoins'><span>盒币</span><output id='coin' aria-label='盒币余额'>—</output></div>
+        <section id='mallCrystalWallet' aria-label='盒晶钱包'>
+            <span class='mall-crystal-label'>盒晶</span><output id='mallCrystalBalance' aria-live='polite'>—</output>
+            <button type='button' id='mallCrystalRefresh' aria-label='重新读取盒晶余额' title='重新读取盒晶余额'>↻</button>
+        </section>
+        <div id='mallPointWallet'><span>积分</span><output id='mallPointsBalance' aria-label='当前商城积分' aria-live='polite'>—</output></div>
+        <div id='mallPocketActions'>
+            <button type='button' id='atmHot' title='ATM提款'>ATM提款</button>
+            <button type='button' id='mallCrystalExchange'>兑换盒晶</button>
+        </div>
     </section>
     <div id='mallPurchaseStatus' hidden><span id='mallPurchaseMessage' role='status' aria-live='polite'></span><button type='button' id='mallPurchaseRetry' hidden>重试刚才购买</button></div>
     <div class='mallTab active' id='tabRec'><img class='off mall-main-source-art' src='assets/UI/episode2/mall-community-0058-original.jpg' alt=''/><img class='on' src='img/tab_rec_on.png' alt=''/></div>
     <div class='mallTab' id='tabSq'><img class='off mall-main-source-art' src='assets/UI/episode2/mall-transport-0002-original.jpg' alt=''/><img class='on mall-main-source-art' src='assets/UI/episode2/mall-community-0058-original.jpg' alt=''/></div>
     <div class='mallTab' id='tabJt'><img class='off mall-main-source-art' src='assets/UI/episode2/mall-community-0058-original.jpg' alt=''/><img class='on mall-main-source-art' src='assets/UI/episode2/mall-transport-0002-original.jpg' alt=''/></div>
-    <div class='mallTab mall-source-points-tab' id='tabDj' role='button' aria-label='积分商品' aria-disabled='true'>
+    <div class='mallTab mall-source-points-tab' id='tabDj' role='button' aria-label='积分商品' aria-disabled='true' tabindex='0'>
         <span class='mall-source-points-art' aria-hidden='true'><img src='assets/UI/episode2/mall-community-0058-original.jpg' alt=''/></span>
+        <span class='mall-points-selected'>积分商品</span>
     </div>
+    <div id='mallExhibitNote'>积分商品图录<span>只供欣赏，暂不兑换或寄送实物</span></div>
+    <div id='mallPointsHelp'>在商城购买带星标的商品可获积分。<br>把鼠标移到商品上，看看能得几分！</div>
     <div id="mallRecommendations" role="group" aria-label="推荐分类">
         <button type="button" data-page="hot" aria-pressed="true">热销</button>
         <button type="button" data-page="new" aria-pressed="false">新品</button>
@@ -38,7 +47,7 @@
         <button type='button' class='mall-community-subcategory mall-community-magic' id='mallCategoryMagic' aria-label='魔法道具' aria-selected='false' disabled><span class='mall-community-label'>魔法道具</span></button>
         <button type='button' class='mall-community-subcategory mall-community-ordinary' id='mallCategoryOrdinary' aria-label='普通道具' aria-selected='false' disabled><span class='mall-community-label'>普通道具</span><span class='mall-ordinary-hover-art' aria-hidden='true'><img src='assets/UI/episode2/ordinary-hover-generated-v3.png' alt=''/></span></button>
     </div>
-    <div id='atmHot' title='ATM提款'></div>
+
     <div id='atmWrap' style='display:none'><iframe id='atmFrame'></iframe></div>
     <div id='preview'>
         <div class='sprite' id='pvAvatar'>
@@ -55,10 +64,10 @@
         <div id='p1' class='mallPage active'>01</div>
         <div id='p2' class='mallPage'>02</div>
     </div>
-    <marquee>盒子商城正式上线啦！魔法道具上架啦！购买后点左下角的魔法棒，就能使用道具。</marquee>
+    <marquee>购买标有绿星的商品可获商城积分！★ 魔法权杖和炸弹每包赠 8 积分，点击左下角的魔法棒就能使用道具。</marquee>
     <script src="cap-packs.js"></script>
-    <script src="../../local-inventory.js?v=video-94"></script>
-    <script src="mall.js?v=video-94"></script>
+    <script src="../../local-inventory.js?v=video-95"></script>
+    <script src="mall.js?v=video-95"></script>
     <script src="item.js?v=video-64"></script>
 </body>
 </html>

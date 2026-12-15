@@ -35,7 +35,7 @@ const exchange=(api,cookie,body)=>api('/api/box-crystals/exchange',{method:'POST
 
 test('authenticated wallet absence is server zero without rows or profile migration',async t=>{
  const f=await fixture(t),a=f.x.user(),b=f.x.user(),before=f.snapshot();
- for(const account of [a,b]){const r=await f.api('/api/box-crystals',{cookie:f.session(account)});assert.equal(r.status,200);assert.deepEqual(r.data.boxCrystals,{balance:0,revision:0,rules:{initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true}});assert.equal(r.data.profile.account,account);}
+ for(const account of [a,b]){const r=await f.api('/api/box-crystals',{cookie:f.session(account)});assert.equal(r.status,200);assert.deepEqual(r.data.boxCrystals,{balance:0,revision:0,mallPoints:0,rules:{initialBalance:0,coinsPerCrystal:1000,towerSkipCost:2,singlePlayerOnly:true}});assert.equal(r.data.profile.account,account);}
  assert.deepEqual(f.snapshot(),before);
 });
 
@@ -132,6 +132,7 @@ test('魔法盒晶包只结算一次，按包发单件，拒绝数量篡改和�
   assert.deepEqual(both[0].data.receipt,both[1].data.receipt);
   const first=both[0].data;
   assert.equal(first.receipt.kind,'shopPurchase');assert.equal(first.receipt.crystalsSpent,79);
+  assert.equal(first.boxCrystals.mallPoints,8);assert.equal(first.receipt.mallPointsAwarded,8);
   assert.equal(first.receipt.units,20);assert.equal(first.receipt.quantity,1);
   assert.deepEqual(first.profile.inventory.items,[['魔法权杖','scepter',3,20]]);
   assert.equal(first.profile.coins,50000);assert.equal(first.boxCrystals.balance,171);
@@ -148,6 +149,7 @@ test('魔法盒晶包只结算一次，按包发单件，拒绝数量篡改和�
   assert.deepEqual(restock.data.profile.inventory.items,[['魔法权杖','scepter',3,40],['水球','waterball',3,1],['炸弹','partyBomb',3,10]]);
   const end=f.snapshot();const old=await buy(body);
   assert.equal(old.data.replayed,true);assert.deepEqual(old.data.receipt,first.receipt);
+  assert.equal(old.data.boxCrystals.mallPoints,24);assert.equal((await f.api('/api/box-crystals',{cookie:other})).data.boxCrystals.mallPoints,0);
   assert.equal(old.data.boxCrystals.balance,13);assert.equal(old.data.profile.coins,49960);
   assert.deepEqual(f.snapshot(),end);assert.equal(end.box_crystal_shop_receipts.length,3);
   assert.deepEqual(f.x.world.getProfile(b).inventory.items,[]);
@@ -161,4 +163,33 @@ test('盒晶包超出背包容量时钱包、回执、存档同事务回滚',asy
   const before=f.snapshot(),body={itemId:'partyBomb',quantity:1,price:79,currency:'crystals',requestId:randomUUID()};
   const r=await f.api('/api/shop/purchase',{method:'POST',cookie,body});
   assert.equal(r.status,409);assert.equal(r.data.code,'MAGIC_CAPACITY');assert.deepEqual(f.snapshot(),before);
+});
+
+test('积分报价、双击提交和跨客户端刷新：只来自真实标星商城订单，积分图录不能当作商品下单',async t=>{
+  const f=await fixture(t),a=f.x.user(),cookie=f.session(a),b=f.x.user();
+  const {data:{mallPoints:book}}=await f.api('/api/catalog');
+  assert.equal(book.exhibits.length,26);assert.equal(new Set(book.exhibits.map(x=>x.id)).size,26);
+  assert.equal(book.exhibits[0].id,'80001');assert.equal(book.exhibits[25].name,'绝版盒子电影徽章');
+  assert.deepEqual(['10358','40029','10254','10271','10252','10161','10017','40034','fireball'].map(id=>book.awards[id]||0),[20,38,38,50,20,20,0,0,0]);
+  const buy=body=>f.api('/api/shop/purchase',{method:'POST',cookie,body});
+  const request={itemId:'10358',requestId:randomUUID(),currency:'crystals',price:199};
+  f.x.db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',600000) WHERE account=?").run(a);
+  const fund={requestId:randomUUID(),coinsPerCrystal:1000,quantity:500};
+  assert.equal((await exchange(f.api,cookie,fund)).data.boxCrystals.mallPoints,0);
+  const before=f.snapshot();
+  for(const body of [{...request,mallPoints:1},{...request,currency:'points'},{itemId:'80001'},{...request,itemId:'80001',price:10}])
+    assert.ok((await buy(body)).status>=400);
+  assert.deepEqual(f.snapshot(),before);
+  const replies=await Promise.all([buy(request),buy(request)]);
+  assert.equal(replies.filter(r=>r.data.replayed).length,1);
+  for(const {status,data} of replies){
+    assert.equal(status,200);assert.equal(data.receipt.mallPointsAwarded,20);
+    assert.equal(data.boxCrystals.mallPoints,20);assert.equal(data.boxCrystals.balance,301);
+    assert.equal(Object.hasOwn(data.profile,'mallPoints'),false);
+  }
+  assert.equal((await buy({...request,requestId:randomUUID()})).status,409);
+  assert.equal((await buy({...request,requestId:randomUUID(),itemId:'10017'})).data.boxCrystals.mallPoints,20);
+  assert.equal((await f.api('/api/box-crystals',{cookie:f.session(a)})).data.boxCrystals.mallPoints,20);
+  assert.equal((await f.api('/api/box-crystals',{cookie:f.session(b)})).data.boxCrystals.mallPoints,0);
+  assert.equal((await exchange(f.api,cookie,fund)).data.boxCrystals.mallPoints,20);
 });

@@ -34,6 +34,8 @@
   function paint(){
     const p=profile(),w=usableWallet();root.document.querySelectorAll('#coin,.coin').forEach(el=>{el.textContent=safe(p?.coins)?String(p.coins):'—';});
     const balance=root.document.querySelector('#mallCrystalBalance');if(balance){balance.textContent=w?String(w.balance):'—';balance.title=w?'当前盒晶：'+w.balance:wallet()?.status==='loading'?'正在读取盒晶余额':'盒晶余额暂不可用，请重新读取';}
+    const points=root.document.querySelector('#mallPointsBalance');
+    if(points)points.textContent=safe(w?.mallPoints)?String(w.mallPoints):'—';
     const exchange=root.document.querySelector('#mallCrystalExchange');if(exchange)exchange.disabled=closed||typeof wallet()?.open!=='function';
     const refresh=root.document.querySelector('#mallCrystalRefresh');if(refresh)refresh.disabled=closed||wallet()?.status==='loading'||typeof wallet()?.refresh!=='function';
   }

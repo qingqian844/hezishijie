@@ -26,7 +26,7 @@ function fixture(t,{coins=30000}={}){
 
 test('missing wallets read as zero without writes, profile migration or cross-currency inheritance',t=>{
  const f=fixture(t),before=f.snapshot();
- for(const account of [A,B])assert.deepEqual(f.store.getBoxCrystals(account),{boxCrystals:{balance:0,revision:0,rules},profile:f.requireProfile(account)});
+ for(const account of [A,B])assert.deepEqual(f.store.getBoxCrystals(account),{boxCrystals:{balance:0,revision:0,mallPoints:0,rules},profile:f.requireProfile(account)});
  assert.deepEqual(f.snapshot(),before);
  assert.throws(()=>f.store.getBoxCrystals('8888888'),{code:'ACCOUNT_NOT_FOUND'});
  assert.throws(()=>f.store.getBoxCrystals(7121526),{code:'INVALID_ACCOUNT'});
@@ -35,7 +35,7 @@ test('missing wallets read as zero without writes, profile migration or cross-cu
 test('exchange atomically debits exactly 1000 coins per crystal, writes a permanent typed receipt and isolates B',t=>{
  const f=fixture(t),beforeA=f.requireProfile(A),beforeB=f.requireProfile(B);
  const result=f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(1),quantity:3});
- assert.deepEqual(result.boxCrystals,{balance:3,revision:1,rules});assert.equal(result.profile.coins,27000);assert.equal(result.profile.revision,1);
+ assert.deepEqual(result.boxCrystals,{balance:3,revision:1,mallPoints:0,rules});assert.equal(result.profile.coins,27000);assert.equal(result.profile.revision,1);
  assert.deepEqual({...result.profile,coins:beforeA.coins,revision:beforeA.revision},beforeA);assert.deepEqual(f.requireProfile(B),beforeB);
  assert.deepEqual(result.receipt,{id:result.receipt.id,requestId:uuid(1),kind:'exchange',quantity:3,coinsPerCrystal:1000,coinsSpent:3000,crystalsAdded:3,balanceBefore:0,balanceAfter:3,walletRevision:1,createdAt:2000000000000});
  assert.match(result.receipt.id,/^[a-f0-9-]{36}$/);assert.equal(f.snapshot().exchanges.length,1);assert.equal(f.snapshot().spends.length,0);assert.equal(f.snapshot().wallets.length,1);
@@ -76,7 +76,7 @@ test('trusted spending accepts only the fixed2 tower charge, preserves profile a
  assert.throws(()=>f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(110),requestId:uuid(10)}),{status:409,code:'BOX_CRYSTAL_INSUFFICIENT'});assert.deepEqual(f.snapshot(),empty);
  f.store.exchangeBoxCrystals(A,{coinsPerCrystal:1000,requestId:uuid(11),quantity:3});const profile=f.requireProfile(A);
  const result=f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(110),requestId:uuid(10)});
- assert.deepEqual(result.boxCrystals,{balance:1,revision:2,rules});assert.equal(Object.hasOwn(result,'profile'),false);assert.deepEqual(f.requireProfile(A),profile);
+ assert.deepEqual(result.boxCrystals,{balance:1,revision:2,mallPoints:0,rules});assert.equal(Object.hasOwn(result,'profile'),false);assert.deepEqual(f.requireProfile(A),profile);
  assert.deepEqual(result.receipt,{id:result.receipt.id,requestId:uuid(10),kind:'spend',sourceKind:'kuntaTowerSkip',sourceId:uuid(110),amount:2,balanceBefore:3,balanceAfter:1,walletRevision:2,createdAt:2000000000000});
  const before=f.snapshot();assert.throws(()=>f.store.spendBoxCrystals({account:A,amount:2,sourceId:uuid(111),requestId:uuid(12)}),{code:'BOX_CRYSTAL_INSUFFICIENT'});assert.deepEqual(f.snapshot(),before);
 });
@@ -131,4 +131,40 @@ test('fixed internal spend payload validates amount, IDs and allowed keys before
  for(const amount of [0,1,3,-2,'2',NaN,Infinity])assert.throws(()=>f.store.spendBoxCrystals({account:A,amount,sourceId:uuid(170),requestId:uuid(71)}),{code:'BOX_CRYSTAL_SPEND_AMOUNT'});
  for(const input of [null,[],{account:A,amount:2,sourceId:'no-battle',requestId:uuid(71)},{account:A,amount:2,sourceId:uuid(170),requestId:'no-request'},{account:A,amount:2,sourceId:uuid(170),requestId:uuid(71),currency:'coins'}])assert.throws(()=>f.store.spendBoxCrystals(input),ApiError);
  assert.deepEqual(f.snapshot(),before);
+});
+
+test('商城积分从原商城回执一次补齐，和钱包同笔入账，不把打造、家具或未标星商品算进去',t=>{
+ const f=fixture(t,{coins:1800000});
+ f.store.exchangeBoxCrystals(A,{requestId:uuid(1001),coinsPerCrystal:1000,quantity:1800});
+ const items=[
+   {id:'10358',price:199,category:'caps',communityPage:1},
+   {id:'40029',price:239,category:'transports',mallPage:2},
+   {id:'10271',price:399,category:'caps',communityPage:2},
+   {id:'10358',price:69,category:'caps',source:'citizenCraft'},
+   {id:'10017',price:199,category:'caps',communityPage:6},
+   {id:'scepter',price:79,magic:true,packSize:20},
+   {id:'10358',price:199,category:'furniture'}
+ ];
+ const purchase=(store,i,order=2000+i)=>store.purchaseBoxCrystalItem(A,{
+   itemId:items[i].id,price:items[i].price,requestId:uuid(order),currency:'crystals'
+ },{resolveItem:()=>({...items[i],currency:'crystals',purchasable:true}),grantItem(){}});
+ const receipts=items.map((_,i)=>purchase(f.store,i).receipt);
+ assert.deepEqual(receipts.map(v=>v.mallPointsAwarded||0),[20,38,50,0,0,8,0]);
+ const shown=()=>f.store.getBoxCrystals(A).boxCrystals;
+ assert.equal(shown().mallPoints,116);
+ assert.equal(f.store.getBoxCrystals(B).boxCrystals.mallPoints,0);
+ const before=f.db.prepare('SELECT * FROM box_crystal_shop_receipts ORDER BY id').all();
+ // 模拟旧缓存没有派生积分表，旧回执和余额须原样保留。
+ f.db.exec('DROP TABLE mall_point_awards');
+ for(let pass=0;pass<2;pass++){
+   const next=createBoxCrystalStore(f.dependencies),retry=purchase(next,1);
+   assert.equal(retry.replayed,true);assert.deepEqual(retry.receipt,receipts[1]);
+   assert.equal(retry.boxCrystals.mallPoints,116);assert.equal(next.getBoxCrystals(A).boxCrystals.mallPoints,116);
+   assert.deepEqual(f.db.prepare('SELECT * FROM box_crystal_shop_receipts ORDER BY id').all(),before);
+ }
+ const wallet=shown();
+ f.db.exec("CREATE TRIGGER deny_award BEFORE INSERT ON mall_point_awards BEGIN SELECT RAISE(ABORT,'test failed award'); END");
+ assert.throws(()=>purchase(f.store,5,3000),/test failed award/);
+ assert.deepEqual(shown(),wallet);
+ assert.equal(f.one('SELECT COUNT(*) AS n FROM box_crystal_shop_receipts').n,before.length);
 });

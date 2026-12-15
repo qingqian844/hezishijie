@@ -63,7 +63,7 @@ test('mall purchase confirmation and pending request cannot show success before 
   assert.equal(successes(e).length,0);assert.equal(e.context.coin,coins);
   assert.equal(e.context.bpTransList.length,0);assert.ok(e.all('.mallItem input').every(node=>node.disabled));
   const actualName='实际回执的茶杯名称',profile=acknowledge(e,actualName);await settle();
-  assert.equal(successes(e).length,1);assert.equal(successCopy(e).textContent,'“'+actualName+'”已经放入“背包”');
+  assert.equal(successes(e).length,1);assert.equal(successCopy(e).textContent,'“'+actualName+'”已经放入“交通工具”');
   assert.equal(e.context.coin,profile.coins);assert.equal(e.context.bpTransList[0][0],itemId);
   const owned=e.card(itemId).querySelector('input');
   assert.equal(owned.disabled,true);assert.equal(owned.value,'已拥有');
@@ -73,7 +73,7 @@ test('mall purchase confirmation and pending request cannot show success before 
 test('mall purchase success falls back to the selected product name when its acknowledgement has no item name',async()=>{
   const e=await createMallFixture(),pending=controlConfirmation(e);await start(e,pending);
   acknowledge(e,item.name,false);await settle();
-  assert.equal(successes(e).length,1);assert.equal(successCopy(e).textContent,'“'+item.name+'”已经放入“背包”');
+  assert.equal(successes(e).length,1);assert.equal(successCopy(e).textContent,'“'+item.name+'”已经放入“交通工具”');
   assert.equal(e.purchases.length,1);assert.equal(e.context.bpTransList[0][0],itemId);
 });
 
@@ -81,7 +81,7 @@ test('mall purchase receipt treats an HTML-looking authoritative item name as te
   const e=await createMallFixture(),pending=controlConfirmation(e);await start(e,pending);
   const name='<img src=x onerror="alert(1)"> & <script>unsafe()</script>';
   acknowledge(e,name);await settle();const copy=successCopy(e);
-  assert.equal(copy.textContent,'“'+name+'”已经放入“背包”');
+  assert.equal(copy.textContent,'“'+name+'”已经放入“交通工具”');
   assert.equal(copy.querySelector('img'),null);assert.equal(copy.querySelector('script'),null);
   assert.equal(copy.children.length,0);assert.equal(successes(e).length,1);
 });
@@ -105,5 +105,5 @@ test('cancelled and repeated mall confirmations preserve a single purchase and o
   assert.equal(e.purchases.length,1);assert.equal(e.purchases[0].itemId,itemId);assert.equal(successes(e).length,0);
   control.fire('click');control.click();assert.equal(pending.length,2);assert.equal(e.purchases.length,1);
   acknowledge(e);await settle();assert.equal(e.purchases.length,1);assert.equal(successes(e).length,1);
-  assert.equal(successCopy(e).textContent,'“'+item.name+'”已经放入“背包”');
+  assert.equal(successCopy(e).textContent,'“'+item.name+'”已经放入“交通工具”');
 });

@@ -4,6 +4,7 @@ import {hasPublicText,describePublicText} from './moderation-content.mjs';
 import { ApiError, createRateLimiter, hashPassword, requireAccount, requireName, requirePassword, sessionCookie, verifyLoginPassword } from './auth.mjs';
 import { CATALOG, REWARD_RULES, SKINS, SKIN_COLORS, STARTER_SPIRITS } from './catalog.mjs';
 import {MAGIC_ITEMS,magicItem} from './magic-catalog.mjs';
+import {MALL_POINTS} from './mall-points.mjs';
 import {transportCatalogItem} from './transport-rules.mjs';
 import {gomokuFallback} from './gomoku-rules.mjs';
 import {publicPlayers,publicMosquitoes} from './community-public.mjs';
@@ -90,7 +91,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       const garagePkPath=['/api/garage/pk','/api/garage/pk/action','/api/garage/pk/catalog'].includes(path);
       if(garagePkPath&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','赛车PK查询包含不允许的字段');
       if(path==='/api/garage/pk/catalog'&&method==='GET'){json(res,200,store.garagePkCatalog());return true;}
-      if(path==='/api/catalog'&&method==='GET'){json(res,200,{items:CATALOG.map(transportCatalogItem),magicItems:MAGIC_ITEMS,rewardRules:REWARD_RULES,skins:SKINS,skinColors:SKIN_COLORS,skinCosts:{standard:100,custom:2000,customGem:'12'},starterSpirits:STARTER_SPIRITS});return true;}
+      if(path==='/api/catalog'&&method==='GET'){json(res,200,{items:CATALOG.map(transportCatalogItem),magicItems:MAGIC_ITEMS,mallPoints:MALL_POINTS,rewardRules:REWARD_RULES,skins:SKINS,skinColors:SKIN_COLORS,skinCosts:{standard:100,custom:2000,customGem:'12'},starterSpirits:STARTER_SPIRITS});return true;}
       if(path==='/api/life/catalog'&&method==='GET'){json(res,200,store.lifeCatalog());return true;}
       if(path==='/api/missions/catalog'&&method==='GET'){json(res,200,store.missionCatalog());return true;}
       if(path==='/api/spirits/catalog'&&method==='GET'){json(res,200,store.spiritCatalog());return true;}
