@@ -59,11 +59,12 @@ function profile(changes = {}) {
 }
 async function setup({ standalone = false, noSwal = false, childSwal = false, realSwal = false,
   nested = false, standaloneMall = false, outer = false, scene = 'bank', query = '?entry=normal&cache=v2', unowned = false, initialProfile = null } = {}) {
-  const elements = Object.fromEntries(['cash', 'savings', 'tip', 'amount', 'panel'].map(id => [id, node()]));
+  const elements = Object.fromEntries(['accountName', 'instruction', 'cash', 'savings', 'tip', 'amount', 'panel', 'in', 'out'].map(id => [id, node()]));
   const calls = [], dialogs = [], messages = [], redirects = [], storage = new Map(), timers = new Map();
   let timerId = 0, hostProfile = initialProfile || profile({ scene }), frame, rootFrame, closes = 0, rootCloses = 0, mall = null, mallWrap = null, mallProfile;
   const origin = 'http://isolated-atm.invalid', atmURL = origin + '/legacy/canvas/mall/atm/index.html' + query;
-  const doc = { getElementById: id => elements[id], createElement: () => node(), querySelectorAll: () => [] };
+  const modes = ['in', 'out'].map(k => { elements[k].dataset.k = k; return elements[k]; });
+  const doc = { getElementById: id => elements[id], createElement: () => node(), querySelectorAll: selector => selector === '.key.mode' ? modes : [] };
   const root = events({ location: { origin, href: origin + '/legacy/game.html?entry=world' }, BoxScenes: { current: scene } });
   root.parent = root; root.BoxAPI = { getProfile: () => hostProfile };
   const rootElement = node(), game2 = node(); rootElement.isConnected = game2.isConnected = true;
@@ -430,4 +431,73 @@ test('explicit 4xx business rejection and query transport failure do not lock a 
     post.resolve({ profile: e.saved() }); await flush(); assert.equal(e.dialogs.length, 1);
     e.dialogs[0].resolve('atm-deposit-known'); await flush(); assert.equal(e.closes, 1);
   }
+});
+
+test('第二集：只显示已确认的昵称；642 超过现金时停在 641，退格后可重输', async () => {
+  const e = await setup({ initialProfile: profile({ name: '闪亮的星星', coins: 641, bankCoins: 0 }) });
+  const { accountName, amount, instruction } = e.elements;
+  assert.equal(accountName.textContent, '');
+  await e.boot();
+  assert.equal(accountName.textContent, '闪亮的星星的帐号');
+  assert.equal(instruction.textContent, '请选择你要存入的金额');
+  assert.equal(e.elements.in.getAttribute('aria-pressed'), 'true');
+  for (const key of ['6', '4', '2', '9']) e.press(key);
+  assert.equal(amount.textContent, '641');
+  e.press('del'); assert.equal(amount.textContent, '64');
+  e.press('1'); assert.equal(amount.textContent, '641');
+  e.press('ok'); e.press('ok'); e.press('clr'); await flush();
+  assert.equal(amount.textContent, '641');
+  assert.equal(e.calls.length, 2);
+  e.pending('/api/session').resolve({ profile: e.hostProfile }); await flush();
+  assert.deepEqual(e.pending('/api/bank').body, { action: 'deposit', amount: 641 });
+  e.pending('/api/bank').resolve({ profile: e.saved({ coins: 0, bankCoins: 641 }) }); await flush();
+  assert.equal(e.dialogs.length, 1);
+  assert.equal(e.posts.length, 1);
+});
+
+test('切换存取方向不会隐式划款，最大金额受来源、单笔和目标余额上限约束', async () => {
+  const e = await setup({ nested: true, initialProfile: profile({ coins: 201234, bankCoins: 17 }) });
+  await e.boot(); e.press('max'); assert.equal(e.elements.amount.textContent, '100000');
+  e.press('in'); e.press('out'); await flush();
+  assert.equal(e.calls.length, 1);
+  assert.equal(e.elements.amount.textContent, '0');
+  assert.equal(e.elements.in.getAttribute('aria-pressed'), 'false');
+  assert.equal(e.elements.out.getAttribute('aria-pressed'), 'true');
+  assert.equal(e.elements.instruction.textContent, '请选择你要取出的金额');
+  e.press('max'); assert.equal(e.elements.amount.textContent, '17');
+  e.press('clr'); e.press('1'); e.press('00'); assert.equal(e.elements.amount.textContent, '17');
+  e.press('ok'); await flush(); e.pending('/api/session').resolve({ profile: e.hostProfile }); await flush();
+  assert.deepEqual(e.pending('/api/bank').body, { action: 'withdraw', amount: 17 });
+  e.pending('/api/bank').resolve({ profile: e.saved({ coins: 201251, bankCoins: 0 }) }); await flush();
+  e.press('max'); e.press('ok'); assert.equal(e.elements.amount.textContent, '0');
+  assert.equal(e.posts.length, 1); assert.equal(e.calls.length, 3);
+  const high = await setup({ initialProfile: profile({ bankCoins: 999999993 }) });
+  await high.boot(); high.press('max'); assert.equal(high.elements.amount.textContent, '7');
+  high.press('out'); high.press('max'); assert.equal(high.elements.amount.textContent, '100000');
+});
+
+test('键盘走同一确认流程，组合输入、长按回车和原生按钮不重复提交', async () => {
+  const e = await setup({ initialProfile: profile({ name: '<b>小明</b>' }) });
+  await e.boot();
+  assert.equal(e.elements.accountName.textContent, '<b>小明</b>的帐号');
+  const type = (key, props = {}) => {
+    let handled = false;
+    e.context.dispatchEvent({ type: 'keydown', key, preventDefault() { handled = true; }, ...props });
+    return handled;
+  };
+  assert.equal(type('3', { isComposing: true }), false);
+  assert.equal(type('9', { ctrlKey: true }), false);
+  type('1'); type('0'); type('Backspace'); assert.equal(e.elements.amount.textContent, '1');
+  type('Delete'); assert.equal(e.elements.amount.textContent, '0');
+  type('7'); type('Enter', { repeat: true });
+  assert.equal(type('Enter', { target: { tagName: 'BUTTON' } }), false);
+  assert.equal(e.calls.length, 1);
+  type('Enter'); type('Enter'); await flush();
+  assert.equal(e.calls.length, 2);
+  e.pending('/api/session').resolve({ profile: e.hostProfile }); await flush();
+  assert.deepEqual(e.pending('/api/bank').body, { action: 'deposit', amount: 7 });
+  e.pending('/api/bank').resolve({ profile: e.saved({ coins: 724, bankCoins: 26 }) }); await flush();
+  type('Escape'); assert.equal(e.closes, 0);
+  e.dialogs[0].resolve('atm-deposit-known'); await flush(); type('1'); type('Enter');
+  assert.equal(e.posts.length, 1); assert.equal(e.closes, 1);
 });

@@ -1,6 +1,7 @@
 /* Server-confirmed ATM transfers. The displayed balances are server snapshots. */
 (function () {
     const MAX_ONE = 100000;
+    const MAX_BALANCE = 1_000_000_000; // 与服务端钱包和存款的各自上限一致。
     function readProfile() {
         return window.BoxAPI&&BoxAPI.getProfile()||{coins:0,bankCoins:0};
     }
@@ -13,14 +14,15 @@
     }
 
     const el = {
+        accountName: document.getElementById('accountName'),
+        instruction: document.getElementById('instruction'),
         cash: document.getElementById('cash'),
         savings: document.getElementById('savings'),
         tip: document.getElementById('tip'),
         amount: document.getElementById('amount'),
     };
 
-    let coin = readProfile().coins;
-    let savings = readProfile().bankCoins;
+    let name = '', coin = 0, savings = 0;
     let amount = '';
     let mode = 'in'; // in = 存入，out = 取出
     let busy = false, writeUncertain = false;
@@ -174,6 +176,7 @@
     function dispose() {
         if (disposed) return;
         disposed = true; epoch++;
+        clearBalances();
         bootController?.abort(); bootController = null;
         observer?.disconnect(); observer = null;
         const dialog = pendingSuccess; pendingSuccess = null;
@@ -197,6 +200,7 @@
         financialExpired=true;epoch++;preparing=false;busy=false;writeUncertain=true;bootController?.abort();
         const dialog=pendingSuccess;pendingSuccess=null;
         if(ownsSuccess(dialog)) { try { dialog.target.swal.close(); } catch (_) {} }
+        clearBalances();
         say('场景连接已变化，请关闭ATM后重新打开。');
     }
     function watch(target, name, fn) {
@@ -256,12 +260,23 @@
 
     function say(t) { el.tip.textContent = t; }
 
+    function clearBalances() {
+        balancesConfirmed = false;
+        name = amount = '';
+        coin = savings = 0;
+        say('');
+        paint();
+    }
+
     function paint() {
+        el.accountName.textContent = balancesConfirmed ? name + '的帐号' : '';
+        el.accountName.title = el.accountName.textContent;
+        el.instruction.textContent = mode === 'in' ? '请选择你要存入的金额' : '请选择你要取出的金额';
         el.cash.textContent = balancesConfirmed ? coin : '—';
         el.savings.textContent = balancesConfirmed ? savings : '—';
         el.amount.textContent = amount || '0';
         const keys = document.querySelectorAll('.key.mode');
-        for (let i = 0; i < keys.length; i++) keys[i].classList.toggle('on', keys[i].dataset.k === mode);
+        for (const key of keys) key.setAttribute('aria-pressed', String(key.dataset.k === mode));
     }
 
     // 现金变了要顺手刷到主界面（主界面和本页同源，#coin 那个数字直接改写）
@@ -278,7 +293,8 @@
         if(/session|auth|login/.test(code))return '登录已过期，请重新登录；这笔操作没有完成。';
         if (code === 'not_enough_cash') return '现金不够，最多能存 ' + (d && d.coin !== undefined ? d.coin : coin) + '。';
         if (code === 'not_enough_savings') return '存款不够，最多能取 ' + (d && d.savings !== undefined ? d.savings : savings) + '。';
-        if (code === 'bad_amount') return '金额不对，只能存 1 ~ ' + MAX_ONE + ' 之间。';
+        if (code === 'balance_limit') return '余额将超过上限，请减少金额。';
+        if (code === 'invalid_amount' || code === 'bad_amount') return '请输入 1 到 ' + MAX_ONE + ' 之间的整数。';
         return '这笔操作未完成，请再试一次。';
     }
 
@@ -308,7 +324,7 @@
             }
             if (!current(ticket)) return;
             const p = data.profile;
-            done(null, { ok: true, coin: p.coins, savings: p.bankCoins, interest: 0 }, ticket);
+            done(null, { ok: true, name: p.name, coin: p.coins, savings: p.bankCoins }, ticket);
         } catch (error) {
             if (!current(ticket)) return;
             const status = Number(error.status), code = String(error.code || error.message || '');
@@ -328,6 +344,7 @@
 
     function apply(d) {
         balancesConfirmed = true;
+        name = d.name;
         if (typeof d.coin === 'number') coin = d.coin;
         if (typeof d.savings === 'number') savings = d.savings;
         syncParent();
@@ -338,7 +355,7 @@
         call({ op: 'query' }, function (err, d) {
             if (err || !d || d.ok === false) { say(errText(err || (d && d.code), d)); return; }
             apply(d);
-            say(d.interest ? '已结算存款利息 +' + d.interest + '。' : '请输入金额，再点「存入」或「取出」。');
+            say('');
         });
     }
 
@@ -346,39 +363,60 @@
         if (busy || writeUncertain) return;
         const n = parseInt(amount, 10);
         if (!n || n <= 0) { say('先用下面的数字键盘输入金额。'); paint(); return; }
-        if (n > MAX_ONE) { say('单笔最多 ' + MAX_ONE + '。'); return; }
+        if (n > maximum()) { say('金额超出本次可用额度。'); return; }
         const op = mode === 'in' ? 'deposit' : 'withdraw';
         call({ op: op, amount: n }, function (err, d, ticket) {
             if (err || !d || d.ok === false) { say(errText(err || (d && d.code), d)); return; }
             const verb = op === 'deposit' ? '存入' : '取出';
             amount = '';
             apply(d);
-            say(verb + ' ' + n + ' 成功 → 现金 ' + coin + ' / 存款 ' + savings + (d.interest ? '，利息 +' + d.interest : ''));
+            say(verb + ' ' + n + ' 成功 → 现金 ' + coin + ' / 存款 ' + savings);
             if (op === 'deposit') depositSuccess(ticket);
         });
     }
 
-    function press(k) {
-        if (disposed || financialExpired || preparing || pendingSuccess || writeUncertain) return;
-        if (busy && k !== 'clr') return;
-        if (/^\d+$/.test(k)) {
-            if (amount.length >= 8) return;
-            amount = (amount + k).replace(/^0+(?=\d)/, '');
-            paint();
-            return;
-        }
-        if (k === 'del') { amount = amount.slice(0, -1); paint(); return; }
-        if (k === 'clr') { amount = ''; say('已清空。'); paint(); return; }
-        if (k === 'max') { amount = String(mode === 'in' ? coin : savings); paint(); return; }
-        if (k === 'in' || k === 'out') {
-            mode = k;
-            if (!amount) { say(k === 'in' ? '存入：现金 → 存款。' : '取出：存款 → 现金。'); paint(); return; }
-            paint();
-            submit();
-            return;
-        }
-        if (k === 'ok') submit();
+    function maximum() {
+        if (!balancesConfirmed) return MAX_ONE; // 查询失败时仍允许手输，提交前会重新校验会话。
+        const from = mode === 'in' ? coin : savings;
+        const to = mode === 'in' ? savings : coin;
+        return Math.max(0, Math.min(MAX_ONE, from, MAX_BALANCE - to));
     }
+
+    function press(k) {
+        if (disposed || financialExpired || preparing || pendingSuccess || writeUncertain || busy) return;
+        if (k === 'ok') { submit(); return; }
+        if (k === 'max' && !balancesConfirmed) { query(); return; }
+        say('');
+        if (k === 'in' || k === 'out') {
+            // 切换业务不触发交易，也不将上一笔的金额带到相反方向。
+            if (mode !== k) amount = '';
+            mode = k;
+        } else if (k === 'del') amount = amount.slice(0, -1);
+        else if (k === 'clr') amount = '';
+        else if (k === 'max' || /^(?:[0-9]|00)$/.test(k)) {
+            const limit = maximum();
+            const input = k === 'max' ? limit : Number(amount + k);
+            amount = String(Math.min(input, limit));
+            if (!limit) say(mode === 'in' ? '当前没有可存入的金额。' : '当前没有可取出的金额。');
+            else if (input > limit) say('本次最多可' + (mode === 'in' ? '存入' : '取出') + ' ' + limit + ' 盒币。');
+        }
+        paint();
+    }
+
+    watch(window, 'keydown', function (event) {
+        if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || pendingSuccess) return;
+        const key = event.key;
+        if (key === 'Enter' && event.target?.tagName === 'BUTTON') {
+            if (event.repeat) event.preventDefault();
+            return;
+        }
+        const action = /^[0-9]$/.test(key) ? key : { Backspace: 'del', Delete: 'clr', Enter: 'ok', Escape: 'close' }[key];
+        if (!action) return;
+        event.preventDefault();
+        if (event.repeat && action !== 'del') return;
+        if (action === 'close') window.quit();
+        else press(action);
+    });
 
     document.getElementById('panel').addEventListener('click', function (ev) {
         const t = ev.target.closest ? ev.target.closest('.key') : null;
