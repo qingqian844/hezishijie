@@ -46,13 +46,13 @@ test('cultivation is playable, timed by server and grants real XP instead of a d
 });
 test('source bag action order, full recovery guard and empty slots do not create writes or player data',async()=>{
   const e=await setup(),row=await e.born();e.api.openSpirits(row.instanceId);await settle();e.label('精灵背包').click();
-  assert.deepEqual([...e.get('#companionLayer').querySelectorAll('.bag-source-tool')].map(el=>el.getAttribute('aria-label')),['进化','恢复','寄养','跟随']);
+  assert.deepEqual([...e.get('#companionLayer').querySelectorAll('.bag-source-tool')].map(el=>el.getAttribute('aria-label')),['进化','恢复','寄养','跟随','首选']);
   assert.equal(e.label('进化').disabled,true);assert.equal(e.label('恢复').disabled,true);const before=e.requests.length,coins=e.state.coins;e.label('进化').click();e.label('恢复').click();e.label('道具').click();assert.equal(e.requests.length,before);assert.equal(e.state.coins,coins);
   const slots=[...e.get('.bag-slots').querySelectorAll('.bag-slot')];assert.equal(slots.length,5);assert.equal(slots[0].dataset.instance,row.instanceId);for(const slot of slots.slice(1)){assert.equal(slot.disabled,true);assert.equal(slot.textContent,'');assert.equal(slot.children.length,0);}assert.equal(e.get('.bag-spirit-name').textContent,'水滴宝宝');assert.ok(!e.get('.bag-spirit-name').textContent.includes('LV'));
 });
 test('source bag instance lock prevents action writes and unlocked evolution charges only after the real ACK',async()=>{
   const e=await setup({coins:1000,inventory:{spirits:[{id:'dropBaby',instanceId:'eligible-water',xp:400,evolution:0,location:'bag',hp:168,mp:104}],transports:[]}});e.api.openSpirits('eligible-water');await settle();e.label('精灵背包').click();assert.equal(e.label('进化').disabled,false);
-  const started=e.store.spiritAction(e.state.account,{action:'startFight',instanceId:'eligible-water',mode:'tutorial'});e.adopt(started.profile);await e.api.refresh();for(const label of ['进化','恢复','寄养','跟随'])assert.equal(e.label(label).disabled,true);const before=e.requests.length;for(const label of ['进化','恢复','寄养','跟随'])e.label(label).click();assert.equal(e.requests.length,before);
+  const started=e.store.spiritAction(e.state.account,{action:'startFight',instanceId:'eligible-water',mode:'tutorial'});e.adopt(started.profile);await e.api.refresh();for(const label of ['进化','恢复','寄养','跟随','首选'])assert.equal(e.label(label).disabled,true);const before=e.requests.length;for(const label of ['进化','恢复','寄养','跟随','首选'])e.label(label).click();assert.equal(e.requests.length,before);
   const ended=e.store.spiritAction(e.state.account,{action:'abandonFight',fightId:started.fight.fightId});e.adopt(ended.profile);await e.api.refresh();assert.equal(e.label('进化').disabled,false);e.defer();e.label('进化').click();assert.equal(e.label('进化').disabled,true);assert.equal(e.state.coins,1000);assert.deepEqual(JSON.parse(JSON.stringify(e.requests.at(-1).opts.body)),{action:'evolve',instanceId:'eligible-water'});e.requests.at(-1).resolve();await settle();assert.equal(e.state.coins,900);assert.equal(e.state.inventory.spirits[0].evolution,1);assert.equal(e.label('进化').disabled,true);
   assert.match(e.get('.bag-details').textContent,/进化等级：无/);assert.match(e.get('.bag-details').textContent,/图鉴序号：未知/);assert.match(e.get('.bag-details').textContent,/爱好：喝水/);assert.match(e.get('.bag-details').textContent,/背景：梦想着有一天能变成一个大水球/);
 });
@@ -301,4 +301,53 @@ test('teaching substeps do not add ledger steps or spend real stock; an old medi
  assert.deepEqual(steps.slice(5),[1,2,3].map(n=>['battle',n]));
  assert.deepEqual(e.store.getSpirits(e.state.account).spirits.medicines.map(r=>r.count),[1,1]);
  assert.equal(e.requests.filter(r=>r.opts?.body?.action==='fightTurn').length,0);
+});
+
+test('bag first pick survives reopen, preselects but does not start a trial, never overrides a manual choice',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,spirit:'dropBaby',spiritInstance:'w',inventory:{spirits:[
+    {id:'dropBaby',instanceId:'w',location:'bag'},{id:'seedBaby',instanceId:'s',location:'bag'}
+  ]}});
+  e.context.BoxScenes={current:'spiritRoom'};
+  e.api.openSpirits('s');await settle();e.label('首选').click();await settle();
+  assert.equal(e.api.state.preferred,'s');assert.equal(e.saved.spiritInstance,'w');
+  assert.equal(e.label('取消首选').getAttribute('aria-pressed'),'true');
+  assert.equal(e.get('.spirit-first-marker').parentNode.dataset.instance,'s');
+  e.api.close();await e.api.openTrial();await settle();
+  const slots=()=>[...e.get('.storage-grid').querySelectorAll('.storage-slot')];
+  assert.equal(slots()[1].getAttribute('aria-pressed'),'true');
+  assert.equal(e.api.state.fight,null);assert.equal(e.label('开始精灵试炼').disabled,false);
+  slots()[0].click();await e.api.refresh();
+  assert.equal(slots()[0].getAttribute('aria-pressed'),'true');
+  assert.equal(slots()[1].getAttribute('aria-pressed'),'false');
+  e.label('开始精灵试炼').click();await settle();
+  assert.equal(e.api.state.fight.instanceId,'w');assert.equal(e.api.state.preferred,'s');
+  assert.equal(e.requests.filter(x=>x.opts?.method).length,2);
+  e.db.close();
+});
+test('unavailable first spirit remains marked but is never automatically selected or sent into combat',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[
+    {id:'dropBaby',instanceId:'tired',location:'bag',hp:0}
+  ]}});
+  await e.api.refresh();
+  e.adopt(e.store.spiritAction(e.state.account,{action:'prefer',instanceId:'tired',preferred:true,expectedRevision:e.state.revision}).profile);
+  await e.api.openTrial();
+  assert.equal(e.label('开始精灵试炼'),undefined);assert.match(e.get('.storage-info-note').textContent,/暂不能出战/);
+  assert.equal(e.api.state.fight,null);assert.equal(e.requests.filter(x=>x.opts?.method).length,0);
+  e.db.close();
+});
+
+test('a failed cold bag read is retryable and does not turn the followed instance into the target',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1,spirit:'dropBaby',spiritInstance:'w',inventory:{spirits:[
+    {id:'dropBaby',instanceId:'w',location:'bag'},{id:'seedBaby',instanceId:'s',location:'bag'}
+  ]}});
+  e.context.BoxScenes={current:'spiritRoom'};
+  const api=e.context.BoxAPI,request=api.request;
+  api.request=()=>Promise.reject(Error('重试背包'));
+  e.api.openSpirits('s');await settle();
+  assert.equal(e.label('首选'),undefined);
+  api.request=request;e.label('重新读取背包').click();await settle();
+  assert.equal(e.get('.bag-spirit-name').textContent,'种子娃娃');
+  assert.equal(e.api.state.preferred,null);assert.equal(e.saved.spiritInstance,'w');
+  assert.equal(e.requests.filter(x=>x.opts?.method).length,0);
+  e.db.close();
 });

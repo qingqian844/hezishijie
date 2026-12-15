@@ -211,3 +211,37 @@ test('E1 medicines stay in private stock, reject waste and replays, and spend on
  e.advance(R.hatchMs);e.action({action:'hatch',eggId:egg.eggId});
  assert.deepEqual(stock(),{});
 });
+
+test('first pick belongs to one carried instance, not the followed species or public profile',()=>{
+  const e=setup({spirit:'dropBaby',spiritInstance:'water',inventory:{spirits:[
+    {id:'dropBaby',instanceId:'water',location:'bag'},{id:'dropBaby',instanceId:'twin',location:'bag'},
+    {id:'seedBaby',instanceId:'plant',location:'storage'}
+  ]}});
+  const choose=(instanceId,preferred=true,expectedRevision=e.profile.revision)=>({action:'prefer',instanceId,preferred,expectedRevision});
+  assert.equal(e.state.spirits.preferred,null);
+  const before=e.profile,req=choose('twin'),saved=e.action(req);
+  assert.equal(saved.spirits.preferred,'twin');assert.equal(e.state.spirits.preferred,'twin');
+  assert.deepEqual(e.profile,{...before,revision:before.revision+1});
+  rejected(()=>e.action(req),'SPIRIT_CHANGED');
+  rejected(()=>e.action(choose('water',false)),'SPIRIT_CHANGED');
+  rejected(()=>e.action(choose('twin')),'SPIRIT_CHANGED');
+  rejected(()=>e.action(choose('twin',1)),'SPIRIT_PREFERENCE');
+  rejected(()=>e.action(choose('plant')),'SPIRIT_NOT_IN_BAG');
+  rejected(()=>e.action(choose('not-mine')),'SPIRIT_NOT_OWNED');
+  rejected(()=>e.action({...choose('water'),coins:0}),'SPIRIT_FIELDS');
+  assert.equal(e.state.spirits.preferred,'twin');
+  assert.equal(e.action(choose('water')).spirits.preferred,'water');
+  assert.equal(e.action(choose('water',false)).spirits.preferred,null);
+  for(const action of ['store','release']){
+    e.action(choose('twin'));
+    assert.equal(e.action({action,instanceId:'twin'}).spirits.preferred,null);
+    if(action==='release')e.action({action:'restore',instanceId:'twin'});
+    assert.equal(e.action({action:'carry',instanceId:'twin'}).spirits.preferred,null);
+  }
+  assert.equal(e.profile.coins,before.coins);assert.equal(e.profile.spiritInstance,'water');
+  e.action({action:'train',instanceId:'twin'});
+  rejected(()=>e.action(choose('twin')),'SPIRIT_BUSY');
+  e.action({action:'startFight',instanceId:'water',mode:'trial'});
+  rejected(()=>e.action(choose('water')),'SPIRIT_BUSY');
+  e.db.close();
+});

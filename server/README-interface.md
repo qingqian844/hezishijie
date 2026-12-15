@@ -75,6 +75,7 @@ const handler = createApi({
 | `GET /api/backpack` | 无参数，仅本人 | `{book}`：真实团队、在线盒龄、公民本级经验、小家/农场/车库等级、当前赛车外观和仍有效的结义称号。`book.stock` 仅读本人农场种子/收获物/道具/合成剂、赛车道具/已解锁装饰、精灵蛋、精灵药品与小家材料（正整数数量，不结算计时器）。库存和未佩戴的称号不公开。 |
 | `GET /api/spirits/learning`、`POST /api/spirits/learning/action` | 在自己的精灵小屋 `begin(lesson)` → `step(sessionId,index)` → `finish(sessionId)`；「好好学习」另用 `claim(requestId)` | 课程按账号和课程各一次；任务按账号一次。服务端校验顺序、场景和时长，钱包、药品、回执同事务。只读查询不发奖。 |
 | `GET /api/spirits`、`POST /api/spirits/action` | `spirits.medicines` 只读库存；`useMedicine(instanceId,medicineId,expectedRevision)` 或单人 `fightTurn(fightId,expectedTurn,move:"medicine",medicineId)` | 背包按本人资料版本、战斗按回合防重。只接受药品 id，不接受客户端效果、数量或战斗结果。 |
+| `POST /api/spirits/action` | `prefer(instanceId,preferred:boolean,expectedRevision)` | 仅本人未被占用的随身精灵。返回 `spirits.preferred`（实例号或 null），与跟随独立。禁止取消别只精灵的首选，寄养或放生时自动清除。 |
 | `PATCH /api/backpack/title` | `{groupId, equipped:boolean}`，只接受当前结义关系编号 | `{profile}`。服务器核对本人有效成员身份、授予记录和称号；只改自己的佩戴状态。同场玩家与名片仅见佩戴中的文字。 |
 | `POST /api/station` | `{server:1..120}` | `{profile}` |
 | `GET /api/catalog` | 无；公开 | `{items,rewardRules,skins}` |

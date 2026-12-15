@@ -487,3 +487,11 @@
   .companion-tutorial [data-move=retaliate] .fight-actor-enemy{animation:spirit-demo-charge .48s ease-in-out;--charge:-438px}
   .companion-tutorial [data-move=hit] .fight-actor-enemy{animation-delay:.24s}
 }
+
+/* Keep the four E1 09:52 controls in place; the lesson's first-pick
+   medallion sits beside the portrait instead of covering another action. */
+.spirit-five-bag .bag-prefer{left:261px;top:118px}
+.spirit-five-bag .bag-prefer .bag-tool-art{margin:0 auto 4px}
+.spirit-five-bag .bag-prefer[aria-pressed=true] .bag-tool-art{box-shadow:0 0 0 3px #ffed64,0 1px 10px #c90,inset 0 0 0 2px #fff7a5}
+.spirit-first-marker{position:absolute;right:1px;top:1px;width:25px;height:25px;line-height:22px;font-size:19px;background:linear-gradient(#ff7a2a,#b92625);border:2px solid #fff163;box-sizing:border-box;color:#ffef66;text-shadow:0 1px 1px #722e19;border-radius:50%;pointer-events:none}
+.spirit-five-bag .spirit-first-marker{right:0;top:30px}
