@@ -84,7 +84,7 @@ export async function createGameServer(options={}){
     }catch(error){if(res.headersSent){res.destroy();return;}if(error instanceof ApiError){json(res,error.status,{code:error.code,message:error.message});return;}const status=['ENOENT','ENOTDIR'].includes(error.code)?404:error instanceof URIError?400:500;res.writeHead(status,{'Content-Type':'text/plain; charset=utf-8'});res.end(status===404?'页面不存在':'请求失败');if(status===500)console.error(error);}
   });
   server.requestTimeout=20000;server.headersTimeout=10000;
-  realtime=attachRealtime({server,store,now:options.now,sceneIds:Object.keys(scenes),origin:publicOrigin,...proxy});
+  realtime=attachRealtime({server,store,now:options.now,sceneIds:Object.keys(scenes),sceneStops:scenes,origin:publicOrigin,...proxy});
   const moderationOptions=options.moderation||{};
   const enabled=options.moderation!==false&&(!!moderationOptions.provider||process.env.MODERATION_ENABLED==='true'||!!process.env.MODERATION_API_KEY);
   const moderation=enabled?createModerationWorker({store,timeoutMs:45000,concurrency:4,...moderationOptions,pollIntervalMs:moderationOptions.pollIntervalMs??moderationOptions.pollMs??1000,provider:moderationOptions.provider||createOpenAICompatibleModerationProvider({baseUrl:process.env.MODERATION_API_URL||'https://ai.kuocai.net/v1',apiKey:process.env.MODERATION_API_KEY,model:process.env.MODERATION_MODEL||'Doubao-Seed-2.1-pro'}),onDecision(result,job){drawGuessRooms.retractModeration(result,job);realtime.notifyModeration(result,job);moderationOptions.onDecision?.(result,job);}}):null;

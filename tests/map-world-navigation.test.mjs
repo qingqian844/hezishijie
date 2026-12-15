@@ -7,7 +7,7 @@ const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const source = read('../public/legacy/local-game.js');
 const travelSource = read('../public/legacy/local-travel.js');
 const routesSource = read('../public/legacy/local-travel-routes.js');
-const css = read('../public/legacy/css/style.css');
+const css = read('../public/legacy/css/style.css') + read('../public/legacy/local-game.css');
 const sceneMatch = read('../public/legacy/local-scenes.js').match(/const SCENES\s*=\s*(\{[^\r\n]+\});/);
 assert.ok(sceneMatch, 'fixture consumes actual scene identities');
 const scenes = JSON.parse(sceneMatch[1]);
@@ -52,7 +52,7 @@ function environment(options = {}) {
   } };
   const setup = vm.runInNewContext(setupSource + '\nsetup;', { vm: vmAdapter, source, travelSource, routesSource, flush });
   const e = setup(options);
-  for (let i = 1; i <= 12; i++) {
+  for (let i = 1; i <= 18; i++) {
     const declaration = css.match(new RegExp('#Dot' + i + '\\s*\\{([^}]+)\\}'))?.[1];
     assert.ok(declaration, 'use the original stylesheet geometry for Dot' + i);
     const dot = e.get('Dot' + i);
@@ -85,7 +85,7 @@ function remains(e, scene) {
 }
 
 test('entry hats must be worn: owning either spelling, a stale profile.hat or Galaxy 7 cannot impersonate the space helmet', () => {
-  for (const [dot, hats, message] of [['Dot2', ['space', '10007'], /太空头盔/], ['Dot10', ['shark', '10033'], /鲨鱼帽/]]) {
+  for (const [dot, hats, message] of [['Dot2', ['space', '10007'], /太空头盔/], ['Dot10', ['shark', '10033'], /鲨鱼帽/], ['Dot13', ['shark','10033'], /鲨鱼帽/], ['Dot18', ['space','10007'], /太空头盔/]]) {
     const e = environment({ scene: 'coffee2' });
     e.adopt({ ...e.profile(), hat: hats[0], inventory: { ...e.profile().inventory, caps: hats.map(id => [id, 'owned']) } });
     e.clickDot(dot);
@@ -100,7 +100,7 @@ test('entry hats must be worn: owning either spelling, a stale profile.hat or Ga
 });
 
 test('both native and numeric equipped aliases enter dream and Mariana immediately from an ordinary scene', () => {
-  for (const [dot, target, hats] of [['Dot2', '10', ['space', '10007']], ['Dot10', '8', ['shark', '10033']]]) {
+  for (const [dot, target, hats] of [['Dot2', '10', ['space', '10007']], ['Dot10', '8', ['shark', '10033']], ['Dot13','deepSea',['shark','10033']], ['Dot18','blackHole',['space','10007']]]) {
     for (const hat of hats) {
       const e = environment({ scene: 'coffee2', hat });
       e.clickDot(dot);
@@ -179,7 +179,7 @@ test('ship cannot open the map through the menu or handbook, or travel through a
 });
 
 test('reselecting the current scene preserves location and does not start transport or preload', () => {
-  for (const [scene, dot] of [['1', 'Dot1'], ['10', 'Dot2'], ['8', 'Dot10'], ['dinosaur', 'Dot8']]) {
+  for (const [scene, dot] of [['1', 'Dot1'], ['10', 'Dot2'], ['8', 'Dot10'], ['dinosaur', 'Dot8'], ['blackHole','Dot18'], ['jurassicForest','Dot17']]) {
     const e = environment({ scene, hat: 'default' });
     const position = [e.node('#move').style.left, e.node('#move').style.top];
     e.clickDot(dot); remains(e, scene);
@@ -189,7 +189,7 @@ test('reselecting the current scene preserves location and does not start transp
 });
 
 test('central departures recheck live equipment at commit and a late hat change cannot enter a protected scene', async () => {
-  for (const [dot, target, hat, message] of [['Dot2', '10', '10007', /太空头盔/], ['Dot10', '8', '10033', /鲨鱼帽/]]) {
+  for (const [dot, target, hat, message] of [['Dot2', '10', '10007', /太空头盔/], ['Dot10', '8', '10033', /鲨鱼帽/], ['Dot13','deepSea','shark',/鲨鱼帽/], ['Dot18','blackHole','space',/太空头盔/]]) {
     const e = environment({ scene: '1', hat });
     const position = [e.node('#move').style.left, e.node('#move').style.top];
     const finishes = [];
@@ -276,7 +276,13 @@ const previewContract = [
   ['昆塔山洞', 2, '锦囊', '堂驻地'],
   ['马里亚纳', 9, '戴上鲨鱼帽进入', '住店休息'],
   ['干巴巴湿地', 5, '人工降雨', 'PANDA神'],
-  ['不死光年', 2, '暂未开放，敬请期待']
+  ['不死光年', 2, '暂未开放，敬请期待'],
+  ['深蓝海底',11,'戴上鲨鱼帽进入','诺亚遗迹','迷失隧道','海底神殿','螃蟹将军','锤头狂鲨','大嘴章鱼'],
+  ['盒子校园',6,'由盒子广场进入','教学楼','实验楼','萤火虫','氟利昂'],
+  ['迷幻沼泽',8,'由干巴巴湿地进入','蘑菇沼泽','毒蝎巢穴','野蛮花园','幻彩蘑菇','紫尾蝎','馋嘴食人花'],
+  ['砂砾荒漠',8,'由火焰山进入','热刺迷城','龙骨沙丘','荒芜之地','仙人守卫','大嘴秃鹫','沙漠巨狼'],
+  ['侏罗森林',6,'乘哒哒号到海滩后进入','远古地洞','荆棘虫谷','部落酋长','装甲独角仙'],
+  ['黑洞',5,'戴上太空头盔进入','发条星球','好奇号舰长']
 ];
 const previewText = preview => descendants(preview).map(node => node.textContent).filter(Boolean).join(' ');
 function previewCleared(e) {
@@ -284,9 +290,9 @@ function previewCleared(e) {
   for (const dot of e.node('#worldMap').querySelectorAll('.worldMapDot')) assert.equal(dot.getAttribute('aria-describedby'), null);
 }
 
-test('all twelve accessible previews retain original scene/NPC/activity details and stay within the map frame', () => {
+test('all eighteen accessible previews retain original scene/NPC/activity details and stay within the map frame', () => {
   const e = environment(); e.open();
-  assert.equal(e.node('#worldMap').querySelectorAll('.worldMapDot').length, 12);
+  assert.equal(e.node('#worldMap').querySelectorAll('.worldMapDot').length, 18);
   for (const [index, [title, rows, ...details]] of previewContract.entries()) {
     const dot = e.get('Dot' + (index + 1)); e.hover(dot.id);
     const preview = e.preview();
@@ -339,4 +345,15 @@ test('station labels update from the server profile and all real home interiors 
     assert.deepEqual(Array.from(e.node('#worldMap').querySelectorAll('.currentLoc'), dot => dot.id), ['Dot6'], scene);
     assert.ok(e.node('#worldMapName').textContent.endsWith(scenes[scene].name), scene);
   }
+});
+
+test('green stops lead to the five atlas scenes and black hole but never grant a shortcut past the voyage',()=>{
+ for(const [dot,target] of [['Dot14','boxSchool'],['Dot15','illusionSwamp'],['Dot16','gravelDesert']]){
+  const e=environment();e.clickDot(dot);assert.equal(e.ctx.BoxGame.currentScene,target);
+ }
+ for(const scene of ['coffee2','matou','1','mirrorBeach']){
+  const e=environment({scene,hat:'swim'});e.clickDot('Dot17');remains(e,scene);
+  assert.match(e.dialogs.at(-1).text,/码头.*哒哒号.*海滩/);
+ }
+ const onIsland=environment({scene:'beach'});onIsland.clickDot('Dot17');assert.equal(onIsland.ctx.BoxGame.currentScene,'jurassicForest');
 });

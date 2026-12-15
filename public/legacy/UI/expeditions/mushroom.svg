@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>幻彩蘑菇</title>
+ <defs>
+  <radialGradient id="cap" cx=".37" cy=".22" r=".81"><stop stop-color="#ffab6a"/><stop offset=".62" stop-color="#f34536"/><stop offset="1" stop-color="#8b2455"/></radialGradient>
+  <radialGradient id="rim" cx=".37" cy=".22" r=".81"><stop stop-color="#fff4e2"/><stop offset=".62" stop-color="#e7ac74"/><stop offset="1" stop-color="#935c45"/></radialGradient>
+  <radialGradient id="g" cx=".37" cy=".22" r=".81"><stop stop-color="#fcfbc7"/><stop offset=".62" stop-color="#fadc7f"/><stop offset="1" stop-color="#be7335"/></radialGradient>
+ </defs>
+ <g stroke="#342637" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+  <path fill="#74af22" d="M34 102q-24-4-28-18 38-7 49 27l54 2q16-25 43-20-4 22-36 24l-70 8z"/>
+  <path fill="url(#cap)" d="M7 69Q11 12 75 12q61-2 77 49 4 24-60 35Q20 105 7 69z"/>
+  <path fill="url(#rim)" d="M7 69q40-21 97-17 26 1 48 9-7 30-60 35Q20 105 7 69z"/>
+  <path fill="url(#g)" d="M38 68q28-17 70-7l14 48q0 22-36 19l-29 5-28-15z"/>
+  <path fill="#da9954" d="M38 69 57 76l1 55-29-13z"/>
+  <g transform="translate(87 94) scale(0.8 1)"><g fill="#fffced"><ellipse cx="-18" rx="15" ry="17"/><ellipse cx="18" rx="15" ry="17"/></g><g fill="#241b30" stroke="none"><circle cx="-14" cy="0" r="9"/><circle cx="14" cy="0" r="9"/></g><g fill="white" stroke="none"><circle cx="-16" cy="-4" r="2.4"/><circle cx="12" cy="-4" r="2.4"/></g></g>
+  <path fill="#c93e35" d="M78 115q10 3 19-3-4 17-19 3z"/>
+  <path fill="none" d="M54 79q12-5 21 1m25-6 12-5"/>
+  <g fill="#fff6cc" stroke="none"><ellipse cx="47" cy="38" rx="16" ry="10" transform="rotate(-21 47 38)"/><circle cx="87" cy="23" r="9"/><ellipse cx="124" cy="42" rx="15" ry="7" transform="rotate(24 124 42)"/><circle cx="19" cy="58" r="5"/></g>
+  <g fill="#eb7250" stroke="none"><circle cx="61" cy="111" r="4"/><circle cx="113" cy="106" r="4"/></g>
+ </g>
+</svg>

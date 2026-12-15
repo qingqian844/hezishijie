@@ -18,7 +18,7 @@ async function fixture(t){
  async function connect(user){
   const socket=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:user.cookie}});sockets.push(socket);const packets=[],waiters=[];socket.on('error',()=>{});socket.on('message',raw=>{const p=JSON.parse(raw.toString());packets.push(p);for(const w of [...waiters])if(w.check(p)){waiters.splice(waiters.indexOf(w),1);clearTimeout(w.timer);w.resolve(p);}});
   function wait(type,predicate=()=>true,from=0){const check=p=>p.type===type&&predicate(p),found=packets.slice(from).find(check);if(found)return Promise.resolve(found);return new Promise((resolve,reject)=>{const w={check,resolve,timer:setTimeout(()=>{waiters.splice(waiters.indexOf(w),1);reject(new Error('WS timeout '+type));},4000)};waiters.push(w);});}
-  await wait('ready');user.channel={packets,wait,socket,async join(scene='midao'){const from=packets.length;socket.send(JSON.stringify({type:'join',server:1,scene}));await wait('presence',p=>p.self.scene===scene,from);}};await user.channel.join();
+  await wait('ready');user.channel={packets,wait,socket,async join(scene='midao'){const from=packets.length;socket.send(JSON.stringify({type:'join',server:1,scene}));return wait('presence',p=>p.self.scene===scene,from);}};await user.channel.join();
  }
  const read=user=>api('/api/kunta',{cookie:user.cookie}),action=(user,body)=>api('/api/kunta/action',{method:'POST',cookie:user.cookie,body:{requestId:id(),...body}}),mission=(user,body)=>api('/api/yinwei/missions/action',{method:'POST',cookie:user.cookie,body}),duel=(user,body)=>api('/api/yinwei/duels/action',{method:'POST',cookie:user.cookie,body:{requestId:id(),...body}});
  async function enroll(user){const guarded=await mission(user,{action:'guard',missionId:1});assert.equal(guarded.status,200);const r=await action(user,{action:'enroll',expectedRevision:0});assert.equal(r.status,200);return r;}
@@ -132,4 +132,53 @@ test('visiting a dojo uses a public snapshot; POST settles for the authenticated
  assert.equal((await x.action(a,body)).data.replayed,true);
  assert.equal((await x.api(path,{cookie})).data.visit.history.length,1);
  assert.equal((await x.read(b)).data.kunta.totalXp,0);
+});
+
+test('expedition scenes join real rooms; a quay rental, deep-sea combat, retry and departure use the same saved actor',async t=>{
+ const x=await fixture(t),a=await x.user('下潜'),b=await x.user('同游');
+ await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
+ const cookie=a.cookie,catalog=(await x.api('/api/kunta/catalog',{cookie})).data.expeditions;
+ assert.equal(catalog.areas.length,26);
+ // Split the checks across two explorers to stay within the WS travel budget.
+ const c=await x.user('领队');await x.connect(c);
+ for(const scene of Object.keys(catalog.habitats).filter(id=>id!=='deepSea')){
+  const explorer=scene==='blackHole'?c:b;
+  const {self}=await explorer.channel.join(scene);
+  if(scene==='illusionSwamp')assert.deepEqual([self.x,self.y],[272,359],'map arrival is on the bank, not in the water');
+  const saved=await x.api('/api/session',{cookie:explorer.cookie});assert.equal(saved.data.profile.scene,scene);
+ }
+ await pause(1050);await a.channel.join('deepSea');await b.channel.join('deepSea');
+ const start=async user=>x.action(user,{action:'startExpedition',areaId:6,depth:1,gate:1,expectedRevision:(await x.read(user)).data.kunta.revision});
+ assert.equal((await start(a)).status,409);
+ await a.channel.join('matou');
+ const rental=await x.api('/api/quay/rent',{cookie,method:'POST',body:{item:'shark',days:1,requestId:x.id()}});
+ assert.equal(rental.status,200);assert.equal(rental.data.profile.outfit.hat,'shark');
+ assert.equal((await start(a)).status,409);
+ await a.channel.join('ditch');
+ const arrivalMark=b.channel.packets.length;
+ const {self}=await a.channel.join('deepSea');
+ assert.deepEqual([self.x,self.y],[826,421]);
+ const peerEntry=await b.channel.wait('joined',p=>p.player.account===a.account,arrivalMark);
+ assert.deepEqual([peerEntry.player.x,peerEntry.player.y],[826,421]);
+ const saved=(await x.api('/api/session',{cookie})).data.profile;
+ assert.deepEqual([saved.scene,saved.x,saved.y],['deepSea',826,421]);
+ const beforeA=a.channel.packets.length,beforeB=b.channel.packets.length;
+ let r=await start(a),last;assert.equal(r.status,200);assert.equal(r.data.kunta.dojo.energy,95);
+ const turn=b=>({action:'expeditionTurn',requestId:x.id(),expeditionId:b.id,turn:b.turn,move:'attack'});
+ assert.equal((await x.action(b,turn(r.data.kunta.expedition))).status,404);
+ while(r.data.kunta.expedition.status==='active'){
+  x.advance(401);last=turn(r.data.kunta.expedition);r=await x.action(a,last);assert.equal(r.status,200);
+ }
+ const k=r.data.kunta;assert.equal(k.expedition.status,'won');assert.equal(k.expedition.receipt.itemId,62072047);
+ await a.channel.wait('kunta-updated',p=>p.revision===k.revision,beforeA);
+ assert.equal((await x.action(a,last)).data.replayed,true);
+ assert.equal((await x.read(a)).data.kunta.totalXp,15);
+ assert.equal((await x.read(b)).data.kunta.totalXp,0);
+ assert.equal(b.channel.packets.slice(beforeB).some(p=>p.type==='kunta-updated'||JSON.stringify(p).includes('62072047')),false);
+ await pause(1100);const second=await start(a);assert.equal(second.status,200);
+ const returned=await a.channel.join('ditch');
+ assert.deepEqual([returned.self.x,returned.self.y],[106,400]);
+ await a.channel.join('deepSea');
+ assert.equal((await x.read(a)).data.kunta.expedition.status,'scope-left');
+ assert.equal((await x.action(a,turn(second.data.kunta.expedition))).status,409);
 });

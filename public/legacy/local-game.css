@@ -173,6 +173,19 @@ body{position:relative}
 
 #worldMapName{font-size:12px;white-space:nowrap;left:155px;width:230px}
 #worldMapPreview{z-index:636;pointer-events:none;max-height:500px;max-width:300px}
+/* Six expedition branches. Keep the dot centers in 1024×630 stage space
+   (the printed map itself is offset up 15 px). */
+#worldMap::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("UI/expeditions/green-stops.svg") 0 0/1024px 630px no-repeat}
+#Dot13{top: 133px;left: 893px;}
+#Dot14{top: 389px;left: 807px;}
+#Dot15{top: 409px;left: 145px;}
+#Dot16{top: 531px;left: 366px;}
+#Dot17{top: 55px;left: 547px;}
+#Dot18{top: 210px;left: 69px;}
+#worldMap .worldMapDot:is(#Dot13,#Dot14,#Dot15,#Dot16,#Dot17,#Dot18):not(.currentLoc){background:#10682a;border-color:#fff;box-shadow:1px 3px 1px #3c372a99}
+#worldMapPreview .mapTooltipNpc{margin-left:5px}
+#worldMapPreview .mSubLine{line-height:19px}
+#worldMapPreview .mSubLine .mRedname{color:#ac2b1a!important}
 
 /* Keep the old room intact until its replacement artwork has decoded. */
 #sceneLoading.scene-loading{position:absolute;inset:0;z-index:2200;display:flex;align-items:center;justify-content:center;background:rgba(10,35,62,.65);cursor:wait;touch-action:none}

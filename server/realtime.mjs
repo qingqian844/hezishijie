@@ -25,7 +25,7 @@ const MOVE_BURST_SECONDS=2,MOVE_NETWORK_TOLERANCE=1.1;
  * store may expose on/off('sessionInvalidated', sessionId) for instant logout;
  * every message and a 2s sweep also revalidate the session independently.
  */
-export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.now,trustProxy=false,trustedProxyCidrs=[]}) {
+export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:gameTime=Date.now,trustProxy=false,trustedProxyCidrs=[]}) {
   const scenes=new Set(sceneIds||[]),clients=new Map(),rooms=new Map(),accounts=new Map();
   const wss=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
   let disposed=false;
@@ -342,11 +342,16 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
           if(!state.ok){send(c,{type:'quay-return',scene:'dada',server:m.server,message:state.message});return;}
           c.voyageId=state.id;
         }else c.voyageId=null;
+        // Use only the previous authenticated room and the same foot points
+        // as local-scenes.js. Never accept an arrival position from a join.
+        const stops=sceneStops?.[m.scene]?.landings;
+        const landing=(c.room&&c.server===m.server&&stops?.[c.scene])||stops?.default;
+        const [footX,footY]=landing||[537,465];
         const first=!c.hasJoined;leave(c);c.server=m.server;c.scene=m.scene;c.owner=owner;c.teamId=teamId;c.positionHandoff=null;
         const stored=c.profile?.position||c.profile;
         const storedOwner=PRIVATE.has(m.scene)?String(stored?.visitOwner||c.account):'';
         const restored=first&&stored&&stored.server===m.server&&stored.scene===m.scene&&storedOwner===owner&&(m.scene!=='tang'||stored.visitTeamId===teamId)&&position(stored);
-        c.x=restored?stored.x:512;c.y=restored?stored.y:400;c.direction=restored?stored.direction:5;c.moving=false;
+        c.x=restored?stored.x:footX-25;c.y=restored?stored.y:footY-65;c.direction=restored?stored.direction:5;c.moving=false;
         c.credit=80;c.moveAt=Date.now();c.room=roomKey(c);c.hasJoined=true;
         if(!rooms.has(c.room))rooms.set(c.room,new Set());rooms.get(c.room).add(c);
         const serverTime=Date.now();broadcast(c.room,{type:'joined',player:player(c,serverTime),serverTime},c);try{store.recordHomeVisit?.(c.account,c.owner,c.scene);}catch{}await save(c,true);observeOnline(c);duelPresenceChanged(c.account);activityPresenceChanged(c.account);syncMovementSpeed(c);

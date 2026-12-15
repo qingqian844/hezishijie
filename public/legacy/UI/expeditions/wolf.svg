@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>沙漠巨狼</title>
+ <defs>
+  <radialGradient id="w" cx=".37" cy=".22" r=".81"><stop stop-color="#fada9b"/><stop offset=".62" stop-color="#ca7c37"/><stop offset="1" stop-color="#793340"/></radialGradient>
+  <radialGradient id="f" cx=".37" cy=".22" r=".81"><stop stop-color="#fffbe2"/><stop offset=".62" stop-color="#fbd99e"/><stop offset="1" stop-color="#ca8455"/></radialGradient>
+ </defs>
+ <g stroke="#342637" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+  <path fill="url(#w)" d="m35 55-8-46 34 21 49-4 29-19-11 49 21 4-12 13 14 7-21 20-4 21-30-1-26 16-26-18-22-7 9-11-22-8 12-14-15-4 22-20z"/>
+  <path fill="#a45152" d="M40 44 35 21l18 12zm85-4 6-20-15 12z"/>
+  <path fill="#e1974e" d="m62 24 16-11 1 7 19-6-7 17"/>
+  <path fill="url(#f)" d="m10 94 32-1-8-10 24 3 18-31 26 27 30-4-13 12 29-3-28 27-21-5-18 24-12-12-12 1-12-14z"/>
+  <g transform="translate(79 66) scale(1.25 1)"><path fill="#fffced" d="M-34-12Q-34 18-6 6l3-5zm68 0Q34 18 6 6l-3-5z"/><g fill="#241b30" stroke="none"><circle cx="-14" cy="3" r="5"/><circle cx="14" cy="3" r="5"/></g><g fill="white" stroke="none"><circle cx="-16" cy="1" r="2.4"/><circle cx="12" cy="1" r="2.4"/></g></g>
+  <path fill="url(#f)" d="M54 88q32-29 50 2l-10 21-33 3z"/>
+  <path fill="#271728" d="m66 88 27-2q2 10-14 14z"/>
+  <path fill="#9a3e37" d="M61 106h39q-25 24-39 0z"/>
+  <path fill="white" d="m61 106 6 14 7-14m13 0 7 12 7-13"/>
+ </g>
+</svg>

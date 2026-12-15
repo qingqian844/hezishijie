@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 630" width="1024" height="630">
+ <title>世界地图 · 六条隐卫支线</title>
+ <defs>
+  <linearGradient id="school" x2=".28" y2="1"><stop stop-color="#f4c382"/><stop offset=".72" stop-color="#93593e"/><stop offset="1" stop-color="#55271b"/></linearGradient>
+  <linearGradient id="yellow" x2=".3" y2="1"><stop stop-color="#fff5ce"/><stop offset=".65" stop-color="#b89453"/><stop offset="1" stop-color="#795936"/></linearGradient>
+  <linearGradient id="ship" x2=".25" y2="1"><stop stop-color="#4783a1"/><stop offset=".7" stop-color="#143152"/><stop offset="1" stop-color="#0d182c"/></linearGradient>
+  <radialGradient id="moss" cx=".35" cy=".22" r=".81"><stop stop-color="#c5ea4a"/><stop offset=".52" stop-color="#5a9a26"/><stop offset="1" stop-color="#1e401c"/></radialGradient>
+  <radialGradient id="red" cx=".5" cy=".15" r=".8"><stop stop-color="#ff9767"/><stop offset=".7" stop-color="#d52412"/><stop offset="1" stop-color="#651910"/></radialGradient>
+  <g id="tree"><path fill="#67411a" d="M-3 5h6l-1 20 7 2h-18l7-4z"/><circle fill="url(#moss)" cy="-1" r="15"/><circle fill="url(#moss)" cy="4" cx="-9" r="10"/><circle fill="url(#moss)" cy="3" cx="9" r="10"/><path fill="none" stroke="#593510" stroke-width="2" d="M0 18l-7-11m8 8 7-9"/></g>
+ </defs>
+ <g stroke="#196123" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="6 7">
+  <path d="M144 170Q88 177 81 223M816 325Q849 365 819 401M132 347Q108 399 158 422M384 482Q448 528 378 544M599 107Q593 60 560 68M822 102Q856 122 905 145"/>
+ </g>
+ <!-- School and coral-red postbox -->
+ <g transform="translate(689 393)" stroke-linejoin="round" stroke="#5f3421" stroke-width="1.6">
+  <ellipse fill="#271314" stroke="none" opacity=".36" cx="54" cy="51" rx="55" ry="8"/>
+  <path fill="#573523" d="M6 20 30 8l57 2v31L61 54 5 44z"/>
+  <path fill="url(#school)" d="M5 17 60 21V54L5 44zM28 12V2l27 2v13z"/>
+  <path fill="#e0ac7c" d="M5 17 32 7l54 2-26 12z"/>
+  <path fill="#5c8eae" d="m36 11 17-7 23 1-14 8z"/>
+  <path fill="#bb9474" d="m15 21 23 2 1 27-24-4zM61 22l16-6v29l-16 8z"/>
+  <path fill="#202029" d="m19 26 5 1v7l-5-1zm11 2h5v7l-5-1zm-11 9 5 1v7l-5-1zm11 2h5v8l-5-1zm12-12h6v8h-6z"/>
+  <path fill="#02a7ed" d="M56 51V35q5-15 14-7v21l-4 2V34q-4-5-6 2v16z"/>
+  <path fill="#de4030" d="M56 51V41l10-5v14z"/>
+  <circle cx="85" cy="28" r="9" fill="url(#red)"/><path fill="url(#red)" d="M76 28q7 4 18 0v17q-10 6-18 0z"/>
+  <path stroke="#fff1b3" stroke-width="3" d="M80 34h10"/>
+ </g>
+ <!-- Sunken galleon -->
+ <g transform="translate(842 167) rotate(-5 47 27)" stroke="#0e2641" stroke-width="2" stroke-linejoin="round">
+  <ellipse fill="#236b94" cx="53" cy="47" rx="56" ry="8" opacity=".4" stroke="none"/>
+  <path fill="url(#ship)" d="M7 19q40 11 82 3l9-9 9 6-10 23c-17 8-44 10-74 6z"/>
+  <path d="M27 40 33-9M56 32 54-14M74 32 83-2M21 4l22-3M37-3l32-5M40 10h29" fill="none"/>
+  <path fill="#285074" d="M23 4q5 10-2 15l17 1Q34 7 43 2zM38-3q6 7 0 11l30 1Q60 1 68-7zM71 5q5 7-2 15h18q-2-7 4-14z"/>
+  <path fill="none" stroke="#7bbfc2" stroke-width="1" d="M12 25q41 10 91-2M32-7Q25 15 5 21M53-11Q31 11 26 20m28-31q23 26 48 28"/>
+  <path stroke="#58809b" stroke-dasharray="5 6" stroke-width="4" d="M31 39q30 6 60-3"/>
+ </g>
+ <!-- Mesa and fossil arches -->
+ <g transform="translate(211 545) scale(1 .75)" stroke="#7c592f" stroke-width="1.7" stroke-linejoin="round">
+  <ellipse fill="#76502e" opacity=".4" stroke="none" cx="62" cy="27" rx="62" ry="11"/>
+  <path fill="url(#yellow)" d="M2 24 16 1 31 0 47 9l4-24 25 3 21 17 22 2-10 22-38 3-38-8z"/>
+  <path fill="#936832" d="M51-10 30 12 51 6l14 8 6-12 12 4-8-17zm34 32q-5-18 17-12l-6 14z"/>
+  <path fill="none" stroke="#efcf96" stroke-width="4" d="M7 26 33 16l17 4 26 1M30 20Q26-1 46 0M44 22Q41 1 59 5M58 24Q56 3 68 11"/>
+ </g>
+ <g transform="translate(154 478)">
+  <ellipse fill="#00684a" cy="7" rx="53" ry="13" opacity=".58"/>
+  <path fill="url(#moss)" d="M-53-2q2-17 29-17t34-6q18-3 36 10Q69 4 27 5q-50 6-80-7"/>
+  <use href="#tree" x="7" y="-37"/><use href="#tree" x="-21" y="-23"/>
+  <path fill="#f9dd92" d="M23-12h7l2 15h-9z"/>
+  <path fill="url(#red)" d="M12-9q7-28 28-10l7 11z"/><circle cx="28" cy="-18" r="3" fill="white"/>
+  <g fill="#767862" stroke="#36362c"><ellipse cx="-33" cy="-5" rx="6" ry="3"/><ellipse cx="-23" cy="1" rx="6" ry="3"/><ellipse cy="8" cx="-10" rx="6" ry="3"/><ellipse cy="8" cx="6" rx="5" ry="3"/></g>
+ </g>
+ <g transform="translate(508 73) scale(.88)">
+  <ellipse fill="url(#moss)" cy="1" rx="38" ry="11"/><use href="#tree" x="-12" y="-24"/><use href="#tree" x="11" y="-31"/>
+  <path stroke="#625a35" fill="#f6dc8e" d="M6 2q6-37 23-48Q19-43 21 1l-5-12L25 1z"/>
+ </g>
+ <g transform="translate(85 265) rotate(14) scale(.76)">
+  <ellipse fill="url(#red)" cy="12" rx="40" ry="15"/><ellipse fill="url(#moss)" cy="-2" rx="54" ry="24"/>
+  <path fill="#372c1a" stroke="#a99d3a" stroke-width="5" d="m-18-4 8-26 34 1 4 33z"/><circle cy="-13" r="13" fill="url(#red)"/>
+  <path fill="none" stroke="#ffc359" stroke-width="3" d="M0 14Q-17 1-5-11q10-7 11 4T-3-7"/>
+ </g>
+ <g fill="#046832" stroke="#c4e496" stroke-width="1.5">
+  <rect x="857" y="225" width="93" height="24" rx="11"/><rect x="700" y="454" width="88" height="24" rx="11"/>
+  <rect x="110" y="497" width="90" height="24" rx="11"/><rect x="242" y="566" width="90" height="23" rx="11"/>
+  <rect x="466" y="88" width="91" height="24" rx="11"/><rect x="57" y="297" width="61" height="24" rx="11"/>
+ </g>
+ <g fill="white" font-family="Microsoft YaHei,sans-serif" font-size="16" font-weight="bold" text-anchor="middle">
+  <text x="903" y="243">深蓝海底</text><text x="744" y="472">盒子校园</text><text x="155" y="515">迷幻沼泽</text>
+  <text x="287" y="583">砂砾荒漠</text><text x="512" y="106">侏罗森林</text><text x="87" y="315">黑洞</text>
+ </g>
+</svg>

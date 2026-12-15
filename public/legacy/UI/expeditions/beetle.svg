@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>装甲独角仙</title>
+ <defs>
+  <radialGradient id="a" cx=".37" cy=".22" r=".81"><stop stop-color="#ddf4ff"/><stop offset=".62" stop-color="#649abf"/><stop offset="1" stop-color="#28385c"/></radialGradient>
+  <radialGradient id="b" cx=".37" cy=".22" r=".81"><stop stop-color="#818294"/><stop offset=".62" stop-color="#393751"/><stop offset="1" stop-color="#221c3b"/></radialGradient>
+  <radialGradient id="o" cx=".37" cy=".22" r=".81"><stop stop-color="#ffdba3"/><stop offset=".62" stop-color="#c48d33"/><stop offset="1" stop-color="#af481a"/></radialGradient>
+ </defs>
+ <g stroke="#342637" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+  <path fill="url(#b)" d="m34 48-18-5L5 20l-2 29 28 20L7 71l-2 38 10-25 20-1-10 26 5 21 6-22 22-8 46-3 16 9 14 26 3-35-18-17h24l11 23-4-34-26-1 31-18-3-31-10 21-23 10z"/>
+  <path fill="url(#a)" d="M26 68Q23 34 75 31t59 26l-3 44-22 23-56 7-31-24z"/>
+  <path fill="url(#b)" d="M69 88Q34 71 39 57l26 2L47 13l25 7 22-16-7 31 7 14 27-7q-3 31-52 46z"/>
+  <path fill="#b7e0ed" stroke="none" d="m59 24 13 3 13-10-6 16 4 25-6 5z"/>
+  <path fill="url(#b)" d="m27 84 53 12 53-20-4 23-28 22-48 5-27-21z"/>
+  <path fill="#fac738" stroke="none" d="m39 93 31 7q-22 17-31-7zm81-7-27 13q23 18 27-13z"/>
+  <path fill="url(#o)" d="m47 108 19 3 11 17-11-4-19 6-11-17zm60-3 17 7-7 13-23-1-10 4 7-17z"/>
+ </g>
+</svg>

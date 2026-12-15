@@ -20,15 +20,15 @@
     },
     {
       "id": "deepSea",
-      "name": "深海海底",
+      "name": "深蓝海底",
       "src": "/legacy/world-atlas/assets/scenes/deepSea.jpg",
-      "status": "preview"
+      "status": "expedition"
     },
     {
       "id": "jurassicForest",
       "name": "侏罗森林",
       "src": "/legacy/world-atlas/assets/scenes/jurassicForest.jpg",
-      "status": "preview"
+      "status": "expedition"
     },
     {
       "id": "reverseBlackHole",
@@ -42,13 +42,13 @@
       "id": "illusionSwamp",
       "name": "迷幻沼泽",
       "src": "/legacy/world-atlas/assets/scenes/illusionSwamp.jpg",
-      "status": "preview"
+      "status": "expedition"
     },
     {
       "id": "gravelDesert",
       "name": "砂砾荒漠",
       "src": "/legacy/world-atlas/assets/scenes/gravelDesert.jpg",
-      "status": "preview"
+      "status": "expedition"
     },
     {
       "id": "mirrorWetland",
@@ -62,7 +62,7 @@
       "id": "boxSchool",
       "name": "盒子校园",
       "src": "/legacy/world-atlas/assets/scenes/boxSchool.jpg",
-      "status": "preview"
+      "status": "expedition"
     }
   ],
   "characters": [

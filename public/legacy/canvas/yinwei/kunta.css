@@ -94,3 +94,5 @@
 .ak-inventory .ak-pocket-cell.empty::after,.ak-inventory .social-card-slot.unlocked:has(.kunta-empty-slot)::before{content:"";position:absolute;inset:0;opacity:.17;background:url(assets/kunta-equipment-v1/training-seal.svg) center/50% 65% no-repeat;filter:grayscale(1) hue-rotate(150deg);mix-blend-mode:multiply}
 .ak-inventory .social-card-slot.unlocked:has(.kunta-empty-slot)::before{pointer-events:none}
 .ak-inventory .social-card-combat .kunta-counter-tip{width:140px}
+
+.ak-inventory .ak-album{width:94px;background:#a1d96b;color:#325a17}

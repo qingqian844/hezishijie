@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>部落酋长</title>
+ <defs>
+  <radialGradient id="b" cx=".37" cy=".22" r=".81"><stop stop-color="#ffc36b"/><stop offset=".62" stop-color="#c26933"/><stop offset="1" stop-color="#702f23"/></radialGradient>
+  <radialGradient id="sun" cx=".37" cy=".22" r=".81"><stop stop-color="#fff381"/><stop offset=".62" stop-color="#f35a34"/><stop offset="1" stop-color="#8e142b"/></radialGradient>
+  <radialGradient id="g" cx=".37" cy=".22" r=".81"><stop stop-color="#ffffd2"/><stop offset=".62" stop-color="#f2c130"/><stop offset="1" stop-color="#ac6420"/></radialGradient>
+ </defs>
+ <g stroke="#342637" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+  <path fill="url(#sun)" d="M35 72 7 30l21 4L23 10l29 15 3-21 22 20 13-22 13 24 23-19-2 31 25-8-13 43z"/><path fill="#fbf8c0" d="m36 52-9-15 15 6 11 13 4-30 9 6 4 18 16-29 10 15-6 20 29-28-4 28z"/>
+  <path fill="url(#b)" d="m36 41 80 3 12 56-49 29-46-17z"/>
+  <path fill="#3f2225" d="M26 49q15-35 69-13 34 0 41 31l-13-8-16 10-16-12-9 11-16-10-27 12-13 23z"/>
+  <path fill="url(#g)" d="m26 46 104-4 6 11-109 9z"/>
+  <path fill="#0cbcc3" d="m55 44 12 12 17-21 17 15-21 9-14-10-9 11z"/>
+  <path fill="#ffc45e" d="M27 70Q4 65 18 96l16 3zm100 0q22-16 16 18l-14 12z"/>
+  <ellipse fill="none" stroke="#fcd344" stroke-width="4" cx="20" cy="98" rx="7" ry="10"/>
+  <g transform="translate(81 80) scale(1 1)"><path fill="#fffced" d="M-34-12Q-34 18-6 6l3-5zm68 0Q34 18 6 6l-3-5z"/><g fill="#241b30" stroke="none"><circle cx="-14" cy="3" r="5"/><circle cx="14" cy="3" r="5"/></g><g fill="white" stroke="none"><circle cx="-16" cy="1" r="2.4"/><circle cx="12" cy="1" r="2.4"/></g></g>
+  <path fill="#a52628" stroke="white" stroke-width="1.5" d="m31 87 23 6-19 4zm93-5-19 11 20 2z"/>
+  <path fill="#f3ac54" d="m71 91 10-10 10 14-13 2z"/>
+  <path fill="#f3e2bf" d="m44 114 16-14 21-3 31 4 11 16-19-9-22 30-18-22-19 10z"/>
+  <path d="M68 109q16-8 27 1" fill="none"/>
+ </g>
+</svg>

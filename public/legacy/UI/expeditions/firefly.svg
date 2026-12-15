@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>萤火虫</title>
+ <defs>
+  <radialGradient id="g" cx=".37" cy=".22" r=".81"><stop stop-color="#fff9b9"/><stop offset=".62" stop-color="#c7e83d"/><stop offset="1" stop-color="#669521"/></radialGradient>
+  <radialGradient id="w" cx=".37" cy=".22" r=".81"><stop stop-color="#ffffff"/><stop offset=".62" stop-color="#d6f4fb"/><stop offset="1" stop-color="#75cfe3"/></radialGradient>
+  <radialGradient id="b" cx=".37" cy=".22" r=".81"><stop stop-color="#7a648f"/><stop offset=".62" stop-color="#372644"/><stop offset="1" stop-color="#24192f"/></radialGradient>
+ </defs>
+ <g stroke="#342637" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+  <g fill="url(#w)"><path d="M54 65Q5-5 5 46q0 27 42 38Q-6 88 9 112t50-10zm50 3q50-68 50-19 2 28-39 36 42 0 36 22-13 27-56-4z"/></g>
+  <path fill="url(#b)" d="M52 54Q31 31 53 17m49 39q21-23 6-40M49 83q-20 0-23 12m85-12q20-3 22 11M46 99q-13 7-8 25m77-25q13 7 8 25"/>
+  <circle fill="#fdd744" cx="54" cy="15" r="7"/><circle fill="#fdd744" cx="107" cy="14" r="7"/>
+  <ellipse fill="url(#g)" cx="81" cy="104" rx="34" ry="31"/>
+  <path fill="url(#b)" d="M40 50 57 32l51 5 15 21-6 35-22 12-46-6z"/>
+  <path fill="#665578" d="m41 51 21 10 2 39-15-3zm20 10 53-8-9-10-46-6-18 14z"/>
+  <g transform="translate(89 69) scale(0.8 1)"><g fill="#fffced"><ellipse cx="-18" rx="15" ry="17"/><ellipse cx="18" rx="15" ry="17"/></g><g fill="#241b30" stroke="none"><circle cx="-14" cy="0" r="9"/><circle cx="14" cy="0" r="9"/></g><g fill="white" stroke="none"><circle cx="-16" cy="-4" r="2.4"/><circle cx="12" cy="-4" r="2.4"/></g></g><path fill="none" stroke="#ffd856" d="m82 91 5 4 8-6"/>
+  <path fill="none" stroke="#fffdda" stroke-width="6" d="m62 115 5 7"/><path fill="#ffdc39" d="m130 12 3 8 9 4-9 3-3 8-3-8-8-3 8-4z"/>
+ </g>
+</svg>

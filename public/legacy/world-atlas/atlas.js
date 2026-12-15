@@ -1,4 +1,5 @@
-import {validateCatalog} from './catalogue.js';
+import {validateCatalog} from './catalogue.js?v=video-73';
+const directions={boxSchool:'从盒子广场的绿箭头进入',illusionSwamp:'从干巴巴湿地的绿箭头进入',gravelDesert:'从火焰山的绿箭头进入',deepSea:'戴上鲨鱼帽，从土鱼沟左下角进入',jurassicForest:'乘哒哒号抵达海滩，点击绿箭头进入'};
 
 const get = id => document.getElementById(id);
 const el = Object.fromEntries(['sceneTab','characterTab','atlasSearch','catalogPanel','catalogHint','catalogGrid','catalogCount','loadingStatus','reloadCatalog','emptyStatus','atlasDetail','detailTitle','detailPicture','pictureStatus','retryPicture','detailDescription','previousEntry','nextEntry','appearanceLabel','appearanceChoice','closeDetail','returnGame'].map(id => [id,get(id)]));
@@ -30,7 +31,7 @@ function filterRows() {
   filtered.forEach((row,index) => {
     const button = make('button','catalog-card'); button.type = 'button'; button.setAttribute('aria-label','查看' + row.name + (tab === 'scenes' ? '画面' : '造型'));
     const media = make('span','card-media'); addThumbnail(media,pictureFor(row),row.name);
-    button.append(media,make('span','card-name',row.name),make('span','card-note',tab === 'scenes' ? row.status === 'mirror' ? '从'+row.mirrorFromName+'的镜子进入' : '未开放 · 画面预览' : row.variants.length > 1 ? row.variants.length + '种造型' : '经典角色'));
+    button.append(media,make('span','card-name',row.name),make('span','card-note',tab === 'scenes' ? row.status === 'mirror' ? '从'+row.mirrorFromName+'的镜子进入' : '隐卫探险 · 绿站点' : row.variants.length > 1 ? row.variants.length + '种造型' : '经典角色'));
     button.addEventListener('click', () => openDetail(index,button)); el.catalogGrid.append(button);
   });
   el.emptyStatus.hidden = filtered.length !== 0;
@@ -43,7 +44,7 @@ function changeTab(next, focus = false) {
   el.sceneTab.setAttribute('aria-selected',String(scene)); el.characterTab.setAttribute('aria-selected',String(!scene));
   el.sceneTab.tabIndex = scene ? 0 : -1; el.characterTab.tabIndex = scene ? -1 : 0;
   el.catalogPanel.setAttribute('aria-labelledby',scene ? 'sceneTab' : 'characterTab');
-  el.catalogHint.textContent = scene ? '四处反转场景可从对应镜子进入，其余场景可先欣赏画面。' : '收录老朋友的经典造型，场景中的角色保持原样。';
+  el.catalogHint.textContent = scene ? '四处反转场景从镜子进入，五处探险场景可在地图上找到绿色站点。' : '收录老朋友的经典造型，场景中的角色保持原样。';
   filterRows(); el.catalogPanel.scrollTop = 0;
   if (focus) (scene ? el.sceneTab : el.characterTab).focus();
 }
@@ -64,7 +65,7 @@ function renderPicture() {
 function renderDetail() {
   const row = filtered[selected]; if (!row) return;
   el.detailTitle.textContent = row.name;
-  el.detailDescription.textContent = tab === 'scenes' ? row.status === 'mirror' ? '前往'+row.mirrorFromName+'，点击镜子进入这个反转场景。' : '场景暂未开放，这里仅供欣赏画面。' : '收录经典角色造型，暂未追加新的任务或交互。';
+  el.detailDescription.textContent = tab === 'scenes' ? row.status === 'mirror' ? '前往'+row.mirrorFromName+'，点击镜子进入这个反转场景。' : directions[row.id]+'。点击路牌选择关卡，点击守卫可单独切磋。' : '收录经典角色造型，暂未追加新的任务或交互。';
   el.appearanceChoice.replaceChildren();
   if (tab === 'characters') row.variants.forEach((picture,index) => {
     const option = make('option','',picture.label); option.value = String(index); el.appearanceChoice.append(option);
@@ -99,7 +100,7 @@ async function loadCatalog() {
   request?.abort(); request = new AbortController(); const token = ++catalogEpoch;
   el.loadingStatus.hidden = false; el.loadingStatus.textContent = '正在打开图鉴…'; el.reloadCatalog.hidden = true; el.reloadCatalog.disabled = true; el.catalogPanel.setAttribute('aria-busy','true');
   try {
-    const response = await fetch('catalog.json',{credentials:'omit',cache:'no-cache',signal:request.signal});
+    const response = await fetch('catalog.json?v=video-73',{credentials:'omit',cache:'no-cache',signal:request.signal});
     if (!response.ok) throw new Error('Catalogue unavailable');
     const data = validateCatalog(await response.json());
     if (pageClosed || token !== catalogEpoch) return;

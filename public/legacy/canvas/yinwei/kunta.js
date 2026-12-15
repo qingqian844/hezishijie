@@ -165,6 +165,7 @@
       const b=button('',()=>{category=key;leaf=0;notice='';render();},'ak-spur '+key,locked());
       b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(category===key));b.append(picture(art,label));right.append(b);
     }
+    tabs.append(button('探险图鉴',()=>{if(!locked())root.location.replace('expedition.html?view=album');},'ak-bag-tab ak-album',locked()));
     book.append(left,right,tabs);
     const items=bagContents(),pages=Math.max(1,Math.ceil(items.length/20)),grid=node('div','ak-pockets');
     leaf=Math.min(leaf,pages-1);

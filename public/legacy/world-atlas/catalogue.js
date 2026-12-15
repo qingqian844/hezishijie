@@ -25,7 +25,7 @@ export function validateCatalog(raw) {
   const sceneIds = new Set(), names = new Set(), characterIds = new Set(), appearanceIds = new Set();
   const scenes = raw.scenes.map(scene => {
     require(scene && SCENE_IDS.includes(scene.id) && !sceneIds.has(scene.id) && text(scene.name), 'Invalid scene entry');
-    require(scene.src === '/legacy/world-atlas/assets/scenes/' + scene.id + '.jpg' && validImagePath(scene.src) && scene.status === (MIRROR_FROM[scene.id] ? 'mirror' : 'preview'), 'Invalid scene reachability');
+    require(scene.src === '/legacy/world-atlas/assets/scenes/' + scene.id + '.jpg' && validImagePath(scene.src) && scene.status === (MIRROR_FROM[scene.id] ? 'mirror' : 'expedition'), 'Invalid scene reachability');
     sceneIds.add(scene.id);
     const mirror=MIRROR_FROM[scene.id];
     require(mirror ? scene.mirrorFrom===mirror[0] && scene.mirrorFromName===mirror[1] : scene.mirrorFrom===undefined && scene.mirrorFromName===undefined, 'Invalid mirror entrance');

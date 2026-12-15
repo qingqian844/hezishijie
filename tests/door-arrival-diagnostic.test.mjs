@@ -180,8 +180,8 @@ test('production theatre mounts the loading dialog synchronously when the arriva
 });
 
 test('stable-id proposed guard survives same-scene node replacement but preserves cancellation', () => {
-  const before = 'if(scene===origin&&door.isConnected){if(window.BoxTheater?.handleHotspot(door.id))return;window.BoxScenes?.load(destination);}';
-  const after = "const currentDoor=document.getElementById(door.id);if(scene===origin&&currentDoor?.isConnected&&currentDoor.dataset.sceneHotspot==='true'){if(window.BoxTheater?.handleHotspot(currentDoor.id))return;window.BoxScenes?.load(destination);}";
+  const before = 'if(scene!==origin||!door.isConnected||!permit())return;';
+  const after = "const currentDoor=document.getElementById(door.id);if(scene!==origin||!currentDoor?.isConnected||currentDoor.dataset.sceneHotspot!=='true'||!permit())return;";
   assert.ok(gameSource.includes(before), 'Proposal must match the inspected source');
   const e = environment({ source: gameSource.replace(before, after) });
   e.clickDoor(); e.tick(400); e.replaceDoor(); e.tick(5000);

@@ -70,7 +70,7 @@ test('each destination outside Central Station has a station departure journey; 
   const {context, choices} = configuration();
   const available = choices.filter(id => id !== 'locked' && id !== '1');
   const configured = Object.keys(context.BoxTravel.profiles).filter(id => id !== 'default');
-  assert.equal(available.length, 10);
+  assert.equal(available.length, 16);
   assert.deepEqual(configured.sort(), available.sort());
   for (const id of available) {
     assert.ok(context.BoxScenes.scenes[id]);
@@ -81,7 +81,7 @@ test('each destination outside Central Station has a station departure journey; 
   assert.equal(context.BoxTravel.resolve('coffee2'), 'default');
 });
 
-test('all ten station departures use real scene art and require their vehicle asset before committing', () => {
+test('all sixteen station departures use real scene art and require their vehicle asset before committing', () => {
   const {context} = configuration();
   const backgrounds = [], vehicles = new Set();
   for (const [id, profile] of Object.entries(context.BoxTravel.profiles)) {
@@ -94,7 +94,7 @@ test('all ten station departures use real scene art and require their vehicle as
     assert.ok(Number.isFinite(profile.duration) && profile.duration > 0 && profile.duration <= 60000);
     backgrounds.push(profile.backdrop); vehicles.add(profile.vehicleSrc);
   }
-  assert.equal(new Set(backgrounds).size, 10);
+  assert.equal(new Set(backgrounds).size, 16);
   assert.equal(vehicles.size, 8);
   asset(context.BoxTravel.profiles.default.fallbackSrc);
 });
@@ -109,8 +109,8 @@ test('every station departure has defined and distinct vehicle choreography', ()
     assert.match(frames, /transform:/);
     names.push(name); signatures.push(frames);
   }
-  assert.equal(new Set(names).size, 10, 'route choices must not all share one animation name');
-  assert.equal(new Set(signatures).size, 10, 'renamed copies of the same movement are insufficient');
+  assert.equal(new Set(names).size, 16, 'route choices must not all share one animation name');
+  assert.equal(new Set(signatures).size, 16, 'renamed copies of the same movement are insufficient');
 });
 
 test('restored destination vehicle types and both city routes use the same train without a boarding gate', () => {
@@ -161,7 +161,7 @@ test('game startup preloads all eight active vehicles without duplicate declarat
   const art=Array.from(vm.runInNewContext(match[1]),file=>'/legacy/'+file);
   assert.equal(new Set(warm).size,warm.length,'startup preload declarations must be unique');
   for (const url of ['/legacy/local-travel.js', '/legacy/local-travel-routes.js', '/legacy/local-travel.css', context.BoxTravel.profiles.default.fallbackSrc]) {
-    assert.ok(warm.includes(url), `travel startup dependency is not warmed: ${url}`);
+    assert.ok(warm.some(asset=>asset.split('?')[0]===url), `travel startup dependency is not warmed: ${url}`);
   }
   for (const url of warm) asset(url);
   for (const url of art) asset(url);
@@ -173,5 +173,5 @@ test('HTML initializes scenes, controller and route registrations before startin
   const order = ['local-scenes.js', 'local-travel.js', 'local-travel-routes.js', 'local-bootstrap.js'].map(file => scripts.indexOf(file));
   assert.ok(order.every(index => index >= 0));
   assert.ok(order.every((index, i) => i === 0 || index > order[i - 1]));
-  assert.match(html, /<link\b[^>]*href=["']local-travel\.css["']/);
+  assert.match(html, /<link\b[^>]*href=["']local-travel\.css(?:\?v=video-\d+)?["']/);
 });

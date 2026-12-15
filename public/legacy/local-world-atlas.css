@@ -1,3 +1,3 @@
-#worldMap #worldAtlasEntry{position:absolute;left:420px;top:32px;z-index:636;width:130px;height:34px;border:2px solid #fff0af;border-radius:18px;background:#fff6d1;color:#815016;box-shadow:0 2px 3px #65451666;font:bold 16px "Microsoft YaHei",sans-serif;cursor:pointer;touch-action:manipulation}
+#worldMap #worldAtlasEntry{position:absolute;left:391px;top:41px;z-index:636;width:88px;height:29px;border:2px solid #fff0af;border-radius:18px;background:#fff6d1;color:#815016;box-shadow:0 2px 3px #65451666;font:bold 14px "Microsoft YaHei",sans-serif;cursor:pointer;touch-action:manipulation}
 #worldMap #worldAtlasEntry:hover{background:#fffbe8}
 #worldMap #worldAtlasEntry:focus-visible{outline:3px solid #218ab8;outline-offset:2px}

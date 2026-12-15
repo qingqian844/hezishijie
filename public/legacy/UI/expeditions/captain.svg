@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144" width="160" height="144">
+ <title>好奇号舰长</title>
+ <defs>
+  <radialGradient id="g" cx=".37" cy=".22" r=".81"><stop stop-color="#faf2b4"/><stop offset=".62" stop-color="#c29248"/><stop offset="1" stop-color="#823d23"/></radialGradient>
+  <radialGradient id="c" cx=".37" cy=".22" r=".81"><stop stop-color="#bce4ec"/><stop offset=".62" stop-color="#799aae"/><stop offset="1" stop-color="#3a4a64"/></radialGradient>
+  <radialGradient id="w" cx=".37" cy=".22" r=".81"><stop stop-color="#fff7ef"/><stop offset=".62" stop-color="#ded4b4"/><stop offset="1" stop-color="#866151"/></radialGradient>
+ </defs>
+ <g stroke="#342637" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+  <path fill="url(#g)" d="M71 17Q37-2 37 14q2 15 40 9l4 6 6-7q38 1 40-14-17-11-38 6v-9l-16 2z"/>
+  <path fill="url(#c)" d="M30 44 79 22l52 20-5 66-46 23-47-13z"/>
+  <path fill="#617283" d="m32 48 45 15 3 68-48-15z"/>
+  <path fill="url(#w)" d="M18 30q12-15 34-14l32 6 38-6q18 1 18 13l-6 18-103 5z"/>
+  <path fill="#353957" d="m29 43 104-6 14 13q-24 14-85 9l-33-7z"/>
+  <path fill="url(#g)" d="m87 21 7 10 12 1-9 7 4 11-13-7-12 8 3-13-10-5 12-1z"/>
+  <path fill="url(#g)" d="M28 67 15 62l-7 21 13 10 16-3zm103-6 14-5 8 23-13 12-17-1z"/>
+  <rect x="45" y="67" width="79" height="36" rx="9" fill="#142634"/>
+  <g transform="translate(85 83) scale(0.99 1)"><path fill="#fffced" d="M-34-12Q-34 18-6 6l3-5zm68 0Q34 18 6 6l-3-5z"/><g fill="#241b30" stroke="none"><circle cx="-14" cy="3" r="5"/><circle cx="14" cy="3" r="5"/></g><g fill="white" stroke="none"><circle cx="-16" cy="1" r="2.4"/><circle cx="12" cy="1" r="2.4"/></g></g>
+  <path fill="none" stroke-width="5" d="m69 112 31-6"/>
+  <path fill="#ff6262" d="m54 117 18 7-1 9-18 4-13-7zm59-3 20 7-7 13-20-2-7-9z"/>
+ </g>
+</svg>
