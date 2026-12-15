@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180" role="img">
+  <title>昆塔：盒子总动员 · 旧海报</title>
+  <defs>
+    <linearGradient id="face" x2=".22" y2="1"><stop offset="0" stop-color="#ffff9b"/><stop offset="0.39" stop-color="#ffe32b"/><stop offset="0.8" stop-color="#f8ab12"/><stop offset="1" stop-color="#f0790e"/></linearGradient>
+    <linearGradient id="red" x2=".22" y2="1"><stop offset="0" stop-color="#ff8a88"/><stop offset="0.39" stop-color="#ff4264"/><stop offset="0.8" stop-color="#ce1638"/><stop offset="1" stop-color="#900a32"/></linearGradient>
+    <linearGradient id="cream" x2=".22" y2="1"><stop offset="0" stop-color="#fffefa"/><stop offset="0.39" stop-color="#ffdf98"/><stop offset="0.8" stop-color="#fead66"/><stop offset="1" stop-color="#d0683d"/></linearGradient>
+    <linearGradient id="milk" x2=".22" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.39" stop-color="#fffeef"/><stop offset="0.8" stop-color="#ffe8c5"/><stop offset="1" stop-color="#d19769"/></linearGradient>
+    <linearGradient id="mint" x2=".22" y2="1"><stop offset="0" stop-color="#bdfc46"/><stop offset="0.39" stop-color="#51d259"/><stop offset="0.8" stop-color="#00ae75"/><stop offset="1" stop-color="#008263"/></linearGradient>
+    <linearGradient id="pink" x2=".22" y2="1"><stop offset="0" stop-color="#ffceee"/><stop offset="0.39" stop-color="#ff72bf"/><stop offset="0.8" stop-color="#f03581"/><stop offset="1" stop-color="#b21462"/></linearGradient>
+    <linearGradient id="blue" x2=".22" y2="1"><stop offset="0" stop-color="#99fcff"/><stop offset="0.39" stop-color="#3de9fe"/><stop offset="0.8" stop-color="#099ad8"/><stop offset="1" stop-color="#1666aa"/></linearGradient>
+    <linearGradient id="metal" x2=".22" y2="1"><stop offset="0" stop-color="#fffcff"/><stop offset="0.39" stop-color="#c8defc"/><stop offset="0.8" stop-color="#7e9cba"/><stop offset="1" stop-color="#38586b"/></linearGradient>
+    <path id="star" d="M0-15 C1-3 4-2 12 0 C3 1 2 3 0 15 C-1 3-4 1-12 0 C-4-1-1-3 0-15Z" fill="white" stroke="none"/>
+    <g id="eye" stroke="none"><ellipse rx="8" ry="10" fill="#401622"/><circle cx="-2" cy="-4" r="3.2" fill="white"/><circle cx="3" cy="4" r="1.9" fill="#ffa497"/></g>
+    <g id="laugh" stroke="#661a17"><path d="M-20-3 Q0 2 20-4 Q14 17 1 16 Q-17 16-20-3Z" fill="#950e29"/><path fill="#ff635d" stroke-width="1.6" d="M-14 8 Q-6 3 12 10 Q2 22-14 8Z"/><path d="M-18-3Q0 1 18-4L15 2Q3 6-15 3Z" fill="#fff" stroke="none"/></g>
+  </defs>
+  <g stroke="#682432" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(106 77) rotate(-12)">
+  <path fill="url(#face)" d="M-11 27 Q-22 49-18 66L17 66Q20 51 14 26Z"/>
+  <path fill="url(#mint)" d="M-22 52Q-3 57 22 52L19 75L-24 74Z"/>
+  <path fill="url(#cream)" d="M-46-21Q-45-41-21-43L27-42Q43-39 43-22L44 18Q43 34 22 39L-25 39Q-46 35-46 13Z"/>
+  <path fill="url(#mint)" stroke="#185e28" d="M-49 14L-49-24Q-50-54-15-55L25-55Q49-54 49-23L60 4L42 11 33-20Q-2-14-36-23L-41 10Z"/>
+  <path fill="#064e60" d="M-40-39Q-7-53 45-42L44-31Q-14-21-40-28Z"/>
+  <g transform="translate(-19 -41) rotate(-13)" stroke="#185c2a"><ellipse rx="21" ry="18" fill="url(#mint)"/><ellipse rx="15" ry="13" fill="#147760"/><ellipse rx="12" ry="9" stroke="none" fill="url(#blue)"/><path d="M-7-6Q1-11 7-4" stroke="white" fill="none" opacity=".8"/></g>
+  <g transform="translate(22 -41) rotate(11)" stroke="#185c2a"><ellipse rx="21" ry="18" fill="url(#mint)"/><ellipse rx="15" ry="13" fill="#147760"/><ellipse rx="12" ry="9" stroke="none" fill="url(#blue)"/><path d="M-7-6Q1-11 7-4" stroke="white" fill="none" opacity=".8"/></g>
+  <use href="#eye" x="-21" y="6"/><use href="#eye" x="22" y="6"/>
+  <path d="M-9 23Q11 31 28 17Q22 33-9 23" fill="#fff"/>
+  <path d="M7 25L7 28M15 23L16 27" stroke-width="1.25"/>
+  <use href="#star" x="27" y="-47"/>
+</g>
+<g transform="translate(45 118) rotate(-15) scale(.79)">
+  <path d="M-24 74Q-22 23 0 19Q26 29 27 70Z" fill="url(#red)"/>
+  <rect x="-42" y="-38" width="84" height="78" rx="23" fill="url(#cream)"/>
+  <path d="M-44 31Q-65 22-54-25Q-43-56-3-52L28-48Q55-48 62-14L51 15 40 6 28-24 1-15-7-21-20-8-22-14-38-3Z" fill="url(#pink)"/>
+  <path d="M-32-33Q-20-70 0-67Q21-65 28-44L0-37Z" fill="url(#red)"/>
+  <path d="M-42-16Q-9-35 30-27" fill="none" stroke="#ffbced" stroke-width="5"/>
+  <use href="#eye" x="-19" y="6"/><use href="#eye" x="19" y="5"/>
+  <use href="#laugh" transform="translate(2 21) scale(.78)"/>
+  <use href="#star" x="-43" y="-10"/>
+</g>
+<g transform="translate(173 110) rotate(18) scale(.84)">
+  <path d="M-24 76Q-16 23 5 19Q23 30 25 70Z" fill="url(#blue)"/>
+  <rect x="-42" y="-30" width="84" height="69" rx="26" fill="url(#milk)"/>
+  <path d="M-47 21Q-55-32-34-44Q-14-58 20-49Q51-44 50 1L45 21Q35 5 21-10Q-16 1-36-7L-37 20Z" fill="url(#blue)" stroke="#245682"/>
+  <path d="M-32-43Q-22-53-8-52L5-43 10-56 19-51Q9-30 14-22L-4-13Q-13-30-32-43" fill="url(#metal)"/>
+  <path d="M-47 5C-57-77 55-75 50-4" fill="none" stroke="#ffd535" stroke-width="6"/>
+  <rect x="37" y="-8" width="21" height="39" rx="10" fill="url(#mint)"/>
+  <use href="#eye" x="-22" y="8"/><use href="#eye" x="15" y="8"/>
+  <path d="M-10 26Q-4 19 4 24" fill="none"/>
+  <use href="#star" x="-29" y="-22"/>
+</g>
+  </g>
+</svg>

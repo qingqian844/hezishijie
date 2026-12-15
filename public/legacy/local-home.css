@@ -79,7 +79,7 @@
 .home-shop-card img.home-furniture-single-preview{margin:0;background:none;object-fit:contain}
 .home-shop-card .home-shop-discount-badge{position:absolute;right:3px;top:0;padding:0 4px;border:1px solid #0c4b94;border-radius:4px;background:#2696e7;color:#f7fbff;font-size:15px;line-height:21px;font-weight:900;text-shadow:1px 1px #16488d;pointer-events:none}
 .home-shop .home-card-name{left:15px;right:auto;top:107px;bottom:auto;width:109px;font-size:11px;line-height:20px;color:#ffe6bc;text-shadow:1px 1px #704520}
-.home-shop .home-card-count{left:7px;right:7px;bottom:0;height:14px;text-align:center;font-size:11px;line-height:14px;color:#725116;text-shadow:none}
+.home-shop .home-card-count{left:7px;right:7px;bottom:4px;height:14px;text-align:center;font-size:11px;line-height:14px;color:#725116;text-shadow:none}
 .home-shop-price-amount{position:absolute;left:36px;right:0;top:0;line-height:14px;text-align:center}
 /* Reuse the existing shop header artwork. The clip paths follow each icon's
    silhouette so its opaque header background cannot cover the pale price bar. */
@@ -89,7 +89,7 @@
 .home-shop .home-shop-paging button{position:absolute;top:1px;width:23px;height:28px;transform:none;padding:0;background:transparent;font-size:17px;line-height:28px;color:#e6b34c;text-shadow:1px 1px #9c3f21;font-weight:800}
 .home-shop .home-shop-paging .home-drawer-prev,.home-shop .home-shop-paging .home-drawer-next{top:0;left:0;width:81px;height:32px;background:transparent}
 .home-shop .home-shop-paging .home-drawer-next{left:188px;width:75px}
-.home-shop .home-shop-permanent{position:absolute;left:8px;right:8px;top:138px;height:12px;text-align:center;font-size:10px;line-height:12px;font-weight:800;color:#c78c29;text-shadow:1px 1px #fff1ae}
+.home-shop .home-shop-permanent{position:absolute;left:8px;right:8px;top:134px;height:12px;text-align:center;font-size:10px;line-height:12px;font-weight:800;color:#c78c29;text-shadow:1px 1px #fff1ae}
 .home-shop .home-shop-paging{background:linear-gradient(90deg,transparent 81px,#873516 81px 188px,transparent 188px)}
 .home-shop .home-shop-paging .home-shop-page{top:3px;height:26px;border:1px solid #973315;background:#ffd68c;color:#963c10;border-radius:5px;text-shadow:none;font-size:14px;line-height:23px}
 .home-shop .home-shop-paging .home-shop-page[aria-current=page]{color:#fff;border-color:#fff7ac;background:#096d9a;box-shadow:0 0 0 1px #91410b}

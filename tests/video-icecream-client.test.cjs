@@ -77,3 +77,21 @@ test('farm shortcut selects the right seed only when the same actor arrives, wit
  e.context.BoxFarm.ownerAccount='1234567';await dest.onReady();assert.equal(opened.length,1);
  assert.equal(e.requests.length,1);
 });
+
+test('backpack cars show the active car even on the first day; exchange outside the garage travels before opening',async t=>{
+ for(const switched of [false,true]){
+  const e=await driver(t);let trip;
+  e.context.BoxScenes.current='2';
+  e.context.BoxSocial={goHome:opts=>{trip=opts;}};
+  e.api.openCars();await settle();
+  assert.equal(e.get('.garage-parked-flag').parent.dataset.instanceId,e.api.state.selectedCarId);
+  assert.equal(e.get('.garage-cars-parked').src,e.api.state.cars[0].image);
+  e.button('冰淇淋赛车').click();assert.equal(trip.scene,'garage');assert.equal(e.api.visible,false);
+  e.context.BoxScenes.current='garage';
+  if(switched)e.adopt({...e.profile,server:93});
+  trip.onReady();await settle();
+  assert.equal(e.api.visible,!switched);
+  if(!switched)assert.equal(e.cards().length,5);
+  assert.equal(e.requests.filter(x=>x.options.method).length,0);
+ }
+});

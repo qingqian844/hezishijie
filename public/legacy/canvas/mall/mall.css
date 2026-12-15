@@ -411,3 +411,8 @@ body[data-mall-category="magic"] #pvItem img{width:96px;height:94px;object-fit:c
 }
 .mall-magic-quantity button:disabled{filter:grayscale(1);opacity:.45;cursor:default}
 .mall-magic-quantity output{color:#57311a;font:bold 18px "Microsoft YaHei",sans-serif}
+
+#mallList .mallItem[data-spotlight="true"]{
+  outline:3px solid #ff9f1a;outline-offset:-3px;
+  box-shadow:0 0 0 2px #fff88d,inset 0 0 12px #ffd763; border-radius:11px;
+}

@@ -7,7 +7,7 @@ function stage(t){
   t.mock.timers.enable({apis:['setTimeout']});
   const messages=[],listeners={},profile={server:1,account:'artist'},scene={current:'ballRoom'};
   class Element {
-    children=[];attrs={};events={};classes=new Set();
+    children=[];className='';attrs={};events={};classes=new Set();
     classList={add:c=>this.classes.add(c),remove:c=>this.classes.delete(c)};
     style={setProperty:(k,v)=>{this.style[k]=v;}};
     get isConnected(){return this===map||!!this.parent?.isConnected;}
@@ -40,7 +40,7 @@ function stage(t){
   const drop=extra=>packet('music-drop',{delay:4600,lifetime:25000,split:true,...extra});
   const result=(part,extra)=>packet('music-result',{part,reward:{fitness:0,coins:0,honor:0,[part]:1},...extra});
   const find=name=>map.all().find(el=>el.name===name);
-  return {map,art,scene,document,find,messages,drop,result,packet,listeners,tick:ms=>t.mock.timers.tick(ms),
+  return {window,profile,map,art,scene,document,find,messages,drop,result,packet,listeners,tick:ms=>t.mock.timers.tick(ms),
     offline(){connected=false;listeners['box:online-count']({detail:{connected:false}});}};
 }
 
@@ -115,4 +115,81 @@ test('legacy drop packets retain the one-click combined pickup without spending 
   assert.deepEqual(v.messages,[['collect','A',undefined]]);
   v.packet('music-result',{reward:{honor:1,coins:0,fitness:1}});
   assert.ok(v.find('体力 +1'));assert.ok(v.find('奖章 +1'));assert.equal(v.find('拾取奖章和体力'),undefined);
+});
+
+function board(t){
+  const v=stage(t),w=v.window,api=w.BoxMusicWeek,actions=[];
+  v.scene.current='2';v.listeners['box:scenechanged']();
+  const go=(...values)=>actions.push(values);
+  w.BoxGame={stop(){},closePanels:api.close,travelTo:id=>go('walk',id),openFrame:(url,title)=>go('frame',url,title),handbookAction:id=>go('book',id)};
+  w.BoxCinema={gallery:()=>go('gallery')};
+  w.BoxHome={musicVisit:(wall=false)=>go(wall?'wall':'model')};
+  w.BoxSocial={goHome:opts=>{v.trip=opts;}};
+  w.BoxGarageGrowth={openExchange:()=>go('exchange')};
+  w.BoxFarm={active:true,visible:false,ownerAccount:'artist',refresh:async()=>({}),
+    showStudy:recipe=>go('study',recipe),showMarket:id=>go('market',id)};
+  v.press=label=>{const b=v.find(label);assert.ok(b,label);assert.ok(!b.disabled,label);b.click();};
+  v.byClass=key=>v.map.all().filter(el=>el.className.split(' ').includes(key));
+  v.show=()=>assert.equal(api.bulletin(),true);
+  v.actions=actions;v.show();return v;
+}
+
+test('E1 update balloon has eight illustrated destinations; old offers never start a purchase or a film',t=>{
+  const v=board(t),names=v.byClass('mw-balloon').map(el=>el.name);
+  assert.deepEqual(names,['昆塔：盒子总动员 · 正在热映','打造 · 炫酷音乐客厅','购买 · 音乐天堂背景','培育 · 七彩音符种子','种植 · 灿烂音乐花','测试你的爆镜度','兑换冰淇淋赛车','购买密使 · 送蜗牛飞车']);
+  const seen=new Set();
+  for(const el of v.byClass('mw-balloon')){
+    const path=el.children[0].src;seen.add(path);
+    assert.match(path,/^UI\/music-week\/balloons\/[a-z]+-v1\.svg$/);
+    const svg=fs.readFileSync(__dirname+'/../public/legacy/'+path,'utf8');
+    assert.doesNotMatch(svg,/<(?:script|image|foreignObject)\b|href="(?!#)/);
+  }
+  assert.equal(seen.size,8);assert.ok(v.find('音乐记忆挑战'));assert.ok(v.find('重温奇幻之旅'));
+  v.press(names[0]);assert.ok(v.find('我的昆塔'));v.press('返回公告');
+  v.press(names[7]);assert.deepEqual(v.actions,[]);
+  v.press('在商城预览尼奔奔蜗牛车');assert.deepEqual(v.actions,[['frame','canvas/mall/mall.html#snailcar','盒子商城']]);
+  v.show();v.press(names[0]);v.press('打开盒子电影院');
+  v.show();v.press(names[1]);v.show();v.press(names[2]);
+  v.show();v.press('车站大舞台');
+  assert.deepEqual(v.actions.slice(1),[['gallery'],['model'],['wall'],['walk','1']]);
+  assert.deepEqual(v.messages,[]);
+  v.scene.current='dada';assert.equal(v.window.BoxMusicWeek.bulletin(),false);
+  v.scene.current='2';v.window.BoxTravel={active:true};assert.equal(v.window.BoxMusicWeek.bulletin(),false);
+});
+test('farm recipe, seeds and garage only open on the committed own scene, never on a late callback',async t=>{
+  const v=board(t);
+  v.press('培育 · 七彩音符种子');assert.equal(v.trip.scene,'farm');
+  await v.trip.onReady();assert.deepEqual(v.actions,[]);
+  v.scene.current='farm';await v.trip.onReady();assert.deepEqual(v.actions,[['study','study-notes']]);
+  v.show();v.press('种植 · 灿烂音乐花');await v.trip.onReady();
+  assert.deepEqual(v.actions.pop(),['market','22000050']);
+  let done;v.window.BoxFarm.refresh=()=>new Promise(resolve=>done=resolve);
+  const late=v.trip.onReady();v.window.BoxFarm.ownerAccount='visitor';done({});await late;
+  v.show();v.press('兑换冰淇淋赛车');assert.equal(v.trip.scene,'garage');
+  v.scene.current='garage';v.trip.onReady();assert.deepEqual(v.actions.pop(),['exchange']);
+  v.profile.server=3;v.trip.onReady();v.profile.server=1;
+  v.show();v.trip.onReady();assert.equal(v.actions.length,1);
+});
+test('expression mirror takes three explicit gestures, freezes between cues and resets without any room event',t=>{
+  const v=board(t);v.press('测试你的爆镜度');
+  const one=k=>v.byClass(k)[0],choices=v.byClass('mw-pose');
+  assert.equal(choices.length,5);
+  for(let round=1;round<=3;round++){
+    assert.equal(one('mw-progress').textContent,'第 '+round+' / 3 轮');
+    const match=choices.find(el=>el.children[0].src===one('mw-target').src);
+    match.click();match.click();assert.equal(match.disabled,true);
+    if(round!==3){v.tick(669);assert.equal(match.disabled,true);v.tick(1);}
+  }
+  assert.equal(one('mw-progress').textContent,'爆镜度 100%');
+  assert.equal(one('mw-shards').hidden,false);v.press('再照一次');
+  assert.equal(one('mw-shards').hidden,true);assert.equal(one('mw-progress').textContent,'第 1 / 3 轮');
+  for(let turn=0;turn<3;turn++){
+    choices.find(el=>el.children[0].src!==one('mw-target').src).click();v.tick(700);
+  }
+  assert.equal(one('mw-progress').textContent,'爆镜度 0%');assert.equal(one('mw-shards').hidden,true);
+  v.press('再照一次');choices[1].click();
+  v.listeners.keydown({key:'Escape',preventDefault(){},stopImmediatePropagation(){}});
+  choices[0].click();v.tick(1000);
+  assert.equal(v.byClass('mw-balloon').length,8);assert.equal(v.byClass('mw-glass').length,0);
+  assert.deepEqual(v.messages,[]);assert.deepEqual(v.actions,[]);
 });

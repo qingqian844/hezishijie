@@ -6,7 +6,7 @@ const source=fs.readFileSync(new URL('../../public/legacy/canvas/mall/mall.js',i
 const storeSource=fs.readFileSync(new URL('../../public/legacy/canvas/mall/local-mall-store.js',import.meta.url),'utf8');
 const htmlSource=fs.readFileSync(new URL('../../public/legacy/canvas/mall/mall.html',import.meta.url),'utf8');
 export const settle=()=>new Promise(resolve=>setImmediate(resolve));
-export async function createMallFixture({catalogReady}={}){
+export async function createMallFixture({catalogReady,hash=''}={}){
  const delegates=[],purchases=[],dialogs=[];let profile={account:'100001',server:1,scene:'1',revision:1,coins:200000,skin:'lightblue',inventory:{caps:[],transports:[],items:[]}};
  const descendants=node=>node.children.flatMap(child=>[child,...descendants(child)]);
  const simple=(node,selector)=>selector.startsWith('#')?node.id===selector.slice(1):selector.startsWith('.')?node.className.split(/\s+/).includes(selector.slice(1)):node.tagName===selector;
@@ -63,7 +63,7 @@ export async function createMallFixture({catalogReady}={}){
   each(fn){this.nodes.forEach(node=>fn.call(node));return this;}
  }
  const $=selector=>{if(typeof selector==='function'){selector();return new Query([]);}if(selector===document)return new Query([document]);return new Query(selector instanceof Element?[selector]:document.querySelectorAll(selector));};
- const context={window:null,document,addEventListener,$,Promise,console,parseInt,item:[],mallStorage:{getItem(key){return key==='coin'?String(profile.coins):key==='skin'?profile.skin:JSON.stringify(profile.inventory[{bpCapList:'caps',bpTransList:'transports',bpItemList:'items'}[key]]||[]);}},swal(...args){dialogs.push(args);return Promise.resolve(typeof args[0]==='object'?true:undefined);},heziCoin:{paint(value){document.querySelector('#coin').textContent=String(value);},msg:()=> '购买未完成'},BoxMallStore:{ready:catalogReady||Promise.resolve({items:JSON.parse(JSON.stringify(CATALOG))}),read:()=>profile,purchase(itemId){return new Promise((resolve,reject)=>purchases.push({itemId,resolve(value){profile=value.profile;document.querySelector('#coin').textContent=String(profile.coins);resolve(value);},reject}));}}};context.window=context;context.parent=context;context.location={origin:'http://local.test'};
+ const context={window:null,document,addEventListener,$,Promise,console,parseInt,item:[],mallStorage:{getItem(key){return key==='coin'?String(profile.coins):key==='skin'?profile.skin:JSON.stringify(profile.inventory[{bpCapList:'caps',bpTransList:'transports',bpItemList:'items'}[key]]||[]);}},swal(...args){dialogs.push(args);return Promise.resolve(typeof args[0]==='object'?true:undefined);},heziCoin:{paint(value){document.querySelector('#coin').textContent=String(value);},msg:()=> '购买未完成'},BoxMallStore:{ready:catalogReady||Promise.resolve({items:JSON.parse(JSON.stringify(CATALOG))}),read:()=>profile,purchase(itemId){return new Promise((resolve,reject)=>purchases.push({itemId,resolve(value){profile=value.profile;document.querySelector('#coin').textContent=String(profile.coins);resolve(value);},reject}));}}};context.window=context;context.parent=context;context.location={hash,origin:'http://local.test'};
  // Run the production mall compatibility store, including its catalog view.
  // Only authenticated transport replies are stubbed; catalog order stays real.
  const purchase=context.BoxMallStore.purchase,errorMessage=context.heziCoin.msg;

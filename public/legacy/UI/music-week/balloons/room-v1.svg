@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180" role="img">
+  <title>音乐天堂 · 钢琴墙面和音响沙发</title>
+  <defs>
+    <linearGradient id="red" x2=".22" y2="1"><stop offset="0" stop-color="#ff8a88"/><stop offset="0.39" stop-color="#ff4264"/><stop offset="0.8" stop-color="#ce1638"/><stop offset="1" stop-color="#900a32"/></linearGradient>
+    <linearGradient id="choc" x2=".22" y2="1"><stop offset="0" stop-color="#bd7953"/><stop offset="0.39" stop-color="#78412b"/><stop offset="0.8" stop-color="#4f1e16"/><stop offset="1" stop-color="#351424"/></linearGradient>
+    <linearGradient id="cream" x2=".22" y2="1"><stop offset="0" stop-color="#fffefa"/><stop offset="0.39" stop-color="#ffdf98"/><stop offset="0.8" stop-color="#fead66"/><stop offset="1" stop-color="#d0683d"/></linearGradient>
+    <linearGradient id="mint" x2=".22" y2="1"><stop offset="0" stop-color="#bdfc46"/><stop offset="0.39" stop-color="#51d259"/><stop offset="0.8" stop-color="#00ae75"/><stop offset="1" stop-color="#008263"/></linearGradient>
+    <linearGradient id="pink" x2=".22" y2="1"><stop offset="0" stop-color="#ffceee"/><stop offset="0.39" stop-color="#ff72bf"/><stop offset="0.8" stop-color="#f03581"/><stop offset="1" stop-color="#b21462"/></linearGradient>
+    <linearGradient id="blue" x2=".22" y2="1"><stop offset="0" stop-color="#99fcff"/><stop offset="0.39" stop-color="#3de9fe"/><stop offset="0.8" stop-color="#099ad8"/><stop offset="1" stop-color="#1666aa"/></linearGradient>
+    <linearGradient id="gold" x2=".22" y2="1"><stop offset="0" stop-color="#ffffd8"/><stop offset="0.39" stop-color="#ffec48"/><stop offset="0.8" stop-color="#ffb117"/><stop offset="1" stop-color="#d45a04"/></linearGradient>
+    <path id="star" d="M0-15 C1-3 4-2 12 0 C3 1 2 3 0 15 C-1 3-4 1-12 0 C-4-1-1-3 0-15Z" fill="white" stroke="none"/>
+  </defs>
+  <g stroke="#682432" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M17 39Q98 23 202 39L209 119L178 153L51 151L12 119Z" fill="#f9e1ce" stroke="#9c6053"/>
+<path d="M20 60L200 60V122L18 121Z" fill="#fdf3e6" stroke="#d4a08f"/>
+<path d="M17 116L207 116L179 156H41Z" fill="#dbbba6" stroke="none"/>
+<path d="M27 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M37 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M47 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M57 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M67 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M77 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M87 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M97 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M107 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M117 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M127 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M137 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M147 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M157 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M167 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M177 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M187 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/><path d="M197 93v28h10V93Z" fill="#fff" stroke="#694440" stroke-width="1.3"/>
+<rect x="34" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="44" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="64" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="74" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="84" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="104" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="114" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="134" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="144" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="154" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="174" y="93" width="6" height="16" fill="#302434" stroke="none"/><rect x="184" y="93" width="6" height="16" fill="#302434" stroke="none"/>
+<g fill="url(#gold)" stroke-width="1.6"><path d="M53 84V65L71 62V77a6 4 0 1 1-3-4V66L56 68V83a7 4 0 1 1-3-4ZM101 73q-11-3-10 5t12-3V57l9 9-3 2-6-5"/></g>
+<rect x="131" y="46" width="50" height="43" rx="5" fill="#ed7689" stroke="#a05251"/>
+<path d="M136 53H176V84H136Z" fill="url(#blue)" stroke="#fff7e0"/>
+<path d="M136 77L150 65L161 74L171 68L176 73V84H136Z" fill="#98d844" stroke="#54b286" stroke-width="1.5"/>
+<path d="M87 136L96 102L151 89L184 100L176 142L154 154Z" fill="url(#red)"/>
+<path d="M97 102L150 90L171 99L160 115L110 123Z" fill="#ec416b"/>
+<path d="M128 103L143 98L140 111Q135 122 130 115Q128 109 136 110L137 103L130 105L128 113Q121 124 117 117Q115 110 124 111Z" fill="white" stroke="none"/>
+<path d="M97 130L138 114L167 119L151 141L136 145Z" fill="url(#cream)"/>
+<g transform="translate(94 123)"><rect x="-9" y="-9" width="22" height="32" rx="6" fill="url(#pink)"/><circle cx="1" cy="6" r="8" fill="#622452"/><circle cx="1" cy="6" r="4" fill="#fbbfcc"/></g><g transform="translate(165 125)"><rect x="-9" y="-9" width="22" height="32" rx="6" fill="url(#pink)"/><circle cx="1" cy="6" r="8" fill="#622452"/><circle cx="1" cy="6" r="4" fill="#fbbfcc"/></g>
+<g transform="translate(38 138) rotate(12)"><rect x="-11" y="-11" width="22" height="22" rx="4" fill="url(#mint)"/><path d="M0-11V11M-11-2H11" stroke="#ffe181" stroke-width="4"/></g><g transform="translate(65 129) rotate(12)"><rect x="-11" y="-11" width="22" height="22" rx="4" fill="url(#choc)"/><path d="M0-11V11M-11-2H11" stroke="#ffe181" stroke-width="4"/></g><g transform="translate(82 146) rotate(12)"><rect x="-11" y="-11" width="22" height="22" rx="4" fill="url(#pink)"/><path d="M0-11V11M-11-2H11" stroke="#ffe181" stroke-width="4"/></g>
+<use href="#star" x="157" y="98"/><use href="#star" x="59" y="121"/>
+  </g>
+</svg>

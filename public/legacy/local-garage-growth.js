@@ -295,6 +295,17 @@
   return !!p?.account&&p.account===profile.account&&p.server===profile.server&&!readOnly()&&
    (!root.BoxScenes||root.BoxScenes.current==='garage');
  }
+ function goExchange(){
+  if(viewBusy()||readOnly())return;
+  if(atOwnGarage())return openExchange();
+  const {account,server}=profile;
+  if(!root.BoxSocial?.goHome||!account||root.BoxScenes?.current==='garage')return;
+  close();
+  return root.BoxSocial.goHome({scene:'garage',onReady(){
+   const p=root.BoxAPI?.getProfile?.();
+   if(!layer&&p?.account===account&&p.server===server&&root.BoxScenes?.current==='garage')openExchange();
+  }});
+ }
  function openExchange(){
   syncOwner();
   if(viewBusy()||!atOwnGarage())return false;
@@ -412,6 +423,8 @@
  }
  function cars(){
   header(readOnly()?ownerName()+'的赛车':'我的赛车');const rows=ownedCars(),pages=Math.max(1,Math.ceil(rows.length/CARS_PER_PAGE));carsPage=Math.min(Math.max(0,carsPage),pages-1);
+  const parked=rows.find(item=>item.instanceId===state?.selectedCarId);
+  if(parked?.image)panel.append(carImage(parked,'garage-cars-parked'));
   const grid=make('div','garage-cars-grid');grid.setAttribute('aria-label',(readOnly()?ownerName()+'的赛车':'我的赛车')+'，六个展示槽');
   for(let slot=0;slot<CARS_PER_PAGE;slot++){
    const row=rows[carsPage*CARS_PER_PAGE+slot];
@@ -419,8 +432,8 @@
     const tile=button('garage-cars-owned',row.name,()=>openCarDetails(row.instanceId,'cars'));tile.textContent='';
     tile.dataset.instanceId=row.instanceId;tile.setAttribute('aria-label','查看赛车：'+row.name);
     tile.append(typeof row.image==='string'&&row.image.trim()?carImage(row,'garage-cars-image',row.name):make('span','garage-cars-image-unknown','外观未知'),make('span','garage-cars-name',row.name));
-    if(row.instanceId===state?.selectedCarId&&rows.length>1){
-     tile.setAttribute('aria-current','true');tile.append(make('span','garage-parked-flag','当前'));
+    if(row===parked){
+     tile.setAttribute('aria-current','true');tile.append(make('span','garage-parked-flag'));
     }
     grid.append(tile);
    }
@@ -430,7 +443,7 @@
   const page=make('span','garage-cars-page',(carsPage+1)+'/'+pages);page.setAttribute('aria-live','polite');
   panel.append(grid,previous,page,next,status());
   if(!readOnly()&&root.BoxGarageWorkshop?.openResearch)panel.append(button('garage-cars-research','研发',()=>root.BoxGarageWorkshop.openResearch()));
-  if(!readOnly()&&catalog?.iceCream)panel.append(button('garage-ice-entry','冰淇淋赛车',openExchange));
+  if(!readOnly()&&catalog?.iceCream&&(atOwnGarage()||root.BoxSocial?.goHome))panel.append(button('garage-ice-entry','冰淇淋赛车',goExchange));
   if(!state||!rows.length)panel.append(make('p','garage-cars-message',!state?'正在读取赛车……':readOnly()?'这位好友的车库还没有赛车':'你的车库还没有赛车'));
  }
  function carDetails(){

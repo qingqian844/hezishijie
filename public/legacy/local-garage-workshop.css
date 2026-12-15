@@ -41,7 +41,6 @@
 #garageWorkshopLayer .garage-workshop-status{position:absolute;left:0;right:0;top:102%;margin:0;padding:4px 10px;color:#ecfaff;background:#164263d9;border-radius:5px;text-align:center;font-size:14px;line-height:1.5;min-height:21px}
 #garageWorkshopLayer .garage-workshop-retry{position:absolute;top:104%;right:3%;z-index:4;padding:4px 12px;border:2px solid #8bc6d9;border-radius:8px;background:#d9f1ff;color:#234b6b;font-size:14px}
 #garageGrowthLayer .garage-growth-workshop-market{font:inherit}
-#garageGrowthLayer .garage-cars-research{position:absolute;left:3.5%;top:8%;width:13.5%;height:12%;padding:0;border:0;background:transparent;color:#235478;font:bold 18px 'Microsoft YaHei',sans-serif;cursor:pointer}
 
 #garageWorkshopLayer .garage-workshop-devices{position:absolute;top:7.5%;left:3.2%;width:13.8%;height:14.2%;padding:0;border:0;background:transparent;color:#235478;font:bold 18px "Microsoft YaHei",sans-serif}
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
-import {mkdirSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {join,resolve,sep} from 'node:path';
 import {createHash} from 'node:crypto';
 import {inflateSync} from 'node:zlib';
@@ -10,6 +10,7 @@ import vm from 'node:vm';
 import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
 import {CATALOG} from '../server/catalog.mjs';
+import {transportCatalogItem} from '../server/transport-rules.mjs';
 
 const project=resolve(import.meta.dirname,'..'),publicDir=join(project,'public/legacy');
 const hats=[['10050','棒棒糖',400],['10045','蜗牛帽',100],['10237','小绿树',312],['10022','雪绒兔',100]];
@@ -50,23 +51,43 @@ function png(file){
  return {bytes,width,height,pixels};
 }
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-test('three transparent cap files are exact mechanical column crops of the preserved generated image',()=>{
- const meta=JSON.parse(readFileSync(join(project,'art-source/episode2-mall-hats/provenance.json'),'utf8')),source=png(join(project,meta.source.preservedPath));assert.equal(sha(source.bytes),meta.source.sha256);assert.equal(meta.promptIsSummary,true);assert.equal(meta.processing.alphaThreshold,24);
+test('three cap files match the approved PNGs, and their source pixels when the art archive is mounted',()=>{
+ const archival=file=>file.startsWith('art-source/')?join(process.env.BOX_ART_SOURCE_DIR||join(project,'art-source'),file.slice('art-source/'.length)):join(project,file);
+ // Distribution checkouts contain the final PNGs and their pinned digests, not the private artwork.
+ const expectedFiles={
+   10050:'a78c0af4ce7f0dfd97ba5c39697d174775305c2b38ded45fb33f980a33779459',
+   10045:'59a6b443c35c8df31afb5d3e9675ffd718df78a69da853c7215e1b74fb3e0c48',
+   10237:'cfaedc13a5316366e6801fde8d9528a46dd1f64f0ab9e4b37341ffd56cad0135'
+ };
+ for(const [id,digest] of Object.entries(expectedFiles))assert.equal(sha(readFileSync(join(publicDir,'assets/wear',id+'.png'))),digest);
+ if(process.env.BOX_ART_SOURCE_DIR||existsSync(archival('art-source/episode2-mall-hats/provenance.json'))){
+ const meta=JSON.parse(readFileSync(archival('art-source/episode2-mall-hats/provenance.json'),'utf8')),source=png(archival(meta.source.preservedPath));assert.equal(sha(source.bytes),meta.source.sha256);assert.equal(meta.promptIsSummary,true);assert.equal(meta.processing.alphaThreshold,24);
  for(const row of meta.assets){const result=png(join(project,row.path));assert.equal(sha(result.bytes),row.sha256);assert.equal(sha(result.pixels),row.rawRgbaSha256);assert.deepEqual([result.width,result.height],row.cropDimensions);assert.deepEqual(row.views,['front-static']);const [left,top,right,bottom]=row.cropBoxExclusive;assert.equal(result.width,right-left);assert.equal(result.height,bottom-top);let transparent=0,solid=0;
   for(let y=0;y<result.height;y++){assert.deepEqual(result.pixels.subarray(y*result.width*4,(y+1)*result.width*4),source.pixels.subarray(((top+y)*source.width+left)*4,((top+y)*source.width+right)*4));for(let x=0;x<result.width;x++){const alpha=result.pixels[(y*result.width+x)*4+3];if(alpha===0)transparent++;if(alpha>=240)solid++;}}assert.ok(transparent>result.width*result.height*.15,'clear outside and face opening');assert.ok(solid>result.width*result.height*.15,'visible hat material');
+ }
  }
  const packText=readFileSync(join(publicDir,'canvas/mall/cap-packs.js'),'utf8'),packData=JSON.parse(packText.slice(packText.indexOf('{')).trim().replace(/;\s*$/,'')),expected=JSON.parse(readFileSync(join(project,'tests/fixtures/source-caps-mining-20261019.json'),'utf8'));
  assert.equal(sha(packText),'10486c5a6d68f6f88b63820d312b42f1d3eea969f6836ff96024ff6a4a254ea0','new source package freeze');assert.equal(expected.oldPackIds.length,13);for(const id of expected.oldPackIds)assert.equal(sha(JSON.stringify(packData[id])),expected.packHashes[id],id+' original registration unchanged');
 });
 
 test('original mall cards remain while owned snail hat uses its current source directions and protected snow rabbit remains intact',()=>{
- const records=new Map(),$=selector=>{if(typeof selector==='function')return;let r=records.get(selector);if(!r){r={style:{},htmlValue:'',css(a,b){typeof a==='string'?this.style[a]=b:Object.assign(this.style,a);return this;},html(value){this.htmlValue=value;return this;},hide(){return this;},show(){return this;},empty(){this.htmlValue='';return this;}};records.set(selector,r);}return r;};
- const context={console,Promise,document:{querySelector(){return null;},createElement(){return {attributes:{},style:{},getAttribute(k){return this.attributes[k];},set src(v){this.attributes.src=v;}};}},$,mallStorage:{getItem:key=>key==='coin'?'3000':null},parseInt};context.window=context;vm.runInNewContext(readFileSync(join(publicDir,'canvas/mall/cap-packs.js'),'utf8'),context);const native=JSON.stringify(context.CAP_PACKS['10022']);vm.runInNewContext(readFileSync(join(publicDir,'local-inventory.js'),'utf8'),context);vm.runInNewContext(readFileSync(join(publicDir,'canvas/mall/mall.js'),'utf8'),context);
+ const records=new Map(),$=selector=>{if(typeof selector==='function')return;let r=records.get(selector);if(!r){r={style:{},htmlValue:'',css(a,b){typeof a==='string'?this.style[a]=b:Object.assign(this.style,a);return this;},text(value){this.label=value;return this;},append(value){this.child=value;return this;},html(value){this.htmlValue=value;return this;},hide(){return this;},show(){return this;},empty(){this.htmlValue='';return this;}};records.set(selector,r);}return r;};
+ const context={console,Promise,addEventListener(){},document:{addEventListener(){},querySelector(){return null;},createElement(){return {attributes:{},style:{},getAttribute(k){return this.attributes[k];},set src(v){this.attributes.src=v;}};}},$,mallStorage:{getItem:key=>key==='coin'?'3000':null},parseInt};context.window=context;vm.runInNewContext(readFileSync(join(publicDir,'canvas/mall/cap-packs.js'),'utf8'),context);const native=JSON.stringify(context.CAP_PACKS['10022']);vm.runInNewContext(readFileSync(join(publicDir,'local-inventory.js'),'utf8'),context);vm.runInNewContext(readFileSync(join(publicDir,'canvas/mall/mall.js'),'utf8'),context);
  for(const [id,name] of hats.slice(0,3)){const cfg=context.BoxInventory.describeHat(id,0),oldSrc='assets/wear/'+id+'.png';assert.equal(cfg.src,id==='10045'?'canvas/mall/assets/wear/custom/snail_hat/s.png':oldSrc);assert.equal(cfg.showBody,true);assert.equal(cfg.showFoot,true);for(let direction=1;direction<8;direction++)assert.equal(context.BoxInventory.describeHat(id,direction).src,id==='10045'?'canvas/mall/assets/wear/custom/snail_hat/'+context.CAP_PACKS.snail_hat.dirs[direction].f:cfg.src);
-  const layer={dataset:{},style:{},children:[],querySelector(){return this.children[0]||null;},replaceChildren(img){this.children=img?[img]:[];}},body={style:{}},foot={style:{}},top={style:{}},sprite={querySelector:key=>({'.wearBox':layer,'.box':body,'.foot':foot,'.moveTop':top}[key])};context.BoxInventory.applyHat(sprite,id,4);const rear=context.BoxInventory.describeHat(id,4);assert.equal(layer.children[0].attributes.src,rear.src);assert.equal(body.style.visibility,'');assert.equal(foot.style.display,'');assert.equal(layer.style.marginTop,rear.top+'px');
-  assert.equal(context.mallImgSrc({id,type:0}),'/legacy/'+oldSrc);context.pvShow({id,name,type:0});const preview=records.get('#pvWear');assert.ok(preview.htmlValue.includes("src='/legacy/"+oldSrc+"'"));assert.ok(preview.htmlValue.includes('margin-top:0'));assert.equal(preview.style['margin-top'],(id==='10045'?-20:cfg.top)+'px');assert.equal(preview.style.width,(id==='10045'?96:cfg.width)+'px');
+  const layer={dataset:{},style:{},children:[],querySelector(){return this.children[0]||null;},replaceChildren(img){this.children=img?[img]:[];}},body={style:{}},foot={style:{}},top={style:{}},sprite={dataset:{},querySelector:key=>({'.wearBox':layer,'.box':body,'.foot':foot,'.moveTop':top}[key])};context.BoxInventory.applyHat(sprite,id,4);const rear=context.BoxInventory.describeHat(id,4);assert.equal(layer.children[0].attributes.src,rear.src);assert.equal(body.style.visibility,'');assert.equal(foot.style.display,'');assert.equal(layer.style.marginTop,rear.top+'px');
+  assert.equal(context.mallImgSrc({id,type:0}),'/legacy/'+oldSrc);
+  context.pvShow({id,name,type:0});const preview=records.get('#pvWear');
+  assert.equal(records.get('#pvName').label,name);
+  assert.equal(cfg.seatFit,true);
+  assert.equal(preview.child.getAttribute('src'),'/legacy/'+cfg.src);
+  assert.equal(preview.child.style.marginTop,'0');
+  assert.equal(preview.style['margin-top'],cfg.top+'px');
+  assert.equal(preview.style['margin-left'],cfg.left+'px');
+  assert.equal(preview.style.width,cfg.width+'px');
+  assert.equal(preview.style.height,cfg.height+'px');
  }
  assert.equal(JSON.stringify(context.CAP_PACKS['10022']),native);assert.equal(context.BoxInventory.describeHat('10022',0).width,62);assert.equal(context.BoxInventory.describeHat('10022',0).seatFit,true);assert.equal(context.BoxInventory.describeHat('10022',4).src,'canvas/mall/assets/wear/custom/10022/n.png');
- const fallback={};vm.runInNewContext(readFileSync(join(publicDir,'canvas/mall/item.js'),'utf8'),fallback);for(const [id,,price] of hats)assert.equal(fallback.item.find(row=>row.id===id).price,price);for(const row of fallback.item)assert.equal(CATALOG.find(item=>item.id===row.id).price,row.price);
+ const fallback={};vm.runInNewContext(readFileSync(join(publicDir,'canvas/mall/item.js'),'utf8'),fallback);for(const [id,,price] of hats)assert.equal(fallback.item.find(row=>row.id===id).price,price);
+ assert.deepEqual(JSON.parse(JSON.stringify(fallback.item)),CATALOG.filter(row=>!row.claim).map(transportCatalogItem));
  const loading=readFileSync(join(publicDir,'local-loading.js'),'utf8');for(const [id] of hats.slice(0,3))assert.ok(loading.includes("'assets/wear/"+id+".png'"));
 });

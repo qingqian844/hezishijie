@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 288" role="img">
+  <title>镜面碎纹</title>
+  <defs>
+    <path id="star" d="M0-15 C1-3 4-2 12 0 C3 1 2 3 0 15 C-1 3-4 1-12 0 C-4-1-1-3 0-15Z" fill="white" stroke="none"/>
+  </defs>
+  <g stroke="#682432" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0 32L60 104L97 108L141 146L140 148L59 150L40 183L-2 209M134 143L135 122L89 83L115 45L98-1M140 147L193 125L191 83L260 66L298 15M133 148L80 212L83 257L49 293M143 153L163 210L191 213L203 285M143 149L216 186L249 173L298 216" fill="none" stroke="#1a7698" stroke-width="5"/>
+<path d="M0 35L60 106L97 110L142 147L135 124L89 85L115 47L98-1M0 210L42 184L60 152L136 149L82 214L85 259L50 292M141 145L191 125L190 82L260 65L300 13M145 149L162 212L189 214L201 290M143 152L215 187L250 175L300 218" fill="none" stroke="white" stroke-width="2.8"/>
+<path d="M117 142L136 139L141 126L151 141L171 145L155 150L159 167L140 153L119 165L131 150Z" fill="#d2f8ff" stroke="white"/>
+<use href="#star" x="188" y="121"/><use href="#star" x="88" y="83"/><use href="#star" x="73" y="206"/>
+  </g>
+</svg>

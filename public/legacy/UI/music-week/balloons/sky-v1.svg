@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 630" role="img">
+  <title>彩虹热气球上的八张公告</title>
+  <defs>
+  </defs>
+  <g stroke="#682432" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<clipPath id="balloon"><path d="M41-70H992C1056 323 809 528 538 605H464C236 520-65 335 41-70Z"/></clipPath>
+<g clip-path="url(#balloon)" stroke="none">
+ <path d="M0-80H1024V630H0Z" fill="#c52d36"/>
+ <path fill="#f99032" d="M0-50H1024V321Q530 240 0 333Z"/>
+ <path fill="#d5df20" d="M0-50H1024V209Q511 132 0 226Z"/>
+ <path fill="#3eb2d3" d="M0-50H1024V116Q511 52 0 133Z"/>
+ <path fill="#fffcdf" opacity=".15" d="M65-35Q16 109 82 313L217 432Q140 180 225-39ZM483-18L499 551L606 421L640-32Z"/>
+ <path d="M102-56C46 235 200 457 432 589M310-48Q290 356 485 595M529-35L524 591M780-62C728 437 612 471 540 595M920-56Q930 334 600 587" stroke="#352341" stroke-width="20" opacity=".3" fill="none"/>
+ <path d="M164 440Q546 558 916 436V630H190Z" fill="#75283a" opacity=".4"/>
+</g>
+<path d="M41-70H992C1056 323 809 528 538 605H464C236 520-65 335 41-70Z" stroke="#651724" stroke-width="4.5" fill="none"/>
+<path d="M130 355Q298 562 475 617M276 199L469 615M476 236L503 618M711 230L527 611M903 320Q772 531 550 611M324 478L466 613M540 470L534 610M743 462L550 611" fill="none" stroke="#36112a" stroke-width="5"/>
+<path d="M142 372Q306 559 475 614M282 206L474 611M481 236L507 618M706 230L522 610M899 325Q769 526 548 606" fill="none" stroke="#ffed83" stroke-width="1.6"/>
+  </g>
+</svg>

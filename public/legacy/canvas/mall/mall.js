@@ -482,6 +482,9 @@ $(function() {
     document.querySelector('#mallCrystalRefresh')?.addEventListener('click',function(){BoxMallStore.refreshWallet();});
     document.querySelector('#mallPurchaseRetry')?.addEventListener('click',function(){var p=BoxMallStore.state.pending;if(!p||p.inflight||buying)return;buying=true;var scope=BoxMallStore.capture();updateBuyButtons();finishPurchase(BoxMallStore.retry(),p.name,scope);});
     window.addEventListener('pagehide',unsubscribe,{once:true});
+    // A historic offer is not an entitlement. Its single, fixed deeplink
+    // previews the current item; the normal server-backed buy flow is unchanged.
+    var requested=window.location?.hash==='#snailcar';
     item=[];
     buildList();
     BoxMallStore.ready.then(function(catalog){
@@ -493,8 +496,16 @@ $(function() {
                 curCat='magic';$('.mallTab').removeClass('active');$('#tabSq').addClass('active');
             }
         }
-        if(curCat==='jt')curPage=mallEntryPage(catRows());
+        var target=requested&&item.find(function(row){return row.id==='snailcar'&&row.type===CATTYPE.jt;});
+        if(target&&mallTransportSourcePage(target)>0){
+            curCat='jt';curPage=mallTransportSourcePage(target);curPageGroup=0;
+            $('.mallTab').removeClass('active');$('#tabJt').addClass('active');
+        }else if(curCat==='jt')curPage=mallEntryPage(catRows());
         coin=BoxMallStore.read().coins;heziCoin.paint(coin);buildList();
+        if(target&&curCat==='jt'){
+            var card=Array.from(document.querySelectorAll('.mallItem')).find(function(el){return el.dataset.itemId===target.id;});
+            if(card){card.dataset.spotlight='true';pvShow(target);}
+        }
         $('#pvBox .spriteFace,#pvBox .spriteMouth').css('fill',BoxMallStore.read().skin||'#FFBF0C');
     }).catch(function(){ $('#pvName').text('商城连接失败'); });
     function communityCategory(k){
@@ -506,7 +517,7 @@ $(function() {
     document.querySelectorAll('#mallRecommendations button').forEach(function(b){
         b.addEventListener('click',function(){
             if(curCat!=='rec'||recommendation===b.dataset.page)return;
-            recommendation=b.dataset.page;curPage=1;curPageGroup=0;buildList();
+            requested=false;recommendation=b.dataset.page;curPage=1;curPageGroup=0;buildList();
         });
     });
     //分类标签
@@ -515,7 +526,7 @@ $(function() {
         // The source points shop has no recovered products or payment protocol.
         // A forced click cannot reinterpret ordinary coin goods as points goods.
         if(k==='dj'||CATTYPE[k]===undefined||k===curCat) return;
-        curCat=k;curPage=mallEntryPage(catRows());curPageGroup=0;
+        requested=false;curCat=k;curPage=mallEntryPage(catRows());curPageGroup=0;
         $('.mallTab').removeClass('active');
         $(this).addClass('active');
         buildList();
@@ -561,6 +572,10 @@ $(function() {
     });
     //点商品格子的图或名字：左侧预览戴上/骑乘的样子
     $(document).on('click','.mallItem dt,.mallItem dd',function(e){
+        if(requested){
+            requested=false;
+            document.querySelectorAll('.mallItem').forEach(function(el){delete el.dataset.spotlight;});
+        }
         var g=$(this).closest('.mallItem').data('g');
         if(g!==undefined&&item[g]){pvShow(item[g]);remember(item[g]);}
     });

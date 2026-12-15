@@ -394,46 +394,147 @@
     view.el.append(film,sub,toggle,skip);
     film.src='UI/music-week/newcomer-v1.mp4';skip.focus({preventScroll:true});startFilm();
   }
-  function home(scene,onReady){
-    return root.BoxSocial?.goHome({scene,onReady});
+  const illustration=key=>'UI/music-week/balloons/'+key+'-v1.svg';
+  // Use the owner route even when leaving another player's yard. An old
+  // completion must never pop a market on top of a later scene or dialog.
+  function home(destination,open){
+    const {account:id,server}=account();
+    const live=()=>!sheet&&scene()===destination&&!!id&&account().account===id&&account().server===server;
+    return root.BoxSocial?.goHome({scene:destination,onReady:()=>live()&&open(live)});
   }
   function farm(which){
-    home('farm',async()=>{
-      const owner=account().account;
-      await root.BoxFarm.refresh();
-      if(!root.BoxFarm.active||root.BoxFarm.visible||owner!==account().account)return;
-      if(which==='study')root.BoxFarm.showStudy('study-notes');
-      else root.BoxFarm.showMarket('22000050');
+    return home('farm',async live=>{
+      const farm=root.BoxFarm;
+      const ready=()=>live()&&farm?.active&&!farm.visible&&(!farm.ownerAccount||farm.ownerAccount===account().account);
+      if(!ready()||!await farm.refresh()||!ready())return;
+      if(which==='study')farm.showStudy('study-notes');
+      else farm.showMarket('22000050');
     });
   }
-  // The old offers are visible in the videos, but there is no evidence of a
-  // current membership entitlement or an ice-cream-car exchange rate.
+
+  // E1 54:52–55:02 shows historical notices, not a ticket office or
+  // a current subscription service. Never issue an item from these links.
+  function archive(movie){
+    const title=movie?'昆塔：盒子总动员':'购买密使，送蜗牛飞车';
+    const view=dialog('mw-past',title),poster=node('article','mw-poster-card'),bar=node('div','mw-poster-actions');
+    const first=movie?
+      button('mw-chip','打开盒子电影院',()=>{close();root.BoxCinema?.gallery();},'盒子电影院'):
+      button('mw-chip','在商城预览尼奔奔蜗牛车',()=>{close();root.BoxGame.openFrame('canvas/mall/mall.html#snailcar','盒子商城');},'去商城预览');
+    bar.append(first);
+    if(movie)bar.append(button('mw-chip second','我的昆塔',()=>{close();root.BoxGame.handbookAction('yinwei');},'我的昆塔'));
+    bar.append(button('mw-chip second','返回公告',bulletin,'返回公告'));
+    const print=node('div','mw-print');
+    print.append(node('span','mw-vintage','音乐周 · 往期海报'),node('h2','',title),
+      node('p','',movie?'“正在热映”是当年的电影公告。这里不放映这部电影，可以去盒子电影院看看现有短片。':
+        '赠车活动已结束，不再开通密使。商城里的尼奔奔蜗牛车是单独出售的交通工具，预览不会扣费。'),bar);
+    poster.append(picture(illustration(movie?'poster':'snail')),print,button('mw-exit','关闭海报',close,'×'));
+    view.el.append(poster);view.escape=bulletin;first.focus({preventScroll:true});
+  }
+
+  // Only the name and the cracked hand mirror are visible in E1. This
+  // adaptation is a local expression game, not an account score or payout.
+  function mirror(){
+    const view=dialog('mw-glass','测试你的爆镜度'),desk=node('article','mw-dressing-table');
+    const glass=node('div','mw-looking-glass'),actor=node('div','mw-reflection'),crack=picture(illustration('crack'));
+    const box=node('div','mw-cue'),progress=node('span','mw-progress'),target=picture(smile);
+    const buttons=node('div','mw-poses'),message=node('p','mw-feedback'),tip=node('p','mw-tip');
+    const faces=[['咧嘴笑',1],['吐舌头',2],['眯眯眼',3],['星星眼',4],['气鼓鼓',5]];
+    let order=[],hits=0,turn=0,locked=false;
+    const reset=button('mw-chip','再照一次',begin,'再照一次');
+    const back=button('mw-chip second','返回公告',bulletin,'返回公告');
+    const controls=faces.map(([label,index],i)=>{
+      const pick=button('mw-pose','模仿'+label,()=>choose(i));
+      pick.append(picture('UI/emoji/emoji'+index+'.svg'));return pick;
+    });
+    const mimic=picture(smile);
+    mimic.className='mw-expression';crack.className='mw-shards';target.className='mw-target';
+    message.setAttribute('role','status');
+    function cue(){
+      locked=false;
+      const [label,index]=faces[order[turn]];
+      target.src='UI/emoji/emoji'+index+'.svg';target.alt='提示：'+label;
+      progress.textContent='第 '+(turn+1)+' / 3 轮';
+      message.textContent='请模仿「'+label+'」';
+      controls.forEach(el=>el.disabled=false);
+    }
+    function begin(){
+      tip.textContent='照着镜子，选出跟提示一样的表情！';
+      order=faces.map((_,i)=>i);
+      for(let i=order.length-1;i>0;i--){
+        const pick=Math.floor(Math.random()*(i+1));
+        [order[i],order[pick]]=[order[pick],order[i]];
+      }
+      hits=turn=0;actor.hidden=false;mimic.hidden=crack.hidden=reset.hidden=true;
+      target.hidden=buttons.hidden=false;cue();controls[0].focus({preventScroll:true});
+    }
+    function choose(i){
+      if(locked||turn>=3||view!==sheet)return;
+      locked=true;
+      const match=order[turn]===i;
+      if(match)hits++;
+      unlock();sound(match?'6':'2');
+      actor.hidden=true;mimic.hidden=false;mimic.src='UI/emoji/emoji'+faces[i][1]+'.svg';
+      message.textContent=match?'像极了！':'哈哈，这是什么鬼脸？';
+      controls.forEach(el=>el.disabled=true);
+      if(++turn===3){
+        progress.textContent='爆镜度 '+Math.round(100*hits/3)+'%';
+        target.hidden=buttons.hidden=true;
+        tip.textContent='三轮结束，模仿成功 '+hits+' 次。';
+        message.textContent=['镜子完好，再试一次吧！','镜子轻轻晃了一下！','差一点就要爆镜啦！','三次全中，镜子招架不住啦！'][hits];
+        if(hits===3){crack.hidden=false;sound('drums');}
+        reset.hidden=false;reset.focus({preventScroll:true});return;
+      }
+      after(view,()=>{
+        const restore=document.activeElement===document.body||buttons.contains(document.activeElement);
+        actor.hidden=false;mimic.hidden=true;cue();
+        if(restore)controls[i].focus({preventScroll:true});
+      },670);
+    }
+    buttons.append(...controls);
+    const foot=node('div','mw-poster-actions');foot.append(reset,back);
+    box.append(node('h2','','测试你的爆镜度'),tip,progress,target,message,buttons,foot);
+    glass.append(actor,mimic,crack);desk.append(glass,box,button('mw-exit','关闭魔镜',close,'×'));
+    view.el.append(desk);view.escape=bulletin;
+    const user=account();
+    if(root.BoxSocial?.portrait&&user.skin)root.BoxSocial.portrait(user,actor);
+    else actor.append(picture(smile));
+    begin();
+  }
+
+  // Coordinates are relative to the complete 1024 × 630 stage after the
+  // balloon rises. The centres, chords and labels travel together.
   const events=[
-    ['昆塔·盒子总动员','我的昆塔',15,180,'#ff5861','canvas/yinwei/assets/mission-logo-v2.png',()=>root.BoxGame.handbookAction('yinwei')],
-    ['欢乐音乐周','车站大舞台',170,42,'#47c9ed',rocker,()=>{if(scene()!=='1')root.BoxGame.travelTo('1');else challenge();}],
-    ['购买','音乐天堂背景',386,87,'#ff73af','UI/music-week/paradise.svg',()=>home('mushroom1',()=>root.BoxHome.showWarehouse('wallpaperShop'))],
-    ['培育','七彩音符种子',605,50,'#ffcf17','♫',()=>farm('study')],
-    ['种植','仙音音乐花',814,145,'#f46d81','life/episode2/seed-ordinary-musicflower-v1.png',()=>farm('market')],
-    ['测试你的','音乐记忆力',225,307,'#9fda32','UI/emoji/emoji5.svg',challenge],
-    ['兑换','冰淇淋赛车',441,306,'#37cbff','UI/garage/icecream/41000099-v1.svg',()=>home('garage',()=>root.BoxGarageGrowth?.openExchange())],
-    ['盒子商城','蜗牛飞车',648,292,'#bd7bf9','canvas/mall/assets/wear/custom/snailcar/sw.png',()=>root.BoxGame.handbookAction('shop')]
+    ['poster','昆塔：盒子总动员','正在热映',21,177,'#ff4d55','#a4242c',()=>archive(true)],
+    ['stage','打造','炫酷音乐客厅',178,37,'#20bce6','#137ca7',()=>root.BoxHome?.musicVisit()],
+    ['room','购买','音乐天堂背景',385,82,'#fa65a2','#952651',()=>root.BoxHome?.musicVisit(true)],
+    ['notes','培育','七彩音符种子',603,48,'#ffbd12','#982334',()=>farm('study')],
+    ['flower','种植','灿烂音乐花',810,139,'#fc4e89','#71411a',()=>farm('market')],
+    ['mirror','','测试你的爆镜度',225,300,'#9dd328','#5c7d0b',mirror],
+    ['ice','','兑换冰淇淋赛车',439,300,'#24c6ea','#087ba8',()=>home('garage',()=>root.BoxGarageGrowth?.openExchange())],
+    ['snail','购买密使','送蜗牛飞车',646,286,'#b474f8','#682586',()=>archive(false)]
   ];
   function bulletin(){
     if(!root.BoxGame||scene()==='dada'||root.BoxTravel?.active)return false;
     const view=dialog('mw-bulletin','欢乐音乐周公告');
     const sky=node('div','mw-rainbow'),streamer=node('div','mw-streamer'),clouds=node('div','mw-clouds');
-    streamer.append(node('span','','盒子世界更新公告！　欢乐音乐周，来中央车站合奏吧！'));
+    streamer.append(node('span','','盒子世界周更新公告！　欢乐音乐周，来中央车站合奏吧！'));
     view.el.append(sky,streamer);
-    events.forEach(([a,b,x,y,tint,src,fn])=>{
-      const balloon=button('mw-balloon',a+' · '+b,()=>{close();fn();});
-      balloon.style.left=x+'px';balloon.style.top=y+'px';balloon.style.setProperty('--mw-tint',tint);
+    events.forEach(([key,a,b,x,y,tint,ink,fn])=>{
+      const balloon=button('mw-balloon mw-b-'+key,a?a+' · '+b:b,()=>{close();fn();});
+      balloon.style.left=x+'px';balloon.style.top=y+'px';
+      balloon.style.setProperty('--mw-tint',tint);balloon.style.setProperty('--mw-ink',ink);
       balloon.style.animationDelay=(-.023*x)+'s';
-      balloon.append(src==='♫'?node('i','mw-tune','♫'):picture(src),node('span','',a),node('b','',b));
-      view.el.append(balloon);
+      balloon.append(picture(illustration(key)));
+      if(a)balloon.append(node('span','',a));
+      balloon.append(node('b','',b));view.el.append(balloon);
     });
-    const basket=node('div','mw-basket');basket.append(picture(smile));
+    const basket=node('div','mw-basket');basket.append(picture(illustration('basket')));
     const exit=button('mw-exit','关闭公告',close,'×');
-    view.el.append(clouds,basket,button('mw-replay','重温奇幻之旅',()=>intro(false),'▶ 重温奇幻之旅'),exit);
+    const stageLink=button('mw-replay mw-station','车站大舞台',()=>{
+      close();if(scene()!=='1')root.BoxGame.travelTo('1');else challenge();
+    },scene()==='1'?'♫ 车站挑战':'♫ 车站大舞台');
+    view.el.append(clouds,basket,button('mw-replay','重温奇幻之旅',()=>intro(false),'▶ 重温奇幻之旅'),
+      stageLink,button('mw-replay mw-recall','音乐记忆挑战',challenge,'♪ 音乐记忆挑战'),exit);
     exit.focus({preventScroll:true});return true;
   }
   function start(){
@@ -464,7 +565,7 @@
       event.preventDefault();event.stopImmediatePropagation();(sheet.escape||close)();return;
     }
     if(sheet&&event.key==='Tab'){
-      const choices=Array.from(sheet.el.querySelectorAll('button:not(:disabled):not([hidden])'));
+      const choices=Array.from(sheet.el.querySelectorAll('button:not(:disabled):not([hidden])')).filter(el=>!el.closest?.('[hidden]'));
       const i=choices.indexOf(document.activeElement),n=choices.length;
       if(n){event.preventDefault();choices[(i+n+(event.shiftKey?-1:1))%n].focus({preventScroll:true});}
       return;

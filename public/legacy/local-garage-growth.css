@@ -541,14 +541,17 @@
 :is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot) img[data-paint=grape]{filter:hue-rotate(200deg) saturate(1.19)}
 
 /* Summer counter: five different models, not one car with paid upgrades. */
-#garageGrowthLayer .garage-ice-entry,#garageGrowthLayer .garage-use-car{
+#garageGrowthLayer .garage-ice-entry,#garageGrowthLayer .garage-cars-research,#garageGrowthLayer .garage-use-car{
  position:absolute;top:14%;right:12%;padding:4px 12px;border:2px solid #aa471a;
  border-radius:18px;box-shadow:0 2px #853625,inset 0 2px #fff8c9;
  background:linear-gradient(#fff4ac,#ffb631);color:#7c290f;font:bold 16px/23px "Microsoft YaHei",sans-serif;cursor:pointer
 }
+#garageGrowthLayer .garage-cars-research{right:30%;width:62px;padding-inline:0}
+#garageGrowthLayer .garage-growth-cars .garage-cars-parked{position:absolute;left:3.5%;top:7.5%;width:13%;height:14%;object-fit:contain;pointer-events:none}
 #garageGrowthLayer .garage-parked-flag{
- position:absolute;left:7%;top:2%;color:#fffce2;background:#14653b;border:2px solid #c9f792;
- padding:2px 6px;border-radius:13px;font:bold 13px/17px "Microsoft YaHei",sans-serif
+ position:absolute;right:9%;top:1%;width:17px;height:8px;pointer-events:none;
+ border:solid #319313;border-width:0 0 5px 5px;transform:rotate(-45deg);
+ filter:drop-shadow(0 1.5px 0 white) drop-shadow(0 -1px 0 white)
 }
 #garageGrowthLayer .garage-use-car{left:13%;right:auto;top:51%;width:34%;font-size:15px;line-height:19px;padding:1px}
 #garageGrowthLayer [data-switchable="yes"] .garage-car-detail-image{top:23%;height:27%}

@@ -50,7 +50,7 @@ test('existing airballon inventory remains wearable without migration or extra g
 
 test('10119 mall and inventory render the byte-identical existing airballon layer and preserve the native body',async()=>{
  // The checkout carries the exact digest and runtime asset, not the private art archive.
- const provenance=join(project,'art-source/episode2-airballoon/provenance.json');
+ const provenance=join(process.env.BOX_ART_SOURCE_DIR||join(project,'art-source'),'episode2-airballoon/provenance.json');
  if(existsSync(provenance)){
    const meta=JSON.parse(readFileSync(provenance,'utf8'));
    assert.equal(meta.source.sha256,sourceHash);
@@ -75,5 +75,5 @@ test('10119 mall and inventory render the byte-identical existing airballon laye
  for(const image of images)assert.equal(image.src,'/legacy/canvas/mall/assets/wear/airballon.png');
  assert.equal(images[1].style.clipPath,'inset('+(100*(267/313))+'% 0 0)');
  assert.equal(e.get('#pvAvatar .box').style.visibility,'visible');
- const fallback={};vm.runInNewContext(readFileSync(join(publicDir,'canvas/mall/item.js'),'utf8'),fallback);assert.deepEqual(JSON.parse(JSON.stringify(fallback.item.filter(row=>row.name==='七彩热气球'))),[{id:'10119',name:'七彩热气球',price:100,type:0}]);
+ const fallback={};vm.runInNewContext(readFileSync(join(publicDir,'canvas/mall/item.js'),'utf8'),fallback);assert.deepEqual(JSON.parse(JSON.stringify(fallback.item.filter(row=>row.name==='七彩热气球').map(({id,name,price,type,currency})=>({id,name,price,type,currency})))),[{id:'10119',name:'七彩热气球',price:100,type:0,currency:'coins'}]);
 });

@@ -278,3 +278,30 @@ test('a delayed music room response cannot re-open a closed preview or leak it t
     assert.equal(e.get('#homeLayer'),null);
   }
 });
+
+test('music-week bulletin from the park opens the model or highlights the current theme, without starting a checkout',async()=>{
+  for(const wallpaper of [false,true]){
+    const e=await open();
+    e.api.sceneChanged('2');
+    let trip;e.context.BoxSocial={goHome:options=>{trip=options;}};
+    const before=e.requests.length;e.api.musicVisit(wallpaper);
+    assert.equal(trip.scene,'mushroom1');
+    e.api.sceneChanged(trip.scene);const ready=trip.onReady();
+    assert.equal(e.requests.length,before+1);assert.equal(e.requests.at(-1).url,'/api/home');
+    e.ack(e.requests.at(-1),{home:e.state});await ready;
+    if(wallpaper){
+      const card=shopCard(e,'local-paradise');assert.ok(card);assert.match(card.className,/home-highlight/);
+      assert.equal(e.context.document.activeElement,card);assert.match(card.textContent,/191/);
+      assert.equal(e.get('.home-purchase-panel'),null);
+      e.adopt({...e.profile,revision:e.profile.revision+1});
+      assert.equal(e.context.document.activeElement,shopCard(e,'local-paradise'));
+    }else assert.match(e.get('#homeTour').getAttribute('aria-label'),/音乐客厅/);
+    assert.equal(e.requests.length,before+1);
+  }
+});
+test('a bulletin house arrival is invalid after switching stations',async()=>{
+  const e=await open();e.api.sceneChanged('2');let trip;
+  e.context.BoxSocial={goHome:options=>{trip=options;}};
+  e.api.musicVisit();await e.enter('mushroom1');e.adopt({...e.profile,server:93});
+  await trip.onReady();assert.equal(e.get('#homeLayer'),null);
+});

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180" role="img">
+  <title>测试你的爆镜度</title>
+  <defs>
+    <linearGradient id="face" x2=".22" y2="1"><stop offset="0" stop-color="#ffff9b"/><stop offset="0.39" stop-color="#ffe32b"/><stop offset="0.8" stop-color="#f8ab12"/><stop offset="1" stop-color="#f0790e"/></linearGradient>
+    <linearGradient id="red" x2=".22" y2="1"><stop offset="0" stop-color="#ff8a88"/><stop offset="0.39" stop-color="#ff4264"/><stop offset="0.8" stop-color="#ce1638"/><stop offset="1" stop-color="#900a32"/></linearGradient>
+    <linearGradient id="orange" x2=".22" y2="1"><stop offset="0" stop-color="#ffe286"/><stop offset="0.39" stop-color="#f7a53d"/><stop offset="0.8" stop-color="#d75418"/><stop offset="1" stop-color="#923015"/></linearGradient>
+    <linearGradient id="choc" x2=".22" y2="1"><stop offset="0" stop-color="#bd7953"/><stop offset="0.39" stop-color="#78412b"/><stop offset="0.8" stop-color="#4f1e16"/><stop offset="1" stop-color="#351424"/></linearGradient>
+    <linearGradient id="milk" x2=".22" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.39" stop-color="#fffeef"/><stop offset="0.8" stop-color="#ffe8c5"/><stop offset="1" stop-color="#d19769"/></linearGradient>
+    <linearGradient id="blue" x2=".22" y2="1"><stop offset="0" stop-color="#99fcff"/><stop offset="0.39" stop-color="#3de9fe"/><stop offset="0.8" stop-color="#099ad8"/><stop offset="1" stop-color="#1666aa"/></linearGradient>
+    <linearGradient id="metal" x2=".22" y2="1"><stop offset="0" stop-color="#fffcff"/><stop offset="0.39" stop-color="#c8defc"/><stop offset="0.8" stop-color="#7e9cba"/><stop offset="1" stop-color="#38586b"/></linearGradient>
+    <path id="star" d="M0-15 C1-3 4-2 12 0 C3 1 2 3 0 15 C-1 3-4 1-12 0 C-4-1-1-3 0-15Z" fill="white" stroke="none"/>
+    <g id="eye" stroke="none"><ellipse rx="8" ry="10" fill="#401622"/><circle cx="-2" cy="-4" r="3.2" fill="white"/><circle cx="3" cy="4" r="1.9" fill="#ffa497"/></g>
+    <path id="hand" d="M-12 11 Q-18 6-19-4 Q-19-10-13-6 L-9-2 L-11-14 Q-8-19-5-14 L-2-7 L-1-17 Q3-23 6-16 L6-7 L11-15 Q18-18 17-11 L12 0 Q15-3 19-1 Q22 4 11 13 Q3 19-12 11Z" fill="url(#milk)"/>
+  </defs>
+  <g stroke="#682432" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M82 111Q91 129 83 135Q72 140 71 134Q67 127 81 131Q96 139 89 145Q84 149 72 144Q62 139 77 141Q94 150 79 159" stroke-width="6" fill="none"/>
+<path d="M82 111Q91 129 83 135Q72 140 71 134Q67 127 81 131Q96 139 89 145Q84 149 72 144Q62 139 77 141Q94 150 79 159" stroke-width="3.4" stroke="white" fill="none"/>
+<ellipse cx="69" cy="159" rx="22" ry="12" fill="url(#red)" transform="rotate(-21 69 159)"/>
+<g transform="rotate(-7 78 90)">
+ <path d="M27 52L113 44L126 60L127 107Q125 122 106 126L47 126Q26 126 24 110Z" fill="url(#orange)"/>
+ <rect x="25" y="35" width="100" height="77" rx="18" fill="url(#face)"/>
+ <path d="M25 87Q7 38 50 21Q88 1 109 18C138 37 114 73 83 60Q60 42 51 67Q41 79 25 87Z" fill="url(#choc)"/>
+ <path d="M53 38Q48 14 87 18M77 25Q96 21 94 29" stroke="#ffa879" fill="none" stroke-width="4"/>
+ <path d="M46 79L62 85L49 91M53 70Q56 65 62 72M79 86Q88 78 83 87Q100 92 80 96" fill="none" stroke-width="4"/>
+ <use href="#eye" x="105" y="82"/>
+ <use href="#star" x="86" y="43"/><use href="#star" x="42" y="27"/><use href="#star" x="99" y="88"/>
+ <use href="#hand" transform="translate(24 77) rotate(-20)"/>
+</g>
+<g transform="translate(169 91) rotate(17)" stroke="#224595">
+ <rect x="-7" y="15" width="14" height="59" rx="7" fill="url(#blue)"/>
+ <circle r="39" fill="url(#blue)" stroke-width="3"/>
+ <circle r="30" fill="url(#metal)" stroke-width="3"/>
+ <path d="M-28 2L-2-8L-12-27L4-13L15-28L14-11L28-7L15 3L25 20L10 15L8 30L-3 17L-21 24L-11 7Z" fill="#b4d543"/>
+ <path d="M-23-31L-43-41L-29-25ZM22-33L31-54L38-43ZM32-11L46-24L49-18Z" fill="white"/>
+ <path d="M-1 50L11 43Q22 44 14 53Q19 57 12 62Q18 69 3 68Q-8 61-1 50Z" fill="url(#milk)" stroke="#662c44"/>
+</g>
+  </g>
+</svg>

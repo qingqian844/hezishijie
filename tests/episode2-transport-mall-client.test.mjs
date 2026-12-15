@@ -78,3 +78,26 @@ test('page 02 shows matching body-free previews, three recent views and sale pri
   e.get('#p2').click();assert.equal(e.card('snailcar').querySelector('input').disabled,true);
   e.get('.mall-recent-buy').fire('click');assert.equal(e.purchases.length,1);
 });
+
+test('retired offer opens exactly the current transport preview without granting, remembering or buying it',async()=>{
+ const e=await setup({hash:'#snailcar'});
+ assert.equal(e.document.body.dataset.mallCategory,'jt');
+ assert.equal(e.get('#p2').getAttribute('aria-current'),'page');
+ assert.equal(e.get('#pvName').textContent,'尼奔奔蜗牛车');
+ assert.equal(e.get('#pvWear').querySelector('img').src,'assets/wear/custom/snailcar/s.png');
+ assert.equal(e.card('snailcar').dataset.spotlight,'true');
+ assert.equal(e.card('snailcar').querySelector('.mall-current-price').textContent,'800');
+ assert.equal(e.all('.mall-recent-line').length,0);assert.equal(e.purchases.length,0);assert.equal(e.dialogs.length,0);
+ e.card('falalabaozi').querySelector('dt').click();
+ assert.equal(e.card('snailcar').dataset.spotlight,undefined);
+ assert.equal(e.get('#pvName').textContent,'法拉拉豹子车');
+});
+test('a stale bulletin target, a missing item or a changed tab cannot override the current shop',async()=>{
+ const invalid=await setup({hash:'#snailcar?price=0'});
+ assert.equal(invalid.document.body.dataset.mallCategory,'rec');
+ const none=await setup({hash:'#snailcar',catalogReady:Promise.resolve({items:CATALOG.filter(row=>row.id!=='snailcar')})});
+ assert.equal(none.document.body.dataset.mallCategory,'rec');assert.equal(none.purchases.length,0);
+ let done;const slow=await setup({hash:'#snailcar',catalogReady:new Promise(resolve=>done=resolve)});
+ slow.get('#tabSq').click();done({items:CATALOG});await settle();
+ assert.equal(slow.document.body.dataset.mallCategory,'sq');assert.equal(slow.purchases.length,0);
+});

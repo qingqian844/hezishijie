@@ -1070,8 +1070,14 @@
     strip.scrollLeft=Math.max(0,(previewSlot-6)*68);
   }
   function renderWarehouse(){
-    if(!panel)return;panel.replaceChildren();scheduleNewDay();
-    if(warehouseTab==='shop'){updateEditor();renderShop();return;}
+    if(!panel)return;
+    const focusId=warehouseTab==='shop'&&!busy&&!purchaseLayer&&document.activeElement?.closest?.('.home-shop-card')?.dataset.itemId;
+    panel.replaceChildren();scheduleNewDay();
+    if(warehouseTab==='shop'){
+      updateEditor();renderShop();
+      if(focusId)Array.from(panel.querySelectorAll('.home-shop-card')).find(card=>card.dataset.itemId===focusId&&!card.disabled)?.focus({preventScroll:true});
+      return;
+    }
     panel.className='home-warehouse';panel.setAttribute('aria-label','家具仓库');layer.classList.remove('home-shop-layer');
     const top=make('div','home-warehouse-tabs');
     for(const [id,label] of [['warehouse','家具'],['models','样板房'],['materials','材料'],['shop','家居店']]){
@@ -1507,22 +1513,40 @@
   // E3 02:50: the music stage in the grass leads into the owner's
   // interior. Wait for a committed scene and its catalogue before opening
   // the preview; a later excursion / close / account change wins.
-  function visitMusicRoom(){
-    if(scene!=='home'||busy||!canOpenWarehouse())return;
-    const account=root.BoxAPI?.getProfile?.()?.account;
+  // The music-week bulletin goes to the player's own room even from a
+  // public square. A sign in someone else's *yard* is still read-only.
+  function musicVisit(wallpaper=false){
+    const actor=root.BoxAPI?.getProfile?.();
+    if(!actor?.account||busy)return false;
+    const {account,server}=actor;
+    const stillHere=()=>{
+      const latest=root.BoxAPI?.getProfile?.();
+      return latest?.account===account&&latest.server===server&&scene==='mushroom1'&&canOpenWarehouse();
+    };
     const onReady=async()=>{
-      if(!account||account!==root.BoxAPI?.getProfile?.()?.account||scene!=='mushroom1'||!canOpenWarehouse())return;
-      const generation=sceneVersion,opened=showWarehouse('model',true),drawer=panel;
-      if(!await opened||generation!==sceneVersion||!hasModels)return;
+      if(!stillHere()||busy||layer)return;
+      const generation=sceneVersion,opened=showWarehouse(wallpaper?'wallpaperShop':'model',true),drawer=panel;
+      if(!await opened||generation!==sceneVersion||!stillHere()||!drawer||drawer!==panel||!ownedByMe())return;
+      if(wallpaper){
+        if(warehouseTab!=='shop'||warehousePage!==0||shopFilter!=='wallpaper'||purchaseLayer||selectedItem)return;
+        const card=Array.from(drawer.querySelectorAll('.home-shop-card')).find(el=>el.dataset.itemId==='local-paradise');
+        if(card){selectedItem='local-paradise';card.classList.add('home-highlight');card.focus({preventScroll:true});}
+        return;
+      }
+      if(!hasModels)return;
       if(loadingModels)await loadingModels;
       if(!drawer||drawer!==panel||generation!==sceneVersion||warehouseTab!=='models'||roomPreview||
-          warehouseFilter!=='all'||warehousePage!==0||!ownedByMe()||root.BoxAPI.getProfile()?.account!==account)return;
+          warehouseFilter!=='all'||warehousePage!==0||!ownedByMe()||!stillHere())return;
       const music=modelCatalog?.rooms.find(r=>r.id==='32000027');
       if(music)openRoomPreview(music,0);
     };
+    if(stillHere())return onReady();
     const options={scene:'mushroom1',onReady};
-    if(root.BoxSocial?.goHome)root.BoxSocial.goHome(options);
-    else root.BoxScenes?.load?.('mushroom1',options);
+    if(root.BoxSocial?.goHome)return root.BoxSocial.goHome(options);
+    return root.BoxScenes?.load?.('mushroom1',options);
+  }
+  function visitMusicRoom(){
+    if(scene==='home'&&canOpenWarehouse())return musicVisit();
   }
   function syncYardControls(){
     const own=canOpenWarehouse();
@@ -1691,7 +1715,7 @@
       refresh().catch(error=>{if(version===sceneVersion&&isInside())announce(error.message,true);});
     }
   }
-  root.BoxHome={showWarehouse,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!$('#homeAlbum');},get owner(){return ownerAccount;},
+  root.BoxHome={showWarehouse,musicVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!$('#homeAlbum');},get owner(){return ownerAccount;},
     get growth(){
       if(!isInside()||!home?.owner?.account||home.owner.account!==(ownerAccount||root.BoxAPI?.getProfile?.()?.account))return null;
       return {account:home.owner.account,name:home.owner.name,growth:home.growth};

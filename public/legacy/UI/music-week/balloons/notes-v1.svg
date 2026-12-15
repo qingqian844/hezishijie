@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180" role="img">
+  <title>七彩音符 · 研究所的花束</title>
+  <defs>
+    <linearGradient id="red" x2=".22" y2="1"><stop offset="0" stop-color="#ff8a88"/><stop offset="0.39" stop-color="#ff4264"/><stop offset="0.8" stop-color="#ce1638"/><stop offset="1" stop-color="#900a32"/></linearGradient>
+    <linearGradient id="milk" x2=".22" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.39" stop-color="#fffeef"/><stop offset="0.8" stop-color="#ffe8c5"/><stop offset="1" stop-color="#d19769"/></linearGradient>
+    <linearGradient id="mint" x2=".22" y2="1"><stop offset="0" stop-color="#bdfc46"/><stop offset="0.39" stop-color="#51d259"/><stop offset="0.8" stop-color="#00ae75"/><stop offset="1" stop-color="#008263"/></linearGradient>
+    <linearGradient id="pink" x2=".22" y2="1"><stop offset="0" stop-color="#ffceee"/><stop offset="0.39" stop-color="#ff72bf"/><stop offset="0.8" stop-color="#f03581"/><stop offset="1" stop-color="#b21462"/></linearGradient>
+    <linearGradient id="blue" x2=".22" y2="1"><stop offset="0" stop-color="#99fcff"/><stop offset="0.39" stop-color="#3de9fe"/><stop offset="0.8" stop-color="#099ad8"/><stop offset="1" stop-color="#1666aa"/></linearGradient>
+    <linearGradient id="purple" x2=".22" y2="1"><stop offset="0" stop-color="#ffe3fe"/><stop offset="0.39" stop-color="#c583ff"/><stop offset="0.8" stop-color="#884cdb"/><stop offset="1" stop-color="#6133a4"/></linearGradient>
+    <linearGradient id="gold" x2=".22" y2="1"><stop offset="0" stop-color="#ffffd8"/><stop offset="0.39" stop-color="#ffec48"/><stop offset="0.8" stop-color="#ffb117"/><stop offset="1" stop-color="#d45a04"/></linearGradient>
+    <path id="star" d="M0-15 C1-3 4-2 12 0 C3 1 2 3 0 15 C-1 3-4 1-12 0 C-4-1-1-3 0-15Z" fill="white" stroke="none"/>
+    <path id="twinkle" d="M0-14 4-5 14-4 6 3 8 12 0 7 -8 12 -6 3 -14-4 -4-5Z" fill="white" stroke-width="3"/>
+    <g id="note"><path d="M0-28L20-31Q20-17 6-18V5C6 22-28 16-19 2Q-13-5 0 0Z"/><path d="M-13 3Q-11 0-6 2" fill="none" stroke="white" stroke-width="3.4"/></g>
+  </defs>
+  <g stroke="#682432" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<g stroke-width="2" stroke="#79334c">
+<use href="#note" fill="url(#blue)" transform="translate(26 79) rotate(-62) scale(0.83)"/>
+<use href="#note" fill="url(#pink)" transform="translate(59 61) rotate(-36) scale(0.94)"/>
+<use href="#note" fill="url(#gold)" transform="translate(86 38) rotate(-8) scale(1)"/>
+<use href="#note" fill="url(#mint)" transform="translate(125 35) rotate(25) scale(1)"/>
+<use href="#note" fill="url(#blue)" transform="translate(166 52) rotate(31) scale(0.96)"/>
+<use href="#note" fill="url(#red)" transform="translate(191 88) rotate(57) scale(0.82)"/>
+<use href="#note" fill="url(#purple)" transform="translate(114 84) rotate(-26) scale(0.9)"/>
+<path d="M101 148Q1 165 34 106Q64 90 103 116Q174 76 184 104Q213 165 116 148Z" fill="url(#blue)"/>
+<g stroke="#086c59" fill="url(#mint)">
+ <path d="M102 139Q44 139 41 94Q85 95 92 117Q67 74 89 59Q100 86 107 111Q116 74 154 65Q151 91 126 107Q145 92 184 92Q176 119 125 137Z"/>
+ <path d="M117 145Q110 128 109 83M114 143Q124 101 148 91M110 143Q81 91 62 83" stroke-width="4" fill="none"/>
+</g>
+<g transform="translate(71 84) rotate(-25)"><path d="M0 12Q-19 4-10-15L-4-8L2-17L6-9L11-11Q18 6 0 12" fill="url(#purple)" stroke="#304c96"/><ellipse rx="3" ry="6" cx="-5" cy="-3" fill="#fff" stroke="none"/></g><g transform="translate(92 71) rotate(-8)"><path d="M0 12Q-19 4-10-15L-4-8L2-17L6-9L11-11Q18 6 0 12" fill="url(#purple)" stroke="#304c96"/><ellipse rx="3" ry="6" cx="-5" cy="-3" fill="#fff" stroke="none"/></g><g transform="translate(119 68) rotate(7)"><path d="M0 12Q-19 4-10-15L-4-8L2-17L6-9L11-11Q18 6 0 12" fill="url(#purple)" stroke="#304c96"/><ellipse rx="3" ry="6" cx="-5" cy="-3" fill="#fff" stroke="none"/></g><g transform="translate(150 85) rotate(21)"><path d="M0 12Q-19 4-10-15L-4-8L2-17L6-9L11-11Q18 6 0 12" fill="url(#purple)" stroke="#304c96"/><ellipse rx="3" ry="6" cx="-5" cy="-3" fill="#fff" stroke="none"/></g>
+<path d="M55 135Q68 112 100 136L138 166L109 155L86 169L108 139Q143 109 168 129L153 149L109 144L73 154Z" fill="url(#milk)" stroke="#008bcd"/>
+<path d="M110 135C53 81 66 164 110 142C155 166 164 90 110 135Z" fill="url(#pink)"/>
+<circle cx="110" cy="138" r="10" fill="url(#red)"/>
+<use href="#twinkle" x="27" y="117" stroke="#ffc700"/><use href="#twinkle" x="198" y="107" stroke="#ce043d"/>
+<use href="#star" x="149" y="31"/><use href="#star" x="78" y="121"/><use href="#star" x="156" y="134"/>
+</g>
+  </g>
+</svg>
