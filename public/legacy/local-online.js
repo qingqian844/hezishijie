@@ -195,6 +195,11 @@
     el.querySelectorAll('.spriteFace,.spriteMouth').forEach(node=>{node.style.fill=data.skin||'lightblue';});
     root.BoxAvatarActions?.tint(el,data.skin||'lightblue');
     const name=el.querySelector('.name');if(name)name.textContent=data.name||data.account;
+    // A remote sprite starts as a clone of mine. Never carry over my title.
+    if(name?.dataset){
+      if(typeof data.title==='string'&&data.title)name.dataset.displayTitle=data.title;
+      else delete name.dataset.displayTitle;
+    }
     root.BoxInventory?.applyHat(el,hat,(3-dir+8)%8);
     const spring=root.BoxInventory?.usesSpring?.(hat)??true;
     el.classList.toggle('spring',spring);if(!spring){clearLater(p.stepTimer);p.stepTimer=null;el.classList.remove('walkani');}
@@ -224,7 +229,7 @@
       const body=el.querySelector('.box');if(body)body.style.visibility='visible';
       p={el,data:{...data},pose:serverPose(data,serverTime??data.serverTime),stepStarted:0,stepTimer:0,chatTimer:0,actionTimer:0,emojiTimer:0};peers.set(String(data.account),p);container.appendChild(el);paint(p);
       el.style.left=data.x+'px';el.style.top=data.y+'px';depth(el,data.y);void el.offsetWidth;
-    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data};paint(p);}
+    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data,title:data.title};paint(p);}
     return p;
   }
   function movePeer(packet){

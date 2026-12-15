@@ -196,7 +196,7 @@ export function createOathStore({db,one,run,transaction,now=Date.now,requireProf
         Object.assign(detail,{groupId,lobbyId:lobby.id,formation:{receiptId,groupId,createdAt:time}});message='结义成功，获得桃园结义称号';
       }else if(data.action==='rename'){
         const group=needGroup(p.account,data.groupId),title=R.source.renamedTitlePrefix+data.name;run('UPDATE oath_groups SET name=?,title=? WHERE id=?',data.name,title,group.id);
-        for(const row of groupRows(group.id)){const other=row.account===p.account?p:profile(row.account);other.oath={groupId:group.id,name:data.name,title,protectedUntil:group.protected_until};changed.set(other.account,other);notify.add(row.account);run('UPDATE oath_titles SET title=?,updated_at=? WHERE account=? AND group_id=? AND revoked_at IS NULL',title,time,row.account,group.id);}
+        for(const row of groupRows(group.id)){const other=row.account===p.account?p:profile(row.account);other.oath={equipped:other.oath?.groupId===group.id&&other.oath.equipped===true,groupId:group.id,name:data.name,title,protectedUntil:group.protected_until};changed.set(other.account,other);notify.add(row.account);run('UPDATE oath_titles SET title=?,updated_at=? WHERE account=? AND group_id=? AND revoked_at IS NULL',title,time,row.account,group.id);}
         detail.groupId=group.id;message='结义名已保存，三位成员称号已同步';
       }else if(data.action==='buyToken'){
         if(!myGroup(p.account))fail(409,'OATH_NOT_MEMBER','请先建立结义关系');p.inventory.items??=[];

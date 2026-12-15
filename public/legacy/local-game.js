@@ -88,8 +88,8 @@
   function paint(){ $$('#move .spriteFace,#move .spriteMouth,#bpAvatar .spriteFace,#bpAvatar .spriteMouth').forEach(el=>el.style.fill=profile.skin);window.BoxAvatarActions?.tint(player,profile.skin); }
   $('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;
   function visible(el){return el&&getComputedStyle(el).display!=='none'}
-  function hide(id){if(id==='magicPanel')window.BoxMagic?.close();if(id==='worldMap')clearMapPreview();if(id==='dialog'){invalidateNpcPresentation();return;}const el=$('#'+id);if(el)el.style.display='none'}
-  function show(id){if(id!=='dialog')invalidateNpcPresentation();const el=$('#'+id);if(el)el.style.display='block'}
+  function hide(id){if(id==='backpackPic')window.BoxBackpack?.close();if(id==='magicPanel')window.BoxMagic?.close();if(id==='worldMap')clearMapPreview();if(id==='dialog'){invalidateNpcPresentation();return;}const el=$('#'+id);if(el)el.style.display='none'}
+  function show(id){if(id!=='dialog')invalidateNpcPresentation();const el=$('#'+id);if(el)el.style.display='block';if(id==='backpackPic')window.BoxBackpack?.open();}
   function toggle(id){const el=$('#'+id);if(visible(el))hide(id);else show(id)}
   const panels=['worldMap','backpackPic','actionPanel','magicPanel','maimai','chatRecord','dialog','news'];
   function closeAll(){window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
@@ -566,7 +566,11 @@
     const oldHat=profile.outfit?.hat||profile.hat||'default',wasDriving=profile.inventory?.transports?.some(row=>Array.isArray(row)&&String(row[0])===oldHat);
     const before=[profile.name,profile.skin,profile.outfit?.hat||profile.hat,profile.spirit].join('|');
     if(!Object.hasOwn(value,'oath'))delete profile.oath;
-    Object.assign(profile,value);updateMapLabel();$('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;const level=Number.isSafeInteger(profile.citizen?.level)?profile.citizen.level:1;$('#citizenLevel').textContent='Lv '+level;citizenButton.title='公民等级 '+level+' · 荣誉 '+(profile.citizen?.honor||0);$('#bpInfo .iTitle').textContent=profile.oath?.title||profile.citizen?.title||'暂无';
+    Object.assign(profile,value);updateMapLabel();$('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;const level=Number.isSafeInteger(profile.citizen?.level)?profile.citizen.level:1;$('#citizenLevel').textContent='Lv '+level;citizenButton.title='公民等级 '+level+' · 荣誉 '+(profile.citizen?.honor||0);
+    const title=profile.oath?.equipped===true?profile.oath.title:'',name=$('#move .name');
+    if(name.dataset){if(title)name.dataset.displayTitle=title;else delete name.dataset.displayTitle;}
+    $('#bpInfo .iTitle').textContent=title||'无';
+    window.BoxBackpack?.profileChanged(profile);
     // Freeze at the rendered location if the server changes driving privilege
     // or equipment mid-trip. A stale vehicle transition must not keep its speed
     // or complete an already cancelled doorway callback after dismounting.
@@ -587,6 +591,7 @@
   bindNpcLogout();
   window.addEventListener('box:profile',e=>adoptProfile(e.detail));
   function renderSpirit(){const id=profile.spirit,sp=$('#mySpirit'),valid=['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(id)&&profile.inventory?.spirits?.some(item=>item.id===id);sp.hidden=!valid;sp.style.backgroundImage=valid?`url('map/spirit/${id}.png')`:'none';}
+  window.BoxBackpack?.init();
   paint();updateMarker();window.BoxInventory?.init({getProfile:()=>profile,equipHat,quickWear:true,renderHat,openFrame,openFurniture:()=>{closeAll();window.BoxHome?.showWarehouse();}});window.BoxCompanions?.init({profile,getProfile:()=>profile,equipHat,onError:reportError,stopMovement:()=>stop(),openOwner:account=>window.BoxSocial?.openCard(account)});adoptProfile(profile);
   window.BoxHandbook?.init({profile,stopMovement:()=>stop(),onAction:handbookAction});
   const start=window.BoxScenes?.scenes?.[profile.scene]?profile.scene:'coffee2';

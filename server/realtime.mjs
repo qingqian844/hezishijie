@@ -54,7 +54,10 @@ export function attachRealtime({server,store,sceneIds,origin,now:gameTime=Date.n
   function profileFields(profile,account){
     const hat=safeHat(effectiveHat(profile));
     const spirit=STARTER_SPIRITS.some(item=>item.id===profile?.spirit)&&profile?.inventory?.spirits?.some(item=>item.id===profile.spirit)?profile.spirit:null;
-    return {account,name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:{hat},spirit,movementSpeed:playerSpeed(profile,account)};
+    // Omit the private grant, membership and IDs. A full appearance
+    // snapshot without a title also clears a previously equipped one.
+    const title=profile?.oath?.equipped===true?store.wornTitle?.(profile):null;
+    return {account,...(title?{title}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:{hat},spirit,movementSpeed:playerSpeed(profile,account)};
   }
   function pose(c){return c.pose?{...c.pose}:null;}
   function player(c,serverTime=Date.now()){return {...profileFields(c.profile,c.account),...scope(c),x:c.x,y:c.y,direction:c.direction,moving:!!c.moving,pose:pose(c),serverTime};}

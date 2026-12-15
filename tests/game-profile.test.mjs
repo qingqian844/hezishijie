@@ -266,3 +266,15 @@ test('the red bag opens authenticated inventory directly, with no extra confirma
  const html=fs.readFileSync(new URL('../public/legacy/game.html',import.meta.url),'utf8');
  assert.match(html,/aria-label="隐卫背包" id="disabledItem"/);assert.match(html,/aria-label="堂花名册" id="tangBtn"/);
 });
+
+test('E1 55:15 只在本人佩戴后显示称号，完整档案删除结义立即清空',()=>{
+  const e=setup(),name=e.node('#move .name'),p=e.ctx.BoxGame.profile;
+  const saved={...p,oath:{title:'结义-闪亮',equipped:false}};
+  e.adopt(saved);assert.equal(name.dataset.displayTitle,undefined);
+  e.adopt({...saved,oath:{...saved.oath,equipped:true}});
+  assert.equal(name.dataset.displayTitle,'结义-闪亮');
+  assert.equal(name.textContent,'Server Name');assert.equal(e.node('#bpInfo .iTitle').textContent,'结义-闪亮');
+  const {oath,...solo}=saved;e.adopt(solo);
+  assert.equal(name.dataset.displayTitle,undefined);
+  assert.equal(e.node('#bpInfo .iTitle').textContent,'无');
+});

@@ -109,6 +109,10 @@
     panel.addEventListener('pointerdown',event=>event.stopPropagation());panel.addEventListener('click',event=>event.stopPropagation());
     panel.append(node('div','social-card-binding-art'),node('div','social-card-title-cover'),node('h2','social-card-title',(user?.name||'盒子')+' 的名片'),button('关闭',closeCard,'social-card-close'));
     const photo=node('div','social-card-photo');portrait(user||{},photo);panel.append(photo,node('div','social-card-name',user?.name||'正在读取…'));
+    if(typeof user?.progress?.title==='string'&&user.progress.title){
+      const tag=node('div','social-card-worn-title',user.progress.title);
+      tag.title=user.progress.title;tag.setAttribute('aria-label','称号：'+tag.title);panel.append(tag);
+    }
     const data=node('div','social-card-personal'),team=cardTeam(user?.team);
     const ageRule=user?.boxAge?.rule==='local-elapsed-hours-v1',hours=ageRule?publicInt(user?.boxAge?.hours):null;
     for(const [kind,key,value] of [['account','盒号',safeAccount(user?.account)?user.account:'—'],['hall','堂号',team.id],['team','团队',team.name],['age','盒龄',hours===null?'—':hours+' 小时']]){
@@ -121,7 +125,10 @@
     }
     const progress=user?.progress,level=node('div','social-card-citizen');level.append(node('strong','','公民：Lv'+stat(publicInt(progress?.level,1))));
     const track=node('span','social-card-xp'),xp=publicNumber(progress?.xp),next=publicNumber(progress?.nextLevelXp),fill=node('i','');
-    fill.style.width=xp!==null&&next!==null&&next>0?Math.max(0,Math.min(100,xp/next*100))+'%':'0%';track.append(fill,node('span','',stat(progress?.xp)+' / '+stat(progress?.nextLevelXp)));level.append(track);
+    const base=publicInt(progress?.levelStartXp)??0,maxed=!!progress&&progress.nextLevelXp===null&&xp!==null&&progress.levelStartXp!=null;
+    const earned=xp===null?null:Math.max(0,xp-base),needed=next===null?null:Math.max(0,next-base);
+    fill.style.width=maxed?'100%':earned!==null&&needed>0?Math.min(100,earned/needed*100)+'%':'0%';
+    track.append(fill,node('span','',maxed?'满级':stat(earned)+' / '+stat(needed)));level.append(track);
     // Only show verified server-side house growth. A carried
     // followingSpirit is an individual companion, never the room's level.
     const life=node('div','social-card-life');

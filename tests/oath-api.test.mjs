@@ -14,7 +14,7 @@ async function fixture(t){
   const dir=mkdtempSync(join(root,'oath-http-'));let nextAccount=4334500,seq=0,time=Date.now(),realtime;
   const store=createStore({filename:join(dir,'world.sqlite'),accountNumber:()=>String(++nextAccount),now:()=>time});
   const notices=[];
-  const api=createApi({store,now:()=>time,rateLimits:false,onKunta:(account,revision)=>realtime.notifyKunta(account,revision),onOath:async accounts=>{notices.push(accounts);await realtime.notifyOaths(accounts);}});
+  const api=createApi({store,now:()=>time,rateLimits:false,onProfile:p=>realtime.updateProfile(p),onKunta:(account,revision)=>realtime.notifyKunta(account,revision),onOath:async accounts=>{notices.push(accounts);await realtime.notifyOaths(accounts);}});
   const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));
   realtime=attachRealtime({server,store,sceneIds:['ranch','coffee2']});server.listen(0,'127.0.0.1');await once(server,'listening');
   const origin=`http://127.0.0.1:${server.address().port}`;
@@ -141,4 +141,57 @@ test('earned level notifies oath members only, HTTP hides recipients, ranch clai
     assert.equal((await x.action(b,{...claim,requestId:x.nonce()})).status,409);
     assert.equal(x.store.getKunta(b.account).kunta.totalXp,25);
   }finally{recipient.ws.close();outsider.ws.close();}
+});
+
+test('earned titles start hidden; equip, rename, hide and revoke update both the public card and live peer, not other members',async t=>{
+  const x=await fixture(t),{a,b,c,lobbyId}=await x.trio(),d=x.user('路人');
+  const self=await x.connect(a),peer=await x.connect(d);
+  const read=actor=>x.request('/api/backpack',actor);
+  const publicCard=async()=> (await x.request('/api/players/'+a.account+'/public',d)).body.user;
+  const patch=(actor,body)=>x.request('/api/backpack/title',actor,{method:'PATCH',body});
+  assert.equal((await read(null)).status,401);
+  assert.equal((await patch(null,{})).status,401);
+  assert.equal((await x.request('/api/backpack?owner='+a.account,d)).status,400);
+  assert.equal((await x.request('/api/backpack/title',a,{body:{}})).status,405);
+  const groupId=(await x.action(b,{action:'form',lobbyId})).body.oath.group.id;
+  const entry={groupId,title:'桃园结义',equipped:false},wear={groupId,equipped:true};
+  const before=x.store.getProfile(a.account);
+  assert.deepEqual((await read(a)).body.book.oath,entry);
+  assert.equal((await publicCard()).progress.title,null);
+  for(const bad of [{...wear,account:c.account},{...wear,title:'<b>'},{...wear,coins:9},{...wear,equipped:'true'},{...wear,equipped:null},{equipped:false}]){
+    assert.equal((await patch(a,bad)).status,400);
+  }
+  assert.equal((await patch(d,wear)).status,409);
+  assert.equal((await patch(a,{...wear,groupId:'a'.repeat(36)})).status,409);
+  assert.equal((await x.request('/api/profile',a,{method:'PATCH',body:{oath:entry}})).status,400);
+  assert.deepEqual(x.store.getProfile(a.account),before);
+  const first=await patch(a,wear);assert.equal(first.status,200);
+  assert.equal(first.body.profile.oath.equipped,true);
+  assert.equal((await patch(a,wear)).body.profile.revision,first.body.profile.revision);
+  assert.equal((await publicCard()).progress.title,entry.title);
+  const appearance=await peer.wait(p=>p.type==='profile'&&p.player.account===a.account&&p.player.title===entry.title);
+  for(const key of ['oath','groupId','equipped','inventory','coins','protectedUntil'])assert.equal(key in appearance.player,false);
+  for(const player of [b,c])assert.equal((await read(player)).body.book.oath.equipped,false);
+  const renamed=await x.action(b,{action:'rename',groupId,name:'闪亮'});
+  assert.equal(renamed.status,200);
+  await peer.wait(p=>p.type==='profile'&&p.player.account===a.account&&p.player.title==='结义-闪亮');
+  assert.equal((await publicCard()).progress.title,'结义-闪亮');
+  assert.equal((await read(a)).body.book.oath.equipped,true);
+  assert.equal((await read(b)).body.book.oath.equipped,false);
+  const start=peer.packets.length;
+  const hidden=await patch(a,{groupId,equipped:false});
+  assert.equal(hidden.body.profile.oath.equipped,false);
+  await peer.wait(p=>peer.packets.indexOf(p)>=start&&p.type==='profile'&&p.player.account===a.account&&!('title' in p.player));
+  assert.equal((await publicCard()).progress.title,null);
+  assert.equal((await patch(a,wear)).status,200);
+  assert.equal(x.store.getProfile(a.account).coins,before.coins);
+  // A protection window can expire without keeping a socket alive.
+  self.ws.close();peer.ws.close();
+  await Promise.all([self,peer].map(p=>p.ws.readyState===WebSocket.CLOSED?null:once(p.ws,'close')));
+  x.advance(96*24*3600*1000);
+  const dissolved=x.store.oathAction(c.account,{action:'dissolve',groupId,useToken:false,requestId:x.nonce()});
+  assert.equal(dissolved.oath.group,null);
+  assert.equal(x.store.getBackpack(a.account).book.oath,null);
+  assert.equal(x.store.getPublicPlayer(d.account,a.account).user.progress.title,null);
+  assert.throws(()=>x.store.setBackpackTitle(a.account,wear),{code:'TITLE_UNAVAILABLE'});
 });

@@ -1,0 +1,112 @@
+/* The photo, clasps and page slots are drawn into the 810×497 cover. */
+#mapContainer>.sprite .name[data-display-title]::after{
+  content:attr(data-display-title);position:absolute;top:19px;left:-10px;width:220px;
+  text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font:bold 14px/19px "Microsoft YaHei",sans-serif;color:#268222;
+  text-shadow:-1px -1px #ffffdd,-1px 1px #ffffdd,1px -1px #ffffdd,1px 1px #ffffdd,0 1px 4px white;
+}
+#bpInfo .iTitle,#bpInfo .iTeam{max-width:78px;overflow:hidden;text-overflow:ellipsis}
+#bpInfo .iTeam{max-width:242px}
+#backpackPic .book-left{
+  position:absolute;top:0;left:0;width:387px;height:417px;pointer-events:none;z-index:633;
+  font:14px/1.1 "Microsoft YaHei",sans-serif;color:#8d5c00;
+}
+#backpackPic :is(.book-left,.book-picker) button{
+  border:0;background:transparent;padding:0;margin:0;cursor:pointer;pointer-events:auto;
+  touch-action:manipulation;box-sizing:border-box;color:inherit;font:inherit;
+}
+#backpackPic .book-left button{position:absolute;border-radius:12px}
+#backpackPic .book-left button:hover{box-shadow:inset 0 0 9px #fffef2;background-color:#fff3}
+#backpackPic :is(.book-left,.book-picker) button:focus-visible{
+  outline:2px solid #207d9c;outline-offset:-2px
+}
+#backpackPic .book-medals,#backpackPic .book-transport{left:57px;top:51px;width:67px;height:73px}
+#backpackPic .book-transport{top:132px;height:61px}
+#backpackPic .book-spirit,#backpackPic .book-racer{left:317px;top:56px;width:59px;height:71px}
+#backpackPic .book-racer{top:130px;height:65px}
+#backpackPic .book-left img.book-buddy{
+  position:absolute;left:5px;top:1px;width:49px;height:49px;margin:0;
+  object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 1px #85470065);
+}
+#backpackPic .book-left .book-racer img{left:1px;top:0;width:55px;height:46px}
+#backpackPic .book-left button.book-pencil{
+  left:342px;top:228px;height:35px;width:35px;border-radius:50%;
+}
+#backpackPic .book-pencil::before,#backpackPic .book-pencil::after{
+  position:absolute;content:"";box-sizing:border-box;
+}
+#backpackPic .book-pencil::before{
+  inset:8px;border-radius:50%;background:radial-gradient(circle at 35% 18%,#fffac5,#efb935 60%,#ae6208);
+  border:1px solid #bc7f12;box-shadow:0 1px 1px #a6530b;
+}
+#backpackPic .book-pencil::after{
+  left:15px;top:4px;width:9px;height:23px;transform:rotate(-27deg);
+  background:linear-gradient(to bottom,#285d16 0 9%,#92d51c 10% 23%,#498205 24% 67%,#c89241 68% 85%,#552c05 86%);
+  clip-path:polygon(20% 0,80% 0,100% 8%,100% 70%,50% 100%,0 70%,0 8%);
+}
+#backpackPic .book-citizen{position:absolute;top:336px;left:166px;font:bold 15px/20px Arial;color:#bb2400}
+#backpackPic .book-track{
+  pointer-events:auto;position:absolute;top:340px;left:221px;width:108px;height:17px;
+  overflow:hidden;border-radius:14px;text-align:center;box-shadow:inset 0 2px 3px #5321008a;
+}
+#backpackPic .book-fill{
+  position:absolute;left:1px;top:1px;bottom:1px;max-width:106px;border-radius:12px;
+  background:linear-gradient(#cc3800,#ffac1a 32%,#f86300 64%,#b42c00);
+}
+#backpackPic .book-xp{position:relative;font:bold 13px/17px Arial;color:#fff5af;text-shadow:0 1px 2px #491c00}
+#backpackPic .book-left .book-visit{top:364px;width:74px;height:41px}
+#backpackPic .book-mushroom1{left:73px}
+#backpackPic .book-farm{left:151px}
+#backpackPic .book-garage{left:231px}
+#backpackPic .book-left .book-spiritRoom{left:311px;width:52px}
+#backpackPic .book-grade{position:absolute;bottom:5px;left:39px;font:bold 12px/16px Arial;color:#724809}
+#backpackPic .book-picker{
+  position:absolute;box-sizing:border-box;left:369px;top:177px;z-index:646;width:160px;min-height:269px;
+  border:4px solid #eab651;border-radius:21px 14px 20px 18px;padding:9px 5px 7px;
+  box-shadow:0 0 0 2px #b37c25,1px 4px 3px #9b561c99,inset 0 0 0 3px #fff6a7;
+  background:linear-gradient(135deg,#91d6fe 5%,#e6faff 38%,#c2edff 83%,#77bee4);
+  font:bold 15px/1.15 "Microsoft YaHei",sans-serif;color:#1c4874;
+}
+#backpackPic .book-picker::before,#backpackPic .book-picker::after{content:"";position:absolute}
+#backpackPic .book-picker::before{
+  top:37px;left:-41px;width:38px;height:40px;pointer-events:none;
+  background:radial-gradient(circle at 60% 48%,#b9781b 5%,#ffe886 10%,#ebbb4c 50%);
+  border:2px solid #b37c25;border-right:0;border-radius:90% 0 0 35%;transform:skewY(-8deg)
+}
+#backpackPic .book-picker::after{
+  top:-6px;left:41px;width:66px;height:12px;border-radius:10px 10px 2px 2px;
+  background:linear-gradient(#ffc347,#fff0a5,#e39921 73%);border:2px solid #bf7314;
+}
+#backpackPic .book-picker-heading{
+  margin:1px 0 3px;font:bold 17px/25px "Microsoft YaHei",sans-serif;
+  text-align:center;color:#9b5c08;text-shadow:0 1px white;
+}
+#backpackPic .book-picker button.book-picker-close{
+  position:absolute;right:-1px;top:-3px;width:32px;height:32px;font:bold 24px/25px Arial;
+  background:radial-gradient(ellipse at 35% 15%,#ffbc77,#c92312 54%,#8e1710);
+  color:#fffbd9;border:2px solid #fff3a0;border-radius:50%;box-shadow:0 0 0 2px #904619;
+}
+#backpackPic .book-picker button:is(.book-picker-group,.book-picker-item){
+  position:relative;display:block;width:100%;height:27px;padding-left:27px;text-align:left;
+  line-height:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#backpackPic .book-picker .book-picker-group::before{
+  content:"";position:absolute;top:7px;left:9px;width:12px;height:13px;
+  background:linear-gradient(150deg,#cb7507,#fff285 48%,#c06b05 76%);
+  clip-path:polygon(0 0,100% 50%,0 100%);
+}
+#backpackPic .book-picker .book-picker-group[aria-expanded=true]::before{transform:rotate(90deg)}
+#backpackPic .book-picker button.book-picker-item{
+  background:linear-gradient(#79b9eb,#aad7f5);margin:2px 0;height:31px;
+  border-block:1px solid #88bae0;padding:0 3px 0 30px;line-height:29px;font-size:14px;
+}
+#backpackPic .book-picker-item[aria-pressed=true]::before{
+  content:"";position:absolute;top:5px;left:10px;width:7px;height:13px;
+  border:solid #629607;border-width:0 4px 4px 0;transform:rotate(44deg);filter:drop-shadow(0 1px 1px white)
+}
+#backpackPic .book-picker button:not(.book-picker-close):hover{background-color:#fff9c3;filter:brightness(1.08)}
+#backpackPic .book-picker-empty,#backpackPic .book-picker-status,#backpackPic .book-picker button.book-picker-retry{
+  color:#265468;width:100%;text-align:center;font:14px/27px "Microsoft YaHei",sans-serif;
+}
+#backpackPic .book-picker .book-picker-status{color:#994007}
+#backpackPic .book-picker button.book-picker-retry{background:#fff5bf;color:#755007;border-radius:9px}

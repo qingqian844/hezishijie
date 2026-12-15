@@ -1,8 +1,9 @@
 import {ApiError,requireAccount} from './auth.mjs';
 import {homeGrowth} from './home-growth.mjs';
-import {citizenState} from './mission-catalog.mjs';
+import {citizenState,CITIZEN_LEVEL_XP} from './mission-catalog.mjs';
+import {chooseOathTitle,ownedOathTitle,visibleTitle} from './backpack-title.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
-import {GARAGE_RULES,garageBuildingLevel} from './garage-catalog.mjs';
+import {GARAGE_STARTER,GARAGE_PAINTS,ICE_CREAM_CARS,GARAGE_RULES,garageBuildingLevel} from './garage-catalog.mjs';
 import {PROFESSIONS,PROFESSION_COURSES} from './profession-catalog.mjs';
 import {SPIRIT_BY_ID,spiritForm} from './spirit-catalog.mjs';
 import {readPublicYinweiAppearance} from './yinwei-public-appearance.mjs';
@@ -36,7 +37,7 @@ export function followingSpirit(profile) {
 
 // Only allowlisted public fields leave this module. Visits are recorded after
 // authenticated room access, and offline times come from server observations.
-export function createCommunityStore({db,one,run,transaction,now=Date.now,requireProfile,resolveVisit,getPublicKunta=()=>null}) {
+export function createCommunityStore({db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getPublicKunta=()=>null}) {
   db.exec(`CREATE TABLE IF NOT EXISTS community_presence(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,last_seen_at INTEGER NOT NULL,last_offline_at INTEGER) STRICT;
     CREATE TABLE IF NOT EXISTS community_home_visits(id INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,visitor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,visited_at INTEGER NOT NULL,CHECK(owner<>visitor)) STRICT;
     CREATE INDEX IF NOT EXISTS community_home_visits_owner ON community_home_visits(owner,visited_at);
@@ -61,15 +62,48 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const row=one('SELECT data FROM garage_state WHERE account=?',account),data=row?JSON.parse(row.data):{xp:0},xp=publicInt(data?.xp);
     return {level:xp===null?null:garageBuildingLevel(data),xp,growthRules:GARAGE_RULES.provenance};
   }
+  // Read the book without opening the farm or starting garage timers/lessons.
+  function farmLevel(xp){
+    let level=1;
+    for(let i=1;i<LIFE_RULES.xpLevels.length;i++)if(xp>=LIFE_RULES.xpLevels[i])level=i+1;
+    return level;
+  }
+  function getBackpack(account) {
+    const p=requireProfile(requireAccount(account)),c=citizenState(p.citizen);
+    const farm=one("SELECT json_extract(data,'$.xp') AS xp FROM farms WHERE account=?",p.account);
+    const stored=one('SELECT data FROM garage_state WHERE account=?',p.account);
+    const garage=stored?JSON.parse(stored.data):null;
+    const car=Array.isArray(garage?.cars)?garage.cars.find(row=>row?.instanceId&&row.instanceId===garage.selectedCarId):null;
+    const model=['41000001','appleCar'].includes(car?.id)?GARAGE_STARTER.car:ICE_CREAM_CARS.find(row=>row.id===car?.id);
+    const vehicle=model?{name:model.name,image:model.image,paintId:GARAGE_PAINTS.find(row=>row.id===car.paintId)?.id??null}:null;
+    // 0 (还差9小时升级) and 12 (还差1小时升级) are visible in E1.
+    // Reuse confirmed connected play from the daily ledger, never client uptime.
+    const ms=one('SELECT coalesce(sum(online_ms),0) AS ms FROM online_gift_days WHERE account=?',p.account).ms;
+    const hours=Math.floor(ms/3600000),floor=CITIZEN_LEVEL_XP[c.level-1];
+    return {book:{account:p.account,server:p.server,revision:p.revision,
+      age:{level:Math.floor(hours/10),remainingHours:Math.floor((36000000-ms%36000000)/3600000),rule:'local-play-hours-v1'},
+      team:publicTeam(p.account),oath:ownedOathTitle(one,p),vehicle,
+      citizen:{level:c.level,xp:c.xp-floor,needed:c.nextLevelXp===null?null:c.nextLevelXp-floor,honor:c.honor},
+      homeLevel:homeGrowth(p)?.level??null,
+      farmLevel:!farm?0:publicInt(farm.xp)===null?null:farmLevel(farm.xp),
+      garageLevel:!garage?0:publicInt(garage.xp)===null?null:garageBuildingLevel(garage)
+    }};
+  }
+  function setBackpackTitle(account,body) {
+    return transaction(()=>chooseOathTitle(one,persist,requireProfile(requireAccount(account)),body));
+  }
+  function wornTitle(profile) {
+    return visibleTitle(one,profile);
+  }
   function getPublicPlayer(viewer,target) {
     const account=requireAccount(viewer),other=requireAccount(target);requireProfile(account);
     if(account!==other&&one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',account,other,other,account))throw new ApiError(403,'PLAYER_UNAVAILABLE','当前不能查看这个盒子的名片');
     const p=requireProfile(other),c=citizenState(p.citizen),farmRow=one('SELECT data FROM farms WHERE account=?',other);
     const farmData=farmRow?JSON.parse(farmRow.data):{xp:0},xp=Number.isSafeInteger(farmData.xp)&&farmData.xp>=0?farmData.xp:0;
-    let level=1;for(let i=1;i<LIFE_RULES.xpLevels.length;i++)if(xp>=LIFE_RULES.xpLevels[i])level=i+1;
+    const level=farmLevel(xp);
     const professions=PROFESSIONS.map(career=>({id:career.id,name:career.name,level:1+PROFESSION_COURSES.filter(course=>course.professionId===career.id&&one('SELECT completed FROM profession_progress WHERE account=? AND course_id=?',other,course.id)?.completed===course.total).length}));
     const kunta=getPublicKunta(other);
-    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:typeof p.citizen?.title==='string'?p.citizen.title:null,nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
+    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:wornTitle(p),levelStartXp:CITIZEN_LEVEL_XP[c.level-1],nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
   }
   function recordPresence(account,online=true) {
     requireProfile(account);const time=now();
@@ -94,5 +128,5 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
   function acknowledgeHomeWelcome(account,sessionId) {
     return transaction(()=>{const row=one('SELECT * FROM community_welcomes WHERE session_hash=? AND account=?',sessionId,account);if(!row)throw new ApiError(404,'WELCOME_NOT_FOUND','请先打开回家提示');if(row.acknowledged_at===null)run('UPDATE community_welcomes SET acknowledged_at=? WHERE session_hash=?',now(),sessionId);return {ok:true};});
   }
-  return {getPublicPlayer,recordPresence,recordHomeVisit,prepareHomeWelcome,getHomeWelcome,acknowledgeHomeWelcome};
+  return {getBackpack,setBackpackTitle,wornTitle,getPublicPlayer,recordPresence,recordHomeVisit,prepareHomeWelcome,getHomeWelcome,acknowledgeHomeWelcome};
 }

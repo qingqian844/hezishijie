@@ -135,6 +135,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/home/models':['GET'],'/api/home/visitors':['GET'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
       Object.assign(routes,{'/api/private-chats':['GET'],'/api/private-chats/thread':['GET'],'/api/private-chats/send':['POST'],'/api/private-chats/read':['POST']});
       Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/action':['POST']});
+      Object.assign(routes,{'/api/backpack':['GET'],'/api/backpack/title':['PATCH']});
       Object.assign(routes,{'/api/parties':['GET'],'/api/parties/action':['POST']});
       Object.assign(routes,{'/api/galaxy':['GET'],'/api/galaxy/pick':['POST'],'/api/galaxy/catalog':['GET']});
       Object.assign(routes,{'/api/yinwei/missions':['GET'],'/api/yinwei/missions/action':['POST'],'/api/spirits/learning':['GET'],'/api/spirits/learning/action':['POST'],'/api/farm/flip':['GET'],'/api/farm/flip/reveal':['POST'],'/api/farm/flip/chance':['POST'],'/api/farm/deliveries':['GET','POST'],'/api/oaths':['GET'],'/api/oaths/action':['POST']});
@@ -167,6 +168,13 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(!allowed.includes(method)){json(res,405,{code:'METHOD_NOT_ALLOWED',message:'请求方式不支持'},{Allow:allowed.join(', ')});return true;}
       const session=store.resolveSession(req.headers.cookie);if(!session)throw new ApiError(401,'AUTH_REQUIRED','请先注册账号并登录');
       const account=session.account;
+      if(path==='/api/backpack'||path==='/api/backpack/title'){
+        if(new URL(req.url,'http://local').searchParams.size)throw new ApiError(400,'UNKNOWN_FIELD','不能指定其他公民的背包');
+        if(path==='/api/backpack'){
+          throttle(`backpack:${account}`,{limit:90,windowMs:60000});
+          json(res,200,store.getBackpack(account));return true;
+        }
+      }
       if(drawGuessPath){
         if(!drawGuessRooms)throw new ApiError(503,'DRAWGUESS_UNAVAILABLE','画猜房间暂未就绪，请稍后再试');
         const initialScope={scene:session.profile.scene,server:session.profile.server};
@@ -455,7 +463,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/backpack/title'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -467,6 +475,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         result=store.moodBreadAction(account,body);
       }
       else if(path==='/api/profile')result={profile:store.updateProfile(account,body)};
+      else if(path==='/api/backpack/title'){
+        throttle(`backpack-title:${account}`,{limit:30,windowMs:60000});
+        result=store.setBackpackTitle(account,body);
+      }
       else if(path==='/api/missions/action'){throttle(`missions:${account}`,{limit:120,windowMs:60000});result=store.missionAction(account,body);}
       else if(path==='/api/station/interactions'){throttle(`station-interaction:${account}`,{limit:60,windowMs:60000});result=store.stationInteractionAction(account,body);}
       else if(path==='/api/antguard/action'){throttle(`antguard:${account}`,{limit:150,windowMs:60000});result=store.antguardAction(account,body,{sessionId:session.sessionId,draining:isDeploymentDraining()});}

@@ -167,3 +167,37 @@ test('a first-task LV2 garage displays the same level on the public card without
  assert.deepEqual(f.read(viewer,owner).garage,{level:2,xp:garage.xp,growthRules:GARAGE_RULES.provenance});
  assert.deepEqual(f.snapshot(),before);
 });
+
+test('backpack reads authenticated levels, play time and the actual parked car without opening or settling either scene',t=>{
+  const f=fixture(t),a=f.user(),b=f.user();
+  const fresh=f.snapshot(),read=()=>f.store.getBackpack(a).book;
+  assert.deepEqual(read().citizen,{level:1,xp:0,needed:100,honor:0});
+  assert.equal(read().garageLevel,0);assert.equal(read().farmLevel,0);
+  assert.equal(read().vehicle,null);assert.equal(read().oath,null);
+  assert.equal(f.snapshot(),fresh);
+  const team=f.createTeam(a);
+  f.patch(a,p=>{p.team={id:333,name:'过期'};p.yardExperience=320;p.citizen={level:77,xp:421,honor:92,title:'假的'};});
+  f.store.getFarm(a);
+  f.store.garageAction(a,{action:'claimStarter'});
+  f.store.garageAction(a,{action:'installToolbox'});
+  f.db.prepare("UPDATE garage_state SET data=json_set(data,'$.xp',105,'$.cars[0].paintId','ocean','$.cars[0].image','invalid') WHERE account=?").run(a);
+  f.db.prepare("UPDATE farms SET data=json_set(data,'$.xp',120) WHERE account=?").run(a);
+  f.store.recordOnlinePresence(a);
+  f.db.prepare('UPDATE online_gift_days SET online_ms=? WHERE account=?').run(11*3600000+1000,a);
+  f.advance(5*24*3600000);
+  const before=f.snapshot(),book=read();
+  assert.deepEqual(book.age,{level:1,remainingHours:8,rule:'local-play-hours-v1'});
+  assert.deepEqual(book.citizen,{level:3,xp:21,needed:400,honor:92});
+  assert.deepEqual(book.team,{id:team.id,name:team.name});
+  assert.equal(book.homeLevel,3);assert.equal(book.farmLevel,f.read(b,a).farm.level);assert.equal(book.garageLevel,2);
+  assert.equal(book.vehicle.name,'苹果车');assert.match(book.vehicle.image,/apple-car/);
+  assert.equal(book.vehicle.paintId,'ocean');
+  assert.equal(f.read(b,a).progress.title,null);
+  assert.equal(f.read(b,a).progress.levelStartXp,400);
+  assert.equal(book.oath,null);assert.equal(f.snapshot(),before);
+  f.patch(a,p=>{p.citizen={xp:80000};});
+  assert.equal(read().citizen.needed,null);
+  f.patch(a,p=>{p.oath={groupId:'4'.repeat(36),title:'假称号',equipped:true};});
+  assert.equal(read().oath,null);assert.equal(f.store.wornTitle(f.store.getProfile(a)),null);
+  assert.throws(()=>f.store.setBackpackTitle(a,{groupId:'4'.repeat(36),equipped:true}),{code:'TITLE_UNAVAILABLE'});
+});

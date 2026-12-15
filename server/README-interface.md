@@ -72,6 +72,8 @@ const handler = createApi({
 | 路由 | 请求 | 响应 |
 |---|---|---|
 | `PATCH /api/profile` | `{sound?:boolean,skin?:白名单颜色,name?:昵称,outfit?:{hat:ID}}` | `{profile}` |
+| `GET /api/backpack` | 无参数，仅本人 | `{book}`：真实团队、在线盒龄、公民本级经验、小家/农场/车库等级、当前赛车外观和仍有效的结义称号。未佩戴的称号不公开。 |
+| `PATCH /api/backpack/title` | `{groupId, equipped:boolean}`，只接受当前结义关系编号 | `{profile}`。服务器核对本人有效成员身份、授予记录和称号；只改自己的佩戴状态。同场玩家与名片仅见佩戴中的文字。 |
 | `POST /api/station` | `{server:1..120}` | `{profile}` |
 | `GET /api/catalog` | 无；公开 | `{items,rewardRules,skins}` |
 | `POST /api/shop/purchase` | `{itemId}` | `{profile,item}` |

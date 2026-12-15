@@ -8,6 +8,7 @@ import {createStore} from '../server/store.mjs';
 import {createGameServer} from '../server/index.mjs';
 import {hashPassword} from '../server/auth.mjs';
 import {SKIN_COLORS} from '../server/catalog.mjs';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 
 const PASSWORD='appearance-fixture-only',passwordHash=await hashPassword(PASSWORD);
 function temporaryDatabase(){
@@ -22,12 +23,13 @@ function testGems(filename,account,gems){const db=new DatabaseSync(filename);try
 function testLegacySkin(filename,account,skin){const db=new DatabaseSync(filename);try{const p=JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(account).profile);p.skin=skin;db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),account);}finally{db.close();}}
 function unchanged(store,account,fn,code){const before=store.getProfile(account);assert.throws(fn,error=>error.code===code);assert.deepEqual(store.getProfile(account),before);}
 async function httpFixture(t){
-  const {filename,cleanup}=temporaryDatabase(),game=await createGameServer({dataFile:filename,apiOptions:{rateLimits:false}}),address=await game.listen(0);t.after(async()=>{await game.close();cleanup();});const origin='http://127.0.0.1:'+address.port;
+  const challenge=fixtureChallenge();t.after(()=>challenge.close());
+  const {filename,cleanup}=temporaryDatabase(),game=await createGameServer({captchaVerifier:challenge,dataFile:filename,apiOptions:{rateLimits:false}}),address=await game.listen(0,'127.0.0.1');t.after(async()=>{await game.close();cleanup();});const origin='http://127.0.0.1:'+address.port;
   async function request(path,{method='GET',body,cookie,headers={}}={}){
     const values={...(method==='GET'?{}:{Origin:origin}),...(body===undefined?{}:{'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{}),...headers};for(const key of Object.keys(values))if(values[key]===undefined)delete values[key];
     const r=await fetch(origin+path,{method,headers:values,...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0],headers:r.headers};
   }
-  async function register(name='Appearance'){const r=await request('/api/register',{method:'POST',body:{name,password:PASSWORD}});assert.equal(r.status,201);return {account:r.body.profile.account,profile:r.body.profile,cookie:r.cookie};}
+  async function register(name='Appearance'){const r=await request('/api/register',{method:'POST',body:{name,password:PASSWORD,confirmPassword:PASSWORD,captcha:challenge.issue()}});assert.equal(r.status,201);return {account:r.body.profile.account,profile:r.body.profile,cookie:r.cookie};}
   function color(cookie,body,options={}){return request('/api/appearance/color',{method:'POST',body,cookie,...options});}
   return {filename,game,origin,request,register,color};
 }

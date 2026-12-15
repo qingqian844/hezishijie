@@ -59,6 +59,7 @@
 .social-card-avatar .wearBox{position:absolute;z-index:4;}
 .social-portrait-unknown{display:block;color:#78b2d1;font:bold 67px/139px "Microsoft YaHei",sans-serif;text-align:center;}
 .social-card-name{position:absolute;left:128px;top:201px;width:183px;text-align:center;font:bold 13px/22px "Microsoft YaHei",sans-serif;color:#567019;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.social-card-worn-title{position:absolute;left:111px;top:222px;width:218px;text-align:center;color:#087c39;font:bold 14px/19px "Microsoft YaHei",sans-serif;text-shadow:0 1px white;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .social-card-personal{position:absolute;left:73px;top:247px;width:288px;height:65px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,21px);background:linear-gradient(115deg,#fff4a7,#fff8bc);box-shadow:0 0 4px 5px #fff4aa;}
 .social-card-fact{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:13px/21px SimSun,"Microsoft YaHei",sans-serif;}
 .social-card-fact b{font-weight:normal;}

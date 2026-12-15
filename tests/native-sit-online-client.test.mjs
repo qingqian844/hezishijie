@@ -116,3 +116,16 @@ test('avatar clones start clean and left, scene changes, visit revocation and cl
 test('WebSocket close cancels local and peer sit and an obsolete generation cannot reapply an ACK',async()=>{
   const e=environment(),socket=e.connected({players:[e.player('1002',{pose:pose()})]}),peer=e.peer('1002');e.localSit();e.api.action('sit');const request=socket.sent.at(-1);socket.readyState=3;await socket.onclose({code:1006});assert.equal(e.actions.getPose(e.mine),null);assert.equal(e.actions.getPose(peer),null);e.api.close();socket.receive(sitPacket(e,request));assert.equal(e.actions.getPose(e.mine),null);
 });
+
+test('E1 55:15 other names do not inherit my title, movement keeps it and new snapshots clear it',()=>{
+  const e=environment(),clone=e.mine.cloneNode;
+  e.mine.cloneNode=()=>{const peer=clone();peer.querySelector('.name').dataset.displayTitle='自己的称号';return peer;};
+  const socket=e.connected({players:[e.player('1002')]}),name=e.peer('1002').querySelector('.name');
+  assert.equal(name.dataset.displayTitle,undefined);
+  const update=fields=>socket.receive({type:'profile',player:e.player('1002',fields),serverTime:1000001});
+  update({title:'结义-闪亮'});assert.equal(name.dataset.displayTitle,'结义-闪亮');
+  socket.receive({type:'move',...e.player('1002',{x:526,moving:true}),serverTime:1000012});
+  assert.equal(name.dataset.displayTitle,'结义-闪亮');
+  update({});assert.equal(name.dataset.displayTitle,undefined);
+  e.api.close();
+});
