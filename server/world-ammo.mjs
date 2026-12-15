@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {WORLD_BATTLE_ITEMS} from './world-battle-catalog.mjs';
 import {timedEventDay, TIMED_EVENT_RULES, TIMED_EVENTS} from './timed-event-catalog.mjs';
 
 // Native item ids and the names used by the older multiplayer HUD are
@@ -15,6 +16,20 @@ export function itemCount(rows,id){
     Array.isArray(row)&&ammoType(row[1])===id ?
       Number.isSafeInteger(row[3])&&row[3]>0?row[3]:1 : 0
   ),0);
+}
+
+// All sources of the same item (map pickup, shop, transfer, event) must
+// count native and web representations together and obey the very same cap.
+export function adjustWorldItems(rows,id,quantity,fail){
+  if(!Object.hasOwn(WORLD_BATTLE_ITEMS,id)||!Number.isSafeInteger(quantity)||!quantity)
+    throw new TypeError('Invalid trusted item change');
+  const left=itemCount(rows,id)+quantity;
+  const name=WORLD_BATTLE_ITEMS[id].name;
+  if(left<0)fail(409,'AMMO','背包里没有足够的'+name);
+  const keep=rows.filter(r=>!Array.isArray(r)||ammoType(r[1])!==id);
+  if(left>10000||keep.length+Number(left>0)>10000)fail(409,'INVENTORY_FULL','道具背包已满');
+  if(left)keep.push([name,id,3,left]);
+  return keep;
 }
 
 // A new table preserves legacy receipts byte-for-byte, including those from

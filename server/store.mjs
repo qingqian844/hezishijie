@@ -298,6 +298,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   }
   const social=createSocialStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,isHomeLocked:life.isHomeLocked});
   const magic=createMagicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining,
+    purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     missionHooks:missions.missionHooks,blocked:social.isSocialBlocked});
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const postal=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});

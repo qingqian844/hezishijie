@@ -22,6 +22,9 @@ var MALL_SOURCE_DESCRIPTIONS=Object.freeze({
     '40034':'2013年“清凉夏天”交通工具设计大赛冠军。（设计者：李一凡）'
 });
 var MALL_SOURCE_HOT_ITEMS=Object.freeze({'40034':true,'40004':true,'40008':true,'aomamabanma':true,'snailcar':true,'10022':true,'10353':true,'10206':true,'beegift':true,'10119':true});
+function mallProductName(row){
+    return row.magic&&row.packSize ? row.name+'×'+row.packSize : row.name;
+}
 var mallSourceDescriptionActive=null;
 function mallHideSourceDescription(){
     if(!mallSourceDescriptionActive)return;
@@ -279,25 +282,25 @@ function mallProductElement(row,index){
     var dl=document.createElement('dl');dl.className='mallItem'+(mallCanPurchase(row)?'':' mall-preview-only');dl.dataset.g=index;dl.dataset.itemId=row.id;
     var dt=document.createElement('dt'),crop=mallCropElement(row,60,55);
     if(crop)dt.append(crop);else{var image=document.createElement('img');image.src=mallImgSrc(row);image.alt=row.name;dt.append(image);}
-    var name=document.createElement('dd');name.textContent=row.name;if(row.name.length>7)name.className='mall-long-name';
+    var name=document.createElement('dd');name.textContent=mallProductName(row);if(name.textContent.length>7)name.className='mall-long-name';
     var price=document.createElement('dd'),amountText=row.price==null?(row.priceLabel||'价格未确认'):String(row.price);price.className='mall-price'+(row.currency==='crystals'?' mall-price-crystals':'');price.setAttribute('aria-label',(row.currency==='crystals'?'盒晶':'盒币')+' '+amountText+(row.originalPrice?'，原价'+row.originalPrice:'')+(row.discountLabel?'，'+row.discountLabel:''));
     if(row.originalPrice){var before=document.createElement('del');before.className='mall-original-price';before.textContent=String(row.originalPrice);price.append(before);}
     var amount=document.createElement('span');amount.className='mall-current-price';amount.textContent=amountText;price.append(amount);
     if(row.currency==='crystals'){var unit=document.createElement('span');unit.className='mall-currency-name';unit.textContent='盒晶';price.append(unit);}
     if(row.discountLabel){var discount=document.createElement('span');discount.className='mall-discount';discount.textContent=row.discountLabel;price.append(discount);}
-    var buy=document.createElement('input');buy.type='button';buy.id='buy'+index;buy.dataset.g=index;buy.disabled=!mallCanPurchase(row);buy.setAttribute('aria-label',mallCanPurchase(row)?'购买 '+row.name:row.name+'：'+mallPreviewLabel(row));buy.value=mallCanPurchase(row)?'购买':mallPreviewLabel(row);
+    var buy=document.createElement('input');buy.type='button';buy.id='buy'+index;buy.dataset.g=index;buy.disabled=!mallCanPurchase(row);buy.setAttribute('aria-label',mallCanPurchase(row)?'购买 '+mallProductName(row):row.name+'：'+mallPreviewLabel(row));buy.value=mallCanPurchase(row)?'购买':mallPreviewLabel(row);
     dl.append(dt,name,price,buy);
     mallAttachSourceDescription(dl,row);
-    if(curCat==='rec'&&recommendation==='hot'&&hotOrder.includes(row.id)||Object.hasOwn(MALL_SOURCE_HOT_ITEMS,String(row.id))){var hot=document.createElement('span');hot.className='mall-source-hot';hot.textContent='热销';dl.append(hot);}
+    if(curCat==='rec'&&recommendation==='hot'&&hotOrder.includes(row.id)||Object.hasOwn(MALL_SOURCE_HOT_ITEMS,String(row.id))||row.magic&&(row.id==='libao'||row.id==='fireball')){var hot=document.createElement('span');hot.className='mall-source-hot';hot.textContent='热销';dl.append(hot);}
     if(row.previewReason==='sold-out'){var stamp=document.createElement('span');stamp.className='mall-sold-out';stamp.textContent='已售完';dl.append(stamp);}
     if(row.previewReason==='membership-unavailable'){var badge=document.createElement('span');badge.className='mall-member-badge';badge.textContent='密使';dl.append(badge);}
-    if(row.currency==='crystals'&&row.communityPage){var point=document.createElement('span');point.className='mall-source-points';point.textContent='★';point.setAttribute('aria-label','商城积分');dl.append(point);}
+    if(row.currency==='crystals'&&(row.communityPage||row.packSize)){var point=document.createElement('span');point.className='mall-source-points';point.textContent='★';point.setAttribute('aria-label','商城积分');dl.append(point);}
     return dl;
 }
 //左侧白纸预览：盒帽/交通工具戴在正面盒子上，道具放大小图标
 function pvShow(row){
     mallHideSourceDescription();
-    $('#pvName').text(row.name);
+    $('#pvName').text(mallProductName(row));
     var iconOnly=window.BoxVideoWear?.icon(row.id);
     // Resolve the very same front frame used by the live character and backpack.
     var registered=row.type===0?window.BoxInventory?.describeHat(row.id,0):null;
@@ -378,7 +381,7 @@ function mallPurchaseConfirmation(row){
     var art=mallCropElement(row,82,82);
     if(!art){art=document.createElement('img');art.src=mallImgSrc(row);art.alt='';}
     icon.append(art);
-    var name=document.createElement('strong');name.className='mall-order-name';name.textContent=row.name;
+    var name=document.createElement('strong');name.className='mall-order-name';name.textContent=mallProductName(row);
     var price=document.createElement('span');price.className='mall-order-total';price.textContent='价格　'+row.price+' '+unit;
     price.dataset.currency=row.currency||'coins';
     product.append(icon,name,price);
@@ -388,7 +391,10 @@ function mallPurchaseConfirmation(row){
         product.append(sale);
     }
     var quantity=1;
-    if(row.magic){
+    if(row.magic&&row.packSize){
+        var pack=document.createElement('span');pack.className='mall-order-sale';
+        pack.textContent='每包 '+row.packSize+' 件 · 购买 1 包';product.append(pack);
+    }else if(row.magic){
         var stepper=document.createElement('div');stepper.className='mall-magic-quantity';
         var amount=document.createElement('output');amount.setAttribute('aria-live','polite');
         var smaller=document.createElement('button'),larger=document.createElement('button');
@@ -448,11 +454,11 @@ $(function() {
         recent.forEach(function(row){
             var line=document.createElement('div');line.className='mall-recent-line';
             var view=document.createElement('button');view.type='button';view.className='mall-recent-preview';
-            view.textContent=row.name;view.title='预览 '+row.name;
+            view.textContent=mallProductName(row);view.title='预览 '+mallProductName(row);
             view.addEventListener('click',function(){if(view.isConnected)pvShow(row);});
             var buy=document.createElement('button');buy.type='button';buy.className='mall-recent-buy';
             var owned=BoxMallStore.owns(row),label=owned?'已拥有':mallCanPurchase(row)?'购买':mallPreviewLabel(row);
-            buy.textContent=label;buy.setAttribute('aria-label','最近浏览：'+label+' '+row.name);
+            buy.textContent=label;buy.setAttribute('aria-label','最近浏览：'+label+' '+mallProductName(row));
             buy.disabled=buying||!mallCanPurchase(row)||!BoxMallStore.canBuy(row);
             buy.addEventListener('click',function(){if(buy.isConnected&&!buy.disabled)confirmPurchase(row);});
             line.append(view,buy);recentPanel.append(line);
@@ -466,14 +472,14 @@ $(function() {
     }
     function updateBuyButtons(){
         showRecent();
-        $('.mallItem input').each(function(){var row=item[Number(this.dataset.g)],known=mallCanPurchase(row),owned=BoxMallStore.owns(row);this.disabled=buying||!known||!BoxMallStore.canBuy(row);this.value=owned?'已拥有':!known?mallPreviewLabel(row):'购买';this.setAttribute('aria-label',owned||!known?row.name+'：'+this.value:'购买 '+row.name);});
+        $('.mallItem input').each(function(){var row=item[Number(this.dataset.g)],known=mallCanPurchase(row),owned=BoxMallStore.owns(row);this.disabled=buying||!known||!BoxMallStore.canBuy(row);this.value=owned?'已拥有':!known?mallPreviewLabel(row):'购买';this.setAttribute('aria-label',owned||!known?row.name+'：'+this.value:'购买 '+mallProductName(row));});
         var state=BoxMallStore.state,pending=state.pending,message=document.querySelector('#mallPurchaseMessage'),retry=document.querySelector('#mallPurchaseRetry'),status=document.querySelector('#mallPurchaseStatus');
         if(message)message.textContent=state.notice||(pending?'“'+pending.name+'”购买结果待确认，请重试刚才购买。':'');
         if(retry){retry.hidden=!pending;retry.disabled=buying||!!pending?.inflight;}
         if(status)status.hidden=!state.notice&&!pending;
     }
     function finishPurchase(promise,name,scope){
-        return promise.then(function(data){if(!BoxMallStore.isCurrent(scope))return;var inv=BoxMallStore.read()?.inventory||{};bpCapList=inv.caps||[];bpTransList=inv.transports||[];bpItemList=inv.items||[];coin=BoxMallStore.read()?.coins;showMallPurchaseSuccess((data.item&&data.item.name||name)+(data.receipt?.quantity>1?' × '+data.receipt.quantity:''));})
+        return promise.then(function(data){if(!BoxMallStore.isCurrent(scope))return;var inv=BoxMallStore.read()?.inventory||{};bpCapList=inv.caps||[];bpTransList=inv.transports||[];bpItemList=inv.items||[];coin=BoxMallStore.read()?.coins;var units=data.receipt?.units||data.receipt?.quantity;showMallPurchaseSuccess((data.item&&data.item.name||name)+(units>1?' × '+units:''));})
         .catch(function(error){if(!BoxMallStore.isCurrent(scope))return;swal('系统提示',heziCoin.msg(error,'购买'));})
         .finally(function(){buying=false;updateBuyButtons();});
     }

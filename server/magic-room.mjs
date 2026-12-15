@@ -4,7 +4,8 @@ import {ApiError} from './auth.mjs';
 
 const integer=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 const common=['type','itemId','ticket'];
-const activeProps=new Set(['bubblegum','spotlight','qingteng','mushroom','bianbiandou']);
+const activeProps=new Set(['bubblegum','spotlight','qingteng','mushroom','bianbiandou','scepter','princessWand','chargeOrb']);
+const transformations=['mushroom','bianbiandou','princessWand'];
 
 // Exactly one purchase-independent cast per private ticket. On room change the
 // old ticket dies with its socket membership. Profile/authorization reads and
@@ -37,7 +38,7 @@ export function createMagicRoom({store,accounts,rooms,scope,send,broadcast,allow
     if(!c.magicTicket||m.ticket!==c.magicTicket)return reject('MAGIC_STALE','魔法盒已更新，请重新选择。');
     const item=magicItem(m.itemId),point=item?.target==='point';
     const keys=point?[...common,'x','y']:[...common,'target'];
-    if(!item||Object.keys(m).some(k=>!keys.includes(k))||
+    if(!item||item.target==='battle'||Object.keys(m).some(k=>!keys.includes(k))||
        (point?(!integer(m.x,1023)||!integer(m.y,629)):typeof m.target!=='string'||!/^\d{1,9}$/.test(m.target)))
       return reject('MAGIC_INPUT','请选择魔法道具和正确的目标。');
     const target=point?null:accounts.get(m.target);
@@ -49,7 +50,7 @@ export function createMagicRoom({store,accounts,rooms,scope,send,broadcast,allow
     if(target){
       active(target,time);
       if(target.charms?.has(item.id)||item.id==='waterball'&&target.lastSplash!=null&&time-target.lastSplash<1200||
-         item.id==='mushroom'&&target.charms?.has('bianbiandou')||item.id==='bianbiandou'&&target.charms?.has('mushroom'))
+         transformations.includes(item.id)&&transformations.some(id=>target.charms?.has(id)))
         return reject('MAGIC_ACTIVE','这个魔法还没结束，道具已保留。');
     }
     let profile;

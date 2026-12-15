@@ -143,3 +143,16 @@ test('a delayed response for another map cannot paint an effect after a new pres
   e.root.BoxOnline.room.scene='dada';e.api.select('mushroom');assert.equal(e.el('aim'),null);
   assert.match(e.el('notice').textContent,/普通场景/);
 });
+
+test('第三集四个魔法效果会清除，战斗栏火球不会混进魔法盒',async()=>{
+  const e=await run(rows('fireball','partyBomb','scepter','princessWand','chargeOrb'));
+  e.api.toggle();
+  assert.equal(e.panel.querySelectorAll('.magic-item').length,4);assert.equal(e.api.get('fireball'),undefined);
+  e.api.select('fireball');assert.equal(e.el('aim'),null);assert.equal(e.sent.length,0);
+  e.api.presence({ticket:'fresh',effects:[fx('scepter',{remaining:2300}),fx('chargeOrb',{remaining:2200}),fx('princessWand',{target:'2002',remaining:1700})]});
+  assert.ok(e.el('aura-scepter'));assert.ok(e.el('aura-chargeOrb'));assert.ok(e.peer.querySelector('.magic-aura-princessWand'));
+  e.api.receive(fx('partyBomb',{x:350,y:230}));assert.equal(e.el('pop').style.left,'350px');
+  e.expire(1700);assert.equal(e.peer.querySelector('.magic-charm'),null);
+  e.expire(2200);assert.equal(e.el('aura-chargeOrb'),null);assert.ok(e.el('aura-scepter'));
+  e.api.reset();assert.equal(e.el('charm'),null);assert.equal(e.el('pop'),null);assert.equal(e.timers.size,0);
+});

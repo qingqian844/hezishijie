@@ -175,3 +175,22 @@ test('未租、退租、货架变动和写入失败都保留原布置、余量�
  rejected(()=>sell(current),'FLEA_STALL_NOT_FOUND');
  assert.deepEqual(x.store.getHome(a).home.placements,[placement]);
 });
+
+test('商城按原生编号合并火球，按件交易魔法包与火球不转走整组',t=>{
+  const x=fixture(t);
+  x.patch(x.a,p=>{p.inventory.items=[['火球','12112',3,2],['火球',12112],['火球','fireball',3,1],['魔法权杖','scepter',3,20]];});
+  const order={itemId:'fireball',price:5,currency:'coins',requestId:randomUUID(),quantity:99};
+  const sale=x.store.buyMagic(x.a,order);
+  assert.equal(sale.profile.coins,2505);assert.deepEqual(sale.profile.inventory.items,[['魔法权杖','scepter',3,20],['火球','fireball',3,103]]);
+  assert.equal(x.store.buyMagic(x.a,order).replayed,true);
+  const stall=x.rent(),wand=x.list(stall,'items','scepter',3,15);
+  const buy=x.buy(stall,wand,x.b,2);
+  assert.deepEqual(buy.profile.inventory.items,[['魔法权杖','scepter',3,2]]);
+  const fire=x.list(stall,'items','fireball',2,4);
+  assert.equal(x.buy(stall,fire,x.b,2).profile.inventory.items.at(-1)[3],2);
+  assert.deepEqual(x.store.getProfile(x.a).inventory.items,[['魔法权杖','scepter',3,17],['火球','fireball',3,101]]);
+  x.patch(x.b,p=>{p.inventory.items=[['火球','12112',3,9980],['火球','fireball',3,20]];});
+  const full=x.snapshot();
+  rejected(()=>x.store.buyMagic(x.b,{...order,quantity:1,requestId:randomUUID()}),'MAGIC_CAPACITY');
+  assert.equal(x.snapshot(),full);
+});

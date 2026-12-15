@@ -1,11 +1,12 @@
 import {readFileSync} from 'node:fs';
 
-// The filmed waterball and the five handbook prizes share the actual inventory
+// The filmed first page is followed by the five remaining legacy goods.
+// The waterball and the five handbook prizes share the actual inventory
 // IDs used by the training desk and the alchemy pot. sourceId is never a second
 // way of buying or consuming one of them.
 const items=JSON.parse(readFileSync(new URL('../public/legacy/data/magic-items.json',import.meta.url),'utf8'));
 export const MAGIC_ITEMS=Object.freeze(items.map(row=>Object.freeze({
-  ...row,type:3,category:'items',currency:'coins',magic:true,purchasable:true
+  currency:'coins',...row,type:3,category:'items',magic:true,purchasable:true
 })));
 const byId=new Map(MAGIC_ITEMS.map(item=>[item.id,item]));
 export const magicItem=id=>byId.get(id);

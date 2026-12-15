@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {MAGIC_ITEMS,magicCount,featherEntrance} from '../server/magic-catalog.mjs';
 import {serverFixture,noon} from './video-room-fixture.mjs';
 import {createStore} from '../server/store.mjs';
 
 function order(itemId,quantity=1){
-  return {itemId,price:MAGIC_ITEMS.find(row=>row.id===itemId)?.price,quantity,requestId:randomUUID(),currency:'coins'};
+  const item=MAGIC_ITEMS.find(row=>row.id===itemId);
+  return {itemId,price:item?.price,quantity,requestId:randomUUID(),currency:item?.currency??'coins'};
 }
 const buy=(a,b,auth)=>a.post(b,'/api/shop/purchase',auth);
 const count=(a,id)=>magicCount(a.profile.inventory.items,id);
@@ -18,13 +22,17 @@ async function result(socket,request){
   return socket.wait('magic-result',()=>true,from);
 }
 
-test('magic catalog has nine real icons and keeps the lesson and alchemy names and prices',async t=>{
+test('第三集商城魔法道具首屏九格、盒晶包、盒币单件与原有第二页均有实际图标',async t=>{
   const {origin}=await serverFixture(t);
   const {items,magicItems}=await (await fetch(origin+'/api/catalog')).json();
   assert.deepEqual(magicItems,MAGIC_ITEMS);
-  assert.deepEqual(magicItems.map(it=>[it.sourceId,it.name,it.price]),[
-    ['16045','水球',20],['16002','竹蜻蜓',10],['16003','聚光灯',20],['16001','泡泡糖',20],
-    ['16020','流星羽毛',10],['16030','百变豆',20],['16043','礼炮',10],['16021','无形蘑菇',10],['16022','烟花棒',10]]);
+  assert.deepEqual(magicItems.map(it=>[it.sourceId,it.name,it.price,it.currency,it.packSize??1]),[
+    ['16049','魔法权杖',79,'crystals',20],['16048','炸弹',79,'crystals',10],['16046','公主魔法棒',40,'coins',1],
+    ['16045','水球',40,'coins',1],['16043','礼炮',40,'coins',1],['16020','流星羽毛',40,'coins',1],
+    ['16021','无形蘑菇',40,'coins',1],[null,'充电球',40,'coins',1],['12112','火球',5,'coins',1],
+    ['16002','竹蜻蜓',10,'coins',1],['16003','聚光灯',20,'coins',1],['16001','泡泡糖',20,'coins',1],
+    ['16030','百变豆',20,'coins',1],['16022','烟花棒',10,'coins',1]]);
+  assert.equal(new Set(magicItems.map(row=>row.id)).size,14);
   for(const row of magicItems){
     assert.ok(!items.some(i=>i.id===row.id));
     assert.equal(row.magic,true);assert.equal(row.type,3);
@@ -42,15 +50,17 @@ test('coin order is authenticated, quote and quantity checked, replay returns th
   const [first,retry]=await Promise.all([buy(a,b),buy(a,b)]);
   assert.equal(first.status,200);assert.equal(retry.status,200);
   assert.equal([first,retry].filter(x=>x.replayed).length,1);assert.deepEqual(first.receipt,retry.receipt);
-  assert.equal(first.receipt.coinsSpent,60);
+  assert.equal(first.receipt.coinsSpent,120);
   assert.equal((await buy(a,{...b,quantity:1})).status,409);
   assert.equal((await buy(a,{...b,itemId:'spotlight'})).status,409);
   await buy(a,order('waterball',2));
   const ack=await buy(a,b);
-  assert.equal(ack.replayed,true);assert.equal(ack.profile.coins,2900);
+  assert.equal(ack.replayed,true);assert.equal(ack.profile.coins,2800);
   assert.deepEqual(ack.profile.inventory.items,[['水球','waterball',3,5]]);
-  await buy(a,order('waterball',99));assert.equal((await buy(a,order('waterball',47))).status,409);
-  assert.equal(count(a,'waterball'),104);assert.equal(a.profile.coins,920);
+  assert.equal((await buy(a,order('waterball',70))).status,200);
+  assert.equal((await buy(a,order('waterball',1))).status,409);
+  assert.equal(count(a,'waterball'),75);assert.equal(a.profile.coins,0);
+  assert.equal((await buy(a,{...order('waterball'),price:20})).code,'MAGIC_PRICE');
 });
 
 test('same room shares one targeted effect, no wallet or replay ticket is public; no repeat debit or charge for a missing target',async t=>{
@@ -182,4 +192,60 @@ test('no stale scope, blocked player, interrupted deployment or mismatched sessi
   assert.equal(s.buyMagic(a,purchase).replayed,true);
   draining=false;
   assert.equal(magicCount(s.castMagic(a,params).inventory.items,'spotlight'),1);
+});
+
+test('公主魔法和充电光环按剩余时长同步，火球是巨蚊兽专用品，不能在普通地图消耗',async t=>{
+  const {create,advance}=await serverFixture(t),a=create('魔法师'),b=create('粉色蝴蝶'),c=create('新来的小盒子');
+  for(const itemId of ['princessWand','mushroom','chargeOrb','fireball'])assert.equal((await buy(a,order(itemId,2))).status,200);
+  const x=await a.connect(),y=await b.connect();
+  const {magic}=await x.join('7');await y.join('7');const id=b.p.account;
+  assert.equal((await result(x,cast('fireball',magic.ticket,id))).code,'MAGIC_INPUT');
+  assert.equal(count(a,'fireball'),2);
+  const first=await result(x,cast('princessWand',magic.ticket,id));assert.equal(first.ok,true);
+  assert.equal((await y.wait('magic')).duration,10000);
+  assert.equal((await result(x,cast('mushroom',first.ticket,id))).code,'MAGIC_ACTIVE');
+  assert.equal(count(a,'mushroom'),2);
+  const charged=await result(x,cast('chargeOrb',first.ticket,id));assert.equal(charged.ok,true);
+  advance(noon+1000);const z=await c.connect(),state=(await z.join('7')).magic;
+  assert.deepEqual(state.effects.map(e=>[e.itemId,e.target,e.remaining]),[['princessWand',id,9000],['chargeOrb',id,5900]]);
+  assert.equal(count(a,'princessWand'),1);assert.equal(count(a,'chargeOrb'),1);
+  assert.equal(b.profile.inventory.items.length,0);
+  advance(noon+11000);assert.equal((await result(x,cast('mushroom',charged.ticket,id))).ok,true);
+});
+
+test('兑换后购买两种盒晶包，同场施放各消耗一件，回执重放不补回已用数量，兼容原价订单',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'box-magic-packs-')),dataFile=join(dir,'world.sqlite');
+  const {create,advance}=await serverFixture(t,{dataFile});
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const a=create('魔法盒子'),b=create('同场盒子'),c=create('后来盒子');
+  const db=new DatabaseSync(dataFile),old={...order('waterball',2),price:20},oldReceipt=randomUUID();
+  try{
+    db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',158000) WHERE account=?").run(a.p.account);
+    db.prepare("INSERT INTO magic_purchases VALUES(?,?,?,?,?,?,?,?)").run(a.p.account,old.requestId,old.itemId,2,20,40,oldReceipt,noon-1);
+  }finally{db.close();}
+  const historic=await buy(a,old);
+  assert.equal(historic.status,200);assert.equal(historic.receipt.id,oldReceipt);assert.equal(historic.replayed,true);
+  assert.equal(historic.receipt.coinsSpent,40);assert.equal(historic.profile.coins,158000);
+  assert.equal((await buy(a,{...old,price:40})).status,409);
+  assert.notEqual((await buy(a,{...old,requestId:randomUUID()})).status,200);
+  const funds=await a.post({requestId:randomUUID(),coinsPerCrystal:1000,quantity:158},'/api/box-crystals/exchange');
+  assert.equal(funds.status,200);assert.equal(funds.profile.coins,0);
+  const wand=order('scepter'),pop=order('partyBomb');
+  assert.equal((await buy(a,wand)).boxCrystals.balance,79);
+  assert.equal((await buy(a,pop)).boxCrystals.balance,0);
+  const x=await a.connect(),y=await b.connect(),{magic}=await x.join('7');await y.join('7');
+  const req=cast(wand.itemId,magic.ticket,b.p.account);
+  const first=await result(x,req);assert.equal(first.ok,true);
+  const effect=await y.wait('magic');assert.equal(effect.itemId,wand.itemId);assert.equal(effect.target,b.p.account);
+  assert.equal((await result(x,req)).ok,false);
+  const second=await result(x,{type:'magic',itemId:pop.itemId,ticket:first.ticket,x:329,y:221});
+  assert.equal(second.ok,true);
+  const burst=await y.wait('magic',v=>v.itemId===pop.itemId);assert.deepEqual([burst.x,burst.y],[329,221]);
+  advance(noon+1500);const z=await c.connect(),state=(await z.join('7')).magic;
+  assert.deepEqual(state.effects.map(e=>[e.itemId,e.remaining]),[['scepter',effect.duration-1500]]);
+  for(const [order,remaining] of [[wand,19],[pop,9]]){
+    const r=await buy(a,order);assert.equal(r.replayed,true);assert.equal(r.boxCrystals.balance,0);
+    assert.equal(magicCount(r.profile.inventory.items,order.itemId),remaining);assert.equal(count(a,order.itemId),remaining);
+  }
+  assert.deepEqual(b.profile.inventory.items,[]);
 });

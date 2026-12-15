@@ -3,9 +3,9 @@ import {createGameServer} from '../server/index.mjs';
 import {unavailableCaptchaVerifier} from '../server/geetest.mjs';
 
 export const noon=Date.parse('2026-06-01T12:00:00+08:00');
-export async function serverFixture(t){
+export async function serverFixture(t,{dataFile=':memory:'}={}){
   let now=noon;
-  const game=await createGameServer({dataFile:':memory:',now:()=>now,gameAi:false,moderation:false,captchaVerifier:unavailableCaptchaVerifier});
+  const game=await createGameServer({dataFile,now:()=>now,gameAi:false,moderation:false,captchaVerifier:unavailableCaptchaVerifier});
   const addr=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+addr.port,sockets=[];
   t.after(async()=>{for(const ws of sockets)ws.terminate();await game.close();});
   function create(name){

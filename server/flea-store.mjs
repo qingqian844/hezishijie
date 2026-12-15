@@ -1,4 +1,5 @@
 import {randomUUID,createHash} from 'node:crypto';
+import {adjustWorldItems,ammoType,itemCount} from './world-ammo.mjs';
 import {magicItem,propUnits} from './magic-catalog.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {FLEA_RULES as R,fleaCatalog,fleaRentOpen,fleaItemIdentity,fleaItemDescriptor} from './flea-catalog.mjs';
@@ -10,7 +11,7 @@ const zoneValid=zone=>Number.isSafeInteger(zone)&&zone>=1&&zone<=R.zones;
 const slotValid=slot=>Number.isSafeInteger(slot)&&slot>=1&&slot<=R.slotsPerZone;
 const scene=zone=>'shichang'+String(zone).padStart(2,'0');
 const unique=category=>['caps','transports'].includes(category);
-const stacked=(category,id)=>category==='items'&&!!magicItem(id);
+const stacked=(category,id)=>category==='items'&&!!magicItem(ammoType(id));
 
 // One listed unit must never stand for an entire ten-piece lesson prize.
 // Escrow still holds exactly one row per quoted unit, as older sales do.
@@ -61,7 +62,13 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
   if(body.action==='buy'&&(!Number.isSafeInteger(body.quotedUnitPrice)||body.quotedUnitPrice<1||body.quotedUnitPrice>R.maxUnitPrice||!Number.isSafeInteger(body.expectedListingVersion)||body.expectedListingVersion<1))fail(400,'FLEA_QUOTE','购买报价或货物版本无效');
   if(body.action==='setSign'&&(typeof body.sign!=='string'||!body.sign.trim()||Array.from(body.sign.trim()).length>30||/[\u0000-\u001f\u007f]/.test(body.sign)))fail(400,'FLEA_SIGN','招牌请使用1至30字的文字');
  }
- function receive(profile,category,itemId,rows){if(!rows.length)return;if(rows.some(row=>fleaItemDescriptor(category,row)?.itemId!==itemId))fail(409,'FLEA_ESCROW_INVALID','托管库存记录无效');if(stacked(category,itemId)&&rows.every(row=>row.length===4&&row[2]===3&&propUnits(row))){
+ function receive(profile,category,itemId,rows){if(!rows.length)return;if(rows.some(row=>fleaItemDescriptor(category,row)?.itemId!==itemId))fail(409,'FLEA_ESCROW_INVALID','托管库存记录无效');
+  if(category==='items'&&ammoType(itemId)==='fireball'){
+   profile.inventory.items=adjustWorldItems(profile.inventory.items,'fireball',itemCount(rows,'fireball'),
+     ()=>fail(409,'FLEA_INVENTORY_FULL','接收方道具背包空间不足'));
+   return;
+  }
+  if(stacked(category,itemId)&&rows.every(row=>row.length===4&&row[2]===3&&propUnits(row))){
    const inventory=profile.inventory.items;
    const stack=inventory.find(row=>Array.isArray(row)&&row[1]===itemId&&row.length===4&&row[2]===3&&propUnits(row));
    const n=rows.reduce((sum,row)=>sum+propUnits(row),0);

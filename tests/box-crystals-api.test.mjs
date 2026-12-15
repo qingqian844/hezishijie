@@ -114,3 +114,51 @@ test('craft checkout honors drain and both recipes recheck the original streamed
  }
  assert.deepEqual(f.snapshot(),before);
 });
+
+test('魔法盒晶包只结算一次，按包发单件，拒绝数量篡改和跨币种重放',async t=>{
+  const f=await fixture(t),a=f.x.user(),b=f.x.user(),cookie=f.session(a),other=f.session(b);
+  f.x.db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',300000) WHERE account=?").run(a);
+  const buy=(body,as=cookie)=>f.api('/api/shop/purchase',{method:'POST',cookie:as,body});
+  const body={itemId:'scepter',quantity:1,price:79,currency:'crystals',requestId:randomUUID()};
+  const funding={requestId:randomUUID(),coinsPerCrystal:1000,quantity:250};
+  assert.equal((await exchange(f.api,cookie,funding)).status,200);
+  assert.equal((await buy(body,other)).data.code,'BOX_CRYSTAL_INSUFFICIENT');
+  const before=f.snapshot();
+  for(const fake of [{price:1},{price:'79'},{quantity:2},{quantity:20},{packSize:2},{currency:'coins'},{requestId:funding.requestId},{itemId:'16049'}])
+    assert.ok((await buy({...body,...fake})).status>=400,JSON.stringify(fake));
+  assert.deepEqual(f.snapshot(),before);
+  const both=await Promise.all([buy(body),buy(body)]);
+  assert.deepEqual(both.map(r=>r.status),[200,200]);assert.equal(both.filter(r=>r.data.replayed).length,1);
+  assert.deepEqual(both[0].data.receipt,both[1].data.receipt);
+  const first=both[0].data;
+  assert.equal(first.receipt.kind,'shopPurchase');assert.equal(first.receipt.crystalsSpent,79);
+  assert.equal(first.receipt.units,20);assert.equal(first.receipt.quantity,1);
+  assert.deepEqual(first.profile.inventory.items,[['魔法权杖','scepter',3,20]]);
+  assert.equal(first.profile.coins,50000);assert.equal(first.boxCrystals.balance,171);
+  const coin={...body,itemId:'waterball',price:40,currency:'coins'};
+  for(const collision of [{...body,price:80},{...body,itemId:'partyBomb'},coin])
+    assert.equal((await buy(collision)).status,409);
+  assert.equal((await exchange(f.api,cookie,{...funding,quantity:1,requestId:body.requestId})).status,409);
+  const single={...coin,requestId:randomUUID()};assert.equal((await buy(single)).status,200);
+  assert.equal((await buy({...body,requestId:single.requestId})).status,409);
+  const next=await buy({...body,itemId:'partyBomb',requestId:randomUUID()});
+  assert.equal(next.data.receipt.units,10);assert.equal(next.data.boxCrystals.balance,92);
+  const restock=await buy({...body,requestId:randomUUID()});
+  assert.equal(restock.status,200);assert.equal(restock.data.boxCrystals.balance,13);
+  assert.deepEqual(restock.data.profile.inventory.items,[['魔法权杖','scepter',3,40],['水球','waterball',3,1],['炸弹','partyBomb',3,10]]);
+  const end=f.snapshot();const old=await buy(body);
+  assert.equal(old.data.replayed,true);assert.deepEqual(old.data.receipt,first.receipt);
+  assert.equal(old.data.boxCrystals.balance,13);assert.equal(old.data.profile.coins,49960);
+  assert.deepEqual(f.snapshot(),end);assert.equal(end.box_crystal_shop_receipts.length,3);
+  assert.deepEqual(f.x.world.getProfile(b).inventory.items,[]);
+});
+
+test('盒晶包超出背包容量时钱包、回执、存档同事务回滚',async t=>{
+  const f=await fixture(t),a=f.x.user(),cookie=f.session(a);
+  f.x.db.prepare("UPDATE users SET profile=json_set(profile,'$.coins',100000,'$.inventory.items',json(?)) WHERE account=?")
+    .run(JSON.stringify([['炸弹','partyBomb',3,999991]]),a);
+  await exchange(f.api,cookie,{requestId:randomUUID(),coinsPerCrystal:1000,quantity:100});
+  const before=f.snapshot(),body={itemId:'partyBomb',quantity:1,price:79,currency:'crystals',requestId:randomUUID()};
+  const r=await f.api('/api/shop/purchase',{method:'POST',cookie,body});
+  assert.equal(r.status,409);assert.equal(r.data.code,'MAGIC_CAPACITY');assert.deepEqual(f.snapshot(),before);
+});

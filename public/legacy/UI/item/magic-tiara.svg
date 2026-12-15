@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="50" viewBox="0 0 76 50">
+  <defs>
+    <linearGradient id="gold" x2=".22" y2=".87"><stop stop-color="#fff281"/><stop offset=".42" stop-color="#fffcca"/><stop offset=".62" stop-color="#ffca32"/><stop offset="1" stop-color="#ffd65e"/></linearGradient>
+    <radialGradient id="ruby" cx=".36" cy=".28" r=".69"><stop stop-color="#ffd8f3"/><stop offset=".42" stop-color="#fc77b6"/><stop offset="1" stop-color="#d5235e"/></radialGradient>
+  </defs>
+  <g stroke="#ae6022" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M7 17L22 24L22 11L32 20L38 6L44 20L54 11V24L69 17L61 41Q38 37 15 41Z" fill="url(#gold)"/>
+    <path d="M15 37Q38 33 61 37Q67 40 61 45Q38 42 15 45Q10 41 15 37Z" fill="#ffcf46"/>
+    <circle cx="7" cy="17" r="4" fill="#fffce7"/><circle cx="69" cy="17" r="4" fill="#fffce7"/>
+    <circle cx="38" cy="7" r="5" fill="url(#ruby)"/>
+    <path d="M38 23C26 12 19 29 38 39C57 29 50 12 38 23Z" fill="url(#ruby)" stroke="#bf314f"/>
+  </g>
+  <g fill="#fff"><circle cx="32" cy="24" r="2.3"/><circle cx="20" cy="30" r="3"/><circle cx="56" cy="30" r="3"/></g>
+</svg>

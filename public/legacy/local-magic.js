@@ -29,10 +29,10 @@
   const load=()=>{
     if(catalog)return catalog;
     loadFailed=false;
-    catalog=fetch('/legacy/data/magic-items.json?v=video-9',{credentials:'same-origin'})
+    catalog=fetch('/legacy/data/magic-items.json?v=video-94',{credentials:'same-origin'})
       .then(response=>{if(!response.ok)throw Error();return response.json();})
       .then(rows=>{
-        for(const row of rows)items.set(row.id,row);
+        for(const row of rows)if(row.target!=='battle')items.set(row.id,row);
         if(visible)render();
       }).catch(()=>{catalog=null;loadFailed=true;if(visible)render();});
     return catalog;
@@ -111,7 +111,7 @@
     root.BoxGame?.closePanels();close();
     const layer=node('div','magic-aim'),cursor=picture(item.icon,'magic-cursor');
     const prompt=node('div','magic-instruction');
-    const target=item.target==='point'?'点场景放烟花':item.target==='self'?'点自己回到地图入口':'点自己或其他小盒子';
+    const target=item.id==='partyBomb'?'点场景绽开彩纸':item.target==='point'?'点场景放烟花':item.target==='self'?'点自己回到地图入口':'点自己或其他小盒子';
     prompt.append(picture(item.icon,'magic-armed-icon'),node('strong','',item.name),node('span','',target));
     if(item.target!=='point')prompt.append(button('magic-self','对自己使用'+item.name,()=>cast({target:account()}),'自己'));
     prompt.append(button('magic-cancel','取消使用道具',close,'取消'));
@@ -197,6 +197,11 @@
     return box;
   }
   function pointEffect(p){
+    if(p.itemId==='partyBomb'){
+      effect(shower(p,'magic-pop',24),Math.min(p.duration,p.remaining??p.duration));
+      root.BoxAudio?.playEffect?.('firework-2',{volume:.3});
+      return;
+    }
     const rocket=p.itemId==='libao';
     effect(shower(p,'magic-fireworks',rocket?20:14),1550);
     if(rocket){
@@ -237,6 +242,13 @@
       for(let i=0;i<3;i++)layer.append(node('i','magic-spinner'));
     }else if(id==='spotlight'){
       layer.append(node('i','magic-beam'),node('i','magic-light-pool'));
+    }else if(id==='scepter'||id==='chargeOrb'||id==='princessWand'){
+      for(let i=0;i<6;i++){
+        const sparkle=node('i','magic-twinkle');
+        sparkle.style.setProperty('--angle',i*60+'deg');
+        sparkle.style.setProperty('--wait',(-i*.25)+'s');
+        layer.append(sparkle);
+      }
     }
     if(['bubblegum','mushroom','bianbiandou'].includes(id))el.classList.add('magic-'+id);
     el.append(layer);

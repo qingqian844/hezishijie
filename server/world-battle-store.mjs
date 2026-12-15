@@ -1,7 +1,7 @@
 import {createHash,randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {WORLD_BATTLE_RULES as R,WORLD_BATTLE_ITEMS as ITEMS,worldBattlePhase,worldBattleEats,ditchWindow} from './world-battle-catalog.mjs';
-import {initAmmoClaims,ammoType,itemCount,mapPickups,pickAmmo} from './world-ammo.mjs';
+import {WORLD_BATTLE_RULES as R,worldBattlePhase,worldBattleEats,ditchWindow} from './world-battle-catalog.mjs';
+import {initAmmoClaims,adjustWorldItems,itemCount,mapPickups,pickAmmo} from './world-ammo.mjs';
 
 const fail=(s,c,m)=>{throw new ApiError(s,'WORLD_BATTLE_'+c,m);};
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -36,13 +36,7 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
  function count(p,id){inventory(p);return itemCount(p.inventory.items,id);}
  function add(p,id,qty){
   inventory(p);
-  if(!Object.hasOwn(ITEMS,id)||!Number.isSafeInteger(qty)||qty===0)throw new Error('Invalid trusted item change');
-  const left=count(p,id)+qty;
-  if(left<0)fail(409,'AMMO','背包里没有足够的'+ITEMS[id].name);
-  const keep=p.inventory.items.filter(r=>!Array.isArray(r)||ammoType(r[1])!==id);
-  if(left>10000||keep.length+Number(left>0)>10000)fail(409,'INVENTORY_FULL','道具背包已满');
-  if(left)keep.push([ITEMS[id].name,id,3,left]);
-  p.inventory.items=keep;
+  p.inventory.items=adjustWorldItems(p.inventory.items,id,qty,fail);
  }
  function pay(account,eventId,kind,coins,t){
   if(one('SELECT 1 FROM world_battle_awards WHERE account=? AND event_id=? AND kind=?',account,eventId,kind))return 0;

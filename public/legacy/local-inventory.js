@@ -325,10 +325,12 @@
   const stackIcons=new Map([
     ...['qingteng','bianbiandou','feather','libao','mumilongguo','mamahayu','xiaolibocai',
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
-    ['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-mushroom.svg'],
+    ['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
+    ['scepter','UI/item/magic-scepter.svg'],['partyBomb','UI/item/magic-pop.svg'],
+    ['princessWand','UI/item/magic-princess.svg'],['chargeOrb','UI/item/magic-charge.svg'],
     ['spotlight','UI/item/spotlight.svg'],['bubblegum','UI/item/bubblegum.svg'],['waterball','UI/item/waterball.png']
   ]);
-  const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','16006','16010']);
+  const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','scepter','partyBomb','princessWand','chargeOrb','16006','16010']);
   const battleIds=new Set(['fireball','icebomb','huoluoluo','dongdongguo']);
   const battleItem=id=>id==='12113'?'icebomb':id==='12112'?'fireball':id;
   const galaxyPics=['head_top_small.9ccb8c74.png','pipe_small.4d2bdcbf.png','head_bottom_small.3e650d41.png',

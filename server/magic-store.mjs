@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {adjustWorldItems} from './world-ammo.mjs';
 import {ALCHEMY_RULES} from './alchemy-catalog.mjs';
 import {magicItem,magicCount,propUnits,featherEntrance} from './magic-catalog.mjs';
 
@@ -8,7 +9,7 @@ const scopeMatches=(a,b)=>!!a&&a.server===b.server&&a.scene===b.scene&&a.owner==
 const inRoom=(p,room)=>p&&scopeMatches({...p,owner:p.visitOwner||'',teamId:p.visitTeamId},room);
 const requestIdValid=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{12,80}$/.test(value);
 
-export function createMagicStore({db,one,run,transaction,requireProfile,persist,now,getLiveActor,isDeploymentDraining,missionHooks,blocked}){
+export function createMagicStore({db,one,run,transaction,requireProfile,persist,now,getLiveActor,isDeploymentDraining,missionHooks,blocked,purchaseBoxCrystalItem}){
   db.exec(`CREATE TABLE IF NOT EXISTS magic_purchases(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL,item_id TEXT NOT NULL,quantity INTEGER NOT NULL,
@@ -16,10 +17,50 @@ export function createMagicStore({db,one,run,transaction,requireProfile,persist,
     created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)
   ) STRICT`);
 
+  function grant(p,item,quantity,receiptId){
+    const rows=p.inventory.items;
+    if(item.target==='battle'){
+      p.inventory.items=adjustWorldItems(rows,item.id,quantity,()=>fail(409,'MAGIC_CAPACITY','道具背包已满，请先整理。'));
+    }else{
+      const stack=rows.find(row=>Array.isArray(row)&&row[1]===item.id);
+      if(magicCount(rows,item.id)>1_000_000-quantity||(stack?!propUnits(stack):rows.length>=ALCHEMY_RULES.maxItems))
+        fail(409,'MAGIC_CAPACITY','背包已满，请先整理道具。');
+      if(stack)stack[3]=propUnits(stack)+quantity;
+      else rows.push([item.name,item.id,3,quantity]);
+    }
+    missionHooks.shopPurchased(p,{itemId:item.id,receiptId});
+    persist(p);
+  }
+
+  // One crystal order buys one fixed-size pack, not a user-selected number
+  // of uses. The wallet's permanent item snapshot is the original pack quote.
+  function buyPack(account,item,{requestId,currency,price}){
+    requestId=requestId.toLowerCase();
+    return transaction(()=>{
+      if(one('SELECT 1 FROM magic_purchases WHERE account=? AND request_id=? COLLATE NOCASE',account,requestId))
+        fail(409,'MAGIC_CONFLICT','这个编号已用于盒币购买。');
+      const paid=purchaseBoxCrystalItem(account,{itemId:item.id,requestId,currency,price},{
+        resolveItem:()=>item,grantItem:()=>{} // Grant below, still in this transaction, once the receipt exists.
+      });
+      const {profile,receipt,item:original}=paid;
+      if(!original.magic||original.id!==item.id||price!==receipt.crystalsSpent||!Number.isSafeInteger(original.packSize)||original.packSize<1)
+        fail(409,'MAGIC_CONFLICT','请使用原订单的商品和价格。');
+      if(!paid.replayed){
+        if(isDeploymentDraining())fail(503,'DEPLOYMENT_DRAIN','正在更新，请稍后购买。');
+        grant(profile,original,original.packSize,receipt.id);
+      }
+      return {...paid,receipt:{...receipt,quantity:1,units:original.packSize}};
+    });
+  }
+
   function buyMagic(account,{itemId,quantity,requestId,price,currency}){
     const item=magicItem(itemId);
-    if(!item||currency!=='coins'||!requestIdValid(requestId)||!Number.isSafeInteger(quantity)||quantity<1||quantity>99)
-      fail(400,'MAGIC_ORDER','请选择 1 至 99 件魔法道具。');
+    if(!item||currency!==item.currency||!requestIdValid(requestId)||!Number.isSafeInteger(quantity)||quantity<1||quantity>99)
+      fail(400,'MAGIC_ORDER','请选择正确的币种和购买数量。');
+    if(currency==='crystals'){
+      if(quantity!==1)fail(400,'MAGIC_ORDER','盒晶魔法包一次只能购买一包。');
+      return buyPack(account,item,{requestId,currency,price});
+    }
     return transaction(()=>{
       const p=requireProfile(account);
       const old=one('SELECT * FROM magic_purchases WHERE account=? AND request_id=?',account,requestId);
@@ -28,18 +69,14 @@ export function createMagicStore({db,one,run,transaction,requireProfile,persist,
       const receipt={id:old?.receipt_id||randomUUID(),requestId,itemId,quantity,price,
         coinsSpent:old?.spent??quantity*item.price,kind:'magicPurchase',currency};
       if(old)return {profile:p,item,receipt,replayed:true};
+      if(one('SELECT 1 FROM box_crystal_shop_receipts WHERE account=? AND request_id=?',account,requestId.toLowerCase()))
+        fail(409,'MAGIC_CONFLICT','这个编号已用于盒晶购买。');
       if(isDeploymentDraining())fail(503,'DEPLOYMENT_DRAIN','正在更新，请稍后购买。');
       if(price!==item.price)fail(409,'MAGIC_PRICE','价格已变化，请重新打开商城。');
       if(p.coins<receipt.coinsSpent)fail(409,'INSUFFICIENT_FUNDS','盒币不足。');
-      const rows=p.inventory.items,stack=rows.find(row=>Array.isArray(row)&&row[1]===itemId);
-      if(magicCount(rows,itemId)>1_000_000-quantity||(stack?!propUnits(stack):rows.length>=ALCHEMY_RULES.maxItems))
-        fail(409,'MAGIC_CAPACITY','背包已满，请先整理道具。');
-      if(stack)stack[3]=propUnits(stack)+quantity;
-      else rows.push([item.name,item.id,3,quantity]);
       p.coins-=receipt.coinsSpent;
       run('INSERT INTO magic_purchases VALUES(?,?,?,?,?,?,?,?)',account,requestId,itemId,quantity,price,receipt.coinsSpent,receipt.id,now());
-      missionHooks.shopPurchased(p,{itemId,receiptId:receipt.id});
-      persist(p);
+      grant(p,item,quantity,receipt.id);
       return {profile:p,item,receipt};
     });
   }
@@ -48,7 +85,7 @@ export function createMagicStore({db,one,run,transaction,requireProfile,persist,
   // one-use scene token. Never save another player's position or inventory.
   function castMagic(account,{sessionId,room,itemId,target}){
     const item=magicItem(itemId);
-    if(!item||!sessionId||!room||item.target==='point'&&target||item.target==='self'&&target!==account)
+    if(!item||item.target==='battle'||!sessionId||!room||item.target==='point'&&target||item.target==='self'&&target!==account)
       fail(400,'MAGIC_TARGET','请选择正确的魔法目标。');
     return transaction(()=>{
       const p=requireProfile(account),live=getLiveActor(account,{sessionId});

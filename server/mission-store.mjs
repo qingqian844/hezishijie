@@ -357,8 +357,12 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       if(!['deposit','withdraw'].includes(payload.action)||!positive(payload.amount))fail(400,'MISSION_EVIDENCE','银行交易记录无效');event='heziAtm_1_1';receipt='bank:'+key(payload.receiptId);
     }else if(kind==='shopPurchased'){
       const owned=[...(profile.inventory?.caps||[]),...(profile.inventory?.transports||[])].some(row=>row[0]===payload.itemId);
-      const prop=magicItem(payload.itemId)&&magicCount(profile.inventory.items,payload.itemId)>0&&
-        one('SELECT 1 FROM magic_purchases WHERE account=? AND item_id=? AND receipt_id=?',profile.account,payload.itemId,payload.receiptId);
+      const item=magicItem(payload.itemId);
+      const prop=item&&magicCount(profile.inventory.items,payload.itemId)>0&&(
+        item.currency==='crystals'
+          ? one('SELECT 1 FROM box_crystal_shop_receipts WHERE account=? AND item_id=? AND id=?',profile.account,item.id,payload.receiptId)
+          : one('SELECT 1 FROM magic_purchases WHERE account=? AND item_id=? AND receipt_id=?',profile.account,item.id,payload.receiptId)
+      );
       if(!owned&&!prop)fail(400,'MISSION_EVIDENCE','商品购买记录无效');
       event='antMall_1_1';receipt='shop:'+key(payload.receiptId);
     }else if(kind==='spiritAction'){

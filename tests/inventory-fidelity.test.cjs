@@ -257,3 +257,13 @@ test('漂流瓶四种材料归入公民材料页，保留各自图示和数量',
   });
   assert.equal(new Set(positions).size,4);
 });
+
+test('第三集魔法包的单件数量与道具图标能在背包显示，火球仍属普通道具',async()=>{
+  const items=[['魔法权杖','scepter',3,20],['炸弹','partyBomb',3,10],['公主魔法棒','princessWand',3,3],['充电球','chargeOrb',3,2],['火球','fireball',3,12]];
+  const e=setup({items});await settle();e.categories[2].click();e.tabs[1].click();
+  const slots=()=>e.nodes.get('#bpList').children;
+  assert.deepEqual(slots().map(count),['20','10','3','2']);
+  assert.deepEqual(slots().map(n=>n.title),items.slice(0,4).map(n=>n[0]));
+  for(const slot of slots())assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',slot.children[0].src)),slot.title);
+  e.tabs[2].click();assert.deepEqual(slots().map(count),['12']);assert.equal(slots()[0].title,'火球');
+});

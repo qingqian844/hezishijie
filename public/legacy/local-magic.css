@@ -130,3 +130,75 @@
   .magic-waterball{animation-duration:.25s}
   .magic-splash{animation-delay:.23s}
 }
+
+/* Four new effects for the props on the episode 3 mall page.
+   These local effects are scene-only. A charm never changes a wearable or stat. */
+.magic-pop::before{
+  content:"";position:absolute;left:-34px;top:-34px;width:68px;height:68px;
+  background:url("UI/item/magic-pop.svg") center/contain no-repeat;
+  animation:magic-pop .48s ease-out both
+}
+.magic-fx.magic-pop>i{
+  border-radius:2px;width:8px;height:13px;box-shadow:0 0 0 1px #fff7;
+  background:hsl(var(--hue),90%,60%);animation:magic-confetti 1.32s .33s ease-out both
+}
+.magic-fx.magic-pop>i:nth-child(odd){animation-delay:.4s}
+@keyframes magic-pop{
+  0%{opacity:0;transform:translateY(-20px) scale(.35)}
+  54%{opacity:1;transform:translateY(1px) scale(1.1,.8)}
+  77%{opacity:1;transform:scale(.87,1.1)}
+  100%{opacity:0;transform:scale(1.28)}
+}
+@keyframes magic-confetti{
+  0%{opacity:0;transform:scale(.1)}
+  13%{opacity:1}
+  44%{transform:translateY(-40px) rotate(var(--angle)) translateY(var(--radius)) rotate(145deg)}
+  74%{opacity:1}
+  100%{opacity:0;transform:translateY(83px) rotate(var(--angle)) translateY(calc(var(--radius)*1.3)) rotate(495deg)}
+}
+.magic-aura-princessWand,.magic-aura-scepter,.magic-aura-chargeOrb{
+  width:50px;height:50px;left:0;top:0;--glow:#ffeb70;--light:#ff8b16;--spark:#fff6a0
+}
+.magic-aura-chargeOrb{--glow:#b0ffff;--light:#00cdee;--spark:#c0ffff}
+.magic-aura-princessWand{--glow:#ffd6e7;--light:#ff4d95;--spark:#ffb9e0}
+.magic-twinkle{
+  position:absolute;width:15px;height:18px;left:18px;top:17px;
+  background:radial-gradient(white 15%,var(--glow) 38%,var(--light) 83%);
+  clip-path:polygon(50% 0,64% 37%,100% 50%,64% 62%,50% 100%,38% 62%,0 50%,38% 37%);
+  transform:rotate(var(--angle)) translateY(-41px);
+  animation:magic-twinkle 1.5s var(--wait) infinite ease-in-out
+}
+@keyframes magic-twinkle{
+  0%,100%{transform:rotate(var(--angle)) translateY(-34px) scale(.54);opacity:.5}
+  48%{transform:rotate(var(--angle)) translateY(-46px) scale(1.05);opacity:1}
+}
+.magic-aura-princessWand::before,.magic-aura-scepter::before,.magic-aura-chargeOrb::before{
+  content:"";position:absolute;left:-18px;top:-6px;width:86px;height:60px;box-sizing:border-box;
+  border-radius:50%;border:2px solid var(--glow);box-shadow:0 0 7px var(--light),inset 0 0 5px var(--light);
+  transform:scaleY(.45) rotate(12deg);animation:magic-orbit 3.1s linear infinite
+}
+.magic-aura-scepter::after{
+  content:"";position:absolute;left:24px;top:-17px;width:57px;height:71px;transform:rotate(-8deg);
+  background:url("UI/item/magic-scepter.svg") center/contain no-repeat;filter:drop-shadow(0 0 3px #ffb038)
+}
+.magic-aura-chargeOrb .magic-twinkle{
+  clip-path:polygon(55% 0,100% 0,58% 41%,86% 38%,12% 100%,35% 54%,3% 58%);
+  background:linear-gradient(#27dfff,#fff,#00cdfa)
+}
+.magic-aura-chargeOrb::before{height:74px;top:-13px;transform:scaleY(.92);animation:magic-static 1.1s infinite alternate ease-in-out}
+.magic-aura-princessWand::after{
+  content:"";position:absolute;width:50px;height:33px;left:1px;bottom:42px;
+  background:url("UI/item/magic-tiara.svg") center/contain no-repeat;filter:drop-shadow(0 0 3px #fff0a2)
+}
+.magic-aura-princessWand::before{top:46px;left:-15px;width:80px;height:15px;animation:none;transform:none}
+.magic-aura-princessWand .magic-twinkle{
+  clip-path:polygon(50% 100%,0 43%,0 22%,21% 5%,39% 8%,50% 23%,67% 5%,85% 7%,100% 22%,100% 45%);
+  background:linear-gradient(var(--spark),var(--light))
+}
+#mapContainer>.sprite[data-rider-hidden=true] .magic-aura-princessWand::after{bottom:60px}
+@keyframes magic-static{to{transform:scale(1.1,1);box-shadow:0 0 12px 2px #8effff,inset 0 0 7px #21b6ed}}
+@keyframes magic-orbit{0%,100%{transform:rotate(-18deg) scaleY(.43)}50%{transform:rotate(18deg) scaleY(.36)}}
+@media(prefers-reduced-motion:reduce){
+  .magic-pop::before,.magic-twinkle,.magic-charm::before{animation:none}
+  .magic-fx.magic-pop>i{animation:none;opacity:1;transform:rotate(var(--angle)) translateY(var(--radius))}
+}
