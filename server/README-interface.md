@@ -122,6 +122,10 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 `GET /api/friends` 返回 `{friends,incoming,outgoing,blocks,revision,limit,teamChat}`。好友上限 500，待处理申请上限仍为 200。仅好友带在线状态。已入堂时 `teamChat` 为当前堂的 `{id,name,unread}`，否则为 `null`。未读数独立于好友版本；查看名单不取消息、不更新已读位置。唛群点击后用原有堂群聊接口再次验证成员资格及堂号。
 
+同意申请后仅向在线申请人的 `social-changed` 增加 `accepted:{peer,requestId,since}`。发送前再次核对会话和当前关系；客户端刷新名单并匹配好友和建交时间后才显示提醒，不按上线或列表差异猜测，也不补发离线通知。拒绝、取消、重复提交、移除不产生同意事件。
+
+`GET /api/players/:account/public` 仅本人及已同意好友额外可见 `user.progress.playAge`（与公民背包的 `age` 同源：等级、距升级整小时、规则名）。兼容原 `boxAge` 字段；名片中的勋章页只消费已有的公民和职业公开字段。
+
 ## 农场与家具
 
 历史录屏确认播种、浇水、阳光照料、收获、出售与家具仓库/赠礼的可见玩法，但不提供完整成长和经济数值。`life-catalog.mjs` 使用恢复配置中的农作物 ID/名称和家具 ID/名称/价格；成长周期、产量、等级、资源补充、摆放边界为本次本地重建规则，目录以 `rules.reconstructed:true` 明示。它们不属于通用客户端存档，全部由 `life-store.mjs` 在 SQLite 事务内维护。

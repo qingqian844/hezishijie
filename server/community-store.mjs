@@ -51,8 +51,8 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     return row?{id:row.id,name:row.name}:null;
   }
   function publicBoxAge(account,time) {
-    // The original box-age unit/formula is unknown. This explicit local rule
-    // counts completed elapsed hours, with clock rollback clamped to zero.
+    // Kept for older clients. Newer books show the coarse play level to
+    // the owner and accepted friends, not a registration date.
     const createdAt=publicInt(one('SELECT created_at FROM users WHERE account=?',account)?.created_at),serverTime=publicInt(time);
     return {hours:createdAt===null||serverTime===null?null:Math.floor(Math.max(0,serverTime-createdAt)/3600000),rule:'local-elapsed-hours-v1'};
   }
@@ -69,6 +69,10 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     for(let i=1;i<LIFE_RULES.xpLevels.length;i++)if(xp>=LIFE_RULES.xpLevels[i])level=i+1;
     return level;
   }
+  function playAge(account) {
+    const ms=one('SELECT coalesce(sum(online_ms),0) AS ms FROM online_gift_days WHERE account=?',account).ms;
+    return {level:Math.floor(ms/36000000),remainingHours:Math.floor((36000000-ms%36000000)/3600000),rule:'local-play-hours-v1'};
+  }
   function getBackpack(account) {
     const p=requireProfile(requireAccount(account)),c=citizenState(p.citizen);
     const savedFarm=one('SELECT data FROM farms WHERE account=?',p.account);
@@ -80,10 +84,9 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const vehicle=model?{name:model.name,image:model.image,paintId:GARAGE_PAINTS.find(row=>row.id===car.paintId)?.id??null}:null;
     // 0 (还差9小时升级) and 12 (还差1小时升级) are visible in E1.
     // Reuse confirmed connected play from the daily ledger, never client uptime.
-    const ms=one('SELECT coalesce(sum(online_ms),0) AS ms FROM online_gift_days WHERE account=?',p.account).ms;
-    const hours=Math.floor(ms/3600000),floor=CITIZEN_LEVEL_XP[c.level-1];
+    const floor=CITIZEN_LEVEL_XP[c.level-1];
     return {book:{account:p.account,server:p.server,revision:p.revision,
-      age:{level:Math.floor(hours/10),remainingHours:Math.floor((36000000-ms%36000000)/3600000),rule:'local-play-hours-v1'},
+      age:playAge(p.account),
       team:publicTeam(p.account),oath:ownedOathTitle(one,p),vehicle,
       stock:backpackStock(one,p.account,farm,garage,garage?countGarageRaces(p.account):0),
       citizen:{level:c.level,xp:c.xp-floor,needed:c.nextLevelXp===null?null:c.nextLevelXp-floor,honor:c.honor},
@@ -106,7 +109,9 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const level=farmLevel(xp);
     const professions=PROFESSIONS.map(career=>({id:career.id,name:career.name,level:1+PROFESSION_COURSES.filter(course=>course.professionId===career.id&&one('SELECT completed FROM profession_progress WHERE account=? AND course_id=?',other,course.id)?.completed===course.total).length}));
     const kunta=getPublicKunta(other);
-    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:wornTitle(p),levelStartXp:CITIZEN_LEVEL_XP[c.level-1],nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
+    const [low,high]=[account,other].sort();
+    const showAge=account===other||one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high);
+    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{...(showAge?{playAge:playAge(other)}:{}),level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:wornTitle(p),levelStartXp:CITIZEN_LEVEL_XP[c.level-1],nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
   }
   function recordPresence(account,online=true) {
     requireProfile(account);const time=now();

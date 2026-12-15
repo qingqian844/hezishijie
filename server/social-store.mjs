@@ -99,15 +99,31 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
       if (row.state===wanted) return {message:decision==='accept'?'已经同意申请':'已经拒绝申请',notifyAccounts:[]};
       throw new ApiError(409,'REQUEST_HANDLED','这条申请已经处理');
     }
+    const time=now();
     if (decision==='accept') {
       if (blocked(account,row.sender)) throw new ApiError(403,'FRIEND_BLOCKED','当前不能添加这个盒子');
       for (const who of [account,row.sender]) if (one('SELECT count(*) AS count FROM friendships WHERE account_low=? OR account_high=?',who,who).count>=MAX_FRIENDS) throw new ApiError(409,'FRIEND_LIMIT','好友名单已满');
-      run('INSERT OR IGNORE INTO friendships(account_low,account_high,created_at) VALUES(?,?,?)',row.account_low,row.account_high,now());
+      run('INSERT OR IGNORE INTO friendships(account_low,account_high,created_at) VALUES(?,?,?)',row.account_low,row.account_high,time);
       if(missionHooks)for(const who of [account,row.sender]){const p=requireProfile(who);missionHooks.friendAccepted(p,{otherAccount:who===account?row.sender:account,receiptId:'friend-accepted:'+row.id});persist(p);}
     }
-    run('UPDATE friend_requests SET state=?,updated_at=? WHERE id=?',wanted,now(),row.id);
-    bump([account,row.sender]);return {message:decision==='accept'?'已经成为好友':'已拒绝好友申请',notifyAccounts:[account,row.sender]};
+    run('UPDATE friend_requests SET state=?,updated_at=? WHERE id=?',wanted,time,row.id);
+    bump([account,row.sender]);
+    return {message:decision==='accept'?'已经成为好友':'已拒绝好友申请',notifyAccounts:[account,row.sender],
+      ...(decision==='accept'?{acceptedFriend:{applicant:row.sender,peer:account,requestId:row.id,since:time}}:{})};
   }); }
+  // A queued socket update must still describe the current friendship,
+  // not a previous application accepted before a removal or a block.
+  function currentFriendAcceptance({applicant,peer,requestId,since}) {
+    const [low,high]=pair(applicant,peer);
+    return !blocked(applicant,peer)&&!!one(`
+      SELECT 1 FROM friendships f JOIN friend_requests r
+        ON r.account_low=f.account_low AND r.account_high=f.account_high
+      WHERE f.account_low=? AND f.account_high=? AND f.created_at=?
+        AND r.id=? AND r.sender=? AND r.recipient=? AND r.state='accepted'
+        AND NOT EXISTS (SELECT 1 FROM friend_requests n WHERE n.account_low=f.account_low
+          AND n.account_high=f.account_high AND n.state='accepted' AND n.id>r.id)
+    `,low,high,since,requestId,applicant,peer);
+  }
   function cancelFriend(account,requestId) { return transaction(()=>{
     actor(account);const row=one('SELECT * FROM friend_requests WHERE id=?',id(requestId));
     if (!row || row.sender!==account) throw new ApiError(404,'REQUEST_NOT_FOUND','没有找到这条好友申请');
@@ -140,5 +156,5 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
       throw new ApiError(403,'HOME_LOCKED','主人已经锁门，暂时不能进屋。');
     return {owner:host,ownerAccount:host.account,readOnly:host.account!==viewer.account};
   }
-  return {isSocialBlocked:blocked,friendAccounts,getFriends,searchFriends,requestFriend,respondFriend,cancelFriend,removeFriend,blockFriend,unblockFriend,resolveVisit};
+  return {isSocialBlocked:blocked,currentFriendAcceptance,friendAccounts,getFriends,searchFriends,requestFriend,respondFriend,cancelFriend,removeFriend,blockFriend,unblockFriend,resolveVisit};
 }

@@ -45,9 +45,12 @@
    projection. Unrecovered Kunta/home fields stay visibly unknown. */
 .social-card-overlay{position:absolute;inset:0;z-index:980;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
 .social-card-book{position:relative;width:800px;height:491px;color:#845422;font:13px/21px SimSun,"Microsoft YaHei",sans-serif;filter:drop-shadow(1px 3px 2px #80552145);}
-.social-card-binding-art{position:absolute;inset:0;background:url('UI/bp2.png') 0 0/800px 491px no-repeat;clip-path:polygon(0 0,100% 0,100% 65px,94% 65px,94% 97.5%,0 97.5%);pointer-events:none;}
-.social-card-title-cover{position:absolute;left:127px;top:0;width:180px;height:43px;border-radius:18px 8px 0 0;background:linear-gradient(#ffe483,#fff1a6);}
-.social-card-title{position:absolute;left:218px;right:85px;top:0;z-index:2;height:34px;box-sizing:border-box;margin:0;padding:3px 15px;background:linear-gradient(#fc5340 0%,#fa100a 36%,#cf0600 85%,#ed2b0a);border:3px solid #d95113;border-radius:10px 12px 15px 18px;box-shadow:inset 0 2px 3px #ffdd4977,0 3px 0 #ae681c;color:#ffeb55;font:bold 18px/24px "Microsoft YaHei",sans-serif;text-shadow:1px 1px #bc4920;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.social-card-binding-art{position:absolute;inset:0;background:url('UI/bp2.png') 0 0/800px 491px no-repeat;clip-path:polygon(0 0,100% 0,100% 65px,93.7% 65px,93.7% 97.5%,0 97.5%,0 65%,5.3% 65%,5.3% 8%,0 8%);pointer-events:none;}
+.social-card-title-cover{
+  position:absolute;left:45px;top:0;width:690px;height:41px;pointer-events:none;
+  background:linear-gradient(transparent 44%,#ec9829 48%,#ffde63 61%,#fff2a3)
+}
+.social-card-title{position:absolute;left:266px;right:266px;top:1px;z-index:2;height:34px;box-sizing:border-box;margin:0;padding:3px 15px;background:linear-gradient(#fc5340 0%,#fa100a 36%,#cf0600 85%,#ed2b0a);border:3px solid #d95113;border-radius:10px 12px 15px 18px;box-shadow:inset 0 2px 3px #ffdd4977,0 3px 0 #ae681c;color:#ffeb55;font:bold 17px/23px "Microsoft YaHei",sans-serif;text-shadow:1px 1px #bc4920;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
 .social-card-close{position:absolute;right:5px;top:18px;z-index:5;width:41px;height:41px;border:0;background:transparent;border-radius:50%;font-size:0;cursor:pointer;}
 .social-card-close:hover{box-shadow:0 0 10px #fff285;}
 .social-card-photo{position:absolute;left:137px;top:57px;width:165px;height:139px;overflow:visible;pointer-events:none;}
@@ -59,7 +62,10 @@
 .social-card-avatar .wearBox{position:absolute;z-index:4;}
 .social-portrait-unknown{display:block;color:#78b2d1;font:bold 67px/139px "Microsoft YaHei",sans-serif;text-align:center;}
 .social-card-name{position:absolute;left:128px;top:201px;width:183px;text-align:center;font:bold 13px/22px "Microsoft YaHei",sans-serif;color:#567019;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-.social-card-worn-title{position:absolute;left:111px;top:222px;width:218px;text-align:center;color:#087c39;font:bold 14px/19px "Microsoft YaHei",sans-serif;text-shadow:0 1px white;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.social-card-worn-title{
+  position:absolute;left:214px;top:247px;width:148px;z-index:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  color:#794921;background:#fff6ad;font:13px/21px SimSun,"Microsoft YaHei",sans-serif
+}
 .social-card-personal{position:absolute;left:73px;top:247px;width:288px;height:65px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,21px);background:linear-gradient(115deg,#fff4a7,#fff8bc);box-shadow:0 0 4px 5px #fff4aa;}
 .social-card-fact{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:13px/21px SimSun,"Microsoft YaHei",sans-serif;}
 .social-card-fact b{font-weight:normal;}
@@ -86,7 +92,7 @@
    public card, so keep empty paper and reuse an unobstructed native border. */
 .social-card-paper-tail{position:absolute;left:66px;top:400px;width:297px;height:79px;background:#fff4a5;pointer-events:none;}
 .social-card-paper-tail:after{content:'';position:absolute;left:0;right:0;bottom:0;height:14px;background:url('UI/bp2.png') -360.4px -465.3px/800px 491px no-repeat;}
-.social-card-kunta{position:absolute;left:416px;top:35px;width:325px;height:415px;box-sizing:border-box;background:linear-gradient(100deg,#a1dcec,#88d3ec 70%,#6abbdc);border:2px solid #d6f6ed;box-shadow:inset 0 0 3px #247da1;border-radius:2px 8px 6px 2px;}
+.social-card-kunta{position:absolute;left:416px;top:35px;width:325px;height:427px;box-sizing:border-box;background:linear-gradient(100deg,#a1dcec,#88d3ec 70%,#6abbdc);border:2px solid #d6f6ed;box-shadow:inset 0 0 3px #247da1;border-radius:2px 8px 6px 2px;}
 .social-card-equipment{position:absolute;inset:8px 9px auto;height:210px;}
 .social-card-slot{position:absolute;width:38px;height:38px;border:3px solid #65b8d5;background:linear-gradient(135deg,#88cce2,#58aed3);box-shadow:inset 0 0 2px #2b8eae;border-radius:7px;}
 .social-card-slot:nth-child(1){left:0;top:0}.social-card-slot:nth-child(2){left:0;top:47px}.social-card-slot:nth-child(3){left:0;top:94px}.social-card-slot:nth-child(4){left:0;top:141px}
@@ -192,3 +198,126 @@
 .social-level-toast strong{color:#ba321f}
 .social-level-toast:after{content:"";position:absolute;right:26px;bottom:-19px;border-top:20px solid #faf2c2;border-left:24px solid transparent;pointer-events:none}
 #mapContainer:has(.pc-toast) .social-level-toast{visibility:visible;bottom:222px}
+
+/* E3 05:59–06:12 · one tap on the player, a separate name shortcut. */
+#mapContainer>.remote-avatar .social-peer-hit{
+  position:absolute;top:-3px;left:-2px;z-index:18;width:56px;height:56px;
+  border:0;padding:0;background:transparent;cursor:pointer;pointer-events:auto;border-radius:14px
+}
+/* The legacy name has its own inline scale transform. Center the visible
+   label in the 50px box without a 200px-wide clickable strip. */
+#mapContainer>.remote-avatar .moveBottom{display:flex;justify-content:center}
+#mapContainer>.remote-avatar .name{width:max-content;flex:none;min-width:48px;max-width:200px;margin-left:0;white-space:nowrap}
+#mapContainer>.remote-avatar .name[data-display-title]:after{left:50%;transform:translateX(-50%)}
+.social-peer-hit:focus-visible{outline:2px dashed #fff277;outline-offset:2px}
+.social-peer-menu{
+  position:absolute;z-index:605;width:56px;height:178px;pointer-events:none;display:flex;
+  flex-direction:column;justify-content:space-between;filter:drop-shadow(1px 2px 1px #45250e70)
+}
+.social-peer-menu.sideways{height:144px}
+.social-peer-menu button{
+  width:56px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  border:0;background:transparent;padding:0;color:#fffbe3;pointer-events:auto;cursor:pointer;
+  font:bold 15px/17px "Microsoft YaHei",sans-serif;text-shadow:-1px 0 #be5803,1px 0 #be5803,0 -1px #be5803,0 1px #be5803,1px 1px 2px #8e451b
+}
+.social-peer-menu button:before{
+  content:"";display:block;width:40px;height:40px;flex:none;border:3px solid #ffbb14;
+  border-radius:11px;box-shadow:inset 0 0 2px 2px #904c08,0 0 0 1px #b45100,0 1px 3px #ffce1d;
+  background-color:#71c2d1;background-image:url('UI/social/card-tools.svg');background-size:280px 40px;
+  background-position:-240px 0;background-repeat:no-repeat
+}
+.social-peer-menu .social-peer-medals:before{
+  background-image:url('UI/bp2.png');background-size:521px auto;background-position:-37px -34px
+}
+.social-peer-menu button:is(:hover,:focus-visible){outline:none;filter:brightness(1.12);transform:scale(1.09)}
+.social-card-title-cover:before,.social-card-title-cover:after{
+  content:"";position:absolute;top:-1px;height:23px;
+  background:linear-gradient(105deg,#ffe687,#ffdd61);border-radius:20px 23px 0 0
+}
+.social-card-title-cover:before{left:86px;width:165px}
+.social-card-title-cover:after{right:8px;width:265px}
+.social-card-worn-title:before{content:"称号：" }
+.social-card-book .social-card-hall{grid-column:2;grid-row:2;z-index:1;text-align:right}
+.social-card-book .social-card-team{grid-row:2;padding-right:86px}
+.social-card-book .social-card-age{grid-row:3}
+.social-card-book .social-card-kunta[hidden],.social-card-awards[hidden]{display:none!important}
+.social-card-book .social-card-tabs{
+  position:absolute;left:-9px;top:66px;right:auto;bottom:auto;display:flex;flex-direction:column;align-items:center;
+  width:52px;min-height:241px;box-sizing:border-box;padding:6px 0;gap:4px;border:1px solid #d29b3f;
+  background:linear-gradient(90deg,#fff8bb,#ffe584 84%,#eab24c);border-radius:12px 0 0 12px;
+  box-shadow:inset 1px 2px #fffde6,0 2px 1px #a05d343f
+}
+.social-card-tabs .social-card-button{
+  display:flex;align-items:center;justify-content:center;background:transparent;
+  width:45px;height:44px;position:relative;cursor:pointer;padding:0;font-size:0;line-height:0;border:0;border-radius:20px;
+  text-shadow:none;box-shadow:inset -2px -2px 2px #ebbe5e55,inset 2px 2px #fff9bb
+}
+.social-tab-icon{display:block;flex:none;width:40px;height:40px;background:url("UI/social/card-tools.svg") 0 0/280px 40px no-repeat}
+.social-tab-chat .social-tab-icon{background-position:-40px 0}
+.social-tab-house .social-tab-icon{background-position:-80px 0}
+.social-tab-mail .social-tab-icon{background-position:-120px 0}
+.social-tab-block .social-tab-icon{background-position:-160px 0}
+.social-tab-share .social-tab-icon{background-position:-200px 0}
+.social-card-tabs .social-card-button:disabled{opacity:.74;cursor:default}
+.social-card-tabs .social-card-button:disabled .social-tab-icon{filter:grayscale(.97)}
+.social-card-tabs .social-card-button:is(:hover,:focus-visible){z-index:1;background-color:#fff4a9}
+.social-card-tabs .social-card-button:is(:hover,:focus-visible):after{
+  content:attr(data-label);position:absolute;top:-17px;left:7px;border:1px solid #8e5f22;color:#472c14;background:#fffdf2;
+  padding:1px 5px;border-radius:4px;white-space:nowrap;font:14px/18px "Microsoft YaHei",sans-serif;pointer-events:none
+}
+.social-card-book>[inert]{pointer-events:none}
+.social-card-confirm{
+  position:absolute;z-index:12;left:216px;top:138px;box-sizing:border-box;width:360px;min-height:150px;text-align:center;
+  background:#def7e8;border:2px solid #78a690;box-shadow:0 3px 8px #4a34145e;border-radius:10px;padding:27px;
+  font:16px/25px "Microsoft YaHei",sans-serif;color:#214231
+}
+.social-card-confirm:before{
+  content:"";position:absolute;inset:-144px -234px -236px;z-index:-1;cursor:default
+}
+.social-card-confirm p{margin:0 0 24px;overflow-wrap:anywhere}
+.social-card-confirm button{
+  min-width:88px;margin:0 7px;border:2px solid #384e3c;border-radius:18px;background:#fffdef;padding:5px 10px;
+  cursor:pointer;color:#243117;font:bold 15px/21px "Microsoft YaHei",sans-serif
+}
+.social-card-confirm .social-card-block-confirm{background:#ffe9d4;color:#8d390d}
+.social-card-toggle{
+  position:absolute;z-index:3;left:678px;top:415px;width:55px;height:31px;
+  border-radius:11px;background:linear-gradient(#f7feff,#b9edff);color:#1d5680;border:1px solid #54a7ca;
+  font:700 14px "Microsoft YaHei",sans-serif;cursor:pointer
+}
+.social-card-toggle:is(:focus-visible,:hover){background:#fff4ac;color:#8f4d06}
+.social-card-awards{
+  position:absolute;left:416px;top:35px;width:325px;height:427px;
+  box-sizing:border-box;background:linear-gradient(115deg,#e1f9ff,#a5e4ee);border:2px solid #d6f6ed;
+  box-shadow:inset 0 0 4px #247da1;border-radius:2px 8px 6px 2px;
+  padding:18px;font:15px/24px "Microsoft YaHei",sans-serif;color:#2b536e
+}
+.social-awards-heading,.social-card-awards h4{margin:0 0 9px;font-size:17px;letter-spacing:2px}
+.social-award-score{
+  padding:7px 12px;display:flex;align-items:center;gap:9px;background:#fffbcd;border:1px solid #ddbd68;
+  border-radius:12px;box-shadow:inset 0 -2px #fee597,0 2px 1px #5a7b7e4f;color:#864818
+}
+.social-award-score i{flex:none;width:51px;height:55px;background:url("UI/bp2.png") -55px -50px/750px auto no-repeat}
+.social-award-score strong{flex:1;font-size:16px;color:#a13e0a;overflow-wrap:anywhere}
+.social-award-score span{white-space:nowrap}
+.social-award-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:11px 0 19px;gap:5px;font-size:14px}
+.social-award-stats span{padding:5px 2px;background:#ffffffe6;border-radius:9px}
+.social-award-stats b{display:block;color:#ac4010;font-size:17px}
+.social-award-jobs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.social-award-job{
+  padding:7px 9px;display:flex;align-items:center;justify-content:space-between;gap:4px;
+  background:linear-gradient(#fff,#ffffffc7);border-radius:8px;border-bottom:3px solid #6eafc9;line-height:27px
+}
+.social-award-job span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.social-award-job b{font-size:13px;color:#95510c}
+#mapContainer .social-friend-notice{bottom:75px;background:#f9f3c5;color:#302b21;box-shadow:0 3px 4px #372a185c;border:1px solid #bcb490;border-radius:6px;display:flex;flex-direction:column}
+.social-friend-notice .social-toast-head{color:#153c5b;background:linear-gradient(#30cafd,#00aff2);border-radius:5px 5px 0 0}
+.social-friend-notice .social-toast-head button{background:#e4faff;color:#1aa7dc}
+.social-friend-notice .social-toast-text{flex:1;margin:7px 9px 8px}
+.social-friend-notice .social-toast-text button{max-width:170px;overflow-wrap:anywhere}
+.social-friend-notice .social-toast-settings label{display:block}
+.social-friend-notice:after{
+  content:"";position:absolute;right:27px;bottom:-19px;border-top:20px solid #f9f3c5;border-left:22px solid transparent;
+  pointer-events:none;filter:drop-shadow(1px 2px 1px #32231855)
+}
+#mapContainer:has(.pc-toast) .social-friend-notice[data-since]{visibility:visible;bottom:236px}

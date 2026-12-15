@@ -28,7 +28,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
   const canonicalOrigin=publicOrigin?new URL(publicOrigin).origin:null;
   const limit=createRateLimiter({now});let pendingHashes=0;
   const notify=profile=>{if(onProfile)Promise.resolve().then(()=>onProfile(profile)).catch(error=>console.error('Profile notification failed:',error.message));};
-  const socialNotify=accounts=>{if(onSocial)Promise.resolve().then(()=>onSocial(accounts)).catch(error=>console.error('Social notification failed:',error.message));};
+  const socialNotify=(accounts,accepted)=>{if(onSocial)Promise.resolve().then(()=>onSocial(accounts,accepted)).catch(error=>console.error('Social notification failed:',error.message));};
   const garagePkNotify=accounts=>{if(onGaragePk&&accounts?.length)Promise.resolve().then(()=>onGaragePk(accounts)).catch(error=>console.error('Garage PK notification failed:',error.message));};
   const activityNotify=(fn,accounts)=>{if(!fn||!accounts?.length)return;try{Promise.resolve(fn(accounts)).catch(error=>console.error('Activity notification failed:',error.message));}catch(error){console.error('Activity notification failed:',error.message);}};
   const withPresence=rows=>rows.map(row=>({...row,presence:getPresence(row.account)}));
@@ -635,7 +635,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         activityNotify(onDojo,[result.sparring.target,result.sparring.enemy.account]);
       }
       delete result.kuntaUpdated;
-      if(result.notifyAccounts){socialNotify(result.notifyAccounts);delete result.notifyAccounts;}
+      if(result.notifyAccounts){
+        socialNotify(result.notifyAccounts,result.acceptedFriend);
+        delete result.notifyAccounts;delete result.acceptedFriend;
+      }
       if(result.revokedRoom){onTeamRoomRevoked?.(result.revokedRoom);delete result.revokedRoom;}
       // Station loot changes only private inventory and task progress. Its HTTP
       // receipt carries the canonical profile; a generic WS profile sent first

@@ -158,7 +158,9 @@ test('scene changes remove cards and invalidate in-flight reads',async()=>{
 });
 test('source card changes preserve friend, outgoing and blocked action permissions',async()=>{
   for(const [data,addDisabled,visitDisabled,chatDisabled] of [[{},false,true,true],[{friends:[user('1002','好友')]},true,false,false],[{outgoing:[{...incoming,sender:incoming.recipient,recipient:incoming.sender}]},true,true,true],[{blocks:[user('1002','已屏蔽')]},true,true,true]]){
-    const e=environment();await e.init(data);const opening=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'目标',team:null}});assert.equal(await opening,true);const actions=e.get('.social-card-actions').querySelectorAll('button');assert.deepEqual(actions.map(action=>action.disabled),[addDisabled,visitDisabled,chatDisabled]);assert.equal(e.get('.social-card-paper-tail').getAttribute('aria-hidden'),'true');assert.equal(e.get('.social-card-paper-tail').textContent,'');assert.equal(e.get('.social-card-paper-tail').querySelector('button'),null);
+    const e=environment();await e.init(data);const opening=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'目标',team:null}});assert.equal(await opening,true);const actions=e.get('.social-card-actions').querySelectorAll('button');assert.deepEqual(actions.slice(0,3).map(action=>action.disabled),[addDisabled,chatDisabled,visitDisabled]);
+    assert.deepEqual(actions.slice(3).map(action=>action.getAttribute('aria-label')),['给好友写信','加入黑名单']);
+    assert.equal(actions[3].disabled,true,'邮局模块未加载时不可点');assert.equal(actions[4].disabled,!!data.blocks);assert.equal(e.get('.social-card-paper-tail').getAttribute('aria-hidden'),'true');assert.equal(e.get('.social-card-paper-tail').textContent,'');assert.equal(e.get('.social-card-paper-tail').querySelector('button'),null);
   }
 });
 test('account changes, logout and pagehide invalidate pending card reads and clean the dialog',async()=>{
@@ -189,4 +191,135 @@ test('使命之塔等级提醒只读取当前账号的塔战框架，关闭、�
  next('test-2');assert.ok(card());e.tick();assert.equal(card(),null);
  next('test-3');assert.ok(card());e.context.BoxScenes.load('towerHall');assert.equal(card(),null);
  next('test-4');assert.equal(card(),null);assert.equal(e.requests.length,n);
+});
+
+test('05:59 点同场玩家出名片和勋章，移动、离开、换场景及关闭后旧按钮无效',async()=>{
+  const e=environment();await e.init();
+  const stage=e.get('#mapContainer'),avatar=e.context.document.createElement('div');
+  avatar.dataset.account='1002';stage.append(avatar);
+  e.api.preparePeer(avatar,'蜂蜜');e.api.preparePeer(avatar,'小蜂蜜');
+  const hit=e.get('.social-peer-hit');
+  assert.equal(hit.getAttribute('aria-label'),'查看 小蜂蜜 的名片或勋章');
+  assert.equal(avatar.querySelectorAll('button').length,1);
+  stage.getBoundingClientRect=()=>({left:20,top:50,width:512,height:315});
+  hit.getBoundingClientRect=()=>({left:256,top:199,width:28,height:28});
+  hit.click();const icons=e.get('.social-peer-menu');
+  assert.equal(icons.style.left,'472px');assert.equal(icons.style.top,'237px');
+  assert.deepEqual(icons.querySelectorAll('button').map(b=>b.textContent),['名片','勋章']);
+  const old=e.get('.social-peer-card'),before=e.requests.length;
+  e.api.forgetPeer(avatar);old.click();
+  assert.equal(e.requests.length,before);assert.equal(e.get('.social-peer-menu'),null);
+  hit.click();e.get('.social-peer-medals').click();
+  assert.equal(e.get('.social-peer-menu'),null);assert.equal(e.requests.at(-1).url,'/api/players/1002/public');
+  e.ack(e.requests.at(-1),{user:{account:'1002',name:'小蜂蜜',progress:{level:3,honor:236,love:9,happiness:16,redFlowers:4},
+    professions:[{name:'<b>职业</b>',level:8},{name:'未提供',level:0}]}});
+  await settled();
+  assert.equal(e.get('.social-card-title').textContent,'小蜂蜜 的勋章');
+  assert.equal(e.get('.social-card-kunta').hidden,true);
+  assert.equal(e.get('.social-award-stats').textContent,'爱心9快乐16小红花4');
+  assert.equal(e.get('.social-award-score').textContent,'荣誉 236公民 Lv3');
+  assert.equal(e.get('.social-award-job span').textContent,'<b>职业</b>');
+  assert.equal(e.get('.social-award-job span').children.length,0);
+  e.get('.social-card-toggle').click();
+  assert.equal(e.get('.social-card-kunta').hidden,false);assert.equal(e.get('.social-card-awards').hidden,true);
+  assert.equal(e.get('.social-card-title').textContent,'小蜂蜜 的名片');
+  e.get('.social-card-toggle').click();assert.equal(e.get('.social-card-awards').hidden,false);
+  assert.equal(e.requests.length,before+1);
+  e.api.closeCard();hit.click();e.emit('box:scenechanged',{id:'coffee'});assert.equal(e.get('.social-peer-menu'),null);
+  hit.click();e.get('.social-peer-card').click();assert.equal(e.requests.length,before+2);
+  e.api.closeCard();e.ack(e.requests.at(-1),{user:{account:'1002',name:'小蜂蜜'}});await settled();
+  assert.equal(e.get('.social-card-book'),null);
+});
+
+test('06:02 侧签加好友，接受后同一名片可聊天，解除后不再显示好友在线盒龄',async()=>{
+  const e=environment(),chats=[];e.context.BoxPrivateChat={open:id=>chats.push(id)};
+  e.context.BoxPost={openCompose:id=>assert.fail('不应打开写信'+id)};
+  await e.init();
+  const userData={account:'1002',name:'森林',progress:{playAge:{rule:'local-play-hours-v1',level:13,remainingHours:3}}};
+  const show=async()=>{const q=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:userData});await q;};
+  await show();
+  assert.equal(e.get('.social-card-age b').textContent,'—');
+  const add=e.get('.social-tab-add');assert.equal(add.title,'加好友');
+  add.click();add.click();
+  assert.equal(e.requests.filter(r=>r.url==='/api/friends/request').length,1);
+  const outgoing={id:41,state:'pending',sender:{account:'1001'},recipient:{account:'1002'}};
+  e.ack(e.requests.at(-1),{request:outgoing});await settled();
+  e.ack(e.requests.at(-1),{revision:1,outgoing:[outgoing]});await settled();
+  assert.equal(e.get('.social-tab-add').title,'等待同意');
+  const list=e.api.refresh();
+  e.ack(e.requests.at(-1),{revision:2,friends:[user('1002','森林')]});await list;
+  assert.equal(e.get('.social-tab-chat').disabled,false);
+  e.get('.social-tab-chat').click();assert.deepEqual(chats,['1002']);
+  await show();
+  assert.equal(e.get('.social-card-age b').textContent,'13 (还差3小时升级)');
+  const mail=e.get('.social-tab-mail'),chat=e.get('.social-tab-chat');
+  const fresh=e.api.refresh();e.ack(e.requests.at(-1),{revision:3,friends:[]});await fresh;
+  assert.equal(e.get('.social-card-age b').textContent,'—');mail.click();chat.click();
+  assert.deepEqual(chats,['1002']);assert.equal(e.get('.social-tab-mail').disabled,true);
+  e.get('.social-tab-block').click();
+  const confirm=e.get('.social-card-block-confirm');assert.ok(confirm);
+  assert.equal(e.get('.social-card-actions').inert,true);
+  const calls=e.requests.length;e.get('.social-tab-add').click();assert.equal(e.requests.length,calls);
+  const ask=e.get('.social-card-confirm');ask.events.keydown[0]({key:'Escape',stopPropagation(){}});
+  assert.equal(e.get('.social-card-actions').inert,false);
+  assert.equal(e.context.document.activeElement,e.get('.social-tab-block'));
+  const n=e.requests.length;confirm.click();assert.equal(e.requests.length,n);
+  e.get('.social-tab-block').click();e.get('.social-card-block-confirm').click();
+  assert.equal(e.requests.at(-1).url,'/api/friends/block');assert.deepEqual(body(e.requests.at(-1)),{target:'1002'});
+  e.ack(e.requests.at(-1),{message:'已加入黑名单'});await settled();
+  e.ack(e.requests.at(-1),{revision:4,blocks:[{account:'1002'}]});await settled();
+  assert.equal(e.get('.social-card-book'),null);
+});
+
+test('06:11：收到已同意通知后等服务器名单确认，再从右下角发起聊天；刷新、重复、乱序、换号不误报',async()=>{
+  const e=environment(),opened=[];
+  const user2={...user('1002','桃子'),since:1600000000000};
+  const accepted={peer:'1002',since:user2.since,requestId:9};
+  const packet=(row=accepted)=>e.api.onRealtime({type:'social-changed',accepted:row});
+  const respond=async (friends,revision)=>{e.tick();e.ack(e.requests.at(-1),{friends,revision});await settled();};
+  e.context.BoxPrivateChat={open:peer=>opened.push(peer)};
+  await e.init();packet();packet();
+  assert.equal(e.get('.social-friend-notice'),null);
+  await respond([user2],2);
+  const pop=e.get('.social-friend-notice');
+  assert.equal(pop.querySelector('.social-toast-text').textContent,'桃子 同意加你为好友。');
+  assert.equal(pop.dataset.friend,'1002');assert.equal(pop.dataset.since,String(user2.since));
+  const chat=button(e,'发起聊天','.social-friend-notice');chat.click();chat.click();
+  assert.deepEqual(opened,['1002']);assert.equal(e.get('.social-friend-notice'),null);
+  packet();await respond([user2],2);assert.equal(e.get('.social-friend-notice'),null);
+  packet({...accepted,requestId:10,since:1});await respond([user2],3);assert.equal(e.get('.social-friend-notice'),null);
+  packet({...accepted,requestId:11});await respond([],4);assert.equal(e.get('.social-friend-notice'),null);
+  packet({...accepted,requestId:12});await respond([{...user2,name:'<script>'}],5);
+  assert.equal(e.get('.social-toast-text').querySelector('script'),null);
+  const stale=button(e,'发起聊天','.social-friend-notice'),fresh=e.api.refresh();
+  e.ack(e.requests.at(-1),{friends:[],revision:6});await fresh;
+  stale.click();assert.deepEqual(opened,['1002']);assert.equal(e.get('.social-friend-notice'),null);
+  packet({...accepted,requestId:13});e.adopt({...e.profile,account:'1009'});await respond([user2],1);
+  assert.equal(e.get('.social-friend-notice'),null);
+});
+
+test('关闭好友申请提醒后不再弹同意提醒，好友上线开关单独生效',async()=>{
+  const e=environment(),u={...user('1002','小雪'),since:100};
+  await e.init({friends:[u]});e.api.onRealtime({type:'social-presence',user:{account:'1002',online:true}});
+  const settings=e.get('.social-toast-settings').querySelectorAll('input');
+  settings[1].checked=false;settings[1].events.change[0]();
+  assert.equal(settings[0].checked,true);
+  e.tick();e.api.onRealtime({type:'social-changed',accepted:{peer:'1002',since:100,requestId:22}});
+  e.tick();e.ack(e.requests.at(-1),{friends:[u],revision:3});await settled();
+  assert.equal(e.get('.social-friend-notice'),null);
+});
+
+test('同意先到时不再弹等待回应，申请仍在时仅发一次回执',async()=>{
+  for(const accepted of [true,false]){
+    const e=environment();await e.init();
+    const alerts=[];
+    e.context.swal=opts=>alerts.push(opts);
+    const open=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'小蜂蜜'}});await open;
+    e.get('.social-tab-add').click();
+    const outgoing={id:7,state:'pending',sender:{account:'1001'},recipient:{account:'1002'}};
+    e.ack(e.requests.at(-1),{request:outgoing});await settled();
+    e.ack(e.requests.at(-1),{revision:2,...(accepted?{friends:[user('1002','小蜂蜜')]}:{outgoing:[outgoing]})});
+    await settled();
+    assert.deepEqual(alerts.map(a=>a.text),accepted?[]:['添加好友的请求已经发送，等待回应！']);
+  }
 });

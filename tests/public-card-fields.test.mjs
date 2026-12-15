@@ -239,3 +239,22 @@ test('right pages project only the authenticated stock, without mutating a singl
   assert.ok(!read(owner).equipment.some(row=>row.id==='toolboxes'));
   assert.deepEqual(read(owner).eggs,[]);
 });
+
+test('公开名片只向自己和当前好友显示背包同源盒龄，离线不涨级、不公开在线账本',t=>{
+  const f=fixture(t),a=f.user('名片持有人'),b=f.user('访问者'),stranger=f.user('路人');
+  f.store.recordOnlinePresence(a);
+  f.db.prepare('UPDATE online_gift_days SET online_ms=? WHERE account=?').run(11*3600000+1000,a);
+  const id=f.store.requestFriend(b,a).request.id;
+  assert.equal(f.read(b,a).progress.playAge,undefined);
+  f.store.respondFriend(a,id,'accept');
+  const age=f.store.getBackpack(a).book.age;
+  assert.deepEqual(age,{level:1,remainingHours:8,rule:'local-play-hours-v1'});
+  const before=f.snapshot();
+  f.advance(9*86400000);
+  assert.deepEqual(f.read(a,a).progress.playAge,age);
+  assert.deepEqual(f.read(b,a).progress.playAge,age);
+  assert.equal(f.read(stranger,a).progress.playAge,undefined);
+  assert.equal(f.snapshot(),before);
+  f.store.removeFriend(b,a);assert.equal(f.read(b,a).progress.playAge,undefined);
+  f.store.blockFriend(a,b);assert.throws(()=>f.read(b,a),{code:'PLAYER_UNAVAILABLE'});
+});

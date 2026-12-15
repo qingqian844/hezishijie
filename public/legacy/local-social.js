@@ -9,8 +9,9 @@
   let profile=null,host=null,initialized=false,state=emptyList();
   let version=0,readVersion=0,searchVersion=0,searchResults=null,writing=false,refreshTimer=0,menu=null,banner=null,statusNode=null;
   let card=null,cardVersion=0,cardFocus=null,friendAck=null,toast=null,toastTimer=0,onlineNotices=true;
-  const noticeTimes=new Map();
-  let lastTowerAward=null;
+  const noticeTimes=new Map(),pendingAcceptances=new Map(),shownAcceptances=new Map();
+  let acceptanceNotices=true;
+  let lastTowerAward=null,cardTabs=null;
   const initialGroups=()=>({g:false,f:false,b:false,r:true,o:false});
   let expanded=initialGroups();
   const names=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
@@ -42,7 +43,7 @@
   function ownsFriendAck(ack){return !!ack&&$('.swal-modal')===ack.modal&&document.body.contains(ack.text)&&ack.modal.contains(ack.text);}
   function dropFriendAck(){const ack=friendAck;friendAck=null;if(ownsFriendAck(ack))root.swal.close();}
   function closeCard(){
-    dropFriendAck();++cardVersion;locationCard=null;
+    closePeerMenu();dropFriendAck();++cardVersion;locationCard=cardTabs=null;
     if(!card)return;
     card.remove();card=null;cardFocus?.focus?.();cardFocus=null;
     root.BoxPrivateChat?.resumeReading?.();
@@ -55,12 +56,14 @@
     if(displayedVersion!==cardVersion||!card?.contains(panel)||who!==account()||server!==currentServer()||scene!==currentScene()||epoch!==version)return;
     // A successful HTTP response may instead describe an existing friendship or
     // an incoming request. Only this account's confirmed outgoing request fits.
+    // The other player may have already responded by the time the list refresh completes.
+    if(relation(user.account)!=='outgoing'||!state.outgoing.some(row=>row.id===sent?.id))return;
     if(!Number.isSafeInteger(sent?.id)||sent.id<1||sent.state!=='pending'||sent.sender?.account!==who||sent.recipient?.account!==user.account)return;
     if(typeof root.swal!=='function'||$('.swal-overlay--show-modal')||$('.swal-modal')!==modal||modal?.firstElementChild!==content)return;
     const focus=cardFocus;closeCard();
     if(!$('#socialFriendAckStyle')){const style=node('style');style.id='socialFriendAckStyle';style.textContent='.swal-modal.social-friend-request-ack::after{background:#cfeeda}';document.body.append(style);}
     const result=root.swal({title:'系统提示',text:'添加好友的请求已经发送，等待回应！',buttons:'确定',className:'social-friend-request-ack',closeOnClickOutside:true,closeOnEsc:true});
-    const ack={modal:$('.swal-modal'),text:$('.swal-modal .swal-text'),cardVersion};friendAck=ack;
+    const ack={target:user.account,modal:$('.swal-modal'),text:$('.swal-modal .swal-text'),cardVersion};friendAck=ack;
     Promise.resolve(result).then(value=>{if(friendAck!==ack)return;friendAck=null;if(value===true&&ownsFriendAck(ack)&&ack.cardVersion===cardVersion&&who===account()&&server===currentServer()&&scene===currentScene()&&epoch===version&&document.body.contains(focus))focus.focus?.();});
   }
   function closeNotice(){clearTimeout(toastTimer);toastTimer=0;toast?.remove();toast=null;}
@@ -91,20 +94,66 @@
     toast.addEventListener('pointerenter',()=>clearTimeout(toastTimer));toast.addEventListener('pointerleave',dismissNoticeLater);
     ($('#mapContainer')||document.body).append(toast);dismissNoticeLater();
   }
+  // E3 06:11. A generic refresh, presence change or an old friend at login
+  // isn't an acceptance. Keep a short-lived hint until the fresh list arrives.
+  function queueAcceptance(row){
+    const peer=row?.peer;
+    if(!initialized||!acceptanceNotices||!safeAccount(peer)||peer===account()||
+       publicInt(row.requestId,1)===null||publicInt(row.since)===null||row.since>8640000000000000||
+       (shownAcceptances.get(peer)||0)>=row.requestId||
+       (pendingAcceptances.get(peer)?.id||0)>=row.requestId)return;
+    pendingAcceptances.set(peer,{id:row.requestId,since:row.since,expires:Date.now()+30000});
+  }
+  function reconcileNotices(){
+    if(friendAck&&relation(friendAck.target)!=='outgoing')dropFriendAck();
+    const friend=id=>state.friends.find(user=>user.account===id);
+    if(toast?.dataset.friend){
+      const current=friend(toast.dataset.friend);
+      if(!current||toast.dataset.since&&String(current.since)!==toast.dataset.since)closeNotice();
+    }
+    if(writing)return;
+    for(const [peer,event] of pendingAcceptances){
+      pendingAcceptances.delete(peer);
+      const user=friend(peer);
+      if(!user||user.since!==event.since||!acceptanceNotices||event.expires<Date.now()||
+        (shownAcceptances.get(peer)||0)>=event.id)continue;
+      shownAcceptances.set(peer,event.id);
+      if(shownAcceptances.size>500)shownAcceptances.delete(shownAcceptances.keys().next().value);
+      friendNotice(user,event.since);
+    }
+  }
   function notifyOnline(user){
     if(!onlineNotices||!safeAccount(user.account))return;
     const time=Date.now();if(time-(noticeTimes.get(user.account)||0)<30000)return;noticeTimes.set(user.account,time);
-    closeNotice();toast=node('aside','social-online-toast');
+    if(toast?.dataset.since)return;
+    friendNotice(user);
+  }
+  function friendNotice(user,since){
+    const accepted=since!==undefined;
+    const current=()=>relation(user.account)==='friend'&&(!accepted||
+      state.friends.some(row=>row.account===user.account&&row.since===since));
+    const view=()=>{if(current())openCard(user.account);};
+    closeNotice();toast=node('aside','social-online-toast social-friend-notice');
+    toast.dataset.friend=user.account;if(accepted)toast.dataset.since=String(since);
+    const time=accepted?since:Date.now();
     const head=node('div','social-toast-head'),stamp=new Date(time).toLocaleTimeString('zh-CN',{hour12:false});
-    head.append(node('span','',stamp),button('×',closeNotice,'social-toast-close'));
-    const text=node('p','social-toast-text'),name=button(user.name,()=>openCard(user.account),'social-text-link');text.append(name,document.createTextNode(' 上线了'));
+    const dismiss=button('×',closeNotice,'social-toast-close');dismiss.setAttribute('aria-label','关闭好友提醒');
+    head.append(node('span','',stamp),dismiss);
+    const text=node('p','social-toast-text');
+    text.append(button(user.name,view,'social-text-link'),document.createTextNode(accepted?' 同意加你为好友。':' 上线了'));
     const settings=node('div','social-toast-settings');settings.hidden=true;
     const label=node('label',''),check=node('input','');check.type='checkbox';check.checked=onlineNotices;
-    check.addEventListener('change',()=>{onlineNotices=check.checked;});label.append(check,document.createTextNode('提醒好友上线'));settings.append(label);
+    check.addEventListener('change',()=>{onlineNotices=check.checked;});
+    label.append(check,document.createTextNode('提醒好友上线'));settings.append(label);
+    const consent=node('label',''),show=node('input','');show.type='checkbox';show.checked=acceptanceNotices;
+    show.addEventListener('change',()=>{acceptanceNotices=show.checked;if(!acceptanceNotices)pendingAcceptances.clear();});
+    consent.append(show,document.createTextNode('提醒好友通过申请'));settings.append(consent);
     const foot=node('div','social-toast-foot');
-    foot.append(button('设置',()=>{settings.hidden=!settings.hidden;},'social-text-link'),button('查看名片',()=>openCard(user.account),'social-text-link'));
+    foot.append(button('设置',()=>{settings.hidden=!settings.hidden;},'social-text-link'));
+    if(!root.BoxPrivateChat?.open)foot.append(button('查看名片',view,'social-text-link'));
     if(root.BoxPrivateChat?.open)foot.append(button('发起聊天',()=>{
-      closeNotice();if(relation(user.account)==='friend')root.BoxPrivateChat.open(user.account);
+      if(!current())return;
+      closeNotice();closeCard();root.BoxPrivateChat.open(user.account);
     },'social-text-link'));
     toast.append(head,text,settings,foot);showNotice();
   }
@@ -260,7 +309,154 @@
       if(locationCard===bar){bar.busy=false;updateLocation();}
     }
   }
-  function renderCard(user,message=''){
+  // E3 05:59–06:00. The hit target belongs to the remote box, not its
+  // transparent 200px name strip or its companion. Keep the name shortcut.
+  let peerMenu=null;
+  function closePeerMenu(refocus=false){
+    const old=peerMenu;if(!old)return;
+    peerMenu=null;old.menu.remove();old.hit.setAttribute('aria-expanded','false');
+    if(refocus&&document.body.contains(old.hit))old.hit.focus();
+  }
+  function forgetPeer(el){if(peerMenu?.el===el)closePeerMenu();}
+  function preparePeer(el,name){
+    if(!initialized||!el||!safeAccount(el.dataset?.account))return;
+    let hit=el.querySelector('.social-peer-hit');
+    if(!hit){
+      hit=node('button','social-peer-hit');hit.type='button';hit.setAttribute('aria-expanded','false');
+      const who=account();
+      hit.addEventListener('pointerdown',event=>event.stopPropagation());
+      hit.addEventListener('click',event=>{
+        event.stopPropagation();
+        if(who!==account()||!document.body.contains(el)||el.dataset.account===who)return;
+        if(peerMenu?.el===el){closePeerMenu();return;}
+        showPeerMenu(el,hit);
+      });
+      el.append(hit);
+    }
+    const label='查看 '+name+' 的名片或勋章';
+    if(hit.getAttribute('aria-label')!==label)hit.setAttribute('aria-label',label);
+  }
+  function showPeerMenu(el,hit){
+    closeMenu();closePeerMenu();
+    const stage=$('#mapContainer'),target=el.dataset.account;
+    if(!stage?.contains(el)||!safeAccount(target)||card||writing)return;
+    const options=node('div','social-peer-menu'),rootBox=stage.getBoundingClientRect(),box=hit.getBoundingClientRect();
+    const x=(box.left-rootBox.left+box.width/2)*1024/(rootBox.width||1024);
+    const y=(box.top-rootBox.top+box.height/2)*630/(rootBox.height||630);
+    // Keep both choices inside the stage and above the bottom bar near edges.
+    const sideways=y<132||y>464;
+    if(sideways)options.classList.toggle('sideways',true);
+    options.style.left=Math.max(4,Math.min(964,x+(sideways?(x>900?-92:36):-28)))+'px';
+    options.style.top=Math.max(50,Math.min(sideways?366:382,y-89))+'px';
+    options.setAttribute('role','group');options.setAttribute('aria-label','玩家操作');
+    const choose=medals=>{
+      if(peerMenu?.el!==el||!stage.contains(el)||target!==el.dataset.account)return;
+      closePeerMenu(true);openCard(target,medals);
+    };
+    const info=button('名片',()=>choose(false),'social-peer-card');
+    const medals=button('勋章',()=>choose(true),'social-peer-medals');
+    options.addEventListener('pointerdown',event=>event.stopPropagation());
+    options.addEventListener('click',event=>event.stopPropagation());
+    options.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){event.stopPropagation();closePeerMenu(true);}
+      if(['ArrowUp','ArrowDown'].includes(event.key)){
+        event.preventDefault();event.stopPropagation();
+        (event.target===info?medals:info).focus();
+      }
+    });
+    options.append(info,medals);stage.append(options);
+    peerMenu={el,menu:options,hit};hit.setAttribute('aria-expanded','true');info.focus({preventScroll:true});
+  }
+  // Only the two buttons are filmed. The second page uses existing public
+  // achievements; no inventory, made-up awards or additional writes.
+  function medalPage(user,holder){
+    const progress=user.progress,heading=node('h3','social-awards-heading','公民勋章');
+    const score=node('div','social-award-score');
+    score.append(node('i',''),node('strong','','荣誉 '+stat(publicInt(progress?.honor))),
+      node('span','','公民 Lv'+stat(publicInt(progress?.level,1))));
+    const stats=node('div','social-award-stats');
+    for(const [label,key] of [['爱心','love'],['快乐','happiness'],['小红花','redFlowers']]){
+      const item=node('span','social-award-'+key,label);
+      item.append(node('b','',stat(publicInt(progress?.[key]))));stats.append(item);
+    }
+    const badges=node('div','social-award-jobs');
+    const jobs=Array.isArray(user.professions)?user.professions:[];
+    for(const job of jobs.slice(0,4)){
+      if(!publicText(job?.name)||!publicInt(job.level,1))continue;
+      const badge=node('div','social-award-job');
+      badge.append(node('span','',job.name),node('b','','Lv'+job.level));badges.append(badge);
+    }
+    holder.append(heading,score,stats,node('h4','','职业成长'),badges);
+    if(!badges.children.length)badges.append(node('span','','暂无职业资料'));
+  }
+  function attachTabs(panel,user,versionId,actions){
+    const id=user.account;
+    if(!safeAccount(id)||id===account())return;
+    actions.classList.toggle('social-card-tabs',true);
+    actions.setAttribute('role','group');actions.setAttribute('aria-label','名片操作');
+    const live=()=>versionId===cardVersion&&card?.contains(panel)&&!writing;
+    function tab(key,label,run,disabled){
+      const control=button(label,event=>{if(live()&&!panel.querySelector('.social-card-confirm'))run(event.currentTarget);},'social-card-button social-tab-'+key);
+      control.disabled=!!disabled||writing;control.dataset.label=label;
+      control.setAttribute('aria-label',label);control.title=label;
+      control.append(node('span','social-tab-icon'));
+      return control;
+    }
+    function refreshTabs(){
+      const type=relation(id),friend=type==='friend';
+      const label={friend:'已是好友',incoming:'查看申请',outgoing:'等待同意',blocked:'已屏蔽'}[type]||'加好友';
+      const add=tab('add',label,control=>{
+        if(relation(id)==='incoming'){closeCard();expanded.r=true;searchResults=null;open();return;}
+        if(relation(id)==='none')requestFromCard(user,panel,versionId,control);
+      },type!=='none'&&type!=='incoming');
+      const chat=tab('chat','发起聊天',()=>{
+        if(relation(id)==='friend'&&root.BoxPrivateChat?.open){closeCard();root.BoxPrivateChat.open(id);}
+      },!friend);
+      const house=tab('house','拜访小家',()=>{if(relation(id)==='friend'){closeCard();visit(id,'home');}},!friend);
+      const mail=tab('mail','给好友写信',()=>{
+        if(relation(id)!=='friend'||!root.BoxPost?.openCompose)return;
+        closeCard();close();root.BoxPrivateChat?.close?.();root.BoxPost.openCompose(id);
+      },!friend||!root.BoxPost?.openCompose);
+      const block=tab('block','加入黑名单',()=>{
+        if(relation(id)==='blocked')return;
+        const ask=node('section','social-card-confirm');
+        ask.setAttribute('role','alertdialog');ask.setAttribute('aria-label','加入黑名单');ask.setAttribute('aria-modal','true');
+        const cancel=button('取消',()=>{
+          ask.remove();
+          for(const child of panel.children)child.inert=false;
+          panel.querySelector('.social-tab-block')?.focus();
+        },'social-card-cancel');
+        const yes=button('确定',async()=>{
+          if(!live()||!panel.contains(ask)||relation(id)==='blocked')return;
+          yes.disabled=cancel.disabled=true;
+          const result=await write('/api/friends/block',{target:id});
+          if(!live())return;
+          if(result||relation(id)==='blocked'){closeCard();return;}
+          ask.querySelector('p').textContent='未加入黑名单，请稍后重试。';cancel.disabled=false;
+        },'social-card-block-confirm');
+        ask.addEventListener('keydown',event=>{
+          if(event.key==='Escape'){event.stopPropagation();cancel.click();}
+          if(event.key==='Tab'){
+            event.preventDefault();event.stopPropagation();
+            (event.target===cancel&&!yes.disabled?yes:cancel).focus();
+          }
+        });
+        for(const child of panel.children)child.inert=true;
+        ask.append(node('p','','要将 '+user.name+' 加入黑名单吗？'),cancel,yes);panel.append(ask);cancel.focus();
+      },type==='blocked');
+      actions.replaceChildren(add,chat,house,mail,block);
+      if(friend&&root.BoxYard?.canExchange){
+        const share=tab('share','交换礼物盒',()=>{
+          if(relation(id)!=='friend'||!root.BoxYard?.canExchange)return;
+          closeCard();root.BoxYard.openExchange(id,user.name);
+        });
+        actions.append(share);
+      }
+    }
+    refreshTabs();
+    return refreshTabs;
+  }
+  function renderCard(user,message='',showMedals=false){
     if(!card)return;const displayedVersion=cardVersion;locationCard=null;card.replaceChildren();
     const panel=node('section','social-card-book');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',String(user?.name||'盒子')+'的名片');
     panel.addEventListener('pointerdown',event=>event.stopPropagation());panel.addEventListener('click',event=>event.stopPropagation());
@@ -271,13 +467,19 @@
       const tag=node('div','social-card-worn-title',user.progress.title);
       tag.title=user.progress.title;tag.setAttribute('aria-label','称号：'+tag.title);panel.append(tag);
     }
+    else if(!message)panel.append(node('div','social-card-worn-title','无'));
     const data=node('div','social-card-personal'),team=cardTeam(user?.team);
+    const age=user?.progress?.playAge;
+    const visible=age?.rule==='local-play-hours-v1'&&publicInt(age.level)!==null&&
+      publicInt(age.remainingHours)!==null&&age.remainingHours<=10&&
+      (user.account===account()||relation(user.account)==='friend');
     const ageRule=user?.boxAge?.rule==='local-elapsed-hours-v1',hours=ageRule?publicInt(user?.boxAge?.hours):null;
-    for(const [kind,key,value] of [['account','盒号',safeAccount(user?.account)?user.account:'—'],['hall','堂号',team.id],['team','团队',team.name],['age','盒龄',hours===null?'—':hours+' 小时']]){
+    const ageLabel=visible?age.level+' (还差'+(age.remainingHours||'不足1')+'小时升级)':hours===null?'—':hours+' 小时';
+    for(const [kind,key,value] of [['account','盒号',safeAccount(user?.account)?user.account:'—'],['hall','堂号',team.id],['team','团队',team.name],['age','盒龄',ageLabel]]){
       const line=node('div','social-card-fact social-card-'+kind);line.append(node('span','',key+'：'),node('b','',value));
-      if(kind==='age'&&ageRule){
-        line.tabIndex=0;line.dataset.rule='local-elapsed-hours-v1';line.setAttribute('aria-describedby','social-card-age-rule');
-        const tip=node('span','social-card-rule-tip','盒龄按注册以来经过的完整小时计算；这是本地重建规则。');tip.id='social-card-age-rule';tip.setAttribute('role','tooltip');line.append(tip);
+      if(kind==='age'&&(visible||ageRule)){
+        line.tabIndex=0;line.dataset.rule=visible?age.rule:'local-elapsed-hours-v1';line.setAttribute('aria-describedby','social-card-age-rule');
+        const tip=node('span','social-card-rule-tip',visible?'按累计在线时长计算，每满10小时升级；这是本地重建规则。':'盒龄按注册以来经过的完整小时计算；这是本地重建规则。');tip.id='social-card-age-rule';tip.setAttribute('role','tooltip');line.append(tip);
       }
       data.append(line);
     }
@@ -304,21 +506,24 @@
       const target=user.account!==account()?'&target='+encodeURIComponent(user.account):'';
       closeCard();root.BoxGame.openYinweiFrame('canvas/yinwei/index.html?view=duels&combatMode=kunta'+target,'隐卫道场');
     }}:{};
+    if(!message){
+      const awards=node('section','social-card-awards');
+      const switcher=button('',()=>turn(!showMedals),'social-card-toggle');
+      function turn(next){
+        showMedals=next;right.hidden=next;awards.hidden=!next;
+        awards.replaceChildren();if(next)medalPage(user,awards);
+        switcher.textContent=next?'名片':'勋章';
+        switcher.setAttribute('aria-label',next?'返回玩家名片':'查看公民勋章');
+        panel.querySelector('.social-card-title').textContent=(user.name||'盒子')+(next?' 的勋章':' 的名片');
+      }
+      turn(showMedals);panel.append(awards,switcher);
+    }
     root.BoxKuntaCard.render(right,kunta,user?.kuntaAppearance,duelOptions);panel.append(right);
     const actions=node('div','social-card-actions');
-    if(user?.account&&user.account!==account()){
-      const known=relation(user.account);
-      const add=button(known==='friend'?'已是好友':known==='outgoing'?'等待同意':'加好友',event=>requestFromCard(user,panel,displayedVersion,event.currentTarget),'social-card-button');add.disabled=known!=='none'||writing;
-      actions.append(add);
-      const visitButton=button('拜访小家',()=>{if(relation(user.account)!=='friend')return;closeCard();visit(user.account,'home');},'social-card-button');visitButton.disabled=known!=='friend';actions.append(visitButton);
-      if(known==='friend'&&root.BoxYard?.canExchange){
-        const share=button('交换礼物盒',()=>{
-          if(displayedVersion!==cardVersion||!card?.contains(panel)||relation(user.account)!=='friend'||!root.BoxYard?.canExchange)return;
-          closeCard();root.BoxYard.openExchange(user.account,user.name);
-        },'social-card-button');
-        actions.append(share);
-      }
-      const chatButton=button('发起聊天',()=>{if(relation(user.account)==='friend'){closeCard();root.BoxPrivateChat?.open?.(user.account);}},'social-card-button');chatButton.disabled=known!=='friend';actions.append(chatButton);
+    cardTabs=null;
+    if(!message&&user?.account&&user.account!==account()){
+      const refreshTabs=attachTabs(panel,user,displayedVersion,actions);
+      cardTabs={id:user.account,known:relation(user.account),writing,refreshTabs};
     }
     if(user?.account===account()){
       const ownKunta=button('我的昆塔',()=>{
@@ -330,7 +535,8 @@
     panel.append(actions,node('p','social-card-status',message||''));card.append(panel);panel.querySelector('.social-card-close')?.focus();
     if(!message)mountLocation(panel,name,user.account);
   }
-  async function openCard(target){
+  async function openCard(target,showMedals=false){
+    closePeerMenu();
     if(!safeAccount(target))return false;dropFriendAck();const token=++cardVersion,who=account();closeMenu();
     if(!card){cardFocus=document.activeElement;card=node('div','social-card-overlay');card.addEventListener('pointerdown',event=>event.stopPropagation());card.addEventListener('click',event=>{event.stopPropagation();if(event.target===card)closeCard();});($('#mapContainer')||document.body).append(card);}
     const known=state.friends.find(row=>row.account===target)||searchResults?.find(row=>row.account===target);renderCard({account:target,name:known?.name||'盒子'},'正在读取名片…');
@@ -338,7 +544,7 @@
       const data=await request('/api/players/'+encodeURIComponent(target)+'/public');
       if(token!==cardVersion||who!==account()||!card)return false;
       if(data.user?.account!==target)throw Error('名片资料无效');
-      renderCard(data.user);return true;
+      renderCard(data.user,'',showMedals===true);return true;
     }catch(error){if(token===cardVersion&&card)renderCard({account:target,name:known?.name||'盒子'},error.message||'名片暂时无法读取');return false;}
   }
   function scheduleRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{refreshTimer=0;if(!writing)refresh().catch(error=>report(error.message,true));},120);}
@@ -363,7 +569,20 @@
     root.BoxPrivateChat?.reconcileFriends?.({friends:state.friends,blocks:state.blocks,revision:state.revision});
     // A mutation or a friend's name change can invalidate displayed search state.
     if(searchResults)searchResults=searchResults.map(user=>({...user,relation:relation(user.account)}));
-    updateLocation();render();return true;
+    if(cardTabs){
+      const type=relation(cardTabs.id);
+      if(type==='blocked')closeCard();
+      else{
+        if(cardTabs.known==='friend'&&type!=='friend'){
+          const field=card?.querySelector('.social-card-age');
+          if(field?.dataset.rule==='local-play-hours-v1')field.replaceChildren(node('span','','盒龄：'),node('b','','—'));
+        }
+        if(cardTabs.known!==type||cardTabs.writing!==writing){
+          cardTabs.known=type;cardTabs.writing=writing;cardTabs.refreshTabs?.();
+        }
+      }
+    }
+    updateLocation();render();reconcileNotices();return true;
   }
   function relation(target){
     if(target===account())return 'self';if(state.blocks.some(user=>user.account===target))return 'blocked';
@@ -582,7 +801,7 @@
     if(!privateScenes.has(self.scene)||String(self.owner||account())===ownerForScene(self.scene))paintHouse();
   }
   function onRealtime(packet){
-    if(packet.type==='social-changed'){scheduleRefresh();return;}
+    if(packet.type==='social-changed'){if(packet.accepted)queueAcceptance(packet.accepted);scheduleRefresh();return;}
     if(packet.type==='social-presence'){
       const user=state.friends.find(value=>value.account===packet.user?.account);
       if(!user)return;
@@ -606,6 +825,7 @@
   function resetList(){
     ++version;++readVersion;++searchVersion;clearTimeout(refreshTimer);refreshTimer=0;
     closeMenu();closeCard();closeNotice();noticeTimes.clear();lastTowerAward=null;
+    pendingAcceptances.clear();shownAcceptances.clear();onlineNotices=acceptanceNotices=true;
     searchResults=null;state=emptyList();expanded=initialGroups();
     const input=$('#maimai .mm-q');if(input)input.value='';
     report('');render();
@@ -635,10 +855,12 @@
       if(changed){resetList();setHost(mine());scheduleRefresh();}
       else if(host?.account===account())host=mine();paintHouse();
     }});
-    document.addEventListener('pointerdown',event=>{if(menu&&!menu.contains(event.target)&&!event.target.closest('#maimai'))closeMenu();});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMenu();closeCard();closeNotice();}});
+    document.addEventListener('pointerdown',event=>{
+      if(peerMenu&&!peerMenu.menu.contains(event.target)&&!peerMenu.hit.contains(event.target))closePeerMenu();
+      if(menu&&!menu.contains(event.target)&&!event.target.closest('#maimai'))closeMenu();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'){closePeerMenu(true);closeMenu();closeCard();closeNotice();}});
     document.addEventListener('click',event=>{const peer=event.target?.closest?.('.remote-avatar'),name=event.target?.closest?.('.name');if(peer&&name&&safeAccount(peer.dataset.account)){event.preventDefault();event.stopImmediatePropagation();openCard(peer.dataset.account);}},true);
-    root.addEventListener('pagehide',()=>{++version;++readVersion;clearTimeout(refreshTimer);closeMenu();closeCard();closeNotice();noticeTimes.clear();});
+    root.addEventListener('pagehide',()=>{++version;++readVersion;clearTimeout(refreshTimer);closeMenu();closeCard();closeNotice();noticeTimes.clear();pendingAcceptances.clear();});
     root.addEventListener('box:logout',()=>{close();resetList();});
     render();
     const restoredOwner=profile.visitOwner,restoredAccount=account(),restoreVersion=version;
@@ -647,6 +869,6 @@
     }else setHost(mine());
     refresh().catch(error=>report(error.message,true));return api;
   }
-  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,findFriends,visit,goHome,portrait,openCard,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
+  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,findFriends,visit,goHome,portrait,preparePeer,forgetPeer,openCard,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
   root.BoxSocial=api;
 })(globalThis);

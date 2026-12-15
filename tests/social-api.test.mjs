@@ -20,7 +20,7 @@ async function fixture(t,{persistent=false}={}){
   const filename=directory?join(directory,'world.sqlite'):':memory:';let number=3456780;
   const store=createStore({filename,accountNumber:()=>String(++number)}),stores=[store],sockets=[];
   let realtime;
-  const api=createApi({store,rateLimits:false,onProfile:profile=>realtime.updateProfile(profile),onSocial:accounts=>realtime.notifySocial(accounts),onHomeChanged:account=>realtime.notifyHomeChanged(account),getPresence:account=>realtime.getPresence(account)});
+  const api=createApi({store,rateLimits:false,onProfile:profile=>realtime.updateProfile(profile),onSocial:(accounts,accepted)=>realtime.notifySocial(accounts,accepted),onHomeChanged:account=>realtime.notifyHomeChanged(account),getPresence:account=>realtime.getPresence(account)});
   const server=http.createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));
   realtime=attachRealtime({server,store,sceneIds:['coffee2','coffee','home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1','garage','spiritRoom'],origin:undefined});
   server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
@@ -302,4 +302,30 @@ test('the card locator verifies live station and owner and never changes either 
   assert.equal(notice.user.owner,b.account);
   assert.equal((await f.request(a,via)).body.presence.scene,'farm');
   f.store.blockFriend(b.account,a.account);assert.equal((await f.request(a,via)).status,403);
+});
+
+test('第三集 06:11：只有申请人收到一次同意提醒；重复同意、拒绝、旁观和旧请求无提醒',async t=>{
+  const f=await fixture(t),a=f.user('申请人'),b=f.user('接受人'),c=f.user('旁观者');
+  const [me,peer,other]=await Promise.all([a,b,c].map(f.connect));
+  await Promise.all([me,peer,other].map(ws=>ws.join()));
+  const post=(actor,path,body)=>f.request(actor,'/api/friends/'+path,{method:'POST',body});
+  const requestId=(await post(a,'request',{target:b.account})).body.request.id;
+  const response=await post(b,'respond',{requestId,decision:'accept'});
+  assert.equal(response.status,200);assert.deepEqual(response.body,{message:'已经成为好友'});
+  const {accepted}=await me.wait('social-changed',p=>p.accepted);
+  assert.deepEqual(accepted,{peer:b.account,requestId,since:f.store.getFriends(a.account).friends[0].since});
+  assert.equal((await post(b,'respond',{requestId,decision:'accept'})).status,200);
+  const event={applicant:a.account,...accepted};
+  assert.equal(f.store.currentFriendAcceptance(event),true);
+  await post(b,'remove',{target:a.account});
+  assert.equal(f.store.currentFriendAcceptance(event),false);
+  const next=(await post(a,'request',{target:b.account})).body.request.id;
+  const from=me.log.length;
+  await post(b,'respond',{requestId:next,decision:'reject'});
+  await me.wait('social-changed',()=>true,{from});
+  f.friends(a,b);assert.equal(f.store.currentFriendAcceptance(event),false);
+  const last=me.log.length;
+  await f.realtime.notifySocial([a.account],event);await me.wait('social-changed',()=>true,{from:last});
+  assert.equal(me.log.filter(p=>p.accepted).length,1);
+  assert.equal(peer.log.some(p=>p.accepted),false);assert.equal(other.log.some(p=>p.accepted),false);
 });

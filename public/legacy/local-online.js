@@ -186,7 +186,7 @@
   function send(packet){if(!ready())return false;socket.send(JSON.stringify(packet));return true;}
   function depth(el,y){const k=Math.max(0,Math.min(1,(y-90)/485));el.style.setProperty('--ds',(.86+.28*k).toFixed(3));el.style.zIndex=String(Math.round(100+79*k));}
   function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
-  function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
+  function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);root.BoxSocial?.forgetPeer?.(p.el);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
   function clearPeers(){magicSnapshot=null;root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
   function paint(p){
     const {el,data}=p,dir=Number(data.direction)||0,hat=data.outfit?.hat||data.hat||'default';
@@ -195,6 +195,7 @@
     el.querySelectorAll('.spriteFace,.spriteMouth').forEach(node=>{node.style.fill=data.skin||'lightblue';});
     root.BoxAvatarActions?.tint(el,data.skin||'lightblue');
     const name=el.querySelector('.name');if(name)name.textContent=data.name||data.account;
+    root.BoxSocial?.preparePeer?.(el,data.name||data.account);
     // A remote sprite starts as a clone of mine. Never carry over my title.
     if(name?.dataset){
       if(typeof data.title==='string'&&data.title)name.dataset.displayTitle=data.title;
@@ -237,6 +238,7 @@
     const oldX=parseFloat(getComputedStyle(p.el).left),oldY=parseFloat(getComputedStyle(p.el).top);
     const moved=packet.x!==p.data.x||packet.y!==p.data.y||packet.direction!==p.data.direction||!!packet.moving;
     const next=hasPose(packet)?serverPose(packet,packet.serverTime,p.pose):moved?null:p.pose;
+    if(moved)root.BoxSocial?.forgetPeer?.(p.el);
     if(moved||!next)root.BoxAvatarActions?.stop(p.el);
     p.pose=next;p.data={...p.data,...packet,...(!next?{pose:null}:{})};paint(p);p.el.classList.remove('greeting','dancing');clearLater(p.actionTimer);
     const distance=Math.hypot(packet.x-oldX,packet.y-oldY),speed=Number.isFinite(p.data.movementSpeed)&&p.data.movementSpeed>=40&&p.data.movementSpeed<=1000?p.data.movementSpeed:100;

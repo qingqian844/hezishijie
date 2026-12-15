@@ -247,8 +247,21 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       if(visitAllowed(c))send(c,{type:'home-changed',...scope(c)});
     }
   }
-  function notifySocial(list){
-    for(const account of new Set(list||[])){duelPresenceChanged(String(account));const c=accounts.get(String(account));if(c&&!c.removed){visitAllowed(c);spiritPairs.changed(c);send(c,{type:'social-changed'});}}
+  async function notifySocial(list,accepted){
+    for(const account of new Set(list||[])){
+      duelPresenceChanged(String(account));
+      const c=accounts.get(String(account));if(!c||c.removed)continue;
+      visitAllowed(c);spiritPairs.changed(c);
+      const packet={type:'social-changed'};
+      if(accepted?.applicant===c.account){
+        if(!await authenticated(c)||c.removed||accounts.get(c.account)!==c)continue;
+        if(store.currentFriendAcceptance(accepted)){
+          const {peer,requestId,since}=accepted;
+          packet.accepted={peer,requestId,since};
+        }
+      }
+      send(c,packet);
+    }
   }
   function notifyModeration(result,job){
     if(disposed||!result?.applied)return;
