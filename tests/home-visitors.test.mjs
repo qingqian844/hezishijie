@@ -49,3 +49,24 @@ test('strict page inputs reject malformed data without writing records or profil
 test('actual visit identities timestamps and pagination survive SQLite reopen without copied source accounts',t=>{
  const f=fixture(t),a=f.user(),b=f.user();f.friends(a,b);f.visit(b,a);const before=f.read(a).homeVisitors;f.reopen();assert.deepEqual(f.read(a).homeVisitors,before);
 });
+
+test('water and visits paginate deterministically on a read-only connection without duplicating gifts or exposing dream text',t=>{
+ const f=fixture(t),a=f.user(),b=f.user(),c=f.user();
+ f.friends(a,b);f.friends(b,c);
+ f.core.dreamAction(a,{action:'plant',text:'和大家一起去看流星',confirmed:true});
+ for(let i=0;i<7;i++)f.visit(b,a);
+ const water=()=>f.core.dreamAction(b,{action:'water',owner:a});
+ const receipt=water();assert.throws(water,{code:'DREAM_ALREADY_WATERED'});
+ const original=f.snapshot(),read=(page=1)=>f.read(a,{activityPage:page}).homeVisitors;
+ const book=read(),row=book.activity.items[0];
+ assert.equal(book.activity.total,8);assert.equal(book.activity.items.length,7);
+ assert.equal(book.visitors.total,1);assert.equal(book.visitors.items[0].visits,7);
+ assert.equal(row.type,'water');assert.equal(row.canVisit,true);assert.equal(row.visitor.account,b);
+ assert.ok(!JSON.stringify(book).includes(receipt.receiptId));assert.ok(!JSON.stringify(book).includes('去看流星'));
+ assert.equal(read(2).activity.items[0].type,'visit');
+ assert.equal(f.read(c).homeVisitors.activity.total,0);
+ assert.equal(f.snapshot(),original);
+ f.reopen();assert.deepEqual(read(),book);
+ f.core.removeFriend(a,b);assert.equal(read().activity.total,8);assert.ok(read().activity.items.every(r=>!r.canVisit));
+ f.core.blockFriend(b,a);assert.equal(read().activity.total,0);
+});

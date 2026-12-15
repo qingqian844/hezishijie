@@ -243,6 +243,12 @@ test('real cookie+WS flow keeps the host wallet private, rechecks membership and
   const {activity}=store.getHomeVisitors(host.account).homeVisitors;
   assert.equal(activity.total,1);assert.equal(activity.items[0].sharedCoins,1);
   assert.equal(activity.items[0].visitor.account,visitor.account);
+  store.dreamAction(host.account,{action:'plant',text:'和大家一起看月亮',confirmed:true});
+  store.dreamAction(visitor.account,{action:'water',owner:host.account});
+  const guestbook=await request(null,{url:'/api/home/visitors',cookie:host.cookie});
+  assert.equal(guestbook.status,200);
+  assert.deepEqual(guestbook.homeVisitors.activity.items.map(e=>[e.type,e.sharedCoins,e.canVisit]),[['water',undefined,true],['visit',1,true]]);
+  assert.equal(guestbook.homeVisitors.visitors.total,1);
   const url='/api/yard/hive';
   assert.equal((await request(null,{url,cookie:''})).status,401);
   assert.equal((await request(null,{url:url+'?owner='+host.account})).status,400);
@@ -387,4 +393,30 @@ test('a card in my own yard can exchange only with a present authenticated frien
   assert.equal(send(b).yard.garden.self.seeds,1);
   assert.equal(f.store.getYard(b,a).yard.garden.self.seeds,1);
   assert.throws(()=>send(b),{code:'YARD_EXCHANGED'});
+});
+
+test('real leaf threshold crossings are shared with current friends only, not counted as visits',t=>{
+  const f=fixture(t),a=f.user(),b=f.user(),c=f.user(),d=f.user();
+  f.friends(a,b);f.move(a);
+  const read=account=>f.store.getHomeVisitors(account).homeVisitors;
+  const levels=account=>read(account).activity.items.map(row=>[row.type,row.level,row.canVisit]);
+  f.act(a,'enter');assert.ok(f.act(a,'enter').replayed);
+  assert.deepEqual(levels(a),[]);assert.deepEqual(levels(b),[['level',2,true]]);
+  assert.deepEqual(levels(c),[]);assert.equal(read(b).visitors.total,0);
+  f.advance(1);f.friends(c,a);assert.deepEqual(levels(c),[]);
+  const {ticket}=f.act(a,'start').sweep;f.advance(3000);f.act(a,'sweep',{ticket});
+  f.reopen();assert.deepEqual(levels(b),[['level',3,true],['level',2,true]]);
+  assert.deepEqual(levels(c),[['level',3,true]]);
+  f.store.removeFriend(a,b);assert.deepEqual(levels(b),[]);
+  f.advance(1);f.friends(a,b);assert.deepEqual(levels(b),[]);
+  f.store.blockFriend(c,a);assert.deepEqual(levels(c),[]);
+  f.friends(b,d);f.move(d,d,'mushroom1');
+  const act=body=>f.store.homeAction(d,body);
+  act({action:'buy',itemId:'14369',quantity:1});
+  const place={action:'place',itemId:'14369',x:500,y:480,room:'mushroom1'};
+  const r=act(place);
+  act({action:'store',placementId:r.placement.id});act(place);
+  assert.deepEqual(levels(b),[['level',2,true]]);
+  assert.equal(read(b).activity.items[0].visitor.account,d);
+  assert.equal(read(b).visitors.total,0);
 });

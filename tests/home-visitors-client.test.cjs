@@ -7,7 +7,7 @@ function setup(){
  let profile={account:'1000001',scene:'home',revision:1,coins:3000},host='1000001',scene='home',stops=0,panelCloses=0;const requests=[],cards=[],listeners=new Map(),visibilityAtPanelClose=[];
  const emit=(n,detail)=>{for(const fn of listeners.get(n)||[])fn({detail});};const context={document,console,Promise,Intl,Date,Set,addEventListener:(n,f)=>{if(!listeners.has(n))listeners.set(n,new Set());listeners.get(n).add(f);},BoxAPI:{getProfile:()=>profile,request(url,options){return new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}));}},BoxGame:{stop(){stops++;},closePanels(){panelCloses++;warehouse.hidden=true;visibilityAtPanelClose.push(context.BoxHomeVisitors.visible);context.BoxHomeVisitors.close();}},BoxScenes:{get current(){return scene;}},BoxSocial:{get owner(){return {account:host};},openCard:a=>cards.push(a)},localStorage:{setItem(){throw Error('no client authority');},getItem(){throw Error('no local authority');}}};context.window=context;vm.runInNewContext(source,context);const api=context.BoxHomeVisitors,entry=api.mountEntry({container:map});
  function packet({total=0,activityTotal=0,page=1,activityPage=1,account=profile.account,name='真实朋友'}={}){const people=Array.from({length:Math.min(5,Math.max(0,total-(page-1)*5))},(_,i)=>({visitor:{account:String(1000002+(page-1)*5+i),name,skin:'pink',outfit:{hat:'default'}},lastVisitedAt:1791345000000-i,visits:2}));return {homeVisitors:{owner:{account,name:'我的小家'},visitors:{page,pageSize:5,total,pages:Math.max(1,Math.ceil(total/5)),items:people},activity:{page:activityPage,pageSize:7,total:activityTotal,pages:Math.max(1,Math.ceil(activityTotal/7)),items:Array.from({length:Math.min(7,Math.max(0,activityTotal-(activityPage-1)*7))},(_,i)=>({id:20-(activityPage-1)*7-i,type:'visit',visitor:{account:'1000002',name,skin:'pink',outfit:{hat:'default'}},visitedAt:1791345000000-i}))},messages:{total:0,items:[],writable:false}},serverTime:1791345000000};}
- return {api,entry,requests,cards,packet,opener,warehouse,visibilityAtPanelClose,profile:()=>profile,all:s=>body.querySelectorAll(s),get:s=>body.querySelector(s),emit,get stops(){return stops;},get panelCloses(){return panelCloses;},setAccount(a){profile={...profile,account:a};host=a;emit('box:profile',profile);},scene(value,owner=profile.account){scene=value;host=owner;emit('box:scenechanged');},async load(p){const job=api.open();requests.at(-1).resolve(p||packet());await job;}};
+ return {context,api,entry,requests,cards,packet,opener,warehouse,visibilityAtPanelClose,profile:()=>profile,all:s=>body.querySelectorAll(s),get:s=>body.querySelector(s),emit,get stops(){return stops;},get panelCloses(){return panelCloses;},setAccount(a){profile={...profile,account:a};host=a;emit('box:profile',profile);},scene(value,owner=profile.account){scene=value;host=owner;emit('box:scenechanged');},async load(p){const job=api.open();requests.at(-1).resolve(p||packet());await job;}};
 }
 
 test('first open closes another panel before creating the book, tolerates its own close hook, and repeated open only refreshes',async()=>{
@@ -42,4 +42,42 @@ test('network errors expose retry, a fresh read wins over late older pages, and 
 });
 test('Escape closes through the modal key handler and all requests stay read-only',async()=>{
  const e=setup();await e.load();let prevented=false;for(const fn of e.get('.home-visitors-layer').events.keydown)fn({key:'Escape',stopPropagation(){},preventDefault(){prevented=true;}});assert.equal(prevented,true);assert.equal(e.api.visible,false);assert.ok(e.requests.every(r=>!r.options.body&&(!r.options.method||r.options.method==='GET')));
+});
+
+test('episode 2 activity lines show authentic amounts, crossings and a guarded return trip, never auto-water',async()=>{
+ const e=setup(),p=e.packet({activityTotal:4}),[level,gift,water]=p.homeVisitors.activity.items;
+ Object.assign(level,{type:'level',level:4,canVisit:true});
+ Object.assign(gift,{sharedCoins:1,canVisit:true});Object.assign(water,{type:'water',canVisit:true});
+ await e.load(p);
+ assert.equal(e.all('.home-visitors-person').length,0);
+ const rows=e.all('.home-visitors-event');assert.equal(rows.length,4);
+ assert.match(rows[0].textContent,/小家升级到 LV4/);assert.match(rows[1].textContent,/拾取 2 盒币压岁钱，1 盒币分享/);
+ assert.match(rows[2].textContent,/来帮忙灌溉你的梦想啦/);
+ const visits=e.all('.home-visitors-visit');assert.equal(visits.length,2);assert.match(visits[0].textContent,/回访/);
+ const actions=[];e.context.BoxDream={open(target){actions.push('vine:'+target);}};
+ e.context.BoxSocial.visit=async(target,scene,opts)=>{
+  actions.push(scene+':'+target+':'+opts.isCurrent());e.scene(scene,target);return true;
+ };
+ visits[1].click();visits[1].click();await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(actions,['home:1000002:true','vine:1000002']);
+ assert.equal(e.api.visible,false);assert.equal(e.requests.length,1);
+});
+test('a closed board cancels delayed return trips; a refusal leaves a retry instead of opening the wrong vine',async()=>{
+ for(const cancel of [false,true]){
+  const e=setup(),p=e.packet({activityTotal:1});
+  Object.assign(p.homeVisitors.activity.items[0],{type:'water',canVisit:true});
+  let current,finish,opened=0;e.context.BoxDream={open(){opened++;}};
+  e.context.BoxSocial.visit=(_a,_s,opts)=>{current=opts.isCurrent;return new Promise(r=>{finish=r;});};
+  await e.load(p);const link=e.get('.home-visitors-visit');link.click();assert.ok(current());
+  if(cancel){e.setAccount('1000003');assert.equal(current(),false);}
+  finish(false);await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(e.api.visible,!cancel);assert.equal(opened,0);
+  if(!cancel){assert.match(e.get('.home-visitors-status').textContent,/暂时不能拜访/);assert.ok(e.get('.home-visitors-retry'));}
+ }
+});
+test('malformed rewards cannot masquerade as another kind of home activity',async()=>{
+ for(const bad of [{type:'level',level:101},{type:'water',sharedCoins:1},{sharedCoins:100},{canVisit:1},{type:'level',level:1.5}]){
+  const e=setup(),p=e.packet({activityTotal:1});Object.assign(p.homeVisitors.activity.items[0],bad);
+  await e.load(p);assert.equal(e.api.state,null);assert.equal(e.get('.home-visitors-visit'),null);
+ }
 });

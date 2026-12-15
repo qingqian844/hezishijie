@@ -5,14 +5,22 @@
  const ART='/legacy/UI/home-visitors/board-v3.png',SCENES=new Set(['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1']);
  const HEADER='/legacy/UI/home-visitors/header-no-title-v1.png',FLOWER='/legacy/UI/home-visitors/flower-v1.png',TITLE='/legacy/UI/home-visitors/title-v1.png',FLOWER_X=[242,366,490,616,740],FLOWER_Y=90;
  const $=s=>document.querySelector(s),make=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
- let layer=null,panel=null,state=null,pending=false,errorText='',requestVersion=0,focusBefore=null,initialized=false,settings={},activeAccount='',entries=new Set();
+ let layer=null,panel=null,state=null,travelling=false,pending=false,errorText='',requestVersion=0,focusBefore=null,initialized=false,settings={},activeAccount='',entries=new Set();
  const identity=()=>String(root.BoxAPI?.getProfile?.()?.account||'');
  function atOwnPlace(){const p=root.BoxAPI?.getProfile?.(),scene=root.BoxScenes?.current||root.BoxGame?.currentScene||p?.scene,host=root.BoxSocial?.owner?.account||p?.visitOwner||p?.account;return !!p?.account&&SCENES.has(scene)&&String(host)===String(p.account);}
  function control(cls,label,fn,disabled=false){const e=make('button',cls,label);e.type='button';e.disabled=disabled;e.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!e.disabled)fn();});return e;}
  function validUser(u){return u&&/^[1-9]\d{6}$/.test(u.account)&&typeof u.name==='string'&&u.name.length>0&&u.name.length<=24&&u.outfit&&typeof u.outfit.hat==='string'&&u.outfit.hat.length<=80&&(u.skin===null||typeof u.skin==='string');}
- const stamp=n=>Number.isSafeInteger(n)&&n>=0;
+ const stamp=n=>Number.isSafeInteger(n)&&n>=0&&n<=8640000000000000;
  function validPage(p,size){return p&&p.pageSize===size&&Number.isSafeInteger(p.total)&&p.total>=0&&p.pages===Math.max(1,Math.ceil(p.total/size))&&Number.isInteger(p.page)&&p.page>=1&&p.page<=p.pages&&Array.isArray(p.items)&&p.items.length<=size;}
- function valid(data,account){const s=data?.homeVisitors;return s?.owner?.account===account&&stamp(data.serverTime)&&validPage(s.visitors,5)&&validPage(s.activity,7)&&s.visitors.items.every(r=>validUser(r.visitor)&&stamp(r.lastVisitedAt)&&Number.isSafeInteger(r.visits)&&r.visits>=1)&&s.activity.items.every(r=>r.type==='visit'&&Number.isSafeInteger(r.id)&&r.id>0&&validUser(r.visitor)&&stamp(r.visitedAt)&&(r.sharedCoins===undefined||r.sharedCoins===1))&&s.messages?.total===0&&s.messages.writable===false&&Array.isArray(s.messages.items)&&s.messages.items.length===0;}
+ function validActivity(r){
+  if(!r||!Number.isSafeInteger(r.id)||r.id<=0||!validUser(r.visitor)||!stamp(r.visitedAt))return false;
+  if(r.canVisit!==undefined&&typeof r.canVisit!=='boolean')return false;
+  if(r.type==='visit')return r.level===undefined&&(r.sharedCoins===undefined||r.sharedCoins===1);
+  if(r.sharedCoins!==undefined)return false;
+  if(r.type==='level')return Number.isInteger(r.level)&&r.level>=2&&r.level<=100;
+  return r.type==='water'&&r.level===undefined;
+ }
+ function valid(data,account){const s=data?.homeVisitors;return s?.owner?.account===account&&stamp(data.serverTime)&&validPage(s.visitors,5)&&validPage(s.activity,7)&&s.visitors.items.every(r=>validUser(r.visitor)&&stamp(r.lastVisitedAt)&&Number.isSafeInteger(r.visits)&&r.visits>=1)&&s.activity.items.every(validActivity)&&s.messages?.total===0&&s.messages.writable===false&&Array.isArray(s.messages.items)&&s.messages.items.length===0;}
  function timeLabel(time){const parts=Object.fromEntries(new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(time)).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day+' '+parts.hour+':'+parts.minute+':'+parts.second;}
  let portraitBank=null,portraitBankRequest=null;
  function loadPortraitBank(){
@@ -69,6 +77,43 @@
   for(const y of [255.2,298.6,341.5,384.6,428.1,470.9,514.4]){const line=make('span','home-visitors-paper-divider');line.style.top=(y-18)+'px';line.setAttribute('aria-hidden','true');panel.append(line);}
   for(const x of [374.5,915]){const arrow=make('span','home-visitors-paper-scroll'),stem=make('span','home-visitors-paper-scroll-stem');arrow.style.left=(x-21)+'px';arrow.setAttribute('aria-hidden','true');arrow.append(stem);panel.append(arrow);}
  }
+ async function revisit(row,button){
+  const account=identity(),target=row.visitor.account,station=root.BoxAPI?.getProfile?.()?.server;
+  if(!button.isConnected||!row.canVisit||pending||!layer||!atOwnPlace()||account!==activeAccount||
+     account===target||!state?.activity.items.includes(row))return;
+  const version=++requestVersion;
+  const isCurrent=()=>version===requestVersion&&account===identity()&&station===root.BoxAPI?.getProfile?.()?.server&&
+    !!layer&&travelling&&atOwnPlace();
+  pending=travelling=true;errorText='';render();
+  let ok=false;
+  try{ok=await root.BoxSocial?.visit?.(target,'home',{station,isCurrent});}
+  catch{/* A revoked friendship is not an invitation to reveal room details. */}
+  if(version===requestVersion&&layer){
+   if(ok)close();
+   else{pending=travelling=false;errorText='暂时不能拜访，请刷新好友动态。';render();}
+  }
+  // Navigation closes this panel. Show the destination vine only after a
+  // successful room change; leave the actual watering to a separate click.
+  if(ok&&row.type==='water'&&!layer&&identity()===account&&root.BoxScenes?.current==='home'&&
+     station===root.BoxAPI?.getProfile?.()?.server&&root.BoxSocial?.owner?.account===target)root.BoxDream?.open?.(target);
+ }
+ function eventLine(row){
+  const line=make('p','home-visitors-event'),name=control('home-visitors-name',row.visitor.name,
+    ()=>root.BoxSocial?.openCard?.(row.visitor.account),pending);
+  const water=row.type==='water',gift=row.sharedCoins===1,stamp=timeLabel(row.visitedAt);
+  name.title=row.visitor.name;line.title=stamp;
+  const description=row.type==='level'?'小家升级到 LV'+row.level+'！':water?'来帮忙灌溉你的梦想啦，':
+    gift?'来拜访，拾取 2 盒币压岁钱，':'来拜访了小家';
+  const first=make('span','home-visitors-story'),second=make('span','home-visitors-actions');
+  first.append(name,make('span','',description));
+  if(gift||water)second.append(make('span','',water?'你也去帮忙吧！':'1 盒币分享给你啦！'));
+  if(row.canVisit&&row.type!=='level'&&row.visitor.account!==activeAccount){
+   const label=water?'灌溉梦想':'去回访',link=control('home-visitors-visit','['+label+']',()=>revisit(row,link),pending);
+   link.setAttribute('aria-label',label+'：'+row.visitor.name);second.append(link);
+  }
+  const date=make('time','home-visitors-date',stamp.slice(5,16));date.setAttribute('aria-label',stamp);second.append(date);
+  line.append(first,second);return line;
+ }
  function render(){
   if(!panel)return;panel.replaceChildren();panel.setAttribute('aria-busy',String(pending));
   const image=make('img','home-visitors-art home-visitors-body');image.src=ART;image.alt='访客木书，动态与留言';image.draggable=false;const header=make('img','home-visitors-art home-visitors-header');header.src=HEADER;header.alt='';header.draggable=false;header.setAttribute('aria-hidden','true');panel.append(image,header);decoratePaper();for(let i=0;i<2;i++){const frame=make('span','home-visitors-title-frame home-visitors-title-'+i),title=make('img','home-visitors-title');frame.setAttribute('aria-hidden','true');title.src=TITLE;title.alt='';title.draggable=false;frame.append(title);panel.append(frame);}
@@ -82,23 +127,23 @@
   panel.append(control('home-visitors-left','',()=>turn('visitors',-1),pending||!visitors||visitors.page<=1),control('home-visitors-right','',()=>turn('visitors',1),pending||!visitors||visitors.page>=visitors.pages));
   panel.querySelector('.home-visitors-left').setAttribute('aria-label','上一页访客');panel.querySelector('.home-visitors-right').setAttribute('aria-label','下一页访客');
   const rows=make('div','home-visitors-activity');
-  for(const row of activity?.items||[]){const line=make('p','home-visitors-event'),name=control('home-visitors-name',row.visitor.name,()=>root.BoxSocial?.openCard?.(row.visitor.account));line.append(name,make('span','',row.sharedCoins===1?' 来串门，分享给你 1 盒币压岁钱':' 来拜访了小家'),make('time','home-visitors-date',timeLabel(row.visitedAt)));rows.append(line);}
+  for(const row of activity?.items||[])rows.append(eventLine(row));
   if(!pending&&state&&!activity.items.length)rows.append(make('p','home-visitors-empty','还没有朋友来访，快去认识一些朋友吧！'));panel.append(rows);
   const up=control('home-visitors-up','',()=>turn('activity',-1),pending||!activity||activity.page<=1),down=control('home-visitors-down','',()=>turn('activity',1),pending||!activity||activity.page>=activity.pages);up.setAttribute('aria-label','上一页动态');down.setAttribute('aria-label','下一页动态');panel.append(up,down);
   const message=make('div','home-visitors-messages');message.setAttribute('aria-label','留言');message.append(make('span','home-visitors-sr-only','留言板为空'));panel.append(message);
   const exit=control('home-visitors-close','',close);exit.setAttribute('aria-label','关闭访客板');panel.append(exit);
-  const status=make('p','home-visitors-status',pending?'正在读取访客记录…':errorText||'');status.setAttribute('role',errorText?'alert':'status');if(errorText)status.append(control('home-visitors-retry','重试',()=>refresh()));panel.append(status);
+  const status=make('p','home-visitors-status',travelling?'正在拜访…':pending?'正在读取访客记录…':errorText||'');status.setAttribute('role',errorText?'alert':'status');if(errorText)status.append(control('home-visitors-retry','重试',()=>refresh()));panel.append(status);
   const pages=make('span','home-visitors-pages',state?'访客 '+visitors.page+'/'+visitors.pages+'　动态 '+activity.page+'/'+activity.pages:'');panel.append(pages);
  }
  async function refresh(options={}){
-  if(!layer||!atOwnPlace()||!root.BoxAPI?.request)return false;
+  if(travelling||!layer||!atOwnPlace()||!root.BoxAPI?.request)return false;
   const account=identity(),version=++requestVersion,page=options.page??state?.visitors.page??1,activityPage=options.activityPage??state?.activity.page??1;pending=true;errorText='';render();
   try{const data=await root.BoxAPI.request('/api/home/visitors?page='+page+'&activityPage='+activityPage,{adoptProfile:false});if(version!==requestVersion||!layer||account!==identity()||!atOwnPlace())return false;if(!valid(data,account))throw Error('访客资料暂时无法确认，请重试');state=data.homeVisitors;return true;}
   catch(error){if(version===requestVersion&&layer&&account===identity())errorText=error.message||'访客记录读取失败';return false;}
   finally{if(version===requestVersion&&layer){pending=false;render();}}
  }
  function turn(kind,direction){if(pending||!state||![-1,1].includes(direction))return false;const p=kind==='visitors'?state.visitors:kind==='activity'?state.activity:null;if(!p||p.page+direction<1||p.page+direction>p.pages)return false;return refresh(kind==='visitors'?{page:p.page+direction}:{activityPage:p.page+direction});}
- function close(){requestVersion++;layer?.remove();layer=panel=null;state=null;pending=false;errorText='';activeAccount='';if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});focusBefore=null;}
+ function close(){requestVersion++;layer?.remove();layer=panel=null;state=null;pending=travelling=false;errorText='';activeAccount='';if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});focusBefore=null;}
  function updateEntries(){for(const entry of entries){if(!entry.isConnected){entries.delete(entry);continue;}entry.hidden=!atOwnPlace();}if(layer&&!atOwnPlace())close();}
  function accountChanged(){if(activeAccount&&activeAccount!==identity())close();updateEntries();}
  function init(options={}){settings={...settings,...options};if(!initialized){initialized=true;root.addEventListener('box:scenechanged',()=>{close();updateEntries();});root.addEventListener('box:profile',accountChanged);root.addEventListener('pagehide',close);}return api;}

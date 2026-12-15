@@ -4,7 +4,7 @@ import {CROPS,FARM_SEEDS,priorPlantingSeed,FURNITURE,SEED_RECIPES,LIFE_RULES as 
 import {FARM_SEED_RULES} from './farm-seed-catalog.mjs';
 import {ordinarySeedSourceByProductId} from './farm-ordinary-seed-source.mjs';
 import {firstMarketOrdinarySeedSourceByProductId} from './farm-first-market-source.mjs';
-import {homeGrowth,firstDecoration} from './home-growth.mjs';
+import {homeGrowth,firstDecoration,recordHomeLevel} from './home-growth.mjs';
 import {createModelHouse,workshopView} from './home-model-store.mjs';
 import {createHomeCheckout,giftAddress} from './home-checkout.mjs';
 import {createHomeThemeStore} from './home-theme-store.mjs';
@@ -59,6 +59,10 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
+    CREATE TABLE IF NOT EXISTS home_level_events(
+      id INTEGER PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      level INTEGER NOT NULL CHECK(level BETWEEN 2 AND 100),created_at INTEGER NOT NULL,
+      UNIQUE(account,level)) STRICT;
     CREATE TABLE IF NOT EXISTS home_gifts(id TEXT PRIMARY KEY,sender TEXT NOT NULL REFERENCES users(account),recipient TEXT NOT NULL REFERENCES users(account),sender_name TEXT NOT NULL,recipient_name TEXT NOT NULL,item_id TEXT NOT NULL,item_name TEXT NOT NULL,quantity INTEGER NOT NULL CHECK(quantity>0),message TEXT NOT NULL,created_at INTEGER NOT NULL,read_at INTEGER) STRICT;
     CREATE INDEX IF NOT EXISTS home_gifts_recipient ON home_gifts(recipient,created_at);
     CREATE TABLE IF NOT EXISTS farm_breeding(id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,recipe_id TEXT NOT NULL,input_id TEXT NOT NULL,input_quantity INTEGER NOT NULL,result_id TEXT NOT NULL,result_quantity INTEGER NOT NULL,crystal_cost INTEGER NOT NULL,started_at INTEGER NOT NULL,ready_at INTEGER NOT NULL,collected_at INTEGER) STRICT;
@@ -495,6 +499,7 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
         else {const position=coordinates(body,furnitureById(placement.itemId),placement.room);if(position.room!==placement.room&&data.placements.filter(row=>row.room===position.room).length>=RULES.maxRoomPlacements)fail(409,'ROOM_CAPACITY','这个房间的家具数量已达到上限');Object.assign(placement,position);message='家具摆放已保存';}
       }
       const homeReward=body.action==='place'?firstDecoration(profile,data,placement):null;
+      recordHomeLevel(run,profile,homeReward,time);
       persist(profile);saveHome(account,data,time);
       return {profile,home:homeView(profile,data,time),receiptId,serverTime:time,message,
         ...(placement?{placement}:{}),...(homeReward?{homeReward}:{})};

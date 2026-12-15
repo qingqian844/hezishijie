@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {createGarden,gardenFields} from './yard-garden.mjs';
-import {homeGrowth,rewardHome,yardDay} from './home-growth.mjs';
+import {homeGrowth,recordHomeLevel,rewardHome,yardDay} from './home-growth.mjs';
 
 // Episodes 1 01:47, 17:00 & 31:39; 2 00:35 & 16:41; 3 21:30.
 // Reward amounts follow the recordings. Refresh intervals, shared dirt and
@@ -116,6 +116,7 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
         }
         homeReward=rewardHome(profile,{coins:1});
       }
+      recordHomeLevel(run,profile,homeReward,time);
       persist(profile);
       return reply({profile,homeReward,...(recipientProfile?{recipientProfile}:{}),
         ...(!mine&&action==='sweep'?{notifyAccounts:[owner]}:{})});

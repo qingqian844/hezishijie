@@ -46,3 +46,12 @@ export function firstDecoration(profile,data,placement){
   rewarded.push(id);
   return rewardHome(profile,{leaf:150,redFlowers:2});
 }
+
+// Record a crossing in the same transaction as the leaf credit. An existing
+// save's XP is not evidence for any past dates or for the friends it had then.
+export function recordHomeLevel(run,profile,reward,time){
+  if(!reward?.leaf)return;
+  const before=homeGrowth({yardExperience:profile.yardExperience-reward.leaf}),after=homeGrowth(profile);
+  if(after.level>before.level)run(`INSERT INTO home_level_events(account,level,created_at) VALUES(?,?,?)
+    ON CONFLICT(account,level) DO NOTHING`,profile.account,after.level,time);
+}

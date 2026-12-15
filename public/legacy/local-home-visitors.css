@@ -27,9 +27,12 @@
 .home-visitors-left:disabled,.home-visitors-right:disabled,.home-visitors-up:disabled,.home-visitors-down:disabled{cursor:default}
 .home-visitors-close{left:915px;top:62px;width:75px;height:68px}
 .home-visitors-activity{position:absolute;left:81px;top:33.6%;width:263px;height:301.35px;overflow:hidden;font-size:12px}
-.home-visitors-event{margin:0;height:calc(100% / 7);line-height:16px;overflow:hidden;word-break:break-all}
-.home-visitors-name{display:inline;padding:0;border:0;background:none;color:#194e9b;text-decoration:underline;font-size:12px;font-weight:bold;line-height:16px}
-.home-visitors-date{display:block;font-size:11px;color:#666;line-height:14px}
+.home-visitors-event{margin:0;height:calc(100% / 7);line-height:17px;overflow:hidden;white-space:nowrap;color:#30291b}
+.home-visitors-story,.home-visitors-actions{display:flex;align-items:baseline;gap:3px}
+.home-visitors-name,.home-visitors-visit{padding:0;border:0;background:none;color:#194e9b;text-decoration:underline;font-size:12px;font-weight:bold;line-height:17px}
+.home-visitors-name{min-width:0;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-visitors-name:hover,.home-visitors-visit:hover{color:#a5260d}
+.home-visitors-date{margin-left:auto;font-size:11px;color:#61594c;line-height:14px}
 .home-visitors-empty{margin:0;line-height:21px;color:#62614a;font-size:13px}
 .home-visitors-up,.home-visitors-down{left:348px;width:32px;height:28px}
 .home-visitors-up{top:190px;height:30px}.home-visitors-down{top:512px}
