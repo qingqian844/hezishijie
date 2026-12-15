@@ -406,6 +406,11 @@
     }
     return grid;
   }
+  function medicinePager(){
+    const pager=make('div','spirit-medicine-pager');
+    pager.append(make('span','','◀'),make('b','','1/1'),make('span','','▶'));
+    return pager;
+  }
   function renderMedicineBag(info,row){
     const rows=spiritState.medicines||[],token=revision,expectedRevision=profile.revision;
     const active=rows.find(r=>r.id===medicineFocus)||rows[0];
@@ -424,8 +429,6 @@
       };
       askSpirit('给'+row.name+'使用1份'+item.name+'？\n'+medicineEffect(item)+'（不超过上限）',[['使用',use],['再想想']]);
     },item=>busy||locked||!usableMedicine(item,row)||knownNumber(expectedRevision)===null,active?.id);
-    const pager=make('div','spirit-medicine-pager');
-    pager.append(make('span','','◀'),make('b','','1/1'),make('span','','▶'));
     const hint=locked?'正在培养或战斗，暂时不能使用':!active?'在自己的精灵小屋看攻略可获得药品':
       active.name+' · '+medicineEffect(active)+(usableMedicine(active,row)?'':'（已满）');
     const note=make('div','spirit-medicine-note',hint);note.setAttribute('role','status');
@@ -434,16 +437,19 @@
       const describe=()=>{note.textContent=slot.title;};
       slot.addEventListener('mouseenter',describe);slot.addEventListener('focus',describe);
     }
-    info.append(grid,pager,note);
+    info.append(grid,medicinePager(),note);
+  }
+  function bagTabFace(control,label,selected){
+    const face=make('span','bag-tab-art'),img=make('img');
+    img.src='UI/companions/episode2/spirit-bag-detail-tab-faces-r04.png';img.alt='';img.draggable=false;
+    face.append(img);control.append(face,make('span','bag-tab-label',label));
+    control.setAttribute('aria-selected',String(selected));
   }
   function bagTabs(empty){
     const tabs=make('div','bag-detail-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','精灵详情');
     for(const [id,label] of [['information','信息'],['attributes','属性'],['skills','技能'],['items','道具']]){
       const control=button('bag-detail-tab',label,()=>{if(busy||empty)return;detailTab=id;renderStorage();});
-      const face=make('span','bag-tab-art'),img=make('img');
-      img.src='UI/companions/episode2/spirit-bag-detail-tab-faces-r04.png';img.alt='';img.draggable=false;
-      face.append(img);control.append(face,make('span','bag-tab-label',label));control.setAttribute('role','tab');
-      control.setAttribute('aria-selected',String(id===detailTab));control.disabled=empty||busy;
+      bagTabFace(control,label,id===detailTab);control.setAttribute('role','tab');control.disabled=empty||busy;
       tabs.append(control);
     }
     panel.append(tabs);
@@ -653,6 +659,10 @@
   async function startBattle(id,mode){const token=revision,result=await act({action:'startFight',instanceId:id,mode});if(result&&layer&&revision===token){settings.stopMovement?.();mount('fight','精灵战斗');renderFight();}}
   function openBattle(){if(trialContext&&!trialHere())return;settings.stopMovement?.();battleEvents=[];mount('fight','精灵战斗');renderFight();reloadSpirits();}
   function meter(target,statName,stats){const value=knownNumber(target[statName]),max=knownNumber(stats[statName==='hp'?'maxHp':'maxMp']),el=make('div','fight-meter fight-'+statName);const fill=make('span','fight-meter-fill');fill.style.width=value!==null&&max?Math.max(0,Math.min(100,100*value/max))+'%':'0%';el.append(fill,make('span','fight-meter-value',(value??'—')+'/'+(max??'—')));return el;}
+  function appendMedicineBar(tray,grid,rows){
+    for(let i=0;i<rows.length;i++)grid.children[i].append(make('small','',rows[i].name));
+    tray.append(make('span','fight-medicine-arrow','◀'),grid,make('span','fight-medicine-arrow','▶'));
+  }
   function fightMedicineTray(fight,blocked,valid){
     const tray=make('div','fight-log fight-medicines'),rows=spiritState.medicines||[];
     const grid=medicineGrid(rows,6,async item=>{
@@ -662,8 +672,7 @@
       const result=await act({action:'fightTurn',fightId:fight.fightId,expectedTurn:fight.turn,move:'medicine',medicineId:item.id});
       if(!result&&revision===token&&kind==='fight')reloadSpirits();
     },item=>blocked||!usableMedicine(item,fight.player));
-    for(let i=0;i<rows.length;i++)grid.children[i].append(make('small','',rows[i].name));
-    tray.append(make('span','fight-medicine-arrow','◀'),grid,make('span','fight-medicine-arrow','▶'));
+    appendMedicineBar(tray,grid,rows);
     if(!rows.length)tray.append(make('strong','fight-medicine-empty','还没有药品，到精灵小屋看攻略吧！'));
     return tray;
   }
@@ -722,12 +731,12 @@
   }
   // This example timeline never reads or writes player instances. LV20 and
   // 10000 XP below are visible video samples, not a seed or progression rule.
-  const TUTORIAL_STEPS=Object.freeze({hatch:['hatch-intro','basket','egg','countdown','takeback','plate','carry-intro','carry','bag-button','hatch-end'],bag:['bag-info','bag-attributes','bag-skills','bag-aptitude','bag-end'],battle:['battle-intro','battle-target','battle-attack','battle-skills','battle-end']});
-  function startTutorial(id){if(busy||!TUTORIAL_STEPS[id])return;settings.stopMovement?.();mount('tutorial','精灵教学示范');tutorial={id,index:0,until:0};if(inNursery())root.BoxSpiritLearning?.begin(id);renderTutorial();}
-  function advanceTutorial(state,index){if(kind!=='tutorial'||tutorial!==state||state.index!==index)return;state.index++;if(inNursery())root.BoxSpiritLearning?.step(state.id,state.index);state.until=0;clearInterval(tutorialTimer);tutorialTimer=null;if(state.index>=TUTORIAL_STEPS[state.id].length){watchedGuides.add(state.id);openGuide(false);}else renderTutorial();}
+  const TUTORIAL_STEPS=Object.freeze({hatch:['hatch-intro','basket','egg','countdown','takeback','plate','carry-intro','carry','bag-button','hatch-end'],bag:['bag-info','bag-attributes','bag-skills','bag-items','bag-end'],battle:['battle-intro','battle-target','battle-attack','battle-skills','battle-end']});
+  function startTutorial(id){if(busy||!Object.hasOwn(TUTORIAL_STEPS,id))return;settings.stopMovement?.();mount('tutorial','精灵教学示范');tutorial={id,index:0,phase:0,until:0};if(inNursery())root.BoxSpiritLearning?.begin(id);renderTutorial();}
+  function advanceTutorial(state,index){if(kind!=='tutorial'||tutorial!==state||state.index!==index)return;state.index++;state.phase=0;if(inNursery())root.BoxSpiritLearning?.step(state.id,state.index);state.until=0;clearInterval(tutorialTimer);tutorialTimer=null;if(state.index>=TUTORIAL_STEPS[state.id].length){watchedGuides.add(state.id);openGuide(false);}else renderTutorial();}
   function tutorialControl(parent,className,label){const state=tutorial,index=state.index,control=button(className,label,()=>advanceTutorial(state,index));parent.append(control);return control;}
-  function tutorialDialogue(text){
-    const box=make('div','tutorial-dialogue');box.append(make('p','tutorial-dialogue-text',text));const next=tutorialControl(box,'tutorial-dialogue-next','继续教学');next.append(make('span','tutorial-mouse'));panel.append(box,tutorialArt('kunta-elder','tutorial-elder','昆塔长老'));
+  function tutorialDialogue(text,action){
+    const box=make('div','tutorial-dialogue');box.append(make('p','tutorial-dialogue-text',text));const state=tutorial,index=state.index;const next=button('tutorial-dialogue-next','继续教学',action||(()=>advanceTutorial(state,index)));box.append(next);next.append(make('span','tutorial-mouse'));panel.append(box,tutorialArt('kunta-elder','tutorial-elder','昆塔长老'));
   }
   function tutorialTip(text,where){const tip=make('div','tutorial-tip tutorial-tip-'+where,text);panel.append(tip);return tip;}
   function tutorialSheet(name){const sheet=make('section','tutorial-sheet tutorial-'+name);sheet.setAttribute('aria-label','教学示范');sheet.dataset.demo='true';panel.append(sheet);return sheet;}
@@ -744,22 +753,192 @@
     const carry=highlight?tutorialControl(sheet,'storage-carry tutorial-highlight','教学带走'):button('storage-carry','教学带走',()=>{});carry.disabled=!highlight;actionContents(carry,'带走','UI/bb_button/backpack.png');if(!carry.parentNode)sheet.append(carry);
     const grid=make('div','storage-grid'),slot=make('div','storage-slot');slot.append(picture('seedBaby','','storage-slot-picture'));grid.append(slot);sheet.append(grid);return sheet;
   }
-  function demoBag(tab,interactive=true){
-    const sheet=tutorialSheet('bag');sheet.append(make('div','bag-spirit-name','种子娃娃  LV20'),picture('seedBaby','种子娃娃（教学示范）','bag-spirit-picture'));
-    const tabs=make('div','bag-detail-tabs');for(const [id,label]of[['information','信息'],['attributes','属性'],['skills','技能'],['aptitude','资质']]){const next=interactive&&{information:'attributes',attributes:'skills',skills:'aptitude'}[tab]===id,control=next?tutorialControl(tabs,'bag-detail-tab tutorial-highlight','教学'+label):button('bag-detail-tab',label+'（教学示范）',()=>{});control.disabled=!next;control.textContent=label;control.setAttribute('aria-selected',String(tab===id));tabs.append(...(control.parentNode?[]:[control]));}sheet.append(tabs);
-    const info=make('div','bag-details');if(tab==='information'){for(const [label,value]of[['等级',20],['身高','17.6cm'],['体重','10kg'],['升级所需经验',10000],['爱好','吃药'],['进化等级','无']])info.append(stat(label,value,'bag-value'));info.append(make('p','bag-biography','种子娃娃（教学示范）'));}
-    else if(tab==='attributes'){for(const label of['攻击','防御','速度','成长值'])info.append(stat(label,null,'bag-value'));}
-    else if(tab==='skills')info.append(make('p','bag-unknown','技能页可查看精灵的技能和MP消耗。'));
-    else info.append(make('p','bag-unknown','资质：—'));sheet.append(info);
-    const slots=make('div','bag-slots');for(let i=0;i<5;i++){const slot=make('div','bag-slot');if(i===0)slot.append(make('span','bag-slot-level','LV1'),picture('seedBaby','','bag-slot-picture'),make('span','bag-slot-name','种子娃娃'));slots.append(slot);}sheet.append(slots);return sheet;
+  // The demonstration is a separate model, never an owned spirit or a stock grant.
+  const DEMO_SKILL={name:'种子飞弹',power:30,mp:3};
+  const DEMO_MEDICINES=[
+    {id:'lemon',name:'柠檬味胶囊',hp:20,count:1,image:'UI/spirit-learning/lemon-v1.svg'},
+    {id:'berry',name:'草莓味胶囊',hp:40,count:1,image:'UI/spirit-learning/berry-v1.svg'}
+  ];
+  const DEMO_TOOLS=[
+    ['first','首选','“首选”会把这只精灵设为优先出战的精灵。'],
+    ['rest','恢复','“恢复”会花费盒币，让精灵恢复健康。'],
+    ['store','寄养','“寄养”可以把精灵送回精灵小屋的仓库。'],
+    ['follow','跟随','“跟随”会让精灵陪你在盒子世界里散步。']
+  ];
+  function skillFace(card,skill){
+    const title=make('strong','',skill?.name||'');
+    card.append(title,make('span','',skill?'威力：'+(skill.power??'—'):''),
+      make('span','',skill?'消耗：'+skill.mp+' MP':''));
+    card.classList.add('spirit-skill-face');
+    return card;
   }
-  function tutorialSlate(text){const slate=make('div','tutorial-slate',text);panel.append(slate,tutorialArt('kunta-elder','tutorial-slate-elder','昆塔长老'));}
+  function demoBag(tab,interactive=true){
+    const sheet=tutorialSheet('bag');sheet.classList.add('spirit-five-bag');
+    const badge=make('div','bag-element');
+    badge.append(elementArt({id:'seedBaby'},'bag-element-picture'));
+    sheet.append(badge,make('div','bag-spirit-name','种子娃娃'),rating({stars:1}),picture('seedBaby','种子娃娃（教学示范）','bag-spirit-picture'));
+    const tools=make('div','tutorial-bag-tools');
+    const step=tab==='items'?tutorial.phase:0;
+    DEMO_TOOLS.forEach(([id,label],index)=>{
+      const tool=make('span','tutorial-bag-tool'),art=make('span','bag-tool-art');art.dataset.art=id;
+      if(id==='first')art.append(make('b','','★'));
+      else{const img=make('img');img.src='UI/companions/episode2/spirit-tool-'+id+'-r04.png';img.alt='';art.append(img);}
+      if(step===index+1)tool.classList.add('tutorial-highlight');
+      tool.append(art,make('small','',label));tools.append(tool);
+    });
+    sheet.append(tools);
+    const tabs=make('div','bag-detail-tabs');
+    for(const [id,label] of [['information','信息'],['attributes','属性'],['skills','技能'],['items','道具']]){
+      const next=interactive&&{information:'attributes',attributes:'skills',skills:'items'}[tab]===id;
+      const control=button('bag-detail-tab',next?'教学'+label:label+'（教学示范）',()=>advanceTutorial(tutorial,tutorial.index));
+      control.disabled=!next;
+      if(next)control.classList.add('tutorial-highlight');
+      bagTabFace(control,label,tab===id);tabs.append(control);
+    }
+    sheet.append(tabs);
+    const info=make('div','bag-details');
+    if(tab==='information'){
+      for(const [label,value] of [['等级',20],['升级所需经验',10000],['身高','17.6cm'],['爱好','吃药'],['体重','10kg'],['进化等级','无']])info.append(stat(label,value,'bag-value'));
+      info.append(make('p','bag-biography','背景：从小就喜欢发呆的种子，有时也会害怕小精灵。'));
+    }else if(tab==='attributes'){
+      info.classList.add('demo-attributes');
+      for(const [label,value] of [['攻击','100–120'],['防御',50],['速度',50],['意志',100],['强度',100],['血量',100],['魔力',100]]){
+        info.append(stat(label,value,'bag-value'),stat(label+'资质','5.8','bag-value'));
+      }
+      info.append(stat('暴击','10%','bag-value'),stat('闪避','10%','bag-value'));
+    }else if(tab==='skills'){
+      info.classList.add('spirit-skill-book');
+      for(let i=0;i<4;i++)info.append(skillFace(make('div',''),i?null:DEMO_SKILL));
+      info.append(make('strong','spirit-switch-label','更换技能'));
+    }else{
+      info.classList.add('bag-medicines');
+      info.append(medicineGrid(DEMO_MEDICINES,10,()=>{},()=>true),medicinePager());
+    }
+    sheet.append(info);
+    const slots=make('div','bag-slots');
+    for(let i=0;i<5;i++){
+      const slot=make('div','bag-slot');
+      if(i===0)slot.append(make('span','bag-slot-level','LV20'),picture('seedBaby','','bag-slot-picture'),make('span','bag-slot-name','种子娃娃'));
+      slots.append(slot);
+    }
+    sheet.append(slots);
+    if(step)sheet.classList.add('point-to-tool');
+    return sheet;
+  }
+  function demoBagLesson(stage){
+    const state=tutorial,tab=stage==='bag-info'?'information':stage.slice(4);
+    if(tab==='information'&&state.phase===0){
+      tutorialDialogue('现在已经有自己的精灵了，快去精灵背包看看它的详细资料吧！',()=>setPhase(state,1));
+      return;
+    }
+    if(tab==='information'&&state.phase===1){demoBackpack(()=>setPhase(state,2));return;}
+    demoBag(tab);
+    const explanation={
+      information:'可以查看精灵的背景资料。',attributes:'这里能看到精灵的详细属性和资质。',
+      skills:'这里展示精灵装备的技能，每次更换技能要花500盒币。',
+      items:state.phase?DEMO_TOOLS[state.phase-1][2]:'精灵道具都放在这里。点道具，就能给精灵使用。'
+    };
+    const follow=tab==='items'&&state.phase<DEMO_TOOLS.length;
+    const next=follow?()=>setPhase(state,state.phase+1):()=>advanceTutorial(state,state.index);
+    const slate=button('tutorial-slate',tab==='items'?'继续教学':'讲解后继续',next);
+    slate.append(make('span','',explanation[tab]),make('span','tutorial-mouse'));
+    panel.append(slate,tutorialArt('kunta-elder','tutorial-slate-elder','昆塔长老'));
+  }
+  function demoBackpack(next){
+    const target=button('tutorial-backpack tutorial-highlight','打开教学精灵背包',next);
+    const img=make('img','tutorial-backpack-picture');img.src='UI/bb_button/spirit.png';img.alt='';
+    target.append(img,make('span','tutorial-arrow'));panel.append(target);tutorialTip('点这里打开精灵背包','backpack');
+  }
+  // Clicks within a scene do not add learning steps. Repainting on an ACK
+  // uses the original deadline, so a pending animation cannot restart itself.
+  function setPhase(state,phase){
+    if(kind!=='tutorial'||tutorial!==state)return;
+    clearInterval(tutorialTimer);tutorialTimer=null;
+    state.phase=phase;state.until=0;
+    renderTutorial();
+  }
+  function afterDemo(ms,fn){
+    const state=tutorial,{index,phase}=state;
+    if(!state.until)state.until=Date.now()+ms;
+    clearInterval(tutorialTimer);
+    tutorialTimer=setInterval(()=>{
+      if(kind!=='tutorial'||tutorial!==state||state.index!==index||state.phase!==phase||Date.now()<state.until)return;
+      clearInterval(tutorialTimer);tutorialTimer=null;
+      fn();
+    },60);
+  }
+  function demoBattleNotice(text){
+    const note=make('div','demo-fight-notice');
+    note.append(tutorialArt('kunta-elder','demo-fight-elder','昆塔长老'),make('span','',text));panel.append(note);
+  }
   function demoFight(stage){
-    for(const side of ['player','enemy']){const hp=stage==='battle-skills'?(side==='player'?9:4):10,actor={hp,mp:10},card=make('div','fight-card fight-card-'+side);card.append(make('p','fight-name','种子娃娃'),meter(actor,'hp',{maxHp:10}),meter(actor,'mp',{maxMp:10}));panel.append(card,picture('seedBaby','种子娃娃（教学示范）','fight-actor fight-actor-'+side));}panel.append(make('div','fight-vs','VS'));
-    const controls=make('div','fight-controls');const next=stage==='battle-attack'?'普攻':'技能',control=tutorialControl(controls,'fight-action fight-action-'+(next==='普攻'?'attack':'element')+' tutorial-highlight','教学'+next);control.textContent=next;panel.append(controls);tutorialTip(stage==='battle-attack'?'点这里进行普通攻击':'技能需要留意MP消耗','battle');
+    const state=tutorial,index=state.index,phase=stage==='battle-attack'?'attack':stage==='battle-end'?'end':state.phase||'dash';
+    panel.dataset.move=phase;
+    for(const side of ['player','enemy']){
+      const player=side==='player';
+      const hp=['attack','dash'].includes(phase)||(player&&['hit','heal','retaliate'].includes(phase))?10:!player&&['impact','end'].includes(phase)?5:9;
+      const actor={hp,mp:player&&['cast','impact','end'].includes(phase)?7:10};
+      const card=make('div','fight-card fight-card-'+side);
+      card.append(picture('seedBaby','','demo-fight-avatar'),make('p','fight-name','种子娃娃  LV1'),meter(actor,'hp',{maxHp:10}),meter(actor,'mp',{maxMp:10}));
+      panel.append(card,picture('seedBaby','种子娃娃（教学示范）','fight-actor fight-actor-'+side));
+    }
+    panel.append(make('div','fight-vs','VS'));
+    const controls=make('div','fight-controls demo-commands');
+    for(const [key,label] of [['skill','技能'],['attack','普攻'],['items','道具'],['escape','逃跑']]){
+      const active=phase===key&&['attack','items'].includes(key);
+      const next=button('fight-action fight-action-'+key,'教学'+label,()=>{
+        if(!active||tutorial!==state||state.index!==index)return;
+        if(key==='attack')advanceTutorial(state,index);
+        else setPhase(state,'tray');
+      });
+      next.textContent=label;next.disabled=!active;
+      if(active)next.classList.add('tutorial-highlight');
+      controls.append(next);
+    }
+    panel.append(controls);
+    const tray=make('div','fight-log demo-tray');
+    if(phase==='tray'){
+      const grid=medicineGrid(DEMO_MEDICINES,6,()=>setPhase(state,'heal'),item=>item.id!=='lemon');
+      grid.children[0].classList.add('tutorial-highlight');
+      grid.children[0].setAttribute('aria-label','教学柠檬味胶囊');
+      grid.children[0].append(make('span','tutorial-arrow'));
+      tray.classList.add('fight-medicines');appendMedicineBar(tray,grid,DEMO_MEDICINES);
+    }else{
+      const skill=skillFace(button('demo-missile','教学种子飞弹',()=>setPhase(state,'cast')),DEMO_SKILL);
+      skill.disabled=phase!=='skill';
+      if(!skill.disabled){skill.classList.add('tutorial-highlight');skill.append(make('i','tutorial-arrow'));}
+      tray.append(skill);
+    }
+    panel.append(tray);
+    const flash=(side,text,cls='')=>panel.append(make('strong','fight-float fight-float-'+side+' '+cls,text));
+    if(phase==='attack')demoBattleNotice('先试试普通攻击吧！');
+    if(phase==='dash')afterDemo(480,()=>setPhase(state,'hit'));
+    if(phase==='hit'){
+      flash('enemy','−1');afterDemo(720,()=>setPhase(state,'items'));
+    }
+    if(phase==='items'){
+      flash('player','−1');demoBattleNotice('自己的HP减少了？用道具就能恢复！');
+    }
+    if(phase==='tray')demoBattleNotice('点击黄色胶囊使用道具。');
+    if(phase==='heal'){
+      flash('player','+20','healing');afterDemo(1000,()=>setPhase(state,'retaliate'));
+    }
+    if(phase==='retaliate')afterDemo(480,()=>setPhase(state,'counter'));
+    if(phase==='counter'){
+      flash('player','−1');afterDemo(800,()=>setPhase(state,'skill'));
+    }
+    if(phase==='skill')demoBattleNotice('普通攻击不够力？试试用技能攻击吧！');
+    if(phase==='cast'){
+      panel.append(make('span','demo-missile-flight'));
+      afterDemo(750,()=>setPhase(state,'impact'));
+    }
+    if(phase==='impact'){
+      flash('enemy','−4');afterDemo(900,()=>advanceTutorial(state,index));
+    }
+    if(phase==='end')tutorialDialogue('战斗就是这么简单。别忘了关注双方的HP和MP，及时给精灵补充体力！');
   }
   function renderTutorial(){
-    if(kind!=='tutorial'||!tutorial)return;panel.replaceChildren();const state=tutorial,index=state.index,stage=TUTORIAL_STEPS[state.id][index];panel.dataset.lesson=state.id;panel.dataset.step=stage;panel.dataset.demo='true';
+    if(kind!=='tutorial'||!tutorial)return;panel.replaceChildren();const state=tutorial,index=state.index,stage=TUTORIAL_STEPS[state.id][index];panel.dataset.lesson=state.id;panel.dataset.step=stage;panel.dataset.demo='true';panel.dataset.move='';
     panel.append(make('div','tutorial-demo-label','教学示范'));const skip=button('tutorial-skip','跳过教学',()=>{if(tutorial===state&&kind==='tutorial')openGuide(false);});skip.textContent='跳过';panel.append(skip);
     if(stage==='hatch-intro')tutorialDialogue('让我们将蛋蛋孵化成精灵吧。首先打开孵化箱！');
     else if(stage==='basket'){const target=tutorialControl(panel,'tutorial-basket tutorial-highlight','打开教学孵化箱');target.append(tutorialArt('incubator-basket','tutorial-basket-picture'));tutorialTip('点这里打开孵化箱','basket');}
@@ -771,13 +950,12 @@
     else if(stage==='plate'){const target=tutorialControl(panel,'tutorial-plate tutorial-highlight','打开教学精灵仓库');tutorialTip('点这里继续','plate');target.append(make('span','tutorial-arrow'));}
     else if(stage==='carry-intro'){demoStorage(false);tutorialDialogue('点击“带走”按钮，就能将精灵放入精灵背包。');}
     else if(stage==='carry'){demoStorage(true);tutorialTip('点击“带走”','carry');}
-    else if(stage==='bag-button'){const target=tutorialControl(panel,'tutorial-backpack tutorial-highlight','打开教学精灵背包');const img=make('img','tutorial-backpack-picture');img.src='UI/bb_button/spirit.png';img.alt='';target.append(img,make('span','tutorial-arrow'));tutorialTip('点这里打开精灵背包','backpack');}
+    else if(stage==='bag-button')demoBackpack(()=>advanceTutorial(state,index));
     else if(stage==='hatch-end'){demoBag('information',false);tutorialDialogue('精灵已成功放入精灵背包，孵化就是这么简单，请去自己试一下吧！');}
     else if(stage==='bag-end')tutorialDialogue('精灵背包的功能介绍就到这里啦，好好爱护和了解自己的精灵吧！');
-    else if(stage.startsWith('bag-')){const tab=stage==='bag-info'?'information':stage.slice(4);demoBag(tab);tutorialSlate(tab==='information'?'了解每个精灵的背景资料是件很有趣的事呢！':tab==='attributes'?'属性页可以查看精灵的攻击、防御和速度。':tab==='skills'?'技能页可以查看精灵的技能。':'资质页可以查看精灵的资质。');if(tab==='aptitude'){const next=tutorialControl(panel,'tutorial-slate-next','继续教学');next.append(make('span','tutorial-mouse'));}}
+    else if(stage.startsWith('bag-'))demoBagLesson(stage);
     else if(stage==='battle-intro')tutorialDialogue('马上点击一个目标进行战斗吧！');
     else if(stage==='battle-target'){const target=tutorialControl(panel,'tutorial-fight-target tutorial-highlight','选择教学战斗目标');target.append(picture('seedBaby','种子娃娃（教学示范）','tutorial-target-picture'),make('span','tutorial-arrow'));tutorialTip('点这里开始战斗','target');}
-    else if(stage==='battle-end')tutorialDialogue('精灵战斗需要留意双方的HP和MP。请爱护自己的精灵！');
     else demoFight(stage);
     panel.focus();
   }

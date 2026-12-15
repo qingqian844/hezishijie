@@ -406,3 +406,26 @@ test('the dock, ship, mine, bank and PK each await their own cascade slot, shari
   const retry=styles('bank');assert.equal(links.length,3);assert.notEqual(links[2],sale);
   links[2].onload();await retry;await styles('peanutmine');assert.equal(links.length,3);
 });
+
+test('all housing rooms share one sheet, the book room waits separately, and neither blocks the station',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[];
+  const html=fs.readFileSync(new URL('../public/legacy/game.html',import.meta.url),'utf8');
+  for(const id of ['home','library']){
+    const marker=doc.createElement('meta');marker.id=id+'StylesAnchor';h.body.append(marker);
+    assert.ok(html.includes('id="'+marker.id+'"'));
+    assert.ok(!html.includes('href="local-'+id+'.css'));
+  }
+  doc.head={querySelectorAll(){return links;},insertBefore(link,before){
+    assert.equal(before.id,link.dataset.sheetGroup+'StylesAnchor');
+    assert.ok(fs.existsSync(new URL('../public/legacy/'+link.href.split('?')[0],import.meta.url)));
+    link.remove=()=>links.splice(links.indexOf(link),1);links.push(link);
+  }};
+  await styles('1');assert.equal(links.length,0);
+  const rooms=['home','homeEarly','mushroom1','garden1','bear1','strawberry1'];
+  const pending=rooms.map(styles),shelf=styles('book');
+  assert.deepEqual(links.map(link=>link.href.split('?')[0]),['local-home.css','local-library.css']);
+  links[0].onload();await Promise.all(pending);
+  links[1].onerror();await assert.rejects(shelf,/图书馆/);
+  const again=styles('book');links[1].onload();await again;
+  await styles('mushroom1');await styles('book');assert.equal(links.length,2);
+});

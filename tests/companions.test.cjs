@@ -95,7 +95,7 @@ test('release is individual and reversible without allowing another starter clai
 });
 test('guide has three viewing cards and five empty slots; real completion remains a server acknowledgement',async()=>{
   const e=await setup();await e.born();e.api.openGuide();await settle();assert.equal([...e.get('.guide-cards').querySelectorAll('.guide-card')].length,8);assert.equal([...e.get('.guide-cards').querySelectorAll('button')].length,3);assert.equal([...e.get('.guide-cards').querySelectorAll('.guide-card-empty')].length,5);assert.equal(e.get('.guide-intro').textContent,'请选择一个想要观看的教学动画');assert.match(e.get('.guide-cards').textContent,/精灵孵化已完成/);assert.match(e.get('.guide-cards').textContent,/精灵战斗未完成/);
-  e.label('精灵背包').click();assert.equal(e.api.mode,'tutorial');assert.match(e.get('.bag-details').textContent,/升级所需经验：10000/);e.label('跳过教学').click();assert.equal(e.api.state.tutorial.bag,false);e.api.openSpirits();await settle();e.label('精灵背包').click();const before=e.state.coins;e.label('了解背包').click();await settle();assert.equal(e.api.state.tutorial.bag,true);assert.equal(e.state.coins,before);e.api.openGuide();assert.match(e.get('.guide-cards').textContent,/精灵背包已完成/);
+  openDemoBag(e);assert.equal(e.api.mode,'tutorial');assert.match(e.get('.bag-details').textContent,/升级所需经验：10000/);e.label('跳过教学').click();assert.equal(e.api.state.tutorial.bag,false);e.api.openSpirits();await settle();e.label('精灵背包').click();const before=e.state.coins;e.label('了解背包').click();await settle();assert.equal(e.api.state.tutorial.bag,true);assert.equal(e.state.coins,before);e.api.openGuide();assert.match(e.get('.guide-cards').textContent,/精灵背包已完成/);
 });
 test('account switch ignores old responses and cannot import another inventory',async()=>{
   const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();e.defer();e.label('培养 10币').click();const req=e.requests.at(-1);e.adopt({account:'1000002',revision:0,coins:123,inventory:{spirits:[],transports:[]},spirit:null});req.reject(Error('old account'));await settle();assert.equal(e.api.visible,false);assert.equal(e.state.account,'1000002');assert.equal(e.state.coins,123);assert.equal(e.api.state,null);
@@ -115,12 +115,49 @@ test('hatching lesson restores each highlighted checkpoint without eggs, wallet,
   e.label('教学取回').click();assert.equal(step(),'plate');e.label('打开教学精灵仓库').click();assert.equal(step(),'carry-intro');assert.match(e.get('.tutorial-dialogue-text').textContent,/带走/);e.label('继续教学').click();assert.equal(step(),'carry');e.label('教学带走').click();assert.equal(step(),'bag-button');e.label('打开教学精灵背包').click();assert.equal(step(),'hatch-end');e.label('继续教学').click();assert.equal(e.api.mode,'guide');assert.match(e.get('.guide-cards').textContent,/精灵孵化已完成/);
   assert.equal(JSON.stringify(e.saved),before);assert.equal(e.requests.filter(r=>r.opts?.method).length,0);assert.equal(e.api.state.tutorial.hatch,false);assert.equal(e.api.state.tutorial.bag,false);assert.equal(e.saved.inventory.spirits.length,0);
 });
-test('bag lesson samples never replace real low-level player data and finishing is only a viewed stamp',async()=>{
-  const e=await setup(),owned=await e.born();e.api.openGuide();await settle();const before=JSON.stringify(e.saved),writes=e.requests.filter(r=>r.opts?.method).length;e.label('精灵背包').click();assert.equal(e.get('.companion-panel').dataset.demo,'true');assert.match(e.get('.bag-details').textContent,/等级：20/);assert.match(e.get('.bag-details').textContent,/升级所需经验：10000/);assert.equal(e.state.inventory.spirits[0].level,1);assert.equal(e.state.inventory.spirits[0].instanceId,owned.instanceId);
-  e.label('教学属性').click();assert.match(e.get('.bag-details').textContent,/攻击：—/);e.label('教学技能').click();e.label('教学资质').click();e.label('继续教学').click();assert.equal(e.get('.companion-panel').dataset.step,'bag-end');e.label('继续教学').click();assert.equal(e.api.mode,'guide');assert.match(e.get('.guide-cards').textContent,/精灵背包已完成/);assert.equal(e.api.state.tutorial.bag,false);assert.equal(JSON.stringify(e.saved),before);assert.equal(e.requests.filter(r=>r.opts?.method).length,writes);
+function openDemoBag(e){
+  e.label('精灵背包').click();e.label('继续教学').click();e.label('打开教学精灵背包').click();
+}
+function demoToolTour(e){
+  assert.equal(e.get('.bag-details').querySelectorAll('.spirit-skill-face').length,4);
+  assert.match(e.get('.bag-details').textContent,/种子飞弹威力：30消耗：3 MP/);
+  assert.match(e.get('.tutorial-slate').textContent,/500盒币/);
+  e.label('教学道具').click();
+  assert.equal(e.get('.spirit-medicine-grid').children.length,10);
+  assert.equal(e.label('柠檬味胶囊').textContent,'01');
+  assert.equal(e.label('草莓味胶囊').disabled,true);
+  for(const label of ['首选','恢复','寄养','跟随']){
+    e.label('继续教学').click();
+    assert.ok(e.get('.tutorial-slate').textContent.includes(label));
+    assert.equal(e.get('.tutorial-highlight').textContent.includes(label),true);
+  }
+  e.label('继续教学').click();
+}
+test('bag lesson samples never replace real low-level player data and finishing is only a viewed stamp outside the nursery',async()=>{
+  const e=await setup(),owned=await e.born();e.api.openGuide();await settle();const before=JSON.stringify(e.saved),writes=e.requests.filter(r=>r.opts?.method).length;openDemoBag(e);assert.equal(e.get('.companion-panel').dataset.demo,'true');assert.match(e.get('.bag-details').textContent,/等级：20/);assert.match(e.get('.bag-details').textContent,/升级所需经验：10000/);assert.equal(e.state.inventory.spirits[0].level,1);assert.equal(e.state.inventory.spirits[0].instanceId,owned.instanceId);
+  e.label('教学属性').click();assert.match(e.get('.bag-details').textContent,/攻击：100–120/);e.label('教学技能').click();demoToolTour(e);assert.equal(e.get('.companion-panel').dataset.step,'bag-end');e.label('继续教学').click();assert.equal(e.api.mode,'guide');assert.match(e.get('.guide-cards').textContent,/精灵背包已完成/);assert.equal(e.api.state.tutorial.bag,false);assert.equal(JSON.stringify(e.saved),before);assert.equal(e.requests.filter(r=>r.opts?.method).length,writes);
 });
 test('battle guide is a replay of visible example states, not a submitted win or a real turn',async()=>{
-  const e=await setup();await e.born();e.api.openGuide();await settle();const before=JSON.stringify(e.saved);e.label('精灵战斗').click();e.label('继续教学').click();e.label('选择教学战斗目标').click();assert.equal([...e.get('#companionLayer').querySelectorAll('.fight-meter')].length,4);assert.match(e.get('.fight-card-player').textContent,/10\/10/);e.label('教学普攻').click();assert.match(e.get('.fight-card-player').textContent,/9\/10/);assert.match(e.get('.fight-card-enemy').textContent,/4\/10/);e.label('教学技能').click();e.label('继续教学').click();assert.equal(e.api.mode,'guide');assert.equal(e.api.state.fight,null);assert.equal(e.api.state.tutorial.battle,false);assert.equal(JSON.stringify(e.saved),before);assert.equal(e.requests.filter(r=>r.opts?.method).length,0);
+  const e=await setup();await e.born();e.api.openGuide();await settle();const before=JSON.stringify(e.saved);e.label('精灵战斗').click();e.label('继续教学').click();e.label('选择教学战斗目标').click();assert.equal([...e.get('#companionLayer').querySelectorAll('.fight-meter')].length,4);assert.match(e.get('.fight-card-player').textContent,/10\/10/);e.label('教学普攻').click();
+  assert.equal(e.get('.companion-panel').dataset.move,'dash');
+  assert.match(e.get('.fight-card-enemy').textContent,/10\/10/);
+  e.advance(480);assert.equal(e.get('.fight-float-enemy').textContent,'−1');
+  assert.match(e.get('.fight-card-player').textContent,/10\/10/);
+  assert.match(e.get('.fight-card-enemy').textContent,/9\/10/);
+  e.advance(720);assert.match(e.get('.fight-card-player').textContent,/9\/10/);assert.match(e.get('.fight-card-enemy').textContent,/9\/10/);
+  e.label('教学道具').click();assert.equal(e.get('.spirit-medicine-grid').children.length,6);
+  const med=e.label('教学柠檬味胶囊');med.click();assert.equal(e.get('.fight-float').textContent,'+20');
+  assert.match(e.get('.fight-card-player').textContent,/10\/10/);
+  e.advance(999);assert.equal(e.get('.fight-float').textContent,'+20');
+  e.advance(1);assert.equal(e.get('.companion-panel').dataset.move,'retaliate');
+  e.advance(480);assert.equal(e.get('.fight-float').textContent,'−1');
+  assert.match(e.get('.fight-card-player').textContent,/9\/10/);
+  e.advance(800);e.label('教学种子飞弹').click();e.advance(750);
+  assert.equal(e.get('.fight-float').textContent,'−4');
+  assert.match(e.get('.fight-card-enemy').textContent,/5\/10/);
+  assert.match(e.get('.fight-card-player').textContent,/7\/10/);
+  e.advance(900);assert.equal(e.intervals.size,0);
+  e.label('继续教学').click();assert.equal(e.api.mode,'guide');assert.equal(e.api.state.fight,null);assert.equal(e.api.state.tutorial.battle,false);assert.equal(JSON.stringify(e.saved),before);assert.equal(e.requests.filter(r=>r.opts?.method).length,0);
 });
 test('skip, replacement, Escape and scene changes cancel tutorial timers and stale controls',async()=>{
   const e=await setup();e.api.openGuide();await settle();e.label('精灵孵化').click();e.label('继续教学').click();e.label('打开教学孵化箱').click();const oldEgg=e.label('选择教学木蛋');oldEgg.click();const lateTick=[...e.intervals.values()][0];assert.equal(e.intervals.size,1);e.label('跳过教学').click();assert.equal(e.intervals.size,0);assert.match(e.get('.guide-cards').textContent,/精灵孵化未完成/);
@@ -132,7 +169,7 @@ test('denied takeback retains a mature preview; late approval after close adopts
   e.label('取回').click();const late=e.requests.at(-1);e.api.sceneChanged();late.resolve();await settle();assert.equal(e.api.visible,false);assert.equal(e.intervals.size,0);assert.equal(e.saved.inventory.spirits.length,1);
 });
 test('switching accounts clears local watched stamps and active demonstration timers',async()=>{
-  const e=await setup();e.api.openGuide();await settle();e.label('精灵背包').click();e.label('教学属性').click();e.label('教学技能').click();e.label('教学资质').click();e.label('继续教学').click();e.label('继续教学').click();assert.match(e.get('.guide-cards').textContent,/精灵背包已完成/);
+  const e=await setup();e.api.openGuide();await settle();openDemoBag(e);e.label('教学属性').click();e.label('教学技能').click();demoToolTour(e);e.label('继续教学').click();assert.match(e.get('.guide-cards').textContent,/精灵背包已完成/);
   e.label('精灵孵化').click();e.label('继续教学').click();e.label('打开教学孵化箱').click();e.label('选择教学木蛋').click();const late=[...e.intervals.values()][0];e.adopt({account:'1000002',revision:0,coins:123,inventory:{spirits:[],transports:[]},spirit:null});assert.equal(e.api.visible,false);assert.equal(e.intervals.size,0);e.api.openGuide(false);late();assert.equal(e.api.mode,'guide');assert.match(e.get('.guide-cards').textContent,/精灵背包未完成/);assert.equal(e.state.coins,123);assert.equal(e.state.inventory.spirits.length,0);
 });
 test('instant hatch charges once then keeps the returned creature preview until UI takeback acknowledgement',async()=>{
@@ -247,4 +284,21 @@ test('own-room course stamps follow lesson receipts, not an actual hatch or a de
  assert.match(cards(),/精灵孵化未完成精灵背包待领取/);
  e.label('领取精灵背包奖励').click();e.api.openGuide();await settle();
  assert.match(cards(),/精灵背包已完成/);assert.ok(!e.label('领取精灵背包奖励'));
+});
+
+test('teaching substeps do not add ledger steps or spend real stock; an old medicine animation cannot advance another course',async()=>{
+ const e=await setup({scene:'spiritRoom',server:1});await e.born();nursery(e);await settle();
+ const steps=[];
+ e.context.BoxSpiritLearning={begin:()=>{},step:(lesson,index)=>steps.push([lesson,index])};
+ e.api.openGuide(false);openDemoBag(e);
+ e.label('教学属性').click();e.label('教学技能').click();demoToolTour(e);e.label('继续教学').click();
+ assert.deepEqual(steps,[1,2,3,4,5].map(n=>['bag',n]));
+ e.label('精灵战斗').click();e.label('继续教学').click();e.label('选择教学战斗目标').click();
+ e.label('教学普攻').click();e.advance(480);e.advance(720);e.label('教学道具').click();e.label('教学柠檬味胶囊').click();
+ const late=[...e.intervals.values()][0];e.label('跳过教学').click();assert.equal(e.intervals.size,0);
+ e.label('精灵背包').click();e.advance(5000);late();
+ assert.equal(e.get('.companion-panel').dataset.step,'bag-info');
+ assert.deepEqual(steps.slice(5),[1,2,3].map(n=>['battle',n]));
+ assert.deepEqual(e.store.getSpirits(e.state.account).spirits.medicines.map(r=>r.count),[1,1]);
+ assert.equal(e.requests.filter(r=>r.opts?.body?.action==='fightTurn').length,0);
 });
