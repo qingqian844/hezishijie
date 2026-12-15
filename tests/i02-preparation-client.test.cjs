@@ -3,6 +3,15 @@ const {setup,settle,clone,avatar,combatSnapshot,preparedFighter,preparation,acti
 const posts=e=>e.requests.filter(request=>request.options?.method==='POST');
 const actions=(e,name)=>posts(e).filter(request=>request.options.body.action===name);
 const prepare=e=>{const value=e.get('.yd-preparation');assert.ok(value,'Actual real-friend preparation board must exist');return value;};
+function enterPreparation(e){
+  const sent=posts(e).length;
+  assert.equal(e.get('.yd-preparation'),null,'首次选择好友先进入院主道场');
+  const start=e.button('进入战前准备');
+  assert.ok(start?.isConnected&&!start.disabled);
+  start.click();
+  prepare(e);
+  assert.equal(posts(e).length,sent,'查看装备和双方属性不应发出邀请');
+}
 const invite=e=>{const value=e.button('发起好友挑战');assert.ok(value,'Actual gold invite control must exist');return value;};
 const a='1234567',b='7654321',c='7777777';
 function kuntaPacket({account=a,revision=1,at=100000,current=null,opponents,ownCombat=combatSnapshot(),otherCombat=combatSnapshot({level:4,maxHp:93}),...extra}={}){
@@ -13,7 +22,7 @@ async function update(e,data){const task=e.api.refresh();e.ack(e.requests.at(-1)
 const noBattle=e=>{assert.equal(e.entered,0);assert.equal(e.keyListenerCount,0);assert.equal(e.get('.yd-controls'),null);};
 
 test('target preselection and refresh remain readonly with the selected-only source preparation until the gold fight control',async()=>{
-  const e=setup();await e.load(packet(),{target:b});prepare(e);assert.equal(posts(e).length,0);noBattle(e);
+  const e=setup();await e.load(packet(),{target:b});enterPreparation(e);prepare(e);assert.equal(posts(e).length,0);noBattle(e);
   assert.equal(e.get('.yd-friends'),null);assert.equal(e.get('.yd-mode'),null);assert.equal(e.get('.yd-refresh'),null);assert.equal(posts(e).length,0);noBattle(e);
   await update(e,packet(null,{revision:2,at:100010}));assert.equal(posts(e).length,0);assert.equal(invite(e).disabled,false);
   const before=clone(e.profile);invite(e).click();invite(e).click();assert.equal(actions(e,'invite').length,1);
@@ -25,7 +34,7 @@ test('target preselection and refresh remain readonly with the selected-only sou
 test('Kunta preparation displays supplied server avatars, equipment and twelve slots without consulting demonstration saves',async()=>{
   const ownCombat=combatSnapshot(),otherCombat=combatSnapshot({level:4,maxHp:93,stats:{base:{stamina:86,strength:7,agility:11},bonus:{stamina:7,strength:2,agility:3},total:{stamina:93,strength:9,agility:14}},equipment:{weapon:{itemId:'local:bamboo',name:'乙的竹剑'},talisman:null,auxiliary:Array(12).fill(null)}});
   ownCombat.equipment.auxiliary[1]={itemId:'local:stamina-charm',name:'甲的体力符'};
-  const e=setup(),dto=kuntaPacket({ownCombat,otherCombat}),before=clone(dto);await e.load(dto,{target:b,combatMode:'kunta'});
+  const e=setup(),dto=kuntaPacket({ownCombat,otherCombat}),before=clone(dto);await e.load(dto,{target:b,combatMode:'kunta'});enterPreparation(e);
   const board=prepare(e);for(const text of ['真正的甲','真正的乙','真实木剑','乙的竹剑','甲的体力符'])assert.ok(board.textContent.includes(text)||Array.from(board.querySelectorAll('img')).some(image=>image.alt===text),text);
   assert.equal(board.dataset.mode,'kunta');assert.equal(board.dataset.frozen,'false');
   const me=e.get('.yd-side-me'),other=e.get('.yd-side-en');assert.equal(me.dataset.account,a);assert.equal(other.dataset.account,b);
@@ -39,13 +48,13 @@ test('Kunta preparation displays supplied server avatars, equipment and twelve s
 
 test('Kunta unregistered or missing opponent preparation never invents equipment or enables the challenge',async()=>{
   for(const missing of ['own','other']){const dto=kuntaPacket({ownCombat:missing==='own'?null:combatSnapshot(),otherCombat:missing==='other'?null:combatSnapshot()});
-    const e=setup();await e.load(dto,{target:b,combatMode:'kunta'});prepare(e);assert.equal(invite(e).disabled,true);invite(e).click();assert.equal(posts(e).length,0);noBattle(e);e.api.close();}
+    const e=setup();await e.load(dto,{target:b,combatMode:'kunta'});enterPreparation(e);prepare(e);assert.equal(invite(e).disabled,true);invite(e).click();assert.equal(posts(e).length,0);noBattle(e);e.api.close();}
 });
 
 test('standard mode chosen before the friend ignores live Kunta equipment without making any request',async()=>{
   const e=setup(),dto=kuntaPacket();await e.load(dto,{combatMode:'kunta'});assert.equal(e.get('.yd-preparation'),null);
   const mode=e.get('.yd-mode');assert.ok(mode);mode.value='standard';mode.emit('change');await settle();
-  e.button('挑战真正的乙（7654321）').click();assert.equal(e.get('.yd-mode'),null);assert.equal(e.get('.yd-friends'),null);
+  e.button('挑战真正的乙（7654321）').click();enterPreparation(e);assert.equal(e.get('.yd-mode'),null);assert.equal(e.get('.yd-friends'),null);
   const board=prepare(e);assert.equal(board.querySelectorAll('.kunta-item-icon').length,0);assert.equal(board.textContent.includes('真实木剑'),false);assert.equal(posts(e).length,0);
   assert.equal(board.dataset.mode,'standard');for(const side of [e.get('.yd-side-me'),e.get('.yd-side-en')]){assert.deepEqual(Array.from(side.querySelectorAll('dd'),value=>value.textContent),['—','56','—','—','—']);assert.equal(side.querySelector('[data-slot="1"]').getAttribute('aria-label'),'辅助位 2：标准对战不使用装备');}
   invite(e).click();assert.equal(actions(e,'invite').length,1);assert.equal(Object.hasOwn(actions(e,'invite')[0].options.body,'combatMode'),false);
@@ -71,21 +80,21 @@ test('outgoing waiting preparation never accepts, and explicit cancellation stil
 
 test('disconnected former candidate/fight nodes cannot choose a replaced target or write a challenge',async()=>{
   const opponents=[{account:b,name:'真正的乙',avatar,available:true},{account:c,name:'真实第三人',avatar,available:true}],e=setup();await e.load(packet(null,{opponents}));
-  const staleCandidate=e.button('挑战真正的乙（7654321）'),staleThird=e.button('挑战真实第三人（7777777）');staleCandidate.click();const staleFight=invite(e);
+  const staleCandidate=e.button('挑战真正的乙（7654321）'),staleThird=e.button('挑战真实第三人（7777777）');staleCandidate.click();enterPreparation(e);const staleFight=invite(e);
   assert.equal(staleThird.isConnected,false);staleThird.click();assert.equal(e.get('.yd-side-en').dataset.account,b);assert.equal(posts(e).length,0);
-  await update(e,packet(null,{revision:2,opponents:opponents.slice(1)}));e.button('挑战真实第三人（7777777）').click();assert.equal(staleCandidate.isConnected,false);assert.equal(staleFight.isConnected,false);
+  await update(e,packet(null,{revision:2,opponents:opponents.slice(1)}));e.button('挑战真实第三人（7777777）').click();enterPreparation(e);assert.equal(staleCandidate.isConnected,false);assert.equal(staleFight.isConnected,false);
   staleCandidate.click();staleThird.click();staleFight.click();assert.equal(posts(e).length,0);invite(e).click();assert.equal(actions(e,'invite').length,1);assert.equal(actions(e,'invite')[0].options.body.target,c);
   e.ack(actions(e,'invite')[0],packet(pending({recipient:{account:c,name:'真实第三人'}}),{revision:3,opponents}));await settle();e.api.close();
 });
 
 test('authoritative candidate removal disables or removes a selected fight instead of submitting an unavailable target',async()=>{
-  const e=setup();await e.load(packet(),{target:b});const stale=invite(e);await update(e,packet(null,{revision:2,opponents:[]}));
+  const e=setup();await e.load(packet(),{target:b});enterPreparation(e);const stale=invite(e);await update(e,packet(null,{revision:2,opponents:[]}));
   stale.click();const current=e.button('发起好友挑战');assert.ok(!current||current.disabled);current?.click();assert.equal(posts(e).length,0);noBattle(e);e.api.close();
 });
 
 test('late preparation GET and old gold nodes cannot revive a closed, departed or switched account panel',async()=>{
   for(const trigger of [e=>e.api.close(),e=>e.update({account:'8888888'}),e=>e.update({server:2}),e=>e.update({scene:'midao'}),e=>e.emit('box:logout'),e=>e.parent.emit('pagehide')]){
-    const e=setup();await e.load(packet(),{target:b});const stale=invite(e),task=e.api.refresh(),request=e.requests.at(-1);trigger(e);e.ack(request,kuntaPacket({revision:10}));await task;
+    const e=setup();await e.load(packet(),{target:b});enterPreparation(e);const stale=invite(e),task=e.api.refresh(),request=e.requests.at(-1);trigger(e);e.ack(request,kuntaPacket({revision:10}));await task;
     stale.click();for(const image of e.images)image.load();await settle();assert.equal(e.api.visible,false);assert.equal(e.get('.yd-preparation'),null);assert.equal(posts(e).length,0);assert.equal(e.timerCount,0);noBattle(e);
   }
 });
@@ -93,20 +102,20 @@ test('late preparation GET and old gold nodes cannot revive a closed, departed o
 test('preparation image success, error and zero-size success leave text accessible and do not invite or accept',async()=>{
   for(const finish of [image=>image.load(),image=>image.error(),image=>image.load(0,64)]){
     for(const incoming of [false,true]){const e=setup({deferPreparationArt:true}),duel=incoming?pending({challenger:{account:b,name:'真正的乙'},recipient:{account:a,name:'真正的甲'}}):null;
-      await e.load(packet(duel),{target:b});const board=prepare(e),text=board.textContent;assert.ok(text.includes('真正的甲')&&text.includes('真正的乙'));
+      await e.load(packet(duel),{target:b});if(!duel)enterPreparation(e);const board=prepare(e),text=board.textContent;assert.ok(text.includes('真正的甲')&&text.includes('真正的乙'));
       assert.ok(e.images.length>0,'Preparation art must use controllable actual Image load');for(const image of e.images)finish(image);await settle();
       assert.equal(prepare(e).textContent,text);assert.equal(posts(e).length,0);noBattle(e);e.api.close();}
   }
 });
 
 test('old preparation image callbacks after closing do not affect a newly selected account or perform an action',async()=>{
-  const e=setup({deferPreparationArt:true});await e.load(packet(),{target:b});const oldImages=[...e.images];e.api.close();e.update({account:c},{emit:false});
-  await e.load(packet(null,{account:c,opponents:[{account:a,name:'真正的甲',avatar,available:true}]}),{target:a});const board=prepare(e),text=board.textContent,count=e.requests.length;
+  const e=setup({deferPreparationArt:true});await e.load(packet(),{target:b});enterPreparation(e);const oldImages=[...e.images];e.api.close();e.update({account:c},{emit:false});
+  await e.load(packet(null,{account:c,opponents:[{account:a,name:'真正的甲',avatar,available:true}]}),{target:a});enterPreparation(e);const board=prepare(e),text=board.textContent,count=e.requests.length;
   for(const image of oldImages)image.load();await settle();assert.equal(e.api.visible,true);assert.equal(prepare(e).textContent,text);assert.equal(e.requests.length,count);assert.equal(posts(e).length,0);e.api.close();
 });
 
 test('an invite rejection refreshes readonly state without retrying the POST or fabricating an accepted battle',async()=>{
-  const e=setup();await e.load(packet(),{target:b});invite(e).click();actions(e,'invite')[0].reject(Object.assign(Error('好友已离开道场'),{status:409}));await settle();
+  const e=setup();await e.load(packet(),{target:b});enterPreparation(e);invite(e).click();actions(e,'invite')[0].reject(Object.assign(Error('好友已离开道场'),{status:409}));await settle();
   const read=e.requests.at(-1);assert.equal(read.url,'/api/yinwei/duels');assert.equal(read.options.method,undefined);assert.equal(posts(e).length,1);
   e.ack(read,packet(null,{revision:2,opponents:[]}));await settle();assert.equal(actions(e,'invite').length,1);noBattle(e);e.api.close();
 });
@@ -129,18 +138,18 @@ test('accepted fighters replace the live preview with server-frozen avatars and 
 });
 
 test('either real account owns its left preparation side even when opponent arrays and names differ',async()=>{
-  for(const account of [a,b]){const e=setup();e.update({account,name:account===a?'真正的甲':'真正的乙'},{emit:false});const dto=kuntaPacket({account});await e.load(dto,{target:account===a?b:a,combatMode:'kunta'});
+  for(const account of [a,b]){const e=setup();e.update({account,name:account===a?'真正的甲':'真正的乙'},{emit:false});const dto=kuntaPacket({account});await e.load(dto,{target:account===a?b:a,combatMode:'kunta'});enterPreparation(e);
     assert.equal(e.get('.yd-side-me').dataset.account,account);assert.equal(e.get('.yd-side-en').dataset.account,account===a?b:a);assert.equal(e.get('.yd-side-me').querySelector('.yd-preparation-name').textContent,e.profile.name);assert.equal(posts(e).length,0);noBattle(e);e.api.close();}
 });
 
 test('invalid preview version, kind or own account cannot enable Kunta fighting or populate authority gear',async()=>{
   for(const corrupt of [dto=>dto.yinweiDuels.preparation.version=2,dto=>dto.yinweiDuels.preparation.kind='recorded-demo',dto=>dto.yinweiDuels.preparation.own.account=c]){
-    const e=setup(),dto=kuntaPacket();corrupt(dto);await e.load(dto,{target:b,combatMode:'kunta'});assert.equal(invite(e).disabled,true);assert.equal(e.get('.yd-side-me').querySelectorAll('.kunta-item-icon').length,0);invite(e).click();assert.equal(posts(e).length,0);noBattle(e);e.api.close();}
+    const e=setup(),dto=kuntaPacket();corrupt(dto);await e.load(dto,{target:b,combatMode:'kunta'});enterPreparation(e);assert.equal(invite(e).disabled,true);assert.equal(e.get('.yd-side-me').querySelectorAll('.kunta-item-icon').length,0);invite(e).click();assert.equal(posts(e).length,0);noBattle(e);e.api.close();}
 });
 
 test('missing Image and thrown preparation image construction/source preserve usable text without automatically starting',async()=>{
   for(const failure of ['missing','constructor','src']){const e=setup();if(failure!=='missing')e.context.Image=class{constructor(){if(failure==='constructor')throw Error('Preparation Image unavailable');}set src(value){throw Error('Preparation source unavailable');}};
-    await e.load(packet(),{target:b});assert.ok(prepare(e).textContent.includes('真正的乙'));assert.equal(invite(e).disabled,false);assert.equal(posts(e).length,0);noBattle(e);e.api.close();}
+    await e.load(packet(),{target:b});enterPreparation(e);assert.ok(prepare(e).textContent.includes('真正的乙'));assert.equal(invite(e).disabled,false);assert.equal(posts(e).length,0);noBattle(e);e.api.close();}
 });
 
 test('an already delayed accepted packet shows only its remaining server countdown without resetting a local three-second start',async()=>{
@@ -151,13 +160,13 @@ test('an already delayed accepted packet shows only its remaining server countdo
 test('old accept replies never terminate a duel under a newly opened second participant Cookie identity',async()=>{
   const incoming=pending({challenger:{account:b,name:'真正的乙'},recipient:{account:a,name:'真正的甲'}}),e=setup();await e.load(packet(incoming));e.button('接受好友挑战').click();const oldAccept=actions(e,'accept')[0];
   e.update({account:b,name:'真正的乙'});assert.equal(e.api.visible,false);assert.equal(posts(e).length,1);
-  await e.load(packet(null,{account:b,opponents:[{account:a,name:'真正的甲',avatar,available:true}]}),{target:a});const board=prepare(e),text=board.textContent;
+  await e.load(packet(null,{account:b,opponents:[{account:a,name:'真正的甲',avatar,available:true}]}),{target:a});enterPreparation(e);const board=prepare(e),text=board.textContent;
   e.ack(oldAccept,packet(active({challenger:incoming.challenger,recipient:incoming.recipient}),{account:a,revision:2,duel:active({challenger:incoming.challenger,recipient:incoming.recipient})}));await settle();
   assert.equal(posts(e).length,1,'Old account response must not issue leave/reject/cancel using the replacement Cookie');assert.equal(e.api.visible,true);assert.equal(prepare(e).textContent,text);noBattle(e);e.api.close();
 });
 
 test('a displayed preparation board image error after preload restores the existing readable layout without submitting or retrying',async()=>{
-  const e=setup({deferPreparationArt:false});await e.load(kuntaPacket(),{target:b,combatMode:'kunta'});
+  const e=setup({deferPreparationArt:false});await e.load(kuntaPacket(),{target:b,combatMode:'kunta'});enterPreparation(e);
   const boardImage=e.get('.yd-preparation-art'),panel=e.get('.yd-panel'),imageCount=e.images.length,text=prepare(e).textContent;
   assert.ok(boardImage?.isConnected);assert.equal(panel.classList.contains('yd-board-ready'),true);assert.equal(invite(e).disabled,false);
   boardImage.emit('error');await settle();
@@ -173,7 +182,7 @@ test('a displayed preparation board image error after preload restores the exist
 test('an actual gold image error after preload restores visible fight text for both invite and recipient accept without auto actions',async()=>{
   for(const incoming of [false,true]){
     const current=incoming?pending({combatMode:'kunta',challenger:{account:b,name:'真正的乙'},recipient:{account:a,name:'真正的甲'}}):null;
-    const e=setup({deferPreparationArt:false});await e.load(kuntaPacket({current}),{target:b,combatMode:'kunta'});
+    const e=setup({deferPreparationArt:false});await e.load(kuntaPacket({current}),{target:b,combatMode:'kunta'});if(!current)enterPreparation(e);
     const image=e.get('.yd-fight-art'),oldFight=e.get('.yd-fight'),imageCount=e.images.length;
     assert.ok(image?.isConnected);assert.equal(oldFight.classList.contains('yd-fight-art-ready'),true);image.emit('error');await settle();
     const fight=e.get('.yd-fight');assert.equal(fight.classList.contains('yd-fight-art-ready'),false,'Ready CSS must no longer hide readable fight text');
@@ -188,10 +197,10 @@ test('an actual gold image error after preload restores visible fight text for b
 
 test('detached and prior-account displayed image errors cannot redraw a refreshed or reopened preparation page',async()=>{
   for(const replace of ['refresh','account']){
-    const e=setup({deferPreparationArt:false});await e.load(kuntaPacket(),{target:b,combatMode:'kunta'});
+    const e=setup({deferPreparationArt:false});await e.load(kuntaPacket(),{target:b,combatMode:'kunta'});enterPreparation(e);
     const images=[e.get('.yd-preparation-art'),e.get('.yd-fight-art')];assert.ok(images.every(image=>image?.isConnected));
     if(replace==='refresh')await update(e,kuntaPacket({revision:2,at:100010}));
-    else{e.api.close();e.update({account:b,name:'真正的乙'},{emit:false});await e.load(kuntaPacket({account:b}),{target:a,combatMode:'kunta'});}
+    else{e.api.close();e.update({account:b,name:'真正的乙'},{emit:false});await e.load(kuntaPacket({account:b}),{target:a,combatMode:'kunta'});enterPreparation(e);}
     const board=prepare(e),fight=e.get('.yd-fight'),text=board.textContent,requestCount=e.requests.length;
     assert.ok(images.every(image=>!image.isConnected));for(const image of images)image.emit('error');await settle();
     assert.equal(prepare(e),board);assert.equal(e.get('.yd-fight'),fight);assert.equal(prepare(e).textContent,text);

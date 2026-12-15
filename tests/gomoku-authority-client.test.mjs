@@ -13,10 +13,10 @@ function game(options={}) {
  for(const p of g.history)g.board[p.y][p.x]=p.color;
  return g;
 }
-const flush=async()=>{for(let i=0;i<9;i++)await Promise.resolve();};
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function fixture({profile:initial}={}) {
  let profile=initial===null?null:{account:'7121526',server:1,scene:'coffee2',name:'小盒',coins:100,revision:2,...initial},clock=100000,serial=0;
- const els=new Map(),requests=[],timers=new Map(),adopted=[],messages=[],legacy=[],frame={isConnected:true};
+ const els=new Map(),requests=[],lobby=[],timers=new Map(),adopted=[],messages=[],legacy=[],frame={isConnected:true};
  function events(target={}){const handlers=new Map();return Object.assign(target,{addEventListener(n,f){if(!handlers.has(n))handlers.set(n,new Set());handlers.get(n).add(f);},removeEventListener(n,f){handlers.get(n)?.delete(f);},emit(n,detail){for(const f of [...(handlers.get(n)||[])])f({type:n,detail,...detail});}});}
  const context2d=new Proxy({createRadialGradient(){return{addColorStop(){}};}},{get:(o,k)=>k in o?o[k]:(()=>{})});
  function el(id){if(els.has(id))return els.get(id);const classes=new Set(),e=events({id,style:{},dataset:{},hidden:false,disabled:false,textContent:'',innerHTML:'',width:1104,height:1104,isConnected:true,classList:{toggle(k,on){on?classes.add(k):classes.delete(k);},contains:k=>classes.has(k)},getContext:()=>context2d,setAttribute(k,v){this[k]=String(v);},getBoundingClientRect:()=>({left:0,top:0,width:552,height:552}),click(){if(!this.disabled)return this.onclick?.({preventDefault(){}});},focus(){document.activeElement=this;}});els.set(id,e);return e;}
@@ -29,10 +29,16 @@ function fixture({profile:initial}={}) {
   addEventListener:win.addEventListener.bind(win),removeEventListener:win.removeEventListener.bind(win),heziCoin:win.heziCoin,
   localStorage:{getItem:key=>key==='box-world-profile'?JSON.stringify(profile):null,setItem(){legacy.push('storage');}},
   setTimeout(fn,ms){timers.set(++serial,{fn,ms,repeat:false});return serial;},clearTimeout:id=>timers.delete(id),setInterval(fn,ms){timers.set(++serial,{fn,ms,repeat:true});return serial;},clearInterval:id=>timers.delete(id),
-  fetch(url,options={}){let resolve,reject;const q={url,options,body:options.body?JSON.parse(options.body):undefined,promise:new Promise((a,b)=>{resolve=a;reject=b;}),respond(data,status=200){resolve({ok:status>=200&&status<300,status,json:async()=>copy(data)});},fail(){reject(Error('private provider raw error must not leak'));}};requests.push(q);return q.promise;}
+  fetch(url,options={}){
+   // 先查联机席位，再恢复单机棋局。大厅空响应不能冒充单机存档。
+   if(url==='/api/gomoku/rooms'){
+    lobby.push({method:options.method,credentials:options.credentials,priorRequests:requests.length});
+    return Promise.resolve({ok:true,status:200,json:async()=>({room:null,rooms:[],serverTime:clock,disconnectGraceMs:90000})});
+   }
+   let resolve,reject;const q={url,options,body:options.body?JSON.parse(options.body):undefined,promise:new Promise((a,b)=>{resolve=a;reject=b;}),respond(data,status=200){resolve({ok:status>=200&&status<300,status,json:async()=>copy(data)});},fail(){reject(Error('private provider raw error must not leak'));}};requests.push(q);return q.promise;}
  };
  vm.runInNewContext(source,sandbox,{filename:'gomoku.js'});
- return {e:el,requests,timers,adopted,messages,legacy,host,win,frame,get profile(){return profile;},setProfile(p){profile=p;},reply(g,extra={}){const q=requests.filter(q=>!q.done).at(-1);assert.ok(q,'expected pending authenticated request');q.done=true;q.respond({gomoku:g,...extra});return q;},pending(){return requests.filter(q=>!q.done);},posts(){return requests.filter(q=>q.body);},async load(g=game()){await flush();this.reply(g);await flush();},run(ms){const found=[...timers].find(([,t])=>t.ms===ms&&!t.repeat);assert.ok(found,'timer '+ms);const[id,t]=found;timers.delete(id);clock+=ms;t.fn();}};
+ return {e:el,requests,lobby,timers,adopted,messages,legacy,host,win,frame,get profile(){return profile;},setProfile(p){profile=p;},reply(g,extra={}){const q=requests.filter(q=>!q.done).at(-1);assert.ok(q,'expected pending authenticated request');q.done=true;q.respond({gomoku:g,...extra});return q;},pending(){return requests.filter(q=>!q.done);},posts(){return requests.filter(q=>q.body);},async load(g=game()){await flush();this.reply(g);await flush();},run(ms){const found=[...timers].find(([,t])=>t.ms===ms&&!t.repeat);assert.ok(found,'timer '+ms);const[id,t]=found;timers.delete(id);clock+=ms;t.fn();}};
 }
 // DOM events carry browser event fields, not CustomEvent.detail.
 function fire(element,type,fields={}){element.emit(type,fields);}
@@ -44,7 +50,9 @@ test('page stops generic reward tickets and browser engine loading',()=>{
 });
 
 test('initial null GET starts one normal server game; start fields contain no score/account/board',async()=>{
- const x=fixture();await flush();assert.equal(x.requests[0]?.url,'/api/gomoku');x.reply(null);await flush();
+ const x=fixture();await flush();
+ assert.deepEqual(x.lobby,[{method:'GET',credentials:'same-origin',priorRequests:0}]);
+ assert.equal(x.requests[0]?.url,'/api/gomoku');x.reply(null);await flush();
  assert.deepEqual(x.posts().map(q=>q.body),[{action:'start',mode:'ai',human:1}]);x.e('restart').click();assert.equal(x.posts().length,1,'pending start cannot race another start');
  x.reply(game({mode:'ai'}));await flush();assert.equal(x.e('moveCount').textContent,0);assert.deepEqual(x.legacy,[]);
 });

@@ -62,6 +62,8 @@ test('only standalone phone pages redirect; scene/query/hash survive and framed 
 });
 test('fullscreen orientation lock is reachable only through the user-action method',()=>{
   assert.match(source,/async function fullscreen\(target\)/);
-  assert.match(source,/document\.fullscreenElement&&typeof root\.screen\?\.orientation\?\.lock/);
+  const toggle=source.slice(source.indexOf('function toggleFullscreen(target)'));
+  assert.match(toggle,/if\(nativeActive\(\)\)\{[^{}]*try\{if\(typeof root\.screen\?\.orientation\?\.lock/);
+  assert.match(source,/const nativeElement=\(\)=>document\.fullscreenElement\|\|document\.webkitFullscreenElement/);
   assert.equal((source.match(/\.lock\('landscape'\)/g)||[]).length,1);
 });

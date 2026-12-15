@@ -7,6 +7,7 @@ import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {createDeploymentDrain} from '../server/deployment.mjs';
 import {createApi} from '../server/api.mjs';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {kuntaFixture} from './helpers/kunta-fixture.mjs';
 
 test('private deployment marker expires and belongs to the selected data directory',t=>{
@@ -49,7 +50,8 @@ test('draining blocks authenticated new match admission but preserves ongoing in
 test('real Cookie Kunta admission drain preserves persisted NPC turns and abandonment, then admits a fresh practice',async t=>{
   const x=kuntaFixture(t),filename=x.db.prepare('PRAGMA database_list').get().file;
   const marker=join(dirname(filename),'deploy-drain.json'),draining=createDeploymentDrain(filename,{now:x.now});
-  const handler=createApi({store:x.world,now:x.now,rateLimits:false,isDeploymentDraining:draining});
+  const challenge=fixtureChallenge();t.after(()=>challenge.close());
+  const handler=createApi({captchaVerifier:challenge,store:x.world,now:x.now,rateLimits:false,isDeploymentDraining:draining});
   const server=createServer(async(req,res)=>{if(!await handler(req,res)){res.writeHead(404);res.end();}});
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});
@@ -60,7 +62,7 @@ test('real Cookie Kunta admission drain preserves persisted NPC turns and abando
       body:body===undefined?undefined:JSON.stringify(body)});
     return {status:response.status,data:await response.json(),retryAfter:response.headers.get('retry-after'),cookie:response.headers.get('set-cookie')?.split(';')[0]};
   }
-  const registered=await request('/api/register',{name:'昆塔更新测试',password:'isolated-drain-kunta-12345',confirmPassword:'isolated-drain-kunta-12345'});
+  const registered=await request('/api/register',{captcha:challenge.issue(x.now()),name:'昆塔更新测试',password:'isolated-drain-kunta-12345',confirmPassword:'isolated-drain-kunta-12345'});
   assert.equal(registered.status,201);assert.ok(registered.cookie);
   const account=registered.data.profile.account,cookie=registered.cookie;
   // The existing helper arranges canonical room/presence; all registration,

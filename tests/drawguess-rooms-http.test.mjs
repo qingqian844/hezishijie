@@ -4,6 +4,7 @@ import http from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {hashPassword,ApiError} from '../server/auth.mjs';
 import {createDrawGuessRooms,DRAWGUESS_RULES} from '../server/drawguess-rooms.mjs';
 
@@ -19,7 +20,8 @@ async function fixture({precheck}={}){
   store.assertCanSpeak=(...args)=>{if(blocked)throw new ApiError(403,'MODERATION_MUTED','当前已禁言');return speak(...args);};
   store.enqueueModeration=job=>{if(job.channel==='chat'&&queueFailure)throw new ApiError(503,'MODERATION_UNAVAILABLE','审核暂不可用');const result=enqueue(job);if(job.channel==='chat')queued.push(structuredClone(job));return result;};
   const rooms=createDrawGuessRooms({store,now:()=>time,isDeploymentDraining:()=>draining,randomInt:(min)=>min,...(precheck?{moderateChat:(...args)=>preflight(...args)}:{})});
-  const api=createApi({store,drawGuessRooms:rooms,publicOrigin:origin,rateLimits:false,now:()=>time,isDeploymentDraining:()=>draining});
+  const challenge=fixtureChallenge();
+  const api=createApi({captchaVerifier:challenge,store,drawGuessRooms:rooms,publicOrigin:origin,rateLimits:false,now:()=>time,isDeploymentDraining:()=>draining});
   const server=http.createServer(async(req,res)=>{if(!await api(req,res)){res.writeHead(404);res.end();}});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port,cookies=[],views=[];
   async function request(url,{actor=0,body,method=body===undefined?'GET':'POST',requestOrigin=origin,contentType='application/json',signal}={}){
@@ -27,9 +29,10 @@ async function fixture({precheck}={}){
     const response=await fetch(base+url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal});let data;try{data=await response.json();}catch{data=null;}
     return{status:response.status,data,headers:response.headers};
   }
-  async function login(actor){const response=await request('/api/login',{actor:null,body:{account:profiles[actor].account,password}});assert.equal(response.status,200);cookies[actor]=response.headers.get('set-cookie').split(';')[0];return response;}
+  async function login(actor){const response=await request('/api/login',{actor:null,body:{account:profiles[actor].account,password,captcha:challenge.issue(time)}});assert.equal(response.status,200);cookies[actor]=response.headers.get('set-cookie').split(';')[0];return response;}
   // Real HTTP password logins and cookie authentication, rather than injected sessions.
-  for(let i=0;i<profiles.length;i++)await login(i);
+  async function close(){rooms.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));challenge.close();store.close();}
+  try{for(let i=0;i<profiles.length;i++)await login(i);}catch(error){await close();throw error;}
   async function act(actor,body){const result=await request('/api/drawguess/action',{actor,body});if(result.status===200)views[actor]=result.data;return result;}
   async function state(actor=0,room,since=views[actor]?.cursor??0){const params=new URLSearchParams({since:String(since)});if(room!==undefined)params.set('room',room);const result=await request('/api/drawguess/state?'+params,{actor});if(result.status===200)views[actor]=result.data;return result;}
   function command(actor,action,extra={}){const v=views[actor],s=v.state;return{action,requestId:randomUUID(),since:v.cursor,room:s.room,roomId:s.roomId,memberId:s.memberId,...(['lock','kick'].includes(action)?{revision:s.revision}:{}),...(['stroke','clear','guess'].includes(action)?{round:s.round}:{}),...extra};}
@@ -37,7 +40,7 @@ async function fixture({precheck}={}){
   const join=(actor,num)=>act(actor,{action:'join',requestId:randomUUID(),since:0,room:num});
   async function pair(){const first=await create();assert.equal(first.status,200);assert.equal((await join(1,first.data.state.room)).status,200);time+=1200;await state(0);await state(1);assert.equal(views[0].state.phase,'drawing');return views[0].state;}
   async function held(body,mutate){const text=JSON.stringify(body),start=sessionReads;let done,failed;const promise=new Promise((a,b)=>{done=a;failed=b;});const req=http.request(base+'/api/drawguess/action',{method:'POST',headers:{Cookie:cookies[0],Origin:origin,'Content-Type':'application/json','Transfer-Encoding':'chunked'}},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>done({status:res.statusCode,data:JSON.parse(Buffer.concat(chunks))}));});req.on('error',failed);req.write(text.slice(0,5));for(let i=0;i<100&&sessionReads===start;i++)await new Promise(r=>setTimeout(r,2));assert.ok(sessionReads>start);await mutate();req.end(text.slice(5));return promise;}
-  return{store,profiles,rooms,queued,views,cookies,request,act,state,command,create,join,pair,held,login,advance:n=>{time+=n;},now:()=>time,setDraining:v=>{draining=v;},setBlocked:v=>{blocked=v;},setQueueFailure:v=>{queueFailure=v;},setPrecheck:fn=>{preflight=fn;},async close(){rooms.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));store.close();}};
+  return{store,profiles,rooms,queued,views,cookies,request,act,state,command,create,join,pair,held,login,advance:n=>{time+=n;},now:()=>time,setDraining:v=>{draining=v;},setBlocked:v=>{blocked=v;},setQueueFailure:v=>{queueFailure=v;},setPrecheck:fn=>{preflight=fn;},close};
 }
 async function use(fn,options){const f=await fixture(options);try{await fn(f);}finally{await f.close();}}
 const ok=response=>{assert.equal(response.status,200,JSON.stringify(response.data));return response.data;};
