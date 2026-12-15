@@ -81,3 +81,78 @@ test('malformed rewards cannot masquerade as another kind of home activity',asyn
   await e.load(p);assert.equal(e.api.state,null);assert.equal(e.get('.home-visitors-visit'),null);
  }
 });
+
+function withArtwork(){
+ const e=setup(),images=[];
+ e.context.AbortController=AbortController;
+ e.context.setTimeout=setTimeout;e.context.clearTimeout=clearTimeout;
+ e.context.Image=class{
+  decode(){return new Promise((resolve,reject)=>images.push({url:this.src,resolve,reject}));}
+ };
+ return {...e,images};
+}
+const nextFrame=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('第二集 00:38 小家动态：只按木书素材解码和真实访客响应计算进度，翻页不重读素材',async()=>{
+ const e=withArtwork(),job=e.api.open(),meter=e.get('.home-visitors-meter');
+ assert.equal(meter.textContent,'0%');assert.equal(meter.getAttribute('aria-label'),'小家动态');
+ assert.equal(e.get('.home-visitors-body'),null);
+ assert.equal(e.get('.home-visitors-person'),null);
+ assert.equal(e.all('.home-visitors-dot').length,6);
+ assert.equal(new Set(e.images.map(row=>row.url)).size,7);
+ for(const im of e.images)assert.ok(fs.existsSync(path.join(__dirname,'../public',im.url)),im.url);
+ for(const im of e.images.slice(0,5))im.resolve();
+ await nextFrame();assert.equal(meter.textContent,'63%');assert.equal(meter.getAttribute('aria-valuenow'),'63');
+ for(const im of e.images.slice(5))im.resolve();
+ await nextFrame();assert.equal(meter.textContent,'88%');assert.equal(e.api.state,null);
+ assert.equal(e.requests.length,1);assert.equal(e.requests[0].options.adoptProfile,false);
+ e.requests[0].resolve(e.packet({total:6,activityTotal:8}));
+ assert.equal(await job,true);assert.equal(meter.textContent,'100%');assert.equal(meter.isConnected,false);
+ assert.equal(e.all('.home-visitors-person').length,5);
+ const next=e.api.turn('activity',1);
+ assert.equal(e.get('.home-visitors-meter'),null);assert.equal(e.images.length,7);
+ assert.equal(e.all('.home-visitors-person').length,5);
+ e.requests[1].resolve(e.packet({total:6,activityTotal:8,activityPage:2}));
+ assert.equal(await next,true);assert.equal(e.api.state.activity.page,2);
+ e.get('.home-visitors-name').click();assert.equal(e.context.document.activeElement,e.get('.home-visitors-name'));
+ assert.deepEqual(e.cards,['1000002']);assert.equal(e.profile().coins,3000);
+});
+
+test('取消、断图、旧响应和换号不能覆盖重试后的访客板',async()=>{
+ for(const reason of ['cancel','error','account']){
+  const e=withArtwork(),job=e.api.open(),meter=e.get('.home-visitors-meter');
+  if(reason==='error')e.images[1].reject(Error('失效的图片'));
+  if(reason==='cancel')e.get('.home-visitors-cancel').click();
+  if(reason==='account')e.setAccount('1000008');
+  assert.equal(await job,false);assert.ok(e.requests[0].options.signal.aborted);
+  if(reason==='error'){
+   const retry=e.get('.home-visitors-retry');assert.equal(e.context.document.activeElement,retry);
+   assert.match(e.get('.home-visitors-status').textContent,/图案未载入/);
+   assert.equal(e.get('.home-visitors-none').textContent,'');
+  }else{
+   assert.equal(e.api.visible,false);assert.equal(e.context.document.activeElement,e.opener);
+  }
+  const next=e.api.open();e.requests[1].resolve(e.packet({total:2,name:'本次来访'}));
+  await nextFrame();assert.equal(e.get('.home-visitors-meter').textContent,'13%');
+  for(const im of e.images.slice(7))im.resolve();
+  assert.ok(await next);assert.equal(e.api.state.visitors.items[0].visitor.name,'本次来访');
+  e.requests[0].resolve(e.packet({total:1,name:'上一次'}));
+  for(const im of e.images.slice(0,7))im.resolve();
+  await nextFrame();assert.equal(meter.textContent,'0%');assert.equal(e.api.state.visitors.total,2);
+  e.api.close();
+ }
+});
+
+test('第二集 00:40：访客木书 < 扫地回执 < 玩家名片，回执不挡点击，读条不露出木书虚线',()=>{
+ const css=name=>fs.readFileSync(path.join(__dirname,'../public/legacy/local-'+name+'.css'),'utf8');
+ const rules=css('home-visitors');
+ const z=(sheet,selector)=>{
+  const body=sheet.split(selector+'{')[1]?.split('}')[0];
+  assert.ok(body,selector);return Number(body.match(/z-index:\s*(\d+)/)?.[1]);
+ };
+ const receipt=z(rules,'#mapContainer:has(> .home-visitors-layer) > .yard-receipts');
+ assert.ok(z(rules,'.home-visitors-layer')<receipt);
+ assert.ok(receipt<z(css('social'),'.social-card-overlay'));
+ assert.match(css('yard'),/\.yard-receipts\{[^}]*pointer-events:none/);
+ assert.match(rules,/\.home-visitors-panel\[aria-busy="true"\]::after\{display:none\}/);
+});

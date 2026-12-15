@@ -5,10 +5,10 @@
  const ART='/legacy/UI/home-visitors/board-v3.png',SCENES=new Set(['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1']);
  const HEADER='/legacy/UI/home-visitors/header-no-title-v1.png',FLOWER='/legacy/UI/home-visitors/flower-v1.png',TITLE='/legacy/UI/home-visitors/title-v1.png',FLOWER_X=[242,366,490,616,740],FLOWER_Y=90;
  const $=s=>document.querySelector(s),make=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
- let layer=null,panel=null,state=null,travelling=false,pending=false,errorText='',requestVersion=0,focusBefore=null,initialized=false,settings={},activeAccount='',entries=new Set();
+ let layer=null,panel=null,state=null,travelling=false,pending=false,errorText='',requestVersion=0,focusBefore=null,initialized=false,settings={},activeAccount='',activeStation=null,read=null,entries=new Set();
  const identity=()=>String(root.BoxAPI?.getProfile?.()?.account||'');
  function atOwnPlace(){const p=root.BoxAPI?.getProfile?.(),scene=root.BoxScenes?.current||root.BoxGame?.currentScene||p?.scene,host=root.BoxSocial?.owner?.account||p?.visitOwner||p?.account;return !!p?.account&&SCENES.has(scene)&&String(host)===String(p.account);}
- function control(cls,label,fn,disabled=false){const e=make('button',cls,label);e.type='button';e.disabled=disabled;e.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!e.disabled)fn();});return e;}
+ function control(cls,label,fn,disabled=false){const e=make('button',cls,label);e.type='button';e.disabled=disabled;e.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(e.isConnected&&!e.disabled)fn();});return e;}
  function validUser(u){return u&&/^[1-9]\d{6}$/.test(u.account)&&typeof u.name==='string'&&u.name.length>0&&u.name.length<=24&&u.outfit&&typeof u.outfit.hat==='string'&&u.outfit.hat.length<=80&&(u.skin===null||typeof u.skin==='string');}
  const stamp=n=>Number.isSafeInteger(n)&&n>=0&&n<=8640000000000000;
  function validPage(p,size){return p&&p.pageSize===size&&Number.isSafeInteger(p.total)&&p.total>=0&&p.pages===Math.max(1,Math.ceil(p.total/size))&&Number.isInteger(p.page)&&p.page>=1&&p.page<=p.pages&&Array.isArray(p.items)&&p.items.length<=size;}
@@ -66,8 +66,9 @@
   Promise.resolve(root.BoxInventory?.ready).then(paint,()=>{});
  }
  function showTime(row){const tip=make('span','home-visitors-tooltip',timeLabel(row.lastVisitedAt).replace(' ','\n')+'来访');tip.setAttribute('role','tooltip');return tip;}
+ const pieces=[{"name":"top-rail","url":"/legacy/UI/home-visitors/board-v3.png","raw":[94,208,1524,225],"target":[66,151,882,10.0],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"spine","url":"/legacy/UI/home-visitors/board-v3.png","raw":[634,215,665,901],"target":[409,151,18,423.00000000000006],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"left","url":"/legacy/UI/home-visitors/paper-empty-v1.png","raw":[93,225,633,891],"target":[66,161,343,408.0],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"right","url":"/legacy/UI/home-visitors/paper-empty-v1.png","raw":[666,226,1525,890],"target":[426,160,522,409.0],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"activity-title","url":"/legacy/UI/home-visitors/board-v3.png","raw":[273,240,431,294],"target":[179.9281045751634,163.3921568627451,84.6797385620915,28.941176470588236],"size":[1618,972],"uniform":true,"clip":null,"opacity":null},{"name":"messages-title","url":"/legacy/UI/home-visitors/board-v3.png","raw":[1020,238,1173,295],"target":[627.4081632653061,163.87755102040816,81.18367346938776,30.244897959183675],"size":[1618,972],"uniform":true,"clip":null,"opacity":null},{"name":"star-0","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,213.57692307692307,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-1","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,256.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-2","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,299.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-3","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,343.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-4","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,386.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-5","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,429.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-6","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,473.1769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"message-arrow","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[61,99,209,334],"target":[473.15,238,44.52,77.0],"size":[1514,1039],"uniform":false,"clip":null,"opacity":0.35},{"name":"message-line1","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[259,252,946,373],"target":[530.77,291.38,192.05,33.825400291120815],"size":[1514,1039],"uniform":true,"clip":null,"opacity":0.35},{"name":"message-line2","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[109,570,1476,786],"target":[485.37,357,419.91,66.3500804681785],"size":[1514,1039],"uniform":true,"clip":"polygon(0% 43.31087584215592%,100% 43.31087584215592%,100% 68.22714148219443%,0% 79.88450433108758%)","opacity":0.35},{"name":"message-line3","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[378,747,1291,898],"target":[555.21,400.75,269.75,44.61363636363637],"size":[1514,1039],"uniform":true,"clip":"polygon(0% 79.88450433108758%,100% 68.22714148219443%,100% 100%,0% 100%)","opacity":0.35}];
+ const BOOK_ART=[...new Set([ART,HEADER,FLOWER,TITLE,...pieces.map(piece=>piece.url)])];
  function decoratePaper(){
-  const pieces=[{"name":"top-rail","url":"/legacy/UI/home-visitors/board-v3.png","raw":[94,208,1524,225],"target":[66,151,882,10.0],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"spine","url":"/legacy/UI/home-visitors/board-v3.png","raw":[634,215,665,901],"target":[409,151,18,423.00000000000006],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"left","url":"/legacy/UI/home-visitors/paper-empty-v1.png","raw":[93,225,633,891],"target":[66,161,343,408.0],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"right","url":"/legacy/UI/home-visitors/paper-empty-v1.png","raw":[666,226,1525,890],"target":[426,160,522,409.0],"size":[1618,972],"uniform":false,"clip":null,"opacity":null},{"name":"activity-title","url":"/legacy/UI/home-visitors/board-v3.png","raw":[273,240,431,294],"target":[179.9281045751634,163.3921568627451,84.6797385620915,28.941176470588236],"size":[1618,972],"uniform":true,"clip":null,"opacity":null},{"name":"messages-title","url":"/legacy/UI/home-visitors/board-v3.png","raw":[1020,238,1173,295],"target":[627.4081632653061,163.87755102040816,81.18367346938776,30.244897959183675],"size":[1618,972],"uniform":true,"clip":null,"opacity":null},{"name":"star-0","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,213.57692307692307,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-1","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,256.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-2","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,299.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-3","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,343.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-4","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,386.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-5","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,429.5769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"star-6","url":"/legacy/UI/home-visitors/star-outline-v1.png","raw":[315,335,939,919],"target":[78.5,473.1769230769231,18,16.846153846153847],"size":[1254,1254],"uniform":true,"clip":null,"opacity":0.65},{"name":"message-arrow","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[61,99,209,334],"target":[473.15,238,44.52,77.0],"size":[1514,1039],"uniform":false,"clip":null,"opacity":0.35},{"name":"message-line1","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[259,252,946,373],"target":[530.77,291.38,192.05,33.825400291120815],"size":[1514,1039],"uniform":true,"clip":null,"opacity":0.35},{"name":"message-line2","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[109,570,1476,786],"target":[485.37,357,419.91,66.3500804681785],"size":[1514,1039],"uniform":true,"clip":"polygon(0% 43.31087584215592%,100% 43.31087584215592%,100% 68.22714148219443%,0% 79.88450433108758%)","opacity":0.35},{"name":"message-line3","url":"/legacy/UI/home-visitors/empty-message-v1.png","raw":[378,747,1291,898],"target":[555.21,400.75,269.75,44.61363636363637],"size":[1514,1039],"uniform":true,"clip":"polygon(0% 79.88450433108758%,100% 68.22714148219443%,100% 100%,0% 100%)","opacity":0.35}];
   for(const cfg of pieces){
    const frame=make('span','home-visitors-paper-piece home-visitors-paper-'+cfg.name),image=make('img','home-visitors-paper-sprite');frame.setAttribute('aria-hidden','true');
    const [x,y,w,h]=cfg.target,[left,top,right,bottom]=cfg.raw,sx=w/(right-left),sy=h/(bottom-top);
@@ -99,7 +100,7 @@
  }
  function eventLine(row){
   const line=make('p','home-visitors-event'),name=control('home-visitors-name',row.visitor.name,
-    ()=>root.BoxSocial?.openCard?.(row.visitor.account),pending);
+    ()=>viewCard(row.visitor,name),pending);
   const water=row.type==='water',gift=row.sharedCoins===1,stamp=timeLabel(row.visitedAt);
   name.title=row.visitor.name;line.title=stamp;
   const description=row.type==='level'?'小家升级到 LV'+row.level+'！':water?'来帮忙灌溉你的梦想啦，':
@@ -114,14 +115,53 @@
   const date=make('time','home-visitors-date',stamp.slice(5,16));date.setAttribute('aria-label',stamp);second.append(date);
   line.append(first,second);return line;
  }
+ // The recording shows a paper "小家动态" load card. Count the seven
+ // pieces of the book and the server reply, not a timer or made-up progress.
+ function loadingCard(){
+  const note=make('div','home-visitors-loading'),word=make('div','home-visitors-pencil','LOADING');
+  word.setAttribute('aria-hidden','true');
+  const dots=make('div','home-visitors-dots');dots.setAttribute('aria-hidden','true');
+  for(let i=0;i<6;i++)dots.append(make('i','home-visitors-dot'));
+  const meter=make('div','home-visitors-meter','0%');
+  meter.setAttribute('role','progressbar');meter.setAttribute('aria-label','小家动态');
+  meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax','100');meter.setAttribute('aria-valuenow','0');
+  const exit=control('home-visitors-cancel','×',close);
+  exit.setAttribute('aria-label','取消加载小家动态');
+  note.append(word,dots,make('span','','小家动态'),meter,exit);panel.append(note);
+  return meter;
+ }
+ function preload(url,signal){
+  const image=new root.Image();
+  image.src=url;
+  return new Promise((resolve,reject)=>{
+   let settled=false;
+   const stop=()=>finish(false);
+   const timer=root.setTimeout(stop,8000);
+   function finish(ok){
+    if(settled)return;settled=true;
+    root.clearTimeout(timer);signal.removeEventListener('abort',stop);
+    if(ok)resolve();else reject(Error('访客木书图案未载入，请重试。'));
+   }
+   signal.addEventListener('abort',stop,{once:true});
+   if(signal.aborted){stop();return;}
+   image.decode().then(()=>finish(true),stop);
+  });
+ }
+ function viewCard(visitor,trigger){
+  if(!layer||layer.inert||pending||!trigger.isConnected||!atOwnPlace()||identity()!==activeAccount)return;
+  // Touch input does not always focus the clicked button. It is the return
+  // point for the nested public card, including after paging.
+  trigger.focus({preventScroll:true});root.BoxSocial?.openCard?.(visitor.account);
+ }
  function render(){
   if(!panel)return;panel.replaceChildren();panel.setAttribute('aria-busy',String(pending));
+  if(pending&&!state){loadingCard();return;}
   const image=make('img','home-visitors-art home-visitors-body');image.src=ART;image.alt='访客木书，动态与留言';image.draggable=false;const header=make('img','home-visitors-art home-visitors-header');header.src=HEADER;header.alt='';header.draggable=false;header.setAttribute('aria-hidden','true');panel.append(image,header);decoratePaper();for(let i=0;i<2;i++){const frame=make('span','home-visitors-title-frame home-visitors-title-'+i),title=make('img','home-visitors-title');frame.setAttribute('aria-hidden','true');title.src=TITLE;title.alt='';title.draggable=false;frame.append(title);panel.append(frame);}
   const visitors=state?.visitors,activity=state?.activity;
   for(let i=0;i<5;i++){
    const row=visitors?.items[i],slot=make('div','home-visitors-slot');slot.style.left=(FLOWER_X[i]-21)+'px';slot.style.top=(FLOWER_Y-18)+'px';const decoration=make('span','home-visitors-flower-frame'),flower=make('img','home-visitors-flower');flower.src=FLOWER;flower.alt='';flower.draggable=false;decoration.setAttribute('aria-hidden','true');decoration.append(flower);slot.append(decoration);
-   if(row){const face=control('home-visitors-person','',()=>root.BoxSocial?.openCard?.(row.visitor.account));face.setAttribute('aria-label',row.visitor.name+'，'+timeLabel(row.lastVisitedAt)+'来访');face.append(make('span','home-visitors-label',row.visitor.name),showTime(row));const holder=make('span','home-visitors-portrait');face.append(holder);portrait(row.visitor,holder);slot.append(face);}
-   else slot.append(make('span','home-visitors-none',pending&&!state?'':'无'));
+   if(row){const face=control('home-visitors-person','',()=>viewCard(row.visitor,face),pending);face.setAttribute('aria-label',row.visitor.name+'，'+timeLabel(row.lastVisitedAt)+'来访');face.append(make('span','home-visitors-label',row.visitor.name),showTime(row));const holder=make('span','home-visitors-portrait');face.append(holder);portrait(row.visitor,holder);slot.append(face);}
+   else slot.append(make('span','home-visitors-none',errorText&&!state?'':'无'));
    panel.append(slot);
   }
   panel.append(control('home-visitors-left','',()=>turn('visitors',-1),pending||!visitors||visitors.page<=1),control('home-visitors-right','',()=>turn('visitors',1),pending||!visitors||visitors.page>=visitors.pages));
@@ -136,18 +176,50 @@
   const pages=make('span','home-visitors-pages',state?'访客 '+visitors.page+'/'+visitors.pages+'　动态 '+activity.page+'/'+activity.pages:'');panel.append(pages);
  }
  async function refresh(options={}){
-  if(travelling||!layer||!atOwnPlace()||!root.BoxAPI?.request)return false;
-  const account=identity(),version=++requestVersion,page=options.page??state?.visitors.page??1,activityPage=options.activityPage??state?.activity.page??1;pending=true;errorText='';render();
-  try{const data=await root.BoxAPI.request('/api/home/visitors?page='+page+'&activityPage='+activityPage,{adoptProfile:false});if(version!==requestVersion||!layer||account!==identity()||!atOwnPlace())return false;if(!valid(data,account))throw Error('访客资料暂时无法确认，请重试');state=data.homeVisitors;return true;}
-  catch(error){if(version===requestVersion&&layer&&account===identity())errorText=error.message||'访客记录读取失败';return false;}
-  finally{if(version===requestVersion&&layer){pending=false;render();}}
+  if(travelling||!layer||!atOwnPlace()||!root.BoxAPI?.request||layer.inert)return false;
+  if(activeAccount!==identity()||activeStation!==root.BoxAPI.getProfile()?.server){close();return false;}
+  const account=identity(),version=++requestVersion,page=options.page??state?.visitors.page??1,activityPage=options.activityPage??state?.activity.page??1;
+  const current=()=>version===requestVersion&&!!layer&&account===identity()&&activeStation===root.BoxAPI.getProfile()?.server&&atOwnPlace();
+  read?.abort();const job=read=typeof root.AbortController==='function'?new root.AbortController():null;
+  pending=true;errorText='';render();
+  const meter=panel.querySelector('.home-visitors-meter');
+  const assets=meter&&job&&root.Image?.prototype?.decode?BOOK_ART:[];
+  let finished=0;
+  function advance(){
+   if(!current()||!meter||!meter.isConnected)return;
+   const n=Math.round(100*(++finished)/(assets.length+1));
+   meter.textContent=n+'%';meter.setAttribute('aria-valuenow',String(n));
+  }
+  try{
+   const url='/api/home/visitors?page='+page+'&activityPage='+activityPage;
+   const records=root.BoxAPI.request(url,{adoptProfile:false,signal:job?.signal}).then(data=>{
+    if(!valid(data,account))throw Error('访客资料暂时无法确认，请重试');
+    advance();return data.homeVisitors;
+   });
+   const [book]=await Promise.all([records,...assets.map(url=>preload(url,job.signal).then(advance))]);
+   if(!current())return false;
+   state=book;return true;
+  }catch(error){
+   job?.abort();if(current())errorText=error?.message||'访客记录读取失败';return false;
+  }finally{
+   if(current()){
+    read=null;pending=false;render();
+    if(errorText)panel.querySelector('.home-visitors-retry')?.focus({preventScroll:true});
+    else if(!panel.contains(document.activeElement))panel.focus({preventScroll:true});
+   }
+  }
  }
  function turn(kind,direction){if(pending||!state||![-1,1].includes(direction))return false;const p=kind==='visitors'?state.visitors:kind==='activity'?state.activity:null;if(!p||p.page+direction<1||p.page+direction>p.pages)return false;return refresh(kind==='visitors'?{page:p.page+direction}:{activityPage:p.page+direction});}
- function close(){requestVersion++;layer?.remove();layer=panel=null;state=null;pending=travelling=false;errorText='';activeAccount='';if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});focusBefore=null;}
+ function close(){
+  requestVersion++;read?.abort();read=null;
+  if(layer?.inert)root.BoxSocial?.closeCard?.();
+  layer?.remove();layer=panel=null;state=null;pending=travelling=false;errorText='';activeAccount='';activeStation=null;
+  if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});focusBefore=null;
+ }
  function updateEntries(){for(const entry of entries){if(!entry.isConnected){entries.delete(entry);continue;}entry.hidden=!atOwnPlace();}if(layer&&!atOwnPlace())close();}
- function accountChanged(){if(activeAccount&&activeAccount!==identity())close();updateEntries();}
- function init(options={}){settings={...settings,...options};if(!initialized){initialized=true;root.addEventListener('box:scenechanged',()=>{close();updateEntries();});root.addEventListener('box:profile',accountChanged);root.addEventListener('pagehide',close);}return api;}
- function open(options={}){init(options);if(!atOwnPlace())return false;if(layer)return refresh();root.BoxGame?.closePanels?.();root.BoxGame?.stop?.();activeAccount=identity();focusBefore=document.activeElement;layer=make('div','home-visitors-layer');panel=make('section','home-visitors-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','访客');panel.tabIndex=-1;layer.append(panel);(settings.container||$('#mapContainer')||document.body).append(layer);for(const event of ['pointerdown','mousedown','click'])layer.addEventListener(event,e=>e.stopPropagation());layer.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}else if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button:not(:disabled)')];if(!buttons.length)return;e.preventDefault();const i=buttons.indexOf(document.activeElement);buttons[e.shiftKey?(i<=0?buttons.length-1:i-1):(i+1)%buttons.length]?.focus();}});render();panel.focus({preventScroll:true});return refresh();}
+ function accountChanged(){if(activeAccount&&(activeAccount!==identity()||activeStation!==root.BoxAPI?.getProfile?.()?.server))close();updateEntries();}
+ function init(options={}){settings={...settings,...options};if(!initialized){initialized=true;root.addEventListener('box:scenechanged',()=>{close();updateEntries();});root.addEventListener('box:profile',accountChanged);root.addEventListener('pagehide',close);root.addEventListener('box:logout',close);}return api;}
+ function open(options={}){init(options);if(!atOwnPlace())return false;if(layer)return refresh();root.BoxGame?.closePanels?.();root.BoxGame?.stop?.();if(root.BoxPrivateChat?.visible)root.BoxPrivateChat.close?.();activeAccount=identity();activeStation=root.BoxAPI?.getProfile?.()?.server;focusBefore=document.activeElement;layer=make('div','home-visitors-layer');panel=make('section','home-visitors-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','访客');panel.tabIndex=-1;layer.append(panel);(settings.container||$('#mapContainer')||document.body).append(layer);for(const event of ['pointerdown','mousedown','click'])layer.addEventListener(event,e=>e.stopPropagation());layer.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}else if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button:not(:disabled)')];if(!buttons.length)return;e.preventDefault();const i=buttons.indexOf(document.activeElement);buttons[e.shiftKey?(i<=0?buttons.length-1:i-1):(i+1)%buttons.length]?.focus();}});panel.focus({preventScroll:true});return refresh();}
  function mountEntry(options={}){init(options);const container=options.container||$('#mapContainer')||document.body,entry=control('home-visitors-entry','',()=>open());entry.setAttribute('aria-label','访客');container.append(entry);entries.add(entry);updateEntries();return entry;}
  const api={init,mountEntry,open,close,refresh,turn,assets:Object.freeze({board:ART,header:HEADER,flower:FLOWER,title:TITLE}),get visible(){return !!layer;},get state(){return state?JSON.parse(JSON.stringify(state)):null;}};root.BoxHomeVisitors=api;
 })(window);

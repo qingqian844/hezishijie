@@ -8,7 +8,7 @@
   const emptyList=()=>({friends:[],incoming:[],outgoing:[],blocks:[],teamChat:null,revision:-1,limit:500});
   let profile=null,host=null,initialized=false,state=emptyList();
   let version=0,readVersion=0,searchVersion=0,searchResults=null,writing=false,refreshTimer=0,menu=null,banner=null,statusNode=null;
-  let card=null,cardVersion=0,cardFocus=null,friendAck=null,toast=null,toastTimer=0,onlineNotices=true;
+  let card=null,cardVersion=0,cardFocus=null,cardBook=null,friendAck=null,toast=null,toastTimer=0,onlineNotices=true;
   const noticeTimes=new Map(),pendingAcceptances=new Map(),shownAcceptances=new Map();
   let acceptanceNotices=true;
   let lastTowerAward=null,cardTabs=null;
@@ -45,7 +45,10 @@
   function closeCard(){
     closePeerMenu();dropFriendAck();++cardVersion;locationCard=cardTabs=null;
     if(!card)return;
-    card.remove();card=null;cardFocus?.focus?.();cardFocus=null;
+    card.remove();card=null;
+    if(cardBook){cardBook.inert=false;cardBook=null;}
+    if(cardFocus&&document.body.contains(cardFocus))cardFocus.focus?.({preventScroll:true});
+    cardFocus=null;
     root.BoxPrivateChat?.resumeReading?.();
   }
   async function requestFromCard(user,panel,displayedVersion,add){
@@ -406,16 +409,16 @@
       const type=relation(id),friend=type==='friend';
       const label={friend:'已是好友',incoming:'查看申请',outgoing:'等待同意',blocked:'已屏蔽'}[type]||'加好友';
       const add=tab('add',label,control=>{
-        if(relation(id)==='incoming'){closeCard();expanded.r=true;searchResults=null;open();return;}
+        if(relation(id)==='incoming'){leaveBook();expanded.r=true;searchResults=null;open();return;}
         if(relation(id)==='none')requestFromCard(user,panel,versionId,control);
       },type!=='none'&&type!=='incoming');
       const chat=tab('chat','发起聊天',()=>{
-        if(relation(id)==='friend'&&root.BoxPrivateChat?.open){closeCard();root.BoxPrivateChat.open(id);}
+        if(relation(id)==='friend'&&root.BoxPrivateChat?.open){leaveBook();root.BoxPrivateChat.open(id);}
       },!friend);
-      const house=tab('house','拜访小家',()=>{if(relation(id)==='friend'){closeCard();visit(id,'home');}},!friend);
+      const house=tab('house','拜访小家',()=>{if(relation(id)==='friend'){leaveBook();visit(id,'home');}},!friend);
       const mail=tab('mail','给好友写信',()=>{
         if(relation(id)!=='friend'||!root.BoxPost?.openCompose)return;
-        closeCard();close();root.BoxPrivateChat?.close?.();root.BoxPost.openCompose(id);
+        leaveBook();close();root.BoxPrivateChat?.close?.();root.BoxPost.openCompose(id);
       },!friend||!root.BoxPost?.openCompose);
       const block=tab('block','加入黑名单',()=>{
         if(relation(id)==='blocked')return;
@@ -448,7 +451,7 @@
       if(friend&&root.BoxYard?.canExchange){
         const share=tab('share','交换礼物盒',()=>{
           if(relation(id)!=='friend'||!root.BoxYard?.canExchange)return;
-          closeCard();root.BoxYard.openExchange(id,user.name);
+          leaveBook();root.BoxYard.openExchange(id,user.name);
         });
         actions.append(share);
       }
@@ -504,7 +507,7 @@
       // Selecting a card only selects the server-validated opponent. The gold
       // fight button still owns the explicit invitation; public stats do not.
       const target=user.account!==account()?'&target='+encodeURIComponent(user.account):'';
-      closeCard();root.BoxGame.openYinweiFrame('canvas/yinwei/index.html?view=duels&combatMode=kunta'+target,'隐卫道场');
+      leaveBook();root.BoxGame.openYinweiFrame('canvas/yinwei/index.html?view=duels&combatMode=kunta'+target,'隐卫道场');
     }}:{};
     if(!message){
       const awards=node('section','social-card-awards');
@@ -528,17 +531,46 @@
     if(user?.account===account()){
       const ownKunta=button('我的昆塔',()=>{
         if(displayedVersion!==cardVersion||!card?.contains(panel)||typeof root.BoxGame?.openYinweiFrame!=='function')return;
-        closeCard();root.BoxGame.openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔');
+        leaveBook();root.BoxGame.openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔');
       },'social-card-button');
       ownKunta.disabled=writing||typeof root.BoxGame?.openYinweiFrame!=='function';actions.append(ownKunta);
     }
     panel.append(actions,node('p','social-card-status',message||''));card.append(panel);panel.querySelector('.social-card-close')?.focus();
     if(!message)mountLocation(panel,name,user.account);
   }
+  // An open visitor book is the parent of the card, not a sibling action
+  // to discard on Escape. Its page and the selected visitor stay in place.
+  function cardKeys(event){
+    if(!card)return;
+    if(event.key==='Escape'){
+      event.preventDefault();event.stopPropagation();closeCard();return;
+    }
+    if(event.key!=='Tab')return;
+    const controls=[...card.querySelectorAll('button,[tabindex="0"]')].filter(el=>!el.disabled&&!el.closest?.('[hidden],[inert]'));
+    const index=controls.indexOf(document.activeElement);
+    if(index<0||index===(event.shiftKey?0:controls.length-1)){
+      event.preventDefault();event.stopPropagation();
+      (event.shiftKey?controls.at(-1):controls[0])?.focus({preventScroll:true});
+    }
+  }
+  function mountCard(){
+    cardFocus=document.activeElement;
+    const parent=$('.home-visitors-layer');
+    if(parent?.contains(cardFocus)){cardBook=parent;parent.inert=true;}
+    card=node('div','social-card-overlay');
+    card.addEventListener('pointerdown',event=>event.stopPropagation());
+    card.addEventListener('click',event=>{event.stopPropagation();if(event.target===card)closeCard();});
+    card.addEventListener('keydown',cardKeys);
+    ($('#mapContainer')||document.body).append(card);
+  }
+  function leaveBook(){
+    const nested=!!cardBook;closeCard();
+    if(nested)root.BoxHomeVisitors?.close?.();
+  }
   async function openCard(target,showMedals=false){
     closePeerMenu();
     if(!safeAccount(target))return false;dropFriendAck();const token=++cardVersion,who=account();closeMenu();
-    if(!card){cardFocus=document.activeElement;card=node('div','social-card-overlay');card.addEventListener('pointerdown',event=>event.stopPropagation());card.addEventListener('click',event=>{event.stopPropagation();if(event.target===card)closeCard();});($('#mapContainer')||document.body).append(card);}
+    if(!card)mountCard();
     const known=state.friends.find(row=>row.account===target)||searchResults?.find(row=>row.account===target);renderCard({account:target,name:known?.name||'盒子'},'正在读取名片…');
     try{
       const data=await request('/api/players/'+encodeURIComponent(target)+'/public');

@@ -19,7 +19,7 @@
       window.BoxYard.init();
     }}
     if(!yardStyle){
-      yardStyle=document.createElement('link');yardStyle.rel='stylesheet';yardStyle.href='local-yard.css?v=video-15';
+      yardStyle=document.createElement('link');yardStyle.rel='stylesheet';yardStyle.href='local-yard.css?v=video-100';
       yardStyle.onload=ready;yardStyle.onerror=()=>{yardStyle.remove();yardStyle=null;};
       document.head.appendChild(yardStyle);
     }

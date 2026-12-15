@@ -8,7 +8,7 @@
   const groups=[
     {rooms:['ranch'],id:'oath',title:'桃园结义',files:['local-oath.css?v=video-43']},
     {rooms:['home','homeEarly'],id:'welcome',title:'欢迎回家',files:['local-home-welcome.css?v=video-59']},
-    {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-83']},
+    {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-100']},
     {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-60']},
     {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-93']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-55','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-86']},

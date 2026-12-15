@@ -323,3 +323,42 @@ test('同意先到时不再弹等待回应，申请仍在时仅发一次回执',
     assert.deepEqual(alerts.map(a=>a.text),accepted?[]:['添加好友的请求已经发送，等待回应！']);
   }
 });
+
+test('第二集 00:45 访客头像的名片在木书上方，Esc 只返回到原头像，离开木书后才能聊天或写信',async()=>{
+ const e=environment(),doc=e.context.document;
+ await e.init({friends:[user('1002','好友甲')]});
+ const book=doc.createElement('div'),face=doc.createElement('button'),events=[];
+ book.className='home-visitors-layer';book.append(face);e.get('#mapContainer').append(book);
+ e.context.BoxHomeVisitors={close(){assert.equal(book.inert,false);events.push('合上木书');}};
+ e.context.BoxPrivateChat={open(id){events.push('聊天'+id);}};
+ e.context.BoxPost={openCompose(id){events.push('写信'+id);}};
+ async function open(){
+  face.focus();const task=e.api.openCard('1002');
+  assert.equal(book.inert,true);assert.equal(doc.activeElement,e.get('.social-card-close'));
+  e.ack(e.requests.at(-1),{user:{account:'1002',name:'好友甲'}});
+  assert.ok(await task);assert.equal(book.inert,true);
+ }
+ await open();
+ const overlay=e.get('.social-card-overlay');
+ assert.ok(overlay.contains(doc.activeElement));
+ let stopped=0,prevented=0;
+ const press=(key,shiftKey=false)=>overlay.events.keydown[0]({key,shiftKey,preventDefault(){prevented++;},stopPropagation(){stopped++;}});
+ press('Tab',true);assert.notEqual(doc.activeElement,e.get('.social-card-close'));assert.ok(overlay.contains(doc.activeElement));
+ press('Tab');assert.equal(doc.activeElement,e.get('.social-card-close'));
+ press('Escape');assert.equal(stopped,3);assert.equal(prevented,3);
+ assert.equal(e.get('.social-card-overlay'),null);assert.equal(book.inert,false);
+ assert.equal(doc.activeElement,face);assert.deepEqual(events,[]);
+ await open();e.get('.social-tab-chat').click();assert.deepEqual(events,['合上木书','聊天1002']);
+ await open();e.get('.social-tab-mail').click();assert.deepEqual(events.slice(-2),['合上木书','写信1002']);
+ assert.equal(e.get('.social-card-overlay'),null);
+});
+
+test('访客名片加载时退出，只取消本次读取的展示，不把已关闭的木书或名片带回下一个场景',async()=>{
+ const e=environment(),doc=e.context.document;await e.init();
+ const book=doc.createElement('div'),name=doc.createElement('button');
+ book.className='home-visitors-layer';book.append(name);e.get('#mapContainer').append(book);name.focus();
+ const job=e.api.openCard('1003');assert.equal(book.inert,true);
+ e.get('.social-card-close').click();assert.equal(book.inert,false);assert.equal(doc.activeElement,name);
+ book.remove();e.ack(e.requests.at(-1),{user:{account:'1003',name:'迟到的访客'}});
+ assert.equal(await job,false);assert.equal(e.get('.social-card-overlay'),null);
+});
