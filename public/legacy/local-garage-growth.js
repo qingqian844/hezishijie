@@ -295,17 +295,54 @@
   return !!p?.account&&p.account===profile.account&&p.server===profile.server&&!readOnly()&&
    (!root.BoxScenes||root.BoxScenes.current==='garage');
  }
- function goExchange(){
+ // The book is portable, but the workshop and paint desk validate the real
+ // garage owner on the server. A shortcut never performs an action or pays.
+ function waitForBook(label,prepare,done){
+  const {account,server}=profile,owner=targetOwner(),scene=root.BoxScenes?.current;
+  const pending=mount('pending',label),view=revision;
+  const active=()=>view===revision&&pending===panel&&mode==='pending';
+  const current=()=>active()&&profile.account===account&&profile.server===server&&
+   targetOwner()===owner&&root.BoxScenes?.current===scene;
+  function display(message,failed){
+   const card=make('div','garage-book-wait');
+   const note=make('div','',message);note.setAttribute('role',failed?'alert':'status');card.append(note);
+   if(failed)card.append(button('','重试',run));
+   card.append(button('','取消',close));pending.replaceChildren(card);pending.focus();
+  }
+  async function run(){
+   if(!current()){if(active())close();return;}
+   display(label+'…',false);
+   try{await prepare(current);}
+   catch{
+    if(current())display(label+'失败，请重试。',true);
+    else if(active())close();
+    return;
+   }
+   if(current())done();
+   else if(active())close();
+  }
+  run();return true;
+ }
+ function inGarage(action){
   if(viewBusy()||readOnly())return;
-  if(atOwnGarage())return openExchange();
+  if(atOwnGarage())return action();
   const {account,server}=profile;
   if(!root.BoxSocial?.goHome||!account||root.BoxScenes?.current==='garage')return;
   close();
   return root.BoxSocial.goHome({scene:'garage',onReady(){
    const p=root.BoxAPI?.getProfile?.();
-   if(!layer&&p?.account===account&&p.server===server&&root.BoxScenes?.current==='garage')openExchange();
+   if(layer||p?.account!==account||p.server!==server||root.BoxScenes?.current!=='garage'||!atOwnGarage())return;
+   if(!root.BoxOnline?.ensureSceneProfile)return action();
+   waitForBook('正在确认车库',async isCurrent=>{
+    await root.BoxOnline.ensureSceneProfile({isCurrent});
+    const saved=root.BoxAPI.getProfile();
+    if(saved?.scene!=='garage'||saved.account!==account||saved.server!==server||
+     saved.visitOwner&&saved.visitOwner!==account)throw Error();
+   },()=>{close();action();});
   }});
  }
+ function goExchange(){return inGarage(openExchange);}
+ function goResearch(){return inGarage(()=>root.BoxGarageWorkshop?.openResearch?.());}
  function openExchange(){
   syncOwner();
   if(viewBusy()||!atOwnGarage())return false;
@@ -442,7 +479,7 @@
   const previous=button('garage-cars-previous','上一页',()=>{carsPage--;render();},carsPage===0),next=button('garage-cars-next','下一页',()=>{carsPage++;render();},carsPage>=pages-1);previous.title='上一页';next.title='下一页';
   const page=make('span','garage-cars-page',(carsPage+1)+'/'+pages);page.setAttribute('aria-live','polite');
   panel.append(grid,previous,page,next,status());
-  if(!readOnly()&&root.BoxGarageWorkshop?.openResearch)panel.append(button('garage-cars-research','研发',()=>root.BoxGarageWorkshop.openResearch()));
+  if(!readOnly()&&root.BoxGarageWorkshop?.openResearch)panel.append(button('garage-cars-research','研发',goResearch));
   if(!readOnly()&&catalog?.iceCream&&(atOwnGarage()||root.BoxSocial?.goHome))panel.append(button('garage-ice-entry','冰淇淋赛车',goExchange));
   if(!state||!rows.length)panel.append(make('p','garage-cars-message',!state?'正在读取赛车……':readOnly()?'这位好友的车库还没有赛车':'你的车库还没有赛车'));
  }
@@ -476,8 +513,8 @@
   train.title=idle?'打开现有训练模式':'请先结束当前训练或比赛';
   const challenge=readOnly()?button('garage-car-detail-pk','赛车PK',()=>{const current=detailCar();if(current)root.BoxGaragePK?.openChallenge?.(targetOwner(),current.instanceId);},!root.BoxGaragePK?.openChallenge||state.challengeAllowed===false):button('garage-car-detail-challenge','挑战赛',()=>{const current=detailCar();if(!current)return;selected=current.instanceId;openRaceGuide();},!idle);challenge.title=readOnly()?'选择我的赛车，邀请好友参加PK':'打开现有比赛选择；原挑战赛规则暂未恢复';
   panel.append(fields,previews,note,train,challenge);
-  const research=button('garage-car-detail-research','研发',()=>root.BoxGarageWorkshop?.openResearch?.(),readOnly()||!root.BoxGarageWorkshop?.openResearch);research.title=readOnly()?'参观好友车库时不能研发':root.BoxGarageWorkshop?.openResearch?'打开赛车研发':'原规则未知，暂未开放';panel.append(research);
-  const decoration=button('garage-car-detail-decoration','装饰',openPaint,!(apple||icy)||!idle);
+  const research=button('garage-car-detail-research','研发',goResearch,readOnly()||!root.BoxGarageWorkshop?.openResearch);research.title=readOnly()?'参观好友车库时不能研发':root.BoxGarageWorkshop?.openResearch?'打开赛车研发':'原规则未知，暂未开放';panel.append(research);
+  const decoration=button('garage-car-detail-decoration','装饰',()=>inGarage(()=>openPaint(row.instanceId)),!(apple||icy)||!idle);
   decoration.title=readOnly()?'不能装饰好友的赛车':!(apple||icy)?'该车暂不支持装饰':idle?'打开小车装饰':'请先结束当前训练或比赛';
   panel.append(decoration);
   if(!readOnly()&&ownedCars().length>1&&state.selectedCarId!==row.instanceId){
@@ -496,9 +533,11 @@
  // E1 12:45. The tray is initially empty. Unlocks are based solely on
  // completed friend races; neither browsing nor previewing spends resources.
  let paintChoice='';
- function openPaint(){
-  const row=detailCar();
-  if(!row||readOnly())return;
+ function openPaint(id){
+  const row=ownedCars().find(candidate=>candidate.instanceId===id);
+  if(!row||readOnly())return openCars();
+  detailCarId=id;
+  if(!layer)detailReturn='cars';
   paintChoice=row.paintId||'';
   mount('paint','小车装饰');
   reload();
@@ -1009,15 +1048,20 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel)return;clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,paint,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending')return;clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,paint,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
- function openCars(){syncOwner();if(viewBusy())return false;carsPage=0;detailCarId='';errorText='';mount('cars','我的赛车');reload();return true;}
+ function openCars(){
+  syncOwner();if(viewBusy())return false;
+  const show=()=>{carsPage=0;detailCarId='';mount('cars','我的赛车');reload();return true;};
+  if(root.BoxScenes?.current==='garage'||!root.BoxSceneLoading?.prepareStyles)return show();
+  return waitForBook('正在打开我的赛车',()=>root.BoxSceneLoading.prepareStyles('garageInventory'),show);
+ }
  function openCarDetails(instanceId=car()?.instanceId,origin='garage'){syncOwner();if(viewBusy()||typeof instanceId!=='string'||!ownedCars().some(row=>row.instanceId===instanceId))return false;detailCarId=instanceId;detailReturn=origin==='cars'?'cars':'garage';errorText='';mount('carDetails','赛车详情');return true;}
  function openGuide(){syncOwner();if(readOnly())return false;lessonAward=null;errorText='';mount('guide','小车攻略');reload();}
  function openModes(){syncOwner();if(readOnly())return false;mount('modes','选择训练模式');reload();}
  function openRaceGuide(){syncOwner();if(readOnly())return false;mount('raceGuide','小车比赛');reload();}
  function openTasks(){syncOwner();if(readOnly())return false;mount('tasks','小车任务');reload();}
- function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if(counter&&value.server!==profile.server){writeVersion++;busy=false;close();}
+ function onProfile(value){if(!value?.account)return;if(profile.account&&value.account!==profile.account){writeVersion++;readVersion++;ownerVersion++;viewOwner=String(value.account);busy=false;queuedRead=false;state=null;catalog=null;selected='';errorText='';clockOffset=0;raceDemoDone=false;close();profile=value;return;}if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;if((counter||mode==='pending')&&value.server!==profile.server){writeVersion++;busy=false;close();}
   const refresh=profile.coins!==value.coins||profile.name!==value.name;
   profile=value;
   // Presence packets can arrive several times per second. Preserve focus,

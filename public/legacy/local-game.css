@@ -270,3 +270,16 @@ body{position:relative}
    Fit its physical frame [277,118,642,1102] within the 80x137 stage rectangle;
    clip only the paint layer so the full door and focus ring stay accessible. */
 #mapContainer>.mirror-portal-art::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--mirror-portal-image);background-repeat:no-repeat;background-size:184.423676% 120.508167%;background-position:51.107011% 52.212389%;clip-path:polygon(0 16%,2% 14%,8% 14%,15% 10%,24% 8%,30% 4%,40% 1%,50% 0,60% 1%,70% 4%,76% 8%,85% 10%,92% 14%,98% 14%,100% 16%,100% 99%,98% 100%,2% 100%,0 99%);clip-path:path('M0 22 C0 20 1 19 3 19 C9 19 9 16 12 13 C14 11 17 11 19 11 C23 3 32 0 40 0 C48 0 57 3 61 11 C64 11 68 12 70 16 C73 20 78 18 80 22 L80 134 Q80 137 77 137 L3 137 Q0 137 0 134 Z')}
+
+/* The car book can open before the full garage scene sheets are needed. */
+#garageGrowthLayer{position:absolute;inset:0;z-index:760}
+#garageGrowthLayer .garage-growth-panel.garage-growth-pending{
+ position:absolute;inset:0;width:1024px;height:630px;display:grid;place-content:center;
+ background:rgba(10,35,55,.42);border:0;text-align:center;outline:0;
+}
+#garageGrowthLayer .garage-book-wait{
+ min-width:252px;padding:18px 26px;border:3px solid #ffcc55;border-radius:20px;
+ color:#204766;background:#fff7d7;font:bold 17px/28px "Microsoft YaHei",sans-serif;box-shadow:0 3px 8px #1235
+}
+#garageGrowthLayer .garage-book-wait button{margin:10px 5px 0;padding:4px 15px;background:#1279bb;color:white;border:2px solid white;border-radius:16px;cursor:pointer;font:inherit}
+#garageGrowthLayer .garage-book-wait button:focus-visible{outline:2px solid #354c64}

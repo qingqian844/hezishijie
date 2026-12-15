@@ -17,8 +17,11 @@
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-73']},
     {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-78']},
     {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-16']},
-    // Garage inventory can be opened anywhere; only the PK layer is garage-only.
-    {rooms:['garage'],id:'garagePK',title:'赛车对战',files:['local-garage-pk.css?v=video-19']}
+    // The bag can show the collection without travelling or loading the
+    // workshop/PK panels. The three links keep their individual cascade slots.
+    {rooms:['garage','garageInventory'],id:'garageGrowth',title:'我的赛车',files:['local-garage-growth.css?v=video-66']},
+    {rooms:['garage'],id:'garagePK',title:'赛车对战',files:['local-garage-pk.css?v=video-19']},
+    {rooms:['garage'],id:'garageWorkshop',title:'车库市场',files:['local-garage-workshop.css?v=video-64']}
   ];
   function prepareStyles(scene){return Promise.all(styleJobs(scene));}
   function styleJobs(scene){

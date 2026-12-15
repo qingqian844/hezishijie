@@ -126,3 +126,50 @@ test('closing mid-unlock keeps the receipt, never reopens a panel and never gran
  const tire=e.get('.garage-floor-tire');e.context.BoxSocial={ownerForScene:()=> '2000002'};
  tire.click();await settle();assert.equal(matching(e,'collectTire').length,0);assert.equal(e.api.visible,false);
 });
+
+test('the portable car book waits for its own sheet, retries, cancels and never arrives under a stale owner',async t=>{
+ const e=await setup({claimed:true});t.after(()=>e.db.close());
+ e.context.BoxScenes={current:'1'};
+ const pending=[];
+ e.context.BoxSceneLoading={prepareStyles(id){
+  assert.equal(id,'garageInventory');
+  return new Promise((resolve,reject)=>pending.push({resolve,reject}));
+ }};
+ assert.equal(e.api.openCars(),true);assert.equal(e.api.mode,'pending');
+ assert.equal(e.requests.length,0);assert.ok(!e.get('.garage-cars-grid'));
+ pending[0].reject(Error('offline'));await settle();
+ assert.equal(e.get('.garage-book-wait').children[0].getAttribute('role'),'alert');
+ await press(e,'重试');pending[1].resolve();await settle();
+ assert.equal(e.api.mode,'cars');assert.equal(e.requests.length,1);
+ assert.equal(e.context.BoxScenes.current,'1');assert.ok(e.get('.garage-cars-owned'));
+ e.api.close();e.api.openCars();await press(e,'取消');pending[2].resolve();await settle();
+ assert.equal(e.api.visible,false);assert.equal(e.requests.length,1);
+ e.api.openCars();e.api.setOwner('2000002');pending[3].resolve();await settle();
+ assert.equal(e.api.visible,false);assert.equal(e.requests.length,1);
+ e.api.setOwner();e.api.openCars();e.events['box:scenechange']();pending[4].reject(Error());await settle();
+ assert.equal(e.api.visible,false);assert.equal(e.requests.length,1);
+});
+test('outside the garage research and paint go home, wait for authoritative presence and retain the chosen car without spending',async t=>{
+ const e=await setup({claimed:true});t.after(()=>e.db.close());
+ let trip,gate,research=0;
+ const outside=()=>{e.context.BoxScenes={current:'1'};e.api.close();};
+ outside();e.context.BoxSocial={goHome(options){trip=options;}};
+ e.context.BoxOnline={ensureSceneProfile({isCurrent}){return new Promise(resolve=>gate={isCurrent,resolve});}};
+ e.context.BoxGarageWorkshop={openResearch(){research++;}};
+ function arrive(){
+  assert.equal(trip.scene,'garage');e.context.BoxScenes.current='garage';
+  e.events['box:scenechanged']({detail:{id:'garage'}});trip.onReady();
+  assert.equal(e.api.mode,'pending');assert.equal(gate.isCurrent(),true);
+ }
+ e.api.openCars();await settle();await press(e,'研发');arrive();
+ assert.equal(research,0);await press(e,'取消');assert.equal(gate.isCurrent(),false);
+ gate.resolve();await settle();assert.equal(research,0);assert.equal(e.api.visible,false);
+ outside();e.api.openCars();await settle();await press(e,'.garage-cars-owned','研发');arrive();
+ gate.resolve();await settle();assert.equal(research,1);
+ outside();e.api.openCars();await settle();await press(e,'.garage-cars-owned');
+ const id=e.api.state.cars[0].instanceId;await press(e,'装饰');arrive();
+ gate.resolve();await settle();
+ assert.equal(e.api.mode,'paint');await press(e,'取消');assert.equal(e.api.mode,'carDetails');
+ assert.equal(e.api.state.cars[0].instanceId,id);assert.ok(e.button('返回我的赛车'));
+ assert.equal(e.requests.filter(x=>x.options.method).length,0);
+});

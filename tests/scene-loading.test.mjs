@@ -530,3 +530,29 @@ test('decorative poster failure and cached destinations do not affect arrival',{
   await h.finish(h.images[0]);await h.advance(32);h.finalDecode.resolve();assert.equal(await cold,true);
   assert.equal(await h.api.start('west'),true);assert.equal(calls,1);assert.equal(h.timers.size,0);
 });
+
+test('a portable car collection shares a retryable sheet with the garage without prefetching PK or workshop',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[];
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  const sheets=['local-garage-growth.css','local-garage-pk.css','local-garage-workshop.css'];
+  for(const id of ['garageGrowth','garagePK','garageWorkshop']){
+    const marker=doc.createElement('meta');marker.id=id+'StylesAnchor';h.body.append(marker);
+    assert.ok(html.includes('id="'+marker.id+'"'));
+  }
+  doc.head={querySelectorAll(){return links;},insertBefore(link,anchor){
+    assert.equal(anchor.id,link.dataset.sheetGroup+'StylesAnchor');
+    assert.ok(!html.includes('href="'+link.href)&&!gameEntry.includes('/legacy/'+link.href));
+    assert.ok(game.includes('/legacy/'+link.href));
+    link.remove=()=>links.splice(links.indexOf(link),1);links.push(link);
+  }};
+  await styles('1');await styles('home');assert.equal(links.length,0);
+  const first=styles('garageInventory');
+  assert.equal(links.length,1);links[0].onerror();await assert.rejects(first,/我的赛车/);
+  const retry=styles('garageInventory'),door=styles('garage');
+  assert.deepEqual(links.map(link=>link.href.split('?')[0]),sheets);
+  links[0].onload();await retry;
+  links[1].onload();links[2].onload();await door;
+  await styles('garageInventory');await styles('garage');assert.equal(links.length,3);
+});

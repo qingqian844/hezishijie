@@ -101,7 +101,10 @@ test('lower workshop version, older server time and profile revisions cannot reg
 
 test('client installation preserves source-led shells and existing modules, with no finish/task shortcut or original template fabrication',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../public/legacy/local-garage-workshop.js'),'utf8'),css=fs.readFileSync(path.join(__dirname,'../public/legacy/local-garage-workshop.css'),'utf8'),html=fs.readFileSync(path.join(__dirname,'../public/legacy/game.html'),'utf8'),bootstrap=fs.readFileSync(path.join(__dirname,'../public/legacy/local-bootstrap.js'),'utf8');
- assert.match(css,/car-browser\/cars-shell-v1\.png/);assert.match(css,/car-browser\/detail-shell-v1\.png/);assert.match(css,/#garageWorkshopLayer\{[^}]*z-index:770/);assert.match(html,/local-garage-workshop\.css/);assert.match(html,/local-garage-workshop\.js/);assert.match(bootstrap,/BoxGarageWorkshop\?\.init/);assert.doesNotMatch(source,/innerHTML|specialAction|carMake_1|app_carMarket_|originalTemplateId\s*:/);assert.match(source,/adoptProfile:false/);assert.match(html,/local-garage-pk\.js/);
+ assert.match(css,/car-browser\/cars-shell-v1\.png/);assert.match(css,/car-browser\/detail-shell-v1\.png/);assert.match(css,/#garageWorkshopLayer\{[^}]*z-index:770/);assert.match(html,/id="garageWorkshopStylesAnchor"/);
+ const loader=fs.readFileSync(path.join(__dirname,'../public/legacy/local-scene-loading.js'),'utf8');
+ assert.match(loader,/rooms:\['garage'\],id:'garageWorkshop'[^}]*'local-garage-workshop\.css[?']/);
+ assert.match(html,/local-garage-workshop\.js/);assert.match(bootstrap,/BoxGarageWorkshop\?\.init/);assert.doesNotMatch(source,/innerHTML|specialAction|carMake_1|app_carMarket_|originalTemplateId\s*:/);assert.match(source,/adoptProfile:false/);assert.match(html,/local-garage-pk\.js/);
 });
 
 test('market purchase keeps the live lot current; equipment tab quotes and spends only on explicit confirmation',async t=>{
