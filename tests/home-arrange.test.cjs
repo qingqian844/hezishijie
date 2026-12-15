@@ -356,3 +356,82 @@ test('移动中的蜡烛不被工具条遮住；失去指针或按 Esc 恢复原
   await settle();assert.equal(e.get('#homeFurnitureControls'),null);
   assert.equal(e.get('[data-placement-id="p1"]'),null);
 });
+
+const desk={maxUnitPrice:1000000,rentStartHour:9,rentEndHour:21,rentCoins:200,
+  stall:{zone:3,slot:7,server:1,stallId:'my-stall-123',version:42}};
+async function selling(market=desk,extra={}){
+  const e=await room(extra);
+  e.adopt({...e.profile,server:1});
+  const fresh=e.api.refresh();e.ack(e.requests.at(-1),{home:{...e.state,market}});await fresh;
+  return e;
+}
+const saleButton=(e,label)=>button(e,label,'#homePurchaseLayer');
+
+test('家具的出售只通向本人的真摊位；没租摊或摊位在别的站时不能扣款或自动传送',async()=>{
+  for(const [stall,label] of [[null,'去跳蚤市场'],[{...desk.stall,server:2},'知道了']]){
+    const e=await selling({...desk,stall}),count=e.requests.length;
+    assert.ok(button(e,'赠送'));
+    button(e,'出售').click();
+    const form=e.get('.home-sell-panel');
+    assert.match(form.textContent,stall?/2 号服/:/200 盒币/);
+    assert.equal(e.get('.home-sell-price'),null);
+    assert.equal(e.scenes.length,0);assert.equal(e.requests.length,count);
+    saleButton(e,'取消')?.click();
+    if(!stall)button(e,'出售').click();
+    saleButton(e,label).click();
+    assert.equal(e.get('.home-sell-panel'),null);assert.equal(e.requests.length,count);
+    assert.deepEqual(e.scenes,stall?[]:['shichang']);
+  }
+});
+
+test('仓库出售显示位置和实收条件，二次确认前不提交；同一张票重试，响应不符不报上架成功',async()=>{
+  const e=await selling(),count=e.requests.length;
+  button(e,'出售').click();
+  const form=e.get('.home-sell-panel'),input=e.get('.home-sell-price');
+  assert.match(form.textContent,/3 号厅.*7 号摊/);
+  assert.match(form.textContent,/售出后/);
+  for(const invalid of ['0','-1','5.1','1000001','1e3','']){
+    input.value=invalid;form.fire('submit');assert.equal(e.requests.length,count);
+  }
+  input.value='37';form.fire('submit');assert.equal(e.requests.length,count);
+  assert.match(form.textContent,/37 盒币/);
+  saleButton(e,'返回修改').click();assert.equal(input.value,'37');
+  form.fire('submit');form.fire('submit');form.fire('submit');
+  const req=e.requests.at(-1),body=json(req.options.body),id=body.requestId;
+  assert.equal(req.url,'/api/home/action');assert.equal(e.requests.length,count+1);
+  assert.ok(id);assert.deepEqual(body,{action:'sellFurniture',itemId:'14369',room:'mushroom1',stallId:desk.stall.stallId,zone:3,expectedVersion:42,unitPrice:37,requestId:id});
+  e.ack(req,{home:e.state,homeListing:{requestId:id,listingId:'bad',unitPrice:11}});
+  await settle();assert.match(form.textContent,/回执/);
+  assert.ok(shopCard(e,'14369'));assert.doesNotMatch(form.textContent,/上架成功/);
+  form.fire('submit');
+  const retry=e.requests.at(-1);assert.deepEqual(json(retry.options.body),body);assert.equal(e.requests.length,count+2);
+  const homeListing={...body,listingId:'ordered',category:'furniture',quantity:1,currency:'coins',server:1,slot:7};
+  e.ack(retry,{home:{...e.state,inventory:[]},homeListing});await settle();
+  assert.match(form.textContent,/上架成功/);assert.equal(shopCard(e,'14369'),undefined);
+  saleButton(e,'知道了').click();assert.equal(e.get('#homePurchaseLayer'),null);
+});
+
+test('点家具上方出售只对选中的一件生效；取消、换场、货架被改，不会丢家具或向别的房间显示成功',async()=>{
+  const selected={id:'v-one',itemId:'14369',room:'mushroom1',x:460,y:495,rotation:0};
+  const e=await selling(desk,{placements:[selected],inventory:[{itemId:'14369',owned:1,available:0}]}),count=e.requests.length;
+  button(e,'调整本屋').click();e.get('[data-placement-id="v-one"]').click();
+  const trigger=button(e,'出售','#homeFurniture');
+  trigger.click();const canceled=e.get('.home-sell-panel');
+  assert.match(canceled.textContent,/收回/);e.key(canceled,'Escape');
+  assert.equal(e.get('#homePurchaseLayer'),null);assert.equal(e.requests.length,count);
+  trigger.click();const form=e.get('.home-sell-panel');
+  e.get('.home-sell-price').value='55';form.fire('submit');form.fire('submit');
+  assert.equal(e.requests.at(-1).options.body.placementId,'v-one');
+  e.requests.at(-1).reject(Object.assign(Error('货架变化'),{code:'FLEA_STALE'}));
+  await settle();assert.ok(e.get('[data-placement-id="v-one"]'));
+  assert.equal(e.requests.at(-1).url,'/api/home');
+  e.ack(e.requests.at(-1),{home:{...e.state,market:{...desk,stall:{...desk.stall,version:44}}}});await settle();
+  assert.equal(e.get('#homePurchaseLayer'),null);
+  assert.equal(e.requests.length,count+2);
+  button(e,'出售','#homeFurniture').click();
+  const newer=e.get('.home-sell-panel');e.get('.home-sell-price').value='50';newer.fire('submit');newer.fire('submit');
+  const req=e.requests.at(-1),body=req.options.body;assert.equal(body.expectedVersion,44);
+  e.api.sceneChanged('7');
+  e.ack(req,{home:{...e.state,inventory:[],placements:[]},homeListing:{...body,listingId:'fresh',category:'furniture',quantity:1,currency:'coins',server:1,slot:7}});await settle();
+  assert.equal(e.get('#homePurchaseLayer'),null);assert.equal(e.get('#homeFurniture'),null);
+});

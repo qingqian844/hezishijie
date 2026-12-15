@@ -273,8 +273,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const quay=createQuayStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const stationInteractions=createStationInteractionStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const library=createLibraryStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
-  flea=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
-  const {iceCreamStock,grantSignInSeeds,farmDeliveryAction:recordDelivery,...life}=createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
+  const {homeMarket,...fleaStore}=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
+  flea=fleaStore;
+  const {iceCreamStock,grantSignInSeeds,farmDeliveryAction:recordDelivery,...life}=createLifeStore({homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   function farmDeliveryAction(account,body) {
     return transaction(()=>{
       const sale=recordDelivery(account,body),active=sale.missions?.active;

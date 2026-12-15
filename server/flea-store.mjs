@@ -69,6 +69,49 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
    if(n<=1_000_000)rows=[[rows[0][0],itemId,3,n]];
   }
   if(!Array.isArray(profile.inventory[category])||profile.inventory[category].length+rows.length>R.capacities[category])fail(409,'FLEA_INVENTORY_FULL','接收方库存空间不足');if(unique(category)&&(rows.length!==1||profile.inventory.caps.concat(profile.inventory.transports).some(row=>fleaItemIdentity(category,row[0])===itemId)||isFleaReserved(profile.account,category,itemId)))fail(409,'FLEA_ALREADY_OWNED','接收方已经拥有或托管了同型帽子或交通工具');profile.inventory[category].push(...structuredClone(rows));}
+ function listStock(profile,stall,body,time){
+  const itemId=fleaItemIdentity(body.category,body.itemId);
+  const item=sellable(profile).find(row=>row.category===body.category&&row.itemId===itemId);
+  if(!item||item.availableQuantity<body.quantity)fail(409,'FLEA_ITEM_UNAVAILABLE','可上架的真实库存不足，请先收回家具或卸下装备');
+  if(unique(body.category)&&body.quantity!==1)fail(409,'FLEA_UNIQUE_QUANTITY','帽子和交通工具每件只能上架一个');
+  if(one("SELECT count(*) AS n FROM flea_listings WHERE stall_id=? AND status='active'",stall.stall_id).n>=R.maxListings)
+    fail(409,'FLEA_SHELF_FULL','货架已经达到本地商品上限');
+  const escrow=consign(profile,body.category,itemId,body.quantity),id=uuid();
+  run('INSERT INTO flea_listings VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',id,stall.stall_id,body.category,itemId,item.name,item.icon,body.quantity,body.quantity,body.unitPrice,1,'active',JSON.stringify({escrow,rulesVersion:R.rulesVersion}),time);
+  return {listing:listingView(one('SELECT * FROM flea_listings WHERE listing_id=?',id)),message:'真实物品已托管到货架'};
+ }
+ function bumpVersion(server,zone,before){
+  run('INSERT INTO flea_zone_versions VALUES(?,?,?) ON CONFLICT(server,zone) DO UPDATE SET version=excluded.version',server,zone,before+1);
+ }
+ // 装修仅能操作本人已租的摊位。复用货架的校验、真实库存、托管和版本；
+ // 不切换场景、不提供其他摊位信息，也不计入进厅或打开货架任务。
+ function marketForHome(account){
+  const row=owned(account);
+  return {maxUnitPrice:R.maxUnitPrice,rentCoins:R.rentCoins,rentStartHour:R.rentStartHour,rentEndHour:R.rentEndHour,
+   stall:row?{server:row.server,zone:row.zone,slot:row.slot,stallId:row.stall_id,version:version(row.server,row.zone)}:null};
+ }
+ function listFromHome(profile,body,time,releasePlacement){
+  const {account,server}=profile,{zone,stallId,requestId,expectedVersion,unitPrice,itemId}=body;
+  const listing={action:'list',category:'furniture',quantity:1,zone,stallId,requestId,expectedVersion,unitPrice,itemId};
+  validate(listing);
+  const fingerprint=hash(body),old=one('SELECT fingerprint,result FROM flea_actions WHERE account=? AND request_id=?',account,requestId);
+  if(old){
+   if(old.fingerprint!==fingerprint)fail(409,'FLEA_REQUEST_CONFLICT','同一操作编号不能提交不同内容');
+   const {homeListing}=JSON.parse(old.result);
+   if(!homeListing||homeListing.server!==server)fail(409,'FLEA_SCOPE','原订单不在当前服务器');
+   return {homeListing,replayed:true};
+  }
+  const stall=stallFor(profile,zone,stallId,true),before=version(server,zone);
+  if(before!==expectedVersion)fail(409,'FLEA_STALE','货架已更新，请重新确认上架信息');
+  if(before>=Number.MAX_SAFE_INTEGER)fail(409,'FLEA_VERSION_LIMIT','市场版本已达到上限');
+  releasePlacement();
+  const {listing:stock}=listStock(profile,stall,listing,time);
+  const result={homeListing:{...stock,server,zone,slot:stall.slot,stallId,requestId}};
+  bumpVersion(server,zone,before);
+  persist(profile);
+  run('INSERT INTO flea_actions VALUES(?,?,?,?,?)',account,requestId,fingerprint,JSON.stringify(result),time);
+  return result;
+ }
  function fleaAction(account,body){validate(body);return transaction(()=>{
   const profile=context(account,body.zone),server=profile.server,time=now(),fingerprint=hash(body),old=one('SELECT * FROM flea_actions WHERE account=? AND request_id=?',account,body.requestId);if(old){if(old.fingerprint!==fingerprint)fail(409,'FLEA_REQUEST_CONFLICT','同一操作编号不能提交不同内容');const result=JSON.parse(old.result);if(result.flea.server!==server||result.flea.zone!==body.zone)fail(409,'FLEA_SCOPE','旧操作回执不属于当前服务器号厅');delete result.notifyAccounts;return {...result,replayed:true};}
   const before=version(server,body.zone);if(before!==body.expectedVersion)fail(409,'FLEA_STALE','当前厅状态已经变化，请刷新后核对');if(before>=Number.MAX_SAFE_INTEGER)fail(409,'FLEA_VERSION_LIMIT','市场版本已达到上限');let extra={},seller=null;
@@ -80,8 +123,7 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
   }else if(body.action==='setSign'){
    const stall=stallFor(profile,body.zone,body.stallId,true);run('UPDATE flea_stalls SET sign=? WHERE stall_id=?',body.sign.trim(),stall.stall_id);extra={stall:stallView(one('SELECT * FROM flea_stalls WHERE stall_id=?',stall.stall_id)),message:'招牌已保存'};
   }else if(body.action==='list'){
-   const stall=stallFor(profile,body.zone,body.stallId,true),itemId=fleaItemIdentity(body.category,body.itemId),item=sellable(profile).find(row=>row.category===body.category&&row.itemId===itemId);if(!item||item.availableQuantity<body.quantity)fail(409,'FLEA_ITEM_UNAVAILABLE','可上架的真实库存不足，请先收回家具或卸下装备');if(unique(body.category)&&body.quantity!==1)fail(409,'FLEA_UNIQUE_QUANTITY','帽子和交通工具每件只能上架一个');if(all("SELECT 1 FROM flea_listings WHERE stall_id=? AND status='active'",stall.stall_id).length>=R.maxListings)fail(409,'FLEA_SHELF_FULL','货架已经达到本地商品上限');
-   const escrow=consign(profile,body.category,itemId,body.quantity),id=uuid();run('INSERT INTO flea_listings VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',id,stall.stall_id,body.category,itemId,item.name,item.icon,body.quantity,body.quantity,body.unitPrice,1,'active',JSON.stringify({escrow,rulesVersion:R.rulesVersion}),time);extra={listing:listingView(one('SELECT * FROM flea_listings WHERE listing_id=?',id)),message:'真实物品已托管到货架'};
+   extra=listStock(profile,stallFor(profile,body.zone,body.stallId,true),body,time);
   }else if(body.action==='removeListing'){
    const stall=stallFor(profile,body.zone,body.stallId,true),listing=one("SELECT * FROM flea_listings WHERE listing_id=? AND stall_id=? AND status<>'withdrawn'",body.listingId,stall.stall_id);if(!listing)fail(404,'FLEA_LISTING_NOT_FOUND','这件货物不存在');const detail=JSON.parse(listing.data);if(detail.escrow.length!==listing.remaining)fail(409,'FLEA_ESCROW_INVALID','托管库存记录无效');run("UPDATE flea_listings SET remaining=0,status='withdrawn',version=version+1,data=? WHERE listing_id=?",JSON.stringify({...detail,escrow:[]}),listing.listing_id);receive(profile,listing.category,listing.item_id,detail.escrow);extra={returned:{listingId:listing.listing_id,category:listing.category,itemId:listing.item_id,quantity:detail.escrow.length},message:'未售物品已返还自己的库存'};
   }else if(body.action==='release'){
@@ -92,7 +134,7 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
    const totalPrice=listing.unit_price*body.quantity;if(profile.coins<totalPrice)fail(409,'INSUFFICIENT_FUNDS','盒币不足');seller=requireProfile(stall.owner);if(!Number.isSafeInteger(seller.coins)||seller.coins+totalPrice>R.maxBalance)fail(409,'FLEA_SELLER_BALANCE_LIMIT','卖家的盒币余额已达上限');const detail=JSON.parse(listing.data);if(detail.escrow.length!==listing.remaining||detail.escrow.some(row=>fleaItemDescriptor(listing.category,row)?.itemId!==listing.item_id))fail(409,'FLEA_ESCROW_INVALID','托管库存记录无效');const transferred=detail.escrow.splice(0,body.quantity);receive(profile,listing.category,listing.item_id,transferred);profile.coins-=totalPrice;seller.coins+=totalPrice;const remaining=listing.remaining-body.quantity;run('UPDATE flea_listings SET remaining=?,status=?,version=version+1,data=? WHERE listing_id=?',remaining,remaining?'active':'soldOut',JSON.stringify(detail),listing.listing_id);
    const purchase={saleId:uuid(),listingId:listing.listing_id,stallId:stall.stall_id,buyer:account,seller:stall.owner,category:listing.category,itemId:listing.item_id,name:listing.name,quantity:body.quantity,unitPrice:listing.unit_price,totalPrice,currency:'coins',feeCoins:0,createdAt:time,rulesVersion:R.rulesVersion};run('INSERT INTO flea_sales VALUES(?,?,?,?,?,?,?,?,?)',purchase.saleId,listing.listing_id,account,stall.owner,body.quantity,listing.unit_price,totalPrice,time,JSON.stringify(purchase));persist(seller);extra={purchase,notifyAccounts:[account,stall.owner],message:'购买成功，真实物品已放入你的库存'};
   }
-  run('INSERT INTO flea_zone_versions VALUES(?,?,?) ON CONFLICT(server,zone) DO UPDATE SET version=excluded.version',server,body.zone,before+1);persist(profile);const result=response(profile,body.zone,extra);run('INSERT INTO flea_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),time);return result;
+  bumpVersion(server,body.zone,before);persist(profile);const result=response(profile,body.zone,extra);run('INSERT INTO flea_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),time);return result;
  });}
- return {fleaCatalog,getFlea,fleaAction,isFleaReserved};
+ return {fleaCatalog,getFlea,fleaAction,isFleaReserved,homeMarket:{view:marketForHome,list:listFromHome}};
 }

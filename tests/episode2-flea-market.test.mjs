@@ -95,3 +95,83 @@ test('unrelated item metadata remains one unit and single legacy rows still tran
  const listing=x.list(stall,'items','waterball');
  assert.deepEqual(x.buy(stall,listing).profile.inventory.items,[['水球','waterball']]);
 });
+
+// 第二、三集只拍到出售按钮：沿用真实货架，不假设系统会按原价回购。
+function roomSeller(t){
+ const x=fixture(t),{store,a,b}=x;
+ const room=(account=a,scene='mushroom1',visitOwner=account,server=1)=>store.savePosition(account,{scene,server,visitOwner});
+ const stall=x.rent(a,3);
+ room();
+ store.homeAction(a,{action:'buy',itemId:'14369',quantity:2});
+ const placement=store.homeAction(a,{action:'place',itemId:'14369',x:510,y:408,room:'mushroom1'}).placement;
+ const desk=()=>store.getHome(a).home.market;
+ const request=(extra={})=>({action:'sellFurniture',itemId:'14369',room:'mushroom1',stallId:stall.stallId,
+   zone:1,expectedVersion:desk().stall.version,unitPrice:26,requestId:randomUUID(),...extra});
+ const sell=body=>store.homeAction(a,body);
+ return {x,store,a,b,room,stall,placement,desk,request,sell};
+}
+
+test('仓库标价只寄售一件闲置家具，跨重启重试不再扣；另一个玩家进厅买后才给盒币',t=>{
+ const {x,store,a,b,stall,desk,request,placement,room,sell}=roomSeller(t);
+ room(b);assert.equal(store.getHome(b).home.market.stall,null);
+ x.room(b);
+ assert.deepEqual(desk().stall,{server:1,zone:1,slot:3,stallId:stall.stallId,version:1});
+ assert.equal(desk().rentCoins,200);assert.equal(desk().maxUnitPrice,1000000);
+ assert.equal(store.getHome(b).home.market,undefined); // 买家还在市场，不能远程操作小家
+ const balance=store.getProfile(a).coins,req=request(),result=sell(req);
+ assert.equal(result.profile.coins,balance);
+ assert.deepEqual(result.home.placements,[placement]);
+ assert.equal(result.home.inventory.find(i=>i.itemId==='14369').available,0);
+ assert.equal(result.home.market.stall.version,2);
+ assert.equal(x.rows('flea_open_receipts').length,0);
+ assert.equal(x.rows('flea_sales').length,0);
+ const listing=x.current(b).flea.slots[2].stall.listings[0];
+ assert.equal(listing.quantity,1);assert.equal(listing.unitPrice,26);
+ assert.equal(result.homeListing.listingId,listing.listingId);assert.equal(result.homeListing.requestId,req.requestId);
+ rejected(()=>sell(request()),'FLEA_ITEM_UNAVAILABLE');
+ rejected(()=>sell({...req,unitPrice:43}),'FLEA_REQUEST_CONFLICT');
+ x.buy(stall,listing);x.reopen();
+ assert.equal(x.store.getProfile(b).inventory.furniture.at(-1)[0],'14369');
+ const before=x.snapshot(),again=x.store.homeAction(a,req);
+ assert.equal(again.replayed,true);assert.deepEqual(again.homeListing,result.homeListing);
+ assert.equal(again.profile.coins,balance+26);assert.equal(again.home.market.stall.version,4);
+ assert.equal(x.snapshot(),before);
+});
+
+test('房内出售只收起所选实例，厅里下架后回仓；不能捎带其他物品、房客或跨房代卖',t=>{
+ const {x,store,a,b,stall,request,placement,room,sell}=roomSeller(t);
+ const req=request({placementId:placement.id});
+ const same=(input,code)=>{const before=x.snapshot();rejected(()=>sell(input),code);assert.equal(x.snapshot(),before);};
+ same({...req,quantity:2},'UNKNOWN_FIELD');
+ same({...req,category:'items'},'UNKNOWN_FIELD');
+ same({...req,unitPrice:0},'FLEA_LISTING');
+ same({...req,itemId:'local-ocean'},'FURNITURE_NOT_FOUND');
+ same({...req,itemId:'14196'},'PLACEMENT_NOT_FOUND');
+ same({...req,placementId:'missing'},'PLACEMENT_NOT_FOUND');
+ same({...req,stallId:randomUUID()},'FLEA_STALL_NOT_FOUND');
+ same({...req,room:'garden1'},'HOME_SELL_ROOM');
+ room(a,'mushroom1',b);same(req,'HOME_SELL_ROOM');
+ room(a,'mushroom1',a,2);same(req,'FLEA_STALL_NOT_FOUND');
+ room(a,'garden1');same({...req,room:'garden1'},'PLACEMENT_NOT_FOUND');
+ room();const v=sell(req);
+ assert.equal(v.home.placements.length,0);
+ assert.equal(v.home.inventory.find(i=>i.itemId==='14369').available,1);
+ assert.equal(sell(req).replayed,true);
+ x.room();x.action({action:'removeListing',stallId:stall.stallId,listingId:v.homeListing.listingId});
+ assert.equal(store.getHome(a).home.inventory.find(i=>i.itemId==='14369').available,2);
+ assert.equal(store.getHome(a).home.placements.length,0);
+});
+
+test('未租、退租、货架变动和写入失败都保留原布置、余量与余额；卖家不能用他人的摊位',t=>{
+ const {x,a,b,room,request,placement,stall,sell}=roomSeller(t);
+ const req=request({placementId:placement.id}),other=x.rent(b,4);
+ rejected(()=>sell({...req,stallId:other.stallId,expectedVersion:2}),'FLEA_NOT_OWNER');
+ rejected(()=>sell(req),'FLEA_STALE');
+ const current=request({placementId:placement.id});
+ x.inspect(db=>db.exec("CREATE TRIGGER stop_market_insert BEFORE INSERT ON flea_listings BEGIN SELECT RAISE(ABORT,'test-fail');END;"));
+ const before=x.snapshot();assert.throws(()=>sell(current),/test-fail/);
+ assert.equal(x.snapshot(),before);
+ x.room();x.action({action:'release',stallId:stall.stallId});room();
+ rejected(()=>sell(current),'FLEA_STALL_NOT_FOUND');
+ assert.deepEqual(x.store.getHome(a).home.placements,[placement]);
+});

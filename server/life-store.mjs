@@ -55,7 +55,7 @@ function growthRules(crop,legacy=false){
 }
 function levelFor(xp) {let level=1;for(let i=1;i<RULES.xpLevels.length;i++)if(xp>=RULES.xpLevels[i])level=i+1;return level;}
 
-export function createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
+export function createLifeStore({homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,boostRandomIndex,flipRandomIndex}) {
   const themes=createHomeThemeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks,purchaseBoxCrystalItem});
   db.exec(`CREATE TABLE IF NOT EXISTS farms(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS homes(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
@@ -432,6 +432,8 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
   function homeView(profile,data,time=now(),readOnly=false) {
     return {owner:identity(profile),growth:homeGrowth(profile),roomsLocked:data.roomsLocked===true,
       ...(!readOnly?{workshop:workshopView(data,time)}:{}),
+      ...(!readOnly&&homeMarket&&RULES.homeRooms.includes(profile.scene)&&(!profile.visitOwner||profile.visitOwner===profile.account)
+        ?{market:homeMarket.view(profile.account)}:{}),
       inventory:FURNITURE.map(item=>({itemId:item.id,owned:furnitureCount(profile,item.id),available:available(profile,data,item.id)})),
       placements:data.placements.map(row=>({...row})),...themes.getHomeThemes(profile.account,time)};
   }
@@ -472,7 +474,25 @@ export function createLifeStore({db,one,run,transaction,now,requireProfile,persi
     purchaseBoxCrystalItem,getBoxCrystals,resolveVisit,readHome,homeView,giftView});
   const models=createModelHouse({transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
     available,coordinates,furnitureById});
+  function sellFurniture(account,body) {
+    fields(body,['action','room','itemId','placementId','stallId','zone','unitPrice','requestId','expectedVersion']);
+    return transaction(()=>{
+      const profile=requireProfile(account),time=now(),data=readHome(account);
+      if(!homeMarket||!RULES.homeRooms.includes(body.room)||profile.scene!==body.room||(profile.visitOwner&&profile.visitOwner!==account))
+        fail(403,'HOME_SELL_ROOM','请在自己的房间里选择要出售的家具');
+      const item=furnitureById(body.itemId);
+      const result=homeMarket.list(profile,body,time,()=>{
+        if(!Object.hasOwn(body,'placementId'))return;
+        const index=data.placements.findIndex(row=>row.id===body.placementId&&row.itemId===item.id&&row.room===body.room);
+        if(index<0)fail(404,'PLACEMENT_NOT_FOUND','请重新选择房间内的家具');
+        data.placements.splice(index,1);
+        saveHome(account,data,time);
+      });
+      return {...result,profile,home:homeView(profile,data,time),message:'上架成功，售出后收到盒币。',serverTime:time};
+    });
+  }
   function homeAction(account,body) {
+    if(body?.action==='sellFurniture')return sellFurniture(account,body);
     if(body?.action==='collectModel'||body?.action==='applyTour')return models(account,body);
     if(body?.action==='lockRooms')return lockRooms(account,body);
     if(body?.action==='checkout')return checkout(account,body);

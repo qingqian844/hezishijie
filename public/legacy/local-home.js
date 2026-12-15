@@ -166,7 +166,13 @@
     panel?.querySelector('[data-gift-open]')?.focus({preventScroll:true});
   }
   function clearSelection(){finishMove();selectedPlacement='';draft=null;$('#homeFurnitureControls')?.remove();$('#homeFurniture')?.querySelectorAll('.home-furniture').forEach(el=>el.classList.remove('selected'));}
-  function closePurchase(){purchaseLayer?.remove();purchaseLayer=null;purchasePanel=null;if(layer)layer.removeAttribute('aria-hidden');}
+  function closePurchase(){
+    if(purchaseLayer){
+      purchaseLayer.remove();purchaseLayer=null;purchasePanel=null;
+      if(layer){layer.inert=false;layer.removeAttribute('aria-hidden');}
+      setFurnitureMode(!!panel&&isInside()&&ownedByMe()&&warehouseTab!=='shop');
+    }
+  }
   // 服务器在实际摆放时已入账。退出同一房间的装修界面才把本轮奖励飘出来。
   let decorNotice=null;
   function showHomeReward(items,action){
@@ -246,6 +252,7 @@
     const pending=$('#homeTour')?.querySelector('.home-tour-result');if(pending)pending.textContent=notice;
     try{
       const data=await root.BoxAPI.request('/api/home/action',{method:'POST',body});
+      if(body.action==='sellFurniture')checkHomeListing(body,data);
       if(body.action==='collectModel'||body.action==='applyTour')checkModelReceipt(body,data);
       if(body.action==='checkout'||(checkoutEnabled&&body.action==='buyTheme'))confirmReceipt(body,data);
       if(data.boxCrystals)wallet?.accept?.(data,scope);
@@ -257,18 +264,20 @@
       if(data.home&&!olderProfile(data.profile)){home=data.home;setWorkshopClock(data);}else await refresh();
       root.BoxCitizenHud?.render?.();
       if(data.homeReward)showHomeReward(data.homeReward,body.action);
-      if(body.action==='store')clearSelection();
+      if(body.action==='store'||body.action==='sellFurniture')clearSelection();
       else if(data.placement?.id)selectedPlacement=String(data.placement.id);
       if(selectedPlacement){const row=home.placements.find(row=>String(row.id)===selectedPlacement);draft=row?{...row}:null;}
       renderFurniture();emitTheme();status(quiet?'':success||data.message||'保存好了。');if(panel)renderWarehouse();return true;
     }catch(error){
       if(actionOwner===ownerAccount&&actionScene===sceneVersion){
         const saved=home?.placements?.find(row=>String(row.id)===selectedPlacement);draft=saved?{...saved}:null;
-        if(['MODEL_DAY_CHANGED','TOUR_STOCK_CHANGED','TOUR_ROOM_OCCUPIED'].includes(error.code)){
+        const refreshSale=body.action==='sellFurniture'&&['FLEA_STALE','FLEA_STALL_NOT_FOUND','FLEA_NOT_OWNER','FLEA_ITEM_UNAVAILABLE','PLACEMENT_NOT_FOUND'].includes(error.code);
+        if(refreshSale)closePurchase();
+        if(refreshSale||['MODEL_DAY_CHANGED','TOUR_STOCK_CHANGED','TOUR_ROOM_OCCUPIED'].includes(error.code)){
           readySlots=null;try{await refresh();}catch{}
           if(actionOwner!==ownerAccount||actionScene!==sceneVersion)return false;
         }
-        status(error.message,'error');if(!roomPreview)announce(error.message,true);renderFurniture();
+        status(error.message,'error');if(!roomPreview&&!purchaseLayer)announce(error.message,true);renderFurniture();
       }
       return false;
     }
@@ -367,6 +376,9 @@
   function orderFor(item,quantity,delivery){
     const action=delivery?'checkoutGift':'checkout',currency=item.currency||'coins',price=item.price;
     const payload={action,itemId:item.id,quantity,currency,price,...delivery};
+    return withTicket(payload);
+  }
+  function withTicket(payload){
     const key=JSON.stringify([root.BoxAPI.getProfile().account,payload]);
     if(!orderTickets.has(key)){
       const id=root.crypto?.randomUUID?.()||root.BoxCrystals?.uuid?.();
@@ -419,9 +431,105 @@
     dialog.append(make('p','home-success-description',text),ok);
     purchaseLayer.replaceChildren(dialog);purchasePanel=dialog;ok.focus({preventScroll:true});
   }
-  function openPurchase(item){
-    if(busy||!ownedByMe())return;dismissNotice();closePurchase();
+  function makePurchaseLayer(){
     purchaseLayer=make('section','home-purchase-layer');purchaseLayer.id='homePurchaseLayer';purchaseLayer.addEventListener('click',stopEvent);purchaseLayer.addEventListener('pointerdown',stopEvent);
+  }
+  function canList(item){
+    return hasModels&&isInside()&&home?.market&&/^14\d{3}$/.test(item.id);
+  }
+  function checkHomeListing(body,result){
+    const line=result?.homeListing;
+    if(!result?.home||!line?.listingId||line.category!=='furniture'||line.itemId!==body.itemId||
+       line.stallId!==body.stallId||line.zone!==body.zone||line.requestId!==body.requestId||
+       line.currency!=='coins'||line.quantity!==1||line.unitPrice!==body.unitPrice)
+      throw Error('没能核对上架回执，请重试或查看摊位。');
+  }
+  function openFurnitureSale(item,placementId){
+    if(busy||!canList(item)||!canEditFurniture()||!panel||carry||drag)return;
+    const account=home.owner.account,version=sceneVersion,market=home.market,{stall}=market;
+    const ready=()=>version===sceneVersion&&ownedByMe()&&account===home.owner.account&&
+      (placementId?currentCopies(item.id).some(row=>row.id===placementId):ownership(item.id).available>0);
+    if(!ready())return;
+    dismissNotice();
+    makePurchaseLayer();
+    const form=make('form','home-sell-panel');
+    purchasePanel=form;form.setAttribute('role','dialog');form.setAttribute('aria-modal','true');
+    form.setAttribute('aria-label','出售家具');form.tabIndex=-1;
+    const caption=make('h2','','出售家具'),preview=make('span','home-tour-art');
+    preview.append(sprite(item,'','warehouse'));
+    const heading=make('div','home-sell-item');
+    heading.append(preview,make('strong','',item.name+' × 1'));
+    const destination=make('p','home-sell-destination');
+    const info=make('div','home-sell-info'),footer=make('div','home-sell-actions');
+    const cancel=control('','取消',()=>{if(!busy)closePurchase();});
+    const server=Number(root.BoxAPI.getProfile().server);
+    form.append(caption,heading,destination,info,footer);
+    purchaseLayer.append(form);$('#mapContainer')?.append(purchaseLayer);
+    layer.inert=true;layer.setAttribute('aria-hidden','true');
+    $('#homeFurniture').inert=true;
+    const done=()=>{closePurchase();panel?.focus({preventScroll:true});};
+    if(!stall||server!==stall.server){
+      destination.textContent='在跳蚤市场寄售';
+      if(!stall){
+        info.append(make('p','','你还没有摊位。每天 '+market.rentStartHour+':00 至 '+market.rentEndHour+
+          ':00 可花 '+market.rentCoins+' 盒币租一个空摊，租好后就能在家标价出售。'),
+          make('small','','前往市场不会自动租摊，也不会收走家具。'));
+        footer.append(control('home-sell-go','去跳蚤市场',()=>{
+          if(purchasePanel!==form||!ready())return;
+          close();root.BoxScenes?.load('shichang');
+        }),cancel);
+      }else{
+        info.append(make('p','','你的摊位在 '+stall.server+' 号服 '+stall.zone+' 号厅 '+stall.slot+' 号摊，请换到对应服务器再上架。'));
+        footer.append(control('home-sell-go','知道了',done));
+      }
+      form.addEventListener('submit',event=>event.preventDefault());form.focus({preventScroll:true});return;
+    }
+    destination.textContent='跳蚤市场 · '+stall.zone+' 号厅 '+stall.slot+' 号摊';
+    const label=make('label','home-sell-label','标价 '),input=make('input','home-sell-price');
+    input.inputMode='numeric';input.autocomplete='off';input.maxLength=String(market.maxUnitPrice).length;
+    input.setAttribute('aria-label','出售单价');input.placeholder='请输入单价';
+    label.append(input,make('span','',' 盒币'));
+    info.append(label,make('p','',placementId?'上架将从本屋收回这件家具，售出后才收到盒币。':'上架将从仓库取走一件，售出后才收到盒币。'));
+    const hint=make('div','home-sell-hint');hint.setAttribute('role','status');
+    const ok=make('button','home-sell-go','下一步');ok.type='submit';
+    const change=control('','返回修改',()=>{
+      if(busy)return;
+      order=null;input.disabled=false;hint.textContent='';ok.textContent='下一步';
+      footer.replaceChildren(ok,cancel);input.focus({preventScroll:true});
+    });
+    info.append(hint);footer.append(ok,cancel);
+    let order=null,sent=false;
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();if(purchasePanel!==form||busy||sent)return;
+      if(!ready()||Number(root.BoxAPI.getProfile().server)!==server){
+        hint.textContent='房间或库存有变化，请重新选择家具。';return;
+      }
+      if(!order){
+        const price=Number(input.value);
+        if(!/^[1-9]\d*$/.test(input.value)||!Number.isSafeInteger(price)||price>market.maxUnitPrice){
+          hint.textContent='请输入 1 至 '+market.maxUnitPrice+' 之间的整数。';input.focus({preventScroll:true});return;
+        }
+        try{
+          order=withTicket({action:'sellFurniture',itemId:item.id,room:scene,zone:stall.zone,stallId:stall.stallId,
+            expectedVersion:stall.version,unitPrice:price,...(placementId?{placementId}:{})});
+        }catch(error){hint.textContent=error.message;return;}
+        hint.textContent='确定以 '+price+' 盒币出售这件家具吗？';
+        input.disabled=true;ok.textContent='确认上架';footer.replaceChildren(ok,change,cancel);
+        change.focus({preventScroll:true});return;
+      }
+      sent=true;hint.textContent='正在上架……';
+      const success=await homeAction(order.body,'家具已上架。',true);
+      if(form!==purchasePanel||version!==sceneVersion)return;
+      if(!success){sent=false;hint.textContent=notice;return;}
+      orderTickets.delete(order.key);
+      caption.textContent='上架成功';
+      info.replaceChildren(make('p','','标价 '+order.body.unitPrice+' 盒币。售出后自动到账，未售可到摊位下架。'));
+      const finish=control('home-sell-go','知道了',done);footer.replaceChildren(finish);finish.focus({preventScroll:true});
+    });
+    input.focus({preventScroll:true});
+  }
+  function openPurchase(item){
+    if(busy||!ownedByMe())return;dismissNotice();closePurchase();makePurchaseLayer();
     const renewing=item.kind==='theme-instance';
     purchasePanel=make('form','home-purchase-panel');purchasePanel.setAttribute('role','dialog');purchasePanel.setAttribute('aria-label',renewing?'续期确认':'购物确认');purchasePanel.tabIndex=-1;
     if(renewing)purchasePanel.classList.add('home-renew-panel');
@@ -593,7 +701,12 @@
       if(!isInside()){close();root.BoxScenes?.load('mushroom1');return;}placeItem(item);
     });place.disabled=busy||!ownedByMe()||count.available<1;
     const gift=control('home-item-action','送礼物',()=>{selectedItem=item.id;openGift(item);});gift.dataset.giftOpen='true';gift.disabled=busy||!ownedByMe()||count.available<1;
-    container.append(place,gift);
+    if(canList(item)){
+      const sell=control('home-item-action','出售',()=>openFurnitureSale(item));
+      sell.disabled=place.disabled;
+      gift.textContent='赠送';gift.title='送礼物';
+      container.append(sell,gift);
+    }else container.append(place,gift);
   }
   // The drawer sits on the bottom edge while decorating. Its blue handle stays
   // accessible even during a preview. No item leaves the stock until the ACK.
@@ -1430,7 +1543,7 @@
     if(!layer)return;
     const walk=hasModels&&!editing;
     layer.classList.toggle('home-walking',walk);
-    layer.inert=walk;
+    layer.inert=walk||!!purchaseLayer?.querySelector('.home-sell-panel');
   }
   function canEditFurniture(){
     return ownedByMe()&&(!hasModels||(!!panel&&warehouseTab!=='shop'&&!roomPreview&&!drop&&!giftLayer&&!purchaseLayer));
@@ -1526,6 +1639,11 @@
     const done=control('home-small-action home-piece-done','完成',clearSelection);
     if(hasModels){
       controls.classList.add('home-piece-tools');
+      if(canList(item)){
+        const id=selectedPlacement;
+        const sell=control('home-small-action home-piece-sell','出售',()=>openFurnitureSale(item,id));
+        sell.setAttribute('aria-label','出售');sell.title='在跳蚤市场出售';buttons.append(sell);
+      }
       controls.setAttribute('role','group');controls.setAttribute('aria-label',item.name+'，拖动松开自动保存，方向键微调后点保存位置');
       controls.style.left=Math.max(91,Math.min(933,draft.x))+'px';
       const top=Math.max(7,draft.y-item.height-58);
