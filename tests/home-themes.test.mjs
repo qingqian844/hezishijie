@@ -11,6 +11,7 @@ import {createApi} from '../server/api.mjs';
 import {hashPassword} from '../server/auth.mjs';
 import {HOME_THEMES,HOME_THEME_RULES} from '../server/home-theme-catalog.mjs';
 import {FURNITURE} from '../server/life-catalog.mjs';
+import {citizenState} from '../server/mission-catalog.mjs';
 
 const themeId='local-summer-starry',duration=30*24*60*60*1000;
 let passwordHash;
@@ -329,4 +330,53 @@ test('checkout fails closed on unavailable rows, malformed quotes, full inventor
   assert.equal(x.store.getProfile(b.account).inventory.furniture.length,0);assert.equal(x.store.homeInbox(b.account).gifts.length,0);
   x.inspect(db=>db.exec('DROP TRIGGER reject_home_order'));
   assert.equal(x.store.giftHome(a.account,body).boxCrystals.balance,41);
+});
+
+test('第三集：换上新墙面只给一次绿叶，另购、换屋、恢复原墙和续期都不重发',async t=>{
+  const x=await fixture(t),a=x.user('蓝色小屋');
+  x.patch(a.account,p=>{p.coins=6000;p.scene='mushroom1';p.visitOwner=a.account;p.yardExperience=0;p.citizen=citizenState({redFlowers:5,honor:8});});
+  const order=buy(x,a,{quantity:2}),[first,spare]=order.home.themeInventory;
+  const body={action:'equipTheme',room:'mushroom1',instanceId:first.id};
+  const send=()=>x.request('/api/home/action',{method:'POST',cookie:a.cookie,body});
+  const results=await Promise.all([send(),send()]);
+  assert.ok(results.every(r=>r.status===200));
+  assert.deepEqual(results.map(r=>r.body.homeReward).filter(Boolean),[{leaf:150}]);
+  const after=x.store.getProfile(a.account);
+  assert.equal(after.yardExperience,150);assert.equal(after.coins,order.profile.coins);
+  assert.deepEqual(after.citizen,order.profile.citizen);
+  assert.equal(x.inspect(db=>db.prepare('SELECT count(*) n FROM home_level_events WHERE account=? AND level=2').get(a.account).n),1);
+  assert.equal(equip(x,a,first.id,'garden1').homeReward,undefined);
+  const off=x.store.homeAction(a.account,{action:'unequipTheme',room:'garden1'});
+  assert.equal(off.homeReward,undefined);
+  x.reopen();
+  assert.equal(equip(x,a,spare.id).homeReward,undefined);
+  x.advance(duration+1);
+  assert.throws(()=>equip(x,a,first.id),{code:'HOME_THEME_EXPIRED'});
+  const renewal=x.store.homeAction(a.account,{action:'renewTheme',instanceId:first.id,price:960,expiresAt:first.expiresAt,requestId:randomUUID()});
+  assert.equal(renewal.homeReward,undefined);
+  assert.equal(equip(x,a,first.id).homeReward,undefined);
+  const other=buy(x,a,{itemId:'local-ocean'}).home.themeInventory[0];
+  assert.deepEqual(equip(x,a,other.id).homeReward,{leaf:150});
+  assert.equal(x.store.getProfile(a.account).yardExperience,300);
+});
+
+test('墙面绿叶：历史佩戴不补发、访客不领奖、写入失败不留下回执或虚假升级',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('客人');
+  const first=buy(x,a).home.themeInventory[0],second=buy(x,b).home.themeInventory[0];
+  const own=account=>x.patch(account,p=>{p.scene='mushroom1';p.visitOwner=account;p.yardExperience=0;});
+  x.patch(a.account,p=>{p.scene='mushroom1';p.visitOwner=b.account;});
+  assert.equal(equip(x,a,first.id).homeReward,undefined);
+  x.inspect(db=>db.exec('DROP TABLE IF EXISTS home_theme_first_use'));
+  x.reopen();
+  own(a.account);own(b.account);
+  x.store.homeAction(a.account,{action:'unequipTheme',room:'mushroom1'});
+  assert.equal(equip(x,a,first.id).homeReward,undefined);
+  assert.equal(x.store.getProfile(a.account).yardExperience,0);
+  x.patch(b.account,p=>{p.revision=Number.MAX_SAFE_INTEGER;});
+  assert.throws(()=>equip(x,b,second.id),{code:'REVISION_LIMIT'});
+  assert.equal(x.store.getHome(b.account).home.activeThemes.mushroom1,null);
+  assert.equal(x.inspect(db=>db.prepare('SELECT count(*) n FROM home_level_events WHERE account=?').get(b.account).n),0);
+  x.patch(b.account,p=>{p.revision=5;});
+  const result=equip(x,b,second.id);
+  assert.deepEqual(result.homeReward,{leaf:150});assert.equal(result.profile.yardExperience,150);
 });

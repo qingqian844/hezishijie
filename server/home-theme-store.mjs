@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {rewardHome,recordHomeLevel} from './home-growth.mjs';
 import {HOME_THEMES,HOME_THEME_RULES as RULES} from './home-theme-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -66,6 +67,17 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
       renewed_at INTEGER NOT NULL,expires_at INTEGER NOT NULL CHECK(expires_at>renewed_at),
       UNIQUE(account,request_id),FOREIGN KEY(instance_id,account) REFERENCES home_theme_inventory(id,account) ON DELETE CASCADE
     ) STRICT;`);
+    // 已装过的旧墙面不能通过收回再挂领取一次新奖励。没有历史日期的存档
+    // 只标记已知的使用记录，不改旧余额、房间或好友动态。
+    if(!one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='home_theme_first_use'")){
+      db.exec(`CREATE TABLE home_theme_first_use(
+        account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+        theme_id TEXT NOT NULL, PRIMARY KEY(account,theme_id)
+      ) STRICT;
+      INSERT INTO home_theme_first_use(account,theme_id)
+        SELECT DISTINCT i.account,i.theme_id FROM home_theme_equipment e
+        JOIN home_theme_inventory i ON i.account=e.account AND i.id=e.instance_id;`);
+    }
   });
 
   function getHomeThemes(account,time=now()) {
@@ -134,7 +146,7 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
     if(premium&&(!purchaseBoxCrystalItem||amount!==1||!body.requestId))fail(400,'INVALID_PREMIUM_THEME','盒晶墙面每次只能购买一份，请重新确认');
     if(['equipTheme','renewTheme'].includes(action)&&(typeof body.instanceId!=='string'||body.instanceId.length>80))fail(400,'INVALID_THEME_INSTANCE','请选择自己拥有的家装');
     return transaction(()=>{
-      const profile=requireProfile(account),time=now();let purchaseReceipt,message;
+      const profile=requireProfile(account),time=now();let purchaseReceipt,message,homeReward;
       if(action==='renewTheme')return renew(account,body,profile,time);
       if(action==='buyTheme') {
         if(one('SELECT id FROM home_theme_renewals WHERE account=? AND request_id=?',account,key))
@@ -181,11 +193,18 @@ export function createHomeThemeStore({db,one,run,transaction,now,requireProfile,
         if(time>=copy.expires_at)fail(409,'HOME_THEME_EXPIRED','这份家装已经到期，请重新购买');
         run('DELETE FROM home_theme_equipment WHERE account=? AND instance_id=?',account,copy.id);
         run('INSERT INTO home_theme_equipment VALUES(?,?,?,?) ON CONFLICT(account,room) DO UPDATE SET instance_id=excluded.instance_id,equipped_at=excluded.equipped_at',account,room,copy.id,time);
+        // 第三集 03:21 可见绿叶 +150。本地按款式而非副本计一次，
+        // 记录与实际换墙同一事务，续期、换房间、重复回包都不再发放。
+        const first=run('INSERT INTO home_theme_first_use(account,theme_id) VALUES(?,?) ON CONFLICT DO NOTHING',account,theme.id);
+        if(first.changes&&profile.scene===room&&(!profile.visitOwner||profile.visitOwner===account)){
+          homeReward=rewardHome(profile,{leaf:150});
+          recordHomeLevel(run,profile,homeReward,time);
+        }
         persist(profile);message=`已使用${theme.name}`;
       } else {
         run('DELETE FROM home_theme_equipment WHERE account=? AND room=?',account,room);persist(profile);message='已恢复默认房间装扮';
       }
-      return {profile,serverTime:time,message};
+      return {profile,serverTime:time,message,...(homeReward?{homeReward}:{})};
     });
   }
   return {getHomeThemes,homeThemeAction};

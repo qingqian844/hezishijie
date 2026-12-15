@@ -212,7 +212,7 @@
 body.home-arranging :is(#topBar,#mapName,#barImg,#citizenStatusHud,#menu,#menuPlaceHolder,#move,#mySpirit,#sceneCompanions,#homeRoomTools,#homeDecoration,#cellRoomO,#cellRoomI,#volume,#soundBtn){visibility:hidden!important;pointer-events:none!important}
 body.home-arranging .remote-player,body.home-arranging .remote-spirit{visibility:hidden!important;pointer-events:none!important}
 #homeLayer.home-drawer-layer{height:630px}
-#homeLayer.home-drawer-layer .home-warehouse{top:353px}
+#homeLayer.home-drawer-layer .home-warehouse{top:var(--drawer-top,353px)}
 .home-warehouse button.home-drawer-toggle{position:absolute;left:486px;top:4px;width:142px;height:36px;border-radius:12px;background:transparent;z-index:2}
 .home-warehouse button.home-drawer-toggle:hover{box-shadow:inset 0 -5px 10px #fff6ac88}
 .home-drawer-layer .home-drawer-tools{right:170px;gap:4px}
@@ -449,3 +449,32 @@ body.home-arranging .remote-avatar,body.home-arranging .remote-avatar *{visibili
   @keyframes yard-chirp{0%,61%,76%,100%{transform:rotate(-5deg)}65%,71%{transform:rotate(4deg)}69%{transform:rotate(-7deg)}}
   @keyframes yard-flight{from{transform:translateY(3px) rotate(3deg)}to{transform:translateY(-4px) rotate(-3deg)}}
 }
+
+/* 三集的装修拖放：抽屉停在底端，只有房间变暗；卡片不在松手前离开货架。 */
+#homeLayer.home-carrying::before{content:"";position:absolute;inset:0 0 auto;height:var(--drawer-top,353px);background:#1b151b50;pointer-events:none}
+.home-warehouse .home-stock-drag{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.home-warehouse .home-stock-drag img{-webkit-user-drag:none}
+#homeLayer.home-carrying .home-stock-drag{cursor:grabbing}
+#homeLayer.home-carrying .home-stock-hint{display:none}
+#homeLayer .home-carry-ghost{position:absolute;pointer-events:none;user-select:none;z-index:10!important;filter:drop-shadow(0 0 4px #a5fcff)}
+#homeLayer .home-carry-wall{width:112px;height:112px;transform:translate(-50%,-50%)}
+#homeLayer .home-carry-wall .home-theme-image{position:static;width:100%;height:100%;object-fit:cover;border-radius:3px}
+#homeLayer .home-carry-ghost.over-drawer{transform:translate(-50%,-50%);opacity:.78;filter:drop-shadow(0 2px 2px #1a110499)}
+#homeLayer .home-stock-drag .home-theme-image{top:3px;height:108px;object-fit:cover}
+#homeLayer .home-stock-drag:has(.home-theme-image) .home-card-name{background:#183230b5;border-radius:8px;line-height:21px;color:#fff}
+#homeLayer .home-stock-drag:has(.home-theme-image) .home-card-count{display:none}
+
+/* 双手柄沿家具中心轴摆放，拖动中隐藏。不让整块工具条接管场景点击。 */
+body.home-arranging #homeFurniture.home-moving::before{z-index:187;background:#18142855}
+#homeFurniture.home-moving .home-furniture.selected>.home-furniture-image{filter:drop-shadow(0 0 3px #84faff);cursor:grabbing}
+#homeFurniture .home-piece-tools{box-sizing:border-box;width:0;min-height:0;transform:none;margin:0;padding:0;border:0;box-shadow:none;background:none;pointer-events:none}
+.home-piece-tools :is(.home-furniture-selected-name,.home-furniture-edit-help){display:none}
+.home-piece-tools .home-furniture-control-buttons{display:contents}
+#homeFurniture .home-piece-tools button{pointer-events:auto;position:absolute;margin:0;width:44px;min-width:0;height:25px;font:bold 13px/21px "Microsoft YaHei",sans-serif;color:#fff;padding:0;border:2px solid #8e58cc;border-radius:11px;box-shadow:inset 0 1px 2px #fffb,0 1px 2px #29124eaa;background:linear-gradient(#c599fe,#8652c7);text-shadow:0 1px 1px #551683;white-space:nowrap}
+#homeFurniture .home-piece-tools .home-piece-save{bottom:0;left:-70px}
+#homeFurniture .home-piece-tools .home-piece-turn{bottom:28px;left:26px}
+#homeFurniture .home-piece-tools .home-piece-done{bottom:0;left:26px}
+#homeFurniture .home-piece-tools .home-next-copy{right:26px;bottom:28px;width:auto;padding:0 5px;font-size:12px}
+#homeFurniture .home-piece-tools .home-piece-store{bottom:0;left:-21px;width:42px;height:56px;line-height:16px;padding:35px 0 0;font-size:14px;background:url(life/room-present.svg) no-repeat center 2px/32px 31px,linear-gradient(#fff5ad,#fdf3bd 65%,#a565ed 66%,#8041c2)}
+#homeFurniture .home-piece-tools button:hover:not(:disabled){filter:brightness(1.14)}
+#homeFurniture .home-piece-tools button:focus-visible{outline:3px solid #fff2a4}

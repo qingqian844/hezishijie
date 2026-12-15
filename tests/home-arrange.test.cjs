@@ -56,9 +56,11 @@ test('choosing the candle previews and clamps its foot, then commits one exact s
   await settle();
   assert.equal(e.get('#homeDrop'),null);assert.ok(e.get('#homeLayer'));
   assert.equal(e.get('[data-placement-id="new"]').style.top,'498px');
-  e.get('.home-drawer-toggle').click();shopCard(e,'14369').click();
+  e.get('.home-drawer-toggle').click();
+  assert.equal(shopCard(e,'14369'),undefined);
+  button(e,'已摆放').click();shopCard(e,'14369').click();
   assert.equal(e.get('#homeDrop'),null);
-  assert.equal(button(e,'摆放').disabled,true);
+  assert.ok(e.get('#homeFurnitureControls'));assert.equal(e.requests.length,count+1);
 });
 
 test('escape, drawer handle, explicit cancel, context menu, stale item and room change discard a preview without spending stock',async()=>{
@@ -101,7 +103,9 @@ test('wallpaper preview routes to a specific instance, never a purchase or place
   const active={...e.state.themeInventory[0],sceneImage:'/legacy/UI/music-week/ocean.svg'};
   e.ack(req,{home:{...e.state,activeThemes:{mushroom1:active}}});await settle();
   assert.equal(e.api.activeTheme.id,'ocean-a');assert.equal(e.get('#homeDrop'),null);
-  e.get('.home-drawer-toggle').click();shopCard(e,'local-ocean').click();
+  e.get('.home-drawer-toggle').click();
+  assert.equal(shopCard(e,'local-ocean'),undefined);
+  button(e,'已摆放').click();shopCard(e,'local-ocean').click();
   assert.equal(e.get('#homeDrop'),null);assert.ok(button(e,'取消使用'));
   const expired=await room({themeInventory:[{themeId:'local-ocean',id:'ocean-b',status:'expired',remainingMs:0,expiresAt:1900000000000}]});
   const n=expired.requests.length;shopCard(expired,'local-ocean').click();
@@ -213,4 +217,142 @@ test('default passage follows actual room links, skips themed walls and preserve
   }
   await e.enter('strawberry1');assert.doesNotMatch(body.className,/home-open-passage/);
   e.api.sceneChanged('home');assert.doesNotMatch(body.className,/home-room|home-open-passage/);
+});
+
+function carryFromStock(e,id,from,to,pointerId=8){
+  const button=shopCard(e,id);
+  button.fire('pointerdown',{clientX:from[0],clientY:from[1],pointerId});
+  button.fire('pointermove',{clientX:to[0],clientY:to[1],pointerId});
+  return button;
+}
+const release=(card,x,y,pointerId=8)=>card.fire('pointerup',{clientX:x,clientY:y,pointerId});
+
+test('第三集：拖墙面时只压暗房间，松手才写入，原墙可换回，退出才显示一次绿叶',async()=>{
+  const e=await room(),before=e.requests.length,rewards=[];
+  e.context.BoxYard={reward:items=>rewards.push(json(items))};
+  const card=carryFromStock(e,'local-ocean',[164,461],[410,160]);
+  assert.equal(card.hasPointerCapture(8),true);
+  assert.equal(e.requests.length,before);assert.equal(e.get('.home-drawer-toggle').getAttribute('aria-expanded'),'true');
+  const ghost=e.get('.home-carry-wall');
+  assert.equal(ghost.querySelector('.home-theme-image').src,'/legacy/UI/music-week/ocean.svg');
+  assert.equal(ghost.style.left,'410px');assert.equal(ghost.style.top,'160px');
+  release(card,411,152,9);assert.equal(e.requests.length,before);
+  release(card,411,152);release(card,445,200);card.fire('click',{detail:1});
+  const req=e.requests.at(-1);
+  assert.deepEqual(json(req.options.body),{action:'equipTheme',instanceId:'ocean-a',room:'mushroom1'});
+  assert.equal(e.requests.length,before+1);
+  assert.equal(e.get('.home-carry-wall'),null);assert.equal(e.api.activeTheme,null);assert.deepEqual(rewards,[]);
+  const active={...e.state.themeInventory[0],room:'mushroom1',sceneImage:'/legacy/UI/music-week/ocean.svg'};
+  e.ack(req,{home:{...e.state,themeInventory:[active],activeThemes:{mushroom1:active}},homeReward:{leaf:150}});
+  await settle();
+  assert.equal(e.get('.home-drawer-toggle').getAttribute('aria-expanded'),'true');
+  assert.equal(shopCard(e,'local-ocean'),undefined);
+  assert.equal(e.get('.home-status').textContent,'');
+  const original=shopCard(e,'default-wall');
+  assert.equal(original.querySelector('.home-theme-image').src,'/map/mushroom1.jpg');
+  assert.match(original.getAttribute('aria-label'),/永不过期/);
+  assert.equal(e.get('.home-card-renew'),null);assert.deepEqual(rewards,[]);
+  const back=carryFromStock(e,'default-wall',[160,458],[240,176]);
+  release(back,240,176);
+  const req2=e.requests.at(-1);
+  assert.deepEqual(json(req2.options.body),{action:'unequipTheme',room:'mushroom1'});
+  e.ack(req2,{home:{...e.state,themeInventory:[{...active,room:null}],activeThemes:{mushroom1:null}}});
+  await settle();
+  assert.ok(shopCard(e,'local-ocean'));assert.equal(shopCard(e,'default-wall'),undefined);
+  assert.deepEqual(rewards,[]);button(e,'关闭家具仓库').click();e.api.close();
+  assert.deepEqual(rewards,[{leaf:150}]);assert.equal(e.requests.length,before+2);
+});
+
+test('第二集：半尺寸舞台从仓库拖入蜡烛，保持抽屉展开，真实余量决定是否仍显示货架卡片',async()=>{
+  const e=await room(),before=e.requests.length;
+  e.get('#mapContainer').getBoundingClientRect=()=>({left:50,top:24,width:512,height:315});
+  const card=carryFromStock(e,'14369',[190,251],[270,170]);
+  assert.ok(e.get('.home-carry-ghost'));assert.equal(e.requests.length,before);
+  release(card,282,176);
+  const req=e.requests.at(-1),point={itemId:'14369',x:464,y:357,rotation:0,room:'mushroom1'};
+  assert.deepEqual(json(req.options.body),{action:'place',...point});
+  assert.equal(e.get('[data-placement-id]'),null);
+  const placement={id:'candle',...point};
+  e.ack(req,{placement,home:{...e.state,inventory:[{itemId:'14369',owned:1,available:0}],placements:[placement]}});
+  await settle();
+  assert.ok(e.get('[data-placement-id="candle"]'));assert.equal(shopCard(e,'14369'),undefined);
+  assert.equal(e.get('.home-drawer-toggle').getAttribute('aria-expanded'),'true');
+  assert.equal(e.get('#homeFurnitureControls'),null);
+  assert.equal(e.get('.home-status').textContent,'');assert.ok(!e.get('#homeNotice')||e.get('#homeNotice').hidden);
+  button(e,'已摆放').click();
+  assert.match(shopCard(e,'14369').getAttribute('aria-label'),/已摆放1件/);
+  assert.match(shopCard(e,'14369').querySelector('.home-stock-hint').textContent,/已摆放 1 件/);
+  button(e,'调整位置').click();
+  assert.ok(e.get('#homeFurnitureControls'));assert.equal(e.requests.length,before+1);
+});
+
+test('拖拽取消、离屏、抽屉内松手、换场景均不花掉库存，也不误触二次点击',async()=>{
+  for(const reason of ['Escape','lostpointercapture','pointercancel','outside','drawer','scene','blur','refresh']){
+    const e=await room(),before=e.requests.length,card=carryFromStock(e,'local-ocean',[130,470],[350,200]);
+    assert.ok(e.get('.home-carry-wall'));
+    if(reason==='Escape')e.key(card,'Escape');
+    if(reason==='scene')e.api.sceneChanged('1');
+    if(reason==='blur')e.context.dispatchEvent({type:'blur'});
+    if(reason==='refresh')e.adopt({...e.profile,revision:2,coins:3100});
+    if(reason==='outside')release(card,-30,200);
+    if(reason==='drawer')release(card,184,425);
+    if(reason==='lostpointercapture'||reason==='pointercancel')card.fire(reason,{pointerId:8});
+    release(card,188,228);card.fire('click',{detail:1});
+    assert.equal(e.get('.home-carry-wall'),null,reason);assert.equal(e.get('#homeDrop'),null,reason);
+    assert.equal(e.requests.length,before,reason);assert.equal(e.api.activeTheme,null,reason);
+  }
+});
+
+test('点击仍可键盘操作；另屋墙面只能在已摆放中主动调整；失败与过期不产生墙面或浮字',async()=>{
+  const e=await room({themeInventory:[
+    {themeId:'local-spring',id:'b',room:'garden1',remainingMs:100,status:'owned'},
+    {themeId:'local-ocean',id:'ocean-a',status:'owned',remainingMs:10}
+  ]}),before=e.requests.length,rewards=[];
+  e.context.BoxYard={reward:v=>rewards.push(v)};
+  assert.equal(shopCard(e,'local-spring'),undefined);
+  const card=carryFromStock(e,'local-ocean',[180,430],[182,431]);
+  release(card,182,431);card.fire('click',{detail:1});assert.ok(e.get('#homeDrop'));
+  e.key(e.get('#homeDrop'),'Escape');assert.equal(e.get('#homeDrop'),null);
+  const held=carryFromStock(e,'local-ocean',[150,450],[340,200]);release(held,340,200);
+  e.requests.at(-1).reject(Error('墙面已过期'));await settle();
+  assert.equal(e.api.activeTheme,null);assert.match(e.get('.home-status').textContent,/已过期/);
+  button(e,'已摆放').click();assert.ok(shopCard(e,'local-spring'));
+  e.api.close();assert.deepEqual(rewards,[]);assert.equal(e.requests.length,before+1);
+});
+
+test('移动中的蜡烛不被工具条遮住；失去指针或按 Esc 恢复原位，松手仅保存一次',async()=>{
+  const row={id:'p1',itemId:'14369',x:490,y:445,room:'mushroom1',rotation:0};
+  const e=await room({placements:[row],inventory:[{itemId:'14369',owned:1,available:0}]}),before=e.requests.length;
+  button(e,'调整本屋').click();
+  const piece=e.get('[data-placement-id="p1"]');
+  for(const reason of ['pointercancel','lostpointercapture','Escape','blur','pointerup']){
+    piece.fire('pointerdown',{pointerId:5,clientX:490,clientY:408});
+    piece.fire('pointermove',{pointerId:5,clientX:600,clientY:492});
+    assert.equal(piece.style.left,'600px');
+    assert.equal(e.get('#homeFurnitureControls'),null);
+    assert.match(e.get('#homeFurniture').className,/home-moving/);
+    piece.fire('pointercancel',{pointerId:6});
+    assert.equal(piece.style.left,'600px');
+    if(reason==='Escape')e.key(piece,'Escape');
+    else if(reason==='blur')e.context.dispatchEvent({type:'blur'});
+    else piece.fire(reason,{pointerId:5});
+    piece.fire('pointerup',{pointerId:5});
+    assert.doesNotMatch(e.get('#homeFurniture').className,/home-moving/);
+    if(reason==='pointerup')break;
+    assert.equal(piece.style.left,'490px');assert.equal(piece.style.top,'445px');
+    assert.equal(e.requests.length,before);
+    assert.ok(button(e,'收回','#homeFurniture'));
+  }
+  assert.equal(e.requests.length,before+1);
+  const req=e.requests.at(-1),moved={...row,x:600,y:529};
+  assert.deepEqual(json(req.options.body),{action:'move',placementId:'p1',x:600,y:529,rotation:0,room:'mushroom1'});
+  e.ack(req,{placement:moved,home:{...e.state,placements:[moved]}});await settle();
+  assert.equal(e.get('.home-status').textContent,'');
+  assert.ok(!e.get('#homeNotice')||e.get('#homeNotice').hidden);
+  assert.equal(e.get('[data-placement-id="p1"]').style.left,'600px');
+  button(e,'收回','#homeFurniture').click();
+  const ret=e.requests.at(-1);assert.deepEqual(json(ret.options.body),{action:'store',placementId:'p1'});
+  e.ack(ret,{home:{...e.state,placements:[],inventory:[{itemId:'14369',owned:1,available:1}]}});
+  await settle();assert.equal(e.get('#homeFurnitureControls'),null);
+  assert.equal(e.get('[data-placement-id="p1"]'),null);
 });
