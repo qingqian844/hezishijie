@@ -82,7 +82,7 @@ test('released instance restore is free at 44 owned and disabled at the real 45-
   e.api.openSpirits('owned-1');await settle();e.label('放生精灵').click();e.label('确定').click();await settle();await settle();e.label('放生箱').click();assert.equal(e.label('接回精灵').disabled,false);const coins=e.state.coins;e.label('接回精灵').click();await settle();assert.equal(e.state.inventory.spirits.length,45);assert.equal(e.state.inventory.spirits.find(row=>row.instanceId==='owned-0').location,'storage');assert.equal(e.state.coins,coins);
 });
 test('battle shows both HP/MP, sends only move/expected turn and adopts server rewards',async()=>{
-  const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();assert.equal(e.api.mode,'fight');assert.equal([...e.get('#companionLayer').querySelectorAll('.fight-meter')].length,4);const before=e.state.inventory.spirits[0].mp;e.label('技能').click();await settle();assert.equal(e.state.inventory.spirits[0].mp,before-12);assert.ok(e.get('.fight-float'));const request=e.requests.filter(row=>row.url==='/api/spirits/action').at(-1);assert.deepEqual(Object.keys(request.opts.body).sort(),['action','expectedTurn','fightId','move']);while(e.api.state.fight.status==='active'){e.label('普攻').click();await settle();}assert.match(e.get('.fight-result').textContent,/获得 20 经验 · 0 盒币/);assert.equal(e.state.inventory.spirits[0].xp,20);assert.ok(e.api.state.tutorial.battle);e.label('返回精灵背包').click();assert.equal(e.api.mode,'storage');
+  const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();assert.equal(e.api.mode,'fight');assert.equal([...e.get('#companionLayer').querySelectorAll('.fight-meter')].length,4);const before=e.state.inventory.spirits[0].mp;e.label('技能').click();assert.equal(e.state.inventory.spirits[0].mp,before);e.label('使用水滴冲击').click();await settle();assert.equal(e.state.inventory.spirits[0].mp,before-12);assert.ok(e.get('.fight-float'));const request=e.requests.filter(row=>row.url==='/api/spirits/action').at(-1);assert.deepEqual(Object.keys(request.opts.body).sort(),['action','expectedTurn','fightId','move']);while(e.api.state.fight.status==='active'){e.label('普攻').click();await settle();}assert.match(e.get('.fight-result').textContent,/获得 20 经验 · 0 盒币/);assert.equal(e.state.inventory.spirits[0].xp,20);assert.ok(e.api.state.tutorial.battle);e.label('返回精灵背包').click();assert.equal(e.api.mode,'storage');
 });
 test('pending fight freezes duplicate input; failure leaves HP intact and allows retry',async()=>{
   const e=await setup(),row=await e.born();e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();const before=JSON.stringify(e.api.state.fight);e.defer();e.label('普攻').click();e.label('普攻').click();const req=e.requests.at(-1);assert.equal(e.requests.filter(r=>r.opts?.body?.action==='fightTurn').length,1);assert.equal(e.label('普攻').disabled,true);req.reject(Error('回合未批准'));await settle();assert.equal(JSON.stringify(e.api.state.fight),before);assert.equal(e.label('普攻').disabled,false);assert.equal(e.get('.companion-status').textContent,'回合未批准');
@@ -322,6 +322,13 @@ test('bag first pick survives reopen, preselects but does not start a trial, nev
   e.label('开始精灵试炼').click();await settle();
   assert.equal(e.api.state.fight.instanceId,'w');assert.equal(e.api.state.preferred,'s');
   assert.equal(e.requests.filter(x=>x.opts?.method).length,2);
+  e.api.close();await e.api.openTrial();
+  assert.match(e.get('.storage-empty-bag').textContent,/未完成的战斗/);
+  assert.match(e.get('.storage-info-note').textContent,/完成当前战斗/);
+  e.label('继续已有试炼').click();await settle();assert.equal(e.api.state.fight.instanceId,'w');
+  e.label('离开战斗').click();await settle();
+  assert.equal(e.get('.bag-spirit-name').textContent,'水滴宝宝');
+  assert.equal(e.api.state.preferred,'s');
   e.db.close();
 });
 test('unavailable first spirit remains marked but is never automatically selected or sent into combat',async()=>{
@@ -369,7 +376,7 @@ test('the four skill cards include a reversible in-game preview; the chosen stri
   e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();
   assert.equal(e.api.state.fight.player.skills[0].name,'种子飞弹');
   const before=e.api.state.fight.player.mp;
-  e.label('技能').click();await settle();
+  e.label('使用种子飞弹').click();await settle();
   assert.equal(e.api.state.fight.player.mp,before-3);
   e.db.close();
 });
@@ -381,4 +388,40 @@ test('an intervening account revision invalidates the skill change confirmation 
   e.label('确定更换').click();await settle();
   assert.equal(e.saved.coins,3000);assert.equal(e.api.state.quickSpirits.length,0);
   assert.equal(e.requests.filter(x=>x.opts?.body?.action==='changeSkill').length,0);e.db.close();
+});
+
+test('solo skill tray and six item slots swap without auto-play; only confirmations animate, including the opposing strike',async()=>{
+  const e=await setup(),row=await e.born('seedBaby');
+  e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();
+  assert.ok(e.get('.spirit-faceoff'));
+  assert.equal(e.get('.solo-tray').querySelectorAll('.solo-ability').length,2);
+  assert.equal(e.get('.fight-card-enemy').querySelectorAll('.solo-avatar').length,1);
+  const before=e.requests.length,old=e.label('使用叶片飞舞');
+  e.label('道具').click();assert.ok(e.get('.fight-medicines'));assert.ok(!e.get('.solo-tray'));
+  e.label('技能').click();assert.ok(e.get('.solo-tray'));assert.equal(e.requests.length,before);
+  e.defer();const attack=e.label('使用叶片飞舞');
+  attack.click();attack.click();old.click();
+  assert.equal(e.requests.length,before+1);assert.equal(e.get('.companion-panel').dataset.move,'');
+  const post=e.requests.at(-1);
+  await post.resolve();await settle();
+  assert.equal(e.get('.companion-panel').dataset.move,'element');
+  assert.equal(e.get('.companion-panel').dataset.counter,'true');
+  assert.ok(e.get('.solo-projectile'));assert.equal(e.api.state.fight.turn,1);
+  const projectile=e.get('.solo-projectile'),player=e.get('.fight-actor-player');
+  e.adopt(e.saved);await e.api.refresh();
+  assert.equal(e.get('.solo-projectile'),projectile);
+  assert.equal(e.get('.fight-actor-player'),player);
+  e.label('道具').click();assert.equal(e.get('.solo-projectile'),projectile);
+  e.label('技能').click();e.defer(false);e.label('恢复').click();await settle();
+  assert.equal(e.api.state.fight.turn,2);assert.equal(e.api.state.fight.player.mp,row.mp-27);
+  assert.ok(!e.get('.solo-projectile'));
+  assert.equal(e.get('.companion-panel').dataset.move,'heal');
+  assert.match(e.get('.solo-history').textContent,/恢复.*生命/);
+  await e.api.openBattle();assert.ok(!e.get('.spirit-faceoff'));assert.ok(!e.get('.fight-float'));
+  e.db.close();
+});
+test('resuming without an active fight reads once, not a recursive refresh loop',async()=>{
+  const e=await setup();await e.api.openBattle();
+  assert.equal(e.requests.filter(call=>call.url).length,1);assert.match(e.get('.fight-result').textContent,/没有进行中的战斗/);
+  e.label('关闭').click();assert.equal(e.api.visible,false);e.db.close();
 });

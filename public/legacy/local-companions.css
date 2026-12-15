@@ -402,7 +402,13 @@
 .bag-idle-water.storage-picture .bag-idle-image,.bag-idle-water.storage-slot-picture .bag-idle-image,.bag-idle-water.incubator-ready-picture .bag-idle-image{position:absolute;left:-16%;top:-21%;width:132%;height:132%}
 .storage-water-icon{position:absolute;left:-13px;top:-16px;width:56px;height:58px}
 .companion-storage .storage-info{font-size:15px;line-height:20px}
-.companion-storage .storage-info-note{top:485px;font-size:12px;color:#71552e}
+.companion-storage .storage-info-note{top:463px;margin:0;font-size:12px;line-height:16px;color:#71552e}
+.companion-storage .storage-info{top:353px;height:105px}
+.companion-storage .storage-stat{line-height:19px;min-height:19px}
+.companion-trial .growth-title{top:11px;left:55px;width:140px;text-align:center;font-size:24px}
+.companion-trial .companion-panel .spirit-incubator-link,.companion-trial .companion-panel .spirit-fight-link{top:13px;bottom:auto;width:126px;line-height:29px;height:31px;font-size:16px}
+.companion-trial .companion-panel .spirit-incubator-link{left:222px}
+.companion-trial .companion-panel .spirit-fight-link{left:377px}
 .companion-panel .storage-carry{left:150px}
 .companion-panel .storage-cultivate{left:228px}
 .companion-panel .storage-release-action{left:73px;top:283px;width:70px;height:46px;font-size:15px;font-weight:bold;text-decoration:none}
@@ -505,3 +511,64 @@
 .skill-compare{display:grid;grid-template-columns:148px 32px 148px;align-items:center;text-align:center;font-size:24px;color:#b55217}
 .skill-compare-note{font-size:14px;color:#753917}
 .spirit-decision-box:has(.skill-compare){gap:16px;width:470px;padding:22px 20px}
+
+/* E1 08:39–09:10. The decorative ribbon and hits never control input,
+   request a move or run a timer. Coop/PvP keeps its own controls. */
+.spirit-faceoff{position:absolute;inset:0;z-index:11;display:flex;align-items:center;pointer-events:none;background:#25140077;animation:spirit-ribbon 1.45s both}
+.faceoff-left,.faceoff-right{position:relative;width:50%;height:104px;display:flex;gap:18px;align-items:center;justify-content:flex-end;padding-inline:105px 93px;color:#fffada;font:bold 22px 'Microsoft YaHei',sans-serif;text-shadow:1px 2px #793412;background:linear-gradient(175deg,#b41e0f,#ed421b 37%,#a60610 49%,#81000c 80%,#b44318);border-block:4px solid #fdd058;box-shadow:0 6px #3b1a20,inset 0 6px 3px #ff851e}
+.faceoff-left{flex-direction:row-reverse;justify-content:flex-start}
+.faceoff-right{justify-content:flex-start;padding-inline:93px 105px}
+.faceoff-avatar,.spirit-faceoff b{flex:none;width:115px;height:115px;border:6px solid #ffbb29;background:radial-gradient(#f8ff89,#fdbb28 56%,#027387 57% 63%,#9c500b 64%);border-radius:50%;box-shadow:inset 0 1px 5px #652513,0 0 0 3px #863712,0 3px 7px #441d10;padding:8px}
+.spirit-faceoff b{position:absolute;left:436px;width:152px;height:152px;background:radial-gradient(#ff8038,#a00d10 58%,#fbb633 60%,#711910 66%);font:italic 900 61px/124px Arial;color:#fff7bc;text-align:center;transform:rotate(-9deg);text-shadow:0 3px 2px #a41a13,0 4px #5a280a}
+@keyframes spirit-ribbon{0%{opacity:0;scale:1.2}14%,72%{opacity:1;scale:1}100%{opacity:0;visibility:hidden;scale:.96}}
+.companion-fight .fight-card{top:1px;width:420px;height:88px;padding:10px 16px 10px 115px;border:3px solid #865023;border-radius:0 0 24px 9px;background:linear-gradient(#a5683e,#f9ddb5 24%,#deb182);box-shadow:inset 0 -4px #eecd9f,0 3px 3px #2f160c90}
+.companion-fight .fight-card-player{left:0}
+.companion-fight .fight-card-enemy{right:0;padding-inline:16px 115px;border-radius:0 0 9px 24px}
+.solo-badge{position:absolute;top:-4px;left:0;width:108px;height:106px;border-radius:0 0 14px 14px;text-align:center;background:linear-gradient(#803460,#dca2ac);box-shadow:0 2px 4px #3c1714}
+.fight-card-enemy .solo-badge{left:auto;right:0}
+.solo-badge .solo-avatar{margin:1px auto;width:86px;height:84px;padding:9px 10px 6px;border-radius:50%;background:radial-gradient(#8addbe,#fef161 54%,#a16e17 56%,#ffd535 59%,#d17d26 63%,#714315 67%,transparent 69%)}
+.solo-level{position:absolute;top:0;left:24px;width:60px;font-size:13px;line-height:17px;border-radius:0 0 8px 8px;color:#fff;background:#76237f}
+.solo-badge .fight-name{font-size:14px;line-height:20px}
+.companion-fight .fight-meter{height:23px;border:3px solid #855f40;background:#423123;line-height:17px;font-size:14px}
+.companion-fight .fight-meter-value{font-weight:bold;text-shadow:1px 1px 1px #242c3d}
+.companion-fight .fight-vs{top:5px;text-align:center}
+.companion-fight .fight-actor{top:191px;width:161px;height:214px}
+.companion-fight .fight-log{left:7px;right:202px;bottom:10px;height:135px;display:flex;align-items:center;gap:15px;border-radius:23px 23px 10px 10px;box-shadow:inset 0 0 0 4px #fbda98,0 3px #542d1c;background:linear-gradient(#efd1a2,#d3ab7e)}
+.companion-fight .fight-log:not(.solo-tray,.fight-medicines){display:block;padding:18px 28px;line-height:23px}
+.companion-fight .solo-ability{width:168px;height:92px;flex:none}
+.companion-fight .solo-ability:disabled{filter:grayscale(.9);opacity:.8}
+.solo-history{margin-left:auto;width:394px;line-height:23px;font-size:15px;color:#522b14;text-align:right}
+.companion-fight .fight-controls{right:13px;bottom:19px;padding:10px 8px;width:185px;min-height:116px;background:linear-gradient(#f6daaa,#bc855a);border:4px solid #8a5636;border-radius:38px;box-shadow:0 3px #562917,inset 0 0 0 3px #fce2a0}
+.companion-fight .fight-controls .fight-action{height:41px;grid-column:auto;font-size:17px;line-height:18px;white-space:nowrap}
+.companion-fight .fight-action-exit{background:linear-gradient(#b2aaa2,#685644);text-shadow:0 1px #473224}
+.companion-fight .fight-action[aria-expanded=true],.companion-fight .fight-action[aria-pressed=true]{border-color:#78490e;box-shadow:0 0 0 2px #fff57f}
+.companion-fight .fight-controls .fight-action-items[aria-expanded=true]{font-size:14px}
+.companion-fight .fight-controls .fight-action-done{grid-column:1/-1;align-self:center}
+.companion-fight .companion-status:not(:empty){bottom:156px;font-size:17px}
+.companion-fight .fight-result{top:210px;z-index:8}
+.companion-fight .fight-float{font-size:46px;animation-delay:.32s;animation-fill-mode:forwards;opacity:0}
+.companion-fight .fight-float-player:not(.healing){animation-delay:.87s}
+.companion-fight .fight-float.healing{animation-delay:0s}
+.solo-projectile{position:absolute;top:286px;right:190px;width:58px;height:39px;border:4px solid #fffdba;border-radius:55% 10% 56% 31%;background:radial-gradient(#fff,#ccf745,#13973d);box-shadow:0 0 15px #c8ff28;animation:solo-cast .45s both;pointer-events:none}
+[data-element=water] .solo-projectile{background:radial-gradient(#fff,#76efff,#105acc);border-radius:53% 58% 10%}
+[data-element=fire] .solo-projectile{background:radial-gradient(#fffa80,#fa9412,#e5070b);border-radius:10% 55% 53%}
+[data-element=thunder] .solo-projectile{background:#fff967;clip-path:polygon(0 90%,40% 45%,20% 27%,100% 0,62% 34%,82% 51%)}
+@keyframes solo-cast{0%{transform:translateX(-590px)}45%{transform:translate(-369px,-76px) rotate(180deg)}90%{opacity:1}100%{opacity:0;transform:rotate(360deg)}}
+@keyframes solo-heal{36%{filter:drop-shadow(0 0 29px #95ff3f) drop-shadow(0 0 9px #00ef8c)}}
+@keyframes solo-hit{50%{filter:brightness(1.8) drop-shadow(0 0 15px #ffee9e);translate:14px -5px}}
+@media (prefers-reduced-motion:no-preference){
+ .companion-fight [data-move=attack] .fight-actor-player{--charge:450px;animation:spirit-demo-charge .5s ease-in-out}
+ .companion-fight [data-counter=true] .fight-actor-enemy{--charge:-450px;animation:spirit-demo-charge .5s .55s ease-in-out}
+ .companion-fight :is([data-move=heal],[data-move=medicine]) .fight-actor-player{animation:solo-heal .68s ease-in-out}
+ .companion-fight :is([data-move=attack],[data-move=element]) .fight-actor-enemy{animation:solo-hit .26s .32s}
+ .companion-fight :is([data-move=attack],[data-move=element])[data-counter=true] .fight-actor-enemy{animation:solo-hit .26s .32s,spirit-demo-charge .5s .58s ease-in-out}
+}
+@media (prefers-reduced-motion:reduce){
+ .spirit-faceoff,.solo-projectile{display:none}
+ .companion-fight .fight-float{animation:none;opacity:1}
+}
+
+.companion-fight .fight-vs,.companion-tutorial .fight-vs{background:linear-gradient(160deg,#f98f2a,#c83711 62%,#9e2210);border-inline:4px solid #e9b945;box-shadow:0 3px #6f3117;text-align:center;border-radius:0 0 13px 13px;line-height:58px;top:-2px}
+.companion-fight .fight-vs{width:154px;left:435px}
+.companion-fight .fight-action-attack{text-shadow:0 1px #fff5bd}
+.companion-trial .storage-empty-bag{line-height:26px}
