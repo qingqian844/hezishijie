@@ -10,6 +10,7 @@
   let version=0,readVersion=0,searchVersion=0,searchResults=null,writing=false,refreshTimer=0,menu=null,banner=null,statusNode=null;
   let card=null,cardVersion=0,cardFocus=null,friendAck=null,toast=null,toastTimer=0,onlineNotices=true;
   const noticeTimes=new Map();
+  let lastTowerAward=null;
   const initialGroups=()=>({g:false,f:false,b:false,r:true,o:false});
   let expanded=initialGroups();
   const names=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
@@ -64,10 +65,36 @@
   }
   function closeNotice(){clearTimeout(toastTimer);toastTimer=0;toast?.remove();toast=null;}
   function dismissNoticeLater(){clearTimeout(toastTimer);toastTimer=setTimeout(closeNotice,10000);}
+  // 只读取刚完成的同源塔战框架，不接受聊天正文、地址或来自 postMessage 的等级。
+  function notifyTowerLevel(sender){
+    const frame=$('#game2 iframe'),p=root.BoxAPI?.getProfile?.();
+    if(!initialized||!frame||frame.contentWindow!==sender||frame.getAttribute('src')?.split('?')[0]!=='canvas/yinwei/tower.html'||
+       !p||p.account!==profile?.account||p.server!==profile?.server||p.scene!=='tower1F'||currentScene()!=='tower1F'||
+       p.visitOwner||p.visitTeamId)return;
+    const k=sender.BoxTowerBattle?.state,b=k?.tower,r=b?.receipt,from=r?.promotion?.from?.level,to=r?.promotion?.to?.level;
+    if(k?.account!==p.account||b?.status!=='won'||r?.kind!=='kuntaTower'||r.prize!=='awarded'||
+       !b.id||r.id!=='kunta-tower:'+b.id||r.id===lastTowerAward||!Number.isSafeInteger(from)||
+       !Number.isSafeInteger(to)||from<1||from>=to||to>31||to!==k.level)return;
+    lastTowerAward=r.id;
+    closeNotice();
+    toast=node('aside','social-online-toast social-level-toast');
+    const head=node('div','social-toast-head'),dismiss=button('×',closeNotice,'social-toast-close');
+    dismiss.setAttribute('aria-label','关闭升级提醒');dismiss.disabled=false;
+    head.append(node('span','','盒子世界提醒你'),dismiss);
+    const text=node('p','social-toast-text','恭喜你升级到');
+    text.append(node('strong','','隐卫Lv'+to),document.createTextNode('，努力让自己变得更强吧！'));
+    toast.append(head,text);showNotice();
+  }
+  function showNotice(){
+    toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');
+    toast.addEventListener('pointerdown',event=>event.stopPropagation());toast.addEventListener('click',event=>event.stopPropagation());
+    toast.addEventListener('pointerenter',()=>clearTimeout(toastTimer));toast.addEventListener('pointerleave',dismissNoticeLater);
+    ($('#mapContainer')||document.body).append(toast);dismissNoticeLater();
+  }
   function notifyOnline(user){
     if(!onlineNotices||!safeAccount(user.account))return;
     const time=Date.now();if(time-(noticeTimes.get(user.account)||0)<30000)return;noticeTimes.set(user.account,time);
-    closeNotice();toast=node('aside','social-online-toast');toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');
+    closeNotice();toast=node('aside','social-online-toast');
     const head=node('div','social-toast-head'),stamp=new Date(time).toLocaleTimeString('zh-CN',{hour12:false});
     head.append(node('span','',stamp),button('×',closeNotice,'social-toast-close'));
     const text=node('p','social-toast-text'),name=button(user.name,()=>openCard(user.account),'social-text-link');text.append(name,document.createTextNode(' 上线了'));
@@ -79,9 +106,7 @@
     if(root.BoxPrivateChat?.open)foot.append(button('发起聊天',()=>{
       closeNotice();if(relation(user.account)==='friend')root.BoxPrivateChat.open(user.account);
     },'social-text-link'));
-    toast.append(head,text,settings,foot);toast.addEventListener('pointerdown',event=>event.stopPropagation());toast.addEventListener('click',event=>event.stopPropagation());
-    toast.addEventListener('pointerenter',()=>clearTimeout(toastTimer));toast.addEventListener('pointerleave',dismissNoticeLater);
-    ($('#mapContainer')||document.body).append(toast);dismissNoticeLater();
+    toast.append(head,text,settings,foot);showNotice();
   }
   function portrait(user,holder){
     const source=$('#bpAvatar');
@@ -508,6 +533,7 @@
   }
   function sceneChanged(scene){
     if(!initialized)return;++version;closeMenu();closeCard();
+    if(scene!=='tower1F'&&toast?.className.includes('social-level-toast'))closeNotice();
     if(!visitScenes.has(scene))setHost(mine());
     else if(!host)setHost(mine());
     paintHouse();
@@ -579,7 +605,7 @@
   function toggle(){const panel=$('#maimai');if(!panel)return;if(panel.style.display==='none'||getComputedStyle(panel).display==='none')open();else close();}
   function resetList(){
     ++version;++readVersion;++searchVersion;clearTimeout(refreshTimer);refreshTimer=0;
-    closeMenu();closeCard();closeNotice();noticeTimes.clear();
+    closeMenu();closeCard();closeNotice();noticeTimes.clear();lastTowerAward=null;
     searchResults=null;state=emptyList();expanded=initialGroups();
     const input=$('#maimai .mm-q');if(input)input.value='';
     report('');render();
@@ -605,7 +631,7 @@
     root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id||currentScene()));
     root.addEventListener('box:profile',event=>{const value=event.detail?.profile||event.detail;if(value?.account===account()){
       const changed=profile?.account!==value.account,scopeChanged=profile?.server!==value.server||profile?.scene!==value.scene;profile=value;
-      if(!changed&&scopeChanged)closeCard();
+      if(!changed&&scopeChanged){closeCard();if(toast?.className.includes('social-level-toast'))closeNotice();}
       if(changed){resetList();setHost(mine());scheduleRefresh();}
       else if(host?.account===account())host=mine();paintHouse();
     }});
@@ -621,6 +647,6 @@
     }else setHost(mine());
     refresh().catch(error=>report(error.message,true));return api;
   }
-  const api={init,open,close,toggle,refresh,search,findFriends,visit,goHome,portrait,openCard,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
+  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,findFriends,visit,goHome,portrait,openCard,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
   root.BoxSocial=api;
 })(globalThis);

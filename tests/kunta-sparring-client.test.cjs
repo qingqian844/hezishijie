@@ -73,7 +73,7 @@ test('challenge shows both loadouts; real unequip then one settlement, full movi
  assert.equal(e.get('.tw-countdown').textContent,'3');
  e.tick(160000);assert.equal(view(),'result');assert.equal(e.timerCount,0);
  assert.ok(e.get('.tw-result').classList.contains(r.sparring.outcome));
- assert.equal(e.all('.tw-prize').length,3);
+ assert.deepEqual(e.all('.tw-prize').map(n=>n.title),['经验 +'+r.growth.xpAdded,'密令 +'+r.growth.ordersAdded,'盒币 +'+r.growth.worldCoins]);
  assert.match(e.app.textContent,new RegExp('\\+'+r.growth.worldCoins));
  assert.equal(e.saveAccess,0);pick('知道了');await ack();assert.equal(view(),'visit');
  pick('挑战');await ack();assert.equal(view(),'alternatives');
@@ -113,7 +113,7 @@ test('lost response, invalid turn data and durable retry use the same nonce, nev
  await ack(tamper);assert.equal(e.get('.tw-combat-stage'),null);
  pick('重试原操作');assert.deepEqual(last().options.body,req.options.body);
  const replay=await ack();assert.ok(replay.replayed);assert.equal(view(),'result');
- assert.match(e.app.textContent,/不重复发奖/);
+ assert.match(e.app.textContent,/不重复发奖/);assert.equal(e.get('.tw-promoted'),null);
  assert.equal(e.profile.coins,r.profile.coins);assert.equal(x.world.getSparring(a).visit.history.length,1);
 });
 test('expired target or challenge cannot silently substitute a new opponent and cannot replay after scene change',async t=>{
@@ -188,4 +188,21 @@ test('道场切磋先核实已结算的回执，加载期间不会重复扣精�
  assert.equal(e.get('.tw-countdown').textContent,'3');
  assert.equal(x.world.getSparring(a).visit.history.length,1);
  assert.equal(e.requests.filter(r=>r.options.body?.action==='spar').length,1);
+});
+
+test('切磋只比较本次升级前后的总属性，不把后续变化算进来',async t=>{
+ for(const newer of [false,true]){
+  const {x,a,e,visit,pick,ack,response,view}=await fixture(t);
+  // 胜负两种奖励都能从当前经验升至 2 级，结果使用实际战斗。
+  x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',75) WHERE account=?").run(a);
+  await visit();pick('挑战');pick('战斗');
+  const r=response();
+  assert.equal(r.sparring.me.level,1);assert.equal(r.kunta.level,2);
+  if(newer)r.kunta.revision++;
+  await ack(r);pick('跳过');assert.equal(view(),'result');
+  assert.deepEqual(e.all('.tw-prize').map(n=>n.title),['经验 +'+r.growth.xpAdded,'密令 +'+r.growth.ordersAdded,'盒币 +'+r.growth.worldCoins]);
+  if(!newer)assert.equal(e.get('.tw-promoted').textContent,'升级了：等级：Lv1➜Lv2体力：60➜64力量：6➜6敏捷：10➜10');
+  else assert.equal(e.get('.tw-promoted'),null);
+  assert.equal(x.world.getSparring(a).visit.history.length,1);
+ }
 });

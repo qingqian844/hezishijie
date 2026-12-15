@@ -149,11 +149,19 @@
       }else p.append(node('p','','背包里暂时没有这一类装备'));
       p.append(controls);
     }
-    function prizes(p,r,leave,disabled=false){
+    function prizes(p,r,leave,{disabled=false,sparring=false}={}){
+      // 原图尚未就绪或被拦截时，保留文字标题，避免只剩下空白的遮罩。
+      const title=p.querySelector('h2'),art=node('img','tw-result-art');
+      art.alt='';
+      art.addEventListener('load',()=>{if(art.naturalWidth>0)title.classList.add('has-art');});
+      art.src='assets/episode2/duel-result-r27/'+(p.classList.contains('won')?'victory':'defeat')+'-title-v1.png';
+      title.append(art);
       const sheet=node('div','tw-prize-page'),rewards=node('div','tw-prizes');
       sheet.append(node('h3','','战斗获得：'),rewards);
-      for(const [key,[label,src]]of Object.entries(drops)){
+      const order=sparring?['xpAdded','ordersAdded','worldCoins']:Object.keys(drops);
+      for(const key of order){
         if(!r[key])continue;
+        const [label,src]=drops[key];
         const cell=node('span','tw-prize');cell.title=label+' +'+r[key];
         cell.append(prizeIcon(label,src),node('b','','+'+r[key]));rewards.append(cell);
       }
@@ -181,8 +189,14 @@
     for(const [side,person] of Object.entries(people)){
       actors[side]=figure('tw-fighter '+side,person);
       const row=node('div','tw-stats '+side),hpbar=node('div','tw-hp'),fill=node('i'),label=node('span');
-      hpbar.append(fill,label);row.append(node('div','',person.name+'　Lv'+person.level),hpbar);hud.append(row);
-      stats[side]={fill,label,max:person.stamina};
+      const identity=node('div','tw-identity');
+      identity.append(node('b','','Lv '+person.level),node('strong','',person.name));
+      hpbar.setAttribute('role','meter');
+      hpbar.setAttribute('aria-label',person.name+'的体力');
+      hpbar.setAttribute('aria-valuemin','0');
+      hpbar.setAttribute('aria-valuemax',String(person.stamina));
+      hpbar.append(fill,label);row.append(identity,hpbar);hud.append(row);
+      stats[side]={hpbar,fill,label,max:person.stamina};
       const slots=node('div','tw-hud-slots '+side),gear=person.loadout;
       for(let i=0;i<6;i++){
         const cell=node('span');if(gear)cell.append(icon(i===0?gear.weapon:i===1?gear.talisman:gear.auxiliary?.[i-2]));
@@ -198,9 +212,13 @@
     }});
     function update(hp,avatar){
       for(const side of ['me','enemy']){
-        const row=stats[side];row.fill.style.width=Math.max(0,Math.min(100,hp[side]/row.max*100))+'%';
-        row.label.textContent=hp[side]+' / '+row.max;
-        row.fill.dataset.health=hp[side]*4<=row.max?'low':hp[side]*2<=row.max?'half':'full';
+        const {hpbar,fill,label,max}=stats[side],value=hp[side],ratio=value/max;
+        fill.style.width=Math.max(0,Math.min(100,ratio*100))+'%';
+        fill.dataset.health=ratio>.8?'full':ratio>.6?'yellow':ratio>.45?'orange':'low';
+        label.textContent=value+' 体力';
+        hpbar.title=value+' / '+max;
+        hpbar.setAttribute('aria-valuenow',String(value));
+        hpbar.setAttribute('aria-valuetext',hpbar.title);
       }
       if(avatar&&JSON.stringify(avatar)!==JSON.stringify(me.avatar)){
         me.avatar=avatar;root.BoxKuntaAppearance?.draw(actors.me.querySelector('canvas'),avatar);

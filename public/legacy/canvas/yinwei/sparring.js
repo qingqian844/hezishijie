@@ -113,6 +113,19 @@
   }
   return s.outcome==='won'?a>0&&b===0:b>0&&a===0;
  }
+ // 只比较同一笔新结算的战前与战后总属性。重放回执可能带回更晚的本人状态。
+ function sparRewards({sparring,growth,kunta,replayed},body){
+  const rewards={...growth,promotion:null},me=sparring.me;
+  if(replayed||!growth.xpAdded||kunta.revision!==body.expectedRevision+1||
+    !Number.isSafeInteger(kunta.level)||kunta.level<=me.level||kunta.level>31)return rewards;
+  const from={},to={};
+  for(const key of ['level','stamina','strength','agility']){
+   if(!Number.isSafeInteger(me[key])||!Number.isSafeInteger(kunta[key]))return rewards;
+   from[key]=me[key];to[key]=kunta[key];
+  }
+  rewards.promotion={from,to};
+  return rewards;
+ }
  async function read(target=visit?.venue.account||actor,screen=view,options={}){
   if(!here()||busy()||retry||arena)return;
   if(['error','enroll','limit','student'].includes(screen))screen=target===actor?'roster':'visit';
@@ -185,7 +198,7 @@
     tip=data.message||'装备已更新';render();return;
    }
    api.adopt?.(data.profile);if(!here()||t!==epoch)return;
-   mode=body.mode;receipt={...data.sparring,growth:data.growth,replayed:data.replayed};
+   mode=body.mode;receipt={...data.sparring,growth:sparRewards(data,body),replayed:data.replayed};
    if(meter&&!receipt.replayed){
     await meter.ready(receipt.arena);
     if(!here()||t!==epoch)return;
@@ -394,9 +407,8 @@
   arena.motion?.project({...final,status:r.outcome});
   arena.update({me:final.playerHp,enemy:final.enemyHp});arena.live.replaceChildren();
   const p=root.BoxBattleBoard.panel(r.outcome==='won'?'战斗胜利':'战斗失败','tw-result '+r.outcome+' prize-board',arena.live);
-  const sheet=board.prizes(p,r.growth,dismissResult);
+  const sheet=board.prizes(p,r.growth,dismissResult,{sparring:true});
   if(r.titleWon||r.replayed)sheet.append(node('p','sv-caption',r.replayed?'上次结算 · 不重复发奖':'收徒成功！今天可在这里看到你的头像。'));
-  if(!r.replayed&&k.level>r.me.level)sheet.append(node('p','sv-caption','升级了！Lv'+r.me.level+' → Lv'+k.level));
  }
  function dismissResult(){
   const id=receipt.target;stopAnimation();receipt=null;

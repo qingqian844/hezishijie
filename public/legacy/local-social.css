@@ -183,3 +183,12 @@
 .social-place-message .swal-title{margin-bottom:12px}
 .social-place-here{margin:0 0 24px;padding:0 16px;color:#223820;font:16px/26px "Microsoft YaHei",sans-serif}
 .social-place-here b{color:#153fc1;font-weight:500}
+
+/* 第二集 04:23，点「知道了」回到塔层后的升级提醒。 */
+#mapContainer .social-level-toast{background:#faf2c2;color:#322b1d;border:1px solid #bcb490;border-radius:6px;box-shadow:0 3px 4px #38291488}
+.social-level-toast .social-toast-head{color:#133f60;background:linear-gradient(#2fcaff,#00aff2);border-radius:5px 5px 0 0;font:bold 13px/25px "Microsoft YaHei",SimSun,sans-serif}
+.social-level-toast .social-toast-close{background:#e4faff;color:#1aa7dc;font:bold 17px/15px Arial}
+.social-level-toast .social-toast-text{margin:7px 9px;font:14px/19px "Microsoft YaHei",SimSun,sans-serif}
+.social-level-toast strong{color:#ba321f}
+.social-level-toast:after{content:"";position:absolute;right:26px;bottom:-19px;border-top:20px solid #faf2c2;border-left:24px solid transparent;pointer-events:none}
+#mapContainer:has(.pc-toast) .social-level-toast{visibility:visible;bottom:222px}

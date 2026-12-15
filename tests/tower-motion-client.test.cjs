@@ -3,7 +3,14 @@ const {clone,settle,canonical,packet,battle,receipt,setup,ids}=require('./helper
 const writes=e=>e.requests.filter(req=>req.options.method==='POST');
 const stage=e=>e.get('.tw-combat-stage');
 const fighter=(e,side)=>e.all('.tw-fighter').find(n=>n.classList.contains(side));
-const hp=(e,side)=>e.all('.tw-stats').find(n=>n.classList.contains(side)).querySelector('span').textContent;
+const meter=(e,side)=>e.all('.tw-stats').find(n=>n.classList.contains(side)).querySelector('.tw-hp');
+const hp=(e,side)=>{
+ const bar=meter(e,side);
+ assert.equal(bar.getAttribute('role'),'meter');
+ assert.equal(bar.querySelector('span').textContent,bar.getAttribute('aria-valuenow')+' 体力');
+ assert.equal(bar.title,bar.getAttribute('aria-valuenow')+' / '+bar.getAttribute('aria-valuemax'));
+ return bar.getAttribute('aria-valuetext');
+};
 const phase=e=>stage(e)?.getAttribute('data-motion-phase');
 async function open(options={},patch={}){const e=setup({motion:true,...options}),dto=await canonical({revision:4}),b=await battle(dto,1000,{nextTurnAt:100000,...patch});await e.boot(packet({...dto,tower:b,busy:true}));return {e,dto,b};}
 async function ackTurn(e,b,patch,{move='武器攻击',extra={}}={}){e.button(move).click();const req=writes(e).at(-1);assert.equal(req.options.body.action,'towerTurn');const next={...b,turn:b.turn+1,nextTurnAt:e.now,...patch};if(next.status!=='active')next.receipt=receipt(next);e.ack(req,packet(await canonical({revision:e.api.state.revision+1,tower:next,busy:next.status==='active'}),{serverTime:e.now,...extra}));await settle();return next;}
@@ -74,4 +81,19 @@ test('the loaded renderer cannot turn a mismatched or unowned authority response
 
 test('defend uses acknowledged damage and only its explicit guard action supplies the guard word',async()=>{
  const {e,b}=await open();await ackTurn(e,b,{enemyHp:b.enemyHp-1,playerHp:b.playerHp-3},{move:'格挡'});assert.equal(fighter(e,'me').getAttribute('data-visual-move'),'guard');e.tick(580);assert.equal(e.get('.tw-damage').textContent,'−1');e.tick(580);assert.equal(phase(e),'enemy');e.tick(580);assert.equal(e.get('.tw-damage').textContent,'−3');assert.equal(e.get('.tw-guard-word').textContent,'挡');e.tick(580);await settle();assert.equal(e.timerCount,0);assert.equal(writes(e).length,1);assert.equal(e.saveAccess,0);
+});
+
+test('第二集左右体力槽以各自最大值计算，数字、提示和变色同步且不镜像文字',async()=>{
+ for(const [me,enemy,health] of [[60,16,'full'],[45,12,'yellow'],[32,8,'orange'],[24,6,'low']]){
+  const {e}=await open({},{playerHp:me,enemyHp:enemy});
+  for(const [side,now,max] of [['me',me,60],['enemy',enemy,16]]){
+   assert.equal(hp(e,side),now+' / '+max);
+   const fill=meter(e,side).querySelector('i');
+   assert.equal(fill.style.width,now/max*100+'%');
+   assert.equal(fill.dataset.health,health);
+  }
+ }
+ const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/legacy/canvas/yinwei/tower.css'),'utf8');
+ assert.match(css,/\.tw-stats\.enemy \.tw-hp i\{left:auto;right:0\}/);
+ assert.match(css,/\.tw-stats\.enemy \.tw-identity\{flex-direction:row-reverse/);
 });

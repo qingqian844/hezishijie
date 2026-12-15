@@ -186,6 +186,11 @@ test('server-confirmed rewards drive the result, growth comparison and private m
   e.button('武器').click();assert.match(e.get('.tw-bag-item').title,/修炼木剑/);
   e.button('查看上次结果').click();
   assert.deepEqual(e.all('.tw-prize').map(n=>n.title),won?['经验 +104','橡皮筋 +1','盒币 +15','密令 +3']:['橡皮筋 +2','盒币 +93','密令 +5']);
+  const title=e.get('.prize-board h2'),picture=title.querySelector('.tw-result-art');
+  assert.equal(title.textContent,won?'战斗胜利':'战斗失败');
+  assert.equal(picture.src,'assets/episode2/duel-result-r27/'+(won?'victory':'defeat')+'-title-v1.png');
+  picture.emit('error');assert.equal(title.classList.contains('has-art'),false);
+  picture.naturalWidth=1140;picture.emit('load');assert.equal(title.classList.contains('has-art'),true);
   if(won)assert.match(e.get('.tw-promoted').textContent,/等级：Lv1➜Lv2体力：60➜64/);
   else assert.equal(e.get('.tw-promoted'),null);
   assert.ok(e.button('知道了'));e.button('再次备战').click();assert.ok(e.button('战斗'));
@@ -259,5 +264,31 @@ test('塔战场地图失败或超时仍展示已确认的战斗，关闭后载�
    assert.ok(e.get('.tw-combat-stage'));
    if(mode==='hidden'){assert.equal(e.get('.tw-countdown'),null);assert.ok(e.button('继续战斗'));}
   }
+ }
+});
+
+test('升级提醒只跟随本框架的新塔战结算，等离开结果页才交给主场景',async()=>{
+ for(const mode of ['fresh','replayed','noReceipt','again','previous']){
+  const e=setup(),sent=[];
+  e.host.BoxSocial={notifyTowerLevel(sender){
+   assert.equal(sender.BoxTowerBattle,e.api);
+   sent.push(sender.BoxTowerBattle.state.tower.receipt.id);
+  }};
+  const patch={turn:3,attacks:3,enemyHp:4,playerHp:36};
+  const b=mode==='previous'?await battle(await canonical(),1000,patch):await active(e,{patch});
+  const next=finishWithPrize(clone(b)),dto=await canonical({revision:5,totalXp:104,tower:next});
+  if(mode==='previous'){
+   await e.boot(packet(dto));e.button('查看上次结果').click();
+  }else{
+   e.button('武器攻击').click();
+   e.ack(actions(e)[0],packet(dto,{growth:mode==='noReceipt'?null:next.growth,replayed:mode==='replayed'}));
+   await settle();
+  }
+  if(mode==='again'){e.button('再次备战').click();e.button('查看上次结果').click();}
+  assert.deepEqual(sent,[]);assert.ok(e.get('.tw-promoted'));
+  const done=e.button('知道了');done.click();done.click();await settle();
+  assert.deepEqual(sent,mode==='fresh'?[next.receiptId]:[]);
+  assert.deepEqual(e.messages.map(m=>m.data),[{type:'box-world-close-game'}]);
+  assert.equal(actions(e).length,mode==='previous'?0:1);
  }
 });

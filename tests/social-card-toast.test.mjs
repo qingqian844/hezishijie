@@ -166,3 +166,27 @@ test('account changes, logout and pagehide invalidate pending card reads and cle
     const e=environment();await e.init();const opening=e.api.openCard('1002'),request=e.requests.at(-1);cleanup(e);assert.equal(e.get('.social-card-book'),null);e.ack(request,{user:{account:'1002',name:'不再有效',team:{id:1,name:'不能重开'},farm:{level:99}}});assert.equal(await opening,false);assert.equal(e.get('.social-card-book'),null);
   }
 });
+
+test('使命之塔等级提醒只读取当前账号的塔战框架，关闭、换场和重复回执安全',async()=>{
+ const e=environment({scene:'tower1F'});await e.init();
+ const p=e.profile,doc=e.context.document,slot=doc.createElement('div'),frame=doc.createElement('iframe');
+ slot.id='game2';slot.append(frame);doc.body.append(slot);
+ const receipt={kind:'kuntaTower',id:'kunta-tower:test-1',prize:'awarded',promotion:{from:{level:3},to:{level:4}}};
+ const state={account:p.account,level:4,tower:{status:'won',id:'test-1',receipt}};
+ const sender={BoxTowerBattle:{state}},show=()=>e.api.notifyTowerLevel(sender),card=()=>e.get('.social-level-toast');
+ frame.contentWindow=sender;frame.setAttribute('src','canvas/yinwei/sparring.html');
+ show();assert.equal(card(),null);
+ frame.setAttribute('src','canvas/yinwei/tower.html?target=1000');
+ e.api.notifyTowerLevel({BoxTowerBattle:{state}});assert.equal(card(),null);
+ state.account='1002';show();assert.equal(card(),null);state.account=p.account;
+ receipt.promotion.to.level='<b>4</b>';show();assert.equal(card(),null);receipt.promotion.to.level=4;
+ state.tower.status='lost';show();assert.equal(card(),null);state.tower.status='won';
+ const n=e.requests.length;show();
+ assert.equal(card().getAttribute('role'),'status');assert.equal(card().querySelector('strong').textContent,'隐卫Lv4');
+ assert.equal(card().querySelector('.social-toast-text').textContent,'恭喜你升级到隐卫Lv4，努力让自己变得更强吧！');
+ card().querySelector('.social-toast-close').click();show();assert.equal(card(),null);
+ const next=id=>{state.tower.id=id;receipt.id='kunta-tower:'+id;show();};
+ next('test-2');assert.ok(card());e.tick();assert.equal(card(),null);
+ next('test-3');assert.ok(card());e.context.BoxScenes.load('towerHall');assert.equal(card(),null);
+ next('test-4');assert.equal(card(),null);assert.equal(e.requests.length,n);
+});
