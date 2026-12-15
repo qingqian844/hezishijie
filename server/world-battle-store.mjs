@@ -1,6 +1,7 @@
 import {createHash,randomUUID,randomInt} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {WORLD_BATTLE_RULES as R,WORLD_BATTLE_ITEMS as ITEMS,worldBattlePhase,worldBattleEats} from './world-battle-catalog.mjs';
+import {initAmmoClaims,ammoType,itemCount,mapPickups,pickAmmo} from './world-ammo.mjs';
 
 const fail=(s,c,m)=>{throw new ApiError(s,'WORLD_BATTLE_'+c,m);};
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -8,6 +9,7 @@ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[8
 const day=t=>new Date(t).toISOString().slice(0,10);
 const actions={
  'camp-choose':['camp'],'camp-equip':[],'boss-start':[],'boss-hit':['bossId','weapon'],'boss-supply':['weapon'],
+ 'basket-claim':['scene','server','weapon'],'ammo-pick':['scene','server','weapon','bucket','spot'],
  'saolei-join':['suit'],'saolei-leave':[],'saolei-pass':['roundId','target'],'saolei-pick':['dropId'],'saolei-fruit':['fruit','target']
 };
 export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requireProfile,persist,getPresence=()=>null,isAccountAllowed=()=>true,isOtherCombatBusy=()=>false,isDeploymentDraining=()=>false,onCommitted=()=>{}}={}){
@@ -21,6 +23,7 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
  CREATE TABLE IF NOT EXISTS world_battle_awards(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,event_id TEXT NOT NULL,kind TEXT NOT NULL,day TEXT NOT NULL,coins INTEGER NOT NULL,PRIMARY KEY(account,event_id,kind)) STRICT;
  CREATE TABLE IF NOT EXISTS world_battle_supply(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,day TEXT NOT NULL,packs INTEGER NOT NULL,PRIMARY KEY(account,day)) STRICT;
  CREATE TABLE IF NOT EXISTS world_battle_fruit_drops(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,day TEXT NOT NULL,drops INTEGER NOT NULL,PRIMARY KEY(account,day)) STRICT;`);
+ initAmmoClaims(db);
  const clock=()=>{const t=now();if(!Number.isSafeInteger(t)||t<0)throw new TypeError('Invalid world battle clock');return t;};
  const camp=account=>one('SELECT * FROM world_battle_camps WHERE account=?',account)||{camp:'',next_at:0};
  function profile(account){requireAccount(account);if(!isAccountAllowed(account))fail(403,'ACCOUNT_RESTRICTED','这个账号暂时不能参加世界玩法');return requireProfile(account);}
@@ -30,8 +33,17 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
  function read(server,kind,scene){const row=one('SELECT data FROM world_battle_rooms WHERE room_key=?',roomKey(server,kind,scene));return row?JSON.parse(row.data):null;}
  function save(server,kind,scene,value){run('INSERT INTO world_battle_rooms VALUES(?,?,?,?,?) ON CONFLICT(room_key) DO UPDATE SET data=excluded.data',roomKey(server,kind,scene),server,kind,scene,JSON.stringify(value));}
  function inventory(p){if(!Array.isArray(p.inventory?.items)||!Array.isArray(p.inventory?.caps))fail(409,'INVENTORY','背包状态无效，请重新登录');}
- function count(p,id){inventory(p);return p.inventory.items.reduce((n,r)=>n+(Array.isArray(r)&&String(r[1])===id?(Number.isSafeInteger(r[3])&&r[3]>0?r[3]:1):0),0);}
- function add(p,id,qty){inventory(p);if(!ITEMS[id]||!Number.isSafeInteger(qty)||qty===0)throw new Error('Invalid trusted item change');let left=count(p,id)+qty;if(left<0)fail(409,'AMMO','背包里没有足够的'+ITEMS[id].name);if(left>10000||p.inventory.items.length>10000)fail(409,'INVENTORY_FULL','道具背包已满');p.inventory.items=p.inventory.items.filter(r=>!Array.isArray(r)||String(r[1])!==id);if(left)p.inventory.items.push([ITEMS[id].name,id,3,left]);}
+ function count(p,id){inventory(p);return itemCount(p.inventory.items,id);}
+ function add(p,id,qty){
+  inventory(p);
+  if(!Object.hasOwn(ITEMS,id)||!Number.isSafeInteger(qty)||qty===0)throw new Error('Invalid trusted item change');
+  const left=count(p,id)+qty;
+  if(left<0)fail(409,'AMMO','背包里没有足够的'+ITEMS[id].name);
+  const keep=p.inventory.items.filter(r=>!Array.isArray(r)||ammoType(r[1])!==id);
+  if(left>10000||keep.length+Number(left>0)>10000)fail(409,'INVENTORY_FULL','道具背包已满');
+  if(left)keep.push([ITEMS[id].name,id,3,left]);
+  p.inventory.items=keep;
+ }
  function pay(account,eventId,kind,coins,t){
   if(one('SELECT 1 FROM world_battle_awards WHERE account=? AND event_id=? AND kind=?',account,eventId,kind))return 0;
   const p=profile(account),used=Number(one('SELECT COALESCE(SUM(coins),0) AS n FROM world_battle_awards WHERE account=? AND kind=? AND day=?',account,kind,day(t)).n),limit=R[kind].dailyRewardCap;
@@ -78,7 +90,7 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
  function advanceBoss(b,server,scene,t){if(!b)return false;if(['warning','live'].includes(b.state)&&t>=b.endsAt){b.state='escaped';b.finishedAt=t;b.revision++;return true;}if(b.state==='warning'&&t>=b.liveAt){b.state='live';b.revision++;return true;}return false;}
  function settle(t,context={}){const notify=new Set();for(const row of all('SELECT * FROM world_battle_rooms')){const s=JSON.parse(row.data);let changed=false;if(row.kind==='saolei'){const before=s.members.map(x=>x.account);changed=advanceSl(s,row.server,t,context);if(changed){for(const a of before)notify.add(a);for(const m of s.members)notify.add(m.account);}}else changed=advanceBoss(s,row.server,row.scene,t);if(changed){save(row.server,row.kind,row.scene,s);for(const q of all('SELECT account FROM users WHERE json_extract(profile,\'$.server\')=?',row.server))notify.add(q.account);}}return [...notify];}
  function slView(s,t){if(!s)return {phase:'waiting',id:null,members:[],holder:null,drops:[],fx:[],events:[],revision:0};return {id:s.id,phase:s.phase,members:s.members,holder:s.holder,drops:s.drops.map(({createdAt,...x})=>x),fx:s.fx.map(x=>({account:x.account,kind:x.kind,ms:Math.max(0,x.until-t)})),events:s.events,revision:s.revision};}
- function view(p,t){const c=camp(p.account);return {now:t,rules:R,scope:{account:p.account,server:p.server,scene:p.scene,online:live(p)},camp:{id:c.camp,nextAt:c.next_at},boss:bossView(read(p.server,'boss',p.scene),t),saolei:slView(read(p.server,'saolei','boomzone'),t),ammo:{fireball:count(p,'fireball'),icebomb:count(p,'icebomb')},fruits:{huoluoluo:count(p,'huoluoluo'),dongdongguo:count(p,'dongdongguo')}};}
+ function view(p,t){const c=camp(p.account);return {now:t,rules:R,scope:{account:p.account,server:p.server,scene:p.scene,online:live(p)},pickups:mapPickups(one,p,t),camp:{id:c.camp,nextAt:c.next_at},boss:bossView(read(p.server,'boss',p.scene),t),saolei:slView(read(p.server,'saolei','boomzone'),t),ammo:{fireball:count(p,'fireball'),icebomb:count(p,'icebomb')},fruits:{huoluoluo:count(p,'huoluoluo'),dongdongguo:count(p,'dongdongguo')}};}
  const response=(account,t,extra={})=>{const p=profile(account);return {profile:p,worldBattles:view(p,t),...extra};};
  function getWorldBattles(account){profile(account);return response(account,clock());}
  function readPublicMosquitoEvents(){
@@ -107,12 +119,18 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
   const result=transaction(()=>{
    const t=clock(),old=one('SELECT * FROM world_battle_requests WHERE account=? AND request_id=?',account,body.requestId);
    if(old){if(old.body_hash!==bodyHash)fail(409,'REQUEST_CONFLICT','这个请求编号已经用于另一项操作');return response(account,t,{receipt:JSON.parse(old.result),replayed:true,notifyAccounts:[]});}
-   const notify=new Set(settle(t,context));let p=profile(account),detail={action:body.action,id:randomUUID(),createdAt:t};
+   const pickup=body.action==='basket-claim'||body.action==='ammo-pick';
+   const notify=new Set(pickup?[]:settle(t,context));let p=profile(account),detail={action:body.action,id:randomUUID(),createdAt:t};
    // The host combines only other modules' read-only busy checks. Keep the
    // admission check under the same SQLite write lock as ammo/HP/membership;
    // recovery, cleanup and already-committed receipts must remain available.
    if(['boss-start','boss-hit','saolei-join'].includes(body.action)&&isOtherCombatBusy(account))fail(409,'BUSY','请先结束当前战斗，再参加世界对战');
-   if(body.action.startsWith('camp-')){
+   if(pickup){
+    requireScope(p,['8','beach','snowMount','tribe','6']);
+    if(p.scene!==body.scene||p.server!==body.server)fail(409,'SCOPE','场景已变化，请重新拾取。');
+    Object.assign(detail,pickAmmo({one,run,fail,add},p,body,t),{server:p.server,requestId:body.requestId});
+    persist(p);
+   }else if(body.action.startsWith('camp-')){
     requireScope(p,['stonehenge']);inventory(p);const oldCamp=camp(account),selected=body.action==='camp-equip'?oldCamp.camp:body.camp,c=R.camps.find(x=>x.id===selected);if(!c)fail(400,'CAMP','请选择恐龙或土著阵营');
     if(selected!==oldCamp.camp&&t<oldCamp.next_at)fail(429,'CAMP_COOLDOWN','更换阵营需要等待24小时冷却');
     p.inventory.caps=p.inventory.caps.filter(x=>!R.camps.some(c=>c.cap===x[0]));p.inventory.caps.push([c.cap,c.capName,0,0]);p.outfit={hat:c.cap};persist(p);
@@ -147,7 +165,7 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
     }
     s.revision++;save(p.server,'saolei','boomzone',s);for(const mm of s.members)notify.add(mm.account);
    }
-   notify.add(account);for(const row of all('SELECT account FROM users WHERE json_extract(profile,\'$.server\')=? AND json_extract(profile,\'$.scene\')=?',p.server,p.scene))notify.add(row.account);
+   notify.add(account);if(!pickup)for(const row of all('SELECT account FROM users WHERE json_extract(profile,\'$.server\')=? AND json_extract(profile,\'$.scene\')=?',p.server,p.scene))notify.add(row.account);
    run('INSERT INTO world_battle_requests VALUES(?,?,?,?,?)',account,body.requestId,bodyHash,JSON.stringify(detail),t);
    return response(account,t,{receipt:detail,replayed:false,notifyAccounts:[...notify]});
   });if(!result.replayed)try{onCommitted(result.notifyAccounts);}catch{}return result;

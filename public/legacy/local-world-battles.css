@@ -34,13 +34,48 @@
 #wbHud .p-ice .wbLabel{background-image:url('/legacy/UI/mosquito/label_ice.png')}
 #wbHud .wbCount{position:absolute;left:60px;right:6px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font:bold 17px/1 'Courier New',monospace}
 #wbHud .p-fire .wbCount{color:#8c2f18}#wbHud .p-ice .wbCount{color:#1f4f8c}
-#localWorldBattles #wbHud .lwb-supply-fire,#localWorldBattles #wbHud .lwb-supply-ice{top:140px;width:112px;font-size:10px;pointer-events:auto}
+#localWorldBattles #wbHud .lwb-supply-fire,#localWorldBattles #wbHud .lwb-supply-ice{top:140px;width:112px;box-sizing:border-box;height:32px;font:bold 12px/20px "Microsoft YaHei",sans-serif;padding:0!important;white-space:nowrap;pointer-events:auto}
 #wbHud .lwb-supply-fire{left:0}#wbHud .lwb-supply-ice{left:120px}
-#localWorldBattles #wbHud .lwb-summon{top:181px;left:38px;width:160px;pointer-events:auto}
+#localWorldBattles #wbHud .lwb-summon{top:180px;left:38px;width:160px;height:34px;padding:0!important;font:bold 15px/26px "Microsoft YaHei",sans-serif!important;pointer-events:auto}
 .lwb-boss-hp .lwb-hp-rail{height:15px;border:3px solid #740000;background:#591c28;border-radius:12px}.lwb-boss-hp .lwb-hp-rail>span{background:linear-gradient(to top,#fc0203,#ff4e4d);height:15px;border-radius:10px}
 #localWorldBattles .lwb-pick-purple{background-image:url('/legacy/wear/prop/saolei/helmet_purple.png')!important}#localWorldBattles .lwb-pick-red{background-image:url('/legacy/wear/prop/saolei/helmet_red.png')!important}
 .lwb-suit{left:-20px;top:-10px;transform-origin:59.865% 50%}.lwb-suit-purple{background-image:url('/legacy/wear/prop/saolei/suit_purple.png')}.lwb-suit-red{background-image:url('/legacy/wear/prop/saolei/suit_red.png')}
 .sprite[data-dir="0"] .lwb-suit,.sprite[data-dir="1"] .lwb-suit,.sprite[data-dir="2"] .lwb-suit{transform:scaleX(-1)}
 .sprite.lwb-suited .box,.sprite.lwb-suited .foot,.sprite.lwb-suited .wearBox,.sprite.lwb-suited #movingBox{visibility:hidden!important}
 .lwb-boost-flame{position:absolute;left:-17px;top:35px;width:90px;height:41px;border:0;pointer-events:none;z-index:8}.lwb-speed-down:before{content:'';position:absolute;left:-13px;top:35px;width:80px;height:37px;background:url('/legacy/wear/prop/saolei/speedown.png') center/contain no-repeat;pointer-events:none;z-index:8}
+
+/* Episode 3 14:37: the two woven baskets are already painted into the map. */
+#localWorldBattles .lwb-pickup{position:absolute;display:block;box-sizing:border-box;border:0;background:transparent center/contain no-repeat;box-shadow:none;padding:0;border-radius:46%;pointer-events:auto}
+#localWorldBattles .lwb-basket:is(:hover,:focus-visible){outline:2px dashed #fff9a0;outline-offset:-4px;box-shadow:inset 0 0 14px #fff6bd}
+#localWorldBattles .lwb-pickup:is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;white-space:nowrap;bottom:103%;left:50%;transform:translateX(-50%);width:max-content;color:#523619;background:#fffadf;padding:5px 8px;border:1px solid #472717;border-radius:9px;font:bold 14px/18px "Microsoft YaHei",sans-serif;pointer-events:none}
+#localWorldBattles .lwb-basket::after{left:auto!important;right:0;transform:none!important}
+#localWorldBattles .lwb-loose{filter:drop-shadow(0 0 4px white);animation:lwb-shine 1.85s ease-in-out infinite}
+@keyframes lwb-shine{50%{filter:drop-shadow(0 0 7px #fff096);transform:translateY(-3px)}}
+.lwb-fly{display:block;position:absolute;width:38px;height:38px;z-index:14;background:center/contain no-repeat;pointer-events:none;animation:lwb-bag .5s ease-in forwards}
+@keyframes lwb-bag{to{left:582px;top:570px;transform:scale(.65);opacity:.15}}
+#localWorldBattles.lwb-modal .lwb-pickup{pointer-events:none;animation:none}
+.lwb-receipt{position:absolute;inset:0;z-index:20;pointer-events:auto;display:grid;place-items:center;color:#342a16;font:16px/1.5 "Microsoft YaHei",sans-serif;text-align:center}
+.lwb-slip{box-sizing:border-box;width:396px;height:247px;position:relative;background:linear-gradient(#f2eab0 0 34px,#fff9d0 34px,#f9f4c6);border:2px solid #fff7d4;box-shadow:0 8px 10px #37231255;transform:rotate(-.15deg)}
+.lwb-slip::after{content:"";position:absolute;inset:0 -8px -10px;background:#71592955;transform:skew(4deg) rotate(1.5deg);z-index:-1;clip-path:polygon(2% 94%,96% 94%,98% 100%,1% 99%)}
+.lwb-slip h2{color:#453015;font:normal 17px/34px "Microsoft YaHei",sans-serif;margin:0}
+.lwb-slip p{position:absolute;top:35px;left:20px;right:20px;height:130px;display:grid;align-content:center;margin:0;color:#3d2a15;font-size:16px;line-height:26px}
+.lwb-slip .lwb-icons+p{top:114px;height:47px}
+.lwb-icons{position:absolute;left:83px;top:34px;width:226px;display:flex;justify-content:space-between;align-items:center}
+.lwb-icons span{width:76px;height:76px;box-sizing:border-box;background:white;border-radius:50%;border:2px solid #d3c9ab;display:grid;place-items:center}
+#localWorldBattles .lwb-icons img{width:45px;height:45px;object-fit:contain;margin:0}
+.lwb-icons::before{content:"→";position:absolute;left:83px;right:83px;font:bold 40px/1 SimSun,serif;color:#bab58d;transform:scaleX(1.2)}
+#localWorldBattles .lwb-ok{position:absolute;bottom:14px;left:161px;width:70px;height:37px;padding:0;color:#2b251b;background:#fffde2;border:2px solid #34291b;box-shadow:inset 1px -1px #b4ae8e,1px 1px 0 #604e37;font:bold 18px/31px "Microsoft YaHei",sans-serif;transform:rotate(.3deg)}
+#localWorldBattles .lwb-ok:hover{background:#ffe89b}
+#localWorldBattles [hidden]{display:none!important}
+#localWorldBattles .lwb-sign{position:absolute;left:21px;top:265px;display:flex;flex-direction:column;align-items:center;padding:3px 0 5px;width:92px;box-sizing:border-box;background:linear-gradient(#fff8a6,#ffcb14 65%,#15120e 65%);color:#100b03;border:2px solid #1c1207;border-radius:10px;box-shadow:inset 0 2px white,2px 3px 2px #321c0b7f;line-height:1.2}
+#localWorldBattles .lwb-sign[data-scene=volcano]{top:317px}
+#localWorldBattles .lwb-sign strong{font:bold 16px/21px "Microsoft YaHei",sans-serif;letter-spacing:-.5px}
+#localWorldBattles .lwb-sign i{width:79px;height:50px;background:url("map/mosquito.png") center/100% 100% no-repeat;filter:brightness(.45) saturate(.7)}
+#localWorldBattles .lwb-sign span{color:#ffe455;font:bold 12px/16px Arial,sans-serif}
+#localWorldBattles .lwb-sign[aria-expanded=true]{outline:3px solid white}
+#localWorldBattles .lwb-rule-badge{top:290px;right:14px;width:232px;text-align:center;font:12px/1.6 "Microsoft YaHei",sans-serif}
+#localWorldBattles.lwb-modal .lwb-pickup::after{display:none}
+#localWorldBattles #wbHud .wbSlot:disabled{cursor:default}
+#localWorldBattles #wbHud .wbCount{font-size:15px}
+@media(prefers-reduced-motion:reduce){#localWorldBattles .lwb-loose,.lwb-fly{animation:none}.lwb-fly{display:none}}
 

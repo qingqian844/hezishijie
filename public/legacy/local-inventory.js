@@ -330,6 +330,7 @@
   ]);
   const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','16006','16010']);
   const battleIds=new Set(['fireball','icebomb','huoluoluo','dongdongguo']);
+  const battleItem=id=>id==='12113'?'icebomb':id==='12112'?'fireball':id;
   const galaxyPics=['head_top_small.9ccb8c74.png','pipe_small.4d2bdcbf.png','head_bottom_small.3e650d41.png',
     'leg3_small.30676970.png','leg2_small.3e2e2fbd.png','leg1_small.4636ebe8.png'];
   const gearTabs=[['all','全部'],['vip','密使'],['normal','普通']];
@@ -366,7 +367,7 @@
     // not a quantity; mining rewards can contain repeated mineral rows.
     const grouped = new Map();
     source.filter(Array.isArray).forEach(value => {
-      const id=String(value[kind==='items'?1:0]||'');
+      const id=kind==='items'?battleItem(String(value[1]||'')):String(value[0]||'');
       if(!id)return;
       if(kind==='items'){
         if(materialPage(id)!==(category==='materials'?filter:''))return;

@@ -429,3 +429,22 @@ test('all housing rooms share one sheet, the book room waits separately, and nei
   const again=styles('book');links[1].onload();await again;
   await styles('mushroom1');await styles('book');assert.equal(links.length,2);
 });
+
+test('the ditch needs both trail art and the world activity sheet; neither blocks a central-station start',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[];
+  const html=fs.readFileSync(new URL('../public/legacy/game.html',import.meta.url),'utf8');
+  for(const id of ['worldBattle','expeditions']){
+    const a=doc.createElement('meta');a.id=id+'StylesAnchor';h.body.append(a);
+    assert.ok(html.includes('id="'+a.id+'"'));
+  }
+  doc.head={querySelectorAll(){return links;},insertBefore(link,before){
+    assert.equal(before.id,link.dataset.sheetGroup+'StylesAnchor');
+    link.remove=()=>links.splice(links.indexOf(link),1);links.push(link);
+  }};
+  await styles('1');assert.equal(links.length,0);
+  const trip=styles('ditch'),dive=styles('8');
+  assert.deepEqual(links.map(a=>a.href.split('?')[0]),['local-world-battles.css','local-expeditions.css']);
+  links[0].onload();await dive;
+  links[1].onload();await trip;
+  await styles('beach');await styles('volcano');assert.equal(links.length,2);
+});

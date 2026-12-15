@@ -77,6 +77,7 @@
 | 3 · 07:42–14:20 | 码头租救生圈或鲨鱼帽（每天 50 盒币），戴救生圈登哒哒号。同一站台一起等开船，白天遇袭后不断点击汽笛，一起抵御海怪。船沉返回码头，不会再直接跳过航程。 |
 | 3 · 09:36–09:42 | 顶栏点「派对」查看公共/私人便签和个人历程。点「我要举办」选主题、地点和开始时间。好友可报名或取消报名；确认站台后点前往，抵达会场再签到。船上只看板和报名，靠岸再前往。 |
 | 1 · 40:19–40:25，2 · 08:01，3 · 14:24–14:56 | 世界地图的绿点可查看探险地点。码头租鲨鱼帽 → 马里亚纳 → 土鱼沟 → 点左边绿箭头下潜。深蓝海底点沉船或路牌，选关、选入口、备战，再到「隐卫背包 → 探险图鉴」翻页查看首胜收藏。另可从盒子广场进校园、干巴巴湿地进沼泽、火焰山进荒漠、登岛后由海滩进侏罗森林，戴太空头盔去黑洞找发条星球。镜面通道与绿箭头分开。 |
+| 3 · 14:37–14:45 | 白天 15:00–16:00（北京时间）戴鲨鱼帽到马里亚纳，点右下两只竹篮，分别领冰弹 200 个和火球 200 枚。海滩也有两个篮子。背包 → 道具核对，进土鱼沟点左边「巨蚊兽出没」牌查看弹量与召集入口。 |
 | 3 · 15:59–16:13、16:57–17:21 | 歌舞城 → 点白描边的架子鼓或音响 → 点风车「娱乐」→ 小盒子摇风车，表演结束时底部头像旁浮出盾牌「体 +1」。在乐器旁分别捡盒币和奖章，点咪咪美人鱼看舞台体力与荣誉。可同时开两件乐器，点话筒能跳舞。同场玩家能听到演奏，但不能代捡。中央车站另有八键琴、音乐周舞台和气球公告。 |
 
 ## 参考画面和补完规则的区别
@@ -133,9 +134,11 @@
 - 旧版职业学习表会在事务内升级：保留进行中的课、结算凭据和历史时间。已学完的颠球/为何要吃饭直接记为满进度，不补发、不重扣；升级前请备份数据库。
 
 - 派对板的蓝/粉分栏、三项累计、剩余申请次数、主题、地点、主办人和时间状态取自第 3 集。顶栏三态图来自项目资料中 party_btn 对应的按钮 2097，板面用 CSS 重建，不预填视频里的玩家和数字。录像只拍到浏览，以下为本版规则：北京时间每日可提交公共 1 场、私人 3 场，免费，每场 30 分钟；可立即开始或预约未来 24 小时的整点/半点，同一主办人时段不重叠。开场前可取消，不退当天次数，也不计入累计。公共场地选自开放地图；私人场地是主办人的院子，限好友可见，黑名单双向隐藏。现场签到兼报名（主办人不计报名数），校验当前会话、站台和实际房间，不额外发奖。题目只是聚会主题，不强制开启战斗或转赠物品。
+- 马里亚纳弹药、数量、「系统提示」和左侧巨蚊牌取自第 3 集；项目旧活动与场景资料给出 12113 冰弹 / 12112 火球、每天领取时段、每种限领一次、可捡的场景和飞入背包动画。此版在服务端按北京时间记账，两处海边篮子共享每日次数，沙漠旧活动也计入冰弹额度。散落点在冰激凌雪山、海滩（冰弹）、吐哈拉沙漠、土著部落（火球），一次一枚；每 10 分钟换点、每种每天最多 10 枚为本版规则。旧编号和现用弹药都能用，领取不等于消耗。告示的两段时间不是领取时段。
 
 ## 针对性检查
 
+- 海底补给、重复领取、旧弹药与战斗：`node --test tests/video-map-pickups.test.mjs tests/world-battle-client.test.mjs tests/world-battle-store.test.mjs tests/world-battle-concurrency.test.mjs tests/timed-events-api.test.mjs tests/inventory-fidelity.test.cjs`。
 - 地图换站、房间隔离和快捷入口：`node --test tests/video-map-stations.test.mjs tests/video-map-journeys.test.cjs tests/realtime.test.mjs tests/online-client.test.mjs`
 - 绿点、双人过门与探险：`node --test tests/video-expedition-stops.test.mjs tests/map-world-navigation.test.mjs tests/kunta-expeditions.test.mjs tests/kunta-api-integration.test.mjs tests/video-expeditions-client.test.cjs`。
 - 背包库存、资料与结义称号：`node --test tests/inventory-fidelity.test.cjs tests/video-backpack-client.test.cjs tests/oath-api.test.mjs tests/public-card-fields.test.mjs tests/game-profile.test.mjs tests/native-sit-online-client.test.mjs tests/social-card-toast.test.mjs`。

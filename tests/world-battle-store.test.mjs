@@ -65,3 +65,52 @@ test('server fruit consumption changes authoritative speed only until its expiry
 test('repeated real rounds respect durable daily coin and fruit ceilings across reopen',t=>{
  const x=fixture(t);let s=startSl(x);for(let i=0;i<20;i++){const victim=s.members.find(m=>m.account===s.holder);x.advance(14000);x.store.sweepWorldBattles();const after=x.store.getWorldBattles(victim.account).worldBattles.saolei;assert.equal(after.phase,'rest');x.move(victim.account,'boomzone');x.action(victim.account,{action:'saolei-join',suit:victim.suit});x.advance(R.saolei.restMs);x.store.sweepWorldBattles();s=x.store.getWorldBattles(victim.account).worldBattles.saolei;if(i===9)x.reopen();}const awards=x.db.prepare('SELECT account,SUM(coins) AS coins FROM world_battle_awards GROUP BY account').all(),drops=x.db.prepare('SELECT * FROM world_battle_fruit_drops').all();assert.ok(awards.every(r=>r.coins<=R.saolei.dailyRewardCap));assert.ok(drops.every(r=>r.drops<=R.saolei.fruitDropDailyLimit));assert.ok(awards.reduce((n,r)=>n+r.coins,0)<=60);assert.ok(drops.reduce((n,r)=>n+r.drops,0)<=12);assert.ok(x.p('1000001').coins+x.p('1000002').coins<=6060);
 });
+
+test('free baskets require matching live presence; wallet and grant ledger roll back together and survive reopens',t=>{
+ const x=fixture(t),a=x.user('1000001','beach'),b=x.user('1000002','beach');
+ x.advance(Date.parse('2033-06-01T15:00:00+08:00')-x.now());
+ const body={action:'basket-claim',server:1,scene:'beach',weapon:'icebomb',requestId:x.id()},before=x.p(a);
+ for(const patch of [{server:2},{scene:'8'},{online:false},{authenticated:false}]){
+   x.presence.set(a,{online:true,authenticated:true,server:1,scene:'beach',...patch});
+   denied(()=>x.action(a,body),'SCOPE');
+ }
+ x.move(a,'beach');x.failPersist(true);
+ assert.throws(()=>x.action(a,body));x.failPersist(false);assert.deepEqual(x.p(a),before);
+ assert.equal(x.one('SELECT COUNT(*) n FROM world_ammo_claims').n,0);
+ const first=x.action(a,body);assert.equal(first.receipt.quantity,200);
+ assert.equal(first.profile.coins,before.coins);
+ denied(()=>x.action(a,{...body,weapon:'fireball'}),'REQUEST_CONFLICT');
+ x.reopen();assert.deepEqual(x.action(a,body).receipt,first.receipt);
+ assert.equal(x.action(b,body).replayed,false);
+ x.move(a,'beach',2);denied(()=>x.action(a,{...body,requestId:x.id(),server:2}),'ALREADY_CLAIMED');
+ const full=x.p(b);full.inventory.items=Array(10000).fill(['其他','11111']);x.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(full),b);
+ denied(()=>x.action(b,{...body,weapon:'fireball',requestId:x.id()}),'INVENTORY_FULL');
+ assert.equal(x.one('SELECT COUNT(*) n FROM world_ammo_claims').n,2);
+});
+test('loose ammunition follows seeded scene positions, a fixed bucket, actual inventory and per-kind daily limits',t=>{
+ const x=fixture(t),a=x.user('1000001','snowMount');
+ x.advance(Date.parse('2033-06-01T00:00:00+08:00')-x.now());
+ for(const [weapon,scenes] of [['icebomb',['snowMount','beach']],['fireball',['6','tribe']]]){
+   let total=0;
+   for(let n=0;n<32&&total<10;n++){
+     const scene=scenes[n%2];x.move(a,scene);
+     const get=()=>x.store.getWorldBattles(a).worldBattles.pickups.loose;
+     const value=get();assert.deepEqual(get(),value);assert.equal(value.weapon,weapon);
+     const req={action:'ammo-pick',server:1,scene,weapon,bucket:value.bucket};
+     denied(()=>x.action(a,{...req,spot:4}),'NO_PICKUP');
+     for(const spot of value.spots){
+       const hit={...req,spot,requestId:x.id()};
+       const result=x.action(a,hit);assert.equal(result.receipt.quantity,1);total++;
+       assert.ok(!get().spots.includes(spot));assert.equal(result.worldBattles.ammo[weapon],total);
+       assert.ok(x.action(a,hit).replayed);denied(()=>x.action(a,{...req,spot}),'NO_PICKUP');
+     }
+     x.advance(600000);
+     denied(()=>x.action(a,{...req,spot:0}),'NO_PICKUP');
+   }
+   assert.equal(total,10);assert.deepEqual(x.store.getWorldBattles(a).worldBattles.pickups.loose.spots,[]);
+ }
+ assert.equal(x.one('SELECT COUNT(*) n FROM world_ammo_claims').n,20);
+ assert.equal(x.p(a).coins,3000);
+ x.advance(86400000);
+ assert.equal(x.store.getWorldBattles(a).worldBattles.pickups.loose.remaining,10);
+});

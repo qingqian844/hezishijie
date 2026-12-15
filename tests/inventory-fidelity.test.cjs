@@ -234,3 +234,13 @@ test('right hand pages load once per book, survive retry, clamp pages, and refus
   e.categories[3].click();e.nodes.get('#bpNextPage').click();book.stock={seeds:[]};e.api.stockChanged();
   assert.equal(e.api.page,1);assert.equal(list.children.length,0);assert.equal(e.requests.length,0);
 });
+
+test('desert single items, old numbered stacks and basket quantities share one icon and total per type',async()=>{
+  const items=[['冰弹','12113'],['冰弹',12113],['火球','12112',3,19],['火球','fireball',3,2],['冰弹','icebomb',3,200]];
+  const e=setup({items});await settle();e.categories[2].click();e.tabs[2].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['202','21']);
+  assert.deepEqual(slots.map(n=>n.title),['冰弹','火球']);
+  assert.match(slots[0].children[0].src,/icebomb\.png$/);assert.match(slots[1].children[0].src,/fireball\.png$/);
+  assert.equal(e.requests.length,0);
+});

@@ -6,17 +6,19 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve,join,dirname,basename} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
 import {createGameServer} from '../server/index.mjs';
 export const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export const modules=[['antguard','termitarium'],['alchemy','treeHouse'],['bhcatch','blackHole'],['world-battles','stonehenge']];
 export async function fixture(t){
  const directory=mkdtempSync(join(tmpdir(),'box-updated-http-')),dataFile=join(directory,'isolated.sqlite');let time=Date.now();const sockets=[],held=[],trace=[];
- const game=await createGameServer({dataFile,now:()=>time,moderation:false,apiOptions:{now:()=>time,rateLimits:false}}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,db=new DatabaseSync(dataFile,{readOnly:true});assert.ok(address.port>0&&!new Set([4173,4174]).has(address.port));
+ const challenge=fixtureChallenge();t.after(()=>challenge.close());
+ const game=await createGameServer({captchaVerifier:challenge,dataFile,now:()=>time,moderation:false,apiOptions:{now:()=>time,rateLimits:false}}),address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port,db=new DatabaseSync(dataFile,{readOnly:true});assert.ok(address.port>0&&!new Set([4173,4174]).has(address.port));
  async function api(path,{actor,cookie=actor?.cookie,method='GET',body,originHeader=origin}={}){
   assert.ok(path.startsWith('/api/'));const response=await fetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(!['GET','HEAD'].includes(method)&&originHeader!==null?{Origin:originHeader}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)}),raw=await response.text();let data;try{data=JSON.parse(raw);}catch{data=null;}
   trace.push({path,method,status:response.status,code:data?.code,action:body?.action});return {status:response.status,data,allow:response.headers.get('allow'),cookie:response.headers.get('set-cookie')?.split(';')[0]};
  }
- async function user(name){const password='Isolated-Updated-20261019';const reply=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password}});assert.equal(reply.status,201,JSON.stringify(reply.data));assert.ok(reply.cookie);return {account:reply.data.profile.account,cookie:reply.cookie};}
+ async function user(name){const password='Isolated-Updated-20261019';const reply=await api('/api/register',{method:'POST',body:{name,password,confirmPassword:password,captcha:challenge.issue(time)}});assert.equal(reply.status,201,JSON.stringify(reply.data));assert.ok(reply.cookie);return {account:reply.data.profile.account,cookie:reply.cookie};}
  async function connect(actor,scene='blackHole',server=1){
   const socket=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:actor.cookie}}),packets=[],waiters=[];sockets.push(socket);socket.on('error',()=>{});
   socket.on('message',raw=>{const packet=JSON.parse(raw.toString());packets.push(packet);for(const waiter of [...waiters])if(waiter.check(packet)){clearTimeout(waiter.timer);waiters.splice(waiters.indexOf(waiter),1);waiter.resolve(packet);}});

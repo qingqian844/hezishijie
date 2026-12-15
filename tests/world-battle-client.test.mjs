@@ -37,3 +37,105 @@ test('only a fresh server boom event can request the volcano handoff',async t=>{
 });
 test('source wall clipping stops at the first boundary and permits escape from an old wall position',async t=>{const x=fixture(t,{scene:'boomzone'});await x.reply(x.pending());const a=x.api.clipWalk('boomzone',{x:500,y:400},{x:500,y:600});assert.ok(a.y<480-1.40625&&a.y>476);const b=x.api.clipWalk('boomzone',{x:500,y:100},{x:500,y:400});assert.deepEqual(copy(b),{x:500,y:400});assert.deepEqual(copy(x.api.clipWalk('ditch',{x:1,y:2},{x:3,y:4})),{x:3,y:4});});
 
+const toThree=x=>x.advance(Date.parse('2033-06-01T15:15:00+08:00')-2000000000000);
+test('episode 3 baskets show a server receipt once, not a second inventory and no unsolicited fighting panel',async t=>{
+ const x=fixture(t,{scene:'beach'});toThree(x);await x.reply(x.pending());
+ assert.equal(x.getAll('.lwb-basket').length,2);assert.equal(x.get('#wbHud'),null);assert.equal(x.get('.lwb-rule-badge'),null);
+ const first=x.get('.lwb-icebomb'),second=x.get('.lwb-fireball');
+ first.click();second.click();
+ assert.equal(x.requests.filter(r=>r.options.method==='POST').length,1);
+ assert.equal(first.disabled,true);assert.equal(x.profile.inventory.items.length,0);
+ const get=x.pending('POST');await x.reply(get);
+ assert.match(x.get('.lwb-slip').textContent,/获得冰弹200个，已放入背包中/);
+ assert.equal(x.profile.inventory.items[0][3],200);assert.equal(x.profile.coins,3000);
+ assert.ok(x.get('.lwb-icebomb').title.includes('今日已领'));
+ assert.equal(second.disabled,true);
+ second.click();assert.equal(x.pending('POST'),undefined);
+ x.get('.lwb-ok').click();assert.equal(x.get('.lwb-slip'),null);
+ second.click();await x.reply(x.pending('POST'));
+ assert.match(x.get('.lwb-slip').textContent,/获得火球200枚/);
+ assert.deepEqual(x.profile.inventory.items.map(r=>r[3]),[200,200]);
+});
+test('uncertain or malformed basket replies retry the exact nonce, and stale responses cannot open a receipt',async t=>{
+ for(const issue of ['lost','quantity','room','old']){
+  const x=fixture(t,{scene:'beach'});toThree(x);await x.reply(x.pending());
+  x.get('.lwb-icebomb').click();const req=x.pending('POST'),result=x.execute(req);
+  if(issue==='lost')await x.reject(req);
+  else{
+    if(issue==='quantity')result.receipt.quantity=20;
+    if(issue==='room')result.receipt.scene='8';
+    if(issue==='old')x.change({scene:'1'});
+    await x.reply(req,result);
+  }
+  assert.equal(x.get('.lwb-slip'),null);
+  assert.equal(x.profile.inventory.items.length,0);
+  if(issue==='old')continue;
+  assert.equal(x.get('.lwb-fireball').disabled,true);
+  x.get('.lwb-fireball').click();assert.equal(x.pending('POST'),undefined);
+  x.get('.lwb-retry').click();const next=x.pending('POST');
+  assert.deepEqual(next.options.body,req.options.body);await x.reply(next);
+  assert.match(x.get('.lwb-slip').textContent,/已核对上次领取/);
+  assert.equal(x.profile.inventory.items[0][3],200);
+ }
+});
+test('a failed basket request shows the actual reason and leaves the other basket usable',async t=>{
+ const x=fixture(t,{scene:'beach'});toThree(x);await x.reply(x.pending());
+ x.get('.lwb-fireball').click();const req=x.pending('POST');req.done=true;
+ req.reject(Object.assign(Error('今天已经领过火球了'),{status:409}));await settle();
+ assert.match(x.get('.lwb-slip').textContent,/今天已经领过火球了/);
+ assert.equal(x.profile.inventory.items.length,0);
+ x.get('.lwb-ok').click();assert.equal(x.get('.lwb-icebomb').disabled,false);
+});
+test('single tokens disappear after a confirmed receipt, not on click; scene exit removes all icons',async t=>{
+ const x=fixture(t,{scene:'tribe'});toThree(x);
+ for(let i=0;i<15;i++){
+  await x.reply(x.pending());if(x.get('.lwb-loose'))break;
+  x.advance(600000);void x.api.refresh();
+ }
+ const n=x.getAll('.lwb-loose').length;assert.ok(n>0);
+ x.get('.lwb-loose').click();assert.equal(x.getAll('.lwb-loose').length,n);
+ await x.reply(x.pending('POST'));assert.equal(x.getAll('.lwb-loose').length,n-1);
+ assert.match(x.get('.lwb-notice').textContent,/获得火球一枚/);
+ assert.equal(x.profile.inventory.items[0][3],1);x.change({scene:'coffee'});
+ assert.equal(x.get('.lwb-loose'),null);assert.equal(x.get('.lwb-fly'),null);
+});
+test('the ditch placard reveals supplies, survives refresh, and automatically opens for the warning',async t=>{
+ const x=fixture(t);await x.reply(x.pending());
+ const sign=x.get('.lwb-sign'),hud=x.get('#wbHud');
+ assert.match(sign.textContent,/15:00.*16:00.*19:00.*20:00/);
+ assert.equal(hud.hidden,true);assert.equal(x.get('.lwb-rule-badge').hidden,true);
+ sign.click();assert.equal(hud.hidden,false);assert.equal(sign.getAttribute('aria-expanded'),'true');
+ void x.api.refresh();await x.reply(x.pending());assert.equal(hud.hidden,false);
+ x.get('.lwb-summon').click();await x.reply(x.pending('POST'));
+ assert.equal(hud.hidden,false);assert.equal(sign.hidden,true);assert.ok(x.get('.lwb-boss-warning'));
+ x.advance(5000);x.store.sweepWorldBattles();void x.api.refresh();await x.reply(x.pending());
+ assert.ok(x.get('.wbBoss'));assert.equal(x.get('.wbSlot').disabled,false);
+});
+
+test('one slow read is shared by polls, while an earlier GET cannot overwrite a successful pickup',async t=>{
+ const x=fixture(t,{scene:'beach'});toThree(x);
+ const first=x.pending(),read=x.api.refresh();
+ void x.api.refresh();assert.equal(x.requests.length,1);
+ await x.reply(first);await read;
+ const slow=x.api.refresh(),old=x.pending(),outdated=x.execute(old);
+ x.get('.lwb-icebomb').click();await x.reply(x.pending('POST'));
+ await x.reply(old,outdated);await slow;
+ assert.equal(x.profile.inventory.items[0][3],200);
+ assert.match(x.get('.lwb-icebomb').title,/今日已领/);
+ assert.match(x.get('.lwb-slip').textContent,/获得冰弹200个/);
+});
+test('a lost upstream reply is resolved only via an explicit retry of the original operation',async t=>{
+ const x=fixture(t,{scene:'beach'});toThree(x);await x.reply(x.pending());
+ x.get('.lwb-fireball').click();
+ const first=x.pending('POST');x.execute(first);first.done=true;
+ first.reject(Object.assign(Error('请求暂时失败'),{status:502}));await settle();
+ assert.equal(x.get('.lwb-slip'),null);
+ assert.equal(x.get('.lwb-icebomb').disabled,true);
+ void x.api.refresh();await x.reply(x.pending('GET'));
+ assert.equal(x.get('.lwb-icebomb').disabled,true);
+ x.get('.lwb-retry').click();
+ const retry=x.pending('POST');assert.deepEqual(retry.options.body,first.options.body);
+ await x.reply(retry);x.get('.lwb-ok').click();
+ assert.equal(x.get('.lwb-icebomb').disabled,false);
+ assert.equal(x.profile.inventory.items[0][3],200);
+});
