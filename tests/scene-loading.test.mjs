@@ -449,3 +449,32 @@ test('the ditch needs trail art, activities and coastal styles; none blocks a ce
   links[1].onload();await trip;
   await styles('beach');await styles('volcano');assert.equal(links.length,3);
 });
+
+test('the ranch oath, parrot greeting and visitor book load only in scenes that actually mount them',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[];
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8');
+  const ctx={};
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const entry=ctx.BoxLoading.assetGroups.gameEntry.map(url=>url.split('?')[0].split('/').pop());
+  for(const [id,sheet] of [['oath','local-oath.css'],['welcome','local-home-welcome.css'],['visitors','local-home-visitors.css']]){
+    const marker=doc.createElement('meta');marker.id=id+'StylesAnchor';h.body.append(marker);
+    assert.ok(html.includes('id="'+marker.id+'"'));
+    assert.ok(!html.includes('href="'+sheet)&&!entry.includes(sheet));
+  }
+  doc.head={querySelectorAll(){return links;},insertBefore(link,anchor){
+    assert.equal(anchor.id,link.dataset.sheetGroup+'StylesAnchor');
+    assert.ok(fs.existsSync(path.join(legacy,link.href.split('?')[0])));
+    link.remove=()=>links.splice(links.indexOf(link),1);links.push(link);
+  }};
+  await styles('1');await styles('garage');assert.equal(links.length,0);
+  const farm=styles('farm'),interior=styles('mushroom1');
+  assert.deepEqual(links.map(el=>el.dataset.sheetGroup),['visitors']);
+  const yard=styles('homeEarly'),home=styles('home'),ranch=styles('ranch');
+  assert.deepEqual(links.map(el=>el.dataset.sheetGroup),['visitors','welcome','oath']);
+  links[0].onload();await Promise.all([farm,interior]);
+  links[1].onload();await Promise.all([yard,home]);
+  links[2].onerror();await assert.rejects(ranch,/桃园结义/);
+  const retry=styles('ranch');links[2].onload();await retry;
+  await styles('garden1');await styles('bear1');await styles('strawberry1');
+  assert.equal(links.length,3);
+});
