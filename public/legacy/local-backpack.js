@@ -107,6 +107,7 @@
   async function read(session){
     const seq=++session.read;
     session.failed=false;renderPicker(session);
+    if(!session.book)root.BoxInventory?.stockChanged?.();
     try{
       const {book}=await root.BoxAPI.request('/api/backpack',{adoptProfile:false});
       if(!live(session)||seq!==session.read)return;
@@ -117,6 +118,7 @@
       session.failed=true;session.book=null;
     }
     paint(session);renderPicker(session);
+    root.BoxInventory?.stockChanged?.();
   }
   async function choose(session,grant){
     if(session.writing||session.book?.oath!==grant)return;
@@ -142,6 +144,36 @@
         if(session.notice||session.dirty){session.dirty=false;read(session);}
       }
     }
+  }
+  // A stock row is a shortcut, not a second authority for spending it. Leave
+  // the transaction and the final stock check to the destination scene.
+  function openStock(page,id,stock){
+    const session=view;
+    if(!live(session)||stock!==session.book?.stock||!stock)return;
+    if(page!=='warehouse'&&!stock[page]?.some(item=>item.id===id))return;
+    const scene=['home','warehouse'].includes(page)?'mushroom1':
+      ['equipment','paint'].includes(page)?'garage':'farm';
+    root.BoxGame.closePanels();
+    if(page==='eggs'){root.BoxCompanions.openIncubator();return;}
+    const same=()=>belongs(session,profile())&&root.BoxGame.scene===scene&&
+      root.BoxSocial.ownerForScene(scene)===session.account&&!view;
+    const onReady=async()=>{
+      if(!same())return;
+      if(scene==='mushroom1'){root.BoxHome.showWarehouse(page==='home'?'materials':'warehouse',true);return;}
+      if(scene==='garage'){
+        if(id==='toolboxes')root.BoxGarageGrowth.openEquipment();
+        else root.BoxGarageGrowth.openCars();
+        return;
+      }
+      const farm=root.BoxFarm;
+      const own=()=>same()&&farm.active&&!farm.visible&&(!farm.ownerAccount||farm.ownerAccount===session.account);
+      if(!own()||!(await farm.refresh({feedback:true}))||!own())return;
+      if(id==='magicCrystals')farm.showStudy();
+      else if(id==='butterflies')farm.showButterflies();
+      else farm.showDrawer(page,null,id);
+    };
+    if(same())return onReady();
+    return root.BoxSocial.goHome({scene,onReady});
   }
   function close(){fold();view=null;}
   function open(){
@@ -208,5 +240,9 @@
     });
     root.addEventListener('box:logout',close);root.addEventListener('pagehide',close);
   }
-  root.BoxBackpack=Object.freeze({init,open,close,profileChanged});
+  root.BoxBackpack=Object.freeze({init,open,close,profileChanged,openStock,
+    get stock(){return live(view)?view.book?.stock:null;},
+    get stockFailed(){return live(view)&&!!view.failed;},
+    retry(){if(live(view)&&view.failed)read(view);}
+  });
 })(window);

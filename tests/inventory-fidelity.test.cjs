@@ -28,7 +28,7 @@ function setup(inventory = {}, outfit = {hat:'default'},quickWear = false, hooks
   ['#backpackPic','#bpList','#bpPage','#coin','#avatar','#bpAvatar','#bpPrePage','#bpNextPage','#backpack'].forEach(name => nodes.set(name, new Element()));
   const categoryNames = ['盒帽','交通工具','衣服','家具','照相机','道具','宝石'];
   const categories = categoryNames.map(title => Object.assign(new Element('li'), {title}));
-  const tabs = ['all','vip','normal'].map(filter => Object.assign(new Element('button'), {dataset:{filter}}));
+  const tabs = ['all','vip','normal','extra'].map(filter => Object.assign(new Element('button'), {dataset:{filter}}));
   const state = {inventory, outfit, coins:218,account:hooks.account,server:hooks.server};
   const prompts = [], responses = [], requests = [];
   const document = {
@@ -43,7 +43,7 @@ function setup(inventory = {}, outfit = {hat:'default'},quickWear = false, hooks
   context.window = context;
   vm.runInNewContext(source, context);
   context.BoxInventory.init({quickWear,getProfile:() => state, equipHat:id => new Promise((resolve, reject) => requests.push({id, resolve, reject}))});
-  return {api:context.BoxInventory, state, nodes, categories, tabs, prompts, responses, requests};
+  return {context,api:context.BoxInventory, state, nodes, categories, tabs, prompts, responses, requests};
 }
 const count = button => button.children.find(child => child.className === 'inventory-count')?.textContent;
 
@@ -52,7 +52,7 @@ test('every occupied slot shows its server quantity; duplicate minerals group wi
   const original = JSON.stringify(inventory), e = setup(inventory);
   await settle();
   assert.equal(count(e.nodes.get('#bpList').children[0]), '1', 'hat metadata zero is not the quantity');
-  e.categories[6].click();
+  e.categories[6].click();e.tabs[3].click();
   const slots = e.nodes.get('#bpList').children;
   assert.equal(slots.length, 2); assert.equal(count(slots[0]), '2'); assert.equal(count(slots[1]), '1');
   assert.equal(slots[0].children[0].src, 'canvas/dig_mine/assets/item/12.png');
@@ -114,8 +114,8 @@ test('switching category clears a hat-only VIP filter and keeps the active tab i
   const e = setup({caps:[['zztest','阿凡达帽']],gems:[['12','炫彩石']]}); await settle();
   assert.equal(e.tabs[0].getAttribute('aria-pressed'), 'true'); assert.equal(e.tabs[1].textContent, '密使');
   e.tabs[1].click(); assert.equal(e.tabs[1].getAttribute('aria-pressed'), 'true'); assert.equal(e.tabs[0].getAttribute('aria-pressed'), 'false');
-  e.categories[6].click(); assert.equal(e.tabs[0].getAttribute('aria-pressed'), 'true');
-  assert.equal(e.nodes.get('#bpList').children.length, 1); assert.equal(e.nodes.get('#backpackPic').dataset.filter, 'all');
+  e.categories[6].click(); assert.equal(e.tabs[0].getAttribute('aria-pressed'), 'true');e.tabs[3].click();
+  assert.equal(e.nodes.get('#bpList').children.length, 1); assert.equal(e.nodes.get('#backpackPic').dataset.filter, 'gems');
 });
 
 test('episode 2 quick-wear: newest first, no confirmation or optimistic ownership, ignore duplicate taps and a hidden tab',async()=>{
@@ -137,7 +137,7 @@ test('episode 2 quick-wear: newest first, no confirmation or optimistic ownershi
 test('the five lesson prizes share the existing alchemy stacks, thumbnails and prop tab, not hat counts',async()=>{
   const items=['qingteng','bianbiandou','spotlight','bubblegum','feather'].map(id=>[id,id,3,10]);
   items.push(['百变豆','bianbiandou',3,4],['流星羽毛','feather',3]);
-  const original=JSON.stringify(items),e=setup({items});await settle();e.categories[5].click();
+  const original=JSON.stringify(items),e=setup({items});await settle();e.categories[2].click();
   const slots=e.nodes.get('#bpList').children;
   assert.deepEqual(slots.map(count),['10','14','10','10','11']);
   for(const slot of slots)assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',slot.children[0].src)));
@@ -172,7 +172,7 @@ test('lesson materials use the matching craft and career artwork without merging
   const names=['丝线','布料','喇叭','联票','海报','哨子','面团','三叶草','丫丫棍'];
   const items=[23,24,25,26,27,28,30,11,17].map((n,i)=>[names[i],'710000'+n,3]);
   items.push(['三叶草','71000011',3],['面团','71000030',3]);
-  const original=JSON.stringify(items),e=setup({items});await settle();e.categories[5].click();
+  const original=JSON.stringify(items),e=setup({items});await settle();e.categories[6].click();e.tabs[1].click();
   const slots=e.nodes.get('#bpList').children;
   assert.deepEqual(slots.map(count),['1','1','1','1','1','1','2','2','1']);
   const frames=slots.map((slot,i)=>{
@@ -183,4 +183,54 @@ test('lesson materials use the matching craft and career artwork without merging
     return view.style.backgroundImage+view.style.backgroundPosition;
   });
   assert.equal(new Set(frames).size,9);assert.equal(JSON.stringify(items),original);
+});
+
+test('E1 30:17–30:39 seven spines replace the printed categories; every leaf resets its own tabs',async()=>{
+  const e=setup({});await settle();
+  const labels=e.categories.map(n=>n.getAttribute('aria-label'));
+  assert.deepEqual(labels,['盒帽','交通工具','道具','农场道具','赛车道具','精灵道具','材料']);
+  const expected=['全部 密使 普通','全部 密使 普通','全部 魔法 普通','种子 收获物 道具 合成剂','道具 装饰','药品 普通','小家 公民 小车 宝石'];
+  e.categories.forEach((cat,i)=>{
+    cat.click();assert.equal(cat.getAttribute('aria-pressed'),'true');
+    assert.equal(e.categories.filter(n=>n.getAttribute('aria-pressed')==='true').length,1);
+    assert.equal(e.tabs.filter(el=>!el.hidden).map(el=>el.textContent).join(' '),expected[i]);
+    assert.equal(e.tabs[0].getAttribute('aria-pressed'),'true');
+    for(const tab of e.tabs.filter(el=>el.hidden)){
+      tab.click();assert.ok(tab.disabled);assert.equal(e.tabs[0].getAttribute('aria-pressed'),'true');
+    }
+    e.tabs[1].click();
+  });
+  assert.equal(e.requests.length,0);
+});
+test('ordinary items count battle stacks without treating crafting materials, ore or the oath token as spells',async()=>{
+  const items=[['火球','fireball',3,4],['火球','fireball',3,6],['割袍断义','12129',3,99],
+    ['挖掘器','12022',3],['隔离罩','12021',3],['定位杆2','12025',3],['纸','71000023',3,7],
+    ['小车车架','43000055',3],['水球','waterball',3,9],['百变豆','bianbiandou',3,4]];
+  const e=setup({items});await settle();
+  const slots=()=>e.nodes.get('#bpList').children;
+  e.categories[2].click();assert.deepEqual(slots().map(count),['10','1','1','1','1','9','4']);
+  for(const slot of slots())assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',slot.children[0].src)),slot.title);
+  e.tabs[1].click();assert.deepEqual(slots().map(n=>n.title),['水球','百变豆']);
+  e.tabs[2].click();assert.deepEqual(slots().map(n=>n.title),['火球','割袍断义','挖掘器','隔离罩','定位杆2']);
+  e.categories[6].click();e.tabs[1].click();assert.deepEqual(slots().map(count),['1']);
+  e.tabs[2].click();assert.deepEqual(slots().map(n=>n.title),['小车车架']);
+});
+test('right hand pages load once per book, survive retry, clamp pages, and refuse detached stock actions',async()=>{
+  const e=setup();await settle();
+  const calls=[],book=e.context.BoxBackpack={stock:null,stockFailed:false,retry:()=>calls.push('retry'),openStock:(...args)=>calls.push(args)};
+  const list=e.nodes.get('#bpList'),get=()=>list.children[0];
+  e.categories[3].click();assert.equal(list.getAttribute('aria-busy'),'true');
+  book.stockFailed=true;e.api.stockChanged();assert.match(get().textContent,/重试/);get().click();
+  assert.deepEqual(calls,['retry']);book.stockFailed=false;
+  book.stock={seeds:Array.from({length:22},(_,i)=>({id:'s'+i,name:'种子'+i,count:i+1,art:{id:'s'+i}})),eggs:[{id:'dropBaby',name:'水滴宝宝蛋',count:1}]};
+  e.api.stockChanged();assert.equal(list.getAttribute('aria-busy'),'false');
+  assert.equal(list.children.length,20);e.nodes.get('#bpNextPage').click();
+  assert.equal(count(get()),'21');const detached=get();
+  e.tabs[1].click();assert.equal(list.children.length,0);detached.click();await settle();assert.equal(e.prompts.length,0);
+  e.tabs[0].click();e.responses.push(true);get().click();e.categories[5].click();await settle();
+  assert.deepEqual(calls,['retry']);e.tabs[1].click();assert.equal(get().title,'水滴宝宝蛋');
+  e.responses.push(true);get().click();await settle();
+  assert.deepEqual(calls[1],['eggs','dropBaby',book.stock]);
+  e.categories[3].click();e.nodes.get('#bpNextPage').click();book.stock={seeds:[]};e.api.stockChanged();
+  assert.equal(e.api.page,1);assert.equal(list.children.length,0);assert.equal(e.requests.length,0);
 });

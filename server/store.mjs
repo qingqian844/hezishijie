@@ -289,7 +289,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     onCarPk:missions.missionHooks.carPk,onCommitted:onGaragePkCommitted});
   const mining=createMiningStore({db,one,run,transaction,now,requireProfile,persist});
   const teams=createTeamStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getLiveActor,getBattleRecord:id=>teamCombat?.teamBattleRecord(id)});
-  const community=createCommunityStore({db,one,run,transaction,now,requireProfile,persist,resolveVisit:social.resolveVisit,getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
+  const community=createCommunityStore({db,one,run,transaction,now,requireProfile,persist,resolveVisit:social.resolveVisit,countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
   const onlineGifts=createOnlineGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds});
   const {observeSceneEntry,...sceneGifts}=createSceneGiftStore({db,one,run,transaction,now,requireProfile,persist,grantSignInSeeds,grantGarageGift});
   const yinweiMissions=createYinweiMissionStore({db,one,run,transaction,now,requireProfile,setSave,

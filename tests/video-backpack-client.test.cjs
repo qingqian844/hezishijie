@@ -114,3 +114,22 @@ test('背包快捷入口跳到自己的赛车、精灵、交通工具、勋章�
   visit.onReady();assert.equal(calls.at(-1),'cars');
   e.adopt({...e.profile,server:5,revision:4});visit.onReady();assert.equal(calls.length,3);
 });
+
+test('右页仅共享本次背包读回，过期页、跨站、换账号和新开的背包均拦截旧跳转',async()=>{
+  const {api,w,e,calls,requests,ack}=openBook();
+  const stock={seeds:[{id:'22000002'}]},opened=[];
+  w.BoxFarm={active:true,refresh:async()=>true,showDrawer:(...a)=>opened.push(a)};
+  await ack({stock});assert.equal(api.stock,stock);
+  api.openStock('seeds','unknown',stock);api.openStock('seeds','22000002',{...stock});
+  assert.deepEqual(calls,[]);
+  api.openStock('seeds','22000002',stock);const visit=calls.at(-1);
+  assert.equal(visit.scene,'farm');assert.equal(requests.length,1);
+  w.BoxGame.scene='farm';api.open();await visit.onReady();assert.equal(opened.length,0);
+  await ack({stock});await api.openStock('seeds','22000002',stock);
+  assert.deepEqual(opened,[['seeds',null,'22000002']]);
+  assert.equal(api.stock,null);api.open();await ack({stock,server:99});
+  assert.ok(api.stockFailed);api.retry();api.retry();assert.equal(requests.length,4);
+  await ack({stock});w.BoxGame.scene='mall';api.openStock('seeds','22000002',stock);
+  w.BoxGame.scene='farm';e.adopt({...e.profile,account:'new',revision:2});
+  await calls.at(-1).onReady();assert.equal(opened.length,1);
+});

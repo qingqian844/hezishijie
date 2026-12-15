@@ -201,3 +201,41 @@ test('backpack reads authenticated levels, play time and the actual parked car w
   assert.equal(read().oath,null);assert.equal(f.store.wornTitle(f.store.getProfile(a)),null);
   assert.throws(()=>f.store.setBackpackTitle(a,{groupId:'4'.repeat(36),equipped:true}),{code:'TITLE_UNAVAILABLE'});
 });
+
+test('right pages project only the authenticated stock, without mutating a single table or settling expired timers',t=>{
+  const f=fixture(t),owner=f.user(),other=f.user();
+  const read=a=>f.store.getBackpack(a).book.stock;
+  const before=f.snapshot(),empty=read(owner);
+  assert.ok(Object.values(empty).every(rows=>rows.length===0));
+  assert.equal(f.snapshot(),before);
+  f.store.getFarm(owner);
+  f.store.garageAction(owner,{action:'claimStarter'});
+  const egg=f.store.chooseStarterEgg(owner,'dropBaby').egg;
+  const patch={seeds:{22000002:14,'seed-e2-ginkgo-multi':3,22000001:'8',canary:888},
+    produce:{22000002:9,22000004:0,22000005:-1,22000001:1.5},magicCrystals:8,
+    supplies:{stock:{'free-speed':4,fusion:1,festival:1,canary:88}},butterflies:[{id:'canary'}]};
+  f.db.prepare('UPDATE farms SET data=json_patch(data,?) WHERE account=?').run(JSON.stringify(patch),owner);
+  f.db.prepare('INSERT INTO homes VALUES(?,?,?)').run(owner,JSON.stringify({
+    placements:[],workshop:{quantities:{31000002:1,31000009:11,31000001:true,canary:42}}}),12345);
+  f.advance(SPIRIT_RULES.hatchMs*2);
+  const start=f.snapshot(),stock=read(owner),counts=rows=>rows.map(({id,count})=>[id,count]);
+  assert.deepEqual(counts(stock.seeds),[['22000002',14],['seed-e2-ginkgo-multi',3]]);
+  assert.equal(stock.seeds[0].name,'草莓种子');
+  assert.match(stock.seeds[1].art.jarImage,/multi-ginkgo/);
+  assert.deepEqual(counts(stock.produce),[['22000002',9]]);
+  assert.deepEqual(counts(stock.tools),[['free-speed',4],['magicCrystals',8],['butterflies',1]]);
+  assert.deepEqual(counts(stock.reagents),[['fusion',1]]);
+  assert.deepEqual(counts(stock.equipment),[['wrenches',30],['energy',5000],['toolboxes',1]]);
+  assert.deepEqual(stock.paint,[]);
+  assert.deepEqual(counts(stock.eggs),[['dropBaby',1]]);
+  assert.ok(!JSON.stringify(stock).includes(egg.eggId));
+  assert.deepEqual(counts(stock.home),[['31000002',1],['31000009',11]]);
+  assert.doesNotMatch(JSON.stringify(stock),/canary|startedAt|readyAt|placements|source|account/);
+  assert.deepEqual(read(other),empty);
+  assert.doesNotMatch(JSON.stringify(f.read(other,owner)),/stock|canary|dropBaby|wrenches|fusion|木块/);
+  assert.equal(f.snapshot(),start);
+  f.store.garageAction(owner,{action:'installToolbox'});
+  f.store.spiritAction(owner,{action:'hatch',eggId:egg.eggId});
+  assert.ok(!read(owner).equipment.some(row=>row.id==='toolboxes'));
+  assert.deepEqual(read(owner).eggs,[]);
+});

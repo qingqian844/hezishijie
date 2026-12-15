@@ -8,10 +8,46 @@
   margin: 0;
   z-index: 633;
 }
-#backpackPic.local-inventory #bpIcon { position: absolute; left: 742px; top: 82px; }
-#backpackPic.local-inventory #bpType { position: absolute; left: 760px; top: 65px; margin: 0; }
-/* bp2 has the first tab permanently painted as selected. Rebuild the three
-   labels over it so choosing 密使/普通 has the same cream/gold tab state. */
+/* Cover the original static labels with live tabs and clip the outline
+   of the third one when only two are needed. */
+#backpackPic.local-inventory>img:first-child {
+  clip-path: polygon(0 0,430px 0,430px 18px,630px 18px,630px 0,100% 0,100% 100%,0 100%);
+}
+#backpackPic.local-inventory #bpIcon{
+  position:absolute;z-index:632;pointer-events:none;left:431px;top:18px;width:202px;height:14px;
+  background:linear-gradient(#ce7937 1px,#e99c30 1px 40%,#f3de85 40% 70%,#fff1a6 70%);
+}
+#backpackPic.local-inventory #bpType{
+  position:absolute;left:756px;top:68px;width:50px;height:309px;margin:0;padding:0;
+  border-radius:0 9px 9px 0;background:#875029;
+}
+#backpackPic.local-inventory #bpType li{
+  width:50px;height:43.5px;position:relative;box-sizing:border-box;
+  border-radius:0 24px 24px 0;outline:none;
+}
+#backpackPic.local-inventory #bpType li.selected{
+  background:#f8e58a;box-shadow:-6px 0 #f8e58a;
+}
+#backpackPic.local-inventory #bpType li::after{
+  content:'';position:absolute;inset:3px 3px 2px 4px;
+  background:url('UI/bp2.png') -760px var(--offset) / 810px auto no-repeat;
+  clip-path:ellipse(46% 44% at 50% 50%);
+}
+#bpIcon1{--offset:-72px}
+#bpIcon2{--offset:-115px}
+#bpIcon3{--offset:-159px}
+#bpIcon4{--offset:-204px}
+#bpIcon5{--offset:-246px}
+#bpIcon6{--offset:-289px}
+#bpIcon7{--offset:-333px}
+#backpackPic.local-inventory #bpType li:focus-visible{outline:2px solid #fff}
+#backpackPic.local-inventory #bpType li:hover::after{filter:brightness(1.13)}
+#backpackPic.local-inventory #bpType li:hover::before,
+#backpackPic.local-inventory #bpType li:focus-visible::before{
+  content:attr(aria-label);position:absolute;z-index:2;top:35px;left:50%;transform:translateX(-50%);
+  white-space:nowrap;padding:1px 5px;border:1px solid #936338;border-radius:4px;
+  font:13px/19px round,sans-serif;color:#362112;background:#fffdf2;pointer-events:none
+}
 #backpackPic.local-inventory .bag-tab {
   top: 0;
   height: 30px;
@@ -25,6 +61,18 @@
   border-radius: 15px 15px 0 0;
 }
 #backpackPic.local-inventory .bag-tab[aria-pressed=true] { background: #fff0a3; border-color: #e3c76d; }
+#backpackPic.local-inventory .bag-tab[hidden],#backpackPic .inventory-warehouse[hidden]{display:none}
+#backpackPic .inventory-warehouse{
+  position:absolute;z-index:633;left:685px;top:436px;padding:1px 4px;
+  font:14px/22px round,sans-serif;color:#793f12;background:#fff0a3;
+  border-radius:12px;border:1px solid #c49128;cursor:pointer
+}
+#backpackPic .inventory-warehouse:hover{background:#fff7d2}
+#backpackPic .inventory-stock-notice{
+  position:absolute;inset:0;display:grid;place-content:center;border:0;border-radius:12px;
+  background:#37210040;color:white;font:20px/32px round,sans-serif;text-shadow:0 2px 3px #753600;
+}
+#backpackPic button.inventory-stock-notice{cursor:pointer;width:100%;height:100%}
 #backpackPic .inventory-slot {
   position: absolute;
   width: 65px;
@@ -49,6 +97,16 @@
   object-fit: contain;
   font-size: 12px;
   line-height: 40px;
+}
+#backpackPic .inventory-slot img.inventory-icon{z-index:auto}
+.inventory-preview .inventory-field-art{position:relative}
+.inventory-field-art .farm-seed-picture,.inventory-field-art .inventory-butterfly{
+  position:absolute;display:block;inset:0!important;width:100%!important;height:100%!important;
+  background-repeat:no-repeat;background-size:400% 300%;filter:drop-shadow(0 1px 1px #91460060)
+}
+.inventory-field-art .farm-seed-jar{background-size:400% 100%}
+.inventory-field-art .inventory-butterfly{
+  background:url('life/advanced-tools.png') 33.3333% 50% / 400% 100% no-repeat
 }
 #backpackPic .inventory-item .inventory-icon { left: 7.5px; top: 5px; width: 50px; height: 50px; }
 #backpackPic .inventory-count {
@@ -83,7 +141,7 @@
   background-position: -640px -434px;
   clip-path: polygon(100% 50%, 55% 0, 55% 24%, 0 24%, 0 76%, 55% 76%, 55% 100%);
 }
-#backpackPic .inventory-slot:hover .inventory-icon { filter: brightness(1.08); }
+#backpackPic .inventory-slot:hover .inventory-icon:not([data-paint]) { filter: brightness(1.08); }
 #backpackPic .inventory-slot:active .inventory-icon { transform: scale(.9); }
 #backpackPic .inventory-slot:focus-visible, #inventoryAtm:focus-visible { outline: 2px solid #d48f29; outline-offset: 2px; }
 /* Native image rectangle (294,531)-(394,568), at the same 810/999 scale. */
@@ -107,7 +165,7 @@
 #backpackPic .inventory-slot[aria-pressed=true]{box-shadow:inset 0 0 0 3px #eb6a1e;border-radius:10px}
 #backpackPic .inventory-slot[aria-pressed=true]::after{content:'✓';position:absolute;top:0;right:0;background:#ec5218;color:white;border-radius:50%;width:17px;height:17px;font:bold 14px/17px sans-serif}
 #backpackPic .inventory-slot .inventory-gear-hint{
-  display:none;position:absolute;bottom:50px;left:48px;width:176px;padding:10px;box-sizing:border-box;
+  display:none;z-index:1;position:absolute;bottom:50px;left:48px;width:176px;padding:10px;box-sizing:border-box;
   border:1px solid #ac8954;background:#fffdf0;color:#593b27;border-radius:4px;box-shadow:0 2px 4px #69492252;
   text-align:left;font:14px/1.45 "Microsoft YaHei",sans-serif;pointer-events:none;white-space:normal
 }

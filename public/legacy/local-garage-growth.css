@@ -536,9 +536,9 @@
 #garageGrowthLayer .garage-paint-note{position:absolute;bottom:0;left:0;right:0;color:white;font:bold 14px/30px 'Microsoft YaHei',sans-serif;margin:0;text-align:center}
 #garageGrowthLayer .garage-growth-paint .garage-growth-status{bottom:-41px;left:0;right:0;background:#192440ef;color:#fff5bb;font:bold 15px/30px 'Microsoft YaHei',sans-serif;border-radius:10px}
 #garageGrowthLayer .garage-growth-paint .garage-growth-status:empty{display:none}
-:is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot,#backpackPic) img[data-paint=ocean]{filter:hue-rotate(136deg) saturate(1.3)}
-:is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot,#backpackPic) img[data-paint=berry]{filter:hue-rotate(-78deg) saturate(1.28)}
-:is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot,#backpackPic) img[data-paint=grape]{filter:hue-rotate(200deg) saturate(1.19)}
+:is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot,#backpackPic,.inventory-preview) img[data-paint=ocean]{filter:hue-rotate(136deg) saturate(1.3)}
+:is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot,#backpackPic,.inventory-preview) img[data-paint=berry]{filter:hue-rotate(-78deg) saturate(1.28)}
+:is(#garageGrowthLayer,#garagePKLayer,#garagePlayerLot,#backpackPic,.inventory-preview) img[data-paint=grape]{filter:hue-rotate(200deg) saturate(1.19)}
 
 /* Summer counter: five different models, not one car with paid upgrades. */
 #garageGrowthLayer .garage-ice-entry,#garageGrowthLayer .garage-cars-research,#garageGrowthLayer .garage-use-car{

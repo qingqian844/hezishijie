@@ -135,6 +135,12 @@
     const column=CROP_COLUMNS[cropKey(row)]??((number(row?.artIndex)+1)%4);
     el.style.backgroundImage='url("'+ART+'seed-jars.png")';el.style.backgroundPosition=(column*100/3)+'% 50%';return el;
   }
+  // Reuse the warehouse art even if its scene has not been visited.
+  function backpackPicture(row,seed){
+    const n=seed?seedPicture(row):cropPicture(row,2,'farm-seed-picture');
+    if(n.dataset.produce){n.style.backgroundSize='contain';n.style.backgroundPosition='center';}
+    return n;
+  }
   function seedServer(){return String(root.BoxAPI?.getProfile?.()?.server??profile.server??'');}
   function cancelSeedCarry(){
     supplies?.stop();
@@ -1535,7 +1541,7 @@
     root.addEventListener('box:logout',()=>{noticedTasks.clear();itemTickets.clear();leave();});
     root.addEventListener('pagehide',()=>{waterTickets.clear();boostTickets.clear();saleTickets.clear();itemTickets.clear();leave();});sceneChanged(root.BoxScenes?.current);return api;
   }
-  const api={init,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
+  const api={init,backpackPicture,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
   root.BoxFarm=api;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window);
