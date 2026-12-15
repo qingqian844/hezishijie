@@ -23,3 +23,23 @@
 .station-interaction-refresh:disabled{opacity:.55;cursor:default!important}
 .station-interaction-close{position:absolute;right:8px;top:8px;width:29px;height:29px;padding:0;border:0;background:url('/legacy/UI/public/close.svg') center/contain no-repeat}
 .station-interaction-close:hover{background-image:url('/legacy/UI/public/close_hover.svg')}
+
+/* The wetland bottle sits on the small ripple, not on the actor's landing. */
+#mapContainer .station-interaction-pray{width:56px;height:56px;z-index:203}
+@media(prefers-reduced-motion:no-preference){
+  #mapContainer .station-interaction-pray img{transform-origin:40% 100%;animation:wetland-float 3.2s ease-in-out infinite}
+}
+@keyframes wetland-float{0%,100%{transform:translateY(1px) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+.station-bottle-panel{left:288px;top:127px;width:448px;padding:19px 23px 18px 116px;border-color:#336664;background:linear-gradient(#fffbdf,#f9f2bc 78%,#e4edb5);box-shadow:0 4px 0 #174e47,0 10px 22px #243e3663}
+.station-bottle-panel .station-interaction-title{color:#256052;margin-bottom:11px}
+#mapContainer .station-bottle-panel img.station-interaction-panel-art{top:56px;left:16px;width:86px;height:100px;filter:drop-shadow(0 6px 3px #675f3c45)}
+.station-bottle-panel:before{content:"";position:absolute;left:20px;top:136px;width:70px;height:12px;background:#6ec7d3;border:4px double white;box-shadow:0 0 0 5px #a4e8df;border-radius:50%}
+.station-bottle-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.station-bottle-choice{border:1px solid #bda06a;border-radius:9px;color:#5c401c;line-height:1.5!important;padding:7px;background:#fffcdf;font-weight:700!important}
+.station-bottle-choice[aria-pressed="true"]{background:linear-gradient(#318677,#1e655a);border-color:#18594c;color:white;box-shadow:inset 0 0 0 1px #ffffff8c}
+.station-bottle-choice:not(:disabled):hover{border-color:#257e67;box-shadow:0 0 0 2px #6ac99577}
+.station-bottle-choice:disabled{cursor:wait!important}
+.station-bottle-material{display:block;font-size:12px;font-weight:400}
+.station-bottle-panel .station-interaction-status{font-size:13px;color:#446040}
+.station-bottle-panel .station-interaction-notice{min-height:24px;margin-bottom:8px}
+.station-bottle-panel .station-interaction-action{display:inline-block;margin:0 20px 0 0;font-size:16px!important}

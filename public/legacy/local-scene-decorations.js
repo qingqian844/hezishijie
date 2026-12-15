@@ -31,6 +31,7 @@
   let sceneId = '';
   let mapPicture = null;
   let paopao = null;
+  let wetlandElder = null;
   let towerHall = null;
   let towerHallMotion = null;
   let towerStoneAtlas = null;
@@ -54,6 +55,8 @@
     dojo = null;
     document.getElementById('mapContainer')?.classList.remove('tower-hall-decoration-active');
     hideTooltip();
+    wetlandElder?.remove();
+    wetlandElder = null;
     paopao?.remove();
     paopao = null;
     towerHall?.remove();
@@ -533,11 +536,38 @@
     return {destroy};
   }
 
+  // Episode 3 opens in the wetland. The NPC at the edge of the noodles
+  // links to the existing spirit guide, not a second quest or a starter grant.
+  function decorateWetland(container) {
+    if (wetlandElder?.isConnected) return;
+    const elder = document.createElement('button');
+    elder.id = 'wetlandElder';
+    elder.className = 'scene-hotspot';
+    elder.type = 'button';
+    elder.setAttribute('aria-label', '长老 · 精灵攻略');
+    const name = document.createElement('span');
+    name.textContent = '长老';
+    name.className = 'npcSceneName';
+    elder.appendChild(name);
+    for (const type of ['pointerdown','pointerup','dblclick']) elder.addEventListener(type, event => event.stopPropagation());
+    elder.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (destroyed || elder !== wetlandElder || !elder.isConnected || getSceneId() !== '7') return;
+      window.BoxGame?.closePanels?.();
+      window.BoxGame?.stop?.();
+      window.BoxCompanions?.openGuide?.();
+    });
+    wetlandElder = elder;
+    container.appendChild(elder);
+  }
+
   function refresh() {
     if (destroyed) return;
     const container = document.getElementById('mapContainer');
     if (!container) return;
     const id = getSceneId();
+    if (id === '7') decorateWetland(container);
     if (id === 'tower1F') decorateTrees(container);
     if (id === 'garage') decorateGarage(container);
     if (id === 'towerHall') decorateTowerHall(container);

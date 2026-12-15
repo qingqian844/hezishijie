@@ -350,7 +350,7 @@
     previewToken++;refresh();
   }
   function materialPage(id){
-    if(/^710000(?:0[89]|1[13457]|2[3-9]|30)$/.test(id))return 'citizen';
+    if(/^710000(?:0[89]|1[134578]|2[0-9]|30)$/.test(id))return 'citizen';
     if(/^430000(?:5[1-9]|6\d|70)$/.test(id))return 'car';
     return '';
   }
@@ -428,6 +428,7 @@
     ids.forEach((id,slot)=>materialArt.set(id,{sheet,cols,slot}));
   }
   registerMaterials('life/episode2/craft-materials-v1.png',3,['71000017','71000011','71000013','71000015','71000009']);
+  registerMaterials('UI/item/wetland-materials.svg',2,['71000018','71000020','71000021','71000022']);
   registerMaterials('UI/item/profession-materials.svg',4,['71000023','71000024','71000025','71000026','71000027','71000028','71000030']);
   function makePicture(row, className) {
     if(row.kind==='stock'&&(row.art||row.id==='butterflies')){

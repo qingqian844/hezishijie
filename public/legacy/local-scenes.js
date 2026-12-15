@@ -293,6 +293,14 @@
         // standing in the doorway. Panels remain above both layers.
         if(destination||op.id==='lastScene'||op.id==='lastSceneE')el.style.zIndex='190';
         if(tooltipLabel)el.setAttribute('aria-label',tooltipLabel);
+        const wetlandLandmark=id==='7'&&['marshO','treeHouse','soccer','rainmaking','moodnote'].includes(op.id);
+        if(wetlandLandmark){
+          el.setAttribute('role','button');el.tabIndex=0;
+          el.addEventListener('keydown',event=>{
+            if(!['Enter',' '].includes(event.key)||event.repeat||event.isComposing||current!==id||!el.isConnected)return;
+            event.preventDefault();event.stopPropagation();el.click();
+          });
+        }
         if(towerLabel||['antGuard','alchemyPot','bhCatch','stonehengeSecret','dadaHorn','dadaSea','getSwimCap','getSharkCap'].includes(op.id)||op.id==='oath_0'||id==='matou'&&op.id==='dada'){el.setAttribute('role','button');el.tabIndex=0;el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();el.click();}});}
         if(id==='ranch'&&op.id==='xiaoniu'){
           // The restored cow uses the existing NPC dialog, with its identity/focus ownership.
@@ -341,13 +349,13 @@
           hideSceneTooltip();
           if(npcMask&&!npcAcceptsClick(npcMask,event)){passNpcClickToMap(event,container);return;}
           event.stopPropagation();
-          if((op.path||op.doorway||op.id==='zuozuo'||op.id==='xiaoma')&&(!el.isConnected||current!==id))return;
+          if((wetlandLandmark||op.path||op.doorway||op.id==='zuozuo'||op.id==='xiaoma')&&(!el.isConnected||current!==id))return;
           const target=destination || (op.id==='lastScene'||op.id==='lastSceneE' ? previousPublic : null);
           if(target){
             // A scene door is reached on foot; world-map/menu travel still loads directly.
             if(yard&&(!el.isConnected||current!==id))return;
             if(id==='divingroom'&&!window.BoxOnline?.ready){window.swal?.('系统提示','等客栈连接好，再点一次退房吧。');return;}
-            const foot=yard?.foot||portal?.foot;
+            const foot=yard?.foot||portal?.foot||(wetlandLandmark&&event.detail===0?(op.id==='marshO'?[902,480]:[666,300]):null);
             if(typeof window.onSceneExit==='function')window.onSceneExit(target,foot?{clientX:foot[0],pageY:foot[1]}:event,el);
             return;
           }
@@ -357,7 +365,9 @@
           emitHotspot(op.id,label,op.expedition?{scene:id,expedition:op.expedition}:npcDetail(scene,op.id,label));
         });
       } else if(el&&op.op==='bubble') {
-        el.classList.add('bubbleCtx');el.replaceChildren();
+        el.classList.add('bubbleCtx');
+        const name=el.querySelector('.npcSceneName');el.replaceChildren();
+        if(id==='7'&&op.id==='frogJump'&&name)el.appendChild(name);
         const b=document.createElement('div');b.className='bubble';el.appendChild(b);
       } else if(el&&op.op==='sceneName') {
         const n=document.createElement('div');n.className='npcSceneName';n.textContent=op.text;el.appendChild(n);

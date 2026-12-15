@@ -124,3 +124,61 @@
 #dojoScene .dojo-mini .mini-visit{left:-26px;top:44px}
 #dojoScene .dojo-pupil[aria-expanded=true] span{visibility:hidden}
 #dojoScene .dojo-mini .mini-visit:before{background-image:url(canvas/yinwei/assets/dojo-flame.svg)}
+
+/* Episode 3, 00:00–00:58. Original .flag/.door boxes occupy vertical
+   flow even with negative top values; leave their geometry intact. */
+#mapContainer[data-scene-id="7"] :is(#rainmaking,#soccer,#moodnote,#treeHouse,#marshO,#wetlandElder):focus-visible{outline:3px solid #fff195;outline-offset:3px}
+#mapContainer[data-scene-id="7"] #moodnote{background-image:url('/legacy/UI/collection-native/wetland-angel.png')!important;background-position:center 90%;background-size:contain}
+#mapContainer[data-scene-id="7"] #moodnote:is(:hover,:focus-visible){background-image:url('/legacy/UI/collection-native/mood-bread-entry.png')!important;animation:none}
+#mapContainer[data-scene-id="7"] #rainmaking{background:url('/legacy/map/restored/wetland-rain.svg') center/contain no-repeat;z-index:182}
+#mapContainer[data-scene-id="7"] :is(#rainmaking,#soccer,#marshO)::after,
+#mapContainer[data-scene-id="7"] :is(#rainmaking,#marshO)::before{content:"";position:absolute;pointer-events:none}
+#mapContainer[data-scene-id="7"] #rainmaking::before,#mapContainer[data-scene-id="7"] #rainmaking::after{
+  top:88%;left:29%;width:6px;height:9px;border-radius:60% 20% 65% 45%;
+  background:linear-gradient(60deg,#57bbef 16%,white 76%);box-shadow:0 0 3px #43bbf7,27px 24px 1px #aae9ff,49px -6px 1px #fff;
+  transform:translateY(13px) rotate(-12deg)
+}
+#mapContainer[data-scene-id="7"] #rainmaking::after{left:44%;transform:translateY(47px) rotate(-12deg)}
+#mapContainer[data-scene-id="7"] #soccer::after{
+  width:30px;height:30px;top:-46px;left:54px;
+  background:url('/legacy/canvas/soccer/assets/football.png') center/contain no-repeat;
+  filter:drop-shadow(1px 2px 1px #17302b5c)
+}
+#mapContainer[data-scene-id="7"] #marshO::before{
+  left:19px;top:28px;width:56px;height:55px;border-radius:48% 52% 44% 56%;transform:rotate(-7deg);
+  background:repeating-conic-gradient(#ffdead20 0 8deg,#775c4611 11deg 19deg),radial-gradient(ellipse at 38% 26%,#fbefda,#b2a991 58%,#73624c 86%);
+  border:1px solid #7a6955;box-shadow:inset 0 4px 2px #fbf9e9,1px 6px 3px #30231c62,0 9px 5px -2px #19130f4a
+}
+#mapContainer[data-scene-id="7"] #marshO::after{
+  left:31px;top:39px;width:35px;height:32px;transform:rotate(19deg);
+  background:linear-gradient(#ff6947,#cf091e 40%,#80000f);
+  clip-path:polygon(0 32%,52% 31%,49% 0,100% 49%,52% 100%,52% 72%,0 72%)
+}
+#mapContainer[data-scene-id="7"] #wetlandElder{
+  position:absolute;left:626px;top:371px;width:104px;height:96px;z-index:192;
+  padding:0;border:0;overflow:visible;cursor:pointer;touch-action:manipulation;
+  background:url('/legacy/map/npc/restored/wetland-elder.svg') center bottom/contain no-repeat
+}
+#mapContainer[data-scene-id="7"] #wetlandElder::before{
+  content:"";position:absolute;left:30px;top:-28px;width:31px;height:19px;
+  background:radial-gradient(circle,#fff 2px,transparent 2.4px) center/9px 100%,linear-gradient(#4cc534,#078115);
+  border:2px solid #fff;border-radius:6px;box-shadow:1px 1px 1px #17361666
+}
+#mapContainer[data-scene-id="7"] #wetlandElder::after{content:"";position:absolute;top:-7px;left:43px;border:5px solid transparent;border-top-color:#0c8517}
+#mapContainer[data-scene-id="7"] #wetlandElder .npcSceneName{position:absolute;top:100%;left:45%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 2px #fff,1px 0 2px #fff}
+#mapContainer[data-scene-id="7"] :is(#wetlandElder,#marshO,#soccer,#rainmaking):is(:hover,:focus-visible){filter:brightness(1.1) drop-shadow(0 0 3px #fff4ba)}
+@media(prefers-reduced-motion:no-preference){
+  #mapContainer[data-scene-id="7"] #moodnote{animation:wetland-angel 3.1s ease-in-out infinite}
+  #mapContainer[data-scene-id="7"] #soccer::after{animation:wetland-goal 3.65s ease-in-out infinite}
+  #mapContainer[data-scene-id="7"] #rainmaking::before,#mapContainer[data-scene-id="7"] #rainmaking::after{animation:wetland-drops 1.38s linear infinite}
+  #mapContainer[data-scene-id="7"] #rainmaking::after{animation-delay:-.69s}
+}
+@keyframes wetland-angel{0%,100%{transform:translateY(8px)}50%{transform:translateY(-5px)}}
+@keyframes wetland-drops{0%,100%{opacity:0}3%{transform:translateY(-4px) rotate(-12deg)}18%,77%{opacity:1}100%{transform:translateY(106px) rotate(-12deg)}}
+@keyframes wetland-goal{
+  0%,55%,100%{opacity:0;transform:translateY(63px) scale(.32)}
+  61%{opacity:1;transform:translateY(37px) scale(.72) rotate(30deg)}
+  76%{opacity:1;transform:translateY(-12px) scale(1) rotate(190deg)}
+  92%{opacity:1;transform:translateY(37px) scale(.7) rotate(340deg)}
+  97%,100%{opacity:0;transform:translateY(64px) scale(.34) rotate(390deg)}
+}

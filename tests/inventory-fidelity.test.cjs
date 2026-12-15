@@ -244,3 +244,16 @@ test('desert single items, old numbered stacks and basket quantities share one i
   assert.match(slots[0].children[0].src,/icebomb\.png$/);assert.match(slots[1].children[0].src,/fireball\.png$/);
   assert.equal(e.requests.length,0);
 });
+
+test('漂流瓶四种材料归入公民材料页，保留各自图示和数量',async()=>{
+  const names=['初级粘人胶','幽幽伞','粘粘液','小菇灯笼'];
+  const items=[18,20,21,22].map((n,i)=>[names[i],'710000'+n,3]);items.push([...items[1]]);
+  const e=setup({items});await settle();e.categories[6].click();e.tabs[1].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['1','2','1','1']);
+  const positions=slots.map((slot,i)=>{
+    const icon=slot.children[0];assert.equal(icon.getAttribute('aria-label'),names[i]);
+    const style=icon.children[0].style;assert.match(style.backgroundImage,/wetland-materials\.svg/);return style.backgroundPosition;
+  });
+  assert.equal(new Set(positions).size,4);
+});

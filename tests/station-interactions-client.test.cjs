@@ -266,3 +266,28 @@ test('an earlier profile listener mutating the same response object cannot use t
   const e=await loaded(t,{beforeStationProfile(event){if(materialCount(event.detail,'71000008')===1){modified=event.detail;event.detail.scene='coffee2';}}}),post=await startPost(e);await e.reply(post);
   assert.ok(modified,'the earlier listener saw and changed the actual adopted object');assert.equal(e.profile,modified);assert.equal(e.profile.scene,'coffee2');assert.equal(e.api.visible,false);assert.equal(e.get('#stationInteractionsLayer'),null);assert.equal(e.posts().length,1);assert.equal(materialCount(e.backendProfile,'71000008'),1,'the authorized API transaction remains committed independently of later UI scope invalidation');
 });
+
+test('湿地只放一个漂流瓶，可选择四种行为；等待落点回执，不让迟到请求污染新场景',async t=>{
+  const e=await loaded(t,{scene:'7'}),before=ownEconomy(e.profile);
+  assert.equal(e.getAll('.station-interaction-hotspot').length,1);
+  const button=targetButton(e,'wetland-pray');assert.equal(button.getAttribute('aria-label'),'漂流瓶');
+  await openTarget(e,'wetland-pray');
+  const choices=()=>e.getAll('.station-bottle-choice');
+  assert.deepEqual(choices().map(n=>n.getAttribute('aria-label')),['选择祈祷','选择研究','选择提问','选择祝福']);
+  assert.equal(choices()[0].getAttribute('aria-pressed'),'true');
+  choices()[1].click();assert.equal(choices()[1].getAttribute('aria-pressed'),'true');
+  const action=e.get('.station-interaction-action');
+  assert.equal(action.textContent,'研究');action.click();await settle();
+  assert.ok(choices().every(n=>n.disabled));assert.equal(e.posts().length,0);
+  e.arrive();await settle();assert.equal(e.posts().length,0);await e.ackMovement();
+  const req=e.pending('POST');assert.equal(req.body.targetId,'wetland-study');assert.equal(req.body.action,'study');
+  assert.equal(req.body.version,'local-wetland-bottle-v1');
+  await e.reply(req);assert.equal(materialCount(e.profile,'71000020'),1);assert.deepEqual(ownEconomy(e.profile),before);
+  assert.match(e.get('.station-interaction-notice').textContent,/幽幽伞/);assert.equal(e.get('.station-interaction-action').disabled,true);
+  choices()[2].click();assert.equal(e.get('.station-interaction-action').disabled,false);
+  e.get('.station-interaction-action').click();await settle();e.arrive();await settle();await e.ackMovement();
+  const other=e.pending('POST'),saved=e.adoptions.length;
+  assert.equal(other.body.action,'ask');e.change('scene');await settle();await e.reply(other);
+  button.click();assert.equal(e.api.visible,false);assert.equal(e.adoptions.length,saved);
+  assert.equal(e.getAll('.station-interaction-hotspot').length,0);
+});

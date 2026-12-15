@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="glass" x2="1" y2="0">
+      <stop stop-color="#8dcdc7"/><stop offset=".22" stop-color="#fff"/><stop offset=".72" stop-color="#d6f4f0"/><stop offset="1" stop-color="#66adba"/>
+    </linearGradient>
+    <clipPath id="water"><path d="M0 0H64V60H0Z"/></clipPath>
+  </defs>
+  <ellipse cx="21" cy="60" rx="18" ry="2" fill="#104058" opacity=".5"/>
+  <g clip-path="url(#water)">
+    <g transform="translate(56 6) rotate(39)" stroke-linejoin="round">
+      <path d="M-6 -2Q0 -6 6 -2L5 9H-5Z" fill="#b3682c" stroke="#642e0f" stroke-width="1.5"/>
+      <path d="M-4 -2Q0 -4 4 -2" fill="none" stroke="#f6c171" stroke-width="2"/>
+      <path d="M-5 11V28C-6 33 -15 32 -15 43V66C-15 73 15 73 15 66V43C15 32 6 33 5 28V11" fill="url(#glass)" stroke="#437581" stroke-width="1.6"/>
+      <rect x="-8" y="6" width="16" height="6" rx="3" fill="url(#glass)" stroke="#628895"/>
+      <path d="M-11 39L2 36L11 63L-1 66Z" fill="#ffe9bc" stroke="#bd8245"/>
+      <path d="M-10 39L-4 40L2 36M-6 52L7 48" fill="none" stroke="#aa7551" stroke-width="1.6"/>
+      <circle cy="50" r="3.3" fill="#c14b25"/>
+      <path d="M-11 56V44Q-11 37 -6 36M-2 25V16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </g>
+  <path d="M4 60H33" stroke="#e3ffff" stroke-width="2" stroke-linecap="round"/>
+</svg>

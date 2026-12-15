@@ -471,3 +471,49 @@ test('real two-Cookie guest-home to station join, saved movement, commit and non
   assert.equal(Object.hasOwn(publicProfile.player, 'coins'), false);
   assert.equal(peer.packets.slice(normalPeerStart).some(p => p.type === 'account-profile'), false);
 });
+
+test('湿地漂流瓶：走近后按原物品表发放四种材料，跨地图重放不增发，也不冒领车站任务',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('湿地另一盒');
+  await x.prerequisites(a);await x.accept(a);
+  const version='local-wetland-bottle-v1',payload=action=>({targetId:'wetland-'+action,action,version,requestId:randomUUID()});
+  const act=body=>x.request(a,PATH,{body}),prayer=payload('pray');
+  denied(await act(prayer),409,'STATION_SCENE');
+  const missions=success(await x.missions(a)).missions;
+  const start={server:1,visitOwner:'',scene:'7',x:737,y:365};
+  x.place(a,start);
+  const first=success(await x.state(a)),rules=first.station.rules;
+  assert.equal(rules.version,version);assert.equal(rules.scene,'7');
+  const expected=[['pray','祈祷','71000018','初级粘人胶'],['study','研究','71000020','幽幽伞'],['ask','提问','71000021','粘粘液'],['bless','祝福','71000022','小菇灯笼']];
+  assert.deepEqual(first.station.targets.map(t=>[t.action,t.actionLabel,t.material.id,t.material.name]),expected);
+  assert.ok(first.station.targets.every(t=>t.unavailableReason==='distance'));
+  denied(await act(prayer),409,'STATION_DISTANCE');
+  const client=await x.connect(a);await client.move(812,365);
+  denied(await act({...prayer,materialId:'71000014'}),400,'UNKNOWN_FIELD');
+  denied(await act({...prayer,action:'study'}),400,'STATION_ACTION');
+  denied(await x.act(a),409,'STATION_SCENE');
+  for(const [action,,id,name] of expected){
+    const body=action==='pray'?prayer:payload(action);
+    const data=success(await act(body));
+    assert.equal(data.changed,false);assert.equal(data.replayed,false);assert.equal(data.receipt.mission.changed,false);
+    assert.deepEqual(data.receipt.material,{id,name,quantity:1});
+    assert.equal(count(data.profile,id),count(first.profile,id)+1);
+    assert.deepEqual(economic(data.profile),economic(first.profile));
+    assert.equal(success(await act(body)).replayed,true);
+    denied(await act(payload(action)),429,'STATION_COOLDOWN');
+  }
+  assert.equal(success(await x.state(a)).station.dailyUsed,4);
+  assert.equal(success(await x.state(b)).station.dailyUsed,0);
+  assert.deepEqual(success(await x.missions(a)).missions.active,missions.active);
+  assert.equal(x.row('SELECT COUNT(*) AS n FROM station_interaction_receipts').n,0);
+  await x.restart();
+  x.place(a,{...start,scene:'1',x:630,y:295});
+  const replay=success(await act(prayer));
+  assert.equal(replay.replayed,true);assert.equal(replay.station.rules.scene,'1');assert.equal(replay.station.dailyUsed,4);
+  denied(await x.act(a,'station-trash',prayer.requestId),409,'STATION_REQUEST_CONFLICT');
+  const trash=success(await x.act(a));assert.equal(trash.station.dailyUsed,5);assert.equal(trash.receipt.mission.changed,true);
+  x.place(a,{...start,x:812});
+  denied(await act({...payload('ask'),requestId:trash.receipt.requestId}),409,'STATION_REQUEST_CONFLICT');
+  for(let i=5;i<20;i++){x.advance(60000);success(await act(payload('pray')));}
+  x.advance(60000);denied(await act(payload('pray')),429,'STATION_DAILY_LIMIT');
+  x.advance(86400000);assert.equal(success(await act(payload('study'))).station.dailyUsed,1);
+});

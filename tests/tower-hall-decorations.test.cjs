@@ -136,3 +136,18 @@ test('actual PNG bytes and independent alpha decoding validate all nine CSS clip
   }
   assert.equal(e.container.querySelectorAll('.door,.flag').length,4,'actual nine assets still create no new floor controls');
 });
+
+test('湿地还原长老和原地标，切图后不保留入口或拦截原有出口',()=>{
+  const e=setup();let guide=0;e.root.BoxCompanions={openGuide(){guide++;}};
+  e.load('7');const get=id=>e.document.getElementById(id),elder=get('wetlandElder');
+  assert.ok(elder);assert.match(elder.getAttribute('aria-label'),/长老/);
+  e.root.BoxSceneDecorations.refresh();assert.equal(get('wetlandElder'),elder);
+  elder.click();assert.equal(guide,1);
+  for(const id of ['marshO','soccer','moodnote','rainmaking','treeHouse'])assert.equal(get(id).getAttribute('role'),'button');
+  for(const [id,target] of [['marshO','6'],['treeHouse','treeHouse'],['mirrorWetlandIn','mirrorWetland'],['trailToillusionSwamp','illusionSwamp']]){
+    get(id).click();assert.deepEqual(e.exits.at(-1),{target,element:id});
+  }
+  e.load('1');assert.equal(get('wetlandElder'),null);elder.click();assert.equal(guide,1);
+  e.load('7');assert.notEqual(get('wetlandElder'),elder);
+  elder.click();assert.equal(guide,1);get('wetlandElder').click();assert.equal(guide,2);
+});
