@@ -245,3 +245,59 @@ test('first pick belongs to one carried instance, not the followed species or pu
   rejected(()=>e.action(choose('water')),'SPIRIT_BUSY');
   e.db.close();
 });
+
+test('paid solo changes select the light attack for only one owned instance, lock an entire fight, and preserve old cards',()=>{
+  for(const [id,name] of [['seedBaby','种子飞弹'],['dropBaby','水泡飞弹'],['numbMonkey','小火花'],['thunderMice','小闪电']]){
+    const e=setup({inventory:{spirits:[{id,instanceId:'starter',mp:3,location:'bag'},{id,instanceId:'twin',location:'bag'}]}});
+    const before=e.state,price=before.catalog.rules.changeSkillPrice;
+    const req={action:'changeSkill',instanceId:'starter',skillId:'quick',expectedRevision:e.profile.revision};
+    assert.equal(price,500);assert.deepEqual(before.spirits.quickSpirits,[]);
+    const saved=e.action(req);
+    assert.deepEqual(saved.profile,{...before.profile,coins:2500,revision:before.profile.revision+1});
+    assert.deepEqual(saved.spirits.quickSpirits,['starter']);
+    assert.equal(saved.changedSkill.skill.name,name);
+    rejected(()=>e.action(req),'SPIRIT_CHANGED');
+    const change=skillId=>({...req,skillId,expectedRevision:e.profile.revision});
+    rejected(()=>e.action(change('quick')),'SPIRIT_SKILL_EQUIPPED');
+    rejected(()=>e.action(change('heal')),'SPIRIT_SKILL');
+    rejected(()=>e.action({...change('element'),price:1}),'SPIRIT_FIELDS');
+    rejected(()=>e.action({...change('element'),instanceId:'outsider'}),'SPIRIT_NOT_OWNED');
+    const fight=e.action({action:'startFight',instanceId:'starter',mode:'trial'}).fight;
+    assert.equal(fight.player.skills[0].mp,3);assert.equal(fight.player.skills[0].name,name);
+    assert.equal(fight.player.skills[0].power,30);assert.equal(fight.player.skills[1].mp,15);
+    rejected(()=>e.action(change('element')),'SPIRIT_BUSY');
+    const turn={action:'fightTurn',fightId:fight.fightId,expectedTurn:0,move:'element'};
+    rejected(()=>e.action({...turn,power:999}),'SPIRIT_FIELDS');
+    const hit=e.action(turn);
+    assert.equal(hit.events[0].amount,Math.floor(fight.player.stats.attack*1.3-fight.enemy.stats.defense*.45));
+    assert.equal(hit.spirits.fight.player.mp,0);
+    rejected(()=>e.action({...turn,expectedTurn:1}),'SPIRIT_MP');
+    assert.equal(e.state.spirits.fight.turn,1);assert.equal(e.profile.coins,2500);
+    e.action({action:'abandonFight',fightId:fight.fightId});
+    const twin=e.action({action:'startFight',instanceId:'twin',mode:'trial'}).fight;
+    assert.equal(twin.player.skills[0].mp,12);
+    e.action({action:'abandonFight',fightId:twin.fightId});
+    e.action({action:'release',instanceId:'starter'});
+    assert.deepEqual(e.state.spirits.quickSpirits,[]);
+    e.action({action:'restore',instanceId:'starter'});
+    rejected(()=>e.action(change('element')),'SPIRIT_NOT_IN_BAG');
+    e.action({action:'carry',instanceId:'starter'});
+    assert.deepEqual(e.state.spirits.quickSpirits,['starter']);
+    assert.equal(e.action(change('element')).changedSkill.skill.mp,12);
+    assert.deepEqual(e.state.spirits.quickSpirits,[]);
+    assert.equal(e.profile.coins,2000);
+    e.db.close();
+  }
+});
+test('a short wallet cannot change a skill, and an active legacy fight without power keeps its original damage',()=>{
+  const e=setup({coins:499}),row=e.hatch('seedBaby').hatched,instanceId=row.instanceId;
+  rejected(()=>e.action({action:'changeSkill',instanceId,skillId:'quick',expectedRevision:e.profile.revision}),'INSUFFICIENT_FUNDS');
+  assert.deepEqual(e.state.spirits.quickSpirits,[]);assert.equal(e.profile.coins,499);
+  const f=e.action({action:'startFight',instanceId,mode:'trial'}).fight;
+  const state=JSON.parse(e.db.prepare('SELECT data FROM spirit_state WHERE account=?').get(e.account).data);
+  state.fight.player.skills=row.skills;
+  e.db.prepare('UPDATE spirit_state SET data=? WHERE account=?').run(JSON.stringify(state),e.account);
+  const turn=e.action({action:'fightTurn',fightId:f.fightId,expectedTurn:0,move:'element'});
+  assert.equal(turn.events[0].amount,Math.floor(row.stats.attack*1.65-f.enemy.stats.defense*.45));
+  assert.equal(turn.spirits.fight.player.mp,row.mp-12);e.db.close();
+});

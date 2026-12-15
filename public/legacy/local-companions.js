@@ -373,8 +373,8 @@
   function spiritCanEvolve(row){const threshold=knownNumber(spiritCatalog?.rules?.evolutionLevel),level=knownNumber(row?.level);return knownNumber(row?.evolution)===0&&threshold!==null&&level!==null&&level>=threshold&&spiritCanPay(spiritCatalog?.rules?.evolutionPrice);}
   // Keep confirmations inside the game so touch, keyboard and pointer users
   // all get the same reversible path. Never reuse a callback on a new panel.
-  function askSpirit(message,options,id=''){
-    decision={message,options,id};
+  function askSpirit(message,options,id='',preview=null){
+    decision={message,options,id,preview};
     refresh();
   }
   function renderDecision(){
@@ -385,6 +385,12 @@
     box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',choice.message);
     box.append(make('p','',choice.message));
     if(IDS.has(choice.id))box.append(picture(choice.id,'发现新精灵','spirit-decision-art'));
+    if(choice.preview){
+      const {current,next,coins,element}=choice.preview;
+      const compare=make('div','skill-compare');
+      compare.append(skillFace(make('div',''),current,element),make('b','','➜'),skillFace(make('div',''),next,element));
+      box.append(compare,make('small','skill-compare-note','单人战斗 · 不影响好友切磋 · 余额 '+coins+' 盒币'));
+    }
     const actions=make('div','spirit-decision-actions');
     for(const [name,fn] of choice.options){
       const control=button('spirit-decision-btn',name,()=>{
@@ -522,6 +528,42 @@
     }
     panel.append(tabs);
   }
+  function renderSkillBook(info,row){
+    const book=spiritCatalog?.soloBooks?.find(entry=>entry.id===row.id);
+    const price=knownNumber(spiritCatalog?.rules?.changeSkillPrice);
+    const expectedRevision=knownNumber(profile.revision),token=revision;
+    const quick=spiritState.quickSpirits?.includes(row.instanceId);
+    const current=quick?book?.quick:book?.element;
+    const next=quick?book?.element:book?.quick;
+    const skills=book?[current,book.heal]:row.skills||[];
+    info.classList.add('spirit-skill-book');
+    for(let i=0;i<4;i++){
+      const face=skillFace(make('div',''),skills[i],row.element);
+      if(!skills[i])face.setAttribute('aria-label','空技能位');
+      info.append(face);
+    }
+    const disabled=!current||!next||price===null||expectedRevision===null||!row.instanceId;
+    const locked=spiritLocked(row),poor=!spiritCanPay(price);
+    const change=button('spirit-switch-label','更换技能',()=>{
+      if(busy||decision||locked||poor||disabled||selectedSpirit!==row.instanceId)return;
+      const confirm=async()=>{
+        if(token!==revision||kind!=='storage'||selectedSpirit!==row.instanceId)return;
+        if(profile.revision!==expectedRevision){
+          fail(Error('精灵资料已更新，请重新确认。'));reloadSpirits();return;
+        }
+        const ack=await act({action:'changeSkill',instanceId:row.instanceId,skillId:next.id,expectedRevision});
+        if(token!==revision||kind!=='storage')return;
+        if(!ack){reloadSpirits();return;}
+        const status=panel.querySelector('.companion-status');
+        if(status)status.textContent=ack.message;
+      };
+      askSpirit('给'+row.name+'更换技能？\n本次消耗 '+price+' 盒币',[['确定更换',confirm],['再想想']],'',{current,next,coins:profile.coins,element:row.element});
+    });
+    change.textContent=disabled?'尚未取得技能资料':locked?'培养或战斗中':poor?'更换需 '+price+' 盒币 · 余额不足':'更换技能';
+    change.title=next&&price!==null?'单人战斗 · 可换为'+next.name+'，每次 '+price+' 盒币':'';
+    change.disabled=busy||disabled||locked||poor;
+    info.append(change);
+  }
   function renderBag(){
     if(kind!=='storage')return;panel.replaceChildren();panel.classList.add('spirit-five-bag');mainTabs();closeControl();
     const rows=ownedSpirits().filter(row=>row.location==='bag');if(!rows.some(row=>instance(row)===selectedSpirit))selectedSpirit=instance(rows[0])||'';const row=rows.find(row=>instance(row)===selectedSpirit);
@@ -549,9 +591,8 @@
         info.append(make('p','bag-biography','背景：'+(cardString(row.description)||type?.description||'暂无背景资料。')));
       }else if(detailTab==='attributes'){
         [['HP',knownNumber(row.hp)],['HP上限',knownNumber(row.stats?.maxHp)],['MP',knownNumber(row.mp)],['MP上限',knownNumber(row.stats?.maxMp)],['攻击',knownNumber(row.stats?.attack)],['防御',knownNumber(row.stats?.defense)],['速度',knownNumber(row.stats?.speed)],['成长经验',knownNumber(row.xp)]].forEach(([label,value])=>info.append(stat(label,value,'bag-value')));
-      }else if(detailTab==='skills'){
-        for(const skill of Array.isArray(row.skills)?row.skills:[]){const entry=make('p','bag-skill',skill.name+' · MP '+(knownNumber(skill.mp)??'—'));entry.append(make('span','bag-skill-description',skill.type==='heal'?'回复生命':'攻击对手'));info.append(entry);}if(!info.children.length)info.append(make('p','','尚未取得技能资料'));
-      }else if(detailTab==='items')renderMedicineBag(info,row);
+      }else if(detailTab==='skills')renderSkillBook(info,row);
+      else if(detailTab==='items')renderMedicineBag(info,row);
       else info.append(make('p','bag-unknown','星级：'+(knownNumber(row.stars,5)??'—')+'\n资质：—\n暂无更多资料。'));
       panel.append(info);
     }else{
@@ -768,7 +809,18 @@
       items.textContent=fightItems?'收起道具':'道具';items.setAttribute('aria-expanded',String(fightItems));
       items.disabled=blocked;controls.append(items);
       if(fightItems)panel.append(fightMedicineTray(fight,blocked,valid));
-      for(const [move,label,cost] of [['attack','普攻',0],['element','技能',12],['heal','恢复',15]]){const el=button('fight-action fight-action-'+move,label,()=>{if(!valid()||blocked)return;fightItems=false;act({action:'fightTurn',fightId:fight.fightId,expectedTurn:fight.turn,move});});el.textContent=label+(cost?' MP'+cost:'');el.disabled=busy||!!trialContext&&(!trialReady||trialLoading||!trialHere())||knownNumber(fight.player.mp)<cost;controls.append(el);}
+      const [strike,recover]=fight.player.skills||[];
+      const moves=[['attack','普攻',0],['element','技能',strike?.mp??12],['heal','恢复',recover?.mp??15]];
+      for(const [move,label,cost] of moves){
+        const el=button('fight-action fight-action-'+move,label,()=>{
+          if(!valid()||blocked)return;
+          fightItems=false;act({action:'fightTurn',fightId:fight.fightId,expectedTurn:fight.turn,move});
+        });
+        el.textContent=label+(cost?' MP'+cost:'');
+        if(move==='element'&&strike)el.title=strike.name+' · 消耗 '+cost+' MP';
+        el.disabled=blocked||knownNumber(fight.player.mp)<cost;
+        controls.append(el);
+      }
       const exit=button('fight-action fight-action-exit','离开战斗',async()=>{const token=revision,result=await act({action:'abandonFight',fightId:fight.fightId});if(result&&layer&&token===revision){battleEvents=[];spiritTab='bag';openStorage();}});exit.textContent='离开';exit.disabled=busy||!!trialContext&&(!trialReady||trialLoading||!trialHere());controls.append(exit);
     }else {const text=fight.status==='won'?'战斗胜利':fight.status==='lost'?'战斗结束':'已离开战斗';const reward=fight.reward;panel.append(make('div','fight-result',text+(reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'')));const done=button('fight-action fight-action-done','返回精灵背包',()=>{battleEvents=[];spiritTab='bag';openStorage();});done.textContent='返回';controls.append(done);}
     panel.append(controls,statusText());
@@ -837,9 +889,11 @@
     ['store','寄养','“寄养”可以把精灵送回精灵小屋的仓库。'],
     ['follow','跟随','“跟随”会让精灵陪你在盒子世界里散步。']
   ];
-  function skillFace(card,skill){
+  function skillFace(card,skill,element){
     const title=make('strong','',skill?.name||'');
-    card.append(title,make('span','',skill?'威力：'+(skill.power??'—'):''),
+    const heal=skill?.type==='heal';
+    if(heal||element)card.dataset.element=heal?'heal':element;
+    card.append(title,make('span','',!skill?'':heal?'回复体力':'威力：'+(skill.power??'—')),
       make('span','',skill?'消耗：'+skill.mp+' MP':''));
     card.classList.add('spirit-skill-face');
     return card;

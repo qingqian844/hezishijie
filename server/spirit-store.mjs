@@ -1,6 +1,6 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {SPIRIT_RULES as R,SPIRIT_SPECIES,SPIRIT_BY_ID,spiritLevel,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog} from './spirit-catalog.mjs';
+import {SPIRIT_RULES as R,SPIRIT_SPECIES,SPIRIT_BY_ID,spiritLevel,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -62,9 +62,24 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     const remainingMs=Math.max(0,row.readyAt-now());
     return {...row,remainingMs,ready:remainingMs===0};
   }
+  // Only non-default solo attacks need storage. Keep the instance key
+  // through storage, release and return, but never in public appearances.
+  function quickIds(data){return Array.isArray(data.quickSpirits)?data.quickSpirits:[];}
+  function changeSkill(profile,data,row,id){
+    if(!['element','quick'].includes(id))fail(400,'SPIRIT_SKILL','请先选择要装备的技能');
+    const ids=new Set(quickIds(data)),quick=id==='quick';
+    if(ids.has(row.instanceId)===quick)fail(409,'SPIRIT_SKILL_EQUIPPED','已经装备了这项技能');
+    charge(profile,R.changeSkillPrice);
+    if(quick)ids.add(row.instanceId);
+    else ids.delete(row.instanceId);
+    data.quickSpirits=[...ids];
+    return soloSkills(row.id,quick)[0];
+  }
   function view(profile,data){
     const preferred=profile.inventory.spirits.find(row=>row.instanceId===data.preferred&&row.location==='bag'&&SPIRIT_BY_ID.has(row.id));
-    return {version:1,preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned:profile.inventory.spirits.filter(row=>SPIRIT_BY_ID.has(row.id)),eggs:data.eggs.map(eggView),
+    const owned=profile.inventory.spirits.filter(row=>SPIRIT_BY_ID.has(row.id));
+    const quickSpirits=owned.filter(row=>quickIds(data).includes(row.instanceId)).map(row=>row.instanceId);
+    return {version:1,quickSpirits,preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
       canChooseStarter:!profile.inventory.spirits.length&&!data.eggs.length&&!one('SELECT claim FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit')};
@@ -115,7 +130,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     // The persisted trial receipt validates this interval exactly, even if
     // a clock tick lands between constructing the two properties.
     const startedAt=now();
-    data.fight={fightId:uuid(),instanceId:row.instanceId,mode,status:'active',turn:0,player:{id:row.id,name:row.name,level:row.level,stats:{...row.stats},hp:row.hp,mp:row.mp,skills:row.skills},enemy,log:[],startedAt,expiresAt:startedAt+R.fightExpiryMs,reward:null};
+    data.fight={fightId:uuid(),instanceId:row.instanceId,mode,status:'active',turn:0,player:{id:row.id,name:row.name,level:row.level,stats:{...row.stats},hp:row.hp,mp:row.mp,skills:soloSkills(row.id,quickIds(data).includes(row.instanceId))},enemy,log:[],startedAt,expiresAt:startedAt+R.fightExpiryMs,reward:null};
     if(mode==='trial'&&typeof profile.scene==='string'&&profile.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120){
       data.fight.trialOrigin={rulesVersion:TRIAL_RESULT_VERSION,context:context(profile)};
       run('INSERT INTO spirit_trial_starts VALUES(?,?,?,?,?,?,?)',data.fight.fightId,profile.account,row.instanceId,profile.scene,profile.server,data.fight.startedAt,JSON.stringify({origin:data.fight.trialOrigin,fight:data.fight}));
@@ -138,14 +153,31 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
       if(used.hp)events.push({target:'player',kind:'heal',amount:used.hp,text:used.name+' HP +'+used.hp});
       if(used.mp)events.push({target:'player',kind:'mana',amount:used.mp,text:used.name+' MP +'+used.mp});
     }
-    else if(body.move==='heal'){if(f.player.mp<15)fail(409,'SPIRIT_MP','魔法值不足');f.player.mp-=15;const amount=Math.min(f.player.stats.maxHp-f.player.hp,Math.max(12,Math.floor(f.player.stats.maxHp*.25)));f.player.hp+=amount;events.push({target:'player',kind:'heal',amount,text:'+'+amount});}
-    else {const cost=body.move==='element'?12:0;if(f.player.mp<cost)fail(409,'SPIRIT_MP','魔法值不足');f.player.mp-=cost;const attack=f.player.stats.attack*(cost?1.65:1),damage=Math.max(1,Math.floor(attack-f.enemy.stats.defense*.45)+random(0,4));f.enemy.hp=Math.max(0,f.enemy.hp-damage);events.push({target:'enemy',kind:'damage',amount:damage,text:'-'+damage});}
+    else if(body.move==='heal'){
+      const cost=f.player.skills?.find(skill=>skill.id==='heal')?.mp??15;
+      if(f.player.mp<cost)fail(409,'SPIRIT_MP','魔法值不足');
+      f.player.mp-=cost;
+      const amount=Math.min(f.player.stats.maxHp-f.player.hp,Math.max(12,Math.floor(f.player.stats.maxHp*.25)));
+      f.player.hp+=amount;events.push({target:'player',kind:'heal',amount,text:'+'+amount});
+    }
+    else {
+      // The opening snapshot is authoritative for this entire fight.
+      // Ongoing fights from before skill changes have no power field.
+      const skill=body.move==='element'?f.player.skills?.[0]:null;
+      const cost=body.move==='element'?(skill?.mp??12):0;
+      if(f.player.mp<cost)fail(409,'SPIRIT_MP','魔法值不足');
+      f.player.mp-=cost;
+      const attack=f.player.stats.attack*(cost?(100+(skill?.power??65))/100:1);
+      const damage=Math.max(1,Math.floor(attack-f.enemy.stats.defense*.45)+random(0,4));
+      f.enemy.hp=Math.max(0,f.enemy.hp-damage);
+      events.push({target:'enemy',kind:'damage',amount:damage,text:'-'+damage});
+    }
     if(f.enemy.hp>0){const damage=Math.max(1,Math.floor(f.enemy.stats.attack-f.player.stats.defense*.45)+random(0,3));f.player.hp=Math.max(0,f.player.hp-damage);events.push({target:'player',kind:'damage',amount:damage,text:'-'+damage});}
     row.hp=f.player.hp;row.mp=f.player.mp;f.turn++;f.log=[...f.log,...events.map(event=>({...event,turn:f.turn}))].slice(-40);
     if(f.enemy.hp===0)finishFight(profile,data,row,'won',before);else if(f.player.hp===0)finishFight(profile,data,row,'lost',before);return events;
   }
   function spiritAction(account,body){
-    const allow={buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action']};
+    const allow={buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action']};
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');fields(body,allow[body.action]);
     return transaction(()=>{const profile=requireProfile(account),data=read(account);migrate(profile);expired(data);let extra={},message='';
       if(body.action==='buyEgg'){
@@ -183,7 +215,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
       else if(body.action==='restore'){const index=data.released.findIndex(row=>row.instanceId===body.instanceId);if(index<0)fail(404,'SPIRIT_NOT_RELEASED','放生箱里没有这只精灵');if(profile.inventory.spirits.length>=R.maxOwned)fail(409,'SPIRIT_CAPACITY','精灵仓库已满');const row=data.released.splice(index,1)[0];row.location='storage';delete row.releasedAt;profile.inventory.spirits.push(row);message='精灵已返回仓库';}
       else {
         const row=owned(profile,body.instanceId);if(body.action!=='finishTraining'&&locked(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在培养或战斗');
-        if(body.action==='useMedicine'||body.action==='prefer'){
+        if(['useMedicine','prefer','changeSkill'].includes(body.action)){
           if(row.location!=='bag')fail(409,'SPIRIT_NOT_IN_BAG','请先把精灵放入随身背包');
           if(!safeInt(body.expectedRevision)||body.expectedRevision!==profile.revision)
             fail(409,'SPIRIT_CHANGED','精灵资料已变化，请重新确认');
@@ -192,6 +224,10 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
             if((data.preferred===row.instanceId)===body.preferred)fail(409,'SPIRIT_CHANGED','首选状态已变化，请重新确认');
             data.preferred=body.preferred?row.instanceId:null;
             message=body.preferred?row.name+'将优先出战':'已取消首选';
+          }else if(body.action==='changeSkill'){
+            const skill=changeSkill(profile,data,row,body.skillId);
+            extra.changedSkill={instanceId:row.instanceId,skill,price:R.changeSkillPrice};
+            message='已为'+row.name+'装备'+skill.name+'，消耗 '+R.changeSkillPrice+' 盒币';
           }else{
             const used=useMedicine(data,row,body.medicineId);
             extra.medicineUsed=used;

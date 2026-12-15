@@ -351,3 +351,34 @@ test('a failed cold bag read is retryable and does not turn the followed instanc
   assert.equal(e.requests.filter(x=>x.opts?.method).length,0);
   e.db.close();
 });
+
+test('the four skill cards include a reversible in-game preview; the chosen strike is used by the next real fight',async()=>{
+  const e=await setup({coins:999}),row=await e.born('seedBaby');
+  e.api.openSpirits(row.instanceId);await settle();e.label('精灵背包').click();e.label('技能').click();
+  const cards=()=>[...e.get('.bag-details').querySelectorAll('.spirit-skill-face')];
+  assert.equal(cards().length,4);assert.match(cards()[0].textContent,/叶片飞舞威力：65消耗：12 MP/);
+  assert.match(cards()[1].textContent,/生命恢复/);
+  e.label('更换技能').click();assert.match(e.get('.skill-compare').textContent,/叶片飞舞.*种子飞弹/);
+  assert.match(e.get('.spirit-decision').textContent,/更换技能？\n本次消耗 500 盒币/);
+  e.label('再想想').click();assert.equal(e.saved.coins,999);
+  e.label('更换技能').click();const yes=e.label('确定更换');yes.click();yes.click();await settle();
+  assert.equal(e.saved.coins,499);assert.equal(e.requests.filter(x=>x.opts?.body?.action==='changeSkill').length,1);
+  assert.equal(e.label('更换技能').disabled,true);assert.match(e.label('更换技能').textContent,/余额不足/);
+  assert.match(cards()[0].textContent,/种子飞弹威力：30消耗：3 MP/);await e.api.refresh();
+  assert.match(cards()[0].textContent,/种子飞弹/);
+  e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();
+  assert.equal(e.api.state.fight.player.skills[0].name,'种子飞弹');
+  const before=e.api.state.fight.player.mp;
+  e.label('技能').click();await settle();
+  assert.equal(e.api.state.fight.player.mp,before-3);
+  e.db.close();
+});
+test('an intervening account revision invalidates the skill change confirmation without spending',async()=>{
+  const e=await setup(),row=await e.born('dropBaby');
+  e.api.openSpirits(row.instanceId);await settle();e.label('精灵背包').click();e.label('技能').click();
+  e.label('更换技能').click();
+  e.adopt(e.store.spiritAction(e.state.account,{action:'follow',instanceId:row.instanceId}).profile);
+  e.label('确定更换').click();await settle();
+  assert.equal(e.saved.coins,3000);assert.equal(e.api.state.quickSpirits.length,0);
+  assert.equal(e.requests.filter(x=>x.opts?.body?.action==='changeSkill').length,0);e.db.close();
+});

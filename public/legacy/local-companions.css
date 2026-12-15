@@ -453,7 +453,7 @@
 .spirit-skill-face:before{content:'❧';display:grid;place-items:center;position:absolute;top:-6px;left:-4px;width:26px;height:26px;font:bold 23px/1 serif;color:#d6fc6c;border-radius:100%;background:radial-gradient(#2b8822,#043b17);border:3px solid #b68aba;box-shadow:0 1px 2px #301442}
 .spirit-skill-face strong,.spirit-skill-face>span{border-radius:4px;min-height:16px;white-space:nowrap;background:#8ce6f2;color:#143f56}
 .spirit-skill-face strong{background:#fff2ad;color:#87411d;font-weight:bold}
-.spirit-switch-label{grid-column:1/-1;justify-self:center;line-height:26px;font:bold 16px/27px 'Microsoft YaHei',sans-serif;padding-inline:18px;color:#fff2b7;text-shadow:1px 1px #8c2319;border:2px solid #8e1c0a;border-radius:6px;background:linear-gradient(#f35336,#b31b13)}
+.spirit-switch-label,.companion-panel button.spirit-switch-label{grid-column:1/-1;justify-self:center;line-height:26px;font:bold 16px/27px 'Microsoft YaHei',sans-serif;padding-inline:18px;color:#fff2b7;text-shadow:1px 1px #8c2319;border:2px solid #8e1c0a;border-radius:6px;background:linear-gradient(#f35336,#b31b13)}
 .companion-tutorial .demo-fight-avatar{position:absolute;left:7px;top:6px;width:66px;height:71px;object-fit:contain;background:linear-gradient(#57aaea,#fffac6);border-radius:50%;border:3px solid #d28820}
 .companion-tutorial .fight-card{top:5px;width:406px;padding-left:82px}
 .companion-tutorial .fight-card-player{left:1px}
@@ -495,3 +495,13 @@
 .spirit-five-bag .bag-prefer[aria-pressed=true] .bag-tool-art{box-shadow:0 0 0 3px #ffed64,0 1px 10px #c90,inset 0 0 0 2px #fff7a5}
 .spirit-first-marker{position:absolute;right:1px;top:1px;width:25px;height:25px;line-height:22px;font-size:19px;background:linear-gradient(#ff7a2a,#b92625);border:2px solid #fff163;box-sizing:border-box;color:#ffef66;text-shadow:0 1px 1px #722e19;border-radius:50%;pointer-events:none}
 .spirit-five-bag .spirit-first-marker{right:0;top:30px}
+
+.companion-panel button.spirit-switch-label{position:relative;min-width:108px;box-shadow:inset 0 1px #ff9949,0 2px #7f4c2a}
+.companion-panel button.spirit-switch-label:disabled{color:#fff;background:#786350;border-color:#654423;text-shadow:1px 1px #48331d;box-shadow:none;font-size:14px}
+.spirit-skill-face[data-element=fire]:before{content:'♨';color:#fff5a8;background:radial-gradient(#fb862d,#8f1c09)}
+.spirit-skill-face[data-element=water]:before{content:'≈';color:#daffff;background:radial-gradient(#4fcfde,#1648af)}
+.spirit-skill-face[data-element=thunder]:before{content:'ϟ';color:#fff593;background:radial-gradient(#b178ce,#47246f)}
+.spirit-skill-face[data-element=heal]:before{content:'+';color:#fffbe6;background:radial-gradient(#fc6263,#9a1e4d)}
+.skill-compare{display:grid;grid-template-columns:148px 32px 148px;align-items:center;text-align:center;font-size:24px;color:#b55217}
+.skill-compare-note{font-size:14px;color:#753917}
+.spirit-decision-box:has(.skill-compare){gap:16px;width:470px;padding:22px 20px}
