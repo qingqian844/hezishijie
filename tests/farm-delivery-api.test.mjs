@@ -7,6 +7,7 @@ import {mkdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {join,resolve,sep} from 'node:path';
 import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
+import {MISSIONS,CITIZEN_LEVEL_XP} from '../server/mission-catalog.mjs';
 import {hashPassword} from '../server/auth.mjs';
 const cotton='22000001',orderId='local-niuniu-cotton';let passwordHash;
 async function fixture(t){
@@ -89,4 +90,73 @@ test('parallel farm board is linked to the authenticated farm and its real picku
   assert.equal(replay.body.farm.challengeTasks[1].status,'active');
   assert.equal((await post(a,claim)).body.code,'FARM_TASK_ALREADY_CLAIMED');
   assert.equal((await post(b,claim)).body.code,'FARM_TASK_INCOMPLETE');
+});
+
+function readyForDelivery(x,a,{stock=100,dotgrass=0,fullBag=false}={}){
+  const mission=MISSIONS.find(row=>row.id==='1006'),now=2000000000000;
+  const state={version:1,activeId:mission.id,step:4,dialogueIndex:0,points:{},claimed:MISSIONS.slice(0,MISSIONS.indexOf(mission)).map(row=>row.id),
+    acceptedAt:now,readyAt:null,tutorial:{moved:true,changedScene:true,acknowledged:true}};
+  x.db.prepare('INSERT OR REPLACE INTO mission_progress VALUES(?,?,?)').run(a.account,JSON.stringify(state),now);
+  const profile=x.store.getProfile(a.account);
+  profile.citizen={xp:CITIZEN_LEVEL_XP[mission.level-1],honor:800};
+  if(fullBag)profile.inventory.items=Array.from({length:9999},()=>['材料','71000011',3]);
+  x.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(profile),a.account);
+  x.patchFarm(a,f=>{f.produce[cotton]=stock;f.produce['22000016']=dotgrass;f.magicCrystals=15;});
+}
+
+test('第二集送货：并发重试只弹一次七色花完成卡，交易和四项奖励均只到账一次',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('隔壁农场');
+  readyForDelivery(x,a);readyForDelivery(x,b);
+  const before=x.store.getProfile(a.account);
+  const replies=await Promise.all([x.sale(a),x.sale(a),x.sale(a)]);
+  assert.ok(replies.every(r=>r.status===200));
+  const awarded=replies.filter(r=>r.body.missionReward);assert.equal(awarded.length,1);
+  const {body:r}=awarded[0];assert.equal(r.replayed,false);assert.equal(r.sale.coins,100);
+  assert.equal(r.farm.magicCrystals,19);assert.equal(r.sale.crystals,4);assert.equal(r.delivery.merchants[0].favor,1);
+  assert.deepEqual(r.missionReward,{id:'1006',coins:50,honor:600,xp:600,produce:[{id:'22000016',name:'点子草',quantity:40}],items:[{id:'71000015',name:'嫩树叶',quantity:3}]});
+  assert.ok(r.missions.claimed.includes('1006'));assert.equal(r.missions.available.id,'1007');
+  for(const {body} of replies){
+    assert.equal(body.profile.coins,before.coins+150);assert.equal(body.profile.citizen.honor,1400);
+    assert.equal(body.profile.citizen.xp,before.citizen.xp+600);
+    assert.equal(body.profile.inventory.items.filter(row=>row[1]==='71000015').length,3);
+    assert.equal(body.farm.produce[cotton],50);assert.equal(body.farm.produce['22000016'],40);
+    assert.equal(body.delivery.history.length,1);assert.deepEqual(body.sale,r.sale);
+    assert.equal(body.profile.revision,r.profile.revision);
+  }
+  assert.deepEqual(x.store.getProfile(a.account),r.profile);
+  assert.equal(x.store.getMissions(b.account).missions.active.status,'active');
+  assert.equal((await x.request(a,'/api/missions/action',{method:'POST',body:{action:'claim',missionId:'1006'}})).body.code,'MISSION_ALREADY_CLAIMED');
+  const second=await x.sale(a,{orderId,batches:1,requestId:'second-later-order'});
+  assert.equal(second.status,200);assert.equal(second.body.missionReward,undefined);
+  assert.equal(second.body.profile.coins,r.profile.coins+100);assert.equal(second.body.farm.magicCrystals,23);
+  assert.equal(second.body.farm.produce['22000016'],40);assert.equal(second.body.profile.citizen.honor,1400);
+});
+
+test('满仓或满背包时送货仍有效，不留下部分奖励，清理后可在任务书补领一次',async t=>{
+  const x=await fixture(t);
+  for(const fullBag of [false,true]){
+    const a=x.user();readyForDelivery(x,a,{stock:50,dotgrass:fullBag?0:9970,fullBag});
+    const before=x.store.getProfile(a.account),{body:r,status}=await x.sale(a);
+    assert.equal(status,200);assert.equal(r.missionReward,undefined);assert.match(r.missionPending,/已满/);
+    assert.equal(r.missions.active.status,'ready');assert.equal(r.profile.coins,before.coins+100);
+    assert.equal(r.profile.citizen.honor,800);assert.equal(r.farm.magicCrystals,19);assert.equal(r.farm.produce[cotton],0);
+    assert.equal(r.farm.produce['22000016'],fullBag?0:9970);assert.equal(r.profile.inventory.items.length,before.inventory.items.length);
+    assert.equal((await x.sale(a)).body.replayed,true);
+    x.patchFarm(a,f=>{f.produce['22000016']=0;});
+    if(fullBag)x.db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.items',json('[]')) WHERE account=?").run(a.account);
+    const claim=()=>x.request(a,'/api/missions/action',{method:'POST',body:{action:'claim',missionId:'1006'}});
+    const retry=await claim();assert.equal(retry.status,200);assert.equal(retry.body.profile.coins,before.coins+150);
+    assert.equal(x.store.getFarm(a.account).farm.produce['22000016'],40);
+    assert.equal((await claim()).body.code,'MISSION_ALREADY_CLAIMED');
+  }
+});
+
+test('送货后奖励写入异常时整笔撤销，修复后可用原单号重试',async t=>{
+  const x=await fixture(t),a=x.user();readyForDelivery(x,a);
+  x.db.exec("CREATE TRIGGER stop_prize BEFORE UPDATE OF data ON farms WHEN json_extract(NEW.data,'$.produce.22000016')>0 BEGIN SELECT RAISE(ABORT,'prize failure'); END");
+  const before=x.store.getProfile(a.account);assert.throws(()=>x.store.farmDeliveryAction(a.account,{orderId,batches:1,requestId:'http-delivery-request'}),/prize failure/);
+  assert.deepEqual(x.store.getProfile(a.account),before);assert.equal(x.store.getMissions(a.account).missions.active.status,'active');
+  const after=x.store.getFarmDeliveries(a.account);
+  assert.equal(after.delivery.history.length,0);assert.equal(after.farm.produce[cotton],100);assert.equal(after.farm.magicCrystals,15);
+  x.db.exec('DROP TRIGGER stop_prize');assert.equal((await x.sale(a)).body.missionReward.id,'1006');
 });

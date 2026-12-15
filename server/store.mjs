@@ -274,7 +274,27 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const stationInteractions=createStationInteractionStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const library=createLibraryStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   flea=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
-  const {iceCreamStock,grantSignInSeeds,...life}=createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
+  const {iceCreamStock,grantSignInSeeds,farmDeliveryAction:recordDelivery,...life}=createLifeStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
+  function farmDeliveryAction(account,body) {
+    return transaction(()=>{
+      const sale=recordDelivery(account,body),active=sale.missions?.active;
+      // Only the fresh delivery that actually finished the last step can auto-claim it.
+      if(sale.replayed||active?.id!=='1006'||active.status!=='ready')return sale;
+      // Reuse the ordinary claim, including its anti-replay and capacity checks.
+      // A full bag must leave the sale settled and the mission ready to collect.
+      db.exec('SAVEPOINT delivery_prize');
+      try{
+        const claim=missions.missionAction(account,{action:'claim',missionId:active.id});
+        const fresh=life.getFarmDeliveries(account);
+        db.exec('RELEASE delivery_prize');
+        return {...sale,...fresh,missions:claim.missions,missionReward:{id:active.id,...claim.reward}};
+      }catch(error){
+        db.exec('ROLLBACK TO delivery_prize; RELEASE delivery_prize');
+        if(!(error instanceof ApiError)||!['PRODUCE_CAPACITY','MISSION_INVENTORY_FULL','CITIZEN_LIMIT','BALANCE_LIMIT','REVISION_LIMIT'].includes(error.code))throw error;
+        return {...sale,missionPending:error.message};
+      }
+    });
+  }
   const social=createSocialStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,isHomeLocked:life.isHomeLocked});
   const magic=createMagicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining,
     missionHooks:missions.missionHooks,blocked:social.isSocialBlocked});
@@ -368,5 +388,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }

@@ -25,3 +25,26 @@
 .fd-order .fd-replay{position:absolute;right:94px;top:126px;padding:3px 7px;
   border:2px solid #8c4d24;border-radius:11px;background:linear-gradient(#ffec9b,#ffc855);color:#693a16;font-size:13px;font-weight:bold}
 .fd-replay:before{content:'▶ ';color:#bd541e}
+
+/* 送货的飘字在订单上沿，任务卡独立于会刷新的订单表单。 */
+.fd-order .fd-stock{color:#77502b;font-size:13px;line-height:17px}
+.fd-prize{background:transparent}
+.fd-prize .mission-prize-card{margin-top:-9px;animation:fd-prize-appear .23s ease-out}
+.fd-prize .mission-prizes{margin-top:31px;max-height:116px;overflow:visible}
+.fd-prize .mission-prize-title{line-height:57px}
+.fd-prize .mission-won{gap:6px 1px;font-weight:700}
+.fd-prize .mission-won b{font-size:13px;color:#cf500c}
+.fd-prize .mission-primary{position:absolute;bottom:-39px;left:50%;transform:translateX(-50%);padding:2px 16px}
+.fd-payout{position:absolute;top:125px;left:50%;z-index:16;pointer-events:none}
+.fd-payout>span{display:flex;position:absolute;align-items:center;justify-content:center;left:-120px;width:240px;gap:9px;font:bold 53px/60px Arial,sans-serif;color:#f39100;-webkit-text-stroke:8px white;paint-order:stroke fill;filter:drop-shadow(0 2px 2px #86480099);animation:fd-award-up 1.36s ease-out both}
+.fd-payout .fd-earned:nth-child(2){animation-delay:.3s}
+.fd-payout .fd-earned:nth-child(3){animation-delay:.6s}
+.fd-payout .fd-earned:nth-child(4){animation-delay:.9s}
+.fd-payout i{display:inline-block;width:47px;height:48px;margin:0;background:center/contain no-repeat;text-align:center;color:#ed3153;font:normal 46px/48px Arial}
+.fd-payout span.fd-payout-coins{animation-delay:.29s}
+.fd-payout span.fd-payout-crystals{animation-delay:.58s}
+.fd-payout-coins i{background-image:url('canvas/tetris/coin.svg')}
+.fd-payout-crystals i{background-image:url('life/field/farm-crystal.svg')}
+@keyframes fd-prize-appear{from{opacity:.25;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes fd-award-up{from{opacity:0;transform:translateY(43px) scale(.65)}13%{opacity:1;transform:translateY(6px) scale(1.05)}57%{opacity:1;transform:translateY(-100px)}to{opacity:0;transform:translateY(-193px)}}
+@media(prefers-reduced-motion:reduce){.fd-prize .mission-prize-card,.fd-payout span{animation:none}.fd-payout{display:none}}

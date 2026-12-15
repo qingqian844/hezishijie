@@ -200,7 +200,7 @@
     const card=make('div','mission-npc-card'),portrait=make('img','mission-npc-portrait');card.dataset.npcId=dialogue.npcId;portrait.src='/legacy/UI/missions/scarecrow-hznc-1-v1.png';portrait.alt=dialogue.npcName;portrait.draggable=false;
     card.append(make('span','mission-npc-step',shown(step.number)),portrait,make('span','mission-npc-caption',dialogue.npcName));return card;
   }
-  function receiptPopup(data){
+  function receiptPopup(data,dismiss){
     const popup=make('div','mission-prize-card');
     popup.setAttribute('role','group');popup.setAttribute('aria-label','任务完成');
     popup.append(make('strong','mission-prize-title','任务完成'));
@@ -213,16 +213,32 @@
     };
     add('荣誉',data.honor,'60002');
     add('盒币',data.coins,'60001');
-    for(const row of [...(data.items||[]),...(data.produce||[])])
+    for(const row of [...(data.produce||[]),...(data.items||[])])
       add(row.name,row.quantity,row.id);
     if(!prizes.children.length)prizes.append(make('span','', '任务已完成'));
-    popup.append(prizes,button('mission-primary','知道了',()=>{
+    popup.append(prizes,button('mission-primary','知道了',dismiss||(()=>{
       if(rewardNotice!==data||busy||!currentUi())return;
       rewardNotice=null;
       if(chapterMissions(browsingChapter()).some(row=>row.id===state.available?.id))selected=state.available.id;
       presentation='auto';render();
-    },busy));
+    }),!dismiss&&busy));
     return popup;
+  }
+  // A successful delivery carries the same authoritative reward as an ordinary
+  // mission claim. No second write, no cached/estimated payout on the client.
+  function deliveryReceipt(data,dismiss){
+    const p=data?.profile,here=scope(),missions=data?.missions;
+    if(here.scene!=='farm'||!here.account||!p||!sameScope(here,room(p))||!valid(p.revision)||
+       String(p.visitOwner||p.account)!==here.account||data.replayed!==false||!data.receiptId||data.sale?.id!==data.receiptId||
+       String(data.delivery?.owner?.account)!==here.account||!missions)return null;
+    // Delivery already adopted this profile. Do not broadcast it (and refresh farms) twice.
+    if(liveProfile().revision!==p.revision)return null;
+    state=missions;setHint(state);emit();
+    if(layer)render();
+    const reward=data.missionReward;
+    if(reward?.id!=='1006'||!Array.isArray(missions.claimed)||!missions.claimed.includes(reward.id)||
+       !valid(reward.honor)||!valid(reward.coins)||!Array.isArray(reward.produce)||!Array.isArray(reward.items))return null;
+    return receiptPopup(reward,dismiss);
   }
   function renderMissionDetail(){
     const detail=make('div','mission-book-detail');
@@ -502,6 +518,6 @@
     if(!initialized){initialized=true;root.addEventListener('box:profile',event=>onProfile(event.detail));root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('box:hotspot',event=>{if(event.detail?.dialogue&&layer)close(false);});root.addEventListener('box:logout',()=>{state=null;hint=null;shownStories.clear();paintMarker();invalidateRoom();});root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close(false);});}
     return api;
   }
-  const api={init,open,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
+  const api={init,open,deliveryReceipt,openCitizen:()=>open(undefined,true),close,refresh,onProfile,sceneChanged,getCitizen:citizen,get visible(){return !!layer;},get busy(){return busy;},get state(){return state;}};
   root.BoxMissions=api;
 })(window);

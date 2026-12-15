@@ -59,7 +59,7 @@
 .mission-reward-amount{position:absolute;right:3px;bottom:1px;max-width:38px;font-size:12px;line-height:14px;color:#795b29;font-weight:700;white-space:nowrap}
 .mission-reward-fallback-name{position:absolute;left:2px;right:2px;top:2px;height:30px;overflow:auto;font-size:10px;line-height:11px;text-align:center;overflow-wrap:anywhere;scrollbar-width:thin}
 .mission-reward-label,.mission-reward-preview-label{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.mission-panel .mission-primary{display:block;clear:both;margin:12px auto 0;padding:6px 25px;min-width:120px;max-width:100%;border:2px solid #986631;border-radius:9px;background:linear-gradient(#ffe695 0,#ffdc6a 48%,#eeb44a 52%,#f4c161);box-shadow:inset 0 1px #fff7c5,1px 2px 0 #b79354;font-size:16px;line-height:23px;font-weight:700;color:#7c4d20;text-shadow:0 1px #fff0a5}
+.mission-panel .mission-primary,.fd-prize .mission-primary{display:block;clear:both;margin:12px auto 0;padding:6px 25px;min-width:120px;max-width:100%;border:2px solid #986631;border-radius:9px;background:linear-gradient(#ffe695 0,#ffdc6a 48%,#eeb44a 52%,#f4c161);box-shadow:inset 0 1px #fff7c5,1px 2px 0 #b79354;font-size:16px;line-height:23px;font-weight:700;color:#7c4d20;text-shadow:0 1px #fff0a5}
 .mission-complete{font-size:15px;line-height:26px;color:#56902f;text-align:center;margin:13px 0}.mission-receipt{text-align:center;font-size:14px;line-height:23px;color:#9b762b}.mission-receipt p{margin:4px 0}
 .mission-book-detail>.mission-tutorial-page{top:0;height:354px;padding:10px 13px}
 .mission-book-detail>.mission-tutorial-page>.mission-name{position:static;width:auto;height:auto;margin:0 0 8px;overflow:visible;clip-path:none;white-space:normal}
@@ -118,7 +118,7 @@
 .mission-prizes{margin:14px auto 0;display:flex;align-items:center;justify-content:space-evenly;max-width:365px;min-height:108px;max-height:195px;overflow:auto;flex-wrap:wrap;gap:5px}
 .mission-won{display:grid;grid-template-columns:auto auto;align-items:center;gap:7px 4px;font-size:15px;color:#703214}
 .mission-won b{color:#ad4920}.mission-won-label{grid-column:1/3}
-#missionLayer img.mission-won-img,.mission-won-box{width:45px;height:48px;object-fit:contain;justify-self:end;margin:0}
+#missionLayer img.mission-won-img,#farmDeliveryLayer .mission-won-img,.mission-won .mission-reward-material,.mission-won-box{width:45px;height:48px;object-fit:contain;justify-self:end;margin:0}
 .mission-won-box{background:url('UI/gui/gift.png') center/contain no-repeat;font-size:0}
 .mission-prize-card button.mission-primary{margin:0 auto 8px;min-width:94px;background:linear-gradient(#ffdd52,#ffa220);border-color:#ce7416;color:#77320d}
 

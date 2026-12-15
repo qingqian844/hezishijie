@@ -55,21 +55,21 @@ test('real cotton crops produce stock for one order and the next order rejects a
   x.advance(180000);for(let plot=0;plot<4;plot++)x.store.farmAction(a,{action:'harvest',plot});assert.equal(x.store.getFarm(a).farm.produce[cotton],43);assert.equal(x.store.getFarm(a).farm.xp,8);
   x.store.farmAction(a,{action:'buy',cropId:cotton});x.store.farmAction(a,{action:'sow',cropId:cotton,plot:0});x.store.farmAction(a,{action:'water',plot:0});x.advance(180000);x.store.farmAction(a,{action:'harvest',plot:0});assert.equal(x.store.getFarm(a).farm.produce[cotton],54);
   const before=x.store.getProfile(a),first=x.sale(a);assert.equal(first.sale.quantity,50);assert.equal(first.sale.coins,100);assert.equal(first.profile.coins,before.coins+100);assert.equal(first.profile.revision,before.revision+1);
-  assert.equal(first.farm.produce[cotton],4);assert.equal(first.delivery.merchants[0].favor,1);assert.equal(first.delivery.orders[0].shortfall,46);assert.equal(first.farm.magicCrystals,3);assert.equal(first.sale.favorDelta,1);
+  assert.equal(first.farm.produce[cotton],4);assert.equal(first.delivery.merchants[0].favor,1);assert.equal(first.delivery.orders[0].shortfall,46);assert.equal(first.sale.crystals,4);assert.equal(first.farm.magicCrystals,7);assert.equal(first.sale.favorDelta,1);
   const snapshot=x.snapshot();assert.throws(()=>x.sale(a,1,'second-delivery-request'),{code:'DELIVERY_PRODUCE_REQUIRED'});assert.equal(x.snapshot(),snapshot);assert.equal(x.store.getFarmDeliveries(a).delivery.history.length,1);
 });
 
 test('batch selection uses real quantities and server unit price, retaining unrelated produce and currencies',async t=>{
   const x=await fixture(t),a=x.user();x.patchFarm(a,f=>{f.produce={[cotton]:154,[strawberry]:11};f.magicCrystals=5;});x.patchProfile(a,p=>{p.bankCoins=890;p.inventory.gems.push(['fixture','测试保留']);});
   const before=x.store.getProfile(a),r=x.sale(a,3);assert.equal(r.sale.quantity,150);assert.equal(r.sale.coins,300);assert.equal(r.sale.favorDelta,3);assert.equal(r.farm.produce[cotton],4);assert.equal(r.farm.produce[strawberry],11);
-  assert.equal(r.profile.coins,before.coins+300);assert.equal(r.profile.bankCoins,890);assert.deepEqual(r.profile.inventory,before.inventory);assert.equal(r.farm.magicCrystals,5);assert.equal(r.delivery.merchants[0].favor,3);
+  assert.equal(r.profile.coins,before.coins+300);assert.equal(r.profile.bankCoins,890);assert.deepEqual(r.profile.inventory,before.inventory);assert.equal(r.sale.crystals,12);assert.equal(r.farm.magicCrystals,17);assert.equal(r.delivery.merchants[0].favor,3);
   x.patchFarm(a,f=>{f.produce[cotton]=9999;});assert.equal(x.store.getFarmDeliveries(a).delivery.orders[0].maxBatches,99);
 });
 
 test('unowned goods, noninteger batches, unknown orders, unsafe nonces and forged fields cannot alter state',async t=>{
   const x=await fixture(t),a=x.user();x.patchFarm(a,f=>{f.produce[cotton]=100;});
   const body={orderId,batches:1,requestId:'strict-delivery-request'};
-  for(const extra of [{account:a},{owner:a},{merchantId:'nnxz_1'},{cropId:cotton},{quantity:50},{unitPrice:999},{coins:10000},{cost:0},{favor:3},{at:0},{inventory:{}}]){const snap=x.snapshot();assert.throws(()=>x.store.farmDeliveryAction(a,{...body,...extra}),{code:'UNKNOWN_FIELD'});assert.equal(x.snapshot(),snap);}
+  for(const extra of [{account:a},{owner:a},{merchantId:'nnxz_1'},{cropId:cotton},{quantity:50},{unitPrice:999},{coins:10000},{crystals:123},{crystalsPerBatch:12},{missionReward:{}},{cost:0},{favor:3},{at:0},{inventory:{}}]){const snap=x.snapshot();assert.throws(()=>x.store.farmDeliveryAction(a,{...body,...extra}),{code:'UNKNOWN_FIELD'});assert.equal(x.snapshot(),snap);}
   for(const batches of [0,-1,1.5,100,NaN,'1'])assert.throws(()=>x.store.farmDeliveryAction(a,{...body,batches}),{code:'INVALID_DELIVERY_BATCHES'});
   for(const requestId of [undefined,'short','space request','控制\u0000号码'])assert.throws(()=>x.store.farmDeliveryAction(a,{...body,requestId}),{code:'INVALID_REQUEST_ID'});
   assert.throws(()=>x.store.farmDeliveryAction(a,{...body,orderId:'__proto__'}),{code:'DELIVERY_ORDER_NOT_FOUND'});const before=x.snapshot();assert.throws(()=>x.sale(a,3),{code:'DELIVERY_PRODUCE_REQUIRED'});assert.equal(x.snapshot(),before);
@@ -116,7 +116,7 @@ test('merchant favor capacity rejects a transaction without losing crop stock',a
 
 test('orders, inventories, favor and replay receipts survive a real SQLite restart',async t=>{
   const x=await fixture(t),a=x.user();x.patchFarm(a,f=>{f.produce[cotton]=104;});const first=x.sale(a),profile=x.store.getProfile(a);x.reopen();
-  const state=x.store.getFarmDeliveries(a);assert.equal(state.farm.produce[cotton],54);assert.equal(state.delivery.merchants[0].favor,1);assert.equal(state.delivery.history[0].id,first.receiptId);assert.deepEqual(state.profile,profile);
+  const state=x.store.getFarmDeliveries(a);assert.equal(state.farm.produce[cotton],54);assert.equal(state.delivery.merchants[0].favor,1);assert.deepEqual(state.delivery.history[0],first.sale);assert.equal(state.farm.magicCrystals,4);assert.deepEqual(x.sale(a).sale,first.sale);assert.deepEqual(state.profile,profile);
   assert.equal(x.sale(a).replayed,true);assert.deepEqual(x.store.getProfile(a),profile);assert.equal(x.sale(a,1,'after-restart-new-request').farm.produce[cotton],4);
 });
 
@@ -164,7 +164,7 @@ test('adding delivery/progress tables does not rewrite an existing profile/farm 
 test('granny strawberry order consumes forty at four coins and preserves independent merchant favor',async t=>{
   const x=await fixture(t),a=x.user();x.patchFarm(a,f=>{f.produce[strawberry]=53;f.produce[cotton]=50;});
   const r=x.store.farmDeliveryAction(a,{orderId:'local-granny-strawberry',batches:1,requestId:'granny-strawberry-request'});assert.equal(r.sale.quantity,40);assert.equal(r.sale.coins,160);assert.equal(r.profile.coins,3160);assert.equal(r.farm.produce[strawberry],13);
-  assert.match(r.message,/食神奶奶好感增加 1/);
+  assert.equal(r.sale.crystals,6);assert.equal(r.farm.magicCrystals,6);assert.match(r.message,/食神奶奶好感增加 1/);
   const order=r.delivery.orders.find(item=>item.merchantId==='nongse_1');assert.equal(order.shortfall,27);assert.equal(order.canSell,false);assert.equal(r.delivery.merchants.find(item=>item.id==='nongse_1').favor,1);assert.equal(r.delivery.merchants.find(item=>item.id==='nnxz_1').favor,0);
   const snap=x.snapshot();assert.throws(()=>x.store.farmDeliveryAction(a,{orderId:'local-granny-strawberry',batches:1,requestId:'granny-second-request'}),{code:'DELIVERY_PRODUCE_REQUIRED'});assert.equal(x.snapshot(),snap);
 });
@@ -197,4 +197,16 @@ test('existing nine-minute strawberry snapshot keeps its earlier two-produce fiv
   x.patchFarm(a,f=>Object.assign(f.plots[0],{cropId:strawberry,plantedAt:x.now()-1000,readyAt:x.now()+539000,watered:false,sunned:false,growthRules:rules}));
   const before=x.raw(a);x.reopen();let r=x.store.getFarm(a);assert.deepEqual(r.farm.plots[0].growthRules,rules);assert.equal(r.farm.plots[0].readyAt,x.now()+539000);assert.equal(x.raw(a).profile,before.profile);
   x.store.farmAction(a,{action:'water',plot:0});x.store.farmAction(a,{action:'sun',plot:0});x.advance(540000);r=x.store.farmAction(a,{action:'harvest',plot:0});assert.deepEqual(r.harvest,{cropId:strawberry,quantity:4,xp:5});assert.equal(r.farm.produce[strawberry],4);
+});
+
+test('送货水晶达到上限时整笔回滚，旧收据按原记录重放，不补发水晶',async t=>{
+  const x=await fixture(t),a=x.user(),limit=lifeCatalog().rules.maxCrystals;
+  x.patchFarm(a,f=>{f.produce[cotton]=100;f.magicCrystals=limit-4;});
+  const before=x.snapshot();assert.throws(()=>x.sale(a,2),{code:'CRYSTAL_CAPACITY'});assert.equal(x.snapshot(),before);
+  const sale=x.sale(a);assert.equal(sale.farm.magicCrystals,limit);
+  assert.deepEqual(x.sale(a).sale,sale.sale);assert.equal(x.sale(a).farm.magicCrystals,limit);
+  x.inspect(db=>db.prepare("UPDATE farm_receipts SET crystal_delta=0,detail=json_remove(detail,'$.sale.crystals') WHERE id=?").run(sale.receiptId));
+  x.patchFarm(a,f=>{f.magicCrystals=limit-4;});
+  const old=x.sale(a);assert.equal(old.replayed,true);assert.equal(old.sale.crystals,0);
+  assert.equal(old.delivery.history[0].crystals,0);assert.equal(old.farm.magicCrystals,limit-4);
 });

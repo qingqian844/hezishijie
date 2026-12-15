@@ -11,12 +11,12 @@ export const FARM_DELIVERY_MERCHANTS=Object.freeze([
   Object.freeze({id:'nongse_1',name:'食神奶奶',pageId:'nnxz',source:{identityRecovered:true,identitySource:'mission/data/1041.xml',pageConfirmedByVideo:true}})
 ]);
 export const FARM_DELIVERY_ORDERS=Object.freeze([
-  Object.freeze({id:'local-niuniu-cotton',merchantId:'nnxz_1',cropId:'22000001',batchQuantity:50,unitPrice:2,coinsPerBatch:100,
-    source:{originalOrderIdRecovered:false,productIdRecovered:true,batchQuantityConfirmedByVideo:true,unitPriceConfirmedByVideo:true,singleBatchFavorConfirmedByVideo:true,video:'t17/t18 34:58-35:02'},reconstructed:true}),
-  Object.freeze({id:'local-granny-strawberry',merchantId:'nongse_1',cropId:'22000002',batchQuantity:40,unitPrice:4,coinsPerBatch:160,
-    source:{originalOrderIdRecovered:false,productIdRecovered:true,batchQuantityConfirmedByVideo:true,unitPriceConfirmedByVideo:true,singleBatchFavorConfirmedByVideo:true,video:'v10/v12 38:51-38:59'},reconstructed:true})
+  Object.freeze({id:'local-niuniu-cotton',merchantId:'nnxz_1',cropId:'22000001',batchQuantity:50,unitPrice:2,coinsPerBatch:100,crystalsPerBatch:4,
+    source:{originalOrderIdRecovered:false,productIdRecovered:true,batchQuantityConfirmedByVideo:true,unitPriceConfirmedByVideo:true,singleBatchFavorConfirmedByVideo:true,singleBatchCrystalsConfirmedByVideo:true,video:'t17/t18 34:58-35:02'},reconstructed:true}),
+  Object.freeze({id:'local-granny-strawberry',merchantId:'nongse_1',cropId:'22000002',batchQuantity:40,unitPrice:4,coinsPerBatch:160,crystalsPerBatch:6,
+    source:{originalOrderIdRecovered:false,productIdRecovered:true,batchQuantityConfirmedByVideo:true,unitPriceConfirmedByVideo:true,singleBatchFavorConfirmedByVideo:true,singleBatchCrystalsConfirmedByVideo:true,video:'v10/v12 38:51-38:59'},reconstructed:true})
 ]);
 export const FARM_DELIVERY_RULES=Object.freeze({scene:'farm',ownFarmOnly:true,maxBatches:99,maxFavor:1000000000,
   initialFavor:0,favorPerBatch:1,repeatableWithActualInventory:true,relationGifts:false,
-  reconstructed:true,localRules:['initialFavor','favorPerBatchForMultipleBatches','repeatableWithActualInventory','maxBatches','scenePermission']});
+  reconstructed:true,localRules:['initialFavor','favorPerBatchForMultipleBatches','crystalsPerBatchForMultipleBatches','repeatableWithActualInventory','maxBatches','scenePermission']});
 export const farmDeliveryCatalog=()=>({pages:FARM_DELIVERY_PAGES,merchants:FARM_DELIVERY_MERCHANTS,orders:FARM_DELIVERY_ORDERS,rules:FARM_DELIVERY_RULES});

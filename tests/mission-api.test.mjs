@@ -112,7 +112,9 @@ test('special farm requirements stay distinct and match successful farm actions,
   x.base.getFarm(a);const farm=JSON.parse(x.context.one('SELECT data FROM farms WHERE account=?',a).data);farm.produce['22000001']=52;
   x.context.run('UPDATE farms SET data=? WHERE account=?',JSON.stringify(farm),a);
   x.base.farmAction(a,{action:'sell',cropId:'22000001',quantity:2});assert.equal(x.mission.getMissions(a).missions.active.step,5);
-  x.base.farmDeliveryAction(a,{orderId:'local-niuniu-cotton',batches:1,requestId:'mission-real-delivery-request'});assert.equal(x.mission.getMissions(a).missions.active.status,'ready');
+  const receipt=x.base.farmDeliveryAction(a,{orderId:'local-niuniu-cotton',batches:1,requestId:'mission-real-delivery-request'});
+  assert.equal(receipt.missionReward.id,'1006');assert.ok(x.mission.getMissions(a).missions.claimed.includes('1006'));
+  assert.equal(receipt.missions.available.id,'1007');assert.equal(receipt.farm.produce['22000016'],40);
   x.stepFixture(a,'1007',1,{dialoguesRead:true});assert.throws(()=>x.mission.recordTrustedAction(a,'farmAction',{action:'butterfly',owner:a,receiptId:'self-butterfly'}),{code:'MISSION_EVIDENCE'});
   assert.equal(x.mission.recordTrustedAction(a,'farmAction',{action:'butterfly',owner:'7654321',receiptId:'friend-butterfly'}).missions.active.step,3);
 });

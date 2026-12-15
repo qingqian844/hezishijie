@@ -46,6 +46,7 @@
 | 2 · 19:45–19:51、22:04–22:27 | 悬停或聚焦种植盆，查看当前生长阶段、预计产量、增产和实时倒计时。点水滴、太阳直接照料，成熟后点金星或果实收获，点泥土仍能查看详情。书页花、点子草、满天星各有幼株和成熟造型。只有服务端确认后才飞出收成与经验。 |
 | 2 · 23:19–23:37 | 自家农场 → 仓库 → 收获物。点图标检查单价，输数量或用「− / + / 最大」看总价，点「出售」，收到实收数量和盒币后点「知道了」。售罄位置暂留 0，重开仓库再收拢。保留「全部出售」和送货小车的独立流程。按片中四张收据，点子草 24 份得 24 盒币、满天星 12 份得 24、书页花 42 份得 84、草莓 36 份得 72。 |
 | 1 · 37:20–38:00 | 自家农场 → 幸运格子。第一次免费翻，八个灰色瓶子是动画，只有选中的一张发两颗种子。九格锁定后可看盒晶余额、兑换，点「我要翻格子」可取消或确认用 8 盒晶再翻一次。片中取消了购买；实际扣款、只存一次未用机会、隔天先翻免费轮及五种种子的等概率奖池是本地规则。没有开通未经验证的密使权益。 |
+| 1 · 34:58–35:05、38:52–38:59，2 · 24:15–24:24 | 小妞每批收 50 个棉花，给 100 盒币、4 魔法水晶；食神奶奶每批收 40 个草莓，给 160 盒币、6 魔法水晶。每批对应商户好感 +1。完成「传说中七色花」前四步后送货，订单上直接弹出任务完成卡：荣誉 600、盒币 50、点子草 40、嫩树叶 3。下次翻开公民任务书查看「放蝴蝶」。 |
 | 1 · 38:26、43:26 | 农场 → 送货 → 食神奶奶、小妞。首次看订单时播放各自的故事，也可重看。不代选数量、不自动出售。任务书相关故事及盒子电影院可回看剧情。 |
 | 1 · 15:43，2 · 18:08，3 · 03:06–03:26 | 小家墙面商店可先预览再购买，仓库中支持续期。春意浓浓、蓝色海洋、夏日星空分别为 1000、900、1200 盒币，续 30 天分别为 720、720、960 盒币。音乐天堂按 8 折 191 盒晶出售，区分两种钱包。 |
 | 1 · 30:42、31:06，2 · 05:16–05:23、15:34、17:06，3 · 16:50、22:31 | 顶栏 → 知识大富翁。拖动标题能挪开黑板。答题时钟按十分之一秒跳动，交卷后定格。答错显示粉笔哭脸与正确答案，答对并实际领到奖励时飘出 +10。满 20 秒可在原处进入下轮。同服同轮选项顺序一致，新一轮同题可换序。共 32 题，包含 6 道可辨认的昆塔题和本地练习题。 |
@@ -90,6 +91,7 @@
 
 ## 参考画面和补完规则的区别
 
+- **送货与七色花**：两种单批飘字取自第一集，第二集棉花交易也可见农场水晶 15 → 19。多批按比例累加是本地规则，农场魔法水晶不等于商城盒晶，不推进仅计浇水和阳光的收集课。只在真实送货推进最后一步时自动结算，仓库普通出售不触发。若领奖时仓库或背包满，保留已售状态，到任务书补领；重发旧单不追送。开启减少动态效果时手动关闭任务卡。
 - **绿点探险**：录像能确认地图、下潜动线、深海路牌、沉船亮起和部分等级提示，未完整演示战斗与掉落。五张背景来自项目已有场景图；14 条路线、12 种场地守卫和 84 个收藏编号参照已有场景及物品资料。路标、守卫画像、无法辨认的名称和图鉴由本项目补绘或补定。提示中的等级只作参考。每次挑战扣 5 精力、最长 20 分钟或 60 回合；突击、坚韧、反击、凝神四种入口效果和首胜经验均为本地规则。图鉴只记个人首胜，不发商城商品、盒币、可交易道具或重复经验。换场景会中止未完成的战斗，同场刷新可继续。
 - **公民背包与称号**：第 1 集 55:10 只展开了「社区类」。这里保留六个分类，只接入已核实的有效结义称号；未佩戴不在名片或场景公开，改名后同步，解除结义后失去称号。背包盒龄按服务器累计在线时长每 10 小时 1 级，显示距离下级的整小时数；这是本地规则，与旧公开名片的注册时长区分。经验条按已有公民等级阈值显示本级进度，不调等级、不加经验。生活等级取自己的存档，未建农场、车库显示 Lv0，不用跟随精灵等级冒充精灵小屋等级。
 - **右页库存**：种子和收获物分开，已安装的工具箱、已孵化的蛋不再占道具格。只展示本人真实持有量，不把录像中其他角色的物品发给玩家。额外保留「材料 → 宝石」供查看矿石。库存跳转、涂装归到装饰、蛋归到普通和材料分栏采用本地映射。
@@ -202,6 +204,7 @@ node --test tests/home-showroom.test.cjs tests/episode2-home-store.test.mjs test
 node --test tests/magic-items.test.mjs tests/magic-client.test.mjs tests/magic-mall.test.mjs tests/episode2-flea-market.test.mjs
 node --test tests/home-themes.test.mjs tests/home-client.test.cjs tests/handbook-client.test.cjs tests/knowledge-store.test.mjs
 node --test tests/life-api.test.mjs tests/farm-client.test.cjs tests/farm-market-client.test.cjs tests/farm-progression.test.mjs tests/farm-progress-client.test.cjs tests/farm-expansion-client.test.cjs
+node --test tests/farm-delivery.test.mjs tests/farm-delivery-api.test.mjs tests/missions-client.test.cjs
 node --test tests/cinema-client.test.cjs tests/farm-video-client.test.mjs tests/episode2-mission-book-client.test.cjs tests/mission-api.test.mjs
 node --test tests/farm-lessons.test.mjs tests/farm-lesson-client.test.mjs tests/farm-supplies.test.mjs tests/farm-supplies-client.test.mjs
 node --test tests/home-models.test.mjs tests/home-models-client.test.cjs tests/decor-coins-store.test.mjs

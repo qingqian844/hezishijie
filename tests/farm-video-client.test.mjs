@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import vm from 'node:vm';
 const deliverySource=readFileSync(new URL('../public/legacy/local-farm-delivery.js',import.meta.url),'utf8');
+const missionSource=readFileSync(new URL('../public/legacy/local-missions.js',import.meta.url),'utf8');
 const guideSource=readFileSync(new URL('../public/legacy/local-farm-guide.js',import.meta.url),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const CATALOG={crops:[{id:'22000001',name:'棉花'},{id:'22000002',name:'草莓'}],deliveries:{pages:[{id:'nnxz',name:'妞妞小庄'},{id:'suburb',name:'城郊'},{id:'balabu-west',name:'巴拉布城西'},{id:'balabu-east',name:'巴拉布城东'},{id:'mariana',name:'马里亚纳'}]}};
@@ -251,4 +252,53 @@ test('one-unit sale matches the recording and pending farm lesson effects cannot
   speak(e,5);e.aria('收获成熟棉花').click();[...e.timers.values()][0].fn();
   assert.match(e.get('.fg-demo-level').textContent,/02/);e.fire('pagehide');assert.equal(e.timers.size,0);
   assert.equal(e.requests.length,0);
+});
+
+async function missionDelivery({reduced=false}={}){
+  const e=await environment().open({cotton:100});
+  e.context.matchMedia=()=>({matches:reduced});
+  e.context.CustomEvent=class{constructor(type,init){this.type=type;this.detail=init.detail;}};
+  e.context.dispatchEvent=event=>e.fire(event.type,event.detail);
+  vm.runInNewContext(missionSource,e.context);e.context.BoxMissions.init({profile:e.profile});e.select();
+  const request=e.submit(),sale=e.sale(request);
+  sale.sale.crystals=4;
+  const reply={...sale,replayed:false,receiptId:sale.sale.id,missions:{claimed:['1006'],active:null,available:{id:'1007',unlocked:true}},
+    missionReward:{id:'1006',honor:600,coins:50,produce:[{id:'22000016',name:'点子草',quantity:40}],items:[{id:'71000015',name:'嫩树叶',quantity:3}]}};
+  return {e,request,reply};
+}
+
+test('七色花奖励复用任务书四格，从送货回执更新灰灰入口，不二次发起领奖',async()=>{
+  const {e,request,reply}=await missionDelivery(),sent=e.requests.length;
+  assert.equal(e.get('.fd-prize'),null);request.resolve(reply);await settle();
+  assert.equal(e.get('.mission-prize-title').textContent,'任务完成');
+  assert.deepEqual(e.get('.mission-prizes').children.map(row=>row.textContent),['600荣誉','50盒币','40点子草','3嫩树叶']);
+  assert.equal(e.get('.mission-reward-material').dataset.materialId,'71000015');
+  assert.equal(e.get('.fd-payout').textContent,'♥+1+100+4');
+  assert.equal(e.get('#farmDeliveryOrder').inert,true);assert.ok(e.aria('稻草人灰灰 · 放蝴蝶'));
+  e.submit();await e.delivery.refresh();assert.equal(e.requests.length,sent);
+  const timer=[...e.timers.values()].find(row=>row.delay===2650);timer.fn();
+  assert.equal(e.get('.fd-prize'),null);assert.equal(e.get('#farmDeliveryOrder').inert,false);
+  assert.equal(e.get('.fd-winnings').textContent,'+600+50+40+3');assert.equal(e.events.filter(item=>item.type==='adopt'&&item.profile.revision===2).length,1);
+  assert.equal(e.requests.length,sent);e.delivery.close();assert.equal(e.timers.size,0);
+});
+
+test('减少动态效果时手动收起，离场或切换账号清理弹卡和飘字',async()=>{
+  const {e,request,reply}=await missionDelivery({reduced:true});request.resolve(reply);await settle();
+  assert.equal(e.get('.fd-payout'),null);assert.equal(e.timers.size,0);e.button('知道了').click();
+  assert.equal(e.get('.fd-prize'),null);assert.equal(e.get('#farmDeliveryOrder').inert,false);
+  const again=await missionDelivery();again.request.resolve(again.reply);await settle();again.e.scene('home');
+  assert.equal(again.e.get('.mission-prize-card'),null);assert.equal(again.e.timers.size,0);
+  const other=await missionDelivery();other.e.setProfile({...other.e.profile,account:'2015'});other.request.resolve(other.reply);await settle();
+  assert.equal(other.e.get('.mission-prize-card'),null);assert.equal(other.e.timers.size,0);
+});
+
+test('重放、待领取、收据号不匹配和未结算的任务不显示中奖',async()=>{
+  for(const change of [{replayed:true},{receiptId:'other'},{missions:{claimed:[]}},{missionPending:'农产品仓库已满',missionReward:undefined,missions:{claimed:[],active:{id:'1006',status:'ready'}}}]){
+    const {e,request,reply}=await missionDelivery();request.resolve({...reply,...change});await settle();
+    assert.equal(e.get('.mission-prize-card'),null);assert.equal(e.requests.filter(req=>req.options.method==='POST').length,1);
+    if(change.replayed||change.receiptId)assert.equal(e.get('.fd-payout'),null);
+    if(change.receiptId)assert.equal(e.profile.coins,1000);
+    if(change.missionPending)assert.match(e.get('.fd-status').textContent,/已送货。农产品仓库已满.*任务书/);
+    e.delivery.close();assert.equal(e.timers.size,0);
+  }
 });
