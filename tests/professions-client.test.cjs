@@ -219,3 +219,40 @@ test('cropped lessons have local, muted, fast-start H.264 films; no external med
     assert.equal(bytes.readUInt32BE(mdhd+20)/bytes.readUInt32BE(mdhd+16),8);
   }
 });
+
+test('episode 1: two preview portraits never enter a dummy career, four lower slots stay pinned',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);
+  e.state.careers[0].level=2;await e.load();
+  const grid=e.get('.prof-card-grid');
+  assert.equal(grid.children.length,8);
+  assert.equal(grid.querySelectorAll('.prof-card-level').length,2);
+  assert.equal(label(e,'足球小将').querySelector('.prof-card-level').textContent,'Lv2');
+  for(const row of catalog.professions){
+    const b=label(e,row.name),tip=b.querySelector('.prof-hint');
+    assert.equal(b.getAttribute('aria-describedby'),tip.id);
+    assert.equal(tip.getAttribute('role'),'tooltip');
+    if(row.courses.length){assert.equal(tip.textContent,row.description);continue;}
+    assert.equal(b.getAttribute('aria-disabled'),'true');assert.equal(tip.textContent,'即将开放');
+    assert.equal(b.querySelector('.prof-card-level'),null);
+    b.click();assert.equal(e.document.activeElement,b);
+    e.api.showCareer(row.id);assert.equal(e.get('.prof-card-grid'),grid);
+    assert.equal(e.get('.prof-skill-list'),null);
+  }
+  assert.equal(grid.querySelectorAll('.prof-question').length,4);
+  assert.equal(e.requests.length,2);
+});
+
+test('recorded profession pins report the real first course, not other skills, grants or a second purchase',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());
+  await e.load(changed(changed(e.state,'football-juggle',{completed:5}),'chef-food',{completed:7}));
+  for(const [career,title,progress,stars] of [
+    ['足球小将','追风少年','颠球 5 / 6 段','已点亮 0 / 1 星'],
+    ['妙手小厨师','爱吃饭','为何要吃饭 7 / 10 段','已点亮 1 / 2 星']
+  ]){
+    label(e,career).click();const pin=label(e,title);pin.click();
+    assert.equal(e.document.activeElement,pin);assert.equal(pin.querySelector('.prof-pin-label').textContent,title);
+    assert.ok(pin.textContent.includes(progress));assert.ok(pin.textContent.includes(stars));
+    assert.equal(e.requests.length,2);assert.equal(e.profile.inventory.caps.length,0);
+    label(e,'返回职业总览').click();assert.equal(e.document.activeElement,label(e,career));
+  }
+});

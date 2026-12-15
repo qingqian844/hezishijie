@@ -55,7 +55,7 @@ export const PROFESSION_COURSES=Object.freeze(rows.map(row=>{
     lessons,materials:Object.freeze(row.materials.map(Object.freeze))});
 }));
 export const PROFESSIONS=Object.freeze([
-  {id:'football',name:'足球小将',artIndex:0,description:'喜欢足球吗？快来试试颠球、停球和传球，练出球场上的好身手！'},
+  {id:'football',name:'足球小将',artIndex:0,description:'从古代的“蹴鞠”说到今天的足球，想成为球场上的追风少年吗？先跟着小盒子练习颠球吧！'},
   {id:'chef',name:'妙手小厨师',artIndex:1,description:'赶快学习健康饮食，成为厨房里的行家里手吧！'},
   {id:'gamer',name:'游戏达人',artIndex:2,description:'更多本领等待开放。'},
   {id:'angel',name:'白衣小天使',artIndex:3,description:'更多本领等待开放。'}

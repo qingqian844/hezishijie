@@ -3,9 +3,9 @@
 .prof-panel{position:relative;width:768px;height:491px;margin-top:-44px;padding:40px 22px 18px;border:5px solid #d7aa51;border-radius:16px;background:linear-gradient(#ffe394,#f5df9f);box-shadow:inset 0 0 0 3px #fff6c7,0 4px 0 #92682d,0 6px 14px #0004;outline:none}
 .prof-title-ribbon{position:absolute;left:190px;right:190px;top:-27px;z-index:3;height:57px;margin:0;padding:8px 0;text-align:center;color:#fffaff;font-size:29px;font-weight:900;line-height:36px;text-shadow:2px 2px #1d638b,-1px -1px #79d9ef;border:3px solid #1370a1;background:linear-gradient(#149eca,#157fb4);box-shadow:0 4px 0 #0c6e9a}
 .prof-title-ribbon:before,.prof-title-ribbon:after{content:'✦';position:absolute;top:8px;width:58px;height:45px;background:#1594c1;z-index:-1;border:2px solid #177ca3;color:#e5fcff;font-size:17px;line-height:35px}.prof-title-ribbon:before{left:-52px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,17% 50%)}.prof-title-ribbon:after{right:-52px;clip-path:polygon(0 0,100% 0,83% 50%,100% 100%,0 100%)}
-.prof-close{position:absolute;right:9px;top:2px;width:34px;height:34px;border:0;background:url('UI/public/close.png') center/contain no-repeat;z-index:5}
-.prof-card-grid{height:383px;padding:13px 17px;background:#76c6e0;border:4px solid #5ba6cc;border-radius:15px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:13px}
-.prof-card{position:relative;border:3px solid #9abbd0;background:#fffef6;box-shadow:0 3px 0 #658b9c;padding:3px 3px 25px;overflow:hidden}.prof-card:before{content:'';position:absolute;inset:5px 5px 28px;background:repeating-conic-gradient(from 10deg,#ffd853 0deg 15deg,#ffe99b 15deg 30deg);box-shadow:inset 0 0 14px #ffc436}
+.prof-close{position:absolute;right:9px;top:2px;width:34px;height:34px;border:0;background:url('canvas/yinwei/assets/mission-close-v2.png') center/contain no-repeat;z-index:5}
+.prof-card-grid{height:399px;padding:11px 16px;background:#76c6e0;border:4px solid #5ba6cc;border-radius:15px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:14px 12px}
+.prof-card{position:relative;border:3px solid #9abbd0;background:#fffef6;box-shadow:0 3px 0 #658b9c;padding:3px 3px 25px;overflow:visible}.prof-card:before{content:'';position:absolute;inset:5px 5px 28px;background:repeating-conic-gradient(from 10deg,#ffd853 0deg 15deg,#ffe99b 15deg 30deg);box-shadow:inset 0 0 14px #ffc436}
 .prof-portrait,.prof-badge-portrait,.prof-skill-portrait{display:inline-block;background:url('/legacy/life/profession-portraits.png') 0 50%/400% 100% no-repeat;pointer-events:none}
 .prof-portrait{position:absolute;left:4px;right:4px;top:4px;bottom:25px}.prof-card-name{position:absolute;left:0;right:0;bottom:1px;line-height:24px;font-size:15px;color:#5d4440;text-shadow:0 1px #fff}.prof-card-level{position:absolute;right:8px;bottom:30px;color:#d88112;font-weight:900;font-size:16px}.prof-pin{position:absolute;left:8px;top:8px;border-radius:50%;width:12px;height:12px;background:#b83424;box-shadow:0 1px 2px #85471a;z-index:2}.prof-question{position:absolute;inset:25px 0 35px;font:bold 75px/85px Arial;color:#e99911;text-shadow:2px 3px #a15e17,-2px -2px #ffd350}.prof-card-locked:disabled{opacity:1!important}.prof-page{text-align:center;line-height:35px;font-size:18px;color:#997743}
 .prof-description{height:50px;margin:-3px 105px 9px 118px;text-align:center;font-size:13px;line-height:22px;background:#fffbd5;padding:6px;border-bottom:3px solid #71adca}.prof-badge-portrait{position:absolute;right:23px;top:-18px;width:110px;height:111px;background-color:#f4c955;border:7px solid #b8862e;border-radius:20px;box-shadow:inset 0 0 0 3px #fff07f}
@@ -83,3 +83,30 @@
 .prof-receipt-line b{font-size:29px;color:#e66b09;line-height:38px;letter-spacing:1px;text-shadow:0 2px 3px #593216;-webkit-text-stroke:5px #fffde3;paint-order:stroke fill}
 @keyframes prof-receipt-up{0%{opacity:0;transform:translate(-50%,18px)}12%,74%{opacity:1}100%{opacity:0;transform:translate(-50%,-31px)}}
 @media(prefers-reduced-motion:reduce){.prof-receipt{animation:none}}
+
+/* Episode 1 17:34, 19:01 and 22:21. Popovers sit inside the game even on
+   the rightmost card. Keep the four pinned question marks on the lower row. */
+.prof-panel:not(.prof-course-panel) .prof-title-ribbon{left:248px;right:248px}
+.prof-career-panel .prof-title-ribbon:after{right:-48px}
+.prof-panel:not(.prof-course-panel) .prof-title-ribbon:before,.prof-panel:not(.prof-course-panel) .prof-title-ribbon:after{width:57px}
+.prof-panel:not(.prof-course-panel) .prof-title-ribbon:before{left:-48px}
+.prof-card .prof-portrait{top:1px;bottom:23px;transform:scale(1.12);filter:drop-shadow(0 0 2px #fff)}
+.prof-card .prof-card-level{font-size:17px;color:#be560a;text-shadow:0 0 3px #fff,1px 1px #fff}
+.prof-card .prof-card-name{font-size:17px}
+.prof-card .prof-question{top:17px}
+.prof-card .prof-pin{width:11px;height:11px;background:radial-gradient(circle at 3px 3px,#ffb289,#b11b1f 52%,#6e1711)}
+#professionsLayer .prof-card[aria-disabled=true]{cursor:help;filter:none}
+.prof-card[aria-disabled=true] .prof-portrait{opacity:.41;filter:drop-shadow(0 1px 1px #fff) grayscale(.2)}
+.prof-card[aria-disabled=true]:after{content:"";position:absolute;inset:5px 5px 28px;background:#fff3;pointer-events:none}
+.prof-hint{position:absolute;left:43%;top:-49px;z-index:10;visibility:hidden;pointer-events:none;white-space:pre-line;width:170px;padding:8px 10px;text-align:left;font:14px/19px "Microsoft YaHei",Arial,sans-serif;color:#563922;background:#fffcf2f7;border:1px solid #c7b695;border-radius:4px;box-shadow:1px 2px 4px #57391759}
+.prof-card[aria-disabled=true] .prof-hint{width:148px;top:-20px}
+.prof-card:nth-child(4n) .prof-hint{left:auto;right:4px}
+#professionsLayer .prof-card:is(:hover,:focus-visible,[aria-disabled=true]:focus),#professionsLayer .prof-career-pin:is(:hover,:focus){filter:none;z-index:6}
+.prof-card:is(:hover,:focus-visible,[aria-disabled=true]:focus) .prof-hint,.prof-career-pin:is(:hover,:focus) .prof-hint{visibility:visible}
+.prof-page{font-size:15px;line-height:32px;word-spacing:9px;color:#765321}
+#professionsLayer .prof-career-pin{position:absolute;right:54px;top:-30px;width:110px;height:109px;padding:0;border:0;background:none;cursor:help}
+.prof-career-pin .prof-recorded-pin{inset:0 0 auto;width:110px;height:98px;object-fit:contain;box-shadow:0 2px 0 #7f4918,0 0 0 3px #ffcf51;pointer-events:none}
+.prof-pin-label{position:absolute;bottom:-6px;left:9px;width:92px;line-height:20px;font-size:14px;color:#624136;background:#fffef1;border:1px solid #ac863f;box-shadow:0 2px 1px #73532188}
+.prof-career-pin .prof-hint{left:98px;top:71px;width:182px}
+.prof-panel .prof-description{margin-right:148px;margin-left:138px;padding:4px 14px;line-height:19px;clip-path:polygon(0 0,100% 0,96% 100%,4% 100%)}
+#professionsLayer .prof-gold-button:not(:disabled):is(:hover,:focus-visible){color:#fff!important;text-shadow:0 1px #135815;border-color:#17761f;background:linear-gradient(#50b83a,#168715);box-shadow:inset 0 2px #98e470,0 3px #215e17}
