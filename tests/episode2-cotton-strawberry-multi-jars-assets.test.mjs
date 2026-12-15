@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {sourcePath} from './helpers/archived-art.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,12 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { readRgbaPng } from './helpers/read-rgba-png.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const workspace = path.resolve(app, '..', '..');
+const workspace = process.env.BOX_REFERENCE_WORKSPACE || path.resolve(app, '..', '..');
 const prefix = 'art-source/episode2-cotton-strawberry-multi-jars';
-const source = path.join(app, prefix);
+const source = sourcePath(app, prefix);
 const docPath = 'docs/EPISODE2-COTTON-STRAWBERRY-MULTI-JARS.md';
 const testPath = 'tests/episode2-cotton-strawberry-multi-jars-assets.test.mjs';
-const read = p => fs.readFileSync(path.join(app, p));
+const read = p => fs.readFileSync(sourcePath(app, p));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = p => JSON.parse(fs.readFileSync(path.join(source, p), 'utf8'));
 const inputs = json('input-provenance.json');
@@ -249,7 +250,7 @@ test('formal freeze covers all new source files, two runtime jars, document and 
   assert.equal(frozen.excludedSelf, `${prefix}/freeze-v1.json`);
   const collect = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = path.join(dir, entry.name);
-    return entry.isDirectory() ? collect(full) : entry.name === 'freeze-v1.json' ? [] : [path.relative(app, full).split(path.sep).join('/')];
+    return entry.isDirectory() ? collect(full) : entry.name === 'freeze-v1.json' ? [] : [prefix + '/' + path.relative(source, full).split(path.sep).join('/')];
   });
   const runtimePaths = slugs.map(s => `public/legacy/life/episode2/seed-multi-${s}-v1.png`);
   const expectedPaths = [...collect(source), ...runtimePaths, docPath, testPath].sort();

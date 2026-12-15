@@ -5,15 +5,27 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {createAntguardGame,ANTGUARD_RULES as R,buildLevel,checkReach,settle,chainScore,dropsFor} from '../server/antguard-engine.mjs';
 
+// 固定原版规则、十二张地图及掉落表的摘要。公开仓库也能离线复核，提供原件时另作逐项比对。
+function snapshot({rule,level,drops}){
+  const rules=['DIV','MAX_PAYOUT','START_LIVES','MAX_LIVES','CLEAR_SCORE','ENEMY_KILL','CHAIN_MULT','EST'].map(k=>[k,rule[k]]);
+  const levels=[1,42,20261006,4294967295].flatMap(seed=>[0,1,2].map(index=>level(index,seed)));
+  const items=['walker','flyer','jumper','shooter'].flatMap(kind=>[0,.02,.149,.499,.5,.96,.999].map(random=>drops(kind,random)));
+  return JSON.parse(JSON.stringify({rules,levels,items}));
+}
+const hash=data=>createHash('sha256').update(data).digest('hex');
+function reference(file){
+  const source=readFileSync(file,'utf8');
+  assert.equal(hash(source),'61a4622daa6de27d4847b704abda5abf5bf1997a2b9b87e3cbafc046080f8761');
+  const box={};
+  vm.runInNewContext(source,box,{timeout:2000,contextCodeGeneration:{strings:false,wasm:false}});
+  return snapshot({rule:box.AG.RULE,level:box.AG.debug.buildLevel,drops:box.AG.debug.dropsFor});
+}
 test('all source rule values, original level generation and drop table are retained',()=>{
-  const source=readFileSync(new URL('../../../work/updated-site-20261019/public-diff/current/legacy/canvas/antguard/antguard.js',import.meta.url),'utf8');
-  const box={};vm.runInNewContext(source,box);
-  for(const k of ['DIV','MAX_PAYOUT','START_LIVES','MAX_LIVES','CLEAR_SCORE','ENEMY_KILL','CHAIN_MULT','EST'])assert.deepEqual(JSON.parse(JSON.stringify(R[k])),JSON.parse(JSON.stringify(box.AG.RULE[k])));
-  for(const seed of [1,42,20261006,4294967295])for(let level=0;level<3;level++){
-    const actual=buildLevel(level,seed);assert.deepEqual(JSON.parse(JSON.stringify(actual)),JSON.parse(JSON.stringify(box.AG.debug.buildLevel(level,seed))));assert.equal(checkReach(actual).ok,true);
-  }
-  for(const kind of ['walker','flyer','jumper','shooter'])for(const random of [0,.02,.149,.499,.5,.96,.999])assert.deepEqual(dropsFor(kind,random),Array.from(box.AG.debug.dropsFor(kind,random)));
-  assert.deepEqual(JSON.parse(JSON.stringify(createAntguardGame(42).state().lv)),JSON.parse(JSON.stringify(box.AG.debug.buildLevel(0,20261006))));
+  const actual=snapshot({rule:R,level:buildLevel,drops:dropsFor});
+  assert.equal(hash(JSON.stringify(actual)),'243ab73b3555434d8fdf20312ba323917a7951e9cb485922024c052c742da4b2');
+  if(process.env.BOX_ANTGUARD_REFERENCE)assert.deepEqual(actual,reference(process.env.BOX_ANTGUARD_REFERENCE));
+  for(const level of actual.levels)assert.equal(checkReach(level).ok,true);
+  assert.deepEqual(JSON.parse(JSON.stringify(createAntguardGame(42).state().lv)),actual.levels[6]);
   assert.deepEqual([chainScore(0),chainScore(1),chainScore(2)],[200,300,450]);assert.equal(settle(60000).coin,500);assert.equal(settle(59999).coin,499);assert.equal(settle(100000).capped,true);
 });
 

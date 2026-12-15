@@ -1,12 +1,13 @@
 import test from 'node:test';
+import {sourcePath} from './helpers/archived-art.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { readRgbaPng } from './helpers/read-rgba-png.mjs';
-const app=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),prefix='art-source/episode2-heartbubble-dotgrass-multi-jars',source=path.join(app,prefix);
-const read=p=>fs.readFileSync(path.join(app,p)),sha=b=>createHash('sha256').update(b).digest('hex'),json=p=>JSON.parse(fs.readFileSync(path.join(source,p),'utf8'));
+const app=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),prefix='art-source/episode2-heartbubble-dotgrass-multi-jars',source=sourcePath(app,prefix);
+const read=p=>fs.readFileSync(sourcePath(app,p)),sha=b=>createHash('sha256').update(b).digest('hex'),json=p=>JSON.parse(fs.readFileSync(path.join(source,p),'utf8'));
 const meta=json('asset-metadata.json').assets,calls=json('generation-calls.json').calls,inputs=json('input-provenance.json'),provenance=json('provenance.json'),slugs=['heartbubble','dotgrass'];
 
 test('two separate builtin multi jars retain exact prompts and three seen local references',()=>{

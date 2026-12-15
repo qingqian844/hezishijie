@@ -1,11 +1,12 @@
 import test from 'node:test';
+import {sourcePath} from './helpers/archived-art.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {readRgbaPng} from './helpers/read-rgba-png.mjs';
 const root=path.resolve(import.meta.dirname,'..'),source='art-source/episode2-community-10353-directions';
-const read=p=>fs.readFileSync(path.join(root,p));
+const read=p=>fs.readFileSync(sourcePath(root,p));
 const json=p=>JSON.parse(read(p));
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const pro=json(source+'/provenance-v1.json'),map=json(source+'/10353-direction-map-v1.json');

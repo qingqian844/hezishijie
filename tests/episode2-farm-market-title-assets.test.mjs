@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {sourcePath} from './helpers/archived-art.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,13 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { readRgbaPng } from './helpers/read-rgba-png.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const workspace = path.resolve(app, '..', '..');
+const workspace = process.env.BOX_REFERENCE_WORKSPACE || path.resolve(app, '..', '..');
 const prefix = 'art-source/episode2-farm-market-title';
-const source = path.join(app, prefix);
+const source = sourcePath(app, prefix);
 const runtimePath = 'public/legacy/life/episode2/farm-market-title-v1.png';
 const docPath = 'docs/EPISODE2-FARM-MARKET-TITLE.md';
 const testPath = 'tests/episode2-farm-market-title-assets.test.mjs';
-const read = p => fs.readFileSync(path.join(app, p));
+const read = p => fs.readFileSync(sourcePath(app, p));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = name => JSON.parse(fs.readFileSync(path.join(source, name), 'utf8'));
 const provenance = json('generation-provenance.json');

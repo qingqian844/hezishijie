@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {sourcePath} from './helpers/archived-art.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {readRgbaPng} from './helpers/read-rgba-png.mjs';
 
 const root=path.resolve(import.meta.dirname,'..'),source='art-source/episode2-community-10115-directions';
-const read=p=>fs.readFileSync(path.join(root,p)),json=p=>JSON.parse(read(p)),hash=b=>createHash('sha256').update(b).digest('hex');
+const read=p=>fs.readFileSync(sourcePath(root,p)),json=p=>JSON.parse(read(p)),hash=b=>createHash('sha256').update(b).digest('hex');
 const provenance=json(source+'/provenance-v1.json'),map=json(source+'/10115-direction-map-v1.json'),dirs=['s','se','e','ne','n','nw','w','sw'];
 const pixels=new Map(provenance.directions.map(r=>[r.direction,readRgbaPng(read(r.runtimePath))]));
 

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {sourcePath} from './helpers/archived-art.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,8 +9,8 @@ import { readRgbaPng } from './helpers/read-rgba-png.mjs';
 
 const app=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const prefix='art-source/episode2-ordinary-seed-jars';
-const source=path.join(app,prefix);
-const read=p=>fs.readFileSync(path.join(app,p));
+const source=sourcePath(app,prefix);
+const read=p=>fs.readFileSync(sourcePath(app,p));
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const json=p=>JSON.parse(fs.readFileSync(path.join(source,p),'utf8'));
 const slugs=['bamboo','pumpkin','rice','umbrella','colorflower','balloongrass'];
