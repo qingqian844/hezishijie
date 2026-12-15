@@ -219,3 +219,45 @@ test('tower account, ledger, rules, contents and totals must agree before painti
   assert.equal(actions(e).length,0);
  }
 });
+
+test('塔战慢加载只递交一次，等到真实战场图片就绪才倒计时',async()=>{
+ const dto=await canonical(),b=await battle(dto,1000),e=setup({holdBattleArt:true});
+ await e.boot(packet(dto));const btn=requireButton(e,startControl);
+ btn.click();btn.click();
+ assert.equal(actions(e).length,1);
+ e.tick(119);assert.equal(e.get('.kb-loading'),null);
+ e.battleImages[1].onload();e.tick(1);
+ const progress=()=>e.get('.kb-track').getAttribute('aria-valuenow');
+ assert.equal(progress(),'25');
+ assert.equal(e.get('.kb-percent').textContent,'25%');assert.equal(e.get('.tw-countdown'),null);
+ e.ack(actions(e)[0],packet(await canonical({revision:4,tower:b,busy:true})));await settle();
+ assert.equal(progress(),'50');
+ e.battleImages[0].onload();assert.equal(progress(),'75');
+ assert.match(e.battleImages[2].url,/arena-classroom-v1\.png$/);
+ e.battleImages[2].onload();await settle();
+ assert.equal(e.get('.kb-loading'),null);
+ assert.equal(e.get('.tw-countdown').textContent,'3');assert.equal(actions(e).length,1);
+});
+
+test('塔战场地图失败或超时仍展示已确认的战斗，关闭后载入回调失效',async()=>{
+ for(const mode of ['error','timeout','logout','hidden']){
+  const dto=await canonical(),b=await battle(dto,1000),e=setup({holdBattleArt:true});
+  await e.boot(packet(dto));start(e);
+  e.tick(4500);assert.match(e.get('.kb-note').textContent,/等待战斗资料/);
+  e.ack(actions(e)[0],packet(await canonical({revision:4,tower:b,busy:true})));await settle();
+  const late=e.battleImages.at(-1).onload;
+  if(mode==='logout')e.emit('box:logout');
+  if(mode==='timeout')e.tick(3500);
+  if(mode==='error')for(const image of e.battleImages)image.onerror();
+  if(mode==='hidden'){e.document.hidden=true;e.document.emit('visibilitychange');}
+  await settle();late();
+  assert.equal(e.get('.kb-loading'),null);
+  assert.equal(actions(e).length,1);
+  if(mode==='logout'){assert.equal(e.get('.tw-combat-stage'),null);assert.equal(e.timerCount,0);}
+  else{
+   assert.equal(e.api.state.tower.id,b.id);
+   assert.ok(e.get('.tw-combat-stage'));
+   if(mode==='hidden'){assert.equal(e.get('.tw-countdown'),null);assert.ok(e.button('继续战斗'));}
+  }
+ }
+});

@@ -42,7 +42,7 @@ function dom(){
  const document=new Events();document.body=new Element('body');document.createElement=tag=>new Element(tag);document.getElementById=id=>document.body.querySelector('#'+id);document.querySelector=s=>document.body.querySelector(s);
  return {document,Events,Element};
 }
-function setup({account='1234567',scene='tower1F',server=1,search='?target=1000',script='canvas/yinwei/tower.js',appId='tower-app',nonceUnavailable=false,secureRandomOnly=false,profilePatch={},motion=false,reducedMotion=false}={}){
+function setup({account='1234567',scene='tower1F',server=1,search='?target=1000',script='canvas/yinwei/tower.js',appId='tower-app',nonceUnavailable=false,secureRandomOnly=false,profilePatch={},motion=false,reducedMotion=false,holdBattleArt=false}={}){
  const d=dom(),requests=[],draws=[],messages=[],replacements=[],timers=new Map();let now=100000,nextTimer=0,nonce=0,saveAccess=0;
  let profile={account,name:'当前盒子',server,scene,coins:2718,bankCoins:900,revision:88,progress:{level:20},kunta:{level:999,strength:999999},inventory:{weapons:['unowned-counterfeit']},...profilePatch};
  const app=d.document.createElement('main');app.id=appId;d.document.body.append(app);
@@ -53,10 +53,16 @@ function setup({account='1234567',scene='tower1F',server=1,search='?target=1000'
  Object.assign(root,{setTimeout:(fn,ms)=>{const id=++nextTimer;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id)});
  root.matchMedia=()=>({matches:reducedMotion});
  vm.runInNewContext(source('local-kunta-card.js'),root);
+ const battleImages=[];
+ root.Image=class {
+  constructor(){this.naturalWidth=32;this.naturalHeight=16;}
+  set src(url){this.url=url;battleImages.push(this);if(!holdBattleArt)this.onload?.();}
+ };
+ vm.runInNewContext(source('canvas/yinwei/battle-loading.js'),root,{filename:'canvas/yinwei/battle-loading.js'});
  if(motion)vm.runInNewContext(source('canvas/yinwei/tower-motion.js'),root,{filename:'canvas/yinwei/tower-motion.js'});
  vm.runInNewContext(source('canvas/yinwei/battle-board.js'),root,{filename:'canvas/yinwei/battle-board.js'});
  vm.runInNewContext(source(script),root,{filename:script});
- const acknowledged=new Set(),e={...d,context:root,host,app,requests,draws,messages,replacements,get api(){return root.BoxTowerBattle;},get:s=>d.document.querySelector(s),all:s=>d.document.body.querySelectorAll(s),button:label=>d.document.body.querySelectorAll('button').find(b=>b.textContent===label||b.getAttribute('aria-label')===label),get profile(){return profile;},get now(){return now;},get saveAccess(){return saveAccess;},get timerCount(){return timers.size;},ack(req,value){if(!req)throw Error('Missing fixture request');acknowledged.add(req);req.resolve(clone(value));},emit:(type,detail)=>host.emit(type,{detail}),update(patch,{emit=true}={}){profile={...profile,...patch};if(emit)host.emit('box:profile',{detail:profile});},advance(ms){now+=ms;for(const [id,item]of [...timers])if(item.at<=now){timers.delete(id);item.fn();}},tick(ms){const end=now+ms;let count=0;while(true){const due=[...timers].filter(([,item])=>item.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;if(++count>10000)throw Error('Unbounded fixture timer loop');now=due[1].at;timers.delete(due[0]);due[1].fn();}now=end;},async boot(value,{user,catalog:cat,publicError}={}){
+ const acknowledged=new Set(),e={...d,context:root,host,app,battleImages,requests,draws,messages,replacements,get api(){return root.BoxTowerBattle;},get:s=>d.document.querySelector(s),all:s=>d.document.body.querySelectorAll(s),button:label=>d.document.body.querySelectorAll('button').find(b=>b.textContent===label||b.getAttribute('aria-label')===label),get profile(){return profile;},get now(){return now;},get saveAccess(){return saveAccess;},get timerCount(){return timers.size;},ack(req,value){if(!req)throw Error('Missing fixture request');acknowledged.add(req);req.resolve(clone(value));},emit:(type,detail)=>host.emit(type,{detail}),update(patch,{emit=true}={}){profile={...profile,...patch};if(emit)host.emit('box:profile',{detail:profile});},advance(ms){now+=ms;for(const [id,item]of [...timers])if(item.at<=now){timers.delete(id);item.fn();}},tick(ms){const end=now+ms;let count=0;while(true){const due=[...timers].filter(([,item])=>item.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;if(++count>10000)throw Error('Unbounded fixture timer loop');now=due[1].at;timers.delete(due[0]);due[1].fn();}now=end;},async boot(value,{user,catalog:cat,publicError}={}){
   cat=cat||await catalog();for(let wave=0;wave<4;wave++){await settle();const pending=requests.filter(req=>!acknowledged.has(req));if(!pending.length)break;for(const req of pending){if(req.url.startsWith('/api/players/')){acknowledged.add(req);if(publicError)req.reject(publicError);else req.resolve(clone({user:user||{account,name:'服务器盒子',progress:{level:7,honor:444},kuntaAppearance:avatar}}));}else if(req.url==='/api/kunta/catalog')e.ack(req,cat);else if(req.url==='/api/kunta')e.ack(req,value);else throw Error('Unexpected boot request '+req.url);}}await settle();return e;
  }};
  return e;

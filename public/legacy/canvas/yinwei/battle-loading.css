@@ -1,0 +1,31 @@
+/* 录像内的战斗层独立于音乐周场景过渡，按 1024×630 画布定位。 */
+.kb-loading{
+  position:absolute;inset:0;z-index:800;width:1024px;height:630px;
+  overflow:hidden;background:#0096fe;color:#fff;font:700 24px/28px Arial,sans-serif;
+  cursor:progress;user-select:none;text-align:center;touch-action:none;
+}
+.kb-pose{
+  position:absolute;left:388px;top:271px;width:224px;height:132px;
+  background:url('assets/episode2/box-sweep-v1.svg') 0 0/3584px 132px no-repeat;
+  animation:kb-sweep 2.24s steps(16,end) infinite;
+}
+@keyframes kb-sweep{to{background-position:-3584px 0}}
+.kb-track,.kb-fill{height:22px;border-radius:13px;overflow:hidden}
+.kb-track{
+  position:absolute;left:424px;top:424px;width:152px;
+  background:linear-gradient(#e2bc93,#aea498 16%,#9d9896 30%,#66585b 74%,#973d0d 91%,#cd671b);
+  box-shadow:0 1px 2px #277b9e,inset 0 0 2px #ea760c;
+}
+.kb-fill{
+  display:block;background:linear-gradient(#ffde83,#ffd079 15%,#ffac3a 43%,#ff8d1d 80%,#e85c04);
+  box-shadow:inset 0 0 2px #f59215;
+}
+.kb-percent{position:absolute;left:406px;top:451px;width:188px;text-shadow:0 1px 2px #2073af}
+.kb-note{position:absolute;left:0;top:493px;width:1000px;margin:0;font:17px/24px "Microsoft YaHei",sans-serif}
+.kb-cancel{
+  position:absolute;right:14px;top:12px;width:38px;height:38px;padding:0;
+  background:transparent url('../../UI/public/close.svg') center/contain no-repeat;
+  border:0;cursor:pointer;color:white;
+}
+.kb-cancel:focus-visible{outline:3px solid #fff}
+@media(prefers-reduced-motion:reduce){.kb-pose{animation:none}}

@@ -542,7 +542,7 @@ var SkipConfirm = {
    ================================================================== */
 var Battle = {
   running: false,
-  phase:'idle',token:0,actor:'',settled:false,
+  phase:'idle',token:0,actor:'',settled:false,loading:null,
   me: null, en: null,
   turn: 0, firstIsMe: true, cfg: null,
 
@@ -623,6 +623,7 @@ var Battle = {
   asset:function(path){return new Promise(function(resolve,reject){var img=new Image();img.onload=function(){resolve(path);};img.onerror=function(){reject(new Error('战斗素材尚未完整载入，请稍后重试'));};img.src=path;});},
   stop:function(){
     this.token++;this.running=false;this.phase='idle';this.actor='';this.settled=false;FX.flush();SkipConfirm.close(false);
+    this.loading?.close();this.loading=null;
     $('screen-battle')?.classList.remove('episode2-loading');
     ['bt-me','bt-en'].forEach(function(id){$(id)?.classList.remove('defeated','has-tears');});
     $('battle-countdown')?.classList.add('hidden');if($('battle-countdown'))$('battle-countdown').textContent='';
@@ -633,8 +634,17 @@ var Battle = {
     if(!Object.hasOwn(this.arenas,arena))arena='temple';
     this.phase='loading';this.actor=actor;this.log('正在准备战斗场地…');$('battle-close').disabled=false;
     $('screen-battle').classList.add('episode2-loading');
-    try{await Promise.all(['assets/episode2/arena-'+arena+'-v1.png','assets/episode2/battle-hud-v1.png','assets/episode2/skip-notebook-v1.png','assets/episode2/skip-button-v1.png','assets/episode2/defeat-tears-v1.png'].map(function(path){return self.asset(path);}).concat([BattleActors.load(BattleActors.forArena(arena))]));}
+    var assets=['arena-'+arena,'battle-hud','skip-notebook','skip-button','defeat-tears'];
+    var meter=this.loading=window.BoxBattleLoading?.open(assets.length+1,function(){
+      if(token===self.token&&Views.current==='battle')Views.go('prepare');
+    });
+    try{
+      var tasks=assets.map(function(name){return self.asset('assets/episode2/'+name+'-v1.png');});
+      tasks.push(BattleActors.load(BattleActors.forArena(arena)));
+      await Promise.all(tasks.map(function(task){return meter?task.then(meter.advance):task;}));
+    }
     catch(error){if(this.token===token&&Views.current==='battle'){Views.go('prepare');toast(error.message);}return false;}
+    finally{meter?.close();if(this.loading===meter)this.loading=null;}
     if(this.token!==token||Views.current!=='battle')return false;
     if(localProfile().account!==actor){this.stop();Views.go('prepare');return false;}
     Store.regenAll();var s=Store.state;
@@ -1838,7 +1848,12 @@ async function boot() {
     enterBattle:function(){Tutorial.cancel();Battle.stop();Views.go('battle');},
     leaveBattle:function(options){Battle.stop();if(options?.keepOpen===true)Views.go('dojo');else if(authority){if(host!==window)host.postMessage({type:'box-world-close-game'},window.location.origin);else window.location.replace('kunta.html');}else Views.go('prepare');},
     drawAvatar:function(canvas,avatar){Render.to(canvas,avatar);},
-    prepareAssets:function(arena){arena=arena==='underwater'?'underwater':'temple';return Promise.all(['assets/episode2/arena-'+arena+'-v1.png','assets/episode2/battle-hud-v1.png','assets/episode2/defeat-tears-v1.png'].map(function(path){return Battle.asset(path);}));},
+    prepareAssets:function(arena,advance){
+      arena=arena==='underwater'?'underwater':'temple';
+      return Promise.all(['assets/episode2/arena-'+arena+'-v1.png','assets/episode2/battle-hud-v1.png','assets/episode2/defeat-tears-v1.png'].map(function(path){
+        var image=Battle.asset(path);return advance?image.then(advance):image;
+      }));
+    },
     getView:function(){return Views.current;}});
   window.BoxYinweiMissions?.init({container:$('app'),stop:function(){Tutorial.cancel();Battle.stop();},
     edit:function(model){

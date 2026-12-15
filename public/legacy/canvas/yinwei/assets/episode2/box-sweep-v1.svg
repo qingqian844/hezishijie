@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3584" height="132" viewBox="0 0 3584 132">
+  <title>小盒子耍扫帚 · 昆塔战斗准备</title>
+  <defs>
+    <g id="box">
+      <path fill="#0096fe" d="M-20-19Q-17-23-13-23L17-22Q21-22 23-17L27 8Q28 15 23 17L9 24Q7 25 2 25L-21 23Q-26 23-27 18L-29-7Q-29-13-20-19Z"/>
+      <path d="M-28-12Q-28-7-23-7L4-6Q10-6 15-12L21-20M8-6Q13 7 12 23"/>
+      <path d="M-6 24q-2 3 3 4t0 4q-2 2-1 4M-15 38a12 3.5 0 1 0 24 0 12 3.5 0 1 0-24 0Z"/>
+    </g>
+    <g id="face">
+      <use xlink:href="#box"/>
+      <path d="M-23 5l7 2m-6 4q3-5 5 0t-5 1M-3 6l7-2m-6 6q3-4 5 0t-5 2M-13 17q2 3 5 0"/>
+    </g>
+    <g id="broom">
+      <path d="M-11-2H52L54 2H-10Z M44-2L46 2M13-2L14 2"/>
+      <ellipse cx="4" cy="0" rx="5.3" ry="4" fill="#0096fe"/>
+      <path fill="#0096fe" d="M51-3Q71-4 86-20Q82 1 85 20Q68 4 52 3Z"/>
+      <path d="M60-2Q77-3 83-9M63 2Q74 3 84 12M68 0L81-1"/>
+    </g>
+    <g id="star" fill="#fff8ce" stroke="none">
+      <path d="M0-10L2-2 10 0 2 2 0 10-2 2-10 0-2-2Z"/>
+      <circle r="8" opacity=".36"/><circle r="14" opacity=".22"/>
+    </g>
+    <g id="impact">
+      <path d="M-26 0L-39-7-25-5M-18-15L-25-22-21-14M-3-15L3-26 4-18M15-12L30-17 23-10M26-5L42-1 25 1M-14 4L-21 10M2 4L0 12M15 4L24 8"/>
+      <use xlink:href="#star" transform="scale(1.45)"/>
+    </g>
+  </defs>
+  <g stroke="#daffff" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" fill="none" opacity=".83">
+    <g transform="translate(0 0)"><use xlink:href="#box" transform="translate(80 67) rotate(-5) scale(1 1)"/><use xlink:href="#broom" transform="translate(117 81) rotate(-31) scale(1 1)"/><use xlink:href="#star" transform="translate(190 36) rotate(0) scale(0.95 0.95)"/></g>
+    <g transform="translate(224 0)"><use xlink:href="#box" transform="translate(80 67) rotate(-7) scale(1 1)"/><use xlink:href="#broom" transform="translate(116 80) rotate(-30) scale(1 1)"/><use xlink:href="#star" transform="translate(193 45) rotate(0) scale(0.62 0.62)"/></g>
+    <g transform="translate(448 0)"><path d="M187 58Q136 7 52 28M164 38Q106 3 48 34" opacity=".8"/><use xlink:href="#box" transform="translate(95 63) rotate(-12) scale(1 1)"/><use xlink:href="#broom" transform="translate(95 39) rotate(186) scale(1 1)"/><use xlink:href="#star" transform="translate(139 22) rotate(0) scale(0.7 0.7)"/></g>
+    <g transform="translate(672 0)"><path d="M30 37Q5 96 146 103M22 60Q28 121 163 112" opacity=".8"/><use xlink:href="#face" transform="translate(94 65) rotate(6) scale(1 1)"/><use xlink:href="#broom" transform="translate(113 81) rotate(14) scale(1 1)"/><use xlink:href="#star" transform="translate(30 71) rotate(0) scale(1 1)"/></g>
+    <g transform="translate(896 0)"><use xlink:href="#face" transform="translate(95 67) rotate(6) scale(1 1)"/><use xlink:href="#broom" transform="translate(120 76) rotate(20) scale(1 1)"/><use xlink:href="#star" transform="translate(49 91) rotate(0) scale(0.73 0.73)"/></g>
+    <g transform="translate(1120 0)"><path d="M51 105Q110 119 152 50" opacity=".8"/><use xlink:href="#face" transform="translate(92 61) rotate(-19) scale(1 1)"/><use xlink:href="#broom" transform="translate(102 76) rotate(158) scale(1 1)"/><use xlink:href="#star" transform="translate(20 100) rotate(0) scale(0.62 0.62)"/></g>
+    <g transform="translate(1344 0)"><use xlink:href="#box" transform="translate(84 67) rotate(11) scale(1 1)"/><use xlink:href="#broom" transform="translate(102 38) rotate(17) scale(1 1)"/><use xlink:href="#star" transform="translate(117 22) rotate(0) scale(0.9 0.9)"/></g>
+    <g transform="translate(1568 0)"><use xlink:href="#box" transform="translate(85 68) rotate(12) scale(1 1)"/><use xlink:href="#broom" transform="translate(103 39) rotate(17) scale(1 1)"/><use xlink:href="#star" transform="translate(143 26) rotate(0) scale(0.7 0.7)"/></g>
+    <g transform="translate(1792 0)"><use xlink:href="#box" transform="translate(90 74) rotate(20) scale(1 1)"/><use xlink:href="#broom" transform="translate(98 99) rotate(0) scale(1 1)"/><path d="M149 96Q195 81 199 59" opacity=".8"/></g>
+    <g transform="translate(2016 0)"><use xlink:href="#box" transform="translate(104 71) rotate(24) scale(1 1)"/><use xlink:href="#broom" transform="translate(108 99) rotate(-4) scale(1 1)"/></g>
+    <g transform="translate(2240 0)"><use xlink:href="#face" transform="translate(114 42) rotate(58) scale(1 1)"/><use xlink:href="#broom" transform="translate(88 33) rotate(127) scale(1 1)"/><path d="M44 49Q54 26 85 19" opacity=".8"/></g>
+    <g transform="translate(2464 0)"><use xlink:href="#face" transform="translate(126 39) rotate(64) scale(1 1)"/><use xlink:href="#broom" transform="translate(91 32) rotate(133) scale(1 1)"/></g>
+    <g transform="translate(2688 0)"><path d="M178 12Q219 34 205 80M178 20Q203 46 200 72" opacity=".8"/><use xlink:href="#box" transform="translate(112 77) rotate(128) scale(1 1)"/><use xlink:href="#broom" transform="translate(89 94) rotate(0) scale(1 1)"/><use xlink:href="#impact" transform="translate(177 94) rotate(0) scale(1 1)"/></g>
+    <g transform="translate(2912 0)"><use xlink:href="#box" transform="translate(112 77) rotate(128) scale(1 1)"/><use xlink:href="#broom" transform="translate(89 94) rotate(0) scale(1 1)"/><use xlink:href="#star" transform="translate(162 93) rotate(0) scale(1.45 1.45)"/><use xlink:href="#star" transform="translate(191 89) rotate(0) scale(1 1)"/></g>
+    <g transform="translate(3136 0)"><use xlink:href="#face" transform="translate(82 65) rotate(12) scale(1 1)"/><use xlink:href="#broom" transform="translate(54 93) rotate(-115) scale(1 1)"/><use xlink:href="#star" transform="translate(151 89) rotate(0) scale(0.6 0.6)"/></g>
+    <g transform="translate(3360 0)"><use xlink:href="#face" transform="translate(76 68) rotate(-1) scale(1 1)"/><use xlink:href="#broom" transform="translate(110 90) rotate(-65) scale(1 1)"/></g>
+  </g>
+</svg>

@@ -171,3 +171,21 @@ test('visitor pages include native idle-frame masks, and a shared board renderer
  assert.match(html,/href="\/legacy\/local-avatar-geometry\.css"/);
  assert.match(html,/battle-board\.js[\s\S]+sparring\.js/);
 });
+
+test('道场切磋先核实已结算的回执，加载期间不会重复扣精力或提早播放',async t=>{
+ const {x,a,e,visit,pick,view,ack}=await fixture(t,{holdBattleArt:true});
+ await visit();pick('挑战');pick('战斗');e.tick(250);
+ assert.equal(e.get('.kb-percent').textContent,'0%');
+ assert.equal(e.get('.sv-shade'),null);
+ assert.equal(e.button('战斗').disabled,true);
+ for(const image of e.battleImages)image.onload();
+ assert.equal(e.get('.kb-percent').textContent,'50%');
+ const r=await ack();assert.equal(e.get('.kb-percent').textContent,'75%');
+ assert.equal(e.get('.tw-countdown'),null);
+ assert.ok(e.battleImages.at(-1).url.endsWith('/arena-'+r.sparring.arena+'-v1.png'));
+ e.document.emit('visibilitychange');e.battleImages.at(-1).onload();await settle();
+ assert.equal(e.get('.kb-loading'),null);assert.equal(view(),'movie');
+ assert.equal(e.get('.tw-countdown').textContent,'3');
+ assert.equal(x.world.getSparring(a).visit.history.length,1);
+ assert.equal(e.requests.filter(r=>r.options.body?.action==='spar').length,1);
+});

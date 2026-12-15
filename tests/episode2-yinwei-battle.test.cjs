@@ -10,6 +10,7 @@ function fixture({images='ready'}={}){
   set className(x){this.classes=new Set(x.split(/\s+/).filter(Boolean));}get className(){return [...this.classes].join(' ');}
   set innerHTML(x){this._html=x;this.children.forEach(n=>n.parentNode=null);this.children=[];}get innerHTML(){return this._html||'';}
   setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k]??null;}
+  append(...nodes){for(const node of nodes)this.appendChild(node);}remove(){this.parentNode?.removeChild(this);}
   appendChild(n){n.parentNode=n.parentElement=this;this.children.push(n);return n;}removeChild(n){this.children=this.children.filter(x=>x!==n);n.parentNode=n.parentElement=null;}
   matches(s){return s.split(',').some(raw=>{const x=raw.trim();if(x.startsWith('.'))return this.classes.has(x.slice(1));if(x.startsWith('#'))return this.attrs.id===x.slice(1);return x.toUpperCase()===this.tagName;});}
   querySelectorAll(s){return this.children.flatMap(n=>[...(n.matches(s)?[n]:[]),...n.querySelectorAll(s)]);}querySelector(s){return this.querySelectorAll(s)[0]||null;}
@@ -24,6 +25,8 @@ function fixture({images='ready'}={}){
  const timeout=(fn,ms)=>{const id=++nextTimer;timers.set(id,{at:now+ms,fn});return id;},clear=id=>timers.delete(id);
  const window={BoxAPI,location:{origin:'http://localhost',search:''},addEventListener:(k,f)=>(windowEvents[k]??=[]).push(f)};window.parent=window;
  const context=vm.createContext({console,window,document,BoxAPI,BoxSave,Image:class{set src(path){this.path=path;if(images==='pending')pendingImages.push(this);else if(images==='failed')this.onerror?.();else this.onload?.();}},Math,Date:class extends Date{static now(){return 123456789+now;}},Set,URL,URLSearchParams,setTimeout:timeout,clearTimeout:clear,setInterval:()=>0,clearInterval(){},localStorage:{getItem(){throw Error('no shared wallet storage');},setItem(){throw Error('no shared wallet storage');}}});
+  document.body=new Element('body');
+  vm.runInContext(fs.readFileSync(path.join(directory,'battle-loading.js'),'utf8'),context);
   vm.runInContext(fs.readFileSync(path.join(directory,'../../local-kunta-appearance.js'),'utf8'),context);
  const instrumented=source.replace(/if \(document\.readyState === 'loading'\)[\s\S]*?else boot\(\);/,"globalThis.game={Store,Render,Views,Battle,FX,SkipConfirm,bind,tryClose};");assert.notEqual(instrumented,source);vm.runInContext(instrumented,context);
  const api=context.game;api.Store.state=api.Store.defaults();api.Store.state.bag=api.Store.defaultBag();api.Render.to=(canvas,avatar)=>draws.push({id:canvas.attrs.id,avatar:copy(avatar)});api.bind();
@@ -33,7 +36,7 @@ function fixture({images='ready'}={}){
  function emit(name){(windowEvents[name]||[]).forEach(fn=>fn());}
  function preview(){return {name:'已选练习对手',level:4,hp:300,hpMax:300,atk:12,strength:5,agility:2,element:'水',avatar:api.Store.defaultAvatar()};}
  function start(arena='temple'){api.Views.go('prepare');api.Views.arena=arena;api.Views.enemyPreview=preview();return api.Views.tryFight();}
- return {api,el,advance,click,key,emit,start,writes,requests,draws,pendingImages,focus:()=>activeElement,profile:()=>profile,account:account=>profile={...profile,account},timerCount:()=>timers.size};
+ return {api,el,advance,click,key,emit,start,writes,requests,draws,pendingImages,body:document.body,focus:()=>activeElement,profile:()=>profile,account:account=>profile={...profile,account},timerCount:()=>timers.size};
 }
 
 test('a battle spends the original local cost only after all artwork is ready and retains its selected opponent',async()=>{
@@ -75,4 +78,22 @@ test('preparation uses the existing clean dojo without changing the other scene 
  const x=fixture();assert.equal(x.api.Views.sceneUrl('meditationRoom'),'/map/restored/meditation-room-clean-v1.png');assert.equal(x.api.Views.sceneUrl('midao'),'/map/midao.jpg');
  const file=path.resolve(directory,'../../../map/restored/meditation-room-clean-v1.png'),b=fs.readFileSync(file);assert.equal(b.readUInt32BE(16),1024);assert.equal(b.readUInt32BE(20),645);
  const provenance=JSON.parse(fs.readFileSync(file.replace(/\.png$/,'.provenance.json'),'utf8'));assert.match(provenance.scope,/remove generator corner text/);
+});
+
+test('练习加载按已完成素材计数，取消后晚到的图片不扣体力也不覆盖新画面',async()=>{
+ const x=fixture({images:'pending'}),pending=x.start('classroom');
+ x.advance(90);assert.equal(x.body.querySelector('.kb-loading'),null);
+ const art=x.pendingImages.filter(img=>img.path.startsWith('assets/episode2/'));
+ assert.equal(art.length,5,'另有一张练习对手画像，备战预览不算战斗进度');
+ art[0].onload();art[2].onload();await Promise.resolve();
+ x.advance(50);
+ const bar=x.body.querySelector('.kb-track');
+ assert.equal(bar.getAttribute('aria-valuenow'),'33');
+ assert.equal(x.body.querySelector('.kb-fill').style.width,'33%');
+ const back=x.body.querySelector('.kb-cancel');back.listeners.click[0]();
+ assert.equal(x.body.querySelector('.kb-loading'),null);
+ for(const img of x.pendingImages)img.onload();
+ assert.equal(await pending,false);
+ assert.equal(x.writes.length,0);assert.equal(x.api.Store.state.energy,100);assert.equal(x.api.Store.state.hp,100);
+ assert.equal(x.api.Views.current,'prepare');
 });

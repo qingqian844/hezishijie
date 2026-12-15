@@ -191,7 +191,7 @@
   function startLoop(){if(!timer&&!failed&&opened)timer=setInterval(tick,100);}
   function bodyInput(){const actions=new Set([...keys,...pointers.values()]);return {horizontal:Number(actions.has('right'))-Number(actions.has('left')),jump:actions.has('jump'),attack:actions.has('attack'),skill:actions.has('wheel')?'wheel':actions.has('spin')?'spin':null};}
   function bestLeave(value=duel){if(!participant(value)||!liveStatuses.has(value.status)||!sameActor())return;try{const action=value.status==='pending'?(value.challenger.account===actor?'cancel':'reject'):'leave';Promise.resolve(request(actionPath,{method:'POST',body:{action,duelId:value.id,requestId:requestId()}})).catch(()=>{});}catch{}}
-  function fail(error,{terminate=true}={}){if(!opened)return;if(terminate){abortedId=duel?.id||'';bestLeave();}generation++;failed=true;controlBusy=false;stopLoop();readTask=null;inputTask=null;assetTask=null;inventoryTask=null;inventoryAttempted=false;ownedInventory=null;inventoryError='';selectedInventory='';notice=error?.message||'连接中断，操作已经停止';if(controls)for(const control of controls.querySelectorAll('button'))control.disabled=true;renderPanel();}
+  function fail(error,{terminate=true}={}){if(!opened)return;if(terminate){abortedId=duel?.id||'';bestLeave();}generation++;failed=true;controlBusy=false;stopLoop();readTask=null;inputTask=null;assetTask?.meter?.close();assetTask=null;inventoryTask=null;inventoryAttempted=false;ownedInventory=null;inventoryError='';selectedInventory='';notice=error?.message||'连接中断，操作已经停止';if(controls)for(const control of controls.querySelectorAll('button'))control.disabled=true;renderPanel();}
   function restoreBattle({leave=false,keepOpen=false}={}){
     clearInput();unlisten(combatListeners);unlisten(resultListeners);clearEffects();controls?.remove();controls=null;
     for(const id of ['bt-me','bt-en']){const value=$(id);if(value)for(const key of ['left','right','top','bottom'])value.style[key]='';}
@@ -200,7 +200,7 @@
     $('screen-battle')?.classList.remove('yinwei-live-duel');const result=$('result-mask');if(result){result.classList.add('hidden');result.classList.remove('yd-result','yd-result-panel-ready','yd-result-title-ready');delete result.dataset.duelOutcome;delete result.dataset.duelId;}
     const countdown=$('battle-countdown');if(countdown){countdown.textContent='';countdown.classList.add('hidden');}
     if(savedUI){savedUI.forEach(saved=>{if(saved.nodes!==undefined)saved.value.replaceChildren(...saved.nodes);else if(saved.text!==undefined)saved.value.textContent=saved.text;else{saved.value.disabled=saved.disabled;saved.value.classList.toggle('hidden',saved.hidden);}});savedUI=null;}
-    const hadBattle=!!battleId;battleId='';battleReady=false;assetTask=null;resultShown=false;if(leave&&hadBattle)config.leaveBattle(keepOpen?{keepOpen:true}:undefined);
+    const hadBattle=!!battleId;battleId='';battleReady=false;assetTask?.meter?.close();assetTask=null;resultShown=false;if(leave&&hadBattle)config.leaveBattle(keepOpen?{keepOpen:true}:undefined);
   }
   function close({sendLeave=true}={}){if(!opened)return;if(sendLeave)bestLeave();const leaveOwner=retainedOwner&&!battleId;retainedOwner=false;opened=false;generation++;stopLoop();unlisten(panelListeners);restoreBattle({leave:true});if(leaveOwner)config.leaveBattle();layer?.remove();layer=null;panel=null;state=null;duel=null;trackedId='';selectedTarget='';readTask=null;inputTask=null;inventoryTask=null;ownedInventory=null;inventoryAttempted=false;inventoryError='';controlBusy=false;failed=false;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   function mount(){if(layer)return;returnFocus=document.activeElement;layer=node('div','mask yd-mask');layer.id='yinweiDuelPanel';panel=node('section','panel frame yd-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','道场挑战好友');panel.tabIndex=-1;layer.append(panel);(config.container||$('app')||document.body).append(layer);listen(layer,'keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation?.();close();}else if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled),select')].filter(value=>!value.disabled),first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first?.focus();}}},undefined,panelListeners);panel.focus();}
@@ -231,7 +231,7 @@
     if(liveStatuses.has(duel?.status)){const other=duel.challenger.account===actor?duel.recipient:duel.challenger;selectedTarget=other.account;ownerView='prepare';}
     else if(selectedTarget&&!selectedFriend()){selectedTarget='';ownerView='friends';notice='这位好友已不在同服道场可挑战名单中，请重新选择好友。';}
     const own=mine(duel);if(own&&Number.isSafeInteger(own.lastInputSequence))sequence=own.lastInputSequence;
-    if(previous?.id!==duel?.id&&battleId)restoreBattle();if(duel?.status==='active'&&scopeValid()&&duel.id!==abortedId){ensureBattle();if(battleReady){renderBattle();bindCombat();}}else {clearInput();unlisten(combatListeners);if(battleReady&&duel&&!liveStatuses.has(duel.status)&&trackedId===battleId)showResult();}
+    if(previous?.id!==duel?.id&&battleId)restoreBattle();if(duel?.status==='active'&&scopeValid()&&duel.id!==abortedId){ensureBattle();if(battleReady){renderBattle();bindCombat();}}else {assetTask?.meter?.close();clearInput();unlisten(combatListeners);if(battleReady&&duel&&!liveStatuses.has(duel.status)&&trackedId===battleId)showResult();}
     renderPanel();if(!inventoryAttempted&&scopeValid())readOwnedInventory();return true;
   }
   async function loadCatalog(){if(catalog)return catalog;if(!catalogTask)catalogTask=request(catalogPath).then(data=>{if(!data?.rules||!data?.skillNames)throw Error('挑战资料暂时无法读取');catalog=data;return data;}).catch(error=>{catalogTask=null;throw error;});return catalogTask;}
@@ -262,11 +262,20 @@
     const countdown=$('battle-countdown');if(!battleReady||!countdown)return;if(duel?.phase==='countdown'){const step=(Number(state.rules.countdownMs)||2700)/3;countdown.textContent=String(Math.max(1,Math.min(3,Math.ceil((duel.startsAt-serverTime())/step))));countdown.classList.remove('hidden');}else{countdown.textContent='';countdown.classList.add('hidden');}if(controls)for(const control of controls.querySelectorAll('button'))control.disabled=failed||duel?.phase!=='fighting'||duel.id===abortedId;
   }
   function ensureBattle(){
-    if(battleReady&&battleId===duel.id||assetTask?.id===duel.id)return;const token=generation,id=duel.id,task={id,promise:null};battleId=id;preloadResultArt();const arena=arenaFor(duel);task.promise=Promise.resolve(config.prepareAssets(arena)).then(()=>{
+    if(battleReady&&battleId===duel.id||assetTask?.id===duel.id)return;
+    const token=generation,id=duel.id,task={id,promise:null};
+    battleId=id;preloadResultArt();const arena=arenaFor(duel);
+    task.meter=root.BoxBattleLoading?.open(3,()=>{if(assetTask===task)close();});
+    assetTask=task;
+    try{task.promise=Promise.resolve(config.prepareAssets(arena,task.meter?.advance));}
+    catch(error){fail(error);return;}
+    task.promise=task.promise.then(()=>{
       if(!opened||failed||token!==generation||assetTask!==task||duel?.id!==id||duel.status!=='active'||!scopeValid())return;savedUI=[];for(const cls of ['episode2-mode-note','result-reward-hd','episode2-result-note']){const value=document.querySelector('.'+cls);if(value)savedUI.push({value,text:value.textContent});}const note=document.querySelector('.episode2-mode-note');if(note)note.textContent='好友即时对战 · 方向键/A D 移动，W/↑/空格跳跃，J 攻击，K/L 技能';const skip=$('battle-skip');if(skip){savedUI.push({value:skip,disabled:skip.disabled,hidden:skip.classList.contains('hidden')});skip.disabled=true;skip.classList.add('hidden');}
       config.enterBattle();battleReady=true;$('screen-battle').classList.add('yinwei-live-duel');$('bt-arena').src='assets/episode2/arena-'+arena+'-v1.png';$('battle-skip-dialog')?.classList.add('hidden');$('result-mask')?.classList.add('hidden');controls=node('div','yd-controls');for(const [key,text] of [['left','← A'],['right','D →'],['jump','跳跃 W'],['attack','攻击 J'],['spin','急速旋转 K'],['wheel','无敌风火轮 L']]){const control=button('btn btn-gold yd-control',text,()=>{},text);control.dataset.input=key;control.addEventListener('pointerdown',event=>{if(duel?.phase!=='fighting'||failed)return;event.preventDefault();pointers.set(event.pointerId??'mouse',key);control.setPointerCapture?.(event.pointerId);});controls.append(control);}$('screen-battle').append(controls);renderBattle();bindCombat();renderPanel();
       startLoop();
-    }).catch(error=>{if(token===generation&&opened&&assetTask===task&&duel?.id===id)fail(error);}).finally(()=>{if(assetTask===task)assetTask=null;});assetTask=task;
+    }).catch(error=>{if(token===generation&&opened&&assetTask===task&&duel?.id===id)fail(error);}).finally(()=>{
+      task.meter?.close();if(assetTask===task)assetTask=null;
+    });
   }
   function bindCombat(){
     if(combatListeners.length||!battleReady||duel?.status!=='active'||failed)return;

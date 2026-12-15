@@ -220,3 +220,21 @@ test('actual preparation display failures do not move the accepted server countd
   const read=e.requests.findLast(request=>request.url==='/api/yinwei/duels');e.ack(read,packet(active({phase:'fighting',startsAt:102700}),{revision:2,at:e.now}));await settle();
   assert.equal(e.get('#battle-countdown').classList.contains('hidden'),true);e.advance(100);assert.equal(actions(e,'input').length,1);e.api.close();
 });
+
+test('好友挑战异步加载不重置服务器倒计时，离场、出错和旧回调都能撤下遮罩',async()=>{
+ for(const mode of ['ready','close','error']){
+  const e=setup({deferAssets:true});
+  await e.load(packet(active({phase:'countdown',startsAt:102700})));
+  const asset=e.assets[0];asset.advance();e.advance(1800);
+  assert.equal(e.get('.kb-track').getAttribute('aria-valuenow'),'33');
+  assert.equal(e.entered,0);
+  if(mode==='close')e.api.close({sendLeave:false});
+  if(mode==='error')asset.reject(Error('载入失败'));else asset.resolve();
+  await settle();asset.advance();
+  assert.equal(e.get('.kb-loading'),null);
+  assert.equal(e.entered,mode==='ready'?1:0);
+  if(mode==='ready')assert.equal(e.get('#battle-countdown').textContent,'1');
+  assert.equal(actions(e,'accept').length,0);
+  e.api.close({sendLeave:false});
+ }
+});

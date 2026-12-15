@@ -12,6 +12,7 @@
  const params=new URLSearchParams(root.location.search);
  let actor,server,k=null,visit=null,closed=false,reading=false,sending=false,retry=null,hint=-1;
  let view='roster',mode='challenge',tab=params.get('tab')==='friends'?'friends':'recommended',page=1;
+ let loading=null;
  let tip='',ready=false,failed=false,epoch=0,arena=null,timer=0,receipt=null,selected=null;
  const here=()=>!closed&&actor&&String(profile()?.account)===actor&&profile()?.server===server&&
   profile()?.scene==='meditationRoom'&&(!host.BoxScenes?.current||host.BoxScenes.current==='meditationRoom');
@@ -25,7 +26,7 @@
  function stopAnimation(){clearTimeout(timer);arena?.motion?.destroy();arena=null;}
  const underlying=()=>host.document?.getElementById('dojoScene');
  function stop(){
-  if(closed)return;closed=true;epoch++;stopAnimation();events.splice(0).forEach(remove=>remove());
+  if(closed)return;closed=true;epoch++;loading?.close();loading=null;stopAnimation();events.splice(0).forEach(remove=>remove());
   underlying()?.classList.remove('dojo-visiting');
   app.replaceChildren();k=visit=receipt=null;
  }
@@ -165,22 +166,34 @@
  }
  async function submit(body){
   if(!here()||busy())return;
-  const t=++epoch;sending=true;tip='';pending(body);render();
+  const t=++epoch;sending=true;tip='';pending(body);
+  const meter=body.action==='spar'?root.BoxBattleLoading?.arena():null;
+  if(meter){
+   loading=meter;
+   // 战斗加载器替代通用确认框；缓存命中时沿用备战画面，不闪另一层弹窗。
+   for(const b of app.querySelectorAll('button'))b.disabled=true;
+  }else render();
   try{
    const data=await api.request('/api/kunta/action',{method:'POST',body,adoptProfile:false});
    if(!here()||t!==epoch)return;
    if(!own(data.kunta)||body.action==='spar'&&!checkReceipt(data,body))throw Error('回执暂时无法核对。');
    pending(null);
    if(data.kunta.revision>=(k?.revision??-1))k=data.kunta;
-   sending=false;
    if(body.action!=='spar'){
+    sending=false;
     if(!visit||floor()>k.revision){await read();return;}
     tip=data.message||'装备已更新';render();return;
    }
    api.adopt?.(data.profile);if(!here()||t!==epoch)return;
    mode=body.mode;receipt={...data.sparring,growth:data.growth,replayed:data.replayed};
+   if(meter&&!receipt.replayed){
+    await meter.ready(receipt.arena);
+    if(!here()||t!==epoch)return;
+   }
+   sending=false;
    board.dismiss();startMovie();
   }catch(e){
+   meter?.close();
    if(!here()||t!==epoch)return;
    sending=false;
    if(!retry){tip='战斗记录已保存。请回到道场查看。';stopAnimation();view='error';failed=true;}
@@ -193,6 +206,8 @@
     await read(visit?.venue.account||actor,visit&&visit.venue.account!==actor?'visit':'roster',{message:e.message});return;
    }
    render();
+  }finally{
+   meter?.close();if(loading===meter)loading=null;
   }
  }
  function openList(){
@@ -409,6 +424,7 @@
    });
    listen(root,'keydown',e=>{if(e.key==='Escape'&&!busy()){e.preventDefault();back();}});
    listen(document,'visibilitychange',()=>{
+    if(document.hidden)loading?.close();
     if(document.hidden&&view==='movie')finishMovie();
     else if(!document.hidden&&here()&&!busy()&&!arena&&!retry&&view!=='student')read(undefined,view,{opponent:opponent()?.account});
    });

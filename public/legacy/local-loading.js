@@ -10,7 +10,7 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-80','local-bootstrap.js?v=video-80','local-audio.js','local-mobile.js','local-loading.js?v=video-86','script/lib/sweetalert.js',
+    'game.html','local-game.js?v=video-80','local-bootstrap.js?v=video-80','local-audio.js','local-mobile.js','local-loading.js?v=video-90','script/lib/sweetalert.js',
     'local-scene-loading.js?v=video-86','local-scenes.js?v=video-78','local-quay.js','local-voyage.js?v=video-40','local-inventory.js?v=video-84','local-backpack.js?v=video-67','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-49','local-avatar-actions.js?v=video-49','local-online.js?v=video-78','local-companions.js?v=video-71','local-spirit-pairs.js?v=video-58','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-11','local-flea.js',
     'local-scene-companions.js?v=video-20','local-appearance.js','local-scene-decorations.js?v=video-61','local-travel.js','local-travel-routes.js?v=video-73','local-farm-supplies.js?v=video-37','local-farm.js?v=video-66','local-farm-guide.js?v=video-36',
@@ -66,7 +66,8 @@
     'local-birth-certificate.js?v=video-84','local-birth-certificate.css?v=video-84','local-craft.js','local-craft.css',
     'local-home-visitors.js?v=video-83','local-home-visitors.css?v=video-83','local-knowledge.js?v=video-50','local-knowledge.css?v=video-50',
     'local-api.js','local-audio.js','canvas/local-save.js','canvas/yinwei/index.html',
-    'canvas/yinwei/yinwei.js?v=video-62','canvas/yinwei/yinwei.css?v=video-62','canvas/yinwei/yinwei-missions.js?v=video-61','canvas/yinwei/yinwei-missions.css?v=video-44',
+    'canvas/yinwei/battle-loading.js?v=video-90','canvas/yinwei/battle-loading.css?v=video-90','canvas/yinwei/assets/episode2/box-sweep-v1.svg',
+    'canvas/yinwei/yinwei.js?v=video-90','canvas/yinwei/yinwei.css?v=video-62','canvas/yinwei/yinwei-missions.js?v=video-61','canvas/yinwei/yinwei-missions.css?v=video-44',
     'assets/font/round.ttf','UI/public/close_active.svg','UI/knowledge/board-v2.png','UI/knowledge/title-v1.png','UI/knowledge/clock-digits-v1.ttf',
     'assets/wear/10050.png','assets/wear/10045.png','assets/wear/10237.png',
     ...['temple','classroom','fortress','underwater'].map(name=>'canvas/yinwei/assets/episode2/arena-'+name+'-v1.png'),
