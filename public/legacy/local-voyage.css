@@ -8,13 +8,19 @@
 .voyage-layer .voyage-timetable,.voyage-layer .voyage-instructions,.voyage-layer .voyage-disembark{
   position:absolute;z-index:205;font-weight:900;font-size:17px
 }
-.voyage-layer .voyage-timetable{top:200px;left:780px;height:68px;width:181px;padding:0 3px;font-size:16px;color:#ff6651;
-  background:linear-gradient(#24232a,#110d15);border:7px ridge #645855;border-radius:15px;
-  box-shadow:0 7px 1px #260f19,0 13px 9px #0006,inset 0 0 0 2px #150606;text-shadow:0 0 5px #b61909}
-.voyage-timetable:after{content:'';position:absolute;bottom:-40px;left:63px;border-style:solid;border-width:30px 24px 0;border-color:#52232b transparent transparent}
+.voyage-layer .voyage-timetable{
+  top:203px;left:783px;height:70px;width:168px;padding:0 3px;font-size:15px;line-height:22px;color:#ff7960;letter-spacing:1px;
+  background:linear-gradient(#140f10,#2b1a0e);border:6px ridge #718094;border-radius:9px;text-shadow:0 0 7px #e51200;
+  box-shadow:0 6px 1px #260f19,0 10px 8px #0007,inset 0 0 0 3px #120a0b,13px 0 #652729,-13px 0 #652729,17px 0 #303437,-17px 0 #303437}
+.voyage-timetable span{display:block}
+.voyage-timetable strong{font:bold 23px/24px Arial;color:#fff5de;text-shadow:0 0 5px #ccc}
+.voyage-timetable:after{content:'';position:absolute;bottom:-41px;left:51px;border-style:solid;border-width:30px 26px 0;border-color:#52232b transparent transparent}
 .voyage-layer .voyage-instructions{left:134px;top:449px;transform:rotate(-18deg);background:#ffeed6;border:2px outset #c6b4a1;box-shadow:0 5px #594334;color:#732920;letter-spacing:2px;padding:5px 13px}
 .voyage-layer .voyage-disembark{left:887px;top:370px;color:#482409;padding:6px 20px;background:#fff0b6;border:3px solid #92542c;border-radius:15px;box-shadow:0 3px #50341b}
 .voyage-layer button:hover,#mapContainer #getSwimCap:hover,#mapContainer #dada:hover{filter:brightness(1.1) drop-shadow(0 0 4px #ffdd64)}
+/* The ring is a transparent target; keep it above passengers standing on the pile. */
+#mapContainer #getSwimCap{z-index:195;cursor:pointer;touch-action:manipulation}
+#mapContainer #getSwimCap:focus-visible{outline:4px solid #ffec84}
 /* Shark helmet on the yellow submarine, never behind the timetable. */
 #mapContainer #getSharkCap{left:704px;top:143px;width:72px;height:63px;opacity:1;z-index:195;filter:drop-shadow(0 1px 3px #fff)}
 #mapContainer #getSharkCap:is(:hover,:focus-visible){filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #ffe244)}
@@ -24,16 +30,23 @@
 .voyage-layer .voyage-helm:hover{box-shadow:inset 0 0 13px #ffe284}
 #mapContainer #dadaSea:hover{box-shadow:0 0 12px 5px #ffe284,inset 0 0 12px 5px #ffe284}
 #mapContainer #dadaMin{top:534px;left:388px;width:92px;height:50px;color:#ff4934;text-shadow:0 0 4px #c3180d;font:bold 31px/48px Georgia;text-align:center}
-#mapContainer #dadaHorn{top:494px;left:598px;height:93px;width:105px;touch-action:manipulation}
-.voyage-handle{position:absolute;inset:0;transform-origin:10px 11px;pointer-events:none}
-.voyage-handle i{position:absolute;left:13px;top:8px;width:25px;height:22px;border-radius:50%;background:radial-gradient(at 34% 21%,#c6ffaf,#13974e 30%,#025431 65%,#073714 93%);z-index:1}
-.voyage-handle:before,.voyage-handle:after{content:'';position:absolute;transform:rotate(36deg);transform-origin:0 50%}
-.voyage-handle:before{left:5px;top:4px;width:60px;height:10px;border-radius:5px;background:linear-gradient(#271708,#f0c389,#683016)}
-.voyage-handle:after{left:31px;top:15px;width:52px;height:21px;border-radius:40% 50% 50% 35%;border:2px solid #043a21;background:radial-gradient(at 25% 18%,#bef5a7,#198849 21%,#056e35 52%,#003b21 86%);box-shadow:0 3px 2px #051b1b80}
-#dadaHorn:hover .voyage-handle:after,#dadaHorn.is-needed .voyage-handle:after{animation:horn-call .85s ease-in-out infinite alternate}
+/* Clear the transparent 20px lip of #menu (631) without covering its
+   backpack buttons at y=575. Keep below the chart (635) and scene shade. */
+#mapContainer #dadaHorn{top:475px;left:573px;height:99px;width:130px;z-index:632;touch-action:manipulation;border-radius:30px;cursor:pointer}
+/* Fixed spindle (604,505), offset wrist and counter-rotating grip. Only the
+   visible parts move; the target never slides underneath a tapping finger. */
+.voyage-spindle,.voyage-handle,.voyage-handle i{position:absolute;pointer-events:none}
+.voyage-spindle,.voyage-handle{height:7px;border-radius:4px;background:linear-gradient(#432616,#ea8f42,#793411 73%,#472009);box-shadow:0 2px 1px #24160a80;transform-origin:0 50%}
+.voyage-spindle{left:31px;top:27px;width:18px;transform:rotate(36deg)}
+.voyage-handle{left:44px;top:36px;width:26px;transform:rotate(90deg)}
+.voyage-handle i{left:24px;top:3.5px;transform-origin:0 0;transform:rotate(-90deg)}
+.voyage-handle i:before,.voyage-handle i:after{position:absolute;content:'';transform:rotate(36deg)}
+.voyage-handle i:before{left:-10px;top:-10px;width:22px;height:21px;border-radius:50%;background:radial-gradient(at 34% 21%,#c6ffaf,#13974e 30%,#025431 65%,#073714 93%);z-index:1}
+.voyage-handle i:after{left:0;top:7px;width:49px;height:19px;border-radius:40% 50% 50% 35%;border:1px solid #043a21;background:radial-gradient(at 25% 18%,#bef5a7,#198849 21%,#056e35 52%,#003b21 86%);box-shadow:0 3px 2px #051b1b80}
+#dadaHorn:is(:hover,:focus-visible,.is-needed) .voyage-handle i:after{animation:horn-call .85s ease-in-out infinite alternate}
 @keyframes horn-call{to{box-shadow:0 0 7px 5px #ff9,0 0 24px 9px #ffbd18;filter:brightness(1.4)}}
 .voyage-clock{position:absolute;z-index:97;left:378px;top:482px;width:119px;height:43px;text-align:center;font:bold 17px/44px "Microsoft YaHei",sans-serif;transform:rotate(-2deg);background:#061f1d;border-radius:8px;color:#d0f094;text-shadow:0 0 7px #89f269}
-.voyage-puff{position:absolute;left:227px;top:321px;opacity:0;z-index:212;font:900 32px/1 sans-serif;color:#feeb6a;-webkit-text-stroke:1.4px #7e3513}
+.voyage-puff{position:absolute;left:236px;top:338px;opacity:0;z-index:212;font:900 28px/1 sans-serif;color:#feeb6a;paint-order:stroke fill;-webkit-text-stroke:3px #7e3513}
 .voyage-layer .voyage-captain{position:absolute;left:868px;top:241px;width:109px;height:116px;padding-top:95px;z-index:93;
   font-size:16px;color:#183997;text-shadow:0 1px 2px white;font-weight:bold;white-space:nowrap}
 .voyage-captain:after{content:'';position:absolute;z-index:-1;left:10px;top:71px;width:89px;height:18px;border:3px solid #81efd4;border-radius:50%;background:#6144317d;box-shadow:0 0 4px #9dffcd}
@@ -49,6 +62,29 @@
 /* Let the painted ship's alpha windows, crossbars and moving sea show through
    until the attack. The three masks cover precisely four panes, not the HUD. */
 #mapContainer #mapPic.dadaRuning{position:absolute;top:0;left:0;margin:0;width:1024px;height:645px;display:block}
+@media(prefers-reduced-motion:no-preference){
+  /* 09:43–10:12. Paint both layers UNDER the ship's actual window bars.
+     The shore follows the curved horizon of sea.webp, on the same swell. */
+  #mapContainer #mapPic.dadaRuning.voyage-departing{
+    background-image:url('UI/voyage/departure-v1.svg'),url('map/sea.webp')!important;
+    background-repeat:no-repeat;
+    animation:voyage-depart 30s var(--voyage-offset,0s) linear both}
+}
+@keyframes voyage-depart{
+  from{background-position:950px 99px,0 0}
+  8.333%{background-position:860px 69px,0 -20px}
+  16.667%{background-position:770px 82px,0 0}
+  25%{background-position:680px 55px,0 -20px}
+  33.333%{background-position:590px 73px,0 0}
+  41.667%{background-position:500px 52px,0 -20px}
+  50%{background-position:410px 73px,0 0}
+  58.333%{background-position:320px 56px,0 -20px}
+  66.667%{background-position:230px 81px,0 0}
+  75%{background-position:140px 71px,0 -20px}
+  83.333%{background-position:50px 105px,0 0}
+  91.667%{background-position:-40px 96px,0 -20px}
+  to{background-position:-130px 120px,0 0}
+}
 .voyage-glass{position:absolute;inset:0;z-index:1;overflow:hidden;display:none}
 .voyage-layer:is([data-phase=battle],[data-phase=lost]) .voyage-glass{display:block}
 .voyage-port{position:absolute;overflow:hidden;background:#497688 url('UI/voyage/kraken.svg') center/cover}
@@ -68,22 +104,28 @@
 .voyage-port.main-2:before{top:34px;background-image:url('UI/voyage/kraken-curl-v1.webp')}
 .voyage-port.main-2:after{left:14px;width:112px;height:34px;background-image:url('UI/voyage/kraken-tip-v1.webp')}
 @keyframes voyage-strip{to{background-position:calc(100% * var(--frames) / (var(--frames) - 1)) 0}}
-.voyage-glass:is([data-cracks="1"],[data-cracks="2"]) .main-1 i,.voyage-glass[data-cracks="2"] .main-2 i{
-  position:absolute;inset:0;z-index:1;background:url('UI/voyage/fracture-v1.svg') center/100% 100% no-repeat}
-.voyage-glass[data-cracks="1"] .main-1 i{transform:translate(55px,11px) scale(.66)}
-.voyage-glass[data-cracks="2"] .main-2 i{transform:translate(-34px,15px) scale(-.57,.69) rotate(23deg)}
+.voyage-port i{position:absolute;inset:0;z-index:1;background:url('UI/voyage/fracture-v1.svg') center/100% 100% no-repeat}
+.voyage-glass[data-cracks="0"] .main-1 i,.voyage-glass[data-right="0"] .main-2 i{display:none}
+.voyage-glass[data-cracks="1"] .main-1 i{transform:translate(48px,10px) scale(.63)}
+.voyage-glass[data-right="1"] .main-2 i{transform:translate(-53px,26px) scale(-.48,.44) rotate(24deg)}
+.voyage-glass[data-right="2"] .main-2 i{transform:translate(-36px,19px) scale(-.73,.69) rotate(22deg)}
+.voyage-glass[data-right="3"] .main-2 i{transform:translate(-14px,9px) scaleX(-1) rotate(13deg)}
 .voyage-layer[data-phase=lost] .voyage-port:is(.main-1,.main-2):before,
 .voyage-layer[data-phase=lost] .voyage-port:is(.main-1,.main-2):after{animation-play-state:paused}
-.voyage-bar{position:absolute;z-index:201;top:443px;width:215px;height:31px;border:9px solid white;border-radius:10px;box-shadow:0 0 4px #54412c;background:#071420}
-.voyage-bar.red{left:61px;background:#6e1211}
-.voyage-bar.green{right:39px}
-.voyage-bar i{display:block;height:100%;background:linear-gradient(#ff6a55,#f4140f 44%,#be0c07);transition:width .28s}
-.voyage-bar.green i{margin-left:auto;background:linear-gradient(#7ae14b,#1ca813 42%,#04720b)}
-.voyage-bar b{position:absolute;inset:0;text-align:center;font:bold 16px/31px Arial;color:white;text-shadow:1px 2px 2px #241010}
+.voyage-bar{position:absolute;z-index:201;top:445px;width:210px;height:28px;border:10px solid white;border-radius:11px;box-shadow:0 0 4px #54412c;background:#071420;pointer-events:auto;cursor:help}
+.voyage-bar.red{left:67px;background:#6e1211}
+.voyage-bar.green{right:40px}
+.voyage-bar i{display:block;height:100%;background:linear-gradient(#ff4940,#ed0a08 44%,#cb1312);transition:width .28s}
+.voyage-bar.green i{margin-left:auto;background:linear-gradient(#43bb29,#209211 42%,#0b7613)}
+.voyage-bar b{position:absolute;inset:0;text-align:center;font:bold 16px/28px Arial;color:white;text-shadow:0 1px 3px black;background:#24101061;opacity:0}
+.voyage-bar.red b{padding-left:37px}
+.voyage-bar.green b{padding-right:30px}
+.voyage-bar:is(:hover,:focus) b{opacity:1}
+.voyage-bar:focus-visible{outline:4px solid #ffce4a}
 .voyage-bar:after{content:'';position:absolute;top:-26px;width:78px;height:76px;border:6px solid white;box-shadow:0 0 3px #47221892}
 .voyage-bar.red:after{left:-59px;border-radius:12px;background:#89c1d7 url('UI/voyage/kraken-avatar-v1.webp') center/cover}
 .voyage-bar.green:after{right:-50px;border-radius:50%;background:#f7ca21 url('UI/emoji/emoji5.svg') center/70% no-repeat}
-.voyage-call{position:absolute;z-index:205;left:683px;top:516px;border-radius:22px;background:#271506e3;padding:6px 15px;font:bold 17px/1.3 "Microsoft YaHei",sans-serif;color:#ffef9e}
+.voyage-call{position:absolute;z-index:205;left:691px;top:518px;border-radius:22px;background:#271506e3;padding:6px 15px;font:bold 17px/1.3 "Microsoft YaHei",sans-serif;color:#ffef9e}
 .voyage-talk{position:absolute;z-index:214;left:194px;top:131px;width:625px;min-height:103px;box-sizing:border-box;border-radius:14px;border:7px solid #fff9;
   box-shadow:0 5px 0 #62462e6e,inset 0 0 3px #af7c4b;padding:18px 14px 10px 110px;color:#2b1508;white-space:pre-line;
   background:#fffcf0e8;font:bold 21px/1.4 "Microsoft YaHei",sans-serif}
@@ -112,19 +154,33 @@
 .voyage-rent-body{position:relative;z-index:1}
 .voyage-rent-status{color:#b72113;background:#fff1b4;border-radius:7px}
 .voyage-rent-status:empty{display:none}
-.voyage-rent-price{color:#11387b}
-.voyage-panel.is-ring .voyage-rent-body>p:first-child{font-size:17px;text-wrap:balance}
+.voyage-rent-price{color:#11387b;white-space:pre-line}
+.voyage-rent-receipt{white-space:pre-line}
+.voyage-panel.is-ring .voyage-rent-body>p:first-child{padding:0 15px;font-size:17px;white-space:pre-line;text-wrap:balance}
 .voyage-panel.is-ring .voyage-rent-status{font-size:16px}
+.voyage-panel.is-ring[data-step=success] .voyage-rent-body>p.voyage-rent-receipt{padding-top:31px;line-height:1.42;font-size:21px}
+.voyage-panel.is-ring[data-step=success] .voyage-rent-price{font-size:15px}
 .voyage-panel.is-ring{width:470px;height:470px;padding:136px 94px 34px;border-radius:50%;background:radial-gradient(closest-side,#fffde8 54%,#eddfbc 61%,#96472c 62%,transparent 63% 93%,#d17008),repeating-conic-gradient(from 29deg,#fff 0deg 32deg,#ff9605 33deg 90deg);border:3px solid #bd6512;box-shadow:0 9px 0 #c86d08,0 16px 12px #36221166,inset 0 9px #ffffff60;font-size:18px}
 .voyage-panel.is-ring:before{content:'';position:absolute;inset:-5px;border-radius:25%;border:8px double #faf3c6;transform:rotate(45deg);z-index:-1;box-shadow:0 2px 4px #482311}
 .voyage-panel.is-ring h2{position:absolute;top:48px;left:0;width:100%;font-size:28px;pointer-events:none;color:white;-webkit-text-stroke:6px #294487}
 .voyage-panel.is-ring .voyage-close{right:15px;top:24px}
-.voyage-panel.is-ring .voyage-primary{position:absolute;top:248px;left:50%;transform:translateX(-50%);background:linear-gradient(#ff7d57,#ed2a0e 54%,#c32409);box-shadow:0 5px #942514,0 0 0 2px #ffce5a,inset 0 2px #fff7}
-.voyage-panel.is-shark{width:382px;min-height:363px;background:#00acd9;border-radius:42px;border:9px solid #72dcfa;box-shadow:0 5px 7px #042d6b77,inset 0 0 12px #0084b0;padding:20px 27px 125px;color:#07366d}
-.voyage-panel.is-shark h2{margin-bottom:13px}
-.voyage-panel.is-shark .voyage-rent-price{font-size:18px;color:#fffa9e;text-shadow:0 2px 1px #136290}
-.voyage-panel.is-shark .voyage-primary{position:absolute;right:-6px;top:calc(100% + 14px);min-width:130px}
-.voyage-shark-icon{position:absolute;left:20px;bottom:10px;width:126px;height:105px;background:url('map/sharkcap.svg') center/contain no-repeat;filter:drop-shadow(0 0 3px #ffed44)}
+.voyage-panel.is-ring .voyage-primary{position:absolute;top:248px;left:50%;transform:translateX(-50%)}
+.voyage-panel.is-ring .voyage-primary:is(:hover,:focus-visible){background:linear-gradient(#ff7d57,#ed2a0e 54%,#c32409);box-shadow:0 5px #942514,0 0 0 2px #ffce5a,inset 0 2px #fff7}
+.voyage-panel.is-shark{width:350px;min-height:357px;background:#00acdf;border-radius:42px;border:9px solid #72dcfa;box-shadow:0 5px 7px #042d6b77,inset 0 0 12px #0084b0;padding:18px 22px 126px;color:#052b63;font-size:18px}
+.voyage-panel.is-shark h2{margin-bottom:20px}
+.voyage-panel.is-shark .voyage-close{right:5px;top:6px;width:35px;height:35px;font-size:32px;line-height:33px}
+.voyage-panel.is-shark .voyage-rent-price{font-size:17px}
+.voyage-panel.is-shark[data-step=about] .voyage-rent-body{text-align:left}
+.voyage-panel.is-shark[data-step=about] .voyage-rent-price{color:#fff993;text-shadow:1px 1px 0 #124668,0 1px 3px #124665}
+.voyage-panel.is-shark[data-step=about] .voyage-primary{position:absolute;right:-2px;top:calc(100% + 24px);min-width:115px}
+.voyage-panel.is-shark[data-step=order] .voyage-primary{margin-top:16px;min-width:126px;padding:4px 20px}
+.voyage-panel.is-shark .voyage-primary:is(:hover,:focus-visible),.voyage-panel.is-shark[data-step=about] .voyage-primary{
+  background:linear-gradient(#fffb99,#ffc824);border-color:#ef5a28;color:#a32d08;text-shadow:1px 1px white;box-shadow:0 3px #892f29,inset 0 0 0 2px #fffab1}
+.voyage-panel.is-shark[data-step=order] strong{color:white;background:#074586}
+.voyage-panel.is-shark[data-step=success] .voyage-rent-body{padding:8px 0 0 7px;text-align:left;color:white;text-shadow:0 1px 3px #024478}
+.voyage-panel.is-shark[data-step=success] .voyage-rent-price{margin-top:14px;color:#fff4af}
+.voyage-shark-icon{position:absolute;bottom:12px;left:calc(50% - 54px);width:108px;height:90px;background:url('map/sharkcap.svg') center/contain no-repeat;filter:drop-shadow(0 0 3px #ffed44)}
+[data-step=about] .voyage-shark-icon{bottom:19px;left:16px;width:141px;height:114px}
 .voyage-stepper,.voyage-due{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px}
 .voyage-stepper button{background:#fac317;color:#903510;width:34px;height:32px;border-radius:50%;font-size:16px;box-shadow:0 2px 0 #b15b09}
 .voyage-stepper strong,.voyage-due strong{background:#fffcbf;border-radius:6px;color:#b84707;padding:0 8px}
@@ -158,5 +214,5 @@
 @media(prefers-reduced-motion:reduce){
   .voyage-whirlpool{display:none}
   #mapContainer #mapPic.dadaRuning{animation:none}
-  .voyage-layer *,.voyage-layer *:before,.voyage-layer *:after,#mapContainer .voyage-handle:after{animation:none!important;transition:none!important}
+  .voyage-layer *,.voyage-layer *:before,.voyage-layer *:after,#mapContainer #dadaHorn .voyage-handle i:after{animation:none!important;transition:none!important}
 }

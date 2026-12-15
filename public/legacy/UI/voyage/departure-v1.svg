@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 64" width="110" height="64">
+  <!-- 舷窗远景；所有窗共用同一条海岸线。 -->
+  <defs>
+    <linearGradient id="clay" x2="0" y2="1">
+      <stop stop-color="#95635c"/><stop offset="1" stop-color="#db945e"/>
+    </linearGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#f0dba8" stop-opacity=".04"/><stop offset="1" stop-color="#ffecbf" stop-opacity=".68"/>
+    </linearGradient>
+  </defs>
+  <g opacity=".68">
+    <path fill="#ac826b" d="M5 50h9V37h11V27h15v-5h12v-7h8v8h10v5h12v-5h8v6h8v18l10 6H5z"/>
+    <path fill="#9b665a" d="m84 49 7-31h6l5 34z"/>
+    <path fill="#ce6e4e" d="m89 13 5-11 5 11z"/>
+    <path stroke="#fdd6b2" stroke-width="4" d="M91 16h6m-8 11h10m-12 9h13"/>
+    <path stroke="#734952" stroke-width="2" d="M89 19h10"/>
+    <path fill="url(#clay)" d="M17 50V32h14v-8h24V13h11v19h16v21z"/>
+    <path fill="#944744" d="m15 34 7-8h8l4 8zm13-9 8-5 23 2 4 6zm24-11 4-4 11 1 2 4zm8 20 7-6 15 1 8 7z"/>
+    <path stroke="#66403b" stroke-width="3" stroke-dasharray="3 5" d="M37 31h17m3-12h9M25 41h27m14-2h14"/>
+    <path fill="#c4704b" d="M5 50v-9h16v-4h14v11h9V36h13v10h16v-5h8v12H5z"/>
+    <path fill="#efd297" d="M38 48h20v5H38zM8 44h8v5H8z"/>
+    <path fill="url(#mist)" d="m0 50 17-7 29-13 43 5 15 11 6 9H0z"/>
+    <path fill="#fee7c9" d="m0 53 109-1-12 3-43 2z"/>
+    <path stroke="#ffe2ba" stroke-width="1.5" d="M12 57h29m34 0h23m-65 3h41m-19 2h7"/>
+  </g>
+</svg>
