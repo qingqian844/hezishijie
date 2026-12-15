@@ -1,0 +1,142 @@
+/* 第 3 集 14:38–15:41。场景画布是 1024×630，贴图随 mapPic 实际上沿对齐。
+   保持点击区静止；只有局部贴图改变。防止拉链展开时把相邻出口顶走。 */
+#mapContainer>.dive-door{
+ position:absolute;box-sizing:border-box;cursor:pointer;touch-action:manipulation;
+ border:0;margin:0;padding:0;outline-offset:3px;border-radius:26px;
+ background:none;isolation:isolate
+}
+#mapContainer>.dive-door:focus-visible{outline:3px solid #fff196}
+.dive-door::before,.dive-door::after{position:absolute;pointer-events:none;content:""}
+#mapContainer[data-scene-id="8"]>.dive-door:not(#ditch)::before{
+ inset:0;opacity:0;background:var(--dive-art,url("/map/8.jpg")) var(--slice) / 1024px 645px no-repeat;
+ transition:opacity .12s;filter:brightness(1.32) saturate(1.35) drop-shadow(0 0 8px #fff)
+}
+#mapContainer[data-scene-id="8"]>.dive-door:is(:hover,:focus-visible)::before{opacity:1}
+#mapContainer>#ballRoom{
+ --slice:-4px calc(var(--dive-origin,0px) - 43px);clip-path:polygon(0 31%,19% 17%,37% 1%,72% 0,71% 50%,90% 55%,100% 31%,100% 77%,79% 92%,77% 100%,0 100%)
+}
+#ballRoom.dive-door::before{mask-image:radial-gradient(ellipse at 30% 50%,black 24%,#000a 55%,transparent 85%)}
+#mapContainer>#inn{
+ --slice:-378px calc(var(--dive-origin,0px) - 161px);
+ clip-path:polygon(0 70%,3% 35%,8% 8%,25% 16%,46% 0,100% 0,93% 43%,79% 78%,76% 98%,24% 100%,0 91%)
+}
+#inn.dive-door::before{mask-image:radial-gradient(ellipse at 42% 60%,black 34%,#000b 54%,transparent 74%)}
+#inn.dive-door::after{
+ left:89px;top:calc(var(--dive-origin,0px) + 136px);width:13px;height:13px;border-radius:50%;
+ background:#fffad0;box-shadow:0 0 4px 3px #fff59d,0 0 14px 9px #ffb42c99;animation:dive-pulse 1.6s ease-in-out infinite alternate
+}
+#mapContainer>#colaShip{
+ --slice:-700px calc(var(--dive-origin,0px) - 50px);clip-path:polygon(0 67%,19% 42%,63% 1%,84% 0,100% 26%,84% 85%,69% 100%,0 99%)
+}
+#colaShip.dive-door::before{mask-image:radial-gradient(ellipse at 49% 55%,black 21%,#000d 54%,transparent 74%)}
+#mapContainer>#ditch.dive-door{background:none;border-radius:0 76% 0 0}
+#mapContainer>#ditch.dive-door::before{
+ left:0;top:calc(var(--dive-origin,0px) - 10px);width:500px;height:226px;opacity:0;
+ background:url("map/active/ditchO.png") left top/500px 226px no-repeat;
+ mask-image:linear-gradient(to top,transparent,#000 16%),linear-gradient(to left,transparent,#000 12%);
+ mask-composite:intersect;
+ transform:translateX(10px);transition:transform .22s ease-out,opacity .13s
+}
+#mapContainer>#ditch.dive-door:is(:hover,:focus-visible)::before{opacity:1;transform:none}
+#mapContainer>#ballroomO.dive-door{border-radius:50%}
+#mapContainer>#ballroomO.dive-door:is(:hover,:focus-visible){
+ box-shadow:inset 0 0 15px 4px #59ffe8aa,0 0 14px #40f6ff;transform:rotate(-4deg)
+}
+#mapContainer>#colaShipO.dive-door{border-radius:60% 59% 36% 35%}
+#mapContainer>#innO.dive-door{border-radius:56% 55% 20% 19%}
+#mapContainer>#innO.dive-door:is(:hover,:focus-visible),#mapContainer>#colaShipO.dive-door:is(:hover,:focus-visible){
+ background:radial-gradient(ellipse at 50% 75%,#fffbc970,transparent 61%);box-shadow:inset 0 0 16px 1px #ffe886
+}
+#mapContainer>#ditchO.dive-door{border-radius:50%}
+#mapContainer>#ditchO.dive-door:is(:hover,:focus-visible){box-shadow:inset 0 0 10px #fff,0 0 15px #ffc673}
+/* Ditch expedition and mirrored exits remain independent of the sign. */
+#mapContainer>#ditchLight{
+ position:absolute;top:49px;left:927px;width:65px;height:197px;padding:0;border:0;margin:0;
+ cursor:pointer;background:none;touch-action:manipulation;z-index:183;
+ transform-origin:50% 0;transition:transform .25s;outline-offset:2px
+}
+#mapContainer>#ditchLight::before{
+ content:"";position:absolute;left:25px;top:-55px;width:16px;height:198px;
+ background:radial-gradient(ellipse at center,transparent 23%,#241a12 25%,#ab9766 36%,#35250e 46%,#190a01 59%,transparent 62%) 0 0/16px 19px repeat-y,
+ linear-gradient(90deg,transparent 36%,#513e1f 38%,#b6965d 51%,#382315 59%,transparent 61%);
+ filter:drop-shadow(2px 1px 1px #081320aa)
+}
+#mapContainer>#ditchLight::after{
+ content:"";position:absolute;top:139px;left:11px;width:33px;height:36px;border:6px solid #9f150c;
+ border-radius:48% 49% 46% 45%;transform:rotate(-8deg) scaleX(.93);
+ box-shadow:0 2px 3px #1f1105,inset 2px 1px 2px #fca662,inset -2px -2px 1px #480000,0 0 2px 1px #ffc781
+}
+#mapContainer>#ditchLight:is(:hover,:focus-visible)::after{filter:brightness(1.45)}
+#mapContainer>#ditchLight[aria-pressed=false]{transform:translateY(21px)}
+#mapContainer>#ditchLight:active{transform:translateY(31px)}
+#mapContainer[data-scene-id=ditch]::after{
+ position:absolute;content:"";inset:0;pointer-events:none;z-index:1;opacity:0;
+ background:radial-gradient(ellipse at 23% 42%,#04245166,#03133792),linear-gradient(90deg,transparent 70%,#15153289);transition:opacity .34s
+}
+#mapContainer[data-scene-id=ditch]:has(>#ditchLight[aria-pressed=false])::after{opacity:1}
+#mapContainer:has(#wbHud:not([hidden]))>#ditchLight{visibility:hidden}
+/* Two NPCs. Name and bubble are one accessible target; portraits stay
+   on the existing alpha mask so the seafloor remains walkable. */
+#mapContainer>:is(#zuozuo,#xiaoma){
+ position:absolute;z-index:180;margin:0;cursor:pointer;border:0;touch-action:manipulation;background-position:center bottom;
+ background-size:contain;background-repeat:no-repeat
+}
+#mapContainer>#zuozuo{
+ left:805px;top:437px;width:108px;height:66px;
+ background-image:url("world-atlas/assets/characters/zuozuo.png")
+}
+#mapContainer>#xiaoma{
+ left:555px;top:213px;width:52px;height:99px;
+ background-image:url("world-atlas/assets/characters/qiangqiang-classic.png")
+}
+#mapContainer>:is(#zuozuo,#xiaoma)>.bubble{
+ position:absolute;top:-44px;left:50%;transform:translateX(-50%);text-align:center;padding:0;
+ width:30px;height:18px;line-height:15px;color:#fff;font:900 17px/15px sans-serif
+}
+#mapContainer>:is(#zuozuo,#xiaoma)>.bubble::before{
+ content:"";position:absolute;bottom:-9px;right:6px;clip-path:polygon(0 0,100% 0,50% 100%);
+ background:linear-gradient(#008000 55%,white 55%);width:10px;height:10px
+}
+#mapContainer>:is(#zuozuo,#xiaoma)>.bubble::after{
+ position:absolute;content:"";left:50%;top:50%;width:4px;height:4px;margin:-2px;
+ border-radius:50%;background:#fff;box-shadow:-8px 0 #fff,8px 0 #fff;
+ animation:dive-pulse 1s ease-in-out infinite alternate
+}
+#mapContainer>:is(#zuozuo,#xiaoma)>.npcSceneName{
+ position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;
+ font:bold 14px/1.4 "Microsoft YaHei",sans-serif;color:#103396;text-shadow:1px 0 #d6f7ff,0 1px #d6f7ff,-1px 0 #d6f7ff,0 -1px #d6f7ff
+}
+#mapContainer>:is(#zuozuo,#xiaoma):is(:hover,:focus-visible){filter:drop-shadow(0 0 4px #fff8b2)}
+/* Inn: the capsule iris opens periodically in the recording, without a
+   click. These painted details never capture player movement or claim fees. */
+#mapContainer>:is(#innLight,#innHatch,#innTea,#innTable){position:absolute;pointer-events:none}
+#innHatch{
+ left:870px;top:calc(var(--dive-origin,0px) + 189px);width:103px;height:117px;border-radius:50%;background:linear-gradient(165deg,#101321 45%,#2f3743 47%,#728282 49%,#515d68 62%,#a5a9a8);
+ box-shadow:inset 4px 3px 10px #211819,0 2px 0 #fff9;clip-path:ellipse(51% 51% at 50% 50%);z-index:2
+}
+#innHatch::before{
+ position:absolute;inset:-1px;content:"";background:var(--dive-art,url("/map/inn.jpg")) -869px -188px /1024px 645px no-repeat;
+ animation:dive-lift 8.2s ease-in-out infinite;box-shadow:0 -3px 3px #281e20
+}
+#innLight{
+ z-index:5;left:0;top:140px;width:1024px;height:467px;opacity:.21;
+ background:repeating-radial-gradient(ellipse 162px 49px at 30% 40%,transparent 0 27%,#c9fffe50 30%,transparent 33% 44%);
+ animation:dive-wave 6s infinite alternate ease-in-out;
+ mask-image:linear-gradient(transparent,#000 17%,#000 72%,transparent)
+}
+#mapContainer>:is(#innTable,#innTea){
+ top:calc(var(--dive-origin,0px) + 238px);left:0;width:506px;height:407px;background:var(--dive-art,url("/map/inn.jpg")) 0 -238px /1024px 645px no-repeat
+}
+#innTea{
+ z-index:137;clip-path:polygon(0 37%,6% 23%,15% 23%,29% 17%,33% 3%,44% 0,44% 14%,72% 17%,90% 18%,92% 35%,98% 41%,100% 48%,96% 55%,65% 56%,30% 44%,12% 51%,0 54%)
+}
+#innTable{
+ z-index:155;clip-path:polygon(0 65%,12% 62%,24% 51%,41% 47%,55% 49%,62% 60%,68% 68%,58% 75%,37% 81%,17% 89%,0 91%)
+}
+@keyframes dive-lift{0%,21%,63%,100%{transform:translateY(0)}32%,53%{transform:translateY(105%)}}
+@keyframes dive-pulse{from{opacity:.23}to{opacity:1}}
+@keyframes dive-wave{from{transform:translate(-10px,-7px) skewX(-2deg)}to{transform:translate(8px,4px) skewX(2deg)}}
+@media(prefers-reduced-motion:reduce){
+ #innLight,#innHatch::before,#inn.dive-door::after,#mapContainer>:is(#zuozuo,#xiaoma)>.bubble::after{animation:none}
+ #mapContainer[data-scene-id=ditch]::after,#mapContainer>.dive-door::before,#mapContainer>#ditchLight{transition:none}
+}

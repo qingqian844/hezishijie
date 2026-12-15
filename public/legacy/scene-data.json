@@ -1473,7 +1473,7 @@
       {
         "id": "ballRoom",
         "type": 1,
-        "label": "歌舞城"
+        "label": "章鱼歌舞城"
       },
       {
         "id": "inn",
@@ -1534,7 +1534,7 @@
       {
         "id": "xiaoma",
         "type": 0,
-        "label": ""
+        "label": "小马枪枪"
       },
       {
         "id": "innO",
@@ -1591,6 +1591,11 @@
         "id": "mosquito",
         "type": 0,
         "label": "巨蚊兽"
+      },
+      {
+        "id": "zuozuo",
+        "type": 0,
+        "label": "作作"
       }
     ],
     "doors": [

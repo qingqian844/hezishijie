@@ -379,3 +379,16 @@ test('intro rejects wrong-scene or mismatched authority and retries lost acknowl
   assert.equal(e.ctx.BoxGame.currentScene, 'meditationRoom');
   assert.equal(e.transport.length, 3); assert.equal(e.requestCalls[2].path, '/api/yinwei/missions');
 });
+
+test('the ditch guide opens the real supplies only by explicit choice and only while still in the ditch',()=>{
+ const e=environment();let opened=0;
+ e.ctx.LocalWorldBattles={close(){},speedOf(){return 1;},openSupplies(){opened++;}};
+ const ask=()=>{e.open('zuozuo',scenes.ditch.dialogues[0]);return e.control('event1');};
+ ask().click();assert.equal(opened,0);
+ e.ctx.BoxScenes.load('ditch');e.adoptReal(savedProfile(e,{scene:'ditch',visitOwner:''}));
+ ask();e.control('event2').click();assert.equal(opened,0);
+ const first=ask();assert.equal(first.textContent,'查看召集与补给');first.click();first.onclick();
+ assert.equal(opened,1);
+ const stale=ask();e.ctx.BoxScenes.load('8');stale.onclick();
+ assert.equal(opened,1);assert.equal(e.transport.length,0);
+});

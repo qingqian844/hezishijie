@@ -106,3 +106,55 @@ test('all 84 collection portraits and the 12 sentry types resolve to local, self
   assert.doesNotMatch(svg,/<(?:script|image|foreignObject)\b|href="(?!#)|\son\w+=/i);
  }
 });
+
+test('Mariana doors keep their own travel points, landing places, NPCs and controls when scenes change',()=>{
+ const {api,load,get,exits,moves,opened}=world();
+ const rows=JSON.parse(readFileSync(new URL('../public/legacy/scene-data.json',import.meta.url))).filter(row=>['8','ditch','inn'].includes(row.id));
+ for(const {id,signs} of rows){
+  for(const op of api.scenes[id].ops.filter(op=>op.op==='sign'&&!op.path&&!op.id.startsWith('mirror'))){
+   assert.deepEqual(signs.find(sign=>sign.id===op.id),{id:op.id,type:op.type,label:op.label});
+  }
+ }
+ load('8');
+ const old=[];
+ for(const [to,exit] of [['ditch','ditchO'],['inn','innO'],['ballRoom','ballroomO'],['colaShip','colaShipO']]){
+  for(const [from,dest,id] of [['8',to,to],[to,'8',exit]]){
+   const gate=get(id),op=api.scenes[from].ops.find(op=>op.id===id);
+   assert.ok(gate.isConnected);assert.equal(gate.getAttribute('role'),'button');assert.equal(gate.tabIndex,0);
+   assert.equal(gate.getAttribute('aria-label'),op.label);
+   assert.equal(gate.classList.contains('dive-door'),true);
+   const [x,y,w,h]=op.doorway.rect;assert.ok(x>=0&&x+w<=1024&&y>0&&y+h<=560);
+   gate.emit('keydown',{key:'Enter'});
+   assert.deepEqual(exits.at(-1),[dest,...op.doorway.foot,id]);
+   const before=moves.length;old.push(gate);load(dest);
+   assert.equal(moves.length,before+1);assert.deepEqual(moves.at(-1),[...api.scenes[dest].landings[from],true]);
+   assert.ok(!gate.isConnected);
+   if(['inn','ditch'].includes(dest)){
+    const actor=get(dest==='inn'?'xiaoma':'zuozuo');
+    const d=api.scenes[dest].dialogues[0];
+    assert.equal(actor.querySelector('.npcSceneName').textContent,d.name);
+    assert.ok(actor.querySelector('.bubble'));assert.ok(existsSync(new URL('../public'+d.portrait,import.meta.url)));
+    actor.click();assert.deepEqual(opened.at(-1),[actor.id,d.name,dest,undefined]);old.push(actor);
+   }
+   if(dest==='ditch'){
+    const light=get('ditchLight');assert.equal(light.getAttribute('aria-pressed'),'true');light.click();
+    assert.equal(light.getAttribute('aria-pressed'),'false');assert.ok(get('trailTodeepSea')&&get('mirrorDitchIn'));
+   }
+   if(dest==='inn')for(const key of ['innTable','innHatch','innTea','innLight'])assert.equal(get(key).getAttribute('aria-hidden'),'true');
+   if(dest==='8')assert.ok(!get('ditchLight')&&!get('innTable')&&!get('innHatch'));
+  }
+ }
+ old.forEach(o=>o.click());assert.equal(exits.length,8);assert.equal(opened.length,2);
+});
+
+test('underwater art follows the real picture origin at half scale, including late decode',()=>{
+ const {load,get}=world(),pic=get('mapPic'),root=get('mapContainer');
+ let top=127;
+ root.getBoundingClientRect=()=>({top:128,height:315});
+ pic.getBoundingClientRect=()=>({top});
+ load('inn');assert.equal(root.style['--dive-origin'],'-2px');
+ assert.equal(root.style['--dive-art'],'url("/map/inn.jpg")');
+ top=120.5;pic.emit('load');assert.equal(root.style['--dive-origin'],'-15px');
+ load('8');assert.equal(root.style['--dive-art'],'url("/map/8.jpg")');
+ load('ditch');top=80;pic.emit('load');assert.equal(root.style['--dive-origin'],'-15px');
+});

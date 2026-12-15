@@ -180,3 +180,11 @@ test('wearing a shark hat does not silently switch camps or enter combat with th
  assert.match(x.get('.lwb-rule-badge').textContent,/戴好阵营帽/);
  assert.equal(x.profile.outfit.hat,'shark');assert.equal(x.pending('POST'),undefined);
 });
+
+test('the guide can show the same supplies without calling a boss, buying anything or toggling them off',async t=>{
+ const x=fixture(t);x.api.openSupplies();await x.reply(x.pending());
+ const panel=x.get('#wbHud');assert.equal(panel.hidden,false);
+ x.api.openSupplies();assert.equal(panel.hidden,false);
+ assert.equal(x.pending('POST'),undefined);x.api.close();assert.equal(panel.hidden,true);
+ x.change({scene:'8'});x.api.openSupplies();assert.equal(x.get('#wbHud'),null);
+});

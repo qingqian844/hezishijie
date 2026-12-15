@@ -516,6 +516,10 @@
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
         if(id==='ironGuard'&&i===0){if(npcTicketCurrent(ticket))openFrame('canvas/yinwei/index.html?view=missions','隐卫使命');return;}
+        if(id==='zuozuo'&&context.scene==='ditch'&&i===0){
+          if(npcTicketCurrent(ticket))window.LocalWorldBattles?.openSupplies?.();
+          finishNpcTicket(ticket);return;
+        }
         if(id==='mail'&&i===1&&text==='寄信与收件'){if(npcTicketCurrent(ticket)){stop();window.BoxPost?.openCompose();}finishNpcTicket(ticket);return;}
         if(i===0&&key){
           Promise.resolve(launchGame(key,()=>npcTicketCurrent(ticket))).then(()=>finishNpcTicket(ticket),()=>finishNpcTicket(ticket));return;
