@@ -161,3 +161,27 @@ test('six frozen runtime PNGs match provenance hashes and preserve actual RGBA s
   }
   assert.match(provenance.boundary,/not recovered original/);assert.match(provenance.boundary,/no entitlement/);
 });
+
+test('快速切进农场先等场景对齐，离开则不启动旧房间的读取',async()=>{
+  for(const interruption of ['none','close','away','station','disconnect']){
+    const e=setup();let finish,cancel,current;
+    e.context.BoxOnline={ensureSceneProfile({isCurrent}){
+      current=isCurrent;return new Promise((resolve,reject)=>{finish=resolve;cancel=reject;});
+    }};
+    e.scene('farm');e.api.init({profile:e.profile});const opening=e.api.openFarmGifts();
+    assert.equal(current(),true);assert.equal(e.requests.length,0);
+    if(interruption==='close')e.api.close();
+    if(interruption==='away')e.scene('2');
+    if(interruption==='station')e.setProfile({...e.profile,server:2});
+    if(interruption==='disconnect')cancel(Error('站台断开'));else finish();
+    await settle();
+    if(interruption==='none'){
+      assert.equal(e.requests[0].url,'/api/farm/gifts');e.requests[0].resolve(board(e));await opening;
+      assert.equal(e.get('.timed-scene-gift-claim').disabled,false);
+    }else{
+      await opening;assert.equal(e.requests.length,0);
+      if(interruption==='disconnect')assert.ok(e.get('.timed-scene-gift-retry'));
+      else assert.equal(e.api.visible,false);
+    }
+  }
+});

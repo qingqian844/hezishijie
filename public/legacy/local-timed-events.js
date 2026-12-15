@@ -27,9 +27,9 @@
   const live=(epoch,who,room)=>!!layer&&generation===epoch&&account===who&&actor()===who&&currentScene()===room&&inContext();
   const bagSignature=p=>JSON.stringify(p?.inventory?.items||[]);
   function node(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;}
-  function button(text,className,fn){const el=node('button',className,text);el.type='button';el.addEventListener('click',event=>{event.stopPropagation();if(!el.disabled)fn();});return el;}
+  function button(text,className,fn){const el=node('button',className,text);el.type='button';el.dataset.focusKey=className+'|'+text;el.addEventListener('click',event=>{event.stopPropagation();if(!el.disabled&&el.isConnected)fn();});return el;}
   function report(text,error=false){if(!statusNode)return;statusNode.textContent=String(text||'');statusNode.hidden=!text;statusNode.dataset.error=String(error);}
-  function close(){generation++;readVersion++;clearTimeout(pollTimer);clearTimeout(refreshTimer);clearInterval(clockTimer);pollTimer=refreshTimer=clockTimer=0;layer?.remove();layer=panel=statusNode=null;state=null;busy=false;changedWhileBusy=false;successReceipt=null;readError='';lastDay='';const focus=focusBefore;focusBefore=null;if(focus?.isConnected)focus.focus({preventScroll:true});}
+  function close(){guide=null;generation++;readVersion++;clearTimeout(pollTimer);clearTimeout(refreshTimer);clearInterval(clockTimer);pollTimer=refreshTimer=clockTimer=0;layer?.remove();layer=panel=statusNode=null;state=null;busy=false;changedWhileBusy=false;successReceipt=null;readError='';lastDay='';const focus=focusBefore;focusBefore=null;if(focus?.isConnected)focus.focus({preventScroll:true});}
   function timeText(ms){if(ms===null||ms===undefined||!Number.isFinite(ms))return '--:--';const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
   function iceEvent(){return state?.events?.find(row=>row.id===ICE)||null;}
   function canClaim(){const event=iceEvent();return mode==='ice'&&!!event&&event.canClaim===true&&event.claimed===false&&event.active===true&&event.inScene===true&&currentScene()===ICE_SCENE&&serverNow()<event.windowEnd&&serverNow()>=event.windowStart;}
@@ -139,18 +139,32 @@
   }
   function accept(data){
     const next=sceneGift()?data?.sceneGifts:readsOnline()?data?.onlineGifts:data?.timedEvents,latest=currentProfile();
-    if(!next||!data.profile||String(data.profile.account)!==account||!Number.isFinite(data.serverTime)||!validDay(next.day)||next.timezone!=='Asia/Shanghai')throw Error('当前账号的领取状态暂时无法读取');
+    if(!next||!data.profile||String(data.profile.account)!==account||data.profile.server!==latest?.server||!Number.isFinite(data.serverTime)||!validDay(next.day)||next.timezone!=='Asia/Shanghai')throw Error('当前账号的领取状态暂时无法读取');
     if(sceneGift())checkBoard(next,data);else if(readsOnline())checkOnline(next);else checkIce(next);
     if(Number.isInteger(latest?.revision)&&Number.isInteger(data.profile.revision)&&data.profile.revision<latest.revision)return false;
     if(mode!=='ice'&&state?.day===next.day&&Number.isInteger(state.revision)&&Number.isInteger(next.revision)&&next.revision<state.revision)return false;
     if(lastDay&&next.day<lastDay)return false;
+    // Do not replace a button between touch-down and click just because
+    // the next server tick changed the timer. A real state change redraws.
+    const keepControls=readsOnline()&&!busy&&state?.day===next.day&&state.streakDays===next.streakDays&&
+      [...TIER_IDS,DAILY].every(id=>giftRow(state,id).status===giftRow(next,id).status);
     state=next;lastDay=next.day;clockServer=data.serverTime;clockLocal=clock();lastInventory=bagSignature(data.profile);
     if(sceneGift()&&state.claimed)tickets.delete(ticketKey(mode));
-    profile=root.BoxAPI.adopt?.(data.profile)||currentProfile()||data.profile;render();return true;
+    profile=root.BoxAPI.adopt?.(data.profile)||currentProfile()||data.profile;
+    if(keepControls&&panel){
+      panel.querySelector('.timed-online-minutes').textContent=Math.floor(next.onlineMs/60000);
+      updateClock();
+    }else render();
+    return true;
   }
   async function refresh({retry=false}={}){
     if(!layer||busy||!inContext())return null;const epoch=generation,who=account,room=currentScene(),version=++readVersion;
     try{
+      if(sceneGift()&&root.BoxOnline?.ensureSceneProfile){
+        const current=()=>live(epoch,who,room)&&version===readVersion;
+        await root.BoxOnline.ensureSceneProfile({isCurrent:current,timeoutMs:5000});
+        if(!current())return null;
+      }
       const data=await root.BoxAPI.request(sceneGift()?sceneUrl():readsOnline()?'/api/online-gifts':'/api/timed-events',{adoptProfile:false});
       if(!live(epoch,who,room)||version!==readVersion)return null;
       const hadError=!!readError;readError='';
@@ -180,7 +194,16 @@
     finally{if(live(epoch,who,room)&&version===readVersion){busy=false;render();if(reread||changedWhileBusy){changedWhileBusy=false;await refresh();}schedulePoll();}}
   }
   function closeControl(){const exit=button('×','timed-close',close);exit.setAttribute('aria-label',sceneGift()?'关闭'+sceneGift().title:mode==='online'?'关闭在线礼包':'关闭冰弹领取');return exit;}
-  function icon(index,className){const el=node('span','timed-gift-icon '+className);el.style.backgroundPosition=(index*25)+'% 50%';el.setAttribute('aria-hidden','true');return el;}
+  function icon(index,className){
+    const el=node('span','timed-gift-icon '+className);
+    const cell=className==='timed-coin-pile'?166:className==='timed-daily-present'?218:0;
+    if(cell){
+      el.style.backgroundSize=(cell*5)+'px '+cell+'px';
+      const [w,h,offsetY]=index<3?[106,80,-8]:[130,103,index===3?-10:9];
+      el.style.backgroundPosition=(w/2-cell*(index+0.5))+'px '+((h-cell)/2+offsetY)+'px';
+    }else el.style.backgroundPosition=(index*25)+'% 50%';
+    el.setAttribute('aria-hidden','true');return el;
+  }
   const giftRow=(gift,id)=>id===DAILY?gift?.daily:gift?.tiers?.find(t=>t.id===id);
   const ticketKey=id=>account+':'+state.day+':'+id;
   function giftReceiptValid(data,id,nonce,day){
@@ -191,7 +214,7 @@
     return view?.day===day?row?.claimed===true&&row.claimId===receipt.id:data?.replayed===true&&view?.day>day;
   }
   async function claimGift(id){
-    if(!layer||busy||mode!=='online'||!state||successReceipt||!inContext()||readError)return false;
+    if(!layer||busy||mode!=='online'||!state||successReceipt||guide||!inContext()||readError)return false;
     const key=ticketKey(id),day=state.day;
     let nonce=tickets.get(key);if(!nonce&&!giftRow(state,id)?.canClaim)return false;
     if(!nonce){nonce=root.crypto.randomUUID();tickets.set(key,nonce);}
@@ -219,7 +242,7 @@
   }
   function giftButton(row,id,label,className){
     const retry=!!state&&tickets.has(ticketKey(id)),text=retry&&!busy?'核对领取':row?.claimed?'已领取':row?.canClaim?'领取':'等待';
-    const claim=button(text,'timed-claim '+className,()=>claimGift(id));claim.dataset.status=retry?'available':row?.status||'waiting';
+    const claim=button(text,'timed-claim '+className,()=>claimGift(id));claim.dataset.focusKey=id;claim.dataset.status=retry?'available':row?.status||'waiting';
     claim.disabled=busy||!!successReceipt||!!readError||!row||!retry&&!row.canClaim;
     claim.setAttribute('aria-label',label+'，'+text);claim.title=label;return claim;
   }
@@ -236,6 +259,100 @@
     });
     box.append(node('h2','timed-ice-title','系统提示'),transfer,node('p','timed-ice-message',(day===state.day?'':day+' ')+ '获得'+prize+'，已放入你的'+dest+'。'),confirm);
     modal.append(box);panel.append(modal);confirm.focus({preventScroll:true});
+  }
+  // The clips show the side slots but not their destinations. These are
+  // directions to existing game actions, never extra claim endpoints.
+  const guides=[
+    {id:'farm',caption:'农场',title:'农场好礼送不停',scene:'farm',art:'UI/gui/gift.png',
+      detail:'到自己的农场领今日种子。连续进入两天，还能多领一份苹果种子。',action:'去农场'},
+    {id:'garage',caption:'车库',title:'小车礼包来蛋蛋',scene:'garage',art:'UI/scene-gifts/star-gift-today-v1.png',
+      detail:'到自己的跑跑车库，领取 500 能量和 1 把扳手。每天可领一次。',action:'去车库'},
+    {id:'newcomer',caption:'新蛋',title:'新蛋上路',art:'UI/scene-gifts/ordinary-gift-today-v2.png',
+      detail:'到新手手册里，跟着指引看盒报、买东西、戴帽子。首次完成练习有好礼！',action:'翻开手册'},
+    {id:'home',caption:'小家',title:'分享使者',scene:'home',art:'UI/bb_button/home.png',
+      detail:'回到自家院子，点蓝色礼盒领取分享使者套装。已经领过？穿上它，去好友家交换礼物盒吧！',action:'回小家'},
+    {id:'card',title:'密使特权卡',detail:'这是一张纪念卡，仅供欣赏。不能充值、续费或领取额外礼包。'}
+  ];
+  let guide=null,handoff=null;
+  function hideGuide(){
+    if(!guide)return;
+    const {item,overlay}=guide;guide=null;overlay.remove();panel.inert=false;
+    (panel.querySelector('[data-guide="'+item.id+'"]')||panel).focus({preventScroll:true});
+  }
+  function guideMessage(message){guide.hint.textContent=message;}
+  function followGuide(item){
+    if(guide?.item!==item||busy||successReceipt||!inContext())return;
+    const dest=item.scene;
+    if(!item.action)return;
+    if(!dest){
+      if(root.BoxGame?.mapPermission?.('home'))return guideMessage('请先回到岸上或离开客房，再翻开手册吧！');
+      if(!root.BoxHandbook?.open)return guideMessage('手册还没准备好，请稍后再试。');
+      close();root.BoxHandbook.open('newcomer');return;
+    }
+    const here=currentScene()===dest&&ownScene();
+    if(!here){
+      const denied=root.BoxGame?.mapPermission?.(dest);
+      if(denied)return guideMessage(denied);
+      if(root.BoxTravel?.active||!root.BoxSocial?.goHome)return guideMessage('现在还不能出发，请稍后再试。');
+    }
+    const ticket={dest,who:account,server:currentProfile()?.server};
+    close();
+    if(here){if(dest!=='home')open(dest+'-gifts');return;}
+    // The scene loader closes panels again before committing. Only accept
+    // this particular arrival, not a later visit or another player's room.
+    handoff=ticket;
+    const ok=root.BoxSocial.goHome({scene:dest,onReady(){
+      if(handoff!==ticket)return;
+      handoff=null;
+      if(dest!=='home'&&!layer&&initialized&&ticket.who===actor()&&ticket.server===currentProfile()?.server&&
+        currentScene()===dest&&ownScene())open(dest+'-gifts');
+    }});
+    if(ok===false&&handoff===ticket){
+      handoff=null;open('online');
+      report('未能前往，请稍后重试。',true);
+    }
+  }
+  function showGuide(item){
+    if(guide||!layer||!readsOnline()||busy||successReceipt||!inContext())return;
+    const overlay=node('div','timed-gift-overlay'),box=node('div','timed-gift-popup timed-guide');
+    box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',item.title);
+    const hint=node('p','timed-guide-hint');hint.setAttribute('role','status');
+    const back=button(item.action?'返回':'知道了','timed-confirm',hideGuide);
+    const actions=node('div','timed-guide-actions');actions.append(back);
+    if(item.action)actions.append(button(item.action,'timed-confirm',()=>followGuide(item)));
+    box.append(node('h2','timed-ice-title',item.title),node('p','timed-guide-detail',item.detail),hint,actions);
+    overlay.append(box);panel.inert=true;
+    // Keep this dialog and its focus intact during the 15-second poll.
+    guide={item,hint,overlay};layer.append(overlay);back.focus({preventScroll:true});
+  }
+  function sideShelves(){
+    panel.append(node('h3','timed-premium-title','密使\n特权卡'),node('h3','timed-more-title','更多礼包'));
+    const shelf=node('div','timed-more');shelf.setAttribute('role','group');shelf.setAttribute('aria-label','更多礼包');
+    for(const item of guides){
+      const card=item.id==='card',entry=button('',card?'timed-premium':'timed-shortcut',()=>showGuide(item));
+      entry.dataset.guide=entry.dataset.focusKey=item.id;entry.disabled=busy||!!successReceipt;
+      entry.title=item.title;entry.setAttribute('aria-label',item.title+'说明');
+      if(card){
+        entry.append(node('span','','7★7'));panel.append(entry);
+      }else{
+        const img=node('img');img.alt='';img.draggable=false;img.src='/legacy/'+item.art;
+        entry.append(img,node('span','',item.caption));shelf.append(entry);
+      }
+    }
+    panel.append(shelf);
+  }
+  function onKey(event){
+    if(event.key==='Escape'){
+      event.preventDefault();event.stopPropagation();if(guide)hideGuide();else close();return;
+    }
+    if(event.key!=='Tab')return;
+    const scope=guide?.overlay||panel.querySelector('.timed-gift-popup')||panel;
+    const buttons=[...scope.querySelectorAll('button')].filter(el=>!el.disabled&&!el.hidden);
+    if(!buttons.length)return;
+    const index=buttons.indexOf(document.activeElement);
+    if(index<0||index===(event.shiftKey?0:buttons.length-1)){
+      event.preventDefault();(event.shiftKey?buttons.at(-1):buttons[0]).focus({preventScroll:true});
+    }
   }
   function onlinePanel(){
     panel.className='timed-panel timed-online-panel';panel.append(closeControl(),node('h2','timed-online-title','每日报到领好礼'));
@@ -254,8 +371,8 @@
     const courier=node('div','timed-daily-card');courier.append(icon(4,'timed-daily-present'),node('span','timed-daily-label','密使领取'));courier.title='密使额外奖励暂未开放';
     const arrow=node('span','timed-daily-arrow','➜');arrow.setAttribute('aria-hidden','true');daily.append(today,arrow,courier);panel.append(daily);
     const dayClaim=giftButton(state?.daily,DAILY,'今日登录礼包','timed-day-claim');dayClaim.title=today.title='爱心泡泡种子 × 2 和中瓶药水 × 1';panel.append(dayClaim);
-    panel.append(node('h3','timed-premium-title','续费\n特权卡'),node('h3','timed-more-title','更多礼包'));
-    for(const [name,text]of [['timed-premium-status','暂未开放'],['timed-more-status','暂未开放']])panel.append(node('span',name,text));
+    panel.append(node('span','timed-streak-tip','每天报到，记得领好礼'));
+    sideShelves();
     if(readError)panel.append(button('重新读取','timed-online-retry',()=>refresh()));
     if(successReceipt)giftPopup();
   }
@@ -286,6 +403,8 @@
       card.append(claim,node('p','timed-scene-gift-claim-state',group?'领取状态：未知':locked));groups.append(card);
     }
     panel.append(groups,node('p','timed-scene-gift-qualification','另一档资格：未知'));
+    const more=button('在线礼包','timed-all-gifts',()=>open('online'));
+    more.disabled=busy;panel.append(more);
     if(state?.claimed)panel.append(node('span','timed-board-stamp','已领取'));
     if(state&&!state.claimed&&(!state.canClaim||!ownScene())&&!readError)panel.append(node('p','timed-scene-gift-boundary',locked+'后再来领取。'));
     const date=node('p','timed-scene-gift-date',state?'当前日期：'+state.day:'正在核对当前账号…');panel.append(date);
@@ -305,7 +424,20 @@
     const owned=node('p','timed-ice-owned',event?'背包中已有 '+integer(event.owned)+' 个冰弹':'');panel.append(owned);
     const retry=!!tickets.get(account+':'+ICE);const claim=button(busy?'确认中…':retry?'核对领取结果':event?.claimed?'今日已领取':'领取','timed-confirm',claimIce);claim.id='timedIceClaim';claim.disabled=busy||!state||(!retry&&!canClaim());panel.append(claim);updateClock();
   }
-  function render(){if(!panel)return;const old=reportSnapshot();panel.replaceChildren();panel.dataset.mode=mode;if(sceneGift())sceneGiftPanel();else if(mode==='online')onlinePanel();else icePanel();statusNode=node('p','timed-status');statusNode.id='timedStatus';statusNode.setAttribute('role','status');panel.append(statusNode);if(readError)report(readError,true);else if(old.text)report(old.text,old.error);updateClock();}
+  function render(){
+    if(!panel)return;
+    const old=reportSnapshot(),focusInPanel=!guide&&document.activeElement!==panel&&panel.contains?.(document.activeElement);
+    const key=focusInPanel&&document.activeElement?.dataset?.focusKey;
+    panel.replaceChildren();panel.dataset.mode=mode;
+    if(sceneGift())sceneGiftPanel();else if(mode==='online')onlinePanel();else icePanel();
+    statusNode=node('p','timed-status');statusNode.id='timedStatus';statusNode.setAttribute('role','status');panel.append(statusNode);
+    if(readError)report(readError,true);else if(old.text)report(old.text,old.error);
+    updateClock();
+    if(focusInPanel&&!successReceipt){
+      const target=key&&[...panel.querySelectorAll('button')].find(b=>!b.disabled&&b.dataset.focusKey===key);
+      (target||panel).focus({preventScroll:true});
+    }
+  }
   function reportSnapshot(){return {text:statusNode?.textContent||'',error:statusNode?.dataset.error==='true'};}
   function updateClock(){
     if(!layer||!state||sceneGift())return;
@@ -326,17 +458,17 @@
   }
   function closeOtherPanels(){for(const name of ['BoxOath','BoxFarmGuide','BoxFarmDelivery','BoxHome','BoxFarm','BoxProfessions','BoxTheater','BoxMining','BoxGarageGrowth','BoxCompanions'])root[name]?.close?.();}
   async function open(kind='online'){
-    if(!initialized)init();if(!account||actor()!==account)return false;if(kind==='ice'&&currentScene()!==ICE_SCENE)return false;if(SCENE_GIFTS[kind]&&currentScene()!==SCENE_GIFTS[kind].scene)return false;
+    handoff=null;if(!initialized)init();if(!account||actor()!==account)return false;if(kind==='ice'&&currentScene()!==ICE_SCENE)return false;if(SCENE_GIFTS[kind]&&currentScene()!==SCENE_GIFTS[kind].scene)return false;
     root.BoxGame?.stop?.();closeOtherPanels();if(layer)close();mode=SCENE_GIFTS[kind]?kind:kind==='ice'?'ice':'online';generation++;readVersion++;focusBefore=document.activeElement;scene=currentScene();
-    layer=node('section','timed-layer');layer.id='timedEventsLayer';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-label',sceneGift()?.title|| (mode==='online'?'在线礼包':'冰弹领取'));for(const eventName of ['pointerdown','click'])layer.addEventListener(eventName,event=>event.stopPropagation());layer.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}});
+    layer=node('section','timed-layer');layer.id='timedEventsLayer';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-label',sceneGift()?.title|| (mode==='online'?'在线礼包':'冰弹领取'));for(const eventName of ['pointerdown','click'])layer.addEventListener(eventName,event=>event.stopPropagation());layer.addEventListener('keydown',onKey);
     panel=node('div','timed-panel');panel.tabIndex=-1;layer.append(panel);($('#mapContainer')||document.body).append(layer);render();panel.focus({preventScroll:true});clockTimer=setInterval(updateClock,1000);await refresh();if(layer)schedulePoll();return !!layer;
   }
-  function sceneChanged(id){const next=String(id||currentScene());if(layer&&next!==scene)close();scene=next;}
+  function sceneChanged(id){const next=String(id||currentScene());if(handoff&&next!==handoff.dest)handoff=null;if(layer&&next!==scene)close();scene=next;}
   function handleHotspot(id){if(['garage-gifts','garageGift','garageDailyGift'].includes(String(id))&&currentScene()==='garage'){open('garage-gifts');return true;}if(['farm-gifts','farmGift','farmDailyGift'].includes(String(id))&&currentScene()==='farm'){open('farm-gifts');return true;}if(['online-gifts','dailyGift','gift'].includes(String(id))){open('online');return true;}if(['ice-daily','ice-200','dailyIce','12113'].includes(String(id))&&currentScene()===ICE_SCENE){open('ice');return true;}return false;}
-  function init(options={}){profile=options.profile||currentProfile();const next=String(profile?.account||'');if(account&&account!==next){close();tickets.clear();}account=next;scene=String(root.BoxScenes?.current||profile?.scene||'');lastInventory=bagSignature(profile);initialized=!!account;return initialized;}
-  root.addEventListener('box:profile',event=>{const value=event.detail||currentProfile();if(!value)return;const next=String(value.account||'');if(next!==account){close();tickets.clear();profile=value;account=next;scene=String(root.BoxScenes?.current||value.scene||'');lastInventory=bagSignature(value);initialized=!!next;return;}profile=value;const signature=bagSignature(value);if(lastInventory!==signature){lastInventory=signature;if(layer&&mode==='ice')scheduleRefresh();}});
+  function init(options={}){profile=options.profile||currentProfile();const next=String(profile?.account||'');if(account&&account!==next){handoff=null;close();tickets.clear();}account=next;scene=String(root.BoxScenes?.current||profile?.scene||'');lastInventory=bagSignature(profile);initialized=!!account;return initialized;}
+  root.addEventListener('box:profile',event=>{const value=event.detail||currentProfile();if(!value)return;const next=String(value.account||'');if(next!==account||profile?.server!==value.server){handoff=null;close();tickets.clear();profile=value;account=next;scene=String(root.BoxScenes?.current||value.scene||'');lastInventory=bagSignature(value);initialized=!!next;return;}profile=value;const signature=bagSignature(value);if(lastInventory!==signature){lastInventory=signature;if(layer&&mode==='ice')scheduleRefresh();}});
   root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id));
   root.addEventListener('box:timed-event-changed',()=>scheduleRefresh());
-  root.addEventListener('pagehide',()=>{close();tickets.clear();initialized=false;});
+  root.addEventListener('pagehide',()=>{handoff=null;close();tickets.clear();initialized=false;});
   root.BoxTimedEvents={init,open,openOnline:()=>open('online'),openIce:()=>open('ice'),openGarageGifts:()=>open('garage-gifts'),openFarmGifts:()=>open('farm-gifts'),close,refresh,sceneChanged,handleHotspot,get visible(){return !!layer;},get mode(){return mode;},get initialized(){return initialized;}};
 })(window);

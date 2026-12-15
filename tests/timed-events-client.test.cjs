@@ -25,6 +25,7 @@ function setup(){
   class Element{
     constructor(tag){this.tagName=tag;this.id='';this.className='';this.children=[];this.parentNode=null;this.attributes={};this.dataset={};this.style={};this.events={};this._text='';this.value='';this.disabled=false;this.hidden=false;}
     get textContent(){return this._text+this.children.map(child=>child.textContent).join('');}set textContent(value){this._text=String(value);this.replaceChildren();}
+    contains(node){return this===node||descendants(this).includes(node);}
     get isConnected(){let node=this;while(node.parentNode)node=node.parentNode;return node===body;}
     append(...nodes){for(const child of nodes){child.parentNode=this;this.children.push(child);}}
     replaceChildren(...nodes){for(const child of this.children)child.parentNode=null;this.children=[];this.append(...nodes);}
@@ -173,4 +174,87 @@ test('hotspots recognize supported gift/ice aliases without enabling ice outside
 });
 test('art provenance confirms installed hashes, fixed atlas and original crop-only native parts',()=>{
   const manifest=require('./fixtures/gift-assets.json')['timed-events'];assert.equal(manifest.records.length,5);for(const row of manifest.records){const file=path.join(__dirname,'..',row.asset);assert.ok(fs.existsSync(file));assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),row.assetSHA256);assert.deepEqual(row.alpha,row.kind?[255,255]:[0,255]);}const atlas=manifest.records.find(row=>row.asset.endsWith('online-gift-icons.png'));assert.deepEqual(atlas.size,[2560,512]);assert.doesNotMatch(source,/innerHTML|claimReward|localStorage|iframe|wear\/ice\.png/);assert.equal((source.match(/\/api\/online-gifts\/claim/g)||[]).length,1);
+});
+
+test('侧栏只解释现有玩法；刷新保留焦点，关闭详情后回到原按钮',async()=>{
+  const e=await setup().open(),layer=e.get('#timedEventsLayer'),doc=e.context.document;
+  assert.deepEqual(layer.querySelectorAll('.timed-shortcut').map(b=>b.textContent),['农场','车库','新蛋','小家']);
+  assert.ok(!layer.textContent.includes('暂未开放'));
+  e.aria('农场好礼送不停说明').click();
+  const back=e.button('返回'),go=e.button('去农场');
+  assert.equal(doc.activeElement,back);assert.equal(e.get('.timed-panel').inert,true);
+  layer.fire('keydown',{key:'Tab',shiftKey:true});assert.equal(doc.activeElement,go);
+  await e.refresh(online());assert.equal(doc.activeElement,go);assert.equal(e.button('去农场'),go);
+  e.get('.timed-day-claim').click();assert.equal(e.lastPost(),undefined);
+  layer.fire('keydown',{key:'Escape'});assert.equal(e.get('.timed-panel').inert,false);
+  assert.equal(doc.activeElement,e.aria('农场好礼送不停说明'));assert.equal(e.api.visible,true);
+  await e.refresh(online());assert.equal(doc.activeElement,e.aria('农场好礼送不停说明'));
+  e.get('.timed-premium').click();assert.ok(layer.textContent.includes('仅供欣赏'));
+  assert.equal(e.get('.timed-guide-actions').children.length,1);e.button('知道了').click();
+  assert.equal(e.api.visible,true);assert.equal(e.lastPost(),undefined);
+});
+test('更多礼包 → 农场或车库：切换至本人房间后再读取，不替玩家领取',async()=>{
+  for(const [target,label] of [['farm','农场'],['garage','车库']]){
+    const e=await setup().open();let trip;
+    e.context.BoxSocial={goHome(spec){trip=spec;e.api.close();return true;},ownerForScene:()=>e.profile.account};
+    const old=e.button(label);old.click();assert.equal(trip,undefined);
+    e.button('去'+label).click();assert.equal(trip.scene,target);assert.equal(e.api.visible,false);
+    e.scene(target);trip.onReady();trip.onReady();old.click();
+    assert.equal(e.api.mode,target+'-gifts');assert.equal(e.requests.length,2);
+    assert.equal(e.requests[1].url,'/api/'+target+'/gifts');assert.equal(e.lastPost(),undefined);
+    e.get('.timed-all-gifts').click();assert.equal(e.api.mode,'online');
+    e.button(label).click();e.button('去'+label).click();
+    assert.equal(e.api.mode,target+'-gifts');assert.equal(e.requests.length,4);assert.equal(e.lastPost(),undefined);
+  }
+});
+test('船上和潜水客房沿用地图限制；失败可返回，未抵达不能拉起场景礼包',async()=>{
+  for(const room of ['dada','divingroom']){
+    const e=setup();e.scene(room);await e.open();let traveled=false;
+    e.context.BoxSocial={goHome(){traveled=true;return true;}};
+    e.context.BoxGame.mapPermission=()=>room==='dada'?'船上危险':'请先退房';
+    e.button('农场').click();e.button('去农场').click();
+    assert.equal(e.get('.timed-guide-hint').textContent,e.context.BoxGame.mapPermission());
+    e.button('返回').click();assert.equal(traveled,false);assert.equal(e.requests.length,1);
+  }
+  for(const interrupted of ['pagehide','other','station','guest','reopen','account']){
+    const e=await setup().open();let trip;
+    e.context.BoxSocial={goHome(options){trip=options;return true;},ownerForScene:()=>interrupted==='guest'?'1002':'1001'};
+    e.button('车库').click();e.button('去车库').click();
+    if(interrupted==='pagehide'){e.emit('pagehide');e.api.init({profile:e.profile});}
+    if(interrupted==='other')e.scene('home');
+    if(interrupted==='station'){const before=e.profile;e.setProfile({...before,server:2});e.setProfile(before);}
+    if(interrupted==='account'){const before=e.profile;e.setProfile({...before,account:'1002'});e.setProfile(before);}
+    if(interrupted==='reopen'){await e.open();e.api.close();}
+    e.scene('garage');trip.onReady();
+    assert.equal(e.api.visible,false,interrupted);assert.equal(e.requests.some(r=>r.url==='/api/garage/gifts'),false);
+  }
+});
+test('新蛋、分享使者为真实入口，不合成奖品，不抢占仍在确认的回执',async()=>{
+  const e=await setup().open();let seen;
+  e.context.BoxHandbook={open(id){seen=id;}};
+  e.button('新蛋').click();e.button('翻开手册').click();assert.equal(seen,'newcomer');assert.equal(e.api.visible,false);
+  await e.open();e.context.BoxSocial={goHome({scene}){seen=scene;return true;}};
+  e.button('小家').click();e.button('回小家').click();assert.equal(seen,'home');assert.equal(e.lastPost(),undefined);
+  await e.open();const previous=e.button('车库');e.get('.timed-day-claim').click();
+  previous.click();assert.equal(e.button('农场').disabled,true);
+  grant(e,e.lastPost());await settle();
+  assert.equal(e.button('车库').disabled,true);assert.equal(e.get('.timed-guide'),null);
+  e.button('确定').click();e.button('确定').click();
+  assert.equal(e.button('车库').disabled,false);
+});
+
+test('在线秒数推进保留原按钮；真正到达门槛才更新领取状态',async()=>{
+  const e=await setup().open(),second=e.get('#timedEventsLayer').querySelectorAll('.timed-tier-claim')[1];
+  const entry=e.button('小家');assert.equal(second.disabled,true);
+  await e.refresh(online({onlineMs:14*60000,revision:2}));assert.equal(e.get('.timed-online-minutes').textContent,'14');
+  assert.equal(e.button('小家'),entry);assert.equal(second.isConnected,true);
+  await e.refresh(online({onlineMs:30*60000,revision:3}));assert.equal(second.isConnected,false);
+  assert.equal(e.get('#timedEventsLayer').querySelectorAll('.timed-tier-claim')[1].disabled,false);
+  assert.equal(e.lastPost(),undefined);
+});
+test('另一站台的旧列表不能覆盖已连接玩家的资料',async()=>{
+  const e=setup();e.setProfile({...e.profile,server:1});await e.open();const saves=e.adoptions.length;
+  await e.refresh(online(),{...e.profile,server:2});
+  assert.equal(e.adoptions.length,saves);assert.equal(e.profile.server,1);assert.equal(e.get('.timed-day-claim').disabled,true);
+  await e.refresh(online());assert.equal(e.get('.timed-day-claim').disabled,false);
 });

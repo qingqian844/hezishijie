@@ -9,31 +9,42 @@
 #timedEventsLayer button:not(:disabled):hover{filter:brightness(1.10);transform:translateY(-1px);}
 #timedEventsLayer .timed-close{position:absolute;z-index:3;border:3px solid #a33726;background:#d84531;border-radius:50%;color:#fff6d6;font:700 30px/25px SimSun,serif;width:34px;height:34px;padding:0;box-shadow:1px 2px 1px #614226;}
 #timedEventsLayer .timed-online-panel{left:187px;top:25px;width:650px;height:524px;background-image:url('life/online-gift-frame.png');}
-#timedEventsLayer .timed-online-panel .timed-close{left:478px;top:79px;}
-#timedEventsLayer .timed-online-title{position:absolute;left:121px;top:30px;right:109px;text-align:center;color:#ff6ba0;text-shadow:-2px -2px #fffce7,2px 2px #fffce7,3px 3px #726028;font:700 32px/41px "Microsoft YaHei",KaiTi,SimSun,serif;white-space:nowrap;}
-#timedEventsLayer .timed-online-note{position:absolute;left:64px;top:84px;right:157px;text-align:center;color:#3c5195;font-size:17px;font-weight:700;line-height:29px;}
+#timedEventsLayer .timed-online-panel .timed-close{left:460px;top:62px;}
+#timedEventsLayer .timed-online-title{position:absolute;left:55px;top:21px;right:181px;text-align:center;color:#f65898;text-shadow:-2px -2px #fffce7,2px 2px #fffce7,3px 3px #726028;paint-order:stroke;-webkit-text-stroke:6px #fffce7;font:900 43px/48px "Microsoft YaHei",KaiTi,SimSun,serif;white-space:nowrap;}
+#timedEventsLayer .timed-online-note{position:absolute;left:64px;top:82px;right:210px;text-align:center;color:#3c5195;font-size:17px;font-weight:700;line-height:29px;}
 #timedEventsLayer .timed-online-minutes,#timedEventsLayer .timed-streak-days{color:#a95732;font:700 20px/29px SimSun,serif;padding:0 8px;}
-#timedEventsLayer .timed-online-tiers{position:absolute;left:59px;top:128px;display:flex;align-items:flex-start;gap:0;width:414px;}
+#timedEventsLayer .timed-online-tiers{position:absolute;left:57px;top:130px;display:flex;align-items:flex-start;gap:0;width:414px;}
 #timedEventsLayer .timed-tier{width:109px;flex:0 0 109px;text-align:center;}
 #timedEventsLayer .timed-gift-icon{display:block;background-image:url('life/online-gift-icons.png');background-repeat:no-repeat;background-size:500% 100%;}
-#timedEventsLayer .timed-coin-pile{width:106px;height:92px;border-radius:4px;background-color:#ae5538;box-shadow:inset 0 1px 3px #945234;margin:0 auto;}
+#timedEventsLayer .timed-coin-pile{width:106px;height:92px;border-radius:4px;background-color:#96492e;box-shadow:inset 0 1px 3px #945234;margin:0 auto;}
 #timedEventsLayer .timed-tier-arrow{flex:0 0 43px;color:#ff6b9b;font:700 38px/77px SimSun,serif;text-shadow:2px 2px #ad535f;text-align:center;}
 #timedEventsLayer .timed-tier-remaining{font-size:12px;line-height:23px;white-space:nowrap;}
 #timedEventsLayer .timed-tier-clock{color:#b76038;font:700 13px/23px SimSun,serif;}
 #timedEventsLayer .timed-claim{height:28px;min-width:89px;border:0;border-radius:4px;background:#e49740;color:#fff2d9;font-weight:700;box-shadow:2px 2px #806037;line-height:25px;}
 #timedEventsLayer .timed-claim:disabled{background:#b8ae8a;color:#f2eedb;box-shadow:2px 2px #7e7257;}
-#timedEventsLayer .timed-streak-note{position:absolute;left:64px;right:166px;top:312px;text-align:left;color:#3c5195;font-size:17px;font-weight:700;line-height:29px;}
-#timedEventsLayer .timed-daily-gifts{position:absolute;left:78px;top:354px;width:376px;display:flex;align-items:center;gap:0;}
+#timedEventsLayer .timed-streak-note{position:absolute;left:66px;right:166px;top:315px;text-align:left;color:#3c5195;font-size:17px;font-weight:700;line-height:29px;}
+#timedEventsLayer .timed-daily-gifts{position:absolute;left:81px;top:355px;width:376px;display:flex;align-items:center;gap:0;}
 #timedEventsLayer .timed-daily-card{width:136px;text-align:center;}
-#timedEventsLayer .timed-daily-present{width:130px;height:103px;border-radius:9px;background-color:#b8794d;margin:auto;}
+#timedEventsLayer .timed-daily-present{width:130px;height:103px;border-radius:9px;background-color:#984626;margin:auto;}
 #timedEventsLayer .timed-daily-label{display:block;font-weight:700;font-size:15px;line-height:24px;}
 #timedEventsLayer .timed-daily-arrow{width:92px;text-align:center;color:#ff6b9b;text-shadow:2px 2px #a35461;font:700 52px/80px SimSun,serif;}
-#timedEventsLayer .timed-day-claim{position:absolute;left:224px;top:481px;width:110px;}
-#timedEventsLayer .timed-premium-title{position:absolute;left:521px;top:82px;width:107px;text-align:center;white-space:pre-line;color:#5388d4;text-shadow:-1px -1px #fffae3,1px 1px #fffae3;font:700 19px/21px "Microsoft YaHei",SimSun,sans-serif;}
-#timedEventsLayer .timed-more-title{position:absolute;left:511px;top:316px;width:120px;text-align:center;color:#ee7393;text-shadow:-1px -1px #fffbea,1px 1px #fffbea;font:700 19px/23px "Microsoft YaHei",SimSun,sans-serif;}
-#timedEventsLayer .timed-premium-status,#timedEventsLayer .timed-more-status{position:absolute;right:24px;width:97px;text-align:center;font:12px/24px SimSun,serif;background:#ead7a8;border-radius:9px;color:#857046;box-shadow:0 0 5px #d4b778;}
-#timedEventsLayer .timed-premium-status{top:202px;}
-#timedEventsLayer .timed-more-status{top:413px;}
+#timedEventsLayer .timed-claim.timed-day-claim{position:absolute;left:207px;top:486px;width:110px;}
+/* Two six-slot shelves are part of the wooden background. */
+#timedEventsLayer .timed-premium-title,#timedEventsLayer .timed-more-title{position:absolute;left:510px;width:117px;text-align:center;font:900 23px/24px "Microsoft YaHei",SimSun,sans-serif;paint-order:stroke;-webkit-text-stroke:4px #fff9df;text-shadow:0 1px 3px #845729;}
+#timedEventsLayer .timed-premium-title{top:59px;white-space:pre-line;color:#225ba5;}
+#timedEventsLayer .timed-more-title{top:291px;color:#cc2f66;}
+#timedEventsLayer .timed-premium,#timedEventsLayer .timed-more{position:absolute;left:514px;}
+#timedEventsLayer .timed-shortcut,#timedEventsLayer .timed-premium{padding:0;border:0;background:none;width:52px;height:46px;position:relative;border-radius:9px;}
+#timedEventsLayer .timed-premium{position:absolute;top:114px;}
+#timedEventsLayer .timed-premium span{display:block;margin:1px 2px;white-space:nowrap;border-radius:5px;border:2px solid #a04132;background:linear-gradient(138deg,#c93428 24%,#ed7745 25%,#bb252a 46%,#963383);color:#fff17e;font:bold 15px/24px Georgia,serif;text-shadow:1px 1px #941625;box-shadow:inset 0 1px #ffeab1,0 2px 1px #89441a;}
+#timedEventsLayer .timed-more{top:328px;display:grid;grid-template-columns:52px 52px;gap:7px 6px;}
+#timedEventsLayer .timed-shortcut img{display:block;position:absolute;top:0;left:6px;width:40px;height:34px;margin:0;pointer-events:none;object-fit:contain;filter:drop-shadow(0 2px 1px #672f1f75);}
+#timedEventsLayer .timed-shortcut span{position:absolute;bottom:1px;left:0;width:100%;font:900 16px/18px "Microsoft YaHei",sans-serif;color:#8d240a;paint-order:stroke;-webkit-text-stroke:3px #fff4b0;text-shadow:none;pointer-events:none;}
+#timedEventsLayer .timed-shortcut[data-guide=garage] span{color:#283b8f;-webkit-text-stroke-color:#ddfaff;}
+#timedEventsLayer .timed-shortcut[data-guide=garage] img{filter:hue-rotate(-35deg);}
+#timedEventsLayer .timed-shortcut[data-guide=newcomer] img{filter:hue-rotate(30deg);}
+#timedEventsLayer .timed-shortcut:disabled,#timedEventsLayer .timed-premium:disabled{opacity:.65;}
+#timedEventsLayer .timed-streak-tip{position:absolute;right:193px;top:321px;color:#71451e;font:bold 14px/22px SimSun,serif;}
 #timedEventsLayer .timed-status{position:absolute;left:44px;right:44px;top:100%;margin-top:4px;padding:5px 8px;text-align:center;background:#fff4d1;border:1px solid #bc995e;border-radius:5px;color:#634b2b;font-size:12px;z-index:4;}
 #timedEventsLayer .timed-status[data-error="true"]{color:#a34227;}
 #timedEventsLayer .timed-status[hidden]{display:none;}
@@ -139,7 +150,7 @@
 #timedEventsLayer .timed-garage-gifts .timed-board-tip{background:linear-gradient(#f7fcff,#a3d8ee);border-color:#103d69;color:#132649}
 #timedEventsLayer .timed-garage-gifts .timed-board-tip::after{border-top-color:#103d69}
 #timedEventsLayer .timed-board-prize{display:flex;flex-direction:column;gap:6px;align-items:center;min-width:95px;font-size:16px}
-#timedEventsLayer .timed-prize-icon{object-fit:contain;width:76px;height:76px;padding:5px;background:#fffdf6;box-shadow:1px 2px 2px #75461760}
+#timedEventsLayer .timed-prize-icon{object-fit:contain;margin:0;width:76px;height:76px;padding:5px;background:#fffdf6;box-shadow:1px 2px 2px #75461760}
 #timedEventsLayer .timed-board-peek:focus .timed-board-tip,#timedEventsLayer .timed-board-peek:hover .timed-board-tip{display:flex}
 #timedEventsLayer .timed-board-peek:focus{z-index:2}
 #timedEventsLayer .timed-board-peek:hover{z-index:3}
@@ -151,3 +162,13 @@
 #timedEventsLayer .timed-board-plus img{background:none;box-shadow:none;width:58px;height:58px;padding:0;filter:drop-shadow(0 2px 2px #64380075)}
 @keyframes board-prize{0%{transform:translate(-50%,0) scale(.6);opacity:0}16%{opacity:1}75%{opacity:1}100%{transform:translate(-50%,-218px);opacity:0}}
 @media(prefers-reduced-motion:reduce){#timedEventsLayer .timed-board-plus{animation:none;left:29%;top:46%}#timedEventsLayer .timed-board-plus+.timed-board-plus{left:56%}}
+
+#timedEventsLayer > .timed-gift-overlay{display:grid;place-items:center;background:#321d1026;}
+#timedEventsLayer .timed-guide{position:relative;left:auto;top:auto;display:grid;place-items:center;}
+#timedEventsLayer .timed-guide-detail{padding:0 40px 30px;font:17px/1.65 "Microsoft YaHei",SimSun,sans-serif;color:#563412;text-align:center;}
+#timedEventsLayer .timed-guide-hint{position:absolute;bottom:73px;left:22px;right:22px;text-align:center;color:#9b2817;line-height:20px;}
+#timedEventsLayer .timed-guide-actions{position:absolute;bottom:32px;display:flex;gap:25px;}
+#timedEventsLayer .timed-guide-actions .timed-confirm{position:static;}
+#timedEventsLayer .timed-all-gifts{position:absolute;left:2%;top:32%;background:#fff9d2 url('UI/gui/gift.png') no-repeat 3px center/26px auto;padding:1px 10px 1px 32px;border:2px solid #183b63;border-radius:17px;box-shadow:0 2px 0 #183b63;color:#27516f;font:700 16px/28px SimSun,serif;}
+#timedEventsLayer .timed-farm-gifts .timed-all-gifts{left:9%;top:26%;border-color:#6d3f0e;color:#783e0b;box-shadow:0 2px 0 #986033;}
+#timedEventsLayer .timed-all-gifts:disabled{opacity:.6;}
