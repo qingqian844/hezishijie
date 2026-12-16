@@ -804,3 +804,10 @@
     left:1.337455830389px;width:121.325088339223px;height:126px;
     background-image:url('../map/npc/collection/qiDada-210.png');
 }
+
+#mapContainer>:is(#citizenRules,#protection,#diyBook,#citizenCraft){position:absolute;z-index:4;cursor:pointer}
+#citizenRules{left:516px;top:248px;width:84px;height:96px}
+#protection{left:565px;top:358px;padding:5px 12px;border:2px solid #9b5426;border-radius:14px;background:#fff3c5;color:#774520;font:bold 14px/18px "Microsoft YaHei",sans-serif}
+#diyBook{left:0;top:62px;width:132px;height:221px}
+#citizenCraft{left:547px;top:397px;width:279px;height:78px}
+#mapContainer>:is(#citizenRules,#protection,#diyBook,#citizenCraft):focus-visible{outline:3px solid #ffe474;outline-offset:2px}

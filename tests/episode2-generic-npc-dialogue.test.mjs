@@ -497,3 +497,16 @@ test('啾啾在书屋引导公民任务，不在切图后响应旧按钮，也�
   const signs=scenes.book.ops.filter(o=>o.op==='sign').map(o=>o.id);
   for(const id of ['book-shelf','newspaper','libO','paintingRoom','storyBox','storyMachine','lib-topic','mook','editorBird'])assert.ok(signs.includes(id));
 });
+
+test('巴拉布市长与雪莉的两个按钮都可以操作，切图后不接旧任务',()=>{
+  const e=environment(),calls=[];let opened=0;e.ctx.BoxMissions={close(){},open(){opened++;}};
+  const hotspot=e.ctx.onSceneHotspot;
+  e.ctx.onSceneHotspot=(id,text,details)=>details?hotspot(id,text,details):calls.push([id,text]);
+  const visit=id=>{e.ctx.BoxScenes.load(id);e.adoptReal(savedProfile(e,{scene:id,visitOwner:''}));};
+  const button=(scene,id,n)=>{e.open(id,scenes[scene].dialogues[0]);return e.control('event'+n);};
+  visit('townHall');button('townHall','mayor',1).click();button('townHall','mayor',2).click();
+  const stale=button('townHall','mayor',1);visit('factory');stale.onclick();
+  button('factory','coder',1).click();button('factory','coder',2).click();
+  assert.deepEqual(calls,[['citizenRules','公民守则'],['protection','盒号保护'],['diyBook','作品册']]);
+  assert.equal(opened,1);assert.equal(e.transport.length,0);
+});

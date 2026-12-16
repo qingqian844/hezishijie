@@ -227,3 +227,37 @@ test('书屋 HTTP 路由真实返回目录、正文和泡泡机，拒绝伪造�
   assert.match((await req('reader/read',{publication:'mook',id:'farm'})).data.article.title,/农场/);
   assert.equal((await req('reader/read',{publication:'mook',id:'dada',account:a.account})).status,400);
 });
+
+test('1022/1023：只能在议事厅阅读对应的小册和帮助，不绑定邮箱，不接受通用上报',t=>{
+  const {store,player}=studio(t),a=player('阿桃','townHall');
+  const read=(publication,id)=>store.readArticle(a.account,{publication,id},a.context);
+  a.mission('1022',1);
+  const list=store.getReader(a.account,'hall',a.context);
+  assert.deepEqual(list.entries.map(e=>e.id),['rules','protection']);
+  for(const {art} of list.entries)assert.ok(existsSync(join('public','map',art+'.jpg')));
+  assert.equal(read('hall','protection').advanced,false);
+  assert.equal(read('help','basics').advanced,false);
+  throws(()=>store.recordTrustedAction(a.account,'specialAction',{action:'rulesRead',receiptId:'invented',success:true}),'MISSION_EVIDENCE');
+  assert.equal(read('hall','rules').advanced,true);assert.equal(a.progress().step,3);
+  for(const dialogueIndex of [0,1])store.missionAction(a.account,{action:'dialogue',missionId:'1022',step:3,dialogueIndex});
+  assert.equal(a.progress().step,4);assert.equal(read('hall','rules').advanced,false);
+  a.visit('book');throws(()=>read('hall','protection'),'READER_SCENE');a.visit('townHall');
+  const result=read('hall','protection');assert.match(result.article.note,/不采集/);
+  assert.equal(result.advanced,true);assert.equal(a.progress().step,5);
+  a.mission('1023',2);assert.equal(read('hall','rules').advanced,false);
+  assert.equal(read('help','basics').advanced,true);assert.equal(a.progress().status,'ready');
+  assert.equal(read('help','basics').advanced,false);
+});
+test('1037：工厂作品册与公民打造使用相同的图标和配方，阅读不扣款也不出货',t=>{
+  const {store,player}=studio(t),a=player('糖果','factory');
+  a.mission('1037',2);
+  const list=store.getReader(a.account,'diy',a.context),p=a.profile();assert.equal(list.entries.length,5);
+  assert.equal(a.progress().status,'active');
+  for(const [i,{id,cap}] of list.entries.entries()){
+    assert.ok(existsSync(join('public/legacy/life/episode2','craft-cap-'+cap+'.png')),id);
+    const v=store.readArticle(a.account,{publication:'diy',id},a.context);
+    assert.equal(v.advanced,i===0);assert.match(v.article.body,/× [1-9]/);assert.match(v.article.body,/[12]00 盒币/);
+  }
+  assert.equal(a.progress().status,'ready');assert.equal(a.profile().coins,p.coins);
+  assert.deepEqual(a.profile().inventory,p.inventory);
+});

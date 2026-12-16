@@ -57,7 +57,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       const duelPath=['/api/yinwei/duels','/api/yinwei/duels/action','/api/yinwei/duels/catalog'].includes(path);
       const gomokuRoomPath=['/api/gomoku/rooms','/api/gomoku/rooms/action'].includes(path);
       const drawGuessPath=['/api/drawguess/rooms','/api/drawguess/state','/api/drawguess/action'].includes(path);
-      const activityPath=['/api/story','/api/story/action','/api/reader/mook','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/action'].includes(path);
+      const activityPath=['/api/story','/api/story/action','/api/reader/mook','/api/reader/hall','/api/reader/diy','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/action'].includes(path);
       const teamActivityPath=['/api/teams/growth','/api/teams/growth/action','/api/teams/chat','/api/teams/chat/send','/api/teams/chat/read','/api/teams/combat','/api/teams/combat/action'].includes(path);
       throttle(drawGuessPath?`drawguess-ip:${ip}`:gomokuRoomPath?`gomoku-room-ip:${ip}`:duelPath?`duel-ip:${ip}`:(activityPath||teamActivityPath)?`activity-ip:${ip}`:`all:${ip}`,{limit:drawGuessPath?9000:gomokuRoomPath||duelPath?2400:(activityPath||teamActivityPath)?3600:300,windowMs:60000});
       if(!['GET','HEAD'].includes(method))sameOrigin(req);
@@ -145,7 +145,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/missions':['GET'],'/api/missions/action':['POST'],'/api/missions/catalog':['GET']});
       Object.assign(routes,{'/api/station/interactions':['GET','POST']});
       Object.assign(routes,{'/api/paint':['GET'],'/api/paint/action':['POST']});
-      Object.assign(routes,{'/api/story':['GET'],'/api/story/action':['POST'],'/api/reader/mook':['GET'],'/api/reader/read':['POST']});
+      Object.assign(routes,{'/api/story':['GET'],'/api/story/action':['POST'],'/api/reader/mook':['GET'],'/api/reader/hall':['GET'],'/api/reader/diy':['GET'],'/api/reader/read':['POST']});
       Object.assign(routes,{'/api/oasis':['GET'],'/api/oasis/action':['POST']});
       Object.assign(routes,{'/api/antguard':['GET'],'/api/antguard/action':['POST'],'/api/alchemy':['GET'],'/api/alchemy/action':['POST'],'/api/bhcatch':['GET'],'/api/bhcatch/action':['POST'],'/api/world-battles':['GET'],'/api/world-battles/action':['POST']});
       Object.assign(routes,{'/api/library/catalog':['GET'],'/api/library/read':['POST']});
@@ -329,7 +329,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if(method==='GET'){
           throttle(`activity-read:${account}`,{limit:1000,windowMs:60000});
           const context={sessionId:session.sessionId};
-          const value=path==='/api/reader/mook'?store.getReader(account,'mook',context):
+          const value=path.startsWith('/api/reader/')?store.getReader(account,path.slice('/api/reader/'.length),context):
             path==='/api/story'?store.getStudio(account,'story',context):
             path==='/api/paint'?store.getStudio(account,'paint',context):path==='/api/oasis'?store.getOasis(account,context):path==='/api/antguard'?store.getAntguard(account,context):path==='/api/alchemy'?store.getAlchemy(account,context):path==='/api/bhcatch'?store.getBhcatch(account):store.getWorldBattles(account);
           if(path==='/api/bhcatch')activityNotify(onBhcatch,value.notifyAccounts);

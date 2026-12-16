@@ -36,7 +36,14 @@
  }
  function choose(id){if(busy||!CATEGORIES.some(row=>row.id===id))return false;category=id;selected='';help=false;lesson=null;errorText='';render();return true;}
  function select(id){if(busy||category!=='newcomer'||!current().cards.some(row=>row.id===id))return false;selected=id;help=false;lesson=null;errorText='';render();panel?.querySelector('.handbook-play')?.focus();return true;}
- function showHelp(){if(busy)return false;if(!layer)open();selected='';help=true;lesson=null;busy=false;errorText='';render();panel.querySelector('.handbook-help-back')?.focus();return true;}
+ function showHelp(){if(busy)return false;if(!layer)open();selected='';help=true;lesson=null;busy=false;errorText='';render();panel.querySelector('.handbook-help-back')?.focus();if(root.BoxScenes?.current==='townHall'&&online())readHelp(++revision,profile.account,profile.server);return true;}
+ async function readHelp(token,account,server){
+  const live=()=>token===revision&&help&&layer&&root.BoxScenes?.current==='townHall'&&profile.account===account&&profile.server===server;
+  try{
+   const r=await root.BoxAPI.request('/api/reader/read',{method:'POST',body:{publication:'help',id:'basics'},adoptProfile:false});
+   if(live()&&r.advanced&&r.account===account&&r.server===server&&r.profile?.account===account&&r.profile.server===server)root.BoxAPI.adopt(r.profile);
+  }catch{if(live()){errorText='阅读进度未确认，连接议事厅后重新打开帮助即可。';render();}}
+ }
  function startLesson(id){if(busy||!Object.hasOwn(LESSONS,id))return false;if(!layer)open();coaching='';category='newcomer';selected=id;help=false;errorText='';lesson={id,step:'intro',coins:100,waterballs:0,equipped:false,query:'',answer:''};render();panel.focus();return true;}
  function exitLesson(){if(!lesson||busy)return false;if(stamped(lesson.id))return exitToDirectory();selected=lesson.id;lesson=null;errorText='';render();panel?.querySelector('.handbook-start-lesson')?.focus();return true;}
  const stamped=id=>id==='map'?profile.handbookMapCompleted===true:Array.isArray(profile.handbookPracticed)&&profile.handbookPracticed.includes(id);
@@ -386,7 +393,7 @@
   if(background){for(const control of panel.querySelectorAll('button'))control.disabled=true;return;}
   if(selected&&!posters[category]){const item=cards.find(row=>row.id===selected);if(item){const detail=make('section','handbook-detail');detail.setAttribute('aria-label',item.title+'说明');detail.append(make('h2','',item.title),make('p','',item.description));if(category==='newcomer'&&LESSONS[item.id])detail.append(button('handbook-start-lesson','开始引导',()=>startLesson(item.id),busy));detail.append(button('handbook-play',busy?'正在打开…':item.id==='help'?'查看帮助':'去玩',()=>handleAction(item.id),busy),button('handbook-back','返回目录',()=>{selected='';errorText='';render();},busy));panel.append(detail);}}
   if(help){const sheet=make('section','handbook-help');sheet.setAttribute('aria-label','操作帮助');sheet.append(make('h2','','盒子世界操作小帮手'));
-   for(const [title,body] of [['到处走走','点击场景里的地面，盒子会走到那里；点击出口，走到门口后进入下一个场景。'],['看看地图','点击左下方的地图，选择想去的地方。'],['和大家聊天','在底部输入文字后发送，同一场景的在线盒子能看到消息。连接断开时请稍等重连。'],['换个盒帽','打开背包，点击已拥有的盒帽即可穿戴。购买前请先看清商品使用盒币还是盒晶。']]){sheet.append(make('h3','',title),make('p','',body));}
+   for(const [title,body] of [['到处走走','点击场景里的地面，盒子会走到那里；点击出口，走到门口后进入下一个场景。'],['看看地图','点击左下方的地图，选择想去的地方。'],['和大家聊天','在底部输入文字后发送，同一场景的在线盒子能看到消息。连接断开时请稍等重连。'],['换个盒帽','打开背包，点击已拥有的盒帽即可穿戴。购买前请先看清商品使用盒币还是盒晶。'],['丢失盒号或密码','请按登录页「找回密码」的提示联系当前服务器管理员核实身份，不要提供密码或验证码。']]){sheet.append(make('h3','',title),make('p','',body));}
    sheet.append(button('handbook-help-back','返回目录',()=>{help=false;render();}));panel.append(sheet);
   }
   const status=make('div','handbook-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');panel.append(status);

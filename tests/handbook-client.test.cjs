@@ -201,3 +201,16 @@ test('the standalone teaching avatar contains just the native idle box and sprin
  assert.doesNotMatch(svg,/native-avatar-walk-frame/);assert.equal((svg.match(/native-avatar-idle/g)||[]).length,2);
  assert.equal((svg.match(/<g\b/g)||[]).length,(svg.match(/<\/g>/g)||[]).length);
 });
+
+test('帮助说明离线仍可读；议事厅才记录阅读，迟到的结果不能覆盖新场景',async()=>{
+ const e=setup(),adopted=[],requests=[];let reply;
+ e.profile.server=1;e.context.BoxScenes={current:'2'};
+ e.context.BoxAPI={request(url,opts){requests.push([url,opts]);return new Promise(r=>reply=r);},adopt:p=>adopted.push(p)};
+ e.api.showHelp();assert.match(e.get('.handbook-help').textContent,/找回密码/);assert.equal(requests.length,0);
+ e.context.BoxScenes.current='townHall';e.api.showHelp();
+ assert.equal(requests[0][0],'/api/reader/read');assert.equal(requests[0][1].body.id,'basics');
+ assert.equal(requests[0][1].body.publication,'help');assert.equal(requests[0][1].adoptProfile,false);
+ const ok={account:e.profile.account,server:1,advanced:true,profile:e.profile};
+ reply(ok);await settle();assert.equal(adopted.length,1);
+ e.api.showHelp();e.api.sceneChanged();reply(ok);await settle();assert.equal(adopted.length,1);
+});

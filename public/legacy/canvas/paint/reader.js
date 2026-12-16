@@ -2,7 +2,8 @@
 (function(root){
   'use strict';
   const $=id=>document.getElementById(id);
-  const publication='mook';
+  const fragment=(location.hash||'').slice(1).split('/'),publication=['diy','hall'].includes(fragment[0])?fragment[0]:'mook';
+  const picture=a=>a.cap?'/legacy/life/episode2/craft-cap-'+a.cap+'.png':'/map/'+a.art+'.jpg';
   const host=root.parent,api=root.BoxAPI,owner=host===root?null:host.BoxAPI?.getProfile?.(),lifetime=new AbortController();
   let busy=false,closed=false,page=-1,items=[];
   function active(r){
@@ -42,7 +43,7 @@
     if(!items[at])return;
     load(items[at].id,({article})=>{
       page=at;$('index').hidden=true;$('spread').hidden=false;
-      $('photo').src='/map/'+article.art+'.jpg';$('source').textContent=article.source;
+      $('photo').src=picture(article);$('source').textContent=article.source;
       $('headline').textContent=article.title;$('body').textContent=article.body;$('note').textContent=article.note;
       $('story').scrollTop=0;$('prev').disabled=!page;$('next').disabled=page===items.length-1;
       $('back').focus();
@@ -50,14 +51,20 @@
   }
   function catalog(){
     load(null,data=>{
+      document.title=data.title;
+      $('index').setAttribute('data-reader',publication);$('spread').setAttribute('data-reader',publication);
       items=data.entries;$('entries').replaceChildren();$('dates').replaceChildren();
       $('title').textContent=data.title;$('intro').textContent=data.intro;$('about').textContent=data.about;
       for(const [i,item] of items.entries()){
-        const btn=make('button'),image=make('img');image.src='/map/'+item.art+'.jpg';image.alt='';
+        const btn=make('button'),image=make('img');image.src=picture(item);image.alt='';
         btn.append(image,make('strong',item.title),make('span',item.source));
         btn.onclick=()=>read(i);$('entries').append(btn);
       }
       for(const date of data.dates||[])$('dates').append(make('span',date.slice(0,4)+'.'+date.slice(4,6)+'.'+date.slice(6)));
+      if(publication==='hall'&&fragment[1]){
+        const target=items.findIndex(v=>v.id===fragment[1]);
+        if(target>=0)Promise.resolve().then(()=>read(target));
+      }
     });
   }
   $('retry').onclick=catalog;$('prev').onclick=()=>read(page-1);$('next').onclick=()=>read(page+1);$('back').onclick=index;

@@ -29,3 +29,14 @@ nav{position:absolute;bottom:16px;left:0;right:0;text-align:center}
 nav button{font-weight:bold;margin:0 12px}
 #msg{position:absolute;bottom:4px;margin:0 80px;text-align:center;background:#fff3bd;color:#753617;border-radius:22px;font-weight:bold;padding:3px 16px;left:0;right:0;font-size:16px}
 #msg:empty{display:none}
+
+#index[data-reader="diy"] #entries{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+#index[data-reader="diy"] #entries img{height:96px;object-fit:contain}
+#index[data-reader="diy"] #entries strong{margin:3px 0}
+#index[data-reader="diy"] #entries button{padding:9px 5px}
+#index[data-reader="diy"] #entries span{display:none}
+#spread[data-reader="diy"] figure img{object-fit:contain;background:#ffe5ad;padding:34px}
+#spread[data-reader="hall"] #body{font-size:17px;line-height:1.7}
+#spread[data-reader="hall"] article{margin-top:22px}
+#spread[data-reader="hall"] #note{margin-top:8px}
+#spread[data-reader="hall"] h2{margin-bottom:10px}

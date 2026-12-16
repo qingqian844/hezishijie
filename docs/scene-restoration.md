@@ -66,3 +66,12 @@ node scripts/review-studio.mjs data/world.sqlite reject 作品编号
 - 投稿采用与画室相同的本地人工审稿方式（两种作品分别计数）。故事题目 1–24 字，正文 10–800 字。用上方命令审稿时，故事的预览文件改为 `../预览.txt`，只接受纯文本。任何用户操作都不能自行通过审核。
 
 验证：`tests/studio.test.mjs`、`tests/studio-client.test.cjs`、`tests/episode2-generic-npc-dialogue.test.mjs`。
+
+## 议事厅和 DIY 创意工厂
+
+- 议事厅：点市长身边摊开的书，或与市长对话选择「公民守则」→ 回任务书与市长交谈 → 点「盒号保护」阅读说明。左下方告示板打开帮助中心，也能从任务书直达。对应 1022、1023。
+- 原用户中心、密保邮箱服务没有随素材保留。这里是本地说明与阅读条件，不绑定邮箱、不采集密码、不模拟找回成功，不会跳转旧外站。任务书保留原目录，替换不可执行的邮箱指引。
+- 工厂：左侧展架或雪莉的「作品册」→ 点任意配方看材料数量与盒币费用；点击中部工具桌打开公民打造。对应 1037。配方复用第二集 12:35、19:09 已核实的五种盒帽，阅读不算打造，也不扣材料。
+- 任务书按当前场景与实际步骤直达上述功能和 1029、1030、1031 的阅读、投稿、看展。列表、其他场景、旧按钮和任务通用上报都不会替代操作。
+
+验证：`tests/studio.test.mjs`、`tests/studio-client.test.cjs`、`tests/handbook-client.test.cjs`、`tests/episode2-mission-book-client.test.cjs`、`tests/episode2-generic-npc-dialogue.test.mjs`。

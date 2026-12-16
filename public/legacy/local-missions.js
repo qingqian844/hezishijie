@@ -5,7 +5,7 @@
   const $=selector=>document.querySelector(selector);
   const valid=value=>Number.isSafeInteger(value)&&value>=0;
   const shown=value=>valid(value)?String(value):'—';
-  const kinds={dialogue:'和小盒子交谈',scene:'到达指定场景',theater:'参加百盒汇演出','dream-vine':'种植或灌溉梦想之藤','furniture-purchase':'购买家具','farm-sow':'播种作物','farm-care':'浇水或撒播阳光','farm-harvest':'收获作物','farm-sale':'出售农产品','farm-butterfly':'在其他盒子的农场放飞蝴蝶','farm-breeding':'培育种子','farm-tap':'关闭水龙头','car-pk':'完成赛车比赛','car-build':'研发赛车','car-market':'在车库市场购物','car-rally':'参加拉力赛','spirit-hatch':'孵化精灵','spirit-trial':'完成精灵试炼','spirit-treasure':'带精灵寻宝',friendship:'结交朋友','scene-interaction':'完成场景互动','cap-crafting':'打造盒帽','rules-reading':'阅读公民守则','account-security':'完成账号保护','help-reading':'阅读帮助',bank:'在 ATM 存取盒币','mail-game':'分拣包裹','mail-send':'给朋友寄信','book-reading':'阅读图书','story-reading':'阅读故事','story-submit':'投稿故事','mook-reading':'阅读 MOOK','painting-submit':'提交涂鸦作品','painting-view':'查看作品','yinwei-sale':'出售隐卫物品',catchbaozi:'完成接包子游戏','24point':'完成 24 点游戏',drawguess:'完成一人画大家猜',supperzzle:'完成快餐对对碰','topic-chat':'参与话题泡泡','diy-reading':'查看 DIY 产品','mall-purchase':'在商城购物',dumplings:'完成食神饺子会',oath:'与其他盒子结义','flea-market':'参与跳蚤市场'};
+  const kinds={dialogue:'和小盒子交谈',scene:'到达指定场景',theater:'参加百盒汇演出','dream-vine':'种植或灌溉梦想之藤','furniture-purchase':'购买家具','farm-sow':'播种作物','farm-care':'浇水或撒播阳光','farm-harvest':'收获作物','farm-sale':'出售农产品','farm-butterfly':'在其他盒子的农场放飞蝴蝶','farm-breeding':'培育种子','farm-tap':'关闭水龙头','car-pk':'完成赛车比赛','car-build':'研发赛车','car-market':'在车库市场购物','car-rally':'参加拉力赛','spirit-hatch':'孵化精灵','spirit-trial':'完成精灵试炼','spirit-treasure':'带精灵寻宝',friendship:'结交朋友','scene-interaction':'完成场景互动','cap-crafting':'打造盒帽','rules-reading':'阅读公民守则','account-security':'阅读盒号保护说明','help-reading':'阅读帮助',bank:'在 ATM 存取盒币','mail-game':'分拣包裹','mail-send':'给朋友寄信','book-reading':'阅读图书','story-reading':'阅读故事','story-submit':'投稿故事','mook-reading':'阅读 MOOK','painting-submit':'提交涂鸦作品','painting-view':'查看作品','yinwei-sale':'出售隐卫物品',catchbaozi:'完成接包子游戏','24point':'完成 24 点游戏',drawguess:'完成一人画大家猜',supperzzle:'完成快餐对对碰','topic-chat':'参与话题泡泡','diy-reading':'查看 DIY 产品','mall-purchase':'在商城购物',dumplings:'完成食神饺子会',oath:'与其他盒子结义','flea-market':'参与跳蚤市场'};
   let profile=null,getProfile=null,onNavigate=null,onError=null,initialized=false;
   let catalog=null,catalogTask=null,state=null,layer=null,panel=null,selected='',tab='missions';
   let busy=false,loading=false,notice='',errorNotice=false,rewardNotice=null,returnFocus=null;
@@ -75,7 +75,17 @@
     if(catalog)return catalog;
     if(!catalogTask)catalogTask=root.BoxAPI.request('/legacy/data/mission-catalog.json',{adoptProfile:false}).then(data=>{
       if(!Array.isArray(data?.missions)||!Array.isArray(data.chapters))throw Error('任务书没有完整载入，请重试');
-      catalog=data;return data;
+      // 保持原始任务档案不变；原邮箱中心已停用，展示与本地阅读任务一致的步骤。
+      catalog={...data,missions:data.missions.map(m=>!['1022','1023'].includes(m.id)?m:{...m,steps:m.steps.map(s=>{
+        if(m.id==='1022'){
+          if(s.number===3)return {...s,name:'保护自己的盒号',tip:'找巴拉布市长聊聊盒号保护。',dialogues:s.dialogues.map((d,i)=>i?
+            {...d,text:'打开我身旁的「盒号保护」就能看到说明，不需要填写邮箱或密码。'}:
+            {...d,text:'盒号和密码是通往盒子世界的通行证。记好你的盒号，不要把密码告诉任何人哦。',reply:'如果忘了密码呢？'})};
+          if(s.number===4)return {...s,name:'了解盒号保护',tip:'在议事厅阅读「盒号保护与找回」。',sceneIds:['townHall']};
+        }
+        if(m.id==='1023'&&s.number===2)return {...s,dialogues:s.dialogues.map((d,i)=>i===1?{...d,text:'去议事厅左下方的帮助中心看看吧。按找回密码的提示联系管理员，不要发出密码哦。'}:d)};
+        return s;
+      })})};return catalog;
     }).catch(error=>{catalogTask=null;throw error;});
     return catalogTask;
   }
@@ -310,6 +320,15 @@
     ['1007',['grey','butterfly','study']],['1008',['grey','tap']]
   ]);
   const links=new Map([
+    ['1022:2',['rules-reading','翻开公民守则','BoxGame','openActivity','citizenRules','翻开公民守则']],
+    ['1022:4',['account-security','阅读盒号保护说明','BoxGame','openActivity','protection','阅读盒号保护说明']],
+    ['1023:3',['help-reading','查看帮助中心','BoxHandbook','showHelp']],
+    ['1029:2',['story-reading','阅读故事泡泡','BoxGame','openActivity','storyMachine','阅读故事泡泡']],
+    ['1029:3',['story-submit','投稿小故事','BoxGame','openActivity','storyBox','投稿小故事']],
+    ['1030:2',['mook-reading','翻看 MOOK','BoxGame','openActivity','mook','翻看 MOOK']],
+    ['1031:2',['painting-submit','到画板上涂鸦','BoxGame','openActivity','doodle','到画板上涂鸦']],
+    ['1031:3',['painting-view','打开作品展示墙','BoxGame','openActivity','doodleShow','打开作品展示墙']],
+    ['1037:3',['diy-reading','查看 DIY 作品册','BoxGame','openActivity','diyBook','查看 DIY 作品册']],
     ['1002:2',['theater','进入百盒汇剧场','BoxTheater','open']],
     ['1003:2',['dream-vine','打开梦想之藤','BoxDream','open']],
     ['1003:3',['dream-vine','拜访好友，帮忙浇水','BoxDream','openFriends']],

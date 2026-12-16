@@ -119,3 +119,18 @@ test('MOOK：目录和文章分开请求，支持翻篇、退回与过期响应�
   ids.entries.children[0].click();host.BoxScenes.current='paintingRoom';
   await reply({...info,article:entry,profile:owner});assert.equal(adopted.length,0);assert.equal(ids.index.hidden,false);
 });
+
+test('议事厅直达指定文章；任意片段、DIY 目录不能自动报阅读',async()=>{
+  const info={publication:'hall',entries:[{id:'rules',art:'townHall'},{id:'protection',art:'townHall2'}]};
+  for(const [i,id] of ['rules','protection','other'].entries()){
+    const e=open('#hall/'+id,'reader');e.host.BoxScenes.current=e.owner.scene='townHall';
+    assert.equal(e.requests[0].url,'/api/reader/hall');await e.reply(info);
+    if(i===2){assert.equal(e.requests.length,1);continue;}
+    assert.equal(e.requests[1].body.id,id);assert.equal(e.requests[1].body.publication,'hall');
+    await e.reply({...info,article:{...info.entries[i],body:'请勿泄露密码'}});assert.equal(e.ids.body.textContent,'请勿泄露密码');
+  }
+  const e=open('#diy/10311','reader');e.host.BoxScenes.current=e.owner.scene='factory';
+  await e.reply({publication:'diy',entries:[{id:'10311',cap:'10311'}]});
+  assert.equal(e.requests.length,1);assert.match(e.ids.entries.children[0].children[0].src,/craft-cap-10311/);
+  e.ids.entries.children[0].click();assert.equal(e.requests[1].body.publication,'diy');
+});

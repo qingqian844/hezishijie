@@ -555,6 +555,16 @@
         "id": "coder",
         "type": 0,
         "label": "雪莉"
+      },
+      {
+        "id": "diyBook",
+        "type": 0,
+        "label": "DIY 作品册"
+      },
+      {
+        "id": "citizenCraft",
+        "type": 0,
+        "label": "公民打造"
       }
     ],
     "doors": [
@@ -742,6 +752,16 @@
         "id": "hall-help",
         "type": 0,
         "label": "帮助中心"
+      },
+      {
+        "id": "citizenRules",
+        "type": 0,
+        "label": "公民守则"
+      },
+      {
+        "id": "protection",
+        "type": 0,
+        "label": "盒号保护"
       }
     ],
     "doors": [

@@ -539,6 +539,13 @@
         const pending=npcClaims.get(context.account);
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
+        if(id==='mayor'&&context.scene==='townHall'||id==='coder'&&context.scene==='factory'){
+          if(npcTicketCurrent(ticket)){
+            if(id==='coder'&&i===1){stop();closeAll();window.BoxMissions?.open();}
+            else window.onSceneHotspot(id==='coder'?'diyBook':i===1?'protection':'citizenRules',text);
+          }
+          finishNpcTicket(ticket);return;
+        }
         if(id==='editorBird'&&context.scene==='book'){
           if(npcTicketCurrent(ticket)){
             stop();
@@ -631,8 +638,12 @@
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
   window.onSceneHotspot=(id,label,details)=>{
+    if(scene==='townHall'&&(id==='citizenRules'||id==='protection')||scene==='factory'&&id==='diyBook'){
+      const page=id==='diyBook'?'diy':'hall/'+(id==='protection'?'protection':'rules');
+      stop();return openYinweiFrame('canvas/paint/reader.html?v=video-111#'+page,label,scene);
+    }
     if(scene==='book'&&['lib-topic','storyMachine','storyBox','mook'].includes(id)){
-      const url=id==='mook'?'reader.html?v=video-110':'story.html?v=video-110'+(id==='storyBox'?'':'#gallery');
+      const url=id==='mook'?'reader.html?v=video-111':'story.html?v=video-110'+(id==='storyBox'?'':'#gallery');
       stop();return openYinweiFrame('canvas/paint/'+url,label||'故事泡泡机','book');
     }
     if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
@@ -699,5 +710,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();
