@@ -416,19 +416,28 @@ test('all housing rooms share one sheet, the book room waits separately, and nei
     assert.ok(html.includes('id="'+marker.id+'"'));
     assert.ok(!html.includes('href="local-'+id+'.css'));
   }
-  doc.head={querySelectorAll(){return links;},insertBefore(link,before){
+  const tags=[];assert.ok(!html.includes('src="local-library.js'));
+  doc.head={appendChild(el){tags.push(el);},querySelectorAll(){return links;},insertBefore(link,before){
     assert.equal(before.id,link.dataset.sheetGroup+'StylesAnchor');
     assert.ok(fs.existsSync(new URL('../public/legacy/'+link.href.split('?')[0],import.meta.url)));
     link.remove=()=>links.splice(links.indexOf(link),1);links.push(link);
   }};
-  await styles('1');assert.equal(links.length,0);
+  await styles('1');assert.equal(links.length,0);assert.equal(tags.length,0);
   const rooms=['home','homeEarly','mushroom1','garden1','bear1','strawberry1'];
   const pending=rooms.map(styles),shelf=styles('book');
   assert.deepEqual(links.map(link=>link.href.split('?')[0]),['local-home.css','local-library.css']);
   links[0].onload();await Promise.all(pending);
   links[1].onerror();await assert.rejects(shelf,/图书馆/);
-  const again=styles('book');links[1].onload();await again;
-  await styles('mushroom1');await styles('book');assert.equal(links.length,2);
+  assert.equal(tags.length,1);assert.match(tags[0].src,/^local-library\.js\?/);
+  tags[0].onerror();await tick();
+  const again=styles('book'),repeated=styles('book');links[1].onload();
+  assert.equal(tags.length,2);assert.equal(links.length,2);
+  const script=fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8');
+  vm.runInContext(script,h.context);const registered=h.context.BoxLibrary;
+  assert.equal(registered.visible,false);tags[1].onload();await Promise.all([again,repeated]);
+  vm.runInContext(script,h.context);assert.strictEqual(h.context.BoxLibrary,registered);
+  assert.equal(typeof registered.mount(),'function');assert.equal(registered.visible,false);
+  await styles('mushroom1');await styles('book');assert.equal(links.length,2);assert.equal(tags.length,2);
 });
 
 test('the ditch needs trail art, activities and coastal styles; none blocks a central-station start',async()=>{

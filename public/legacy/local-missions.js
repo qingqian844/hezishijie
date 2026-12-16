@@ -323,6 +323,7 @@
     ['1022:2',['rules-reading','翻开公民守则','BoxGame','openActivity','citizenRules','翻开公民守则']],
     ['1022:4',['account-security','阅读盒号保护说明','BoxGame','openActivity','protection','阅读盒号保护说明']],
     ['1023:3',['help-reading','查看帮助中心','BoxHandbook','showHelp']],
+    ['1028:2',['book-reading','打开图书角书架','BoxLibrary','open']],
     ['1029:2',['story-reading','阅读故事泡泡','BoxGame','openActivity','storyMachine','阅读故事泡泡']],
     ['1029:3',['story-submit','投稿小故事','BoxGame','openActivity','storyBox','投稿小故事']],
     ['1030:2',['mook-reading','翻看 MOOK','BoxGame','openActivity','mook','翻看 MOOK']],

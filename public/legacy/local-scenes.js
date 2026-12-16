@@ -259,6 +259,7 @@
     if (!['divingroom','home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1'].includes(current)) previousPublic=current;
     container.querySelectorAll('.door,.flag,.scene-decoration').forEach(el=>el.remove());
     current=id;
+    if(id==='book')leaveActivity=window.BoxLibrary?.mount?.();
     // Scene revisions preserve source files and can be rolled back independently.
     pic.src=loading?.sourceFor(assetFor(id))||assetFor(id);
     pic.dataset.reflected=scene.background?.reflected?'true':'false';

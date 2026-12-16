@@ -69,7 +69,6 @@
     window.BoxKnowledge?.init({getProfile:()=>BoxAPI.getProfile(),loadQuestion:()=>BoxAPI.request('/api/knowledge'),submitAnswer:body=>BoxAPI.request('/api/knowledge/answer',{method:'POST',body}),stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},container:document.getElementById('mapContainer')});
     window.BoxKnowledge?.mountEntry(document.getElementById('mapContainer'));
     window.BoxPost?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
-    window.BoxLibrary?.init({getProfile:()=>BoxAPI.getProfile(),stopMovement:()=>window.BoxGame.stop(),claimBaozi:()=>BoxAPI.request('/api/claims',{method:'POST',body:{claim:'baozi'}}),readBook:body=>BoxAPI.request('/api/library/read',{method:'POST',body,adoptProfile:false})});
     window.BoxSpiritLearning?.init({profile:profile,stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();}});window.BoxFarmFlip?.init({profile:profile,stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},onReward:()=>window.BoxFarm.refresh()});window.BoxFarmGuide?.init({profile:profile});window.BoxFarmDelivery?.init({profile:profile});
     window.BoxSpiritChat?.init({stopMovement:()=>window.BoxGame.stop()});
     window.BoxStationInteractions?.init({container:document.getElementById('mapContainer')});

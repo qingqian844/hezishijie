@@ -260,12 +260,13 @@ test('丑小龙演出不播放小红帽谢幕，对话和任务书均按本人�
 
 test('任务按钮直接打开本地议事厅、书屋、画室和工厂的实际入口，无自动完成',async t=>{
   for(const [id,number,target] of [
-    ['1022',2,'citizenRules'],['1022',4,'protection'],['1023',3,'help'],['1029',2,'storyMachine'],
+    ['1022',2,'citizenRules'],['1022',4,'protection'],['1023',3,'help'],['1028',2,'shelf'],['1029',2,'storyMachine'],
     ['1029',3,'storyBox'],['1030',2,'mook'],['1031',2,'doodle'],['1031',3,'doodleShow'],['1037',3,'diyBook']
   ]){
     const step=mission(id).steps[number-1],scene=step.sceneIds[0]||'townHall';
     const e=await fixture(t,{profile:{scene}}),calls=[];
     e.context.BoxGame={openActivity:id=>calls.push(id)};e.context.BoxHandbook={showHelp:()=>calls.push('help')};
+    e.context.BoxLibrary={open:()=>calls.push('shelf')};
     const progress=state({available:null,active:active(id,{step:number,stepIndex:number-1,dialogueIndex:step.dialogues.length,requirements:step.requirements.map(r=>({...r,current:0}))})});
     await e.open(progress,id);
     const link=e.get('.mission-route');assert.ok(link,target);link.click();link.click();

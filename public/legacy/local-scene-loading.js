@@ -29,6 +29,7 @@
   // A scene module only registers its mount function. It cannot start an
   // activity until applyScene commits the destination (which may be cancelled).
   const activities=new Map([
+    ['book',['local-library.js?v=video-112','BoxLibrary','图书角']],
     ['newYearPlaza',['local-plaza.js?v=video-105','BoxPlaza','烟火大会']]
   ]),scripts=new Map();
   function styleJobs(scene){

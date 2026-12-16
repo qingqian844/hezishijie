@@ -2,6 +2,7 @@
  * original writing, not the missing historical novel. Rewards stay on server. */
 (function(root){
   'use strict';
+  if(root.BoxLibrary?.mount)return;
   const ASSETS=Object.freeze({shelfOne:'/legacy/UI/library/shelf-one-v1.png',shelfTwo:'/legacy/UI/library/shelf-two-v1.png',reader:'/legacy/UI/library/reader-v1.png',
     cover:'/legacy/UI/library/island-cover.svg',hat:'/legacy/canvas/mall/assets/wear/custom/baozi/s.png',bag:'/legacy/UI/bb_button/backpack.png'});
   const BOOKS=Object.freeze([
@@ -276,5 +277,11 @@
       button('library-success-confirm','确定',()=>{success=false;render();},'确定'));
     overlay.append(dialog);panel.append(overlay);dialog.querySelector('button')?.focus();
   }
-  root.BoxLibrary={init,open,close,destroy,read,turn,turnShelf,claimHat,ownsHat,assets:ASSETS,books:BOOKS,handleHotspot(id){if(terminal||id!=='book-shelf')return false;open();return true;},get visible(){return shown;},get busy(){return busy();},get shelfPage(){return shelf+1;},get book(){return bookId;},get spread(){return spread;}};
+  function mount(){
+    init({getProfile:()=>root.BoxAPI.getProfile(),stopMovement:()=>root.BoxGame.stop(),
+      claimBaozi:()=>root.BoxAPI.request('/api/claims',{method:'POST',body:{claim:'baozi'}}),
+      readBook:body=>root.BoxAPI.request('/api/library/read',{method:'POST',body,adoptProfile:false})});
+    return close;
+  }
+  root.BoxLibrary={mount,init,open,close,destroy,read,turn,turnShelf,claimHat,ownsHat,assets:ASSETS,books:BOOKS,handleHotspot(id){if(terminal||id!=='book-shelf')return false;open();return true;},get visible(){return shown;},get busy(){return busy();},get shelfPage(){return shelf+1;},get book(){return bookId;},get spread(){return spread;}};
 })(window);
