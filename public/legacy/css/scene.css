@@ -893,3 +893,19 @@
 #mapContainer>:is(#growthLab,#pandaQuiz,#printCitizenId):is(:focus-visible,:hover),#mapContainer>#cafe2-cabinet:is(:focus-visible,:hover)::after{outline:3px solid white;filter:brightness(1.08)}
 #bpInfo .iAge[role=button]{pointer-events:auto;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 #bpInfo .iAge[role=button]:focus-visible{outline:2px solid #85401e}
+
+/* Placed after the measured legacy hotspots, out of normal sign flow. */
+#mapContainer>.island-spot{
+ position:absolute;z-index:182;box-sizing:border-box;width:max-content;height:auto;cursor:pointer;
+ padding:3px 11px 4px;border:2px solid #663219;border-radius:7px 15px;
+ background:linear-gradient(#fff7c5,#f6bc55);box-shadow:inset 0 2px #fffde3,0 3px 0 #68311087;
+ color:#5e3117;text-shadow:0 1px #fffaef;font:bold 14px/19px "Microsoft YaHei",sans-serif;white-space:nowrap
+}
+#mapContainer>.island-spot:is(:focus-visible,:hover){outline:2px solid white;filter:brightness(1.1)}
+#mapContainer>.island-spot#isleCompass{
+ padding-left:36px;border-radius:17px;background:#262f24cc;color:#fff7ad;text-shadow:0 1px #3a3221;border-color:#ffd483;box-shadow:0 2px 0 #2e2018a3
+}
+#mapContainer>#isleCompass::before{
+ content:"";position:absolute;left:-5px;top:-6px;width:34px;height:34px;
+ background:url("/legacy/canvas/island/compass.svg") center/contain no-repeat
+}

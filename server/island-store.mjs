@@ -1,0 +1,113 @@
+import {randomInt,randomUUID} from 'node:crypto';
+import {issue,play} from '../public/legacy/canvas/island/board.mjs';
+import {WORLD_BATTLE_RULES} from './world-battle-catalog.mjs';
+import {activities,islandItems,islandItem,supplies,tokens} from './island-catalog.mjs';
+import {count,take,give,fail,invalid} from './island-inventory.mjs';
+
+const requestFields=new Map([
+  ['buy',['item','quantity']],['exchange',['item','quantity']],
+  ['start',['game','boost']],['finish',['game','round','moves']]
+]);
+function validate(body){
+  const {action,requestId,item,quantity,game,boost,round,moves}=body||{};
+  const fields=requestFields.get(action);
+  if(!fields||Array.isArray(body)||typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||
+    Object.keys(body).length!==fields.length+2||!fields.every(key=>Object.hasOwn(body,key)))invalid();
+  if(action==='buy'||action==='exchange'){
+    if(!(action==='buy'?supplies:tokens).includes(item)||!Number.isInteger(quantity)||quantity<1||quantity>99)invalid();
+  }else{
+    if(!activities.some(a=>a.key===game))invalid();
+    if(action==='start'?typeof boost!=='boolean':typeof round!=='string'||!/^[a-f0-9-]{36}$/.test(round)||
+      !Array.isArray(moves)||moves.length>20||!moves.every(i=>Number.isInteger(i)&&i>=0&&i<20))invalid();
+  }
+  return fields;
+}
+export function createIslandStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS island_rounds(
+      account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, game TEXT NOT NULL,
+      server INTEGER NOT NULL, round TEXT NOT NULL, camp TEXT NOT NULL, board TEXT NOT NULL CHECK(json_valid(board)),
+      PRIMARY KEY(account,game)) STRICT;
+    CREATE TABLE IF NOT EXISTS island_points(
+      server INTEGER NOT NULL, account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      camp TEXT NOT NULL, game TEXT NOT NULL, wins INTEGER NOT NULL, PRIMARY KEY(server,account,camp,game)) STRICT;
+    CREATE TABLE IF NOT EXISTS island_receipts(
+      account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
+      receipt TEXT NOT NULL CHECK(json_valid(receipt)),PRIMARY KEY(account,request_id)) STRICT;`);
+  const campOf=account=>one('SELECT camp FROM world_battle_camps WHERE account=?',account)?.camp||'';
+  const rounds=account=>db.prepare('SELECT * FROM island_rounds WHERE account=?').all(account);
+  function current(account,ctx,room){
+    const p=requireProfile(account),live=ctx?.sessionId&&getLiveActor(account,{sessionId:ctx.sessionId});
+    if(!live||p.scene!==live.scene||p.server!==live.server||room&&room!==p.scene)
+      fail('ROOM','请回到对应场景，等房间连接好再打开罗盘。');
+    return p;
+  }
+  function view(p,extra={}){
+    const {account,server,scene}=p,bag=p.inventory.items,open=rounds(account);
+    const camp=campOf(account);
+    const totals=db.prepare('SELECT camp,SUM(wins) AS n FROM island_points WHERE server=? GROUP BY camp').all(server);
+    const personal=db.prepare('SELECT game,SUM(wins) AS n FROM island_points WHERE server=? AND account=? GROUP BY game').all(server,account);
+    const camps=WORLD_BATTLE_RULES.camps.map(({id,name})=>({id,name,points:totals.find(c=>c.camp===id)?.n||0}));
+    const items=islandItems.map(item=>({...item,quantity:count(bag,item.id)}));
+    const games=activities.map(a=>{
+      const r=open.find(row=>row.game===a.key);
+      return {...a,wins:personal.find(row=>row.game===a.key)?.n||0,
+        saved:r?{id:r.round,board:JSON.parse(r.board),camp:r.camp,server:r.server}:null};
+    });
+    return {profile:p,island:{account,server,scene,camp,camps,items,games,supplies,tokens,rule:'local-island-v1'},...extra};
+  }
+  function islandAction(account,body,ctx){
+    const fields=validate(body);
+    const {action,game,item,quantity,boost,requestId}=body;
+    const activity=activities.find(a=>a.key===game);
+    const room=activity?.room||(action==='buy'?'termitarium':'bank');
+    return transaction(()=>{
+      const p=current(account,ctx,room),bag=p.inventory.items;
+      const prior=one('SELECT receipt FROM island_receipts WHERE account=? AND request_id=?',account,requestId);
+      if(prior){
+        const saved=JSON.parse(prior.receipt);
+        if(saved.action!==action||fields.some(k=>JSON.stringify(body[k])!==JSON.stringify(saved[k])))
+          fail('CONFLICT','这张收据不是同一次操作。');
+        return view(p,{receipt:saved,replayed:true});
+      }
+      const receipt={...body,at:now(),changed:false};
+      if(action==='buy'||action==='exchange'){
+        const cost=islandItem(item).price*quantity;
+        if(action==='buy'){
+          if(p.coins<cost)fail('COINS','随身盒币不够，请先到银行取款。');
+          give(bag,item,quantity);receipt.coins=-cost;
+        }else{
+          take(bag,item,quantity);receipt.coins=cost;
+        }
+        p.coins+=receipt.coins;receipt.changed=true;
+      }else if(action==='start'){
+        if(rounds(account).some(r=>r.game===game))fail('BUSY','还有一局未完成，请继续上次的挑战。');
+        if(boost){take(bag,activity.tool);receipt.changed=true;}
+        const board=issue(game,boost,randomInt),camp=campOf(account);
+        receipt.round=randomUUID();
+        run('INSERT INTO island_rounds VALUES(?,?,?,?,?,?)',account,game,p.server,receipt.round,camp,JSON.stringify(board));
+      }else{
+        const r=rounds(account).find(r=>r.game===game);
+        if(!r||r.round!==body.round)fail('ROUND','本局已结束或已经换题，请重新打开。');
+        const result=play(JSON.parse(r.board),body.moves);
+        if(!result?.over)fail('STEPS','还没完成这局，检查一下走法吧。');
+        receipt.won=result.won;
+        if(result.won){
+          const token=r.camp==='tuzhu'?'12079':r.camp==='konglong'?'12080':activity.token;
+          receipt.rewards=[token,...(activity.extra?[activity.extra]:[])];
+          for(const id of receipt.rewards)give(bag,id);
+          receipt.changed=true;
+          // Credit the server and side that launched this round only. Re-sale
+          // and exchanging a token must not change any of the points.
+          run(`INSERT INTO island_points VALUES(?,?,?,?,1)
+            ON CONFLICT(server,account,camp,game) DO UPDATE SET wins=wins+1`,r.server,account,r.camp,game);
+        }
+        run('DELETE FROM island_rounds WHERE account=? AND game=?',account,game);
+      }
+      if(receipt.changed)persist(p);
+      run('INSERT INTO island_receipts VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
+      return view(p,{receipt,replayed:false});
+    });
+  }
+  return {getIsland:(account,ctx)=>view(current(account,ctx)),islandAction};
+}

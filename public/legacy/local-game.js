@@ -741,6 +741,9 @@
   games.tetris2=games.tetris;
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
+  function openIsland(key,title){
+    stop();return openYinweiFrame('canvas/island/index.html#'+encodeURIComponent(key||'guide'),title||'恐龙岛 · 探险罗盘',scene);
+  }
   function openGrowth(key){
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
     stop();return openYinweiFrame('canvas/growth/index.html#'+encodeURIComponent(key||'book'),name,scene);
@@ -754,6 +757,8 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    const island=window.BoxScenes?.scenes?.[scene]?.ops?.find(o=>o.id===id&&o.island)?.island;
+    if(island)return openIsland(island,label);
     if(scene==='treeHouse'&&(id==='growthLab'||id==='pandaQuiz'))return openGrowth(id==='growthLab'?'lab':'quiz');
     if(scene==='townHall'&&id==='printCitizenId')return openGrowth('card');
     if(scene==='coffee2'&&id==='cafe2-cabinet')return openGrowth('sell');
@@ -849,5 +854,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openGrowth,openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openIsland,openGrowth,openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

@@ -949,6 +949,11 @@
         "id": "morgan",
         "type": 0,
         "label": "摩根行长"
+      },
+      {
+        "id": "isleBank",
+        "type": 0,
+        "label": "龙牙土贝兑换"
       }
     ],
     "doors": [
@@ -1090,6 +1095,11 @@
         "id": "trailTojurassicForest",
         "type": 1,
         "label": "侏罗森林"
+      },
+      {
+        "id": "isleCompass",
+        "type": 0,
+        "label": "探险罗盘"
       }
     ],
     "doors": [
@@ -1124,6 +1134,16 @@
         "id": "stonehengeSecret",
         "type": 3,
         "label": "巨石阵的秘密"
+      },
+      {
+        "id": "isleCompass",
+        "type": 0,
+        "label": "探险罗盘"
+      },
+      {
+        "id": "islePoints",
+        "type": 0,
+        "label": "龙牙 VS 土贝"
       }
     ],
     "doors": [
@@ -1156,6 +1176,16 @@
         "id": "forest",
         "type": 1,
         "label": "恐龙丛林"
+      },
+      {
+        "id": "isleCompass",
+        "type": 0,
+        "label": "探险罗盘"
+      },
+      {
+        "id": "isleGlue",
+        "type": 3,
+        "label": "丛林鼻涕龙"
       }
     ],
     "doors": [
@@ -1181,6 +1211,16 @@
         "id": "tribeO",
         "type": 1,
         "label": "恐龙岛"
+      },
+      {
+        "id": "isleCompass",
+        "type": 0,
+        "label": "探险罗盘"
+      },
+      {
+        "id": "isleFruit",
+        "type": 3,
+        "label": "果实大丰收"
       }
     ],
     "doors": [
@@ -1208,6 +1248,21 @@
         "id": "egg1",
         "type": 0,
         "label": "恐龙蛋"
+      },
+      {
+        "id": "isleCompass",
+        "type": 0,
+        "label": "探险罗盘"
+      },
+      {
+        "id": "isleBird",
+        "type": 3,
+        "label": "丛林捕鸟"
+      },
+      {
+        "id": "isleNest",
+        "type": 3,
+        "label": "拯救恐龙蛋"
       }
     ],
     "doors": [
@@ -1235,6 +1290,11 @@
         "id": "meiYing",
         "type": 0,
         "label": ""
+      },
+      {
+        "id": "isleCompass",
+        "type": 0,
+        "label": "探险罗盘"
       }
     ],
     "doors": [
@@ -1601,6 +1661,11 @@
         "id": "antGuard",
         "type": 3,
         "label": "灭蚁小卫士"
+      },
+      {
+        "id": "antMarket",
+        "type": 0,
+        "label": "蚂蚁商城"
       }
     ],
     "doors": [

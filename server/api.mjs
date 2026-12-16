@@ -57,7 +57,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       const duelPath=['/api/yinwei/duels','/api/yinwei/duels/action','/api/yinwei/duels/catalog'].includes(path);
       const gomokuRoomPath=['/api/gomoku/rooms','/api/gomoku/rooms/action'].includes(path);
       const drawGuessPath=['/api/drawguess/rooms','/api/drawguess/state','/api/drawguess/action'].includes(path);
-      const activityPath=['/api/growth','/api/growth/action','/api/pearls','/api/pearls/action','/api/transport','/api/transport/action','/api/kitchen','/api/kitchen/action','/api/spirits/treasure','/api/spirits/treasure/action','/api/topic','/api/topic/action','/api/story','/api/story/action','/api/reader/mook','/api/reader/hall','/api/reader/diy','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/action'].includes(path);
+      const activityPath=['/api/island','/api/island/action','/api/growth','/api/growth/action','/api/pearls','/api/pearls/action','/api/transport','/api/transport/action','/api/kitchen','/api/kitchen/action','/api/spirits/treasure','/api/spirits/treasure/action','/api/topic','/api/topic/action','/api/story','/api/story/action','/api/reader/mook','/api/reader/hall','/api/reader/diy','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/action'].includes(path);
       const teamActivityPath=['/api/teams/growth','/api/teams/growth/action','/api/teams/chat','/api/teams/chat/send','/api/teams/chat/read','/api/teams/combat','/api/teams/combat/action'].includes(path);
       throttle(drawGuessPath?`drawguess-ip:${ip}`:gomokuRoomPath?`gomoku-room-ip:${ip}`:duelPath?`duel-ip:${ip}`:(activityPath||teamActivityPath)?`activity-ip:${ip}`:`all:${ip}`,{limit:drawGuessPath?9000:gomokuRoomPath||duelPath?2400:(activityPath||teamActivityPath)?3600:300,windowMs:60000});
       if(!['GET','HEAD'].includes(method))sameOrigin(req);
@@ -146,7 +146,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/station/interactions':['GET','POST']});
       Object.assign(routes,{'/api/paint':['GET'],'/api/paint/action':['POST']});
       Object.assign(routes,{'/api/topic':['GET'],'/api/topic/action':['POST'],'/api/story':['GET'],'/api/story/action':['POST'],'/api/reader/mook':['GET'],'/api/reader/hall':['GET'],'/api/reader/diy':['GET'],'/api/reader/read':['POST']});
-      Object.assign(routes,{'/api/growth':['GET'],'/api/growth/action':['POST'],'/api/pearls':['GET'],'/api/pearls/action':['POST'],'/api/transport':['GET'],'/api/transport/action':['POST'],'/api/oasis':['GET'],'/api/oasis/action':['POST']});
+      Object.assign(routes,{'/api/island':['GET'],'/api/island/action':['POST'],'/api/growth':['GET'],'/api/growth/action':['POST'],'/api/pearls':['GET'],'/api/pearls/action':['POST'],'/api/transport':['GET'],'/api/transport/action':['POST'],'/api/oasis':['GET'],'/api/oasis/action':['POST']});
       Object.assign(routes,{'/api/kitchen':['GET'],'/api/kitchen/action':['POST']});
       Object.assign(routes,{'/api/spirits/treasure':['GET'],'/api/spirits/treasure/action':['POST']});
       Object.assign(routes,{'/api/antguard':['GET'],'/api/antguard/action':['POST'],'/api/alchemy':['GET'],'/api/alchemy/action':['POST'],'/api/bhcatch':['GET'],'/api/bhcatch/action':['POST'],'/api/world-battles':['GET'],'/api/world-battles/action':['POST']});
@@ -334,7 +334,8 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if(method==='GET'){
           throttle(`activity-read:${account}`,{limit:1000,windowMs:60000});
           const context={sessionId:session.sessionId};
-          const value=path==='/api/growth'?store.getGrowth(account,context):
+          const value=path==='/api/island'?store.getIsland(account,context):
+            path==='/api/growth'?store.getGrowth(account,context):
             path==='/api/pearls'?store.getPearls(account,context):
             path==='/api/transport'?store.getCharge(account,context):
             path==='/api/spirits/treasure'?store.getSpiritTreasure(account,context):
@@ -514,6 +515,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/paint/action'){
         throttle(`paint:${account}`,{limit:90,windowMs:60000});
         result=store.studioAction(account,'paint',body,{sessionId:session.sessionId,ip});
+      }
+      else if(path==='/api/island/action'){
+        throttle(`island-write:${account}`,{limit:90,windowMs:60000});
+        result=store.islandAction(account,body,{sessionId:session.sessionId});
       }
       else if(path==='/api/growth/action'){
         throttle(`growth-write:${account}`,{limit:60,windowMs:60000});
@@ -699,7 +704,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       // A non-final hit advances only the short-lived minigame. Do not fan
       // out a full profile to the room for each tap or duplicate receipt.
       const oasisChanged=path!=='/api/oasis/action'||(!result.replayed&&(result.sale||result.round?.result?.awards));
-      if(result.profile&&!(path==='/api/transport/action'&&(result.replayed||body.action==='help'))&&!(result.replayed&&(result.pearl||path==='/api/growth/action'||path==='/api/pearls/action'||path==='/api/kitchen/action'||result.lessonReceipt))&&path!=='/api/station/interactions'&&!(path==='/api/garage/action'&&body.action==='rallyBoost')&&oasisChanged&&!(result.replayed&&result.sale))notify(result.profile);json(res,200,result);return true;
+      if(result.profile&&!(path==='/api/island/action'&&(result.replayed||!result.receipt.changed))&&!(path==='/api/transport/action'&&(result.replayed||body.action==='help'))&&!(result.replayed&&(result.pearl||path==='/api/growth/action'||path==='/api/pearls/action'||path==='/api/kitchen/action'||result.lessonReceipt))&&path!=='/api/station/interactions'&&!(path==='/api/garage/action'&&body.action==='rallyBoost')&&oasisChanged&&!(result.replayed&&result.sale))notify(result.profile);json(res,200,result);return true;
     } catch(error) {
       if(res.headersSent){res.end();return true;}
       if(error instanceof ApiError)json(res,error.status,{code:error.code,message:error.message},error.retryAfter?{'Retry-After':String(error.retryAfter)}:{});

@@ -1,0 +1,162 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {readFileSync,existsSync} from 'node:fs';
+import {WIDTH,issue,play} from '../public/legacy/canvas/island/board.mjs';
+import {islandItem,activities,islandItems} from '../server/island-catalog.mjs';
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
+import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+
+const id=()=>randomUUID();
+function serve(t,scene='forest'){
+  const x=sceneActivity(t),p=x.player('侏罗探险员',scene);
+  const act=body=>x.store.islandAction(p.account,{requestId:id(),...body},p.context);
+  const read=()=>x.store.getIsland(p.account,p.context).island;
+  const quantity=item=>read().items.find(row=>row.id===item).quantity;
+  const set=fn=>{
+    const profile=p.profile();fn(profile);
+    x.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(profile),p.account);
+  };
+  return {x,p,act,read,quantity,set};
+}
+const solve=(board,moves=[])=>{
+  const state=play(board,moves);
+  if(!state||state.over)return state?.won?moves:null;
+  if(board.game==='bird'){
+    const [a,b=a]=state.left;return solve(board,[...moves,a-a%WIDTH+b%WIDTH]);
+  }
+  if(board.game==='glue'){
+    const [a,d]=state.next;return solve(board,[...moves,a-a%WIDTH+(a%WIDTH+d+WIDTH)%WIDTH]);
+  }
+  const prev=moves.at(-1),next=board.game==='nest'?[6,8,16,18]:
+    moves.length?[prev-1,prev+1,prev-WIDTH,prev+WIDTH]:board.marks;
+  if(state.left.length>state.max-moves.length&&board.game==='fruit')return null;
+  for(const step of next){
+    if(moves.includes(step))continue;
+    const result=solve(board,[...moves,step]);if(result)return result;
+  }
+  return null;
+};
+const theRound=(island,game)=>island.games.find(a=>a.key===game).saved;
+const start=(act,game='bird',boost=false)=>theRound(act({action:'start',game,boost}).island,game);
+function packet(saved){
+  return {action:'finish',requestId:id(),game:saved.board.game,round:saved.id,moves:solve(saved.board)};
+}
+test('四个岛上游戏：普通局和道具局每个布局都有可行解，不能多走一步或斜走',()=>{
+  let seed=12;
+  const random=n=>((seed=seed*16807%2147483647)%n);
+  for(const game of ['bird','nest','glue','fruit']){
+    for(const boost of [false,true])for(let k=0;k<100;k++){
+      const b=issue(game,boost,random),solution=solve(b);
+      assert.ok(solution,JSON.stringify(b));assert.ok(play(b,solution).won);
+      assert.equal(play(b,solution.concat(0)),null);
+      assert.equal(play(b,['1']),null);
+      assert.equal(play(b,[20]),null);
+      if(game==='fruit')for(const moves of [[0,6],[4,5],[8,8],[10,16]])assert.equal(play(b,moves),null);
+    }
+  }
+  const lost=play({game:'glue',jumps:Array(5).fill([0,-1]),boost:false},[0,0,0,0,0]);
+  assert.equal(lost.won,false);assert.equal(lost.over,true);assert.equal(lost.last.target,4);
+  assert.equal(play({game:'glue',jumps:Array(5).fill([0,-1]),boost:true},[0,0,0,0]).won,true);
+});
+test('原道具目录、背包、摊位图标与地点一致',()=>{
+  for(const i of islandItems){
+    assert.ok(existsSync('public'+i.icon),i.icon);
+    const info=fleaItemDescriptor('items',[i.name,i.id,3,5]);
+    if(i.bound){assert.equal(info,null);continue;}
+    assert.equal(info.name,i.name);assert.equal(info.icon,i.icon);
+    assert.ok(readFileSync('public/legacy/local-inventory.js','utf8').includes("['"+i.id+"',"));
+  }
+  for(const a of activities){
+    assert.equal(islandItem(a.tool).price,200);assert.ok(islandItem(a.token));
+    assert.ok(readFileSync('public/legacy/local-scenes.js','utf8').includes('"island":"'+a.key+'"'));
+  }
+});
+test('蚂蚁商城 → 四款游戏存局、同局重试 → 银行，真实物品和余额逐笔结算',t=>{
+  const {p,set,act,read,quantity}=serve(t,'termitarium');
+  set(p=>p.coins=1000);
+  for(const a of activities){
+    const order={action:'buy',item:a.tool,quantity:1,requestId:id()};
+    const bought=act(order);assert.equal(bought.receipt.coins,-200);assert.equal(quantity(a.tool),1);
+    assert.ok(act(order).replayed);
+    assert.throws(()=>act({...order,quantity:2}),{code:'ISLAND_CONFLICT'});
+    assert.throws(()=>start(act,a.key,true),{code:'ISLAND_ROOM'});
+    p.visit(a.room);const saved=start(act,a.key,true);
+    assert.equal(quantity(a.tool),0);
+    assert.throws(()=>start(act,a.key),{code:'ISLAND_BUSY'});
+    assert.deepEqual(theRound(read(),a.key),saved);
+    const done=packet(saved);
+    assert.throws(()=>act({...done,moves:[]}),{code:'ISLAND_STEPS'});
+    assert.throws(()=>act({...done,won:true}),{code:'ISLAND_INPUT'});
+    assert.throws(()=>act({...done,round:id()}),{code:'ISLAND_ROUND'});
+    const receipt=act(done).receipt;
+    assert.equal(receipt.won,true);assert.ok(act(done).replayed);
+    if(a.extra)assert.equal(quantity(a.extra),1);
+    assert.equal(theRound(read(),a.key),null);
+    assert.throws(()=>act({...done,requestId:id()}),{code:'ISLAND_ROUND'});
+    assert.equal(read().games.find(row=>row.key===a.key).wins,1);
+    assert.throws(()=>start(act,a.key,true),{code:'ISLAND_LACK'});
+    p.visit('termitarium');
+  }
+  assert.equal(p.profile().coins,200);
+  assert.equal(quantity('12079'),1);assert.equal(quantity('12080'),3);
+  assert.ok(read().camps.every(c=>c.points===0));
+  assert.throws(()=>act({action:'buy',item:'12073',quantity:2}),{code:'ISLAND_COINS'});
+  const exchange={action:'exchange',item:'12080',quantity:3,requestId:id()};
+  assert.throws(()=>act(exchange),{code:'ISLAND_ROOM'});p.visit('bank');
+  assert.equal(act(exchange).receipt.coins,90);assert.equal(p.profile().coins,290);
+  assert.ok(act(exchange).replayed);assert.equal(quantity('12080'),0);
+  assert.throws(()=>act({...exchange,requestId:id()}),{code:'ISLAND_LACK'});
+  assert.equal(p.profile().coins,290);
+});
+test('龙牙 VS 土贝：按开局阵营和区服记分；不读斜杠式自报积分，未完成和输局不发奖',t=>{
+  const {p,x,act,quantity,read}=serve(t,'dinosaur');
+  x.db.prepare("INSERT INTO world_battle_camps VALUES(?,'tuzhu',0)").run(p.account);
+  const first=start(act,'glue');
+  x.db.prepare("UPDATE world_battle_camps SET camp='konglong' WHERE account=?").run(p.account);
+  const miss=first.board.jumps.map(([i])=>(i+5)%20);
+  const lost=act({...packet(first),moves:miss});assert.equal(lost.receipt.won,false);
+  assert.equal(quantity('12079'),0);assert.equal(quantity('12080'),0);
+  const r=start(act,'glue');p.visit('dinosaur',2);
+  const result=act(packet(r));assert.equal(result.receipt.rewards[0],'12080');
+  assert.equal(quantity('12080'),1);assert.ok(read().camps.every(c=>c.points===0));
+  p.visit('forest');const rival=x.player('巨石阵朋友','stonehenge');
+  const scores=x.store.getIsland(rival.account,rival.context).island.camps;
+  assert.equal(scores.find(c=>c.id==='konglong').points,1);
+  assert.equal(scores.find(c=>c.id==='tuzhu').points,0);
+  assert.equal(read().camp,'konglong');
+});
+test('道具库存跨行扣除，损坏行不作数，背包容量或钱包超限时回滚物品、题目和积分',t=>{
+  const {p,read,set,act,quantity}=serve(t,'bank');
+  set(p=>{p.inventory.items.push(['龙牙',12080,3,2],['龙牙','12080',3,0],['龙牙','12080',3,4]);p.coins=999999999;});
+  const sale={action:'exchange',quantity:5,item:'12080'};
+  assert.throws(()=>act(sale));assert.equal(quantity('12080'),6);
+  set(p=>p.coins=50);assert.equal(act(sale).profile.coins,200);assert.equal(quantity('12080'),1);
+  p.visit('forest');const saved=start(act);const body=packet(saved);
+  set(p=>p.inventory.items.push(['咯吱鸟','12082',3,1_000_000]));
+  assert.throws(()=>act(body),{code:'ISLAND_FULL'});assert.equal(quantity('12080'),1);
+  assert.equal(theRound(read(),'bird').id,saved.id);assert.equal(read().games.find(g=>g.key==='bird').wins,0);
+  set(p=>p.inventory.items.pop());assert.equal(act(body).receipt.won,true);
+});
+test('API 验证当事人、房间、种类、幂等请求和实际走法，不收客户端奖品或终局成绩',async t=>{
+  const {x,p}=serve(t),q=x.player('同服客人','forest'),request=await activityApi(t,x);
+  const run=(body,u=p)=>request(u,'island/action',body);
+  const body={action:'start',game:'bird',boost:false,requestId:id()};
+  assert.equal((await request(null,'island')).status,401);
+  assert.equal((await request(p,'island')).status,200);
+  assert.equal((await request(p,'island?server=1')).status,400);
+  for(const input of [{boost:0},{account:q.account},{game:'__proto__'},{action:'toString'},{requestId:'short'},
+    {action:'start',round:id()},{score:10},{award:'12114'}]){
+    assert.equal((await run({...body,...input})).status,400);
+  }
+  for(const quantity of [0,'1',0.9,-1,100,1e7])assert.equal((await run({action:'buy',requestId:id(),quantity,item:'12073'})).status,400);
+  for(const item of ['12079','12114',12073])assert.equal((await run({action:'buy',requestId:id(),quantity:1,item})).status,400);
+  const [a,b]=await Promise.all([run(body),run(body)]);
+  assert.equal(a.status,200);assert.equal(b.status,200);assert.notEqual(a.replayed,b.replayed);
+  const end=packet(theRound(a.island,'bird'));
+  assert.equal((await run(end,q)).status,409);
+  const both=await Promise.all([run(end),run(end)]);
+  assert.ok(both.every(v=>v.receipt.won));assert.notEqual(both[0].replayed,both[1].replayed);
+  assert.equal((await run({...end,moves:[]})).status,409);
+  x.actors.delete(p.account);assert.equal((await request(p,'island')).status,409);
+});

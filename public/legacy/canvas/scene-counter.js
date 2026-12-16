@@ -44,14 +44,15 @@
       if(e.key!=='Escape')return;
       e.preventDefault();if(confirming&&!pending)render();else go();
     }
+    function send(body){
+      const requestId=root.crypto.randomUUID?.()||Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+      return load({...body,requestId});
+    }
     function check(copy,body,caption='确认后才会扣除道具。'){
       if(!relevant())return;
       confirming=true;nav.replaceChildren();
       const box=el('div',copy+'\n','check');
-      const yes=button(box,'确定',()=>{
-        const requestId=root.crypto.randomUUID?.()||Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
-        load({...body,requestId});
-      },'accept');
+      const yes=button(box,'确定',()=>send(body),'accept');
       button(box,'再想想',()=>render(),'quiet');
       list.replaceChildren(box);note(caption);yes.focus();
     }
@@ -88,7 +89,7 @@
       confirming=false;
       if(queued&&!pending)return load();
       list.replaceChildren();nav.replaceChildren();
-      draw({$,source,body,scene:anchor.scene,list,nav,note,button,el,go,check,refresh:()=>load()});
+      draw({$,source,body,scene:anchor.scene,list,nav,note,button,el,go,check,send,refresh:()=>load()});
       if(keep)note(keep);
     }
     root.BoxSceneCounter={close};

@@ -322,7 +322,18 @@
     return cfg;
   }
 
+  const islandNotes=new Map([
+    ['12073','拯救恐龙蛋，每拍驱赶范围由 3×3 扩大到 5×5。'],
+    ['12074','丛林捕鸟，多一次撒谷机会。'],
+    ['12075','丛林鼻涕龙，粘液也覆盖左右相邻格。'],
+    ['12076','果实大丰收，额外移动 4 步。'],
+    ['12079','恐龙岛游戏获得，银行可兑换盒币。'],
+    ['12080','恐龙岛游戏获得，银行可兑换盒币。'],
+    ['12082','丛林捕鸟成功获得，复活翼龙的伙伴。'],
+    ['12114','在恐龙丛林赶走飞虫，拯救恐龙蛋。']
+  ]);
   const stackIcons=new Map([
+    ...Array.from(islandNotes.keys(),id=>[id,'UI/item/'+id+'.svg']),
     ...['qingteng','bianbiandou','feather','libao','mumilongguo','mamahayu','xiaolibocai',
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
     ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
@@ -392,6 +403,7 @@
       const item={id,name:String(value[kind==='items'?0:1]||id),kind};
       if (kind==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='绿洲打风沙怪获得，可卖给火焰山的七大大（每件 12 盒币）。';
+      if(kind==='items'&&islandNotes.has(id))item.description=islandNotes.get(id);
       if(kind==='items'&&growthNotes.has(id))item.description=growthNotes.get(id);
       if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);
       if(kind==='items'&&id==='12053')item.description='赛车场好友帮我充电获得，可去火焰山充电。每张补充 10 小时的行驶电量。';
@@ -582,6 +594,7 @@
       ? '码头租借 · '+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
+    const island=row.kind==='items'&&islandNotes.has(row.id)&&typeof window.BoxGame?.openIsland==='function';
     const growth=row.kind==='items'&&growthNotes.has(row.id)&&typeof window.BoxGame?.openGrowth==='function';
     const pearl=row.kind==='items'&&pearlNotes.has(row.id)&&typeof window.BoxGame?.openPearls==='function';
     const card=row.kind==='items'&&row.id==='12053'&&typeof window.BoxGame?.openCharge==='function';
@@ -591,7 +604,8 @@
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+      if(yes&&island&&token===previewToken&&inventoryVisible())return window.BoxGame.openIsland(row.id);
       if(yes&&growth&&token===previewToken&&inventoryVisible())return window.BoxGame.openGrowth(row.id==='12052'?'card':row.id);
       if(yes&&pearl&&token===previewToken&&inventoryVisible())return window.BoxGame.openPearls();
       if(yes&&card&&token===previewToken&&inventoryVisible())return window.BoxGame.openCharge();
