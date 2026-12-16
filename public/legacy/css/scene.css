@@ -829,3 +829,8 @@
 #lu88West.lu-trunk .bubble{top:3px;left:34px}
 #lu88West.lu-trunk .npcSceneName{left:32px}
 #lu88West:focus-visible,#lu88Beach:focus-visible{outline:3px solid #ffd948;outline-offset:2px}
+
+/* 无图透明热区也给出明确的键盘焦点，不改鼠标悬停图层与命中范围。 */
+#mapContainer>[data-scene-hotspot][role="button"]:focus-visible{
+  outline:3px solid #ffed80;outline-offset:-3px;box-shadow:inset 0 0 0 5px #80471f;
+}

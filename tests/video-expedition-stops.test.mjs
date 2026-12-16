@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {auditScenes} from '../scripts/audit-scene-routes.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
@@ -8,7 +9,7 @@ import {expeditionCatalog} from '../server/expedition-catalog.mjs';
 const source=readFileSync(new URL('../public/legacy/local-scenes.js',import.meta.url),'utf8');
 const catalog=expeditionCatalog();
 
-function world(){
+function world({day,handler}={}){
  const {document,Element,Events}=dom(),ctx=new Events(),moves=[],opened=[],exits=[];
  Element.prototype.appendChild=function(child){this.append(child);return child;};
  Element.prototype.prepend=function(child){child.remove();child.parentNode=this;this.children.unshift(child);};
@@ -26,6 +27,8 @@ function world(){
   onSceneExit:(to,{clientX,pageY},node)=>exits.push([to,clientX,pageY,node.id]),
   onSceneHotspot:(id,label,detail)=>opened.push([id,label,detail.scene,detail.expedition]),
   BoxOnline:{ready:true},BoxGame:{moveTo:(x,y,now)=>moves.push([x+25,y+65,now])}});
+ if(day)ctx.Date=class extends Date{constructor(){super(2026,4,day,12);}};
+ if(handler)ctx.onSceneHotspot=handler;
  runInNewContext(source,ctx);
  const api=ctx.BoxScenes;
  return {api,moves,opened,exits,get,load:id=>{
@@ -284,4 +287,92 @@ test('原有姓名和对话泡泡可按任意顺序装入，重复切图不丢�
     actor.emit('keydown',{key:'Enter'});assert.deepEqual(opened.at(-1).slice(0,3),[id,name,room]);
     const count=opened.length;load('3');actor.click();assert.equal(opened.length,count);
   }
+});
+
+test('巡检运行时地图、资源、游戏表、任务地点与旧索引',()=>{
+  const report=auditScenes();
+  assert.deepEqual(report.issues,[]);
+  const {counts:c,missions:m}=report;
+  assert.equal(c.scenes,c.routed+report.legacyRows.length);
+  assert.ok(c.scenes>=128&&c.doors>=138&&c.signs>=290&&c.assets>=225&&c.gameEntries>=26);
+  assert.equal(c.zones,50);assert.ok(report.mirrors.length>=6);
+  assert.ok(m.count>=46&&m.steps>=125);
+  assert.equal(m.actions,m.shortcuts+m.otherActions.length);
+  const via=id=>report.scenes.find(x=>x.id===id).path;
+  assert.deepEqual(via('divingroom').slice(-2),['inn','divingroom']);
+  assert.deepEqual(via('mouth').slice(-4),['beach','dinosaur','forest','mouth']);
+  assert.ok(via('beach').includes('dada'));assert.equal(via('story1act1'),null);
+  assert.deepEqual(via('shichang50').slice(-2),['shichang','shichang50']);
+});
+
+// 执行客户端自己的热点分派；此处只替代弹窗、iframe 与外接模块的边界，
+// 不把“有回调”当成该玩法的联网结算测试。
+function traceHotspots(){
+  const js=readFileSync(new URL('../public/legacy/local-game.js',import.meta.url),'utf8');
+  const source=js.slice(js.indexOf('  const games={'),js.indexOf("  window.addEventListener('box:spiritinspect'"));
+  const calls=[],end=type=>(value)=>{calls.push([type,value]);return true;};
+  const w={stop(){},closeAll(){},modal:title=>{calls.push(['modal',title]);return Promise.resolve(false);},
+    openFrame:end('game'),openYinweiFrame:end('panel'),npcDialogue:d=>end('npc')(d.name),claimMapHat:end('hat'),
+    claimQuaySwim:end('quay'),moveTo:end('move'),BoxScenes:world().api,
+    BoxHandbook:{showHelp:end('help')},BoxQuay:{board:end('board')},LocalWorldBattles:{openCamp:end('camp')},
+    BoxCompanions:{openSpirits:end('spirits')},BoxHome:{showWarehouse:end('decor')},BoxAppearance:{open:end('appearance')}};
+  for(const [module,ids] of Object.entries({
+    BoxVoyage:'getSwimCap getSharkCap dadaSea dadaMin dadaHorn',BoxLibrary:'book-shelf',BoxTheater:'theatreData',
+    BoxGalaxyParts:'getno7Cap',BoxCraft:'citizenCraft',BoxMining:'sellMine miningInstruction digMine digMine2 digMine3',
+    BoxOath:'oath_0',BoxFarm:'farmData'
+  }))w[module]={handleHotspot:id=>ids.split(' ').includes(id)&&end(module)(id)};
+  w.window=w;runInNewContext(source,w);
+  return {calls,run:(id,label,detail)=>{w.scene=detail.scene;w.onSceneHotspot(id,label,detail);}};
+}
+
+test('逐场装载，逐个点击及键盘触发运行时热区；无重复调用、无误用旁边角色对白',()=>{
+  const h=traceHotspots(),game=world(),all=game.api.list;
+  const scenery=new Set(['doorNo','doorNoE','garageData','cafe2-handrail','cafe2-cabinet','fwContainer']);
+  const actors=new Set(),inputs=new Set();let checked=0;
+  for(const {id} of all){
+    const {api,get,load,exits}=world({day:1,handler:h.run});
+    if(id==='divingroom')load('inn');
+    load(id);
+    const room=api.scenes[id];
+    for(const op of room.ops.filter(o=>o.op==='sign')){
+      const el=get(op.id),name=id+'/'+op.id;assert.ok(el?.isConnected,name);
+      if(op.id.startsWith('wall-')||scenery.has(op.id)){
+        assert.notEqual(el.getAttribute('role'),'button',name);continue;
+      }
+      assert.equal(el.getAttribute('role'),'button',name);
+      assert.ok(el.getAttribute('aria-label'),name);assert.equal(el.tabIndex,0,name);
+      const prev=()=>h.calls.length+exits.length;
+      const n=prev();
+      el.emit('keydown',{key:'Enter',repeat:true});el.emit('keydown',{key:' ',isComposing:true});
+      assert.equal(prev(),n,name);
+      const check=()=>{
+        const door=room.doors[op.id];
+        if(door&&op.id!=='dada'||['lastScene','lastSceneE'].includes(op.id)){
+          assert.equal(exits.at(-1)?.[0],door||'coffee2',name);
+          assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
+        }else{
+          const [type,value]=h.calls.at(-1);
+          if(type==='npc')actors.add(value);
+          if(type==='modal')assert.ok(['小游戏','你找到了一个彩蛋'].includes(value),name+' → '+value);
+          inputs.add(type);
+        }
+      };
+      el.click();assert.equal(prev(),n+1,name);check();
+      el.emit('keydown',{key:'Enter'});assert.equal(prev(),n+2,name);check();
+      el.emit('keydown',{key:' '});assert.equal(prev(),n+3,name);check();checked++;
+    }
+  }
+  assert.ok(checked>=278);
+  for(const name of ['年年和阿岁','雪莉（Sherry）','泰小戈','伊妹妹','坏芝麻','ZYN','路易88'])assert.ok(actors.has(name),name);
+  assert.ok(inputs.has('game')&&inputs.has('panel')&&inputs.has('camp')&&inputs.has('board'));
+});
+
+test('缩放画布下无专用脚点的门从门底落脚，不改变原有指针位置；旧场景无法再开门',()=>{
+  const {get,load,exits}=world();load('3');
+  const el=get('cafe'),box=get('mapContainer');
+  box.getBoundingClientRect=()=>({left:114,top:260,width:512,height:315});
+  el.getBoundingClientRect=()=>({left:210,top:324,width:48,height:89});
+  el.emit('keydown',{key:' '});assert.deepEqual(exits[0],['coffee',240,306,'cafe']);
+  el.emit('click',{detail:1,clientX:304,pageY:270});assert.deepEqual(exits[1],['coffee',304,270,'cafe']);
+  load('coffee');el.click();el.emit('keydown',{key:'Enter'});assert.equal(exits.length,2);
 });

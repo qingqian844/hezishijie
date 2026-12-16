@@ -37,14 +37,24 @@
   window.addEventListener('blur',hideSceneTooltip);
   function npcDetail(scene, el, label) {
     let dialogue=scene.dialogues.find(d=>d.name===label);
-    if (!dialogue && scene.id!=='book' && scene.dialogues.length===1) dialogue=scene.dialogues[0];
     if (!dialogue) {
-      const portraitMap={stationMaster:'烦不怕','npc-fireworks':'路过的小盒子',baoyilong:'包一笼',shopkeeper:'淘店长',kela:'克拉妈妈',gourmand:'食神奶奶',pandaGod:'Panda神',trainer:'小强训练师','npc-boboleft':'BOBO左','npc-boboright':'BOBO右',parkSnack:'奶泡泡',towerBoss1:'护目战神',treeM1:'小树怪',treeM2:'小树怪',treeM3:'小树怪',treeM4:'小树怪','npc-sesame':'坏芝麻',zyn:'ZYN'};
+      const portraitMap={stationMaster:'烦不怕','npc-fireworks':'路过的小盒子',niannian:'年年和阿岁',coder:'雪莉（Sherry）',baoyilong:'包一笼',shopkeeper:'淘店长',kela:'克拉妈妈',gourmand:'食神奶奶',pandaGod:'Panda神',trainer:'小强训练师','npc-boboleft':'BOBO左','npc-boboright':'BOBO右',parkSnack:'奶泡泡',towerBoss1:'护目战神',treeM1:'小树怪',treeM2:'小树怪',treeM3:'小树怪',treeM4:'小树怪','npc-sesame':'坏芝麻',zyn:'ZYN'};
       dialogue=scene.dialogues.find(d=>d.name===portraitMap[el]);
     }
     return {scene:scene.id,element:el,dialogue};
   }
 
+  // 键盘触发的 click 没有鼠标坐标。没有专用落脚点的门，用门底部在
+  // 1024×630 画布内的投影，不能把 (0, 0) 当作要走的地方。
+  function doorwayFoot(el,container){
+    const rect=el.getBoundingClientRect?.(),box=container.getBoundingClientRect?.();
+    if(!rect||!(box?.width>0&&box.height>0))return [512,430];
+    const x=(rect.left+rect.width/2-box.left)*1024/box.width;
+    const y=(rect.top+rect.height-box.top)*630/box.height;
+    return Number.isFinite(x+y)?[Math.round(Math.max(25,Math.min(999,x))),Math.round(Math.max(160,Math.min(555,y)))]:[512,430];
+  }
+  const staticSign=id=>id.startsWith('wall-')||['doorNo','doorNoE','garageData','cafe2-cabinet','cafe2-handrail','fwContainer'].includes(id);
+  const actionNames={meditationRoomData:'我的昆塔',frogJump2:'蛤蟆跳绳',farmData:'种子仓库',homeDecoration:'装扮小家',dadaMin:'查看航线',theatreData:'百盒汇',zyn:'ZYN'};
   // Only known image-backed actors use alpha masks. Door hit areas remain whole.
   // Masks are local, bounded, and never defer or replay a player's interaction.
   let hitEpoch=0,hitSlots=[];
@@ -244,11 +254,6 @@
       for(const key of ['pointerenter','focus'])el.addEventListener(key,()=>picture.classList.add('lit'));
       for(const key of ['pointerleave','blur'])el.addEventListener(key,()=>picture.classList.remove('lit'));
     }
-    el.addEventListener('keydown',event=>{
-      if(event.key!=='Enter'&&event.key!==' ')return;
-      event.preventDefault();event.stopPropagation();
-      if(!event.isComposing&&!event.repeat&&el.isConnected)el.click();
-    });
   }
   function applyScene(id) {
     const scene=SCENES[id]; const container=get('mapContainer'), pic=get('mapPic');
@@ -302,7 +307,7 @@
         if(tooltipLabel)el.setAttribute('aria-label',tooltipLabel);
         const wetlandLandmark=id==='7'&&['marshO','treeHouse','soccer','rainmaking','moodnote'].includes(op.id);
         const park=id==='2';
-        const action=id==='paintingRoom'||id==='6'||id==='book'||id==='townHall'||id==='factory'||['lu88West','lu88Beach','npc-sesame','npc-cattle','npc-tiger','shopkeeper','drawAndGuess','peng','secretRoom','cafe2Out','cafe2-topic','volcanoO','pyramidO','termitariumO','mineFieldO','zuma','desertFight','oasisO','getGuardCap','avatarMachine','beeIncubator','free-gift','npc-fireworks','hall-help','egg1','dragonMouth','plazaExit'].includes(op.id);
+        const action=!staticSign(op.id);
         if(op.id==='plazaExit')el.textContent='回车站';
         if(op.id==='protection')el.textContent=op.label;
         if(op.id==='desertFight'||op.id==='oasisO')el.textContent=op.id==='desertFight'?'打败风沙怪':'回沙漠';
@@ -311,21 +316,13 @@
           slate.className='park-slate';slate.setAttribute('aria-hidden','true');
           strip.textContent='0\n9\n8\n7\n6\n5\n4\n3\n2\n1';slate.appendChild(strip);el.appendChild(slate);
         }
-        if(wetlandLandmark||park||action){
+        if(action){
+          const name=tooltipLabel||actionNames[op.id]||scene.ops.find(n=>n.id===op.id&&n.op==='sceneName')?.text;
+          if(name)el.setAttribute('aria-label',name);
           el.setAttribute('role','button');el.tabIndex=0;
           el.addEventListener('keydown',event=>{
-            if(!['Enter',' '].includes(event.key)||event.repeat||event.isComposing||current!==id||!el.isConnected)return;
+            if(!['Enter',' '].includes(event.key)||event.repeat||event.isComposing||current!==id||el.isConnected===false)return;
             event.preventDefault();event.stopPropagation();el.click();
-          });
-        }
-        if(towerLabel||['antGuard','alchemyPot','bhCatch','stonehengeSecret','dadaHorn','dadaSea','getSwimCap','getSharkCap'].includes(op.id)||op.id==='oath_0'||id==='matou'&&op.id==='dada'){el.setAttribute('role','button');el.tabIndex=0;el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();el.click();}});}
-        if(id==='ranch'&&op.id==='xiaoniu'){
-          // The restored cow uses the existing NPC dialog, with its identity/focus ownership.
-          el.setAttribute('role','button');el.tabIndex=0;
-          el.addEventListener('keydown',event=>{
-            if(event.key!=='Enter'&&event.key!==' ')return;
-            event.preventDefault();event.stopPropagation();
-            if(!event.repeat&&!event.isComposing)el.click();
           });
         }
         if(towerLabel){
@@ -352,7 +349,6 @@
               const figure=document.createElement('i');figure.setAttribute('aria-hidden','true');el.appendChild(figure);
             }
           }
-          el.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&!event.repeat&&!event.isComposing&&el.isConnected&&current===id){event.preventDefault();event.stopPropagation();el.click();}});
           el.addEventListener('focus',()=>{const rect=el.getBoundingClientRect();showSceneTooltip({clientX:rect.left+rect.width/2,clientY:rect.top+rect.height},tooltipLabel);});
           el.addEventListener('blur',hideSceneTooltip);
         }
@@ -362,7 +358,7 @@
           continue;
         }
         let npcMask=null;
-        el._bindNpcMask=()=>{if(!destination&&!portal)npcMask=bindNpcMask(el,scene);delete el._bindNpcMask;};
+        el._bindNpcMask=()=>{if(action&&!destination&&!portal)npcMask=bindNpcMask(el,scene);delete el._bindNpcMask;};
         el.addEventListener('pointerenter',event=>showSceneTooltip(event,tooltipLabel));
         el.addEventListener('pointerleave',hideSceneTooltip);
         el.addEventListener('pointerdown',hideSceneTooltip);
@@ -370,24 +366,25 @@
           hideSceneTooltip();
           if(npcMask&&!npcAcceptsClick(npcMask,event)){passNpcClickToMap(event,container);return;}
           event.stopPropagation();
-          if((action||park||wetlandLandmark||portal||op.id==='zuozuo'||op.id==='xiaoma')&&(!el.isConnected||current!==id))return;
+          if(el.isConnected===false||current!==id)return;
           const target=destination || (op.id==='lastScene'||op.id==='lastSceneE' ? previousPublic : null);
           if(target){
             // A scene door is reached on foot; world-map/menu travel still loads directly.
             if(yard&&(!el.isConnected||current!==id))return;
             if(id==='divingroom'&&!window.BoxOnline?.ready){window.swal?.('系统提示','等客栈连接好，再点一次退房吧。');return;}
             const parkFoot=park&&!event.detail?({gamehall:[304,512],boxO:[913,352],snowMount:[727,288],raceTrack:[845,483]})[op.id]:null;
-            const foot=op.foot||(op.id==='paintingRoomO'?[104,254]:null)||parkFoot||yard?.foot||portal?.foot||(wetlandLandmark&&event.detail===0?(op.id==='marshO'?[902,480]:[666,300]):null);
+            const foot=op.foot||(op.id==='paintingRoomO'?[104,254]:null)||parkFoot||yard?.foot||portal?.foot||(wetlandLandmark&&event.detail===0?(op.id==='marshO'?[902,480]:[666,300]):null)||
+              (event.detail===0||!Number.isFinite(event.clientX+event.pageY)?doorwayFoot(el,container):null);
             if(typeof window.onSceneExit==='function')window.onSceneExit(target,foot?{clientX:foot[0],pageY:foot[1]}:event,el);
             return;
           }
           if(op.id==='cafe2-handrail'){window.BoxGame?.moveTo(event.clientX-25,event.pageY-65);return;}
-          if(op.id.startsWith('wall-')||op.id==='cafe2-cabinet')return;
+          if(!action)return;
           if(trunk){
             const message={...scene.dialogues[0],text:'小盒子，我去打听消息啦！把多余的隐卫材料交给寄售箱，盒币会马上送到你的钱包里。'};
             emitHotspot(op.id,tooltipLabel,{scene:id,element:op.id,dialogue:message});return;
           }
-          const label=op.label || (el.querySelector('.npcSceneName')||{}).textContent || '';
+          const label=op.label || (el.querySelector('.npcSceneName')||{}).textContent || actionNames[op.id] || '';
           emitHotspot(op.id,label,op.expedition?{scene:id,expedition:op.expedition}:npcDetail(scene,op.id,label));
         });
       } else if(el&&op.op==='bubble') {

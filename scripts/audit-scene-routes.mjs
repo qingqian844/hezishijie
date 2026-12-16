@@ -1,0 +1,174 @@
+/**
+ * 只读场景巡检。直接装入运行时注册表，不启动服务/不下载素材，也不改存档。
+ * node scripts/audit-scene-routes.mjs [--json]
+ */
+import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {dirname,join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {runInNewContext} from 'node:vm';
+import {isDeepStrictEqual} from 'node:util';
+
+const script=fileURLToPath(import.meta.url),root=dirname(dirname(script));
+const publicDir=join(root,'public');
+const read=file=>readFileSync(join(publicDir,file),'utf8');
+const legacy=file=>read('legacy/'+file);
+
+// Windows 可能接受错误大小写，Linux 静态站不会。目录按本次巡检缓存。
+function reader(issues){
+  const cache=new Map(),seen=new Set();
+  function asset(url,owner){
+    if(typeof url!=='string'||!url.startsWith('/')){issues.push(owner+' 非本地路径 '+url);return;}
+    const path=url.split(/[?#]/)[0];
+    if(seen.has(path))return;
+    seen.add(path);
+    let dir=publicDir;
+    try{
+      for(const part of path.slice(1).split('/')){
+        if(!cache.has(dir))cache.set(dir,new Set(readdirSync(dir)));
+        if(!cache.get(dir).has(part))throw Error();
+        dir=join(dir,part);
+      }
+      if(!statSync(dir).isFile()||!statSync(dir).size)throw Error();
+    }catch{issues.push(owner+' 找不到非空文件 '+path);}
+  }
+  return {asset,seen};
+}
+
+function registry(){
+  let prepare;
+  const w={addEventListener(){},BoxSceneLoading:{create(options){prepare=options.assets;return {prepare(){}};}}};
+  runInNewContext(legacy('local-scenes.js'),{window:w},{timeout:2000});
+  // 进入场景时客户端实际预载的列表（不是从场景名猜图片路径）。
+  w.BoxScenes.prepare('1');
+  return {api:w.BoxScenes,assets:prepare};
+}
+function table(source,from,to){
+  const a=source.indexOf(from),b=source.indexOf(to,a+from.length);
+  if(a<0||b<0)throw Error('请更新巡检解析器：'+from);
+  return runInNewContext('('+source.slice(a+from.length,b)+')',{},{timeout:1500});
+}
+function scanMissions(scenes,issues){
+  const entries=JSON.parse(legacy('data/mission-catalog.json')).missions;
+  const routes=table(legacy('local-missions.js'),'const links=new Map(',');');
+  const all=new Map(routes),actions=new Map();
+  let steps=0;
+  for(const m of entries)for(const s of m.steps){
+    steps++;
+    for(const id of s.sceneIds)if(!scenes[id])issues.push('任务 '+m.id+' 目的地 '+id+' 未登记');
+    const kinds=s.requirements.map(r=>r.kind).filter(kind=>!['scene','dialogue'].includes(kind));
+    if(kinds.length)actions.set(m.id+':'+s.number,kinds);
+  }
+  for(const [id,[kind]] of routes)if(!actions.get(id)?.includes(kind))issues.push(id+' 任务按钮类型不符 '+kind);
+  if(all.size!==routes.length)issues.push('存在重名任务按钮');
+  return {count:entries.length,steps,actions:actions.size,shortcuts:all.size,
+    otherActions:[...actions].filter(([id])=>!all.has(id)).map(([id,k])=>id+' '+k.join('/'))};
+}
+
+// 只有具备附加条件才可走的边。连通不代表新号有钥匙，不把旧场景设成免费传送点。
+function specials(edges,signs,issues,game){
+  function via(from,to,why,file,marker,sign){
+    if(!legacy(file).includes(marker)||sign&&!signs.has(from+'/'+sign))
+      issues.push(from+' → '+to+' 缺少路径证据 '+file+' / '+(sign||marker));
+    edges.push([from,to,why]);
+  }
+  via('1','home','回家','local-game.js',"$('#home').onclick");
+  via('1','newYearPlaza','路过的小盒子','local-game.js',"load('newYearPlaza'","npc-fireworks");
+  via('inn','divingroom','小马枪枪接待','local-game.js',"load('divingroom'","xiaoma");
+  via('forest','mouth','登上龙嘴过关','canvas/gotomouth/js/classes/DonkeyJump.js',"scene:'mouth'",'dragonMouth');
+  if(!game.includes("e.data.scene==='mouth'"))issues.push('缺少到龙嘴的过关监听');
+  via('9','tang','堂驻地拜访','local-teams.js','options.onVisit(');
+  via('dada','beach','航班抵达','local-quay.js',"['beach','matou'].includes(destination)");
+  if(!legacy('local-voyage.js').includes('BoxQuay.land('))issues.push('缺少哒哒号到站通知');
+  const zones=JSON.parse(read('map/flea/zones.json')).zones;
+  if(!legacy('local-flea.js').includes('navigate("shichang" + pad2(rec.zone))'))issues.push('缺少跳蚤市场分区');
+  for(const zone of zones)edges.push(['shichang','shichang'+String(zone.zone).padStart(2,'0'),'号厅选择']);
+  if(zones.length!==50||new Set(zones.map(z=>z.zone)).size!==50)issues.push('号厅列表不完整');
+}
+export function auditScenes(){
+  const issues=[],edges=[],signs=new Set(),{api,assets}=registry();
+  const {scenes}=api,{asset,seen}=reader(issues),game=legacy('local-game.js');
+  const points=table(game,'const mapPoints=',';'),games=table(game,'const games=',';');
+  const results=[],mirrors=new Map();
+  for(const [id,row] of Object.entries(scenes)){
+    const keys=row.ops.filter(o=>o.op==='sign').map(o=>o.id);
+    if(row.id!==id||!row.name||keys.length!==new Set(keys).size)issues.push(id+' 场景名称、编号或热区重复');
+    for(const key of keys)signs.add(id+'/'+key);
+    const art=api.assetFor(id);
+    asset(art,id);
+    for(const url of assets(id))asset(url,id);
+    for(const d of row.dialogues)if(d.portrait)asset(d.portrait,id+'/'+d.name);
+    for(const [key,to] of Object.entries(row.doors)){
+      if(!keys.includes(key))issues.push(id+' 没有门 '+key);
+      edges.push([id,to,key]);
+    }
+    if(row.mirrorPortal){
+      const {target,id:key}=row.mirrorPortal;
+      if(row.doors[key]!==target||scenes[target]?.mirrorPortal?.target!==id)issues.push(id+' 镜门往返不匹配');
+      mirrors.set([id,target].sort().join(' ↔ '),true);
+    }
+    results.push({id,name:row.name,art,doors:row.doors,other:keys.filter(k=>!row.doors[k])});
+  }
+  const doors=edges.length;
+  specials(edges,signs,issues,game);
+  const trays=[];
+  for(const [id,[title,path]] of Object.entries(games)){
+    const local='/legacy/canvas/'+path+(path.includes('.html')?'':'/index.html');
+    asset(local,id);
+    const swf=new URLSearchParams(path.split('?')[1]).get('game');
+    if(swf)asset('/legacy/canvas/swf/assets/'+swf+'.swf',id);
+    trays.push({id,title,path:local});
+  }
+  // 还要检查 CSS 背景、直接打开的小游戏和拆分组件，不只看 games 表。
+  for(const file of ['css/scene.css','local-game.css']){
+    const css=legacy(file).replace(/\/\*[\s\S]*?\*\//g,'');
+    for(const [,url] of css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)){
+      if(!url.startsWith('data:'))asset(decodeURIComponent(new URL(url,'https://scene.local/legacy/'+file).pathname),file);
+    }
+  }
+  for(const [,url] of game.matchAll(/['"](canvas\/[a-zA-Z0-9_/.-]+\.html)(?:[?#'"])/g))asset('/legacy/'+url,'local-game.js');
+  for(const url of ['paint/reader.html','paint/story.html','paint/index.html','yinwei/merchant.html'])
+    asset('/legacy/canvas/'+url,'场景面板');
+  for(const file of ['zones.json','atlas.png','zone_slots.json','stall_layout.json','stall_atlas.png'])
+    asset('/map/flea/'+file,'跳蚤市场');
+  const starts=points.map(([id])=>id).filter(id=>!['locked','dinosaur','jurassicForest'].includes(id));
+  for(const [id] of points)if(id!=='locked'&&!scenes[id])issues.push('地图上没有登记 '+id);
+  for(const [a,b] of edges)if(!scenes[a]||!scenes[b])issues.push('不存在的场景 '+a+' → '+b);
+  const paths=new Map(starts.map(id=>[id,[id]]));
+  for(const [id,path] of paths)for(const [a,b] of edges)if(a===id&&!paths.has(b))paths.set(b,path.concat(b));
+  // 旧院子只供已有存档；百盒汇现在在院子内打开面板，不装作能够切换到历史舞台。
+  const legacyRows=['homeEarly','story1act1'];
+  for(const row of results){
+    row.path=legacyRows.includes(row.id)?null:paths.get(row.id);
+    if(row.path===undefined)issues.push('缺少入口：'+row.id);
+  }
+  const archive=JSON.parse(legacy('scene-data.json')),drift=[];
+  for(const r of archive){
+    if(!scenes[r.id])issues.push('场景资料未注册：'+r.id);
+    else {
+      const room=scenes[r.id],signs=room.ops.filter(o=>o.op==='sign').map(({id,type,label})=>({id,type,label}));
+      const doors=Object.fromEntries(r.doors.map(d=>[d.id,d.to]));
+      if(!isDeepStrictEqual(doors,JSON.parse(JSON.stringify(room.doors)))||r.doors.length!==Object.keys(doors).length||
+         !isDeepStrictEqual(r.signs,JSON.parse(JSON.stringify(signs)))||r.name!==room.name){
+        drift.push(r.id);issues.push('旧表名称、出口或标志与运行时不符：'+r.id);
+      }
+    }
+  }
+  const missions=scanMissions(scenes,issues);
+  return {counts:{scenes:results.length,zones:results.filter(s=>/^shichang\d\d$/.test(s.id)).length,signs:signs.size,doors,
+    special:edges.length-doors,assets:seen.size,gameEntries:trays.length,routed:results.filter(r=>r.path).length},
+    mirrors:[...mirrors.keys()],legacyRows,archiveDoorDifferences:drift,missions,issues,scenes:results,games:trays};
+}
+if(process.argv[1]&&resolve(process.argv[1])===script){
+  const report=auditScenes();
+  if(process.argv.includes('--json'))console.log(JSON.stringify(report,null,2));
+  else{
+    const {counts:c,missions:m}=report;
+    console.log('场景 '+c.scenes+'（号厅 '+c.zones+'），注册热区 '+c.signs+'，门 '+c.doors+'，特殊路径 '+c.special+'，具备条件路径 '+c.routed);
+    console.log('历史兼容：'+report.legacyRows.join('、')+'；镜门 '+report.mirrors.length+' 对；游戏表 '+c.gameEntries+' 项；资源 '+c.assets+' 个');
+    console.log('任务 '+m.count+' 项 / '+m.steps+' 步，动作步骤 '+m.actions+'，通用直达按钮 '+m.shortcuts);
+    console.log('单独处理或需场景操作：'+(m.otherActions.join('，')||'无'));
+    console.log('旧表与运行时差异：'+(report.archiveDoorDifferences.join('、')||'无'));
+    console.log('路径与文件错误：'+report.issues.length);for(const msg of report.issues)console.log(msg);
+  }
+  if(report.issues.length)process.exitCode=1;
+}

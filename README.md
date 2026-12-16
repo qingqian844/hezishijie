@@ -42,6 +42,9 @@ Windows 也可以双击 `start.cmd`，它会读取存在的 `.env`。不要把�
 ## 构建与检查
 
 ```sh
+# 只读检查场景、出口、贴图、游戏表与公民任务路径；后加 -- --json 查看每张图的路线
+npm run audit:scenes
+
 # 从三集里选取的复原用例，不需要极验密钥或原始录像
 npm run test:restoration
 

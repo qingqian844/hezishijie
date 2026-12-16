@@ -81,7 +81,10 @@ test('展示墙只渲染文字，点击才记阅读，跨场景迟到回复不�
 });
 test('画室动作与真实背景对齐，独立打开画板和展示墙',()=>{
   const js=read('../../local-game.js'),scenes=read('../../local-scenes.js'),css=read('../../css/scene.css');
-  assert.match(scenes,/action=id==='paintingRoom'/);assert.match(js,/doodleShow'\?'#gallery'/);
+  const context={window:{addEventListener(){}}};vm.runInNewContext(scenes,context);
+  const room=context.window.BoxScenes.scenes.paintingRoom;
+  assert.deepEqual(Array.from(room.ops.filter(x=>x.op==='sign'&&x.id.startsWith('doodle')),x=>x.id).sort(),['doodle','doodleShow']);
+  assert.match(js,/doodleShow'\?'#gallery'/);
   for(const [id,x,y] of [['doodle',520,259],['doodleShow',248,106],['paintingRoomO',94,167]]){
     const box=css.match(new RegExp('#'+id+'\\{([^}]+)'))[1];assert.match(box,/position:absolute/);
     const val=k=>Number(box.match(new RegExp(k+':(\\d+)px'))[1]);

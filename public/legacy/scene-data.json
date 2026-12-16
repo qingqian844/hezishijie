@@ -911,12 +911,21 @@
         "id": "beeIncubator",
         "type": 0,
         "label": "蜜蜂孵化器"
+      },
+      {
+        "id": "trailToboxSchool",
+        "type": 1,
+        "label": "盒子校园"
       }
     ],
     "doors": [
       {
         "id": "squareO",
         "to": "4"
+      },
+      {
+        "id": "trailToboxSchool",
+        "to": "boxSchool"
       }
     ]
   },
@@ -942,12 +951,12 @@
       {
         "id": "getSharkCap",
         "type": 0,
-        "label": "领取鲨鱼帽"
+        "label": "租借鲨鱼帽"
       },
       {
         "id": "getSwimCap",
         "type": 0,
-        "label": "领取救生圈"
+        "label": "租借救生圈"
       }
     ],
     "doors": [
@@ -979,6 +988,16 @@
         "id": "lu88Beach",
         "type": 0,
         "label": "路易88"
+      },
+      {
+        "id": "mirrorBeachIn",
+        "type": 1,
+        "label": "进入反转海滩"
+      },
+      {
+        "id": "trailTojurassicForest",
+        "type": 1,
+        "label": "侏罗森林"
       }
     ],
     "doors": [
@@ -989,6 +1008,14 @@
       {
         "id": "dinosaur",
         "to": "dinosaur"
+      },
+      {
+        "id": "mirrorBeachIn",
+        "to": "mirrorBeach"
+      },
+      {
+        "id": "trailTojurassicForest",
+        "to": "jurassicForest"
       }
     ]
   },
@@ -1000,6 +1027,11 @@
         "id": "stonehengeO",
         "type": 1,
         "label": "海滩"
+      },
+      {
+        "id": "stonehengeSecret",
+        "type": 3,
+        "label": "巨石阵的秘密"
       }
     ],
     "doors": [
@@ -1090,10 +1122,6 @@
       {
         "id": "forestO",
         "to": "dinosaur"
-      },
-      {
-        "id": "dragonMouth",
-        "to": "mouth"
       }
     ]
   },
@@ -1117,7 +1145,12 @@
         "label": ""
       }
     ],
-    "doors": []
+    "doors": [
+      {
+        "id": "dragonMouthO",
+        "to": "dinosaur"
+      }
+    ]
   },
   {
     "id": "5",
@@ -1231,6 +1264,11 @@
         "id": "xiaoniu",
         "type": 0,
         "label": "小妞"
+      },
+      {
+        "id": "oath_0",
+        "type": 0,
+        "label": "桃园结义"
       }
     ],
     "doors": [
@@ -1390,12 +1428,30 @@
         "id": "qiDada",
         "type": 0,
         "label": ""
+      },
+      {
+        "id": "trailTogravelDesert",
+        "type": 1,
+        "label": "砂砾荒漠"
+      },
+      {
+        "id": "mirrorVolcanoIn",
+        "type": 1,
+        "label": "进入反转火焰山"
       }
     ],
     "doors": [
       {
         "id": "volcanoO",
         "to": "6"
+      },
+      {
+        "id": "trailTogravelDesert",
+        "to": "gravelDesert"
+      },
+      {
+        "id": "mirrorVolcanoIn",
+        "to": "mirrorVolcano"
       }
     ]
   },
@@ -1412,12 +1468,21 @@
         "id": "desertFight",
         "type": 0,
         "label": "打败风沙怪"
+      },
+      {
+        "id": "mirrorOasisIn",
+        "type": 1,
+        "label": "进入反转绿洲"
       }
     ],
     "doors": [
       {
         "id": "oasisO",
         "to": "6"
+      },
+      {
+        "id": "mirrorOasisIn",
+        "to": "mirrorOasis"
       }
     ]
   },
@@ -1429,6 +1494,11 @@
         "id": "termitariumO",
         "type": 1,
         "label": "吐哈拉沙漠"
+      },
+      {
+        "id": "antGuard",
+        "type": 3,
+        "label": "灭蚁小卫士"
       }
     ],
     "doors": [
@@ -1476,6 +1546,16 @@
         "id": "frogJump2",
         "type": 3,
         "label": ""
+      },
+      {
+        "id": "mirrorWetlandIn",
+        "type": 1,
+        "label": "进入反转湿地"
+      },
+      {
+        "id": "trailToillusionSwamp",
+        "type": 1,
+        "label": "迷幻沼泽"
       }
     ],
     "doors": [
@@ -1486,6 +1566,14 @@
       {
         "id": "treeHouse",
         "to": "treeHouse"
+      },
+      {
+        "id": "mirrorWetlandIn",
+        "to": "mirrorWetland"
+      },
+      {
+        "id": "trailToillusionSwamp",
+        "to": "illusionSwamp"
       }
     ]
   },
@@ -1507,6 +1595,11 @@
         "id": "summonSprit",
         "type": 0,
         "label": "召唤精灵"
+      },
+      {
+        "id": "alchemyPot",
+        "type": 3,
+        "label": "炼金锅"
       }
     ],
     "doors": [
@@ -1648,9 +1741,14 @@
         "label": "马里亚纳"
       },
       {
-        "id": "mosquito",
-        "type": 0,
-        "label": "巨蚊兽"
+        "id": "mirrorDitchIn",
+        "type": 1,
+        "label": "进入反转落水沟"
+      },
+      {
+        "id": "trailTodeepSea",
+        "type": 1,
+        "label": "深蓝海底"
       },
       {
         "id": "zuozuo",
@@ -1662,6 +1760,14 @@
       {
         "id": "ditchO",
         "to": "8"
+      },
+      {
+        "id": "mirrorDitchIn",
+        "to": "mirrorDitch"
+      },
+      {
+        "id": "trailTodeepSea",
+        "to": "deepSea"
       }
     ]
   },
@@ -1815,6 +1921,21 @@
         "id": "spaceStation2",
         "type": 1,
         "label": "太空站"
+      },
+      {
+        "id": "bhCatch",
+        "type": 3,
+        "label": "捕捉成长剂"
+      },
+      {
+        "id": "reverseBlackHoleIn",
+        "type": 1,
+        "label": "进入反转黑洞"
+      },
+      {
+        "id": "expedition9",
+        "type": 0,
+        "label": "进入发条星球"
       }
     ],
     "doors": [
@@ -1825,13 +1946,33 @@
       {
         "id": "blackHoleO",
         "to": "10"
+      },
+      {
+        "id": "reverseBlackHoleIn",
+        "to": "reverseBlackHole"
       }
     ]
   },
   {
     "id": "dada",
     "name": "哒哒号船",
-    "signs": [],
+    "signs": [
+      {
+        "id": "dadaSea",
+        "type": 1,
+        "label": "查看恐龙岛航线"
+      },
+      {
+        "id": "dadaMin",
+        "type": 0,
+        "label": ""
+      },
+      {
+        "id": "dadaHorn",
+        "type": 0,
+        "label": "汽笛"
+      }
+    ],
     "doors": []
   },
   {
