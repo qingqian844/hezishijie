@@ -8,6 +8,7 @@ import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition} from './kunta-expeditions.mjs';
+import {makeRelic,relicStock} from './kunta-relics.mjs';
 import {createJourney} from './yinwei-journey.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 import {defaultMissionAvatar,YINWEI_MISSIONS,CHAPTER_BONUS} from './yinwei-mission-catalog.mjs';
@@ -187,6 +188,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    loadout,slots:derived.slots.map(value=>({...value,item:privateFields?loadout.auxiliary[value.index]:value.item})),chapterCount:state.chapterCount,completedLessons:state.chapterCount,avatar:readPublicYinweiAppearance(one,account)||projectYinweiAppearance({data:JSON.stringify({avatar:state.avatar})},null)||defaultMissionAvatar()};
   if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
    dto.secretOrders=state.secretOrders??0;
+   dto.relicStock=relicStock(state);
    dto.bag=rows.map(row=>kuntaItemProjection(row,{privateFields:true,equippedSlot:equipped.get(row.instance_id)??null}));
    dto.dojo=dojoView(state,actor(account),now());
    const b=currentPractice(account,state),effect=b?.receiptId?one("SELECT payload FROM kunta_events WHERE account=? AND source_kind='practice' AND source_id=? AND effect_version=?",account,b.id,R.version):null,growth=effect?JSON.parse(effect.payload):null;
@@ -289,11 +291,14 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  function kuntaAction(account,body,context){
   const allowed={sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
    temper:['action','instanceId','scene','server','requestId','expectedRevision'],
+   craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
    ...DOJO_ACTION_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
+  if(body.action==='craftRelic'&&(!Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64||
+     typeof body.itemId!=='string'||body.itemId.length!==14))fail(400,'KUNTA_FIELDS','请选择隐卫法宝配方');
   if(body.action==='journeyLesson'&&(!Number.isSafeInteger(body.lesson)||body.lesson<9||body.lesson>133||
      !Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64))
     fail(400,'KUNTA_FIELDS','请选择使命册中的章节和任务');
@@ -318,6 +323,12 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    if(body.action==='sellMaterial')atMerchant(profile,context,body);
    if(body.action==='temper')atTrainer(profile,context,body);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
+   if(body.action==='craftRelic'){
+    const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
+    if(!live||profile.scene!==live.scene||profile.server!==live.server||body.scene!==profile.scene||body.server!==profile.server||
+      profile.visitOwner&&profile.visitOwner!==account||profile.visitTeamId||['dada','divingroom'].includes(profile.scene))
+     fail(409,'KUNTA_RELIC_LOCATION','请回自己的场景，连接成功后再合成法宝');
+   }
    if(replay){
     if(replay.fingerprint!==fingerprint)fail(409,'KUNTA_REQUEST_CONFLICT','操作编号已用于其他请求');
     // A matching retry returns current lifecycle state without redoing its
@@ -358,6 +369,14 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
      if(!event(account,'merchant',body.requestId,receipt))throw new Error('Kunta merchant receipt collision');
      state.revision++;write(account,state);persist(profile);
      result={sale:receipt,advanced};
+    }else if(body.action==='craftRelic'){
+     idle(account);
+     const costs=makeRelic(state,items(account),body.itemId,kuntaGrowth(state.totalXp).level);
+     const made=grant(account,state,body.itemId,'relic:'+body.requestId);
+     const crafted={itemId:made.itemId,instanceId:made.instanceId,costs};
+     if(!event(account,'craftRelic',body.itemId,crafted))throw Error('Duplicate relic receipt');
+     state.revision++;write(account,state);
+     result={message:'合成成功：'+made.name+'，已放入隐卫背包。',crafted};
     }else if(body.action==='journeyLesson'){
      result=journey.complete(profile,state,body);
     }else if(body.action==='temper'){

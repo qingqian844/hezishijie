@@ -4,6 +4,8 @@
   const keys=['stamina','strength','agility'];
   const renderings=new WeakMap();
   const art=Object.freeze({'local:wood':'wood','local:bamboo':'bamboo','local:training-seal':'training-seal','local:stamina-charm':'stamina-charm','local:agility-charm':'agility-charm','local:witch-broom':'reward-wood-preview','local:base-badge':'reward-badge-preview'});
+  const relics=new Set(['relic:61020000','relic:61020001','relic:61020002','relic:61020003','relic:61020004','relic:61020007','relic:61020008','relic:61020009','relic:61020011','relic:61020012','relic:61020013','relic:61020016','relic:61020017','relic:61020019','relic:61020020','relic:61020021','relic:61020022','relic:61020023','relic:61020025','relic:61020026','relic:61020029','relic:61020030','relic:61020031','relic:61020032','relic:61020033','relic:61020035','relic:61020036','relic:61020037','relic:61020038','relic:61020041','relic:61020042','relic:61020043','relic:61020044','relic:61020047','relic:61020048','relic:61020058','relic:61020059','relic:61020060','relic:61020061','relic:61020062','relic:61020069','relic:61020070','relic:61020071','relic:61020072','relic:61020073']);
+  const known=item=>item&&(Object.hasOwn(art,item.itemId)||relics.has(item.itemId));
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
   const number=v=>Number.isSafeInteger(v)&&v>=0;
   function validate(v){
@@ -12,15 +14,15 @@
     if(!number(v.xp)||!(v.level===31?v.nextLevelXp===null:number(v.nextLevelXp))||!Number.isFinite(v.xpPercent)||v.xpPercent<0||v.xpPercent>100)return null;
     if(Object.hasOwn(v,'completedLessons')&&v.completedLessons!==null&&!number(v.completedLessons))return null;
     if(!Array.isArray(v.slots)||v.slots.length!==12||!v.loadout||!Array.isArray(v.loadout.auxiliary)||v.loadout.auxiliary.length!==12)return null;
-    const item=i=>i===null||!!(i&&Object.hasOwn(art,i.itemId)&&typeof i.name==='string'&&i.name.length<=50);
+    const item=i=>i===null||!!(known(i)&&typeof i.name==='string'&&i.name.length<=50);
     if(!item(v.loadout.weapon)||!item(v.loadout.talisman)||!v.loadout.auxiliary.every(item))return null;
     if(!v.slots.every((s,i)=>s?.index===i&&typeof s.unlocked==='boolean'&&number(s.unlockLevel)&&item(s.item)))return null;
     return v;
   }
   function icon(item,cls='kunta-item-icon'){
-    const box=node('span',cls);if(!item||!Object.hasOwn(art,item.itemId))return box;
+    const box=node('span',cls);if(!known(item))return box;
     const image=node('img');const key=art[item.itemId];
-    image.src='/legacy/canvas/yinwei/assets/'+(key.startsWith('reward-')?key+'-v2.png':'kunta-equipment-v1/'+key+'.svg');
+    image.src='/legacy/canvas/yinwei/assets/'+(relics.has(item.itemId)?'relics/'+item.itemId.slice(6)+'.svg':key.startsWith('reward-')?key+'-v2.png':'kunta-equipment-v1/'+key+'.svg');
     image.alt=item.name;box.append(image);return box;
   }
   function label(item){return item?item.name:'空';}

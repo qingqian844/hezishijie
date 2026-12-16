@@ -147,9 +147,9 @@ test('every entry is attainable: finish all fifteen chapters, spend a leaf, coll
   assert.equal(claim(l.id).lessonReceipt.bonus,null);
  }
  assert.equal(read().cleared,123);assert.equal(me().completedLessons,123);
- assert.equal(read().stock['64000004'],20);assert.equal(read().stock['61020002'],15);
+ assert.equal(read().stock['64000004'],56);assert.equal(read().stock['61020002'],15);
  assert.throws(()=>claim(133),{code:'JOURNEY_DONE'});
- assert.equal(read().stock['64000008'],10);
+ assert.equal(read().stock['64000008'],46);
 });
 
 test('fully completed pre-ledger lessons unlock chapter two, without minting previous grants',t=>{

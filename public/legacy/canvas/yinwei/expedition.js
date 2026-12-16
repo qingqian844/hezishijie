@@ -217,7 +217,7 @@
   const r=b.receipt,won=b.status==='won',title={won:'挑战成功',lost:'再接再厉',expired:'探险超时','scope-left':'已离开场景',abandoned:'已退出探险'}[b.status];
   const panel=root.BoxBattleBoard.panel(title,'ex-result',parent),controls=el('nav');
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
-  panel.append(el('p','',r.first?'经验 +'+r.xpAdded+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品':'　首次击败守卫'):
+  panel.append(el('p','',r.first?'经验 +'+r.xpAdded+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
    won?'本关已通关，不重复发奖。':'本次没有获得奖励。'));
   controls.append(button(won&&route()?.id===b.target.id&&route().stages.length>b.target.depth&&b.target.depth?'下一关':'重新选择',()=>{
    selectDepth();if(won&&route()?.id===b.target.id&&b.target.depth&&b.target.depth<route().stages.length)selected=b.target.depth;

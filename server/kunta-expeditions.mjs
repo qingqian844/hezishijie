@@ -1,5 +1,6 @@
 import {ApiError} from './auth.mjs';
 import {expeditionRules,expeditionTarget} from './expedition-catalog.mjs';
+import {findMaterial} from './kunta-relics.mjs';
 import {spendEnergy} from './kunta-dojo.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {isRental} from './quay.mjs';
@@ -44,6 +45,8 @@ export function createExpeditions({event,addXp,levelNotifications,uuid,write,now
   if(status==='won'&&b.enemyHp===0&&b.attacks>0&&!Object.hasOwn(state.explored??{},t.key)){
    const log=state.explored??={};
    log[t.key]={at:time,itemId:t.itemId,receiptId:record.id};
+   const material=findMaterial(t.key);
+   if(material)record.material=material;
    record.first=true;record.itemId=t.itemId;record.xpAdded=addXp(state,t.xp);
   }
   b.receipt=record;

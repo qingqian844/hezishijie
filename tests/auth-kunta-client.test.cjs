@@ -230,3 +230,28 @@ test('book entry for a non-member preserves the guard requirement and never inve
  assert.equal(e.get('.ak-inventory'),null);assert.equal(e.get('.ak-pocket-cell'),null);e.button('前往密道').click();
  assert.equal(e.messages[0].data.scene,'midao');assert.equal(actions(e).length,0);
 });
+
+test('bag: five recipe shelves, two-step local confirmation, exact inventory refresh and wearable icons',async()=>{
+ const {kuntaCatalog}=await import('../server/kunta-catalog.mjs');
+ const catalog=kuntaCatalog(),dto=await canonical(),e=redBag();
+ dto.relicStock={'64000001':2,'64000003':3};dto.dojo={energy:90,bands:2,mud:0};
+ await e.boot(packet(dto),{catalog});assert.ok(e.button('糖果纸 × 3'));
+ e.button('法宝合成').click();assert.equal(e.all('.ak-shelf').length,5);
+ for(const group of catalog.relics.groups){
+  e.button(group).click();assert.equal(e.all('.ak-pattern').length,9);
+  for(const b of e.all('.ak-pattern'))assert.match(b.querySelector('img').src,/\/assets\/relics\/610200\d\d\.svg$/);
+ }
+ e.button('年味小吃').click();e.button('配方：噼里啪啦').click();assert.match(e.app.textContent,/第\s*2\s*章主线/);
+ assert.equal(e.button('合成法宝'),undefined);
+ e.button('配方：嘎嘣花生').click();e.button('合成法宝').click();assert.equal(actions(e).length,0);
+ e.button('取消').click();assert.equal(actions(e).length,0);e.button('合成法宝').click();e.button('确认扣料合成').click();
+ const req=actions(e)[0],body=clone(req.options.body);
+ assert.equal(body.itemId,'relic:61020000');assert.equal(body.action,'craftRelic');
+ assert.deepEqual(Object.keys(body).sort(),['action','expectedRevision','itemId','requestId','scene','server']);
+ req.reject(Error('连接中断'));await settle();e.button('重试刚才的操作').click();assert.deepEqual(clone(actions(e)[1].options.body),body);
+ const instanceId='made-instance-01234',next=clone(dto);next.revision++;next.relicStock['64000001']=0;next.dojo.bands=0;
+ next.bag.push({...catalog.items.find(i=>i.itemId===body.itemId),instanceId,equippedSlot:null});
+ e.ack(actions(e)[1],packet(next,{crafted:{instanceId,itemId:body.itemId},replayed:true}));await settle();
+ e.button('查看装备').click();assert.ok(e.button('辅助位 1'));e.button('×').click();
+ assert.ok(e.button('嘎嘣花生 × 1'));assert.equal(e.saveAccess,0);
+});

@@ -96,3 +96,38 @@
 .ak-inventory .social-card-combat .kunta-counter-tip{width:140px}
 
 .ak-inventory .ak-album{width:94px;background:#a1d96b;color:#325a17}
+
+.ak-inventory .ak-craft{width:83px;color:#77401a;background:linear-gradient(#fff0a5,#f6aa4b)}
+.ak-dialog.ak-forge{width:760px;max-height:500px;box-sizing:border-box;background:linear-gradient(#ffefc1,#ffdc90);
+ border:5px solid #aa6129;padding:14px 19px;color:#67390e;box-shadow:0 3px 0 #593319,inset 0 0 0 3px #fffbca}
+.ak-forge h2{margin-bottom:12px;text-shadow:0 2px #fff9d1;font:bold 24px/30px SimSun,serif;color:#8a4919}
+.ak-shelves{display:flex;align-items:center;gap:5px;padding:0 5px}
+.ak-shelf{border:2px solid #af6933;border-bottom:0;border-radius:12px 12px 0 0;padding:5px 13px;
+ background:#d79047;color:#fff9d2;font:bold 15px/21px 'Microsoft YaHei',sans-serif}
+.ak-shelf[aria-pressed=true]{background:#fff9ce;color:#8e3a0d}
+.ak-shelves>b{margin-left:auto;color:#683a1a;font-size:15px}
+.ak-bench{display:grid;grid-template-columns:311px 1fr;gap:12px;padding:12px;border:2px solid #af6933;background:#fff9d5;border-radius:7px}
+.ak-patterns{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,95px);gap:7px;align-content:center}
+.ak-pattern{border:2px solid #cf994c;border-radius:10px;box-shadow:inset 0 0 0 2px #fff7bd,0 2px 1px #d9ac58;
+ position:relative;display:grid;justify-items:center;align-content:center;gap:4px;padding:0;color:#7a4324;
+ font:bold 14px/18px 'Microsoft YaHei',sans-serif;background:radial-gradient(ellipse at 50% 43%,#fff8cf 30%,#f7d684)}
+.ak-pattern:hover:not(:disabled){filter:brightness(1.07)}
+.ak-pattern[aria-pressed=true]{border-color:#b23d17;background:linear-gradient(#ffdc6a,#ffb250);box-shadow:0 0 0 2px #fb7e28,inset 0 1px 0 1px #fffdc8}
+.ak-pattern i{position:absolute;right:-1px;top:-3px;min-width:21px;text-align:center;border-radius:12px;color:white;
+ font:bold 13px/21px 'Microsoft YaHei',sans-serif;box-shadow:0 1px 1px #543916}
+.ak-pattern .made{background:#3286bc}.ak-pattern .ready{background:#53890e}
+.ak-forge .kunta-item-icon,.ak-forge .kunta-item-icon>img{display:block;width:54px;height:54px;object-fit:contain}
+.ak-forge .kunta-item-icon>img{filter:drop-shadow(1px 2px 1px #85561d47)}
+.ak-recipe{display:flex;flex-direction:column;min-height:302px;box-sizing:border-box;border:2px solid #f2cc7f;padding:6px 12px;
+ border-radius:10px;background:#fffcf0;font:15px/1.5 'Microsoft YaHei',sans-serif}
+.ak-relic-heading{display:flex;align-items:center;gap:9px}.ak-relic-heading strong{font-size:19px}.ak-relic-heading b{margin-left:auto;color:#985217;font-size:14px}
+.ak-buffs{font-weight:bold;text-align:center;padding:2px;border-radius:8px;background:#e5f3bd;color:#45711c}
+.ak-story{font-size:14px;margin:6px 0;min-height:42px}
+.ak-cost{display:grid;grid-template-columns:45px 1fr;grid-template-rows:23px 19px;color:#396912;align-items:center;border-top:1px dashed #ddb863;padding:3px 0}
+.ak-cost>img{grid-row:span 2;width:39px;height:39px;object-fit:contain}
+.ak-cost small{font-size:13px;color:#6e5234}.ak-cost.short,.ak-make>b{color:#ac3517}
+.ak-make{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:11px;min-height:41px}
+.ak-make .ak-button{font-size:16px;padding:4px 19px}
+.ak-forge .ak-relic-tip{margin:10px 0 0;text-align:center;font:14px/20px 'Microsoft YaHei',sans-serif}
+.ak-forge .ak-shelf:focus-visible,.ak-forge .ak-pattern:focus-visible{outline:3px solid #325fa0;outline-offset:-3px}
+.ak-forge .ak-pattern:disabled,.ak-forge .ak-shelf:disabled{filter:none;opacity:1}

@@ -2,6 +2,7 @@
 // an acquired gear item or a recorded expedition can satisfy a later lesson.
 // A repeatable objective states its *cumulative* threshold explicitly.
 import {ApiError} from './auth.mjs';
+import {relicStock} from './kunta-relics.mjs';
 import {journey} from './yinwei-journey-catalog.mjs';
 import {kuntaGrowth} from './kunta-combat.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
@@ -78,7 +79,7 @@ export function createJourney({db,one,all,run,now,getLiveActor,items,addXp,event
       return {chapter:ch.chapter,name:ch.name,bonus:{...ch.bonus},open,paid:enabled,lessons};
     });
     return {account:p.account,server:p.server,scene:p.scene,revision:state?.revision??0,enrolled:!!state,
-      intro,chapters,cleared:done.size,stock:{...state?.journeyStock},max:123};
+      intro,chapters,cleared:done.size,stock:state?relicStock(state):{},max:123};
   }
   function check(p,context,b){
     const live=context?.sessionId&&getLiveActor(p.account,{sessionId:context.sessionId});

@@ -34,7 +34,7 @@
   }
   async function action(body){
     if(!same()||busy)return false;const token=generation,order=++serial;busy=true;notice='';render();
-    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;adopt(data);acceptedSerial=order;retryBody=null;failed=false;notice=data.message||'已保存';return true;}
+    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='craftRelic'&&(!data.crafted||data.crafted.itemId!==body.itemId||!data.kunta?.bag?.some(i=>i.instanceId===data.crafted.instanceId&&i.itemId===body.itemId)))throw Error('没有收到法宝回执，请重试');adopt(data);acceptedSerial=order;retryBody=null;failed=false;notice=data.message||'已保存';return true;}
     catch(error){if(token!==generation||!same())return false;notice=error.message||'操作未完成';retryBody=!error.status||error.status>=500?body:null;failed=true;return false;}
     finally{if(token===generation&&same()){busy=false;if(!retryBody&&pendingUpdate())refresh();else render();}}
   }
@@ -75,6 +75,67 @@
   let bookView=root.location.search==='?view=bag',category='all',memberOnly=false,leaf=0,resource=null;
   const locked=()=>busy||!!retryBody||pendingUpdate();
   const picture=(src,name)=>{const img=node('img');img.alt=name;img.src=src;img.draggable=false;return img;};
+  // The old item directory names the ten materials, but not the prices or
+  // recipes. Only the server-projected balance is spendable. Album entries stay lit.
+  let shelf=0,formula=null,confirmRelic='';
+  const relicStock=id=>Number.isSafeInteger(state.relicStock?.[id])?state.relicStock[id]:0;
+  function materialImage(id){
+    if(['64000001','64000002'].includes(id))return 'assets/dojo-'+(id==='64000001'?'bands':'mud')+'.svg';
+    if(!/^(?:640000(?:0[3-9]|10)|610200(?:02|44))$/.test(id))return '';
+    return 'assets/relics/'+id+'.svg';
+  }
+  function startForge(id){
+    const book=catalog?.relics;
+    if(locked())return;
+    if(!book?.recipes?.length||!state.relicStock){notice='配方还未读到，请重新打开隐卫背包。';failed=true;render();return;}
+    const next=id&&book.recipes.find(r=>r.costs.some(([key])=>key===id)&&!state.bag.some(i=>i.itemId===r.itemId));
+    shelf=next?book.groups.indexOf(next.group):0;
+    formula=next?.itemId||null;dialog='forge';notice='';confirmRelic='';render();
+  }
+  function forge(){
+    const panel=dialogBox('隐卫法宝合成'),book=catalog.relics;
+    panel.className+=' ak-forge';
+    const tabs=node('nav','ak-shelves'),bench=node('div','ak-bench'),left=node('div','ak-patterns'),right=node('article','ak-recipe');
+    const recipes=book.recipes.filter(r=>r.group===book.groups[shelf]);
+    const find=id=>catalog.items.find(i=>i.itemId===id);
+    const own=id=>state.bag.find(i=>i.itemId===id);
+    if(!recipes.some(r=>r.itemId===formula))formula=recipes[0].itemId;
+    book.groups.forEach((name,i)=>{
+      const tab=button(name,()=>{shelf=i;formula=null;notice=confirmRelic='';render();},'ak-shelf',locked());
+      tab.setAttribute('aria-pressed',String(i===shelf));tabs.append(tab);
+    });
+    const owned=book.recipes.filter(r=>own(r.itemId)).length;
+    tabs.append(node('b','','已集齐 '+owned+'/'+book.recipes.length));
+    for(const r of recipes){
+      const item=find(r.itemId),made=own(r.itemId),ready=!made&&state.level>=item.levelReq&&r.costs.every(([key,n])=>relicStock(key)>=n);
+      const b=button('',()=>{formula=r.itemId;notice=confirmRelic='';render();},'ak-pattern',locked());
+      b.title=item.name+(made?' · 已拥有':ready?' · 可合成':'');
+      b.setAttribute('aria-pressed',String(formula===r.itemId));b.setAttribute('aria-label','配方：'+item.name);
+      b.append(root.BoxKuntaCard.icon(item),node('span','',item.name));
+      if(made||ready)b.append(node('i',made?'made':'ready',made?'✓':'可'));
+      left.append(b);
+    }
+    const item=find(formula),made=own(formula),recipe=recipes.find(r=>r.itemId===formula),title=node('header','ak-relic-heading');
+    title.append(root.BoxKuntaCard.icon(item),node('strong','',item.name),node('b','',(item.type==='auxiliary'?'辅助法宝':'主法宝')+' · Lv'+item.levelReq));
+    const effects=Object.entries(item.bonuses).filter(([,n])=>n>0).map(([k,n])=>({stamina:'体力',strength:'力量',agility:'敏捷'}[k]+' +'+n)).join('　');
+    right.append(title,node('div','ak-buffs',effects),node('p','ak-story',item.description));
+    let enough=true;
+    for(const [id,n] of recipe.costs){
+      const mat=book.materials.find(m=>m.itemId===id),num=relicStock(id);
+      const line=node('div','ak-cost'+(num<n&&!made?' short':''));
+      line.append(picture(materialImage(id),mat.name),node('b','',mat.name+'　'+num+' / '+n),node('small','',mat.source));
+      enough=enough&&num>=n;right.append(line);
+    }
+    const controls=node('div','ak-make');
+    if(made)controls.append(button('查看装备',()=>{selectedSlot=null;selected=made.instanceId;dialog='bag';notice=confirmRelic='';render();},'ak-button primary',locked()));
+    else if(state.busy||item.levelReq>state.level||!enough)controls.append(node('b','',state.busy?'请先结束战斗':item.levelReq>state.level?'昆塔等级不足':'还需要收集材料'));
+    else if(confirmRelic===formula){
+      controls.append(button('取消',()=>{confirmRelic='';render();},'ak-button',locked()),
+        button('确认扣料合成',()=>mutate('craftRelic',{itemId:formula,scene,server,expectedRevision:state.revision}),'ak-button primary',locked()));
+    }else controls.append(button('合成法宝',()=>{confirmRelic=formula;notice='';render();},'ak-button primary',locked()));
+    right.append(controls);bench.append(left,right);panel.append(tabs,bench);
+    panel.append(node('p','ak-relic-tip','本地复原配方 · 每种合成一次，消耗材料，不消耗图鉴藏品。数量为持有 / 需要。'));
+  }
   function switchBook(next){
     if(locked())return;
     dialog='';notice='';bookView=next;selected=null;selectedSlot=null;resource=null;render();
@@ -102,6 +163,11 @@
       const count=dojo?.[id];
       if(Number.isSafeInteger(count)&&count>0)entries.push({itemId:id,name,quantity:count,type:'material',art:'assets/dojo-'+id+'.svg'});
     }
+    for(const mat of catalog?.relics?.materials||[]){
+      if(['64000001','64000002'].includes(mat.itemId))continue;
+      const count=relicStock(mat.itemId),art=materialImage(mat.itemId);
+      if(count>0&&art)entries.push({...mat,type:'material',quantity:count,art});
+    }
     if(Array.isArray(dojo?.tonics))for(const item of dojo.tonics){
       if(!Number.isSafeInteger(item?.quantity)||item.quantity<1||typeof item.name!=='string')continue;
       entries.push({...item,type:'tonic',art:item.itemId==='60040005'?'assets/chapter-leaf-preview-v2.png':'/legacy/UI/item/medium-potion.svg'});
@@ -126,9 +192,10 @@
     if(!item){panel.append(node('p','','物品数量发生了变化，请关闭后重看。'));return;}
     const details=node('div','ak-supply-detail'),tonic=item.type==='tonic';
     details.append(picture(item.art,item.name),node('p','',item.name+' × '+item.quantity));
-    const copy=tonic?'每份恢复 '+item.energy+' 点精力，在自己的道场行囊中确认使用。':
+    const copy=item.source?item.source+'。在法宝合成中消耗。':tonic?'每份恢复 '+item.energy+' 点精力，在自己的道场行囊中确认使用。':
       item.itemId==='mud'?'道场训练所得，解锁高级训练时需要。':'道场训练和闯塔可以收集橡皮筋。';
-    details.append(node('p','',copy),button(tonic?'去道场行囊':'查看训练',()=>navigate('meditationRoom',tonic?'pack':'training'),'ak-button primary',locked()));
+    if(item.source)details.append(node('p','',copy),button('法宝合成',()=>startForge(item.itemId),'ak-button primary',locked()));
+    else details.append(node('p','',copy),button(tonic?'去道场行囊':'查看训练',()=>navigate('meditationRoom',tonic?'pack':'training'),'ak-button primary',locked()));
     panel.append(details);
   }
   function inventoryBook(){
@@ -166,6 +233,7 @@
       b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(category===key));b.append(picture(art,label));right.append(b);
     }
     tabs.append(button('探险图鉴',()=>{if(!locked())root.location.replace('expedition.html?view=album');},'ak-bag-tab ak-album',locked()));
+    tabs.append(button('法宝合成',()=>startForge(),'ak-bag-tab ak-craft',locked()));
     book.append(left,right,tabs);
     const items=bagContents(),pages=Math.max(1,Math.ceil(items.length/20)),grid=node('div','ak-pockets');
     leaf=Math.min(leaf,pages-1);
@@ -193,6 +261,7 @@
     else if(bookView&&busy&&!state)app.append(node('div','ak-reading','正在打开隐卫背包…'));
     else nameCard();
     if(state&&dialog==='supply')supplyDetail();
+    if(state&&dialog==='forge')forge();
     if(state&&dialog==='bag')bag();if(state&&dialog==='practice')practice();if(dialog==='rules')rules();const status=node('p','ak-status'+(dialog?' over':'')+(failed?' error':''),notice);status.setAttribute('role','status');app.append(status);
     if(retryBody){const retry=button('重试刚才的操作',()=>action(retryBody),'ak-button primary');retry.style.cssText='position:absolute;bottom:10px;left:425px;z-index:20';app.append(retry);}else if(failed){const reload=button('重新读取',refresh,'ak-button');reload.style.cssText='position:absolute;bottom:5px;left:460px;z-index:20';app.append(reload);}
   }
