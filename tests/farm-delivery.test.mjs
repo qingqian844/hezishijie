@@ -34,7 +34,7 @@ test('cotton observations and two confirmed merchants retain explicit source and
   const crop=CROPS.find(item=>item.id===cotton);assert.deepEqual([crop.seedPrice,crop.growthMs,crop.yield,crop.expectedYield,crop.xp,crop.sellPrice],[12,180000,10,13,2,1]);
   assert.equal(crop.source.seedSkuRecovered,false);assert.equal(crop.source.seedPriceConfirmedByVideo,true);assert.equal(crop.source.sellPriceConfirmedByVideo,false);assert.equal(crop.economyReconstructed,true);
   const catalog=lifeCatalog();assert.deepEqual(catalog.deliveries.pages.map(page=>page.name),['妞妞小庄','城郊','巴拉布城西','巴拉布城东','马里亚纳']);
-  assert.equal(catalog.deliveries.orders.length,2);assert.deepEqual(catalog.deliveries.orders.map(o=>[o.id,o.merchantId,o.cropId,o.batchQuantity,o.unitPrice,o.coinsPerBatch]),[[orderId,'nnxz_1',cotton,50,2,100],['local-granny-strawberry','nongse_1',strawberry,40,4,160]]);
+  const confirmed=catalog.deliveries.orders.filter(o=>o.source.unitPriceConfirmedByVideo);assert.equal(confirmed.length,2);assert.deepEqual(confirmed.map(o=>[o.id,o.merchantId,o.cropId,o.batchQuantity,o.unitPrice,o.coinsPerBatch]),[[orderId,'nnxz_1',cotton,50,2,100],['local-granny-strawberry','nongse_1',strawberry,40,4,160]]);
   assert.equal(catalog.deliveries.orders[0].source.originalOrderIdRecovered,false);assert.equal(catalog.deliveries.rules.relationGifts,false);assert.equal(catalog.farmTasks[0].source.originalTaskIdRecovered,false);
   const fruit=CROPS.find(item=>item.id===strawberry);assert.deepEqual([fruit.seedPrice,fruit.growthMs,fruit.expectedYield,fruit.yield,fruit.xp],[16,540000,9,9,3]);assert.equal(fruit.source.yieldForecastConfirmedByVideo,true);assert.equal(fruit.source.constantYieldReconstructed,true);assert.equal(fruit.source.observedHarvestYield,9);assert.equal(fruit.source.harvestXpConfirmedByVideo,true);
 });
@@ -209,4 +209,81 @@ test('送货水晶达到上限时整笔回滚，旧收据按原记录重放，�
   x.patchFarm(a,f=>{f.magicCrystals=limit-4;});
   const old=x.sale(a);assert.equal(old.replayed,true);assert.equal(old.sale.crystals,0);
   assert.equal(old.delivery.history[0].crystals,0);assert.equal(old.farm.magicCrystals,limit-4);
+});
+
+test('本地扩展只收购市场出售的作物，旧两单保持原价，其余按现售单价加一',()=>{
+  const {deliveries:d,farmMarketPages,crops}=lifeCatalog();
+  assert.equal(d.merchants.length,12);assert.equal(d.orders.length,29);
+  const listed=new Set(farmMarketPages.flat());
+  const buyable=crops.filter(c=>listed.has(c.id)).map(c=>c.id);
+  assert.deepEqual(d.orders.map(o=>o.cropId).sort(),buyable.sort());
+  for(const page of d.pages)assert.ok(d.merchants.filter(m=>m.pageId===page.id).length>=2);
+  assert.equal(new Set(d.orders.map(o=>o.id)).size,d.orders.length);
+  for(const order of d.orders.slice(2)){
+    assert.equal(order.source.unitPriceConfirmedByVideo,false);
+    assert.equal(order.unitPrice,crops.find(c=>c.id===order.cropId).sellPrice+1);
+    assert.equal(order.coinsPerBatch,order.batchQuantity*order.unitPrice);
+    assert.equal(d.merchants.find(m=>m.id===order.merchantId).source.pageConfirmedByVideo,false);
+  }
+});
+
+test('累计旧好感按真实商户解锁，不能越级、跨账号或伪造等级；全部订单扣相应库存并可重放',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('另一个农场');
+  const {orders}=lifeCatalog().deliveries;
+  const order=orders[2],body={orderId:order.id,batches:1,requestId:'route-first-sale'};
+  x.patchFarm(a,f=>{for(const row of orders)f.produce[row.cropId]=row.batchQuantity*36;});
+  x.inspect(db=>{
+    const put=db.prepare('INSERT INTO farm_delivery_relations VALUES(?,?,?,?)');
+    put.run(a,'nnxz_1',1,x.now());put.run(a,'nongse_1',1,x.now());
+    put.run(a,'ghost',800,x.now());put.run(b,'nnxz_1',40,x.now());
+  });
+  const view=()=>x.store.getFarmDeliveries(a).delivery;
+  assert.equal(view().totalFavor,2);assert.equal(view().orders[2].maxBatches,0);assert.equal(view().merchants[2].remaining,1);
+  assert.equal(view().orders[2].shortfall,0);assert.equal(view().orders[2].canSell,false);
+  const snap=x.snapshot();assert.throws(()=>x.store.farmDeliveryAction(a,body),{code:'DELIVERY_MERCHANT_LOCKED'});
+  for(const extra of [{totalFavor:40},{unlocked:true},{requiredFavor:0}])assert.throws(()=>x.store.farmDeliveryAction(a,{...body,...extra}),{code:'UNKNOWN_FIELD'});
+  assert.equal(x.snapshot(),snap);
+  const threshold=x.sale(a);assert.equal(threshold.delivery.totalFavor,3);assert.match(threshold.message,/新解锁：克拉妈妈/);
+  assert.equal(threshold.delivery.merchants[2].unlocked,true);assert.equal(threshold.delivery.orders[2].canSell,true);
+  const first=x.store.farmDeliveryAction(a,body);assert.equal(first.delivery.totalFavor,4);
+  x.reopen();assert.deepEqual(x.store.farmDeliveryAction(a,body).sale,first.sale);
+  assert.equal(view().totalFavor,4);assert.equal(view().merchants[3].remaining,1);
+  const full=x.sale(a,26,'route-open-rest');assert.equal(full.delivery.totalFavor,30);assert.match(full.message,/咪咪美人鱼/);
+  assert.ok(full.delivery.merchants.every(m=>m.unlocked&&m.remaining===0));
+  assert.equal(x.store.getFarmDeliveries(b).delivery.totalFavor,40);
+  let prev=full;
+  for(const row of orders.slice(2)){
+    const args={orderId:row.id,batches:2,requestId:'test-'+row.id};
+    const r=x.store.farmDeliveryAction(a,args);assert.equal(r.sale.merchantId,row.merchantId);
+    assert.equal(r.farm.produce[row.cropId],prev.farm.produce[row.cropId]-2*row.batchQuantity);
+    assert.equal(r.profile.coins,prev.profile.coins+2*row.coinsPerBatch);
+    assert.equal(r.farm.magicCrystals,prev.farm.magicCrystals+2*row.crystalsPerBatch);
+    assert.equal(r.delivery.totalFavor,prev.delivery.totalFavor+2);assert.equal(r.sale.favorDelta,2);
+    assert.deepEqual(x.store.farmDeliveryAction(a,args).sale,r.sale);prev=r;
+  }
+  const before=x.snapshot();
+  for(const col of ["merchant_id='nnxz_1'","crop_id='22000001'","quantity=1,coins=unit_price","unit_price=1,coins=quantity"])
+    assert.throws(()=>x.inspect(db=>db.prepare('UPDATE farm_delivery_sales SET '+col+' WHERE id=?').run(first.sale.id)),/constraint/i);
+  assert.equal(x.snapshot(),before);
+  x.reopen();assert.deepEqual(view().history,prev.delivery.history);
+});
+
+test('从两订单版账本升级，保留已有收据及好感，不重复迁移也不改变余额',async t=>{
+  const x=await fixture(t),a=x.user();x.patchFarm(a,f=>{f.produce[cotton]=100;f.produce[strawberry]=40;f.produce['22000025']=10;});
+  x.sale(a,2);const args={orderId:'local-granny-strawberry',batches:1,requestId:'old-granny-strawberry'};
+  const old=x.store.farmDeliveryAction(a,args),before=x.snapshot();
+  x.inspect(db=>db.exec(`CREATE TABLE previous AS SELECT * FROM farm_delivery_sales;
+    DROP TABLE farm_delivery_sales;
+    CREATE TABLE farm_delivery_sales(
+       id TEXT PRIMARY KEY REFERENCES farm_receipts(id),account TEXT NOT NULL REFERENCES users(account),
+       request_id TEXT NOT NULL,order_id TEXT NOT NULL CHECK(order_id IN('local-niuniu-cotton','local-granny-strawberry')),merchant_id TEXT NOT NULL,crop_id TEXT NOT NULL,
+       batches INTEGER NOT NULL, quantity INTEGER NOT NULL CHECK(quantity=batches*CASE order_id WHEN 'local-niuniu-cotton' THEN 50 ELSE 40 END),
+       unit_price INTEGER NOT NULL,coins INTEGER NOT NULL,favor_delta INTEGER NOT NULL,favor_before INTEGER NOT NULL,favor_after INTEGER NOT NULL,created_at INTEGER NOT NULL,
+       UNIQUE(account,request_id)) STRICT;
+    INSERT INTO farm_delivery_sales SELECT * FROM previous; DROP TABLE previous;`));
+  x.reopen();assert.deepEqual(x.snapshot(),before);
+  assert.deepEqual(x.store.farmDeliveryAction(a,args).sale,old.sale);
+  const next=x.store.farmDeliveryAction(a,{orderId:'route-kela-25',batches:1,requestId:'route-after-upgrade'});
+  assert.equal(next.delivery.totalFavor,4);assert.equal(next.sale.coins,60);
+  x.reopen();assert.deepEqual(x.store.getFarmDeliveries(a).delivery.history,next.delivery.history);
 });

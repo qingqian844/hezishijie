@@ -4,7 +4,7 @@
 .fd-map{position:absolute;inset:0}.fd-tabs{position:absolute;left:39px;right:39px;top:45px;display:flex;gap:14px;justify-content:space-between;z-index:2}
 .fd-tab{height:59px;min-width:160px;padding:4px 14px;border:3px dashed #bdbcb2;border-radius:50% 47% 45% 42%/45% 52% 46% 50%;background:#fffff9;box-shadow:0 0 0 3px #e6e4df,0 4px #8c8b8677;color:#545454;font-size:20px;font-weight:900;white-space:nowrap;text-shadow:0 1px #fff}
 .fd-tab[aria-pressed=true]{border-color:#ed9b35;box-shadow:0 0 0 3px #ffcd86,0 4px #8c582d77;color:#f18c18}.fd-map-close{position:absolute;right:25px;top:118px;width:67px;height:65px;z-index:3;border:3px dashed #8cdcf5;border-radius:46%;background:#fcffff;color:#148ce7;font:bold 59px/50px Arial;box-shadow:0 0 0 4px #effbff,0 3px #16426999}
-.fd-map-picture{position:absolute;left:15px;top:150px;width:994px;height:406px;background:url('/legacy/life/farm-delivery-map.png') center/contain no-repeat;pointer-events:none}.fd-map-picture:not([data-page=nnxz]){filter:grayscale(1)}
+.fd-map-picture{position:absolute;left:15px;top:150px;width:994px;height:406px;background:url('/legacy/life/farm-delivery-map.png') center/contain no-repeat;pointer-events:none}
 .fd-merchants{position:absolute;inset:0;pointer-events:none}.fd-merchant{position:absolute;left:175px;top:338px;width:137px;height:157px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;pointer-events:auto}.fd-merchant:nth-child(2){left:467px;top:287px}.fd-merchant:nth-child(n+3){left:630px;top:350px}.fd-merchant:hover .fd-portrait{filter:drop-shadow(0 0 3px #ffe354);transform:translateY(-3px)}.fd-portrait{display:block;width:123px;height:123px;background:url('/legacy/life/farm-merchants.png') 0 50%/200% 100% no-repeat;transition:transform .12s}.fd-merchant-name{font-size:15px;line-height:19px;color:#46539e;text-shadow:0 1px #fff}.fd-merchant-favor{font-size:11px;line-height:16px;color:#ffedd0;background:#70502ea6;border-radius:7px;padding:0 5px}
 .fd-map-empty{position:absolute;left:330px;top:321px;max-width:470px;text-align:center;padding:12px 24px;background:#fff8deed;border:2px solid #84755b;border-radius:18px;font-size:15px;color:#654827}.fd-status{position:absolute;left:175px;right:135px;bottom:29px;margin:0;min-height:26px;border:1px solid #776335;border-radius:13px;padding:4px 12px;text-align:center;font-size:13px;color:#684923;background:#fff7d9;z-index:10}.fd-status[data-error=true]{color:#a03024}.fd-refresh{position:absolute;right:28px;bottom:28px;padding:5px 12px;border:2px solid #558833;border-radius:12px;background:#b8df7c;color:#3c5b2a;font-size:13px;font-weight:bold}
 .fd-order{position:absolute;left:185px;top:87px;width:654px;height:484px;background:url('/legacy/life/farm-order-frame.png') center/100% 100% no-repeat;z-index:5;color:#705125;outline:none}.fd-order[data-merchant=nongse_1]{background-image:url('/legacy/life/farm-order-granny.png')}
@@ -17,7 +17,7 @@
 .fd-actions{position:absolute;left:237px;top:373px;display:flex;gap:50px}.fd-actions .fd-orange{min-width:99px;height:42px;font-size:23px}.fd-order-close{position:absolute;right:38px;top:60px;width:57px;height:49px;border:0;background:transparent}.fd-order-status{position:absolute;left:210px;right:71px;top:204px;margin:0;font-size:12px;color:#bd4e15;line-height:19px;text-align:center;min-height:18px}
 .fd-order-choices{position:absolute;left:345px;top:200px;width:330px;background:#fff4cb;border:4px solid #896028;border-radius:19px;padding:20px;display:flex;flex-direction:column;gap:12px;z-index:4}
 .fd-merchant-tip{display:block;position:absolute;left:0;bottom:calc(100% + 8px);width:235px;padding:8px 11px;border:2px solid #a87537;border-radius:7px;background:#fff1be;box-shadow:0 3px 6px #3d2d2399;color:#684022;font-size:13px;line-height:20px;text-align:left;pointer-events:none;z-index:3}.fd-merchant-tip>strong,.fd-merchant-tip>span{display:block}.fd-merchant-tip>strong{font-size:15px}.fd-merchant-tip-order{margin-top:3px}.fd-merchant:hover,.fd-merchant:focus{z-index:4}#farmDeliveryMap[aria-hidden=true] .fd-merchant-tip{display:none}
-.fd-unavailable{position:absolute;left:642px;top:443px;width:325px;padding:9px 12px;border:2px solid #94836b;border-radius:12px;background:#fff6dced;box-shadow:0 2px 3px #3e332c55;color:#64533d;font-size:13px;line-height:21px;pointer-events:none}.fd-unavailable strong,.fd-unavailable span{display:block}.fd-unavailable strong{font-size:14px}
+
 @media(prefers-reduced-motion:reduce){.fd-portrait{transition:none}}
 
 #farmDeliveryMap[aria-hidden=true] .fd-unavailable{visibility:hidden}
@@ -48,3 +48,49 @@
 @keyframes fd-prize-appear{from{opacity:.25;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
 @keyframes fd-award-up{from{opacity:0;transform:translateY(43px) scale(.65)}13%{opacity:1;transform:translateY(6px) scale(1.05)}57%{opacity:1;transform:translateY(-100px)}to{opacity:0;transform:translateY(-193px)}}
 @media(prefers-reduced-motion:reduce){.fd-prize .mission-prize-card,.fd-payout span{animation:none}.fd-payout{display:none}}
+
+/* The farm keeps its recorded island. Other stops use the local scene art and
+   the characters already present in the atlas, not a second grey farm. */
+.fd-route{position:absolute;top:118px;left:190px;width:644px;min-height:36px;display:flex;justify-content:center;align-items:center;gap:14px;padding:5px 18px;border:2px solid #7d4d22;background:#fff1c4;border-radius:21px;color:#63320c;font-size:16px;box-shadow:0 3px #42240c55}
+.fd-route strong{color:#97370b}.fd-route strong+span{border-left:2px dotted #bc8855;padding-left:14px}
+.fd-map-picture:not([data-page=nnxz]){left:92px;top:170px;width:840px;height:368px;border:6px solid #ffdb88;outline:4px solid #834417;border-radius:46% 52% 44% 48%/20% 35% 27% 31%;box-shadow:0 8px 0 #653612,0 15px 22px #2813007d;filter:none;background-size:cover;background-position:center 56%;background-color:#80af5b}
+.fd-map-picture[data-page=suburb]{background-image:url('/map/7.jpg')}
+.fd-map-picture[data-page=balabu-west]{background-image:url('/map/3.jpg')}
+.fd-map-picture[data-page=balabu-east]{background-image:url('/map/4.jpg')}
+.fd-map-picture[data-page=mariana]{background-image:url('/map/8.jpg')}
+.fd-atlas{background-size:contain;background-position:center bottom;filter:drop-shadow(0 3px 1px #48200082)}
+.fd-merchant:nth-child(3){left:614px;top:325px}.fd-merchant:nth-child(4){left:788px;top:291px}
+.fd-merchant:nth-child(4) .fd-merchant-tip{right:0;left:auto}
+.fd-merchant[data-locked=true] .fd-portrait{filter:grayscale(1) brightness(.85)}
+.fd-merchant[data-locked=true] .fd-merchant-favor{background:#633b22;color:#fff3c8}
+.fd-merchant .fd-merchant-name{background:#fff7d5e8;border-radius:9px;padding:1px 6px;color:#253562;font-weight:900}
+.fd-merchant .fd-merchant-favor{font-size:13px;line-height:19px;background:#543218e8;padding:0 8px}
+.fd-merchants[data-distant=true] .fd-merchant{top:267px;left:272px;height:198px}
+.fd-merchants[data-distant=true] .fd-merchant:nth-child(2){left:609px;top:254px}
+.fd-merchants[data-distant=true] .fd-portrait{width:146px;height:136px;position:relative;margin-bottom:17px}
+.fd-merchants[data-distant=true] .fd-merchant:before{content:"";position:absolute;bottom:50px;left:-17px;width:170px;height:34px;border-radius:50%;background:#bbdb4b;box-shadow:inset 0 -4px #7eab2f,0 3px 0 3px #517c1d,0 8px 5px #362a206e}
+.fd-merchants[data-distant=true] .fd-merchant-name,.fd-merchants[data-distant=true] .fd-merchant-favor{position:relative;z-index:1}
+#farmDeliveryMap[aria-hidden=true] .fd-route{visibility:hidden}
+.fd-merchant-tip{width:262px;bottom:calc(100% + 4px);line-height:18px}
+.fd-merchant:has(.fd-merchant-tip:not([hidden])){z-index:5}
+.fd-order-choices{left:297px;top:50%;transform:translateY(-50%);width:430px;max-height:528px;overflow-y:auto;padding:18px;gap:9px;z-index:6;text-align:center;box-shadow:inset 0 0 0 4px #ffdf83,0 0 0 1100px #20140064;outline:none}
+.fd-choices-name{font-size:21px}.fd-choices-legend{margin:0 0 3px;font-size:15px;color:#934019}
+.fd-pick{display:flex;align-items:center;text-align:left;background:#fff9df;border:2px solid #d7aa5c;border-radius:12px;min-height:70px;padding:6px 12px;gap:12px;color:#533017;font-size:17px}
+.fd-pick .fd-crop{width:53px;height:53px;flex:none;margin:0}.fd-pick-name{flex:1;font-weight:bold}
+.fd-pick small{display:block;font-size:13px;line-height:20px;color:#734929;font-weight:400}
+.fd-pick strong{color:#aa3f13;font-size:14px}.fd-pick .fd-ready{color:#3a6809}
+.fd-layer .fd-pick:disabled{filter:none;background:#f4e9cf;opacity:1}
+.fd-pick:not(:disabled):hover{border-color:#9b601a;background:#ffe390}
+.fd-order-choices>.fd-orange{align-self:center;margin-top:4px}
+.fd-order[data-route=true]{background:none}
+.fd-order[data-route=true]:before{content:"";position:absolute;inset:48px 34px 38px;background:linear-gradient(#fffbe4,#ffebbc);border:6px solid #8d511a;box-shadow:0 0 0 4px #edb44e,inset 0 0 0 4px #ffcd67,0 8px 11px #35160080;border-radius:60px 45px 74px 48px}
+.fd-order[data-route=true] .fd-favor{position:absolute;color:#6c3e18;text-shadow:none;background:#ffda7f;border-radius:16px;padding:6px;width:113px;left:66px}
+.fd-order[data-route=true] .fd-favor span{color:#74360c;text-shadow:none;font-size:16px}
+.fd-order[data-route=true] .fd-atlas{position:absolute;left:56px;bottom:103px;width:139px;height:148px}
+.fd-order[data-route=true] .fd-order-close{top:65px;right:54px;border-radius:50%;color:#874009;border:2px solid #9e5d16;box-shadow:0 2px #824b20;background:#ffdf74;font-size:32px;width:43px;height:42px;line-height:32px;font-weight:900}
+.fd-order[data-route=true] .fd-order-close:after{content:"×"}
+.fd-order[data-route=true] .fd-price,.fd-order[data-route=true] .fd-order-product{font-size:15px}
+.fd-order[data-route=true] .fd-order-status{font-size:14px}
+.fd-order[data-route=true] .fd-preview{background:#fffdf4;border-radius:42px;border:2px dashed #dfaa50;padding-top:4px}
+.fd-order[data-route=true] .fd-order-product{color:#543119;font-weight:bold}
+.fd-layer:has(.fd-order-choices) .fd-refresh,.fd-layer:has(.fd-order) .fd-refresh{visibility:hidden}

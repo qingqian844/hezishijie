@@ -57,14 +57,14 @@ test('merchant descriptions use current server favor and every current order wit
   const e=await environment().open({favor:17});const first=e.get('[data-merchant="nnxz_1"]'),tip=e.get('#'+first.getAttribute('aria-describedby'));const before=e.requests.length;
   assert.equal(tip.getAttribute('role'),'tooltip');assert.match(tip.textContent,/小妞好感度：17/);assert.match(tip.textContent,/棉花 · 每批 50 个 · 单价 2 盒币\/个/);
   const granny=e.get('[data-merchant="nongse_1"]'),other=e.get('#'+granny.getAttribute('aria-describedby'));assert.match(other.textContent,/食神奶奶好感度：17/);assert.match(other.textContent,/草莓 · 每批 40 个 · 单价 4 盒币\/个/);assert.notEqual(tip.id,other.id);
-  assert.match(e.get('#farmDeliveryAvailability').textContent,/更多商人暂未开放当前好感度不会解锁后续商人。/);assert.equal(e.get('#farmDeliveryLayer').getAttribute('aria-describedby'),'farmDeliveryAvailability');assert.equal(e.requests.length,before);assert.equal(e.profile.coins,1000);
+  assert.match(e.get('#farmDeliveryAvailability').textContent,/每送一批，商人好感度/);assert.equal(e.get('#farmDeliveryLayer').getAttribute('aria-describedby'),'farmDeliveryAvailability');assert.equal(e.requests.length,before);assert.equal(e.profile.coins,1000);
   const pending=e.delivery.refresh();await settle();const state=e.state({favor:23});state.orders[0].batchQuantity=63;state.orders[0].unitPrice=7;state.orders.push({...state.orders[0],id:'fixture-other-crop',cropId:'22000002',batchQuantity:9,unitPrice:1});e.requests.at(-1).resolve(e.data(state));await pending;
   const updated=e.get('#'+e.get('[data-merchant="nnxz_1"]').getAttribute('aria-describedby'));assert.match(updated.textContent,/好感度：23/);assert.match(updated.textContent,/棉花 · 每批 63 个 · 单价 7/);assert.match(updated.textContent,/草莓 · 每批 9 个 · 单价 1/);assert.equal(updated.querySelectorAll('.fd-merchant-tip-order').length,2);
 });
 
-test('unavailable notice remains across destinations without fabricating merchants or thresholds',async()=>{
+test('legacy deliveries still work across destinations without inventing unlock progress',async()=>{
   const e=await environment().open({favor:999});const before=e.requests.length;
-  for(const page of ['suburb','balabu-west','balabu-east','mariana','nnxz']){e.get('[data-page="'+page+'"]').click();assert.match(e.get('#farmDeliveryAvailability').textContent,/当前好感度不会解锁后续商人/);assert.equal(e.get('#farmDeliveryAvailability').querySelectorAll('button').length,0);assert.equal(e.get('#farmDeliveryMap').querySelectorAll('.fd-merchant').length,page==='nnxz'?2:0);}
+  for(const page of ['suburb','balabu-west','balabu-east','mariana','nnxz']){e.get('[data-page="'+page+'"]').click();assert.match(e.get('#farmDeliveryAvailability').textContent,/每送一批，商人好感度/);assert.equal(e.get('#farmDeliveryAvailability').querySelectorAll('button').length,0);assert.equal(e.get('#farmDeliveryMap').querySelectorAll('.fd-merchant').length,page==='nnxz'?2:0);}
   assert.equal(e.requests.length,before);assert.equal(e.profile.coins,1000);e.scene('home');assert.equal(e.get('#farmDeliveryAvailability'),null);assert.equal(e.get('.fd-merchant-tip'),null);
 });
 
@@ -301,4 +301,45 @@ test('重放、待领取、收据号不匹配和未结算的任务不显示中�
     if(change.missionPending)assert.match(e.get('.fd-status').textContent,/已送货。农产品仓库已满.*任务书/);
     e.delivery.close();assert.equal(e.timers.size,0);
   }
+});
+
+test('收购地图按服务端进度展示解锁和多订单，锁定商户只能预览，刷新后才可出售',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const catalog=lifeCatalog(),e=environment();e.init();
+  const withFavor=totalFavor=>{
+    const merchants=catalog.deliveries.merchants.map(m=>({...m,favor:m.id==='nnxz_1'?totalFavor:0,
+      unlocked:totalFavor>=(m.requiredFavor||0),remaining:Math.max(0,(m.requiredFavor||0)-totalFavor)}));
+    const orders=catalog.deliveries.orders.map(row=>{
+      const unlocked=merchants.find(m=>m.id===row.merchantId).unlocked;
+      return {...row,owned:row.batchQuantity*2,unlocked,maxBatches:unlocked?2:0,shortfall:0,canSell:unlocked};
+    });
+    return e.data({...e.state(),totalFavor,merchants,orders});
+  };
+  const opening=e.delivery.open();await settle();e.requests.at(-1).resolve(catalog);await settle();
+  e.requests.at(-1).resolve(withFavor(6));await opening;
+  assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,4);
+  assert.match(e.get('#farmDeliveryAvailability').textContent,/总好感 6再送 1 批解锁城郊 · 阿瓜/);
+  e.button('城郊').click();assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,2);
+  e.select('agua');const choices=e.get('.fd-order-choices');
+  assert.match(choices.textContent,/总好感达到 7 解锁/);
+  assert.equal(choices.querySelectorAll('.fd-pick').length,3);
+  for(const row of choices.querySelectorAll('.fd-pick')){assert.ok(row.disabled);row.click();}
+  assert.equal(e.get('#farmDeliveryOrder'),null);assert.equal(e.requests.length,2);
+  e.button('返回').click();assert.equal(e.get('.fd-order-choices'),null);
+  const refresh=e.delivery.refresh();await settle();e.requests.at(-1).resolve(withFavor(7));await refresh;
+  e.select('agua');const unlocked=e.get('.fd-pick');assert.equal(unlocked.disabled,false);
+  assert.match(unlocked.textContent,/气球草 × 48每批 192 盒币 · 5 魔法水晶库存 96/);unlocked.click();
+  assert.equal(e.get('.fd-order-choices'),null);assert.equal(e.get('#farmDeliveryOrder').dataset.route,'true');
+  assert.match(e.get('#farmDeliveryOrder').querySelector('.fd-atlas').style.backgroundImage,/agua-classic/);
+  assert.match(e.get('.fd-price').textContent,/阿瓜.*4 盒币/);
+  e.button('最大').click();assert.match(e.get('.fd-total-coins').textContent,/384/);
+  assert.match(e.get('.fd-stock').textContent,/魔法水晶 \+10/);
+  const req=e.submit();assert.equal(req.options.body.orderId,'route-agua-24');assert.equal(req.options.body.batches,2);
+  req.resolve({...withFavor(9),sale:{...req.options.body,id:'new-sale'},receiptId:'new-sale',replayed:true});
+  await settle();e.button('取消').click();
+  for(const dest of ['巴拉布城西','巴拉布城东','马里亚纳']){
+    e.button(dest).click();assert.equal(e.get('.fd-merchants').querySelectorAll('.fd-atlas').length,2);
+  }
+  e.select('mimi');assert.match(e.get('.fd-choices-legend').textContent,/还差 21 批/);
+  e.scene('home');assert.equal(e.get('.fd-order-choices'),null);assert.equal(e.timers.size,0);
 });

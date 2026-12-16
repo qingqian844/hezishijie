@@ -160,3 +160,21 @@ test('送货后奖励写入异常时整笔撤销，修复后可用原单号重�
   assert.equal(after.delivery.history.length,0);assert.equal(after.farm.produce[cotton],100);assert.equal(after.farm.magicCrystals,15);
   x.db.exec('DROP TRIGGER stop_prize');assert.equal((await x.sale(a)).body.missionReward.id,'1006');
 });
+
+test('好感跨单累计、解锁和多人并发重试均由送货接口结算',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('乙的农田');
+  for(const user of [a,b])x.patchFarm(user,f=>{f.produce[cotton]=350;f.produce['22000024']=48;});
+  const args={orderId:'route-agua-24',batches:1,requestId:'wetland-route-01'};
+  assert.equal((await x.sale(a,args)).body.code,'DELIVERY_MERCHANT_LOCKED');
+  const unlock=await x.sale(a,{orderId,batches:7,requestId:'suburb-unlock-01'});
+  assert.equal(unlock.body.delivery.totalFavor,7);
+  assert.equal(unlock.body.delivery.merchants.find(m=>m.id==='agua').unlocked,true);
+  const receipts=await Promise.all([x.sale(a,args),x.sale(a,args),x.sale(b,args)]);
+  assert.deepEqual(receipts.map(r=>r.status),[200,200,409]);
+  assert.equal(receipts.filter(r=>r.body.replayed===false).length,1);
+  const state=(await x.request(a)).body;assert.equal(state.delivery.totalFavor,8);
+  assert.equal(state.farm.produce['22000024'],0);assert.equal(state.delivery.history.length,2);
+  assert.equal(state.profile.coins,unlock.body.profile.coins+192);
+  const other=(await x.request(b)).body;
+  assert.equal(other.delivery.totalFavor,0);assert.equal(other.farm.produce['22000024'],48);
+});
