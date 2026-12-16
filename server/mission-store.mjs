@@ -19,7 +19,7 @@ function key(value,label='操作记录'){if(typeof value!=='string'||!value||val
 function positive(value){return Number.isSafeInteger(value)&&value>0;}
 const match=(pattern,value)=>pattern===value||(pattern.endsWith('*')&&value.startsWith(pattern.slice(0,-1)));
 const initial=()=>({version:1,activeId:null,step:0,dialogueIndex:0,points:{},claimed:[],acceptedAt:null,readyAt:null,tutorial:{moved:false,changedScene:false,acknowledged:false}});
-const gamePoints=Object.freeze({theater:'game_theater_1',mailhelper:'checkPack_0',catchbaozi:'jieBaozi_0','24point':'dotGame_0',supperzzle:'matchThree_0',jiaozi:'dumpling_0',dumplings:'dumpling_0'});
+const gamePoints=Object.freeze({theater:'game_theater_1',mailhelper:'checkPack_0',catchbaozi:'jieBaozi_0','24point':'dotGame_0',supperzzle:'matchThree_0',jiaozi:'dumpling_0',dumplings:'jieBaozi_0'});
 const sceneActivities=Object.freeze({
   paintingSubmitted:['paintingRoom','doodleBoard_0'],paintingViewed:['paintingRoom','showDoodle_0'],
   storyRead:['book','storypp_0'],storySubmitted:['book','sendStory_0'],mookRead:['book','readMook_0_1'],
@@ -44,7 +44,19 @@ const specialPoints=Object.freeze({
  */
 export function createMissionStore({db,one,run,transaction,now,requireProfile,persist,grantMissionItem}={}){
   db.exec(`CREATE TABLE IF NOT EXISTS mission_progress(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
-    CREATE TABLE IF NOT EXISTS mission_receipts(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,event_id TEXT NOT NULL,kind TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(account,event_id)) STRICT;`);
+    CREATE TABLE IF NOT EXISTS mission_receipts(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,event_id TEXT NOT NULL,kind TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(account,event_id)) STRICT;
+    CREATE TABLE IF NOT EXISTS mission_game_starts(
+      ticket TEXT PRIMARY KEY REFERENCES reward_tickets(token_hash) ON DELETE CASCADE,
+      mission_id TEXT NOT NULL,step INTEGER NOT NULL,accepted_at INTEGER NOT NULL,scene TEXT NOT NULL
+    ) STRICT;`);
+  // 只关联开局当时正在做的这一步。旧票仍能结算原游戏奖励，不能补做后来才接的任务。
+  function markMissionGame(profile,gameId,ticket){
+    if(!own(gamePoints,gameId)||gameId==='theater')return;
+    const data=read(profile.account),{step}=current(data);
+    if(!step?.requirements.some(r=>r.point===gamePoints[gameId])||!inScene(profile,step)||
+       data.dialogueIndex<step.dialogues.length||!Number.isSafeInteger(data.acceptedAt))return;
+    run('INSERT INTO mission_game_starts VALUES(?,?,?,?,?)',ticket,data.activeId,data.step,data.acceptedAt,profile.scene);
+  }
   function read(account){const row=one('SELECT data FROM mission_progress WHERE account=?',account);return row?JSON.parse(row.data):initial();}
   function write(account,data){run('INSERT INTO mission_progress VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),now());}
   function validateTheaterParticipation(profile,payload,data){
@@ -354,15 +366,20 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       event='app_furnitureShop_1';receipt='home-theme:'+purchaseId;
     }else if(kind==='gameSettled'){
       if(typeof payload.gameId!=='string'||payload.completed!==true||!Number.isSafeInteger(payload.score)||payload.score<0)fail(400,'MISSION_EVIDENCE','游戏结算记录无效');
-      if(payload.gameId==='supperzzle'&&step?.requirements.some(r=>r.point==='matchThree_0')){
-        const ticket=one("SELECT * FROM reward_tickets WHERE token_hash=? AND account=? AND game_id='supperzzle'",key(payload.roundId),profile.account);
+      const roundId=key(payload.roundId);
+      event=own(gamePoints,payload.gameId)?gamePoints[payload.gameId]:'';
+      if(payload.gameId==='theater')theaterStory=validateLegacyTheaterCompletion(profile,roundId);
+      else if(event&&step?.requirements.some(r=>r.point===event)){
+        const ticket=one(`SELECT t.score,t.started_at,t.claimed_at,s.mission_id,s.step,s.accepted_at,s.scene
+          FROM reward_tickets t LEFT JOIN mission_game_starts s ON s.ticket=t.token_hash
+          WHERE t.token_hash=? AND t.account=? AND t.game_id=?`,roundId,profile.account,payload.gameId);
         if(!ticket||ticket.claimed_at===null||ticket.claimed_at>now()||ticket.score!==payload.score)
-          fail(400,'MISSION_EVIDENCE','快餐任务须有已结算的成绩');
-        if(ticket.score<1||!Number.isSafeInteger(data.acceptedAt)||ticket.started_at<data.acceptedAt)
+          fail(400,'MISSION_EVIDENCE','小游戏任务须有已结算的成绩');
+        if(ticket.score<1||ticket.mission_id!==data.activeId||ticket.step!==data.step||ticket.accepted_at!==data.acceptedAt||
+            ticket.started_at<data.acceptedAt||ticket.scene!==profile.scene)
           return {changed:false,missions:view(profile,data)};
       }
-      const roundId=key(payload.roundId);if(payload.gameId==='theater')theaterStory=validateLegacyTheaterCompletion(profile,roundId);
-      receipt='game:'+payload.gameId+':'+roundId;event=own(gamePoints,payload.gameId)?gamePoints[payload.gameId]:'';
+      receipt='game:'+payload.gameId+':'+roundId;
     }else if(kind==='theaterParticipated'){
       const result=validateTheaterParticipation(profile,payload,data);receipt=result.receiptId;theaterStory=result.storyId;
       event=result.eligible?'game_theater_1':'';
@@ -456,5 +473,5 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
     if(!own(missionHooks,kind))fail(400,'MISSION_EVENT','未支持的任务事件');
     return transaction(()=>{const profile=requireProfile(account),migrated=ensureCitizen(profile),result=missionHooks[kind](profile,payload);if(result.changed||migrated)persist(profile);return {profile,...result,serverTime:now()};});
   }
-  return {missionCatalog,getMissions,missionAction,missionHooks,recordTrustedAction,recordSceneStep};
+  return {missionCatalog,getMissions,missionAction,missionHooks,recordTrustedAction,recordSceneStep,markMissionGame};
 }

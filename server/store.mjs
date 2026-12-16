@@ -280,6 +280,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if(gameId==='assemble_no7')galaxy.assertGalaxyAssemblyStart(p);
       if(rule.entryCost){if(p.coins<rule.entryCost)throw new ApiError(409,'INSUFFICIENT_FUNDS','盒币不足');p.coins-=rule.entryCost;}
       run('DELETE FROM reward_tickets WHERE account=? AND game_id=? AND claimed_at IS NULL',account,gameId);run('INSERT INTO reward_tickets(token_hash,account,game_id,started_at,expires_at) VALUES(?,?,?,?,?)',hashToken(ticket),account,gameId,time,expiresAt);
+      markMissionGame(p,gameId,hashToken(ticket));
       return {ticket,gameId,minDurationMs:rule.minDurationMs,expiresAt};});
   }
   function claimReward(account,ticket,score) {
@@ -294,7 +295,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       const items=[];if(rule.grant&&score>=rule.requiredScore){const cap=rule.grant==='no7',category=cap?'caps':'items',id=rule.grant,name=cap?'银河七号':'驾驶证';if(!p.inventory[category].some(item=>cap?['no7','10020'].includes(String(item[0])):item[1]===id)){p.inventory[category].push(cap?[id,name,0,'Infinity']:[name,id]);items.push({category,id,name});}}
       p.coins+=coins;run('UPDATE reward_tickets SET claimed_at=?,score=?,reward=? WHERE token_hash=? AND claimed_at IS NULL',time,score,coins,row.token_hash);
       const result=missions.missionHooks.gameSettled(p,{gameId:row.game_id,roundId:row.token_hash,score,completed:true});
-      return {reward:{coins,items,...(assembly?assembly:{})},...(row.game_id==='supperzzle'&&result.changed?{taskAdvanced:true}:{})};});
+      return {reward:{coins,items,...(assembly?assembly:{})},...(result.changed?{taskAdvanced:true}:{})};});
   }
   function getSave(account,slot) { if(!SAVE_SLOTS.includes(slot))throw new ApiError(404,'SAVE_NOT_FOUND','存档类型不存在');const row=one('SELECT data,updated_at FROM saves WHERE account=? AND slot=?',account,slot);return {data:row?JSON.parse(row.data):null,updatedAt:row?.updated_at??null}; }
   function setSave(account,slot,data) {
@@ -303,7 +304,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     function inspect(value,depth=0){if(depth>30)throw new ApiError(400,'INVALID_SAVE','存档层级过深');if(value&&typeof value==='object')for(const[key,child]of Object.entries(value)){if(['account','password','passwordHash','session','token','inventory','bankCoins','coins','coin','savings','__proto__','constructor','prototype'].includes(key))throw new ApiError(400,'FORBIDDEN_SAVE_FIELD','存档不能包含账号、钱包或背包数据');inspect(child,depth+1)}}inspect(data);
     const time=now();run('INSERT INTO saves VALUES(?,?,?,?) ON CONFLICT(account,slot) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,slot,text,time);return {data,updatedAt:time};
   }
-  const {recordSceneStep,...missions}=createMissionStore({db,one,run,transaction,now,requireProfile,persist});
+  const {recordSceneStep,markMissionGame,...missions}=createMissionStore({db,one,run,transaction,now,requireProfile,persist});
   const newcomer=createNewcomerStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const music=createMusicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
   const quay=createQuayStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});

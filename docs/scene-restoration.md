@@ -108,3 +108,13 @@ node scripts/review-studio.mjs data/world.sqlite reject 作品编号
 - 对照随附客户端 `legacy/script/core.js` 中的商店、城东和二楼对话；月饼帽定位是本地改进，商品仍走原购买确认。
 
 验证：`tests/episode2-generic-npc-dialogue.test.mjs`、`tests/episode2-transport-mall-client.test.mjs`、`tests/video-expedition-stops.test.mjs`。
+
+## 一场游戏算哪一步
+
+- 在邮局「繁忙的邮局」第 2 步点「帮伊妹妹分拣包裹」。原小游戏是把下方物品拖到同轮廓槽位；每局至少对一个，等结束后再找伊妹妹。不需要点排行榜或离开游戏。
+- 包子铺的接包子（盒币版、包一笼的怀旧版都可以）、咖啡馆的 24 点、农舍的食神饺子会可以直接从任务书开始。怀旧版路由名虽为 `dumplings`，但实际是接包子；农舍用的是 `jiaozi`。
+- 接任务后在对应场景开局，正常结算正分才算，旧票、零分、错场景和重复回执不推进。这个判断同样适用于二楼快餐对对碰。核对的是原小游戏提交的结果和服务端开局/结算记录，不模拟每次输入；没改各游戏奖励。
+- 邮局原片的计时器结束后引用了画面上已经不存在的 `btn_reg`，导致停止计时和发送结束信号的逻辑无法运行。只将这一处旧站注册按钮监听改为等长空操作，保留重开和上次修好的拖放；对照测试把这 21 字节还原后校验整个解压内容。包装页在本地观察匹配事件（含万能星），按**正确件数**记任务，不把它冒充原片分数，不增加盒币，仍禁用原片外链和联网。
+- 本地实玩验收：任务书开局、贴错与贴对、得到 10 分、超时回执「正确分拣 1 件」、再玩一次归零、退出后第 3 步、回应伊妹妹后显示可领奖。没有据此推断已通关全部关卡。
+
+验证：`tests/scene-activity.test.mjs`、`tests/scene-activity-client.test.cjs`、`tests/episode2-mission-book-client.test.cjs`、`tests/solo-games.test.cjs`。

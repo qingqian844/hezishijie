@@ -50,3 +50,33 @@ test('路易88：空库存、过期按钮和切图后的迟到回复不会继续
   listeners['box:scenechanged']();assert.equal(calls.at(-1).signal.aborted,true);
   await ok(receipt);assert.deepEqual(adopted,[]);
 });
+
+test('邮局读取本地原片的拖放结果，跨关累计，结束只记一次，不打开外链也不虚构金币',async()=>{
+  const claims=[],notices=[],player={},window={};
+  const c=vm.createContext({window,URL,URLSearchParams,location:{search:'?game=mailhelper'},
+    HTMLFormElement:class{},HTMLAnchorElement:class{},document:{addEventListener(){}},
+    heziCoin:{claimScore:async(n,options)=>{claims.push([n,options.gameId]);if(n===1)throw Error();return {taskAdvanced:true};},
+      notice:t=>notices.push(t),msg:()=>'未保存'}});
+  vm.runInContext(read('canvas/swf/local-score.js'),c);window.BoxMailRound.bind(player);
+  const trace=s=>player.traceObserver(s);
+  const drop=(a,b)=>trace('target[object item]id:'+a+'******dropTarget[object itemHolder]id:'+b);
+  drop(1,1);trace('game over');trace('game start');drop(1,2);drop(0,0);drop(99,99);trace('game over');
+  assert.equal(claims.length,0);trace('game start');drop(1,1);drop(2,1);drop(100,2);
+  trace('2');trace('game start');trace('next level');drop(5,5);drop(5,4);
+  window.open('https://example.invalid/105');trace('game over');trace('game over');await tick();
+  assert.deepEqual(claims,[[3,'mailhelper']]);assert.match(notices.at(-1),/3 件.*任务已更新/);
+  trace('game start');drop(2,2);trace('game over');await tick();assert.equal(notices.at(-1),'未保存');
+  const html=read('canvas/swf/index.html');
+  assert.match(html,/allowScriptAccess:false/);assert.match(html,/name==='mailhelper'.*BoxMailRound\.bind/);
+});
+
+test('原片只去掉引用不存在的 btn_reg 的监听，重开、原计分、拖放和结束事件仍保留',()=>{
+  const swf=fs.readFileSync('public/legacy/canvas/swf/assets/mailhelper.swf');
+  const content=require('node:zlib').inflateSync(swf.subarray(8));
+  assert.equal(swf.toString('ascii',0,3),'CWS');assert.equal(swf.readUInt32LE(4),content.length+8);
+  const at=237178,absent=Buffer.from('60d1022cbf0266db05601566e70560ae024fe80502','hex');
+  assert.deepEqual(content.subarray(at,at+absent.length),Buffer.alloc(absent.length,2));
+  absent.copy(content,at);
+  assert.equal(require('node:crypto').createHash('sha256').update(content).digest('hex'),'3aff8ddc960f63c6565b5a07b9233d7b6a6a5c54c25ef574582743bb47db272e');
+  assert.ok(read('canvas/swf/index.html').includes("logLevel:name==='mailhelper'?'info':'error'"));
+});

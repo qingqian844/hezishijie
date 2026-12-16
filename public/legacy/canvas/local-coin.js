@@ -50,6 +50,7 @@
     try {
       const data = await api().request('/api/rewards/claim',{method:'POST',body:{ticket:current.ticket,score:score}});
       accept(data.profile); lastReward = data.reward || {coins:0,items:[]}; ticket=null;
+      if (data.taskAdvanced && ['24point','jiaozi','catchbaozi'].includes(current.gameId)) notice('公民任务已更新，打开任务书看看吧！');
       if (options.renew !== false && !rules[current.gameId].entryCost) begin(current.gameId).catch(()=>{});
       return data;
     } catch (error) {

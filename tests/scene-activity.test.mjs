@@ -80,3 +80,39 @@ test('收购交易：余额上限回滚材料、任务、版本与回执，余�
   assert.equal(db.prepare("SELECT COUNT(*) n FROM kunta_events WHERE source_kind='merchant'").get().n,0);
   set(23);const v=await send(body);assert.equal(v.advanced,true);assert.equal(v.profile.coins,26);
 });
+
+test('包裹、包子铺双版本、24 点与农舍的任务只认本步骤开局并正常取得的成绩',async t=>{
+  const x=sceneActivity(t),req=await activityApi(t,x);
+  for(const [scene,id,index,gameId,score,coins] of [
+    ['mail','1026',1,'mailhelper',3,0],['baozipu','1033',2,'catchbaozi',2,2],
+    ['baozipu','1033',2,'dumplings',80,4],['coffee','1035',2,'24point',1,10],
+    ['nongshe','1042',2,'jiaozi',7,7]
+  ]){
+    const a=x.player('分拣能手',scene);
+    const start=async()=>{const r=await req(a,'rewards/start',{gameId});assert.equal(r.status,200);x.tick(20000);return r.ticket;};
+    const claim=(ticket,points=score)=>req(a,'rewards/claim',{ticket,score:points});
+    const old=await start();a.mission(id,index);
+    assert.equal((await claim(old)).taskAdvanced,undefined);
+    assert.throws(()=>x.store.recordTrustedAction(a.account,'gameSettled',{gameId,roundId:randomUUID(),score,completed:true}),{code:'MISSION_EVIDENCE'});
+    assert.equal((await claim(await start(),0)).taskAdvanced,undefined);
+    a.visit('3');const elsewhere=await start();a.visit(scene);
+    assert.equal((await claim(elsewhere)).taskAdvanced,undefined);
+    const away=await start();a.visit('3');assert.equal((await claim(away)).taskAdvanced,undefined);
+    a.visit(scene);assert.equal(a.progress().stepIndex,index);
+    const ticket=await start(),before=a.profile().coins;
+    const r=await claim(ticket);assert.equal(r.taskAdvanced,true,gameId);
+    assert.equal(a.profile().coins,before+coins);assert.equal(a.progress().stepIndex,index+1);
+    assert.equal((await claim(ticket)).status,409);assert.equal(a.profile().coins,before+coins);
+  }
+});
+
+test('包一笼的 dumplings 不是食神饺子会，奖励互不冒认，不影响续玩和清理旧票',t=>{
+  const x=sceneActivity(t),a=x.player('包子师傅','nongshe');a.mission('1042',2);
+  const first=x.store.startReward(a.account,'dumplings');x.tick(20000);
+  assert.equal(x.store.claimReward(a.account,first.ticket,150).taskAdvanced,undefined);
+  assert.equal(a.progress().stepIndex,2);
+  const start=()=>x.store.startReward(a.account,'jiaozi'),count=()=>x.db.prepare('SELECT count(*) AS n FROM mission_game_starts').get().n;
+  start();x.tick(20000);const live=start();assert.equal(count(),1);
+  x.tick(20000);assert.equal(x.store.claimReward(a.account,live.ticket,10).taskAdvanced,true);
+  assert.equal(a.progress().status,'ready');
+});
