@@ -297,7 +297,8 @@ test('巡检运行时地图、资源、游戏表、任务地点与旧索引',()=
   assert.ok(c.scenes>=128&&c.doors>=138&&c.signs>=290&&c.assets>=225&&c.gameEntries>=26);
   assert.equal(c.zones,50);assert.ok(report.mirrors.length>=6);
   assert.ok(m.count>=46&&m.steps>=125);
-  assert.equal(m.actions,m.shortcuts+m.otherActions.length);
+  assert.equal(m.actions,m.shortcuts);
+  assert.deepEqual(m.otherActions,[]);assert.deepEqual(m.special,['1014:2','1019:2','1027:2']);
   const via=id=>report.scenes.find(x=>x.id===id).path;
   assert.deepEqual(via('divingroom').slice(-2),['inn','divingroom']);
   assert.deepEqual(via('mouth').slice(-4),['beach','dinosaur','forest','mouth']);

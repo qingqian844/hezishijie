@@ -5,7 +5,7 @@
   const $=selector=>document.querySelector(selector);
   const valid=value=>Number.isSafeInteger(value)&&value>=0;
   const shown=value=>valid(value)?String(value):'—';
-  const kinds={dialogue:'和小盒子交谈',scene:'到达指定场景',theater:'参加百盒汇演出','dream-vine':'种植或灌溉梦想之藤','furniture-purchase':'购买家具','farm-sow':'播种作物','farm-care':'浇水或撒播阳光','farm-harvest':'收获作物','farm-sale':'出售农产品','farm-butterfly':'在其他盒子的农场放飞蝴蝶','farm-breeding':'培育种子','farm-tap':'关闭水龙头','car-pk':'完成赛车比赛','car-build':'研发赛车','car-market':'在车库市场购物','car-rally':'参加拉力赛','spirit-hatch':'孵化精灵','spirit-trial':'完成精灵试炼','spirit-treasure':'带精灵寻宝',friendship:'结交朋友','scene-interaction':'完成场景互动','cap-crafting':'打造盒帽','rules-reading':'阅读公民守则','account-security':'阅读盒号保护说明','help-reading':'阅读帮助',bank:'在 ATM 存取盒币','mail-game':'分拣包裹','mail-send':'给朋友寄信','book-reading':'阅读图书','story-reading':'阅读故事','story-submit':'投稿故事','mook-reading':'阅读 MOOK','painting-submit':'提交涂鸦作品','painting-view':'查看作品','yinwei-sale':'出售隐卫物品',catchbaozi:'完成接包子游戏','24point':'完成 24 点游戏',drawguess:'完成一人画大家猜',supperzzle:'完成快餐对对碰','topic-chat':'参与话题泡泡','diy-reading':'查看 DIY 产品','mall-purchase':'在商城购物',dumplings:'完成食神饺子会',oath:'与其他盒子结义','flea-market':'参与跳蚤市场'};
+  const kinds={dialogue:'和小盒子交谈',scene:'到达指定场景',theater:'参加百盒汇演出','dream-vine':'种植或灌溉梦想之藤','furniture-purchase':'购买家具','farm-sow':'播种作物','farm-care':'浇水或撒播阳光','farm-harvest':'收获作物','farm-sale':'出售农产品','farm-butterfly':'在其他盒子的农场放飞蝴蝶','farm-breeding':'培育种子','farm-tap':'关闭水龙头','car-pk':'完成好友赛车 PK','car-build':'研发赛车','car-market':'在车库市场购物','car-rally':'参加拉力赛','spirit-hatch':'孵化精灵','spirit-trial':'完成精灵试炼','spirit-treasure':'带精灵寻宝',friendship:'结交朋友','scene-interaction':'完成场景互动','cap-crafting':'打造盒帽','rules-reading':'阅读公民守则','account-security':'阅读盒号保护说明','help-reading':'阅读帮助',bank:'在 ATM 存取盒币','mail-game':'分拣包裹','mail-send':'给朋友寄信','book-reading':'阅读图书','story-reading':'阅读故事','story-submit':'投稿故事','mook-reading':'阅读 MOOK','painting-submit':'提交涂鸦作品','painting-view':'查看作品','yinwei-sale':'出售隐卫物品',catchbaozi:'完成接包子游戏','24point':'完成 24 点游戏',drawguess:'完成一人画大家猜',supperzzle:'完成快餐对对碰','topic-chat':'参与话题泡泡','diy-reading':'查看 DIY 产品','mall-purchase':'在商城购物',dumplings:'完成食神饺子会',oath:'与其他盒子结义','flea-market':'打开摊位登记页或货架'};
   let profile=null,getProfile=null,onNavigate=null,onError=null,initialized=false;
   let catalog=null,catalogTask=null,state=null,layer=null,panel=null,selected='',tab='missions';
   let busy=false,loading=false,notice='',errorNotice=false,rewardNotice=null,returnFocus=null;
@@ -31,7 +31,11 @@
   function currentUi(){if(layer&&uiOwner!==ownerContext()){close(false);return false;}return !!layer;}
   function captureUi(){const active=state?.active;return {view:uiVersion,renderGuard:renderVersion,requestScope:scope(),selected,id:active?.id,status:active?.status,step:active?.step,index:active?.dialogueIndex};}
   function nodeGuard(node,captured){const active=state?.active;return currentUi()&&browsingGuard(captured.view,captured.renderGuard,captured.requestScope)&&!!panel?.contains(node)&&selected===captured.selected&&active?.id===captured.id&&active?.status===captured.status&&active?.step===captured.step&&active?.dialogueIndex===captured.index;}
-  function inScene(step){return !step?.sceneIds?.length||step.sceneIds.includes(scene());}
+  function fleaHall(){return /^shichang(0[1-9]|[1-4][0-9]|50)$/.exec(scene());}
+  function inScene(step){
+    return !step?.sceneIds?.length||step.sceneIds.includes(scene())||!!(fleaHall()&&
+      step.sceneIds.includes('shichang')&&step.requirements?.some(r=>r.kind==='flea-market'&&r.point==='pitch_0'));
+  }
   function currentMission(){return catalog?.missions.find(row=>row.id===selected)||null;}
   function missionById(id){return catalog?.missions.find(row=>row.id===String(id))||null;}
   function chapterMissions(chapter){return [...new Set((chapter?.missionIds||[]).map(String))].map(missionById).filter(Boolean);}
@@ -331,6 +335,14 @@
     ['1007',['grey','butterfly','study']],['1008',['grey','tap']]
   ]);
   const links=new Map([
+    ['1010:2',['car-pk','选好友 · 参观车库','BoxSocial','open']],
+    ['1017:2',['friendship','查找盒子交朋友','BoxSocial','findFriends']],
+    ['1018:2',['scene-interaction','查看车站垃圾箱','BoxStationInteractions','openStation','station-trash']],
+    ['1018:3',['scene-interaction','看看流浪小狗','BoxStationInteractions','openStation','station-dog']],
+    ['1025:2',['bank','打开银行 ATM','BoxGame','openActivity','openATM','盒子银行 ATM']],
+    ['1039:2',['mall-purchase','打开盒子商城','BoxGame','openFrame','canvas/mall/mall.html','盒子商城']],
+    ['1044:3',['oath','打开三人结义垫','BoxOath','open']],
+    ['1046:2',['flea-market','进入 01 号厅','BoxScenes','load','shichang01']],
     ['1010:3',['car-build','打开赛车研发','BoxGarageWorkshop','openResearch']],
     ['1010:4',['car-market','逛逛车库市场','BoxGarageWorkshop','openMarket']],
     ['1011:2',['car-rally','查看拉力赛报名','BoxGarageGrowth','openRally']],
@@ -376,10 +388,22 @@
   function linkToStep(mission,active,step){
     const op=destination(mission,active,step);
     if(!op)return null;
-    const [,title,host,actionName,...args]=op,captured=captureUi();
+    const captured=captureUi(),p=liveProfile();
+    const friendCar=op[0]==='car-pk'&&p.visitOwner&&p.visitOwner!==p.account;
+    const hall=op[0]==='flea-market'&&fleaHall();
+    let [,title,host,actionName,...args]=op;
+    if(friendCar){
+      title='查看好友赛车 · 发起 PK';host='BoxGarageGrowth';actionName='openCars';
+    }else if(hall){
+      // Mirror one deliberate stall click. Never auto-rent, buy or report a task point.
+      const zone=Number(hall[1]),data=root.BoxFleaMarket?.state;
+      const slot=(data?.zone===zone&&data.slots?.find(s=>s.stall)?.slot)||1;
+      title='查看 '+slot+' 号摊位';host='BoxFleaMarket';actionName='openStall';args=[zone,slot];
+    }
     function validTarget(){
       if(typeof root[host]?.[actionName]!=='function'||root[host]?.busy)return false;
       const p=liveProfile(),who=String(p.account||'');
+      if(friendCar)return p.visitOwner===root.BoxSocial?.ownerForScene?.('garage');
       if(host==='BoxSocial'||host==='BoxDream'&&actionName==='openFriends')return true;
       if(String(p.visitOwner||who)!==who||String(root.BoxSocial?.owner?.account||who)!==who)return false;
       if(host==='BoxFarm'||host==='BoxFarmDelivery'){

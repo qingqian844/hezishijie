@@ -174,5 +174,12 @@
     event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}
     if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===panel||document.activeElement===first)){event.preventDefault();last?.focus({preventScroll:true});}else if(!event.shiftKey&&(document.activeElement===panel||document.activeElement===last)){event.preventDefault();first?.focus({preventScroll:true});}}
   }
-  root.BoxStationInteractions={init,close,get visible(){return shown;}};
+  // A mission link opens the same world object, not its movement or claim.
+  function openStation(id){
+    const target=TARGETS.find(item=>item.id===id),room=context();
+    if(!target||terminal||!initialized||operation||room.scene!=='1'||!room.displayEligible||
+       !hotspots.get(id)?.isConnected)return false;
+    open(target);return shown;
+  }
+  root.BoxStationInteractions={init,close,openStation,get visible(){return shown;}};
 })(window);

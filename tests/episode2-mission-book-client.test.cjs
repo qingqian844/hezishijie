@@ -260,6 +260,8 @@ test('丑小龙演出不播放小红帽谢幕，对话和任务书均按本人�
 
 test('任务按钮直接打开本地议事厅、书屋、画室和工厂的实际入口，无自动完成',async t=>{
   for(const [id,number,target] of [
+    ['1010',2,'friends'],['1017',2,'search'],['1018',2,'station-trash'],['1018',3,'station-dog'],
+    ['1025',2,'openATM'],['1039',2,'canvas/mall/mall.html'],['1044',3,'oath'],['1046',2,'shichang01'],
     ['1010',3,'develop'],['1010',4,'market'],['1011',2,'rally'],['1013',2,'hatch'],['1014',3,'spiritTreasure'],['1022',2,'citizenRules'],['1022',4,'protection'],['1023',3,'help'],['1028',2,'shelf'],['1029',2,'storyMachine'],
     ['1029',3,'storyBox'],['1030',2,'mook'],['1031',2,'doodle'],['1031',3,'doodleShow'],
     ['1026',2,'mailhelper'],['1033',3,'baozi2'],['1035',3,'g24point'],['1042',3,'jiaozihui'],
@@ -267,7 +269,11 @@ test('任务按钮直接打开本地议事厅、书屋、画室和工厂的实�
   ]){
     const step=mission(id).steps[number-1],scene=step.sceneIds[0]||'townHall';
     const e=await fixture(t,{profile:{scene}}),calls=[];
-    e.context.BoxGame={openActivity:id=>calls.push(id)};e.context.BoxHandbook={showHelp:()=>calls.push('help')};
+    e.context.BoxSocial={open:()=>calls.push('friends'),findFriends:()=>calls.push('search')};
+    e.context.BoxStationInteractions={openStation:id=>calls.push(id)};
+    e.context.BoxOath={open:()=>calls.push('oath')};
+    e.context.BoxScenes.load=id=>calls.push(id);
+    e.context.BoxGame={openActivity:id=>calls.push(id),openFrame:url=>calls.push(url)};e.context.BoxHandbook={showHelp:()=>calls.push('help')};
     e.context.BoxGarageWorkshop={openResearch:()=>calls.push('develop'),openMarket:()=>calls.push('market')};
     e.context.BoxGarageGrowth={openRally:()=>calls.push('rally')};
     e.context.BoxCompanions={openIncubator:()=>calls.push('hatch')};
@@ -280,5 +286,34 @@ test('任务按钮直接打开本地议事厅、书屋、画室和工厂的实�
       const other=await fixture(t,{profile:{scene:'home'},id,state:progress});assert.equal(other.get('.mission-route'),null);
       assert.ok(other.button('前往任务地点'));assert.doesNotMatch(other.get('.mission-step-tip').textContent,/填写/);
     }
+  }
+});
+
+test('车库 PK 只有在房主相符时才可查看好友赛车，不能替好友发出邀请',async t=>{
+  const owner='7432165',id='1010',step=mission(id).steps[1];
+  const e=await fixture(t,{profile:{scene:'garage',visitOwner:owner}});
+  let viewed=0;
+  e.context.BoxSocial={owner:{account:owner},ownerForScene:()=>owner};
+  e.context.BoxGarageGrowth={openCars(){viewed++;}};
+  const current=state({active:active(id,{step:2,stepIndex:1,requirements:step.requirements})});
+  await e.open(current,id);const old=e.get('.mission-route');assert.match(old.textContent,/好友赛车/);
+  e.context.BoxSocial.ownerForScene=()=>'7654321';old.click();assert.equal(viewed,0);
+  e.context.BoxSocial.ownerForScene=()=>owner;await e.open(current,id);
+  e.get('.mission-route').click();assert.equal(viewed,1);assert.equal(posts(e).length,0);
+});
+
+test('跳蚤市场 01–50 号厅能从任务书查看摊位并领取已完成的任务，错误号厅和过期按钮不算',async t=>{
+  const id='1046',step=mission(id).steps[1];
+  for(const [scene,zone,slot] of [['shichang01',1,1],['shichang50',50,8],['shichang51',0,0]]){
+    const e=await fixture(t,{profile:{scene}}),calls=[];
+    e.context.BoxFleaMarket={state:{zone:50,slots:[{slot:8,stall:{}}]},openStall(...args){calls.push(args);}};
+    const current=state({active:active(id,{step:2,stepIndex:1,requirements:step.requirements})});
+    await e.open(current,id);
+    const link=e.get('.mission-route');
+    if(!zone){assert.equal(link,null);assert.ok(e.button('前往任务地点'));continue;}
+    assert.equal(link.disabled,false);link.click();link.click();
+    assert.deepEqual(calls,[[zone,slot]]);assert.equal(posts(e).length,0);
+    current.active.status='ready';await e.open(current,id);
+    assert.equal(e.button('领取奖励').disabled,false);
   }
 });

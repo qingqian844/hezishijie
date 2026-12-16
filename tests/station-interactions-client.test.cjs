@@ -291,3 +291,18 @@ test('湿地只放一个漂流瓶，可选择四种行为；等待落点回执�
   button.click();assert.equal(e.api.visible,false);assert.equal(e.adoptions.length,saved);
   assert.equal(e.getAll('.station-interaction-hotspot').length,0);
 });
+
+test('1018 任务入口只在车站打开指定目标，不代替走近或领取',async t=>{
+  const e=await loaded(t);
+  assert.equal(e.api.openStation('wetland-pray'),false);
+  for(const [id,label] of [['station-trash','翻找垃圾箱'],['station-dog','给小狗挠痒痒']]){
+    assert.equal(e.api.openStation(id),true);
+    await settle();await e.reply(e.pending());
+    assert.equal(e.get('.station-interaction-action').textContent,label);
+    e.api.close();
+  }
+  e.change('scene');assert.equal(e.api.openStation('station-dog'),false);
+  assert.equal(e.posts().length,0);assert.equal(e.moves.length,0);
+  const wet=await loaded(t,{scene:'7'});
+  assert.equal(wet.api.openStation('station-trash'),false);assert.equal(wet.api.visible,false);
+});

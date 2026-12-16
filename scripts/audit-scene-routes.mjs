@@ -49,7 +49,7 @@ function table(source,from,to){
 }
 function scanMissions(scenes,issues){
   const entries=JSON.parse(legacy('data/mission-catalog.json')).missions;
-  const routes=table(legacy('local-missions.js'),'const links=new Map(',');');
+  const source=legacy('local-missions.js'),routes=table(source,'const links=new Map(',');');
   const all=new Map(routes),actions=new Map();
   let steps=0;
   for(const m of entries)for(const s of m.steps){
@@ -60,7 +60,19 @@ function scanMissions(scenes,issues){
   }
   for(const [id,[kind]] of routes)if(!actions.get(id)?.includes(kind))issues.push(id+' 任务按钮类型不符 '+kind);
   if(all.size!==routes.length)issues.push('存在重名任务按钮');
-  return {count:entries.length,steps,actions:actions.size,shortcuts:all.size,
+  // These have dedicated transition guards and buttons outside the generic table.
+  const special=[];
+  for(const [id,kind,fn,method] of [
+    ['1014:2','spirit-trial','trialStep','BoxCompanions.openTrial'],
+    ['1019:2','cap-crafting','craftStep','BoxCraft.open'],
+    ['1027:2','mail-send','postStep','BoxPost.openCompose']
+  ]){
+    if(all.has(id)||!actions.get(id)?.includes(kind)||!source.includes('if('+fn+'(active))')||
+       !source.includes('root.'+method+'()'))issues.push(id+' 专用任务入口异常');
+    else{special.push(id);all.set(id,[kind]);}
+  }
+  for(const id of actions.keys())if(!all.has(id))issues.push(id+' 缺少任务操作入口');
+  return {count:entries.length,steps,actions:actions.size,shortcuts:all.size,special,
     otherActions:[...actions].filter(([id])=>!all.has(id)).map(([id,k])=>id+' '+k.join('/'))};
 }
 
@@ -165,8 +177,8 @@ if(process.argv[1]&&resolve(process.argv[1])===script){
     const {counts:c,missions:m}=report;
     console.log('场景 '+c.scenes+'（号厅 '+c.zones+'），注册热区 '+c.signs+'，门 '+c.doors+'，特殊路径 '+c.special+'，具备条件路径 '+c.routed);
     console.log('历史兼容：'+report.legacyRows.join('、')+'；镜门 '+report.mirrors.length+' 对；游戏表 '+c.gameEntries+' 项；资源 '+c.assets+' 个');
-    console.log('任务 '+m.count+' 项 / '+m.steps+' 步，动作步骤 '+m.actions+'，通用直达按钮 '+m.shortcuts);
-    console.log('单独处理或需场景操作：'+(m.otherActions.join('，')||'无'));
+    console.log('任务 '+m.count+' 项 / '+m.steps+' 步，动作步骤 '+m.actions+'，通用按钮 '+(m.shortcuts-m.special.length)+'，专用按钮 '+m.special.length);
+    console.log('无操作入口：'+(m.otherActions.join('，')||'无'));
     console.log('旧表与运行时差异：'+(report.archiveDoorDifferences.join('、')||'无'));
     console.log('路径与文件错误：'+report.issues.length);for(const msg of report.issues)console.log(msg);
   }
