@@ -291,3 +291,11 @@ test('genuine live over opens once, stays dismissible during recovery, and clear
   const next = { ...event, id: 4 }; await h.poll(over, { cursor: 4, events: [next] }); assert.equal(h.el('overPanel').classList.contains('show'), true);
   h.el('overOk').click(); await h.poll(over, { reset: true, cursor: 4, events: [next] }); assert.equal(h.el('overPanel').classList.contains('show'), false, 'known current over does not reopen after dismissal');
 });
+
+test('私人任务提示只显示一次，漫游轮询和 AI 练习不刷提示',async()=>{
+  const h=harness();await h.start();await h.create();
+  const saved=h.state({phase:'result',missionRound:'unique-result',round:1,revision:2});
+  await h.poll(saved);assert.match(h.el('toast').textContent,/快餐对对碰/);
+  h.el('toast').textContent='别的消息';await h.poll(saved);
+  assert.equal(h.el('toast').textContent,'别的消息');assert.equal(h.writes.length,0);
+});

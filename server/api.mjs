@@ -204,7 +204,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if(body.action==='create')throttle(`drawguess-create:${account}`,{limit:10,windowMs:60000});
         const controller=new AbortController(),abort=()=>controller.abort(),closed=()=>{if(!res.writableEnded)abort();};
         req.once('aborted',abort);res.once('close',closed);
-        try{const result=await drawGuessRooms.action(account,body,{ip,assertCurrent:currentSession,signal:controller.signal});currentSession();if(!res.destroyed)json(res,200,result);return true;}
+        try{const result=await drawGuessRooms.action(account,body,{ip,sessionId:session.sessionId,assertCurrent:currentSession,signal:controller.signal});currentSession();if(!res.destroyed)json(res,200,result);return true;}
         finally{req.off('aborted',abort);res.off('close',closed);}
       }
       if(path==='/api/gomoku/rooms'||path==='/api/gomoku/rooms/action'){

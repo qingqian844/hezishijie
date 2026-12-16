@@ -134,3 +134,19 @@ test('议事厅直达指定文章；任意片段、DIY 目录不能自动报阅�
   assert.equal(e.requests.length,1);assert.match(e.ids.entries.children[0].children[0].src,/craft-cap-10311/);
   e.ids.entries.children[0].click();assert.equal(e.requests[1].body.publication,'diy');
 });
+
+test('快餐结束不预告未到账货币；失败、空局、重复结算和真实到账分别显示',async()=>{
+  const source=fs.readFileSync(require('node:path').join(__dirname,'../public/legacy/canvas/supperzzle/js/jwe.js'),'utf8');
+  for(const [score,success] of [[0,false],[5,false],[25,true]]){
+    let calls=0;
+    const status={},retry={};
+    const c={document:{getElementById:id=>id==='scoreStatus'?status:retry},$:()=>({text:()=>String(score)}),
+      heziCoin:{async claimScore(s,opts){calls++;assert.equal(s,score);assert.equal(opts.renew,false);if(!success)throw Error('未保存');return {reward:{coins:19},taskAdvanced:true};},msg:e=>e.message}};
+    vm.runInNewContext(source.slice(source.indexOf('var finalReport')),c);
+    const a=c.GameDataStatisic(),b=c.GameDataStatisic();assert.equal(a,b);
+    if(score){assert.equal(retry.disabled,true);assert.doesNotMatch(status.textContent,/已获得/);}
+    await a;assert.equal(calls,score?1:0);
+    assert.match(status.textContent,!score?/还没有消除食物/:success?/19 盒币。公民任务已更新/:/未保存/);
+    assert.ok(!retry.disabled);
+  }
+});

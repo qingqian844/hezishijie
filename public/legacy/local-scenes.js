@@ -298,7 +298,7 @@
         if(tooltipLabel)el.setAttribute('aria-label',tooltipLabel);
         const wetlandLandmark=id==='7'&&['marshO','treeHouse','soccer','rainmaking','moodnote'].includes(op.id);
         const park=id==='2';
-        const action=id==='paintingRoom'||id==='6'||id==='book'||id==='townHall'||id==='factory'||['volcanoO','pyramidO','termitariumO','mineFieldO','zuma','desertFight','oasisO','getGuardCap','avatarMachine','beeIncubator','free-gift','npc-fireworks','hall-help','egg1','dragonMouth','plazaExit'].includes(op.id);
+        const action=id==='paintingRoom'||id==='6'||id==='book'||id==='townHall'||id==='factory'||['drawAndGuess','peng','secretRoom','cafe2Out','volcanoO','pyramidO','termitariumO','mineFieldO','zuma','desertFight','oasisO','getGuardCap','avatarMachine','beeIncubator','free-gift','npc-fireworks','hall-help','egg1','dragonMouth','plazaExit'].includes(op.id);
         if(op.id==='plazaExit')el.textContent='回车站';
         if(op.id==='protection')el.textContent=op.label;
         if(op.id==='desertFight'||op.id==='oasisO')el.textContent=op.id==='desertFight'?'打败风沙怪':'回沙漠';

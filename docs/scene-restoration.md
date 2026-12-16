@@ -75,3 +75,11 @@ node scripts/review-studio.mjs data/world.sqlite reject 作品编号
 - 任务书按当前场景与实际步骤直达上述功能和 1029、1030、1031 的阅读、投稿、看展。列表、其他场景、旧按钮和任务通用上报都不会替代操作。
 
 验证：`tests/studio.test.mjs`、`tests/studio-client.test.cjs`、`tests/handbook-client.test.cjs`、`tests/episode2-mission-book-client.test.cjs`、`tests/episode2-generic-npc-dialogue.test.mjs`。
+
+## 咖啡馆二楼 · 画板和快餐对对碰
+
+- 1036 第二步：画架 → 联网大厅，邀请一位盒友一起玩。画手实际绘画，或猜手输入文字猜谜；猜中或倒计时结束揭晓答案后，仍在本服咖啡馆二楼的参与者各自收到任务更新。只进入房间、围观、擦除、单独发表情、提前离场、AI 练习和重播旧回执不计。文字沿用现有聊天审核，揭晓前已撤回的唯一猜测不计。
+- 真人房间只把参与者交给服务端任务判定，不向同桌广播账号进度，不发账号盒币。此处的参与条件是按原任务对话制定的本地规则，非原服务器计分表。
+- 第三步：交换相邻食物并消除得分，等 180 秒计时结束。小游戏沿用原有的盒币结算上限和用时检查，结算画面只显示服务器已确认的到账额。任务进度依据本人的有效成绩票据，不接受打开页面或空局代替。
+
+验证：`tests/studio.test.mjs`（两至六个不同存档、真实 HTTP 房间与任务数据）、`tests/drawguess-rooms-http.test.mjs`、`tests/drawguess-room-hotfix-client.test.mjs`、`tests/studio-client.test.cjs`。

@@ -19,11 +19,12 @@ function key(value,label='操作记录'){if(typeof value!=='string'||!value||val
 function positive(value){return Number.isSafeInteger(value)&&value>0;}
 const match=(pattern,value)=>pattern===value||(pattern.endsWith('*')&&value.startsWith(pattern.slice(0,-1)));
 const initial=()=>({version:1,activeId:null,step:0,dialogueIndex:0,points:{},claimed:[],acceptedAt:null,readyAt:null,tutorial:{moved:false,changedScene:false,acknowledged:false}});
-const gamePoints=Object.freeze({theater:'game_theater_1',mailhelper:'checkPack_0',catchbaozi:'jieBaozi_0','24point':'dotGame_0',drawguess:'drawGuess_0',drawAndGuess:'drawGuess_0',supperzzle:'matchThree_0',jiaozi:'dumpling_0',dumplings:'dumpling_0'});
+const gamePoints=Object.freeze({theater:'game_theater_1',mailhelper:'checkPack_0',catchbaozi:'jieBaozi_0','24point':'dotGame_0',supperzzle:'matchThree_0',jiaozi:'dumpling_0',dumplings:'dumpling_0'});
 const sceneActivities=Object.freeze({
   paintingSubmitted:['paintingRoom','doodleBoard_0'],paintingViewed:['paintingRoom','showDoodle_0'],
   storyRead:['book','storypp_0'],storySubmitted:['book','sendStory_0'],mookRead:['book','readMook_0_1'],
   rulesRead:['townHall','readRules_1'],protectionRead:['townHall','1022_4_0_openUrl'],
+  drawRound:['coffee2','drawGuess_0'],
   helpRead:['townHall','helpChannel_0'],diyRead:['factory','diyBook_0']
 });
 const specialPoints=Object.freeze({
@@ -352,6 +353,13 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       event='app_furnitureShop_1';receipt='home-theme:'+purchaseId;
     }else if(kind==='gameSettled'){
       if(typeof payload.gameId!=='string'||payload.completed!==true||!Number.isSafeInteger(payload.score)||payload.score<0)fail(400,'MISSION_EVIDENCE','游戏结算记录无效');
+      if(payload.gameId==='supperzzle'&&step?.requirements.some(r=>r.point==='matchThree_0')){
+        const ticket=one("SELECT * FROM reward_tickets WHERE token_hash=? AND account=? AND game_id='supperzzle'",key(payload.roundId),profile.account);
+        if(!ticket||ticket.claimed_at===null||ticket.claimed_at>now()||ticket.score!==payload.score)
+          fail(400,'MISSION_EVIDENCE','快餐任务须有已结算的成绩');
+        if(ticket.score<1||!Number.isSafeInteger(data.acceptedAt)||ticket.started_at<data.acceptedAt)
+          return {changed:false,missions:view(profile,data)};
+      }
       const roundId=key(payload.roundId);if(payload.gameId==='theater')theaterStory=validateLegacyTheaterCompletion(profile,roundId);
       receipt='game:'+payload.gameId+':'+roundId;event=own(gamePoints,payload.gameId)?gamePoints[payload.gameId]:'';
     }else if(kind==='theaterParticipated'){
@@ -429,11 +437,12 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
   }
   // Business stores call this after completing a concrete action, in the same
   // SQLite transaction. Not a generic client event, nor a recordTrustedAction kind.
-  function recordSceneStep(profile,action,source){
+  function recordSceneStep(profile,action,source,startedAt){
     const entry=own(sceneActivities,action)&&sceneActivities[action];
     if(!entry||profile.scene!==entry[0])fail(400,'MISSION_EVIDENCE','互动地点不匹配');
     const receipt='scene:'+action+':'+key(source);
     const data=read(profile.account),{step}=current(data);
+    if(action==='drawRound'&&(!Number.isSafeInteger(startedAt)||!Number.isSafeInteger(data.acceptedAt)||startedAt<data.acceptedAt))return false;
     if(!step||!inScene(profile,step)||data.dialogueIndex<step.dialogues.length||
       one('SELECT 1 FROM mission_receipts WHERE account=? AND event_id=?',profile.account,receipt)||
       !addPoint(data,step,entry[1]))return false;

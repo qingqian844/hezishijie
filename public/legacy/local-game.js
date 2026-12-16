@@ -627,7 +627,6 @@
     zuma:['赛特的魔球','zuma','一起来开启赛特的魔球，重现神秘力量！'],
     soccer:['多人足球','soccer','踢足球不要太棒喔！你敢来挑战吗？'],
     rainmaking:['人工降雨','rainmaking','湿地干巴巴的，来场人工降雨吧！'],
-    drawAndGuess:['一人画大家猜','drawAndGuess',''],
     secretRoom:['对战五子棋','gomoku','对战五子棋！'],
     digMine:['挖矿','dig_mine',''],digMine2:['挖矿','dig_mine',''],digMine3:['挖矿','dig_mine',''],
     drivingTest:['考取驾照','driving_license',''],getno7Cap:['银河七号组装机','assemble_no7',''],openATM:['盒子银行ATM','mall/atm/index.html',''],
@@ -638,6 +637,9 @@
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
   window.onSceneHotspot=(id,label,details)=>{
+    if(scene==='coffee2'&&id==='drawAndGuess'){
+      stop();return openYinweiFrame('canvas/drawAndGuess/index.html?v=video-113','一人画大家猜',scene);
+    }
     if(scene==='townHall'&&(id==='citizenRules'||id==='protection')||scene==='factory'&&id==='diyBook'){
       const page=id==='diyBook'?'diy':'hall/'+(id==='protection'?'protection':'rules');
       stop();return openYinweiFrame('canvas/paint/reader.html?v=video-111#'+page,label,scene);

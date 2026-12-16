@@ -7,6 +7,8 @@ import {join,resolve,sep} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {createStore} from '../server/store.mjs';
 import {createApi} from '../server/api.mjs';
+import {randomUUID} from 'node:crypto';
+import {createDrawGuessRooms} from '../server/drawguess-rooms.mjs';
 import {MISSIONS,CITIZEN_LEVEL_XP} from '../server/mission-catalog.mjs';
 import {review} from '../scripts/review-studio.mjs';
 import {checkDrawing} from '../server/studio-sketches.mjs';
@@ -260,4 +262,81 @@ test('1037：工厂作品册与公民打造使用相同的图标和配方，阅�
   }
   assert.equal(a.progress().status,'ready');assert.equal(a.profile().coins,p.coins);
   assert.deepEqual(a.profile().inventory,p.inventory);
+});
+
+async function cafeTable(t,n=2){
+  const x=studio(t),players=Array.from({length:n},(_,i)=>x.player('画友'+'甲乙丙丁戊己'[i],'coffee2'));
+  for(const a of players)a.mission('1036',1);
+  const rooms=createDrawGuessRooms({store:x.store,now:x.now,randomInt:min=>min});
+  const api=createApi({store:x.store,drawGuessRooms:rooms,now:x.now,rateLimits:false});
+  const server=createServer((req,res)=>api(req,res));server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>{rooms.close();return new Promise(done=>server.close(done));});
+  const origin='http://127.0.0.1:'+server.address().port;
+  const views=[];
+  const send=async(i,action,extra={})=>{
+    const s=views[i],data=action?{action,requestId:randomUUID(),since:0,...(s?{room:s.room,roomId:s.roomId,memberId:s.memberId,...(action==='disconnect'?{}:{round:s.round})}:{}),...extra}:undefined;
+    const response=await fetch(origin+'/api/drawguess/'+(action?'action':'state'),{
+      method:action?'POST':'GET',headers:{Origin:origin,'Content-Type':'application/json',Cookie:'box_session='+players[i].context.token},
+      body:action?JSON.stringify(data):undefined});
+    const result=await response.json();
+    assert.equal(response.status,200,result.code);views[i]=result.state;return result;
+  };
+  await send(0,'create',{locked:false});
+  for(let i=1;i<n;i++)await send(i,'join',{room:views[0].room});
+  x.tick(1200);for(let i=0;i<n;i++)await send(i);
+  const stroke=(erase=false,pts=[[1,1],[20,22]])=>send(0,'stroke',{pts,color:'#112233',size:7,erase});
+  return {...x,players,send,stroke,views,rooms};
+}
+test('1036：一人画大家猜真实两人联机，答对揭晓才推进双方；快餐对对碰独立使用结算凭证',async t=>{
+  const {players:[a,b],store,send,stroke,views,tick,db}=await cafeTable(t);
+  const coins=[a.profile().coins,b.profile().coins];
+  for(const gameId of ['drawguess','drawAndGuess']){
+    store.recordTrustedAction(a.account,'gameSettled',{gameId,score:100,completed:true,roundId:'not-a-game'});
+    assert.equal(a.progress().step,2);
+  }
+  await stroke();await send(1,'guess',{text:'[表情1]'});assert.equal(a.progress().step,2);
+  const end=await send(1,'guess',{text:views[0].answer});
+  assert.equal(end.state.phase,'result');assert.ok(end.state.missionRound);
+  assert.equal(JSON.stringify(end.events).includes('missionRound'),false);
+  assert.equal((await send(0)).state.missionRound,end.state.missionRound);
+  assert.deepEqual([a.progress().step,b.progress().step],[3,3]);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM mission_receipts WHERE kind='drawRound'").get().n,2);
+  assert.deepEqual([a.profile().coins,b.profile().coins],coins);
+  const start=store.startReward(a.account,'supperzzle');tick(180000);
+  const done=store.claimReward(a.account,start.ticket,21);assert.equal(done.reward.coins,21);assert.equal(done.taskAdvanced,true);
+  assert.equal(a.progress().step,4);assert.equal(b.progress().step,3);
+  throws(()=>store.claimReward(a.account,start.ticket,21),'TICKET_USED');
+});
+test('1036：超时同样结算有效猜测；观战、单独表情、旧会话、断开、零长度与橡皮无效',async t=>{
+  const {send,stroke,players,views,tick,actors}=await cafeTable(t,6);
+  await stroke(true);await stroke(false,[[1,1],[1,1]]);
+  await send(1,'guess',{text:'我猜是只湖边的水獭'});
+  await send(2,'guess',{text:'[表情3]'});
+  await send(3,'guess',{text:'飞翔的兔子'});actors.get(players[3].account).sessionId='other';
+  await send(4,'guess',{text:'再猜一次'});await send(4,'disconnect');
+  tick(90000);const result=await send(1);
+  assert.ok(result.state.missionRound);assert.equal(result.state.phase,'result');
+  assert.deepEqual(players.map(a=>a.progress().step),[2,3,2,2,2,2]);
+  assert.equal((await send(0)).state.missionRound,undefined);
+  assert.equal(views[1].missionRound,result.state.missionRound);
+});
+test('1036：更换成员代次、提前开局和揭晓前撤回的发言都不追认',async t=>{
+  const {send,stroke,players:[a,b,c],views,tick,store,rooms}=await cafeTable(t,3);
+  await stroke();tick(10);a.mission('1036',1);
+  await send(1,'guess',{text:'好像是小恐龙呀'});
+  const chat=store.nextModerationJob({workerId:'draw-test',leaseMs:60000});
+  assert.ok(chat);assert.equal(rooms.retractModeration({applied:true},chat),true);
+  await send(2,'guess',{text:'好大一朵花'});
+  const room=views[2].room;views[2]=null;await send(2,'join',{room});
+  tick(89990);await send(0);
+  assert.deepEqual([a.progress().step,b.progress().step,c.progress().step],[2,2,2]);
+});
+
+test('快餐不接受自报完成、空局和领取任务前的票据，不改变原有盒币计价',t=>{
+  const {player,store,tick}=studio(t),a=player('小厨师','coffee2');
+  const old=store.startReward(a.account,'supperzzle');tick(1000);a.mission('1036',2);tick(180000);
+  assert.equal(store.claimReward(a.account,old.ticket,11).reward.coins,11);
+  throws(()=>store.recordTrustedAction(a.account,'gameSettled',{gameId:'supperzzle',score:3,roundId:'invented',completed:true}),'MISSION_EVIDENCE');
+  const start=store.startReward(a.account,'supperzzle');tick(180000);
+  assert.equal(store.claimReward(a.account,start.ticket,0).taskAdvanced,undefined);assert.equal(a.progress().step,3);
 });

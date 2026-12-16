@@ -189,14 +189,22 @@ function DropDownUnits(dropingColArr){
 	clearUp.play().catch(function(){});
 }
 
-/**游戏数据统计*/
+/** 以已确认的回执显示盒币，不能把消除数直接当成到账额。 */
+var finalReport;
 function GameDataStatisic(){
-	//统计整理资料：
-	// var eP = $("#endPanel");
-	// var o2 = eP.find("#finUni");
-	
-	// var html="时间到!你获得以下食物。<br>快去妞妞小庄农舍合成套餐。<br>把套餐卖给马里亚纳的潜水客栈吧!";
-	// o2.html(html);
-	var gain=$("#sumScore").text();
-	heziCoin.add(gain);
+    if(finalReport)return finalReport;
+    var score=Number($("#sumScore").text()),status=document.getElementById('scoreStatus');
+    var retry=document.getElementById('btnReset2');
+    if(!Number.isSafeInteger(score)||score<1){
+        status.textContent='还没有消除食物。再来一局，交换相邻食物，连成三个就能得分！';
+        return;
+    }
+    retry.disabled=true;
+    status.textContent='正在确认本局成绩…';
+    finalReport=heziCoin.claimScore(score,{gameId:'supperzzle',renew:false}).then(function(result){
+        status.textContent='已获得 '+result.reward.coins+' 盒币。'+(result.taskAdvanced?'公民任务已更新，去找话题泡泡吧！':'');
+    }).catch(function(error){
+        status.textContent=heziCoin.msg(error,'本局结算');
+    }).finally(function(){retry.disabled=false;});
+    return finalReport;
 }

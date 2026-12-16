@@ -9,7 +9,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var stage = $('stage'), board = $('board'), ctx = board.getContext('2d');
   var chatBox = $('chat'), playersBox = $('players'), ribbonText = $('ribbonText');
-  var toastEl = $('toast');
+  var toastEl = $('toast'), lastTask = '';
 
   // ---------- 自适应缩放：底图按 1024x645 画，窗口小就整体缩 ----------
   var k = 1;
@@ -461,6 +461,13 @@
     // 房间制之后 dg:state 有两种：带 room 的是自己那间房，不带的是给大世界挂头顶标记用的 presence
     if (!s.room || (myRoom && String(s.room) !== myRoom)) return;
     if (s.localHistoryReset) chatBox.innerHTML = '';
+    if (!practice && s.missionRound && s.missionRound !== lastTask) {
+      lastTask = s.missionRound;
+      toast('公民任务已更新！下一站：快餐对对碰。');
+    } else if (!practice && !s.missionRound && s.missionError && s.missionError !== lastTask) {
+      lastTask = s.missionError;
+      toast('画猜任务进度未保存，请再参加一轮。');
+    }
     var nextSignature = JSON.stringify([s.room, s.players || state.players, s.locked]);
     myRoom = String(s.room);
     if (s.locked !== undefined) roomLocked = !!s.locked;
@@ -683,7 +690,7 @@
     endStroke(); if (sock) { sock.disconnect(); sock = null; }
     practice = !!next; me = Object.assign({}, practiceMe); myRoom = ''; roomLocked = false; roomListSignature = ''; chatBox.innerHTML = '';
     $('inviteAi').hidden = !practice; $('roundHelp').hidden = !practice;
-    $('modeTip').textContent = practice ? 'AI 练习 · 单浏览器陪玩，不连接真人房间' : '联网房间 · 盒友可从列表或按四位房号进入';
+    $('modeTip').textContent = practice ? 'AI 练习 · 单浏览器陪玩，不计公民任务' : '联网房间 · 盒友可从列表或按四位房号进入';
     $('roomMode').textContent = practice ? '返回联网大厅' : '切换 AI 练习';
     $('lobbyHead').textContent = practice ? '一人画大家猜 · AI 练习' : '一人画大家猜 · 联网大厅';
     openLobby(); connect();

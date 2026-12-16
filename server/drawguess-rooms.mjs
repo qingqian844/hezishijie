@@ -110,7 +110,8 @@ function request(input){
   return Object.fromEntries(keys.map(key=>[key,copy(input[key])]));
 }
 
-/** Process-local shared human rooms. No SQL, profile mutation, reward or AI path.
+/** Process-local shared human rooms. No SQL, coin reward or AI path.
+ * The optional mission hook receives only verified participants, never chat or ink.
  * HTTP authentication/origin/body limits belong to createApi. assertCurrent must
  * synchronously revalidate the captured authenticated HTTP session and scope.
  * Default chat uses the existing moderation outbox; ROOT forwards onDecision to
@@ -140,8 +141,37 @@ export function createDrawGuessRooms({store,now=Date.now,isDeploymentDraining=()
   function system(r,text,kind='sys'){event(r,'dg:chat',{id:randomUUID(),kind,text});}
   function rememberClosed(m,r,reason,time){tombstones.set(m.account,{room:r.num,roomId:r.id,reason,until:time+RECEIPT_TTL});}
   function closeRoom(r,reason,time){for(const m of r.members.values()){memberships.delete(m.account);rememberClosed(m,r,reason,time);}rooms.delete(r.num);}
-  function waiting(r){r.phase='waiting';r.drawer=null;r.topic=null;r.queue=[];r.completed=0;r.round=0;r.total=0;r.endsAt=0;r.startAt=0;r.strokes=[];r.solved.clear();event(r,'dg:reset');}
-  function endRound(r,time){if(r.phase!=='drawing')return;r.phase='result';r.endsAt=time+5000;bump(r);system(r,'这一轮结束，答案是「'+r.topic[0]+'」。','win');}
+  function waiting(r){r.phase='waiting';r.drawer=null;r.topic=null;r.queue=[];r.completed=0;r.round=0;r.total=0;r.endsAt=0;r.startAt=0;r.strokes=[];r.played=null;r.solved.clear();event(r,'dg:reset');}
+  // Completion comes from the room clock/solved set, not a client score.
+  // Keep membership and session leases private; neither is put in room events.
+  function tookPart(r,m,options,guessId){
+    if(!options.sessionId)return;
+    let proof=r.played.get(m.account);
+    if(!proof||proof.memberId!==m.id||proof.sessionId!==options.sessionId){
+      proof={memberId:m.id,sessionId:options.sessionId,guesses:new Set()};
+      r.played.set(m.account,proof);
+    }
+    if(guessId)proof.guesses.add(guessId);
+  }
+  function endRound(r,time){
+    if(r.phase!=='drawing')return;
+    r.phase='result';r.endsAt=time+5000;bump(r);system(r,'这一轮结束，答案是「'+r.topic[0]+'」。','win');
+    if(!r.members.has(r.drawer)||!store.recordDrawGuessRound)return;
+    const players=[];
+    for(const [account,proof] of r.played){
+      const m=r.members.get(account);
+      if(!m?.connected||m.id!==proof.memberId||account!==r.drawer&&!proof.guesses.size)continue;
+      players.push({account,sessionId:proof.sessionId});
+    }
+    if(!players.length)return;
+    try{
+      const advanced=store.recordDrawGuessRound({roundId:r.drawId,startedAt:r.startedAt,server:r.server,players});
+      for(const account of advanced)r.members.get(account).missionRound=r.drawId;
+    }catch{
+      // A failed mission write must not roll back the round or duplicate scores.
+      for(const {account} of players)r.members.get(account).missionError=r.drawId;
+    }
+  }
   function finish(r,time){r.phase='over';r.drawer=null;r.topic=null;r.endsAt=time+12000;r.round=r.completed;r.total=r.completed;bump(r);
     const board=[...r.members.values()].sort((a,b)=>b.score-a.score||a.joined-b.joined).map((m,i)=>({uid:m.account,name:identity(profile(m.account)).name,gscore:m.score,ai:false,rank:i+1,coin:0}));event(r,'dg:over',{rounds:r.completed,board});}
   function nextRound(r,time){
@@ -151,6 +181,7 @@ export function createDrawGuessRooms({store,now=Date.now,isDeploymentDraining=()
     if(!uid){finish(r,time);return;}
     let available=TOPICS.filter(topic=>!r.usedTopics.has(topic[0]));if(!available.length){r.usedTopics.clear();available=TOPICS.filter(topic=>topic!==r.topic);}
     r.phase='drawing';r.drawer=uid;r.round=r.completed+1;r.total=r.completed+1+r.queue.length;r.topic=available[randomInt(0,available.length)];r.usedTopics.add(r.topic[0]);r.endsAt=time+90000;
+    r.drawId=randomUUID();r.startedAt=time;r.played=new Map();
     r.strokes=[];r.points=0;r.strokeCount=0;r.ink=0;r.solved.clear();bump(r);event(r,'dg:reset');system(r,'第 '+r.round+'/'+r.total+' 轮，'+identity(profile(uid)).name+' 来画。');
   }
   function begin(r,time){
@@ -204,6 +235,8 @@ export function createDrawGuessRooms({store,now=Date.now,isDeploymentDraining=()
     const drawer=r.members.get(r.drawer),topic=r.topic;
     const state={room:r.num,roomId:r.id,memberId:m.id,revision:r.revision,locked:r.locked,phase:r.phase,drawer:drawer?.account||null,drawerName:drawer?identity(profile(drawer.account)).name:'',hint:topic?(r.phase==='result'?topic[0]:topic[1]+' · '+Array.from(topic[0]).length+' 个字 · '+'＿'.repeat(Array.from(topic[0]).length)):'',endsAt:r.endsAt,left:r.endsAt?Math.max(0,Math.ceil((r.endsAt-time)/1000)):0,now:time,round:r.round,total:r.total,
       players:[...r.members.values()].map(p=>({...identity(profile(p.account)),gscore:p.score,ai:false,owner:p.account===r.owner,drawing:r.phase==='drawing'&&p.account===r.drawer,connected:p.connected}))};
+    if(m.missionRound)state.missionRound=m.missionRound;
+    if(m.missionError)state.missionError=m.missionError;
     if(topic&&m.account===r.drawer)state.answer=topic[0];
     if(ink)state.strokes=copy(r.strokes);
     return state;
@@ -273,11 +306,13 @@ export function createDrawGuessRooms({store,now=Date.now,isDeploymentDraining=()
       if(body.action==='clear'){r.strokes=[];event(r,'dg:cleared');return;}
       let ink=1;for(let i=1;i<body.pts.length;i++)ink+=Math.hypot(body.pts[i][0]-body.pts[i-1][0],body.pts[i][1]-body.pts[i-1][1]);
       if(r.points+body.pts.length>32768||r.strokeCount+1>2048||r.ink+ink>1000000)fail(429,'INK_LIMIT','本轮笔迹已达上限，请等待下一轮');
-      const stroke={uid:p.account,pts:body.pts,color:body.color.toUpperCase(),size:body.size,erase:body.erase};r.points+=body.pts.length;r.strokeCount++;r.ink+=ink;r.strokes.push(copy(stroke));event(r,'dg:stroke',stroke);return;
+      const stroke={uid:p.account,pts:body.pts,color:body.color.toUpperCase(),size:body.size,erase:body.erase};r.points+=body.pts.length;r.strokeCount++;r.ink+=ink;r.strokes.push(copy(stroke));event(r,'dg:stroke',stroke);
+      if(!body.erase&&ink>1)tookPart(r,m,options);
+      return;
     }
     if(r.phase==='drawing'&&(r.drawer===p.account||r.solved.has(p.account)))fail(409,'MUTED',r.drawer===p.account?'你在画，这一轮不能发言':'你已经猜对啦，请等待下一轮');
     consume(m,'chat',time,1,4);
-    const phase=r.phase,id=randomUUID(),text=body.text.trim(),job={account:p.account,ip:options.ip,channel:'chat',text,eventId:id,context:{field:'drawguess',roomId:r.id,id,server:r.server,scene:'coffee2'}};
+    const phase=r.phase,drawId=r.drawId,id=randomUUID(),text=body.text.trim(),job={account:p.account,ip:options.ip,channel:'chat',text,eventId:id,context:{field:'drawguess',roomId:r.id,id,server:r.server,scene:'coffee2'}};
     if(typeof store.assertCanSpeak!=='function'||typeof store.enqueueModeration!=='function')fail(503,'MODERATION_UNAVAILABLE','聊天审核暂不可用');
     store.assertCanSpeak(job.account,job.ip);
     // Optional asynchronous precheck must not enqueue/commit a message. The
@@ -286,13 +321,14 @@ export function createDrawGuessRooms({store,now=Date.now,isDeploymentDraining=()
     assertLease(options);time=clock();sweep(time);const current=actor(p.account);
     if(!matching(current,r))fail(409,'SCOPE','场景已经改变');
     ({m,r}=member(p.account,body));
-    if(r.round!==body.round||r.phase!==phase||r.phase==='drawing'&&(r.drawer===p.account||r.solved.has(p.account)))fail(409,'ROUND','这一轮已经变化，请重新读取');
+    if(r.round!==body.round||r.phase!==phase||r.drawId!==drawId||r.phase==='drawing'&&(r.drawer===p.account||r.solved.has(p.account)))fail(409,'ROUND','这一轮已经变化，请重新读取');
     store.assertCanSpeak(job.account,job.ip);
     const accepted=store.enqueueModeration(job);
     if(!accepted||typeof accepted.then==='function'||!['pending','allowed'].includes(accepted.state))fail(503,'MODERATION_UNAVAILABLE','聊天审核暂不可用');
     const topic=r.topic,isAnswer=!!topic&&[topic[0],...topic[2]].some(word=>clean(word)===clean(text)),right=r.phase==='drawing'&&isAnswer,face=/^\[表情(10|[1-9])\]$/.exec(text);
     const data={id,uid:p.account,name:identity(current).name,...(face?{face:Number(face[1])}:{text:isAnswer?'＊＊':text}),...(right?{right:true}:{})};
     event(r,'dg:chat',data);r.messages.set(id,{account:p.account,text,data:copy(data),retracted:false});if(r.messages.size>MESSAGE_LIMIT)r.messages.delete(r.messages.keys().next().value);
+    if(r.phase==='drawing'&&!face)tookPart(r,m,options,id);
     if(right){const points=Math.max(10,Math.ceil((r.endsAt-time)/1000));r.solved.add(p.account);m.score+=points;const drawer=r.members.get(r.drawer);if(drawer)drawer.score+=20;bump(r);system(r,current.name+' 猜对了！+'+points+' 分，画手 +20 分。','win');if([...r.members.keys()].every(uid=>uid===r.drawer||r.solved.has(uid)))endRound(r,time);}
   }
   async function action(account,input,options={}){
@@ -310,6 +346,7 @@ export function createDrawGuessRooms({store,now=Date.now,isDeploymentDraining=()
     if(!result?.applied||job?.channel!=='chat'||job.context?.field!=='drawguess')return false;
     const r=[...rooms.values()].find(v=>v.id===job.context.roomId),message=r?.messages.get(job.eventId);
     if(!message||message.retracted||message.account!==job.account||message.text!==job.text||job.context.id!==job.eventId)return false;
+    r.played?.get(message.account)?.guesses.delete(job.eventId);
     message.retracted=true;message.data={...message.data,text:'[内容已撤回]',face:undefined,right:false};
     for(const e of r.events)if(e.name==='dg:chat'&&e.data.id===job.eventId)e.data=copy(message.data);
     event(r,'dg:retracted',{id:job.eventId,text:'[内容已撤回]'});bump(r);return true;

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head><script src="/legacy/local-api.js"></script>
 <script src="/legacy/local-audio.js"></script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; form-action 'none'">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-	<link rel="stylesheet" href="css/jwe.css" />
+	<link rel="stylesheet" href="css/jwe.css?v=video-113" />
     <script src="../../script/lib/jq-1.9.1.js"></script>
     <script src="../local-coin.js"></script>
 </head>
@@ -28,14 +28,18 @@
         </h3>
     
          <div id="endPanel">
-            <p>时间到!你获得<span id="finSumScore">0</span>盒币。后续内容敬请期待！</p>
+            <section class="receipt" aria-label="快餐碰碰碰成绩">
+                <h2>时间到！</h2>
+                <p>本局消除 <span id="finSumScore">0</span> 份食物</p>
+                <div id="scoreStatus" role="status"></div>
+            </section>
             <div id="btnPnl" align="center">
                 <button id="btnReset2" class="aC2 clr2">再玩一次</button>
             </div>
         </div>
     </div>
     <script type="text/javascript" src="js/method.js"></script>
-    <script type="text/javascript" src="js/jwe.js"></script>
+    <script type="text/javascript" src="js/jwe.js?v=video-113"></script>
     <script type="text/javascript" src="js/jwe.core.js"></script>
     <script type="text/javascript" src="js/jwe.game.js"></script>
     <script type="text/javascript" src="js/jwe.ctrl.js"></script>
