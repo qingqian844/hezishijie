@@ -1,4 +1,5 @@
 import {ApiError} from './auth.mjs';
+import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
 import {expeditionRules,expeditionTarget} from './expedition-catalog.mjs';
 import {findMaterial} from './kunta-relics.mjs';
 import {spendEnergy} from './kunta-dojo.mjs';
@@ -46,9 +47,14 @@ export function createExpeditions({event,addXp,levelNotifications,uuid,write,now
    const log=state.explored??={};
    log[t.key]={at:time,itemId:t.itemId,receiptId:record.id};
    const material=findMaterial(t.key);
-   if(material)record.material=material;
-   record.first=true;record.itemId=t.itemId;record.xpAdded=addXp(state,t.xp);
+   if(material){
+    const factor=multiplier(b,'drop');
+    if(factor>1)log[t.key].dropFactor=factor;
+    record.material={...material,quantity:material.quantity*factor};
+   }
+   record.first=true;record.itemId=t.itemId;record.xpAdded=addXp(state,t.xp*multiplier(b,'xp'));
   }
+  settleCard(state,b,record);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
   state.revision++;write(account,state);
@@ -80,6 +86,7 @@ export function createExpeditions({event,addXp,levelNotifications,uuid,write,now
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
     startedAt:time,nextTurnAt:time,expiresAt:time+rules.expiryMs,endedAt:null,receipt:null,log:[]};
+   freezeCard(state,state.expedition);
    state.revision++;write(account,state);
    return {growth:null,message:'开始挑战'+target.name};
   }

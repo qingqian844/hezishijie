@@ -131,3 +131,34 @@
 .ak-forge .ak-relic-tip{margin:10px 0 0;text-align:center;font:14px/20px 'Microsoft YaHei',sans-serif}
 .ak-forge .ak-shelf:focus-visible,.ak-forge .ak-pattern:focus-visible{outline:3px solid #325fa0;outline-offset:-3px}
 .ak-forge .ak-pattern:disabled,.ak-forge .ak-shelf:disabled{filter:none;opacity:1}
+
+.ak-inventory .ak-supply-link{position:absolute;left:66px;bottom:13px;width:96px;height:30px;z-index:4;
+ border:2px solid #986130;border-radius:12px;color:#693809;background:linear-gradient(#fffeae,#f8ab40);box-shadow:0 2px 0 #8b4e22;font:bold 16px/24px SimSun,serif}
+.ak-inventory .ak-supply-link.active{background:linear-gradient(#c5f599,#86d773);color:#225c29}
+.ak-dialog.ak-exchange{padding:11px 16px 12px;width:799px;max-height:489px;background:linear-gradient(#d9f4ff,#8cd3f0);box-shadow:0 2px 0 3px #914e14,0 8px 17px #39210870}
+.ak-exchange h2{margin-bottom:8px}
+.ak-supply-tabs{display:flex;gap:4px;align-items:center;margin:0 6px}
+.ak-supply-tabs strong{margin-left:auto;color:#6e3909;font:bold 17px SimSun,serif}
+.ak-supply-body{display:grid;grid-template-columns:420px 1fr;gap:12px;border:2px solid #af6933;border-radius:8px;background:#fff7ce;padding:10px;height:302px}
+.ak-supply-list{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:42px;gap:4px;overflow:auto}
+.ak-supply-list>p{grid-column:span 2}
+.ak-supply-row{display:grid;grid-template-columns:40px 1fr;grid-template-rows:20px 17px;align-items:center;justify-items:start;
+ border-radius:7px;border:1px solid #dfb35b;background:#fffdf3;color:#3e5673;font:bold 14px/1 SimSun,serif}
+.ak-supply-row small{color:#815115;font:13px/1.1 'Microsoft YaHei',sans-serif}
+.ak-supply-row small.worn{color:#28652a}
+.ak-supply-row[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fa8f1e;background:#ffe1a0;color:#71350a}
+.ak-supply-row:hover{border-color:#b85818}
+.ak-card-seal{position:relative;display:inline-grid;place-items:center;border:2px solid #734728;border-radius:13%;
+ color:white;font:bold 18px/1 SimSun,serif;box-shadow:inset 0 0 0 2px #fdd898,1px 2px 1px #7e4a2863;transform:rotate(-6deg);text-shadow:1px 1px #381f14}
+.ak-card-seal b{position:absolute;bottom:-2px;right:-7px;padding:0 1px;border-radius:4px;background:#bf5328;font:bold .61em Arial;color:#fffdac}
+.ak-card-seal.xp{background:#2d9b60}.ak-card-seal.drop{background:#8455bb}.ak-card-seal.crit{background:#d04a34}.ak-card-seal.evade{background:#398cc5}.ak-card-seal.first{background:#df8d20}
+.ak-supply-row .ak-card-seal,.ak-supply-row .ak-remedy{grid-row:span 2;width:28px;height:32px;margin:0;object-fit:contain}
+.ak-supply-info{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;background:#fffcf2;border:2px solid #e8c077;border-radius:8px;color:#7e4913;text-align:center;padding:13px 7px}
+.ak-supply-info h3{font:bold 19px/25px 'Microsoft YaHei',sans-serif;margin:4px}
+.ak-supply-info p{font-size:15px;line-height:1.45;margin:0 6px}
+.ak-supply-info>.ak-card-seal,.ak-supply-info>.ak-remedy{width:55px;height:66px;object-fit:contain;font-size:36px}
+.ak-supply-info>.ak-make{margin:4px auto 0;gap:6px}
+.ak-supply-info>.ak-make button{font-size:15px;padding:4px 10px}
+.ak-supply-active,.ak-exchange .ak-relic-tip{text-align:center;margin:8px 0 0;color:#264566;font:bold 15px/21px 'Microsoft YaHei',sans-serif}
+.ak-exchange .ak-relic-tip{margin:3px 0 0;font:13px/20px 'Microsoft YaHei',sans-serif}
+.ak-status.over{top:566px}

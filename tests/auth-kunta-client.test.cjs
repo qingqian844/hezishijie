@@ -255,3 +255,25 @@ test('bag: five recipe shelves, two-step local confirmation, exact inventory ref
  e.button('查看装备').click();assert.ok(e.button('辅助位 1'));e.button('×').click();
  assert.ok(e.button('嘎嘣花生 × 1'));assert.equal(e.saveAccess,0);
 });
+
+test('supplies are confirmed, retried, then armed or paused from authoritative card stock',async()=>{
+ const {kuntaCatalog}=await import('../server/kunta-catalog.mjs');
+ const e=redBag(),catalog=kuntaCatalog(),dto=await canonical();
+ dto.secretOrders=35;dto.dojo={energy:100,tonics:[]};dto.supplies={stock:{},active:null};
+ await e.boot(packet(dto),{catalog});e.button('补给站').click();
+ for(const [name,n] of [['经验与掉落',12],['精力补给',12],['对战加成',9]]){
+  e.button(name).click();assert.equal(e.all('.ak-supply-row').length,n);
+ }
+ e.button('查看1次暴击卡').click();e.button('3 密令兑换').click();assert.equal(actions(e).length,0);
+ e.button('返回').click();assert.equal(actions(e).length,0);e.button('3 密令兑换').click();e.button('确认扣 3 密令').click();
+ const req=actions(e)[0],body=clone(req.options.body);
+ assert.deepEqual(body,{action:'exchangeSupply',itemId:'60000013',scene:'tower1F',server:1,expectedRevision:3,requestId:body.requestId});
+ req.reject(Error('中断'));await settle();e.button('重试刚才的操作').click();assert.deepEqual(clone(actions(e)[1].options.body),body);
+ const next=clone(dto);next.revision++;next.secretOrders-=3;next.supplies.stock['60000013']=1;
+ e.ack(actions(e)[1],packet(next,{supply:{itemId:body.itemId,action:body.action,spent:3},replayed:true}));await settle();
+ e.button('我持有的').click();assert.equal(e.all('.ak-supply-row').length,1);e.button('启用此卡').click();
+ assert.equal(actions(e)[2].options.body.action,'switchCard');next.revision++;
+ next.supplies.active={...catalog.supplies.cards[12],left:1};
+ e.ack(actions(e)[2],packet(next,{supply:{itemId:body.itemId,action:'switchCard'}}));await settle();
+ assert.match(e.app.textContent,/已启用：暴击卡/);assert.ok(e.button('暂停使用'));assert.equal(e.saveAccess,0);
+});

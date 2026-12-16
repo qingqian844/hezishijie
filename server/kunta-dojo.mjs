@@ -1,4 +1,5 @@
 import {ApiError} from './auth.mjs';
+import {tonics} from './kunta-supplies.mjs';
 import {kuntaGrowth} from './kunta-combat.mjs';
 
 // Ep.2 02:25: cards, first duration, the two unlock prices and levels.
@@ -19,12 +20,7 @@ export const DOJO_ACTION_FIELDS=Object.freeze({
  unlockTraining:['action','courseId','requestId','expectedRevision'],
  useTonic:['action','itemId','requestId','expectedRevision']
 });
-const tonics=[
- ['60040002','小瓶药水',3],['60040001','中瓶药水',5],['60040000','大瓶药水',8],
- ['60040004','露水酸奶',10],['60040003','大旺红枣',15],['60040005','人参叶',20],
- ['60040007','马鞭草',25],['60040006','苦石莲',30],['60040010','金银花',35],
- ['60040011','枸杞',40],['60040009','山药',45],['60040012','番红花',50]
-].map(([itemId,name,energy])=>({itemId,name,energy}));
+
 const maxEnergy=100,step=180000;
 const courseIds=DOJO_COURSES.map(row=>row.id);
 const fail=(code,message)=>{throw new ApiError(409,'KUNTA_'+code,message);};

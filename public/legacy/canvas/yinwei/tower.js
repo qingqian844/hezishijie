@@ -44,11 +44,25 @@
   function validOwn(k){if(!Array.isArray(k.bag)||k.bag.some(item=>!item||typeof item.instanceId!=='string'||!item.instanceId||typeof item.itemId!=='string'||typeof item.name!=='string'||!Number.isSafeInteger(item.levelReq))||new Set(k.bag.map(item=>item.instanceId)).size!==k.bag.length||!validLoadout(k.loadout,k.bag))return false;return k.combat&&k.combat.level===k.level&&k.combat.maxHp===k.stamina&&k.combat.stats&&['stamina','strength','agility'].every(key=>k.combat.stats.total?.[key]===k.stats.total[key]);}
   // The original zero-reward receipts remain readable. New payouts must match
   // both the private ledger entry and the combat terms frozen by the server.
+  function checkCardUsage(b,r,g){
+    const card=b.card;
+    if(!card)return !r.cardUsed&&!g?.cardUsed;
+    const n=Number(card.itemId)-60000001;
+    if(typeof card.itemId!=='string'||!Number.isInteger(n)||n<0||n>=21||
+      String(n+60000001)!==card.itemId||card.effect!==['xp','xp','drop','drop','crit','evade','first'][Math.floor(n/3)]||
+      card.factor!==(n>=12?1:2+(Math.floor(n/3)%2)))return false;
+    if(!card.used)return !r.cardUsed&&!g?.cardUsed;
+    const bill=r.cardUsed;
+    return !!bill&&bill.itemId===card.itemId&&g?.cardUsed?.itemId===bill.itemId&&Number.isSafeInteger(bill.left)&&
+      bill.left>=0&&bill.left<100&&bill.left===g.cardUsed.left&&
+      (card.effect!=='xp'||r.xpAdded>0)&&(card.effect!=='drop'||r.bandsAdded>0);
+  }
   function validReceipt(b,owned){
     const r=b.receipt,g=b.growth,empty=items=>Array.isArray(items)&&!items.length;
     if(b.status==='active')return !r&&!g;
     if(!r||r.id!=='kunta-tower:'+b.id||r.battleId!==b.id||r.kind!=='kuntaTower'||r.floor!==b.floor||r.returnScene!==b.scene||
       r.targetId!==b.target.targetId||r.outcome!==b.status||r.qualified!==b.qualified||r.rulesVersion!==b.rulesVersion||!empty(r.itemsGranted))return false;
+    if(!checkCardUsage(b,r,g))return false;
     const zero=r.xpAdded===0&&r.worldCoins===0&&r.economicReward===null&&!r.bandsAdded&&!r.ordersAdded&&!r.promotion;
     if(r.prize===undefined)return zero&&(!g||!g.prize&&g.xpAdded===0&&g.worldCoins===0&&empty(g.itemsGranted));
     if(b.rules?.growth?.version!==1||!g||g.kind!=='kuntaTowerSettlement'||g.receiptId!==r.id||b.receiptId!==r.id||!empty(g.itemsGranted)||
@@ -56,12 +70,14 @@
       r.bandsAdded!==(g.bandsAdded??0)||r.ordersAdded!==(g.ordersAdded??0))return false;
     if(r.prize!=='awarded')return zero&&g.economicReward===null&&!g.promotion&&['daily-claimed','needs-attack','unfinished'].includes(r.prize);
     const terms=b.target.prizes?.[b.status],offer=catalog?.targets.find(t=>t.targetId===r.targetId)?.prizes?.[b.status];
+    const xp=terms?.xp*(b.card?.effect==='xp'&&b.card.used?b.card.factor:1);
+    const bands=terms?.bands*(b.card?.effect==='drop'&&b.card.used?b.card.factor:1);
     if(!terms||!offer||!Number.isSafeInteger(b.attacks)||b.attacks<1||!['won','lost'].includes(b.status)||
       (b.status==='won'?!b.qualified||b.enemyHp!==0:b.qualified||b.playerHp!==0||b.enemyHp<=0)||
       ['xp','coins','orders','bands'].some(k=>!Number.isSafeInteger(terms[k])||terms[k]<0||terms[k]!==offer[k])||
-      !Number.isSafeInteger(r.xpAdded)||r.xpAdded<0||r.xpAdded>terms.xp||r.xpAdded<terms.xp&&owned.level!==31||
+      !Number.isSafeInteger(r.xpAdded)||r.xpAdded<0||r.xpAdded>xp||r.xpAdded<xp&&owned.level!==31||
       r.worldCoins!==terms.coins||r.worldCoins!==r.economicReward?.coins||r.worldCoins!==g.economicReward?.coins||
-      r.bandsAdded!==terms.bands||r.ordersAdded!==terms.orders)return false;
+      r.bandsAdded!==bands||r.ordersAdded!==terms.orders)return false;
     const p=r.promotion;
     if(!p)return !g.promotion;
     const {from,to}=p;
@@ -177,9 +193,10 @@
   function prepare(){
     const today=state.towerPrizes?.filter(v=>v.targetId===targetId).map(v=>v.outcome==='won'?'胜':'负')||[];
     const note=today.length?'今日已领：'+today.join('、')+'。':'';
+    const active=state.supplies?.active;
     board.prepare({own:{name:person?.name||profile()?.name||'我的昆塔',kunta:state,avatar:state.avatar||person?.kuntaAppearance},
       rival:opponent(target()),onFight:start,label:'指定怪物备战',
-      policy:(target().floor>1?'本地重建 · ':'')+'精力 −5　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note});
+      policy:(target().floor>1?'本地重建 · ':'')+'精力 −5　·　至少攻击一次，每只塔怪每日胜、负各可领奖一次。'+note+(active?active.label+" ×"+active.left:"")});
     const other=state.tower;if(other?.status==='active'&&other.target.targetId!==targetId){notice='正在与 '+other.target.name+' Lv'+other.target.level+' 战斗，结束后再挑战新目标';const footer=node('div','tw-footer');footer.append(button('继续当前战斗',()=>{targetId=other.target.targetId;view='battle';auto=false;board.dismiss();render();},'tw-button primary',!!retryBody||stale()));app.append(footer);}else if(battle()&&battle().status!=='active'){const footer=node('div','tw-footer');footer.append(button('查看上次结果',()=>{view='battle';render();},'tw-button',!!retryBody));app.append(footer);}
   }
   function ensureArena(b){

@@ -34,7 +34,14 @@
   }
   async function action(body){
     if(!same()||busy)return false;const token=generation,order=++serial;busy=true;notice='';render();
-    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='craftRelic'&&(!data.crafted||data.crafted.itemId!==body.itemId||!data.kunta?.bag?.some(i=>i.instanceId===data.crafted.instanceId&&i.itemId===body.itemId)))throw Error('没有收到法宝回执，请重试');adopt(data);acceptedSerial=order;retryBody=null;failed=false;notice=data.message||'已保存';return true;}
+    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(body.action==='craftRelic'&&(!data.crafted||data.crafted.itemId!==body.itemId||!data.kunta?.bag?.some(i=>i.instanceId===data.crafted.instanceId&&i.itemId===body.itemId)))throw Error('没有收到法宝回执，请重试');if(['exchangeSupply','switchCard'].includes(body.action)){
+      const r=data.supply;
+      if(!r||r.action!==body.action||r.itemId!==body.itemId||!data.kunta?.supplies)throw Error('没有收到补给回执，请重试');
+      redeem='';
+    }
+    const updated=adopt(data);
+    if(updated&&data.supply?.tonic&&String(data.profile?.account)===actor)host.BoxAPI?.adopt?.(data.profile);
+    acceptedSerial=order;retryBody=null;failed=false;notice=data.message||'已保存';return true;}
     catch(error){if(token!==generation||!same())return false;notice=error.message||'操作未完成';retryBody=!error.status||error.status>=500?body:null;failed=true;return false;}
     finally{if(token===generation&&same()){busy=false;if(!retryBody&&pendingUpdate())refresh();else render();}}
   }
@@ -198,6 +205,67 @@
     else details.append(node('p','',copy),button(tonic?'去道场行囊':'查看训练',()=>navigate('meditationRoom',tonic?'pack':'training'),'ak-button primary',locked()));
     panel.append(details);
   }
+  let supplyPage=0,supplyId='',redeem='';
+  function openSupply(){
+    if(locked())return;
+    if(!catalog?.supplies||!state.supplies){notice='未能读到补给目录，请重新打开隐卫背包。';failed=true;render();return;}
+    supplyPage=0;supplyId=state.supplies.active?.itemId||'';dialog='supplies';notice=redeem='';render();
+  }
+  const symbols={xp:'经',drop:'宝',first:'先',crit:'暴',evade:'闪'};
+  function supplyIcon(o){
+    if(o.energy){
+      const im=picture(o.itemId==='60040005'?'assets/chapter-leaf-preview-v2.png':'/legacy/UI/item/medium-potion.svg',o.name);
+      im.className='ak-remedy';return im;
+    }
+    const seal=node('span','ak-card-seal '+o.effect,symbols[o.effect]);
+    if(o.factor>1)seal.append(node('b','','×'+o.factor));
+    seal.setAttribute('aria-hidden','true');return seal;
+  }
+  function supplyBook(){
+    const data=catalog.supplies,own=state.supplies,active=own.active;
+    const panel=dialogBox('隐卫补给站'),nav=node('nav','ak-supply-tabs'),body=node('div','ak-supply-body'),list=node('div','ak-supply-list'),info=node('section','ak-supply-info');
+    panel.className+=' ak-exchange';
+    const held=o=>o.uses?(own.stock[o.itemId]||0):state.dojo.tonics.find(t=>t.itemId===o.itemId)?.quantity||0;
+    const all=data.cards.concat(data.drinks);
+    const rows=supplyPage===0?all.filter(o=>held(o)>0):supplyPage===1?data.cards.slice(0,12):supplyPage===2?data.cards.slice(12):data.drinks;
+    if(!rows.some(o=>o.itemId===supplyId))supplyId=rows[0]?.itemId||'';
+    ['我持有的','经验与掉落','对战加成','精力补给'].forEach((title,i)=>{
+      const b=button(title,()=>{supplyId=notice=redeem='';supplyPage=i;render();},'ak-shelf',locked());
+      b.setAttribute('aria-pressed',String(supplyPage===i));nav.append(b);
+    });
+    nav.append(node('strong','','密令 '+state.secretOrders));
+    const choose=(o)=>{supplyId=o.itemId;redeem=notice='';render();};
+    for(const o of rows){
+      const b=button('',()=>choose(o),'ak-supply-row',locked()),worn=o.itemId===active?.itemId;
+      b.setAttribute('aria-label','查看'+o.name);b.setAttribute('aria-pressed',String(supplyId===o.itemId));
+      b.append(supplyIcon(o),node('span','',o.name),node('small',worn?'worn':'',
+        (worn?'启用中 · ':'')+(supplyPage?o.cost+' 密令':'剩 '+held(o)+(o.uses?' 次':' 份'))));
+      list.append(b);
+    }
+    if(!rows.length){
+      list.append(node('p','','还没有战斗卡或精力补给。'),button('看看战斗卡',()=>{supplyPage=1;render();},'ak-button',locked()));
+      info.append(node('h3','','用密令兑换补给'),node('p','','在道场完成训练、挑战使命之塔，或完成第一章前三节，可以获得密令。'));
+    }else{
+      const item=rows.find(o=>o.itemId===supplyId),left=held(item),on=item.itemId===active?.itemId;
+      info.append(supplyIcon(item),node('h3','',item.name),node('p','ak-supply-description',item.uses?item.description:'使用一份恢复 '+item.energy+' 点精力。精力上限 100 点，满精力不会扣道具。'));
+      info.append(node('b','',item.uses?'可用 '+left+' 次 / 最多 '+data.limit+' 次':'已持有 '+left+' 份'));
+      const invoke=action=>mutate(action,{itemId:item.itemId,scene,server,expectedRevision:state.revision});
+      const controls=node('div','ak-make'),blocked=locked()||state.busy,cap=item.uses&&left+item.uses>data.limit;
+      if(redeem===item.itemId){
+        controls.append(button('返回',()=>{redeem='';render();},'ak-button',locked()),
+          button('确认扣 '+item.cost+' 密令',()=>invoke('exchangeSupply'),'ak-button primary',blocked||cap||state.secretOrders<item.cost));
+      }else{
+        if(item.uses&&left)controls.append(button(on?'暂停使用':'启用此卡',()=>invoke('switchCard'),'ak-button primary',blocked));
+        if(!item.uses&&left)controls.append(button('去行囊',()=>navigate('meditationRoom','pack'),'ak-button primary',locked()));
+        controls.append(button(cap?'已满':state.secretOrders<item.cost?'密令不足':item.cost+' 密令兑换',()=>{redeem=item.itemId;notice='';render();},
+          'ak-button',blocked||cap||state.secretOrders<item.cost));
+      }
+      info.append(controls);
+    }
+    body.append(list,info);
+    panel.append(nav,body,node('p','ak-supply-active',active?'已启用：'+active.label+' · 剩余 '+active.left+' 次，换卡保留次数。':'尚未启用战斗卡 · 兑换后需手动启用。'),
+      node('p','ak-relic-tip','本地兑换规则 · 每次只能开一张，仅限闯塔和探险。效果触发才扣一次，已触发后退出也扣。'));
+  }
   function inventoryBook(){
     const book=node('section','ak-inventory'),card=characterCard(),combat=card.querySelector('.social-card-combat');
     book.setAttribute('aria-label','隐卫背包');
@@ -206,6 +274,9 @@
     badge.width=100;badge.height=92;badge.setAttribute('aria-hidden','true');
     root.BoxKuntaAppearance?.draw(badge,state.avatar);emblem.append(badge);combat.append(emblem);
     book.append(rings,node('h2','ak-title','隐卫背包'),card);
+    const liveCard=state.supplies?.active;
+    const shop=button('补给站',openSupply,'ak-supply-link'+(liveCard?' active':''),locked());
+    shop.title=liveCard?liveCard.label+' · 剩余 '+liveCard.left+' 次':'密令兑换精力道具和战斗卡';book.append(shop);
     const meter=combat.querySelector('.kunta-xp');
     meter.title=state.nextLevelXp===null?'已达最高等级':'经验：'+state.xp+' / '+state.nextLevelXp;
     for(const [kind,label,value,art] of [['energy','精力',state.dojo?.energy,'dojo-energy.svg'],['orders','密令',state.secretOrders,'reward-green-preview-v2.png']]){
@@ -261,6 +332,7 @@
     else if(bookView&&busy&&!state)app.append(node('div','ak-reading','正在打开隐卫背包…'));
     else nameCard();
     if(state&&dialog==='supply')supplyDetail();
+    if(state&&dialog==='supplies')supplyBook();
     if(state&&dialog==='forge')forge();
     if(state&&dialog==='bag')bag();if(state&&dialog==='practice')practice();if(dialog==='rules')rules();const status=node('p','ak-status'+(dialog?' over':'')+(failed?' error':''),notice);status.setAttribute('role','status');app.append(status);
     if(retryBody){const retry=button('重试刚才的操作',()=>action(retryBody),'ak-button primary');retry.style.cssText='position:absolute;bottom:10px;left:425px;z-index:20';app.append(retry);}else if(failed){const reload=button('重新读取',refresh,'ak-button');reload.style.cssText='position:absolute;bottom:5px;left:460px;z-index:20';app.append(reload);}

@@ -1,5 +1,6 @@
 // Combat rules and starter item identities are local. Later relics preserve the original index.
 // Collection asset numbers and the recorded player's values are never item IDs.
+import {supplyCatalog} from './kunta-supplies.mjs';
 import {relicItems,relicCatalog} from './kunta-relics.mjs';
 import {towerCatalog} from './tower-catalog.mjs';
 import {expeditionCatalog} from './expedition-catalog.mjs';
@@ -42,7 +43,7 @@ export function kuntaLessonReward(id){
  return {xp,orders,coins,item:itemId?{itemId,name:KUNTA_ITEM_BY_ID.get(itemId).name}:null};
 }
 
-export function kuntaCatalog(){return {rules:structuredClone(KUNTA_RULES),items:KUNTA_ITEMS.map(row=>structuredClone(row)),relics:relicCatalog(),tower:towerCatalog(),expeditions:expeditionCatalog(),
+export function kuntaCatalog(){return {rules:structuredClone(KUNTA_RULES),items:KUNTA_ITEMS.map(row=>structuredClone(row)),relics:relicCatalog(),supplies:supplyCatalog(),tower:towerCatalog(),expeditions:expeditionCatalog(),
  formulas:{xp:'100 + 25 * (level - 1)',stamina:'56 + 4 * (level - 1)',strength:'6 + floor((level - 1) / 2)',agility:'10 + floor((level - 1) / 3)',
   attackDamage:'max(1,10 + totalStrength - 6)',spinDamage:'max(1,14 + totalStrength - 6)',wheelDamage:'max(1,18 + totalStrength - 6)',
   moveSpeed:'clamp(180 + 3 * (totalAgility - 10),150,240)',attackCooldownMs:'clamp(500 - 10 * (totalAgility - 10),250,650)'},

@@ -319,3 +319,14 @@ test('an active ninth floor challenge stays in the right room; a finished battle
  const other=setup({scene:'tower2F',search:'?target=1005'});await other.boot(packet({...dto,tower:current}));
  assert.ok(other.api.state);requireButton(other,startControl);
 });
+
+test('tower receipt checks the supplied card identity, frozen effect, factor, and remaining uses before showing bonus totals',async()=>{
+ for(const corrupt of [null,b=>b.card.factor=3,b=>b.card.itemId='60000019',b=>b.growth.cardUsed.left++,b=>b.receipt.cardUsed=null,b=>b.receipt.xpAdded=b.growth.xpAdded=500]){
+  const e=setup(),b=finishWithPrize(await battle(await canonical()));
+  b.card={itemId:'60000001',effect:'xp',factor:2,label:'双倍经验卡',used:true};
+  for(const row of [b.receipt,b.growth]){row.cardUsed={itemId:b.card.itemId,left:0};row.xpAdded=208;}
+  corrupt?.(b);await e.boot(packet(await canonical({totalXp:208,tower:b})));
+  if(corrupt)assert.equal(e.api.state,null);
+  else assert.equal(e.api.state.tower.receipt.xpAdded,208);
+ }
+});

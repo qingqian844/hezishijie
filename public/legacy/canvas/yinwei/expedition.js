@@ -180,7 +180,7 @@
    right.append(doors,el('p','ex-hint',data.gates.find(o=>o.id===gate).hint));
   }else right.append(el('p','ex-field','和'+row.name+'切磋，试试你的昆塔。完成这场挑战不需要选入口，也不会消耗探险图鉴中的藏品。'));
   const first=field?'':'　'+t.name+'（'+t.grade+'）';
-  right.append(el('p','ex-prize',earned(t)?'已通关　·　再次挑战不重复发奖':'首次获胜：经验 +'+t.xp+first));
+  right.append(el('p','ex-prize',earned(t)?'已通关　·　再次挑战不重复发奖':'首次获胜：经验 +'+(t.xp*(k.supplies?.active?.effect==='xp'?k.supplies.active.factor:1))+first));
   const main=el('div','ex-main'),bar=el('div','ex-bottom');main.append(left,right);
   const cost=data.rules.energy;
   const ready=!blocked()&&!k.busy&&k.dojo.energy>=cost;
@@ -200,7 +200,7 @@
   const own={...k,stamina:k.stamina+(gate===2?16:0)};
   board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:label+'备战',
    onFight:()=>{if(ready())mutate('startExpedition',{areaId,depth:t.depth,gate});},
-   policy:label+'　'+(option?option.name+'：'+option.hint+'　':'')+'精力 −'+cost});
+   policy:label+'　'+(option?option.name+'：'+option.hint+'　':'')+'精力 −'+cost+(k.supplies?.active?'　'+k.supplies.active.label+' ×'+k.supplies.active.left:'')});
   const actions=el('nav','ex-ready');
   actions.append(button('重选',()=>change('route'),'ex-mini',blocked()),
     el('p','','体力 '+own.stamina+'　武器伤害 '+Math.max(1,k.combat.attackDamage+(gate===1?2:0)-t.combat.guard)+
