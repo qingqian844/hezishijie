@@ -189,12 +189,71 @@
       if(visible(s,p)){p.pending=false;pageView(s,p,page);status(p,error.message);}
     }
   }
+  function weedView(s,p,content,actions){
+    const field=s.yard.weeds,own=s.actor===s.owner;
+    const text=message=>content.append(make('p','',message));
+    function rank(){
+      p.pending=true;
+      schedule(s,rankBtn,'weedRank',{},(result,error)=>{
+        if(!visible(s,p))return;
+        p.pending=false;
+        if(error||!Array.isArray(result?.ranking)){status(p,error?.message||'排行板正在更新。');return;}
+        p.ranking=result.ranking;pageView(s,p,'weedRank');
+      },p);
+    }
+    const rankBtn=control('锄草排行板',rank,'yr-light');
+    if(p.page==='weedRank'){
+      text('今日好友榜 · 今天你已锄 '+field.count+' 丛草');
+      const list=make('ol','yr-weeds-top');
+      for(const row of p.ranking||[]){
+        const item=make('li',row.mine?'yr-mine':'');
+        item.append(make('strong','',row.name+(row.mine?'（我）':'')),make('b','',row.total+' 丛'));
+        list.append(item);
+      }
+      if(list.children.length)content.append(list);
+      else text('还没有人上榜，快去朋友家锄草吧！');
+      text('只统计自己和当前好友，展示前五名。');
+      actions.append(control('返回草地',()=>pageView(s,p,'weeds'),'yr-light'));
+      return;
+    }
+    if(own){
+      text('去好友家点草丛，留下小花，拔掉杂草。');
+      text('忘忧草、快乐草、幸运草都能放进食材柜，去农舍做一份多宝锅锅吧！');
+      actions.append(control('找朋友',()=>{close();root.BoxSocial?.open?.();}));
+    }else{
+      const grid=make('div','yr-grass-grid');
+      text('留下小花，点掉杂草！今天已锄 '+field.count+' / '+field.limit+' 丛。');
+      field.cells.forEach((kind,i)=>{
+        const label=kind<0?'已拔':kind===3?'小花':'杂草';
+        const tile=control('',el=>{
+          if(!visible(s,p)||p.pending)return;
+          if(kind===3){status(p,'这是朋友的小花，留着它吧！');return;}
+          p.pending=true;
+          schedule(s,el,'weed',{cell:i},(result,error)=>{
+            if(!visible(s,p))return;
+            p.pending=false;
+            pageView(s,p,'weeds');
+            status(p,error?.message||result?.message||'请重新查看草地。');
+            p.box.querySelectorAll('.yr-tuft')[i]?.focus?.({preventScroll:true});
+          },p);
+        },'yr-tuft '+(kind<0?'empty':kind===3?'bloom':'grass'));
+        tile.setAttribute('aria-label',(i+1)+' 号地 · '+label);
+        tile.disabled=kind<0||field.count>=field.limit;
+        tile.append(make('span','',kind===3?'✿':kind<0?'✓':''),make('i',''),make('b','',label));
+        grid.append(tile);
+      });
+      content.append(grid);
+      text(field.count>=field.limit?'今天辛苦啦，明天再来吧！':field.cells.some(n=>n>=0&&n<3)?
+        '三种草都能在农舍加工多宝锅锅。':'草地收拾好啦，去农舍做多宝锅锅吧！');
+    }
+    actions.append(rankBtn);
+  }
   function pageView(s,p,page){
     if(!visible(s,p))return;
     const garden=s.yard.garden,self=garden.self,own=s.owner===s.actor,level=flowerLevel(garden);
     const box=p.box,peer=p.peer||s.yard.owner,target=peer.account!==s.actor;
     p.page=page;p.revision=(p.revision||0)+1;
-    const title={share:'分享使者',claimed:'系统提示',result:'系统提示',flower:'我的小花',hive:'蜂巢储物柜',
+    const title={weeds:own?'好友锄草':'帮朋友锄草',weedRank:'锄草排行板',share:'分享使者',claimed:'系统提示',result:'系统提示',flower:'我的小花',hive:'蜂巢储物柜',
       guide:'小花攻略',records:'授粉记录',ranking:'勤劳蜜蜂榜'}[page];
     box.className='yr-window yr-page-'+page;
     box.setAttribute('aria-label',title);
@@ -214,7 +273,9 @@
       return false;
     };
     const collect=()=>button('摘果实 ×'+Math.min(100,self.fruit),el=>submit(s,p,el,'harvest',{harvested:self.harvested}));
-    if(page==='share'){
+    if(page==='weeds'||page==='weedRank'){
+      weedView(s,p,content,actions);
+    }else if(page==='share'){
       if(!self.share&&own&&!target){
         text('想得到幸福种子，让我们的小家变得更美丽吗？');
         text('穿上分享使者，点击伙伴们交换礼物盒，得到幸福种子，让小家开花。');
@@ -335,10 +396,15 @@
   }
   function render(s){
     const yard=s.yard,own=s.actor===s.owner;
-    const stamp=JSON.stringify([yard.day,yard.hearts,yard.envelope,yard.dirty,yard.garden]);
+    const stamp=JSON.stringify([yard.day,yard.hearts,yard.envelope,yard.dirty,yard.garden,!!yard.weeds]);
     if(stamp===s.stamp)return;
     s.stamp=stamp;s.layer.replaceChildren();
     if(yard.garden)gardenSpots(s,yard.garden);
+    if(yard.garden&&yard.weeds){
+      const text=own?'锄草排行':'帮忙锄草';
+      const tuft=spot(s,'weeds',text,221,445,93,63,el=>open(s,'weeds',el));
+      tuft.append(make('b','',text));
+    }
     if(yard.dirty)spot(s,'litter','打扫院子',488,466,94,55,el=>schedule(s,el,'start'));
     if(yard.envelope)spot(s,'packet','打开压岁钱红包',724,411,46,35,el=>schedule(s,el,'envelope'));
     const hearts=own?mineSpots:guestSpots;
@@ -354,13 +420,17 @@
         (data.profile&&data.profile.account!==s.actor))throw Error('小家资料不匹配');
     if((s.yard?.garden||y.garden)&&(!y.garden?.self||!Number.isInteger(y.garden.level)||y.garden.level<0||y.garden.level>5))
       throw Error('小花资料不完整，请稍后再试');
+    if(y.weeds&&(!Array.isArray(y.weeds.cells)||y.weeds.cells.length!==(s.actor===s.owner?0:9)||
+       y.weeds.cells.some(v=>!Number.isInteger(v)||v< -1||v>3)||!Number.isSafeInteger(y.weeds.count)||!Number.isSafeInteger(y.weeds.limit)))
+      throw Error('草地资料不完整，请稍后再试');
+    const grassChanged=JSON.stringify(s.yard?.weeds)!==JSON.stringify(y.weeds);
     const changed=JSON.stringify(s.yard?.garden)!==JSON.stringify(y.garden);
     s.yard=y;
     if(data.profile)root.BoxAPI.adopt(data.profile);
     if(!current(s))return false;
     render(s);
     const p=s.popup;
-    if(p&&changed&&y.garden&&!p.pending&&!['claimed','result'].includes(p.page))pageView(s,p,p.page);
+    if(p&&(changed||grassChanged&&p.page==='weeds')&&y.garden&&!p.pending&&!['claimed','result'].includes(p.page))pageView(s,p,p.page);
     root.BoxCitizenHud?.render?.();
     return true;
   }

@@ -136,5 +136,14 @@ export function createKitchenStore({db,one,run,transaction,now,requireProfile,pe
     const p=here(account,context),t=now();
     return report(p,read(p,t),t);
   }
-  return {getKitchen,kitchenAction};
+  // Only the yard's validated pickup path gets this grant function. The
+  // caller's transaction owns both the unique patch row and this credit.
+  function grantHerb(p,index,time){
+    if(!Number.isInteger(index)||index<0||index>=3)fail(400,'KITCHEN_HERB','没有这株草。');
+    const state=read(p,time);
+    const quantity=++state.stock[5+index];
+    state.revision++;delete state.last;save(p,state);
+    return quantity;
+  }
+  return {getKitchen,kitchenAction,grantHerb};
 }

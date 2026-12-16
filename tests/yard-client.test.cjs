@@ -189,3 +189,32 @@ test('closing a pending yard choice before room sync cancels the unsent action',
   assert.deepEqual(e.posts(),[]);assert.equal(e.get('.yr-overlay'),null);
   assert.ok(e.get('.yt-sharebox'));
 });
+
+test('好友院子点草不动花；一次只送出格号，确认回执后才标记，排行榜按服务器名单展示',async()=>{
+  const e=fixture(true),weeds={cells:[3,2,1,0,1,2,3,3,0],count:0,limit:60},garden=flower();
+  await e.ack(0,{yard:{garden,weeds}});
+  e.get('.yt-weeds').click();assert.equal(e.select('.yr-tuft').length,9);
+  e.select('.yr-tuft')[0].click();assert.match(e.get('.yr-status').textContent,/小花/);
+  const tile=e.select('.yr-tuft')[1];tile.click();tile.click();await settle();
+  assert.deepEqual(e.posts(),['weed']);
+  assert.deepEqual({...e.requests[1].options.body},{action:'weed',owner:e.account,day:21001,cell:1});
+  assert.doesNotMatch(e.get('.yr-window').textContent,/幸运草 \+1/);
+  const picked={...weeds,cells:[3,-1,1,0,1,2,3,3,0],count:1};
+  await e.ack(1,{yard:{garden,weeds:picked},message:'幸运草 +1'});
+  assert.match(e.get('.yr-status').textContent,/幸运草 \+1/);
+  assert.equal(e.select('.yr-tuft')[1].disabled,true);
+  hit(e,'锄草排行板');await settle();assert.deepEqual(e.posts(),['weed','weedRank']);
+  await e.ack(2,{yard:{garden,weeds:picked},ranking:[{name:'友邻',total:9,mine:false}]});
+  assert.match(e.get('.yr-weeds-top').textContent,/友邻/);
+  hit(e,'返回草地');e.select('.yr-tuft')[4].click();await settle();
+  e.fire('box:social',{type:'visit-revoked'});
+  await e.ack(3,{yard:{garden,weeds:picked},message:'过期奖励'});
+  assert.equal(e.get('.yr-window'),null);assert.equal(e.get('.yt-weeds'),null);
+});
+
+test('自己的院子只显示排行和访友提示，绝不发送自助锄草',async()=>{
+  const e=fixture();await e.ack(0,{yard:{garden:flower(),weeds:{cells:[],count:7,limit:60}}});
+  e.get('.yt-weeds').click();assert.equal(e.select('.yr-tuft').length,0);
+  assert.match(e.get('.yr-window').textContent,/农舍做一份多宝锅锅/);
+  hit(e,'锄草排行板');await settle();assert.deepEqual(e.posts(),['weedRank']);
+});

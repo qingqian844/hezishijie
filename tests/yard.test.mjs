@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {findSwap} from '../server/kitchen-board.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
@@ -419,4 +420,96 @@ test('real leaf threshold crossings are shared with current friends only, not co
   assert.deepEqual(levels(b),[['level',2,true]]);
   assert.equal(read(b).activity.items[0].visitor.account,d);
   assert.equal(read(b).visitors.total,0);
+});
+
+test('好友锄草：一块地只结算一次；花、旧日和自己的院子不结算，柜存与任务相互独立',t=>{
+  const f=fixture(t),a=f.user('锄草学徒'),b=f.user('果园房主'),c=f.user('第二位帮手');
+  f.friends(a,b);f.friends(b,c);
+  f.move(a);assert.throws(()=>f.act(a,'weed',{cell:0}),{code:'WEED_SELF'});
+  const view=()=>f.store.getYard(a,b).yard;
+  f.move(a,b);
+  const cells=view().weeds.cells;
+  assert.deepEqual(cells.slice().sort(),[0,0,1,1,2,2,3,3,3]);
+  for(const cell of [-1,9,'0',1.5])assert.throws(()=>f.act(a,'weed',{cell}),{code:'WEED_CELL'});
+  const cell=cells.indexOf(2);
+  assert.throws(()=>f.act(a,'weed',{cell:cells.indexOf(3)}),{code:'WEED_FLOWER'});
+  assert.throws(()=>f.act(a,'weed',{cell,kind:0}),{code:'YARD_FIELDS'});
+  assert.throws(()=>f.act(a,'weed',{cell,day:f.day-1}),{code:'YARD_NEW_DAY'});
+  assert.throws(()=>f.act(a,'weed',{cell},'stale'),{code:'YARD_LOCATION'});
+  const wallet=f.store.getProfile(a).coins;
+  const r=f.act(a,'weed',{cell});
+  assert.equal(r.picked.name,'幸运草');assert.equal(r.picked.id,'12066');
+  assert.equal(r.picked.quantity,1);assert.equal(r.yard.weeds.cells[cell],-1);
+  assert.equal(f.act(a,'weed',{cell}).replayed,true);
+  assert.equal(f.act(a,'weedRank').ranking[0].total,1);
+  for(let i=0;i<9;i++)if(cells[i]!==3)f.act(a,'weed',{cell:i});
+  assert.equal(view().dirty,true);assert.equal(view().weeds.count,6);
+  assert.equal(f.store.getProfile(a).coins,wallet);
+  assert.equal(f.store.grantHerb,undefined);
+  f.move(c,b);
+  const patch=f.store.getYard(c,b).yard.weeds;
+  assert.equal(patch.count,0);assert.equal(patch.cells.includes(-1),false);
+  f.act(c,'weed',{cell:patch.cells.indexOf(1)});
+  assert.deepEqual(f.act(c,'weedRank').ranking,[{name:'第二位帮手',total:1,mine:true}]);
+  f.move(b);const rank=()=>f.act(b,'weedRank').ranking;
+  assert.deepEqual(rank().map(o=>o.total),[6,1]);
+  assert.deepEqual(Object.keys(rank()[0]).sort(),['mine','name','total']);
+  f.store.blockFriend(b,c);assert.deepEqual(rank().map(o=>o.total),[6]);
+  assert.throws(()=>f.act(c,'weed',{cell:0}),{code:'VISIT_FORBIDDEN'});
+  f.reopen();assert.equal(view().weeds.count,6);
+  f.move(a,a,'nongshe');
+  const kitchen=()=>f.store.getKitchen(a,{sessionId:'test-'+a}).kitchen;
+  assert.deepEqual(kitchen().ingredients.map(v=>v.n),[0,0,0,0,0,2,2,2]);
+  f.advance(86400000);assert.equal(view().weeds.count,0);assert.equal(rank().length,0);
+  assert.equal(kitchen().ingredients[7].n,2);
+});
+
+test('锄草的食材可与实玩快餐组合成多宝锅锅，在潜水客栈只售出一次',t=>{
+  const f=fixture(t),a=f.user('小当家'),b=f.user('农家朋友');
+  const ctx={sessionId:'test-'+a},read=()=>f.store.getKitchen(a,ctx).kitchen;
+  let serial=0;
+  const send=(action,more={})=>{
+    const m=read();
+    return f.store.kitchenAction(a,{action,scene:m.scene,server:1,expectedRevision:m.revision,
+      requestId:'yard-kitchen-'+(++serial),...more},ctx);
+  };
+  f.friends(a,b);f.move(a,a,'coffee2');send('start');
+  const before=read();f.move(a,b);
+  const patch=f.store.getYard(a,b).yard.weeds;
+  for(const kind of [0,1,2])f.act(a,'weed',{cell:patch.cells.indexOf(kind)});
+  f.move(a,a,'coffee2');
+  assert.equal(read().round.id,before.round.id);
+  assert.equal(read().revision,before.revision+3);
+  const roundId=read().round.id;
+  for(let i=0;i<600&&read().round.gains.some(n=>n<4);i++){
+    f.advance(300);
+    const [x,y]=findSwap(read().round.cells);
+    send('swap',{roundId,a:x,b:y});
+  }
+  send('pack',{roundId});
+  f.move(a,a,'nongshe');send('cook',{id:'12069'});
+  assert.equal(read().recipes[2].n,1);
+  assert.deepEqual(read().ingredients.slice(5).map(n=>n.n),[0,0,0]);
+  f.move(a,a,'inn');const coins=f.store.getProfile(a).coins;
+  const received=send('sell',{id:'12069'});assert.equal(received.profile.coins,coins+40);
+  assert.throws(()=>send('sell',{id:'12069'}),{code:'KITCHEN_MEAL'});
+  assert.equal(f.store.getProfile(a).coins,coins+40);
+});
+
+test('每日锄草上限不吞掉未采的地，排行榜最多五人，次日清零',t=>{
+  const f=fixture(t),a=f.user('田园达人'),owner=f.user('草坪主人');
+  for(let i=0;i<11;i++){
+    const b=f.user('花花'+String.fromCharCode(65+i));f.friends(a,b);f.move(a,b);
+    const field=f.store.getYard(a,b).yard.weeds;
+    if(i===10){
+      assert.equal(field.count,field.limit);const cell=field.cells.indexOf(0);
+      assert.throws(()=>f.act(a,'weed',{cell}),{code:'WEED_LIMIT'});
+      assert.equal(f.store.getYard(a,b).yard.weeds.cells[cell],0);
+    }else field.cells.forEach((kind,cell)=>{if(kind!==3)f.act(a,'weed',{cell});});
+    f.friends(b,owner);f.move(b,owner);
+    f.act(b,'weed',{cell:f.store.getYard(b,owner).yard.weeds.cells.indexOf(0)});
+  }
+  f.move(a);const rank=f.act(a,'weedRank').ranking;
+  assert.equal(rank.length,5);assert.equal(rank[0].mine,true);assert.equal(rank[0].total,60);
+  f.advance(86400000);assert.equal(f.act(a,'weedRank').ranking.length,0);
 });

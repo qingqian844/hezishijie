@@ -353,7 +353,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     areFriends:(a,b)=>{const [low,high]=[a,b].sort();return a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);},
     onCarPk:missions.missionHooks.carPk,onCommitted:onGaragePkCommitted});
   oasis=createOasisStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
-  const kitchen=createKitchenStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,
+  const {grantHerb,...kitchen}=createKitchenStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,
     isDeploymentDraining,markMissionGame,missionHooks:missions.missionHooks});
   const mining=createMiningStore({db,one,run,transaction,now,requireProfile,persist});
   const teams=createTeamStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getLiveActor,getBattleRecord:id=>teamCombat?.teamBattleRecord(id)});
@@ -405,7 +405,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     });
   }});
   gomokuRooms=createGomokuRoomsStore({db,one,run,transaction,now,requireProfile});
-  const yard=createYardStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,resolveVisit:social.resolveVisit});
+  const yard=createYardStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,grantHerb,resolveVisit:social.resolveVisit});
   const homeVisitors=createHomeVisitorsStore({db,transaction,requireProfile,now});
   const alchemy=createAlchemyStore({db,one,run,transaction,now,requireProfile,persist});
   antguard=createAntguardStore({db,one,run,transaction,now,requireProfile,persist});
