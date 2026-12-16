@@ -48,6 +48,24 @@
   }
   async function refreshWallet(){const scope=capture();try{await wallet()?.refresh?.({isCurrent:()=>matches(scope)});}catch(error){if(matches(scope))notice=error.message||'盒晶余额暂不可用。';}if(matches(scope))emit();return usableWallet();}
   async function refresh(){await loadSession();await refreshWallet();emit();return profile();}
+  // Another window may have completed a purchase while this catalog was open.
+  // A conflict is not an inventory or balance snapshot. Only adopt a checked read.
+  async function reconcileOwned(row,scope){
+    if(!matches(scope)||work()||!row||row.magic)return;
+    const outdated='背包未能同步，请重新打开商城。';
+    // 背包可能刚从主窗口同步，但盒晶与积分有各自的版本，不能由背包推算。
+    if(!owns(row)){
+      try{await loadSession();}
+      catch{
+        if(matches(scope)&&!work()){notice=outdated;emit();}
+        return;
+      }
+    }
+    if(!matches(scope)||work())return;
+    notice=owns(row)?'':outdated;
+    emit();
+    if(row.currency==='crystals')await refreshWallet();
+  }
   function openExchange(){if(closed||typeof wallet()?.open!=='function')return false;return wallet().open({onClose:()=>{if(!closed)emit();}});}
   function validPropReceipt(data,body){
     const receipt=data?.receipt;
@@ -79,7 +97,10 @@
     let operation=work(),row=(catalog.items||[]).find(item=>String(item.id)===String(itemId));
     if(operation){if(!retry||operation.body.itemId!==String(itemId)||operation.inflight)throw Error('上次购买结果待确认，请重试刚才购买。');}
     else{
-      if(!canBuy(row))throw Error(owns(row)?'已经拥有此物品。':'当前商品暂不能购买，请重新读取余额或目录。');
+      if(!canBuy(row)){
+        if(owns(row))throw Object.assign(Error('已经拥有此物品。'),{code:'OWNED_LOCALLY'});
+        throw Error('当前商品暂不能购买，请重新读取余额或目录。');
+      }
       if(row.magic&&row.currency==='coins'){
         if(!Number.isSafeInteger(quantity)||quantity<1||quantity>99)throw Error('请选择 1 至 99 件道具。');
         if(profile().coins<row.price*quantity)throw Error('盒币不足。');
@@ -139,7 +160,7 @@
     catalog={...data,items:data.items.filter(row=>!row.claim).concat(props)};
     loadedContext=context(profile());notice='';await refreshWallet();return catalog;
   });
-  root.BoxMallStore={read,notify,adopt,ready,purchase,retry(){const p=work();if(!p)throw Error('没有待确认购买。');return purchase(p.body.itemId,true);},refresh,refreshWallet,openExchange,capture,isCurrent:matches,owns,canBuy,get state(){return state();},subscribe(listener){listeners.add(listener);listener(state());return()=>listeners.delete(listener);}};
+  root.BoxMallStore={read,notify,adopt,ready,purchase,retry(){const p=work();if(!p)throw Error('没有待确认购买。');return purchase(p.body.itemId,true);},refresh,refreshWallet,reconcileOwned,openExchange,capture,isCurrent:matches,owns,canBuy,get state(){return state();},subscribe(listener){listeners.add(listener);listener(state());return()=>listeners.delete(listener);}};
   root.heziCoin={paint, sync:refresh,msg(error,action){return(action||'购买')+'未完成：'+(error?.pending?'结果待确认，请重试刚才购买。':error?.code==='BOX_CRYSTAL_INSUFFICIENT'?'盒晶不足，可点击左侧兑换。':error?.message||'服务器未确认，请重新读取。');}};
   walletOff=wallet()?.subscribe?.(()=>emit());
   ready.then(()=>emit()).catch(error=>{if(!closed){notice=error.message||'商城暂时无法连接，购买未开放。';emit();}});

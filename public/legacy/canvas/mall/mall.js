@@ -447,6 +447,14 @@ function mallPurchaseConfirmation(row){
     return swal({className:'mall-purchase-confirm',title:'购买',content:content,buttons:['取消','购买']})
       .then(function(yes){return yes?quantity:0;});
 }
+// 第二集 31:20：只有确认的重复购买才显示这张便签，不覆盖待重试的回执。
+function showMallDuplicate(){
+    var content=document.createElement('div');content.className='mall-purchase-duplicate-content';
+    var title=document.createElement('strong');title.textContent='购买失败！';
+    var copy=document.createElement('p');copy.textContent='你已经有这件物品啦！';
+    content.append(title,copy);
+    return swal({content:content,className:'mall-purchase-duplicate',button:'知道了'});
+}
 // Source-led 12:08 receipt; only the purchase ACK below opens it.
 function showMallPurchaseSuccess(itemName,destination,awarded){
     var content=document.createElement('div');content.className='mall-purchase-success-content';
@@ -516,17 +524,32 @@ $(function() {
         if(retry){retry.hidden=!pending;retry.disabled=buying||!!pending?.inflight;}
         if(status)status.hidden=!state.notice&&!pending;
     }
+    function readPurchaseProfile(){
+        var profile=BoxMallStore.read(),inv=profile?.inventory||{};
+        bpCapList=inv.caps||[];bpTransList=inv.transports||[];bpItemList=inv.items||[];coin=profile?.coins;
+    }
     function finishPurchase(promise,name,scope,itemId){
         return promise.then(function(data){
             if(!BoxMallStore.isCurrent(scope))return;
-            var inv=BoxMallStore.read()?.inventory||{};
-            bpCapList=inv.caps||[];bpTransList=inv.transports||[];bpItemList=inv.items||[];coin=BoxMallStore.read()?.coins;
+            readPurchaseProfile();
             var units=data.receipt?.units||data.receipt?.quantity;
             var product=item.find(function(row){return row.id===itemId;})||data.item;
             var destination=product?.type===2?'交通工具':'背包';
             showMallPurchaseSuccess((data.item&&data.item.name||name)+(units>1?' × '+units:''),destination,data.receipt?.mallPointsAwarded);
         })
-        .catch(function(error){if(!BoxMallStore.isCurrent(scope))return;swal('系统提示',heziCoin.msg(error,'购买'));})
+        .catch(function(error){
+            if(!BoxMallStore.isCurrent(scope))return;
+            var product=item.find(function(row){return row.id===itemId;});
+            if(product&&!product.magic&&!error?.pending&&!BoxMallStore.state.pending&&
+               ((error?.status===409&&error.code==='ALREADY_OWNED')||
+                (error?.code==='OWNED_LOCALLY'&&BoxMallStore.owns(product)))){
+                showMallDuplicate();
+                return BoxMallStore.reconcileOwned(product,scope).then(function(){
+                    if(BoxMallStore.isCurrent(scope))readPurchaseProfile();
+                });
+            }
+            swal('系统提示',heziCoin.msg(error,'购买'));
+        })
         .finally(function(){buying=false;updateBuyButtons();});
     }
     var unsubscribe=BoxMallStore.subscribe(updateBuyButtons);

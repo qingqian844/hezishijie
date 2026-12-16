@@ -69,6 +69,7 @@
 | 1 · 16:04–16:13 | 继续翻页参观 27 间主题样板房，点家具找材料，回「材料」页看累计数量。室内点地面或家具走动；改布局用「仓库 → 调整本屋」或「已摆放 → 调整位置」，同款可点「下一件」轮选。 |
 | 1 · 24:27–25:02 | 梦乡：找隔离罩、操作室、三根定位杆和挖掘器（六个位置按画面估算）。点击后沿用本地走近并核对位置的规则，见到「已放入背包」再点确定。点亮星去花生星球，点矿场门口的银河七号组装机。把六格部件拖到对应虚线轮廓，或点部件再点轮廓。结算后在公民背包的「盒帽」里穿上银河七号。 |
 | 2 · 28:39–30:40、30:45–31:05、34:06、37:18 | 戴银河七号进花生星球矿场，点棕色矿区。绿圈标示去向，移动到达后自动开采，点矿车「继续工作」。在银行点宝石收购机，悬停或聚焦看矿石，选择数量，点上排可移回，点「出售」后看粉色回执。 |
+| 2 · 31:18–31:21、31:50 | 盒子商城 → 社区 → 帽子。重复购买「盒花开」时出现哭脸便签「购买失败！你已经有这件物品啦！」。成功和失败的「知道了」按钮移入变绿，点后回到原页。**本地复现**：两个窗口先后确认同一件商品，只有第一单扣款。商品和最近浏览在同步背包后显示「已拥有」。保留已拥有时直接禁用的保护，连接中断不当作重复购买。 |
 | 2 · 37:43–37:52 | 银行 → 存取款机。屏幕显示昵称、携带盒币和存款。选「存款」「取款」只切方向，数字键输入、退格修改、确定才操作。超出可操作金额会校正，例如携带 641 盒币，输入 642 显示 641。读到实际回执才提示成功，点「知道了」退出。 |
 | 1 · 46:13–46:36 | 中央车站 → 密道 → 铁甲守卫。选「额，我想当隐卫」接着对话；最后选「登记并前往道场」后，跟着守卫穿行密道。首次看三格漫画，点「跳过」可直接见守卫。已选过形象的不强制再看。左边「隐卫使命」仍可直接翻书。 |
 | 1 · 46:36–47:49 | 隐卫道场 → 形象。首次点铁甲守卫，左右切换造型、调色或点「试试粉色猫耳」。下一步确认后点「开始教程」，跟着箭头进战斗基础，点「跳过」返回六课目录。回道场打开「我的昆塔」查看已存造型，想再改可随时点「形象」。 |
@@ -254,7 +255,7 @@ node scripts/draw-room-collection.mjs --check
 node --test tests/farm-supplies.test.mjs tests/farm-supplies-client.test.mjs tests/episode2-market-wallet.test.mjs
 node --test tests/parties.test.mjs tests/parties-client.test.cjs tests/social-api.test.mjs tests/social-client.test.mjs
 node scripts/draw-video-wear.mjs --check
-node --test tests/video-wardrobe.test.mjs tests/episode2-transport-mall-client.test.mjs tests/episode2-community-mall-client.test.mjs
+node --test tests/video-wardrobe.test.mjs tests/episode2-transport-mall-client.test.mjs tests/episode2-community-mall-client.test.mjs tests/episode2-mall-purchase-success.test.mjs
 node --test tests/episode2-airballoon.test.mjs tests/episode2-teacup-client.test.cjs tests/inventory-fidelity.test.cjs tests/online-client.test.mjs
 node --test tests/craft-wallet.test.cjs tests/episode2-craft-task-http.test.mjs tests/online-gift-store.test.mjs tests/timed-events-api.test.mjs
 ```

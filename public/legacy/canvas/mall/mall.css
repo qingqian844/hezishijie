@@ -261,9 +261,51 @@ marquee{
 .swal-modal.mall-purchase-success .swal-footer{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;pointer-events:none}
 .swal-modal.mall-purchase-success .swal-button-container{position:absolute;left:201.675436px;top:307.241602px;width:118.768708px;height:46.273522px;margin:0;padding:0;pointer-events:auto}
 .swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm{width:100%;height:100%;margin:0;padding:0;border:0;border-radius:13px;background:transparent;background-image:none;box-shadow:none;color:#fff;font:29px/46.273522px round,'Microsoft YaHei',Arial,sans-serif;text-align:center;text-shadow:0 1px 1px #0c5bbe;transform:none;cursor:pointer}
-.swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm:not([disabled]):hover{background:rgba(255,255,255,.12);color:#fff;box-shadow:none;transform:none}
-.swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm:not([disabled]):active{background:rgba(0,61,166,.12);color:#fff;box-shadow:none;transform:none}
 .swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm:focus-visible{outline:2px solid #fff;outline-offset:-4px;box-shadow:none}
+
+/* 第二集 31:20、31:50：两种回执共用按钮反馈，哭脸便签与成功回执的内容分开。 */
+.swal-overlay:has(> .swal-modal.mall-purchase-duplicate){background:rgba(0,0,0,.46)}
+.swal-overlay .swal-modal.mall-purchase-duplicate{
+  position:absolute;left:252px;top:118px;width:520px;height:400px;max-width:none;margin:0;padding:0;
+  border:0;background:transparent url(assets/UI/episode2/purchase-duplicate-v1.svg) center/100% 100% no-repeat;
+  box-shadow:none;transform:none;color:#b14400;text-align:center;
+}
+.swal-overlay--show-modal .swal-modal.mall-purchase-success,
+.swal-overlay--show-modal .swal-modal.mall-purchase-duplicate{animation:mall-receipt-open .16s ease-out}
+@keyframes mall-receipt-open{from{transform:scale(.42);opacity:.36}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .swal-overlay--show-modal .swal-modal.mall-purchase-success,
+  .swal-overlay--show-modal .swal-modal.mall-purchase-duplicate{animation:none}
+}
+.swal-modal.mall-purchase-duplicate::before,.swal-modal.mall-purchase-duplicate::after{display:none}
+.swal-modal.mall-purchase-duplicate .swal-content{position:static;margin:0;padding:0}
+.mall-purchase-duplicate-content strong,.mall-purchase-duplicate-content p{
+  position:absolute;margin:0;padding:0;text-align:center;text-shadow:0 1px 0 #fff6df;
+}
+.mall-purchase-duplicate-content strong{
+  left:237px;top:84px;width:190px;font:bold 34px/70px round,"Microsoft YaHei",sans-serif;color:#ce4f00;
+}
+.mall-purchase-duplicate-content p{
+  left:73px;top:207px;width:387px;font:bold 23px/49px round,"Microsoft YaHei",sans-serif;
+}
+.swal-modal.mall-purchase-duplicate .swal-footer{
+  position:absolute;top:302px;left:213px;width:110px;margin:0;padding:0;text-align:center;
+}
+.swal-modal.mall-purchase-duplicate .swal-button-container{margin:0}
+.swal-modal.mall-purchase-duplicate .swal-button{
+  width:110px;height:43px;margin:0;padding:0;border-radius:11px;border:2px solid #0057ad;
+  background:linear-gradient(#2099fc,#0875ee 53%,#0068df);box-shadow:inset 0 2px #ffffff45,1px 3px #62492b4d;
+  color:#fff;font:bold 25px/37px round,"Microsoft YaHei",sans-serif;text-shadow:1px 2px #00509f;
+  transform:none;cursor:pointer;
+}
+.swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm:not([disabled]):hover,
+.swal-modal.mall-purchase-duplicate .swal-button:not([disabled]):hover{
+  color:#fff89c;background:linear-gradient(#9ade25,#75c311 54%,#66b710);border-color:#62971c;
+  text-shadow:1px 2px #3a7411;box-shadow:inset 0 2px #ffffff4d,1px 3px #62492b4d;transform:none;
+}
+.swal-modal.mall-purchase-success .swal-button.mall-purchase-success-confirm:not([disabled]):active,
+.swal-modal.mall-purchase-duplicate .swal-button:not([disabled]):active{background:#438e0d;transform:translateY(1px)}
+.swal-modal.mall-purchase-duplicate .swal-button:focus-visible{outline:3px solid #125da1;outline-offset:3px}
 
 
 /* Recorded community 01–08 / 09–16 strip. Geometry from three saved frames;
