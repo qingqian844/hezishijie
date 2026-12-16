@@ -79,3 +79,18 @@ test('房间或电量收据不符时不接受结果；未获得卡不能点击',
   x.btn('刷新').click();x.data.profile.inventory.items=[];x.data.charge.cards=0;await x.reply();
   assert.ok(x.btn('缺充电卡').disabled);x.btn('缺充电卡').click();assert.equal(x.btn('确定'),undefined);
 });
+
+test('充电广播先于收据时不重复读；不同步时只用无请求体的 GET 并保留成功提示',async()=>{
+  for(const newer of [false,true]){
+    const x=environment();await x.reply();x.btn('充电').click();x.btn('确定').click();
+    const v=x.charged();Object.assign(x.owner,structuredClone(v.profile));
+    if(newer){x.owner.revision++;x.owner.inventory.items.push(['充电卡','12053',3]);}
+    x.events['box:profile']();await x.reply(v);
+    if(newer){
+      assert.equal(x.requests[2].method,'GET');assert.equal(x.requests[2].body,undefined);
+      v.profile=structuredClone(x.owner);v.charge.cards=1;await x.reply(v);
+      assert.equal(x.adopted.length,0);
+    }
+    assert.equal(x.requests.length,newer?3:2);assert.match(x.byId('hint').textContent,/充电成功/);
+  }
+});

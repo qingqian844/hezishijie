@@ -194,3 +194,14 @@ test('商城按原生编号合并火球，按件交易魔法包与火球不转�
   rejected(()=>x.store.buyMagic(x.b,{...order,quantity:1,requestId:randomUUID()}),'MAGIC_CAPACITY');
   assert.equal(x.snapshot(),full);
 });
+
+test('抱抱兔委托食材、珊瑚与珍珠按件托管，不能以一份价格转走整堆',t=>{
+ const x=fixture(t),stall=x.rent();
+ for(const [id,name] of [['xiaolibocai','小力菠菜'],['12042','马马哈鱼'],['12040','珊瑚'],['16013','白珍珠'],['16014','黑珍珠']]){
+   x.patch(x.a,p=>p.inventory.items.push([name,id,3,5]));
+   const listing=x.list(stall,'items',id,2,1);
+   assert.equal(x.store.getProfile(x.a).inventory.items.find(r=>r[1]===id)[3],3);
+   x.buy(stall,listing,x.b,2);
+   assert.equal(x.store.getProfile(x.b).inventory.items.find(r=>r[1]===id)[3],2);
+ }
+});

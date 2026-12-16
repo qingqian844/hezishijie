@@ -1,5 +1,6 @@
 import {randomUUID,createHash} from 'node:crypto';
 import {adjustWorldItems,ammoType,itemCount} from './world-ammo.mjs';
+import {pearlItem} from './pearl-store.mjs';
 import {magicItem,propUnits} from './magic-catalog.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {FLEA_RULES as R,fleaCatalog,fleaRentOpen,fleaItemIdentity,fleaItemDescriptor} from './flea-catalog.mjs';
@@ -11,7 +12,7 @@ const zoneValid=zone=>Number.isSafeInteger(zone)&&zone>=1&&zone<=R.zones;
 const slotValid=slot=>Number.isSafeInteger(slot)&&slot>=1&&slot<=R.slotsPerZone;
 const scene=zone=>'shichang'+String(zone).padStart(2,'0');
 const unique=category=>['caps','transports'].includes(category);
-const stacked=(category,id)=>category==='items'&&!!magicItem(ammoType(id));
+const stacked=(category,id)=>category==='items'&&!!(magicItem(ammoType(id))||pearlItem(id));
 
 // One listed unit must never stand for an entire ten-piece lesson prize.
 // Escrow still holds exactly one row per quoted unit, as older sales do.

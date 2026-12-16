@@ -325,12 +325,20 @@
   const stackIcons=new Map([
     ...['qingteng','bianbiandou','feather','libao','mumilongguo','mamahayu','xiaolibocai',
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
+    ...['12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['scepter','UI/item/magic-scepter.svg'],['partyBomb','UI/item/magic-pop.svg'],
     ['princessWand','UI/item/magic-princess.svg'],['chargeOrb','UI/item/magic-charge.svg'],
     ['spotlight','UI/item/spotlight.svg'],['bubblegum','UI/item/bubblegum.svg'],['waterball','UI/item/waterball.png']
   ]);
   const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','scepter','partyBomb','princessWand','chargeOrb','16006','16010']);
+  const pearlNotes=new Map([
+    ...['12041','12042','12043','xiaolibocai','mamahayu','mumilongguo'].map(id=>[id,'城西咖啡馆抱抱兔需要，三样各一份换珊瑚。']),
+    ['12040','咖啡馆抱抱兔送的，用来打开土鱼沟鱼头骨的贝壳。'],
+    ['16013','银河七号本轮采矿时间用完时，可补充一半体力，继续采矿 100 秒。'],
+    ['16014','银河七号本轮采矿时间用完时，可补充全部体力，继续采矿 200 秒。']
+  ]);
   const battleIds=new Set(['fireball','icebomb','huoluoluo','dongdongguo']);
   const battleItem=id=>id==='12113'?'icebomb':id==='12112'?'fireball':id;
   const galaxyPics=['head_top_small.9ccb8c74.png','pipe_small.4d2bdcbf.png','head_bottom_small.3e650d41.png',
@@ -378,6 +386,7 @@
       const item={id,name:String(value[kind==='items'?0:1]||id),kind};
       if (kind==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='绿洲打风沙怪获得，可卖给火焰山的七大大（每件 12 盒币）。';
+      if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);
       if(kind==='items'&&id==='12053')item.description='赛车场好友帮我充电获得，可去火焰山充电。每张补充 10 小时的行驶电量。';
       const existing = grouped.get(item.id);
       // The alchemy / tutorial prop is a stack, not ten identical hat records.
@@ -566,6 +575,7 @@
       ? '码头租借 · '+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
+    const pearl=row.kind==='items'&&pearlNotes.has(row.id)&&typeof window.BoxGame?.openPearls==='function';
     const card=row.kind==='items'&&row.id==='12053'&&typeof window.BoxGame?.openCharge==='function';
     const text = card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，选好目标后才会扣除。' : isWearable ? (row.kind === 'transports'
       ? (isWorn ? '要收起这个交通工具吗？' : '要使用这个交通工具吗？')
@@ -573,7 +583,8 @@
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:card?['关闭','小车充电']:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+      if(yes&&pearl&&token===previewToken&&inventoryVisible())return window.BoxGame.openPearls();
       if(yes&&card&&token===previewToken&&inventoryVisible())return window.BoxGame.openCharge();
       if (yes && prop && token===previewToken && inventoryVisible()) window.BoxMagic.select(row.id);
       if (yes && isWearable && token === previewToken) await saveHat(isWorn ? 'default' : row.id);

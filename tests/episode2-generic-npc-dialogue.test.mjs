@@ -554,3 +554,15 @@ test('淘店长和月饼邀请只打开商城，不会直接购买',()=>{
     assert.equal(frame(e).src,'canvas/mall/mall.html'+hash);assert.equal(e.transport.length,0);
   }
 });
+
+test('咖啡馆的抱抱兔从任务按钮打开原 1036，和交食材、完成任务相互独立',async()=>{
+ const e=environment(),tasks=[];
+ e.ctx.BoxScenes.scenes.coffee=scenes.coffee;e.ctx.BoxScenes.load('coffee');
+ e.adoptReal(savedProfile(e,{scene:'coffee',visitOwner:''}));
+ e.ctx.BoxMissions={close(){},open(id){tasks.push(id);}};
+ e.open('baobaotu',scenes.coffee.dialogues[0]);
+ assert.equal(e.control('npcName').textContent,'抱抱兔');
+ assert.equal(e.control('event1').textContent,'一起找珍珠');
+ const old=e.control('event2');await old.click();old.onclick();
+ assert.deepEqual(tasks,['1036']);assert.equal(e.transport.length,0);
+});

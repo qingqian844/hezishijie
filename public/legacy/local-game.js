@@ -309,7 +309,7 @@
   });
   document.addEventListener('keydown',e=>{if(window.BoxWorldAtlas?.busy)return;if(window.BoxFarm?.handleKeydown?.(e))return;if(npcKeydown(e))return;if(e.key==='Escape'){closeAll();return;}if(window.BoxParty?.visible||window.BoxFleaMarket?.visible||window.BoxGarageWorkshop?.visible||window.BoxGaragePK?.visible||window.BoxSpiritChat?.visible||window.BoxStationInteractions?.visible||window.BoxBirth?.visible||window.BoxCraft?.visible||window.BoxHomeVisitors?.visible||window.BoxCinema?.visible||window.BoxCinema?.menuVisible||window.BoxSpiritLearning?.visible||window.BoxFarmFlip?.visible||window.BoxTimedEvents?.visible||window.BoxKnowledge?.visible||window.BoxOath?.visible||window.BoxLibrary?.visible||window.BoxPost?.visible||window.BoxFarmGuide?.visible||window.BoxFarmDelivery?.visible)return;if(window.BoxTeamCombat?.visible||document.getElementById('stonehengeCampPanel')||e.target.matches('input,textarea')||e.target.closest('#companionLayer,#appearanceLayer,#sceneCompanions,#game2,#farmLayer,#farmModal,#farmGuideLayer,#farmDeliveryLayer,#homeLayer,#homeGiftLayer,#homeFurniture,#missionLayer,#professionsLayer,#dreamLayer,#dreamGarden,#garageGrowthLayer,#garagePKLayer,#garageWorkshopLayer,#fleaMarketLayer,#miningLayer,#teamsLayer,#homeWelcomeLayer,#theaterLayer,#stationInteractionsLayer,#handbookLayer,#libraryLayer,#postalLayer,#oathLayer,#timedEventsLayer,#knowledgeLayer,#teamCombatLayer,.social-menu,#socialVisitBanner'))return;const steps={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0],w:[0,-40],s:[0,40],a:[-40,0],d:[40,0]};if(steps[e.key]){e.preventDefault();const [x,y]=steps[e.key];moveTo(parseFloat(getComputedStyle(player).left)+x,parseFloat(getComputedStyle(player).top)+y);}});
   let frameEpoch=0,yinweiOpening=null;
-  function closeFrame(){frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxDojo?.close();frame?.contentWindow?.BoxSparring?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxExpedition?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.BoxOasis?.close();frame?.contentWindow?.BoxCharge?.close();frame?.contentWindow?.BoxTreasure?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
+  function closeFrame(){frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxDojo?.close();frame?.contentWindow?.BoxSparring?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxExpedition?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.BoxOasis?.close();frame?.contentWindow?.BoxCharge?.close();frame?.contentWindow?.BoxSceneCounter?.close();frame?.contentWindow?.BoxTreasure?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){closeAll();closeFrame();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/expedition.html')||url.endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
     yinweiOpening?.cancel();const identity=window.BoxAPI.getProfile(),account=String(identity?.account||''),server=identity?.server,epoch=frameEpoch;
@@ -339,7 +339,24 @@
     }
     let url,title;
     const ops=Object.hasOwn(window.BoxScenes.scenes,v)?window.BoxScenes.scenes[v].ops:[];
-    if(rule==='tower'&&/^tower[1-9]F$/.test(v)&&Number.isSafeInteger(target)&&ops.some(o=>(o.battle??(v==='tower1F'?towerTargets[o.id]:null))===target)){
+    if(rule==='pearl'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/pearls/index.html'))return;
+      if(v==='10'||v==='blackHole'&&mapPermission(v)){closeFrame();return travelTo(v);}
+      if(v==='ditch'&&mapPermission('8')){
+        closeFrame();
+        if(scene==='dada'||scene==='divingroom')return modal('找珍珠',mapPermission('8'));
+        if(scene==='matou')return modal('找珍珠','先在码头租一顶鲨鱼帽，再去马里亚纳。');
+        return travelTo('matou');
+      }
+      if(v==='coffee'||v==='ditch'){
+        url='canvas/pearls/index.html';title=v==='coffee'?'抱抱兔的委托':'鱼头骨的贝壳';
+      }else if(v==='treeHouse'||v==='blackHole'){
+        url=v==='treeHouse'?'canvas/alchemy/index.html':'canvas/bhcatch/index.html';
+        title=v==='treeHouse'?'炼金锅':'捕捉成长剂';
+      }else if(v==='peanutmine'&&scene===v){
+        closeFrame();return window.BoxMining?.openMine();
+      }else return;
+    }else if(rule==='tower'&&/^tower[1-9]F$/.test(v)&&Number.isSafeInteger(target)&&ops.some(o=>(o.battle??(v==='tower1F'?towerTargets[o.id]:null))===target)){
       url='canvas/yinwei/tower.html?target='+target;title='使命之塔备战';
     }else if(rule==='explore'&&Number.isSafeInteger(target)&&ops.some(o=>o.expedition===target)){
       url='canvas/yinwei/expedition.html?area='+target;title='隐卫探险';
@@ -577,6 +594,12 @@
         const pending=npcClaims.get(context.account);
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
+        if(id==='baobaotu'&&context.scene==='coffee'){
+          if(!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);
+          if(i===0)return openPearls();
+          closeAll();window.BoxMissions?.open('1036');return;
+        }
         if(id==='trainer'&&context.scene==='tower1F'){
           if(!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);stop();
@@ -705,12 +728,16 @@
   games.tetris2=games.tetris;
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
+  function openPearls(){
+    stop();return openYinweiFrame('canvas/pearls/index.html',scene==='coffee'?'抱抱兔的委托':scene==='ditch'?'鱼头骨的贝壳':'找珍珠',scene);
+  }
   function openCharge(carId){
     const name=scene==='raceTrack'?'朋友充电':scene==='volcano'?'电霸充电机':'小车充电';
     const hash=typeof carId==='string'&&/^[A-Za-z0-9_-]{1,50}$/.test(carId)?'#'+carId:'';
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='pearlShell'&&scene==='ditch')return openPearls();
     if((id==='chargeFriend'&&scene==='raceTrack')||(id==='chargeCar'&&scene==='volcano'))return openCharge();
     if(/^tower[2-9]F$/.test(scene)){
       const battle=window.BoxScenes.scenes[scene]?.ops.find(op=>op.id===id)?.battle;
@@ -802,5 +829,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openCharge,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

@@ -1,0 +1,15 @@
+*{box-sizing:border-box}
+body{--ink:#663318;--line:#8e481b;--paper:#fff4cd;--shadow:#733217;--label:#fff1ba;--head:#aa4313;margin:0;width:1024px;height:630px;overflow:hidden;display:grid;place-items:center;font:16px/1.5 "Microsoft YaHei",sans-serif;color:var(--ink);background:#12142844}
+main{width:810px;height:518px;border:5px solid var(--line);border-radius:35px;box-shadow:0 3px 0 4px #ffd574,0 7px 0 5px var(--shadow),0 15px 25px #18122365,inset 0 0 0 4px white;background:var(--paper);padding:12px 24px;display:grid;grid-template-rows:55px minmax(0,1fr) 66px 55px 28px;align-items:center;justify-items:stretch}
+h1{text-align:center;margin:0;font-weight:900;color:var(--head);font-size:30px;letter-spacing:2px;text-shadow:1px 2px white,0 3px 1px #77300929}
+#list{height:100%;overflow:auto;scrollbar-width:thin}
+#hint,#rules{text-align:center;white-space:pre-line;margin:0 auto;max-width:680px;overflow-wrap:anywhere}#hint{font-weight:700;color:var(--ink)}#hint.error{color:#aa260e}
+#rules{font-size:13px}
+#nav{display:flex;justify-content:center;align-items:center;gap:12px}
+button{cursor:pointer;line-height:1.3;font-family:inherit;font-size:16px;font-weight:700;border:2px solid var(--line);border-radius:14px;padding:9px 18px;box-shadow:inset 0 2px 0 #fff8da,0 3px 0 var(--shadow);background:linear-gradient(#fff198,#ffb334);color:var(--ink);white-space:nowrap}
+button:hover:enabled{filter:brightness(1.08)}button:focus-visible{outline:3px solid #c33f07;outline-offset:3px}
+button:active:enabled{transform:translateY(2px)}button:disabled{cursor:default;filter:saturate(.22);opacity:.7}
+button.quiet{background:linear-gradient(#fffefa,var(--label))}
+button.accept{background:linear-gradient(#d1fd6e,#89cf39);color:#255115;border-color:#518019;box-shadow:inset 0 2px 0 white,0 3px 0 #386513}
+.check{align-self:center;grid-column:1/-1;text-align:center;line-height:2;white-space:pre-line;background:#fffcf1;border:2px dashed var(--line);border-radius:22px;margin:auto;padding:25px 42px;font-size:18px;font-weight:700}
+.check button{margin:24px 10px 0;min-width:115px}

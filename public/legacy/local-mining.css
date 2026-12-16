@@ -248,3 +248,16 @@
 .swal-modal[class*="mining-sale-ack-"] .swal-button:focus-visible {
   outline:2px solid #884027;outline-offset:2px;
 }
+
+#miningLayer .mining-pearls{
+  position:absolute;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px;
+  left:-40px;top:254px;width:400px;padding:7px;color:#653313;background:#fff8d8;
+  border:3px solid #974516;border-radius:18px;box-shadow:0 3px #56361d;
+}
+#miningLayer .mining-pearls span{width:100%;text-align:center;font:bold 14px/20px "Microsoft YaHei",sans-serif}
+#miningLayer .mining-pearls .mining-pearl-action{
+  position:static;width:auto;height:auto;padding:4px 13px;border-radius:10px;border:2px solid #9f4616;
+  color:#673112;background:linear-gradient(#fffbb0,#ffbe3d);font:bold 14px/20px "Microsoft YaHei",sans-serif;cursor:pointer
+}
+#miningLayer .mining-pearls button:disabled{filter:grayscale(1)}
+#miningLayer .mining-pearls button:focus-visible{outline:3px solid #1966ba}

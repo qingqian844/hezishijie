@@ -21,7 +21,7 @@
     {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone'],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-76']},
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-73']},
     {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-78']},
-    {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-16']},
+    {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-134']},
     // The bag can show the collection without travelling or loading the
     // workshop/PK panels. The three links keep their individual cascade slots.
     {rooms:['garage','garageInventory'],id:'garageGrowth',title:'我的赛车',files:['local-garage-growth.css?v=video-121']},

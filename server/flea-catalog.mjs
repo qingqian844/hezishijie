@@ -1,3 +1,4 @@
+import {pearlItem,pearlIcon} from './pearl-store.mjs';
 import {magicItem} from './magic-catalog.mjs';
 import {isRental} from './quay.mjs';
 import {CATALOG} from './catalog.mjs';
@@ -19,6 +20,8 @@ export function fleaItemDescriptor(category,row){
  const storedId=category==='items'?row[1]:row[0],rawId=typeof storedId==='string'?storedId:Number.isSafeInteger(storedId)&&storedId>=0?String(storedId):null,name=category==='items'?row[0]:row[1];if(!rawId||!/^[A-Za-z0-9_-]{1,80}$/.test(rawId)||!safeText(name))return null;
  const itemId=fleaItemIdentity(category,rawId),mineral=category==='gems'?mineralFor(rawId):null;if(category==='gems'&&!mineral)return null;
  const furniture=category==='furniture'?FURNITURE.find(item=>item.id===itemId):null;if(category==='furniture'&&!/^14\d{3}$/.test(itemId))return null;
+ const sea=category==='items'&&pearlItem(itemId);
+ if(sea)return {category,itemId,name:sea.name,icon:pearlIcon(itemId)};
  const prop=category==='items'&&magicItem(itemId);
  if(prop)return {category,itemId,name:prop.name,icon:'/legacy/'+prop.icon};
  const cap=CATALOG.find(item=>item.id===itemId),craft=CRAFT_RECIPES.find(item=>item.id===itemId);

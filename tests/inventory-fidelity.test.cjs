@@ -291,3 +291,12 @@ test('小车充电卡在普通道具，和魔法充电球分列',async()=>{
   assert.match(slots[0].children[2].children[1].textContent,/赛车场.*火焰山.*10 小时/);
   e.tabs[1].click();assert.deepEqual(e.nodes.get('#bpList').children.map(count),['4']);
 });
+
+test('找珍珠的炼金别名、原编号、珊瑚与黑白珍珠在道具页正确计数',async()=>{
+ const e=setup({items:[['小力菠菜','xiaolibocai',3,3],['马马哈鱼',12042,3],['木木龙果','12043',3,3],['珊瑚','12040',3,4],['白珍珠','16013',3,2],['黑珍珠','16014',3,7]]});
+ await settle();e.categories[2].click();e.tabs[2].click();
+ const rows=e.nodes.get('#bpList').children;assert.deepEqual(rows.map(count),['3','1','3','4','2','7']);
+ for(const row of rows)assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',row.children[0].src)));
+ assert.match(rows[0].children[2].children[1].textContent,/抱抱兔/);assert.match(rows[4].children[2].children[1].textContent,/一半体力/);
+ e.tabs[1].click();assert.equal(e.nodes.get('#bpList').children.length,0);
+});

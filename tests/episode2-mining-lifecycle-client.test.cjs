@@ -76,3 +76,17 @@ test('late old finish receipts cannot replace a reopened mine after scene, accou
     old.resolve(packet(x,{...s,dig:null},{'12038':1},{...previous,revision:100,coins:9999,inventory:{...previous.inventory,gems:[['12038','花生石']]}},{outcome:{item:{id:'12038',name:'花生石',quantity:1},receiptId:'isolated-vm-old-window-receipt'}}));await x.flush();assert.deepEqual(copy(x.current),before);assert.equal(activeSprite(x),node);hasPhase(node,0);assert.equal(x.get('.mining-cart'),null);assert.equal(x.get('.mining-notice'),null);assert.equal(posts(x).length,1);
   }
 });
+
+test('过期的银河七号有珍珠才显示续挖选择；先确认再补充，取消或双点不会多发请求',async t=>{
+ const x=await fixture(t),p=x.profile({},{revision:x.current.revision+1});
+ p.inventory.items=[['白珍珠','16013',3,2],['黑珍珠','16014',3,1]];
+ const s=session(null,{status:'expired',startedAt:1,expiresAt:99999});
+ await openMine(x,s,{},p);
+ const white='白珍珠 × 2　+100 秒';
+ assert.ok(x.label(white));x.label(white).click();x.label('再想想').click();assert.equal(posts(x).length,0);
+ x.label('黑珍珠 × 1　+200 秒').click();const b=x.label('确定补充');b.click();b.click();await x.flush();
+ const r=x.pending('/api/mining/action');assert.equal(posts(x).length,1);assert.deepEqual(r.body,{action:'pearl',sessionId:s.id,itemId:'16014'});
+ const after=copy(p);after.inventory.items.pop();after.revision++;
+ r.resolve(packet(x,session(null,{startedAt:100000,pearlUsed:true}),{},after,{pearl:{sessionId:s.id,itemId:'16014',ms:200000}}));await x.flush();
+ assert.equal(x.current.inventory.items.length,1);assert.equal(x.get('.mining-cart'),null);assert.equal(x.label(white),undefined);
+});

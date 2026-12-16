@@ -74,7 +74,7 @@
       const result=await api.request('/api/transport'+(body?'/action':''),{method:body?'POST':'GET',body,adoptProfile:false,signal:controller.signal});
       if(!relevant())return;
       if(!verify(result,body))throw Error('充电记录没有核对上，请重新查收。');
-      data=result;
+      data=result;queued=false;
       if(body?.action==='charge')preferred=body.carId;
       if(host.BoxAPI.getProfile().revision>data.profile.revision)changed();
       else if(body?.action==='charge')host.BoxAPI.adopt(data.profile);
@@ -83,6 +83,7 @@
         '充电卡已放入好友的背包！':'充电成功，增加 300 点电量。现在可以开车啦！'):''));
       list.scrollTop=at;
     }catch(e){
+      queued=false;
       if(!relevant())return;
       bar.textContent='充电机';
       const retry=!!body&&(!e.status||e.status>=500);
@@ -92,7 +93,7 @@
       button(nav,'刷新',()=>load());button(nav,'返回',()=>exit(),'off');
     }finally{
       pending=false;
-      if(queued&&relevant()&&!confirming)load(null,hint.textContent);
+      if(queued&&relevant()&&!confirming)load(undefined,hint.textContent);
     }
   }
   function check(message,choice){

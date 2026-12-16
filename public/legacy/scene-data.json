@@ -513,6 +513,11 @@
         "id": "g24point",
         "type": 3,
         "label": "24点"
+      },
+      {
+        "id": "baobaotu",
+        "type": 0,
+        "label": "抱抱兔"
       }
     ],
     "doors": [
@@ -1851,6 +1856,11 @@
         "id": "zuozuo",
         "type": 0,
         "label": "作作"
+      },
+      {
+        "id": "pearlShell",
+        "type": 3,
+        "label": "鱼头骨的贝壳"
       }
     ],
     "doors": [

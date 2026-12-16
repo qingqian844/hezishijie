@@ -67,13 +67,13 @@
   function ownsSaleModal(ack){const modal=document.querySelector('.swal-modal');return !!ack&&modal===ack.modal&&modal?.isConnected&&modal.classList.contains(ack.mark);}
   function dropSaleAck(){const ack=saleAck;saleAck=null;if(ownsSaleModal(ack))root.swal.close();}
   function saleContext(context){return open&&mode==='bank'&&version===context.version&&own()===context.account&&scope()===context.room&&identityEpoch===context.epoch;}
-  function hide(){stopTravel();target=null;settling=false;dropSaleAck();open=false;preparing=false;version++;clearInterval(timer);timer=null;layer?.remove();layer=null;panel=null;wantedProbe='';outcome=null;picker=null;signature='';busy=false;writeTask=null;autoTask=null;refreshDeferred=false;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
+  function hide(){pearlChoice=null;stopTravel();target=null;settling=false;dropSaleAck();open=false;preparing=false;version++;clearInterval(timer);timer=null;layer?.remove();layer=null;panel=null;wantedProbe='';outcome=null;picker=null;signature='';busy=false;writeTask=null;autoTask=null;refreshDeferred=false;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   async function quit(){if(busy)return;if(mode==='mine'&&!preparing&&state?.active){const result=await action('stop',{sessionId:state.active.id});if(!result)return;}hide();}
   async function beginRound(){if(busy||!open||mode!=='mine'||!preparing)return;const result=await action('start');if(!result||!open||mode!=='mine')return;preparing=false;signature='';render();tick();}
-  async function show(next){stopTravel();target=null;settling=false;dropSaleAck();const token=++version,account=own(),room=scope();open=true;mode=next;preparing=false;notice='';noticeError=false;wantedProbe='';blockedDig='';outcome=null;signature='';if(stateScope!==room){state=null;stateScope='';}if(next==='bank'){selection=new Map();preview='';if(pendingSale?.account!==account||pendingSale?.epoch!==identityEpoch)pendingSale=null;}mount();render();await init();if(!open||token!==version||account!==own()||room!==scope())return;if(next!=='notice'){const result=await refresh();if(!result)return;}if(!open||mode!==next||token!==version||account!==own()||room!==scope())return;if(next==='mine'&&(!state?.active||state.active.status!=='active')&&!state?.active?.dig){preparing=true;signature='';render();}tick();}
+  async function show(next){stopTravel();target=null;settling=false;dropSaleAck();const token=++version,account=own(),room=scope();open=true;mode=next;preparing=false;notice='';noticeError=false;wantedProbe='';blockedDig='';outcome=null;signature='';if(stateScope!==room){state=null;stateScope='';}if(next==='bank'){selection=new Map();preview='';if(pendingSale?.account!==account||pendingSale?.epoch!==identityEpoch)pendingSale=null;}mount();render();await init();if(!open||token!==version||account!==own()||room!==scope())return;if(next!=='notice'){const result=await refresh();if(!result)return;}if(!open||mode!==next||token!==version||account!==own()||room!==scope())return;if(next==='mine'&&(!state?.active||state.active.status!=='active')&&!state?.active?.dig&&!pearls(state?.active).length){preparing=true;signature='';render();}tick();}
   function icon(row,cls='mining-mineral-image'){const img=make('img',cls);img.src=row.icon;img.alt=row.name;img.draggable=false;return img;}
   function render(){
-    if(!open||!panel)return;const next=JSON.stringify([mode,state,catalog?.minerals?.length,busy,preparing,outcome,notice,noticeError,[...selection],profile.coins,picker,pendingSale?.body,saleAck?.receiptId]);if(signature===next)return;signature=next;const focus=document.activeElement?.getAttribute?.('aria-label');stopTravel();panel.replaceChildren();panel.className='mining-panel mining-'+(mode==='notice'?'instructions':mode);panel.setAttribute('aria-label',mode==='mine'?'银河七号采矿':mode==='bank'?'矿石回收区':'采矿须知');
+    if(!open||!panel)return;const next=JSON.stringify([mode,state,mode==='mine'?pearls(state?.active):null,catalog?.minerals?.length,busy,preparing,outcome,notice,noticeError,[...selection],profile.coins,picker,pendingSale?.body,saleAck?.receiptId]);if(signature===next)return;signature=next;const focus=document.activeElement?.getAttribute?.('aria-label');stopTravel();panel.replaceChildren();panel.className='mining-panel mining-'+(mode==='notice'?'instructions':mode);panel.setAttribute('aria-label',mode==='mine'?'银河七号采矿':mode==='bank'?'矿石回收区':'采矿须知');
     if(mode==='notice'){panel.append(button('mining-notice-close','关闭采矿须知',quit));}
     else if(!catalog||!state){panel.append(make('p','mining-loading','正在读取矿石资料…'),button('mining-retry','重新读取矿石资料',refresh),button('mining-close','关闭矿石窗口',quit));}
     else if(mode==='mine'){if(preparing)renderPreparation();else renderMine();}else renderBank();
@@ -87,6 +87,38 @@
   function renderPreparation(){
     const dialog=make('section','mining-ready');dialog.setAttribute('aria-label','采矿游戏提示');dialog.append(make('h2','mining-ready-title','游戏提示'),make('p','mining-ready-copy','坚持挖矿，就一定能挖到值钱的宝石。准备好了吗？开始挖矿吧！'));
     const yes=button('mining-ready-yes','确定开始这一轮采矿',beginRound),no=button('mining-ready-no','取消采矿准备',quit);yes.disabled=no.disabled=busy;dialog.append(yes,no);panel.append(dialog);
+  }
+  function pearls(session){
+    if(session?.sessionMode!=='timed-round'||session.pearlUsed||session.status!=='expired'||session.dig)return [];
+    const items=profile?.inventory?.items||[];
+    return [['16013','白珍珠',100],['16014','黑珍珠',200]].map(([id,name,seconds])=>({
+      id,name,seconds,count:items.filter(v=>String(v?.[1])===id).reduce((n,v)=>n+(v[3]===undefined?1:Number.isSafeInteger(v[3])&&v[3]>0?v[3]:0),0)
+    })).filter(row=>row.count>0);
+  }
+  let pearlChoice=null;
+  function offerPearls(cart,session){
+    const choices=pearls(session);
+    if(!choices.length)return;
+    const bar=make('div','mining-pearls'),selection=pearlChoice?.session===session.id&&choices.find(c=>c.id===pearlChoice.id);
+    const repaint=next=>{pearlChoice=next;signature='';render();};
+    function option(label,fn){
+      const b=button('mining-pearl-action',label,()=>{if(b.isConnected&&!busy&&state?.active?.id===session.id)fn();});
+      b.textContent=label;b.disabled=busy;bar.append(b);
+    }
+    if(selection){
+      bar.append(make('span','','使用 1 颗'+selection.name+'，保留矿坑并续挖 '+selection.seconds+' 秒？'));
+      option('再想想',()=>repaint(null));
+      option('确定补充',async()=>{
+        pearlChoice=null;
+        const r=await action('pearl',{sessionId:session.id,itemId:selection.id});
+        if(!r||!open||mode!=='mine'||r.pearl?.sessionId!==session.id||r.pearl.itemId!==selection.id)return;
+        outcome=null;target=null;wantedProbe='';signature='';render();
+      });
+    }else{
+      bar.append(make('span','','可续挖一次，也可关闭后免费重开。'));
+      for(const p of choices)option(p.name+' × '+p.count+'　+'+p.seconds+' 秒',()=>repaint({session:session.id,id:p.id}));
+    }
+    cart.append(bar);
   }
   function renderMine(){
     const patch=make('div','mining-ground');patch.addEventListener('click',clickGround);patch.append(button('mining-ground-close','停止并关闭采矿',quit));const session=state.active;
@@ -105,7 +137,7 @@
     if(outcome||session&&(session.status==='expired'||session.energy===0)&&!session.dig){
       const cart=make('div','mining-cart'),message=timeUp?'挖矿时间到啦，休息一下再挖吧。对了，银行的摩根行长在回收宝石哦，可以去了解下宝石的行情呐！':outcome?'恭喜你挖到了一个['+outcome.item.name+']，请继续努力哦。':session?.energy===0?'银河七号能量用完啦，休息一下再挖吧。银行的摩根行长在回收宝石哦！':'这一轮采矿时间到啦，休息一下再挖吧。银行的摩根行长在回收宝石哦！';
       if(outcome&&!timeUp){const row=mineral(outcome.item.id);if(row)cart.append(make('i','mining-cart-shadow'),icon(row,'mining-cart-mineral'));}const copy=make('p','mining-cart-copy',message);copy.setAttribute('role','status');cart.append(copy);
-      if(timeUp){cart.className+=' mining-cart-time-up';const close=button('mining-time-up-close','结束这一轮采矿',quit);close.disabled=busy;cart.append(close);}
+      if(timeUp){cart.className+=' mining-cart-time-up';const close=button('mining-time-up-close','结束这一轮采矿',quit);close.disabled=busy;cart.append(close);offerPearls(cart,session);}
       else{const continued=button('mining-continue','继续工作',async()=>{outcome=null;signature='';if(session&&(session.status==='expired'||session.energy===0)){if(!await action('stop',{sessionId:session.id}))return;await action('start');}render();});continued.textContent='继续工作';continued.disabled=busy;cart.append(continued);}panel.append(cart);
     }
   }
