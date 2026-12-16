@@ -152,5 +152,5 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
   }
   function changed(c){const p=active.get(c);if(p)check(p);}
   function tick(time=now()){for(const p of new Set(active.values()))check(p,time,false);}
-  return {receive,leave,changed,tick};
+  return {receive,leave,changed,tick,busy:c=>active.has(c)};
 }

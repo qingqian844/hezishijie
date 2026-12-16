@@ -76,7 +76,9 @@
     if(!catalogTask)catalogTask=root.BoxAPI.request('/legacy/data/mission-catalog.json',{adoptProfile:false}).then(data=>{
       if(!Array.isArray(data?.missions)||!Array.isArray(data.chapters))throw Error('任务书没有完整载入，请重试');
       // 保持原始任务档案不变；原邮箱中心已停用，展示与本地阅读任务一致的步骤。
-      catalog={...data,missions:data.missions.map(m=>!['1022','1023','1026','1032','1033','1035','1036','1042'].includes(m.id)?m:{...m,steps:m.steps.map(s=>{
+      catalog={...data,missions:data.missions.map(m=>!['1013','1014','1022','1023','1026','1032','1033','1035','1036','1042'].includes(m.id)?m:{...m,steps:m.steps.map(s=>{
+        if(m.id==='1013'&&s.number===2)return {...s,tip:'在自己的精灵小屋打开孵化箱，孵出一只精灵。已有精灵可在孵化箱购买新的蛋。'};
+        if(m.id==='1014'&&s.number===3)return {...s,tip:'在精灵小屋里选一只随身精灵，新开一局寻宝。按箭头和距离挖到宝藏，就可以回来领任务奖励。'};
         if(m.id==='1026'&&s.number===2)return {...s,tip:'拖动贴纸到图案相同的包裹上。至少贴对一件，等本局结束后再回来找伊妹妹。'};
         if(m.id==='1033'&&s.number===3)return {...s,tip:'在包子铺接住包子，拿到分数并完成一局。包一笼的怀旧版也算哦。'};
         if(m.id==='1035'&&s.number===3)return {...s,tip:'在咖啡馆用四张牌算出 24，答对一题，等成绩保存。'};
@@ -328,6 +330,8 @@
     ['1007',['grey','butterfly','study']],['1008',['grey','tap']]
   ]);
   const links=new Map([
+    ['1013:2',['spirit-hatch','打开孵化箱','BoxCompanions','openIncubator']],
+    ['1014:3',['spirit-treasure','带精灵去寻宝','BoxGame','openActivity','spiritTreasure','精灵寻宝']],
     ['1022:2',['rules-reading','翻开公民守则','BoxGame','openActivity','citizenRules','翻开公民守则']],
     ['1022:4',['account-security','阅读盒号保护说明','BoxGame','openActivity','protection','阅读盒号保护说明']],
     ['1023:3',['help-reading','查看帮助中心','BoxHandbook','showHelp']],

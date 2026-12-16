@@ -141,7 +141,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       if(!session||typeof session.then==='function'||String(session.account)!==c.account||session.sessionId!==c.sessionId)return null;
       store.assertIpAllowed?.(c.ip);
     }catch{return null;}
-    return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:c.scene==='tang'?c.teamId:null,moving:!!c.moving,pose:pose(c)};
+    return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',teamId:c.scene==='tang'?c.teamId:null,moving:!!c.moving,pose:pose(c),...(c.scene==='spiritRoom'&&spiritPairs.busy(c)?{spiritInteraction:true}:{})};
   }
   async function notifyYinweiDuels(values){
     for(const account of new Set(values||[])){const c=accounts.get(String(account));if(c&&!c.removed&&await authenticated(c))send(c,{type:'yinwei-duel-updated',account:c.account});}

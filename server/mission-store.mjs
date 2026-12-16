@@ -24,6 +24,7 @@ const sceneActivities=Object.freeze({
   paintingSubmitted:['paintingRoom','doodleBoard_0'],paintingViewed:['paintingRoom','showDoodle_0'],
   storyRead:['book','storypp_0'],storySubmitted:['book','sendStory_0'],mookRead:['book','readMook_0_1'],
   rulesRead:['townHall','readRules_1'],protectionRead:['townHall','1022_4_0_openUrl'],
+  spiritTreasure:['spiritRoom','app_spriteTreasure_1'],
   yinweiSale:['3','sellYinWeiGoods_1_1'],
   drawRound:['coffee2','drawGuess_0'],topicChat:['coffee2','themepp_1'],
   helpRead:['townHall','helpChannel_0'],diyRead:['factory','diyBook_0']
@@ -398,7 +399,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       if(!owned&&!prop)fail(400,'MISSION_EVIDENCE','商品购买记录无效');
       event='antMall_1_1';receipt='shop:'+key(payload.receiptId);
     }else if(kind==='spiritAction'){
-      if(payload.action!=='hatch'||payload.success!==true||!profile.inventory?.spirits?.some(row=>(row.instanceId||row.id)===payload.instanceId))fail(400,'MISSION_EVIDENCE','精灵试炼需要专用真实胜利回执；寻宝尚无可信业务生产者');
+      if(payload.action!=='hatch'||payload.success!==true||!profile.inventory?.spirits?.some(row=>(row.instanceId||row.id)===payload.instanceId))fail(400,'MISSION_EVIDENCE','精灵孵化、试炼和寻宝需要各自的实际完成记录');
       event='app_hatchSprite_0';receipt='spirit:'+key(payload.receiptId);
     }else if(kind==='spiritTrial'){
       const proof=validateSpiritTrial(profile,payload,data);event=proof.eligible?'app_spriteTrial_1':'';receipt=proof.receiptId;
@@ -455,12 +456,19 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
   }
   // Business stores call this after completing a concrete action, in the same
   // SQLite transaction. Not a generic client event, nor a recordTrustedAction kind.
+  // Bind play to the exact active objective *before* rolling a new board.
+  function sceneStepKey(profile,action){
+    const entry=own(sceneActivities,action)&&sceneActivities[action],data=read(profile.account),{step}=current(data);
+    if(!entry||profile.scene!==entry[0]||!step||!inScene(profile,step)||!Number.isSafeInteger(data.acceptedAt)||
+      data.dialogueIndex<step.dialogues.length||!step.requirements.some(r=>match(r.point,entry[1])))return null;
+    return [data.activeId,data.step,data.acceptedAt].join(':');
+  }
   function recordSceneStep(profile,action,source,startedAt){
     const entry=own(sceneActivities,action)&&sceneActivities[action];
     if(!entry||profile.scene!==entry[0])fail(400,'MISSION_EVIDENCE','互动地点不匹配');
     const receipt='scene:'+action+':'+key(source);
     const data=read(profile.account),{step}=current(data);
-    if(action==='drawRound'&&(!Number.isSafeInteger(startedAt)||!Number.isSafeInteger(data.acceptedAt)||startedAt<data.acceptedAt))return false;
+    if((action==='drawRound'||action==='spiritTreasure')&&(!Number.isSafeInteger(startedAt)||!Number.isSafeInteger(data.acceptedAt)||startedAt<data.acceptedAt))return false;
     if(!step||!inScene(profile,step)||data.dialogueIndex<step.dialogues.length||
       one('SELECT 1 FROM mission_receipts WHERE account=? AND event_id=?',profile.account,receipt)||
       !addPoint(data,step,entry[1]))return false;
@@ -473,5 +481,5 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
     if(!own(missionHooks,kind))fail(400,'MISSION_EVENT','未支持的任务事件');
     return transaction(()=>{const profile=requireProfile(account),migrated=ensureCitizen(profile),result=missionHooks[kind](profile,payload);if(result.changed||migrated)persist(profile);return {profile,...result,serverTime:now()};});
   }
-  return {missionCatalog,getMissions,missionAction,missionHooks,recordTrustedAction,recordSceneStep,markMissionGame};
+  return {missionCatalog,getMissions,missionAction,missionHooks,recordTrustedAction,recordSceneStep,sceneStepKey,markMissionGame};
 }

@@ -235,7 +235,8 @@
       ['图鉴','精灵图鉴','companions/tutorial/kunta-elder-v1.png',()=>openAlbum()],
       ['试炼','精灵试炼','companions/tutorial/guide-battle-v1.png',()=>openTrial()],
       ['背包','精灵背包','bb_button/spirit.png',()=>openSpirits()],
-      ['孵化','精灵孵化箱','companions/tutorial/guide-hatch-v1.png',()=>openIncubator()]
+      ['孵化','精灵孵化箱','companions/tutorial/guide-hatch-v1.png',()=>openIncubator()],
+      ['寻宝','精灵寻宝','scene-gifts/ordinary-gift-today-v2.png',()=>root.BoxGame?.openActivity('spiritTreasure','精灵寻宝')]
     ];
     shortcuts.forEach(([text,title,art,click],i)=>{
       const el=control('spirit-room-link',title,click),icon=make('img','');

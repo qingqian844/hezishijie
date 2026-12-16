@@ -1,0 +1,104 @@
+// 1014.xml only preserves app_spriteTreasure_* and "带着精灵去挖宝".
+// The compass, free digs and daily leaf are local rules, not a recovered SWF.
+import {randomInt,randomUUID} from 'node:crypto';
+import {ApiError} from './auth.mjs';
+import {SPIRIT_BY_ID} from './spirit-catalog.mjs';
+import {createSpiritState} from './spirit-state.mjs';
+import {grantMedicines} from './spirit-medicines.mjs';
+
+const cols=5,rows=4,tiles=cols*rows;
+const day=ms=>Math.floor((ms+8*3600000)/86400000);
+const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
+function digHint(cell,target){
+  const dx=target%cols-cell%cols,dy=Math.floor(target/cols)-Math.floor(cell/cols);
+  const distance=Math.abs(dx)+Math.abs(dy);
+  const arrow=[['↖','↑','↗'],['←','★','→'],['↙','↓','↘']][Math.sign(dy)+1][Math.sign(dx)+1];
+  return {cell,arrow,distance};
+}
+function validate(body){
+  const start=body?.action==='start',dig=body?.action==='dig';
+  const prop=start?'instanceId':'cell';
+  if(!body||typeof body!=='object'||Array.isArray(body)||(!start&&!dig)||
+    Object.keys(body).some(k=>!['action','requestId','revision',prop].includes(k))||
+    !Number.isSafeInteger(body.revision)||body.revision<0||
+    typeof body.requestId!=='string'||!/^[0-9a-f]{32}$/.test(body.requestId)||
+    (start?(typeof body.instanceId!=='string'||!body.instanceId||body.instanceId.length>96):
+      (!Number.isSafeInteger(body.cell)||body.cell<0||body.cell>=tiles)))
+    fail(400,'TREASURE_FIELDS','请选择精灵或要挖的方格。');
+  return JSON.stringify([body.action,body.revision,body[prop]]);
+}
+
+export function createSpiritTreasureStore({db,one,run,transaction,now,getLiveActor,requireProfile,persist,spirits,sceneStepKey,recordSceneStep}){
+  // One recoverable board per player, not one row per dig. Keep the answer
+  // private: spirit_state is also used by the spirit UI and lesson service.
+  db.exec(`CREATE TABLE IF NOT EXISTS spirit_treasure(
+    account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    data TEXT NOT NULL CHECK(json_valid(data))) STRICT;`);
+  const stock=createSpiritState({db,one,run,now});
+  function locate(account,context){
+    const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId}),p=requireProfile(account);
+    if(!live||live.server!==p.server||p.scene!=='spiritRoom'||live.scene!==p.scene||
+       live.owner!==account||(p.visitOwner||account)!==account)
+      fail(409,'TREASURE_SCENE','请回到自己的精灵小屋，等房间连接好再寻宝。');
+    // Use the normal migration for old starter pets without an instance id.
+    const {profile,spirits:{owned,preferred}}=spirits.getSpirits(account);
+    const pets=owned.filter(row=>row.location==='bag').map(({id,instanceId,name,level,hp})=>({
+      id,instanceId,name,level,image:SPIRIT_BY_ID.get(id).image,first:instanceId===(preferred||profile.spiritInstance),
+      reason:hp<1?'需要恢复体力':live.spiritInteraction||!spirits.spiritAvailable(account,instanceId)?'正在互动、培养或战斗':''
+    }));
+    const row=one('SELECT data FROM spirit_treasure WHERE account=?',account);
+    const data=row?JSON.parse(row.data):{revision:0,prizeDay:null,round:null};
+    const task=sceneStepKey(profile,'spiritTreasure');
+    return {profile,data,pets,task};
+  }
+  function present({profile:p,data,pets,task},extra={}){
+    const r=data.round;
+    const round=r&&{id:r.id,instanceId:r.instanceId,name:r.name,image:r.image,done:r.done,
+      digs:r.digs.map(cell=>digHint(cell,r.target)),award:!!r.award,advanced:!!r.advanced,
+      restartForMission:!!(task&&!r.done&&r.task!==task)};
+    return {account:p.account,scene:p.scene,server:p.server,revision:data.revision,cols,rows,
+      pets,round,mission:!!task,canEarn:data.prizeDay<day(now())||data.prizeDay===null,...extra};
+  }
+  function getSpiritTreasure(account,context){
+    return transaction(()=>present(locate(account,context)));
+  }
+  function spiritTreasureAction(account,body,context){
+    const signature=validate(body);
+    return transaction(()=>{
+      const ctx=locate(account,context),{data,pets,profile,task}=ctx;
+      if(data.last===body.requestId){
+        if(data.signature!==signature)fail(409,'TREASURE_ID','这次操作与之前收到的不一致，请重新读取。');
+        return present(ctx,{replayed:true});
+      }
+      if(data.revision!==body.revision)fail(409,'TREASURE_STALE','地图已变化，请重新读取。');
+      const start=body.action==='start',r=data.round,time=now();
+      if(!start&&(!r||r.done))fail(409,'TREASURE_ENDED','请先开始一局寻宝。');
+      const pet=pets.find(row=>row.instanceId===(start?body.instanceId:r.instanceId));
+      if(!pet||pet.reason)fail(409,'TREASURE_PET',pet?pet.name+pet.reason+'。':'请先把这只精灵放进随身背包。');
+      let updated=false;
+      if(start){
+        data.round={id:randomUUID(),instanceId:pet.instanceId,name:pet.name,image:pet.image,startedAt:time,task,
+          target:randomInt(tiles),digs:[],done:false};
+      }else{
+        if(r.digs.includes(body.cell))fail(409,'TREASURE_DUG','这里已经挖过啦。');
+        r.digs.push(body.cell);
+        if(body.cell===r.target){
+          r.done=true;
+          if(data.prizeDay===null||data.prizeDay<day(time)){
+            const backpack=stock.read(account);
+            grantMedicines(backpack,[{id:'leaf',count:1}]);stock.write(account,backpack);
+            data.prizeDay=day(time);r.award=true;
+          }
+          r.advanced=!!task&&r.task===task&&recordSceneStep(profile,'spiritTreasure',r.id,r.startedAt);
+          if(r.advanced)ctx.task=sceneStepKey(profile,'spiritTreasure');
+          updated=r.award||r.advanced;
+          if(updated)persist(profile);
+        }
+      }
+      data.revision++;data.last=body.requestId;data.signature=signature;
+      run('INSERT INTO spirit_treasure VALUES(?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data',account,JSON.stringify(data));
+      return present(ctx,updated?{profile}:{});
+    });
+  }
+  return {getSpiritTreasure,spiritTreasureAction};
+}

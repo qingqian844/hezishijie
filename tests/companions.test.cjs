@@ -425,3 +425,13 @@ test('resuming without an active fight reads once, not a recursive refresh loop'
   assert.equal(e.requests.filter(call=>call.url).length,1);assert.match(e.get('.fight-result').textContent,/没有进行中的战斗/);
   e.label('关闭').click();assert.equal(e.api.visible,false);e.db.close();
 });
+
+test('寻宝在本人小屋右侧，离开后失效，不在本地伪造成功事件',async()=>{
+  const e=await setup({scene:'spiritRoom',server:1}),calls=[];
+  e.context.BoxGame={openActivity:(...args)=>calls.push(args)};
+  nursery(e);await settle();e.api.close();
+  const b=[...e.get('#spiritRoomTools').querySelectorAll('button')].find(el=>el.getAttribute('aria-label')==='精灵寻宝');assert.ok(b);b.click();
+  assert.deepEqual(calls,[['spiritTreasure','精灵寻宝']]);
+  e.api.sceneChanged();b.click();assert.equal(calls.length,1);
+  assert.equal(e.requests.some(r=>r.opts?.method==='POST'),false);
+});
