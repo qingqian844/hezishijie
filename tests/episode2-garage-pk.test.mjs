@@ -9,7 +9,7 @@ const tables=['users','garage_state','garage_pk_sessions','garage_pk_locks','gar
 function fixture(t){
  const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'garage-pk-')),filename=join(directory,'world.sqlite');
  let time=2000000000000,serial=9140000,nonce=0,store;const presence=new Map(),notifications=[],extraStores=[];
- const open=()=>store=createStore({filename,now:()=>time,accountNumber:()=>String(++serial),getPresence:account=>presence.get(account)||{online:false,authenticated:false},onGaragePkCommitted:accounts=>{notifications.push({accounts,counts:inspect(db=>db.prepare('SELECT COUNT(*) AS n FROM garage_pk_completions').get().n)});}});open();
+ const open=()=>store=createStore({filename,now:()=>time,accountNumber:()=>String(++serial),getLiveActor:account=>presence.get(account),getPresence:account=>presence.get(account)||{online:false,authenticated:false},onGaragePkCommitted:accounts=>{notifications.push({accounts,counts:inspect(db=>db.prepare('SELECT COUNT(*) AS n FROM garage_pk_completions').get().n)});}});open();
  function inspect(fn){const db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
  const rows=table=>inspect(db=>db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all());
  const snapshot=()=>JSON.stringify(tables.map(table=>[table,rows(table)]));
@@ -186,4 +186,59 @@ test('an ice cream racer keeps its model, stats and earned livery in both PK vie
   assert.doesNotMatch(JSON.stringify(view),/"scoops"|"iceCream"|"farmLevel"/);
  }
  assert.equal(x.finish(next).status,'completed');
+});
+
+test('改装按同一辆车及品质核算好友完赛，拒绝借车、伪造和重放，豪华封顶',t=>{
+ const x=fixture(t),ctx={sessionId:'fixture'},payload={action:'tuneCar',instanceId:x.opponent,previousTier:0};
+ const tune=(tier=0)=>x.store.garageAction(x.b,{...payload,previousTier:tier},ctx);
+ const plans=()=>x.store.getGarage(x.b).garage.tuning;
+ const coins=x.store.getProfile(x.b).coins;
+ assert.equal(x.store.getGarage(x.a,x.b).garage.tuning,undefined);
+ rejected(()=>x.store.garageAction(x.a,{...payload,instanceId:x.own},ctx),'GARAGE_TUNE_ROOM');
+ rejected(()=>x.store.garageAction(x.b,payload),'GARAGE_TUNE_ROOM');
+ rejected(()=>x.store.garageAction(x.b,{...payload,instanceId:x.own},ctx),'GARAGE_CAR_NOT_OWNED');
+ rejected(()=>x.store.garageAction(x.b,{...payload,parts:['43000051']},ctx),'GARAGE_FIELDS');
+ const ids=[];
+ for(let tier=0;tier<4;tier++){
+  assert.equal(plans()[0].finishes,0);
+  rejected(()=>tune(tier),'GARAGE_TUNE_PARTS');
+  for(let i=1;i<=5;i++){
+   const pk=x.start();
+   if(i===1){
+    rejected(()=>tune(tier),'GARAGE_PK_BUSY');
+    assert.equal(plans()[0].finishes,0);
+    if(tier)assert.ok(pk.racers[1].durationMs<pk.racers[0].durationMs);
+   }
+   x.finish(pk);
+   x.store.sweepGaragePk();
+   assert.equal(plans()[0].parts.filter(p=>p.source).length,i);
+  }
+  x.reopen();
+  const result=tune(tier),car=result.garage.cars[0];
+  assert.equal(car.quality,['初级','中级','高级','豪华'][tier]);
+  assert.equal(car.level,1);assert.equal(car.stats.speed,44+2*tier);
+  ids.push(...result.tuned.parts);
+  rejected(()=>tune(tier),'GARAGE_TUNE_CHANGED');
+  assert.equal(result.profile.coins,coins);
+ }
+ assert.deepEqual(ids,Array.from({length:20},(_,i)=>String(43000051+i)));
+ rejected(()=>tune(4),'GARAGE_TUNE_MAX');
+ assert.equal(plans()[0].next,null);
+ assert.equal(x.store.getGarage(x.a).garage.tuning[0].finishes,20);
+ assert.equal(x.store.getGarage(x.a).garage.cars[0].stats.speed,42);
+});
+
+test('同档训练完成获得图纸，普通训练不发剩余四件，收集不能跳档',t=>{
+ const x=fixture(t),act=body=>x.store.garageAction(x.b,body,{sessionId:'fixture'}),instanceId=x.opponent;
+ const tune=()=>act({action:'tuneCar',instanceId,previousTier:0});
+ const {training}=act({action:'train',instanceId,mode:'basic'});
+ rejected(tune,'GARAGE_TRAINING_ACTIVE');
+ x.advance(60000);
+ const trained=act({action:'finishTraining',trainingId:training.trainingId});
+ assert.deepEqual(trained.garage.tuning[0].parts.map(p=>p.source),[null,null,null,null,'训练']);
+ assert.equal(trained.garage.cars[0].diagramTier,undefined);
+ for(let i=0;i<3;i++)x.finish(x.start());
+ rejected(tune,'GARAGE_TUNE_PARTS');
+ x.finish(x.start());
+ assert.equal(tune().garage.tuning[0].parts.some(p=>p.source),false);
 });

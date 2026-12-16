@@ -35,7 +35,8 @@ test('real owned car opens recorded field hierarchy with five appearance preview
  assert.equal(all(e,'.garage-paint-color').length,0);assert.equal(e.button('装饰').disabled,true);assert.equal(e.button('恢复').disabled,true);
  assert.equal(e.get('.garage-paint-page').textContent,'1/1');assert.match(e.get('.garage-paint-note').textContent,/PK 完赛 0\/1/);
  e.button('取消').click();assert.equal(e.api.mode,'carDetails');
- for(const label of ['改装','研发']){const control=e.button(label);assert.equal(control.disabled,true);assert.match(control.title,/原规则未知/);control.click();}
+ assert.equal(e.button('改装').disabled,false);
+ {const control=e.button('研发');assert.equal(control.disabled,true);assert.match(control.title,/原规则未知/);control.click();}
  assert.equal(e.button('训练').disabled,false);assert.equal(e.button('挑战赛').disabled,false);assert.match(e.button('挑战赛').title,/单人挑战/);assert.equal(e.button('拉力赛').disabled,false);
  e.button('返回我的赛车').click();assert.equal(e.api.mode,'cars');assert.equal(e.get('.garage-cars-page').textContent,'1/1');
  assert.equal(e.api.state.selectedCarId,id);assert.equal(writes(e).length,0);assert.equal(savedGarage(e),garage);assert.equal(JSON.stringify(e.saved),profile);
@@ -146,4 +147,33 @@ test('拉力赛：详情预览不报名，指定车辆五车同跑，按时加�
  e.button('查看比赛结果').click();await settle();assert.match(e.get('.garage-growth-race-result').textContent,/第 [1-5] 名/);
  assert.equal(e.intervals.size,0);assert.equal(e.api.state.race.status,'finished');
  assert.equal(e.api.state.energy,4800);assert.equal(e.api.state.cars[0].xp,0);
+});
+
+test('从苹果车详情查看改装；训练营两项真实奖励齐备才可装配，升级后详情与下一级同步',async()=>{
+ const e=await setup({claimed:true}),account='1000001',run=body=>e.store.garageAction(account,body);
+ e.api.openCars();await settle();e.get('.garage-cars-owned').click();e.button('改装').click();await settle();
+ assert.equal(e.api.mode,'tune');assert.equal(e.button('确认改装').disabled,true);
+ assert.equal(all(e,'.garage-tune-icon').length,5);
+ const instanceId=e.api.state.cars[0].instanceId;
+ const {training}=run({action:'train',instanceId,mode:'basic',lesson:true});
+ e.advance(60000);run({action:'finishTraining',trainingId:training.trainingId});
+ assert.equal(run({action:'claimTrainingLesson'}).garage.tuning[0].ready,false);
+ const {lessonId}=run({action:'startRaceLesson'});e.advance(3600);run({action:'tapRaceBubble',lessonId});
+ e.advance(2400);run({action:'claimRaceLesson',lessonId});
+ e.button('返回详情').click();e.button('改装').click();await settle();
+ const submit=e.button('确认改装');assert.equal(submit.disabled,false);
+ submit.click();submit.click();await settle();
+ assert.equal(writes(e).length,1);assert.equal(e.button('确认改装').disabled,true);
+ assert.match(e.get('.garage-tune-note').textContent,/改装成功/);
+ e.button('返回详情').click();assert.equal(all(e,'.garage-car-detail-field')[3].querySelector('dd').textContent,'初级');
+ e.button('返回我的赛车').click();assert.equal(e.api.mode,'cars');
+});
+
+test('初级训练营仅供原车；同名其他车、冰淇淋车不借用图纸或完赛记录',async()=>{
+ const e=await setup({claimed:true}),data=replaceCars(e,3);
+ data.lessons={training:{receiptId:'test'},racing:{receiptId:'test2'}};
+ data.cars[1].researchJobId='test-car';data.cars[2].id='41000099';data.cars[2].diagramTier=0;
+ e.db.prepare('UPDATE garage_state SET data=? WHERE account=?').run(JSON.stringify(data),'1000001');
+ const {tuning}=e.store.getGarage('1000001').garage;
+ assert.deepEqual(tuning.map(p=>p.parts.filter(part=>part.source).length),[5,0,1]);
 });

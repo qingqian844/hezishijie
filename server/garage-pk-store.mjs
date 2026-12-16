@@ -45,7 +45,7 @@ export function createGaragePkStore({db,one,run,transaction,requireProfile,persi
   bump(row);write(row,time);
   for(const account of people(row)){
    const own=racers.find(r=>r.account===account),opponent=racers.find(r=>r.account!==account),outcome=row.data.result.placements.find(p=>p.account===account).outcome;
-   const receipt={id:'garage-pk:'+row.pk_id+':'+account,pkId:row.pk_id,account,opponent:opponent.account,garageOwner:row.garage_owner,ownCarInstanceId:own.car.instanceId,opponentCarInstanceId:opponent.car.instanceId,rulesVersion:row.data.rulesVersion,sourceKind:'friend-pk',acceptedAt:row.data.acceptedAt,startedAt:row.data.startsAt,participatedAt:own.participatedAt,completedAt:time,outcome,endReason:row.data.endReason,fee:{...R.fee},reward:null};
+   const receipt={id:'garage-pk:'+row.pk_id+':'+account,pkId:row.pk_id,account,opponent:opponent.account,garageOwner:row.garage_owner,ownCarInstanceId:own.car.instanceId,ownTier:own.car.tuneTier??0,opponentCarInstanceId:opponent.car.instanceId,rulesVersion:row.data.rulesVersion,sourceKind:'friend-pk',acceptedAt:row.data.acceptedAt,startedAt:row.data.startsAt,participatedAt:own.participatedAt,completedAt:time,outcome,endReason:row.data.endReason,fee:{...R.fee},reward:null};
    run('INSERT INTO garage_pk_completions VALUES(?,?,?,?,?,?)',row.pk_id,account,opponent.account,receipt.id,JSON.stringify(receipt),time);
   }
   // Both completions must exist before either hook validates the same DB.
@@ -123,5 +123,9 @@ export function createGaragePkStore({db,one,run,transaction,requireProfile,persi
  // Only terminal, valid races write a single per-player completion. Do not
  // use the limited UI history, invites or mission progress as entitlement.
  const completedFriendRaces=account=>one('SELECT count(*) AS n FROM garage_pk_completions WHERE account=?',account).n;
- return {garagePkCatalog,getGaragePk,completedFriendRaces,garagePkAction,garagePkPresenceChanged,sweepGaragePk,isGaragePkBusy(account,exceptPkId){const row=current(account);return !!row&&live.has(row.status)&&row.pk_id!==exceptPkId;}};
+ // Pre-tuning receipts were all earned on entry-grade cars.
+ const partRuns=account=>all(`SELECT json_extract(detail,'$.ownCarInstanceId') AS instanceId,
+   coalesce(json_extract(detail,'$.ownTier'),0) AS tier,count(*) AS runs
+   FROM garage_pk_completions WHERE account=? GROUP BY 1,2`,account);
+ return {garagePkCatalog,getGaragePk,completedFriendRaces,partRuns,garagePkAction,garagePkPresenceChanged,sweepGaragePk,isGaragePkBusy(account,exceptPkId){const row=current(account);return !!row&&live.has(row.status)&&row.pk_id!==exceptPkId;}};
 }

@@ -148,7 +148,7 @@
  function result(pk){
   const mine=pk.result.placements.find(row=>row.account===bound.actor),opponent=pk.result.placements.find(row=>row.account!==bound.actor),sheet=node('section','garage-pk-result');sheet.setAttribute('aria-label','好友赛车PK比赛结果');
   sheet.append(node('h3','','比赛结果'),node('strong','garage-pk-rank',mine.outcome==='draw'?'平局':mine.outcome==='won'?'获胜 · 第 '+mine.place+' 名':'第 '+mine.place+' 名'),node('p','garage-pk-participated','参与完成'),node('p','garage-pk-result-times',pk.racers.map(racer=>racer.name+'  '+(racer.durationMs/1000).toFixed(2)+'秒').join('\n')),button('garage-pk-result-ok','返回车库',returnGarage));
-  if(pk.receipt)sheet.append(node('p','garage-pk-paint-note','回自己的车库，点苹果车 → 装饰查看涂装'));
+  if(pk.receipt)sheet.append(node('p','garage-pk-paint-note','回车库点赛车：装饰查看涂装，改装查看零件'));
   sheet.dataset.outcome=mine.outcome;sheet.dataset.opponentOutcome=opponent.outcome;panel.append(sheet);
  }
  function render(){

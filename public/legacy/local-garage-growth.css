@@ -657,3 +657,18 @@
 #garageGrowthLayer [data-rally] .garage-growth-race-result p{font-size:19px;margin:14px 0}
 #garageGrowthLayer [data-rally] .garage-growth-race-result small{font-size:17px;display:block;margin-bottom:16px}
 #garageGrowthLayer .garage-growth-race-guide-controls{left:370px}
+
+#garageGrowthLayer .garage-growth-tune .garage-lesson-board{left:167px;top:105px}
+#garageGrowthLayer .garage-tune-box{position:absolute;inset:37px 48px 95px;color:#fff;text-shadow:0 1px 2px #251820;font:bold 16px/1.5 "Microsoft YaHei",sans-serif;text-align:center}
+#garageGrowthLayer .garage-tune-heading{display:flex;align-items:center;justify-content:center;gap:20px;text-align:left}
+#garageGrowthLayer .garage-tune-car{width:104px;height:80px;object-fit:contain}
+#garageGrowthLayer .garage-tune-heading b{font-size:23px;color:#fff28a}
+#garageGrowthLayer .garage-tune-parts{display:flex;gap:6px;margin:6px 0 9px}
+#garageGrowthLayer .garage-tune-parts>div{flex:1;background:#3a3030;border:2px solid #312126;border-radius:12px;box-shadow:inset 0 2px 2px #0007;padding:4px 0}
+#garageGrowthLayer .garage-tune-parts .ready{background:#215957;border-color:#84f8cc}
+#garageGrowthLayer .garage-tune-icon{display:block;width:47px;height:36px;margin:auto;object-fit:contain}
+#garageGrowthLayer .garage-tune-parts .missing img{filter:grayscale(1);opacity:.6}
+#garageGrowthLayer .garage-tune-parts small{display:block;color:#fff39c}
+#garageGrowthLayer .garage-tune-box p{margin:0}
+#garageGrowthLayer .garage-tune-note{color:#ffe784;display:block;margin:4px 0}
+#garageGrowthLayer .garage-tune-max{font-size:22px;display:block;margin:50px 0 22px}

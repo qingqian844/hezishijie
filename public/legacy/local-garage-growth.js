@@ -528,7 +528,8 @@
    panel.dataset.switchable='yes';
    panel.append(choose);
   }
-  const upgrade=button('garage-car-detail-modify','改装',()=>{},true);upgrade.title='原规则未知，暂未开放';
+  const upgrade=button('garage-car-detail-modify','改装',()=>inGarage(()=>openTune(row.instanceId)),!(apple||icy)||!idle);
+  upgrade.title=readOnly()?'不能改装好友的赛车':!(apple||icy)?'该车暂不支持改装':idle?'查看本车改装零件':'请先结束当前训练或比赛';
   const rallyEntry=button('garage-car-detail-rally','拉力赛',()=>openRally(row.instanceId),!idle);
   rallyEntry.title=idle?'查看盒子拉力赛报名条件':readOnly()?'请回到自己的车库参赛':'请先结束当前训练或比赛';
   panel.append(upgrade,rallyEntry);
@@ -1035,6 +1036,54 @@
  // 1011 is the player's own rally, not Paopao's scripted demonstration.
  // Opening the race card never signs up. One explicit click binds the car
  // and the previous race, so a delayed second click can't spend energy.
+ let tuneResult='';
+ function openTune(id){
+  if(!atOwnGarage()||viewBusy())return;
+  detailCarId=id;tuneResult='';
+  if(!layer)detailReturn='cars';
+  mount('tune','赛车改装');reload();
+ }
+ function tune(){
+  header('赛车改装');yardBackdrop();
+  const board=garageBoard('赛车改装'),box=make('div','garage-tune-box');
+  panel.append(make('div','garage-lesson-dim'),board,status());
+  const choices=make('div','garage-rally-choices');
+  board.append(box,choices);
+  const row=detailCar(),plan=state?.tuning?.find(p=>p.instanceId===detailCarId);
+  if(!row||!plan){
+   box.append(make('p','','正在确认小车与零件…'));
+   choices.append(button('garage-growth-race-start','重新读取',reload));return;
+  }
+  const main=make('div','garage-tune-heading'),desc=make('div','');
+  main.append(carImage(row,'garage-tune-car',row.name),desc);
+  desc.append(make('b','',row.name+'  ·  '+plan.current+(plan.next?'  →  '+plan.next:'品质')));
+  const stats=[['speed','速度'],['acceleration','加速'],['handling','操控']];
+  desc.append(make('div','',stats.map(([key,label])=>label+' '+row.stats[key]+(plan.next?' → '+plan.stats[key]:'')).join('　')));
+  box.append(main);
+  choices.append(button('garage-growth-race-start','返回详情',()=>openCarDetails(row.instanceId,detailReturn)));
+  if(plan.next){
+   const tray=make('div','garage-tune-parts');
+   for(const [i,part] of plan.parts.entries()){
+    const tile=make('div',part.source?'ready':'missing');
+    tile.append(prop(['tire','wrench','energy','gears','task'][i],'garage-tune-icon'),
+     make('b','',part.name),make('small','',part.source?'✓ '+part.source:'未获得'));
+    tray.append(tile);
+   }
+   const help=plan.rookie&&!plan.ready?'新手训练营：完成训练和比赛两项教学，领完奖励也能集齐。':'确认后装上这五件零件；下一档需要重新收集。';
+   box.append(tray,make('p','','本档好友 PK 已完赛 '+plan.finishes+' 场，每场依次得一件。训练完成也能拿图纸。'),make('p','',help));
+   const locked=!plan.ready||!!state.training||state.race?.status==='active';
+   choices.append(button('garage-growth-race-start','确认改装',async()=>{
+    if(!atOwnGarage())return;
+    const view=revision;
+    const result=await action({action:'tuneCar',instanceId:row.instanceId,previousTier:plan.tier});
+    if(view!==revision||!atOwnGarage())return;
+    if(result?.tuned?.instanceId===row.instanceId){tuneResult=result.message;render();}
+    else reload();
+   },locked));
+  }else box.append(make('b','garage-tune-max','已集齐四档零件，改装完成！'));
+  const note=make('strong','garage-tune-note',tuneResult||'本地规则 · 零件仅限本车使用，改装不扣盒币');
+  note.setAttribute('role','status');box.append(note);
+ }
  function openRally(id){
   syncOwner();
   return inGarage(()=>{
@@ -1158,7 +1207,7 @@
   panel.querySelectorAll('.garage-growth-race-car').forEach(el=>{el.style.left=(10+Math.min(1,Math.max(0,(time()-Number(el.dataset.started))/Number(el.dataset.duration)))*690)+'px';});
  }
  function startClock(){clearInterval(timer);timer=setInterval(tick,100);tick();}
- function render(){if(!panel||mode==='pending')return;clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,paint,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,rally,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
+ function render(){if(!panel||mode==='pending')return;clearInterval(timer);timer=0;panel.replaceChildren();if(readOnly()&&!['garage','cars','carDetails'].includes(mode))mode='garage';const renderers={garage,exchange,cars,carDetails,paint,tune,guide,intro,lesson:lessonView,modes,training,supply,equipment,tire,tasks,raceGuide,rally,race,raceDemo:raceDemoView};renderers[mode]?.();if(mode!=='raceDemo'&&!readOnly())showLevelUp();}
  function open(){syncOwner();mount('garage','我的赛车车库');reload();}
  function openCars(){
   syncOwner();if(viewBusy())return false;
