@@ -481,7 +481,7 @@
       {
         "id": "cafe2-topic",
         "type": 1,
-        "label": ""
+        "label": "话题泡泡"
       },
       {
         "id": "cafe2-cabinet",
@@ -690,7 +690,7 @@
       {
         "id": "lib-topic",
         "type": 1,
-        "label": ""
+        "label": "话题泡泡"
       },
       {
         "id": "book-shelf",

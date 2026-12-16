@@ -644,7 +644,10 @@
       const page=id==='diyBook'?'diy':'hall/'+(id==='protection'?'protection':'rules');
       stop();return openYinweiFrame('canvas/paint/reader.html?v=video-111#'+page,label,scene);
     }
-    if(scene==='book'&&['lib-topic','storyMachine','storyBox','mook'].includes(id)){
+    if(scene==='book'&&id==='lib-topic'||scene==='coffee2'&&id==='cafe2-topic'){
+      stop();return openYinweiFrame('canvas/topic/index.html','话题泡泡',scene);
+    }
+    if(scene==='book'&&['storyMachine','storyBox','mook'].includes(id)){
       const url=id==='mook'?'reader.html?v=video-111':'story.html?v=video-110'+(id==='storyBox'?'':'#gallery');
       stop();return openYinweiFrame('canvas/paint/'+url,label||'故事泡泡机','book');
     }

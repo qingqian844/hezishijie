@@ -340,3 +340,90 @@ test('快餐不接受自报完成、空局和领取任务前的票据，不改�
   const start=store.startReward(a.account,'supperzzle');tick(180000);
   assert.equal(store.claimReward(a.account,start.ticket,0).taskAdvanced,undefined);assert.equal(a.progress().step,3);
 });
+
+async function topicTable(t){
+  const x=studio(t),a=x.player('奶茶','coffee2'),b=x.player('咖啡','book'),c=x.player('可可','coffee2');
+  const api=createApi({store:x.store,now:x.now,rateLimits:false}),server=createServer((req,res)=>api(req,res));
+  server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(done=>server.close(done)));
+  const origin='http://127.0.0.1:'+server.address().port;
+  const req=async(actor,body,{suffix='',site=origin}={})=>{
+    const response=await fetch(origin+'/api/topic'+(body?'/action':'')+suffix,{method:body?'POST':'GET',headers:{
+      ...(actor?{Cookie:'box_session='+actor.context.token}:{}),Origin:site,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+    return {status:response.status,...await response.json()};
+  };
+  const data=await req(a);assert.equal(data.status,200);
+  const post=text=>({action:'post',text,requestId:randomUUID(),day:data.day});
+  return {...x,a,b,c,req,post,day:data.day};
+}
+test('话题泡泡：两处同服共享，其他服、屏蔽用户不可见，只有咖啡馆实发推进 1036',async t=>{
+  const {a,b,c,db,store,req,post,now,tick,day}=await topicTable(t);
+  c.visit('coffee2',2);a.mission('1036',3);b.mission('1036',3);
+  assert.equal((await req(a)).total,0);
+  const story=post('最怀念和朋友坐船的日子。');
+  assert.equal((await req(b,story)).advanced,false);
+  assert.equal((await req(a)).total,1);assert.equal(b.progress().step,4);
+  throws(()=>store.recordTrustedAction(a.account,'specialAction',{action:'topicChat',receiptId:'only-a-label',success:true}),'MISSION_EVIDENCE');
+  const text='第一次见面是在中央车站 🎈',message=post(text);
+  const [first,retry]=await Promise.all([req(a,message),req(a,message)]);
+  assert.equal(first.id,retry.id);assert.ok(first.id);
+  assert.equal([first,retry].filter(v=>v.advanced).length,1);
+  assert.equal(a.progress().status,'ready');assert.equal((await req(c)).total,0);
+  const wall=await req(b),other=wall.posts.find(p=>!p.mine);
+  assert.equal(wall.total,2);assert.equal(other.text,text);assert.equal(other.name,'奶茶');
+  assert.equal(JSON.stringify(wall).includes(a.account),false);
+  assert.equal((await req(a,{...message,text:'改了内容'})).status,409);
+  assert.equal((await req(a,post('太快了'))).status,429);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM moderation_jobs WHERE channel='chat'").get().n,2);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM mission_receipts WHERE kind='topicChat'").get().n,1);
+  db.prepare('INSERT INTO social_blocks(actor,target,created_at) VALUES(?,?,?)').run(a.account,b.account,now());
+  assert.ok((await req(b)).posts.every(v=>v.mine));assert.ok((await req(a)).posts.every(v=>v.mine));
+  const withdraw={action:'withdraw',id:first.id,day};
+  assert.equal((await req(b,withdraw)).status,404);
+  assert.equal((await req(a,withdraw)).withdrawn,true);assert.equal((await req(a,message)).withdrawn,true);
+  assert.equal((await req(a)).total,0);
+  tick(5500);b.visit('coffee2');assert.equal((await req(b,story)).status,409);
+  assert.equal((await req(b,post('书屋和这里都很好玩。'))).advanced,true);
+});
+test('话题泡泡：同源、场景校验、禁止私密资料及原有禁言；审核撤回只隐藏匹配原文',async t=>{
+  const {a,b,c,actors,db,store,req,post,tick}=await topicTable(t);
+  const note=post('想坐一坐从前的列车');
+  assert.equal((await req(null)).status,401);assert.equal((await req(null,note)).status,401);
+  assert.equal((await req(a,null,{suffix:'?account=other'})).status,400);
+  assert.equal((await req(a,note,{site:'https://other.invalid'})).status,403);
+  for(const text of [' ','<img>','123456789','test@example.test','话'.repeat(81),'🫧'.repeat(81),'再\u0000见','https://example.test/']){
+    assert.equal((await req(a,post(text))).status,400);
+  }
+  for(const extra of [{account:a.account},{scene:'book'},{action:'fake'},{requestId:'broken'}])assert.equal((await req(a,{...note,...extra})).status,400);
+  actors.delete(c.account);assert.equal((await req(c)).status,409);assert.equal((await req(c,note)).status,409);
+  assert.equal((await req(a,note)).status,200);
+  const job=store.nextModerationJob({workerId:'topic-test',leaseMs:60000});
+  assert.equal(job.channel,'chat');assert.equal(job.context.field,'topic');assert.equal(job.text,note.text);
+  await req(b,post(note.text));assert.equal((await req(b)).total,2);
+  const decision={verdict:'violation',category:'severe_abuse',confidence:.99,evidence:['列车']};
+  const result=store.completeModerationJob({id:job.id,leaseToken:job.leaseToken,decision,confirmation:decision});
+  assert.equal(result.applied,true);
+  const wall=await req(b);assert.equal(wall.total,1);assert.equal(wall.posts[0].mine,true);
+  tick(6000);assert.equal((await req(a,post('下一条'))).status,403);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM topic_bubbles').get().n,2);
+  a.visit('1');assert.equal((await req(a)).status,409);
+});
+test('话题泡泡：翻页不缺不重，跨北京时间午夜阻止旧话题误发，审核入队失败整体回滚',async t=>{
+  const {a,db,req,post,day,tick,now}=await topicTable(t);
+  a.mission('1036',3);
+  db.exec("CREATE TRIGGER test_topic_abort BEFORE INSERT ON moderation_jobs WHEN NEW.channel='chat' BEGIN SELECT RAISE(ABORT,'test rollback'); END;");
+  assert.equal((await req(a,post('不能发出去哦'))).status,500);
+  assert.equal((await req(a)).total,0);assert.equal(a.progress().status,'active');
+  db.exec('DROP TRIGGER test_topic_abort');
+  for(let i=0;i<20;i++){assert.equal((await req(a,post('第 '+i+' 条小小回忆'))).status,200);tick(5001);}
+  assert.equal((await req(a,post('再发一条'))).status,429);
+  const all=new Set();
+  for(let page=1;page<=4;page++){
+    const view=await req(a,{action:'page',page});assert.equal(view.pages,4);
+    for(const item of view.posts)all.add(item.id);
+  }
+  assert.equal(all.size,20);assert.equal((await req(a,{action:'page',page:0})).status,400);
+  const before=await req(a);tick(before.nextAt-now());const after=await req(a);
+  assert.equal(after.day,day+1);assert.equal(after.total,0);assert.notEqual(after.question,before.question);
+  assert.equal((await req(a,post('昨天的回答'))).status,409);
+  assert.equal((await req(a,{...post('今天的回答'),day:after.day})).status,200);
+});

@@ -24,14 +24,14 @@ const sceneActivities=Object.freeze({
   paintingSubmitted:['paintingRoom','doodleBoard_0'],paintingViewed:['paintingRoom','showDoodle_0'],
   storyRead:['book','storypp_0'],storySubmitted:['book','sendStory_0'],mookRead:['book','readMook_0_1'],
   rulesRead:['townHall','readRules_1'],protectionRead:['townHall','1022_4_0_openUrl'],
-  drawRound:['coffee2','drawGuess_0'],
+  drawRound:['coffee2','drawGuess_0'],topicChat:['coffee2','themepp_1'],
   helpRead:['townHall','helpChannel_0'],diyRead:['factory','diyBook_0']
 });
 const specialPoints=Object.freeze({
   dreamSow:'dreamSeed_1',dreamWater:'dreamSeed_2',carPk:'carPK_1',carBuild:'carMake_1',carMarket:'app_carMarket_1',carRally:'carRacing_1',
   stationClean:'liveNess_101_1',stationFeed:'liveNess_101_2',capCraft:'app_gongminCompose_1',
   mailSent:'postPack_1',bookRead:'bookCorner_1_1',
-  yinweiSale:'sellYinWeiGoods_1_1',topicChat:'themepp_1',oath:'oath_0',fleaViewed:'pitch_0'
+  yinweiSale:'sellYinWeiGoods_1_1',oath:'oath_0',fleaViewed:'pitch_0'
 });
 
 /** Client routes: getMissions(account), missionAction(account, body).

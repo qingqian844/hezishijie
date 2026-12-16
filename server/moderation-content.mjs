@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 
 // Only text actually committed by a successful action enters the outbox.
 export function hasPublicText(path, body) {
+  if(path==='/api/topic/action')return body.action==='post';
   if(path==='/api/mood-bread/action')return body.action==='bake';
   if(path==='/api/profile')return typeof body.name==='string';
   if(['/api/private-chats/send','/api/postal/send','/api/teams/chat/send'].includes(path))return true;
@@ -12,6 +13,7 @@ export function hasPublicText(path, body) {
 export function describePublicText(path,account,body,result) {
   if(result.replayed||result.postalSend?.replayed)return [];
   const entries=[],add=(channel,text,context={},id)=>{if(typeof text==='string'&&text.trim())entries.push({channel,text,eventId:id||channel+':'+randomUUID(),context});};
+  if(path==='/api/topic/action'&&body.action==='post')add('chat',result.text,{field:'topic',id:result.id,scene:result.scene,server:result.server},'topic:'+result.id);
   if(path==='/api/mood-bread/action'&&body.action==='bake'&&result.post?.status==='visible')add('dreamText',result.post.text,{field:'moodBread',id:result.post.id},'moodBread:'+result.post.id);
   if(path==='/api/profile'&&typeof body.name==='string')add('nickname',result.profile.name,{});
   if(path==='/api/private-chats/send')add('privateChat',result.message.text,{id:result.message.id,peer:result.message.recipient.account},'privateChat:'+result.message.id);
@@ -39,7 +41,9 @@ export function createModerationContent({db,now,getProfile,persist,retractTeamCh
     const {account,channel,text,context={}}=job,profiles=[],notifyAccounts=new Set([account]);
     const save=p=>{persist(p);profiles.push(p);notifyAccounts.add(p.account);};
     if(context.peer)notifyAccounts.add(context.peer);
-    if(channel==='nickname'){
+    if(channel==='chat'&&context.field==='topic'&&job.eventId==='topic:'+context.id){
+      run('UPDATE topic_bubbles SET body=NULL WHERE id=? AND author=? AND server=? AND scene=? AND body=?',context.id,account,context.server,context.scene,text);
+    }else if(channel==='nickname'){
       const p=getProfile(account);
       if(p?.name===text){p.name='小盒子';save(p);}
     }else if(channel==='privateChat'&&context.field==='teamChat'){

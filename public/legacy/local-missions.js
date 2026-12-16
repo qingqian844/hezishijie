@@ -78,6 +78,7 @@
       // 保持原始任务档案不变；原邮箱中心已停用，展示与本地阅读任务一致的步骤。
       catalog={...data,missions:data.missions.map(m=>!['1022','1023','1036'].includes(m.id)?m:{...m,steps:m.steps.map(s=>{
         if(m.id==='1036'&&s.number===2)return {...s,tip:'在咖啡馆二楼和盒友联网。画一笔或输入文字猜一猜，等本轮揭晓答案。围观和 AI 练习不计。'};
+        if(m.id==='1036'&&s.number===4)return {...s,tip:'在咖啡馆二楼点绿色笑脸，看看今天的话题，写下自己的想法并发表。'};
         if(m.id==='1036'&&s.number===3)return {...s,tip:'玩一局快餐对对碰。交换相邻食物，消除同类得分，等倒计时结束并保存成绩。'};
         if(m.id==='1022'){
           if(s.number===3)return {...s,name:'保护自己的盒号',tip:'找巴拉布市长聊聊盒号保护。',dialogues:s.dialogues.map((d,i)=>i?
@@ -333,6 +334,7 @@
     ['1031:3',['painting-view','打开作品展示墙','BoxGame','openActivity','doodleShow','打开作品展示墙']],
     ['1036:2',['drawguess','进入一人画大家猜','BoxGame','openActivity','drawAndGuess','一人画大家猜']],
     ['1036:3',['supperzzle','玩快餐对对碰','BoxGame','openActivity','peng','快餐对对碰']],
+    ['1036:4',['topic-chat','打开话题泡泡','BoxGame','openActivity','cafe2-topic','话题泡泡']],
     ['1037:3',['diy-reading','查看 DIY 作品册','BoxGame','openActivity','diyBook','查看 DIY 作品册']],
     ['1002:2',['theater','进入百盒汇剧场','BoxTheater','open']],
     ['1003:2',['dream-vine','打开梦想之藤','BoxDream','open']],

@@ -150,3 +150,52 @@ test('快餐结束不预告未到账货币；失败、空局、重复结算和�
     assert.ok(!retry.disabled);
   }
 });
+
+function topic(){
+  const document={hidden:false},ids={},events={},requests=[],responses=[],adopted=[];
+  class Element{
+    constructor(tag='div'){this.tag=tag;this.children=[];this.value='';}
+    append(...items){this.children.push(...items);}
+    contains(el){return this===el||this.children.some(child=>child.contains(el));}
+    querySelectorAll(tag){return this.children.flatMap(c=>[...(c.tag===tag?[c]:[]),...c.querySelectorAll(tag)]);}
+    replaceChildren(...items){this.children=items;}
+    focus(){document.activeElement=this;}
+    click(){if(!this.disabled)this.onclick?.();}
+  }
+  const file=name=>fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/topic',name),'utf8');
+  for(const match of file('index.html').matchAll(/id="([^"]+)"/g))ids[match[1]]=new Element();
+  document.getElementById=id=>ids[id];document.createElement=tag=>new Element(tag);
+  const p={account:'7530001',scene:'coffee2',server:1},host={BoxAPI:{getProfile:()=>p,adopt:x=>adopted.push(x)},BoxScenes:{current:p.scene},
+    addEventListener:(type,fn)=>events[type]=fn,removeEventListener(){}};
+  const root={parent:host,BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{requests.push({url,...opts});responses.push({resolve,reject});})},
+    addEventListener:(type,fn)=>events[type]=fn};
+  vm.runInNewContext(file('topic.js'),{window:root,document,crypto:require('node:crypto').webcrypto,AbortController,
+    setInterval:fn=>{events.refresh=fn;return 1;},clearInterval(){}});
+  const reply=async body=>{responses.shift().resolve({...p,...body});await tick();};
+  const board=(rows=[],day=36)=>reply({day,question:'今天的回忆',page:1,pages:1,total:rows.length,posts:rows});
+  const input=text=>{ids.message.value=text;ids.message.oninput();};
+  const submit=()=>ids.form.onsubmit({preventDefault(){}});
+  return {host,p,events,ids,adopted,requests,reply,board,input,submit,fail:async()=>{responses.shift().reject(Error('网络中断'));await tick();}};
+}
+test('话题泡泡：可发布和确认撤回，输出仅为文本；请求失败保留草稿和同一个请求编号',async()=>{
+ const e=topic();assert.equal(e.requests[0].url,'/api/topic');await e.board();
+ e.input('🫧'.repeat(81));e.submit();assert.equal(e.requests.length,1);
+ e.input('我爱书屋');e.submit();e.submit();e.events.refresh();assert.equal(e.requests.length,2);
+ const body=e.requests[1].body;assert.equal(body.action,'post');assert.equal(body.day,36);
+ await e.fail();assert.equal(e.ids.message.value,'我爱书屋');
+ e.submit();assert.equal(e.requests[2].body.requestId,body.requestId);
+ await e.reply({advanced:true,profile:e.p});assert.equal(e.adopted.length,1);assert.equal(e.ids.message.value,'');
+ await e.board([{id:'one',mine:true,text:'<em>原文</em>',name:'盒子',scene:'coffee2',createdAt:55}]);
+ assert.match(e.ids.notice.textContent,/任务有新进度/);assert.equal(e.ids.wall.querySelectorAll('p')[0].textContent,'<em>原文</em>');
+ const button=e.ids.wall.querySelectorAll('button')[0];button.click();e.events.refresh();assert.equal(button.textContent,'确认撤回');
+ button.click();assert.equal(e.requests.at(-1).body.id,'one');assert.equal(e.requests.at(-1).body.action,'withdraw');
+ await e.reply({withdrawn:true});await e.board();button.click();assert.equal(e.requests.length,6);
+});
+test('跨日不发布昨天的回答；旧轮询与离开场景后到达的回执不重画、不采用角色',async()=>{
+ const e=topic();await e.board();e.input('喜欢苹果车');e.events.refresh();await e.board([],37);e.submit();
+ assert.equal(e.requests.length,2);assert.equal(e.ids.submit.disabled,true);
+ e.input('最喜欢苹果车');e.events.refresh();e.submit();
+ await e.board([],36);assert.equal(e.requests[3].body.day,37);
+ e.events['box:scenechanged']();await e.reply({advanced:true,profile:e.p});
+ assert.equal(e.adopted.length,0);assert.equal(e.requests.length,4);assert.equal(e.ids.submit.disabled,true);
+});

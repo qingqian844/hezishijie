@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>话题泡泡</title>
+  <link rel="stylesheet" href="topic.css">
+  <script defer src="/legacy/local-api.js"></script>
+  <script defer src="topic.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../../map/topic.svg" alt="">
+      <div><h1>话题泡泡</h1><p id="today">每天换一个话题</p></div>
+      <h2 id="question">正在找今天的话题…</h2>
+      <button id="refresh">刷新</button>
+    </header>
+    <section id="wall" aria-label="同服盒友的回答"></section>
+    <nav aria-label="留言翻页">
+      <button id="prev" disabled>上一页</button><strong id="count">—</strong><button id="next" disabled>下一页</button>
+    </nav>
+    <form id="form">
+      <div class="compose">
+        <label for="message">我也来说</label>
+        <textarea id="message" aria-describedby="privacy" maxlength="160" rows="2" placeholder="写一句自己的想法吧！" disabled></textarea>
+        <span id="length">0 / 80</span>
+        <button id="submit" type="submit" disabled>发个泡泡</button>
+      </div>
+      <footer>
+        <span id="privacy">同服公开 · 咖啡馆和书屋都能看见，请勿留下个人资料。</span>
+        <output id="notice" role="status" aria-live="polite"></output>
+      </footer>
+    </form>
+  </main>
+</body>
+</html>

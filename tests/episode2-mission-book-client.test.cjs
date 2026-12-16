@@ -262,7 +262,7 @@ test('任务按钮直接打开本地议事厅、书屋、画室和工厂的实�
   for(const [id,number,target] of [
     ['1022',2,'citizenRules'],['1022',4,'protection'],['1023',3,'help'],['1028',2,'shelf'],['1029',2,'storyMachine'],
     ['1029',3,'storyBox'],['1030',2,'mook'],['1031',2,'doodle'],['1031',3,'doodleShow'],
-    ['1036',2,'drawAndGuess'],['1036',3,'peng'],['1037',3,'diyBook']
+    ['1036',2,'drawAndGuess'],['1036',3,'peng'],['1036',4,'cafe2-topic'],['1037',3,'diyBook']
   ]){
     const step=mission(id).steps[number-1],scene=step.sceneIds[0]||'townHall';
     const e=await fixture(t,{profile:{scene}}),calls=[];
