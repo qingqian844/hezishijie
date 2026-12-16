@@ -1,12 +1,14 @@
-/* 涂鸦展示。作者明确投稿后只有自己和审稿人可见。未开放公开写入或自动过审接口。
+/* 涂鸦展示、故事泡泡机。作者明确投稿后只有自己和审稿人可见。未开放公开写入或自动过审接口。
  * Every request is scoped to the saved AND live location of the same session.
  */
 import {randomUUID,createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {checkStory,STORY_EXAMPLES} from './studio-stories.mjs';
 import {checkDrawing,STUDIO_EXAMPLES} from './studio-sketches.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const channels={
+  story:{scene:'book',examples:STORY_EXAMPLES,validate:checkStory,submit:'storySubmitted',view:'storyRead'},
   paint:{scene:'paintingRoom',examples:STUDIO_EXAMPLES,validate:checkDrawing,submit:'paintingSubmitted',view:'paintingViewed'}
 };
 const pageSize=6,maxPage=1000;
@@ -45,7 +47,8 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
   }
   function show(row,p){
     return {id:row.id,content:JSON.parse(row.content),mine:row.account===p.account,state:row.state,
-      title:row.account===p.account?'我的作品':(row.author||'小盒子')+'的作品',submittedAt:row.submitted_at};
+      title:row.channel==='story'?(row.account===p.account?'我':row.author||'小盒子'):
+        row.account===p.account?'我的作品':(row.author||'小盒子')+'的作品',submittedAt:row.submitted_at};
   }
   function blocked(p){
     return [`NOT EXISTS (SELECT 1 FROM social_blocks b WHERE

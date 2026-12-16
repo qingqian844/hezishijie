@@ -42,7 +42,7 @@
     }
     async function perform(body,done){
       if(pending||closed||onConfirm)return;
-      if(!active()){show('画室连接已变化，请重新打开。',true);return;}
+      if(!active()){show('连接已变化，请重新打开。',true);return;}
       setBusy(true);show('');
       try{
         const r=await api.request('/api/'+channel+(body?'/action':''),{
@@ -62,19 +62,20 @@
       draw($('display'),work,true);
       $('caption').textContent=work.title+' · '+states[work.state];
       $('withdraw').hidden=!work.mine;
-      show(submitted?'投稿成功！可在「我的作品」查看审核结果。':work.state==='lesson'?'示范作品由画室提供。':'');
+      show(submitted?'投稿成功！可在「我的作品」查看审核结果。':work.state==='lesson'?(channel==='story'?'示范故事由书屋提供。':'示范作品由画室提供。'):'');
     }
     function list(isMine=false,index=1){
       const options=isMine||index!==1?{action:'list',page:index,mine:isMine}:null;
       return perform(options,r=>{
         mine=r.mine;page=r.page;go('wall');entry=null;
         $('prev').disabled=page===1;$('next').disabled=page===r.pages;
-        $('pages').textContent=(mine?'我的作品':'作品展示')+'　'+page+' / '+r.pages;
+        $('pages').textContent=(mine?'我的作品':channel==='story'?'故事泡泡机':'作品展示')+'　'+page+' / '+r.pages;
         const grid=$('grid');grid.replaceChildren();
         for(const w of r.works){
           const button=document.createElement('button'),label=document.createElement('span'),card=document.createElement('div');
           button.type='button';button.append(card,label);
           label.textContent=w.title+(w.mine?' · '+states[w.state]:'');card.setAttribute('aria-hidden','true');draw(card,w,false);
+          if(channel==='story')button.setAttribute('aria-label','读《'+w.content.title+'》 · '+label.textContent);
           button.onclick=()=>perform({action:'view',id:w.id},data=>view(data.work));
           grid.append(button);
         }

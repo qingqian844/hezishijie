@@ -21,12 +21,13 @@ const match=(pattern,value)=>pattern===value||(pattern.endsWith('*')&&value.star
 const initial=()=>({version:1,activeId:null,step:0,dialogueIndex:0,points:{},claimed:[],acceptedAt:null,readyAt:null,tutorial:{moved:false,changedScene:false,acknowledged:false}});
 const gamePoints=Object.freeze({theater:'game_theater_1',mailhelper:'checkPack_0',catchbaozi:'jieBaozi_0','24point':'dotGame_0',drawguess:'drawGuess_0',drawAndGuess:'drawGuess_0',supperzzle:'matchThree_0',jiaozi:'dumpling_0',dumplings:'dumpling_0'});
 const sceneActivities=Object.freeze({
-  paintingSubmitted:['paintingRoom','doodleBoard_0'],paintingViewed:['paintingRoom','showDoodle_0']
+  paintingSubmitted:['paintingRoom','doodleBoard_0'],paintingViewed:['paintingRoom','showDoodle_0'],
+  storyRead:['book','storypp_0'],storySubmitted:['book','sendStory_0'],mookRead:['book','readMook_0_1']
 });
 const specialPoints=Object.freeze({
   dreamSow:'dreamSeed_1',dreamWater:'dreamSeed_2',carPk:'carPK_1',carBuild:'carMake_1',carMarket:'app_carMarket_1',carRally:'carRacing_1',
   stationClean:'liveNess_101_1',stationFeed:'liveNess_101_2',capCraft:'app_gongminCompose_1',rulesRead:'readRules_1',securitySetup:'1022_4_0_openUrl',helpRead:'helpChannel_0',
-  mailSent:'postPack_1',bookRead:'bookCorner_1_1',storyRead:'storypp_0',storySubmitted:'sendStory_0',mookRead:'readMook_0_1',
+  mailSent:'postPack_1',bookRead:'bookCorner_1_1',
   yinweiSale:'sellYinWeiGoods_1_1',topicChat:'themepp_1',diyRead:'diyBook_0',oath:'oath_0',fleaViewed:'pitch_0'
 });
 

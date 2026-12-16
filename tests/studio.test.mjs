@@ -152,3 +152,78 @@ test('HTTP 涂鸦：登录、同源、固定参数、重复收据和大笔迹请
   assert.equal(a.mine().length,1);
   assert.equal((await request({...art(),content:'x'.repeat(71000)})).status,413);
 });
+
+const story=(title='纸上的小河',text='雨停了，我们把一张废纸折成小船。')=>({
+  action:'submit',forReview:true,requestId:'story-instance-junior',content:{title,text}
+});
+test('1029：看故事再投稿。旧回执、画室记录及展示列表不改变任务，确认阅读后可正常交付',t=>{
+  const {store,player,filename,tmp}=studio(t),a=player('书屋新人','book','story'),b=player('书屋老友','book','story');
+  a.mission('1029',1);
+  const sample=a.read().works[0];assert.equal(sample.state,'lesson');assert.equal(sample.id,'story-station');
+  throws(()=>store.recordTrustedAction(a.account,'specialAction',{action:'storySubmitted',success:true,receiptId:'no'}),'MISSION_EVIDENCE');
+  const first=a.act(story());assert.equal(first.advanced,undefined);
+  assert.equal(a.view(first.work.id).advanced,undefined);assert.equal(a.progress().stepIndex,1);
+  assert.equal(a.view(sample.id).advanced,true);assert.equal(a.progress().stepIndex,2);
+  assert.equal(a.act(story()).replayed,true);assert.equal(a.progress().stepIndex,2);
+  const posted=a.act({...story('小白船','小河里的小船，\r\n不知道漂到哪里了。'),requestId:'story-new-article'});
+  const id=posted.work.id;
+  assert.equal(posted.advanced,true);assert.equal(a.progress().status,'ready');
+  assert.equal(a.mine().length,2);throws(()=>b.view(id),'STUDIO_MISSING');
+  const file=join(tmp,'preview.txt');
+  assert.throws(()=>review(filename,'preview',id,join(tmp,'unsafe.svg')));
+  review(filename,'preview',id,file);assert.equal(readFileSync(file,'utf8'),'小白船\n\n小河里的小船，\n不知道漂到哪里了。');
+  review(filename,'approve',id);assert.equal(b.view(id).work.title,'书屋新人');
+  assert.equal(b.read().works[0].content.title,'小白船');
+  b.visit('paintingRoom');throws(()=>store.studioAction(b.account,'paint',{action:'view',id},b.context),'STUDIO_MISSING');
+  assert.equal(store.getStudio(b.account,'paint',b.context).works.length,3);
+  a.withdraw(id);b.visit('book');throws(()=>b.view(id),'STUDIO_MISSING');
+  store.missionAction(a.account,{action:'claim',missionId:'1029'});assert.equal(a.progress(),null);
+});
+test('故事只收纯文本，题目和正文分别受限；不允许夹带链接、控制符或未展示字段',t=>{
+  const {player}=studio(t),a=player('写故事','book','story');
+  for(const content of [null,'故事',{},[],{...story().content,author:'别人'},story('不行\n换行').content,story('字'.repeat(25)).content,
+    story('<b>故事</b>').content,story('太短','很短').content,story('控制符','测试\u0000请不要在这里输入内容').content,
+    story('双向控制','测试\u202e请不要在这里输入内容').content,story('链接','请打开 https://invalid.example 的新链接').content,story('超长','。你'.repeat(401)).content]){
+    throws(()=>a.act({...story(),content}),'STORY_TEXT');
+  }
+  assert.equal(a.mine().length,0);
+  assert.equal(a.act(story('🌷的小屋','今天我跟朋友搭起一间有花园的小屋。')).work.state,'pending');
+});
+test('1030：目录只展示 16 个旧期号，实际打开本地文章才推进，其他场景与空期号无效',t=>{
+  const {store,player,actors}=studio(t),a=player('书屋小记者','book','story');
+  const index=()=>store.getReader(a.account,'mook',a.context);
+  const read=id=>store.readArticle(a.account,{publication:'mook',id},a.context);
+  a.mission('1030',1);
+  assert.equal(index().dates.length,16);assert.equal(index().dates[0],'20110617');
+  assert.equal(index().entries.length,3);assert.equal(a.progress().stepIndex,1);
+  assert.equal(a.view(a.read().works[1].id).advanced,undefined);
+  throws(()=>read('20110601'),'READER_ITEM');assert.equal(a.progress().stepIndex,1);
+  for(const b of [{publication:'constructor',id:'garage'},{publication:'mook',id:'farm',task:'read'}]){
+    throws(()=>store.readArticle(a.account,b,a.context),'READER_FIELDS');
+  }
+  for(const {art} of index().entries)assert.ok(existsSync(join('public','map',art+'.jpg')));
+  const article=read('garage');assert.match(article.article.body,/苹果车/);assert.ok(article.advanced);
+  assert.equal(a.progress().stepIndex,2);
+  assert.equal(read('dada').advanced,false);
+  actors.get(a.account).scene='coffee2';throws(index,'READER_SCENE');
+  a.visit('paintingRoom');throws(()=>read('garage'),'READER_SCENE');
+});
+test('书屋 HTTP 路由真实返回目录、正文和泡泡机，拒绝伪造场景、外站提交与未登录访问',async t=>{
+  const x=studio(t),a=x.player('小书虫','book','story');
+  const api=createApi({store:x.store,now:x.now,rateLimits:false}),server=createServer((req,res)=>api(req,res));
+  server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(done=>server.close(done)));
+  const origin='http://127.0.0.1:'+server.address().port;
+  async function req(path,body,site=origin,auth=true){
+    const response=await fetch(origin+'/api/'+path,{method:body?'POST':'GET',headers:{
+      ...(auth?{Cookie:'box_session='+a.context.token}:{}),Origin:site,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+    return {status:response.status,data:await response.json()};
+  }
+  assert.equal((await req('story',null,origin,false)).status,401);
+  assert.equal((await req('story?scene=book')).status,400);
+  assert.equal((await req('story/action',story(),'https://invalid.example')).status,403);
+  assert.equal((await req('story')).data.channel,'story');
+  assert.equal((await req('story/action',story())).data.work.state,'pending');
+  assert.equal((await req('reader/mook')).data.entries.length,3);
+  assert.match((await req('reader/read',{publication:'mook',id:'farm'})).data.article.title,/农场/);
+  assert.equal((await req('reader/read',{publication:'mook',id:'dada',account:a.account})).status,400);
+});

@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'../public/legacy/canvas/paint/'+name),'utf8');
 const tick=()=>new Promise(done=>setImmediate(done));
-function open(hash=''){
+function open(hash='',channel='paint'){
   const ids={},events={},requests=[],replies=[],commands=[],adopted=[],downloads=[];
   let ink=false;
   const ctx={beginPath(){},moveTo(){},fill(){ink=true;},stroke(){ink=true;},fillRect(){ink=false;},
@@ -22,16 +22,17 @@ function open(hash=''){
     toDataURL(){return 'data:image/png;base64,AA';}
     remove(){}
   }
-  for(const m of read('index.html').matchAll(/id="([^"]+)"/g))ids[m[1]]=new Node();
-  ids.color.value='#382910';ids.thickness.value='5';
-  const owner={account:'7300441',scene:'paintingRoom',server:1};
-  const host={BoxAPI:{getProfile:()=>owner,adopt:p=>adopted.push(p)},BoxScenes:{current:'paintingRoom'}};
+  for(const m of read((channel==='paint'?'index':channel)+'.html').matchAll(/id="([^"]+)"/g))ids[m[1]]=new Node();
+  if(channel==='paint'){ids.color.value='#382910';ids.thickness.value='5';}
+  if(channel==='story')ids.heading.value=ids.manuscript.value='';
+  const owner={account:'7300441',scene:channel==='paint'?'paintingRoom':'book',server:1};
+  const host={BoxAPI:{getProfile:()=>owner,adopt:p=>adopted.push(p)},BoxScenes:{current:owner.scene}};
   const root={parent:host,BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{requests.push({url,...opts});replies.push({resolve,reject});})},
     addEventListener:(type,fn)=>events[type]=fn,removeEventListener:type=>delete events[type]};
   const document={body:new Node(),getElementById:id=>ids[id],createElement:()=>new Node(),querySelectorAll:()=>[]};
-  vm.runInNewContext(read('studio.js')+'\n'+read('doodle.js'),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
+  vm.runInNewContext(channel==='reader'?read('reader.js'):read('studio.js')+'\n'+read(channel==='paint'?'doodle.js':'story.js'),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
   const point=(type,x,y,options={})=>ids.cavs.listeners[type]({type,clientX:x,clientY:y,pointerId:1,button:0,preventDefault(){},...options});
-  const reply=async data=>{replies.shift().resolve({...owner,channel:'paint',...data});await tick();};
+  const reply=async data=>{replies.shift().resolve({...owner,channel,...data});await tick();};
   return {ids,events,requests,point,reply,commands,adopted,host,owner,downloads,fail:async()=>{replies.shift().reject(Error('已断开'));await tick();}};
 }
 test('涂鸦板在半尺寸视口使用本地坐标；兼容触摸单点、收笔、撤销重做、擦除与本机保存',()=>{
@@ -86,4 +87,35 @@ test('画室动作与真实背景对齐，独立打开画板和展示墙',()=>{
     const val=k=>Number(box.match(new RegExp(k+':(\\d+)px'))[1]);
     assert.ok(val('left')<=x&&x<=val('left')+val('width')&&val('top')<=y&&y<=val('top')+val('height'));
   }
+});
+
+test('泡泡机展示与投稿共用审阅流程；空白拒绝，取消和返回保留草稿',async()=>{
+  const {ids,requests,reply}=open('#gallery','story');
+  assert.equal(requests[0].url,'/api/story');
+  const work={id:'story-small',state:'lesson',mine:false,title:'书屋示范',content:{title:'纸飞机',text:'风吹呀吹，吹走了我的小飞机。'}};
+  await reply({works:[work],page:1,pages:1,mine:false});
+  assert.equal(ids.grid.children[0].attrs['aria-label'],'读《纸飞机》 · 书屋示范');
+  ids.grid.children[0].click();
+  await reply({work});assert.equal(ids.display.children[1].textContent,work.content.text);
+  ids.back.click();ids.submit.click();assert.equal(requests.length,2);assert.match(ids.notice.textContent,/名字/);
+  ids.heading.value='我的画室';ids.manuscript.value='新画的画正晾在我的书桌上。';ids.manuscript.oninput();
+  ids.submit.click();ids.no.click();assert.equal(requests.length,2);
+  ids.submit.click();ids.yes.click();assert.equal(requests[2].body.content.title,'我的画室');
+  await reply({work:{...work,mine:true,state:'pending'}});ids.back.click();
+  assert.equal(ids.heading.value,'我的画室');
+});
+test('MOOK：目录和文章分开请求，支持翻篇、退回与过期响应隔离',async()=>{
+  const {ids,requests,reply,events,host,adopted,owner}=open('','reader');
+  const entry={id:'dada',title:'坐船',art:'dada',source:'第三集'};
+  const info={publication:'mook',entries:[entry,{...entry,id:'farm'}],dates:['20101015']};
+  assert.equal(requests[0].url,'/api/reader/mook');await reply(info);
+  assert.equal(ids.dates.children[0].textContent,'2010.10.15');
+  ids.entries.children[0].click();assert.equal(requests[1].body.id,'dada');assert.equal(requests[1].url,'/api/reader/read');
+  await reply({...info,article:{...entry,body:'一起去坐船！',note:'小心海怪'}});
+  assert.equal(ids.body.textContent,'一起去坐船！');assert.equal(ids.prev.disabled,true);
+  events.keydown({key:'ArrowRight'});assert.equal(requests[2].body.id,'farm');
+  await reply({...info,article:{...entry,id:'farm'}});assert.equal(ids.next.disabled,true);
+  events.keydown({key:'Escape'});assert.equal(ids.index.hidden,false);
+  ids.entries.children[0].click();host.BoxScenes.current='paintingRoom';
+  await reply({...info,article:entry,profile:owner});assert.equal(adopted.length,0);assert.equal(ids.index.hidden,false);
 });

@@ -539,6 +539,14 @@
         const pending=npcClaims.get(context.account);
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
+        if(id==='editorBird'&&context.scene==='book'){
+          if(npcTicketCurrent(ticket)){
+            stop();
+            if(i===0){closeAll();window.BoxMissions?.open();}
+            else openYinweiFrame('canvas/paint/story.html?v=video-110#gallery','故事泡泡机','book');
+          }
+          finishNpcTicket(ticket);return;
+        }
         if(id==='qiDada'&&context.scene==='volcano'&&i===0){
           if(npcTicketCurrent(ticket)){stop();openYinweiFrame('canvas/oasis/index.html','七大大的旧货铺','volcano');}
           finishNpcTicket(ticket);return;
@@ -616,13 +624,17 @@
     secretRoom:['对战五子棋','gomoku','对战五子棋！'],
     digMine:['挖矿','dig_mine',''],digMine2:['挖矿','dig_mine',''],digMine3:['挖矿','dig_mine',''],
     drivingTest:['考取驾照','driving_license',''],getno7Cap:['银河七号组装机','assemble_no7',''],openATM:['盒子银行ATM','mall/atm/index.html',''],
-    // 画室打开前校验位置，和展示墙共用同一幅未提交的画。
+    // 画室和书屋的入口在下方校验实际位置后再打开。
     dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote','']
   };
   games.tetris2=games.tetris;
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
   window.onSceneHotspot=(id,label,details)=>{
+    if(scene==='book'&&['lib-topic','storyMachine','storyBox','mook'].includes(id)){
+      const url=id==='mook'?'reader.html?v=video-110':'story.html?v=video-110'+(id==='storyBox'?'':'#gallery');
+      stop();return openYinweiFrame('canvas/paint/'+url,label||'故事泡泡机','book');
+    }
     if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
       stop();return openYinweiFrame('canvas/paint/index.html?v=video-109'+(id==='doodleShow'?'#gallery':''),label,scene);
     }

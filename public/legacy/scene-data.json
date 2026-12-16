@@ -686,6 +686,26 @@
         "id": "book-shelf",
         "type": 0,
         "label": "书架"
+      },
+      {
+        "id": "storyMachine",
+        "type": 0,
+        "label": "故事泡泡机"
+      },
+      {
+        "id": "storyBox",
+        "type": 0,
+        "label": "投稿箱"
+      },
+      {
+        "id": "mook",
+        "type": 0,
+        "label": "MOOK"
+      },
+      {
+        "id": "editorBird",
+        "type": 0,
+        "label": "啾啾"
       }
     ],
     "doors": [

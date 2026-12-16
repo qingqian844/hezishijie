@@ -1,0 +1,26 @@
+body{background:radial-gradient(ellipse at 68% 25%,#ffffffc2,transparent 65%),linear-gradient(140deg,#abe4db,#52aba6 35%,#357977);color:#1f5554}
+body:before{content:"";position:absolute;inset:26px 30px 20px 14px;border:3px solid #305853;background:#fff3cd;border-radius:28px;box-shadow:inset 0 0 0 5px #ffde89,0 7px #2a6a68}
+h1{position:absolute;top:42px;left:40px;transform:rotate(-4deg);color:#9f3f20;font-size:33px;letter-spacing:5px;text-shadow:0 2px white;margin:0}
+#controls{top:98px;text-align:center}
+#controls img{height:138px;max-width:190px;object-fit:contain;justify-self:center;align-self:center}
+#controls small{font-weight:400;font-size:16px;line-height:1.7;margin:8px;text-align:left}
+#paper,#exhibition{left:287px;top:58px;width:680px;height:524px;border-radius:17px}
+#exhibition,#wall{background:#b4eddb;border-color:#478888;border-radius:17px}
+#paper,#detail{background:#fffcf3;border:3px solid #c59e56;border-radius:17px;padding:22px 28px}
+#paper label{display:block;margin-bottom:12px}
+input,textarea{display:block;font:18px/1.65 "Microsoft YaHei",sans-serif;border:1px solid #c49850;color:#563f23;background:#fff;border-radius:7px;width:100%;padding:6px 12px;user-select:text;margin-top:6px}
+textarea{height:317px;resize:none;line-height:32px;background:repeating-linear-gradient(white,white 31px,#e0ebec 31px,#e0ebec 32px) 0 6px;outline-color:#347c78}
+#count{display:block;text-align:right;font-weight:400;font-size:15px}
+#grid button{min-width:0;border-radius:44% 56% 42% 48%;background:radial-gradient(circle at 34% 17%,white,#fff9d6 37%,#ffe7a7 79%,#fff9d6);color:#6c351b;white-space:normal;box-shadow:0 4px 1px #5a9795,inset 1px 2px 0 3px #fff9e6;border:2px solid #519890}
+#grid button:nth-child(3n+2){background:radial-gradient(circle at 31% 20%,white,#fddad4 58%,#ffbbad)}
+#grid button:nth-child(3n+3){background:radial-gradient(circle at 31% 20%,white,#dbf4fe 45%,#8ad9fc)}
+#grid button:before{top:9%;left:22%;width:25px;height:12px;transform:rotate(-24deg);background:#fffe;box-shadow:none}
+#grid h2,#grid p{font-size:17px;max-height:50px;overflow:hidden;margin:0 10px;overflow-wrap:anywhere}
+#grid p,#grid button span{font-size:14px;margin:7px 10px 0;max-height:40px}
+#grid p{font-weight:400}
+#detail{height:100%;padding:0;overflow:hidden}
+#display{height:100%;padding:28px 38px;overflow-y:auto;scrollbar-color:#c49850 #fff5d5;overflow-wrap:anywhere;user-select:text}
+#display h2{font-size:28px;text-align:center;color:#8d3c15;margin:5px auto 22px}
+#display p{white-space:pre-wrap;color:#4c3825;font-weight:400;font-size:20px;line-height:2}
+#notice{top:6px;width:676px}
+#grid:empty:before{content:"这里还没有故事。";grid-column:1 / -1;align-self:end;justify-self:center}

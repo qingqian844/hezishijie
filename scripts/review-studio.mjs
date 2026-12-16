@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {writeFileSync,statSync,realpathSync} from 'node:fs';
 import {dirname,extname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {checkStory} from '../server/studio-stories.mjs';
 import {checkDrawing} from '../server/studio-sketches.mjs';
 
 function previewSvg(lines){
@@ -25,11 +26,13 @@ export function review(filename,command,id,output){
     }
     const row=db.prepare("SELECT * FROM studio_works WHERE id=? AND state IN ('pending','approved')").get(id);
     if(!row)throw Error('作品不存在、已撤回或已退回。');
-    const preview=previewSvg(JSON.parse(row.content));
+    const story=row.channel==='story'?checkStory(JSON.parse(row.content)):null;
+    const ext=story?'.txt':'.svg';
+    const preview=story?story.title+'\n\n'+story.text:previewSvg(JSON.parse(row.content));
     if(!writing){
       const directory=realpathSync(dirname(resolve(output)));
-      if(extname(output).toLowerCase()!=='.svg'||directory.split(/[\\/]/).some(v=>['public','dist'].includes(v.toLowerCase())))
-        throw Error('请选择网站目录以外的本地 SVG 文件。');
+      if(extname(output).toLowerCase()!==ext||directory.split(/[\\/]/).some(v=>['public','dist'].includes(v.toLowerCase())))
+        throw Error('请选择网站目录以外的本地 '+ext+' 文件。');
       writeFileSync(output,preview,{flag:'wx',mode:0o600});
       return '仅供本机审核。审阅后请清理这份预览。';
     }

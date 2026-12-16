@@ -54,3 +54,19 @@
 .library-shelf-nav .library-page-button:last-child::after{content:'▶'}
 .library-shelf-nav .library-shelf-number{padding:1px 13px;color:#7d2409;background:#ff9337;border:1px solid #ac591b;font-size:15px;border-radius:16px}
 .library-shelf .library-shelf-nav button:disabled{opacity:.82;color:#82735f}
+
+/* 书屋的桌椅、啾啾、投稿箱都已经画在现有背景上。为实物设置触区，
+ * 不用一串依赖前一项高度的负偏移，也不再把柜子放到地板上。 */
+#mapContainer[data-scene-id="book"]>:is(.flag,.door){position:absolute;cursor:pointer}
+#mapContainer[data-scene-id="book"]>:is(.flag,.door):focus-visible{outline:3px dashed #ffdb4c}
+#libO{top:66px;left:176px;width:192px;height:236px}
+#paintingRoom{top:107px;left:928px;width:96px;height:224px}
+#book-shelf{top:54px;left:645px;width:114px;height:235px}
+#newspaper{top:414px;left:907px;width:101px;height:132px;transform:none}
+#lib-topic{top:423px;left:288px;z-index:8}
+#storyMachine{top:234px;left:7px;width:196px;height:177px;transform:skewY(-12deg)}
+#storyBox{top:96px;left:24px;width:96px;height:100px}
+#editorBird{top:220px;left:779px;width:81px;height:92px}
+#editorBird .npcSceneName{top:83px;left:40px}
+#mook{top:405px;left:139px;width:97px;height:108px}
+#mook:after{content:"MOOK";position:absolute;top:70px;left:20px;padding:1px 5px;border-radius:4px;transform:rotate(-3deg);color:#a23915;background:#ffeeba;font:bold 16px/1.2 Georgia,serif;box-shadow:0 1px 3px #632c0b76}

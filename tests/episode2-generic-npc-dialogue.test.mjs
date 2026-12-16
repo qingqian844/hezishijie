@@ -485,3 +485,15 @@ test('only a current station invitation enters the fireworks plaza; help and the
   assert.match(e.notices.at(-1).text,/超级小玉.*登上龙嘴.*98940/);
   assert.equal(e.ctx.BoxGame.scene,'forest');assert.equal(e.transport.length,0);
 });
+
+test('啾啾在书屋引导公民任务，不在切图后响应旧按钮，也不会直接推进任务',()=>{
+  const e=environment(),go=id=>e.ctx.BoxScenes.load(id);
+  let opened=0;e.ctx.BoxMissions={close(){},open(){opened++;}};
+  const invite=()=>{e.open('editorBird',scenes.book.dialogues[0]);return e.control('event1');};
+  go('book');e.adoptReal(savedProfile(e,{scene:'book',visitOwner:''}));
+  const first=invite();assert.equal(first.textContent,'打开任务书');first.click();first.onclick();
+  assert.equal(opened,1);assert.equal(e.transport.length,0);
+  const stale=invite();go('paintingRoom');stale.onclick();assert.equal(opened,1);
+  const signs=scenes.book.ops.filter(o=>o.op==='sign').map(o=>o.id);
+  for(const id of ['book-shelf','newspaper','libO','paintingRoom','storyBox','storyMachine','lib-topic','mook','editorBird'])assert.ok(signs.includes(id));
+});

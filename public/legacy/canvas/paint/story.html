@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>故事泡泡机 · 啾啾的投稿箱</title>
+  <link rel="stylesheet" href="studio.css?v=video-110">
+  <link rel="stylesheet" href="story.css?v=video-110">
+  <script defer src="../../local-api.js"></script>
+  <script defer src="studio.js?v=video-110"></script>
+  <script defer src="story.js?v=video-110"></script>
+</head>
+<body>
+  <h1>故事泡泡机</h1>
+  <div id="controls">
+    <img src="../../world-atlas/assets/characters/jiujiu.png" alt="啾啾主编">
+    <nav><button id="all">读故事</button><button id="own">我的作品</button></nav>
+    <section id="tools">
+      <p>把故事装进泡泡，<br>让它飘到朋友手中。</p>
+      <button id="submit" class="primary">投进投稿箱</button>
+      <small>每篇 10 到 800 字。投稿经人工审核后展示，不要填写联系方式或个人信息。</small>
+    </section>
+    <section id="after" hidden>
+      <p id="caption"></p>
+      <button id="return">返回列表</button>
+      <button id="withdraw">撤回作品</button>
+    </section>
+    <button id="back" class="primary" hidden>写故事</button>
+  </div>
+  <main id="paper">
+    <label>故事的名字<input id="heading" placeholder="写个题目吧（最多 24 字）" autocomplete="off" maxlength="48"></label>
+    <label>我的故事<textarea id="manuscript" maxlength="1600" placeholder="一天，我经过中央车站时……"></textarea></label>
+    <output id="count"></output>
+  </main>
+  <section id="exhibition" hidden>
+    <div id="wall"><div id="grid"></div>
+      <footer><button id="prev">上一页</button><strong id="pages"></strong><button id="next">下一页</button></footer>
+    </div>
+    <div id="detail" hidden><div id="display"></div></div>
+  </section>
+  <p id="notice" role="status"></p>
+  <div id="busy" hidden>请稍候…</div>
+  <div id="check" role="dialog" aria-modal="true" aria-labelledby="checkNote" hidden>
+    <div><p id="checkNote"></p><button id="no">取消</button><button id="yes" class="primary"></button></div>
+  </div>
+</body>
+</html>
