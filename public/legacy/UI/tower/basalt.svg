@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>浮石小怪 · 本地绘制</title>
+ <defs>
+  <radialGradient id="coat" cx="34%" cy="22%" r="76%"><stop stop-color="#d7b398"/><stop offset=".58" stop-color="#725570"/><stop offset="1" stop-color="#333148"/></radialGradient>
+  <linearGradient id="metal" x2=".18" y2="1"><stop stop-color="#fff5d2"/><stop offset=".28" stop-color="#edc56c"/><stop offset=".52" stop-color="#fff09b"/><stop offset=".7" stop-color="#db8b38"/><stop offset="1" stop-color="#a84b28"/></linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="#fffffc"/><stop offset=".52" stop-color="#fff5d9"/><stop offset="1" stop-color="#c49a83"/></linearGradient>
+ </defs>
+ <ellipse cx="61" cy="110" rx="35" ry="6" fill="#1b1020" opacity=".37"/>
+ <g stroke="#342334" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#coat)">
+  <ellipse cx="17" cy="66" rx="10" ry="15"/><ellipse cx="104" cy="68" rx="11" ry="14"/><path d="M25 45L32 28L72 19L95 37L94 69L83 90L50 95L24 78L19 56Z"/><path d="M25 43L34 30L71 21L80 31L47 38L37 50Z" fill="#b78c87" stroke-width="1"/><path d="M69 22L62 36L72 46L63 64M38 83L52 72L55 94" fill="none" stroke-width="4"/><path d="M69 22L62 36L72 46L63 64M38 83L52 72L55 94" fill="none" stroke="#ffbb49" stroke-width="2"/><path d="M26 50L52 59L44 68L31 65ZM87 48L66 57L72 67L84 64Z" fill="#ffed70" stroke-width="2"/><path d="M24 94L39 92L43 101L26 107ZM76 99L94 95L98 104L85 109Z"/>
+ </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>钢甲螺蛳 · 本地绘制</title>
+ <defs>
+  <radialGradient id="coat" cx="34%" cy="22%" r="76%"><stop stop-color="#bdf9f9"/><stop offset=".58" stop-color="#488a9d"/><stop offset="1" stop-color="#384060"/></radialGradient>
+  <linearGradient id="metal" x2=".18" y2="1"><stop stop-color="#fff5d2"/><stop offset=".28" stop-color="#edc56c"/><stop offset=".52" stop-color="#fff09b"/><stop offset=".7" stop-color="#db8b38"/><stop offset="1" stop-color="#a84b28"/></linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="#fffffc"/><stop offset=".52" stop-color="#fff5d9"/><stop offset="1" stop-color="#c49a83"/></linearGradient>
+ </defs>
+ <ellipse cx="61" cy="110" rx="35" ry="6" fill="#1b1020" opacity=".37"/>
+ <g stroke="#342334" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#coat)">
+  <ellipse cx="72" cy="61" rx="41" ry="44"/><path d="M54 94C98 106 117 44 80 34C51 26 42 67 64 73C84 81 91 51 72 52L67 58" fill="none" stroke-width="6"/><path d="M49 26Q75 5 100 25L95 34Q75 19 56 35Z" fill="url(#metal)"/><path d="M79 96Q89 86 111 89Q107 103 80 106Q48 113 20 102Q9 98 18 88L20 61L57 56Q66 86 79 96" fill="#f6ce63"/><path d="M28 64L21 31M48 62L50 30" fill="none" stroke-width="5"/><ellipse cx="20" cy="29" rx="10" ry="11.5" fill="#fffce7" stroke-width="2.2"/><ellipse cx="19" cy="30" rx="6.1" ry="8" fill="#342334" stroke-width="0"/><ellipse cx="17.6" cy="25.7" rx="2.6" ry="2.6" fill="#fff" stroke-width="0"/><ellipse cx="52" cy="29" rx="10" ry="11.5" fill="#fffce7" stroke-width="2.2"/><ellipse cx="51" cy="30" rx="6.1" ry="8" fill="#342334" stroke-width="0"/><ellipse cx="49.6" cy="25.7" rx="2.6" ry="2.6" fill="#fff" stroke-width="0"/><g transform="translate(13 20)"><path d="M0 0L16 6M26 6L43 -1" fill="none" stroke-width="4.7"/></g><path d="M10 63Q16 39 36 44Q60 38 69 64L54 70L37 61L24 69Z"/><path d="M32 43L35 38H43L46 44L41 65L34 64Z" fill="url(#metal)" stroke-width="2"/><g transform="translate(25 74)"><path d="M0 0Q13 5 28 -1Q20 19 7 12Q2 10 0 0" fill="#342334" stroke-width="2"/><path d="M3 1Q13 6 25 1L20 6L7 6Z" fill="url(#pearl)" stroke-width="0"/><path d="M7 10Q14 6 19 10Q14 14 7 10" fill="#fc7568" stroke-width="0"/></g><path d="M77 85Q69 93 76 105L59 104L57 86Z" fill="url(#metal)" stroke-width="2"/>
+ </g>
+</svg>

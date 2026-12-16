@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>利刃将军 · 本地绘制</title>
+ <defs>
+  <radialGradient id="coat" cx="34%" cy="22%" r="76%"><stop stop-color="#c9ecff"/><stop offset=".58" stop-color="#507498"/><stop offset="1" stop-color="#28324c"/></radialGradient>
+  <linearGradient id="metal" x2=".18" y2="1"><stop stop-color="#fff5d2"/><stop offset=".28" stop-color="#edc56c"/><stop offset=".52" stop-color="#fff09b"/><stop offset=".7" stop-color="#db8b38"/><stop offset="1" stop-color="#a84b28"/></linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="#fffffc"/><stop offset=".52" stop-color="#fff5d9"/><stop offset="1" stop-color="#c49a83"/></linearGradient>
+ </defs>
+ <ellipse cx="61" cy="110" rx="35" ry="6" fill="#1b1020" opacity=".37"/>
+ <g stroke="#342334" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#coat)">
+  <path d="M30 92Q15 98 20 105T53 106L55 90M72 88L73 104Q99 115 101 104T86 91" fill="#46647c"/>
+  <path d="M78 17Q53 -2 39 15L49 32L80 28Q89 16 105 20L91 8Z" fill="#d62a46"/><path d="M39 63L12 109L65 101L108 111L87 64Z" fill="#bb3244"/><path d="M58 24Q92 19 94 60L104 74L80 80L78 102L43 103L34 80L17 76L24 50Q27 27 58 24Z"/><path d="M31 47L58 53L88 44L86 65L58 78L33 65Z" fill="#342334"/><path d="M38 56L53 61L50 66L37 64ZM81 53L64 61L70 66L80 61Z" fill="#e9fffa" stroke-width="0"/><path d="M12 21L55 42L60 21L66 41L107 14L92 43L66 53L60 73L52 52L26 48Z" fill="url(#metal)"/><path d="M28 74L59 84L96 71L79 100L59 105L39 100Z"/><path d="M47 84L59 90L74 83L60 102Z" fill="url(#metal)" stroke-width="2"/><ellipse cx="22" cy="82" rx="11" ry="11"/><ellipse cx="96" cy="83" rx="12" ry="12"/>
+ </g>
+</svg>

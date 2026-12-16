@@ -667,6 +667,11 @@
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
   window.onSceneHotspot=(id,label,details)=>{
+    if(/^tower[2-9]F$/.test(scene)){
+      const battle=window.BoxScenes.scenes[scene]?.ops.find(op=>op.id===id)?.battle;
+      if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
+      if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包',scene);}
+    }
     if(id==='spiritTreasure'&&scene==='spiritRoom'){stop();return openYinweiFrame('canvas/treasure/index.html','精灵寻宝',scene);}
     if(scene==='coffee2'&&id==='drawAndGuess'){
       stop();return openYinweiFrame('canvas/drawAndGuess/index.html?v=video-113','一人画大家猜',scene);

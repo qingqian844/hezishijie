@@ -38,7 +38,7 @@ function setup({cached=false}={}){
 
 test('hall display leaves all three existing walking exits and hover labels intact',()=>{
   const e=setup();e.load('towerHall');
-  assert.deepEqual(JSON.parse(JSON.stringify(e.root.BoxScenes.scenes.towerHall.doors)),{towerHallO:'midao',tower1F:'tower1F',meditationRoom:'meditationRoom'});
+  assert.deepEqual(JSON.parse(JSON.stringify(e.root.BoxScenes.scenes.towerHall.doors)),{towerHallO:'midao',tower1F:'tower1F',meditationRoom:'meditationRoom',...Object.fromEntries(Array.from({length:8},(_,i)=>['tower'+(i+2)+'F','tower'+(i+2)+'F']))});
   assert.equal(e.pic.src,'/map/towerHall.jpg');
   const art=e.art();assert.ok(art);assert.equal(art.src,'/map/restored/towerHall-source-clean-v1.png');
   assert.equal(art.dataset.sourceScene,'1006');assert.equal(art.getAttribute('aria-hidden'),'true');assert.equal(art.alt,'');
@@ -51,7 +51,14 @@ test('hall display leaves all three existing walking exits and hover labels inta
     door.click();assert.deepEqual(e.exits.at(-1),{target,element:id});
   }
   assert.equal(e.root.BoxScenes.current,'towerHall','the existing arrival callback still owns scene changes');
-  assert.equal(e.container.querySelectorAll('.door,.flag').length,4,'three doors and the unchanged wall, no invented nine-floor controls');
+  assert.equal(e.container.querySelectorAll('.door,.flag').length,12,'nine stones, two existing exits and unchanged wall');
+  const centers=[[460,309],[437,229],[578,174],[406,114],[500,74],[365,176],[646,200],[526,235],[537,333]];
+  for(let floor=2;floor<=9;floor++){
+    const id='tower'+floor+'F',button=e.document.getElementById(id);
+    assert.equal(button.dataset.floor,String(floor));assert.equal(button.tabIndex,0);
+    assert.deepEqual([parseFloat(button.style.left)+27,parseFloat(button.style.top)+27],centers[floor-1]);
+    button.click();assert.equal(e.exits.at(-1).target,id);
+  }
 });
 
 test('hall artwork reveals only on load and repeated refresh does not duplicate display layers',()=>{
@@ -86,7 +93,7 @@ test('cached images and atlas-first loading reveal one complete hall with nine d
   const cached=setup({cached:true});cached.load('towerHall');assert.equal(cached.art().style.opacity,'1');assert.equal(cached.motion().dataset.ready,'true');assert.equal(cached.stoneImages().length,9);
   const e=setup();e.load('towerHall');e.imageLoaded(e.atlas());e.stoneImages().forEach(image=>e.imageLoaded(image));assert.equal(e.motion().dataset.ready,'true');assert.equal(e.motion().style.opacity,'0');assert.equal(e.art().style.opacity,'0');e.imageLoaded(e.art());assert.equal(e.motion().style.opacity,'1');assert.equal(e.art().style.opacity,'1');
   const stones=e.motion().querySelectorAll('.tower-hall-stone');assert.equal(new Set(stones.map(stone=>stone.dataset.atlasFrame)).size,9);
-  assert.deepEqual(e.motion().querySelectorAll('.tower-hall-stone-digit').map(node=>node.textContent).sort(),['1','2','3','4']);
+  assert.deepEqual(e.motion().querySelectorAll('.tower-hall-stone-digit').map(node=>node.textContent).sort(),['1','2','3','4','5','6','7','8','9']);
   for(const stone of stones){assert.ok(stone.style.getPropertyValue('--tower-stone-period').endsWith('s'));assert.ok(stone.style.getPropertyValue('--tower-stone-phase').endsWith('s'));assert.equal(stone.style.pointerEvents,'none');assert.equal(stone.querySelector('.tower-hall-stone-crop').style.overflow,'hidden');}
 });
 
@@ -134,7 +141,7 @@ test('actual PNG bytes and independent alpha decoding validate all nine CSS clip
     actual.forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<1e-6,JSON.stringify({frame,actual,expected})));
     assert.equal(sprite.style.margin,'0');assert.equal(sprite.style.pointerEvents,'none');
   }
-  assert.equal(e.container.querySelectorAll('.door,.flag').length,4,'actual nine assets still create no new floor controls');
+  assert.equal(e.container.querySelectorAll('.door,.flag').length,12,'loading all nine pieces does not duplicate any controls');
 });
 
 test('湿地还原长老和原地标，切图后不保留入口或拦截原有出口',()=>{
@@ -150,4 +157,28 @@ test('湿地还原长老和原地标，切图后不保留入口或拦截原有�
   e.load('1');assert.equal(get('wetlandElder'),null);elder.click();assert.equal(guide,1);
   e.load('7');assert.notEqual(get('wetlandElder'),elder);
   elder.click();assert.equal(guide,1);get('wetlandElder').click();assert.equal(guide,2);
+});
+
+test('every upper-floor entrance reaches five separate labeled activations, coach and usable way back',()=>{
+ const e=setup(),calls=[];e.root.BoxScenes.onHotspot((id,label,detail)=>calls.push({id,label,detail}));
+ for(let floor=2;floor<=9;floor++){
+  e.load('towerHall');const room='tower'+floor+'F';e.document.getElementById(room).click();
+  e.load(e.exits.at(-1).target);assert.equal(e.root.BoxScenes.current,room);
+  assert.equal(e.pic.src,'/map/restored/tower1F-v2.png');assert.equal(e.motion(),null);
+  const sign=e.root.BoxScenes.scenes[room].ops;assert.equal(sign.length,7);
+  assert.equal(e.container.querySelectorAll('.tower-trim').length,1);
+  const rects=[];
+  for(const op of sign){
+   const node=e.document.getElementById(op.id),[x,y,w,h]=op.towerRect;
+   assert.equal(node.getAttribute('role'),'button');assert.equal(node.tabIndex,0);
+   assert.ok(x>=0&&x+w<=1024&&y>=62&&y+h+22<=550,room+op.id);
+   for(const [a,b,c,d] of rects)assert.ok(x+w<=a||a+c<=x||y+h<=b||b+d<=y,'no conflicting hotspot '+op.id);
+   rects.push(op.towerRect);node.click();
+   if(op.id==='towerReturn'){assert.equal(e.exits.at(-1).target,'towerHall');continue;}
+   assert.equal(calls.at(-1).detail.scene,room);assert.equal(calls.at(-1).id,op.id);
+   assert.equal(node.querySelector('.npcSceneName').textContent,op.label);
+   if(op.battle)assert.equal(node.querySelector('img').src,'/legacy/UI/tower/'+op.art+'.svg');
+  }
+ }
+ assert.equal(calls.length,48);e.load('towerHall');assert.equal(e.container.querySelectorAll('.tower-trim').length,0);
 });

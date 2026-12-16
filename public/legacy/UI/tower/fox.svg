@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>白面赤狐 · 本地绘制</title>
+ <defs>
+  <radialGradient id="coat" cx="34%" cy="22%" r="76%"><stop stop-color="#ffdc8a"/><stop offset=".58" stop-color="#fa6936"/><stop offset="1" stop-color="#b13248"/></radialGradient>
+  <linearGradient id="metal" x2=".18" y2="1"><stop stop-color="#fff5d2"/><stop offset=".28" stop-color="#edc56c"/><stop offset=".52" stop-color="#fff09b"/><stop offset=".7" stop-color="#db8b38"/><stop offset="1" stop-color="#a84b28"/></linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="#fffffc"/><stop offset=".52" stop-color="#fff5d9"/><stop offset="1" stop-color="#c49a83"/></linearGradient>
+ </defs>
+ <ellipse cx="61" cy="110" rx="35" ry="6" fill="#1b1020" opacity=".37"/>
+ <g stroke="#342334" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#coat)">
+  <path d="M30 92Q15 98 20 105T53 106L55 90M72 88L73 104Q99 115 101 104T86 91" fill="#cf3442"/>
+  <path d="M53 94C14 114 1 89 12 50Q22 70 45 62M65 95Q105 123 115 58Q91 76 73 60Z"/><path d="M8 50L26 57L18 67L9 76ZM114 53L93 69L109 70L114 82Z" fill="url(#pearl)" stroke-width="2"/><path d="M47 70L34 101L61 111L87 100L73 68Z"/><path d="M27 53L14 6L48 25L74 25L110 5L96 54L106 58L85 74L59 89L31 78L14 60Z"/><path d="M33 45L23 19L47 38ZM75 39L100 19L87 48Z" fill="#8a3745" stroke-width="2"/><path d="M20 47L48 50L59 35L73 51L101 45L91 62L103 66L64 88L55 88L17 65L28 62Z" fill="url(#pearl)" stroke-width="2"/><path d="M31 51L52 61L48 67L36 63ZM89 51L67 61L71 67L84 62Z" fill="#452945" stroke-width="2"/><path d="M55 72L66 72L60 78Z" fill="#342334"/><path d="M59 28L53 39L59 49L66 38Z" fill="#fffeca" stroke-width="1"/><ellipse cx="60" cy="94" rx="7" ry="7" fill="url(#metal)"/>
+ </g>
+</svg>

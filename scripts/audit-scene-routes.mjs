@@ -7,6 +7,7 @@ import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 import {isDeepStrictEqual} from 'node:util';
+import {TOWER_TARGETS} from '../server/tower-catalog.mjs';
 
 const script=fileURLToPath(import.meta.url),root=dirname(dirname(script));
 const publicDir=join(root,'public');
@@ -120,6 +121,25 @@ export function auditScenes(){
     }
     results.push({id,name:row.name,art,doors:row.doors,other:keys.filter(k=>!row.doors[k])});
   }
+  // Follow tower stones through the room registry to canonical combat IDs.
+  const towerTargets=[];
+  for(const target of TOWER_TARGETS){
+    const {targetId,elementId,scene,floor,level,name,artKey}=target,room=scenes[scene];
+    const op=room?.ops.find(op=>op.id===elementId);
+    if(scenes.towerHall.doors[scene]!==scene||!room||!Object.values(room.doors).includes('towerHall')||!op)
+      issues.push('塔层不能往返或缺少目标：'+targetId);
+    if(floor>1){
+      if(!op||op.battle!==targetId||op.label!==name+' Lv'+level||op.art!==artKey)issues.push('塔层目标不匹配：'+targetId);
+      asset('/legacy/UI/tower/'+artKey+'.svg',scene);
+    }else if(!game.includes(elementId+':'+targetId))issues.push('一层战斗入口不匹配：'+targetId);
+    towerTargets.push({targetId,elementId,scene,level,name});
+  }
+  for(let floor=1;floor<=9;floor++){
+    const id='tower'+floor+'F',room=scenes[id];
+    if(towerTargets.filter(target=>target.scene===id).length!==5||floor>1&&room?.ops.filter(op=>op.battle).length!==5)
+      issues.push('塔层目标数量有误：'+id);
+  }
+  asset('/legacy/local-tower.css','使命之塔');
   const doors=edges.length;
   specials(edges,signs,issues,game);
   const trays=[];
@@ -168,7 +188,7 @@ export function auditScenes(){
   const missions=scanMissions(scenes,issues);
   return {counts:{scenes:results.length,zones:results.filter(s=>/^shichang\d\d$/.test(s.id)).length,signs:signs.size,doors,
     special:edges.length-doors,assets:seen.size,gameEntries:trays.length,routed:results.filter(r=>r.path).length},
-    mirrors:[...mirrors.keys()],legacyRows,archiveDoorDifferences:drift,missions,issues,scenes:results,games:trays};
+    towerTargets,mirrors:[...mirrors.keys()],legacyRows,archiveDoorDifferences:drift,missions,issues,scenes:results,games:trays};
 }
 if(process.argv[1]&&resolve(process.argv[1])===script){
   const report=auditScenes();
@@ -176,6 +196,7 @@ if(process.argv[1]&&resolve(process.argv[1])===script){
   else{
     const {counts:c,missions:m}=report;
     console.log('场景 '+c.scenes+'（号厅 '+c.zones+'），注册热区 '+c.signs+'，门 '+c.doors+'，特殊路径 '+c.special+'，具备条件路径 '+c.routed);
+    console.log('使命之塔 '+new Set(report.towerTargets.map(t=>t.scene)).size+' 层 / '+report.towerTargets.length+' 个挑战目标');
     console.log('历史兼容：'+report.legacyRows.join('、')+'；镜门 '+report.mirrors.length+' 对；游戏表 '+c.gameEntries+' 项；资源 '+c.assets+' 个');
     console.log('任务 '+m.count+' 项 / '+m.steps+' 步，动作步骤 '+m.actions+'，通用按钮 '+(m.shortcuts-m.special.length)+'，专用按钮 '+m.special.length);
     console.log('无操作入口：'+(m.otherActions.join('，')||'无'));

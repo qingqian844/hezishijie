@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>黑龙骑士 · 本地绘制</title>
+ <defs>
+  <radialGradient id="coat" cx="34%" cy="22%" r="76%"><stop stop-color="#7476a3"/><stop offset=".58" stop-color="#403852"/><stop offset="1" stop-color="#1c1d40"/></radialGradient>
+  <linearGradient id="metal" x2=".18" y2="1"><stop stop-color="#fff5d2"/><stop offset=".28" stop-color="#edc56c"/><stop offset=".52" stop-color="#fff09b"/><stop offset=".7" stop-color="#db8b38"/><stop offset="1" stop-color="#a84b28"/></linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="#fffffc"/><stop offset=".52" stop-color="#fff5d9"/><stop offset="1" stop-color="#c49a83"/></linearGradient>
+ </defs>
+ <ellipse cx="61" cy="110" rx="35" ry="6" fill="#1b1020" opacity=".37"/>
+ <g stroke="#342334" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#coat)">
+  <path d="M30 92Q15 98 20 105T53 106L55 90M72 88L73 104Q99 115 101 104T86 91" fill="#31304d"/>
+  <path d="M42 48L8 24L4 92L20 77L34 91L49 69M72 51L109 24L116 88L100 76L88 90L68 69"/><path d="M34 54L14 40L10 79L22 69L37 77M83 54L104 40L111 78L97 66L80 81" fill="#c93960" stroke-width="2"/><path d="M38 64L27 89L60 107L92 89L85 52L56 44Z"/><path d="M32 82L56 90L87 81L74 94L58 102L45 96Z" fill="url(#metal)"/><path d="M28 37L19 9L51 27L74 27L98 6L92 39Z" fill="url(#metal)"/><path d="M26 60L29 32L58 17L91 33L95 69L81 66L65 82L36 77L23 68Z"/><path d="M28 48L52 54L47 63L34 59ZM88 45L61 55L68 63L85 57Z" fill="#f65574" stroke-width="2"/><path d="M57 22L44 39L58 54L68 37Z" fill="#db335a" stroke-width="2"/><path d="M39 68L68 67L73 76L61 85L35 79Z" fill="#816187" stroke-width="2"/><path d="M44 71L46 75M61 71L58 75" fill="none" stroke-width="3"/>
+ </g>
+</svg>

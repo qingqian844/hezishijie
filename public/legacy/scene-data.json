@@ -95,6 +95,46 @@
         "id": "meditationRoom",
         "type": 1,
         "label": "隐卫道场"
+      },
+      {
+        "id": "tower2F",
+        "type": 0,
+        "label": "使命之塔二层"
+      },
+      {
+        "id": "tower3F",
+        "type": 0,
+        "label": "使命之塔三层"
+      },
+      {
+        "id": "tower4F",
+        "type": 0,
+        "label": "使命之塔四层"
+      },
+      {
+        "id": "tower5F",
+        "type": 0,
+        "label": "使命之塔五层"
+      },
+      {
+        "id": "tower6F",
+        "type": 0,
+        "label": "使命之塔六层"
+      },
+      {
+        "id": "tower7F",
+        "type": 0,
+        "label": "使命之塔七层"
+      },
+      {
+        "id": "tower8F",
+        "type": 0,
+        "label": "使命之塔八层"
+      },
+      {
+        "id": "tower9F",
+        "type": 0,
+        "label": "使命之塔九层"
       }
     ],
     "doors": [
@@ -109,6 +149,38 @@
       {
         "id": "meditationRoom",
         "to": "meditationRoom"
+      },
+      {
+        "id": "tower2F",
+        "to": "tower2F"
+      },
+      {
+        "id": "tower3F",
+        "to": "tower3F"
+      },
+      {
+        "id": "tower4F",
+        "to": "tower4F"
+      },
+      {
+        "id": "tower5F",
+        "to": "tower5F"
+      },
+      {
+        "id": "tower6F",
+        "to": "tower6F"
+      },
+      {
+        "id": "tower7F",
+        "to": "tower7F"
+      },
+      {
+        "id": "tower8F",
+        "to": "tower8F"
+      },
+      {
+        "id": "tower9F",
+        "to": "tower9F"
       }
     ]
   },

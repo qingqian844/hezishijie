@@ -157,3 +157,14 @@ test('skip UUID case normalizes before wallet and permanent nonce fingerprint; m
  assert.equal(done.skipPayment.receipt.requestId,body.requestId);assert.equal(done.skipPayment.receipt.sourceId,body.battleId);
  const committed=x.snapshot();assert.equal(x.act(body).replayed,true);assert.deepEqual(x.snapshot(),committed);assert.equal(x.debitCalls(),1);
 });
+
+test('a real keeper on floor nine uses normal turns for paid resolution, with no cross-floor debit or first-floor proof',t=>{
+ const manual=fixture(t),fast=fixture(t);
+ for(const x of [manual,fast])x.position(A,{scene:'tower9F'});
+ const n=manual.normal(manual.start(1044)),body=fast.skipBody(fast.start(1044));
+ fast.position(A,{scene:'tower8F'});reject(()=>fast.act(body),'KUNTA_TOWER_SCENE');assert.equal(fast.debitCalls(),0);
+ fast.position(A,{scene:'tower9F'});const p=fast.act(body);
+ assert.deepEqual(comparable(p.kunta.tower),comparable(n.kunta.tower));assert.equal(p.kunta.tower.status,'lost');
+ assert.equal(p.kunta.tower.receipt.floor,9);assert.equal(fast.count('yinwei_upper_tower_completions'),1);assert.equal(fast.count('yinwei_tower_completions'),0);
+ assert.equal(fast.act(body).replayed,true);assert.equal(fast.debitCalls(),1);assert.equal(fast.wallet.getBoxCrystals(A).boxCrystals.balance,0);
+});

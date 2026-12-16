@@ -30,7 +30,9 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  CREATE TABLE IF NOT EXISTS yinwei_practice_completions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,battle_id TEXT NOT NULL REFERENCES kunta_practices(id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind='kuntaPractice'),outcome TEXT NOT NULL CHECK(outcome IN('won','lost','expired','abandoned','scope-left')),qualified INTEGER NOT NULL CHECK(qualified IN(0,1)),rules_version INTEGER NOT NULL,started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(account,battle_id)) STRICT;
  CREATE INDEX IF NOT EXISTS kunta_events_day ON kunta_events(account,source_kind,created_at);`);
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_tower_battles(id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL) STRICT;
- CREATE TABLE IF NOT EXISTS yinwei_tower_completions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,battle_id TEXT NOT NULL REFERENCES kunta_tower_battles(id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind='kuntaTower'),target_id INTEGER NOT NULL CHECK(target_id BETWEEN 1000 AND 1004),floor INTEGER NOT NULL CHECK(floor=1),outcome TEXT NOT NULL CHECK(outcome IN('won','lost','expired','abandoned','scope-left')),qualified INTEGER NOT NULL CHECK(qualified IN(0,1)),rules_version INTEGER NOT NULL,started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(account,battle_id)) STRICT;`);
+ CREATE TABLE IF NOT EXISTS yinwei_tower_completions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,battle_id TEXT NOT NULL REFERENCES kunta_tower_battles(id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind='kuntaTower'),target_id INTEGER NOT NULL CHECK(target_id BETWEEN 1000 AND 1004),floor INTEGER NOT NULL CHECK(floor=1),outcome TEXT NOT NULL CHECK(outcome IN('won','lost','expired','abandoned','scope-left')),qualified INTEGER NOT NULL CHECK(qualified IN(0,1)),rules_version INTEGER NOT NULL,started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(account,battle_id)) STRICT;
+ -- Keep the historic one-floor CHECK constraint and mission proof table intact.
+ CREATE TABLE IF NOT EXISTS yinwei_upper_tower_completions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,battle_id TEXT NOT NULL REFERENCES kunta_tower_battles(id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind='kuntaTower'),target_id INTEGER NOT NULL CHECK(target_id BETWEEN 1005 AND 1044),floor INTEGER NOT NULL CHECK(floor BETWEEN 2 AND 9 AND floor=1+(target_id-1000)/5),outcome TEXT NOT NULL CHECK(outcome IN('won','lost','expired','abandoned','scope-left')),qualified INTEGER NOT NULL CHECK(qualified IN(0,1)),rules_version INTEGER NOT NULL,started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(account,battle_id)) STRICT;`);
  const all=(sql,...args)=>db.prepare(sql).all(...args);
  const read=account=>{const row=one('SELECT data FROM kunta_state WHERE account=?',account);return row?JSON.parse(row.data):null;};
  const items=account=>all('SELECT * FROM kunta_items WHERE account=? ORDER BY rowid',account);
@@ -49,7 +51,12 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  }
  function currentPractice(account,state){return readPractice(account,state?.practiceId);}
  function activeInScope(account,b){if(!b||b.status!=='active'||now()>=b.expiresAt)return false;const profile=actor(account);return profile.server===b.server&&profile.scene===b.scene;}
- function towerInScope(profile,b){return profile.server===b.server&&profile.scene===T.scene&&!profile.visitOwner&&!profile.visitTeamId;}
+ function towerInScope(profile,b){
+  const target=TOWER_TARGET_BY_ID.get(b?.target?.targetId);
+  return !!target&&b.floor===target.floor&&b.scene===target.scene&&b.returnScene===target.scene&&
+   b.target.floor===target.floor&&b.target.scene===target.scene&&profile.server===b.server&&
+   profile.scene===target.scene&&!profile.visitOwner&&!profile.visitTeamId;
+ }
  function activeTower(account,b){return !!b&&b.status==='active'&&now()<b.expiresAt&&towerInScope(actor(account),b);}
  function isKuntaBusy(account){const state=read(account);return activeInScope(account,state?.expedition)||activeInScope(account,currentPractice(account,state))||activeTower(account,currentTower(account,state));}
  function dailyXpWins(account){return one("SELECT COUNT(*) AS n FROM kunta_events WHERE account=? AND source_kind='practice' AND json_extract(payload,'$.day')=? AND json_extract(payload,'$.xpQuotaUsed')=1",account,day(now())).n;}
@@ -137,9 +144,10 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    rulesVersion:b.rulesVersion,xpAdded:0,itemsGranted:[],worldCoins:0,economicReward:null};
   applyTowerPrize(account,state,b,growth);
   // Independent typed ledger: a private practice can never become tower proof.
-  writeTower(account,b);run('INSERT INTO yinwei_tower_completions VALUES(?,?,?,?,?,?,?,?,?,?,?)',account,b.id,b.receiptId,'kuntaTower',b.target.targetId,b.target.floor,status,b.qualified?1:0,b.rulesVersion,b.startedAt,b.endedAt);
+  const proof=b.floor===1?'yinwei_tower_completions':'yinwei_upper_tower_completions';
+  writeTower(account,b);run('INSERT INTO '+proof+' VALUES(?,?,?,?,?,?,?,?,?,?,?)',account,b.id,b.receiptId,'kuntaTower',b.target.targetId,b.target.floor,status,b.qualified?1:0,b.rulesVersion,b.startedAt,b.endedAt);
   if(!event(account,'tower',b.id,growth,b.endedAt))throw new Error('Kunta tower effect collision');
-  state.revision++;write(account,state);const mission=onTowerCompleted(account,b.id);
+  state.revision++;write(account,state);const mission=b.floor===1?onTowerCompleted(account,b.id):null;
   if(mission&&typeof mission.then==='function')throw new TypeError('Tower completion hook must be synchronous');
   return {...growth,...levelNotifications(account,state,growth.xpAdded),...(mission?.recorded?{yinweiMissionsUpdated:{account,revision:mission.revision}}:{})};
  }
@@ -250,7 +258,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    body={...body,requestId:body.requestId.toLowerCase(),battleId:body.battleId.toLowerCase()};
   }
   if(['turn','towerTurn'].includes(body.action)&&(!Number.isSafeInteger(body.turn)||body.turn<0||!['attack','defend','focus'].includes(body.move)))fail(400,'KUNTA_TURN','请选择有效的战斗行动');
-  if('targetId'in body&&(!Number.isSafeInteger(body.targetId)||!TOWER_TARGET_BY_ID.has(body.targetId)))fail(400,'KUNTA_TOWER_TARGET','请选择一层已有的目标');
+  if('targetId'in body&&(!Number.isSafeInteger(body.targetId)||!TOWER_TARGET_BY_ID.has(body.targetId)))fail(400,'KUNTA_TOWER_TARGET','请选择塔内已有的目标');
   const fingerprint=JSON.stringify(Object.fromEntries(allowed[body.action].map(key=>[key,body[key]])));
   return transaction(()=>{
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
@@ -320,14 +328,15 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
       focusUsed:false,attacks:0,defends:0,startedAt:now(),nextTurnAt:now(),expiresAt:now()+R.practice.expiryMs,endedAt:null,qualified:false,receiptId:null,log:['真实修炼开始，请选择行动。']};
      writePractice(account,b);state.practiceId=id;state.revision++;write(account,state);result.message='修炼已开始';
     }else if(body.action==='startTower'){
-     if(profile.scene!==T.scene||profile.visitOwner||profile.visitTeamId)fail(409,'KUNTA_TOWER_SCENE','请回到公共使命之塔一层选择目标');
-     const derived=deriveKuntaCombat(state,items(account)),target=clone(TOWER_TARGET_BY_ID.get(body.targetId)),id=uuid();
+     const target=clone(TOWER_TARGET_BY_ID.get(body.targetId));
+     if(profile.scene!==target.scene||profile.visitOwner||profile.visitTeamId)fail(409,'KUNTA_TOWER_SCENE','请在目标所在的公共塔层发起挑战');
+     const derived=deriveKuntaCombat(state,items(account)),id=uuid();
      spendEnergy(state,now(),R.combatEnergy);
-     const b={id,mode:'tower',kind:'kuntaTower',rulesVersion:T.version,status:'active',server:profile.server,scene:T.scene,returnScene:T.scene,floor:T.floor,target,combat:clone(derived.combat),ownedLoadout:clone(derived.privateLoadout),
-      missionScope:getTowerMissionScope(account),
+     const b={id,mode:'tower',kind:'kuntaTower',rulesVersion:T.version,status:'active',server:profile.server,scene:target.scene,returnScene:target.scene,floor:target.floor,target,combat:clone(derived.combat),ownedLoadout:clone(derived.privateLoadout),
+      missionScope:target.floor===1?getTowerMissionScope(account):null,
       turn:0,playerHp:derived.combat.maxHp,playerMaxHp:derived.combat.maxHp,enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,enemyName:target.name,
       focusUsed:false,attacks:0,defends:0,startedAt:now(),nextTurnAt:now(),expiresAt:now()+T.expiryMs,endedAt:null,qualified:false,receiptId:null,
-      rules:clone(T),log:[target.name+' Lv'+target.level+'：正式塔战开始，数值为本地规则。']};
+      rules:{...clone(T),floor:target.floor,scene:target.scene},log:[target.name+' Lv'+target.level+'：正式塔战开始，数值为本地规则。']};
      writeTower(account,b);state.towerId=id;state.revision++;write(account,state);result.message='已开始挑战 '+target.name+' Lv'+target.level;
     }else if(['towerTurn','abandonTower','skipTower'].includes(body.action)){
      const b=readTower(account,body.battleId);if(!b||state.towerId!==b.id)fail(404,'KUNTA_TOWER_BATTLE','没有找到自己的当前塔战');
@@ -335,7 +344,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
      if(b.status!=='active')fail(409,'KUNTA_BATTLE_FINISHED','这场塔战已经结束');
      if(body.action==='skipTower'){
       if(typeof spendBoxCrystals!=='function'||typeof getBoxCrystals!=='function')fail(503,'KUNTA_SKIP_UNAVAILABLE','盒晶跳过暂不可用，请继续正常战斗');
-      if(b.kind!=='kuntaTower'||b.mode!=='tower'||b.floor!==1||b.scene!==T.scene||!towerInScope(profile,b))fail(409,'KUNTA_TOWER_SCENE','只能跳过本人当前公共塔层的单人战斗');
+      if(b.kind!=='kuntaTower'||b.mode!=='tower'||!towerInScope(profile,b))fail(409,'KUNTA_TOWER_SCENE','只能跳过本人当前公共塔层的单人战斗');
       if(now()>=b.expiresAt)fail(409,'KUNTA_BATTLE_FINISHED','这场塔战已经到期，请重新读取');
       if(body.turn!==b.turn)fail(409,'KUNTA_TURN','塔战回合已经变化，请刷新');
       if(isOtherCombatBusy(account))fail(409,'KUNTA_BUSY','请先结束其他正在进行的战斗');

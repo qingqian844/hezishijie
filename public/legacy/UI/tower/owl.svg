@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>猫头客 · 本地绘制</title>
+ <defs>
+  <radialGradient id="coat" cx="34%" cy="22%" r="76%"><stop stop-color="#deb6fa"/><stop offset=".58" stop-color="#815a95"/><stop offset="1" stop-color="#343c70"/></radialGradient>
+  <linearGradient id="metal" x2=".18" y2="1"><stop stop-color="#fff5d2"/><stop offset=".28" stop-color="#edc56c"/><stop offset=".52" stop-color="#fff09b"/><stop offset=".7" stop-color="#db8b38"/><stop offset="1" stop-color="#a84b28"/></linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="#fffffc"/><stop offset=".52" stop-color="#fff5d9"/><stop offset="1" stop-color="#c49a83"/></linearGradient>
+ </defs>
+ <ellipse cx="61" cy="110" rx="35" ry="6" fill="#1b1020" opacity=".37"/>
+ <g stroke="#342334" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#coat)">
+  <path d="M30 92Q15 98 20 105T53 106L55 90M72 88L73 104Q99 115 101 104T86 91" fill="url(#metal)"/>
+  <path d="M24 37L18 12L43 26Q63 16 81 26L106 16L99 40Q112 70 88 95L58 105L33 97Q11 78 24 37Z"/><path d="M24 67Q13 65 13 91L4 90L22 104L36 94M96 64Q116 76 111 94L104 91L102 102L81 91"/><ellipse cx="41" cy="52" rx="18" ry="20" fill="url(#pearl)"/><ellipse cx="78" cy="52" rx="18" ry="20" fill="url(#pearl)"/><ellipse cx="41" cy="52" rx="13" ry="14.95" fill="#fffce7" stroke-width="2.2"/><ellipse cx="40" cy="53" rx="7.93" ry="10.4" fill="#925624" stroke-width="0"/><ellipse cx="37.88" cy="47.71" rx="3.38" ry="3.38" fill="#fff" stroke-width="0"/><ellipse cx="77" cy="52" rx="13" ry="14.95" fill="#fffce7" stroke-width="2.2"/><ellipse cx="76" cy="53" rx="7.93" ry="10.4" fill="#925624" stroke-width="0"/><ellipse cx="73.88" cy="47.71" rx="3.38" ry="3.38" fill="#fff" stroke-width="0"/><path d="M20 18L49 31L60 43L74 31L102 20L90 35L62 45L57 46L31 37Z" fill="url(#metal)" stroke-width="2"/><path d="M50 64L60 59L69 63L59 76Z" fill="url(#metal)"/><path d="M34 75Q59 85 85 74L79 85L50 89L37 84Z" fill="#41b0b6" stroke-width="2"/><path d="M61 84L79 99L64 105L56 91Z" fill="#35a3be" stroke-width="2"/>
+ </g>
+</svg>

@@ -59,3 +59,18 @@ test('deployment drain covers new tower start while authenticated turns and aban
  const next=await x.action(a,{action:'startTower',targetId:1000,expectedRevision:currentRevision});assert.equal(next.status,200);assert.notEqual(next.data.kunta.tower.id,b.id);assert.equal(next.data.kunta.tower.target.targetId,1000);assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM yinwei_tower_completions').get().n,1);
  await a.channel.join('towerHall');assert.equal((await x.read(a)).data.kunta.tower.status,'scope-left');assert.equal((await x.action(a,{action:'towerTurn',battleId:next.data.kunta.tower.id,targetId:1000,turn:0,move:'attack'})).data.code,'KUNTA_BATTLE_FINISHED');
 });
+
+test('live room join and authenticated API share all nine floor ids, close an abandoned challenge and keep the next room playable',async t=>{
+ const x=await fixture(t),a=await x.user('塔楼游历');await x.connect(a);await x.enroll(a);
+ const directory=await x.api('/api/kunta/catalog',{cookie:a.cookie});assert.equal(directory.data.tower.targets.length,45);
+ for(let floor=1;floor<=9;floor++){
+  // Walk at a human pace after the initial joins; keep the real WS join limiter enabled.
+  if(floor>=4)await new Promise(resolve=>setTimeout(resolve,1050));
+  const scene='tower'+floor+'F',id=999+floor*5;await a.channel.join(scene);
+  const k=(await x.read(a)).data.kunta;if(floor>1)assert.equal(k.tower.status,'scope-left');
+  const start=targetId=>x.action(a,{action:'startTower',expectedRevision:k.revision,targetId});
+  assert.equal((await start(floor===1?1005:1000)).data.code,'KUNTA_TOWER_SCENE');
+  const b=(await start(id)).data.kunta.tower;assert.equal(b.scene,scene);assert.equal(b.target.targetId,id);
+ }
+ await a.channel.join('towerHall');assert.equal((await x.read(a)).data.kunta.tower.status,'scope-left');
+});

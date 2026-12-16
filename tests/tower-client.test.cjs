@@ -118,8 +118,8 @@ test('a terminal status without typed receipt cannot display saved victory or be
  const e=setup(),dto=await canonical({revision:6}),b=await battle(dto,1000,{status:'won',enemyHp:0,attacks:4,endedAt:100400,qualified:true,receipt:null});await e.boot(packet({...dto,tower:b}));const history=findButton(e,/^查看上次结果$/);if(history)history.click();assert.doesNotMatch(e.app.textContent,/战斗胜利|本场记录已由服务器保存/);assert.ok(!e.api.state?.tower||e.api.state.tower.status==='active');assert.equal(actions(e).length,0);assert.equal(e.saveAccess,0);
 });
 
-test('initial preparation requires the current owned first-floor scene before any authority request',async()=>{
- for(const profilePatch of [{scene:'towerHall'},{scene:'tower1F',visitOwner:'8888888'},{scene:'tower1F',visitTeamId:'foreign-team'}]){const e=setup({profilePatch});await e.boot(packet(await canonical()));assert.equal(e.requests.length,0,JSON.stringify(profilePatch));assert.equal(e.api.state,null);assert.equal(findButton(e,startControl),undefined);assert.equal(e.timerCount,0);assert.match(e.app.textContent,/使命之塔一层/);assert.equal(e.saveAccess,0);}
+test('initial preparation requires the current owned public tower scene before any authority request',async()=>{
+ for(const profilePatch of [{scene:'towerHall'},{scene:'tower1F',visitOwner:'8888888'},{scene:'tower1F',visitTeamId:'foreign-team'}]){const e=setup({profilePatch});await e.boot(packet(await canonical()));assert.equal(e.requests.length,0,JSON.stringify(profilePatch));assert.equal(e.api.state,null);assert.equal(findButton(e,startControl),undefined);assert.equal(e.timerCount,0);assert.match(e.app.textContent,/使命之塔内/);assert.equal(e.saveAccess,0);}
 });
 
 test('repeated automatic resume, pause and authoritative redraw retain one timer and one pending turn',async()=>{
@@ -160,8 +160,8 @@ test('source floor levels are permanent decorations and retain existing enemy ho
  root.BoxScenes.onHotspot((id,label,detail)=>calls.push({id,label,detail}));assert.equal(root.BoxScenes.load('tower1F',{immediate:true}),true);
  // Receiver IDs and levels come from inspected original 1007.xml, independent
  // of the renderer; keep this app test runnable without the outside SWF archive.
- const sourceLevels=new Map([[1000,2],[1001,4],[1002,6],[1003,8],[1004,10]]),cat=await catalog();assert.equal(cat.tower.targets.length,sourceLevels.size);
- for(const target of cat.tower.targets){const hotspot=d.document.getElementById(target.elementId),label=hotspot.querySelector('.npcSceneName');assert.ok(label);assert.equal(label.textContent,target.name+' Lv'+sourceLevels.get(target.targetId));assert.equal(label.style.position,'absolute');assert.equal(label.style.pointerEvents,'none');assert.equal(label.style.whiteSpace,'nowrap');for(const key of ['position','left','top','width','height'])assert.equal(hotspot.style[key],undefined,'preserve existing hotspot CSS '+key);assert.equal(hotspot.getAttribute('aria-label'),label.textContent);assert.equal(hotspot.getAttribute('role'),'button');hotspot.click();assert.equal(calls.at(-1).id,target.elementId);assert.equal(calls.at(-1).detail.scene,'tower1F');assert.equal(calls.at(-1).detail.dialogue.name,target.name);assert.equal(calls.at(-1).label,label.textContent);if(target.targetId!==1004)assert.ok(hotspot.querySelector('.scene-decoration-tree-image'));}
+ const sourceLevels=new Map([[1000,2],[1001,4],[1002,6],[1003,8],[1004,10]]),cat=await catalog();assert.equal(cat.tower.targets.length,45);
+ for(const target of cat.tower.targets.slice(0,5)){const hotspot=d.document.getElementById(target.elementId),label=hotspot.querySelector('.npcSceneName');assert.ok(label);assert.equal(label.textContent,target.name+' Lv'+sourceLevels.get(target.targetId));assert.equal(label.style.position,'absolute');assert.equal(label.style.pointerEvents,'none');assert.equal(label.style.whiteSpace,'nowrap');for(const key of ['position','left','top','width','height'])assert.equal(hotspot.style[key],undefined,'preserve existing hotspot CSS '+key);assert.equal(hotspot.getAttribute('aria-label'),label.textContent);assert.equal(hotspot.getAttribute('role'),'button');hotspot.click();assert.equal(calls.at(-1).id,target.elementId);assert.equal(calls.at(-1).detail.scene,'tower1F');assert.equal(calls.at(-1).detail.dialogue.name,target.name);assert.equal(calls.at(-1).label,label.textContent);if(target.targetId!==1004)assert.ok(hotspot.querySelector('.scene-decoration-tree-image'));}
  assert.equal(container.querySelectorAll('.npcSceneName').length,6,'five enemy levels plus unchanged trainer name');assert.equal(d.document.getElementById('trainer').querySelector('.npcSceneName').textContent,'小强训练师');assert.equal(d.document.getElementById('trainer').querySelector('.npcSceneName').style.position,undefined);root.BoxScenes.load('towerHall',{immediate:true});assert.equal(container.querySelectorAll('.npcSceneName').length,0);root.BoxScenes.load('tower1F',{immediate:true});assert.equal(container.querySelectorAll('.npcSceneName').length,6,'return renders one level per enemy without duplicate labels');
 });
 
@@ -291,4 +291,31 @@ test('升级提醒只跟随本框架的新塔战结算，等离开结果页才�
   assert.deepEqual(e.messages.map(m=>m.data),[{type:'box-world-close-game'}]);
   assert.equal(actions(e).length,mode==='previous'?0:1);
  }
+});
+
+test('all forty upper-floor URLs bind the scene and the local portrait, never an arbitrary art entry',async()=>{
+ const cat=await catalog(),dto=await canonical();
+ for(const t of cat.tower.targets.slice(5)){
+  const e=setup({scene:t.scene,search:'?target='+t.targetId});await e.boot(packet(dto),{catalog:cat});
+  assert.ok(e.get('.tw-title').getAttribute('aria-label').startsWith('使命之塔'+'〇一二三四五六七八九'[t.floor]+'层 · '));
+  assert.equal(e.api.targetId,t.targetId);assert.ok(e.app.textContent.includes(t.name),e.app.textContent);
+  assert.ok(e.all('img').some(img=>img.src==='/legacy/UI/tower/'+t.artKey+'.svg'));
+  start(e);assert.equal(actions(e)[0].options.body.targetId,t.targetId);
+  e.api.close();
+ }
+ for(const patch of [{artKey:'invented'},{scene:'tower9F'},{level:13},{elementId:'treeM1'}]){
+  const copy=clone(cat);Object.assign(copy.tower.targets[5],patch);
+  const e=setup({scene:'tower2F',search:'?target=1005'});await e.boot(packet(dto),{catalog:copy});
+  assert.equal(actions(e).length,0);assert.equal(reads(e).length,0);assert.match(e.app.textContent,/核对/);
+ }
+});
+test('an active ninth floor challenge stays in the right room; a finished battle can be read after descent',async()=>{
+ const dto=await canonical(),current=await battle(dto,1044);
+ const e=setup({scene:'tower9F',search:'?target=1044'});await e.boot(packet({...dto,tower:current,busy:true}));
+ assert.equal(e.api.state.tower.floor,9);assert.match(e.app.textContent,/白面赤狐/);
+ const next=setup({scene:'tower2F',search:'?target=1005'});await next.boot(packet({...dto,tower:current,busy:true}));
+ assert.equal(next.api.state,null);assert.equal(actions(next).length,0);
+ current.status='scope-left';current.receipt=receipt(current);current.receiptId=current.receipt.id;
+ const other=setup({scene:'tower2F',search:'?target=1005'});await other.boot(packet({...dto,tower:current}));
+ assert.ok(other.api.state);requireButton(other,startControl);
 });

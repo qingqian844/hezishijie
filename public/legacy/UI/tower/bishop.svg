@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>圣棋怪 · 本地绘制</title>
+ <defs>
+  <radialGradient id="coat" cx="34%" cy="22%" r="76%"><stop stop-color="#f1fbfc"/><stop offset=".58" stop-color="#e5d5ab"/><stop offset="1" stop-color="#a58168"/></radialGradient>
+  <linearGradient id="metal" x2=".18" y2="1"><stop stop-color="#fff5d2"/><stop offset=".28" stop-color="#edc56c"/><stop offset=".52" stop-color="#fff09b"/><stop offset=".7" stop-color="#db8b38"/><stop offset="1" stop-color="#a84b28"/></linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="#fffffc"/><stop offset=".52" stop-color="#fff5d9"/><stop offset="1" stop-color="#c49a83"/></linearGradient>
+ </defs>
+ <ellipse cx="61" cy="110" rx="35" ry="6" fill="#1b1020" opacity=".37"/>
+ <g stroke="#342334" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#coat)">
+  <path d="M36 88Q43 74 42 66L80 67Q77 80 89 90L97 101H22Z"/><path d="M27 99Q57 93 93 99L100 110H20Z" fill="url(#metal)"/><path d="M36 62Q17 47 36 27L59 8L75 22L57 50L84 30Q108 53 81 69Z"/><path d="M27 64Q60 57 94 64L89 75L32 74Z" fill="url(#metal)"/><path d="M22 69Q36 75 32 84L17 92L13 79ZM97 67L111 81L104 91L91 84Z"/><ellipse cx="43" cy="48" rx="8" ry="9.2" fill="#fffce7" stroke-width="2.2"/><ellipse cx="42" cy="49" rx="4.88" ry="6.4" fill="#342334" stroke-width="0"/><ellipse cx="41.08" cy="45.36" rx="2.08" ry="2.08" fill="#fff" stroke-width="0"/><ellipse cx="73" cy="48" rx="8" ry="9.2" fill="#fffce7" stroke-width="2.2"/><ellipse cx="72" cy="49" rx="4.88" ry="6.4" fill="#342334" stroke-width="0"/><ellipse cx="71.08" cy="45.36" rx="2.08" ry="2.08" fill="#fff" stroke-width="0"/><path d="M54 77L66 77L65 83L73 83L73 89L64 89L64 95H56V89H48V83L55 83Z" fill="#9d3044" stroke-width="2"/>
+ </g>
+</svg>

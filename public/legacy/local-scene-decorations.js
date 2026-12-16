@@ -5,17 +5,17 @@
   const TREE_IMAGE = '/legacy/map/npc/restored/treeM-stump-v2.png';
   const PAOPAO_IMAGE = '/legacy/map/npc/restored/paopao-v1.png';
   // 1006.xml declares the cyan beam and nine stones as type-1 display art.
-  // This source-frame reconstruction adds no floor-selection or unlock rules.
+  // The decorative layer never captures input. Walking exits live in local-scenes.
   const TOWER_HALL_IMAGE = '/map/restored/towerHall-source-clean-v1.png';
   const TOWER_STONE_IMAGE = '/map/restored/towerHall-nine-stones-atlas-v1.png';
   // Centers come from the original 2015 hall screenshot, normalized to this
-  // scene's established 1024x645 drawing. Only the observed 1-4 digits exist.
+  // scene's established 1024x645 drawing. Digits 1-4 are observed. 5-9 use the remaining stones locally.
   const TOWER_STONES = [
-    {x: 500, y: 74, width: 49, frame: 0}, {x: 406, y: 114, width: 47, frame: 1, digit: '4'},
-    {x: 365, y: 176, width: 49, frame: 2}, {x: 437, y: 229, width: 45, frame: 3, digit: '2'},
-    {x: 578, y: 174, width: 43, frame: 8, digit: '3'}, {x: 646, y: 200, width: 49, frame: 4},
-    {x: 526, y: 235, width: 46, frame: 7}, {x: 460, y: 309, width: 39, frame: 5, digit: '1'},
-    {x: 537, y: 333, width: 47, frame: 6}
+    {x: 500, y: 74, width: 49, frame: 0, digit: '5'}, {x: 406, y: 114, width: 47, frame: 1, digit: '4'},
+    {x: 365, y: 176, width: 49, frame: 2, digit: '6'}, {x: 437, y: 229, width: 45, frame: 3, digit: '2'},
+    {x: 578, y: 174, width: 43, frame: 8, digit: '3'}, {x: 646, y: 200, width: 49, frame: 4, digit: '7'},
+    {x: 526, y: 235, width: 46, frame: 7, digit: '8'}, {x: 460, y: 309, width: 39, frame: 5, digit: '1'},
+    {x: 537, y: 333, width: 47, frame: 6, digit: '9'}
   ];
   // Read-only measurement of the actual 1254x1254 RGBA PNG, using alpha>=8
   // to exclude its barely visible alpha1-7 padding noise. The 3x3 cells are

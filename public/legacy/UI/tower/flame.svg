@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>炽焰罗刹 · 本地绘制</title>
+ <defs>
+  <radialGradient id="coat" cx="34%" cy="22%" r="76%"><stop stop-color="#ffd665"/><stop offset=".58" stop-color="#f84a17"/><stop offset="1" stop-color="#952349"/></radialGradient>
+  <linearGradient id="metal" x2=".18" y2="1"><stop stop-color="#fff5d2"/><stop offset=".28" stop-color="#edc56c"/><stop offset=".52" stop-color="#fff09b"/><stop offset=".7" stop-color="#db8b38"/><stop offset="1" stop-color="#a84b28"/></linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="#fffffc"/><stop offset=".52" stop-color="#fff5d9"/><stop offset="1" stop-color="#c49a83"/></linearGradient>
+ </defs>
+ <ellipse cx="61" cy="110" rx="35" ry="6" fill="#1b1020" opacity=".37"/>
+ <g stroke="#342334" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#coat)">
+  <path d="M30 92Q15 98 20 105T53 106L55 90M72 88L73 104Q99 115 101 104T86 91" fill="#ca5639"/>
+  <path d="M29 92Q1 70 17 32Q20 48 31 42Q25 22 65 4Q55 18 84 33L94 18Q119 51 102 81L81 104Z"/><path d="M38 85L30 64L44 23L60 42L74 28L76 47L93 39L93 73L78 90Z" fill="#ffde55" stroke-width="1"/><path d="M32 46L11 24Q10 56 33 61M88 45L111 29Q110 52 89 61" fill="url(#metal)"/><path d="M27 58L43 43L60 53L80 42L96 56L86 92L63 103L36 91Z" fill="#713454"/><path d="M34 60L55 67Q50 83 39 73ZM88 59L67 67Q76 83 85 71Z" fill="#ffdf55"/><path d="M30 82L44 88L38 70ZM91 84L78 89L84 71Z" fill="url(#pearl)"/><path d="M50 88L58 83L72 87M56 54L61 45L66 54L60 61Z" fill="url(#metal)"/>
+ </g>
+</svg>

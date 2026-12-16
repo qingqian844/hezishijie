@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+ <title>闪电怪 · 本地绘制</title>
+ <defs>
+  <radialGradient id="coat" cx="34%" cy="22%" r="76%"><stop stop-color="#fffbbb"/><stop offset=".58" stop-color="#ffce24"/><stop offset="1" stop-color="#e65d20"/></radialGradient>
+  <linearGradient id="metal" x2=".18" y2="1"><stop stop-color="#fff5d2"/><stop offset=".28" stop-color="#edc56c"/><stop offset=".52" stop-color="#fff09b"/><stop offset=".7" stop-color="#db8b38"/><stop offset="1" stop-color="#a84b28"/></linearGradient>
+  <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="#fffffc"/><stop offset=".52" stop-color="#fff5d9"/><stop offset="1" stop-color="#c49a83"/></linearGradient>
+ </defs>
+ <ellipse cx="61" cy="110" rx="35" ry="6" fill="#1b1020" opacity=".37"/>
+ <g stroke="#342334" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#coat)">
+  <path d="M2 46L26 53L23 68L17 59L9 59ZM92 44L114 30L108 52L119 56L91 68Z" fill="url(#metal)" stroke-width="2"/><path d="M24 56L49 12L91 5L76 40L103 40L40 111L49 79L16 82L29 63Z"/><path d="M33 49L52 18L80 12L57 24Z" fill="#fff8c9" stroke-width="0"/><ellipse cx="45" cy="55" rx="10" ry="11.5" fill="#fffce7" stroke-width="2.2"/><ellipse cx="44" cy="56" rx="6.1" ry="8" fill="#342334" stroke-width="0"/><ellipse cx="42.6" cy="51.7" rx="2.6" ry="2.6" fill="#fff" stroke-width="0"/><ellipse cx="69" cy="55" rx="10" ry="11.5" fill="#fffce7" stroke-width="2.2"/><ellipse cx="68" cy="56" rx="6.1" ry="8" fill="#342334" stroke-width="0"/><ellipse cx="66.6" cy="51.7" rx="2.6" ry="2.6" fill="#fff" stroke-width="0"/><g transform="translate(35 42)"><path d="M0 0L16 6M26 6L43 -1" fill="none" stroke-width="4.7"/></g><g transform="translate(44 66)"><path d="M0 0Q13 5 28 -1Q20 19 7 12Q2 10 0 0" fill="#342334" stroke-width="2"/><path d="M3 1Q13 6 25 1L20 6L7 6Z" fill="url(#pearl)" stroke-width="0"/><path d="M7 10Q14 6 19 10Q14 14 7 10" fill="#fc7568" stroke-width="0"/></g>
+ </g>
+</svg>
