@@ -20,6 +20,7 @@ import {createGaragePkStore} from './garage-pk-store.mjs';
 import {createGarageWorkshopStore} from './garage-workshop-store.mjs';
 import {createFleaStore} from './flea-store.mjs';
 import {fleaItemIdentity} from './flea-catalog.mjs';
+import {createOasisStore} from './oasis-store.mjs';
 import {createMiningStore} from './mining-store.mjs';
 import {createMoodBreadStore} from './mood-bread-store.mjs';
 import {createTeamStore} from './team-store.mjs';
@@ -85,7 +86,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     CREATE INDEX IF NOT EXISTS reward_account ON reward_tickets(account,claimed_at);
     CREATE TABLE IF NOT EXISTS claims(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,claim TEXT NOT NULL,claimed_at INTEGER NOT NULL,PRIMARY KEY(account,claim)) STRICT;
     CREATE TABLE IF NOT EXISTS saves(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,slot TEXT NOT NULL,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL,PRIMARY KEY(account,slot)) STRICT;`);
-  let lastCleanup = 0,flea,kunta,antguard,worldBattles,teamCombat,gomoku,gomokuRooms;const revokedListeners=new Set();
+  let lastCleanup = 0,flea,oasis,kunta,antguard,worldBattles,teamCombat,gomoku,gomokuRooms;const revokedListeners=new Set();
   const one = (sql,...args) => db.prepare(sql).get(...args);
   const run = (sql,...args) => db.prepare(sql).run(...args);
   let transactionDepth=0;
@@ -102,7 +103,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     dropExpiredRentals(p,now());
     // Custody retains unique wearable ownership. Check only newly added rows,
     // preserving historical inventory representations and existing duplicates.
-    if(flea){const saved=getProfile(p.account);for(const category of ['caps','transports'])for(const row of p.inventory[category]){const id=fleaItemIdentity(category,row[0]);if(flea.isFleaReserved(p.account,category,id)){const count=profile=>profile.inventory.caps.concat(profile.inventory.transports).filter(item=>fleaItemIdentity(category,item[0])===id).length;if(count(p)>count(saved))throw new ApiError(409,'FLEA_ITEM_RESERVED','同型帽子或交通工具仍在跳蚤市场托管');}}}
+    const saved=flea||oasis?getProfile(p.account):null;
+    if(flea){for(const category of ['caps','transports'])for(const row of p.inventory[category]){const id=fleaItemIdentity(category,row[0]);if(flea.isFleaReserved(p.account,category,id)){const count=profile=>profile.inventory.caps.concat(profile.inventory.transports).filter(item=>fleaItemIdentity(category,item[0])===id).length;if(count(p)>count(saved))throw new ApiError(409,'FLEA_ITEM_RESERVED','同型帽子或交通工具仍在跳蚤市场托管');}}}
     for(const key of ['coins','bankCoins']) if(!Number.isSafeInteger(p[key]) || p[key]<0 || p[key]>MAX_BALANCE)throw new ApiError(400,'BALANCE_LIMIT','余额超出允许范围');
     // An authenticated client can never supply this field. Read the committed
     // value so each transaction gets a monotonic version independent of clocks.
@@ -117,6 +119,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     // All trusted location writes, including savePosition and server-managed
     // room handoffs, settle an active NPC's first departure in this transaction.
     // Cosmetic/coordinate writes in the same server and scene keep it active.
+    oasis?.onOasisScopeChanged(p,saved);
     kunta?.onKuntaScopeChanged(p);antguard?.onAntguardScopeChanged(p);gomokuRooms?.onGomokuRoomsScopeChanged(p);return presentTransportProfile(p);
   }
   function mutate(account,fn) { return transaction(()=>{const p=requireProfile(account);const extra=fn(p);persist(p);return {profile:p,...extra};}); }
@@ -341,6 +344,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),
     areFriends:(a,b)=>{const [low,high]=[a,b].sort();return a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);},
     onCarPk:missions.missionHooks.carPk,onCommitted:onGaragePkCommitted});
+  oasis=createOasisStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
   const mining=createMiningStore({db,one,run,transaction,now,requireProfile,persist});
   const teams=createTeamStore({db,one,run,transaction,now,requireProfile,persist,getPresence,getLiveActor,getBattleRecord:id=>teamCombat?.teamBattleRecord(id)});
   const community=createCommunityStore({db,one,run,transaction,now,requireProfile,persist,resolveVisit:social.resolveVisit,countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,getPublicKunta:account=>kunta?.getPublicKunta(account)??null});
@@ -418,5 +422,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }

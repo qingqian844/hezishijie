@@ -267,3 +267,18 @@ test('第三集魔法包的单件数量与道具图标能在背包显示，火�
   for(const slot of slots())assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',slot.children[0].src)),slot.title);
   e.tabs[2].click();assert.deepEqual(slots().map(count),['12']);assert.equal(slots()[0].title,'火球');
 });
+
+test('七种绿洲旧货位于普通道具页，背包保留数量、独立图标和七大大回收提示',async()=>{
+  const names=['可乐铝罐','蹦羊骷髅','长征水壶','沙车飞轮','补丁彩袜','仙人刺球','沙蜥尸骸'];
+  const items=names.map((name,i)=>[name,String(12045+i),3]);items.push([names[0],12045,3]);
+  const e=setup({items});await settle();e.categories[2].click();e.tabs[2].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(n=>n.title),names);assert.deepEqual(slots.map(count),['2','1','1','1','1','1','1']);
+  const positions=slots.map(slot=>{
+    const image=slot.children[0].children[0].style;
+    assert.match(image.backgroundImage,/oasis-finds\.svg/);
+    assert.match(slot.children[2].children[1].textContent,/七大大.*12 盒币/);
+    return image.backgroundPosition;
+  });
+  assert.equal(new Set(positions).size,7);
+});

@@ -1,0 +1,64 @@
+*{box-sizing:border-box}
+body{margin:0;color:#552d16;font:17px/1.45 "Microsoft YaHei",sans-serif;user-select:none}
+main{width:1024px;height:630px;display:grid;place-items:center;background:#28110570}
+#paper{position:relative;text-align:center;width:738px;min-height:310px;padding:44px 28px 20px;
+  background:radial-gradient(ellipse at top,#fffdda 20%,transparent 90%),linear-gradient(100deg,#f5b965,#ffd894 20%,#ffd890 75%,#eaa855);
+  border:5px solid #7e3c12;box-shadow:inset 0 0 0 4px #fff4b8,0 6px #512511,0 16px 23px #2d0e0885;border-radius:29px;transform:translateY(8px)}
+h1{position:absolute;top:-31px;left:50%;transform:translateX(-50%) rotate(-1.5deg);margin:0;min-width:280px;
+  padding:5px 35px 7px;background:linear-gradient(#f58c32,#db4417 49%,#b92b12 51%,#df531b);box-shadow:0 4px #8b3b16,inset 0 0 0 3px #ffb64a;
+  color:#fff8a9;border:3px solid #813211;border-radius:34px 19px 30px 15px;font:bold 29px/1.3 "Microsoft YaHei",sans-serif;
+  text-shadow:0 2px #852508,2px 0 #852508,-2px 0 #852508,0 -2px #852508}
+button{font:inherit;font-weight:bold;cursor:pointer;touch-action:manipulation;color:#6c3012;
+  border:2px solid #904616;box-shadow:0 3px #824315,inset 0 0 0 2px #fff6a2;padding:5px 21px 6px;
+  border-radius:15px;background:linear-gradient(#fffda9,#ffdb40 53%,#ffb429 54%,#ffc63a)}
+button:hover:not(:disabled){filter:brightness(1.07)}
+button:active:not(:disabled){translate:0 2px;box-shadow:none}
+button:focus-visible{outline:3px solid #126989;outline-offset:2px}
+button:disabled{cursor:default;filter:grayscale(.62);opacity:.65}
+#close{position:absolute;right:9px;top:8px;border-radius:50%;width:38px;height:38px;padding:0;font:bold 34px/28px sans-serif;background:#d93919;color:#ffed9d}
+#actions{display:flex;gap:22px;justify-content:center;min-height:40px;font-size:20px}
+#actions button:first-child:not(:only-child){background:linear-gradient(#fffbdf,#e7af71)}
+#hint{margin:10px auto 13px;font-size:17px;min-height:25px;max-width:648px;text-wrap:balance;white-space:pre-line}
+#hint.error{font-weight:bold;color:#992710}
+#board{min-height:150px}
+#board b{color:#a73c0e}
+#board h2{font-size:21px;margin:0 0 9px;color:#8b370f}
+.lead,.scores,.loot,.summary{display:flex;align-items:center;justify-content:center;gap:20px}
+.lead{min-height:202px;gap:28px;text-align:left}
+.lead img{width:130px;max-height:166px;object-fit:contain;filter:drop-shadow(0 4px 0 #c98937)}
+.lead div{max-width:432px;white-space:pre-line}
+.lead p{line-height:1.7;margin:0}
+.scores{border-radius:25px;background:#824418;box-shadow:inset 0 3px #5b2b13;color:#ffedaa;font-weight:bold;padding:6px;margin:0 auto 13px;width:584px}
+.scores strong{color:#fff;font-size:20px;font-variant-numeric:tabular-nums}
+.scores strong.low{color:#ffcd82}
+.field{position:relative;display:grid;gap:16px 24px;padding:19px 55px 21px;
+  grid-template-columns:repeat(3,1fr);border:4px solid #99581b;border-radius:24px;
+  background:linear-gradient(#ffefbe45,#fbd58a70),url('/map/oasis.jpg') center 65% /cover;
+  box-shadow:inset 0 0 0 3px #fff6bb99}
+.cell{height:109px;border-radius:52%;padding:0;background:radial-gradient(ellipse 58% 42% at 50% 69%,#653514 0 45%,#9c632c 47% 52%,#ffe090 54% 60%,#da8c32 64% 68%,transparent 71%);position:relative;border:0;box-shadow:none}
+.cell small{position:absolute;left:13px;bottom:7px;background:#70350d;border:2px solid #fffac5;border-radius:50%;width:27px;color:#fff;line-height:23px}
+.cell span{position:absolute;right:23px;top:0;transform-origin:50% 100%}
+.cell:not(.live) span{display:none}
+.live{filter:drop-shadow(0 0 8px #fff)}
+.live span{animation:emerge .21s ease-out alternate both}
+.cell.hit:after,.cell.miss:after{content:"✓";position:absolute;left:58px;top:24px;font:bold 52px/1 sans-serif;color:#36902b;text-shadow:0 2px #fff}
+.cell.miss:after{content:"×";color:#df4611}
+@keyframes emerge{from{transform:scale(.3) rotate(-27deg)}to{transform:scale(1) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.live span{animation:none}}
+.find{display:inline-block;flex:none;width:96px;height:96px;background:url('../../UI/item/oasis-finds.svg') no-repeat 0 0 /400% 200%}
+.loot{gap:25px;min-height:160px}
+.loot>div{display:grid;place-items:center;min-width:123px;padding:8px;background:#ffecac;border:2px solid #d49648;border-radius:24px}
+.summary{justify-content:space-around;margin:3px auto 10px}
+.goods{max-height:289px;overflow-y:auto;border:3px solid #bb782d;border-radius:18px;background:#fff2c4;padding:0 11px}
+.goods article{display:grid;grid-template-columns:58px 1fr 133px 145px;gap:6px;align-items:center;
+  min-height:64px;text-align:left;border-bottom:2px dashed #e2b268}
+.goods article:last-child{border-bottom:0}
+.goods .find{width:54px;height:54px}
+.goods .word{font-weight:bold;font-size:18px;letter-spacing:2px;padding:4px;text-align:center;background:#fedb7a;border-radius:50%}
+.goods small{font-size:15px;margin-left:10px}
+.qty{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center}
+.qty>button{font:bold 23px/32px sans-serif;padding:0;border-radius:11px}
+.confirm{max-height:219px;overflow:auto;font-size:19px;line-height:1.7;background:#fff6cb;border-radius:17px;padding:10px}
+.confirm p{margin:0}
+.summary button{padding:3px 14px}
+.cash{font-size:23px;font-weight:bold;color:#963b0f}

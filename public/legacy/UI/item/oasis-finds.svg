@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="192" viewBox="0 0 384 192">
+  <title>绿洲七件旧货和风沙怪 · 本地绘制的背包格图标</title>
+  <defs>
+    <linearGradient id="alu"><stop stop-color="#879694"/><stop offset=".4" stop-color="#ffffed"/><stop offset="1" stop-color="#819da5"/></linearGradient>
+    <linearGradient id="linen" x2="0" y2="1"><stop stop-color="#fff6d4"/><stop offset="1" stop-color="#e2b274"/></linearGradient>
+    <linearGradient id="sand" x2=".15" y2="1"><stop stop-color="#ffe679"/><stop offset="1" stop-color="#cc6524"/></linearGradient>
+  </defs>
+  <g stroke="#643622" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(48 48) rotate(19)">
+      <path fill="url(#alu)" d="M-19-31Q0-38 19-31V-19L12-13 20-6 15 1 19 8V29Q0 36-19 29V14L-12 4-19-6Z"/>
+      <path fill="#ee4a32" d="M-19-22Q0-17 19-22L13-13 20-6 15 1 19 8V19Q0 24-19 19V14L-12 4-19-6Z"/>
+      <path d="M-11 9Q-8-5-1-2T13-11Q11 5 2 3T-11 9Z" fill="#fffddc" stroke="none"/>
+      <ellipse cy="-30" rx="20" ry="6" fill="url(#alu)"/><path d="M-4-30H3"/>
+    </g>
+    <g transform="translate(96 0)">
+      <path fill="url(#sand)" d="M32 30C4 11-2 54 24 53Q8 24 38 44M64 30C92 11 98 54 72 53Q88 24 58 44"/>
+      <path fill="url(#linen)" d="M21 47C15 9 80 9 75 47Q73 58 63 58L58 76H38L33 58Q24 57 21 47Z"/>
+      <path d="M35 35L29 27M34 35L39 32M44 76V70M52 76V70" fill="none"/>
+      <path fill="#503529" d="M29 44Q36 37 40 49Q35 59 29 44M67 44Q60 37 56 49Q61 59 67 44M45 60L48 55 51 60Z"/>
+    </g>
+    <g transform="translate(192 0) rotate(-10 48 48)">
+      <path d="M30 37C-12 16 13 86 42 77" fill="none" stroke-width="6"/>
+      <rect x="38" y="13" width="21" height="19" rx="4" fill="#d79241"/>
+      <path fill="#82af5b" d="M21 53Q21 29 43 27H54Q76 31 76 53V67Q76 79 48 79Q21 79 21 67Z"/>
+      <path fill="url(#alu)" d="M35 21H62V29H35ZM38 29H44V79H38ZM61 31V77L55 79V29Z"/>
+      <rect x="22" y="47" width="53" height="12" rx="2" fill="#f6b84e"/><circle cx="47" cy="53" r="8" fill="#fff0bd"/>
+    </g>
+    <g transform="translate(336 48) rotate(12)">
+      <circle r="34" fill="url(#alu)"/><circle r="26" fill="#83929d"/>
+      <path stroke="#e3ebdf" stroke-width="7" d="M0-26V26M-23-13L23 13M-23 13L23-13"/>
+      <circle r="12" fill="url(#sand)"/><circle r="5" fill="#956724"/>
+      <path d="M0-34V-40M0 34V40M34 0H40M-34 0H-40M24-24L28-28M-24-24L-28-28M24 24L28 28M-24 24L-28 28" stroke-width="8"/>
+    </g>
+    <g transform="translate(0 96) rotate(-12 48 48)">
+      <path d="M18 18H54V49L73 56C94 62 76 93 52 77L20 63Z" fill="#eb666c"/>
+      <path d="M20 36H52M22 49H51" stroke="#ffdd7b" stroke-width="8"/>
+      <rect x="15" y="12" width="43" height="15" rx="6" fill="#50bad1"/>
+      <path d="M67 55Q54 60 58 79Q80 85 81 67Q81 59 67 55" fill="#fbd375"/>
+      <path fill="#86dcea" d="M24 54L40 49 45 66 30 70Z"/><path stroke-width="2" d="M24 52L29 56M34 49L35 53M38 64L39 69"/>
+    </g>
+    <g transform="translate(96 96)">
+      <ellipse cx="48" cy="53" rx="33" ry="29" fill="#92bc44"/>
+      <path d="M45 26Q18 47 42 79M53 26Q78 47 54 79M49 38V81" fill="none" stroke="#478542"/>
+      <path d="M29 45L24 40M15 59L10 62M52 58L48 54M73 34L79 29M74 68L81 73M68 51L74 49M36 72L30 76"/>
+      <path d="M52 30C74 21 63 8 52 16C43 1 29 11 38 21C25 25 36 39 52 30Z" fill="#fb7192"/>
+      <circle cx="49" cy="23" r="5" fill="#fcde4c"/>
+    </g>
+    <g transform="translate(192 96) rotate(-27 48 48)">
+      <path fill="url(#linen)" d="M53 26Q72 9 81 33Q83 49 59 47L51 43Q43 53 22 60Q10 71 31 77Q2 77 15 56Q19 50 46 36Z"/>
+      <path d="M59 42L31 56M56 51L60 59 68 58M36 51L36 65 44 67M44 39L34 24 28 27M28 50L17 40 12 43" fill="none" stroke-width="5"/>
+      <path d="M63 30L70 36M70 30L63 36"/>
+    </g>
+    <g transform="translate(288 96)">
+      <path fill="url(#sand)" d="M9 25Q33 4 84 22Q96 31 75 40Q86 54 66 60Q70 75 49 76L28 86 38 71Q17 66 23 52Q2 46 15 38Q5 35 9 25Z"/>
+      <path d="M12 29Q48 14 78 27M28 62Q53 63 69 52M36 70Q51 70 60 65" stroke="#fff0af" stroke-width="4" fill="none"/>
+      <path fill="#fff" d="M23 34L44 41Q30 57 23 34ZM72 33L52 41Q68 56 72 33Z"/>
+      <path d="M46 54Q52 50 56 52" fill="none"/>
+    </g>
+  </g>
+</svg>
