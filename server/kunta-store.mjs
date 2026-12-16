@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
+import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
 import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.mjs';
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
 import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
@@ -24,6 +24,10 @@ function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&(!Number.isInteg
 export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
+ CREATE TABLE IF NOT EXISTS kunta_item_ranks(
+  account TEXT NOT NULL,instance_id TEXT NOT NULL,rank INTEGER NOT NULL CHECK(rank BETWEEN 1 AND 3),
+  PRIMARY KEY(account,instance_id),FOREIGN KEY(account,instance_id) REFERENCES kunta_items(account,instance_id) ON DELETE CASCADE
+ ) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_events(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,source_kind TEXT NOT NULL,source_id TEXT NOT NULL,effect_version INTEGER NOT NULL,payload TEXT NOT NULL CHECK(json_valid(payload)),created_at INTEGER NOT NULL,PRIMARY KEY(account,source_kind,source_id,effect_version)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_actions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,fingerprint TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_practices(id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL) STRICT;
@@ -35,7 +39,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  CREATE TABLE IF NOT EXISTS yinwei_upper_tower_completions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,battle_id TEXT NOT NULL REFERENCES kunta_tower_battles(id) ON DELETE CASCADE,receipt_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind='kuntaTower'),target_id INTEGER NOT NULL CHECK(target_id BETWEEN 1005 AND 1044),floor INTEGER NOT NULL CHECK(floor BETWEEN 2 AND 9 AND floor=1+(target_id-1000)/5),outcome TEXT NOT NULL CHECK(outcome IN('won','lost','expired','abandoned','scope-left')),qualified INTEGER NOT NULL CHECK(qualified IN(0,1)),rules_version INTEGER NOT NULL,started_at INTEGER NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(account,battle_id)) STRICT;`);
  const all=(sql,...args)=>db.prepare(sql).all(...args);
  const read=account=>{const row=one('SELECT data FROM kunta_state WHERE account=?',account);return row?JSON.parse(row.data):null;};
- const items=account=>all('SELECT * FROM kunta_items WHERE account=? ORDER BY rowid',account);
+ const items=account=>all('SELECT i.*,coalesce(r.rank,0) AS rank FROM kunta_items i LEFT JOIN kunta_item_ranks r USING(account,instance_id) WHERE i.account=? ORDER BY i.rowid',account);
  const write=(account,state)=>run('INSERT INTO kunta_state VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(state),now());
  const readPractice=(account,id)=>{const row=id?one('SELECT data FROM kunta_practices WHERE account=? AND id=?',account,id):null;return row?JSON.parse(row.data):null;};
  const writePractice=(account,b)=>run('INSERT INTO kunta_practices VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',b.id,account,JSON.stringify(b),b.startedAt,now());
@@ -238,8 +242,50 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    return merchantView(p,read(account));
   });
  }
+ // Scene 1007..1015 calls guidUpModify. Costs and ranks below are local, not Flash prices.
+ function atTrainer(p,context,request=p){
+  const live=context?.sessionId&&getLiveActor(p.account,{sessionId:context.sessionId});
+  if(!live||!/^tower[1-9]F$/.test(p.scene)||p.visitOwner||p.visitTeamId||
+    p.scene!==live.scene||p.server!==live.server||p.scene!==request.scene||p.server!==request.server)
+   fail(409,'KUNTA_TRAINER_SCENE','请回到本人所在的使命之塔楼层，再找小强训练师');
+ }
+ function trainingBench(p,state){
+  const account=p.account,k=projection(account,state,{privateFields:true}),gear=[];
+  for(const item of k?.bag??[]){
+   if(item.type!=='weapon')continue;
+   const rank=item.rank??0;
+   gear.push({instanceId:item.instanceId,itemId:item.itemId,name:item.name,rank,equipped:item.equippedSlot==='weapon',
+    strength:item.bonuses.strength,next:rank<KUNTA_TEMPER.length?{...KUNTA_TEMPER[rank]}:null});
+  }
+  return {account,server:p.server,scene:p.scene,revision:k?.revision??0,enrolled:!!k,busy:k?.busy??false,
+   orders:k?.secretOrders??0,bands:k?.dojo?.bands??0,level:k?.level??0,limit:KUNTA_TEMPER.length,gear};
+ }
+ function getTrainer(account,context){
+  return transaction(()=>{
+   const p=actor(account);atTrainer(p,context);
+   const state=read(account);if(state)expireCombat(account,state);
+   return trainingBench(p,state);
+  });
+ }
+ function temper(account,p,state,body){
+  idle(account);
+  const bench=trainingBench(p,state),gear=bench.gear.find(g=>g.instanceId===body.instanceId);
+  if(!gear)fail(403,'KUNTA_ITEM_NOT_OWNED','请从自己的武器中选择');
+  if(!gear.next)fail(409,'KUNTA_RANK_MAX','这件装备已经升到最高星了');
+  const {level,bands,orders}=gear.next;
+  if(bench.level<level)fail(409,'KUNTA_ITEM_LEVEL','需要昆塔等级 Lv'+level);
+  if(bench.orders<orders||bench.bands<bands)fail(409,'KUNTA_RANK_SUPPLIES','密令或橡皮筋不足，到道场训练或挑战塔怪吧');
+  // Do not rebuild an inventory or overwrite a running training timer.
+  state.secretOrders-=orders;state.dojo.bands-=bands;
+  const rank=gear.rank+1,receipt={kind:'temper',instanceId:gear.instanceId,itemId:gear.itemId,rank,bands,orders};
+  run('INSERT INTO kunta_item_ranks VALUES(?,?,?) ON CONFLICT(account,instance_id) DO UPDATE SET rank=excluded.rank',account,gear.instanceId,rank);
+  if(!event(account,'temper',body.requestId,receipt))throw Error('Kunta upgrade effect collision');
+  state.revision++;write(account,state);
+  return {upgrade:receipt};
+ }
  function kuntaAction(account,body,context){
   const allowed={sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
+   temper:['action','instanceId','scene','server','requestId','expectedRevision'],
    ...DOJO_ACTION_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
@@ -249,7 +295,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   if(body.action==='claimTraining')token(body.trainingId);
   if('courseId'in body&&!Number.isSafeInteger(body.courseId)||'itemId'in body&&typeof body.itemId!=='string')fail(400,'KUNTA_FIELDS','训练项目或道具编号无效');
   if(['equip','unequip'].includes(body.action))slotValue(body.slot);
-  if(body.action==='equip'&&(typeof body.instanceId!=='string'||body.instanceId.length>80))fail(400,'KUNTA_ITEM','装备编号无效');
+  if(['equip','temper'].includes(body.action)&&(typeof body.instanceId!=='string'||!body.instanceId.length||body.instanceId.length>80))fail(400,'KUNTA_ITEM','装备编号无效');
   if(['turn','abandon','towerTurn','abandonTower','skipTower'].includes(body.action))token(body.battleId);
   if(body.action==='skipTower'&&(!Number.isSafeInteger(body.turn)||body.turn<0))fail(400,'KUNTA_TURN','塔战回合无效');
   if(body.action==='skipTower'){
@@ -263,6 +309,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   return transaction(()=>{
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
    if(body.action==='sellMaterial')atMerchant(profile,context,body);
+   if(body.action==='temper')atTrainer(profile,context,body);
    if(replay){
     if(replay.fingerprint!==fingerprint)fail(409,'KUNTA_REQUEST_CONFLICT','操作编号已用于其他请求');
     // A matching retry returns current lifecycle state without redoing its
@@ -270,6 +317,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     const state=read(account);if(state)expireCombat(account,state);
     const prior=JSON.parse(replay.result);
     if(body.action==='sellMaterial')return {replayed:true,merchant:merchantView(profile,state),profile,...prior};
+    if(body.action==='temper')return {replayed:true,trainer:trainingBench(profile,state),...prior};
     return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
    }
    let state=read(account),result={message:'',growth:null};
@@ -300,6 +348,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
      if(!event(account,'merchant',body.requestId,receipt))throw new Error('Kunta merchant receipt collision');
      state.revision++;write(account,state);persist(profile);
      result={sale:receipt,advanced};
+    }else if(body.action==='temper'){
+     result=temper(account,profile,state,body);
     }else if(Object.hasOwn(EXPEDITION_FIELDS,body.action)){
      result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)));
     }else if(body.action==='spar'){
@@ -390,6 +440,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    const notifyOathMembers=result.growth?.notifyOathMembers;
    if(notifyOathMembers)delete result.growth.notifyOathMembers;
    run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),now());
+   if(body.action==='temper')return {replayed:false,trainer:trainingBench(profile,state),...result,kuntaUpdated:{revision:state.revision}};
    if(body.action==='sellMaterial')return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result,
     kuntaUpdated:{revision:state.revision}};
    const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.growth?.prize==='awarded';
@@ -424,5 +475,5 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   state.chapterCount++;state.revision++;write(account,state);
   return {recorded:true,xpAdded,reward,revision:state.revision,...levelNotifications(account,state,xpAdded)};
  }
- return {creditOathExperience,getKunta,getSparring,getMerchant,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {creditOathExperience,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

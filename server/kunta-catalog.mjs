@@ -9,6 +9,12 @@ export const KUNTA_RULES=Object.freeze({version:1,provenance:'local-authoritativ
  xpBase:100,xpPerLevel:25,practiceXp:25,dailyXpWins:5,combatEnergy:5,chapterXp:50,
  practice:Object.freeze({enemyHp:40,enemyDamage:5,defendDamage:4,defendedDamage:1,focusHeal:14,minTurnMs:400,maxTurns:60,expiryMs:1200000}),
  dayOffsetMinutes:480,duelReward:null,economicReward:null});
+// Local ladder: each star adds one point of strength to the equipped item.
+export const KUNTA_TEMPER=Object.freeze([
+ Object.freeze({level:1,bands:3,orders:2}),
+ Object.freeze({level:6,bands:6,orders:5}),
+ Object.freeze({level:12,bands:12,orders:10})
+]);
 const item=(itemId,name,type,bonuses,artKey,description)=>Object.freeze({itemId,name,type,levelReq:1,bonuses:Object.freeze({stamina:0,strength:0,agility:0,...bonuses}),artKey,description,provenance:'local-reconstruction',originalItemId:null});
 export const KUNTA_ITEMS=Object.freeze([
  item('local:wood','修炼木剑','weapon',{},'wood','本地修炼的起始木剑。'),

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>小强训练师 · 升级武器</title>
+  <link rel="stylesheet" href="merchant.css">
+  <link rel="stylesheet" href="trainer.css">
+  <script defer src="/legacy/local-api.js"></script>
+  <script defer src="/legacy/local-kunta-card.js?v=video-45"></script>
+  <script defer src="trainer.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>小强训练师 · 升级武器</h1>
+    <p>密令 <strong id="orders">—</strong>　橡皮筋 <strong id="bands">—</strong></p>
+    <button id="refresh">刷新</button>
+  </header>
+  <section>
+    <aside>
+      <p>把武器交给我吧！升一星，装备后的力量就会增加 1 点。</p>
+      <img src="../../map/npc/trainer.png" alt="小强训练师">
+      <h2 id="level">我的昆塔</h2>
+      <div>打塔怪或完成道场训练，可以收集密令和橡皮筋。<br>武器最高能升到三星。</div>
+    </aside>
+    <article>
+      <div id="goods" aria-label="背包里的武器"></div>
+      <div class="checkout">
+        <div id="status" role="status" aria-live="polite"></div>
+        <button id="cancel" hidden>再想想</button>
+        <button id="forge" hidden>确认升级</button>
+      </div>
+    </article>
+  </section>
+  <footer>只升级选中的一件装备，不消耗盒币，不影响穿戴状态。<small>复原版 · 本地升星规则</small></footer>
+</main>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import {ApiError} from './auth.mjs';
-import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID} from './kunta-catalog.mjs';
+import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_TEMPER} from './kunta-catalog.mjs';
 const invalid=()=>{throw new ApiError(409,'KUNTA_STATE_INVALID','昆塔装备记录需要修复，请稍后重试');};
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 export function kuntaGrowth(totalXp){
@@ -10,7 +10,11 @@ export function kuntaGrowth(totalXp){
 }
 export function kuntaItemProjection(row,{privateFields=false,equippedSlot=null}={}){
  const template=KUNTA_ITEM_BY_ID.get(row?.item_id??row?.itemId);if(!template)invalid();
- return {...structuredClone(template),...(privateFields?{instanceId:row.instance_id??row.instanceId,equippedSlot}:{})};
+ const rank=row.rank??0;
+ if(!Number.isSafeInteger(rank)||rank<0||rank>KUNTA_TEMPER.length||rank&&template.type!=='weapon')invalid();
+ const item=structuredClone(template);
+ if(rank){item.rank=rank;item.name+=' +'+rank;item.bonuses.strength+=rank;}
+ return {...item,...(privateFields?{instanceId:row.instance_id??row.instanceId,equippedSlot}:{})};
 }
 // Pure: validate authority ownership once, count each instance once, and use
 // this exact derivation for public stats, NPC turns and accepted v2 duels.
@@ -23,7 +27,8 @@ export function deriveKuntaCombat(state,rows){
  for(const [slot,instanceId]of [['weapon',loadout.weapon],['talisman',loadout.talisman],...loadout.auxiliary.map((id,index)=>[index,id])]){
   let own=null,pub=null;if(instanceId!==null){const row=owned.get(instanceId),template=KUNTA_ITEM_BY_ID.get(row?.item_id),type=typeof slot==='number'?'auxiliary':slot;
    if(typeof instanceId!=='string'||!row||seen.has(instanceId)||!template||template.type!==type||template.levelReq>growth.level||(typeof slot==='number'&&R.slotUnlockLevels[slot]>growth.level))invalid();
-   seen.add(instanceId);for(const key of Object.keys(bonus))bonus[key]+=template.bonuses[key];own=kuntaItemProjection(row,{privateFields:true,equippedSlot:slot});pub=kuntaItemProjection(row);
+   seen.add(instanceId);own=kuntaItemProjection(row,{privateFields:true,equippedSlot:slot});pub=kuntaItemProjection(row);
+   for(const key of Object.keys(bonus))bonus[key]+=own.bonuses[key];
   }
   if(typeof slot==='number'){privateLoadout.auxiliary.push(own);publicLoadout.auxiliary.push(pub);}else{privateLoadout[slot]=own;publicLoadout[slot]=pub;}
  }

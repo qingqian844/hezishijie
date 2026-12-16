@@ -116,3 +116,62 @@ test('包一笼的 dumplings 不是食神饺子会，奖励互不冒认，不影
   x.tick(20000);assert.equal(x.store.claimReward(a.account,live.ticket,10).taskAdvanced,true);
   assert.equal(a.progress().status,'ready');
 });
+
+test('小强训练师：原训练奖励只花一次，升级只改选中实例，私有背包、公开卡片与真实战斗同步',async t=>{
+ const {a,store,guard,send,req,updates,db}=await merchant(t);a.visit('tower1F');
+ const kit=await req(a,'kunta/trainer'),gear=kit.gear[0],before=guard(),coins=a.profile().coins;
+ assert.equal(kit.gear.length,1);assert.equal(gear.rank,0);assert.equal(gear.equipped,true);
+ assert.deepEqual(gear.next,{level:1,bands:3,orders:2});
+ const body={action:'temper',instanceId:gear.instanceId,server:1,scene:kit.scene,requestId:randomUUID(),expectedRevision:kit.revision};
+ const results=await Promise.all([send(body),send(body)]);assert.deepEqual(results.map(r=>r.status),[200,200]);
+ assert.equal(results.filter(r=>r.replayed).length,1);assert.deepEqual(updates,[[a.account,kit.revision+1]]);
+ for(const r of results){assert.equal(r.trainer.gear[0].rank,1);assert.equal(r.upgrade.orders,2);assert.equal(r.upgrade.bands,3);}
+ const after=guard(),pub=store.getPublicKunta(a.account);
+ assert.equal(after.secretOrders,before.secretOrders-2);assert.equal(after.dojo.bands,before.dojo.bands-3);
+ assert.equal(after.loadout.weapon.instanceId,gear.instanceId);assert.equal(after.loadout.weapon.rank,1);
+ assert.equal(pub.strength,after.strength);assert.equal(pub.strength,before.strength+1);assert.equal(pub.loadout.weapon.instanceId,undefined);
+ assert.equal(pub.loadout.weapon.name,'修炼木剑 +1');assert.equal(JSON.stringify(pub).includes(gear.instanceId),false);
+ assert.equal(after.combat.attackDamage,before.combat.attackDamage+1);assert.equal(a.profile().coins,coins);
+ assert.equal(db.prepare('SELECT count(*) n FROM kunta_item_ranks').get().n,1);
+ assert.equal((await send({...body,requestId:randomUUID()})).status,409);
+ const fight=await send({action:'startTower',targetId:1000,requestId:randomUUID(),expectedRevision:after.revision});
+ assert.equal(fight.kunta.tower.combat.attackDamage,after.combat.attackDamage);
+ assert.equal((await send({...body,requestId:randomUUID(),expectedRevision:guard().revision})).code,'KUNTA_BUSY');
+});
+test('小强训练师：异服跨层、非本人装备、冒充消耗或突破上限均拒绝；未佩戴时不加成，换回仍有效',async t=>{
+ const {a,b,db,send,req,guard,actors}=await merchant(t);
+ assert.equal((await req(a,'kunta/trainer')).status,409);a.visit('tower9F');b.visit('tower9F');
+ const weapon=guard().bag.find(i=>i.type==='weapon'),talisman=guard().bag.find(i=>i.type==='talisman');
+ const body=(patch={})=>({action:'temper',instanceId:weapon.instanceId,server:1,scene:'tower9F',requestId:randomUUID(),expectedRevision:guard().revision,...patch});
+ const live=actors.get(a.account);
+ for(const patch of [{server:2},{scene:'tower8F'},{sessionId:'different'}]){
+  actors.set(a.account,{...live,...patch});assert.equal((await send(body())).status,409);
+ }
+ actors.set(a.account,live);
+ assert.equal((await req(b,'kunta/trainer')).enrolled,false);
+ assert.equal((await send(body({instanceId:talisman.instanceId}))).status,403);
+ assert.equal((await send(body({instanceId:'missing'}))).status,403);
+ for(const patch of [{rank:3},{orders:0},{strength:999},{account:b.account}])assert.equal((await send(body(patch))).status,400);
+ assert.equal((await send(body({scene:'tower8F'}))).status,409);
+ const update=(xp,bands,orders)=>db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?,'$.dojo.bands',?,'$.secretOrders',?) WHERE account=?").run(xp,bands,orders,a.account);
+ update(0,0,9);assert.equal((await send(body())).code,'KUNTA_RANK_SUPPLIES');
+ update(0,30,30);const first=body();assert.equal((await send(first)).upgrade.rank,1);
+ assert.equal((await send(body())).code,'KUNTA_ITEM_LEVEL');
+ update(3000,30,30);
+ const equip=(on)=>send({action:on?'equip':'unequip',slot:'weapon',requestId:randomUUID(),expectedRevision:guard().revision,...on?{instanceId:weapon.instanceId}:{}});
+ assert.equal((await equip(false)).status,200);const bare=guard().strength;
+ for(const rank of [2,3]){const r=await send(body());assert.equal(r.trainer.gear[0].rank,rank);assert.equal(guard().strength,bare);}
+ const snapshot=guard();assert.equal((await send(body())).code,'KUNTA_RANK_MAX');assert.deepEqual(guard(),snapshot);
+ const replay=await send(first);assert.equal(replay.replayed,true);assert.equal(replay.trainer.gear[0].rank,3);
+ assert.equal((await equip(true)).kunta.strength,bare+3);
+});
+test('小强训练师：入账失败整笔回滚，重试保留原装备编号和道场训练中的计时',async t=>{
+ const {a,db,send,guard,store}=await merchant(t);a.visit('meditationRoom');
+ const task=store.kuntaAction(a.account,{action:'startTraining',courseId:1,requestId:randomUUID(),expectedRevision:guard().revision}).trainingReceipt;
+ a.visit('tower6F');const before=guard();
+ const req={action:'temper',instanceId:before.loadout.weapon.instanceId,scene:'tower6F',server:1,requestId:randomUUID(),expectedRevision:before.revision};
+ db.exec("CREATE TRIGGER trainer_block BEFORE INSERT ON kunta_events WHEN NEW.source_kind='temper' BEGIN SELECT RAISE(ABORT,'test failure'); END");
+ assert.equal((await send(req)).status,500);assert.deepEqual(guard(),before);assert.equal(db.prepare("SELECT count(*) n FROM kunta_item_ranks").get().n,0);
+ db.exec('DROP TRIGGER trainer_block');
+ assert.equal((await send(req)).upgrade.rank,1);assert.equal(guard().dojo.active.id,task.trainingId);assert.equal(guard().dojo.active.endsAt,task.endsAt);
+});

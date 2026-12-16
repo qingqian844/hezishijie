@@ -80,3 +80,31 @@ test('原片只去掉引用不存在的 btn_reg 的监听，重开、原计分�
   assert.equal(require('node:crypto').createHash('sha256').update(content).digest('hex'),'3aff8ddc960f63c6565b5a07b9233d7b6a6a5c54c25ef574582743bb47db272e');
   assert.ok(read('canvas/swf/index.html').includes("logLevel:name==='mailhelper'?'info':'error'"));
 });
+
+function trainer(){
+ const p={account:'7602332',server:1,scene:'tower4F'},e=panel('yinwei','trainer',p);
+ const model=rank=>({...p,busy:false,orders:5-2*rank,bands:7-3*rank,enrolled:true,limit:3,level:6,revision:5+rank,
+   gear:[{instanceId:'owned-wood',itemId:'local:wood',name:'修炼木剑',rank,strength:rank,equipped:true,next:{level:1,orders:2,bands:3}}]});
+ const result={upgrade:{instanceId:'owned-wood',itemId:'local:wood',rank:1,bands:3,orders:2},trainer:model(1)};
+ const pick=()=>e.ids.goods.children[0].children.at(-1);
+ return {...e,pick,result,model};
+}
+test('训练师先看消耗再确认，取消、断线重查、迟到回执和连点不多升一星',async()=>{
+ const {ids,pick,model,calls,ok,fail,result}=trainer();
+ assert.equal(calls[0].url,'/api/kunta/trainer');await ok(model(0));
+ const old=pick();old.click();assert.match(ids.status.textContent,/2 密令和 3 橡皮筋/);ids.cancel.click();assert.equal(calls.length,1);
+ pick().click();ids.forge.click();ids.forge.onclick();assert.equal(calls.length,2);
+ const body=calls[1].body;assert.equal(body.action,'temper');assert.equal(body.instanceId,'owned-wood');assert.equal(body.expectedRevision,5);
+ assert.equal(body.rank,undefined);assert.equal(body.bands,undefined);assert.equal(body.orders,undefined);
+ await fail(Error('offline'));assert.equal(ids.forge.textContent,'查收回执');ids.forge.click();assert.equal(calls[2].body,body);
+ await ok({...result,replayed:true});assert.match(ids.status.textContent,/已升至 1 星/);
+ assert.equal(ids.orders.textContent,3);assert.equal(ids.bands.textContent,4);old.click();assert.equal(ids.forge.hidden,true);
+});
+test('训练师不代扣或猜测回执，在材料不足、跨层、背包读取失败时不发请求',async()=>{
+ const {ok,model,pick,ids,host,calls,result}=trainer();
+ await ok({...model(0),bands:0});assert.equal(pick().disabled,true);ids.refresh.click();await ok(model(0));
+ pick().click();ids.forge.click();await ok({...result,upgrade:{...result.upgrade,rank:3}});
+ assert.equal(ids.orders.textContent,5);assert.equal(ids.forge.textContent,'查收回执');
+ host.BoxScenes.current='tower3F';ids.forge.click();assert.equal(calls.length,3);
+ const late=trainer();late.events.pagehide();await late.ok(late.model(0));assert.equal(late.ids.goods.children.length,0);
+});

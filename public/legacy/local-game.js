@@ -527,7 +527,7 @@
     const portrait=document.createElement('div');portrait.className='npcPhoto';portrait.style.backgroundImage=`url('${d.portrait}')`;
     const name=document.createElement('div');name.className='npcName';name.textContent=d.name;
     const msg=document.createElement('div');msg.className='npcMsg';msg.textContent=story?story[0]:d.text.replace(/<br\s*\/?>/g,'\n');dialog.append(close,portrait,name,msg);
-    const actions=story?(step===0?[story[1],'隐卫使命']:[story[1]]):id==='ironGuard'?['隐卫使命','我知道了']:(d.buttons.length?d.buttons:['我知道了']);
+    const actions=story?(step===0?[story[1],'隐卫使命']:[story[1]]):id==='ironGuard'?['隐卫使命','我知道了']:id==='trainer'&&context.scene==='tower1F'?['升级武器','隐卫背包']:(d.buttons.length?d.buttons:['我知道了']);
     const routes={'包一笼':'dumplings','伊妹妹':'mailhelper','食神奶奶':'jiaozihui','阿瓜':'frogJump2'};
     actions.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
@@ -547,6 +547,11 @@
         const pending=npcClaims.get(context.account);
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
+        if(id==='trainer'&&context.scene==='tower1F'){
+          if(!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);stop();
+          return openYinweiFrame(i===0?'canvas/yinwei/trainer.html':'canvas/yinwei/kunta.html?view=bag',text,context.scene);
+        }
         if(id==='npc-sesame'&&context.scene==='4'||context.scene==='townHall2'&&['npc-cattle','npc-tiger'].includes(id)||
             id==='shopkeeper'&&context.scene==='mall'){
           if(!npcTicketCurrent(ticket))return;
@@ -670,7 +675,7 @@
     if(/^tower[2-9]F$/.test(scene)){
       const battle=window.BoxScenes.scenes[scene]?.ops.find(op=>op.id===id)?.battle;
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
-      if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包',scene);}
+      if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级武器',scene);}
     }
     if(id==='spiritTreasure'&&scene==='spiritRoom'){stop();return openYinweiFrame('canvas/treasure/index.html','精灵寻宝',scene);}
     if(scene==='coffee2'&&id==='drawAndGuess'){
