@@ -909,3 +909,26 @@
  content:"";position:absolute;left:-5px;top:-6px;width:34px;height:34px;
  background:url("/legacy/canvas/island/compass.svg") center/contain no-repeat
 }
+
+/* Keep original fossils and lighthouse visible: the image is the target.
+   Caption appears only while inspecting a rock; the centre opens all ten. */
+#mapContainer>.island-spot.island-art{
+ display:flex;justify-content:center;align-items:end;padding:0 0 2px;background:none;
+ color:transparent;border:0;box-shadow:none;text-shadow:none;font-size:14px
+}
+#mapContainer>.island-art:is(:hover,:focus-visible){
+ background:linear-gradient(transparent 41%,#1b1915b8);color:#fff3a3;text-shadow:0 1px 2px #241606
+}
+#mapContainer>.island-art:is(#beachChest,#beachLighthouse,#beachTide){
+ color:#fff6ba;text-shadow:1px 1px #411b07,-1px -1px #411b07,1px -1px #411b07,-1px 1px #411b07;
+ align-items:end;font-size:14px;padding-bottom:0
+}
+#mapContainer>.island-art[id^=fossil]::after{
+ content:"";position:absolute;width:9px;height:9px;border-radius:50%;border:2px solid #bd7421;
+ top:4px;right:7px;background:#fff6ad;box-shadow:0 0 7px 1px #fff
+}
+
+/* 岛上常驻的召集/补给面板仍归原世界战斗模块，别压住罗盘和梁龙。 */
+#mapContainer[data-scene-id="dinosaur"]>#isleCompass{left:605px!important;top:77px!important}
+#mapContainer[data-scene-id="stonehenge"]>#localWorldBattles>.lwb-rule-badge{display:none}
+#mapContainer[data-scene-id="stonehenge"]>#isleStones{top:500px!important}

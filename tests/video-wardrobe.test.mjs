@@ -102,7 +102,7 @@ test('all 36 thumbnails load; real front previews match the equipped outfit and 
 test('directional hats have real reflected profile views, closed crop boundaries and a fixed head contact',async()=>{
  const e=await createMallFixture(),api=e.context.BoxInventory;
  let strips=0;
- for(const id of [...available.map(r=>r.id),'10239','10015','10060','10284','10276','10277','10278','10310','10311']){
+ for(const id of [...available.map(r=>r.id),'10239','10015','10060','10284','10001','10276','10277','10278','10310','10311']){
   const cfg=api.describeHat(id,0);
   if(id==='10119'){assert.equal(cfg.attachmentRole,'cabin');continue;}
   const seen=new Set();
@@ -136,7 +136,7 @@ test('directional hats have real reflected profile views, closed crop boundaries
   assert.equal(seen.size,8,id);
   if(cfg.videoArt)strips++;
  }
- assert.equal(strips,27);
+ assert.equal(strips,28);
  assert.equal(api.describeHat('10158').src,api.describeHat('beegift').src);
  assert.equal(api.describeHat('10159').src,api.describeHat('ice').src);
  assert.equal(api.describeHat('unknown-wardrobe-id'),null);

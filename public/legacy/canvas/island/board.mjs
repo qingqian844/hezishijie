@@ -60,3 +60,42 @@ export function play(board,moves){
   return {left,hits,goal,max,won,turn,last,over:won||turn===max,
     next:game==='glue'&&!won?jumps[turn]:null};
 }
+
+// The treasure trail uses the same immutable board and replay contract.
+export function outing(key,rand){
+  if(key==='tide')return {game:key,cards:shuffle([0,1,2,3,4,0,1,2,3,4],rand)};
+  if(key!=='light')throw Error('island trail');
+  const safe=[];
+  let x=rand(WIDTH);
+  for(let y=HEIGHT-1;y>=0;y--){
+    x=Math.max(0,Math.min(WIDTH-1,x+rand(3)-1));
+    const layer=deck().filter(n=>row(n)===y&&col(n)!==x);
+    safe.push(y*WIDTH+x,...shuffle(layer,rand).slice(0,2));
+  }
+  return {game:key,safe:safe.sort((a,b)=>a-b)};
+}
+export function replayOuting(board,moves){
+  if(!Array.isArray(moves)||moves.length>20||!moves.every(inside))return null;
+  if(board.game==='tide'){
+    const paired=[],cards=board.cards;
+    let match=null;
+    for(const [i,at] of moves.entries()){
+      if(at>=cards.length||paired.includes(at))return null;
+      if(i%2===0){match=null;continue;}
+      const other=moves[i-1];
+      if(at===other)return null;
+      match=cards[at]===cards[other];if(match)paired.push(other,at);
+    }
+    const won=paired.length===cards.length;
+    return {paired,match,won,over:won||moves.length===20,used:Math.floor(moves.length/2)};
+  }
+  if(board.game!=='light'||moves.length>HEIGHT)return null;
+  let prev;
+  for(const [i,at] of moves.entries()){
+    if(row(at)!==HEIGHT-i-1||!board.safe.includes(at)||i&&Math.abs(col(prev)-col(at))>1)return null;
+    prev=at;
+  }
+  const won=moves.length===HEIGHT;
+  const next=board.safe.filter(n=>row(n)===HEIGHT-moves.length-1&&(!moves.length||Math.abs(col(n)-col(prev))<=1));
+  return {won,next,over:won||!next.length,used:moves.length};
+}

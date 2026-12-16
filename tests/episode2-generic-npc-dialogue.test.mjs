@@ -578,3 +578,16 @@ test('Panda神的两种选择都要等魔法树屋的房间和资料就绪，旧
    assert.equal(frame(e)?.src,'canvas/growth/index.html#'+target);
  }
 });
+
+test('龙嘴的魅影与 ZYN 分别引导仙菇、化石、灯塔和赶海，换图前旧按钮不重复打开',async()=>{
+  for(const [index,id,targets] of [[0,'zyn',['light','tide']],[1,'meiYing',['fungus','revive']]]){
+    for(const [choice,target] of targets.entries()){
+      const e=environment();e.ctx.BoxScenes.scenes.mouth=scenes.mouth;e.ctx.BoxScenes.load('mouth');
+      e.adoptReal(savedProfile(e,{scene:'mouth',visitOwner:''}));
+      Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'mouth',server:e.profile().server}});
+      e.open(id,scenes.mouth.dialogues[index]);const b=e.control('event'+(choice+1));
+      b.click();b.onclick();assert.equal(e.transport.length,1);
+      e.ack(0,{profile:e.profile()});await flush();assert.equal(frame(e)?.src,'canvas/island/index.html#'+target);
+    }
+  }
+});

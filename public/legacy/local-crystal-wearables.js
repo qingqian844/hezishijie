@@ -16,6 +16,7 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
   const strips=Object.freeze({
     // 梦想之翼：五个独立朝向，另三个由侧面镜像，统一锚在帽檐中心。
     '10239':[94,54,45], '10015':[94,54,45], '10060':[94,54,45], '10284':[94,54,45],
+    '10001':[82,66,51],
     rookie:[62,61,31],
     '10277':[78,69,41],
     '10276':[68,72,51],
@@ -129,6 +130,7 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
   const descriptions={
     '10239':'梦想帽属于有梦想的你！','10015':'祝福的翅膀！',
     '10060':'天使来啦……大家需要帮助吗？','10284':'白天使来啦……请问需要帮助吗！',
+    '10001':'来自恐龙岛的龙骨神王！',
     rookie:'完成换场景练习后得到的新手专属盒帽。',
     '10276':'黑色的墨水瓶子。',
     '10277':'上厕所不用愁了。',

@@ -28,3 +28,20 @@ h1:before{content:'';display:inline-block;width:36px;height:36px;background:url(
 .tips b{color:#b33f17}.tips strong{font-size:17px}
 #rules{font-size:14px;color:#563513}
 @media(prefers-reduced-motion:no-preference){.cell:hover:enabled .icon{transform:rotate(5deg)}.cell:active:enabled{transform:translateY(2px)}}
+
+.tickets{gap:7px;align-content:start}.tickets .ticket{padding:4px 12px;min-height:70px}
+.tickets .icon{width:50px;height:50px}.tickets .ticket b{font-size:17px}
+#nav{gap:7px}#nav button{padding:8px 14px}
+.chart{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 12px}
+.chart button{display:grid;place-items:center;border-radius:16px;line-height:1.2;padding:5px 4px;gap:1px}
+.chart .icon{width:52px;height:52px}.chart button.owned{background:linear-gradient(#efffc1,#c0eb8c)}
+.chart small{font-weight:500;font-size:14px}
+.ritual{align-content:center;gap:14px}.clue{text-align:center;background:#fffcde;border:2px dashed #ae6d35;border-radius:20px;padding:10px 25px}
+.clue p{margin:5px}.clue b{color:#186846}
+.tide{grid-template-rows:repeat(2,96px);background:#248e96}
+.tide .cell{background:linear-gradient(#b5ffff,#77d6d5);border-color:#336959;border-radius:24px}
+.tide .cell b{position:absolute;color:white;text-shadow:0 1px 5px #6f3910}
+.tide .paired{background:#f8f5c1}.tide .picked{background:#ffcf74}
+.light{background:#355765}.light .cell:disabled:not(.picked){background:#eaebce}
+.light .cell.pit:disabled:not(.picked){background:#27404e;color:#bbc7c0;box-shadow:none;border-color:#26302b}
+.light .picked{background:#ffcf57}

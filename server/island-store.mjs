@@ -1,10 +1,12 @@
 import {randomInt,randomUUID} from 'node:crypto';
-import {issue,play} from '../public/legacy/canvas/island/board.mjs';
+import {islandJournal,journalRoom,journalFields} from './island-journal.mjs';
+import {issue,play,outing,replayOuting} from '../public/legacy/canvas/island/board.mjs';
 import {WORLD_BATTLE_RULES} from './world-battle-catalog.mjs';
-import {activities,islandItems,islandItem,supplies,tokens} from './island-catalog.mjs';
+import {activities,fieldTrips,islandItems,islandItem,supplies,tokens} from './island-catalog.mjs';
 import {count,take,give,fail,invalid} from './island-inventory.mjs';
 
 const requestFields=new Map([
+  ...journalFields,
   ['buy',['item','quantity']],['exchange',['item','quantity']],
   ['start',['game','boost']],['finish',['game','round','moves']]
 ]);
@@ -13,10 +15,12 @@ function validate(body){
   const fields=requestFields.get(action);
   if(!fields||Array.isArray(body)||typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||
     Object.keys(body).length!==fields.length+2||!fields.every(key=>Object.hasOwn(body,key)))invalid();
+  if(journalFields.has(action))return fields;
   if(action==='buy'||action==='exchange'){
     if(!(action==='buy'?supplies:tokens).includes(item)||!Number.isInteger(quantity)||quantity<1||quantity>99)invalid();
   }else{
-    if(!activities.some(a=>a.key===game))invalid();
+    const trip=fieldTrips.some(a=>a.key===game);
+    if(!trip&&!activities.some(a=>a.key===game)||trip&&boost!==undefined&&boost!==false)invalid();
     if(action==='start'?typeof boost!=='boolean':typeof round!=='string'||!/^[a-f0-9-]{36}$/.test(round)||
       !Array.isArray(moves)||moves.length>20||!moves.every(i=>Number.isInteger(i)&&i>=0&&i<20))invalid();
   }
@@ -34,6 +38,7 @@ export function createIslandStore({db,one,run,transaction,now,requireProfile,per
     CREATE TABLE IF NOT EXISTS island_receipts(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
       receipt TEXT NOT NULL CHECK(json_valid(receipt)),PRIMARY KEY(account,request_id)) STRICT;`);
+  const journal=islandJournal({db,one,run,now});
   const campOf=account=>one('SELECT camp FROM world_battle_camps WHERE account=?',account)?.camp||'';
   const rounds=account=>db.prepare('SELECT * FROM island_rounds WHERE account=?').all(account);
   function current(account,ctx,room){
@@ -54,13 +59,15 @@ export function createIslandStore({db,one,run,transaction,now,requireProfile,per
       return {...a,wins:personal.find(row=>row.game===a.key)?.n||0,
         saved:r?{id:r.round,board:JSON.parse(r.board),camp:r.camp,server:r.server}:null};
     });
-    return {profile:p,island:{account,server,scene,camp,camps,items,games,supplies,tokens,rule:'local-island-v1'},...extra};
+    return {profile:p,island:{account,server,scene,camp,camps,items,games,supplies,tokens,journal:journal.info(p,open),rule:'local-island-v1'},...extra};
   }
   function islandAction(account,body,ctx){
     const fields=validate(body);
     const {action,game,item,quantity,boost,requestId}=body;
     const activity=activities.find(a=>a.key===game);
-    const room=activity?.room||(action==='buy'?'termitarium':'bank');
+    const trip=fieldTrips.find(a=>a.key===game);
+    const event=journalFields.has(action);
+    const room=event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
     return transaction(()=>{
       const p=current(account,ctx,room),bag=p.inventory.items;
       const prior=one('SELECT receipt FROM island_receipts WHERE account=? AND request_id=?',account,requestId);
@@ -71,7 +78,8 @@ export function createIslandStore({db,one,run,transaction,now,requireProfile,per
         return view(p,{receipt:saved,replayed:true});
       }
       const receipt={...body,at:now(),changed:false};
-      if(action==='buy'||action==='exchange'){
+      if(event)journal.perform(p,receipt);
+      else if(action==='buy'||action==='exchange'){
         const cost=islandItem(item).price*quantity;
         if(action==='buy'){
           if(p.coins<cost)fail('COINS','随身盒币不够，请先到银行取款。');
@@ -83,16 +91,20 @@ export function createIslandStore({db,one,run,transaction,now,requireProfile,per
       }else if(action==='start'){
         if(rounds(account).some(r=>r.game===game))fail('BUSY','还有一局未完成，请继续上次的挑战。');
         if(boost){take(bag,activity.tool);receipt.changed=true;}
-        const board=issue(game,boost,randomInt),camp=campOf(account);
+        const board=trip?outing(game,randomInt):issue(game,boost,randomInt),camp=campOf(account);
         receipt.round=randomUUID();
         run('INSERT INTO island_rounds VALUES(?,?,?,?,?,?)',account,game,p.server,receipt.round,camp,JSON.stringify(board));
       }else{
         const r=rounds(account).find(r=>r.game===game);
         if(!r||r.round!==body.round)fail('ROUND','本局已结束或已经换题，请重新打开。');
-        const result=play(JSON.parse(r.board),body.moves);
+        const result=(trip?replayOuting:play)(JSON.parse(r.board),body.moves);
         if(!result?.over)fail('STEPS','还没完成这局，检查一下走法吧。');
         receipt.won=result.won;
-        if(result.won){
+        if(result.won&&trip){
+          receipt.rewards=trip.rewards;
+          for(const id of trip.rewards)give(bag,id);
+          receipt.changed=true;
+        }else if(result.won){
           const token=r.camp==='tuzhu'?'12079':r.camp==='konglong'?'12080':activity.token;
           receipt.rewards=[token,...(activity.extra?[activity.extra]:[])];
           for(const id of receipt.rewards)give(bag,id);

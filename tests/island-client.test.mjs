@@ -2,13 +2,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import counter from './helpers/scene-counter.cjs';
 import * as IslandBoard from '../public/legacy/canvas/island/board.mjs';
-import {islandItems,activities,supplies,tokens} from '../server/island-catalog.mjs';
+import {islandItems,activities,supplies,tokens,fieldTrips,fossils,tradePosts} from '../server/island-catalog.mjs';
 
 function app(scene,key,extra={}){
   const h=counter('island',scene,'#'+key,{IslandBoard});
   const island={scene,account:h.owner.account,server:h.owner.server,rule:'local-island-v1',
     camps:[{id:'tuzhu',name:'土著阵营',points:3},{id:'konglong',name:'恐龙阵营',points:2}],
-    items:islandItems.map(i=>({...i,quantity:4})),games:activities.map(a=>({...a,wins:0})),supplies,tokens,...extra};
+    items:islandItems.map(i=>({...i,quantity:4})),games:activities.map(a=>({...a,wins:0})),supplies,tokens,
+    journal:{trips:fieldTrips.map(t=>({...t})),posts:tradePosts,fossils,mushroom:{seconds:240,ready:true}},...extra};
   const data={island,profile:{...h.owner,coins:700}};
   const send=(receipt,rest)=>h.reply({...data,receipt,...rest});
   const submit=(changed,addition={})=>send({...h.requests.at(-1).body,changed,...addition});
@@ -64,4 +65,29 @@ test('局末失手能重来、果实只能走相邻格，开局座次与服务�
   assert.ok(fruit.btn('第1行第3列 果实').disabled);
   assert.equal(fruit.btn('第2行第1列').disabled,false);
   assert.equal(fruit.requests.length,1);
+});
+
+test('巨石阵查看线索，缺阵营或缺材料不扣，已加入则核对复活与唯一宝箱的不同收据',async()=>{
+  const h=app('stonehenge','12084');await h.send();assert.ok(h.btn('复活翼龙').disabled);
+  const s=app('stonehenge','12084',{camp:'tuzhu'});await s.send();
+  s.btn('复活翼龙').click();assert.equal(s.requests.length,1);s.btn('确定').click();
+  assert.equal(s.payload().piece,'12084');await s.submit(true,{rewards:['12084']});
+  assert.match(s.byId('hint').textContent,/翼龙醒来了/);
+  s.btn('海滩宝箱').click();assert.ok(s.btn('开启宝箱').disabled);
+  const k=app('beach','chest');await k.send();
+  k.btn('开启宝箱').click();k.btn('确定').click();assert.equal(k.payload().action,'open');
+  k.island.journal.opened=true;await k.submit(true,{hat:'10001'});
+  assert.equal(k.btn('开启宝箱'),undefined);assert.match(k.byId('hint').textContent,/龙骨神王/);
+});
+test('点旧场景的灯塔或潮池均可完整重放残局，走完才收取奖励',async()=>{
+  for(const key of ['light','tide']){
+    const h=app('beach',key);
+    const board=key==='light'?{game:key,safe:[0,5,10,15]}:{game:key,cards:[0,0,1,1,2,2,3,3,4,4]};
+    h.island.journal.trips.find(t=>t.key===key).saved={id:'round-z',board};
+    await h.send();
+    for(let i=0;i<(key==='light'?4:10);i++)h.btn(key==='light'?'第'+(i+1)+'层第1格':'贝壳 '+(i+1)).click();
+    h.btn('领取奖励').click();assert.equal(h.payload().round,'round-z');
+    assert.equal(h.payload().moves.length,key==='light'?4:10);
+    await h.submit(true,{won:true,rewards:['12081']});assert.match(h.byId('hint').textContent,/汪汪鱼/);
+  }
 });

@@ -1100,6 +1100,21 @@
         "id": "isleCompass",
         "type": 0,
         "label": "探险罗盘"
+      },
+      {
+        "id": "beachChest",
+        "type": 0,
+        "label": "海滩宝箱"
+      },
+      {
+        "id": "beachLighthouse",
+        "type": 3,
+        "label": "神秘的灯塔"
+      },
+      {
+        "id": "beachTide",
+        "type": 3,
+        "label": "海滩赶海"
       }
     ],
     "doors": [
@@ -1144,6 +1159,66 @@
         "id": "islePoints",
         "type": 0,
         "label": "龙牙 VS 土贝"
+      },
+      {
+        "id": "isleJournal",
+        "type": 0,
+        "label": "复活图鉴"
+      },
+      {
+        "id": "isleStones",
+        "type": 0,
+        "label": "参战取石"
+      },
+      {
+        "id": "fossil1",
+        "type": 0,
+        "label": "复活翼龙"
+      },
+      {
+        "id": "fossil2",
+        "type": 0,
+        "label": "复活渡渡鸟"
+      },
+      {
+        "id": "fossil3",
+        "type": 0,
+        "label": "复活霸王龙"
+      },
+      {
+        "id": "fossil4",
+        "type": 0,
+        "label": "复活猛犸象"
+      },
+      {
+        "id": "fossil5",
+        "type": 0,
+        "label": "复活梁龙"
+      },
+      {
+        "id": "fossil6",
+        "type": 0,
+        "label": "复活雕齿兽"
+      },
+      {
+        "id": "fossil7",
+        "type": 0,
+        "label": "复活剑龙"
+      },
+      {
+        "id": "fossil8",
+        "type": 0,
+        "label": "复活欧巴宾海蝎"
+      },
+      {
+        "id": "fossil9",
+        "type": 0,
+        "label": "复活甲龙"
+      },
+      {
+        "id": "fossil10",
+        "type": 0,
+        "label": "复活陆行鲸"
       }
     ],
     "doors": [
@@ -1221,6 +1296,11 @@
         "id": "isleFruit",
         "type": 3,
         "label": "果实大丰收"
+      },
+      {
+        "id": "tribeTrade",
+        "type": 0,
+        "label": "小土著"
       }
     ],
     "doors": [
@@ -1263,6 +1343,11 @@
         "id": "isleNest",
         "type": 3,
         "label": "拯救恐龙蛋"
+      },
+      {
+        "id": "forestFeed",
+        "type": 0,
+        "label": "喂食人花"
       }
     ],
     "doors": [
@@ -1295,6 +1380,11 @@
         "id": "isleCompass",
         "type": 0,
         "label": "探险罗盘"
+      },
+      {
+        "id": "mouthHerb",
+        "type": 0,
+        "label": "采仙菇"
       }
     ],
     "doors": [

@@ -2,14 +2,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFileSync,existsSync} from 'node:fs';
-import {WIDTH,issue,play} from '../public/legacy/canvas/island/board.mjs';
+import {WIDTH,issue,play,outing,replayOuting} from '../public/legacy/canvas/island/board.mjs';
 import {islandItem,activities,islandItems} from '../server/island-catalog.mjs';
 import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 
 const id=()=>randomUUID();
 function serve(t,scene='forest'){
-  const x=sceneActivity(t),p=x.player('侏罗探险员',scene);
+  const x=sceneActivity(t,{getPresence:account=>({...x.actors.get(account),online:true,authenticated:true})}),p=x.player('侏罗探险员',scene);
   const act=body=>x.store.islandAction(p.account,{requestId:id(),...body},p.context);
   const read=()=>x.store.getIsland(p.account,p.context).island;
   const quantity=item=>read().items.find(row=>row.id===item).quantity;
@@ -159,4 +159,112 @@ test('API 验证当事人、房间、种类、幂等请求和实际走法，不�
   assert.ok(both.every(v=>v.receipt.won));assert.notEqual(both[0].replayed,both[1].replayed);
   assert.equal((await run({...end,moves:[]})).status,409);
   x.actors.delete(p.account);assert.equal((await request(p,'island')).status,409);
+});
+
+function seaSolve(board){
+  if(board.game==='tide'){
+    const order=[];
+    for(let i=0;i<5;i++)order.push(board.cards.indexOf(i),board.cards.lastIndexOf(i));
+    return order;
+  }
+  function climb(moves){
+    const step=replayOuting(board,moves);
+    if(step.won)return moves;
+    for(const at of step.next){
+      const path=climb([...moves,at]);
+      if(path)return path;
+    }
+  }
+  return climb([]);
+}
+test('潮池配对、逐层灯塔：保证可通关，拒绝同格配对、翻开已收集贝壳和跳层',()=>{
+  let n=345;
+  for(const key of ['tide','light'])for(let j=0;j<300;j++){
+    const board=outing(key,x=>(n=n*16807%2147483647)%x);
+    const moves=seaSolve(board);
+    assert.ok(moves);assert.equal(replayOuting(board,moves).won,true);
+    assert.equal(replayOuting(board,[0,0]),null);
+    assert.equal(replayOuting(board,[...moves,moves[0]]),null);
+    if(key==='tide'){
+      assert.equal(replayOuting(board,moves.slice(0,2).concat(moves[0])),null);
+      const wrong=Array(10).fill([moves[0],moves[2]]).flat();
+      assert.equal(replayOuting(board,wrong).over,true);assert.equal(replayOuting(board,wrong).won,false);
+    }else assert.equal(replayOuting(board,moves.slice(1)),null);
+  }
+});
+test('孤岛实线：入阵营、护蛋、捕鸟、赶海、灯塔、换材料、巨蚊兽胜场，在巨石阵复活十种动物，再去海滩领唯一盒帽',async t=>{
+  const {p,x,act,quantity,set,read}=serve(t,'termitarium');
+  set(p=>p.coins=3500);
+  const trade=post=>act({action:'trade',post});
+  const combat=body=>x.store.worldBattleAction(p.account,{requestId:id(),...body});
+  for(const item of ['12103','12104'])act({action:'buy',item,quantity:1});
+  assert.throws(()=>act({action:'buy',item:'12077',quantity:1}),{code:'ISLAND_INPUT'});
+  p.visit('stonehenge');
+  assert.throws(()=>act({action:'revive',piece:'12084'}),{code:'ISLAND_CAMP'});
+  assert.throws(()=>trade('stones'),{code:'ISLAND_VICTORY'});
+  combat({action:'camp-choose',camp:'tuzhu'});
+  for(const item of ['12077','12078'])act({action:'potion',item});
+  assert.equal(p.profile().coins,2100);
+  p.visit('tribe');trade('child');assert.equal(quantity('12104'),0);assert.equal(quantity('12106'),1);
+  p.visit('forest');trade('plant');assert.equal(quantity('12103'),0);assert.equal(quantity('12105'),1);
+  assert.throws(()=>trade('plant'),{code:'ISLAND_LACK'});
+  for(const key of ['bird','nest'])act(packet(start(act,key)));
+  p.visit('mouth');trade('fungus');assert.equal(quantity('12107'),1);
+  assert.throws(()=>trade('fungus'),{code:'ISLAND_MUSHROOM'});
+  p.visit('beach');
+  for(const game of ['light','tide','tide']){
+    assert.throws(()=>act({action:'start',game,boost:true}),{code:'ISLAND_INPUT'});
+    const {id:round,board}=act({action:'start',game,boost:false}).island.journal.trips.find(a=>a.key===game).saved;
+    const body={action:'finish',requestId:id(),game,round,moves:seaSolve(board)};
+    const result=act(body);assert.equal(result.receipt.won,true);
+    assert.ok(act(body).replayed);assert.throws(()=>act({...body,requestId:id()}),{code:'ISLAND_ROUND'});
+  }
+  assert.equal(quantity('12081'),2);assert.equal(quantity('12096'),2);
+  assert.equal(quantity('12079'),2);assert.equal(read().camps.find(c=>c.id==='tuzhu').points,2);
+  p.visit('dinosaur');
+  for(let i=0;i<2;i++)combat({action:'boss-supply',weapon:'fireball'});
+  const bossId=combat({action:'boss-start'}).worldBattles.boss.id;x.tick(5001);
+  for(let i=0;i<12;i++){combat({action:'boss-hit',bossId,weapon:'fireball'});x.tick(605);}
+  p.visit('stonehenge');
+  assert.equal(read().journal.victory,true);
+  const coins=p.profile().coins;trade('stones');assert.equal(p.profile().coins,coins);
+  assert.throws(()=>trade('stones'),{code:'ISLAND_VICTORY'});
+  const {fossils}=read().journal;assert.equal(fossils.length,10);
+  for(const f of fossils){
+    const body={action:'revive',requestId:id(),piece:f.piece};
+    const got=act(body);assert.deepEqual(got.receipt.rewards,[f.piece]);
+    assert.equal(quantity(f.piece),1);
+    assert.ok(act(body).replayed);
+  }
+  assert.equal(read().journal.fossils.filter(f=>f.awakened).length,10);
+  const key={action:'open',requestId:id()};
+  assert.throws(()=>act(key),{code:'ISLAND_ROOM'});
+  p.visit('beach');assert.equal(act(key).receipt.hat,'10001');assert.ok(act(key).replayed);
+  assert.equal(read().journal.opened,true);assert.throws(()=>act({action:'open'}),{code:'ISLAND_OPENED'});
+  for(const f of fossils)assert.equal(quantity(f.piece),0);
+  const hat=p.profile().inventory.caps.find(a=>a[0]==='10001');
+  assert.equal(hat[1],'龙骨神王');assert.equal(fleaItemDescriptor('caps',hat),null);
+  assert.equal(p.profile().outfit.hat,'tuzhu');
+  x.store.updateProfile(p.account,{outfit:{hat:'10001'}});
+  assert.equal(p.profile().outfit.hat,'10001');
+});
+test('海滩宝箱缺末片、道具满、异地和重发都不吞材料，仙菇按十分钟开窗',t=>{
+  const {p,act,set,read,quantity,x}=serve(t,'beach');
+  const {fossils}=read().journal;
+  set(p=>p.inventory.items.push(...fossils.slice(0,-1).map(f=>[islandItem(f.piece).name,f.piece,3,1])));
+  assert.throws(()=>act({action:'open'}),{code:'ISLAND_LACK'});
+  for(const f of fossils.slice(0,-1))assert.equal(quantity(f.piece),1);
+  assert.throws(()=>act({action:'trade',post:'__proto__'}),{code:'ISLAND_INPUT'});
+  assert.throws(()=>act({action:'revive',piece:'12097'}),{code:'ISLAND_INPUT'});
+  assert.throws(()=>act({action:'open',hat:'10001'}),{code:'ISLAND_INPUT'});
+  assert.throws(()=>act({action:'potion',item:'12080'}),{code:'ISLAND_INPUT'});
+  assert.throws(()=>act({action:'trade',post:'fungus'}),{code:'ISLAND_ROOM'});
+  p.visit('mouth');x.tick(300000);assert.equal(read().journal.mushroom.ready,false);
+  assert.throws(()=>act({action:'trade',post:'fungus'}),{code:'ISLAND_MUSHROOM'});
+  x.tick(300000);const body={action:'trade',requestId:id(),post:'fungus'};
+  set(p=>p.inventory.items.push(['仙菇','12107',3,1000000]));
+  assert.throws(()=>act(body),{code:'ISLAND_FULL'});assert.equal(read().journal.mushroom.ready,true);
+  set(p=>p.inventory.items.pop());act(body);x.tick(600000);
+  assert.ok(act(body).replayed);assert.equal(quantity('12107'),1);
+  assert.equal(read().journal.mushroom.ready,true);act({...body,requestId:id()});assert.equal(quantity('12107'),2);
 });

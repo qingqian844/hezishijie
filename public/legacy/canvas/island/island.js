@@ -1,9 +1,9 @@
-import {play,WIDTH,HEIGHT} from './board.mjs';
+import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
 
 (function(root){
   'use strict';
   const places={beach:'海滩',dinosaur:'恐龙岛',tribe:'土著部落',forest:'恐龙丛林',stonehenge:'巨石阵',mouth:'龙嘴',termitarium:'白蚁窝',bank:'盒子银行'};
-  const art={bird:'../../UI/item/12082.svg',nest:'fly.svg',glue:'glue.svg',fruit:'fruit.svg'};
+  const art={light:'../../UI/item/12097.svg',tide:'../../UI/item/12096.svg',bird:'../../UI/item/12082.svg',nest:'fly.svg',glue:'glue.svg',fruit:'fruit.svg'};
   const scenePages={termitarium:'shop',bank:'bank',dinosaur:'glue',tribe:'fruit',stonehenge:'score'};
   const rules='本地重建规则 · 每场胜利得一枚龙牙或土贝 · 选择阵营后胜利还为本服阵营加 1 分';
   let page=location.hash.slice(1),lastRound='',moves=[];
@@ -13,17 +13,23 @@ import {play,WIDTH,HEIGHT} from './board.mjs';
     changes:(d,b)=>d.receipt.changed&&!d.replayed,
     verify:(d,b,same)=>same(d.island)&&d.island.rule==='local-island-v1'&&
       ['games','items','supplies','tokens','camps'].every(k=>Array.isArray(d.island[k]))&&
+      ['posts','trips','fossils'].every(k=>Array.isArray(d.island.journal?.[k]))&&
       sameBody(b,d.receipt)&&(!b||typeof d.receipt.changed==='boolean'),
     draw(ctx){
       const {$,source,scene,body,list,nav,el,note,check,send,button,go,refresh}=ctx;
       const {island:v,receipt:r,profile:p}=source;
       const item=id=>v.items.find(i=>i.id===id);
+      const j=v.journal;
+      const task=key=>j.fossils.find(f=>f.piece===key);
+      const trip=key=>j.trips.find(t=>t.key===key);
+      const post=key=>j.posts.find(u=>u.key===key);
       const game=key=>v.games.find(a=>a.key===key);
       const camp=id=>v.camps.find(c=>c.id===id)?.name||'未加入阵营';
       const image=(src,cls='icon')=>{const img=el('img',null,cls);img.src=src;img.alt='';return img;};
       const tab=(name,key,box=nav)=>button(box,name,()=>show(key),'quiet');
       const bar=()=>{
         if(page!=='guide')tab('探险罗盘','guide');
+        tab('复活图鉴','revive');
         if(page!=='score')tab('龙牙 VS 土贝','score');
         if(page!=='bag')tab('行囊','bag');
         if(page==='guide'||page==='score')button(nav,'刷新',refresh,'quiet');
@@ -33,6 +39,10 @@ import {play,WIDTH,HEIGHT} from './board.mjs';
         page=next;list.replaceChildren();nav.replaceChildren();
         $('rules').textContent=rules;
         list.className='';list.scrollTop=0;
+        if(next==='chest'||next==='revive')return chart();
+        if(task(next))return revive(task(next));
+        if(post(next))return exchange(post(next));
+        if(trip(next))return field(trip(next));
         if(next==='score')return scores();
         if(next==='shop'||next==='bank')return counter(next==='shop');
         if(next==='bag')return bag();
@@ -47,11 +57,11 @@ import {play,WIDTH,HEIGHT} from './board.mjs';
       function guide(){
         page='guide';$('title').textContent='恐龙岛 · 探险罗盘';
         list.className='tickets';
-        const games=[...v.games].sort((a,b)=>Number(b.room===scene)-Number(a.room===scene));
+        const games=[...v.games,...j.trips].sort((a,b)=>Number(b.room===scene)-Number(a.room===scene));
         for(const a of games){
           const here=a.room===scene;
-          const row=card(art[a.key],a.name,places[a.room]+' · 胜 '+a.wins+' 场');
-          button(row,a.saved?'续上局':here?'挑战':'玩法',()=>show(a.key),here?'accept':'quiet');
+          const row=card(art[a.key],a.name,places[a.room]+(trip(a.key)?' · 宝藏线索':' · 胜 '+a.wins+' 场'));
+          button(row,a.saved&&here?'续上局':here?'挑战':'玩法',()=>show(a.key),here?'accept':'quiet');
         }
         for(const [key,room,title,src] of [['shop','termitarium','蚂蚁商城','12074'],['bank','bank','兑换盒币','12080']]){
           const here=room===scene;
@@ -81,11 +91,18 @@ import {play,WIDTH,HEIGHT} from './board.mjs';
       function bag(){
         $('title').textContent='探险行囊 · 随身 '+p.coins+' 盒币';
         list.className='packs';
-        for(const i of v.items){
+        for(const i of [...v.items].sort((a,b)=>Number(!!b.quantity)-Number(!!a.quantity))){
           const row=card(i.icon,i.name+' × '+i.quantity,i.note);
           const a=v.games.find(g=>g.tool===i.id||g.extra===i.id);
           if(v.tokens.includes(i.id))tab('银行','bank',row);
           else if(a)tab('玩法',a.key,row);
+          else if(task(i.id))tab('拼图','chest',row);
+          else {
+            const f=j.fossils.find(f=>f.needs.includes(i.id));
+            const u=j.posts.find(q=>q.cost===i.id);
+            if(f)tab(f.name,f.piece,row);
+            if(u)tab(u.name,u.key,row);
+          }
         }
         note('在公民背包里点击岛上物品，也能随时打开罗盘。');
         bar();
@@ -102,12 +119,125 @@ import {play,WIDTH,HEIGHT} from './board.mjs';
             const cost=n*i.price;
             const copy=shop?'花 '+cost+' 盒币购买 1 件'+i.name+'？':'用 '+n+' 枚'+i.name+'兑换 '+cost+' 盒币？';
             button(row,(shop?'买 ':'兑 ')+n,()=>check(copy,{action:shop?'buy':'exchange',item:id,quantity:n},
-              shop?'购买后放入背包，选择道具开局才会使用。':'兑入随身钱包，不影响阵营积分。'),'',shop?p.coins<cost:i.quantity<n);
+              shop?'购买后放入普通道具，使用或交换前不会扣除。':'兑入随身钱包，不影响阵营积分。'),'',shop?p.coins<cost:i.quantity<n);
           }
         }
         note(!here?'这里只能查看。请到'+places[room]+'点击'+(shop?'蚂蚁商城。':'龙牙土贝兑换。'):
           shop?'免费挑战不需要购买道具。道具局每局使用 1 件。':'每次最多兑换 99 枚。加入阵营前后获得的都可以换。');
         bar();
+      }
+      function chart(){
+        const held=j.fossils.filter(f=>item(f.piece).quantity>0).length;
+        const progress=j.fossils.filter(f=>f.awakened).length;
+        $('title').textContent=page==='chest'?'海滩宝箱 · '+(j.opened?'已开启':'藏宝图 '+held+' / 10'):'巨石阵 · 已复活 '+progress+' / 10';
+        $('rules').textContent='本地重建规则 · 每次复活给一片，可以再次复活或交易。集齐十种碎片开一次宝箱。';
+        list.className='chart';
+        for(const f of j.fossils){
+          const piece=item(f.piece),have=piece.quantity>0;
+          const b=button(list,'',()=>show(f.piece),have?'owned':'quiet');
+          b.setAttribute('aria-label',f.name+'任务');
+          b.append(image(piece.icon),el('b',f.name),el('small',piece.name+' × '+piece.quantity),
+            el('small',f.awakened?'已复活':f.needs.every(id=>item(id).quantity)?'材料已齐':'查看线索'));
+        }
+        if(page==='chest'){
+          const ready=held===10&&!j.opened&&scene==='beach';
+          note(j.opened?'宝箱已经打开，龙骨神王在公民背包的盒帽栏。':
+            scene==='beach'?'使用十种碎片各一件，开启海滩宝箱获得龙骨神王盒帽。':'到海滩右侧点击宝箱，集齐十种碎片换龙骨神王盒帽。');
+          if(!j.opened)button(nav,'开启宝箱',()=>check('消耗十种藏宝图碎片各 1 件，打开宝箱？',{action:'open'},'龙骨神王为永久盒帽，每个盒号限领一次。'),'accept',!ready);
+          tab('复活图鉴','revive');
+        }else{
+          note(!v.camp?'在巨石阵左下角点头骨选择阵营。点击任一图标查看线索。':
+            '已加入'+camp(v.camp)+' · 行囊中的碎片 '+held+' / 10。点图标看材料，到巨石阵复活。');
+          tab('海滩宝箱','chest');
+          tab('参战取石','stones');
+        }
+        tab('探险罗盘','guide');button(nav,'返回场景',()=>go(),'quiet');
+      }
+      function revive(f){
+        $('title').textContent='复活'+f.name+' · '+item(f.piece).name;
+        $('rules').textContent='本地重建规则 · 甲龙和陆行鲸的材料及对应碎片为推定，其他八种按原道具说明配对。';
+        list.className='packs ritual';
+        const here=scene==='stonehenge';
+        for(const id of f.needs){
+          const i=item(id);
+          const row=card(i.icon,i.name+'　'+i.quantity+' / 1',i.note);
+          const post=j.posts.find(a=>a.reward===id||id==='12111'&&a.key==='stones');
+          const t=j.trips.find(a=>a.rewards.includes(id));
+          const a=v.games.find(a=>a.extra===id);
+          if(id==='12077'||id==='12078'){
+            if(here)button(row,i.price+' 盒币配制',()=>check('花 '+i.price+' 盒币配制 1 瓶'+i.name+'？',{action:'potion',item:id},'配制后放进行囊，不会自动复活。'),'',p.coins<i.price);
+          }else if(post)tab(post.name,post.key,row);
+          else if(t||a)tab((t||a).name,(t||a).key,row);
+        }
+        const nameList=f.needs.map(id=>item(id).name+' × 1').join('、');
+        const enough=f.needs.every(id=>item(id).quantity);
+        const box=el('section',null,'clue');
+        box.append(el('b',f.awakened?'这块化石已唤醒过':'复活线索'),el('p',f.hint));
+        list.append(box);
+        note(!here?'带齐材料回巨石阵，点击对应化石。':!v.camp?'请先在巨石阵左下的头骨选择阵营。':!enough?'还缺材料，请查看复活线索。':'使用 '+nameList+' 可复活'+f.name+'。');
+        button(nav,'复活'+f.name,()=>check('用 '+nameList+' 复活'+f.name+'，获得'+item(f.piece).name+'？',
+          {action:'revive',piece:f.piece}),'accept',!here||!v.camp||!enough);
+        tab('复活图鉴','revive');tab('海滩宝箱','chest');button(nav,'返回场景',()=>go(),'quiet');
+      }
+      function exchange(q){
+        const here=scene===q.room,cost=item(q.cost),gift=item(q.reward);
+        $('title').textContent=places[q.room]+' · '+q.name;
+        $('rules').textContent='本地重建规则 · 每次只换一份。仙菇每十分钟的前五分钟出现一次，不可交易。';
+        const wait=j.mushroom.seconds;
+        const label=cost?'交出 1 件'+cost.name+'，得到'+gift.name+'。':
+          q.key==='stones'?'每场巨蚊兽胜利可以带走巨蚊石、古虾石各一枚。':
+          j.mushroom.ready?'仙菇冒出头啦！本轮可采一次，约 '+wait+' 秒后消失。':'下一轮仙菇约 '+wait+' 秒后出现，请到时刷新。';
+        const can=cost?cost.quantity>0:q.key==='fungus'?j.mushroom.ready:j.victory;
+        const guide=cost?cost.name+' × '+cost.quantity+'　去白蚁窝的蚂蚁商城购买。':
+          q.key==='fungus'?'魅影：看到仙菇就摘下来吧，陆行鲸很喜欢。':'去巨石阵选阵营戴好阵营帽，再到落水沟、火焰山或恐龙岛参战。';
+        const row=el('div',null,'intro');
+        row.append(image(gift.icon),el('h2',label),el('p',guide),el('p',gift.name+' × '+gift.quantity+(q.key==='stones'?'　古虾石 × '+item('12111').quantity:'')));
+        if(cost)tab('蚂蚁商城','shop',row);
+        if(here){
+          const sendTrade=()=>check(label+' 确定吗？',{action:'trade',post:q.key},cost?'确认后才会扣除道具。':'本次不扣盒币。');
+          button(row,cost?'交换':q.key==='fungus'?'采仙菇':'领取双石',sendTrade,'accept',!can);
+          if(!cost)button(row,'刷新',refresh,'quiet');
+        }
+        list.append(row);note(!here?'请前往'+places[q.room]+'。':can?'准备好后点击确认。':cost?'缺少'+cost.name+'。':q.key==='stones'?'还没有未领取的胜场。':'这一轮没有可采的仙菇。');bar();
+      }
+      function field(trip){
+        const tide=trip.key==='tide',here=scene===trip.room,prize=trip.rewards.map(id=>item(id).name).join('、');
+        $('title').textContent='海滩 · '+trip.name;
+        $('rules').textContent='本地重建规则 · '+prize+'各一件 · 不消耗道具，不记阵营分。';
+        if(!here||!trip.saved){
+          const row=el('div',null,'intro');
+          row.append(image(item(trip.rewards[0]).icon),el('h2',trip.guide),el('p','通关获得：'+prize));
+          if(here)button(row,'开始挑战',()=>send({action:'start',game:trip.key,boost:false}),'accept');
+          list.append(row);note(here?'题面已准备好，中途离开仍可重试。':'请到海滩点击'+(tide?'海星。':'左上角的灯塔。'));bar();return;
+        }
+        const {id,board}=trip.saved;
+        if(lastRound!==id){lastRound=id;moves=[];}
+        const state=replayOuting(board,moves),{won,over,paired,used}=state;
+        list.className='play';
+        const tray=el('div',null,'field '+trip.key);const half=moves.length%2;
+        for(let i=0;i<(tide?10:20);i++){
+          const at=moves.at(-1);
+          const seen=tide&&(paired.includes(i)||i===at||!half&&moves.at(-2)===i);
+          const blocked=tide?(paired.includes(i)||half&&at===i):!state.next.includes(i);
+          const cls=tide?paired.includes(i)?'paired':seen?'picked':'':moves.includes(i)?'picked':!board.safe.includes(i)?'pit':'';
+          const pos=tide?'贝壳 '+(i+1):'第'+(4-Math.floor(i/5))+'层第'+(1+i%5)+'格';
+          const k=button(tray,'',()=>{moves.push(i);show(trip.key);},'cell '+cls,over||!!blocked);
+          let alt=pos;
+          if(tide){
+            const cardId=[...trip.rewards,'12079'][board.cards[i]];
+            k.append(image(item(seen?cardId:'12079').icon));
+            if(seen)alt+=' '+item(cardId).name;
+            else k.append(el('b','?'));
+          }else k.append(el('b',moves.includes(i)?'✓':board.safe.includes(i)?4-Math.floor(i/5):'×'));
+          k.setAttribute('aria-label',alt);
+        }
+        const tips=el('aside',null,'tips');
+        tips.append(el('b',won?'挑战成功':over?'这里走不通':tide?half?'再翻一个':state.match===false?'没配上':state.match?'配对成功':'翻开贝壳':'从下往上走'),
+          el('p',trip.guide),el('strong',tide?'配对 '+paired.length/2+' / 5　剩余 '+(10-used)+' 次':'登塔 '+used+' / 4'));
+        list.append(tray,tips);note(won?'点击领取奖励，放入公民背包。':'重试原题不会消耗道具。');
+        if(over)button(nav,won?'领取奖励':'结束本局',()=>send({action:'finish',game:trip.key,round:id,moves:[...moves]}),'accept');
+        button(nav,'重试原题',()=>{moves=[];show(trip.key);},'quiet',!moves.length);
+        tab('探险罗盘','guide');button(nav,'返回场景',()=>go(),'quiet');
       }
       function challenge(a){
         $('title').textContent=a.name+' · '+places[a.room];
@@ -156,8 +286,13 @@ import {play,WIDTH,HEIGHT} from './board.mjs';
       }
       if(body?.action==='start')page=body.game;
       if(body?.action==='finish'){page='guide';moves=[];lastRound='';}
-      if(item(page))page='bag';
+      if(item(page)&&!task(page))page='bag';
+      if(body?.action==='revive')page='revive';
+      if(body?.action==='open')page='chest';
       show(page||scenePages[scene]||'guide');
+      if(body?.action==='potion'||body?.action==='trade')note('已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+(r.coins?'　盒币 '+r.coins:''));
+      if(body?.action==='revive')note('复活成功！'+task(body.piece).name+'醒来了，你得到了'+item(body.piece).name+'！');
+      if(body?.action==='open')note('宝箱开启！龙骨神王已放进公民背包的盒帽栏。');
       if(body?.action==='finish')note(r.won?'挑战成功！已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+'。':'本局已结束，可以再次挑战！');
       if(body?.action==='exchange'||body?.action==='buy')note(item(body.item).name+(body.action==='buy'?' +':' −')+body.quantity+'　盒币 '+(r.coins>0?'+':'')+r.coins+'　随身 '+p.coins+' 盒币');
     }

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 410 66" width="410" height="66">
+<title>龙骨神王 · 南、东南、东、东北、北</title>
+<defs>
+  <linearGradient id="bone" x2=".2" y2="1"><stop stop-color="#fffdeb"/><stop offset=".55" stop-color="#ffe095"/><stop offset="1" stop-color="#a96c38"/></linearGradient>
+  <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#e48031"/><stop offset="1" stop-color="#713c25"/></linearGradient>
+  <g id="horn"><path d="M5 4Q0 28 22 39L30 26Q13 25 5 4Z" fill="url(#bone)"/><path d="M7 23l6-1m-1 8 8-2" stroke="#986433"/></g>
+  <g id="helm">
+    <path d="M16 47Q14 26 29 22L41 16 54 22Q68 28 66 47L41 53Z" fill="url(#bone)"/>
+    <path d="M16 48q22-8 50 0v7q-25-6-50 0Z" fill="#b04b2a"/>
+    <path d="M16 45q22-8 50 0v4q-25-6-50 0Z" fill="#fec755"/>
+    <path d="M23 42q3-15 8-16m26 16q-3-8-7-14" fill="none" stroke="#fff9dc"/>
+  </g>
+  <g id="face">
+    <path d="M23 29L30 17l5 4 6-14 6 14 5-4 7 12-18 8Z" fill="#ee9227"/>
+    <path d="M24 37q-1-13 17-13t17 13l-4 8-3 14-4-6-3 5-3-5-3 5-3-5-5 6-2-14Z" fill="url(#bone)"/>
+    <path d="M28 34l9 5q-5 10-9-5Zm26 0-9 5q5 10 9-5Zm-15 13 2-5 2 5Z" fill="#502520" stroke-width="1.3"/>
+    <path d="M37 29l4-5 4 5-4 6Z" fill="#40e9ce"/>
+  </g>
+  <g id="far"><use xlink:href="#horn" transform="translate(82) scale(-1 1)"/></g>
+</defs>
+<g stroke="#4d271c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+ <g><use xlink:href="#horn"/><use xlink:href="#far"/><use xlink:href="#helm"/><use xlink:href="#face"/></g>
+ <g transform="translate(82)"><use xlink:href="#far" transform="translate(-11 -2)"/><use xlink:href="#helm"/><use xlink:href="#horn" transform="translate(5 6)"/><use xlink:href="#face" transform="translate(19 0) scale(.85 1)"/></g>
+ <g transform="translate(164)">
+   <path d="M20 42L10 31l15-3-1-12 17 8 11-14 5 22Z" fill="url(#edge)"/>
+   <use xlink:href="#helm"/><use xlink:href="#horn" transform="translate(12 4)"/>
+   <path d="M46 24Q62 18 65 33L77 40l-1 11-6-4-3 12-4-10-8 4-10-9Z" fill="url(#bone)"/>
+   <path d="M48 30l12 6q-10 9-12-6M71 42l-2-2" fill="#472520"/>
+   <path d="M36 38l6-6 6 6-6 6Z" fill="#40e9ce"/>
+ </g>
+ <g transform="translate(246)">
+   <use xlink:href="#far" transform="translate(-7 -2)"/><path d="M45 34l24-1 5 13-14 6Z" fill="url(#bone)"/>
+   <use xlink:href="#helm"/><use xlink:href="#horn" transform="translate(9 4)"/>
+   <path d="M38 42l6-13 12 5-5 10Z" fill="#cc6024"/><circle cx="46" cy="37" r="3" fill="#6ae8c9"/>
+ </g>
+ <g transform="translate(328)"><use xlink:href="#horn"/><use xlink:href="#far"/><use xlink:href="#helm"/>
+   <path d="M41 15l-6 10 6 8 6-8Zm0 16-7 10 7 6 7-6Z" fill="#d5612b"/><path d="M38 51l3-5 3 5-3 6Z" fill="#78efd4"/>
+ </g>
+</g>
+</svg>

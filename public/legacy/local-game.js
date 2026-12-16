@@ -602,6 +602,11 @@
         const pending=npcClaims.get(context.account);
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
+        if(context.scene==='mouth'&&(id==='meiYing'||id==='zyn')){
+          if(!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);
+          return openIsland(id==='meiYing'?(i===0?'fungus':'revive'):(i===0?'light':'tide'));
+        }
         if(id==='pandaGod'&&context.scene==='treeHouse'){
           if(!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);

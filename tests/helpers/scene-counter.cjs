@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 module.exports=function counter(app,scene,hash='',extra={}){
   let code=['scene-counter.js',app+'/'+app+'.js'].map(f=>fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas',f),'utf8')).join('\n');
-  if(app==='island')code=code.replace("import {play,WIDTH,HEIGHT} from './board.mjs';","const {play,WIDTH,HEIGHT}=window.IslandBoard;");
+  if(app==='island')code=code.replace("import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';","const {play,WIDTH,HEIGHT,replayOuting}=window.IslandBoard;");
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
   const elements=[],byId=id=>elements.find(e=>e.id===id&&e.isConnected);
   class Element {
