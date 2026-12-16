@@ -329,3 +329,27 @@ test('第三集 06:11：只有申请人收到一次同意提醒；重复同意�
   assert.equal(me.log.filter(p=>p.accepted).length,1);
   assert.equal(peer.log.some(p=>p.accepted),false);assert.equal(other.log.some(p=>p.accepted),false);
 });
+
+test('小家梦想之翼真实接口并发兑换只发一顶盒帽，能佩戴、不能寄售，重放不覆盖穿戴状态',async t=>{
+  const f=await fixture(t,{persistent:true}),u=f.user('星光'),path='/api/dream/action';
+  f.store.savePosition(u.account,{scene:'home',visitOwner:u.account});
+  const opts={method:'POST',body:{action:'exchange',itemId:'10060',requestId:randomUUID(),cost:40,confirmed:true}};
+  assert.equal((await f.request(null,path,opts)).status,401);
+  const source=await f.request(u,'/api/dream/catalog');assert.equal(source.body.wings[2].name,'梦幻天使红');
+  const planted=await f.request(u,path,{method:'POST',body:{action:'plant',text:'闪亮星空',confirmed:true}});
+  assert.equal(planted.status,200);
+  const db=new DatabaseSync(f.filename);
+  try{db.prepare("UPDATE dream_gardens SET data=json_set(data,'$.dreamValue',80) WHERE account=?").run(u.account);}finally{db.close();}
+  const replies=await Promise.all([f.request(u,path,opts),f.request(u,path,opts)]);
+  assert.deepEqual(replies.map(r=>r.status),[200,200]);
+  assert.equal(new Set(replies.map(r=>r.body.receiptId)).size,1);
+  assert.equal(replies.filter(r=>r.body.replayed===true).length,1);
+  assert.equal(replies[0].body.dream.viewer.dreamValue,40);
+  const {fleaItemDescriptor}=await import('../server/flea-catalog.mjs');
+  const caps=f.store.getProfile(u.account).inventory.caps;
+  assert.equal(caps.length,1);assert.equal(fleaItemDescriptor('caps',caps[0]),null);
+  f.store.updateProfile(u.account,{outfit:{hat:'10060'}});
+  const r=(await f.request(u,path,opts)).body;
+  assert.equal(r.profile.outfit.hat,'10060');assert.equal(r.profile.coins,planted.body.profile.coins);
+  assert.equal(r.dream.viewer.dreamValue,40);
+});

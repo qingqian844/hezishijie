@@ -14,6 +14,8 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
   'use strict';
   // [frame width, frame height, local y of the brow contact].
   const strips=Object.freeze({
+    // 梦想之翼：五个独立朝向，另三个由侧面镜像，统一锚在帽檐中心。
+    '10239':[94,54,45], '10015':[94,54,45], '10060':[94,54,45], '10284':[94,54,45],
     rookie:[62,61,31],
     '10277':[78,69,41],
     '10276':[68,72,51],
@@ -63,7 +65,7 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
       // (y=40–47), rather than covering them with a shoulder-height strap.
       const chin={'10310':24,'10311':24,'10278':21,'10053':24,'10168':20,'10161':20,'10246':20};
       const contact=Object.hasOwn(chin,id)?chin[id]+(dir===0||dir===4?0:1.3):
-        cy+(id==='10206'?5:id==='10105'?2:id==='rookie'?12:8);
+        cy+(['10239','10015','10060','10284'].includes(id)?3:id==='10206'?5:id==='10105'?2:id==='rookie'?12:8);
       const shape={id,src:image(id),width,height,frame,left:cx-width/2,top:contact-anchorY,mirror:dir>4,
         scale:1,showBody:id!=='10105',showFoot:true,paddingBottom:0,videoArt:true};
       if(id==='10105')return {...shape,attachmentRole:'costume'};
@@ -125,6 +127,8 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
     return null;
   }
   const descriptions={
+    '10239':'梦想帽属于有梦想的你！','10015':'祝福的翅膀！',
+    '10060':'天使来啦……大家需要帮助吗？','10284':'白天使来啦……请问需要帮助吗！',
     rookie:'完成换场景练习后得到的新手专属盒帽。',
     '10276':'黑色的墨水瓶子。',
     '10277':'上厕所不用愁了。',

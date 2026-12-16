@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const source=readFileSync(join(__dirname,'../public/legacy/local-dream.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-function setup(){
+function setup(wings=[]){
   let profile={account:'1234561',name:'梦想盒子',coins:3000,revision:0},host=profile.account,next=0,deferReads=false;
   const listeners={},timers=new Map(),requests=[],deferred=[],world=new Map();
   const blank=account=>({owner:{account,name:account===profile.account?profile.name:'好友'},planted:false,text:null,height:0,stage:{id:'seed'},bubble:null,viewer:{account:profile.account,canPlant:account===profile.account,canWater:false,canPop:false,dreamValue:0}});
@@ -26,8 +26,8 @@ function setup(){
   }
   const body=new Element('body');body.isConnected=true;const map=new Element('div');map.id='mapContainer';body.append(map);
   const document={body,hidden:false,activeElement:body,createElement:tag=>new Element(tag),querySelector:s=>body.querySelector(s)};
-  const catalog={source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules:{maxTextLength:50}};
-  const context={document,console,setInterval(fn){const id=++next;timers.set(id,{kind:'interval',fn});return id;},clearInterval(id){timers.delete(id);},setTimeout(fn,delay){const id=++next;timers.set(id,{kind:'timeout',fn,delay});return id;},clearTimeout(id){timers.delete(id);},addEventListener(name,fn){(listeners[name]??=[]).push(fn);},removeEventListener(name,fn){listeners[name]=(listeners[name]||[]).filter(x=>x!==fn);},BoxScenes:{current:'home'},BoxSocial:{ownerForScene:()=>host}};
+  const catalog={wings,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules:{maxTextLength:50}};
+  const context={document,console,crypto:require('node:crypto'),setInterval(fn){const id=++next;timers.set(id,{kind:'interval',fn});return id;},clearInterval(id){timers.delete(id);},setTimeout(fn,delay){const id=++next;timers.set(id,{kind:'timeout',fn,delay});return id;},clearTimeout(id){timers.delete(id);},addEventListener(name,fn){(listeners[name]??=[]).push(fn);},removeEventListener(name,fn){listeners[name]=(listeners[name]||[]).filter(x=>x!==fn);},BoxScenes:{current:'home'},BoxSocial:{ownerForScene:()=>host}};
   function adopt(p){if(p.revision>=profile.revision)profile=p;return profile;}
   context.BoxAPI={getProfile:()=>profile,adopt,request(url,options={}){
     const req={url,options};requests.push(req);
@@ -221,4 +221,38 @@ test('detached garden controls cannot inspect, spend water or pop in a different
   await settle();assert.equal(x.api.visible,false);assert.equal(x.deferred.length,0);
   x.get('.dream-bubble').click();
   assert.equal(x.deferred[0].options.body.bubbleId,'cloud-'+b.account);
+});
+
+test('梦想之翼只按实际余额开放，点击取消零写入，丢失或错误回执沿用原单且不伪造穿戴',async()=>{
+  const {dreamCatalog}=await import('../server/dream-catalog.mjs');
+  const x=setup(dreamCatalog().wings),d=x.world.get(x.profile.account);
+  d.viewer.dreamValue=24;d.viewer.exchanged=[];
+  await x.init();await x.api.openWings();
+  const gifts=()=>x.get('.dream-wing-gifts').querySelectorAll('.dream-gift');
+  assert.deepEqual(gifts().map(b=>b.disabled),[false,false,true,true]);
+  gifts()[0].click();assert.match(x.get('.dream-confirm-text').textContent,/12 梦想值.*梦想帽/);
+  x.get('.dream-confirm-close').click();assert.equal(x.deferred.length,0);
+  gifts()[0].click();x.get('.dream-confirm-yes').click();x.get('.dream-confirm-yes').click();
+  assert.equal(x.deferred.length,1);const req=x.deferred[0],body=req.options.body;
+  assert.deepEqual({...body},{action:'exchange',itemId:'10239',confirmed:true,cost:12,requestId:body.requestId});
+  req.reject(Error('中途断开'));await settle();assert.match(x.get('.dream-status').textContent,/中途断开/);
+  gifts()[0].click();x.get('.dream-confirm-yes').click();assert.equal(x.deferred[1].options.body.requestId,body.requestId);
+  const next=structuredClone(d);next.viewer.dreamValue=12;next.viewer.exchanged=['10239'];
+  const packet={profile:{...x.profile,revision:1,inventory:{caps:[['10239','梦想帽',0,'Infinity']]}},receiptId:'proof',
+    exchange:{itemId:'10239',cost:12,requestId:body.requestId},replayed:true};
+  x.ack(x.deferred[1],next,{...packet,exchange:{...packet.exchange,cost:1}});await settle();
+  assert.match(x.get('.dream-status').textContent,/核对兑换回执/);assert.equal(x.profile.revision,0);assert.equal(x.api.state.viewer.dreamValue,24);
+  gifts()[0].click();x.get('.dream-confirm-yes').click();assert.equal(x.deferred[2].options.body.requestId,body.requestId);
+  x.ack(x.deferred[2],next,packet);await settle();
+  assert.equal(x.api.state.viewer.dreamValue,12);assert.match(gifts()[0].textContent,/已拥有/);
+  assert.ok(gifts().every(b=>b.disabled));assert.equal(x.profile.inventory.caps.length,1);
+  assert.equal(dreamCatalog().wings[0].cost,12);x.api.destroy();
+});
+
+test('好友院子只读自己的点数，不在别人院子确认兑换',async()=>{
+  const x=setup((await import('../server/dream-catalog.mjs')).dreamCatalog().wings);x.setHost('1234562');x.world.get('1234562').viewer.dreamValue=100;
+  await x.init();await x.api.openWings();
+  assert.match(x.get('.dream-wing-info').textContent,/自己的小家/);
+  for(const gift of x.get('.dream-wing-gifts').querySelectorAll('button')){assert.ok(gift.disabled);gift.click();}
+  assert.equal(x.deferred.length,0);assert.equal(x.get('.dream-confirm'),null);
 });

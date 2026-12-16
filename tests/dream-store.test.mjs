@@ -144,3 +144,62 @@ test('popping reports only the dream value that actually fits and keeps the gard
   assert.equal(x.store.dreamAction(a,{...body,bubbleId:second.id}).dreamValueEarned,0);
   x.reopen();assert.equal(x.store.getDream(b).dream.heightMetres,0.2);
 });
+
+test('扎三次自家泡泡后可兑换梦想帽，成长不倒退，单据和帽子跨重启各保留一次',t=>{
+  const x=fixture(t),a=x.user();plant(x,a);
+  const catalog=dreamCatalog(),args={action:'exchange',itemId:'10239',requestId:'dream-exchange-once',cost:12,confirmed:true};
+  assert.equal(catalog.wings.length,4);assert.equal(catalog.wingRules.reconstructed,true);
+  assert.throws(()=>x.store.dreamAction(a,args),{code:'DREAM_POINTS_REQUIRED'});
+  for(const n of [4,5,3]){
+    x.advance(R.bubbleIntervalMs);
+    const bubble=x.store.getDream(a).dream.bubble;
+    const pop=x.store.dreamAction(a,{action:'pop',bubbleId:bubble.id});
+    assert.equal(pop.dreamValueEarned,n);
+  }
+  const pre=x.store.getDream(a);assert.equal(pre.dream.viewer.dreamValue,12);
+  for(const [extras,code] of [[{owner:a},'UNKNOWN_FIELD'],[{cost:1},'DREAM_WING_QUOTE'],[{confirmed:false},'DREAM_WING_QUOTE'],
+    [{itemId:'102390'},'DREAM_WING_ITEM'],[{requestId:0},'INVALID_REQUEST_ID'],[{coins:1},'UNKNOWN_FIELD'],[{count:2},'UNKNOWN_FIELD']])
+    assert.throws(()=>x.store.dreamAction(a,{...args,...extras}),{code});
+  assert.deepEqual(x.store.getDream(a),pre);
+  const first=x.store.dreamAction(a,args);assert.equal(first.replayed,false);assert.ok(first.receiptId);
+  assert.equal(first.dream.viewer.dreamValue,0);assert.deepEqual(first.dream.viewer.exchanged,['10239']);
+  assert.equal(first.dream.height,pre.dream.height);assert.equal(first.dream.text,pre.dream.text);
+  assert.equal(first.dream.totalPopped,3);assert.equal(first.profile.coins,pre.profile.coins);
+  assert.deepEqual(first.profile.inventory.caps,[['10239','梦想帽',0,'Infinity']]);
+  x.reopen();
+  const replay=x.store.dreamAction(a,args);
+  assert.equal(replay.replayed,true);assert.equal(first.receiptId,replay.receiptId);assert.deepEqual(first.profile,replay.profile);
+  assert.throws(()=>x.store.dreamAction(a,{...args,requestId:'other-order-request'}),{code:'DREAM_WING_OWNED'});
+  assert.throws(()=>x.store.dreamAction(a,{...args,itemId:'10015',cost:24}),{code:'DREAM_REQUEST_CONFLICT'});
+  assert.equal(x.context.one('SELECT count(*) n FROM dream_exchanges').n,1);
+});
+
+test('兑换拒绝非自家、已有、托管和满背包状态；失败时不扣梦想值，同一请求可以重试',t=>{
+  const x=fixture(t),a=x.user(),b=x.user('邻居');x.befriend(a,b);plant(x,a);plant(x,b);
+  const {db,run,one,persist,requireProfile}=x.context;
+  run("UPDATE dream_gardens SET data=json_set(data,'$.dreamValue',200) WHERE account=?",a);
+  const args={action:'exchange',itemId:'10015',cost:24,requestId:'wing-confirm-once',confirmed:true};
+  for(const [patch,code] of [[{scene:'1'},'DREAM_HOME_ONLY'],[{visitOwner:b},'DREAM_HOME_ONLY'],
+    [{inventory:{caps:[['10015','天使之翼']]}},'DREAM_WING_OWNED'],
+    [{inventory:{caps:Array(10000).fill(['other','帽子'])}},'BAG_FULL']]){
+    const p=requireProfile(a);persist({...p,...patch});
+    assert.throws(()=>x.store.dreamAction(a,args),{code});
+    persist(p);
+    assert.equal(x.store.getDream(a).dream.viewer.dreamValue,200);
+  }
+  const blocked=createDreamStore({...x.context,isItemReserved:(who,id)=>who===a&&id===args.itemId});
+  assert.throws(()=>blocked.dreamAction(a,args),{code:'DREAM_WING_OWNED'});
+  const before=x.store.getDream(a);db.exec("CREATE TRIGGER refuse BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'write failure');END;");
+  assert.throws(()=>x.store.dreamAction(a,args),/write failure/);
+  assert.deepEqual(x.store.getDream(a),before);
+  assert.equal(one("SELECT count(*) n FROM dream_receipts WHERE kind='wing'").n,0);
+  assert.equal(one("SELECT count(*) n FROM dream_exchanges").n,0);db.exec('DROP TRIGGER refuse');
+  for(const {id,cost} of dreamCatalog().wings){
+    const r=x.store.dreamAction(a,{...args,itemId:id,cost,requestId:id===args.itemId?args.requestId:'reward-for-'+id});
+    assert.equal(r.exchange.itemId,id);assert.equal(r.exchange.cost,cost);
+  }
+  assert.equal(x.store.getDream(a).dream.viewer.dreamValue,64);
+  assert.deepEqual(x.store.getDream(b,a).dream.viewer.exchanged,[]);
+  assert.equal(x.store.getDream(b,a).dream.viewer.dreamValue,0);
+  assert.equal(requireProfile(a).inventory.caps.length,4);
+});

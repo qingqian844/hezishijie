@@ -123,3 +123,20 @@
 .dream-prize:before{content:"";width:52px;height:34px;background:radial-gradient(ellipse at 35% 34%,white 0 17%,transparent 20%),radial-gradient(ellipse at 75% 62%,#fff 0 22%,transparent 25%),radial-gradient(ellipse at 48% 49%,#baf7ff 0 48%,transparent 51%),radial-gradient(ellipse at 25% 61%,white 0 24%,transparent 27%);filter:drop-shadow(1px 3px 0 #68b4de)}
 @keyframes dream-float-up{0%{transform:translateY(9px) scale(.5);opacity:0}15%{opacity:1}78%{opacity:1}100%{transform:translateY(-78px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.dream-prize{animation:none;top:56px}}
+
+/* Dream Wing: the central label, four gifts and return controls stay
+   inside the same wooden frame as the vine, at native stage size. */
+.dream-wing-panel .dream-subtitle{color:#46691c}
+.dream-wing-panel .dream-prompt{top:129px}
+.dream-wing-panel .dream-care-actions{top:309px}
+.dream-wing-panel .dream-wing-info{position:absolute;top:281px;left:59px;right:59px;font-size:13px;line-height:24px;text-align:center;color:#56350c;font-weight:bold;margin:0;background:#fff8cf;border-radius:12px;border:1px solid #bd8839}
+.dream-wing-gifts{position:absolute;display:flex;align-items:center;justify-content:space-between;left:59px;right:59px;top:176px;height:99px}
+.dream-gift{cursor:pointer;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:2px;padding:0;width:87px;height:96px;border:2px solid #8fa740;box-shadow:inset 0 2px white,0 2px 0 #6a7623;border-radius:14px;background:linear-gradient(#fffef0,#fff0b8);color:#4f3311;font:bold 14px/18px "Microsoft YaHei",sans-serif}
+.dream-gift:not(:disabled):hover,.dream-gift:focus-visible{border-color:#bd6409;box-shadow:0 0 0 3px #ffce36;transform:translateY(-2px)}
+.dream-gift:disabled{cursor:default;border-color:#cdbf84;box-shadow:0 2px 0 #af954d}
+.dream-wing-hat{display:block;width:77px;height:44px;background-position:0 0;background-size:500% 100%;background-repeat:no-repeat}
+.dream-value-tag{font:bold 13px/19px "Microsoft YaHei",sans-serif;background:#ad4811;color:white;border-radius:12px;padding:0 7px}
+.dream-gift:disabled .dream-value-tag{background:#e1d398;color:#543b10}
+.dream-wing-panel .dream-status{bottom:32px;left:56px;right:56px;line-height:21px;font-size:13px;font-weight:bold;color:#57220b;background:#fff7d3;border-radius:12px;box-shadow:0 1px 1px #72471966;overflow-wrap:anywhere}
+.dream-wing-confirm .dream-confirm-text{font-size:15px;color:#562f09}
+.dream-wing-confirm .dream-confirm-yes{color:#fffbd9;background:#317443;min-width:120px}

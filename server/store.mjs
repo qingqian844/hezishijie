@@ -346,7 +346,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
   const spirits=createSpiritStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist});
-  const dream=createDreamStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit});
+  const dream=createDreamStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   let garagePk,garageWorkshop;
   const {grantGarageGift,...garage}=createGarageStore({iceCreamStock,db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false});
   garageWorkshop=createGarageWorkshopStore({db,one,run,transaction,now,requireProfile,persist,garage:garage.garageWorkshopBridge,missionHooks:missions.missionHooks});

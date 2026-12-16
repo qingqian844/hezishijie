@@ -51,10 +51,10 @@
     if(!data.dream||String(data.dream.owner?.account)!==host||data.dream.viewer?.account&&String(data.dream.viewer.account)!==who)
       throw Error('梦想资料没有完整载入，请重试');
     const changed=dream?.text!==data.dream.text||dream?.viewer.canWater!==data.dream.viewer.canWater||
-      (view==='wing'&&dream?.viewer.dreamValue!==data.dream.viewer.dreamValue);
+      (view==='wing'&&(dream?.viewer.dreamValue!==data.dream.viewer.dreamValue||String(dream?.viewer.exchanged)!==String(data.dream.viewer.exchanged)));
     dream=data.dream;if(data.profile)root.BoxAPI.adopt?.(data.profile);
     paintGarden();
-    if(!silent&&changed&&panel&&!confirmLayer&&!busy&&dream.planted&&(view==='vine'||view==='wing'))renderPanel();
+    if(!silent&&changed&&panel&&!confirmLayer&&!busy&&((dream.planted&&view==='vine')||view==='wing'))renderPanel();
     return dream;
   }
   async function action(body,{dismiss=false}={}){
@@ -65,6 +65,17 @@
     let afterPop=false;
     try{
       const data=await root.BoxAPI.request('/api/dream/action',{method:'POST',body,adoptProfile:false});
+      if(body.action==='exchange'){
+        if(!valid())return false;
+        const {exchange,profile,dream:next}=data;
+        if(!data.receiptId||exchange?.requestId!==body.requestId||exchange?.itemId!==body.itemId||
+           exchange?.cost!==body.cost||String(profile?.account)!==who||!hasHat(body.itemId,profile)||
+           String(next?.viewer?.account)!==who||String(next.owner?.account)!==host||
+           !Number.isSafeInteger(next.viewer.dreamValue)||next.viewer.dreamValue<0||!next.viewer.exchanged?.includes(body.itemId))
+          throw Error('未能核对兑换回执，请重试');
+        if(Number.isInteger(profile.revision)&&profile.revision<root.BoxAPI.getProfile?.()?.revision)
+          throw Error('梦想资料正在更新，请重试');
+      }
       if(data.profile&&who===account()&&String(data.profile.account)===who)root.BoxAPI.adopt?.(data.profile);
       if(!valid())return true;
       readVersion++;
@@ -78,11 +89,12 @@
       if(body.action==='pop'){
         afterPop=!isMine();
         showCloudResult(data.dreamValueEarned);
-      }else if(!inspecting)toast(data.message||'梦想之藤已更新');
+      }else if(body.action==='exchange')notice=data.message||'盒帽已放入公民背包';
+      else if(!inspecting)toast(data.message||'梦想之藤已更新');
       return true;
     }catch(error){
       if(valid()&&presentation===presentationVersion){
-        if(error?.code==='DREAM_BUBBLE_GONE')refresh().catch(()=>{});
+        if(error?.code==='DREAM_BUBBLE_GONE'||error?.code==='DREAM_WING_OWNED'||error?.code==='DREAM_POINTS_REQUIRED')refresh().catch(()=>{});
         setStatus(errorMessage(error),true);
         if(!panel||confirmLayer)toast(errorMessage(error),true);
       }
@@ -242,16 +254,55 @@
     panel.append(title,x);
     showList();
   }
+  const wingIds=new Set(['10239','10015','10060','10284']);
+  const wingTickets=new Map();
+  const hasHat=(id,profile=root.BoxAPI.getProfile?.())=>profile?.inventory?.caps?.some(row=>String(row[0])===id);
+  function confirmWing(item){
+    if(confirmLayer||busy||view!=='wing'||!isMine()||!HOME.has(scene)||!panel)return;
+    const key=account()+':'+item.id;
+    panel.inert=true;
+    confirmLayer=make('div','dream-confirm-layer');
+    const dialog=make('section','dream-confirm dream-wing-confirm');
+    dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','确认兑换'+item.name);
+    dialog.append(make('p','dream-confirm-text','用 '+item.cost+' 梦想值兑换「'+item.name+'」？永久拥有，不可转让。'));
+    const yes=button('dream-button dream-confirm-yes','确认兑换',async()=>{
+      if(busy||!confirmLayer||!isMine()||account()!==dream.viewer.account||targetOwner()!==account())return;
+      const requestId=wingTickets.get(key)||root.crypto?.randomUUID?.();
+      if(!requestId){closeConfirmation();setStatus('请在安全连接下重新兑换',true);return;}
+      wingTickets.set(key,requestId);
+      const current=confirmLayer;
+      const ok=await action({action:'exchange',itemId:item.id,cost:item.cost,requestId,confirmed:true});
+      if(ok)wingTickets.delete(key);
+      if(current===confirmLayer){closeConfirmation();renderPanel();}
+    });
+    const back=button('dream-confirm-close','×',()=>{if(!busy)closeConfirmation();});
+    back.setAttribute('aria-label','取消兑换');
+    dialog.append(yes,back);confirmLayer.append(dialog);layer.append(confirmLayer);yes.focus({preventScroll:true});
+  }
   function wingBoard(){
     panel.classList.toggle('dream-wing-panel',true);
-    const prompt=make('p','dream-prompt','我的梦想值：'+(dream.viewer.dreamValue||0));
-    const info=make('p','dream-saved-text','扎一扎泡泡，梦想之藤就会慢慢长高。去朋友家，还可以帮忙浇水！');
-    info.append(make('b','dream-wing-info','梦想值仅作成长记录，兑换尚未开放。'));
+    const balance=dream.viewer.dreamValue||0;
+    const prompt=make('p','dream-prompt','我的梦想值：'+balance);
+    const info=make('section','dream-wing-gifts');
+    for(const item of catalog?.wings||[]){
+      if(!wingIds.has(item.id)||!Number.isSafeInteger(item.cost)||item.cost<=0)continue;
+      const owned=hasHat(item.id)||dream.viewer.exchanged?.includes(item.id);
+      const gift=button('dream-gift','',()=>confirmWing(item));
+      gift.dataset.dreamFocus='gift-'+item.id;gift.dataset.gift=item.id;
+      const label=owned?'已拥有':item.cost+' 梦想值';
+      gift.setAttribute('aria-label',item.name+' · '+label);gift.title=item.description;
+      gift.disabled=busy||!!owned||!isMine()||!HOME.has(scene)||balance<item.cost;
+      const image=make('span','dream-wing-hat');image.setAttribute('aria-hidden','true');
+      image.style.backgroundImage='url("assets/wear/video/'+item.id+'.svg")';
+      gift.append(image,make('b','',item.name),make('span','dream-value-tag',label));info.append(gift);
+    }
+    const hint=make('p','dream-wing-info',!info.children.length?'重新打开查看兑换目录':!isMine()?
+      '回自己的小家院子，点击翅膀就能兑换。':'扎梦想泡泡攒梦想值，点盒帽兑换。每种限兑一顶。');
     const bar=make('div','dream-care-actions');
     const sign=button('dream-button','梦想之藤',()=>{close();open();});
     const visit=button('dream-button','去朋友家',()=>moreFriends('water'));
     bar.append(sign,visit);
-    panel.append(prompt,info,bar);
+    panel.append(prompt,info,hint,bar);
   }
   function renderPanel(){
     if(!panel)return;
@@ -400,7 +451,7 @@
     sceneChanged(root.BoxScenes?.current||root.BoxGame?.currentScene||root.BoxAPI?.getProfile?.()?.scene||'');return root.BoxDream;
   }
   function destroy(){
-    initialized=false;visitorSession='';resetPrize();dream=null;gardenKey='';draft='';generation++;readVersion++;
+    initialized=false;visitorSession='';wingTickets.clear();resetPrize();dream=null;gardenKey='';draft='';generation++;readVersion++;
     root.removeEventListener('box:social',socialChanged);
     root.removeEventListener('box:moderation-retracted',socialChanged);
     root.removeEventListener('box:profile',profileChanged);root.removeEventListener('box:logout',destroy);

@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {DREAM_RULES as R,dreamCatalog,dreamStage} from './dream-catalog.mjs';
+import {DREAM_RULES as R,DREAM_WINGS,dreamCatalog,dreamStage} from './dream-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');}
@@ -20,11 +20,15 @@ const empty=()=>({version:1,text:null,plantedAt:null,height:0,totalWater:0,total
  * POST /api/dream/action -> dreamAction(account, body)
  * Hooks run INSIDE this transaction. Never expose a client event/hook endpoint.
  */
-export function createDreamStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit}){
+export function createDreamStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks,resolveVisit,isItemReserved=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS dream_gardens(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS dream_receipts(id TEXT PRIMARY KEY,actor TEXT NOT NULL REFERENCES users(account),owner TEXT NOT NULL REFERENCES users(account),kind TEXT NOT NULL,day INTEGER NOT NULL,bubble_id TEXT,created_at INTEGER NOT NULL) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS dream_water_once ON dream_receipts(actor,owner,day) WHERE kind='water';
     CREATE UNIQUE INDEX IF NOT EXISTS dream_bubble_once ON dream_receipts(bubble_id) WHERE kind='pop';
+    CREATE TABLE IF NOT EXISTS dream_exchanges(
+      id TEXT PRIMARY KEY REFERENCES dream_receipts(id),actor TEXT NOT NULL REFERENCES users(account),request_id TEXT NOT NULL,
+      item_id TEXT NOT NULL,cost INTEGER NOT NULL CHECK(cost>0),balance INTEGER NOT NULL CHECK(balance BETWEEN 0 AND 1000000),
+      UNIQUE(actor,request_id),UNIQUE(actor,item_id)) STRICT;
     CREATE INDEX IF NOT EXISTS dream_owner_daily ON dream_receipts(owner,kind,day);`);
   const read=account=>{const row=one('SELECT data FROM dream_gardens WHERE account=?',account);return row?JSON.parse(row.data):empty();};
   const write=(account,data,time)=>run('INSERT INTO dream_gardens VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,JSON.stringify(data),time);
@@ -46,7 +50,9 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
     const planted=!!data.text,isOwner=host.account===account,watered=!!one("SELECT 1 FROM dream_receipts WHERE actor=? AND owner=? AND kind='water' AND day=?",account,host.account,dayAt(time));
     return {owner:identity(host),planted,text:data.text,plantedAt:data.plantedAt,height:data.height,heightMetres:data.height/R.stepsPerMetre,stage:dreamStage(data.height),totalWater:data.totalWater,totalPopped:data.totalPopped,
       bubble:data.bubble?{...data.bubble}:null,nextBubbleAt:data.height<R.maxHeight?data.nextBubbleAt:null,popsRemaining:Math.max(0,R.maxPopsPerOwnerPerUtcDay-popCount(host.account,time)),
-      viewer:{account,dreamValue:viewer.dreamValue,canPlant:isOwner&&!planted,canWater:planted&&!isOwner&&!watered&&data.height<R.maxHeight,wateredToday:watered,canPop:planted&&!!data.bubble&&data.height<R.maxHeight},
+      viewer:{account,dreamValue:viewer.dreamValue,
+        exchanged:db.prepare('SELECT item_id FROM dream_exchanges WHERE actor=? ORDER BY rowid').all(account).map(row=>row.item_id),
+        canPlant:isOwner&&!planted,canWater:planted&&!isOwner&&!watered&&data.height<R.maxHeight,wateredToday:watered,canPop:planted&&!!data.bubble&&data.height<R.maxHeight},
       rulesVersion:R.provenance};
   }
   function response(profile,host,data,time,extra={}){return {profile,dream:view(profile.account,host,data,host.account===profile.account?data:read(profile.account),time),serverTime:time,...extra};}
@@ -78,10 +84,46 @@ export function createDreamStore({db,one,run,transaction,now=Date.now,requirePro
     return transaction(()=>{const profile=requireProfile(requireAccount(account)),host=hostFor(account,owner),data=read(host.account),time=now();if(prepareBubble(host.account,data,time))write(host.account,data,time);return response(profile,host,data,time);});
   }
   function notify(profile,action,id,targetAccount){missionHooks?.specialAction?.(profile,{action,receiptId:id,success:true,...(targetAccount?{targetAccount}:{})});}
+  function exchange(account,body){
+    const item=DREAM_WINGS.find(row=>row.id===body.itemId);
+    if(!item)fail(400,'DREAM_WING_ITEM','请选择梦想之翼中的礼物');
+    if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId))fail(400,'INVALID_REQUEST_ID','请重新确认兑换');
+    if(body.confirmed!==true||body.cost!==item.cost)fail(409,'DREAM_WING_QUOTE','请核对梦想值后重新确认');
+    return transaction(()=>{
+      const profile=requireProfile(requireAccount(account)),time=now(),data=read(account);
+      const previous=one('SELECT * FROM dream_exchanges WHERE actor=? AND request_id=?',account,body.requestId);
+      if(previous){
+        if(previous.item_id!==item.id||previous.cost!==item.cost)fail(409,'DREAM_REQUEST_CONFLICT','这次确认已经用于其他礼物');
+        return response(profile,profile,data,time,{receiptId:previous.id,replayed:true,
+          exchange:{itemId:previous.item_id,requestId:previous.request_id,cost:previous.cost},message:'这件礼物已兑换过了'});
+      }
+      if(!['home','homeEarly'].includes(profile.scene)||profile.visitOwner&&profile.visitOwner!==account)
+        fail(403,'DREAM_HOME_ONLY','请回自己小家的院子兑换');
+      const caps=profile.inventory.caps;
+      if(caps.some(row=>String(row[0])===item.id)||isItemReserved(account,item.id)||
+         one('SELECT 1 FROM dream_exchanges WHERE actor=? AND item_id=?',account,item.id))
+        fail(409,'DREAM_WING_OWNED','这件礼物已经拥有了');
+      if(caps.length>=10000)fail(409,'BAG_FULL','背包已满，先整理盒帽吧');
+      if(!Number.isSafeInteger(data.dreamValue)||data.dreamValue<item.cost||data.dreamValue>1000000)
+        fail(409,'DREAM_POINTS_REQUIRED','梦想值不足，去扎梦想泡泡吧');
+      const id=randomUUID();
+      data.dreamValue-=item.cost;
+      caps.push([item.id,item.name,0,'Infinity']);
+      run('INSERT INTO dream_receipts VALUES(?,?,?,?,?,?,?)',id,account,account,'wing',dayAt(time),null,time);
+      run('INSERT INTO dream_exchanges VALUES(?,?,?,?,?,?)',id,account,body.requestId,item.id,item.cost,data.dreamValue);
+      write(account,data,time);persist(profile);
+      return response(profile,profile,data,time,{receiptId:id,replayed:false,
+        exchange:{itemId:item.id,requestId:body.requestId,cost:item.cost},message:item.name+'已放入公民背包，快去试戴吧！'});
+    });
+  }
   function dreamAction(account,body){
+    if(body?.action==='exchange'){
+      fields(body,['action','itemId','requestId','confirmed','cost']);
+      return exchange(account,body);
+    }
     fields(body,['action','text','confirmed','owner','bubbleId']);
     const allowed={plant:['action','text','confirmed'],water:['action','owner'],pop:['action','owner','bubbleId'],inspect:['action']};
-    if(!Object.hasOwn(allowed,body.action))fail(400,'INVALID_DREAM_ACTION','请选择梦想之藤的操作');fields(body,allowed[body.action]);
+    if(typeof body.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'INVALID_DREAM_ACTION','请选择梦想之藤的操作');fields(body,allowed[body.action]);
     if(body.action==='plant'&&body.confirmed!==true)fail(400,'DREAM_CONFIRMATION','提交后不能修改，请先确认你的梦想');
     const submitted=body.action==='plant'?dreamText(body.text):null;
     return transaction(()=>{
