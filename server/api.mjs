@@ -155,7 +155,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/gomoku':['GET'],'/api/gomoku/action':['POST'],'/api/game-ai/decision':['POST'],'/api/gomoku/rooms':['GET'],'/api/gomoku/rooms/action':['POST']});
       Object.assign(routes,{'/api/drawguess/rooms':['GET'],'/api/drawguess/state':['GET'],'/api/drawguess/action':['POST']});
       Object.assign(routes,{'/api/yinwei/duels':['GET'],'/api/yinwei/duels/action':['POST'],'/api/yinwei/duels/catalog':['GET']});
-      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
+      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/merchant':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
       Object.assign(routes,{'/api/box-crystals':['GET'],'/api/box-crystals/exchange':['POST']});
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
@@ -289,6 +289,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path.startsWith('/api/kunta')){
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','昆塔请求不接受查询字段');
         throttle(`kunta:${account}`,{limit:180,windowMs:60000});
+        if(path==='/api/kunta/merchant'){json(res,200,store.getMerchant(account,{sessionId:session.sessionId}));return true;}
         if(path==='/api/kunta/catalog'){json(res,200,store.kuntaCatalog());return true;}
         if(path==='/api/kunta'){json(res,200,store.getKunta(account));return true;}
       }
@@ -600,7 +601,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/farm/action'){throttle(`farm:${account}`,{limit:120,windowMs:60000});result=store.farmAction(account,body);}
       else if(path==='/api/yinwei/missions/action'){throttle(`yinwei-mission:${account}`,{limit:120,windowMs:60000});result=store.yinweiMissionAction(account,body);}
       else if(path==='/api/box-crystals/exchange'){only(body,['requestId','quantity','coinsPerCrystal']);result=store.exchangeBoxCrystals(account,body);}
-      else if(path==='/api/kunta/action'){result=store.kuntaAction(account,body);}
+      else if(path==='/api/kunta/action'){result=store.kuntaAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/spirits/learning/action'){throttle(`spirit-learning:${account}`,{limit:180,windowMs:60000});result=store.spiritLearningAction(account,body);}
       else if(path==='/api/farm/flip/reveal'){only(body,['cardIndex','requestId','chanceId']);throttle(`farm-flip-reveal:${account}`,{limit:60,windowMs:60000});result=store.revealFarmFlip(account,body);}
       else if(path==='/api/farm/flip/chance'){
@@ -650,7 +651,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if(onOath&&result.notifyAccounts?.length)try{await onOath(result.notifyAccounts);}catch(error){console.error('Oath notification failed:',error.message);}
         delete result.notifyAccounts;delete result.notifyProfiles;
       }
-      const kuntaRevision=path==='/api/kunta/action'&&!result.replayed?result.kunta?.revision:result.kuntaUpdated?.revision;
+      const kuntaRevision=path==='/api/kunta/action'&&!result.replayed?(result.kunta?.revision??result.kuntaUpdated?.revision):result.kuntaUpdated?.revision;
       if(Number.isSafeInteger(kuntaRevision)&&onKunta)Promise.resolve().then(()=>onKunta(account,kuntaRevision)).catch(error=>console.error('Kunta notification failed:',error.message));
       if(path==='/api/kunta/action'&&!result.replayed&&result.sparring?.titleWon){
         // Refresh the title in the pupil's dojo and the outgoing master's
@@ -669,7 +670,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       // A non-final hit advances only the short-lived minigame. Do not fan
       // out a full profile to the room for each tap or duplicate receipt.
       const oasisChanged=path!=='/api/oasis/action'||(!result.replayed&&(result.sale||result.round?.result?.awards));
-      if(result.profile&&path!=='/api/station/interactions'&&oasisChanged)notify(result.profile);json(res,200,result);return true;
+      if(result.profile&&path!=='/api/station/interactions'&&oasisChanged&&!(result.replayed&&result.sale))notify(result.profile);json(res,200,result);return true;
     } catch(error) {
       if(res.headersSent){res.end();return true;}
       if(error instanceof ApiError)json(res,error.status,{code:error.code,message:error.message},error.retryAfter?{'Retry-After':String(error.retryAfter)}:{});

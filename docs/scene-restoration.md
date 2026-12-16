@@ -91,3 +91,11 @@ node scripts/review-studio.mjs data/world.sqlite reject 作品编号
 - 读取及发布均核对所在场景和在线身份；双向屏蔽、撤回、重复提交和审核队列独立处理。撤回从话题墙移除正文，不代表删除审核记录。看见留言不授予修改他人内容或任务的权限。
 
 验证：`tests/studio.test.mjs`、`tests/studio-client.test.cjs` 以及本地浏览器两个隔离存档跨场景阅读。
+
+## 巴拉布城西 · 路易88 与城西轶事
+
+- 接到 1032 第四步后，在城西找路易88出售一份多余的隐卫材料。他仍按既有日程出摊；不在城西时，原地的寄售箱也能办理。海滩可以交易，但不计城西进度。
+- 橡皮筋来自使命之塔结算或隐卫道场训练，臭臭泥来自训练，还可用于解锁课程。只收隐卫材料（原物品表 64000001、64000002），不扣穿戴物或唯一装备。
+- 任务与收购点依据 `1032.xml` 的 `yinweiSell_eagle` 和 `sellYinWeiGoods_1_*`；没有找到原收购价。寄售箱和每份 3、6 盒币的收购价为本地补写，不能把物品表占位数值 999999 当作卖价。每笔先确认，扣材料、加盒币、推进任务和写入回执一起提交。任务奖励另领。
+
+验证：`tests/scene-activity.test.mjs`、`tests/scene-activity-client.test.cjs`、`tests/episode2-generic-npc-dialogue.test.mjs` 与任务书测试。本地浏览器用隔离存档完成了出售、重开任务书、领奖。

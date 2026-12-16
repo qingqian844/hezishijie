@@ -510,3 +510,17 @@ test('巴拉布市长与雪莉的两个按钮都可以操作，切图后不接�
   assert.deepEqual(calls,[['citizenRules','公民守则'],['protection','盒号保护'],['diyBook','作品册']]);
   assert.equal(opened,1);assert.equal(e.transport.length,0);
 });
+
+test('路易88：城西接收购摊与城西轶事；海滩不跳城西任务；切图不接受过期点击',()=>{
+  const e=environment(),calls=[],tasks=[];
+  const hotspot=e.ctx.onSceneHotspot;
+  e.ctx.onSceneHotspot=(id,text,details)=>details?hotspot(id,text,details):calls.push(id);
+  e.ctx.BoxMissions={close(){},open(id){tasks.push(id);}};
+  const visit=id=>{e.ctx.BoxScenes.load(id);e.adoptReal(savedProfile(e,{scene:id,visitOwner:''}));};
+  const click=(scene,id,n)=>{e.open(id,scenes[scene].dialogues[0]);return e.control('event'+n);};
+  visit('3');click('3','lu88West',1).click();click('3','lu88West',2).click();
+  const old=click('3','lu88West',1);visit('beach');old.onclick();
+  click('beach','lu88Beach',1).click();click('beach','lu88Beach',2).click();
+  assert.deepEqual(calls,['lu88Sale','lu88Sale']);assert.deepEqual(tasks,['1032']);
+  assert.equal(e.transport.length,0);
+});

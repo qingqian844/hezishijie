@@ -811,3 +811,21 @@
 #diyBook{left:0;top:62px;width:132px;height:221px}
 #citizenCraft{left:547px;top:397px;width:279px;height:78px}
 #mapContainer>:is(#citizenRules,#protection,#diyBook,#citizenCraft):focus-visible{outline:3px solid #ffe474;outline-offset:2px}
+
+/* 路易出摊时保留原图，离开城西只留寄售箱，不额外占用门口。 */
+#lu88West.lu-trunk{width:112px;left:881px;top:-912px;height:112px}
+#lu88West.lu-trunk::before{
+    left:4px;bottom:0;width:98px;height:65px;box-sizing:border-box;
+    background:linear-gradient(90deg,transparent 12%,#81462d 12% 21%,transparent 21% 79%,#81462d 79% 88%,transparent 88%),
+        linear-gradient(#ffca65 5%,#e3953b 35%,#703724 37% 43%,#cc7133 44% 94%,#994721 95%);
+    border:3px solid #5b321f;border-radius:14px 14px 7px 7px;
+    box-shadow:inset 0 3px #fff1a8,1px 4px #6c4a325c;
+}
+#lu88West.lu-trunk::after{
+    content:"88";position:absolute;left:36px;bottom:18px;
+    padding:3px 5px;background:#ffe26d;border:2px solid #803d19;
+    color:#7b3211;font:bold 17px/1 Georgia,serif;border-radius:5px;pointer-events:none;
+}
+#lu88West.lu-trunk .bubble{top:3px;left:34px}
+#lu88West.lu-trunk .npcSceneName{left:32px}
+#lu88West:focus-visible,#lu88Beach:focus-visible{outline:3px solid #ffd948;outline-offset:2px}

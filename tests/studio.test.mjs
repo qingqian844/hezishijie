@@ -1,54 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
 import {createServer} from 'node:http';
-import {mkdirSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';
-import {join,resolve,sep} from 'node:path';
-import {DatabaseSync} from 'node:sqlite';
-import {createStore} from '../server/store.mjs';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {createApi} from '../server/api.mjs';
 import {randomUUID} from 'node:crypto';
 import {createDrawGuessRooms} from '../server/drawguess-rooms.mjs';
-import {MISSIONS,CITIZEN_LEVEL_XP} from '../server/mission-catalog.mjs';
 import {review} from '../scripts/review-studio.mjs';
 import {checkDrawing} from '../server/studio-sketches.mjs';
 import {existsSync} from 'node:fs';
 
-function studio(t){
-  const dir=resolve('work/test-databases');mkdirSync(dir,{recursive:true});
-  const tmp=mkdtempSync(join(dir,'studio-')),filename=join(tmp,'box.sqlite');
-  let serial=7512406,clock=Date.parse('2026-12-10T03:00:00Z');
-  const actors=new Map(),now=()=>clock;
-  const store=createStore({filename,now,accountNumber:()=>String(++serial),
-    getLiveActor:(a,c)=>actors.get(a)?.sessionId===c?.sessionId?actors.get(a):null});
-  const db=new DatabaseSync(filename);
-  t.after(()=>{db.close();store.close();assert.ok(resolve(tmp).startsWith(dir+sep));rmSync(tmp,{recursive:true,force:true});});
-  function player(name='阿木学徒',scene='paintingRoom',channel='paint'){
-    const {account}=store.createUser({name,passwordHash:'scrypt$isolated-studio-check'});
-    const context=store.createSession(account);
-    const profile=()=>store.getProfile(account);
-    const visit=(next,server=1)=>{
-      actors.set(account,{account,scene:next,server,sessionId:context.sessionId});
-      return store.savePosition(account,{scene:next,server,visitOwner:''});
-    };
-    visit(scene);
-    function mission(id,index){
-      const item=MISSIONS.find(row=>row.id===id),p=profile();
-      p.citizen={xp:CITIZEN_LEVEL_XP[item.level-1],honor:0};
-      db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),account);
-      const data={version:1,activeId:id,step:index,dialogueIndex:0,points:{},claimed:MISSIONS.slice(0,MISSIONS.indexOf(item)).map(row=>row.id),acceptedAt:clock,readyAt:null,tutorial:{moved:false,changedScene:false,acknowledged:false}};
-      db.prepare('INSERT OR REPLACE INTO mission_progress VALUES(?,?,?)').run(account,JSON.stringify(data),clock);
-    }
-    const read=()=>store.getStudio(account,channel,context);
-    const act=body=>store.studioAction(account,channel,body,context);
-    const mine=()=>act({action:'list',page:1,mine:true}).works;
-    const view=id=>act({action:'view',id});
-    const withdraw=id=>act({action:'withdraw',id});
-    const progress=()=>store.getMissions(account).missions.active;
-    return {account,context,visit,profile,read,act,mine,view,withdraw,mission,progress};
-  }
-  return {store,db,tmp,filename,now,actors,player,tick:(ms=1)=>clock+=ms};
-}
+import {sceneActivity as studio,listenActivity} from './helpers/scene-activity.mjs';
 const art=(n=2)=>({action:'submit',content:[['#1190ff',4,n,16,290,415],['#fa5719',9,350,70]],forReview:true,requestId:'art-instance-'+n});
 const throws=(fn,code)=>assert.throws(fn,{code});
 
@@ -135,7 +97,7 @@ test('HTTP 涂鸦：登录、同源、固定参数、重复收据和大笔迹请
   const x=studio(t),a=x.player();
   const api=createApi({store:x.store,now:x.now,rateLimits:false});
   const server=createServer((req,res)=>api(req,res));
-  server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(done=>server.close(done)));
+  await listenActivity(server);t.after(()=>new Promise(done=>server.close(done)));
   const origin='http://127.0.0.1:'+server.address().port;
   async function request(body,auth=true,site=origin,suffix=''){
     const r=await fetch(origin+'/api/paint'+(body?'/action':'')+suffix,{method:body?'POST':'GET',headers:{
@@ -213,7 +175,7 @@ test('1030：目录只展示 16 个旧期号，实际打开本地文章才推进
 test('书屋 HTTP 路由真实返回目录、正文和泡泡机，拒绝伪造场景、外站提交与未登录访问',async t=>{
   const x=studio(t),a=x.player('小书虫','book','story');
   const api=createApi({store:x.store,now:x.now,rateLimits:false}),server=createServer((req,res)=>api(req,res));
-  server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(done=>server.close(done)));
+  await listenActivity(server);t.after(()=>new Promise(done=>server.close(done)));
   const origin='http://127.0.0.1:'+server.address().port;
   async function req(path,body,site=origin,auth=true){
     const response=await fetch(origin+'/api/'+path,{method:body?'POST':'GET',headers:{
@@ -269,7 +231,7 @@ async function cafeTable(t,n=2){
   for(const a of players)a.mission('1036',1);
   const rooms=createDrawGuessRooms({store:x.store,now:x.now,randomInt:min=>min});
   const api=createApi({store:x.store,drawGuessRooms:rooms,now:x.now,rateLimits:false});
-  const server=createServer((req,res)=>api(req,res));server.listen(0,'127.0.0.1');await once(server,'listening');
+  const server=createServer((req,res)=>api(req,res));await listenActivity(server);
   t.after(()=>{rooms.close();return new Promise(done=>server.close(done));});
   const origin='http://127.0.0.1:'+server.address().port;
   const views=[];
@@ -344,7 +306,7 @@ test('快餐不接受自报完成、空局和领取任务前的票据，不改�
 async function topicTable(t){
   const x=studio(t),a=x.player('奶茶','coffee2'),b=x.player('咖啡','book'),c=x.player('可可','coffee2');
   const api=createApi({store:x.store,now:x.now,rateLimits:false}),server=createServer((req,res)=>api(req,res));
-  server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(done=>server.close(done)));
+  await listenActivity(server);t.after(()=>new Promise(done=>server.close(done)));
   const origin='http://127.0.0.1:'+server.address().port;
   const req=async(actor,body,{suffix='',site=origin}={})=>{
     const response=await fetch(origin+'/api/topic'+(body?'/action':'')+suffix,{method:body?'POST':'GET',headers:{

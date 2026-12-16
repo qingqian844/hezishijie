@@ -5,7 +5,7 @@ import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
 import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
-import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials} from './kunta-dojo.mjs';
+import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition} from './kunta-expeditions.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
@@ -21,7 +21,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,spendBoxCrystals=null,getBoxCrystals=null}={}){
+export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_events(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,source_kind TEXT NOT NULL,source_id TEXT NOT NULL,effect_version INTEGER NOT NULL,payload TEXT NOT NULL CHECK(json_valid(payload)),created_at INTEGER NOT NULL,PRIMARY KEY(account,source_kind,source_id,effect_version)) STRICT;
@@ -214,8 +214,25 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   });
  }
  function idle(account){if(isKuntaBusy(account)||isOtherCombatBusy(account))fail(409,'KUNTA_BUSY','请先结束当前修炼或好友挑战');}
- function kuntaAction(account,body){
-  const allowed={...DOJO_ACTION_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
+ function atMerchant(p,context,request=p){
+  const live=context?.sessionId&&getLiveActor(p.account,{sessionId:context.sessionId});
+  if(!live||!['3','beach'].includes(p.scene)||p.visitOwner||p.visitTeamId||
+    p.scene!==live.scene||p.server!==live.server||p.scene!==request.scene||p.server!==request.server)
+   fail(409,'KUNTA_MERCHANT_SCENE','请在巴拉布城西或海滩重新找路易88');
+ }
+ function merchantView(p,state){
+  return {account:p.account,scene:p.scene,server:p.server,enrolled:!!state,coins:p.coins,
+   revision:state?.revision??0,offers:materialOffers(state,now())};
+ }
+ function getMerchant(account,context){
+  return transaction(()=>{
+   const p=actor(account);atMerchant(p,context);
+   return merchantView(p,read(account));
+  });
+ }
+ function kuntaAction(account,body,context){
+  const allowed={sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
+   ...DOJO_ACTION_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
@@ -237,12 +254,14 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   const fingerprint=JSON.stringify(Object.fromEntries(allowed[body.action].map(key=>[key,body[key]])));
   return transaction(()=>{
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
+   if(body.action==='sellMaterial')atMerchant(profile,context,body);
    if(replay){
     if(replay.fingerprint!==fingerprint)fail(409,'KUNTA_REQUEST_CONFLICT','操作编号已用于其他请求');
     // A matching retry returns current lifecycle state without redoing its
     // original action. Conflicting fingerprints must reject before settlement.
     const state=read(account);if(state)expireCombat(account,state);
     const prior=JSON.parse(replay.result);
+    if(body.action==='sellMaterial')return {replayed:true,merchant:merchantView(profile,state),profile,...prior};
     return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
    }
    let state=read(account),result={message:'',growth:null};
@@ -266,7 +285,14 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');deriveKuntaCombat(state,items(account));
     if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition'].includes(body.action))idle(account);
-    if(Object.hasOwn(EXPEDITION_FIELDS,body.action)){
+    if(body.action==='sellMaterial'){
+     idle(account);
+     const receipt=sellDojoMaterial(state,profile,body.itemId,now());
+     const advanced=profile.scene==='3'&&recordSceneStep(profile,'yinweiSale',body.requestId);
+     if(!event(account,'merchant',body.requestId,receipt))throw new Error('Kunta merchant receipt collision');
+     state.revision++;write(account,state);persist(profile);
+     result={sale:receipt,advanced};
+    }else if(Object.hasOwn(EXPEDITION_FIELDS,body.action)){
      result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)));
     }else if(body.action==='spar'){
      result=sparring.settle(profile,state,body);
@@ -355,6 +381,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    const notifyOathMembers=result.growth?.notifyOathMembers;
    if(notifyOathMembers)delete result.growth.notifyOathMembers;
    run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),now());
+   if(body.action==='sellMaterial')return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result,
+    kuntaUpdated:{revision:state.revision}};
    const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.growth?.prize==='awarded';
    return view(account,{replayed:false,...(changed?{profile:actor(account)}:{}),...result,...(notifyOathMembers?{notifyOathMembers}:{})});
   });
@@ -387,5 +415,5 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   state.chapterCount++;state.revision++;write(account,state);
   return {recorded:true,xpAdded,reward,revision:state.revision,...levelNotifications(account,state,xpAdded)};
  }
- return {creditOathExperience,getKunta,getSparring,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {creditOathExperience,getKunta,getSparring,getMerchant,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

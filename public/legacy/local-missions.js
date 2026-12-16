@@ -76,7 +76,8 @@
     if(!catalogTask)catalogTask=root.BoxAPI.request('/legacy/data/mission-catalog.json',{adoptProfile:false}).then(data=>{
       if(!Array.isArray(data?.missions)||!Array.isArray(data.chapters))throw Error('任务书没有完整载入，请重试');
       // 保持原始任务档案不变；原邮箱中心已停用，展示与本地阅读任务一致的步骤。
-      catalog={...data,missions:data.missions.map(m=>!['1022','1023','1036'].includes(m.id)?m:{...m,steps:m.steps.map(s=>{
+      catalog={...data,missions:data.missions.map(m=>!['1022','1023','1032','1036'].includes(m.id)?m:{...m,steps:m.steps.map(s=>{
+        if(m.id==='1032'&&s.number===4)return {...s,tip:'在巴拉布城西向路易88或他的寄售箱出售 1 份橡皮筋或臭臭泥。可在隐卫道场训练后领取材料。'};
         if(m.id==='1036'&&s.number===2)return {...s,tip:'在咖啡馆二楼和盒友联网。画一笔或输入文字猜一猜，等本轮揭晓答案。围观和 AI 练习不计。'};
         if(m.id==='1036'&&s.number===4)return {...s,tip:'在咖啡馆二楼点绿色笑脸，看看今天的话题，写下自己的想法并发表。'};
         if(m.id==='1036'&&s.number===3)return {...s,tip:'玩一局快餐对对碰。交换相邻食物，消除同类得分，等倒计时结束并保存成绩。'};
@@ -332,6 +333,7 @@
     ['1030:2',['mook-reading','翻看 MOOK','BoxGame','openActivity','mook','翻看 MOOK']],
     ['1031:2',['painting-submit','到画板上涂鸦','BoxGame','openActivity','doodle','到画板上涂鸦']],
     ['1031:3',['painting-view','打开作品展示墙','BoxGame','openActivity','doodleShow','打开作品展示墙']],
+    ['1032:4',['yinwei-sale','出售隐卫材料','BoxGame','openActivity','lu88Sale','出售隐卫材料']],
     ['1036:2',['drawguess','进入一人画大家猜','BoxGame','openActivity','drawAndGuess','一人画大家猜']],
     ['1036:3',['supperzzle','玩快餐对对碰','BoxGame','openActivity','peng','快餐对对碰']],
     ['1036:4',['topic-chat','打开话题泡泡','BoxGame','openActivity','cafe2-topic','话题泡泡']],

@@ -128,3 +128,23 @@ export function dojoAction(state,profile,body,{now,uuid,persist,addXp}){
  state.dojo=dojo;
  return {receipt,message,wallet};
 }
+
+// itemList 64000001..02 lists the materials, but not buyback values.
+// Recover just one spare material per confirmed trade. Never reclaim unique gear.
+const OFFERS=Object.freeze([
+ {itemId:'64000001',name:'橡皮筋',key:'bands',price:3},
+ {itemId:'64000002',name:'臭臭泥',key:'mud',price:6}
+]);
+export function materialOffers(state,now){
+ const dojo=state?materialState(state,now):null;
+ return OFFERS.map(({itemId,name,key,price})=>({itemId,name,price,count:dojo?.[key]??0}));
+}
+export function sellDojoMaterial(state,profile,itemId,now){
+ const offer=OFFERS.find(row=>row.itemId===itemId);
+ if(!offer)throw new ApiError(400,'KUNTA_OFFER','路易88只收购指定的隐卫材料');
+ const dojo=materialState(state,now);
+ if(!dojo[offer.key])fail('NO_MATERIAL','这件材料已经用完啦');
+ dojo[offer.key]--;state.dojo=dojo;
+ profile.coins=counter(profile.coins+offer.price);
+ return {itemId,name:offer.name,quantity:1,coinsAdded:offer.price,scene:profile.scene};
+}

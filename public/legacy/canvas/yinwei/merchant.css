@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+body{margin:0;width:1024px;height:630px;padding:48px 65px;color:#56351d;font:18px/1.5 "Microsoft Yahei",sans-serif;background:#3821138c;overflow:hidden}
+main{height:534px;border:5px solid #713b22;border-radius:28px;background:#fff4cb;box-shadow:inset 0 0 0 5px #ffc551,0 7px 0 #4e2517,0 12px 22px #2b150f80;overflow:hidden}
+header,footer,.checkout,.item{display:flex;align-items:center}
+header{height:82px;gap:24px;padding:0 32px;background:linear-gradient(#24a4b8,#007f8e);border-bottom:4px solid #643618;color:white;box-shadow:inset 0 4px 0 #92dfd9}
+h1{font-size:32px;margin-right:auto;text-shadow:1px 3px #00444e}h1 span{color:#ffed80;font-size:38px}
+header p{border-radius:22px;background:#005565;padding:6px 18px}
+strong{color:#ffe480;margin-left:4px}
+section{display:grid;grid-template-columns:259px auto;height:387px;padding:22px 24px 0;gap:18px}
+aside{text-align:center;position:relative;background:#ffda85;border-radius:16px;padding:12px;box-shadow:inset 0 0 0 2px #edb353}
+aside p{position:relative;font-size:16px;line-height:23px;margin:0 0 13px;border-radius:16px;background:#fffbee;padding:9px 12px}
+aside p:after{content:"";position:absolute;top:100%;left:45%;border:10px solid transparent;border-top-color:#fffbee}
+aside img{display:block;height:143px;margin:0 auto;filter:drop-shadow(0 6px 1px #af5e344a)}
+h2{font-size:20px;margin:12px 0 5px}
+aside div{font-size:16px}
+#goods{display:grid;gap:13px}
+.item{background:#fffdf0;padding:15px;border-radius:15px;border:2px solid #e3bd74;gap:16px;min-height:118px}
+.item img{width:78px;height:78px;border-radius:15px;background:#e5f0dd;padding:6px}
+.item h3,.item p{margin:0}
+.item h3{font-size:23px}
+.item p{font-size:16px}
+.item button{margin-left:auto;min-width:100px}
+button{cursor:pointer;background:linear-gradient(#ffd962,#f58c18);font:700 18px "Microsoft Yahei",sans-serif;padding:8px 18px;border:2px solid #a95112;box-shadow:inset 0 2px #fff2b0,0 3px #a85618;border-radius:14px;color:#63290d}
+button:disabled{filter:grayscale(.95);opacity:.6;cursor:default}
+button:focus-visible{outline:4px solid #48a0dc;outline-offset:3px}
+button:enabled:hover{filter:brightness(1.09)}
+button:enabled:active{transform:translateY(2px)}
+.checkout{background:#f2e5b6;border-radius:14px;min-height:100px;margin-top:14px;padding:10px 14px;gap:10px}
+.checkout button{flex-shrink:0}
+#cancel,#refresh{background:#fff7cb;border-color:#b57a23;box-shadow:0 3px #a56416}
+#status{margin-right:auto;overflow-wrap:anywhere;font-size:17px;font-weight:700;color:#335e44}
+#status.bad{color:#a33821}
+footer{font-size:16px;margin:13px 32px;color:#795234;justify-content:space-between}

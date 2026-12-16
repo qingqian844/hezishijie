@@ -554,6 +554,14 @@
           }
           finishNpcTicket(ticket);return;
         }
+        if(id==='lu88West'&&context.scene==='3'||id==='lu88Beach'&&context.scene==='beach'){
+          if(npcTicketCurrent(ticket)){
+            stop();
+            if(i===0)window.onSceneHotspot('lu88Sale',text);
+            else if(context.scene==='3'){closeAll();window.BoxMissions?.open('1032');}
+          }
+          finishNpcTicket(ticket);return;
+        }
         if(id==='qiDada'&&context.scene==='volcano'&&i===0){
           if(npcTicketCurrent(ticket)){stop();openYinweiFrame('canvas/oasis/index.html','七大大的旧货铺','volcano');}
           finishNpcTicket(ticket);return;
@@ -653,6 +661,9 @@
     }
     if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
       stop();return openYinweiFrame('canvas/paint/index.html?v=video-109'+(id==='doodleShow'?'#gallery':''),label,scene);
+    }
+    if(id==='lu88Sale'&&['3','beach'].includes(scene)){
+      stop();return openYinweiFrame('canvas/yinwei/merchant.html','路易88的收购摊',scene);
     }
     if(id==='desertFight'&&scene==='oasis'){stop();return openYinweiFrame('canvas/oasis/index.html','打败风沙怪','oasis');}
     if(id==='getGuardCap'){claimMapHat('guard');return;}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>路易88的收购摊</title>
+  <link rel="stylesheet" href="merchant.css">
+  <script defer src="/legacy/local-api.js"></script>
+  <script defer src="merchant.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>路易<span>88</span> 的收购摊</h1>
+    <button id="refresh">刷新</button>
+    <p>我的盒币 <strong id="wallet">—</strong></p>
+  </header>
+  <section>
+    <aside>
+      <p id="hint">正在查看隐卫背包…</p>
+      <img src="../../map/npc/collection/lu88-221.png" alt="路易88">
+      <h2>收购隐卫材料</h2>
+      <div>在隐卫道场训练，或在使命之塔挑战小树怪，都能拿到橡皮筋。</div>
+    </aside>
+    <article>
+      <div id="goods"></div>
+      <div class="checkout">
+        <div id="status" role="status" aria-live="polite"></div>
+        <button id="cancel" hidden>再想想</button>
+        <button id="sell" hidden>确认出售</button>
+      </div>
+    </article>
+  </section>
+  <footer>每次只收 1 份，不会拿走你穿戴的装备。<small>复原版 · 本地收购价</small></footer>
+</main>
+</body>
+</html>
