@@ -10,7 +10,8 @@ import {createMusicStage} from './music-stage.mjs';
 import {createSpiritPairs} from './spirit-pairs.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 
-const PRIVATE=new Set(['home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1','tang']);
+import {SANCTUARY} from './spirit-sanctuary.mjs';
+const PRIVATE=new Set([...SANCTUARY,'home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1','tang']);
 const number=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
 const station=x=>Number.isInteger(x)&&x>=1&&x<=120;
 const position=p=>p&&number(p.x,-25,1000)&&number(p.y,-65,620)&&Number.isInteger(p.direction)&&p.direction>=0&&p.direction<8;
@@ -415,6 +416,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         owner=m.owner===undefined||m.owner===''?c.account:m.owner;
         if(typeof owner!=='string'||!/^\d{1,9}$/.test(owner)){error(c,'visit','房主账号无效',{requested:{server:m.server,scene:m.scene,owner:m.owner}});return;}
         try{
+          if(SANCTUARY.includes(m.scene)&&owner!==c.account)throw Error('请从自己的精灵小屋进试炼场');
           if(m.scene==='tang'){
             if(!Number.isSafeInteger(m.teamId)||m.teamId<=0)throw Error('请先选择有效的堂驻地');
             const room=store.resolveTeamRoom(c.account,owner,m.teamId);owner=room.ownerAccount;teamId=room.teamId;

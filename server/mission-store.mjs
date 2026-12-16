@@ -5,6 +5,7 @@ import {GARAGE_WORKSHOP_RULES as WORKSHOP_RULES,GARAGE_WORKSHOP_RULES_VERSION as
 import {magicItem,magicCount} from './magic-catalog.mjs';
 import {FLEA_RULES} from './flea-catalog.mjs';
 import {CRAFT_RECIPES,CRAFT_MATERIALS,CRAFT_TASK_POLICY} from './craft-catalog.mjs';
+import {isTrainingRoom} from './spirit-sanctuary.mjs';
 import {SPIRIT_RULES,SPIRIT_BY_ID,spiritLevel,spiritStats} from './spirit-catalog.mjs';
 import {LIBRARY_CONTENT_VERSION,LIBRARY_TASK_POLICY,libraryBook,libraryContentHash} from './library-catalog.mjs';
 import {POSTAL_VERSION,POSTAL_TASK_POLICY,postalContentHash} from './postal-catalog.mjs';
@@ -103,7 +104,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
         const expectedStats=output?.spirit&&SPIRIT_BY_ID.has(output.spirit.id)?spiritStats(output.spirit.id,level,output.spirit.evolution,input?.spirit?.trait):null;
         const missionContext={activeId:data.activeId,step:data.step,dialogueIndex:data.dialogueIndex,acceptedAt:data.acceptedAt};
         const sameRoom=origin?.context?.scene===detail.context?.scene&&origin.context.server===detail.context.server&&(origin.context.visitOwner||origin.context.account)===(detail.context.visitOwner||detail.context.account);
-        const eligibleAtCompletion=sameRoom&&detail.context?.scene==='spiritRoom'&&(!detail.context.visitOwner||detail.context.visitOwner===profile.account)&&detail.missionContext?.activeId==='1014'&&detail.missionContext.step===1&&detail.missionContext.dialogueIndex===0;
+        const eligibleAtCompletion=sameRoom&&isTrainingRoom(detail.context?.scene)&&(!detail.context.visitOwner||detail.context.visitOwner===profile.account)&&detail.missionContext?.activeId==='1014'&&detail.missionContext.step===1&&detail.missionContext.dialogueIndex===0;
         valid=receiptId==='spirit-trial:'+fightId&&result.rules_version==='local-spirit-trial-result-v1'&&origin?.rulesVersion===result.rules_version&&origin.context?.account===profile.account&&origin.context.scene===start.scene&&origin.context.server===start.server&&typeof origin.context.visitOwner==='string'
           &&start.started_at===result.started_at&&Number.isSafeInteger(start.started_at)&&start.started_at>=0&&result.completed_at>=start.started_at&&result.completed_at<=now()&&result.completed_at<initial.expiresAt&&initial.expiresAt===initial.startedAt+SPIRIT_RULES.fightExpiryMs&&initial.startedAt===start.started_at
           &&initial.fightId===fightId&&initial.instanceId===instanceId&&initial.mode==='trial'&&initial.status==='active'&&initial.turn===0&&initial.reward===null&&initial.player.hp>0&&initial.enemy.hp>0&&same(initial.trialOrigin,origin)
@@ -442,7 +443,10 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
       receipt='special:'+key(payload.receiptId);
     }
     let advanced=false;
-    if(event&&step&&inScene(profile,step)&&data.dialogueIndex>=step.dialogues.length){
+    // Step 2 was entered from the nursery. Only a verified win can also
+    // advance it in 1047; dialogue and treasure must still be in the nursery.
+    const arenaWin=kind==='spiritTrial'&&event==='app_spriteTrial_1'&&profile.scene==='spriteTrial';
+    if(event&&step&&(arenaWin||inScene(profile,step))&&data.dialogueIndex>=step.dialogues.length){
       if(!receipt||!one('SELECT 1 FROM mission_receipts WHERE account=? AND event_id=?',profile.account,receipt)){
         if(addPoint(data,step,event)){
           // Only the performance that actually advances this step selects the curtain call.

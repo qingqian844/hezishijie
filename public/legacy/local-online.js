@@ -36,7 +36,7 @@
   let desired={server:1,scene:'coffee2',owner:''},positionHandoff=false;
   const countsPage=root.crypto?.randomUUID?.()||('counts_'+Date.now()+'_'+Math.random().toString(36).slice(2));
   let countsSequence=0,countsState={pageToken:countsPage,sequence:0,connected:false,server:null,total:null,online:null,room:null};
-  const privateScenes=new Set(['home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1']);
+  const privateScenes=new Set(['home','homeEarly','farm','garage','spiritRoom','spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave','strawberry1','bear1','garden1','mushroom1','story1act1']);
   const $=s=>document.querySelector(s);
   const clockTimers=new Set();
   const movementWaiters=new Map();let movementSequence=0;

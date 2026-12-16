@@ -316,7 +316,7 @@ function traceHotspots(){
   const w={stop(){},closeAll(){},modal:title=>{calls.push(['modal',title]);return Promise.resolve(false);},
     openFrame:end('game'),openYinweiFrame:end('panel'),npcDialogue:d=>end('npc')(d.name),claimMapHat:end('hat'),
     claimQuaySwim:end('quay'),moveTo:end('move'),BoxScenes:world().api,
-    BoxHandbook:{showHelp:end('help')},BoxQuay:{board:end('board')},LocalWorldBattles:{openCamp:end('camp')},
+    BoxSanctuary:{activate:end('shrine')},BoxHandbook:{showHelp:end('help')},BoxQuay:{board:end('board')},LocalWorldBattles:{openCamp:end('camp')},
     BoxCompanions:{openSpirits:end('spirits')},BoxHome:{showWarehouse:end('decor')},BoxAppearance:{open:end('appearance')}};
   for(const [module,ids] of Object.entries({
     BoxVoyage:'getSwimCap getSharkCap dadaSea dadaMin dadaHorn',BoxLibrary:'book-shelf',BoxTheater:'theatreData',
@@ -366,7 +366,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
   }
   assert.ok(checked>=278);
   for(const name of ['年年和阿岁','雪莉（Sherry）','泰小戈','伊妹妹','坏芝麻','ZYN','路易88'])assert.ok(actors.has(name),name);
-  assert.ok(inputs.has('game')&&inputs.has('panel')&&inputs.has('camp')&&inputs.has('board'));
+  assert.ok(inputs.has('shrine')&&inputs.has('game')&&inputs.has('panel')&&inputs.has('camp')&&inputs.has('board'));
 });
 
 test('缩放画布下无专用脚点的门从门底落脚，不改变原有指针位置；旧场景无法再开门',()=>{
@@ -377,4 +377,37 @@ test('缩放画布下无专用脚点的门从门底落脚，不改变原有指�
   el.emit('keydown',{key:' '});assert.deepEqual(exits[0],['coffee',240,306,'cafe']);
   el.emit('click',{detail:1,clientX:304,pageY:270});assert.deepEqual(exits[1],['coffee',304,270,'cafe']);
   load('coffee');el.click();el.emit('keydown',{key:'Enter'});assert.equal(exits.length,2);
+});
+
+test('小屋海报不压住原门，试炼、营救与寻宝均可点击，各宫殿可以去也可以回',()=>{
+ const {api,load,get,exits,opened,moves}=world();
+ load('spiritRoom');get('digPoster').emit('keydown',{key:'Enter'});
+ assert.equal(opened.at(-1)[0],'digPoster');
+ const old=get('trialPoster');old.click();assert.equal(exits.at(-1)[0],'spriteTrial');
+ load('spriteTrial');old.click();assert.equal(exits.length,1);
+ get('trialEggs').click();get('spriteTrialFight').click();
+ assert.deepEqual(opened.slice(-2).map(r=>r[0]),['trialEggs','spriteTrialFight']);
+ for(const origin of ['spriteTrial','trialCave']){
+   for(const [i,target] of ['trialFire','trialWater','trialWood','trialThunder'].entries()){
+     load(origin);get(origin+'Gate'+i).emit('keydown',{key:' '});
+     assert.equal(exits.at(-1)[0],target);
+     load(target);get(target+'Fight').click();assert.equal(opened.at(-1)[0],target+'Fight');
+     get(target+'Cave').click();assert.equal(exits.at(-1)[0],'trialCave');
+     get(target+'Hall').click();assert.equal(exits.at(-1)[0],'spriteTrial');
+     get(target+'Home').click();assert.equal(exits.at(-1)[0],'spiritRoom');
+     load('spiritRoom');assert.deepEqual(moves.at(-1),[457,422,true]);
+   }
+ }
+ get('minoPoster').click();assert.equal(exits.at(-1)[0],'trialCave');
+ load('trialCave');get('freeMino').click();assert.equal(opened.at(-1)[0],'freeMino');
+ for(const m of Object.values(api.scenes).filter(r=>r.sanctuary)){
+   assert.ok(existsSync(new URL('../public'+api.assetFor(m.id),import.meta.url)));
+   for(const {rect:[x,y,w,h]} of m.ops){
+     const [a,b]=m.landings.default;
+     assert.ok(x+w<=1024&&y+h<560&&y>=55,m.name);
+     assert.ok(b>=220&&b<=459,m.name+' 落点须避开移动限位和提示牌');
+     assert.ok(a+72<x||a+30>x+w||b+18<y||b-30>y+h,m.name+' 跟随精灵也应可见');
+     assert.ok(a+21<x||a-21>x+w||b<y||b-58>y+h,m.name+' 出生位置不能埋在按钮下');
+   }
+ }
 });

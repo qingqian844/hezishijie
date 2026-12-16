@@ -135,6 +135,9 @@
     const hasNavigation=scene==='coffee'||scene==='coffee2';
     if(!exit&&!hasNavigation){x=Math.max(5,Math.min(970,x));y=Math.max(155,Math.min(490,y));}
     if(scene==='divingroom'&&!exit&&!instant)y=Math.max(295,y);
+    // Room tips occupy the bottom centre. Keep the name, follower and shadow
+    // above the plaque, including when resuming an older saved position.
+    if((!exit||instant)&&window.BoxScenes?.scenes?.[scene]?.sanctuary&&x>=114&&x<=831)y=Math.min(y,394);
     if(!instant){const foot=window.LocalWorldBattles?.clipWalk(scene,{x:oldX+25,y:oldY+65},{x:x+25,y:y+65});if(foot){x=foot.x-25;y=foot.y-65;}}
     stop(!instant&&usesSpring()&&player.classList.contains('walkani'));
     const version=movementVersion;
@@ -249,7 +252,7 @@
   });
   function updateMapLabel(){const server=Number(profile.server),station=Number.isSafeInteger(server)&&server>=1&&server<=120?String(server).padStart(3,'0')+'号站台':'站台连接中';$('#worldMapName').textContent=station+' · 你在'+(window.BoxScenes?.name||'');window.BoxWorldAtlas?.refresh?.();}
   function updateMarker(){
-    const groups=[['1','midao','towerHall','meditationRoom','newYearPlaza'],['10','peanutmine','peanutplanet','spaceStation'],['2','gamehall','raceTrack','snowMount'],['3','coffee2','coffee','mall','factory','baozipu'],['4','townHall','townHall2','mail','bank','matou','dada','book','paintingRoom','square'],['5','nongshe','ranch','shichang','home','homeEarly','farm','spiritRoom','garage','cellRoom','mushroom1','garden1','bear1','strawberry1'],['6','boomzone','volcano','pyramid','oasis','termitarium'],['dinosaur','beach','stonehenge','tribe','forest','mouth'],['9','tang'],['8','ballRoom','colaShip','ditch','inn','divingroom'],['7','treeHouse']];
+    const groups=[['1','midao','towerHall','meditationRoom','newYearPlaza'],['10','peanutmine','peanutplanet','spaceStation'],['2','gamehall','raceTrack','snowMount'],['3','coffee2','coffee','mall','factory','baozipu'],['4','townHall','townHall2','mail','bank','matou','dada','book','paintingRoom','square'],['5','nongshe','ranch','shichang','home','homeEarly','farm','spiritRoom','spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave','garage','cellRoom','mushroom1','garden1','bear1','strawberry1'],['6','boomzone','volcano','pyramid','oasis','termitarium'],['dinosaur','beach','stonehenge','tribe','forest','mouth'],['9','tang'],['8','ballRoom','colaShip','ditch','inn','divingroom'],['7','treeHouse']];
     const base=/^shichang(?:0[1-9]|[1-4]\d|50)$/.test(scene)?'shichang':window.BoxScenes?.scenes?.[scene]?.mirrorFrom||scene;
     const group=groups.find(ids=>ids.includes(base))?.[0]||base,i=mapPoints.findIndex(p=>p[0]===group);$$('.worldMapDot').forEach((d,n)=>d.classList.toggle('currentLoc',i===n));
   }
@@ -766,6 +769,8 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='digPoster'&&scene==='spiritRoom')id='spiritTreasure';
+    if(window.BoxScenes?.scenes?.[scene]?.sanctuary&&window.BoxSanctuary?.activate(id))return;
     const island=window.BoxScenes?.scenes?.[scene]?.ops?.find(o=>o.id===id&&o.island)?.island;
     if(island)return openIsland(island,label);
     if(typeof id==='string'&&id.startsWith('glint')&&window.BoxScenes?.scenes?.[scene]?.ops?.some(o=>o.id===id&&o.glint)){

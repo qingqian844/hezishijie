@@ -1,6 +1,7 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {SPIRIT_RULES as R,SPIRIT_SPECIES,SPIRIT_BY_ID,spiritLevel,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
+import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
 import {createSpiritState} from './spirit-state.mjs';
 import {medicineRows,grantMedicines,STARTER_KIT,useMedicine} from './spirit-medicines.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -11,7 +12,7 @@ const TRIAL_RESULT_VERSION='local-spirit-trial-result-v1';
  * profile store helpers; never expose internal mission hooks as client events.
  * profile.spirit remains the source species id for multiplayer compatibility;
  * spiritInstance identifies the single followed owned instance. */
-export function createSpiritStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},uuid=randomUUID,random=randomInt}={}){
+export function createSpiritStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},getLiveActor=()=>null,uuid=randomUUID,random=randomInt}={}){
   const {read,write}=createSpiritState({db,one,run,now});
   db.exec(`
     CREATE TABLE IF NOT EXISTS spirit_trial_starts(fight_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,scene TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),started_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
@@ -79,7 +80,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     const preferred=profile.inventory.spirits.find(row=>row.instanceId===data.preferred&&row.location==='bag'&&SPIRIT_BY_ID.has(row.id));
     const owned=profile.inventory.spirits.filter(row=>SPIRIT_BY_ID.has(row.id));
     const quickSpirits=owned.filter(row=>quickIds(data).includes(row.instanceId)).map(row=>row.instanceId);
-    return {version:1,quickSpirits,preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
+    return {version:1,rescue:rescueView(data),quickSpirits,preferred:preferred?.instanceId??null,medicines:medicineRows(data),owned,eggs:data.eggs.map(eggView),
       training:data.training.map(row=>({...row,remainingMs:Math.max(0,row.readyAt-now()),ready:now()>=row.readyAt})),
       released:data.released.map(row=>({...row})),discovered:discoveries(profile,data),fight:data.fight,tutorial:{...data.tutorial},
       canChooseStarter:!profile.inventory.spirits.length&&!data.eggs.length&&!one('SELECT claim FROM claims WHERE account=? AND claim=?',profile.account,'starter-spirit')};
@@ -117,20 +118,24 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     if(!start)fail(400,'SPIRIT_TRIAL_EVIDENCE','试炼缺少服务器开赛记录');
     const missionTable=one("SELECT name FROM sqlite_master WHERE type='table' AND name='mission_progress'"),saved=missionTable&&one('SELECT data FROM mission_progress WHERE account=?',profile.account),mission=saved?JSON.parse(saved.data):null;
     const missionContext=mission?{activeId:mission.activeId,step:mission.step,dialogueIndex:mission.dialogueIndex,acceptedAt:mission.acceptedAt}:null;
-    const end=context(profile),origin=f.trialOrigin.context,sameRoom=end.account===origin.account&&end.scene===origin.scene&&end.server===origin.server&&(end.visitOwner||end.account)===(origin.visitOwner||origin.account),taskEligible=sameRoom&&end.scene==='spiritRoom'&&(!end.visitOwner||end.visitOwner===profile.account)&&missionContext?.activeId==='1014'&&missionContext.step===1&&missionContext.dialogueIndex===0;
+    const end=context(profile),origin=f.trialOrigin.context,sameRoom=end.account===origin.account&&end.scene===origin.scene&&end.server===origin.server&&(end.visitOwner||end.account)===(origin.visitOwner||origin.account),taskEligible=sameRoom&&isTrainingRoom(end.scene)&&(!end.visitOwner||end.visitOwner===profile.account)&&missionContext?.activeId==='1014'&&missionContext.step===1&&missionContext.dialogueIndex===0;
     const completion={receiptId:'spirit-trial:'+f.fightId,fightId:f.fightId,instanceId:row.instanceId,result:'won',completedAt:f.endedAt,rulesVersion:TRIAL_RESULT_VERSION,reward:{...f.reward},taskEligible};
     f.trialCompletion=completion;
     const detail={completion,context:end,missionContext,before,after:{coins:profile.coins,spirit:JSON.parse(JSON.stringify(row))},fight:JSON.parse(JSON.stringify(f))};
     run('INSERT INTO spirit_trial_results VALUES(?,?,?,?,?,?,?,?,?,?)',f.fightId,completion.receiptId,profile.account,row.instanceId,end.scene,end.server,f.startedAt,f.endedAt,TRIAL_RESULT_VERSION,JSON.stringify(detail));
   }
-  function startFight(profile,data,row,mode){
+  function startFight(profile,data,row,mode,session){
     if(!['tutorial','trial'].includes(mode))fail(400,'FIGHT_MODE','请选择教学战斗或试炼');if(data.fight?.status==='active')fail(409,'FIGHT_ACTIVE','当前战斗尚未结束');if(locked(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在培养');if(row.hp<1)fail(409,'SPIRIT_EXHAUSTED','请先恢复精灵体力');
-    const base=spiritStats('seedBaby',row.level,0),factor=mode==='tutorial'?.55:1;
-    const enemy={id:'seedBaby',name:mode==='tutorial'?'教学种子娃娃':'试炼种子娃娃',level:row.level,stats:{...base,maxHp:Math.floor(base.maxHp*factor),attack:Math.max(1,Math.floor(base.attack*factor)),defense:Math.floor(base.defense*factor)},hp:Math.floor(base.maxHp*factor),mp:base.maxMp};
+    const shrine=mode==='trial'&&SANCTUARY.includes(profile.scene)&&profile.scene!=='trialCave';
+    if(shrine)requireShrine(profile,getLiveActor(profile.account,session),profile.scene,profile.server);
+    const foe=shrine&&trialGuardian(profile.scene),id=foe?.id||'seedBaby';
+    const base=spiritStats(id,row.level,0),factor=mode==='tutorial'?.55:1;
+    const enemy={id,name:mode==='tutorial'?'教学种子娃娃':foe?.name||'试炼种子娃娃',level:row.level,stats:{...base,maxHp:Math.floor(base.maxHp*factor),attack:Math.max(1,Math.floor(base.attack*factor)),defense:Math.floor(base.defense*factor)},hp:Math.floor(base.maxHp*factor),mp:base.maxMp};
     // The persisted trial receipt validates this interval exactly, even if
     // a clock tick lands between constructing the two properties.
     const startedAt=now();
     data.fight={fightId:uuid(),instanceId:row.instanceId,mode,status:'active',turn:0,player:{id:row.id,name:row.name,level:row.level,stats:{...row.stats},hp:row.hp,mp:row.mp,skills:soloSkills(row.id,quickIds(data).includes(row.instanceId))},enemy,log:[],startedAt,expiresAt:startedAt+R.fightExpiryMs,reward:null};
+    if(shrine)data.fight.shrine={scene:profile.scene,server:profile.server,advantage:foe?.weak===row.id};
     if(mode==='trial'&&typeof profile.scene==='string'&&profile.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120){
       data.fight.trialOrigin={rulesVersion:TRIAL_RESULT_VERSION,context:context(profile)};
       run('INSERT INTO spirit_trial_starts VALUES(?,?,?,?,?,?,?)',data.fight.fightId,profile.account,row.instanceId,profile.scene,profile.server,data.fight.startedAt,JSON.stringify({origin:data.fight.trialOrigin,fight:data.fight}));
@@ -142,7 +147,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     let coins=0,xp=0;if(f.mode==='tutorial'){if(!data.tutorial.battle){xp=20;data.tutorial.battle=true;}}
     else if(data.trialRewards.count<R.maxDailyTrialRewards){coins=5;xp=15;data.trialRewards.count++;}
     const levels=addXp(row,xp);profile.coins+=coins;f.reward={coins,xp,levels,limited:f.mode==='trial'&&coins===0};
-    if(f.mode==='trial')trialResult(profile,data,row,before);
+    if(f.mode==='trial'){winSeal(data,f);trialResult(profile,data,row,before);}
   }
   function turn(profile,data,body){
     const f=data.fight;if(!f||f.fightId!==body.fightId)fail(404,'FIGHT_NOT_FOUND','这场战斗不存在');if(f.status!=='active')fail(409,'FIGHT_FINISHED','这场战斗已经结束');if(body.expectedTurn!==f.turn)fail(409,'FIGHT_TURN','回合已变化，请刷新战斗');const row=owned(profile,f.instanceId);
@@ -167,7 +172,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
       const cost=body.move==='element'?(skill?.mp??12):0;
       if(f.player.mp<cost)fail(409,'SPIRIT_MP','魔法值不足');
       f.player.mp-=cost;
-      const attack=f.player.stats.attack*(cost?(100+(skill?.power??65))/100:1);
+      const attack=f.player.stats.attack*(cost?(100+(skill?.power??65))/100:1)*(cost&&f.shrine?.advantage?1.25:1);
       const damage=Math.max(1,Math.floor(attack-f.enemy.stats.defense*.45)+random(0,4));
       f.enemy.hp=Math.max(0,f.enemy.hp-damage);
       events.push({target:'enemy',kind:'damage',amount:damage,text:'-'+damage});
@@ -176,8 +181,8 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
     row.hp=f.player.hp;row.mp=f.player.mp;f.turn++;f.log=[...f.log,...events.map(event=>({...event,turn:f.turn}))].slice(-40);
     if(f.enemy.hp===0)finishFight(profile,data,row,'won',before);else if(f.player.hp===0)finishFight(profile,data,row,'lost',before);return events;
   }
-  function spiritAction(account,body){
-    const allow={buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action']};
+  function spiritAction(account,body,session={}){
+    const allow={buyEgg:['action','id','incubation'],startHatch:['action','eggId'],hatch:['action','eggId'],instantHatch:['action','eggId'],carry:['action','instanceId'],store:['action','instanceId'],follow:['action','instanceId'],train:['action','instanceId'],finishTraining:['action','instanceId'],rest:['action','instanceId'],evolve:['action','instanceId'],release:['action','instanceId'],restore:['action','instanceId'],startFight:['action','instanceId','mode'],fightTurn:['action','fightId','expectedTurn','move','medicineId'],changeSkill:['action','instanceId','skillId','expectedRevision'],prefer:['action','instanceId','preferred','expectedRevision'],useMedicine:['action','instanceId','medicineId','expectedRevision'],abandonFight:['action','fightId'],tutorialBag:['action'],rescueMino:['action']};
     if(typeof body?.action!=='string'||!Object.hasOwn(allow,body.action))fail(400,'SPIRIT_ACTION','请选择有效的精灵操作');fields(body,allow[body.action]);
     return transaction(()=>{const profile=requireProfile(account),data=read(account);migrate(profile);expired(data);let extra={},message='';
       if(body.action==='buyEgg'){
@@ -210,7 +215,15 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
           message+='，获得柠檬味和草莓味胶囊各1粒';
         }
       }else if(body.action==='tutorialBag'){if(!profile.inventory.spirits.some(row=>row.location==='bag'))fail(409,'SPIRIT_BAG_EMPTY','请先将精灵放入背包');data.tutorial.bag=true;message='精灵背包教学已完成';}
-      else if(body.action==='fightTurn'){extra.events=turn(profile,data,body);message=data.fight.status==='active'?'第'+data.fight.turn+'回合':data.fight.status==='won'?'战斗胜利':'战斗结束';}
+      else if(body.action==='rescueMino'){
+        requireShrine(profile,getLiveActor(account,session),'trialCave',profile.server);
+        const rescued=saveMino(data,now);
+        if(!rescued.items.length)return response(profile,data,{message:rescued.message});
+        message=rescued.message;extra.medicinesGranted=rescued.items;
+      }else if(body.action==='fightTurn'){
+        const shrine=data.fight?.shrine;
+        if(shrine&&data.fight.status==='active')requireShrine(profile,getLiveActor(account,session),shrine.scene,shrine.server);
+        extra.events=turn(profile,data,body);message=data.fight.status==='active'?'第'+data.fight.turn+'回合':data.fight.status==='won'?'战斗胜利':'战斗结束';}
       else if(body.action==='abandonFight'){if(data.fight?.fightId!==body.fightId)fail(404,'FIGHT_NOT_FOUND','战斗不存在');if(data.fight.status!=='active')fail(409,'FIGHT_FINISHED','战斗已经结束');data.fight.status='abandoned';data.fight.endedAt=now();message='已离开战斗';}
       else if(body.action==='restore'){const index=data.released.findIndex(row=>row.instanceId===body.instanceId);if(index<0)fail(404,'SPIRIT_NOT_RELEASED','放生箱里没有这只精灵');if(profile.inventory.spirits.length>=R.maxOwned)fail(409,'SPIRIT_CAPACITY','精灵仓库已满');const row=data.released.splice(index,1)[0];row.location='storage';delete row.releasedAt;profile.inventory.spirits.push(row);message='精灵已返回仓库';}
       else {
@@ -245,7 +258,7 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
         else if(body.action==='rest'){if(row.hp===row.stats.maxHp&&row.mp===row.stats.maxMp)fail(409,'SPIRIT_ALREADY_RESTED','精灵状态已经恢复');charge(profile,R.restPrice);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;message='体力和魔法值已恢复';}
         else if(body.action==='evolve'){if(row.evolution)fail(409,'SPIRIT_ALREADY_EVOLVED','这只精灵已经完成成长进化');if(row.level<R.evolutionLevel)fail(409,'SPIRIT_LEVEL_REQUIRED','精灵需要达到'+R.evolutionLevel+'级');charge(profile,R.evolutionPrice);row.evolution=1;enrich(row);row.hp=row.stats.maxHp;row.mp=row.stats.maxMp;message='成长进化完成';}
         else if(body.action==='release'){if(data.released.length>=R.maxReleased)fail(409,'RELEASE_BOX_FULL','放生箱已满，请先接回精灵');profile.inventory.spirits=profile.inventory.spirits.filter(item=>item.instanceId!==row.instanceId);data.released.push({...row,releasedAt:now()});if(profile.spiritInstance===row.instanceId){profile.spirit=null;profile.spiritInstance=null;}message='精灵已移到放生箱，可接回';}
-        else if(body.action==='startFight'){extra.fight=startFight(profile,data,row,body.mode);message='战斗开始';}
+        else if(body.action==='startFight'){extra.fight=startFight(profile,data,row,body.mode,session);message='战斗开始';}
         if(data.preferred===row.instanceId&&['store','release'].includes(body.action))data.preferred=null;
       }
       write(account,data);

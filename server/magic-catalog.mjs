@@ -23,7 +23,9 @@ const entrances=new Map(Object.entries({
   1:[500,360],2:[546,369],3:[270,460],4:[360,320],5:[402,397],8:[570,410],10:[480,280],
   bank:[332,268],midao:[97,208],coffee2:[320,370],book:[280,350],paintingRoom:[150,290],
   townHall:[670,353],colaShip:[530,380],termitarium:[818,281],spaceStation:[360,333],
-  mouth:[490,359],home:[508,413],homeEarly:[508,413],spiritRoom:[316,290],meditationRoom:[468,475],
+  mouth:[490,359],home:[508,413],homeEarly:[508,413],spiritRoom:[316,290],
+  spriteTrial:[468,475],trialFire:[530,440],trialWater:[85,456],trialWood:[664,373],trialThunder:[800,190],trialCave:[530,117],
+  meditationRoom:[468,475],
   mushroom1:[140,435],garden1:[140,435],bear1:[140,435],strawberry1:[140,435],
   towerHall:[107,370],tower1F:[686,365],garage:[92,401]
 }));

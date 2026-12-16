@@ -129,7 +129,7 @@
   function accept(value){if(!value?.account||value.account!==profile.account)return;if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;profile=value;settings.applyProfile?.(value);}
   function fail(error){errorText=error?.message||'连接服务器失败，请重试';if(layer){let status=layer.querySelector('.companion-status');if(status){status.textContent=errorText;status.setAttribute('role','alert');}}settings.onError?.(error);}
   function trialScope(){const p=root.BoxAPI?.getProfile?.()||settings.getProfile?.()||profile;return {account:String(p.account||''),server:String(p.server??''),scene:String(root.BoxScenes?.current||root.BoxGame?.currentScene||p.scene||'')};}
-  function trialHere(context=trialContext){const p=root.BoxAPI?.getProfile?.()||profile,current=trialScope(),owner=root.BoxSocial?.owner?.account||p.visitOwner||p.account;return !!context&&current.account===context.account&&current.server===context.server&&current.scene===context.scene&&current.scene==='spiritRoom'&&String(owner)===current.account&&knownNumber(p.revision)!==null;}
+  function trialHere(context=trialContext){const p=root.BoxAPI?.getProfile?.()||profile,current=trialScope(),owner=root.BoxSocial?.owner?.account||p.visitOwner||p.account;return !!context&&current.account===context.account&&current.server===context.server&&current.scene===context.scene&&(current.scene==='spiritRoom'||root.BoxScenes?.scenes?.[current.scene]?.sanctuary&&current.scene!=='trialCave')&&String(owner)===current.account&&knownNumber(p.revision)!==null;}
   function trialFits(result,context){
     const p=result?.profile,rows=p?.inventory?.spirits,owned=result?.spirits?.owned,latest=root.BoxAPI?.getProfile?.()||profile;
     if(!p||String(p.account)!==context.account||String(p.server??'')!==context.server||String(p.scene||'')!==context.scene||String(p.visitOwner||p.account)!==context.account||knownNumber(p.revision)===null||p.revision<Math.max(knownNumber(latest.revision)??0,knownNumber(profile.revision)??0)||!Array.isArray(rows)||!Array.isArray(owned)||knownNumber(result.spirits.version)===null||knownNumber(result.serverTime)===null)return false;
@@ -155,13 +155,19 @@
   }
   async function mutate(path,body){
     const context=trialContext,view=revision;if(busy||context&&(!trialHere(context)||!trialReady||trialLoading))return null;busy=true;readVersion++;errorText='';refresh();const token=++writeVersion,account=profile.account;
-    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!=='trial'||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context)trialProfileRevision=profile.revision;return result;}
+    try{if(!root.BoxAPI?.request)throw Error('连接服务器失败，请重试');const result=await root.BoxAPI.request(path,{method:path==='/api/profile'?'PATCH':'POST',body,adoptProfile:false});if(token!==writeVersion||profile.account!==account)return null;if(context){if(context!==trialContext||view!==revision||!layer||!trialHere(context))return null;if(!trialFits(result,context)){trialReady=false;refreshQueued=true;throw Error('试炼回执还未确认，请重新读取');}if(body.action==='startFight'&&(result.spirits.fight?.mode!=='trial'||result.spirits.fight.instanceId!==body.instanceId||result.spirits.fight.status!=='active'))throw Error('试炼战斗还未确认，请重试');trialApplying=true;}try{if(!adoptResult(result)){if(context)trialReady=false;refreshQueued=true;return null;}}finally{trialApplying=false;}if(context){
+        // The profile event can win the race against its own action receipt.
+        // Only drop the queued picker read once the revision AND roster match.
+        trialProfileRevision=profile.revision;
+        trialReady=true;trialLoading=false;refreshQueued=false;
+      }
+      return result;}
     catch(error){if(token===writeVersion&&profile.account===account)fail(error);return null;}finally{if(token===writeVersion){busy=false;refresh();if(refreshQueued){refreshQueued=false;reloadSpirits();}}}
   }
   function adoptResult(result){
     if(result?.profile&&result.profile.account!==profile.account)return false;
     const latest=root.BoxAPI?.getProfile?.(),floor=Math.max(knownNumber(latest?.revision)??0,knownNumber(profile.revision)??0);if(result?.profile&&Number.isSafeInteger(result.profile.revision)&&result.profile.revision<floor)return false;
-    if(result?.spirits){spiritState=result.spirits;updateBasket();}if(result?.catalog)spiritCatalog=result.catalog;if(Number.isFinite(result?.serverTime))clockOffset=result.serverTime-Date.now();
+    if(result?.spirits){spiritState=result.spirits;updateBasket();root.BoxSanctuary?.update(result);}if(result?.catalog)spiritCatalog=result.catalog;if(Number.isFinite(result?.serverTime))clockOffset=result.serverTime-Date.now();
     if(Array.isArray(result?.events))battleEvents=result.events;if(result?.profile){accept(result.profile);root.BoxAPI?.adopt?.(result.profile);}return true;
   }
   async function reloadSpirits({suggestFirst=false}={}){
@@ -796,6 +802,7 @@
     const token=revision,result=await act({action:'startFight',instanceId:id,mode});
     if(result&&layer&&revision===token){
       settings.stopMovement?.();mount('fight','精灵战斗');fightOpening=true;renderFight();
+      if(trialContext&&(trialLoading||!trialReady))reloadTrial();
     }
   }
   async function openBattle(){
@@ -852,6 +859,7 @@
     }
   }
   function returnFromFight(fight){
+    if(fight.shrine&&trialContext){close();return;}
     selectedSpirit=fight.instanceId;
     const bag=ownedSpirits().filter(row=>row.location==='bag');
     if(bag.some(row=>row.instanceId===selectedSpirit))detailTab='information';
@@ -925,13 +933,19 @@
         if(result&&layer&&token===revision)returnFromFight(fight);
       });
       exit.textContent='逃跑';exit.disabled=blocked;
-      controls.append(skills,attack,items,exit);
+      if(trialContext&&!busy&&!trialLoading&&!trialReady){
+        const retry=button('fight-action fight-action-done','重新读取战斗',()=>{
+          if(valid()&&!trialLoading&&!trialReady)reloadTrial();
+        });
+        retry.textContent='重试';controls.append(retry);
+      }else controls.append(skills,attack,items,exit);
       if(fightItems)fightBar.append(fightMedicineTray(fight,blocked,valid,submit));
       else{
         const tray=make('div','fight-log solo-tray');
         const entries=fight.player.skills||sourceRow(fight.player.id)?.skills||[];
         const strike=entries[0],recover=entries[1];
         const element=sourceRow(fight.player.id)?.element;
+        if(fight.shrine?.advantage)log.append(make('p','','属性克制 · 攻击技能威力 +25%'));
         for(const [move,skill] of [['element',strike],['heal',recover]]){
           if(!skill)continue;
           const el=button('solo-ability fight-action-'+move,move==='heal'?'恢复':'使用'+skill.name,()=>submit(move));
@@ -949,8 +963,9 @@
       const text=fight.status==='won'?'战斗胜利':fight.status==='lost'?'战斗结束':'已离开战斗';
       const reward=fight.reward;
       const detail=reward?'\n获得 '+reward.xp+' 经验 · '+reward.coins+' 盒币'+(reward.limited?'（今日奖励已达上限）':''):'';
-      fightBar.append(make('div','fight-result',text+detail));
-      const done=button('fight-action fight-action-done','返回精灵背包',()=>returnFromFight(fight));
+      const seal=fight.shrine?.acquired;
+      fightBar.append(make('div','fight-result',text+detail+(seal?'\n获得「'+seal+'」印记':'')));
+      const done=button('fight-action fight-action-done',fight.shrine&&trialContext?'返回试炼地图':'返回精灵背包',()=>returnFromFight(fight));
       done.textContent='返回';done.disabled=busy;controls.append(done);
     }
     fightBar.append(controls,statusText());

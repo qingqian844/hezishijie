@@ -4,7 +4,7 @@
 (function(root){
   'use strict';
   const visitScenes=new Set(['home','homeEarly','farm','garage','mushroom1','garden1','bear1','strawberry1']);
-  const privateScenes=new Set([...visitScenes,'garage','spiritRoom','story1act1']);
+  const privateScenes=new Set([...visitScenes,'garage','spiritRoom','spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave','story1act1']);
   const emptyList=()=>({friends:[],incoming:[],outgoing:[],blocks:[],teamChat:null,revision:-1,limit:500});
   let profile=null,host=null,initialized=false,state=emptyList();
   let version=0,readVersion=0,searchVersion=0,searchResults=null,writing=false,refreshTimer=0,menu=null,banner=null,statusNode=null;

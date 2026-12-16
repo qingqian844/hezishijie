@@ -10,7 +10,10 @@ import {SPIRIT_RULES as R} from '../server/spirit-catalog.mjs';
 
 const reject=(fn,code)=>assert.throws(fn,error=>error.code===code);
 function fixture(t){
-  const directory=mkdtempSync(join(tmpdir(),'box-spirit-trial-task-')),filename=join(directory,'world.sqlite');let time=2000000000000,store=createStore({filename,now:()=>time});
+  const players=new Map(),getLiveActor=a=>players.get(a);
+  function live(account,patch){players.set(account,patch&&{scene:profile(account).scene,server:1,owner:account,...patch});}
+  function go(account,scene){store.savePosition(account,{scene,visitOwner:account,server:1});live(account,{});}
+  const directory=mkdtempSync(join(tmpdir(),'box-spirit-trial-task-')),filename=join(directory,'world.sqlite');let time=2000000000000,store=createStore({filename,now:()=>time,getLiveActor});
   const db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON;PRAGMA busy_timeout=5000');
   t.after(()=>{db.close();store.close();assert.equal(dirname(resolve(directory)),resolve(tmpdir()));assert.ok(directory.startsWith(join(tmpdir(),'box-spirit-trial-task-')));rmSync(directory,{recursive:true,force:true});assert.equal(existsSync(directory),false);});
   const sql=(statement,...args)=>db.prepare(statement).get(...args),run=(statement,...args)=>db.prepare(statement).run(...args);
@@ -36,7 +39,7 @@ function fixture(t){
   const snapshot=()=>JSON.stringify(['users','spirit_state','spirit_trial_starts','spirit_trial_results','mission_progress','mission_receipts'].map(table=>db.prepare('SELECT '+(table==='users'?'account,profile,created_at,updated_at':'*')+' FROM '+table+' ORDER BY rowid').all()));
   const count=table=>sql('SELECT COUNT(*) n FROM '+table).n;
   const proof=f=>({fightId:f.fightId,instanceId:f.instanceId,receiptId:f.trialCompletion.receiptId});
-  return {db,sql,run,user,prepare,ready,accept,talk,hatch,profile,active,action,rest,start,turn,finish,snapshot,count,proof,advance(ms){time+=ms;},get store(){return store;},reopen(){store.close();store=createStore({filename,now:()=>time});}};
+  return {db,sql,run,go,live,user,prepare,ready,accept,talk,hatch,profile,active,action,rest,start,turn,finish,snapshot,count,proof,advance(ms){time+=ms;},get store(){return store;},reopen(){store.close();store=createStore({filename,now:()=>time,getLiveActor});}};
 }
 
 test('1014 two ordered elder dialogues and a real owned trial win advance only step two, retaining existing 5 coins/15 XP',t=>{
@@ -101,4 +104,60 @@ test('result insert, mission hook and profile persistence failures roll back the
     const trigger=failure==='result'?'BEFORE INSERT ON spirit_trial_results':failure==='hook'?"BEFORE INSERT ON mission_receipts WHEN NEW.kind='spiritTrial'":"BEFORE UPDATE ON users WHEN EXISTS(SELECT 1 FROM spirit_trial_results)";
     x.db.exec("CREATE TRIGGER injected_trial_failure "+trigger+" BEGIN SELECT RAISE(ABORT,'injected trial failure'); END");const stable=x.snapshot();assert.throws(()=>x.turn(a,f),/injected trial failure/);assert.equal(x.snapshot(),stable);assert.equal(x.count('spirit_trial_results'),0);assert.equal(x.active(a).step,2);x.db.exec('DROP TRIGGER injected_trial_failure');const result=x.turn(a,f);assert.equal(result.spirits.fight.status,'won');assert.equal(x.active(a).step,3);assert.equal(x.count('spirit_trial_results'),1);assert.equal(x.count('mission_receipts'),1);
   });
+});
+
+test('1047 本人从试炼画像开战，真实胜利也能通过 1014；寻宝仍须回小屋',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);const row=x.hatch(a);x.ready(a);
+  x.go(a,'spriteTrial');const f=x.start(a,row.instanceId);
+  const r=x.finish(a,f);assert.equal(r.spirits.fight.trialCompletion.taskEligible,true);
+  assert.equal(x.active(a).step,3);assert.equal(r.spirits.rescue.cleared.length,0);
+  assert.equal(x.count('mission_receipts'),1);assert.equal(r.profile.scene,'spriteTrial');
+});
+
+test('四宫殿按本地地图出战；普通模式、逃跑、跨图、冒用房主和伪造胜利不能开封',t=>{
+  const x=fixture(t),a=x.user();x.prepare(a);const row=x.hatch(a);x.ready(a);
+  const save=()=>x.action(a,{action:'rescueMino'});
+  reject(save,'SHRINE_LOCATION');
+  x.go(a,'trialWater');
+  reject(()=>x.action(a,{action:'startFight',instanceId:row.instanceId,mode:'trial',shrine:{advantage:true}}),'SPIRIT_FIELDS');
+  const f=x.start(a,row.instanceId);assert.equal(f.enemy.id,'dropBaby');assert.equal(f.shrine.advantage,false);
+  const after=x.action(a,{action:'abandonFight',fightId:f.fightId});assert.deepEqual(after.spirits.rescue.cleared,[]);
+  x.rest(a,row.instanceId);assert.deepEqual(x.finish(a,x.start(a,row.instanceId,'tutorial')).spirits.rescue.cleared,[]);
+  x.rest(a,row.instanceId);x.go(a,'trialWood');
+  const battle=x.start(a,row.instanceId);assert.equal(battle.shrine.advantage,true);
+  for(const mismatch of [{scene:'trialFire'},{owner:'9567231'},{server:2},null]){
+    x.live(a,mismatch);const before=x.snapshot();reject(()=>x.turn(a,battle),'SHRINE_LOCATION');assert.equal(x.snapshot(),before);
+  }
+  x.go(a,'spriteTrial');reject(()=>x.turn(a,battle),'SHRINE_LOCATION');
+  x.go(a,'trialWood');
+  const result=x.finish(a,battle);
+  assert.equal(result.spirits.fight.shrine.acquired,'木');assert.equal(result.spirits.fight.trialCompletion.taskEligible,false);
+  assert.equal(x.active(a).step,2);assert.deepEqual(result.spirits.rescue.cleared,['trialWood']);
+  x.go(a,'trialCave');reject(save,'SHRINE_SEALS');reject(()=>x.action(a,{action:'rescueMino',cleared:true}),'SPIRIT_FIELDS');
+});
+
+test('营救米诺：四印记跨重启保留，领奖和印记写入同一事务；重试、别人、重复挑战不重复发奖',t=>{
+  const x=fixture(t),a=x.user(),b=x.user();x.prepare(a);x.prepare(b);const row=x.hatch(a);
+  const save=()=>x.action(a,{action:'rescueMino'});
+  for(const [scene,id] of [['trialFire','numbMonkey'],['trialWater','dropBaby'],['trialWood','seedBaby'],['trialThunder','thunderMice']]){
+    x.go(a,scene);x.rest(a,row.instanceId);
+    const f=x.start(a,row.instanceId);
+    assert.equal(f.enemy.id,id);const win=x.finish(a,f);
+    assert.equal(win.spirits.fight.status,'won');assert.ok(win.spirits.fight.shrine.acquired);
+    reject(()=>x.turn(a,win.spirits.fight),'FIGHT_FINISHED');
+    x.rest(a,row.instanceId);const more=x.finish(a,x.start(a,row.instanceId));
+    assert.equal(more.spirits.fight.shrine.acquired,undefined);
+    assert.deepEqual(more.spirits.rescue,win.spirits.rescue);
+    if(scene==='trialWater')x.reopen();
+  }
+  x.go(a,'trialCave');x.go(b,'trialCave');
+  reject(()=>x.action(b,{action:'rescueMino'}),'SHRINE_SEALS');
+  const before=x.snapshot();
+  x.db.exec("CREATE TRIGGER deny_rescue BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT,'模拟存档失败'); END");
+  assert.throws(save,/模拟存档失败/);x.db.exec('DROP TRIGGER deny_rescue');
+  assert.equal(x.snapshot(),before);
+  const r=save();assert.equal(r.spirits.rescue.saved,true);assert.equal(r.medicinesGranted[0].count,1);
+  const saved=x.snapshot();assert.equal(save().medicinesGranted,undefined);assert.equal(x.snapshot(),saved);
+  x.reopen();assert.equal(x.store.getSpirits(a).spirits.medicines.find(row=>row.id==='vitality').count,1);
+  assert.equal(x.store.getSpirits(b).spirits.rescue.saved,false);
 });

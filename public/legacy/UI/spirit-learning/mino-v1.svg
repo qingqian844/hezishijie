@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 186" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<title>米诺 · 戴着橙色护目镜的小旅行家（本地重绘）</title>
+<defs>
+<linearGradient id="face" x2="0" y2="1"><stop stop-color="#fffac0"/><stop offset="1" stop-color="#ffb758"/></linearGradient>
+<linearGradient id="scarf" x2=".2" y2="1"><stop stop-color="#ff9955"/><stop offset="1" stop-color="#d54031"/></linearGradient>
+</defs>
+<g stroke="#683122" stroke-width="4">
+<path d="M111 137Q161 174 175 104Q158 115 147 105Q144 129 111 122Z" fill="url(#scarf)"/>
+<path d="M51 83 23 42Q15 25 31 20L57 15Q78 14 78 55M96 40Q113 3 137 13L150 20Q160 25 156 44L137 79" fill="#ee813c"/>
+<path d="m41 36 15-4 8 20-17 2zm80 2 17-11-5 22-14 3z" stroke="none" fill="#ffdb95"/>
+<path d="M70 145Q59 153 56 174L78 173 86 151M96 150 108 174H131Q128 159 112 144" fill="#8d5744"/>
+<path d="M52 127Q42 154 61 158Q86 164 121 154Q134 150 122 122" fill="#37b59e"/>
+<path d="M83 144h12l-5 10z" fill="#ffe867" stroke-width="2"/>
+<path d="M54 116Q29 118 15 99Q3 94 6 110Q8 133 52 137M122 115Q145 121 160 94Q169 82 174 96Q185 116 127 137" fill="url(#face)"/>
+<path d="M44 108Q25 135 81 142Q156 143 137 106Z" fill="url(#scarf)"/>
+<path d="M38 52Q80 35 140 49Q158 56 151 99Q149 122 136 124L46 124Q24 122 26 96Q23 57 38 52Z" fill="url(#face)"/>
+<g fill="#62322b"><ellipse cx="57" cy="89" rx="5" ry="10"/><ellipse cx="121" cy="89" rx="5" ry="10"/></g>
+<g fill="#fff" stroke="none"><circle cx="55" cy="85" r="3"/><circle cx="119" cy="85" r="3"/></g>
+<path d="M72 100Q89 104 105 100Q103 114 89 114Q75 114 72 100Z" fill="#ee7661" stroke-width="3"/>
+<path stroke="#ff8863" stroke-width="7" d="m40 101 9 2m80 0 9-3"/>
+<path d="M24 57Q92 32 156 59L156 72Q91 53 24 72Z" fill="#b65823"/>
+<g fill="#8deded" stroke="#724029" stroke-width="7"><rect x="38" y="34" width="44" height="34" rx="12"/><rect x="97" y="34" width="44" height="34" rx="12"/></g>
+<path stroke="#fff" stroke-width="6" d="m52 56 10-13m5 15 6-8m37 6 10-13m5 15 6-8"/>
+</g></svg>

@@ -359,7 +359,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const privateChats=createPrivateChatStore({db,one,run,transaction,now,requireProfile});
   const postal=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
-  const spirits=createSpiritStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
+  const spirits=createSpiritStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
   const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist});
   const dream=createDreamStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   let garagePk,garageWorkshop;

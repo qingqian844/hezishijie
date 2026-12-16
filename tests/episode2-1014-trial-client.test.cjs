@@ -93,3 +93,18 @@ test('trial fight turn sends only server fight/turn/move and a won receipt never
 test('1019 original final-dialogue auto remains the actual craft entry and never selects the new trial module',async t=>{
   const e=await createTrialHarness(t,{profile:{scene:'1'}});await e.openBook(missionState(1,2,'1019'),'1019');e.button('回应 烦不怕站长').click();e.ack(e.pending('/api/missions/action'),missionState(2,0,'1019'),{profile:{...e.current,revision:6}});await e.flush();assert.equal(e.craftOpens,1);assert.equal(e.craft.visible,true);assert.equal(e.trialOpens,0);assert.equal(e.pending('/api/craft').url,'/api/craft');assert.equal(posts(e).length,1);
 });
+
+test('开战时先看到新存档再收到同版本回执，换到战斗页后不一直灰着',async t=>{
+  const {e,request,before}=await pendingStart(t);
+  const profile={...before,revision:before.revision+1},fight=e.fight();
+  e.adopt(clone(profile));await e.flush();
+  const reply=e.spiritPacket({profile,spirits:{fight}});
+  e.reply(request,reply);await e.flush();
+  assert.equal(e.companions.mode,'fight');
+  for(let i=0;i<2&&e.pending('/api/spirits');i++){
+    e.reply(e.pending('/api/spirits'),reply);await e.flush();
+  }
+  assert.equal(e.button('普攻').disabled,false);
+  e.button('普攻').click();assert.equal(e.pending('/api/spirits/action').body.expectedTurn,0);
+  assert.equal(posts(e).length,2);
+});

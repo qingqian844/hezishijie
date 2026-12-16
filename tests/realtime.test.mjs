@@ -160,3 +160,24 @@ test('城西、乐园、城东与沙漠的镜中房间独立，好友见面与�
     actor.ws.close();await once(actor.ws,'close');
   }
 });
+
+test('精灵试炼场、四宫殿、神秘山洞使用各自的私有房间，保留 XML 原坐标并同步可见落点',async t=>{
+  const source=(await import('node:fs')).readFileSync(new URL('../public/legacy/local-scenes.js',import.meta.url),'utf8');
+  const scenes=JSON.parse(source.match(/const SCENES = (.*);/)[1]);
+  for(const [scene,originalX,originalY] of [["spriteTrial",468,475],["trialFire",530,440],["trialWater",85,456],["trialWood",664,373],["trialThunder",800,190],["trialCave",530,117]]){
+    assert.deepEqual(scenes[scene].xmlArrival,[originalX,originalY]);
+    const [x,y]=scenes[scene].landings.default;
+    assert.ok(y>=220&&y<=459);
+    const f=await fixture(t,scenes),actor=await f.connect(),other=await f.connect('sid=b');
+    await actor.join('spiritRoom');await other.join('spiritRoom');
+    const p=await actor.join(scene),q=await other.join(scene);
+    assert.equal(q.players.length,0);assert.equal(p.players.length,0);
+    assert.equal(p.self.owner,p.self.account);
+    assert.deepEqual([p.self.x+25,p.self.y+65],[x,y]);
+    const from=other.log.length;
+    other.send({type:'join',scene,server:1,owner:p.self.account});
+    await other.wait('error',v=>v.code==='visit',{from});
+    const home=await actor.join('spiritRoom');
+    assert.deepEqual([home.self.x+25,home.self.y+65],scene==='spriteTrial'?[306,375]:[457,422]);
+  }
+});

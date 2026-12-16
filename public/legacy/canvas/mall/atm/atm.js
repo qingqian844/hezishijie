@@ -32,7 +32,7 @@
     let topology = 'standalone', chain = [], observer = null;
     const initialDocument = document, initialAPI = window.BoxAPI, ATM_PATH = '/legacy/canvas/mall/atm/index.html', MALL_PATH = '/legacy/canvas/mall/mall.html';
     const bindings = [];
-    const privateScenes = new Set(['home','homeEarly','farm','garage','spiritRoom','strawberry1','bear1','garden1','mushroom1','story1act1','tang']);
+    const privateScenes = new Set(['home','homeEarly','farm','garage','spiritRoom','spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave','strawberry1','bear1','garden1','mushroom1','story1act1','tang']);
     const url = (value, base) => new URL(value, base);
     const profileOwner = p => privateScenes.has(p?.scene) ? String(p.visitOwner || p.account || '') : String(p?.visitOwner || '');
     const profileTeam = p => p?.scene === 'tang' ? p.visitTeamId ?? null : null;
