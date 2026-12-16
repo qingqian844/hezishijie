@@ -1,5 +1,5 @@
-const SCENE_IDS = Object.freeze(['mirrorBeach','mirrorDitch','deepSea','jurassicForest','reverseBlackHole','illusionSwamp','gravelDesert','mirrorWetland','boxSchool']);
-const MIRROR_FROM = Object.freeze({mirrorWetland:['7','干巴巴湿地'],mirrorDitch:['ditch','土鱼沟'],reverseBlackHole:['blackHole','黑洞'],mirrorBeach:['beach','海滩']});
+const SCENE_IDS = Object.freeze(['mirrorBeach','mirrorDitch','deepSea','jurassicForest','reverseBlackHole','illusionSwamp','gravelDesert','mirrorWetland','mirrorOasis','mirrorVolcano','boxSchool']);
+const MIRROR_FROM = Object.freeze({mirrorWetland:['7','干巴巴湿地'],mirrorDitch:['ditch','土鱼沟'],reverseBlackHole:['blackHole','黑洞'],mirrorOasis:['oasis','绿洲'],mirrorVolcano:['volcano','火焰山'],mirrorBeach:['beach','海滩']});
 const CLASSIC_IDS = Object.freeze(['mayor-classic','zuozuo','baoyilong-classic','gourmand-classic','yambean-classic','agua-classic','shandian-youyou','qiangqiang-classic','hulu-classic','mermaid-mimi','fanbupa-classic','dabao','kong','louis88','wanmo-captain','jiujiu','8p','kela-classic','momo','qidada','emeimei-classic','morgan-classic','baobaotu']);
 const EXISTING_PORTRAITS = Object.freeze({
   'station-master':'map/npc/fanbupa.svg','fireworks-director':'map/npc/fireworksDirector.png','tower-boss-1':'map/npc/humu.png',
@@ -14,7 +14,9 @@ const APPEARANCE_PATHS = Object.freeze(Object.fromEntries([
   ...CLASSIC_IDS.map(id => [id,'/legacy/world-atlas/assets/characters/' + id + '.png']),
   ...Object.entries(EXISTING_PORTRAITS).map(([id,path]) => [id,'/legacy/' + path])
 ]));
-const IMAGE_PATHS = new Set([...SCENE_IDS.map(id => '/legacy/world-atlas/assets/scenes/' + id + '.jpg'),...Object.values(APPEARANCE_PATHS)]);
+const reflected=Object.freeze({mirrorOasis:'/map/oasis.jpg',mirrorVolcano:'/map/volcano.jpg'});
+const background=id=>reflected[id]||'/legacy/world-atlas/assets/scenes/'+id+'.jpg';
+const IMAGE_PATHS = new Set([...SCENE_IDS.map(background),...Object.values(APPEARANCE_PATHS)]);
 function require(value, message) { if (!value) throw new Error(message); }
 function text(value, limit = 60) { return typeof value === 'string' && value.trim().length > 0 && value.length <= limit; }
 export function validImagePath(value) {
@@ -22,15 +24,17 @@ export function validImagePath(value) {
 }
 export function validateCatalog(raw) {
   require(raw && raw.schema === 1 && Array.isArray(raw.scenes) && Array.isArray(raw.characters), 'Invalid atlas catalogue');
-  require(raw.scenes.length === 9 && raw.characters.length === 40 && raw.sourceRecordCount === Object.keys(APPEARANCE_PATHS).length, 'Unexpected atlas inventory');
+  require(raw.scenes.length === SCENE_IDS.length && raw.characters.length === 40 && raw.sourceRecordCount === Object.keys(APPEARANCE_PATHS).length, 'Unexpected atlas inventory');
   const sceneIds = new Set(), names = new Set(), characterIds = new Set(), appearanceIds = new Set();
   const scenes = raw.scenes.map(scene => {
     require(scene && SCENE_IDS.includes(scene.id) && !sceneIds.has(scene.id) && text(scene.name), 'Invalid scene entry');
-    require(scene.src === '/legacy/world-atlas/assets/scenes/' + scene.id + '.jpg' && validImagePath(scene.src) && scene.status === (MIRROR_FROM[scene.id] ? 'mirror' : 'expedition'), 'Invalid scene reachability');
+    const flip=Object.hasOwn(reflected,scene.id);
+    require((flip?scene.reflected===true:scene.reflected===undefined) && scene.src===background(scene.id) && validImagePath(scene.src) &&
+      scene.status===(MIRROR_FROM[scene.id]?'mirror':'expedition'), 'Invalid scene reachability');
     sceneIds.add(scene.id);
     const mirror=MIRROR_FROM[scene.id];
     require(mirror ? scene.mirrorFrom===mirror[0] && scene.mirrorFromName===mirror[1] : scene.mirrorFrom===undefined && scene.mirrorFromName===undefined, 'Invalid mirror entrance');
-    return Object.freeze({id:scene.id, name:scene.name, src:scene.src, status:scene.status, ...(mirror ? {mirrorFrom:mirror[0],mirrorFromName:mirror[1]} : {})});
+    return Object.freeze({id:scene.id, name:scene.name, src:scene.src, status:scene.status, ...(flip?{reflected:true}:{}), ...(mirror ? {mirrorFrom:mirror[0],mirrorFromName:mirror[1]} : {})});
   });
   const characters = raw.characters.map(character => {
     require(character && /^[A-Za-z0-9_-]+$/.test(character.id) && text(character.name) && !characterIds.has(character.id) && !names.has(character.name), 'Invalid character entry');

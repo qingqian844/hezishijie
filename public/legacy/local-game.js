@@ -250,7 +250,8 @@
   function updateMapLabel(){const server=Number(profile.server),station=Number.isSafeInteger(server)&&server>=1&&server<=120?String(server).padStart(3,'0')+'号站台':'站台连接中';$('#worldMapName').textContent=station+' · 你在'+(window.BoxScenes?.name||'');window.BoxWorldAtlas?.refresh?.();}
   function updateMarker(){
     const groups=[['1','midao','towerHall','meditationRoom','newYearPlaza'],['10','peanutmine','peanutplanet','spaceStation'],['2','gamehall','raceTrack','snowMount'],['3','coffee2','coffee','mall','factory','baozipu'],['4','townHall','townHall2','mail','bank','matou','dada','book','paintingRoom','square'],['5','nongshe','ranch','shichang','home','homeEarly','farm','spiritRoom','garage','cellRoom','mushroom1','garden1','bear1','strawberry1'],['6','boomzone','volcano','pyramid','oasis','termitarium'],['dinosaur','beach','stonehenge','tribe','forest','mouth'],['9','tang'],['8','ballRoom','colaShip','ditch','inn','divingroom'],['7','treeHouse']];
-    const group=groups.find(ids=>ids.includes(scene))?.[0]||scene,i=mapPoints.findIndex(p=>p[0]===group);$$('.worldMapDot').forEach((d,n)=>d.classList.toggle('currentLoc',i===n));
+    const base=window.BoxScenes?.scenes?.[scene]?.mirrorFrom||scene;
+    const group=groups.find(ids=>ids.includes(base))?.[0]||base,i=mapPoints.findIndex(p=>p[0]===group);$$('.worldMapDot').forEach((d,n)=>d.classList.toggle('currentLoc',i===n));
   }
   function openWorldMap(){if(scene==='dada'||scene==='divingroom'){modal('系统提示',mapPermission('1'));return false;}window.BoxTeamCombat?.close();toggle('worldMap');updateMapLabel();updateMarker();return true;}
   $('#openMap').onclick=openWorldMap;

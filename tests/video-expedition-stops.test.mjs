@@ -222,3 +222,45 @@ test('station, help and egg controls stay distinct from dialogue and the plaza e
   const back=get('plazaExit');back.emit('keydown',{key:' '});
   assert.deepEqual(exits,[['1',145,487,'plazaExit']]);load('1');back.click();assert.equal(exits.length,1);
 });
+
+test('six original mirror gates work both ways; only the two unarchived views reflect existing artwork',async()=>{
+  const {api,load,get,exits,moves}=world();
+  const {validateCatalog,validImagePath}=await import('../public/legacy/world-atlas/catalogue.js');
+  const file=path=>readFileSync(new URL('../public/legacy/world-atlas/'+path,import.meta.url));
+  const data=JSON.parse(file('catalog.json'));
+  const {createHash}=await import('node:crypto');
+  const provenance=JSON.parse(file('provenance.json'));
+  assert.equal(createHash('sha256').update(file('catalog.json')).digest('hex'),provenance.catalogueSha256);
+  const mirrors=validateCatalog(data).scenes.filter(s=>s.status==='mirror');
+  assert.equal(mirrors.length,6);assert.equal(data.scenes.length,provenance.inventory.previewScenes);
+  assert.equal(validImagePath('/map/coffee2.jpg'),false);
+  for(const row of mirrors){
+    const reverse=api.scenes[row.id],home=api.scenes[row.mirrorFrom],picture=get('mapPic');
+    const flip=['mirrorOasis','mirrorVolcano'].includes(row.id);
+    assert.equal(!!row.reflected,flip);assert.equal(api.assetFor(row.id),row.src);
+    assert.equal(reverse.mirrorFrom,home.id);assert.equal(home.name,row.mirrorFromName);
+    assert.equal(reverse.mirrorPortal.target,home.id);assert.equal(home.mirrorPortal.target,reverse.id);
+    assert.equal(api.assetFor(row.id)===api.assetFor(home.id),flip);
+    assert.ok(existsSync(new URL('../public'+row.src,import.meta.url)));
+    load(home.id);assert.equal(picture.dataset.reflected,'false');
+    const arrivals=[];
+    for(const [from,to] of [[home,reverse],[reverse,home]]){
+      const gate=from.mirrorPortal,button=get(gate.id);
+      assert.equal(button.getAttribute('role'),'button');assert.equal(button.tabIndex,0);
+      const n=exits.length;button.emit('keydown',{key:' ',isComposing:true});assert.equal(exits.length,n);
+      button.emit('keydown',{key:'Enter'});assert.deepEqual(exits.at(-1),[to.id,...gate.foot,gate.id]);
+      load(to.id);
+      assert.equal(picture.dataset.reflected,String(flip&&to===reverse));
+      assert.deepEqual(moves.at(-1),[...to.mirrorPortal.arrival,true]);arrivals.push(moves.at(-1));
+      button.click();assert.equal(exits.length,n+1);
+    }
+    if(flip){
+      assert.equal(home.mirrorPortal.rect[0]+reverse.mirrorPortal.rect[0]+reverse.mirrorPortal.rect[2],1024);
+      assert.deepEqual(arrivals[0].slice(0,2),row.id==='mirrorOasis'?[431,223]:[131,363]);
+    }
+  }
+  for(const patch of [{reflected:false},{src:'/map/volcano.jpg'},{mirrorFrom:'volcano'}]){
+    const invalid=structuredClone(data);Object.assign(invalid.scenes.find(x=>x.id==='mirrorOasis'),patch);
+    assert.throws(()=>validateCatalog(invalid));
+  }
+});

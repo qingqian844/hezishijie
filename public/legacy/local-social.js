@@ -236,7 +236,7 @@
     if(place.owner||privateScenes.has(to)||['tang','towerHall','tower1F','meditationRoom'].includes(to))
       return '这里不能直接进入，请从对应入口前往。';
     if(islandRooms.has(to)||to==='mirrorBeach')return '请从码头乘哒哒号到恐龙岛。';
-    if(['mirrorWetland','mirrorDitch','reverseBlackHole'].includes(to))return '请通过场景里的镜子进入反转世界。';
+    if(root.BoxScenes?.scenes?.[to]?.mirrorFrom||['mirrorWetland','mirrorDitch','reverseBlackHole'].includes(to))return '请通过场景里的镜子进入反转世界。';
     const gate=['inn','ballRoom','colaShip','ditch'].includes(to)?'8':
       ['peanutplanet','peanutmine','spaceStation'].includes(to)?'10':to;
     return root.BoxGame?.mapPermission?.(gate)||'';

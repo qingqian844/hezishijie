@@ -16,7 +16,7 @@
     "manifestSha256": "d08ec339d6341ef4042565f6506f147d6d7e54bb8aa30358a476d21638b4458b"
   },
   "inventory": {
-    "previewScenes": 9,
+    "previewScenes": 11,
     "characterNames": 40,
     "appearances": 44,
     "importedCharacterImages": 23
@@ -332,5 +332,9 @@
       "reason": "Use the existing original farm merchant sprite instead."
     }
   ],
-  "catalogueSha256": "28ffda49e7c680423a5691fd828c17dfa84eb1e3eafe5332fcf88aca6596150f"
+  "localSceneViews": [
+    {"id":"mirrorOasis","sourceScene":"1042","art":"public/map/oasis.jpg","method":"CSS reflection; native mirrored background unavailable"},
+    {"id":"mirrorVolcano","sourceScene":"1044","art":"public/map/volcano.jpg","method":"CSS reflection; native mirrored background unavailable"}
+  ],
+  "catalogueSha256": "16763af9783a13555006a166c279766adc5cc26f6100277cdf1ddd6726d9ea33"
 }

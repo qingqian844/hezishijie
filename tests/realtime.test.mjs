@@ -6,13 +6,13 @@ import {WebSocket} from 'ws';
 import {attachRealtime} from '../server/realtime.mjs';
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function fixture(t){
+async function fixture(t,sceneStops={}){
   const profiles=new Map(['A','B','C'].map((id,i)=>[String(1001+i),{account:String(1001+i),name:'Player '+id,skin:'lightblue',outfit:{hat:'default'},server:1,scene:'coffee',x:512,y:400,direction:5}]));
   const sessions=new Map(['a','b','c'].map((id,i)=>['sid='+id,{account:String(1001+i),sessionId:id}])),revoked=new Set();
   const store={resolveSession(cookie){const s=sessions.get(cookie);return s?{...s,profile:{...profiles.get(s.account)}}:null;},getProfile(account){return {...profiles.get(account)};},savePosition(account,p){Object.assign(profiles.get(account),p);return {...profiles.get(account)};},subscribeSessionRevoked(fn){revoked.add(fn);return()=>revoked.delete(fn);}};
   const server=http.createServer((req,res)=>{res.writeHead(404);res.end();});server.listen(0,'127.0.0.1');await once(server,'listening');
   const origin='http://127.0.0.1:'+server.address().port,url=origin.replace('http:','ws:')+'/ws';
-  const realtime=attachRealtime({server,store,sceneIds:['1','coffee','coffee2','home','farm'],origin});
+  const realtime=attachRealtime({server,store,sceneIds:['1','coffee','coffee2','home','farm',...Object.keys(sceneStops)],sceneStops,origin});
   const sockets=[];
   t.after(async()=>{sockets.forEach(s=>s.terminate());await realtime.close();await new Promise(resolve=>server.close(resolve));assert.equal(revoked.size,0);});
   async function connect(cookie='sid=a'){
@@ -137,4 +137,25 @@ test('station write failure never announces an arrival or removes the old room',
   assert.ok(!b.log.slice(n).some(p=>p.type==='left'));
   assert.ok(!c.log.slice(m).some(p=>p.type==='joined'));
   assert.equal(f.profiles.get('1001').server,1);
+});
+
+test('both reflected desert rooms isolate the regular map and land at the same feet on each client',async t=>{
+  const source=(await import('node:fs')).readFileSync(new URL('../public/legacy/local-scenes.js',import.meta.url),'utf8');
+  const scenes=JSON.parse(source.match(/const SCENES = (.*);/)[1]);
+  const f=await fixture(t,scenes);
+  for(const [map,who] of [['oasis','sid=a'],['volcano','sid=b']]){
+    const actor=await f.connect(who),observer=await f.connect('sid=c');
+    const mirror=scenes[map].mirrorPortal.target;
+    await observer.join(map);
+    const together=await actor.join(map);assert.equal(together.players.length,1);
+    const alone=await actor.join(mirror);
+    assert.equal(alone.players.length,0);
+    assert.deepEqual([alone.self.x+25,alone.self.y+65],scenes[mirror].mirrorPortal.arrival);
+    assert.equal(f.profiles.get(alone.self.account).scene,mirror);
+    const visit=await observer.join(mirror);
+    assert.equal(visit.players[0].account,alone.self.account);
+    const back=await actor.join(map);
+    assert.equal(back.players.length,0);assert.deepEqual([back.self.x+25,back.self.y+65],scenes[map].mirrorPortal.arrival);
+    observer.ws.close();await once(observer.ws,'close');
+  }
 });

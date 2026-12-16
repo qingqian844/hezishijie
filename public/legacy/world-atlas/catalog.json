@@ -59,6 +59,24 @@
       "mirrorFromName": "干巴巴湿地"
     },
     {
+      "id": "mirrorOasis",
+      "name": "反转绿洲",
+      "src": "/map/oasis.jpg",
+      "status": "mirror",
+      "mirrorFrom": "oasis",
+      "mirrorFromName": "绿洲",
+      "reflected": true
+    },
+    {
+      "id": "mirrorVolcano",
+      "name": "反转火焰山",
+      "src": "/map/volcano.jpg",
+      "status": "mirror",
+      "mirrorFrom": "volcano",
+      "mirrorFromName": "火焰山",
+      "reflected": true
+    },
+    {
       "id": "boxSchool",
       "name": "盒子校园",
       "src": "/legacy/world-atlas/assets/scenes/boxSchool.jpg",

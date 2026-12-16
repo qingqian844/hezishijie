@@ -299,7 +299,7 @@ async function locate({source='inn',scene='inn',server=20,owner='',friend=true}=
   const {BoxOnline:live,BoxGame:game,BoxScenes:maps}=e.context;
   maps.scenes={inn:{name:'潜水客栈'},dada:{name:'哒哒号船'},ballRoom:{name:'歌舞城'},divingroom:{name:'潜水客栈'},
     '1':{name:'中央车站'},coffee:{name:'咖啡馆'},farm:{name:'农场'},home:{name:'小家院子'},mushroom1:{name:'格子屋'},
-    beach:{name:'海滩'},tang:{name:'堂'},mirrorDitch:{name:'反转落水沟'},peanutmine:{name:'花生星球矿场'}};
+    beach:{name:'海滩'},tang:{name:'堂'},mirrorOasis:{name:'反转绿洲',mirrorFrom:'oasis'},mirrorVolcano:{name:'反转火焰山',mirrorFrom:'volcano'},mirrorDitch:{name:'反转落水沟'},peanutmine:{name:'花生星球矿场'}};
   Object.assign(live,{sceneEpoch:'a',ready:true,room:{server:20,scene:source}});
   game.stop=()=>{};game.mapPermission=id=>source==='dada'?'不能使用地图':id==='10'?'要戴太空头盔':'';
   game.travelTo=(id,options)=>calls.push({id,options});
@@ -386,7 +386,7 @@ test('follow a verified house owner, never a different host, locked room, cabin 
   locked.e.requests.at(-1).reject(Error('主人已经锁门'));await settled();
   assert.match(locked.e.get('.social-card-status').textContent,/锁门/);assert.equal(locked.e.api.ownerForScene('mushroom1'),'1001');
   for(const settings of [{scene:'farm',owner:'1003'},{scene:'beach'},{scene:'dada'},{scene:'divingroom'},
-      {scene:'peanutmine'},{scene:'mirrorDitch'},{scene:'tang',owner:'1002'},{source:'dada'},{source:'divingroom'}]){
+      {scene:'peanutmine'},{scene:'mirrorDitch'},{scene:'mirrorOasis'},{scene:'mirrorVolcano'},{scene:'tang',owner:'1002'},{source:'dada'},{source:'divingroom'}]){
     const q=await locate(settings);await q.lookup();
     assert.equal(q.calls.length,0);assert.equal(q.e.scenes.length,0);assert.ok(q.e.get('.social-card-status').textContent,JSON.stringify(settings));
   }
