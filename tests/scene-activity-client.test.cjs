@@ -108,3 +108,49 @@ test('训练师不代扣或猜测回执，在材料不足、跨层、背包读�
  host.BoxScenes.current='tower3F';ids.forge.click();assert.equal(calls.length,3);
  const late=trainer();late.events.pagehide();await late.ok(late.model(0));assert.equal(late.ids.goods.children.length,0);
 });
+
+function cafe(scene='coffee2'){
+  const p={account:'7602332',scene,server:1};
+  const e=panel('kitchen','index',p,{setTimeout,clearInterval(){},setInterval(){return 1;}});
+  const model=(revision=0,round=null)=>({...p,time:Date.now(),revision,cap:10,sold:0,round,
+    ingredients:Array.from({length:8},(_,i)=>({name:'食材'+i,n:4})),
+    recipes:[0,1,2].map(i=>({name:'套餐'+i,n:1,id:String(12071-i),price:20+10*i,needs:[3,3,3,0,3,0,0,0]}))});
+  const choose=()=>e.ids.dishes.children[0].children[1].children[1];
+  return {...e,model,choose,p};
+}
+test('快餐对对碰只发相邻坐标；点提示不自动收菜，换行、空点、断线重查不乱入账',async()=>{
+  const {ids,model,calls,ok,fail,events}=cafe(),cells=Array.from({length:64},(_,i)=>(i%8+Math.floor(i/8))%5);
+  cells.splice(0,3,0,1,0);cells.splice(8,3,2,0,2);
+  assert.equal(calls[0].url,'/api/kitchen');
+  const round={id:'test-round',cells,ends:Date.now()+30000,gains:[0,0,0,0,0]};
+  await ok({kitchen:model(1,round)});
+  assert.equal(ids.board.children.length,64);
+  ids.hint.click();assert.match(ids.status.textContent,/试着交换/);assert.equal(calls.length,1);
+  const pick=i=>ids.board.children[i].click();
+  pick(7);pick(8);pick(8);ids.pack.click();assert.equal(calls.length,1);
+  pick(1);pick(9);pick(1);assert.equal(calls.length,2);
+  const b=calls[1].body;
+  assert.equal(b.action,'swap');assert.equal(b.a,1);assert.equal(b.b,9);
+  assert.equal(b.gains,undefined);assert.equal(b.cells,undefined);assert.equal(b.expectedRevision,1);
+  await fail(Error('offline'));ids.retry.click();assert.equal(calls[2].body,b);
+  await ok({kitchen:model(2,{...round,gains:[3,0,0,0,0]}),replayed:true,
+    receipt:{...b,frames:[{}],gains:[3,0,0,0,0]}});
+  assert.match(ids.status.textContent,/已查到回执/);ids.pack.click();
+  const pack=calls[3].body;assert.equal(pack.action,'pack');assert.equal(pack.score,undefined);
+  assert.equal(pack.roundId,round.id);events.pagehide();
+  await ok({kitchen:model(3),receipt:{...pack,score:3}});
+  assert.doesNotMatch(ids.status.textContent,/已收好/);
+});
+test('食品加工机和客栈都要求二次确认，错账号回执不覆盖钱包、切场后不消费',async()=>{
+  for(const scene of ['nongshe','inn']){
+    const {ids,ok,model,calls,choose,adopted,host,p,events}=cafe(scene);
+    await ok({kitchen:model()});choose().click();assert.equal(calls.length,1);
+    events.keydown({key:'Escape'});assert.match(ids.status.textContent,/已取消/);
+    choose().click();choose().click();assert.equal(calls.length,2);
+    const b=calls[1].body;assert.equal(b.action,scene==='inn'?'sell':'cook');assert.equal(b.id,'12071');
+    assert.equal(b.price,undefined);assert.equal(b.needs,undefined);
+    await ok({kitchen:model(1),receipt:{...b,name:'套餐0'},profile:{...p,account:'7602333'}});
+    assert.equal(adopted.length,0);assert.match(ids.status.textContent,/回执/);
+    host.BoxScenes.current='coffee2';ids.retry.click();assert.equal(calls.length,2);
+  }
+});

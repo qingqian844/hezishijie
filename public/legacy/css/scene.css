@@ -834,3 +834,13 @@
 #mapContainer>[data-scene-hotspot][role="button"]:focus-visible{
   outline:3px solid #ffed80;outline-offset:-3px;box-shadow:inset 0 0 0 5px #80471f;
 }
+
+#mapContainer>:is(#kitchenPantry,#kitchenCook,#kitchenInn){
+  position:absolute;z-index:185;cursor:pointer;border:2px solid #824020;border-radius:15px;
+  color:#633018;background:linear-gradient(#fffbe3,#ffdb81);padding:4px 11px;box-shadow:0 2px 0 #643c20aa;
+  font:bold 14px/19px "Microsoft YaHei",sans-serif;white-space:nowrap
+}
+#mapContainer>#kitchenPantry{left:853px;top:408px;z-index:301}
+#kitchenCook{left:190px;top:164px}
+#kitchenInn{left:486px;top:117px}
+#mapContainer>:is(#kitchenPantry,#kitchenCook,#kitchenInn):is(:hover,:focus-visible){outline:3px solid white;filter:brightness(1.1)}

@@ -19,7 +19,7 @@ function key(value,label='操作记录'){if(typeof value!=='string'||!value||val
 function positive(value){return Number.isSafeInteger(value)&&value>0;}
 const match=(pattern,value)=>pattern===value||(pattern.endsWith('*')&&value.startsWith(pattern.slice(0,-1)));
 const initial=()=>({version:1,activeId:null,step:0,dialogueIndex:0,points:{},claimed:[],acceptedAt:null,readyAt:null,tutorial:{moved:false,changedScene:false,acknowledged:false}});
-const gamePoints=Object.freeze({theater:'game_theater_1',mailhelper:'checkPack_0',catchbaozi:'jieBaozi_0','24point':'dotGame_0',supperzzle:'matchThree_0',jiaozi:'dumpling_0',dumplings:'jieBaozi_0'});
+const gamePoints=Object.freeze({theater:'game_theater_1',mailhelper:'checkPack_0',catchbaozi:'jieBaozi_0','24point':'dotGame_0',supperzzle:'matchThree_0','supperzzle-food':'matchThree_0',jiaozi:'dumpling_0',dumplings:'jieBaozi_0'});
 const sceneActivities=Object.freeze({
   paintingSubmitted:['paintingRoom','doodleBoard_0'],paintingViewed:['paintingRoom','showDoodle_0'],
   storyRead:['book','storypp_0'],storySubmitted:['book','sendStory_0'],mookRead:['book','readMook_0_1'],

@@ -564,6 +564,11 @@
         "id": "secretRoom",
         "type": 0,
         "label": "密室"
+      },
+      {
+        "id": "kitchenPantry",
+        "type": 0,
+        "label": "快餐对对碰 · 收食材"
       }
     ],
     "doors": [
@@ -1310,6 +1315,11 @@
         "id": "jiaozihui",
         "type": 3,
         "label": "食神饺子会"
+      },
+      {
+        "id": "kitchenCook",
+        "type": 0,
+        "label": "食品加工机"
       }
     ],
     "doors": [
@@ -1755,6 +1765,11 @@
         "id": "innO",
         "type": 1,
         "label": "马里亚纳"
+      },
+      {
+        "id": "kitchenInn",
+        "type": 0,
+        "label": "客栈收套餐"
       }
     ],
     "doors": [

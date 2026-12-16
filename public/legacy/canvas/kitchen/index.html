@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>食神奶奶的套餐铺</title>
+  <link rel="stylesheet" href="kitchen.css">
+  <script src="../../local-api.js"></script>
+  <script defer src="index.js"></script>
+</head>
+<body>
+<main>
+  <header><h1 id="title">食神奶奶的套餐铺</h1><nav aria-label="套餐路线"><span id="coffee2">咖啡馆 2 楼</span>›<span id="nongshe">农舍</span>›<span id="inn">潜水客栈</span></nav></header>
+  <section id="left">
+    <div id="play" hidden>
+      <div class="row"><h2>快餐对对碰</h2><span id="timer"></span><button id="hint">提示</button></div>
+      <div id="board" role="group" aria-label="食物棋盘"></div>
+      <div id="covered"><img src="../../map/npc/gourmand.png" alt="食神奶奶">
+        <b>今天，来帮我备菜吧！</b>
+        <p>交换相邻的两格，横竖连成三个就收下！<br>限时 3 分钟，可提前收好，不另发盒币。</p>
+        <button id="begin">开局收食材</button>
+        <a id="classic" href="../supperzzle/index.html">想赚盒币？玩原来的盒币模式 ›</a>
+      </div>
+    </div>
+    <div id="menu" hidden>
+      <div class="row"><h2 id="menuTitle">食神奶奶的菜单</h2><strong id="orders"></strong></div>
+      <div id="dishes"></div>
+    </div>
+  </section>
+  <aside>
+    <div class="row"><h2>我的食材柜</h2><button id="refresh">刷新</button></div>
+    <div id="stock"></div>
+    <div id="guide"></div>
+    <button id="pack" hidden>收好食材</button>
+  </aside>
+  <footer><p id="status" role="status" aria-live="polite"></p><button id="retry" hidden>重查回执</button></footer>
+</main>
+</body>
+</html>

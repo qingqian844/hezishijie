@@ -1,0 +1,56 @@
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color:#633820;font:17px/1.45 "Microsoft YaHei","PingFang SC",sans-serif}
+body,p,h1,h2{margin:0}
+body{background:#96512d;overflow:hidden}
+main{width:1024px;height:630px;display:grid;gap:9px 18px;padding:8px 26px 13px;
+  grid-template:57px 488px 46px / 536px 418px;
+  background:linear-gradient(#ab332e,#db5037 65px,transparent 65px),
+    repeating-conic-gradient(#edb46f99 0 25%,transparent 0 50%) 0 0/30px 30px,#ffcf8f}
+header,footer,.row,nav,.dish .order,.item,.price{display:flex;align-items:center;justify-content:space-between}
+header,footer{grid-column:1/-1}
+header{color:#fff9d5;padding:0 37px 6px 9px}
+h1{font-size:30px;text-shadow:0 3px #792919;letter-spacing:2px}h2{font-size:22px}
+nav{gap:8px;font-weight:700;font-size:21px}nav span{font-size:16px;padding:5px 10px}
+nav .here{background:#ffedac;color:#883820;border-radius:20px}
+button,a{font:bold 16px "Microsoft YaHei",sans-serif;cursor:pointer;touch-action:manipulation}
+button{color:white;border:2px solid #923505;background:linear-gradient(#f58125,#cd4514);text-shadow:0 1px 1px #733013;
+  border-radius:13px;box-shadow:0 2px #913b16;padding:6px 16px;white-space:nowrap}
+button:disabled{filter:grayscale(.68);cursor:default;opacity:.66}
+button:enabled:hover{filter:brightness(1.1)}button:enabled:active{transform:translateY(2px);box-shadow:none}
+:is(button,a):focus-visible{outline:3px solid #1570ad;outline-offset:2px}
+#left,aside{border:4px solid #954a23;box-shadow:inset 0 0 0 3px #ffe496,0 4px #9e461a66;
+  background:#fff6d3;border-radius:26px;padding:12px 21px;position:relative}
+#play .row{padding:0 24px;margin-bottom:6px}#timer{font-weight:700;color:#aa301b;font-size:21px}
+#hint,#refresh{background:#277b78;border-color:#254e42;box-shadow:0 2px #244735;padding:4px 15px;font-size:15px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:412px;height:412px;margin:auto;padding:6px;
+  background:#9b4820;gap:2px;border-radius:15px;touch-action:none;user-select:none}
+#board button{margin:0;border:0;background:#ffebac;border-radius:7px;padding:0;
+  display:grid;place-items:center;box-shadow:inset 0 -3px #df9d4f}
+#board button:nth-child(16n+2),#board button:nth-child(16n+4),#board button:nth-child(16n+6),#board button:nth-child(16n+8),
+#board button:nth-child(16n+9),#board button:nth-child(16n+11),#board button:nth-child(16n+13),#board button:nth-child(16n+15){background:#ffda90}
+#board button:focus-visible{z-index:3}#board button:is(.chosen,.guide){box-shadow:inset 0 0 0 4px #fb3820;z-index:2;background:#fff}
+#board button.guide{box-shadow:inset 0 0 0 4px #05817f}
+#board img{width:39px;height:34px;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+#board .hit img{transform:scale(.16) rotate(24deg);opacity:.15;transition:all 140ms}
+#board .miss{animation:wiggle 230ms ease-in}
+@keyframes wiggle{25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
+#covered{position:absolute;inset:60px 38px 29px;background:#fff7dc;border:2px dashed #cd8650;border-radius:26px;
+display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+#covered img{width:118px;max-height:102px;object-fit:contain}#covered b{font-size:24px}#covered a{color:#176b70}
+#covered button,#pack{font-size:21px;padding:10px 28px}
+#stock{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.item{font-size:16px;font-weight:700;border-radius:9px;background:#ffe8b0;padding:6px 10px;gap:4px}
+.item img,.item .herb{width:34px;height:32px;object-fit:contain}
+.herb{display:grid;place-items:center;line-height:1;color:#4d7c30;font-size:29px}
+.item b{margin-left:auto;font-size:16px;color:#973617;font-variant-numeric:tabular-nums}
+#guide{margin-top:13px;border-top:2px dashed #dca163;padding-top:10px;line-height:1.65;font-size:16px}
+#guide b{color:#116963}#pack{display:block;margin:11px auto 0}
+.dish{margin-top:10px;padding:10px 13px;background:#ffebba;border-radius:16px;border:2px solid #dea065;min-height:126px}
+.dish .price{color:#8f3719;font-weight:bold;font-size:19px}
+.dish small{font-size:16px} .dish .order{margin-top:7px;gap:12px;font-size:15px;line-height:1.7}
+.order button{padding:8px 12px}.lack,.bad{color:#ac2415;font-weight:bold}
+footer{font-weight:bold;color:#155941;background:#fff7dd;border:2px solid #b76529;padding:4px 16px;
+  border-radius:15px;font-size:16px}#status{line-height:1.18}
+@media(prefers-reduced-motion:reduce){#board .hit img{transition:none}#board .miss{animation:none}}
+
+.order p span{display:inline-block;margin-right:6px;white-space:nowrap}

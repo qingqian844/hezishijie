@@ -609,6 +609,10 @@
           if(npcTicketCurrent(ticket))window.BoxScenes.load('newYearPlaza');
           finishNpcTicket(ticket);return;
         }
+        if(id==='gourmand'&&context.scene==='nongshe'&&i===1&&text==='食品加工机'){
+          if(!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);stop();return openYinweiFrame('canvas/kitchen/index.html',text,'nongshe');
+        }
         if(id==='xiaoma'&&context.scene==='inn'&&i===0){
           try{
             if(!await modal('系统提示','目前暂不增长盒龄，是否免费入住A套餐房间？',true)||!npcTicketCurrent(ticket))return;
@@ -676,6 +680,9 @@
       const battle=window.BoxScenes.scenes[scene]?.ops.find(op=>op.id===id)?.battle;
       if(battle){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+battle,'使命之塔备战',scene);}
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级武器',scene);}
+    }
+    if(id==='kitchenPantry'&&scene==='coffee2'||id==='kitchenCook'&&scene==='nongshe'||id==='kitchenInn'&&scene==='inn'){
+      stop();return openYinweiFrame('canvas/kitchen/index.html',label,scene);
     }
     if(id==='spiritTreasure'&&scene==='spiritRoom'){stop();return openYinweiFrame('canvas/treasure/index.html','精灵寻宝',scene);}
     if(scene==='coffee2'&&id==='drawAndGuess'){
