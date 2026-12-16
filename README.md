@@ -2,7 +2,7 @@
 
 基于 **hezi-20261031-r28** 整理的网页游戏项目，包含浏览器客户端、Node.js 联机服务、游戏素材、SQLite 存储逻辑、测试和部署模板。玩家账号、存档、生产配置和密钥不在仓库中。
 
-**从《中央车站见》来的朋友，欢迎回家！** 记得一个细节，可以[留下线索](https://github.com/qingqian844/hezishijie/issues/new?template=restoration.md)。想参与维护，先看[贡献指南](CONTRIBUTING.md)：不用账号就能试白日梦工厂，也能跑一组覆盖三集的测试。项目为非官方复原，不提供公共游戏服务器。
+**从《中央车站见》来的朋友，欢迎回家！** 按[展示片时间找代码和测试](docs/showcase-guide.md)，或给记得的细节[留一条线索](https://github.com/qingqian844/hezishijie/issues/new?template=restoration.md)。[贡献指南](CONTRIBUTING.md)里有不用账号就能试的白日梦工厂和三集入门测试。项目为非官方复原，不提供公共游戏服务器。
 
 ## 第 1–3 集玩法复原
 

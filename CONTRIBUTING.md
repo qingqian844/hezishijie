@@ -37,7 +37,7 @@ npm run test:restoration
 | 第三集 05:57，乐园倒数云朵 | [分镜](public/legacy/canvas/dreamFactory/story.js) · [绘制](public/legacy/canvas/dreamFactory/picture.js) | `node --test tests/box-park.test.mjs`，编辑和放映的镜头边界一致 |
 | 第三集 07:42，租借与出海 | [船舱](public/legacy/local-voyage.js) · [船队](server/dada-fleet.mjs) | `node --test tests/voyage-client.test.cjs tests/dada-voyage.test.mjs`，两名玩家同船、重连不重置航程 |
 
-上表的时间指三集玩家录像，不是五分钟展示片。录像里看见倒数云朵，并不等于拍到了剪辑台内部：请像[复原笔记](docs/video-restoration.md)那样把画面事实和本地补完分开写。
+上表是三集玩家录像各自的时间。如果你刚看完《中央车站见》，可以[按五分钟展示片的进度找到对应场景、代码和测试](docs/showcase-guide.md)。录像里看见倒数云朵，并不等于拍到了剪辑台内部：请像[复原笔记](docs/video-restoration.md)那样把画面事实和本地补完分开写。
 
 ## 提交一个小改动
 
