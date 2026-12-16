@@ -60,7 +60,10 @@
  function fail(error){if(error?.name==='AbortError')return;notice=error?.message||'连接服务器失败，请重新读取';failed=true;render();config.onError?.(error);}
  async function refreshHall(){
   if(!valid(scopeGeneration,viewGeneration,false)||writeBusy)return null;if(readTask)return readTask;const token=scopeGeneration,view=viewGeneration,serial=++readSerial,controller=new AbortController();readController=controller;
-  const task=(async()=>{await Promise.resolve();try{const result=await request(PATH+'?zone='+bound.zone,{},controller);if(controller.signal.aborted||!valid(token,view,false))return null;if(!consume(result,serial)){if(opened)fail(Error('摊位状态已变化，请重新读取'));return null;}return result;}catch(error){if(!controller.signal.aborted&&valid(token,view,false)){if(opened)fail(error);else config.onError?.(error);}return null;}finally{if(readController===controller){readController=null;readTask=null;}}})();readTask=task;return task;
+  const task=(async()=>{await Promise.resolve();try{
+   if(profile()?.scene!==bound?.scene&&root.BoxOnline?.ensureSceneProfile)await root.BoxOnline.ensureSceneProfile({signal:controller.signal,isCurrent:()=>valid(token,view,false)});
+   if(controller.signal.aborted||!valid(token,view,false))return null;
+   const result=await request(PATH+'?zone='+bound.zone,{},controller);if(controller.signal.aborted||!valid(token,view,false))return null;if(!consume(result,serial)){if(opened)fail(Error('摊位状态已变化，请重新读取'));return null;}return result;}catch(error){if(!controller.signal.aborted&&valid(token,view,false)){if(opened)fail(error);else config.onError?.(error);}return null;}finally{if(readController===controller){readController=null;readTask=null;}}})();readTask=task;return task;
  }
  async function act(action,fields={},quotedVersion){
   if(!valid()||writeBusy||!data)return null;if(quotedVersion!==undefined&&quotedVersion!==data.version){confirmation=null;fail(Error('摊位或报价已变化，请重新确认'));return null;}

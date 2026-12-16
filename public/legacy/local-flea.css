@@ -33,7 +33,7 @@
 #fleaMap .flea-mine{position:absolute;left:-2px;bottom:-2px;width:29px;height:29px;
     pointer-events:auto;z-index:30;}
 #fleaMap .flea-mine>i{display:block;box-sizing:content-box;width:15px;height:15px;padding:5px;
-    border-radius:20px;background-color:transparent;background-image:url(../UI/currentLoc.png);
+    border-radius:20px;background-color:transparent;background-image:url(UI/currentLoc.png);
     background-size:22px;background-repeat:no-repeat;background-position:2px 3px;
     animation:fleaMineRing 2.5s infinite;}
 /* 气泡照岛名标签（.flea-tag）那套皮：左对齐往上长，才不会往岛外左边伸 */
@@ -118,3 +118,7 @@
 #fleaError{position:absolute;z-index:640;left:310px;top:220px;width:360px;padding:22px;border:1px solid #749fb7;border-radius:14px;background:#082538;color:#eaf4ff;text-align:center;}
 #fleaError p{margin-bottom:14px;}#fleaError button{margin:4px;padding:7px 12px;border:1px solid #82acbd;border-radius:7px;background:#17425b;color:#fff;cursor:pointer;}
 @media(prefers-reduced-motion:reduce){#fleaMap .flea-node,#fleaLandTagWrap{animation:none!important;}#fleaMap .flea-node>i{transition:none;}}
+
+#fleaZone .fz-slot[data-mine="true"] .fz-label{background:#ffed8e;color:#573200;box-shadow:0 0 0 2px #a06b1d}
+#fleaZone .fz-slot[data-mine="true"] .fz-label::before{content:"★ ";color:#a34400}
+@media(prefers-reduced-motion:reduce){#fleaMap .flea-mine>i{animation:none}}

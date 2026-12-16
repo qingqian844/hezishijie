@@ -75,7 +75,12 @@
     window.BoxGarageGrowth?.init({profile:profile,applyProfile:p=>BoxAPI.adopt(p),onOpenTransport:()=>window.BoxCompanions.openGarage(),stopMovement:()=>window.BoxGame.stop()});
     window.BoxGaragePK?.init({profile:profile});
     window.BoxGarageWorkshop?.init({profile:profile});
-    window.BoxFleaMarket?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stopMovement:()=>window.BoxGame.stop()});
+    function enterMarket(){
+      if(!/^shichang(?:0[1-9]|[1-4]\d|50)?$/.test(window.BoxScenes?.current||profile.scene))return;
+      window.BoxFleaMarket?.init({profile:window.BoxAPI?.getProfile?.()||profile,closePanels:()=>window.BoxGame.closePanels(),stopMovement:()=>window.BoxGame.stop()});
+    }
+    window.addEventListener('box:scenechanged',enterMarket);
+    enterMarket();
     window.BoxBirth?.init({getRecord:()=>BoxAPI.request('/api/citizen/birth',{method:'GET',adoptProfile:false}),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
     window.BoxCraft?.init({closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
     window.BoxHomeVisitors?.mountEntry({container:document.getElementById('mapContainer')});

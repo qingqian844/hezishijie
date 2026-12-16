@@ -6,6 +6,7 @@
     const STAR_N = 78, CLUSTER_N = 7, NEB_N = 4;
     let pickerData = null, hallData = null, pickerLoad = null, hallLoad = null;
     let current = "", version = 0, raf = 0, hintTimer = 0, navigation = null;
+    let directoryRead = null;
     const get = id => document.getElementById(id);
     const pad2 = n => String(n).padStart(2, "0");
     const navigate = id => (navigation || (value => window.BoxScenes?.load(value)))(id);
@@ -181,6 +182,67 @@
         el.setAttribute("aria-label", tag || "回妞妞小庄");
         return el;
     }
+    // One small, scene-bound request. The animated picker never waits on the database.
+    function connectGuide(layer, booth, hint) {
+        if (!window.BoxFleaMarket) {
+            booth.onclick = () => prompt("狒大豆", "摊位登记暂未开放。你可以先去各个号厅参观。");
+            return;
+        }
+        const token = version, p = window.BoxAPI?.getProfile?.();
+        const active = () => {
+            const live = window.BoxAPI?.getProfile?.();
+            return current === "shichang" && version === token && layer === get("fleaMap")
+                && !!live?.account && live.account === p?.account && live.server === p.server;
+        };
+        let info = null;
+        const read = async () => {
+            if (!active() || directoryRead) return;
+            const controller = new AbortController();
+            directoryRead = controller;
+            try {
+                if (window.BoxAPI.getProfile().scene !== "shichang" && window.BoxOnline?.ensureSceneProfile)
+                    await window.BoxOnline.ensureSceneProfile({signal:controller.signal, isCurrent:active});
+                if (!active()) return;
+                const data = await window.BoxAPI.request("/api/flea/directory", {signal:controller.signal, adoptProfile:false});
+                if (!active() || data?.account !== p.account || data.server !== p.server || !Array.isArray(data.zones)) return;
+                const mine = data.ownStall, used = new Map(data.zones.map(z => [z.zone,z.used]));
+                let first = 0;
+                for (let zone = 1; zone <= 50; zone++) {
+                    const island = get("fleaIs" + pad2(zone)), count = used.get(zone) || 0;
+                    if (!first && count < 20) first = zone;
+                    let tag = "跳蚤市场" + pad2(zone) + "号厅 · 已租 " + count + "/20";
+                    if (mine?.server === p.server && mine.zone === zone) {
+                        tag += " · 我的" + mine.slot + "号摊";
+                        const pin = document.createElement("span"), tip = document.createElement("b");
+                        pin.className = "flea-mine"; pin.setAttribute("aria-hidden", "true");
+                        tip.className = "flea-mine-tip"; tip.textContent = "我在这里摆摊！";
+                        pin.append(document.createElement("i"), tip); island.append(pin);
+                        hint.textContent = "我的摊位：" + pad2(zone) + "号厅 " + mine.slot + "号摊，点狒大豆带路";
+                    }
+                    island.children[1].textContent = tag; island.setAttribute("aria-label",tag);
+                }
+                info = {first, mine};
+            } catch (_) {
+                if (active()) hint.textContent = "摊位名册没取到，点狒大豆重试，或直接选岛";
+            } finally {
+                if (directoryRead === controller) directoryRead = null;
+            }
+        };
+        booth.onclick = async () => {
+            if (!active()) return;
+            if (!info) await read();
+            if (!active()) return;
+            if (!info) return prompt("狒大豆", directoryRead ? "正在翻找名册，请稍等。" : "名册没取到，可再点我重试，或直接选岛。");
+            const {first, mine} = info;
+            if (mine && mine.server !== p.server) return prompt("狒大豆", "你在 " + mine.server + " 服 " + pad2(mine.zone) + " 号厅租了 " + mine.slot + " 号摊。请先切换服务器。");
+            if (!mine && !first) return prompt("狒大豆", "本服的摊位已租满，随便逛逛吧！");
+            const zone = mine ? mine.zone : first;
+            const text = mine ? "你的摊位在 " + pad2(zone) + " 号厅，" + mine.slot + " 号摊。现在去吗？"
+                : pad2(zone) + " 号厅还有空位。进入后点“招租中”登记，租摊需 200 盒币，开放时间为 9:00–21:00。带你去看看？";
+            if (await window.swal?.({title:"狒大豆", text, buttons:["取消",mine ? "前往摊位" : "去看看"]}) && active()) navigate("shichang" + pad2(zone));
+        };
+        void read();
+    }
     function buildPicker() {
         const layer = document.createElement("div"); layer.id = "fleaMap";
         const stars = document.createElement("canvas"); stars.id = "fleaStars"; layer.append(stars);
@@ -202,7 +264,7 @@
         notice.onclick = () => prompt("摆摊须知", window.BoxFleaMarket ? "跳蚤市场共 50 个号厅，每厅 20 个摊位。点击浮空岛进入号厅，再点具体摊位登记或查看货架。\n租摊开放时间为 9:00–21:00，摊位费 200 盒币；租后保留至退租，空摊退租不退款。上货由摊主填写单价，购买确认后立即结算。" : "跳蚤市场共 50 个号厅，点击浮空岛即可进入。\n厅内摊位可供参观，摆摊、上架、还价和交易结算暂未开放。"); layer.append(notice);
         const booth = node(special.booth, "flea-booth", "狒大豆", "fleaBooth", {animationName:"fleaDriftD", animationDuration:"9s", animationDelay:"-5s", zIndex:"12"});
         const name = document.createElement("b"); name.className = "npcSceneName flea-booth-name"; name.textContent = "狒大豆"; booth.append(name);
-        booth.onclick = () => prompt("狒大豆", window.BoxFleaMarket ? "请先选一个号厅，再点招租中的具体摊位办理登记。租摊需 200 盒币，开放时间为 9:00–21:00。" : "摊位登记暂未开放。你可以先去各个号厅参观。"); layer.append(booth);
+        layer.append(booth);
         const land = node(special.land, "flea-land", "", "fleaLand", {zIndex:"8"});
         land.onclick = () => navigate("5"); layer.append(land);
         const wrap = document.createElement("div"); wrap.id = "fleaLandTagWrap";
@@ -212,6 +274,7 @@
         const hint = document.createElement("div"); hint.id = "fleaHint"; hint.textContent = "点一座小岛，去那个号厅看看"; layer.append(hint);
         layer.onclick = event => event.stopPropagation();
         get("mapContainer").append(layer);
+        connectGuide(layer, booth, hint);
         hintTimer = setTimeout(() => hint.classList.add("out"), 6000);
         const animation = makeStars(stars, foreground);
         const loop = time => {
@@ -254,16 +317,18 @@
             const type = !stall ? "stall_rent" : listings.some(row => row.status === "active" && row.remainingQuantity > 0) ? "stall_stocked" : listings.some(row => row.status === "soldOut") ? "stall_soldout" : "stall_listing";
             const rec = hallData.layout.scene[type], position = el.fleaPosition;
             el.className = "fz-slot fz-" + type; el.dataset.stallId = stall?.stallId || "";
+            el.dataset.mine = String(!!state.account && state.account === stall?.owner?.account);
             place(el, {x:Math.round(position.x - rec.display_w / 2), y:Math.round(position.y - 15 - rec.display_h), w:rec.display_w, h:rec.display_h});
             rgba(el.children[0], hallData.layout.atlas, rec);
             el.children[1].textContent = stall?.owner.name || "招租中";
             if (el.children[2]) el.children[2].remove();
             if (stall?.sign) {const sign = document.createElement("b"); sign.className = "fz-board"; sign.textContent = stall.sign; if (type === "stall_listing") sign.style.backgroundColor = "#5c90a1"; el.append(sign);}
-            el.setAttribute("aria-label", "摊位" + slot.slot + "，" + (stall ? stall.owner.name + "，" + stall.sign + (type === "stall_soldout" ? "，已售罄" : "") : "招租中"));
+            el.setAttribute("aria-label", "摊位" + slot.slot + "，" + (stall ? (el.dataset.mine === "true" ? "我的摊位，" : "") + stall.owner.name + "，" + stall.sign + (type === "stall_soldout" ? "，已售罄" : "") : "招租中"));
         }
     }
     function stop() {
         ++version; current = "";
+        directoryRead?.abort(); directoryRead = null;
         cancelAnimationFrame(raf); raf = 0;
         clearTimeout(hintTimer); hintTimer = 0;
         ["fleaMap", "fleaZone", "fleaZoneBack", "fleaError"].forEach(id => get(id)?.remove());

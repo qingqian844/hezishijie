@@ -5,7 +5,10 @@
   // Keep per-scene CSS in the original cascade slots. The dock and the
   // cabin share one request, as do the mine and the sales counter.
   const styles=new Map();
+  const marketRooms=['shichang',...Array.from({length:50},(_,n)=>'shichang'+String(n+1).padStart(2,'0'))];
   const groups=[
+    {rooms:marketRooms,id:'flea',title:'跳蚤市场',files:['local-flea.css?v=video-123']},
+    {rooms:marketRooms,id:'fleaMarket',title:'摊位',files:['local-flea-market.css']},
     {rooms:['ranch'],id:'oath',title:'桃园结义',files:['local-oath.css?v=video-43']},
     {rooms:['home','homeEarly'],id:'dream',title:'梦想之藤',files:['local-dream.css?v=video-13b']},
     {rooms:['home','homeEarly'],id:'welcome',title:'欢迎回家',files:['local-home-welcome.css?v=video-59']},
@@ -34,18 +37,22 @@
   ]),scripts=new Map();
   function styleJobs(scene){
     const jobs=groups.filter(g=>g.rooms.includes(scene)).flatMap(loadGroup);
+    if(marketRooms.includes(scene)&&root.document.getElementById('fleaStylesAnchor'))jobs.push(
+      loadActivity('local-flea.js?v=video-123','BoxFlea','跳蚤市场','sceneChanged'),
+      loadActivity('local-flea-market.js?v=video-123','BoxFleaMarket','摊位','init')
+    );
     if(activities.has(scene))jobs.push(loadActivity(...activities.get(scene)));
     return jobs;
   }
-  function loadActivity(src,key,name){
-    if(typeof root[key]?.mount==='function')return Promise.resolve();
+  function loadActivity(src,key,name,method='mount'){
+    if(typeof root[key]?.[method]==='function')return Promise.resolve();
     if(scripts.has(src))return scripts.get(src);
     const script=root.document.createElement('script');
     const ready=new Promise((resolve,reject)=>{
       const timer=root.setTimeout(()=>finish(false),20000);
       function finish(ok){
         root.clearTimeout(timer);script.onload=script.onerror=null;
-        if(ok&&typeof root[key]?.mount==='function')return resolve();
+        if(ok&&typeof root[key]?.[method]==='function')return resolve();
         scripts.delete(src);script.remove();reject(new Error(name+'载入失败，请重试'));
       }
       script.onload=()=>finish(true);script.onerror=()=>finish(false);

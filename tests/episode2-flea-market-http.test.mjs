@@ -103,3 +103,17 @@ scenario('a real committed rent POST arriving after close/account switch is igno
   const f=await fixture(t);await f.ready();await f.ready(f.b);const client=await f.client(f.a);await client.open();const before=f.profile(f.a).coins;client.e.get('.flea-market-rent').click();const oldConfirm=client.e.get('.flea-market-confirm');client.hold();oldConfirm.click();await settle();const write=client.requests.findLast(row=>row.options.method==='POST'&&row.options.body.action==='rent');assert.ok(write);await write.ready;assert.equal(write.result.status,200,write.result.data.message);assert.equal(f.profile(f.a).coins,before-200);assert.equal(f.counts().flea_stalls,1);
   client.e.api.close();client.hold(false);client.account(f.b);await client.drain();await write.deliver();await settle();assert.equal(client.e.get('#fleaMarketLayer'),null);assert.equal(client.e.profile.account,f.b.account);assert.equal(client.e.profile.coins,f.profile(f.b).coins);const countBefore=client.requests.length;oldConfirm.click();assert.equal(client.requests.length,countBefore);assert.equal(f.profile(f.a).coins,before-200);assert.equal(f.counts().flea_stalls,1);assert.equal(f.inspect(db=>db.prepare("SELECT COUNT(*) n FROM flea_actions WHERE account=? AND json_extract(result,'$.stall.owner.account')=?").get(f.a.account,f.a.account).n),1);
 });
+
+scenario('picker directory only shares same-server counts and own coordinates and never rents or grants mission credit',async t=>{
+  const f=await fixture(t),path='/api/flea/directory',wa=await f.ready(),wb=await f.ready(f.b);
+  failed(await f.api(null,path),401,'AUTH_REQUIRED');
+  failed(await f.api(f.a,path+'?zone=1'),400,'FLEA_QUERY');
+  failed(await f.api(f.a,path),409,'FLEA_SCENE');
+  await f.rent();await wa.join('shichang',1);await wb.join('shichang',1);
+  const snap=f.snapshot(),own=await f.ok(f.a,path),other=await f.ok(f.b,path);
+  assert.deepEqual(own,{account:f.a.account,server:1,zones:[{zone:1,used:1}],ownStall:{server:1,zone:1,slot:1}});
+  assert.deepEqual(other,{account:f.b.account,server:1,zones:own.zones,ownStall:null});
+  assert.deepEqual(f.snapshot(),snap);
+  await wa.join('shichang',2);const remote=await f.ok(f.a,path);
+  assert.deepEqual(remote.zones,[]);assert.deepEqual(remote.ownStall,own.ownStall);
+});

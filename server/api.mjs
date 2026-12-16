@@ -82,7 +82,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         }
         return true;
       }
-      const fleaPath=['/api/flea','/api/flea/action','/api/flea/catalog'].includes(path),fleaQuery=new URL(req.url,'http://local').searchParams;
+      const fleaPath=['/api/flea/directory','/api/flea','/api/flea/action','/api/flea/catalog'].includes(path),fleaQuery=new URL(req.url,'http://local').searchParams;
       if(fleaPath&&(path==='/api/flea'?fleaQuery.getAll('zone').length!==1||[...fleaQuery.keys()].some(key=>key!=='zone')||!/^[1-9]\d?$/.test(fleaQuery.get('zone'))||Number(fleaQuery.get('zone'))>50:[...fleaQuery.keys()].length))throw new ApiError(400,'FLEA_QUERY','跳蚤市场查询只允许一个1至50的zone');
       if(path==='/api/flea/catalog'&&method==='GET'){json(res,200,store.fleaCatalog());return true;}
       const garageWorkshopPath=['/api/garage/workshop','/api/garage/workshop/action','/api/garage/workshop/catalog'].includes(path);
@@ -160,7 +160,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/box-crystals':['GET'],'/api/box-crystals/exchange':['POST']});
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
-      Object.assign(routes,{'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
+      Object.assign(routes,{'/api/flea/directory':['GET'],'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
       Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/citizen/birth/gift':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
       Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
       Object.assign(routes,{'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/friends':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
@@ -343,6 +343,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path.startsWith('/api/library/')&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','阅读请求不接受查询字段');
       if(path==='/api/library/catalog'){json(res,200,store.libraryCatalog());return true;}
       if(['/api/citizen/birth/claim','/api/citizen/birth/gift'].includes(path)&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','领取请求包含不允许的查询字段');
+      if(path==='/api/flea/directory'){throttle(`flea-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getFleaDirectory(account));return true;}
       if(path==='/api/flea'){throttle(`flea-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getFlea(account,Number(fleaQuery.get('zone'))));return true;}
       if(path==='/api/garage/workshop'){throttle(`garage-workshop-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getGarageWorkshop(account));return true;}
       if(path==='/api/garage/pk'){

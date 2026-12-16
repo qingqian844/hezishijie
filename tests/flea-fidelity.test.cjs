@@ -87,3 +87,35 @@ test('failed artwork offers retry and return; successful retry builds exactly on
   error.children[2].click();assert.equal(e.navigations[0],'5');
   error.children[1].click();await settle();assert.ok(e.find('fleaMap'));assert.equal(e.find('fleaError'),null);assert.equal(e.queryClass('flea-is').length,50);
 });
+
+test('market guide marks my actual island, offers a vacant hall and ignores delayed directions after exit',async()=>{
+  for(const mode of ['mine','full','other','free','stale']){
+    const e=setup(),p={account:'qa',server:1,scene:'shichang'},mine={zone:50,slot:20,server:mode==='other'?2:1};
+    const zones=Array.from({length:50},(_,i)=>({zone:i+1,used:i===49&&mode!=='full'?2:20}));
+    let resolve;
+    Object.assign(e.context,{BoxFleaMarket:{},AbortController,BoxAPI:{getProfile:()=>p,request:async(url,opts)=>{
+      assert.equal(url,'/api/flea/directory');assert.equal(opts.adoptProfile,false);
+      return {...p,zones,ownStall:['full','free'].includes(mode)?null:mine};
+    }},swal:opts=>{e.prompts.push(opts);return mode==='stale'?new Promise(r=>{resolve=r;}):Promise.resolve(true);}});
+    await e.api.sceneChanged('shichang');await settle();
+    assert.equal(e.queryClass('flea-mine').length,['mine','stale'].includes(mode)?1:0);
+    assert.match(e.find('fleaIs01').getAttribute('aria-label'),/已租 20\/20/);
+    const trip=e.find('fleaBooth').click();
+    if(mode==='stale'){e.api.stop();resolve(true);}
+    await trip;
+    assert.deepEqual(e.navigations,['free','mine'].includes(mode)?['shichang50']:[]);
+    assert.match(e.prompts[0].text,mode==='other'?/切换服务器/:mode==='full'?/租满/:/50/);
+  }
+});
+test('a failed directory can be retried and a late response cannot mark a new map',async()=>{
+  const e=setup(),p={account:'qa',server:1,scene:'shichang'};
+  let n=0,finish,signal;
+  Object.assign(e.context,{BoxFleaMarket:{},AbortController,BoxAPI:{getProfile:()=>p,request:async(url,opts)=>{
+    if(++n===1)throw Error('offline');
+    signal=opts.signal;return new Promise(r=>{finish=r;});
+  }}});
+  await e.api.sceneChanged('shichang');await settle();assert.match(e.find('fleaHint').textContent,/重试/);
+  const guide=e.find('fleaBooth').click();e.api.stop();assert.ok(signal.aborted);
+  finish({...p,zones:[],ownStall:{server:1,zone:1,slot:1}});await guide;
+  assert.equal(e.queryClass('flea-mine').length,0);assert.equal(e.prompts.length,0);
+});

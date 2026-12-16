@@ -628,3 +628,21 @@ test('sky launches automatically, aims at scaled taps, respects reduced motion a
   unmount();assert.equal(raf().length,0);assert.equal(count(),prior);
   assert.equal(local.size+prefs.size+page.size,0);assert.equal(host.children.length,0);
 });
+
+test('flea picker and fifty rooms share two lazy scripts and styles, with independent retries',async()=>{
+  const h=harness(),doc=h.context.document,prepare=h.context.BoxSceneLoading.prepareStyles,links=[],tags=[];
+  for(const id of ['flea','fleaMarket']){
+    const marker=doc.createElement('meta');marker.id=id+'StylesAnchor';h.body.append(marker);
+  }
+  doc.head={appendChild(t){tags.push(t);},querySelectorAll(){return links;},insertBefore(t,a){
+    assert.equal(a.id,t.dataset.sheetGroup+'StylesAnchor');links.push(t);
+  }};
+  await prepare('shichang51');await prepare('5');assert.equal(tags.length+links.length,0);
+  const task=prepare('shichang50');assert.equal(links.length,2);assert.equal(tags.length,2);
+  links.forEach(link=>link.onload());h.context.BoxFlea={sceneChanged(){assert.fail('no mount before arrival');}};
+  tags[0].onload();tags[1].onerror();await assert.rejects(task,/摊位/);
+  const retry=[prepare('shichang'),prepare('shichang01')];assert.equal(tags.length,3);
+  h.context.BoxFleaMarket={init(){assert.fail('no init before arrival');}};tags[2].onload();await Promise.all(retry);
+  for(let i=1;i<=50;i++)await prepare('shichang'+String(i).padStart(2,'0'));
+  assert.equal(tags.length,3);assert.equal(links.length,2);
+});

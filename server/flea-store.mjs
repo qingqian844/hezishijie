@@ -41,7 +41,19 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
  CREATE TABLE IF NOT EXISTS flea_actions(account TEXT NOT NULL REFERENCES users(account),request_id TEXT NOT NULL,fingerprint TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;`);
  const all=(sql,...args)=>db.prepare(sql).all(...args),version=(server,zone)=>one('SELECT version FROM flea_zone_versions WHERE server=? AND zone=?',server,zone)?.version??0;
  const owned=account=>one('SELECT * FROM flea_stalls WHERE owner=? AND released_at IS NULL',account),at=(server,zone,slot)=>one('SELECT * FROM flea_stalls WHERE server=? AND zone=? AND slot=? AND released_at IS NULL',server,zone,slot);
- function context(account,zone){if(!zoneValid(zone))fail(400,'FLEA_ZONE','请选择1至50号厅');const profile=requireProfile(requireAccount(account));if(profile.scene!==scene(zone))fail(409,'FLEA_SCENE','请先进入对应跳蚤市场号厅');if(!Number.isSafeInteger(profile.server)||profile.server<1||profile.server>120||(profile.visitOwner&&profile.visitOwner!==profile.account))fail(403,'FLEA_SCOPE','当前服务器或房主上下文无效');return profile;}
+ function inMarket(account,room){
+  const profile=requireProfile(requireAccount(account));
+  if(profile.scene!==room)fail(409,'FLEA_SCENE','请先进入对应跳蚤市场号厅');
+  if(!Number.isSafeInteger(profile.server)||profile.server<1||profile.server>120||(profile.visitOwner&&profile.visitOwner!==profile.account))fail(403,'FLEA_SCOPE','当前服务器或房主上下文无效');
+  return profile;
+ }
+ function context(account,zone){if(!zoneValid(zone))fail(400,'FLEA_ZONE','请选择1至50号厅');return inMarket(account,scene(zone));}
+ // Only occupancy, not other players' names, inventory or management receipts.
+ const getFleaDirectory=account=>transaction(()=>{
+  const p=inMarket(account,'shichang'),mine=owned(p.account);
+  const zones=all('SELECT zone, COUNT(*) AS used FROM flea_stalls WHERE server=? AND released_at IS NULL GROUP BY zone ORDER BY zone',p.server);
+  return {account:p.account,server:p.server,zones,ownStall:mine?{server:mine.server,zone:mine.zone,slot:mine.slot}:null};
+ });
  function stallFor(profile,zone,id,mine=false){const stall=one('SELECT * FROM flea_stalls WHERE stall_id=? AND released_at IS NULL',id);if(!stall||stall.server!==profile.server||stall.zone!==zone)fail(404,'FLEA_STALL_NOT_FOUND','当前厅没有这个有效摊位');if(mine&&stall.owner!==profile.account)fail(403,'FLEA_NOT_OWNER','只能管理自己的摊位');return stall;}
  const listingView=row=>({listingId:row.listing_id,category:row.category,itemId:row.item_id,name:row.name,icon:row.icon,quantity:row.quantity,remainingQuantity:row.remaining,unitPrice:row.unit_price,currency:'coins',version:row.version,status:row.status});
  function stallView(row){if(!row)return null;const profile=requireProfile(row.owner);return {stallId:row.stall_id,server:row.server,zone:row.zone,slot:row.slot,owner:{account:row.owner,name:profile.name},sign:row.sign,rentedAt:row.rented_at,listings:all("SELECT * FROM flea_listings WHERE stall_id=? AND status<>'withdrawn' ORDER BY rowid",row.stall_id).map(listingView)};}
@@ -143,5 +155,5 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
   }
   bumpVersion(server,body.zone,before);persist(profile);const result=response(profile,body.zone,extra);run('INSERT INTO flea_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),time);return result;
  });}
- return {fleaCatalog,getFlea,fleaAction,isFleaReserved,homeMarket:{view:marketForHome,list:listFromHome}};
+ return {fleaCatalog,getFlea,getFleaDirectory,fleaAction,isFleaReserved,homeMarket:{view:marketForHome,list:listFromHome}};
 }
