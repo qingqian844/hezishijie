@@ -338,7 +338,10 @@ function pvShow(row){
     // Resolve the very same front frame used by the live character and backpack.
     var registered=row.type===0?window.BoxInventory?.describeHat(row.id,0):null;
     var fitted=registered?.seatFit||registered?.frame||registered?.cabinAttachment?registered:null;
-    $('#pvAvatar .box').css('z-index','3');
+    // The paper doll uses a full-size legacy face. Match its outline to the
+    // native 53px idle pose used by head registrations, not the entire sprite.
+    $('#pvAvatar .box').css({'z-index':'3','transform-origin':'0 0',
+        transform:fitted?.attachmentRole==='head'?'matrix(0.795,0,0,0.83,6.65,8.5)':'none'});
     $('#pvWear').css('z-index','4');
     if(iconOnly&&!iconOnly.frame){
         var icon=document.createElement('img');icon.src='/legacy/'+iconOnly.src;icon.alt=row.name;icon.className='mall-flat-preview';

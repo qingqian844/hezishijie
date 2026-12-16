@@ -113,8 +113,8 @@ const seats={
  '10120':['ecf0989c437c02a9','3bd22256b0e25c25','mask'],
  '10118':['c2076112dce60cc1','95e3fe53fadf19c1','hood'],
  '10117':['9220956452832949','fb20fd6ae49d2226','surface'],
- '10116':['eb85442a3ba765a8','34d14e4dccec84a5','hood'],
- '10115':['00d8cd5953b73793','9f0d322a10c706af','hood'],
+ '10116':['eb85442a3ba765a8','594c0767c90325dc','hood'],
+ '10115':['00d8cd5953b73793','5380ab5bdf959056','hood'],
  '10106':['e05642720a0f96a9','1bf64f3bd62aa8fc','hood'],
  '10353':['3dabd95399c0189c','ae02a66e04594f56','surface']
 };
@@ -180,4 +180,17 @@ test('actual source subcategory markup and points tab cannot open unknown transa
  const points=e.get('#tabDj');assert.equal(points.getAttribute('aria-label'),'积分商品');assert.equal(points.getAttribute('aria-disabled'),'true');assert.match(points.querySelector('img').src,/mall-community-0058-original\.jpg$/);points.setAttribute('aria-disabled','false');points.fire('click');
  assert.equal(e.document.body.dataset.mallCategory,'sq');assert.equal(e.context.curPage,1);assert.deepEqual(e.all('.mallItem').map(node=>node.dataset.itemId),before);assert.equal(e.profile.coins,coins);assert.equal(e.purchases.length,0);assert.equal(e.context.bpCapList.length,0);
  e.get('#tabJt').click();e.get('#p2').click();e.get('#tabSq').click();assert.equal(e.context.curPage,1);assert.deepEqual(e.all('.mallItem').map(node=>node.dataset.itemId),before);
+});
+
+test('商城头套试戴对齐游戏正脸，换下盒帽后恢复原始比例',async()=>{
+ const e=await createMallFixture(),face=e.get('#pvAvatar .box');
+ for(const id of ['10050','10115','10116']){
+  e.context.pvShow({id,name:'试戴',type:0});
+  assert.equal(face.style['transform-origin'],'0 0');
+  const [a,, ,d,x,y]=face.style.transform.slice(7,-1).split(',').map(Number);
+  assert.ok(Math.abs(0.8*a+x-7.4)<0.5&&Math.abs(49*a+x-45.5)<0.5,id);
+  assert.ok(Math.abs(1.6*d+y-9.9)<0.5&&Math.abs(49.1*d+y-49)<0.5,id);
+ }
+ e.context.pvShow({id:'40034',name:'飞翔的茶杯',type:2});
+ assert.equal(face.style.transform,'none');
 });

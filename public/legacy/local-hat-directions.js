@@ -86,6 +86,15 @@
     }
     return entry.state==='ready';
   }
+  // The player turns with a click, while actions use the front view. Use
+  // the same dimension-checked cache for both; don't walk the whole closet.
+  function prepareTurn(id){
+    if(status!=='ready'||root.navigator?.connection?.saveData)return;
+    const views=hats.get(aliases.get(String(id))||String(id));
+    if(!views)return;
+    imageReady(views[0]);
+    if(views[1].frame)imageReady(views[1]);
+  }
   function describe(id,wearDirection=0){
     if(status!=='ready')return null;
     id=String(id||'default');const canonical=aliases.get(id)||id,directions=hats.get(canonical);if(!directions)return null;
@@ -95,5 +104,5 @@
   const ready=Promise.resolve().then(()=>root.fetch(url,{credentials:'same-origin'})).then(response=>{
     if(!response.ok)throw Error('BANK_HTTP_FAILED');return response.json();
   }).then(accept).catch(error=>{hats.clear();aliases.clear();status='failed';failureCode=/^[A-Z_]+$/.test(error?.message||'')?error.message:'BANK_LOAD_FAILED';notify();return false;});
-  root.BoxHatDirections=Object.freeze({describe,ready,isDescriptor:cfg=>!!cfg&&owned.has(cfg),get status(){return status;},get failureCode(){return failureCode;}});
+  root.BoxHatDirections=Object.freeze({describe,prepareTurn,ready,isDescriptor:cfg=>!!cfg&&owned.has(cfg),get status(){return status;},get failureCode(){return failureCode;}});
 })(window);

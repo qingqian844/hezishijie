@@ -121,7 +121,16 @@
       return;
     }
     const cfg=layer&&root.BoxInventory?.describeHat(layer.dataset.localHat,(3-direction+8)%8);
-    if(!cfg||!['head','cabin'].includes(cfg.attachmentRole)||!Number.isFinite(cfg.height)||cfg.height<=0||!readyImage(cfg.src)){
+    // A turn can switch between a separate front and a seven-view atlas.
+    // Only warm the current player's equipped hat, never a crowd or a preview.
+    const directions=root.BoxHatDirections;
+    if(sprite.id==='move'&&cfg?.attachmentRole==='head'&&directions?.status==='ready'&&record.warmed!==cfg.id){
+      record.warmed=cfg.id;directions.prepareTurn?.(cfg.id);
+    }
+    // Registered descriptors are only returned after image dimensions pass.
+    // A second Image probe here briefly unmounted a valid seat on first turn.
+    if(!cfg||!['head','cabin'].includes(cfg.attachmentRole)||!Number.isFinite(cfg.height)||cfg.height<=0||
+        (!directions?.isDescriptor?.(cfg)&&!readyImage(cfg.src))){
       clearSeat(record);record.back?.remove();record.back=null;return;
     }
     const box=sprite.querySelector('.box');if(!box)return;

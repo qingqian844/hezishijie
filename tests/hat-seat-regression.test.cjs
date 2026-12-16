@@ -166,3 +166,110 @@ test('all 24 registered views retain preserved PNG bytes and mirror identity wit
   for(const [id,views] of Object.entries(preservedViews))for(let wear=0;wear<8;wear++){const f=fixture((3-wear+8)%8,id),cfg=f.cfg,expected=views[wear];assert.equal(cfg.src,expected.src);assert.equal(!!cfg.mirror,expected.mirror);assert.equal(createHash('sha256').update(read(cfg.src)).digest('hex'),expected.sha256);f.root.BoxAvatarGeometry.destroy();}
   assert.equal(new Set(preservedViews['10050'].map(row=>row.src)).size,1);assert.equal(preservedViews['10050'][0].src,'assets/wear/10050.png');
 });
+
+// Exercise the real atlas as well as the original single-image fallbacks.
+// No DOM screenshots, synthetic atlas cells or private artwork are required.
+async function loadDirections(f) {
+  const {root}=f,originalFetch=root.fetch;
+  root.fetch=(url,...args)=>url==='/legacy/data/hat-directions-r28.json'?
+    Promise.resolve({ok:true,json:()=>JSON.parse(read('data/hat-directions-r28.json'))}):originalFetch(url,...args);
+  vm.runInNewContext(read('local-crystal-wearables.js').toString(),{window:root});
+  vm.runInNewContext(read('local-hat-directions.js').toString(),{window:root,Promise});
+  assert.equal(await root.BoxHatDirections.ready,true);
+}
+
+function nativeAlpha(cfg){
+  const img=png(cfg.src),{width,height}=cfg.imageFrame;
+  const {x=0,y=0}=cfg.frame||{};
+  return (px,py)=>{
+    const sx=Math.floor((px-cfg.left)*width/cfg.width);
+    const sy=Math.floor((py-cfg.top)*height/cfg.height);
+    if(sx<0||sy<0||sx>=width||sy>=height)return 0;
+    return img.alpha(x+(cfg.mirror?width-1-sx:sx),y+sy);
+  };
+}
+
+test('实装图集的正面与独立商城、首屏备用图重合，转向后仍从原图坐标落到接触点',async t=>{
+  const f=fixture(3,'10050');t.after(()=>f.root.BoxAvatarGeometry.destroy());
+  const {root}=f,bank=JSON.parse(read('data/hat-directions-r28.json'));
+  vm.runInNewContext(read('local-crystal-wearables.js').toString(),{window:root});
+  const frontRows=Object.entries(bank.hats).filter(([,row])=>row.metadata.registrationKind==='directional-brim-fit')
+    .map(([id])=>[id,root.BoxInventory.describeHat(id,0)]);
+  assert.ok(frontRows.length>=20);
+  await loadDirections(f);
+  for(const [id,base] of frontRows){
+    const front=root.BoxInventory.describeHat(id,0);
+    for(const key of ['src','width','height','left','top'])assert.equal(front[key],base[key],id+' '+key);
+    assert.equal(front.headAttachment.fit,base.headAttachment.fit,id);
+    for(let wear=0;wear<8;wear++){
+      const cfg=root.BoxInventory.describeHat(id,wear),img=cfg.imageFrame;
+      assert.ok(root.BoxHatDirections.isDescriptor(cfg),id+' '+wear);
+      assert.equal(cfg.attachmentRole,'head');
+      const [x,y]=cfg.headAnchor.source;
+      assert.ok(x>=0&&x<=img.width&&y>=0&&y<=img.height);
+      near([cfg.left+cfg.width*(cfg.mirror?1-x/img.width:x/img.width),cfg.top+cfg.height*y/img.height],cfg.headAnchor.target,.001,id+' '+wear);
+      near(cfg.headAnchor.sheetSource,[x+(cfg.frame?.x||0),y+(cfg.frame?.y||0)],.001,id+' sheet '+wear);
+      assert.ok(Math.abs(cfg.width*img.height/img.width-cfg.height)<.001);
+    }
+  }
+});
+
+test('侏罗森林棒棒糖：左右斜面帽口都压在脸侧，八向转身和走动不偏移、不重复挂载',async t=>{
+  const f=fixture(4,'10050');t.after(()=>f.root.BoxAvatarGeometry.destroy());
+  f.el.id='move';
+  await loadDirections(f);
+  const seen=new Set();
+  for(const wear of [7,1,0,2,3,4,5,6]){
+    const dir=(3-wear+8)%8,cfg=f.root.BoxInventory.describeHat('10050',wear);
+    f.el.classes.delete('walkani');f.body.dataset.direction=String(dir);
+    f.root.BoxAvatarGeometry.refresh();
+    assert.equal(f.image().getAttribute('href'),cfg.src);
+    const frame=cfg.frame;
+    if(wear)assert.equal(f.image().parentNode.getAttribute('viewBox'),[frame.x,frame.y,frame.width,frame.height].join(' '));
+    seen.add(cfg.src+':'+(frame?.x||0)+':'+(frame?.y||0));
+    if(wear===1||wear===7){
+      // Sample the real rim along the outside cheek. It must be opaque
+      // one pixel inside the native contour and open towards the nose.
+      const [left,,width]=nativeBounds[dir][0],alpha=nativeAlpha(cfg);
+      const edge=wear===7?left+1:left+width-1,inside=wear===7?12:39;
+      for(let y=26;y<=33;y++){
+        assert.ok(alpha(edge,y)>=128,wear+' cheek at '+y);
+        assert.ok(alpha(inside,y)<128,wear+' aperture at '+y);
+      }
+    }
+    const start=wear*720;
+    f.tick(start);f.walk();
+    for(let index=0;index<17;index++){
+      f.tick(start+index*40);
+      const m=numbers(f.seat().getAttribute('transform'));
+      for(const [i,p] of nativeAnchors[dir][0].entries())near(point(m,p),nativeAnchors[dir][index+1][i],.006,wear+' / '+index);
+      assert.equal(f.box.querySelectorAll('.native-avatar-wear-layer').length,1);
+    }
+  }
+  assert.equal(seen.size,8);
+});
+
+test('包头帽保留两眼，背面压住盒顶；天蝎座朝左和朝右的脸窗不再同向',async t=>{
+  const f=fixture(3,'10050');t.after(()=>f.root.BoxAvatarGeometry.destroy());
+  await loadDirections(f);
+  // Centres of both pupils in the original standing SVG (host-53 space).
+  const eyes={0:[[15.1,43.3],[37.9,43.3]],1:[[43.4,40.8],[26.2,43.85]],2:[[41.5,42.55],[46.2,36.05]],
+    6:[[6.8,36.2],[11.55,42.75]],7:[[7.1,41.3],[24.3,44.35]]};
+  for(const id of ['10050','10115','10116','10268','10355','10264','10270']){
+    for(const [dir,points] of Object.entries(eyes)){
+      const alpha=nativeAlpha(f.root.BoxInventory.describeHat(id,Number(dir)));
+      for(const [x,y] of points)assert.ok(alpha(x,y)<128,id+' '+dir+' eye '+x);
+    }
+    if(['10050','10115','10116'].includes(id))for(const wear of [3,4,5]){
+      const alpha=nativeAlpha(f.root.BoxInventory.describeHat(id,wear));
+      const [l,r]=nativeAnchors[(3-wear+8)%8][0];
+      for(const [x,y] of [l,midpoint(l,r),r])assert.ok(alpha(x,y)>=128,id+' rear '+wear+' shoulder '+x);
+    }
+    pngCache.clear(); // Release full-size decoded sheets before the next hat.
+  }
+  for(const wear of [1,7]){
+    const alpha=nativeAlpha(f.root.BoxInventory.describeHat('10268',wear));
+    assert.ok(alpha(wear===1?38:15,37)<128);
+    assert.ok(alpha(wear===1?15:38,37)>=128);
+  }
+});

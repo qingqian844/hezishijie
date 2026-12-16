@@ -251,3 +251,15 @@ test('pagehide and missing body clear SVG seats, copied flags, load listeners an
   const s=sprite(3),f=fixture([s],true);f.root.BoxInventory.applyHat(s.el,'10050',0);s.el.classList.add('walkani');f.mutate();const [image]=f.root.requested;assert.ok(seat(s));f.events.get('pagehide')();assert.equal(seat(s),null);assert.equal(s.hat.dataset.nativeHat,undefined);assert.equal(s.hat.dataset.seatMounted,undefined);assert.equal(image.handlers.size,0);assert.equal(f.frames.size,0);image.load();assert.equal(seat(s),null);
   f.api.init();assert.ok(seat(s));s.body.remove();f.mutate();assert.equal(seat(s),null);assert.equal(image.handlers.size,0);assert.equal(s.hat.style.transform,'scale(1)');f.api.destroy();assert.equal(f.frames.size,0);
 });
+
+test('换帽时不会把旧图撑到新帽口大小，同款重复绘制不换节点',()=>{
+  const s=sprite(3),f=fixture([s],true);
+  f.root.delayImage=true;
+  const wear=id=>{f.root.BoxInventory.applyHat(s.el,id,0);f.mutate();return s.hat.children[0];};
+  const old=wear('10050'),next=wear('10115');
+  assert.notEqual(next,old);
+  assert.equal(old.getAttribute('src'),'assets/wear/10050.png');
+  assert.match(next.getAttribute('src'),/10115/);
+  assert.equal(wear('10115'),next);
+  assert.equal(s.hat.children.length,1);
+});

@@ -58,7 +58,7 @@ test('canonical owned hats, transports, gift aliases, and new source IDs choose 
  }
  for(const id of ['10106','10120'])assert.ok(Array.from({length:8},(_,d)=>describe(id,d)).every(r=>r.src.includes('/wear/custom/')));
 });
-test('三顶旧帽保留原图和轮廓，警帽使用八向原图并保留旧正面资源',()=>{
+test('旧帽保留原图和轮廓，棒棒糖正面校准帽口，小帮工保留八向原图和旧正面资源',()=>{
  for(const [id,views]of Object.entries(expected.protectedViews))for(let d=0;d<8;d++){
   const view=plain(describe(id,d)),prior=views[d];
   assertContact(view);
@@ -71,7 +71,10 @@ test('三顶旧帽保留原图和轮廓，警帽使用八向原图并保留旧�
    continue;
   }
   assert.equal(view.seatStrategy,'hood');
-  for(const [key,value]of Object.entries(prior)){
+  // Preserve all original image fields and fallback views. Only the front
+  // candy aperture was re-seated for the 53px box in the standalone shop.
+  const fitted=id==='10050'&&d===0?{width:80,top:-24.2,left:-13.5,height:80*514/590}:{};
+  for(const [key,value]of Object.entries({...prior,...fitted})){
    if(key==='height')assert.ok(Math.abs(view.height-value)<0.00001,id+' '+d);
    else if(key!=='seatModel'&&key!=='seatStrategy')assert.deepEqual(view[key],value,id+' '+d+' '+key);
   }

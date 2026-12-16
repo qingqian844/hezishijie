@@ -121,3 +121,19 @@ test('绿色小卫士五张供图覆盖八向，保留弹簧并与旧编号共�
   }
   assert.equal(variants.size,8);
 });
+
+test('当前装扮预取正面和转身图集一次，省流模式及未知装扮不预取',async()=>{
+  const f=fixture(),api=f.root.BoxHatDirections;
+  api.prepareTurn('10050');await f.accept();
+  assert.equal(f.images.length,0);
+  f.root.navigator={connection:{saveData:true}};
+  api.prepareTurn('10050');assert.equal(f.images.length,0);
+  f.root.navigator.connection.saveData=false;
+  api.prepareTurn('unknown');assert.equal(f.images.length,0);
+  for(let i=0;i<20;i++)api.prepareTurn('10050');
+  assert.equal(f.images.length,2);
+  assert.equal(api.describe('10050',7),null);
+  f.load();f.load(f.originalFront.src,590,514);await f.tick();
+  for(let i=0;i<8;i++)assert.equal(api.describe('10050',i).id,'10050');
+  assert.equal(f.images.length,2);
+});
