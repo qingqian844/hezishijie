@@ -7,10 +7,10 @@ import {createStore} from '../server/store.mjs';
 import {attachRealtime} from '../server/realtime.mjs';
 
 async function fixture(t){
-  const store=createStore({filename:':memory:'}),server=http.createServer(),sockets=[];
+  const store=createStore({filename:':memory:',getLiveActor:(a,c)=>realtime.getLiveActor(a,c)}),server=http.createServer(),sockets=[];
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const origin='http://127.0.0.1:'+server.address().port;
-  const realtime=attachRealtime({server,store,sceneIds:['2','1'],origin});
+  const realtime=attachRealtime({server,store,sceneIds:['2','1','treeHouse'],origin});
   t.after(async()=>{
     for(const ws of sockets)ws.terminate();
     await realtime.close();await new Promise(r=>server.close(r));store.close();
@@ -20,7 +20,7 @@ async function fixture(t){
     const {egg}=store.chooseStarterEgg(account,species);
     const {hatched:{instanceId}}=store.spiritAction(account,{action:'instantHatch',eggId:egg.eggId});
     store.spiritAction(account,{action:'follow',instanceId});
-    const {token}=store.createSession(account);
+    const {token,sessionId}=store.createSession(account);
     const ws=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:'box_session='+token}});
     sockets.push(ws);const out=[],waiters=new Set();
     ws.on('message',bytes=>{
@@ -43,7 +43,7 @@ async function fixture(t){
     const invite=(other,mode='duel')=>send({type:'spirit-pair',op:'invite',target:other.account,senderInstance:instanceId,targetInstance:other.instanceId,mode});
     const act=(op,id,extra)=>send({type:'spirit-pair',op,id,...extra});
     const snapshot=()=>{const p=store.getProfile(account);return {coins:p.coins,spirits:p.inventory.spirits};};
-    return {account,instanceId,act,pair,snapshot,invite,join,ws,out};
+    return {account,instanceId,act,pair,snapshot,invite,join,ws,out,wait,context:{sessionId}};
   }
   const a=await connect('溪水','dropBaby'),b=await connect('树苗','seedBaby');
   return {store,realtime,a,b,connect};
@@ -86,4 +86,25 @@ test('the store rejects training spirits and cancels a pending invitation on a r
   store.spiritAction(b.account,{action:'train',instanceId:b.instanceId});
   a.invite(b);await a.pair('error');
   assert.equal(b.out.filter(p=>p.type==='spirit-pair'&&p.phase==='request').length,1);
+});
+
+test('同场景个性精灵只同步跟随图；未选中的伙伴、信物和私有信息不广播',async t=>{
+  const {a,b,store,realtime}=await fixture(t);
+  await a.join('treeHouse');await b.join('treeHouse');
+  function change(action,companion){
+    const p=store.getProfile(a.account);
+    const body={action,expectedRevision:p.revision,requestId:'test-follow-'+p.revision,...(companion?{companion}:{})};
+    const r=store.crystalBallAction(a.account,body,a.context);
+    realtime.updateProfile(r.profile);
+  }
+  const received=(key,from)=>b.wait(pkt=>pkt.type==='profile'&&pkt.player.account===a.account&&pkt.player.spirit===key,from);
+  let next=b.out.length;change('choose','llk');
+  const {player}=await received('llk',next);
+  for(const k of ['personalSpirit','instanceId','spiritInstance','inventory','ball','coins'])assert.equal(k in player,false);
+  next=b.out.length;change('recall');
+  assert.doesNotMatch(JSON.stringify((await received(null,next)).player),/llk/);
+  next=b.out.length;
+  store.spiritAction(a.account,{action:'follow',instanceId:a.instanceId});
+  realtime.updateProfile(store.getProfile(a.account));
+  assert.doesNotMatch(JSON.stringify((await received('dropBaby',next)).player),/llk/);
 });

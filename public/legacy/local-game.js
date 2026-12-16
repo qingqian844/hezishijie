@@ -342,7 +342,12 @@
     }
     let url,title;
     const ops=Object.hasOwn(window.BoxScenes.scenes,v)?window.BoxScenes.scenes[v].ops:[];
-    if(rule==='growth'){
+    if(rule==='crystal'){
+      if($('#game2 iframe')?.getAttribute('src')!=='canvas/crystal/index.html')return;
+      if(v==='spiritBook'){closeFrame();return window.BoxCompanions?.openSpirits();}
+      if(v!=='treeHouse')return;
+      url='canvas/crystal/index.html';title='个性精灵 · 魔法水晶球';
+    }else if(rule==='growth'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/growth/index.html'))return;
       if(v==='blackHole'){
         if(v!==scene&&mapPermission(v)){closeFrame();return travelTo(v);}
@@ -757,6 +762,9 @@
     if(key==='raft')return openRaft('play');
     stop();return openYinweiFrame('canvas/island/index.html#'+encodeURIComponent(key||'guide'),title||'恐龙岛 · 探险罗盘',scene);
   }
+  function openCrystalBall(){
+    stop();return openYinweiFrame('canvas/crystal/index.html','个性精灵 · 魔法水晶球',scene);
+  }
   function openGrowth(key){
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
     stop();return openYinweiFrame('canvas/growth/index.html#'+encodeURIComponent(key||'book'),name,scene);
@@ -825,8 +833,14 @@
       moveTo(x-25,y-65,false,{exit:true,onArrival:()=>{if(scene==='divingroom')sitDown(2);}});return;
     }
     if(details?.scene===scene&&Number.isSafeInteger(details.expedition)){stop();openYinweiFrame('canvas/yinwei/expedition.html?area='+details.expedition,'隐卫探险',scene);return;}
-    if(id==='antGuard'){stop();openYinweiFrame('canvas/antguard/index.html','灭蚁小卫士');return;}if(id==='alchemyPot'){stop();openYinweiFrame('canvas/alchemy/index.html','炼金锅');return;}if(id==='bhCatch'){stop();openYinweiFrame('canvas/bhcatch/index.html','捕捉成长剂');return;}if(id==='stonehengeSecret'){closeAll();stop();window.LocalWorldBattles?.openCamp();return;}if(window.BoxVoyage?.handleHotspot(id))return;if(id==='dada'){window.BoxQuay?.board();return;}if(id==='getSwimCap'){claimQuaySwim();return;}if(id==='getSpaceCap'||id==='getSharkCap'){claimMapHat(id==='getSpaceCap'?'space':'shark');return;}if(window.BoxBirth?.handleHotspot(id))return;if(window.BoxCraft?.handleHotspot(id))return;if(['farmFlip','luckyFarm','farmLucky','luckyFlip','showCard'].includes(id)){window.BoxFarm?.handleHotspot('farmFlip');return;}if(window.BoxTimedEvents?.handleHotspot(id))return;if(window.BoxKnowledge?.handleAction(id))return;if(id==='homeDecoration'){closeAll();window.BoxHome?.showWarehouse();return;}if(window.BoxOath?.handleHotspot(id))return;if(window.BoxLibrary?.handleHotspot(id))return;if(window.BoxGalaxyParts?.handleHotspot(id))return;if(window.BoxTheater?.handleHotspot(id))return;if(window.BoxTeams?.handleHotspot(id))return;if(window.BoxMining?.handleHotspot(id))return;if(window.BoxDream?.handleHotspot(id))return;if(window.BoxFarmGuide?.handleHotspot(id))return;if(window.BoxFarmDelivery?.handleHotspot(id))return;if(window.BoxFarm?.handleHotspot(id))return;if(games[id]){launchGame(id);return;}if(id==='skinPanel'){closeAll();window.BoxAppearance?.open();return;}if(id==='garageGrowth'||id==='garageGuide'){closeAll();stop();if(id==='garageGuide')window.BoxGarageGrowth?.openGuide();else window.BoxGarageGrowth?.open();return;}if(id==='garageTransport'){closeAll();window.BoxCompanions?.openGarage();return;}if(id==='summonSprit'){closeAll();window.BoxCompanions?.openSpirits();return;}if(id==='newspaper'){openFrame('local-news.html','往期盒报');return;}if(id==='meditationRoomData'){return openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔');}if(scene==='tower1F'&&Object.hasOwn(towerTargets,id)){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+towerTargets[id],'使命之塔备战','tower1F');}if(details?.dialogue){npcDialogue(details.dialogue,id);return;}if(label)modal(label,'更多内容敬请期待。');};
-  window.addEventListener('box:spiritinspect',e=>{const account=String(e.detail?.account||profile.account);if(!/^[1-9]\d{6}$/.test(account))return;let instanceId;if(account===profile.account){const rows=profile.inventory?.spirits||[],row=e.detail?.instanceId?rows.find(item=>item.instanceId===e.detail.instanceId&&item.id===e.detail.id):e.detail?.id?rows.find(item=>item.id===e.detail.id):rows.find(item=>item.instanceId===profile.spiritInstance);if(!row?.instanceId)return;instanceId=row.instanceId;}closeAll();stop();window.BoxCompanions?.openCard({account,instanceId});});
+    if(id==='antGuard'){stop();openYinweiFrame('canvas/antguard/index.html','灭蚁小卫士');return;}if(id==='alchemyPot'){stop();openYinweiFrame('canvas/alchemy/index.html','炼金锅');return;}if(id==='bhCatch'){stop();openYinweiFrame('canvas/bhcatch/index.html','捕捉成长剂');return;}if(id==='stonehengeSecret'){closeAll();stop();window.LocalWorldBattles?.openCamp();return;}if(window.BoxVoyage?.handleHotspot(id))return;if(id==='dada'){window.BoxQuay?.board();return;}if(id==='getSwimCap'){claimQuaySwim();return;}if(id==='getSpaceCap'||id==='getSharkCap'){claimMapHat(id==='getSpaceCap'?'space':'shark');return;}if(window.BoxBirth?.handleHotspot(id))return;if(window.BoxCraft?.handleHotspot(id))return;if(['farmFlip','luckyFarm','farmLucky','luckyFlip','showCard'].includes(id)){window.BoxFarm?.handleHotspot('farmFlip');return;}if(window.BoxTimedEvents?.handleHotspot(id))return;if(window.BoxKnowledge?.handleAction(id))return;if(id==='homeDecoration'){closeAll();window.BoxHome?.showWarehouse();return;}if(window.BoxOath?.handleHotspot(id))return;if(window.BoxLibrary?.handleHotspot(id))return;if(window.BoxGalaxyParts?.handleHotspot(id))return;if(window.BoxTheater?.handleHotspot(id))return;if(window.BoxTeams?.handleHotspot(id))return;if(window.BoxMining?.handleHotspot(id))return;if(window.BoxDream?.handleHotspot(id))return;if(window.BoxFarmGuide?.handleHotspot(id))return;if(window.BoxFarmDelivery?.handleHotspot(id))return;if(window.BoxFarm?.handleHotspot(id))return;if(games[id]){launchGame(id);return;}if(id==='skinPanel'){closeAll();window.BoxAppearance?.open();return;}if(id==='garageGrowth'||id==='garageGuide'){closeAll();stop();if(id==='garageGuide')window.BoxGarageGrowth?.openGuide();else window.BoxGarageGrowth?.open();return;}if(id==='garageTransport'){closeAll();window.BoxCompanions?.openGarage();return;}if(id==='summonSprit'&&scene==='treeHouse')return openCrystalBall();if(id==='newspaper'){openFrame('local-news.html','往期盒报');return;}if(id==='meditationRoomData'){return openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔');}if(scene==='tower1F'&&Object.hasOwn(towerTargets,id)){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+towerTargets[id],'使命之塔备战','tower1F');}if(details?.dialogue){npcDialogue(details.dialogue,id);return;}if(label)modal(label,'更多内容敬请期待。');};
+  window.addEventListener('box:spiritinspect',e=>{const account=String(e.detail?.account||profile.account);if(!/^[1-9]\d{6}$/.test(account))return;
+    if(account===profile.account&&!e.detail?.instanceId&&!e.detail?.id&&ownPersonalSpirit())return openCrystalBall();
+    if(account!==profile.account&&window.BoxCompanions?.isPersonalSpirit?.(e.detail?.personal)){
+      const icon=document.createElement('img');icon.src='map/spirit/'+e.detail.personal+'.png';icon.alt='个性精灵';
+      stop();return swal({title:'个性精灵',content:icon,text:'这是魔法树屋水晶球里的伙伴。你也可以到干巴巴湿地找一只！',button:'知道了'});
+    }
+    let instanceId;if(account===profile.account){const rows=profile.inventory?.spirits||[],row=e.detail?.instanceId?rows.find(item=>item.instanceId===e.detail.instanceId&&item.id===e.detail.id):e.detail?.id?rows.find(item=>item.id===e.detail.id):rows.find(item=>item.instanceId===profile.spiritInstance);if(!row?.instanceId)return;instanceId=row.instanceId;}closeAll();stop();window.BoxCompanions?.openCard({account,instanceId});});
   const followingSpirit=$('#mySpirit');if(followingSpirit){followingSpirit.setAttribute('role','button');followingSpirit.setAttribute('aria-label','查看我的跟随精灵资料');followingSpirit.tabIndex=0;const inspect=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();e.stopPropagation();if(!followingSpirit.hidden)window.dispatchEvent(new CustomEvent('box:spiritinspect',{detail:{account:profile.account}}));};followingSpirit.addEventListener('click',inspect);followingSpirit.addEventListener('keydown',inspect);}
   fetch('avatar-directions.json').then(r=>r.json()).then(data=>{directions=data;face(Number(player.dataset.dir??5));}).catch(()=>paint());
   function adoptProfile(value){
@@ -859,7 +873,15 @@
   },true);
   bindNpcLogout();
   window.addEventListener('box:profile',e=>adoptProfile(e.detail));
-  function renderSpirit(){const id=profile.spirit,sp=$('#mySpirit'),valid=['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(id)&&profile.inventory?.spirits?.some(item=>item.id===id);sp.hidden=!valid;sp.style.backgroundImage=valid?`url('map/spirit/${id}.png')`:'none';}
+  function ownPersonalSpirit(){
+    return window.BoxCompanions?.isPersonalSpirit?.(profile.spirit)&&profile.spirit===profile.personalSpirit;
+  }
+  function renderSpirit(){
+    const id=profile.spirit,sp=$('#mySpirit'),personal=ownPersonalSpirit();
+    const valid=personal||['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(id)&&profile.inventory?.spirits?.some(item=>item.id===id);
+    sp.hidden=!valid;sp.style.backgroundImage=valid?`url('map/spirit/${id}.png')`:'none';
+    sp.setAttribute('aria-label',personal?'查看我的个性精灵':'查看我的跟随精灵资料');
+  }
   window.BoxBackpack?.init();
   paint();updateMarker();window.BoxInventory?.init({getProfile:()=>profile,equipHat,quickWear:true,renderHat,openFrame});window.BoxCompanions?.init({profile,getProfile:()=>profile,equipHat,onError:reportError,stopMovement:()=>stop(),openOwner:account=>window.BoxSocial?.openCard(account)});adoptProfile(profile);
   window.BoxHandbook?.init({profile,stopMovement:()=>stop(),onAction:handbookAction});
@@ -872,5 +894,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openRaft,openIsland,openGrowth,openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

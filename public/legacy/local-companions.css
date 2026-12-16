@@ -578,3 +578,9 @@
 .companion-panel .garage-charge:not(:disabled):is(:hover,:focus-visible){filter:brightness(1.14);outline:2px solid white}
 .companion-panel .garage-cars{top:394px;height:36px}
 .garage-battery{position:absolute;left:554px;top:437px;width:213px;text-align:center;font:bold 17px/27px "Microsoft YaHei",sans-serif;border-radius:18px;background:#fff5cd;color:#614322;border:1px solid #9c6323}
+
+/* Original crystal-ball companions share a single, separate follower slot. */
+.companion-panel .crystal-link{bottom:12px;left:321px;padding-left:29px;background:url("UI/item/12044.svg") 4px center/23px 23px no-repeat,linear-gradient(#fff6cf,#f3c575)}
+.companion-starter .crystal-link{left:auto;right:98px;bottom:44px}
+.companion-incubator .crystal-link{left:344px;top:435px;height:29px}
+.spirit-five-bag .crystal-link{left:360px;bottom:5px;height:25px;padding-top:0;padding-bottom:0;font-size:13px}

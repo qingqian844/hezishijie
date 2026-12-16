@@ -1,6 +1,7 @@
 import {WebSocketServer, WebSocket} from 'ws';
 import {randomUUID} from 'node:crypto';
 import {STARTER_SPIRITS} from './catalog.mjs';
+import {personalFollower} from './crystal-ball.mjs';
 import {effectiveHat,movementSpeed} from './transport-rules.mjs';
 import {clientIp} from './client-ip.mjs';
 import {createDadaFleet} from './dada-fleet.mjs';
@@ -59,7 +60,8 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   function scope(c){return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{teamId:c.teamId}:{})};}
   function profileFields(profile,account){
     const hat=safeHat(effectiveHat(profile));
-    const spirit=STARTER_SPIRITS.some(item=>item.id===profile?.spirit)&&profile?.inventory?.spirits?.some(item=>item.id===profile.spirit)?profile.spirit:null;
+    const spirit=personalFollower(profile)||
+      (STARTER_SPIRITS.some(item=>item.id===profile?.spirit)&&profile?.inventory?.spirits?.some(item=>item.id===profile.spirit)?profile.spirit:null);
     // Omit the private grant, membership and IDs. A full appearance
     // snapshot without a title also clears a previously equipped one.
     const title=profile?.oath?.equipped===true?store.wornTitle?.(profile):null;

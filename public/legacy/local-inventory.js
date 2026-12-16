@@ -369,7 +369,7 @@
     ...['qingteng','bianbiandou','feather','libao','mumilongguo','mamahayu','xiaolibocai',
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
     ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
-    ...['12052','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ...['12044','12052','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['scepter','UI/item/magic-scepter.svg'],['partyBomb','UI/item/magic-pop.svg'],
@@ -438,6 +438,7 @@
       if(kind==='items'&&islandNotes.has(id))item.description=islandNotes.get(id);
       if(kind==='items'&&growthNotes.has(id))item.description=growthNotes.get(id);
       if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);
+      if(kind==='items'&&id==='12044')item.description='魔法树屋的信物。可在各地召唤已选择的个性精灵，使用后仍然保留。';
       if(kind==='items'&&id==='12053')item.description='赛车场好友帮我充电获得，可去火焰山充电。每张补充 10 小时的行驶电量。';
       const existing = grouped.get(item.id);
       // The alchemy / tutorial prop is a stack, not ten identical hat records.
@@ -626,6 +627,7 @@
       ? '码头租借 · '+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
+    const ring=row.kind==='items'&&row.id==='12044'&&typeof window.BoxGame?.openCrystalBall==='function';
     const island=row.kind==='items'&&islandNotes.has(row.id)&&typeof window.BoxGame?.openIsland==='function';
     const growth=row.kind==='items'&&growthNotes.has(row.id)&&typeof window.BoxGame?.openGrowth==='function';
     const pearl=row.kind==='items'&&pearlNotes.has(row.id)&&typeof window.BoxGame?.openPearls==='function';
@@ -636,7 +638,8 @@
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+      if(yes&&ring&&token===previewToken&&inventoryVisible())return window.BoxGame.openCrystalBall();
       if(yes&&island&&token===previewToken&&inventoryVisible())return window.BoxGame.openIsland(row.id);
       if(yes&&growth&&token===previewToken&&inventoryVisible())return window.BoxGame.openGrowth(row.id==='12052'?'card':row.id);
       if(yes&&pearl&&token===previewToken&&inventoryVisible())return window.BoxGame.openPearls();

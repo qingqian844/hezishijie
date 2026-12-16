@@ -1,0 +1,119 @@
+/* app_404's twelve pictures, in the order used by the original month picker.
+   Only an art key is sent. No dates, no local grants, no battle inventory. */
+(function(root){
+  'use strict';
+  const art='yk hmz ppg xxx hhh xlg llk pkx xlx mll bhz mxx'.split(' ');
+  const owned=p=>p.inventory.items.some(r=>Array.isArray(r)&&String(r[1])==='12044'&&
+    (r[3]===undefined||Number.isSafeInteger(r[3])&&r[3]>0&&r[3]<=1_000_000));
+  const keys=p=>[p.spirit,p.spiritInstance,p.personalSpirit,owned(p)];
+  function verify(data,body,same){
+    const {ball:b,profile:p,receipt:r}=data;
+    if(!same(b)||JSON.stringify(b.companions)!==JSON.stringify(art)||b.ring!==owned(p)||
+       b.selected!==(p.personalSpirit??null)||b.selected!==null&&!art.includes(b.selected)||
+       b.following!==(art.includes(p.spirit)?p.spirit:null)||b.following&&b.selected!==b.following||
+       b.sky?.all!==511||!Number.isInteger(b.sky.start)||b.sky.start<0||b.sky.start>=511||
+       !Array.isArray(b.sky.masks)||b.sky.masks.length!==9||b.sky.masks.some(x=>!Number.isInteger(x)||x<1||x>511))return false;
+    if(!body)return true;
+    if(!Number.isSafeInteger(r?.revision)||r.revision!==body.expectedRevision+1||r.revision>p.revision||
+       Object.keys(body).some(k=>body[k]!==r[k]))return false;
+    if(r.revision<p.revision)return data.replayed===true;
+    if(body.action==='ring')return b.ring;
+    if(body.action==='recall')return !p.spirit&&!p.spiritInstance;
+    return !!b.following&&!p.spiritInstance&&(body.action!=='choose'||body.companion===b.following);
+  }
+  root.BoxCounter({path:'/api/crystal-ball',verify,watch:keys,
+    draw({$,source,body,scene,list,nav,note,el,button,go,send}){
+      const {ball:b,profile:p}=source,tree=scene==='treeHouse',key=b.selected;
+      const act=(action,extra)=>send({action,expectedRevision:p.revision,...extra});
+      const number=id=>art.indexOf(id)+1,caption=id=>number(id)+' 月伙伴';
+      function picture(id){
+        const img=el('img');img.src='../../map/spirit/'+id+'.png';img.alt=caption(id);return img;
+      }
+      function reset(title){
+        $('title').textContent=title;
+        list.replaceChildren();nav.replaceChildren();
+      }
+      function orb(id,ring=false){
+        const column=el('div',null,'stand'),glass=el('div',null,'orb');
+        const img=ring?el('img'):id?picture(id):el('span','?');
+        if(ring){img.src='../../UI/item/12044.svg';img.alt='魔戒';}
+        glass.append(img);
+        const label=el('strong',ring?'魔戒':id?caption(id):'寻找伙伴');
+        column.append(glass,label);list.append(column);return {glass,label};
+      }
+      function visit(){button(nav,'去魔法树屋',()=>go('treeHouse','crystal'),'accept');}
+      function main(message){
+        reset('魔法水晶球');
+        const {glass,label}=orb(key);
+        const panel=el('div',null,'book');
+        panel.append(el('h2',tree?'选一个喜欢的月份':'我的个性精灵'));
+        list.append(panel);
+        if(tree){
+          const group=el('div',null,'months'),controls=[];
+          let pick=key;
+          const choose=id=>{
+            pick=id;glass.replaceChildren(picture(id));label.textContent=caption(id);
+            for(const [i,node] of controls.entries())node.setAttribute('aria-pressed',String(art[i]===pick));
+            summon.disabled=pick===b.following;
+            summon.textContent=summon.disabled?'正在跟随':pick===key?'召唤回来':'召唤精灵';
+            note(summon.disabled?'这只伙伴已经在你身边啦。':b.following||p.spirit?'新的伙伴会替换当前跟随，不会放生原来的精灵。':'喜欢这只伙伴吗？点「'+summon.textContent+'」带它出去逛逛。');
+          };
+          for(const [i,id] of art.entries()){
+            const btn=button(group,(i+1)+'月',()=>choose(id));btn.append(picture(id));
+            btn.setAttribute('aria-label','选择'+(i+1)+'月');btn.setAttribute('aria-pressed',String(pick===id));controls.push(btn);
+          }
+          panel.append(group,el('p','任选月份即可，不用填写真实生日。'));
+          const summon=button(nav,b.following?'正在跟随':key?'召唤回来':'召唤精灵',()=>{
+            if(pick&&pick!==b.following)act('choose',{companion:pick});
+          },'accept',!pick||!!b.following);
+          if(!b.ring)button(nav,'寻找魔戒',puzzle);
+        }else{
+          panel.append(el('p',key?'在魔法树屋可以免费更换伙伴。':'去干巴巴湿地，点魔法树屋里的紫色水晶球，找一只属于你的精灵。','guide'));
+          if(key&&b.ring&&!b.following)button(nav,'用魔戒召唤',()=>act('follow'),'accept');
+          visit();
+        }
+        const badge=el('div',b.ring?'已有魔戒 · 可随身召唤':'点亮九颗星可获得魔戒，离开树屋也能召唤。','ring');
+        const ring=el('img');ring.src='../../UI/item/12044.svg';ring.alt='';badge.append(ring);panel.append(badge);
+        if(b.following)button(nav,'收回伙伴',()=>act('recall'));
+        button(nav,'精灵背包',()=>go('spiritBook','crystal'),'quiet');
+        button(nav,'离开',()=>go(),'quiet');
+        note(message|| (b.following?'个性精灵正在跟随。':!key?'水晶球会为你找到一只个性精灵。':p.spirit?'召唤会替换当前跟随，不会放生原来的精灵。':'你的伙伴在水晶球里等你。'));
+      }
+      function puzzle(){
+        reset('寻找魔戒');
+        const {label}=orb(null,true),{start,masks,all}=b.sky;
+        const page=el('div',null,'book sky'),grid=el('div',null,'stars'),tiles=[];
+        let lit=start,presses=0;
+        function toggle(i){
+          lit^=masks[i];presses^=1<<i;paint();
+        }
+        function paint(){
+          let n=0;
+          for(const [i,tile] of tiles.entries()){
+            const on=!!(lit&(1<<i));tile.setAttribute('aria-pressed',String(on));tile.textContent=on?'★':'☆';n+=Number(on);
+          }
+          label.textContent=n+' / 9 颗星';claim.disabled=lit!==all;hint.disabled=lit===all;
+          note(lit===all?'魔戒出现了！快把它放进背包吧。':'点一颗星，它和上下左右的星星会一起亮起或熄灭。');
+        }
+        page.append(el('h2','点亮全部星星'),grid);list.append(page);
+        for(let i=0;i<9;i++){
+          const cell=button(grid,'☆',()=>toggle(i));cell.setAttribute('aria-label','第'+(i+1)+'颗星');tiles.push(cell);
+        }
+        const claim=button(nav,'领取魔戒',()=>act('ring',{presses}),'accept',true);
+        button(nav,'重新点亮',()=>{lit=start;presses=0;paint();},'quiet');
+        const hint=button(nav,'提示',()=>{
+          // Solve the same board the player sees. Every starting board is solvable.
+          for(let k=1;k<=511;k++){
+            const out=masks.reduce((v,m,i)=>k&(1<<i)?v^m:v,lit);
+            if(out===all){const i=Math.log2(k&-k);note('试试第 '+(Math.floor(i/3)+1)+' 行、第 '+(i%3+1)+' 列的星星。');tiles[i].focus();break;}
+          }
+        },'quiet');
+        button(nav,'返回',()=>main(),'quiet');paint();
+      }
+      const result=body?(source.replayed&&p.revision!==source.receipt.revision?'这次操作已完成，显示当前的伙伴。':
+        body.action==='ring'?'获得魔戒！在「背包 → 道具 → 普通」里可以找到它。':
+        body.action==='recall'?'伙伴已回到水晶球。':'召唤成功！'+caption(b.following)+'正在跟随你。'):'';
+      main(result);
+    }
+  });
+})(window);

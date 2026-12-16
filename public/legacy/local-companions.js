@@ -9,6 +9,8 @@
     {id:'thunderMice',name:'雷精灵',element:'雷',egg:'thunder',traits:'各方面较均衡，克制水系，被木系所克'}
   ]);
   const IDS=new Set(STARTERS.map(row=>row.id));
+  const personal=new Set('yk hmz ppg xxx hhh xlg llk pkx xlx mll bhz mxx'.split(' '));
+  const isPersonalSpirit=id=>personal.has(id);
   // Library image, not recovered source art: Heroicons 20/solid/star.svg.
   // https://github.com/tailwindlabs/heroicons/blob/master/optimized/20/solid/star.svg
   const STAR_ICON='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon"><path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z" clip-rule="evenodd"/></svg>';
@@ -308,6 +310,7 @@
     });
     confirm.textContent=busy?'请稍候…':'确定';
     confirm.disabled=busy||teaching||!IDS.has(selectedSpirit)||spiritState?.canChooseStarter===false;panel.append(confirm,statusText());
+    if(!teaching)crystalLink();
     if(teaching){
       const row=STARTERS[explanation];
       const bubble=button('starter-lesson','下一种精灵',()=>{if(++explanation===STARTERS.length)explanation=-1;renderStarter();});
@@ -315,6 +318,11 @@
       const skip=button('starter-skip','跳过介绍',()=>{explanation=-1;renderStarter();});skip.textContent='跳过介绍';
       panel.append(bubble,skip);bubble.focus?.();
     }
+  }
+  function crystalLink(){
+    if(typeof root.BoxGame?.openCrystalBall!=='function')return;
+    const link=toolControl('个性精灵','crystal-link',()=>root.BoxGame.openCrystalBall());
+    link.title='魔法树屋 · 水晶球与魔戒';
   }
   function openSpirits(id){
     const rows=ownedSpirits(),index=typeof id==='string'?rows.findIndex(row=>instance(row)===id||row.id===id):-1;
@@ -381,7 +389,7 @@
     panel.append(previous,next,make('div','storage-page',rows.length?spiritPage+'/'+pages:'0/0'),statusText());utilityControls();renderDecision();
   }
   function toolControl(label,className,fn,disabled=false){const el=button('spirit-tool '+className,label,fn);el.textContent=label;el.disabled=busy||disabled;panel.append(el);return el;}
-  function utilityControls(){toolControl('孵化箱','spirit-incubator-link',()=>openIncubator());toolControl('精灵攻略','spirit-guide-link',()=>openGuide());if(spiritState?.fight?.status==='active')toolControl('继续战斗','spirit-fight-link',()=>openBattle());}
+  function utilityControls(){crystalLink();toolControl('孵化箱','spirit-incubator-link',()=>openIncubator());toolControl('精灵攻略','spirit-guide-link',()=>openGuide());if(spiritState?.fight?.status==='active')toolControl('继续战斗','spirit-fight-link',()=>openBattle());}
   function spiritLocked(row){return !!spiritState?.training?.some(task=>task.instanceId===row?.instanceId)||spiritState?.fight?.status==='active'&&spiritState.fight.instanceId===row?.instanceId;}
   function spiritCanPay(price){const coins=knownNumber(profile.coins),cost=knownNumber(price);return coins!==null&&cost!==null&&coins>=cost;}
   function spiritCanRest(row){return knownNumber(row?.hp)!==null&&knownNumber(row?.mp)!==null&&knownNumber(row?.stats?.maxHp)!==null&&knownNumber(row?.stats?.maxMp)!==null&&(row.hp<row.stats.maxHp||row.mp<row.stats.maxMp);}
@@ -713,7 +721,7 @@
       }
       grid.append(slot);
     }
-    panel.append(grid,make('div','incubator-page','1/1'),statusText());
+    panel.append(grid,make('div','incubator-page','1/1'),statusText());crystalLink();
     const price=knownNumber(spiritCatalog?.rules?.eggPrice),choices=make('div','incubator-buy');
     for(const row of STARTERS){
       const el=button('incubator-buy-egg',row.name+'的蛋',()=>{
@@ -1440,7 +1448,7 @@
     }
     enterNursery();return api;
   }
-  const api={init,openSpirits,openMedicines,openIncubator,openAlbum,openGrowth,openTrial,openGuide,startTutorial,openBattle,openGarage,openCard,onProfile,sceneChanged,close,refresh:()=>kind==='card'?loadCard():reloadSpirits(),get visible(){return !!layer;},get busy(){return busy;},get mode(){return kind;},get state(){return spiritState;}};
+  const api={init,isPersonalSpirit,openSpirits,openMedicines,openIncubator,openAlbum,openGrowth,openTrial,openGuide,startTutorial,openBattle,openGarage,openCard,onProfile,sceneChanged,close,refresh:()=>kind==='card'?loadCard():reloadSpirits(),get visible(){return !!layer;},get busy(){return busy;},get mode(){return kind;},get state(){return spiritState;}};
   root.BoxCompanions=api;
 })(window);
 

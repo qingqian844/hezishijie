@@ -447,3 +447,17 @@ test('交通工具的电量和充电按钮读取服务端记录，选车不自�
   e.label('小车充电').click();assert.deepEqual(opened,['f6']);
   assert.equal(e.requests.length,0);assert.equal(e.state.inventory.items.length,1);
 });
+
+test('个性精灵入口与新手选蛋、孵化、仓库和五个战斗槽分开',async()=>{
+  const e=await setup();let opens=0;
+  e.context.BoxGame={openCrystalBall(){opens++;}};
+  assert.equal(e.api.isPersonalSpirit('pkx'),true);
+  for(const id of ['dropBaby','other',null,12])assert.equal(e.api.isPersonalSpirit(id),false);
+  e.api.openSpirits();await settle();e.label('个性精灵').click();
+  assert.equal(e.get('.starter-choices').children.length,4);
+  e.label('木精灵').click();e.label('确认选择精灵').click();await settle();
+  e.label('个性精灵').click();e.advance(5100);e.label('取回').click();await settle();
+  e.label('个性精灵').click();e.label('精灵背包').click();e.label('个性精灵').click();
+  assert.equal(opens,4);assert.equal(e.get('.bag-slots').children.length,5);
+  e.api.close();e.db.close();
+});

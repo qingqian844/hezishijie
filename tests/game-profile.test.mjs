@@ -278,3 +278,20 @@ test('E1 55:15 只在本人佩戴后显示称号，完整档案删除结义立�
   assert.equal(name.dataset.displayTitle,undefined);
   assert.equal(e.node('#bpInfo .iTitle').textContent,'无');
 });
+
+test('树屋水晶球等房间确认后打开；个性精灵使用原月份图，切回普通和收回立即换图',async()=>{
+  const e=setup(),scope=yinweiScene(e),{ctx}=e;
+  ctx.BoxScenes.load('treeHouse');ctx.BoxOnline.room.scene='treeHouse';
+  const opening=ctx.onSceneHotspot('summonSprit');
+  assert.equal(scope.frame(),null);assert.equal(e.requests.length,0);
+  ctx.BoxOnline.ready=true;scope.signal();
+  const p={...scope.saved(),scene:'treeHouse',personalSpirit:'pkx',spirit:'pkx'};
+  ctx.BoxCompanions={onProfile(){},close(){},isPersonalSpirit:id=>id==='pkx'};
+  e.requests[0].resolve({profile:p});assert.equal(await opening,true);
+  assert.equal(scope.frame().src,'canvas/crystal/index.html');
+  const pet=e.node('#mySpirit');assert.equal(pet.hidden,false);
+  assert.match(pet.style.backgroundImage,/pkx\.png/);
+  e.adopt({...p,revision:3,spirit:'dropBaby',inventory:{...p.inventory,spirits:[{id:'dropBaby'}]}});
+  assert.match(pet.style.backgroundImage,/dropBaby\.png/);
+  e.adopt({...p,revision:4,spirit:null});assert.equal(pet.hidden,true);
+});

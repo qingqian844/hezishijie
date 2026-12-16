@@ -1,5 +1,6 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {personalFollower} from './crystal-ball.mjs';
 import {SPIRIT_RULES as R,SPIRIT_SPECIES,SPIRIT_BY_ID,spiritLevel,spiritForm,spiritStats,WATER_STARTER,xpForLevel,spiritCatalog,soloSkills} from './spirit-catalog.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
 import {createSpiritState} from './spirit-state.mjs';
@@ -42,6 +43,12 @@ export function createSpiritStore({db,one,run,transaction,now=Date.now,requirePr
   function migrate(profile){profile.inventory??={};profile.inventory.spirits??=[];let changed=false;
     for(const row of profile.inventory.spirits)if(SPIRIT_BY_ID.has(row?.id))changed=enrich(row)||changed;
     let slots=0;for(const row of profile.inventory.spirits){if(row.location==='bag'&&++slots>R.bagSlots){row.location='storage';changed=true;}}
+    // A crystal-ball follower is not a fighting instance. Opening the
+    // warehouse, hatching or training a different pet must not recall it.
+    if(personalFollower(profile)){
+      if(profile.spiritInstance){profile.spiritInstance=null;changed=true;}
+      return changed;
+    }
     const current=profile.inventory.spirits.find(row=>row.instanceId===profile.spiritInstance&&row.id===profile.spirit)||profile.inventory.spirits.find(row=>row.id===profile.spirit);
     if(current){if(current.location!=='bag'&&profile.inventory.spirits.filter(row=>row.location==='bag').length<R.bagSlots){current.location='bag';changed=true;}if(current.location==='bag'){if(profile.spiritInstance!==current.instanceId){profile.spiritInstance=current.instanceId;changed=true;}}else{profile.spirit=null;profile.spiritInstance=null;changed=true;}}
     else if(profile.spiritInstance||profile.spirit){profile.spirit=null;profile.spiritInstance=null;changed=true;}

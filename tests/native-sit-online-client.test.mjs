@@ -129,3 +129,16 @@ test('E1 55:15 other names do not inherit my title, movement keeps it and new sn
   update({});assert.equal(name.dataset.displayTitle,undefined);
   e.api.close();
 });
+
+test('房间个性精灵仅绘制预设图，跟随与普通精灵共用一个位置',()=>{
+  const e=environment();e.context.BoxCompanions={isPersonalSpirit:id=>id==='hmz'};
+  const socket=e.connected({players:[e.player('1002',{spirit:'hmz'})]});
+  const find=()=>e.children.filter(n=>n.className==='spirit remote-spirit'&&!n.removed);
+  assert.equal(find().length,1);const pet=find()[0];
+  assert.match(pet.style.backgroundImage,/hmz\.png/);
+  const change=spirit=>socket.receive({type:'profile',player:e.player('1002',{spirit})});
+  change('unknown');assert.equal(pet.hidden,true);assert.equal(pet.style.backgroundImage,'none');
+  change('dropBaby');assert.equal(pet.hidden,false);assert.match(pet.style.backgroundImage,/dropBaby\.png/);
+  change('hmz');assert.equal(find().length,1);change(null);assert.equal(pet.hidden,true);
+  e.api.close();
+});
