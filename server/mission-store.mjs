@@ -20,10 +20,13 @@ function positive(value){return Number.isSafeInteger(value)&&value>0;}
 const match=(pattern,value)=>pattern===value||(pattern.endsWith('*')&&value.startsWith(pattern.slice(0,-1)));
 const initial=()=>({version:1,activeId:null,step:0,dialogueIndex:0,points:{},claimed:[],acceptedAt:null,readyAt:null,tutorial:{moved:false,changedScene:false,acknowledged:false}});
 const gamePoints=Object.freeze({theater:'game_theater_1',mailhelper:'checkPack_0',catchbaozi:'jieBaozi_0','24point':'dotGame_0',drawguess:'drawGuess_0',drawAndGuess:'drawGuess_0',supperzzle:'matchThree_0',jiaozi:'dumpling_0',dumplings:'dumpling_0'});
+const sceneActivities=Object.freeze({
+  paintingSubmitted:['paintingRoom','doodleBoard_0'],paintingViewed:['paintingRoom','showDoodle_0']
+});
 const specialPoints=Object.freeze({
   dreamSow:'dreamSeed_1',dreamWater:'dreamSeed_2',carPk:'carPK_1',carBuild:'carMake_1',carMarket:'app_carMarket_1',carRally:'carRacing_1',
   stationClean:'liveNess_101_1',stationFeed:'liveNess_101_2',capCraft:'app_gongminCompose_1',rulesRead:'readRules_1',securitySetup:'1022_4_0_openUrl',helpRead:'helpChannel_0',
-  mailSent:'postPack_1',bookRead:'bookCorner_1_1',storyRead:'storypp_0',storySubmitted:'sendStory_0',mookRead:'readMook_0_1',paintingSubmitted:'doodleBoard_0',paintingViewed:'showDoodle_0',
+  mailSent:'postPack_1',bookRead:'bookCorner_1_1',storyRead:'storypp_0',storySubmitted:'sendStory_0',mookRead:'readMook_0_1',
   yinweiSale:'sellYinWeiGoods_1_1',topicChat:'themepp_1',diyRead:'diyBook_0',oath:'oath_0',fleaViewed:'pitch_0'
 });
 
@@ -421,10 +424,24 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
     if(tutorialChanged||advanced)write(profile.account,data);
     return {changed:tutorialChanged||advanced,missions:view(profile,data)};
   }
+  // Business stores call this after completing a concrete action, in the same
+  // SQLite transaction. Not a generic client event, nor a recordTrustedAction kind.
+  function recordSceneStep(profile,action,source){
+    const entry=own(sceneActivities,action)&&sceneActivities[action];
+    if(!entry||profile.scene!==entry[0])fail(400,'MISSION_EVIDENCE','互动地点不匹配');
+    const receipt='scene:'+action+':'+key(source);
+    const data=read(profile.account),{step}=current(data);
+    if(!step||!inScene(profile,step)||data.dialogueIndex<step.dialogues.length||
+      one('SELECT 1 FROM mission_receipts WHERE account=? AND event_id=?',profile.account,receipt)||
+      !addPoint(data,step,entry[1]))return false;
+    run('INSERT INTO mission_receipts VALUES(?,?,?,?)',profile.account,receipt,action,now());
+    settle(profile,data);write(profile.account,data);
+    return true;
+  }
   const missionHooks=Object.freeze(Object.fromEntries(['sceneJoined','positionMoved','farmAction','homePurchased','homeThemePurchased','gameSettled','theaterParticipated','friendAccepted','bankAction','shopPurchased','spiritAction','spiritTrial','specialAction','carPk','carBuild','carMarket','fleaViewed','capCraft','bookRead','mailSent','stationInteraction'].map(kind=>[kind,(profile,payload)=>applyEvent(profile,kind,payload)])));
   function recordTrustedAction(account,kind,payload){
     if(!own(missionHooks,kind))fail(400,'MISSION_EVENT','未支持的任务事件');
     return transaction(()=>{const profile=requireProfile(account),migrated=ensureCitizen(profile),result=missionHooks[kind](profile,payload);if(result.changed||migrated)persist(profile);return {profile,...result,serverTime:now()};});
   }
-  return {missionCatalog,getMissions,missionAction,missionHooks,recordTrustedAction};
+  return {missionCatalog,getMissions,missionAction,missionHooks,recordTrustedAction,recordSceneStep};
 }

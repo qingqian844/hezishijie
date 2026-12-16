@@ -21,6 +21,7 @@ import {createGarageWorkshopStore} from './garage-workshop-store.mjs';
 import {createFleaStore} from './flea-store.mjs';
 import {fleaItemIdentity} from './flea-catalog.mjs';
 import {createOasisStore} from './oasis-store.mjs';
+import {createStudioStore} from './studio-store.mjs';
 import {createMiningStore} from './mining-store.mjs';
 import {createMoodBreadStore} from './mood-bread-store.mjs';
 import {createTeamStore} from './team-store.mjs';
@@ -298,7 +299,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     function inspect(value,depth=0){if(depth>30)throw new ApiError(400,'INVALID_SAVE','存档层级过深');if(value&&typeof value==='object')for(const[key,child]of Object.entries(value)){if(['account','password','passwordHash','session','token','inventory','bankCoins','coins','coin','savings','__proto__','constructor','prototype'].includes(key))throw new ApiError(400,'FORBIDDEN_SAVE_FIELD','存档不能包含账号、钱包或背包数据');inspect(child,depth+1)}}inspect(data);
     const time=now();run('INSERT INTO saves VALUES(?,?,?,?) ON CONFLICT(account,slot) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at',account,slot,text,time);return {data,updatedAt:time};
   }
-  const missions=createMissionStore({db,one,run,transaction,now,requireProfile,persist});
+  const {recordSceneStep,...missions}=createMissionStore({db,one,run,transaction,now,requireProfile,persist});
   const newcomer=createNewcomerStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const music=createMusicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
   const quay=createQuayStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
@@ -411,6 +412,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   let moodBread;try{moodBread=createMoodBreadStore({db,one,run,transaction,now,requireProfile});}catch(error){if(db.isOpen)db.close();throw error;}
   const retract=createModerationContent({db,now,getProfile,persist,retractTeamChat:job=>teams.retractTeamChat(job),retractMoodBread:job=>moodBread.retractMoodBread(job)});
   const moderation=createModerationStore({db,now,getProfile,persist,transaction,onViolation:(result,job)=>retract(job),isHistoricalContent:job=>moodBread.isHistoricalMoodBread(job)});
+  const studio=createStudioStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,assertCanSpeak:moderation.assertCanSpeak});
   // Import the preserved legacy saves only after their durable moderation
   // outbox exists, synchronously before the store can reach a worker/server.
   try{moodBread.importLegacyMoodBread(input=>moderation.enqueueModeration(input));}catch(error){if(db.isOpen)db.close();throw error;}
@@ -422,5 +424,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...studio,...postal,...social,...privateChats,...missions,...spirits,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }

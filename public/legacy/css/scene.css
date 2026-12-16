@@ -206,9 +206,11 @@
 #artist .bubble{position: relative; top: -25px;left: 96px;}
 #artist .bubbleDownBorder{left: 108px;}
 #artist .npcSceneName{left: 96px;top: -6px;}
-#doodle{top: -638px;left: 475px;width: 140px;height: 102px;transform: rotate(-10deg);}
-#doodleShow{top: -925px;left: 170px;width: 260px;height: 175px;transform: rotate(-10deg);z-index: 1;}
-#paintingRoomO{top: -603px;left:35px;width:115px;height:205px;transform:rotate(-11deg);}
+#doodle{position:absolute;top:209px;left:463px;width:157px;height:115px;transform:rotate(-11deg)}
+#doodleShow{position:absolute;top:49px;left:178px;width:260px;height:159px;transform:rotate(-7deg);z-index:1}
+#paintingRoomO{position:absolute;top:68px;left:48px;width:104px;height:198px;transform:rotate(-10deg)}
+#mapContainer[data-scene-id="paintingRoom"]>:is(.door,.flag){cursor:pointer}
+#mapContainer[data-scene-id="paintingRoom"]>:is(.door,.flag):focus-visible{outline:3px dashed #ffda41}
 #townHall{top: -685px;left:485px;width:110px;height:65px;}
 #mayor{top: -536px;left: 620px;width: 65px;height: 100px;}
 #mayor .bubble{top: -50px;left: 20px;position: absolute;}

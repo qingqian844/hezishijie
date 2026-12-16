@@ -297,7 +297,7 @@
         if(tooltipLabel)el.setAttribute('aria-label',tooltipLabel);
         const wetlandLandmark=id==='7'&&['marshO','treeHouse','soccer','rainmaking','moodnote'].includes(op.id);
         const park=id==='2';
-        const action=id==='6'||['volcanoO','pyramidO','termitariumO','mineFieldO','zuma','desertFight','oasisO','getGuardCap','avatarMachine','beeIncubator','free-gift','npc-fireworks','hall-help','egg1','dragonMouth','plazaExit'].includes(op.id);
+        const action=id==='paintingRoom'||id==='6'||['volcanoO','pyramidO','termitariumO','mineFieldO','zuma','desertFight','oasisO','getGuardCap','avatarMachine','beeIncubator','free-gift','npc-fireworks','hall-help','egg1','dragonMouth','plazaExit'].includes(op.id);
         if(op.id==='plazaExit')el.textContent='回车站';
         if(op.id==='desertFight'||op.id==='oasisO')el.textContent=op.id==='desertFight'?'打败风沙怪':'回沙漠';
         if(park&&op.id==='dreamFactory'){
@@ -371,7 +371,7 @@
             if(yard&&(!el.isConnected||current!==id))return;
             if(id==='divingroom'&&!window.BoxOnline?.ready){window.swal?.('系统提示','等客栈连接好，再点一次退房吧。');return;}
             const parkFoot=park&&!event.detail?({gamehall:[304,512],boxO:[913,352],snowMount:[727,288],raceTrack:[845,483]})[op.id]:null;
-            const foot=op.foot||parkFoot||yard?.foot||portal?.foot||(wetlandLandmark&&event.detail===0?(op.id==='marshO'?[902,480]:[666,300]):null);
+            const foot=op.foot||(op.id==='paintingRoomO'?[104,254]:null)||parkFoot||yard?.foot||portal?.foot||(wetlandLandmark&&event.detail===0?(op.id==='marshO'?[902,480]:[666,300]):null);
             if(typeof window.onSceneExit==='function')window.onSceneExit(target,foot?{clientX:foot[0],pageY:foot[1]}:event,el);
             return;
           }

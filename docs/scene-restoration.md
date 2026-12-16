@@ -35,3 +35,25 @@
 未找到这两个旧影片文件。六坑限时挑战（45 秒内击中 9 次、点空 3 次结束，胜利随机取三件不同的旧货）、移动端操作、图标、每次最多回收 100 件是本地补写的规则。服务端验证在线地点和装扮、裁决命中与超时；离场或摘帽中止挑战；回收时核实库存并保存收据。
 
 验证：`tests/oasis.test.mjs`、`tests/oasis-client.test.cjs`、`tests/inventory-fidelity.test.cjs`。
+
+## 盒子书屋 → 画室
+
+- 右侧木门进入画室，点画架可以画画。支持触摸、颜色、粗细、橡皮、撤销、重做、重画与保存 PNG。返回展示墙再回画板不丢笔迹，**关闭画室前请先保存**。只画画或保存 PNG 不会上传。
+- 明确确认投稿后在「我的作品」里查看自己的稿件或撤回。点墙面画展、再打开一幅非本人的作品才算看展，列表、自己稿件、失败或重复投稿不能替代。任务 1031 按原有接取、对话、投稿、观赏、领奖五个环节推进，不在画室直接发钱。
+- 依据：任务 1031 的 `graffitiMain_wolf.swf` 与 `showGraffiti_wolf.swf` 引用、现有场景图与旧画纸。没有恢复这两份 SWF 或历史玩家作品。离线环境提供三张本地绘制、明确标注的示范画，空墙也能继续任务。
+- 本地规则：每张最多 360 笔、6000 个点，每人每日（北京时间）最多投稿 8 次，保留最多 12 件未撤回作品。只接受画布坐标、笔宽和色值。审核后同一游戏库内各服可见，双向屏蔽关系隐藏相应作品。
+
+### 本机审稿
+
+无公开审批接口，不走第三方图像识别，**待审作品不对其他玩家展示**。数据库路径改成本机实际使用的存档路径；未运行游戏、尚未建表的空库无法审稿。仅由维护者在自己的存档上使用，预览放在站点及仓库之外，文件已存在时不会覆盖。
+
+```sh
+node scripts/review-studio.mjs data/world.sqlite list
+node scripts/review-studio.mjs data/world.sqlite preview 作品编号 ../预览.svg
+node scripts/review-studio.mjs data/world.sqlite approve 作品编号
+node scripts/review-studio.mjs data/world.sqlite reject 作品编号
+```
+
+审核后按需选择通过或退回；已公开后亦能退回。不要公开审稿文件。撤回作品时清除存档里的作品内容，保留防重复提交记录。
+
+验证：`tests/studio.test.mjs`、`tests/studio-client.test.cjs`；不需要原始 Flash 文件或外部登录。

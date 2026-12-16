@@ -1,0 +1,46 @@
+// Local-only moderator. No route, permanent listener or public preview URL.
+import {DatabaseSync} from 'node:sqlite';
+import {writeFileSync,statSync,realpathSync} from 'node:fs';
+import {dirname,extname,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {checkDrawing} from '../server/studio-sketches.mjs';
+
+function previewSvg(lines){
+  const items=checkDrawing(lines).map(([color,size,x,y,...tail])=>
+    tail.length?'<polyline stroke="'+color+'" stroke-width="'+size+'" points="'+[x,y,...tail].join(' ')+'"/>':
+      '<circle cx="'+x+'" cy="'+y+'" r="'+size/2+'" fill="'+color+'"/>');
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="540"><rect width="720" height="540" fill="white"/><g fill="none" stroke-linecap="round" stroke-linejoin="round">'+items.join('')+'</g></svg>';
+}
+
+export function review(filename,command,id,output){
+  const writing=['approve','reject'].includes(command);
+  if(!filename||!statSync(filename).isFile()||(!writing&&!['list','preview'].includes(command))||
+    (command==='list'?id!==undefined:!id)||(command==='preview'?!output:output!==undefined))
+    throw Error('用法：node scripts/review-studio.mjs 数据库路径 list | preview 作品编号 新文件路径 | approve 作品编号 | reject 作品编号');
+  const db=new DatabaseSync(filename,{readOnly:!writing});
+  try{
+    if(command==='list'){
+      return db.prepare("SELECT id,channel,submitted_at FROM studio_works WHERE state='pending' ORDER BY submitted_at LIMIT 100")
+        .all().map(r=>[r.id,r.channel,new Date(r.submitted_at).toISOString()].join(' ')).join('\n')||'暂无待审核作品。';
+    }
+    const row=db.prepare("SELECT * FROM studio_works WHERE id=? AND state IN ('pending','approved')").get(id);
+    if(!row)throw Error('作品不存在、已撤回或已退回。');
+    const preview=previewSvg(JSON.parse(row.content));
+    if(!writing){
+      const directory=realpathSync(dirname(resolve(output)));
+      if(extname(output).toLowerCase()!=='.svg'||directory.split(/[\\/]/).some(v=>['public','dist'].includes(v.toLowerCase())))
+        throw Error('请选择网站目录以外的本地 SVG 文件。');
+      writeFileSync(output,preview,{flag:'wx',mode:0o600});
+      return '仅供本机审核。审阅后请清理这份预览。';
+    }
+    const state=command==='approve'?'approved':'rejected';
+    if((state==='approved'&&row.state!=='pending')||
+      !db.prepare('UPDATE studio_works SET state=?,reviewed_at=? WHERE id=? AND state=? AND sha=?')
+        .run(state,Date.now(),id,row.state,row.sha).changes)throw Error('作品状态已改变。');
+    return state==='approved'?'已上墙。':'已退回。';
+  }finally{db.close();}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  try{console.log(review(...process.argv.slice(2)));}
+  catch(error){console.error(error.message);process.exitCode=1;}
+}

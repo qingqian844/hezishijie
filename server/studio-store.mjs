@@ -1,0 +1,123 @@
+/* 涂鸦展示。作者明确投稿后只有自己和审稿人可见。未开放公开写入或自动过审接口。
+ * Every request is scoped to the saved AND live location of the same session.
+ */
+import {randomUUID,createHash} from 'node:crypto';
+import {ApiError} from './auth.mjs';
+import {checkDrawing,STUDIO_EXAMPLES} from './studio-sketches.mjs';
+
+const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
+const channels={
+  paint:{scene:'paintingRoom',examples:STUDIO_EXAMPLES,validate:checkDrawing,submit:'paintingSubmitted',view:'paintingViewed'}
+};
+const pageSize=6,maxPage=1000;
+const allowed={
+  list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
+};
+function validate(body){
+  if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
+    !Object.hasOwn(allowed,body.action)||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)))
+    fail(400,'STUDIO_FIELDS','作品操作无效。');
+  if(body.action==='submit'){
+    if(typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{12,64}$/.test(body.requestId)||body.forReview!==true)
+      fail(400,'STUDIO_CONSENT','请确认将作品投稿，审核通过后会展示给其他盒子。');
+  }else if(body.action==='list'){
+    if(!Number.isSafeInteger(body.page)||body.page<1||body.page>maxPage||typeof body.mine!=='boolean')
+      fail(400,'STUDIO_PAGE','页码无效。');
+  }else if(typeof body.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(body.id))fail(400,'STUDIO_ID','请选择作品。');
+}
+export function createStudioStore({db,one,run,now,transaction,requireProfile,persist,getLiveActor,recordSceneStep,assertCanSpeak}){
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS studio_works(
+      id TEXT PRIMARY KEY,channel TEXT NOT NULL,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,sha TEXT NOT NULL,content TEXT,submitted_at INTEGER NOT NULL,
+      state TEXT NOT NULL CHECK(state IN ('pending','approved','rejected','withdrawn')),reviewed_at INTEGER,
+      UNIQUE(account,channel,request_id)
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS studio_wall ON studio_works(channel,state,reviewed_at DESC,id);
+    CREATE INDEX IF NOT EXISTS studio_author ON studio_works(account,channel,submitted_at DESC,id);
+  `);
+  function location(account,context,channel){
+    const p=requireProfile(account);
+    const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
+    if(!Object.hasOwn(channels,channel)||!live||live.server!==p.server||live.scene!==p.scene||p.scene!==channels[channel].scene)
+      fail(409,'STUDIO_SCENE','请回到对应场景连接成功后再试。');
+    return p;
+  }
+  function show(row,p){
+    return {id:row.id,content:JSON.parse(row.content),mine:row.account===p.account,state:row.state,
+      title:row.account===p.account?'我的作品':(row.author||'小盒子')+'的作品',submittedAt:row.submitted_at};
+  }
+  function blocked(p){
+    return [`NOT EXISTS (SELECT 1 FROM social_blocks b WHERE
+      (b.actor=? AND b.target=w.account) OR (b.actor=w.account AND b.target=?))`,p.account,p.account];
+  }
+  const source="SELECT w.*,json_extract(u.profile,'$.name') author FROM studio_works w JOIN users u ON u.account=w.account";
+  function list(p,channel,page=1,mine=false){
+    const extra=mine?[]:channels[channel].examples;
+    const [filter,...args]=mine?["w.account=? AND w.state<>'withdrawn'",p.account]:blocked(p);
+    const where=" WHERE w.channel=? AND "+(mine?'':"w.state='approved' AND ")+filter;
+    const count=one('SELECT COUNT(*) n FROM studio_works w'+where,channel,...args).n;
+    const pages=Math.max(1,Math.min(maxPage,Math.ceil((count+extra.length)/pageSize)));
+    page=Math.min(page,pages);
+    const start=(page-1)*pageSize;
+    const works=db.prepare(source+where+(mine?' ORDER BY w.submitted_at DESC,w.id':' ORDER BY w.reviewed_at DESC,w.id')+' LIMIT ? OFFSET ?')
+      .all(channel,...args,pageSize,start).map(row=>show(row,p));
+    if(start+pageSize>count){
+      works.push(...extra.slice(Math.max(0,start-count),start+pageSize-count));
+    }
+    return {account:p.account,scene:p.scene,server:p.server,channel,works,page,pages,mine};
+  }
+  function getStudio(account,channel,context){
+    return transaction(()=>list(location(account,context,channel),channel));
+  }
+  function studioAction(account,channel,body,context){
+    validate(body);
+    return transaction(()=>{
+      const p=location(account,context,channel),rule=channels[channel],time=now();
+      const response={account,scene:p.scene,server:p.server,channel};
+      const advance=(key,id)=>{
+        if(recordSceneStep(p,key,id)){
+          response.profile=persist(p);response.advanced=true;
+        }
+      };
+      if(body.action==='list')return list(p,channel,body.page,body.mine);
+      if(body.action==='submit'){
+        const content=JSON.stringify(rule.validate(body.content)),sha=createHash('sha256').update(content).digest('hex');
+        const previous=one('SELECT * FROM studio_works WHERE channel=? AND account=? AND request_id=?',channel,account,body.requestId);
+        if(previous){
+          if(previous.sha!==sha||previous.state==='withdrawn')fail(409,'STUDIO_REPLAY','该次投稿已处理，请重新打开我的作品。');
+          return {...response,work:show(previous,p),replayed:true};
+        }
+        assertCanSpeak(account,context.ip);
+        const today=Math.floor((time+28800000)/86400000)*86400000-28800000;
+        if(one('SELECT COUNT(*) n FROM studio_works WHERE channel=? AND account=? AND submitted_at>=?',channel,account,today).n>=8)
+          fail(409,'STUDIO_DAILY','今天已投稿 8 次，明天再来吧。');
+        if(one("SELECT COUNT(*) n FROM studio_works WHERE channel=? AND account=? AND state<>'withdrawn'",channel,account).n>=12)
+          fail(409,'STUDIO_FULL','已保存 12 件作品。可先在我的作品中撤回旧作。');
+        if(one("SELECT 1 FROM studio_works WHERE channel=? AND account=? AND sha=? AND state<>'withdrawn'",channel,account,sha))
+          fail(409,'STUDIO_DUPLICATE','已经投过这件作品啦，快去我的作品看看吧。');
+        const id=randomUUID();
+        run("INSERT INTO studio_works VALUES(?,?,?,?,?,?,?,'pending',NULL)",id,channel,account,body.requestId,sha,content,time);
+        advance(rule.submit,id);
+        return {...response,work:show(one('SELECT * FROM studio_works WHERE id=?',id),p),replayed:false};
+      }
+      if(body.action==='withdraw'){
+        const row=one('SELECT state FROM studio_works WHERE id=? AND account=? AND channel=?',body.id,account,channel);
+        if(!row)fail(404,'STUDIO_MISSING','这件作品不在了。');
+        run("UPDATE studio_works SET state='withdrawn',content=NULL WHERE id=?",body.id);
+        return {...response,withdrawn:true,replayed:row.state==='withdrawn'};
+      }
+      let work=rule.examples.find(item=>item.id===body.id);
+      if(!work){
+        const [filter,...args]=blocked(p);
+        const row=one(source+" WHERE w.channel=? AND w.id=? AND w.state<>'withdrawn' AND (w.account=? OR (w.state='approved' AND "+filter+"))",channel,body.id,account,...args);
+        if(!row)fail(404,'STUDIO_MISSING','这件作品不在了。');
+        work=show(row,p);
+      }
+      // Opening your own submission, listing thumbnails or refreshing never counts.
+      if(!work.mine)advance(rule.view,work.id);
+      return {...response,work};
+    });
+  }
+  return {getStudio,studioAction};
+}

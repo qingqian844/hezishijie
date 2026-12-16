@@ -1,47 +1,59 @@
 <!DOCTYPE html>
-<html lang="en">
-	<head>
-<script src="/legacy/local-audio.js"></script>
-	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-	<script type="text/javascript" src="../../script/lib/jq-3.4.1.js"></script>
-	<script src="doodle.js"></script>
-	<link rel="stylesheet" href="paint.css">
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>画室 · 涂鸦板</title>
+  <link rel="stylesheet" href="studio.css?v=video-109">
+  <link rel="stylesheet" href="paint.css?v=video-109">
+  <script defer src="../../local-audio.js"></script>
+  <script defer src="../../local-api.js"></script>
+  <script defer src="studio.js?v=video-109"></script>
+  <script defer src="doodle.js?v=video-109"></script>
 </head>
-<body id="bg">
-	<div id="border">
-		<div class="k1">
-			<input type="button" value="重画" id="clear" class="button button2">
-		</div>
-		<div class="k1">
-			<input type="button" value="保存" id="download" class="button button2">
-		</div>		
-		<div class="k1">
-			<input type="button" value="画笔" id="Line" class="button button2">
-		</div>
-		<div class="k1">
-			<input type="button" value="橡皮" id="eraser" class="button button2">
-		</div>
-		<div class="k1">
-			<input type="button" value="上一步" id="undo" class="button button2">
-		</div>
-		<div class="k1">
-			<input type="button" value="下一步" id="redo" class="button button2">
-		</div>		
-		<div class="k1">
-			填充色
-			<input type="color" id="color" class="button2">
-		</div>
-		<div class="k1">
-			粗细
-			<input class="button2" type="range" id="thickness" value="3" min="1" max="10">
-		</div>
-		<div class="k1">
-			预览
-			<div id="strokePreview">
-				<div id="strokeCircle"></div>
-			</div>
-		</div>
-	</div>
-	<canvas id="cavs" width="720" height="540"></canvas>
-	</body>
+<body>
+  <div id="controls">
+    <nav><button id="all">涂鸦展示</button><button id="own">我的作品</button></nav>
+    <section id="tools">
+      <div class="row"><button id="Line">画笔</button><button id="eraser">橡皮</button></div>
+      <div class="colors">
+        <button data-ink="#442f20" aria-label="黑色"></button>
+        <button data-ink="#e5463e" aria-label="红色"></button>
+        <button data-ink="#ff9128" aria-label="橙色"></button>
+        <button data-ink="#ffdc29" aria-label="黄色"></button>
+        <button data-ink="#68af48" aria-label="绿色"></button>
+        <button data-ink="#099592" aria-label="青色"></button>
+        <button data-ink="#3e78ca" aria-label="蓝色"></button>
+        <button data-ink="#934ab2" aria-label="紫色"></button>
+        <button data-ink="#ef609b" aria-label="粉色"></button>
+        <button data-ink="#894828" aria-label="棕色"></button>
+      </div>
+      <div class="row"><label>调色 <input type="color" id="color" value="#442f20"></label><div class="preview"><div id="strokeCircle"></div></div></div>
+      <label>粗细 <input type="range" id="thickness" min="1" max="36" value="5"></label>
+      <div class="row"><button id="undo">上一步</button><button id="redo">下一步</button></div>
+      <div class="row"><button id="clear">重画</button><button id="download">保存 PNG</button></div>
+      <button id="submit" class="primary">投稿到展示墙</button>
+      <span id="count"></span>
+    </section>
+    <section id="after" hidden>
+      <p id="caption"></p>
+      <button id="return">返回列表</button>
+      <button id="withdraw">撤回作品</button>
+    </section>
+    <button id="back" class="primary" hidden>回到画板</button>
+  </div>
+  <main id="paper"><canvas id="cavs" width="720" height="540" aria-label="画纸"></canvas></main>
+  <section id="exhibition" hidden>
+    <div id="wall"><div id="grid"></div>
+      <footer><button id="prev">上一页</button><strong id="pages"></strong><button id="next">下一页</button></footer>
+    </div>
+    <div id="detail" hidden><div id="display"></div></div>
+  </section>
+  <p id="notice" role="status"></p>
+  <div id="busy" hidden>请稍候…</div>
+  <div id="check" role="dialog" aria-modal="true" aria-labelledby="checkNote" hidden>
+    <div><p id="checkNote"></p><button id="no">取消</button><button id="yes" class="primary"></button></div>
+  </div>
+</body>
 </html>

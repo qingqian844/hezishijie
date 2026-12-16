@@ -616,13 +616,16 @@
     secretRoom:['对战五子棋','gomoku','对战五子棋！'],
     digMine:['挖矿','dig_mine',''],digMine2:['挖矿','dig_mine',''],digMine3:['挖矿','dig_mine',''],
     drivingTest:['考取驾照','driving_license',''],getno7Cap:['银河七号组装机','assemble_no7',''],openATM:['盒子银行ATM','mall/atm/index.html',''],
-    doodle:['涂鸦板','paint',''],
+    // 画室打开前校验位置，和展示墙共用同一幅未提交的画。
     dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote','']
   };
   games.tetris2=games.tetris;
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
   window.onSceneHotspot=(id,label,details)=>{
+    if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
+      stop();return openYinweiFrame('canvas/paint/index.html?v=video-109'+(id==='doodleShow'?'#gallery':''),label,scene);
+    }
     if(id==='desertFight'&&scene==='oasis'){stop();return openYinweiFrame('canvas/oasis/index.html','打败风沙怪','oasis');}
     if(id==='getGuardCap'){claimMapHat('guard');return;}
     if(id==='beeIncubator'){claimMapHat('bee');return;}
