@@ -315,14 +315,30 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction});if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
   function leave(c){spiritPairs.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
+  function observeDrive(c,joined){
+    if(accounts.get(c.account)!==c||!store.recordDrive)return;
+    const worn=String(c.profile?.outfit?.hat||c.profile?.hat||'default');
+    const driving=joined&&c.profile?.inventory?.transports?.some(row=>String(row?.[0])===worn);
+    if(joined&&!driving&&!c.wasDriving)return;
+    c.wasDriving=!!driving;
+    try{
+      const change=store.recordDrive(c.account,!!driving);
+      if(change&&joined){
+        updateProfile(change.profile);
+        if(change.empty)error(c,'CAR_BATTERY_EMPTY','你的小车没电了！请到火焰山充电。');
+      }
+    }catch(e){console.error('Vehicle clock update failed:',e.code||e.name);}
+  }
   function observeOnline(c){
     if(disposed||c.removed||accounts.get(c.account)!==c)return;
+    if(c.room)observeDrive(c,true);
     try{store.recordPresence?.(c.account,true);}catch{}
     try{store.recordOnlinePresence?.(c.account,true);}catch{}
     try{const result=store.recordTeamOnlinePresence?.(c.account,true);if(result?.notifyAccounts?.length)void notifyTeamChat(result.notifyAccounts);}catch{}
   }
   function remove(c,{persist=true}={}){
     if(c.removed)return;
+    if(c.room)observeDrive(c,false);
     if(persist)void save(c,true);
     c.removed=true;leave(c);clients.delete(c.ws);if(accounts.get(c.account)===c){accounts.delete(c.account);try{store.recordPresence?.(c.account,false);}catch{}try{store.recordOnlinePresence?.(c.account,false);}catch{}try{store.recordTeamOnlinePresence?.(c.account,false);}catch{}duelPresenceChanged(c.account);activityPresenceChanged(c.account,{connected:false});}counts();notifyPresence(c.account);
   }

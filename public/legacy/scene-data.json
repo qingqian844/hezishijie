@@ -360,6 +360,11 @@
         "id": "parkCar",
         "type": 3,
         "label": "倒车游戏"
+      },
+      {
+        "id": "chargeFriend",
+        "type": 0,
+        "label": "朋友充电"
       }
     ],
     "doors": [
@@ -1520,6 +1525,11 @@
         "id": "mirrorVolcanoIn",
         "type": 1,
         "label": "进入反转火焰山"
+      },
+      {
+        "id": "chargeCar",
+        "type": 0,
+        "label": "电霸充电机"
       }
     ],
     "doors": [

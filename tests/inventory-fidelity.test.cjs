@@ -282,3 +282,12 @@ test('七种绿洲旧货位于普通道具页，背包保留数量、独立图�
   });
   assert.equal(new Set(positions).size,7);
 });
+
+test('小车充电卡在普通道具，和魔法充电球分列',async()=>{
+  const e=setup({items:[['充电卡','12053',3],['充电卡','12053',3],['充电球','chargeOrb',3,4]]});
+  await settle();e.categories[2].click();e.tabs[2].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['2']);assert.match(slots[0].children[0].src,/charge-card\.svg/);
+  assert.match(slots[0].children[2].children[1].textContent,/赛车场.*火焰山.*10 小时/);
+  e.tabs[1].click();assert.deepEqual(e.nodes.get('#bpList').children.map(count),['4']);
+});

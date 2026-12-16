@@ -46,7 +46,12 @@
     if(type)icon.src=type.egg==='water'?'UI/companions/episode2/water-element-badge-v2.png':'UI/companions/episode1/'+type.egg+'-badge.svg';
     return icon;
   }
-  function transports(){return (Array.isArray(profile.inventory?.transports)?profile.inventory.transports:[]).filter(Array.isArray).map(row=>({id:String(row[0]),name:String(row[1]||row[0])}));}
+  function transports(){
+    return (Array.isArray(profile.inventory?.transports)?profile.inventory.transports:[]).filter(Array.isArray).map(row=>{
+      const marker=row[row.length-1],ms=typeof marker==='string'&&marker.startsWith('car-power-v1:')?Number(marker.slice(13)):36000000;
+      return {id:String(row[0]),name:String(row[1]||row[0]),energy:Number.isSafeInteger(ms)&&ms>=0&&ms<=72000000?Math.ceil(ms/600000)*5:0};
+    });
+  }
   function followed(){return typeof profile.spirit==='string'&&ownedSpirits().some(row=>row.id===profile.spirit)?profile.spirit:null;}
   function worn(){return String(profile.outfit?.hat||profile.hat||'default');}
   function src(id){return 'map/spirit/'+id+'.png';}
@@ -1361,7 +1366,11 @@
     copy.style.cssText='';copy.style.setProperty('--garage-scale',String(scale));copy.style.setProperty('--ds','1');
     root.BoxInventory?.applyHat(copy,hat,(3-Number(mine.dataset.dir??5)+8)%8);return copy;
   }
-  function openGarage(){mount('garage','跑跑车库');renderGarage();}
+  function openGarage(preferred){
+    const found=transports().findIndex(car=>car.id===(preferred||worn()));
+    if(found>=0)garageIndex=found;
+    mount('garage','跑跑车库');renderGarage();
+  }
   async function equipTransport(id){
     if(busy)return;busy=true;errorText='';refresh();
     try{if(typeof settings.equipHat!=='function')throw Error('连接服务器失败，请重试');await settings.equipHat(id);const latest=root.BoxAPI?.getProfile?.();if(latest?.account)accept(latest);}
@@ -1383,8 +1392,15 @@
     const dismount=button('garage-dismount','下车',()=>equipTransport('default'));dismount.textContent='下车';dismount.disabled=!rows.some(row=>row.id===worn())||busy;
     panel.append(mountControl,dismount);
     panel.append(make('div','garage-coins',Number.isSafeInteger(profile.coins)?profile.coins:0),make('div','garage-owned',rows.length),make('div','garage-page',rows.length?(garageIndex+1)+'/'+rows.length:''));
-    const charge=button('garage-charge','小车充电暂未开放',()=>{});charge.textContent='充电暂未开放';charge.disabled=true;panel.append(charge,statusText());
-    const cars=button('garage-cars','我的赛车',()=>{close();root.BoxGarageGrowth?.openCars();});cars.disabled=typeof root.BoxGarageGrowth?.openCars!=='function'||busy;panel.append(cars);
+    const cards=(profile.inventory?.items||[]).filter(row=>Array.isArray(row)&&String(row[1])==='12053').length;
+    const energy=make('span','garage-battery',selected?'电量 '+selected.energy+' / 600':'充电卡 × '+cards);
+    energy.title='一张充电卡补充 300 点电，能行驶 10 小时。';
+    const charge=button('garage-charge','小车充电',()=>root.BoxGame.openCharge(selected?.id));
+    charge.textContent='小车充电 · '+cards+' 张卡';
+    charge.disabled=busy||typeof root.BoxGame?.openCharge!=='function';
+    panel.append(energy,charge,statusText());
+    const cars=button('garage-cars','我的赛车',()=>{close();root.BoxGarageGrowth?.openCars();});cars.textContent='我的赛车';cars.disabled=typeof root.BoxGarageGrowth?.openCars!=='function'||busy;panel.append(cars);
+    if(selected&&!selected.energy){mountControl.disabled=true;mountControl.title='你的小车没电了！去火焰山充电吧。';}
   }
   function refresh(){if(kind==='album')renderAlbum();else if(kind==='starter')renderStarter();else if(kind==='storage'){panel.classList.remove('spirit-five-bag');renderStorage();}else if(kind==='trial')renderTrial();else if(kind==='garage')renderGarage();else if(kind==='incubator')renderIncubator();else if(kind==='growth')renderGrowth();else if(kind==='fight')renderFight();else if(kind==='guide')renderGuide();else if(kind==='tutorial')renderTutorial();else if(kind==='card')renderCard();else if(kind==='practice')renderPractice();}
   function onProfile(value){

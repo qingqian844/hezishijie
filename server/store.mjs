@@ -4,7 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { randomInt, randomUUID } from 'node:crypto';
 import { ApiError, SESSION_AGE_MS, hashToken, newToken, readSessionToken, requireName } from './auth.mjs';
 import { CATALOG, SKIN_COLORS, REWARD_RULES, SAVE_SLOTS, STARTER_SPIRITS } from './catalog.mjs';
-import {transportRule,hasDrivingLicense,presentTransportProfile} from './transport-rules.mjs';
+import {createTransportStore,transportBonus} from './transport-store.mjs';
+import {vehicleRow,remainingPower,transportRule,hasDrivingLicense,presentTransportProfile} from './transport-rules.mjs';
 import {createLifeStore} from './life-store.mjs';
 import {createMissionStore} from './mission-store.mjs';
 import {createLibraryStore} from './library-store.mjs';
@@ -91,7 +92,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     CREATE INDEX IF NOT EXISTS reward_account ON reward_tickets(account,claimed_at);
     CREATE TABLE IF NOT EXISTS claims(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,claim TEXT NOT NULL,claimed_at INTEGER NOT NULL,PRIMARY KEY(account,claim)) STRICT;
     CREATE TABLE IF NOT EXISTS saves(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,slot TEXT NOT NULL,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL,PRIMARY KEY(account,slot)) STRICT;`);
-  let lastCleanup = 0,flea,oasis,kunta,antguard,worldBattles,teamCombat,gomoku,gomokuRooms;const revokedListeners=new Set();
+  let lastCleanup = 0,flea,transport,oasis,kunta,antguard,worldBattles,teamCombat,gomoku,gomokuRooms;const revokedListeners=new Set();
   const one = (sql,...args) => db.prepare(sql).get(...args);
   const run = (sql,...args) => db.prepare(sql).run(...args);
   let transactionDepth=0;
@@ -109,6 +110,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     // Custody retains unique wearable ownership. Check only newly added rows,
     // preserving historical inventory representations and existing duplicates.
     const saved=flea||oasis?getProfile(p.account):null;
+    transport?.switching(p,saved);
     if(flea){for(const category of ['caps','transports'])for(const row of p.inventory[category]){const id=fleaItemIdentity(category,row[0]);if(flea.isFleaReserved(p.account,category,id)){const count=profile=>profile.inventory.caps.concat(profile.inventory.transports).filter(item=>fleaItemIdentity(category,item[0])===id).length;if(count(p)>count(saved))throw new ApiError(409,'FLEA_ITEM_RESERVED','同型帽子或交通工具仍在跳蚤市场托管');}}}
     for(const key of ['coins','bankCoins']) if(!Number.isSafeInteger(p[key]) || p[key]<0 || p[key]>MAX_BALANCE)throw new ApiError(400,'BALANCE_LIMIT','余额超出允许范围');
     // An authenticated client can never supply this field. Read the committed
@@ -165,7 +167,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if('spirit' in patch){if(patch.spirit!==null&&(typeof patch.spirit!=='string'||!STARTER_SPIRITS.some(item=>item.id===patch.spirit)))throw new ApiError(400,'INVALID_SPIRIT','请选择支持的精灵');const owned=patch.spirit===null?null:p.inventory.spirits.find(item=>item.id===patch.spirit&&item.instanceId===p.spiritInstance&&item.location!=='storage')||p.inventory.spirits.find(item=>item.id===patch.spirit&&item.location!=='storage');if(patch.spirit!==null&&!owned)throw new ApiError(403,'SPIRIT_NOT_OWNED','请先将这只精灵放入随身背包');p.spirit=patch.spirit;p.spiritInstance=owned?.instanceId||null;}
       if('outfit' in patch){const outfit=patch.outfit;if(!outfit||typeof outfit!=='object'||Array.isArray(outfit)||Object.keys(outfit).some(k=>k!=='hat')||typeof outfit.hat!=='string')throw new ApiError(400,'INVALID_OUTFIT','装扮格式无效');
         if(outfit.hat!=='default' && ![...p.inventory.caps,...p.inventory.transports].some(row=>row[0]===outfit.hat))throw new ApiError(403,'ITEM_NOT_OWNED','你还没有获得这件装扮');
-        if(transportRule(outfit.hat,p)&&!hasDrivingLicense(p))throw new ApiError(403,'DRIVING_LICENSE_REQUIRED','你还没有驾照，不能驾驶交通工具。请先到赛车场参加驾照考试。');p.outfit={hat:outfit.hat};}
+        if(transportRule(outfit.hat,p)&&!hasDrivingLicense(p))throw new ApiError(403,'DRIVING_LICENSE_REQUIRED','你还没有驾照，不能驾驶交通工具。请先到赛车场参加驾照考试。');
+        if(transportRule(outfit.hat,p)&&!remainingPower(vehicleRow(p,outfit.hat)))throw new ApiError(409,'CAR_BATTERY_EMPTY','你的小车没电了！请到火焰山的电霸充电机充电。');
+        p.outfit={hat:outfit.hat};}
       if('skin' in patch){if(typeof patch.skin!=='string')throw new ApiError(400,'INVALID_SKIN','请选择支持的角色颜色');if(patch.skin!==p.skin)throw new ApiError(403,'SKIN_REQUIRES_PAYMENT','请到码头变色屋确认颜色与费用');}
     }).profile;
   }
@@ -219,7 +223,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     const item=CATALOG.find(row=>row.id===itemId||row.aliases?.includes(itemId));if(!item)throw new ApiError(404,'ITEM_NOT_FOUND','商品不存在');
     if(item.purchasable===false||(item.currency&&item.currency!=='coins'))throw new ApiError(409,'ITEM_PREVIEW_ONLY','这件商品目前仅能预览');
     const sameItem=new Set([item.id,...(item.aliases||[])]);
-    return mutate(account,p=>{const rows=p.inventory[item.category];if(rows.some(row=>sameItem.has(String(row[0]))))throw new ApiError(409,'ALREADY_OWNED','你已经拥有这件商品');if(p.coins<item.price)throw new ApiError(409,'INSUFFICIENT_FUNDS','盒币不足');p.coins-=item.price;rows.push([item.id,item.name,0,'Infinity']);missions.missionHooks.shopPurchased(p,{itemId:item.id,receiptId:randomUUID()});return {item};});
+    return mutate(account,p=>{const rows=p.inventory[item.category];if(rows.some(row=>sameItem.has(String(row[0]))))throw new ApiError(409,'ALREADY_OWNED','你已经拥有这件商品');if(p.coins<item.price)throw new ApiError(409,'INSUFFICIENT_FUNDS','盒币不足');p.coins-=item.price;rows.push([item.id,item.name,0,'Infinity']);missions.missionHooks.shopPurchased(p,{itemId:item.id,receiptId:randomUUID()});return {item,...transportBonus(p,item)};});
   }
   // A transformation may be used again after changing hats. Reuse the
   // actual inventory row, even for a legacy save, rather than minting a
@@ -338,6 +342,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     });
   }
   const social=createSocialStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,isHomeLocked:life.isHomeLocked});
+  transport=createTransportStore({db,one,run,now,transaction,requireProfile,persist,getLiveActor});
   const magic=createMagicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining,
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     missionHooks:missions.missionHooks,blocked:social.isSocialBlocked});
@@ -455,5 +460,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...newcomer,...kitchen,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...studio,...readers,...topic,recordDrawGuessRound,...postal,...social,...privateChats,...missions,...spirits,...treasure,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...kitchen,...magic,...quay,...music,...gomoku,...gomokuRooms,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...studio,...readers,...topic,recordDrawGuessRound,...postal,...social,getCharge:transport.getCharge,chargeAction:transport.chargeAction,recordDrive:transport.recordDrive,...privateChats,...missions,...spirits,...treasure,...professions,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }

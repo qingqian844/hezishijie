@@ -32,7 +32,7 @@ export function effectiveHat(profile){
   const owned=['caps','transports'].some(category=>profile?.inventory?.[category]?.some(row=>Array.isArray(row)&&row[0]===id));
   // Match the existing PATCH ownership contract without renaming old alias
   // rows or allowing a stale equipment field to replace a missing vehicle.
-  return hasDrivingLicense(profile)&&owned?id:'default';
+  return hasDrivingLicense(profile)&&owned&&remainingPower(vehicleRow(profile,id))>0?id:'default';
 }
 
 export function movementSpeed(profile){
@@ -53,4 +53,27 @@ export function presentTransportProfile(profile){
 export function transportCatalogItem(item){
   const rule=transportRule(item.id);
   return rule?{...item,requiresDrivingLicense:true,movementSpeed:rule.movementSpeed}:item;
+}
+
+// OilManager.as ticks every 600000 ms and consumes 5. One card is 10 h
+// per the driving exam. Partial intervals travel with the vehicle in escrow.
+export const BATTERY=Object.freeze({tick:600000,step:5,card:36000000,capacity:72000000});
+const stamp='car-power-v1:';
+export function remainingPower(row){
+  const value=row?.at(-1);
+  if(typeof value!=='string'||!value.startsWith(stamp))return BATTERY.card;
+  const ms=Number(value.slice(stamp.length));
+  return Number.isSafeInteger(ms)&&ms>=0&&ms<=BATTERY.capacity?ms:0;
+}
+export function setPower(row,ms){
+  if(!Number.isSafeInteger(ms)||ms<0||ms>BATTERY.capacity)throw new RangeError('invalid vehicle energy');
+  if(typeof row.at(-1)==='string'&&row.at(-1).startsWith(stamp))row.pop();
+  row.push(stamp+ms);
+}
+export function vehicleRow(p,id){
+  return p?.inventory?.transports?.find(row=>Array.isArray(row)&&String(row[0])===id);
+}
+export function poweredVehicle(p){
+  const id=String(p?.outfit?.hat||p?.hat||'default');
+  return id!=='default'&&vehicleRow(p,id)&&transportRule(id,p)&&hasDrivingLicense(p)?id:'';
 }

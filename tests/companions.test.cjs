@@ -104,7 +104,7 @@ test('garage equipment, ownership and denied requests retain existing behavior',
   const e=await setup({coins:1287,inventory:{spirits:[],transports:[['teacup','飞翔的茶杯']]},outfit:{hat:'n95'}});e.api.openGarage();assert.equal(e.get('.garage-title').textContent,'飞翔的茶杯');assert.equal(e.get('.garage-coins').textContent,'1287');assert.equal(e.get('.garage-owned').textContent,'1');e.label('上车').click();e.label('上车').click();assert.equal(e.equipment.length,1);assert.equal(e.state.outfit.hat,'n95');e.equipment[0].reject(Error('装备尚未批准'));await settle();assert.equal(e.state.outfit.hat,'n95');assert.equal(e.label('上车').disabled,false);e.label('上车').click();e.adopt({...e.state,outfit:{hat:'teacup'}});e.equipment[1].resolve();await settle();assert.equal(e.label('上车').disabled,true);e.label('下车').click();assert.equal(e.equipment[2].id,'default');
 });
 test('empty garage still grants no car and closing does not change scene',async()=>{
-  const e=await setup();e.api.openGarage();assert.match(e.get('.garage-empty').textContent,/还没有交通工具/);assert.equal(e.label('上车').disabled,true);assert.equal(e.label('小车充电暂未开放').disabled,true);e.api.close();assert.equal(e.api.visible,false);assert.equal(e.saved.inventory.transports.length,0);assert.equal(e.requests.length,0);
+  const e=await setup();e.api.openGarage();assert.match(e.get('.garage-empty').textContent,/还没有交通工具/);assert.equal(e.label('上车').disabled,true);assert.equal(e.label('小车充电').disabled,true);e.api.close();assert.equal(e.api.visible,false);assert.equal(e.saved.inventory.transports.length,0);assert.equal(e.requests.length,0);
 });
 test('optional unknown fields stay unknown; keyboard/focus isolated and close clears timers',async()=>{
   const e=await setup({inventory:{spirits:[{id:'dropBaby'}],transports:[]}});e.api.openSpirits();assert.equal(e.get('.storage-stars').getAttribute('aria-label'),'星级：—');assert.equal(e.get('.storage-catalogue-value').textContent,'—');assert.equal(e.get('.storage-temperament-value').textContent,'—');let stopped=false,prevented=false;const layer=e.get('#companionLayer');layer.events.keydown[0]({key:'ArrowLeft',stopPropagation(){stopped=true;},preventDefault(){prevented=true;}});assert.ok(stopped);assert.equal(prevented,false);layer.events.keydown[0]({key:'Escape',stopPropagation(){},preventDefault(){}});await settle();assert.equal(e.api.visible,false);assert.equal(e.intervals.size,0);
@@ -434,4 +434,16 @@ test('寻宝在本人小屋右侧，离开后失效，不在本地伪造成功�
   assert.deepEqual(calls,[['spiritTreasure','精灵寻宝']]);
   e.api.sceneChanged();b.click();assert.equal(calls.length,1);
   assert.equal(e.requests.some(r=>r.opts?.method==='POST'),false);
+});
+
+test('交通工具的电量和充电按钮读取服务端记录，选车不自动扣卡',async()=>{
+  const e=await setup({inventory:{spirits:[],items:[['充电卡','12053',3]],transports:[
+    ['40034','飞翔的茶杯',0,'Infinity','car-power-v1:0'],['f6','F6直升机',0,'Infinity','car-power-v1:35400000']
+  ]}});
+  const opened=[];e.context.BoxGame={openCharge:id=>opened.push(id)};
+  e.api.openGarage();assert.equal(e.label('我的赛车').textContent,'我的赛车');assert.match(e.get('.garage-battery').textContent,/电量 0 /);
+  assert.equal(e.label('上车').disabled,true);assert.equal(e.label('小车充电').disabled,false);
+  e.label('下一辆').click();assert.match(e.get('.garage-battery').textContent,/电量 295 /);
+  e.label('小车充电').click();assert.deepEqual(opened,['f6']);
+  assert.equal(e.requests.length,0);assert.equal(e.state.inventory.items.length,1);
 });

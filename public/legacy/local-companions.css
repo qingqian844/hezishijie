@@ -572,3 +572,9 @@
 .companion-fight .fight-vs{width:154px;left:435px}
 .companion-fight .fight-action-attack{text-shadow:0 1px #fff5bd}
 .companion-trial .storage-empty-bag{line-height:26px}
+
+.companion-panel .garage-charge{color:#fff;font-size:19px;text-shadow:0 1px 1px #671b0c;opacity:1;border-radius:9px;
+  background:linear-gradient(#ff8056,#d74028);border:2px solid #943320;box-shadow:0 2px 0 #80632e}
+.companion-panel .garage-charge:not(:disabled):is(:hover,:focus-visible){filter:brightness(1.14);outline:2px solid white}
+.companion-panel .garage-cars{top:394px;height:36px}
+.garage-battery{position:absolute;left:554px;top:437px;width:213px;text-align:center;font:bold 17px/27px "Microsoft YaHei",sans-serif;border-radius:18px;background:#fff5cd;color:#614322;border:1px solid #9c6323}

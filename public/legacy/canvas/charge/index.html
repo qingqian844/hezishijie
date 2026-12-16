@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>小车充电</title>
+  <link rel="stylesheet" href="charge.css?v=video-133">
+  <script defer src="../../local-api.js"></script>
+  <script defer src="charge.js?v=video-133"></script>
+</head>
+<body>
+  <main aria-labelledby="title">
+    <header><h1 id="title">小车充电</h1><strong id="stock">正在读卡…</strong></header>
+    <div class="work">
+      <aside>
+        <div class="sign" aria-hidden="true"><span>ϟ</span></div>
+        <h2>充电卡</h2>
+        <img src="../../UI/item/charge-card.svg" width="142" height="99" alt="">
+        <p>每张可行驶 <b>10 小时</b><br>每 10 分钟用 5 点电</p>
+        <div id="counts"></div>
+        <p class="rule">每位好友每天可帮一次<br>每日可帮、可收各 5 次</p>
+      </aside>
+      <section aria-label="充电操作">
+        <div id="toolbar"></div>
+        <div id="list"></div>
+        <div id="hint" role="status" aria-live="polite">正在连接充电机……</div>
+      </section>
+    </div>
+    <footer id="nav"></footer>
+  </main>
+</body>
+</html>

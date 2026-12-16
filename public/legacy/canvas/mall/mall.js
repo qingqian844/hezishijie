@@ -456,7 +456,7 @@ function showMallDuplicate(){
     return swal({content:content,className:'mall-purchase-duplicate',button:'知道了'});
 }
 // Source-led 12:08 receipt; only the purchase ACK below opens it.
-function showMallPurchaseSuccess(itemName,destination,awarded){
+function showMallPurchaseSuccess(itemName,destination,awarded,chargeCards){
     var content=document.createElement('div');content.className='mall-purchase-success-content';
     content.setAttribute('aria-label','购买成功');
     var art=document.createElement('img');art.className='mall-purchase-success-art';
@@ -464,7 +464,9 @@ function showMallPurchaseSuccess(itemName,destination,awarded){
     var copy=document.createElement('p');copy.className='mall-purchase-success-copy';
     copy.textContent='“'+String(itemName)+'”已经放入“'+destination+'”';
     content.append(art,copy);
-    if(Number.isSafeInteger(awarded)&&awarded>0){
+    if(chargeCards===1){
+        var card=document.createElement('p');card.className='mall-success-award';card.textContent='另赠充电卡 ×1，已放入背包';content.append(card);
+    }else if(Number.isSafeInteger(awarded)&&awarded>0){
         var bonus=document.createElement('p');bonus.className='mall-success-award';bonus.textContent='商城积分 +'+awarded;
         content.append(bonus);
     }
@@ -535,7 +537,7 @@ $(function() {
             var units=data.receipt?.units||data.receipt?.quantity;
             var product=item.find(function(row){return row.id===itemId;})||data.item;
             var destination=product?.type===2?'交通工具':'背包';
-            showMallPurchaseSuccess((data.item&&data.item.name||name)+(units>1?' × '+units:''),destination,data.receipt?.mallPointsAwarded);
+            showMallPurchaseSuccess((data.item&&data.item.name||name)+(units>1?' × '+units:''),destination,data.receipt?.mallPointsAwarded,data.chargeCards);
         })
         .catch(function(error){
             if(!BoxMallStore.isCurrent(scope))return;

@@ -14,12 +14,12 @@ async function fixture(t){
   const root=resolve(import.meta.dirname,'../work/test-databases');mkdirSync(root,{recursive:true});
   const directory=mkdtempSync(join(root,'transport-permissions-')),filename=join(directory,'world.sqlite');
   let time=Date.now(),serial=7965000,realtime;
-  const store=createStore({filename,now:()=>time,accountNumber:()=>String(++serial)});
+  const store=createStore({filename,now:()=>time,getLiveActor:(...args)=>realtime?.getLiveActor(...args),accountNumber:()=>String(++serial)});
   const api=createApi({store,rateLimits:false,onProfile:profile=>realtime.updateProfile(profile)});
   const server=createServer((req,res)=>api(req,res).then(ok=>{if(!ok){res.writeHead(404);res.end('{}');}}));
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const origin='http://127.0.0.1:'+server.address().port,sockets=[];
-  realtime=attachRealtime({server,store,origin,sceneIds:['coffee2','raceTrack']});
+  realtime=attachRealtime({server,store,origin,sceneIds:['coffee2','raceTrack','volcano'],now:()=>time});
   function user(){const p=store.createUser({name:'驾照速度隔离测试',passwordHash:'scrypt$isolated-transport-permissions'});return {account:p.account,cookie:'box_session='+store.createSession(p.account).token};}
   async function request(who,path,body,method=body===undefined?'GET':'POST'){
     const r=await fetch(origin+path,{method,headers:{...(who?{Cookie:who.cookie}:{}),...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});
@@ -123,4 +123,60 @@ test('交通工具第二页：原编号和八向车包为同一件商品，驾�
     const worn=await drive();assert.equal(worn.status,200);
     assert.equal(worn.body.profile.movementSpeed,speed);
   }
+});
+
+test('真实连接：赛车场赠卡即时通知已接受好友，火焰山充电只变更本人的交通工具',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user();
+  const root='/api/transport',action=root+'/action';
+  const gift={action:'help',day:'2000-01-01',requestId:'track-help-request-01',friend:b.account};
+  assert.equal((await x.request(null,root)).status,401);
+  assert.equal((await x.request(a,root)).body.code,'CHARGE_ROOM');
+  const driver=await x.connect(a),friend=await x.connect(b);
+  assert.equal((await x.request(a,root+'?owner='+b.account)).status,400);
+  assert.equal((await x.request(a,action,gift)).body.code,'CHARGE_ROOM');
+  x.store.respondFriend(b.account,x.store.requestFriend(a.account,b.account).request.id,'accept');
+  driver.send({type:'join',scene:'raceTrack',server:1});await driver.wait('presence',p=>p.self.scene==='raceTrack');
+  const read=await x.request(a,root);assert.equal(read.status,200);
+  const other={account:a.account,cookie:'box_session='+x.store.createSession(a.account).token};
+  assert.equal((await x.request(other,root)).body.code,'CHARGE_ROOM');
+  gift.day=read.body.charge.day;
+  assert.equal((await x.request(a,action+'?award=1',gift)).status,400);
+  assert.equal((await x.request(a,action,{...gift,amount:2})).status,400);
+  const from=friend.log.length;
+  const [one,two]=await Promise.all([x.request(a,action,gift),x.request(a,action,gift)]);
+  assert.equal(one.status,200);assert.equal(two.status,200);
+  assert.notEqual(one.body.replayed,two.body.replayed);
+  assert.ok(!('recipientProfile' in one.body)&&!('recipientProfile' in two.body));
+  assert.deepEqual(Object.keys(one.body.charge.friends[0]).sort(),['account','helped','name']);
+  const message=await friend.wait('account-profile',p=>p.profile.inventory.items.some(row=>row[1]==='12053'),from);
+  assert.deepEqual(message.profile.inventory.items,[['充电卡','12053',3]]);
+  assert.equal(x.store.getProfile(a.account).inventory.items.length,0);
+  assert.equal((await x.request(b,'/api/shop/purchase',{itemId:'40034'})).status,200);
+  friend.send({type:'join',scene:'volcano',server:1});await friend.wait('presence',p=>p.self.scene==='volcano');
+  const charge={action:'charge',day:gift.day,carId:'40034',energy:300,requestId:'real-use-request-002'};
+  const use=await x.request(b,action,charge);
+  assert.equal(use.status,200);assert.equal(use.body.charge.cars[0].energy,600);
+  assert.equal(use.body.profile.inventory.items.length,0);
+  assert.equal((await x.request(b,action,charge)).body.replayed,true);
+  assert.equal(driver.log.some(m=>m.type==='account-profile'&&m.profile.account===b.account),false);
+  assert.equal(friend.log.some(m=>m.type==='profile'&&(m.player.inventory||m.player.charge)),false);
+});
+
+test('行驶中正常换场触发电量耗尽：通知本人下车、速度恢复且不能重新装备空车',async t=>{
+  const x=await fixture(t),a=x.user();
+  await x.license(a);
+  x.store.purchase(a.account,'40034');
+  const p=x.store.getProfile(a.account);
+  p.inventory.transports[0].push('car-power-v1:500');
+  x.seed(a,{inventory:p.inventory,outfit:{hat:'40034'}});
+  const driver=await x.connect(a);
+  assert.equal(x.store.getProfile(a.account).movementSpeed,160);
+  x.advance(601);
+  driver.send({type:'join',scene:'raceTrack',server:1});
+  await driver.wait('error',p=>p.code==='CAR_BATTERY_EMPTY');
+  const end=await driver.wait('account-profile',p=>p.profile.outfit.hat==='default');
+  assert.equal(end.profile.movementSpeed,100);
+  assert.equal(end.profile.inventory.transports[0].at(-1),'car-power-v1:0');
+  const use=await x.request(a,'/api/profile',{outfit:{hat:'40034'}},'PATCH');
+  assert.equal(use.body.code,'CAR_BATTERY_EMPTY');
 });
