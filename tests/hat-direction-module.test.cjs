@@ -105,3 +105,19 @@ test('birth gift and historic 10026 both sit on the eight real, registered Kela 
  }
  assert.equal(dirs.size,8);
 });
+
+test('绿色小卫士五张供图覆盖八向，保留弹簧并与旧编号共用注册点',()=>{
+  const {root}=fixture(),inventory=root.BoxInventory;
+  const variants=new Set();
+  for(let dir=0;dir<8;dir++){
+    const cfg=inventory.describeHat('guard',dir),alias=inventory.describeHat('10024',dir);
+    assert.deepEqual({...alias},{...cfg,id:'10024'});
+    const png=fs.readFileSync(path.join(candidate,'public/legacy',cfg.src));
+    assert.ok(Math.abs(cfg.width*png.readUInt32BE(20)/png.readUInt32BE(16)-cfg.height)<0.01);
+    assert.equal(cfg.top+cfg.height,54);assert.equal(cfg.left+cfg.width/2,26.5);
+    assert.equal(cfg.showFoot,true);assert.equal(cfg.showBody,false);
+    variants.add(cfg.src+':'+cfg.mirror);
+    assert.equal(inventory.describeHat('10110',dir).src,inventory.describeHat('zztest',dir).src);
+  }
+  assert.equal(variants.size,8);
+});

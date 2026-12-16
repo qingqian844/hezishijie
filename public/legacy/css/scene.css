@@ -296,7 +296,7 @@
 #stonehengeO{top: -550px;left: 0;width: 215px;height: 145px;}
 #tribe{top: -470px;left: 370px;width: 85px;height: 60px;}
 #tribeO{top: -140px;left: 325px;width: 115px;height: 75px;}
-#avatarMachine{top: -495px;left: 624px;width: 111px;height: 80px;}
+#avatarMachine{top: -501px;left: 591px;width: 123px;height: 80px;padding-bottom:17px;margin-bottom:-17px;box-sizing:content-box;}
 #forest{top: -700px;left: 895px;width: 128px;height: 90px;}/* 恐龙丛林 */
 /* Forest nest and the carnivorous flower in the current 1024 × 645 art. */
 #egg1{position:absolute;top:197px;left:786px;width:72px;height:74px;z-index:2;background:url('../map/active/egg.png') center/contain no-repeat;}

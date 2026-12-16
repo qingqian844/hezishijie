@@ -41,7 +41,7 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
   });
   const thumbnails=new Set(["10031","10086","10085","10038","10030","10123","10029","10023","10147","10224","10196","10192","10191"]);
   const cars=new Set(['falalabaozi','aomamabanma']);
-  const aliases=Object.freeze({'10104':'share','10112':'bee','40002':'falalabaozi','40001':'aomamabanma','40000':'snailcar','10158':'beegift','10159':'ice','10197':'paopaotun'});
+  const aliases=Object.freeze({'10024':'guard','10110':'zztest','10104':'share','10112':'bee','40002':'falalabaozi','40001':'aomamabanma','40000':'snailcar','10158':'beegift','10159':'ice','10197':'paopaotun'});
   const canonical=value=>Object.hasOwn(aliases,value)?aliases[value]:String(value);
   const image=id=>'assets/wear/video/'+id+'.svg';
   const compass=['S','SE','E','NE','N','NW','W','SW'];
@@ -74,6 +74,15 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
           crop:{x:frame.x,y:0,width,height}},
         headAnchor:{space:'frame-pixels-before-mirror',source,target:[cx,contact],
           sheetSource:[frame.x+source[0],anchorY],kind:'vector-contact',placementAlreadyApplied:true}};
+    }
+    if(id==='guard'){
+      // Five supplied views, including the front diagonal already used by
+      // draw-and-guess. Seat the bottom of each shell on the same spring.
+      const [file,width,w,h]=[['guard',55,120,128],['guard-ld',60,125,129],
+        ['guard-l',50,101,122],['guard-lt',55,112,120],['guard-t',55,116,116]][side];
+      const height=width*h/w,src='canvas/'+(side===1?'drawAndGuess':'mall')+'/assets/wear/'+file+'.png';
+      return {id,src,width,height,top:54-height,left:26.5-width/2,mirror:dir>0&&dir<4,
+        attachmentRole:'costume',scale:1,showBody:false,showFoot:true,paddingBottom:0};
     }
     // This costume contains its own face. Never show the square or its
     // spring through the wings. Three-quarter and side art face opposite ways.
@@ -110,7 +119,7 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
     return null;
   }
   function icon(id){
-    if(canonical(id)==='bee')return describe(id,0);
+    if(['bee','guard'].includes(canonical(id)))return describe(id,0);
     if(thumbnails.has(id))return {src:image(id)};
     if(Object.hasOwn(strips,id))return describe(id,0);
     return null;
@@ -146,6 +155,7 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
     '10206':'第三届盒帽设计大赛冠军作品！',
     '10168':'戴上铅笔帽，开心上学校。',
     share:'交换礼物盒，得到幸福种子，花儿快高长大！',
+    guard:'戴上绿色小卫士，齐心打败风沙怪！',
     bee:'戴上小蜜蜂，去朋友小家，为花授粉啦！',
     '12108':'小家院子的花结出的果实。',
     '12139':'帮朋友小家花朵授粉获得。',

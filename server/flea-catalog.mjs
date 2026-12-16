@@ -6,7 +6,7 @@ import {FURNITURE} from './life-catalog.mjs';
 import {MINERALS,mineralFor} from './mining-catalog.mjs';
 import {existsSync} from 'node:fs';
 export const FLEA_RULES=Object.freeze({rulesVersion:'local-flea-market-v1',zones:50,slotsPerZone:20,rentCoins:200,rentStartHour:9,rentEndHour:21,timezone:'Asia/Shanghai',utcOffsetMs:28800000,rentalDuration:null,rentalMode:'until-manual-release',refundCoins:0,transactionFee:0,maxListings:20,maxQuantity:100,maxUnitPrice:1000000,maxBalance:1000000000,capacities:Object.freeze({items:10000,gems:2000,furniture:200,caps:10000,transports:10000}),sourceCategories:Object.freeze(['magic-items','gems','miscellaneous']),localCategories:Object.freeze(['items','gems','furniture','caps','transports']),originalCategoryRestrictions:null,originalSalePrices:null,originalRentalDuration:null,originalTimezone:null,originalListingProtocol:null,originalTransactionFee:null,missionTrigger:'openStall-or-openShelf'});
-const aliases=new Map(CATALOG.flatMap(item=>[item.id,...(item.aliases||[])].map(id=>[id,item.id])));for(const [a,b]of [['baozi','10180'],['no7','10020']])aliases.set(a,b);
+const aliases=new Map(CATALOG.flatMap(item=>[item.id,...(item.aliases||[])].map(id=>[id,item.id])));for(const [a,b]of [['baozi','10180'],['no7','10020'],['10024','guard']])aliases.set(a,b);
 export const fleaItemIdentity=(category,id)=>category==='gems'?(mineralFor(id)?.id??String(id)):['caps','transports'].includes(category)?aliases.get(String(id))??String(id):String(id);
 const safeText=value=>typeof value==='string'&&value.length>0&&value.length<=120&&!/[\u0000-\u001f\u007f]/.test(value);
 const iconCache=new Map();

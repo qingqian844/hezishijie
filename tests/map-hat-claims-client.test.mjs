@@ -128,3 +128,33 @@ test('the station sign claims the exact pack once without equipping or showing a
     assert.equal(e.notices.filter(n=>n.title==='圣诞帽').length,leave?0:1);
   }
 });
+
+test('绿色小卫士和小蜜蜂分别在沙漠和广场可用，变身只在服务器确认后发生',async()=>{
+  for(const hat of [{claim:'guard',scene:'6',hotspot:'getGuardCap',name:'绿色小卫士'},
+    {claim:'bee',scene:'square',hotspot:'beeIncubator',name:'蜜蜂孵化器',autoEquip:true}]){
+    const e=environment(hat),p=e.profile();
+    e.claim();e.claim();onlyClaim(e,hat);
+    assert.deepEqual(e.profile(),p);
+    e.ack(0,{profile:e.grant()});await flush();
+    assert.equal(granted(e,hat).length,1);assert.equal(e.profile().outfit.hat,hat.autoEquip?'bee':p.outfit.hat);
+    assert.equal(e.notices.at(-1).title,hat.name);
+    if(hat.autoEquip){e.claim();assert.match(e.notices.at(-1).text,/已经变成/);onlyClaim(e,hat);}
+  }
+});
+
+test('沉睡器先确认：拒绝、离场或断开后不可换帽，确认后才同步穿戴',async()=>{
+  const hat={claim:'avatar',scene:'dinosaur',hotspot:'avatarMachine',name:'沉睡器'};
+  for(const action of ['cancel','leave','offline','confirm']){
+    const e=environment(hat);e.claim();e.claim();
+    assert.equal(e.prompts.length,1);assert.match(e.prompts[0].options.text,/免费领取并戴上/);
+    assert.equal(e.requestCalls.length,0);
+    if(action==='leave')e.ctx.BoxScenes.load('beach');
+    if(action==='offline')e.ctx.BoxOnline.ready=false;
+    e.prompts[0].resolve(action!=='cancel');await flush();
+    if(action!=='confirm'){assert.equal(e.requestCalls.length,0);continue;}
+    onlyClaim(e,hat);const p=e.profile();
+    e.ack(0,{profile:{...p,revision:p.revision+1,outfit:{hat:'zztest'},
+      inventory:{...p.inventory,caps:[...p.inventory.caps,['zztest','阿凡达帽',0,'Infinity']]}}});
+    await flush();assert.equal(e.profile().outfit.hat,'zztest');assert.match(e.notices.at(-1).text,/龙嘴/);
+  }
+});

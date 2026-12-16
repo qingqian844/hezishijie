@@ -8,7 +8,7 @@
   // Locomotion belongs to the equipped item, not its speed or whether its
   // art happens to include the box. Numeric catalog IDs and preserved source
   // aliases must agree for both the owner and every remote avatar.
-  const MEMBER_IDS=new Set(['zztest','10075','10224','paopaotun','10197','10196','10191','10192']);
+  const MEMBER_IDS=new Set(['zztest','10110','10075','10224','paopaotun','10197','10196','10191','10192']);
   const TRANSPORT_IDS = new Set(['snailcar','40000','40001','40002','40004','f6','40005','40006','zhentan007','40007','paopaohu','40008','tieniuiniu','40009','40028','40029','40034','teacup','aomamabanma','falalabaozi']);
   const FLOAT_IDS = new Set(['swim','10040','shark','10033','space','10007','no7','10020','bee','10112','ghost','soul','ice','10159','airballon','10119','smile','cloud','change','mooncake']);
   function motionFor(id) {
@@ -409,6 +409,7 @@
     const packId = PACK_ALIASES[alias] || alias, pack = PACK_IDS.has(packId) && window.CAP_PACKS?.[packId];
     if (packId==='kucha') return ASSET+'wear/custom/kucha/sw.png';
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
+    if (alias==='guard') return ASSET+'wear/guard.png';
     if (alias==='bee') return 'life/yard/bee.png';
     if (row.id === 'diaochan') return ASSET + 'wear/diaochan.svg';
     if (row.id === '10119') return ASSET + 'wear/airballon.png';

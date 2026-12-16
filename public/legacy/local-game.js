@@ -368,7 +368,11 @@
   const quayClaims=new Map();
   const mapHatClaims=new Map();
   async function claimMapHat(claim){
-    const info={christmas:{scene:'1',name:'圣诞帽',ids:['10084']},space:{scene:'mall',name:'太空头盔',ids:['space','10007']},shark:{scene:'matou',name:'鲨鱼帽',ids:['shark','10033']}}[claim];
+    const info={
+      guard:{scene:'6',name:'绿色小卫士',ids:['guard','10024']},
+      bee:{scene:'square',name:'蜜蜂孵化器',ids:['bee','10112'],effect:'变身小蜜蜂成功！快到朋友的小家，给花儿授粉吧！'},
+      avatar:{scene:'dinosaur',name:'沉睡器',ids:['zztest','10110'],effect:'你已经戴上阿凡达帽了！去右边的恐龙丛林找找龙嘴吧！'},
+      christmas:{scene:'1',name:'圣诞帽',ids:['10084']},space:{scene:'mall',name:'太空头盔',ids:['space','10007']},shark:{scene:'matou',name:'鲨鱼帽',ids:['shark','10033']}}[claim];
     const context=npcSyncIdentity();
     if(!info||npcPageHidden||context.scene!==info.scene||!context.account)return;
     if(!window.BoxOnline?.ready){modal('系统提示','场景正在连接，请稍后再领取。');return;}
@@ -377,10 +381,23 @@
     const slot={...context,context,identityEpoch:npcIdentityEpoch,generation:npcGeneration};mapHatClaims.set(key,slot);
     const current=()=>!npcPageHidden&&mapHatClaims.get(key)===slot&&slot.identityEpoch===npcIdentityEpoch&&slot.generation===npcGeneration&&npcSameContext(context,npcSyncIdentity());
     try{
+      if(info.effect){
+        const p=window.BoxAPI.getProfile();
+        if(info.ids.includes(String(p.outfit?.hat))){
+          modal(info.name,claim==='bee'?'你已经变成小蜜蜂啦！可以去朋友家给花儿授粉了。':info.effect);return;
+        }
+        if(claim==='avatar'){
+          const have=p.inventory.caps.some(row=>info.ids.includes(String(row[0])));
+          if(!await modal(info.name,'要'+(have?'戴上背包里的':'免费领取并戴上')+'阿凡达帽，去恐龙丛林探险吗？',true)||!current()||!window.BoxOnline?.ready)return;
+        }
+      }
       const data=await window.BoxAPI.request('/api/claims',{method:'POST',body:{claim},adoptProfile:false});
       if(!npcCanAdopt(slot,data.profile))return;
       window.BoxAPI.adopt(data.profile);
-      if(current()){const wearing=info.ids.includes(String(window.BoxAPI.getProfile()?.outfit?.hat));modal(info.name,data.alreadyOwned?'你已经有'+info.name+'了，可在背包的盒帽栏使用。':wearing?'领取成功，'+info.name+'已经帮你戴上了！':'领取成功，'+info.name+'已放入背包，请在盒帽栏戴上。');}
+      if(current()){
+        const wearing=info.ids.includes(String(window.BoxAPI.getProfile()?.outfit?.hat));
+        if(info.effect){if(wearing)modal(info.name,info.effect);return;}
+        modal(info.name,data.alreadyOwned?'你已经有'+info.name+'了，可在背包的盒帽栏使用。':wearing?'领取成功，'+info.name+'已经帮你戴上了！':'领取成功，'+info.name+'已放入背包，请在盒帽栏戴上。');}
     }catch(error){if(current()){if(error?.code==='ALREADY_CLAIMED')modal(info.name,'你已经领取过'+info.name+'，可在背包的盒帽栏使用。');else reportError(error);}}
     finally{if(mapHatClaims.get(key)===slot)mapHatClaims.delete(key);}
   }
@@ -602,6 +619,9 @@
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='getGuardCap'){claimMapHat('guard');return;}
+    if(id==='beeIncubator'){claimMapHat('bee');return;}
+    if(id==='avatarMachine'){claimMapHat('avatar');return;}
     if(id==='free-gift'){claimMapHat('christmas');return;}
     if(id==='hall-help'&&scene==='townHall'){closeAll();stop();window.BoxHandbook?.showHelp();return;}
     if(id==='egg1'&&scene==='forest'){

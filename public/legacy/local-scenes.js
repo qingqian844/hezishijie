@@ -297,7 +297,7 @@
         if(tooltipLabel)el.setAttribute('aria-label',tooltipLabel);
         const wetlandLandmark=id==='7'&&['marshO','treeHouse','soccer','rainmaking','moodnote'].includes(op.id);
         const park=id==='2';
-        const action=['free-gift','npc-fireworks','hall-help','egg1','dragonMouth','plazaExit'].includes(op.id);
+        const action=['getGuardCap','avatarMachine','beeIncubator','free-gift','npc-fireworks','hall-help','egg1','dragonMouth','plazaExit'].includes(op.id);
         if(op.id==='plazaExit')el.textContent='回车站';
         if(park&&op.id==='dreamFactory'){
           const slate=document.createElement('div'),strip=document.createElement('span');

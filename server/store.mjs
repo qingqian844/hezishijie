@@ -213,15 +213,41 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     const sameItem=new Set([item.id,...(item.aliases||[])]);
     return mutate(account,p=>{const rows=p.inventory[item.category];if(rows.some(row=>sameItem.has(String(row[0]))))throw new ApiError(409,'ALREADY_OWNED','你已经拥有这件商品');if(p.coins<item.price)throw new ApiError(409,'INSUFFICIENT_FUNDS','盒币不足');p.coins-=item.price;rows.push([item.id,item.name,0,'Infinity']);missions.missionHooks.shopPurchased(p,{itemId:item.id,receiptId:randomUUID()});return {item};});
   }
+  // A transformation may be used again after changing hats. Reuse the
+  // actual inventory row, even for a legacy save, rather than minting a
+  // second wearable or keeping a transient client-only costume.
+  function transformAtMachine(account,claim){
+    const bee=claim==='bee';
+    const item=bee?{id:'bee',name:'小蜜蜂帽',aliases:['10112'],category:'caps',price:0}:CATALOG.find(row=>row.id==='zztest');
+    return transaction(()=>{
+      const p=requireProfile(account);
+      if(p.scene!==(bee?'square':'dinosaur'))throw new ApiError(409,'CLAIM_SCENE_REQUIRED',bee?'请到盒子广场使用蜜蜂孵化器。':'请到恐龙岛使用沉睡器。');
+      if(!item?.aliases?.length)throw new ApiError(409,'ITEM_NOT_FOUND','变身装扮暂时不可用。');
+      const ids=[item.id,...item.aliases];
+      if(ids.some(id=>flea.isFleaReserved(account,'caps',id)))throw new ApiError(409,'FLEA_ITEM_RESERVED','帽子仍在跳蚤市场托管。');
+      const owned=p.inventory.caps.find(row=>ids.includes(String(row[0])));
+      const id=owned?String(owned[0]):item.id;
+      if(!owned){
+        if(item.price!==0||item.category!=='caps'||item.purchasable===false||(item.currency&&item.currency!=='coins'))
+          throw new ApiError(409,'ITEM_NOT_FREE','请先到盒子商城获得这件装扮。');
+        if(p.inventory.caps.length>=10000)throw new ApiError(409,'BAG_FULL','背包已满，先整理盒帽吧。');
+        p.inventory.caps.push([id,item.name,0,'Infinity']);
+      }
+      if(!owned||p.outfit?.hat!==id){p.outfit={hat:id};persist(p);}
+      return {profile:p,alreadyOwned:!!owned,item:{id,category:'caps',name:item.name,sourceId:item.aliases[0]}};
+    });
+  }
   function claimGift(account,claim) {
+    if(claim==='bee'||claim==='avatar')return transformAtMachine(account,claim);
     // Legacy standalone imports may explicitly use the NW gift contract.
     // The game server never offers permanent items via the old HTTP route.
     if(!legacyQuayGifts&&(claim==='shark'||claim==='swim'))throw new ApiError(409,'QUAY_RENTAL_REQUIRED','请到码头选择天数并确认租借。');
     // NW core.js getCap grants scene hats for free; only a newly granted
     // shark/swim cap auto-equips. Preserve source IDs in historical rows.
-    const gifts={christmas:['10084','圣诞帽'],baozi:['baozi','包子帽'],police:['10318','警察帽'],swim:['swim','救生圈'],space:['space','太空头盔'],shark:['shark','鲨鱼帽']};if(typeof claim!=='string'||!Object.hasOwn(gifts,claim))throw new ApiError(404,'CLAIM_NOT_FOUND','赠送物品不存在');const gift=gifts[claim];
-    const sceneHatSources={christmas:'10084',swim:'10040',space:'10007',shark:'10033'},sourceId=sceneHatSources[claim],ids=sourceId?[...new Set([gift[0],sourceId])]:claim==='baozi'?['baozi','10180']:[gift[0]];
+    const gifts={guard:['guard','绿色小卫士'],christmas:['10084','圣诞帽'],baozi:['baozi','包子帽'],police:['10318','警察帽'],swim:['swim','救生圈'],space:['space','太空头盔'],shark:['shark','鲨鱼帽']};if(typeof claim!=='string'||!Object.hasOwn(gifts,claim))throw new ApiError(404,'CLAIM_NOT_FOUND','赠送物品不存在');const gift=gifts[claim];
+    const sceneHatSources={guard:'10024',christmas:'10084',swim:'10040',space:'10007',shark:'10033'},sourceId=sceneHatSources[claim],ids=sourceId?[...new Set([gift[0],sourceId])]:claim==='baozi'?['baozi','10180']:[gift[0]];
     return mutate(account,p=>{
+      if(claim==='guard'&&p.scene!=='6')throw new ApiError(409,'CLAIM_SCENE_REQUIRED','请到吐哈拉沙漠领取绿色小卫士。');
       if(claim==='christmas'&&p.scene!=='1')throw new ApiError(409,'CLAIM_SCENE_REQUIRED','请到中央车站领取圣诞帽。');
       if(claim==='space'&&p.scene!=='mall')throw new ApiError(409,'CLAIM_SCENE_REQUIRED','请到盒子商城领取太空头盔。');
       if(claim==='shark'&&p.scene!=='matou')throw new ApiError(409,'CLAIM_SCENE_REQUIRED','请到巴拉布城东码头领取鲨鱼帽。');
@@ -230,6 +256,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       // listing must not be bypassed by granting its NW wearable alias.
       if(sourceId&&ids.some(id=>flea.isFleaReserved(account,'caps',id)))throw new ApiError(409,'FLEA_ITEM_RESERVED','同型帽子或交通工具仍在跳蚤市场托管');
       const existing=p.inventory.caps.find(row=>ids.includes(String(row[0])));
+      if(!existing&&p.inventory.caps.length>=10000)throw new ApiError(409,'BAG_FULL','背包已满，先整理盒帽吧。');
       run('INSERT INTO claims VALUES(?,?,?)',account,claim,now());
       if(!existing){p.inventory.caps.push([gift[0],gift[1],0,'Infinity']);if(claim==='swim'||claim==='shark')p.outfit={hat:gift[0]};}
       return {item:{id:existing?String(existing[0]):gift[0],name:gift[1],category:'caps',...(claim==='baozi'?{sourceId:'10180'}:sourceId?{sourceId}:{})},...(sourceId?{alreadyOwned:!!existing}:{})};

@@ -116,3 +116,56 @@ test('station Christmas gift grants one wearable, preserves the balance, and res
   const held=x.snapshot(b);assert.equal((await x.claim(b,'christmas')).body.code,'FLEA_ITEM_RESERVED');
   assert.deepEqual(x.snapshot(b),held);
 });
+
+test('吐哈拉沙漠领取绿色小卫士，身份互认、一次领取、不强制换装',async t=>{
+  const x=await fixture(t),a=x.user();
+  assert.equal((await x.claim(a,'guard')).body.code,'CLAIM_SCENE_REQUIRED');
+  x.visit(a,'6');
+  const initial=x.store.getProfile(a.account);
+  const replies=await Promise.all([x.claim(a,'guard'),x.claim(a,'guard')]);
+  assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);
+  const {item,profile}=replies.find(row=>row.status===200).body;
+  assert.deepEqual(item,{id:'guard',sourceId:'10024',name:'绿色小卫士',category:'caps'});
+  assert.deepEqual(profile.outfit,initial.outfit);
+  assert.equal(profile.coins,initial.coins);
+  assert.deepEqual(profile.inventory.caps.at(-1),['guard','绿色小卫士',0,'Infinity']);
+  assert.equal((await x.request(a,'/api/profile',{outfit:{hat:'guard'}},{method:'PATCH'})).body.profile.outfit.hat,'guard');
+  const b=x.user();x.visit(b,'6');x.seed(b,p=>{p.inventory.caps=[['10024','原有卫士',0,'Infinity']];});
+  assert.deepEqual((await x.claim(b,'guard')).body.profile.inventory.caps,[['10024','原有卫士',0,'Infinity']]);
+});
+
+test('孵化器和沉睡器：校验地点、首次变身、重复点击、摘下再穿、保留旧编号',async t=>{
+  const x=await fixture(t);
+  for(const [claim,scene,id,alias] of [['bee','square','bee','10112'],['avatar','dinosaur','zztest','10110']]){
+    const a=x.user(),b=x.user();
+    assert.equal((await x.claim(a,claim)).body.code,'CLAIM_SCENE_REQUIRED');
+    x.visit(a,scene);const before=x.store.getProfile(a.account);
+    const results=await Promise.all([x.claim(a,claim),x.claim(a,claim)]);
+    assert.deepEqual(results.map(r=>r.status),[200,200]);
+    assert.deepEqual(results.map(r=>r.body.alreadyOwned).sort(),[false,true]);
+    const p=x.store.getProfile(a.account);
+    assert.equal(p.outfit.hat,id);
+    assert.equal(p.inventory.caps.length,before.inventory.caps.length+1);
+    assert.equal(p.coins,before.coins);assert.equal(p.revision,before.revision+1);
+    assert.equal((await x.request(a,'/api/profile',{outfit:{hat:'default'}},{method:'PATCH'})).status,200);
+    const again=(await x.claim(a,claim)).body.profile;
+    assert.deepEqual(again.inventory,p.inventory);assert.equal(again.outfit.hat,id);
+    x.visit(b,scene);
+    const legacy=[[alias,'保留旧编号',0,'Infinity']];
+    x.seed(b,p=>{p.inventory.caps=legacy;});
+    const old=(await x.claim(b,claim)).body.profile;
+    assert.equal(old.outfit.hat,alias);assert.deepEqual(old.inventory.caps,legacy);
+    if(id==='zztest')assert.throws(()=>x.store.purchase(b.account,id),{code:'ALREADY_OWNED'});
+  }
+});
+
+test('托管的旧编号不能通过地图赠礼或变身重复拿取',async t=>{
+  const x=await fixture(t);
+  for(const [claim,scene,alias] of [['guard','6','10024'],['avatar','dinosaur','10110']]){
+    const a=x.user();x.seed(a,p=>{p.inventory.caps=[[alias,'托管装扮',0,'Infinity']];});
+    const escrow=x.escrow(a,alias);x.visit(a,scene);const before=x.snapshot(a);
+    assert.equal((await x.claim(a,claim)).body.code,'FLEA_ITEM_RESERVED');
+    assert.deepEqual(x.snapshot(a),before);
+    x.visit(a,'shichang01');escrow.withdraw();escrow.release();
+  }
+});
