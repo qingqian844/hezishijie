@@ -539,6 +539,20 @@
         const pending=npcClaims.get(context.account);
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
+        if(id==='npc-sesame'&&context.scene==='4'||context.scene==='townHall2'&&['npc-cattle','npc-tiger'].includes(id)||
+            id==='shopkeeper'&&context.scene==='mall'){
+          if(!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);
+          // The two New Year visitors share a scene, not a conversation.
+          // Indices below refer to the speaker's archived lines only.
+          if(id==='shopkeeper'||id==='npc-sesame'&&step===0&&i===0){
+            stop();openFrame('canvas/mall/mall.html'+(id==='shopkeeper'?'':'#mooncake'),'盒子商城');return;
+          }
+          const next=id==='npc-sesame'?(step===0?1:step===1?2+i:null):step===0&&i===0?1:null;
+          const line=next===null?null:window.BoxScenes.scenes[context.scene]?.dialogues?.filter(row=>row.name===d.name)[next];
+          if(line)npcDialogue(line,id,next);
+          return;
+        }
         if(id==='mayor'&&context.scene==='townHall'||id==='coder'&&context.scene==='factory'){
           if(npcTicketCurrent(ticket)){
             if(id==='coder'&&i===1){stop();closeAll();window.BoxMissions?.open();}

@@ -524,3 +524,33 @@ test('路易88：城西接收购摊与城西轶事；海滩不跳城西任务；
   assert.deepEqual(calls,['lu88Sale','lu88Sale']);assert.deepEqual(tasks,['1032']);
   assert.equal(e.transport.length,0);
 });
+
+test('坏芝麻两条问答和两种头像，卡托尔与泰小戈分别续接自己的对白，旧回复失效',()=>{
+  const e=environment();
+  const visit=id=>{e.ctx.BoxScenes.scenes[id]=scenes[id];e.ctx.BoxScenes.load(id);e.adoptReal(savedProfile(e,{scene:id,visitOwner:''}));};
+  const talk=(id,index)=>e.open(id,scenes[e.ctx.BoxGame.scene].dialogues[index]);
+  visit('4');
+  for(const i of [0,1]){
+    talk('npc-sesame',0);const old=e.control('event2');old.click();old.onclick();
+    assert.equal(e.control('npcMsg').textContent,scenes['4'].dialogues[1].text);
+    e.control('event'+(i+1)).click();
+    const end=scenes['4'].dialogues[2+i];assert.equal(e.control('npcMsg').textContent,end.text);
+    assert.ok(e.control('npcPhoto').style.backgroundImage.includes(end.portrait));
+    e.control('event1').click();assert.equal(e.dialog().style.display,'none');
+  }
+  talk('npc-sesame',0);const old=e.control('event1');visit('townHall2');old.onclick();assert.equal(frame(e),null);
+  for(const [id,index] of [['npc-cattle',0],['npc-tiger',2]]){
+    talk(id,index);e.control('event1').click();
+    assert.equal(e.control('npcMsg').textContent,scenes.townHall2.dialogues[index+1].text);
+    e.control('event1').click();assert.equal(e.dialog().style.display,'none');
+    talk(id,index);e.control('event2').click();assert.equal(e.dialog().style.display,'none');
+  }
+  assert.equal(e.transport.length,0);
+});
+test('淘店长和月饼邀请只打开商城，不会直接购买',()=>{
+  for(const [room,id,hash] of [['4','npc-sesame','#mooncake'],['mall','shopkeeper','']]){
+    const e=environment();e.ctx.BoxScenes.load(room);e.adoptReal(savedProfile(e,{scene:room,visitOwner:''}));
+    e.open(id,scenes[room].dialogues[0]);const control=e.control('event1');control.click();control.onclick();
+    assert.equal(frame(e).src,'canvas/mall/mall.html'+hash);assert.equal(e.transport.length,0);
+  }
+});

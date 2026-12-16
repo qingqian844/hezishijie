@@ -101,3 +101,15 @@ test('a stale bulletin target, a missing item or a changed tab cannot override t
  slow.get('#tabSq').click();done({items:CATALOG});await settle();
  assert.equal(slow.document.body.dataset.mallCategory,'sq');assert.equal(slow.purchases.length,0);
 });
+
+test('中秋邀请按现有社区目录定位月饼帽，只预览不购买，切换分类优先于慢响应',async()=>{
+ const e=await setup({hash:'#mooncake'});
+ assert.equal(e.document.body.dataset.mallCategory,'sq');assert.equal(e.get('#pvName').textContent,'月饼帽');
+ assert.equal(e.card('mooncake').dataset.spotlight,'true');assert.equal(e.all('.mall-recent-line').length,0);
+ assert.equal(e.purchases.length,0);assert.equal(e.dialogs.length,0);
+ const missing=await setup({hash:'#mooncake',catalogReady:Promise.resolve({items:CATALOG.filter(row=>row.id!=='mooncake')})});
+ assert.equal(missing.document.body.dataset.mallCategory,'rec');
+ let done;const slow=await setup({hash:'#mooncake',catalogReady:new Promise(resolve=>done=resolve)});
+ slow.get('#tabJt').click();done({items:CATALOG});await settle();
+ assert.equal(slow.document.body.dataset.mallCategory,'jt');assert.equal(slow.purchases.length,0);
+});

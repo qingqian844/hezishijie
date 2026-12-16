@@ -557,9 +557,9 @@ $(function() {
     document.querySelector('#mallCrystalRefresh')?.addEventListener('click',function(){BoxMallStore.refreshWallet();});
     document.querySelector('#mallPurchaseRetry')?.addEventListener('click',function(){var p=BoxMallStore.state.pending;if(!p||p.inflight||buying)return;buying=true;var scope=BoxMallStore.capture();updateBuyButtons();finishPurchase(BoxMallStore.retry(),p.name,scope,p.itemId);});
     window.addEventListener('pagehide',unsubscribe,{once:true});
-    // A historic offer is not an entitlement. Its single, fixed deeplink
-    // previews the current item; the normal server-backed buy flow is unchanged.
-    var requested=window.location?.hash==='#snailcar';
+    // Fixed links only open a preview. Prices and ownership come from the
+    // current server catalogue, not from the NPC or a URL parameter.
+    var requested=window.location?.hash==='#snailcar'?'snailcar':window.location?.hash==='#mooncake'?'mooncake':null;
     item=[];
     buildList();
     BoxMallStore.ready.then(function(catalog){
@@ -580,13 +580,21 @@ $(function() {
                 curCat='magic';$('.mallTab').removeClass('active');$('#tabSq').addClass('active');
             }
         }
-        var target=requested&&item.find(function(row){return row.id==='snailcar'&&row.type===CATTYPE.jt;});
-        if(target&&mallTransportSourcePage(target)>0){
+        var target=requested&&item.find(function(row){return row.id===requested&&row.type===(requested==='snailcar'?CATTYPE.jt:CATTYPE.sq);});
+        if(target&&requested==='mooncake'){
+            curCat='sq';
+            var hats=catRows();
+            curPage=mallPageKeys(hats).find(function(page){
+                return mallRowsForPage(hats,page).some(function(entry){return entry.row===target;});
+            })||1;
+            curPageGroup=typeof curPage==='number'?Math.floor((curPage-1)/8):0;
+            $('.mallTab').removeClass('active');$('#tabSq').addClass('active');
+        }else if(target&&mallTransportSourcePage(target)>0){
             curCat='jt';curPage=mallTransportSourcePage(target);curPageGroup=0;
             $('.mallTab').removeClass('active');$('#tabJt').addClass('active');
         }else if(curCat==='jt')curPage=mallEntryPage(catRows());
         coin=BoxMallStore.read().coins;heziCoin.paint(coin);buildList();
-        if(target&&curCat==='jt'){
+        if(target&&(curCat==='jt'||curCat==='sq')){
             var card=Array.from(document.querySelectorAll('.mallItem')).find(function(el){return el.dataset.itemId===target.id;});
             if(card){card.dataset.spotlight='true';pvShow(target);}
         }

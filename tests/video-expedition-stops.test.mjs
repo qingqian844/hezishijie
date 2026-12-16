@@ -264,3 +264,24 @@ test('six original mirror gates work both ways; only the two unarchived views re
     assert.throws(()=>validateCatalog(invalid));
   }
 });
+
+test('原有姓名和对话泡泡可按任意顺序装入，重复切图不丢失、不重复',()=>{
+  const {api,get,load,opened}=world();let pairs=0;
+  for(const room of ['1','5','mall','townHall','bank','mail','square','nongshe','treeHouse','townHall2']){
+    load(room);load(room);
+    const ops=api.scenes[room].ops;
+    for(const tag of ops.filter(op=>op.op==='sceneName'&&ops.some(p=>p.op==='bubble'&&p.id===op.id))){
+      const el=get(tag.id);
+      assert.equal(el.querySelectorAll('.bubble').length,1,tag.id);
+      assert.equal(el.querySelectorAll('.npcSceneName').length,1,tag.id);
+      assert.equal(el.querySelector('.npcSceneName').textContent,tag.text);
+      pairs++;
+    }
+  }
+  assert.ok(pairs>=12);
+  for(const [room,id,name] of [['4','npc-sesame','坏芝麻'],['townHall2','npc-cattle','卡托尔'],['townHall2','npc-tiger','泰小戈'],['mall','shopkeeper','淘店长']]){
+    load(room);const actor=get(id);assert.equal(actor.getAttribute('aria-label'),name);
+    actor.emit('keydown',{key:'Enter'});assert.deepEqual(opened.at(-1).slice(0,3),[id,name,room]);
+    const count=opened.length;load('3');actor.click();assert.equal(opened.length,count);
+  }
+});

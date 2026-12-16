@@ -630,7 +630,7 @@
       {
         "id": "npc-sesame",
         "type": 0,
-        "label": ""
+        "label": "坏芝麻"
       }
     ],
     "doors": [
@@ -782,12 +782,12 @@
       {
         "id": "npc-cattle",
         "type": 0,
-        "label": ""
+        "label": "卡托尔"
       },
       {
         "id": "npc-tiger",
         "type": 0,
-        "label": ""
+        "label": "泰小戈"
       },
       {
         "id": "townHall2O",

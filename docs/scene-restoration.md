@@ -99,3 +99,12 @@ node scripts/review-studio.mjs data/world.sqlite reject 作品编号
 - 任务与收购点依据 `1032.xml` 的 `yinweiSell_eagle` 和 `sellYinWeiGoods_1_*`；没有找到原收购价。寄售箱和每份 3、6 盒币的收购价为本地补写，不能把物品表占位数值 999999 当作卖价。每笔先确认，扣材料、加盒币、推进任务和写入回执一起提交。任务奖励另领。
 
 验证：`tests/scene-activity.test.mjs`、`tests/scene-activity-client.test.cjs`、`tests/episode2-generic-npc-dialogue.test.mjs` 与任务书测试。本地浏览器用隔离存档完成了出售、重开任务书、领奖。
+
+## 城东、议事厅二楼与盒子商城
+
+- 城东的坏芝麻：选择「跟他聊聊」后有两种追问、两条结尾和不同表情。「买一块吧」只打开商城，并在现有目录找到月饼帽时切入它的实际页面。打开、预览和关闭均不会购买。
+- 议事厅二楼的卡托尔和泰小戈各有自己的新年对白，聊天与直接道别分开。盒子商城淘店长的「淘宝贝」接回商城。
+- 原顺序先写名字、再加对话泡泡的 NPC 现在同时保留两者，不再把名字抹掉。城东、商城和议事厅二楼也可用键盘操作。
+- 对照随附客户端 `legacy/script/core.js` 中的商店、城东和二楼对话；月饼帽定位是本地改进，商品仍走原购买确认。
+
+验证：`tests/episode2-generic-npc-dialogue.test.mjs`、`tests/episode2-transport-mall-client.test.mjs`、`tests/video-expedition-stops.test.mjs`。
