@@ -1115,6 +1115,11 @@
         "id": "beachTide",
         "type": 3,
         "label": "海滩赶海"
+      },
+      {
+        "id": "beachRaft",
+        "type": 3,
+        "label": "你来划我来砸"
       }
     ],
     "doors": [

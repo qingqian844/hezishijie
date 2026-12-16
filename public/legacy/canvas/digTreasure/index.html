@@ -196,7 +196,7 @@
                 var best=Math.max(Number(localStorage.getItem('box-digTreasure-best'))||0,nowScore);
                 localStorage.setItem('box-digTreasure-best',String(best));
                 $('#bestScore span').text(best);
-                var payment=heziCoin.claimScore(nowScore).then(function(data){return '游戏结束，服务器已保存 '+data.reward.coins+' 盒币。';}).catch(function(error){return heziCoin.msg(error);});
+                var payment=heziCoin.claimScore(nowScore).then(function(data){return '游戏结束，服务器已保存 '+data.reward.coins+' 盒币。'+(data.reward.items.some(function(i){return i.id==='12099';})?' 还挖到冰西瓜 ×1！':'');}).catch(function(error){return heziCoin.msg(error);});
                 nowScore=0;
                 clearInterval(hourglass);
                 setTimeout(function(){

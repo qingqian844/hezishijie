@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>你来划我来砸 · 双人木筏</title>
+  <link rel="stylesheet" href="rafts.css">
+  <script defer src="../../local-api.js"></script>
+  <script defer src="rafts.js"></script>
+</head>
+<body>
+<main>
+  <header><h1>你来划<span>我来砸</span></h1><b id="flag">海滩 · 木筏码头</b><button id="back" hidden>解散木筏</button></header>
+  <section id="dock" hidden>
+    <article class="broad">
+      <div class="banner"><img class="bob" src="raft.svg" alt=""><img class="bob" src="ink.svg" alt=""></div>
+      <h2>找个搭档，赶跑章鱼！</h2>
+      <p>一人掌舵，一人投掷，每回合互换。<br>九回合内击中四次，别让木筏先散架！</p>
+      <button id="create">创建双人木筏</button> <button id="solo" class="light">单人练手</button>
+      <small>练手时自己划、自己砸，道具免费试用。两种模式都不发盒币。</small>
+    </article>
+    <aside><h2>等你上船 <span id="total"></span></h2>
+      <div class="join"><input id="code" type="text" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="六位房间号" placeholder="六位房间号"><button id="join">加入</button></div>
+      <div id="list"></div>
+      <small>仅显示同服海滩的空筏。离开场景或 15 分钟不出招会解散。</small>
+    </aside>
+  </section>
+  <section id="stall" hidden>
+    <article class="broad">
+      <img class="trader" src="../../map/npc/collection/lu88-221.png" alt="路易88">
+      <h2>路易88 的海滩补给</h2>
+      <p>「海浪可不等人！投掷时加点发酵粉，<br>溅起的水花还能打到旁边的水道！」</p>
+      <button id="store" class="light">返回收购摊</button>
+    </article>
+    <aside><h2>发酵粉 <span id="price"></span></h2>
+      <img class="packet bob" src="../../UI/item/12100.svg" alt="">
+      <p id="stock"></p>
+      <div class="join"><button id="minus" aria-label="减少一包">−</button><b id="num"></b><button id="plus" aria-label="增加一包">＋</button></div>
+      <button id="buy"></button>
+    </aside>
+  </section>
+  <section id="match" hidden>
+    <article>
+      <div id="stats"></div>
+      <div id="sea" aria-label="五条水道"></div>
+      <div id="history"></div>
+    </article>
+    <aside>
+      <h2 id="step"></h2><div id="crew"></div>
+      <p id="guide"></p><div id="items"></div>
+      <div id="actions"></div>
+    </aside>
+  </section>
+  <footer><strong id="message" role="status" aria-live="polite">听听海浪的声音…</strong>
+    <button id="retry" hidden>重查回执</button><button id="return" hidden>再想想</button>
+    <button id="confirm" hidden></button><small>复原版 · 本地回合规则</small>
+  </footer>
+</main>
+</body>
+</html>

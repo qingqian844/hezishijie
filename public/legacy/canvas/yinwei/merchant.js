@@ -22,6 +22,8 @@
   }
   function draw(){
     $('refresh').disabled=busy;
+    $('yeast').hidden=!host.BoxGame?.openRaft;
+    $('yeast').disabled=busy||!!selected||!!pending;
     $('sell').hidden=$('cancel').hidden=!selected;
     $('sell').disabled=$('cancel').disabled=busy;
     $('sell').textContent=busy?'正在核对…':pending?'查收回执':'确认出售';
@@ -74,6 +76,7 @@
     if(uncertain){model=null;update();return;}
     draw();notice('材料还在背包里。');
   };
+  $('yeast').onclick=()=>{if(here()&&!busy&&!selected&&!pending)host.BoxGame?.openRaft?.('stall');};
   $('refresh').onclick=()=>{if(!busy&&here()){selected=pending=null;update();}};
   $('sell').onclick=()=>{
     if(!here()||busy||!selected)return;

@@ -724,7 +724,7 @@
     g24point:['24点','24point','玩24点，一定难不倒你！快来挑战一下！'],
     sokoban:['推箱子','sokoban','考验你的智慧！一起来推箱子吧！'],
     pinball:['弹珠机','pinball','投一颗弹珠，看它撞进哪个奖袋！'],
-    digTreasure:['挖宝','digTreasure','雪地里藏了好多宝贝，快把它们挖出来，小心地雷！'],
+    digTreasure:['挖宝','digTreasure','挖到 100 分，结算再得一个冰西瓜！小心地雷！'],
     tetris:['俄罗斯方块','tetris','是否要玩俄罗斯方块？'],
     parkCar:['倒车游戏','park_car','玩倒车游戏，测试一下自己的倒车水平吧。'],
     baozi2:['接包子','catchbaozi','包一笼师傅的包子真美味！一起来帮忙接包子吧！(盒币版)'],
@@ -746,7 +746,11 @@
   games.tetris2=games.tetris;
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
+  function openRaft(key){
+    stop();return openYinweiFrame('canvas/rafts/index.html#'+key,key==='stall'?'路易88 · 海滩补给':'你来划我来砸',scene);
+  }
   function openIsland(key,title){
+    if(key==='raft')return openRaft('play');
     stop();return openYinweiFrame('canvas/island/index.html#'+encodeURIComponent(key||'guide'),title||'恐龙岛 · 探险罗盘',scene);
   }
   function openGrowth(key){
@@ -859,5 +863,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openIsland,openGrowth,openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openRaft,openIsland,openGrowth,openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();
