@@ -628,3 +628,32 @@
 #garageGrowthLayer .garage-growth-exchange .garage-growth-status{bottom:16px;left:67px;right:67px;color:white;
  font-size:16px;line-height:30px;background:#533236ea;border-radius:15px}
 #garageGrowthLayer .garage-growth-exchange .garage-growth-status:empty{display:none}
+
+/* Single-player rally. Race-demo art is reused, the timer and results are not. */
+#garageGrowthLayer .garage-growth-rally .garage-lesson-board{left:167px;top:105px}
+#garageGrowthLayer .garage-rally-info{position:absolute;inset:48px 54px 95px;display:flex;align-items:center;gap:12px;color:white;text-shadow:0 2px 2px #23191b;font:700 19px/1.58 "Microsoft YaHei",sans-serif}
+#garageGrowthLayer .garage-rally-car{width:182px;height:194px;object-fit:contain}
+#garageGrowthLayer .garage-rally-info b{font-size:24px;color:#ffeb77}
+#garageGrowthLayer .garage-rally-info p{margin:10px 0;white-space:pre-line}
+#garageGrowthLayer .garage-rally-info small{color:#fff4a4;font-size:16px}
+#garageGrowthLayer .garage-rally-choices{position:absolute;bottom:48px;left:0;right:0;display:flex;gap:32px;justify-content:center}
+#garageGrowthLayer .garage-rally-choices button{min-width:134px}
+#garageGrowthLayer .garage-growth-rally .garage-growth-status:not(:empty),
+#garageGrowthLayer [data-rally] .garage-growth-status:not(:empty){width:fit-content;margin:auto;background:#fff9cd;color:#881913;padding:5px 12px;border-radius:12px}
+#garageGrowthLayer [data-rally] .garage-growth-title,#garageGrowthLayer [data-rally] .garage-growth-hud{display:none}
+#garageGrowthLayer [data-rally] .garage-demo-racer{transition:transform .11s linear}
+#garageGrowthLayer [data-rally] .garage-demo-racer[data-lane="1"]{filter:hue-rotate(180deg)}
+#garageGrowthLayer [data-rally] .garage-demo-racer[data-lane="3"]{filter:hue-rotate(265deg)}
+#garageGrowthLayer [data-rally] .garage-demo-racer[data-lane="4"]{filter:hue-rotate(82deg)}
+#garageGrowthLayer [data-rally] .garage-demo-player{filter:drop-shadow(0 0 5px #fff774) drop-shadow(0 0 4px #fff)}
+#garageGrowthLayer .garage-rally-lap,#garageGrowthLayer .garage-rally-tip{position:absolute;left:22px;z-index:7;color:white;background:linear-gradient(#257091,#123855);border:3px solid #9ad6ec;border-radius:15px;padding:9px 18px;font:bold 20px "Microsoft YaHei",sans-serif;box-shadow:0 3px #184567}
+#garageGrowthLayer .garage-rally-lap{top:17px}
+#garageGrowthLayer .garage-rally-lap span{margin-left:18px;color:#ffed71}
+#garageGrowthLayer .garage-rally-tip{bottom:33px;left:27px}
+#garageGrowthLayer [data-rally] .garage-growth-race-finish{left:auto;right:24px;bottom:34px;z-index:8}
+#garageGrowthLayer .garage-rally-bubble{z-index:8}
+#garageGrowthLayer .garage-rally-bubble[hidden]{display:none!important}
+#garageGrowthLayer [data-rally] .garage-growth-race-result{width:502px;left:255px;top:180px;font-size:33px}
+#garageGrowthLayer [data-rally] .garage-growth-race-result p{font-size:19px;margin:14px 0}
+#garageGrowthLayer [data-rally] .garage-growth-race-result small{font-size:17px;display:block;margin-bottom:16px}
+#garageGrowthLayer .garage-growth-race-guide-controls{left:370px}

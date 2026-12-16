@@ -24,13 +24,14 @@ const sceneActivities=Object.freeze({
   paintingSubmitted:['paintingRoom','doodleBoard_0'],paintingViewed:['paintingRoom','showDoodle_0'],
   storyRead:['book','storypp_0'],storySubmitted:['book','sendStory_0'],mookRead:['book','readMook_0_1'],
   rulesRead:['townHall','readRules_1'],protectionRead:['townHall','1022_4_0_openUrl'],
+  carRally:['garage','carRacing_1'],
   spiritTreasure:['spiritRoom','app_spriteTreasure_1'],
   yinweiSale:['3','sellYinWeiGoods_1_1'],
   drawRound:['coffee2','drawGuess_0'],topicChat:['coffee2','themepp_1'],
   helpRead:['townHall','helpChannel_0'],diyRead:['factory','diyBook_0']
 });
 const specialPoints=Object.freeze({
-  dreamSow:'dreamSeed_1',dreamWater:'dreamSeed_2',carPk:'carPK_1',carBuild:'carMake_1',carMarket:'app_carMarket_1',carRally:'carRacing_1',
+  dreamSow:'dreamSeed_1',dreamWater:'dreamSeed_2',carPk:'carPK_1',carBuild:'carMake_1',carMarket:'app_carMarket_1',
   stationClean:'liveNess_101_1',stationFeed:'liveNess_101_2',capCraft:'app_gongminCompose_1',
   mailSent:'postPack_1',bookRead:'bookCorner_1_1',
   oath:'oath_0',fleaViewed:'pitch_0'
@@ -468,7 +469,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
     if(!entry||profile.scene!==entry[0])fail(400,'MISSION_EVIDENCE','互动地点不匹配');
     const receipt='scene:'+action+':'+key(source);
     const data=read(profile.account),{step}=current(data);
-    if((action==='drawRound'||action==='spiritTreasure')&&(!Number.isSafeInteger(startedAt)||!Number.isSafeInteger(data.acceptedAt)||startedAt<data.acceptedAt))return false;
+    if((action==='drawRound'||action==='spiritTreasure'||action==='carRally')&&(!Number.isSafeInteger(startedAt)||!Number.isSafeInteger(data.acceptedAt)||startedAt<data.acceptedAt))return false;
     if(!step||!inScene(profile,step)||data.dialogueIndex<step.dialogues.length||
       one('SELECT 1 FROM mission_receipts WHERE account=? AND event_id=?',profile.account,receipt)||
       !addPoint(data,step,entry[1]))return false;

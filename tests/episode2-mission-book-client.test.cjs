@@ -260,7 +260,7 @@ test('丑小龙演出不播放小红帽谢幕，对话和任务书均按本人�
 
 test('任务按钮直接打开本地议事厅、书屋、画室和工厂的实际入口，无自动完成',async t=>{
   for(const [id,number,target] of [
-    ['1013',2,'hatch'],['1014',3,'spiritTreasure'],['1022',2,'citizenRules'],['1022',4,'protection'],['1023',3,'help'],['1028',2,'shelf'],['1029',2,'storyMachine'],
+    ['1010',3,'develop'],['1010',4,'market'],['1011',2,'rally'],['1013',2,'hatch'],['1014',3,'spiritTreasure'],['1022',2,'citizenRules'],['1022',4,'protection'],['1023',3,'help'],['1028',2,'shelf'],['1029',2,'storyMachine'],
     ['1029',3,'storyBox'],['1030',2,'mook'],['1031',2,'doodle'],['1031',3,'doodleShow'],
     ['1026',2,'mailhelper'],['1033',3,'baozi2'],['1035',3,'g24point'],['1042',3,'jiaozihui'],
     ['1032',4,'lu88Sale'],['1036',2,'drawAndGuess'],['1036',3,'peng'],['1036',4,'cafe2-topic'],['1037',3,'diyBook']
@@ -268,6 +268,8 @@ test('任务按钮直接打开本地议事厅、书屋、画室和工厂的实�
     const step=mission(id).steps[number-1],scene=step.sceneIds[0]||'townHall';
     const e=await fixture(t,{profile:{scene}}),calls=[];
     e.context.BoxGame={openActivity:id=>calls.push(id)};e.context.BoxHandbook={showHelp:()=>calls.push('help')};
+    e.context.BoxGarageWorkshop={openResearch:()=>calls.push('develop'),openMarket:()=>calls.push('market')};
+    e.context.BoxGarageGrowth={openRally:()=>calls.push('rally')};
     e.context.BoxCompanions={openIncubator:()=>calls.push('hatch')};
     e.context.BoxLibrary={open:()=>calls.push('shelf')};
     const progress=state({available:null,active:active(id,{step:number,stepIndex:number-1,dialogueIndex:step.dialogues.length,requirements:step.requirements.map(r=>({...r,current:0}))})});

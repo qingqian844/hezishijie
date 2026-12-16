@@ -473,7 +473,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/backpack/title'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/backpack/title'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -527,7 +527,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if(recipientProfile)notify(recipientProfile);
       }
       else if(path==='/api/dream/action'){throttle(`dream:${account}`,{limit:120,windowMs:60000});result=store.dreamAction(account,body);}
-      else if(path==='/api/garage/action'){throttle(`garage:${account}`,{limit:120,windowMs:60000});result=store.garageAction(account,body);}
+      else if(path==='/api/garage/action'){throttle(`garage:${account}`,{limit:120,windowMs:60000});result=store.garageAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/garage/workshop/action'){throttle(`garage-workshop:${account}`,{limit:120,windowMs:60000});result=store.garageWorkshopAction(account,body);}
       else if(path==='/api/flea/action'){throttle(`flea:${account}`,{limit:120,windowMs:60000});result=store.fleaAction(account,body);socialNotify(result.notifyAccounts);delete result.notifyAccounts;}
       else if(path==='/api/garage/pk/action'){
@@ -673,7 +673,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       // A non-final hit advances only the short-lived minigame. Do not fan
       // out a full profile to the room for each tap or duplicate receipt.
       const oasisChanged=path!=='/api/oasis/action'||(!result.replayed&&(result.sale||result.round?.result?.awards));
-      if(result.profile&&path!=='/api/station/interactions'&&oasisChanged&&!(result.replayed&&result.sale))notify(result.profile);json(res,200,result);return true;
+      if(result.profile&&path!=='/api/station/interactions'&&!(path==='/api/garage/action'&&body.action==='rallyBoost')&&oasisChanged&&!(result.replayed&&result.sale))notify(result.profile);json(res,200,result);return true;
     } catch(error) {
       if(res.headersSent){res.end();return true;}
       if(error instanceof ApiError)json(res,error.status,{code:error.code,message:error.message},error.retryAfter?{'Retry-After':String(error.retryAfter)}:{});

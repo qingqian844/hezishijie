@@ -106,7 +106,7 @@ test('second mission hook failure rolls back all finalization and emits no uncom
  x.inspect(db=>db.exec(`CREATE TRIGGER isolated_second_hook_failure BEFORE INSERT ON mission_receipts WHEN NEW.account='${x.b}' AND NEW.kind='carPk' BEGIN SELECT RAISE(ABORT,'isolated-second-hook-failure'); END;`));const before=x.snapshot(),notices=x.notifications.length;assert.throws(()=>x.store.getGaragePk(x.a),/isolated-second-hook-failure/);assert.equal(x.snapshot(),before);assert.equal(x.notifications.length,notices);x.inspect(db=>db.exec('DROP TRIGGER isolated_second_hook_failure'));x.store.sweepGaragePk();assert.equal(x.rows('garage_pk_completions').length,2);assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carPk').length,2);
 });
 
-test('carPK cannot be fabricated through generic hooks or arbitrary completion identifiers; solo remains carRally only',t=>{
+test('carPK cannot be fabricated through generic hooks or arbitrary completion identifiers; solo is neither PK nor rally',t=>{
  const x=fixture(t);x.prepareMission(x.a);x.talk(x.a);rejected(()=>x.store.recordTrustedAction(x.a,'specialAction',{action:'carPk',receiptId:'fake-pk-receipt',success:true,targetAccount:x.b}),'MISSION_EVIDENCE');rejected(()=>x.store.recordTrustedAction(x.a,'carPk',{pkId:'fake-pk-123',receiptId:'fake-receipt-123',opponentAccount:x.b}),'MISSION_EVIDENCE');
  const solo=x.store.garageAction(x.a,{action:'startRace',instanceId:x.own,mode:'solo'}).race;x.advance(solo.readyAt-x.now());x.store.garageAction(x.a,{action:'finishRace',raceId:solo.raceId});assert.equal(x.store.getMissions(x.a).missions.active.step,2);assert.equal(x.rows('garage_pk_completions').length,0);assert.equal(x.rows('mission_receipts').filter(r=>r.kind==='carPk').length,0);
 });

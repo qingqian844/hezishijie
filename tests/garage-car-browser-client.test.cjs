@@ -35,8 +35,8 @@ test('real owned car opens recorded field hierarchy with five appearance preview
  assert.equal(all(e,'.garage-paint-color').length,0);assert.equal(e.button('装饰').disabled,true);assert.equal(e.button('恢复').disabled,true);
  assert.equal(e.get('.garage-paint-page').textContent,'1/1');assert.match(e.get('.garage-paint-note').textContent,/PK 完赛 0\/1/);
  e.button('取消').click();assert.equal(e.api.mode,'carDetails');
- for(const label of ['改装','研发','拉力赛']){const control=e.button(label);assert.equal(control.disabled,true);assert.match(control.title,/原规则未知/);control.click();}
- assert.equal(e.button('训练').disabled,false);assert.equal(e.button('挑战赛').disabled,false);assert.match(e.button('挑战赛').title,/原挑战赛规则暂未恢复/);
+ for(const label of ['改装','研发']){const control=e.button(label);assert.equal(control.disabled,true);assert.match(control.title,/原规则未知/);control.click();}
+ assert.equal(e.button('训练').disabled,false);assert.equal(e.button('挑战赛').disabled,false);assert.match(e.button('挑战赛').title,/单人挑战/);assert.equal(e.button('拉力赛').disabled,false);
  e.button('返回我的赛车').click();assert.equal(e.api.mode,'cars');assert.equal(e.get('.garage-cars-page').textContent,'1/1');
  assert.equal(e.api.state.selectedCarId,id);assert.equal(writes(e).length,0);assert.equal(savedGarage(e),garage);assert.equal(JSON.stringify(e.saved),profile);
 });
@@ -125,4 +125,25 @@ test('decoration tray refreshes earned paints; preview / cancel stays local, fit
  e.button('装饰').click();await settle();
  assert.equal(e.api.mode,'carDetails');assert.equal(e.api.state.cars[6].paintId,undefined);
  assert.equal(writes(e).length,2);assert.equal(JSON.parse(savedGarage(e)).cars[6].paintId,undefined);
+});
+
+test('拉力赛：详情预览不报名，指定车辆五车同跑，按时加速，重开续赛后取成绩',async()=>{
+ const e=await setup({claimed:true});replaceCars(e,2);
+ e.api.openCars();await settle();all(e,'.garage-cars-owned')[1].click();e.button('拉力赛').click();await settle();
+ assert.equal(e.api.mode,'rally');assert.equal(writes(e).length,0);
+ assert.match(e.get('.garage-rally-info').textContent,/真实赛车 2.*200 能量/s);
+ const button=e.button('确认参赛');button.click();button.click();await settle();
+ assert.equal(e.api.mode,'race');assert.equal(writes(e).length,1);
+ assert.equal(e.api.state.race.instanceId,'owned-1');
+ assert.equal(e.api.state.energy,4800);
+ assert.equal(all(e,'.garage-demo-racer').length,5);
+ assert.equal(e.get('.garage-rally-bubble').hidden,true);assert.equal(e.button('查看比赛结果').disabled,true);
+ e.advance(3000);const boost=e.get('.garage-rally-bubble');assert.equal(boost.hidden,false);boost.click();await settle();
+ assert.deepEqual(e.api.state.race.boosts,[0]);assert.equal(e.get('.garage-rally-bubble').hidden,true);
+ e.api.close();assert.equal(e.intervals.size,0);
+ e.api.openRally();await settle();e.button('继续比赛').click();assert.equal(e.api.mode,'race');assert.equal(writes(e).length,2);
+ e.advance(35000);assert.equal(e.button('查看比赛结果').disabled,false);
+ e.button('查看比赛结果').click();await settle();assert.match(e.get('.garage-growth-race-result').textContent,/第 [1-5] 名/);
+ assert.equal(e.intervals.size,0);assert.equal(e.api.state.race.status,'finished');
+ assert.equal(e.api.state.energy,4800);assert.equal(e.api.state.cars[0].xp,0);
 });
