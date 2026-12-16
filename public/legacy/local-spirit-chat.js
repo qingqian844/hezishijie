@@ -14,7 +14,7 @@
     ['我今天很开心！','开心就好啊，我每天在盒子世界都很开心。',/开心|高兴|快乐/]
   ];
   const MAX_TEXT=120,MAX_RECORDS=40;
-  let settings={},initialized=false,session=null,layer=null,panel=null,input=null,sendButton=null,log=null,quickButton=null,quickMenu=null,scrollRange=null,status=null,returnFocus=null,version=0;
+  let settings={},initialized=false,session=null,layer=null,panel=null,input=null,sendButton=null,log=null,quickButton=null,quickMenu=null,scrollRange=null,status=null,returnFocus=null,version=0,loading=null;
   const make=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;};
   function owned(instanceId,account){
     const profile=root.BoxAPI?.getProfile?.();
@@ -29,11 +29,17 @@
     const value=owned(session.instanceId,session.account);
     if(!value){close({restoreFocus:false});return null;}
     const portrait=panel?.querySelector('.spirit-chat-portrait');
-    if(portrait){portrait.src='map/spirit/'+value.row.id+'.png';portrait.alt=value.name;panel.setAttribute('aria-label','和'+value.name+'聊天');}
+    if(portrait){
+      if(portrait.dataset.species!==value.row.id){
+        portrait.dataset.species=value.row.id;portrait.src='map/spirit/'+value.row.id+'.png';
+      }
+      portrait.alt=value.name;panel.setAttribute('aria-label','和'+value.name+'聊天');
+    }
     return value;
   }
   function control(className,label,fn){const node=make('button',className,label);node.type='button';node.setAttribute('aria-label',label);node.addEventListener('click',fn);return node;}
   function close(options={}){
+    loading?.cancel();loading=null;
     const focus=returnFocus;version++;layer?.remove();layer=panel=input=sendButton=log=quickButton=quickMenu=scrollRange=status=null;session=null;returnFocus=null;
     if(options.restoreFocus!==false&&focus?.isConnected)focus.focus?.();
   }
@@ -90,6 +96,7 @@
     const circle=make('span','spirit-chat-portrait-frame'),disc=make('img','spirit-chat-disc-art');disc.src='UI/spirit-chat/wood-chat-shell-v1.png';disc.alt='';disc.draggable=false;circle.setAttribute('aria-hidden','true');circle.append(disc);
     const footer=make('span','spirit-chat-footer-frame'),rail=make('img','spirit-chat-footer-art');rail.src=body.src;rail.alt='';rail.draggable=false;footer.setAttribute('aria-hidden','true');footer.append(rail);
     panel.append(backing,body,paper,circle,footer);
+    return [body.src,disc.src];
   }
   function open(instanceId){
     if(!initialized)init();
@@ -99,8 +106,8 @@
     settings.stopMovement?.();
     layer=make('div','box-spirit-chat-layer');layer.id='spiritChatLayer';
     panel=make('section','spirit-chat-panel');panel.tabIndex=-1;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','和'+value.name+'聊天');
-    decorate(panel);
-    const portrait=make('img','spirit-chat-portrait');portrait.src='map/spirit/'+value.row.id+'.png';portrait.alt=value.name;portrait.draggable=false;
+    const artwork=decorate(panel);
+    const portrait=make('img','spirit-chat-portrait');portrait.dataset.species=value.row.id;portrait.src='map/spirit/'+value.row.id+'.png';portrait.alt=value.name;portrait.draggable=false;
     const exit=control('spirit-chat-close','关闭精灵聊天',()=>{if(current(token))close();});exit.textContent='×';
     log=make('div','spirit-chat-log');log.setAttribute('role','log');log.setAttribute('aria-live','polite');log.setAttribute('aria-label','本次问答记录');log.tabIndex=0;
     const quick=quickButton=control('spirit-chat-quick','快捷语言',()=>{
@@ -124,7 +131,25 @@
     layer.addEventListener('pointerdown',event=>{
       if(current(token)&&!quickMenu.hidden&&event.target!==quick&&!quickMenu.contains(event.target))setQuick(false);
     });
-    for(const type of ['pointerdown','click'])layer.addEventListener(type,event=>event.stopPropagation());layer.addEventListener('keydown',event=>keydown(event,token));input.focus();syncScroll();return true;
+    for(const type of ['pointerdown','click'])layer.addEventListener(type,event=>event.stopPropagation());
+    layer.addEventListener('keydown',event=>keydown(event,token));
+    // The theater checks this dialog and instance synchronously. Keep them
+    // mounted while the wood frame and owned spirit portrait decode.
+    const job=root.BoxLoading?.waitForArt?.({
+      layer,panel,label:'精灵聊天',urls:[...artwork,portrait.src],hide:true,onCancel:close
+    });
+    if(job){
+      loading=job;
+      job.promise.then(loaded=>{
+        if(loading!==job)return;
+        loading=null;
+        if(loaded&&current(token)){
+          if(document.activeElement===panel)input.focus({preventScroll:true});
+          syncScroll();
+        }
+      });
+    }else{input.focus();syncScroll();}
+    return true;
   }
   function onProfile(){if(session)current();}
   const sceneChanged=()=>close({restoreFocus:false});

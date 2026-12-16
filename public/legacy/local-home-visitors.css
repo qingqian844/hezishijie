@@ -75,47 +75,9 @@
 .home-visitors-layer ~ .yard-receipts{z-index:962}
 #mapContainer:has(> .home-visitors-layer) > .yard-receipts{z-index:962}
 .home-visitors-layer[inert] .home-visitors-tooltip{display:none}
-.home-visitors-loading{
- position:absolute;left:287px;top:166px;width:400px;height:216px;box-sizing:border-box;
- display:flex;align-items:center;flex-direction:column;
- background:#fff8c8;color:#2e2417;font:16px/27px SimSun,serif;
- box-shadow:1px 2px 5px #42250f40;border:1px solid #eadfac
-}
-.home-visitors-loading .home-visitors-pencil{
- position:relative;margin:51px 0 0;font:italic 900 56px/65px "Arial Black",Arial,sans-serif;letter-spacing:3px;
- color:#241b10;transform:rotate(-.5deg) scaleX(1.08);user-select:none
-}
-@supports (background-clip:text) or (-webkit-background-clip:text){
- .home-visitors-loading .home-visitors-pencil{
-  background:repeating-linear-gradient(124deg,#19150d 0 2px,transparent 2px 4px,#19150d 4px 7px);
-  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #1c1810
- }
-}
-.home-visitors-pencil:after{
- content:"";position:absolute;left:-18px;right:-18px;bottom:-6px;height:11px;background:#231b10;
- clip-path:polygon(0% 70%,7% 22%,21% 48%,29% 13%,49% 31%,60% 10%,77% 33%,87% 16%,100% 52%,95% 60%,83% 54%,61% 79%,36% 63%,21% 97%,8% 57%,1% 88%)
-}
-.home-visitors-dots{display:flex;align-items:center;justify-content:center;gap:21px;height:35px}
-.home-visitors-dots i{width:6px;height:6px;border-radius:60% 46%;background:#1c1810;transform:rotate(-15deg)}
-.home-visitors-loading .home-visitors-cancel{
- position:absolute;right:10px;top:5px;width:52px;height:47px;padding:0;border:0;background:none;
- font:32px/45px SimSun,serif;color:#342b1c
-}
-.home-visitors-cancel:before{content:"";position:absolute;inset:10px 12px;border:2px solid currentColor;border-radius:50%}
-.home-visitors-loading .home-visitors-cancel:hover{color:#ae341b}
-.home-visitors-loading .home-visitors-meter{font:15px/30px Arial,sans-serif}
+.home-visitors-panel .box-paper-loading{left:287px;top:166px}
 .home-visitors-activity .home-visitors-actions{gap:2px;font-size:12px}
 .home-visitors-actions .home-visitors-date{white-space:nowrap}
 .home-visitors-actions .home-visitors-visit{white-space:nowrap}
 .home-visitors-panel[aria-busy="true"]::after{display:none}
-.home-visitors-panel .home-visitors-cancel:focus-visible{outline-offset:-3px}
 .home-visitors-panel .home-visitors-slot:focus-within{z-index:5}
-@media (prefers-reduced-motion:no-preference){
- .home-visitors-dots i{animation:visitor-dot .72s ease-in-out infinite alternate}
- .home-visitors-dots i:nth-child(2){animation-delay:.1s}
- .home-visitors-dots i:nth-child(3){animation-delay:.2s}
- .home-visitors-dots i:nth-child(4){animation-delay:.3s}
- .home-visitors-dots i:nth-child(5){animation-delay:.4s}
- .home-visitors-dots i:nth-child(6){animation-delay:.5s}
-}
-@keyframes visitor-dot{from{transform:translateY(-2px) scale(.7);opacity:.4}to{transform:translateY(2px) scale(1.12)}}

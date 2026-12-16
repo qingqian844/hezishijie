@@ -66,3 +66,11 @@ test('backpack and notebook carry both native standing layers but not duplicate 
   const actor=html.match(/<svg\b[^>]*id="me"[^>]*>([\s\S]*?)<\/svg>/)[1];
   assert.ok(actor===native[5].replaceAll('\r',''),'do not trim the fallback walking avatar');
 });
+
+test('游戏入口使用弹窗库自带的样式，避免重复内联整份动画',()=>{
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8');
+  const library=fs.readFileSync(path.join(legacy,'script/lib/sweetalert.js'),'utf8');
+  assert.match(html,/src="script\/lib\/sweetalert\.js"/);
+  assert.match(library,/\.swal-icon--error\{/);
+  assert.doesNotMatch(html,/\.swal-icon--error\{/);
+});

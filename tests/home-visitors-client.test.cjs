@@ -1,11 +1,12 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../public/legacy/local-home-visitors.js'),'utf8');
+const loadingSource=fs.readFileSync(path.join(__dirname,'../public/legacy/local-loading.js'),'utf8');
 function setup(){
  const descendants=n=>n.children.flatMap(c=>[c,...descendants(c)]),matches=(n,s)=>s[0]==='.'?n.className.split(/\s+/).includes(s.slice(1)):s[0]==='#'?n.id===s.slice(1):s==='button:not(:disabled)'?n.tagName==='button'&&!n.disabled:n.tagName===s;
  class Element{constructor(tag='div'){this.tagName=tag;this.children=[];this.parent=null;this.className='';this.style={};this.attributes={};this.events={};this.disabled=false;this.isConnected=false;this._text='';}connect(v){this.isConnected=v;this.children.forEach(c=>c.connect(v));}append(...ns){for(const n of ns){n.parent=this;n.connect(this.isConnected);this.children.push(n);}}replaceChildren(...ns){for(const c of this.children){c.connect(false);c.parent=null;}this.children=[];this._text='';this.append(...ns);}remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this);this.parent=null;this.connect(false);}set textContent(v){this.replaceChildren();this._text=String(v);}get textContent(){return this._text+this.children.map(n=>n.textContent).join('');}setAttribute(k,v){this.attributes[k]=String(v);}getAttribute(k){return this.attributes[k]??null;}addEventListener(k,f){(this.events[k]??=[]).push(f);}querySelectorAll(s){return descendants(this).filter(n=>s.split(',').some(p=>matches(n,p)));}querySelector(s){return this.querySelectorAll(s)[0]||null;}contains(e){return descendants(this).includes(e);}focus(){document.activeElement=this;}click(){if(!this.disabled)for(const fn of this.events.click||[])fn({preventDefault(){},stopPropagation(){}});}}
  const body=new Element('body');body.connect(true);const map=new Element(),opener=new Element('button'),warehouse=new Element();map.id='mapContainer';warehouse.className='home-warehouse';map.append(warehouse);body.append(map,opener);const document={body,activeElement:opener,createElement:t=>new Element(t),querySelector:s=>body.querySelector(s)};
  let profile={account:'1000001',scene:'home',revision:1,coins:3000},host='1000001',scene='home',stops=0,panelCloses=0;const requests=[],cards=[],listeners=new Map(),visibilityAtPanelClose=[];
- const emit=(n,detail)=>{for(const fn of listeners.get(n)||[])fn({detail});};const context={document,console,Promise,Intl,Date,Set,addEventListener:(n,f)=>{if(!listeners.has(n))listeners.set(n,new Set());listeners.get(n).add(f);},BoxAPI:{getProfile:()=>profile,request(url,options){return new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}));}},BoxGame:{stop(){stops++;},closePanels(){panelCloses++;warehouse.hidden=true;visibilityAtPanelClose.push(context.BoxHomeVisitors.visible);context.BoxHomeVisitors.close();}},BoxScenes:{get current(){return scene;}},BoxSocial:{get owner(){return {account:host};},openCard:a=>cards.push(a)},localStorage:{setItem(){throw Error('no client authority');},getItem(){throw Error('no local authority');}}};context.window=context;vm.runInNewContext(source,context);const api=context.BoxHomeVisitors,entry=api.mountEntry({container:map});
+ const emit=(n,detail)=>{for(const fn of listeners.get(n)||[])fn({detail});};const context={document,console,Promise,Intl,Date,Set,addEventListener:(n,f)=>{if(!listeners.has(n))listeners.set(n,new Set());listeners.get(n).add(f);},BoxAPI:{getProfile:()=>profile,request(url,options){return new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}));}},BoxGame:{stop(){stops++;},closePanels(){panelCloses++;warehouse.hidden=true;visibilityAtPanelClose.push(context.BoxHomeVisitors.visible);context.BoxHomeVisitors.close();}},BoxScenes:{get current(){return scene;}},BoxSocial:{get owner(){return {account:host};},openCard:a=>cards.push(a)},localStorage:{setItem(){throw Error('no client authority');},getItem(){throw Error('no local authority');}}};context.window=context;vm.runInNewContext(loadingSource,context);vm.runInNewContext(source,context);const api=context.BoxHomeVisitors,entry=api.mountEntry({container:map});
  function packet({total=0,activityTotal=0,page=1,activityPage=1,account=profile.account,name='真实朋友'}={}){const people=Array.from({length:Math.min(5,Math.max(0,total-(page-1)*5))},(_,i)=>({visitor:{account:String(1000002+(page-1)*5+i),name,skin:'pink',outfit:{hat:'default'}},lastVisitedAt:1791345000000-i,visits:2}));return {homeVisitors:{owner:{account,name:'我的小家'},visitors:{page,pageSize:5,total,pages:Math.max(1,Math.ceil(total/5)),items:people},activity:{page:activityPage,pageSize:7,total:activityTotal,pages:Math.max(1,Math.ceil(activityTotal/7)),items:Array.from({length:Math.min(7,Math.max(0,activityTotal-(activityPage-1)*7))},(_,i)=>({id:20-(activityPage-1)*7-i,type:'visit',visitor:{account:'1000002',name,skin:'pink',outfit:{hat:'default'}},visitedAt:1791345000000-i}))},messages:{total:0,items:[],writable:false}},serverTime:1791345000000};}
  return {context,api,entry,requests,cards,packet,opener,warehouse,visibilityAtPanelClose,profile:()=>profile,all:s=>body.querySelectorAll(s),get:s=>body.querySelector(s),emit,get stops(){return stops;},get panelCloses(){return panelCloses;},setAccount(a){profile={...profile,account:a};host=a;emit('box:profile',profile);},scene(value,owner=profile.account){scene=value;host=owner;emit('box:scenechanged');},async load(p){const job=api.open();requests.at(-1).resolve(p||packet());await job;}};
 }
@@ -94,11 +95,11 @@ function withArtwork(){
 const nextFrame=()=>new Promise(resolve=>setImmediate(resolve));
 
 test('第二集 00:38 小家动态：只按木书素材解码和真实访客响应计算进度，翻页不重读素材',async()=>{
- const e=withArtwork(),job=e.api.open(),meter=e.get('.home-visitors-meter');
+ const e=withArtwork(),job=e.api.open(),meter=e.get('.box-paper-meter');
  assert.equal(meter.textContent,'0%');assert.equal(meter.getAttribute('aria-label'),'小家动态');
  assert.equal(e.get('.home-visitors-body'),null);
  assert.equal(e.get('.home-visitors-person'),null);
- assert.equal(e.all('.home-visitors-dot').length,6);
+ assert.equal(e.all('.box-paper-dot').length,6);
  assert.equal(new Set(e.images.map(row=>row.url)).size,7);
  for(const im of e.images)assert.ok(fs.existsSync(path.join(__dirname,'../public',im.url)),im.url);
  for(const im of e.images.slice(0,5))im.resolve();
@@ -110,7 +111,7 @@ test('第二集 00:38 小家动态：只按木书素材解码和真实访客响�
  assert.equal(await job,true);assert.equal(meter.textContent,'100%');assert.equal(meter.isConnected,false);
  assert.equal(e.all('.home-visitors-person').length,5);
  const next=e.api.turn('activity',1);
- assert.equal(e.get('.home-visitors-meter'),null);assert.equal(e.images.length,7);
+ assert.equal(e.get('.box-paper-meter'),null);assert.equal(e.images.length,7);
  assert.equal(e.all('.home-visitors-person').length,5);
  e.requests[1].resolve(e.packet({total:6,activityTotal:8,activityPage:2}));
  assert.equal(await next,true);assert.equal(e.api.state.activity.page,2);
@@ -120,9 +121,9 @@ test('第二集 00:38 小家动态：只按木书素材解码和真实访客响�
 
 test('取消、断图、旧响应和换号不能覆盖重试后的访客板',async()=>{
  for(const reason of ['cancel','error','account']){
-  const e=withArtwork(),job=e.api.open(),meter=e.get('.home-visitors-meter');
+  const e=withArtwork(),job=e.api.open(),meter=e.get('.box-paper-meter');
   if(reason==='error')e.images[1].reject(Error('失效的图片'));
-  if(reason==='cancel')e.get('.home-visitors-cancel').click();
+  if(reason==='cancel')e.get('.box-paper-cancel').click();
   if(reason==='account')e.setAccount('1000008');
   assert.equal(await job,false);assert.ok(e.requests[0].options.signal.aborted);
   if(reason==='error'){
@@ -133,7 +134,7 @@ test('取消、断图、旧响应和换号不能覆盖重试后的访客板',asy
    assert.equal(e.api.visible,false);assert.equal(e.context.document.activeElement,e.opener);
   }
   const next=e.api.open();e.requests[1].resolve(e.packet({total:2,name:'本次来访'}));
-  await nextFrame();assert.equal(e.get('.home-visitors-meter').textContent,'13%');
+  await nextFrame();assert.equal(e.get('.box-paper-meter').textContent,'13%');
   for(const im of e.images.slice(7))im.resolve();
   assert.ok(await next);assert.equal(e.api.state.visitors.items[0].visitor.name,'本次来访');
   e.requests[0].resolve(e.packet({total:1,name:'上一次'}));

@@ -66,3 +66,40 @@
 #sceneLoading.scene-loading>.box-loading{background:#a2dada}
 #sceneLoading .loading-kunta .box-loading-mouse{background-size:95.124px 46.418px;background-position:-15.283px -9.639px}
 #sceneLoading .loading-kunta>.box-loading-status{z-index:2}
+
+/* Small paper card over the requesting dialog; no scene or music change. */
+.box-paper-shade{
+ position:absolute;left:0;top:0;width:1024px;height:630px;z-index:30;pointer-events:auto;outline:none
+}
+.box-paper-shade .box-paper-cancel:focus-visible,.box-paper-loading .box-paper-cancel:focus-visible{
+ outline:2px dashed #125899;outline-offset:-3px
+}
+.box-paper-loading{
+ position:absolute;left:308px;top:184px;width:400px;height:216px;box-sizing:border-box;
+ display:flex;align-items:center;flex-direction:column;
+ background:#fff8c8;color:#2e2417;font:16px/27px SimSun,serif;
+ box-shadow:1px 2px 5px #42250f40;border:1px solid #eadfac
+}
+.box-paper-loading .box-paper-pencil{
+ position:relative;margin:46px 0 0;width:350px;height:70px;text-align:center;
+ color:#241b10;font:italic 900 56px/70px Arial,sans-serif;user-select:none
+}
+.box-paper-pencil svg{display:block;width:350px;height:70px;pointer-events:none}
+.box-paper-dots{display:flex;align-items:center;justify-content:center;gap:21px;height:35px}
+.box-paper-dots i{width:6px;height:6px;border-radius:60% 46%;background:#1c1810;transform:rotate(-15deg)}
+:is(#professionsLayer,.box-paper-shade,.home-visitors-panel) .box-paper-loading .box-paper-cancel{
+ position:absolute;right:10px;top:5px;width:52px;height:47px;padding:0;border:0;background:none;
+ font:32px/45px SimSun,serif;color:#342b1c;cursor:pointer;touch-action:manipulation
+}
+.box-paper-cancel:before{content:"";position:absolute;inset:10px 12px;border:2px solid currentColor;border-radius:50%}
+:is(#professionsLayer,.box-paper-shade,.home-visitors-panel) .box-paper-loading .box-paper-cancel:hover{color:#ae341b}
+.box-paper-loading .box-paper-meter{font:15px/30px Arial,sans-serif}
+@media (prefers-reduced-motion:no-preference){
+ .box-paper-dots i{animation:paper-dot .72s ease-in-out infinite alternate}
+ .box-paper-dots i:nth-child(2){animation-delay:.1s}
+ .box-paper-dots i:nth-child(3){animation-delay:.2s}
+ .box-paper-dots i:nth-child(4){animation-delay:.3s}
+ .box-paper-dots i:nth-child(5){animation-delay:.4s}
+ .box-paper-dots i:nth-child(6){animation-delay:.5s}
+}
+@keyframes paper-dot{from{transform:translateY(-2px) scale(.7);opacity:.4}to{transform:translateY(2px) scale(1.12)}}

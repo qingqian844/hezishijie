@@ -118,34 +118,8 @@
  // The recording shows a paper "小家动态" load card. Count the seven
  // pieces of the book and the server reply, not a timer or made-up progress.
  function loadingCard(){
-  const note=make('div','home-visitors-loading'),word=make('div','home-visitors-pencil','LOADING');
-  word.setAttribute('aria-hidden','true');
-  const dots=make('div','home-visitors-dots');dots.setAttribute('aria-hidden','true');
-  for(let i=0;i<6;i++)dots.append(make('i','home-visitors-dot'));
-  const meter=make('div','home-visitors-meter','0%');
-  meter.setAttribute('role','progressbar');meter.setAttribute('aria-label','小家动态');
-  meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax','100');meter.setAttribute('aria-valuenow','0');
-  const exit=control('home-visitors-cancel','×',close);
-  exit.setAttribute('aria-label','取消加载小家动态');
-  note.append(word,dots,make('span','','小家动态'),meter,exit);panel.append(note);
-  return meter;
- }
- function preload(url,signal){
-  const image=new root.Image();
-  image.src=url;
-  return new Promise((resolve,reject)=>{
-   let settled=false;
-   const stop=()=>finish(false);
-   const timer=root.setTimeout(stop,8000);
-   function finish(ok){
-    if(settled)return;settled=true;
-    root.clearTimeout(timer);signal.removeEventListener('abort',stop);
-    if(ok)resolve();else reject(Error('访客木书图案未载入，请重试。'));
-   }
-   signal.addEventListener('abort',stop,{once:true});
-   if(signal.aborted){stop();return;}
-   image.decode().then(()=>finish(true),stop);
-  });
+  if(root.BoxLoading?.paperCard){root.BoxLoading.paperCard(panel,'小家动态',close,'小家动态');return;}
+  panel.append(control('home-visitors-retry','正在读取访客记录… 取消',close));
  }
  function viewCard(visitor,trigger){
   if(!layer||layer.inert||pending||!trigger.isConnected||!atOwnPlace()||identity()!==activeAccount)return;
@@ -182,8 +156,8 @@
   const current=()=>version===requestVersion&&!!layer&&account===identity()&&activeStation===root.BoxAPI.getProfile()?.server&&atOwnPlace();
   read?.abort();const job=read=typeof root.AbortController==='function'?new root.AbortController():null;
   pending=true;errorText='';render();
-  const meter=panel.querySelector('.home-visitors-meter');
-  const assets=meter&&job&&root.Image?.prototype?.decode?BOOK_ART:[];
+  const meter=panel.querySelector('.box-paper-meter');
+  const assets=meter&&job&&root.BoxLoading?.decodeArtwork&&root.Image?.prototype?.decode?BOOK_ART:[];
   let finished=0;
   function advance(){
    if(!current()||!meter||!meter.isConnected)return;
@@ -196,7 +170,7 @@
     if(!valid(data,account))throw Error('访客资料暂时无法确认，请重试');
     advance();return data.homeVisitors;
    });
-   const [book]=await Promise.all([records,...assets.map(url=>preload(url,job.signal).then(advance))]);
+   const [book]=await Promise.all([records,...assets.map(url=>root.BoxLoading.decodeArtwork(url,job.signal,'访客木书图案未载入，请重试。').then(advance))]);
    if(!current())return false;
    state=book;return true;
   }catch(error){

@@ -556,3 +556,19 @@ test('a portable car collection shares a retryable sheet with the garage without
   links[1].onload();links[2].onload();await door;
   await styles('garageInventory');await styles('garage');assert.equal(links.length,3);
 });
+
+test('梦想之藤只在两种院子载入，直接进院和二次转场共用同一份样式',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[];
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8');
+  assert.match(html,/id="dreamStylesAnchor"/);assert.doesNotMatch(html,/href="local-dream\.css/);
+  const marker=doc.createElement('meta');marker.id='dreamStylesAnchor';h.body.append(marker);
+  doc.head={querySelectorAll(){return links;},insertBefore(link,anchor){
+    assert.equal(anchor,marker);assert.equal(link.href.split('?')[0],'local-dream.css');
+    assert.ok(fs.existsSync(path.join(legacy,'local-dream.css')));
+    link.remove=()=>links.splice(links.indexOf(link),1);links.push(link);
+  }};
+  await styles('1');await styles('farm');await styles('mushroom1');assert.equal(links.length,0);
+  const first=styles('home'),again=styles('homeEarly');
+  assert.equal(links.length,1);links[0].onload();await Promise.all([first,again]);
+  await styles('home');assert.equal(links.length,1);
+});

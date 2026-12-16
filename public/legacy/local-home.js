@@ -59,7 +59,7 @@
   const number=value=>Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):0;
   let scene=String(root.BoxAPI?.getProfile?.()?.scene||''),catalog=[],themes=[],home=null,layer=null,panel=null,giftLayer=null,giftPanel=null,purchaseLayer=null,purchasePanel=null,ownerAccount='';
   let warehouseTab='warehouse',selectedItem='',selectedPlacement='',draft=null,drag=null;
-  let warehousePage=0,warehouseFilter='all',shopFilter='lights',inboxVersion=0,lastThemeSignature='',themeTimer=0;
+  let shopLoad=null,warehousePage=0,warehouseFilter='all',shopFilter='lights',inboxVersion=0,lastThemeSignature='',themeTimer=0;
   let busy=false,notice='',refreshVersion=0,sceneVersion=0,returnFocus=null,catalogPromise=null;
   let inbox=[],inboxLoaded=false,recipient=null,recipientVersion=0,giftItem=null,giftQuantity=1;
   let giftMessage='',giftAccount='',giftNotice='',giftSuccess=false;
@@ -97,11 +97,34 @@
     const profile=root.BoxAPI?.getProfile?.(),owner=ownerAccount||profile?.visitOwner||profile?.account;
     return !!profile?.account&&HOME_SCENES.has(scene)&&String(owner)===String(profile.account);
   }
+  function themeImage(item){
+    const path=String(item.image||'');
+    return /^\/(?:legacy|map)\/[a-zA-Z0-9/_\-.]+\.(?:png|jpg|webp)$/.test(path)||
+         /^\/legacy\/UI\/music-week\/(?:paradise|spring|ocean|rainbow|garden|magic|orchard|forest|ice)\.svg$/.test(path)?path:'';
+  }
+  const cutoutImage=source=>'/legacy/life/episode2/shop-'+source.atlas+'-'+String(source.artIndex).padStart(2,'0')+'-v1.png';
+  function shopCover(ready){
+    if(!root.BoxLoading?.waitForArt)return null;
+    const urls=['/legacy/life/episode2/home-shop-v1.png','/legacy/life/episode2/home-shop-categories-v1.png'];
+    // On a cold direct entry the catalog may not yet exist. Don't guess a
+    // category or fetch the entire catalog of thumbnails in that case.
+    if(catalog.length){
+      const first=shopItems(checkoutEnabled?'wallpaper':'lights').slice(0,SHOP_PAGE_SIZE);
+      for(const item of first){
+        if(item.kind==='theme')urls.push(themeImage(item));
+        else{
+          const source=SOURCE_BY_ID.get(item.id);
+          urls.push(FURNITURE_IMAGES[item.id]||showroomImages.get(item.id)||
+            (source&&(source.imagePath||source.artPath||cutoutImage(source))));
+        }
+      }
+    }
+    return root.BoxLoading.waitForArt({layer,panel,label:'家居店',urls,ready,hide:!!ready,onCancel:ready?close:null});
+  }
   function sprite(item,className,context='warehouse'){
     if(item?.kind==='theme'||item?.kind==='theme-instance'){
       const image=make('img','home-theme-image '+(className||''));image.alt='';image.draggable=false;
-      if(/^\/(?:legacy|map)\/[a-zA-Z0-9/_\-.]+\.(?:png|jpg|webp)$/.test(String(item.image||''))||
-         /^\/legacy\/UI\/music-week\/(?:paradise|spring|ocean|rainbow|garden|magic|orchard|forest|ice)\.svg$/.test(String(item.image||'')))image.src=item.image;
+      const path=themeImage(item);if(path)image.src=path;
       return image;
     }
     const individual=FURNITURE_IMAGES[String(item?.id)]||showroomImages.get(String(item?.id));
@@ -128,7 +151,7 @@
         }
         return el;
       }
-      el.style.backgroundImage='url("/legacy/life/episode2/shop-'+source.atlas+'-'+String(source.artIndex).padStart(2,'0')+'-v1.png")';return el;
+      el.style.backgroundImage='url("'+cutoutImage(source)+'")';return el;
     }
     const index=SPRITE_ART_IDS.indexOf(String(item?.id));
     const el=make('span','home-furniture-image '+(className||''));
@@ -189,6 +212,7 @@
     }
   }
   function close(){
+    shopLoad?.cancel();shopLoad=null;
     const pending=decorNotice;decorNotice=null;
     stopCarry();
     clearTimeout(workshopTimer);workshopTimer=0;
@@ -367,10 +391,25 @@
     if(item.kind==='theme-instance')return item.status==='unavailable'?'暂不可用':item.status==='expired'?'已到期':Math.max(0,Math.ceil(number(item.remainingMs)/86400000))+'天';
     return item.kind==='theme'?'有效期：'+number(item.durationDays)+'天':'永不过期';
   }
-  function chooseDrawer(tab){
-    if(busy)return;removePreview();folded=false;
+  async function chooseDrawer(tab){
+    if(busy||shopLoad)return;
+    if(tab==='shop'){
+      const account=root.BoxAPI.getProfile().account,currentPanel=panel;
+      const job=shopCover();
+      if(job){
+        shopLoad=job;
+        const loaded=await job.promise;
+        if(job!==shopLoad)return;
+        shopLoad=null;
+        if(!loaded||busy||currentPanel!==panel||!canOpenWarehouse()||account!==root.BoxAPI.getProfile().account)return;
+      }
+    }
+    removePreview();folded=false;
     resetTour();warehouseTab=tab;warehouseFilter='all';shopFilter=checkoutEnabled?'wallpaper':'lights';
-    warehousePage=0;selectedItem='';notice='';renderWarehouse();if(tab==='inbox')loadInbox();if(tab==='shop')root.BoxCrystals?.refresh?.().catch(()=>{});
+    warehousePage=0;selectedItem='';notice='';renderWarehouse();
+    if(tab==='inbox')loadInbox();
+    if(tab==='shop'){panel.focus({preventScroll:true});root.BoxCrystals?.refresh?.().catch(()=>{});}
+    else if(tab==='warehouse')panel.querySelector('.home-warehouse-tab')?.focus({preventScroll:true});
   }
   function pageControl(className,label,fn){const button=control(className,'',fn);button.setAttribute('aria-label',label);button.title=label;return button;}
   function orderFor(item,quantity,delivery){
@@ -593,17 +632,17 @@
     if(currency==='crystals'&&(!checkoutEnabled||!root.BoxCrystals))return '盒晶商品暂未上架或钱包暂不可用。';
     return '';
   }
-  function shopItems(){
+  function shopItems(filter=shopFilter){
     const music=themes.find(row=>row.id==='local-paradise');
     const sourceItems=SHOP_SOURCE.filter(item=>!music||item.id!=='preview-off-keyboard').map(item=>({...item}));
-    if(music&&shopFilter==='sale')return [music,...sourceItems.filter(item=>item.category==='sale')];
-    if(music&&shopFilter==='wallpaper')return wallOrder.map(id=>themes.find(row=>row.id===id)).filter(Boolean);
+    if(music&&filter==='sale')return [music,...sourceItems.filter(item=>item.category==='sale')];
+    if(music&&filter==='wallpaper')return wallOrder.map(id=>themes.find(row=>row.id===id)).filter(Boolean);
     const existing=catalog.filter(item=>!SOURCE_BY_ID.has(item.id)).map(item=>({...item,kind:'furniture',currency:item.currency||'coins',category:item.category||BASE_CATEGORIES[item.id]||'other'}));
     existing.push(...showroomPreviews);
     const rank=row=>row.id==='14196'?9:row.videoSlot||100;
-    if(shopFilter!=='all')existing.sort((a,b)=>rank(a)-rank(b));
+    if(filter!=='all')existing.sort((a,b)=>rank(a)-rank(b));
     const all=[...existing,...sourceItems,...themes];
-    return shopFilter==='all'?all:[...sourceItems,...existing,...themes].filter(item=>item.category===shopFilter);
+    return filter==='all'?all:[...sourceItems,...existing,...themes].filter(item=>item.category===filter);
   }
   function updateShopWallet(){
     const amount=panel?.querySelector('.home-shop-crystals');if(!amount)return;
@@ -1365,19 +1404,27 @@
   let arrivalRead=null;
   async function showWarehouse(tab,fromArrival=false){
     if(!canOpenWarehouse()){close();announce('请回到我的家打开家具系统。');return false;}
-    if(busy)return false;removePreview();resetTour();folded=false;dismissNotice();
+    if(busy||shopLoad)return false;removePreview();resetTour();folded=false;dismissNotice();
     root.BoxCompanions?.close();root.BoxAppearance?.close();
     if(tab)warehouseTab=({furniture:'warehouse',model:'models',material:'materials',store:'shop',wallpaperShop:'shop'}[tab]||tab);
     warehousePage=0;selectedItem='';warehouseFilter=tab==='wallpaperShop'?'wallpaper':'all';shopFilter=tab==='wallpaperShop'?'wallpaper':'lights';clearSelection();mountWarehouse();
     panel.append(make('div','home-loading','正在打开家具仓库……'));
-    const openingScene=sceneVersion,openingOwner=ownerAccount;
+    const openingPanel=panel,openingScene=sceneVersion,openingOwner=ownerAccount;
     try{
       // The music sign opens immediately after sceneChanged. Join the
       // very same room read, unless an edit/owner change superseded it.
       const read=fromArrival&&arrivalRead?.version===refreshVersion?arrivalRead:null;
-      if(read)await read.pending;
-      else await refresh();
-      if(openingScene!==sceneVersion||openingOwner!==ownerAccount||!canOpenWarehouse()||!panel)return false;
+      const ready=read?read.pending:refresh();
+      const job=warehouseTab==='shop'?shopCover(ready):null;
+      if(job){
+        shopLoad=job;
+        const loaded=await job.promise;
+        if(job!==shopLoad)return false;
+        shopLoad=null;
+        if(!loaded)return false;
+      }
+      await ready;
+      if(openingPanel!==panel||openingScene!==sceneVersion||openingOwner!==ownerAccount||!canOpenWarehouse()||!panel)return false;
       if(read&&read.version!==refreshVersion)return false;
       if(read&&panel.querySelector('.home-loading'))renderWarehouse();
       if(warehouseTab==='inbox')loadInbox();
@@ -1387,7 +1434,7 @@
       }
       return true;
     }
-    catch(error){if(panel&&openingScene===sceneVersion&&openingOwner===ownerAccount&&canOpenWarehouse()){renderWarehouse();status(error.message,'error');}return false;}
+    catch(error){if(panel&&panel===openingPanel&&openingScene===sceneVersion&&openingOwner===ownerAccount&&canOpenWarehouse()){renderWarehouse();status(error.message,'error');}return false;}
   }
   function giftCounter(){
     const available=shopGift?(giftItem?.currency==='crystals'?1:99):Math.min(99,ownership(giftItem?.id).available);

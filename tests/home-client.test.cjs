@@ -280,3 +280,61 @@ test('music week switches the old preview to a real discounted wallpaper and for
   e.ack(req,{home:e.state,profile:{...e.profile,revision:2},boxCrystals:{balance:4}});
   await settle();assert.equal(result.boxCrystals.balance,4);assert.equal(e.profile.coins,3000);
 });
+
+test('第一集 16:13 家居店：抽屉保留至墙面首页就绪，取消不重读、不扣费',async()=>{
+  const {HOME_THEMES}=await import('../server/home-theme-catalog.mjs');
+  const e=setup({themeCatalog:HOME_THEMES,rules:{homeCheckout:true}});
+  await e.enter();await e.open('warehouse');
+  const art=require('./helpers/paper-loading.cjs')(e.context),reads=e.requests.length;
+  let walletReads=0;e.context.BoxCrystals={async refresh(){walletReads++;}};
+  const tab=button(e,'家居店');tab.focus();tab.click();tab.click();
+  assert.equal(art.images.length,12);
+  assert.ok(e.get('.home-warehouse-tabs'));assert.equal(e.get('.home-shop'),null);
+  assert.equal(e.get('.box-paper-shade').parentNode,e.get('#homeLayer'));
+  assert.equal(e.get('.box-paper-loading'),null);
+  for(const im of art.images){
+    assert.ok(fs.existsSync(path.join(__dirname,'../public',im.src)),im.src);
+    assert.doesNotMatch(im.src,/lights-/);
+  }
+  for(const im of art.images.slice(0,9))im.resolve();
+  await settle();art.paint();assert.equal(e.get('.box-paper-meter').textContent,'75%');
+  e.get('.box-paper-cancel').click();await settle();
+  assert.equal(e.context.document.activeElement,tab);assert.equal(walletReads,0);
+  assert.equal(e.get('.home-shop'),null);assert.equal(art.tasks.size,0);
+  tab.click();art.loaded();await settle();art.paint();
+  assert.equal(e.get('.box-paper-loading'),null);assert.ok(e.get('.home-shop'));
+  assert.ok(shopCard(e,'local-paradise'));assert.equal(walletReads,1);
+  assert.equal(e.requests.length,reads);assert.equal(e.profile.coins,3000);
+});
+test('家居店直达共用一次小家读取，提前离开后旧请求不能重开面板',async()=>{
+  const e=setup();await e.enter();
+  const art=require('./helpers/paper-loading.cjs')(e.context),reads=e.requests.length;
+  const first=e.api.showWarehouse('shop'),old=e.requests.at(-1);
+  assert.equal(art.images.length,12);assert.equal(e.requests.length,reads+1);
+  for(const im of art.images)assert.ok(fs.existsSync(path.join(__dirname,'../public',im.src)),im.src);
+  art.loaded();await settle();art.paint();
+  assert.equal(e.get('.box-paper-meter').textContent,'92%');
+  e.api.sceneChanged('home');
+  assert.equal(await first,false);assert.equal(e.get('#homeLayer'),null);
+  const second=e.api.showWarehouse('shop');art.loaded();e.ack(old,{home:e.state});await settle();
+  assert.ok(e.get('.box-paper-shade'));
+  e.ack(e.requests.at(-1),{home:e.state});assert.equal(await second,true);
+  assert.ok(e.get('.home-shop'));assert.equal(e.get('.box-paper-shade'),null);
+  assert.equal(e.requests.length,reads+2);
+});
+
+test('家居店不预载目录中的非本地墙纸；缓存命中也须等待本次小家数据',async()=>{
+  const e=setup({rules:{homeCheckout:true},themeCatalog:[{...THEMES[0],image:'https://example.invalid/wallpaper.png'}]});
+  await e.enter();
+  const art=require('./helpers/paper-loading.cjs')(e.context,{naturalWidth:100,naturalHeight:100});
+  const task=e.api.showWarehouse('shop');e.ack(e.requests.at(-1),{home:e.state});
+  assert.equal(art.images.length,2);assert.ok(art.images.every(p=>p.src.startsWith('/legacy/')));
+  art.loaded();assert.equal(await task,true);e.api.close();
+  const another=e.api.showWarehouse('shop');art.paint();
+  assert.equal(art.images.length,2);assert.equal(e.get('.box-paper-meter').textContent,'67%');
+  assert.equal(e.get('.home-warehouse').hidden,true);
+  e.requests.at(-1).reject(Error('家具读取失败'));
+  assert.equal(await another,false);
+  assert.equal(e.get('.box-paper-shade'),null);
+  assert.ok(!e.get('.home-shop').hidden);assert.match(e.get('.home-status').textContent,/家具读取失败/);
+});

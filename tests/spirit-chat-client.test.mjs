@@ -1,4 +1,5 @@
 import test from 'node:test';
+import installPaper from './helpers/paper-loading.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -175,4 +176,65 @@ test('generated shell keeps exact source bytes and transparency; the water portr
   const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');assert.equal(sha(runtime),'adb80bb85afdc96101c279e7ecfc39d862ae1faeaccee83e5547e37ebf3c2137');
   if(fs.existsSync(raw))assert.equal(sha(runtime),sha(raw));
   assert.equal(provenance.shell.sha256,sha(runtime));assert.deepEqual(pngAlpha(runtime),{width:1371,height:1148,transparent:314942,opaque:1241722});assert.equal(sha(path.join(project,'public/legacy/map/spirit/dropBaby.png')),'177e28a92a4c261f688cd0cd4802798f5d1e44594685f89860236fbcea555a00');assert.equal(provenance.browserVisualValidation,'not-performed');
+});
+
+test('第二集 13:44 精灵聊天只等三张图，剧院仍识别弹窗，取消退回名片',async()=>{
+  const e=setup(),art=installPaper(e.context);
+  const entry=e.document.createElement('button');e.document.body.append(entry);entry.focus();
+  assert.equal(e.api.open('owned-real'),true);
+  assert.ok(e.get('#spiritChatLayer'));assert.equal(e.api.instanceId,'owned-real');
+  assert.equal(e.get('.spirit-chat-panel').hidden,true);
+  assert.equal(art.images.length,3);assert.equal(e.get('.box-paper-loading'),null);
+  for(const im of art.images)assert.ok(fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)),'../public/legacy',im.src)),im.src);
+  art.images[0].resolve();await new Promise(setImmediate);art.paint();
+  const meter=e.get('.box-paper-meter');
+  assert.equal(meter.textContent,'33%');assert.equal(meter.getAttribute('aria-label'),'精灵聊天');
+  const trapped=e.get('.box-paper-cancel').fire('keydown',{key:'Tab'});
+  assert.ok(trapped.stopped&&trapped.defaultPrevented);
+  e.label('取消加载精灵聊天').click();assert.equal(e.document.activeElement,entry);
+  assert.equal(e.api.visible,false);assert.equal(art.tasks.size,0);
+  e.api.open('owned-real');art.loaded();await new Promise(setImmediate);art.paint();
+  assert.equal(meter.textContent,'33%');
+  assert.equal(e.get('.box-paper-loading'),null);
+  assert.equal(e.get('.spirit-chat-panel').hidden,false);
+  assert.equal(e.document.activeElement,e.get('.spirit-chat-input'));
+  assert.deepEqual(e.requests,[]);assert.deepEqual(e.effects,[]);
+});
+test('精灵读条遇坏图或超时可继续聊天，失去所有权或离开时不会重开',async()=>{
+  for(const reason of ['broken','timeout','profile','scene']){
+    const e=setup(),art=installPaper(e.context);
+    e.api.open('owned-real');art.paint();
+    if(reason==='broken'){art.images[0].reject(Error('图片缺失'));art.loaded();}
+    if(reason==='timeout')art.timeout();
+    if(reason==='profile')e.replace({...e.profile,inventory:{spirits:[]}},true);
+    if(reason==='scene')e.emit('box:scenechanged',{id:'2'});
+    await new Promise(setImmediate);
+    assert.equal(e.get('.box-paper-shade'),null);
+    assert.equal(art.tasks.size,0);assert.deepEqual(e.requests,[]);
+    if(['broken','timeout'].includes(reason)){
+      assert.equal(e.get('.spirit-chat-panel').hidden,false);
+      assert.equal(e.document.activeElement,e.get('.spirit-chat-input'));
+    }else{
+      art.loaded();await new Promise(setImmediate);assert.equal(e.api.visible,false);
+    }
+  }
+});
+
+test('精灵聊天缓存只复用解码成功的小图，断图、未完成和超大资源可重试',async()=>{
+  for(const [size,additional]of [[144,1],[2000,3]]){
+    const e=setup(),art=installPaper(e.context,{naturalWidth:size,naturalHeight:size});
+    e.api.open('owned-real');
+    art.images[1].reject(Error('断图'));art.loaded();await new Promise(setImmediate);
+    e.api.close();e.api.open('owned-real');
+    assert.equal(art.images.length,3+additional);
+    if(additional===1)assert.equal(art.images.at(-1).src,art.images[1].src);
+    art.loaded();await new Promise(setImmediate);
+    assert.equal(e.get('.box-paper-shade'),null);
+    e.api.close();e.api.open('owned-real');
+    if(additional===1){
+      assert.equal(art.images.length,4);assert.equal(e.get('.box-paper-shade'),null);
+      await new Promise(setImmediate);assert.equal(e.document.activeElement,e.get('.spirit-chat-input'));
+    }
+    e.api.close();assert.equal(art.tasks.size,0);
+  }
 });

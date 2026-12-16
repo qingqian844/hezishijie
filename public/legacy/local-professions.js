@@ -7,7 +7,7 @@
   let receipt=null,receiptUntil=0,lastReceipt='',activeFilm=null;
   let catalog=null,state=null,profile={},initTask=null,catalogTask=null,layer=null,panel=null;
   let mode='overview',selectedCareer='',selectedCourse='',open=false,busy=false,version=0,readTask=null;
-  let replay=null;
+  let replay=null,loading=null;
   let clockAt=0,clockTick=0,timer=null,autoTask=null,autoBlocked='',notice='',noticeError=false,returnFocus=null,initialized=false,signature='';
   const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
   const button=(cls,label,fn)=>{const el=make('button',cls);el.type='button';el.setAttribute('aria-label',label);el.addEventListener('click',fn);return el;};
@@ -118,8 +118,17 @@
     layer.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();quit();}else if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first?.focus();}}});
     panel=make('section','prof-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.tabIndex=-1;layer.append(panel);document.body.append(layer);panel.focus();timer=setInterval(tick,500);
   }
-  function hide(){closeFilm();clearReceipt();lastReceipt='';open=false;replay=null;version++;clearInterval(timer);layer?.remove();layer=null;panel=null;signature='';if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
-  async function quit(){if(busy)return;if(mode==='course'&&state?.active?.courseId===selectedCourse){const result=await action('stop',{sessionId:state.active.id});if(!result)return;}hide();}
+  function hide(){
+    loading?.cancel();loading=null;if(!state)initTask=null;
+    closeFilm();clearReceipt();lastReceipt='';open=false;replay=null;version++;clearInterval(timer);layer?.remove();layer=null;panel=null;signature='';if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
+  async function quit(){
+    if(!open||busy)return;
+    if(!loading&&mode==='course'&&state?.active?.courseId===selectedCourse){
+      const result=await action('stop',{sessionId:state.active.id});
+      if(!result)return;
+    }
+    hide();
+  }
   function showCareer(id){if(!career(id)?.courses?.length||!careerState(id))return;clearReceipt();notice='';replay=null;selectedCareer=id;selectedCourse='';mode='career';signature='';render();}
   function showCourse(id){const row=course(id),data=progress(id);if(!row||!data?.unlocked)return;clearReceipt();notice='';replay=null;selectedCareer=row.professionId;selectedCourse=id;mode='course';autoBlocked='';signature='';render();tick();}
   function replayPart(){
@@ -133,7 +142,49 @@
     }
     return null;
   }
-  async function show(){const hadState=!!state;open=true;mode='overview';notice='';noticeError=false;signature='';mount();render();await init();if(!open)return;if(hadState)await refresh();const active=state?.active;if(active&&course(active.courseId)){selectedCourse=active.courseId;selectedCareer=course(selectedCourse).professionId;mode='course';signature='';render();tick();}}
+  const lessonArt={chef:'food',football:'juggle'};
+  async function openCareer(row,control){
+    if(loading||!open||busy||mode!=='overview')return;
+    const art=lessonArt[row.id],token=version,account=ownIdentity();
+    const job=art&&root.BoxLoading?.waitForArt?.({
+      layer,panel,label:row.name,urls:[ART+'lessons/'+art+'-pin-v1.png',
+        ART+'lessons/'+art+'-thumb-v1.png',ART+'profession-preview/stars-v1.png'],
+      onCancel(){if(control.isConnected)control.focus({preventScroll:true});}
+    });
+    if(job){
+      loading=job;
+      const loaded=await job.promise;
+      if(job!==loading)return;
+      loading=null;
+      if(!loaded||!open||busy||token!==version||account!==ownIdentity()||mode!=='overview')return;
+    }
+    showCareer(row.id);panel?.focus({preventScroll:true});
+  }
+  async function show(){
+    if(loading)return;
+    const hadState=!!state;
+    open=true;mode='overview';notice='';noticeError=false;signature='';mount();render();
+    const opening=panel;
+    // Join the existing catalog/profile read. Cancelling this cover must
+    // never stop an active server lesson or start a second one.
+    const ready=hadState?init().then(()=>{if(opening===panel)return refresh();}):init();
+    const job=root.BoxLoading?.waitForArt?.({
+      layer,panel,label:'盒子职业',hide:true,onCancel:hide,ready,
+      urls:[ART+'profession-portraits.png','/legacy/canvas/yinwei/assets/mission-close-v2.png']
+    });
+    if(job){
+      loading=job;
+      const loaded=await job.promise;
+      if(job!==loading)return;
+      loading=null;if(!loaded)return;
+    }else await ready;
+    if(!open||panel!==opening)return;
+    const active=state?.active;
+    if(active&&course(active.courseId)){
+      selectedCourse=active.courseId;selectedCareer=course(selectedCourse).professionId;
+      mode='course';signature='';render();tick();
+    }
+  }
   function footer(text,label,fn){const el=button('prof-gold-button',label||text,fn);el.textContent=text;return el;}
   function displayProgress(bar,fraction,completed){
     const amount=Math.max(0,Math.min(1,Number(fraction)||0));bar.dataset.fraction=String(amount);
@@ -219,7 +270,7 @@
     for(const row of catalog.professions){
       const available=!!row.courses?.length;
       const control=button('prof-card',row.name,()=>{
-        if(available)showCareer(row.id);
+        if(available)openCareer(row,control);
         else control.focus();
       });
       control.disabled=busy;
@@ -238,7 +289,7 @@
   }
   function renderCareer(){
     const row=career(selectedCareer),data=careerState(selectedCareer);
-    const art=({chef:'food',football:'juggle'})[row.id];
+    const art=lessonArt[row.id];
     panel.className+=' prof-career-panel';
     panel.append(make('p','prof-description',row.description),art?careerPin(row,art):portrait(row,'prof-badge-portrait'));
     const list=make('div','prof-skill-list');
@@ -343,6 +394,7 @@
     const start=panel?.querySelector('.prof-start');if(start&&remaining<=0&&!busy){start.textContent='完成本课';start.disabled=false;}
   }
   async function tick(){
+    if(loading)return;
     if(receipt&&performance.now()>=receiptUntil)clearReceipt();
     if(replay){if(replayPart()===null)replay=null;render();tickVisuals();return;}
     tickDisplay();if(!open||mode!=='course'||busy||autoTask)return;const active=state?.active;if(!active||active.courseId!==selectedCourse||serverTime()<active.readyAt||autoBlocked===active.id)return;
@@ -356,7 +408,17 @@
   }
   async function init(options={}){
     if(options.profile)profile=options.profile;else profile=root.BoxAPI?.getProfile?.()||profile;
-    if(!initialized){initialized=true;root.addEventListener('box:profile',event=>{if(!event.detail?.account)return;if(profile.account&&profile.account!==event.detail.account){hide();state=null;initTask=null;}profile=root.BoxAPI?.getProfile?.()||event.detail;if(open)render();});root.addEventListener('box:scenechanged',()=>{if(open)hide();});root.addEventListener('pagehide',hide);}
+    if(!initialized){
+      initialized=true;
+      root.addEventListener('box:profile',event=>{
+        if(!event.detail?.account)return;
+        if(profile.account&&profile.account!==event.detail.account){hide();state=null;initTask=null;}
+        profile=root.BoxAPI?.getProfile?.()||event.detail;if(open)render();
+      });
+      root.addEventListener('box:scenechanged',()=>{if(open)hide();});
+      root.addEventListener('box:logout',()=>{hide();state=null;initTask=null;profile={};});
+      root.addEventListener('pagehide',hide);
+    }
     if(!initTask)initTask=refresh().catch(error=>{initTask=null;notify(error.message,true);return null;});return initTask;
   }
   const api={init,open:show,close:quit,refresh,showCareer,showCourse,get visible(){return open;}};root.BoxProfessions=api;

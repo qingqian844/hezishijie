@@ -11,6 +11,7 @@ function setup(catalog){
     constructor(tag){this.tagName=tag;this.className='';this.children=[];this.parentNode=null;this.isConnected=false;this._text='';this.attributes={};this.dataset={};this.style={};this.events={};this.disabled=false;this.hidden=false;}
     get textContent(){return this._text+this.children.map(c=>c.textContent).join('');}set textContent(text){this._text=String(text);this.replaceChildren();}
     append(...nodes){for(const node of nodes){node.parentNode=this;node.isConnected=true;this.children.push(node);}}replaceChildren(...nodes){for(const child of this.children){child.parentNode=null;child.isConnected=false;}this.children=[];this.append(...nodes);}
+    contains(node){return node===this||descendants(this).includes(node);}
     remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(c=>c!==this);this.parentNode=null;this.isConnected=false;}
     setAttribute(name,value){this.attributes[name]=String(value);}getAttribute(name){return this.attributes[name]??null;}addEventListener(name,fn){(this.events[name]??=[]).push(fn);}focus(){document.activeElement=this;}
     querySelectorAll(selector){return descendants(this).filter(node=>selector.split(',').some(choice=>matches(node,choice)));}querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
@@ -255,4 +256,67 @@ test('recorded profession pins report the real first course, not other skills, g
     assert.equal(e.requests.length,2);assert.equal(e.profile.inventory.caps.length,0);
     label(e,'返回职业总览').click();assert.equal(e.document.activeElement,label(e,career));
   }
+});
+
+test('第一集 22:15 职业入口只等两幅图和已有资料，第二集 12:47 足球小将可退回原卡',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs');
+  const catalog=professionCatalog(),e=setup(catalog);
+  const art=require('./helpers/paper-loading.cjs')(e.context);
+  const launch=e.api.open();
+  assert.equal(e.get('.prof-panel').hidden,true);assert.equal(e.get('.box-paper-loading'),null);
+  art.paint();
+  const meter=e.get('.box-paper-meter');
+  assert.equal(meter.getAttribute('aria-label'),'盒子职业');
+  assert.equal(art.images.length,2);
+  art.loaded();await settle();
+  assert.equal(meter.textContent,'67%');assert.equal(e.requests.length,1);
+  e.requests[0].resolve(catalog);await settle();
+  e.ack(e.requests[1],e.state);await launch;
+  assert.equal(e.get('.prof-panel').hidden,false);
+  assert.equal(e.get('.box-paper-shade'),null);
+  const soccer=label(e,'足球小将');
+  soccer.focus();soccer.click();soccer.click();
+  assert.equal(art.images.length,5);
+  assert.ok(e.get('.prof-card-grid'));assert.ok(e.get('.prof-panel').inert);
+  art.paint();art.images[2].resolve();await settle();
+  assert.equal(e.get('.box-paper-meter').textContent,'33%');
+  assert.equal(e.document.activeElement,label(e,'取消加载足球小将'));
+  e.get('.box-paper-shade').emit('keydown',{key:'Escape'});
+  await settle();assert.equal(e.document.activeElement,soccer);
+  assert.equal(art.tasks.size,0);assert.equal(e.get('.box-paper-loading'),null);
+  soccer.click();art.loaded();await settle();art.paint();
+  assert.equal(e.get('.box-paper-loading'),null);assert.ok(e.get('.prof-skill-list'));
+  assert.equal(e.requests.length,2);assert.equal(e.profile.coins,3000);
+  for(const im of art.images)assert.ok(fs.existsSync(path.join(__dirname,'../public',im.src)),im.src);
+});
+
+test('取消职业读条后旧请求不污染重开，场景切换不扣课费',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs');
+  const catalog=professionCatalog(),e=setup(catalog);
+  const art=require('./helpers/paper-loading.cjs')(e.context);
+  const first=e.api.open();await settle();
+  e.requests[0].resolve(catalog);await settle();art.paint();
+  label(e,'取消加载盒子职业').click();await first;
+  assert.equal(e.api.visible,false);assert.equal(art.tasks.size,0);
+  const second=e.api.open();art.loaded();await settle();
+  e.ack(e.requests[1],{...e.state,careers:[]});await settle();art.paint();
+  assert.equal(e.get('.box-paper-meter').textContent,'67%');
+  e.ack(e.requests[2],e.state);await second;
+  label(e,'足球小将').click();art.paint();e.scene();art.loaded();await settle();
+  assert.equal(art.tasks.size,0);assert.equal(e.api.visible,false);
+  assert.equal(e.requests.length,3);assert.ok(e.requests.every(r=>!r.options.method));
+});
+
+test('服务器已返回进行中的课程，等图时取消既不结束课程也不结算',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs');
+  const catalog=professionCatalog(),e=setup(catalog);
+  const art=require('./helpers/paper-loading.cjs')(e.context);
+  const launch=e.api.open();
+  await settle();e.requests[0].resolve(catalog);await settle();
+  const active={id:'current',courseId:'chef-food',lesson:0,startedAt:100000,readyAt:108000,ready:false};
+  e.ack(e.requests[1],{...e.state,active});await settle();
+  art.paint();e.tick(9000);await settle();
+  await e.api.close();await launch;
+  assert.equal(e.api.visible,false);assert.equal(art.tasks.size,0);
+  assert.equal(e.requests.length,2);assert.ok(e.requests.every(r=>!r.options.method));
 });
