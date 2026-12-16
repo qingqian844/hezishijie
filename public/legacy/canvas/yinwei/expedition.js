@@ -22,6 +22,15 @@
  const stage=()=>route()?.stages[selected];
  const earned=t=>!!(t&&Object.hasOwn(k?.explored??{},t.key));
  const open=(row,i)=>i===0||earned(row.stages[i-1]);
+ function rewardText(t){
+  if(earned(t))return '已通关 · 再次挑战不重复发奖';
+  const item=t.itemId?'，点亮图鉴':'';
+  const n=t.xp*(k.supplies?.active?.effect==='xp'?k.supplies.active.factor:1);
+  const {maxLevel,xpBase,xpPerLevel}=data.growth??{};
+  const steps=maxLevel-1,limit=steps*(xpBase+xpPerLevel*(steps-1)/2);
+  const left=Number.isSafeInteger(limit)?limit-k.totalXp:n;
+  return '首次获胜：'+(k.nextLevelXp===null||left<=0?'昆塔已满级':'经验 +'+Math.min(left,n))+item;
+ }
  function blocked(){return !live()||!k||busy||motion||!!retry||fetchFailed||stale();}
  function button(text,fn,cls='tw-button',disabled=false){
   const b=el('button',cls,text);b.type='button';b.disabled=disabled||busy;
@@ -72,7 +81,12 @@
   const changed=JSON.stringify(k?.expedition)!==JSON.stringify(b);
   if(changed)stopMotion();
   k=value;data=catalog;sentAt=result.serverTime;tick=performance.now();fetchFailed=false;
-  if(first)selectDepth();
+  if(first){
+   selectDepth();
+   const depths=query.getAll('depth'),asked=depths.length===1&&/^[1-6]$/.test(depths[0])?Number(depths[0])-1:-1;
+   const row=route();
+   if(asked>=0&&row&&!row.field&&open(row,asked))selected=asked;
+  }
   if(!fromBook&&b?.status==='active'&&(changed||view!=='album')){
    if(view!=='battle')board.dismiss();view='battle';
   }
@@ -81,7 +95,7 @@
   if(!live()||busy||retry)return;
   const n=++serial;busy=true;auto=false;stopMotion();problem=message;render();
   try{
-   const [catalog,result]=await Promise.all([data??request('/catalog').then(r=>r.expeditions),request('')]);
+   const [catalog,result]=await Promise.all([data??request('/catalog').then(r=>({...r.expeditions,growth:r.rules})),request('')]);
    if(!live()||n!==serial)return;
    adopt(result,catalog);
    if(stale())throw Error('还有更新的探险记录，请重新读取。');
@@ -111,7 +125,7 @@
    const result=await request('/action',body);
    if(!live()||n!==serial)return;
    adopt(result,data);retry=null;board.dismiss();
-   if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){view='route';selectDepth();}
+   if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){view='route';if(!classmate)selectDepth();classmate=null;}
    if(body.action==='startExpedition'&&k.expedition?.id){view='battle';auto=false;}
    if(!stale())animate(body,before,result);
   }catch(err){
@@ -134,7 +148,7 @@
    return submit({action,...extra,...needsRevision?{expectedRevision:k.revision}:{},requestId:id});
   }catch{problem='无法生成请求编号，请刷新重试。';render();}
  }
- function change(next){if(busy||retry)return;board.dismiss();problem='';view=next;render();}
+ function change(next){if(busy||retry)return;if(next!=='album')chosenFind='';if(next!=='prepare')classmate=null;board.dismiss();problem='';view=next;render();}
  function album(){
   const book=el('section','ex-book'),areas=data.areas.filter(v=>!v.field),stages=areas.flatMap(row=>row.stages);
   const entries=stages.filter(earned),max=Math.ceil(areas.length/4);
@@ -143,48 +157,169 @@
   for(const row of areas.slice(page*4,page*4+4)){
    const title=el('div','ex-dungeon');title.append(el('b','',row.name),el('small','',data.habitats[row.scene]));grid.append(title);
    for(const t of row.stages){
-    const own=earned(t),cell=el('figure','ex-item'+(own?' lit':''));
-    cell.dataset.rarity=t.depth;cell.title=t.name+' · '+t.grade+'　'+(own?'已收集':'通关第 '+t.depth+' 关获得');
+    const own=earned(t),cell=button('',()=>{chosenFind=t.key;render();},'ex-item'+(own?' lit':''));
+    cell.dataset.key=t.key;cell.dataset.rarity=t.depth;cell.title=t.name+' · '+t.grade+'　'+(own?'已收集':'通关第 '+t.depth+' 关获得');
     cell.setAttribute('aria-label',cell.title);
-    cell.append(image(t),el('figcaption','',t.grade));grid.append(cell);
+    cell.append(image(t),el('span','',t.grade));grid.append(cell);
    }
   }
   const footer=el('nav','ex-pager');
   footer.append(button('上一页',()=>{page--;render();},'ex-mini',page===0),el('b','',(page+1)+' / '+max),
    button('下一页',()=>{page++;render();},'ex-mini',page>=max-1),button(fromBook?'返回背包':'返回探险',fromBook?close:()=>change('route'),'ex-mini'));
   book.append(grid,footer);app.append(book);
+  const entry=stages.find(t=>t.key===chosenFind);
+  if(entry)specimen(areas.find(a=>a.id===entry.id),entry,book);
  }
+ let chosenFind='';
+ function specimen(row,t,book){
+  const shade=el('div','ex-page-shade'),panel=el('section','ex-specimen');
+  panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+  panel.setAttribute('aria-label',t.name+' · '+t.grade);
+  panel.dataset.rarity=String(t.depth);
+  const found=earned(t),sheet=el('div','ex-nameplate');
+  sheet.append(image(t),el('b','',found?'已收集':'未收集'));
+  const way=titleOf(row,roomOf(row,t.depth))+' · 第 '+t.depth+' 关';
+  const detail=el('div','ex-find-copy'),here=row.id===areaId;
+  detail.append(el('h2','',t.name+' · '+t.grade),el('p','',row.observation),
+   el('p','ex-origin',data.habitats[row.scene]+' › '+way),
+   el('small','',open(row,t.depth-1)?(found?'再次挑战不重复发奖。':'首次挑战成功后，图鉴里就会有它。'):'先通过第 '+(t.depth-1)+' 关，才能挑战这一关。'));
+  const buttons=el('nav');
+  function back(){
+   chosenFind='';render();
+   app.querySelectorAll('.ex-item')[Array.from(book.querySelectorAll('.ex-item')).findIndex(b=>b.dataset.key===t.key)]?.focus?.();
+  }
+  const cancel=button('返回图鉴',back,'ex-mini');
+  const go=button(here?'选择此关':'前往探险',()=>{
+   if(blocked()||!open(row,t.depth-1)||k.busy||visit||team)return;
+   if(here){selected=t.depth-1;change('route');}
+   else host.postMessage({type:'box-world:journey-go',rule:'explore',destination:row.scene,target:row.id,depth:t.depth},root.location.origin);
+  },'ex-start',blocked()||!open(row,t.depth-1)||!!k.busy||!!visit||!!team);
+  buttons.append(cancel,go);
+  detail.append(buttons);panel.append(sheet,detail);shade.append(panel);
+  panel.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!busy)back();}
+   if(e.key==='Tab'){e.preventDefault();(go.disabled||e.target===go?cancel:go).focus?.();}
+  });
+  book.inert=true;app.append(shade);cancel.focus?.({preventScroll:true});
+ }
+ // Solo interiors stay inside the authenticated hub. Depth and receipt keys
+ // belong to the server; browsing a room must never debit energy or issue loot.
+ // The source maps 1054–1056 form one teaching block. Pairing two grades
+ // per floor and assigning known campus sentries to old silhouettes is local.
+ const interiors=new Set([1054,1055,1056,1058,1059,1061,1062,1064,1065,1067,1068,1069,1070,1071,1072,1073]);
+ const classroom={
+  1055:[[4,1072],[5,1512]],
+  1056:[[7,1513],[9,1073]]
+ };
+ const floorNames=['一楼','二楼','三楼'];
+ const roomOf=(row,depth)=>row?.id===1?1054+Math.floor((depth-1)/2):row?.sourceId;
+ const backdrop=id=>'assets/interiors/'+id+'.svg';
+ const titleOf=(row,id)=>row.name+(row.id===1?floorNames[id-1054]:'');
+ let classmate=null;
  function choose(){
-  const row=route(),t=stage(),panel=el('section','ex-route');
-  const field=row.field;
-  panel.append(el('h1','',row.name),el('p','ex-place',data.habitats[row.scene]+'　·　'+(field?'守卫挑战':'隐卫探险')));
+  const row=route(),t=stage();
+  if(row.field)return guard(row,t);
+  const id=roomOf(row,t.depth),title=titleOf(row,id),cost=data.rules.energy;
+  const allowed=!blocked()&&!k.busy&&k.dojo.energy>=cost;
+  const reason=k.busy?'正在战斗':k.dojo.energy<cost?'精力不足':'前往备战';
+  const scene=el('section','ex-interior');
+  scene.setAttribute('aria-label',title);scene.dataset.room=String(id);
+  const fallback='assets/episode2/arena-'+t.arena+'-v1.png';
+  const bg=el('img','ex-landscape');
+  if(interiors.has(id)){
+   bg.src=backdrop(id);
+   bg.onerror=()=>{bg.onerror=null;bg.src=fallback;};
+  }else bg.src=fallback;
+  bg.alt=title;
+  const heading=el('header','ex-map-name');
+  heading.append(el('small','',data.habitats[row.scene]+' · 探险'),el('h1','',title));
+  const track=el('nav','ex-track');
+  track.setAttribute('aria-label','选择关卡');
+  function jump(i){
+   if(blocked()||!open(row,i)||route()!==row)return;
+   selected=i;render();app.querySelectorAll('.ex-track .ex-grade')[i]?.focus?.({preventScroll:true});
+  }
+  row.stages.forEach((item,i)=>{
+   const ok=open(row,i),known=earned(item),label='第 '+(i+1)+' 关 · '+item.grade+(known?' · 已收集':'');
+   const b=button('',()=>jump(i),'ex-grade',blocked()||!ok);
+   b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(i===selected));
+   b.dataset.rarity=String(item.depth);
+   b.title=titleOf(row,roomOf(row,item.depth))+' · '+label+(!ok?'（先通过第 '+i+' 关）':'');
+   b.append(el('b','',ok?String(item.depth):'锁'),el('span','',item.grade+(known?'✓':'')));track.append(b);
+  });
+  const book=button('探险图鉴',()=>{
+   page=Math.max(0,Math.floor(data.areas.filter(v=>!v.field).indexOf(row)/4));change('album');
+  },'ex-mini ex-view-book');
+  scene.append(bg,heading,track,book);
+  const doors=el('nav','ex-portals');
+  doors.setAttribute('aria-label','选择入口');
+  for(const option of data.gates){
+   const b=button('',()=>{
+    if(blocked())return;
+    gate=option.id;render();app.querySelectorAll('.ex-portals button')[gate-1]?.focus?.({preventScroll:true});
+   },'ex-door ex-portal',blocked());
+   b.title=option.hint;b.setAttribute('aria-label',option.name);
+   b.setAttribute('aria-pressed',String(gate===option.id));b.dataset.gate=String(option.id);
+   const icon=el('i','ex-rune');icon.setAttribute('aria-hidden','true');
+   b.append(icon,el('strong','',option.name));doors.append(b);
+  }
+  scene.append(doors);
+  const plan=guest=>{if(!blocked()&&!k.busy&&k.dojo.energy>=cost){classmate=guest;change('prepare');}};
+  const actor=el('figure','ex-walker'),canvas=el('canvas');
+  canvas.width=165;canvas.height=205;canvas.setAttribute('aria-label','我的昆塔');
+  root.BoxKuntaAppearance?.draw(canvas,k.avatar);
+  actor.append(canvas,el('figcaption','',profile().name));scene.append(actor);
+  const foeButton=button('',()=>plan(null),'ex-encounter',!allowed);
+  foeButton.setAttribute('aria-label','挑战'+t.name+' · 第 '+t.depth+' 关');
+  foeButton.title=reason;foeButton.append(image(t),el('strong','',t.name+'　Lv'+t.level));
+  if(id===1056)foeButton.dataset.actor='8';
+  scene.append(foeButton);
+  for(const [number,receiver] of classroom[id]||[]){
+   const guard=data.areas.find(a=>a.field&&a.scene===row.scene&&a.id===receiver);
+   if(!guard)continue;
+   const b=button('',()=>plan(guard.stages[0]),'ex-student',!allowed);
+   b.dataset.actor=String(number);b.setAttribute('aria-label','切磋：'+guard.name);
+   b.title='校园守卫切磋，不替代本关收集。';
+   b.append(image(guard),el('span','',guard.name));scene.append(b);
+  }
+  if(row.id===1){
+   const stairs=el('nav','ex-stairs');
+   if(id>1054)stairs.append(button('下楼',()=>jump((id-1055)*2),'ex-mini',blocked()));
+   if(id<1056){
+    const next=(id-1053)*2,ready=open(row,next);
+    const up=button('上楼',()=>jump(next),'ex-mini',blocked()||!ready);
+    up.title=ready?'前往教学楼'+floorNames[id-1053]:'通过第 '+next+' 关后上楼';
+    stairs.append(up);
+   }
+   scene.append(stairs);
+  }
+  const strip=el('footer','ex-pass'),current=data.gates.find(o=>o.id===gate);
+  const detail=el('div','ex-target');
+  detail.append(el('b','','第 '+t.depth+' 关　'+t.name+' · '+t.grade),
+    el('p','','体力 '+t.combat.maxHp+'　攻击 '+t.combat.attackDamage+'　护甲 '+t.combat.guard));
+  const bonus=el('div','ex-bonus');bonus.setAttribute('aria-live','polite');
+  bonus.append(el('b','',current.name+' · '+current.hint),
+   el('p','',rewardText(t)));
+  const go=el('div','ex-go');
+  go.append(button(reason,()=>plan(null),'ex-start',!allowed),
+   el('small','','开战消耗 '+cost+' 精力 · 现有 '+k.dojo.energy+'/'+k.dojo.maxEnergy));
+  const quit=button('回'+data.habitats[row.scene],close,'ex-return');
+  quit.title='退出这次探险，保留已收集的藏品';
+  strip.append(detail,bonus,go);
+  scene.append(quit,strip);app.append(scene);
+ }
+ function guard(row,t){
+  const panel=el('section','ex-route');
+  panel.append(el('h1','',row.name),el('p','ex-place',data.habitats[row.scene]+'　·　守卫挑战'));
   const left=el('div','ex-portrait'),sign=el('b','',t.name+'　Lv'+t.level);
   left.append(image(t),sign,el('p','','体力 '+t.combat.maxHp+'　攻击 '+t.combat.attackDamage+'　护甲 '+t.combat.guard));
   const right=el('div','ex-plan');
-  right.append(el('h2','',field?'守卫切磋':'选择关卡'));
-  if(!field){
-   const steps=el('div','ex-route-steps');
-   row.stages.forEach((item,i)=>{
-    const caption='第 '+(i+1)+' 关';
-    const b=button('',()=>{selected=i;render();},'ex-grade',!open(row,i));
-    b.setAttribute('aria-label',caption+' · '+item.grade+(earned(item)?' · 已收集':''));
-    b.setAttribute('aria-pressed',String(i===selected));b.dataset.rarity=item.depth;
-    b.append(el('b','',open(row,i)?String(item.depth):'锁'),el('span','',item.grade+(earned(item)?'✓':'')));steps.append(b);
-   });
-   right.append(steps,el('h2','','选择入口'));
-   const doors=el('div','ex-doors');
-   for(const option of data.gates){
-    const b=button(option.name,()=>{gate=option.id;render();},'ex-door');b.title=option.hint;
-    b.setAttribute('aria-pressed',String(gate===option.id));doors.append(b);
-   }
-   right.append(doors,el('p','ex-hint',data.gates.find(o=>o.id===gate).hint));
-  }else right.append(el('p','ex-field','和'+row.name+'切磋，试试你的昆塔。完成这场挑战不需要选入口，也不会消耗探险图鉴中的藏品。'));
-  const first=field?'':'　'+t.name+'（'+t.grade+'）';
-  right.append(el('p','ex-prize',earned(t)?'已通关　·　再次挑战不重复发奖':'首次获胜：经验 +'+(t.xp*(k.supplies?.active?.effect==='xp'?k.supplies.active.factor:1))+first));
+  right.append(el('h2','','守卫切磋'),el('p','ex-field','和'+row.name+'切磋，试试你的昆塔。完成这场挑战不需要选入口，也不会消耗探险图鉴中的藏品。'));
+  right.append(el('p','ex-prize',rewardText(t)));
   const main=el('div','ex-main'),bar=el('div','ex-bottom');main.append(left,right);
   const cost=data.rules.energy;
   const ready=!blocked()&&!k.busy&&k.dojo.energy>=cost;
-  bar.append(button('探险图鉴',()=>{page=Math.max(0,Math.floor(data.areas.filter(v=>!v.field).indexOf(row)/4));change('album');},'ex-mini'),
+  bar.append(button('探险图鉴',()=>{page=0;change('album');},'ex-mini'),
    el('b','ex-energy','精力 '+k.dojo.energy+' / '+k.dojo.maxEnergy+'　·　每次挑战消耗 '+cost+' 点'),
    button(k.busy?'正在战斗':k.dojo.energy<cost?'精力不足':'前往备战',()=>change('prepare'),'ex-start',!ready));
   panel.append(main,bar);app.append(panel);
@@ -194,17 +329,17 @@
    strength:t.combat.strength,agility:t.combat.agility,art:art(t)};
  }
  function prepare(){
-  const t=stage(),option=data.gates.find(o=>o.id===gate),cost=data.rules.energy;
-  const label=t.area+(t.depth?' · 第 '+t.depth+' 关':'');
+  const t=classmate||stage(),entry=classmate?0:gate,option=data.gates.find(o=>o.id===entry),cost=data.rules.energy;
+  const label=(classmate?'校园切磋 · ':t.depth?titleOf(route(),roomOf(route(),t.depth))+' · 第 '+t.depth+' 关':'')+(t.depth?'':t.name);
   const ready=()=>!blocked()&&!k.busy&&k.dojo.energy>=cost;
-  const own={...k,stamina:k.stamina+(gate===2?16:0)};
+  const own={...k,stamina:k.stamina+(entry===2?16:0)};
   board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:label+'备战',
-   onFight:()=>{if(ready())mutate('startExpedition',{areaId,depth:t.depth,gate});},
+   onFight:()=>{if(ready())mutate('startExpedition',{areaId:t.id,depth:t.depth,gate:entry});},
    policy:label+'　'+(option?option.name+'：'+option.hint+'　':'')+'精力 −'+cost+(k.supplies?.active?'　'+k.supplies.active.label+' ×'+k.supplies.active.left:'')});
   const actions=el('nav','ex-ready');
   actions.append(button('重选',()=>change('route'),'ex-mini',blocked()),
-    el('p','','体力 '+own.stamina+'　武器伤害 '+Math.max(1,k.combat.attackDamage+(gate===1?2:0)-t.combat.guard)+
-     '　·　'+(k.busy?'请先完成其他战斗':earned(t)?'已获得过本关奖励':'首次获胜可收录到探险记录')));
+    el('p','','体力 '+own.stamina+'　武器伤害 '+Math.max(1,k.combat.attackDamage+(entry===1?2:0)-t.combat.guard)+
+     '　·　'+(k.busy?'请先完成其他战斗':earned(t)?'已获得过本关奖励':classmate?'守卫切磋不推进教学楼关卡':'首次获胜可收录到探险记录')));
   app.append(actions);
  }
  function beginTurn(move){
@@ -217,10 +352,11 @@
   const r=b.receipt,won=b.status==='won',title={won:'挑战成功',lost:'再接再厉',expired:'探险超时','scope-left':'已离开场景',abandoned:'已退出探险'}[b.status];
   const panel=root.BoxBattleBoard.panel(title,'ex-result',parent),controls=el('nav');
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
-  panel.append(el('p','',r.first?'经验 +'+r.xpAdded+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
+  panel.append(el('p','',r.first?(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
    won?'本关已通关，不重复发奖。':'本次没有获得奖励。'));
   controls.append(button(won&&route()?.id===b.target.id&&route().stages.length>b.target.depth&&b.target.depth?'下一关':'重新选择',()=>{
-   selectDepth();if(won&&route()?.id===b.target.id&&b.target.depth&&b.target.depth<route().stages.length)selected=b.target.depth;
+   if(!classmate)selectDepth();
+   if(won&&route()?.id===b.target.id&&b.target.depth&&b.target.depth<route().stages.length)selected=b.target.depth;
    change('route');
   },'ex-mini',!route()),button('返回场景',close,'ex-mini'));
   panel.append(controls);
@@ -232,6 +368,15 @@
    arena=root.BoxBattleBoard.arena({app,key:b.id,battleId:b.id,label:'隐卫探险 · '+t.area,art:t.arena,alt:data.habitats[t.scene],
     me:{name:profile().name,stamina:b.playerMaxHp,level:b.combat.level,avatar:k.avatar,loadout:b.ownedLoadout},
     enemy:foe(t)});
+   // Always derive the active artwork from the saved battle, not the
+   // currently requested sign (which may be different after a reconnect).
+   const row=data.areas.find(a=>a.id===t.id&&a.scene===b.scene);
+   const id=row&&!row.field?roomOf(row,t.depth):null;
+   if(interiors.has(id)){
+    const bg=arena.stage.querySelector('.tw-arena'),fallback=bg.src;
+    bg.onerror=()=>{bg.onerror=null;bg.src=fallback;};
+    bg.alt=titleOf(row,id);bg.src=backdrop(id);
+   }
   }
   arena.update(shown??{me:b.playerHp,enemy:b.enemyHp},k.avatar);
   if(!motion)arena.motion?.project(b);
@@ -278,7 +423,7 @@
   else if(view==='prepare')prepare();
   else choose();
   const shell=el('div','ex-shell');
-  if(!play&&!board.showingBag)shell.append(button(fromBook?'返回背包':'关闭',close,'ex-close'));
+  if(!play&&!board.showingBag&&!(view==='album'&&chosenFind))shell.append(button(fromBook?'返回背包':'关闭',close,'ex-close'));
   if(problem||fetchFailed||retry){
    const error=el('div','ex-warning');error.setAttribute('role','alert');
    error.append(el('span','',problem||'探险进度尚未确认。'));

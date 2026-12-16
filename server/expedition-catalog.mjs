@@ -29,6 +29,23 @@ const routes=[
  [14,'jurassicForest','荆棘虫谷',1073,'beetle','fortress','装甲独角仙',[62072087,62072088,62072089,62072090,62072020,62072091]],
  [9,'blackHole','发条星球',1068,'captain','fortress','好奇号舰长',[62072062,62072063,62072064,62072065,62072013,62072066]]
 ].map(([id,scene,name,sourceId,art,arena,enemy,items])=>({id,scene,name,sourceId,art,arena,enemy,items}));
+// itemList.xml, type_62: six grades share one observation for each find.
+const observations={
+ 62072022:'装满一瓶就能照亮整间屋子。',
+ 62072027:'小心对待美丽的蘑菇。',
+ 62072037:'针一样蝎尾剧毒无比。',
+ 62072042:'上了年纪的仙人掌。',
+ 62072032:'臭氧层的头号杀手。',
+ 62072047:'横行霸道的海底将军。',
+ 62072057:'据说能吃下一头恐龙的大胃王。',
+ 62072052:'对恐龙岛了如指掌的酋长。',
+ 62072062:'太空里没有他不知道的事情。',
+ 62072067:'嘴大吃四方啊吃四方。',
+ 62072072:'有着啥都能咽下去的好胃口。',
+ 62072077:'沙漠环境提升了狼的野性。',
+ 62072082:'头顶大锤无人能挡。',
+ 62072087:'能掀起千金重物的大角。'
+};
 // XML type 9 receiver IDs. Unreadable labels use descriptive local names.
 const sentries=[
  [1072,'boxSchool','怪学生','student','classroom'],
@@ -66,7 +83,7 @@ export function expeditionTarget(id,depth){
 export function expeditionCatalog(){
  const areas=[...directory.values()].map(row=>{
   const {id,scene,name,sourceId,art,items}=row;
-  return {id,scene,name,sourceId:sourceId??null,art,field:!items.length,
+  return {id,scene,name,sourceId:sourceId??null,art,field:!items.length,...(items.length?{observation:observations[items[0]]}:{}),
    stages:items.length?items.map((_,i)=>target(row,i+1)):[target(row,0)]};
  });
  return structuredClone({rules,gates,habitats,areas});

@@ -335,7 +335,7 @@
     events.forEach(type=>window.addEventListener(type,check));timer=setTimeout(()=>{const relevant=current();finish(false);if(relevant)modal('系统提示','场景连接尚未确认，请稍后重新打开'+title+'。');},5000);check();return promise;
   }
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
-  function goJourney({destination:v,target,rule,carId}){
+  function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
     if(v==='garageBook'&&rule==='charge'&&$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/charge/index.html')){
       closeFrame();window.BoxCompanions?.openGarage(carId);return;
@@ -371,6 +371,7 @@
       url='canvas/yinwei/tower.html?target='+target;title='使命之塔备战';
     }else if(rule==='explore'&&Number.isSafeInteger(target)&&ops.some(o=>o.expedition===target)){
       url='canvas/yinwei/expedition.html?area='+target;title='隐卫探险';
+      if(Number.isSafeInteger(depth)&&depth>=1&&depth<=6)url+='&depth='+depth;
     }else if(rule==='charge'&&(v==='volcano'||v==='raceTrack')){
       const sender=$('#game2 iframe');
       if(!sender?.getAttribute('src')?.startsWith('canvas/charge/index.html')||!ops.some(op=>op.id===(v==='volcano'?'chargeCar':'chargeFriend')))return;

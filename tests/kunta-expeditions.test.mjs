@@ -182,3 +182,26 @@ test('a defeat closes the encounter without unlocking the next stage or minting 
  assert.equal(b.status,'lost');assert.equal(b.playerHp,0);assert.equal(b.receipt.first,false);
  assert.equal(get().totalXp,before.totalXp);assert.deepEqual(get().explored,before.explored);assert.equal(get().busy,false);
 });
+
+test('同一藏品的六个品级按普通物品的编号查阅简介，不能串用 XML 行号',()=>{
+ const observations=new Map([
+  [62072022,'装满一瓶就能照亮整间屋子。'],
+  [62072027,'小心对待美丽的蘑菇。'],
+  [62072037,'针一样蝎尾剧毒无比。'],
+  [62072042,'上了年纪的仙人掌。'],
+  [62072032,'臭氧层的头号杀手。'],
+  [62072047,'横行霸道的海底将军。'],
+  [62072057,'据说能吃下一头恐龙的大胃王。'],
+  [62072052,'对恐龙岛了如指掌的酋长。'],
+  [62072062,'太空里没有他不知道的事情。'],
+  [62072067,'嘴大吃四方啊吃四方。'],
+  [62072072,'有着啥都能咽下去的好胃口。'],
+  [62072077,'沙漠环境提升了狼的野性。'],
+  [62072082,'头顶大锤无人能挡。'],
+  [62072087,'能掀起千金重物的大角。']
+ ]);
+ for(const row of expeditionCatalog().areas){
+  if(row.field)assert.equal(row.observation,undefined);
+  else assert.equal(row.observation,observations.get(row.stages[0].itemId));
+ }
+});

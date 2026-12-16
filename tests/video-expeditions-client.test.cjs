@@ -127,3 +127,110 @@ test('private records never render under a different identity; bad payloads, mis
  const crypto=await boot({nonceUnavailable:true});press(crypto,'前往备战');press(crypto,'战斗');
  assert.equal(actions(crypto).length,0);assert.match(crypto.app.textContent,/无法生成请求编号/);
 });
+
+test('十四条探险路线使用各自的底图和出口，切换入口与预览不扣精力',async t=>{
+ const {catalog}=require('./helpers/tower-client-fixture.cjs');
+ const {existsSync}=require('node:fs'),path=require('node:path');
+ const records=(await catalog()).expeditions;
+ const {boot}=await game(t);
+ const sources=new Set();
+ for(const row of records.areas.filter(a=>!a.field)){
+  const e=await boot({scene:row.scene,search:'?area='+row.id});
+  const bg=e.get('.ex-landscape');assert.ok(bg,row.name);
+  assert.equal(bg.src,'assets/interiors/'+row.sourceId+'.svg');
+  assert.ok(existsSync(path.resolve(__dirname,'../public/legacy/canvas/yinwei',bg.src)));
+  sources.add(bg.src);
+  assert.equal(e.all('.ex-door').length,4);assert.equal(e.all('.ex-grade').length,6);
+  for(const gate of records.gates){
+   press(e,gate.name);
+   assert.equal(e.button(gate.name).getAttribute('aria-pressed'),'true');
+   assert.ok(e.app.textContent.includes(gate.hint));
+  }
+  press(e,'挑战'+row.stages[0].name+' · 第 1 关');
+  assert.equal(e.app.dataset.page,'prepare');
+  press(e,'重选');assert.equal(e.get('.ex-landscape').src,bg.src);
+  press(e,'回'+records.habitats[row.scene]);assert.equal(e.messages.at(-1).data.type,'box-world-close-game');
+  assert.equal(actions(e).length,0);
+ }
+ assert.equal(sources.size,14);
+});
+
+test('教学楼按关卡解锁上下楼，楼层的额外守卫不能代替藏品，也不借用选中的入口增益',async t=>{
+ const {e,accept,advance,read,boot}=await game(t),win=async()=>{
+  press(e,'战斗');await accept(e);
+  while(read().kunta.expedition.status==='active'){
+   press(e,'武器攻击');await accept(e);advance(e);
+  }
+  assert.match(e.app.textContent,/挑战成功/);
+ };
+ assert.equal(e.get('.ex-interior').dataset.room,'1054');
+ assert.ok(e.button('上楼').disabled);assert.equal(e.all('.ex-student').length,0);
+ const wrong=await boot({search:'?area=1&depth=5'});
+ assert.equal(wrong.get('.ex-interior').dataset.room,'1054');
+ for(let depth=1;depth<=4;depth++){
+  press(e,'前往备战');await win();
+  assert.equal(e.get('.tw-arena').src,'assets/interiors/'+(1054+Math.floor((depth-1)/2))+'.svg');
+  press(e,'下一关');
+  if(depth===2){
+   assert.equal(e.get('.ex-interior').dataset.room,'1055');
+   assert.ok(e.button('上楼').disabled);assert.equal(e.all('.ex-student').length,2);
+   press(e,'坚韧');press(e,'切磋：外语老师');await win();
+   const b=read().kunta.expedition;
+   assert.equal(b.target.id,1512);assert.equal(b.gate,0);assert.equal(b.target.depth,0);assert.equal(b.receipt.itemId,null);
+   assert.equal(Object.keys(read().kunta.explored).length,3);
+   press(e,'重新选择');assert.equal(e.get('.ex-interior').dataset.room,'1055');
+   assert.equal(e.button('第 3 关 · 精致').getAttribute('aria-pressed'),'true');
+   assert.ok(e.button('第 4 关 · 稀有').disabled);
+  }
+ }
+ assert.equal(e.get('.ex-interior').dataset.room,'1056');
+ assert.ok(e.button('切磋：数学老师'));assert.ok(e.button('切磋：教导主任'));assert.ok(!e.button('上楼'));
+ press(e,'下楼');assert.equal(e.get('.ex-interior').dataset.room,'1055');
+ press(e,'下楼');assert.equal(e.get('.ex-interior').dataset.room,'1054');
+ press(e,'上楼');press(e,'上楼');assert.equal(e.get('.ex-interior').dataset.room,'1056');
+ assert.equal(actions(e).filter(x=>x.options.body.action==='startExpedition').length,5);
+ assert.equal(read().kunta.dojo.energy,75);
+ const again=await boot({search:'?area=1&depth=2'});assert.equal(again.get('.ex-interior').dataset.room,'1054');
+ const invalid=await boot({search:'?area=1&depth=1&depth=2'});assert.equal(invalid.get('.ex-interior').dataset.room,'1056');
+});
+
+test('图鉴详情复用物品表的描述，跨地图带路保留关卡，未解锁项和旧按钮不发起跳转',async t=>{
+ const {e,boot}=await game(t);
+ press(e,'探险图鉴');
+ const first=e.all('.ex-item')[0];first.click();
+ assert.match(e.get('.ex-specimen').textContent,/装满一瓶就能照亮整间屋子/);
+ assert.match(e.get('.ex-specimen').textContent,/教学楼一楼/);
+ press(e,'选择此关');assert.equal(e.app.dataset.page,'route');first.click();assert.equal(e.app.dataset.page,'route');
+ press(e,'探险图鉴');e.all('.ex-item')[4].click();assert.ok(e.button('选择此关').disabled);
+ assert.match(e.get('.ex-specimen').textContent,/教学楼三楼/);
+ press(e,'返回图鉴');e.all('.ex-item')[6].click();assert.match(e.app.textContent,/臭氧层/);
+ const old=e.button('前往探险');press(e,'返回图鉴');old.click();assert.equal(e.messages.length,0);
+ e.all('.ex-item')[12].click();press(e,'前往探险');
+ assert.deepEqual(e.messages[0].data,{type:'box-world:journey-go',destination:'illusionSwamp',target:2,rule:'explore',depth:1});
+ const book=await boot({search:'?view=album'});
+ book.all('.ex-item')[7].click();assert.ok(book.button('前往探险').disabled);
+ press(book,'返回图鉴');press(book,'返回背包');assert.equal(book.messages.length,0);
+ assert.equal(actions(e).length+actions(book).length,0);
+});
+
+test('探险在接近或达到等级上限时按实际可得经验预告，满级仍能点亮图鉴',async t=>{
+ const {x,a,boot,advance,accept,read}=await game(t);
+ const {maxLevel,xpBase,xpPerLevel}= (await require('./helpers/tower-client-fixture.cjs').catalog()).rules;
+ const max=Array.from({length:maxLevel-1},(_,i)=>xpBase+i*xpPerLevel).reduce((s,n)=>s+n,0);
+ const set=x.db.prepare("UPDATE kunta_state SET data=json_set(data,'$.totalXp',?) WHERE account=?");
+ set.run(max-3,a);
+ const near=await boot();
+ assert.match(near.app.textContent,/首次获胜：经验 \+3，点亮图鉴/);
+ set.run(max,a);
+ const e=await boot();
+ assert.match(e.app.textContent,/首次获胜：昆塔已满级，点亮图鉴/);
+ press(e,'前往备战');press(e,'战斗');await accept(e);
+ let steps=0;
+ while(read().kunta.expedition.status==='active'){
+  assert.ok(++steps<65);advance(e);press(e,'武器攻击');await accept(e);
+ }
+ assert.equal(read().kunta.totalXp,max);
+ assert.equal(read().kunta.expedition.receipt.xpAdded,0);
+ assert.match(e.app.textContent,/昆塔已满级.*图鉴新增/);
+ assert.doesNotMatch(e.app.textContent,/经验 \+0/);
+});
