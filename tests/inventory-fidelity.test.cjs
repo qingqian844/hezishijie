@@ -300,3 +300,16 @@ test('找珍珠的炼金别名、原编号、珊瑚与黑白珍珠在道具页�
  assert.match(rows[0].children[2].children[1].textContent,/抱抱兔/);assert.match(rows[4].children[2].children[1].textContent,/一半体力/);
  e.tabs[1].click();assert.equal(e.nodes.get('#bpList').children.length,0);
 });
+
+test('道具页四种成长剂、新旧元素与身份证均可预览并打开各自用法',async()=>{
+  const ids=['12052','16016','16017','16018','16019','12055','12056','12057','12058','shuicong'];
+  const e=setup({items:ids.map((id,i)=>['成长道具',id,3,i+1])}),opened=[];
+  e.context.BoxGame={openGrowth:key=>opened.push(key)};
+  await settle();e.categories[2].click();e.tabs[2].click();
+  const list=e.nodes.get('#bpList');assert.deepEqual(list.children.map(count),ids.map((_,i)=>String(i+1)));
+  for(let i=0;i<ids.length;i++){
+    assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',list.children[i].children[0].src)));
+    e.responses.push(true);list.children[i].click();await settle();
+  }
+  assert.deepEqual(opened,['card',...ids.slice(1)]);
+});

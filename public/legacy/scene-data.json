@@ -567,8 +567,8 @@
       },
       {
         "id": "cafe2-cabinet",
-        "type": 1,
-        "label": ""
+        "type": 0,
+        "label": "食品收购机"
       },
       {
         "id": "secretRoom",
@@ -849,6 +849,11 @@
         "id": "protection",
         "type": 0,
         "label": "盒号保护"
+      },
+      {
+        "id": "printCitizenId",
+        "type": 0,
+        "label": "身份证打印"
       }
     ],
     "doors": [
@@ -1697,6 +1702,16 @@
         "id": "alchemyPot",
         "type": 3,
         "label": "炼金锅"
+      },
+      {
+        "id": "growthLab",
+        "type": 0,
+        "label": "合成成长剂"
+      },
+      {
+        "id": "pandaQuiz",
+        "type": 0,
+        "label": "神叨叨研究所"
       }
     ],
     "doors": [

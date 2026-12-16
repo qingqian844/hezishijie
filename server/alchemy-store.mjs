@@ -1,5 +1,6 @@
 import {createHash,randomInt,randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
+import {materialKey} from './growth-store.mjs';
 import {mineralFor} from './mining-catalog.mjs';
 import {ALCHEMY_RULES as R,ALCHEMY_MATERIALS as M,ALCHEMY_GEMS as G,ALCHEMY_RECIPES,alchemyRecipe,alchemyRate} from './alchemy-catalog.mjs';
 
@@ -7,9 +8,9 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
 const units=row=>row[3]===undefined?1:Number.isSafeInteger(row[3])&&row[3]>0?row[3]:0;
-const count=(rows,id)=>rows.reduce((n,row)=>n+(Array.isArray(row)&&String(row[1])===id?units(row):0),0);
-function take(rows,id,quantity=1){let remaining=quantity;const result=[];for(const row of rows){if(remaining&&Array.isArray(row)&&String(row[1])===id){const n=units(row),used=Math.min(n,remaining);remaining-=used;if(n>used)result.push([row[0],row[1],row[2],n-used]);}else result.push(row);}if(remaining)fail(409,'ALCHEMY_MATERIAL_MISSING','素材数量不足，请重新读取背包');return result;}
-function give(rows,id,name){const hit=rows.find(row=>Array.isArray(row)&&String(row[1])===id);if(hit){const n=units(hit);if(n<1||n>=1000000)fail(409,'ALCHEMY_ITEM_LIMIT','这件物品的数量已满');hit[3]=n+1;}else rows.push([name,id,3,1]);}
+const count=(rows,id)=>rows.reduce((n,row)=>n+(Array.isArray(row)&&materialKey(row[1])===id?units(row):0),0);
+function take(rows,id,quantity=1){let remaining=quantity;const result=[];for(const row of rows){if(remaining&&Array.isArray(row)&&materialKey(row[1])===id){const n=units(row),used=Math.min(n,remaining);remaining-=used;if(n>used)result.push([row[0],row[1],row[2],n-used]);}else result.push(row);}if(remaining)fail(409,'ALCHEMY_MATERIAL_MISSING','素材数量不足，请重新读取背包');return result;}
+function give(rows,id,name){const hit=rows.find(row=>Array.isArray(row)&&materialKey(row[1])===id);if(hit){const n=units(hit);if(n<1||n>=1000000)fail(409,'ALCHEMY_ITEM_LIMIT','这件物品的数量已满');hit[3]=n+1;}else rows.push([name,id,3,1]);}
 
 export function createAlchemyStore({db,one,run,transaction,now=Date.now,requireProfile,persist,randomBelow=n=>randomInt(n)}={}){
   db.exec(`CREATE TABLE IF NOT EXISTS alchemy_brews(

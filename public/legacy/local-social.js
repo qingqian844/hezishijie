@@ -482,7 +482,7 @@
       const line=node('div','social-card-fact social-card-'+kind);line.append(node('span','',key+'：'),node('b','',value));
       if(kind==='age'&&(visible||ageRule)){
         line.tabIndex=0;line.dataset.rule=visible?age.rule:'local-elapsed-hours-v1';line.setAttribute('aria-describedby','social-card-age-rule');
-        const tip=node('span','social-card-rule-tip',visible?'按累计在线时长计算，每满10小时升级；这是本地重建规则。':'盒龄按注册以来经过的完整小时计算；这是本地重建规则。');tip.id='social-card-age-rule';tip.setAttribute('role','tooltip');line.append(tip);
+        const tip=node('span','social-card-rule-tip',visible?'按累计在线时长与成长剂加成计算，每满10小时升级；这是本地重建规则。':'盒龄按注册以来经过的完整小时计算；这是本地重建规则。');tip.id='social-card-age-rule';tip.setAttribute('role','tooltip');line.append(tip);
       }
       data.append(line);
     }

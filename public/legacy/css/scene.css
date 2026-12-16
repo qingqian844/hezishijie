@@ -878,3 +878,18 @@
 #pearlShell::before{content:"";position:absolute;right:9px;bottom:0;width:99px;height:21px;border-radius:12px;border:1px solid #fff7c8;background:linear-gradient(#349caf,#075677);z-index:-1}
 #pearlShell::after{content:"✦";position:absolute;top:-6px;right:25px;color:#fffbc4;text-shadow:0 0 6px #fda52a;font-size:22px}
 #mapContainer>:is(#pearlShell,#baobaotu):is(:hover,:focus-visible){outline:2px dashed #fff8a0;outline-offset:3px;filter:brightness(1.12) drop-shadow(0 0 3px #fff5b7)}
+
+/* 神叨叨研究所、成长剂和议事厅身份证。食品柜仍使用原位，避免下方密室入口漂移。 */
+#mapContainer>:is(#growthLab,#pandaQuiz,#printCitizenId),#mapContainer>#cafe2-cabinet::after{
+ position:absolute;z-index:185;cursor:pointer;border:2px solid #7a431e;border-radius:14px;
+ box-shadow:0 2px #633419ab,inset 0 2px #fff6df;background:linear-gradient(#fff9cf,#ffd881);
+ padding:4px 10px;color:#633318;font:bold 14px/20px "Microsoft YaHei",sans-serif;white-space:nowrap
+}
+#mapContainer>#growthLab{left:617px;top:228px}
+#mapContainer>#pandaQuiz{left:117px;top:204px}
+#mapContainer>#printCitizenId{left:246px;top:343px}
+#mapContainer>#cafe2-cabinet{cursor:pointer}
+#mapContainer>#cafe2-cabinet::after{content:"食品收购机";left:10px;top:7px}
+#mapContainer>:is(#growthLab,#pandaQuiz,#printCitizenId):is(:focus-visible,:hover),#mapContainer>#cafe2-cabinet:is(:focus-visible,:hover)::after{outline:3px solid white;filter:brightness(1.08)}
+#bpInfo .iAge[role=button]{pointer-events:auto;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+#bpInfo .iAge[role=button]:focus-visible{outline:2px solid #85401e}

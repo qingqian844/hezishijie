@@ -44,7 +44,7 @@
       if(e.key!=='Escape')return;
       e.preventDefault();if(confirming&&!pending)render();else go();
     }
-    function check(copy,body){
+    function check(copy,body,caption='确认后才会扣除道具。'){
       if(!relevant())return;
       confirming=true;nav.replaceChildren();
       const box=el('div',copy+'\n','check');
@@ -53,7 +53,7 @@
         load({...body,requestId});
       },'accept');
       button(box,'再想想',()=>render(),'quiet');
-      list.replaceChildren(box);note('确认后才会扣除道具。');yes.focus();
+      list.replaceChildren(box);note(caption);yes.focus();
     }
     async function load(body,keep){
       if(!relevant()||pending)return;

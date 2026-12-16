@@ -205,3 +205,14 @@ test('抱抱兔委托食材、珊瑚与珍珠按件托管，不能以一份价�
    assert.equal(x.store.getProfile(x.b).inventory.items.find(r=>r[1]===id)[3],2);
  }
 });
+
+test('成长元素与成长剂可按件转手，不能把整堆算成一件',t=>{
+ const x=fixture(t),stall=x.rent();
+ for(const [id,name] of [['shuicong','水葱'],['12058','土豆'],['16016','水像成长剂']]){
+   x.patch(x.a,p=>p.inventory.items.push([name,id,3,6]));
+   const listing=x.list(stall,'items',id,2,1);
+   assert.equal(x.store.getProfile(x.a).inventory.items.find(r=>r[1]===id)[3],4);
+   x.buy(stall,listing,x.b,2);
+   assert.equal(x.store.getProfile(x.b).inventory.items.find(r=>r[1]===id)[3],2);
+ }
+});

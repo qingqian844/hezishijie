@@ -1,4 +1,5 @@
 import {ApiError,requireAccount} from './auth.mjs';
+import {playAge} from './growth-store.mjs';
 import {homeGrowth} from './home-growth.mjs';
 import {citizenState,CITIZEN_LEVEL_XP} from './mission-catalog.mjs';
 import {chooseOathTitle,ownedOathTitle,visibleTitle} from './backpack-title.mjs';
@@ -69,10 +70,6 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     for(let i=1;i<LIFE_RULES.xpLevels.length;i++)if(xp>=LIFE_RULES.xpLevels[i])level=i+1;
     return level;
   }
-  function playAge(account) {
-    const ms=one('SELECT coalesce(sum(online_ms),0) AS ms FROM online_gift_days WHERE account=?',account).ms;
-    return {level:Math.floor(ms/36000000),remainingHours:Math.floor((36000000-ms%36000000)/3600000),rule:'local-play-hours-v1'};
-  }
   function getBackpack(account) {
     const p=requireProfile(requireAccount(account)),c=citizenState(p.citizen);
     const savedFarm=one('SELECT data FROM farms WHERE account=?',p.account);
@@ -86,7 +83,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     // Reuse confirmed connected play from the daily ledger, never client uptime.
     const floor=CITIZEN_LEVEL_XP[c.level-1];
     return {book:{account:p.account,server:p.server,revision:p.revision,
-      age:playAge(p.account),
+      age:playAge(one,p.account),
       team:publicTeam(p.account),oath:ownedOathTitle(one,p),vehicle,
       stock:backpackStock(one,p.account,farm,garage,garage?countGarageRaces(p.account):0),
       citizen:{level:c.level,xp:c.xp-floor,needed:c.nextLevelXp===null?null:c.nextLevelXp-floor,honor:c.honor},
@@ -111,7 +108,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const kunta=getPublicKunta(other);
     const [low,high]=[account,other].sort();
     const showAge=account===other||one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high);
-    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{...(showAge?{playAge:playAge(other)}:{}),level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:wornTitle(p),levelStartXp:CITIZEN_LEVEL_XP[c.level-1],nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
+    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{...(showAge?{playAge:playAge(one,other)}:{}),level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:wornTitle(p),levelStartXp:CITIZEN_LEVEL_XP[c.level-1],nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
   }
   function recordPresence(account,online=true) {
     requireProfile(account);const time=now();

@@ -1,0 +1,30 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+module.exports=function counter(app,scene,hash='',extra={}){
+  const code=['scene-counter.js',app+'/'+app+'.js'].map(f=>fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas',f),'utf8')).join('\n');
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const elements=[],byId=id=>elements.find(e=>e.id===id&&e.isConnected);
+  class Element {
+    constructor(tag){this.tag=tag;this.attrs={};this.style={};this.className='';this.textContent='';this.children=[];elements.push(this);}
+    get isConnected(){return this.base||!!this.parent?.isConnected;}
+    setAttribute(key,value){this.attrs[key]=value;}
+    removeAttribute(key){delete this.attrs[key];}
+    append(...kids){for(const node of kids){this.children.push(node);node.parent=this;}}
+    replaceChildren(...kids){this.children.forEach(c=>{c.parent=null;});this.children=[];this.append(...kids);}
+    focus(){this.focused=true;}
+    querySelector(selector){return this.children.find(node=>'.'+node.className===selector);}
+    click(){if(!this.disabled)this.onclick?.();}
+  }
+  for(const id of ['toolbar','list','nav','title','hint','counts','stock','rules'])Object.assign(new Element('div'),{id,base:true});
+  const pending=[],requests=[],adopted=[],events={},messages=[];
+  const owner={name:'测试公民',scene,account:'7330001',server:1,coins:50,inventory:{items:[],caps:[]},revision:4};
+  const host={BoxAPI:{getProfile:()=>owner,adopt:p=>{adopted.push(p);Object.assign(owner,p);events['box:profile']?.();}},BoxScenes:{current:scene},
+    addEventListener:(n,fn)=>events[n]=fn,removeEventListener:n=>delete events[n],postMessage:msg=>messages.push(msg)};
+  const document={body:{},getElementById:byId,createElement:t=>new Element(t)};
+  const root={parent:host,addEventListener:host.addEventListener,removeEventListener:host.removeEventListener,
+    crypto:require('node:crypto').webcrypto,
+    ...extra,BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{pending.push({resolve,reject});requests.push({url,...opts});})}};
+  vm.runInNewContext(code,{window:root,document,location:{origin:'http://local',hash},AbortController});
+  const btn=label=>elements.find(e=>e.isConnected&&e.tag==='button'&&(e.textContent===label||e.attrs['aria-label']===label));
+  const reply=async value=>{pending.shift().resolve(value);await flush();};
+  return {byId,owner,btn,requests,pending,adopted,events,messages,reply,root,elements};
+};

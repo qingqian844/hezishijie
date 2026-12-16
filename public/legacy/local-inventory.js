@@ -325,7 +325,8 @@
   const stackIcons=new Map([
     ...['qingteng','bianbiandou','feather','libao','mumilongguo','mamahayu','xiaolibocai',
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
-    ...['12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
+    ...['12052','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['scepter','UI/item/magic-scepter.svg'],['partyBomb','UI/item/magic-pop.svg'],
@@ -333,6 +334,11 @@
     ['spotlight','UI/item/spotlight.svg'],['bubblegum','UI/item/bubblegum.svg'],['waterball','UI/item/waterball.png']
   ]);
   const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','scepter','partyBomb','princessWand','chargeOrb','16006','16010']);
+  const growthNotes=new Map([
+    ['12052','议事厅打印的盒子身份证。仅供本人查看。'],
+    ...['水','火','风','土'].map((n,i)=>[String(16016+i),n+'像成长剂 · 给盒龄不足 16 岁的盒子补充 5 小时盒龄。']),
+    ...['12055','12056','12057','12058','shuicong','huoji','fengmi','tudou'].map(id=>[id,'梦乡黑洞捕捉，魔法树屋合成成长剂，或到咖啡馆二楼的食品收购机出售。'])
+  ]);
   const pearlNotes=new Map([
     ...['12041','12042','12043','xiaolibocai','mamahayu','mumilongguo'].map(id=>[id,'城西咖啡馆抱抱兔需要，三样各一份换珊瑚。']),
     ['12040','咖啡馆抱抱兔送的，用来打开土鱼沟鱼头骨的贝壳。'],
@@ -386,6 +392,7 @@
       const item={id,name:String(value[kind==='items'?0:1]||id),kind};
       if (kind==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='绿洲打风沙怪获得，可卖给火焰山的七大大（每件 12 盒币）。';
+      if(kind==='items'&&growthNotes.has(id))item.description=growthNotes.get(id);
       if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);
       if(kind==='items'&&id==='12053')item.description='赛车场好友帮我充电获得，可去火焰山充电。每张补充 10 小时的行驶电量。';
       const existing = grouped.get(item.id);
@@ -575,6 +582,7 @@
       ? '码头租借 · '+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
+    const growth=row.kind==='items'&&growthNotes.has(row.id)&&typeof window.BoxGame?.openGrowth==='function';
     const pearl=row.kind==='items'&&pearlNotes.has(row.id)&&typeof window.BoxGame?.openPearls==='function';
     const card=row.kind==='items'&&row.id==='12053'&&typeof window.BoxGame?.openCharge==='function';
     const text = card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，选好目标后才会扣除。' : isWearable ? (row.kind === 'transports'
@@ -583,7 +591,8 @@
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+      if(yes&&growth&&token===previewToken&&inventoryVisible())return window.BoxGame.openGrowth(row.id==='12052'?'card':row.id);
       if(yes&&pearl&&token===previewToken&&inventoryVisible())return window.BoxGame.openPearls();
       if(yes&&card&&token===previewToken&&inventoryVisible())return window.BoxGame.openCharge();
       if (yes && prop && token===previewToken && inventoryVisible()) window.BoxMagic.select(row.id);

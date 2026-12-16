@@ -142,3 +142,10 @@ test('药品只跳转本人当前库存的精灵背包，不进入农场也不�
  assert.equal(calls.at(-1),'spring');assert.equal(requests.length,1);
  assert.equal(api.stock,null);
 });
+
+test('点击左页盒龄查看成长手册，关闭后不触发旧入口',async()=>{
+  const {api,tap,calls,ack,w}=openBook();await ack();
+  w.BoxGame.openGrowth=key=>calls.push(['growth',key]);
+  tap('.iAge');api.close();tap('.iAge');
+  assert.deepEqual(calls,[['growth','book']]);
+});

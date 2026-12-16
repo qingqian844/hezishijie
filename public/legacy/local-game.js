@@ -339,7 +339,15 @@
     }
     let url,title;
     const ops=Object.hasOwn(window.BoxScenes.scenes,v)?window.BoxScenes.scenes[v].ops:[];
-    if(rule==='pearl'){
+    if(rule==='growth'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/growth/index.html'))return;
+      if(v==='blackHole'){
+        if(v!==scene&&mapPermission(v)){closeFrame();return travelTo(v);}
+        url='canvas/bhcatch/index.html';title='捕捉成长剂';
+      }else if(v==='treeHouse'||v==='coffee2'||v==='townHall'){
+        url='canvas/growth/index.html';title=v==='treeHouse'?'合成成长剂':v==='coffee2'?'食品收购机':'身份证打印';
+      }else return;
+    }else if(rule==='pearl'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/pearls/index.html'))return;
       if(v==='10'||v==='blackHole'&&mapPermission(v)){closeFrame();return travelTo(v);}
       if(v==='ditch'&&mapPermission('8')){
@@ -594,6 +602,11 @@
         const pending=npcClaims.get(context.account);
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
+        if(id==='pandaGod'&&context.scene==='treeHouse'){
+          if(!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);
+          return openGrowth(i===0?'lab':'quiz');
+        }
         if(id==='baobaotu'&&context.scene==='coffee'){
           if(!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);
@@ -728,6 +741,10 @@
   games.tetris2=games.tetris;
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
+  function openGrowth(key){
+    const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
+    stop();return openYinweiFrame('canvas/growth/index.html#'+encodeURIComponent(key||'book'),name,scene);
+  }
   function openPearls(){
     stop();return openYinweiFrame('canvas/pearls/index.html',scene==='coffee'?'抱抱兔的委托':scene==='ditch'?'鱼头骨的贝壳':'找珍珠',scene);
   }
@@ -737,6 +754,9 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(scene==='treeHouse'&&(id==='growthLab'||id==='pandaQuiz'))return openGrowth(id==='growthLab'?'lab':'quiz');
+    if(scene==='townHall'&&id==='printCitizenId')return openGrowth('card');
+    if(scene==='coffee2'&&id==='cafe2-cabinet')return openGrowth('sell');
     if(id==='pearlShell'&&scene==='ditch')return openPearls();
     if((id==='chargeFriend'&&scene==='raceTrack')||(id==='chargeCar'&&scene==='volcano'))return openCharge();
     if(/^tower[2-9]F$/.test(scene)){
@@ -829,5 +849,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openGrowth,openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

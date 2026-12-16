@@ -208,7 +208,14 @@
     if(bag)return;
     bag=document.querySelector('#backpackPic');if(!bag)return;
     fields.title=bag.querySelector('.iTitle');fields.team=bag.querySelector('.iTeam');fields.age=bag.querySelector('.iAge');
-    fields.age.title='按累计在线时长计算，每满10小时升级';
+    // init runs before the game API is installed. Resolve the action on click.
+    fields.age.title='累计在线与成长剂加成每满10小时升级，点击查看盒龄与身份证';
+    fields.age.setAttribute('role','button');fields.age.tabIndex=0;
+    const openAge=()=>{if(live(view))root.BoxGame?.openGrowth?.('book');};
+    fields.age.addEventListener('click',openAge);
+    fields.age.addEventListener('keydown',e=>{
+      if(['Enter',' '].includes(e.key)&&!e.repeat){e.preventDefault();e.stopPropagation();openAge();}
+    });
     controls=el('div','book-left');
     const jump=action=>()=>{root.BoxGame.closePanels();action();};
     const medals=button('book-medals','勋章与公民资料',jump(()=>root.BoxMissions.openCitizen()));

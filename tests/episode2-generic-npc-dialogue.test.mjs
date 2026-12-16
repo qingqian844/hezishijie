@@ -566,3 +566,15 @@ test('咖啡馆的抱抱兔从任务按钮打开原 1036，和交食材、完成
  const old=e.control('event2');await old.click();old.onclick();
  assert.deepEqual(tasks,['1036']);assert.equal(e.transport.length,0);
 });
+
+test('Panda神的两种选择都要等魔法树屋的房间和资料就绪，旧按钮不能再次打开',async()=>{
+ for(const [i,target] of [[1,'lab'],[2,'quiz']]){
+   const e=environment();e.ctx.BoxScenes.scenes.treeHouse=scenes.treeHouse;e.ctx.BoxScenes.load('treeHouse');
+   e.adoptReal(savedProfile(e,{scene:'treeHouse',visitOwner:''}));
+   Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'treeHouse',server:e.profile().server}});
+   e.open('pandaGod',scenes.treeHouse.dialogues[0]);
+   const b=e.control('event'+i);b.click();b.onclick();assert.equal(e.transport.length,1);
+   assert.equal(e.transport[0].path,'/api/session');e.ack(0,{profile:e.profile()});await flush();
+   assert.equal(frame(e)?.src,'canvas/growth/index.html#'+target);
+ }
+});

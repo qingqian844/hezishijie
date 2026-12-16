@@ -328,7 +328,7 @@ function traceHotspots(){
 
 test('逐场装载，逐个点击及键盘触发运行时热区；无重复调用、无误用旁边角色对白',()=>{
   const h=traceHotspots(),game=world(),all=game.api.list;
-  const scenery=new Set(['doorNo','doorNoE','garageData','cafe2-handrail','cafe2-cabinet','fwContainer']);
+  const scenery=new Set(['doorNo','doorNoE','garageData','cafe2-handrail','fwContainer']);
   const actors=new Set(),inputs=new Set();let checked=0;
   for(const {id} of all){
     const {api,get,load,exits}=world({day:1,handler:h.run});

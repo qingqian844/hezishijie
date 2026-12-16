@@ -1,29 +1,8 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const code=['scene-counter.js','pearls/pearls.js'].map(f=>fs.readFileSync(path.join(__dirname,'../public/legacy/canvas',f),'utf8')).join('\n');
-const flush=()=>new Promise(resolve=>setImmediate(resolve));
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const counter=require('./helpers/scene-counter.cjs');
 function environment(scene='coffee',hash=''){
-  const elements=[],byId=id=>elements.find(e=>e.id===id&&e.isConnected);
-  class Element {
-    constructor(tag){this.tag=tag;this.attrs={};this.style={};this.className='';this.textContent='';this.children=[];elements.push(this);}
-    get isConnected(){return this.base||!!this.parent?.isConnected;}
-    setAttribute(key,value){this.attrs[key]=value;}
-    removeAttribute(key){delete this.attrs[key];}
-    append(...kids){for(const node of kids){this.children.push(node);node.parent=this;}}
-    replaceChildren(...kids){this.children.forEach(c=>{c.parent=null;});this.children=[];this.append(...kids);}
-    focus(){this.focused=true;}
-    querySelector(selector){return this.children.find(node=>'.'+node.className===selector);}
-    click(){if(!this.disabled)this.onclick?.();}
-  }
-  for(const id of ['toolbar','list','nav','title','hint','counts','stock'])Object.assign(new Element('div'),{id,base:true});
-  const pending=[],requests=[],adopted=[],events={},messages=[];
-  const owner={scene,account:'7330001',server:1,coins:50,inventory:{items:[],caps:[]},revision:4};
-  const host={BoxAPI:{getProfile:()=>owner,adopt:p=>{adopted.push(p);Object.assign(owner,p);events['box:profile']?.();}},BoxScenes:{current:scene},
-    addEventListener:(n,fn)=>events[n]=fn,removeEventListener:n=>delete events[n],postMessage:msg=>messages.push(msg)};
-  const document={body:{},getElementById:byId,createElement:t=>new Element(t)};
-  const root={parent:host,addEventListener:host.addEventListener,removeEventListener:host.removeEventListener,
-    crypto:require('node:crypto').webcrypto,
-    BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{pending.push({resolve,reject});requests.push({url,...opts});})}};
-  vm.runInNewContext(code,{window:root,document,location:{origin:'http://local',hash},AbortController});
+  const x=counter('pearls',scene,hash);
+  const {owner,requests}=x;
   const names=['小力菠菜','马马哈鱼','木木龙果','珊瑚','白珍珠','黑珍珠'];
   const items=['12041','12042','12043','12040','16013','16014'].map((id,i)=>({id,name:names[i],
     icon:'/legacy/'+(i<3?'canvas/alchemy/assets/items/'+['xiaolibocai','mamahayu','mumilongguo'][i]+'.png':'UI/item/'+id+'.svg'),
@@ -31,8 +10,7 @@ function environment(scene='coffee',hash=''){
   const pack=rows=>rows.filter(it=>it.quantity).map(it=>[it.name,['xiaolibocai','12042','mumilongguo'][items.findIndex(r=>r.id===it.id)]||it.id,3,it.quantity]);
   owner.inventory.items=pack(items);
   const data={profile:structuredClone(owner),pearls:{items,rules:{blackIn:4},account:owner.account,server:owner.server,scene}};
-  const btn=label=>elements.find(e=>e.isConnected&&e.tag==='button'&&(e.textContent===label||e.attrs['aria-label']===label));
-  const reply=async(value=data)=>{pending.shift().resolve(value);await flush();};
+  const reply=(value=data)=>x.reply(value);
   const complete=(prize,spent)=>{
     const value=structuredClone(data);
     value.receipt={...requests.at(-1).body,spent,prize};value.profile.revision++;
@@ -40,7 +18,7 @@ function environment(scene='coffee',hash=''){
     value.profile.inventory.items=pack(value.pearls.items);
     return value;
   };
-  return {byId,owner,btn,requests,pending,adopted,events,messages,reply,complete,data,root};
+  return {...x,reply,complete,data};
 }
 test('抱抱兔收到三样食材再交珊瑚，取消、重复点击与查收同一笔测试',async()=>{
  const x=environment();await x.reply();assert.equal(x.requests[0].adoptProfile,false);
