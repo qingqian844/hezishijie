@@ -91,6 +91,8 @@ test('rear masks use source under-body layers and source float/sink styles clean
 test('source aliases identify the existing product without creating duplicate prices or catalog slots',()=>{
  // 旧目录按商品身份比较，不受新页插入顺序影响；只接纳已核对的价格、别名及购买条件变化。
  const changes={
+  // 沉睡器与原道具 10110 对应；旧包 zztest 仍是商城同一件盒帽，并非新商品。
+  zztest:{aliases:['10110']},
   '10162':{price:199,currency:'crystals',purchasable:true,communityPage:4,communityOrder:1,description:'保护皮肤，防止晒伤！为你抵挡大太阳！'},
   ice:{price:179,currency:'crystals',purchasable:true,communityPage:4,communityOrder:5,sourceId:'10159',aliases:['10159'],originalPrice:199,discountLabel:'9折',description:'太热了，快把自己伪装成冰块吧！'},
   '10119':{currency:'coins',purchasable:true,communityPage:8,communityOrder:6,description:'带你环游盒子世界。'},
@@ -99,6 +101,7 @@ test('source aliases identify the existing product without creating duplicate pr
  };
  const byId=new Map(CATALOG.map(row=>[row.id,row]));
  assert.equal(byId.size,CATALOG.length);
+ assert.deepEqual(CATALOG.filter(r=>r.id==='10110'||r.aliases?.includes('10110')).map(r=>r.id),['zztest']);
  for(const old of expected.oldCatalog){
   const row={...old,...changes[old.id]};
   if(Object.hasOwn(aliases,row.id))row.aliases=[aliases[row.id]];
