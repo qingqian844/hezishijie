@@ -283,6 +283,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if(rule.entryCost){if(p.coins<rule.entryCost)throw new ApiError(409,'INSUFFICIENT_FUNDS','盒币不足');p.coins-=rule.entryCost;}
       run('DELETE FROM reward_tickets WHERE account=? AND game_id=? AND claimed_at IS NULL',account,gameId);run('INSERT INTO reward_tickets(token_hash,account,game_id,started_at,expires_at) VALUES(?,?,?,?,?)',hashToken(ticket),account,gameId,time,expiresAt);
       markMissionGame(p,gameId,hashToken(ticket));
+      markJourneyGame(p,gameId,hashToken(ticket));
       return {ticket,gameId,minDurationMs:rule.minDurationMs,expiresAt};});
   }
   function claimReward(account,ticket,score) {
@@ -296,6 +297,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       const assembly=row.game_id==='assemble_no7'&&score>=rule.requiredScore?galaxy.consumeGalaxyParts(p,{ticketHash:row.token_hash,time}):null;
       const items=[];if(rule.grant&&score>=rule.requiredScore){const cap=rule.grant==='no7',category=cap?'caps':'items',id=rule.grant,name=cap?'银河七号':'驾驶证';if(!p.inventory[category].some(item=>cap?['no7','10020'].includes(String(item[0])):item[1]===id)){p.inventory[category].push(cap?[id,name,0,'Infinity']:[name,id]);items.push({category,id,name});}}
       p.coins+=coins;run('UPDATE reward_tickets SET claimed_at=?,score=?,reward=? WHERE token_hash=? AND claimed_at IS NULL',time,score,coins,row.token_hash);
+      settleJourneyGame(p,row,score);
       const result=missions.missionHooks.gameSettled(p,{gameId:row.game_id,roundId:row.token_hash,score,completed:true});
       return {reward:{coins,items,...(assembly?assembly:{})},...(result.changed?{taskAdvanced:true}:{})};});
   }
@@ -365,7 +367,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
     onChapterCompleted:(account,receiptId)=>kunta.recordKuntaChapterCompletion(account,receiptId)});
   const boxCrystals=createBoxCrystalStore({db,one,run,transaction,now,requireProfile,persist});
-  const {creditOathExperience,...kuntaModule}=createKuntaStore({db,one,run,transaction,now,requireProfile,getLiveActor,recordSceneStep,
+  const {creditOathExperience,markJourneyGame,settleJourneyGame,...kuntaModule}=createKuntaStore({db,one,run,transaction,now,requireProfile,getLiveActor,recordSceneStep,
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
     persist,
     spendBoxCrystals:boxCrystals.spendBoxCrystals,getBoxCrystals:boxCrystals.getBoxCrystals,

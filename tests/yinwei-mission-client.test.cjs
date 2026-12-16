@@ -160,3 +160,44 @@ test('mission four submits a single wardrobe change against the version actually
  assert.deepEqual(x.activeBody(),{action:'wardrobe',stamp:'c'.repeat(64),avatar:{hair:28}});
  assert.equal(x.api.state.wardrobe.avatar.hair,28);assert.equal(x.api.visible,true);
 });
+
+async function trailData(){
+ const {journey}=await import('../server/yinwei-journey-catalog.mjs');
+ return {account:'7100001',scene:'midao',server:1,revision:7,intro:8,enrolled:true,cleared:0,max:123,stock:{},
+  chapters:journey.map((c,i)=>({...c,open:i===0,paid:false,lessons:c.lessons.map(l=>({...l,status:l.id===9?'ready':i===0&&l.branch?'active':'locked'}))}))};
+}
+test('mission directory turns 15 pages without a side effect, separates branches, and jumps back to the playable chapter',async()=>{
+ const x=fixture();await x.api.open();
+ x.reply(()=>trailData());await x.click('下一页');
+ assert.equal(x.calls.at(-1).path,'/api/kunta/journey');assert.ok(x.button('怪物悬赏令'));assert.ok(!x.button('枯萎的花朵'));
+ x.click('相关故事');assert.ok(x.button('枯萎的花朵'));assert.ok(x.button('前往好友名单'));assert.ok(!x.button('怪物悬赏令'));
+ x.click('隐卫之路');
+ for(let i=2;i<15;i++)x.click('下一页');
+ assert.equal(x.button('下一页').disabled,true);assert.ok(x.button('大功告成'));
+ x.click('查看当前主线');assert.equal(x.button('完成本节').disabled,false);
+ assert.equal(x.calls.length,2);await x.click('上一页');assert.ok(x.button('勇闯使命之塔'));
+ assert.equal(x.calls.at(-1).path,'/api/yinwei/missions');
+});
+test('journey award retries the same operation, prevents stale responses and never assumes success',async()=>{
+ const x=fixture();await x.api.open();x.reply(()=>trailData());await x.click('下一页');
+ const old=x.button('完成本节');x.reply(()=>{throw Error('中断');});await x.click('完成本节');
+ const original=x.activeBody();assert.equal(original.action,'journeyLesson');assert.equal(original.lesson,9);
+ assert.deepEqual(Object.keys(original).sort(),['action','expectedRevision','lesson','requestId','scene','server']);
+ assert.equal(old.onclick(),false);assert.equal(x.button('下一页').disabled,true);
+ x.reply(async()=>{
+  const journey=await trailData(),lessonReceipt={lesson:9,name:'修身养性',xpAdded:50};
+  journey.revision++;journey.cleared++;Object.assign(journey.chapters[0].lessons[0],{status:'completed',receipt:lessonReceipt});
+  journey.chapters[0].lessons[1].status='active';return {journey,lessonReceipt,replayed:true};
+ });
+ await x.click('重试刚才的操作');assert.deepEqual(x.activeBody(),original);assert.equal(x.button('完成本节').disabled,true);
+ assert.ok(x.flat().some(e=>e.textContent.includes?.('已确认：修身养性')));
+ x.reply(()=>trailData());await x.click('刷新进度');assert.equal(x.button('完成本节').disabled,true);
+ assert.ok(x.button('前往使命之塔 2 层'));
+ let reply;const saved=copy(x.saves);x.reply(()=>new Promise(r=>reply=r));const pending=x.click('刷新进度');x.account('7100002');
+ reply(await trailData());await pending;assert.equal(x.api.visible,false);assert.deepEqual(x.saves,saved);
+});
+test('invalid directory cannot replace an active account; failed loads can retry and open stories directly',async()=>{
+ const x=fixture();await x.api.open();x.reply(()=>({account:'7100002'}));await x.click('相关故事');
+ assert.ok(!x.button('失踪的糖果'));x.reply(()=>trailData());await x.click('重新读取');assert.ok(x.button('失踪的糖果'));
+ await x.click('回到第一章');assert.ok(x.button('勇闯使命之塔'));
+});

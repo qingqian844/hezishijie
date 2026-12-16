@@ -6,7 +6,7 @@
  function art(name,cls,alt){var e=node('img',cls);e.src='/legacy/canvas/yinwei/assets/'+name+'-v2.png';e.alt=alt||'';return e;}
  function button(text,fn,disabled,cls){var e=node('button',cls||'ym-button',text),seq=epoch;e.type='button';e.disabled=!!disabled;e.onclick=()=>{if(!visible||seq!==epoch||e.disabled||host?.contains&&!host.contains(e))return false;return fn();};return e;}
  function clearWake(){if(wake!==null)clearTimeout(wake);wake=null;}
- function close(){prize=null;visible=false;epoch++;busy=false;clearWake();if(host)host.hidden=true;}
+ function close(){trailClear();prize=null;visible=false;epoch++;busy=false;clearWake();if(host)host.hidden=true;}
  function kunta(){if(busy||retry)return false;close();options.kunta?.();return true;}
  function reset(){close();owner=account();state=null;selected=null;editing=false;retry=null;notice='';practiceOpen=false;}
  function ensure(){if(host)return;host=node('section','ym-overlay');host.id='yinwei-missions';host.setAttribute('role','dialog');host.setAttribute('aria-label','隐卫使命');host.hidden=true;(options.container||document.getElementById('app')||document.body).appendChild(host);}
@@ -192,8 +192,137 @@
   }
   if(notice&&(!state.battle||!state.battle.log.includes(notice)))practice.appendChild(node('p','ym-notice',notice));if(retry)practice.appendChild(button('重试刚才的操作',()=>action(retry),busy));parent.appendChild(practice);
  }
+ var trailPage=1,story=false,trail=null,focusId=0,trailRetry=null,trailInfo='';
+ function trailClear(){trailPage=1;story=false;trail=null;focusId=0;trailRetry=null;trailInfo='';}
+ function trailShape(m,actor){
+  if(!m||String(m.account)!==actor||!Number.isSafeInteger(m.revision)||m.revision<0||
+    !Number.isInteger(m.server)||typeof m.scene!=='string'||!Array.isArray(m.chapters)||m.chapters.length!==14)return false;
+  return m.chapters.every((c,i)=>c?.chapter===i+2&&c.bonus&&typeof c.name==='string'&&Array.isArray(c.lessons)&&
+   c.lessons.some(l=>l&&!l.branch)&&c.lessons.every(l=>l&&Number.isSafeInteger(l.id)&&typeof l.name==='string'&&typeof l.goal==='string'&&
+   ['locked','active','ready','completed'].includes(l.status)));
+ }
+ function flip(page,branch){
+  if(busy||retry||trailRetry||owner!==account()||!visible||!Number.isInteger(page)||page<1||page>15)return false;
+  if(page===1){trailClear();notice='';return refresh();}
+  trailPage=page;story=!!branch&&page<=5;focusId=0;trailInfo='';
+  if(!trail)return fetchTrail();
+  render();return true;
+ }
+ async function fetchTrail(body){
+  var actor=account();if(!actor||busy||!visible||actor!==owner||trailPage===1)return false;
+  var seq=++epoch;busy=true;trailInfo='';render();
+  try{
+   var data=await window.BoxAPI.request(body?'/api/kunta/action':'/api/kunta/journey',
+    body?{method:'POST',body:body,adoptProfile:false}:{adoptProfile:false});
+   if(seq!==epoch||owner!==actor||actor!==account())return false;
+   var m=body?data?.journey:data;
+   if(!trailShape(m,actor)||trail&&m.revision<trail.revision)throw Error('使命记录不完整，请重新读取。');
+   if(body){
+    var r=data.lessonReceipt;
+    if(!r||r.lesson!==body.lesson||!m.chapters.some(c=>c.lessons.some(l=>l.id===body.lesson&&l.status==='completed')))
+     throw Error('没有收到本节回执，请重试。');
+    trailInfo=(data.replayed?'已确认：':'已完成：')+r.name+' · '+(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+
+     (r.bonus?' · '+r.bonus.name+' ×'+r.bonus.quantity:'');
+    if(data.profile&&String(data.profile.account)===actor)window.BoxAPI.adopt?.(data.profile);
+   }
+   trail=m;trailRetry=null;return true;
+  }catch(error){
+   if(seq!==epoch||actor!==account())return false;
+   trailInfo=error.message||'连接中断，请重试';
+   trailRetry=body&&(!error.status||error.status>=500)?body:null;
+   return false;
+  }finally{if(seq===epoch){busy=false;render();}}
+ }
+ function claimTrail(l){
+  if(!trail||trailRetry||l.status!=='ready')return false;
+  return fetchTrail({action:'journeyLesson',lesson:l.id,expectedRevision:trail.revision,scene:trail.scene,server:trail.server,requestId:nonce()});
+ }
+ function leaveFor(l){
+  if(busy||trailRetry||owner!==account())return false;
+  if(!window.parent||window.parent===window){trailInfo='请从游戏里的使命册前往。';render();return false;}
+  var d=l.destination,msg=['meditationRoom','pack','sparring','duels'].includes(d)?
+    {type:'box-world:yinwei-mission-nav',scene:'meditationRoom',view:d==='meditationRoom'?'training':d}:
+    {type:'box-world:journey-go',destination:d,target:l.target,rule:l.rule};
+  window.parent.postMessage(msg,window.location.origin);return true;
+ }
+ function trailStatus(l){
+  return {locked:'未解锁',active:'进行中',ready:'可完成',completed:'已完成'}[l.status];
+ }
+ function renderTrail(){
+  var book=node('div','ym-book ym-journey'),header=node('header','ym-heading'),ch=trail?.chapters[trailPage-2],frozen=busy||!!trailRetry;
+  book.appendChild(node('strong','ym-brand','隐卫使命'));book.appendChild(button('×',close,false,'ym-close'));
+  header.appendChild(node('span','ym-chapter-title',ch?.name||'隐卫之路'));
+  if(ch){
+   var count=a=>a.filter(l=>l.status==='completed').length+'/'+a.length;
+   var main=ch.lessons.filter(l=>!l.branch),side=ch.lessons.filter(l=>l.branch);
+   header.appendChild(node('p','ym-progress','主线 '+count(main)+(side.length?'　故事 '+count(side):'')+'　全册 '+(trail.intro+trail.cleared)+'/131'));
+   var bonus=ch.bonus,reward=node('div','ym-chapter-reward'),leaf=bonus.id==='60040005';
+   reward.title=(ch.paid?'已领取：':'完成本章主线：')+bonus.name+' ×'+bonus.quantity;
+   reward.setAttribute('aria-label',reward.title);
+   reward.appendChild(leaf?art('chapter-leaf-preview','ym-chapter-leaf','人参叶'):node('span','ym-stock-stamp',bonus.name.slice(0,2)));
+   reward.appendChild(node('span','ym-chapter-quantity',bonus.quantity));
+   book.appendChild(node('span','ym-chapter-reward-label','本章奖励'));book.appendChild(reward);
+   var tab=button('隐卫之路',()=>flip(trailPage,false),frozen,'ym-side-tab ym-side-active');
+   tab.setAttribute('aria-pressed',String(!story));book.appendChild(tab);
+   var tales=button('相关故事',()=>flip(side.length?trailPage:2,true),frozen,'ym-side-tab ym-side-story');
+   tales.title=side.length?'本章相关故事':'查看第二至第五章的相关故事';tales.setAttribute('aria-pressed',String(story));book.appendChild(tales);
+   var rows=story?side:main,nav=node('nav','ym-directory'),l=rows.find(r=>r.id===focusId)||rows.find(r=>r.status==='ready')||rows.find(r=>r.status==='active')||rows[0];
+   nav.setAttribute('aria-label',story?'相关故事目录':'主线使命目录');
+   rows.forEach(row=>{
+    var b=button(row.name,()=>{focusId=row.id;trailInfo='';render();},frozen,'ym-chapter ym-status-'+row.status+(row===l?' selected':''));
+    b.setAttribute('aria-pressed',String(row===l));b.setAttribute('aria-label',row.name+'，'+trailStatus(row));
+    var icon=art(row.status==='locked'?'mission-lock':row.status==='completed'?'mission-check':'mission-question','ym-state-icon ym-state-'+row.status);
+    icon.setAttribute('aria-hidden','true');b.appendChild(icon);nav.appendChild(b);
+   });book.appendChild(nav);
+   book.appendChild(node('div','ym-instruction',l.name+'　·　'+(story?'相关故事':'主线')+'　·　目录等级 '+l.level));
+   var panel=node('article','ym-trail-panel');
+   panel.appendChild(node('strong','ym-condition ym-condition-'+l.status,trailStatus(l)));
+   panel.appendChild(node('p','ym-trail-goal',l.goal));
+   var lock=!trail.enrolled?'先在密道找铁甲守卫，登记成为隐卫。':trail.intro<8?'请先完成第一章（'+trail.intro+'/8）。':ch.open?'完成本章前一节主线后解锁。':'完成上一章主线后解锁。';
+   panel.appendChild(node('p','ym-trail-note',l.status==='locked'?lock:l.receipt?
+    '本节已领取：'+(l.receipt.xpAdded?'经验 ×'+l.receipt.xpAdded:'满级不再增加经验')+(l.receipt.bonus?'，'+bonus.name+' ×'+bonus.quantity:'')+'。':
+    '本地复原目标 · 已有记录也算。每节经验 +50，满级不再增加。'));
+   var actions=node('div','ym-trail-actions');
+   if(trailRetry)actions.appendChild(button('重试刚才的操作',()=>fetchTrail(trailRetry),busy));
+   else if(l.status==='locked'){
+    var prev=!trail.enrolled||trail.intro<8?1:!ch.open?trail.chapters.find(c=>!c.paid)?.chapter:trailPage;
+    actions.appendChild(button('查看当前主线',()=>flip(prev||1,false),busy));
+   }else if(l.status==='completed'){
+    var next=rows.find(r=>r.status!=='completed');
+    if(next)actions.appendChild(button('查看未完成的任务',()=>{focusId=next.id;trailInfo='';render();},busy));
+    else if(story||trailPage<15)actions.appendChild(button(story?'回到主线':'查看下一章',()=>flip(story?trailPage:trailPage+1,false),busy));
+   }else{
+    if(l.status!=='ready')actions.appendChild(button('前往'+l.place,()=>leaveFor(l),busy));
+    actions.appendChild(button('完成本节',()=>claimTrail(l),busy||l.status!=='ready','ym-complete'));
+   }
+   panel.appendChild(actions);panel.appendChild(node('div','ym-trail-info',trailInfo||(story?'故事为可选支线，不影响主线奖励。':'本章主线全部完成时自动领取章节奖励。')));
+   panel.lastElementChild?.setAttribute('role','status');
+   book.appendChild(panel);
+   var prizeLine=node('div','ym-trail-bonus');
+   prizeLine.appendChild(node('b','',ch.paid?'已领':'章奖'));
+   prizeLine.appendChild(node('span','',bonus.name+' ×'+bonus.quantity+(leaf?'　·　道场行囊':'　·　持有 '+(trail.stock?.[bonus.id]||0))));
+   book.appendChild(prizeLine);
+  }else{
+   var loading=node('article','ym-trail-panel');loading.appendChild(node('p','ym-trail-goal',busy?'正在翻开使命册……':trailInfo));
+   if(!busy)loading.appendChild(button('重新读取',()=>fetchTrail(),false));book.appendChild(loading);
+  }
+  book.appendChild(header);
+  var footer=node('footer','ym-footer');
+  footer.appendChild(button('回到第一章',()=>flip(1),frozen));
+  footer.appendChild(node('span','ym-page-number',trailPage+' / 15'));
+  footer.appendChild(button('刷新进度',()=>fetchTrail(),frozen));
+  footer.appendChild(button('上一页',()=>flip(trailPage-1,story),frozen,'ym-page-arrow ym-page-prev'));
+  footer.appendChild(button('下一页',()=>flip(trailPage+1,story),frozen||trailPage===15,'ym-page-arrow ym-page-next'));
+  if(trail){
+   var select=node('select','ym-jump');select.setAttribute('aria-label','选择章节');select.disabled=frozen;
+   [state?.chapter||'第1章：新手试炼',...trail.chapters.map(c=>c.name)].forEach((name,i)=>{
+    var opt=node('option','',name);opt.value=String(i+1);opt.selected=i+1===trailPage;select.appendChild(opt);
+   });select.onchange=()=>{if(host.contains(select))flip(Number(select.value),false);};footer.appendChild(select);
+  }
+  book.appendChild(footer);host.appendChild(book);
+ }
  function render(){
-  clearWake();if(!visible||!host)return;host.replaceChildren();host.hidden=false;var book=node('div','ym-book'),header=node('header','ym-heading');
+  clearWake();if(!visible||!host)return;host.replaceChildren();host.hidden=false;if(trailPage>1){renderTrail();return;}var book=node('div','ym-book'),header=node('header','ym-heading');
   book.appendChild(node('strong','ym-brand','隐卫使命'));header.appendChild(node('span','ym-chapter-title',state?.chapter||'第1章：新手试炼'));header.appendChild(node('p','ym-progress','完成使命 '+(state?.completed.length||0)+'/8'));book.appendChild(header);book.appendChild(button('×',close,false,'ym-close'));
   book.appendChild(node('span','ym-chapter-reward-label','本章奖励'));var chapterReward=node('div','ym-chapter-reward');chapterReward.appendChild(art('chapter-leaf-preview','ym-chapter-leaf','人参叶外观预览'));chapterReward.appendChild(node('span','ym-chapter-quantity','5'));chapterReward.setAttribute('aria-label','原目录章奖励人参叶5，本地练习不发');chapterReward.setAttribute('data-source-preview','true');chapterReward.title='人参叶 ×5，仅原目录外观预览，本地练习不发';book.appendChild(chapterReward);
   if(state?.chapterBonus?.available){
@@ -201,7 +330,7 @@
    var tip=reward?'本章已领：人参叶 ×5':state.completed.length===8?'本章已完成，无补领记录':'成为隐卫并完成全章：人参叶 ×5，使用一片恢复 20 点精力';
    chapterReward.title=tip;chapterReward.setAttribute('aria-label',tip);chapterReward.setAttribute('data-source-preview','false');
   }
-  book.appendChild(node('span','ym-side-tab ym-side-active','隐卫之路'));book.appendChild(node('span','ym-side-tab ym-side-story','相关故事'));
+  book.appendChild(node('span','ym-side-tab ym-side-active','隐卫之路'));book.appendChild(button('相关故事',()=>flip(2,true),busy||!!retry,'ym-side-tab ym-side-story'));
   var nav=node('nav','ym-directory');nav.setAttribute('aria-label','第一章使命目录');
   (state?.missions||[]).forEach(m=>{var b=button(m.name,()=>{selected=m.id;notice='';practiceOpen=false;render();},busy,'ym-chapter'+(selected===m.id?' selected':'')+' ym-status-'+m.status);b.setAttribute('aria-pressed',String(selected===m.id));b.setAttribute('aria-label',m.name+'，'+({locked:'未解锁',completed:'已完成',active:'当前使命'}[m.status]||''));var icon=art(m.status==='locked'?'mission-lock':m.status==='completed'?'mission-check':'mission-question','ym-state-icon ym-state-'+m.status);icon.setAttribute('aria-hidden','true');b.appendChild(icon);nav.appendChild(b);});book.appendChild(nav);
   var detail=node('article','ym-detail');if(!state){detail.appendChild(node('p','ym-load','正在读取你的使命进度……'));detail.appendChild(button('重新读取',refresh,busy));if(notice)detail.appendChild(node('p','ym-notice',notice));}
@@ -227,13 +356,13 @@
     detail.appendChild(cards);renderPractice(detail,m);var toggle=button(practiceOpen?'收起练习':'展开练习与说明',togglePractice,busy,'ym-practice-toggle');toggle.setAttribute('aria-expanded',String(practiceOpen));toggle.setAttribute('aria-controls','ym-practice');book.appendChild(toggle);renderReward(book,m);if(notice&&!practiceOpen)book.appendChild(node('p','ym-notice ym-read-notice',notice));
    }
   }
-  book.appendChild(detail);var footer=node('footer','ym-footer');footer.appendChild(button('隐卫道场',()=>navigate('meditationRoom'),busy));footer.appendChild(node('span','ym-page-number','1 / 1'));footer.appendChild(button('刷新进度',refresh,busy));var previous=button('上一页',()=>{},true,'ym-page-arrow ym-page-prev'),next=button('下一页',()=>{},true,'ym-page-arrow ym-page-next');previous.setAttribute('aria-label','上一页，当前仅一页');next.setAttribute('aria-label','下一页，当前仅一页');previous.title=next.title='当前目录仅一页';footer.appendChild(previous);footer.appendChild(next);book.appendChild(footer);host.appendChild(book);
+  book.appendChild(detail);var footer=node('footer','ym-footer');footer.appendChild(button('隐卫道场',()=>navigate('meditationRoom'),busy));footer.appendChild(node('span','ym-page-number','1 / 15'));footer.appendChild(button('刷新进度',refresh,busy));var previous=button('上一页',()=>{},true,'ym-page-arrow ym-page-prev'),next=button('下一页',()=>flip(2),busy||!!retry,'ym-page-arrow ym-page-next');previous.setAttribute('aria-label','上一页，已是第一章');next.setAttribute('aria-label','下一页，第二章');previous.title='已是第一章';next.title='第二章至第十五章';footer.appendChild(previous);footer.appendChild(next);book.appendChild(footer);host.appendChild(book);
   if(prize)showReceipt(book);
  }
  function init(value){options=value||{};owner=account();ensure();return window.BoxYinweiMissions;}
  window.addEventListener?.('box:profile',()=>{if(owner&&account()!==owner)reset();});window.addEventListener?.('pagehide',()=>{close();editing=false;});
  var missionEvents=window.parent&&window.parent!==window?window.parent:window;
- function missionUpdated(event){var hint=event.detail;if(!visible||busy||retry||String(hint?.account)!==owner||owner!==account()||!Number.isSafeInteger(hint.revision)||hint.revision<=(state?.revision??-1))return;refresh();}
+ function missionUpdated(event){var hint=event.detail;if(!visible||busy||retry||trailPage>1||String(hint?.account)!==owner||owner!==account()||!Number.isSafeInteger(hint.revision)||hint.revision<=(state?.revision??-1))return;refresh();}
  missionEvents.addEventListener?.('box:yinwei-missions-updated',missionUpdated);
  window.addEventListener?.('pagehide',()=>missionEvents.removeEventListener?.('box:yinwei-missions-updated',missionUpdated));
  document.addEventListener('keydown',e=>{if(visible&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation?.();if(prize)dismiss();else close();}});

@@ -77,3 +77,35 @@
 
 .ym-playing .ym-log{max-height:38px;box-sizing:content-box}
 .ym-practice.ym-playing>.ym-notice{margin:2px 5px 2px 0}
+
+/* The original directory has eight rows; branch chapters use only the rows present. */
+.ym-book button.ym-side-tab{border:0;background-color:transparent;padding:0}
+.ym-book button.ym-side-tab[aria-pressed=false]{filter:saturate(.68)}
+.ym-book button.ym-side-tab[aria-pressed=true],.ym-book button.ym-side-tab:hover{filter:drop-shadow(0 0 3px #fff)}
+.ym-journey .ym-chapter{max-height:47px;font-size:17px}
+.ym-status-ready{color:#204e13;box-shadow:inset 0 0 0 3px #7bc65e;border-radius:7px}
+.ym-state-ready{filter:hue-rotate(55deg)}
+.ym-journey .ym-instruction{font:700 19px/1.3 SimSun,serif;justify-content:center}
+.ym-stock-stamp{position:absolute;inset:9px 11px 11px;display:grid;place-items:center;
+ color:#fff5c9;font:bold 21px SimSun,serif;text-shadow:0 2px #644829;border:3px double #ffdf77;
+ border-radius:43%;box-shadow:0 2px 0 #794514;background:radial-gradient(ellipse at 28% 17%,#6cc2cf,#285283 69%)}
+.ym-trail-panel{position:absolute;box-sizing:border-box;left:382px;top:180px;width:523px;height:282px;
+ color:#23496c;text-align:left;padding:14px 17px;background:linear-gradient(#ffffffe0,#effcff85);border:2px solid #99cdda;border-radius:13px;
+ display:flex;flex-direction:column;align-items:flex-start;font:16px/1.5 'Microsoft YaHei',sans-serif;overflow:auto}
+.ym-trail-panel p{margin:8px 0}
+.ym-condition{font-size:16px;line-height:26px;padding:0 14px;background:#517a92;color:white;border-radius:14px}
+.ym-condition-ready,.ym-condition-completed{background:#43831b}
+.ym-condition-active{background:#a85610}
+.ym-trail-goal{font-size:19px;line-height:1.55;font-weight:bold}
+.ym-trail-note{font-size:15px;color:#476377}
+.ym-trail-actions{display:flex;align-items:center;margin-top:auto;width:100%;gap:12px}
+.ym-trail-actions button.ym-complete{margin:0}
+.ym-trail-actions button,.ym-trail-panel>.ym-button{font-size:16px;padding:6px 18px}
+.ym-trail-info{margin-top:10px;font-size:14px;color:#8c4e06;font-weight:bold}
+.ym-trail-bonus{position:absolute;left:376px;top:473px;width:519px;height:63px;display:flex;gap:21px;
+ align-items:center;color:#235779;font:bold 18px SimSun,serif}
+.ym-trail-bonus b{width:99px;text-align:center;color:#fff;text-shadow:1px 1px 2px #712a00}
+.ym-journey .ym-jump{position:absolute;left:299px;top:6px;width:158px;height:28px;border-radius:5px;
+ border:2px solid #a87627;background:#fff5c3;color:#6b4017;font:13px 'Microsoft YaHei',sans-serif}
+.ym-journey .ym-footer .ym-button:first-child{left:204px}
+.ym-journey .ym-footer>.ym-button:nth-child(3){right:-6px}

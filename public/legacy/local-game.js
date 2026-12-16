@@ -332,7 +332,29 @@
     events.forEach(type=>window.addEventListener(type,check));timer=setTimeout(()=>{const relevant=current();finish(false);if(relevant)modal('系统提示','场景连接尚未确认，请稍后重新打开'+title+'。');},5000);check();return promise;
   }
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
-  window.addEventListener('message',e=>{const sender=$('#game2 iframe');if(!sender||e.origin!==location.origin||e.source!==sender.contentWindow)return;if(e.data?.type==='box-world:treasure-exit'){
+  function goJourney({destination:v,target,rule}){
+    if(typeof v!=='string'||window.BoxTravel?.active)return;
+    let url,title;
+    const ops=Object.hasOwn(window.BoxScenes.scenes,v)?window.BoxScenes.scenes[v].ops:[];
+    if(rule==='tower'&&/^tower[1-9]F$/.test(v)&&Number.isSafeInteger(target)&&ops.some(o=>(o.battle??(v==='tower1F'?towerTargets[o.id]:null))===target)){
+      url='canvas/yinwei/tower.html?target='+target;title='使命之塔备战';
+    }else if(rule==='explore'&&Number.isSafeInteger(target)&&ops.some(o=>o.expedition===target)){
+      url='canvas/yinwei/expedition.html?area='+target;title='隐卫探险';
+    }else if(v==='tower1F'&&['rank','forge'].includes(rule)){
+      url='canvas/yinwei/trainer.html';title='小强训练师';
+    }else if(!['nongshe','gamehall','bag','friends'].includes(v))return;
+    const denied=v===scene?'':mapPermission(v);
+    closeFrame();
+    if(denied){modal('系统提示',denied);return;}
+    if(v==='friends')return window.BoxSocial?.toggle();
+    if(v==='bag')return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包');
+    const epoch=frameEpoch,account=profile.account,server=profile.server;
+    const arrive=()=>{if(url&&scene===v&&frameEpoch===epoch&&profile.account===account&&profile.server===server)openYinweiFrame(url,title,v);};
+    if(scene===v)return arrive();
+    if(scene==='1'&&window.BoxTravel?.profiles?.[v])return travelTo(v);
+    window.BoxScenes.load(v,{onReady:arrive});
+  }
+  window.addEventListener('message',e=>{const sender=$('#game2 iframe');if(!sender||e.origin!==location.origin||e.source!==sender.contentWindow)return;if(e.data?.type==='box-world:journey-go'){goJourney(e.data);return;}if(e.data?.type==='box-world:treasure-exit'){
       const p=window.BoxAPI.getProfile();
       if(scene!=='spiritRoom'||sender.getAttribute('src')!=='canvas/treasure/index.html'||p.account!==e.data.account||p.server!==e.data.server||String(p.visitOwner||p.account)!==p.account)return;
       closeFrame();
@@ -340,7 +362,7 @@
       else if(e.data.next==='bag')window.BoxCompanions?.openSpirits();
       return;
     }
-    if(e.data?.type==='box-world-close-game')closeFrame();if(e.data?.type==='box-world-game-scene'&&e.data.scene==='mouth'){closeFrame();window.BoxScenes?.load('mouth');}if(e.data?.type==='box-world:yinwei-mission-nav'&&scene==='dada'){modal('系统提示','船上危险！不能乱走！');return;}if(e.data?.type==='box-world:yinwei-mission-nav'&&['midao','meditationRoom','towerHall','tower1F'].includes(e.data.scene)){closeFrame();const epoch=frameEpoch;window.BoxScenes?.load(e.data.scene,{onReady:()=>{if(frameEpoch!==epoch)return;if(e.data.scene==='tower1F')openYinweiFrame('canvas/yinwei/tower.html?target=1000','使命之塔备战','tower1F');else if(e.data.scene==='meditationRoom'&&['training','pack'].includes(e.data.view))openYinweiFrame('canvas/yinwei/training.html'+(e.data.view==='pack'?'?view=pack':''),'隐卫训练',e.data.scene);else if(e.data.scene==='meditationRoom'&&e.data.view==='sparring')openYinweiFrame('canvas/yinwei/sparring.html','道场切磋',e.data.scene);else if(e.data.scene==='meditationRoom'&&e.data.view==='duels')openYinweiFrame('canvas/yinwei/index.html?view=duels'+(e.data.combatMode==='kunta'?'&combatMode=kunta':''),'隐卫道场',e.data.scene);else if(e.data.view==='kunta')openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔',e.data.scene);}});}if(e.data?.type==='box-world:yinwei-missions-updated'&&String(e.data.account)===String(window.BoxAPI.getProfile()?.account)&&Number.isSafeInteger(e.data.revision)&&e.data.revision>=0)window.dispatchEvent(new CustomEvent('box:yinwei-missions-updated',{detail:{account:e.data.account,revision:e.data.revision}}));if(e.data?.type==='box-world:profile')window.BoxAPI.refresh().catch(reportError);});
+    if(e.data?.type==='box-world-close-game')closeFrame();if(e.data?.type==='box-world-game-scene'&&e.data.scene==='mouth'){closeFrame();window.BoxScenes?.load('mouth');}if(e.data?.type==='box-world:yinwei-mission-nav'&&['dada','divingroom'].includes(scene)){closeFrame();modal('系统提示',mapPermission(e.data.scene));return;}if(e.data?.type==='box-world:yinwei-mission-nav'&&['midao','meditationRoom','towerHall','tower1F'].includes(e.data.scene)){closeFrame();const epoch=frameEpoch;window.BoxScenes?.load(e.data.scene,{onReady:()=>{if(frameEpoch!==epoch)return;if(e.data.scene==='tower1F')openYinweiFrame('canvas/yinwei/tower.html?target=1000','使命之塔备战','tower1F');else if(e.data.scene==='meditationRoom'&&['training','pack'].includes(e.data.view))openYinweiFrame('canvas/yinwei/training.html'+(e.data.view==='pack'?'?view=pack':''),'隐卫训练',e.data.scene);else if(e.data.scene==='meditationRoom'&&e.data.view==='sparring')openYinweiFrame('canvas/yinwei/sparring.html','道场切磋',e.data.scene);else if(e.data.scene==='meditationRoom'&&e.data.view==='duels')openYinweiFrame('canvas/yinwei/index.html?view=duels'+(e.data.combatMode==='kunta'?'&combatMode=kunta':''),'隐卫道场',e.data.scene);else if(e.data.view==='kunta')openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔',e.data.scene);}});}if(e.data?.type==='box-world:yinwei-missions-updated'&&String(e.data.account)===String(window.BoxAPI.getProfile()?.account)&&Number.isSafeInteger(e.data.revision)&&e.data.revision>=0)window.dispatchEvent(new CustomEvent('box:yinwei-missions-updated',{detail:{account:e.data.account,revision:e.data.revision}}));if(e.data?.type==='box-world:profile')window.BoxAPI.refresh().catch(reportError);});
   $('#disabledItem').onclick=()=>{stop();return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫背包');};
   $('#tangBtn').onclick=()=>{if(scene==='dada'){modal('系统提示','船上危险！不能乱走！');return;}closeAll();stop();window.BoxTeams?.open();};
   function handbookAction(id){

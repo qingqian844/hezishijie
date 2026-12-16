@@ -157,7 +157,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/gomoku':['GET'],'/api/gomoku/action':['POST'],'/api/game-ai/decision':['POST'],'/api/gomoku/rooms':['GET'],'/api/gomoku/rooms/action':['POST']});
       Object.assign(routes,{'/api/drawguess/rooms':['GET'],'/api/drawguess/state':['GET'],'/api/drawguess/action':['POST']});
       Object.assign(routes,{'/api/yinwei/duels':['GET'],'/api/yinwei/duels/action':['POST'],'/api/yinwei/duels/catalog':['GET']});
-      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/merchant':['GET'],'/api/kunta/trainer':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
+      Object.assign(routes,{'/api/kunta':['GET'],'/api/kunta/merchant':['GET'],'/api/kunta/journey':['GET'],'/api/kunta/trainer':['GET'],'/api/kunta/sparring':['GET'],'/api/kunta/catalog':['GET'],'/api/kunta/action':['POST']});
       Object.assign(routes,{'/api/box-crystals':['GET'],'/api/box-crystals/exchange':['POST']});
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
@@ -292,6 +292,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','昆塔请求不接受查询字段');
         throttle(`kunta:${account}`,{limit:180,windowMs:60000});
         if(path==='/api/kunta/trainer'){json(res,200,store.getTrainer(account,{sessionId:session.sessionId}));return true;}
+        if(path==='/api/kunta/journey'){json(res,200,store.getJourney(account));return true;}
         if(path==='/api/kunta/merchant'){json(res,200,store.getMerchant(account,{sessionId:session.sessionId}));return true;}
         if(path==='/api/kunta/catalog'){json(res,200,store.kuntaCatalog());return true;}
         if(path==='/api/kunta'){json(res,200,store.getKunta(account));return true;}
@@ -681,7 +682,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       // A non-final hit advances only the short-lived minigame. Do not fan
       // out a full profile to the room for each tap or duplicate receipt.
       const oasisChanged=path!=='/api/oasis/action'||(!result.replayed&&(result.sale||result.round?.result?.awards));
-      if(result.profile&&!(path==='/api/kitchen/action'&&result.replayed)&&path!=='/api/station/interactions'&&!(path==='/api/garage/action'&&body.action==='rallyBoost')&&oasisChanged&&!(result.replayed&&result.sale))notify(result.profile);json(res,200,result);return true;
+      if(result.profile&&!(result.replayed&&(path==='/api/kitchen/action'||result.lessonReceipt))&&path!=='/api/station/interactions'&&!(path==='/api/garage/action'&&body.action==='rallyBoost')&&oasisChanged&&!(result.replayed&&result.sale))notify(result.profile);json(res,200,result);return true;
     } catch(error) {
       if(res.headersSent){res.end();return true;}
       if(error instanceof ApiError)json(res,error.status,{code:error.code,message:error.message},error.retryAfter?{'Retry-After':String(error.retryAfter)}:{});
