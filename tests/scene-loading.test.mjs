@@ -572,3 +572,50 @@ test('梦想之藤只在两种院子载入，直接进院和二次转场共用�
   assert.equal(links.length,1);links[0].onload();await Promise.all([first,again]);
   await styles('home');assert.equal(links.length,1);
 });
+
+test('fireworks code stays out of other rooms and loads once, with retry before scene commit',async()=>{
+  const {context}=harness(),prepare=context.BoxSceneLoading.prepareStyles,tags=[];
+  context.document.head={appendChild(el){tags.push(el);}};
+  await prepare('1');assert.equal(tags.length,0);
+  const first=prepare('newYearPlaza');assert.equal(tags[0].tagName,'SCRIPT');assert.match(tags[0].src,/^local-plaza\.js\?/);
+  tags[0].onerror();await assert.rejects(first,/烟火大会/);
+  const retries=[prepare('newYearPlaza'),prepare('newYearPlaza')];
+  assert.equal(tags.length,2);context.BoxPlaza={mount(){assert.fail('preparing should never start the show');}};
+  tags[1].onload();await Promise.all(retries);await prepare('newYearPlaza');assert.equal(tags.length,2);
+});
+
+test('sky launches automatically, aims at scaled taps, respects reduced motion and releases the animation on travel',()=>{
+  const {context,emit,events,timers}=harness(),changes=[],lines=[],sounds=[];
+  function listenable(obj){
+    const fns=new Map();
+    obj.addEventListener=(k,fn)=>fns.set(k,fn);
+    obj.removeEventListener=k=>fns.delete(k);
+    obj.fire=(k,detail={})=>fns.get(k)?.({preventDefault(){},stopPropagation(){},...detail});
+    return fns;
+  }
+  const media={matches:false},host=context.document.createElement('div'),doc=context.document;
+  const local=listenable(host),prefs=listenable(media),page=listenable(doc);
+  const pen={beginPath(){},stroke(){},clearRect(){},moveTo(){},lineTo(x,y){lines.push([x,y]);}};
+  const old=doc.createElement;doc.createElement=tag=>{const el=old(tag);el.getContext=()=>pen;return el;};
+  Object.assign(host,{isConnected:true,getBoundingClientRect:()=>({left:100,top:35,width:512,height:215}),
+    setPointerCapture(id){changes.push(id);},hasPointerCapture(){return true;},releasePointerCapture(id){changes.push(-id);}});
+  context.matchMedia=()=>media;context.cancelAnimationFrame=id=>timers.delete(id);
+  context.BoxAudio={playEffect:id=>sounds.push(id)};
+  const raf=()=>[...timers].filter(([,job])=>job.raf);
+  let t=0;
+  const run=count=>{for(let i=0;i<count;i++){
+    assert.equal(raf().length,1);const [key,job]=raf()[0];timers.delete(key);job.fn(t+=17);
+  }};
+  const count=()=>[...events.values()].reduce((n,fns)=>n+fns.length,0),prior=count();
+  vm.runInContext(fs.readFileSync(path.join(legacy,'local-plaza.js'),'utf8'),context);
+  const unmount=context.BoxPlaza.mount(host);run(55);assert.ok(sounds.length>=1);assert.ok(lines.length>0);
+  host.fire('pointerdown',{clientX:212,clientY:80,button:0,pointerId:4});
+  run(14);host.fire('pointercancel',{pointerId:4});assert.deepEqual(changes,[4,-4]);
+  run(35);assert.ok(lines.some(([x,y])=>Math.abs(x-224)<2&&Math.abs(y-90)<2));
+  doc.hidden=true;doc.fire('visibilitychange');assert.equal(raf().length,0);
+  doc.hidden=false;doc.fire('visibilitychange');run(1);emit('pagehide');assert.equal(raf().length,0);emit('pageshow');run(1);
+  media.matches=true;media.fire('change');assert.equal(raf().length,0);
+  host.fire('click',{detail:0});run(1);assert.ok(raf().length);
+  unmount();assert.equal(raf().length,0);assert.equal(count(),prior);
+  assert.equal(local.size+prefs.size+page.size,0);assert.equal(host.children.length,0);
+});

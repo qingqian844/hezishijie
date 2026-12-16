@@ -26,12 +26,12 @@
       {
         "id": "npc-fireworks",
         "type": 0,
-        "label": ""
+        "label": "路过的小盒子"
       },
       {
         "id": "free-gift",
         "type": 0,
-        "label": ""
+        "label": "免费领取圣诞帽"
       }
     ],
     "doors": [
@@ -1043,7 +1043,7 @@
       {
         "id": "egg1",
         "type": 0,
-        "label": ""
+        "label": "恐龙蛋"
       }
     ],
     "doors": [
@@ -1813,9 +1813,19 @@
       {
         "id": "fwContainer",
         "type": 0,
-        "label": ""
+        "label": "点击夜空放烟花"
+      },
+      {
+        "id": "plazaExit",
+        "type": 1,
+        "label": "返回中央车站"
       }
     ],
-    "doors": []
+    "doors": [
+      {
+        "id": "plazaExit",
+        "to": "1"
+      }
+    ]
   }
 ]

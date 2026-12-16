@@ -93,3 +93,26 @@ test('failed profile commits roll back each new receipt, hat and automatic outfi
     const before=x.snapshot(a);assert.throws(()=>x.store.claimGift(a.account,hat.claim),/isolated hat commit failure/);assert.deepEqual(x.snapshot(a),before);x.inspect(db=>db.exec('DROP TRIGGER reject_hat_commit'));assert.equal((await x.claim(a,hat.claim)).status,200);
   }
 });
+
+test('station Christmas gift grants one wearable, preserves the balance, and respects flea custody',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user(),old=x.user();
+  x.visit(a,'mall');const before=x.snapshot(a);
+  assert.equal((await x.claim(a,'christmas')).body.code,'CLAIM_SCENE_REQUIRED');
+  assert.deepEqual(x.snapshot(a),before);
+  x.visit(a,'1');const initial=x.store.getProfile(a.account);
+  const replies=await Promise.all([x.claim(a,'christmas'),x.claim(a,'christmas')]);
+  assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);
+  const result=replies.find(r=>r.status===200).body;
+  assert.equal(result.alreadyOwned,false);
+  assert.deepEqual(result.item,{id:'10084',sourceId:'10084',name:'圣诞帽',category:'caps'});
+  const hat=['10084','圣诞帽',0,'Infinity'];
+  assert.deepEqual(result.profile,{...initial,revision:initial.revision+1,
+    inventory:{...initial.inventory,caps:[...initial.inventory.caps,hat]}});
+  assert.equal((await x.request(a,'/api/profile',{outfit:{hat:'10084'}},{method:'PATCH'})).body.profile.outfit.hat,'10084');
+  x.seed(old,p=>p.inventory.caps.push(hat));x.visit(old,'1');
+  assert.equal((await x.claim(old,'christmas')).body.alreadyOwned,true);
+  assert.equal(x.store.getProfile(old.account).inventory.caps.filter(r=>r[0]==='10084').length,1);
+  x.seed(b,p=>p.inventory.caps.push(hat));x.escrow(b,'10084');x.visit(b,'1');
+  const held=x.snapshot(b);assert.equal((await x.claim(b,'christmas')).body.code,'FLEA_ITEM_RESERVED');
+  assert.deepEqual(x.snapshot(b),held);
+});

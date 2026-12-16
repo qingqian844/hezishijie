@@ -115,3 +115,16 @@ test('failed claims permit a deliberate retry and stale errors or malformed ACK 
     }
   }
 });
+
+test('the station sign claims the exact pack once without equipping or showing a late receipt',async()=>{
+  const hat={claim:'christmas',scene:'1',hotspot:'free-gift',name:'圣诞帽'};
+  for(const leave of [true,false]){
+    const e=environment(hat),p=e.profile();
+    e.claim();e.claim();onlyClaim(e,hat);
+    if(leave)e.ctx.BoxScenes.load('newYearPlaza');
+    e.ack(0,{profile:{...p,revision:p.revision+1,inventory:{...p.inventory,caps:[...p.inventory.caps,['10084','圣诞帽',0,'Infinity']]}}});
+    await flush();assert.equal(e.profile().inventory.caps.at(-1)[0],'10084');
+    assert.equal(e.profile().outfit.hat,p.outfit.hat);
+    assert.equal(e.notices.filter(n=>n.title==='圣诞帽').length,leave?0:1);
+  }
+});

@@ -209,3 +209,16 @@ test('BOX park keeps the slate, both BOBOs, snack host and four doors independen
  load('2');guide.emit('keydown',{key:'Enter'});slate.click();
  assert.equal(opened.length,4);assert.equal(exits.length,5);
 });
+
+test('station, help and egg controls stay distinct from dialogue and the plaza exit returns on foot',()=>{
+  const {load,get,exits,opened}=world();
+  for(const [room,id,label] of [['1','npc-fireworks','路过的小盒子'],['1','free-gift','免费领取圣诞帽'],['townHall','hall-help','帮助中心'],['forest','egg1','恐龙蛋']]){
+    load(room);const button=get(id),n=opened.length;
+    assert.equal(button.getAttribute('aria-label'),label);
+    button.emit('keydown',{key:'Enter'});button.emit('keydown',{key:' ',repeat:true});
+    assert.deepEqual(opened.at(-1).slice(0,3),[id,label,room]);
+    load('newYearPlaza');button.click();assert.equal(opened.length,n+1);
+  }
+  const back=get('plazaExit');back.emit('keydown',{key:' '});
+  assert.deepEqual(exits,[['1',145,487,'plazaExit']]);load('1');back.click();assert.equal(exits.length,1);
+});

@@ -219,9 +219,10 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     if(!legacyQuayGifts&&(claim==='shark'||claim==='swim'))throw new ApiError(409,'QUAY_RENTAL_REQUIRED','请到码头选择天数并确认租借。');
     // NW core.js getCap grants scene hats for free; only a newly granted
     // shark/swim cap auto-equips. Preserve source IDs in historical rows.
-    const gifts={baozi:['baozi','包子帽'],police:['10318','警察帽'],swim:['swim','救生圈'],space:['space','太空头盔'],shark:['shark','鲨鱼帽']};if(typeof claim!=='string'||!Object.hasOwn(gifts,claim))throw new ApiError(404,'CLAIM_NOT_FOUND','赠送物品不存在');const gift=gifts[claim];
-    const sceneHatSources={swim:'10040',space:'10007',shark:'10033'},sourceId=sceneHatSources[claim],ids=sourceId?[gift[0],sourceId]:claim==='baozi'?['baozi','10180']:[gift[0]];
+    const gifts={christmas:['10084','圣诞帽'],baozi:['baozi','包子帽'],police:['10318','警察帽'],swim:['swim','救生圈'],space:['space','太空头盔'],shark:['shark','鲨鱼帽']};if(typeof claim!=='string'||!Object.hasOwn(gifts,claim))throw new ApiError(404,'CLAIM_NOT_FOUND','赠送物品不存在');const gift=gifts[claim];
+    const sceneHatSources={christmas:'10084',swim:'10040',space:'10007',shark:'10033'},sourceId=sceneHatSources[claim],ids=sourceId?[...new Set([gift[0],sourceId])]:claim==='baozi'?['baozi','10180']:[gift[0]];
     return mutate(account,p=>{
+      if(claim==='christmas'&&p.scene!=='1')throw new ApiError(409,'CLAIM_SCENE_REQUIRED','请到中央车站领取圣诞帽。');
       if(claim==='space'&&p.scene!=='mall')throw new ApiError(409,'CLAIM_SCENE_REQUIRED','请到盒子商城领取太空头盔。');
       if(claim==='shark'&&p.scene!=='matou')throw new ApiError(409,'CLAIM_SCENE_REQUIRED','请到巴拉布城东码头领取鲨鱼帽。');
       if(one('SELECT claim FROM claims WHERE account=? AND claim=?',account,claim))throw new ApiError(409,'ALREADY_CLAIMED','你已经领取过这份礼物');

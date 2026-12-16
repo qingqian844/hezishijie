@@ -249,7 +249,7 @@
   });
   function updateMapLabel(){const server=Number(profile.server),station=Number.isSafeInteger(server)&&server>=1&&server<=120?String(server).padStart(3,'0')+'号站台':'站台连接中';$('#worldMapName').textContent=station+' · 你在'+(window.BoxScenes?.name||'');window.BoxWorldAtlas?.refresh?.();}
   function updateMarker(){
-    const groups=[['1','midao','towerHall','meditationRoom'],['10','peanutmine','peanutplanet','spaceStation'],['2','gamehall','raceTrack','snowMount'],['3','coffee2','coffee','mall','factory','baozipu'],['4','townHall','townHall2','mail','bank','matou','dada','book','paintingRoom','square'],['5','nongshe','ranch','shichang','home','homeEarly','farm','spiritRoom','garage','cellRoom','mushroom1','garden1','bear1','strawberry1'],['6','boomzone','volcano','pyramid','oasis','termitarium'],['dinosaur','beach','stonehenge','tribe','forest','mouth'],['9','tang'],['8','ballRoom','colaShip','ditch','inn','divingroom'],['7','treeHouse']];
+    const groups=[['1','midao','towerHall','meditationRoom','newYearPlaza'],['10','peanutmine','peanutplanet','spaceStation'],['2','gamehall','raceTrack','snowMount'],['3','coffee2','coffee','mall','factory','baozipu'],['4','townHall','townHall2','mail','bank','matou','dada','book','paintingRoom','square'],['5','nongshe','ranch','shichang','home','homeEarly','farm','spiritRoom','garage','cellRoom','mushroom1','garden1','bear1','strawberry1'],['6','boomzone','volcano','pyramid','oasis','termitarium'],['dinosaur','beach','stonehenge','tribe','forest','mouth'],['9','tang'],['8','ballRoom','colaShip','ditch','inn','divingroom'],['7','treeHouse']];
     const group=groups.find(ids=>ids.includes(scene))?.[0]||scene,i=mapPoints.findIndex(p=>p[0]===group);$$('.worldMapDot').forEach((d,n)=>d.classList.toggle('currentLoc',i===n));
   }
   function openWorldMap(){if(scene==='dada'||scene==='divingroom'){modal('系统提示',mapPermission('1'));return false;}window.BoxTeamCombat?.close();toggle('worldMap');updateMapLabel();updateMarker();return true;}
@@ -367,7 +367,7 @@
   const quayClaims=new Map();
   const mapHatClaims=new Map();
   async function claimMapHat(claim){
-    const info={space:{scene:'mall',name:'太空头盔',ids:['space','10007']},shark:{scene:'matou',name:'鲨鱼帽',ids:['shark','10033']}}[claim];
+    const info={christmas:{scene:'1',name:'圣诞帽',ids:['10084']},space:{scene:'mall',name:'太空头盔',ids:['space','10007']},shark:{scene:'matou',name:'鲨鱼帽',ids:['shark','10033']}}[claim];
     const context=npcSyncIdentity();
     if(!info||npcPageHidden||context.scene!==info.scene||!context.account)return;
     if(!window.BoxOnline?.ready){modal('系统提示','场景正在连接，请稍后再领取。');return;}
@@ -533,6 +533,10 @@
           }
           finishNpcTicket(ticket);return;
         }
+        if(id==='npc-fireworks'&&context.scene==='1'&&i===0){
+          if(npcTicketCurrent(ticket))window.BoxScenes.load('newYearPlaza');
+          finishNpcTicket(ticket);return;
+        }
         if(id==='xiaoma'&&context.scene==='inn'&&i===0){
           try{
             if(!await modal('系统提示','目前暂不增长盒龄，是否免费入住A套餐房间？',true)||!npcTicketCurrent(ticket))return;
@@ -597,6 +601,11 @@
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='free-gift'){claimMapHat('christmas');return;}
+    if(id==='hall-help'&&scene==='townHall'){closeAll();stop();window.BoxHandbook?.showHelp();return;}
+    if(id==='egg1'&&scene==='forest'){
+      stop();modal('你找到了一个彩蛋','“超级小玉”在《登上龙嘴》挑战中以 98940 分获得第一名！谢谢这位小盒子的坚持与努力。');return;
+    }
     if(id==='droomBed'&&scene==='divingroom'){
       const [x,y]=window.BoxScenes.scenes.divingroom.ops.find(op=>op.id===id).doorway.foot;
       moveTo(x-25,y-65,false,{exit:true,onArrival:()=>{if(scene==='divingroom')sitDown(2);}});return;

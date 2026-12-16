@@ -25,8 +25,32 @@
     {rooms:['garage'],id:'garageWorkshop',title:'车库市场',files:['local-garage-workshop.css?v=video-64']}
   ];
   function prepareStyles(scene){return Promise.all(styleJobs(scene));}
+  // First login, prepared travel and ordinary walks share this boundary.
+  // A scene module only registers its mount function. It cannot start an
+  // activity until applyScene commits the destination (which may be cancelled).
+  const activities=new Map([
+    ['newYearPlaza',['local-plaza.js?v=video-105','BoxPlaza','烟火大会']]
+  ]),scripts=new Map();
   function styleJobs(scene){
-    return groups.filter(g=>g.rooms.includes(scene)).flatMap(loadGroup);
+    const jobs=groups.filter(g=>g.rooms.includes(scene)).flatMap(loadGroup);
+    if(activities.has(scene))jobs.push(loadActivity(...activities.get(scene)));
+    return jobs;
+  }
+  function loadActivity(src,key,name){
+    if(typeof root[key]?.mount==='function')return Promise.resolve();
+    if(scripts.has(src))return scripts.get(src);
+    const script=root.document.createElement('script');
+    const ready=new Promise((resolve,reject)=>{
+      const timer=root.setTimeout(()=>finish(false),20000);
+      function finish(ok){
+        root.clearTimeout(timer);script.onload=script.onerror=null;
+        if(ok&&typeof root[key]?.mount==='function')return resolve();
+        scripts.delete(src);script.remove();reject(new Error(name+'载入失败，请重试'));
+      }
+      script.onload=()=>finish(true);script.onerror=()=>finish(false);
+    });
+    scripts.set(src,ready);script.src=src;root.document.head.appendChild(script);
+    return ready;
   }
   function loadGroup(group){
     const anchor=root.document.getElementById(group.id+'StylesAnchor');

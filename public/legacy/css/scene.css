@@ -298,10 +298,11 @@
 #tribeO{top: -140px;left: 325px;width: 115px;height: 75px;}
 #avatarMachine{top: -495px;left: 624px;width: 111px;height: 80px;}
 #forest{top: -700px;left: 895px;width: 128px;height: 90px;}/* 恐龙丛林 */
-#egg1{top: -380px;left: 900px;width: 78px;height: 84px;z-index: 2;background-image: url('../map/active/egg.png');background-size: contain;}
-#egg1:hover{top: -380px;left: 900px;width: 78px;height: 84px;z-index: 2;background-image: url('../map/active/egg_active.png');background-size: contain;}
+/* Forest nest and the carnivorous flower in the current 1024 × 645 art. */
+#egg1{position:absolute;top:197px;left:786px;width:72px;height:74px;z-index:2;background:url('../map/active/egg.png') center/contain no-repeat;}
+#egg1:is(:hover,:focus-visible){background-image:url('../map/active/egg_active.png');}
 #forestO{top: -440px; left: 0; width: 110px; height: 100px;}
-#dragonMouth{top: -700px; left: 900px; width: 170px; height: 130px;}/* 龙嘴 */
+#dragonMouth{position:absolute;top:322px;left:0;width:204px;height:217px;border-radius:45%;z-index:2;}
 #zyn{top: -340px;left: 50px;width: 126px;height: 155px;z-index: 2;background-image: url('../map/npc/zyn.png');background-size: contain;}
 #dragonMouthO{top: -305px; left: 522px; width: 40px; height: 41px; border-radius: 50px;}
 /* Keep the bright-star hitbox fixed; hover art must not resize neighboring doors. */
@@ -401,20 +402,17 @@
     background-repeat: no-repeat;
 }
 #frogJump .bubble{position: absolute;top: -44px;left: 10px;transform: scaleX(-1);}
-#fwContainer {
-    position: absolute;
-    top: 0;
-    width: 1024px;
-    height: 430px;
-    background: transparent;
+#fwContainer{position:absolute;left:0;top:0;width:1024px;height:430px;z-index:1;touch-action:none;cursor:crosshair}
+#fwContainer canvas{display:block;width:100%;height:100%;pointer-events:none}
+#fwContainer:focus-visible{outline:3px dashed #fadf88;outline-offset:-6px}
+#mapContainer>#plazaExit{
+  position:absolute;left:59px;top:438px;width:116px;height:36px;border:3px solid #572434;
+  background:linear-gradient(#f36732,#ae1724);border-radius:12px;color:#fff7bc;font:bold 18px/36px sans-serif;
+  text-shadow:1px 2px #90212b;text-align:center;box-shadow:inset 0 0 0 2px #ffbc58,0 4px 0 #451732;
 }
-#fwContainer canvas{
-    width: 1024px;
-    height: 430px;
-    /* 10-04：原来是 black + 紫色渐变当假夜空，因为旧底图是「雪地挖宝」说明书错位图。
-       换上正式烟花大会底图后改成透明，让壁纸天空露出来、烟花直接在上面炸。 */
-    background: transparent;
-}
+#plazaExit::before{content:'◀';margin-right:6px;color:#ffe067}
+#plazaExit:hover{filter:brightness(1.18)}
+#mapContainer>:is(#plazaExit,#egg1,#dragonMouth,#npc-fireworks,#free-gift,#hall-help):focus-visible{outline:3px solid #ffe474;outline-offset:2px}
 /* ==== NPC 形象补全 ====
    下面这些热区在 scene.css 里原本只有 top/left/width/height（用来接点击），没有配图，
    所以场景里看不见人、只能撞到一块透明区域。图统一用 core.js 里 dialog() 那张头像，

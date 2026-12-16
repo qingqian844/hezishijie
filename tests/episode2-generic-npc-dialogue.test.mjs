@@ -472,3 +472,16 @@ test('BOX park hosts only route explicit current-scene choices and never make pu
  const stale=ask('parkSnack');e.ctx.BoxScenes.load('8');stale.onclick();
  assert.equal(screenings,1);assert.equal(e.transport.length,0);
 });
+
+test('only a current station invitation enters the fireworks plaza; help and the forest egg stay local',()=>{
+  const e=environment(),go=id=>e.ctx.BoxScenes.load(id);
+  const invite=()=>{e.open('npc-fireworks',scenes['1'].dialogues[1]);return e.control('event1');};
+  go('1');invite();e.control('event2').click();assert.equal(e.ctx.BoxGame.scene,'1');
+  const stale=invite();go('townHall');stale.onclick();assert.equal(e.ctx.BoxGame.scene,'townHall');
+  let helps=0;e.ctx.BoxHandbook={showHelp:()=>++helps,close(){}};
+  e.ctx.onSceneHotspot('hall-help','帮助中心',{scene:'townHall'});assert.equal(helps,1);
+  go('1');const first=invite();first.click();first.onclick();assert.equal(e.ctx.BoxGame.scene,'newYearPlaza');
+  go('forest');e.ctx.onSceneHotspot('egg1','恐龙蛋',{scene:'forest'});
+  assert.match(e.notices.at(-1).text,/超级小玉.*登上龙嘴.*98940/);
+  assert.equal(e.ctx.BoxGame.scene,'forest');assert.equal(e.transport.length,0);
+});
