@@ -6,7 +6,9 @@
   // cabin share one request, as do the mine and the sales counter.
   const styles=new Map();
   const marketRooms=['shichang',...Array.from({length:50},(_,n)=>'shichang'+String(n+1).padStart(2,'0'))];
+  const mirrorRooms=['mirrorWest','mirrorPark','mirrorEast','mirrorWetland','mirrorBeach','reverseBlackHole','mirrorOasis','mirrorDitch','mirrorVolcano'];
   const groups=[
+    {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-139']},
     {rooms:['towerHall',...Array.from({length:8},(_,i)=>'tower'+(2+i)+'F')],id:'tower',title:'使命之塔',files:['local-tower.css?v=video-124']},
     {rooms:marketRooms,id:'flea',title:'跳蚤市场',files:['local-flea.css?v=video-123']},
     {rooms:marketRooms,id:'fleaMarket',title:'摊位',files:['local-flea-market.css']},
@@ -33,6 +35,7 @@
   // A scene module only registers its mount function. It cannot start an
   // activity until applyScene commits the destination (which may be cancelled).
   const activities=new Map([
+    ...mirrorRooms.map(id=>[id,['local-mirror.js?v=video-139','BoxMirror','精灵回声']]),
     ['book',['local-library.js?v=video-112','BoxLibrary','图书角']],
     ['newYearPlaza',['local-plaza.js?v=video-105','BoxPlaza','烟火大会']]
   ]),scripts=new Map();

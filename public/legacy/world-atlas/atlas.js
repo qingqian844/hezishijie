@@ -1,4 +1,4 @@
-import {validateCatalog} from './catalogue.js?v=video-106';
+import {validateCatalog} from './catalogue.js?v=video-139';
 const directions={boxSchool:'从盒子广场的绿箭头进入',illusionSwamp:'从干巴巴湿地的绿箭头进入',gravelDesert:'从火焰山的绿箭头进入',deepSea:'戴上鲨鱼帽，从土鱼沟左下角进入',jurassicForest:'乘哒哒号抵达海滩，点击绿箭头进入'};
 
 const get = id => document.getElementById(id);
@@ -102,7 +102,7 @@ async function loadCatalog() {
   request?.abort(); request = new AbortController(); const token = ++catalogEpoch;
   el.loadingStatus.hidden = false; el.loadingStatus.textContent = '正在打开图鉴…'; el.reloadCatalog.hidden = true; el.reloadCatalog.disabled = true; el.catalogPanel.setAttribute('aria-busy','true');
   try {
-    const response = await fetch('catalog.json?v=video-106',{credentials:'omit',cache:'no-cache',signal:request.signal});
+    const response = await fetch('catalog.json?v=video-139',{credentials:'omit',cache:'no-cache',signal:request.signal});
     if (!response.ok) throw new Error('Catalogue unavailable');
     const data = validateCatalog(await response.json());
     if (pageClosed || token !== catalogEpoch) return;

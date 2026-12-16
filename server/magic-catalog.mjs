@@ -27,7 +27,7 @@ const entrances=new Map(Object.entries({
   mushroom1:[140,435],garden1:[140,435],bear1:[140,435],strawberry1:[140,435],
   towerHall:[107,370],tower1F:[686,365],garage:[92,401]
 }));
-const fallback=new Set(['farm','tang','newYearPlaza','mirrorWetland','mirrorDitch','reverseBlackHole','mirrorBeach','mirrorOasis','mirrorVolcano','townHall2']);
+const fallback=new Set(['farm','tang','newYearPlaza','mirrorWetland','mirrorDitch','reverseBlackHole','mirrorBeach','mirrorOasis','mirrorVolcano','mirrorWest','mirrorPark','mirrorEast','townHall2']);
 const noJump=new Set(['volcano','ditch','dinosaur','boomzone','blackHole']);
 export function featherEntrance(scene){
   if(noJump.has(scene))return null;

@@ -262,7 +262,7 @@ body{position:relative}
 #soundControl .box-volume-toggle:hover,#soundControl .box-volume-close:hover,#soundControl .box-volume-toggle:active,#soundControl .box-volume-close:active{transform:none}
 #soundControl .box-volume-toggle:focus-visible,#soundControl .box-volume-close:focus-visible,#soundControl .box-volume-range:focus-visible{outline:3px solid #3979b8;outline-offset:2px}
 
-/* Only the two missing backgrounds are reflected. Keep players, signs and the UI upright. */
+/* Only missing mirror backgrounds are reflected. Keep players, signs and the UI upright. */
 #mapPic[data-reflected="true"]{transform:scaleX(-1);filter:hue-rotate(33deg) saturate(.78)}
 /* Mirror coordinates use the displayed stage, never the source image dimensions. */
 #mapPic[data-mirror-scene="true"]{width:1024px;height:645px;margin-top:-15px}

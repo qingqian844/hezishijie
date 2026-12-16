@@ -3,6 +3,33 @@
   "sourceRecordCount": 44,
   "scenes": [
     {
+      "id": "mirrorWest",
+      "name": "反转城西",
+      "src": "/map/3.jpg",
+      "status": "mirror",
+      "mirrorFrom": "3",
+      "mirrorFromName": "巴拉布城西",
+      "reflected": true
+    },
+    {
+      "id": "mirrorPark",
+      "name": "反转BOX乐园",
+      "src": "/map/2.jpg",
+      "status": "mirror",
+      "mirrorFrom": "2",
+      "mirrorFromName": "BOX乐园",
+      "reflected": true
+    },
+    {
+      "id": "mirrorEast",
+      "name": "反转城东",
+      "src": "/map/4.jpg",
+      "status": "mirror",
+      "mirrorFrom": "4",
+      "mirrorFromName": "巴拉布城东",
+      "reflected": true
+    },
+    {
       "id": "mirrorBeach",
       "name": "反转海滩",
       "src": "/legacy/world-atlas/assets/scenes/mirrorBeach.jpg",

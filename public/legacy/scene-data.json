@@ -279,6 +279,11 @@
         "id": "parkSnack",
         "type": 0,
         "label": "奶泡泡"
+      },
+      {
+        "id": "mirrorParkIn",
+        "type": 1,
+        "label": "进入反转BOX乐园"
       }
     ],
     "doors": [
@@ -297,6 +302,10 @@
       {
         "id": "raceTrack",
         "to": "raceTrack"
+      },
+      {
+        "id": "mirrorParkIn",
+        "to": "mirrorPark"
       }
     ]
   },
@@ -439,6 +448,11 @@
         "id": "lu88West",
         "type": 0,
         "label": "路易88"
+      },
+      {
+        "id": "mirrorWestIn",
+        "type": 1,
+        "label": "进入反转城西"
       }
     ],
     "doors": [
@@ -465,6 +479,10 @@
       {
         "id": "westSide",
         "to": "factory"
+      },
+      {
+        "id": "mirrorWestIn",
+        "to": "mirrorWest"
       }
     ]
   },
@@ -718,6 +736,11 @@
         "id": "npc-sesame",
         "type": 0,
         "label": "坏芝麻"
+      },
+      {
+        "id": "mirrorEastIn",
+        "type": 1,
+        "label": "进入反转城东"
       }
     ],
     "doors": [
@@ -752,6 +775,10 @@
       {
         "id": "square",
         "to": "square"
+      },
+      {
+        "id": "mirrorEastIn",
+        "to": "mirrorEast"
       }
     ]
   },

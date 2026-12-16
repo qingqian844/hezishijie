@@ -768,6 +768,9 @@
   window.onSceneHotspot=(id,label,details)=>{
     const island=window.BoxScenes?.scenes?.[scene]?.ops?.find(o=>o.id===id&&o.island)?.island;
     if(island)return openIsland(island,label);
+    if(typeof id==='string'&&id.startsWith('glint')&&window.BoxScenes?.scenes?.[scene]?.ops?.some(o=>o.id===id&&o.glint)){
+      stop();return openYinweiFrame('canvas/echoes/index.html#'+id.slice(5),'精灵回声簿',scene);
+    }
     if(scene==='treeHouse'&&(id==='growthLab'||id==='pandaQuiz'))return openGrowth(id==='growthLab'?'lab':'quiz');
     if(scene==='townHall'&&id==='printCitizenId')return openGrowth('card');
     if(scene==='coffee2'&&id==='cafe2-cabinet')return openGrowth('sell');

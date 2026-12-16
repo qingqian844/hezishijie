@@ -183,7 +183,7 @@ test('the guest cabin can only be reached from reception; door and bed are separ
  load('8');load('home');get('lastScene').click();assert.equal(exits.at(-1)[0],'8');
 });
 
-test('BOX park keeps the slate, both BOBOs, snack host and four doors independent, including on a keyboard',()=>{
+test('BOX park keeps the slate, both BOBOs, snack host, four doors and mirror independent, including on a keyboard',()=>{
  const {load,get,api,opened,exits}=world();
  const data=JSON.parse(readFileSync(new URL('../public/legacy/scene-data.json',import.meta.url))).find(x=>x.id==='2');
  load('2');
@@ -204,13 +204,14 @@ test('BOX park keeps the slate, both BOBOs, snack host and four doors independen
  assert.deepEqual(opened.map(a=>a.slice(0,2)),spot.map(s=>[s.id,s.label]));
  assert.deepEqual(exits,[
    ['gamehall',304,512,'gamehall'],['3',913,352,'boxO'],
-   ['snowMount',727,288,'snowMount'],['raceTrack',845,483,'raceTrack']
+   ['snowMount',727,288,'snowMount'],['raceTrack',845,483,'raceTrack'],
+   ['mirrorPark',397,401,'mirrorParkIn']
  ]);
  get('raceTrack').emit('click',{detail:1,clientX:931,pageY:419});
  assert.deepEqual(exits.at(-1),['raceTrack',931,419,'raceTrack']);
  load('raceTrack');slate.click();guide.click();
  load('2');guide.emit('keydown',{key:'Enter'});slate.click();
- assert.equal(opened.length,4);assert.equal(exits.length,5);
+ assert.equal(opened.length,4);assert.equal(exits.length,6);
 });
 
 test('station, help and egg controls stay distinct from dialogue and the plaza exit returns on foot',()=>{
@@ -226,7 +227,7 @@ test('station, help and egg controls stay distinct from dialogue and the plaza e
   assert.deepEqual(exits,[['1',145,487,'plazaExit']]);load('1');back.click();assert.equal(exits.length,1);
 });
 
-test('six original mirror gates work both ways; only the two unarchived views reflect existing artwork',async()=>{
+test('九对镜门双向到达，仅缺少专用底图的五处沿用普通场景镜像',async()=>{
   const {api,load,get,exits,moves}=world();
   const {validateCatalog,validImagePath}=await import('../public/legacy/world-atlas/catalogue.js');
   const file=path=>readFileSync(new URL('../public/legacy/world-atlas/'+path,import.meta.url));
@@ -235,11 +236,11 @@ test('six original mirror gates work both ways; only the two unarchived views re
   const provenance=JSON.parse(file('provenance.json'));
   assert.equal(createHash('sha256').update(file('catalog.json')).digest('hex'),provenance.catalogueSha256);
   const mirrors=validateCatalog(data).scenes.filter(s=>s.status==='mirror');
-  assert.equal(mirrors.length,6);assert.equal(data.scenes.length,provenance.inventory.previewScenes);
+  assert.equal(mirrors.length,9);assert.equal(data.scenes.length,provenance.inventory.previewScenes);
   assert.equal(validImagePath('/map/coffee2.jpg'),false);
   for(const row of mirrors){
     const reverse=api.scenes[row.id],home=api.scenes[row.mirrorFrom],picture=get('mapPic');
-    const flip=['mirrorOasis','mirrorVolcano'].includes(row.id);
+    const flip=['mirrorOasis','mirrorVolcano','mirrorWest','mirrorPark','mirrorEast'].includes(row.id);
     assert.equal(!!row.reflected,flip);assert.equal(api.assetFor(row.id),row.src);
     assert.equal(reverse.mirrorFrom,home.id);assert.equal(home.name,row.mirrorFromName);
     assert.equal(reverse.mirrorPortal.target,home.id);assert.equal(home.mirrorPortal.target,reverse.id);
@@ -259,7 +260,7 @@ test('six original mirror gates work both ways; only the two unarchived views re
     }
     if(flip){
       assert.equal(home.mirrorPortal.rect[0]+reverse.mirrorPortal.rect[0]+reverse.mirrorPortal.rect[2],1024);
-      assert.deepEqual(arrivals[0].slice(0,2),row.id==='mirrorOasis'?[431,223]:[131,363]);
+      assert.deepEqual(arrivals[0].slice(0,2),({mirrorOasis:[431,223],mirrorVolcano:[131,363],mirrorWest:[270,460],mirrorPark:[546,369],mirrorEast:[456,337]})[row.id]);
     }
   }
   for(const patch of [{reflected:false},{src:'/map/volcano.jpg'},{mirrorFrom:'volcano'}]){

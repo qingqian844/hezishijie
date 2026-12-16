@@ -139,11 +139,11 @@ test('station write failure never announces an arrival or removes the old room',
   assert.equal(f.profiles.get('1001').server,1);
 });
 
-test('both reflected desert rooms isolate the regular map and land at the same feet on each client',async t=>{
+test('城西、乐园、城东与沙漠的镜中房间独立，好友见面与落点同步',async t=>{
   const source=(await import('node:fs')).readFileSync(new URL('../public/legacy/local-scenes.js',import.meta.url),'utf8');
   const scenes=JSON.parse(source.match(/const SCENES = (.*);/)[1]);
   const f=await fixture(t,scenes);
-  for(const [map,who] of [['oasis','sid=a'],['volcano','sid=b']]){
+  for(const [map,who] of [['oasis','sid=a'],['volcano','sid=b'],['3','sid=a'],['2','sid=b'],['4','sid=a']]){
     const actor=await f.connect(who),observer=await f.connect('sid=c');
     const mirror=scenes[map].mirrorPortal.target;
     await observer.join(map);
@@ -157,5 +157,6 @@ test('both reflected desert rooms isolate the regular map and land at the same f
     const back=await actor.join(map);
     assert.equal(back.players.length,0);assert.deepEqual([back.self.x+25,back.self.y+65],scenes[map].mirrorPortal.arrival);
     observer.ws.close();await once(observer.ws,'close');
+    actor.ws.close();await once(actor.ws,'close');
   }
 });

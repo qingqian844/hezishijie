@@ -1,0 +1,19 @@
+/* Keep these separate from the map to avoid reflecting numbers or UI. */
+#mapContainer>.echo-glint{
+  position:absolute;width:58px;height:58px;z-index:176;display:grid;place-items:center;
+  border-radius:50%;border:2px solid #fffac4;color:#193863;font:bold 19px Microsoft Yahei,sans-serif;
+  background:radial-gradient(circle at 43% 34%,#fff 3%,#c4fbff 39%,#45bbd2 55%,#527ed0 67%,#5b466e 68%);
+  box-shadow:0 3px 3px #2435599c,inset 1px 3px 3px #ffffffb8,0 0 9px 3px #f1fcffa3;
+  text-shadow:1px 1px white;cursor:pointer;touch-action:manipulation
+}
+#mapContainer>.echo-glint::before{
+  content:'✦';position:absolute;right:-5px;top:-15px;font-size:26px;
+  color:#ffe570;text-shadow:0 1px 1px #966a21,0 0 3px white;animation:echoTwinkle 2.1s ease-in-out infinite
+}
+#mapContainer>.echo-glint.heard{
+  background:radial-gradient(circle at 45% 29%,#fff 5%,#e2ffa5 44%,#72ce78 55%,#409062 67%,#225a59 68%)
+}
+#mapContainer>.echo-glint.heard::before{content:'✓';animation:none;color:#faffc2;top:-11px;right:-4px}
+#mapContainer>.echo-glint:is(:hover,:focus-visible){outline:3px solid #ffdd56;outline-offset:3px}
+@keyframes echoTwinkle{50%{transform:scale(.72) rotate(27deg)}}
+@media(prefers-reduced-motion:reduce){#mapContainer>.echo-glint::before{animation:none}}

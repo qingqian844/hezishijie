@@ -1,5 +1,5 @@
-const SCENE_IDS = Object.freeze(['mirrorBeach','mirrorDitch','deepSea','jurassicForest','reverseBlackHole','illusionSwamp','gravelDesert','mirrorWetland','mirrorOasis','mirrorVolcano','boxSchool']);
-const MIRROR_FROM = Object.freeze({mirrorWetland:['7','干巴巴湿地'],mirrorDitch:['ditch','土鱼沟'],reverseBlackHole:['blackHole','黑洞'],mirrorOasis:['oasis','绿洲'],mirrorVolcano:['volcano','火焰山'],mirrorBeach:['beach','海滩']});
+const SCENE_IDS = Object.freeze(['mirrorBeach','mirrorWest','mirrorPark','mirrorEast','mirrorDitch','deepSea','jurassicForest','reverseBlackHole','illusionSwamp','gravelDesert','mirrorWetland','mirrorOasis','mirrorVolcano','boxSchool']);
+const MIRROR_FROM = Object.freeze({mirrorWest:['3','巴拉布城西'],mirrorPark:['2','BOX乐园'],mirrorEast:['4','巴拉布城东'],mirrorWetland:['7','干巴巴湿地'],mirrorDitch:['ditch','土鱼沟'],reverseBlackHole:['blackHole','黑洞'],mirrorOasis:['oasis','绿洲'],mirrorVolcano:['volcano','火焰山'],mirrorBeach:['beach','海滩']});
 const CLASSIC_IDS = Object.freeze(['mayor-classic','zuozuo','baoyilong-classic','gourmand-classic','yambean-classic','agua-classic','shandian-youyou','qiangqiang-classic','hulu-classic','mermaid-mimi','fanbupa-classic','dabao','kong','louis88','wanmo-captain','jiujiu','8p','kela-classic','momo','qidada','emeimei-classic','morgan-classic','baobaotu']);
 const EXISTING_PORTRAITS = Object.freeze({
   'station-master':'map/npc/fanbupa.svg','fireworks-director':'map/npc/fireworksDirector.png','tower-boss-1':'map/npc/humu.png',
@@ -14,7 +14,7 @@ const APPEARANCE_PATHS = Object.freeze(Object.fromEntries([
   ...CLASSIC_IDS.map(id => [id,'/legacy/world-atlas/assets/characters/' + id + '.png']),
   ...Object.entries(EXISTING_PORTRAITS).map(([id,path]) => [id,'/legacy/' + path])
 ]));
-const reflected=Object.freeze({mirrorOasis:'/map/oasis.jpg',mirrorVolcano:'/map/volcano.jpg'});
+const reflected=Object.freeze({mirrorWest:'/map/3.jpg',mirrorPark:'/map/2.jpg',mirrorEast:'/map/4.jpg',mirrorOasis:'/map/oasis.jpg',mirrorVolcano:'/map/volcano.jpg'});
 const background=id=>reflected[id]||'/legacy/world-atlas/assets/scenes/'+id+'.jpg';
 const IMAGE_PATHS = new Set([...SCENE_IDS.map(background),...Object.values(APPEARANCE_PATHS)]);
 function require(value, message) { if (!value) throw new Error(message); }
