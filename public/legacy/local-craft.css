@@ -65,3 +65,10 @@
 #craftLayer .craft-furniture-wait .craft-retry{position:static;margin:auto;color:#64360f;border:2px solid #9c561c;border-radius:13px;background:#ffcd49;min-width:105px}
 #craftLayer .craft-tab[aria-pressed="true"]{text-shadow:0 1px 1px #85320c,0 0 8px #fdb900}
 #craftLayer .craft-tab[aria-pressed="true"]::after{content:"";position:absolute;right:3px;top:15px;border:6px solid transparent;border-right-color:#ffeb73}
+
+#craftLayer button.craft-material{display:flex;flex-direction:column;align-items:center;padding:0;background:none;border:0;color:inherit;border-radius:11px;height:92px}
+#craftLayer button.craft-material .craft-icon{margin:0 auto}
+#craftLayer button.craft-material:hover:not(:disabled),#craftLayer button.craft-material:focus-visible{background:#ffdf8055;outline:2px dashed #b66c15}
+#craftLayer .craft-source-tip{position:absolute;left:140px;top:520px;color:#794010;font-size:13px}
+#craftLayer .craft-source .craft-source-go{display:block;margin:9px auto;width:100%;background:linear-gradient(#f1ffb7,#a1d950);color:#345410;border-color:#6d9121;box-shadow:0 2px 0 #4d691d}
+#craftLayer .craft-source .craft-source-go:disabled{filter:grayscale(1);opacity:.68}

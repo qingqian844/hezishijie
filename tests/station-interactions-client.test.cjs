@@ -470,3 +470,34 @@ test('投篮机支持键盘微调，只有第三球落定才向服务器请求�
   assert.match(e.get('.station-interaction-notice').textContent,/3.*3.*初级黑水晶/);
   assert.equal(materialCount(e.profile,'71000010'),1);
 });
+
+test('公民打造：七种材料的所有真实采集点只预选动作，显示回到原配方；不会自动领',async t=>{
+  const {craftCatalog}=await import('../server/craft-catalog.mjs');
+  const {sources,materials}=craftCatalog();
+  assert.equal(Object.keys(sources).length,7);
+  assert.equal(Object.values(sources).flat().length,13);
+  const sites=new Map();
+  for(const material of materials){
+    const stops=sources[material.id];assert.ok(stops.some(stop=>['1','5','6','7'].includes(stop.scene)));
+    for(const {scene,actionLabel,label} of stops){
+      if(!sites.has(scene))sites.set(scene,await loaded(t,{scene}));
+      const e=sites.get(scene),calls=[];
+      assert.equal(e.api.openMaterial(material.id,()=>calls.push(1)),true);
+      await settle();await e.reply(e.pending());
+      assert.equal(e.get('.station-interaction-title').textContent,label);
+      const button=e.getAll('.station-action-choice').find(el=>el.getAttribute('aria-pressed')==='true');
+      assert.ok(button.textContent.includes(actionLabel));assert.ok(button.textContent.includes(material.name));
+      assert.equal(e.moves.length,0);assert.equal(e.posts().length,0);
+      const back=e.get('.station-craft-return');
+      back.click();back.click();
+      assert.deepEqual(calls,[1]);assert.equal(e.api.visible,false);
+    }
+  }
+  const station=sites.get('1');
+  assert.equal(station.api.openMaterial('71000015'),false);
+  assert.equal(station.api.openMaterial('constructor'),false);
+  assert.equal(station.api.openMaterial('71000008',()=>assert.fail('不应从离开的场景返回')),true);
+  const late=station.get('.station-craft-return');
+  station.change('account');late.click();assert.equal(station.api.visible,false);
+  assert.equal(station.posts().length,0);
+});

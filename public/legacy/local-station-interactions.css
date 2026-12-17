@@ -150,3 +150,7 @@
   100%{transform:translate(var(--aim),-37px) scale(.8) rotate(360deg);opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.hoop-flying{animation:none;transform:translate(var(--aim),-105px) scale(.7)}}
+
+.station-craft-return{position:absolute;left:12px;bottom:23px;width:96px;padding:7px 0;border:1px solid #8c622a;border-radius:9px;color:#543710;background:linear-gradient(#fffbee,#f4d284);box-shadow:0 2px 0 #7b491a66}
+.station-craft-return:disabled{opacity:.6}
+.station-craft-return:not(:disabled):hover{background:#fffae4}

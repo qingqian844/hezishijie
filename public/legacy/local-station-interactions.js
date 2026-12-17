@@ -67,7 +67,7 @@
   const integer=value=>Number.isSafeInteger(value)&&value>=0;
   const make=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls||'';if(text!==undefined)node.textContent=String(text);return node;};
   let options={},initialized=false,terminal=false,knownScope='',observedSignature='',confirmedScope='',confirmedSignature='',scopeVersion=0,worldVersion=0,uiVersion=0,renderVersion=0,readVersion=0;
-  let shown=false,layer=null,panel=null,selected=null,state=null,stateTime=0,stateReceived=0,loading=false,operation=null,readController=null,timer=null,notice='',returnFocus=null,ownedAdoption=null;
+  let returnRecipe=null,shown=false,layer=null,panel=null,selected=null,state=null,stateTime=0,stateReceived=0,loading=false,operation=null,readController=null,timer=null,notice='',returnFocus=null,ownedAdoption=null;
   const hotspots=new Map(),tickets=new Map(),listeners=[];
   const profile=()=>root.BoxAPI?.getProfile?.();
   function context(){
@@ -118,7 +118,7 @@
     task.finishHoop?.();task.controller?.abort();if(task.walking)task.walkHandle?.cancel?.();task.cancelWalk?.();root.clearTimeout(task.walkTimer);
   }
   function close({restoreFocus=true}={}){
-    shown=false;uiVersion++;readVersion++;loading=false;readController?.abort();readController=null;cancelOperation();root.clearInterval(timer);timer=null;hideTooltip();layer?.remove();layer=null;panel=null;selected=null;notice='';
+    returnRecipe=null;shown=false;uiVersion++;readVersion++;loading=false;readController?.abort();readController=null;cancelOperation();root.clearInterval(timer);timer=null;hideTooltip();layer?.remove();layer=null;panel=null;selected=null;notice='';
     const focus=returnFocus;returnFocus=null;if(restoreFocus&&context().displayEligible&&focus?.isConnected)focus.focus?.({preventScroll:true});
   }
   function reconcile(){
@@ -171,9 +171,9 @@
     }
     finally{if(validRead(task)){loading=false;readController=null;render();}}
   }
-  function open(target){
+  function open(target,back=null){
     reconcile();if(terminal||!context().displayEligible||!options.container)return;
-    root.BoxGame?.closePanels?.();close({restoreFocus:false});shown=true;selected=target;notice='';returnFocus=document.activeElement;
+    root.BoxGame?.closePanels?.();close({restoreFocus:false});shown=true;selected=target;returnRecipe=back;notice='';returnFocus=document.activeElement;
     layer=make('div','station-interactions-layer');layer.id='stationInteractionsLayer';panel=make('section','station-interaction-panel');panel.tabIndex=-1;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',target.label);layer.append(panel);
     for(const name of ['pointerdown','pointerup','click','dblclick','wheel'])layer.addEventListener(name,event=>event.stopPropagation());layer.addEventListener('keydown',onKey);options.container.append(layer);render();panel.focus({preventScroll:true});
     timer=root.setInterval(tick,1000);refresh();
@@ -372,6 +372,12 @@
       const practiceButton=control('hoop-practice','练习投篮',practice,'练习投篮');
       practiceButton.disabled=Boolean(operation||loading);panel.append(practiceButton);
     }
+    if(typeof returnRecipe==='function'){
+      const back=returnRecipe,go=control('station-craft-return','返回打造配方',()=>{
+        close({restoreFocus:false});back();
+      },'返回配方');
+      go.disabled=!!operation;panel.append(go);
+    }
     const reload=control('station-interaction-refresh','重新读取'+name,refresh,'重新读取');reload.disabled=Boolean(operation||loading);panel.append(reload);
     [...panel.querySelectorAll('button')].find(node=>!node.disabled&&node.getAttribute('aria-label')===focused)?.focus({preventScroll:true});
   }
@@ -386,5 +392,16 @@
        !hotspots.get(id)?.isConnected)return false;
     open(target);return shown;
   }
-  root.BoxStationInteractions={init,close,supports,openStation,get visible(){return shown;}};
+  function openMaterial(id,back){
+    const room=context();
+    if(terminal||!initialized||operation||!room.displayEligible)return false;
+    const local=fieldSites.filter(item=>item.scene===room.scene);
+    const choices=room.scene==='1'?[...TARGETS,...extraActions]:local.flatMap(item=>item.options);
+    const target=choices.find(o=>o.materialId===id);
+    if(!target)return false;
+    const spotId=target.site?local.find(item=>item.site===target.site).options[0].id:target.parentId||target.id;
+    if(!hotspots.get(spotId)?.isConnected)return false;
+    open(target,back);return shown;
+  }
+  root.BoxStationInteractions={init,close,supports,openStation,openMaterial,get visible(){return shown;}};
 })(window);

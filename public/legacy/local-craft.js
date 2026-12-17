@@ -4,7 +4,7 @@
   const PRESENTATION=Object.freeze({crafting:2450,complete:2050,received:1800});
   const EFFECT_ART=Object.freeze({crafting:'craft-forge-box-v2.png',complete:'craft-complete-box-v2.png'});
   let opts={},catalog=null,state=null,layer=null,panel=null,shown=false,busy=false,version=0,viewSerial=0,adopting=false,returnFocus=null,error='',category='caps',pageIndex=0,reward=null,artBatch=null;const tickets=new Map(),seenReceipts=new Set(),rewardTimers=new Set();
-  let furniture=null,quote=null,returnToBag=null,stopWatching=null,loadedRevision=-1;
+  let sourcing=null,returnRecipe='',furniture=null,quote=null,returnToBag=null,stopWatching=null,loadedRevision=-1;
   const make=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls||'';if(text!==undefined)node.textContent=String(text);return node;};
   const button=(cls,label,fn,text=label)=>{const node=make('button',cls,text);node.type='button';node.setAttribute('aria-label',label);node.addEventListener('click',fn);return node;};
   const profile=()=>root.BoxAPI?.getProfile?.()||{},identity=()=>String(profile().account||'');
@@ -69,15 +69,15 @@
     onReturn?.();
   }
   function close(){
-    shown=false;version++;furniture=null;artBatch=null;clearReward();returnToBag=null;quote=null;loadedRevision=-1;
+    shown=false;version++;furniture=null;artBatch=null;clearReward();returnToBag=null;quote=null;sourcing=null;returnRecipe='';loadedRevision=-1;
     stopWatching?.();stopWatching=null;
     if(panel)walletService()?.close?.({owner:panel});
     layer?.remove();layer=null;panel=null;busy=false;error='';state=null;pageIndex=0;
     if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;
   }
-  function key(event){if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(quote){quote=null;render();}else if(!furniture?.cancel())exit();}else if(event.key==='Tab'){const controls=[...(panel.querySelector('.craft-confirm')||panel).querySelectorAll(furniture?'button:not(:disabled),select:not(:disabled)':'button:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===panel||document.activeElement===first)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===panel||document.activeElement===last)){event.preventDefault();first?.focus();}}}
+  function key(event){if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(sourcing)dismissSource();else if(quote){quote=null;render();}else if(!furniture?.cancel())exit();}else if(event.key==='Tab'){const controls=[...(panel.querySelector('.craft-confirm')||panel).querySelectorAll(furniture?'button:not(:disabled),select:not(:disabled)':'button:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===panel||document.activeElement===first)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===panel||document.activeElement===last)){event.preventDefault();first?.focus();}}}
   function switchBook(id){
-    if(category===id||busy||quote||!shown)return;
+    if(category===id||busy||quote||sourcing||!shown)return;
     version++;pageIndex=0;clearReward();error='';furniture=null;category=id;
     if(id==='furniture')return openFurniture();
     if(!state||loadedRevision!==profile().revision){state=null;render();refresh();}
@@ -110,7 +110,7 @@
     }
   }
   async function open(options={}){
-    if(shown)return;opts.closePanels?.();opts.stop?.();shown=true;returnToBag=options?.returnToBag||null;error='';state=null;category='caps';pageIndex=0;clearReward();returnFocus=document.activeElement;layer=make('div','craft-layer');layer.id='craftLayer';panel=make('section','craft-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','公民打造');panel.tabIndex=-1;layer.append(panel);for(const event of ['click','pointerdown','wheel'])layer.addEventListener(event,e=>e.stopPropagation());layer.addEventListener('keydown',key);(opts.container||document.body).append(layer);preloadEffectArt();
+    if(shown)return;opts.closePanels?.();opts.stop?.();shown=true;returnRecipe=options?.recipeId||'';returnToBag=options?.returnToBag||null;error='';state=null;category='caps';pageIndex=0;clearReward();returnFocus=document.activeElement;layer=make('div','craft-layer');layer.id='craftLayer';panel=make('section','craft-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','公民打造');panel.tabIndex=-1;layer.append(panel);for(const event of ['click','pointerdown','wheel'])layer.addEventListener(event,e=>e.stopPropagation());layer.addEventListener('keydown',key);(opts.container||document.body).append(layer);preloadEffectArt();
     stopWatching=walletService()?.subscribe(()=>{
       if(!shown||adopting||busy)return;
       if(category==='caps')render();
@@ -142,6 +142,11 @@
     }finally{adopting=false;}
     if(!shown||token!==version||requestScope!==scope())return;
     state=data.craft;loadedRevision=data.profile.revision;
+    if(returnRecipe){
+      const index=catalog.recipes.filter(recipe=>!state.recipes.find(item=>item.id===recipe.id)?.owned).findIndex(recipe=>recipe.id===returnRecipe);
+      pageIndex=Math.floor(Math.max(0,index)/catalog.rules.pageSize);returnRecipe='';
+    }
+    if(sourcing&&state.recipes.find(row=>row.id===sourcing.recipe.id)?.owned)sourcing=null;
     for(const row of state.recipes)if(row.owned)tickets.delete(account+':buy:'+row.id);
     error=typeof notice==='string'?notice:'';render();
   }catch(e){if(shown&&version===token){error=e.message||'资料暂时没有载入，请重试';render();}}}
@@ -225,9 +230,67 @@
       }
     }
   }
+  const mapSources={'1':'中央车站','5':'妞妞小庄','6':'吐哈拉沙漠','7':'干巴巴湿地'};
+  const otherSources={book:'巴拉布城东 → 盒子书屋',ballRoom:'戴鲨鱼帽去马里亚纳 → 歌舞城',peanutplanet:'戴太空头盔去梦乡 → 花生星球'};
+  const here=()=>String(root.BoxScenes?.current||root.BoxGame?.currentScene||profile().scene||'');
+  function visitSource({recipe,material},route){
+    const account=identity(),server=profile().server,dest=route.scene;
+    const arrived=()=>identity()===account&&profile().server===server&&here()===dest;
+    let started=false;
+    // Travel commits the map before the server acknowledges the new room.
+    // Wait for both, then let the player decide whether to walk over and act.
+    async function onReady(){
+      if(started||shown||!arrived())return;
+      started=true;
+      const serial=version,live=()=>!shown&&version===serial&&arrived();
+      const back=()=>{if(arrived())open({recipeId:recipe.id});};
+      try{
+        if(root.BoxOnline?.ensureSceneProfile)await root.BoxOnline.ensureSceneProfile({isCurrent:live});
+        if(!live())return;
+        if(profile().scene===dest&&root.BoxStationInteractions?.openMaterial?.(material.id,back))return;
+      }catch{}
+      if(live())root.swal?.({title:'采集提示',text:'暂时无法确认场景，请稍后再点「'+route.label+'」选择「'+route.actionLabel+'」。',button:'知道了'});
+    }
+    if(here()===dest){close();onReady();return;}
+    if(!mapSources[dest]||root.BoxGame?.mapPermission?.(dest))return;
+    if(root.BoxGame?.travelTo?.(dest,{onReady})===false)return;
+    if(shown)close();
+  }
+  const sourceLabel=(recipe,material)=>recipe.name+'：查看'+material.name+'来源';
+  function dismissSource(){
+    const {material,recipe}=sourcing;sourcing=null;render();
+    [...panel.querySelectorAll('button:not(:disabled)')].find(n=>n.getAttribute('aria-label')===sourceLabel(recipe,material))?.focus();
+  }
+  function renderSource(selection,view){
+    const {material,recipe}=selection,mask=make('div','craft-overlay'),card=make('div','craft-confirm craft-source');
+    const valid=()=>shown&&selection===sourcing&&viewSerial===view&&!busy;
+    card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',material.name+'来源');
+    card.append(make('h3','','去哪里找？'),materialImage(material),make('strong','',material.name),
+      make('p','',recipe.name+' · 持有 '+(state.materials[material.id]||0)+' / 需要 '+material.quantity),
+      make('p','craft-footnote','到达后点击互动按钮，完成动作才能拿到材料。'));
+    const routes=catalog.sources?.[material.id]||[];
+    let warning='';
+    for(const route of routes){
+      const act=route.actionLabel==='挠痒痒'?'给'+route.label+route.actionLabel:route.actionLabel+route.label;
+      const dest=route.scene,same=dest===here();
+      if(!same&&!mapSources[dest]){
+        if(otherSources[dest])card.append(make('p','craft-footnote',otherSources[dest]+' · '+act));
+        continue;
+      }
+      const denied=!same&&root.BoxGame?.mapPermission?.(dest);
+      if(denied)warning=denied;
+      const go=button('craft-source-go',(same?'就在这里':'前往'+mapSources[dest])+'·'+act,()=>{
+        if(valid()&&!go.disabled)visitSource(selection,route);
+      });
+      go.disabled=!!denied||(!same&&!root.BoxGame?.travelTo);card.append(go);
+    }
+    if(warning||!routes.length)card.append(make('p','craft-bill',warning||'暂未找到采集地点。'));
+    const cancel=button('craft-cancel','返回配方',()=>{if(valid())dismissSource();});
+    card.append(cancel);mask.append(card);panel.append(mask);cancel.focus();
+  }
   function render(){
-    if(!shown||!panel)return;const focus=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();const token=version,view=++viewSerial,presenting=!!reward&&reward.phase!=='received',locked=busy||presenting||!!quote,displayState=presenting?reward.beforeState:state,displayCoins=presenting?reward.coinsBefore:Number(profile().coins),current=fn=>()=>{if(shown&&token===version&&view===viewSerial&&!locked)fn();};
-    const closeButton=button('craft-close','关闭公民打造',()=>{if(shown&&view===viewSerial&&!quote)exit();},'');closeButton.disabled=!!quote;panel.append(closeButton);
+    if(!shown||!panel)return;const focus=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();const token=version,view=++viewSerial,presenting=!!reward&&reward.phase!=='received',locked=busy||presenting||!!quote||!!sourcing,displayState=presenting?reward.beforeState:state,displayCoins=presenting?reward.coinsBefore:Number(profile().coins),current=fn=>()=>{if(shown&&token===version&&view===viewSerial&&!locked)fn();};
+    const closeButton=button('craft-close','关闭公民打造',()=>{if(shown&&view===viewSerial&&!quote&&!sourcing)exit();},'');closeButton.disabled=!!quote||!!sourcing;panel.append(closeButton);
     const wallet=walletService(),amount=walletAmount();
     const balance=make('span','craft-crystals',amount??'—');
     balance.setAttribute('aria-label',amount===null?'盒晶余额暂不可用':'当前盒晶：'+amount);
@@ -244,7 +307,7 @@
     else if(!available.length)panel.append(make('p','craft-loading','你已拥有这里的盒帽'));
     else for(const [index,recipe] of available.slice(pageIndex*pageSize,(pageIndex+1)*pageSize).entries()){
       const row=make('div','craft-row');row.dataset.recipeId=recipe.id;row.style.top=(90+index*103)+'px';const item=make('div','craft-item');item.append(recipeImage(recipe),make('b','',recipe.name));row.append(item);
-      const materials=make('div','craft-materials');for(const material of recipe.materials){const slot=make('div','craft-material'),amount=Number(displayState.materials[material.id])||0,count=make('div','craft-material-count');slot.dataset.enough=String(amount>=material.quantity);count.append(make('span','craft-material-owned',amount),make('span','craft-material-required',' / '+material.quantity));slot.append(materialImage(material),make('b','',material.name),count);materials.append(slot);}row.append(materials);
+      const materials=make('div','craft-materials');for(const material of recipe.materials){const slot=button('craft-material',sourceLabel(recipe,material),current(()=>{clearReward();sourcing={recipe,material};render();}),''),amount=Number(displayState.materials[material.id])||0,count=make('span','craft-material-count');slot.disabled=locked;slot.dataset.enough=String(amount>=material.quantity);count.append(make('span','craft-material-owned',amount),make('span','craft-material-required',' / '+material.quantity));slot.append(materialImage(material),make('b','',material.name),count);materials.append(slot);}row.append(materials);
       const cost=make('div','craft-cost');cost.dataset.enough=String(displayCoins>=recipe.coins);cost.append(image(7),make('b','','金币'),make('span','',recipe.coins));row.append(cost);
       const status=displayState.recipes.find(item=>item.id===recipe.id),makeButton=button('craft-make','打造'+recipe.name,current(()=>craft(recipe)),status?.owned?'已拥有':'打造');makeButton.disabled=locked||!status?.canCraft;row.append(makeButton);
       const premium=button('craft-premium','购买'+recipe.name+'需'+recipe.crystalPrice+'盒晶',current(()=>confirmPurchase(recipe)),'购买');
@@ -252,7 +315,9 @@
       premium.title='花费 '+recipe.crystalPrice+' 盒晶直接购买，不消耗材料';
       row.append(make('span','craft-premium-price',recipe.crystalPrice),premium);panel.append(row);
     }
-    const pages=make('div','craft-pages'),previous=button('craft-prev','上一页配方',current(()=>{pageIndex--;clearReward();render();}),''),next=button('craft-next','下一页配方',current(()=>{pageIndex++;clearReward();render();}),'');previous.disabled=locked||category!=='caps'||!displayState||pageIndex===0;next.disabled=locked||category!=='caps'||!displayState||pageIndex+1>=pageCount;pages.append(previous,make('span','',(pageIndex+1)+' / '+(catalog?.rules?.sourcePages||4)),next);panel.append(pages);
+    const pages=make('div','craft-pages'),previous=button('craft-prev','上一页配方',current(()=>{pageIndex--;clearReward();render();}),''),next=button('craft-next','下一页配方',current(()=>{pageIndex++;clearReward();render();}),'');previous.disabled=locked||category!=='caps'||!displayState||pageIndex===0;next.disabled=locked||category!=='caps'||!displayState||pageIndex+1>=pageCount;pages.append(previous,make('span','',(pageIndex+1)+' / '+pageCount),next);panel.append(pages);
+    if(available.length)panel.append(make('span','craft-source-tip','点击材料，查看采集地点'));
+    if(sourcing){renderSource(sourcing,view);return;}
     if(quote){renderQuote(quote,view);return;}
     if(error&&catalog&&state){const message=make('p','craft-message',error);message.setAttribute('role','status');panel.append(message);}const focusControl=[...panel.querySelectorAll('button:not(:disabled)')].find(node=>node.getAttribute('aria-label')===focus);if(focusControl)focusControl.focus();else if(focus)panel.focus();
   }

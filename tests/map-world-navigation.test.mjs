@@ -372,3 +372,26 @@ test('可乐飞船通向马里亚纳的出口在出发和抵达时核对鲨鱼�
     assert.deepEqual([...ready.sceneLoads], ['colaShip','8']);
   }
 });
+
+test('地图到达回调只在目的场景提交后执行；车站动画、普通跳转和拒绝进入共用同一约定',async()=>{
+  for(const origin of ['coffee2','1']){
+    const e=environment({scene:origin}),calls=[];
+    const load=e.ctx.BoxScenes.load.bind(e.ctx.BoxScenes);
+    e.ctx.BoxScenes.load=(id,options={})=>{load(id);options.onReady?.();return true;};
+    const api=e.ctx.BoxGame;
+    const onReady=()=>calls.push([api.currentScene,e.ctx.BoxTravel.active]);
+    api.travelTo('7',{onReady});
+    if(origin==='1'){
+      assert.deepEqual(calls,[]);
+      await e.loadAssets();e.tick(e.ctx.BoxTravel.profiles['7'].duration);await flush();
+    }
+    assert.deepEqual(calls,[['7',false]]);
+    assert.equal(api.travelTo('8',{onReady}),false);
+    assert.equal(calls.length,1);
+  }
+  const cancelled=environment({scene:'1'}),api=cancelled.ctx.BoxGame;
+  let opened=false;
+  api.travelTo('7',{beforeCommit:()=>false,onReady:()=>{opened=true;}});
+  await cancelled.loadAssets();cancelled.tick(cancelled.ctx.BoxTravel.profiles['7'].duration);await flush();
+  assert.equal(opened,false);assert.equal(api.currentScene,'1');
+});

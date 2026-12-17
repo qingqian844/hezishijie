@@ -63,6 +63,18 @@ const fieldSites=freeze([
   ['gamehall','arcade-moon','布月亮',166,201,['bless']],
   ['gamehall','arcade-hoop','投篮机',473,255,['entertain']]
 ]);
+// Derive craft links from the same action table used to verify collection.
+// Never expose the profile location, an inventory snapshot or a claim object.
+export const INTERACTION_SOURCES=freeze([
+  ...STATION_INTERACTION_TARGETS.map(({label,actionLabel,material})=>({scene:'1',label,actionLabel,materialId:material.id})),
+  ...stationChoices.map(([parentId,,actionLabel,materialId])=>({
+    scene:'1',label:STATION_INTERACTION_TARGETS.find(o=>o.id===parentId).label,actionLabel,materialId
+  })),
+  ...fieldSites.flatMap(([scene,,label,,,actions])=>actions.map(action=>{
+    const [actionLabel,materialId]=fieldActions[action];
+    return {scene,label,actionLabel,materialId};
+  }))
+]);
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
