@@ -189,7 +189,8 @@
   window.onSceneExit=(destination,event,door)=>{
     const origin=scene;
     const permit=()=>{
-      if(destination!=='deepSea'&&destination!=='blackHole')return true;
+      // 从黑洞也能登可乐飞船；离船进入马里亚纳仍需戴好鲨鱼帽。
+      if(destination!=='deepSea'&&destination!=='blackHole'&&!(origin==='colaShip'&&destination==='8'))return true;
       const denied=mapPermission(destination);
       if(denied)modal('系统提示',denied);
       return !denied;

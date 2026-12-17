@@ -357,3 +357,18 @@ test('green stops lead to the five atlas scenes and black hole but never grant a
  }
  const onIsland=environment({scene:'beach'});onIsland.clickDot('Dot17');assert.equal(onIsland.ctx.BoxGame.currentScene,'jurassicForest');
 });
+
+test('可乐飞船通向马里亚纳的出口在出发和抵达时核对鲨鱼帽', () => {
+  const walk = e => e.ctx.onSceneExit('8', {clientX:551, pageY:375}, {id:'colaShipO',isConnected:true});
+  const e = environment({ scene:'colaShip',hat:'space' });
+  walk(e); e.tick(3000);
+  assert.match(e.dialogs.at(-1)?.text || '',/鲨鱼帽/);
+  assert.deepEqual([...e.sceneLoads], ['colaShip']);
+  e.wear('shark'); walk(e); e.wear('space'); e.tick(3000);
+  assert.deepEqual([...e.sceneLoads], ['colaShip']);
+  for(const hat of ['shark','10033']){
+    const ready = environment({ scene:'colaShip',hat });
+    walk(ready); ready.tick(3000);
+    assert.deepEqual([...ready.sceneLoads], ['colaShip','8']);
+  }
+});

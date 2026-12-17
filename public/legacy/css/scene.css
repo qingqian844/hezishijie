@@ -340,14 +340,24 @@
 #zyn{top: -340px;left: 50px;width: 126px;height: 155px;z-index: 2;background-image: url('../map/npc/zyn.png');background-size: contain;}
 #dragonMouthO{top: -305px; left: 522px; width: 40px; height: 41px; border-radius: 50px;}
 /* Keep the bright-star hitbox fixed; hover art must not resize neighboring doors. */
-#planet{top:-340px;left:345px;width:50px;height:50px;}/* 花生星球 */
+#planet{position:absolute;top:303px;left:345px;width:50px;height:50px;}/* 花生星球 */
 #planet::before{content:"";position:absolute;left:-24px;top:-63px;width:98px;height:176px;background:url('../map/active/peanut.png') center/contain no-repeat;opacity:0;pointer-events:none;}
-#planet:hover::before{opacity:1;animation:peanut .4s;}
+#planet:is(:hover,:focus-visible)::before{opacity:1;animation:peanut .4s;}
 @keyframes peanut{0%{transform: rotate(15deg)} 30%{filter: grayscale(100%) brightness(200%);} 100%{transform: rotate(0deg)}}
-#spaceStation{top: -390px;left: 680px;width: 40px;height: 35px;/* border: 1px solid white; */}
-#spaceStation:hover{transition:all .4s;top: -475px; left: 560px; width: 298px; height: 200px;background: url('../map/active/spaceStation.png');background-size: cover; }
+/* 梦乡：太空站的原坐标在一片深色天空。小图指路，悬停只缩放图像，
+   不移动门本身，也不截获黑洞或散落零件的点击。 */
+#spaceStation{position:absolute;top:296px;left:672px;width:56px;height:48px}
+#spaceStation::before{
+    content:"";position:absolute;left:-112px;top:-78px;width:298px;height:200px;
+    background:url('../map/active/spaceStation.png') center/contain no-repeat;
+    pointer-events:none;transform-origin:47% 51%;transform:scale(.18);
+    filter:drop-shadow(0 0 8px #bbf7ff);transition:transform .3s ease-out
+}
+#spaceStation:is(:hover,:focus-visible)::before{transform:none;filter:none}
 #spaceStationO{top: -148px;left: 130px;width: 230px;height: 95px;}
-#blackHole{top: -315px;left: 810px;width: 90px;height: 80px;}
+#blackHole{position:absolute;top:405px;left:761px;width:108px;height:90px;border-radius:50%}
+#mapContainer>:is(#planet,#spaceStation,#blackHole):focus-visible{outline:2px dashed #ffeb8a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#spaceStation::before{transition:none}#planet:hover::before{animation:none}}
 #hulu{
     position: absolute;
     top: 452px;
@@ -365,7 +375,6 @@
 #digMine2{top: -560px;left: 340px;width:220px;height:50px;border-radius:1000px 1000px 0 0}
 #digMine3{top: -500px;left: 680px;width:220px;height:50px;border-radius:1000px 1000px 0 0}
 #mineO{height: 100px;width: 170px;top: -390px;left: 850px;}
-#spaceStation2{height: 120px;width: 150px;top: -350px;left: 60px;}
 #blackHoleO{height: 80px;width: 90px;top: -170px;left: 300px;border-radius: 80px;}
 #ballRoom{top: -605px;left: 10px;width: 333px;height: 300px;}/* 马里亚纳 */
 #ballroomO{top: -370px;left: 400px;width: 100px;height: 40px;border-radius: 40px;}

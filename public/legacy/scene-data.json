@@ -2232,9 +2232,9 @@
         "label": "梦乡"
       },
       {
-        "id": "spaceStation2",
+        "id": "colaShip2",
         "type": 1,
-        "label": "太空站"
+        "label": "可乐飞船"
       },
       {
         "id": "bhCatch",
@@ -2254,8 +2254,8 @@
     ],
     "doors": [
       {
-        "id": "spaceStation2",
-        "to": "spaceStation"
+        "id": "colaShip2",
+        "to": "colaShip"
       },
       {
         "id": "blackHoleO",

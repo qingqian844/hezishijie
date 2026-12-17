@@ -411,3 +411,74 @@ test('小屋海报不压住原门，试炼、营救与寻宝均可点击，各�
    }
  }
 });
+
+test('壁纸上的四项活动在画布内独立命中，不随相对定位的地图图片下沉',()=>{
+ const {load,get,opened,exits}=world();
+ const css=readFileSync(new URL('../public/legacy/local-updated-scenes.css',import.meta.url),'utf8');
+ for(const [map,id,name,cx,cy] of [
+  ['treeHouse','alchemyPot','炼金锅',462,139],
+  ['termitarium','antGuard','灭蚁小卫士',127,412],
+  ['stonehenge','stonehengeSecret','巨石阵的秘密',154,497],
+  ['blackHole','bhCatch','捕捉成长剂',115,439],
+  ['blackHole','colaShip2','可乐飞船',422,369]
+ ]){
+  const style=css.match(new RegExp('#'+id+'\\s*\\{([^}]+)\\}'))?.[1]||'';
+  assert.match(style,/position:\s*absolute/,id+' 不能跟在壁纸和其他路标后面排版');
+  const [x,y,w,h]=['left','top','width','height'].map(key=>Number(style.match(new RegExp(key+':\\s*([\\d.]+)px'))?.[1]));
+  assert.ok(x>=0&&y>=0&&w>=44&&h>=44&&x+w<=1024&&y+h<560,id);
+  assert.ok(cx>x&&cy>y&&cx<x+w&&cy<y+h,name);
+  load(map);
+  const target=get(id);
+  assert.equal(target.getAttribute('aria-label'),name);
+  assert.equal(target.tabIndex,0);
+  target.emit('keydown',{key:'Enter'});
+  if(id==='colaShip2')assert.deepEqual(exits.pop(),['colaShip',431,428,id]);
+  else assert.deepEqual(opened.pop(),[id,name,map,undefined]);
+  load('1');target.click();
+  assert.deepEqual([opened,exits],[[],[]]);
+ }
+});
+
+test('黑洞红色翼板去可乐飞船，小艇只捕捉成长剂，梦乡仍有正常太空站入口',()=>{
+ const {api,load,get,exits,opened,moves}=world();
+ const rows=JSON.parse(readFileSync(new URL('../public/legacy/scene-data.json',import.meta.url)));
+ const {doors,signs}=rows.find(x=>x.id==='blackHole');
+ assert.deepEqual(Object.fromEntries(doors.map(x=>[x.id,x.to])),{
+  colaShip2:'colaShip',blackHoleO:'10',reverseBlackHoleIn:'reverseBlackHole'
+ });
+ assert.equal(signs.find(x=>x.id==='colaShip2').label,'可乐飞船');
+ assert.equal(api.scenes['10'].doors.spaceStation,'spaceStation');
+ load('blackHole');
+ get('bhCatch').click();
+ assert.equal(opened.at(-1)[0],'bhCatch');
+ assert.equal(exits.length,0);
+ for(const {id,to} of doors){
+  get(id).emit('keydown',{key:' '});
+  assert.equal(exits.at(-1)[0],to);
+ }
+ load('colaShip');
+ assert.deepEqual(moves.at(-1),[583,415,true]);
+ get('colaShipO').click();
+ assert.equal(exits.at(-1)[0],'8');
+});
+
+test('梦乡太空站只放大图案，不再把黑洞入口挤到工具栏下面',()=>{
+ const css=readFileSync(new URL('../public/legacy/css/scene.css',import.meta.url),'utf8');
+ const rules=[...css.matchAll(/(#(?:spaceStation|blackHole)(?::[^{]+)?)\s*\{([^}]+)\}/g)];
+ const ruleFor=selector=>rules.find(([_,name])=>name.trim()===selector)?.[2]||'';
+ assert.doesNotMatch(css,/#spaceStation:hover\s*\{/);
+ assert.match(ruleFor('#spaceStation::before'),/pointer-events:\s*none/);
+ for(const [id,cx,cy] of [['spaceStation',700,320],['blackHole',815,450]]){
+  const style=ruleFor('#'+id);
+  assert.match(style,/position:\s*absolute/);
+  const [x,y,w,h]=['left','top','width','height'].map(key=>Number(style.match(new RegExp(key+':\\s*([\\d.]+)px'))?.[1]));
+  assert.ok(w>=44 && h>=44 && Math.abs(x+w/2-cx)<4 && Math.abs(y+h/2-cy)<4 && y+h<560,id);
+ }
+});
+
+test('黑洞镜门以顶部工具栏下方的真实镜面为点击中心',()=>{
+ const {api}=world();
+ const [x,y,w,h]=api.scenes.blackHole.mirrorPortal.rect;
+ assert.ok(y>=58 && y+h<=126 && h>=48);
+ assert.ok(x<=640 && x+w>=680);
+});
