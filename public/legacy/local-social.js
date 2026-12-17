@@ -322,7 +322,7 @@
   }
   const teachers=new WeakMap();
   const hatSkill=id=>/^1031[5-7]$/.test(id)?'学球':/^1031[89]$/.test(id)?'学厨':
-    /^103(?:59|6[0-4])$/.test(id)?'拜年':'';
+    /^103(?:59|6[0-4])$/.test(id)?'拜年':/^1018[6-8]$/.test(id)?'出招':'';
   let lessonPeer=null;
   function stopLesson(){
     lessonPeer=null;root.BoxHatSkills?.close?.();
@@ -340,10 +340,13 @@
     const job=lessonPeer={el};hit.setAttribute('aria-busy','true');
     const action=peerMenu.menu.querySelector('.social-peer-skill');action.disabled=true;
     try{
-      await root.BoxSceneLoading?.prepareHatSkills?.();
+      const duel=skill.skill==='出招';
+      if(duel)await root.BoxSceneLoading.prepareKnights();
+      else await root.BoxSceneLoading?.prepareHatSkills?.();
       if(!current()||peerMenu?.el!==el||!action.parentNode||!peerMenu.menu.contains(action))return;
       closePeerMenu();
-      root.BoxHatSkills.open({...skill,target,hit,current});
+      if(duel)root.BoxKnights.ask({...skill,target,hit,current});
+      else root.BoxHatSkills.open({...skill,target,hit,current});
     }catch{
       if(current()&&peerMenu?.el===el){action.textContent='重试';action.disabled=false;}
     }finally{if(job===lessonPeer||lessonPeer?.el!==el)hit.setAttribute('aria-busy','false');}
@@ -368,6 +371,7 @@
       forgetPeer(el,true);
       if(skill)teachers.set(el,{hatId,name,skill,skin});
     }
+    hit.classList.toggle('iron-peer-hit',skill==='出招');
     const label='查看 '+name+' 的名片或勋章'+(skill?'，也可以'+skill:'');
     if(hit.getAttribute('aria-label')!==label)hit.setAttribute('aria-label',label);
   }

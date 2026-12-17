@@ -93,7 +93,7 @@
   function show(id){if(id!=='dialog')invalidateNpcPresentation();const el=$('#'+id);if(el)el.style.display='block';if(id==='backpackPic')window.BoxBackpack?.open();}
   function toggle(id){const el=$('#'+id);if(visible(el))hide(id);else show(id)}
   const panels=['worldMap','backpackPic','actionPanel','magicPanel','maimai','chatRecord','dialog','news'];
-  function closeAll(){cancelCareer();window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
+  function closeAll(){cancelCareer();window.BoxKnights?.closeShop?.();window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
   function modal(title,text,buttons='确定'){return swal({title,text,buttons,closeOnClickOutside:true,closeOnEsc:true});}
   function reportError(error){if(error?.status===401){if(!window.BoxMobile?.navigate('/legacy/login.html'))window.top.location.replace('/legacy/login.html');return;}modal('系统提示',error?.message||'连接服务器失败，请稍后重试');}
   function face(dir){
@@ -827,6 +827,14 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='ironKnights'&&scene==='raceTrack'){
+      const here=npcSyncIdentity(),epoch=npcIdentityEpoch,generation=npcGeneration;
+      const current=()=>!npcPageHidden&&epoch===npcIdentityEpoch&&generation===npcGeneration&&npcSameContext(here,npcSyncIdentity());
+      stop();
+      return window.BoxSceneLoading.prepareKnights().then(()=>{
+        if(current())window.BoxKnights.open();
+      }).catch(error=>{if(current())reportError(error);});
+    }
     if(id==='paddock'&&scene==='raceTrack'){
       stop();return openYinweiFrame('canvas/driving_license/paddock.html?v=video-168','小车贴士',scene);
     }

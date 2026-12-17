@@ -198,3 +198,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/driving/cars` 在中级路考相同的会话、同服、位置条件下返回 `profile`、`driving` 和 `cars: [{id,name,price,speed,owned}]`。查价、预览方向不扣费。
 - `POST /api/driving/buy` 只接受 `{id,price,account,server}`；账号和服号核对报价归属，不能替代登录身份。仅 40030–40033，初级证与中级证都要有。由服务端核对价格、余额和容量，再同时扣盒币、写交通工具栏。返回最新展台及 `replayed`、`receipt: {id,cost,changed}`。唯一车重复购买花费 0；未收到回执先查车库。购买不自动换装。
+
+## 铁腕骑士
+
+- 仅登录会话的实时房间和存档都在同服 `raceTrack` 时，`GET /api/knights` 给本人返回 `{profile,suits,lease,minutes,version}`。无租约时 `lease=null`，否则为 `{id,expiresAt}`（毫秒）。`POST /api/knights/action` 只收 `{account,server,id,previous,version}`，编号为字符串，空串表示无装备或归还；返回同样内容及 `changed`。切换保留截止时间，背包卸下不等于归还；旧请求不会重租，重复提交同一变更不重做。历史永久装甲不纳入回收。
+- 同场双方通过现有在线连接发 `type:knight`。发起为 `op:invite,target,targetHat`；答应或退出为 `op:accept|cancel,id`；选招为 `op:play,id,turn,move`（slash/charge/guard）。限同服同房、正常会话、已穿戴、未互相屏蔽且不在其他骑士或精灵配对中。对方婉拒后，同一连接对同一人冷却一分钟。船舱、潜水客栈和剧场演出中不可发起。
+- 仅双方收到 `phase:invite|play|finished|cancelled|error`；`self` 是己方下标。当前轮只发自己的 `mine` 和对方的 `peerReady`，双方选定后由服务端同时揭晓上一轮 `last`。20 秒邀约、每轮 30 秒，先两分或最多五轮，可平；离场、换装、租期结束或超时均取消，不结算资产。详见场景复原说明，本地规则并非原服计费或胜负协议。

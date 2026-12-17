@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720" height="144" viewBox="0 0 720 144">
+  <title>天煞•邪牙 · 正面、右前、右侧、右后、背面</title>
+  <defs>
+    <linearGradient id="paint" x2=".24" y2="1">
+      <stop stop-color="#8085a7"/><stop offset=".4" stop-color="#363355"/>
+      <stop offset="1" stop-color="#171830"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".4" y2="1">
+      <stop stop-color="#fff9c9"/><stop offset=".48" stop-color="#ff5559"/>
+      <stop offset=".56" stop-color="#ff5559"/><stop offset="1" stop-color="#bb2046"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".65" y2=".7">
+      <stop stop-color="#fffff8"/><stop offset=".47" stop-color="#b5ddeb"/><stop offset=".52" stop-color="#fcfffd"/><stop offset="1" stop-color="#7481a4"/>
+    </linearGradient>
+    <g id="mark"><path fill="url(#gold)" d="M-13-10L0-4 13-10 7 6 0 11-8 6Z"/></g>
+    <g id="plume" fill="url(#paint)"><path d="M-21 19Q-46 4-34-22L-22-2-12-9 2 13 13-7 19 0 32-22Q41 6 21 19Z"/></g>
+    <g id="wheel">
+      <rect x="-13" y="-15" width="26" height="29" rx="9" fill="#242238"/>
+      <path d="M-13-3L-2-7 12-3M-13 6L-2 2 12 6" stroke="#494966" fill="none"/>
+      <ellipse cx="2" cy="-1" rx="10" ry="12" fill="url(#paint)"/>
+      <circle cx="2" cy="-1" r="5" fill="url(#steel)"/>
+    </g>
+    <g id="fist">
+      <path fill="url(#paint)" d="M-15-6L-9-18 11-15 16-7 13 12 0 15-13 11Z"/>
+      <path fill="url(#steel)" d="M-12-6L0-10 12-6 11 6-1 10-12 7Z"/>
+      <path d="M-5-5V5M3-6V5" fill="none"/>
+    </g>
+    <g id="arm">
+      <rect x="-10" y="-7" width="20" height="29" rx="7" fill="#30304e"/>
+      <path d="M-16 2L-11-12 4-19 13-10 17 0 7 10-4 11Z" fill="url(#paint)"/>
+      <path d="M-11-1L-3-9 3-9" fill="none" stroke="#8085a7"/>
+      <circle cx="4" cy="1" r="4" fill="url(#gold)"/>
+      <use xlink:href="#fist" y="22"/>
+    </g>
+    <g id="tool"><path fill="url(#steel)" d="M0-48L9-29 5-19 6 11-6 11-5-19-10-29Z"/><path fill="#fd444a" d="M0-36L4-28 0-23-4-28Z"/><path fill="#ff6660" d="M-11 6L-15-6 0 1 15-6 11 6 0 11Z"/></g>
+    <g id="shell">
+      <path fill="url(#paint)" d="M-34 3Q-33-29-4-33L7-33Q34-29 35 3L34 15 24 27 0 34-25 25-35 12Z"/>
+      <path stroke="none" fill="white" opacity=".46" d="M-27-9Q-22-25-4-27L-1-24Q-16-21-27-9"/>
+    </g>
+    <g id="mask">
+      <path d="M-30-5L0 2 30-5 25 14 9 26-9 26-25 15Z" fill="#182038"/>
+      <path d="M-23 2L-4 9-11 14-21 11ZM23 2L4 9 11 14 21 11Z" fill="#ff4656" stroke="none"/>
+      <path d="M-18 5L-10 9M18 5L10 9" stroke="#fff" stroke-width="2"/>
+      <path d="M-17 17L0 14 17 17 13 26 0 32-13 26Z" fill="url(#steel)"/>
+      <path d="M-6 20V24M0 19V26M6 20V24" stroke-width="2"/>
+    </g>
+    <g id="back">
+      <path d="M-26 5Q0-4 26 5L18 23 0 28-18 23Z" fill="url(#paint)"/>
+      <path fill="none" d="M-12 9H12M-9 15H9M-5 21H5" stroke="#151427"/>
+    </g>
+  </defs>
+  <g stroke="#151427" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="translate(72 0)">
+      <use xlink:href="#arm" transform="translate(41 89) scale(-1 1) rotate(12)"/>
+
+      <use xlink:href="#wheel" x="26" y="126"/>
+      <path fill="url(#paint)" d="M-36 96L-26 77H20L36 96 31 126 18 136H-23L-38 119Z"/>
+      <use xlink:href="#wheel" x="-26" y="126"/>
+      <g transform="translate(0 106) scale(1 1)">
+        <path fill="url(#gold)" d="M-23-16L0-8 23-16 18 8 0 18-18 8Z"/>
+        <circle cy="2" r="9" fill="#151427"/><use xlink:href="#mark" transform="translate(0 2) scale(.6)"/>
+        <rect x="-16" y="17" width="32" height="9" rx="4" fill="url(#steel)"/>
+      </g>
+      <g transform="translate(0 57)">
+        <use xlink:href="#plume" transform="translate(0 -25) scale(.83 .97)"/>
+        <use xlink:href="#shell"/>
+        <use xlink:href="#mask" transform="translate(0 1) scale(1 1)"/>
+        <use xlink:href="#mark" transform="translate(0 -11) scale(0.95 1)"/>
+        <circle cx="-33" cy="6" r="9" fill="url(#paint)"/>
+        <path stroke="#ff5559" d="M-37 6h7"/>
+      </g>
+      <use xlink:href="#arm" transform="translate(-41 93) scale(1 1) rotate(12)"/>
+      <use xlink:href="#tool" transform="translate(-48 106) scale(-1 1) rotate(15)"/>
+    </g>
+    <g transform="translate(216 0)">
+      <use xlink:href="#arm" transform="translate(39 82) scale(-1 1) rotate(12)"/>
+
+      <use xlink:href="#wheel" x="25" y="117"/>
+      <path fill="url(#paint)" d="M-36 96L-26 77H20L36 96 31 126 18 136H-23L-38 119Z"/>
+      <use xlink:href="#wheel" x="-25" y="126"/>
+      <g transform="translate(12 106) scale(0.83 1)">
+        <path fill="url(#gold)" d="M-23-16L0-8 23-16 18 8 0 18-18 8Z"/>
+        <circle cy="2" r="9" fill="#151427"/><use xlink:href="#mark" transform="translate(0 2) scale(.6)"/>
+        <rect x="-16" y="17" width="32" height="9" rx="4" fill="url(#steel)"/>
+      </g>
+      <g transform="translate(0 57)">
+        <use xlink:href="#plume" transform="translate(-6 -25) scale(.83 .97)"/>
+        <use xlink:href="#shell"/>
+        <use xlink:href="#mask" transform="translate(12 1) scale(0.78 1)"/>
+        <use xlink:href="#mark" transform="translate(12 -11) scale(0.95 1)"/>
+        <circle cx="-26" cy="6" r="9" fill="url(#paint)"/>
+        <path stroke="#ff5559" d="M-30 6h7"/>
+      </g>
+      <use xlink:href="#arm" transform="translate(-29 93) scale(1 1) rotate(12)"/>
+      <use xlink:href="#tool" transform="translate(-41 106) scale(-1 1) rotate(15)"/>
+    </g>
+    <g transform="translate(354 0)">
+
+
+      <use xlink:href="#wheel" x="21" y="126"/>
+      <path fill="url(#paint)" d="M-36 96L-26 77H20L36 96 31 126 18 136H-23L-38 119Z"/>
+      <use xlink:href="#wheel" x="-21" y="126"/>
+      <g transform="translate(24 106) scale(0.4 1)">
+        <path fill="url(#gold)" d="M-23-16L0-8 23-16 18 8 0 18-18 8Z"/>
+        <circle cy="2" r="9" fill="#151427"/><use xlink:href="#mark" transform="translate(0 2) scale(.6)"/>
+        <rect x="-16" y="17" width="32" height="9" rx="4" fill="url(#steel)"/>
+      </g>
+      <g transform="translate(4 57)">
+        <use xlink:href="#plume" transform="translate(-12 -25) scale(.83 .97)"/>
+        <use xlink:href="#shell"/>
+        <use xlink:href="#mask" transform="translate(24 1) scale(0.48 1)"/>
+        <use xlink:href="#mark" transform="translate(24 -11) scale(0.69 1)"/>
+        <circle cx="-13" cy="6" r="9" fill="url(#paint)"/>
+        <path stroke="#ff5559" d="M-17 6h7"/>
+      </g>
+      <use xlink:href="#arm" transform="translate(0 93) scale(1 1) rotate(12)"/>
+      <use xlink:href="#tool" transform="translate(26 106) scale(-1 1) rotate(15)"/>
+    </g>
+    <g transform="translate(504 0)">
+      <use xlink:href="#arm" transform="translate(39 82) scale(-1 1) rotate(12)"/>
+      <use xlink:href="#tool" transform="translate(43 98) scale(1 1) rotate(15)"/>
+      <use xlink:href="#wheel" x="25" y="117"/>
+      <path fill="url(#paint)" d="M-36 96L-26 77H20L36 96 31 126 18 136H-23L-38 119Z"/>
+      <use xlink:href="#wheel" x="-25" y="126"/>
+      <g transform="translate(-14 106) scale(0.83 1)">
+        <path fill="url(#gold)" d="M-23-16L0-8 23-16 18 8 0 18-18 8Z"/>
+        <rect x="-12" y="-5" width="24" height="15" rx="3" fill="#232537"/><path d="M-6 2H6" stroke="#ff9055"/>
+        <rect x="-16" y="17" width="32" height="9" rx="4" fill="url(#steel)"/>
+      </g>
+      <g transform="translate(0 57)">
+        <use xlink:href="#plume" transform="translate(7 -25) scale(.83 .97)"/>
+        <use xlink:href="#shell"/>
+        <use xlink:href="#back" transform="translate(-14 1) scale(0.78 1)"/>
+        <use xlink:href="#mark" transform="translate(14 -11) scale(0.95 1)"/>
+        <circle cx="-26" cy="6" r="9" fill="url(#paint)"/>
+        <path stroke="#ff5559" d="M-30 6h7"/>
+      </g>
+      <use xlink:href="#arm" transform="translate(-29 93) scale(1 1) rotate(12)"/>
+
+    </g>
+    <g transform="translate(648 0)">
+      <use xlink:href="#arm" transform="translate(41 89) scale(-1 1) rotate(12)"/>
+      <use xlink:href="#tool" transform="translate(50 98) scale(1 1) rotate(15)"/>
+      <use xlink:href="#wheel" x="26" y="126"/>
+      <path fill="url(#paint)" d="M-36 96L-26 77H20L36 96 31 126 18 136H-23L-38 119Z"/>
+      <use xlink:href="#wheel" x="-26" y="126"/>
+      <g transform="translate(0 106) scale(1 1)">
+        <path fill="url(#gold)" d="M-23-16L0-8 23-16 18 8 0 18-18 8Z"/>
+        <rect x="-12" y="-5" width="24" height="15" rx="3" fill="#232537"/><path d="M-6 2H6" stroke="#ff9055"/>
+        <rect x="-16" y="17" width="32" height="9" rx="4" fill="url(#steel)"/>
+      </g>
+      <g transform="translate(0 57)">
+        <use xlink:href="#plume" transform="translate(0 -25) scale(.83 .97)"/>
+        <use xlink:href="#shell"/>
+        <use xlink:href="#back" transform="translate(0 1) scale(1 1)"/>
+        <use xlink:href="#mark" transform="translate(0 -11) scale(0.95 1)"/>
+        <circle cx="-33" cy="6" r="9" fill="url(#paint)"/>
+        <path stroke="#ff5559" d="M-37 6h7"/>
+      </g>
+      <use xlink:href="#arm" transform="translate(-41 93) scale(1 1) rotate(12)"/>
+
+    </g>
+  </g>
+</svg>

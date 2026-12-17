@@ -73,7 +73,7 @@
   function desiredOwner(scene){return scene==='tang'?String(root.BoxTeams?.ownerForScene?.(scene)||''):String(root.BoxSocial?.ownerForScene?.(scene)??(privateScenes.has(scene)?ownAccount():''));}
   function sceneSyncScope(){return {api:root.BoxAPI,socket,generation,roomGeneration,account:ownAccount(),server:desired.server,scene:desired.scene,owner:desired.owner,teamId:desired.scene==='tang'?desired.teamId??null:null};}
   function syncProfileFits(p,scope){return completeSceneProfile(p)&&p.account===scope.account&&p.server===scope.server&&p.scene===scope.scene&&profileOwner(p)===scope.owner&&(scope.scene!=='tang'||p.visitTeamId===scope.teamId);}
-  function sceneSyncError(){return Error('场景资料尚未确认，请稍后重新打开ATM。');}
+  function sceneSyncError(){return Error('场景资料尚未确认，请稍后重试。');}
   // Scene artwork commits first. Only after an authenticated presence can
   // we read back the location. Reuse the ATM read, including its revision
   // floor and cancellation, rather than overwriting scene/owner locally.
@@ -187,7 +187,7 @@
   function depth(el,y){const k=Math.max(0,Math.min(1,(y-90)/485));el.style.setProperty('--ds',(.86+.28*k).toFixed(3));el.style.zIndex=String(Math.round(100+79*k));}
   function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
   function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);root.BoxSocial?.forgetPeer?.(p.el,true);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
-  function clearPeers(){magicSnapshot=null;root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
+  function clearPeers(){magicSnapshot=null;root.BoxKnights?.reset?.();root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
   function turn(el,dir){
     const box=el.querySelector('.box');
     if(!root.BoxAvatarGeometry?.turn?.(box,dir,directions[dir]))box.innerHTML=directions[dir];
@@ -421,7 +421,9 @@
       magicSnapshot=packet.magic||null;
       if(root.BoxMagic)root.BoxMagic.presence(magicSnapshot);
       else if(magicSnapshot)void loadMagic();
-      wakeSceneSync();syncAfterJoin();return;
+      wakeSceneSync();syncAfterJoin();
+      root.dispatchEvent(new CustomEvent('box:room-ready',{detail:{scene:desired.scene,server:desired.server}}));
+      return;
     }
     if(packet.type==='error'){
       if(packet.code==='station'){if(transfer&&packet.requestId===transfer.requestId)cancelStation(packet.message);return;}
@@ -448,6 +450,21 @@
     }
     if(!joined)return;
     if(packet.scene!==undefined&&!matchingRoom(packet))return;
+    if(packet.type==='knight'){
+      if(packet.scene===undefined||!currentAccount(packet.account))return;
+      const token=generation,epoch=roomGeneration;
+      const current=()=>token===generation&&epoch===roomGeneration&&ready()&&currentAccount(packet.account)&&matchingRoom(packet);
+      // Load the panel on demand. Apply even a fast cancellation in arrival
+      // order, but never open an old invitation on a new connection.
+      root.BoxSceneLoading.prepareKnights().then(()=>{
+        if(current())root.BoxKnights.receive(packet);
+      }).catch(()=>{
+        if(!current())return;
+        if(packet.phase==='invite')send({type:'knight',op:'cancel',id:packet.id});
+        status('铁腕骑士载入失败，请重新打开。');
+      });
+      return;
+    }
     if(packet.type==='spirit-pair'){
       if(packet.scene!==undefined&&currentAccount(packet.account))root.BoxSpiritPairs?.receive(packet);
       return;
@@ -538,6 +555,7 @@
   }
   const api={
     loadMagic,switchStation,
+    knight(request){return !!request&&send({...request,type:'knight'});},
     pairSpirit(request){return !!request&&send({...request,type:'spirit-pair'});},
     castMagic(request){
       if(!ready()||!request)return false;

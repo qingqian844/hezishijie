@@ -154,6 +154,18 @@
   box-shadow:0 2px 3px #0005
 }
 #paddock:is(:hover,:focus-visible){outline:3px solid #ffeb9c}
+/* Keep the three suits in the background clickable, but let a player
+   standing in front of them still open their own peer menu. */
+#mapContainer>#ironKnights{
+  position:absolute;left:236px;top:302px;width:228px;height:158px;
+  clip-path:polygon(5% 0,83% 11%,100% 76%,97% 98%,2% 100%,0 52%,9% 48%);
+  z-index:93;cursor:pointer
+}
+#ironKnights:is(:hover,:focus-visible){box-shadow:inset 0 0 36px 12px #ffea7fa8;background:#fff59929}
+#ironKnights:focus-visible:after{
+  content:"铁腕骑士";position:absolute;top:65px;left:66px;padding:3px 9px;
+  font:bold 17px "Microsoft YaHei",sans-serif;border-radius:9px;background:#193971;color:#fff4b2
+}
 #drivingTest{top: -467px;left: 516px;width: 125px;height: 75px;transform: skewX(-7deg);}
 #parkCar{top: -489px;left: 790px;width: 80px;height: 125px;border-radius: 15px 50px 22px 50px;}
 #westright{top: -820px; left: 900px; width: 100px; height: 190px;}/* 城西 */

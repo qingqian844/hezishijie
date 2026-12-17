@@ -381,6 +381,11 @@
         "label": "小车贴士"
       },
       {
+        "id": "ironKnights",
+        "type": 0,
+        "label": "铁腕骑士"
+      },
+      {
         "id": "parkCar",
         "type": 3,
         "label": "倒车游戏"

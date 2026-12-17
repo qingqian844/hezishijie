@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {equippedKnight} from './knight-store.mjs';
 import {adjustWorldItems} from './world-ammo.mjs';
 import {ALCHEMY_RULES} from './alchemy-catalog.mjs';
 import {magicItem,magicCount,propUnits,featherEntrance} from './magic-catalog.mjs';
@@ -92,8 +93,11 @@ export function createMagicStore({db,one,run,transaction,requireProfile,persist,
       if(isDeploymentDraining()||!scopeMatches(live,room)||!inRoom(p,room)||['dada','story1act1'].includes(room.scene))
         fail(409,'MAGIC_SCENE','请回到普通场景再使用魔法道具。');
       if(item.target!=='point'&&target!==account){
-        if(typeof target!=='string'||!scopeMatches(getLiveActor(target),room)||blocked(account,target)||!inRoom(requireProfile(target),room))
-          fail(409,'MAGIC_TARGET','当前无法对这个小盒子使用道具。');
+        const peer=typeof target==='string'&&scopeMatches(getLiveActor(target),room)&&!blocked(account,target)&&requireProfile(target);
+        if(!inRoom(peer,room))fail(409,'MAGIC_TARGET','当前无法对这个小盒子使用道具。');
+        // AvatarManager.as:718–724 protects other players' armour from
+        // targeted magic. Preserve the stack and the current cast ticket.
+        if(equippedKnight(peer))fail(409,'KNIGHT_MAGIC','铁腕骑士身穿铠甲，不能对他使用魔法。道具已保留。');
       }
       const rows=p.inventory.items,index=rows.findIndex(row=>Array.isArray(row)&&row[1]===item.id&&propUnits(row));
       if(index===-1)fail(409,'MAGIC_EMPTY','这个道具用完了，请重新打开魔法盒。');

@@ -10,7 +10,7 @@ const unavailable='暂时无法邀请，请确认你们在同一场景、带着�
 
 // E1 23:13 confirms the two controls, not a payout formula. These consensual
 // encounters are room-local and never enter the trial/XP or wallet paths.
-export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visitAllowed,now=Date.now,uuid=randomUUID}){
+export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visitAllowed,otherBusy=()=>false,now=Date.now,uuid=randomUUID}){
   const active=new Map(),cooldown=new WeakMap();
   function connected(c){
     if(!c||c.removed||!c.room||accounts.get(c.account)!==c||!rooms.get(c.room)?.has(c)||c.ws.readyState!==1)return false;
@@ -85,7 +85,7 @@ export function createSpiritPairs({store,accounts,rooms,scope,send,allowed,visit
         typeof m.target!=='string'||!/^[1-9]\d{6}$/.test(m.target)||m.target===c.account||
         !textId(m.senderInstance)||!textId(m.targetInstance))return reject(c,'精灵邀请资料不完整。');
     const b=accounts.get(m.target),time=now();
-    if(!b||!c.room||b.room!==c.room||active.has(c)||active.has(b)||cooldown.get(c)?.get(b)>time)return reject(c,unavailable);
+    if(!b||!c.room||b.room!==c.room||active.has(c)||active.has(b)||otherBusy(c)||otherBusy(b)||cooldown.get(c)?.get(b)>time)return reject(c,unavailable);
     const pair={phase:'request',mode:m.mode,room:c.room,users:[c,b],ids:[m.senderInstance,m.targetInstance],
       actor:null,turn:0,log:[],choices:[null,null],nextCheck:time+5000,expiresAt:time+inviteMs};
     const fighters=readPair(pair);

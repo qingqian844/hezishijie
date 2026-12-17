@@ -1,3 +1,4 @@
+import {isKnightLease} from './knight-store.mjs';
 import {ApiError} from './auth.mjs';
 
 // 第三集 07:47、14:15–14:20。有效期按实际租用时刻起算，不动旧版永久装备。
@@ -6,7 +7,9 @@ const gear={
   shark:{name:'鲨鱼帽',sourceId:'10033'}
 };
 const marker='quay-rental-v1';
-export const isRental=row=>Array.isArray(row)&&row[4]===marker&&Object.hasOwn(gear,row[0]);
+// Common expiry path for both counters. The marker and id must agree;
+// never expire a permanent outfit just because it has a numeric field.
+export const isRental=row=>isKnightLease(row)||(Array.isArray(row)&&row[4]===marker&&Object.hasOwn(gear,row[0]));
 export function dropExpiredRentals(p,time){
   const caps=p.inventory.caps;
   if(!caps?.some(row=>isRental(row)&&!(row[3]>time)))return false;

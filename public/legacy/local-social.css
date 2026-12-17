@@ -204,6 +204,9 @@
   position:absolute;top:-3px;left:-2px;z-index:18;width:56px;height:56px;
   border:0;padding:0;background:transparent;cursor:pointer;pointer-events:auto;border-radius:14px
 }
+#mapContainer>.remote-avatar .social-peer-hit.iron-peer-hit{
+  top:-20px;left:-9px;width:68px;height:74px
+}
 /* The legacy name has its own inline scale transform. Center the visible
    label in the 50px box without a 200px-wide clickable strip. */
 #mapContainer>.remote-avatar .moveBottom{display:flex;justify-content:center}
@@ -327,3 +330,5 @@
 .social-peer-menu .social-peer-skill[data-skill="学厨"]:before{background:#ee9763 url("canvas/mall/assets/wear/custom/10318/s.png") center / 36px no-repeat}
 
 .social-peer-menu .social-peer-skill[data-skill="拜年"]:before{background:#ffcb55 url("UI/item/festival-materials.svg?v=video-164") 50% 100% / 500% 200% no-repeat}
+
+.social-peer-menu .social-peer-skill[data-skill="出招"]:before{background:#3360a3 url("UI/avatar/10186.svg") 0 50% / 500% 100% no-repeat}

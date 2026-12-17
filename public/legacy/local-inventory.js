@@ -14,6 +14,7 @@
   function motionFor(id) {
     id = String(id || 'default');
     if (TRANSPORT_IDS.has(id)) return 'ride';
+    if (/^1018[6-8]$/.test(id)) return 'float';
     const packId = PACK_ALIASES[id] || id;
     return FLOAT_IDS.has(id) || window.CAP_PACKS?.[packId]?.walker === false ? 'float' : 'walk';
   }
@@ -161,6 +162,14 @@
       return {id,src:ASSET+'wear/'+file,width,height,top,left,mirror,showBody:sceneHat==='shark',showFoot:false,scale:1,paddingBottom:0,hatMotion:sceneHat+'-nw'};
     }
     if (id === 'default') return null;
+    if(/^1018[6-8]$/.test(id)){
+      const i=Math.trunc(Number(direction)),dir=Number.isFinite(i)?(i%8+8)%8:0;
+      // The suits have their own wheels and visor. Use the shoe contact
+      // point, not the head anchor or the car/driver overlay.
+      return {id,src:'UI/avatar/'+id+'.svg',width:88,height:88,top:-23,left:-18,
+        frame:{x:144*Math.min(dir,8-dir),y:0,width:144,height:144,sheetWidth:720,sheetHeight:144},
+        mirror:dir>4,paddingBottom:0,scale:1,showFoot:false,showBody:false};
+    }
     if(/^4003[0-3]$/.test(id)){
       const dir=((Math.trunc(Number(direction))||0)%8+8)%8;
       return paddockCar(id,Number.isFinite(dir)?dir:0);
@@ -245,7 +254,7 @@
     if(validDirectionHat(cfg))return cfg;
     // Preserve r10's vehicle art, direction banks, locomotion and rider hiding.
     if(motionFor(cfg.id)==='ride')return {...cfg,attachmentRole:'vehicle',showBody:false,showFoot:false,hideRider:true};
-    const role=ATTACHMENT_ROLES[cfg.id]||'effect';
+    const role=/^1018[6-8]$/.test(cfg.id)?'costume':ATTACHMENT_ROLES[cfg.id]||'effect';
     if(role==='cabin'){
       // Original 225x313 balloon: split the same preserved image at the basket
       // front lip. An independent cabin slot puts the box between these layers.
@@ -542,6 +551,9 @@
         item.name='小帮工';
         item.description=window.BoxVideoWear?.description?.(id)||'厨房里的小帮工，还要加油啊。';
       }
+      if(kind==='caps'&&/^1018[6-8]$/.test(id)&&value[4]==='track-rental-v1'&&Number.isSafeInteger(value[3])){
+        item.rentedUntil=value[3];item.knight=true;
+      }
       if (kind==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='绿洲打风沙怪获得，可卖给火焰山的七大大（每件 12 盒币）。';
       if(kind==='items'&&/^1600[6-9]$/.test(id))item.description='在游戏大棚的抓娃娃机获得。可以拿到跳蚤市场摆摊。';
@@ -747,7 +759,7 @@
     }
     const prop=row.kind==='items'&&window.BoxMagic?.get(row.id);
     description.textContent = row.rentedUntil
-      ? '码头租借 · '+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
+      ? (row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
     const ring=row.kind==='items'&&row.id==='12044'&&typeof window.BoxGame?.openCrystalBall==='function';
