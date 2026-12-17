@@ -1,118 +1,70 @@
-<!DOCTYPE html>
-<html>
-	<head><script src="/legacy/local-api.js"></script>
-<script src="/legacy/local-audio.js"></script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; form-action 'none'">
-		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-	 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-		 <link rel="stylesheet" type="text/css" href="m.css">
-		 <script src="../../script/lib/sweetalert.js"></script>
-		 <script src="../local-coin.js?v=video-117"></script>
-	</head>
-	<body singlepage="">
-		<!-- 首页 -->
-	    <div page="index" class="none" style="display: none;">
-			<header>
-				<a id="help" class="btn btn-menu">帮助</a>
-				<span class="title"></span>
-			</header>
-			<div class="display">
-			   <ul class="records" style="margin-top: 131px;">
-					<li><span>剩余时间：<b id="shutdowm">60</b>秒</span></li>
-					<li><span>当前得分：<b id="score">0</b>分</span></li>
-					<li><span>题号：第<b id="level">1</b>题</span></li>
-					<li><span>历史最高：<b id="highScore">0</b>分</span></li>
-				</ul>
-			</div>
-			<div class="keyboard-wrap">
-				<div class="line">
-					<span id="formula"></span>
-					<span id="result">=24</span>
-				</div>
-				<div class="keyboard">
-					  <ul class="poker-list">
-						<div class='poker-area'>数字区</div>
-					  	<li>
-					  	  <div class="poker-card" num="">
-					  		<span class="num numt">K</span>
-					  		<span class="active"></span>
-					  	  </div>
-					  	</li>
-					  	<li>
-					  	  <div class="poker-card" num="">
-					  		<span class="num numt">K</span>
-					  		<span class="active"></span>
-					  	  </div>
-					  	</li>
-					  	<li>
-					  	  <div class="poker-card" num="">
-					  		<span class="num numt">K</span>
-					  		<span class="active"></span>
-					  	  </div>
-					  	</li>
-					  	<li>
-					  	  <div class="poker-card" num="">
-					  		<span class="num numt">K</span>
-					  		<span class="active"></span>
-					  	  </div>
-					  	</li>
-					  </ul>
-					  <ul class="operator-list">
-						<li num="+">＋</li>
-						<li num="-">－</li>
-						<li num="*">×</li>
-						<li num="/">÷</li>
-						<li num="(">(</li>
-						<li num=")" style="border-bottom:none;">)</li>
-					  </ul>
-					   <ul class="btns-list">
-					  	<li id="back">←</li>
-					  	<li id="clear">清除</li>
-					  	<li id="refresh">换一题</li>
-					  	<li id="confirm" style="border-bottom:none;">确定</li>
-					  </ul>
-					  <div style="clear:both"></div>
-				  </div>
-			  </div>
-	   </div>
-	   <!-- 帮助页 -->
-	   <div page="help" class="none" style="display: block;">
-			<header>
-				<span class="title">24点</span>
-			</header>
-			<div class="help">
-			    <div class="wrap">
-		           <h4>规则说明</h4>
-		           <p>
-					1、每道题有4个数字，请通过＋－×÷四则运算与()，使最终运算结果为24。每个数字必须而且只能使用一次。<br>
-					2、鼠标单击你需要的数字和符号组成算式，完成后单击“确定”。<br>
-					3、每题限时90秒，答对一道题奖励10盒币。
-		           </p>
-		           <a class="btn beginGame btn-begin">开始游戏</a>
-		           <a href="index.html" class="btn btn-back none">返回游戏</a>
-		         </div>
-			</div>
-	  </div>
-	  <!-- gameOver -->
-	  <div page="gameOver" class="none" style="display: none;">
-			<header>
-				<span class="title">24点</span>
-			</header>
-			<div class="game-over">
-				<div class="wrap">
-		           <h3>Game Over!</h3>
-		            <ul class="records">
-						<li><span>最终得分: <b id="overScore">0</b>分</span></li>
-						<li><span>解决题数：<b id="overLevel">1</b>题</span></li>
-					</ul>
-					<div class="over-btns">
-						<a class="btn beginGame">重新开始</a>
-						<a class="btn" ontouchstart="moreGame()" onclick="moreGame()">退出游戏</a>
-					</div>
-				</div>
-			</div>
-	  </div>
-	  <script type="text/javascript" src="all.js"></script>
-    
-<script>function moreGame(){parent.postMessage({type:"box-world-close-game"},location.origin)}</script>
-</body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>咖啡馆 · 24点</title>
+  <link rel="stylesheet" href="m.css?v=video-166">
+  <script defer src="../../local-api.js"></script>
+  <script type="module" src="all.js?v=video-166"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><span aria-hidden="true">♠ <i>♥</i></span> 24 点 <span aria-hidden="true"><i>♦</i> ♣</span></h1>
+      <strong id="mode">咖啡馆</strong>
+      <button id="finish" hidden>结束本局</button>
+      <button id="help" hidden>帮助</button>
+      <button id="leave">返回</button>
+    </header>
+    <div class="columns">
+      <section id="desk" aria-label="牌桌">
+        <div class="records">
+          <span>倒计时 <b id="shutdowm">90</b> 秒</span>
+          <span>当前 <b id="score">0</b> 分</span>
+          <span>第 <b id="level">1</b> 题</span>
+          <span>单局最高 <b id="highScore">0</b> 分</span>
+        </div>
+        <div id="board" hidden>
+          <div class="line"><output id="formula" aria-label="算式"></output><strong>＝ 24</strong></div>
+          <div id="cards" aria-label="四张牌"></div>
+          <div id="operators" aria-label="四则运算"></div>
+          <div class="buttons">
+            <button id="back">← 退一步</button>
+            <button id="clear">清除</button>
+            <button id="refresh">换一题</button>
+            <button id="confirm" class="go">确定</button>
+          </div>
+        </div>
+        <div id="rules" hidden>
+          <h2>四张牌，凑出 24！</h2>
+          <p>每张牌只能用一次，四张都要用完。点牌和加减乘除、括号，列出等于 24 的算式。</p>
+          <div class="example">（8 ＋ 4）×（5 － 3）＝ 24</div>
+          <p>每道限时 90 秒。剩余超过 40 秒得 15 分，超过 20 秒得 10 分，其余得 5 分。答对后重新计时；换题、看帮助不加时。</p>
+          <p id="reward"></p>
+          <button id="begin" class="go">开始游戏</button>
+        </div>
+        <div id="result" hidden>
+          <h2 id="end">本局结束</h2>
+          <p>解决 <strong id="overLevel">0</strong> 题　共得 <strong id="overScore">0</strong> 分</p>
+          <p id="example"></p>
+          <button id="restart" class="go">重新开始</button>
+        </div>
+        <div id="message">
+          <span id="note" role="status"></span>
+          <button id="retry" hidden>核对收据</button>
+          <button id="reload" hidden>重新读取</button>
+        </div>
+      </section>
+      <aside aria-labelledby="title">
+        <h2 id="title">24 点排行榜</h2>
+        <div id="summary">本服今日前十 · 北京时间 0 点更新</div>
+        <ol id="rank"></ol>
+        <p id="empty">今天还没人上榜，来挑战吧！</p>
+        <footer><b id="mine"></b><button id="update">刷新榜单</button></footer>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

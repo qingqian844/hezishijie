@@ -143,7 +143,22 @@
 /* 包子铺左上门洞：使用场景坐标，避免前面NPC/小游戏热区的流高度把出口推到右侧桌子上。 */
 #baozipuOut{position:absolute;top:60px;left:240px;width:110px;height:170px;}
 #cafe{top: -540px; left: 390px; width: 90px; height: 120px;}
-#g24point{top: -895px;left: 462px;width: 63px;height: 60px;}
+/* 挂在后排咖啡桌上，和二楼楼梯、出口的流式高度无关。 */
+#mapContainer>#g24point{
+  position:absolute;left:400px;top:170px;width:65px;height:61px;z-index:3;
+  transform:rotate(-6deg);filter:drop-shadow(0 3px 2px #5e240983)
+}
+#mapContainer>#g24point::before,#mapContainer>#g24point::after{
+  position:absolute;box-sizing:border-box;border:2px solid #874516;
+  background:linear-gradient(#fff,#fff5bb);border-radius:6px;text-align:center;
+}
+#mapContainer>#g24point::before{
+  content:"♦";font:26px/40px Georgia;color:#c33b31;left:34px;top:5px;width:30px;height:43px;transform:rotate(24deg)
+}
+#mapContainer>#g24point::after{
+  content:"24点";color:#603317;font:bold 17px/34px "Microsoft YaHei",sans-serif;top:19px;left:3px;width:52px;height:37px
+}
+#mapContainer>#g24point:is(:hover,:focus-visible){filter:drop-shadow(0 0 5px #fff17c) brightness(1.12)}
 #cafeOut{top: -605px; left: 620px; width: 120px; height: 190px;}
 #cafe2{top: -490px; left: 0; width: 100px; height: 230px; transform: rotate(-35deg) skewX(10deg);}
 /* 人物分层改了档位：core.js 的 depthUpdate() 按落点把 .sprite 排进 100~179（越靠下越前），

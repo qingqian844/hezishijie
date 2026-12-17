@@ -81,11 +81,12 @@ test('收购交易：余额上限回滚材料、任务、版本与回执，余�
   set(23);const v=await send(body);assert.equal(v.advanced,true);assert.equal(v.profile.coins,26);
 });
 
-test('包裹、包子铺双版本、24 点与农舍的任务只认本步骤开局并正常取得的成绩',async t=>{
+test('包裹、包子铺双版本与农舍的任务只认本步骤开局并正常取得的成绩；24 点改由牌桌核验',async t=>{
   const x=sceneActivity(t),req=await activityApi(t,x);
   for(const [scene,id,index,gameId,score,coins] of [
     ['mail','1026',1,'mailhelper',3,0],['baozipu','1033',2,'catchbaozi',2,2],
-    ['baozipu','1033',2,'dumplings',80,4],['coffee','1035',2,'24point',1,10],
+    ['baozipu','1033',2,'dumplings',80,4],
+    // 咖啡馆的 1035 任务见 24point.test.mjs：须提交一整副牌的算式，不再接受裸分数。
     ['nongshe','1042',2,'jiaozi',7,7]
   ]){
     const a=x.player('分拣能手',scene);

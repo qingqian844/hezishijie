@@ -787,7 +787,13 @@
   };
   games.tetris2=games.tetris;
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
-  function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{if(!guard||guard())openFrame(url,title);};if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
+  function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{
+      if(guard&&!guard())return;
+      if(id==='g24point'){
+        stop();return openYinweiFrame(url+'?v=video-166',title,'coffee');
+      }
+      openFrame(url,title);
+    };if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
   function openRaft(key){
     stop();return openYinweiFrame('canvas/rafts/index.html#'+key,key==='stall'?'路易88 · 海滩补给':'你来划我来砸',scene);
   }

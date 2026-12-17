@@ -104,11 +104,17 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 2. `POST /api/rewards/claim {ticket,score}` → `{profile,reward:{coins,items}}`。只接受本账号的票据、整数成绩、该游戏白名单分数范围和最低用时；票据最多兑现一次。
 3. 以返回的 profile 和 reward 更新界面，不能再将旧客户端计算值叠加。
 
-当前规则可从 GET catalog 的 rewardRules 获取。主要换算：挖宝 `floor(score/100)`；人工降雨 `floor(score/50)`；怀旧接包子 `round(score/20)`；赛特魔球 `floor(score/20)`；24 点正确题 score=1 得 10；俄罗斯方块 score=消行数，每行 2；五子棋 score 仅允许 10/3/1，分别对应胜/和/负。弹珠机接受原客户端结算值 0–60 并封顶 60。其他旧游戏桥须按对应 rule 的 divisor 换算，不能直接提交任意 coins。
+当前规则可从 GET catalog 的 rewardRules 获取。主要换算：挖宝 `floor(score/100)`；人工降雨 `floor(score/50)`；怀旧接包子 `round(score/20)`；赛特魔球 `floor(score/20)`；24 点由牌桌判定正确后内部按 score=1 得 10，不再接收客户端报分；俄罗斯方块 score=消行数，每行 2；五子棋 score 仅允许 10/3/1，分别对应胜/和/负。弹珠机接受原客户端结算值 0–60 并封顶 60。其他旧游戏桥须按对应 rule 的 divisor 换算，不能直接提交任意 coins。
 
 资格奖励：driving_license（score=5、至少 15 秒）发驾驶证；assemble_no7（集齐零件、score=6、至少 5 秒）发银河七号。已拥有的资格物品不重复发放。采矿使用独立的 `GET /api/mining`、`POST /api/mining/action`、`POST /api/mining/recycle`，不再走 dig_mine 票据；无每日矿物份数上限，矿石背包容量 2000。物品数据结构：caps `[id,name,0,"Infinity"]`，items `[name,id]`，gems `[id,name]`。reward.items 中为 `{category,id,name}`。
 
 每日总游戏盒币上限 5000（UTC 日界）。服务端执行票据归属、时长、分数上限、每日上限、幂等和钱包事务；**客户端仍负责小游戏模拟，不能据此宣称已完整反作弊**。原始成绩可以被改动的风险仍存在，联网竞技游戏应进一步采用服务器判定胜负。
+
+## 咖啡馆 · 24 点（game_805 / app_309）
+
+- 仅当前登录会话在线且存档和房间都在同服咖啡馆时，`GET /api/point24` 返回本人牌桌、服务器时间、当题时限、单局最高分、今日积分和本服前十。榜单只含昵称、分数、解决题数与本人标记，双向屏蔽；不读取浏览器本机纪录。
+- `POST /api/point24/action`：`{action,requestId}`，发牌 `deal`；`swap` 换牌、`finish` 结束和 `answer` 作答还须带当前 `round`（题目标识）。作答再带 `tokens`：数值 0–3 各指对应牌序一次，字符串只允许四则符号和括号。相同重试只重放最后一张收据，旧题失效。服务器只接受 5–90 秒（不含 90）内经核对的正确算式，共用奖励、钱包和任务事务。停止用通用奖励接口给 24 点开票或报分。
+- 每题 90 秒，换牌保留原截止时间；当题内关页重进可续，离开咖啡馆或换服作废。按服务器剩余时长大于 40 秒、大于 20 秒或其余计 15、10、5 分；每日榜按北京时间、当日累计积分、先达到者在前。盒币仍遵守上述共享额度和 UTC 日界。
 
 ## 歌舞城演奏（WebSocket）
 
