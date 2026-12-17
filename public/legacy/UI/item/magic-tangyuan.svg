@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>魔法汤圆</title>
+  <defs>
+    <radialGradient id="paint" cx="30%" cy="18%" r="86%">
+      <stop stop-color="#fff"/><stop offset=".56" stop-color="#fffcec"/><stop offset="1" stop-color="#ffcba6"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fff9b3"/><stop offset=".6" stop-color="#ffcb30"/><stop offset="1" stop-color="#f28e07"/></linearGradient>
+
+  </defs>
+  <g fill="url(#paint)" stroke="#773321" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 59C9 35 24 14 50 14S91 35 91 59Q91 95 50 95T9 59Z"/>
+    <path d="M24 36Q31 23 49 22" stroke="white" stroke-width="7" fill="none"/>
+    <path d="M46 16Q51 7 63 11Q69 15 64 19Q55 23 46 16Z" fill="#f44135" stroke-width="2.6"/>
+    <path d="M34 17Q18 18 17 6Q34 5 42 16Z" fill="#91cb3b" stroke="#4e7b23" stroke-width="3"/>
+    <path d="M38 86Q51 90 62 85" stroke="#ffa98d" stroke-width="4"/>
+    <g transform="translate(50 57) scale(1.16)" stroke="none" fill="#492534">
+      <g fill="#f89086"><ellipse cx="-21" cy="6" rx="6" ry="3.5"/><ellipse cx="21" cy="6" rx="6" ry="3.5"/></g>
+      <ellipse cx="-14" rx="4" ry="5.4"/><ellipse cx="14" rx="4" ry="5.4"/>
+      <circle cx="-15" cy="-2" r="1.6" fill="white"/><circle cx="13" cy="-2" r="1.6" fill="white"/>
+      <path d="M-6 4Q-1 14 6 4" fill="none" stroke="#542534" stroke-width="3"/>
+    </g>
+  </g>
+</svg>

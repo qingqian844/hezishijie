@@ -31,8 +31,10 @@ test('第三集商城魔法道具首屏九格、盒晶包、盒币单件与原�
     ['16045','水球',40,'coins',1],['16043','礼炮',40,'coins',1],['16020','流星羽毛',40,'coins',1],
     ['16021','无形蘑菇',40,'coins',1],[null,'充电球',40,'coins',1],['12112','火球',5,'coins',1],
     ['16002','竹蜻蜓',10,'coins',1],['16003','聚光灯',20,'coins',1],['16001','泡泡糖',20,'coins',1],
-    ['16030','百变豆',20,'coins',1],['16022','烟花棒',10,'coins',1]]);
-  assert.equal(new Set(magicItems.map(row=>row.id)).size,14);
+    ['16030','百变豆',20,'coins',1],['16022','烟花棒',10,'coins',1],
+    ['16044','魔法汤圆',10,'coins',1],['16050','大大元宝',25,'coins',1],['16051','香香腊八粥',25,'coins',1],
+    ['16052','绵绵雪球',25,'coins',1],['16053','红鼻子雪人',25,'coins',1],['16054','小花灯',25,'coins',1]]);
+  assert.equal(new Set(magicItems.map(row=>row.id)).size,20);
   for(const row of magicItems){
     assert.ok(!items.some(i=>i.id===row.id));
     assert.equal(row.magic,true);assert.equal(row.type,3);
@@ -248,4 +250,52 @@ test('兑换后购买两种盒晶包，同场施放各消耗一件，回执重�
     assert.equal(magicCount(r.profile.inventory.items,order.itemId),remaining);assert.equal(count(a,order.itemId),remaining);
   }
   assert.deepEqual(b.profile.inventory.items,[]);
+});
+
+for(const id of ['16044','16050','16051','16052','16053']){
+  test('节庆变身 '+id+'：只能点自己，和旧变身互斥，旁观、迟到、还原与切图',async t=>{
+    const {create,advance}=await serverFixture(t);
+    const a=create('小团圆'),b=create('看灯人'),c=create('迟来的伙伴');
+    const next=id==='16050'?'16044':'16050';
+    const purchase=order(id,2),result1=await buy(a,purchase);
+    assert.equal(result1.status,200);assert.equal(result1.receipt.coinsSpent,purchase.price*2);
+    assert.equal((await buy(a,purchase)).replayed,true);
+    await buy(a,order(next));await buy(b,order('bianbiandou'));
+    const x=await a.connect(),y=await b.connect(),z=await c.connect();
+    const my=(await x.join('newYearPlaza')).magic.ticket,their=(await y.join('newYearPlaza')).magic.ticket;
+    const before=a.profile;
+    assert.equal((await result(x,cast(id,my,b.p.account))).code,'MAGIC_SELF');
+    assert.deepEqual(a.profile,before);
+    const used=await result(x,cast(id,my,a.p.account));assert.ok(used.ok);assert.equal(count(a,id),1);
+    const live=await y.wait('magic');assert.equal(live.duration,12000);
+    assert.equal(live.account,a.p.account);assert.equal(live.target,a.p.account);assert.equal(live.itemId,id);
+    assert.equal(live.profile,undefined);assert.equal(live.ticket,undefined);
+    assert.equal((await result(x,cast(next,used.ticket,a.p.account))).code,'MAGIC_ACTIVE');
+    assert.equal((await result(y,cast('bianbiandou',their,a.p.account))).code,'MAGIC_ACTIVE');
+    assert.equal(count(a,next),1);assert.equal(count(b,'bianbiandou'),1);
+    const after=a.profile;
+    for(const field of ['outfit','scene','x','y','coins','skin','server'])assert.deepEqual(after[field],before[field]);
+    advance(noon+7200);const late=(await z.join('newYearPlaza')).magic.effects;
+    assert.deepEqual(late,[{itemId:id,account:a.p.account,target:a.p.account,duration:12000,remaining:4800}]);
+    advance(noon+12000);assert.deepEqual((await z.join('newYearPlaza')).magic.effects,[]);
+    const again=await result(x,cast(next,used.ticket,a.p.account));assert.ok(again.ok);
+    await x.join('coffee2');assert.deepEqual((await z.join('coffee2')).magic.effects,[]);
+    assert.equal(count(a,next),0);
+  });
+}
+
+test('节庆花灯：只发落点和时长，错误目标不扣，重放不消耗，别的房间和后来者不播放',async t=>{
+  const {create}=await serverFixture(t),a=create('点花灯'),b=create('来赏灯'),c=create('在别处');
+  const id='16054';await buy(a,order(id,2));
+  const x=await a.connect(),y=await b.connect(),z=await c.connect(),{magic}=await x.join('1');
+  await y.join('1');await z.join('3');
+  const req={type:'magic',itemId:id,ticket:magic.ticket,x:321,y:485};
+  for(const patch of [{x:-1},{y:630},{x:1.5},{target:b.p.account},{duration:30000}])
+    assert.equal((await result(x,{...req,...patch})).code,'MAGIC_INPUT');
+  assert.equal(count(a,id),2);
+  const ok=await result(x,req);assert.ok(ok.ok);assert.equal(count(a,id),1);
+  const packet=await y.wait('magic');assert.equal(packet.itemId,id);assert.equal(packet.duration,5600);
+  assert.deepEqual([packet.x,packet.y,packet.target],[321,485,undefined]);
+  assert.equal((await result(x,req)).code,'MAGIC_STALE');assert.equal(count(a,id),1);
+  assert.deepEqual((await z.join('1')).magic.effects,[]);assert.ok(!z.events.some(p=>p.type==='magic'));
 });

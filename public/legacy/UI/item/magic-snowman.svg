@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>红鼻子雪人</title>
+  <defs>
+    <radialGradient id="paint" cx="30%" cy="18%" r="86%">
+      <stop stop-color="#fff"/><stop offset=".56" stop-color="#e3fcff"/><stop offset="1" stop-color="#87cbed"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fff9b3"/><stop offset=".6" stop-color="#ffcb30"/><stop offset="1" stop-color="#f28e07"/></linearGradient>
+
+  </defs>
+  <g fill="url(#paint)" stroke="#225079" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="none" stroke="#874117" stroke-width="5"><path d="M29 69L6 56M13 58L13 49M71 69L94 56M88 58V49"/></g>
+    <path d="M19 73Q19 47 50 47T81 73Q84 95 50 95T19 73Z"/>
+    <path d="M28 54Q41 43 71 54L84 76L71 81L60 63Q39 69 26 61Z" fill="#f24627" stroke="#953124"/>
+    <ellipse cx="50" cy="36" rx="27" ry="23"/>
+    <path d="M25 24Q37 -4 67 6L72 19L75 25L29 30Z" fill="#ef393d" stroke="#6d2937"/>
+    <circle cx="71" cy="11" r="7" fill="#fff9d3"/>
+    <rect x="22" y="20" width="56" height="10" rx="5" transform="rotate(-6 50 25)" fill="#fff1ce"/>
+    <g fill="#263659" stroke="none"><circle cx="39" cy="37" r="3"/><circle cx="61" cy="37" r="3"/><circle cx="50" cy="73" r="3"/><circle cx="50" cy="85" r="3"/></g>
+    <path d="M40 48Q50 58 60 48" stroke-width="2.8" fill="none"/>
+    <circle cx="50" cy="42" r="9" fill="#ff362d" stroke="#8e281c"/>
+    <circle cx="47" cy="39" r="2.8" fill="#ffd78d" stroke="none"/>
+  </g>
+</svg>

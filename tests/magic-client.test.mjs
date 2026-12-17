@@ -156,3 +156,44 @@ test('第三集四个魔法效果会清除，战斗栏火球不会混进魔法�
   e.expire(2200);assert.equal(e.el('aura-chargeOrb'),null);assert.ok(e.el('aura-scepter'));
   e.api.reset();assert.equal(e.el('charm'),null);assert.equal(e.el('pop'),null);assert.equal(e.timers.size,0);
 });
+
+test('节庆魔法：同一魔法盒可选择所有非战斗道具，取消不扣，变身无他人按钮，不触发瞬移',async()=>{
+  const e=await run(rows(...catalog.map(i=>i.id)));e.api.toggle();
+  assert.equal(e.panel.querySelectorAll('.magic-item').length,19);
+  assert.ok(e.el('restock').classList.contains('magic-restock-compact'));
+  for(const id of ['16044','16050','16051','16052','16053']){
+    const prop=e.api.get(id);assert.ok(prop.transform);assert.equal(prop.target,'self');
+    e.api.select(id);assert.equal(e.el('aim').querySelectorAll('.magic-target').length,1);
+    assert.match(e.el('instruction').querySelector('span').textContent,/点自己变身/);assert.doesNotMatch(e.el('instruction').querySelector('span').textContent,/入口/);
+    e.el('cancel').click();assert.equal(e.sent.length,0);
+    const shot=fx(id,{account:'1001',remaining:3178});
+    e.api.receive(shot);assert.equal(e.me.classList.contains('magic-festival-form'),true);
+    const avatar=e.me.querySelector('.magic-festival-art');assert.ok(avatar);
+    assert.equal(avatar.style.backgroundImage,'url("'+prop.icon+'")');
+    assert.equal(e.peer.querySelector('.magic-festival-art'),null);
+    e.expire(3178);assert.equal(e.me.classList.contains('magic-festival-form'),false);
+    assert.equal(e.me.querySelector('.magic-charm'),null);
+    e.api.presence({ticket:'late',effects:[{...shot,target:'2002',account:'2002',remaining:2231}]});
+    assert.ok(e.peer.querySelector('.magic-festival-art'));e.api.clearAvatar(e.peer);
+    assert.equal(e.peer.classList.contains('magic-festival-form'),false);assert.equal(e.timers.size,0);
+    e.api.receive({...shot,remaining:0});assert.equal(e.el('charm'),null);
+  }
+  e.api.select('16054');assert.match(e.el('instruction').querySelector('span').textContent,/点场景放花灯/);
+  assert.equal(e.el('self'),null);e.el('aim').fire('click',{clientX:240,clientY:144});
+  assert.deepEqual(e.sent,[{itemId:'16054',ticket:'late',x:432,y:266}]);
+  e.api.reply({ticket:'ack',ok:true});e.api.receive(fx('16054',{x:432,y:266,remaining:4371}));
+  const lamp=e.el('lanterns');assert.equal(lamp.children.length,3);assert.equal(lamp.style.left,'432px');
+  assert.equal(e.el('fireworks'),null);e.expire(4371);assert.equal(e.el('lanterns'),null);
+  e.api.receive(fx('16053',{account:'1001'}));e.root.fire('box:scenechanged');
+  assert.equal(e.el('charm'),null);assert.equal(e.me.classList.contains('magic-festival-form'),false);
+  assert.equal(e.timers.size,0);
+});
+
+test('节庆花灯不套用地图图片的 100% 宽度和负边距，窄落点也可见',()=>{
+  const base=file('local-magic.css');
+  const rule=base.match(/#mapContainer\s+\.magic-lantern\s*\{([^}]+)\}/);
+  assert.match(base,/#mapContainer \.magic-lantern:first-child\{--spread:-\d+px/);
+  assert.match(base,/#mapContainer \.magic-lantern:last-child\{--spread:\d+px/);
+  assert.ok(rule);assert.match(rule[1],/width:\s*66px/);assert.match(rule[1],/margin:\s*0\b/);
+  assert.match(base,/prefers-reduced-motion:\s*reduce\)\s*\{\s*#mapContainer \.magic-lantern\{animation:none/);
+});

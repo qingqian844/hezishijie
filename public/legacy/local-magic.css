@@ -36,6 +36,9 @@
   position:absolute;right:14px;bottom:17px;width:85px;height:36px;border-color:#6d2b73;box-shadow:0 2px #5e296c;
   padding:0;font-size:14px;color:#5a2857;background:linear-gradient(#fff5fe,#ffd4f8 52%,#efb2de 53%,#ffc7fb);
 }
+#menu .magic-restock.magic-restock-compact{
+  right:12px;bottom:17px;box-sizing:border-box;width:39px;height:38px;line-height:16px;font-size:13px;white-space:normal
+}
 .magic-aim{position:absolute;z-index:650;width:1024px;height:630px;inset:0;user-select:none;-webkit-user-select:none;cursor:crosshair;touch-action:manipulation}
 .magic-notice{left:50%;top:108px;transform:translateX(-50%);font-size:16px;font-weight:bold;pointer-events:none}
 .magic-instruction{left:50%;top:58px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:4px 9px;cursor:default;white-space:nowrap}
@@ -201,4 +204,46 @@
 @media(prefers-reduced-motion:reduce){
   .magic-pop::before,.magic-twinkle,.magic-charm::before{animation:none}
   .magic-fx.magic-pop>i{animation:none;opacity:1;transform:rotate(var(--angle)) translateY(var(--radius))}
+}
+
+/* Seasonal props attach to the map sprite only, never the backpack portrait. */
+#mapContainer>.sprite.magic-festival-form>.moveTop{opacity:0}
+#mapContainer>.sprite>.magic-festival-art{
+  left:-13px;top:-9px;width:76px;height:76px;
+  background:center bottom / contain no-repeat;transform-origin:50% 96%;
+  filter:drop-shadow(0 2px 1px #3932424d);
+}
+#mapContainer>.sprite>.magic-aura-16053{left:-19px;top:-21px;width:88px;height:88px}
+
+/* The anchor has no width. Override #mapContainer img's 100% and negative margin. */
+#mapContainer .magic-lantern{
+  pointer-events:none;position:absolute;left:-33px;top:-48px;width:66px;height:76px;margin:0;
+  transform-origin:50% 8%;filter:drop-shadow(0 0 11px #ffbf36);--spread:0px;--lift:0px;--scale:1;
+  animation:magic-float-lantern 5.6s var(--elapsed) ease-out both;
+}
+#mapContainer .magic-lantern:first-child{--spread:-57px;--lift:25px;--scale:.74}
+#mapContainer .magic-lantern:last-child{--spread:58px;--lift:13px;--scale:.67}
+@keyframes magic-float-lantern{
+  0%{opacity:0;transform:scale(.28)}
+  13%{opacity:1}
+  45%{transform:translate(calc(var(--center) + var(--spread) * .83),calc(var(--lift) - var(--rise) * .6)) scale(var(--scale)) rotate(7deg)}
+  80%{opacity:1}
+  100%{opacity:0;transform:translate(calc(var(--center) + var(--spread)),calc(var(--lift) - var(--rise))) scale(var(--scale)) rotate(-9deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+  #mapContainer>.sprite>.magic-aura-16044{animation:magic-bean .56s ease-in-out infinite alternate}
+  #mapContainer>.sprite>.magic-aura-16050{animation:magic-ingot 1.8s ease-in-out infinite}
+  #mapContainer>.sprite>.magic-aura-16051::before{
+    content:'';position:absolute;top:5px;left:23px;width:28px;height:17px;
+    border-left:3px solid white;border-right:3px solid white;border-radius:50%;filter:blur(1px);
+    animation:magic-vapor 1.5s ease-out infinite;
+  }
+  #mapContainer>.sprite.moving>.magic-aura-16052{animation:magic-roll .95s linear infinite;transform-origin:50% 52%}
+  #mapContainer>.sprite.moving:is([data-dir="4"],[data-dir="5"],[data-dir="6"])>.magic-aura-16052{animation-direction:reverse}
+}
+@keyframes magic-ingot{50%{filter:drop-shadow(0 0 9px #fff579) brightness(1.12)}}
+@keyframes magic-vapor{0%{opacity:0}25%{opacity:.85}100%{opacity:0;transform:translate(3px,-18px) scaleX(1.26)}}
+@keyframes magic-roll{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+  #mapContainer .magic-lantern{animation:none;transform:translate(calc(var(--center) + var(--spread)),var(--lift)) scale(var(--scale))}
 }

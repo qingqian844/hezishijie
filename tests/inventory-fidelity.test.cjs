@@ -434,3 +434,15 @@ test('新春拜年：玩具按种类合并为公民材料，并标注两种帽�
     assert.equal(icon.backgroundPosition,(i*25)+'% 100%');
   }
 });
+
+test('节庆魔法：魔法汤圆、元宝、腊八粥、雪球、雪人和花灯在道具魔法页显示独立图标与数量',async()=>{
+  const all=JSON.parse(fs.readFileSync(path.join(__dirname,'../public/legacy/data/magic-items.json'),'utf8'));
+  const goods=all.filter(p=>/^160(?:44|5[0-4])$/.test(p.id));assert.equal(goods.length,6);
+  const items=goods.map((p,i)=>[p.name,p.id,3,i+1]);
+  const e=setup({items});await settle();e.categories[2].click();e.tabs[1].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['1','2','3','4','5','6']);
+  assert.deepEqual(slots.map(n=>n.title),goods.map(n=>n.name));
+  assert.deepEqual(slots.map(n=>n.children[0].src),goods.map(n=>n.icon));
+  e.tabs[2].click();assert.equal(e.nodes.get('#bpList').children.length,0);
+});

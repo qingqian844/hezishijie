@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>小花灯</title>
+  <defs>
+    <radialGradient id="paint" cx="30%" cy="18%" r="86%">
+      <stop stop-color="#ffe172"/><stop offset=".56" stop-color="#f8441d"/><stop offset="1" stop-color="#ad0026"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fff9b3"/><stop offset=".6" stop-color="#ffcb30"/><stop offset="1" stop-color="#f28e07"/></linearGradient>
+
+  </defs>
+  <g fill="url(#paint)" stroke="#842116" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 16Q50 -6 62 16" fill="none"/>
+    <path d="M46 70V80L40 94H60L54 80V70Z" fill="url(#gold)"/>
+    <circle cx="50" cy="78" r="5"/>
+    <path d="M30 19Q5 24 12 53Q15 66 33 67L67 67Q85 66 88 53Q95 24 70 19Z"/>
+    <g fill="none" stroke="#a52821" stroke-width="3"><path d="M39 19Q17 43 39 67M61 19Q83 43 61 67"/></g>
+    <rect x="28" y="14" width="44" height="10" rx="5" fill="url(#gold)"/>
+    <rect x="28" y="63" width="44" height="10" rx="5" fill="url(#gold)"/>
+    <path d="M50 31Q57 29 56 37Q66 36 62 44L57 47Q60 57 50 52Q40 57 43 47L38 44Q34 36 44 37Q43 29 50 31Z" fill="url(#gold)" stroke="#aa3418" stroke-width="2.2"/>
+    <circle cx="50" cy="43" r="4" fill="#fffed6" stroke="none"/>
+    <path d="M22 37Q23 30 29 29" stroke="#fff198" stroke-width="4" fill="none"/>
+  </g>
+</svg>

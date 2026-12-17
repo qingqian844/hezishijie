@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>香香腊八粥</title>
+  <defs>
+    <radialGradient id="paint" cx="30%" cy="18%" r="86%">
+      <stop stop-color="#ffe172"/><stop offset=".56" stop-color="#f8441d"/><stop offset="1" stop-color="#ad0026"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fff9b3"/><stop offset=".6" stop-color="#ffcb30"/><stop offset="1" stop-color="#f28e07"/></linearGradient>
+
+  </defs>
+  <g fill="url(#paint)" stroke="#842116" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M33 82L31 91Q50 98 69 91L67 82Z" fill="url(#gold)"/>
+    <path d="M17 39Q12 11 37 23Q48 5 61 22Q78 16 82 37" fill="#f3b9a4"/>
+    <path d="M6 38C6 106 94 106 94 38Z"/>
+    <ellipse cx="50" cy="37" rx="44" ry="16" fill="#fff8d4"/>
+    <path d="M13 39Q19 19 69 28Q84 31 87 39Q58 59 13 39Z" fill="#cc8067" stroke-width="1.8"/>
+    <g stroke-width="2.5">
+      <path d="M20 35C13 24 31 16 36 25C46 39 23 44 20 35Z" fill="#f7484a"/>
+      <circle cx="52" cy="37" r="7" fill="#ffe8a1"/>
+      <path d="M63 28Q76 16 80 32Q77 44 65 39Q61 36 63 28Z" fill="#8ecd4f"/>
+    </g>
+    <g stroke="#fff8b9" stroke-width="3"><path d="M23 31l4-3m7 14h4m4-10 3-1m21 1 4-2M59 45l5-1"/></g>
+    <path d="M16 55L22 66M84 55L78 66" stroke="#feca4e" stroke-width="4"/>
+    <g transform="translate(50 66) scale(0.87)" stroke="none" fill="#492534">
+      <g fill="#f89086"><ellipse cx="-21" cy="6" rx="6" ry="3.5"/><ellipse cx="21" cy="6" rx="6" ry="3.5"/></g>
+      <ellipse cx="-14" rx="4" ry="5.4"/><ellipse cx="14" rx="4" ry="5.4"/>
+      <circle cx="-15" cy="-2" r="1.6" fill="white"/><circle cx="13" cy="-2" r="1.6" fill="white"/>
+      <path d="M-6 4Q-1 14 6 4" fill="none" stroke="#542534" stroke-width="3"/>
+    </g>
+  </g>
+</svg>

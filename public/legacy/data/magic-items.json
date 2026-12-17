@@ -12,5 +12,11 @@
   {"id":"spotlight","sourceId":"16003","name":"聚光灯","price":20,"icon":"UI/item/spotlight.svg","description":"盒子世界，你是焦点。","target":"box","duration":9000},
   {"id":"bubblegum","sourceId":"16001","name":"泡泡糖","price":20,"icon":"UI/item/bubblegum.svg","description":"让小盒子变大，持续 10 秒。","target":"box","duration":10000},
   {"id":"bianbiandou","sourceId":"16030","name":"百变豆","price":20,"icon":"canvas/alchemy/assets/items/bianbiandou.png","description":"变变变！让小盒子暂时变成精灵。","target":"box","duration":9000},
-  {"id":"sparkler","sourceId":"16022","name":"烟花棒","price":10,"icon":"UI/item/magic-sparkler.svg","description":"点击场景，放出漂亮的烟花！","target":"point","duration":1700}
+  {"id":"sparkler","sourceId":"16022","name":"烟花棒","price":10,"icon":"UI/item/magic-sparkler.svg","description":"点击场景，放出漂亮的烟花！","target":"point","duration":1700},
+  {"id":"16044","sourceId":"16044","name":"魔法汤圆","price":10,"icon":"UI/item/magic-tangyuan.svg","description":"变身汤圆，欢度元宵。","target":"self","duration":12000,"transform":true},
+  {"id":"16050","sourceId":"16050","name":"大大元宝","price":25,"icon":"UI/item/magic-ingot.svg","description":"变身金元宝，财气滚滚来。","target":"self","duration":12000,"transform":true},
+  {"id":"16051","sourceId":"16051","name":"香香腊八粥","price":25,"icon":"UI/item/magic-porridge.svg","description":"快快变成香喷喷的腊八粥吧。","target":"self","duration":12000,"transform":true},
+  {"id":"16052","sourceId":"16052","name":"绵绵雪球","price":25,"icon":"UI/item/magic-snowball.svg","description":"变身雪球滚啊滚。","target":"self","duration":12000,"transform":true},
+  {"id":"16053","sourceId":"16053","name":"红鼻子雪人","price":25,"icon":"UI/item/magic-snowman.svg","description":"红鼻子雪人不许动。","target":"self","duration":12000,"transform":true},
+  {"id":"16054","sourceId":"16054","name":"小花灯","price":25,"icon":"UI/item/magic-lantern.svg","description":"点一处地面，一起赏花灯。","target":"point","duration":5600}
 ]

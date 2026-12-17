@@ -1,6 +1,8 @@
 import {readFileSync} from 'node:fs';
 
-// The filmed first page is followed by the five remaining legacy goods.
+// Keep the filmed first page and the next five legacy goods in place.
+// Six seasonal props follow config.xml 16044, 16050–54; self-only
+// transformations, duration and year-round shop availability are local.
 // The waterball and the five handbook prizes share the actual inventory
 // IDs used by the training desk and the alchemy pot. sourceId is never a second
 // way of buying or consuming one of them.

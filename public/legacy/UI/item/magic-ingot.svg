@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>大大元宝</title>
+  <defs>
+    <radialGradient id="paint" cx="30%" cy="18%" r="86%">
+      <stop stop-color="#fffaae"/><stop offset=".56" stop-color="#ffdc3f"/><stop offset="1" stop-color="#f89e0a"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fff9b3"/><stop offset=".6" stop-color="#ffcb30"/><stop offset="1" stop-color="#f28e07"/></linearGradient>
+
+  </defs>
+  <g fill="url(#paint)" stroke="#883e16" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 31Q47 44 95 31Q94 54 85 63L80 84Q50 99 20 84L15 63Q6 54 5 31Z" fill="url(#gold)"/>
+    <path d="M5 31Q8 17 21 24Q50 38 79 24Q93 17 95 31Q81 53 50 53T5 31Z" fill="#e77513"/>
+    <path d="M23 46C21 3 79 4 77 46Q51 60 23 46Z"/>
+    <path d="M33 32Q36 22 49 21M14 29L18 31M77 37L88 30" stroke="#fffab0" stroke-width="5" fill="none"/>
+    <path d="M21 76L26 83Q51 91 74 83L79 76" fill="none" stroke="#e66b01"/>
+    <path d="M70 6L73 14 82 17 73 20 70 29 67 20 59 17 67 14Z" fill="white" stroke="#ffa311" stroke-width="2.5"/>
+    <g transform="translate(50 65) scale(0.92)" stroke="none" fill="#492534">
+      <g fill="#f89086"><ellipse cx="-21" cy="6" rx="6" ry="3.5"/><ellipse cx="21" cy="6" rx="6" ry="3.5"/></g>
+      <ellipse cx="-14" rx="4" ry="5.4"/><ellipse cx="14" rx="4" ry="5.4"/>
+      <circle cx="-15" cy="-2" r="1.6" fill="white"/><circle cx="13" cy="-2" r="1.6" fill="white"/>
+      <path d="M-6 4Q-1 14 6 4" fill="none" stroke="#542534" stroke-width="3"/>
+    </g>
+  </g>
+</svg>

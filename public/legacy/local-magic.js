@@ -29,7 +29,7 @@
   const load=()=>{
     if(catalog)return catalog;
     loadFailed=false;
-    catalog=fetch('/legacy/data/magic-items.json?v=video-94',{credentials:'same-origin'})
+    catalog=fetch('/legacy/data/magic-items.json?v=video-165',{credentials:'same-origin'})
       .then(response=>{if(!response.ok)throw Error();return response.json();})
       .then(rows=>{
         for(const row of rows)if(row.target!=='battle')items.set(row.id,row);
@@ -91,7 +91,13 @@
           button('magic-store','去商城购买魔法道具',shop,'去魔法道具店'));
       }
       panel.append(blank);
-    }else panel.append(button('magic-restock','去商城补充魔法道具',shop,'补充道具'));
+    }else{
+      // The original tray has twenty wells. Keep the nineteenth item
+      // clickable when all non-battle props are in the backpack.
+      const restock=button('magic-restock','去商城补充魔法道具',shop,'补充道具');
+      restock.classList.toggle('magic-restock-compact',rows.length>18);
+      panel.append(restock);
+    }
   }
 
   function actor(id){
@@ -111,7 +117,9 @@
     root.BoxGame?.closePanels();close();
     const layer=node('div','magic-aim'),cursor=picture(item.icon,'magic-cursor');
     const prompt=node('div','magic-instruction');
-    const target=item.id==='partyBomb'?'点场景绽开彩纸':item.target==='point'?'点场景放烟花':item.target==='self'?'点自己回到地图入口':'点自己或其他小盒子';
+    const target=item.transform?'点自己变身 '+item.duration/1000+' 秒':
+      item.id==='16054'?'点场景放花灯':item.id==='partyBomb'?'点场景绽开彩纸':
+      item.target==='point'?'点场景放烟花':item.target==='self'?'点自己回到地图入口':'点自己或其他小盒子';
     prompt.append(picture(item.icon,'magic-armed-icon'),node('strong','',item.name),node('span','',target));
     if(item.target!=='point')prompt.append(button('magic-self','对自己使用'+item.name,()=>cast({target:account()}),'自己'));
     prompt.append(button('magic-cancel','取消使用道具',close,'取消'));
@@ -196,7 +204,16 @@
     }
     return box;
   }
-  function pointEffect(p){
+  function pointEffect(p,ms){
+    if(p.itemId==='16054'){
+      const glow=place(node('span','magic-fx magic-lanterns'),p);
+      // Keep the three lanterns in view even at the edges of the stage.
+      glow.style.setProperty('--center',(Math.min(952,Math.max(72,p.x))-p.x)+'px');
+      glow.style.setProperty('--rise',Math.min(100,Math.max(0,p.y-90))+'px');
+      glow.style.setProperty('--elapsed',(ms-p.duration)+'ms');
+      for(let i=0;i<3;i++)glow.append(picture(items.get(p.itemId).icon,'magic-lantern'));
+      effect(glow,ms);return;
+    }
     if(p.itemId==='partyBomb'){
       effect(shower(p,'magic-pop',24),Math.min(p.duration,p.remaining??p.duration));
       root.BoxAudio?.playEffect?.('firework-2',{volume:.3});
@@ -227,7 +244,7 @@
     charms.delete(el);
     // Remote players and portrait panels clone the current avatar.
     for(const child of el.querySelectorAll('.magic-charm'))child.remove();
-    for(const key of ['bubblegum','mushroom','bianbiandou'])el.classList.remove('magic-'+key);
+    for(const key of ['bubblegum','mushroom','bianbiandou','festival-form'])el.classList.remove('magic-'+key);
   }
   function attach(el,p,ms){
     const id=p.itemId;
@@ -235,7 +252,14 @@
     if(previous){clearTimeout(previous.timer);previous.layer.remove();}
     const layer=node('i','magic-charm magic-aura-'+id);
     layer.setAttribute('aria-hidden','true');
-    if(id==='bianbiandou'){
+    const holiday=items.get(id)?.transform;
+    if(holiday){
+      // This temporary layer follows the same feet as the live avatar.
+      // Never change the equipped hat, pose, skin, vehicle or walk state.
+      layer.classList.add('magic-festival-art');
+      layer.style.backgroundImage='url("'+items.get(id).icon+'")';
+      el.classList.add('magic-festival-form');
+    }else if(id==='bianbiandou'){
       const form=forms[p.form]||forms[0];
       layer.style.backgroundImage='url("map/spirit/'+form+'.png")';
     }else if(id==='qingteng'){
@@ -255,6 +279,7 @@
     const timer=setTimeout(()=>{
       if(set.get(id)?.layer!==layer)return;
       layer.remove();el.classList.remove('magic-'+id);set.delete(id);
+      if(holiday&&![...set.keys()].some(key=>items.get(key)?.transform))el.classList.remove('magic-festival-form');
       if(!set.size)charms.delete(el);
     },ms);
     set.set(id,{layer,timer});charms.set(el,set);
@@ -272,11 +297,13 @@
     }
     const item=items.get(p.itemId);
     if(!item||!(p.duration>0)||p.duration!==item.duration)return;
-    if(item.target==='point'){pointEffect(p);return;}
+    const ms=Math.min(item.duration,p.remaining??item.duration);
+    if(!(ms>0))return;
+    if(item.target==='point'){pointEffect(p,ms);return;}
     if(item.id==='waterball'){splash(p);return;}
     if(item.id==='feather'){flash(p);return;}
     const target=actor(p.target);
-    if(target)attach(target,p,Math.min(item.duration,p.remaining??item.duration));
+    if(target)attach(target,p,ms);
   }
   function reset(){
     if(visible||aim||notice)close();

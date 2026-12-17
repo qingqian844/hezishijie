@@ -1,11 +1,11 @@
 import {randomUUID,randomInt} from 'node:crypto';
-import {magicItem} from './magic-catalog.mjs';
+import {MAGIC_ITEMS,magicItem} from './magic-catalog.mjs';
 import {ApiError} from './auth.mjs';
 
 const integer=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 const common=['type','itemId','ticket'];
 const activeProps=new Set(['bubblegum','spotlight','qingteng','mushroom','bianbiandou','scepter','princessWand','chargeOrb']);
-const transformations=['mushroom','bianbiandou','princessWand'];
+const transformations=['mushroom','bianbiandou','princessWand',...MAGIC_ITEMS.filter(item=>item.transform).map(item=>item.id)];
 
 // Exactly one purchase-independent cast per private ticket. On room change the
 // old ticket dies with its socket membership. Profile/authorization reads and
@@ -44,7 +44,7 @@ export function createMagicRoom({store,accounts,rooms,scope,send,broadcast,allow
     const target=point?null:accounts.get(m.target);
     if(!point&&(!target||target.removed||target.room!==c.room||!rooms.get(c.room)?.has(target)))
       return reject('MAGIC_TARGET','对方已不在当前场景。');
-    if(item.target==='self'&&target!==c)return reject('MAGIC_SELF','请点自己的小盒子，不会移动其他玩家。');
+    if(item.target==='self'&&target!==c)return reject('MAGIC_SELF',item.transform?'请点自己的小盒子变身。':'请点自己的小盒子，不会移动其他玩家。');
     if(!allowed(c,'magic',2,4))return reject('MAGIC_WAIT','使用太快了，休息一下吧。');
     const time=now();
     if(target){
@@ -71,7 +71,7 @@ export function createMagicRoom({store,accounts,rooms,scope,send,broadcast,allow
     }else if(item.id==='waterball'){
       target.lastSplash=time;
       Object.assign(result,{from,x:target.x+25,y:target.y+28});
-    }else if(activeProps.has(item.id)){
+    }else if(activeProps.has(item.id)||item.transform){
       if(item.id==='bianbiandou')result.form=randomInt(6);
       (target.charms??=new Map()).set(item.id,{data:result,end:time+item.duration});
     }
