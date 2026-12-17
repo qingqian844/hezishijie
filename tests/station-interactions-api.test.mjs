@@ -587,3 +587,104 @@ test('车站采集的材料可实际打造黑墨水，再次读取或重放采�
   const retry=success(await x.request(a,PATH,{body}));assert.equal(retry.replayed,true);
   for(const id of ['71000008','71000014','71000017'])assert.equal(count(retry.profile,id),0);
 });
+
+// The action to product pairs come from itemList.xml:48–62, not from
+// seed inventory. Scene and distance must still be checked for every POST.
+test('各地物件只结算自己的动作和材料，跨场景重试不重复给材料或冒充车站任务',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('同行盒子');
+  await x.prerequisites(a);await x.accept(a);
+  const task=success(await x.missions(a)).missions.active,start=x.profile(a);
+  const expected=[
+    ['5','village-balloons-admire','71000009','初级白水晶'],
+    ['5','village-house-clean','71000013','粗糙糯米'],
+    ['6','desert-cactus-pick','71000015','嫩树叶'],
+    ['6','desert-cactus-trim','71000011','三叶草'],
+    ['6','desert-pyramid-study','71000020','幽幽伞'],
+    ['7','wetland-flower-pick','71000015','嫩树叶'],
+    ['7','wetland-flower-trim','71000011','三叶草'],
+    ['10','dream-coin-inspect','71000016','残缺蜘蛛脚'],
+    ['ballRoom','dance-coral-admire','71000009','初级白水晶'],
+    ['book','library-table-search','71000008','彩色玻璃(碎)'],
+    ['treeHouse','tree-books-inspect','71000016','残缺蜘蛛脚'],
+    ['peanutplanet','planet-rover-repair','71000017','丫丫棍'],
+    ['gamehall','arcade-moon-bless','71000022','小菇灯笼']
+  ];
+  let used=0,first;
+  for(const [scene,targetId,id,name] of expected){
+    x.place(a,{scene,x:2,y:2});
+    const {station}=success(await x.state(a));
+    const target=station.finds.find(r=>r.id===targetId);
+    assert.equal(station.rules.scene,scene);assert.ok(target,targetId);
+    assert.equal(target.unavailableReason,'distance');
+    const action=targetId.split('-').at(-1);
+    const body={version:station.rules.version,targetId,action,requestId:randomUUID()};
+    first??=body;
+    const post=(patch={})=>x.request(a,PATH,{body:{...body,...patch}});
+    denied(await post(),409,'STATION_DISTANCE');
+    denied(await post({action:'tickle'}),400,'STATION_ACTION');
+    denied(await post({materialId:'71000012'}),400,'UNKNOWN_FIELD');
+    x.place(a,{scene:'1',...target.position});
+    denied(await post(),409,'STATION_SCENE');
+    x.place(a,{scene,...target.position});
+    const before=count(x.profile(a),id);
+    const results=(await Promise.all([post(),post()])).map(success);
+    assert.deepEqual(results.map(r=>r.replayed).sort(),[false,true]);
+    used++;
+    for(const r of results){
+      assert.equal(r.station.dailyUsed,used);
+      assert.equal(r.changed,false);
+      assert.equal(r.receipt.mission.changed,false);
+      assert.deepEqual(r.receipt.material,{id,name,quantity:1});
+      assert.equal(count(r.profile,id),before+1);
+      assert.deepEqual(economic(r.profile),economic(start));
+    }
+    denied(await post({requestId:randomUUID()}),429,'STATION_COOLDOWN');
+  }
+  assert.deepEqual(success(await x.missions(a)).missions.active,task);
+  assert.equal(success(await x.state(b)).station.dailyUsed,0);
+  await x.restart();
+  const again=success(await x.request(a,PATH,{body:first}));
+  assert.equal(again.station.dailyUsed,expected.length);assert.equal(again.replayed,true);
+  x.place(a,{scene:'1',x:630,y:295});
+  denied(await x.act(a,'station-trash',first.requestId),409,'STATION_REQUEST_CONFLICT');
+  assert.equal(success(await x.act(a)).station.dailyUsed,expected.length+1);
+});
+
+test('不预填材料：用实物采集逐一凑齐五种配方，打造后扣除正确材料，换日不影响成品',async t=>{
+  const x=await fixture(t);
+  const sources={
+    '71000008':['book','library-table-search'],'71000014':['1','station-dog'],
+    '71000017':['peanutplanet','planet-rover-repair'],'71000011':['7','wetland-flower-trim'],
+    '71000013':['5','village-house-clean'],'71000015':['6','desert-cactus-pick'],
+    '71000009':['ballRoom','dance-coral-admire']
+  };
+  const {CRAFT_RECIPES}=await import('../server/craft-catalog.mjs');
+  assert.equal(CRAFT_RECIPES.length,5);
+  for(const recipe of CRAFT_RECIPES){
+    const a=x.user('工匠'+recipe.name),before=x.profile(a);
+    let first;
+    for(const {id,quantity} of recipe.materials){
+      assert.equal(count(before,id),0);
+      const [scene,targetId]=sources[id];
+      x.place(a,{scene});const s=success(await x.state(a)).station;
+      const target=[...s.targets,...(s.finds||[])].find(row=>row.id===targetId);
+      assert.equal(target.material.id,id);
+      x.place(a,target.position);
+      for(let i=0;i<quantity;i++){
+        const body={version:s.rules.version,targetId,action:target.action,requestId:randomUUID()};
+        first??=body;
+        assert.equal(count(success(await x.request(a,PATH,{body})).profile,id),i+1);
+        x.advance(60000);
+      }
+    }
+    assert.ok(success(await x.request(a,'/api/craft')).craft.recipes.find(r=>r.id===recipe.id).canCraft);
+    const body={recipeId:recipe.id,requestId:randomUUID()};
+    const made=success(await x.request(a,'/api/craft/make',{body}));
+    assert.equal(made.profile.coins,before.coins-recipe.coins);
+    x.advance(86400000);
+    const retry=success(await x.request(a,PATH,{body:first}));
+    assert.equal(retry.station.dailyUsed,0);assert.equal(retry.replayed,true);
+    assert.equal(retry.profile.inventory.caps.filter(r=>r[0]===recipe.id).length,1);
+    for(const {id} of recipe.materials)assert.equal(count(retry.profile,id),0);
+  }
+});

@@ -55,3 +55,30 @@
 .station-action-panel .station-interaction-notice{min-height:24px;margin-bottom:8px;color:#583517}
 .station-action-panel .station-interaction-action{display:inline-block;margin:0 20px 0 0;font-size:16px!important}
 .station-action-panel .station-interaction-refresh{color:#70411b}
+
+/* Each discoverable object is already painted on the map. A small twinned
+   highlight marks it; no duplicate object or invisible blocking overlay. */
+#mapContainer .station-field-spot{
+  position:absolute;z-index:190;padding:0;margin:0;border:0;background:transparent;
+  border-radius:45%;cursor:pointer;touch-action:manipulation
+}
+#mapContainer .station-field-spot:before,#mapContainer .station-field-spot:after{
+  position:absolute;content:"";right:6%;top:3%;width:16px;height:19px;pointer-events:none;
+  background:radial-gradient(ellipse,#fff 30%,#fff59e 52%,#ffac37 75%);
+  clip-path:polygon(50% 0,61% 36%,100% 50%,61% 62%,50% 100%,38% 63%,0 50%,38% 37%)
+}
+#mapContainer .station-field-spot:after{width:10px;height:12px;right:calc(6% + 14px);top:calc(3% + 11px)}
+#mapContainer .station-field-spot:hover,#mapContainer .station-field-spot:focus-visible{
+  outline:2px dashed #fff7ad;outline-offset:2px;background:#ffe97124;box-shadow:0 0 6px #b18547ad
+}
+@media(prefers-reduced-motion:no-preference){
+  #mapContainer .station-field-spot:before{animation:field-glint 3.2s infinite ease-in-out}
+}
+@keyframes field-glint{0%,100%{transform:scale(.74)}50%{transform:scale(1.12)}}
+.station-field-detail{
+  position:absolute;left:15px;top:58px;width:88px;height:110px;pointer-events:none;
+  background-repeat:no-repeat;background-size:1024px 640px;border-radius:14px;
+  box-shadow:0 0 0 3px #fffbea,0 2px 0 4px #cb9356,0 6px 9px #9870354d;transform:rotate(-4deg)
+}
+.station-field-single{grid-template-columns:1fr}
+.station-field-single .station-bottle-material{display:inline-block;margin-left:12px}

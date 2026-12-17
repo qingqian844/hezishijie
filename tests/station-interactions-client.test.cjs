@@ -341,3 +341,68 @@ test('错误的扩展材料或动作资料不会用于提交',async t=>{
   assert.equal(e.get('.station-interaction-action').disabled,true);
   assert.equal(e.posts().length,0);
 });
+
+test('场景采集物：一个可点区域对应一个物件，动作、落点和背包跟随服务端；切图后旧按钮失效',async t=>{
+  for(const [scene,site,name,actions] of [
+    ['5','village-balloons','彩色气球',['admire']],
+    ['5','village-house','南瓜屋',['clean']],
+    ['6','desert-cactus','仙人掌',['pick','trim']],
+    ['6','desert-pyramid','金字塔石像',['study']],
+    ['7','wetland-flower','野花',['pick','trim']],
+    ['10','dream-coin','银币',['inspect']],
+    ['ballRoom','dance-coral','红珊瑚',['admire']],
+    ['book','library-table','书桌',['search']],
+    ['treeHouse','tree-books','旧书',['inspect']],
+    ['peanutplanet','planet-rover','太空车',['repair']],
+    ['gamehall','arcade-moon','布月亮',['bless']]
+  ])await t.test(name,async sub=>{
+    const e=await loaded(sub,{scene}),id=site+'-'+actions[0],button=targetButton(e,id);
+    assert.equal(button?.getAttribute('aria-label'),name);
+    assert.ok(button.classList.contains('station-field-spot'));
+    const s=e.store.getStationInteractions(e.a).station;
+    assert.equal(e.getAll('.station-field-spot').length,new Set(s.finds.map(row=>row.site)).size);
+    const before=ownEconomy(e.profile);await openTarget(e,id);
+    const choices=()=>e.getAll('.station-action-choice');
+    assert.equal(choices().length,actions.length);
+    for(const [i,action] of actions.entries()){
+      const target=s.finds.find(row=>row.id===site+'-'+action);
+      choices()[i].click();assert.ok(choices()[i].textContent.includes(target.material.name));
+      const submit=e.get('.station-interaction-action');assert.equal(submit.textContent,target.actionLabel);
+      assert.equal(submit.disabled,false);submit.click();await settle();
+      assert.deepEqual([e.moves.at(-1).x,e.moves.at(-1).y],[target.position.x,target.position.y]);
+      e.arrive();await settle();assert.equal(e.posts().length,i);await e.ackMovement();
+      const req=e.pending('POST');assert.equal(req.body.version,s.rules.version);assert.equal(req.body.targetId,target.id);
+      await e.reply(req);assert.equal(materialCount(e.profile,target.material.id),1);
+      assert.equal(e.get('.station-interaction-action').disabled,true);
+    }
+    assert.deepEqual(ownEconomy(e.profile),before);
+    e.change('scene');button.click();assert.equal(e.api.visible,false);
+    assert.equal(e.getAll('.station-field-spot').length,0);
+  });
+});
+
+test('读到错位或跨场景的采集物不允许出发，计时器不替换正要点击的选项',async t=>{
+  const e=await loaded(t,{scene:'6'});
+  targetButton(e,'desert-cactus-pick').click();await settle();
+  await e.reply(e.pending(),{transform:d=>{d.station.finds[0].position.x+=25;return d;}});
+  assert.ok(e.get('.station-interaction-action').disabled);
+  e.get('.station-interaction-refresh').click();await settle();await e.reply(e.pending());
+  const trim=e.getAll('.station-action-choice')[1];
+  for(const timer of e.intervals.values())timer.fn();
+  assert.ok(trim.isConnected);trim.click();assert.equal(e.get('.station-interaction-action').textContent,'修剪');
+  assert.equal(e.moves.length,0);assert.equal(e.posts().length,0);
+});
+
+test('冷却计时中按钮保持焦点；满一分钟不刷新场景即可再次采摘，失败的重新读取不能沿用旧资料',async t=>{
+  const e=await loaded(t,{scene:'7'}),post=await startPost(e,'wetland-flower-pick');
+  await e.reply(post);
+  const submit=e.get('.station-interaction-action'),choice=e.getAll('.station-action-choice')[1];
+  choice.focus();
+  const tick=ms=>{e.advance(ms);for(const timer of e.intervals.values())timer.fn();};
+  tick(59000);assert.ok(submit.disabled);assert.match(e.get('.station-interaction-status').textContent,/等待 1 秒/);
+  tick(1000);assert.equal(submit.disabled,false);assert.equal(e.document.activeElement,choice);
+  assert.equal(e.posts().length,1);assert.equal(submit,e.get('.station-interaction-action'));
+  e.get('.station-interaction-refresh').click();await settle();
+  await e.reply(e.pending(),{transform:d=>{d.station.finds=[];return d;}});
+  assert.ok(e.get('.station-interaction-action').disabled);
+});

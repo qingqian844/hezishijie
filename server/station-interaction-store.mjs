@@ -33,6 +33,33 @@ const stationChoices=freeze([
   ['station-dog','ask','提问','71000021','粘粘液',59],
   ['station-dog','draw','涂鸦','71000019','劣等香味菇',58]
 ]);
+// The same verb can be used at different sites. Only a listed pair can
+// generate a receipt. Location is an arrival in profile coordinates; the
+// shiny point in the background is decorative, never supplied by a POST.
+const fieldActions=freeze({
+  admire:['观赏','71000009','初级白水晶',54],
+  clean:['清理','71000013','粗糙糯米',52],
+  pick:['采摘','71000015','嫩树叶',53],
+  trim:['修剪','71000011','三叶草',51],
+  study:['研究','71000020','幽幽伞',61],
+  inspect:['查看','71000016','残缺蜘蛛脚',56],
+  search:['翻找','71000008','彩色玻璃(碎)',48],
+  repair:['修理','71000017','丫丫棍',50],
+  bless:['祝福','71000022','小菇灯笼',62]
+});
+const fieldSites=freeze([
+  ['5','village-balloons','彩色气球',94,311,['admire']],
+  ['5','village-house','南瓜屋',269,424,['clean']],
+  ['6','desert-cactus','仙人掌',716,329,['pick','trim']],
+  ['6','desert-pyramid','金字塔石像',522,250,['study']],
+  ['7','wetland-flower','野花',745,425,['pick','trim']],
+  ['10','dream-coin','银币',821,305,['inspect']],
+  ['ballRoom','dance-coral','红珊瑚',876,257,['admire']],
+  ['book','library-table','书桌',446,285,['search']],
+  ['treeHouse','tree-books','旧书',144,363,['inspect']],
+  ['peanutplanet','planet-rover','太空车',156,238,['repair']],
+  ['gamehall','arcade-moon','布月亮',166,201,['bless']]
+]);
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
@@ -92,6 +119,21 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
     return freeze({id:parentId+'-'+action,parentId,label:parent.label,position:parent.position,action,actionLabel,
       material:{id,name,quantity:1},source:'play/xmls/item/itemList.xml:'+line});
   })};
+  // Keep the four bottle records in targets for older wetland clients.
+  // Extra scene objects use the shared field ledger, even in the wetland.
+  const fields=new Map(),byAction=new Map();
+  for(const [scene,site,label,x,y,verbs] of fieldSites){
+    const version='local-field-'+scene+'-v1';
+    const rules=scene===bottleRules.scene?bottleRules:freeze({...station.rules,version,source:version,scene});
+    if(!fields.has(scene))fields.set(scene,{rules,table:fieldTable,targets:[]});
+    const scope=fields.get(scene);
+    for(const action of verbs){
+      const [actionLabel,id,name,line]=fieldActions[action];
+      const target=freeze({id:site+'-'+action,site,label,action,actionLabel,position:{x,y},
+        material:{id,name,quantity:1},source:'play/xmls/item/itemList.xml:'+line});
+      scope.targets.push(target);byAction.set(target.id,scope);
+    }
+  }
   function clock(){const value=now();if(!Number.isSafeInteger(value)||value<0||value>8640000000000000-dayMs)fail(503,'STATION_CLOCK','互动时钟暂不可用');return value;}
   function profileFor(account){requireAccount(account);const profile=requireProfile(account);if(profile?.account!==account)fail(403,'STATION_ACCOUNT','请读取本人资料');return profile;}
   function inScene(profile,R){return profile.scene===R.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120&&(!profile.visitOwner||profile.visitOwner===profile.account);}
@@ -110,17 +152,21 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
     return time==null?0:time+scope.rules.cooldownMs;
   }
   function view(profile,time){
-    const scope=profile.scene===bottleRules.scene?wetland:station,{rules:R,targets}=scope;
+    const field=fields.get(profile.scene);
+    const scope=profile.scene===bottleRules.scene?wetland:profile.scene==='1'||!field?station:null;
+    const R=(scope||field).rules,targets=scope?.targets||[];
     const daily=usage(profile.account,time),validInventory=Array.isArray(profile.inventory?.items),full=validInventory&&profile.inventory.items.length>=R.maxItems;
     function option(source,target){
       const cooldownUntil=cooldown(source,profile.account,target.id),reason=!inScene(profile,R)?'scene':!near(profile,target,R)?'distance':!validInventory?'inventory':full?'inventory-full':daily.dailyUsed>=R.maxPerDay?'daily-limit':time<cooldownUntil?'cooldown':null;
       return {...target,radius:R.radius,cooldownUntil,available:reason===null,unavailableReason:reason};
     }
-    return {owner:{account:profile.account,name:profile.name},rules:R,revision:revision(profile.account),...daily,targets:targets.map(target=>{
-      const row=option(scope,target);
-      if(scope===station)row.choices=extras.targets.filter(item=>item.parentId===target.id).map(item=>option(extras,item));
-      return row;
-    })};
+    return {owner:{account:profile.account,name:profile.name},rules:R,revision:revision(profile.account),...daily,
+      ...(field?{finds:field.targets.map(target=>option(field,target))}:{}),
+      targets:targets.map(target=>{
+        const row=option(scope,target);
+        if(scope===station)row.choices=extras.targets.filter(item=>item.parentId===target.id).map(item=>option(extras,item));
+        return row;
+      })};
   }
   function response(profile,time,extra={}){return {profile,station:view(profile,time),serverTime:time,...extra};}
   function missionContext(account){
@@ -132,8 +178,8 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
   function publicReceipt(row,changed=false){const detail=JSON.parse(row.detail);return {id:row.receipt_id,requestId:row.request_id,targetId:row.target_id,action:row.action,material:{...detail.material},createdAt:row.created_at,mission:{changed:changed===true}};}
   function validate(body){
     if(!body||typeof body!=='object'||Array.isArray(body)||![Object.prototype,null].includes(Object.getPrototypeOf(body))||Object.keys(body).some(key=>!['targetId','action','requestId','version'].includes(key)))fail(400,'UNKNOWN_FIELD','物件互动请求包含不允许的字段');
-    const scope=body.version===bottleRules.version?wetland:
-      extras.targets.some(row=>row.id===body.targetId)?extras:station;
+    const scope=byAction.get(body.targetId)||(body.version===bottleRules.version?wetland:
+      extras.targets.some(row=>row.id===body.targetId)?extras:station);
     if(body.version!==scope.rules.version)fail(409,'STATION_VERSION','物件互动规则已更新，请重新读取');
     if(!uuid(body.requestId))fail(400,'STATION_REQUEST','请使用有效的互动请求编号');
     const target=scope.targets.find(row=>row.id===body.targetId);
@@ -151,7 +197,7 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
       // Retry confirms an already committed act, even after moving away. Never
       // re-award its material or call the task hook against a later acceptance.
       if(old){if(old.body_hash!==bodyHash)fail(409,'STATION_REQUEST_CONFLICT','这个编号已经用于其他物件互动');return response(profile,time,{receipt:publicReceipt(old),replayed:true,changed:false});}
-      if(!inScene(profile,R))fail(409,'STATION_SCENE',scope===wetland?'请在干巴巴湿地与漂流瓶互动':'请在本人当前站台的中央车站互动');
+      if(!inScene(profile,R))fail(409,'STATION_SCENE',target.site?'请回到物件所在的场景再试':scope===wetland?'请在干巴巴湿地与漂流瓶互动':'请在本人当前站台的中央车站互动');
       if(!near(profile,target,R))fail(409,'STATION_DISTANCE','请先走到这个物件旁边');
       if(!Array.isArray(profile.inventory?.items))fail(409,'STATION_INVENTORY','道具背包资料无效');
       if(profile.inventory.items.length>=R.maxItems)fail(409,'STATION_INVENTORY_FULL','道具背包已满，请先整理');

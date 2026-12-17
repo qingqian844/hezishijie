@@ -341,3 +341,19 @@ test('车站新增材料归类到公民，有独立图标、操作说明，重�
     assert.ok(slots[i].children[2].children[1].textContent.includes(action));
   }
 });
+
+test('同种公民材料在不同场景获得后合并，说明里能查到两条实际路线',async()=>{
+  const materials=[
+    ['三叶草','71000011','仙人掌','野花'],['嫩树叶','71000015','采摘','野花'],
+    ['初级白水晶','71000009','气球','珊瑚'],['小菇灯笼','71000022','布月亮','漂流瓶'],
+    ['幽幽伞','71000020','金字塔','漂流瓶'],['丫丫棍','71000017','垃圾箱','太空车']
+  ];
+  const items=materials.flatMap(([name,id])=>[[name,id,3],[name,id,3]]);
+  const e=setup({items});await settle();e.categories[6].click();e.tabs[1].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),materials.map(()=>'2'));
+  materials.forEach(([name,,first,second],i)=>{
+    const note=slots[i].children[2].children[1].textContent;
+    assert.ok(note.includes(first)&&note.includes(second),name+': '+note);
+  });
+});

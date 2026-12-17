@@ -669,5 +669,18 @@ test('车站和漂流瓶共用按场景载入的动作脚本，失败后重试�
   vm.runInContext(script,h.context);const api=h.context.BoxStationInteractions;assert.equal(api.visible,false);
   tags[1].onload();await retry;await styles('1');assert.equal(tags.length,2);
   vm.runInContext(script,h.context);assert.equal(h.context.BoxStationInteractions,api);
-  assert.ok(api.supports('1')&&api.supports('7'));assert.ok(!api.supports('home'));
+  // Book still has its own activity. Completing it must not spawn another
+  // field loader; resolve the real second module in this fake head.
+  for(const room of ['1','5','6','7','10','ballRoom','book','treeHouse','peanutplanet','gamehall']){
+    assert.ok(api.supports(room),room);
+    const ready=styles(room);
+    if(room==='book'){
+      assert.match(tags[2].src,/^local-library\.js\?/);
+      vm.runInContext(fs.readFileSync(path.join(legacy,tags[2].src.split('?')[0]),'utf8'),h.context);
+      tags[2].onload();
+    }
+    await ready;
+  }
+  assert.equal(tags.length,3);assert.equal(links.length,1);
+  assert.ok(!api.supports('home'));
 });

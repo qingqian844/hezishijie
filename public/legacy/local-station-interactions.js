@@ -2,7 +2,38 @@
 (function(root){
   'use strict';
   if(root.BoxStationInteractions)return;
-  const supports=scene=>scene==='1'||scene==='7';
+  // Map details already painted in the supplied backgrounds. The rectangle
+  // is a click target centred on the object, NOT its avatar destination.
+  const fieldActions={
+    admire:['观赏','71000009','初级白水晶'],
+    clean:['清理','71000013','粗糙糯米'],
+    pick:['采摘','71000015','嫩树叶'],
+    trim:['修剪','71000011','三叶草'],
+    study:['研究','71000020','幽幽伞'],
+    inspect:['查看','71000016','残缺蜘蛛脚'],
+    search:['翻找','71000008','彩色玻璃(碎)'],
+    repair:['修理','71000017','丫丫棍'],
+    bless:['祝福','71000022','小菇灯笼']
+  };
+  const fieldSites=[
+    ['5','village-balloons','彩色气球',94,311,[49,283,76,107],['admire']],
+    ['5','village-house','南瓜屋',269,424,[275,337,90,100],['clean']],
+    ['6','desert-cactus','仙人掌',716,329,[795,195,58,108],['pick','trim']],
+    ['6','desert-pyramid','金字塔石像',522,250,[536,177,62,95],['study']],
+    ['7','wetland-flower','野花',745,425,[811,456,48,46],['pick','trim']],
+    ['10','dream-coin','银币',821,305,[871,318,56,54],['inspect']],
+    ['ballRoom','dance-coral','红珊瑚',876,257,[953,174,90,128],['admire']],
+    ['book','library-table','书桌',446,285,[469,198,129,61],['search']],
+    ['treeHouse','tree-books','旧书',144,363,[84,388,102,80],['inspect']],
+    ['peanutplanet','planet-rover','太空车',156,238,[146,184,178,104],['repair']],
+    ['gamehall','arcade-moon','布月亮',166,201,[225,90,91,50],['bless']]
+  ].map(([scene,site,label,x,y,rect,actions])=>({
+    scene,site,options:actions.map(action=>{
+      const [actionLabel,materialId,materialName]=fieldActions[action];
+      return {id:site+'-'+action,site,scene,label,x,y,rect,action,actionLabel,materialId,materialName};
+    })
+  }));
+  const supports=scene=>scene==='1'||scene==='7'||fieldSites.some(item=>item.scene===scene);
   const VERSION='local-station-interaction-v1',PATH='/api/station/interactions';
   const TARGETS=Object.freeze([
     Object.freeze({id:'station-trash',label:'车站垃圾箱',verb:'翻找',action:'search',actionLabel:'翻找垃圾箱',materialId:'71000008',materialName:'彩色玻璃(碎)',x:630,y:295,art:'/legacy/canvas/park_car/sprites/trash/trash1.png'}),
@@ -51,19 +82,26 @@
     hideTooltip();if(terminal||!node.isConnected||!context().displayEligible||event.pointerType==='touch')return;
     const container=options.container;if(!container)return;
     const hint=make('div','titleClass station-interaction-tooltip',target.label);hint.id='stationInteractionTooltip';hint.setAttribute('role','tooltip');container.append(hint);
-    let x=target.x+25,y=target.y-24;
+    let x=target.rect?.[0]??target.x+25,y=target.rect?target.rect[1]-target.rect[3]/2-31:target.y-24;
     if(Number.isFinite(event.clientX)&&Number.isFinite(event.clientY)){const rect=container.getBoundingClientRect();if(rect.width&&rect.height){x=(event.clientX-rect.left)*container.offsetWidth/rect.width-10;y=(event.clientY-rect.top)*container.offsetHeight/rect.height-30;}}
     hint.style.left=Math.max(3,Math.min(x,(container.clientWidth||1024)-(hint.offsetWidth||110)-3))+'px';hint.style.top=Math.max(0,y)+'px';
   }
   function ensureWorld(){
     if(terminal||!initialized||!options.container||!context().displayEligible){removeWorld();return;}
-    const wetland=context().scene==='7';
-    for(const target of wetland?[BOTTLE[0]]:TARGETS){
+    const scene=context().scene,wetland=scene==='7';
+    const defaults=wetland?[BOTTLE[0]]:scene==='1'?TARGETS:[];
+    const props=fieldSites.filter(item=>item.scene===scene).map(item=>item.options[0]);
+    for(const target of [...defaults,...props]){
       if(hotspots.get(target.id)?.isConnected)continue;
-      const node=make('button','scene-hotspot station-interaction-hotspot station-interaction-'+target.action);
+      const node=make('button',target.site?'scene-hotspot station-field-spot':'scene-hotspot station-interaction-hotspot station-interaction-'+target.action);
       node.type='button';node.dataset.targetId=target.id;node.setAttribute('aria-label',target.label);
-      node.style.left=(wetland?896:target.x+25)+'px';node.style.top=(wetland?421:target.y+65)+'px';
-      const img=make('img','station-interaction-world-art');img.src=target.art;img.alt='';img.draggable=false;node.append(img);
+      if(target.site){
+        const [cx,cy,w,h]=target.rect;
+        Object.assign(node.style,{left:(cx-w/2)+'px',top:(cy-h/2)+'px',width:w+'px',height:h+'px'});
+      }else{
+        node.style.left=(wetland?896:target.x+25)+'px';node.style.top=(wetland?421:target.y+65)+'px';
+        const img=make('img','station-interaction-world-art');img.src=target.art;img.alt='';img.draggable=false;node.append(img);
+      }
       const serial=worldVersion,room=context().key;
       for(const name of ['pointerdown','pointerup','dblclick'])node.addEventListener(name,event=>event.stopPropagation());
       node.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!terminal&&serial===worldVersion&&room===context().key&&context().displayEligible&&hotspots.get(target.id)===node&&node.isConnected)open(target);});
@@ -102,13 +140,14 @@
   function validTask(task){return !terminal&&shown&&operation===task&&panel?.isConnected&&task.uiVersion===uiVersion&&task.scopeVersion===scopeVersion&&task.scope===context().key&&context().eligible&&selected?.id===task.target.id;}
   function validated(data,scope){
     const p=data?.profile,s=data?.station,r=s?.rules,current=profile();
-    const targets=scope.scene==='7'?BOTTLE:TARGETS,version=scope.scene==='7'?BOTTLE_VERSION:VERSION;
+    const targets=scope.scene==='7'?BOTTLE:scope.scene==='1'?TARGETS:[];
+    const version=scope.scene==='7'?BOTTLE_VERSION:scope.scene==='1'?VERSION:'local-field-'+scope.scene+'-v1';
     if(!p||p.account!==scope.account||p.server!==scope.server||p.scene!==scope.scene||String(p.visitOwner||p.account)!==scope.owner||!integer(p.revision)||!integer(current?.revision)||p.revision<current.revision||s?.owner?.account!==scope.account||!integer(data.serverTime)||!integer(s.revision)||!integer(s.dailyUsed)||s.dailyUsed>20||!integer(s.dayResetsAt)||s.dayResetsAt<=data.serverTime||r?.version!==version||r.source!==version||r.scene!==scope.scene||r.quantity!==1||r.cooldownMs!==60000||r.maxPerDay!==20||r.radius!==64||r.maxItems!==10000||r.dayTimeZone!=='UTC'||r.coordinateSystem!=='avatar-top-left'||r.economicReward!==false||!Array.isArray(s.targets)||s.targets.length!==targets.length)throw Error('物件资料尚未确认，请重新读取');
     function check(expected,rows){
       if(!Array.isArray(rows)||rows.length!==expected.length)throw Error('物件动作尚未确认，请重新读取');
       for(const target of expected){
         const row=rows.find(item=>item.id===target.id);
-        if(!row||row.parentId!==target.parentId||row.action!==target.action||
+        if(!row||row.site!==target.site||row.parentId!==target.parentId||row.action!==target.action||
            row.material?.id!==target.materialId||row.material.name!==target.materialName||row.material.quantity!==1||
            row.position?.x!==target.x||row.position.y!==target.y||row.radius!==64||!integer(row.cooldownUntil)||
            typeof row.available!=='boolean'||!reasons.has(row.unavailableReason))throw Error('物件资料尚未确认，请重新读取');
@@ -116,6 +155,7 @@
       }
     }
     check(targets,s.targets);
+    check(fieldSites.filter(item=>item.scene===scope.scene).flatMap(item=>item.options),s.finds??[]);
     if(state&&s.revision<state.revision)throw Error('物件资料版本已更新，请重新读取');return s;
   }
   function adoptState(data){state=data.station;stateTime=data.serverTime;stateReceived=Date.now();confirmedScope=context().key;confirmedSignature=context().signature;}
@@ -123,7 +163,10 @@
     if(!shown&&!background||operation||terminal||!context().displayEligible)return false;
     readController?.abort();const controller=new AbortController(),room=context(),task={readVersion:++readVersion,uiVersion,scopeVersion,scope:room.key,signature:room.signature,background};readController=controller;loading=true;if(!keepNotice)notice='';render();
     try{const data=await root.BoxAPI.request(PATH,{adoptProfile:false,signal:controller.signal});if(!validRead(task))return false;validated(data,room);adoptState(data);return true;}
-    catch(error){if(validRead(task))notice=String(error?.message||'暂时无法读取物件，请重试');return false;}
+    catch(error){
+      if(validRead(task)){confirmedScope='';notice=String(error?.message||'暂时无法读取物件，请重试');}
+      return false;
+    }
     finally{if(validRead(task)){loading=false;readController=null;render();}}
   }
   function open(target){
@@ -131,11 +174,34 @@
     root.BoxGame?.closePanels?.();close({restoreFocus:false});shown=true;selected=target;notice='';returnFocus=document.activeElement;
     layer=make('div','station-interactions-layer');layer.id='stationInteractionsLayer';panel=make('section','station-interaction-panel');panel.tabIndex=-1;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',target.label);layer.append(panel);
     for(const name of ['pointerdown','pointerup','click','dblclick','wheel'])layer.addEventListener(name,event=>event.stopPropagation());layer.addEventListener('keydown',onKey);options.container.append(layer);render();panel.focus({preventScroll:true});
-    timer=root.setInterval(()=>{if(shown&&!operation&&!loading){if(state&&now()>=state.dayResetsAt)refresh({keepNotice:true});else render();}},1000);refresh();
+    timer=root.setInterval(tick,1000);refresh();
+  }
+  // Do not detach a pressed button on every tick. Only change the text
+  // while cooling down; re-enable the selected verb when its time is up.
+  function tick(){
+    if(!shown||operation||loading||!state||!context().eligible)return;
+    if(now()>=state.dayResetsAt){refresh({keepNotice:true});return;}
+    const seconds=remainingSeconds();
+    if(!seconds&&!lastSeconds)return;
+    lastSeconds=seconds;
+    const line=panel.querySelector('.station-interaction-status');
+    line.textContent=statusLine(seconds);
+    if(!notice)panel.querySelector('.station-interaction-notice').textContent=helpText();
+    panel.querySelector('.station-interaction-action').disabled=Boolean(blocked(selected));
+  }
+  let lastSeconds=0;
+  function remainingSeconds(){return Math.max(0,Math.ceil(((statusFor(selected)?.cooldownUntil||0)-now())/1000));}
+  function statusLine(seconds){
+    return state?'今日互动（各地共用）'+state.dailyUsed+' / '+state.rules.maxPerDay+
+      (seconds?' · '+(selected.verb||selected.actionLabel)+'还需等待 '+seconds+' 秒':''):'正在读取物件资料…';
+  }
+  function helpText(){
+    return notice||blocked(selected)||(BOTTLE.includes(selected)?'走到岸边，可以得到'+selected.materialName+' ×1。':'走近后获得'+selected.materialName+' ×1，不扣盒币。');
   }
   function now(){return stateTime+Math.max(0,Date.now()-stateReceived);}
   function ticketKey(target){return context().key+'|'+target.id;}
   function statusFor(target){
+    if(target.site)return state?.finds?.find(row=>row.id===target.id);
     const root=state?.targets.find(row=>row.id===(target.parentId||target.id));
     return target.parentId?root?.choices.find(row=>row.id===target.id):root;
   }
@@ -176,13 +242,24 @@
   }
   function render(){
     if(!shown||!panel||!selected)return;const focused=document.activeElement?.getAttribute?.('aria-label');renderVersion++;panel.replaceChildren();panel.setAttribute('aria-busy',String(Boolean(operation||loading)));
-    const wetland=context().scene==='7';
-    panel.append(control('station-interaction-close',wetland?'关闭漂流瓶':'关闭车站物件',close,''),make('h2','station-interaction-title',selected.label));
-    const img=make('img','station-interaction-panel-art');img.src=selected.art;img.alt='';img.draggable=false;panel.append(img);
+    const wetland=context().scene==='7'&&!selected.site;
+    const name=selected.site?selected.label:wetland?'漂流瓶':'车站物件';
+    panel.append(control('station-interaction-close','关闭'+name,close,''),make('h2','station-interaction-title',selected.label));
+    if(selected.site){
+      const [cx,cy]=selected.rect,art=make('span','station-field-detail');
+      const map=selected.scene==='10'?'restored/dream-world-native-v1':selected.scene;
+      art.style.backgroundImage='url("/map/'+map+'.jpg")';
+      art.style.backgroundPosition=(44-cx)+'px '+(55-cy)+'px';
+      art.setAttribute('aria-hidden','true');panel.append(art);
+    }else{
+      const img=make('img','station-interaction-panel-art');img.src=selected.art;img.alt='';img.draggable=false;panel.append(img);
+    }
     const objectId=selected.parentId||selected.id;
-    const menu=wetland?BOTTLE:[...TARGETS.filter(o=>o.id===objectId),...extraActions.filter(o=>o.parentId===objectId)];
+    const menu=selected.site?fieldSites.find(item=>item.site===selected.site).options:
+      wetland?BOTTLE:[...TARGETS.filter(o=>o.id===objectId),...extraActions.filter(o=>o.parentId===objectId)];
     panel.classList.add(wetland?'station-bottle-panel':'station-action-panel');
     const choices=make('div','station-bottle-choices');
+    if(menu.length===1)choices.classList.add('station-field-single');
     for(const option of menu){
       const verb=option.verb||option.actionLabel;
       const choose=control('station-bottle-choice station-action-choice','选择'+verb,()=>{
@@ -193,12 +270,11 @@
       choices.append(choose);
     }
     panel.append(choices);
-    const row=statusFor(selected),remaining=row?Math.max(0,Math.ceil((row.cooldownUntil-now())/1000)):0;
-    const caption=wetland?'今日互动（含车站）':'今日互动 ';
-    const status=make('p','station-interaction-status',state?caption+state.dailyUsed+' / '+state.rules.maxPerDay+(remaining?' · '+(selected.verb||selected.actionLabel)+'还需等待 '+remaining+' 秒':''):'正在读取物件资料…');status.setAttribute('aria-live','polite');panel.append(status);
-    const message=make('p','station-interaction-notice',notice||blocked(selected)||(wetland?'走到岸边，可以得到'+selected.materialName+' ×1。':'走近后获得'+selected.materialName+' ×1，不扣盒币。'));message.setAttribute('role','status');panel.append(message);
+    lastSeconds=remainingSeconds();
+    const status=make('p','station-interaction-status',statusLine(lastSeconds));panel.append(status);
+    const message=make('p','station-interaction-notice',helpText());message.setAttribute('role','status');panel.append(message);
     const retry=tickets.has(ticketKey(selected)),action=control('station-interaction-action',selected.actionLabel,act,operation?(operation.phase==='walking'?'正在走过去…':operation.phase==='confirming'?'正在确认位置…':'正在互动…'):retry?'重试确认结果':selected.actionLabel);action.disabled=Boolean(operation||loading||blocked(selected));panel.append(action);
-    const reload=control('station-interaction-refresh',wetland?'重新读取漂流瓶':'重新读取车站物件',refresh,'重新读取');reload.disabled=Boolean(operation||loading);panel.append(reload);
+    const reload=control('station-interaction-refresh','重新读取'+name,refresh,'重新读取');reload.disabled=Boolean(operation||loading);panel.append(reload);
     [...panel.querySelectorAll('button')].find(node=>!node.disabled&&node.getAttribute('aria-label')===focused)?.focus({preventScroll:true});
   }
   function onKey(event){

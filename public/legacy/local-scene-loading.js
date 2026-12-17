@@ -8,9 +8,9 @@
   const marketRooms=['shichang',...Array.from({length:50},(_,n)=>'shichang'+String(n+1).padStart(2,'0'))];
   const shrines=['spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave'];
   const mirrorRooms=['mirrorWest','mirrorPark','mirrorEast','mirrorWetland','mirrorBeach','reverseBlackHole','mirrorOasis','mirrorDitch','mirrorVolcano'];
-  const fieldRooms=['1','7'];
+  const fieldRooms=['1','5','6','7','10','ballRoom','book','treeHouse','peanutplanet','gamehall'];
   const groups=[
-    {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-151']},
+    {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-152']},
     {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-140']},
     {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-139']},
     {rooms:['towerHall',...Array.from({length:8},(_,i)=>'tower'+(2+i)+'F')],id:'tower',title:'使命之塔',files:['local-tower.css?v=video-124']},
@@ -51,7 +51,7 @@
       loadActivity('local-flea-market.js?v=video-123','BoxFleaMarket','摊位','init')
     );
     if(fieldRooms.includes(scene)&&root.document.getElementById('fieldStylesAnchor')){
-      jobs.push(loadActivity('local-station-interactions.js?v=video-151','BoxStationInteractions','物件互动','init'));
+      jobs.push(loadActivity('local-station-interactions.js?v=video-152','BoxStationInteractions','物件互动','init'));
     }
     if(activities.has(scene))jobs.push(loadActivity(...activities.get(scene)));
     return jobs;
