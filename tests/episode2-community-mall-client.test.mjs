@@ -115,7 +115,7 @@ const seats={
  '10117':['9220956452832949','fb20fd6ae49d2226','surface'],
  '10116':['eb85442a3ba765a8','594c0767c90325dc','hood'],
  '10115':['00d8cd5953b73793','a1820452c2d13622','hood'],
- '10106':['e05642720a0f96a9','1bf64f3bd62aa8fc','hood'],
+ '10106':['e05642720a0f96a9','d714020ee556cfc6','hood'],
  '10353':['3dabd95399c0189c','ae02a66e04594f56','surface']
 };
 test('sunflower selects a native mask in all directions, with independent body motion and correct direction wrapping',async()=>{
@@ -193,4 +193,14 @@ test('商城头套试戴对齐游戏正脸，换下盒帽后恢复原始比例',
  }
  e.context.pvShow({id:'40034',name:'飞翔的茶杯',type:2});
  assert.equal(face.style.transform,'none');
+});
+
+test('全包面具在商城中不露盒角，换回开脸帽或交通工具就恢复',async()=>{
+ const e=await createMallFixture(),face=e.get('#pvAvatar .box');
+ for(const [id,closed] of [['10106',true],['10163',false],['10195',true],['10050',false],['10141',true],['n95',false],['10120',true],['40034',false]]){
+  e.context.pvShow({id,name:'试戴',type:id==='40034'?2:0});
+  assert.equal(face.style['clip-path'],closed?'inset(50%)':'none',id);
+  if(id==='10163')assert.equal(e.context.EPISODE2_PREVIEWS[id].width,406);
+ }
+ assert.equal(e.purchases.length,0);
 });

@@ -2205,15 +2205,15 @@
           "scale": 1,
           "paddingBottom": 0,
           "src": "canvas/mall/assets/wear/community/preview-page05-v1.png",
-          "width": 90,
-          "top": -8.13028,
-          "left": -19.03368,
+          "width": 86.17925,
+          "top": -9.63028,
+          "left": -17.63368,
           "view": "static-front",
           "provenance": "existing-transparent-atlas",
           "frame": {
             "x": 17,
             "y": 517,
-            "width": 424,
+            "width": 406,
             "height": 290,
             "sheetWidth": 1254,
             "sheetHeight": 1254
@@ -2231,12 +2231,12 @@
           "imageFrame": {
             "sourceWidth": 1254,
             "sourceHeight": 1254,
-            "width": 424,
+            "width": 406,
             "height": 290,
             "crop": {
               "x": 17,
               "y": 517,
-              "width": 424,
+              "width": 406,
               "height": 290
             },
             "view": "static-front"
@@ -2248,8 +2248,8 @@
               264.5
             ],
             "target": [
-              26.60311,
-              48.01359
+              28.00311,
+              46.51359
             ],
             "sheetSource": [
               232,
@@ -2270,10 +2270,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 82.58591644204851,
-          "height": 59.838927049821756,
-          "left": -15.86913308234066,
-          "top": -6.712710577465316,
+          "width": 82.58592,
+          "height": 59.83893,
+          "left": -10.86913,
+          "top": -11.71271,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -2304,8 +2304,8 @@
               267.20714285714286
             ],
             "target": [
-              25.52042,
-              48.04547
+              30.52042,
+              43.04547
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -2322,10 +2322,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 73.56909181810278,
-          "height": 59.429071385096954,
-          "left": -9.475570836449002,
-          "top": -6.568822202479289,
+          "width": 73.56909,
+          "height": 59.42907,
+          "left": -7.22557,
+          "top": -14.91882,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -2356,8 +2356,8 @@
               265.35357142857146
             ],
             "target": [
-              27.39481,
-              47.80951
+              29.64481,
+              39.45951
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -2530,10 +2530,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 73.15923615337798,
-          "height": 59.633999217459355,
-          "left": -9.8783039161812,
-          "top": -6.519816389972306,
+          "width": 73.15924,
+          "height": 59.634,
+          "left": -11.5283,
+          "top": -13.26982,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -2564,8 +2564,8 @@
               266.28035714285716
             ],
             "target": [
-              26.78666,
-              48.04844
+              25.13666,
+              41.29844
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -2582,10 +2582,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 83.20069993913573,
-          "height": 59.633999217459355,
-          "left": -16.667848462742366,
-          "top": -6.078336389972307,
+          "width": 83.2007,
+          "height": 59.634,
+          "left": -22.66785,
+          "top": -13.32834,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -2616,8 +2616,8 @@
               266.28035714285716
             ],
             "target": [
-              25.02983,
-              48.48992
+              19.02983,
+              41.23992
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -2625,7 +2625,7 @@
         }
       ],
       "metadata": {
-        "registrationKind": "derived-front-reference-initial-fit",
+        "registrationKind": "directional-brim-fit",
         "directionToCell": [
           0,
           1,
@@ -2636,9 +2636,9 @@
           6,
           7
         ],
-        "directionMappingStatus": "candidate-observation-root-visual-review-pending",
-        "approximateDirections": false,
-        "visualAcceptance": "NOT_RUN",
+        "directionMappingStatus": "local-register-checked",
+        "approximateDirections": true,
+        "visualAcceptance": "LOCAL_REVIEW",
         "originalSRetained": true
       }
     },

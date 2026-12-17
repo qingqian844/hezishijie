@@ -96,11 +96,14 @@
       if(cfg.underBody)box.insertBefore(group,record.body);else box.appendChild(group);
     }
   }
-  function fitInside(record,box,pose,direction,moving,index){
+  function fitInside(record,box,pose,direction,moving,index,closed=false){
     // The registered outline preserves the main body and face while tucking
     // the loose lid underneath headwear. The SVG art itself stays untouched.
-    loadSurfaces();
-    const path=pose?.bodyClip||(pose?null:surfaces?.[direction]?.[moving?index+1:0]);
+    // Sealed hats already have their own eyes and silhouette. Clip only the
+    // native head, never the .box parent: it also owns the hat and action.
+    // Use the same per-sprite clip lifecycle for swapping, cloning and actions.
+    if(!closed)loadSurfaces();
+    const path=closed?'M0 0Z':pose?.bodyClip||(pose?null:surfaces?.[direction]?.[moving?index+1:0]);
     const body=pose?box?.querySelector('.native-action-body-animation,.native-sit-body-animation'):record.body;
     if(!box||!path||!body){restoreClip(record);return;}
     if(record.clipped?.[0]!==body)restoreClip(record);
@@ -149,7 +152,6 @@
     const box=sprite.querySelector('.box');if(!box)return;
     const matrix=cfg.attachmentRole==='cabin'?[1,0,0,1,0,0]:idle&&frame?seatMatrix(idle,frame,cfg.headAttachment?.fit==='rigid',cfg.headAnchor?.target):null;
     if(!matrix){clearSeat(record);record.back?.remove();record.back=null;return;}
-    if(record.signature!==JSON.stringify([cfg.id,cfg.src,cfg.left,cfg.top,cfg.width,cfg.height,cfg.mirror,cfg.frame,cfg.frameClipPath,cfg.underBody,cfg.cabinAttachment])){record.back?.remove();record.back=null;}
     mount(record,cfg,box,wear);
     // Actions can append a new body without changing the outfit signature.
     // Reassert owned layers around every body, without recreating the image.
@@ -160,7 +162,9 @@
     const transform='matrix('+matrix.map(value=>Number(value.toFixed(5))).join(' ')+')';attr(record.mount,'transform',transform);
     if(record.back&&cfg.attachmentRole==='head')attr(record.back,'transform',transform);
     attr(record.mount,'data-local-hat',cfg.id);attr(record.mount,'data-head-frame',pose?pose.kind+':'+pose.frameIndex:(moving?'walk:'+index:'idle'));attr(record.mount,'data-seat-fit',cfg.headAttachment?.fit||'cabin');
-    if(cfg.attachmentRole==='head'&&cfg.headAttachment?.lidMode==='inside')fitInside(record,box,pose,direction,moving,index);
+    if(cfg.attachmentRole==='head'&&cfg.headAttachment?.lidMode==='inside'){
+      fitInside(record,box,pose,direction,moving,index,root.BoxInventory.coversBox?.(cfg));
+    }
     else restoreClip(record);
   }
   function inspect(sprite,time){

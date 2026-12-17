@@ -387,3 +387,91 @@ test('面罩内衬位于角色背后，与帽沿同帧；转身、摘帽、切�
     assert.equal(f.box.querySelector('.native-hat-lining'),null);
   }
 });
+
+test('口罩留出眼睛，背后不再显示正面；蜗牛帽、分享套装和长鼻子大象不遮眼，面具不露第二张脸',async t=>{
+  const f=fixture(3,'n95');
+  t.after(()=>{f.root.BoxAvatarGeometry.destroy();pngCache.clear();});
+  await loadDirections(f);
+  const {BoxInventory:inv,BoxAvatarGeometry:geometry}=f.root;
+  const open=['n95','10045','share','10163'];
+  const masks=['diaochan','liubei','simayi','xiahouyuan','zhangfeii','zhenji','zhoutai','zhugeliang'];
+  const faces=[0,1,2,6,7].map(wear=>{
+    const dir=(3-wear+8)%8;
+    return {wear,dir,eyes:pupilCentres(dir)};
+  });
+  let time=0;
+  for(const id of [...open,...masks]){
+    f.hat.dataset.localHat=id;
+    for(const {wear,dir,eyes} of faces){
+      f.el.classes.delete('walkani');f.body.dataset.direction=String(dir);
+      geometry.refresh();
+      const cfg=inv.describeHat(id,wear),sample=nativeAlpha(cfg);
+      assert.equal(inv.coversBox(cfg),false);
+      assert.equal(f.image().getAttribute('href'),cfg.src);
+      f.tick(time);
+      for(const [i,pupils] of eyes.entries()){
+        if(i===1)f.walk();
+        if(i)f.tick(time+(i-1)*40);
+        const [a,b,c,d,e,h]=numbers(f.seat().getAttribute('transform')),det=a*d-b*c;
+        for(const [x,y] of pupils){
+          const opacity=sample(((x-e)*d-(y-h)*c)/det,((y-h)*a-(x-e)*b)/det);
+          assert.equal(opacity<128,open.includes(id),id+' view '+wear+' frame '+i+' pupil '+x+','+y);
+        }
+      }
+      time+=720;
+    }
+    pngCache.clear();
+  }
+  f.el.classes.delete('walkani');f.hat.dataset.localHat='n95';
+  for(const wear of [0,3,4,5,7]){
+    f.body.dataset.direction=String((3-wear+8)%8);geometry.refresh();
+    const cfg=inv.describeHat('n95',wear);
+    assert.equal(f.body.getAttribute('clip-path'),null,'a mouth covering keeps the lid');
+    if(wear===4){
+      assert.equal(f.seat().nextSibling,f.body);
+      assert.ok(cfg.left>=10&&cfg.left+cfg.width<=43);
+    }else if(wear===3||wear===5)assert.equal(nativeAlpha(cfg)(25,32),0);
+    else assert.equal(f.box.lastElementChild,f.seat());
+  }
+  assert.ok(nativeAlpha(inv.describeHat('n95',0))(26.5,47.5)>=128,'covers the mouth, not the nose bridge');
+});
+
+test('全包式帽壳不露出方角，正背面落在同一底边；切回开脸帽立即还原轮廓',async t=>{
+  const f=fixture(3,'10106');t.after(()=>{f.root.BoxAvatarGeometry.destroy();pngCache.clear();});
+  await loadDirections(f);
+  const {BoxInventory:inv,BoxAvatarGeometry:geometry}=f.root;
+  const path=()=>f.box.querySelector('#'+f.body.getAttribute('clip-path').slice(5,-1)).firstChild.getAttribute('d');
+  for(const id of ['10106','zhihuihuapen','10120','sunflower','10141','10195','sunbottle','MJ','blackmj','cpkj','cpky']){
+    f.hat.dataset.localHat=id;
+    for(let wear=0;wear<8;wear++){
+      const dir=(3-wear+8)%8,cfg=inv.describeHat(id,wear);
+      f.body.dataset.direction=String(dir);geometry.refresh();
+      assert.equal(inv.coversBox(cfg),true);
+      assert.equal(path(),'M0 0Z');
+      assert.equal(f.box.getAttribute('clip-path'),null,'keep mounted shell and spring');
+      assert.equal(cfg.showFoot,true);assert.equal(cfg.showBody,true);
+      assert.equal(f.seat().getAttribute('data-local-hat'),id);
+      const sample=nativeAlpha(cfg);
+      for(const x of [24,27,30])for(const y of [25,29,33])assert.ok(sample(x,y)>=200,id+' '+wear+' solid core');
+      if(['10106','zhihuihuapen','sunbottle'].includes(id)){
+        assert.ok(Math.abs(cfg.headAnchor.target[1]-nativeAnchors[dir][0][2][1])<1.01,id+' '+wear+' base');
+      }
+    }
+    pngCache.clear();
+    f.hat.dataset.localHat='10050';geometry.refresh();
+    assert.notEqual(path(),'M0 0Z');
+  }
+  f.hat.dataset.localHat='default';geometry.refresh();
+  assert.equal(f.body.getAttribute('clip-path'),null);
+});
+
+test('长鼻子大象正面只取本格，保留耳朵、鼻子与原图集比例',async t=>{
+  const f=fixture(3,'10163');t.after(()=>{f.root.BoxAvatarGeometry.destroy();pngCache.clear();});
+  await loadDirections(f);
+  const {frame,src}=f.root.BoxInventory.describeHat('10163',0);
+  const img=png(src),right=frame.x+frame.width;
+  const filled=x=>Array.from({length:frame.height},(_,i)=>img.alpha(x,frame.y+i)).some(a=>a>=128);
+  assert.ok(filled(410));assert.ok(filled(439),'there is a neighbouring object');
+  assert.ok(right>413&&right<434);
+  for(let x=right-3;x<right;x++)assert.equal(filled(x),false);
+});
