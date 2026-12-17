@@ -85,3 +85,25 @@ button{transition:filter .12s ease;touch-action:manipulation}
 .print.done em{color:#a62417;background:#ffe898}
 button:focus-visible{outline:3px solid #246ea1;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+
+.rack-link{position:relative}
+.rack-link[data-ready]:after{content:attr(data-ready);position:absolute;right:-8px;top:-12px;border:2px solid white;border-radius:50%;width:23px;height:23px;font:bold 16px/23px sans-serif;color:white;background:#cf2221;box-shadow:1px 2px #7b2317}
+.rack-title{text-align:center;margin:5px 0 14px;font-size:23px;color:#912221;letter-spacing:3px}
+.rack{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.hat-card{
+  display:flex;align-items:center;justify-content:space-between;min-width:0;height:123px;
+  background:linear-gradient(#fffdfa,#ffe8aa);border:3px solid #c26e23;border-radius:20px;
+  padding:7px 8px 7px 4px;box-shadow:0 4px #994028,inset 0 0 0 3px white;
+}
+.hat-frame{display:block;flex:none;box-sizing:content-box;background:0 0 / 500% 100% no-repeat}
+.hat10360{background-image:url('../../assets/wear/video/10360.svg');width:69px;height:62px}
+.hat10361{background-image:url('../../assets/wear/video/10361.svg');width:80px;height:56px}
+.hat10362{background-image:url('../../assets/wear/video/10362.svg');width:91px;height:61px}
+.hat10363{background-image:url('../../assets/wear/video/10363.svg');width:73px;height:66px}
+.hat10364{background-image:url('../../assets/wear/video/10364.svg');width:76px;height:62px}
+.hat10359{background-image:url('../../assets/wear/video/10359.svg');width:75px;height:50px}
+.hat-info{display:grid;justify-items:center;gap:8px}
+.hat-info strong{font-size:17px;color:#98201b}
+.hat-info small{white-space:nowrap;font-size:14px}
+.hat-card button,.owned{text-align:center;padding:8px 6px;min-width:59px;font-size:15px}
+.owned{color:#136949;font-weight:bold}

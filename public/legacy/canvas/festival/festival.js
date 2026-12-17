@@ -4,6 +4,7 @@
   'use strict';
   const topics=['过腊八喽','准备过大年','合家欢乐','正月闹新春','喜闹元宵'];
   const foods=['红枣','鲜肉','白菜','冬笋','猪蹄'];
+  const costumes=[['10360','小小鞭炮'],['10361','红鲤鱼'],['10362','小小财神'],['10363','旺福小蛇'],['10364','炫彩荷花灯'],['10359','福气小棉袄']];
   const directions={find:'选一选 · 不分先后',word:'填一填 · 按空格顺序',sort:'排一排 · 按先后顺序',riddle:'猜一猜 · 单选'};
   let chapter=-1,step=0;
   function verify({festival:f,receipt:r,profile,replayed},body,same){
@@ -21,7 +22,22 @@
         seen.add(s.ticket);
       }
     }
+    if(!Array.isArray(profile.inventory.caps)||!Array.isArray(f.hats)||f.hats.length!==costumes.length)return false;
+    for(const [i,h] of f.hats.entries()){
+      const [id,name]=costumes[i];
+      if(h?.id!==id||h.name!==name||h.chapter!==(i===5?null:i)||!(/^[0-9a-f]{32}$/).test(h.ticket)||seen.has(h.ticket)||
+        !['ready','owned','reserved','claimed','locked'].includes(h.status))return false;
+      seen.add(h.ticket);
+      const complete=(i===5?f.chapters:[f.chapters[i]]).every(c=>c.steps.every(s=>s.done));
+      if(h.status==='ready'&&!complete||h.status==='locked'&&complete||
+        (h.status==='owned')!==profile.inventory.caps.some(row=>Array.isArray(row)&&String(row[0])===id))return false;
+    }
     if(!body)return true;
+    if(body.action==='claimHat'){
+      const h=f.hats.find(item=>item.id===body.hatId);
+      return h&&h.ticket===body.ticket&&r.ticket===h.ticket&&r.hatId===h.id&&typeof r.changed==='boolean'&&
+        (h.status==='owned'||h.status==='claimed'&&(!r.changed||replayed===true));
+    }
     const c=f.chapters[chapter],s=c?.steps[step];
     return s&&r.ticket===s.ticket&&r.ticket===body.ticket&&Array.isArray(r.selection)&&r.selection.length===s.need&&
       r.selection.every((n,k)=>body.selection[k]===n)&&typeof r.changed==='boolean'&&typeof r.correct==='boolean'&&
@@ -29,6 +45,44 @@
         Number.isSafeInteger(r.revision)&&r.revision<=profile.revision&&
         (replayed===true&&profile.revision>r.revision||
           profile.inventory.items.some(row=>Array.isArray(row)&&row[1]===c.material.id&&row[0]===c.material.name)));
+  }
+
+  function wardrobe(ui,show,result){
+    const {source,list,nav,note,button,el,go,send}=ui;
+    const {hats,chapters}=source.festival;
+    list.replaceChildren(el('h2','新春衣架','rack-title'));
+    nav.replaceChildren();
+    const rack=el('div',null,'rack');list.append(rack);
+    for(const [i,h] of hats.entries()){
+      const card=el('div',null,'hat-card');
+      const art=el('span',null,'hat-frame hat'+h.id);
+      art.setAttribute('aria-hidden','true');
+      const info=el('div',null,'hat-info'),chapterName=i<5?chapters[i].name:'全部五章';
+      info.append(el('strong',h.name),el('small',chapterName));
+      card.append(art,info);
+      if(h.status==='ready'){
+        const claim=button(card,'领取',()=>send({action:'claimHat',hatId:h.id,ticket:h.ticket}),'accept');
+        claim.setAttribute('aria-label','领取'+h.name);
+      }else if(h.status==='locked'){
+        const index=i<5?i:chapters.findIndex(c=>c.steps.some(s=>!s.done));
+        const more=button(card,'点灯',()=>show(index),'quiet');
+        more.setAttribute('aria-label',i===5?'继续点灯集齐五章':'前往'+chapterName);
+      }else{
+        card.append(el('b',({owned:'已拥有',reserved:'托管中',claimed:'已领过'})[h.status],'owned'));
+      }
+      rack.append(card);
+    }
+    const h=result&&hats.find(h=>h.id===result.hatId);
+    note(h?h.name+(h.status==='owned'?'已放入背包，打开「背包 → 盒帽」就能戴。':'已领取过，不会重复发放。'):
+      '每章点完灯笼可免费领一顶盒帽，五章集齐再领福气小棉袄。每款只领一次，不扣年货。');
+    button(nav,'回广场',()=>go(),'quiet');
+    button(nav,'回去点灯',()=>show(chapter,step),'accept').focus();
+  }
+
+  function rackButton(ui,show){
+    const b=ui.button(ui.nav,'新春衣架',()=>wardrobe(ui,show),'rack-link');
+    const n=ui.source.festival.hats.filter(h=>h.status==='ready').length;
+    if(n){b.setAttribute('data-ready',String(n));b.title='可领取 '+n+' 款盒帽';}
   }
 
   function draw(ui){
@@ -46,6 +100,7 @@
       chapter=i;step=j??first(chapters[i]);
       list.replaceChildren();nav.replaceChildren();draw({...ui,body:null});
     }
+    if(body?.action==='claimHat'){wardrobe(ui,show,receipt);return;}
     const tabs=el('div',null,'seasons');
     list.append(tabs);
     const art=i=>{
@@ -111,12 +166,13 @@
       submit=button(nav,'交给年年',()=>send({action:'finish',ticket:card.ticket,selection:[...selected]}),'accept');
       pickers[0].focus();
     }
-    button(nav,'年画册',()=>collection(ui,show,art),'album');
+    button(nav,'年画册',()=>collection(ui,show,art),'album');rackButton(ui,show);
     repaint();
     if(result&&!result.correct)note(result.feedback,true);
   }
 
-  function collection({source,list,nav,note,button,el,go},show,art){
+  function collection(ui,show,art){
+    const {source,list,nav,note,button,el,go}=ui;
     const {chapters}=source.festival;
     const all=chapters.every(c=>c.steps.every(s=>s.done));
     const seats=el('div',null,'seats');
@@ -129,7 +185,9 @@
     }
     note('这里记的是每章领过的年货。查看现有数量请打开背包 → 材料 → 公民。');
     button(nav,'回广场',()=>go(),'quiet');button(nav,'返回闯关',()=>show(chapter,step),'accept').focus();
+    rackButton(ui,show);
   }
 
-  root.BoxCounter({path:'/api/festival',verify,draw,changes:r=>r.receipt.changed});
+  root.BoxCounter({path:'/api/festival',verify,draw,changes:r=>r.receipt.changed,
+    watch:p=>[p.inventory?.items,p.inventory?.caps]});
 })(window);

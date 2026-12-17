@@ -46,3 +46,24 @@ test('欢乐闹新年重试仅核对原收据，角色切换、进度不同步�
   c.owner.scene='1';c.events['box:scenechanged']();await c.reply(c.result());
   assert.equal(c.messages.at(-1).type,'box-world-close-game');assert.equal(c.adopted.length,0);
 });
+
+test('新春衣架：逐章亮灯，一键领一顶；断线核对、重复点击不会重复领取，锁定款可跳到对应章节',async t=>{
+  const c=await board(t);
+  c.tap('新春衣架');assert.equal(c.btn('领取小小鞭炮'),undefined);c.tap('回去点灯');
+  for(const pick of [['红豆','小米','糯米'],['挑米','淘洗','小火煮'],['红枣']]){
+    c.play(pick);await c.reply(c.result());if(pick.length>1)c.tap('下一步');
+  }
+  c.tap('新春衣架');
+  const n=c.requests.length,claim=c.tap('领取小小鞭炮');claim.click();
+  assert.equal(c.requests.length,n+1);const msg=c.requests.at(-1).body;
+  assert.deepEqual(Object.keys(msg).sort(),['action','hatId','requestId','ticket']);
+  assert.equal(msg.hatId,'10360');assert.equal(msg.action,'claimHat');
+  const ok=c.result();c.pending.shift().reject(Error('断线'));await new Promise(r=>setImmediate(r));
+  c.tap('核对收据');assert.equal(c.requests.at(-1).body.requestId,ok.receipt.requestId);
+  const v=c.result();assert.equal(v.replayed,true);await c.reply(v);
+  assert.equal(c.owner.inventory.caps.filter(row=>row[0]==='10360').length,1);
+  assert.equal(c.btn('领取小小鞭炮'),undefined);assert.match(c.byId('hint').textContent,/小小鞭炮/);
+  c.tap('回去点灯');c.tap('准备过大年');assert.ok(c.btn('红灯笼'));
+  c.tap('新春衣架');c.tap('前往喜闹元宵');assert.ok(c.btn('满月'));
+  assert.equal(c.owner.inventory.items.length,3);
+});

@@ -10,7 +10,7 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-162','local-bootstrap.js?v=video-162','local-audio.js','local-mobile.js','local-loading.js?v=video-162','script/lib/sweetalert.js',
+    'game.html','local-game.js?v=video-162','local-bootstrap.js?v=video-162','local-audio.js','local-mobile.js','local-loading.js?v=video-163','script/lib/sweetalert.js',
     'local-scene-loading.js?v=video-161','local-scenes.js?v=video-162','local-quay.js','local-voyage.js?v=video-98','local-inventory.js?v=video-162','local-backpack.js?v=video-143','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-150','local-avatar-actions.js?v=video-49','local-online.js?v=video-161','local-companions.js?v=video-143','local-spirit-pairs.js?v=video-58','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-102',
     'local-scene-companions.js?v=video-20','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-124','local-travel.js','local-travel-routes.js?v=video-73','local-farm-supplies.js?v=video-37','local-farm.js?v=video-66','local-farm-guide.js?v=video-36',
@@ -27,7 +27,7 @@
     'local-teams.css?v=video-51','local-citizen.css','css/swal-heziify.css','local-game.css?v=video-158','local-inventory.css?v=video-148','local-backpack.css?v=video-65','local-online.css',
     'local-companions.css?v=video-143','local-spirit-pairs.css?v=video-58','local-spirit-learning.css?v=video-67','local-spirit-chat.css?v=video-11','local-scene-companions.css','local-appearance.css','local-scene-decorations.css?v=video-93',
     'local-travel.css?v=video-73','local-native-action.css','local-updated-scenes.css?v=video-153','local-world-atlas.css?v=video-74','local-box-crystals.css',
-    'local-crystal-wearables.js?v=video-160','local-hat-directions.js?v=video-148','local-box-crystals.js','local-world-battles.js?v=video-77','local-world-atlas.js?v=video-74','local-audio-controls.js','local-music-week.css?v=video-155',
+    'local-crystal-wearables.js?v=video-163','local-hat-directions.js?v=video-148','local-box-crystals.js','local-world-battles.js?v=video-77','local-world-atlas.js?v=video-74','local-audio-controls.js','local-music-week.css?v=video-155',
     'local-music-week.js?v=video-155'
   ]);
   const episode2=local([

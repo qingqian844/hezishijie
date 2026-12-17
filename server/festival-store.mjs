@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {FESTIVAL_HATS} from './festival-catalog.mjs';
 
 // The original citizen item list records chapter titles and the steps that
 // grant ingredients, not the puzzles themselves. These are local activities.
@@ -43,7 +44,7 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'FESTIVAL_'+code,ms
 const invalid=()=>fail('INPUT','请按灯笼上的题目选择。',400);
 const key=(chapter,step)=>chapter+':'+step;
 
-export function createFestivalStore({db,one,run,transaction,requireProfile,persist,getLiveActor}){
+export function createFestivalStore({db,one,run,transaction,requireProfile,persist,getLiveActor,isItemReserved}){
   // One row per completed stop. No event window, automatic renewal or per-day
   // economy. A retry can only refer to the original successful step.
   db.exec(`CREATE TABLE IF NOT EXISTS festival_steps(
@@ -52,8 +53,15 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
     step INTEGER NOT NULL CHECK(step BETWEEN 0 AND 3),
     request_id TEXT NOT NULL, receipt TEXT NOT NULL CHECK(json_valid(receipt)),
     PRIMARY KEY(account,chapter,step), UNIQUE(account,request_id)
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS festival_hats(
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, hat_id TEXT NOT NULL,
+    request_id TEXT NOT NULL, receipt TEXT NOT NULL CHECK(json_valid(receipt)),
+    PRIMARY KEY(account,hat_id), UNIQUE(account,request_id)
   ) STRICT;`);
   const rows=db.prepare('SELECT chapter,step FROM festival_steps WHERE account=?');
+  const claims=db.prepare('SELECT hat_id FROM festival_hats WHERE account=?');
+  const owned=(p,id)=>p.inventory.caps.some(row=>String(row[0])===id);
   function current(account,ctx){
     const p=requireProfile(account),actor=ctx?.sessionId&&getLiveActor(account,{sessionId:ctx.sessionId});
     if(!actor||actor.scene!=='newYearPlaza'||actor.scene!==p.scene||actor.server!==p.server)
@@ -69,26 +77,51 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
         ticket:ticket(profile,i,j),done:completed.has(key(i,j))
       }))
     }));
-    return {profile,festival:{account,server,scene,chapters}};
+    const claimed=new Set(claims.all(account).map(r=>r.hat_id));
+    const complete=ch=>ch.steps.every(s=>s.done);
+    const hats=FESTIVAL_HATS.map(({id,name,chapter})=>{
+      const ready=chapter===null?chapters.every(complete):complete(chapters[chapter]);
+      const status=owned(profile,id)?'owned':claimed.has(id)?'claimed':!ready?'locked':
+        isItemReserved(account,id)?'reserved':'ready';
+      return {id,name,status,chapter,ticket:ticket(profile,'hat',id)};
+    });
+    return {profile,festival:{account,server,scene,chapters,hats}};
   }
   function festivalAction(account,body,ctx){
-    const {action,selection,ticket:token,requestId}=body||{};
-    if(action!=='finish'||typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||
-       typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token)||!Array.isArray(selection)||
-       selection.length>3||new Set(selection).size!==selection.length||Object.keys(body).length!==4)invalid();
+    const {action,selection,ticket:token,requestId,hatId}=body||{};
+    const claim=action==='claimHat';
+    if(typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||Array.isArray(body)||
+       typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token)||Object.keys(body).length!==4)invalid();
+    if(claim?!FESTIVAL_HATS.some(h=>h.id===hatId):
+      (action!=='finish'||!Array.isArray(selection)||selection.length>3||new Set(selection).size!==selection.length))invalid();
     return transaction(()=>{
       const p=current(account,ctx),result=view(p),chapters=result.festival.chapters;
-      const i=chapters.findIndex(ch=>ch.steps.some(step=>step.ticket===token));
-      if(i<0)fail('STALE','年画已经换过了，请刷新后再来。');
-      const chapter=chapters[i],j=chapter.steps.findIndex(step=>step.ticket===token),card=chapter.steps[j];
-      if(selection.length!==card.need||!Array.from(selection).every(n=>Number.isInteger(n)&&n>=0&&n<card.choices.length))invalid();
-      const prior=one('SELECT receipt FROM festival_steps WHERE account=? AND request_id=?',account,requestId);
+      const hat=claim&&result.festival.hats.find(h=>h.id===hatId);
+      const i=claim?-1:chapters.findIndex(ch=>ch.steps.some(step=>step.ticket===token));
+      if(claim?hat.ticket!==token:i<0)fail('STALE','请重新打开新春广场的年货铺。');
+      const prior=one(`SELECT receipt FROM festival_steps WHERE account=? AND request_id=?
+        UNION ALL SELECT receipt FROM festival_hats WHERE account=? AND request_id=?`,account,requestId,account,requestId);
       if(prior){
         const receipt=JSON.parse(prior.receipt);
-        if(receipt.ticket!==token||JSON.stringify(receipt.selection)!==JSON.stringify(selection))
+        if(receipt.ticket!==token||receipt.action!==action||receipt.hatId!==hatId||
+           JSON.stringify(receipt.selection)!==JSON.stringify(selection))
           fail('CONFLICT','这张收据和本次选择不同，请刷新。');
         return {...result,receipt,replayed:true};
       }
+      if(claim){
+        if(hat.status==='locked')fail('LOCKED','请先点亮对应章节的灯笼。');
+        if(hat.status==='reserved')fail('RESERVED','这顶盒帽还在跳蚤市场托管中。');
+        const receipt={action,requestId,hatId,ticket:token,changed:hat.status==='ready'};
+        if(receipt.changed){
+          if(p.inventory.caps.length>=10000)fail('FULL','盒帽背包已满，请整理后再来。');
+          p.inventory.caps.push([hat.id,hat.name,0,'Infinity','festival-v1']);
+          persist(p);hat.status='owned';receipt.revision=p.revision;
+          run('INSERT INTO festival_hats VALUES(?,?,?,?)',account,hat.id,requestId,JSON.stringify(receipt));
+        }
+        return {...result,receipt,replayed:false};
+      }
+      const chapter=chapters[i],j=chapter.steps.findIndex(step=>step.ticket===token),card=chapter.steps[j];
+      if(selection.length!==card.need||!Array.from(selection).every(n=>Number.isInteger(n)&&n>=0&&n<card.choices.length))invalid();
       if(j&&!chapter.steps[j-1].done)fail('ORDER','请先点亮上一盏灯笼。');
       const {answer,hint}=book[i].steps[j];
       const correct=selection.every((n,k)=>card.kind==='find'?answer.includes(card.choices[n]):answer[k]===card.choices[n]);
@@ -97,7 +130,6 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
         feedback:correct?hint:'再试试：'+hint};
       result.receipt=receipt;result.replayed=false;
       if(!correct||card.done)return result;
-      card.done=true;
       if(changed){
         if(p.inventory.items.length>=500)fail('FULL','道具背包已满。整理后再来完成这一步吧。');
         p.inventory.items.push([chapter.material.name,chapter.material.id,3]);
@@ -105,7 +137,7 @@ export function createFestivalStore({db,one,run,transaction,requireProfile,persi
       }
       receipt.revision=p.revision;
       run('INSERT INTO festival_steps VALUES(?,?,?,?,?)',account,i,j,requestId,JSON.stringify(receipt));
-      return result;
+      return {...view(p),receipt,replayed:false};
     });
   }
   return {getFestival:(account,ctx)=>view(current(account,ctx)),festivalAction};

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
 import {createStore} from '../server/store.mjs';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 
@@ -107,4 +108,60 @@ test('欢乐闹新年 HTTP：检查会话、广场、分服、票据和实际选
   p.visit('1');assert.equal((await send(p,'festival')).status,409);
   p.visit('newYearPlaza');x.actors.get(p.account).sessionId='away';
   assert.equal((await send(p,path,b)).status,409);assert.deepEqual(events,[granted]);
+});
+
+test('新春衣架按章领帽；主动领取才能佩戴，不动年货与钱包，六款可转向，不寄售',async t=>{
+  const {x,p,cmd,act,read}=fixture(t),send=await activityApi(t,x);
+  const start=p.profile(),clothes=['小小鞭炮','红鲤鱼','小小财神','旺福小蛇','炫彩荷花灯','福气小棉袄'];
+  const rack=()=>read().festival.hats;
+  assert.deepEqual(rack().map(h=>h.name),clothes);
+  assert.ok(rack().every(h=>h.status==='locked'));
+  const claim=i=>({action:'claimHat',hatId:rack()[i].id,ticket:rack()[i].ticket,requestId:randomUUID()});
+  const post=b=>send(p,'festival/action',b);
+  assert.throws(()=>x.store.updateProfile(p.account,{outfit:{hat:'10359'}}),{code:'ITEM_NOT_OWNED'});
+  for(const bad of [{cost:0},{chapter:0},{hatId:'10317'},{hatId:10360},{requestId:'x'},{ticket:'invalid'},{quantity:1}]){
+    assert.equal((await post({...claim(0),...bad})).status,400);
+  }
+  assert.equal((await post({...claim(0),ticket:claim(1).ticket})).status,409);
+  for(const [i,name] of clothes.entries()){
+    const id=String(i===5?10359:10360+i),b=claim(i);
+    assert.equal(b.hatId,id);
+    if(i<5){
+      for(let j=0;j<solutions[i].length;j++){
+        assert.equal((await post(b)).status,409);assert.equal((await post(claim(5))).status,409);
+        act(cmd(i,j));
+      }
+    }
+    const before=p.profile();assert.equal(rack()[i].status,'ready');assert.equal(before.inventory.caps.length,start.inventory.caps.length+i);
+    const pair=await Promise.all([post(b),post(b)]);
+    assert.equal(pair.filter(v=>v.replayed).length,1);assert.ok(pair.every(v=>v.status===200&&v.receipt.hatId===id));
+    const row=p.profile().inventory.caps.at(-1);assert.deepEqual(row,[id,name,0,'Infinity','festival-v1']);
+    assert.equal(fleaItemDescriptor('caps',row),null);
+    assert.equal(rack()[i].status,'owned');assert.equal(p.profile().revision,before.revision+1);
+    const retry=await post(claim(i));assert.equal(retry.status,200);assert.equal(retry.receipt.changed,false);
+    assert.deepEqual(retry.profile.inventory.items,before.inventory.items);assert.deepEqual(retry.profile.outfit,before.outfit);
+    assert.equal(x.store.updateProfile(p.account,{outfit:{hat:id}}).outfit.hat,id);
+    if(!i)assert.equal((await post({...claim(5),requestId:b.requestId})).status,409);
+  }
+  const end=p.profile();assert.equal(end.inventory.caps.length,start.inventory.caps.length+6);
+  assert.equal(end.coins,start.coins);assert.equal(end.bankCoins,start.bankCoins);assert.equal(end.inventory.items.length,15);
+  assert.equal(x.db.prepare('SELECT COUNT(*) n FROM festival_hats').get().n,6);
+  const s2=createStore({filename:x.filename,getLiveActor:a=>x.actors.get(a)});
+  try{assert.deepEqual(s2.getFestival(p.account,p.context).festival.hats,rack());}finally{s2.close();}
+});
+
+test('新春衣架尊重历史拥有、背包容量和原领取记录；领取失败或离场后没有孤立收据',t=>{
+  const {x,p,act,cmd,read}=fixture(t),h=()=>read().festival.hats[0];
+  for(let i=0;i<3;i++)act(cmd(0,i));
+  const b={action:'claimHat',hatId:h().id,ticket:h().ticket,requestId:randomUUID()};
+  const set=caps=>x.db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.caps',json(?)) WHERE account=?").run(JSON.stringify(caps),p.account);
+  const old=p.profile().inventory.caps;
+  set([...old,['10360','小小鞭炮',0,'Infinity']]);
+  assert.equal(h().status,'owned');assert.equal(act(b).receipt.changed,false);
+  set(Array.from({length:10000},()=>['rookie','新手帽',0,'Infinity']));assert.throws(()=>act(b),{code:'FESTIVAL_FULL'});
+  set(old);p.visit('1');assert.throws(()=>act(b),{code:'FESTIVAL_ROOM'});p.visit('newYearPlaza');
+  x.db.exec("CREATE TRIGGER test_cap BEFORE INSERT ON festival_hats BEGIN SELECT RAISE(ABORT,'no-hat');END;");
+  assert.throws(()=>act(b),/no-hat/);assert.deepEqual(p.profile().inventory.caps,old);
+  x.db.exec('DROP TRIGGER test_cap');assert.equal(act(b).receipt.changed,true);
+  set(old);assert.equal(h().status,'claimed');assert.equal(act({...b,requestId:randomUUID()}).receipt.changed,false);
 });

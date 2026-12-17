@@ -365,7 +365,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const postal=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
   const spirits=createSpiritStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
-  const festival=createFestivalStore({db,one,run,transaction,requireProfile,persist,getLiveActor});
+  const festival=createFestivalStore({db,one,run,transaction,requireProfile,persist,getLiveActor,
+    isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const hatSkills=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});
   const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),

@@ -1,5 +1,5 @@
 /**
- * 手绘商城第 04、06、07、08 页装备、公民打造盒帽、职业帽及第 02 页两辆车的转向图。
+ * 手绘商城第 04、06、07、08 页装备、公民打造盒帽、职业帽、新年帽及第 02 页两辆车的转向图。
  * 运行：node scripts/draw-video-wear.mjs [--check]
  * 无外部下载、渲染器或原图依赖；单位为角色原生 53px 框的像素。
  * 每幅帽子局部 (0,0) 为前额接触点。图集顺序 S SE E NE N；
@@ -518,5 +518,93 @@ hat('10319','小小厨师帽',78,53,13,(i,x,back)=>{
       l('M-3 -3Q-4 -1 -2 0L-2 4M1 4L2 -3 3 1 2 1',ink,1.4)+glint(-2.3,-4,1.2)));
 });
 
-if(written.size!==43)throw Error('Incomplete video art set: '+written.size);
+// 欢乐闹新年。六套图形在帽檐处共用头部锚点；正面图案随头转，
+// 后视图露出系带、尾巴或花托，不把正脸像贴纸一样带到脑后。
+const festivalFront=[0,10,20,15,0];
+const festivalRear=[0,-13,-22,-12,0];
+function coin(x,y,s=1){
+  return at(x,y,c(0,0,8,gradient('gold'))+c(0,0,6,'none','#d77a19',.9)+
+    p('M-2 -2H2V2H-2Z','#b15818',ink,.85)+glint(-3,-4,1.35),s);
+}
+function yuan(x,y,s=1){
+  return at(x,y,e(0,-1,10,6,gradient('gold'))+
+    p('M-17 -6Q0 4 17 -6L11 5Q0 11 -11 5Z',gradient('gold'))+
+    l('M-6 -4Q-1 -8 4 -5','#fff7a9',2)+glint(7,1),s);
+}
+hat('10359','福气小棉袄',82,40,15,(i,x,back)=>{
+  const center=back?festivalRear[i]:festivalFront[i],coat=gradient('red');
+  const arm=p('M16 -28Q29 -26 38 -10L31 0L19 -6Z',coat)+
+    p('M35 -16L39 -12L33 0L28 -2Z',gradient('frost'))+l('M32 -15L26 -4',gold,2);
+  const collar=at(center*.55,-27,g('scale('+(i===2 ? .65:1)+' 1)',
+    p(back?'M-16 -1Q-4 -13 16 -1L12 3Q0 -1 -12 3Z':'M-16 -1Q-4 -13 16 -1L9 5Q0 -3 -9 5Z',gradient('frost'))+
+    (!back?p('M-13 1Q-9 1 0 6L-4 10L-18 4ZM0 6L13 0L18 4L4 10Z',white):'')));
+  return (i===0||i===4?pair(arm):g('scale(-1 1)',arm)+(i===2?'':arm))+
+    p('M-26 -3L-22 -25Q0 -36 22 -25L26 -3Z',coat)+collar+
+    (back?at(center,-12,p('M0 -11L11 0L0 11L-11 0Z',gold)+l('M-4 -4H4V4H-4ZM0 -5V5M-5 0H5',red,1.7)):
+    at(center*.82,-11,l('M0 -6V8',gold,2)+times(2,n=>at(0,n*6-3,p('M0 0C-7 -4 -10 4 0 0C12 5 7 -4 0 0Z',gold,ink,.95)+c(0,0,1.6,gold)))))+
+    cuff(i,gradient('red'),gold)+
+    (back?bow(center*.5,-4,.56,gold):'');
+});
+hat('10360','小小鞭炮',76,53,15,(i,x,back)=>{
+  const barrel=(a,b,angle,s)=>at(a,b,g('rotate('+angle+')',
+    p('M-7 -11H7V10Q0 15 -7 10Z',gradient('red'))+
+    e(0,-11,7,3,gradient('gold'))+e(0,-11,4,1.8,'#742426')+
+    l('M-6 -6Q0 -3 6 -6M-6 7Q0 10 6 7',gold,2.5)+l('M-4 -2V3',white,1.6)),s);
+  const spark=at(festivalRear[i]*.75,-43,times(5,n=>g('rotate('+n*72+')',l('M0 -4V-7','#ffe58a',2)))+gem(0,0,3,gold));
+  return cap(i,gradient('red'))+barrel(-17,-21,-32,.97)+barrel(17,-21,32,.97)+
+    l('M0 -34Q-7 -38 '+festivalRear[i]*.75+' -43',ink,2.8)+barrel(festivalRear[i]*.25,-30,-10+i*4,1.18)+spark+
+    cuff(i,gradient('red'),gold)+
+    (back?at(festivalRear[i],-10,bow(0,0,.84,gold)+l('M-3 3L-8 10M3 3L8 10',gold,2)):coin(festivalFront[i],-9,.99));
+});
+hat('10361','红鲤鱼',88,47,14,(i,x,back)=>{
+  const face=at(festivalFront[i],-15,g('scale('+(i===2 ? .69:1)+' 1)',
+    (i===2?eye(0,-2,3.2):pair(eye(8,-2,3.2)))+
+    pair(l('M0 2Q9 1 15 6','#ffa12b',1.8))+
+    e(0,3,3.4,2.8,'#ffb893')+e(0,3,1.4,1,'#a52519')));
+  const tail=at(festivalRear[i],-22,g('rotate('+[0,-25,-45,-33,0][i]+')',
+    p('M0 0C-18 -1 -17 -16 -12 -20Q-3 -18 0 -10Q3 -18 13 -20C19 -7 13 -2 0 0Z',gradient('flame'))+
+    pair(l('M3 -5Q9 -9 10 -14','#ffe280',1.6))));
+  const fin=p('M17 -15Q34 -26 35 -17Q32 -6 19 -6Z',gradient('flame'))+l('M24 -12L31 -17','#ffd54a',2);
+  return (!back?tail:'')+pair(fin)+cap(i,gradient('red'))+
+    times(3,n=>at((n-1)*9,-22,l('M-4 0Q0 7 4 0','#ffb02b',1.6)))+
+    cuff(i,gradient('flame'),'#fff1a1')+(back?tail+coin(festivalRear[i],-5,.53):face);
+});
+hat('10362','小小财神',100,51,16,(i,x,back)=>{
+  const wing=p('M20 -24L40 -34Q49 -35 46 -26L40 -19L25 -15Z',gradient('ink'))+
+    l('M27 -21L38 -27',gold,2)+gem(41,-28,3,red);
+  const center=back?festivalRear[i]:festivalFront[i];
+  return g('scale('+[1,.88,.69,.88,1][i]+' 1)',pair(wing))+cap(i,gradient('ink'))+
+    p('M-20 -19Q-17 -37 0 -39Q17 -37 20 -19L16 -8H-16Z',gradient('red'))+
+    yuan(center*.35,-38,1.03)+l('M-22 -12Q0 -17 22 -12',gold,2)+
+    cuff(i,gradient('ink'),gold)+(back?bow(center,-8,.9,red):
+      at(center*.84,-11,p('M0 -10L9 0L0 9L-9 0Z',gradient('gold'))+gem(0,0,4,'#52dfb7')));
+});
+hat('10363','旺福小蛇',80,58,14,(i,x,back)=>{
+  const axis=back?festivalRear[i]:festivalFront[i];
+  const bend=axis*.55;
+  const snake=p('M-5 -10Q-23 -25 -7 -36L4 -33Q-10 -24 11 -18Q31 -8 12 -5Z',gradient('leaf'))+
+    l('M-4 -31Q-14 -23 6 -16','#ffef94',3)+
+    at(1,-35,e(0,0,16,12,gradient('leaf'))+
+    (back?coin(-2,-1,.7):g('translate('+(i===2?6:i*2)+' 1)',
+      (i===2?eye(0,0):pair(eye(7,0,2.5)))+l('M-4 4Q0 7 5 4')+l('M1 6L2 10L5 11M2 10L1 12','#d3273a',1.45)))+
+    at(0,-10,p('M-10 0Q0 -13 10 0Z',gradient('red'))+l('M-9 0H10',gold,2)+gem(0,-6,2.6,gold)));
+  return cap(i,gradient('leaf'))+at(bend,-1,snake)+
+    p('M-28 -5Q-14 -13 -2 -8Q17 -2 29 -11C37 6 6 4 -2 0Q-15 -4 -28 3Z',gradient('leaf'))+
+    at(axis*.8,-5,bow(0,0,.73,gradient('red'))+gem(0,0,2,gold));
+});
+hat('10364','炫彩荷花灯',84,54,14,(i,x,back)=>{
+  const axis=back?festivalRear[i]:festivalFront[i];
+  const petal=(a,t,s,color)=>at(a,-7,g('rotate('+t+')',
+    p('M0 0Q-18 -12 0 -31Q18 -12 0 0Z',gradient(color))+
+    l('M0 -5V-17',white,1.4)),s);
+  return cap(i,gradient('leaf'))+pair(petal(5,51,1.22,back?'teal':'pink'))+
+    pair(petal(3,26,1.26,back?'pink':'grape'))+
+    at(axis*.45,0,petal(0,0,1.35,back?'grape':'pink'))+
+    at(axis*.67,-23,e(0,0,8.2,10.9,gradient('gold'))+
+      l('M-4 -7Q-8 -1 -3 7M4 -7Q8 -1 3 7','#ff7518',1.35)+gem(0,-10,2.5,gold)+glint(-2,-5,1.8))+
+    pair(p('M0 -2Q-15 -15 -32 -10Q-21 4 0 -2Z',gradient('leaf')))+
+    cuff(i,gradient('teal'),'#b8ffe7')+gem(axis,-5,4,back?sky:pink);
+});
+
+if(written.size!==49)throw Error('Incomplete video art set: '+written.size);
 console.log(written.size+' SVGs '+(checking?'verified':'drawn')+', '+Object.keys(sizes).length+' five-view hat strips.');
