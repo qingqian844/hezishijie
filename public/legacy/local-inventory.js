@@ -9,7 +9,7 @@
   // art happens to include the box. Numeric catalog IDs and preserved source
   // aliases must agree for both the owner and every remote avatar.
   const MEMBER_IDS=new Set(['zztest','10110','10075','10224','paopaotun','10197','10196','10191','10192']);
-  const TRANSPORT_IDS = new Set(['snailcar','40000','40001','40002','40004','f6','40005','40006','zhentan007','40007','paopaohu','40008','tieniuiniu','40009','40028','40029','40034','teacup','aomamabanma','falalabaozi']);
+  const TRANSPORT_IDS = new Set(['snailcar','40000','40001','40002','40004','f6','40005','40006','zhentan007','40007','paopaohu','40008','tieniuiniu','40009','40028','40029','40030','40031','40032','40033','40034','teacup','aomamabanma','falalabaozi']);
   const FLOAT_IDS = new Set(['swim','10040','shark','10033','space','10007','no7','10020','bee','10112','ghost','soul','ice','10159','airballon','10119','smile','cloud','change','mooncake']);
   function motionFor(id) {
     id = String(id || 'default');
@@ -133,6 +133,21 @@
       cfg.attachmentRole === 'head' && ATTACHMENT_ROLES[cfg.id] === 'head' && motionFor(cfg.id) !== 'ride' &&
       window.BoxHatDirections?.isDescriptor?.(cfg) === true;
   }
+  // S, SE, E, NE, N, NW, W, SW. The old costume's n.png actually
+  // faces NE, so the numeric vehicle uses a separate straight rear view.
+  function paddockCar(id,dir){
+    const vehicleDirection=['S','SE','E','NE','N','NW','W','SW'][dir];
+    const position=(src,width,height,mirror)=>({id,vehicleDirection,src,width,height,mirror,
+      left:26-width/2,top:65-height,paddingBottom:0,showFoot:false,showBody:false,scale:1});
+    if(id==='40031'){
+      const files=['s','se','e','ne','n','nw','w','sw'],i=Math.min(dir,8-dir);
+      const width=[96,103,102,97,96][i],height=width*[259/288,279/309,261/291,244/288,270/285][i];
+      const src=dir===4?'canvas/driving_license/40031-n.svg':ASSET+'wear/custom/shituotuo/'+files[dir]+'.png';
+      return position(src,width,height,dir>0&&dir<4);
+    }
+    return {...position('canvas/driving_license/'+id+'.svg',116,104.4,dir>4),
+      frame:{x:160*Math.min(dir,8-dir),y:0,width:160,height:144,sheetWidth:800,sheetHeight:144}};
+  }
   function describeSourceHat(id, direction = 0) {
     id = String(id || 'default');
     if (ATTACHMENT_ROLES[id] === 'head') {
@@ -146,6 +161,10 @@
       return {id,src:ASSET+'wear/'+file,width,height,top,left,mirror,showBody:sceneHat==='shark',showFoot:false,scale:1,paddingBottom:0,hatMotion:sceneHat+'-nw'};
     }
     if (id === 'default') return null;
+    if(/^4003[0-3]$/.test(id)){
+      const dir=((Math.trunc(Number(direction))||0)%8+8)%8;
+      return paddockCar(id,Number.isFinite(dir)?dir:0);
+    }
     if (id === '40034' || id === 'teacup') {
       const parsed = Number(direction);
       const dir = (((Number.isFinite(parsed) ? Math.trunc(parsed) : 0) % 8) + 8) % 8;
@@ -532,7 +551,8 @@
       if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);
       if(kind==='items'&&id==='12044')item.description='魔法树屋的信物。可在各地召唤已选择的个性精灵，使用后仍然保留。';
       if(kind==='items'&&id==='drivingLicense')item.description='初级驾驶证。可驾驶商城的小车，也可以去赛车场舞台参加中级路考。';
-      if(kind==='items'&&id==='12072')item.description='在赛车场通过三关路考获得。开更高级的小车啦！';
+      if(kind==='items'&&id==='12072')item.description='在赛车场通过三关路考获得。点舞台边的「小车贴士」看看中级车吧！';
+      if(kind==='transports'&&/^4003[0-3]$/.test(id))item.description='赛车场 · 中级小车。需要中级驾照，没电时可到火焰山用充电卡。';
       if(kind==='items'&&id==='12053')item.description='赛车场好友帮我充电获得，可去火焰山充电。每张补充 10 小时的行驶电量。';
       const existing = grouped.get(item.id);
       // The alchemy / tutorial prop is a stack, not ten identical hat records.
@@ -571,6 +591,7 @@
     if (alias==='bee') return 'life/yard/bee.png';
     if (row.id === 'diaochan') return ASSET + 'wear/diaochan.svg';
     if (row.id === '10119') return ASSET + 'wear/airballon.png';
+    if (row.id === '40031') return ASSET+'wear/custom/shituotuo/s.png';
     if (row.id === '40034') return ASSET + 'wear/teacup.png';
     if (row.id === 'swim' || row.id === '10040') return ASSET + 'wear/swim.png';
     if (row.id === 'space' || row.id === '10007') return ASSET + 'wear/space.png';

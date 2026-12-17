@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="144" viewBox="0 0 800 144" fill="#13b889" stroke="#462533" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+  <defs>
+    <linearGradient id="paint" x2="0" y2="1">
+  <stop stop-color="#fff38d"/>
+  <stop offset=".34" stop-color="#ffc53a"/>
+  <stop offset=".73" stop-color="#fc7b13"/>
+  <stop offset="1" stop-color="#96340e"/>
+  </linearGradient>
+    <linearGradient id="glass" x2=".2" y2=".98">
+  <stop stop-color="#82f6ff"/>
+  <stop offset=".43" stop-color="#1683ba"/>
+  <stop offset="1" stop-color="#143659"/>
+  </linearGradient>
+    <linearGradient id="tire" x2="0" y2="1">
+  <stop stop-color="#706376"/>
+  <stop offset=".45" stop-color="#3c3648"/>
+  <stop offset=".85" stop-color="#171624"/>
+  </linearGradient>
+    <radialGradient id="pearl" cx=".36" cy=".3" r=".67">
+  <stop stop-color="white"/>
+  <stop offset=".38" stop-color="#fff695"/>
+  <stop offset=".86" stop-color="#ff9b1a"/>
+  <stop offset="1" stop-color="#e9441d"/>
+  </radialGradient>
+    <g id="wheel">
+      <ellipse rx="18" ry="19" fill="url(#tire)" stroke-width="3"/>
+      <circle r="12" fill="#00554d" stroke="#171626" stroke-width="2.2"/>
+      <circle r="7" fill="#ecfaff"/>
+      <circle r="3" fill="#504854" stroke="none"/>
+      <path d="M-13 -8Q-5 -20 7 -13" fill="none" stroke="#b8a7a4" stroke-width="2.8"/>
+    </g>
+    <g id="lamp">
+      <ellipse rx="11" ry="10" fill="#f69532"/>
+      <circle r="7" fill="#fff79c" stroke-width="1.8"/>
+      <circle cx="-2" cy="-2" r="4" stroke="none" fill="#fff"/>
+    </g>
+    <g id="wing" fill="#fefce2">
+      <path d="M4 7Q-12 3 -31 -14Q-32 -4 -26 1L-30 2Q-26 12 -17 13Q-17 18 -5 18L3 16Z"/>
+      <path d="M-26 1L-14 6M-17 13L-10 13" fill="none" stroke-width="2"/>
+    </g>
+    <g id="exhaust">
+      <ellipse rx="13" ry="9" fill="#8e6891"/>
+      <ellipse rx="9" ry="6" fill="#511a2a"/>
+      <ellipse rx="5" ry="3" fill="#ff9646" stroke="none"/>
+    </g>
+    <g id="crest">
+      <path d="M-21 0C-43 -5 -38 -22 -23 -28Q-9 -34 -5 -46Q-4 -54 6 -50Q27 -46 26 -31Q26 -20 9 -16Q2 -6 19 0Z" fill="#0ab690"/>
+      <path d="M-15 -4Q-30 -11 -15 -21Q0 -26 2 -39" fill="none" stroke="#7be891" stroke-width="6"/>
+      <circle cy="-33" r="15" fill="url(#pearl)"/>
+      <path d="M-24 -24L-13 -19L-14 -28M14 -23L21 -23L21 -30" fill="#fffa92" stroke-width="1"/>
+    </g>
+    <g id="tail" fill="none">
+  <path d="M0 0Q-27 -16 -8 -30Q3 -36 4 -25Q4 -20 -3 -23" stroke-width="15"/>
+  <path d="M0 0Q-27 -16 -8 -30Q3 -36 4 -25Q4 -20 -3 -23" stroke="#30d6a4" stroke-width="9"/>
+  </g>
+    <g id="hood">
+  <circle cy="-3" r="10" fill="url(#pearl)"/>
+  <path d="M-9 7L0 15L9 7Z" fill="#21cca1"/>
+  </g>
+  </defs>
+  <g id="view-0" transform="translate(0 0)">
+  <use href="#tail" transform="translate(43 83) scale(1 1)"/>
+  <use href="#wheel" transform="translate(44 114) scale(0.81 1)"/>
+  <use href="#wheel" transform="translate(116 114) scale(0.81 1)"/>
+  <g transform="translate(80 80)">
+  <path fill="url(#paint)" d="M-43 10Q-40 -39 -2 -37Q32 -39 42 10Z"/>
+      <path fill="url(#glass)" d="M-35 1Q-30 -31 -3 -30Q26 -30 33 1L17 7H-17Z"/>
+      <path stroke="#e1ffff" d="M-21 -11L-10 -22M-10 -11L1 -22" fill="none" stroke-width="4"/>
+  </g>
+  <use href="#crest" transform="translate(80 65) scale(0.94 0.95)"/>
+  <g transform="rotate(0 80 91)">
+  <path d="M29 96Q29 75 46 71Q80 52 114 71Q131 75 131 96L124 113Q121 121 80 121Q39 121 36 113Z" fill="url(#paint)"/>
+  <g transform="translate(80 100) scale(1 1)">
+       <rect fill="#402d37" x="-22" y="5" rx="5" width="44" height="11"/>
+       <path stroke="#eeae56" d="M-14 11H14"/>
+  <use href="#lamp" transform="translate(-32 -3) scale(1 1)"/>
+  <use href="#lamp" transform="translate(32 -3) scale(1 1)"/>
+  <use href="#hood" transform="translate(0 -8) scale(0.8 0.8)"/>
+       <path fill="none" stroke="#fff6be" stroke-width="3" d="M-27 -19L-20 -21M16 -21L28 -17"/>
+  </g>
+  </g>
+  </g>
+  <g id="view-1" transform="translate(160 0)">
+  <use href="#tail" transform="translate(27 74) scale(1 1)"/>
+  <use href="#wheel" transform="translate(53 102) scale(0.84 1)"/>
+  <use href="#wheel" transform="translate(113 102) scale(0.86 1)"/>
+  <g transform="translate(74 80)">
+  <path fill="url(#paint)" d="M-43 10Q-40 -39 -2 -37Q32 -39 42 10Z"/>
+      <path fill="url(#glass)" d="M-35 1Q-30 -31 -3 -30Q26 -30 33 1L17 7H-17Z"/>
+      <path stroke="#e1ffff" d="M-21 -11L-10 -22M-10 -11L1 -22" fill="none" stroke-width="4"/>
+  <path d="M-11 -31l6 33" stroke-width="5"/>
+  </g>
+  <use href="#crest" transform="translate(68 65) scale(0.94 0.95)"/>
+  <g transform="rotate(12 80 91)">
+  <path d="M14 92Q18 75 40 74L99 66Q129 65 145 88L146 103Q135 119 100 119L36 118Q12 117 14 92Z" fill="url(#paint)"/>
+  <path d="M25 91Q69 106 110 87L98 104Q62 113 38 107Z" fill="#00554d"/>
+       <path d="M100 77Q124 76 137 88" fill="none" stroke="#fff9c4" stroke-width="4"/>
+  <use href="#tail" transform="translate(39 96) scale(0.72 0.68)"/>
+  <g transform="translate(114 100) scale(0.68 1)">
+       <rect fill="#402d37" x="-22" y="5" rx="5" width="44" height="11"/>
+       <path stroke="#eeae56" d="M-14 11H14"/>
+  <use href="#lamp" transform="translate(-32 -3) scale(1 1)"/>
+  <use href="#lamp" transform="translate(32 -3) scale(1 1)"/>
+  <use href="#hood" transform="translate(0 -8) scale(0.8 0.8)"/>
+       <path fill="none" stroke="#fff6be" stroke-width="3" d="M-27 -19L-20 -21M16 -21L28 -17"/>
+  </g>
+  </g>
+  <use href="#wheel" transform="translate(31 99) scale(0.81 1)"/>
+  <use href="#wheel" transform="translate(83 118) scale(0.87 1)"/>
+  </g>
+  <g id="view-2" transform="translate(320 0)">
+  <use href="#tail" transform="translate(27 74) scale(1 1)"/>
+  <use href="#wheel" transform="translate(53 102) scale(0.84 1)"/>
+  <use href="#wheel" transform="translate(113 102) scale(0.86 1)"/>
+  <g transform="translate(79 80)">
+  <path fill="url(#paint)" d="M-43 10Q-40 -39 -2 -37Q32 -39 42 10Z"/>
+      <path fill="url(#glass)" d="M-35 1Q-30 -31 -3 -30Q26 -30 33 1L17 7H-17Z"/>
+      <path stroke="#e1ffff" d="M-21 -11L-10 -22M-10 -11L1 -22" fill="none" stroke-width="4"/>
+  <path d="M5 -31l6 33" stroke-width="5"/>
+  </g>
+  <use href="#crest" transform="translate(73 65) scale(0.94 0.95)"/>
+  <g transform="rotate(0 80 91)">
+  <path d="M14 92Q18 75 40 74L99 66Q129 65 145 88L146 103Q135 119 100 119L36 118Q12 117 14 92Z" fill="url(#paint)"/>
+  <path d="M25 91Q69 106 110 87L98 104Q62 113 38 107Z" fill="#00554d"/>
+       <path d="M100 77Q124 76 137 88" fill="none" stroke="#fff9c4" stroke-width="4"/>
+  <use href="#tail" transform="translate(39 96) scale(0.72 0.68)"/>
+  <use href="#lamp" transform="translate(136 93) scale(0.68 0.86)"/>
+  <use href="#hood" transform="translate(79 98) scale(0.8 0.8)"/>
+  </g>
+  <use href="#wheel" transform="translate(40 115) scale(1 1)"/>
+  <use href="#wheel" transform="translate(117 115) scale(1 1)"/>
+  </g>
+  <g id="view-3" transform="translate(480 0)">
+  <use href="#wheel" transform="translate(53 102) scale(0.84 1)"/>
+  <use href="#wheel" transform="translate(113 102) scale(0.86 1)"/>
+  <g transform="translate(85 80)">
+  <path fill="url(#paint)" d="M-43 10Q-40 -39 -2 -37Q32 -39 42 10Z"/>
+      <path fill="url(#glass)" d="M-35 1Q-30 -31 -3 -30Q26 -30 33 1L17 7H-17Z"/>
+      <path stroke="#e1ffff" d="M-21 -11L-10 -22M-10 -11L1 -22" fill="none" stroke-width="4"/>
+  <path d="M-11 -31l6 33" stroke-width="5"/>
+  </g>
+  <use href="#crest" transform="translate(79 65) scale(0.94 0.95)"/>
+  <g transform="rotate(-12 80 91)">
+  <path d="M14 92Q18 75 40 74L99 66Q129 65 145 88L146 103Q135 119 100 119L36 118Q12 117 14 92Z" fill="url(#paint)"/>
+  <path d="M25 91Q69 106 110 87L98 104Q62 113 38 107Z" fill="#00554d"/>
+       <path d="M100 77Q124 76 137 88" fill="none" stroke="#fff9c4" stroke-width="4"/>
+  <use href="#tail" transform="translate(39 96) scale(0.72 0.68)"/>
+  <g transform="translate(47 102) scale(0.71 1)">
+       <rect fill="#ffe398" x="-18" y="-5" width="36" height="16" rx="3"/>
+       <path d="M-10 3h20" fill="none"/>
+       <rect fill="#ff4339" x="-44" y="-10" width="20" height="12" rx="4"/>
+       <rect fill="#ff4339" x="24" y="-10" width="20" height="12" rx="4"/>
+       <use href="#exhaust" transform="translate(-30 12) scale(0.8 0.8)"/>
+  <use href="#exhaust" transform="translate(30 12) scale(0.8 0.8)"/>
+  </g>
+  </g>
+  <use href="#wheel" transform="translate(126 96) scale(0.87 1)"/>
+  <use href="#wheel" transform="translate(77 118) scale(0.86 1)"/>
+  </g>
+  <g id="view-4" transform="translate(640 0)">
+  <use href="#wheel" transform="translate(44 114) scale(0.81 1)"/>
+  <use href="#wheel" transform="translate(116 114) scale(0.81 1)"/>
+  <g transform="translate(80 80)">
+  <path fill="url(#paint)" d="M-43 10Q-40 -39 -2 -37Q32 -39 42 10Z"/>
+      <path fill="url(#glass)" d="M-35 1Q-30 -31 -3 -30Q26 -30 33 1L17 7H-17Z"/>
+      <path stroke="#e1ffff" d="M-21 -11L-10 -22M-10 -11L1 -22" fill="none" stroke-width="4"/>
+  </g>
+  <use href="#crest" transform="translate(80 65) scale(-1 0.95)"/>
+  <g transform="rotate(0 80 91)">
+  <path d="M29 96Q29 75 46 71Q80 52 114 71Q131 75 131 96L124 113Q121 121 80 121Q39 121 36 113Z" fill="url(#paint)"/>
+  <g transform="translate(80 102) scale(1 1)">
+       <rect fill="#ffe398" x="-18" y="-5" width="36" height="16" rx="3"/>
+       <path d="M-10 3h20" fill="none"/>
+       <rect fill="#ff4339" x="-44" y="-10" width="20" height="12" rx="4"/>
+       <rect fill="#ff4339" x="24" y="-10" width="20" height="12" rx="4"/>
+       <use href="#exhaust" transform="translate(-30 12) scale(0.8 0.8)"/>
+  <use href="#exhaust" transform="translate(30 12) scale(0.8 0.8)"/>
+  </g>
+  </g>
+  </g>
+</svg>

@@ -6,7 +6,7 @@ import { ApiError, SESSION_AGE_MS, hashToken, newToken, readSessionToken, requir
 import { CATALOG, SKIN_COLORS, REWARD_RULES, SAVE_SLOTS, STARTER_SPIRITS } from './catalog.mjs';
 import {createDrivingStore} from './driving-store.mjs';
 import {createTransportStore,transportBonus} from './transport-store.mjs';
-import {vehicleRow,remainingPower,transportRule,hasDrivingLicense,presentTransportProfile} from './transport-rules.mjs';
+import {vehicleRow,remainingPower,transportRule,hasDrivingLicense,hasMiddleLicense,isMiddleCar,presentTransportProfile} from './transport-rules.mjs';
 import {createLifeStore} from './life-store.mjs';
 import {createMissionStore} from './mission-store.mjs';
 import {createLibraryStore} from './library-store.mjs';
@@ -180,6 +180,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if('outfit' in patch){const outfit=patch.outfit;if(!outfit||typeof outfit!=='object'||Array.isArray(outfit)||Object.keys(outfit).some(k=>k!=='hat')||typeof outfit.hat!=='string')throw new ApiError(400,'INVALID_OUTFIT','装扮格式无效');
         if(outfit.hat!=='default' && ![...p.inventory.caps,...p.inventory.transports].some(row=>row[0]===outfit.hat))throw new ApiError(403,'ITEM_NOT_OWNED','你还没有获得这件装扮');
         if(transportRule(outfit.hat,p)&&!hasDrivingLicense(p))throw new ApiError(403,'DRIVING_LICENSE_REQUIRED','你还没有驾照，不能驾驶交通工具。请先到赛车场参加驾照考试。');
+        if(isMiddleCar(outfit.hat)&&(!hasMiddleLicense(p)||!vehicleRow(p,outfit.hat)))throw new ApiError(403,'ROAD_LICENSE','请先在赛车场舞台考取中级驾照，再驾驶这辆车。');
         if(transportRule(outfit.hat,p)&&!remainingPower(vehicleRow(p,outfit.hat)))throw new ApiError(409,'CAR_BATTERY_EMPTY','你的小车没电了！请到火焰山的电霸充电机充电。');
         p.outfit={hat:outfit.hat};}
       if('skin' in patch){if(typeof patch.skin!=='string')throw new ApiError(400,'INVALID_SKIN','请选择支持的角色颜色');if(patch.skin!==p.skin)throw new ApiError(403,'SKIN_REQUIRES_PAYMENT','请到码头变色屋确认颜色与费用');}

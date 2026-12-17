@@ -57,7 +57,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       const duelPath=['/api/yinwei/duels','/api/yinwei/duels/action','/api/yinwei/duels/catalog'].includes(path);
       const gomokuRoomPath=['/api/gomoku/rooms','/api/gomoku/rooms/action'].includes(path);
       const drawGuessPath=['/api/drawguess/rooms','/api/drawguess/state','/api/drawguess/action'].includes(path);
-      const activityPath=['/api/driving','/api/driving/action','/api/point24','/api/point24/action','/api/festival','/api/festival/action','/api/hat-skills/action','/api/arcade','/api/arcade/action','/api/echoes','/api/echoes/action','/api/rafts','/api/rafts/action','/api/island','/api/island/action','/api/growth','/api/growth/action','/api/crystal-ball','/api/crystal-ball/action','/api/pearls','/api/pearls/action','/api/transport','/api/transport/action','/api/kitchen','/api/kitchen/action','/api/spirits/treasure','/api/spirits/treasure/action','/api/topic','/api/topic/action','/api/story','/api/story/action','/api/reader/mook','/api/reader/hall','/api/reader/diy','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/action'].includes(path);
+      const activityPath=['/api/driving/cars','/api/driving/buy','/api/driving','/api/driving/action','/api/point24','/api/point24/action','/api/festival','/api/festival/action','/api/hat-skills/action','/api/arcade','/api/arcade/action','/api/echoes','/api/echoes/action','/api/rafts','/api/rafts/action','/api/island','/api/island/action','/api/growth','/api/growth/action','/api/crystal-ball','/api/crystal-ball/action','/api/pearls','/api/pearls/action','/api/transport','/api/transport/action','/api/kitchen','/api/kitchen/action','/api/spirits/treasure','/api/spirits/treasure/action','/api/topic','/api/topic/action','/api/story','/api/story/action','/api/reader/mook','/api/reader/hall','/api/reader/diy','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/action'].includes(path);
       const teamActivityPath=['/api/teams/growth','/api/teams/growth/action','/api/teams/chat','/api/teams/chat/send','/api/teams/chat/read','/api/teams/combat','/api/teams/combat/action'].includes(path);
       throttle(drawGuessPath?`drawguess-ip:${ip}`:gomokuRoomPath?`gomoku-room-ip:${ip}`:duelPath?`duel-ip:${ip}`:(activityPath||teamActivityPath)?`activity-ip:${ip}`:`all:${ip}`,{limit:drawGuessPath?9000:gomokuRoomPath||duelPath?2400:(activityPath||teamActivityPath)?3600:300,windowMs:60000});
       if(!['GET','HEAD'].includes(method))sameOrigin(req);
@@ -164,7 +164,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/flea/directory':['GET'],'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
       Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/citizen/birth/gift':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
       Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
-      Object.assign(routes,{'/api/driving':['GET'],'/api/driving/action':['POST']});
+      Object.assign(routes,{'/api/driving/cars':['GET'],'/api/driving/buy':['POST'],'/api/driving':['GET'],'/api/driving/action':['POST']});
       Object.assign(routes,{'/api/point24':['GET'],'/api/point24/action':['POST']});
       Object.assign(routes,{'/api/festival':['GET'],'/api/festival/action':['POST']});
       Object.assign(routes,{'/api/hat-skills/action':['POST'],'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/friends':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
@@ -340,6 +340,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
           const value=path==='/api/echoes'?store.getEchoes(account,context):
             path==='/api/rafts'?store.getRafts(account,context):
             path==='/api/island'?store.getIsland(account,context):
+            path==='/api/driving/cars'?store.getPaddock(account,context):
             path==='/api/driving'?store.getDriving(account,context):
             path==='/api/point24'?store.getPoint24(account,context):
             path==='/api/festival'?store.getFestival(account,context):
@@ -538,6 +539,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/island/action'){
         throttle(`island-write:${account}`,{limit:90,windowMs:60000});
         result=store.islandAction(account,body,{sessionId:session.sessionId});
+      }
+      else if(path==='/api/driving/buy'){
+        throttle(`driving-buy:${account}`,{limit:12,windowMs:60000});
+        result=store.buyCar(account,body,{sessionId:session.sessionId});
       }
       else if(path==='/api/driving/action'){
         throttle(`driving-write:${account}`,{limit:40,windowMs:60000});
@@ -750,7 +755,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       // out a full profile to the room for each tap or duplicate receipt.
       const oasisChanged=path!=='/api/oasis/action'||(!result.replayed&&(result.sale||result.round?.result?.awards));
       const point24Changed=path!=='/api/point24/action'||(!result.replayed&&result.receipt.action==='answer');
-      if(result.profile&&point24Changed&&path!=='/api/echoes/action'&&!((path==='/api/island/action'||path==='/api/arcade/action'||path==='/api/driving/action'||path==='/api/festival/action')&&(result.replayed||!result.receipt.changed))&&!(path==='/api/transport/action'&&(result.replayed||body.action==='help'))&&!(result.replayed&&(result.pearl||path==='/api/rafts/action'||path==='/api/growth/action'||path==='/api/crystal-ball/action'||path==='/api/pearls/action'||path==='/api/kitchen/action'||result.lessonReceipt))&&path!=='/api/station/interactions'&&!(path==='/api/garage/action'&&body.action==='rallyBoost')&&oasisChanged&&!(result.replayed&&result.sale))notify(result.profile);json(res,200,result);return true;
+      if(result.profile&&point24Changed&&path!=='/api/echoes/action'&&!((path==='/api/island/action'||path==='/api/arcade/action'||path==='/api/driving/action'||path==='/api/driving/buy'||path==='/api/festival/action')&&(result.replayed||!result.receipt.changed))&&!(path==='/api/transport/action'&&(result.replayed||body.action==='help'))&&!(result.replayed&&(result.pearl||path==='/api/rafts/action'||path==='/api/growth/action'||path==='/api/crystal-ball/action'||path==='/api/pearls/action'||path==='/api/kitchen/action'||result.lessonReceipt))&&path!=='/api/station/interactions'&&!(path==='/api/garage/action'&&body.action==='rallyBoost')&&oasisChanged&&!(result.replayed&&result.sale))notify(result.profile);json(res,200,result);return true;
     } catch(error) {
       if(res.headersSent){res.end();return true;}
       if(error instanceof ApiError)json(res,error.status,{code:error.code,message:error.message},error.retryAfter?{'Retry-After':String(error.retryAfter)}:{});

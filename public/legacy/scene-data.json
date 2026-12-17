@@ -376,6 +376,11 @@
         "label": "中级驾照"
       },
       {
+        "id": "paddock",
+        "type": 0,
+        "label": "小车贴士"
+      },
+      {
         "id": "parkCar",
         "type": 3,
         "label": "倒车游戏"

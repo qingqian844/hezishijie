@@ -1,3 +1,4 @@
+import {isMiddleCar} from './transport-rules.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {adjustWorldItems,ammoType,itemCount} from './world-ammo.mjs';
 import {islandItem} from './island-catalog.mjs';
@@ -7,6 +8,10 @@ import {FRUIT} from '../public/legacy/canvas/arcade/board.mjs';
 import {magicItem,propUnits} from './magic-catalog.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {FLEA_RULES as R,fleaCatalog,fleaRentOpen,fleaItemIdentity,fleaItemDescriptor} from './flea-catalog.mjs';
+// Hold back licence cards and race-track exclusives from new listings and
+// sales. Keep the descriptor intact so legacy consignments can be reclaimed.
+const trackOnly=(category,itemId)=>category==='items'?['drivingLicense','12054','12072'].includes(itemId):
+  (category==='caps'||category==='transports')&&isMiddleCar(itemId);
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const canonical=value=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':value&&typeof value==='object'?'{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical(value[key])).join(',')+'}':JSON.stringify(value);
 const hash=body=>createHash('sha256').update(canonical(body)).digest('hex');
@@ -63,7 +68,7 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
  function stallView(row){if(!row)return null;const profile=requireProfile(row.owner);return {stallId:row.stall_id,server:row.server,zone:row.zone,slot:row.slot,owner:{account:row.owner,name:profile.name},sign:row.sign,rentedAt:row.rented_at,listings:all("SELECT * FROM flea_listings WHERE stall_id=? AND status<>'withdrawn' ORDER BY rowid",row.stall_id).map(listingView)};}
  function isFleaReserved(account,category,itemId){if(!unique(category))return false;const id=fleaItemIdentity(category,itemId);return !!one("SELECT 1 FROM flea_listings l JOIN flea_stalls s ON s.stall_id=l.stall_id WHERE s.owner=? AND s.released_at IS NULL AND l.category IN ('caps','transports') AND l.item_id=? AND l.status='active' AND l.remaining>0",account,id);}
  function sellable(profile){const placements=one("SELECT name FROM sqlite_master WHERE type='table' AND name='homes'")&&one('SELECT data FROM homes WHERE account=?',profile.account),home=placements?JSON.parse(placements.data):{placements:[]},groups=new Map();
-  for(const category of R.localCategories)for(const row of profile.inventory[category]||[]){const item=fleaItemDescriptor(category,row);if(!item)continue;const key=category+':'+item.itemId;if(!groups.has(key))groups.set(key,{...item,quantity:0,availableQuantity:0,equipped:false,placedQuantity:0});groups.get(key).quantity+=stacked(category,item.itemId)?propUnits(row):1;}
+  for(const category of R.localCategories)for(const row of profile.inventory[category]||[]){const item=fleaItemDescriptor(category,row);if(!item||trackOnly(category,item.itemId))continue;const key=category+':'+item.itemId;if(!groups.has(key))groups.set(key,{...item,quantity:0,availableQuantity:0,equipped:false,placedQuantity:0});groups.get(key).quantity+=stacked(category,item.itemId)?propUnits(row):1;}
   for(const item of groups.values()){item.equipped=unique(item.category)&&fleaItemIdentity(item.category,profile.outfit?.hat||'default')===item.itemId;item.placedQuantity=item.category==='furniture'?(home.placements||[]).filter(p=>String(p.itemId)===item.itemId).length:0;item.availableQuantity=item.equipped?0:Math.max(0,item.quantity-item.placedQuantity);}
   return [...groups.values()];
  }
@@ -154,6 +159,7 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
   }else{
    const stall=stallFor(profile,body.zone,body.stallId);if(stall.owner===account)fail(409,'FLEA_SELF_PURCHASE','不能购买自己摊位的物品');const listing=one('SELECT * FROM flea_listings WHERE listing_id=? AND stall_id=?',body.listingId,stall.stall_id);if(!listing||listing.status!=='active'||listing.remaining<body.quantity)fail(409,'FLEA_SOLD_OUT','货物数量不足或已经售罄');
    const receipt=one("SELECT * FROM flea_open_receipts WHERE receipt_id=? AND account=? AND kind='shelf' AND server=? AND zone=? AND stall_id=?",body.openReceiptId,account,server,body.zone,stall.stall_id),opening=receipt&&JSON.parse(receipt.detail),quote=opening?.snapshot?.listings?.find(row=>row.listingId===listing.listing_id);if(!receipt||latestReceipt(account,server,body.zone)!==receipt.receipt_id)fail(409,'FLEA_SHELF_OPEN_REQUIRED','请重新打开当前真实货架');if(body.quotedUnitPrice!==listing.unit_price||body.expectedListingVersion!==listing.version||quote?.unitPrice!==listing.unit_price||quote.version!==listing.version||quote.remainingQuantity<body.quantity)fail(409,'FLEA_QUOTE_CHANGED','货物报价或数量已经变化，请重新打开货架确认');
+   if(trackOnly(listing.category,listing.item_id))fail(409,'FLEA_ITEM_UNAVAILABLE','驾驶证件和中级车不能转让，请摊主收回。');
    const totalPrice=listing.unit_price*body.quantity;if(profile.coins<totalPrice)fail(409,'INSUFFICIENT_FUNDS','盒币不足');seller=requireProfile(stall.owner);if(!Number.isSafeInteger(seller.coins)||seller.coins+totalPrice>R.maxBalance)fail(409,'FLEA_SELLER_BALANCE_LIMIT','卖家的盒币余额已达上限');const detail=JSON.parse(listing.data);if(detail.escrow.length!==listing.remaining||detail.escrow.some(row=>fleaItemDescriptor(listing.category,row)?.itemId!==listing.item_id))fail(409,'FLEA_ESCROW_INVALID','托管库存记录无效');const transferred=detail.escrow.splice(0,body.quantity);receive(profile,listing.category,listing.item_id,transferred);profile.coins-=totalPrice;seller.coins+=totalPrice;const remaining=listing.remaining-body.quantity;run('UPDATE flea_listings SET remaining=?,status=?,version=version+1,data=? WHERE listing_id=?',remaining,remaining?'active':'soldOut',JSON.stringify(detail),listing.listing_id);
    const purchase={saleId:uuid(),listingId:listing.listing_id,stallId:stall.stall_id,buyer:account,seller:stall.owner,category:listing.category,itemId:listing.item_id,name:listing.name,quantity:body.quantity,unitPrice:listing.unit_price,totalPrice,currency:'coins',feeCoins:0,createdAt:time,rulesVersion:R.rulesVersion};run('INSERT INTO flea_sales VALUES(?,?,?,?,?,?,?,?,?)',purchase.saleId,listing.listing_id,account,stall.owner,body.quantity,listing.unit_price,totalPrice,time,JSON.stringify(purchase));persist(seller);extra={purchase,notifyAccounts:[account,stall.owner],message:'购买成功，真实物品已放入你的库存'};
   }

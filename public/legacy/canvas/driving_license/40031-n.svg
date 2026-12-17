@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="285" height="270" viewBox="0 0 142.5 135" stroke="#6d2813" stroke-width="2.3" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="gold" x2="0.45" y2="1"><stop stop-color="#fff6b4"/><stop offset=".5" stop-color="#ffc700"/><stop offset=".87" stop-color="#eda51a"/><stop offset="1" stop-color="#a6370a"/></linearGradient>
+    <g id="wheel"><rect y="62" width="26" height="65" fill="url(#gold)" rx="13"/>
+      <path d="M5 75q2 9 11 8m-11 6q2 9 11 8m-11 5q2 9 11 8" stroke="#fffad9" stroke-width="4" fill="none"/></g>
+    <g id="wing"><path d="M0 2Q-9 -18 -27 -18Q-34 -15 -27 -7Q-28 0 -20 2Q-19 8 -8 9Z" fill="#fff2bf"/>
+      <path d="M-22 -11q5 1 8 7m-8 -1q4 0 7 5" fill="none" stroke="#e18d3a"/></g>
+    <g id="motor"><circle r="15" fill="#d8781c"/><circle r="11" fill="#7b1d13"/>
+      <path d="M-8 3Q-5 -7 4 -6Q13 1 7 13Q3 19 -4 23Q-2 18 -6 13Z" fill="#ff9b14"/>
+      <path d="M-4 3Q6 -3 4 8L-1 15Z" fill="#fff991" stroke="none"/></g>
+  </defs>
+  <use href="#wheel" x="12"/><use href="#wheel" x="104"/>
+  <path d="M30 71Q20 48 52 32Q41 17 43 5Q54 17 74 14Q98 13 94 35Q123 37 114 59Q130 70 115 89L26 87Q15 78 30 71Z" fill="url(#gold)"/>
+  <path d="M52 32Q59 39 83 33M32 54Q56 63 94 53" fill="none" stroke="#e37f20" stroke-width="5"/>
+  <use href="#wing" transform="translate(38 57)"/><use href="#wing" transform="translate(104 57) scale(-1 1)"/>
+  <path d="M24 78Q71 87 119 78L115 115Q74 123 27 115Z" fill="#d0290a"/>
+  <rect x="61" y="99" width="20" height="12" rx="3" fill="#ffcf60"/>
+  <path d="M64 105H78M30 74H110" stroke="#72321c" stroke-width="4"/>
+  <rect x="27" y="69" width="19" height="10" rx="3" fill="#ff5853"/><rect x="97" y="69" width="19" height="10" rx="3" fill="#ff5853"/>
+  <use href="#motor" x="43" y="100"/><use href="#motor" x="99" y="100"/>
+</svg>

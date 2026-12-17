@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>赛车场 · 小车贴士</title>
+  <link rel="stylesheet" href="road.css?v=video-167">
+  <link rel="stylesheet" href="paddock.css?v=video-168">
+  <script defer src="../../local-api.js"></script>
+  <script type="module" src="paddock.js?v=video-168"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>小车贴士</h1>
+      <span id="wallet"></span>
+      <button id="exit">返回车场</button>
+    </header>
+    <section id="board" hidden>
+      <article>
+        <div class="ribbon">中级车展</div>
+        <h2 id="name"></h2>
+        <div class="stand">
+          <div id="display"></div>
+          <button id="prev" aria-label="上一方向">◀</button>
+          <button id="next" aria-label="下一方向">▶</button>
+          <span id="face"></span>
+        </div>
+        <div id="stats"></div>
+        <nav id="cars" aria-label="换辆小车"></nav>
+      </article>
+      <div class="note">
+        <h3>出发前，别忘了……</h3>
+        <p id="license"></p>
+        <p>小车刚到手有 300 点电。每开 10 分钟用 5 点，没电时去火焰山找电霸充电机。</p>
+        <p>请好友在赛车场帮你充电，就能收到充电卡。每张可补 300 点，最多存 600 点。</p>
+        <div class="guide"><button id="exam"></button><button id="charge">朋友充电</button></div>
+        <div id="sale">
+          <strong id="price"></strong>
+          <button id="action"></button>
+        </div>
+        <p id="status" role="status"></p>
+      </div>
+    </section>
+    <section id="cover">
+      <div>
+        <h2 id="title">正在打开小车贴士…</h2>
+        <p id="message"></p>
+        <button id="cancel" hidden>再想想</button><button id="confirm" hidden></button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

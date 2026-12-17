@@ -5,11 +5,19 @@ export const WALK_SPEED=100;
 // absolute pixels/second; AvatarManager divides distance by avatar.speed.
 // The modern walking controller retains its established 100 pixels/second.
 const SOURCE_SPEED=Object.freeze({'40000':100,'40001':120,'40002':150,'40004':150,'40005':160,'40006':170,'40007':160,'40008':100,'40009':160,'40028':160,'40029':160,'40034':160});
+// The track display is separate from the two recorded mall pages. Do not
+// map legacy costume "shituotuo" to a new paid transport or change old rows.
+export const MIDDLE_CARS=Object.freeze(['灵蛇之珠车','驶坨坨','鸵鸟车','蜗牛飞车'].map((name,i)=>
+  Object.freeze({id:String(40030+i),name,price:100000,speed:160})));
+export const isMiddleCar=id=>MIDDLE_CARS.some(c=>c.id===String(id));
+export const hasMiddleLicense=p=>p?.inventory?.items?.some(row=>Array.isArray(row)&&String(row[1])==='12072')===true;
 const transportCatalog=new Map();
 for(const item of CATALOG)for(const id of [item.id,...(item.aliases||[])])transportCatalog.set(id,item);
 
 export function transportRule(id,profile){
   id=String(id||'default');
+  const middle=MIDDLE_CARS.find(c=>c.id===id);
+  if(middle)return {id,requiresDrivingLicense:true,middle:true,movementSpeed:middle.speed};
   const item=transportCatalog.get(id);
   // Source hats take precedence over historical inventory placement. In
   // particular 10119/airballon is a hat, despite its floating appearance.
@@ -26,13 +34,14 @@ export function hasDrivingLicense(profile){
   return profile?.inventory?.items?.some(row=>Array.isArray(row)&&row[1]==='drivingLicense')===true;
 }
 
+const canDrive=(p,id)=>hasDrivingLicense(p)&&(!isMiddleCar(id)||hasMiddleLicense(p)&&!!vehicleRow(p,id));
 export function effectiveHat(profile){
   const id=String(profile?.outfit?.hat||profile?.hat||'default');
   if(!transportRule(id,profile))return id;
   const owned=['caps','transports'].some(category=>profile?.inventory?.[category]?.some(row=>Array.isArray(row)&&row[0]===id));
   // Match the existing PATCH ownership contract without renaming old alias
   // rows or allowing a stale equipment field to replace a missing vehicle.
-  return hasDrivingLicense(profile)&&owned&&remainingPower(vehicleRow(profile,id))>0?id:'default';
+  return canDrive(profile,id)&&owned&&remainingPower(vehicleRow(profile,id))>0?id:'default';
 }
 
 export function movementSpeed(profile){
@@ -75,5 +84,5 @@ export function vehicleRow(p,id){
 }
 export function poweredVehicle(p){
   const id=String(p?.outfit?.hat||p?.hat||'default');
-  return id!=='default'&&vehicleRow(p,id)&&transportRule(id,p)&&hasDrivingLicense(p)?id:'';
+  return id!=='default'&&vehicleRow(p,id)&&transportRule(id,p)&&canDrive(p,id)?id:'';
 }

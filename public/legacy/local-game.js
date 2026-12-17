@@ -348,6 +348,16 @@
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='paddock'){
+      if(scene!=='raceTrack'||!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/driving_license/paddock.html'))return;
+      if(v==='garageBook'&&typeof carId==='string'&&/^4003[0-3]$/.test(carId)){
+        closeFrame();window.BoxCompanions?.openGarage(carId);
+      }
+      if(v==='chargeFriend'||v==='middleDriving'||v==='drivingTest'){
+        closeFrame();window.onSceneHotspot(v);
+      }
+      return;
+    }
     if(v==='garageBook'&&rule==='charge'&&$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/charge/index.html')){
       closeFrame();window.BoxCompanions?.openGarage(carId);return;
     }
@@ -817,6 +827,9 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='paddock'&&scene==='raceTrack'){
+      stop();return openYinweiFrame('canvas/driving_license/paddock.html?v=video-168','小车贴士',scene);
+    }
     if(id==='middleDriving'&&scene==='raceTrack'){
       stop();return openYinweiFrame('canvas/driving_license/road.html?v=video-167','中级驾照',scene);
     }

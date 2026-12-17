@@ -193,3 +193,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/driving` 返回登录玩家的 `profile` 和 `driving: {basic, passed, licensed}`。只允许同一会话在同服赛车场、存档位置一致时读取或提交。
 - `POST /api/driving/action` 只接受 `{stage, path}`。例：第一关提交 `{"stage":1,"path":"FFFFRFFFFF"}`。F/B 前进或倒车一格，L/R 原地转向 90°。服务端回放整条轨迹，核对初级证、已过关数、路线、步数、必经点、挡位和终点朝向。按账号和关卡幂等，返回 `replayed` 与 `receipt: {stage, changed}`；只有首次通过最后一关会改变背包并通知玩家。无盒币收支。
+
+## 赛车场 · 小车贴士
+
+- `GET /api/driving/cars` 在中级路考相同的会话、同服、位置条件下返回 `profile`、`driving` 和 `cars: [{id,name,price,speed,owned}]`。查价、预览方向不扣费。
+- `POST /api/driving/buy` 只接受 `{id,price,account,server}`；账号和服号核对报价归属，不能替代登录身份。仅 40030–40033，初级证与中级证都要有。由服务端核对价格、余额和容量，再同时扣盒币、写交通工具栏。返回最新展台及 `replayed`、`receipt: {id,cost,changed}`。唯一车重复购买花费 0；未收到回执先查车库。购买不自动换装。

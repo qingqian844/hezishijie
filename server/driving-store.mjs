@@ -1,5 +1,5 @@
 import {ApiError} from './auth.mjs';
-import {hasDrivingLicense} from './transport-rules.mjs';
+import {hasDrivingLicense,hasMiddleLicense,MIDDLE_CARS,vehicleRow} from './transport-rules.mjs';
 import {courses,drive} from '../public/legacy/canvas/driving_license/road-rules.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -14,7 +14,7 @@ export function createDrivingStore({db,one,run,transaction,requireProfile,persis
     if(!live||live.scene!=='raceTrack'||profile.scene!==live.scene||profile.server!==live.server)
       fail(409,'ROAD_ROOM','请回到赛车场，等场景连接后再开始路考。');
     const basic=hasDrivingLicense(profile);
-    const licensed=profile.inventory.items.some(row=>Array.isArray(row)&&String(row[1])==='12072');
+    const licensed=hasMiddleLicense(profile);
     const passed=licensed?courses.length:one('SELECT passed FROM driving_passes WHERE account=?',account)?.passed||0;
     return {profile,driving:{basic,passed,licensed}};
   }
@@ -46,5 +46,33 @@ export function createDrivingStore({db,one,run,transaction,requireProfile,persis
       return {profile,driving,replayed,receipt:{stage,changed}};
     });
   }
-  return {getDriving:read,drivingAction};
+  function getPaddock(account,context){
+    const state=read(account,context);
+    return {...state,cars:MIDDLE_CARS.map(car=>({...car,owned:!!vehicleRow(state.profile,car.id)}))};
+  }
+  function buyCar(account,body,context){
+    const {id,price}=body||{},car=MIDDLE_CARS.find(row=>row.id===id);
+    if(!car||Array.isArray(body)||typeof body!=='object'||Object.keys(body).length!==4||
+        !Number.isSafeInteger(price)||typeof body.account!=='string'||!Number.isSafeInteger(body.server))
+      fail(400,'ROAD_CAR_FIELDS','请选择展台上的小车。');
+    return transaction(()=>{
+      const {profile,driving}=read(account,context);
+      if(profile.account!==body.account||profile.server!==body.server||price!==car.price)
+        fail(409,'ROAD_OFFER','展台信息变了，请重新查看价格。');
+      if(!driving.basic)fail(403,'ROAD_BASIC','请先考取初级驾驶证。');
+      if(!driving.licensed)fail(403,'ROAD_LICENSE','先去赛车场的舞台考中级驾照吧。');
+      // These unique vehicles cannot be traded. Their canonical inventory
+      // rows also serve as durable receipts, including after a dropped reply.
+      const replayed=!!vehicleRow(profile,id),cost=replayed?0:car.price;
+      if(!replayed){
+        if(profile.coins<cost)fail(409,'INSUFFICIENT_FUNDS','盒币不足，先攒一攒再来吧。');
+        if(profile.inventory.transports.length>=10000)fail(409,'ROAD_GARAGE_FULL','交通工具栏已满。');
+        profile.coins-=cost;
+        profile.inventory.transports.push([id,car.name,0,'Infinity']);
+        persist(profile);
+      }
+      return {...getPaddock(account,context),replayed,receipt:{id,cost,changed:!replayed}};
+    });
+  }
+  return {getDriving:read,drivingAction,getPaddock,buyCar};
 }

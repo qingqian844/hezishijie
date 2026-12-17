@@ -143,6 +143,17 @@
 }
 #middleDriving::after{left:auto;right:4px}
 #middleDriving:is(:hover,:focus-visible){filter:brightness(1.18) drop-shadow(0 0 4px #efffa2)}
+#mapContainer>#paddock{
+  position:absolute;left:620px;top:200px;width:80px;height:74px;transform:rotate(-13deg);
+  z-index:182;border-radius:5px;cursor:pointer;box-sizing:border-box;
+}
+#paddock::after{
+  content:"中级车展";position:absolute;bottom:-20px;left:-1px;white-space:nowrap;
+  background:linear-gradient(#fff8ac,#ffc35c);color:#813310;padding:1px 7px;
+  border:2px solid #9d470e;border-radius:10px;font:700 15px/19px "Microsoft YaHei",sans-serif;
+  box-shadow:0 2px 3px #0005
+}
+#paddock:is(:hover,:focus-visible){outline:3px solid #ffeb9c}
 #drivingTest{top: -467px;left: 516px;width: 125px;height: 75px;transform: skewX(-7deg);}
 #parkCar{top: -489px;left: 790px;width: 80px;height: 125px;border-radius: 15px 50px 22px 50px;}
 #westright{top: -820px; left: 900px; width: 100px; height: 190px;}/* 城西 */
