@@ -110,3 +110,16 @@
 .prof-career-pin .prof-hint{left:98px;top:71px;width:182px}
 .prof-panel .prof-description{margin-right:148px;margin-left:138px;padding:4px 14px;line-height:19px;clip-path:polygon(0 0,100% 0,96% 100%,4% 100%)}
 #professionsLayer .prof-gold-button:not(:disabled):is(:hover,:focus-visible){color:#fff!important;text-shadow:0 1px #135815;border-color:#17761f;background:linear-gradient(#50b83a,#168715);box-shadow:inset 0 2px #98e470,0 3px #215e17}
+
+/* Original practice diagrams drawn with the local pitch and four-pose sheet. */
+.prof-drill-name{position:absolute;left:12px;top:11px;z-index:5;padding:6px 16px;border:2px solid #fff6ce;border-radius:16px;color:#fffef0;background:#086488;font-size:16px;font-weight:700;box-shadow:0 2px 0 #093f6066}
+.prof-football-stage[data-drill] .prof-football-actor{bottom:auto;right:auto;background-position:0 50%;z-index:2}
+.prof-football-stage[data-drill] .prof-football-ball{position:absolute;left:-24px;top:-24px;width:48px;height:48px;bottom:auto}
+.prof-drill-shadow,.prof-drill-target,.prof-drill-dot,.prof-drill-net{position:absolute;display:block}
+.prof-drill-shadow{width:52px;height:13px;left:-26px;top:-4px;background:#28390c55;filter:blur(2px);border-radius:50%;z-index:1}
+.prof-drill-target{width:84px;height:29px;border:4px solid #ffffe1;background:#ffca2c88;box-shadow:0 0 0 3px #db7108;border-radius:50%;transform:translate(-50%,-50%);z-index:1}
+.prof-drill-dot{z-index:3;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff9cd;box-shadow:0 1px 0 1px #ba6317}
+.prof-drill-net{left:337px;top:76px;width:206px;height:126px;border:8px solid #fff;border-bottom-width:1px;border-radius:8px 8px 0 0;box-shadow:1px 2px 0 1px #04779e,6px 4px 0 3px #14305f66;background:linear-gradient(90deg,#fffd 2px,transparent 2px) 0 0/17px 17px,linear-gradient(#fffd 2px,transparent 2px) 0 0/17px 17px,#296579c9}
+.prof-football-stage[data-skill=free-kick] .prof-drill-target{width:54px;height:54px;background:#ffb228ab}
+#professionsLayer .prof-football-explanation{font-size:15px;line-height:21px}
+#professionsLayer .prof-skill-copy{font-size:13px}

@@ -1,8 +1,33 @@
 // Episode 1 17:36–18:28 and 19:30–20:31 show progress *and* receipts.
 // Durations, unfilmed lessons, repeated material drops and the sixth kick
 // are local choices. Rewatch never uses the reward endpoint.
-const footballLessons=title=>Array.from({length:5},(_,index)=>({
-  title:`${title} · 第${index+1}课`,caption:`学习${title}，第 ${index+1} 课`,scene:3,durationMs:8000
+// Only the skill names and associated materials survive (itemList.xml:63–68).
+// These are our own short coaching sequences, NOT the missing historic films.
+const footballPractice={
+  '停球':[
+    ['cushion','脚内侧停球','脚内侧停球：让脚内侧对着来球，轻轻往回收，把球留在身前的圆圈里。'],
+    ['sole','脚底停球','脚底停球：看准滚来的球，用脚底轻轻压住，再把球推到身前。'],
+    ['outside','向外领球','向外领球：脚外侧接球，顺着来球的力量把球领到身体外侧。'],
+    ['bounce','停反弹球','停反弹球：观察落点，在球刚弹起时顺势收脚，别让它弹得太远。'],
+    ['turn','停球转身','停球转身：先看下一步要去的方向，把球停到身侧，再转身追上它。']
+  ],
+  '传球':[
+    ['ground','地滚球','地滚球：先看队友，支撑脚朝向目标。用脚内侧把球贴着草地送出去。'],
+    ['return','迎球回传','迎球回传：队友把球传过来时迎上去，接稳后把球送回队友脚下。'],
+    ['lead','提前量','提前量：队友正在跑动，把球传到他前面的空地，让他赶到时正好接球。'],
+    ['relay','连续传递','连续传递：第一位队友接球后转向下一位，三个小盒子合作把球送到边路。'],
+    ['wall','撞墙配合','撞墙配合：传完球别站着等，向前跑几步，在空当接住队友的回传。']
+  ],
+  '任意球':[
+    ['near','近角推射','近角推射：瞄准球门近端的圆圈，用脚内侧把静止的球送到门柱旁边。'],
+    ['far','远角射门','远角射门：换个角度，支撑脚指向远端，观察球进入球门的位置。'],
+    ['lift','越过人墙','越过人墙：看准空当，踢球的下部。球先升高，越过人墙后再落进球门。'],
+    ['curl','绕开人墙','绕开人墙：让球带着旋转绕过人墙，朝球门一侧弯过去。'],
+    ['set','短传配合','短传配合：一名队员把球拨向侧面，另一名队员跟上，把球送向球门。']
+  ]
+};
+const footballLessons=title=>footballPractice[title].map(([drill,name,caption])=>({
+  drill,title:name,caption,durationMs:8000
 }));
 const material=(id,name)=>({id,name,quantity:1});
 const juggleClips={
@@ -35,7 +60,7 @@ const rows=[
   {id:'football-juggle',professionId:'football',title:'颠球',sourceTitle:'video',prerequisite:null,
     materials:[material('71000023','丝线'),material('71000024','布料')],lessons:juggleLessons,
     video:'01 17:36–18:28: 6 divisions, 5 successive receipts',stars:1},
-  {id:'football-stop',professionId:'football',title:'停球',sourceTitle:'itemList',prerequisite:'football-juggle',materials:[material('71000025','喇叭'),material('71000026','联票')],lessons:footballLessons('停球')},
+  {id:'football-stop',professionId:'football',title:'停球',sourceTitle:'itemList',prerequisite:'football-juggle',materials:[material('71000023','丝线'),material('71000024','布料'),material('71000025','喇叭'),material('71000026','联票')],lessons:footballLessons('停球')},
   {id:'football-pass',professionId:'football',title:'传球',sourceTitle:'itemList',prerequisite:'football-stop',materials:[material('71000026','联票')],lessons:footballLessons('传球')},
   {id:'football-free-kick',professionId:'football',title:'任意球',sourceTitle:'itemList',prerequisite:'football-pass',materials:[material('71000027','海报'),material('71000028','哨子')],lessons:footballLessons('任意球')},
   {id:'chef-food',professionId:'chef',title:'为何要吃饭',sourceTitle:'video',prerequisite:null,
@@ -51,7 +76,7 @@ export const PROFESSION_COURSES=Object.freeze(rows.map(row=>{
   return Object.freeze({...row,entryCost:0,rewardCoins:27,stars,perLesson,total:stars*lessons.length,
     source:{title:row.sourceTitle,courseIdRecovered:false,rewardCoinsObservedByVideo:perLesson,
       rewardCoinsPreviewedByVideo:perLesson,entryFeeRecovered:false,rewardFrequencyRecovered:perLesson,video:row.video||null},
-    reconstructed:{economy:true,duration:true,lessonStructure:true,rewardMapping:true,freeEntry:true},
+    reconstructed:{drills:!!row.lessons[0].drill,economy:true,duration:true,lessonStructure:true,rewardMapping:true,freeEntry:true},
     lessons,materials:Object.freeze(row.materials.map(Object.freeze))});
 }));
 export const PROFESSIONS=Object.freeze([

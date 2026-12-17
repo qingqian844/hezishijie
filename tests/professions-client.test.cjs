@@ -11,6 +11,7 @@ function setup(catalog){
     constructor(tag){this.tagName=tag;this.className='';this.children=[];this.parentNode=null;this.isConnected=false;this._text='';this.attributes={};this.dataset={};this.style={};this.events={};this.disabled=false;this.hidden=false;}
     get textContent(){return this._text+this.children.map(c=>c.textContent).join('');}set textContent(text){this._text=String(text);this.replaceChildren();}
     append(...nodes){for(const node of nodes){node.parentNode=this;node.isConnected=true;this.children.push(node);}}replaceChildren(...nodes){for(const child of this.children){child.parentNode=null;child.isConnected=false;}this.children=[];this.append(...nodes);}
+    animate(frames,options){this.animation={frames,options};}
     contains(node){return node===this||descendants(this).includes(node);}
     remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(c=>c!==this);this.parentNode=null;this.isConnected=false;}
     setAttribute(name,value){this.attributes[name]=String(value);}getAttribute(name){return this.attributes[name]??null;}addEventListener(name,fn){(this.events[name]??=[]).push(fn);}focus(){document.activeElement=this;}
@@ -127,13 +128,13 @@ test('five cooking tickets use five real divisions and partial playback cannot a
   e.tick(4000);await settle();assert.equal(e.requests[2].options.body.action,'finish');assert.equal(e.get('.prof-lesson-tickets').children.length,5);
 });
 
-test('observed juggling uses independent football art and source instructions while missing skill movies stay static',async()=>{
+test('observed juggling uses independent football art and source instructions without borrowing cooking footage for later skills',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);let state=changed(e.state,'football-juggle',{completed:2});await e.load(state);e.api.showCourse('football-juggle');
   assert.equal(e.get('.prof-lesson-scene'),null,'the chef kicking atlas is not used');assert.equal(e.get('.prof-football-stage').dataset.juggle,'true');assert.equal(e.get('.prof-football-pitch').src,'/legacy/life/football-juggle/pitch-v1.png');assert.equal(e.get('.prof-football-ball').src,'/legacy/life/football-juggle/stripe-ball-v1.png');assert.equal(e.get('.prof-progress').children.length,6);
   label(e,'开始学习本课').click();state={...state,active:{id:'football-visual',courseId:'football-juggle',lesson:2,startedAt:100000,readyAt:108000,ready:false}};e.ack(e.requests[2],state);await settle();e.tick(2000);await settle();
   assert.equal(e.get('.prof-football-stage').dataset.shot,'group');assert.match(e.get('.prof-football-explanation').textContent,/脚部颠球.*脚背击球/);assert.equal(e.requests.length,3);assert.equal(e.profile.coins,3000);
   e.scene();assert.equal(e.get('.prof-football-stage'),null);e.tick(12000);await settle();assert.equal(e.requests.length,3,'leaving the scene owns no animation or new finish request');
-  const other=setup(catalog),unlocked=changed(other.state,'football-stop',{unlocked:true});await other.load(unlocked);other.api.showCourse('football-stop');assert.equal(other.get('.prof-football-stage').dataset.juggle,'false');assert.equal(other.get('.prof-lesson-scene'),null);assert.match(other.get('.prof-football-explanation').textContent,/学习停球/);
+  const other=setup(catalog),unlocked=changed(other.state,'football-stop',{unlocked:true});await other.load(unlocked);other.api.showCourse('football-stop');assert.equal(other.get('.prof-football-stage').dataset.juggle,'false');assert.equal(other.get('.prof-lesson-scene'),null);assert.match(other.get('.prof-football-explanation').textContent,/脚内侧.*停球/);
 });
 
 test('center replay uses the existing local replay path and never posts another learning reward',async()=>{
@@ -319,4 +320,76 @@ test('服务器已返回进行中的课程，等图时取消既不结束课程�
   await e.api.close();await launch;
   assert.equal(e.api.visible,false);assert.equal(art.tasks.size,0);
   assert.equal(e.requests.length,2);assert.ok(e.requests.every(r=>!r.options.method));
+});
+
+test('停球、传球和任意球的三个球场分镜随课程变化，片段重温不写入学习记录',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs');
+  const catalog=professionCatalog(),seen=new Set();
+  for(const id of ['football-stop','football-pass','football-free-kick']){
+    const row=catalog.courses.find(item=>item.id===id);
+    const e=setup(catalog),state=changed(e.state,id,{completed:row.total,unlocked:true});
+    await e.load(state);e.api.showCareer('football');
+    const next=label(e,'重温'+row.title);
+    assert.ok(next);assert.ok(row.materials.every(m=>next.parentNode.textContent.includes(m.name)));
+    next.click();label(e,'重新播放'+row.title).click();
+    for(const [i,lesson] of row.lessons.entries()){
+      const stage=e.get('.prof-football-stage');
+      assert.equal(stage.dataset.drill,lesson.drill);assert.ok(stage.dataset.drill);
+      seen.add(stage.dataset.drill);
+      assert.equal(stage.dataset.playing,'true');assert.equal(e.get('video'),null);
+      assert.equal(e.get('.prof-football-explanation').textContent,lesson.caption);
+      assert.equal(e.get('.prof-drill-name').textContent,(i+1)+' / 5　'+lesson.title);
+      assert.equal(!!e.get('.prof-drill-net'),id==='football-free-kick');
+      assert.ok(e.get('.prof-drill-target'));
+      e.tick(lesson.durationMs);await settle();
+    }
+    assert.ok(label(e,'重新播放'+row.title));assert.equal(e.requests.length,2);assert.equal(e.profile.coins,3000);
+    assert.equal(e.get('.prof-football-stage').dataset.playing,'false');
+  }
+  assert.equal(seen.size,15);
+});
+test('后续足球课中途打开按已过时间续播；减弱动态仍保留图示与要领，切场停止计时',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog();
+  for(const reduced of [false,true]){
+    const e=setup(catalog);e.context.matchMedia=()=>({matches:reduced});
+    const state=changed(e.state,'football-pass',{completed:1,unlocked:true});
+    state.active={id:'pass-late',courseId:'football-pass',lesson:1,startedAt:97250,readyAt:105250};
+    await e.load(state);
+    const stage=e.get('.prof-football-stage');
+    assert.equal(stage.dataset.playing,String(!reduced));
+    const ball=e.get('.prof-football-ball');
+    if(reduced)assert.equal(ball.animation,undefined);
+    else assert.equal(ball.animation.options.delay,-2750);
+    assert.equal(e.get('.prof-drill-name').textContent,'2 / 5　迎球回传');
+    assert.match(e.get('.prof-football-explanation').textContent,/回传/);
+    e.scene();e.tick(10000);await settle();
+    assert.equal(e.get('.prof-football-stage'),null);assert.equal(e.requests.length,2);
+  }
+});
+
+test('十五条球路在服务端时间内跑完，停在目标而不是瞬移回起点；减少动态时不启动动画',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs');
+  const catalog=professionCatalog();
+  for(const row of catalog.courses.filter(row=>row.lessons[0].drill)){
+    for(const [lesson,step] of row.lessons.entries()){
+      const e=setup(catalog),state=changed(e.state,row.id,{unlocked:true,completed:lesson});
+      state.active={id:step.drill,courseId:row.id,lesson,startedAt:98500,readyAt:106500};
+      await e.load(state);
+      const {frames,options}=e.get('.prof-football-ball').animation;
+      assert.equal(options.duration,step.durationMs);assert.equal(options.delay,-1500);
+      assert.equal(frames[0].offset,0);assert.equal(frames.at(-1).offset,1);
+      assert.ok(frames.some(f=>f.transform!==frames[0].transform));
+      assert.equal(frames.at(-2).transform,frames.at(-1).transform);
+      const expected=step.drill==='return'; // 迎球回传最终回到传球人脚下
+      assert.equal(frames[0].transform===frames.at(-1).transform,expected);
+      for(const node of e.get('.prof-football-stage').children.filter(x=>x.animation)){
+        let offset=-1;
+        for(const frame of node.animation.frames){
+          assert.ok(frame.offset>=offset&&frame.offset<=1);offset=frame.offset;
+          assert.doesNotMatch(frame.transform,/NaN|undefined/);
+        }
+      }
+      e.scene();assert.equal(e.requests.length,2);
+    }
+  }
 });

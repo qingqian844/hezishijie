@@ -395,3 +395,22 @@ test('地图到达回调只在目的场景提交后执行；车站动画、普�
   await cancelled.loadAssets();cancelled.tick(cancelled.ctx.BoxTravel.profiles['7'].duration);await flush();
   assert.equal(opened,false);assert.equal(api.currentScene,'1');
 });
+
+test('职业按钮等待模块到齐，不重复打开；中途换图、换人、按 Esc 或打开别的面板弃用旧请求',async()=>{
+  for(const leave of ['ready','close','scene','account','pagehide','error']){
+    const e=environment({scene:'coffee2'}),entry=e.node('#professionBtn');
+    let finish,reject,loaded=0,opens=0;
+    e.ctx.BoxSceneLoading={prepareProfessions(){loaded++;return new Promise((resolve,fail)=>{finish=resolve;reject=fail;});}};
+    entry.click();entry.click();await flush();
+    assert.equal(loaded,1);assert.equal(entry.getAttribute('aria-busy'),'true');
+    if(leave==='close')e.ctx.BoxGame.closePanels();
+    if(leave==='scene')e.ctx.BoxScenes.load('1');
+    if(leave==='account')e.adopt({...e.profile(),account:'4321987',revision:2});
+    if(leave==='pagehide')e.ctx.dispatchEvent(new e.ctx.CustomEvent('pagehide'));
+    if(leave==='error')reject(Error('网络中断'));
+    else{e.ctx.BoxProfessions={open(){opens++;},close(){}};finish();}
+    await flush();assert.equal(opens,leave==='ready'?1:0,leave);
+    assert.notEqual(entry.getAttribute('aria-busy'),'true');
+    if(leave==='error')assert.match(e.dialogs.at(-1).text,/职业.*重试/);
+  }
+});

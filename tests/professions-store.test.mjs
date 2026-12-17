@@ -167,3 +167,47 @@ test('a citizen limit leaves the same ticket intact; unrecorded later skills sti
     assert.equal(result.outcome.courseCompleted,i===4);
   }
 });
+
+test('颠球后的十五课逐一解锁，各课有独立动作，学完停球、传球、任意球才结算材料',t=>{
+  const x=fixture(t,{file:true}),a=x.user(),b=x.user('队友'),seen=new Set();
+  const ids=['football-stop','football-pass','football-free-kick'];
+  const expected=[['丝线','布料','喇叭','联票'],['联票'],['海报','哨子']];
+  for(let i=0;i<6;i++)learn(x,a,'football-juggle');
+  const catalog=professionCatalog();
+  for(const [n,id] of ids.entries()){
+    const row=catalog.courses.find(o=>o.id===id);
+    assert.equal(row.source.title,'itemList');assert.equal(row.source.video,null);
+    assert.equal(row.reconstructed.drills,true);
+    assert.equal(row.total,5);assert.equal(row.perLesson,false);
+    for(const [i,lesson] of row.lessons.entries()){
+      assert.ok(lesson.drill&&!seen.has(lesson.drill));seen.add(lesson.drill);
+      assert.ok(lesson.caption.length>16);assert.doesNotMatch(lesson.caption,/第 \d+ 课/);
+      assert.equal(lesson.clip,undefined,'没有原片的技能不应索取录像');
+      if(n<2)assert.throws(()=>x.store.professionAction(a,{action:'start',courseId:ids[n+1]}),{code:'COURSE_LOCKED'});
+      if(n===1&&i===2)x.restart();
+      const r=learn(x,a,id),last=i===4;
+      assert.equal(r.profile.coins,3000+(6+n+Number(last))*27);
+      assert.equal(r.outcome.courseCompleted,last);
+      assert.deepEqual(r.outcome.rewards.items.map(o=>o.name),last?expected[n]:[]);
+      assert.equal(r.professions.careers[0].level,2+n+Number(last));
+      const sid=x.db.prepare("SELECT id FROM profession_sessions WHERE account=? ORDER BY rowid DESC LIMIT 1").get(a).id;
+      const snap=x.snapshot(),again=x.store.professionAction(a,{action:'finish',sessionId:sid});
+      assert.equal(again.replayed,true);assert.equal(r.receiptId,again.receiptId);assert.equal(x.snapshot(),snap);
+    }
+  }
+  assert.equal(seen.size,15);assert.equal(x.profile(a).citizen.honor,43);
+  assert.equal(x.profile(b).coins,3000);assert.deepEqual(x.profile(b).inventory.items,[]);
+  assert.deepEqual(x.profile(a).inventory.items.slice(4).map(r=>r[1]),['71000023','71000024','71000025','71000026','71000026','71000027','71000028']);
+});
+test('停球尾课背包只余三格时不吞进度，腾出第四格用同一学习记录领取',t=>{
+  const x=fixture(t),a=x.user();
+  for(let i=0;i<6;i++)learn(x,a,'football-juggle');
+  for(let i=0;i<4;i++)learn(x,a,'football-stop');
+  const p=x.profile(a);p.inventory.items=Array.from({length:497},()=>['占用','other',3]);x.patch(a,p);
+  const session=x.store.professionAction(a,{action:'start',courseId:'football-stop'}).session;x.advance(8000);
+  const snap=x.snapshot(),finish=()=>x.store.professionAction(a,{action:'finish',sessionId:session.id});
+  assert.throws(finish,{code:'PROFESSION_INVENTORY_FULL'});assert.equal(x.snapshot(),snap);
+  p.inventory.items.pop();x.patch(a,p);
+  assert.equal(finish().profile.inventory.items.length,500);
+  assert.equal(finish().replayed,true);assert.equal(x.profile(a).inventory.items.length,500);
+});

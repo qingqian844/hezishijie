@@ -227,5 +227,11 @@
       loadActivity('local-craft-furniture.js?v=video-156','BoxCraftFurniture','家具配方','init')
     ]);
   }
-  root.BoxSceneLoading={create,prepareStyles,prepareFurniture};
+  function prepareProfessions(){
+    return Promise.all([
+      ...loadGroup({id:'profession',title:'盒子职业',files:['local-professions.css?v=video-158']}),
+      loadActivity('local-professions.js?v=video-158','BoxProfessions','盒子职业','open')
+    ]);
+  }
+  root.BoxSceneLoading={create,prepareStyles,prepareFurniture,prepareProfessions};
 })(typeof window==='undefined'?globalThis:window);

@@ -54,3 +54,32 @@ test('HTTP stop and continue preserve real progress and free enrollment while fu
   const x=await fixture(t),a=x.user();assert.equal((await x.action(a,{action:'start',courseId:'football-stop'})).body.code,'COURSE_LOCKED');const session=(await x.action(a,{action:'start',courseId:'football-juggle',continuous:true})).body.session;
   const result=await x.action(a,{action:'stop',sessionId:session.id});assert.equal(result.body.professions.active,null);assert.equal(result.body.professions.continuous,true);const resume=await x.action(a,{action:'start',courseId:'football-juggle'});assert.equal(resume.body.profile.coins,3000);assert.equal(resume.body.session.lesson,0);assert.notEqual(resume.body.session.id,session.id);assert.equal((await x.action(a,{action:'finish',sessionId:session.id})).body.code,'LEARNING_CANCELLED');
 });
+
+test('足球进阶：停球→传球→任意球，跨请求的进度、奖励、重放与职业等级一致',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('普通访客');
+  const rows=(await x.request(null,'/api/professions/catalog')).body.courses.filter(o=>o.professionId==='football');
+  const amounts=[6,5,5,5];
+  assert.deepEqual(rows.map(o=>o.total),amounts);
+  let balance=3000;
+  for(const [i,row] of rows.entries()){
+    for(let k=0;k<amounts[i];k++){
+      const start=await x.action(a,{action:'start',courseId:row.id});
+      assert.equal(start.status,200);
+      const body={action:'finish',sessionId:start.body.session.id};
+      x.advance(8000);
+      const rs=await Promise.all([x.action(a,body),x.action(a,body)]);
+      const actual=rs.find(r=>!r.body.replayed)?.body,again=rs.find(r=>r.body.replayed)?.body;
+      assert.ok(actual&&again);assert.equal(actual.receiptId,again.receiptId);
+      const last=k===amounts[i]-1;
+      if(i===0||last)balance+=27;
+      assert.equal(actual.profile.coins,balance);assert.equal(again.profile.coins,balance);
+      if(i>0)assert.deepEqual(actual.outcome.rewards.items,last?row.materials:[]);
+      const level=i+1+Number(last);
+      assert.equal(actual.professions.careers[0].level,level);
+    }
+  }
+  const fresh=(await x.request(a,'/api/professions')).body;
+  assert.equal(fresh.profile.coins,3243);
+  assert.equal(fresh.professions.careers[0].level,5);
+  assert.equal((await x.request(b,'/api/professions')).body.professions.careers[0].level,1);
+});

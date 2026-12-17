@@ -707,3 +707,25 @@ test('家具工坊按需载入，打开房间不下载，失败后只重试缺�
   vm.runInContext(fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8'),h.context);
   tags[1].onload();await retry;await api.prepareFurniture();assert.equal(tags.length,2);
 });
+
+test('职业课程只在打开时取脚本与样式，重复点击不重复下载，重试不会重载成功的部分',async()=>{
+  const h=harness(),doc=h.context.document,api=h.context.BoxSceneLoading,links=[],tags=[];
+  const marker=doc.createElement('meta');marker.id='professionStylesAnchor';h.body.append(marker);
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
+  assert.ok(html.includes('id="professionStylesAnchor"'));assert.ok(!html.includes('local-professions.'));
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  doc.head={querySelectorAll(){return links;},insertBefore(link,before){assert.equal(before,marker);links.push(link);},appendChild(tag){tags.push(tag);}};
+  await api.prepareStyles('coffee2');assert.equal(tags.length+links.length,0);
+  const a=api.prepareProfessions(),b=api.prepareProfessions();
+  assert.equal(links.length,1);assert.equal(tags.length,1);
+  for(const url of [links[0].href,tags[0].src]){
+    assert.ok(game.includes('/legacy/'+url));assert.ok(!gameEntry.includes('/legacy/'+url));
+    assert.ok(fs.existsSync(path.join(legacy,url.split('?')[0])));
+  }
+  vm.runInContext(fs.readFileSync(path.join(legacy,tags[0].src.split('?')[0]),'utf8'),h.context);
+  tags[0].onload();links[0].onerror();
+  await Promise.all([a,b].map(p=>assert.rejects(p,/职业/)));
+  const retry=api.prepareProfessions();assert.equal(links.length,2);assert.equal(tags.length,1);
+  links[1].onload();await retry;await api.prepareProfessions();assert.equal(links.length,2);
+});

@@ -207,11 +207,92 @@
     const part=duration>0?Math.max(0,Math.min(1,(serverTime()-active.startedAt)/duration)):0;
     return Math.min(1,(within(row,data.completed)+part)/row.lessons.length);
   }
-  function footballStage(screen,row,playing){
+  // Coordinates are ball centres on a 570 x 308 pitch. The fourth component
+  // is height above the turf; the shadow always follows the ground track.
+  // Each example has a lead-in and a hold so the landing is easy to see.
+  const drills={
+    cushion:[[10,497,253],[39,270,253],[53,229,253],[70,214,253]],
+    sole:[[10,497,249],[47,198,249],[67,198,249],[87,273,249]],
+    outside:[[10,493,201],[48,221,243],[80,304,276]],
+    bounce:[[8,497,253,150],[27,390,253],[38,324,253,54],[49,259,253],[58,209,253,15],[75,192,253]],
+    turn:[[10,493,213],[43,224,248],[58,187,250],[81,87,227]],
+    ground:[[15,140,253],[65,399,240]],
+    return:[[10,397,240],[40,150,253],[55,150,253],[86,397,240]],
+    lead:[[15,142,253],[65,456,203]],
+    relay:[[10,144,251],[41,282,175],[55,282,175],[87,411,239]],
+    wall:[[10,144,253],[39,397,240],[54,397,240],[84,299,176]],
+    near:[[24,141,257],[65,376,188,12]],
+    far:[[24,141,257],[68,501,187,31]],
+    lift:[[20,141,257],[38,227,230,103],[48,293,221,140],[56,352,207,134],[74,468,182,59]],
+    curl:[[20,141,256],[34,217,268,15],[49,326,277,28],[63,429,246,34],[77,496,181,27]],
+    set:[[10,139,257],[34,235,221],[52,235,221],[76,436,183,38]]
+  };
+  function drillStage(stage,row,lesson,index,elapsed){
+    const skill=row.id.slice('football-'.length);
+    const {drill}=lesson,path=drills[drill];
+    if(!path)return;
+    stage.dataset.skill=skill;stage.dataset.drill=drill;
+    const net=skill==='free-kick',wall=drill==='curl'||drill==='lift';
+    if(net)stage.append(make('span','prof-drill-net'));
+    const marker=make('span','prof-drill-target'),shadow=make('span','prof-drill-shadow');
+    stage.append(marker,shadow,make('span','prof-drill-name',(index+1)+' / '+row.lessons.length+'　'+lesson.title));
+    const [,goalX,goalY,height=0]=path.at(-1);
+    marker.style.left=goalX+'px';marker.style.top=(goalY-height+(net?0:11))+'px';
+    // Keep the route legible with reduced motion or no Web Animations support.
+    for(let i=1;i<path.length;i++){
+      const [,x,y,h=0]=path[i-1],[,u,v,k=0]=path[i],distance=Math.hypot(u-x,v-k-y+h);
+      const steps=Math.ceil(distance/26);
+      for(let j=1;j<steps;j++){
+        const dot=make('i','prof-drill-dot'),t=j/steps;
+        dot.style.left=(x+(u-x)*t)+'px';dot.style.top=(y-h+(v-k-y+h)*t)+'px';stage.append(dot);
+      }
+    }
+    const animate=stage.dataset.playing==='true',timing={duration:lesson.durationMs,delay:-Math.max(0,elapsed),fill:'both'};
+    const move=(node,frames)=>{
+      node.style.transform=frames[0].transform;
+      if(!animate||typeof node.animate!=='function')return;
+      // Explicit holds avoid interpolating back to the sprite's CSS origin.
+      if(frames[0].offset>0)frames.unshift({...frames[0],offset:0});
+      if(frames.at(-1).offset<1)frames.push({...frames.at(-1),offset:1});
+      node.animate(frames,timing);
+    };
+    // The original local sprite sheet has three front poses and one back.
+    const person=(name,x,y,w,steps,reverse=false)=>{
+      const actor=stage.querySelector('.prof-football-'+name);
+      actor.style.display='block';actor.style.width=actor.style.height=w+'px';
+      actor.style.left=(x-w/2)+'px';actor.style.top=(y-w)+'px';
+      if(reverse)actor.style.backgroundPosition='100% 50%';
+      move(actor,steps.map(([t,u=0,v=0,r=0])=>({offset:t/100,transform:'translate('+u+'px,'+v+'px) rotate('+r+'deg)'})));
+    };
+    const kick=t=>[[t-8],[t-3,0,0,-9],[t,9,-1,7],[t+9]];
+    if(skill==='stop'){
+      person('hero',142,274,160,drill==='turn'?[[39],[48,-7,0,-8],[61,-20,0,6],[90,-68,-21,-4]]:[[31],[47,10,0,7],[59,-7,0,-5],[72]]);
+    }else{
+      person('hero',91,277,128,drill==='wall'?[[7],[12,7,0,7],[25],[76,155,-75,-4],[86,155,-75,4],[95,155,-75]]:kick(drill==='return'?55:path[0][0]));
+      if(skill==='pass'){
+        person('friend-left',460,263,119,drill==='lead'?[[8,-110,0],[66,44,-35,4],[76,44,-35]]:kick(drill==='return'?10:drill==='wall'?54:path.at(-1)[0]));
+        if(drill==='relay')person('friend-right',283,187,97,kick(55));
+      }else if(wall){
+        person('friend-left',272,224,94,[[33],[44,0,-10],[55]]);
+        person('friend-right',340,224,94,[[35],[46,0,-10],[57]]);
+      }else if(drill==='set')person('friend-left',193,226,107,kick(52),true);
+    }
+    const ball=stage.querySelector('.prof-football-ball');
+    const point=(x,y)=>'translate('+x+'px,'+y+'px)';
+    let turn=0,last=path[0][1];
+    move(ball,path.map(([t,x,y,h=0])=>{
+      turn+=(x-last)*2.5;last=x;
+      return {offset:t/100,transform:point(x,y-h)+' rotate('+turn+'deg)'};
+    }));
+    move(shadow,path.map(([t,x,y,h=0])=>({offset:t/100,transform:point(x,y+17)+' scale('+(1-h/310)+')'})));
+  }
+  function footballStage(screen,row,playing,index,elapsed){
     const stage=make('div','prof-football-stage');stage.dataset.juggle=String(row.id==='football-juggle');stage.dataset.shot='front';stage.setAttribute('aria-hidden','true');
     const pitch=make('img','prof-football-pitch');pitch.src=FOOTBALL_ART+'pitch-v1.png';pitch.alt='';pitch.draggable=false;stage.append(pitch);
+    const lesson=row.lessons[index];
     for(const role of ['friend-left','friend-right','hero']){const actor=make('span','prof-football-actor prof-football-'+role);stage.append(actor);}
-    const ball=make('img','prof-football-ball');ball.src=FOOTBALL_ART+'stripe-ball-v1.png';ball.alt='';ball.draggable=false;stage.append(ball);stage.dataset.playing=String(playing);screen.append(stage);
+    const ball=make('img','prof-football-ball');ball.src=FOOTBALL_ART+'stripe-ball-v1.png';ball.alt='';ball.draggable=false;stage.append(ball);stage.dataset.playing=String(playing&&!reducedMotion());screen.append(stage);
+    if(lesson.drill)drillStage(stage,row,lesson,index,elapsed);
   }
   function startCourse(row,data,active){
     if(active)action('finish',{sessionId:active.id});
@@ -296,7 +377,7 @@
     for(let index=0;index<Math.max(3,row.courses.length);index++){
       const id=row.courses[index],item=course(id),learn=data.courses.find(c=>c.id===id),available=!!learn?.unlocked;
       const card=make('div','prof-skill-card'+(available?' prof-skill-open':''));
-      const title=available?item.title:index===1?({chef:'营养从哪里来',football:'停球'})[row.id]:null;
+      const title=available||index>0&&data.courses[index-1]?.unlocked?item?.title||(index===1&&row.id==='chef'?'营养从哪里来':null):null;
       if(available)card.append(item.perLesson&&art?coursePortrait(art,'thumb'):portrait(row,'prof-skill-portrait'));
       else card.append(make('span','prof-lock'));
       const body=make('div','prof-skill-body');body.append(make('b','prof-skill-title','第'+(index+1)+'步：'+(title||'???')));
@@ -308,7 +389,7 @@
           const text=item.id==='chef-food'?'15 荣誉 · 三叶草、彩色玻璃等材料':'荣誉 · 幼毛虫、布料等材料';
           body.append(make('p','prof-skill-fee','免费学习　每段首次完成：18＋9 盒币'),make('p','prof-source-rewards',text));
         }else{
-          body.append(make('p','prof-skill-copy',done?'这项本领已经学会了。':'学完五课，练习这项本领。'),
+          body.append(make('p','prof-skill-copy',(done?'已经学会 · ':'学完五课 · ')+item.materials.map(m=>m.name).join('、')),
             make('p','prof-skill-fee','免费学习　首次学完：'+item.rewardCoins+' 盒币'));
         }
         body.append(progressBar(within(item,learn.completed),item.lessons.length));
@@ -331,11 +412,14 @@
     const replaying=replay?.courseId===row.id&&replayPart()!==null;
     const done=data.completed>=totalFor(row),playing=!!active||replaying,football=row.professionId==='football';
     const review=!!(!playing&&data.completed>0&&row.id==='football-juggle');
-    const index=review?(data.completed-1)%n:clipIndex(row,data,active),lesson=row.lessons[index];
+    const index=(review||football&&done&&!playing)?(data.completed-1)%n:clipIndex(row,data,active),lesson=row.lessons[index];
     if(football)panel.className+=' prof-football-panel';
     const screen=make('div','prof-lesson-screen');screen.dataset.playing=String(playing);
     screen.dataset.review=String(review);screen.dataset.clip=lesson.clip||'';
-    if(football)footballStage(screen,row,playing);
+    if(football){
+      const elapsed=active?serverTime()-active.startedAt:replaying?(performance.now()-replay.startedAt)%lesson.durationMs:0;
+      footballStage(screen,row,playing,index,elapsed);
+    }
     else{
       const image=make('div','prof-lesson-scene');
       image.style.backgroundPosition=(lesson.scene%3*50)+'% '+(Math.floor(lesson.scene/3)*100)+'%';
@@ -364,7 +448,7 @@
     if(football){
       const explanation=make('div','prof-football-instructions');
       explanation.append(make('span','prof-football-pin'),make('p','prof-football-explanation',
-        row.id==='football-juggle'?lesson.caption:'学习'+row.title+'，练习球场上的本领。'));
+        lesson.caption));
       panel.append(explanation);
     }
     const courseProgress=make('div','prof-course-progress');

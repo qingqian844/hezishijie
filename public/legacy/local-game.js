@@ -10,6 +10,7 @@
   const player=$('#move');let directions=[],scene='coffee2',walkTimer,stepTimer,stepStarted=0,bubbleTimer,emojiTimer,sceneEntered=false,travelling=false,movementVersion=0,depthFrame=0;
 
   // Local NPC reliability only: UI ownership is separate from committed gifts.
+  let pendingCareer=null;
   let npcGeneration=0,npcIdentityEpoch=0,npcView=null,npcTicket=null,npcPageHidden=false,npcLogoutDocument=null;
   const npcClaims=new Map();
   function npcContext(){
@@ -30,7 +31,7 @@
   function npcSyncIdentity(){
     const value=npcContext();
     if(value.account!==npcIdentity.account||value.server!==npcIdentity.server){
-      npcIdentityEpoch++;npcIdentity={account:value.account,server:value.server};invalidateNpcPresentation();
+      cancelCareer();npcIdentityEpoch++;npcIdentity={account:value.account,server:value.server};invalidateNpcPresentation();
     }
     return value;
   }
@@ -92,7 +93,7 @@
   function show(id){if(id!=='dialog')invalidateNpcPresentation();const el=$('#'+id);if(el)el.style.display='block';if(id==='backpackPic')window.BoxBackpack?.open();}
   function toggle(id){const el=$('#'+id);if(visible(el))hide(id);else show(id)}
   const panels=['worldMap','backpackPic','actionPanel','magicPanel','maimai','chatRecord','dialog','news'];
-  function closeAll(){window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
+  function closeAll(){cancelCareer();window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
   function modal(title,text,buttons='确定'){return swal({title,text,buttons,closeOnClickOutside:true,closeOnEsc:true});}
   function reportError(error){if(error?.status===401){if(!window.BoxMobile?.navigate('/legacy/login.html'))window.top.location.replace('/legacy/login.html');return;}modal('系统提示',error?.message||'连接服务器失败，请稍后重试');}
   function face(dir){
@@ -509,7 +510,29 @@
       }
     }finally{if(quayClaims.get(slot.account)===slot)quayClaims.delete(slot.account);}
   }
-  $('#professionBtn').onclick=()=>{closeAll();stop();window.BoxProfessions?.open();};
+  function cancelCareer(){
+    if(!pendingCareer)return;
+    const {entry,tip}=pendingCareer;
+    pendingCareer=null;entry.removeAttribute('aria-busy');tip.remove();
+  }
+  $('#professionBtn').onclick=async()=>{
+    if(pendingCareer)return;
+    closeAll();stop();
+    const entry=$('#professionBtn'),tip=document.createElement('span');
+    tip.className='profession-wait';tip.setAttribute('role','status');tip.textContent='正在打开盒子职业…';
+    const room=npcSyncIdentity(),epoch=npcIdentityEpoch;
+    const ticket=pendingCareer={entry,tip};
+    entry.setAttribute('aria-busy','true');$('#mapContainer').append(tip);
+    const current=()=>ticket===pendingCareer&&!npcPageHidden&&epoch===npcIdentityEpoch&&npcSameContext(room,npcSyncIdentity());
+    try{
+      await window.BoxSceneLoading?.prepareProfessions?.();
+      if(!current())return;
+      if(!window.BoxProfessions?.open)throw Error('职业模块未载入');
+      cancelCareer();window.BoxProfessions.open();
+    }catch{
+      if(current())modal('系统提示','盒子职业暂时未能载入，请重试。');
+    }finally{if(ticket===pendingCareer)cancelCareer();}
+  };
   $('#spiritBtn').onclick=()=>{closeAll();window.BoxCompanions?.openSpirits();};
   function openNewsArchive(){show('news');if(!$('#news iframe')){const f=document.createElement('iframe');f.title='盒报';f.src='local-news.html';f.style.cssText='border:0;width:100%;height:100%';$('#news').insertBefore(f,$('#menu-old'));}}
   $('#openNews').onclick=()=>window.BoxCinema?window.BoxCinema.toggleMenu():openNewsArchive();
@@ -875,9 +898,9 @@
     if(before!==[profile.name,profile.skin,profile.outfit?.hat||profile.hat,profile.spirit].join('|'))window.BoxOnline?.profileChanged();
   }
   window.addEventListener('box:profile',()=>{const context=npcSyncIdentity(),owner=npcView||npcTicket;if(owner&&!npcSameContext(owner.context,context))invalidateNpcPresentation();});
-  window.addEventListener('box:scenechanged',()=>invalidateNpcPresentation());
-  window.addEventListener('box:logout',()=>{npcIdentityEpoch++;invalidateNpcPresentation();});
-  window.addEventListener('pagehide',()=>{npcPageHidden=true;npcIdentityEpoch++;invalidateNpcPresentation();npcLogoutDocument?.removeEventListener?.('click',npcLogout,true);npcLogoutDocument=null;});
+  window.addEventListener('box:scenechanged',()=>{cancelCareer();invalidateNpcPresentation();});
+  window.addEventListener('box:logout',()=>{cancelCareer();npcIdentityEpoch++;invalidateNpcPresentation();});
+  window.addEventListener('pagehide',()=>{cancelCareer();npcPageHidden=true;npcIdentityEpoch++;invalidateNpcPresentation();npcLogoutDocument?.removeEventListener?.('click',npcLogout,true);npcLogoutDocument=null;});
   window.addEventListener('pageshow',event=>{if(event.persisted){npcPageHidden=false;npcIdentityEpoch++;npcSyncIdentity();invalidateNpcPresentation();bindNpcLogout();}});
   document.addEventListener('click',event=>{
     npcLogout(event);const owner=npcView||npcTicket;if(!owner||event.target?.closest?.('#dialog'))return;
