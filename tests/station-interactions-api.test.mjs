@@ -607,7 +607,8 @@ test('各地物件只结算自己的动作和材料，跨场景重试不重复�
     ['book','library-table-search','71000008','彩色玻璃(碎)'],
     ['treeHouse','tree-books-inspect','71000016','残缺蜘蛛脚'],
     ['peanutplanet','planet-rover-repair','71000017','丫丫棍'],
-    ['gamehall','arcade-moon-bless','71000022','小菇灯笼']
+    ['gamehall','arcade-moon-bless','71000022','小菇灯笼'],
+    ['gamehall','arcade-hoop-entertain','71000010','初级黑水晶']
   ];
   let used=0,first;
   for(const [scene,targetId,id,name] of expected){
@@ -623,6 +624,7 @@ test('各地物件只结算自己的动作和材料，跨场景重试不重复�
     denied(await post(),409,'STATION_DISTANCE');
     denied(await post({action:'tickle'}),400,'STATION_ACTION');
     denied(await post({materialId:'71000012'}),400,'UNKNOWN_FIELD');
+    if(action==='entertain')denied(await post({score:3}),400,'UNKNOWN_FIELD');
     x.place(a,{scene:'1',...target.position});
     denied(await post(),409,'STATION_SCENE');
     x.place(a,{scene,...target.position});

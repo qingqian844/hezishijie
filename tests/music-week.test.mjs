@@ -45,6 +45,8 @@ test('station keyboard and ballroom broadcast instruments, not coins or other pe
   x.send({type:'music-collect',id:drum.id});
   const gained=await x.wait('music-result',e=>e.reward?.fitness===1);
   assert.equal(gained.id,drum.id);
+  assert.equal(gained.material,undefined);
+  assert.deepEqual(a.profile.inventory.items,before.inventory.items);
   // The next note must produce a fresh ticket; even a quiet reconnect cannot reuse the old one.
   x.send({type:'music-note',key:'drums'});
   await x.wait('music-drop',e=>e.key==='drums'&&e.id!==drum.id);
@@ -111,6 +113,9 @@ test('the entertainment menu yields one stage fitness point and two independent 
   claim(drum,'fitness');
   const fit=await x.wait('music-result',e=>e.reward?.fitness===1);
   assert.deepEqual(fit.reward,{honor:0,coins:0,fitness:1});
+  assert.deepEqual(fit.material,{id:'71000010',name:'初级黑水晶',quantity:1});
+  const expected=[...before.inventory.items,['初级黑水晶','71000010',3]];
+  assert.deepEqual(a.profile.inventory.items,expected);
   assert.equal(a.profile.coins,before.coins);assert.equal(a.profile.citizen?.honor??0,before.citizen?.honor??0);
   claim(speaker,'fitness');const wait=await x.wait('music-result',e=>e.id===speaker.id&&e.reason==='wait');
   assert.equal(wait.retryMs,MUSIC_RULES.gap);
@@ -121,6 +126,8 @@ test('the entertainment menu yields one stage fitness point and two independent 
   assert.deepEqual(medal.reward,{honor:1,fitness:0,coins:0});
   assert.equal(a.profile.citizen.honor,(before.citizen?.honor??0)+1);assert.equal(a.profile.musicFitness,1);
   assert.equal(a.profile.citizen.xp,(before.citizen?.xp??0)+1);
+  assert.equal(coin.material,undefined);assert.equal(medal.material,undefined);
+  assert.deepEqual(a.profile.inventory.items,expected);assert.deepEqual(b.profile.inventory.items,b.p.inventory.items);
   assert.equal(b.profile.coins,b.p.coins);assert.equal(b.profile.musicFitness,b.p.musicFitness);
   assert.equal(y.events.some(e=>e.type==='music-drop'||e.type==='music-result'),false);
 });
@@ -139,6 +146,7 @@ test('a split performance rejects omissions, fake amounts and duplicate pieces',
   start('drums');await x.wait('music-drop',e=>e.key==='drums');
   assert.equal(x.events.filter(e=>e.type==='music-drop').length,2);
   assert.equal(x.events.filter(e=>e.type==='music-result').length,2);
+  assert.deepEqual(a.profile.inventory.items,before.inventory.items,'音响不发架子鼓材料');
   assert.equal(a.profile.musicFitness,1);assert.equal(a.profile.coins,before.coins);assert.equal(a.profile.citizen.honor,(before.citizen?.honor??0)+1);
 });
 
@@ -146,7 +154,7 @@ test('only live slots count: two pickups use one daily performance even at the l
   let time=noon;
   const db=new DatabaseSync(':memory:');t.after(()=>db.close());
   db.exec("CREATE TABLE users(account TEXT PRIMARY KEY); INSERT INTO users VALUES('one')");
-  const profile={scene:'ballRoom',server:1,coins:1e9},owner={profile,room:'stage',scene:'ballRoom',account:'one',sessionId:'owner',server:1};
+  const profile={scene:'ballRoom',server:1,coins:1e9,inventory:{items:[]}},owner={profile,room:'stage',scene:'ballRoom',account:'one',sessionId:'owner',server:1};
   const messages=[],now=()=>time;
   const store=createMusicStore({
     db,now,one:(sql,...args)=>db.prepare(sql).get(...args),run:(sql,...args)=>db.prepare(sql).run(...args),
@@ -169,7 +177,11 @@ test('only live slots count: two pickups use one daily performance even at the l
   pick=start();pick('fitness');assert.equal(messages.at(-1).reason,'limit');
   pick('coins');pick('honor');assert.equal(profile.musicFitness,MUSIC_RULES.limit);
   assert.equal(profile.coins,MUSIC_RULES.limit-2);assert.equal(profile.citizen.honor,MUSIC_RULES.limit-1);
-  time=noon+12*3600*1000;pick=start();pick('fitness');pick('honor');pick('coins');
+  assert.equal(profile.inventory.items.length,MUSIC_RULES.limit);
+  profile.inventory.items=Array(10000).fill(['已满','71000010',3]);
+  time=noon+12*3600*1000;pick=start();pick('fitness');
+  assert.equal(messages.at(-1).material,undefined);assert.equal(messages.at(-1).materialFull,true);
+  pick('honor');pick('coins');assert.equal(profile.inventory.items.length,10000);
   assert.equal(profile.musicFitness,MUSIC_RULES.limit+1);assert.equal(profile.citizen.honor,MUSIC_RULES.limit);
 });
 

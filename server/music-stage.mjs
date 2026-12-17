@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {citizenState} from './mission-catalog.mjs';
+import {ENTERTAINMENT_MATERIAL,STATION_INTERACTION_RULES} from './station-interaction-store.mjs';
 
 // 第三集 15:59–16:10、16:57–17:21：娱乐风车、体 +1，盒币和奖章各自升起。
 // The original tables are not in the recording. These are local anti-repeat
@@ -43,8 +44,19 @@ export function createMusicStore({db,one,run,requireProfile,transaction,persist,
       if(honor)p.citizen=citizenState({...c,xp:c.xp+1,honor:c.honor+1});
       if(fitness)p.musicFitness=physical+1;
       if(coins)p.coins++;
+      // itemList.xml:60: the drums' entertainment yields a black crystal.
+      // Attach the one local material to the existing first, server-timed
+      // split claim, not to each pickup, a note broadcast or a legacy packet.
+      // A full material bag must not consume either of the two loose prizes.
+      let extra={};
+      if(key==='drums'&&part==='fitness'){
+        const items=p.inventory?.items,material=ENTERTAINMENT_MATERIAL;
+        if(Array.isArray(items)&&items.length<STATION_INTERACTION_RULES.maxItems){
+          items.push([material.name,material.id,3]);extra={material};
+        }else extra={materialFull:true};
+      }
       persist(p);
-      return {profile:p,reward:{honor,fitness,coins}};
+      return {profile:p,reward:{honor,fitness,coins},...extra};
     });
   }
   return {collectMusic};
@@ -87,7 +99,7 @@ export function createMusicStage({store,send,broadcast,scope,allowed,updateProfi
         return;
       }
       if(time>=slot.until){c.musicDrops.delete(key);return;}
-      const {profile,reward,reason,retryMs}=store.collectMusic(c.account,{key,sessionId:c.sessionId,server:c.server,part});
+      const {profile,reward,reason,retryMs,material,materialFull}=store.collectMusic(c.account,{key,sessionId:c.sessionId,server:c.server,part});
       if(reason!=='wait'){
         // A full wallet must not consume an unclaimed medal (or vice versa).
         const spent=reward||reason==='full'&&part!=='fitness';
@@ -95,7 +107,7 @@ export function createMusicStage({store,send,broadcast,scope,allowed,updateProfi
         if(!slot.split||!spent||slot.parts.size===3)c.musicDrops.delete(key);
       }
       if(profile)updateProfile(profile);
-      reply({reward,reason,retryMs});
+      reply({reward,reason,retryMs,...(material?{material}:materialFull?{materialFull}:{})});
       return;
     }
   }

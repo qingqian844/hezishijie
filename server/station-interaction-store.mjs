@@ -36,7 +36,9 @@ const stationChoices=freeze([
 // The same verb can be used at different sites. Only a listed pair can
 // generate a receipt. Location is an arrival in profile coordinates; the
 // shiny point in the background is decorative, never supplied by a POST.
+export const ENTERTAINMENT_MATERIAL=freeze({id:'71000010',name:'初级黑水晶',quantity:1});
 const fieldActions=freeze({
+  entertain:['娱乐',ENTERTAINMENT_MATERIAL.id,ENTERTAINMENT_MATERIAL.name,60],
   admire:['观赏','71000009','初级白水晶',54],
   clean:['清理','71000013','粗糙糯米',52],
   pick:['采摘','71000015','嫩树叶',53],
@@ -58,7 +60,8 @@ const fieldSites=freeze([
   ['book','library-table','书桌',446,285,['search']],
   ['treeHouse','tree-books','旧书',144,363,['inspect']],
   ['peanutplanet','planet-rover','太空车',156,238,['repair']],
-  ['gamehall','arcade-moon','布月亮',166,201,['bless']]
+  ['gamehall','arcade-moon','布月亮',166,201,['bless']],
+  ['gamehall','arcade-hoop','投篮机',473,255,['entertain']]
 ]);
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');

@@ -193,3 +193,16 @@ test('expression mirror takes three explicit gestures, freezes between cues and 
   assert.equal(v.byClass('mw-balloon').length,8);assert.equal(v.byClass('mw-glass').length,0);
   assert.deepEqual(v.messages,[]);assert.deepEqual(v.actions,[]);
 });
+
+test('架子鼓只有自己的已确认体力回执才提示初级黑水晶，音响与背包已满不虚报',t=>{
+  const v=stage(t),material={id:'71000010',name:'初级黑水晶',quantity:1};
+  const label='初级黑水晶 +1';
+  v.drop();v.tick(4600);v.result('fitness',{id:'no',material});assert.ok(!v.find(label));
+  v.result('fitness',{material});assert.ok(v.find(label));assert.ok(v.find('架子鼓 · 拾取奖章'));
+  v.tick(3000);assert.ok(!v.find(label));
+  const speaker={key:'stereo',id:'B'};
+  v.drop(speaker);v.tick(4600);v.result('fitness',{...speaker,material});assert.ok(!v.find(label));
+  v.drop({id:'C'});v.tick(4600);v.result('fitness',{id:'C',materialFull:true});
+  assert.ok(!v.find(label));assert.ok(v.find('架子鼓 · 拾取盒币'));
+  assert.ok(v.map.all().some(n=>n.className==='mw-hint'&&!n.hidden&&/背包已满/.test(n.textContent)));
+});

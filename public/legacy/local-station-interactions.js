@@ -5,6 +5,7 @@
   // Map details already painted in the supplied backgrounds. The rectangle
   // is a click target centred on the object, NOT its avatar destination.
   const fieldActions={
+    entertain:['娱乐','71000010','初级黑水晶'],
     admire:['观赏','71000009','初级白水晶'],
     clean:['清理','71000013','粗糙糯米'],
     pick:['采摘','71000015','嫩树叶'],
@@ -26,7 +27,8 @@
     ['book','library-table','书桌',446,285,[469,198,129,61],['search']],
     ['treeHouse','tree-books','旧书',144,363,[84,388,102,80],['inspect']],
     ['peanutplanet','planet-rover','太空车',156,238,[146,184,178,104],['repair']],
-    ['gamehall','arcade-moon','布月亮',166,201,[225,90,91,50],['bless']]
+    ['gamehall','arcade-moon','布月亮',166,201,[225,90,91,50],['bless']],
+    ['gamehall','arcade-hoop','投篮机',473,255,[556,98,86,76],['entertain']]
   ].map(([scene,site,label,x,y,rect,actions])=>({
     scene,site,options:actions.map(action=>{
       const [actionLabel,materialId,materialName]=fieldActions[action];
@@ -113,7 +115,7 @@
   }
   function cancelOperation(){
     const task=operation;operation=null;if(!task)return;
-    task.controller?.abort();if(task.walking)task.walkHandle?.cancel?.();task.cancelWalk?.();root.clearTimeout(task.walkTimer);
+    task.finishHoop?.();task.controller?.abort();if(task.walking)task.walkHandle?.cancel?.();task.cancelWalk?.();root.clearTimeout(task.walkTimer);
   }
   function close({restoreFocus=true}={}){
     shown=false;uiVersion++;readVersion++;loading=false;readController?.abort();readController=null;cancelOperation();root.clearInterval(timer);timer=null;hideTooltip();layer?.remove();layer=null;panel=null;selected=null;notice='';
@@ -196,6 +198,7 @@
       (seconds?' · '+(selected.verb||selected.actionLabel)+'还需等待 '+seconds+' 秒':''):'正在读取物件资料…';
   }
   function helpText(){
+    if(selected.site==='arcade-hoop')return notice||blocked(selected)||'娱乐：投完三球得初级黑水晶 ×1。练习不计次数，不发材料。';
     return notice||blocked(selected)||(BOTTLE.includes(selected)?'走到岸边，可以得到'+selected.materialName+' ×1。':'走近后获得'+selected.materialName+' ×1，不扣盒币。');
   }
   function now(){return stateTime+Math.max(0,Date.now()-stateReceived);}
@@ -216,6 +219,90 @@
     task.walkTimer=root.setTimeout(()=>{if(task.walking)task.walkHandle?.cancel?.();finish(false);},45000);
     try{const handle=root.BoxGame.moveTo(task.target.x,task.target.y,false,{onArrival:()=>finish(validTask(task))});if(task.walking)task.walkHandle=handle;}catch(error){finish(false);}
   });}
+  // itemList.xml:60 names the machine and reward but not the minigame.
+  // This three-shot skill game is local. No score, client-selected amount or
+  // partial prize is ever posted. Practice has no movement or server action.
+  function shootHoops(task){
+    task.phase='playing';
+    return new Promise(resolve=>{
+      renderVersion++;panel.replaceChildren();panel.setAttribute('aria-busy','false');
+      panel.classList.add('station-hoop-panel');
+      const score=make('b','hoop-score'),hint=make('div','hoop-hint');
+      const board=make('div','hoop-board'),goal=make('div','hoop-goal'),ball=make('span','hoop-ball');
+      const track=make('div','hoop-track'),cursor=make('i','hoop-cursor');
+      track.append(cursor);board.append(goal,ball,track);board.setAttribute('aria-hidden','true');
+      hint.setAttribute('role','status');
+      let turn=0,hits=0,manual,start,flight,motion;
+      const button=control('hoop-shoot','投篮',shoot);
+      button.setAttribute('aria-describedby','hoop-instructions');hint.id='hoop-instructions';
+      panel.append(control('station-interaction-close','关闭投篮机',close,''),
+        make('h2','station-interaction-title',task.practice?'投篮机 · 练习':'投篮机 · 娱乐'),score,board,hint,button);
+      const current=()=>operation===task&&button.isConnected&&context().key===task.scope&&
+        task.scopeVersion===scopeVersion&&task.uiVersion===uiVersion&&shown&&!terminal;
+      const section=panel;
+      task.finishHoop=()=>{
+        root.clearTimeout(flight);root.clearInterval(motion);task.finishHoop=null;
+        section.classList.remove('station-hoop-panel');resolve(hits+' / 3');
+      };
+      function aim(){
+        // Bounce left to right across the lane. Key adjustments freeze it
+        // until release so a player need not race a moving cursor.
+        const t=(Math.max(0,Date.now()-start)/(1000-turn*120))%2;
+        const position=manual??Math.round(100-200*Math.abs(t-1));
+        board.style.setProperty('--aim',position*1.42+'px');
+        return position;
+      }
+      function next(){
+        start=Date.now();manual=undefined;button.disabled=false;button.textContent='投 篮';
+        score.textContent='第 '+(turn+1)+' 球　命中 '+hits;
+        hint.textContent='对准黄区时投篮！也可点刻度或按 ← → 微调，空格出手。';
+        ball.classList.remove('hoop-flying');aim();
+        const steady=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if(steady){
+          manual=[-55,70,-80][turn];aim();
+          hint.textContent='按 ← → 微调，或点击黄区瞄准，再按投篮。';
+        }else motion=root.setInterval(aim,25);
+        button.focus({preventScroll:true});
+      }
+      track.addEventListener('click',event=>{
+        if(!current()||button.disabled)return;
+        const rect=track.getBoundingClientRect();
+        if(!rect.width||!Number.isFinite(event.clientX))return;
+        manual=Math.max(-100,Math.min(100,Math.round((event.clientX-rect.left)/rect.width*200-100)));
+        aim();button.focus({preventScroll:true});
+      });
+      button.addEventListener('keydown',event=>{
+        if(event.repeat&&[' ','Enter'].includes(event.key))event.preventDefault();
+        if(!current()||button.disabled||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+        event.preventDefault();event.stopPropagation();
+        manual=Math.max(-100,Math.min(100,aim()+(event.key==='ArrowLeft'?-5:5)));
+        aim();hint.textContent=manual===0?'已对准篮筐！按空格投篮。':(manual>0?'偏右 ':'偏左 ')+Math.abs(manual)+'，按方向键调整，空格投篮。';
+      });
+      function shoot(){
+        if(!current()||button.disabled)return;
+        root.clearInterval(motion);
+        const offset=aim(),hit=Math.abs(offset)<=20;
+        if(hit)hits++;
+        button.disabled=true;button.textContent='出手！';
+        ball.classList.add('hoop-flying');
+        hint.textContent=hit?'空心入网！':offset>0?'偏右了，下次往左一点！':'偏左了，下次往右一点！';
+        flight=root.setTimeout(()=>{
+          if(!current())return;
+          if(++turn===3)task.finishHoop();else next();
+        },820);
+      }
+      next();
+    });
+  }
+  async function practice(){
+    if(operation||loading||!shown||selected?.site!=='arcade-hoop')return;
+    const task={practice:true,scope:context().key,scopeVersion,uiVersion};
+    operation=task;
+    const result=await shootHoops(task);
+    if(operation!==task)return;
+    operation=null;notice='练习结束，命中 '+result+' 球。练习不计次数，不发材料。';render();
+    panel.querySelector('.hoop-practice')?.focus({preventScroll:true});
+  }
   async function act(){
     if(terminal||!shown||operation||loading||!selected||blocked(selected)||!context().eligible)return;
     const room=context(),target=selected,task={target,scope:room.key,scopeVersion,uiVersion,phase:'walking',controller:new AbortController()};operation=task;notice='正在走到'+target.label+'旁边…';render();
@@ -224,14 +311,20 @@
       if(!validTask(task))return;task.phase='confirming';notice='正在确认到达位置…';render();
       if(await root.BoxOnline?.flushMovement?.({wait:true})!==true){if(validTask(task))throw Error('位置尚未保存，请连接后重试');return;}
       if(!validTask(task))return;
-      const key=task.scope+'|'+target.id;let requestId=tickets.get(key);if(!requestId){requestId=root.crypto?.randomUUID?.();if(!uuid(requestId))throw Error('无法生成互动编号，请重新打开游戏');tickets.set(key,requestId);}task.requestId=requestId;task.ticketKey=key;task.phase='sending';notice='正在'+target.actionLabel+'…';render();
+      const key=task.scope+'|'+target.id;
+      let requestId=tickets.get(key);
+      if(!requestId&&target.site==='arcade-hoop'){
+        task.score=await shootHoops(task);
+        if(!validTask(task))return;
+      }
+      if(!requestId){requestId=root.crypto?.randomUUID?.();if(!uuid(requestId))throw Error('无法生成互动编号，请重新打开游戏');tickets.set(key,requestId);}task.requestId=requestId;task.ticketKey=key;task.phase='sending';notice='正在'+target.actionLabel+'…';render();
       const data=await root.BoxAPI.request(PATH,{method:'POST',body:{targetId:target.id,action:target.action,requestId,version:state.rules.version},adoptProfile:false,signal:task.controller.signal});if(!validTask(task))return;
       validated(data,room);const receipt=data.receipt;
       if(!receipt||typeof receipt.id!=='string'||!receipt.id.startsWith('station-interaction:')||!uuid(receipt.id.slice('station-interaction:'.length))||receipt.requestId!==requestId||receipt.targetId!==target.id||receipt.action!==target.action||receipt.material?.id!==target.materialId||receipt.material.name!==target.materialName||receipt.material.quantity!==1||!integer(receipt.createdAt)||receipt.createdAt>data.serverTime||typeof data.replayed!=='boolean'||typeof data.changed!=='boolean'||receipt.mission?.changed!==data.changed||typeof root.BoxAPI.adopt!=='function')throw Error('互动回执尚未确认，请重试核对');
       // The server commits the material and typed task together. Never infer a
       // task point or change an inventory row on the client, including retries.
       ownedAdoption={task,profile:data.profile,fromSignature:context().signature,expectedSignature:JSON.stringify([room.account,room.server,room.scene,room.account])};try{root.BoxAPI.adopt(data.profile);}finally{ownedAdoption=null;}if(!validTask(task))return;
-      adoptState(data);tickets.delete(key);notice=(data.replayed?'已确认：':'获得 ')+target.materialName+' ×1，已收入公民材料。';
+      adoptState(data);tickets.delete(key);notice=(task.score?'命中 '+task.score+' 球！':'')+(data.replayed?'已确认：':'获得 ')+target.materialName+' ×1，已收入公民材料。';
     }catch(error){
       if(validTask(task)){if(task.ticketKey&&Number.isInteger(error?.status)&&error.status>=400&&error.status<500){tickets.delete(task.ticketKey);task.refreshAfter=true;}notice=String(error?.message||'互动结果尚未确认，请重试核对');if(task.requestId&&!error?.status)notice+='；可用同一编号重试确认。';}
     }finally{if(validTask(task)){operation=null;render();if(task.refreshAfter)refresh({keepNotice:true});}}
@@ -274,6 +367,11 @@
     const status=make('p','station-interaction-status',statusLine(lastSeconds));panel.append(status);
     const message=make('p','station-interaction-notice',helpText());message.setAttribute('role','status');panel.append(message);
     const retry=tickets.has(ticketKey(selected)),action=control('station-interaction-action',selected.actionLabel,act,operation?(operation.phase==='walking'?'正在走过去…':operation.phase==='confirming'?'正在确认位置…':'正在互动…'):retry?'重试确认结果':selected.actionLabel);action.disabled=Boolean(operation||loading||blocked(selected));panel.append(action);
+    if(selected.site==='arcade-hoop'){
+      action.classList.add('hoop-start');
+      const practiceButton=control('hoop-practice','练习投篮',practice,'练习投篮');
+      practiceButton.disabled=Boolean(operation||loading);panel.append(practiceButton);
+    }
     const reload=control('station-interaction-refresh','重新读取'+name,refresh,'重新读取');reload.disabled=Boolean(operation||loading);panel.append(reload);
     [...panel.querySelectorAll('button')].find(node=>!node.disabled&&node.getAttribute('aria-label')===focused)?.focus({preventScroll:true});
   }

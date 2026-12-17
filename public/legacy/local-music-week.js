@@ -176,7 +176,7 @@
     const mimi=button('mw-mimi','咪咪美人鱼',()=>{
       hideChoice(view);
       const p=account();
-      hint(view,'点音响或架子鼓，再点小风车「娱乐」。演完别忘分别捡盒币和奖章。点话筒一起跳舞！\n舞台体力 '+(p.musicFitness||0)+' · 荣誉 '+(p.citizen?.honor||0));
+      hint(view,'点音响或架子鼓，再点小风车「娱乐」。架子鼓还能获得初级黑水晶。演完记得捡盒币和奖章，点话筒可以跳舞！\n舞台体力 '+(p.musicFitness||0)+' · 荣誉 '+(p.citizen?.honor||0));
     });
     mimi.append(picture('world-atlas/assets/characters/mermaid-mimi.png'),node('span','','咪咪美人鱼'));view.el.append(mimi);
     view.info=node('div','mw-hint');view.info.setAttribute('role','status');view.info.hidden=true;view.el.append(view.info);
@@ -291,6 +291,14 @@
     const parts=ticket.split?[part]:['honor',ticket.key==='drums'?'fitness':'coins'];
     if(Object.keys(labels).some(name=>reward[name]!==Number(parts.includes(name))))return;
     for(const name of parts)earned(view,ticket,name);
+    if(part==='fitness'&&ticket.key==='drums'){
+      const m=packet.material;
+      if(m?.id==='71000010'&&m.name==='初级黑水晶'&&m.quantity===1){
+        const badge=node('span','mw-crystal','初级黑水晶 +1');
+        badge.setAttribute('role','status');badge.setAttribute('aria-label','初级黑水晶 +1');
+        view.el.append(badge);after(view,()=>badge.remove(),2650);
+      }else if(packet.materialFull)hint(view,'背包已满，初级黑水晶未入包。仍可拾取盒币和奖章。');
+    }
     finishPart(view,ticket,part);
   }
   function finishPart(view,ticket,part){

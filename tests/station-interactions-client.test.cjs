@@ -406,3 +406,67 @@ test('冷却计时中按钮保持焦点；满一分钟不刷新场景即可再�
   await e.reply(e.pending(),{transform:d=>{d.station.finds=[];return d;}});
   assert.ok(e.get('.station-interaction-action').disabled);
 });
+
+const hoopId='arcade-hoop-entertain';
+async function playHoop(e){
+  const action=await openTarget(e,hoopId);
+  assert.equal(action.getAttribute('aria-label'),'娱乐');
+  action.click();await settle();e.arrive();await settle();
+  assert.ok(!e.get('.hoop-shoot'));assert.equal(e.posts().length,0);
+  await e.ackMovement();
+  assert.ok(e.get('.hoop-shoot'));assert.equal(e.posts().length,0);
+}
+async function threeThrows(e){
+  for(let i=0;i<3;i++){
+    const button=e.get('.hoop-shoot');assert.ok(!button.disabled);
+    assert.equal(e.posts().length,0);
+    // One aimed shot, two misses. Double presses cannot take the next turn.
+    if(!i)e.advance(500);
+    button.click();button.click();assert.equal(button.disabled,true);
+    assert.equal(e.posts().length,0);e.advance(880);await settle();
+  }
+}
+test('投篮机从游戏大棚走近，三球只获一颗初级黑水晶，重试和练习都不会重复发放',async t=>{
+  const e=await loaded(t,{scene:'gamehall'}),before=ownEconomy(e.profile);
+  const spot=targetButton(e,hoopId);
+  assert.equal(spot?.getAttribute('aria-label'),'投篮机');
+  assert.equal(spot.style.top,'60px');assert.equal(spot.style.height,'76px');
+  await playHoop(e);await threeThrows(e);
+  assert.equal(e.posts().length,1);
+  const req=e.pending('POST');assert.equal(req.body.targetId,hoopId);
+  assert.deepEqual(Object.keys(req.body).sort(),['action','requestId','targetId','version']);
+  e.execute(req);await e.reject(req);e.get('.station-interaction-action').click();await settle();e.arrive();await settle();await e.ackMovement();
+  const retry=e.pending('POST');assert.deepEqual(retry.body,req.body);
+  await e.reply(retry);assert.equal(materialCount(e.profile,'71000010'),1);
+  assert.equal(e.get('.station-interaction-action').disabled,true);
+  assert.match(e.get('.station-interaction-notice').textContent,/初级黑水晶/);
+  assert.deepEqual(ownEconomy(e.profile),before);
+  const again=await loaded(t,{scene:'gamehall'});
+  await openTarget(again,hoopId);again.get('.hoop-practice').click();await threeThrows(again);
+  assert.equal(again.moves.length,0);assert.equal(again.posts().length,0);
+  assert.match(again.get('.station-interaction-notice').textContent,/练习.*1.*3/);
+});
+test('投篮机关闭、换图、离线销毁时不追发奖，不把出手和计时带到下一场',async t=>{
+  for(const kind of ['close','scene','pagehide','logout','account']){
+    const e=await loaded(t,{scene:'gamehall'}),existing=new Set(e.intervals.keys()); // Online movement poll
+    await playHoop(e);
+    const shot=e.get('.hoop-shoot');if(kind!=='scene')shot.click();
+    e.change(kind);e.advance(2000);shot.click();await settle();
+    assert.ok(!shot.isConnected);
+    assert.deepEqual([...e.intervals.keys()].filter(id=>!existing.has(id)),[]);
+    assert.equal(e.posts().length,0);assert.equal(materialCount(e.backendProfile,'71000010'),0);
+  }
+});
+test('投篮机支持键盘微调，只有第三球落定才向服务器请求确认',async t=>{
+  const e=await loaded(t,{scene:'gamehall'});await playHoop(e);
+  for(let i=0;i<3;i++){
+    const shot=e.get('.hoop-shoot');
+    assert.equal(e.document.activeElement,shot);e.advance(500-i*60);
+    shot.dispatchEvent({type:'keydown',key:'ArrowRight'});
+    e.advance(400);shot.click();assert.equal(e.posts().length,0);
+    e.advance(880);await settle();
+  }
+  await e.reply(e.pending('POST'));
+  assert.match(e.get('.station-interaction-notice').textContent,/3.*3.*初级黑水晶/);
+  assert.equal(materialCount(e.profile,'71000010'),1);
+});

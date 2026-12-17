@@ -250,3 +250,11 @@
 #mapContainer .mw-recital .mw-note{padding-top:69px;font-size:23px}
 #mapContainer .mw-recital .mw-start{right:215px;width:183px;bottom:22px}
 @media (prefers-reduced-motion:reduce){#mapContainer :is(.mw-sheet,.mw-stage) *{animation:none!important;transition:none!important}}
+
+.mw-crystal{
+  display:flex;align-items:center;position:absolute;z-index:6;left:625px;top:129px;gap:4px;
+  padding:1px 12px 1px 2px;border:2px solid #865837;border-radius:20px;background:#fff6d3;
+  color:#403165;font:700 16px/1.3 "Microsoft YaHei",sans-serif;white-space:nowrap;pointer-events:none
+}
+.mw-crystal:before{content:"";width:35px;height:35px;background:url(UI/item/field-materials.svg) right bottom/200% 200%}
+@media(prefers-reduced-motion:no-preference){.mw-crystal{animation:mw-earn 2.65s ease-out both}}

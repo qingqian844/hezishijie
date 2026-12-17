@@ -82,3 +82,71 @@
 }
 .station-field-single{grid-template-columns:1fr}
 .station-field-single .station-bottle-material{display:inline-block;margin-left:12px}
+
+/* Painted hoop above 年年, separate from both speech bubble and top bar. */
+#mapContainer .station-field-spot[data-target-id="arcade-hoop-entertain"]{border-radius:12px}
+#stationInteractionsLayer .hoop-practice{
+  display:inline-block;background:#5a8c32;border:1px solid #305b1a;border-radius:9px;
+  color:#fff;padding:8px 12px;margin-right:14px;font-weight:700;box-shadow:inset 0 2px #aad565
+}
+#stationInteractionsLayer .hoop-practice:hover:not(:disabled){background:#487a24}
+#stationInteractionsLayer .hoop-practice:disabled{opacity:.6}
+.station-action-panel .station-interaction-action.hoop-start{min-width:114px;margin-right:10px}
+.station-hoop-panel{
+  left:266px;top:77px;width:492px;padding:16px 18px;text-align:center;border:5px solid #72371b;border-radius:25px;
+  background:linear-gradient(#ffcb54,#ff9835 17%,#f08421 74%,#ffbb42);box-shadow:inset 0 0 0 4px #ffde7a,0 5px 0 #502613,0 7px 20px #39130775
+}
+.station-hoop-panel .station-interaction-title{color:#683218;text-align:left;margin:0 0 11px 10px;text-shadow:0 1px #fff6bf}
+.hoop-score{position:absolute;top:14px;right:52px;padding:2px 15px;line-height:23px;color:#faff86;letter-spacing:1px;border-radius:8px;background:#512b20;border-bottom:2px solid #ffde83}
+.hoop-board{
+  position:relative;height:265px;overflow:hidden;border-radius:14px;border:3px solid #824020;
+  background:radial-gradient(ellipse 128px 31px at 50% 86%,transparent 96%,#fff8bf 97% 99%,transparent),
+    linear-gradient(106deg,transparent 33%,#fff8bf 33% 33.6%,transparent 33.6%) bottom/100% 41% no-repeat,
+    linear-gradient(-106deg,transparent 33%,#fff8bf 33% 33.6%,transparent 33.6%) bottom/100% 41% no-repeat,
+    linear-gradient(#0000 58%,#633921 58% 59%,#ffd788 59% 61%,transparent 61%),
+    repeating-linear-gradient(90deg,#f7ab51 0 20px,#e69842 20px 22px) bottom/100% 41% no-repeat,
+    radial-gradient(#fff4 2px,transparent 2.5px) center/19px 17px,linear-gradient(#328450,#85bd47)
+}
+.hoop-goal{
+  position:absolute;left:50%;top:20px;margin-left:-79px;width:158px;height:80px;
+  background:#fff6c8;border:6px solid #8a4124;border-radius:27px 27px 7px 7px;box-shadow:0 6px 0 #64371d8c
+}
+.hoop-goal:before{
+  content:"";position:absolute;bottom:4px;left:38px;width:62px;height:36px;border:4px solid #d76636
+}
+.hoop-goal:after{
+  content:"";position:absolute;left:28px;top:56px;width:90px;height:45px;border-top:8px solid #fb492a;
+  background:repeating-linear-gradient(48deg,#fff9d9 0 3px,transparent 3px 13px),repeating-linear-gradient(-48deg,#fff9d9 0 3px,transparent 3px 13px);
+  clip-path:polygon(0 0,100% 0,81% 98%,19% 98%)
+}
+.hoop-ball{
+  position:absolute;width:52px;height:52px;bottom:44px;left:calc(50% - 26px);border-radius:50%;
+  border:3px solid #552b1c;box-shadow:inset -7px -7px 0 #c8401d90,1px 6px 5px #4f251474;
+  background:linear-gradient(90deg,transparent 46%,#63321a 46% 54%,transparent 54%),
+    linear-gradient(transparent 46%,#63321a 46% 53%,transparent 53%),
+    radial-gradient(ellipse 29px 33px at -38% 50%,transparent 91%,#63321a 93% 101%,transparent 104%),
+    radial-gradient(ellipse 29px 33px at 138% 50%,transparent 91%,#63321a 93% 101%,transparent 104%),
+    radial-gradient(circle at 29% 26%,#ffc560,#f87617 40%,#f75517);
+  transform:translateX(var(--aim)) rotate(18deg)
+}
+.hoop-track{
+  position:absolute;left:50%;margin-left:-145px;bottom:13px;width:290px;height:16px;border:3px solid #64381e;
+  border-radius:10px;background:linear-gradient(90deg,#4784b6 40%,#ffff73 40% 60%,#4784b6 60%)
+}
+.hoop-track{cursor:crosshair;touch-action:manipulation}
+.hoop-track:before{content:"";position:absolute;inset:-11px -2px}
+.hoop-cursor{position:absolute;left:calc(50% - 7px);top:-11px;width:14px;height:30px;background:white;border:3px solid #5a2e18;border-radius:9px;transform:translateX(var(--aim))}
+.hoop-hint{margin:10px 0 8px;line-height:24px;color:#612c13;font-weight:bold;font-size:15px}
+#stationInteractionsLayer .hoop-shoot{
+  padding:8px 48px;background:linear-gradient(#9acb49,#458428);color:white;font:bold 20px "Microsoft YaHei",sans-serif;
+  text-shadow:0 2px #2f5313;border:3px solid #513317;border-radius:20px;box-shadow:0 3px 0 #996123,inset 0 3px #d6f670
+}
+#stationInteractionsLayer .hoop-shoot:disabled{cursor:default;filter:brightness(.88)}
+.hoop-flying{animation:hoop-throw .8s ease-in-out both}
+@keyframes hoop-throw{
+  0%{transform:translateX(var(--aim)) rotate(18deg)}
+  46%{transform:translate(var(--aim),-159px) scale(.64) rotate(180deg)}
+  71%{transform:translate(var(--aim),-107px) scale(.69) rotate(260deg)}
+  100%{transform:translate(var(--aim),-37px) scale(.8) rotate(360deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.hoop-flying{animation:none;transform:translate(var(--aim),-105px) scale(.7)}}
