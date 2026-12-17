@@ -285,3 +285,46 @@ body{position:relative}
 }
 #garageGrowthLayer .garage-book-wait button{margin:10px 5px 0;padding:4px 15px;background:#1279bb;color:white;border:2px solid white;border-radius:16px;cursor:pointer;font:inherit}
 #garageGrowthLayer .garage-book-wait button:focus-visible{outline:2px solid #354c64}
+
+/* 旧存档：树下的门牌钉在树干上，门、剧场和出口用独立图层。 */
+#mapContainer[data-scene-id="homeEarly"]>#mapPic{margin-top:-1274px}
+#mapContainer>#doorNoE{
+ position:absolute;left:584px;top:286px;width:155px;padding:4px 7px;
+ border:2px solid #603a19;border-radius:8px;box-shadow:0 3px #40260988,inset 0 2px #fffde1;
+ color:#673912;background:linear-gradient(#fff6b3,#e7ab55);font:bold 15px/21px "Microsoft YaHei",sans-serif;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;transform:rotate(-6deg);
+ z-index:3;pointer-events:none
+}
+#mapContainer>#lastSceneE.yard-door{border-radius:50%}
+
+/* 百盒汇老档只用现有森林幕布与选剧本按钮。工具栏仍可随时操作。 */
+#mapContainer[data-scene-id="story1act1"]>#mapPic{position:absolute;top:0;left:0;margin:0;width:1024px;height:630px}
+#mapContainer[data-scene-id="story1act1"] #barImg{visibility:hidden;pointer-events:none}
+#mapContainer[data-scene-id="story1act1"] #mapName{
+ position:absolute;left:396px;top:9px;width:230px;margin:0;
+ font:bold 19px/32px "Microsoft YaHei",sans-serif;color:#804419
+}
+#mapContainer>.theatre-welcome{
+ position:absolute;top:159px;left:339px;width:348px;line-height:38px;
+ text-align:center;white-space:nowrap;font-size:17px;color:#fffbea;text-shadow:0 1px 2px #32120c;
+ background:#1f3424db;border:2px solid #fed686;border-radius:20px;pointer-events:none;z-index:3
+}
+#mapContainer>.theatre-welcome strong{display:inline-block;max-width:125px;color:#ffe56e;vertical-align:bottom;overflow:hidden;text-overflow:ellipsis}
+#mapContainer>:is(#theatreData,#theatreExit){
+ position:absolute;z-index:187;box-sizing:border-box;cursor:pointer;touch-action:manipulation;
+ font:bold 19px/58px "Microsoft YaHei",sans-serif;text-align:center;color:#fffadb;
+ text-shadow:0 2px 1px #8e210f;white-space:nowrap
+}
+#mapContainer>#theatreData{
+ left:443px;top:218px;width:138px;height:61px;
+ background:url('/legacy/life/episode2/theater-red-button-v1.png') center/contain no-repeat
+}
+#mapContainer>#theatreExit{
+ left:768px;top:518px;width:142px;height:44px;line-height:39px;font-size:16px;
+ padding-left:32px;color:#6e3314;text-shadow:0 1px #fff5be;
+ background:url('/legacy/life/yard/exit.svg') 4px center/40px no-repeat,linear-gradient(#fffbd8,#ffc653);
+ border:2px solid #99471c;border-radius:22px;box-shadow:0 2px #82491d
+}
+#mapContainer>:is(#theatreData,#theatreExit):is(:hover,:focus-visible){
+ filter:brightness(1.12);outline:3px dashed #fff381;outline-offset:2px;border-radius:22px
+}

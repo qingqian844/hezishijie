@@ -47,6 +47,27 @@ const rose=grad('rose',['#ffdfac','#ff7eae','#d51f5d']);
 const silver=grad('silver',['#fff','#c6d2ff','#606ea1']);
 const honey=grad('honey',['#ffd935','#ff9f00','#bc590d'],'x2=".4" y2="1"');
 
+// The old yard background has a bare tree and no door bitmap. This local
+// replacement uses the same honey-coloured boards as the yard exit sign.
+const glass=grad('glass',['#85ddda','#399bbe','#286781']);
+const cedar=grad('cedar',['#edb451','#be692c','#8b451c']);
+prop('treehouse','老树格子屋',132,158,
+  shade(66,147,62,9),
+  path('M8 145L13 83Q13 30 64 24Q112 18 119 78L123 145Z',wood,bark,4),
+  path('M19 138L21 80Q24 37 65 35Q107 35 110 80L112 138Z',cedar,bark,3),
+  path('M37 54L35 136M56 40L55 137M75 40L77 137M94 50L97 137',none,'#954716',2.3),
+  path('M39 55L38 136M58 41L57 137M77 42L79 137M96 54L99 136',none,'#f9c06d',1.1),
+  oval(65,73,25,25,wood,bark,2.8),oval(65,73,19,19,glass,'#ffde87',2),
+  path('M50 73H81M65 56V90',none,'#ffdf7b',4),
+  path('M52 68L59 62M70 85L78 78',none,'#e5ffff',2.4),
+  box(15,100,23,9,4,silver,bark),box(15,122,23,9,4,silver,bark),
+  oval(94,112,10,11,gold,bark,2),oval(91,108,3,3,white),
+  path('M3 137Q69 130 127 138L129 145Q65 151 3 146Z',wood,bark,2),
+  path('M17 34C-1 26 5 11 26 13Q19-3 56 10C67-3 97 1 93 14Q128 4 120 32L104 42Z',moss,'#405f16',2.7),
+  path('M17 26Q23 18 31 19M44 11L52 14M98 22Q105 16 114 18',none,'#e6ff8a',3),
+  box(28,15,78,30,9,wood,bark,2.5),box(32,18,70,21,7,'#ffedb2'),
+  label(67,35,'格子屋',17,'#703610','#fff4c2',2),star(106,33,8));
+
 // The tiny amphitheatre is a strawberry-pink mouth with a bamboo awning.
 const awning='#704321';
 prop('theatre','百盒汇',110,113,

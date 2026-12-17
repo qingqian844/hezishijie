@@ -273,3 +273,15 @@ test('six yard landmarks use walk targets rather than roof clicks; all hit centr
   e.get('lastScene').click();
   assert.equal(trips.at(-1)[3],'coffee2');
 });
+
+test('旧院子进格子屋再换房主，不把另一个人的格子屋送回旧院子',()=>{
+  const e=environment(),trips=[];let owner='10001';
+  e.ctx.BoxSocial={close(){},ownerForScene:()=>owner};
+  e.ctx.onSceneExit=target=>trips.push(target);
+  const enter=id=>e.ctx.BoxScenes.load(id);
+  enter('homeEarly');enter('mushroom1');e.get('cellRoomO').click();
+  owner='10002';enter('garden1');enter('mushroom1');e.get('cellRoomO').click();
+  assert.deepEqual(trips,['homeEarly','home']);
+  enter('homeEarly');enter('home');enter('mushroom1');e.get('cellRoomO').click();
+  assert.equal(trips.at(-1),'home');
+});

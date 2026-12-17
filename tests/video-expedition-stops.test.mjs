@@ -482,3 +482,53 @@ test('黑洞镜门以顶部工具栏下方的真实镜面为点击中心',()=>{
  assert.ok(y>=58 && y+h<=126 && h>=48);
  assert.ok(x<=640 && x+w>=680);
 });
+
+test('旧院子的树门、百盒汇和出门箭头使用不同的插画、落脚点和键盘入口',()=>{
+ const {api,get,load,exits}=world();
+ load('5');load('homeEarly');
+ const buttons=[
+  ['lastSceneE','出门','5',[365,519]],
+  ['cellRoomE','格子屋','mushroom1',[534,506]],
+  ['theatre','百盒汇','story1act1',[668,457]]
+ ];
+ const drawings=get('mapContainer').querySelectorAll('.yard-building');
+ assert.equal(drawings.length,3);
+ for(const file of ['exit','treehouse','theatre']){
+  const path='/legacy/life/yard/'+file+'.svg';
+  assert.ok(drawings.some(el=>el.style.backgroundImage==='url("'+path+'")'));
+  assert.ok(existsSync(new URL('../public'+path,import.meta.url)));
+ }
+ for(const [id,label,to,foot] of buttons){
+  const door=get(id);
+  assert.equal(door.getAttribute('aria-label'),label);
+  const [x,y,w,h]=['left','top','width','height'].map(k=>parseInt(door.style[k]));
+  assert.ok(x>320 && x+w<800 && y>315 && y+h<560 && w>=48 && h>=48);
+  assert.equal(door.style.position,'absolute');
+  door.emit('keydown',{key:'Enter'});
+  assert.deepEqual(exits.at(-1),[to,...foot,id]);
+ }
+ const stale=get('lastSceneE');load('mushroom1');stale.click();
+ assert.equal(exits.length,3);assert.equal(get('mapContainer').querySelectorAll('.yard-building').length,0);
+ load('garden1');load('mushroom1');get('cellRoomO').click();
+ assert.equal(exits.at(-1)[0],'homeEarly');
+ load('homeEarly');get('lastSceneE').click();assert.equal(exits.at(-1)[0],'5');
+ load('home');load('mushroom1');get('cellRoomO').click();
+ assert.equal(exits.at(-1)[0],'home');
+ assert.equal(api.scenes.mushroom1.doors.cellRoomO,'home');
+});
+
+test('百盒汇旧档从森林布景选择剧本，返回院子再出门不陷入循环',()=>{
+ const {api,load,get,exits,opened}=world();
+ load('4');load('story1act1');
+ assert.equal(api.assetFor('story1act1'),'/legacy/life/episode2/theater-forest-v1.png');
+ assert.ok(existsSync(new URL('../public'+api.assetFor('story1act1'),import.meta.url)));
+ const start=get('theatreData'),leave=get('theatreExit');
+ assert.equal(start.getAttribute('aria-label'),'选择剧本');
+ assert.equal(leave.getAttribute('aria-label'),'退出小剧场');
+ start.emit('keydown',{key:' '});
+ assert.deepEqual(opened,[['theatreData','选择剧本','story1act1',undefined]]);
+ leave.click();assert.deepEqual(exits.pop(),['home',813,476,'theatreExit']);
+ load('home');leave.click();start.click();
+ assert.equal(opened.length,1);assert.equal(exits.length,0);
+ get('lastScene').click();assert.equal(exits.at(-1)[0],'4');
+});

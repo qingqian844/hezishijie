@@ -2296,10 +2296,20 @@
       {
         "id": "theatreData",
         "type": 0,
-        "label": ""
+        "label": "选择剧本"
+      },
+      {
+        "id": "theatreExit",
+        "type": 1,
+        "label": "退出小剧场"
       }
     ],
-    "doors": []
+    "doors": [
+      {
+        "id": "theatreExit",
+        "to": "home"
+      }
+    ]
   },
   {
     "id": "newYearPlaza",
