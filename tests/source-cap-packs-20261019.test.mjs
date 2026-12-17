@@ -58,7 +58,7 @@ test('canonical owned hats, transports, gift aliases, and new source IDs choose 
  }
  for(const id of ['10106','10120'])assert.ok(Array.from({length:8},(_,d)=>describe(id,d)).every(r=>r.src.includes('/wear/custom/')));
 });
-test('旧帽保留原图和轮廓，棒棒糖正面校准帽口，小帮工保留八向原图和旧正面资源',()=>{
+test('旧帽保留原图和轮廓，棒棒糖、兔子与白菜校准帽口，小帮工保留八向原图和旧正面资源',()=>{
  for(const [id,views]of Object.entries(expected.protectedViews))for(let d=0;d<8;d++){
   const view=plain(describe(id,d)),prior=views[d];
   assertContact(view);
@@ -71,9 +71,15 @@ test('旧帽保留原图和轮廓，棒棒糖正面校准帽口，小帮工保�
    continue;
   }
   assert.equal(view.seatStrategy,'hood');
-  // Preserve all original image fields and fallback views. Only the front
-  // candy aperture was re-seated for the 53px box in the standalone shop.
-  const fitted=id==='10050'&&d===0?{width:80,top:-24.2,left:-13.5,height:80*514/590}:{};
+  // Keep the original PNG, mirroring and every unadjusted view. The fallback
+  // does not load the turnaround bank, so its front candy view is independent.
+  const fitted={
+   '10050:0':{width:80,top:-24.2,left:-13.5,height:80*514/590},
+   '10022:6':{left:.55,top:-21.8},
+   '10118:1':{width:108,top:-35.5,left:-38.5,height:108*1199/1312},
+   '10118:6':{width:92,top:-36.5,left:-24,height:92*1199/1312},
+   '10118:7':{width:110,top:-34.3,left:-22.6,height:110*1199/1312}
+  }[id+':'+d]||{};
   for(const [key,value]of Object.entries({...prior,...fitted})){
    if(key==='height')assert.ok(Math.abs(view.height-value)<0.00001,id+' '+d);
    else if(key!=='seatModel'&&key!=='seatStrategy')assert.deepEqual(view[key],value,id+' '+d+' '+key);

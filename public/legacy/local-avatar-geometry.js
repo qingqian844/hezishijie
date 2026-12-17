@@ -30,7 +30,7 @@
     if(record.hat){delete record.hat.dataset.seatMounted;delete record.hat.dataset.nativeHat;delete record.hat.dataset.motion;delete record.hat.dataset.frame;}
   }
   function cleanClone(sprite){
-    sprite.querySelectorAll('.native-avatar-wear-layer,.native-head-defs').forEach(node=>node.remove());
+    sprite.querySelectorAll('.native-avatar-wear-layer,.native-head-defs,.native-hat-lining').forEach(node=>node.remove());
     sprite.querySelectorAll('[data-head-clip]').forEach(node=>{node.removeAttribute('clip-path');node.removeAttribute('data-head-clip');});
     sprite.querySelectorAll('.wearBox').forEach(node=>{delete node.dataset.seatMounted;delete node.dataset.nativeHat;});
   }
@@ -69,7 +69,7 @@
     if(cfg.frameClipPath){const numbers=[...cfg.frameClipPath.matchAll(/(-?[\d.]+)%\s+(-?[\d.]+)%/g)];if(numbers.length>=3){const path=numbers.map((m,i)=>(i?'L':'M')+(cfg.left+Number(m[1])*cfg.width/100)+','+(cfg.top+Number(m[2])*cfg.height/100)).join(' ')+'Z';attr(group,'clip-path',clip(record,part+'-frame',path));}}
     return group;
   }
-  function mount(record,cfg,box){
+  function mount(record,cfg,box,wear){
     const signature=JSON.stringify([cfg.id,cfg.src,cfg.left,cfg.top,cfg.width,cfg.height,cfg.mirror,cfg.frame,cfg.frameClipPath,cfg.underBody,cfg.cabinAttachment]);
     if(record.signature===signature&&record.mount?.parentNode===box)return;
     clearSeat(record);record.signature=signature;record.defs=svg('defs','native-head-defs');box.appendChild(record.defs);
@@ -81,7 +81,20 @@
       // The back belongs behind the unchanged box; the basket lip covers its
       // lower body. Both reference the same original PNG, with no redrawing.
       group.appendChild(front);record.back=back;box.insertBefore(back,record.body);back.classList.add('native-avatar-wear-layer');box.appendChild(group);
-    }else{group.appendChild(paint(record,cfg,'head'));if(cfg.underBody)box.insertBefore(group,record.body);else box.appendChild(group);}
+    }else{
+      const lining=!cfg.underBody&&root.BoxVideoWear?.liningFor?.(cfg,wear);
+      if(lining){
+        // Draw the inside of the shell behind the box, with the very same
+        // frame as its outer rim. This is never a replacement face.
+        const [color,path,transform]=lining,back=svg('g','native-hat-lining'),wall=svg('path');
+        attr(back,'aria-hidden','true');attr(back,'pointer-events','none');
+        attr(wall,'fill',color);attr(wall,'d',path);
+        if(transform)attr(wall,'transform',transform);
+        back.appendChild(wall);record.back=back;box.insertBefore(back,record.body);
+      }
+      group.appendChild(paint(record,cfg,'head'));
+      if(cfg.underBody)box.insertBefore(group,record.body);else box.appendChild(group);
+    }
   }
   function fitInside(record,box,pose,direction,moving,index){
     // The registered outline preserves the main body and face while tucking
@@ -120,7 +133,7 @@
       attr(seat,'data-head-frame',pose?pose.kind+':'+pose.frameIndex:(moving?'walk:'+index:'idle'));
       return;
     }
-    const cfg=layer&&root.BoxInventory?.describeHat(layer.dataset.localHat,(3-direction+8)%8);
+    const wear=(3-direction+8)%8,cfg=layer&&root.BoxInventory?.describeHat(layer.dataset.localHat,wear);
     // A turn can switch between a separate front and a seven-view atlas.
     // Only warm the current player's equipped hat, never a crowd or a preview.
     const directions=root.BoxHatDirections;
@@ -137,7 +150,7 @@
     const matrix=cfg.attachmentRole==='cabin'?[1,0,0,1,0,0]:idle&&frame?seatMatrix(idle,frame,cfg.headAttachment?.fit==='rigid',cfg.headAnchor?.target):null;
     if(!matrix){clearSeat(record);record.back?.remove();record.back=null;return;}
     if(record.signature!==JSON.stringify([cfg.id,cfg.src,cfg.left,cfg.top,cfg.width,cfg.height,cfg.mirror,cfg.frame,cfg.frameClipPath,cfg.underBody,cfg.cabinAttachment])){record.back?.remove();record.back=null;}
-    mount(record,cfg,box);
+    mount(record,cfg,box,wear);
     // Actions can append a new body without changing the outfit signature.
     // Reassert owned layers around every body, without recreating the image.
     if(record.back&&record.back.nextSibling!==record.body)box.insertBefore(record.back,record.body);
@@ -145,6 +158,7 @@
     else if(box.lastElementChild!==record.mount)box.appendChild(record.mount);
     layer.dataset.nativeHat='true';layer.dataset.seatMounted='true';stamp(layer,moving,index);layer.style.transform='scale(1)';
     const transform='matrix('+matrix.map(value=>Number(value.toFixed(5))).join(' ')+')';attr(record.mount,'transform',transform);
+    if(record.back&&cfg.attachmentRole==='head')attr(record.back,'transform',transform);
     attr(record.mount,'data-local-hat',cfg.id);attr(record.mount,'data-head-frame',pose?pose.kind+':'+pose.frameIndex:(moving?'walk:'+index:'idle'));attr(record.mount,'data-seat-fit',cfg.headAttachment?.fit||'cabin');
     if(cfg.attachmentRole==='head'&&cfg.headAttachment?.lidMode==='inside')fitInside(record,box,pose,direction,moving,index);
     else restoreClip(record);

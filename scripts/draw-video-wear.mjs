@@ -151,7 +151,10 @@ hat('10310','牛皮纸帽',68,35,35,(i,x,back)=>{
   let holes='';
   if(!back){
     const windowAt=(x,rx,y=17)=>'M'+(x-rx)+' '+y+'a'+rx+' 7 0 1 0 '+rx*2+' 0a'+rx+' 7 0 1 0 -'+rx*2+' 0Z';
-    holes=i===0?windowAt(-12,7)+windowAt(12,7):i===1?windowAt(0,6.5,19)+windowAt(16,6.5,18):windowAt(18,5,18);
+    // In profile, both native pupils sit on the same sloping facet. The
+    // curved slot also leaves room for the compressed and extended walk poses.
+    holes=i===0?windowAt(-12,7)+windowAt(12,7):i===1?windowAt(0,6.5,19)+windowAt(16,6,17):
+      'M12 20C12 13 16 7 21 7Q25 7 24 12C23 18 19 24 15 24Q12 24 12 20Z';
   }
   body+=p(face+holes,bag,edge,1.8).replace('<path ','<path fill-rule="evenodd" ')+
     l('M-25 -19L'+(right-2)+' -19','#ffdb88',2);

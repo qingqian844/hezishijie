@@ -1,7 +1,7 @@
 /* Static front layers for newly purchasable crystal hats. Existing native
  * source packs and previously fitted hats retain precedence in inventory. */
 (function(root){'use strict';
-const rows={"10355":{"src":"assets/wear/crystal-shop/10355-front-v1.png","width":102.9,"top":-29.9,"left":-34.25,"view":"static-front","provenance":"local-reference-reconstruction"},"10356":{"src":"assets/wear/crystal-shop/10356-front-v1.png","width":118.08,"top":-48.4,"left":-34.13,"view":"static-front","provenance":"local-reference-reconstruction"},"10354":{"src":"assets/wear/crystal-shop/10354-front-v1.png","width":145.92,"top":-41.4,"left":-48.15,"view":"static-front","provenance":"local-reference-reconstruction"},"10268":{"src":"assets/wear/crystal-shop/10268-front-v1.png","width":153.6,"top":-62,"left":-53,"view":"static-front","provenance":"local-reference-reconstruction"},"10270":{"src":"assets/wear/crystal-shop/10270-front-v1.png","width":138.24,"top":-45,"left":-44.12,"view":"static-front","provenance":"local-reference-reconstruction"},"10264":{"src":"assets/wear/crystal-shop/10264-front-v1.png","width":122.88,"top":-32,"left":-36.44,"view":"static-front","provenance":"local-reference-reconstruction"},"10366":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":92,"top":-40,"left":-18.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":36,"y":99,"width":369,"height":302,"sheetWidth":1254,"sheetHeight":1254}},"10358":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":90,"top":-52,"left":-20,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":460,"y":72,"width":334,"height":340,"sheetWidth":1254,"sheetHeight":1254}},"10141":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":72,"top":-35,"left":-9.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":448,"y":485,"width":357,"height":300,"sheetWidth":1254,"sheetHeight":1254}},"10055":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":76,"top":-50,"left":-11.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":863,"y":465,"width":317,"height":331,"sheetWidth":1254,"sheetHeight":1254}},"10179":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":86,"top":-50,"left":-16.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":39,"y":856,"width":360,"height":318,"sheetWidth":1254,"sheetHeight":1254}},"10254":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":80,"top":-37,"left":-13.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":443,"y":887,"width":367,"height":274,"sheetWidth":1254,"sheetHeight":1254}},"10195":{"src":"canvas/mall/assets/wear/community/preview-page02-v1.png","width":90,"top":-27,"left":-18.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":19,"y":110,"width":418,"height":322,"sheetWidth":1254,"sheetHeight":1254}},"10271":{"src":"canvas/mall/assets/wear/community/preview-page02-v1.png","width":82,"top":-49,"left":-14.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":473,"y":61,"width":350,"height":379,"sheetWidth":1254,"sheetHeight":1254}},"10243":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":90,"top":-32,"left":-18.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":6,"y":87,"width":435,"height":296,"sheetWidth":1254,"sheetHeight":1254}},"10241":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":76,"top":-44,"left":-11.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":458,"y":30,"width":337,"height":387,"sheetWidth":1254,"sheetHeight":1254}},"10240":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":94,"top":-41,"left":-20.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":830,"y":103,"width":405,"height":279,"sheetWidth":1254,"sheetHeight":1254}},"10163":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":94,"top":-40,"left":-20.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":17,"y":517,"width":424,"height":290,"sheetWidth":1254,"sheetHeight":1254}},"10238":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":86,"top":-34,"left":-16.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":441,"y":538,"width":358,"height":244,"sheetWidth":1254,"sheetHeight":1254}},"10236":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":92,"top":-37,"left":-19.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":15,"y":902,"width":426,"height":295,"sheetWidth":1254,"sheetHeight":1254}}};
+const rows={"10355":{"src":"assets/wear/crystal-shop/10355-front-v1.png","width":102.9,"top":-29.9,"left":-34.25,"view":"static-front","provenance":"local-reference-reconstruction"},"10356":{"src":"assets/wear/crystal-shop/10356-front-v1.png","width":118.08,"top":-48.4,"left":-34.13,"view":"static-front","provenance":"local-reference-reconstruction"},"10354":{"src":"assets/wear/crystal-shop/10354-front-v1.png","width":145.92,"top":-41.4,"left":-48.15,"view":"static-front","provenance":"local-reference-reconstruction"},"10268":{"src":"assets/wear/crystal-shop/10268-front-v1.png","width":153.6,"top":-62,"left":-53,"view":"static-front","provenance":"local-reference-reconstruction"},"10270":{"src":"assets/wear/crystal-shop/10270-front-v1.png","width":138.24,"top":-45,"left":-44.12,"view":"static-front","provenance":"local-reference-reconstruction"},"10264":{"src":"assets/wear/crystal-shop/10264-front-v1.png","width":122.88,"top":-32,"left":-36.44,"view":"static-front","provenance":"local-reference-reconstruction"},"10366":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":92,"top":-40,"left":-18.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":36,"y":99,"width":369,"height":302,"sheetWidth":1254,"sheetHeight":1254}},"10358":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":90,"top":-52,"left":-20,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":460,"y":72,"width":334,"height":340,"sheetWidth":1254,"sheetHeight":1254}},"10141":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":72,"top":-35,"left":-9.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":448,"y":485,"width":357,"height":300,"sheetWidth":1254,"sheetHeight":1254}},"10055":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":76,"top":-50,"left":-11.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":863,"y":465,"width":317,"height":331,"sheetWidth":1254,"sheetHeight":1254}},"10179":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":86,"top":-50,"left":-16.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":39,"y":856,"width":360,"height":318,"sheetWidth":1254,"sheetHeight":1254}},"10254":{"src":"canvas/mall/assets/wear/community/preview-page01-v1.png","width":80,"top":-37,"left":-13.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":443,"y":887,"width":367,"height":274,"sheetWidth":1254,"sheetHeight":1254}},"10195":{"src":"canvas/mall/assets/wear/community/preview-page02-v1.png","width":90,"top":-27,"left":-18.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":19,"y":110,"width":418,"height":322,"sheetWidth":1254,"sheetHeight":1254}},"10271":{"src":"canvas/mall/assets/wear/community/preview-page02-v1.png","width":82,"top":-49,"left":-14.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":473,"y":61,"width":350,"height":379,"sheetWidth":1254,"sheetHeight":1254}},"10243":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":90,"top":-32,"left":-18.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":6,"y":87,"width":435,"height":296,"sheetWidth":1254,"sheetHeight":1254}},"10241":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":76,"top":-44,"left":-11.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":458,"y":30,"width":337,"height":387,"sheetWidth":1254,"sheetHeight":1254}},"10240":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":94,"top":-41,"left":-20.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":830,"y":103,"width":405,"height":279,"sheetWidth":1254,"sheetHeight":1254}},"10163":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":94,"top":-40,"left":-20.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":17,"y":517,"width":424,"height":290,"sheetWidth":1254,"sheetHeight":1254}},"10238":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":86,"top":-34,"left":-16.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":441,"y":538,"width":358,"height":244,"sheetWidth":1254,"sheetHeight":1254}},"10236":{"src":"canvas/mall/assets/wear/community/preview-page05-v1.png","width":92,"top":-37,"left":-19.5,"view":"static-front","provenance":"existing-transparent-atlas","frame":{"x":15,"y":902,"width":409,"height":295,"sheetWidth":1254,"sheetHeight":1254}}};
 for(const row of Object.values(rows)){if(row.frame)Object.freeze(row.frame);Object.freeze(row);}
 Object.freeze(rows);
 root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[String(id)];return row?Object.assign({showBody:true,showFoot:true,scale:1},row):null;}});
@@ -56,27 +56,91 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
     const n=Number(value);
     return Number.isFinite(n)?((Math.trunc(n)%8)+8)%8:0;
   }
+  // 53 px neutral pose: [front rise, diagonal, profile]. Each side uses
+  // [horizontal, vertical, optional pivot Y]. Move the brim, not the face;
+  // the pivot stays on the box while the image is mirrored around its own centre.
+  const brimFit={
+    10016:[0,null,[2.4,0,38]],
+    10051:[0,[2.25,0],[4.5,0]],
+    10053:[-1,[1,-1],[0.4,-3.5]],
+    10076:[0,null,[-0.5,-1.6]],
+    10081:[0,null,[0.75,-1,38]],
+    10082:[0,[0.5,0],[3,-2.5,38]],
+    10160:[0,null,[0,-2.8]],
+    10161:[0,[2,-1.2],[2.7,-2.7,38]],
+    10168:[0,[2.7,-1.5],[4.8,-1.5,38]],
+    10206:[0,[0,-4],[0.2,-10.5]],
+    10244:[0,null,[2.5,-1.5,41]],
+    10245:[0,null,[0.75,-1.5,38]],
+    10246:[0,[2,-2.5],[4,-2,38]],
+    10252:[0,null,[2.5,-0.5]],
+    10259:[0,[2,0],[0.9,0.2]],
+    10276:[0,null,[0,-2.5]],
+    10278:[2.65,[4,2.1],[4.3,0,38]],
+    10310:[1.4,[0.7,-2],[0,-2,39]],
+    10311:[0,[1.25,-1.4],[0.8,-0.1,38]],
+    rookie:[-2,[4,-5.5],[3.45,-8.5,38]]
+  };
+  const chin={'10310':24,'10311':24,'10278':21,'10053':24,'10168':20,'10161':20,'10246':20};
+  // A closed helmet has an inner wall behind the face. Keep that wall
+  // inside the shell; never paint over the native skin, eyes or expression.
+  // Coordinates use the unmirrored strip's brow origin or host-53 for PNGs.
+  const closedLining={
+    10310:['#754219','M-21 6H25V25H-21Z'],
+    10311:['#263949','M-25 -12H25V21L21 26H-21L-25 21Z'],
+    10161:['#164e31','M-23 2H23V29H-23Z'],
+    10168:['#275738','M-21 7H21V30H-21Z'],
+    10246:['#114445','M-21 1H21V31H-21Z'],
+    10053:['#15131e','M-24 7H24L22 26H-22Z']
+  };
+  const sideLining={
+    rookie:['#781d38','M12 8H22L24 18Q22 14 13 13Z'],
+    10278:['#831a28','M12 -1H24V21L13 11Z'],
+    10051:['#506175','M11 -1H22V20L11 11Z']
+  };
+  function liningFor(cfg,wear){
+    if(cfg.videoArt&&cfg.frame&&Object.hasOwn(strips,cfg.id)){
+      const side=cfg.frame.x/cfg.frame.width;
+      if(side>2)return;
+      const item=closedLining[cfg.id]||(side===2?sideLining[cfg.id]:null);
+      if(!item)return;
+      const cx=cfg.left+cfg.width/2;
+      // The nominal brow is the registered contact for a soft cap. For rigid
+      // shells, local image y=0 is independent of the animation pivot.
+      const brow=cfg.top+strips[cfg.id][2];
+      return [item[0],item[1],'translate('+cx+' '+brow+') scale('+(cfg.mirror?-1:1)+' 1)'];
+    }
+    if(cfg.directionRegistration&&cfg.id==='10264'){
+      if(wear===1)return ['#55391f','M17 15H49V42L43 50H20Z'];
+      if(wear===7)return ['#55391f','M2 21H35V50L27 53H10L2 44Z'];
+    }
+    if(cfg.id==='10115'){
+      if(wear===2)return ['#365328','M40 17H51V45L41 38Z'];
+      if(wear===6)return ['#365328','M2 14H12V34L2 39Z'];
+    }
+  }
   const rect=(x,width,height,sheetWidth)=>({x,y:0,width,height,sheetWidth,sheetHeight:height});
   function describe(value,direction=0){
     const id=canonical(value),dir=angle(direction),side=dir>4?8-dir:dir;
     if(Object.hasOwn(strips,id)){
       const [width,height,anchorY]=strips[id],frame=rect(side*width,width,height,width*5);
-      const [cx,cy]=shoulders[dir];
-      // Closed masks have a chin band: put its inner edge below the eyes
-      // (y=40–47), rather than covering them with a shoulder-height strap.
-      const chin={'10310':24,'10311':24,'10278':21,'10053':24,'10168':20,'10161':20,'10246':20};
-      const contact=Object.hasOwn(chin,id)?chin[id]+(dir===0||dir===4?0:1.3):
+      const [cx,cy]=shoulders[dir],fit=brimFit[id],closed=Object.hasOwn(chin,id);
+      const base=closed?chin[id]+(side===0||side===4?0:1.3):
         cy+(['10239','10015','10060','10284'].includes(id)?3:id==='10206'?5:id==='10105'?2:id==='rookie'?12:8);
-      const shape={id,src:image(id),width,height,frame,left:cx-width/2,top:contact-anchorY,mirror:dir>4,
+      // Closed frontal openings track the lower face through compression.
+      const [dx,dy,pivot]=side===0?[0,fit?.[0]||0,closed||id==='10206'?42:0]:fit?.[side]||[0,0];
+      const top=base+dy-anchorY,left=cx-width/2+(dir>4?-dx:dx);
+      const shape={id,src:image(id),width,height,frame,left,top,mirror:dir>4,
         scale:1,showBody:id!=='10105',showFoot:true,paddingBottom:0,videoArt:true};
       if(id==='10105')return {...shape,attachmentRole:'costume'};
-      const source=[width/2,anchorY];
+      const contact=pivot||base+dy;
+      const source=[width/2-dx,contact-top];
       return {...shape,attachmentRole:'head',seatFit:true,seatModel:'video-native-frame-v1',seatStrategy:'hood',
         headAttachment:{strategy:'hood',fit:'rigid',lidMode:'inside'},
         imageFrame:{sourceWidth:frame.sheetWidth,sourceHeight:height,width,height,view:'reconstructed-direction',
           crop:{x:frame.x,y:0,width,height}},
         headAnchor:{space:'frame-pixels-before-mirror',source,target:[cx,contact],
-          sheetSource:[frame.x+source[0],anchorY],kind:'vector-contact',placementAlreadyApplied:true}};
+          sheetSource:[frame.x+source[0],source[1]],kind:'vector-contact',placementAlreadyApplied:true}};
     }
     if(id==='guard'){
       // Five supplied views, including the front diagonal already used by
@@ -171,5 +235,5 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
     '10051':'这位客官，要尝尝鲜虾鱼板面吗？'
   };
   function description(id){const key=canonical(id);return Object.hasOwn(descriptions,key)?descriptions[key]:'';}
-  root.BoxVideoWear=Object.freeze({canonical,describe,icon,description});
+  root.BoxVideoWear=Object.freeze({canonical,describe,icon,description,liningFor});
 })(window);

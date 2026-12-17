@@ -111,10 +111,10 @@ test('eight new mall previews and actual inventory share current front placement
 const seats={
  '10121':['80339ff2f9646aa9','8ed8274ba9e459f2','surface'],
  '10120':['ecf0989c437c02a9','3bd22256b0e25c25','mask'],
- '10118':['c2076112dce60cc1','95e3fe53fadf19c1','hood'],
+ '10118':['c2076112dce60cc1','de63b53c25437c93','hood'],
  '10117':['9220956452832949','fb20fd6ae49d2226','surface'],
  '10116':['eb85442a3ba765a8','594c0767c90325dc','hood'],
- '10115':['00d8cd5953b73793','5380ab5bdf959056','hood'],
+ '10115':['00d8cd5953b73793','a1820452c2d13622','hood'],
  '10106':['e05642720a0f96a9','1bf64f3bd62aa8fc','hood'],
  '10353':['3dabd95399c0189c','ae02a66e04594f56','surface']
 };

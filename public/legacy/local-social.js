@@ -168,7 +168,7 @@
     root.BoxAvatarActions?.stop?.(avatar);avatar.querySelectorAll('.name,.uid,.msg,.emojiBox,.holoPlaceholder').forEach(el=>el.remove());
     // A clone may still be wearing the owner's SVG mount. Cards in another
     // document aren't visited by the main scene's geometry observer.
-    avatar.querySelectorAll('.native-avatar-wear-layer,.native-head-defs').forEach(el=>el.remove());
+    avatar.querySelectorAll('.native-avatar-wear-layer,.native-head-defs,.native-hat-lining').forEach(el=>el.remove());
     avatar.querySelectorAll('[data-head-clip]').forEach(el=>{el.removeAttribute('clip-path');el.removeAttribute('data-head-clip');});
     const skin=/^(#[\da-f]{3,8}|lightblue|lightgreen|pink|orange|yellow|red|blue|green|purple|white|black)$/i.test(user.skin)?user.skin:'lightblue';
     avatar.querySelectorAll('.spriteFace,.spriteMouth,.native-avatar-skin').forEach(el=>{el.style.fill=skin;});

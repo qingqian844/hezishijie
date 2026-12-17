@@ -382,10 +382,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 77,
-          "height": 70.48756,
-          "left": -5.65,
-          "top": -21.5,
+          "width": 82,
+          "height": 75.06468,
+          "left": -6.2,
+          "top": -25.22,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -416,8 +416,8 @@
               245.37663
             ],
             "target": [
-              13,
-              25.5
+              13.66104,
+              24.83195
             ],
             "placementAlreadyApplied": true,
             "kind": "fitted-brim"
@@ -4405,7 +4405,7 @@
           "scale": 1,
           "paddingBottom": 0,
           "src": "canvas/mall/assets/wear/community/preview-page05-v1.png",
-          "width": 87.56667,
+          "width": 84.07223,
           "top": -21.37263,
           "left": -15.12467,
           "view": "static-front",
@@ -4413,7 +4413,7 @@
           "frame": {
             "x": 15,
             "y": 902,
-            "width": 426,
+            "width": 409,
             "height": 295,
             "sheetWidth": 1254,
             "sheetHeight": 1254
@@ -4431,12 +4431,12 @@
           "imageFrame": {
             "sourceWidth": 1254,
             "sourceHeight": 1254,
-            "width": 426,
+            "width": 409,
             "height": 295,
             "crop": {
               "x": 15,
               "y": 902,
-              "width": 426,
+              "width": 409,
               "height": 295
             },
             "view": "static-front"
@@ -4470,10 +4470,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 77.44017688347374,
-          "height": 65.30855648397394,
-          "left": -10.948402779715678,
-          "top": -20.212771577717664,
+          "width": 77.44018,
+          "height": 65.30856,
+          "left": -11.5484,
+          "top": -21.21277,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -4500,12 +4500,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              180.36579572446556,
-              231.6842105263158
+              180.3658,
+              231.68421
             ],
             "target": [
-              25.52042,
-              26.63231
+              24.92042,
+              25.63231
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -4522,10 +4522,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 74.0028844369488,
-          "height": 65.51075015729893,
-          "left": -7.457423933131501,
-          "top": -20.097288583699942,
+          "width": 71,
+          "height": 62.85246,
+          "left": -15.45742,
+          "top": -25.29729,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -4552,12 +4552,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              172.3705463182898,
-              232.40701754385967
+              172.37055,
+              232.40702
             ],
             "target": [
-              27.39481,
-              26.89394
+              17.98058,
+              19.78713
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -4730,10 +4730,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 73.19410974364881,
-          "height": 64.70197546399895,
-          "left": -7.685200086876396,
-          "top": -19.62954055977082,
+          "width": 73.19411,
+          "height": 64.70198,
+          "left": -5.3852,
+          "top": -21.82954,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -4760,12 +4760,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              170.48931116389548,
-              229.5157894736842
+              170.48931,
+              229.51579
             ],
             "target": [
-              26.78666,
-              26.7771
+              29.08666,
+              24.5771
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -4782,10 +4782,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 82.69721238992365,
-          "height": 65.71294383062393,
-          "left": -13.91142278037383,
-          "top": -20.058355589682222,
+          "width": 82.69721,
+          "height": 65.71294,
+          "left": -16.11142,
+          "top": -21.05836,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -4812,12 +4812,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              192.5938242280285,
-              233.12982456140352
+              192.59382,
+              233.12982
             ],
             "target": [
-              25.02983,
-              27.07902
+              22.82983,
+              26.07902
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -4825,7 +4825,7 @@
         }
       ],
       "metadata": {
-        "registrationKind": "derived-front-reference-initial-fit",
+        "registrationKind": "directional-brim-fit",
         "directionToCell": [
           0,
           1,
@@ -4836,9 +4836,9 @@
           6,
           7
         ],
-        "directionMappingStatus": "candidate-observation-root-visual-review-pending",
+        "directionMappingStatus": "local-register-checked",
         "approximateDirections": false,
-        "visualAcceptance": "NOT_RUN",
+        "visualAcceptance": "LOCAL_REVIEW",
         "originalSRetained": true
       }
     },
@@ -6239,10 +6239,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 59.75568334526603,
-          "height": 73.03472408865848,
-          "left": -4.53577063707646,
-          "top": -24.983546986646974,
+          "width": 59.75568,
+          "height": 73.03472,
+          "left": -2.53577,
+          "top": -26.98355,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -6269,12 +6269,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              167.49388379204893,
-              287.6392572944297
+              167.49388,
+              287.63926
             ],
             "target": [
-              25.52042,
-              26.63231
+              27.52042,
+              24.63231
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -6551,10 +6551,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 58.67900436607204,
-          "height": 73.03472408865848,
-          "left": -4.484728551212825,
-          "top": -24.536836986646975,
+          "width": 58.679,
+          "height": 73.03472,
+          "left": -6.68473,
+          "top": -26.93684,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -6581,12 +6581,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              164.47553516819573,
-              287.6392572944297
+              164.47554,
+              287.63926
             ],
             "target": [
-              25.02983,
-              27.07902
+              22.82983,
+              24.67902
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -6594,7 +6594,7 @@
         }
       ],
       "metadata": {
-        "registrationKind": "derived-front-reference-initial-fit",
+        "registrationKind": "directional-brim-fit",
         "directionToCell": [
           0,
           1,
@@ -6605,9 +6605,9 @@
           6,
           7
         ],
-        "directionMappingStatus": "candidate-observation-root-visual-review-pending",
+        "directionMappingStatus": "local-register-checked",
         "approximateDirections": false,
-        "visualAcceptance": "NOT_RUN",
+        "visualAcceptance": "LOCAL_REVIEW",
         "originalSRetained": true
       }
     },
@@ -7563,10 +7563,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 81,
-          "height": 70.82701,
-          "left": -7.5,
-          "top": -12,
+          "width": 95,
+          "height": 83.06872,
+          "left": -17.15,
+          "top": -26.91,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -7581,7 +7581,7 @@
           "headAttachment": {
             "strategy": "hood",
             "lidMode": "inside",
-            "fit": "affine"
+            "fit": "rigid"
           },
           "imageFrame": {
             "sourceWidth": 1774,
@@ -7593,12 +7593,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              216.20988,
-              213.60495
+              284.96105,
+              301.66339
             ],
             "target": [
-              34,
-              29
+              47,
+              41
             ],
             "placementAlreadyApplied": true,
             "kind": "fitted-brim"
@@ -7875,10 +7875,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 83,
-          "height": 66.25439,
-          "left": -21.2,
-          "top": -9.5,
+          "width": 94,
+          "height": 75.03509,
+          "left": -24.38,
+          "top": -18.02,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -7893,7 +7893,7 @@
           "headAttachment": {
             "strategy": "hood",
             "lidMode": "inside",
-            "fit": "affine"
+            "fit": "rigid"
           },
           "imageFrame": {
             "sourceWidth": 1774,
@@ -7905,12 +7905,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              209.86988,
-              211.51806
+              137.67319,
+              286.30977
             ],
             "target": [
-              17,
-              29
+              4,
+              41
             ],
             "placementAlreadyApplied": true,
             "kind": "fitted-brim"
@@ -8427,10 +8427,10 @@
             "sheetWidth": 1536,
             "sheetHeight": 1024
           },
-          "width": 76,
-          "height": 82.29947,
-          "left": -10,
-          "top": -27,
+          "width": 81,
+          "height": 87.7139,
+          "left": -14.66,
+          "top": -30.07,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -8445,7 +8445,7 @@
           "headAttachment": {
             "strategy": "hood",
             "lidMode": "inside",
-            "fit": "affine"
+            "fit": "rigid"
           },
           "imageFrame": {
             "sourceWidth": 1536,
@@ -8457,12 +8457,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              206.68421,
-              226.36841
+              261.61531,
+              332.76764
             ],
             "target": [
-              32,
-              19
+              42,
+              42
             ],
             "placementAlreadyApplied": true,
             "kind": "fitted-brim"
@@ -8739,10 +8739,10 @@
             "sheetWidth": 1536,
             "sheetHeight": 1024
           },
-          "width": 79,
-          "height": 85.68783,
-          "left": -16.8,
-          "top": -26,
+          "width": 85,
+          "height": 92.19577,
+          "left": -16.51,
+          "top": -31,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -8757,7 +8757,7 @@
           "headAttachment": {
             "strategy": "hood",
             "lidMode": "inside",
-            "fit": "affine"
+            "fit": "rigid"
           },
           "imageFrame": {
             "sourceWidth": 1536,
@@ -8769,12 +8769,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              166.51139,
-              215.31646
+              108.99741,
+              324.6353
             ],
             "target": [
-              18,
-              19
+              8,
+              42
             ],
             "placementAlreadyApplied": true,
             "kind": "fitted-brim"
@@ -13647,10 +13647,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 68.59490515065652,
-          "height": 62.921642318647336,
-          "left": -8.4961708676408,
-          "top": -15.156487145117065,
+          "width": 68.59491,
+          "height": 62.92164,
+          "left": -7.99617,
+          "top": -18.15649,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -13677,12 +13677,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              197.86629526462397,
-              243.07534246575344
+              197.8663,
+              243.07534
             ],
             "target": [
-              25.52042,
-              26.63231
+              26.02042,
+              23.63231
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -13699,10 +13699,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 61.718222930039325,
-          "height": 63.78122759622448,
-          "left": -3.212172412850098,
-          "top": -15.468895258567557,
+          "width": 61.71822,
+          "height": 63.78123,
+          "left": 0.28783,
+          "top": -15.4689,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -13729,11 +13729,11 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              178.033426183844,
-              246.41438356164383
+              178.03343,
+              246.41438
             ],
             "target": [
-              27.39481,
+              30.89481,
               26.89394
             ],
             "placementAlreadyApplied": true,
@@ -13907,10 +13907,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 57.42029654215358,
-          "height": 64.12506170725534,
-          "left": -1.6893171286059108,
-          "top": -15.815350503947752,
+          "width": 57.4203,
+          "height": 64.12506,
+          "left": -5.28932,
+          "top": -14.21535,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -13937,12 +13937,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              165.63788300835654,
+              165.63788,
               247.75
             ],
             "target": [
-              26.78666,
-              26.7771
+              23.18666,
+              28.3771
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -13959,10 +13959,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 67.9072369285948,
-          "height": 62.74972526313191,
-          "left": -8.645800022161726,
-          "top": -14.594969522426965,
+          "width": 67.90724,
+          "height": 62.74973,
+          "left": -8.6458,
+          "top": -17.09497,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -13989,12 +13989,12 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              195.88300835654596,
-              242.40753424657535
+              195.88301,
+              242.40753
             ],
             "target": [
               25.02983,
-              27.07902
+              24.57902
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -14002,7 +14002,7 @@
         }
       ],
       "metadata": {
-        "registrationKind": "derived-front-reference-initial-fit",
+        "registrationKind": "directional-brim-fit",
         "directionToCell": [
           0,
           1,
@@ -14013,9 +14013,9 @@
           6,
           7
         ],
-        "directionMappingStatus": "candidate-observation-root-visual-review-pending",
+        "directionMappingStatus": "local-register-checked",
         "approximateDirections": false,
-        "visualAcceptance": "NOT_RUN",
+        "visualAcceptance": "LOCAL_REVIEW",
         "originalSRetained": true
       }
     },
@@ -14456,7 +14456,7 @@
           "id": "tuzhu",
           "src": "canvas/mall/assets/wear/custom/tuzhu/s.png",
           "width": 32,
-          "top": 16.87845,
+          "top": -18.05827,
           "left": 10.43014,
           "mirror": false,
           "showFoot": true,
@@ -14467,9 +14467,9 @@
           "height": 32.34595,
           "seatFit": true,
           "seatModel": "pixel-contact-native-frame-v3",
-          "seatStrategy": "hood",
+          "seatStrategy": "surface",
           "headAttachment": {
-            "strategy": "hood",
+            "strategy": "surface",
             "lidMode": "outside",
             "fit": "affine"
           },
@@ -14484,15 +14484,15 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               93.5,
-              180
+              172.03998
             ],
             "target": [
               26.60311,
-              48.01359
+              11.7
             ],
             "sheetSource": [
               93.5,
-              180
+              172.03998
             ],
             "kind": "measured-image-contact",
             "placementAlreadyApplied": true
@@ -14509,10 +14509,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 35.20072677719737,
-          "height": 35.289393595275946,
-          "left": 7.920056611401318,
-          "top": 14.405184390164223,
+          "width": 35.20073,
+          "height": 35.28939,
+          "left": 7.92006,
+          "top": -16.01624,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14523,9 +14523,9 @@
           "directionRegistration": true,
           "sourceType": "local-direction-reconstruction",
           "seatModel": "pixel-contact-native-frame-r28",
-          "seatStrategy": "hood",
+          "seatStrategy": "surface",
           "headAttachment": {
-            "strategy": "hood",
+            "strategy": "surface",
             "lidMode": "outside",
             "fit": "affine"
           },
@@ -14540,11 +14540,11 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               198.5,
-              379.40106951871655
+              366.16001
             ],
             "target": [
               25.52042,
-              48.04547
+              16.45
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -14561,10 +14561,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 33.604724051782874,
-          "height": 33.161389961389965,
-          "left": 10.592447974108563,
-          "top": 16.21757013401169,
+          "width": 33.60472,
+          "height": 33.16139,
+          "left": 10.59245,
+          "top": -14.05848,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14575,9 +14575,9 @@
           "directionRegistration": true,
           "sourceType": "local-direction-reconstruction",
           "seatModel": "pixel-contact-native-frame-r28",
-          "seatStrategy": "hood",
+          "seatStrategy": "surface",
           "headAttachment": {
-            "strategy": "hood",
+            "strategy": "surface",
             "lidMode": "outside",
             "fit": "affine"
           },
@@ -14592,11 +14592,11 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               189.5,
-              356.2994652406417
+              344.08001
             ],
             "target": [
               27.39481,
-              47.80951
+              16.45
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -14613,10 +14613,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 32.4520554167613,
-          "height": 34.31405859641154,
-          "left": 9.16147229161935,
-          "top": 4.186039522760979,
+          "width": 32.45206,
+          "height": 34.31406,
+          "left": 9.16147,
+          "top": -15.11893,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14627,9 +14627,9 @@
           "directionRegistration": true,
           "sourceType": "local-direction-reconstruction",
           "seatModel": "pixel-contact-native-frame-r28",
-          "seatStrategy": "hood",
+          "seatStrategy": "surface",
           "headAttachment": {
-            "strategy": "hood",
+            "strategy": "surface",
             "lidMode": "outside",
             "fit": "affine"
           },
@@ -14644,11 +14644,11 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               183,
-              368.81283422459893
+              356.03994
             ],
             "target": [
               25.3875,
-              36.8875
+              16.45
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -14665,10 +14665,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 33.516057233704295,
-          "height": 34.31405859641154,
-          "left": 10.115671383147852,
-          "top": -0.3410904772390211,
+          "width": 33.51606,
+          "height": 34.31406,
+          "left": 10.11567,
+          "top": -19.86893,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14679,9 +14679,9 @@
           "directionRegistration": true,
           "sourceType": "local-direction-reconstruction",
           "seatModel": "pixel-contact-native-frame-r28",
-          "seatStrategy": "hood",
+          "seatStrategy": "surface",
           "headAttachment": {
-            "strategy": "hood",
+            "strategy": "surface",
             "lidMode": "outside",
             "fit": "affine"
           },
@@ -14696,11 +14696,11 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               189,
-              368.81283422459893
+              356.03994
             ],
             "target": [
               26.8737,
-              32.36037
+              11.7
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -14717,10 +14717,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 30.324051782875312,
-          "height": 32.4520554167613,
-          "left": 11.284534108562346,
-          "top": 5.707852048627519,
+          "width": 30.32405,
+          "height": 32.45206,
+          "left": 11.28453,
+          "top": -13.40589,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14731,9 +14731,9 @@
           "directionRegistration": true,
           "sourceType": "local-direction-reconstruction",
           "seatModel": "pixel-contact-native-frame-r28",
-          "seatStrategy": "hood",
+          "seatStrategy": "surface",
           "headAttachment": {
-            "strategy": "hood",
+            "strategy": "surface",
             "lidMode": "outside",
             "fit": "affine"
           },
@@ -14748,11 +14748,11 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               171,
-              348.5989304812834
+              336.71994
             ],
             "target": [
               26.44656,
-              36.61701
+              16.45
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -14769,10 +14769,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 33.516057233704295,
-          "height": 33.959391324097204,
-          "left": 10.028631383147854,
-          "top": 15.68837048006889,
+          "width": 33.51606,
+          "height": 33.95939,
+          "left": 10.02863,
+          "top": -14.79264,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14783,9 +14783,9 @@
           "directionRegistration": true,
           "sourceType": "local-direction-reconstruction",
           "seatModel": "pixel-contact-native-frame-r28",
-          "seatStrategy": "hood",
+          "seatStrategy": "surface",
           "headAttachment": {
-            "strategy": "hood",
+            "strategy": "surface",
             "lidMode": "outside",
             "fit": "affine"
           },
@@ -14800,11 +14800,11 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               189,
-              364.96256684491976
+              352.36001
             ],
             "target": [
               26.78666,
-              48.04844
+              16.45
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -14821,10 +14821,10 @@
             "sheetWidth": 1774,
             "sheetHeight": 887
           },
-          "width": 34.04805814217579,
-          "height": 34.49139223256871,
-          "left": 8.005800928912105,
-          "top": 15.617764044107012,
+          "width": 34.04806,
+          "height": 34.49139,
+          "left": 8.0058,
+          "top": -15.28208,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14835,9 +14835,9 @@
           "directionRegistration": true,
           "sourceType": "local-direction-reconstruction",
           "seatModel": "pixel-contact-native-frame-r28",
-          "seatStrategy": "hood",
+          "seatStrategy": "surface",
           "headAttachment": {
-            "strategy": "hood",
+            "strategy": "surface",
             "lidMode": "outside",
             "fit": "affine"
           },
@@ -14852,11 +14852,11 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               192,
-              370.7379679144385
+              357.88001
             ],
             "target": [
               25.02983,
-              48.48992
+              16.45
             ],
             "placementAlreadyApplied": true,
             "kind": "derived-front-reference-initial-fit"
@@ -14864,7 +14864,7 @@
         }
       ],
       "metadata": {
-        "registrationKind": "derived-front-reference-initial-fit",
+        "registrationKind": "directional-brim-fit",
         "directionToCell": [
           0,
           1,
@@ -14875,9 +14875,9 @@
           6,
           7
         ],
-        "directionMappingStatus": "candidate-observation-root-visual-review-pending",
+        "directionMappingStatus": "local-register-checked",
         "approximateDirections": true,
-        "visualAcceptance": "NOT_RUN",
+        "visualAcceptance": "LOCAL_REVIEW",
         "originalSRetained": true
       }
     }

@@ -58,7 +58,20 @@ function bbox(run){const left=support(run,[1,0])[0],right=support(run,[-1,0])[0]
 // The second-largest closed contour in this exact source out_mc is the inner
 // box. Its larger outline also includes the opened lid. This source-specific
 // selection is verified across all 8 x 18 states, not generalized to new art.
-const nativeContours=directions.map((markup,direction)=>{const root=xml(markup).children.find(n=>n.attrs.class==='native-avatar');assert.equal(root.attrs['data-direction'],String(direction));const states=root.children.filter(n=>['native-avatar-idle','native-avatar-walk-frame'].includes(n.attrs.class));assert.equal(states.length,18);return states.map((state,index)=>{assert.equal(state.attrs['data-index']??'-1',String(index-1));const found=blackOutline(state,transform(root.attrs.transform));assert.ok(found);const paths=contours(found.node.attrs.d,found.matrix).sort((a,b)=>area(b)-area(a));assert.ok(paths.length>=2);assert.ok(area(paths[1])>500);return paths[1];});});
+const nativePaths=directions.map((markup,direction)=>{
+  const root=xml(markup).children.find(n=>n.attrs.class==='native-avatar');
+  assert.equal(root.attrs['data-direction'],String(direction));
+  const states=root.children.filter(n=>['native-avatar-idle','native-avatar-walk-frame'].includes(n.attrs.class));
+  assert.equal(states.length,18);
+  return states.map((state,index)=>{
+    assert.equal(state.attrs['data-index']??'-1',String(index-1));
+    const found=blackOutline(state,transform(root.attrs.transform));assert.ok(found);
+    const paths=contours(found.node.attrs.d,found.matrix).sort((a,b)=>area(b)-area(a));
+    assert.ok(paths.length>=2);assert.ok(area(paths[1])>500);
+    return paths;
+  });
+});
+const nativeContours=nativePaths.map(states=>states.map(paths=>paths[1]));
 const nativeAnchors=nativeContours.map(states=>states.map(anchors)),nativeBounds=nativeContours.map(states=>states.map(bbox));
 function affine(from,to){const [p,q,r]=from,[u,v,w]=to,a=subtract(q,p),b=subtract(r,p),c=subtract(v,u),d=subtract(w,u),det=cross(a,b);assert.ok(Math.abs(det)>1);const xx=(c[0]*b[1]-d[0]*a[1])/det,xy=(c[1]*b[1]-d[1]*a[1])/det,yx=(d[0]*a[0]-c[0]*b[0])/det,yy=(d[1]*a[0]-c[1]*b[0])/det;return [xx,xy,yx,yy,u[0]-xx*p[0]-yx*p[1],u[1]-xy*p[0]-yy*p[1]];}
 function near(actual,expected,tolerance=0.004,message='independent source bounds'){assert.equal(actual.length,expected.length);actual.forEach((value,i)=>assert.ok(Math.abs(value-expected[i])<=tolerance,message+' coordinate '+i+': '+value+' vs '+expected[i]));}
@@ -67,6 +80,11 @@ class Element{
   setAttribute(name,value){this.attributes[name]=String(value);if(name==='class')this.classes=new Set(String(value).split(/\s+/));}
   get firstChild(){return this.children[0]||null;}
   get lastElementChild(){return this.children.at(-1)||null;}
+  get nextSibling(){return this.parentNode?.children[this.parentNode.children.indexOf(this)+1]||null;}
+  insertBefore(child,node){
+    child.remove();const at=this.children.indexOf(node);assert.notEqual(at,-1);
+    this.children.splice(at,0,child);child.parentNode=this;child.isConnected=true;return child;
+  }
   removeAttribute(name){delete this.attributes[name];}
   getAttribute(name){return this.attributes[name]??null;}
   appendChild(child){child.remove();child.parentNode=this;child.isConnected=true;this.children.push(child);return child;}
@@ -271,5 +289,101 @@ test('包头帽保留两眼，背面压住盒顶；天蝎座朝左和朝右的�
     const alpha=nativeAlpha(f.root.BoxInventory.describeHat('10268',wear));
     assert.ok(alpha(wear===1?38:15,37)<128);
     assert.ok(alpha(wear===1?15:38,37)>=128);
+  }
+});
+
+// The native side pupils are narrower than the frontal pair. Use the two
+// lowest pupil-sized black contours rather than a fixed point on the idle head.
+function pupilCentres(dir){
+  const profile=dir===1||dir===5;
+  return nativePaths[dir].map(paths=>{
+    const eyes=paths.map(bbox).filter(([,,w,h])=>w>(profile ? .65 : 3.1)&&w<6.2&&h>2.95&&h<6.95)
+      .map(([x,y,w,h])=>[x+w/2,y+h/2]).sort((a,b)=>b[1]-a[1]).slice(0,2);
+    assert.equal(eyes.length,2);
+    return eyes;
+  });
+}
+
+test('十四款包头帽和头饰：从站立到每一步，真实 PNG 各朝向的脸窗均露出双眼中心',async t=>{
+  const f=fixture(3,'10050');
+  t.after(()=>{f.root.BoxAvatarGeometry.destroy();pngCache.clear();});
+  await loadDirections(f);
+  const poses=[0,1,2,6,7].map(wear=>{
+    const dir=(3-wear+8)%8;
+    return {wear,dir,frames:pupilCentres(dir)};
+  });
+  let start=0;
+  for(const id of ['10050','10022','10118','10115','10236','10241','10264','10270','10365','10366','beegift','touzi','tuzhu','zztest']){
+    f.hat.dataset.localHat=id;
+    for(const {wear,dir,frames} of poses){
+      f.el.classes.delete('walkani');f.body.dataset.direction=String(dir);
+      f.root.BoxAvatarGeometry.refresh();
+      const cfg=f.root.BoxInventory.describeHat(id,wear),opaque=nativeAlpha(cfg);
+      assert.equal(f.image().getAttribute('href'),cfg.src);
+      f.tick(start);
+      for(const [i,eyes] of frames.entries()){
+        if(i===1)f.walk();
+        if(i)f.tick(start+(i-1)*40);
+        const [a,b,c,d,tx,ty]=numbers(f.seat().getAttribute('transform')),det=a*d-b*c;
+        assert.ok(det>0);
+        for(const [x,y] of eyes){
+          const u=((x-tx)*d-(y-ty)*c)/det,v=((y-ty)*a-(x-tx)*b)/det;
+          assert.ok(opaque(u,v)<128,id+' view '+wear+' pose '+i+' pupil '+x+','+y);
+        }
+      }
+      start+=720;
+    }
+    pngCache.clear();
+  }
+});
+
+test('土著帽对准盒顶，朝向图集加载前后均不再套住整张脸；鱼帽正面不串到相邻格',async t=>{
+  const f=fixture(3,'tuzhu');t.after(()=>{f.root.BoxAvatarGeometry.destroy();pngCache.clear();});
+  vm.runInNewContext(read('local-crystal-wearables.js').toString(),{window:f.root});
+  for(const ready of [false,true]){
+    if(ready)await loadDirections(f);
+    for(let wear=0;wear<8;wear++){
+      const hat=f.root.BoxInventory.describeHat('tuzhu',wear),dir=(3-wear+8)%8;
+      const [l,r]=nativeAnchors[dir][0],centre=midpoint(l,r);
+      assert.equal(hat.seatStrategy,'surface');
+      near(hat.headAnchor.target,centre,1);
+      const sample=nativeAlpha(hat);
+      assert.ok(sample(centre[0],centre[1]-2)>128,'crown '+wear);
+      assert.ok(sample(centre[0],centre[1]+8)<128,'face '+wear);
+    }
+    const fish=f.root.BoxInventory.describeHat('10236',0),sample=nativeAlpha(fish);
+    assert.equal(fish.frame.width,fish.imageFrame.width);
+    for(let y=fish.top;y<fish.top+fish.height;y+=.5)assert.ok(sample(fish.left+fish.width-.5,y)<128);
+  }
+});
+
+test('面罩内衬位于角色背后，与帽沿同帧；转身、摘帽、切换到普通盒帽时清除',async t=>{
+  const f=fixture(3,'10310');t.after(()=>f.root.BoxAvatarGeometry.destroy());
+  await loadDirections(f);
+  let time=0;
+  for(const [id,wear] of [['10310',2],['10310',6],['10168',7],['10115',2],['10264',1],['10264',7]]){
+    f.el.classes.delete('walkani');
+    f.hat.dataset.localHat=id;f.body.dataset.direction=String((3-wear+8)%8);
+    f.root.BoxAvatarGeometry.refresh();
+    const wall=f.box.querySelector('.native-hat-lining');
+    assert.ok(wall,id+' '+wear);
+    assert.equal(wall.nextSibling,f.body);
+    assert.equal(f.box.lastElementChild,f.seat());
+    const inner=wall.firstChild.getAttribute('transform')||'';
+    if(id==='10310')assert.ok(inner.endsWith(wear===6?'scale(-1 1)':'scale(1 1)'));
+    f.tick(time);f.walk();
+    for(let i=0;i<17;i++){
+      f.tick(time+i*40);
+      assert.equal(wall.getAttribute('transform'),f.seat().getAttribute('transform'));
+      assert.equal(f.box.querySelectorAll('.native-hat-lining').length,1);
+    }
+    time+=720;
+    f.body.dataset.direction='7';f.root.BoxAvatarGeometry.refresh();
+    assert.equal(wall.isConnected,false);
+    assert.equal(f.box.querySelector('.native-hat-lining'),null);
+  }
+  for(const id of ['10050','tuzhu','default']){
+    f.hat.dataset.localHat=id;f.root.BoxAvatarGeometry.refresh();
+    assert.equal(f.box.querySelector('.native-hat-lining'),null);
   }
 });

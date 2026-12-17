@@ -198,3 +198,27 @@ test('yard gifts and legacy aliases turn in eight directions without confusing t
   assert.equal(poses.size,8,id);
  }
 });
+
+test('新手帽、红兔兔、牛皮纸帽等共用左右镜像接触点，后脑不使用正面眼孔',async()=>{
+ const api=(await createMallFixture()).context.BoxInventory;
+ for(const id of ['rookie','10310','10311','10278','10161','10168','10246','10053','10206']){
+  const front=api.describeHat(id,0);
+  if(id!=='rookie')assert.equal(front.headAnchor.target[1],42,id);
+  for(const w of [1,2,3]){
+   const right=api.describeHat(id,w),left=api.describeHat(id,8-w);
+   // The two shoulder heights differ. Only the horizontal contact mirrors;
+   // a rigid pivot may use different local y values on the same image.
+   assert.equal(left.headAnchor.source[0],right.headAnchor.source[0]);
+   assert.ok(Math.abs(left.headAnchor.target[1]-right.headAnchor.target[1])<.5);
+   for(const v of [right,left]){
+    const [x,y]=v.headAnchor.source;
+    assert.ok(x>=0&&x<=v.width&&y>=0&&y<=v.height,id+' '+w);
+    assert.deepEqual([...v.headAnchor.sheetSource],[v.frame.x+x,v.frame.y+y]);
+   }
+  }
+ }
+ const paper=read(api.describeHat('10310',0).src).toString();
+ const cells=paper.split(/<svg x="/).slice(1);
+ assert.equal(cells.length,5);
+ assert.deepEqual(cells.map(cell=>(cell.match(/fill-rule="evenodd" d="([^"]+)"/)[1].match(/M/g)||[]).length),[3,3,2,1,1]);
+});
