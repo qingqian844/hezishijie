@@ -257,6 +257,7 @@
     // original card's face is a little larger than the world idle drawing.
     var face=wp?.fit?'<g transform="matrix(.9 0 0 .9 1.23 3.32)">'+BOX_SVG+'</g>':BOX_SVG;
     var lining=wp?.lining;
+    if(lining?.[3])face='<g style="clip-path:path(\''+esc(lining[1])+'\')">'+face+'</g>';
     if(lining)face='<path fill="'+esc(lining[0])+'" d="'+esc(lining[1])+'" transform="'+esc(lining[2]||'')+'"/>'+face;
     var html=art+'<svg class="box" aria-hidden="true">'+face+'</svg><div class="foot"></div>';
     return {cls,style,html};

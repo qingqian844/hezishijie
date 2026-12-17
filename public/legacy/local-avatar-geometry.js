@@ -116,6 +116,8 @@
     // The inside wall behind the face follows the outer rim.
     const [color,path,transform]=lining,back=svg('g','native-hat-lining'),wall=svg('path');
     attr(back,'aria-hidden','true');attr(back,'pointer-events','none');
+    if(record.loading)attr(back,'visibility','hidden');
+    if(lining[3])attr(back,'data-face-window',path);
     attr(wall,'fill',color);attr(wall,'d',path);
     if(transform)attr(wall,'transform',transform);
     back.appendChild(wall);record.back=back;box.insertBefore(back,record.body);
@@ -162,7 +164,16 @@
     if(!box||!path||!body){restoreClip(record);return;}
     if(record.clipped?.[0]!==body)restoreClip(record);
     if(record.defs?.parentNode!==box){record.defs=svg('defs','native-head-defs');box.appendChild(record.defs);}
-    attr(body,'clip-path',clip(record,'body',path,pose?'':'translate(-26.5 -56)'));
+    const offset=pose?'':'translate(-26.5 -56)';
+    const shape=clip(record,'body',path,offset);
+    // The face fits inside both the current body and the rigid rim. A turn
+    // to an open profile must immediately switch back to the body alone.
+    const opening=record.back?.getAttribute('data-face-window');
+    if(!closed&&opening){
+      const windowClip=clip(record,'opening',opening,offset+' '+record.back.getAttribute('transform'));
+      attr(record.defs.querySelector('#'+record.key+'-opening'),'clip-path',shape);
+      attr(body,'clip-path',windowClip);
+    }else attr(body,'clip-path',shape);
     attr(body,'data-head-clip',record.key);record.clipped=[body];
   }
   function followHead(sprite,record,moving,index){

@@ -362,7 +362,23 @@ test('玩家卡片用左前帽沿与图集的真实行列，资源就绪时只�
   assert.doesNotMatch(cards[2].avatar.className,/nofoot/);
   assert.equal(h.requests.length,n);
   assert.equal(h.el('players').children[0],hero);
-  await h.poll(h.state({revision:2,players:[{...h.player(),dress:'default'}]}));
+  const next=['tiger','cattle','10158','touzi','10353','10050'].map((dress,i)=>({...players[i],dress,drawing:i===4}));
+  await h.poll(h.state({revision:2,players:next,phase:'drawing',round:1,drawer:next[4].uid}));
+  const rotated=h.el('players').children;
+  for(let i=0;i<4;i++){
+    const cap=wear.BoxInventory.describeHat(next[i].dress,7);
+    const [color,path]=wear.BoxVideoWear.liningFor(cap,7);
+    assert.ok(rotated[i].innerHTML.includes('<path fill="'+color+'" d="'+path+'"'));
+    assert.ok(rotated[i].innerHTML.includes("clip-path:path('"+path+"')"));
+  }
+  assert.doesNotMatch(rotated[5].innerHTML,/clip-path:path/);
+  assert.match(rotated[4].className,/drawing/);
+  assert.ok(rotated[4].innerHTML.includes('transform:scale('+zoom+')'));
+  const bob=read('drawguess.css').match(/@keyframes bob\s*\{(?:[^{}]|\{[^{}]*\})*\}/)?.[0];
+  assert.ok(bob&&!/transform|scale/.test(bob),'轮到高帽玩家作画时不能覆盖头像缩放');
+  const lift=Number(bob.match(/top:\s*-(\d+)px/)[1]);
+  assert.ok(zoom*(64-candle.top)+lift<=75.01,'动画最高点仍在上排分数下方');
+  await h.poll(h.state({revision:3,players:[{...h.player(),dress:'default'}]}));
   assert.doesNotMatch(h.el('players').children[0].innerHTML,/wearBox|nobody/);
   assert.equal(h.el('players').children.length,1);
 });

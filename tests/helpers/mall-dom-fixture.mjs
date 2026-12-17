@@ -44,6 +44,7 @@ export async function createMallFixture({catalogReady,hash=''}={}){
   const attributes=match[1],id=attributes.match(/\bid='([^']+)'/)?.[1];assert.ok(id);const node=element('button',id,'',categories);readAttributes(node,attributes);node.textContent=match[2].replace(/<[^>]*>/g,'');
  }
  const avatar=element('div','pvAvatar'),box=element('div','pvBox','box',avatar);element('div','','spriteFace',box);element('div','','spriteMouth',box);element('div','','foot',avatar);element('div','pvWear','wearBox',avatar);
+ for(const match of htmlSource.matchAll(/<path id='(pvWall)'/g))element('path',match[1],'',avatar);
  class Query{
   constructor(nodes){this.nodes=nodes;}
   html(value){for(const node of this.nodes){node.htmlValue=String(value);if(node.id==='pvName')node.textContent=value;if(node.id==='pvWear'){node.replaceChildren();const match=String(value).match(/src='([^']+)'/);if(match){const image=new Element('img');image.src=match[1];node.append(image);}}}return this;}

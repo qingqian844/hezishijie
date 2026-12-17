@@ -206,3 +206,31 @@ test('全包面具在商城中不露盒角，换回开脸帽或交通工具就�
  }
  assert.equal(e.purchases.length,0);
 });
+
+test('商城仅为已加载的当前头套补内衬，切回普通帽和载具不留轮廓',async()=>{
+ const e=await createMallFixture(),wall=e.get('#pvWall'),face=e.get('#pvAvatar .box');
+ const show=id=>{
+   e.context.pvShow({id,name:'试戴',type:id==='40034'?2:0});
+   return e.get('#pvWear').querySelector('img');
+ };
+ for(const id of ['10264','10268','10270','10355','tiger','cattle','10158','touzi','10310']){
+   const art=show(id);
+   assert.equal(wall.getAttribute('d'),'');
+   assert.equal(face.style['clip-path'],'none');
+   art.fire('load');
+   const fit=e.context.BoxInventory.describeHat(id,0);
+   const [color,path,transform,opening]=e.context.BoxVideoWear.liningFor(fit,0);
+   assert.equal(wall.getAttribute('d'),path);
+   assert.equal(wall.getAttribute('fill'),color);
+   assert.equal(wall.getAttribute('transform'),transform);
+   assert.equal(face.style['clip-path'],opening?'url(#pvWindow)':'none',id);
+ }
+ const slow=show('tiger');
+ show('10050');slow.fire('load');
+ assert.equal(wall.getAttribute('d'),'');
+ assert.equal(face.style['clip-path'],'none');
+ show('cattle').fire('load');show('40034');
+ assert.equal(face.style['clip-path'],'none');
+ assert.equal(wall.getAttribute('d'),'');
+ assert.equal(e.purchases.length,0);
+});

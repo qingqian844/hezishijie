@@ -785,3 +785,82 @@ test('清凉一夏左右斜前走完第 17 帧后，镜框下边缘仍高于眼�
     now+=720;
   }
 });
+
+test('八款头套的三十个封闭脸窗只在壳内露出盒脸，步态、侧转、换帽不漏底',async t=>{
+  const f=turnFixture();t.after(()=>{f.api.destroy();pngCache.clear();});
+  await loadDirections(f);
+  const lining=()=>f.box.querySelector('.native-hat-lining');
+  const ref=node=>f.box.querySelector('#'+node.getAttribute('clip-path').slice(5,-1));
+  const hoods={10264:[0,1,7],10268:[0,1,7],10270:[0],10355:[0,1,7],
+    cattle:[0,1,2,6,7],tiger:[0,1,2,6,7],touzi:[0,1,2,6,7],beegift:[0,1,2,6,7]};
+  function inside(edges,x,y){
+    let hit=false;
+    for(const [[ax,ay],[bx,by]] of edges){
+      if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)hit=!hit;
+    }
+    return hit;
+  }
+  const outlines=JSON.parse(read('UI/avatar/native/body-surfaces.json')).directions;
+  let time=0,total=0;
+  for(const [id,views] of Object.entries(hoods)){
+    for(const w of [0,1,2,6,7,5,4,3]){
+      f.el.classes.delete('walkani');
+      const img=f.face(w,id),wall=lining();
+      if(img.onload){
+        if(wall)assert.equal(wall.getAttribute('visibility'),'hidden');
+        assert.equal(f.head().getAttribute('clip-path'),null);
+        img.onload();
+      }
+      if(!views.includes(w)){
+        assert.equal(wall,null,id+' open view '+w);
+        assert.match(f.head().getAttribute('clip-path'),/-body\)$/);
+        continue;
+      }
+      const d=(3-w+8)%8,ink=nativeAlpha(f.root.BoxInventory.describeHat(id,w));
+      assert.equal(wall.nextSibling,f.head());
+      assert.equal(wall.getAttribute('visibility'),null);
+      const path=wall.firstChild.getAttribute('d'),edges=contours(path,identity)[0].segments;
+      f.tick(time);
+      for(const [i,eyes] of pupilCentres(d).entries()){
+        if(i===1)f.walk();
+        if(i)f.tick(time+(i-1)*40);
+        const matrix=f.seat().getAttribute('transform'),opening=ref(f.head());
+        assert.equal(wall.getAttribute('transform'),matrix);
+        assert.equal(opening.firstChild.getAttribute('d'),path);
+        assert.equal(opening.firstChild.getAttribute('transform'),'translate(-26.5 -56) '+matrix);
+        assert.equal(ref(opening).firstChild.getAttribute('d'),outlines[d][i]);
+        const [a,b,c,e,tx,ty]=numbers(matrix),det=a*e-b*c;
+        for(const [x,y] of eyes){
+          const u=((x-tx)*e-(y-ty)*c)/det,v=((y-ty)*a-(x-tx)*b)/det;
+          assert.ok(inside(edges,u,v)&&ink(u,v)<128,id+' '+w+' '+i+' eye at '+u+','+v);
+        }
+        total++;
+      }
+      time+=720;
+    }
+    pngCache.clear();
+  }
+  assert.equal(total,540);
+  f.face(7,'10158').onload();
+  assert.equal(lining().firstChild.getAttribute('d'),f.root.BoxVideoWear.liningFor(f.root.BoxInventory.describeHat('beegift',7),7)[1]);
+  f.face(0,'10050').onload();
+  assert.equal(lining(),null);assert.match(f.head().getAttribute('clip-path'),/-body\)$/);
+  f.face(0,'default');assert.equal(f.head().getAttribute('clip-path'),null);
+});
+
+test('头套加载失败及迟到时，不留下独立内衬贴在裸头上',async t=>{
+  const f=turnFixture();t.after(()=>f.api.destroy());await loadDirections(f);
+  const first=f.face(1,'cattle'),stale=first.onload;
+  first.onerror();
+  const liner=()=>f.box.querySelector('.native-hat-lining');
+  assert.equal(liner().getAttribute('visibility'),'hidden');
+  assert.equal(f.head().getAttribute('clip-path'),null);
+  const second=f.face(7,'tiger');
+  stale();
+  assert.equal(liner().getAttribute('visibility'),'hidden');
+  second.onload();
+  assert.equal(liner().getAttribute('visibility'),null);
+  f.face(0,'default');
+  assert.equal(liner(),null);
+  assert.equal(f.box.querySelector('.native-head-defs'),null);
+});

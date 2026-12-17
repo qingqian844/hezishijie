@@ -343,6 +343,8 @@ function pvShow(row){
     $('#pvAvatar .box').css({'z-index':'3','transform-origin':'0 0',
         'clip-path':window.BoxInventory?.coversBox?.(fitted)?'inset(50%)':'none',
         transform:fitted?.attachmentRole==='head'?'matrix(0.795,0,0,0.83,6.65,8.5)':'none'});
+    var wall=document.querySelector('#pvWall');
+    if(wall)wall.setAttribute('d','');
     $('#pvWear').css('z-index','4');
     if(iconOnly&&!iconOnly.frame){
         var icon=document.createElement('img');icon.src='/legacy/'+iconOnly.src;icon.alt=row.name;icon.className='mall-flat-preview';
@@ -377,6 +379,21 @@ function pvShow(row){
         if(fitted.mirror)art.style.transform='scaleX(-1)';
         var wear=$('#pvWear').css({width:fitted.width+'px',height:fitted.height+'px','margin-top':fitted.top+'px',
             'margin-left':fitted.left+'px',transform:'none'}).empty().append(art);
+        var lining=fitted.attachmentRole==='head'&&!fitted.underBody&&window.BoxVideoWear?.liningFor?.(fitted,0);
+        if(wall&&lining){
+            var shell=fitted.frame?art.querySelector('img'):art;
+            // Do not show a floating liner while the art is loading, or let a
+            // slow previous selection put its opening on the next preview.
+            var lineFace=function(){
+                if(!document.querySelector('#pvWear')?.contains(art))return;
+                wall.setAttribute('fill',lining[0]);
+                wall.setAttribute('transform',lining[2]||'');
+                wall.setAttribute('d',lining[1]);
+                if(lining[3])$('#pvAvatar .box').css('clip-path','url(#pvWindow)');
+            };
+            if(shell.complete&&shell.naturalWidth)lineFace();
+            else shell.addEventListener('load',lineFace,{once:true});
+        }
         if(cabin){
             // The face belongs between the envelope and the front of the basket.
             $('#pvAvatar .box').css('z-index','5');

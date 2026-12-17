@@ -99,6 +99,56 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
     10278:['#831a28','M12 -1H24V21L13 11Z'],
     10051:['#506175','M11 -1H22V20L11 11Z']
   };
+  // Enclosed PNG face windows, measured after mirroring in host-53 space.
+  // The rim masks the edge. Open profiles and backs keep their own outline.
+  const windows={
+    10264:['#55391f',{
+      0:'M7 22 37 20 46 22 45 48 19 50 8 48Z',
+      1:'M17 21 24 15 47 15 49 27 48 47 25 52 20 48Z',
+      7:'M3 23 6 20 27 21 33 24 30 51 28 53 5 51 2 40Z'
+    }],
+    10268:['#163b54',{
+      0:'M9 32 19 28 45 30 43 49 15 51 9 48Z',
+      1:'M18 30 50 27 49 44 42 50 19 49Z',
+      7:'M1 26 35 27 37 46 22 50 2 48Z'
+    }],
+    10270:['#242139',{
+      0:'M7 28 10 22 43 22 46 26 46 42 41 47 12 47 7 41Z'
+    }],
+    10355:['#1c4561',{
+      0:'M9 26 44 26 44 48 9 48 6 42Z',
+      1:'M17 29 19 26 29 24 48 25 50 31 48 50 25 53 17 50Z',
+      7:'M3 24 34 25 37 31 36 48 31 53 7 52 2 48Z'
+    }],
+    beegift:['#25235b',{
+      0:'M6 37 47 36 46 52 7 52Z',
+      1:'M18 39 46 33 49 36 49 44 26 51 18 50Z',
+      2:'M40 36 48 30 51 30 51 40 43 48 39 47Z',
+      6:'M3 31 7 31 14 38 14 48 10 48 3 41Z',
+      7:'M1 34 32 39 31 52 0 45Z'
+    }],
+    cattle:['#44252a',{
+      0:'M6 32 20 29 31 29 44 32 46 36 46 44 43 47 11 47 7 44Z',
+      1:'M19 38 34 33 39 36 43 35 45 31 48 32 50 42 50 44 48 49 26 54 21 54 17 53 16 52Z',
+      2:'M38 32 42 27 55 25 55 39 42 51 38 51Z',
+      6:'M-2 23 11 25 15 31 15 49 6 47 -1 40Z',
+      7:'M0 26 5 27 6 31 10 32 14 29 31 34 33 50 22 51 0 46 -2 43Z'
+    }],
+    tiger:['#4b271c',{
+      0:'M7 33 24 28 47 33 47 47 43 51 16 52 6 47Z',
+      1:'M16 33 41 24 49 31 51 43 47 48 27 52 15 51Z',
+      2:'M38 32 48 23 54 25 55 40 39 47Z',
+      6:'M3 23 17 31 17 49 1 42Z',
+      7:'M0 31 7 24 33 33 33 51 22 52 2 48 -2 43Z'
+    }],
+    touzi:['#514435',{
+      0:'M6 38 45 38 48 42 46 49 6 49Z',
+      1:'M18 40 48 35 46 46 18 52Z',
+      2:'M39 37 51 29 51 40 39 48Z',
+      6:'M2 30 15 39 15 48 2 41Z',
+      7:'M4 35 9 34 33 41 33 50 6 45Z'
+    }]
+  };
   function liningFor(cfg,wear){
     if(cfg.videoArt&&cfg.frame&&Object.hasOwn(strips,cfg.id)){
       const side=cfg.frame.x/cfg.frame.width;
@@ -111,9 +161,10 @@ root.BoxCrystalWearables=Object.freeze({describe:function(id){const row=rows[Str
       const brow=cfg.top+strips[cfg.id][2];
       return [item[0],item[1],'translate('+cx+' '+brow+') scale('+(cfg.mirror?-1:1)+' 1)'];
     }
-    if(cfg.directionRegistration&&cfg.id==='10264'){
-      if(wear===1)return ['#55391f','M17 15H49V42L43 50H20Z'];
-      if(wear===7)return ['#55391f','M2 21H35V50L27 53H10L2 44Z'];
+    const id=canonical(cfg.id);
+    if(Object.hasOwn(windows,id)&&(wear===0||cfg.directionRegistration||cfg.imageFrame?.view==='source-direction')){
+      const [color,views]=windows[id];
+      if(Object.hasOwn(views,wear))return [color,views[wear],'',true];
     }
     if(cfg.id==='10115'){
       if(wear===2)return ['#365328','M40 17H51V45L41 38Z'];

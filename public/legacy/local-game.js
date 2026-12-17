@@ -809,7 +809,7 @@
     }
     if(id==='spiritTreasure'&&scene==='spiritRoom'){stop();return openYinweiFrame('canvas/treasure/index.html','精灵寻宝',scene);}
     if(scene==='coffee2'&&id==='drawAndGuess'){
-      stop();return openYinweiFrame('canvas/drawAndGuess/index.html?v=video-149','一人画大家猜',scene);
+      stop();return openYinweiFrame('canvas/drawAndGuess/index.html?v=video-150','一人画大家猜',scene);
     }
     if(scene==='townHall'&&(id==='citizenRules'||id==='protection')||scene==='factory'&&id==='diyBook'){
       const page=id==='diyBook'?'diy':'hall/'+(id==='protection'?'protection':'rules');
