@@ -130,6 +130,19 @@
     #dreamFactory .park-slate span{transform:translateY(-40%)}
 }
 #raceTrackO{top: -411px;left: -115px;width: 255px;height: 150px;transform: rotate(-10deg) skewX(50deg);border-radius: 0 55px 90px 0;}
+#mapContainer>#middleDriving{
+  position:absolute;left:472px;top:111px;width:166px;height:48px;box-sizing:border-box;
+  transform:rotate(-3deg);z-index:185;cursor:pointer;background:linear-gradient(#197fc3,#094887);
+  font:900 23px/39px "Microsoft YaHei",sans-serif;letter-spacing:2px;color:#fff8c9;text-align:center;
+  border:4px solid #ffcf57;border-radius:12px;box-shadow:0 3px 0 #733913,0 5px 10px #091a34;
+  text-shadow:1px 2px #103365;
+}
+#middleDriving::before,#middleDriving::after{
+  content:"";position:absolute;top:5px;left:4px;width:15px;height:30px;
+  background:repeating-conic-gradient(#16233f 0 25%,#fffcde 0 50%) 0/15px 15px;
+}
+#middleDriving::after{left:auto;right:4px}
+#middleDriving:is(:hover,:focus-visible){filter:brightness(1.18) drop-shadow(0 0 4px #efffa2)}
 #drivingTest{top: -467px;left: 516px;width: 125px;height: 75px;transform: skewX(-7deg);}
 #parkCar{top: -489px;left: 790px;width: 80px;height: 125px;border-radius: 15px 50px 22px 50px;}
 #westright{top: -820px; left: 900px; width: 100px; height: 190px;}/* 城西 */

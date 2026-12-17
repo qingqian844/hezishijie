@@ -188,3 +188,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 管理员使用 `npm run admin:reset-password -- --account 数字账号`；密码在终端隐藏输入并二次确认。无 TTY 时仅从 stdin 读取一行，拒绝命令行密码参数。可用 `DATA_FILE` 或 `--data-file` 指定已存在的数据库，不会创建空库。重置保留角色与余额；同进程监听立即失效，独立 CLI 的数据库变更由 WebSocket 最长约 2 秒的复核检测并断线。详细容器命令见 `DEPLOY.md`。
 
 接口与协议测试不等同部署或浏览器验收。Docker 构建、真实 HTTPS 反向代理与公网访问仍需在目标服务器验收。
+
+## 赛车场 · 中级路考（game_803）
+
+- `GET /api/driving` 返回登录玩家的 `profile` 和 `driving: {basic, passed, licensed}`。只允许同一会话在同服赛车场、存档位置一致时读取或提交。
+- `POST /api/driving/action` 只接受 `{stage, path}`。例：第一关提交 `{"stage":1,"path":"FFFFRFFFFF"}`。F/B 前进或倒车一格，L/R 原地转向 90°。服务端回放整条轨迹，核对初级证、已过关数、路线、步数、必经点、挡位和终点朝向。按账号和关卡幂等，返回 `replayed` 与 `receipt: {stage, changed}`；只有首次通过最后一关会改变背包并通知玩家。无盒币收支。

@@ -531,6 +531,8 @@
       if(kind==='items'&&growthNotes.has(id))item.description=growthNotes.get(id);
       if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);
       if(kind==='items'&&id==='12044')item.description='魔法树屋的信物。可在各地召唤已选择的个性精灵，使用后仍然保留。';
+      if(kind==='items'&&id==='drivingLicense')item.description='初级驾驶证。可驾驶商城的小车，也可以去赛车场舞台参加中级路考。';
+      if(kind==='items'&&id==='12072')item.description='在赛车场通过三关路考获得。开更高级的小车啦！';
       if(kind==='items'&&id==='12053')item.description='赛车场好友帮我充电获得，可去火焰山充电。每张补充 10 小时的行驶电量。';
       const existing = grouped.get(item.id);
       // The alchemy / tutorial prop is a stack, not ten identical hat records.
@@ -558,6 +560,7 @@
     if (row.kind === 'items' && row.id === '12139') return 'life/yard/honey.svg';
     if (row.kind === 'items' && row.id === '71000008') return 'UI/missions/glass.svg';
     if (row.kind === 'items' && stackIcons.has(row.id)) return stackIcons.get(row.id);
+    if(row.kind==='items'&&row.id==='12072')return 'canvas/driving_license/middle.svg';
     if (row.kind === 'items' && row.id === 'drivingLicense') return 'canvas/driving_license/assets/drivingLicense.png';
     if (row.kind === 'items') return '';
     const alias=window.BoxVideoWear?.canonical?.(row.id)??row.id;

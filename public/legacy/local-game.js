@@ -817,6 +817,9 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='middleDriving'&&scene==='raceTrack'){
+      stop();return openYinweiFrame('canvas/driving_license/road.html?v=video-167','中级驾照',scene);
+    }
     if(id==='festivalBooth'&&scene==='newYearPlaza'){
       stop();return openYinweiFrame('canvas/festival/index.html','欢乐闹新年',scene);
     }

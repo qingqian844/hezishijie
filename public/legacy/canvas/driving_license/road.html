@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>赛车场 · 中级路考</title>
+  <link rel="stylesheet" href="road.css?v=video-167">
+  <script src="../../local-api.js" defer></script>
+  <script type="module" src="road.js?v=video-167"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>中级驾照</h1>
+      <nav id="levels" aria-label="考试路线"></nav>
+      <button id="exit">返回车场</button>
+    </header>
+    <div class="layout">
+      <section class="test">
+        <div id="course" aria-label="路考地图">
+          <div id="cells"></div>
+          <div id="car" role="img" hidden></div>
+        </div>
+        <div id="result">
+          <div>
+            <img hidden width="144" src="middle.svg" alt="中级驾照" id="license">
+            <h2 id="title">正在准备赛道…</h2>
+            <p id="detail"></p>
+            <button hidden id="next"></button>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <div class="stat"><b id="progress"></b><span id="steps"></span></div>
+        <div class="tip">
+          <p id="tip"></p>
+          <strong id="note" role="status"></strong>
+        </div>
+        <div id="pad" aria-label="操控小车">
+          <button data-key="F"><i>↑</i>前进</button>
+          <button data-key="L"><i>↶</i>左转</button>
+          <b id="compass" aria-label="车头方向">↑</b>
+          <button data-key="R"><i>↷</i>右转</button>
+          <button data-key="B"><i>↓</i>倒车</button>
+        </div>
+        <footer><button id="undo">退一步</button><button id="reset">重新练</button></footer>
+        <small>↑ ↓ 前进和倒车，← → 原地转向。<br>按顺序过旗，让车头顺着 P 格箭头停好。</small>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

@@ -371,6 +371,11 @@
         "label": "考取驾照"
       },
       {
+        "id": "middleDriving",
+        "type": 0,
+        "label": "中级驾照"
+      },
+      {
         "id": "parkCar",
         "type": 3,
         "label": "倒车游戏"
