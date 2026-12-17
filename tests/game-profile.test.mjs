@@ -295,3 +295,55 @@ test('树屋水晶球等房间确认后打开；个性精灵使用原月份图�
   assert.match(pet.style.backgroundImage,/dropBaby\.png/);
   e.adopt({...p,revision:4,spirit:null});assert.equal(pet.hidden,true);
 });
+
+test('Hi 快捷聊天 · 原八类与 34 句，选句走同一聊天连接，不覆盖草稿或伪造回显',()=>{
+  const e=setup(),shortcut=e.node('#shortcut'),draft=e.node('#saySomething'),sent=[];
+  const profile=e.ctx.BoxGame.profile,online=e.ctx.BoxOnline;
+  Object.assign(online,{ready:true,room:{server:profile.server,scene:'coffee2'},sceneEpoch:'1:2',
+    sendChat:text=>{sent.push(text);return true;}});
+  draft.value='我写了一半';
+  const types=['三国','打招呼','我回答','太棒了','说再见','找朋友','玩游戏','BOX语'];
+  for(const [index,type] of types.entries()){
+    const size=[3,6,6,4,4,4,4,3][index];
+    for(let i=0;i<size;i++){
+      shortcut.onclick();
+      const panel=e.get('quickChat');assert.ok(panel);
+      assert.equal(shortcut.getAttribute('aria-expanded'),'true');
+      const [tabs,items]=panel.children;
+      assert.deepEqual(tabs.children.map(b=>b.textContent).reverse(),types);
+      tabs.children.find(b=>b.textContent===type).onclick();
+      assert.equal(items.children.length,size);
+      const selected=items.children[i];selected.onclick();selected.onclick();
+      assert.equal(sent.at(-1),selected.textContent);
+      assert.equal(shortcut.getAttribute('aria-expanded'),'false');
+      assert.equal(e.get('quickChat'),null);
+      assert.equal(draft.value,'我写了一半');
+    }
+  }
+  assert.equal(sent.length,34);assert.equal(new Set(sent).size,34);
+  assert.ok(sent.includes('不求同年同月同时注册，但求同年同月同时登陆！'));
+  assert.ok(sent.includes('来我家做客吧！'));assert.ok(sent.includes('886！'));
+  assert.deepEqual(Array.from(e.ctx.BoxGame.transcript),[]);
+});
+test('Hi 快捷聊天 · 切场、断线重连和按 Esc 都不误发，中文输入法确认不发送',()=>{
+  const e=setup(),shortcut=e.node('#shortcut'),sent=[],draft=e.node('#saySomething');
+  const online=e.ctx.BoxOnline;
+  Object.assign(online,{ready:true,room:{server:e.ctx.BoxGame.profile.server,scene:'coffee2'},
+    sceneEpoch:'1:2',sendChat:text=>{sent.push(text);return true;}});
+  draft.value='打字中';
+  for(const flags of [{isComposing:true},{keyCode:229},{repeat:true}])
+    draft.onkeydown({key:'Enter',target:draft,preventDefault(){},...flags});
+  assert.equal(sent.length,0);assert.equal(draft.value,'打字中');
+  shortcut.onclick();const panel=e.get('quickChat');
+  let stopped=false;const key=key=>({key,preventDefault(){},stopPropagation(){stopped=true;}});
+  panel.onkeydown(key('ArrowRight'));assert.ok(stopped);assert.equal(e.ctx.document.activeElement.textContent,'大家好！');
+  panel.onkeydown(key('Escape'));assert.equal(e.ctx.document.activeElement,shortcut);
+  online.ready=false;shortcut.onclick();
+  const menu=e.get('quickChat'),next=menu.children[1].children[0];next.onclick();
+  assert.match(menu.children[2].textContent,/未发送/);
+  online.ready=true;
+  online.sceneEpoch='2:3';next.onclick();assert.equal(e.get('quickChat'),null);
+  shortcut.onclick();const last=e.get('quickChat').children[1].children[0];
+  e.ctx.BoxScenes.load('2');last.onclick();assert.equal(e.get('quickChat'),null);
+  assert.equal(sent.length,0);assert.equal(draft.value,'打字中');
+});

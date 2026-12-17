@@ -34,7 +34,7 @@ body{position:relative}
 #backpackPic .bag-tab{position:absolute;top:0;width:60px;height:30px;z-index:634;border:0;background:transparent;cursor:pointer}
 #backpackPic .bag-tab:focus-visible{outline:2px solid #e9ad22;border-radius:8px}
 #backpackPic .bag-tab[data-filter="all"]{left:438px}#backpackPic .bag-tab[data-filter="vip"]{left:502px}#backpackPic .bag-tab[data-filter="normal"]{left:566px}
-#chatRecord ul li{font-size:13px;line-height:22px;word-break:break-all;padding:0 4px}
+#chatRecord ul li{font-size:14px;line-height:22px;word-break:break-all;padding:0 4px;color:#9d2e62}
 #chatRecord ul li b{color:#8d5c00}
 .mini-layer{position:absolute;inset:0;z-index:700;display:none;background:#0005}
 .mini-layer .close{position:absolute;right:20px;top:20px;width:36px;height:36px;border:0;background:url(UI/public/close.svg) center/contain no-repeat}
@@ -332,3 +332,27 @@ body{position:relative}
 #professionBtn[aria-busy=true]{cursor:progress}
 .profession-wait{position:absolute;z-index:900;left:401px;top:273px;width:222px;line-height:44px;border:3px solid #a56025;border-radius:16px;background:#fff7c6;box-shadow:0 3px 5px #56321066;text-align:center;color:#683e1e;pointer-events:none;animation:profession-delay .18s steps(1)}
 @keyframes profession-delay{from{opacity:0}to{opacity:1}}
+
+/* SafeChat: 28px rows grow up from the Hi bubble at (160,518). */
+#quickChat{
+ position:absolute;left:118px;top:-236px;z-index:23;text-align:left;
+ font:700 14px/1.2 "Microsoft YaHei",sans-serif;color:#663418
+}
+#quickChat>div{
+ background:#fff2bd;border:2px solid #985421;border-radius:13px;
+ box-shadow:inset 0 2px #fffbe3,0 3px 0 #642d1580,0 5px 11px #35190238;
+ padding:4px
+}
+#quickChat>div:first-child{width:90px;box-sizing:border-box}
+#quickPhrases{position:absolute;left:88px;width:max-content;max-width:360px}
+#menu #quickChat button{
+ display:block;position:relative;border:0;border-radius:8px;background:transparent;cursor:pointer;
+ padding:0 10px;width:100%;height:28px;white-space:nowrap;text-align:left;
+ font:inherit;color:inherit;transform:none;transition:none
+}
+#quickChat>div:first-child button:after{content:"";position:absolute;right:5px;top:10px;border:4px solid transparent;border-left-color:#9e6225}
+#menu #quickChat button:is([aria-pressed=true],:hover,:focus-visible){
+ color:#592810;background:linear-gradient(#ffdb59,#ffac23);box-shadow:inset 0 0 0 1px #f29113
+}
+#menu #quickChat button:focus-visible{outline:2px solid #166188;outline-offset:-1px}
+#quickChat>div[role=status]{position:absolute;bottom:calc(100% + 4px);left:0;width:max-content;padding:8px;color:#893d21}

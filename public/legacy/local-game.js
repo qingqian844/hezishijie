@@ -93,7 +93,7 @@
   function show(id){if(id!=='dialog')invalidateNpcPresentation();const el=$('#'+id);if(el)el.style.display='block';if(id==='backpackPic')window.BoxBackpack?.open();}
   function toggle(id){const el=$('#'+id);if(visible(el))hide(id);else show(id)}
   const panels=['worldMap','backpackPic','actionPanel','magicPanel','maimai','chatRecord','dialog','news'];
-  function closeAll(){cancelCareer();window.BoxKnights?.closeShop?.();window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
+  function closeAll(){closeQuick();cancelCareer();window.BoxKnights?.closeShop?.();window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
   function modal(title,text,buttons='确定'){return swal({title,text,buttons,closeOnClickOutside:true,closeOnEsc:true});}
   function reportError(error){if(error?.status===401){if(!window.BoxMobile?.navigate('/legacy/login.html'))window.top.location.replace('/legacy/login.html');return;}modal('系统提示',error?.message||'连接服务器失败，请稍后重试');}
   function face(dir){
@@ -301,8 +301,103 @@
     let removed=false;for(let index=chatRecords.length-1;index>=0;index--){const record=chatRecords[index];if(record.id!==packet.id||record.account!==packet.account||record.server!==packet.server||record.scene!==packet.scene||record.owner!==packet.owner)continue;record.node.remove();chatRecords.splice(index,1);transcript.splice(index,1);removed=true;}
     const msg=$('#move .msg');if(removed&&packet.account===String(profile.account)&&msg.dataset.messageId===packet.id){clearTimeout(bubbleTimer);msg.style.display='none';msg.dataset.messageId='';}
   });
-  $('#submitMsg').onclick=()=>send($('#saySomething').value);$('#saySomething').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send(e.target.value)}};
-  $('#shortcut').onclick=()=>{};
+  $('#submitMsg').onclick=()=>send($('#saySomething').value);
+  $('#saySomething').onkeydown=e=>{
+    if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.repeat)return;
+    e.preventDefault();send(e.target.value);
+  };
+
+  // config.xml <chat>. SafeChatPopModule stacks the first group at the
+  // bottom, with a second column of phrases and a 28px pitch.
+  const chatGroups=[
+    ["三国","不求同年同月同时注册，但求同年同月同时登陆！","放马过来吧，俺怎会输给你这般小将！","大侠饶命，小的甘拜下风！"],
+    ["打招呼","大家好！","Hello！","你在干什么？","有什么好玩的吗？","新年快乐、红包拿来！","我来给你拜年啦！"],
+    ["我回答","不行！","对不起！","好的！","OK！","不太好吧！","谢谢你！"],
+    ["太棒了","哇，太棒了！","真酷，真酷！","加油！","你太厉害啦！"],
+    ["说再见","886！","我走啦！","马上回来！","下次见！"],
+    ["找朋友","敬个礼，握握手，你是我的好朋友！","加我为好友吧！","做我的朋友吧！","跟我来吧！"],
+    ["玩游戏","一起玩游戏吧！","什么游戏？","怎么玩的？","我等你！"],
+    ["BOX语","来我家做客吧！","我是盒子超人！","有人需要帮助吗？"]
+  ];
+  const quickButton=$('#shortcut');
+  let quick=null;
+  function closeQuick(focus=false){
+    if(!quick)return;
+    quick.remove();quick=null;
+    quickButton.setAttribute('aria-expanded','false');
+    if(focus)quickButton.focus({preventScroll:true});
+  }
+  function openQuick(){
+    if(quick){closeQuick(true);return;}
+    hide('actionPanel');hide('chatRecord');hide('magicPanel');
+    const online=window.BoxOnline,epoch=online?.sceneEpoch,here=scene,station=profile.server;
+    const panel=quick=document.createElement('div'),tabs=document.createElement('div');
+    const items=document.createElement('div'),status=document.createElement('div');
+    let selected=-1;
+    panel.id='quickChat';panel.setAttribute('role','group');panel.setAttribute('aria-label','快捷聊天选句');
+    items.id='quickPhrases';items.setAttribute('role','group');
+    status.setAttribute('role','status');status.hidden=true;
+    panel.append(tabs,items,status);$('#menu').append(panel);
+    function choice(label,click){
+      const b=document.createElement('button');
+      b.type='button';b.textContent=label;b.onclick=click;
+      return b;
+    }
+    function speak(text,index){
+      if(quick!==panel||index!==selected)return;
+      if(online!==window.BoxOnline||epoch!==online?.sceneEpoch||scene!==here||
+          station!==profile.server||profile.account!==window.BoxAPI.getProfile()?.account){
+        closeQuick();return;
+      }
+      // As in the original, a shortcut posts directly to the room, not
+      // via the draft editor. Only a real server echo goes to the log.
+      if(online?.ready&&online.room?.server===station&&online.room.scene===here&&online.sendChat(text)){
+        closeQuick(true);return;
+      }
+      status.textContent='还没连上当前场景，消息未发送。';status.hidden=false;
+    }
+    function choose(i){
+      if(quick!==panel||selected===i)return;
+      selected=i;
+      const [name,...phrases]=chatGroups[i];
+      for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.textContent===name));
+      items.setAttribute('aria-label',name+'常用语');
+      items.replaceChildren(...phrases.map(text=>choice(text,()=>speak(text,i))));
+      items.style.top=Math.min(chatGroups.length-phrases.length,chatGroups.length-1-i)*28+'px';
+      status.hidden=true;
+    }
+    for(let i=chatGroups.length-1;i>=0;i--){
+      const b=choice(chatGroups[i][0],()=>choose(i));
+      b.setAttribute('aria-controls',items.id);
+      b.onpointerenter=e=>{if(e.pointerType==='mouse')choose(i);};
+      b.onfocus=()=>choose(i);tabs.append(b);
+    }
+    const selectedButton=()=>tabs.children[chatGroups.length-1-selected];
+    panel.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.key==='Escape'){e.preventDefault();closeQuick(true);return;}
+      if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(e.key))return;
+      e.preventDefault();
+      const active=document.activeElement,inItems=items.contains(active);
+      const list=[...(inItems?items:tabs).children],i=list.indexOf(active);
+      const next=e.key==='ArrowRight'?items.children[0]:e.key==='ArrowLeft'?selectedButton():
+        list[(i+list.length+(e.key==='ArrowUp'?-1:1))%list.length];
+      next.focus({preventScroll:true});
+    };
+    panel.onpointerleave=e=>{
+      if(e.pointerType==='mouse'&&quick===panel&&e.relatedTarget!==quickButton)closeQuick();
+    };
+    quickButton.setAttribute('aria-expanded','true');
+    choose(1);selectedButton().focus({preventScroll:true});
+  }
+  quickButton.onclick=openQuick;
+  function outsideQuick(e){
+    if(quick&&e.target!==quickButton&&!quick.contains(e.target))closeQuick();
+  }
+  document.addEventListener('pointerdown',outsideQuick,true);
+  document.addEventListener('focusin',outsideQuick,true);
+  for(const name of ['pagehide','box:logout','box:scenechanged'])
+    window.addEventListener(name,()=>closeQuick());
   $('#actionGreet').onclick=()=>{stop();window.BoxAvatarActions?.greet(player,profile.skin);hide('actionPanel');window.BoxOnline?.action('greet');};
   $('#actionDance').onclick=()=>{stop();window.BoxAvatarActions?.dance(player,profile.skin);hide('actionPanel');window.BoxOnline?.action('dance');};
   const sitDirections=[6,7,0,5,null,1,4,3,2];
