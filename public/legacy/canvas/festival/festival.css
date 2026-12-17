@@ -1,0 +1,87 @@
+body{
+  --ink:#642712;--line:#97301b;--shadow:#852515;--head:#fff2a1;
+  --paper:#fff4cf;background:linear-gradient(#3c062971,#46072025);
+}
+main{
+  position:relative;width:900px;height:553px;grid-template-rows:64px 334px 54px 52px 25px;
+  border:6px solid #a32129;border-radius:27px;
+  background:radial-gradient(circle at 40% 30%,#fffde5,#ffe2a4);
+  box-shadow:inset 0 0 0 5px #fffbd6,0 0 0 4px #f8be45,0 5px 0 6px #7d1d31,0 14px 28px #29072170;
+  padding:0 25px;
+}
+h1{
+  position:relative;place-self:center;margin-top:-16px;
+  min-width:372px;border:4px solid #fdd460;border-radius:12px 12px 38px 38px;
+  line-height:55px;letter-spacing:5px;color:#fff6b6;
+  background:repeating-linear-gradient(78deg,#fc8c6020 0 2px,transparent 2px 7px),linear-gradient(#fb6141,#bf191e);
+  box-shadow:0 3px 0 #88222b,0 5px 5px #b93c1936,inset 0 0 7px #ae1a17;
+  text-shadow:0 2px #a32721,1px 3px #7b1513;
+}
+h1:before,h1:after{
+  position:absolute;content:'';top:27px;width:145px;height:10px;border-block:2px solid #eaae40;
+  background:radial-gradient(circle,#eaae40 2px,transparent 3px) center / 14px 10px
+}
+h1:before{right:107%}h1:after{left:107%}
+button{transition:filter .12s ease;touch-action:manipulation}
+#list{overflow:visible;position:relative}
+.seasons,.seats,.tray,.options,.clue,.prize{display:flex;align-items:center;justify-content:center}
+.seasons{gap:10px;margin:4px auto 14px}
+.chapter{
+  position:relative;width:158px;padding:5px 7px 5px 45px;display:flex;flex-direction:column;
+  align-items:center;line-height:1.38;font-size:17px;background:linear-gradient(#fff8d8,#ffdb80)
+}
+.chapter small{font-size:13px;font-weight:700}
+.food{display:inline-block;width:50px;height:50px;background:url("../../UI/item/festival-materials.svg") 0 0 / 500% 200% no-repeat}
+.food-1{background-position:25% 0}.food-2{background-position:50% 0}.food-3{background-position:75% 0}.food-4{background-position:100% 0}
+.chapter .food{position:absolute;left:4px;top:4px;width:43px;height:43px}
+.chapter[aria-pressed=true],.step[aria-pressed=true]{
+  background:linear-gradient(#fe7841,#e63222 60%,#c21a20);color:#fff8c5;text-shadow:0 1px 1px #722112;
+  border-color:#ae2a21;box-shadow:0 3px #922d17,inset 0 0 0 2px #ffde60;
+}
+.page{display:grid;grid-template-columns:199px 1fr;gap:12px;height:260px}
+.ladder{
+  display:flex;flex-direction:column;gap:10px;align-items:center;
+  background:linear-gradient(#92251f,#c63823);padding:8px 7px 12px;border:2px solid #7d201f;border-radius:18px;
+  box-shadow:inset 0 0 0 3px #ffbd50,0 3px #b4431b;color:#ffeb9e
+}
+.ladder strong{font-size:18px;line-height:30px;letter-spacing:2px}
+.step{
+  position:relative;width:170px;height:41px;padding:0 0 0 40px;text-align:left;font-size:16px;
+  background:linear-gradient(#fff9d4,#ffd475);border-radius:12px;border:1px solid #852b20
+}
+.step b{
+  position:absolute;top:5px;left:6px;border-radius:45%;width:29px;height:28px;
+  color:#fff9da;border:1px solid #fcba3e;text-align:center;line-height:26px;font-size:17px;background:#b72223
+}
+.step.sealed b{background:#036c62;font-size:0}.step.sealed b:after{content:'✓';font-size:18px}
+.puzzle{padding:8px 18px;border-radius:19px;background:#fffbea;border:3px solid #dc9942;box-shadow:0 3px #b5692c}
+.clue{justify-content:space-between;height:41px;color:#953319;border-bottom:2px dashed #f5ca77;margin-bottom:1px;padding-bottom:4px}
+.prize{font-size:16px;font-weight:bold;gap:5px;color:#794310}.prize .food{height:35px;width:35px}
+.prompt{
+  display:grid;place-content:center;min-height:65px;margin:1px auto;font-size:20px;line-height:27px;
+  text-align:center;font-weight:900;letter-spacing:.4px;color:#502720
+}
+.tray{height:57px;gap:12px}
+.tray span{
+  min-width:117px;max-width:156px;text-align:center;padding:7px 13px;color:#be7628;
+  background:#fff0c6;border-radius:16px;border:2px dashed #da983b;font-size:20px;font-weight:bold;
+}
+.tray .filled{background:linear-gradient(#d6ffec,#9de4d0);color:#085445;border:2px solid #178871;box-shadow:0 3px #136356}
+.options{gap:9px;height:74px;padding-top:8px}
+.choice{min-width:96px;font-size:18px;padding:12px 10px;background:linear-gradient(#fff9af,#ffd24c)}
+.choice[aria-pressed=true]{color:white;background:linear-gradient(#52ab99,#047864);border-color:#086148;box-shadow:inset 0 2px #a7f4cd,0 3px #055a4b;filter:none;opacity:1}
+#hint{line-height:23px;max-width:808px;font-size:16px}
+#nav button{min-width:115px;border-radius:19px;font-size:18px;padding:9px 22px}
+#nav .album{color:#fff4bc;background:linear-gradient(#ee5f35,#bf2820);box-shadow:inset 0 2px #ffa974,0 3px #8f2a23}
+#rules{margin-top:5px;color:#874225}
+.scroll{text-align:center;font-size:24px;color:#9c2e20;letter-spacing:3px;margin:12px 0 17px}
+.seats{gap:12px}.print{
+  width:151px;height:242px;display:flex;gap:10px;flex-direction:column;align-items:center;justify-content:center;background:#fff9e4;
+  border:3px solid #cf6140;box-shadow:inset 0 0 0 3px #ffcd69,0 4px #8e3927;font-size:19px;
+}
+.print .food{width:95px;height:95px}
+.print em{border-radius:16px;background:#edca74;padding:3px 12px;font-style:normal;font-size:15px}
+.print.done{background:linear-gradient(#ff7043,#b51921);color:#fff1a6}
+.print.done em{color:#a62417;background:#ffe898}
+button:focus-visible{outline:3px solid #246ea1;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){button{transition:none}}

@@ -2321,6 +2321,11 @@
         "label": "点击夜空放烟花"
       },
       {
+        "id": "festivalBooth",
+        "type": 0,
+        "label": "欢乐闹新年"
+      },
+      {
         "id": "plazaExit",
         "type": 1,
         "label": "返回中央车站"

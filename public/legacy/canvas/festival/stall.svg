@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 164">
+  <title>灯笼年货铺</title>
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1"><stop stop-color="#249397"/><stop offset=".55" stop-color="#154f76"/><stop offset="1" stop-color="#102e53"/></linearGradient>
+    <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff642c"/><stop offset=".52" stop-color="#d91f26"/><stop offset="1" stop-color="#991730"/></linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffcb5"/><stop offset=".35" stop-color="#ffd947"/><stop offset="1" stop-color="#da6a0d"/></linearGradient>
+    <radialGradient id="glow" cx=".45" cy=".35" r=".65"><stop stop-color="#ffec82"/><stop offset=".4" stop-color="#ff6331"/><stop offset="1" stop-color="#b01227"/></radialGradient>
+    <g id="light" stroke-width="1.7">
+      <path fill="none" d="M0-29V25" stroke="#fbc05b"/><path fill="url(#red)" d="M-3 18h6l2 13h-10Z"/>
+      <rect x="-7" y="-19" width="14" height="38" rx="2" fill="url(#gold)"/>
+      <rect x="-14" y="-16" width="28" height="32" rx="12" fill="url(#glow)"/>
+      <path d="M-6-15q-9 14 0 30m12 0q9-16 0-30" stroke="#ffbd53" fill="none"/>
+      <path fill="#ffe874" stroke="#c23219" d="M0-8 8 0 0 8-8 0Z"/>
+    </g>
+    <g id="ingot"><path d="M-18-4Q0 3 18-4L10 9Q0 14-10 9Z" fill="url(#gold)"/><ellipse rx="10" ry="7" cy="-3" fill="#ffc132"/><path d="M-6-5q4-5 10-1" stroke="#fffee0" fill="none"/></g>
+  </defs>
+  <ellipse cx="99" cy="151" rx="83" ry="10" fill="#210d2d" opacity=".5"/>
+  <g stroke="#581d25" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#red)" d="M28 42H164V147H28Z"/><path fill="#7b2530" d="M40 45H152V138H40Z"/>
+    <path d="M40 61H152V106H40Z" fill="url(#gold)"/>
+    <path d="M34 51v74m124 0V51" stroke="#ffcc57"/>
+    <g transform="translate(96,89) rotate(-8)">
+      <path d="M-18 5h35v13h-35z" fill="url(#red)"/>
+      <rect x="-18" y="-17" width="36" height="28" rx="8" fill="#ffca2d"/>
+      <path d="M-13-4q4-7 7 0M7-4q4-7 7 0" stroke-width="2.5" fill="none"/>
+      <path d="M-11 2Q0 15 11 2Z" fill="white" stroke-width="1.5"/>
+      <path d="M-23-14Q-19-34 0-29Q18-34 23-15L3-19Q1-10-4-18Z" fill="url(#tile)"/>
+      <circle cy="-20" r="5" fill="url(#gold)"/>
+    </g>
+    <use href="#ingot" x="60" y="98"/><use href="#ingot" x="131" y="98"/>
+    <path d="M22 106H170L164 145H28Z" fill="url(#red)"/>
+    <rect x="18" y="102" width="156" height="11" rx="4" fill="url(#gold)"/>
+    <path fill="url(#gold)" d="M22 141H170V151H22Z"/>
+    <path d="M37 126h118M38 119h12v13H38Zm105 0h12v13h-12Z" stroke="#ffbd50" fill="none"/>
+    <path fill="#ffd659" d="M96 109 114 127 96 145 78 127Z"/><path d="M89 121h14v13H89Zm7-1v15m-6-8h12" stroke="#c22221" fill="none"/>
+    <use href="#light" x="20" y="68"/><use href="#light" x="172" y="68"/>
+    <path fill="url(#tile)" d="M5 24Q19 37 52 6H140Q172 36 187 24L178 49Q100 62 14 49Z"/>
+    <path d="M5 24Q19 37 52 6H140Q172 36 187 24M13 43q84 12 166 0" fill="none" stroke="url(#gold)" stroke-width="6"/>
+    <path d="M49 19Q43 31 26 36M143 19q6 12 23 17M61 11l-7 19m77-19 7 19M97 12v19" fill="none" stroke="#44b5ac"/>
+    <rect x="33" y="24" width="126" height="39" rx="8" fill="url(#gold)"/>
+    <rect x="37" y="28" width="118" height="31" rx="6" fill="url(#red)" stroke-width="1.6"/>
+  </g>
+</svg>

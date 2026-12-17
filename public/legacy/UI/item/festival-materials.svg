@@ -1,0 +1,44 @@
+<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg" width="500" height="200">
+  <title>年货五样：红枣、鲜肉、白菜、冬笋、猪蹄</title>
+  <defs>
+    <linearGradient id="date" x1=".2" y1="0" x2=".85" y2=".9"><stop stop-color="#ff9750"/><stop offset=".43" stop-color="#f33b24"/><stop offset="1" stop-color="#920e19"/></linearGradient>
+    <linearGradient id="pork" x2=".45" y2="1"><stop stop-color="#ffd5ad"/><stop offset=".61" stop-color="#ff7e7e"/><stop offset="1" stop-color="#e64440"/></linearGradient>
+    <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#e2f96f"/><stop offset=".54" stop-color="#7ad030"/><stop offset="1" stop-color="#248736"/></linearGradient>
+    <linearGradient id="husk" x2=".7" y2="1"><stop stop-color="#fff6af"/><stop offset=".54" stop-color="#ffcb52"/><stop offset="1" stop-color="#cb731c"/></linearGradient>
+    <g id="jujube"><ellipse rx="18" ry="28" fill="url(#date)"/><path d="M-9 2q-1-15 7-21" stroke="#ffebbd" stroke-width="5" fill="none"/><ellipse cy="-26" rx="5.5" ry="2" fill="#763721" stroke-width="1"/></g>
+  </defs>
+  <g stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke="#732817">
+    <path d="M66 39Q52 17 28 14Q36 40 66 39Z" fill="url(#leaf)" stroke="#467216"/>
+    <use href="#jujube" transform="translate(30 51) rotate(-19)"/>
+    <use href="#jujube" transform="translate(60 40) rotate(34)"/>
+    <use href="#jujube" transform="translate(55 71) rotate(73)"/>
+    <g transform="translate(100)">
+      <path fill="url(#pork)" d="M10 40 39 18Q75 21 91 44V68L55 88Q21 75 10 63Z"/>
+      <path fill="#fff4d6" d="M10 53Q23 54 53 72L91 53V67L55 88Q21 75 10 63Z"/>
+      <path fill="#ffeac8" d="M10 40 39 16Q64 16 91 42L54 64Q35 44 10 40Z"/>
+      <path fill="#f75a5a" d="M24 37 42 23Q62 26 77 41L54 53Q39 40 24 37Z" stroke="#c83c39" stroke-width="2"/>
+      <path d="M41 37q3-4 12-3" fill="none" stroke="white"/>
+      <path d="M54 64v23M27 32l8-7" fill="none"/>
+    </g>
+    <g transform="translate(200)" stroke="#347422">
+      <path d="M31 73Q6 59 17 36Q9 22 32 22Q44 4 58 17Q78 6 80 31Q98 42 77 70L64 85Z" fill="url(#leaf)"/>
+      <path fill="none" stroke="#589623" d="M27 32q2 8 12 7l-1-10m28 4 2 10 12-5M50 23l2 8"/>
+      <path d="M23 61Q14 44 24 41Q31 44 41 57L43 34Q49 24 55 39L57 57Q76 36 79 50L71 73Q61 94 39 86Z" fill="#fcffe7"/>
+      <path d="M33 58q13 9 14 19m4-29v19m14-7-7 15" fill="none" stroke="#b5d752" stroke-width="5"/>
+    </g>
+    <g transform="translate(300)" stroke="#915018">
+      <path d="M31 87Q-2 73 40 32L69 13L74 27L88 25Q82 83 48 91Z" fill="url(#husk)"/>
+      <path d="M68 15 60 40 81 19 74 41Q50 43 47 29Z" fill="#b1ce44"/>
+      <path fill="#ffdc75" d="M30 39Q47 62 82 51Q71 97 33 86Q5 66 30 39Z"/>
+      <path d="M16 60Q42 74 74 68Q60 98 29 85Q12 78 16 60Z" fill="url(#husk)"/>
+      <path d="m32 62 9 3M44 44l9 4M38 78l9 2" stroke="#fff7c8"/>
+    </g>
+    <g transform="translate(400)">
+      <path fill="#fff7db" d="M25 47Q3 45 12 33Q9 22 20 20L41 27Z"/>
+      <path d="M24 52Q20 35 41 23Q59 12 76 28L92 59Q88 76 73 77Q54 94 43 81Z" fill="url(#pork)"/>
+      <path d="M74 76 56 57M34 41Q46 21 64 26" fill="none"/>
+      <path d="M57 35q16-4 21 12M42 48l5-6" stroke="#ffebd4" fill="none" stroke-width="7"/>
+      <path d="M42 80q-6-8 12-10l12 12Q53 91 42 80Zm30-18q11-15 18-2-1 10-9 12Z" fill="#bb533a"/>
+    </g>
+  </g>
+</svg>

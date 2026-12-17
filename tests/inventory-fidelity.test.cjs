@@ -403,3 +403,19 @@ test('职业帽互动材料进公民页，红牌也能从任务获得，四种�
   }
   assert.equal(arts.size,4);
 });
+
+test('欢乐闹新年：五种食材合并在公民材料；实际获取步骤与五章图标相符',async()=>{
+  const names=['红枣','鲜肉','白菜','冬笋','猪蹄'],steps=['过腊八喽','准备过大年','合家欢乐','正月闹新春','喜闹元宵'];
+  const items=names.flatMap((n,i)=>Array.from({length:3},()=>[n,'710000'+(35+i),3]));
+  const e=setup({items});await settle();e.categories[2].click();e.tabs[2].click();
+  assert.equal(e.nodes.get('#bpList').children.length,0);
+  e.categories[6].click();e.tabs[1].click();const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),names.map(()=>'3'));
+  const art=new Set();
+  for(const [i,b] of slots.entries()){
+    const note=b.children[2].children[1].textContent;
+    assert.ok(note.includes('新春广场')&&note.includes(steps[i])&&note.includes(!i?'1、2、3':'1、3、4'));
+    const icon=b.children[0].children[0].style;assert.match(icon.backgroundImage,/festival-materials\.svg/);art.add(icon.backgroundPosition);
+  }
+  assert.equal(art.size,5);
+});

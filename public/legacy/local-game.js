@@ -811,6 +811,9 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='festivalBooth'&&scene==='newYearPlaza'){
+      stop();return openYinweiFrame('canvas/festival/index.html','欢乐闹新年',scene);
+    }
     if(id==='clawMachine'&&scene==='gamehall'){
       stop();return openYinweiFrame('canvas/arcade/index.html','抓娃娃机',scene);
     }

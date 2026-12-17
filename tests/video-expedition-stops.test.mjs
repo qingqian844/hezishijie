@@ -532,3 +532,12 @@ test('百盒汇旧档从森林布景选择剧本，返回院子再出门不陷�
  assert.equal(opened.length,1);assert.equal(exits.length,0);
  get('lastScene').click();assert.equal(exits.at(-1)[0],'4');
 });
+
+test('欢乐闹新年在新春广场单独开面板，保留烟花和回车站；离场后旧灯笼失效',()=>{
+  const h=traceHotspots(),{load,get,exits}=world({handler:h.run});
+  load('newYearPlaza');const kiosk=get('festivalBooth');assert.ok(kiosk?.isConnected);
+  assert.ok(get('fwContainer').isConnected);assert.equal(kiosk.getAttribute('aria-label'),'欢乐闹新年');
+  kiosk.emit('keydown',{key:'Enter'});assert.match(h.calls[0][1],/^canvas\/festival\/index\.html/);
+  get('plazaExit').click();assert.equal(exits.at(-1)[0],'1');
+  load('1');kiosk.click();assert.equal(h.calls.length,1);
+});
