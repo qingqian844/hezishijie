@@ -469,17 +469,19 @@
     ['71000021','给中央车站的小狗或干巴巴湿地的漂流瓶提问。'],
     ['71000023','盒子职业 → 足球小将 · 颠球、停球。'],
     ['71000024','盒子职业 → 足球小将 · 颠球、停球。'],
-    ['71000025','盒子职业 → 足球小将 · 学完停球。'],
+    ['71000025','足球小将学完停球，或向戴探戈12的伙伴学球。'],
     ['71000026','盒子职业 → 足球小将 · 学完停球或传球。'],
-    ['71000027','盒子职业 → 足球小将 · 学完任意球。'],
+    ['71000027','足球小将学完任意球，或向戴巴萨队服的伙伴学球。'],
     ['71000028','盒子职业 → 足球小将 · 学完任意球。'],
+    ['71000029','向戴飞火流星的伙伴学球，或完成公民任务「玩转跳蚤市场」。'],
+    ['71000034','向戴小帮工或小小厨师帽的伙伴学厨。'],
     ['71000030','妙手小厨师第 1、2 步：为何要吃饭、营养从哪里来。'],
     ['71000031','妙手小厨师第 3、4 步：调味罐的秘密、小小面包房。'],
     ['71000032','妙手小厨师第 6、7 步：芝麻香油、凉菜拼盘。'],
     ['71000033','妙手小厨师第 8、9 步：认识鲫鱼、小厨师开餐啦。']
   ]);
   function materialPage(id){
-    if(/^710000(?:0[89]|[12][0-9]|3[0-3])$/.test(id))return 'citizen';
+    if(/^710000(?:0[89]|[12][0-9]|3[0-4])$/.test(id))return 'citizen';
     if(/^430000(?:5[1-9]|6\d|70)$/.test(id))return 'car';
     return '';
   }
@@ -576,6 +578,7 @@
   registerMaterials('UI/item/wetland-materials.svg',2,['71000018','71000020','71000021','71000022']);
   registerMaterials('UI/item/oasis-finds.svg',4,['12045','12046','12047','12048','12049','12050','12051']);
   registerMaterials('UI/item/profession-materials.svg',4,['71000023','71000024','71000025','71000026','71000027','71000028','71000030']);
+  registerMaterials('UI/item/hat-skill-materials.svg',2,['71000029','71000034']);
   registerMaterials('UI/item/chef-materials.svg',2,['71000031','71000032','71000033']);
   function makePicture(row, className) {
     if(row.kind==='stock'&&(row.art||row.id==='butterflies')){
@@ -914,6 +917,6 @@
     return api;
   }
 
-  const api = {init, refresh, stockChanged, portraitScale, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
+  const api = {init, refresh, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
   window.BoxInventory = api;
 })();

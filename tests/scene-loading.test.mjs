@@ -729,3 +729,23 @@ test('职业课程只在打开时取脚本与样式，重复点击不重复下�
   const retry=api.prepareProfessions();assert.equal(links.length,2);assert.equal(tags.length,1);
   links[1].onload();await retry;await api.prepareProfessions();assert.equal(links.length,2);
 });
+
+test('职业帽互动在首次请教时按需加载；脚本失败可重试，清单与入口版本一致',async()=>{
+  const h=harness(),doc=h.context.document,api=h.context.BoxSceneLoading,links=[],tags=[];
+  const marker=doc.createElement('meta');marker.id='hatSkillsStylesAnchor';h.body.append(marker);
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
+  assert.ok(html.includes('id="hatSkillsStylesAnchor"'));assert.ok(!html.includes('local-hat-skills.'));
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  doc.head={querySelectorAll(){return links;},insertBefore(link,before){assert.equal(before,marker);links.push(link);},appendChild(tag){tags.push(tag);}};
+  const a=api.prepareHatSkills(),b=api.prepareHatSkills();
+  assert.equal(tags.length,1);assert.equal(links.length,1);
+  for(const url of [links[0].href,tags[0].src]){
+    assert.ok(game.includes('/legacy/'+url));assert.ok(!gameEntry.includes('/legacy/'+url));
+    assert.ok(fs.existsSync(path.join(legacy,url.split('?')[0])));
+  }
+  links[0].onload();tags[0].onerror();await Promise.all([a,b].map(p=>assert.rejects(p,/盒帽/)));
+  const retry=api.prepareHatSkills();assert.equal(links.length,1);assert.equal(tags.length,2);
+  vm.runInContext(fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8'),h.context);
+  tags[1].onload();await retry;await api.prepareHatSkills();assert.equal(tags.length,2);
+});

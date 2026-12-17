@@ -321,3 +321,7 @@
   pointer-events:none;filter:drop-shadow(1px 2px 1px #32231855)
 }
 #mapContainer:has(.pc-toast) .social-friend-notice[data-since]{visibility:visible;bottom:236px}
+
+.social-peer-menu .social-peer-skill{position:absolute;top:50%;margin-top:-30px}
+.social-peer-menu .social-peer-skill:before{background:#74c73c url("life/football-juggle/stripe-ball-v1.png") center / 36px no-repeat}
+.social-peer-menu .social-peer-skill[data-skill="学厨"]:before{background:#ee9763 url("canvas/mall/assets/wear/custom/10318/s.png") center / 36px no-repeat}

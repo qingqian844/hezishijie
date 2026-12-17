@@ -43,7 +43,7 @@
   function ownsFriendAck(ack){return !!ack&&$('.swal-modal')===ack.modal&&document.body.contains(ack.text)&&ack.modal.contains(ack.text);}
   function dropFriendAck(){const ack=friendAck;friendAck=null;if(ownsFriendAck(ack))root.swal.close();}
   function closeCard(){
-    closePeerMenu();dropFriendAck();++cardVersion;locationCard=cardTabs=null;
+    closePeerMenu();stopLesson();dropFriendAck();++cardVersion;locationCard=cardTabs=null;
     if(!card)return;
     card.remove();card=null;
     if(cardBook){cardBook.inert=false;cardBook=null;}
@@ -320,8 +320,34 @@
     peerMenu=null;old.menu.remove();old.hit.setAttribute('aria-expanded','false');
     if(refocus&&document.body.contains(old.hit))old.hit.focus();
   }
-  function forgetPeer(el){if(peerMenu?.el===el)closePeerMenu();}
-  function preparePeer(el,name){
+  const teachers=new WeakMap();
+  const hatSkill=id=>/^1031[5-7]$/.test(id)?'学球':/^1031[89]$/.test(id)?'学厨':'';
+  let lessonPeer=null;
+  function stopLesson(){
+    lessonPeer=null;root.BoxHatSkills?.close?.();
+  }
+  function forgetPeer(el,removed=false){
+    if(peerMenu?.el===el)closePeerMenu();
+    if(removed){teachers.delete(el);if(lessonPeer?.el===el)stopLesson();}
+  }
+  async function askTeacher(el,hit,skill){
+    if(peerMenu?.el!==el||teachers.get(el)!==skill)return;
+    const who=account(),target=el.dataset.account,epoch=root.BoxOnline?.sceneEpoch;
+    const current=()=>lessonPeer===job&&who===account()&&root.BoxOnline?.ready&&epoch===root.BoxOnline.sceneEpoch&&
+      document.body.contains(el)&&el.dataset.account===target&&teachers.get(el)===skill;
+    if(!root.BoxOnline?.ready)return;
+    const job=lessonPeer={el};hit.setAttribute('aria-busy','true');
+    const action=peerMenu.menu.querySelector('.social-peer-skill');action.disabled=true;
+    try{
+      await root.BoxSceneLoading?.prepareHatSkills?.();
+      if(!current()||peerMenu?.el!==el||!action.parentNode||!peerMenu.menu.contains(action))return;
+      closePeerMenu();
+      root.BoxHatSkills.open({...skill,target,hit,current});
+    }catch{
+      if(current()&&peerMenu?.el===el){action.textContent='重试';action.disabled=false;}
+    }finally{if(job===lessonPeer||lessonPeer?.el!==el)hit.setAttribute('aria-busy','false');}
+  }
+  function preparePeer(el,name,hat='default',skin){
     if(!initialized||!el||!safeAccount(el.dataset?.account))return;
     let hit=el.querySelector('.social-peer-hit');
     if(!hit){
@@ -336,7 +362,12 @@
       });
       el.append(hit);
     }
-    const label='查看 '+name+' 的名片或勋章';
+    const hatId=String(hat),last=teachers.get(el),skill=hatSkill(hatId);
+    if((last?.hatId||'')!==(skill?hatId:'')||last&&(last.name!==name||last.skin!==skin)){
+      forgetPeer(el,true);
+      if(skill)teachers.set(el,{hatId,name,skill,skin});
+    }
+    const label='查看 '+name+' 的名片或勋章'+(skill?'，也可以'+skill:'');
     if(hit.getAttribute('aria-label')!==label)hit.setAttribute('aria-label',label);
   }
   function showPeerMenu(el,hit){
@@ -346,10 +377,11 @@
     const options=node('div','social-peer-menu'),rootBox=stage.getBoundingClientRect(),box=hit.getBoundingClientRect();
     const x=(box.left-rootBox.left+box.width/2)*1024/(rootBox.width||1024);
     const y=(box.top-rootBox.top+box.height/2)*630/(rootBox.height||630);
-    // Keep both choices inside the stage and above the bottom bar near edges.
-    const sideways=y<132||y>464;
+    // Near an edge put the whole group on one side of the avatar, including
+    // the optional lesson, rather than placing the lesson over the hit area.
+    const teacher=teachers.get(el),sideways=y<132||y>464,goLeft=x>(teacher?852:900);
     if(sideways)options.classList.toggle('sideways',true);
-    options.style.left=Math.max(4,Math.min(964,x+(sideways?(x>900?-92:36):-28)))+'px';
+    options.style.left=Math.max(4,Math.min(964,x+(sideways?(goLeft?-92:36):-28)))+'px';
     options.style.top=Math.max(50,Math.min(sideways?366:382,y-89))+'px';
     options.setAttribute('role','group');options.setAttribute('aria-label','玩家操作');
     const choose=medals=>{
@@ -358,16 +390,25 @@
     };
     const info=button('名片',()=>choose(false),'social-peer-card');
     const medals=button('勋章',()=>choose(true),'social-peer-medals');
+    const buttons=[info,medals];
+    if(teacher){
+      const learn=button(teacher.skill,()=>askTeacher(el,hit,teacher),'social-peer-skill');
+      learn.dataset.skill=teacher.skill;
+      learn.setAttribute('aria-label','向'+teacher.name+teacher.skill);
+      learn.style.left=(goLeft?-67:67)+'px';
+      buttons.push(learn);
+    }
     options.addEventListener('pointerdown',event=>event.stopPropagation());
     options.addEventListener('click',event=>event.stopPropagation());
     options.addEventListener('keydown',event=>{
       if(event.key==='Escape'){event.stopPropagation();closePeerMenu(true);}
       if(['ArrowUp','ArrowDown'].includes(event.key)){
         event.preventDefault();event.stopPropagation();
-        (event.target===info?medals:info).focus();
+        const step=event.key==='ArrowDown'?1:-1;
+        buttons[(buttons.indexOf(event.target)+step+buttons.length)%buttons.length].focus();
       }
     });
-    options.append(info,medals);stage.append(options);
+    options.append(...buttons);stage.append(options);
     peerMenu={el,menu:options,hit};hit.setAttribute('aria-expanded','true');info.focus({preventScroll:true});
   }
   // Only the two buttons are filmed. The second page uses existing public

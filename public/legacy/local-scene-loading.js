@@ -229,9 +229,15 @@
   }
   function prepareProfessions(){
     return Promise.all([
-      ...loadGroup({id:'profession',title:'盒子职业',files:['local-professions.css?v=video-160']}),
-      loadActivity('local-professions.js?v=video-160','BoxProfessions','盒子职业','open')
+      ...loadGroup({id:'profession',title:'盒子职业',files:['local-professions.css?v=video-161']}),
+      loadActivity('local-professions.js?v=video-161','BoxProfessions','盒子职业','open')
     ]);
   }
-  root.BoxSceneLoading={create,prepareStyles,prepareFurniture,prepareProfessions};
+  function prepareHatSkills(){
+    return Promise.all([
+      ...loadGroup({id:'hatSkills',title:'盒帽技能',files:['local-hat-skills.css?v=video-161']}),
+      loadActivity('local-hat-skills.js?v=video-161','BoxHatSkills','盒帽技能','open')
+    ]);
+  }
+  root.BoxSceneLoading={create,prepareStyles,prepareFurniture,prepareProfessions,prepareHatSkills};
 })(typeof window==='undefined'?globalThis:window);

@@ -385,3 +385,21 @@ test('旧警察赠礼的编号和八向厨师帽是同一件小帮工：背包�
   assert.equal(slots.length,1);assert.equal(slots[0].title,'小帮工');
   assert.equal(inventory.caps[0][1],'警察帽');
 });
+
+test('职业帽互动材料进公民页，红牌也能从任务获得，四种材料图标和来源区分开',async()=>{
+  const names=['喇叭','海报','红牌','夸奖'],rows=names.map((name,i)=>[name,'710000'+[25,27,29,34][i],3]);
+  const e=setup({items:[...rows,...rows]});await settle();e.categories[2].click();e.tabs[2].click();
+  assert.equal(e.nodes.get('#bpList').children.length,0);
+  e.categories[6].click();e.tabs[1].click();const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['2','2','2','2']);
+  const arts=new Set();
+  for(const [i,slot] of slots.entries()){
+    const title=slot.children[0].getAttribute('aria-label');
+    assert.equal(title,names[i]);
+    const tip=slot.children[2].children[1].textContent;
+    assert.ok(tip.includes(['探戈12','巴萨队服','飞火流星','小帮工'][i]));if(i===2)assert.match(tip,/玩转跳蚤市场/);
+    const art=slot.children[0].children[0].style;
+    assert.match(art.backgroundImage,/\.svg/);arts.add(art.backgroundImage+art.backgroundPosition);
+  }
+  assert.equal(arts.size,4);
+});

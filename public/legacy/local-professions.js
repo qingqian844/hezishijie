@@ -411,7 +411,7 @@
     }
     const back=footer('返回课程','返回'+row.name+'课程',()=>{if(!busy&&open&&panel?.contains(back))showCareer(row.id);});
     back.disabled=busy;
-    panel.append(rack,make('p','prof-rack-note','本地练习赠礼 · 每款免费领一次，不可转卖 · 请在背包中戴上'),back);
+    panel.append(rack,make('p','prof-rack-note','本地练习赠礼 · 免费领一次，不可转卖 · 背包戴上后，伙伴点你就能'+(row.id==='chef'?'学厨':'学球')),back);
   }
   function renderCareer(){
     const row=career(selectedCareer),data=careerState(selectedCareer);

@@ -362,3 +362,88 @@ test('访客名片加载时退出，只取消本次读取的展示，不把已�
  book.remove();e.ack(e.requests.at(-1),{user:{account:'1003',name:'迟到的访客'}});
  assert.equal(await job,false);assert.equal(e.get('.social-card-overlay'),null);
 });
+
+async function visitHat(){
+  const e=environment(),{context}=e;await e.init();const stage=e.get('#mapContainer');
+  const peer=context.document.createElement('div');peer.dataset.account='1002';stage.append(peer);
+  const load=()=>vm.runInNewContext(readFileSync(new URL('../public/legacy/local-hat-skills.js',import.meta.url),'utf8'),context);
+  context.BoxSceneLoading={prepareHatSkills:async()=>{if(!context.BoxHatSkills)load();}};
+  context.BoxOnline.ready=true;context.BoxOnline.sceneEpoch=3;
+  const paint=id=>e.api.preparePeer(peer,'<i>传球手</i>',id);
+  const open=()=>e.get('.social-peer-hit').click();
+  const ask=async()=>{open();e.get('.social-peer-skill').click();await settled();};
+  const q={target:'1002',hatId:'10317',hatName:'飞火流星',title:'任意球',round:'a'.repeat(32),prompt:'绕过人墙，瞄准哪边？',choices:['人墙','门口空位','边线'],material:{id:'71000029',name:'红牌'},claimed:false};
+  return {...e,stage,peer,load,paint,open,ask,q,req:()=>e.requests.at(-1)};
+}
+test('职业帽菜单不影响普通名片；换装与远端离场会立即取消旧交互，方向键能选中技能',async()=>{
+  const e=await visitHat();e.paint('10022');e.open();assert.equal(e.get('.social-peer-skill'),null);
+  const first=e.requests.length;e.paint('10317');assert.equal(e.get('.social-peer-menu'),null);
+  e.open();const skill=e.get('.social-peer-skill');assert.equal(skill.textContent,'学球');
+  assert.equal(e.get('.social-peer-menu').querySelectorAll('button').length,3);
+  const down=target=>e.get('.social-peer-menu').events.keydown[0]({key:'ArrowDown',target,stopPropagation(){},preventDefault(){}});
+  down(e.get('.social-peer-medals'));assert.equal(e.context.document.activeElement,skill);
+  down(skill);assert.equal(e.context.document.activeElement,e.get('.social-peer-card'));
+  e.paint('10318');skill.click();await settled();assert.equal(e.requests.length,first);
+  e.open();assert.equal(e.get('.social-peer-skill').textContent,'学厨');e.open();
+  let finish;e.context.BoxSceneLoading.prepareHatSkills=()=>new Promise(r=>finish=r);await e.ask();
+  e.api.forgetPeer(e.peer,true);e.peer.remove();e.load();finish();await settled();
+  assert.equal(e.get('.hat-lesson'),null);assert.equal(e.requests.length,first);
+});
+test('职业帽互动：先看后答，错答练习可重来，重点击只交一次；只认本人回包，并在换场时销毁',async()=>{
+  const e=await visitHat();e.paint('10317');const n=e.requests.length;await e.ask();
+  assert.equal(e.req().url,'/api/hat-skills/action');
+  assert.deepEqual({...e.req().options.body},{action:'show',target:'1002',hatId:'10317'});
+  e.ack(e.req(),e.q);await settled();const screen=e.get('.hat-lesson');
+  assert.ok(screen.textContent.includes('<i>传球手</i>'));assert.equal(screen.querySelector('i'),null);
+  assert.equal(screen.querySelectorAll('.hat-answer').length,3);assert.match(screen.textContent,/红牌/);
+  const miss=screen.querySelector('.hat-answer');miss.click();miss.click();assert.equal(e.requests.length,n+2);
+  assert.deepEqual({...e.req().options.body},{action:'answer',target:'1002',hatId:'10317',round:e.q.round,choice:0});
+  e.ack(e.req(),{correct:false,feedback:'避开人墙再试试'});await settled();
+  assert.match(screen.textContent,/避开人墙/);assert.equal(e.context.BoxAPI.getProfile().revision,1);
+  const good=screen.querySelectorAll('.hat-answer')[1];good.click();
+  const profile={...e.profile,revision:2,inventory:{items:[['红牌','71000029',3]]}};
+  e.ack(e.req(),{correct:true,feedback:'射进球门！',material:e.q.material,receiptId:'one',profile});await settled();
+  assert.equal(e.context.BoxAPI.getProfile().revision,2);
+  assert.match(screen.textContent,/射进球门/);assert.match(screen.textContent,/红牌.*背包/);
+  good.click();assert.equal(e.requests.length,n+3);
+  e.get('.hat-lesson-close').click();assert.equal(e.get('.hat-lesson'),null);
+  await e.ask();e.ack(e.req(),{...e.q,claimed:true});await settled();
+  assert.match(e.get('.hat-lesson').textContent,/今天已/);
+  e.get('.hat-answer').click();const late=e.req();
+  e.emit('box:scenechanged',{id:'coffee'});assert.equal(e.get('.hat-lesson'),null);
+  e.ack(late,{correct:true,replayed:true,profile});await settled();assert.equal(e.get('.hat-lesson'),null);
+});
+test('职业帽互动：服务失败后可重新请教；对方换帽、本人离线、切换账号均不恢复旧卡片',async()=>{
+  const e=await visitHat();e.paint('10317');await e.ask();
+  e.req().reject(Error('暂未连接'));await settled();assert.match(e.get('.hat-lesson').textContent,/暂未连接/);
+  e.get('.hat-lesson-retry').click();const stale=e.req();e.paint('10318');
+  assert.equal(e.get('.hat-lesson'),null);e.ack(stale,e.q);await settled();assert.equal(e.get('.hat-lesson'),null);
+  e.paint('10317');await e.ask();e.ack(e.req(),e.q);await settled();const n=e.requests.length;
+  e.context.BoxOnline.ready=false;e.get('.hat-answer').click();assert.equal(e.requests.length,n);
+  e.context.BoxOnline.ready=true;await e.ask();e.ack(e.req(),e.q);await settled();e.get('.hat-answer').click();
+  const late=e.req();e.adopt({...e.profile,account:'1122',revision:1});
+  e.ack(late,{correct:true,profile:{...e.profile,revision:9}});await settled();
+  assert.equal(e.context.BoxAPI.getProfile().account,'1122');assert.equal(e.context.BoxAPI.getProfile().revision,1);assert.equal(e.get('.hat-lesson'),null);
+});
+
+test('职业帽按钮在上下边缘避开角色，三个按钮都在场景内',async()=>{
+  const e=await visitHat();e.paint('10317');
+  for(const y of [50,300,550])for(const x of [0,510,854,880,900,935,1024]){
+    e.get('.social-peer-hit').getBoundingClientRect=()=>({left:x-28,top:y-28,width:56,height:56});
+    e.open();
+    const base=parseFloat(e.get('.social-peer-menu').style.left);
+    const left=base+parseFloat(e.get('.social-peer-skill').style.left);
+    assert.ok(left>=4&&left+56<=1020&&Math.abs(x-(left+28))>=56,'x='+x+' y='+y+' left='+left);
+    e.open();
+  }
+});
+
+test('职业帽答对后提前收起窗口，本人仍收到已入库的材料，不复开旧面板或覆盖新存档',async()=>{
+  const e=await visitHat();e.paint('10317');
+  for(const revision of [3,2]){
+    await e.ask();e.ack(e.req(),e.q);await settled();
+    e.get('.hat-answer').click();const late=e.req();e.get('.hat-lesson-close').click();
+    e.ack(late,{correct:true,receiptId:'late',material:e.q.material,profile:{...e.profile,revision}});await settled();
+    assert.equal(e.context.BoxAPI.getProfile().revision,3);assert.equal(e.get('.hat-lesson'),null);
+  }
+});

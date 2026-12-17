@@ -1,0 +1,41 @@
+/* Same 1024 x 630 local stage as the friends book. */
+.hat-lesson-shade{position:absolute;inset:0;width:1024px;height:630px;background:#23231657;z-index:901;display:grid;place-items:center;pointer-events:auto}
+.hat-lesson{position:relative;width:602px;min-height:451px;box-sizing:border-box;padding:37px 18px 10px;text-align:center;color:#5b3e19;background:linear-gradient(#ffe197,#fff1bf);border:5px solid #c98b3e;border-radius:23px;box-shadow:0 3px 0 #784424,inset 0 0 0 3px #fff7ce,0 5px 18px #2b190879;font:16px/1.4 "Microsoft YaHei",sans-serif}
+.hat-lesson *{box-sizing:border-box}
+.hat-lesson p{margin:0}
+.hat-lesson-title{position:absolute;top:-24px;left:142px;right:142px;z-index:1;margin:0;color:#fff8d0;background:linear-gradient(#32cbe1,#0178ac);border:3px solid #1777a4;border-radius:18px;font:bold 24px/46px "Microsoft YaHei",sans-serif;text-shadow:1px 2px #135b7e;box-shadow:inset 0 3px 0 #7be6f2,0 3px 0 #175d8b}
+.hat-lesson button{cursor:pointer}
+.hat-lesson button:focus-visible{outline:3px solid #008bac;outline-offset:3px}
+.hat-lesson-close{position:absolute;right:8px;top:1px;width:34px;height:34px;border:0;background:url("canvas/yinwei/assets/mission-close-v2.png") center / contain no-repeat}
+.hat-lesson-stage{position:relative;height:162px;border-radius:14px;overflow:hidden;border:3px solid #529c80;background:#81b749 url("life/football-juggle/pitch-v1.png") 50% 64% / cover no-repeat;pointer-events:none}
+.hat-teacher{position:absolute;top:10px;left:100px;width:165px;height:139px}
+.hat-teacher .social-card-avatar{transform:scale(1.12)!important}
+.hat-descriptor,.hat-teacher-name{position:absolute;left:24px;color:#fff9bc;max-width:169px;padding:3px 13px;border-radius:12px;background:#1a6029dc;text-shadow:1px 1px #1f4729;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hat-descriptor{top:15px;left:12px}
+.hat-teacher-name{top:122px;left:93px;width:172px;font-size:15px;color:white}
+.hat-lesson-prop{position:absolute;right:112px;bottom:17px;width:130px;height:130px;background:url("life/football-juggle/box-poses-v1.png") 33.333% 50% / 400% 100% no-repeat}
+.hat-lesson-prop:before{content:'';position:absolute;left:-68px;top:77px;width:42px;height:42px;background:url("life/football-juggle/stripe-ball-v1.png") center / contain no-repeat}
+.hat-lesson[data-won=true] .hat-lesson-prop:before{animation:hat-pass .92s ease-in-out 2}
+@keyframes hat-pass{0%,100%{transform:translate(0,0)}28%{transform:translate(-26px,-54px) rotate(-135deg)}55%{transform:translate(-58px,0) rotate(-270deg)}82%{transform:translate(-24px,-26px) rotate(-130deg)}}
+.hat-lesson[data-skill="学厨"] .hat-lesson-stage{border-color:#ce8150;background:linear-gradient(#fff6d700 70%,#a65e30 70%,#efae5b 74%,#c27e46 100%),repeating-linear-gradient(90deg,#ffe4ab 0 27px,#fff1c6 27px 54px)}
+.hat-lesson[data-skill="学厨"] .hat-descriptor,.hat-lesson[data-skill="学厨"] .hat-teacher-name{background:#98502de8}
+.hat-lesson[data-skill="学厨"] .hat-lesson-prop{background:url("UI/collection-native/bread.png") center / contain no-repeat;bottom:12px}
+.hat-lesson[data-skill="学厨"] .hat-lesson-prop:before{background:url("UI/item/chef-materials.svg") 100% 0 / 200% 200% no-repeat;width:66px;height:66px;top:53px}
+.hat-lesson[data-won=true][data-skill="学厨"] .hat-lesson-prop:before{animation:hat-season .62s ease-in-out 2}
+@keyframes hat-season{50%{transform:translate(25px,-40px) rotate(50deg)}}
+@media (prefers-reduced-motion:reduce){.hat-lesson .hat-lesson-stage .hat-lesson-prop:before{animation:none!important}}
+.hat-lesson .hat-lesson-prompt{padding:12px 8px 10px;font-weight:bold;font-size:18px}
+.hat-choices{position:relative;min-height:49px;display:flex;gap:10px;align-items:center;justify-content:center}
+.hat-choices button{color:#65420c;font:bold 16px/22px "Microsoft YaHei",sans-serif;background:linear-gradient(#ffed8e,#ffc839);border:2px solid #c58f2a;box-shadow:inset 0 2px 0 #fff8bc,0 3px 0 #a36a25;border-radius:14px;min-height:40px;padding:6px 4px;min-width:154px}
+.hat-choices .hat-answer{width:175px;min-width:0}
+.hat-choices button:disabled{cursor:default}
+.hat-choices button:not(:disabled):hover{filter:brightness(1.08);transform:translateY(-2px)}
+.hat-choices [data-mark="miss"]{background:#ffe0ad;color:#ac5126}
+.hat-choices [data-mark="hit"]{background:#aeec67;border-color:#65a734;box-shadow:inset 0 2px 0 #dbffaa,0 3px 0 #538535;color:#305522}
+.hat-lesson[data-won=true] .hat-answer:not([data-mark="hit"]){display:none}
+.hat-lesson .hat-status{font-size:15px;line-height:24px;padding:7px 0 4px;min-height:39px;color:#804f1d}
+.hat-status[data-kind="hint"]{color:#9c360a}
+.hat-status[data-kind="ok"]{color:#386711;font-weight:bold}
+.hat-material{display:inline-flex;min-height:45px;align-items:center;justify-content:center;gap:4px;padding:0 20px 0 11px;background:#fffdf0;border:1px solid #cfa253;border-radius:22px;font-weight:bold;color:#8b501c}
+.hat-material .inventory-icon{display:flex;align-items:center;justify-content:center;width:42px;height:42px;transform:scale(.85)}
+.hat-lesson .hat-lesson-note{margin-top:6px;font-size:13px;color:#7c5624}
