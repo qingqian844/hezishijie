@@ -83,3 +83,28 @@ test('足球进阶：停球→传球→任意球，跨请求的进度、奖励�
   assert.equal(fresh.professions.careers[0].level,5);
   assert.equal((await x.request(b,'/api/professions')).body.professions.careers[0].level,1);
 });
+
+test('小厨师进阶的五十段课程按本人的进度结算；其他人只能在名片上看到真实等级',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('小食客');
+  const rows=(await x.request(null,'/api/professions/catalog')).body.courses.filter(c=>c.professionId==='chef');
+  assert.equal(rows.length,9);
+  for(const [i,row] of rows.entries()){
+    for(let k=0;k<row.total;k++){
+      const start=await x.action(a,{action:'start',courseId:row.id});
+      assert.equal(start.status,200);x.advance(8000);
+      const body={action:'finish',sessionId:start.body.session.id};
+      const [r,s]=await Promise.all([x.action(a,body),x.action(a,body)]);
+      assert.equal(r.status,200);assert.equal(s.status,200);
+      assert.ok(r.body.receiptId&&r.body.receiptId===s.body.receiptId);
+      assert.equal(Number(!!r.body.replayed)+Number(!!s.body.replayed),1);
+      if(i>0)assert.deepEqual(r.body.outcome.rewards.items,k===4?row.materials:[]);
+    }
+    const seen=x.store.getPublicPlayer(b.account,a.account).user.professions.find(c=>c.id==='chef');
+    assert.equal(seen.level,i+2);assert.equal(seen.courses,undefined);
+  }
+  assert.equal((await x.action(b,{action:'start',courseId:rows.at(-1).id})).status,409);
+  const final=(await x.request(a,'/api/professions')).body;
+  assert.equal(final.profile.coins,3486);
+  assert.equal(final.profile.inventory.items.filter(o=>o[1]==='71000033').length,2);
+  assert.deepEqual(final.professions.careers[1].courses.map(o=>o.completed),[10,5,5,5,5,5,5,5,5]);
+});

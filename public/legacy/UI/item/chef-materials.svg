@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <title>小厨师材料：盐、香油、鲫鱼</title>
+  <defs>
+    <linearGradient id="glass"><stop stop-color="#83b4c8"/><stop offset=".32" stop-color="#f5feff"/><stop offset=".72" stop-color="#bde6ee"/><stop offset="1" stop-color="#5797a9"/></linearGradient>
+    <linearGradient id="gold"><stop stop-color="#ffba22"/><stop offset=".32" stop-color="#fff173"/><stop offset=".68" stop-color="#ffbc26"/><stop offset="1" stop-color="#d57308"/></linearGradient>
+    <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ffcb7d"/><stop offset="1" stop-color="#c16a2d"/></linearGradient>
+    <linearGradient id="scales" x2="0" y2="1"><stop stop-color="#447cb0"/><stop offset=".48" stop-color="#7fd4d3"/><stop offset="1" stop-color="#fff7d6"/></linearGradient>
+  </defs>
+  <g stroke="#503627" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+    <g>
+      <path d="M21 26H58L64 60Q67 72 40 72T16 60Z" fill="url(#glass)"/>
+      <path d="M24 40Q35 34 44 38T55 37L60 60Q58 67 40 67T20 60Z" fill="#fffef2" stroke="#90b6c5" stroke-width="1.6"/>
+      <path d="M17 24Q16 8 40 8T63 24V29Q40 36 17 29Z" fill="url(#wood)"/>
+      <ellipse cx="40" cy="16" rx="20" ry="8.5" fill="#ffe0a5" stroke-width="2"/>
+      <path d="M33 14h1m11 0h1m-7 5h2" stroke-width="3.3"/>
+      <path d="M28 34l-3 17" stroke-width="4.5" stroke="white"/>
+      <path d="M36 49l5-6 5 6-5 7Zm10 10 4-5 4 5-4 4Z" fill="#dcf6fe" stroke="#5ba1b6" stroke-width="1.6"/>
+    </g>
+    <g transform="translate(80)">
+      <path d="M31 13H49V26C49 32 64 31 64 48V62Q65 72 40 72T16 62V48C16 31 31 32 31 26Z" fill="url(#glass)"/>
+      <path d="M21 45Q25 39 36 43T59 42L60 61Q60 67 40 67T20 61Z" fill="url(#gold)" stroke="#b67619" stroke-width="1.5"/>
+      <path d="M30 6H50L48 19H32Z" fill="url(#wood)"/>
+      <rect x="27" y="14" width="26" height="8" rx="3" fill="#ff7348"/>
+      <path d="M42 34Q63 57 43 60T42 34Z" fill="url(#gold)" stroke="#985222" stroke-width="2"/>
+      <path d="M25 48Q24 39 34 35m5 14-1 3" stroke="#fff" stroke-width="4"/>
+    </g>
+    <g transform="translate(0 80) rotate(-13 40 40)">
+      <path d="M22 28Q33 8 56 14L50 26M33 50L44 67L51 52M56 40Q64 26 76 25Q70 39 75 56Q65 55 56 40Z" fill="#75bcbf" stroke="#26495b"/>
+      <path d="M6 39Q12 19 32 20T62 40Q45 64 22 56Q8 51 6 39Z" fill="url(#scales)" stroke="#26495b"/>
+      <path d="M26 27Q34 40 25 51M9 43Q15 47 19 43" fill="none" stroke="#26495b" stroke-width="2.2"/>
+      <circle cx="19" cy="35" r="6.3" fill="white" stroke="#26495b" stroke-width="2"/>
+      <circle cx="18" cy="35" r="3.4" fill="#23353b" stroke="none"/>
+      <circle cx="17" cy="34" r="1.45" fill="white" stroke="none"/>
+      <path d="M33 28q6 2 1 7m7-5q6 2 1 7m6 1q7 3 1 6M32 41l11-2q0 7-5 9Z" fill="#abebe7" stroke="#477b91" stroke-width="1.6"/>
+    </g>
+  </g>
+</svg>

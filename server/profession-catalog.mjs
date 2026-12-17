@@ -56,6 +56,79 @@ const foodLessons=[
   item:[null,material('71000011','三叶草'),material('71000011','三叶草'),
         material('71000008','彩色玻璃(碎)'),material('71000030','面团')][i]
 }));
+// E1 20:31 shows the locked second title, not the classes behind it.
+// itemList.xml:70–73 identifies the materials by step only. The exercises
+// below are local. The last menu points to the playable kitchen, not a
+// second food stock: answers never change lesson progress or food balances.
+const kitchenPractice=[
+  ['nutrition','营养从哪里来',30,[
+    ['麦田里，哪一种能磨成面粉？','小麦','苹果','鲫鱼','小麦磨成面粉，就能和面了。'],
+    ['掰开黄外衣，里面弯弯软软的？','香蕉','玉米','吐司','香蕉藏在果皮里，切片就是水果配料。'],
+    ['谁在水里游，能给餐桌添一道鱼菜？','鲫鱼','番茄','玉米','这条鲫鱼是鱼类，苹果和香蕉是水果。'],
+    ['给沙拉加一种红色的果实吧！','番茄','香蕉','小麦','番茄切成小块，可以和玉米搭配。'],
+    ['面包、水果都有了，再挑一条鱼！','鲫鱼','苹果','吐司','谷物、水果和鱼，餐盘里有三类食物了。']
+  ]],
+  ['season','调味罐的秘密',31,[
+    ['哪一种调料是一粒粒白色的小晶体？','盐','香油','鲫鱼','把盐放进白色的小罐，别和油瓶弄混。'],
+    ['想要一滴香味，拿哪个小瓶？','香油','面团','盐','金黄的香油能滴出来，盐是颗粒。'],
+    ['找一种酸酸甜甜的红果，打成酱。','番茄','盐','小麦','番茄可以做成番茄酱，配上好薯条。'],
+    ['小盒子要咸味面包，指指调料吧！','盐','鲫鱼','苹果','咸味来自盐，调味只需一点点。'],
+    ['想给水果泥添甜味，选谁？','香蕉','香油','盐','熟香蕉本身就有甜味。']
+  ]],
+  ['bakery','小小面包房',31,[
+    ['和好面了，案板上是哪一团？','面团','吐司','小麦','面粉和水揉在一起，变成了面团。'],
+    ['面包师把面包切片了，请装盘！','吐司','面团','小麦','切成片的吐司正适合做三明治。'],
+    ['要一份咸口的小卷，找出咸味调料。','盐','橙子','苹果','面团配一点盐，卷起来就是咸味小卷。'],
+    ['果派缺馅啦，找红皮带果核的水果。','苹果','小麦','香油','苹果切丁，可以包进果派。'],
+    ['哪一种成品把馅夹在圆面包中间？','米当老','下气可乐','上好薯条','米当老是快餐对对碰里的夹心汉堡。']
+  ]],
+  ['pantry','食材分分类',null,[
+    ['把长着穗的粮食送进谷仓。','小麦','香蕉','香油','麦穗里的麦粒可以磨粉。'],
+    ['水果篮里还缺一个橙色的果子。','橙子','玉米','面团','剥开橙皮，里面是一瓣一瓣的。'],
+    ['把水产放到蓝色柜台。','鲫鱼','啃得鸭','爆爆鸡翅','鲫鱼住在淡水里，另外两样是禽类。'],
+    ['两种调料里混进了一样主食，挑出来。','吐司','盐','香油','吐司放面包篮，油和盐放调料架。'],
+    ['饮料柜空了，找出要放进去的罐子。','下气可乐','米当老','上好薯条','咖啡馆二楼的快餐对对碰能收集下气可乐。']
+  ]],
+  ['oil','芝麻香油',32,[
+    ['芝麻榨出来的油装在哪儿？','香油','盐','面团','小瓶子里是芝麻香油。'],
+    ['往凉菜里滴两滴，哪样能流动？','香油','玉米','盐','金黄的油滴会顺着瓶口流下来。'],
+    ['小厨师说油瓶旁边少了咸味罐。','盐','香油','苹果','把盐和香油分开放，拿取更方便。'],
+    ['拌面还差面条，先从哪样擀起？','面团','玉米','香油','面团擀成薄片再切条，就有面条了。'],
+    ['香油面摆好了，再来一抹红色！','番茄','香蕉','小麦','金黄的面和红番茄配在一起真好看。']
+  ]],
+  ['salad','凉菜拼盘',32,[
+    ['挑出能一粒一粒剥下来的黄棒子。','玉米','橙子','苹果','玉米粒像一颗颗小金豆。'],
+    ['小盘里要铺一圈红色的蔬菜片。','番茄','吐司','小麦','番茄切片，绕着盘边摆一圈。'],
+    ['盘里已经有咸味，要加香味不加盐。','香油','盐','面团','点几滴香油，凉拌菜就香了。'],
+    ['想给水果拼盘加几瓣多汁的果肉。','橙子','玉米','鲫鱼','橙子可以一瓣一瓣分开摆。'],
+    ['拼盘中间缺一串弯月形的水果。','香蕉','番茄','香油','香蕉切成小圆片，像一排小纽扣。']
+  ]],
+  ['fish','认识鲫鱼',33,[
+    ['谁的身上有一片片鱼鳞？','鲫鱼','玉米','啃得鸭','鲫鱼的鳞片一层搭一层，像小瓦片。'],
+    ['靠鱼鳍转弯的是哪一位？','鲫鱼','爆爆鸡翅','苹果','鲫鱼游动时，会用鱼鳍掌握方向。'],
+    ['为鱼汤配一种红色的汤底。','番茄','小麦','香蕉','红番茄切块，给汤添上红色。'],
+    ['认出鱼汤旁边的小小咸味罐。','盐','面团','香油','白色晶体是盐，金黄的液体是香油。'],
+    ['鱼汤旁边还要配一片面包。','吐司','上好薯条','小麦','鱼汤、吐司，一汤一份主食。']
+  ]],
+  ['menu','小厨师开餐啦',33,[
+    ['先上鱼菜，客人点的不是鸡也不是鸭。','鲫鱼','爆爆鸡翅','啃得鸭','鲫鱼上桌！学完这一步也能收到鲫鱼材料。'],
+    ['四宝盘盘缺一罐饮料，去哪一格找？','下气可乐','上好薯条','米当老','到咖啡馆二楼玩快餐对对碰，收好食材。'],
+    ['哪样是五宝盒盒比四宝盘盘多的食材？','爆爆鸡翅','米当老','上好薯条','五宝盒盒多了爆爆鸡翅，在农舍加工。'],
+    ['装四宝盘盘，鸡翅、香油和薯条选哪个？','上好薯条','爆爆鸡翅','香油','四宝是啃得鸭、米当老、下气可乐、上好薯条。'],
+    ['最后一单：把快餐里的鸭子送到窗口！','啃得鸭','爆爆鸡翅','鲫鱼','集齐食材去农舍加工，成品送到潜水客栈。']
+  ]]
+];
+const ingredients={30:'面团',31:'盐',32:'香油',33:'鲫鱼'};
+const chefCourses=kitchenPractice.map(([id,title,item,cards],i)=>({
+  id:'chef-'+id,professionId:'chef',title,sourceTitle:i===0?'video':'local',
+  prerequisite:i?'chef-'+kitchenPractice[i-1][0]:'chef-food',
+  materials:item?[material('710000'+item,ingredients[item])]:[],
+  lessons:cards.map(([title,answer,left,right,caption],k)=>{
+    const choices=[left,right];
+    choices.splice((i*2+[1,2,0,2,1][k])%3,0,answer);
+    return {title,answer,choices:Object.freeze(choices),caption,durationMs:8000};
+  })
+}));
 const rows=[
   {id:'football-juggle',professionId:'football',title:'颠球',sourceTitle:'video',prerequisite:null,
     materials:[material('71000023','丝线'),material('71000024','布料')],lessons:juggleLessons,
@@ -65,7 +138,8 @@ const rows=[
   {id:'football-free-kick',professionId:'football',title:'任意球',sourceTitle:'itemList',prerequisite:'football-pass',materials:[material('71000027','海报'),material('71000028','哨子')],lessons:footballLessons('任意球')},
   {id:'chef-food',professionId:'chef',title:'为何要吃饭',sourceTitle:'video',prerequisite:null,
     materials:[material('71000030','面团')],lessons:foodLessons,
-    video:'01 19:30–20:31: 5 lessons per star, 15 honor and 27 coins at each step',stars:2}
+    video:'01 19:30–20:31: 5 lessons per star, 15 honor and 27 coins at each step',stars:2},
+  ...chefCourses
 ];
 export const PROFESSION_COURSES=Object.freeze(rows.map(row=>{
   const perLesson=!!row.video,stars=row.stars||1;
@@ -76,7 +150,7 @@ export const PROFESSION_COURSES=Object.freeze(rows.map(row=>{
   return Object.freeze({...row,entryCost:0,rewardCoins:27,stars,perLesson,total:stars*lessons.length,
     source:{title:row.sourceTitle,courseIdRecovered:false,rewardCoinsObservedByVideo:perLesson,
       rewardCoinsPreviewedByVideo:perLesson,entryFeeRecovered:false,rewardFrequencyRecovered:perLesson,video:row.video||null},
-    reconstructed:{drills:!!row.lessons[0].drill,economy:true,duration:true,lessonStructure:true,rewardMapping:true,freeEntry:true},
+    reconstructed:{drills:!!row.lessons[0].drill,choices:!!row.lessons[0].choices,economy:true,duration:true,lessonStructure:true,rewardMapping:true,freeEntry:true},
     lessons,materials:Object.freeze(row.materials.map(Object.freeze))});
 }));
 export const PROFESSIONS=Object.freeze([

@@ -143,13 +143,13 @@ test('center replay uses the existing local replay path and never posts another 
   e.tick(49000);await settle();assert.equal(e.get('.prof-football-stage').dataset.playing,'false');assert(label(e,'重新播放颠球'));assert.equal(e.requests.length,count);assert.equal(e.profile.coins,3000);
 });
 
-test('opening the chef card shows confirmed rewards but does not grant them or invent a nutrition course',async()=>{
+test('小厨师第一级只显示录像可见的下一课，未完成第一项时不能上营养课',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);await e.load();e.api.showCareer('chef');
   const list=e.get('.prof-skill-list');assert.match(list.children[0].textContent,/第1步：为何要吃饭/);assert.match(list.children[1].textContent,/第2步：营养从哪里来/);assert.equal(list.children[1].querySelector('button'),null);assert.equal(e.get('.prof-source-stars').children.length,2);
   assert.match(e.get('.prof-source-rewards').textContent,/15 荣誉.*三叶草.*彩色玻璃/);assert.match(e.get('.prof-skill-fee').textContent,/免费学习.*每段首次完成：18＋9 盒币/);
   assert.equal(e.get('.prof-source-stars').getAttribute('aria-label'),'已点亮 0 / 2 星');
   assert.match(e.get('.prof-recorded-pin').src,/food-pin-v1.png$/);label(e,'学习为何要吃饭').emit('pointerenter');
-  assert.equal(catalog.courses.filter(row=>row.professionId==='chef').length,1);assert.equal(catalog.courses.some(row=>row.title==='营养从哪里来'),false);e.api.showCourse('chef-nutrition');assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');assert.equal(e.requests.length,2);assert.equal(e.profile.coins,3000);assert.equal(e.profile.honor,undefined);
+  assert.equal(catalog.courses.filter(row=>row.professionId==='chef').length,9);assert.match(list.children[2].textContent,/\?\?\?/);e.api.showCourse('chef-nutrition');assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');assert.equal(e.requests.length,2);assert.equal(e.profile.coins,3000);assert.equal(e.profile.honor,undefined);
 });
 
 test('silent film follows the server clock, falls back on codec failure and is disposed on scene change',async()=>{
@@ -392,4 +392,56 @@ test('十五条球路在服务端时间内跑完，停在目标而不是瞬移�
       e.scene();assert.equal(e.requests.length,2);
     }
   }
+});
+
+test('小厨师课堂选材：有图可点、答错能改，只有服务器能开课结算；到时自动揭晓',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);
+  const row=catalog.courses.find(c=>c.id==='chef-nutrition');
+  const state=changed(changed(e.state,'chef-food',{completed:10}),row.id,{unlocked:true});
+  await e.load(state);e.api.showCareer('chef');
+  label(e,'学习营养从哪里来').click();
+  assert.equal(e.get('.prof-lesson-film'),null);assert.equal(e.get('.prof-lesson-scene'),null);
+  const choices=e.document.body.querySelectorAll('.prof-ingredient');
+  assert.equal(choices.length,3);assert.equal(e.requests.length,2);
+  const right=choices.find(c=>c.textContent===row.lessons[0].answer),wrong=choices.find(c=>c!==right);
+  wrong.click();assert.equal(wrong.dataset.result,'retry');
+  assert.match(e.get('.prof-chef-note').textContent,/再试试/);
+  right.click();assert.equal(right.dataset.result,'right');
+  assert.equal(e.get('.prof-chef-note').textContent,row.lessons[0].caption);
+  assert.equal(e.requests.length,2);
+  label(e,'开始学习本课').click();assert.equal(e.requests[2].options.body.action,'start');
+  const active={id:'kitchen',courseId:row.id,lesson:0,startedAt:100000,readyAt:108000};
+  e.ack(e.requests[2],{...state,active});await settle();
+  assert.equal(e.get('.prof-lesson-tickets').children.length,5);
+  const note=e.get('.prof-chef-note');wrong.click();assert.doesNotMatch(note.textContent,/再试试/);
+  e.tick(6000);assert.equal(note.textContent,row.lessons[0].caption);
+  e.tick(2001);await settle();assert.equal(e.requests[3].options.body.action,'finish');
+  e.ack(e.requests[3],changed(state,row.id,{completed:1}));await settle();
+  assert.equal(e.get('.prof-chef-question').textContent,row.lessons[1].title);
+  assert.equal(e.profile.coins,3000);assert.equal(e.requests.length,4);
+});
+
+test('第九步可滚动到；重温全部四十道选材练习有图有字，重播无写入',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);
+  const rows=catalog.courses.filter(c=>c.professionId==='chef');
+  await e.load(rows.reduce((s,row)=>changed(s,row.id,{completed:row.total,unlocked:true}),e.state));
+  e.api.showCareer('chef');assert.equal(e.get('.prof-skill-list').children.length,9);
+  assert.ok(e.get('.prof-skill-list').scrollTop>0);
+  for(const row of rows.slice(1)){
+    label(e,'重温'+row.title).click();
+    assert.equal(e.get('.prof-ingredient'),null);label(e,'重新播放'+row.title).click();
+    assert.equal(e.get('.prof-receipt'),null);
+    for(const [i,lesson] of row.lessons.entries()){
+      assert.equal(e.get('.prof-chef-question').textContent,lesson.title);
+      const choices=e.document.body.querySelectorAll('.prof-ingredient');
+      assert.equal(choices.length,3);
+      for(const c of choices)assert.ok(c.children[0].style.backgroundImage);
+      choices.find(c=>c.textContent===lesson.answer).click();
+      assert.equal(e.get('.prof-chef-note').textContent,lesson.caption);
+      assert.equal(e.get('.prof-lesson-tickets').children.length,5-i);
+      e.tick(8000);
+    }
+    label(e,'学完了').click();
+  }
+  assert.equal(e.requests.length,2);assert.equal(e.profile.coins,3000);
 });

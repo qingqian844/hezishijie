@@ -123,3 +123,23 @@
 .prof-football-stage[data-skill=free-kick] .prof-drill-target{width:54px;height:54px;background:#ffb228ab}
 #professionsLayer .prof-football-explanation{font-size:15px;line-height:21px}
 #professionsLayer .prof-skill-copy{font-size:13px}
+
+/* 570 × 376: reserve the existing 53px ticket strip and 42px subtitle. */
+.prof-chef-board{position:absolute;inset:0 0 42px;background:
+  radial-gradient(ellipse at 50% 19%,#fffcdd 3%,transparent 70%),
+  repeating-linear-gradient(90deg,#ffffff32 0 20px,transparent 20px 40px),
+  repeating-linear-gradient(#fff2 0 20px,transparent 20px 40px),#f8c37f;
+  color:#673a19;text-align:center}
+.prof-chef-tag{position:absolute;right:14px;top:9px;z-index:8;padding:4px 17px;border:2px solid #d99b29;border-radius:20px;background:#fff5bb;box-shadow:0 2px 0 #ad651c;font-size:16px;line-height:21px}
+.prof-chef-question{position:absolute;top:67px;left:6px;right:6px;font-size:21px;font-weight:bold;line-height:30px;margin:0;text-shadow:0 2px #fff9d7}
+.prof-chef-tray{position:absolute;left:30px;right:30px;top:111px;display:flex;gap:18px;justify-content:center}
+#professionsLayer button.prof-ingredient{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:141px;height:150px;padding:0;border-radius:20px;background:linear-gradient(#fffef6,#fff2c8);border:3px solid #ca873d;box-shadow:0 4px #93522b,inset 0 -5px #f0ca81,inset 0 0 0 3px white;color:#723811;font-size:19px;line-height:26px;touch-action:manipulation}
+.prof-food-picture{display:block;width:100px;height:100px;background-repeat:no-repeat}
+#professionsLayer button.prof-ingredient:focus-visible{outline:4px solid #17668e;outline-offset:2px}
+#professionsLayer button.prof-ingredient[aria-disabled=true]{cursor:default}
+#professionsLayer button.prof-ingredient[data-result=right]{background:#eaffad;border-color:#438525;box-shadow:0 4px #45632a,inset 0 -4px #bada74}
+.prof-ingredient[data-result=right]:after,.prof-ingredient[data-result=retry]:after{content:'✓';position:absolute;right:3px;top:3px;width:30px;border-radius:50%;background:#3c862b;color:white;line-height:30px;font-weight:bold}
+.prof-ingredient[data-result=retry]:after{content:'×';background:#bc4b30}
+.prof-chef-note{position:absolute;bottom:13px;left:12px;right:12px;margin:0;font-size:18px;line-height:24px;font-weight:bold;background:#fff7d9;padding:7px;border:1px solid #cd944b;border-radius:16px}
+.prof-chef-board[data-answered=yes] .prof-chef-note{color:#305617;background:#f4ffcd;border-color:#83ac4a}
+.prof-chef-board~.prof-caption{font-size:17px;background:#493832}

@@ -29,7 +29,7 @@ function useOldTables(x){
 function learn(x,account,courseId='chef-food'){const r=x.store.professionAction(account,{action:'start',courseId});x.advance(8000);return x.store.professionAction(account,{action:'finish',sessionId:r.session.id});}
 
 test('profession catalog distinguishes sourced titles/materials from reconstructed timing, economics and identifiers',()=>{
-  const c=professionCatalog();assert.deepEqual(c.professions.map(row=>row.name),['足球小将','妙手小厨师','游戏达人','白衣小天使']);assert.equal(c.courses.length,5);assert.equal(c.rules.reconstructed,true);assert.ok(c.courses.every(row=>row.source.courseIdRecovered===false&&row.reconstructed.economy&&row.total===row.stars*row.lessons.length));assert.equal(c.courses.find(row=>row.id==='chef-food').materials[0].id,'71000030');assert.equal(c.professions.find(row=>row.id==='gamer').courses.length,0);
+  const c=professionCatalog();assert.deepEqual(c.professions.map(row=>row.name),['足球小将','妙手小厨师','游戏达人','白衣小天使']);assert.equal(c.courses.length,13);assert.equal(c.rules.reconstructed,true);assert.ok(c.courses.every(row=>row.source.courseIdRecovered===false&&row.reconstructed.economy&&row.total===row.stars*row.lessons.length));assert.equal(c.courses.find(row=>row.id==='chef-food').materials[0].id,'71000030');assert.equal(c.professions.find(row=>row.id==='gamer').courses.length,0);
 });
 
 test('free learning enrolls without a debit, duplicate start resumes the same server session and early completion cannot advance progress',t=>{
@@ -210,4 +210,42 @@ test('停球尾课背包只余三格时不吞进度，腾出第四格用同一�
   p.inventory.items.pop();x.patch(a,p);
   assert.equal(finish().profile.inventory.items.length,500);
   assert.equal(finish().replayed,true);assert.equal(x.profile(a).inventory.items.length,500);
+});
+
+test('妙手小厨师：第 2–9 步顺次解锁，练习题可复习，原物品表没有第 5 步的材料',t=>{
+  const rows=professionCatalog().courses.filter(c=>c.professionId==='chef');
+  const x=fixture(t,{file:true}),a=x.user();
+  assert.deepEqual(rows.map(r=>r.total),[10,5,5,5,5,5,5,5,5]);
+  assert.equal(rows[1].title,'营养从哪里来');
+  const items=['面团','盐','盐',null,'香油','香油','鲫鱼','鲫鱼'],prompts=new Set();
+  const before=x.snapshot();
+  for(const row of rows.slice(1)){
+    assert.throws(()=>learn(x,a,row.id),{code:'COURSE_LOCKED'});
+  }
+  assert.equal(x.snapshot(),before);
+  for(let i=0;i<10;i++)learn(x,a);
+  for(const [i,row] of rows.slice(1).entries()){
+    assert.equal(row.prerequisite,rows[i].id);
+    assert.equal(row.source.title,i===0?'video':'local');
+    assert.equal(row.source.rewardFrequencyRecovered,false);
+    assert.equal(row.reconstructed.choices,true);assert.equal(row.perLesson,false);
+    for(const [k,lesson] of row.lessons.entries()){
+      assert.ok(lesson.title&&lesson.caption&&!lesson.clip);
+      assert.equal(new Set(lesson.choices).size,3);
+      assert.ok(lesson.choices.includes(lesson.answer));
+      prompts.add(lesson.title);
+      const {outcome:{rewards:r},profile:p}=learn(x,a,row.id);
+      assert.deepEqual(r.items.map(o=>o.name),k===4&&items[i]?[items[i]]:[]);
+      assert.equal(r.coins,k===4?27:0);
+      assert.equal(p.citizen.honor,150);
+      if(k===3&&i===5)x.restart();
+    }
+    assert.throws(()=>learn(x,a,row.id),{code:'COURSE_COMPLETED'});
+  }
+  x.restart();
+  assert.equal(prompts.size,40);
+  const p=x.profile(a);
+  assert.equal(x.store.getProfessions(a).professions.careers.find(r=>r.id==='chef').level,10);
+  assert.equal(p.coins,3486);
+  assert.deepEqual(p.inventory.items.slice(-7).map(r=>r[1]),[30,31,31,32,32,33,33].map(n=>'710000'+n));
 });

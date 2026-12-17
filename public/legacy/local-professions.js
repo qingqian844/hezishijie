@@ -111,7 +111,7 @@
   const within=(row,count)=>count===totalFor(row)?row.lessons.length:count%row.lessons.length;
   const clipIndex=(row,data,active)=>replayPart()??(active?active.lesson:data.completed)%row.lessons.length;
   function replayLessons(row,index=null){
-    replay={courseId:row.id,startedAt:performance.now(),index};notice='';signature='';render();
+    clearReceipt();replay={courseId:row.id,startedAt:performance.now(),index};notice='';signature='';render();
   }
   function mount(){
     if(layer)return;returnFocus=document.activeElement;layer=make('div','professions-layer');layer.id='professionsLayer';layer.addEventListener('pointerdown',e=>e.stopPropagation());layer.addEventListener('click',e=>e.stopPropagation());
@@ -305,6 +305,10 @@
     const count=within(row,data.completed);
     if(bar)displayProgress(bar,playbackFraction(row,data,active),count);
     const index=clipIndex(row,data,active),lesson=row.lessons[index];
+    if(lesson.choices&&(active||replay)){
+      const elapsed=active?serverTime()-active.startedAt:(performance.now()-replay.startedAt)%lesson.durationMs;
+      if(elapsed>=lesson.durationMs*.65)revealAnswer(panel.querySelector('.prof-chef-board'),lesson);
+    }
     if(lesson.then&&(active||replay)){
       const caption=panel.querySelector('.prof-caption');
       const elapsed=active?serverTime()-active.startedAt:(performance.now()-replay.startedAt)%lesson.durationMs;
@@ -374,10 +378,12 @@
     panel.className+=' prof-career-panel';
     panel.append(make('p','prof-description',row.description),art?careerPin(row,art):portrait(row,'prof-badge-portrait'));
     const list=make('div','prof-skill-list');
-    for(let index=0;index<Math.max(3,row.courses.length);index++){
+    const learned=data.courses.filter(c=>course(c.id)&&c.completed===totalFor(course(c.id))).length;
+    const visible=row.id==='chef'?Math.min(learned+3,row.courses.length):row.courses.length;
+    for(let index=0;index<Math.max(3,visible);index++){
       const id=row.courses[index],item=course(id),learn=data.courses.find(c=>c.id===id),available=!!learn?.unlocked;
       const card=make('div','prof-skill-card'+(available?' prof-skill-open':''));
-      const title=available||index>0&&data.courses[index-1]?.unlocked?item?.title||(index===1&&row.id==='chef'?'营养从哪里来':null):null;
+      const title=available||index>0&&data.courses[index-1]?.unlocked?item?.title:null;
       if(available)card.append(item.perLesson&&art?coursePortrait(art,'thumb'):portrait(row,'prof-skill-portrait'));
       else card.append(make('span','prof-lock'));
       const body=make('div','prof-skill-body');body.append(make('b','prof-skill-title','第'+(index+1)+'步：'+(title||'???')));
@@ -389,7 +395,9 @@
           const text=item.id==='chef-food'?'15 荣誉 · 三叶草、彩色玻璃等材料':'荣誉 · 幼毛虫、布料等材料';
           body.append(make('p','prof-skill-fee','免费学习　每段首次完成：18＋9 盒币'),make('p','prof-source-rewards',text));
         }else{
-          body.append(make('p','prof-skill-copy',(done?'已经学会 · ':'学完五课 · ')+item.materials.map(m=>m.name).join('、')),
+          const materials=item.materials.map(m=>m.name).join('、');
+          const note=item.lessons[0].choices?'选材练习 · ':'';
+          body.append(make('p','prof-skill-copy',note+(done?'已经学会':'学完五课')+(materials?' · '+materials:'')),
             make('p','prof-skill-fee','免费学习　首次学完：'+item.rewardCoins+' 盒币'));
         }
         body.append(progressBar(within(item,learn.completed),item.lessons.length));
@@ -405,6 +413,59 @@
       mode='overview';notice='';signature='';render();
       panel.querySelectorAll('.prof-card')[catalog.professions.indexOf(row)]?.focus();
     }));
+    if(learned>1)list.scrollTop=(learned-1)*115;
+  }
+  // Choices are optional, including before Start and on replay. No answer
+  // goes to the store or changes fees, timing, grants, food or farm stock.
+  function ingredientIcon(name){
+    const el=make('span','prof-food-picture');
+    el.setAttribute('aria-hidden','true');
+    const crop={苹果:4,番茄:5,小麦:6,橙子:7,玉米:9,香蕉:10}[name];
+    const food=['啃得鸭','米当老','下气可乐','爆爆鸡翅','上好薯条'].indexOf(name);
+    const kit=['盐','香油','鲫鱼'].indexOf(name);
+    const art=(file,size='contain',pos='center')=>{
+      Object.assign(el.style,{backgroundImage:'url("/legacy/'+file+'")',backgroundSize:size,backgroundPosition:pos});
+    };
+    if(Number.isInteger(crop))art('life/extended-crops.png','800% 600%',(crop%8*100/7)+'% '+(Math.floor(crop/8)*20)+'%');
+    else if(food!==-1)art('canvas/supperzzle/img/uni/'+food+'.png');
+    else if(kit!==-1)art('UI/item/chef-materials.svg','200% 200%',(kit%2*100)+'% '+(Math.floor(kit/2)*100)+'%');
+    else if(name==='面团')art('UI/item/profession-materials.svg','400% 200%','66.66667% 100%');
+    else if(name==='吐司')art('UI/collection-native/bread.png');
+    return el;
+  }
+  function revealAnswer(board,lesson){
+    if(!board||board.dataset.answered)return;
+    board.dataset.answered='yes';
+    for(const choice of board.querySelectorAll('.prof-ingredient')){
+      choice.dataset.result=choice.dataset.name===lesson.answer?'right':'';
+      choice.setAttribute('aria-disabled','true');
+    }
+    board.querySelector('.prof-chef-note').textContent=lesson.caption;
+  }
+  function kitchenStage(screen,row,index,lesson,complete){
+    const board=make('div','prof-chef-board');
+    const tag=make('b','prof-chef-tag',complete?'全五课完成':'选材练习 · 第 '+(index+1)+' 课');
+    board.append(tag);screen.append(board);
+    if(complete){
+      board.append(make('p','prof-chef-question','小厨师，这一关学会啦！'),make('p','prof-chef-note','点播放键，再挑战一遍。'));
+      return;
+    }
+    const tray=make('div','prof-chef-tray');
+    const note=make('p','prof-chef-note','点一下你选的食材，答错了可以重试。');
+    note.setAttribute('role','status');
+    board.append(make('b','prof-chef-question',lesson.title),tray,note);
+    for(const name of lesson.choices){
+      const choice=button('prof-ingredient','选'+name,()=>{
+        if(!open||busy||mode!=='course'||row.id!==selectedCourse||!panel.contains(board)||board.dataset.answered)return;
+        if(name===lesson.answer)revealAnswer(board,lesson);
+        else{
+          choice.dataset.result='retry';
+          note.textContent='不是'+name+'，再试试别的吧！';
+        }
+      });
+      choice.dataset.name=name;
+      choice.append(ingredientIcon(name),make('b','',name));tray.append(choice);
+    }
   }
   function renderCourse(){
     const row=course(selectedCourse),data=progress(selectedCourse),n=row.lessons.length;
@@ -419,14 +480,15 @@
     if(football){
       const elapsed=active?serverTime()-active.startedAt:replaying?(performance.now()-replay.startedAt)%lesson.durationMs:0;
       footballStage(screen,row,playing,index,elapsed);
-    }
-    else{
+    }else if(lesson.choices){
+      kitchenStage(screen,row,index,lesson,done&&!playing);
+    }else{
       const image=make('div','prof-lesson-scene');
       image.style.backgroundPosition=(lesson.scene%3*50)+'% '+(Math.floor(lesson.scene/3)*100)+'%';
       if(!playing&&!done)image.className+=' prof-waiting';
       screen.append(image);
     }
-    const count=within(row,data.completed),remaining=n-count;
+    const count=within(row,data.completed),remaining=replaying?n-index:n-count;
     const tickets=make('div','prof-lesson-tickets');
     tickets.setAttribute('aria-label','本轮还剩 '+remaining+' 课');
     if(!football){
@@ -437,6 +499,7 @@
       screen.append(tickets);
     }
     const caption=make('p','prof-caption'+(football?' prof-football-caption':''),
+      lesson.choices?playing?'选材只作练习 · 看完本课保留进度':done?'学完了':'点「开始」学习本课 · 试选不会消耗食材':
       playing?lesson.caption:done?'学完了':lesson.title);
     screen.append(caption);
     if(!playing&&(done||review)){

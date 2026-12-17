@@ -229,8 +229,8 @@
   }
   function prepareProfessions(){
     return Promise.all([
-      ...loadGroup({id:'profession',title:'盒子职业',files:['local-professions.css?v=video-158']}),
-      loadActivity('local-professions.js?v=video-158','BoxProfessions','盒子职业','open')
+      ...loadGroup({id:'profession',title:'盒子职业',files:['local-professions.css?v=video-159']}),
+      loadActivity('local-professions.js?v=video-159','BoxProfessions','盒子职业','open')
     ]);
   }
   root.BoxSceneLoading={create,prepareStyles,prepareFurniture,prepareProfessions};

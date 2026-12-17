@@ -358,3 +358,22 @@ test('同种公民材料在不同场景获得后合并，说明里能查到两�
     assert.ok(note.includes(first)&&note.includes(second),name+': '+note);
   });
 });
+
+test('职业课的材料都能在公民页查到来源；盐、香油、鲫鱼不在普通道具里',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs');
+  const rows=professionCatalog().courses.flatMap(o=>o.materials);
+  const items=rows.map(o=>[o.name,o.id,3]);
+  assert.ok(items.some(([name])=>name==='鲫鱼'));
+  const e=setup({items});await settle();
+  e.categories[2].click();e.tabs[2].click();assert.equal(e.nodes.get('#bpList').children.length,0);
+  e.categories[6].click();e.tabs[1].click();const slots=e.nodes.get('#bpList').children;
+  assert.equal(slots.length,10);
+  for(const slot of slots){
+    const name=slot.children[0].getAttribute('aria-label');
+    assert.match(slot.children[2].children[1].textContent,/小厨师|足球小将/);
+    if(['盐','香油','鲫鱼'].includes(name)){
+      assert.equal(count(slot),'2');
+      assert.match(slot.children[0].children[0].style.backgroundImage,/chef-materials\.svg/);
+    }
+  }
+});
