@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+ <title>西红柿</title>
+ <defs>
+  <radialGradient id="p" cx=".32" cy=".29" r=".72"><stop stop-color="#ffb28a"/><stop offset=".56" stop-color="#ff6151"/><stop offset="1" stop-color="#cb2540"/></radialGradient>
+  <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#daf750"/><stop offset="1" stop-color="#5eb623"/></linearGradient>
+ </defs>
+ <g stroke="#552831" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="url(#p)">
+  <path d="M46 24C19 14 5 37 10 62C14 85 37 95 51 89C71 96 93 77 92 53C92 35 73 14 46 24Z"/>
+  <path d="M47 24Q45 12 56 6L63 9Q54 16 55 23L73 20L62 27L73 37L54 33L45 46L42 32L24 33L38 23L31 13Z" fill="url(#leaf)" stroke-width="3"/>
+  <path d="M26 40Q19 44 19 53" fill="none" stroke="#ffe2c1" stroke-width="7"/>
+  <path d="M23 69Q39 91 66 81Q84 73 84 52" fill="none" stroke="#ffa68e" stroke-width="2" stroke-dasharray="2 5"/>
+ </g>
+ <g transform="translate(51 59) rotate(-3)">
+  <g fill="#ff9ca2" opacity=".86"><ellipse cx="-18" cy="5" rx="5" ry="3"/><ellipse cx="18" cy="5" rx="5" ry="3"/></g>
+  <g fill="#3a2130"><ellipse cx="-12" rx="3.5" ry="5.3"/><ellipse cx="12" rx="3.5" ry="5.3"/></g>
+  <g fill="white"><circle cx="-13" cy="-2" r="1.4"/><circle cx="11" cy="-2" r="1.4"/></g>
+  <path d="M-5 3Q0 11 5 3" stroke="#3a2130" fill="none" stroke-linecap="round" stroke-width="2.7"/>
+ </g>
+</svg>

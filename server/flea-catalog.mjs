@@ -1,3 +1,4 @@
+import {FRUIT,names as fruitNames} from '../public/legacy/canvas/arcade/board.mjs';
 import {islandItem} from './island-catalog.mjs';
 import {growthItem} from './growth-store.mjs';
 import {pearlItem,pearlIcon} from './pearl-store.mjs';
@@ -22,6 +23,8 @@ export function fleaItemDescriptor(category,row){
  const storedId=category==='items'?row[1]:row[0],rawId=typeof storedId==='string'?storedId:Number.isSafeInteger(storedId)&&storedId>=0?String(storedId):null,name=category==='items'?row[0]:row[1];if(!rawId||!/^[A-Za-z0-9_-]{1,80}$/.test(rawId)||!safeText(name))return null;
  const itemId=fleaItemIdentity(category,rawId),mineral=category==='gems'?mineralFor(rawId):null;if(category==='gems'&&!mineral)return null;
  const furniture=category==='furniture'?FURNITURE.find(item=>item.id===itemId):null;if(category==='furniture'&&!/^14\d{3}$/.test(itemId))return null;
+ if(category==='items'&&FRUIT.includes(itemId))
+   return {category,itemId,name:fruitNames[itemId],icon:'/legacy/UI/item/'+itemId+'.svg'};
  const island=category==='items'&&islandItem(itemId);
  if(island)return island.bound?null:{category,itemId,name:island.name,icon:island.icon};
  const growth=category==='items'&&growthItem(itemId);

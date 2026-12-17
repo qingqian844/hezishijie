@@ -63,9 +63,22 @@
 #tetris2{height: 85px;width: 165px;top: -521px;left: 65px;}
 #sokoban{height: 88px;width: 100px;top: -647px;left: 688px;}
 #gamehallO{top: -643px;left: 823px;width: 200px;height: 150px;}
-/* 弹珠机：粉色抓娃娃机那台机器。热区只能追加在 gamehallO 之后，
-   前面 5 个热区高度和 = 90+166+85+88+150 = 579，画面顶部想落在图内 y=170 → top = -(645+579-170) */
-#pinball{top: -1054px;left: 828px;width: 184px;height: 215px;}
+/* Green pinball table and pink crane are separate. Keep these out of
+   the legacy relative stack so the exit and wooden box never shift. */
+#mapContainer[data-scene-id="gamehall"]>:is(#clawMachine,#pinball){
+    position:absolute;z-index:174;cursor:pointer;touch-action:manipulation;border-radius:18px
+}
+#pinball{left:683px;top:205px;width:150px;height:121px}
+#clawMachine{left:842px;top:159px;width:176px;height:251px}
+#mapContainer[data-scene-id="gamehall"]>:is(#clawMachine,#pinball):after{
+    content:attr(data-label);position:absolute;left:50%;bottom:4px;transform:translateX(-50%);
+    padding:1px 11px;color:#753829;font:700 14px/19px "Microsoft YaHei",sans-serif;
+    background:#fff5cf;border:2px solid #985638;white-space:nowrap;border-radius:15px;
+    box-shadow:0 2px 3px #39203766;pointer-events:none
+}
+#mapContainer[data-scene-id="gamehall"]>:is(#clawMachine,#pinball):is(:hover,:focus-visible){
+    outline:3px dashed #ffef92;outline-offset:1px
+}
 #boxO{top:155px;left:874px;width:150px;height:209px;border-radius:66% 0 0 28%}
 #dreamFactory{
     top:309px;left:-46px;width:262px;height:224px;z-index:181;

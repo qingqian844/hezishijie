@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+ <title>香蕉</title>
+ <defs>
+  <radialGradient id="p" cx=".32" cy=".29" r=".72"><stop stop-color="#fffdb2"/><stop offset=".56" stop-color="#ffe04c"/><stop offset="1" stop-color="#e9881f"/></radialGradient>
+  <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#daf750"/><stop offset="1" stop-color="#5eb623"/></linearGradient>
+ </defs>
+ <g stroke="#552831" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="url(#p)">
+  <path fill="url(#leaf)" d="M37 24Q44 4 66 10Q61 29 37 24Z"/>
+  <path d="M17 31L13 18L22 13L31 22Q42 56 79 43Q90 40 81 54Q56 81 29 62Z"/>
+  <path d="M11 31Q15 24 32 25Q45 74 84 54L91 57L90 65L85 66Q62 97 32 81Q10 73 11 31Z"/>
+  <path d="M13 32L8 20L17 16L24 28Z" fill="#a3cd28"/>
+  <path d="M22 52Q18 47 18 39" stroke="#ffffe3" stroke-width="7" fill="none"/>
+  <path d="M31 74Q54 92 80 66" stroke="#fff7aa" stroke-dasharray="2 5" stroke-width="2" fill="none"/>
+ </g>
+ <g transform="translate(46 62) rotate(13)">
+  <g fill="#ff9ca2" opacity=".86"><ellipse cx="-18" cy="5" rx="5" ry="3"/><ellipse cx="18" cy="5" rx="5" ry="3"/></g>
+  <g fill="#3a2130"><ellipse cx="-12" rx="3.5" ry="5.3"/><ellipse cx="12" rx="3.5" ry="5.3"/></g>
+  <g fill="white"><circle cx="-13" cy="-2" r="1.4"/><circle cx="11" cy="-2" r="1.4"/></g>
+  <path d="M-5 3Q0 11 5 3" stroke="#3a2130" fill="none" stroke-linecap="round" stroke-width="2.7"/>
+ </g>
+</svg>

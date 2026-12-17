@@ -1,11 +1,12 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 module.exports=function counter(app,scene,hash='',extra={}){
   let code=['scene-counter.js',app+'/'+app+'.js'].map(f=>fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas',f),'utf8')).join('\n');
+  if(app==='arcade')code=code.replace(/import \{(.+?)\} from '\.\/board\.mjs\?v=video-\d+';/,"const {$1}=window.ArcadeBoard;");
   if(app==='island')code=code.replace("import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';","const {play,WIDTH,HEIGHT,replayOuting}=window.IslandBoard;");
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
   const elements=[],byId=id=>elements.find(e=>e.id===id&&e.isConnected);
   class Element {
-    constructor(tag){this.tag=tag;this.attrs={};this.style={};this.className='';this.textContent='';this.children=[];elements.push(this);}
+    constructor(tag){this.tag=tag;this.attrs={};this.style={setProperty(k,v){this[k]=v;}};this.className='';this.textContent='';this.children=[];elements.push(this);}
     get isConnected(){return this.base||!!this.parent?.isConnected;}
     setAttribute(key,value){this.attrs[key]=value;}
     removeAttribute(key){delete this.attrs[key];}

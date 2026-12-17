@@ -784,6 +784,9 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='clawMachine'&&scene==='gamehall'){
+      stop();return openYinweiFrame('canvas/arcade/index.html','抓娃娃机',scene);
+    }
     if(id==='digPoster'&&scene==='spiritRoom')id='spiritTreasure';
     if(window.BoxScenes?.scenes?.[scene]?.sanctuary&&window.BoxSanctuary?.activate(id))return;
     const island=window.BoxScenes?.scenes?.[scene]?.ops?.find(o=>o.id===id&&o.island)?.island;

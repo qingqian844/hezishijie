@@ -383,14 +383,14 @@
     ...['qingteng','bianbiandou','feather','libao','mumilongguo','mamahayu','xiaolibocai',
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
     ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
-    ...['12044','12052','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ...['12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['scepter','UI/item/magic-scepter.svg'],['partyBomb','UI/item/magic-pop.svg'],
     ['princessWand','UI/item/magic-princess.svg'],['chargeOrb','UI/item/magic-charge.svg'],
     ['spotlight','UI/item/spotlight.svg'],['bubblegum','UI/item/bubblegum.svg'],['waterball','UI/item/waterball.png']
   ]);
-  const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','scepter','partyBomb','princessWand','chargeOrb','16006','16010']);
+  const magicIds=new Set(['qingteng','waterball','bianbiandou','feather','bubblegum','spotlight','sparkler','libao','mushroom','scepter','partyBomb','princessWand','chargeOrb','16010']);
   const growthNotes=new Map([
     ['12052','议事厅打印的盒子身份证。仅供本人查看。'],
     ...['水','火','风','土'].map((n,i)=>[String(16016+i),n+'像成长剂 · 给盒龄不足 16 岁的盒子补充 5 小时盒龄。']),
@@ -443,12 +443,15 @@
       const id=kind==='items'?battleItem(String(value[1]||'')):String(value[0]||'');
       if(!id)return;
       if(kind==='items'){
+        if(/^1600[6-9]$/.test(id)&&value[3]!==undefined&&
+            (!Number.isSafeInteger(value[3])||value[3]<1||value[3]>1000000))return;
         if(materialPage(id)!==(category==='materials'?filter:''))return;
         if(filter==='magic'&&!magicIds.has(id)||filter==='ordinary'&&magicIds.has(id))return;
       }
       const item={id,name:String(value[kind==='items'?0:1]||id),kind};
       if (kind==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='绿洲打风沙怪获得，可卖给火焰山的七大大（每件 12 盒币）。';
+      if(kind==='items'&&/^1600[6-9]$/.test(id))item.description='在游戏大棚的抓娃娃机获得。可以拿到跳蚤市场摆摊。';
       if(kind==='items'&&islandNotes.has(id))item.description=islandNotes.get(id);
       if(kind==='items'&&growthNotes.has(id))item.description=growthNotes.get(id);
       if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);

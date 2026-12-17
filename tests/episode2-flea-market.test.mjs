@@ -216,3 +216,15 @@ test('成长元素与成长剂可按件转手，不能把整堆算成一件',t=>
    assert.equal(x.store.getProfile(x.b).inventory.items.find(r=>r[1]===id)[3],2);
  }
 });
+
+test('抓娃娃机奖品按件摆摊，出售一件不会转走整叠',t=>{
+ const x=fixture(t),category='items',id='16007';
+ x.patch(x.a,p=>p.inventory.items.push(['西红柿',id,3,4]));
+ const shelf=x.current().flea.sellable.find(v=>v.itemId===id);
+ assert.equal(shelf.quantity,4);assert.equal(shelf.icon,'/legacy/UI/item/16007.svg');
+ const stall=x.rent(),item=x.list(stall,category,id,1,5);
+ x.buy(stall,item,x.b,1);
+ const fruit=a=>x.store.getProfile(a).inventory.items.filter(r=>r[1]===id);
+ assert.deepEqual(fruit(x.a),[['西红柿',id,3,3]]);
+ assert.deepEqual(fruit(x.b),[['西红柿',id,3,1]]);
+});

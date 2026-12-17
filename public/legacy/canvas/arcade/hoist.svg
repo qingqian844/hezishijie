@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="118" height="56" viewBox="0 0 118 56">
+ <defs>
+  <linearGradient id="gear" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".37" stop-color="#c9e8ff"/><stop offset=".52" stop-color="#8eabc6"/><stop offset="1" stop-color="#596486"/></linearGradient>
+  <linearGradient id="cap" x2="0" y2="1"><stop stop-color="#ffc0d9"/><stop offset=".37" stop-color="#ff7999"/><stop offset="1" stop-color="#ed385f"/></linearGradient>
+ </defs>
+ <g stroke="#553146" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#gear)" d="M48 2H70V24Q98 26 102 36L95 47Q59 36 23 47L16 36Q23 25 48 24Z"/>
+  <path d="M48 12H70M48 19H70"/>
+  <circle fill="#e6526c" cx="39" cy="24" r="10"/><circle fill="#e6526c" cx="79" cy="24" r="10"/>
+  <rect x="31" y="16" width="56" height="37" rx="17" fill="url(#cap)"/>
+  <path d="M41 26L46 23H53" stroke="#fff2ea" stroke-width="4" fill="none"/>
+  <path fill="#ffe066" stroke-width="2.5" d="M59 27L63 32L70 33L65 39L66 45L59 42L52 45L53 39L48 33L55 32Z"/>
+ </g>
+</svg>

@@ -313,3 +313,17 @@ test('道具页四种成长剂、新旧元素与身份证均可预览并打开�
   }
   assert.deepEqual(opened,['card',...ids.slice(1)]);
 });
+
+test('抓娃娃机的水果按道具数量展示，香蕉不进入魔法页，也不是农场收获物',async()=>{
+  const names=['香蕉','西红柿','葡萄','西瓜'],items=names.map((name,i)=>[name,String(16006+i),3,i+1]);
+  items.push(['香蕉',16006],['西瓜','16009',3,0],['葡萄','16008',3,-1]);
+  const e=setup({items});await settle();e.categories[2].click();e.tabs[2].click();
+  const rows=e.nodes.get('#bpList').children;
+  assert.deepEqual(rows.map(n=>n.title),names);
+  assert.deepEqual(rows.map(count),['2','2','3','4']);
+  rows.forEach((slot,i)=>{
+    assert.equal(slot.children[0].src,'UI/item/'+(16006+i)+'.svg');
+    assert.match(slot.children[2].children[1].textContent,/游戏大棚.*抓娃娃机/);
+  });
+  e.tabs[1].click();assert.equal(e.nodes.get('#bpList').children.length,0);
+});

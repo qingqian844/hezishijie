@@ -342,6 +342,11 @@
         "id": "pinball",
         "type": 3,
         "label": "弹珠机"
+      },
+      {
+        "id": "clawMachine",
+        "type": 3,
+        "label": "抓娃娃机"
       }
     ],
     "doors": [
