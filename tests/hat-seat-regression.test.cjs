@@ -304,7 +304,7 @@ function pupilCentres(dir){
   });
 }
 
-test('十四款包头帽和头饰：从站立到每一步，真实 PNG 各朝向的脸窗均露出双眼中心',async t=>{
+test('十八款包头帽和头饰：从站立到每一步，真实 PNG 各朝向的脸窗均露出双眼中心',async t=>{
   const f=fixture(3,'10050');
   t.after(()=>{f.root.BoxAvatarGeometry.destroy();pngCache.clear();});
   await loadDirections(f);
@@ -313,7 +313,7 @@ test('十四款包头帽和头饰：从站立到每一步，真实 PNG 各朝向
     return {wear,dir,frames:pupilCentres(dir)};
   });
   let start=0;
-  for(const id of ['10050','10022','10118','10115','10236','10241','10264','10270','10365','10366','beegift','touzi','tuzhu','zztest']){
+  for(const id of ['10050','10022','10118','10115','10236','10241','10264','10270','10365','10366','beegift','touzi','tuzhu','zztest','cattle','tiger','10271','10356']){
     f.hat.dataset.localHat=id;
     for(const {wear,dir,frames} of poses){
       f.el.classes.delete('walkani');f.body.dataset.direction=String(dir);
@@ -667,11 +667,11 @@ test('白头巾与旧编号 10028：原图五个视角组成八向，绑带从�
   f.face(0,'default');assert.equal(f.seat(),null);assert.equal(f.head().getAttribute('clip-path'),null);
 });
 
-test('小芽、盒花开、小绿树、爱心烛焰和恐龙在全八向及 17 步中均有实心底座嵌在盒顶',async t=>{
+test('小芽、盒花开、小绿树、爱心烛焰、包子和恐龙在全八向及 17 步中均有实心底座嵌在盒顶',async t=>{
   const f=fixture(3,'10117');t.after(()=>{f.root.BoxAvatarGeometry.destroy();pngCache.clear();});
   await loadDirections(f);
   let time=0;
-  for(const id of ['10117','10121','10237','10353','konglong']){
+  for(const id of ['10117','10121','10237','10353','konglong','10180']){
     f.hat.dataset.localHat=id;
     for(let w=0;w<8;w++){
       const dir=(3-w+8)%8,c=f.root.BoxInventory.describeHat(id,w),alpha=nativeAlpha(c);
@@ -756,5 +756,32 @@ test('相片以脚为原点容纳整套服饰：高帽不截顶，大头饰不�
       assert.ok(scale*(cfg.left+cfg.width-axis)<=half+.001,id+' 右沿');
       if(id==='10050'&&half===77)assert.equal(scale,1.25);
     }
+  }
+});
+
+test('清凉一夏左右斜前走完第 17 帧后，镜框下边缘仍高于眼睛',async t=>{
+  const f=fixture(3,'10206');t.after(()=>f.root.BoxAvatarGeometry.destroy());
+  await loadDirections(f);
+  let now=0;
+  for(const w of [1,7]){
+    const d=(3-w+8)%8,c=f.root.BoxInventory.describeHat('10206',w);
+    assert.equal(c.frame.x,90);
+    assert.equal(c.mirror,w===7);
+    f.el.classes.delete('walkani');f.body.dataset.direction=String(d);
+    f.root.BoxAvatarGeometry.refresh();f.tick(now);
+    // 10206.svg, cell 1 including its stroke. Its lower edge stays
+    // above y=80 across the two measured ranges in that cell.
+    for(const [i,eyes] of pupilCentres(d).entries()){
+      if(i===1)f.walk();
+      if(i)f.tick(now+(i-1)*40);
+      const [a,b,u,v,tx,ty]=numbers(f.seat().getAttribute('transform')),det=a*v-b*u;
+      for(const [x,y]of eyes){
+        const px=((x-tx)*v-(y-ty)*u)/det-c.left,py=((y-ty)*a-(x-tx)*b)/det-c.top;
+        const local=c.mirror?c.width-px:px;
+        assert.ok((local>=42&&local<=49)||(local>=59&&local<=65));
+        assert.ok(py>80,w+' / '+i+' / '+local+','+py);
+      }
+    }
+    now+=720;
   }
 });
