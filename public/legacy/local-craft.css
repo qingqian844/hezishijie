@@ -60,3 +60,8 @@
 #craftLayer .craft-confirm button{font-size:16px;font-weight:bold;margin:7px 8px 0;min-width:93px;padding:6px 12px;border:2px solid #975624;border-radius:10px;box-shadow:0 2px 0 #7c491a;background:linear-gradient(#fffcdf,#ffcf6b);color:#66370d}
 #craftLayer .craft-confirm .craft-submit{background:linear-gradient(#ff7eca,#df256e);color:white;border-color:#ac1f54;box-shadow:0 2px 0 #782149}
 #craftLayer .craft-confirm button:focus-visible{outline:3px solid #2679b9;outline-offset:3px}
+
+#craftLayer .craft-furniture-wait{position:absolute;left:121px;top:78px;width:670px;height:405px;background:#fff2be;display:grid;place-content:center;gap:24px;text-align:center;border-radius:10px;font-size:18px}
+#craftLayer .craft-furniture-wait .craft-retry{position:static;margin:auto;color:#64360f;border:2px solid #9c561c;border-radius:13px;background:#ffcd49;min-width:105px}
+#craftLayer .craft-tab[aria-pressed="true"]{text-shadow:0 1px 1px #85320c,0 0 8px #fdb900}
+#craftLayer .craft-tab[aria-pressed="true"]::after{content:"";position:absolute;right:3px;top:15px;border:6px solid transparent;border-right-color:#ffeb73}

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createServer,request} from 'node:http';
@@ -205,4 +206,119 @@ test('HTTP loads models only for a session, publishes only room changes and fenc
     const [response]=await result;response.resume();assert.equal(response.statusCode,401);
     assert.deepEqual(x.snapshot(),before);
   }
+});
+
+const modelOrder=(model=first,piece=model.pieces[0],requestId=randomUUID())=>({
+  action:'craftModel',pieceId:piece.id,modelId:model.id,version:'local-pattern-v1',requestId
+});
+
+test('workshop: every pattern can be crafted from two real interactions, placed, moved and stored',t=>{
+  const x=fixture(t),{patterns,furniture}=lifeCatalog(),all=PATTERN_ROOMS.flatMap(room=>room.pieces);
+  assert.equal(furniture.length,105);
+  assert.equal(patterns.length,126);
+  assert.equal(HOME_MODELS.forging.local,true);
+  assert.equal(HOME_MODELS.forging.version,modelOrder().version);
+  const start=x.store.getProfile(x.a);
+  for(const model of PATTERN_ROOMS)for(const piece of model.pieces){
+    const item=patterns.find(p=>p.id===piece.id);
+    assert.equal(item.modelId,model.id);assert.equal(item.slot,piece.slot);assert.equal(item.name,piece.name);
+    assert.equal('price' in item,false);assert.equal(furniture.some(p=>p.id===item.id),false);
+    const cost=HOME_MODELS.forging.costs[piece.group];
+    assert.deepEqual(cost,MODEL_MATERIALS.filter(m=>m.group===piece.group).map(m=>({id:m.id,quantity:1})));
+    const donor=all.find(p=>p.id!==piece.id&&p.group===piece.group);
+    const day=x.view().workshop.day;
+    x.action({...play(model,piece),day});
+    x.action({...play(PATTERN_ROOMS.find(r=>r.pieces.includes(donor)),donor),day});
+    const result=x.action(modelOrder(model,piece));
+    assert.deepEqual(result.receipt.materials,cost);
+    assert.equal(result.receipt.pieceId,piece.id);assert.equal(result.receipt.modelId,model.id);
+    assert.equal(result.receipt.account,x.a);assert.equal(result.receipt.id,result.receiptId);
+    assert.equal(result.replayed,false);assert.equal(result.profile.coins,start.coins);
+    assert.deepEqual(result.home.inventory.find(p=>p.itemId===item.id),{itemId:item.id,owned:1,available:1});
+    assert.ok(Object.values(result.home.workshop.quantities).every(n=>n===0));
+    assert.deepEqual(result.profile.inventory.furniture.at(-1),[piece.id,piece.name,0,'Infinity']);
+    const pos={itemId:item.id,action:'place',room,x:piece.x,y:piece.y,rotation:piece.rotation};
+    const {placement}=x.action(pos);
+    assert.throws(()=>x.action(pos),{code:'FURNITURE_UNAVAILABLE'});
+    const move={action:'move',placementId:placement.id,x:402,y:451,rotation:180};
+    assert.equal(x.action(move).placement.rotation,180);
+    assert.throws(()=>x.action({...move,y:100}),{code:'INVALID_HOME_POSITION'});
+    assert.equal(x.action({action:'store',placementId:placement.id}).home.placements.length,0);
+    x.tick(86400000);
+  }
+  assert.equal(x.store.getProfile(x.a).inventory.furniture.length,126);
+  assert.equal(x.store.getProfile(x.a).coins,start.coins);
+  assert.equal(x.store.getProfile(x.b).inventory.furniture.length,0);
+});
+
+test('workshop: stale, insufficient, foreign and duplicate orders are atomic across restart, not shop stock',t=>{
+  const x=fixture(t,true),order=modelOrder(),itemId=order.pieceId;
+  x.action(play());
+  const one=x.snapshot();
+  assert.throws(()=>x.action(order),{code:'PATTERN_MATERIAL_SHORT'});
+  assert.deepEqual(x.snapshot(),one);
+  x.action(play(first,first.pieces[2]));
+  x.enter(x.a,x.b);
+  assert.throws(()=>x.action(order),{code:'MODEL_OWNER_REQUIRED'});
+  x.enter();
+  const both=x.snapshot();
+  for(const [extra,code] of [
+    [{owner:x.b},'UNKNOWN_FIELD'],[{price:1},'UNKNOWN_FIELD'],[{materials:[]},'UNKNOWN_FIELD'],
+    [{requestId:''},'INVALID_REQUEST_ID'],[{version:'other'},'PATTERN_RULE_CHANGED'],
+    [{modelId:'tour-study'},'MODEL_ITEM_NOT_FOUND'],[{modelId:PATTERN_ROOMS[1].id},'MODEL_ITEM_NOT_FOUND'],
+    [{pieceId:'constructor'},'MODEL_ITEM_NOT_FOUND'],[{pieceId:30010296},'MODEL_ITEM_NOT_FOUND']
+  ])assert.throws(()=>x.action({...order,...extra}),{code});
+  assert.deepEqual(x.snapshot(),both);
+  const crafted=x.action(order);
+  x.restart();
+  const retry=x.action({...order,requestId:order.requestId.toUpperCase()});
+  assert.equal(retry.replayed,true);assert.deepEqual(retry.receipt,crafted.receipt);
+  assert.deepEqual({...retry,replayed:false},crafted);
+  const final=x.snapshot();
+  assert.throws(()=>x.action({...order,pieceId:first.pieces[2].id}),{code:'PATTERN_REQUEST_CONFLICT'});
+  assert.throws(()=>x.action(modelOrder()),{code:'PATTERN_OWNED'});
+  assert.throws(()=>x.action({action:'buy',itemId}),{code:'FURNITURE_NOT_FOUND'});
+  assert.throws(()=>x.action({action:'sellFurniture',room,itemId}),{code:'FURNITURE_NOT_FOUND'});
+  assert.throws(()=>x.store.giftHome(x.a,{recipient:x.b,itemId,quantity:1}),{code:'FURNITURE_NOT_FOUND'});
+  assert.deepEqual(x.snapshot(),final);
+  const cmd={action:'place',room,itemId,x:416,y:398};
+  assert.throws(()=>x.action(cmd,x.b),{code:'FURNITURE_UNAVAILABLE'});
+  const placed=x.action(cmd);
+  x.restart();
+  const guest=x.store.getHome(x.b,x.a).home;
+  assert.deepEqual(guest.placements,[placed.placement]);assert.ok(!guest.workshop);
+  assert.equal(guest.inventory.some(i=>i.itemId===itemId),false);
+  assert.deepEqual(x.action(order).home.placements,[placed.placement]);
+  assert.deepEqual(x.store.getProfile(x.a),placed.profile);
+});
+
+test('workshop: a full warehouse keeps both materials and leaves the ticket unspent',t=>{
+  const x=fixture(t);
+  for(const quantity of [99,99,2])x.action({action:'buy',itemId:'14383',quantity});
+  x.action(play());x.action(play(first,first.pieces[2]));
+  const order=modelOrder(),before=x.snapshot();
+  assert.throws(()=>x.action(order),{code:'FURNITURE_CAPACITY'});
+  assert.deepEqual(x.snapshot(),before);
+  x.store.giftHome(x.a,{recipient:x.b,itemId:'14383',quantity:1});
+  assert.equal(x.action(order).replayed,false);
+});
+
+test('workshop: HTTP simultaneous confirmation from a public map makes only one piece without a home broadcast',async t=>{
+  const x=fixture(t),changes=[],{store}=x;
+  const server=createServer(createApi({store,rateLimits:false,now:x.now,onHomeChanged:id=>changes.push(id)}));
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const origin='http://127.0.0.1:'+server.address().port,cookie='box_session='+store.createSession(x.a).token;
+  const post=async body=>{
+    const res=await fetch(origin+'/api/home/action',{method:'POST',headers:{origin,cookie,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await res.json();assert.equal(res.status,200,JSON.stringify(data.error));return data;
+  };
+  await post(play());await post(play(first,first.pieces[2]));
+  store.savePosition(x.a,{scene:'1',server:1,x:512,y:429,direction:5});
+  const body=modelOrder(),both=await Promise.all([post(body),post(body)]);
+  assert.equal(both.filter(r=>r.replayed).length,1);
+  assert.deepEqual(both[0].receipt,both[1].receipt);
+  assert.equal(store.getProfile(x.a).inventory.furniture.length,1);assert.deepEqual(changes,[]);
+  x.enter();await post({action:'place',room,itemId:body.pieceId,x:452,y:432});
+  assert.deepEqual(changes,[x.a]);
 });

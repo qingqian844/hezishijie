@@ -684,3 +684,26 @@ test('车站和漂流瓶共用按场景载入的动作脚本，失败后重试�
   assert.equal(tags.length,3);assert.equal(links.length,1);
   assert.ok(!api.supports('home'));
 });
+
+test('家具工坊按需载入，打开房间不下载，失败后只重试缺少的模块',async()=>{
+  const h=harness(),doc=h.context.document,api=h.context.BoxSceneLoading,links=[],tags=[];
+  const marker=doc.createElement('meta');marker.id='craftFurnitureStylesAnchor';h.body.append(marker);
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
+  assert.ok(html.includes('id="craftFurnitureStylesAnchor"'));assert.ok(!html.includes('local-craft-furniture.'));
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  doc.head={querySelectorAll(){return links;},insertBefore(link,before){assert.equal(before,marker);links.push(link);},appendChild(tag){tags.push(tag);}};
+  await api.prepareStyles('mushroom1');assert.equal(tags.length+links.length,0);
+  const a=api.prepareFurniture(),b=api.prepareFurniture();
+  assert.equal(links.length,1);assert.equal(tags.length,1);
+  for(const url of [links[0].href,tags[0].src]){
+    assert.ok(game.includes('/legacy/'+url));assert.ok(!gameEntry.includes('/legacy/'+url));
+    assert.ok(fs.existsSync(path.join(legacy,url.split('?')[0])));
+  }
+  links[0].onload();tags[0].onerror();
+  await Promise.all([a,b].map(p=>assert.rejects(p,/家具配方/)));
+  const retry=api.prepareFurniture();
+  assert.equal(links.length,1);assert.equal(tags.length,2);
+  vm.runInContext(fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8'),h.context);
+  tags[1].onload();await retry;await api.prepareFurniture();assert.equal(tags.length,2);
+});

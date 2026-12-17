@@ -192,7 +192,33 @@ export const PATTERN_ROOMS=Object.freeze([
   ])
 ]);
 
+// These are the finished objects pictured in the model houses, never shop
+// offers. Only the catalogue IDs, names and material families survive. The
+// pairing and the one-per-design rule below are explicit local rules.
+const patternCategories={
+  cabinet:['bookcase','rack','closet','drawers'],
+  seating:['sofa','seat','swing','stool','table','desk','lounge','cube'],
+  bed:['bed','den'],lights:['lamp','tv','cooker','fridge','washer','cooler'],
+  decoration:['rug','mirror','teddy','heart','painting','clock']
+};
+export const PATTERN_FURNITURE=Object.freeze(PATTERN_ROOMS.flatMap(model=>
+  model.pieces.map(({id,name,width,height,shape,slot,y})=>Object.freeze({
+    id,name,width,height,modelId:model.id,cols:model.cols,rows:model.rows,slot,
+    category:Object.keys(patternCategories).find(k=>patternCategories[k].includes(shape))||'other',
+    ...(y<260?{wallMinY:Math.max(150,height)}:{})
+  }))
+));
+const patternsById=new Map(PATTERN_FURNITURE.map(item=>[item.id,item]));
+export const patternFurniture=id=>patternsById.get(id);
+const costs=Object.fromEntries([...new Set(MODEL_MATERIALS.map(m=>m.group))].map(group=>[
+  group,Object.freeze(MODEL_MATERIALS.filter(m=>m.group===group).map(({id})=>Object.freeze({id,quantity:1})))
+]));
+export const PATTERN_FORGING=Object.freeze({
+  local:true,version:'local-pattern-v1',limit:1,costs:Object.freeze(costs)
+});
+
 export const HOME_MODELS=Object.freeze({
+  forging:PATTERN_FORGING,
   rooms:Object.freeze([...ROOM_TOURS,...PATTERN_ROOMS]),materials:MODEL_MATERIALS,
   categories:Object.freeze(['客厅','卫生间','厨房','卧室','书房','休闲','特殊'])
 });

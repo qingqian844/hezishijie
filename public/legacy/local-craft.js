@@ -4,7 +4,7 @@
   const PRESENTATION=Object.freeze({crafting:2450,complete:2050,received:1800});
   const EFFECT_ART=Object.freeze({crafting:'craft-forge-box-v2.png',complete:'craft-complete-box-v2.png'});
   let opts={},catalog=null,state=null,layer=null,panel=null,shown=false,busy=false,version=0,viewSerial=0,adopting=false,returnFocus=null,error='',category='caps',pageIndex=0,reward=null,artBatch=null;const tickets=new Map(),seenReceipts=new Set(),rewardTimers=new Set();
-  let quote=null,returnToBag=null,stopWatching=null,loadedRevision=-1;
+  let furniture=null,quote=null,returnToBag=null,stopWatching=null,loadedRevision=-1;
   const make=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls||'';if(text!==undefined)node.textContent=String(text);return node;};
   const button=(cls,label,fn,text=label)=>{const node=make('button',cls,text);node.type='button';node.setAttribute('aria-label',label);node.addEventListener('click',fn);return node;};
   const profile=()=>root.BoxAPI?.getProfile?.()||{},identity=()=>String(profile().account||'');
@@ -69,20 +69,66 @@
     onReturn?.();
   }
   function close(){
-    shown=false;version++;artBatch=null;clearReward();returnToBag=null;quote=null;loadedRevision=-1;
+    shown=false;version++;furniture=null;artBatch=null;clearReward();returnToBag=null;quote=null;loadedRevision=-1;
     stopWatching?.();stopWatching=null;
     if(panel)walletService()?.close?.({owner:panel});
     layer?.remove();layer=null;panel=null;busy=false;error='';state=null;pageIndex=0;
     if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;
   }
-  function key(event){if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(quote){quote=null;render();}else exit();}else if(event.key==='Tab'){const controls=[...(panel.querySelector('.craft-confirm')||panel).querySelectorAll('button:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===panel||document.activeElement===first)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===panel||document.activeElement===last)){event.preventDefault();first?.focus();}}}
+  function key(event){if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(quote){quote=null;render();}else if(!furniture?.cancel())exit();}else if(event.key==='Tab'){const controls=[...(panel.querySelector('.craft-confirm')||panel).querySelectorAll(furniture?'button:not(:disabled),select:not(:disabled)':'button:not(:disabled)')],first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===panel||document.activeElement===first)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===panel||document.activeElement===last)){event.preventDefault();first?.focus();}}}
+  function switchBook(id){
+    if(category===id||busy||quote||!shown)return;
+    version++;pageIndex=0;clearReward();error='';furniture=null;category=id;
+    if(id==='furniture')return openFurniture();
+    if(!state||loadedRevision!==profile().revision){state=null;render();refresh();}
+    else render();
+  }
+  async function openFurniture(pieceId){
+    if(!shown)return;
+    const token=++version,place=scope(),host=panel;
+    category='furniture';furniture=null;render();
+    const live=()=>shown&&version===token&&category==='furniture'&&scope()===place&&panel===host;
+    const waiting=make('div','craft-furniture-wait','正在打开家具配方…');
+    host.append(waiting);
+    const setLocked=value=>{
+      if(!live())return;
+      for(const tab of host.querySelectorAll('.craft-tab'))tab.disabled=value;
+    };
+    try{
+      await root.BoxSceneLoading?.prepareFurniture?.();
+      if(!live())return;
+      if(!root.BoxCraftFurniture?.init)throw Error('家具配方暂时没有载入。');
+      waiting.remove();
+      furniture=root.BoxCraftFurniture.init({panel:host,make,button,live,close,tickets,pieceId,setLocked});
+      await furniture.refresh();
+    }catch(e){
+      if(!live())return;
+      setLocked(false);
+      waiting.textContent=e.message||'家具配方载入失败。';
+      waiting.append(button('craft-retry','重新载入家具配方',()=>{if(live())openFurniture(pieceId);},'重试'));
+      if(!waiting.isConnected)host.append(waiting);
+    }
+  }
   async function open(options={}){
     if(shown)return;opts.closePanels?.();opts.stop?.();shown=true;returnToBag=options?.returnToBag||null;error='';state=null;category='caps';pageIndex=0;clearReward();returnFocus=document.activeElement;layer=make('div','craft-layer');layer.id='craftLayer';panel=make('section','craft-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','公民打造');panel.tabIndex=-1;layer.append(panel);for(const event of ['click','pointerdown','wheel'])layer.addEventListener(event,e=>e.stopPropagation());layer.addEventListener('keydown',key);(opts.container||document.body).append(layer);preloadEffectArt();
-    stopWatching=walletService()?.subscribe(()=>{if(shown&&!adopting&&!busy)render();},{immediate:false});
+    stopWatching=walletService()?.subscribe(()=>{
+      if(!shown||adopting||busy)return;
+      if(category==='caps')render();
+      else{
+        const balance=panel.querySelector('.craft-crystals'),amount=walletAmount();
+        if(balance){balance.textContent=amount??'—';balance.setAttribute('aria-label',amount===null?'盒晶余额暂不可用':'当前盒晶：'+amount);}
+      }
+    },{immediate:false});
+    if(options?.pieceId||options?.furniture){
+      panel.focus();
+      if(walletAmount()===null)walletService()?.refresh?.().catch(()=>{});
+      return openFurniture(options.pieceId);
+    }
     render();panel.focus();await refresh();
   }
   async function refresh(notice=''){
     if(!shown||busy)return;
+    if(category==='furniture')return furniture?.refresh();
     clearReward();quote=null;const token=++version,account=identity(),requestScope=scope(),wallet=walletService(),walletScope=wallet?.capture();
     try{
     if(!catalog)catalog=await root.BoxAPI.request('/api/craft/catalog',{adoptProfile:false});
@@ -188,10 +234,13 @@
     const recharge=button('craft-recharge','兑换盒晶',current(exchange));
     recharge.disabled=locked||!wallet;
     panel.append(make('span','craft-balance-label','当前盒晶'),balance,recharge);
-    for(const [id,label] of [['caps','盒帽'],['furniture','家具']]){const tab=button('craft-tab craft-tab-'+id,label,current(()=>{category=id;pageIndex=0;clearReward();error='';render();}));tab.setAttribute('aria-pressed',String(category===id));tab.disabled=locked;panel.append(tab);}
+    for(const [id,label] of [['caps','盒帽'],['furniture','家具']]){const tab=button('craft-tab craft-tab-'+id,label,current(()=>switchBook(id)));tab.setAttribute('aria-pressed',String(category===id));tab.disabled=locked;panel.append(tab);}
+    if(category==='furniture'){
+      recharge.disabled=true;recharge.textContent='免盒晶';recharge.setAttribute('aria-label','打造家具不扣盒晶');
+      return;
+    }
     const pageSize=catalog?.rules?.pageSize||4,available=catalog&&displayState?catalog.recipes.filter(recipe=>!displayState.recipes.find(item=>item.id===recipe.id)?.owned):[],pageCount=Math.max(1,Math.ceil(available.length/pageSize));pageIndex=Math.max(0,Math.min(pageIndex,pageCount-1));
     if(!catalog||!displayState){panel.append(make('p','craft-loading',error||'正在读取打造配方…'));if(error)panel.append(button('craft-retry','重新读取打造资料',refresh,'重新读取'));}
-    else if(category==='furniture')panel.append(make('p','craft-loading','家具配方暂未上架'));
     else if(!available.length)panel.append(make('p','craft-loading','你已拥有这里的盒帽'));
     else for(const [index,recipe] of available.slice(pageIndex*pageSize,(pageIndex+1)*pageSize).entries()){
       const row=make('div','craft-row');row.dataset.recipeId=recipe.id;row.style.top=(90+index*103)+'px';const item=make('div','craft-item');item.append(recipeImage(recipe),make('b','',recipe.name));row.append(item);
@@ -208,6 +257,7 @@
     if(error&&catalog&&state){const message=make('p','craft-message',error);message.setAttribute('role','status');panel.append(message);}const focusControl=[...panel.querySelectorAll('button:not(:disabled)')].find(node=>node.getAttribute('aria-label')===focus);if(focusControl)focusControl.focus();else if(focus)panel.focus();
   }
   function init(options={}){opts={...opts,...options};if(!init.ready){init.ready=true;let account=identity(),room=scope();root.addEventListener('box:profile',()=>{const next=scope();if(identity()!==account){account=identity();room=next;tickets.clear();close();}else if(next!==room){room=next;close();}else if(shown&&!busy&&!adopting){
+      if(category==='furniture'){furniture?.changed();return;}
       // The craft HTTP response and its websocket profile echo can arrive in either order.
       if(Number.isSafeInteger(profile().revision)&&profile().revision<=loadedRevision)return;
       refresh();

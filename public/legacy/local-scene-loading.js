@@ -221,5 +221,11 @@
     root.addEventListener('pageshow',()=>{hidden=false;});
     return {start,prepare,cancel,sourceFor(src){return cache.get(src)?.ready?cache.get(src).url||src:src;},get active(){return !!job;},get ready(){return job?.promise||Promise.resolve(true);}};
   }
-  root.BoxSceneLoading={create,prepareStyles};
+  function prepareFurniture(){
+    return Promise.all([
+      ...loadGroup({id:'craftFurniture',title:'家具配方',files:['local-craft-furniture.css?v=video-156']}),
+      loadActivity('local-craft-furniture.js?v=video-156','BoxCraftFurniture','家具配方','init')
+    ]);
+  }
+  root.BoxSceneLoading={create,prepareStyles,prepareFurniture};
 })(typeof window==='undefined'?globalThis:window);

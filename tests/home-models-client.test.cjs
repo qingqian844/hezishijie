@@ -5,8 +5,8 @@ const {setup,button,shopCard,settle}=require('./helpers/home-client-fixture.cjs'
 async function open(initial='models',options={},load=true){
   const {lifeCatalog}=await import('../server/life-catalog.mjs');
   const {HOME_MODELS}=await import('../server/home-model-catalog.mjs');
-  const {rules,furniture,themes,showroomPreviews}=lifeCatalog();
-  const e=setup({rules,furnitureCatalog:furniture,themeCatalog:themes,showroomPreviews,initialScene:'mushroom1',...options});
+  const {rules,furniture,patterns,themes,showroomPreviews}=lifeCatalog();
+  const e=setup({rules,furnitureCatalog:furniture,patterns,themeCatalog:themes,showroomPreviews,initialScene:'mushroom1',...options});
   e.state.workshop={day:'2026-12-14',quantities:{},explored:[],collected:{}};
   e.catalog=HOME_MODELS;e.audio=[];
   e.context.BoxMusicWeek={audition:key=>e.audio.push(key)};
@@ -304,4 +304,51 @@ test('a bulletin house arrival is invalid after switching stations',async()=>{
   e.context.BoxSocial={goHome:options=>{trip=options;}};
   e.api.musicVisit();await e.enter('mushroom1');e.adopt({...e.profile,server:93});
   await trip.onReady();assert.equal(e.get('#homeLayer'),null);
+});
+
+test('workshop: open a selected recipe from any sample, then return to the requested material or stock',async()=>{
+  const e=await open('models',{inventory:[{itemId:'30010296',owned:1,available:1}]});
+  const books=[];e.context.BoxCraft={open:({pieceId})=>books.push(pieceId)};
+  press(e,'参观音乐客厅');press(e,'选择多彩架子鼓，2号');press(e,'查看配方');
+  assert.deepEqual(books,['30010299']);assert.equal(e.api.visible,false);
+  const finding=e.api.workshopVisit({group:'休闲',pieceId:'30010299'});
+  assert.equal(e.requests.at(-1).url,'/api/home');
+  e.ack(e.requests.at(-1),{home:e.state});await finding;
+  assert.match(e.get('.home-tour-desc').textContent,/休闲/);
+  assert.equal(e.get('.home-tour-name').textContent,'多彩架子鼓');
+  e.api.close();
+  const stock=e.api.workshopVisit({itemId:'30010296'});
+  e.ack(e.requests.at(-1),{home:e.state});await stock;
+  const card=e.get('[data-item-id="30010296"]');
+  assert.equal(card.getAttribute('aria-pressed'),'true');
+  assert.match(card.querySelector('.home-pattern-image').style.backgroundImage,/32000027/);
+  assert.equal(button(e,'送礼物'),undefined);assert.equal(button(e,'出售'),undefined);
+  assert.ok(button(e,'摆放'));
+});
+test('workshop: a visitor can see but not edit the owner’s model furniture, and delayed trips are fenced',async()=>{
+  const placement={id:'p-sofa',itemId:'30010296',x:430,y:451,rotation:180,room:'mushroom1'};
+  const e=await open('warehouse',{placements:[placement]});
+  assert.ok(e.get('#homeFurniture').querySelector('.home-pattern-image'));
+  e.api.close();
+  const look=e.api.workshopVisit({group:'桌椅',pieceId:'30010296'}),slow=e.requests.at(-1);
+  e.api.setOwner('1012122');e.ack(slow,{home:e.state});
+  e.ack(e.requests.at(-1),{home:{...e.state,owner:{account:'1012122',name:'好友'}}});await look;await settle();
+  assert.equal(e.api.visible,false);assert.equal(e.get('#homeTour'),null);
+  const placed=e.get('#homeFurniture').querySelector('.home-furniture');
+  assert.ok(placed.querySelector('.home-pattern-image'));
+  assert.equal(placed.disabled,true);
+});
+
+test('workshop: following missing materials in another model can go back to the original recipe',async()=>{
+  const e=await open('models'),books=[];
+  e.context.BoxCraft={open:opts=>books.push({...opts})};
+  e.state.workshop.collected={'30010296':'31000005'};
+  e.api.close();
+  const trip=e.api.workshopVisit({pieceId:'30010296',group:'桌椅'});
+  e.ack(e.requests.at(-1),{home:e.state});await trip;
+  assert.equal(e.get('.home-tour-name').textContent,'音乐魔方凳');
+  press(e,'返回音响双人沙发配方');
+  assert.deepEqual(books,[{pieceId:'30010296'}]);assert.equal(e.api.visible,false);
+  await e.open('materials');press(e,'去打造');
+  assert.deepEqual(books.at(-1),{furniture:true});assert.equal(e.api.visible,false);
 });

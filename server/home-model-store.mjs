@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
-import {MODEL_MATERIALS,PATTERN_ROOMS,ROOM_TOURS} from './home-model-catalog.mjs';
+import {MODEL_MATERIALS,PATTERN_ROOMS,ROOM_TOURS,PATTERN_FORGING} from './home-model-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const dayKey=time=>new Date(time+8*3600000).toISOString().slice(0,10);
@@ -20,11 +20,15 @@ export function workshopView(data,time){
   };
 }
 
-function collectModel(data,body,time){
+function modelPiece(body){
   const room=PATTERN_ROOMS.find(r=>r.id===body.modelId);
   const piece=room?.pieces.find(p=>p.id===body.pieceId);
   if(!piece)fail(404,'MODEL_ITEM_NOT_FOUND','请选择这间样板房里的家具');
-  const state=workshopView(data,time);
+  return piece;
+}
+
+function collectModel(data,body,time){
+  const piece=modelPiece(body),state=workshopView(data,time);
   if(body.day!==state.day)fail(409,'MODEL_DAY_CHANGED','新的一天到了，请重新查看样板房');
   if(state.collected[piece.id]){
     const material=materialById.get(state.collected[piece.id]);
@@ -41,8 +45,60 @@ function collectModel(data,body,time){
   return {materialId:material.id,message:'找到了'+material.name+' × 1，已放入材料仓库！'};
 }
 
-export function createModelHouse({transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
+export function createModelHouse({db,one,run,transaction,fields,now,requireProfile,persist,readHome,saveHome,homeView,
   available,coordinates,furnitureById}){
+  db.exec(`CREATE TABLE IF NOT EXISTS home_pattern_receipts(
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
+    piece_id TEXT NOT NULL, receipt TEXT NOT NULL CHECK(json_valid(receipt)),
+    PRIMARY KEY(account,request_id), UNIQUE(account,piece_id)) STRICT;`);
+
+  // The public crafting board may be used outside the home. In someone
+  // else's home, never read their workshop or pretend to act as its owner.
+  function forge(account,body){
+    fields(body,['action','version','modelId','pieceId','requestId']);
+    if(typeof body.requestId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.requestId))
+      fail(400,'INVALID_REQUEST_ID','请重新确认家具打造');
+    const requestId=body.requestId.toLowerCase();
+    return transaction(()=>{
+      const profile=requireProfile(account),time=now();
+      if(profile.visitOwner&&profile.visitOwner!==account)
+        fail(403,'MODEL_OWNER_REQUIRED','请先离开好友的小家再打造。');
+      const data=readHome(account);
+      const reply=(receipt,replayed)=>({profile,home:homeView(profile,data,time),serverTime:time,
+        receipt,receiptId:receipt.id,replayed,message:receipt.name+'已放入家具仓库。'});
+      const previous=one('SELECT receipt FROM home_pattern_receipts WHERE account=? AND request_id=?',account,requestId);
+      if(previous){
+        const saved=JSON.parse(previous.receipt);
+        if(body.pieceId!==saved.pieceId||body.modelId!==saved.modelId||body.version!==saved.version)
+          fail(409,'PATTERN_REQUEST_CONFLICT','本次确认已用于其他配方，请重新选择。');
+        return reply(saved,true);
+      }
+      const {version,costs}=PATTERN_FORGING;
+      if(body.version!==version)fail(409,'PATTERN_RULE_CHANGED','配方已更新，请重新查看。');
+      const piece=modelPiece(body);
+      const stock=profile.inventory.furniture;
+      if(stock.some(row=>row?.[0]===piece.id)||
+          one('SELECT 1 FROM home_pattern_receipts WHERE account=? AND piece_id=?',account,piece.id))
+        fail(409,'PATTERN_OWNED','这件家具已经打造过了，请到家具仓库查看。');
+      if(stock.length>=LIFE_RULES.maxFurniture)fail(409,'FURNITURE_CAPACITY','家具仓库已满，请先整理仓库。');
+      const state=workshopView(data,time),materials=costs[piece.group];
+      for(const {id,quantity} of materials){
+        const held=state.quantities[id];
+        if(!Number.isSafeInteger(held)||held<quantity)
+          fail(409,'PATTERN_MATERIAL_SHORT',materialById.get(id).name+'不足，去样板房找找吧。');
+      }
+      for(const {id,quantity} of materials)state.quantities[id]-=quantity;
+      data.workshop=state;
+      stock.push([piece.id,piece.name,0,'Infinity']);
+      const receipt={id:randomUUID(),account,requestId,version,modelId:body.modelId,pieceId:piece.id,
+        name:piece.name,materials,createdAt:time};
+      run('INSERT INTO home_pattern_receipts VALUES(?,?,?,?)',account,requestId,piece.id,JSON.stringify(receipt));
+      saveHome(account,data,time);
+      persist(profile);
+      return reply(receipt,false);
+    });
+  }
+
   function applyTour(profile,data,body){
     const tour=ROOM_TOURS.find(r=>r.id===body.modelId);
     if(!tour)fail(404,'TOUR_NOT_FOUND','请选择可布置的房间');
@@ -65,6 +121,7 @@ export function createModelHouse({transaction,fields,now,requireProfile,persist,
     return {modelId:tour.id,placed:slots.length,message:'已摆好 '+slots.length+' 件已有家具，没有更换墙面或购买物品。'};
   }
   return function modelAction(account,body){
+    if(body.action==='craftModel')return forge(account,body);
     const touring=body.action==='applyTour';
     fields(body,['action','modelId','room',...(touring?['slots']:['pieceId','day'])]);
     return transaction(()=>{
