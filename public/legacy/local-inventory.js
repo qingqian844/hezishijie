@@ -451,8 +451,18 @@
     if(!initialized||!stockPages.has(filter)||!inventoryVisible())return;
     previewToken++;refresh();
   }
+  const fieldNotes=new Map([
+    ['71000008','中央车站 · 翻找垃圾箱，可用于打造黑墨水。'],
+    ['71000014','中央车站 · 给小狗挠痒痒，可用于打造盒帽。'],
+    ['71000017','中央车站 · 修理垃圾箱，可用于打造盒帽。'],
+    ['71000013','中央车站 · 清理垃圾箱，可用于打造牛皮纸帽、红兔兔和防毒面具。'],
+    ['71000012','中央车站 · 点小狗，选「逗一下」。'],
+    ['71000016','中央车站 · 点垃圾箱，选「查看」。'],
+    ['71000019','中央车站 · 点垃圾箱或小狗，选「涂鸦」。'],
+    ['71000021','给中央车站的小狗或干巴巴湿地的漂流瓶提问。']
+  ]);
   function materialPage(id){
-    if(/^710000(?:0[89]|1[134578]|2[0-9]|30)$/.test(id))return 'citizen';
+    if(/^710000(?:0[89]|1[1-9]|2[0-9]|30)$/.test(id))return 'citizen';
     if(/^430000(?:5[1-9]|6\d|70)$/.test(id))return 'car';
     return '';
   }
@@ -481,6 +491,7 @@
       if (kind==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='绿洲打风沙怪获得，可卖给火焰山的七大大（每件 12 盒币）。';
       if(kind==='items'&&/^1600[6-9]$/.test(id))item.description='在游戏大棚的抓娃娃机获得。可以拿到跳蚤市场摆摊。';
+      if(kind==='items'&&fieldNotes.has(id))item.description=fieldNotes.get(id);
       if(kind==='items'&&islandNotes.has(id))item.description=islandNotes.get(id);
       if(kind==='items'&&growthNotes.has(id))item.description=growthNotes.get(id);
       if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);
@@ -540,6 +551,7 @@
     ids.forEach((id,slot)=>materialArt.set(id,{sheet,cols,slot}));
   }
   registerMaterials('life/episode2/craft-materials-v1.png',3,['71000017','71000011','71000013','71000015','71000009']);
+  registerMaterials('UI/item/field-materials.svg',2,['71000012','71000016','71000019']);
   registerMaterials('UI/item/wetland-materials.svg',2,['71000018','71000020','71000021','71000022']);
   registerMaterials('UI/item/oasis-finds.svg',4,['12045','12046','12047','12048','12049','12050','12051']);
   registerMaterials('UI/item/profession-materials.svg',4,['71000023','71000024','71000025','71000026','71000027','71000028','71000030']);

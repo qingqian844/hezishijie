@@ -327,3 +327,17 @@ test('抓娃娃机的水果按道具数量展示，香蕉不进入魔法页，�
   });
   e.tabs[1].click();assert.equal(e.nodes.get('#bpList').children.length,0);
 });
+
+test('车站新增材料归类到公民，有独立图标、操作说明，重复互动按实际个数显示',async()=>{
+  const items=[['劣等药材','71000012',3],['残缺蜘蛛脚','71000016',3],['劣等香味菇','71000019',3]];
+  items.push([...items[2]]);
+  const e=setup({items});await settle();
+  e.categories[2].click();e.tabs[2].click();assert.equal(e.nodes.get('#bpList').children.length,0);
+  e.categories[6].click();e.tabs[1].click();const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['1','1','2']);
+  assert.equal(new Set(slots.map(slot=>slot.children[0].children[0].style.backgroundPosition)).size,3);
+  for(const [i,action] of ['逗一下','查看','涂鸦'].entries()){
+    assert.match(slots[i].children[0].children[0].style.backgroundImage,/field-materials\.svg/);
+    assert.ok(slots[i].children[2].children[1].textContent.includes(action));
+  }
+});

@@ -71,7 +71,16 @@
     window.BoxPost?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
     window.BoxSpiritLearning?.init({profile:profile,stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();}});window.BoxFarmFlip?.init({profile:profile,stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},onReward:()=>window.BoxFarm.refresh()});window.BoxFarmGuide?.init({profile:profile});window.BoxFarmDelivery?.init({profile:profile});
     window.BoxSpiritChat?.init({stopMovement:()=>window.BoxGame.stop()});
-    window.BoxStationInteractions?.init({container:document.getElementById('mapContainer')});
+    // Preparation alone must not start listeners or read a different scene.
+    // After the first matching commit the module handles subsequent changes.
+    function enterField(){
+      const field=window.BoxStationInteractions;
+      if(!field?.supports(window.BoxScenes?.current))return;
+      field.init({container:document.getElementById('mapContainer')});
+      window.removeEventListener('box:scenechanged',enterField);
+    }
+    window.addEventListener('box:scenechanged',enterField);
+    enterField();
     window.BoxGarageGrowth?.init({profile:profile,applyProfile:p=>BoxAPI.adopt(p),onOpenTransport:()=>window.BoxCompanions.openGarage(),stopMovement:()=>window.BoxGame.stop()});
     window.BoxGaragePK?.init({profile:profile});
     window.BoxGarageWorkshop?.init({profile:profile});

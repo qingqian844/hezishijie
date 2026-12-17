@@ -11,7 +11,6 @@
 .station-interaction-panel{position:absolute;left:302px;top:162px;width:420px;min-height:286px;padding:24px 25px 22px 123px;border:3px solid #9b693b;border-radius:18px;background:linear-gradient(#fff9df,#f7e9b7);box-shadow:0 4px 0 #603c275e,0 8px 22px #46352642;outline:none}
 .station-interaction-title{margin:0 18px 14px 0;font-size:21px;line-height:27px;font-weight:bold}
 #mapContainer img.station-interaction-panel-art{position:absolute;left:24px;top:67px;width:74px;height:100px;margin:0;object-fit:contain;pointer-events:none}
-.station-interaction-description{margin:0 0 13px;line-height:22px;min-height:44px;overflow-wrap:anywhere}
 .station-interaction-status{margin:0 0 9px;font-size:12px;line-height:20px;color:#745331}
 .station-interaction-notice{margin:0 0 14px;min-height:40px;max-height:84px;overflow:auto;font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
 #stationInteractionsLayer button{font:inherit;touch-action:manipulation;cursor:pointer}
@@ -43,3 +42,16 @@
 .station-bottle-panel .station-interaction-status{font-size:13px;color:#446040}
 .station-bottle-panel .station-interaction-notice{min-height:24px;margin-bottom:8px}
 .station-bottle-panel .station-interaction-action{display:inline-block;margin:0 20px 0 0;font-size:16px!important}
+
+/* The same two props stay on the station platform. Keep the primary
+   action and its alternatives within reach above the chat bar. */
+.station-action-panel{left:273px;top:103px;width:478px;padding:19px 24px 21px 119px;background:linear-gradient(#fffbe5,#ffedb6);border-color:#93622e}
+.station-action-panel .station-interaction-title{margin-bottom:11px}
+#mapContainer .station-action-panel img.station-interaction-panel-art{left:17px;top:68px;width:87px;height:115px;filter:drop-shadow(0 6px 2px #794a203f)}
+.station-action-panel .station-bottle-choice{color:#69451d;border-color:#cda769;background:#fff9e1;box-shadow:0 2px 0 #b881433d}
+.station-action-panel .station-bottle-choice[aria-pressed="true"]{background:linear-gradient(#a95b20,#8f4115);border-color:#883f0e;color:white;box-shadow:inset 0 0 0 1px #f9d27c}
+.station-action-panel .station-bottle-choice:not(:disabled):hover{border-color:#a15d18;box-shadow:0 0 0 2px #efb35499}
+.station-action-panel .station-interaction-status{font-size:13px;margin-bottom:4px}
+.station-action-panel .station-interaction-notice{min-height:24px;margin-bottom:8px;color:#583517}
+.station-action-panel .station-interaction-action{display:inline-block;margin:0 20px 0 0;font-size:16px!important}
+.station-action-panel .station-interaction-refresh{color:#70411b}

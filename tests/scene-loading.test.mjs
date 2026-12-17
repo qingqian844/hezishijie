@@ -646,3 +646,28 @@ test('flea picker and fifty rooms share two lazy scripts and styles, with indepe
   for(let i=1;i<=50;i++)await prepare('shichang'+String(i).padStart(2,'0'));
   assert.equal(tags.length,3);assert.equal(links.length,2);
 });
+
+test('车站和漂流瓶共用按场景载入的动作脚本，失败后重试，不阻塞无关场景',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[],tags=[];
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  const marker=doc.createElement('meta');marker.id='fieldStylesAnchor';h.body.append(marker);
+  assert.ok(html.includes('id="fieldStylesAnchor"'));assert.ok(!/local-station-interactions\.(js|css)/.test(html));
+  doc.head={querySelectorAll(){return links;},insertBefore(link,before){assert.equal(before,marker);links.push(link);},appendChild(tag){tags.push(tag);}};
+  await styles('home');assert.equal(tags.length,0);assert.equal(links.length,0);
+  const first=styles('1'),again=styles('7');
+  assert.equal(links.length,1);assert.equal(tags.length,1);
+  for(const url of [links[0].href,tags[0].src]){
+    assert.ok(game.includes('/legacy/'+url));assert.ok(!gameEntry.includes('/legacy/'+url));
+    assert.ok(fs.existsSync(path.join(legacy,url.split('?')[0])));
+  }
+  links[0].onload();tags[0].onerror();await Promise.all([first,again].map(p=>assert.rejects(p,/物件互动/)));
+  const retry=styles('7');
+  assert.equal(links.length,1);assert.equal(tags.length,2);
+  const script=fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8');
+  vm.runInContext(script,h.context);const api=h.context.BoxStationInteractions;assert.equal(api.visible,false);
+  tags[1].onload();await retry;await styles('1');assert.equal(tags.length,2);
+  vm.runInContext(script,h.context);assert.equal(h.context.BoxStationInteractions,api);
+  assert.ok(api.supports('1')&&api.supports('7'));assert.ok(!api.supports('home'));
+});

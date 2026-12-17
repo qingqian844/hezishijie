@@ -191,3 +191,19 @@ test('restoring a room from a save waits for its styles and retries after an err
   styles.resolve();await h.flush();assert.equal(h.scripts.length,1);
   h.loadScript();await h.flush();h.loaded();await task;assert.equal(h.sockets,1);
 });
+
+test('物件互动按首次正式进场初始化，预加载、取消或重复进场不重复绑定',async()=>{
+  for(const initial of ['1','coffee2']){
+    const h=harness();h.profile.scene=initial;
+    let count=0;
+    const install=()=>{h.window.BoxStationInteractions={supports:id=>['1','7'].includes(id),init(){count++;}};};
+    if(initial==='1')install();
+    const task=h.calls[0].prepare();await h.flush();h.loadScript();await h.flush();h.loaded();await task;
+    if(initial!=='1'){
+      install();h.window.fire('box:scenechanged');assert.equal(count,0);
+      h.window.BoxScenes.current='7';h.window.fire('box:scenechanged');
+    }
+    assert.equal(count,1);
+    h.window.BoxScenes.current='1';h.window.fire('box:scenechanged');assert.equal(count,1);
+  }
+});

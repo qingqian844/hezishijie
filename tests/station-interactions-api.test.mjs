@@ -517,3 +517,73 @@ test('湿地漂流瓶：走近后按原物品表发放四种材料，跨地图�
   x.advance(60000);denied(await act(payload('pray')),429,'STATION_DAILY_LIMIT');
   x.advance(86400000);assert.equal(success(await act(payload('study'))).station.dailyUsed,1);
 });
+
+test('中央车站：七个附加动作都有自己的材料和回执，不能代做 1018，也不能借别的物件结算',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('同站伙伴');
+  await x.prerequisites(a);await x.accept(a);
+  const original=success(await x.missions(a)).missions.active;
+  const expected=[
+    ['trash','repair','71000017','丫丫棍'],['trash','clean','71000013','粗糙糯米'],
+    ['trash','inspect','71000016','残缺蜘蛛脚'],['trash','draw','71000019','劣等香味菇'],
+    ['dog','tease','71000012','劣等药材'],['dog','ask','71000021','粘粘液'],['dog','draw','71000019','劣等香味菇']
+  ];
+  const first=success(await x.state(a)),act=body=>x.request(a,PATH,{body});
+  const options=first.station.targets.flatMap(row=>row.choices);
+  assert.deepEqual(options.map(o=>[o.id,o.action,o.material.id,o.material.name]),
+    expected.map(([key,verb,id,name])=>['station-'+key+'-'+verb,verb,id,name]));
+  const repair={...x.body(),targetId:'station-trash-repair',action:'repair'};
+  denied(await act(repair),409,'STATION_DISTANCE');
+  denied(await act({...repair,action:'clean'}),400,'STATION_ACTION');
+  denied(await act({...repair,targetId:'station-dog-repair'}),400,'STATION_ACTION');
+  for(const [key,verb,id,name] of expected){
+    const targetId='station-'+key+'-'+verb;
+    const pos=first.station.targets.find(v=>v.id==='station-'+key).position;
+    x.place(a,pos);
+    const body=verb==='repair'?repair:{...x.body(),targetId,action:verb};
+    const before=count(x.profile(a),id);
+    const results=await Promise.all([act(body),act(body)]);
+    const pair=results.map(r=>success(r));
+    assert.deepEqual(pair.map(r=>r.replayed).sort(),[false,true]);
+    for(const result of pair){
+      assert.equal(result.changed,false);assert.equal(result.receipt.mission.changed,false);
+      assert.equal(result.receipt.targetId,targetId);
+      assert.deepEqual(result.receipt.material,{id,name,quantity:1});
+      assert.equal(count(result.profile,id),before+1);
+      assert.deepEqual(economic(result.profile),economic(first.profile));
+    }
+    denied(await act({...body,requestId:randomUUID()}),429,'STATION_COOLDOWN');
+  }
+  assert.deepEqual(success(await x.missions(a)).missions.active,original);
+  assert.equal(x.row('SELECT COUNT(*) AS n FROM station_interaction_receipts').n,0);
+  assert.equal(success(await x.state(a)).station.dailyUsed,7);
+  assert.equal(success(await x.state(b)).station.dailyUsed,0);
+  await x.restart();
+  x.place(a,{scene:'7',x:812,y:365});
+  assert.equal(success(await act(repair)).replayed,true);
+  denied(await act({...repair,requestId:randomUUID()}),409,'STATION_SCENE');
+  denied(await act({targetId:'wetland-ask',action:'ask',requestId:repair.requestId,version:'local-wetland-bottle-v1'}),409,'STATION_REQUEST_CONFLICT');
+  assert.equal(success(await x.state(a)).station.dailyUsed,7);
+  x.place(a,{scene:'1',x:630,y:295});
+  denied(await x.act(a,'station-trash',repair.requestId),409,'STATION_REQUEST_CONFLICT');
+  const search=success(await x.act(a));
+  assert.equal(search.receipt.mission.changed,true);assert.equal(search.station.dailyUsed,8);
+  x.advance(60000);assert.equal(success(await act({...repair,requestId:randomUUID()})).station.dailyUsed,9);
+});
+
+test('车站采集的材料可实际打造黑墨水，再次读取或重放采集不补回消耗',async t=>{
+  const x=await fixture(t),a=x.user();
+  const body={...x.body(),targetId:'station-trash-repair',action:'repair'};
+  const start=x.profile(a).coins;
+  for(let round=0;round<3;round++){
+    x.place(a,{x:630,y:295});if(round<2)success(await x.act(a));
+    if(round<2)success(await x.request(a,PATH,{body:round?{...body,requestId:randomUUID()}:body}));
+    x.place(a,{x:765,y:345});success(await x.act(a,'station-dog'));
+    x.advance(60000);
+  }
+  const recipeId='10276';
+  assert.ok(success(await x.request(a,'/api/craft')).craft.recipes.find(r=>r.id===recipeId).canCraft);
+  const made=success(await x.request(a,'/api/craft/make',{body:{recipeId,requestId:randomUUID()}}));
+  assert.equal(made.profile.coins,start-100);assert.ok(made.profile.inventory.caps.some(r=>r[0]===recipeId));
+  const retry=success(await x.request(a,PATH,{body}));assert.equal(retry.replayed,true);
+  for(const id of ['71000008','71000014','71000017'])assert.equal(count(retry.profile,id),0);
+});

@@ -22,6 +22,17 @@ const bottleTargets=freeze([
   {id:'wetland-ask',action:'ask',actionLabel:'提问',material:{id:'71000021',name:'粘粘液',quantity:1},source:'play/xmls/item/itemList.xml:59'},
   {id:'wetland-bless',action:'bless',actionLabel:'祝福',material:{id:'71000022',name:'小菇灯笼',quantity:1},source:'play/xmls/item/itemList.xml:62'}
 ].map(entry=>({...entry,label:'漂流瓶',position:{x:812,y:365}})));
+// Keep mission 1018's two canonical events separate. Other verbs reuse the
+// walk-to point, but have their own cooldown and can never be task proof.
+const stationChoices=freeze([
+  ['station-trash','repair','修理','71000017','丫丫棍',50],
+  ['station-trash','clean','清理','71000013','粗糙糯米',52],
+  ['station-trash','inspect','查看','71000016','残缺蜘蛛脚',56],
+  ['station-trash','draw','涂鸦','71000019','劣等香味菇',58],
+  ['station-dog','tease','逗一下','71000012','劣等药材',55],
+  ['station-dog','ask','提问','71000021','粘粘液',59],
+  ['station-dog','draw','涂鸦','71000019','劣等香味菇',58]
+]);
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
@@ -58,12 +69,29 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
             (target_id='wetland-study' AND action='study' AND material_id='71000020') OR
             (target_id='wetland-ask' AND action='ask' AND material_id='71000021') OR
             (target_id='wetland-bless' AND action='bless' AND material_id='71000022'))) STRICT;
+    CREATE TABLE IF NOT EXISTS field_interaction_receipts(
+      receipt_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,body_hash TEXT NOT NULL,rules_version TEXT NOT NULL,
+      target_id TEXT NOT NULL,action TEXT NOT NULL,material_id TEXT NOT NULL,
+      quantity INTEGER NOT NULL CHECK(quantity=1),scene TEXT NOT NULL,
+      server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),visit_owner TEXT NOT NULL CHECK(visit_owner=''),
+      created_at INTEGER NOT NULL CHECK(created_at>=0),detail TEXT NOT NULL CHECK(json_valid(detail)),UNIQUE(account,request_id),
+      CHECK(json_extract(detail,'$.targetId') IS target_id AND json_extract(detail,'$.action') IS action
+        AND json_extract(detail,'$.material.id') IS material_id AND json_extract(detail,'$.context.scene') IS scene)) STRICT;
+    CREATE INDEX IF NOT EXISTS field_interaction_owner_time ON field_interaction_receipts(account,created_at);
+    CREATE INDEX IF NOT EXISTS field_interaction_owner_target ON field_interaction_receipts(account,target_id,created_at);
     CREATE INDEX IF NOT EXISTS wetland_bottle_owner_time ON wetland_bottle_receipts(account,created_at);
     CREATE INDEX IF NOT EXISTS wetland_bottle_owner_target ON wetland_bottle_receipts(account,target_id,created_at);`);
   // Only the station table is a source for mission 1018. Retain its original
   // schema and use a shared per-player count, revision and request namespace.
   const station={rules:STATION_INTERACTION_RULES,targets,table:'station_interaction_receipts'};
   const wetland={rules:bottleRules,targets:bottleTargets,table:'wetland_bottle_receipts'};
+  const fieldTable='field_interaction_receipts';
+  const extras={rules:station.rules,table:fieldTable,targets:stationChoices.map(([parentId,action,actionLabel,id,name,line])=>{
+    const parent=targets.find(item=>item.id===parentId);
+    return freeze({id:parentId+'-'+action,parentId,label:parent.label,position:parent.position,action,actionLabel,
+      material:{id,name,quantity:1},source:'play/xmls/item/itemList.xml:'+line});
+  })};
   function clock(){const value=now();if(!Number.isSafeInteger(value)||value<0||value>8640000000000000-dayMs)fail(503,'STATION_CLOCK','互动时钟暂不可用');return value;}
   function profileFor(account){requireAccount(account);const profile=requireProfile(account);if(profile?.account!==account)fail(403,'STATION_ACCOUNT','请读取本人资料');return profile;}
   function inScene(profile,R){return profile.scene===R.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120&&(!profile.visitOwner||profile.visitOwner===profile.account);}
@@ -72,8 +100,9 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
   function usage(account,time){
     const start=Math.floor(time/dayMs)*dayMs,dayResetsAt=start+dayMs;
     const {n}=one(`SELECT (SELECT COUNT(*) FROM station_interaction_receipts WHERE account=? AND created_at>=? AND created_at<?)
-                        + (SELECT COUNT(*) FROM wetland_bottle_receipts WHERE account=? AND created_at>=? AND created_at<?) AS n`,
-                  account,start,dayResetsAt,account,start,dayResetsAt);
+                        + (SELECT COUNT(*) FROM wetland_bottle_receipts WHERE account=? AND created_at>=? AND created_at<?)
+                        + (SELECT COUNT(*) FROM field_interaction_receipts WHERE account=? AND created_at>=? AND created_at<?) AS n`,
+                  account,start,dayResetsAt,account,start,dayResetsAt,account,start,dayResetsAt);
     return {dailyUsed:n,dayResetsAt};
   }
   function cooldown(scope,account,targetId){
@@ -83,9 +112,14 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
   function view(profile,time){
     const scope=profile.scene===bottleRules.scene?wetland:station,{rules:R,targets}=scope;
     const daily=usage(profile.account,time),validInventory=Array.isArray(profile.inventory?.items),full=validInventory&&profile.inventory.items.length>=R.maxItems;
-    return {owner:{account:profile.account,name:profile.name},rules:R,revision:revision(profile.account),...daily,targets:targets.map(target=>{
-      const cooldownUntil=cooldown(scope,profile.account,target.id),reason=!inScene(profile,R)?'scene':!near(profile,target,R)?'distance':!validInventory?'inventory':full?'inventory-full':daily.dailyUsed>=R.maxPerDay?'daily-limit':time<cooldownUntil?'cooldown':null;
+    function option(source,target){
+      const cooldownUntil=cooldown(source,profile.account,target.id),reason=!inScene(profile,R)?'scene':!near(profile,target,R)?'distance':!validInventory?'inventory':full?'inventory-full':daily.dailyUsed>=R.maxPerDay?'daily-limit':time<cooldownUntil?'cooldown':null;
       return {...target,radius:R.radius,cooldownUntil,available:reason===null,unavailableReason:reason};
+    }
+    return {owner:{account:profile.account,name:profile.name},rules:R,revision:revision(profile.account),...daily,targets:targets.map(target=>{
+      const row=option(scope,target);
+      if(scope===station)row.choices=extras.targets.filter(item=>item.parentId===target.id).map(item=>option(extras,item));
+      return row;
     })};
   }
   function response(profile,time,extra={}){return {profile,station:view(profile,time),serverTime:time,...extra};}
@@ -98,11 +132,12 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
   function publicReceipt(row,changed=false){const detail=JSON.parse(row.detail);return {id:row.receipt_id,requestId:row.request_id,targetId:row.target_id,action:row.action,material:{...detail.material},createdAt:row.created_at,mission:{changed:changed===true}};}
   function validate(body){
     if(!body||typeof body!=='object'||Array.isArray(body)||![Object.prototype,null].includes(Object.getPrototypeOf(body))||Object.keys(body).some(key=>!['targetId','action','requestId','version'].includes(key)))fail(400,'UNKNOWN_FIELD','物件互动请求包含不允许的字段');
-    const scope=body.version===bottleRules.version?wetland:station;
+    const scope=body.version===bottleRules.version?wetland:
+      extras.targets.some(row=>row.id===body.targetId)?extras:station;
     if(body.version!==scope.rules.version)fail(409,'STATION_VERSION','物件互动规则已更新，请重新读取');
     if(!uuid(body.requestId))fail(400,'STATION_REQUEST','请使用有效的互动请求编号');
     const target=scope.targets.find(row=>row.id===body.targetId);
-    if(!target||target.action!==body.action)fail(400,'STATION_ACTION',scope===wetland?'请选择漂流瓶的互动方式':'请选择垃圾箱翻找或小狗挠痒痒');
+    if(!target||target.action!==body.action)fail(400,'STATION_ACTION',scope===wetland?'请选择漂流瓶的互动方式':'请选择这个物件对应的互动方式');
     return {scope,target,bodyHash:hash({targetId:body.targetId,action:body.action,version:body.version})};
   }
   function getStationInteractions(account){const profile=profileFor(account);return response(profile,clock());}
@@ -111,7 +146,8 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
     return transaction(()=>{
       const profile=structuredClone(profileFor(account)),time=clock();
       const old=one('SELECT * FROM station_interaction_receipts WHERE account=? AND request_id=?',account,body.requestId)
-             ||one('SELECT * FROM wetland_bottle_receipts WHERE account=? AND request_id=?',account,body.requestId);
+             ||one('SELECT * FROM wetland_bottle_receipts WHERE account=? AND request_id=?',account,body.requestId)
+             ||one('SELECT * FROM field_interaction_receipts WHERE account=? AND request_id=?',account,body.requestId);
       // Retry confirms an already committed act, even after moving away. Never
       // re-award its material or call the task hook against a later acceptance.
       if(old){if(old.body_hash!==bodyHash)fail(409,'STATION_REQUEST_CONFLICT','这个编号已经用于其他物件互动');return response(profile,time,{receipt:publicReceipt(old),replayed:true,changed:false});}

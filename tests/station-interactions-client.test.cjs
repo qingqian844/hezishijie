@@ -306,3 +306,38 @@ test('1018 任务入口只在车站打开指定目标，不代替走近或领取
   const wet=await loaded(t,{scene:'7'});
   assert.equal(wet.api.openStation('station-trash'),false);assert.equal(wet.api.visible,false);
 });
+
+test('车站物件点开可选动作：主动作保留，切换不自动领取，走近后切换动作不受前项冷却影响',async t=>{
+  for(const [target,labels,verb,material] of [
+    ['station-trash',['翻找','修理','清理','查看','涂鸦'],'repair','71000017'],
+    ['station-dog',['挠痒痒','逗一下','提问','涂鸦'],'tease','71000012']
+  ])await t.test(target,async sub=>{
+    const e=await loaded(sub);
+    await openTarget(e,target);
+    const choices=()=>e.getAll('.station-action-choice');
+    assert.equal(e.getAll('.station-interaction-hotspot').length,2);
+    assert.deepEqual(choices().map(v=>v.getAttribute('aria-label')),labels.map(s=>'选择'+s));
+    choices()[1].click();
+    assert.equal(choices()[1].getAttribute('aria-pressed'),'true');
+    assert.equal(e.moves.length,0);assert.equal(e.posts().length,0);
+    e.get('.station-interaction-action').click();await settle();assert.ok(choices().every(o=>o.disabled));
+    e.arrive();await settle();assert.equal(e.posts().length,0);await e.ackMovement();
+    const req=e.pending('POST');assert.equal(req.body.targetId,target+'-'+verb);assert.equal(req.body.action,verb);
+    await e.reply(req);
+    assert.equal(materialCount(e.profile,material),1);assert.match(e.get('.station-interaction-notice').textContent,/公民材料/);
+    assert.equal(e.get('.station-interaction-action').disabled,true);
+    choices()[0].click();assert.equal(e.get('.station-interaction-action').disabled,false);
+    e.api.close();assert.equal(e.api.openStation(target),true);
+    await settle();await e.reply(e.pending());
+    assert.equal(choices()[0].getAttribute('aria-pressed'),'true');
+    assert.equal(e.posts().length,1);
+  });
+});
+
+test('错误的扩展材料或动作资料不会用于提交',async t=>{
+  const e=await loaded(t);targetButton(e).click();await settle();
+  await e.reply(e.pending(),{transform:v=>{v.station.targets[0].choices[0].material.id='71000019';return v;}});
+  assert.match(e.get('.station-interaction-notice').textContent,/资料/);
+  assert.equal(e.get('.station-interaction-action').disabled,true);
+  assert.equal(e.posts().length,0);
+});
