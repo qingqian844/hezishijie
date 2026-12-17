@@ -188,10 +188,14 @@
   function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
   function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);root.BoxSocial?.forgetPeer?.(p.el);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
   function clearPeers(){magicSnapshot=null;root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
+  function turn(el,dir){
+    const box=el.querySelector('.box');
+    if(!root.BoxAvatarGeometry?.turn?.(box,dir,directions[dir]))box.innerHTML=directions[dir];
+  }
   function paint(p){
     const {el,data}=p,dir=Number(data.direction)||0,hat=data.outfit?.hat||data.hat||'default';
     el.dataset.dir=String(dir);
-    if(directions?.[dir]&&p.drawnDirection!==dir){el.querySelector('.box').innerHTML=directions[dir];p.drawnDirection=dir;}
+    if(directions?.[dir]&&p.drawnDirection!==dir){turn(el,dir);p.drawnDirection=dir;}
     el.querySelectorAll('.spriteFace,.spriteMouth').forEach(node=>{node.style.fill=data.skin||'lightblue';});
     root.BoxAvatarActions?.tint(el,data.skin||'lightblue');
     const name=el.querySelector('.name');if(name)name.textContent=data.name||data.account;
@@ -284,7 +288,7 @@
     pendingSit=null;const restored=serverPose(data,serverTime??data.serverTime,selfPose);
     root.BoxGame?.moveTo(data.x,data.y,true);
     const mine=$('#move');if(!mine)return;mine.dataset.dir=String(data.direction);
-    if(directions?.[data.direction]){mine.querySelector('.box').innerHTML=directions[data.direction];mine.querySelectorAll('.spriteFace,.spriteMouth').forEach(n=>n.style.fill=profile.skin||'lightblue');}
+    if(directions?.[data.direction]){turn(mine,data.direction);mine.querySelectorAll('.spriteFace,.spriteMouth').forEach(n=>n.style.fill=profile.skin||'lightblue');}
     root.BoxInventory?.applyHat(mine,profile.outfit?.hat||profile.hat||'default',(3-data.direction+8)%8);selfPose=restored;applySit(mine,profile.skin,selfPose);lastSent='';
   }
   function sceneNow(){return root.BoxScenes?.current||root.BoxGame?.currentScene||root.BoxGame?.scene||profile?.scene||profile?.position?.scene||'coffee2';}

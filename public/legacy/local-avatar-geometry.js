@@ -26,6 +26,8 @@
   }
   function restoreClip(record){for(const node of record.clipped||[])if(node?.getAttribute('data-head-clip')===record.key){node.removeAttribute('clip-path');node.removeAttribute('data-head-clip');}record.clipped=[];}
   function clearSeat(record){
+    if(record.loading)record.loading.onload=record.loading.onerror=null;
+    record.loading=null;record.art=null;record.view=null;
     restoreClip(record);record.mount?.remove();record.back?.remove();record.back=null;record.defs?.remove();record.mount=null;record.defs=null;record.signature=null;
     if(record.hat){delete record.hat.dataset.seatMounted;delete record.hat.dataset.nativeHat;delete record.hat.dataset.motion;delete record.hat.dataset.frame;}
   }
@@ -59,20 +61,65 @@
     if(!node){node=svg('clipPath');attr(node,'id',id);attr(node,'clipPathUnits','userSpaceOnUse');node.appendChild(svg('path'));record.defs.appendChild(node);}
     attr(node.firstChild,'d',path);attr(node.firstChild,'transform',transform);return 'url(#'+id+')';
   }
-  function paint(record,cfg,part){
-    const group=svg('g');attr(group,'data-wear-part',part);
+  function placeArt(group,cfg){
     if(cfg.mirror)attr(group,'transform','translate('+(2*cfg.left+cfg.width)+' 0) scale(-1 1)');
-    let image;
-    if(cfg.frame){const f=cfg.frame,view=svg('svg');for(const [key,value]of Object.entries({x:cfg.left,y:cfg.top,width:cfg.width,height:cfg.height,viewBox:[f.x,f.y,f.width,f.height].join(' '),preserveAspectRatio:'none',overflow:'hidden'}))attr(view,key,value);image=svg('image');attr(image,'width',f.sheetWidth);attr(image,'height',f.sheetHeight);view.appendChild(image);group.appendChild(view);}
-    else{image=svg('image');for(const [key,value]of Object.entries({x:cfg.left,y:cfg.top,width:cfg.width,height:cfg.height,preserveAspectRatio:'none'}))attr(image,key,value);group.appendChild(image);}
+    else group.removeAttribute('transform');
+    const view=group.firstChild,f=cfg.frame;
+    attr(view,'x',cfg.left);attr(view,'y',cfg.top);attr(view,'width',cfg.width);attr(view,'height',cfg.height);
+    if(f)attr(view,'viewBox',[f.x,f.y,f.width,f.height].join(' '));
+  }
+  function paint(record,cfg,part){
+    const group=svg('g'),image=svg('image'),view=cfg.frame?svg('svg'):image;
+    attr(group,'data-wear-part',part);attr(view,'preserveAspectRatio','none');
+    if(cfg.frame){
+      attr(view,'overflow','hidden');
+      attr(image,'width',cfg.frame.sheetWidth);attr(image,'height',cfg.frame.sheetHeight);
+      view.appendChild(image);
+    }
+    group.appendChild(view);placeArt(group,cfg);
+    // An HTML Image used to probe the file is not the SVG image on screen.
+    // Until *this* image loads leave the fallback visible and the body intact.
+    if(part==='head'&&root.SVGImageElement&&image instanceof root.SVGImageElement){
+      const seat=record.mount;
+      record.loading=image;attr(seat,'visibility','hidden');
+      const finish=ok=>{
+        image.onload=image.onerror=null;
+        if(record.loading!==image||record.mount!==seat||!ok)return;
+        record.loading=null;seat.removeAttribute('visibility');refresh();
+      };
+      image.onload=()=>finish(true);image.onerror=()=>finish(false);
+    }
     attr(image,'href',cfg.src);
     if(cfg.frameClipPath){const numbers=[...cfg.frameClipPath.matchAll(/(-?[\d.]+)%\s+(-?[\d.]+)%/g)];if(numbers.length>=3){const path=numbers.map((m,i)=>(i?'L':'M')+(cfg.left+Number(m[1])*cfg.width/100)+','+(cfg.top+Number(m[2])*cfg.height/100)).join(' ')+'Z';attr(group,'clip-path',clip(record,part+'-frame',path));}}
     return group;
   }
+  function lineHead(record,cfg,box,wear){
+    const lining=!cfg.underBody&&root.BoxVideoWear?.liningFor?.(cfg,wear);
+    record.back?.remove();record.back=null;
+    if(!lining)return;
+    // The inside wall behind the face follows the outer rim.
+    const [color,path,transform]=lining,back=svg('g','native-hat-lining'),wall=svg('path');
+    attr(back,'aria-hidden','true');attr(back,'pointer-events','none');
+    attr(wall,'fill',color);attr(wall,'d',path);
+    if(transform)attr(wall,'transform',transform);
+    back.appendChild(wall);record.back=back;box.insertBefore(back,record.body);
+  }
   function mount(record,cfg,box,wear){
-    const signature=JSON.stringify([cfg.id,cfg.src,cfg.left,cfg.top,cfg.width,cfg.height,cfg.mirror,cfg.frame,cfg.frameClipPath,cfg.underBody,cfg.cabinAttachment]);
-    if(record.signature===signature&&record.mount?.parentNode===box)return;
-    clearSeat(record);record.signature=signature;record.defs=svg('defs','native-head-defs');box.appendChild(record.defs);
+    const mounted=record.mount?.parentNode===box&&record.defs?.parentNode===box;
+    if(mounted&&record.view===wear&&record.art===cfg)return;
+    const signature=JSON.stringify([cfg.id,cfg.src,cfg.left,cfg.top,cfg.width,cfg.height,cfg.mirror,cfg.frame,cfg.frameClipPath,cfg.underBody,cfg.cabinAttachment,wear]);
+    if(mounted&&record.signature===signature)return;
+    // Most turns use a different window on the same atlas. The original
+    // mirror, lid and lining may still change; the image must stay attached.
+    const old=record.art;
+    if(mounted&&cfg.attachmentRole==='head'&&old?.id===cfg.id&&old.src===cfg.src&&
+       !!old.frame===!!cfg.frame&&!old.frameClipPath&&!cfg.frameClipPath){
+      record.signature=signature;record.art=cfg;record.view=wear;
+      placeArt(record.mount.firstChild,cfg);lineHead(record,cfg,box,wear);
+      return;
+    }
+    clearSeat(record);record.signature=signature;record.art=cfg;record.view=wear;
+    record.defs=svg('defs','native-head-defs');box.appendChild(record.defs);
     const group=svg('g','native-avatar-wear-layer');attr(group,'aria-hidden','true');record.mount=group;
     if(cfg.attachmentRole==='cabin'){
       const cabin=cfg.cabinAttachment,back=paint(record,cfg,'back'),front=paint(record,cfg,'front');
@@ -82,16 +129,7 @@
       // lower body. Both reference the same original PNG, with no redrawing.
       group.appendChild(front);record.back=back;box.insertBefore(back,record.body);back.classList.add('native-avatar-wear-layer');box.appendChild(group);
     }else{
-      const lining=!cfg.underBody&&root.BoxVideoWear?.liningFor?.(cfg,wear);
-      if(lining){
-        // Draw the inside of the shell behind the box, with the very same
-        // frame as its outer rim. This is never a replacement face.
-        const [color,path,transform]=lining,back=svg('g','native-hat-lining'),wall=svg('path');
-        attr(back,'aria-hidden','true');attr(back,'pointer-events','none');
-        attr(wall,'fill',color);attr(wall,'d',path);
-        if(transform)attr(wall,'transform',transform);
-        back.appendChild(wall);record.back=back;box.insertBefore(back,record.body);
-      }
+      lineHead(record,cfg,box,wear);
       group.appendChild(paint(record,cfg,'head'));
       if(cfg.underBody)box.insertBefore(group,record.body);else box.appendChild(group);
     }
@@ -158,6 +196,7 @@
     if(record.back&&record.back.nextSibling!==record.body)box.insertBefore(record.back,record.body);
     if(cfg.underBody){if(record.mount.nextSibling!==record.body)box.insertBefore(record.mount,record.body);}
     else if(box.lastElementChild!==record.mount)box.appendChild(record.mount);
+    if(record.loading){restoreClip(record);return;}
     layer.dataset.nativeHat='true';layer.dataset.seatMounted='true';stamp(layer,moving,index);layer.style.transform='scale(1)';
     const transform='matrix('+matrix.map(value=>Number(value.toFixed(5))).join(' ')+')';attr(record.mount,'transform',transform);
     if(record.back&&cfg.attachmentRole==='head')attr(record.back,'transform',transform);
@@ -167,12 +206,31 @@
     }
     else restoreClip(record);
   }
+  // The eight local banks contain two sibling groups. Replacing the whole
+  // SVG removes even a decoded hat on every click, including straight ahead.
+  // Leave the seat, clip definitions and active action layers in the document.
+  function turn(box,dir,source){
+    if(!active||!box||!source)return false;
+    const body=box.querySelector('.native-avatar'),foot=box.querySelector('.native-avatar-foot-bank');
+    if(!body||body.parentNode!==box||foot?.parentNode!==box)return false;
+    if(body.dataset.direction===String(dir))return true;
+    const bank=svg('svg');
+    bank.innerHTML=source;
+    const next=bank.querySelector('.native-avatar'),spring=bank.querySelector('.native-avatar-foot-bank');
+    if(next?.dataset.direction!==String(dir)||spring?.parentNode!==bank||next.parentNode!==bank)return false;
+    box.insertBefore(next,body);body.remove();
+    box.insertBefore(spring,foot);foot.remove();
+    return true;
+  }
   function inspect(sprite,time){
     const body=sprite.querySelector('.box > .native-avatar');
     if(!body){if(records.has(sprite))forget(sprite,records.get(sprite));return null;}
     let record=records.get(sprite);
     if(!record){cleanClone(sprite);record={key:'head-seat-'+(++sequence),body:null,bank:null,footer:null,moving:false,started:time};records.set(sprite,record);}
-    if(record.body&&record.body!==body){clearSeat(record);record.back?.remove();record.back=null;}
+    if(record.body&&record.body!==body){
+      if(record.mount?.parentNode===body.parentNode&&record.defs?.parentNode===body.parentNode)restoreClip(record);
+      else clearSeat(record);
+    }
     const bank=sprite.querySelector('.box .native-avatar-foot-bank'),foot=sprite.querySelector('.foot');
     if(record.bank!==bank||record.foot!==foot){record.footer?.remove();record.footer=null;record.bank=bank;record.foot=foot;if(bank&&foot){foot.querySelectorAll('.native-avatar-foot-layer').forEach(n=>n.remove());const node=svg('svg','native-avatar-foot-layer');attr(node,'aria-hidden','true');attr(node,'viewBox','0 0 53 53');node.innerHTML='<g class="native-avatar" transform="translate(26.5 56)">'+bank.innerHTML+'</g>';foot.appendChild(node);record.footer=node;}}
     record.body=body;sprite.dataset.nativeGeometry='true';sprite.dataset.nativeFoot=String(nativeFoot&&!!record.footer);sprite.dataset.nativeBodyVisible=String(sprite.querySelector('.box')?.style.visibility!=='hidden');sprite.dataset.nativeFootVisible=String(foot?.style.display!=='none'&&foot?.style.visibility!=='hidden');
@@ -188,6 +246,6 @@
   function destroy(){if(raf)root.cancelAnimationFrame(raf);raf=0;observer?.disconnect();observer=null;doc.removeEventListener('visibilitychange',visible);root.removeEventListener('pagehide',destroy);for(const[sprite,record]of records){record.back?.remove();forget(sprite,record);}active=false;}
   function init(settings={}){if(typeof settings.nativeFoot==='boolean')nativeFoot=settings.nativeFoot;if(active)return refresh();active=true;observer=new root.MutationObserver(refresh);observer.observe(doc.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-dir','data-local-hat','data-locomotion']});doc.addEventListener('visibilitychange',visible);root.addEventListener('pagehide',destroy);return refresh();}
   function setNativeFoot(value){nativeFoot=!!value;return refresh();}
-  const api={init,refresh,destroy,setNativeFoot};root.BoxAvatarGeometry=api;
+  const api={init,refresh,destroy,setNativeFoot,turn};root.BoxAvatarGeometry=api;
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>init(),{once:true});else init();
 })(window);

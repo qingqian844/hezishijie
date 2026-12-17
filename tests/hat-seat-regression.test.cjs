@@ -475,3 +475,140 @@ test('长鼻子大象正面只取本格，保留耳朵、鼻子与原图集比�
   assert.ok(right>413&&right<434);
   for(let x=right-3;x<right;x++)assert.equal(filled(x),false);
 });
+
+// Exercise the two native direction groups without letting a fake HTML Image
+// imply an SVG <image> has loaded. The real URL may be an atlas over 1 MiB.
+function turnFixture(){
+  const f=fixture(4,'default'),{root,el,box}=f,doc=root.document;
+  el.id='move';
+  const images=[],banks=JSON.parse(read('avatar-directions.json'));
+  const spring=box.appendChild(new Element('g','native-avatar-foot-bank'));
+  const body=()=>box.querySelector('.native-avatar'),api=root.BoxAvatarGeometry;
+  class VectorImage extends Element{constructor(){super('image');images.push(this);}}
+  root.SVGImageElement=VectorImage;
+  const create=doc.createElementNS;
+  doc.createElementNS=(ns,tag)=>{
+    if(tag==='image')return new VectorImage();
+    const node=create(ns,tag);
+    if(tag==='svg')Object.defineProperty(node,'innerHTML',{set(markup){
+      const dir=banks.indexOf(markup);
+      if(dir<0)return;
+      assert.ok(markup.includes('class="native-avatar-foot-bank"'));
+      this.appendChild(new Element('g','native-avatar')).dataset.direction=String(dir);
+      this.appendChild(new Element('g','native-avatar-foot-bank'));
+    }});
+    return node;
+  };
+  function face(wear,id){
+    const dir=(3-wear+8)%8;
+    if(id)f.hat.dataset.localHat=id;
+    assert.equal(api.turn(box,dir,banks[dir]),true);
+    api.refresh();
+    assert.equal(body().dataset.direction,String(dir));
+    return f.image();
+  }
+  return {...f,images,face,head:body,api,spring};
+}
+
+test('连续转身只切图集窗口，保留原图、步态、贴合裁剪与动作层',async t=>{
+  const f=turnFixture();t.after(()=>f.api.destroy());await loadDirections(f);
+  const hat=f.face(7,'10050'),seat=f.seat();
+  assert.equal(f.hat.dataset.seatMounted,undefined);
+  assert.equal(seat.getAttribute('visibility'),'hidden');
+  hat.onload();
+  const action=f.box.appendChild(new Element('svg','native-action-body-animation'));
+  f.walk();
+  for(const [i,wear] of [7,1,5,2,2,6,3,4,7,5,4,6].entries()){
+    const old=f.head(),bank=f.box.querySelector('.native-avatar-foot-bank');
+    const same=Number(old.dataset.direction)===(3-wear+8)%8;
+    f.tick(i*40);
+    assert.equal(f.face(wear),hat);
+    assert.equal(f.seat(),seat);
+    assert.equal(f.images.length,1);
+    assert.equal(f.head()===old,same);
+    assert.equal(f.box.querySelector('.native-avatar-foot-bank')===bank,same);
+    if(!same)assert.equal(old.getAttribute('clip-path'),null);
+    assert.equal(f.box.querySelectorAll('.native-avatar').length,1);
+    assert.equal(f.box.querySelectorAll('.native-avatar-foot-bank').length,1);
+    assert.equal(f.box.querySelectorAll('.native-head-defs').length,1);
+    assert.equal(f.hat.dataset.seatMounted,'true');
+    assert.equal(action.parentNode,f.box);
+    assert.equal(f.head().dataset.frame,String(i));
+    assert.equal(seat.getAttribute('data-head-frame'),'walk:'+i);
+    const cfg=f.root.BoxInventory.describeHat('10050',wear),v=cfg.frame;
+    assert.equal(hat.parentNode.getAttribute('viewBox'),[v.x,v.y,v.width,v.height].join(' '));
+    assert.equal(+hat.parentNode.getAttribute('x'),cfg.left);
+    assert.equal(+hat.parentNode.getAttribute('y'),cfg.top);
+    assert.equal(+hat.parentNode.getAttribute('width'),cfg.width);
+    assert.equal(+hat.parentNode.getAttribute('height'),cfg.height);
+  }
+  assert.equal(f.api.turn(f.box,0,'<g/>'),false);
+  assert.equal(f.image(),hat);
+  assert.equal(f.api.turn(f.box,0,undefined),false);
+  assert.equal(f.face(0).getAttribute('href'),'assets/wear/10050.png');
+  assert.equal(f.images.length,2);
+});
+
+test('全包帽等 SVG 真正载入才隐藏盒头，迟到、失败及摘帽不误裁',async t=>{
+  const f=turnFixture();t.after(()=>f.api.destroy());await loadDirections(f);
+  const path=()=>{
+    const ref=f.head().getAttribute('clip-path');
+    return ref&&f.box.querySelector('#'+ref.slice(5,-1)).firstChild.getAttribute('d');
+  };
+  const first=f.face(2,'10141'),late=first.onload;
+  assert.equal(path(),null);assert.equal(f.hat.dataset.seatMounted,undefined);
+  assert.equal(f.face(7),first);
+  const front=f.face(0);
+  assert.notEqual(front,first);
+  assert.equal(first.onload,null);
+  late();assert.equal(path(),null);
+  front.onload();
+  assert.equal(path(),'M0 0Z');
+  assert.equal(f.seat().getAttribute('visibility'),null);
+  const next=f.face(6);
+  assert.equal(path(),null);
+  assert.equal(f.hat.dataset.seatMounted,undefined);
+  assert.equal(f.face(5),next);
+  next.onload();
+  assert.equal(path(),'M0 0Z');
+  assert.equal(f.face(3),next);
+  assert.equal(path(),'M0 0Z');
+  const fail=f.face(4,'10195');
+  fail.onerror();
+  for(let i=0;i<12;i++)f.api.refresh();
+  assert.equal(f.image(),fail);
+  assert.equal(f.images.length,4);
+  assert.equal(path(),null);
+  assert.equal(f.hat.dataset.seatMounted,undefined);
+  const swapped=f.face(2,'10050'),finish=swapped.onload;
+  f.face(2,'default');finish();
+  assert.equal(f.seat(),null);assert.equal(f.hat.dataset.seatMounted,undefined);
+  assert.equal(path(),null);assert.equal(f.box.querySelector('.native-head-defs'),null);
+  const last=f.face(4,'10141'),delayed=last.onload;
+  f.api.destroy();delayed();
+  assert.equal(last.onload,null);assert.equal(last.onerror,null);assert.equal(f.seat(),null);
+  assert.equal(f.head().getAttribute('clip-path'),null);
+});
+
+test('矢量和原始分向帽换向重复使用同图，切换镜像、内衬及独立后视图',async t=>{
+  const f=turnFixture();t.after(()=>f.api.destroy());await loadDirections(f);
+  const mask=f.face(2,'10310');mask.onload();
+  assert.equal(mask.parentNode.parentNode.getAttribute('transform'),null);
+  assert.equal(f.face(6),mask);
+  assert.match(mask.parentNode.parentNode.getAttribute('transform'),/scale\(-1 1\)/);
+  assert.match(f.box.querySelector('.native-hat-lining').firstChild.getAttribute('transform'),/scale\(-1 1\)/);
+  assert.equal(f.face(2),mask);
+  assert.equal(mask.parentNode.parentNode.getAttribute('transform'),null);
+  assert.equal(f.face(4),mask);
+  assert.equal(f.box.querySelector('.native-hat-lining'),null);
+  const nose=f.face(1,'10163');nose.onload();
+  assert.equal(f.face(6),nose);
+  const cover=f.face(0,'n95');cover.onload();
+  const back=f.face(4);back.onload();
+  assert.equal(f.seat().nextSibling,f.head());
+  const cap=f.face(0,'10106');cap.onload();
+  assert.notEqual(f.face(7),cap);
+  assert.equal(f.hat.dataset.seatMounted,undefined);
+  assert.equal(f.head().getAttribute('clip-path'),null);
+  assert.equal(f.box.querySelectorAll('.native-avatar-wear-layer').length,1);
+});
