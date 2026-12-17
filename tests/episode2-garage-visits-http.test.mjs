@@ -5,6 +5,7 @@ import {mkdtempSync,mkdirSync,rmSync,readFileSync} from 'node:fs';
 import {resolve,join,dirname,basename} from 'node:path';
 import {WebSocket} from 'ws';
 import {fixtureChallenge} from './helpers/fixture-challenge.mjs';
+import {listenActivity} from './helpers/scene-activity.mjs';
 import {createGameServer} from '../server/index.mjs';
 import garageHarness from './helpers/garage-client-harness.cjs';
 
@@ -32,7 +33,9 @@ async function fixture(t){
     assert.ok(basename(target).startsWith('episode2-garage-visits-'));
     rmSync(target,{recursive:true,force:true});
   });
-  const address=await game.listen(0,'127.0.0.1'),origin='http://127.0.0.1:'+address.port;
+  // Filter unsuitable ephemeral ports before the first request, never retry an action.
+  await listenActivity(game.server);
+  const origin='http://127.0.0.1:'+game.server.address().port;
   async function api(user,path,{method='GET',body}={}){
     const response=await fetch(origin+path,{method,headers:{
       ...(user?.cookie?{Cookie:user.cookie}:{}),
