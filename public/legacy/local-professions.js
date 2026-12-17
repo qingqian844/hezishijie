@@ -326,10 +326,10 @@
   function render(){
     if(!open||!panel)return;const next=JSON.stringify([mode,selectedCareer,selectedCourse,state,busy,catalog?.courses?.length,profile.coins,notice,noticeError,replayPart()]);if(signature===next)return;signature=next;
     const oldFocus=document.activeElement?.getAttribute?.('aria-label');closeFilm();panel.replaceChildren();panel.className='prof-panel'+(mode==='course'?' prof-course-panel':'');
-    const title=mode==='overview'?'盒子职业':mode==='career'?(career(selectedCareer)?.name||'盒子职业')+'Lv'+(careerState(selectedCareer)?.level||1):(course(selectedCourse)?.title||'学习');panel.setAttribute('aria-label',title);
+    const title=mode==='overview'?'盒子职业':mode==='rack'?'职业帽':mode==='career'?(career(selectedCareer)?.name||'盒子职业')+'Lv'+(careerState(selectedCareer)?.level||1):(course(selectedCourse)?.title||'学习');panel.setAttribute('aria-label',title);
     panel.append(make('h2','prof-title-ribbon',title));const close=button('prof-close','关闭职业窗口',quit);close.disabled=busy;panel.append(close);
     if(!catalog||!state){panel.append(make('div','prof-loading','正在读取职业资料…'));const retry=footer('重新读取','重新读取职业资料',()=>refresh());retry.disabled=busy;panel.append(retry);}
-    else if(mode==='overview')renderOverview();else if(mode==='career')renderCareer();else renderCourse();
+    else if(mode==='overview')renderOverview();else if(mode==='career')renderCareer();else if(mode==='rack')renderRack();else renderCourse();
     if(notice){const text=make('p','prof-notice',notice);text.dataset.error=String(noticeError);text.setAttribute('aria-live','polite');panel.append(text);}
     const restore=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')].find(el=>el.getAttribute('aria-label')===oldFocus);restore?.focus();tickDisplay();
   }
@@ -372,11 +372,62 @@
     }
     for(let index=0;index<4;index++){const control=button('prof-card prof-card-locked','未开放职业 '+(index+1),()=>{});control.disabled=true;control.append(make('span','prof-pin'),make('span','prof-question','?'),make('strong','prof-card-name',''));grid.append(control);}panel.append(grid,make('div','prof-page','◀　1/1　▶'));
   }
+  function careerHats(row){
+    return (catalog.hats||[]).filter(hat=>row.courses.includes(hat.courseId));
+  }
+  function renderRack(){
+    const row=career(selectedCareer),rack=make('div','prof-rack');
+    panel.className+=' prof-rack-panel';
+    panel.append(make('p','prof-rack-tip',row.name+' · 学完指定课程就能领取职业帽'));
+    for(const hat of careerHats(row)){
+      const status=state.hats?.find(entry=>entry.id===hat.id)?.status;
+      const card=make('div','prof-hat'),picture=make('div','prof-hat-picture'),art=make('span','prof-hat-art');
+      const icon=root.BoxVideoWear?.icon?.(hat.id);
+      if(hat.id==='10318'){
+        art.style.backgroundImage='url("canvas/mall/assets/wear/custom/10318/s.png")';
+        art.style.backgroundSize='contain';art.style.backgroundPosition='center';
+      }else if(icon?.frame){
+        // The SVG preserves its sheet aspect ratio. A fixed 120×84 box
+        // would center/crop tall toques or bleed an adjacent side view.
+        const frame=icon.frame,scale=Math.min(146/frame.width,84/frame.height);
+        art.style.width=frame.width*scale+'px';art.style.height=frame.height*scale+'px';
+        art.style.backgroundImage='url("'+icon.src+'")';
+        art.style.backgroundSize=(frame.sheetWidth/frame.width)*100+'% 100%';
+      }
+      art.setAttribute('aria-hidden','true');picture.append(art);
+      card.append(picture,make('b','prof-hat-name',hat.name),
+        make('span','prof-hat-requirement','学完《'+course(hat.courseId).title+'》'));
+      if(status==='ready'){
+        const claim=footer('领取','领取'+hat.name,()=>{
+          if(!busy&&open&&mode==='rack'&&selectedCareer===row.id&&panel?.contains(claim))action('claimHat',{hatId:hat.id});
+        });
+        claim.disabled=busy;card.append(claim);
+      }else{
+        const info=make('span','prof-hat-status',
+          {owned:'已拥有',claimed:'已领取',reserved:'市场托管中'}[status]||'尚未学完');
+        info.dataset.status=status||'locked';card.append(info);
+      }
+      rack.append(card);
+    }
+    const back=footer('返回课程','返回'+row.name+'课程',()=>{if(!busy&&open&&panel?.contains(back))showCareer(row.id);});
+    back.disabled=busy;
+    panel.append(rack,make('p','prof-rack-note','本地练习赠礼 · 每款免费领一次，不可转卖 · 请在背包中戴上'),back);
+  }
   function renderCareer(){
     const row=career(selectedCareer),data=careerState(selectedCareer);
     const art=lessonArt[row.id];
     panel.className+=' prof-career-panel';
     panel.append(make('p','prof-description',row.description),art?careerPin(row,art):portrait(row,'prof-badge-portrait'));
+    if(careerHats(row).length&&state.hats){
+      const ready=careerHats(row).some(h=>state.hats.some(s=>s.id===h.id&&s.status==='ready'));
+      const rack=footer('职业帽','查看'+row.name+'职业帽',()=>{
+        if(busy||!open||mode!=='career'||!panel?.contains(rack))return;
+        clearReceipt();notice='';mode='rack';signature='';render();
+      });
+      rack.className+=' prof-see-hats';rack.disabled=busy;
+      if(ready){rack.dataset.ready='true';rack.title='有职业帽可以领取';}
+      panel.append(rack);
+    }
     const list=make('div','prof-skill-list');
     const learned=data.courses.filter(c=>course(c.id)&&c.completed===totalFor(course(c.id))).length;
     const visible=row.id==='chef'?Math.min(learned+3,row.courses.length):row.courses.length;

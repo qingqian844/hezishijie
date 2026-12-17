@@ -1,12 +1,12 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {citizenState} from './mission-catalog.mjs';
-import {PROFESSIONS,PROFESSION_COURSES,PROFESSION_RULES,professionCatalog} from './profession-catalog.mjs';
+import {PROFESSIONS,PROFESSION_COURSES,PROFESSION_HATS,PROFESSION_RULES,professionCatalog} from './profession-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const courseFor=id=>PROFESSION_COURSES.find(course=>course.id===id)||fail(404,'COURSE_NOT_FOUND','这门课程暂未开放');
 const only=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');};
-export function createProfessionStore({db,one,run,transaction,now=Date.now,requireProfile,persist}){
+export function createProfessionStore({db,one,run,transaction,now=Date.now,requireProfile,persist,isItemReserved=()=>false,hasLegacyGift=()=>false}){
   // The r28 CHECKs capped every course at 5. Keep old receipts and deadlines
   // byte-for-byte; completed enrollments stay mastered, without a back-payment.
   transaction(()=>{
@@ -22,6 +22,9 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
         account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
         course_id TEXT NOT NULL, completed INTEGER NOT NULL CHECK(completed BETWEEN 0 AND 10),
         paid_at INTEGER NOT NULL, finished_at INTEGER, PRIMARY KEY(account,course_id)) STRICT;
+      CREATE TABLE IF NOT EXISTS profession_hat_receipts(
+        account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, hat_id TEXT NOT NULL,
+        receipt_id TEXT NOT NULL UNIQUE, claimed_at INTEGER NOT NULL, PRIMARY KEY(account,hat_id)) STRICT;
       CREATE TABLE IF NOT EXISTS profession_settings(
         account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE, continuous INTEGER NOT NULL CHECK(continuous IN(0,1))) STRICT;
       CREATE TABLE IF NOT EXISTS profession_sessions(
@@ -50,6 +53,14 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     return progressFor(account,course.prerequisite)?.completed===courseFor(course.prerequisite).total;
   }
   function sessionView(row,time){return row?{id:row.id,courseId:row.course_id,lesson:row.lesson_index,startedAt:row.started_at,readyAt:row.ready_at,ready:time>=row.ready_at,status:row.status}:null;}
+  function hatStatus(profile,hat,completed){
+    const {account}=profile;
+    if(profile.inventory.caps.some(row=>String(row[0])===hat.id))return 'owned';
+    if(one('SELECT 1 FROM profession_hat_receipts WHERE account=? AND hat_id=?',account,hat.id)||
+      (hat.id==='10318'&&hasLegacyGift(account)))return 'claimed';
+    if(completed!==courseFor(hat.courseId).total)return 'locked';
+    return isItemReserved(account,hat.id)?'reserved':'ready';
+  }
   function view(profile,time){
     const account=profile.account;
     const careers=PROFESSIONS.map(career=>{
@@ -61,15 +72,35 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
       return {id:career.id,level:1+courses.filter(course=>course.completed===course.total).length,courses};
     });
     return {owner:{account,name:profile.name},continuous:!!one('SELECT continuous FROM profession_settings WHERE account=?',account)?.continuous,
-      careers,active:sessionView(activeFor(account),time)};
+      careers,hats:PROFESSION_HATS.map(hat=>{
+        const career=careers.find(row=>row.id===courseFor(hat.courseId).professionId);
+        return {id:hat.id,status:hatStatus(profile,hat,career.courses.find(c=>c.id===hat.courseId).completed)};
+      }),active:sessionView(activeFor(account),time)};
   }
   function response(profile,time,extra={}){return {profile,professions:view(profile,time),serverTime:time,...extra};}
   function getProfessions(account){const profile=requireProfile(account);return response(profile,now());}
+  function claimHat(profile,hatId,time){
+    const hat=PROFESSION_HATS.find(row=>row.id===hatId),{account}=profile;
+    if(!hat)fail(404,'PROFESSION_HAT_UNKNOWN','没有这顶职业帽');
+    const prior=one('SELECT receipt_id FROM profession_hat_receipts WHERE account=? AND hat_id=?',account,hat.id);
+    if(prior)return response(profile,time,{hat,receiptId:prior.receipt_id,replayed:true,message:'这顶职业帽已领取过了'});
+    const status=hatStatus(profile,hat,progressFor(account,hat.courseId)?.completed);
+    if(status==='owned'||status==='claimed')return response(profile,time,{hat,alreadyOwned:true,message:'你已经获得过这顶职业帽了'});
+    if(status==='locked')fail(409,'PROFESSION_HAT_LOCKED','请先学完《'+courseFor(hat.courseId).title+'》');
+    if(status==='reserved')fail(409,'FLEA_ITEM_RESERVED','这顶帽子仍在跳蚤市场托管');
+    if(profile.inventory.caps.length>=10000)fail(409,'BAG_FULL','背包已满，先整理盒帽吧。');
+    const receiptId=randomUUID();
+    run('INSERT INTO profession_hat_receipts VALUES(?,?,?,?)',account,hat.id,receiptId,time);
+    profile.inventory.caps.push([hat.id,hat.name,0,'Infinity','career-v1']);
+    persist(profile);
+    return response(profile,time,{hat,receiptId,message:hat.name+'已放入背包'});
+  }
   function professionAction(account,body){
-    const fields={start:['action','courseId','continuous'],finish:['action','sessionId'],stop:['action','sessionId'],continuous:['action','enabled']};
-    only(body,['action','courseId','continuous','sessionId','enabled']);if(!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
+    const fields={claimHat:['action','hatId'],start:['action','courseId','continuous'],finish:['action','sessionId'],stop:['action','sessionId'],continuous:['action','enabled']};
+    only(body,['action','courseId','continuous','sessionId','enabled','hatId']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now();
+      if(body.action==='claimHat')return claimHat(profile,body.hatId,time);
       if(body.action==='continuous'){
         if(typeof body.enabled!=='boolean')fail(400,'INVALID_CONTINUOUS','连看设置必须是开或关');run('INSERT INTO profession_settings VALUES(?,?) ON CONFLICT(account) DO UPDATE SET continuous=excluded.continuous',account,Number(body.enabled));
         return response(profile,time,{message:body.enabled?'已开启连看':'已关闭连看'});

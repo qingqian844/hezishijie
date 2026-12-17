@@ -8,14 +8,14 @@ import {professionCatalog} from '../server/profession-catalog.mjs';
 import {defaultProfile} from '../server/store.mjs';
 import {ApiError} from '../server/auth.mjs';
 
-function fixture(t,{file=false}={}){
+function fixture(t,{file=false,isItemReserved,hasLegacyGift}={}){
   let time=2000000000000,serial=2400000,rejectPersist=false;const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=file?mkdtempSync(join(root,'professions-')):null,filename=directory?join(directory,'world.sqlite'):':memory:';let db,store;
   function open(){db=new DatabaseSync(filename);db.exec("PRAGMA foreign_keys=ON;CREATE TABLE IF NOT EXISTS users(account TEXT PRIMARY KEY,profile TEXT NOT NULL CHECK(json_valid(profile))) STRICT");
     const one=(sql,...args)=>db.prepare(sql).get(...args),run=(sql,...args)=>db.prepare(sql).run(...args),requireProfile=account=>{const row=one('SELECT profile FROM users WHERE account=?',account);if(!row)throw new ApiError(404,'ACCOUNT_NOT_FOUND','账号不存在');return JSON.parse(row.profile);};
-    store=createProfessionStore({db,one,run,now:()=>time,requireProfile,persist:profile=>{if(rejectPersist)throw Error('injected persist failure');if(!Number.isSafeInteger(profile.coins)||profile.coins<0||profile.coins>999999999)throw new ApiError(400,'BALANCE_LIMIT','余额超过上限');profile.revision=JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile).revision+1;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(profile),profile.account);},transaction:fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(error){db.exec('ROLLBACK');throw error;}}});return store;
+    store=createProfessionStore({db,one,run,now:()=>time,requireProfile,isItemReserved,hasLegacyGift,persist:profile=>{if(rejectPersist)throw Error('injected persist failure');if(!Number.isSafeInteger(profile.coins)||profile.coins<0||profile.coins>999999999)throw new ApiError(400,'BALANCE_LIMIT','余额超过上限');profile.revision=JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile).revision+1;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(profile),profile.account);},transaction:fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(error){db.exec('ROLLBACK');throw error;}}});return store;
   }
   open();t.after(()=>{db.close();if(directory){const target=resolve(directory);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});}});
-  return {get db(){return db;},get store(){return store;},user(name='学习盒子'){const p=defaultProfile(String(++serial),name);db.prepare('INSERT INTO users VALUES(?,?)').run(p.account,JSON.stringify(p));return p.account;},advance:ms=>time+=ms,restart(){db.close();return open();},reject(value){rejectPersist=value;},profile(account){return JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(account).profile);},patch(account,patch){const p=this.profile(account);Object.assign(p,patch);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),account);},snapshot(){return JSON.stringify(['users','profession_progress','profession_settings','profession_sessions'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}};
+  return {get db(){return db;},get store(){return store;},user(name='学习盒子'){const p=defaultProfile(String(++serial),name);db.prepare('INSERT INTO users VALUES(?,?)').run(p.account,JSON.stringify(p));return p.account;},advance:ms=>time+=ms,restart(){db.close();return open();},reject(value){rejectPersist=value;},profile(account){return JSON.parse(db.prepare('SELECT profile FROM users WHERE account=?').get(account).profile);},patch(account,patch){const p=this.profile(account);Object.assign(p,patch);db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),account);},snapshot(){return JSON.stringify(['users','profession_progress','profession_settings','profession_sessions','profession_hat_receipts'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));}};
 }
 function useOldTables(x){
   // Rebuild the two empty test tables with the r28 bounds and original index definitions.
@@ -248,4 +248,62 @@ test('妙手小厨师：第 2–9 步顺次解锁，练习题可复习，原物�
   assert.equal(x.store.getProfessions(a).professions.careers.find(r=>r.id==='chef').level,10);
   assert.equal(p.coins,3486);
   assert.deepEqual(p.inventory.items.slice(-7).map(r=>r[1]),[30,31,31,32,32,33,33].map(n=>'710000'+n));
+});
+
+test('职业盒帽：不能越级、读取不自动发放、满包或写入失败不损失资格，领取有唯一回执',t=>{
+  const x=fixture(t,{file:true}),a=x.user(),b=x.user(),cat=professionCatalog();
+  assert.deepEqual(cat.hats.map(h=>[h.id,h.name,h.courseId]),[
+    ['10315','探戈12','football-juggle'],['10316','巴萨队服','football-pass'],['10317','飞火流星','football-free-kick'],
+    ['10318','小帮工','chef-food'],['10319','小小厨师帽','chef-menu']
+  ]);
+  const claim=(hatId,account=a)=>x.store.professionAction(account,{action:'claimHat',hatId});
+  const states=()=>x.store.getProfessions(a).professions.hats;
+  const locked=x.snapshot();assert.ok(states().every(h=>h.status==='locked'));
+  assert.throws(()=>claim('10316'),{code:'PROFESSION_HAT_LOCKED'});
+  assert.throws(()=>claim('10314'),{code:'PROFESSION_HAT_UNKNOWN'});
+  assert.throws(()=>claim(10315),{code:'PROFESSION_HAT_UNKNOWN'});
+  assert.throws(()=>x.store.professionAction(a,{action:'claimHat',hatId:'10315',account:b}),{code:'UNKNOWN_FIELD'});
+  assert.equal(x.snapshot(),locked);
+  for(let i=0;i<5;i++)learn(x,a,'football-juggle');
+  assert.throws(()=>claim('10315'),{code:'PROFESSION_HAT_LOCKED'});
+  learn(x,a,'football-juggle');const ready=x.snapshot(),unspent=x.profile(a);
+  assert.equal(states()[0].status,'ready');assert.equal(x.snapshot(),ready);
+  assert.throws(()=>claim('10315',b),{code:'PROFESSION_HAT_LOCKED'});
+  x.reject(true);assert.throws(()=>claim('10315'),/injected persist/);x.reject(false);
+  assert.equal(x.snapshot(),ready);
+  x.patch(a,{inventory:{...unspent.inventory,caps:Array(10000).fill(['x','旧帽'])}});
+  const full=x.snapshot();assert.throws(()=>claim('10315'),{code:'BAG_FULL'});assert.equal(x.snapshot(),full);
+  x.patch(a,{inventory:unspent.inventory});
+  const first=claim('10315');assert.equal(first.hat.id,'10315');assert.ok(first.receiptId);
+  assert.deepEqual(first.profile.outfit,unspent.outfit);assert.equal(first.profile.coins,unspent.coins);
+  assert.deepEqual(first.profile.inventory.items,unspent.inventory.items);
+  assert.deepEqual(first.profile.inventory.caps,[['10315','探戈12',0,'Infinity','career-v1']]);
+  x.restart();const read=x.snapshot();assert.equal(states()[0].status,'owned');
+  const again=claim('10315');assert.equal(again.receiptId,first.receiptId);assert.equal(again.replayed,true);
+  assert.equal(x.snapshot(),read);
+  x.patch(a,{inventory:unspent.inventory});assert.equal(states()[0].status,'claimed');
+  assert.equal(claim('10315').replayed,true);assert.equal(x.profile(a).inventory.caps.length,0);
+});
+test('职业盒帽：小帮工旧记录与寄售占用不能重复入库，第一颗星不算两星毕业',t=>{
+  let reserved=true;
+  const x=fixture(t,{isItemReserved:(_,id)=>reserved&&id==='10318'}),a=x.user();
+  const status=()=>x.store.getProfessions(a).professions.hats.find(h=>h.id==='10318').status;
+  const claim=()=>x.store.professionAction(a,{action:'claimHat',hatId:'10318'});
+  for(let i=0;i<5;i++)learn(x,a);
+  assert.throws(()=>claim(),{code:'PROFESSION_HAT_LOCKED'});
+  for(let i=0;i<5;i++)learn(x,a);
+  assert.equal(status(),'reserved');assert.throws(()=>claim(),{code:'FLEA_ITEM_RESERVED'});
+  reserved=false;
+  const p=x.profile(a);x.patch(a,{inventory:{...p.inventory,caps:[['10318','警察帽',0,'Infinity']]}});
+  const snap=x.snapshot();assert.equal(status(),'owned');assert.equal(claim().alreadyOwned,true);
+  assert.equal(x.snapshot(),snap);
+  assert.equal(x.store.getProfessions(a).professions.hats.at(-1).status,'locked');
+});
+
+test('已经领取过旧赠礼且后来转出的账号不补发第二顶小帮工',t=>{
+  const x=fixture(t,{hasLegacyGift:()=>true}),a=x.user();
+  for(let i=0;i<10;i++)learn(x,a);
+  const before=x.snapshot(),r=x.store.professionAction(a,{action:'claimHat',hatId:'10318'});
+  assert.equal(r.alreadyOwned,true);assert.equal(r.professions.hats[3].status,'claimed');
+  assert.equal(x.snapshot(),before);
 });

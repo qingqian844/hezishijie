@@ -262,6 +262,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     // Legacy standalone imports may explicitly use the NW gift contract.
     // The game server never offers permanent items via the old HTTP route.
     if(!legacyQuayGifts&&(claim==='shark'||claim==='swim'))throw new ApiError(409,'QUAY_RENTAL_REQUIRED','请到码头选择天数并确认租借。');
+    if(!legacyQuayGifts&&claim==='police')throw new ApiError(409,'PROFESSION_HAT_REQUIRED','请在妙手小厨师的职业帽里领取小帮工。');
     // NW core.js getCap grants scene hats for free; only a newly granted
     // shark/swim cap auto-equips. Preserve source IDs in historical rows.
     const gifts={guard:['guard','绿色小卫士'],christmas:['10084','圣诞帽'],baozi:['baozi','包子帽'],police:['10318','警察帽'],swim:['swim','救生圈'],space:['space','太空头盔'],shark:['shark','鲨鱼帽']};if(typeof claim!=='string'||!Object.hasOwn(gifts,claim))throw new ApiError(404,'CLAIM_NOT_FOUND','赠送物品不存在');const gift=gifts[claim];
@@ -362,7 +363,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const postal=createPostalStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const galaxy=createGalaxyPartsStore({db,one,run,transaction,now,requireProfile,persist});
   const spirits=createSpiritStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,missionHooks:missions.missionHooks});
-  const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist});
+  const professions=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
+    isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
+    hasLegacyGift:account=>!!one("SELECT 1 FROM claims WHERE account=? AND claim='police'",account)});
   const dream=createDreamStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,resolveVisit:social.resolveVisit,isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   let garagePk,garageWorkshop;
   const {grantGarageGift,...garage}=createGarageStore({iceCreamStock,db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:account=>garageWorkshop?.isGarageWorkshopBusy(account)||false});

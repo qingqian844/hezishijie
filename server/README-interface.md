@@ -86,13 +86,14 @@ const handler = createApi({
 | `POST /api/box-crystals/exchange` | `{requestId,quantity,coinsPerCrystal:1000}`，数量为要换入的盒晶 | 兑换本身不赠商城积分。原单回放使用原汇率。 |
 | `POST /api/shop/purchase` | 普通盒币装扮 `{itemId}`，盒晶装扮另带 `requestId,currency,price`。魔法道具须传 `{itemId,requestId,currency,price,quantity}`，新请求用 UUID；`coins` 买 1–99 件，`crystals` 买一包（quantity=1）。 | `{profile,item}`；盒币魔法附 `receipt.coinsSpent`；盒晶商品附 `boxCrystals,receipt`，标星商品有 `receipt.mallPointsAwarded`，魔法包另有 `receipt.units` 表示实际件数。原单重试返回当前资料和原回执，不重复发货。 |
 | `POST /api/bank` | `{action:"deposit"或"withdraw",amount:正整数}` | `{profile}` |
-| `POST /api/claims` | `{claim:"baozi"或"police"}` | `{profile,item}` |
+| `POST /api/claims` | `{claim:"baozi"}` 等场景礼物；游戏服不再用 police 领取职业帽 | `{profile,item}` |
+| `POST /api/professions/action` | `{action:"claimHat",hatId:"10318"}` 等职业帽，编号、前置课程见 `GET /api/professions/catalog` 的 hats | `{profile,professions,hat,receiptId}`，重试同一回执返回 replayed；已有旧物只返回 alreadyOwned，不发新物 |
 
 不允许 PATCH 账号、盒币、存款或背包。帽子 default 可卸下，其余须在本人 caps/transports 中拥有。声音只接受 boolean。未知字段直接拒绝，不静默采用。
 
 catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价格，服务器 `catalog.mjs` 为扣款依据。`item.type` 是数字 0/2（帽子/交通工具），`category` 为 caps/transports。客户端价格、余额或库存参数都不接受。购买扣款和发物品在同一 `BEGIN IMMEDIATE` 事务中；重复购买返回 409、`ALREADY_OWNED`。银行在同一事务内维护盒币与储蓄总和，余额不足返回 409、`INSUFFICIENT_FUNDS`。
 
-赠礼 baozi 发包子帽，police 发 10318 警察帽。数据库 `(account,claim)` 唯一，一份礼物只领一次，重复返回 409、`ALREADY_CLAIMED`。
+赠礼 baozi 发包子帽。仅显式启用 legacyQuayGifts 的独立兼容模式保留 police 旧应答；游戏服以原配置编号 10318 显示“小帮工”，不改旧记录。数据库 `(account,claim)` 唯一，一份礼物只领一次，重复返回 409、`ALREADY_CLAIMED`。
 
 ## 游戏结算
 

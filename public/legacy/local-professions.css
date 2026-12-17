@@ -143,3 +143,18 @@
 .prof-chef-note{position:absolute;bottom:13px;left:12px;right:12px;margin:0;font-size:18px;line-height:24px;font-weight:bold;background:#fff7d9;padding:7px;border:1px solid #cd944b;border-radius:16px}
 .prof-chef-board[data-answered=yes] .prof-chef-note{color:#305617;background:#f4ffcd;border-color:#83ac4a}
 .prof-chef-board~.prof-caption{font-size:17px;background:#493832}
+
+.prof-see-hats{position:absolute;left:22px;top:34px}
+.prof-see-hats[data-ready=true]:after{content:"!";position:absolute;top:-9px;right:-5px;background:#e3411e;color:#fff;font:bold 15px/19px Arial;width:19px;border:2px solid #fff7ab;border-radius:50%;box-shadow:0 1px 2px #0004}
+.prof-rack-panel{text-align:center}
+.prof-rack-tip{margin:6px auto 12px;font-weight:bold;font-size:19px;color:#7d4221}
+.prof-rack{height:281px;display:flex;align-items:center;justify-content:center;gap:16px;border:4px solid #529bc4;border-radius:14px;background:#75c5df}
+.prof-hat{width:211px;height:242px;padding:9px;border:3px solid #65a5be;border-radius:16px;background:#fffbdc;box-shadow:0 3px 0 #578dab}
+.prof-hat-picture{height:105px;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(from 8deg,#ffdc69 0 13deg,#ffeb9b 13deg 26deg);border-radius:10px;border:2px solid #efb543}
+.prof-hat-art{width:120px;height:84px;background:0 50% no-repeat;filter:drop-shadow(0 4px 0 #90470e44)}
+.prof-hat-name{display:block;color:#823b17;font-size:20px;line-height:35px}
+.prof-hat-requirement{color:#565331;font-size:14px;line-height:22px}
+.prof-hat-status{display:block;color:#956142;font-size:16px;line-height:35px;margin-top:9px;font-weight:bold}
+.prof-hat-status[data-status=owned]{color:#367516}
+.prof-rack-note{margin:10px 0;color:#734828;font-size:15px}
+.prof-rack-panel .prof-notice{bottom:-15px;font-size:13px}

@@ -159,7 +159,17 @@ export const PROFESSIONS=Object.freeze([
   {id:'gamer',name:'游戏达人',artIndex:2,description:'更多本领等待开放。'},
   {id:'angel',name:'白衣小天使',artIndex:3,description:'更多本领等待开放。'}
 ].map(row=>Object.freeze({...row,courses:Object.freeze(PROFESSION_COURSES.filter(course=>course.professionId===row.id).map(course=>course.id)),lockedSlots:4})));
+// Names and numbers: config.xml, 10315–10319. Course milestones, not
+// historical shop prices, are local (no confirmed purchase contract).
+export const PROFESSION_HATS=Object.freeze([
+  {id:'10315',name:'探戈12',courseId:'football-juggle'},
+  {id:'10316',name:'巴萨队服',courseId:'football-pass'},
+  {id:'10317',name:'飞火流星',courseId:'football-free-kick'},
+  {id:'10318',name:'小帮工',courseId:'chef-food'},
+  {id:'10319',name:'小小厨师帽',courseId:'chef-menu'}
+].map(Object.freeze));
 export const PROFESSION_RULES=Object.freeze({reconstructed:true,oneActiveLesson:true,maxMaterialItems:500,
+  hats:Object.freeze({reconstructed:true,explicitClaim:true,oncePerAccount:true,tradeable:false,free:true}),
   cancelKeepsCompletedLessons:true,entryFeeOncePerCourse:false,freeLearning:true,
   rewardOncePerCourse:false,rewardOncePerStep:true,replayGrantsReward:false,historicalEntryFeesRefunded:false});
-export function professionCatalog(){return {professions:PROFESSIONS,courses:PROFESSION_COURSES,rules:PROFESSION_RULES};}
+export function professionCatalog(){return {professions:PROFESSIONS,courses:PROFESSION_COURSES,hats:PROFESSION_HATS,rules:PROFESSION_RULES};}

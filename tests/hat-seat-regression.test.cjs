@@ -864,3 +864,37 @@ test('头套加载失败及迟到时，不留下独立内衬贴在裸头上',asy
   assert.equal(liner(),null);
   assert.equal(f.box.querySelector('.native-head-defs'),null);
 });
+
+test('职业帽：五款八面随角色转头，五视图按对应侧镜像，17 帧紧贴原生落点',async t=>{
+  const f=fixture(3,'10318');t.after(()=>f.root.BoxAvatarGeometry.destroy());await loadDirections(f);
+  let time=0;
+  for(const id of ['10315','10316','10317','10318','10319']){
+    const views=new Set();
+    for(let wear=0;wear<8;wear++){
+      const dir=(3-wear+8)%8;
+      f.el.classes.delete('walkani');f.hat.dataset.localHat=id;f.body.dataset.direction=String(dir);f.root.BoxAvatarGeometry.refresh();
+      const cfg=f.root.BoxInventory.describeHat(id,wear);
+      assert.equal(cfg?.attachmentRole,'head');assert.equal(cfg.headAttachment.fit,'rigid');
+      if(id==='10318')assert.equal(cfg.src,wear?'assets/wear/directions-r28/10318-turnaround-v1.png':'canvas/mall/assets/wear/custom/10318/s.png');
+      else{
+        const markup=read(cfg.src).toString(),parts=[...markup.matchAll(/<svg x="(\d+)" y="0" [^>]+>\s*(.*?)\s*<\/svg>/gs)];
+        assert.equal(parts.length,5);assert.equal(new Set(parts.map(m=>m[2])).size,5);
+        assert.equal(cfg.frame.x,cfg.width*Math.min(wear,8-wear));assert.equal(cfg.frame.sheetWidth,cfg.frame.width*5);
+        assert.equal(cfg.mirror,wear>4);
+        const [px,py]=cfg.headAnchor.source;
+        near([cfg.left+(cfg.mirror?cfg.width-px:px),cfg.top+py],cfg.headAnchor.target);
+      }
+      views.add([cfg.src,cfg.frame?.x,cfg.frame?.y,cfg.mirror].join(':'));
+      const ref=nativeAnchors[dir][0],pivot=cfg.headAnchor.target;
+      f.tick(time);f.walk();
+      for(let i=0;i<17;i++){
+        f.tick(time+i*40);
+        const matrix=numbers(f.seat().getAttribute('transform'));
+        near(point(matrix,pivot),point(affine(ref,nativeAnchors[dir][i+1]),pivot),.04,id+' '+wear+' '+i);
+        assert.equal(f.box.querySelectorAll('.native-avatar-wear-layer').length,1);
+      }
+      time+=720;
+    }
+    assert.equal(views.size,8);
+  }
+});

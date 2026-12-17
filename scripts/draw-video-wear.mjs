@@ -1,5 +1,5 @@
 /**
- * 手绘商城第 04、06、07、08 页装备、公民打造盒帽及第 02 页两辆车的转向图。
+ * 手绘商城第 04、06、07、08 页装备、公民打造盒帽、职业帽及第 02 页两辆车的转向图。
  * 运行：node scripts/draw-video-wear.mjs [--check]
  * 无外部下载、渲染器或原图依赖；单位为角色原生 53px 框的像素。
  * 每幅帽子局部 (0,0) 为前额接触点。图集顺序 S SE E NE N；
@@ -461,5 +461,62 @@ function car(id,name,zebra){
 car('falalabaozi','法拉拉豹子车',false);
 car('aomamabanma','奥马马斑马车',true);
 
-if(written.size!==39)throw Error('Incomplete video art set: '+written.size);
+// 职业课赠礼。沿用物品编号，按足球、球衣和厨师帽题材绘制，
+// 不使用队徽、品牌图案或镜像文字。原有的小帮工仍由八向 PNG 渲染。
+function matchBall(x,y,s,patch){
+  return at(x,y,c(0,0,14,gradient('frost'),ink,1.55)+
+    times(5,j=>g('rotate('+72*j+')',l('M0 -5V-11',ink,1)+p('M-4 -13Q0 -14 4 -13L0 -9Z',patch,ink,.8)))+
+    p('M0 -5L5 -1.5 3 4H-3L-5 -1.5Z',patch,ink,.9)+glint(-5,-8,2),s);
+}
+function cuff(i,fill,dark){
+  const edge=i===0?-1:i===1?-3:i===2?-4:1;
+  return p('M-28 -6Q-6 -9 28 -7L28 '+edge+'Q1 3 -28 1Z',fill)+
+    l('M-27 -2Q-3 -5 27 -4',dark,1.2)+l('M-21 -5L-17 -5',white,1.5);
+}
+hat('10315','探戈12',68,35,12,(i,x,back)=>{
+  const axis=[0,10,19,-10,0][i];
+  return cap(i,gradient('frost'))+at(axis,-15,
+    l('M-5 -1L-14 -3M4 -3L9 -7M1 6L-1 11M-3 -5L-5 -10','#493544',1.15)+
+    p('M-7 -2L-1 -7 6 -3 4 5 -4 6Z',gradient('ink'))+glint(-2,-4,1))+
+    (axis>=0?p('M-28 -6L-25 -16 -18 -21 -14 -15 -18 -7Z',black):'')+
+    (axis<=0?p('M24 -17L27 -11 27 -7 18 -7 15 -15 18 -20Z',black):'')+
+    c(0,-27,3,gradient('teal'))+cuff(i,gradient('teal'),'#137a82')+
+    (back?at(i===3?-10:0,-2,p('M-7 2V-2Q0 -8 7 -2V2Z',gradient('ink'))+l('M-6 0H6',sky,1.6)):
+    p('M'+(x-19)+' -1Q'+x+' -5 '+(x+15)+' -3Q'+(x+11)+' 3 '+(x-4)+' 3Z',gradient('teal'))+glint(x+6,-1,1));
+});
+hat('10316','巴萨队服',78,40,15,(i,x,back)=>{
+  const left=i===0||i===4?-35:i===2?-28:-33,right=i===2?33:35;
+  const sleeve=(a,b)=>p('M'+a+' -27L'+b+' -14L'+(b-2*Math.sign(b))+' -5L'+a+' -9Z',gradient('violet'))+
+    l('M'+(b-3*Math.sign(b))+' -16L'+(b-5*Math.sign(b))+' -7',gold,2.5);
+  const sx=[0,10,21,-10,0][i];
+  return sleeve(-19,left)+sleeve(19,right)+
+    p('M-26 -2L-22 -27L-11 -32Q1 -35 14 -31L23 -27L26 -1Z','#293c99')+
+    times(3,j=>{const a=[-17,-1,15][j]+[0,-4,2,4,0][i];return p('M'+(a-3)+' -28H'+(a+2)+'L'+(a+3)+' -2H'+(a-3)+'Z','#cb2950','none');})+
+    cuff(i,gradient('violet'),gold)+
+    at(sx*.6,-30,p(back?'M-11 -2Q0 -6 11 -2Q0 3 -11 -2Z':'M-11 -2Q0 -6 11 -2L0 7Z',gold)+
+      p('M-7 -2Q0 -4 7 -2Q1 1 -7 -2Z','#642140','none'))+
+    (back?at(sx,-15,c(0,-2.4,3.6,gold)+c(0,3.6,4,gold)+c(0,-2.6,1.1,ink)+c(0,3.6,1.55,ink)):
+      at(sx-6,-14,p('M0 -5L2 -2 5 -2 3 1 3 5 0 3 -4 5 -3 1 -6 -2 -2 -2Z',gold)+glint(-1,-2,1)));
+});
+hat('10317','飞火流星',90,48,12,(i,x,back)=>{
+  const trail=g('scale('+[.54,.84,1,.95,.58][i]+' 1)',
+    p('M12 -6Q-18 -2 -42 -26Q-29 -21 -26 -22Q-35 -30 -33 -42Q-21 -28 -13 -29L-18 -40Q-5 -36 7 -24Q13 -17 12 -6Z',gradient('red'))+
+    p('M8 -8Q-19 -8 -30 -21L-17 -17 -26 -32Q-7 -17 -8 -31Q4 -21 8 -8Z',gold,'#ee6620',1));
+  return (back?'':trail)+cap(i,gradient('flame'))+
+    p('M-25 -6Q-20 -18 -9 -21L-16 -11 -1 -20 -9 -5Z','#ffec4e','#f76e1a')+
+    cuff(i,gradient('red'),gold)+(back?trail:'')+
+    matchBall([0,9,18,21,0][i],back?-19:-13,back ? .72:.98,'#ab182b');
+});
+hat('10319','小小厨师帽',78,53,13,(i,x,back)=>{
+  const sx=[0,9,19,-9,0][i],tint=gradient('frost');
+  return p('M-24 -3L-27 -19C-40 -24 -33 -40 -22 -37Q-17 -49 -7 -44C1 -54 16 -48 17 -40C25 -44 40 -34 32 -23L26 -18L25 -3Z',tint,ink,1.6)+
+    l('M-24 -19Q-19 -16 -20 -10M-14 -33Q-8 -27 -10 -11M4 -36L2 -14M18 -26L13 -10','#8ab9d6',2)+
+    l('M-30 -29Q-29 -35 -22 -34M-2 -43Q4 -46 9 -43',white,3.4)+
+    p('M-26 -13Q0 -17 26 -13V-3Q6 -6 -26 -2Z',white)+
+    cuff(i,gradient('red'),'#aa222e')+
+    (back?bow(sx,-4,.8,red):at(sx,-8,c(0,0,6.8,gradient('gold'))+
+      l('M-3 -3Q-4 -1 -2 0L-2 4M1 4L2 -3 3 1 2 1',ink,1.4)+glint(-2.3,-4,1.2)));
+});
+
+if(written.size!==43)throw Error('Incomplete video art set: '+written.size);
 console.log(written.size+' SVGs '+(checking?'verified':'drawn')+', '+Object.keys(sizes).length+' five-view hat strips.');

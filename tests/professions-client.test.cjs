@@ -20,8 +20,10 @@ function setup(catalog){
   }
   const body=new Element('body');body.isConnected=true;const document={body,activeElement:body,createElement:tag=>new Element(tag),querySelector:selector=>body.querySelector(selector)};
   const emit=(type,detail)=>{for(const fn of listeners[type]||[])fn({detail});};
-  const context={document,console,Date,performance:{now:()=>now},setInterval(fn){const id=++timerId;intervals.set(id,fn);return id;},clearInterval(id){intervals.delete(id);},addEventListener(type,fn){(listeners[type]??=[]).push(fn);},BoxAPI:{getProfile:()=>profile,adopt(value){if(value.account!==profile.account)return profile;if(Number.isSafeInteger(value.revision)&&value.revision<(profile.revision||0))return profile;profile=value;emit('box:profile',profile);return profile;},request(url,options){return new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}));}}};context.window=context;vm.runInNewContext(source,context);
-  return {api:context.BoxProfessions,requests,context,document,get profile(){return profile;},get:selector=>document.querySelector(selector),state:makeState(catalog),ack(request,state,extra={}){request.resolve({professions:state,profile,serverTime:now,...extra});},tick(ms){now+=ms;for(const fn of intervals.values())fn();},scene(){emit('box:scenechanged',{id:'town'});},async load(state=this.state){const opened=this.api.open();await settle();requests[0].resolve(catalog);await settle();assert.equal(requests[1].url,'/api/professions');this.ack(requests[1],state);await opened;return state;}};
+  const context={document,console,Date,performance:{now:()=>now},setInterval(fn){const id=++timerId;intervals.set(id,fn);return id;},clearInterval(id){intervals.delete(id);},addEventListener(type,fn){(listeners[type]??=[]).push(fn);},BoxAPI:{getProfile:()=>profile,adopt(value){if(value.account!==profile.account)return profile;if(Number.isSafeInteger(value.revision)&&value.revision<(profile.revision||0))return profile;profile=value;emit('box:profile',profile);return profile;},request(url,options){return new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}));}}};context.window=context;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/local-crystal-wearables.js'),'utf8'),context);
+  vm.runInNewContext(source,context);
+  return {api:context.BoxProfessions,requests,context,document,get profile(){return profile;},switchUser(value){profile=value;emit('box:profile',value);},get:selector=>document.querySelector(selector),state:makeState(catalog),ack(request,state,extra={}){request.resolve({professions:state,profile,serverTime:now,...extra});},tick(ms){now+=ms;for(const fn of intervals.values())fn();},scene(){emit('box:scenechanged',{id:'town'});},async load(state=this.state){const opened=this.api.open();await settle();requests[0].resolve(catalog);await settle();assert.equal(requests[1].url,'/api/professions');this.ack(requests[1],state);await opened;return state;}};
 }
 function label(e,text){return e.document.body.querySelectorAll('button').find(button=>button.getAttribute('aria-label')===text);}
 
@@ -444,4 +446,43 @@ test('第九步可滚动到；重温全部四十道选材练习有图有字，�
     label(e,'学完了').click();
   }
   assert.equal(e.requests.length,2);assert.equal(e.profile.coins,3000);
+});
+
+test('职业帽衣架：主动查看与领取、服务器确认、重复点击与换号保护，未完成提示具体课程',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),cat=professionCatalog(),e=setup(cat);
+  const state={...changed(e.state,'chef-food',{completed:10}),hats:[
+    {id:'10318',status:'ready'},{id:'10319',status:'locked'}
+  ]};
+  await e.load(state);label(e,'妙手小厨师').click();assert.equal(e.requests.length,2);
+  label(e,'查看妙手小厨师职业帽').click();assert.equal(e.get('.prof-skill-list'),null);
+  assert.match(e.get('.prof-rack').textContent,/小帮工.*小小厨师帽.*小厨师开餐啦/);
+  assert.equal(label(e,'领取小小厨师帽'),undefined);assert.equal(e.requests.length,2);
+  const pictures=e.document.body.querySelectorAll('.prof-hat-art');
+  assert.match(pictures[0].style.backgroundImage,/custom\/10318\/s\.png/);
+  assert.equal(pictures[1].style.backgroundSize,'500% 100%');
+  const [w,h]=[pictures[1].style.width,pictures[1].style.height].map(parseFloat);
+  assert.ok(Math.abs(w/h-78/66)<1e-6&&w<=146&&h<=84);
+  const get=label(e,'领取小帮工');get.click();get.click();
+  assert.equal(e.requests.length,3);assert.deepEqual({...e.requests[2].options.body},{action:'claimHat',hatId:'10318'});
+  assert.equal(e.profile.inventory.caps.length,0);
+  const accepted={...state,hats:[{id:'10318',status:'owned'},state.hats[1]]};
+  const profile={...e.profile,revision:1,inventory:{caps:[['10318','小帮工',0,'Infinity','career-v1']],items:[]}};
+  e.ack(e.requests[2],accepted,{profile,hat:{id:'10318'},message:'小帮工已放入背包'});await settle();
+  assert.equal(label(e,'领取小帮工'),undefined);assert.match(e.get('.prof-rack').textContent,/已拥有/);
+  assert.equal(e.profile.inventory.caps.length,1);
+  label(e,'返回妙手小厨师课程').click();assert.ok(e.get('.prof-skill-list'));
+  get.click();assert.equal(e.requests.length,3);
+  e.switchUser({...profile,account:'REAL-2'});assert.equal(e.api.visible,false);
+});
+test('职业帽衣架：足球三款都有单独图标和领取状态；寄售和已领不能再领',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),cat=professionCatalog(),e=setup(cat);
+  await e.load({...e.state,hats:['reserved','ready','claimed'].map((status,i)=>({status,id:String(10315+i)}))});
+  label(e,'足球小将').click();label(e,'查看足球小将职业帽').click();
+  const rows=e.document.body.querySelectorAll('.prof-hat');
+  assert.equal(rows.length,3);
+  assert.ok(rows.every(r=>r.querySelector('.prof-hat-art').style.backgroundImage));
+  assert.equal(label(e,'领取探戈12'),undefined);assert.equal(label(e,'领取飞火流星'),undefined);
+  assert.ok(label(e,'领取巴萨队服'));assert.equal(e.requests.length,2);
+  label(e,'关闭职业窗口').click();assert.equal(e.api.visible,false);
+  label(e,'领取巴萨队服')?.click();assert.equal(e.requests.length,2);
 });

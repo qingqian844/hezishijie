@@ -10,7 +10,7 @@ async function fixture(t){
   let time=2000000000000,number=2500000;const notifications=[],store=createStore({filename:':memory:',now:()=>time,accountNumber:()=>String(++number)}),api=createApi({store,now:()=>time,rateLimits:false,onProfile:p=>notifications.push(p)}),server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));
   server.listen(0,'127.0.0.1');await once(server,'listening');const origin=`http://127.0.0.1:${server.address().port}`;passwordHash??=await hashPassword('local-Profession-Test-12345');
   function user(name='学习盒子'){const p=store.createUser({name,passwordHash}),session=store.createSession(p.account);return {account:p.account,cookie:'box_session='+session.token};}
-  async function request(user,path,{method='GET',body,headers={}}={}){const r=await fetch(origin+path,{method,headers:{...(user?{Cookie:user.cookie}:{}),...(method==='POST'?{Origin:origin,'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,body:await r.json()};}
+  async function request(user,path,{method='GET',body,headers={}}={}){const r=await fetch(origin+path,{method,headers:{...(user?{Cookie:user.cookie}:{}),...(method!=='GET'?{Origin:origin,'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,body:await r.json()};}
   const action=(user,body)=>request(user,'/api/professions/action',{method:'POST',body});t.after(async()=>{await new Promise(done=>server.close(done));store.close();});return {store,user,request,action,notifications,advance:ms=>time+=ms};
 }
 test('profession HTTP routes expose public catalog but private state/actions retain Cookie identity, origin and field validation',async t=>{
@@ -107,4 +107,40 @@ test('小厨师进阶的五十段课程按本人的进度结算；其他人只�
   assert.equal(final.profile.coins,3486);
   assert.equal(final.profile.inventory.items.filter(o=>o[1]==='71000033').length,2);
   assert.deepEqual(final.professions.careers[1].courses.map(o=>o.completed),[10,5,5,5,5,5,5,5,5]);
+});
+
+test('职业帽须本人明确领取，游戏服不通过警察赠礼发厨师帽；只从背包选择后才佩戴',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('客人');
+  const read=async()=> (await x.request(a,'/api/professions')).body;
+  const rows=(await x.request(null,'/api/professions/catalog')).body;
+  assert.equal(rows.hats.length,5);
+  assert.equal((await x.request(a,'/api/claims',{method:'POST',body:{claim:'police'}})).status,409);
+  const claim=hatId=>x.action(a,{action:'claimHat',hatId});
+  assert.equal((await claim('10318')).status,409);
+  const {fleaItemDescriptor}=await import('../server/flea-catalog.mjs');
+  for(const row of rows.courses){
+    for(let k=0;k<row.total;k++){
+      const started=await x.action(a,{action:'start',courseId:row.id});x.advance(8000);
+      assert.equal((await x.action(a,{action:'finish',sessionId:started.body.session.id})).status,200);
+    }
+    const cap=rows.hats.find(h=>h.courseId===row.id);if(!cap)continue;
+    const before=(await read()).profile;
+    assert.ok(!before.inventory.caps.some(r=>r[0]===cap.id));
+    const pair=await Promise.all([claim(cap.id),claim(cap.id)]);
+    assert.deepEqual(pair.map(r=>r.status),[200,200]);
+    assert.equal(pair.filter(r=>!r.body.replayed).length,1);
+    assert.equal(pair[0].body.receiptId,pair[1].body.receiptId);
+    const after=(await read()).profile;
+    assert.deepEqual(after.outfit,before.outfit);assert.equal(after.coins,before.coins);
+    assert.equal(after.inventory.caps.length,before.inventory.caps.length+1);
+    assert.equal(fleaItemDescriptor('caps',after.inventory.caps.at(-1)),null);
+    const worn=await x.request(a,'/api/profile',{method:'PATCH',body:{outfit:{hat:cap.id}}});
+    assert.equal(worn.status,200);assert.equal(worn.body.profile.outfit.hat,cap.id);
+    const seen=x.store.getPublicPlayer(b.account,a.account).user;
+    assert.equal(seen.outfit.hat,cap.id);assert.equal(seen.hats,undefined);
+  }
+  const final=await read();
+  assert.deepEqual(final.profile.inventory.caps.map(r=>r[0]),rows.hats.map(h=>h.id));
+  assert.ok(final.professions.hats.every(h=>h.status==='owned'));
+  assert.equal((await x.request(b,'/api/professions')).body.profile.inventory.caps.length,0);
 });

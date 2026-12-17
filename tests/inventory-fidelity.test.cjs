@@ -377,3 +377,11 @@ test('职业课的材料都能在公民页查到来源；盐、香油、鲫鱼�
     }
   }
 });
+
+test('旧警察赠礼的编号和八向厨师帽是同一件小帮工：背包显示原名、不改存档',async()=>{
+  const inventory={caps:[['10318','警察帽',0,'Infinity']]};
+  const e=setup(inventory);await settle();
+  const slots=e.nodes.get('#bpList').children;
+  assert.equal(slots.length,1);assert.equal(slots[0].title,'小帮工');
+  assert.equal(inventory.caps[0][1],'警察帽');
+});

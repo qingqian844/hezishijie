@@ -505,6 +505,10 @@
         if(filter==='magic'&&!magicIds.has(id)||filter==='ordinary'&&magicIds.has(id))return;
       }
       const item={id,name:String(value[kind==='items'?0:1]||id),kind};
+      if(kind==='caps'&&id==='10318'){
+        item.name='小帮工';
+        item.description=window.BoxVideoWear?.description?.(id)||'厨房里的小帮工，还要加油啊。';
+      }
       if (kind==='caps' && value[4]==='quay-rental-v1' && Number.isSafeInteger(value[3])) item.rentedUntil=value[3];
       if(kind==='items'&&/^120(?:4[5-9]|5[01])$/.test(id))item.description='绿洲打风沙怪获得，可卖给火焰山的七大大（每件 12 盒币）。';
       if(kind==='items'&&/^1600[6-9]$/.test(id))item.description='在游戏大棚的抓娃娃机获得。可以拿到跳蚤市场摆摊。';
