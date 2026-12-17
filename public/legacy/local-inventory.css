@@ -178,3 +178,19 @@
   #backpackPic .inventory-slot:hover{z-index:9}
   #backpackPic .inventory-slot:hover .inventory-gear-hint{display:block}
 }
+
+/* Keep the 53px face and foot in the same coordinates as the scene. Only
+   scale the complete outfit; never move the brim independently to fit a box. */
+#backpackPic #bpAvatar[data-attachment-role="head"],
+.social-card-photo > .social-card-avatar[data-attachment-role="head"],
+#oathLayer .oath-avatar[data-attachment-role="head"],
+#appearancePortrait .appearance-avatar[data-attachment-role="head"]{
+  transform-origin:50% 68px;
+  transform:scale(var(--wear-photo-scale,1))!important;
+}
+.social-card-photo > .social-card-avatar[data-attachment-role="head"]{top:63px!important;}
+#oathLayer .oath-avatar[data-attachment-role="head"]{top:14px!important;left:23px!important;}
+#oathLayer .oath-avatar[data-attachment-role="head"] .box{display:block;width:53px;height:53px;}
+#appearancePortrait .appearance-avatar[data-attachment-role="head"]{
+  transform:translateY(-2px) scale(var(--wear-photo-scale,.72))!important;
+}

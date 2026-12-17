@@ -16,7 +16,7 @@ function target(object = {}) {
     fire(type, detail = {}) { this.dispatchEvent({ type, detail, preventDefault() {}, stopPropagation() {}, ...detail }); }
   });
 }
-function harness({ renderer = true, standalone = false, authenticated = true, adapterSource = process.env.DRAWGUESS_CLIENT_ADAPTER_SOURCE ? fs.readFileSync(process.env.DRAWGUESS_CLIENT_ADAPTER_SOURCE, 'utf8') : read('online-room.js') } = {}) {
+function harness({ renderer = true, wear = false, standalone = false, authenticated = true, adapterSource = process.env.DRAWGUESS_CLIENT_ADAPTER_SOURCE ? fs.readFileSync(process.env.DRAWGUESS_CLIENT_ADAPTER_SOURCE, 'utf8') : read('online-room.js') } = {}) {
   let now = 100000, sequence = 0, clears = 0, strokes = 0, roomList = [];
   const timers = new Map(), requests = [], elements = new Map(), writes = [], messages = [];
   const context2d = new Proxy({ clearRect() { clears++; }, stroke() { strokes++; }, fill() { strokes++; }, fillStyle: '#FFBF0C' }, { get: (o, key) => o[key] ?? (() => {}), set: (o, key, value) => (o[key] = value, true) });
@@ -31,7 +31,17 @@ function harness({ renderer = true, standalone = false, authenticated = true, ad
     set innerHTML(value) { this._html = String(value); this.children.forEach(row => { row.isConnected = false; }); this.children = []; }
     get innerHTML() { return this._html; }
     setAttribute(key, value) { this.attributes[key] = String(value); } getAttribute(key) { return this.attributes[key] ?? null; }
-    querySelector() { return null; } getContext() { return context2d; } setPointerCapture() {} getBoundingClientRect() { return { left: 0, top: 0, width: 478, height: 356 }; }
+    querySelector(selector) {
+      if(wear&&selector==='.ava'){
+        if(!this.avatar){
+          this.avatar=new Element();
+          this.avatar.className=this.innerHTML.match(/^<div class="(ava[^"]*)"/)?.[1]||'ava';
+        }
+        return this.avatar;
+      }
+      return null;
+    }
+    getContext() { return context2d; } setPointerCapture() {} getBoundingClientRect() { return { left: 0, top: 0, width: 478, height: 356 }; }
     click() { if (!this.disabled && !this.hidden) this.fire('click'); }
   }
   const el = id => { if (!elements.has(id)) elements.set(id, Object.assign(new Element(id === 'board' ? 'canvas' : 'div'), { id })); return elements.get(id); };
@@ -298,4 +308,61 @@ test('私人任务提示只显示一次，漫游轮询和 AI 练习不刷提示'
   await h.poll(saved);assert.match(h.el('toast').textContent,/快餐对对碰/);
   h.el('toast').textContent='别的消息';await h.poll(saved);
   assert.equal(h.el('toast').textContent,'别的消息');assert.equal(h.writes.length,0);
+});
+
+test('玩家卡片用左前帽沿与图集的真实行列，资源就绪时只更新头像', async () => {
+  const h=harness({wear:true}),{context:ctx,document}=h;
+  const bank=JSON.parse(read('../../data/hat-directions-r28.json'));
+  const images=[];
+  document.currentScript={src:'https://scene.invalid/legacy/local-hat-directions.js?v=video-148'};
+  document.baseURI='https://scene.invalid/legacy/canvas/drawAndGuess/index.html';
+  const wear={document,URL,CustomEvent:ctx.CustomEvent,dispatchEvent:event=>ctx.dispatchEvent(event),
+    fetch:async()=>({ok:true,json:async()=>bank}),
+    Image:class {set src(url){this.url=url;images.push(this);}}};
+  for(const file of ['../mall/cap-packs.js','../../local-crystal-wearables.js','../../local-inventory.js','../../local-hat-directions.js']){
+    vm.runInNewContext(read(file),{window:wear,URL,document,console});
+  }
+  assert.equal(await wear.BoxHatDirections.ready,true);
+  Object.assign(ctx,{BoxInventory:wear.BoxInventory,BoxVideoWear:wear.BoxVideoWear});
+  const scene=bank.hats['10050'].directions[7],crop=scene.frame;
+  await h.start();
+  const players=['10050','scarfw','10141','10353','10277','default'].map((dress,i)=>({
+    ...h.player(i?'person'+i:h.self.uid,i===0),dress}));
+  await h.create({players});
+  const cards=h.el('players').children,hero=cards[0],body=hero.avatar;
+  assert.equal(cards.length,6);
+  assert.match(hero.innerHTML,/wearBox/);
+  assert.doesNotMatch(hero.innerHTML,/10050-turnaround/);
+  assert.match(cards[1].innerHTML,/scarfw\/sw.svg/);
+  assert.match(cards[1].innerHTML,/inset\(68% 0 0\)/);
+  assert.match(cards[3].innerHTML,/transform-origin:26.5px 64px/);
+  const zoom=Number(cards[3].innerHTML.match(/transform:scale\(([\d.]+)\)/)[1]);
+  const candle=wear.BoxInventory.describeHat('10353',7);
+  assert.ok(zoom>0&&zoom*(64-candle.top)<=72.01,'高帽不能盖住上一行的分数');
+  assert.match(cards[4].innerHTML,/10277.svg/);
+  assert.match(cards[4].innerHTML,/scaleX\(-1\)/);
+  assert.doesNotMatch(cards[5].innerHTML,/wearBox|nobody/);
+  const asset=images.find(i=>i.url==='https://scene.invalid/legacy/'+scene.src);
+  assert.ok(asset,'资源相对于 legacy，不相对于 canvas/drawAndGuess');
+  const n=h.requests.length;
+  Object.assign(asset,{naturalWidth:crop.sheetWidth,naturalHeight:crop.sheetHeight});
+  asset.onload();await flush();
+  assert.equal(h.el('players').children[0],hero);
+  assert.equal(hero.avatar,body);assert.match(body.innerHTML,/10050-turnaround/);
+  assert.ok(body.innerHTML.includes((-crop.x*scene.width/crop.width)+'px '+(-crop.y*scene.height/crop.height)+'px'));
+  assert.ok(body.innerHTML.includes('margin-top:'+scene.top+'px'));
+  assert.ok(body.innerHTML.includes('margin-left:'+scene.left+'px'));
+  assert.ok(body.innerHTML.includes(crop.sheetHeight*scene.height/crop.height+'px'));
+  assert.ok(!body.className.includes('nobody'));
+  const shell=bank.hats['10141'].directions[7];
+  const image=images.find(i=>i.url.endsWith('/'+shell.src));
+  Object.assign(image,{naturalWidth:shell.frame.sheetWidth,naturalHeight:shell.frame.sheetHeight});
+  image.onload();await flush();
+  assert.match(cards[2].avatar.className,/nobody/);
+  assert.doesNotMatch(cards[2].avatar.className,/nofoot/);
+  assert.equal(h.requests.length,n);
+  assert.equal(h.el('players').children[0],hero);
+  await h.poll(h.state({revision:2,players:[{...h.player(),dress:'default'}]}));
+  assert.doesNotMatch(h.el('players').children[0].innerHTML,/wearBox|nobody/);
+  assert.equal(h.el('players').children.length,1);
 });

@@ -85,7 +85,7 @@
       const finish=ok=>{
         image.onload=image.onerror=null;
         if(record.loading!==image||record.mount!==seat||!ok)return;
-        record.loading=null;seat.removeAttribute('visibility');refresh();
+        record.loading=null;seat.removeAttribute('visibility');record.back?.removeAttribute('visibility');refresh();
       };
       image.onload=()=>finish(true);image.onerror=()=>finish(false);
     }
@@ -96,6 +96,22 @@
   function lineHead(record,cfg,box,wear){
     const lining=!cfg.underBody&&root.BoxVideoWear?.liningFor?.(cfg,wear);
     record.back?.remove();record.back=null;
+    if(cfg.rearFrom){
+      // Only the tip of the tied band is visible below the cheek. Both halves
+      // reference one decoded image and turn about the same contact point.
+      const front=record.mount.firstChild,image=front.firstChild;
+      const y=cfg.top+cfg.height*cfg.rearFrom;
+      const back=svg('g','native-hat-lining'),tail=svg('use');
+      attr(image,'id',record.key+'-source');
+      attr(front,'clip-path',clip(record,'cap','M-10 -100H100V'+y+'H-10Z'));
+      attr(tail,'href','#'+record.key+'-source');
+      attr(tail,'clip-path',clip(record,'tie','M-10 '+y+'H100V120H-10Z'));
+      if(cfg.mirror)attr(tail,'transform',front.getAttribute('transform'));
+      attr(back,'aria-hidden','true');attr(back,'pointer-events','none');
+      if(record.loading)attr(back,'visibility','hidden');
+      back.appendChild(tail);record.back=back;box.insertBefore(back,record.body);
+      return;
+    }
     if(!lining)return;
     // The inside wall behind the face follows the outer rim.
     const [color,path,transform]=lining,back=svg('g','native-hat-lining'),wall=svg('path');
@@ -129,8 +145,8 @@
       // lower body. Both reference the same original PNG, with no redrawing.
       group.appendChild(front);record.back=back;box.insertBefore(back,record.body);back.classList.add('native-avatar-wear-layer');box.appendChild(group);
     }else{
-      lineHead(record,cfg,box,wear);
       group.appendChild(paint(record,cfg,'head'));
+      lineHead(record,cfg,box,wear);
       if(cfg.underBody)box.insertBefore(group,record.body);else box.appendChild(group);
     }
   }

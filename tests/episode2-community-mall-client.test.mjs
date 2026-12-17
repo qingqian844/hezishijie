@@ -108,15 +108,17 @@ test('eight new mall previews and actual inventory share current front placement
 
 // Pins cover each of the eight shipped directions (S..SW), including the source
 // and target contact point. No dependency on a private art-source checkout.
+// Pin the deeper seed, blossom and candle seats checked against every walk
+// frame in hat-seat-regression.test.cjs. The original pixel pins are unchanged.
 const seats={
- '10121':['80339ff2f9646aa9','8ed8274ba9e459f2','surface'],
+ '10121':['80339ff2f9646aa9','f3cac5704f015938','surface'],
  '10120':['ecf0989c437c02a9','3bd22256b0e25c25','mask'],
  '10118':['c2076112dce60cc1','de63b53c25437c93','hood'],
- '10117':['9220956452832949','fb20fd6ae49d2226','surface'],
+ '10117':['9220956452832949','6620fa49bf4c7908','surface'],
  '10116':['eb85442a3ba765a8','594c0767c90325dc','hood'],
  '10115':['00d8cd5953b73793','a1820452c2d13622','hood'],
  '10106':['e05642720a0f96a9','d714020ee556cfc6','hood'],
- '10353':['3dabd95399c0189c','ae02a66e04594f56','surface']
+ '10353':['3dabd95399c0189c','397f3f8384b02bc1','surface']
 };
 test('sunflower selects a native mask in all directions, with independent body motion and correct direction wrapping',async()=>{
  const e=await createMallFixture(),hat=d=>e.context.BoxInventory.describeHat('10120',d);

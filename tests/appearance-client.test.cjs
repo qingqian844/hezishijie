@@ -173,3 +173,24 @@ test('a superseded catalog success or failure cannot overwrite the reopened dial
     }finally{await e.dispose();}
   }
 });
+
+test('换色试戴使用正面的盒头，清掉复制来的帽层和脸窗，不改变行走方向',async t=>{
+  const e=setup();t.after(e.dispose);
+  const front=e.avatar.cloneNode(true);front.id='bpAvatar';
+  front.querySelector('.spriteFace').classList.add('front');
+  front.querySelector('.spriteFace').setAttribute('data-head-clip','1');
+  front.querySelector('.spriteFace').setAttribute('clip-path','url(#last-hat)');
+  const mount=e.document.createElement('g');mount.className='native-avatar-wear-layer';
+  front.append(mount);e.document.body.append(front);
+  await e.open();
+  for(const id of ['appearancePortraitAvatar','appearanceAvatar']){
+    const doll=e.get(id);
+    assert.equal(doll.dataset.dir,'3');
+    assert.ok(doll.querySelector('.front'));
+    assert.equal(doll.querySelector('.front').getAttribute('clip-path'),null);
+    assert.equal(doll.querySelector('.native-avatar-wear-layer'),null);
+  }
+  assert.equal(e.avatar.dataset.dir,'5');
+  assert.equal(front.querySelector('.front').getAttribute('clip-path'),'url(#last-hat)');
+  assert.equal(front.querySelector('.native-avatar-wear-layer'),mount);
+});

@@ -612,3 +612,149 @@ test('矢量和原始分向帽换向重复使用同图，切换镜像、内衬�
   assert.equal(f.head().getAttribute('clip-path'),null);
   assert.equal(f.box.querySelectorAll('.native-avatar-wear-layer').length,1);
 });
+
+test('白头巾与旧编号 10028：原图五个视角组成八向，绑带从脸后穿过、镜像不重复加载',async t=>{
+  const f=turnFixture();t.after(()=>{f.api.destroy();pngCache.clear();});
+  await loadDirections(f);
+  const api=f.root.BoxInventory,sign={
+    'e.png':'85c409ddd976a2bef6937b8d9bc17daa6b3b4a4bb663e4f5beae257572f21c8c',
+    'nw.png':'9cdd1e5e9ce401719880d080457f084c439956f984a4453fe548f36ed6787b9e',
+    'n.png':'4b7cb01badeed963670514e0640ff34fd482d9e972a6211c2e77bb7d0ae07a1a',
+    'scarfw.png':'389ebb6a399d6e5bfad6938ecd5ca97d2b3047f85f13c68ff8d92f1eb6c14acc'
+  };
+  const angles=['scarfw.png','sw.svg','e.png','nw.png','n.png','nw.png','e.png','sw.svg'];
+  const item=wear=>api.describeHat('scarfw',wear);
+  for(const [wear,filename]of angles.entries()){
+    const c=item(wear),{source:[x,y],target}=c.headAnchor,img=c.imageFrame;
+    assert.equal(c.attachmentRole,'head');assert.equal(c.headAttachment.fit,'rigid');
+    assert.equal(c.headAttachment.lidMode,'inside');assert.equal(api.coversBox(c),false);
+    assert.ok(c.showBody&&c.showFoot&&api.usesSpring(c.id));
+    assert.equal(path.basename(c.src),filename);
+    assert.deepEqual({...api.describeHat(10028,wear),id:'scarfw'},{...c});
+    assert.equal(c.mirror,[1,3,6].includes(wear));assert.equal(c.imageFrame.view,'reconstructed-direction');
+    near([c.left+c.width*(c.mirror?1-x/img.width:x/img.width),c.top+c.height*y/img.height],target,.0001);
+    const bytes=read(c.src);
+    if(filename==='sw.svg'){
+      const embedded=data=>data.toString().match(/data:image\/png;base64,([^"]+)/)[1];
+      assert.match(bytes.toString(),/width="100" height="109" viewBox="0 0 100 109"/);
+      assert.equal(embedded(bytes),embedded(read('canvas/drawAndGuess/assets/wear/cap/scarfw-ld.svg')));
+      assert.equal(c.rearFrom,.68);
+      assert.ok(c.top+c.height*c.rearFrom<34);
+    }else{
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),sign[filename]);
+      assert.equal(img.width,bytes.readUInt32BE(16));assert.equal(img.height,bytes.readUInt32BE(20));
+      assert.ok(nativeAlpha(c)(26,20)>200);
+    }
+  }
+  const back=()=>f.box.querySelector('.native-hat-lining');
+  const first=f.face(7,'scarfw');
+  assert.equal(back().getAttribute('visibility'),'hidden');
+  assert.equal(f.face(1),first);first.onload();f.walk();
+  for(const [i,w]of [1,7,1,7].entries()){
+    f.tick(i*40);assert.equal(f.face(w),first);
+    const tail=back().firstChild,top=f.seat().firstChild;
+    assert.equal(tail.tagName,'use');assert.equal(tail.getAttribute('href'),'#'+first.getAttribute('id'));
+    assert.ok(top.getAttribute('clip-path')&&tail.getAttribute('clip-path'));
+    assert.equal(back().nextSibling,f.head());assert.equal(f.seat(),f.box.lastElementChild);
+    assert.equal(back().getAttribute('visibility'),null);
+    assert.equal(back().getAttribute('transform'),f.seat().getAttribute('transform'));
+    assert.equal(tail.getAttribute('transform'),top.getAttribute('transform'));
+    assert.equal(!!tail.getAttribute('transform'),w===1);
+    assert.equal(f.box.querySelectorAll('image').length,1);
+  }
+  const original=f.face(4);original.onload();
+  assert.equal(back(),null);assert.equal(original.getAttribute('href'),item(4).src);
+  f.face(0,'default');assert.equal(f.seat(),null);assert.equal(f.head().getAttribute('clip-path'),null);
+});
+
+test('小芽、盒花开、小绿树、爱心烛焰和恐龙在全八向及 17 步中均有实心底座嵌在盒顶',async t=>{
+  const f=fixture(3,'10117');t.after(()=>{f.root.BoxAvatarGeometry.destroy();pngCache.clear();});
+  await loadDirections(f);
+  let time=0;
+  for(const id of ['10117','10121','10237','10353','konglong']){
+    f.hat.dataset.localHat=id;
+    for(let w=0;w<8;w++){
+      const dir=(3-w+8)%8,c=f.root.BoxInventory.describeHat(id,w),alpha=nativeAlpha(c);
+      f.el.classes.delete('walkani');f.body.dataset.direction=String(dir);
+      f.root.BoxAvatarGeometry.refresh();f.tick(time);
+      assert.equal(c.headAttachment.lidMode,'inside');
+      assert.equal(f.image().getAttribute('href'),c.src);
+      for(const [i,run] of nativeContours[dir].entries()){
+        if(i===1)f.walk();
+        if(i)f.tick(time+(i-1)*40);
+        const [a,b,u,v,tx,ty]=numbers(f.seat().getAttribute('transform')),det=a*v-b*u;
+        const centre=point(affine(nativeAnchors[dir][0],nativeAnchors[dir][i]),c.headAnchor.target)[0];
+        // Sample the actual upper edge, not the lid or transparent image bounds.
+        const columns=new Map();
+        for(const seg of run.segments)for(let k=0;k<=20;k++){
+          const p=at(seg,k/20),x=Math.round(p[0]);
+          if(Math.abs(x-centre)>12)continue;
+          columns.set(x,Math.min(columns.get(x)??Infinity,p[1]));
+        }
+        let contact=0;
+        for(const [x,y] of columns){
+          const px=x-tx,py=y+2.5-ty;
+          if(alpha((v*px-u*py)/det,(a*py-b*px)/det)>=128)contact++;
+        }
+        assert.ok(contact>=2,id+' / '+w+' / '+i+' 少于两个实心接触列：'+contact);
+      }
+      time+=720;
+    }
+  }
+});
+
+test('白头巾正面与侧面真实像素持续露出双眼，斜前方眼睛始终在帽沿下方',async t=>{
+  const f=fixture(3,'scarfw');t.after(()=>{f.root.BoxAvatarGeometry.destroy();pngCache.clear();});
+  await loadDirections(f);
+  let time=0;
+  for(const w of [0,1,2,6,7]){
+    const dir=(3-w+8)%8,c=f.root.BoxInventory.describeHat('scarfw',w);
+    const alpha=c.rearFrom?null:nativeAlpha(c);
+    f.el.classes.delete('walkani');f.body.dataset.direction=String(dir);
+    f.root.BoxAvatarGeometry.refresh();f.tick(time);
+    for(const [i,eyes]of pupilCentres(dir).entries()){
+      if(i===1)f.walk();
+      if(i)f.tick(time+(i-1)*40);
+      const [a,b,u,v,tx,ty]=numbers(f.seat().getAttribute('transform')),det=a*v-b*u;
+      for(const [x,y] of eyes){
+        const px=((x-tx)*v-(y-ty)*u)/det,py=((y-ty)*a-(x-tx)*b)/det;
+        assert.ok(alpha?alpha(px,py)<128:py>c.top+c.height*c.rearFrom,'视角 '+w+' / 帧 '+i);
+      }
+    }
+    time+=720;
+  }
+});
+
+test('相片以脚为原点容纳整套服饰：高帽不截顶，大头饰不截边，常规帽不缩小',async t=>{
+  const f=fixture(3,'10353');t.after(()=>f.root.BoxAvatarGeometry.destroy());
+  const api=f.root.BoxInventory,style=f.el.style;
+  const key='--wear-photo-scale';
+  style.setProperty=(k,v)=>{style[k]=v;};
+  style.getPropertyValue=k=>style[k];
+  style.removeProperty=k=>{delete style[k];};
+  f.hat.replaceChildren=()=>{};
+  f.el.id='bpAvatar';
+  const candle=api.applyHat(f.el,'10353',0);
+  assert.ok(Number(style[key])>0&&Number(style[key])<1.25);
+  assert.equal(Number(style[key]),api.portraitScale(candle,77,133,1.25));
+  api.applyHat(f.el,'default',0);
+  assert.equal(style[key],undefined,'摘帽后恢复原来的相框');
+  f.el.id='move';
+  api.applyHat(f.el,'10353',0);
+  assert.equal(style[key],undefined,'大地图人物大小不变');
+  await loadDirections(f);
+  const fits=[[77,133,1.25,25,68],[79,126,1.7,25,68],[45,78,1.1,25,68],
+    [33,53,.72,27.5,68],[34,72,1,26.5,64]];
+  for(const id of ['10050','scarfw','10141','10237','10353','10277','10163','konglong']){
+    for(const [half,above,limit,axis,base] of fits){
+      const cfg=api.describeHat(id,base===64?7:0);
+      assert.ok(cfg.seatFit,id);
+      const scale=api.portraitScale(cfg,half,above,limit,axis,base);
+      assert.ok(scale>0&&scale<=limit);
+      assert.ok(scale*(base-cfg.top)<=above+.001,id+' 顶部');
+      assert.ok(scale*(axis-cfg.left)<=half+.001,id+' 左沿');
+      assert.ok(scale*(cfg.left+cfg.width-axis)<=half+.001,id+' 右沿');
+      if(id==='10050'&&half===77)assert.equal(scale,1.25);
+    }
+  }
+});

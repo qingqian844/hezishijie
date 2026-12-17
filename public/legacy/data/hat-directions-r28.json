@@ -4853,7 +4853,7 @@
           "src": "assets/wear/10237.png",
           "local": true,
           "width": 96,
-          "top": -71.17126,
+          "top": -68.82126,
           "left": -21.31649,
           "attachmentRole": "head",
           "height": 85.54774,
@@ -4875,16 +4875,16 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              298,
-              511
+              298.0,
+              496.38594
             ],
             "target": [
               26.60311,
               10.99959
             ],
             "sheetSource": [
-              298,
-              511
+              298.0,
+              496.38594
             ],
             "kind": "measured-image-contact",
             "placementAlreadyApplied": true
@@ -4903,8 +4903,8 @@
           },
           "width": 96.22482435597189,
           "height": 90.15456674473067,
-          "left": -22.512908233674224,
-          "top": -70.13522358806853,
+          "left": -23.21291,
+          "top": -68.08522,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -4931,15 +4931,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              213.64824120603015,
-              381.4868421052632
+              216.76178,
+              372.36861
             ],
             "target": [
               25.52042,
               15.63231
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -4955,8 +4955,8 @@
           },
           "width": 68.34660421545668,
           "height": 91.72833723653396,
-          "left": -6.722756756499123,
-          "top": -71.38524156045852,
+          "left": -10.72276,
+          "top": -69.38524,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -4983,15 +4983,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              151.75209380234506,
-              388.2105263157895
+              169.54376,
+              379.31469
             ],
             "target": [
               27.39481,
               15.89394
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -5007,8 +5007,8 @@
           },
           "width": 85.43325526932084,
           "height": 91.50351288056206,
-          "left": -17.259081855412898,
-          "top": -71.17573185011709,
+          "left": -18.75908,
+          "top": -69.17573,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -5035,15 +5035,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              189.68844221105527,
-              387.25
+              196.36032,
+              378.35417
             ],
             "target": [
               25.3875,
               15.8875
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -5059,8 +5059,8 @@
           },
           "width": 97.79859484777518,
           "height": 89.92974238875878,
-          "left": -21.945195413837332,
-          "top": -74.19121387772711,
+          "left": -21.9452,
+          "top": -71.69121,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -5087,15 +5087,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              217.14237855946396,
-              380.5263157894737
+              217.14238,
+              369.40652
             ],
             "target": [
               26.8737,
               11.36037
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -5111,8 +5111,8 @@
           },
           "width": 89.2552693208431,
           "height": 89.48009367681499,
-          "left": -18.107827864380443,
-          "top": -69.50267445704424,
+          "left": -16.85783,
+          "top": -68.25267,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -5139,15 +5139,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              198.17420435510886,
-              378.60526315789474
+              192.61431,
+              373.04537
             ],
             "target": [
               26.44656,
               15.61701
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -5163,8 +5163,8 @@
           },
           "width": 69.69555035128806,
           "height": 88.8056206088993,
-          "left": -8.004250053781785,
-          "top": -68.69473532601997,
+          "left": -4.00425,
+          "top": -66.69474,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -5191,15 +5191,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              154.7470686767169,
-              375.7236842105263
+              136.9554,
+              366.82785
             ],
             "target": [
               26.78666,
               15.7771
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -5215,8 +5215,8 @@
           },
           "width": 94.87587822014052,
           "height": 88.8056206088993,
-          "left": -22.330154936391555,
-          "top": -68.39281532601997,
+          "left": -21.33015,
+          "top": -67.04282,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -5243,20 +5243,20 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              210.65326633165827,
-              375.7236842105263
+              206.20535,
+              369.719
             ],
             "target": [
               25.02983,
               16.07902
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         }
       ],
       "metadata": {
-        "registrationKind": "derived-front-reference-initial-fit",
+        "registrationKind": "directional-brim-fit",
         "directionToCell": [
           0,
           1,
@@ -5267,9 +5267,9 @@
           6,
           7
         ],
-        "directionMappingStatus": "candidate-observation-root-visual-review-pending",
+        "directionMappingStatus": "local-register-checked",
         "approximateDirections": true,
-        "visualAcceptance": "NOT_RUN",
+        "visualAcceptance": "LOCAL_REVIEW",
         "originalSRetained": true
       }
     },
@@ -14025,7 +14025,7 @@
           "id": "konglong",
           "src": "canvas/mall/assets/wear/custom/konglong/s.png",
           "width": 28,
-          "top": -12.86926,
+          "top": -10.86926,
           "left": 12.60311,
           "mirror": false,
           "showFoot": true,
@@ -14039,7 +14039,7 @@
           "seatStrategy": "surface",
           "headAttachment": {
             "strategy": "surface",
-            "lidMode": "outside",
+            "lidMode": "inside",
             "fit": "rigid"
           },
           "imageFrame": {
@@ -14053,7 +14053,7 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               30.5,
-              52
+              47.64286
             ],
             "target": [
               26.60311,
@@ -14061,7 +14061,7 @@
             ],
             "sheetSource": [
               30.5,
-              52
+              47.64286
             ],
             "kind": "measured-image-contact",
             "placementAlreadyApplied": true
@@ -14080,8 +14080,8 @@
           },
           "width": 32.05571030640669,
           "height": 31.119777158774372,
-          "left": 9.492564846796657,
-          "top": -14.046014564118433,
+          "left": 9.49256,
+          "top": -13.04601,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14095,7 +14095,7 @@
           "seatStrategy": "surface",
           "headAttachment": {
             "strategy": "surface",
-            "lidMode": "outside",
+            "lidMode": "inside",
             "fit": "rigid"
           },
           "imageFrame": {
@@ -14109,14 +14109,14 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               205.5,
-              380.5185185185185
+              367.69709
             ],
             "target": [
               25.52042,
               15.63231
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -14132,8 +14132,8 @@
           },
           "width": 35.33147632311978,
           "height": 30.41782729805014,
-          "left": 9.72907183844011,
-          "top": -13.108432846383987,
+          "left": 9.72907,
+          "top": -12.30843,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14147,7 +14147,7 @@
           "seatStrategy": "surface",
           "headAttachment": {
             "strategy": "surface",
-            "lidMode": "outside",
+            "lidMode": "inside",
             "fit": "rigid"
           },
           "imageFrame": {
@@ -14161,14 +14161,14 @@
             "space": "frame-pixels-before-mirror",
             "source": [
               226.5,
-              371.85185185185185
+              361.59471
             ],
             "target": [
               27.39481,
               15.89394
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -14184,8 +14184,8 @@
           },
           "width": 30.41782729805014,
           "height": 29.091922005571032,
-          "left": 10.17858635097493,
-          "top": -11.838075157330032,
+          "left": 10.17859,
+          "top": -10.93808,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14199,7 +14199,7 @@
           "seatStrategy": "surface",
           "headAttachment": {
             "strategy": "surface",
-            "lidMode": "outside",
+            "lidMode": "inside",
             "fit": "rigid"
           },
           "imageFrame": {
@@ -14212,15 +14212,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              195,
-              355.48148148148147
+              195.0,
+              343.9422
             ],
             "target": [
               25.3875,
               15.8875
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -14236,8 +14236,8 @@
           },
           "width": 28.07799442896936,
           "height": 28.15598885793872,
-          "left": 12.834702785515319,
-          "top": -15.46393620035077,
+          "left": 12.8347,
+          "top": -12.96394,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14251,7 +14251,7 @@
           "seatStrategy": "surface",
           "headAttachment": {
             "strategy": "surface",
-            "lidMode": "outside",
+            "lidMode": "inside",
             "fit": "rigid"
           },
           "imageFrame": {
@@ -14264,15 +14264,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              180,
-              343.9259259259259
+              180.0,
+              311.87235
             ],
             "target": [
               26.8737,
               11.36037
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -14288,8 +14288,8 @@
           },
           "width": 28.389972144846798,
           "height": 30.573816155988858,
-          "left": 12.251573927576603,
-          "top": -13.535574339213866,
+          "left": 12.25157,
+          "top": -12.53557,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14303,7 +14303,7 @@
           "seatStrategy": "surface",
           "headAttachment": {
             "strategy": "surface",
-            "lidMode": "outside",
+            "lidMode": "inside",
             "fit": "rigid"
           },
           "imageFrame": {
@@ -14316,15 +14316,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              182,
-              373.77777777777777
+              182.0,
+              360.95635
             ],
             "target": [
               26.44656,
               15.61701
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -14340,8 +14340,8 @@
           },
           "width": 37.749303621169915,
           "height": 29.247910863509752,
-          "left": 7.912008189415044,
-          "top": -12.098686650159909,
+          "left": 7.91201,
+          "top": -11.39869,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14355,7 +14355,7 @@
           "seatStrategy": "surface",
           "headAttachment": {
             "strategy": "surface",
-            "lidMode": "outside",
+            "lidMode": "inside",
             "fit": "rigid"
           },
           "imageFrame": {
@@ -14368,15 +14368,15 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              242,
-              357.4074074074074
+              242.0,
+              348.43241
             ],
             "target": [
               26.78666,
               15.7771
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         },
         {
@@ -14392,8 +14392,8 @@
           },
           "width": 31.35376044568245,
           "height": 31.821727019498606,
-          "left": 9.352949777158775,
-          "top": -14.275256281852883,
+          "left": 9.35295,
+          "top": -13.32526,
           "mirror": false,
           "scale": 1,
           "showBody": true,
@@ -14407,7 +14407,7 @@
           "seatStrategy": "surface",
           "headAttachment": {
             "strategy": "surface",
-            "lidMode": "outside",
+            "lidMode": "inside",
             "fit": "rigid"
           },
           "imageFrame": {
@@ -14420,20 +14420,20 @@
           "headAnchor": {
             "space": "frame-pixels-before-mirror",
             "source": [
-              201,
-              389.18518518518516
+              201.0,
+              377.00483
             ],
             "target": [
               25.02983,
               16.07902
             ],
             "placementAlreadyApplied": true,
-            "kind": "derived-front-reference-initial-fit"
+            "kind": "fitted-brim"
           }
         }
       ],
       "metadata": {
-        "registrationKind": "derived-front-reference-initial-fit",
+        "registrationKind": "directional-brim-fit",
         "directionToCell": [
           0,
           1,
@@ -14444,9 +14444,9 @@
           6,
           7
         ],
-        "directionMappingStatus": "candidate-observation-root-visual-review-pending",
+        "directionMappingStatus": "local-register-checked",
         "approximateDirections": false,
-        "visualAcceptance": "NOT_RUN",
+        "visualAcceptance": "LOCAL_REVIEW",
         "originalSRetained": true
       }
     },

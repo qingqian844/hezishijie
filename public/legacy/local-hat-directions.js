@@ -3,6 +3,9 @@
 (function(root){
   'use strict';
   const url='/legacy/data/hat-directions-r28.json',sourceType='local-direction-reconstruction';
+  // A game card may live below /legacy/canvas/. Resolve local sources from
+  // this script's directory, not from the embedding page.
+  const assetBase=root.document?.currentScript?.src;
   const hats=new Map(),aliases=new Map(),images=new Map(),owned=new WeakSet();
   let status='loading',failureCode=null,notificationQueued=false;
   const finite=Number.isFinite,positive=value=>finite(value)&&value>0;
@@ -81,7 +84,7 @@
         entry.state=ok&&image.naturalWidth===entry.width&&image.naturalHeight===entry.height?'ready':'failed';
         image.onload=image.onerror=null;notify();
       };
-      image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=cfg.src;
+      image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=assetBase?new URL(cfg.src,assetBase).href:cfg.src;
       if(image.complete)finish(image.naturalWidth>0);
     }
     return entry.state==='ready';

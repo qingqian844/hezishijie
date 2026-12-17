@@ -184,9 +184,7 @@
   // ---------- 卡上的帽子 ----------
   // 帽号是服务端从账号存档里查的（p.dress），不是客户端报的：卡上要给「别人」也戴帽，
   // 别人那份 localStorage 这台服务器看不到。
-  // 帽包（编辑器扫出来的那十几顶）走 window.CAP_PACKS，方向号和走路那套 orientList 不是一回事：
-  // 卡上朝向 ↙ = orientList[4]，而帽包的 ↙ 是 dirs["7"]（core.js direction() 里那行 orient=7）。
-  // 剩下那些原版内置帽没有 pack.json，摆法照 core.js 的 wearLeftDown() 抄一份。
+  // 卡片里朝左前（原盒身姿势 4、帽子方向 7）。未登记的装扮仍使用原版表。
   var LEG = '/legacy/canvas/mall/assets/';
   var WEAR_LD = {
     space: { src: 'wear/space-ld.png', w: 60, h: 60, mt: 10, ml: -5 },
@@ -206,9 +204,28 @@
     change: { src: 'wear/change.png', w: 150, h: 100, mt: -10, ml: -20 },
     mooncake: { src: 'wear/cap/mooncake-ld.png', w: 70, h: 40, mt: 18, ml: -7 },
   };
+  // The room uses a single south-west pose. Use the same crop, lining and
+  // registration as the world without running its inventory or walk loop.
+  function fittedWear(cap) {
+    var api=window.BoxInventory, fit=api?.describeHat?.(cap,7);
+    if(fit?.attachmentRole!=='head'||!fit.seatFit||!fit.headAnchor)return null;
+    var {width:w,height:h,top:mt,left:ml}=fit;
+    if(![w,h,mt,ml].every(Number.isFinite)||w<=0||h<=0)return null;
+    // Fit the entire doll, not just the hat, above the score and below the
+    // previous row. Scaling about the feet keeps the pitch of all six seats.
+    var scale=api.portraitScale(fit,34,72,1,26.5,64);
+    return {src:'/legacy/'+fit.src,w,h,mt,ml,frame:fit.frame,mirror:fit.mirror,
+      body:fit.showBody&&!api.coversBox?.(fit),foot:fit.showFoot,fit:scale,
+      hideLid:fit.headAttachment.lidMode==='inside',clip:fit.frameClipPath,
+      under:fit.underBody,split:fit.rearFrom,
+      lining:!fit.underBody&&window.BoxVideoWear?.liningFor?.(fit,7)};
+  }
   function wearOf(cap) {
     cap = String(cap || '');
     if (!cap || cap === 'default') return null;
+    if(!/^[a-zA-Z0-9_-]+$/.test(cap)||Object.hasOwn(Object.prototype,cap))return null;
+    var fitted=fittedWear(cap);
+    if(fitted)return fitted;
     var video=window.BoxVideoWear?.describe(cap,7);
     if(video)return {src:'/legacy/'+video.src,w:video.width,h:video.height,mt:video.top,ml:video.left,
       frame:video.frame,mirror:video.mirror,foot:video.showFoot,body:video.showBody};
@@ -231,15 +248,49 @@
     e.foot = true; e.body = true;
     return e;
   }
-  // 一层帽：绝对定位压在盒身上（大世界 .wearBox 也是 z-index 4 盖住 .box 的 3）
+  function portrait(p) {
+    var wp=wearOf(p.dress), art=wearHtml(wp);
+    var cls='ava'+(wp&&wp.hideLid!==false?' wearing':'')+(wp&&!wp.body?' nobody':'')+(wp&&!wp.foot?' nofoot':'');
+    var style='--skin:'+skinOf(p.skin);
+    if(wp?.fit<1)style+=';transform-origin:26.5px 64px;transform:scale('+wp.fit+')';
+    // Match the SW pupils and brow in avatar-directions.json. The
+    // original card's face is a little larger than the world idle drawing.
+    var face=wp?.fit?'<g transform="matrix(.9 0 0 .9 1.23 3.32)">'+BOX_SVG+'</g>':BOX_SVG;
+    var lining=wp?.lining;
+    if(lining)face='<path fill="'+esc(lining[0])+'" d="'+esc(lining[1])+'" transform="'+esc(lining[2]||'')+'"/>'+face;
+    var html=art+'<svg class="box" aria-hidden="true">'+face+'</svg><div class="foot"></div>';
+    return {cls,style,html};
+  }
+  // Only the avatar changes as a crop comes in. Keep chat, floating reactions,
+  // drawing tools, room timers and the host controls attached.
+  var portraits=[];
+  window.addEventListener('box:hat-directions',function(){
+    portraits.forEach(function(entry){
+      if(!entry.node?.isConnected)return;
+      var next=portrait(entry.person),old=entry.look;
+      if(next.html===old.html&&next.cls===old.cls&&next.style===old.style)return;
+      entry.node.className=next.cls;
+      entry.node.setAttribute('style',next.style);
+      entry.node.innerHTML=next.html;
+      entry.look=next;
+    });
+  });
   function wearHtml(wp) {
     if (!wp) return '';
     var css = (wp.w ? 'width:' + wp.w + 'px;' : '') + 'margin-top:' + (wp.mt || 0) + 'px;margin-left:' + (wp.ml || 0) + 'px';
     if(wp.frame){
       var f=wp.frame;
-      css+=';height:'+wp.h+'px;background:url('+wp.src+') no-repeat '+(-f.x*wp.w/f.width)+'px 0 / '+(wp.w*f.sheetWidth/f.width)+'px '+wp.h+'px';
+      css+=';height:'+wp.h+'px;background:url('+wp.src+') no-repeat '+(-f.x*wp.w/f.width)+'px '+(-f.y*wp.h/f.height)+'px / '+(wp.w*f.sheetWidth/f.width)+'px '+(wp.h*f.sheetHeight/f.height)+'px';
+      if(wp.clip)css+=';clip-path:'+wp.clip;
+      if(wp.under)css+=';z-index:2';
       if(wp.mirror)css+=';transform:scaleX(-1)';
       return '<div class="wearBox" style="'+esc(css)+'"></div>';
+    }
+    if(wp.under)css+=';z-index:2';
+    if(wp.split){
+      var mark=wp.split*100+'%',part='<img src="'+esc(wp.src)+'" alt="">';
+      return '<div class="wearBox" style="'+esc(css)+';clip-path:inset(0 0 '+(100-wp.split*100)+'% 0)">'+part+'</div>'+
+        '<div class="wearBox" style="'+esc(css)+';z-index:2;clip-path:inset('+mark+' 0 0)">'+part+'</div>';
     }
     if (wp.sc) css += ';transform:scale(' + wp.sc + ')';
     var ic = wp.mirror ? ' class="mirror"' : (wp.svg ? ' class="svgWear"' : '');
@@ -287,7 +338,7 @@
   }
 
   function renderPlayers() {
-    playersBox.innerHTML = '';
+    portraits=[];playersBox.innerHTML = '';
     iAmOwner = state.players.some(function (x) { return x.owner && x.uid === me.uid; });
     state.players.forEach(function (p, i) {
       if (i >= SLOTS.length) return;
@@ -296,13 +347,9 @@
       card.className = 'card' + (p.uid === me.uid ? ' me' : '') + (p.drawing ? ' drawing' : '');
       card.style.left = pos[0] + 'px';
       card.style.top = pos[1] + 'px';
-      // 戴了帽要藏盒盖（大世界同一件事用 .sprite.lidOff 做）；蜗牛车那种把整个盒子盖掉的，
-      // 按帽包自己的 sbody/sfoot 把盒身和弹簧收掉。
-      var wp = wearOf(p.dress);
-      var avaCls = 'ava' + (wp ? ' wearing' : '') + (wp && !wp.body ? ' nobody' : '') + (wp && !wp.foot ? ' nofoot' : '');
+      var look=portrait(p);
       card.innerHTML =
-        '<div class="' + avaCls + '" style="--skin:' + skinOf(p.skin) + '">' + wearHtml(wp) +
-        '<svg class="box" aria-hidden="true">' + BOX_SVG + '</svg><div class="foot"></div></div>' +
+        '<div class="'+look.cls+'" style="'+look.style+'">'+look.html+'</div>' +
         (p.drawing ? '<div class="brush">' + BRUSH_SVG + '</div>' : '') +
         (p.owner ? '<div class="own">房</div>' : '') +
         (iAmOwner && p.uid !== me.uid ? '<div class="kick" title="' + (p.ai ? '请它离开' : '请他离开这间房') + '">×</div>' : '') +
@@ -310,6 +357,7 @@
         '<div class="nick">' + esc(p.name) + '</div>' +
         '<div class="score">本局：' + (p.gscore | 0) + ' 分</div>';
       card.dataset.uid = p.uid;
+      if(p.dress&&p.dress!=='default')portraits.push({node:card.querySelector('.ava'),person:p,look});
       var kick = card.querySelector('.kick');
       if (kick) kick.addEventListener('click', function (e) {
         e.stopPropagation();

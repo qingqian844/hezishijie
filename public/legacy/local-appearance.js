@@ -23,14 +23,16 @@
     return '';
   }
   function avatar(id,color,hat){
-    const current=get('move');if(!current)return node('div','appearance-avatar');
+    // The fitted front hat must use the front body, not the last direction walked.
+    const current=get('bpAvatar')||get('move');if(!current)return node('div','appearance-avatar');
     const copy=current.cloneNode(true);copy.id=id;
     copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
-    copy.querySelectorAll('.name,.bubble,.emojiBox').forEach(el=>el.remove());
+    copy.querySelectorAll('.name,.bubble,.emojiBox,.native-avatar-wear-layer,.native-head-defs,.native-hat-lining').forEach(el=>el.remove());
+    copy.querySelectorAll('[data-head-clip]').forEach(el=>{el.removeAttribute('clip-path');el.removeAttribute('data-head-clip');});
     copy.classList.remove('moving','walkani','spring');copy.classList.add('appearance-avatar');
     copy.style.cssText='';copy.dataset.dir='3';
     root.BoxInventory?.applyHat(copy,hat||'default',0);
-    copy.querySelectorAll('.spriteFace,.spriteMouth').forEach(el=>el.style.fill=color);
+    copy.querySelectorAll('.spriteFace,.spriteMouth,.native-avatar-skin').forEach(el=>el.style.fill=color);
     return copy;
   }
   function sync(){
