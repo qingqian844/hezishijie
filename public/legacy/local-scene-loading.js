@@ -235,8 +235,8 @@
   }
   function prepareHatSkills(){
     return Promise.all([
-      ...loadGroup({id:'hatSkills',title:'盒帽技能',files:['local-hat-skills.css?v=video-161']}),
-      loadActivity('local-hat-skills.js?v=video-161','BoxHatSkills','盒帽技能','open')
+      ...loadGroup({id:'hatSkills',title:'盒帽技能',files:['local-hat-skills.css?v=video-164']}),
+      loadActivity('local-hat-skills.js?v=video-164','BoxHatSkills','盒帽技能','open')
     ]);
   }
   root.BoxSceneLoading={create,prepareStyles,prepareFurniture,prepareProfessions,prepareHatSkills};

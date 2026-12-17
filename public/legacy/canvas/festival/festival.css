@@ -31,7 +31,7 @@ button{transition:filter .12s ease;touch-action:manipulation}
   align-items:center;line-height:1.38;font-size:17px;background:linear-gradient(#fff8d8,#ffdb80)
 }
 .chapter small{font-size:13px;font-weight:700}
-.food{display:inline-block;width:50px;height:50px;background:url("../../UI/item/festival-materials.svg") 0 0 / 500% 200% no-repeat}
+.food{display:inline-block;width:50px;height:50px;background:url("../../UI/item/festival-materials.svg?v=video-164") 0 0 / 500% 200% no-repeat}
 .food-1{background-position:25% 0}.food-2{background-position:50% 0}.food-3{background-position:75% 0}.food-4{background-position:100% 0}
 .chapter .food{position:absolute;left:4px;top:4px;width:43px;height:43px}
 .chapter[aria-pressed=true],.step[aria-pressed=true]{

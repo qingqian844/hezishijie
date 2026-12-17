@@ -1,9 +1,11 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {FESTIVAL_HATS} from './festival-catalog.mjs';
 import {PROFESSION_HATS,PROFESSION_RULES} from './profession-catalog.mjs';
 
 // functionModule.xml:17–18,25 and itemList.xml:65,67,69,74 identify the
-// skills and the materials. The exercises and once-a-day rule are local.
+// profession skills. itemList.xml:80–84 links each toy to one festive hat
+// or the red winter coat. Questions, order and daily limits are local rules.
 // [question, correct choice, two alternatives, coaching tip]
 const skills=new Map([
   ['10315',['脚背颠球','71000025','喇叭',[
@@ -30,8 +32,36 @@ const skills=new Map([
     ['客人点了鲜鱼汤，谁是主角？','鲫鱼','面团','小麦','选好鲫鱼，搭配适合的调料做鲜鱼汤。'],
     ['小盒子想吃一份水果拼盘，哪组最合适？','苹果和香蕉','鲫鱼和香油','面团和盐','不同颜色的水果搭配起来，拼盘更漂亮。'],
     ['今天要做一份烤面包，先用什么原料磨面粉？','小麦','番茄','苹果','小麦磨成面粉，揉成面团就能做面包。']
+  ]]],
+  ['10360',['年节爆竹声','71000040','溜溜球',[
+    ['新年里，哪句祝福是盼着家人安康？','岁岁平安','一帆风顺','金榜题名','岁岁平安，愿你和家人每一年都平安。'],
+    ['小小鞭炮的上联是「爆竹声声辞旧岁」，下联接哪句？','梅花朵朵迎新春','明月何时照我还','万里长征人未还','爆竹对梅花，声声对朵朵，辞旧岁对迎新春。'],
+    ['小盒子说「给你拜年啦」，选一句新春祝福回应吧。','新春快乐','晚安好梦','明天见','拜年时，别忘了也给对方送上新春祝福。']
+  ]]],
+  ['10361',['鲤鱼送福','71000041','跳跳蛙',[
+    ['红鲤鱼来拜年！和「年年有鱼」谐音的祝福是什么？','年年有余','心想事成','花开富贵','「鱼」和「余」读音相同，愿每年都有富余。'],
+    ['一只小盒子正在准备考试，送它哪句鲤鱼的好彩头？','鲤鱼跳龙门','浑水摸鱼','临渊羡鱼','鲤鱼跳龙门，祝伙伴通过努力取得好成绩。'],
+    ['你想剪一幅「连年有余」的窗花，莲花旁剪什么？','一条鱼','一座山','一只鸟','莲与连、鱼与余同音，莲花配鲤鱼，连年有余。']
+  ]]],
+  ['10362',['财神来敲门','71000042','七彩风车',[
+    ['小小财神来拜年，接上下句：「招财——」','进宝','进门','进球','招财进宝，财神手里的元宝送来好彩头。'],
+    ['新年送小盒子一份压岁钱，传统上用什么装？','红包','饭碗','花盆','红纸包好压岁钱，把长辈的祝愿一起送来。'],
+    ['小小财神给新开张的店送祝福，哪句最合适？','生意兴隆','金榜题名','新婚快乐','祝小店生意兴隆、财源广进。']
+  ]]],
+  ['10363',['灵蛇贺岁','71000043','橡皮泥',[
+    ['灵蛇邀你排生肖，龙和马中间排的是谁？','蛇','猴','牛','龙、蛇、马。小蛇紧跟在龙身后。'],
+    ['旺福小蛇送来一张福字，怎么贴能取「福到」的谐音？','把福字倒过来','把福字剪成两半','把福字叠起来','「福倒」谐音「福到」，把福气送给你！'],
+    ['猜生肖：弯弯一根绳，没脚也能走，吐着小舌头。','蛇','兔','鸡','小蛇没有脚，也能蜿蜒前行。']
+  ]]],
+  ['10364',['花灯映月','71000044','纸飞机',[
+    ['小盒子约你元宵赏花灯，农历哪天出发？','正月十五','五月初五','八月十五','正月十五元宵节，一起赏灯猜谜。'],
+    ['灯谜：有时弯弯像小船，有时圆圆像玉盘。猜天上之物。','月亮','太阳','星星','一弯新月像小船，满月像玉盘。'],
+    ['花灯下垂着一张纸条，写着谜面，大家在玩什么？','猜灯谜','放风筝','划龙舟','元宵灯下猜灯谜，猜对了把祝福带回家。']
   ]]]
 ]);
+const hats=new Map([...PROFESSION_HATS,...FESTIVAL_HATS].map(h=>[h.id,h]));
+const coatId='10359';
+const blessings=FESTIVAL_HATS.filter(h=>h.id!==coatId).map(h=>skills.get(h.id));
 
 const fail=(code,text,status=409)=>{throw new ApiError(status,code,text);};
 const reject=()=>fail('HAT_SKILL_UNAVAILABLE','请和戴着这顶盒帽的伙伴在同一个场景练习。');
@@ -39,29 +69,29 @@ function matches(room,p){
   return room.scene===p.scene&&room.server===p.server&&(room.owner||'')===(p.visitOwner||'')&&
     (room.scene!=='tang'||room.teamId===p.visitTeamId);
 }
-function lesson(today,account,peer,room,hat){
-  const [title,id,name,lessons]=skills.get(hat.id);
+function lesson(today,account,peer,room,hat,[title,id,name,lessons]){
   const [prompt,correct,one,two,feedback]=lessons[today%lessons.length];
   const round=createHash('sha256').update(JSON.stringify(['hat-v1',today,account,peer.account,room.server,
-    room.scene,room.owner||'',room.teamId??null,hat.id,prompt])).digest('hex').slice(0,32);
+    room.scene,room.owner||'',room.teamId??null,hat.id,...(hat.id===coatId?[id]:[]),prompt])).digest('hex').slice(0,32);
   const choices=[one,two],answer=parseInt(round.slice(-4),16)%3;
   choices.splice(answer,0,correct);
   return {answer,feedback,question:{target:peer.account,hatId:hat.id,hatName:hat.name,title,
     round,prompt,choices,material:{id,name}}};
 }
 
-export function createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked}){
+export function createHatSkillStore({db,run,transaction,now,requireProfile,persist,getLiveActor,blocked}){
   // One row per learner and material, not per opponent, click or day. Both
   // cook hats share a single reward; the wearer is never charged or mutated.
   db.exec(`CREATE TABLE IF NOT EXISTS hat_skill_rewards(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, item TEXT NOT NULL,
     day INTEGER NOT NULL, receipt_id TEXT NOT NULL UNIQUE, PRIMARY KEY(account,item)
   ) STRICT;`);
+  const receipts=db.prepare('SELECT item,receipt_id FROM hat_skill_rewards WHERE account=? AND day>=?');
   function hatSkillAction(account,body,ctx){
     const fields=body?.action==='show'?['action','target','hatId']:['action','target','hatId','round','choice'];
-    const hat=PROFESSION_HATS.find(h=>h.id===body?.hatId);
+    const hat=hats.get(body?.hatId),coat=hat?.id===coatId;
     if(!body||typeof body!=='object'||Array.isArray(body)||!['show','answer'].includes(body.action)||
-      Object.keys(body).some(k=>!fields.includes(k))||!hat||!skills.has(hat.id)||
+      Object.keys(body).some(k=>!fields.includes(k))||!hat||(!coat&&!skills.has(hat.id))||
       typeof body.target!=='string'||!(/^[1-9]\d{6}$/).test(body.target)||body.target===account||
       (body.action==='answer'&&(!Number.isInteger(body.choice)||body.choice<0||body.choice>2||
         typeof body.round!=='string'||!(/^[a-f0-9]{32}$/).test(body.round))))
@@ -77,14 +107,22 @@ export function createHatSkillStore({db,one,run,transaction,now,requireProfile,p
       if(!matches(actor,profile)||!matches(teacher,peer)||peer.outfit?.hat!==hat.id||
         !peer.inventory.caps.some(row=>String(row[0])===hat.id))reject();
       const day=Math.floor((now()+28800000)/86400000);
-      const {question,answer,feedback}=lesson(day,account,peer,actor,hat);
-      const {material}=question;
-      const prior=one('SELECT day,receipt_id FROM hat_skill_rewards WHERE account=? AND item=?',account,material.id);
-      const claimed=!!prior&&prior.day>=day;
-      if(body.action==='show')return {...question,claimed};
-      if(body.round!==question.round)fail('HAT_SKILL_EXPIRED','练习题已变化，请重新请教。');
+      // The coat offers missing toys first. Retrying the previous answer
+      // must resolve the exact same round, even after more toys were won.
+      const earned=new Map(receipts.all(account,day).map(row=>[row.item,row.receipt_id]));
+      const offers=coat?blessings:[skills.get(hat.id)];
+      const make=entry=>lesson(day,account,peer,actor,hat,entry);
+      if(body.action==='show'){
+        const next=offers.find(([,id])=>!earned.has(id));
+        return {...make(next||offers[day%offers.length]).question,claimed:!next};
+      }
+      const match=offers.map(make).find(row=>row.question.round===body.round);
+      if(!match)fail('HAT_SKILL_EXPIRED','练习题已变化，请重新请教。');
+      const {answer,feedback,question:{material}}=match;
       if(body.choice!==answer)return {correct:false,feedback:'再想想：'+feedback};
-      if(claimed)return {correct:true,feedback,replayed:true,receiptId:prior.receipt_id,material,profile};
+      const more=coat&&offers.some(([,id])=>id!==material.id&&!earned.has(id));
+      const result={correct:true,feedback,material,profile,...(coat?{more}:{})};
+      if(earned.has(material.id))return {...result,replayed:true,receiptId:earned.get(material.id)};
       if(profile.inventory.items.length>=PROFESSION_RULES.maxMaterialItems)
         fail('HAT_SKILL_FULL','道具背包已满，整理后再来领练习材料吧。');
       const receiptId=randomUUID();
@@ -92,7 +130,7 @@ export function createHatSkillStore({db,one,run,transaction,now,requireProfile,p
         ON CONFLICT(account,item) DO UPDATE SET day=excluded.day,receipt_id=excluded.receipt_id`,
         account,material.id,day,receiptId);
       profile.inventory.items.push([material.name,material.id,3]);persist(profile);
-      return {correct:true,feedback,material,receiptId,profile};
+      return {...result,receiptId};
     });
   }
   return {hatSkillAction};

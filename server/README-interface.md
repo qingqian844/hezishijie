@@ -88,6 +88,9 @@ const handler = createApi({
 | `POST /api/bank` | `{action:"deposit"或"withdraw",amount:正整数}` | `{profile}` |
 | `POST /api/claims` | `{claim:"baozi"}` 等场景礼物；游戏服不再用 police 领取职业帽 | `{profile,item}` |
 | `POST /api/professions/action` | `{action:"claimHat",hatId:"10318"}` 等职业帽，编号、前置课程见 `GET /api/professions/catalog` 的 hats | `{profile,professions,hat,receiptId}`，重试同一回执返回 replayed；已有旧物只返回 alreadyOwned，不发新物 |
+| `GET /api/festival` | 当前会话已连接新春广场，存档位置与分服须一致 | `{profile,festival}`：chapters 各步选择、进度与 ticket；hats 各款解锁、拥有、托管和已领状态 |
+| `POST /api/festival/action` | `{action:"finish",ticket,requestId,selection}` 选项下标数组，或 `{action:"claimHat",ticket,requestId,hatId}` 领帽；每次新操作用新 UUID，重试用原值 | 同上，另有 `receipt,replayed`。按账号保存，答错不点灯，已点亮步骤可重玩，不重复发放 |
+| `POST /api/hat-skills/action` | `{action:"show",target,hatId}` 访问同服同场已佩戴对应盒帽的在线伙伴；作答改为 `action:"answer"` 并加 `round,choice`（从 0 开始的下标） | 展示给出题目、选项、材料、今日是否领过和轮次；答题返回 `correct,feedback`，正确另有 `profile,material,receiptId`；福气小棉袄另有 `more`，为真可重新 show 拜年补齐其余玩具。每人每种材料北京时间每日一份，已领返回相同收据并标记 `replayed` |
 
 不允许 PATCH 账号、盒币、存款或背包。帽子 default 可卸下，其余须在本人 caps/transports 中拥有。声音只接受 boolean。未知字段直接拒绝，不静默采用。
 

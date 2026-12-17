@@ -1,5 +1,5 @@
 <svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg" width="500" height="200">
-  <title>年货五样：红枣、鲜肉、白菜、冬笋、猪蹄</title>
+  <title>年货与拜年玩具：红枣、鲜肉、白菜、冬笋、猪蹄、溜溜球、跳跳蛙、七彩风车、橡皮泥、纸飞机</title>
   <defs>
     <linearGradient id="date" x1=".2" y1="0" x2=".85" y2=".9"><stop stop-color="#ff9750"/><stop offset=".43" stop-color="#f33b24"/><stop offset="1" stop-color="#920e19"/></linearGradient>
     <linearGradient id="pork" x2=".45" y2="1"><stop stop-color="#ffd5ad"/><stop offset=".61" stop-color="#ff7e7e"/><stop offset="1" stop-color="#e64440"/></linearGradient>
@@ -40,5 +40,62 @@
       <path d="M57 35q16-4 21 12M42 48l5-6" stroke="#ffebd4" fill="none" stroke-width="7"/>
       <path d="M42 80q-6-8 12-10l12 12Q53 91 42 80Zm30-18q11-15 18-2-1 10-9 12Z" fill="#bb533a"/>
     </g>
+  </g>
+  <g transform="translate(0 100)" stroke="#773320" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M49 60Q20 85 65 90T90 56Q88 38 78 25" stroke-width="5" fill="none"/>
+    <path d="M49 60Q20 85 65 90T90 56Q88 38 78 25" stroke-width="2" stroke="#ffe99f" fill="none"/>
+    <g transform="rotate(24 44 40)">
+      <ellipse cx="52" cy="36" rx="32" ry="29" fill="url(#husk)"/>
+      <path d="M22 47Q40 78 76 52" fill="none"/>
+      <ellipse cx="39" cy="48" rx="31" ry="28" fill="url(#date)"/>
+      <ellipse cx="39" cy="48" rx="24" ry="21" stroke="#ffe890" fill="#f23e32"/>
+      <path d="M39 30l5 12 14 1-11 9 3 12-11-7-11 7 3-12-11-9 14-1z" fill="url(#husk)" stroke-width="2.5"/>
+      <path d="M15 35q4-7 15-9" stroke="white" stroke-width="4" fill="none"/>
+    </g>
+  </g>
+  <g transform="translate(100 100)" stroke="#32602a" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M32 58Q6 41 6 72Q6 81 22 79L7 89H38L50 77L62 89H93L78 79Q94 81 94 72Q94 41 68 58Z" fill="url(#leaf)"/>
+    <ellipse cx="50" cy="60" rx="29" ry="27" fill="url(#leaf)"/>
+    <ellipse cx="50" cy="64" rx="19" ry="18" fill="#fff9bb" stroke="none"/>
+    <path d="M27 60l4 22-7 6h18l-5-9m36-19-4 22 7 6H58l5-9" fill="#89d536"/>
+    <ellipse cx="50" cy="39" rx="38" ry="24" fill="url(#leaf)"/>
+    <g fill="#fffcdf"><circle cx="30" cy="24" r="13"/><circle cx="70" cy="24" r="13"/></g>
+    <g fill="#243f30" stroke="none"><circle cx="33" cy="26" r="6"/><circle cx="67" cy="26" r="6"/></g>
+    <g fill="#ff8b6b" stroke="none"><ellipse cx="24" cy="43" rx="6" ry="4"/><ellipse cx="76" cy="43" rx="6" ry="4"/></g>
+    <path d="M35 42q15 26 30 0Q50 49 35 42Z" fill="#ed6062"/>
+  </g>
+  <g transform="translate(248 144) rotate(14)" stroke="#713023" stroke-width="3.2" stroke-linejoin="round">
+    <rect x="-4" y="-4" width="8" height="58" rx="3" fill="url(#husk)"/>
+    <g transform="rotate(-5)">
+      <path d="M0 0L-31-29Q-24-44-2-40L12-22Z" fill="url(#date)"/>
+      <path d="M0 0L-3-39Q23-33 13-15Z" fill="#fe9750"/>
+      <g transform="rotate(90)">
+        <path d="M0 0L-31-29Q-24-44-2-40L12-22Z" fill="url(#husk)"/>
+        <path d="M0 0L-3-39Q23-33 13-15Z" fill="#fff195"/>
+      </g>
+      <g transform="rotate(180)">
+        <path d="M0 0L-31-29Q-24-44-2-40L12-22Z" fill="url(#leaf)"/>
+        <path d="M0 0L-3-39Q23-33 13-15Z" fill="#ccfa82"/>
+      </g>
+      <g transform="rotate(270)">
+        <path d="M0 0L-31-29Q-24-44-2-40L12-22Z" fill="#32a7f9"/>
+        <path d="M0 0L-3-39Q23-33 13-15Z" fill="#88eeff"/>
+      </g>
+      <circle r="9" fill="url(#husk)"/><circle cx="-3" cy="-2" r="3" fill="white" stroke="none"/>
+    </g>
+  </g>
+  <g transform="translate(300 100)" stroke="#6e3326" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(9 50 62)"><rect x="10" y="56" width="79" height="31" rx="14" fill="#2ac1ee"/><ellipse cx="75" cy="71.5" rx="14" ry="15.5" fill="#82ecff"/></g>
+    <g transform="rotate(-13 47 53)"><rect x="6" y="35" width="82" height="29" rx="14" fill="url(#date)"/><ellipse cx="20" cy="49.5" rx="14" ry="14.5" fill="#ff9e90"/></g>
+    <g transform="rotate(12 53 32)"><rect x="18" y="14" width="74" height="28" rx="14" fill="url(#husk)"/><ellipse cx="78" cy="28" rx="14" ry="14" fill="#fff18e"/></g>
+    <path d="M28 19l18 3M17 49q-2 4 3 7m51 10q6-6 9 1" fill="none" stroke="white" stroke-width="4"/>
+  </g>
+  <g transform="translate(400 100)" stroke="#26578e" stroke-width="3.4" stroke-linejoin="round">
+    <path d="M8 45L93 10L39 89L32 58Z" fill="#a8e5ff"/>
+    <path d="M32 58L93 10L45 67L39 89Z" fill="#5fa9e3"/>
+    <path d="M39 89L68 73L45 67Z" fill="#51c5f5"/>
+    <path d="M45 67L93 10L86 83Z" fill="#fffef3"/>
+    <path d="M8 45L93 10L32 58Z" fill="#fffef3"/>
+    <path d="M60 65l24 9 1-7-20-8Z" fill="#fb6546" stroke="none"/>
   </g>
 </svg>

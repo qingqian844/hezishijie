@@ -321,7 +321,8 @@
     if(refocus&&document.body.contains(old.hit))old.hit.focus();
   }
   const teachers=new WeakMap();
-  const hatSkill=id=>/^1031[5-7]$/.test(id)?'学球':/^1031[89]$/.test(id)?'学厨':'';
+  const hatSkill=id=>/^1031[5-7]$/.test(id)?'学球':/^1031[89]$/.test(id)?'学厨':
+    /^103(?:59|6[0-4])$/.test(id)?'拜年':'';
   let lessonPeer=null;
   function stopLesson(){
     lessonPeer=null;root.BoxHatSkills?.close?.();

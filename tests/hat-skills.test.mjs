@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {solve} from './helpers/festival-solutions.mjs';
 import {fixture} from './helpers/flea-market-http-fixture.mjs';
 
 const path='/api/hat-skills/action';
@@ -134,4 +136,65 @@ test('同场职业盒帽：北京时间零点换题，跨日旧题不能领；�
   await x.restart();await x.ready(a,'1');await x.ready(b,'1');
   const replay=await challenge(x,a,b,id);assert.equal(replay.claimed,true);
   assert.deepEqual(ledger(x,a),proof);assert.deepEqual(x.profile(a).inventory.items,items);
+});
+
+test('新春拜年：新春广场实获六款帽，五种玩具进拜年者背包；棉袄补缺，同题重试不会跳到下一种',async t=>{
+  const x=await fixture(t),{a,b}=x;
+  const A=await x.ready(a,'newYearPlaza'),B=await x.ready(b,'newYearPlaza');
+  const {festival}=await x.ok(b,'/api/festival'),act=data=>x.ok(b,'/api/festival/action',body(data));
+  for(const [i,ch] of festival.chapters.entries())for(const [j,card] of ch.steps.entries()){
+    assert.ok((await act(solve(card,i,j))).receipt.correct);
+  }
+  for(const h of festival.hats){
+    assert.ok((await act({action:'claimHat',hatId:h.id,ticket:h.ticket,requestId:randomUUID()})).receipt.changed);
+  }
+  const equip=async id=>{
+    const from=A.log.length;await wear(x,b,id);
+    await A.wait('profile',r=>r.player?.account===b.account&&r.player.hat===id,{from});
+    return challenge(x,a,b,id);
+  };
+  const names=['溜溜球','跳跳蛙','七彩风车','橡皮泥','纸飞机'];
+  const toys=names.map((name,i)=>({id:'7100004'+i,name}));
+  const coat='10359',before=x.profile(a);
+  const start=await equip('10362');
+  assert.deepEqual(start.material,toys[2]);assert.equal(start.claimed,false);
+  assert.equal((await post(x,a,{...answer(start,0),item:'71000044'})).status,400);
+  await attempt(x,a,start);
+  const first=await equip(coat),peer=x.profile(b);
+  assert.deepEqual(first.material,toys[0]);assert.equal(first.claimed,false);
+  assert.equal((await post(x,a,answer(start,0))).status,409);
+  assert.equal((await post(x,a,{...answer(first,0),hatId:'10362'})).status,409);
+  const receipts=[];
+  for(const [n,i] of [0,1,3,4].entries()){
+    const q=await challenge(x,a,b,coat);
+    assert.equal(q.hatId,coat);assert.deepEqual(q.material,toys[i]);assert.equal(q.claimed,false);
+    assert.ok(q.prompt);assert.ok(q.title);assert.equal(q.answer,undefined);
+    assert.equal(new Set(q.choices).size,3);
+    const {r,i:choice}=await attempt(x,a,q);
+    assert.equal(r.more,n<3);assert.notEqual(r.replayed,true);receipts.push([q,choice,r.receiptId]);
+    for(const [question,k,receipt] of receipts){
+      const replay=await x.ok(a,path,body(answer(question,k)));
+      assert.ok(replay.replayed);assert.equal(replay.receiptId,receipt);
+      assert.deepEqual(replay.material,question.material);assert.equal(replay.more,n<3);
+    }
+  }
+  assert.equal((await challenge(x,a,b,coat)).claimed,true);
+  assert.deepEqual(x.profile(b),peer);
+  const after=x.profile(a);
+  assert.deepEqual(after.inventory.items.slice(before.inventory.items.length),[2,0,1,3,4].map(i=>[names[i],toys[i].id,3]));
+  assert.equal(before.coins,after.coins);assert.equal(before.bankCoins,after.bankCoins);
+  for(const [i,toy] of toys.entries()){
+    const q=await equip('1036'+i);
+    assert.deepEqual(q.material,toy);assert.ok(q.claimed);
+    const {r}=await attempt(x,a,q);assert.ok(r.replayed);assert.ok(!r.more);
+  }
+  assert.deepEqual(x.profile(a),after);assert.equal(ledger(x,a).length,5);
+  const old=await equip(coat);x.setTime(x.now()+86400000);
+  assert.equal((await post(x,a,answer(old,0))).data.code,'HAT_SKILL_EXPIRED');
+  const next=await challenge(x,a,b,coat);
+  assert.equal(next.claimed,false);assert.deepEqual(next.material,toys[0]);
+  await B.join('1',1);assert.equal((await post(x,a,answer(next,0))).status,409);
+  await A.join('1',1);assert.equal((await post(x,a,answer(next,0))).status,409);
+  await attempt(x,a,await challenge(x,a,b,coat));
+  assert.equal(ledger(x,a).length,5);assert.equal(x.profile(a).inventory.items.length,after.inventory.items.length+1);
 });

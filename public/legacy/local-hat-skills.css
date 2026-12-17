@@ -39,3 +39,24 @@
 .hat-material{display:inline-flex;min-height:45px;align-items:center;justify-content:center;gap:4px;padding:0 20px 0 11px;background:#fffdf0;border:1px solid #cfa253;border-radius:22px;font-weight:bold;color:#8b501c}
 .hat-material .inventory-icon{display:flex;align-items:center;justify-content:center;width:42px;height:42px;transform:scale(.85)}
 .hat-lesson .hat-lesson-note{margin-top:6px;font-size:13px;color:#7c5624}
+
+.hat-lesson[data-skill="拜年"]{background:linear-gradient(#ffdd89,#fffae1);border-color:#ae3d20}
+.hat-lesson[data-skill="拜年"] .hat-lesson-title{color:#fff1a6;border-color:#8c281c;background:linear-gradient(#fe5b34,#b21b18);box-shadow:inset 0 3px #ffb25e,0 3px #b05527;text-shadow:1px 2px #841a09}
+.hat-lesson[data-skill="拜年"] .hat-lesson-stage{
+  border-color:#ca602f;
+  background:radial-gradient(ellipse at 69% 45%,#ffedb6 0%,#ffbf57 28%,#ffbd4300 53%),
+    repeating-linear-gradient(0deg,#c62c1c00 0 6px,#ffa23723 6px 9px),linear-gradient(115deg,#cb2a22,#f05419 70%,#c02115);
+}
+.hat-lesson[data-skill="拜年"] .hat-teacher-name,.hat-lesson[data-skill="拜年"] .hat-descriptor{background:#8e201ac9;text-shadow:0 2px #621c19}
+.hat-lesson[data-skill="拜年"] .hat-lesson-prop{background:none;right:90px;bottom:14px}
+.hat-lesson[data-skill="拜年"] .hat-lesson-prop:before{
+  width:116px;height:116px;left:7px;top:7px;filter:drop-shadow(2px 4px 0 #ae352060);
+  background:url("UI/item/festival-materials.svg?v=video-164") 0 100% / 500% 200% no-repeat;
+}
+.hat-lesson[data-toy="71000041"] .hat-lesson-stage .hat-lesson-prop:before{background-position:25% 100%}
+.hat-lesson[data-toy="71000042"] .hat-lesson-stage .hat-lesson-prop:before{background-position:50% 100%}
+.hat-lesson[data-toy="71000043"] .hat-lesson-stage .hat-lesson-prop:before{background-position:75% 100%}
+.hat-lesson[data-toy="71000044"] .hat-lesson-stage .hat-lesson-prop:before{background-position:100% 100%}
+.hat-lesson[data-skill="拜年"][data-won=true] .hat-lesson-prop:before{animation:hat-gift .7s ease-in-out 2}
+@keyframes hat-gift{35%{transform:translateY(-7px) rotate(-13deg)}70%{transform:translateY(-3px) rotate(13deg)}}
+.hat-choices .hat-lesson-next{color:#fff7c2;background:linear-gradient(#ff6a3c,#ba2415);border-color:#96251c;box-shadow:inset 0 2px #ffa96a,0 3px #8c3117}

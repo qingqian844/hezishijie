@@ -447,3 +447,34 @@ test('职业帽答对后提前收起窗口，本人仍收到已入库的材料�
     assert.equal(e.context.BoxAPI.getProfile().revision,3);assert.equal(e.get('.hat-lesson'),null);
   }
 });
+
+test('新春拜年：六款限定盒帽显示入口，棉袄连答更新玩具和题目，换帽撤下旧卡片',async()=>{
+  const e=await visitHat();
+  for(const id of ['10358','10360','10361','10362','10363','10364','10365']){
+    e.paint(id);e.open();assert.equal(e.get('.social-peer-skill')?.textContent,/^1036[0-4]$/.test(id)?'拜年':undefined);e.open();
+  }
+  e.paint('10359');await e.ask();
+  const q={...e.q,hatName:'福气小棉袄',hatId:'10359',material:{id:'71000040',name:'溜溜球'},prompt:'送出祝福',title:'新年好'};
+  const show={action:'show',target:'1002',hatId:'10359'};
+  assert.deepEqual({...e.req().options.body},show);
+  e.ack(e.req(),q);await settled();const panel=e.get('.hat-lesson');
+  assert.equal(panel.dataset.skill,'拜年');assert.match(panel.textContent,/溜溜球/);
+  assert.equal(panel.dataset.toy,'71000040');
+  const submit=async(material,more,revision)=>{
+    panel.querySelector('.hat-answer').click();
+    e.ack(e.req(),{correct:true,receiptId:'r'+revision,profile:{...e.profile,revision},more,material,feedback:'福气到！'});
+    await settled();assert.ok(panel.textContent.includes('已放入背包'));
+  };
+  await submit(q.material,true,2);
+  const again=panel.querySelector('.hat-lesson-next'),n=e.requests.length;
+  assert.equal(again.textContent,'再拜个年');again.click();again.click();
+  assert.equal(e.requests.length,n+1);assert.deepEqual({...e.req().options.body},show);
+  const next={...q,material:{id:'71000041',name:'跳跳蛙'},round:'b'.repeat(32)};
+  e.ack(e.req(),next);await settled();
+  assert.doesNotMatch(panel.textContent,/溜溜球/);assert.match(panel.textContent,/跳跳蛙/);
+  assert.notEqual(panel.dataset.won,'true');assert.equal(panel.dataset.toy,'71000041');
+  assert.equal(panel.querySelectorAll('.hat-answer').length,3);
+  await submit(next.material,false,3);assert.equal(e.req().options.body.round,next.round);
+  assert.equal(panel.querySelector('.hat-lesson-next'),null);
+  e.paint('10360');assert.equal(e.get('.hat-lesson'),null);
+});

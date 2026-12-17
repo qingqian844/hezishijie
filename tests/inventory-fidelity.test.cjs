@@ -419,3 +419,18 @@ test('欢乐闹新年：五种食材合并在公民材料；实际获取步骤�
   }
   assert.equal(art.size,5);
 });
+
+test('新春拜年：玩具按种类合并为公民材料，并标注两种帽子与同场获取方式',async()=>{
+  const names=['溜溜球','跳跳蛙','七彩风车','橡皮泥','纸飞机'],hats=['小小鞭炮','红鲤鱼','小小财神','旺福小蛇','炫彩荷花灯'];
+  const toys=names.flatMap((n,i)=>Array.from({length:2},()=>[n,'7100004'+i,3]));
+  const e=setup({items:toys});await settle();e.categories[2].click();e.tabs[2].click();
+  assert.equal(e.nodes.get('#bpList').children.length,0);
+  e.categories[6].click();e.tabs[1].click();const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),names.map(()=>'2'));
+  for(const [i,b] of slots.entries()){
+    const note=b.children[2].children[1].textContent;
+    for(const s of ['拜年','福气小棉袄',hats[i]])assert.ok(note.includes(s),s);
+    const icon=b.children[0].children[0].style;assert.match(icon.backgroundImage,/festival-materials\.svg/);
+    assert.equal(icon.backgroundPosition,(i*25)+'% 100%');
+  }
+});
