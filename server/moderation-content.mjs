@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 
 // Only text actually committed by a successful action enters the outbox.
 export function hasPublicText(path, body) {
+  if(path==='/api/dart/action')return body.action==='post';
   if(path==='/api/topic/action')return body.action==='post';
   if(path==='/api/mood-bread/action')return body.action==='bake';
   if(path==='/api/profile')return typeof body.name==='string';
@@ -13,6 +14,12 @@ export function hasPublicText(path, body) {
 export function describePublicText(path,account,body,result) {
   if(result.replayed||result.postalSend?.replayed)return [];
   const entries=[],add=(channel,text,context={},id)=>{if(typeof text==='string'&&text.trim())entries.push({channel,text,eventId:id||channel+':'+randomUUID(),context});};
+  if(path==='/api/dart/action'&&body.action==='post'){
+    const {board,receipt}=result;
+    const note=board.notes.find(n=>n.mine&&n.id===receipt.id);
+    if(!note)throw Error('未能核实飞镖留言');
+    add('chat',note.text,{field:'dart',id:note.id,scene:board.scene,server:board.server,teamId:board.hall},'dart:'+note.id);
+  }
   if(path==='/api/topic/action'&&body.action==='post')add('chat',result.text,{field:'topic',id:result.id,scene:result.scene,server:result.server},'topic:'+result.id);
   if(path==='/api/mood-bread/action'&&body.action==='bake'&&result.post?.status==='visible')add('dreamText',result.post.text,{field:'moodBread',id:result.post.id},'moodBread:'+result.post.id);
   if(path==='/api/profile'&&typeof body.name==='string')add('nickname',result.profile.name,{});
@@ -41,7 +48,9 @@ export function createModerationContent({db,now,getProfile,persist,retractTeamCh
     const {account,channel,text,context={}}=job,profiles=[],notifyAccounts=new Set([account]);
     const save=p=>{persist(p);profiles.push(p);notifyAccounts.add(p.account);};
     if(context.peer)notifyAccounts.add(context.peer);
-    if(channel==='chat'&&context.field==='topic'&&job.eventId==='topic:'+context.id){
+    if(channel==='chat'&&context.field==='dart'&&job.eventId==='dart:'+context.id){
+      run('UPDATE dart_notes SET body=NULL WHERE id=? AND author=? AND server=? AND hall=? AND body=?',context.id,account,context.server,context.teamId,text);
+    }else if(channel==='chat'&&context.field==='topic'&&job.eventId==='topic:'+context.id){
       run('UPDATE topic_bubbles SET body=NULL WHERE id=? AND author=? AND server=? AND scene=? AND body=?',context.id,account,context.server,context.scene,text);
     }else if(channel==='nickname'){
       const p=getProfile(account);

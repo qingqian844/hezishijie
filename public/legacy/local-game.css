@@ -373,6 +373,7 @@ body{position:relative}
 }
 #mapContainer>.rally-stop:is(:hover,:focus-visible){filter:brightness(1.16) drop-shadow(0 0 6px #fffb68)}
 #mapContainer>.rally-stop:focus-visible{outline:3px solid #fffba2;border-radius:20px}
+#mapContainer>#rallyDart{background-image:url('canvas/dart/target.svg');background-size:93px auto;z-index:143}
 #mapContainer>#rallyJoin{background-image:url('canvas/rally/rallyJoin.svg')}
 #mapContainer>#rallyIce{background-image:url('canvas/rally/rallyIce.svg')}
 #mapContainer>#rallyWood{background-image:url('canvas/rally/rallyWood.svg')}

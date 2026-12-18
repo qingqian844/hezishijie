@@ -637,3 +637,10 @@ test('hall stops: cave register, drum, flag and real walking exit use scene-boun
  const arrow=get('tangOut');arrow.click();assert.deepEqual(exits.at(-1),['9',918,328,'tangOut']);
  load('9');assert.deepEqual(moves.at(-1),[732,390,true]);arrow.click();assert.equal(exits.length,1);
 });
+
+test('龙虎广场和堂驻地的飞镖靶不是擂台、宝箱或队伍帐篷',()=>{
+ const {load,opened,get}=world();load('tang');const a=get('tangDart');a.click();
+ assert.deepEqual(opened.at(-1).slice(0,3),['tangDart','飞镖留言板','tang']);
+ load('square');a.click();assert.equal(opened.length,1);get('rallyDart').click();
+ assert.deepEqual(opened.at(-1).slice(0,3),['rallyDart','飞镖留言板','square']);
+});

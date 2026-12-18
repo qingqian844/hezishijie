@@ -1062,6 +1062,9 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='tangDart'&&scene==='tang'||id==='rallyDart'&&scene==='square'){
+      stop();return openYinweiFrame('canvas/dart/index.html?v=video-188','飞镖留言板',scene);
+    }
     if(id==='ironKnights'&&scene==='raceTrack'){
       const here=npcSyncIdentity(),epoch=npcIdentityEpoch,generation=npcGeneration;
       const current=()=>!npcPageHidden&&epoch===npcIdentityEpoch&&generation===npcGeneration&&npcSameContext(here,npcSyncIdentity());

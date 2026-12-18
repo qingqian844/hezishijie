@@ -1100,6 +1100,11 @@
         "id": "giftStars",
         "type": 0,
         "label": "星星兑换"
+      },
+      {
+        "id": "rallyDart",
+        "type": 0,
+        "label": "飞镖留言板"
       }
     ],
     "doors": [
@@ -2528,6 +2533,11 @@
         "id": "tangOut",
         "type": 1,
         "label": "回昆塔山洞"
+      },
+      {
+        "id": "tangDart",
+        "type": 0,
+        "label": "飞镖留言板"
       }
     ],
     "doors": [
