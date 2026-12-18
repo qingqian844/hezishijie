@@ -120,7 +120,7 @@
  function uuid(){return root.crypto.randomUUID();}
  function makeLayer(){if(layer?.isConnected)return layer;const map=document.getElementById('mapContainer');if(!map)return null;layer=node('div','local-world-battles');layer.id='localWorldBattles';map.append(layer);return layer;}
  function clearSuits(){for(const el of suits.values())el.remove();suits.clear();document.querySelectorAll('.lwb-holding,.lwb-speed-up,.lwb-speed-down,.lwb-suited').forEach(el=>{el.classList.remove('lwb-holding','lwb-speed-up','lwb-speed-down','lwb-suited');el.querySelector('.lwb-boost-flame')?.remove();});}
- function clear({keepEvents=false}={}){seq++;receiptPanel=restorePoint=null;checking=null;manualHud=false;previousBoss="";layer?.remove();layer=null;notice=null;campPanel=null;controls.clear();clearSuits();for(const el of fxLayers)el.remove();fxLayers.clear();snapshot=null;busy=false;pending=null;lastHolder='';if(!keepEvents)events.clear();}
+ function clear({keepEvents=false}={}){seq++;receiptPanel=restorePoint=heroes=null;checking=null;manualHud=false;previousBoss="";layer?.remove();layer=null;notice=null;campPanel=null;controls.clear();clearSuits();for(const el of fxLayers)el.remove();fxLayers.clear();snapshot=null;busy=false;pending=null;lastHolder='';if(!keepEvents)events.clear();}
  function safeProfile(result,c){const p=result.profile;if(!p||String(p.account)!==c.account||Number(p.server)!==c.server)return false;const current=context();if(!same(current,c))return false;
   if(p.scene!==c.scene){const boom=result.worldBattles?.saolei?.events?.find(e=>e.kind==='boom'&&String(e.account)===c.account&&e.to==='volcano'&&result.worldBattles.now-e.at<15000);if(!boom||p.scene!=='volcano')return false;(options.applyProfile||root.BoxAPI?.adopt)?.(p);options.travel?.('volcano',{profile:p,event:boom});return false;}
   (options.applyProfile||root.BoxAPI?.adopt)?.(p);return true;
@@ -385,14 +385,64 @@
  }
  function boom(e){const actor=sprite(String(e.account));if(!actor)return;const effect=node('iframe','lwb-explosion');effect.title='雷泡泡爆炸';effect.src='/legacy/wear/prop/saolei/boom.html?fit=300';effect.style.left=(parseFloat(actor.style.left||'0')-130)+'px';effect.style.top=(parseFloat(actor.style.top||'0')-165)+'px';layer?.append(effect);fxLayers.add(effect);setTimeout(()=>{effect.remove();fxLayers.delete(effect);},1000);}
  function flyBubble(from,to){const a=sprite(from),b=sprite(to);if(!a||!b||!layer)return;const ball=node('div','lwb-flying-bubble');const x=parseFloat(a.style.left||'0'),y=parseFloat(a.style.top||'0');ball.style.left=(x-8)+'px';ball.style.top=(y-12)+'px';ball.style.setProperty('--lwb-dx',(parseFloat(b.style.left||'0')-x)+'px');ball.style.setProperty('--lwb-dy',(parseFloat(b.style.top||'0')-y)+'px');layer.append(ball);fxLayers.add(ball);setTimeout(()=>{ball.remove();fxLayers.delete(ball);},350);}
+ let heroes=null;
+ function closeHeroes(){
+  heroes?.box.remove();heroes=null;
+  const stone=controls.get('sl-heroes');
+  stone?.setAttribute('aria-expanded','false');
+  stone?.focus();
+ }
+ function openHeroes(){
+  if(heroes?.box.isConnected){closeHeroes();return;}
+  if(context().scene!=='boomzone'||!same(snapshot?.scope,context()))return;
+  const box=node('section','lwb-heroes'),content=node('div','lwb-heroes-content');
+  box.setAttribute('role','dialog');box.setAttribute('aria-label','雷区英雄榜');
+  content.setAttribute('aria-live','polite');
+  const reload=button('lwb-heroes-refresh','刷新',loadHeroes);
+  const close=button('lwb-heroes-close','关闭',closeHeroes);
+  box.append(node('h2','','雷区英雄榜'),content,
+   node('small','','传雷淘汰对方，全队积 1 分，幸存者各记 1 胜。旧战绩只计个人，胜场相同先达到的在前。'),
+   reload,close);
+  heroes={box,content,reload,read:0};
+  controls.get('sl-heroes').setAttribute('aria-expanded','true');
+  layer.append(box);close.focus();loadHeroes();
+ }
+ async function loadHeroes(){
+  const view=heroes,c=context();
+  if(!view?.box.isConnected||c.scene!=='boomzone')return;
+  const read=++view.read,valid=()=>heroes===view&&view.box.isConnected&&read===view.read&&same(c,context());
+  view.reload.disabled=true;
+  if(!view.content.children.length)view.content.append(node('p','','正在翻开英雄榜…'));
+  try{
+   const data=await api('/api/world-battles/heroes');
+   if(!valid())return;
+   if(!same(c,data?.scope))throw Error('scene');
+   const {teams,top,me}=data;
+   const scores=node('div','lwb-team-scores');
+   scores.append(node('b','','紫队 '+teams.purple+' 分'),node('b','','红队 '+teams.red+' 分'));
+   const mine=node('p','',me.rank?'我的战绩：'+me.wins+' 胜 · 第 '+me.rank+' 名':'我的战绩：还未获胜');
+   const list=node('ol','');
+   top.forEach((r,i)=>{
+    const row=node('li',r.mine?'is-me':'');
+    row.append(node('b','',i+1),node('span','',r.name),node('strong','',r.wins+' 胜'));list.append(row);
+   });
+   view.content.replaceChildren(scores,mine,top.length?list:node('p','','还没人上榜，来传第一颗雷泡泡吧！'));
+   view.reload.textContent='刷新';
+  }catch{
+   if(!valid())return;
+   view.content.replaceChildren(node('p','','暂时读不到榜单，请重试。'));view.reload.textContent='重试';
+  }finally{if(valid())view.reload.disabled=false;}
+ }
  function paintSaolei(){const s=snapshot.saolei,c=context();if(c.scene!=='boomzone'){discard('sl');clearSuits();return;}
   for(const [suit,p] of Object.entries(PICKS)){const b=control('sl-pick-'+suit,'lwb-pick lwb-pick-'+suit,'',()=>{const me=snapshot?.saolei.members.find(m=>m.account===context().account);act(me?.suit===suit?{action:'saolei-leave'}:{action:'saolei-join',suit});});b.id='saoleiPick'+suit[0].toUpperCase()+suit.slice(1);b.style.left=(p.x-33)+'px';b.style.top=(p.y-30-1.40625)+'px';b.setAttribute('aria-label',p.label+'，点击加入或脱下');b.dataset.tooltip=p.label+'：点击穿上加入队伍';}
-  let panel=controls.get('sl-status');if(!panel?.isConnected){panel=node('section','lwb-saolei-panel');panel.setAttribute('aria-label','扫雷大作战');layer.append(panel);controls.set('sl-status',panel);}panel.replaceChildren(node('b','','扫雷大作战'),node('p','',s.phase==='active'?'雷泡泡正在传递，点同场队员传出去':s.phase==='rest'?'本场结束，正在休息':'穿上两色扫雷服，等待双方队员'));
+  const stone=control('sl-heroes','lwb-stone','英雄榜',openHeroes);
+  stone.setAttribute('aria-expanded',String(!!heroes?.box.isConnected));
+  let panel=controls.get('sl-status');if(!panel?.isConnected){panel=node('section','lwb-saolei-panel');panel.setAttribute('aria-label','扫雷大作战');layer.append(panel);controls.set('sl-status',panel);}const scroll=panel.scrollTop;panel.replaceChildren(node('b','','扫雷大作战'),node('p','',s.phase==='active'?'雷泡泡正在传递，点同场队员传出去':s.phase==='rest'?'本场结束，正在休息':'穿上两色扫雷服，等待双方队员'));
   const me=s.members.find(m=>m.account===c.account);for(const m of s.members){const row=node('div','lwb-saolei-member '+m.suit);row.append(node('span','',(m.suit==='purple'?'紫队 ':'红队 ')+m.name+(m.account===s.holder?' · 抱着雷泡泡':'')));if(s.holder===c.account&&m.account!==c.account){const pass=button('lwb-pass','传给他',()=>act({action:'saolei-pass',roundId:s.id,target:m.account}));pass.dataset.worldAction='saolei-pass';pass.disabled=busy;row.append(pass);}for(const fruit of ['huoluoluo','dongdongguo'])if(me&&snapshot.fruits[fruit]>0){const use=button('lwb-fruit',fruit==='huoluoluo'?'加速果':'减速果',()=>act({action:'saolei-fruit',fruit,target:m.account}));use.dataset.worldAction='saolei-fruit';use.disabled=busy;row.append(use);}panel.append(row);}
-  if(me){const leave=button('lwb-leave','脱下扫雷服',()=>act({action:'saolei-leave'}));leave.dataset.worldAction='saolei-leave';leave.disabled=busy;panel.append(leave);}panel.append(node('small','','引信由服务器保管。离场或断线取消本场，不发奖励。'));
+  if(me){const leave=button('lwb-leave','脱下扫雷服',()=>act({action:'saolei-leave'}));leave.dataset.worldAction='saolei-leave';leave.disabled=busy;panel.append(leave);}panel.append(controls.get('rule'),node('small','','引信由服务器保管。离场或断线取消本场，不发奖励。'));panel.scrollTop=scroll;
   for(const [key,el] of controls)if(key.startsWith('sl-drop-')&&!s.drops.some(d=>'sl-drop-'+d.id===key)){el.remove();controls.delete(key);}for(const d of s.drops){const b=control('sl-drop-'+d.id,'lwb-drop',d.fruit==='huoluoluo'?'火萝萝':'冻冻果',()=>act({action:'saolei-pick',dropId:d.id}));b.style.left=(d.nx*1024-17)+'px';b.style.top=(267+d.ny*(630-267)-34)+'px';b.style.backgroundImage='url("'+ART[d.fruit]+'")';b.setAttribute('aria-label','捡起'+b.textContent);}
   if(lastHolder&&s.holder&&lastHolder!==s.holder)flyBubble(lastHolder,s.holder);lastHolder=s.holder||'';paintPlayers(s);
-  for(const e of s.events){if(events.has(e.id))continue;events.add(e.id);if(snapshot.now-e.at>15000)continue;if(e.kind==='boom'){boom(e);say(e.name+' 的雷泡泡炸了，被送到火焰山');}if(e.kind==='reward'&&String(e.account)===c.account)say('本场幸存奖励 '+e.coins+' 盒币，已由服务器入账');}if(events.size>200)events=new Set([...events].slice(-100));
+  for(const e of s.events){if(events.has(e.id))continue;events.add(e.id);if(snapshot.now-e.at>15000)continue;if(e.kind==='boom'){boom(e);say(e.name+' 的雷泡泡炸了，被送到火焰山');}if(heroes&&e.kind==='end'&&e.reason==='elimination')loadHeroes();if(e.kind==='reward'&&String(e.account)===c.account)say('本场幸存奖励 '+e.coins+' 盒币，已由服务器入账');}if(events.size>200)events=new Set([...events].slice(-100));
  }
  function paint(){if(!snapshot||!layer||!same(snapshot.scope,context()))return;if(SUPPLY_ROOMS.has(context().scene)){paintPickups(context());paintDisabled();return;}let note=controls.get('rule');if(!note?.isConnected){note=node('div','lwb-rule-badge',labelText());layer.append(note);controls.set('rule',note);}paintCamp();paintBoss();paintSaolei();paintDisabled();}
  function sceneChanged(){const c=context();if(signature(c)!==lastSignature){clear();lastSignature=signature(c);}refresh();}
@@ -405,6 +455,6 @@
  function destroy(){active=false;clearInterval(poll);poll=null;clear();lastSignature='';}
  root.LocalWorldBattles={configure,refresh,sceneChanged,openCamp,openSupplies,close(){closeCamp();dismissReceipt();manualHud=false;showHud();},clear,destroy,speedOf,clipWalk};
  root.addEventListener('box:scenechanged',sceneChanged);root.addEventListener('pagehide',destroy);root.addEventListener('box:world-battle-updated',refresh);
- document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,[contenteditable="true"]'))return;if(e.key==='Escape'){if(receiptPanel){e.stopPropagation();dismissReceipt();}else{closeCamp();manualHud=false;showHud();}return;}if(receiptPanel||e.repeat||e.isComposing||e.defaultPrevented)return;if(['1','2'].includes(e.key)&&snapshot?.rules.boss.maps.includes(context().scene)){e.preventDefault();hitBest(e.key==='1'?'fireball':'icebomb');}});
+ document.addEventListener('keydown',e=>{if(!active||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,[contenteditable="true"]'))return;if(e.key==='Escape'){if(heroes){e.stopPropagation();closeHeroes();}else if(receiptPanel){e.stopPropagation();dismissReceipt();}else{closeCamp();manualHud=false;showHud();}return;}if(receiptPanel||e.repeat||e.isComposing||e.defaultPrevented)return;if(['1','2'].includes(e.key)&&snapshot?.rules.boss.maps.includes(context().scene)){e.preventDefault();hitBest(e.key==='1'?'fireball':'icebomb');}});
  document.addEventListener('click',e=>{if(!active||context().scene!=='boomzone'||snapshot?.saolei.holder!==context().account)return;const el=e.target?.closest?.('#mapContainer .sprite');if(!el)return;const a=el.id==='move'?context().account:el.dataset.account;if(a&&a!==context().account&&snapshot.saolei.members.some(m=>m.account===a)){e.preventDefault();e.stopPropagation();act({action:'saolei-pass',roundId:snapshot.saolei.id,target:a});}},true);
 })(window);

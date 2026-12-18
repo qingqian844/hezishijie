@@ -114,3 +114,49 @@ test('loose ammunition follows seeded scene positions, a fixed bucket, actual in
  x.advance(86400000);
  assert.equal(x.store.getWorldBattles(a).worldBattles.pickups.loose.remaining,10);
 });
+
+function board(x,account){
+ x.db.exec('CREATE TABLE IF NOT EXISTS social_blocks(actor TEXT,target TEXT,PRIMARY KEY(actor,target)) STRICT;');
+ return x.store.getMineHeroes(account);
+}
+test('雷区英雄榜只在真实爆炸结算时给全队一分，零币幸存者也上榜，重开和重复扫表不会累加',t=>{
+ const x=fixture(t),w={account:'1000001',suit:'purple'},mate='1000003',target='1000002';
+ for(const a of [w.account,mate]){x.user(a,'boomzone');x.action(a,{action:'saolei-join',suit:w.suit});}
+ x.user(target,'boomzone');
+ const s=x.action(target,{action:'saolei-join',suit:'red'}).worldBattles.saolei;
+ x.advance(R.saolei.passMs);
+ if(s.holder!==target)x.action(s.holder,{action:'saolei-pass',roundId:s.id,target});
+ x.db.prepare('INSERT INTO world_battle_awards VALUES(?,?,?,?,?)').run(mate,'old','saolei',new Date(x.now()).toISOString().slice(0,10),R.saolei.dailyRewardCap);
+ assert.deepEqual(board(x,mate).teams,{purple:0,red:0});
+ x.advance(14000);x.store.sweepWorldBattles();x.store.sweepWorldBattles();x.reopen();
+ const result=board(x,w.account);
+ assert.equal(result.teams[w.suit],1);
+ assert.equal(result.teams.red+result.teams.purple,1);
+ assert.deepEqual(result.top,[{name:x.p(mate).name,wins:2,mine:false},{name:x.p(w.account).name,wins:1,mine:true}]);
+ assert.deepEqual(result.me,{rank:2,wins:1});assert.equal(x.p(mate).coins,3000);
+ denied(()=>board(x,target),'SCOPE');
+});
+test('雷区英雄榜不记断线、超时和未提交的轮次，也不计巨蚊奖励',t=>{
+ const x=fixture(t),s=startSl(x),w=s.members.find(m=>m.account!==s.holder);
+ x.db.prepare('INSERT INTO world_battle_awards VALUES(?,?,?,?,?)').run(w.account,'old','boss','2026-01-01',1);
+ x.advance(14000);
+ x.db.exec("CREATE TRIGGER broken_deposit BEFORE INSERT ON world_battle_awards BEGIN SELECT RAISE(ABORT,'test rollback'); END;");
+ assert.throws(()=>x.store.sweepWorldBattles(),/test rollback/);
+ x.db.exec('DROP TRIGGER broken_deposit');
+ const check=()=>{const b=board(x,w.account);assert.deepEqual(b.top,[]);assert.deepEqual(b.me,{rank:0,wins:0});assert.deepEqual(b.teams,{purple:0,red:0});};
+ check();x.advance(R.saolei.roundLimitMs);x.store.sweepWorldBattles();check();
+ x.advance(R.saolei.restMs);x.store.sweepWorldBattles();x.presence.delete(s.holder);x.store.sweepWorldBattles();check();
+});
+test('雷区英雄榜承接旧局，双向屏蔽后重排，榜外本人仍显示名次，不补猜旧队色',t=>{
+ const x=fixture(t);
+ for(let i=0;i<13;i++){
+  const a=String(1000100+i);x.user(a,'boomzone');
+  x.db.prepare('INSERT INTO world_battle_awards VALUES(?,?,?,?,?)').run(a,'old','saolei','2026-01-01',10);
+ }
+ const me='1000112';assert.equal(board(x,me).me.rank,13);
+ x.db.exec("INSERT INTO social_blocks VALUES('1000100','1000112'),('1000112','1000101');");
+ const result=board(x,me);assert.equal(result.top.length,10);assert.deepEqual(result.me,{rank:11,wins:1});
+ assert.equal(result.top[0].name,x.p('1000102').name);
+ assert.deepEqual(result.teams,{purple:0,red:0});
+ x.presence.delete(me);denied(()=>board(x,me),'SCOPE');
+});

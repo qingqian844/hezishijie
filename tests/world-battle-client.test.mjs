@@ -188,3 +188,21 @@ test('the guide can show the same supplies without calling a boss, buying anythi
  assert.equal(x.pending('POST'),undefined);x.api.close();assert.equal(panel.hidden,true);
  x.change({scene:'8'});x.api.openSupplies();assert.equal(x.get('#wbHud'),null);
 });
+
+test('雷区英雄榜按需看榜，刷新、重试、关榜、转场均不影响传雷和角色资料',async t=>{
+ const x=fixture(t,{scene:'boomzone'});await x.reply(x.pending());
+ assert.match(x.get('.lwb-saolei-panel').textContent,/扫雷幸存奖励/);
+ const stone=x.get('.lwb-stone');assert.ok(stone);assert.equal(x.requests.length,1);
+ const old=x.adoptions.length;
+ stone.click();const r=x.pending();assert.equal(r.path,'/api/world-battles/heroes');assert.equal(r.options.adoptProfile,false);
+ const data={scope:x.context,top:[{name:'<b>小紫</b>',wins:3,mine:true}],me:{rank:1,wins:3},teams:{purple:2,red:1}};
+ await x.reply(r,data);const panel=x.get('.lwb-heroes');assert.match(panel.textContent,/<b>小紫<\/b>/);
+ assert.match(panel.textContent,/第 1 名/);assert.equal(x.adoptions.length,old);
+ x.api.refresh();await x.reply(x.pending());assert.equal(x.get('.lwb-heroes'),panel);assert.equal(x.requests.length,3);
+ x.get('.lwb-heroes-refresh').click();await x.reject(x.pending());assert.match(panel.textContent,/重试/);
+ x.get('.lwb-heroes-refresh').click();const late=x.pending();x.get('.lwb-heroes-close').click();await x.reply(late,data);
+ assert.equal(x.get('.lwb-heroes'),null);
+ stone.click();const wrong=x.pending();await x.reply(wrong,{...data,scope:{...x.context,server:2}});assert.doesNotMatch(x.get('.lwb-heroes').textContent,/小紫/);
+ x.get('.lwb-heroes-refresh').click();const cross=x.pending();x.change({scene:'ditch'});await x.reply(cross,data);
+ assert.equal(x.get('.lwb-stone'),null);assert.equal(x.get('.lwb-heroes'),null);assert.ok(!x.pending('POST'));
+});

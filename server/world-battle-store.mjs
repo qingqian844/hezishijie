@@ -21,6 +21,8 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
  CREATE TABLE IF NOT EXISTS world_battle_rooms(room_key TEXT PRIMARY KEY,server INTEGER NOT NULL,kind TEXT NOT NULL,scene TEXT NOT NULL,data TEXT NOT NULL CHECK(json_valid(data))) STRICT;
  CREATE TABLE IF NOT EXISTS world_battle_requests(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,body_hash TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;
  CREATE TABLE IF NOT EXISTS world_battle_awards(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,event_id TEXT NOT NULL,kind TEXT NOT NULL,day TEXT NOT NULL,coins INTEGER NOT NULL,PRIMARY KEY(account,event_id,kind)) STRICT;
+ CREATE TABLE IF NOT EXISTS mine_team_wins(event_id TEXT PRIMARY KEY,suit TEXT NOT NULL CHECK(suit IN ('purple','red'))) STRICT;
+ CREATE INDEX IF NOT EXISTS mine_survivors ON world_battle_awards(account) WHERE kind='saolei';
  CREATE TABLE IF NOT EXISTS world_battle_supply(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,day TEXT NOT NULL,packs INTEGER NOT NULL,PRIMARY KEY(account,day)) STRICT;
  CREATE TABLE IF NOT EXISTS world_battle_fruit_drops(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,day TEXT NOT NULL,drops INTEGER NOT NULL,PRIMARY KEY(account,day)) STRICT;`);
  initAmmoClaims(db);
@@ -103,7 +105,14 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
  function sameServerLive(account,server,scene){try{const p=profile(account);return p.server===server&&live(p,scene);}catch{return false;}}
  function finishSl(s,server,t,reason){
   const teams=new Set(s.members.map(x=>x.suit));
-  if(reason==='elimination'&&teams.size===1&&s.members.length){for(const m of s.members){const amount=pay(m.account,s.id,'saolei',R.saolei.rewardCoins,t);event(s,{kind:'reward',account:m.account,coins:amount,at:t});}}
+  if(reason==='elimination'&&teams.size===1&&s.members.length){
+   // A team wins once; each remaining member has their own award, including cap-zero wins.
+   run('INSERT OR IGNORE INTO mine_team_wins(event_id,suit) VALUES(?,?)',s.id,s.members[0].suit);
+   for(const m of s.members){
+    const amount=pay(m.account,s.id,'saolei',R.saolei.rewardCoins,t);
+    event(s,{kind:'reward',account:m.account,coins:amount,at:t});
+   }
+  }
   event(s,{kind:'end',reason,at:t});s.phase='rest';s.restAt=t+R.saolei.restMs;s.holder=null;s.fuseAt=0;s.fx=[];
  }
  function blast(s,server,t,why){
@@ -156,6 +165,26 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
  function slView(s,t){if(!s)return {phase:'waiting',id:null,members:[],holder:null,drops:[],fx:[],events:[],revision:0};return {id:s.id,phase:s.phase,members:s.members,holder:s.holder,drops:s.drops.map(({createdAt,...x})=>x),fx:s.fx.map(x=>({account:x.account,kind:x.kind,ms:Math.max(0,x.until-t)})),events:s.events,revision:s.revision};}
  function view(p,t){const c=camp(p.account),b=read(p.server,'boss',p.scene);return {now:t,rules:R,scope:{account:p.account,server:p.server,scene:p.scene,online:live(p)},pickups:mapPickups(one,p,t),camp:{id:c.camp,nextAt:c.next_at},boss:bossView(b,t,p.account),encounter:p.scene===R.boss.encounters.scene?encounter(t,b):null,saolei:slView(read(p.server,'saolei','boomzone'),t),ammo:{fireball:count(p,'fireball'),icebomb:count(p,'icebomb')},fruits:{huoluoluo:count(p,'huoluoluo'),dongdongguo:count(p,'dongdongguo')}};}
  const response=(account,t,extra={})=>{const p=profile(account);return {profile:p,worldBattles:view(p,t),...extra};};
+ // Keep the all-time ranking out of the scene polling path. Old awards are
+ // valid wins too, but have no reliable team and must not be assigned one.
+ function getMineHeroes(account){
+  const p=profile(account);requireScope(p,['boomzone']);
+  const rows=all(`WITH totals AS (
+   SELECT a.account,COUNT(*) AS wins,MAX(a.rowid) AS reached
+   FROM world_battle_awards a WHERE a.kind='saolei'
+    AND NOT EXISTS(SELECT 1 FROM social_blocks WHERE actor=? AND target=a.account)
+    AND NOT EXISTS(SELECT 1 FROM social_blocks WHERE target=? AND actor=a.account)
+   GROUP BY a.account
+  ), ranked AS (
+   SELECT account,wins,ROW_NUMBER() OVER(ORDER BY wins DESC,reached,account) AS rank FROM totals
+  )
+  SELECT rank,wins,account=? AS mine,json_extract(profile,'$.name') AS name
+  FROM ranked JOIN users USING(account) WHERE rank<=10 OR account=? ORDER BY rank`,account,account,account,account);
+  const slot=rows.find(row=>row.mine),teams={purple:0,red:0};
+  for(const row of all('SELECT suit,COUNT(*) AS points FROM mine_team_wins GROUP BY suit'))teams[row.suit]=row.points;
+  return {scope:{account,server:p.server,scene:p.scene},teams,me:{rank:slot?.rank||0,wins:slot?.wins||0},
+   top:rows.slice(0,10).map(({name,wins,mine})=>({name,wins,mine:!!mine}))};
+ }
  function getWorldBattles(account){profile(account);return response(account,clock());}
  function readPublicMosquitoEvents(){
   const serverTime=clock(),events=[];
@@ -244,5 +273,5 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
   return {notifyAccounts};
  }
  function getWorldBattleSpeed(account){const p=profile(account);if(p.scene!=='boomzone'||!live(p))return 1;const s=read(p.server,'saolei','boomzone'),fx=s?.fx?.find(x=>x.account===account&&x.until>clock());return fx?(R.saolei.fxSpeed[fx.kind]||1):1;}
- return {readPublicMosquitoEvents,getWorldBattles,worldBattleAction,sweepWorldBattles,getWorldBattleSpeed,worldBattlePresenceChanged(){return sweepWorldBattles();},isWorldBattleBusy(account){const p=profile(account),s=read(p.server,'saolei','boomzone'),b=read(p.server,'boss',p.scene);return !!(s?.phase==='active'&&s.members.some(x=>x.account===account)||b?.state==='live'&&b.damage?.[account]>0&&clock()<b.endsAt);},worldBattleCatalog:()=>({rules:R})};
+ return {readPublicMosquitoEvents,getMineHeroes,getWorldBattles,worldBattleAction,sweepWorldBattles,getWorldBattleSpeed,worldBattlePresenceChanged(){return sweepWorldBattles();},isWorldBattleBusy(account){const p=profile(account),s=read(p.server,'saolei','boomzone'),b=read(p.server,'boss',p.scene);return !!(s?.phase==='active'&&s.members.some(x=>x.account===account)||b?.state==='live'&&b.damage?.[account]>0&&clock()<b.endsAt);},worldBattleCatalog:()=>({rules:R})};
 }

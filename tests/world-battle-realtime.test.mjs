@@ -41,3 +41,20 @@ test('a bhcatch room survives same-scope private profile updates and same-room j
 test('activity notices target only authenticated accounts and game close clears the world sweep timer',async t=>{
  const x=await fixture(t),a=await x.user('通知真人甲'),b=await x.user('通知真人乙'),c=await x.user('通知旁观者');const from=c.log.length;await x.game.realtime.notifyTeamChat([a.account,b.account]);await a.wait('team-chat-updated');await b.wait('team-chat-updated');await sleep(30);assert.equal(c.log.slice(from).some(p=>p.type==='team-chat-updated'),false);let ticks=0;const original=x.game.store.sweepWorldBattles;x.game.store.sweepWorldBattles=()=>{ticks++;return original();};await sleep(550);assert.ok(ticks>0);await x.game.close();const count=ticks;await sleep(600);assert.equal(ticks,count);assert.equal(x.game.realtime.getCounts().total,0);
 });
+
+test('雷区英雄榜只能由雷区在线玩家读取，不能提交成绩或带出他人账号及存档',async t=>{
+ const x=await fixture(t),{a,b,started}=await x.battle(),victim=started.holder===a.account?a:b,w=victim===a?b:a;
+ const path='/api/world-battles/heroes';
+ assert.equal((await x.request(null,path)).status,401);
+ assert.equal((await x.request(w,path+'?wins=9')).status,400);
+ assert.equal((await x.request(w,path,{body:{wins:9}})).status,405);
+ assert.deepEqual((await x.request(w,path)).data.top,[]);
+ x.advance(14000);x.game.store.sweepWorldBattles();
+ const {status,data}=await x.request(w,path);
+ assert.equal(status,200);assert.deepEqual(data.scope,{account:w.account,scene:'boomzone',server:1});
+ assert.deepEqual(data.me,{wins:1,rank:1});assert.equal(data.top.length,1);
+ assert.deepEqual(Object.keys(data.top[0]).sort(),['mine','name','wins']);
+ assert.equal(data.teams.purple+data.teams.red,1);
+ assert.ok(!('profile' in data)&&!JSON.stringify(data).includes(victim.account));
+ assert.equal((await x.request(victim,path)).status,409);
+});
