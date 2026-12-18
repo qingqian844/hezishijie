@@ -4,6 +4,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
   if(app==='whisper')code=code.replace(/import \{(.+?)\} from '\.\/training\.mjs\?v=video-\d+';/,"const {$1}=window.WhisperBoard;");
   if(app==='energy')code=code.replace(/import \{(.+?)\} from '\.\/rings\.mjs\?v=video-\d+';/,"const {$1}=window.EnergyBoard;");
   if(app==='cherry')code=code.replace(/import \{(.+?)\} from '\.\/orbit\.mjs\?v=video-\d+';/,"const {$1}=window.CherryOrbit;");
+  if(app==='tiger-cat')code=code.replace(/import \{(.+?)\} from '\.\/course\.mjs\?v=video-\d+';/,"const {$1}=window.TigerTrack;");
   if(app==='red-run')code=code.replace(/import \{(.+?)\} from '\.\/course\.mjs\?v=video-\d+';/,"const {$1}=window.RedCourse;");
   if(app==='arcade')code=code.replace(/import \{(.+?)\} from '\.\/board\.mjs\?v=video-\d+';/,"const {$1}=window.ArcadeBoard;");
   if(app==='island')code=code.replace("import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';","const {play,WIDTH,HEIGHT,replayOuting}=window.IslandBoard;");

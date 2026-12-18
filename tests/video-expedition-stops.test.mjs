@@ -652,3 +652,10 @@ test('家园树和爱分享榜在各自场景生效，旧按钮不能越图操�
  load('1');const n=h.calls.length;tree.click();assert.equal(h.calls.length,n);
  get('sharingBoard').click();assert.match(h.calls.at(-1)[1],/^canvas\/home-tree\/index\.html/);
 });
+
+test('游戏大棚 · 虎猫赛跑入口与机器分开，离开大棚不再开局',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});load('gamehall');const spot=get('tigerCat');
+ assert.equal(spot.tabIndex,0);spot.click();assert.match(h.calls.at(-1)[1],/^canvas\/tiger-cat\/index\.html/);
+ for(const id of ['clawMachine','pinball','jigsaw','sokoban','tetris','tetris2','gamehallO'])assert.ok(get(id).isConnected);
+ load('1');const n=h.calls.length;spot.click();assert.equal(h.calls.length,n);
+});

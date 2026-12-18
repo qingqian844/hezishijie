@@ -398,3 +398,5 @@ body{position:relative}
 
 #mapContainer>#sharingBoard{background-image:url('canvas/medals/50004.svg');background-size:72px auto;z-index:143}
 #mapContainer>#homeTree{background-image:url('canvas/home-tree/tree.svg');background-size:auto 139px;z-index:143}
+
+#mapContainer>#tigerCat{background-image:url('canvas/tiger-cat/racer.svg');background-size:94px auto;z-index:170}

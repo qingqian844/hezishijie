@@ -367,6 +367,11 @@
         "id": "clawMachine",
         "type": 3,
         "label": "抓娃娃机"
+      },
+      {
+        "id": "tigerCat",
+        "type": 0,
+        "label": "虎猫赛跑"
       }
     ],
     "doors": [

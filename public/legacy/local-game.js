@@ -1097,6 +1097,9 @@
     if(id==='festivalBooth'&&scene==='newYearPlaza'){
       stop();return openYinweiFrame('canvas/festival/index.html','欢乐闹新年',scene);
     }
+    if(id==='tigerCat'&&scene==='gamehall'){
+      stop();return openYinweiFrame('canvas/tiger-cat/index.html?v=video-191','虎猫赛跑',scene);
+    }
     if(id==='jigsaw'&&scene==='gamehall'){
       stop();return openYinweiFrame('canvas/puzzle/index.html?v=video-178','双人拼图',scene);
     }
