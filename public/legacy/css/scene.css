@@ -1042,3 +1042,19 @@
     background:#ffeaa1;color:#743214;font:700 14px/20px "Microsoft YaHei",sans-serif
 }
 #beeKing:is(:hover,:focus-visible){outline:3px dashed #fff19c;outline-offset:2px}
+
+/* 梦乡（樱桃太空）只在深色星空里用白字，离开后跟随原来的称号与名片样式。 */
+#mapContainer[data-scene-id="10"]>:is(#move,.remote-avatar) .moveBottom>.name{
+    color:#fff;text-shadow:0 1px 2px #001331,0 0 4px #000
+}
+#mapContainer[data-scene-id="10"]>#cherryDefense{
+    position:absolute;z-index:165;left:482px;top:164px;width:116px;height:120px;
+    background:url('../canvas/cherry/twins.svg') center top/107px 96px no-repeat;cursor:pointer;
+    touch-action:manipulation;border-radius:20px
+}
+#cherryDefense::after{
+    content:attr(aria-label);position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+    padding:0 9px;border:2px solid #f9c657;border-radius:15px;background:#75304c;color:#fffae0;
+    font:700 14px/22px "Microsoft YaHei",sans-serif;white-space:nowrap
+}
+#cherryDefense:is(:hover,:focus-visible){outline:3px dashed #ffe787;outline-offset:3px}

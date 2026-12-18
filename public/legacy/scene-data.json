@@ -2132,6 +2132,11 @@
     "name": "梦乡",
     "signs": [
       {
+        "id": "cherryDefense",
+        "type": 3,
+        "label": "拯救小樱桃"
+      },
+      {
         "id": "planet",
         "type": 1,
         "label": "花生星球"

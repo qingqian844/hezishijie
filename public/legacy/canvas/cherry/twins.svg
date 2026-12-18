@@ -1,0 +1,21 @@
+<svg viewBox="0 0 128 112" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <radialGradient id="r" cx=".34" cy=".23" r=".76"><stop stop-color="#ffad8d"/><stop offset=".56" stop-color="#fe4356"/><stop offset="1" stop-color="#ba184e"/></radialGradient>
+  <g id="face" stroke="#652041" stroke-width="3" stroke-linecap="round">
+   <circle r="27" fill="url(#r)"/>
+   <path d="M-18-11q3-7 12-9" stroke="#fff8dc" stroke-width="5" fill="none"/>
+   <g fill="#50203e" stroke="none"><ellipse rx="3.5" ry="6" cx="-9"/><ellipse rx="3.5" ry="6" cx="9"/></g>
+   <path d="M-13 9h-4M13 9h4" stroke="#ffab92" stroke-width="5"/>
+   <path d="M-6 9q6 7 12 0" stroke="#50203e" fill="none"/>
+  </g>
+ </defs>
+ <g fill="none" stroke-linejoin="round">
+  <ellipse cx="64" cy="64" rx="59" ry="21" stroke="#91edff" stroke-width="2.8" transform="rotate(-33 64 64)"/>
+  <path d="M34 66Q66 41 69 6Q99 22 92 69" stroke="#423043" stroke-width="12"/>
+  <path d="M34 66Q66 41 69 6Q99 22 92 69" stroke="#b5d84a" stroke-width="6"/>
+  <path d="M66 18Q44 29 18 6Q47-2 66 18Z" fill="#a6e75b" stroke="#304839" stroke-width="3"/>
+ </g>
+ <use href="#face" x="37" y="70" transform="rotate(12 37 70)"/>
+ <use href="#face" x="89" y="78" transform="rotate(-9 89 78)"/>
+ <path fill="#ffdc61" stroke="#844144" stroke-width="2" d="M13 21l4 8 9 3-9 4-4 9-4-9-8-4 8-3zM111 10l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+</svg>

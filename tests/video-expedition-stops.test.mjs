@@ -582,3 +582,13 @@ test('盒子广场 · 蜂王的求助和蜜蜂孵化器分开，离场后旧入�
  get('beeIncubator').click();assert.deepEqual(h.calls[1],['hat','bee']);
  load('1');box.click();assert.equal(h.calls.length,2);
 });
+
+test('梦乡 · 樱桃和花生各归各，转场后旧入口失效',()=>{
+ const h=traceHotspots(),{load,get,api}=world({handler:h.run});
+ load('10');const entry=get('cherryDefense');
+ assert.equal(entry.getAttribute('aria-label'),'拯救小樱桃');
+ assert.equal(api.scenes['10'].doors.planet,'peanutplanet');
+ entry.emit('keydown',{key:'Enter'});
+ assert.match(h.calls[0][1],/^canvas\/cherry\/index\.html/);
+ load('1');entry.click();assert.equal(h.calls.length,1);
+});

@@ -1031,6 +1031,9 @@
     }
     if(id==='desertFight'&&scene==='oasis'){stop();return openYinweiFrame('canvas/oasis/index.html','打败风沙怪','oasis');}
     if(id==='getGuardCap'){claimMapHat('guard');return;}
+    if(id==='cherryDefense'&&scene==='10'){
+      stop();return openYinweiFrame('canvas/cherry/index.html?v=video-180','拯救小樱桃',scene);
+    }
     if(id==='beeKing'&&scene==='square')return openBeeKing();
     if(id==='beeIncubator'){claimMapHat('bee');return;}
     if(id==='avatarMachine'){claimMapHat('avatar');return;}
