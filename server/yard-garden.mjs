@@ -1,3 +1,4 @@
+import {propUnits} from './magic-catalog.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 
 // The campaign and item identities come from config entries 10104, 10112,
@@ -45,7 +46,7 @@ export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActo
     return {level:mine?self.level:stats(owner).level,
       exchanged:!mine&&exchanged(a,owner,day),pollinated:!mine&&assisted(a,owner,day),
       self:{level:self.level,seeds:self.seeds,fruit:self.fruit,harvested:self.harvested,presents:self.presents,pollen:self.pollen,
-        share:has('share','10104'),bee:has('bee','10112'),honey:profile.inventory.items.filter(row=>String(row?.[1])==='12139').length,
+        share:has('share','10104'),bee:has('bee','10112'),honey:profile.inventory.items.reduce((n,row)=>n+(Array.isArray(row)&&String(row[1])==='12139'?propUnits(row):0),0),
         giftsLeft:Math.max(0,daily-giftsToday(a,day)),pollenLeft:Math.max(0,daily-honeyToday(a,day))}};
   }
   // Only a player's own pollination and exchange book is visible. Remove

@@ -354,6 +354,10 @@
       text('累计授粉 '+self.pollen+' 次　·　交换礼物盒 '+self.presents+' 次');
       const links=make('div','yr-links');
       links.append(control('授粉记录',to('records'),'yr-light'),control('勤劳蜜蜂榜',to('ranking'),'yr-light'),control('小花攻略',to('guide'),'yr-light'));
+      if(root.BoxGame?.openBeeKing)links.append(control('蜂王卡',()=>{
+        if(!visible(s,p))return;
+        close();root.BoxGame.openBeeKing('hive');
+      },'yr-light'));
       content.append(links);
       if(!own&&!self.bee)button('回家领小蜜蜂帽',goHome);
       else if(wardrobe(self.bee,'小蜜蜂帽','claimBee'))button('找朋友',friends);

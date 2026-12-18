@@ -1029,3 +1029,16 @@
 #mapContainer[data-scene-id="dinosaur"]>#isleCompass{left:605px!important;top:77px!important}
 #mapContainer[data-scene-id="stonehenge"]>#localWorldBattles>.lwb-rule-badge{display:none}
 #mapContainer[data-scene-id="stonehenge"]>#isleStones{top:500px!important}
+
+/* 盒子广场 · 站在孵化器左侧的蜂王。单独定位，不推走地瓜或遮住孵化器。 */
+#mapContainer[data-scene-id="square"]>#beeKing{
+    position:absolute;z-index:165;left:790px;top:170px;width:103px;height:116px;
+    background:url('../canvas/bee-king/queen.svg') center top/89px 96px no-repeat;cursor:pointer;
+    touch-action:manipulation;border-radius:18px;filter:drop-shadow(1px 3px 2px #5f270c63)
+}
+#beeKing::after{
+    content:attr(data-label);position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+    padding:0 10px;border:2px solid #80401f;border-radius:15px;white-space:nowrap;
+    background:#ffeaa1;color:#743214;font:700 14px/20px "Microsoft YaHei",sans-serif
+}
+#beeKing:is(:hover,:focus-visible){outline:3px dashed #fff19c;outline-offset:2px}

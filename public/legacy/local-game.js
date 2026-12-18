@@ -454,6 +454,11 @@
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='beeKing'){
+      if(v!=='home'||!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/bee-king/index.html'))return;
+      if(mapPermission(v))return modal('蜂王的求助',mapPermission(v));
+      closeFrame();return window.BoxSocial?.goHome?.();
+    }
     if(rule==='puzzle'){
       if(scene!=='gamehall'||!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/puzzle/index.html'))return;
       if(v==='camp')return openWhisper();
@@ -937,6 +942,10 @@
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
     stop();return openYinweiFrame('canvas/growth/index.html#'+encodeURIComponent(key||'book'),name,scene);
   }
+  function openBeeKing(item){
+    const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';
+    stop();return openYinweiFrame('canvas/bee-king/index.html?v=video-179'+where,'蜂王的求助',scene);
+  }
   function openWhisper(){
     const blocked=scene==='midao'?'':mapPermission('midao');
     if(blocked)return modal('行动地图',blocked);
@@ -1022,6 +1031,7 @@
     }
     if(id==='desertFight'&&scene==='oasis'){stop();return openYinweiFrame('canvas/oasis/index.html','打败风沙怪','oasis');}
     if(id==='getGuardCap'){claimMapHat('guard');return;}
+    if(id==='beeKing'&&scene==='square')return openBeeKing();
     if(id==='beeIncubator'){claimMapHat('bee');return;}
     if(id==='avatarMachine'){claimMapHat('avatar');return;}
     if(id==='free-gift'){claimMapHat('christmas');return;}
@@ -1095,5 +1105,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openBeeKing,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

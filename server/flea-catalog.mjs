@@ -23,6 +23,9 @@ export function fleaItemDescriptor(category,row){
  const storedId=category==='items'?row[1]:row[0],rawId=typeof storedId==='string'?storedId:Number.isSafeInteger(storedId)&&storedId>=0?String(storedId):null,name=category==='items'?row[0]:row[1];if(!rawId||!/^[A-Za-z0-9_-]{1,80}$/.test(rawId)||!safeText(name))return null;
  const itemId=fleaItemIdentity(category,rawId),mineral=category==='gems'?mineralFor(rawId):null;if(category==='gems'&&!mineral)return null;
  const furniture=category==='furniture'?FURNITURE.find(item=>item.id===itemId):null;if(category==='furniture'&&!/^14\d{3}$/.test(itemId))return null;
+ if(category==='items'&&itemId==='12139')return {category,itemId,name:'蜂蜜',icon:'/legacy/life/yard/honey.svg'};
+ if(category==='items'&&itemId==='12108')return {category,itemId,name:'果实',icon:'/legacy/life/yard/fruit.svg'};
+ if(category==='items'&&itemId==='16029')return {category,itemId,name:'蜂王卡',icon:'/legacy/UI/item/16029.svg'};
  if(category==='items'&&itemId==='12121')return {category,itemId,name:'密语魔法球',icon:'/legacy/UI/item/12121.svg'};
  if(category==='items'&&FRUIT.includes(itemId))
    return {category,itemId,name:fruitNames[itemId],icon:'/legacy/UI/item/'+itemId+'.svg'};

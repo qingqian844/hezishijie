@@ -440,7 +440,8 @@
     ...['qingteng','bianbiandou','feather','libao','mumilongguo','mamahayu','xiaolibocai',
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
     ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
-    ...['16024','12121','16012','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ['12108','life/yard/fruit.svg'],['12139','life/yard/honey.svg'],
+    ...['16029','16024','12121','16012','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['16010','UI/item/magic-camera.svg'],
@@ -542,7 +543,7 @@
       const id=kind==='items'?battleItem(String(value[1]||'')):String(value[0]||'');
       if(!id)return;
       if(kind==='items'){
-        if((/^1600[6-9]$/.test(id)||id==='16012')&&value[3]!==undefined&&
+        if((/^1600[6-9]$/.test(id)||['16012','16029','12139','12108'].includes(id))&&value[3]!==undefined&&
             (!Number.isSafeInteger(value[3])||value[3]<1||value[3]>1000000))return;
         if(materialPage(id)!==(category==='materials'?filter:''))return;
         if(filter==='magic'&&!magicIds.has(id)||filter==='ordinary'&&magicIds.has(id))return;
@@ -565,6 +566,9 @@
       if(kind==='items'&&islandNotes.has(id))item.description=islandNotes.get(id);
       if(kind==='items'&&growthNotes.has(id))item.description=growthNotes.get(id);
       if(kind==='items'&&pearlNotes.has(id))item.description=pearlNotes.get(id);
+      if(kind==='items'&&id==='16029')item.description='打开蜂王卡，选一件礼物。小家蜂巢或盒子广场的蜂王处可兑换。';
+      if(kind==='items'&&id==='12139')item.description='戴小蜜蜂帽给朋友家的小花授粉获得。1 罐蜂蜜可换 1 张蜂王卡。';
+      if(kind==='items'&&id==='12108')item.description='请朋友给自家小花授粉，再摘果实。2 颗果实可换 1 张蜂王卡。';
       if(kind==='items'&&id==='16024')item.description='进入密语行动训练营。能随身携带，多次使用不消耗。';
       if(kind==='items'&&id==='12121')item.description='打开黑色密码箱获得。可到火焰山卖给七大大，价值 10 盒币。';
       if(kind==='items'&&id==='16012')item.description='跑跑小红包的奖品。每个拆出 10 盒币，可在新春广场再玩。';
@@ -595,8 +599,6 @@
     if (row.kind === 'items' && row.id === '60040001') return 'UI/item/medium-potion.svg';
     if (row.kind === 'items' && row.id === '60040005') return 'canvas/yinwei/assets/chapter-leaf-preview-v2.png';
     if (row.kind === 'items' && row.id === '71000014') return 'UI/missions/worm.svg';
-    if (row.kind === 'items' && row.id === '12108') return 'life/yard/fruit.svg';
-    if (row.kind === 'items' && row.id === '12139') return 'life/yard/honey.svg';
     if (row.kind === 'items' && row.id === '71000008') return 'UI/missions/glass.svg';
     if (row.kind === 'items' && stackIcons.has(row.id)) return stackIcons.get(row.id);
     if(row.kind==='items'&&row.id==='12072')return 'canvas/driving_license/middle.svg';
@@ -774,6 +776,7 @@
     const growth=row.kind==='items'&&growthNotes.has(row.id)&&typeof window.BoxGame?.openGrowth==='function';
     const pearl=row.kind==='items'&&pearlNotes.has(row.id)&&typeof window.BoxGame?.openPearls==='function';
     const card=row.kind==='items'&&row.id==='12053'&&typeof window.BoxGame?.openCharge==='function';
+    const hive=row.kind==='items'&&['12139','12108','16029'].includes(row.id)&&typeof window.BoxGame?.openBeeKing==='function';
     const secret=row.kind==='items'&&row.id==='16024'&&typeof window.BoxGame?.openWhisper==='function';
     const red=row.kind==='items'&&row.id==='16012'&&typeof window.BoxGame?.openRedRun==='function';
     const text = red?'还有 '+row.count+' 个红包，打开面板后再确认拆封。':card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，'+(prop.target==='camera'?'取景免费，拍照保存后才会扣除。':'选好目标后才会扣除。') : isWearable ? (row.kind === 'transports'
@@ -782,7 +785,8 @@
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:secret?['关闭','训练营']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:hive?['关闭',row.id==='16029'?'选礼物':'蜂王卡']:secret?['关闭','训练营']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+      if(yes&&hive&&token===previewToken&&inventoryVisible())return window.BoxGame.openBeeKing(row.id);
       if(yes&&secret&&token===previewToken&&inventoryVisible())return window.BoxGame.openWhisper();
       if(yes&&red&&token===previewToken&&inventoryVisible())return window.BoxGame.openRedRun();
       if(yes&&ring&&token===previewToken&&inventoryVisible())return window.BoxGame.openCrystalBall();

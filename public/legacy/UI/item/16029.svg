@@ -1,0 +1,15 @@
+<svg viewBox="0 0 98 95" width="98" height="95" xmlns="http://www.w3.org/2000/svg">
+<title>蜂王卡</title>
+<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#fff27b"/><stop offset="1" stop-color="#fcaa19"/></linearGradient></defs>
+<g transform="rotate(-13 49 47)" stroke="#6c360d" stroke-linejoin="round" stroke-width="3">
+ <rect x="9" y="21" width="80" height="59" rx="9" fill="#bf6e27"/>
+ <rect x="8" y="17" width="80" height="58" rx="9" fill="url(#a)"/>
+ <rect x="14" y="23" width="68" height="46" rx="6" stroke="#fff7b6" fill="#ffe59a"/>
+ <path d="m48 23 20 11v23L48 69 28 57V34Z" fill="#e77a17" stroke="#aa5719"/>
+ <path d="M44 42q-24-24-20-5 1 11 16 10m13-4q22-26 18-6-3 11-16 10" fill="#cdf9ff" stroke-width="2"/>
+ <ellipse cx="48" cy="50" rx="14" ry="12" fill="url(#a)"/>
+ <path d="M42 53q6 6 12 0m-13-7v3m14-3v3" stroke-linecap="round" fill="none"/>
+ <path d="m36 37-5-15 11 4 6-12 6 12 11-4-5 15Z" fill="url(#a)"/>
+ <circle cx="48" cy="30" r="3" fill="#fd4664" stroke-width="1.5"/>
+ <path d="m18 60 3-6 4 6-4 5Zm54-26 4-6 4 6-4 6Z" fill="#fff" stroke="none"/>
+</g></svg>

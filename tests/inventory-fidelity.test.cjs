@@ -488,3 +488,15 @@ test('行动队帽标明自动归还，旧永久队帽不显示错误租期',asy
   await settle();old.nodes.get('#bpList').children[0].click();await settle();
   assert.doesNotMatch(old.prompts.at(-1).content.children.at(-1).textContent,/到期归还/);
 });
+
+test('蜂王卡、蜂蜜和果实从普通道具打开指定页，不直接消耗卡或材料',async()=>{
+  const e=setup({items:[['蜂王卡','16029',3,3],['蜂蜜','12139',3],['果实',12108,3,2],['坏卡','16029',3,0]]}),opened=[];
+  const snapshot=JSON.stringify(e.state);
+  e.context.BoxGame={openBeeKing:id=>opened.push(id)};
+  await settle();e.categories[2].click();e.tabs[2].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(s=>s.children[0].src),['UI/item/16029.svg','life/yard/honey.svg','life/yard/fruit.svg']);
+  assert.deepEqual(slots.map(count),['3','1','2']);
+  for(const slot of slots){e.responses.push(true);slot.click();await settle();}
+  assert.deepEqual(opened,['16029','12139','12108']);assert.equal(JSON.stringify(e.state),snapshot);
+});

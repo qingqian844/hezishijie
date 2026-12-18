@@ -573,3 +573,12 @@ test('游戏大棚 · 彩球拼图与弹珠桌、抓娃娃机、出口分别可�
  assert.match(h.calls[0][1],/^canvas\/puzzle\/index\.html/);
  load('1');box.click();assert.equal(h.calls.length,1);
 });
+
+test('盒子广场 · 蜂王的求助和蜜蜂孵化器分开，离场后旧入口不再响应',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});
+ load('square');const box=get('beeKing');
+ assert.equal(box.getAttribute('aria-label'),'蜂王的求助');
+ box.emit('keydown',{key:'Enter'});assert.match(h.calls[0][1],/^canvas\/bee-king\/index\.html/);
+ get('beeIncubator').click();assert.deepEqual(h.calls[1],['hat','bee']);
+ load('1');box.click();assert.equal(h.calls.length,2);
+});

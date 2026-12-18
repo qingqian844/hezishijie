@@ -1062,6 +1062,11 @@
         "label": "地瓜"
       },
       {
+        "id": "beeKing",
+        "type": 3,
+        "label": "蜂王的求助"
+      },
+      {
         "id": "beeIncubator",
         "type": 0,
         "label": "蜜蜂孵化器"
