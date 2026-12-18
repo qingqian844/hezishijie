@@ -20,6 +20,7 @@ import {createSpiritStore} from './spirit-store.mjs';
 import {createPoint24Store} from './point24-store.mjs';
 import {createRedRunStore} from './red-run-store.mjs';
 import {createWhisperStore} from './whisper-store.mjs';
+import {createPuzzleStore} from './puzzle-store.mjs';
 import {createFestivalStore} from './festival-store.mjs';
 import {createHatSkillStore} from './hat-skill-store.mjs';
 import {createProfessionStore} from './profession-store.mjs';
@@ -108,7 +109,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     CREATE INDEX IF NOT EXISTS reward_account ON reward_tickets(account,claimed_at);
     CREATE TABLE IF NOT EXISTS claims(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,claim TEXT NOT NULL,claimed_at INTEGER NOT NULL,PRIMARY KEY(account,claim)) STRICT;
     CREATE TABLE IF NOT EXISTS saves(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,slot TEXT NOT NULL,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL,PRIMARY KEY(account,slot)) STRICT;`);
-  let lastCleanup = 0,flea,transport,oasis,kunta,antguard,worldBattles,teamCombat,gomoku,gomokuRooms,rafts;const revokedListeners=new Set();
+  let lastCleanup = 0,flea,transport,oasis,kunta,antguard,worldBattles,teamCombat,gomoku,gomokuRooms,rafts,puzzle;const revokedListeners=new Set();
   const one = (sql,...args) => db.prepare(sql).get(...args);
   const run = (sql,...args) => db.prepare(sql).run(...args);
   let transactionDepth=0;
@@ -143,7 +144,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     // room handoffs, settle an active NPC's first departure in this transaction.
     // Cosmetic/coordinate writes in the same server and scene keep it active.
     oasis?.onOasisScopeChanged(p,saved);
-    kunta?.onKuntaScopeChanged(p);antguard?.onAntguardScopeChanged(p);gomokuRooms?.onGomokuRoomsScopeChanged(p);rafts?.depart(p,saved);return presentTransportProfile(p);
+    kunta?.onKuntaScopeChanged(p);antguard?.onAntguardScopeChanged(p);gomokuRooms?.onGomokuRoomsScopeChanged(p);rafts?.depart(p,saved);puzzle?.depart(p,saved);return presentTransportProfile(p);
   }
   function mutate(account,fn) { return transaction(()=>{const p=requireProfile(account);const extra=fn(p);persist(p);return {profile:p,...extra};}); }
   function cleanup() { const time=now(); if(time-lastCleanup<60000)return;lastCleanup=time;run('DELETE FROM sessions WHERE expires_at<=?',time);run('DELETE FROM reward_tickets WHERE expires_at<?',time-86400000); }
@@ -388,6 +389,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const redRun=createRedRunStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
   const whisper=createWhisperStore({db,one,run,requireProfile,persist,transaction,getLiveActor,now,
     isReserved:(account,id)=>flea.isFleaPropListed(account,id),isHatReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
+  puzzle=createPuzzleStore({db,one,run,transaction,now,requireProfile,getLiveActor,getPresence,blocked:social.isSocialBlocked});
   const festival=createFestivalStore({db,one,run,transaction,requireProfile,persist,getLiveActor,
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const hatSkills=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});
@@ -510,5 +512,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...newcomer,...kitchen,...magic,...camera,...knights,...quay,...music,...gomoku,...gomokuRooms,...echoes,getRafts:rafts.getRafts,raftAction:rafts.raftAction,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...studio,...readers,...topic,recordDrawGuessRound,...postal,...social,...driving,getCharge:transport.getCharge,chargeAction:transport.chargeAction,recordDrive:transport.recordDrive,...privateChats,...missions,...spirits,...treasure,...professions,...hatSkills,...point24,...redRun,...whisper,...festival,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...island,...growth,...ball,...arcade,...pearls,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...kitchen,...magic,...camera,...knights,...quay,...music,...gomoku,...gomokuRooms,...echoes,getPuzzle:puzzle.getPuzzle,puzzleAction:puzzle.puzzleAction,getRafts:rafts.getRafts,raftAction:rafts.raftAction,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...studio,...readers,...topic,recordDrawGuessRound,...postal,...social,...driving,getCharge:transport.getCharge,chargeAction:transport.chargeAction,recordDrive:transport.recordDrive,...privateChats,...missions,...spirits,...treasure,...professions,...hatSkills,...point24,...redRun,...whisper,...festival,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...island,...growth,...ball,...arcade,...pearls,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }

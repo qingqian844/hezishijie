@@ -349,6 +349,11 @@
         "label": "弹珠机"
       },
       {
+        "id": "jigsaw",
+        "type": 3,
+        "label": "双人拼图"
+      },
+      {
         "id": "clawMachine",
         "type": 3,
         "label": "抓娃娃机"

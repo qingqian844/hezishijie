@@ -57,7 +57,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       const duelPath=['/api/yinwei/duels','/api/yinwei/duels/action','/api/yinwei/duels/catalog'].includes(path);
       const gomokuRoomPath=['/api/gomoku/rooms','/api/gomoku/rooms/action'].includes(path);
       const drawGuessPath=['/api/drawguess/rooms','/api/drawguess/state','/api/drawguess/action'].includes(path);
-      const activityPath=['/api/camera/action','/api/knights','/api/knights/action','/api/driving/cars','/api/driving/buy','/api/driving','/api/driving/action','/api/point24','/api/point24/action','/api/red-run','/api/red-run/action','/api/whisper','/api/whisper/action','/api/festival','/api/festival/action','/api/hat-skills/action','/api/arcade','/api/arcade/action','/api/echoes','/api/echoes/action','/api/rafts','/api/rafts/action','/api/island','/api/island/action','/api/growth','/api/growth/action','/api/crystal-ball','/api/crystal-ball/action','/api/pearls','/api/pearls/action','/api/transport','/api/transport/action','/api/kitchen','/api/kitchen/action','/api/spirits/treasure','/api/spirits/treasure/action','/api/topic','/api/topic/action','/api/story','/api/story/action','/api/reader/mook','/api/reader/hall','/api/reader/diy','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/action'].includes(path);
+      const activityPath=['/api/camera/action','/api/knights','/api/knights/action','/api/driving/cars','/api/driving/buy','/api/driving','/api/driving/action','/api/point24','/api/point24/action','/api/red-run','/api/red-run/action','/api/whisper','/api/whisper/action','/api/puzzle','/api/puzzle/action','/api/festival','/api/festival/action','/api/hat-skills/action','/api/arcade','/api/arcade/action','/api/echoes','/api/echoes/action','/api/rafts','/api/rafts/action','/api/island','/api/island/action','/api/growth','/api/growth/action','/api/crystal-ball','/api/crystal-ball/action','/api/pearls','/api/pearls/action','/api/transport','/api/transport/action','/api/kitchen','/api/kitchen/action','/api/spirits/treasure','/api/spirits/treasure/action','/api/topic','/api/topic/action','/api/story','/api/story/action','/api/reader/mook','/api/reader/hall','/api/reader/diy','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/action'].includes(path);
       const teamActivityPath=['/api/teams/growth','/api/teams/growth/action','/api/teams/chat','/api/teams/chat/send','/api/teams/chat/read','/api/teams/combat','/api/teams/combat/action'].includes(path);
       throttle(drawGuessPath?`drawguess-ip:${ip}`:gomokuRoomPath?`gomoku-room-ip:${ip}`:duelPath?`duel-ip:${ip}`:(activityPath||teamActivityPath)?`activity-ip:${ip}`:`all:${ip}`,{limit:drawGuessPath?9000:gomokuRoomPath||duelPath?2400:(activityPath||teamActivityPath)?3600:300,windowMs:60000});
       if(!['GET','HEAD'].includes(method))sameOrigin(req);
@@ -170,6 +170,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/point24':['GET'],'/api/point24/action':['POST']});
       Object.assign(routes,{'/api/red-run':['GET'],'/api/red-run/action':['POST']});
       Object.assign(routes,{'/api/whisper':['GET'],'/api/whisper/action':['POST']});
+      Object.assign(routes,{'/api/puzzle':['GET'],'/api/puzzle/action':['POST']});
       Object.assign(routes,{'/api/festival':['GET'],'/api/festival/action':['POST']});
       Object.assign(routes,{'/api/hat-skills/action':['POST'],'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/friends':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
       Object.assign(routes,{'/api/teams/growth':['GET'],'/api/teams/growth/action':['POST'],'/api/teams/chat':['GET'],'/api/teams/chat/send':['POST'],'/api/teams/chat/read':['POST'],'/api/teams/combat':['GET'],'/api/teams/combat/action':['POST']});
@@ -357,6 +358,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
             path==='/api/point24'?store.getPoint24(account,context):
             path==='/api/red-run'?store.getRedRun(account,context):
             path==='/api/whisper'?store.getWhisper(account,context):
+            path==='/api/puzzle'?store.getPuzzle(account,context):
             path==='/api/festival'?store.getFestival(account,context):
             path==='/api/arcade'?store.getArcade(account,context):
             path==='/api/crystal-ball'?store.getCrystalBall(account,context):
@@ -581,6 +583,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/whisper/action'){
         throttle(`whisper-write:${account}`,{limit:45,windowMs:60000});
         result=store.whisperAction(account,body,{sessionId:session.sessionId});
+      }
+      else if(path==='/api/puzzle/action'){
+        throttle(`puzzle-write:${account}`,{limit:100,windowMs:60000});
+        if(body?.action==='create')throttle(`puzzle-start:${account}`,{limit:16,windowMs:60000});
+        result=store.puzzleAction(account,body,{sessionId:session.sessionId});
       }
       else if(path==='/api/festival/action'){
         throttle(`festival-write:${account}`,{limit:90,windowMs:60000});

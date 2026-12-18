@@ -563,3 +563,13 @@ test('密道大黑箱 · 键盘进入密语训练营，保留守卫和使命塔�
  assert.match(h.calls[0][1],/^canvas\/whisper\/index\.html/);
  load('1');box.click();assert.equal(h.calls.length,1);
 });
+
+test('游戏大棚 · 彩球拼图与弹珠桌、抓娃娃机、出口分别可用，移除后不再打开',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});
+ load('gamehall');const box=get('jigsaw');
+ assert.equal(box.getAttribute('aria-label'),'双人拼图');
+ for(const id of ['clawMachine','pinball','gamehallO','sokoban'])assert.ok(get(id).isConnected);
+ box.emit('keydown',{key:'Enter'});
+ assert.match(h.calls[0][1],/^canvas\/puzzle\/index\.html/);
+ load('1');box.click();assert.equal(h.calls.length,1);
+});

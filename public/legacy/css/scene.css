@@ -73,18 +73,19 @@
 #gamehallO{top: -643px;left: 823px;width: 200px;height: 150px;}
 /* Green pinball table and pink crane are separate. Keep these out of
    the legacy relative stack so the exit and wooden box never shift. */
-#mapContainer[data-scene-id="gamehall"]>:is(#clawMachine,#pinball){
+#mapContainer[data-scene-id="gamehall"]>:is(#clawMachine,#pinball,#jigsaw){
     position:absolute;z-index:174;cursor:pointer;touch-action:manipulation;border-radius:18px
 }
+#jigsaw{left:135px;top:481px;width:132px;height:79px}
 #pinball{left:683px;top:205px;width:150px;height:121px}
 #clawMachine{left:842px;top:159px;width:176px;height:251px}
-#mapContainer[data-scene-id="gamehall"]>:is(#clawMachine,#pinball):after{
+#mapContainer[data-scene-id="gamehall"]>:is(#clawMachine,#pinball,#jigsaw):after{
     content:attr(data-label);position:absolute;left:50%;bottom:4px;transform:translateX(-50%);
     padding:1px 11px;color:#753829;font:700 14px/19px "Microsoft YaHei",sans-serif;
     background:#fff5cf;border:2px solid #985638;white-space:nowrap;border-radius:15px;
     box-shadow:0 2px 3px #39203766;pointer-events:none
 }
-#mapContainer[data-scene-id="gamehall"]>:is(#clawMachine,#pinball):is(:hover,:focus-visible){
+#mapContainer[data-scene-id="gamehall"]>:is(#clawMachine,#pinball,#jigsaw):is(:hover,:focus-visible){
     outline:3px dashed #ffef92;outline-offset:1px
 }
 #boxO{top:155px;left:874px;width:150px;height:209px;border-radius:66% 0 0 28%}

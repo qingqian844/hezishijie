@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>双人拼图 · 盒子旅行册</title>
+  <link rel="stylesheet" href="puzzle.css?v=video-177">
+  <script defer src="../../local-api.js"></script>
+  <script defer src="puzzle.js?v=video-177"></script>
+</head>
+<body>
+<main>
+  <header><i aria-hidden="true"></i><h1>双人拼图</h1><b id="flag">盒子旅行册</b><button hidden id="back" class="light">离开拼图桌</button></header>
+  <section hidden id="lobby">
+    <article class="choose">
+      <h2>哪张风景，你还记得？</h2>
+      <figure class="photo"><div id="view"></div><figcaption id="label"></figcaption></figure>
+      <div id="choices" aria-label="选择风景"></div>
+      <div class="actions"><button id="create">创建双人房</button><button id="solo" class="light">单人练习</button></div>
+    </article>
+    <article class="join">
+      <h2>找个搭档 <small>同服 · 游戏大棚</small></h2>
+      <div class="actions"><input id="code" aria-label="六位房号" placeholder="输入六位房号" autocomplete="off" inputmode="numeric" maxlength="6"><button id="join">加入</button></div>
+      <div id="list" aria-label="等待搭档的房间"></div>
+      <p>点两块交换位置，拼对至少一块就交棒。<br>双方轮流拼好 12 块，一起完成旅行照！</p>
+    </article>
+  </section>
+  <section hidden id="desk">
+    <article class="puzzles">
+      <h2 id="who" aria-live="polite"></h2>
+      <div id="grid" aria-label="四列三行的拼图"></div>
+    </article>
+    <article class="info">
+      <h2 id="title"></h2>
+      <figure class="photo"><div id="ref"></div><figcaption>原图 · 由左到右，从上到下</figcaption></figure>
+      <p id="crew"></p><strong id="score"></strong>
+      <button id="hint" class="light">显示编号</button>
+      <p id="help"></p>
+    </article>
+  </section>
+  <footer><span id="message" role="status"></span><button hidden id="confirm">确认离开</button><button hidden id="cancel" class="light">取消</button><button hidden id="retry">重新确认</button></footer>
+</main>
+</body>
+</html>
