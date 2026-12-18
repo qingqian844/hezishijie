@@ -309,7 +309,19 @@
     const text=packet.text.slice(0,120),li=document.createElement('li'),b=document.createElement('b'),list=$('#chatRecord ul');
     const room=window.BoxOnline?.room||{},record={id:packet.id??null,account:String(packet.account||''),server:packet.server??room.server??Number(profile.server),scene:packet.scene??room.scene??scene,owner:String(packet.owner??room.owner??''),node:li};
     if(record.id!==null)li.dataset.messageId=String(record.id);li.dataset.account=record.account;li.dataset.server=String(record.server);li.dataset.scene=record.scene;li.dataset.owner=record.owner;
-    b.textContent=String(packet.name||packet.account||'盒子')+'：';li.append(b,document.createTextNode(text));list.append(li);transcript.push(text);chatRecords.push(record);if(transcript.length>200){transcript.shift();chatRecords.shift();list.firstElementChild?.remove();}list.scrollTop=99999;
+    b.textContent=String(packet.name||packet.account||'盒子')+'：';li.append(b,document.createTextNode(text));
+    if(record.id&&record.account!==String(profile.account)&&window.BoxSocial?.openChatReport){
+      const action=document.createElement('button'),viewer=String(profile.account),name=String(packet.name||record.account);
+      action.type='button';action.className='social-chat-report';action.textContent='举报';
+      action.setAttribute('aria-label','举报 '+name+' 的这条发言');
+      action.onclick=event=>{
+        event.stopPropagation();
+        if(viewer===String(profile.account)&&chatRecords.includes(record))
+          window.BoxSocial.openChatReport({account:record.account,id:record.id,name,text});
+      };
+      li.append(action);
+    }
+    list.append(li);transcript.push(text);chatRecords.push(record);if(transcript.length>200){transcript.shift();chatRecords.shift();list.firstElementChild?.remove();}list.scrollTop=99999;
     if(String(packet.account)===String(profile.account)){$('#move .msg span').textContent=text;const msg=$('#move .msg');msg.dataset.messageId=record.id===null?'':String(record.id);msg.style.display='block';clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>$('#move .msg').style.display='none',6000);}
     window.BoxTheater?.receiveChat?.(packet);
   }

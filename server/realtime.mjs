@@ -59,7 +59,34 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   function worldSpeed(account){try{const value=store.getWorldBattleSpeed?.(String(account));return typeof value==='number'&&Number.isFinite(value)&&value>0&&value<=4?value:1;}catch{return 1;}}
   function playerSpeed(profile,account){return movementSpeed(profile)*worldSpeed(account);}
   function syncMovementSpeed(c){const next=playerSpeed(c.profile,c.account);if(c.authorizedSpeed!==undefined&&next!==c.authorizedSpeed){c.credit=Math.min(c.credit,80,next*MOVE_BURST_SECONDS);c.moveAt=Date.now();}c.authorizedSpeed=next;return next;}
-  function send(c,data){if(c.ws.readyState===WebSocket.OPEN&&c.ws.bufferedAmount<262144)c.ws.send(JSON.stringify(data));}
+  const CHAT_PROOF_MS=10*60_000;
+  function send(c,data){
+    if(c.ws.readyState!==WebSocket.OPEN||c.ws.bufferedAmount>=262144)return;
+    c.ws.send(JSON.stringify(data));
+    // Match this client's history, not a global log or a client-supplied
+    // transcript. All recipients share one packet; private messages never enter.
+    if(data.type==='chat'&&data.id&&data.account!==c.account){
+      c.delivered??=new Map();
+      c.delivered.set(data.id,data);
+      if(c.delivered.size>200)c.delivered.delete(c.delivered.keys().next().value);
+    }
+  }
+  function getReportEvidence(account,sessionId,id){
+    const c=accounts.get(account);
+    if(!sessionId||!c||c.removed||c.sessionId!==sessionId||c.ws.readyState!==WebSocket.OPEN)return null;
+    const found=c.delivered?.get(id);
+    if(!found||found.at<=Date.now()-CHAT_PROOF_MS)return null;
+    const {account:author,text,scene,server,at}=found;
+    return {id,account:author,text,scene,server,at};
+  }
+  function expireDelivered(c){
+    if(!c.delivered?.size)return;
+    const before=Date.now()-CHAT_PROOF_MS;
+    for(const [id,msg] of c.delivered){
+      if(msg.at>before)break;
+      c.delivered.delete(id);
+    }
+  }
   // A guest cabin is private even on the same station. It is not a house:
   // visitors, clients and moderation payloads cannot choose its occupant.
   function roomKey(c){
@@ -286,6 +313,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     for(const profile of result.profiles||[])updateProfile(profile);
     if(job.channel==='chat'){
       const ctx=job.context,key=roomKey({...ctx,account:job.account});
+      for(const c of clients.values())c.delivered?.delete(job.eventId);
       broadcast(key,{type:'chat-retracted',id:job.eventId,account:job.account,...ctx});
     }
     for(const account of result.notifyAccounts||[job.account]){
@@ -373,7 +401,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     if(c.removed)return;
     if(c.room)observeDrive(c,false);
     if(persist)void save(c,true);
-    c.removed=true;leave(c,persist);clients.delete(c.ws);if(accounts.get(c.account)===c){accounts.delete(c.account);try{store.recordPresence?.(c.account,false);}catch{}try{store.recordOnlinePresence?.(c.account,false);}catch{}try{store.recordTeamOnlinePresence?.(c.account,false);}catch{}duelPresenceChanged(c.account);activityPresenceChanged(c.account,{connected:false});}counts();notifyPresence(c.account);
+    c.delivered?.clear();c.removed=true;leave(c,persist);clients.delete(c.ws);if(accounts.get(c.account)===c){accounts.delete(c.account);try{store.recordPresence?.(c.account,false);}catch{}try{store.recordOnlinePresence?.(c.account,false);}catch{}try{store.recordTeamOnlinePresence?.(c.account,false);}catch{}duelPresenceChanged(c.account);activityPresenceChanged(c.account,{connected:false});}counts();notifyPresence(c.account);
   }
   function kick(c,code,reason){remove(c,{persist:false});if(c.ws.readyState===WebSocket.OPEN)c.ws.close(code,reason);}
   async function authenticated(c){
@@ -610,12 +638,12 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   }
   server.on('upgrade',upgrade);
   const quayClock=setInterval(tickQuay,1000);quayClock.unref();
-  const heartbeat=setInterval(()=>{for(const c of clients.values()){if(!c.alive){remove(c);c.ws.terminate();continue;}c.alive=false;try{c.ws.ping();}catch{remove(c);}}},15000);heartbeat.unref();
+  const heartbeat=setInterval(()=>{for(const c of clients.values()){expireDelivered(c);if(!c.alive){remove(c);c.ws.terminate();continue;}c.alive=false;try{c.ws.ping();}catch{remove(c);}}},15000);heartbeat.unref();
   const validate=setInterval(()=>{for(const c of clients.values())if(!c.checking){c.checking=true;authenticated(c).then(valid=>{if(valid)visitAllowed(c);}).finally(()=>c.checking=false);}},2000);validate.unref();
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
-  return {getCounts,getOnlinePlayers,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyPostal,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
+  return {getCounts,getOnlinePlayers,getReportEvidence,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyPostal,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
     if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);soccer.close();store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));

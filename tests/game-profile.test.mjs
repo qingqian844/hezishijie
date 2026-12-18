@@ -726,3 +726,16 @@ test('玩乐汇 · 串页、离场、已过期消息及非游戏入口均不会�
  e.requests[0].resolve({profile:{...scope.saved(),scene:'4'}});await flush();
  assert.equal(scope.frame(),null);assert.equal(e.ctx.BoxScenes.current,'1');
 });
+
+test('聊天记录的举报跟随实际消息编号，自己发出的、已撤回的或无编号的消息不能触发',()=>{
+  const e=setup(),g=e.ctx.BoxGame,seen=[],list=e.node('#chatRecord ul');
+  e.ctx.BoxSocial={openChatReport:row=>seen.push(row)};
+  const packet={id:'sample-received',account:'1002',name:'小苹果',text:'你好',scene:'coffee2',server:3,owner:''};
+  g.receiveChat({...packet,account:'1001',id:'self'});g.receiveChat({...packet,id:null});
+  for(const row of list.children)assert.equal(row.children.length,2);
+  g.receiveChat(packet);const btn=list.children.at(-1).children.at(-1);
+  assert.equal(btn.textContent,'举报');btn.onclick({stopPropagation(){}});
+  assert.deepEqual(JSON.parse(JSON.stringify(seen)),[{account:'1002',id:packet.id,name:'小苹果',text:'你好'}]);
+  e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:chat-retracted',{detail:packet}));
+  btn.onclick({stopPropagation(){}});assert.equal(seen.length,1);
+});

@@ -41,7 +41,9 @@ export async function createGameServer(options={}){
   const gameAiOptions=options.gameAi||{};
   const gameAi=createGameAiService({apiKey:process.env.GAME_AI_API_KEY||process.env.MODERATION_API_KEY,baseUrl:process.env.GAME_AI_API_URL||process.env.MODERATION_API_URL||'https://ai.kuocai.net/v1',model:process.env.GAME_AI_MODEL||'deepseek-v4-pro',...gameAiOptions,enabled:options.gameAi!==false&&process.env.GAME_AI_ENABLED!=='false'});
   const captchaVerifier=options.captchaVerifier??createGeetestVerifier({captchaId:process.env.GEETEST_CAPTCHA_ID,captchaKey:process.env.GEETEST_CAPTCHA_KEY,now:options.now??Date.now});
-  const api=createApi({store,publicOrigin,secureCookies,now:options.now??Date.now,...proxy,...(options.apiOptions||{}),captchaVerifier,gameAi,drawGuessRooms,isDeploymentDraining,sceneNames,getOnlinePlayers(){return realtime.getOnlinePlayers();},onProfile(profile){
+  const api=createApi({store,publicOrigin,secureCookies,now:options.now??Date.now,...proxy,...(options.apiOptions||{}),captchaVerifier,gameAi,drawGuessRooms,isDeploymentDraining,sceneNames,
+    getReportEvidence:(account,sessionId,id)=>realtime.getReportEvidence(account,sessionId,id),
+    getOnlinePlayers(){return realtime.getOnlinePlayers();},onProfile(profile){
     realtime.updateProfile(profile);
     return customOnProfile?.(profile);
   },onHomeChanged(account){

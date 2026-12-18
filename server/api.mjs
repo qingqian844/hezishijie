@@ -23,7 +23,7 @@ async function readJson(req,maxBytes=16384) {
 }
 function only(body,keys) {if(Object.keys(body).some(key=>!keys.includes(key)))throw new ApiError(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');}
 
-export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailableCaptchaVerifier,publicOrigin,secureCookies=publicOrigin?.startsWith('https:')||false,trustProxy=false,trustedProxyCidrs=[],onProfile,onSocial,onHomeChanged,onPrivateChat,onPostal,onOath,onYinweiDuels,onKunta,onDojo,onGaragePk,onTheaterInvitations,onTeamRoomRevoked,onWorldBattles,onBhcatch,onTeamChat,getPresence=()=>null,getOnlinePlayers=()=>[],sceneNames={},isDeploymentDraining=()=>false,now=Date.now,rateLimits=true}={}) {
+export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailableCaptchaVerifier,publicOrigin,secureCookies=publicOrigin?.startsWith('https:')||false,trustProxy=false,trustedProxyCidrs=[],onProfile,onSocial,onHomeChanged,onPrivateChat,onPostal,onOath,onYinweiDuels,onKunta,onDojo,onGaragePk,onTheaterInvitations,onTeamRoomRevoked,onWorldBattles,onBhcatch,onTeamChat,getReportEvidence,getPresence=()=>null,getOnlinePlayers=()=>[],sceneNames={},isDeploymentDraining=()=>false,now=Date.now,rateLimits=true}={}) {
   if(!store)throw new TypeError('createApi requires store');
   const canonicalOrigin=publicOrigin?new URL(publicOrigin).origin:null;
   const limit=createRateLimiter({now});let pendingHashes=0;
@@ -187,6 +187,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/hat-skills/action':['POST'],'/api/professions':['GET'],'/api/professions/action':['POST'],'/api/professions/catalog':['GET'],'/api/dream':['GET'],'/api/dream/friends':['GET'],'/api/dream/action':['POST'],'/api/dream/catalog':['GET']});
       Object.assign(routes,{'/api/teams/growth':['GET'],'/api/teams/growth/action':['POST'],'/api/teams/chat':['GET'],'/api/teams/chat/send':['POST'],'/api/teams/chat/read':['POST'],'/api/teams/combat':['GET'],'/api/teams/combat/action':['POST']});
       Object.assign(routes,{'/api/garage':['GET'],'/api/garage/action':['POST'],'/api/garage/catalog':['GET'],'/api/mining':['GET'],'/api/mining/action':['POST'],'/api/mining/recycle':['POST'],'/api/mining/catalog':['GET'],'/api/teams':['GET'],'/api/teams/action':['POST'],'/api/teams/room':['GET'],'/api/teams/catalog':['GET']});
+      routes['/api/players/report']=['POST'];
       const publicPlayerMatch=path.match(/^\/api\/players\/([1-9]\d{6})\/public$/);
       const postalLetterMatch=path.match(/^\/api\/postal\/letters\/(postal-letter(?::|%3[aA])[a-f0-9-]{36})$/);
       const teamMatch=path.match(/^\/api\/teams\/([1-9]\d*)$/),saveMatch=path.match(/^\/api\/saves\/([A-Za-z0-9_-]+)$/),allowed=postalLetterMatch?['GET']:publicPlayerMatch?['GET']:teamMatch?['GET']:saveMatch?['GET','PUT']:routes[path];
@@ -536,7 +537,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -813,6 +814,13 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       else if(path==='/api/home/gift'){throttle(`home-gift:${account}`,{limit:30,windowMs:60000});result=store.giftHome(account,body);if(result.recipientProfile)notify(result.recipientProfile);delete result.recipientProfile;}
       else if(path==='/api/home/inbox/read'){only(body,['id']);result=store.readHomeGift(account,body.id);}
+      else if(path==='/api/players/report'){
+        only(body,['target','requestId','description','messageId']);
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','不能使用额外的查询字段');
+        store.assertIpAllowed?.(ip);
+        throttle('player-report:'+account,{limit:12,windowMs:60000});
+        result=store.reportPlayer(account,body,id=>getReportEvidence?.(account,session.sessionId,id));
+      }
       else if(path==='/api/friends/request'){only(body,['target']);throttle(`friend-request:${account}`,{limit:30,windowMs:60000});result=store.requestFriend(account,body.target);}
       else if(path==='/api/friends/respond'){only(body,['requestId','decision']);result=store.respondFriend(account,body.requestId,body.decision);}
       else if(path==='/api/friends/cancel'){only(body,['requestId']);result=store.cancelFriend(account,body.requestId);}

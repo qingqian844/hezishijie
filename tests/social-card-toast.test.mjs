@@ -159,7 +159,7 @@ test('scene changes remove cards and invalidate in-flight reads',async()=>{
 test('source card changes preserve friend, outgoing and blocked action permissions',async()=>{
   for(const [data,addDisabled,visitDisabled,chatDisabled] of [[{},false,true,true],[{friends:[user('1002','好友')]},true,false,false],[{outgoing:[{...incoming,sender:incoming.recipient,recipient:incoming.sender}]},true,true,true],[{blocks:[user('1002','已屏蔽')]},true,true,true]]){
     const e=environment();await e.init(data);const opening=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'目标',team:null}});assert.equal(await opening,true);const actions=e.get('.social-card-actions').querySelectorAll('button');assert.deepEqual(actions.slice(0,3).map(action=>action.disabled),[addDisabled,chatDisabled,visitDisabled]);
-    assert.deepEqual(actions.slice(3).map(action=>action.getAttribute('aria-label')),['给好友写信','加入黑名单']);
+    assert.deepEqual(actions.slice(3).map(action=>action.getAttribute('aria-label')),['给好友写信','加入黑名单','举报']);
     assert.equal(actions[3].disabled,true,'邮局模块未加载时不可点');assert.equal(actions[4].disabled,!!data.blocks);assert.equal(e.get('.social-card-paper-tail').getAttribute('aria-hidden'),'true');assert.equal(e.get('.social-card-paper-tail').textContent,'');assert.equal(e.get('.social-card-paper-tail').querySelector('button'),null);
   }
 });
@@ -508,4 +508,45 @@ test('分享使者 · 原版与别名同显换礼，需二次确认；邀请不�
   receive({role:'guest'});choice('这次不了').click();assert.equal(packets.at(-1).op,'decline');
   receive({role:'guest'});const old=choice('同意交换');c.BoxOnline.sceneEpoch++;c.BoxScenes.current='1';e.emit('box:scenechanged',{id:'1'});
   old.click();assert.equal(e.get('.live-gift'),null);assert.equal(packets.at(-1).op,'decline');
+});
+
+test('名片举报必填，取消恢复焦点，正文输入不触发地图，失败后可用原编号重试',async()=>{
+  const e=environment();await e.init();const opened=e.api.openCard('1002');
+  e.ack(e.requests.at(-1),{user:user('1002','苹果')});assert.equal(await opened,true);
+  const trigger=e.get('.social-tab-report');trigger.click();const form=e.get('.social-report');
+  const doc=e.context.document,field=e.get('.social-report-field');
+  assert.equal(doc.activeElement,field);assert.match(form.textContent,/苹果/);
+  const stop={key:'Escape',stopPropagation(){},preventDefault(){}};
+  form.events.keydown[0](stop);assert.ok(!e.get('.social-report'));assert.equal(doc.activeElement,trigger);
+  trigger.click();const text=e.get('.social-report-field'),submit=e.get('.social-report-submit'),before=e.requests.length;
+  for(const value of ['   ','\u200b','🤗'.repeat(201)]){
+    text.value=value;submit.click();assert.equal(e.requests.length,before);
+  }
+  text.value='  请查看这件事  ';submit.click();submit.click();
+  const sent=e.requests.at(-1);assert.equal(sent.url,'/api/players/report');assert.equal(sent.options.method,'POST');
+  assert.equal(body(sent).target,'1002');assert.equal(body(sent).description,'请查看这件事');
+  assert.deepEqual(Object.keys(body(sent)).sort(),['description','requestId','target']);
+  assert.equal(e.requests.length,before+1);assert.ok(submit.disabled);assert.ok(e.get('.social-report-cancel').disabled);
+  sent.reject(Error('暂时离线'));await settled();assert.match(e.get('.social-report-tip').textContent,/暂时离线/);
+  assert.ok(!submit.disabled);submit.click();assert.deepEqual(body(e.requests.at(-1)),body(sent));
+  e.ack(e.requests.at(-1),{replayed:true});await settled();
+  assert.match(e.get('.social-report-tip').textContent,/等待工作人员/);
+  assert.equal(e.get('.social-report-field'),null);e.get('.social-report-cancel').click();
+  assert.equal(doc.activeElement,trigger);
+});
+
+test('从聊天记录举报只发送消息编号与说明，换图后旧回执不干扰新名片',async()=>{
+  const e=environment();await e.init();
+  e.api.openChatReport({account:'1001',text:'本人',id:'token'});assert.equal(e.get('.social-report'),null);
+  const message={account:'1002',id:'test-uuid',name:'乙',text:'<img src=x>现场'};
+  e.api.openChatReport(message);const quote=e.get('.social-report-quote');
+  assert.equal(quote.children.length,0);assert.equal(quote.textContent,message.text);
+  e.get('.social-report-field').value='不友好';e.get('.social-report-submit').click();
+  const sent=e.requests.at(-1);
+  assert.equal(body(sent).messageId,message.id);assert.doesNotMatch(JSON.stringify(body(sent)),/现场|img/);
+  e.context.BoxScenes.load('farm');assert.ok(!e.get('.social-report'));
+  const opening=e.api.openCard('1003');e.ack(e.requests.at(-1),{user:user('1003','新朋友')});await opening;
+  e.ack(sent,{replayed:false});await settled();assert.doesNotMatch(e.get('.social-card-book').textContent,/举报成功/);
+  e.api.closeCard();e.api.openChatReport(message);e.get('.social-report-cancel').click();
+  assert.equal(e.get('.social-card-overlay'),null);
 });

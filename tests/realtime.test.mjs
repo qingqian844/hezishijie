@@ -263,3 +263,18 @@ test('小纸条：上线补读、异地收信与已读只推收件人的计数�
   assert.deepEqual([a,b,c].map(count),[1,3,1]);
   f.revoke('sid=b');await f.realtime.notifyPostal(event);assert.equal(count(b),3);
 });
+
+test('发言凭据只限接收连接的十分钟窗口，离开连接立即失效',async t=>{
+  const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b');
+  await a.join();await b.join();
+  b.send({type:'chat',text:'显示十分钟'});
+  const packet=await a.wait('chat'),get=()=>f.realtime.getReportEvidence('1001','a',packet.id);
+  assert.deepEqual(get(),{id:packet.id,account:'1002',text:packet.text,scene:'coffee',server:1,at:packet.at});
+  assert.equal(f.realtime.getReportEvidence('1002','b',packet.id),null);
+  const old=Date.now;
+  try{
+    Date.now=()=>packet.at+599999;assert.ok(get());
+    Date.now=()=>packet.at+600000;assert.equal(get(),null);
+  }finally{Date.now=old;}
+  f.revoke('sid=a');assert.equal(get(),null);
+});

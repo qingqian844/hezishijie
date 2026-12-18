@@ -11,6 +11,7 @@ import {attachRealtime} from '../server/realtime.mjs';
 import {hashPassword} from '../server/auth.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
+import {reviewReport} from '../scripts/review-reports.mjs';
 import {createSocialStore} from '../server/social-store.mjs';
 
 let passwordHash;
@@ -20,7 +21,7 @@ async function fixture(t,{persistent=false}={}){
   const filename=directory?join(directory,'world.sqlite'):':memory:';let number=3456780;
   const store=createStore({filename,accountNumber:()=>String(++number)}),stores=[store],sockets=[];
   let realtime;
-  const api=createApi({store,rateLimits:false,onProfile:profile=>realtime.updateProfile(profile),onSocial:(accounts,accepted)=>realtime.notifySocial(accounts,accepted),onHomeChanged:account=>realtime.notifyHomeChanged(account),getPresence:account=>realtime.getPresence(account)});
+  const api=createApi({store,rateLimits:false,getReportEvidence:(...args)=>realtime.getReportEvidence(...args),onProfile:profile=>realtime.updateProfile(profile),onSocial:(accounts,accepted)=>realtime.notifySocial(accounts,accepted),onHomeChanged:account=>realtime.notifyHomeChanged(account),getPresence:account=>realtime.getPresence(account)});
   const server=http.createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));
   realtime=attachRealtime({server,store,sceneIds:['coffee2','coffee','home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1','garage','spiritRoom'],origin:undefined});
   server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
@@ -352,4 +353,92 @@ test('小家梦想之翼真实接口并发兑换只发一顶盒帽，能佩戴�
   const r=(await f.request(u,path,opts)).body;
   assert.equal(r.profile.outfit.hat,'10060');assert.equal(r.profile.coins,planted.body.profile.coins);
   assert.equal(r.dream.viewer.dreamValue,40);
+});
+
+const reportPath='/api/players/report';
+const sendReport=(f,user,body,path=reportPath)=>f.request(user,path,{method:'POST',body});
+
+test('名片举报只接受本人提交的说明，不影响好友、钱包或公开名片，人工归档后删除正文',async t=>{
+  const f=await fixture(t,{persistent:true}),a=f.user('小红花'),b=f.user('大蓝花');
+  const data={target:b.account,description:'公交站遇到骚扰\n 现场：<b>你好</b>',requestId:randomUUID()};
+  f.friends(a,b);
+  const before=f.store.getFriends(a.account),profile=f.store.getProfile(b.account);
+  assert.equal((await sendReport(f,null,data)).status,401);
+  assert.equal((await f.request(a,reportPath)).status,405);
+  assert.equal((await sendReport(f,a,data,reportPath+'?target=1')).status,400);
+  for(const patch of [{account:b.account},{name:'假冒'},{text:'转述'},{messageId:null},{requestId:4},{target:a.account},
+    {target:{id:b.account}},{description:'   \n '},{description:'\u200b\u200d'},{description:'\u001b[2J'},{description:'1'.repeat(201)},{description:[]}]){
+    assert.equal((await sendReport(f,a,{...data,...patch})).status,400);
+  }
+  assert.equal((await sendReport(f,a,{...data,target:'9000001'})).status,403);
+  assert.match(reviewReport(f.filename,'list'),/暂无/);
+  const request=await sendReport(f,a,data);
+  assert.deepEqual(request,{status:200,body:{message:'举报成功，等待工作人员处理！',replayed:false}});
+  assert.equal((await sendReport(f,a,data)).body.replayed,true);
+  assert.equal((await sendReport(f,a,{...data,requestId:randomUUID()})).body.replayed,true);
+  assert.equal((await sendReport(f,a,{...data,description:'更改'})).status,409);
+  assert.deepEqual(f.store.getFriends(a.account),before);assert.deepEqual(f.store.getProfile(b.account),profile);
+  assert.doesNotMatch(JSON.stringify((await f.request(b,'/api/players/'+a.account+'/public')).body),/公交站|player_reports/);
+  const pending=reviewReport(f.filename,'list'),id=pending.split(' ')[0];
+  assert.doesNotMatch(pending,new RegExp('公交站|'+a.account+'|'+b.account));
+  assert.equal(pending.split('\n').length,1);
+  const detail=reviewReport(f.filename,'show',id);
+  assert.match(detail,/公交站遇到骚扰\\n/);assert.match(detail,/大蓝花/);assert.match(detail,/投递记录：无/);
+  assert.throws(()=>reviewReport(f.filename,'close','bad'));
+  assert.match(reviewReport(f.filename,'close',id),/清除/);
+  assert.throws(()=>reviewReport(f.filename,'show',id));assert.throws(()=>reviewReport(f.filename,'close',id));
+  const db=new DatabaseSync(f.filename,{readOnly:true});
+  try{
+    const row=db.prepare('SELECT * FROM player_reports WHERE id=?').get(id);
+    assert.ok(row.reviewed_at);assert.equal(row.description,null);assert.equal(row.evidence,null);
+  }finally{db.close();}
+  const reopened=f.reopen();
+  assert.ok(reopened.reportPlayer(a.account,data).replayed);
+  assert.match(reviewReport(f.filename,'list'),/暂无/);
+  assert.deepEqual(f.store.getFriends(a.account),before);
+});
+
+test('只有收到这条公开发言的原连接可附证，换图和拉黑后仍能举报，但不接受伪造、撤回或私聊',async t=>{
+  const f=await fixture(t,{persistent:true}),a=f.user('目击盒子'),b=f.user('发言盒子'),c=f.user('外地盒子');
+  const [wa,wb,wc]=await Promise.all([f.connect(a),f.connect(b),f.connect(c)]);
+  await wa.join();await wb.join();await wc.join('coffee');
+  wb.send({type:'chat',text:'一条现场消息'});
+  const chat=await wa.wait('chat',v=>v.account===b.account);
+  const payload={messageId:chat.id,target:b.account,description:'请核对第一句',requestId:randomUUID()};
+  assert.equal((await sendReport(f,c,payload)).body.code,'REPORT_EXPIRED');
+  assert.equal((await sendReport(f,a,{...payload,target:c.account})).body.code,'REPORT_EXPIRED');
+  assert.equal((await sendReport(f,a,{...payload,messageId:randomUUID()})).body.code,'REPORT_EXPIRED');
+  assert.equal((await sendReport(f,a,{...payload,evidence:'他没有说过的话'})).status,400);
+  assert.equal(f.realtime.getReportEvidence(a.account,'other-session',chat.id),null);
+  wb.send({type:'chat',text:'事后撤回'});
+  const recalled=await wa.wait('chat',v=>v.text==='事后撤回');
+  await wa.join('coffee');
+  await f.realtime.notifyModeration({applied:true},{channel:'chat',account:b.account,eventId:recalled.id,context:{server:1,scene:'coffee2',owner:''}});
+  assert.equal((await sendReport(f,a,{...payload,messageId:recalled.id})).body.code,'REPORT_EXPIRED');
+  f.store.blockFriend(a.account,b.account);
+  assert.equal((await sendReport(f,a,{...payload,messageId:undefined})).status,403);
+  const got=await sendReport(f,a,payload);
+  assert.equal(got.status,200);assert.equal(got.body.replayed,false);
+  assert.doesNotMatch(JSON.stringify(got.body),/第一句|现场消息/);
+  assert.equal((await sendReport(f,a,payload)).body.replayed,true);
+  const list=reviewReport(f.filename,'list');assert.match(list,/聊天记录/);
+  const id=list.split(' ')[0],show=reviewReport(f.filename,'show',id);
+  assert.match(show,/一条现场消息/);assert.match(show,/coffee2/);
+  assert.doesNotMatch(show,/cookie|owner|127\.0\.0\.1|事后撤回/);
+  assert.ok(wb.log.every(v=>!JSON.stringify(v).includes('请核对第一句')));
+  assert.match(reviewReport(f.filename,'close',id),/清除/);
+  assert.equal((await sendReport(f,a,payload)).body.replayed,true);
+});
+
+test('举报频率按提交人和对象计数，重复发送只产生一条，不能靠重启或人工处理重置',async t=>{
+  const f=await fixture(t,{persistent:true}),a=f.user('河边'),b=f.user('小鱼');
+  const msg=i=>({target:b.account,description:'记录'+i,requestId:randomUUID()});
+  const same=msg(0),twice=await Promise.all([sendReport(f,a,same),sendReport(f,a,same)]);
+  assert.deepEqual(twice.map(r=>r.body.replayed).sort(),[false,true]);
+  for(let i=1;i<3;i++)assert.equal((await sendReport(f,a,msg(i))).status,200);
+  const id=reviewReport(f.filename,'list').split(' ')[0];reviewReport(f.filename,'close',id);
+  assert.equal((await sendReport(f,a,msg(3))).status,429);
+  const reopened=f.reopen();
+  assert.throws(()=>reopened.reportPlayer(a.account,msg(4)),{code:'REPORT_LIMIT'});
+  assert.equal((await sendReport(f,b,{...msg(1),target:a.account})).status,200);
 });

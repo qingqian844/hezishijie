@@ -452,6 +452,83 @@
     holder.append(node('h4','','职业成长'),badges);
     if(!badges.children.length)badges.append(node('span','','暂无职业资料'));
   }
+  // The card and a single delivered public-chat row use the same form.
+  // Never copy a transcript into the request. The server resolves messageId.
+  function reportPanel(panel,user,source){
+    if(writing||!card?.contains(panel)||panel.querySelector('.social-card-confirm'))return;
+    const token=cardVersion,who=account(),target=user.account;
+    const box=node('section','social-card-confirm social-report');
+    const active=()=>token===cardVersion&&who===account()&&card?.contains(box);
+    let busy=false,done=false,attempt=null;
+    box.setAttribute('role','dialog');box.setAttribute('aria-label','举报盒子');box.setAttribute('aria-modal','true');
+    const heading=node('h3','','举报盒子');
+    const identity=node('p','social-report-target',user.name+'（盒号 '+target+'）');
+    const field=node('textarea','social-report-field');
+    field.placeholder='请说说发生了什么，记得写上时间和地点。';
+    field.setAttribute('aria-label','举报内容');field.setAttribute('aria-describedby','social-report-help');
+    const count=node('output','social-report-count','0 / 200');
+    const help=node('p','social-report-help',source?'仅附上这条发言供人工核对。请勿填写密码或联系方式。':'仅供工作人员核对，不会自动拉黑。请勿填写密码或联系方式。');
+    help.id='social-report-help';
+    const tip=node('p','social-report-tip');tip.setAttribute('role','status');tip.setAttribute('aria-live','polite');
+    const cancel=button('取消',()=>{
+      if(!active()||busy)return;
+      if(source){closeCard();return;}
+      box.remove();for(const child of panel.children)child.inert=false;
+      panel.querySelector('.social-tab-report')?.focus();
+    },'social-report-cancel');
+    const submit=button('提交举报',async()=>{
+      if(!active()||busy||done)return;
+      const text=field.value.trim();
+      if(!text.replace(/[\s\p{Cf}\p{M}]/gu,'')){tip.textContent='举报内容不能为空!';field.focus();return;}
+      if([...text].length>200){tip.textContent='请用 200 字以内的文字说明。';field.focus();return;}
+      if(attempt?.description!==text){
+        const id=root.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2);
+        attempt={target,description:text,requestId:'report_'+id,...(source?{messageId:source.id}:{})};
+      }
+      busy=field.disabled=submit.disabled=cancel.disabled=true;tip.textContent='正在提交…';
+      try{
+        const data=await request('/api/players/report',{method:'POST',body:attempt});
+        if(!active())return;
+        if(typeof data?.replayed!=='boolean')throw Error('未收到确认，请重试。');
+        done=true;tip.textContent='举报成功，等待工作人员处理！';
+        field.value='';field.remove();count.remove();help.remove();submit.remove();
+        box.querySelector('.social-report-quote')?.remove();
+        cancel.textContent='知道了';
+      }catch(error){
+        if(active())tip.textContent=error?.message||'提交失败，请稍后重试。';
+      }finally{
+        busy=false;
+        if(active()){
+          cancel.disabled=false;field.disabled=submit.disabled=done;
+          (done?cancel:field).focus();
+        }
+      }
+    },'social-report-submit');
+    field.addEventListener('input',()=>{
+      const length=[...field.value.trim()].length;
+      count.textContent=length+' / 200';count.classList.toggle('is-long',length>200);tip.textContent='';
+    });
+    box.addEventListener('keydown',event=>{
+      event.stopPropagation();
+      if(event.key==='Escape'&&!event.isComposing){event.preventDefault();cancel.click();}
+      if(event.key==='Tab'){
+        event.preventDefault();
+        const order=done?[cancel]:[field,cancel,submit],i=order.indexOf(event.target);
+        order[(i+(event.shiftKey?-1:1)+order.length)%order.length].focus();
+      }
+    });
+    for(const child of panel.children)child.inert=true;
+    box.append(heading,identity);
+    if(source)box.append(node('blockquote','social-report-quote',source.text));
+    box.append(field,count,help,tip,cancel,submit);panel.append(box);field.focus();
+  }
+  function openChatReport(row){
+    if(card||writing||!safeAccount(row?.account)||row.account===account()||!row.id||typeof row.text!=='string')return;
+    closeMenu();closePeerMenu();++cardVersion;mountCard();
+    const panel=node('div','social-report-standalone');
+    panel.addEventListener('click',e=>e.stopPropagation());
+    card.append(panel);reportPanel(panel,{account:row.account,name:row.name||'盒子'},{id:row.id,text:row.text});
+  }
   function attachTabs(panel,user,versionId,actions){
     const id=user.account;
     if(!safeAccount(id)||id===account())return;
@@ -515,6 +592,7 @@
         });
         actions.append(share);
       }
+      actions.append(tab('report','举报',()=>reportPanel(panel,user)));
     }
     refreshTabs();
     return refreshTabs;
@@ -619,7 +697,7 @@
     if(parent?.contains(cardFocus)){cardBook=parent;parent.inert=true;}
     card=node('div','social-card-overlay');
     card.addEventListener('pointerdown',event=>event.stopPropagation());
-    card.addEventListener('click',event=>{event.stopPropagation();if(event.target===card)closeCard();});
+    card.addEventListener('click',event=>{event.stopPropagation();if(event.target===card&&!card.querySelector('.social-report'))closeCard();});
     card.addEventListener('keydown',cardKeys);
     ($('#mapContainer')||document.body).append(card);
   }
@@ -961,6 +1039,6 @@
     }else setHost(mine());
     refresh().catch(error=>report(error.message,true));return api;
   }
-  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,findFriends,visit,goHome,portrait,preparePeer,forgetPeer,openCard,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
+  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,findFriends,visit,goHome,portrait,preparePeer,forgetPeer,openCard,openChatReport,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
   root.BoxSocial=api;
 })(globalThis);

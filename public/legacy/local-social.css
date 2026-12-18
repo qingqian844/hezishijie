@@ -341,3 +341,49 @@
 .social-medal.wearing span:after{content:"佩戴中";display:block;font-size:11px;color:#8e1b13}
 
 .social-peer-menu .social-peer-skill[data-skill="换礼"]:before{background:#ffca60 url("canvas/mall/assets/wear/custom/share/s.png") center / 39px no-repeat}
+
+/* A seventh tool fits under the six gift-enabled tabs. */
+.social-tab-report .social-tab-icon{
+  position:relative;background:none;display:grid;place-items:center;
+  font:bold 14px/1 "Microsoft YaHei",sans-serif;color:#942d19
+}
+.social-tab-report .social-tab-icon:before{
+  content:"!";text-align:center;color:#fff9bc;font:bold 19px/21px Georgia,serif;
+  width:21px;height:20px;border:2px solid #7d3413;border-radius:12px;
+  background:linear-gradient(#ff9660,#e3481f);box-shadow:inset 0 2px #ffd99d,0 1px 1px #b88f55
+}
+.social-tab-report .social-tab-icon:after{content:"举报"}
+#chatRecord .social-chat-report{
+  display:inline-block;vertical-align:middle;cursor:pointer;background:#fff6c9;
+  border:1px solid #b78d4d;border-radius:9px;color:#884322;padding:0 6px;
+  margin-left:6px;font:13px/19px "Microsoft YaHei",sans-serif
+}
+#chatRecord .social-chat-report:is(:hover,:focus-visible){background:#ffdc84;color:#752908}
+.social-report-standalone{position:relative;width:800px;height:491px}
+.social-card-confirm.social-report{
+  top:50%;left:50%;width:452px;transform:translate(-50%,-50%);
+  color:#643a1d;font:15px/22px "Microsoft YaHei",sans-serif;
+  padding:18px 23px 20px;border:3px solid #945524;border-radius:22px;
+  background:linear-gradient(#ffefaf 0,#fff6d0 82%,#ffe79b);
+  box-shadow:inset 0 0 0 3px #fffadd,0 5px 0 #86451d,0 0 0 1150px #27190955
+}
+.social-card-confirm.social-report:before{inset:-370px -340px}
+.social-report h3{font:bold 24px/32px "Microsoft YaHei",sans-serif;color:#873616;margin:0;text-shadow:1px 2px white}
+.social-report .social-report-target{margin:5px 0 12px;color:#673606;font-weight:bold}
+.social-report-quote{
+  max-height:64px;overflow:auto;overflow-wrap:anywhere;border-left:4px solid #eda440;border-radius:3px;
+  text-align:left;padding:5px 10px;margin:0 0 12px;background:#fffdf2;font-size:15px
+}
+.social-report-field{
+  box-sizing:border-box;display:block;width:100%;height:98px;resize:none;outline-offset:1px;
+  text-align:left;background:#fffefa;color:#402815;border:2px solid #c19051;border-radius:10px;
+  font:16px/23px "Microsoft YaHei",sans-serif;padding:9px 11px;user-select:text;-webkit-user-select:text
+}
+.social-report-field:focus-visible{outline:2px solid #447f9c}
+.social-report-count{display:block;text-align:right;color:#78532d;font:14px/20px Arial,sans-serif;margin:3px 4px}
+.social-report-count.is-long{color:#9c270d}
+.social-report .social-report-help{text-align:left;color:#78532d;margin:3px 2px;font-size:14px}
+.social-report .social-report-tip{margin:6px 0 10px;min-height:23px;color:#973316;font-weight:bold}
+.social-report button{border-color:#955320;color:#60300e;min-width:110px;box-shadow:0 2px #b57937}
+.social-report .social-report-submit{background:linear-gradient(#ffe580,#ffae39);color:#602900}
+.social-report button:disabled{filter:grayscale(.74);cursor:wait}
