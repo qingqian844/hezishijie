@@ -30,7 +30,7 @@
       try{const data=await request('/api/kunta');if(token!==generation||!same()||order<acceptedSerial)return false;adopt(data);acceptedSerial=order;if(!pendingUpdate()){if(failed)notice='';failed=false;return true;}notice=syncNotice;failed=true;}
       catch(error){if(token!==generation||!same())return false;notice=error.message||'读取失败，请重试';failed=true;if(!pendingUpdate())return false;}
     }return false;}
-    finally{if(token===generation&&same()){busy=false;render();}}
+    finally{if(token===generation&&same()){busy=false;render();showLessonPanel();}}
   }
   async function action(body){
     if(!same()||busy)return false;const token=generation,order=++serial;busy=true;notice='';render();
@@ -66,20 +66,32 @@
   }
   function practice(){
     const panel=dialogBox('道场修炼'),b=state.practice;
-    if(!b){panel.append(node('p','','使用当前装备与守卫修炼。至少使用一次武器攻击并获胜，才计入合格胜利。每天前 5 场合格胜利各可获得 25 点昆塔经验。'+(state.nextLevelXp===null?'已达最高等级，不再增加经验。':'今日还能获得经验 '+state.practiceProgress.xpWinsRemaining+' 次。')));panel.append(button('开始修炼',()=>mutate('startPractice'),'ak-button primary',state.busy||!!retryBody||pendingUpdate()));return;}
-    const arena=node('div','ak-arena');for(const [isMe,name,hp,max] of [[true,person?.name||'我的昆塔',b.playerHp,b.playerMaxHp],[false,b.enemyName||'修炼守卫',b.enemyHp,b.enemyMaxHp]]){const f=node('div','ak-fighter');f.append(node('b','',name));if(isMe){const c=node('canvas');c.width=120;c.height=152;f.append(c);root.BoxKuntaAppearance?.draw(c,state.avatar||person?.kuntaAppearance);}else {const img=node('img');img.src='/legacy/map/npc/ironGuard.png';img.alt='修炼守卫';f.append(img);}const track=node('div','ak-hp'),fill=node('i');fill.style.width=Math.max(0,Math.min(100,hp/max*100))+'%';track.append(fill);f.append(track,node('span','',hp+' / '+max));arena.append(f);if(isMe)arena.append(node('b','','VS'));}panel.append(arena);
+    const cost=Number.isSafeInteger(catalog?.rules?.combatEnergy)?catalog.rules.combatEnergy:5;
+    if(!b){panel.append(node('p','','每次修炼消耗 '+cost+' 点精力。使用当前装备与修炼木偶对战。至少使用一次武器攻击并获胜，才计入合格胜利。每天前 5 场合格胜利各可获得 25 点昆塔经验。'+(state.nextLevelXp===null?'已达最高等级，不再增加经验。':'今日还能获得经验 '+state.practiceProgress.xpWinsRemaining+' 次。')));panel.append(button('开始修炼',()=>mutate('startPractice'),'ak-button primary',state.busy||!!retryBody||pendingUpdate()));return;}
+    const arena=node('div','ak-arena');for(const [isMe,name,hp,max] of [[true,person?.name||'我的昆塔',b.playerHp,b.playerMaxHp],[false,b.enemyName||'修炼木偶',b.enemyHp,b.enemyMaxHp]]){const f=node('div','ak-fighter');f.append(node('b','',name));if(isMe){const c=node('canvas');c.width=120;c.height=152;f.append(c);root.BoxKuntaAppearance?.draw(c,state.avatar||person?.kuntaAppearance);}else {const img=node('img');img.src='/legacy/map/npc/ironGuard.png';img.alt=name;f.append(img);}const track=node('div','ak-hp'),fill=node('i');fill.style.width=Math.max(0,Math.min(100,hp/max*100))+'%';track.append(fill);f.append(track,node('span','',hp+' / '+max));arena.append(f);if(isMe)arena.append(node('b','','VS'));}panel.append(arena);
     const log=node('div','ak-log');for(const line of b.log||[])log.append(node('p','',line));panel.append(log);const controls=node('div','ak-controls');
     if(b.status==='active'){
       const waiting=b.nextTurnAt>time(),blocked=!!retryBody||pendingUpdate(),turn=move=>mutate('turn',{battleId:b.id,turn:b.turn,move});controls.append(button('武器攻击',()=>turn('attack'),'ak-button primary',waiting||blocked),button('格挡',()=>turn('defend'),'ak-button',waiting||blocked),button('凝神',()=>turn('focus'),'ak-button',waiting||blocked||b.focusUsed),button('结束修炼',()=>mutate('abandon',{battleId:b.id}),'ak-button',blocked));
       if(waiting)wake=setTimeout(()=>{wake=0;if(same())render();},Math.min(10000,Math.max(20,b.nextTurnAt-time()+20)));
     }else {panel.append(node('p','ak-result',b.status==='won'?'修炼胜利':b.status==='lost'?'本场落败':'本场修炼已结束'));const receipt=b.receipt;if(receipt)panel.append(node('p','ak-result','获得经验 '+(receipt.xpAdded||0)+(receipt.itemsGranted?.length?' · 获得 '+receipt.itemsGranted.map(item=>item.name).join('、'):'')));
       if(b.status==='won'&&receipt?.xpAdded===0){let reason='';if(receipt.qualified===false)reason='本场未使用武器攻击，不计入合格胜利，也不获得经验或首胜装备。';else if(receipt.qualified===true){if(b.growth?.xpQuotaUsed===false)reason='今日经验次数已用完，本场不再增加经验。首胜装备按终身合格胜利次数计算。';else if(state.nextLevelXp===null)reason='已达最高等级，本场不再增加经验。';}if(reason)panel.append(node('p','ak-result',reason));}
-      controls.append(button('再练一次',()=>mutate('startPractice'),'ak-button primary',state.busy||!!retryBody||pendingUpdate()),button('查看装备',()=>openBag(),'ak-button',!!retryBody));}panel.append(controls);
+      controls.append(node('span','','消耗 '+cost+' 点精力'),button('再练一次',()=>mutate('startPractice'),'ak-button primary',state.busy||!!retryBody||pendingUpdate()),button('查看装备',()=>openBag(),'ak-button',!!retryBody));}panel.append(controls);
   }
   function rules(){const panel=dialogBox('修炼说明'),copy=node('div','ak-rule-copy');const lines=['昆塔的装备和经验按账号保存。主武器、主法宝和十二个辅助位分别穿戴，已锁定的辅助位升级后开放。','修炼中至少使用一次武器攻击并获胜，才计入合格胜利。每天前 5 场合格胜利各可获得 25 点昆塔经验，达到最高等级后不再增加经验。终身前三次合格胜利分别获得体力护符、修炼竹剑和敏捷护符。','昆塔等级与公民等级、使命章节等级分别成长。进行修炼或等待好友挑战时不能换装备。好友对战采用接受时双方的装备，不发经验或物品。','完成隐卫使命的前三节可以获得密令，另有女巫扫把、密道徽章和盒币。请在使命书中完成对应小节，装备会放入昆塔背包。','实际修炼与使命之塔每次消耗5点精力，3分钟恢复1点。可以在隐卫道场点太极鼓查看训练和使用药水。','本玩法的成长曲线、物品属性和槽位开放等级采用本地重建规则，原视频未展示完整公式。'];for(const text of lines)copy.append(node('p','',text));if(catalog?.rules)copy.append(node('p','','辅助位开放等级：'+(catalog.rules.slotUnlockLevels||[1,1,8,10,12,14,16,18,20,22,24,26]).join('、')));panel.append(copy);}
   // 05:10 in episode 2 is the red bag, not the public name card.
   // Both views share the same authenticated Kunta read, mutation and retry path.
   let bookView=root.location.search==='?view=bag',category='all',memberOnly=false,leaf=0,resource=null;
+  // A lesson may open a specific panel once; never repeat an action on a refresh.
+  let lessonPanel=root.location.hash;
+  function showLessonPanel(){
+    if(!lessonPanel||!state||dialog||locked()||failed)return;
+    const to=lessonPanel;
+    lessonPanel='';
+    if(to==='#forge'&&bookView)startForge();
+    if(to==='#practice'&&!bookView&&scene==='meditationRoom'){
+      dialog='practice';render();
+    }
+  }
   const locked=()=>busy||!!retryBody||pendingUpdate();
   const picture=(src,name)=>{const img=node('img');img.alt=name;img.src=src;img.draggable=false;return img;};
   // The old item directory names the ten materials, but not the prices or

@@ -800,6 +800,7 @@ var Tutorial = {
   setFloor: function(value){var s=this.state;if(!s||s.id!=='tower'||![1,2,3].includes(value))return false;s.floor=value;s.meHp=s.enemyHp=56;s.round=0;s.finished=false;s.feedback='已选择第'+value+'练习层。';this.render();return true;},
   setOpponent: function(value){var s=this.state;if(!s||s.id!=='friends'||![0,1].includes(value))return false;s.opponent=value;s.meHp=s.enemyHp=56;s.round=0;s.finished=false;s.feedback='已切换本地练习对手，不会向好友发送邀请。';this.render();return true;},
   render: function(){var s=this.state,lesson=this.current(),self=this;if(!s||!lesson)return;
+    this.routeLabel();
     $('lesson-title').textContent=lesson.name;$('lesson-copy').textContent=lesson.copy;$('lesson-feedback').textContent=s.feedback;$('lesson-me-hp').textContent=s.meHp;$('lesson-enemy-hp').textContent=s.enemyHp;
     $('lesson-enemy-name').textContent=s.id==='friends'&&s.opponent?'练习对手':s.id==='tower'?'地鼠 · 练习层'+s.floor:'地鼠';
     $('lesson-primary').textContent=({upgrade:'升级',items:'使用',combine:'合成'})[s.id]||(s.finished?'再练一次':s.round?'下一回合':'战斗');
@@ -815,7 +816,65 @@ var Tutorial = {
     var controls=$('lesson-options');controls.innerHTML='';if(s.id==='tower')[1,2,3].forEach(function(n){var c=self.control('练习层 '+n,function(){self.setFloor(n);});c.setAttribute('aria-pressed',String(s.floor===n));controls.appendChild(c);});
     if(s.id==='friends')[0,1].forEach(function(n){var c=self.control(n?'练习对手':'地鼠',function(){self.setOpponent(n);});c.setAttribute('aria-pressed',String(s.opponent===n));controls.appendChild(c);});
   },
-  realPrepare: function(){this.cancel();if(Views.wardrobe){window.location.replace('kunta.html');return;}Views.enemyPreview=null;Views.go('prepare');}
+  // Re-reading the field guide does not open the private training save.
+  // Query only enrollment; leave equipment and rewards to the normal screens.
+  manual: null,
+  readManual: async function(p,host){
+    var scope={account:String(p.account),server:p.server,scene:p.scene};
+    var manual=this.manual={scope:scope,host:host,back:window.location.hash==='#club',ready:false,sent:false};
+    if(host!==window)document.documentElement.classList.add('field-guide');
+    $('lessons-back').textContent=manual.back?'返回昆塔手册':'合上秘籍';
+    $('lessons-back').classList.toggle('hidden',!manual.back);
+    $('lesson-real').disabled=true;
+    this.menu();
+    try{
+      var packet=await BoxAPI.request('/api/kunta',{adoptProfile:false}),k=packet.kunta;
+      if(!this.inScope()||!Number.isFinite(packet.serverTime)||
+        (k===null?typeof packet.enrollment?.guardRequired!=='boolean':
+          !k||String(k.account)!==scope.account||!Number.isSafeInteger(k.revision)||k.revision<0))throw Error();
+      manual.guard=k===null;manual.ready=true;
+    }catch(error){
+      manual.failed=true;
+      toast('暂时读不到隐卫资料，仍可练习。请稍后重新打开秘籍。');
+    }
+    this.routeLabel();
+  },
+  inScope: function(){
+    var m=this.manual;
+    if(!m||m.sent)return false;
+    var p=m.host.BoxAPI?.getProfile?.(),s=m.scope;
+    return !!p&&String(p.account)===s.account&&p.scene===s.scene&&p.server===s.server;
+  },
+  routeLabel: function(){
+    var m=this.manual;
+    if(!m||!this.state)return;
+    var label={basics:'去道场修炼',friends:'好友对战',tower:'前往选层厅',upgrade:'找小强升级',items:'打开行囊',combine:'查看配方'};
+    $('lesson-real').textContent=m.failed?'资料未就绪':!m.ready?'正在读取':m.guard?'找铁甲守卫':label[this.state.id];
+    $('lesson-real').disabled=!m.ready||m.sent||m.host===window;
+  },
+  depart: function(destination){
+    var m=this.manual;
+    if(!m||m.sent||m.host===window)return;
+    if(!this.inScope()){toast('场景或账号已变化，请重新打开秘籍。');return;}
+    if(destination!=='book'&&!m.ready)return;
+    m.sent=true;
+    this.routeLabel();
+    m.host.postMessage({type:'box-world:journey-go',rule:'kuntaLessons',destination:destination,target:m.scope},window.location.origin);
+  },
+  leave: function(back){
+    if(this.manual&&back&&this.manual.back)return this.depart('book');
+    if(this.manual||Views.wardrobe)return tryClose();
+    Views.go('profile');
+  },
+  realPrepare: function(){
+    if(this.manual){
+      if(this.state)this.depart(this.manual.guard?'guard':this.state.id);
+      return;
+    }
+    this.cancel();
+    if(Views.wardrobe){window.location.replace('kunta.html');return;}
+    Views.enemyPreview=null;Views.go('prepare');
+  }
 };
 
 var Views = {
@@ -841,8 +900,8 @@ var Views = {
     });
     // 顶栏
     var showTop = (name !== 'midao' && name !== 'papermaker' && name !== 'lessons' && name !== 'lesson' && name !== 'battle' && name !== 'dojo');
-    $('go-missions').classList.toggle('hidden',name==='battle'||name==='papermaker'||this.wardrobe);
-    $('go-kunta').classList.toggle('hidden',name==='battle'||name==='papermaker'||this.wardrobe);
+    $('go-missions').classList.toggle('hidden',name==='battle'||name==='papermaker'||this.wardrobe||!!Tutorial.manual);
+    $('go-kunta').classList.toggle('hidden',name==='battle'||name==='papermaker'||this.wardrobe||!!Tutorial.manual);
     $('topbar').classList.toggle('hidden', !showTop);
     var titles = { profile: '隐卫名片', bag: '隐卫背包', prepare: '战前准备', battle: '隐卫战斗' };
     $('tb-title').textContent = titles[name] || '隐卫';
@@ -852,6 +911,10 @@ var Views = {
     if (name === 'bag') this.renderBag();
     if (name === 'prepare') this.renderPrepare();
     if (name === 'lessons') Tutorial.renderMenu();
+    // Keep the outer exit available during loading, errors and individual lessons.
+    if(Tutorial.manual&&window.frameElement?.parentElement?.id==='game2'){
+      window.frameElement.classList.toggle('lesson-menu-open',name==='lessons');
+    }
     if (name === 'lesson') Tutorial.render();
     if (showTop) this.renderRes();
   },
@@ -1628,7 +1691,8 @@ function bind() {
   $('go-lessons').onclick=function(){Tutorial.menu();};
   $('prep-lessons').onclick=function(){Tutorial.menu();};
   $('prep-challenge').onclick=function(){challengeFriend();};
-  $('lessons-back').onclick=$('lessons-close').onclick=function(){if(Views.wardrobe)tryClose();else Views.go('profile');};
+  $('lessons-back').onclick=function(){Tutorial.leave(true);};
+  $('lessons-close').onclick=function(){Tutorial.leave(false);};
   $('lesson-menu').onclick=$('lesson-skip').onclick=function(){Tutorial.menu();};
   $('lesson-point').onclick=function(){Tutorial.open('basics');};
   $('lesson-reset').onclick=function(){if(Tutorial.state)Tutorial.open(Tutorial.state.id);};
@@ -1638,7 +1702,7 @@ function bind() {
     if(event.key!=='Escape'||event.defaultPrevented||Views.activeColor)return;
     if(Views.current==='lesson'){event.preventDefault();Tutorial.menu();}
     else if(Views.current==='lessons'&&$('screen-lessons').classList.contains('lesson-welcome')){event.preventDefault();Tutorial.menu();}
-    else if(Views.current==='lessons'){event.preventDefault();if(Views.wardrobe)tryClose();else Views.go('profile');}
+    else if(Views.current==='lessons'){event.preventDefault();Tutorial.leave(false);}
     else if(Views.current==='papermaker'&&(Views.wardrobe||Views.draft)){event.preventDefault();tryClose();}
   });
   // ---- 引导 ----
@@ -1805,6 +1869,13 @@ function bind() {
 // 关闭：在游戏里是 iframe，通知父窗口；独立打开时退到上一页
 async function tryClose() {
   if(Views.savingAppearance)return;
+  if(Tutorial.manual){
+    var m=Tutorial.manual;
+    if(m.host===window){window.location.replace('kunta.html');return;}
+    if(!m.sent)m.host.postMessage({type:'box-world-close-game'},window.location.origin);
+    m.sent=true;
+    return;
+  }
   Views.wardrobeSeq++;
   Views.endPrologue();
   window.BoxYinweiDuels?.close();
@@ -1836,10 +1907,19 @@ function challengeFriend() {
 }
 async function boot() {
   var startView=new URLSearchParams(window.location.search).get('view');
+  var host=window.parent&&window.parent!==window?window.parent:window;
+  if(startView==='lessons'){
+    // Do not mount a second invitation/mission listener in a read-only book.
+    $('guide-confirm').classList.add('hidden');
+    ['topbar','go-missions','go-kunta'].forEach(function(id){$(id).classList.add('hidden');});
+    try{var p=await window.BoxAPI.requireSession();}
+    catch(error){BoxSave.status('暂时无法核对账号，请重新打开秘籍。',true);return;}
+    bind();
+    return Tutorial.readManual(p,host);
+  }
   var authority=startView==='missions'||startView==='duels'||startView==='appearance';
   try{if(authority)await window.BoxAPI.requireSession();else await Store.load();}catch(error){if(startView==='appearance')BoxSave.status('形象暂时无法读取，请重新进入道场。',true);return;}
   bind();
-  var host=window.parent!==window?window.parent:window;
   window.BoxYinweiDuels?.init({container:$('app'),eventTarget:host,
     embedded:host!==window,
     getProfile:function(){return host.BoxAPI?.getProfile();},

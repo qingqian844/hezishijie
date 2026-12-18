@@ -31,9 +31,9 @@
 .lesson-native-close{position:absolute;right:117px;top:97px;width:39px;height:39px;border:2px solid #fbdb75;border-radius:50%;box-shadow:0 2px 3px #432017;background:radial-gradient(at 40% 25%,#f44931,#a51215 65%);cursor:pointer}
 .lesson-native-close::before{content:'×';color:#fff5bb;text-shadow:0 1px #683311;font:bold 35px/31px Arial,sans-serif}
 .lesson-native-close:hover,.lesson-native-close:focus-visible{filter:brightness(1.25)}.lesson-native-close:active{transform:scale(.9)}
-.lesson-menu-card{position:absolute;width:155px;height:177px;padding:0;border:0;background:transparent;cursor:pointer;color:#ff962a;outline-offset:4px}.lesson-menu-card:hover{background:#fff39422}.lesson-menu-card:focus-visible{outline:3px solid #ffec8b}.lesson-menu-label{position:absolute;left:-8px;right:-8px;top:0;text-align:center;font-family:'round','Microsoft YaHei',sans-serif;font-size:29px;line-height:39px;font-weight:900;text-shadow:2px 2px #81300b,-1px -1px #873b10,1px -1px #873b10,-1px 1px #873b10}
-.lesson-menu-card-0,.lesson-menu-card-1,.lesson-menu-card-2{top:152px}
-.lesson-menu-card-3,.lesson-menu-card-4,.lesson-menu-card-5{top:320px}
+.lesson-menu-card{position:absolute;width:155px;height:174px;padding:0;border:0;background:transparent;cursor:pointer;color:#ff962a;outline-offset:4px}.lesson-menu-card:hover{background:#fff39422}.lesson-menu-card:focus-visible{outline:3px solid #ffec8b}.lesson-menu-label{position:absolute;left:-8px;right:-8px;top:0;text-align:center;font-family:'round','Microsoft YaHei',sans-serif;font-size:29px;line-height:39px;font-weight:900;text-shadow:2px 2px #81300b,-1px -1px #873b10,1px -1px #873b10,-1px 1px #873b10}
+.lesson-menu-card-0,.lesson-menu-card-1,.lesson-menu-card-2{top:146px}
+.lesson-menu-card-3,.lesson-menu-card-4,.lesson-menu-card-5{top:326px}
 .lesson-menu-card-0,.lesson-menu-card-3{left:217px}
 .lesson-menu-card-1,.lesson-menu-card-4{left:421px}
 .lesson-menu-card-2,.lesson-menu-card-5{left:625px}
@@ -1705,3 +1705,6 @@ html, body {
   border-radius: 12px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
 }
+
+.field-guide,.field-guide body{background:transparent}
+.field-guide #screen-lessons .lesson-scene-bg{background:rgba(30,14,3,.45)}

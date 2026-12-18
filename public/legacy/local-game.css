@@ -27,6 +27,7 @@ body{position:relative}
 .worldMapDot:focus-visible{outline:3px solid #fff784}
 #game2{left:0;top:0;z-index:720}
 #game2 iframe{display:block;border:0;width:1024px;height:630px;background:transparent}
+#game2 iframe.lesson-menu-open~.close{visibility:hidden}
 #game2 .close{position:absolute;left:975px;top:5px;bottom:auto;z-index:721}
 #backpackPic .close:hover{box-shadow:0 0 4px 2px #fff5a6}
 #backpackPic #bpType{cursor:pointer}

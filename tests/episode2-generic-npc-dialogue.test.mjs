@@ -604,3 +604,13 @@ test('锦囊从昆塔山洞打开入会手册，场景未就绪、离开、旧�
  assert.match(frame(e)?.src,/^canvas\/kunta-club\/index\.html/);
  const stale=ask();e.ctx.BoxScenes.load('1');stale.onclick();assert.equal(e.transport.length,1);
 });
+
+test('昆塔秘籍 · 锦囊第二项在未入会时也能翻阅，拒绝旧回复重复触发',async()=>{
+ const e=environment();e.ctx.BoxScenes.scenes['9']=scenes['9'];e.ctx.BoxScenes.load('9');
+ e.adoptReal(savedProfile(e,{scene:'9',visitOwner:''}));
+ Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'9',server:e.profile().server}});
+ e.open('jinnang',scenes['9'].dialogues[0]);const b=e.control('event2');
+ assert.equal(b.textContent,'昆塔秘籍');b.click();b.onclick();
+ assert.equal(e.transport.length,1);e.ack(0,{profile:e.profile()});await flush();
+ assert.equal(frame(e)?.src,'canvas/yinwei/index.html?view=lessons#club');
+});

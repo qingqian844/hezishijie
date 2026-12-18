@@ -277,3 +277,18 @@ test('supplies are confirmed, retried, then armed or paused from authoritative c
  e.ack(actions(e)[2],packet(next,{supply:{itemId:body.itemId,action:'switchCard'}}));await settle();
  assert.match(e.app.textContent,/已启用：暴击卡/);assert.ok(e.button('暂停使用'));assert.equal(e.saveAccess,0);
 });
+
+test('昆塔秘籍 · 只在正确场景和背包读取后打开修炼或配方，不代扣精力或合成，刷新不重开',async()=>{
+ const {kuntaCatalog}=await import('../server/kunta-catalog.mjs');
+ const dto=await canonical();dto.relicStock={'64000001':2,'64000003':3};dto.dojo={energy:90,bands:2,mud:0};
+ for(const [hash,search,scene,dialog] of [['#practice','','meditationRoom','道场修炼'],['#forge','?view=bag','meditationRoom','隐卫法宝合成'],
+  ['#practice','','9',null],['#forge','','meditationRoom',null],['#practice','?view=bag','meditationRoom',null]]){
+  const e=setup({scene,search,hash});await e.boot(packet(dto),{catalog:kuntaCatalog()});
+  if(dialog){
+   assert.equal(e.get('.ak-dialog')?.getAttribute('aria-label'),dialog);
+   if(hash==='#practice'){assert.ok(e.button('开始修炼'));assert.match(e.get('.ak-dialog').textContent,/消耗 5 点精力.*修炼木偶/);}else assert.equal(e.all('.ak-shelf').length,5);
+   e.get('.ak-dialog-close').click();await refresh(e,packet(dto));
+  }
+  assert.equal(e.get('.ak-dialog'),null);assert.equal(e.saveAccess,0);assert.equal(actions(e).length,0);
+ }
+});

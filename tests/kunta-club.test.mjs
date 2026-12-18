@@ -77,7 +77,7 @@ test('昆塔会 · 货架、满包和写入失败时不留下半份入会礼，�
   db.exec('DROP TRIGGER deny_club');
   assert.ok(send(cmd).club.member);
 });
-test('昆塔会 · 手册读档与取消都不写入，入会后可走三处入口，旧确认和串号收据不能使用',async t=>{
+test('昆塔会 · 手册读档与取消都不写入，入会后可走手册各个入口，旧确认和串号收据不能使用',async t=>{
   const {get,a,send}=prepare(t),open=()=>counter('kunta-club','9','',{},a.profile());
   const ui=open();await ui.reply(get());ui.btn('加入昆塔会').click();
   const old=ui.btn('确定');ui.btn('再想想').click();old.click();assert.equal(ui.requests.length,1);
@@ -87,7 +87,7 @@ test('昆塔会 · 手册读档与取消都不写入，入会后可走三处入�
   assert.ok(ui.owner.inventory.items.some(row=>row[1]==='12067'));
   assert.match(ui.byId('hint').textContent,/白头巾/);
   assert.ok(!ui.btn('加入昆塔会'));
-  for(const [text,destination] of [['去练功','post'],['找白头巾','bag'],['堂花名册','teams'],['找铁甲守卫','guard'],['密语行动','whisper']]){
+  for(const [text,destination] of [['去练功','post'],['找白头巾','bag'],['昆塔秘籍','lessons'],['堂花名册','teams'],['找铁甲守卫','guard'],['密语行动','whisper']]){
     const u=open();await u.reply(get());u.btn(text).click();
     assert.equal(u.requests.length,1);assert.equal(u.messages[0]?.destination,destination);assert.equal(u.messages[0].rule,'kuntaClub');
   }

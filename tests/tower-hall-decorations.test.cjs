@@ -18,7 +18,7 @@ function setup({cached=false}={}){
   };
   d.Element.prototype.appendChild=function(child){this.append(child);return child;};
   Object.defineProperty(d.Element.prototype,'isConnected',{get(){let node=this;while(node.parentNode)node=node.parentNode;return node===d.document.body;}});
-  Object.defineProperty(d.Element.prototype,'classList',{get(){const node=this;return {add(...names){node.className=[...new Set([...node.className.split(/\s+/).filter(Boolean),...names])].join(' ');},remove(...names){node.className=node.className.split(/\s+/).filter(name=>!names.includes(name)).join(' ');},contains(name){return node.className.split(/\s+/).includes(name);}};}});
+  Object.defineProperty(d.Element.prototype,'classList',{get(){const node=this;return {toggle(name,force=!node.className.split(/\s+/).includes(name)){if(force)this.add(name);else this.remove(name);return !!force;},add(...names){node.className=[...new Set([...node.className.split(/\s+/).filter(Boolean),...names])].join(' ');},remove(...names){node.className=node.className.split(/\s+/).filter(name=>!names.includes(name)).join(' ');},contains(name){return node.className.split(/\s+/).includes(name);}};}});
   d.Element.prototype.getBoundingClientRect=function(){return {left:0,top:this.id==='mapPic'?-15:0,width:1024,height:this.id==='mapPic'?645:630};};
   Object.defineProperty(d.Element.prototype,'offsetWidth',{get(){return this.id==='mapContainer'?1024:100;}});
   Object.defineProperty(d.Element.prototype,'offsetHeight',{get(){return this.id==='mapContainer'?630:30;}});
@@ -181,4 +181,19 @@ test('every upper-floor entrance reaches five separate labeled activations, coac
   }
  }
  assert.equal(calls.length,48);e.load('towerHall');assert.equal(e.container.querySelectorAll('.tower-trim').length,0);
+});
+
+test('昆塔秘籍 · 隐卫道场问号牌可翻阅攻略，有师父时保留原拜访及独立秘籍按钮',async()=>{
+ const e=setup(),calls=[],self={account:'1234567',name:'本人',server:1};
+ let holder=null;
+ e.root.BoxAPI={getProfile:()=>self,request:async()=>({serverTime:700,kunta:null,dojoVisitors:{holder}})};
+ e.root.BoxGame={openYinweiFrame:(...args)=>calls.push(args)};
+ e.load('meditationRoom');await new Promise(resolve=>setImmediate(resolve));
+ const pass=e.container.querySelector('.dojo-lessons'),master=e.container.querySelector('.dojo-master');
+ assert.ok(pass);assert.ok(master.hidden);assert.equal(pass.getAttribute('aria-label'),'昆塔秘籍');
+ pass.click();assert.deepEqual(calls[0],['canvas/yinwei/index.html?view=lessons','昆塔秘籍','meditationRoom']);
+ holder={account:'1234568',name:'热心师父'};e.root.emit('box:dojo-changed',{detail:{account:self.account}});
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(master.hidden,false);master.click();pass.click();
+ assert.match(calls[1][0],/sparring\.html\?target=1234568/);assert.deepEqual(calls[2],calls[0]);
+ e.load('towerHall');pass.click();assert.equal(calls.length,3);
 });

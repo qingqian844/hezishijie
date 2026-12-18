@@ -42,12 +42,12 @@ function fixture(){
   const BoxAPI={getProfile:()=>profile},BoxSave={load:async slot=>copy(saves.get(profile.account+':'+slot)??null),write:async(slot,data)=>{writes.push({account:profile.account,slot,data:copy(data)});saves.set(profile.account+':'+slot,copy(data));},flush:async()=>{},status(){}};
   const context=vm.createContext({console,document,BoxAPI,BoxSave,window:{BoxAPI,location:{origin:'http://localhost'}},Image:class{set src(value){this.url=value;this.onload?.();}},Math,Date,Set,URL,setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},localStorage:{getItem(){throw Error('editor must not read shared wallet storage');},setItem(){throw Error('editor must not write shared wallet storage');}}});
   vm.runInContext(fs.readFileSync(path.join(directory,'../../local-kunta-appearance.js'),'utf8'),context);
-  const instrumented=source.replace(/if \(document\.readyState === 'loading'\)[\s\S]*?else boot\(\);/,"globalThis.editor={Store,Render,Views,PARTS,COLORS,COLOR_PALETTE,bind,Tutorial,Battle,FX,tryClose};");assert.notEqual(instrumented,source);vm.runInContext(instrumented,context);
+  const instrumented=source.replace(/if \(document\.readyState === 'loading'\)[\s\S]*?else boot\(\);/,"globalThis.editor={boot,Store,Render,Views,PARTS,COLORS,COLOR_PALETTE,bind,Tutorial,Battle,FX,tryClose};");assert.notEqual(instrumented,source);vm.runInContext(instrumented,context);
   const api=context.editor;api.Store.state=api.Store.defaults();api.Store.state.bag=api.Store.defaultBag();
   function click(target){const event={target};for(let node=target;node;node=node.parentElement){node.onclick?.(event);for(const fn of node.listeners.click||[])fn(event);}for(const fn of events.click||[])fn(event);}
   function input(target,value){target.value=value;for(const fn of target.listeners.input||[])fn({target});}
   const prepare=()=>{api.Views.renderPapermaker();api.bind();};
-  return {api,el,elements,events,writes,saves,saveBridge:BoxSave,click,input,prepare,profile:()=>profile,account:value=>{profile={...profile,...value};}};
+  return {api,el,elements,events,context,writes,saves,saveBridge:BoxSave,click,input,prepare,profile:()=>profile,account:value=>{profile={...profile,...value};}};
 }
 
 test('all six observed lessons navigate through real buttons and keep their own explanations',()=>{
@@ -108,3 +108,48 @@ test('all new art is local and original 278x214 guard remains native; no origina
  for(const lesson of x.api.Tutorial.lessons)assert.doesNotMatch(lesson.copy,/领取.*100|获得.*人参叶|已完成使命/);
 });
 
+async function manual({member=true,hash='#club',failure=false}={}){
+ const e=fixture(),scope={account:e.profile().account,scene:'9',server:1},calls=[],sent=[];
+ e.account(scope);
+ const host={postMessage:(d,o)=>sent.push([copy(d),o]),BoxAPI:e.context.BoxAPI};
+ e.context.URLSearchParams=URLSearchParams;
+ const frame=new Element('iframe');frame.parentElement={id:'game2'};
+ e.context.document.documentElement=new Element('html');
+ Object.assign(e.context.window,{parent:host,frameElement:frame,location:{origin:'http://localhost',search:'?view=lessons',hash}});
+ Object.assign(e.context.BoxAPI,{
+  requireSession:async()=>{calls.push('session');return e.profile();},
+  request:async(path,options)=>{calls.push(path);assert.equal(options?.adoptProfile,false);if(failure)throw Error('离线');
+    return {serverTime:10000,kunta:member?{account:scope.account,level:2,revision:3}:null,enrollment:{guardRequired:!member}};}
+ });
+ e.api.Store.state=null;
+ e.api.Store.load=()=>{throw Error('不能进入私人演练');};
+ e.saveBridge.flush=async()=>{throw Error('没有待保存的私人演练');};
+ await e.api.boot();return {...e,scope,calls,sent};
+}
+test('昆塔秘籍 · 六门课从真实目录进入，示范不改存档，每堂课均有自己的正式入口',async()=>{
+ for(const [index,id,caption] of [[0,'basics','去道场修炼'],[1,'friends','好友对战'],[2,'tower','前往选层厅'],[3,'upgrade','找小强升级'],[4,'items','打开行囊'],[5,'combine','查看配方']]){
+  const e=await manual();assert.equal(e.api.Views.current,'lessons');assert.equal(e.el('lessons-back').textContent,'返回昆塔手册');
+  for(const key of ['go-kunta','go-missions','guide-confirm','topbar'])assert.ok(e.el(key).classList.contains('hidden'));
+  assert.ok(e.context.window.frameElement.classList.contains('lesson-menu-open'));
+  assert.ok(!e.el('lessons-back').classList.contains('hidden'));
+  e.click(e.el('lesson-menu-cards').children[index]);assert.equal(e.api.Tutorial.state.id,id);
+  assert.ok(!e.context.window.frameElement.classList.contains('lesson-menu-open'));
+  e.click(e.el('lesson-primary'));e.click(e.el('lesson-reset'));assert.equal(e.el('lesson-real').textContent,caption);
+  e.click(e.el('lesson-real'));e.click(e.el('lesson-real'));
+  assert.deepEqual(e.calls,['session','/api/kunta']);
+  assert.deepEqual(e.sent,[[{type:'box-world:journey-go',rule:'kuntaLessons',destination:id,target:e.scope},'http://localhost']]);
+  assert.equal(e.api.Store.state,null);assert.equal(e.writes.length,0);
+ }
+});
+test('昆塔秘籍 · 未登记只引导去守卫，失联或换号不能直接转场，退出和返回分开',async()=>{
+ const e=await manual({member:false,hash:''});assert.ok(e.el('lessons-back').classList.contains('hidden'));e.click(e.el('lesson-menu-cards').children[1]);
+ assert.equal(e.el('lesson-real').textContent,'找铁甲守卫');e.click(e.el('lesson-real'));
+ assert.equal(e.sent[0][0].destination,'guard');assert.equal(e.writes.length,0);
+ const b=await manual();b.click(b.el('lessons-back'));assert.equal(b.sent[0][0].destination,'book');
+ const f=await manual({failure:true});assert.equal(f.api.Views.current,'lessons');f.click(f.el('lesson-menu-cards').children[2]);
+ assert.equal(f.el('lesson-real').disabled,true);f.click(f.el('lesson-real'));assert.equal(f.sent.length,0);
+ const x=await manual({hash:''});x.click(x.el('lesson-menu-cards').children[0]);
+ x.account({account:'7000007'});x.click(x.el('lesson-real'));assert.equal(x.sent.length,0);
+ const esc=()=>x.events.keydown.forEach(fn=>fn({key:'Escape',preventDefault(){this.defaultPrevented=true;}}));
+ esc();assert.equal(x.api.Views.current,'lessons');assert.ok(x.context.window.frameElement.classList.contains('lesson-menu-open'));esc();assert.equal(x.sent[0][0].type,'box-world-close-game');
+});

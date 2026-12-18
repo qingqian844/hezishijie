@@ -415,6 +415,10 @@
     const menu = document.createElement('div');
     menu.className = 'dojo-mini scene-hotspot';
     menu.hidden = true;
+    // The portrait replaces the question mark, but not the guide below it.
+    const lessons = () => open('index.html?view=lessons', '昆塔秘籍');
+    const guide = button('昆塔秘籍','dojo-lessons',root,lessons);
+    guide.textContent = '秘籍';
     const plaque = button('今日师父','dojo-master',root,()=>{ if (master) visit(master.account); });
     let master = null, students = [];
     plaque.hidden = true;
@@ -451,6 +455,7 @@
       master = valid(data?.holder) ? data.holder : null;
       students = Array.isArray(data?.students) ? data.students.filter(valid).slice(0,6) : [];
       plaque.replaceChildren(); plaque.hidden = !master;
+      guide.classList.toggle('has-master', !!master);
       if (master) {
         portrait(plaque,master);
         plaque.appendChild(span(master.name));

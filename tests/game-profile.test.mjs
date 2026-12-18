@@ -427,3 +427,43 @@ test('观光车可随时下车，切服、换图、取消或资源失败都不�
   next.onclick();old.onclick();assert.equal(e.trips.length,1,kind);assert.equal(e.requests.length,0);
  }
 });
+
+function lessonRoute(source='canvas/yinwei/index.html?view=lessons'){
+ const e=setup({scene:'meditationRoom'}),scope=yinweiScene(e,{ready:true});
+ e.ctx.BoxGame.openFrame(source,'昆塔秘籍');
+ const frame=scope.frame(),origin=e.ctx.location.origin,actor={account:e.serverProfile.account,server:3,scene:'meditationRoom'};
+ frame.setAttribute('src',source);frame.contentWindow={};
+ const send=(destination,patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+  origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule:'kuntaLessons',destination,target:{...actor,...patch}},...overrides}));
+ return {e,scope,frame,send};
+}
+test('昆塔秘籍 · 六课去向固定，核对落点后才开正式页面，选层不代开战',async()=>{
+ for(const [id,to,src] of [
+  ['basics','meditationRoom','kunta.html#practice'],['friends','meditationRoom','index.html?view=duels&combatMode=kunta'],
+  ['items','meditationRoom','training.html?view=pack'],['combine','meditationRoom','kunta.html?view=bag#forge'],
+  ['upgrade','tower1F','trainer.html'],['tower','towerHall',null]]){
+  const {e,scope,send}=lessonRoute();
+  e.ctx.BoxScenes.scenes[to]={};send(id);assert.equal(scope.frame(),null);
+  assert.equal(e.ctx.BoxScenes.current,to);
+  if(to!=='meditationRoom'){assert.equal(e.requests.length,0);e.ctx.BoxOnline.room.scene=to;scope.signal();}
+  if(src){
+   assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+   e.requests[0].resolve({profile:{...scope.saved(),scene:to}});await flush();
+   assert.equal(scope.frame()?.src,'canvas/yinwei/'+src);
+   if(id==='combine'||id==='items')assert.equal(e.node('#game2 .close').style.display,'none');
+  }else assert.equal(e.requests.length,0);
+  send(id);assert.equal(e.requests.length,src?1:0);
+ }
+});
+test('昆塔秘籍 · 只接受当前秘籍或手册发出的固定路线，换人、换服、旧消息、非手册来源都不跳转',async()=>{
+ const {e,scope,frame,send}=lessonRoute();
+ for(const patch of [{account:'0001'},{server:7},{scene:'9'}])send('basics',patch);
+ send('book');send('constructor');send('toString');send('basics',{},{origin:'null'});send('tower',{},{source:{}});
+ assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+ const rogue=lessonRoute('canvas/yinwei/index.html?view=private');rogue.send('upgrade');
+ assert.equal(rogue.scope.frame(),rogue.frame);assert.equal(rogue.e.requests.length,0);
+ const b=lessonRoute('canvas/yinwei/index.html?view=lessons#club');b.send('book');
+ assert.equal(b.e.requests.length,1);
+ b.e.requests[0].resolve({profile:b.scope.saved()});await flush();
+ assert.match(b.scope.frame()?.src,/^canvas\/kunta-club\/index\.html/);
+});

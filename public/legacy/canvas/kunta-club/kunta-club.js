@@ -35,6 +35,7 @@
       note(r?(r.addedHat?'欢迎入会！令牌和白头巾已放入背包。':'欢迎入会！你已拥有白头巾，只领取了令牌。'):
         '在普通道具里点昆塔会令牌，可以再打开这本手册。');
     }
+    button(nav,'昆塔秘籍',()=>go('lessons','kuntaClub'),'quiet');
     button(nav,'合上手册',()=>go(),'quiet');
     $('rules').textContent='入会、隐卫登记和申请入堂互不代替。密语行动和练功不要求入会。';
   }
