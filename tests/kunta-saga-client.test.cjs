@@ -22,7 +22,7 @@ async function fixture(t,{enroll=true,scene='ranch',...options}={}){
   e.emit('box:social',{type:'social-changed'});
  };
  await settle();assert.equal(req().url,'/api/kunta/saga');assert.equal(req().options.adoptProfile,false);
- return {e,p,a,read,send,ack,req,friend};
+ return {e,p,a,read,send,ack,req,friend,store};
 }
 test('三国体验 · 从接取、两次同意到领奖，进度只认服务端，弱网按原请求核账',async t=>{
  const {e,p,a,read,ack,send,req,friend}=await fixture(t);
@@ -95,4 +95,26 @@ test('三国体验 · 已领奖回包晚于新钱包时不倒写余额，仍显�
  e.button('领取奖励').click();const result=send();
  const newer=p.profile().coins+200;e.update({revision:p.profile().revision+1,coins:newer});
  await ack(result);assert.equal(e.profile.coins,newer);assert.match(e.app.textContent,/已领取/);
+});
+
+test('三国宝典 · 跨图可查真实进度，同图也要找委托人，不能直接接取或领取',async t=>{
+ for(const scene of ['ranch','coffee2']){
+  const x=await fixture(t,{scene,search:'?v=video-204&guide=1'});await x.ack();
+  assert.match(x.e.app.textContent,/宝典只指路/);assert.ok(!x.e.button('开始任务'));
+  x.e.button(scene==='ranch'?'找小妞':'前往妞妞小庄牧场').click();
+  assert.equal(x.e.messages.at(-1).data.destination,'ranch');
+  assert.equal(x.e.requests.length,1);assert.equal(x.read().steps[0].status,'available');
+ }
+});
+
+test('三国宝典 · 同地可领奖时仍只指路，关闭后旧导航不能再次触发',async t=>{
+ const {e,p,a,store,read,ack,friend}=await fixture(t,{search:'?guide=1'});
+ store.kuntaAction(a,{action:'startSaga',stage:1,scene:'ranch',server:1,expectedRevision:1,requestId:randomUUID()},p.context);
+ friend('青松');friend('明月');await ack();if(e.requests.length>1)await ack();
+ assert.equal(read().steps[0].status,'ready');
+ assert.ok(!e.button('领取奖励'));assert.ok(!e.button('开始任务'));
+ const before=p.profile().coins,go=e.button('找小妞');go.click();
+ assert.equal(e.messages.at(-1).data.destination,'ranch');e.context.BoxSaga.close();go.click();
+ assert.equal(e.messages.length,1);assert.equal(p.profile().coins,before);assert.equal(read().steps[0].receipt,null);
+ assert.ok(e.requests.every(r=>r.url==='/api/kunta/saga'&&!r.options.method));
 });

@@ -11,6 +11,7 @@
 
   // Local NPC reliability only: UI ownership is separate from committed gifts.
   let pendingCareer=null;
+  let topShelf=null;
   let npcGeneration=0,npcIdentityEpoch=0,npcView=null,npcTicket=null,npcPageHidden=false,npcLogoutDocument=null;
   const npcClaims=new Map();
   function npcContext(){
@@ -24,6 +25,7 @@
     if(!npcPageHidden&&owner&&npcSameContext(owner.context,npcContext())&&owner.opener?.isConnected&&!owner.opener.closest?.('#dialog'))owner.opener.focus?.();
   }
   function invalidateNpcPresentation(restoreFocus=false){
+    closeTopShelf();
     const owner=npcView||npcTicket;npcGeneration++;npcView=null;npcTicket=null;
     const dialog=$('#dialog');if(dialog)dialog.style.display='none';
     if(restoreFocus)npcRestoreFocus(owner);
@@ -470,7 +472,7 @@
     items:['meditationRoom','training.html?view=pack','道场行囊'],
     combine:['meditationRoom','kunta.html?view=bag#forge','隐卫法宝合成']
   };
-  const sagaPage='canvas/yinwei/saga.html?v=video-203';
+  const sagaPage='canvas/yinwei/saga.html?v=video-204';
   const sagaNpcs={ranch:'xiaoniu',midao:'ironGuard','1':'stationMaster'};
   const sagaTrips={
     ranch:['ranch'],midao:['midao'],'1':['1'],desert:['6'],
@@ -478,12 +480,14 @@
   };
   function leaveLesson(key,source,saga=false){
     const file=$('#game2 iframe')?.getAttribute('src'),fromClub=file===lessonPage+'#club';
-    if(saga?file!==sagaPage:!fromClub&&file!==lessonPage)return;
+    const guide=saga&&file===sagaPage+'&guide=1';
+    const expected=saga?(guide||file===sagaPage):(fromClub||file===lessonPage);
+    if(!expected)return;
     const here=npcSyncIdentity(),identity=npcIdentityEpoch;
     if(npcPageHidden||here.scene!==scene||here.scene!==source?.scene||
       here.account!==source.account||here.server!==source.server)return;
     if(key==='book'&&fromClub){closeFrame();return openKuntaClub();}
-    if(saga&&!Object.hasOwn(sagaNpcs,scene))return;
+    if(saga&&(guide?mapPermission('midao'):!Object.hasOwn(sagaNpcs,scene)))return;
     if(saga&&key==='friends'){closeFrame();return window.BoxSocial?.toggle();}
     const trips=saga?sagaTrips:lessonTrips;
     if(!Object.hasOwn(trips,key))return;
@@ -724,8 +728,142 @@
   giftControl.onclick=()=>{closeAll();stop();if(scene==='garage')window.BoxTimedEvents?.openGarageGifts();else if(scene==='farm')window.BoxTimedEvents?.openFarmGifts();else window.BoxTimedEvents?.openOnline();};giftControl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();giftControl.click();}});
   var iceDailyButton=document.createElement('button');iceDailyButton.id='iceDailyButton';iceDailyButton.className='scene-hotspot';iceDailyButton.type='button';iceDailyButton.hidden=scene!=='6';iceDailyButton.setAttribute('aria-label','领取每日冰弹');iceDailyButton.innerHTML='<img src="life/timed-ice-icon.png" alt=""><span>领取冰弹</span>';iceDailyButton.onclick=()=>{closeAll();stop();window.BoxTimedEvents?.openIce();};$('#mapContainer').append(iceDailyButton);
   $('#tbSecret').title='公民打造';$('#tbSecret').setAttribute('role','button');$('#tbSecret').setAttribute('aria-label','公民打造');$('#tbSecret').tabIndex=0;$('#tbSecret').onclick=()=>{closeAll();stop();window.BoxCraft?.open();};$('#tbSecret').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#tbSecret').click();}});
-  $('#tbAdventure').onclick=()=>{closeAll();stop();window.BoxHandbook?.open();};
-  $('#openMall').onclick=()=>openFrame('canvas/mall/mall.html','盒子商城');$('#home').onclick=()=>window.BoxSocial?.goHome();
+  // 顶栏只是入口。到场、入会、开始战斗和领取奖励仍由各自场景确认。
+  function closeTopShelf(restore=false){
+    if(!topShelf)return;
+    const {panel,button}=topShelf;
+    topShelf=null;panel.remove();
+    button.setAttribute('aria-expanded','false');button.removeAttribute('aria-controls');
+    if(restore)button.focus();
+  }
+  function outsideShelf(e){
+    if(topShelf&&!topShelf.panel.contains(e.target)&&!topShelf.button.contains(e.target))closeTopShelf();
+  }
+  document.addEventListener('click',outsideShelf,true);
+  document.addEventListener('focusin',outsideShelf,true);
+
+  function topTrip(to,arrive){
+    if(npcPageHidden||window.BoxTravel?.active)return;
+    const denied=mapPermission(to);
+    if(denied)return modal('系统提示',denied);
+    if(scene===to)return arrive?arrive():modal('系统提示','已经在'+window.BoxScenes.name+'了！');
+    const from=npcSyncIdentity(),identity=npcIdentityEpoch,epoch=frameEpoch;
+    const current=()=>!npcPageHidden&&epoch===frameEpoch&&npcSyncIdentity().account===from.account&&identity===npcIdentityEpoch;
+    return travelTo(to,{
+      beforeCommit:()=>current()&&npcSameContext(from,npcContext()),
+      onReady:()=>{if(arrive&&current()&&scene===to&&window.BoxScenes?.current===to)arrive();}
+    });
+  }
+  async function topMook(){
+    closeAll();stop();
+    if(scene!=='book'){
+      const denied=mapPermission('book');
+      if(denied)return modal('盒子MOOK',denied);
+      const from=npcSyncIdentity(),generation=npcGeneration,epoch=frameEpoch;
+      const go=await modal('盒子MOOK','去盒子书屋读《盒子生活志》吗？',['取消','去书屋']);
+      if(!go||!npcSameContext(from,npcSyncIdentity())||generation!==npcGeneration||epoch!==frameEpoch)return;
+    }
+    return topTrip('book',()=>window.onSceneHotspot('mook','盒子MOOK'));
+  }
+  function shelfItems(page){
+    if(page==='college')return [
+      ['新蛋上路','练习换场景、买东西、戴帽子','UI/gui/guide.svg',()=>window.BoxHandbook?.open('newcomer')],
+      ['盒子职业','看看足球和厨师课程','UI/bb_button/profession.png',()=>$('#professionBtn').click()],
+      ['知识大富翁','参加本轮答题','UI/knowledge/notice-native.svg',()=>window.BoxKnowledge?.open()],
+      ['盒子校园','前往教学楼和实验楼','UI/expeditions/student.svg',()=>topTrip('boxSchool')]
+    ];
+    if(page==='saga'){
+      const foe=(name,place,art,room,id)=>['黄巾怪 · '+name,'前往'+place+'备战','UI/expeditions/'+art+'.svg',
+        ()=>topTrip(room,()=>window.onSceneHotspot('expedition'+id,name,{scene:room,expedition:id}))];
+      return [
+        ['三国体验任务','查进度，找委托人','UI/gui/scroll.png',()=>openYinweiFrame(sagaPage+'&guide=1','大闹三国 · 体验任务')],
+        foe('张梁','吐哈拉沙漠','zhangliang','6',2301),
+        foe('张角','金字塔','zhangjiao','pyramid',2302),
+        foe('张宝','白蚁窝','zhangbao','termitarium',2303),
+        ['大战华雄','前往昆塔山洞看招募帖','canvas/yinwei/assets/hunt/huaxiong.svg',
+          ()=>topTrip('9',()=>window.onSceneHotspot('huntPoster','招募勇士'))]
+      ];
+    }
+    const pass=window.BoxAPI.getProfile()?.inventory?.items?.some(r=>Array.isArray(r)&&String(r[1])==='12067'&&(r[3]===undefined||r[3]>0));
+    return [
+      ['昆塔手册',pass?'查看令牌和隐卫进度':'去昆塔山洞找锦囊入会','UI/gui/tower.png',
+        ()=>pass?openKuntaClub():topTrip('9',openKuntaClub)],
+      ['堂花名册','查找、加入或管理堂','UI/bb_button/kunta.png',()=>$('#tangBtn').click()],
+      ['昆塔秘籍','复习六课，前往道场','UI/tower/book.svg',()=>openYinweiFrame(lessonPage,'昆塔秘籍')],
+      ['使命之塔','前往选层大厅','UI/tower/bishop.svg',()=>topTrip('towerHall')],
+      ['大闹三国宝典','体验任务、黄巾怪、大战华雄','UI/gui/scroll.png',()=>showTopShelf('saga')]
+    ];
+  }
+  function showTopShelf(page){
+    const college=page==='college',button=$(college?'#tbCollege':'#tbTower');
+    closeAll();stop();
+    const panel=document.createElement('section'),title=college?'盒子学院':page==='saga'?'大闹三国宝典':'昆塔';
+    panel.id='topShelf';panel.className='top-shelf '+page;
+    panel.setAttribute('role','group');panel.setAttribute('aria-label',title);
+    const state=topShelf={button,panel,context:npcSyncIdentity()};
+    button.setAttribute('aria-expanded','true');button.setAttribute('aria-controls',panel.id);
+    const controls=[];
+    function control(label,cls,run){
+      const b=document.createElement('button');b.type='button';b.className=cls;
+      b.setAttribute('aria-label',label);
+      b.onclick=()=>{
+        if(topShelf!==state||npcPageHidden||window.BoxTravel?.active||window.BoxScenes?.loading||
+          !npcSameContext(state.context,npcSyncIdentity()))return;
+        closeTopShelf(true);return run();
+      };
+      controls.push(b);return b;
+    }
+    const heading=document.createElement('header');
+    heading.textContent=title;
+    for(const [label,tip,icon,run] of shelfItems(page)){
+      const b=control(label,'shelf-entry',run);
+      const img=document.createElement('img'),name=document.createElement('strong'),note=document.createElement('small');
+      img.src=icon;img.alt='';name.textContent=label;note.textContent=tip;
+      b.append(img,name,note);panel.append(b);
+    }
+    if(page==='saga'){
+      const back=control('返回昆塔','shelf-back',()=>showTopShelf('tower'));
+      back.textContent='‹ 返回';heading.append(back);
+    }
+    const x=control('关闭'+title,'shelf-close',()=>{});
+    x.textContent='×';heading.append(x);panel.prepend(heading);
+    panel.onclick=e=>e.stopPropagation();
+    panel.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.isComposing)return;
+      if(e.repeat&&['Enter',' '].includes(e.key)){e.preventDefault();return;}
+      const index=controls.indexOf(document.activeElement);
+      if(e.key==='Escape'){e.preventDefault();closeTopShelf(true);return;}
+      const i={ArrowDown:index+1,ArrowUp:index-1,Home:0,End:controls.length-1}[e.key];
+      if(Number.isInteger(i)){e.preventDefault();controls[(i+controls.length)%controls.length].focus();}
+    };
+    $('#topBar').append(panel);controls[0].focus();
+  }
+  function topButton(id,label,run,expand=false){
+    const button=$('#'+id);if(!button)return;
+    button.tabIndex=0;button.title=label;
+    button.setAttribute('role','button');button.setAttribute('aria-label',label);
+    if(expand)button.setAttribute('aria-expanded','false');
+    button.onclick=()=>{
+      if(npcPageHidden||window.BoxTravel?.active||window.BoxScenes?.loading)return;
+      if(topShelf?.button===button)return closeTopShelf(true);
+      yinweiOpening?.cancel();
+      const denied=id==='tbTower'&&mapPermission('9');
+      if(denied)return modal('昆塔',denied);
+      return run();
+    };
+    button.onkeydown=e=>{
+      if(!['Enter',' '].includes(e.key)&&!(expand&&e.key==='ArrowDown'))return;
+      e.preventDefault();e.stopPropagation();
+      if(!e.repeat&&!e.isComposing)button.click();
+    };
+  }
+  topButton('tbAdventure','玩转盒子世界',()=>{closeAll();stop();window.BoxHandbook?.open();});
+  topButton('tbCollege','盒子学院',()=>showTopShelf('college'),true);
+  topButton('tbMember','盒子MOOK',topMook);
+  topButton('tbTower','昆塔 · 使命之塔',()=>showTopShelf('tower'),true);
+  topButton('openMall','盒子商城',()=>openFrame('canvas/mall/mall.html','盒子商城'));
+  $('#home').onclick=()=>window.BoxSocial?.goHome();
   function renderHat(){const id=profile.outfit?.hat||profile.hat||'default';window.BoxInventory?.applyHat(player,id,(3-Number(player.dataset.dir??5)+8)%8);window.BoxInventory?.applyHat($('#bpAvatar'),id,0);syncSpring();}
   let equipping=false;
   async function equipHat(id){
@@ -1303,7 +1441,7 @@
     paint();renderHat();renderSpirit();window.BoxInventory?.refresh();window.BoxCompanions?.onProfile(profile);window.BoxGarageGrowth?.onProfile(profile);paintSound(profile.sound===false);window.BoxAudio?.setMuted(profile.sound===false);
     if(before!==[profile.name,profile.skin,profile.outfit?.hat||profile.hat,profile.spirit].join('|'))window.BoxOnline?.profileChanged();
   }
-  window.addEventListener('box:profile',()=>{const context=npcSyncIdentity(),owner=npcView||npcTicket;if(owner&&!npcSameContext(owner.context,context))invalidateNpcPresentation();});
+  window.addEventListener('box:profile',()=>{const context=npcSyncIdentity(),owner=npcView||npcTicket;if(topShelf&&!npcSameContext(topShelf.context,context))closeTopShelf();if(owner&&!npcSameContext(owner.context,context))invalidateNpcPresentation();});
   window.addEventListener('box:scenechanged',()=>{showMemorySun();cancelCareer();invalidateNpcPresentation();});
   window.addEventListener('box:logout',()=>{cancelCareer();npcIdentityEpoch++;invalidateNpcPresentation();});
   window.addEventListener('pagehide',()=>{cancelCareer();npcPageHidden=true;npcIdentityEpoch++;invalidateNpcPresentation();npcLogoutDocument?.removeEventListener?.('click',npcLogout,true);npcLogoutDocument=null;});

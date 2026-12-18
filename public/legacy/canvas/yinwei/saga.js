@@ -2,6 +2,7 @@
  'use strict';
  const host=root.parent!==root?root.parent:root,app=document.getElementById('tower-app');
  const profile=()=>host.BoxAPI.getProfile(),listeners=[];
+ const guide=new URLSearchParams(root.location.search).get('guide')==='1';
  const stages=[
   ['ranch','小妞','一','xiaoniu'],['midao','铁甲守卫','二','guard'],['1','烦不怕','三','master']
  ];
@@ -11,7 +12,8 @@
  const send=data=>host.postMessage(data,root.location.origin);
  let actor,closed=false,busy=false,failed=false,retry=null,pending=false,hint=0,info='',error='',view=null,selected=0;
  const here=p=>p&&p.account===actor.account&&p.server===actor.server&&p.scene===actor.scene;
- const live=()=>{const p=profile();return !closed&&actor&&here(p)&&!p.visitOwner&&!p.visitTeamId;};
+ const live=()=>{const p=profile();return !closed&&actor&&here(p)&&
+  (guide?!['dada','divingroom'].includes(actor.scene):!p.visitOwner&&!p.visitTeamId);};
  const blocked=()=>!live()||busy||!!retry||failed||document.hidden;
  function stop(){
   if(closed)return;
@@ -88,7 +90,7 @@
   else sync();
  }
  function act(s){
-  if(blocked()||s.scene!==actor.scene||!['available','ready'].includes(s.status))return;
+  if(guide||blocked()||s.scene!==actor.scene||!['available','ready'].includes(s.status))return;
   let requestId;
   try{
    requestId=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -108,7 +110,7 @@
    if(s.id===1)link('打开好友册','friends');
    if(s.id===2){link('道场切磋','sparring');link('好友对战','duels');}
    if(s.id===3)link('前往沙漠','desert');
-  }else if(s.scene!==actor.scene)link('前往'+s.place,s.scene);
+  }else if(guide||s.scene!==actor.scene)link(s.scene===actor.scene?'找'+s.npc:'前往'+s.place,s.scene);
   else row.append(button(s.status==='available'?'开始任务':'领取奖励',()=>act(s),'primary',blocked()));
   return row;
  }
@@ -141,7 +143,7 @@
  function render(){
   if(!live())return;
   const scroll=el('article','scroll'),foot=el('footer'),notice=el('p',error?'error':'info',
-   busy?'正在核对进度……':error||info||'任务奖励按本服规则结算');
+   busy?'正在核对进度……':error||info||(guide?'宝典只指路，找委托人接任务和领奖。':'任务奖励按本服规则结算'));
   notice.setAttribute('role','status');
   scroll.append(el('h1','','大闹三国'),el('p','ribbon','体 验 任 务'));
   if(view){
@@ -157,7 +159,7 @@
    if(!profile()?.account)await host.BoxAPI.requireSession();
    if(closed)return;
    const p=profile();actor={account:p.account,server:p.server,scene:p.scene};
-   if(!live()||!stages.some(([room])=>actor.scene===room))throw Error();
+   if(!live()||!guide&&!stages.some(([room])=>actor.scene===room))throw Error();
    await sync();
   }catch{if(!closed)app.replaceChildren(el('p','empty','请在牧场、密道或中央车站打开任务卷。'));}
  }

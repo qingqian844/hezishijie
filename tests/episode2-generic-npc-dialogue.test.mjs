@@ -629,7 +629,7 @@ test('三国体验从牧场小妞、密道铁甲守卫、中央车站烦不怕�
   BoxOnline.ready=true;BoxOnline.room={scene:room,server:e.profile().server};e.event('box:online-count',{});
   assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
   e.ack(0,{profile:savedProfile(e,{scene:room})});await flush();
-  assert.equal(frame(e)?.src,'canvas/yinwei/saga.html?v=video-203');
+  assert.equal(frame(e)?.src,'canvas/yinwei/saga.html?v=video-204');
  }
 });
 test('三国体验不接受上一轮守卫对话、换场后的回包或同名 NPC',async()=>{

@@ -468,7 +468,7 @@ test('昆塔秘籍 · 只接受当前秘籍或手册发出的固定路线，换�
  assert.match(b.scope.frame()?.src,/^canvas\/kunta-club\/index\.html/);
 });
 
-function sagaRoute(source='canvas/yinwei/saga.html?v=video-203',room='ranch'){
+function sagaRoute(source='canvas/yinwei/saga.html?v=video-204',room='ranch'){
  const e=setup({scene:room}),scope=yinweiScene(e,{ready:true});
  for(const where of ['midao','ranch','1','6'])e.ctx.BoxScenes.scenes[where]={};
  e.ctx.BoxScenes.load(room);e.ctx.BoxOnline.room.scene=room;
@@ -497,4 +497,132 @@ test('三国体验 · 只接受本人当前任务卷发出的导航，不替玩�
   assert.equal(x.scope.frame().src,'canvas/yinwei/'+path);
  }
  const desert=sagaRoute();desert.send('desert');assert.equal(desert.e.ctx.BoxScenes.current,'6');assert.equal(desert.e.requests.length,0);
+});
+
+function shelfControl(e,label){
+ const panel=e.get('topShelf');
+ assert.ok(panel,'顶栏菜单已打开');
+ const results=[...panel.children,...panel.children[0].children].filter(b=>b.getAttribute('aria-label')===label);
+ assert.equal(results.length,1,label);return results[0];
+}
+function toolbarGame(room='coffee2'){
+ const e=setup({scene:room}),scope=yinweiScene(e,{ready:true});
+ for(const id of ['tbCollege','tbTower','tbMember','tbAdventure','openMall','professionBtn','tangBtn']){
+  const node=e.node('#'+id);node.click=()=>node.onclick();
+ }
+ e.ctx.BoxScenes.load(room);e.ctx.BoxOnline.room.scene=room;
+ const click=label=>shelfControl(e,label).onclick();
+ const open=id=>e.node('#'+id).click();
+ const saga=()=>{open('tbTower');click('大闹三国宝典');};
+ const confirm=async(target,path)=>{
+  assert.equal(scope.frame(),null);assert.equal(e.ctx.BoxScenes.current,target);
+  if(e.ctx.BoxOnline.room.scene!==target){
+   assert.equal(e.requests.length,0);e.ctx.BoxOnline.room.scene=target;scope.signal();
+  }
+  assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:target}});await flush();
+  assert.equal(scope.frame()?.src,'canvas/'+path);
+ };
+ return {e,scope,open,saga,click,confirm};
+}
+
+test('顶栏 · 学院、职业、答题和校园复用原入口，切换、键盘关闭和旧按钮失效',async()=>{
+ const {e,open,click}=toolbarGame(),hits=[];
+ e.ctx.BoxHandbook={open:id=>hits.push(id),close(){}};
+ e.ctx.BoxProfessions={open:()=>hits.push('职业'),close(){}};
+ e.ctx.BoxKnowledge={open:()=>hits.push('答题'),close(){}};
+ e.ctx.BoxTeams={open:()=>hits.push('堂'),close(){}};
+ const b=e.node('#tbCollege'),press=key=>({key,preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;}});
+ for(const id of ['tbCollege','tbTower','tbMember','tbAdventure','openMall']){
+  assert.equal(e.node('#'+id).getAttribute('role'),'button');assert.equal(e.node('#'+id).tabIndex,0);
+ }
+ b.onkeydown({...press('Enter'),repeat:true});b.onkeydown({...press('Enter'),isComposing:true});assert.equal(e.get('topShelf'),null);
+ const first=press(' ');b.onkeydown(first);assert.ok(first.stopped&&first.prevented);
+ assert.equal(e.ctx.document.activeElement,shelfControl(e,'新蛋上路'));assert.equal(b.getAttribute('aria-expanded'),'true');
+ e.get('topShelf').onkeydown(press('ArrowDown'));assert.equal(e.ctx.document.activeElement,shelfControl(e,'盒子职业'));
+ const stale=shelfControl(e,'知识大富翁');e.get('topShelf').onkeydown(press('Escape'));stale.onclick();
+ assert.equal(e.ctx.document.activeElement,b);assert.equal(b.getAttribute('aria-expanded'),'false');assert.equal(hits.length,0);
+ open('tbCollege');click('新蛋上路');open('tbCollege');await click('盒子职业');
+ open('tbCollege');click('知识大富翁');open('tbCollege');open('tbTower');click('堂花名册');
+ assert.deepEqual(hits,['newcomer','职业','答题','堂']);assert.equal(e.get('topShelf'),null);
+ open('tbTower');click('大闹三国宝典');click('返回昆塔');click('使命之塔');
+ assert.equal(e.ctx.BoxScenes.current,'towerHall');assert.equal(e.requests.length,0);
+ open('tbCollege');click('盒子校园');assert.equal(e.ctx.BoxScenes.current,'boxSchool');
+ assert.equal(e.requests.length,0);
+});
+test('顶栏 · MOOK 确认后前往书屋并等房间就绪，同地直接阅读；取消或切号不得传送',async()=>{
+ for(const room of ['book','coffee2']){
+  const {e,open,confirm}=toolbarGame(room);
+  let calls=0;e.ctx.swal=opts=>{calls++;assert.equal(opts.buttons[1],'去书屋');return Promise.resolve(true);};
+  const entering=open('tbMember');await flush();
+  assert.equal(calls,room==='book'?0:1);
+  await confirm('book','paint/reader.html?v=video-181');await entering;
+ }
+ const cancel=toolbarGame();await cancel.open('tbMember');assert.equal(cancel.e.ctx.BoxScenes.current,'coffee2');
+ for(const change of [
+  e=>e.adopt({...e.serverProfile,account:'9876'}),
+  e=>e.adopt({...e.serverProfile,server:4}),
+  e=>e.ctx.BoxScenes.load('ranch'),
+  e=>e.ctx.BoxGame.closePanels(),
+  e=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('pagehide'))]){
+  const {e,open}=toolbarGame();let resolve;
+  e.ctx.swal=()=>new Promise(r=>resolve=r);const pending=open('tbMember');change(e);resolve(true);await pending;
+  assert.notEqual(e.ctx.BoxScenes.current,'book');assert.equal(e.requests.length,0);
+ }
+});
+test('顶栏 · 无令牌先去山洞，有令牌原地打开；堂、秘籍与宝典不能代为入会、接任务或战斗',async()=>{
+ for(const has of [true,false]){
+  const {e,open,click,confirm}=toolbarGame();
+  if(has)e.serverProfile.inventory.items.push(['昆塔会令牌','12067','',1]);
+  open('tbTower');click('昆塔手册');
+  await confirm(has?'coffee2':'9','kunta-club/index.html?v=video-200');
+ }
+ const k=toolbarGame();k.open('tbTower');k.click('昆塔秘籍');await k.confirm('coffee2','yinwei/index.html?view=lessons');
+ for(const [label,to,file] of [
+  ['三国体验任务','coffee2','saga.html?v=video-204&guide=1'],
+  ['黄巾怪 · 张梁','6','expedition.html?area=2301'],['黄巾怪 · 张角','pyramid','expedition.html?area=2302'],
+  ['黄巾怪 · 张宝','termitarium','expedition.html?area=2303'],['大战华雄','9','hunt.html?v=video-202']]){
+  const {saga,click,confirm}=toolbarGame();saga();click(label);await confirm(to,'yinwei/'+file);
+ }
+});
+test('顶栏 · 船舱与潜水房不能旅行，换服、离开或改选其他入口后不会补开过期页面',async()=>{
+ for(const room of ['dada','divingroom']){
+  const {e,open,click}=toolbarGame(room);open('tbTower');assert.equal(e.get('topShelf'),null);
+  await open('tbMember');open('tbCollege');click('盒子校园');
+  assert.equal(e.dialogs.length,3);assert.equal(e.ctx.BoxScenes.current,room);assert.equal(e.requests.length,0);
+ }
+ for(const change of [
+  e=>e.ctx.BoxScenes.load('ranch'),
+  e=>e.adopt({...e.serverProfile,server:2}),
+  e=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:logout'))]){
+  const {e,open}=toolbarGame();open('tbTower');const stale=shelfControl(e,'昆塔手册');
+  change(e);assert.equal(e.get('topShelf'),null);stale.onclick();assert.equal(e.requests.length,0);
+  assert.notEqual(e.ctx.BoxScenes.current,'9');
+ }
+ const {e,scope,saga,click,open}=toolbarGame();saga();click('三国体验任务');
+ open('tbCollege');e.requests[0].resolve({profile:e.serverProfile});await flush();
+ assert.equal(scope.frame(),null);assert.ok(e.get('topShelf'));
+});
+test('顶栏 · 只有宝典专用的任务卷可跨图指路，普通卷仍限定任务场景，且不能从船上下船',()=>{
+ for(const [source,room,allowed] of [
+  ['canvas/yinwei/saga.html?v=video-204','coffee2',false],
+  ['canvas/yinwei/saga.html?v=video-204&guide=1','coffee2',true],
+  ['canvas/yinwei/saga.html?v=video-204&guide=1','dada',false],
+  ['canvas/yinwei/saga.html?v=video-204&guide=1','divingroom',false],
+  ['canvas/yinwei/saga.html?v=video-204&guide=0','coffee2',false]]){
+  const {e,send,scope,frame}=sagaRoute(source,room);
+  send('ranch',{server:1});send('ranch',{scene:'1'});send('ranch',{account:'30022'});send('constructor');
+  assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,room);
+  send('ranch');assert.equal(e.ctx.BoxScenes.current,allowed?'ranch':room);assert.equal(scope.frame(),allowed?null:frame);
+  assert.equal(e.requests.length,0);
+ }
+});
+
+test('顶栏 · 中央车站搭车到沙漠，预载时留在原场景，到站后再核实在线房间',async()=>{
+ const {e,saga,click,confirm}=toolbarGame('1');e.ctx.BoxScenes.scenes['6']={name:'吐哈拉沙漠'};
+ saga();click('黄巾怪 · 张梁');
+ assert.equal(e.trips.length,1);assert.equal(e.trips[0].target,'6');
+ assert.equal(e.requests.length,0);assert.equal(e.ctx.BoxScenes.current,'1');
+ await e.loadAssets();e.tick(e.ctx.BoxTravel.profiles['6'].duration+50);await flush();
+ await confirm('6','yinwei/expedition.html?area=2301');
 });
