@@ -360,3 +360,21 @@ body{position:relative}
 /* The little antenna is part of bb.png, between Hi and the editor. */
 #menu #myBread{left:183px;top:35px;width:35px;height:37px;border-radius:12px}
 #menu #myBread:hover,#menu #myBread:focus-visible{background:#ffd64247;outline:2px dashed #8b4513}
+
+/* 龙争虎斗：进营门沿用步行层；物资、宝典只覆盖画上的对应物件。 */
+#mapContainer:is([data-scene-id=dragonTent],[data-scene-id=tigerTent])>#mapPic{
+  position:absolute;top:0;left:0;margin:0;width:1024px;height:630px
+}
+#mapContainer>.rally-stop{
+  position:absolute;z-index:168;cursor:pointer;box-sizing:border-box;display:flex;align-items:flex-end;
+  justify-content:center;padding:0 0 4px;background:transparent center top / contain no-repeat;
+  font:bold 16px/1.45 "Microsoft YaHei",sans-serif;color:#fff7b2;white-space:nowrap;
+  text-shadow:1px 1px 0 #421705,1px -1px 0 #421705,-1px 1px 0 #421705,-1px -1px 0 #421705,0 2px 3px #120723
+}
+#mapContainer>.rally-stop:is(:hover,:focus-visible){filter:brightness(1.16) drop-shadow(0 0 6px #fffb68)}
+#mapContainer>.rally-stop:focus-visible{outline:3px solid #fffba2;border-radius:20px}
+#mapContainer>#rallyJoin{background-image:url('canvas/rally/rallyJoin.svg')}
+#mapContainer>#rallyIce{background-image:url('canvas/rally/rallyIce.svg')}
+#mapContainer>#rallyWood{background-image:url('canvas/rally/rallyWood.svg')}
+#mapContainer>#dragonGate{background-image:url('canvas/rally/dragonGate.svg')}
+#mapContainer>#tigerGate{background-image:url('canvas/rally/tigerGate.svg')}

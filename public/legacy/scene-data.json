@@ -32,6 +32,11 @@
         "id": "free-gift",
         "type": 0,
         "label": "免费领取圣诞帽"
+      },
+      {
+        "id": "rallyJoin",
+        "type": 0,
+        "label": "龙争虎斗"
       }
     ],
     "doors": [
@@ -431,6 +436,11 @@
         "id": "snowMan",
         "type": 0,
         "label": ""
+      },
+      {
+        "id": "rallyIce",
+        "type": 0,
+        "label": "采集冰块"
       }
     ],
     "doors": [
@@ -1075,6 +1085,16 @@
         "id": "trailToboxSchool",
         "type": 1,
         "label": "盒子校园"
+      },
+      {
+        "id": "dragonGate",
+        "type": 1,
+        "label": "龙队帐篷"
+      },
+      {
+        "id": "tigerGate",
+        "type": 1,
+        "label": "虎队帐篷"
       }
     ],
     "doors": [
@@ -1085,6 +1105,14 @@
       {
         "id": "trailToboxSchool",
         "to": "boxSchool"
+      },
+      {
+        "id": "dragonGate",
+        "to": "dragonTent"
+      },
+      {
+        "id": "tigerGate",
+        "to": "tigerTent"
       }
     ]
   },
@@ -1934,6 +1962,11 @@
         "id": "pandaQuiz",
         "type": 0,
         "label": "神叨叨研究所"
+      },
+      {
+        "id": "rallyWood",
+        "type": 0,
+        "label": "搬运木头"
       }
     ],
     "doors": [
@@ -2375,6 +2408,60 @@
       {
         "id": "plazaExit",
         "to": "1"
+      }
+    ]
+  },
+  {
+    "id": "dragonTent",
+    "name": "龙队帐篷",
+    "signs": [
+      {
+        "id": "rallyDragon",
+        "type": 0,
+        "label": "冰块仓库"
+      },
+      {
+        "id": "dragonBook",
+        "type": 0,
+        "label": "龙队宝典"
+      },
+      {
+        "id": "dragonOut",
+        "type": 1,
+        "label": "回盒子广场"
+      }
+    ],
+    "doors": [
+      {
+        "id": "dragonOut",
+        "to": "square"
+      }
+    ]
+  },
+  {
+    "id": "tigerTent",
+    "name": "虎队帐篷",
+    "signs": [
+      {
+        "id": "rallyTiger",
+        "type": 0,
+        "label": "木头仓库"
+      },
+      {
+        "id": "tigerBook",
+        "type": 0,
+        "label": "虎队宝典"
+      },
+      {
+        "id": "tigerOut",
+        "type": 1,
+        "label": "回盒子广场"
+      }
+    ],
+    "doors": [
+      {
+        "id": "tigerOut",
+        "to": "square"
       }
     ]
   }

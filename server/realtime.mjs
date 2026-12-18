@@ -114,6 +114,11 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       yield c;
     }
   }
+  function stationAudience(server){
+    const ids=[];
+    for(const c of authenticatedOccupants())if(c.server===server)ids.push(c.account);
+    return ids;
+  }
   function getOnlinePlayers(){
     const players=[];
     for(const c of authenticatedOccupants()){
@@ -438,6 +443,11 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         if(!origin){error(c,'room','客房状态未确认');return;}
         declined(origin.scene==='divingroom'?'请先从潜水客栈退房。':'请找潜水客栈的小马枪枪办理入住。');return;
       }
+      if(['dragonTent','tigerTent'].includes(m.scene)&&
+        (!origin||origin.server!==m.server||!['square',m.scene].includes(origin.scene))){
+        error(c,'camp','只能从盒子广场进入龙虎帐篷！',{requested:{scene:m.scene,server:m.server},resume:'square'});
+        return;
+      }
       if(!same){
         if(m.scene==='dada'){
           const state=fleet.board({account:c.account,server:m.server,previous:c.scene,previousServer:c.server,profile:c.profile},gameTime());
@@ -582,7 +592,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
-  return {getCounts,getOnlinePlayers,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
+  return {getCounts,getOnlinePlayers,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
     if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));

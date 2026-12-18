@@ -1,0 +1,26 @@
+main{width:820px;height:540px;background:linear-gradient(120deg,#fff8d3,#ffefbc);grid-template-rows:58px minmax(0,1fr) 66px 52px 32px}
+h1{color:#703311}
+#list h2,#list h3,#list p{margin:0}
+#list article,.guide header,.roster div{border:2px solid #cf9143;border-radius:18px;box-shadow:inset 0 0 0 3px #fff9e6,0 3px #ae662c36}
+.dragon{--color:#135b83;--light:#b7f4f9;--art:url('../../assets/wear/video/10074.svg')}
+.tiger{--color:#95280f;--light:#ffd085;--art:url('../../assets/wear/video/10077.svg')}
+.cap{display:block;width:104px;height:80px;background:var(--art) left center/500% auto no-repeat;filter:drop-shadow(0 4px 1px #532e0636)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:5px}
+.teams article,.guide header{background:linear-gradient(140deg,#fffcdf 20%,var(--light));color:var(--color)}
+.teams article,.route article{display:flex;flex-direction:column;justify-content:center;gap:5px;align-items:center;text-align:center}
+.teams h2{font-size:26px}.teams strong{font-size:18px}.teams button{margin-top:11px;min-width:132px}
+.guide{display:flex;flex-direction:column;gap:8px;padding:4px}
+.guide header{display:flex;align-items:center;gap:12px;padding:4px 18px}
+.guide h2{font-size:20px;overflow-wrap:anywhere}.guide header .cap{flex:none}
+.guide header button{margin-left:auto}
+.route{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:1}
+.route article{background:#fffcdf;gap:7px;padding:10px}
+.route h3{color:var(--color);font-size:18px}
+.route article b{color:#86562b;line-height:42px}
+.score,.roster{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.score b{text-align:center;border-radius:22px;line-height:31px;background:#cff6ff;color:#10496e}
+.score b+b{background:#ffdb96;color:#8b330e}
+.roster{align-content:start;padding:4px}
+.roster div{background:#fffae4;display:flex;align-items:center;justify-content:space-between;padding:10px;gap:8px}
+.roster b{white-space:nowrap}.roster span{overflow-wrap:anywhere}
+.roster .mine{background:#dbf5ae;color:#275511}

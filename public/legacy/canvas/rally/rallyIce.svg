@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="126" height="100" viewBox="0 0 126 100" stroke-linecap="round" stroke-linejoin="round">
+  <title>冰块</title>
+  <defs>
+    <linearGradient id="team" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#b3ffff"/><stop offset="0.25" stop-color="#35cad9"/><stop offset="0.5" stop-color="#168ab7"/><stop offset="0.75" stop-color="#25438b"/><stop offset="1" stop-color="#43245e"/></linearGradient>
+    <linearGradient id="timber" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#ffe29d"/><stop offset="0.25" stop-color="#ebac56"/><stop offset="0.5" stop-color="#c27a35"/><stop offset="0.75" stop-color="#974523"/><stop offset="1" stop-color="#5c2330"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fffcc7"/><stop offset="0.25" stop-color="#ffe773"/><stop offset="0.5" stop-color="#ffb825"/><stop offset="0.75" stop-color="#d87117"/><stop offset="1" stop-color="#a43b25"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fbffff"/><stop offset="0.25" stop-color="#b2ffff"/><stop offset="0.5" stop-color="#3ce2fd"/><stop offset="0.75" stop-color="#269de4"/><stop offset="1" stop-color="#315caa"/></linearGradient>
+  </defs>
+  <ellipse cx="63" cy="74" rx="61" ry="11" fill="#271722" opacity=".42"/><g transform="translate(8 32) rotate(-8)"><g stroke="#18457b" stroke-width="2">
+  <path d="M0 8L31 -1L53 9L51 35L22 45L0 34Z" fill="url(#ice)"/>
+  <path d="M22 19L53 9L51 35L22 45Z" fill="#367bd6"/>
+  <path d="M0 8L31 -1L53 9L22 19Z" fill="#d2ffff"/>
+  <path d="M5 14L18 20V27M42 16L26 22L26 37" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <path d="M2 32L18 22V32L13 38Z" fill="#fff" opacity=".48" stroke="none"/>
+</g></g>
+    <g transform="translate(61 29) rotate(5)"><g stroke="#18457b" stroke-width="2">
+  <path d="M0 8L31 -1L53 9L51 35L22 45L0 34Z" fill="url(#ice)"/>
+  <path d="M22 19L53 9L51 35L22 45Z" fill="#367bd6"/>
+  <path d="M0 8L31 -1L53 9L22 19Z" fill="#d2ffff"/>
+  <path d="M5 14L18 20V27M42 16L26 22L26 37" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <path d="M2 32L18 22V32L13 38Z" fill="#fff" opacity=".48" stroke="none"/>
+</g></g>
+    <g transform="translate(32 3) rotate(-2)"><g stroke="#18457b" stroke-width="2">
+  <path d="M0 8L31 -1L53 9L51 35L22 45L0 34Z" fill="url(#ice)"/>
+  <path d="M22 19L53 9L51 35L22 45Z" fill="#367bd6"/>
+  <path d="M0 8L31 -1L53 9L22 19Z" fill="#d2ffff"/>
+  <path d="M5 14L18 20V27M42 16L26 22L26 37" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <path d="M2 32L18 22V32L13 38Z" fill="#fff" opacity=".48" stroke="none"/>
+</g></g>
+    <g transform="translate(48 15)"><path d="M0 -12 Q2 -1 9 0Q2 2 0 13Q-2 2 -10 0Q-2 -1 0 -12Z" fill="#ffffda" stroke="#fff"/></g><g transform="translate(90 47) scale(.75)"><path d="M0 -12 Q2 -1 9 0Q2 2 0 13Q-2 2 -10 0Q-2 -1 0 -12Z" fill="#ffffda" stroke="#fff"/></g>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="127" viewBox="0 0 144 127" stroke-linecap="round" stroke-linejoin="round">
+  <title>虎队帐篷</title>
+  <defs>
+    <linearGradient id="team" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fff5a5"/><stop offset="0.25" stop-color="#ffc046"/><stop offset="0.5" stop-color="#f17a20"/><stop offset="0.75" stop-color="#bb3d20"/><stop offset="1" stop-color="#691b32"/></linearGradient>
+    <linearGradient id="timber" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#ffe29d"/><stop offset="0.25" stop-color="#ebac56"/><stop offset="0.5" stop-color="#c27a35"/><stop offset="0.75" stop-color="#974523"/><stop offset="1" stop-color="#5c2330"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fffcc7"/><stop offset="0.25" stop-color="#ffe773"/><stop offset="0.5" stop-color="#ffb825"/><stop offset="0.75" stop-color="#d87117"/><stop offset="1" stop-color="#a43b25"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fbffff"/><stop offset="0.25" stop-color="#b2ffff"/><stop offset="0.5" stop-color="#3ce2fd"/><stop offset="0.75" stop-color="#269de4"/><stop offset="1" stop-color="#315caa"/></linearGradient>
+  </defs>
+  <ellipse cx="72" cy="96" rx="71" ry="14" fill="#230b1f" opacity=".4"/>
+    <g stroke="#482733" stroke-width="2.1">
+      <path d="M68 33V7H73V33Z" fill="url(#timber)"/>
+      <path d="M72 5Q91 -2 110 9L101 15L110 21Q89 14 72 20Z" fill="url(#team)"/>
+      <path d="M15 51V94Q68 108 129 94V52Z" fill="url(#team)"/>
+      <path d="M19 86Q74 99 126 86" stroke="#ffe583" stroke-width="5" fill="none"/>
+      <path d="M38 103L43 56H100L106 103Z" fill="#54213e"/>
+      <path d="M44 96L71 63L100 96" fill="#24132a"/>
+      <path d="M39 55L34 101Q62 90 72 52Q83 90 109 101L105 55Z" fill="url(#team)"/>
+      <path d="M34 102Q60 95 71 58Q85 96 109 102" stroke="#ffcd42" fill="none" stroke-width="3"/>
+      <path d="M2 55Q46 40 65 22H77Q100 42 142 55Q111 74 72 60Q32 74 2 55Z" fill="url(#team)"/>
+      <path d="M7 55Q29 64 57 55M137 55Q111 64 87 55" stroke="#ffe27e" stroke-width="3" fill="none"/>
+      <path d="M22 51Q56 38 65 26" stroke="#fff5cb" stroke-width="3"/>
+      <g transform="translate(72 48) scale(.52)"><circle r="36" fill="url(#gold)"/><circle r="30" fill="#bb3d20"/><g fill="url(#gold)" stroke="#691b32" stroke-width="1.5"><path d="M-19 -11C-33 -26 -17 -31 -9 -18Q0 -21 9 -18C17 -31 33 -26 19 -11L26 0L21 7L26 8Q0 40 -26 8L-21 7L-26 0Z"/><path d="M-15 -4L-5 1L-10 5ZM15 -4L5 1L10 5ZM-5 8H5L0 13Z" fill="#691b32"/><path d="M0 -16V-3M-9 -15H9M-6 -10H6M-7 -5H7" fill="none" stroke-width="2.5"/></g></g>
+      <g transform="translate(70 22) scale(.32)"><path d="M0 -12 Q2 -1 9 0Q2 2 0 13Q-2 2 -10 0Q-2 -1 0 -12Z" fill="#ffffda" stroke="#fff"/></g>
+    </g>
+</svg>

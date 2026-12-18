@@ -220,6 +220,7 @@
     else if(result.reason!=='pagehide')$('#openMap').focus();
   }
   function mapPermission(id){
+    if(id==='dragonTent'||id==='tigerTent')return '请从盒子广场进入龙虎帐篷！';
     if(scene==='divingroom')return '想要离开，得先点右侧的舱门退房哦！';
     if(scene==='dada')return '船上危险！不能使用地图！';
     const hat=String(profile.outfit?.hat||profile.hat||'default');
@@ -271,7 +272,7 @@
   });
   function updateMapLabel(){const server=Number(profile.server),station=Number.isSafeInteger(server)&&server>=1&&server<=120?String(server).padStart(3,'0')+'号站台':'站台连接中';$('#worldMapName').textContent=station+' · 你在'+(window.BoxScenes?.name||'');window.BoxWorldAtlas?.refresh?.();}
   function updateMarker(){
-    const groups=[['1','midao','towerHall','meditationRoom','newYearPlaza'],['10','peanutmine','peanutplanet','spaceStation'],['2','gamehall','raceTrack','snowMount'],['3','coffee2','coffee','mall','factory','baozipu'],['4','townHall','townHall2','mail','bank','matou','dada','book','paintingRoom','square'],['5','nongshe','ranch','shichang','home','homeEarly','farm','spiritRoom','spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave','garage','cellRoom','mushroom1','garden1','bear1','strawberry1'],['6','boomzone','volcano','pyramid','oasis','termitarium'],['dinosaur','beach','stonehenge','tribe','forest','mouth'],['9','tang'],['8','ballRoom','colaShip','ditch','inn','divingroom'],['7','treeHouse']];
+    const groups=[['1','midao','towerHall','meditationRoom','newYearPlaza'],['10','peanutmine','peanutplanet','spaceStation'],['2','gamehall','raceTrack','snowMount'],['3','coffee2','coffee','mall','factory','baozipu'],['4','townHall','townHall2','mail','bank','matou','dada','book','paintingRoom','square','dragonTent','tigerTent'],['5','nongshe','ranch','shichang','home','homeEarly','farm','spiritRoom','spriteTrial','trialFire','trialWater','trialWood','trialThunder','trialCave','garage','cellRoom','mushroom1','garden1','bear1','strawberry1'],['6','boomzone','volcano','pyramid','oasis','termitarium'],['dinosaur','beach','stonehenge','tribe','forest','mouth'],['9','tang'],['8','ballRoom','colaShip','ditch','inn','divingroom'],['7','treeHouse']];
     const base=/^shichang(?:0[1-9]|[1-4]\d|50)$/.test(scene)?'shichang':window.BoxScenes?.scenes?.[scene]?.mirrorFrom||scene;
     const group=groups.find(ids=>ids.includes(base))?.[0]||base,i=mapPoints.findIndex(p=>p[0]===group);$$('.worldMapDot').forEach((d,n)=>d.classList.toggle('currentLoc',i===n));
   }
@@ -462,6 +463,15 @@
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='rally'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/rally/index.html')||
+        !['1','square','treeHouse','snowMount'].includes(v))return;
+      const denied=mapPermission(v);
+      if(denied)return modal('龙争虎斗',denied);
+      closeFrame();
+      if(v!==scene)return travelTo(v);
+      return;
+    }
     if(rule==='memory'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/memory/index.html'))return;
       if(v==='wall'){closeFrame();return openMedals();}
@@ -1084,6 +1094,9 @@
     if(id==='getGuardCap'){claimMapHat('guard');return;}
     if(id==='cherryDefense'&&scene==='10'){
       stop();return openYinweiFrame('canvas/cherry/index.html?v=video-180','拯救小樱桃',scene);
+    }
+    if(window.BoxScenes?.scenes?.[scene]?.ops?.some(o=>o.id===id&&o.rally)){
+      stop();return openYinweiFrame('canvas/rally/index.html?v=video-183#'+id,'龙争虎斗',scene);
     }
     if(id==='beeKing'&&scene==='square')return openBeeKing();
     if(id==='beeIncubator'){claimMapHat('bee');return;}

@@ -33,7 +33,7 @@ export async function createGameServer(options={}){
   let realtime;
   const dataFile=options.dataFile||process.env.DATA_FILE||resolve(project,'data/world.sqlite');
   const isDeploymentDraining=createDeploymentDrain(dataFile);
-  const store=createStore({filename:dataFile,now:options.now,isDeploymentDraining,getPresence:account=>realtime?.getPresence(account)||{online:false,authenticated:false},getLiveActor:(account,options)=>realtime?.getLiveActor(account,options)||null,onGaragePkCommitted:accounts=>realtime?.notifyGaragePk(accounts)});
+  const store=createStore({filename:dataFile,now:options.now,isDeploymentDraining,stationAudience:server=>realtime?.stationAudience(server)||[],getPresence:account=>realtime?.getPresence(account)||{online:false,authenticated:false},getLiveActor:(account,options)=>realtime?.getLiveActor(account,options)||null,onGaragePkCommitted:accounts=>realtime?.notifyGaragePk(accounts)});
   const drawGuessRooms=createDrawGuessRooms({store,now:options.now,isDeploymentDraining});
   const proxy={trustProxy:process.env.TRUST_PROXY==='true',trustedProxyCidrs:(process.env.TRUSTED_PROXY_CIDRS||'').split(',').map(value=>value.trim()).filter(Boolean),...(options.apiOptions?.trustProxy!==undefined?{trustProxy:options.apiOptions.trustProxy}:{}),...(options.apiOptions?.trustedProxyCidrs!==undefined?{trustedProxyCidrs:options.apiOptions.trustedProxyCidrs}:{})};
   const customOnProfile=options.apiOptions?.onProfile;

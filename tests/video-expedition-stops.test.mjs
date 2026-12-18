@@ -337,6 +337,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
   for(const {id} of all){
     const {api,get,load,exits}=world({day:1,handler:h.run});
     if(id==='divingroom')load('inn');
+    if(id==='dragonTent'||id==='tigerTent')load('square');
     load(id);
     const room=api.scenes[id];
     for(const op of room.ops.filter(o=>o.op==='sign')){
@@ -591,4 +592,22 @@ test('梦乡 · 樱桃和花生各归各，转场后旧入口失效',()=>{
  entry.emit('keydown',{key:'Enter'});
  assert.match(h.calls[0][1],/^canvas\/cherry\/index\.html/);
  load('1');entry.click();assert.equal(h.calls.length,1);
+});
+
+test('龙虎帐篷 · 车站、双采集点、仓库和进出门都独立响应，离场撤下',()=>{
+ const h=traceHotspots(),{load,get,exits,moves,api}=world({handler:h.run});
+ for(const [scene,sign] of [['1','rallyJoin'],['snowMount','rallyIce'],['treeHouse','rallyWood']]){
+   load(scene);const el=get(sign);el.emit('keydown',{key:'Enter'});
+   assert.equal(h.calls.at(-1)[1].split('#').at(-1),sign);
+ }
+ for(const name of ['dragon','tiger']){
+   load('square');const door=get(name+'Gate');door.click();
+   assert.equal(exits.at(-1)[0],name+'Tent');load(name+'Tent');
+   const mark='rally'+(name==='dragon'?'Dragon':'Tiger');
+   get(mark).click();assert.equal(h.calls.at(-1)[1].split('#').at(-1),mark);
+   get(name+'Out').click();assert.equal(exits.at(-1)[0],'square');
+   const before=exits.length;door.click();assert.equal(exits.length,before);
+   load('square');const [,top,,height]=api.scenes.square.ops.find(o=>o.id===name+'Gate').rally;
+   assert.ok(moves.at(-1)[1]-110>top+height,'出门后标牌不能遮住帽子');
+ }
 });

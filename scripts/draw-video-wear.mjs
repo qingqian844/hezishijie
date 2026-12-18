@@ -658,5 +658,37 @@ hat('10122','记忆收集器',84,60,14,(i,x,back)=>{
     (i===0||i===4?receiver(-26,.86)+receiver(26,.86):receiver([-26,-22,-10,12,0][i],1));
 });
 
-if(written.size!==53)throw Error('Incomplete video art set: '+written.size);
+// 队帽：用八向头锚，鬃毛、角、耳朵在帽檐之上，不能遮住盒子的眼睛。
+hat('10074','幼龙帽',82,49,13,(i,x,back)=>{
+  const scale=gradient('teal'),horn=gradient('gold'),trim=gradient('blue');
+  const axis=[0,8,17,-10,0][i],frill=at([0,-7,-17,10,0][i],-22,
+    p('M-15 1Q-19 -9 -15 -16L-6 -11L0 -23L6 -12L14 -16L17 3Z',trim)+
+    l('M-5 -7L0 -15L5 -6',sky,2));
+  const ear=(x,r)=>at(x,-23,g('rotate('+r+')',
+    p('M-5 1L-5 -9L-9 -13Q-11 -18 -6 -16L-3 -14L-2 -20Q0 -23 3 -19L4 -11L3 1Z',horn)+glint(-1,-16,1)));
+  const horns=ear([-15,-12,-4,11,15][i],[-22,-23,-20,17,22][i])+
+    ear([15,20,17,-19,-15][i],[19,23,7,-23,-19][i]);
+  const face=at(axis,-14,g('scale('+(i===2 ? .74:1)+' 1)',
+    pair(c(9,-4,6.3,white)+eye(9,-3,3.7))+e(0,3,14,6.4,gradient('leaf'))+
+    pair(e(5,2,1.4,1.7,ink))+l('M-7 6Q0 9 7 6',ink,1)));
+  return frill+horns+cap(i,scale)+cuff(i,trim,gold)+(back?
+    at(axis,-17,p('M-9 -1L0 -8L9 -1L0 6Z',horn)+c(0,-1,2,sky)):face)+
+    at([-23,-20,-15,22,23][i],-9,p('M2 -4Q-13 -8 -12 -3L-8 -2L-13 3Q-6 4 2 -4Z',scale));
+});
+hat('10077','幼虎帽',78,43,13,(i,x,back)=>{
+  const axis=[0,8,17,-10,0][i],amber=gradient('gold');
+  const ear=(x,y)=>at(x,y,e(0,0,9,10,ink)+c(0,-.3,6.4,amber)+c(0,0,4,'#ffc1a4'));
+  const ears=ear([-21,-18,-8,15,21][i],[-25,-26,-28,-25,-25][i])+
+    ear([21,22,20,-20,-21][i],[-25,-24,-23,-26,-25][i]);
+  const fur=pair(p('M-28 -11L-19 -14L-27 -16Z M-27 -6L-19 -8L-25 -10Z',ink,ink,.5));
+  const face=at(axis,-14,g('scale('+(i===2 ? .68:1)+' 1)',
+    pair(eye(10,0,3.3)+l('M8 -4L13 -6',ink,2)+e(5.6,5,6.6,4.5,white))+
+    p('M-4 2Q0 0 4 2Q4 6 0 6Q-4 5 -4 2Z',gradient('pinkCloth'))+
+    l('M-6 -10L6 -10M-4 -7H4M-6 -4H6M0 -10V-4',ink,1.9)));
+  return ears+cap(i,amber)+cuff(i,gradient('red'),gold)+fur+(back?
+    at(axis,-17,p('M-11 -6Q0 -2 11 -6Q9 0 0 4Q-11 0 -11 -6Z',ink)+
+      p('M-12 2Q0 9 12 2Q8 10 0 10Q-8 10 -12 2Z',ink)):face);
+});
+
+if(written.size!==55)throw Error('Incomplete video art set: '+written.size);
 console.log(written.size+' SVGs '+(checking?'verified':'drawn')+', '+Object.keys(sizes).length+' five-view hat strips.');

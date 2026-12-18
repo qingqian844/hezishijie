@@ -429,6 +429,10 @@
     }
     if(packet.type==='error'){
       if(packet.code==='station'){if(transfer&&packet.requestId===transfer.requestId)cancelStation(packet.message);return;}
+      if(packet.code==='camp'){
+        if(!packet.requested||!matchingRoom(packet.requested)||joined||packet.resume!=='square')return;
+        root.BoxScenes?.load('square');root.swal?.('系统提示',packet.message);return;
+      }
       if(packet.code==='inn'){
         if(!packet.requested||!matchingRoom(packet.requested)||joined)return;
         const epoch=roomGeneration,token=generation;

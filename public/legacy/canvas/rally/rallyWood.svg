@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="126" height="100" viewBox="0 0 126 100" stroke-linecap="round" stroke-linejoin="round">
+  <title>木头</title>
+  <defs>
+    <linearGradient id="team" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fff5a5"/><stop offset="0.25" stop-color="#ffc046"/><stop offset="0.5" stop-color="#f17a20"/><stop offset="0.75" stop-color="#bb3d20"/><stop offset="1" stop-color="#691b32"/></linearGradient>
+    <linearGradient id="timber" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#ffe29d"/><stop offset="0.25" stop-color="#ebac56"/><stop offset="0.5" stop-color="#c27a35"/><stop offset="0.75" stop-color="#974523"/><stop offset="1" stop-color="#5c2330"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fffcc7"/><stop offset="0.25" stop-color="#ffe773"/><stop offset="0.5" stop-color="#ffb825"/><stop offset="0.75" stop-color="#d87117"/><stop offset="1" stop-color="#a43b25"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fbffff"/><stop offset="0.25" stop-color="#b2ffff"/><stop offset="0.5" stop-color="#3ce2fd"/><stop offset="0.75" stop-color="#269de4"/><stop offset="1" stop-color="#315caa"/></linearGradient>
+  </defs>
+  <ellipse cx="63" cy="74" rx="61" ry="11" fill="#271722" opacity=".42"/><g transform="translate(42 32) rotate(-6)"><g stroke="#511e18" stroke-width="2.5">
+  <path d="M0 4L59 -5Q74 -6 76 8Q78 23 62 25L6 35Z" fill="url(#timber)"/>
+  <path d="M16 9L49 4M52 14L22 20M41 21L56 19" stroke="#9b4928" stroke-width="2"/>
+  <path d="M20 5L37 2M57 0L61 0" stroke="#ffe395"/>
+  <ellipse cx="4" cy="19" rx="15" ry="16" fill="#ffdc96"/>
+  <path d="M0 27Q15 31 14 17C12 6 -5 6 -5 17Q-5 25 3 23Q9 22 6 16L3 17" stroke="#bb632a" fill="none"/>
+</g></g>
+    <g transform="translate(12 44) rotate(-5)"><g stroke="#511e18" stroke-width="2.5">
+  <path d="M0 4L59 -5Q74 -6 76 8Q78 23 62 25L6 35Z" fill="url(#timber)"/>
+  <path d="M16 9L49 4M52 14L22 20M41 21L56 19" stroke="#9b4928" stroke-width="2"/>
+  <path d="M20 5L37 2M57 0L61 0" stroke="#ffe395"/>
+  <ellipse cx="4" cy="19" rx="15" ry="16" fill="#ffdc96"/>
+  <path d="M0 27Q15 31 14 17C12 6 -5 6 -5 17Q-5 25 3 23Q9 22 6 16L3 17" stroke="#bb632a" fill="none"/>
+</g></g>
+    <g transform="translate(27 15) rotate(-5)"><g stroke="#511e18" stroke-width="2.5">
+  <path d="M0 4L59 -5Q74 -6 76 8Q78 23 62 25L6 35Z" fill="url(#timber)"/>
+  <path d="M16 9L49 4M52 14L22 20M41 21L56 19" stroke="#9b4928" stroke-width="2"/>
+  <path d="M20 5L37 2M57 0L61 0" stroke="#ffe395"/>
+  <ellipse cx="4" cy="19" rx="15" ry="16" fill="#ffdc96"/>
+  <path d="M0 27Q15 31 14 17C12 6 -5 6 -5 17Q-5 25 3 23Q9 22 6 16L3 17" stroke="#bb632a" fill="none"/>
+</g></g>
+    <path d="M65 6Q88 30 68 69M74 5Q95 27 78 64" stroke="#895732" fill="none" stroke-width="6"/>
+    <path d="M65 6Q88 30 68 69M74 5Q95 27 78 64" stroke="#ffdc7c" fill="none" stroke-width="3.5"/>
+</svg>
