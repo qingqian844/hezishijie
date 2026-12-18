@@ -395,3 +395,6 @@ body{position:relative}
 #mapContainer:has(>#dragonOut,>#tigerOut)>.sprite .name{
   text-shadow:-1px -1px 0 #fff7ca,1px -1px 0 #fff7ca,1px 1px 0 #fff7ca,-1px 1px 0 #fff7ca
 }
+
+#mapContainer>#sharingBoard{background-image:url('canvas/medals/50004.svg');background-size:72px auto;z-index:143}
+#mapContainer>#homeTree{background-image:url('canvas/home-tree/tree.svg');background-size:auto 139px;z-index:143}

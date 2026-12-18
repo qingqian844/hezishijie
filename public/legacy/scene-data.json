@@ -37,6 +37,11 @@
         "id": "rallyJoin",
         "type": 0,
         "label": "龙争虎斗"
+      },
+      {
+        "id": "sharingBoard",
+        "type": 0,
+        "label": "爱分享榜"
       }
     ],
     "doors": [
@@ -1105,6 +1110,11 @@
         "id": "rallyDart",
         "type": 0,
         "label": "飞镖留言板"
+      },
+      {
+        "id": "homeTree",
+        "type": 0,
+        "label": "家园树"
       }
     ],
     "doors": [

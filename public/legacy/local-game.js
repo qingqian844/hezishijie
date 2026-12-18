@@ -467,6 +467,16 @@
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/'+rule+'/index.html'))return;
       closeFrame();return openMedals('rally');
     }
+    if(rule==='homeTree'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/home-tree/index.html')||
+        !['1','square','home','wall'].includes(v)||!['1','square'].includes(scene))return;
+      closeFrame();
+      if(v==='wall')return openMedals();
+      if(v==='home')return window.BoxSocial?.goHome?.();
+      const denied=mapPermission(v);if(denied)return modal('家园树',denied);
+      if(scene!==v)return travelTo(v,{onReady:()=>window.onSceneHotspot(v==='1'?'sharingBoard':'homeTree')});
+      return;
+    }
     if(rule==='energy'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/energy/index.html')||!['1','square'].includes(v))return;
       const denied=mapPermission(v);
@@ -1062,6 +1072,9 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id==='sharingBoard'&&scene==='1'||id==='homeTree'&&scene==='square'){
+      stop();return openYinweiFrame('canvas/home-tree/index.html?v=video-189',scene==='1'?'爱分享榜':'家园树',scene);
+    }
     if(id==='tangDart'&&scene==='tang'||id==='rallyDart'&&scene==='square'){
       stop();return openYinweiFrame('canvas/dart/index.html?v=video-188','飞镖留言板',scene);
     }

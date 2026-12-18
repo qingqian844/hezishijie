@@ -644,3 +644,11 @@ test('龙虎广场和堂驻地的飞镖靶不是擂台、宝箱或队伍帐篷',
  load('square');a.click();assert.equal(opened.length,1);get('rallyDart').click();
  assert.deepEqual(opened.at(-1).slice(0,3),['rallyDart','飞镖留言板','square']);
 });
+
+test('家园树和爱分享榜在各自场景生效，旧按钮不能越图操作',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});
+ load('square');const tree=get('homeTree');tree.click();
+ assert.match(h.calls.at(-1)[1],/^canvas\/home-tree\/index\.html/);
+ load('1');const n=h.calls.length;tree.click();assert.equal(h.calls.length,n);
+ get('sharingBoard').click();assert.match(h.calls.at(-1)[1],/^canvas\/home-tree\/index\.html/);
+});

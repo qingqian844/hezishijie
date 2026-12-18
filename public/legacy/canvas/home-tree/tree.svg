@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="382" height="340" viewBox="0 0 382 340">
+ <defs>
+  <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#cdea40"/><stop offset=".52" stop-color="#75c81e"/><stop offset="1" stop-color="#328c2e"/></linearGradient>
+  <linearGradient id="wood"><stop stop-color="#9d522c"/><stop offset=".44" stop-color="#ffc469"/><stop offset="1" stop-color="#c36a2a"/></linearGradient>
+  <g id="roof" fill="#fff1be" stroke="#713621" stroke-width="3" stroke-linejoin="round">
+   <path d="M-20-7V26H21V-7L0-28Z"/><path d="M-30 0L0-36 30 0 20 2 0-20-20 2Z" fill="#f86938"/>
+   <path d="M-7 26V11A7 7 0 0 1 7 11V26Z" fill="#83edff"/>
+  </g>
+  <g id="sprig" fill="#ebff80"><path d="M0 0Q-22-1-19-17Q-3-16 0 0M0 0Q8-21 21-13Q18 0 0 0"/></g>
+ </defs>
+ <ellipse cx="191" cy="313" rx="143" ry="19" fill="#304b19" opacity=".28"/>
+ <g stroke-linejoin="round" stroke-linecap="round" stroke-width="5">
+  <path fill="#81be28" stroke="#406923" d="M56 316Q41 276 90 286Q88 251 147 275Q228 249 255 273Q272 250 292 284Q350 270 330 310Q258 333 56 316Z"/>
+  <path fill="url(#wood)" stroke="#693316" d="M95 312Q148 266 130 219L52 154 100 151 179 176 254 167 320 132 322 170 251 230Q244 268 283 308L232 296Q242 310 221 322L185 306 150 321 151 297Z"/>
+  <path fill="url(#leaf)" stroke="#36531c" d="M44 166C-21 151 7 65 72 86Q68 37 126 40C153-14 244-1 258 42Q313 25 313 84C379 70 397 155 340 173C375 228 292 265 266 211Q212 232 191 187Q157 227 107 211C67 265-7 214 44 166Z"/>
+  <path fill="url(#leaf)" stroke="#599422" stroke-width="3" d="M111 109Q42 84 92 51Q104 36 139 53Q174 5 208 41Q240 13 254 51Q341 42 284 111Q286 153 228 139Q195 179 163 145Q117 170 111 109Z"/>
+  <path d="M52 107Q5 132 52 163M110 114Q80 142 109 165M278 119Q312 148 273 179M325 117Q356 129 328 153" fill="none" stroke="#57831e"/>
+  <path d="M152 241Q158 225 166 241M214 241Q222 225 228 241M178 252Q190 273 205 252" fill="none" stroke="#492415"/>
+  <path d="M147 251H158M219 251H231" stroke="#f57d61" stroke-width="8"/>
+ </g>
+ <use href="#sprig" x="77" y="131"/><use href="#sprig" x="183" y="78"/><use href="#sprig" x="306" y="120"/>
+ <use href="#sprig" x="126" y="181"/><use href="#sprig" x="247" y="177"/>
+ <use href="#roof" x="192" y="172"/><use href="#roof" x="74" y="269"/><use href="#roof" x="305" y="268"/>
+ <g stroke="#fff" stroke-width="5" fill="#ffad11">
+  <circle cx="56" cy="297" r="8"/><circle cx="86" cy="306" r="6"/><circle cx="288" cy="301" r="7"/><circle cx="325" cy="294" r="7"/>
+ </g>
+</svg>
