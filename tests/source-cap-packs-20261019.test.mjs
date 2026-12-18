@@ -102,6 +102,8 @@ test('source aliases identify the existing product without creating duplicate pr
  const changes={
   // 沉睡器与原道具 10110 对应；旧包 zztest 仍是商城同一件盒帽，并非新商品。
   zztest:{aliases:['10110']},
+  // 昆塔会白头巾仍沿用原条目；老存档的数字编号不是第二件商品。
+  scarfw:{aliases:['10028']},
   '10162':{price:199,currency:'crystals',purchasable:true,communityPage:4,communityOrder:1,description:'保护皮肤，防止晒伤！为你抵挡大太阳！'},
   ice:{price:179,currency:'crystals',purchasable:true,communityPage:4,communityOrder:5,sourceId:'10159',aliases:['10159'],originalPrice:199,discountLabel:'9折',description:'太热了，快把自己伪装成冰块吧！'},
   '10119':{currency:'coins',purchasable:true,communityPage:8,communityOrder:6,description:'带你环游盒子世界。'},
@@ -110,7 +112,11 @@ test('source aliases identify the existing product without creating duplicate pr
  };
  const byId=new Map(CATALOG.map(row=>[row.id,row]));
  assert.equal(byId.size,CATALOG.length);
- assert.deepEqual(CATALOG.filter(r=>r.id==='10110'||r.aliases?.includes('10110')).map(r=>r.id),['zztest']);
+ for(const [id,source] of [['zztest','10110'],['scarfw','10028']]){
+  const matches=CATALOG.filter(r=>r.id===source||r.id===id||r.aliases?.includes(source)||r.aliases?.includes(id));
+  assert.deepEqual(matches.map(r=>r.id),[id]);
+  assert.deepEqual(matches[0].aliases,[source]);
+ }
  for(const old of expected.oldCatalog){
   const row={...old,...changes[old.id]};
   if(Object.hasOwn(aliases,row.id))row.aliases=[aliases[row.id]];
