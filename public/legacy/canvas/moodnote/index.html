@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>心情面包机</title>
-<link rel="stylesheet" href="style.css?v=video-172">
-<link rel="stylesheet" href="album.css?v=video-172">
+<link rel="stylesheet" href="style.css?v=video-173">
+<link rel="stylesheet" href="album.css?v=video-173">
 <script src="/legacy/local-audio.js"></script></head>
 <body>
 <div id="wrap">
@@ -26,6 +26,10 @@
           <div class="knob"></div>
           <div class="legs"><i></i><i></i></div>
         </div>
+      </div>
+      <div id="photoDraft" hidden>
+        <canvas id="draftPaper" width="536" height="372" aria-label="准备分享的旅行照"></canvas>
+        <button type="button" id="removePhoto">取消配图</button>
       </div>
       <div id="machineTip">选个表情，写句今天</div>
 
@@ -96,6 +100,7 @@
         <div class="choice" id="albumPages"><button id="newerPhoto">上一页</button><button id="olderPhoto">下一页</button></div>
         <p id="printDate"></p>
         <a id="savePhoto" class="shutter" hidden download>下载原图</a>
+        <button type="button" id="attachPhoto" class="shutter" hidden>用这张配面包</button>
         <button id="shootStatus" hidden>重新读取</button>
       </div>
     </aside>
@@ -103,6 +108,21 @@
   <footer id="studioHint" role="status"></footer>
 </dialog>
 
-<script src="app.js?v=video-172"></script>
+<dialog id="shareCheck" class="postcard" aria-labelledby="checkTitle">
+  <h2 id="checkTitle">要把这张旅行照和心情一起发到全服吗？</h2>
+  <canvas id="checkPaper" width="536" height="372" aria-label="发布前确认照片"></canvas>
+  <p id="shareText"></p>
+  <p>使用今天的面包名额，不再消耗相机。相册里的其他照片不会公开。</p>
+  <button type="button" id="keepDraft" autofocus>再想想</button>
+  <button type="button" id="shareNow">确认发到全服</button>
+</dialog>
+
+<dialog id="printWall" class="postcard" aria-labelledby="wallCaption">
+  <header><h2 id="wallCaption"></h2><button id="closePrint" type="button" autofocus>收起旅行照</button></header>
+  <div id="publicPaper" role="status"></div>
+  <p id="wallStory"></p>
+</dialog>
+
+<script src="app.js?v=video-173"></script>
 </body>
 </html>

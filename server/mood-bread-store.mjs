@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {cameraPrint} from './camera-store.mjs';
 const PAGE_SIZE=20,DAY_MS=86400000,OFFSET_MS=8*3600000,MAX=Number.MAX_SAFE_INTEGER,MAX_DATE=8640000000000000-OFFSET_MS;
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value)&&[Object.prototype,null].includes(Object.getPrototypeOf(value));
@@ -41,6 +42,10 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
       CREATE INDEX mood_bread_feed ON mood_bread_posts(day_key,status,created_at DESC,id DESC);
       CREATE INDEX IF NOT EXISTS mood_bread_history_feed ON mood_bread_posts(status,created_at DESC,id DESC);
       CREATE INDEX IF NOT EXISTS mood_bread_own_feed ON mood_bread_posts(author,status,created_at DESC,id DESC);
+      CREATE TABLE IF NOT EXISTS mood_bread_photos(
+      post_id INTEGER PRIMARY KEY REFERENCES mood_bread_posts(id) ON DELETE CASCADE,
+      serial INTEGER NOT NULL REFERENCES camera_photos(serial) ON DELETE CASCADE) STRICT;
+      CREATE INDEX IF NOT EXISTS mood_photo_source ON mood_bread_photos(serial);
       CREATE TABLE IF NOT EXISTS mood_bread_likes(
       post_id INTEGER NOT NULL REFERENCES mood_bread_posts(id) ON DELETE CASCADE,
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,created_at INTEGER NOT NULL CHECK(created_at>=0),
@@ -66,9 +71,19 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
   function revision(){const value=one('SELECT revision FROM mood_bread_meta WHERE id=1')?.revision;if(!Number.isSafeInteger(value)||value<0)fail(409,'MOOD_BREAD_REVISION','面包墙版本暂时无法确认');return value;}
   function bump(){if(revision()>=MAX)fail(409,'MOOD_BREAD_REVISION','面包墙版本已达到上限');run('UPDATE mood_bread_meta SET revision=revision+1 WHERE id=1');}
   function viewer(account,day){const row=one("SELECT id FROM mood_bread_posts WHERE author=? AND origin='native' AND quota_key=?",account,day.dayKey);return {account,todayPostId:row?.id??null,canBake:!row};}
+  // Only attach to already-visible rows, after block and moderation checks.
+  // Do not expose an album cursor, precise shutter time, room or visit owner.
+  const shared=db.prepare(`SELECT c.* FROM mood_bread_photos b JOIN camera_photos c ON c.serial=b.serial
+    WHERE b.post_id=? AND c.account=?`);
+  function attachment(row){
+    const print=shared.get(row.id,row.author);
+    if(!print)return {};
+    const {takenAt,...photo}=cameraPrint(print);
+    return {photo:{...photo,date:dayFor(takenAt).dayKey}};
+  }
   function dto(row,account){
     const count=one('SELECT count(*) AS total FROM mood_bread_likes WHERE post_id=?',row.id).total;
-    return {id:row.id,author:{account:row.author,name:typeof row.author_name==='string'?row.author_name:'小盒子'},text:row.text,mood:row.mood,createdAt:row.created_at,dayKey:row.day_key,origin:row.origin,likeCount:count,likedByMe:!!one('SELECT 1 FROM mood_bread_likes WHERE post_id=? AND account=?',row.id,account),isMine:row.author===account,status:'visible'};
+    return {...attachment(row),id:row.id,author:{account:row.author,name:typeof row.author_name==='string'?row.author_name:'小盒子'},text:row.text,mood:row.mood,createdAt:row.created_at,dayKey:row.day_key,origin:row.origin,likeCount:count,likedByMe:!!one('SELECT 1 FROM mood_bread_likes WHERE post_id=? AND account=?',row.id,account),isMine:row.author===account,status:'visible'};
   }
   function publicRow(account,id){return one(`SELECT p.*,json_extract(u.profile,'$.name') AS author_name FROM mood_bread_posts p JOIN users u ON u.account=p.author WHERE p.id=? AND p.status='visible'${blockFilter}`,id,...blockArgs(account));}
   function cursor(value,scope,day,maxId){
@@ -98,12 +113,19 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
   }
   function actionBody(body){
     if(!plain(body)||!['bake','like'].includes(body.action))fail(400,'MOOD_BREAD_FIELDS','请选择心情面包操作');
-    fields(body,body.action==='bake'?['action','text','mood','requestId']:['action','postId','liked','requestId']);
+    const required=body.action==='bake'?['action','text','mood','requestId']:['action','postId','liked','requestId'];
+    fields(body,body.action==='bake'?[...required,'photoId']:required,required);
     if(typeof body.requestId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_.:-]{7,79}$/.test(body.requestId))fail(400,'MOOD_BREAD_REQUEST','心情面包请求编号无效');
     if(body.action==='bake'){
       const text=acceptedText(body.text);if(text===null)fail(400,'MOOD_BREAD_TEXT','心情内容限1到40个字，请勿使用控制字符');
       if(!Number.isInteger(body.mood)||body.mood<1||body.mood>10)fail(400,'MOOD_BREAD_MOOD','请选择有效的心情表情');
-      return {action:'bake',text,mood:body.mood};
+      const intent={action:'bake',text,mood:body.mood};
+      if(Object.hasOwn(body,'photoId')){
+        if(typeof body.photoId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(body.photoId))
+          fail(400,'MOOD_BREAD_PHOTO','请从自己的相册里选择一张相片。');
+        intent.photoId=body.photoId;
+      }
+      return intent;
     }
     if(!positive(body.postId))fail(400,'MOOD_BREAD_POST','请选择有效的心情面包');if(typeof body.liked!=='boolean')fail(400,'MOOD_BREAD_FIELDS','点赞状态必须明确');
     return {action:'like',postId:body.postId,liked:body.liked};
@@ -118,7 +140,11 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
       let postId;
       if(intent.action==='bake'){
         if(!viewer(account,day).canBake)fail(409,'MOOD_BREAD_TODAY_DONE','今天已经烤过一片了，明天再来');nextPostId();
-        postId=Number(run("INSERT INTO mood_bread_posts(author,quota_key,created_at,mood,text,status,day_key,origin) VALUES(?,?,?,?,?,'visible',?,'native')",account,day.dayKey,time,intent.mood,intent.text,day.dayKey).lastInsertRowid);bump();
+        const photo=intent.photoId&&one('SELECT serial FROM camera_photos WHERE account=? AND photo_id=?',account,intent.photoId);
+        if(intent.photoId&&!photo)fail(409,'MOOD_BREAD_PHOTO','这张相片不在你的相册，请重新选择。');
+        postId=Number(run("INSERT INTO mood_bread_posts(author,quota_key,created_at,mood,text,status,day_key,origin) VALUES(?,?,?,?,?,'visible',?,'native')",account,day.dayKey,time,intent.mood,intent.text,day.dayKey).lastInsertRowid);
+        if(photo)run('INSERT INTO mood_bread_photos(post_id,serial) VALUES(?,?)',postId,photo.serial);
+        bump();
       }else{
         const row=publicRow(account,intent.postId);if(!row)fail(404,'MOOD_BREAD_NOT_FOUND','这片面包目前不可见，请刷新面包墙');postId=row.id;
         const liked=!!one('SELECT 1 FROM mood_bread_likes WHERE post_id=? AND account=?',postId,account);

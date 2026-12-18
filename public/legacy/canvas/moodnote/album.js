@@ -5,7 +5,7 @@ const presets={x:512,y:485,direction:3,zoom:2,frame:'honey'};
 const clock=ms=>new Date(ms+28800000).toISOString().slice(11,19);
 const choice={dir:'direction',zoom:'zoom',frame:'frame'};
 
-export function createAlbum({owner,valid,request,nonce,closeApp,stop}){
+export function createAlbum({owner,valid,request,nonce,closeApp,stop,canShare,attach}){
   const dialog=$('studio'),paper=$('print'),status=$('previewStatus'),ctx=paper.getContext('2d');
   let exported='',mode='',album=null,picked=null,layout={...presets},before=null,history=[];
   let loading=false,shutter=false,pending=null,dead=false,paint=0,reading=0,developed=false,rendering=false;
@@ -36,6 +36,8 @@ export function createAlbum({owner,valid,request,nonce,closeApp,stop}){
     $('reloadCamera').hidden=disable||rendering||!!(album?.ready&&developed);
     $('shoot').disabled=!taking||loading||shutter||!pending&&(!developed||!album?.ready||!album.remaining);
     $('shoot').textContent=shutter?'冲洗中…':pending?'确认上次拍照':album&&!album.remaining?'照相机用完了':'拍照保存 · 用 1 个';
+    $('attachPhoto').hidden=!picked||taking;
+    $('attachPhoto').disabled=disable||!developed||!picked||taking||!canShare();
     $('savePhoto').hidden=disable||!developed||!picked||taking||!exported;
     paper.setAttribute('aria-label',taking?'点击布景或按方向键调整站位':'相册照片');
     paper.style.cursor=taking&&!disable?'crosshair':'default';
@@ -170,6 +172,10 @@ export function createAlbum({owner,valid,request,nonce,closeApp,stop}){
   $('newerPhoto').onclick=()=>load('album',history.at(-1),history.slice(0,-1));
   $('olderPhoto').onclick=()=>load('album',album.before,[...history,before]);
   $('shoot').onclick=shoot;
+  $('attachPhoto').onclick=()=>{
+    if(mode!=='album'||!dialog.open||!canUse()||blocked()||!developed||!picked||!canShare())return;
+    if(attach(picked.id,paper))hide();
+  };
   $('savePhoto').onclick=e=>{
     if(!canUse()||!picked||!developed||mode!=='album'||!exported){e.preventDefault();return;}
     say('已生成 PNG 原图。浏览器没有弹出下载时，也可以长按或右击左边的相片保存。');
@@ -182,6 +188,7 @@ export function createAlbum({owner,valid,request,nonce,closeApp,stop}){
   $('closePhoto').onclick=()=>{if(!shutter)closeApp();};
   dialog.oncancel=e=>{e.preventDefault();if(!shutter)hide();};
   return {
+    refresh(){if(dialog.open)controls();},
     show(which){
       if(dead||dialog.open)return;
       if(!canUse()){stop('请回到游戏后重新打开相册。');return;}

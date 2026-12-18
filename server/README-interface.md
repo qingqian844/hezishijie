@@ -209,3 +209,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/camera` 返回自己的相册、剩余照相机、当前布景和外观。每页 12 张；原样携带返回的非空 `before` 读更早的一页，不能指定账号。未加入房间可回看，不能拍摄。
 - `POST /api/camera/action`：`action=shoot`，`requestId` 重试不变；`account,server,scene,skin,hat` 与本人正在取景的快照一致；`direction` 0–7，`zoom` 1–3，`x` 36–988，`y` 110–604，`frame` 为 `honey/sea/mint`。事务内扣除 1 个 16010 并留存构图，拒绝房间魔法代扣。不存二进制图像、他人外观、聊天或个人小家内容。
+
+### 心情面包可选旅行照
+
+- 发面包 `action=bake` 允许额外传一个 `photoId`，取自本人相册的 `photos[].id`。不接受代传构图、图片或地址，不传仍是普通面包。配图和正文共用一份日额度及审核，同一请求编号不能更换配图；选图、取消和分享不扣照相机。
+- 仅可见的带图面包有 `photo`：`scene,skin,hat,x,y,direction,zoom,frame,date`（拍摄日，北京时间），没有相册编号、访问凭据、精确拍摄时间或其他相片。图片由客户端使用游戏资源还原。

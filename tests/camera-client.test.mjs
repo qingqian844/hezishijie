@@ -7,7 +7,7 @@ const read=file=>readFileSync(new URL('../public/legacy/canvas/moodnote/'+file,i
 const source=read('album.js').replace(/^import .+\n/,'').replace('export function','function');
 const tick=()=>new Promise(r=>setImmediate(r));
 const takenAt=Date.parse('2026-12-17T23:55:01+08:00');
-function fixture(){
+function fixture({canShare=()=>false,attach}={}){
   const ids=new Map(),painted=[],prints=[],requests=[],saved=[],urls=[],revoked=[],blobs=[];
   class El {
     children=[];dataset={};attrs={};style={};
@@ -32,7 +32,7 @@ function fixture(){
     printPhoto:p=>new Promise((resolve,reject)=>prints.push({p,resolve,reject}))
   };
   vm.runInNewContext(source,target);
-  const album=target.createAlbum({owner,valid:()=>true,nonce:()=> 'one-shutter-request',closeApp(){},stop:r=>saved.push(r),
+  const album=target.createAlbum({owner,canShare,attach,valid:()=>true,nonce:()=> 'one-shutter-request',closeApp(){},stop:r=>saved.push(r),
     request:(url,options)=>new Promise((resolve,reject)=>requests.push({url,body:options?.body,resolve,reject}))});
   const snapshot=(photos=[])=>({account:owner,server:1,scene:'7',skin:'lightblue',hat:'default',serverTime:takenAt,
     photos,total:photos.length,ready:true,remaining:1});
@@ -85,4 +85,21 @@ test('相片 · 取景换算与缩放无关，按北京时间盖日期，拒绝�
   assert.throws(()=>ctx.local('https://elsewhere.invalid/image.jpg'));
   assert.throws(()=>ctx.local('/profile.png'));assert.throws(()=>ctx.local('data:,test'));
   assert.match(ctx.local('UI/hat.png'),/\/legacy\/UI\/hat\.png$/);
+});
+
+test('选取照片 · 未冲洗、没有日额度、切换图片或换账号时不可配图，选定后也不会发布',async()=>{
+  let enabled=false;
+  const selected=[],f=fixture({canShare:()=>enabled,attach:(id,paper)=>{selected.push([id,paper]);return true;}});
+  const {get,requests,prints,album}=f,btn=get('attachPhoto');
+  album.show('album');
+  requests.shift().resolve(f.snapshot([{id:'east',scene:'7',takenAt},{id:'west',scene:'1',takenAt}]));await tick();
+  btn.onclick();assert.ok(btn.disabled);
+  prints[0].resolve('first');await tick();assert.ok(btn.disabled);btn.onclick();
+  enabled=true;album.refresh();assert.ok(!btn.disabled);
+  get('shots').children[1].onclick();btn.onclick();assert.ok(btn.disabled);
+  prints[1].resolve('second');await tick();
+  f.profile.account='someone';btn.onclick();assert.equal(selected.length,0);
+  f.profile.account='1573';btn.onclick();btn.onclick();
+  assert.deepEqual(selected,[['west',get('print')]]);
+  assert.equal(get('studio').open,false);assert.deepEqual(requests,[]);
 });

@@ -1,6 +1,6 @@
 /* Travel camera: the game lives in a scaled 1024 × 630 frame. */
 #albumNav:not([hidden]){display:flex;gap:8px;position:absolute;top:11px;right:63px}
-#albumNav button,#studio button,#studio #savePhoto{
+#albumNav button,#studio button,#studio #savePhoto,#removePhoto,.postcard button{
   cursor:pointer;font:700 15px/1.35 "Microsoft YaHei",sans-serif;border:1px solid #ae6d32;
   border-radius:11px;background:linear-gradient(#fffdea,#ffe1a3);box-shadow:inset 0 2px #fff9,0 3px #965521;
   color:#613513;padding:7px 14px;touch-action:manipulation
@@ -43,9 +43,10 @@
   background:linear-gradient(#ffad37,#ef7515 60%,#d75310);text-shadow:0 1px 2px #733104}
 #studio #reloadCamera{margin:10px auto 0;width:100%}
 #studioHint{font-size:15px;line-height:20px;padding:11px 0 4px;text-align:center;color:#fffdd5}
-#shots{display:flex;flex-direction:column;gap:8px;max-height:284px;overflow-y:auto;padding:6px 6px 5px 2px;margin-bottom:10px}
+#shots{display:flex;flex-direction:column;gap:8px;max-height:232px;overflow-y:auto;padding:6px 6px 5px 2px;margin-bottom:10px}
 #shots:empty{display:none}
 #shots button{display:flex;align-items:center;gap:6px;text-align:left;line-height:1.4;padding:6px 9px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;flex-shrink:0}
+#studio #attachPhoto{margin-top:12px}
 #shots button span:first-child{background:#ffe48e;color:#773410;min-width:23px;font:700 12px/23px sans-serif;border-radius:20px;text-align:center}
 #shots button span+span{overflow:hidden;text-overflow:ellipsis}
 #shots time{font-size:12px;margin-left:auto}
@@ -59,3 +60,29 @@
   #stock{margin-right:0}
   #studioHint{padding:16px 0}
 }
+
+#photoDraft{position:relative;margin-top:12px}
+#draftPaper{display:block;width:240px;box-shadow:2px 4px 8px #67360059;transform:rotate(-2deg)}
+#removePhoto{position:absolute;right:-17px;bottom:3px;font-size:13px;background:#fff7d7}
+#machine #toaster[hidden]{display:none}
+.toast .viewPrint{color:#116058;background:#ecffed url(/legacy/UI/item/magic-camera.svg) no-repeat 6px center/24px;
+  align-self:flex-start;cursor:pointer;border:1px solid #8bb688;border-radius:9px;
+  padding:6px 9px 6px 34px;font:700 14px/1.25 "Microsoft YaHei",sans-serif;margin-bottom:5px}
+.postcard{background:linear-gradient(#fff7db,#ffe4a4);color:#58310e;border:4px solid #bd7c34;
+  border-radius:18px;padding:12px 18px 18px;max-width:95%;max-height:96%;text-align:center;margin:auto;
+  box-shadow:0 5px 0 #82431b,0 10px 34px #241d12a6;overflow:auto}
+.postcard::backdrop{background:#241e15ba}
+.postcard h2{font-size:19px;margin:0}
+.postcard header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 12px}
+.postcard p,.postcard h2{overflow-wrap:anywhere}
+.postcard p{font-size:14px;line-height:1.45;margin:8px 0}
+.postcard button{white-space:nowrap}
+#shareCheck{width:540px}
+#checkPaper{display:block;width:80%;margin:10px auto;box-shadow:1px 4px 8px #8747084d}
+#shareNow{margin:0 0 0 20px;background:#146157;color:white;border-color:#08473e;box-shadow:0 3px #093f39}
+#shareText,#wallStory{font-weight:bold;font-size:16px}
+#printWall{width:min(69rem,92vw,110vh)}
+#publicPaper canvas{display:block;width:100%;box-shadow:0 3px 7px #964a1845}
+#publicPaper{display:grid;place-items:center;min-height:130px}
+#wallStory{margin-bottom:0}
+@media(max-width:420px){.postcard{padding:10px}#shareNow{margin-left:6px}.postcard button{font-size:13px;padding:6px 8px}}

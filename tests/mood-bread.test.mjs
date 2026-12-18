@@ -62,3 +62,68 @@ test('我的面包机 · 只含本人可见记录，屏蔽不影响本人筛选�
   s.unblockFriend(a.account,b.account);
   assert.equal(s.getMoodBread(a.account).wall.total,2);assert.equal(mine(b).total,1);
 });
+
+function photograph(x,a){
+  const s=x.store,p=a.profile();
+  s.buyMagic(a.account,{itemId:'16010',price:10,currency:'coins',quantity:1,requestId:'purchase-camera-'+a.account+'-'+x.now()});
+  return s.cameraAction(a.account,{account:a.account,server:p.server,scene:p.scene,skin:p.skin,hat:p.outfit.hat,
+    action:'shoot',requestId:'my-camera-'+a.account+'-'+x.now(),x:345,y:481,direction:6,zoom:3,frame:'mint'},a.context).photo;
+}
+test('照片推推 · 手动附上自己的相片，其他玩家只看到所选布景，不能取得原相册编号、其他照片或订单',async t=>{
+  const x=sceneActivity(t),a=x.player('摄影师','7'),b=x.player('看照片','1'),http=await activityApi(t,x);
+  const photo=photograph(x,a);a.visit('mirrorWetland');x.tick();const other=photograph(x,a);
+  const {id,takenAt,...publicArt}=photo;
+  const publicView={...publicArt,date:'2026-12-10'};
+  const wall=()=>http(b,'mood-bread'),action='mood-bread/action';
+  const bake={action:'bake',text:'我在湿地等你',mood:3,photoId:id,requestId:'with-camera'};
+  assert.equal((await wall()).wall.total,0);
+  const profile=a.profile();
+  assert.equal((await http(b,action,bake)).code,'MOOD_BREAD_PHOTO');
+  assert.equal((await wall()).viewer.canBake,true);
+  for(const patch of [{photoId:''},{photoId:null},{photoId:1},{photoId:['s']},{url:'/map/1.jpg'},{photo:other},{photoId:other.id,text:''}]){
+    assert.equal((await http(a,action,{...bake,...patch})).status,400);
+  }
+  assert.equal((await wall()).wall.total,0);
+  const post=await http(a,action,bake);
+  assert.equal(post.status,200);assert.equal(post.visibility,'visible');assert.deepEqual(post.post.photo,publicView);
+  const repeat=await http(a,action,bake);assert.equal(repeat.replayed,true);
+  assert.deepEqual(repeat.post,post.post);
+  assert.equal((await http(a,action,{...bake,photoId:other.id})).code,'MOOD_BREAD_REQUEST_REUSED');
+  const {photoId,...plain}=bake;
+  assert.equal((await http(a,action,plain)).code,'MOOD_BREAD_REQUEST_REUSED');
+  assert.equal((await http(a,action,{...bake,requestId:'more-photo'})).code,'MOOD_BREAD_TODAY_DONE');
+  const list=await wall();assert.equal(list.wall.total,1);assert.deepEqual(list.wall.items[0].photo,publicView);
+  for(const hidden of [other.id,photo.id,'mirrorWetland','with-camera','my-camera-'])assert.equal(JSON.stringify(list).includes(hidden),false);
+  const like={action:'like',postId:post.postId,liked:true,requestId:'like-with-pic'};
+  assert.equal((await http(b,action,{...like,photoId:id})).status,400);
+  assert.equal((await http(b,action,like)).post.likeCount,1);
+  const mine=await http(a,'mood-bread?scope=mine');assert.deepEqual(mine.wall.items[0].photo,publicView);
+  assert.deepEqual((await http(b,'mood-bread?scope=today')).wall.items[0].photo,publicView);
+  const jobs=x.db.prepare("SELECT * FROM moderation_jobs WHERE event_id=?").all('moodBread:'+post.postId);
+  assert.equal(jobs.length,1);assert.equal(jobs[0].text,bake.text);
+  assert.deepEqual(JSON.parse(jobs[0].context),{field:'moodBread',id:post.postId});
+  x.store.blockFriend(b.account,a.account);
+  assert.equal((await wall()).wall.total,0);assert.equal((await http(b,action,like)).post,null);
+  x.store.unblockFriend(b.account,a.account);
+  assert.equal((await wall()).wall.total,1);
+  x.store.retractMoodBread({channel:'dreamText',account:a.account,text:bake.text,context:{field:'moodBread',id:post.postId}});
+  assert.equal((await http(a,action,bake)).post,null);
+  assert.equal((await wall()).wall.total,0);
+  assert.equal((await http(a,'mood-bread?scope=mine')).viewer.canBake,false);
+  assert.deepEqual((await http(a,'camera')).photos,[other,photo]);assert.deepEqual(a.profile(),profile);
+  x.tick(86400000);
+  const next=await http(a,action,{...plain,requestId:'no-photo-anymore'});
+  assert.equal(next.status,200);assert.equal(Object.hasOwn(next.post,'photo'),false);
+});
+test('照片推推 · 附件写入失败回滚文字、限额和审核，原快门仍可用',async t=>{
+  const x=sceneActivity(t),a=x.player('胶片','7'),photo=photograph(x,a);
+  const bake={action:'bake',text:'湿地',mood:2,photoId:photo.id,requestId:'roll-back-ink'};
+  x.db.exec("CREATE TRIGGER fail_print BEFORE INSERT ON mood_bread_photos BEGIN SELECT RAISE(ABORT,'no print'); END");
+  assert.throws(()=>x.store.moodBreadAction(a.account,bake),/no print/);
+  x.db.exec('DROP TRIGGER fail_print');
+  assert.equal(x.store.getMoodBread(a.account).viewer.canBake,true);
+  assert.equal(x.store.getMoodBread(a.account).wall.total,0);
+  assert.equal(x.db.prepare('SELECT count(*) n FROM mood_bread_receipts').get().n,0);
+  const res=await (await activityApi(t,x))(a,'mood-bread/action',bake);
+  assert.equal(res.post.photo.direction,6);assert.equal(res.replayed,false);
+});
