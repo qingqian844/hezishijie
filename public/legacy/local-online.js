@@ -369,6 +369,13 @@
     return true;
   }
   function receive(packet){
+    if(packet.type==='postal-unread'){
+      // 私有信箱与线路和所在地图无关。启动及断线重连时可以先于场景快照到达。
+      if(currentAccount(packet.account)&&Number.isSafeInteger(packet.revision)&&packet.revision>=0&&
+        Number.isSafeInteger(packet.unreadCount)&&packet.unreadCount>=0)
+        root.BoxPost?.onRealtime?.({type:packet.type,account:packet.account,revision:packet.revision,unreadCount:packet.unreadCount});
+      return;
+    }
     if(packet.type==='moderation'){moderation(packet);return;}
     if(packet.type==='moderation-status'){applyModerationStatus(packet.status||packet,packet.account);return;}
     if(packet.type==='chat-retracted'){retractChat(packet);return;}

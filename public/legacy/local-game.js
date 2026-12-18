@@ -232,7 +232,7 @@
     if((id==='8'||id==='deepSea')&&!['shark','10033'].includes(hat))return '鲨鱼出没，危险！请戴上码头租借的“鲨鱼帽”进入！';
     return '';
   }
-  function travelTo(id,{beforeCommit,onReady,sightseeing=false}={}){
+  function travelTo(id,{beforeCommit,onReady,onCancel,sightseeing=false}={}){
     if(window.BoxTravel?.active)return false;
     if(scene===id){modal('系统提示','已经在'+window.BoxScenes.name+'了！不用转换场景。');return false;}
     const denied=mapPermission(id);
@@ -244,11 +244,17 @@
       return false;
     }
     clearMapPreview();
-    if(!window.BoxTravel||scene!=='1'&&!sightseeing)return window.BoxScenes?.load(id,beforeCommit||onReady?{beforeCommit,onReady}:undefined);
+    if(!window.BoxTravel||scene!=='1'&&!sightseeing){
+      if(!onCancel||!window.BoxScenes?.navigate)return window.BoxScenes?.load(id,beforeCommit||onReady?{beforeCommit,onReady}:undefined);
+      // 随身携带的信件草稿只属于这次明确点击的行程。载入取消时交还原窗口。
+      window.BoxScenes.navigate(id,{beforeCommit,onReady}).then(ok=>{if(!ok)onCancel();},onCancel);
+      return true;
+    }
     const context=npcSyncIdentity(),identityEpoch=npcIdentityEpoch;
     return window.BoxTravel.travel(id,{origin:scene,commit:()=>{const current=npcSyncIdentity();if(npcPageHidden||identityEpoch!==npcIdentityEpoch||!npcSameContext(context,current))return false;const error=mapPermission(id);if(error){modal('系统提示',error);return false;}if(beforeCommit?.()===false)return false;return window.BoxScenes.load(id,{immediate:true});},onStart:()=>{closeAll();stop();$('#sceneTooltip')?.remove();document.body.style.cursor='';},onFinish:result=>{
       finishMapJourney(result);
       if(result.committed&&!npcPageHidden&&identityEpoch===npcIdentityEpoch&&scene===id)onReady?.();
+      else if(!result.committed&&!npcPageHidden&&identityEpoch===npcIdentityEpoch&&result.reason!=='pagehide')onCancel?.();
     }});
   }
   function clearMapPreview(){

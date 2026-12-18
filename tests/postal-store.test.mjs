@@ -123,3 +123,17 @@ test('generic mailSent, fabricated, cross-account, different-room and modified-b
 test('postal send never satisfies 1028 book reading or 1030 MOOK reading',t=>{
   const x=fixture(t),a=x.user(),b=x.user('好友');x.friends(a,b);for(const task of ['1028','1030']){x.prepare(a,task);while(x.store.getMissions(a).missions.active.step===1)x.talk(a);const before=x.store.getMissions(a).missions.active;x.store.savePosition(a,{scene:'mail'});const result=send(x,a,b,'不是阅读 '+task,'other-task-request-'+task);assert.equal(result.postalSend.taskAdvanced,false);assert.equal(result.missions.active.id,task);assert.equal(result.missions.active.step,before.step);assert.equal(x.one('SELECT count(*) n FROM mission_receipts WHERE account=?',a).n,0);}
 });
+
+test('小纸条的未读数跨重启保留，投递重试、读信重试不重复增减',t=>{
+  const x=fixture(t),a=x.user('小纸条甲'),b=x.user('小纸条乙');x.friends(a,b);
+  const mail=()=>x.store.getPostalNotice(b);
+  assert.deepEqual(mail(),{account:b,revision:0,unreadCount:0});
+  const first=send(x,a,b);
+  assert.equal(send(x,a,b).postalSend.replayed,true);
+  assert.deepEqual(mail(),{account:b,revision:1,unreadCount:1});
+  assert.deepEqual(x.store.getPostalNotice(a),{account:a,revision:1,unreadCount:0});
+  x.reopen();assert.deepEqual(mail(),{account:b,revision:1,unreadCount:1});
+  x.store.getPostalLetter(b,first.letter.id);assert.equal(mail().unreadCount,1);
+  for(let i=0;i<2;i++)x.store.markPostalRead(b,{id:first.letter.id});
+  assert.deepEqual(mail(),{account:b,revision:2,unreadCount:0});
+});

@@ -414,3 +414,18 @@ test('职业按钮等待模块到齐，不重复打开；中途换图、换人�
     if(leave==='error')assert.match(e.dialogs.at(-1).text,/职业.*重试/);
   }
 });
+
+test('带草稿前往邮局：取消、到站各自回调一次，普通场景由原载入器处理',async()=>{
+  for(const cancel of [true,false]){
+    const e=environment({scene:'1'}),calls=[];
+    assert.equal(e.ctx.BoxGame.travelTo('mail',{onReady:()=>calls.push('ready'),onCancel:()=>calls.push('cancel')}),true);
+    if(cancel)e.ctx.BoxTravel.cancel();else await e.loadAssets();
+    e.tick(10000);await flush();
+    assert.deepEqual(calls,[cancel?'cancel':'ready']);
+    assert.equal(e.ctx.BoxGame.currentScene,cancel?'1':'mail');
+  }
+  const e=environment({scene:'coffee2'}),calls=[];
+  e.ctx.BoxScenes.navigate=async(id,opts)=>{calls.push(id);return opts.beforeCommit();};
+  e.ctx.BoxGame.travelTo('mail',{beforeCommit:()=>false,onReady:()=>calls.push('ready'),onCancel:()=>calls.push('cancel')});
+  await flush();assert.deepEqual(calls,['mail','cancel']);
+});

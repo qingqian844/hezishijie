@@ -348,3 +348,14 @@ test('同服足球只接受当前场景、当前线路的消息，并只发送�
   context.BoxScenes.current='coffee';api.rejoin();
   assert.equal(api.soccer(p),false);api.close();
 });
+
+test('信箱通知可早于在线场景返回，只转交当前账号和两个非负整数',()=>{
+  const e=environment(),notices=[];
+  e.context.BoxPost={onRealtime:p=>notices.push({...p})};
+  e.api.start({profile:e.context.BoxGame.profile});const ws=e.sockets.at(-1);
+  ws.readyState=1;ws.receive({type:'ready',account:'1001'});
+  const valid={type:'postal-unread',account:'1001',unreadCount:2,revision:7};
+  for(const entry of [{account:'1002'},{unreadCount:-1},{revision:2.3},{unreadCount:'2'}])ws.receive({...valid,...entry});
+  ws.receive({...valid,sender:'无关',text:'无关'});assert.deepEqual(notices,[valid]);
+  e.api.close();ws.receive({...valid,revision:8});assert.equal(notices.length,1);
+});

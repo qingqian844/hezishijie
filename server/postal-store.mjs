@@ -41,6 +41,11 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
   function letter(row,full=true){const result={id:row.id,sender:{account:row.sender,name:row.sender_name},recipient:{account:row.recipient,name:row.recipient_name},createdAt:row.created_at,readAt:row.read_at,version:row.content_version,...(row.request_id.startsWith('rally:')?{rally:true}:{})};return full?{...result,text:row.text}:{...result,preview:Array.from(row.text).slice(0,60).join('')};}
   function permitted(account,peer){const [low,high]=account<peer?[account,peer]:[peer,account];return !!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',account,peer,peer,account);}
   function accessible(account,value){const row=one('SELECT rowid AS ordinal,* FROM postal_letters WHERE id=? AND (sender=? OR recipient=?)',id(value),account,account);if(!row)fail(404,'POSTAL_LETTER','没有找到这封信');return row;}
+  // 通知只带收信人本人的版本和未读数。无需装载正文、好友名单和档案。
+  function getPostalNotice(account){
+    const who=requireAccount(account);
+    return {account:who,revision:revision(who),unreadCount:unread(who)};
+  }
   function postalCatalog(account){return transaction(()=>{const profile=requireProfile(requireAccount(account)),friends=all('SELECT CASE WHEN account_low=? THEN account_high ELSE account_low END AS account FROM friendships WHERE account_low=? OR account_high=? ORDER BY account',account,account,account).filter(row=>permitted(account,row.account)).map(row=>identity(requireProfile(row.account)));return {...common(profile),rules:{...POSTAL_RULES},friends};});}
   function getPostalLetters(account,options={}){
     fields(options,['folder','before','limit']);if(!['inbox','sent'].includes(options.folder))fail(400,'POSTAL_FOLDER','请选择收件箱或已寄出');
@@ -92,5 +97,5 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
     bump([sender.account,recipient.account]);
     return {letter:letter(one('SELECT * FROM postal_letters WHERE id=?',key)),serverTime:at};
   }
-  return {postalCatalog,getPostalLetters,getPostalLetter,markPostalRead,sendPostalLetter,deliverRallyLetter};
+  return {postalCatalog,getPostalNotice,getPostalLetters,getPostalLetter,markPostalRead,sendPostalLetter,deliverRallyLetter};
 }

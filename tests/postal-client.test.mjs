@@ -160,3 +160,81 @@ test('龙虎邀请 · 只有带邮局标记的来信能打开邀请册，正文�
     assert.equal(e.requests.length,3);
   }
 });
+
+const notify=(e,revision,unreadCount,account=e.profile.account)=>e.api.onRealtime({type:'postal-unread',account,revision,unreadCount});
+
+test('小纸条从未读卷轴打开，只看列表或关窗不能消耗未读；倒序响应不能覆盖新信',async()=>{
+  const e=setup();e.setScene('7');
+  assert.equal(notify(e,4,2,'7654321'),false);
+  assert.equal(notify(e,4,-1),false);assert.equal(e.get('#postalNotice'),null);
+  assert.equal(notify(e,4,2),true);const notice=e.get('#postalNotice');
+  assert.equal(notice.dataset.count,'2');assert.equal(e.requests.length,0);
+  notice.click();await settle();assert.equal(e.api.visible,true);
+  assert.equal(notify(e,5,3),true);assert.equal(notify(e,4,1),false);
+  e.requests[0].resolve(e.list('inbox',[],{revision:4,unreadCount:2}));await settle();
+  assert.equal(e.api.unread,3);assert.equal(e.get('.postal-arrived').hidden,false);
+  e.button('信箱有变化，点此刷新').click();await settle();
+  e.requests[1].resolve(e.list('inbox',[e.letter()],{revision:5,unreadCount:3}));await settle();
+  assert.equal(e.get('.postal-arrived').hidden,true);
+  e.button('关闭邮局').click();
+  assert.equal(e.get('#postalNotice').dataset.count,'3');assert.equal(e.get('#postalNotice').hidden,false);
+  assert.ok(e.requests.every(r=>r.options.method==='GET'));
+  notify(e,7,0);assert.equal(e.get('#postalNotice'),null);
+  notify(e,8,105);assert.equal(e.get('#postalNotice').dataset.count,'99+');
+  e.update({...e.profile,account:'7777777'});notice.click();
+  assert.equal(e.api.visible,false);assert.equal(e.get('#postalNotice'),null);assert.equal(e.api.unread,0);
+});
+
+test('来信不抢焦点、不清空草稿；已读后按回执更新，只有正常收件可回信',async()=>{
+  const e=setup();await e.compose();e.draft('半句没有写完');
+  const field=e.get('.postal-text');field.focus();notify(e,6,2);
+  assert.equal(e.document.activeElement,field);assert.equal(e.get('.postal-text'),field);
+  assert.equal(field.value,'半句没有写完');assert.equal(e.get('.postal-unread').textContent,'未读 2');
+  assert.ok(e.get('#postalNotice').hidden);
+  e.api.close();e.emit('box:logout');assert.equal(e.api.unread,0);
+  for(const extra of [{},{rally:true},{text:'[内容已撤回]'}]){
+    const x=setup(),read=await x.readUnread();
+    read.resolve(x.common({letter:x.letter(1,{...extra,readAt:NOW}),changed:true,revision:5,unreadCount:0}));
+    await settle();assert.equal(x.get('#postalNotice'),null);
+    assert.equal(!!x.button('回复小纸条'),!extra.rally&&!extra.text);
+    if(!extra.text&&!extra.rally){
+      x.button('回复小纸条').click();await settle();
+      x.requests.at(-1).resolve(x.catalog({revision:5,unreadCount:0}));await settle();
+      assert.equal(x.get('.postal-recipient').value,'7654321');
+      assert.equal(x.get('.postal-text').value,'');assert.equal(x.button('寄出信件').disabled,true);
+    }
+  }
+});
+
+test('写好草稿再去邮局：重核好友、等待已保存位置、失败可回原草稿、永不自动寄出',async()=>{
+  for(const kind of ['arrive','cancel','blocked','removed','switch','logout','wait']){
+    const e=setup();e.setScene('7');let travel,sync;
+    e.context.BoxGame.mapPermission=()=>kind==='blocked'?'不能离开':'';
+    e.context.BoxGame.travelTo=(scene,opts)=>{assert.equal(scene,'mail');travel=opts;e.api.close();return true;};
+    await e.compose();e.draft('请保留我的草稿');assert.equal(e.button('寄出信件').disabled,true);
+    e.button('带草稿去邮局').click();
+    if(kind==='blocked'){
+      assert.equal(travel,undefined);assert.equal(e.get('.postal-text').value,'请保留我的草稿');continue;
+    }
+    if(kind==='logout'||kind==='switch'){
+      if(kind==='logout')e.emit('box:logout');else e.update({...e.profile,server:2});
+      assert.equal(travel.beforeCommit(),false);e.setScene('mail');travel.onReady();await settle();
+      assert.equal(e.api.visible,false);assert.equal(e.requests.length,1);continue;
+    }
+    assert.equal(travel.beforeCommit(),true);
+    if(kind==='cancel')travel.onCancel();
+    else{
+      e.setScene('mail');
+      if(kind==='wait')e.context.BoxOnline={ready:false,room:{scene:'mail',server:1},
+        ensureSceneProfile:opts=>new Promise(r=>{sync=()=>{assert.ok(opts.isCurrent());e.context.BoxOnline.ready=true;r(e.profile);};})};
+      travel.onReady();
+      if(kind==='wait'){assert.equal(e.requests.length,1);sync();}
+    }
+    await settle();assert.equal(e.requests.length,2);
+    e.requests[1].resolve(e.catalog(kind==='removed'?{friends:[]}:{}));await settle();
+    assert.equal(e.get('.postal-text').value,'请保留我的草稿');
+    assert.equal(e.get('.postal-recipient').value,kind==='removed'?'':'7654321');
+    assert.equal(e.button('寄出信件').disabled,['cancel','removed'].includes(kind));
+    assert.ok(e.requests.every(r=>r.options.method==='GET'));assert.equal(e.refreshes,0);
+  }
+});

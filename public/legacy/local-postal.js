@@ -24,51 +24,189 @@
   function date(value){return new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));}
   function timestamp(value){return Number.isSafeInteger(value)&&value>=0&&value<=8_640_000_000_000_000;}
   function person(value){return value&&typeof value.account==='string'&&value.account.length>0&&typeof value.name==='string';}
-  function common(result,t){if(!result||result.owner?.account!==t.scope.account||!person(result.owner)||result.version!==VERSION||!Number.isSafeInteger(result.revision)||result.revision<0||!Number.isSafeInteger(result.unreadCount)||result.unreadCount<0||!timestamp(result.serverTime))throw Error('信箱身份或记录不匹配，请重新读取。');unread=result.unreadCount;return result;}
+  // GUI NoticeModule 的第 2 帧是小纸条，第 4 帧已经用于知识大富翁。
+  // 不覆盖答题按钮，不展示寄件人和正文。关闭面板不是已读，刷新或重登按服务端版本恢复。
+  let badge=null,shortcut=null,mailOwner='',mailRevision=-1,journey=null;
+  function paintCount(){
+    const caption=unread>99?'99+':String(unread),title='小纸条，'+unread+' 封未读信件';
+    if(shortcut){
+      shortcut.textContent=unread?'小纸条（'+caption+'）':'小纸条 · 收件箱';
+      shortcut.setAttribute('aria-label','小纸条收件箱'+(unread?'，'+unread+' 封未读信件':''));
+    }
+    if(!unread||!mailOwner||mailOwner!==scope().account){
+      badge?.remove();badge=null;
+    }else{
+      if(!badge){
+        const button=node('button','postal-badge');
+        button.type='button';button.id='postalNotice';
+        button.addEventListener('pointerdown',e=>e.stopPropagation());
+        button.addEventListener('click',e=>{
+          e.stopPropagation();
+          if(button===badge&&unread&&!layer)readBox();
+        });
+        (options.container||document.getElementById('mapContainer')||document.body).append(button);
+        badge=button;
+      }
+      badge.title=title;badge.setAttribute('aria-label',title);
+      badge.dataset.count=caption;badge.hidden=!!layer;
+    }
+    const count=panel?.querySelector('.postal-unread');
+    if(count)count.textContent='未读 '+unread;
+    const again=panel?.querySelector('.postal-arrived');
+    if(again)again.hidden=!staleList();
+  }
+  function forgetMail(){
+    journey=null;mailRevision=-1;mailOwner='';unread=0;
+    badge?.remove();badge=null;shortcut?.remove();shortcut=null;
+  }
+  function readBox(){
+    if(!initialized||!mailOwner||mailOwner!==scope().account||root.BoxScenes?.loading||root.BoxTravel?.active)return;
+    root.BoxSocial?.closeCard?.();root.BoxSocial?.close?.();root.BoxPrivateChat?.close?.();
+    open('inbox');
+  }
+  function addShortcut(){
+    const wrap=document.querySelector?.('#maimai .mm-wrap'),list=document.querySelector?.('#maimai .mm-list');
+    if(!wrap||!list||shortcut||!wrap.insertBefore)return;
+    const button=node('button','postal-shortcut');
+    button.type='button';
+    button.addEventListener('click',e=>{e.stopPropagation();if(button===shortcut)readBox();});
+    wrap.insertBefore(button,list);shortcut=button;paintCount();
+  }
+  function staleList(){
+    return view==='list'&&folder==='inbox'&&listing&&listing.revision<mailRevision;
+  }
+  function acceptCount(account,revision,n,liveNotice=false){
+    if(!initialized||!account||account!==scope().account||!Number.isSafeInteger(revision)||revision<0||
+      !Number.isSafeInteger(n)||n<0)return false;
+    if(mailOwner!==account){
+      if(layer&&openedScope.account!==account)close(false);
+      mailOwner=account;mailRevision=-1;
+    }
+    if(revision<mailRevision||liveNotice&&revision===mailRevision)return false;
+    mailRevision=revision;unread=n;paintCount();return true;
+  }
+  function common(result,t){if(!result||result.owner?.account!==t.scope.account||!person(result.owner)||result.version!==VERSION||!Number.isSafeInteger(result.revision)||result.revision<0||!Number.isSafeInteger(result.unreadCount)||result.unreadCount<0||!timestamp(result.serverTime))throw Error('信箱身份或记录不匹配，请重新读取。');acceptCount(t.scope.account,result.revision,result.unreadCount);return result;}
   function validateLetter(value,t,full=true,expectedFolder=''){if(!value||!letterId.test(value.id)||!person(value.sender)||!person(value.recipient)||!timestamp(value.createdAt)||(value.readAt!==null&&(!timestamp(value.readAt)||value.readAt<value.createdAt))||value.version!==VERSION||(full?typeof value.text!=='string'||!validText(value.text):typeof value.preview!=='string'))throw Error('信件记录暂不可用，请重试。');const who=t.scope.account;if(value.sender.account!==who&&value.recipient.account!==who||expectedFolder==='inbox'&&value.recipient.account!==who||expectedFolder==='sent'&&value.sender.account!==who)throw Error('信件身份不匹配，请重新读取。');return retractedIds.has(value.id)?{...value,[full?'text':'preview']:'[内容已撤回]'}:value;}
   function newRequestId(){if(typeof root.crypto?.randomUUID==='function')return 'postal_'+root.crypto.randomUUID();return 'postal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)+'_'+Math.random().toString(36).slice(2);}
-  function close(restoreFocus=true){generation++;renderVersion++;cancelRequests();retractedIds.clear();layer?.remove();layer=null;panel=null;openedScope=null;catalog=null;listing=null;detail=null;busy=false;reading=false;pendingSend=null;desiredPeer='';selectedId='';unread=0;draft={recipient:'',text:''};pages=[null];pageIndex=0;message('');const target=returnFocus;returnFocus=null;if(restoreFocus&&target?.isConnected)target.focus?.();return true;}
-  function reset(){close(false);unread=0;return api;}
+  function close(restoreFocus=true){generation++;renderVersion++;cancelRequests();retractedIds.clear();layer?.remove();layer=null;panel=null;openedScope=null;catalog=null;listing=null;detail=null;busy=false;reading=false;pendingSend=null;desiredPeer='';selectedId='';draft={recipient:'',text:''};pages=[null];pageIndex=0;message('');paintCount();const target=returnFocus;returnFocus=null;if(restoreFocus&&target?.isConnected)target.focus?.();return true;}
+  function reset(){forgetMail();close(false);return api;}
   function isolateKey(event){event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key!=='Tab')return;const controls=Array.from(layer?.querySelectorAll('button:not(:disabled),select:not(:disabled),textarea:not(:disabled)')||[]).filter(el=>!el.hidden);if(!controls.length){event.preventDefault();panel?.focus({preventScroll:true});return;}const index=controls.indexOf(document.activeElement);if(index===-1||event.shiftKey&&index===0||!event.shiftKey&&index===controls.length-1){event.preventDefault();controls[event.shiftKey?controls.length-1:0].focus();}}
-  function mount(){if(!scope().account)return false;(options.closePanels||(()=>root.BoxGame?.closePanels?.()))();(options.stop||(()=>root.BoxGame?.stop?.()))();if(!scope().account)return false;openedScope=scope();returnFocus=document.activeElement;layer=node('section','postal-layer');layer.id='postalLayer';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-label','邮局信箱');for(const type of ['click','pointerdown'])layer.addEventListener(type,event=>event.stopPropagation());layer.addEventListener('keydown',isolateKey);(options.container||document.getElementById('mapContainer')||document.body).append(layer);return true;}
-  function composeState(){const text=normalizeText(draft.text);return !!catalog&&!busy&&openedScope?.scene==='mail'&&catalog.friends.some(row=>row.account===draft.recipient)&&validText(text);}
+  function mount(){if(!scope().account)return false;(options.closePanels||(()=>root.BoxGame?.closePanels?.()))();(options.stop||(()=>root.BoxGame?.stop?.()))();if(!scope().account)return false;openedScope=scope();returnFocus=document.activeElement;layer=node('section','postal-layer');layer.id='postalLayer';layer.setAttribute('role','dialog');layer.setAttribute('aria-modal','true');layer.setAttribute('aria-label','邮局信箱');for(const type of ['click','pointerdown'])layer.addEventListener(type,event=>event.stopPropagation());layer.addEventListener('keydown',isolateKey);(options.container||document.getElementById('mapContainer')||document.body).append(layer);paintCount();return true;}
+  // 去邮局只是显式导航：只在本次行程内保存一份内存草稿。
+  // 收件人需重新从好友名单选定；抵达不会自动发送或推进任务。
+  function atMail(){
+    const p=live();
+    return scope().scene==='mail'&&p?.scene==='mail'&&(!root.BoxOnline||
+      root.BoxOnline.ready&&root.BoxOnline.room?.scene==='mail'&&root.BoxOnline.room.server===p.server);
+  }
+  function goToMail(){
+    if(!layer||busy||view!=='compose'||openedScope.scene==='mail'||journey||!sameScope(openedScope))return;
+    const denied=root.BoxGame?.mapPermission?.('mail');
+    if(denied||root.BoxScenes?.loading||root.BoxTravel?.active||!root.BoxGame?.travelTo){
+      message(denied||'现在还不能前往邮局。请稍后再试。',true);render();return;
+    }
+    const trip=journey={from:openedScope,draft:{...draft}};
+    const owner=()=>journey===trip&&initialized&&scope().account===trip.from.account&&scope().server===trip.from.server;
+    function restore(arrived){
+      if(!owner())return;
+      journey=null;
+      if(arrived?scope().scene!=='mail':!sameScope(trip.from))return;
+      if(layer||!mount())return;
+      draft=trip.draft;pendingSend=null;
+      void switchView('compose',draft.recipient);
+      panel?.focus({preventScroll:true});
+    }
+    try{
+      const ok=root.BoxGame.travelTo('mail',{
+        beforeCommit:()=>owner()&&sameScope(trip.from),
+        onReady:()=>restore(true),onCancel:()=>restore(false)
+      });
+      if(ok===false&&owner()){
+        if(layer){journey=null;message('这次未能出发，草稿还在。',true);render();}
+        else restore(false);
+      }
+    }catch{restore(false);}
+  }
+  async function loadRecipients(t){
+    // 从别人小家或上一张图刚到邮局，先等待大世界确认当前位置。
+    if(t.scope.scene==='mail'&&root.BoxOnline?.ensureSceneProfile&&!atMail()){
+      const c=new AbortController();controllers.add(c);
+      const same=()=>layer&&t.generation===generation&&t.render===renderVersion&&
+        t.scope.account===scope().account&&t.scope.server===scope().server&&scope().scene==='mail';
+      try{
+        await root.BoxOnline.ensureSceneProfile({signal:c.signal,isCurrent:same});
+        if(!same()||!atMail())throw Error('邮局位置还未确认，请重新读取好友。');
+      }finally{controllers.delete(c);}
+    }
+    if(!current(t))return null;
+    return request('/api/postal/catalog');
+  }
+  function composeState(){const text=normalizeText(draft.text);return !!catalog&&!busy&&openedScope?.scene==='mail'&&atMail()&&catalog.friends.some(row=>row.account===draft.recipient)&&validText(text);}
   function updateCompose(){if(!layer||view!=='compose')return;const count=layer.querySelector('.postal-count'),send=layer.querySelector('.postal-send');if(count){count.textContent=textLength(draft.text)+' / '+MAX_TEXT+' 字';count.setAttribute('data-over-limit',String(textLength(draft.text)>MAX_TEXT));}if(send){const label=pendingSend?'重试投递':'寄出信件';send.textContent=label;send.setAttribute('aria-label',label);send.disabled=!composeState();}}
   function draftChanged(recipient,text){if(recipient!==draft.recipient||normalizeText(text)!==normalizeText(draft.text))pendingSend=null;draft={recipient,text};updateCompose();}
   function composeBody(body){
-    if(openedScope.scene!=='mail')body.append(node('p','postal-location','请前往邮局寄信。当前场景可以阅读收件箱和已寄出。'));
+    if(openedScope.scene!=='mail'){
+      const line=node('div','postal-location','请前往邮局寄信。可以先写好草稿，到了邮局再确认寄出。');
+      if(root.BoxGame?.travelTo)line.append(action('带草稿去邮局','postal-go',goToMail,busy));
+      body.append(line);
+    }
     if(busy&&!catalog){body.append(node('p','postal-empty','正在读取可收信的好友…'));return;}
     if(!catalog){body.append(node('p','postal-empty','好友名单尚未读取。'));body.append(action('重新读取好友','postal-retry',()=>loadCatalog(),busy));return;}
     const label=node('label','postal-recipient-label','收信好友'),select=node('select','postal-recipient');select.id='postalRecipient';label.htmlFor=select.id;select.setAttribute('aria-label','收信好友');select.disabled=busy;
     const placeholder=node('option','','请选择好友');placeholder.value='';select.append(placeholder);for(const friend of catalog.friends){const item=node('option','',friend.name+'（'+friend.account+'）');item.value=friend.account;select.append(item);}select.value=draft.recipient;
     const textLabel=node('label','postal-text-label','信件正文'),textarea=node('textarea','postal-text');textarea.id='postalText';textLabel.htmlFor=textarea.id;textarea.value=draft.text;textarea.setAttribute('aria-label','信件正文');textarea.setAttribute('aria-describedby','postalCount');textarea.placeholder='写下想寄给好友的话，最多500字。';textarea.disabled=busy;const t=ticket();select.addEventListener('change',()=>{if(layer?.contains(select)&&current(t)&&!busy)draftChanged(select.value,textarea.value);});textarea.addEventListener('input',()=>{if(layer?.contains(textarea)&&current(t)&&!busy)draftChanged(select.value,textarea.value);});
-    const count=node('p','postal-count');count.id='postalCount';const tools=node('div','postal-compose-tools');tools.append(count,action(pendingSend?'重试投递':'寄出信件','postal-send',()=>send(),!composeState()));
-    body.append(label,select,textLabel,textarea,tools);if(!catalog.friends.length)body.append(node('p','postal-friends-empty','暂无可以收信的好友，请先添加好友。'));body.append(action('刷新好友','postal-catalog-refresh',()=>loadCatalog(),busy));
+    const count=node('p','postal-count');count.id='postalCount';
+    const tools=node('div','postal-compose-tools');
+    tools.append(count,action('刷新好友','postal-catalog-refresh',()=>loadCatalog(),busy),
+      action(pendingSend?'重试投递':'寄出信件','postal-send',()=>send(),!composeState()));
+    body.append(label,select,textLabel,textarea,tools);
+    if(!catalog.friends.length)body.append(node('p','postal-friends-empty','暂无可以收信的好友，请先添加好友。'));
   }
   function listBody(body){
     if(busy){body.append(node('p','postal-empty','正在读取'+(folder==='inbox'?'收件箱':'已寄出')+'…'));return;}
     if(!listing){body.append(node('p','postal-empty','信件列表尚未读取。'),action('重新读取信件','postal-retry',()=>loadList(),busy));return;}
     body.append(node('p','postal-list-summary','共 '+listing.total+' 封信 · 第 '+(pageIndex+1)+' 页'));
     if(!listing.letters.length)body.append(node('p','postal-empty',folder==='inbox'?'还没有收到信。':'还没有寄出信。'));
-    const rows=node('div','postal-letters');for(const letter of listing.letters){const peer=folder==='inbox'?letter.sender:letter.recipient,row=action('阅读信件 '+letter.id,'postal-letter-row',()=>openLetter(letter.id));row.replaceChildren(node('strong','postal-letter-peer',(folder==='inbox'?'来自 ':'寄给 ')+peer.name+'（'+peer.account+'）'),node('span','postal-letter-time',date(letter.createdAt)),node('span','postal-letter-preview',letter.preview),node('span','postal-letter-state',letter.readAt===null?'未读':'已读'));row.dataset.letter=letter.id;rows.append(row);}body.append(rows);
+    const rows=node('div','postal-letters');for(const letter of listing.letters){const peer=folder==='inbox'?letter.sender:letter.recipient,row=action('阅读信件 '+letter.id,'postal-letter-row',()=>openLetter(letter.id));row.replaceChildren(node('strong','postal-letter-peer',(folder==='inbox'?'来自 ':'寄给 ')+peer.name+'（'+peer.account+'）'),node('span','postal-letter-time',date(letter.createdAt)),node('span','postal-letter-preview',letter.preview),node('span','postal-letter-state',letter.readAt===null?'未读':'已读'));row.dataset.letter=letter.id;row.querySelector('.postal-letter-state').dataset.unread=String(letter.readAt===null);rows.append(row);}body.append(rows);
     const pagination=node('div','postal-pagination');pagination.append(action('上一页','postal-previous',()=>{pageIndex--;loadList();},pageIndex===0),node('span','','第 '+(pageIndex+1)+' 页'),action('下一页','postal-next',()=>{pages=pages.slice(0,pageIndex+1);pages.push(listing.nextBefore);pageIndex++;loadList();},!listing.hasMore),action('刷新信箱','postal-list-refresh',()=>loadList()));body.append(pagination);
   }
-  function detailBody(body){body.append(action('返回信件列表','postal-back',()=>{view='list';detail=null;reading=false;cancelRequests();message('');render();if(!listing)void loadList();}));if(busy){body.append(node('p','postal-empty','正在读取信件正文…'));return;}if(!detail){body.append(node('p','postal-empty','信件正文尚未读取。'),action('重新读取正文','postal-retry',()=>loadLetter(),busy));return;}const meta=node('div','postal-letter-meta');meta.append(node('p','','寄信人：'+detail.sender.name+'（'+detail.sender.account+'）'),node('p','','收信人：'+detail.recipient.name+'（'+detail.recipient.account+'）'),node('p','','寄出时间：'+date(detail.createdAt)));body.append(meta,node('p','postal-read-state',reading?'正在确认已读…':detail.readAt===null?'未读':'已读 · '+date(detail.readAt)),node('div','postal-letter-text',detail.text));
+  function detailBody(body){body.append(action('返回信件列表','postal-back',()=>{view='list';detail=null;reading=false;cancelRequests();message('');render();if(!listing||staleList())void loadList();}));if(busy){body.append(node('p','postal-empty','正在读取信件正文…'));return;}if(!detail){body.append(node('p','postal-empty','信件正文尚未读取。'),action('重新读取正文','postal-retry',()=>loadLetter(),busy));return;}const meta=node('div','postal-letter-meta');meta.append(node('p','','寄信人：'+detail.sender.name+'（'+detail.sender.account+'）'),node('p','','收信人：'+detail.recipient.name+'（'+detail.recipient.account+'）'),node('p','','寄出时间：'+date(detail.createdAt)));body.append(meta,node('p','postal-read-state',reading?'正在确认已读…':detail.readAt===null?'未读':'已读 · '+date(detail.readAt)),node('div','postal-letter-text',detail.text));
+    if(detail.recipient.account===openedScope.account&&detail.sender.account!==openedScope.account&&
+       !detail.rally&&detail.text!=='[内容已撤回]'){
+      const sender=detail.sender.account;
+      body.append(action('回复小纸条','postal-reply',()=>{
+        if(normalizeText(draft.text)&&draft.recipient!==sender){
+          message('写信页还有一份给别人的草稿，请先回去处理。',true);render();return;
+        }
+        void switchView('compose',sender);
+      },reading));
+    }
     if(detail.rally===true&&detail.recipient.account===openedScope.account&&detail.text!=='[内容已撤回]'&&root.BoxGame?.openRallyMail)
       body.append(action('查看龙虎邀请','postal-back',()=>{close(false);root.BoxGame.openRallyMail();},reading));
     if(detail.recipient.account===openedScope.account&&detail.readAt===null)body.append(action('重试标记已读','postal-read-retry',()=>markRead(),reading));}
   function render(){if(!layer)return;renderVersion++;layer.replaceChildren();layer.setAttribute('aria-busy',String(busy||reading));panel=node('div','postal-panel');panel.tabIndex=-1;panel.append(node('h2','postal-title','邮局信箱'),node('p','postal-subtitle','把想说的话寄给好友'));
-    const tabs=node('div','postal-tabs');for(const [tab,label] of [['compose','写信'],['inbox','收件箱'],['sent','已寄出']]){const button=action(label,'postal-tab',()=>switchView(tab),busy&&view==='compose');button.setAttribute('aria-pressed',String(tab===(view==='compose'?'compose':folder)));tabs.append(button);}tabs.append(node('span','postal-unread','未读 '+unread));panel.append(tabs,action('关闭邮局','postal-close',()=>close()));const body=node('div','postal-body');if(view==='compose')composeBody(body);else if(view==='detail')detailBody(body);else listBody(body);panel.append(body);const status=node('p','postal-status',notice);status.setAttribute('role',errorNotice?'alert':'status');panel.append(status);layer.append(panel);updateCompose();}
-  async function loadCatalog(){if(!layer||busy)return false;cancelRequests();busy=true;catalog=null;message('');render();const t=ticket();try{const raw=await request('/api/postal/catalog');if(!current(t))return false;const result=common(raw,t);const rules=result.rules;if(!rules||rules.maxTextLength!==MAX_TEXT||rules.reconstructed!==true||!Array.isArray(result.friends)||!result.friends.every(person)||new Set(result.friends.map(row=>row.account)).size!==result.friends.length||result.friends.some(row=>row.account===t.scope.account))throw Error('好友名单暂不可用，请重新读取。');catalog=result;if(desiredPeer){draft.recipient=result.friends.some(row=>row.account===desiredPeer)?desiredPeer:'';if(!draft.recipient)message('这位小盒子暂不在可收信的好友名单中。',true);desiredPeer='';}else if(!result.friends.some(row=>row.account===draft.recipient))draft.recipient='';busy=false;render();return true;}catch(error){if(current(t)){busy=false;message(error?.message||'无法读取好友，请重试。',true);render();}return false;}}
+    const tabs=node('div','postal-tabs');for(const [tab,label] of [['compose','写信'],['inbox','收件箱'],['sent','已寄出']]){const button=action(label,'postal-tab',()=>switchView(tab),busy&&view==='compose');button.setAttribute('aria-pressed',String(tab===(view==='compose'?'compose':folder)));tabs.append(button);}if(view==='list'&&folder==='inbox'){
+      const update=action('信箱有变化，点此刷新','postal-arrived',()=>switchView('inbox'),busy);
+      update.hidden=!staleList();tabs.append(update);
+    }
+    tabs.append(node('span','postal-unread','未读 '+unread));panel.append(tabs,action('关闭邮局','postal-close',()=>close()));const body=node('div','postal-body');if(view==='compose')composeBody(body);else if(view==='detail')detailBody(body);else listBody(body);panel.append(body);const status=node('p','postal-status',notice);status.setAttribute('role',errorNotice?'alert':'status');panel.append(status);layer.append(panel);updateCompose();}
+  async function loadCatalog(){if(!layer||busy)return false;cancelRequests();busy=true;catalog=null;message('');render();const t=ticket();try{const raw=await loadRecipients(t);if(!current(t))return false;const result=common(raw,t);const rules=result.rules;if(!rules||rules.maxTextLength!==MAX_TEXT||rules.reconstructed!==true||!Array.isArray(result.friends)||!result.friends.every(person)||new Set(result.friends.map(row=>row.account)).size!==result.friends.length||result.friends.some(row=>row.account===t.scope.account))throw Error('好友名单暂不可用，请重新读取。');catalog=result;if(desiredPeer){draft.recipient=result.friends.some(row=>row.account===desiredPeer)?desiredPeer:'';if(!draft.recipient)message('这位小盒子暂不在可收信的好友名单中。',true);desiredPeer='';}else if(!result.friends.some(row=>row.account===draft.recipient))draft.recipient='';busy=false;render();return true;}catch(error){if(current(t)){busy=false;message(error?.message||'无法读取好友，请重试。',true);render();}return false;}}
   async function loadList(){if(!layer||busy)return false;cancelRequests();busy=true;listing=null;message('');render();const t=ticket(),before=pages[pageIndex],expectedFolder=folder,path='/api/postal/letters?folder='+expectedFolder+(before?'&before='+encodeURIComponent(before):'')+'&limit='+PAGE_SIZE;try{const raw=await request(path);if(!current(t))return false;const result=common(raw,t);if(result.folder!==expectedFolder||!Array.isArray(result.letters)||result.letters.length>PAGE_SIZE||!Number.isSafeInteger(result.total)||result.total<0||result.limit!==PAGE_SIZE||typeof result.hasMore!=='boolean'||(result.hasMore?result.letters.length===0||result.nextBefore!==result.letters.at(-1).id:result.nextBefore!==null))throw Error('信件列表暂不可用，请重试。');result.letters=result.letters.map(value=>validateLetter(value,t,false,expectedFolder));listing=result;busy=false;render();return true;}catch(error){if(current(t)){busy=false;message(error?.message||'无法读取信件，请重试。',true);render();}return false;}}
   let selectedId='';
   function openLetter(id){if(busy||!letterId.test(id))return false;selectedId=id;view='detail';detail=null;message('');return loadLetter();}
   async function loadLetter(){if(!layer||busy||!letterId.test(selectedId))return false;cancelRequests();busy=true;detail=null;message('');render();const t=ticket(),id=selectedId;try{const raw=await request('/api/postal/letters/'+encodeURIComponent(id));if(!current(t))return false;const result=common(raw,t);const letter=validateLetter(result.letter,t,true,folder);if(letter.id!==id)throw Error('信件记录不匹配，请重试。');detail=letter;busy=false;render();if(letter.recipient.account===t.scope.account&&letter.readAt===null)void markRead();return true;}catch(error){if(current(t)){busy=false;message(error?.message||'无法读取正文，请重试。',true);render();}return false;}}
-  async function markRead(){if(!layer||view!=='detail'||reading||!detail||detail.recipient.account!==openedScope.account||detail.readAt!==null)return false;reading=true;message('');render();const t=ticket(),id=detail.id;try{const raw=await request('/api/postal/read',{method:'POST',body:{id}});if(!current(t))return false;const result=common(raw,t);const letter=validateLetter(result.letter,t);if(letter.id!==id||letter.readAt===null||typeof result.changed!=='boolean')throw Error('已读状态暂未确认，请重试。');detail=letter;if(listing)listing.letters=listing.letters.map(row=>row.id===id?{...row,readAt:letter.readAt}:row);reading=false;render();return true;}catch(error){if(current(t)){reading=false;message(error?.message||'无法确认已读，请重试。',true);render();}return false;}}
+  async function markRead(){if(!layer||view!=='detail'||reading||!detail||detail.recipient.account!==openedScope.account||detail.readAt!==null)return false;reading=true;message('');render();const t=ticket(),id=detail.id;try{const raw=await request('/api/postal/read',{method:'POST',body:{id}});if(!current(t))return false;const result=common(raw,t);const letter=validateLetter(result.letter,t);if(letter.id!==id||letter.readAt===null||typeof result.changed!=='boolean')throw Error('已读状态暂未确认，请重试。');detail=letter;if(listing){
+      if(result.revision===listing.revision+1&&result.changed){
+        listing.revision=result.revision;listing.unreadCount=result.unreadCount;
+      }
+      listing.letters=listing.letters.map(row=>row.id===id?{...row,readAt:letter.readAt}:row);
+    }reading=false;render();return true;}catch(error){if(current(t)){reading=false;message(error?.message||'无法确认已读，请重试。',true);render();}return false;}}
   async function send(){if(!layer||view!=='compose'||!sameScope(openedScope)||!composeState())return false;const text=normalizeText(draft.text),recipient=draft.recipient;if(!pendingSend||pendingSend.recipient!==recipient||pendingSend.text!==text)pendingSend={recipient,text,requestId:newRequestId(),version:VERSION};const body={...pendingSend};busy=true;message('正在投递信件，请稍候…');render();const t=ticket();try{const raw=await request('/api/postal/send',{method:'POST',body});if(!current(t))return false;const result=common(raw,t);const withdrawn=retractedIds.has(result.letter?.id),letter=validateLetter(result.letter,t),receipt=result.postalSend,c=receipt?.context;if(letter.sender.account!==t.scope.account||letter.recipient.account!==recipient||letter.text!==text&&!(withdrawn&&letter.text==='[内容已撤回]')||!receiptId.test(receipt?.receiptId)||receipt.version!==VERSION||receipt.requestId!==body.requestId||typeof receipt.replayed!=='boolean'||typeof receipt.taskAdvanced!=='boolean'||!/^[a-f0-9]{64}$/.test(receipt.contentHash)||!c||c.account!==t.scope.account||c.scene!=='mail'||c.server!==t.scope.server||String(c.visitOwner||t.scope.account)!==t.scope.visitOwner)throw Error('投递回执暂未确认，请使用原信重试。');busy=false;pendingSend=null;if(!withdrawn)draft.text='';message(withdrawn?'信件已投递，内容已因违规撤回。草稿已保留。':'信件已成功投递给 '+letter.recipient.name+'（'+recipient+'）。',withdrawn);render();const refresh=options.refreshMissions||(()=>root.BoxMissions?.refresh?.());try{Promise.resolve(refresh()).catch(()=>{});}catch(_){}return true;}catch(error){if(current(t)){busy=false;message(error?.message||'投递尚未确认，请重试。重试会使用同一投递编号。',true);render();}return false;}}
   function switchView(next,peer){if(!layer||busy&&view==='compose')return false;cancelRequests();busy=false;reading=false;detail=null;message('');if(next==='compose'){view='compose';if(peer!==undefined)desiredPeer=String(typeof peer==='object'?peer?.account||'':peer||'');return loadCatalog();}folder=next==='sent'?'sent':'inbox';view='list';pages=[null];pageIndex=0;return loadList();}
-  function open(next='compose'){if(!initialized)init();if(!scope().account)return false;if(layer&&!sameScope(openedScope))close(false);if(!layer&&!mount())return false;if(busy&&(view==='compose'||next===folder)){panel?.focus({preventScroll:true});return true;}void switchView(next);panel?.focus({preventScroll:true});return true;}
-  function openCompose(peer){if(!initialized)init();if(!scope().account)return false;if(layer&&!sameScope(openedScope))close(false);if(!layer&&!mount())return false;if(view==='compose'&&busy){panel?.focus({preventScroll:true});return true;}void switchView('compose',peer);panel?.focus({preventScroll:true});return true;}
+  function open(next='compose'){journey=null;if(!initialized)init();if(!scope().account)return false;if(layer&&!sameScope(openedScope))close(false);if(!layer&&!mount())return false;if(busy&&(view==='compose'||next===folder)){panel?.focus({preventScroll:true});return true;}void switchView(next);panel?.focus({preventScroll:true});return true;}
+  function openCompose(peer){journey=null;if(!initialized)init();if(!scope().account)return false;if(layer&&!sameScope(openedScope))close(false);if(!layer&&!mount())return false;if(view==='compose'&&busy){panel?.focus({preventScroll:true});return true;}void switchView('compose',peer);panel?.focus({preventScroll:true});return true;}
   function onRealtime(packet){
+    if(packet?.type==='postal-unread')return acceptCount(packet.account,packet.revision,packet.unreadCount,true);
     const id=packet?.context?.id,peer=packet?.context?.peer;
     if(!layer||!sameScope(openedScope)||packet?.type!=='moderation-retracted'||packet.account!==openedScope.account||packet.channel!=='postal'||!letterId.test(id)||typeof peer!=='string'||!peer||peer===openedScope.account||retractedIds.has(id))return false;
     retractedIds.add(id);if(retractedIds.size>300)retractedIds.delete(retractedIds.values().next().value);
@@ -81,7 +219,34 @@
     task.then(()=>{if(layer&&generation===token&&sameScope(openedScope)&&view===expectedView&&folder===expectedFolder&&selectedId===expectedId)showNotice();});return true;
   }
   function listen(type,fn){root.addEventListener(type,fn);listeners.push([type,fn]);}
-  function init(config={}){reset();options=config;initialProfile=config.profile||null;if(!initialized){listen('box:profile',event=>{initialProfile=event.detail||null;if(layer&&!sameScope(openedScope))close(false);if(!event.detail?.account)reset();});for(const type of ['box:scenechanged','box:scenechanging','pagehide'])listen(type,()=>close(false));}initialized=true;return api;}
+  function init(config={}){
+    reset();options=config;initialProfile=config.profile||null;
+    if(!initialized){
+      listen('box:profile',event=>{
+        initialProfile=event.detail||null;
+        if(!initialProfile?.account){reset();return;}
+        const here=scope();
+        if(here.account!==mailOwner){reset();mailOwner=here.account;addShortcut();}
+        if(journey&&(here.account!==journey.from.account||here.server!==journey.from.server))journey=null;
+        if(!layer)return;
+        // 刚从别人的小家到邮局，服务器确认到站后会清掉旧的拜访者字段。
+        if(view==='compose'&&busy&&!catalog&&here.scene==='mail'&&openedScope.scene==='mail'&&
+          here.account===openedScope.account&&here.server===openedScope.server&&
+          here.visitOwner===here.account&&openedScope.visitOwner!==here.account&&atMail()){
+          Object.assign(openedScope,here);
+        }
+        if(!sameScope(openedScope))close(false);else if(view==='compose')updateCompose();
+      });
+      listen('box:scenechanged',()=>{
+        if(journey&&scope().scene!=='mail')journey=null;
+        close(false);
+      });
+      listen('box:scenechanging',()=>close(false));
+      for(const name of ['box:logout','pagehide'])listen(name,reset);
+      for(const name of ['box:room-ready','box:online-count'])listen(name,()=>{if(layer)updateCompose();});
+    }
+    initialized=true;mailOwner=scope().account;if(mailOwner)addShortcut();return api;
+  }
   function destroy(){reset();for(const [type,fn] of listeners)root.removeEventListener(type,fn);listeners.length=0;options={};initialProfile=null;initialized=false;return true;}
   const api={init,open,openCompose,close,reset,destroy,onRealtime,get visible(){return !!layer;},get busy(){return busy||reading;},get unread(){return unread;}};root.BoxPost=api;
 })(window);

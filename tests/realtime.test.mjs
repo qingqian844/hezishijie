@@ -240,3 +240,26 @@ test('湿地足球 · 好友从大世界接受邀请，比赛按真实连接同�
   packet(a,'drop');packet(c,'watch');
   await wait(c,'roomList',r=>!r.rooms.length);
 });
+
+test('小纸条：上线补读、异地收信与已读只推收件人的计数，不广播信件或发信人',async t=>{
+  const f=await fixture(t);
+  let revision=3,unreadCount=1;
+  f.store.getPostalNotice=account=>({account,revision,unreadCount,other:'不应发送'});
+  const a=await f.connect(),b=await f.connect('sid=b'),c=await f.connect('sid=c');
+  assert.deepEqual(await b.wait('postal-unread'),{type:'postal-unread',account:'1002',revision,unreadCount});
+  await a.join('coffee');await b.join('1',2);await c.join('1',2);
+  const event={type:'postal-letter',accounts:['1001','1002'],actor:'1001',letter:{
+    sender:{account:'1001',name:'发件人'},recipient:{account:'1002',name:'收件人'},text:'信件正文'}};
+  const count=p=>p.log.filter(m=>m.type==='postal-unread').length;
+  revision++;unreadCount++;
+  await f.realtime.notifyPostal({...event,actor:'1003'});
+  await f.realtime.notifyPostal({...event,accounts:['1001','1003']});
+  await f.realtime.notifyPostal(event);
+  assert.deepEqual(await b.wait('postal-unread',p=>p.revision===4),{type:'postal-unread',account:'1002',revision,unreadCount});
+  assert.deepEqual([a,b,c].map(count),[1,2,1]);
+  revision++;unreadCount--;
+  await f.realtime.notifyPostal({...event,actor:'1002',type:'postal-read'});
+  assert.equal((await b.wait('postal-unread',p=>p.revision===5)).unreadCount,1);
+  assert.deepEqual([a,b,c].map(count),[1,3,1]);
+  f.revoke('sid=b');await f.realtime.notifyPostal(event);assert.equal(count(b),3);
+});

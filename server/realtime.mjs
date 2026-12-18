@@ -300,6 +300,21 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     // Segment bans apply immediately to every current connection in that segment.
     for(const peer of [...clients.values()])if(!peer.removed){try{store.assertIpAllowed?.(peer.ip);}catch(error){const status=store.getModerationStatus(peer.account,peer.ip);send(peer,{type:'moderation',...status,channel:job.channel,eventId:job.eventId,action:'ip-banned',message:'当前网络已封禁24小时'});kick(peer,4003,'Network temporarily banned');}}
   }
+  function mailbox(c){
+    if(disposed||c.removed||accounts.get(c.account)!==c||!store.getPostalNotice)return;
+    try{
+      const info=store.getPostalNotice(c.account);
+      if(info.account===c.account)send(c,{type:'postal-unread',account:c.account,revision:info.revision,unreadCount:info.unreadCount});
+    }catch{ /* 通知失败时仍可在信箱查看；下次连接重新读取。 */ }
+  }
+  async function notifyPostal(event){
+    if(disposed||!['postal-letter','postal-read'].includes(event?.type))return;
+    const {sender,recipient}=event.letter||{},recipientId=recipient?.account;
+    if(!recipientId||sender?.account===recipientId||!event.accounts?.includes(recipientId)||
+       event.actor!==(event.type==='postal-read'?recipientId:sender?.account))return;
+    const c=accounts.get(recipientId);
+    if(c&&!c.removed&&await authenticated(c))mailbox(c);
+  }
   async function notifyPrivateChat(event){
     if(disposed||!['private-chat-message','private-chat-read'].includes(event?.type))return;
     for(const account of new Set(event.accounts||[])){
@@ -580,6 +595,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       const account=String(session.account),old=accounts.get(account);if(old)kick(old,4009,'Connected in another tab');
       const c={ws,account,ip,cookie,sessionId:session.sessionId,profile:session.profile,room:null,owner:'',server:1,scene:'',x:512,y:400,direction:5,moving:false,pose:null,alive:true,buckets:{},removed:false,credit:80,moveAt:Date.now(),saved:0,queue:Promise.resolve(),pending:0,violations:0};
       clients.set(ws,c);accounts.set(account,c);observeOnline(c);send(c,{type:'ready',account});
+      mailbox(c);
       try{const queued=store.enqueueModeration?.({account,ip,channel:'nickname',text:session.profile.name,eventId:'nickname:restore:'+account,context:{}});for(const profile of queued?.profiles||[])updateProfile(profile);}catch{error(c,'MODERATION_UNAVAILABLE','昵称审核暂时繁忙，将在下次登录重试');}
       if(store.getModerationStatus)send(c,{type:'moderation-status',...store.getModerationStatus(account,ip)});
       ws.on('pong',async()=>{if(disposed||c.removed||accounts.get(c.account)!==c)return;c.alive=true;if(await authenticated(c))observeOnline(c);});
@@ -599,7 +615,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
-  return {getCounts,getOnlinePlayers,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
+  return {getCounts,getOnlinePlayers,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyPostal,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
     if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);soccer.close();store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));

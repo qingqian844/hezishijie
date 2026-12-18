@@ -347,7 +347,8 @@ test('scene API preserves boolean load, async navigate, immediate bootstrap/fall
 
 test('central-station travel prepares real decoded room art and retains immediate commit while ordinary exits use the loader', () => {
   const game = fs.readFileSync(path.join(legacy, 'local-game.js'), 'utf8');
-  assert.match(game, /if\(!window\.BoxTravel\|\|scene!=='1'&&!sightseeing\)return window\.BoxScenes\?\.load\(id,beforeCommit\|\|onReady\?\{beforeCommit,onReady\}:undefined\)/);
+  assert.match(game, /if\(!window\.BoxTravel\|\|scene!=='1'&&!sightseeing\)\{\s*if\(!onCancel\|\|!window\.BoxScenes\?\.navigate\)return window\.BoxScenes\?\.load\(id,beforeCommit\|\|onReady\?\{beforeCommit,onReady\}:undefined\)/);
+  assert.match(game, /BoxScenes\.navigate\(id,\{beforeCommit,onReady\}\)\.then\(ok=>\{if\(!ok\)onCancel\(\);\},onCancel\)/);
   assert.match(game, /if\(beforeCommit\?\.\(\)===false\)return false;return window\.BoxScenes\.load\(id,\{immediate:true\}\)/);
   const travel = fs.readFileSync(path.join(legacy, 'local-travel.js'), 'utf8');
   assert.match(travel, /Promise\.all\([^;]*BoxScenes\.prepare\(target\)/);
