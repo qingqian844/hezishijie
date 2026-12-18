@@ -1097,6 +1097,9 @@
     if(id==='festivalBooth'&&scene==='newYearPlaza'){
       stop();return openYinweiFrame('canvas/festival/index.html','欢乐闹新年',scene);
     }
+    if(id==='kungFuPost'&&scene==='9'){
+      stop();return openYinweiFrame('canvas/kung-fu/index.html?v=video-192','木人桩练功',scene);
+    }
     if(id==='tigerCat'&&scene==='gamehall'){
       stop();return openYinweiFrame('canvas/tiger-cat/index.html?v=video-191','虎猫赛跑',scene);
     }

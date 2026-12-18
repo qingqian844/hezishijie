@@ -4,6 +4,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
   if(app==='whisper')code=code.replace(/import \{(.+?)\} from '\.\/training\.mjs\?v=video-\d+';/,"const {$1}=window.WhisperBoard;");
   if(app==='energy')code=code.replace(/import \{(.+?)\} from '\.\/rings\.mjs\?v=video-\d+';/,"const {$1}=window.EnergyBoard;");
   if(app==='cherry')code=code.replace(/import \{(.+?)\} from '\.\/orbit\.mjs\?v=video-\d+';/,"const {$1}=window.CherryOrbit;");
+  if(app==='kung-fu')code=code.replace(/import \{(.+?)\} from '\.\/training\.mjs\?v=video-\d+';/,"const {$1}=window.KungFu;");
   if(app==='tiger-cat')code=code.replace(/import \{(.+?)\} from '\.\/course\.mjs\?v=video-\d+';/,"const {$1}=window.TigerTrack;");
   if(app==='red-run')code=code.replace(/import \{(.+?)\} from '\.\/course\.mjs\?v=video-\d+';/,"const {$1}=window.RedCourse;");
   if(app==='arcade')code=code.replace(/import \{(.+?)\} from '\.\/board\.mjs\?v=video-\d+';/,"const {$1}=window.ArcadeBoard;");

@@ -2186,6 +2186,11 @@
         "id": "tangList",
         "type": 0,
         "label": "堂花名册"
+      },
+      {
+        "id": "kungFuPost",
+        "type": 0,
+        "label": "木人桩练功"
       }
     ],
     "doors": []

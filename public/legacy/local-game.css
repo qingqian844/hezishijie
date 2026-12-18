@@ -400,3 +400,6 @@ body{position:relative}
 #mapContainer>#homeTree{background-image:url('canvas/home-tree/tree.svg');background-size:auto 139px;z-index:143}
 
 #mapContainer>#tigerCat{background-image:url('canvas/tiger-cat/racer.svg');background-size:94px auto;z-index:170}
+
+#mapContainer>#kungFuPost{align-items:flex-start;padding-top:9px;color:#fff6a3;z-index:143}
+#mapContainer>#kungFuPost:before{content:'';position:absolute;left:21px;top:5px;width:111px;height:30px;border:2px solid #f9bd61;background:#5d1f12;border-radius:16px;z-index:-1}

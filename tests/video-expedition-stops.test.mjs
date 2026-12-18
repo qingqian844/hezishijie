@@ -659,3 +659,10 @@ test('游戏大棚 · 虎猫赛跑入口与机器分开，离开大棚不再开�
  for(const id of ['clawMachine','pinball','jigsaw','sokoban','tetris','tetris2','gamehallO'])assert.ok(get(id).isConnected);
  load('1');const n=h.calls.length;spot.click();assert.equal(h.calls.length,n);
 });
+
+test('昆塔山洞木人桩旁能练功，不挤占堂花名册与锦囊',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});load('9');const post=get('kungFuPost');
+ assert.equal(post.tabIndex,0);post.click();assert.match(h.calls.at(-1)[1],/^canvas\/kung-fu\/index\.html/);
+ for(const id of ['tangList','jinnang'])assert.ok(get(id).isConnected);
+ load('tang');const n=h.calls.length;post.click();assert.equal(h.calls.length,n);
+});
