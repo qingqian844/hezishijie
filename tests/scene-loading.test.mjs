@@ -749,3 +749,27 @@ test('职业帽互动在首次请教时按需加载；脚本失败可重试，�
   vm.runInContext(fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8'),h.context);
   tags[1].onload();await retry;await api.prepareHatSkills();assert.equal(tags.length,2);
 });
+
+test('farm-only activities: load on arrival, retry one missing module, keep visitor read-only and use live callbacks',async()=>{
+  const h=harness(),w=h.context,doc=w.document,tags=[];
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8');
+  assert.match(html,/id="farmActivitiesAnchor"/);
+  assert.doesNotMatch(html,/src="local-farm-(guide|flip|delivery)\.js/);
+  const anchor=doc.createElement('meta');anchor.id='farmActivitiesAnchor';h.body.append(anchor);
+  doc.head={appendChild(node){tags.push(node);node.remove=()=>{};}};
+  const prepare=w.BoxSceneLoading.prepareStyles,events=[];
+  w.BoxAPI={getProfile:()=>({account:'alice',scene:'farm'})};w.BoxFarm={ownerAccount:'visitor',refresh:()=>events.push('refresh')};
+  w.BoxGame={closePanels:()=>events.push('close'),stop:()=>events.push('stop')};
+  await prepare('tang');assert.equal(tags.length,0);
+  const p=prepare('farm'),q=prepare('farm');
+  assert.deepEqual(tags.map(t=>t.src.split('?')[0]),['local-farm-guide.js','local-farm-delivery.js','local-farm-flip.js']);
+  for(const tag of tags)assert.ok(fs.existsSync(path.join(legacy,tag.src.split('?')[0])));
+  const registered={},module=key=>({init(value){registered[key]=value;},setOwner(value){registered[key].owner=value;}});
+  w.BoxFarmGuide=module('guide');w.BoxFarmDelivery=module('delivery');
+  tags[0].onload();tags[1].onload();tags[2].onerror();await assert.rejects(p,/幸运格子/);await assert.rejects(q,/幸运格子/);
+  assert.equal(registered.guide.owner,'visitor');assert.equal(registered.delivery.owner,'visitor');
+  w.BoxFarm.ownerAccount='';const back=prepare('farm');assert.equal(tags.length,4);
+  w.BoxFarmFlip=module('flip');tags[3].onload();await back;await prepare('farm');assert.equal(tags.length,4);
+  assert.equal(registered.delivery.owner,'');assert.equal(registered.flip.profile.account,'alice');
+  registered.flip.stopMovement();registered.flip.onReward();assert.deepEqual(events,['close','stop','refresh']);
+});

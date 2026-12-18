@@ -44,6 +44,12 @@
     ['book',['local-library.js?v=video-112','BoxLibrary','图书角']],
     ['newYearPlaza',['local-plaza.js?v=video-105','BoxPlaza','烟火大会']]
   ]),scripts=new Map();
+  function initFarm(module){
+    const profile=root.BoxAPI?.getProfile?.();
+    module.init({profile,stopMovement:()=>{root.BoxGame.closePanels();root.BoxGame.stop();},onReward:()=>root.BoxFarm.refresh()});
+    // Visiting someone else's farm may have been selected before this script arrived.
+    module.setOwner?.(root.BoxFarm?.ownerAccount||'');
+  }
   function styleJobs(scene){
     const jobs=groups.filter(g=>g.rooms.includes(scene)).flatMap(loadGroup);
     if(marketRooms.includes(scene)&&root.document.getElementById('fleaStylesAnchor'))jobs.push(
@@ -52,6 +58,11 @@
     );
     if(fieldRooms.includes(scene)&&root.document.getElementById('fieldStylesAnchor')){
       jobs.push(loadActivity('local-station-interactions.js?v=video-157','BoxStationInteractions','物件互动','init'));
+    }
+    if(scene==='farm'&&root.document.getElementById('farmActivitiesAnchor')){
+      jobs.push(loadActivity('local-farm-guide.js?v=video-36','BoxFarmGuide','农场攻略','init').then(()=>initFarm(root.BoxFarmGuide)),
+        loadActivity('local-farm-delivery.js?v=video-131','BoxFarmDelivery','农场送货','init').then(()=>initFarm(root.BoxFarmDelivery)),
+        loadActivity('local-farm-flip.js?v=video-53','BoxFarmFlip','幸运格子','init').then(()=>initFarm(root.BoxFarmFlip)));
     }
     if(activities.has(scene))jobs.push(loadActivity(...activities.get(scene)));
     return jobs;

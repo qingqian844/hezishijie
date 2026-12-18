@@ -38,7 +38,12 @@
       if(generation!==epoch||!layer||account()!==openedAccount)return true;
       if(data.profile?.account!==openedAccount)throw Error('堂操作账号已改变，请重新打开');root.BoxAPI.adopt?.(data.profile);
       if(data.revokedRoom&&currentRoom?.teamId===data.revokedRoom.teamId)clearRoom();
-      selected=data.team||null;closeOverlay();busy=false;await refresh();if(generation!==epoch||!layer)return true;
+      selected=data.team||null;closeOverlay();busy=false;
+      if(mode==='residence'&&body.action==='announcement'){
+        if(selected?.id!==currentRoom?.teamId||selected.owner?.account!==openedAccount){close();return false;}
+        list={...list,teams:[selected],membership:data.membership};render();
+      }else await refresh();
+      if(generation!==epoch||!layer)return true;
       status(data.message||'已保存');if(confirmSuccess)messageDialog(data.message||'申请成功，请耐心等待！');return true;
     }catch(e){if(generation===epoch&&layer){status(errorText(e),true);const own=overlay?.querySelector('.teams-dialog-error');if(own)own.textContent=errorText(e);}return false;}
     finally{if(generation===epoch){busy=false;lock();}}
@@ -125,8 +130,72 @@
     if(owner||deputy){const requests=make('div','teams-requests');requests.append(make('h4','','入堂申请'));if(!selected.applications?.length)requests.append(make('p','','暂时没有新的申请'));for(const req of selected.applications||[]){const row=make('div','teams-request');row.append(make('span','',req.applicant.name+'（'+req.applicant.account+'）'),button('teams-small-button','同意',()=>action({action:'respond',requestId:req.id,decision:'accept'})),button('teams-small-button secondary','拒绝',()=>action({action:'respond',requestId:req.id,decision:'reject'})));requests.append(row);}body.append(requests);}
     const tools=make('div','teams-manage-tools');if(owner){const tokenOwned=root.BoxAPI?.getProfile?.()?.inventory?.items?.some(row=>Array.isArray(row)&&String(row[1])==='12132');tools.append(button('teams-button','修改公告',announcementDialog),unavailable(button('teams-button','散堂令 · 1币',()=>confirmDialog('购买散堂令','花费1盒币购买一枚散堂令，用于解散自己的堂。',()=>action({action:'buyDisbandToken'}))),!!tokenOwned),button('teams-button danger','解散堂',()=>confirmDialog('解散堂','需要消耗一枚散堂令。解散后堂成员和申请将清除，驻地会关闭，确定吗？',()=>action({action:'disband',confirmed:true}))));}else {if(deputy)tools.append(button('teams-button','修改公告',announcementDialog));tools.append(button('teams-button','退出堂',()=>confirmDialog('退出堂','确定退出这个堂吗？',()=>action({action:'leave'}))));}tools.append(button('teams-button','去堂驻地',()=>visit()));body.append(tools);return body;
   }
+  const hallStops=['tangFlag','tangNotice','tangTreasury','tangCombat','tangWeapon','tangBattle','tangReport'];
+  let bulletin=null;
+  function renderResidence(){
+    const body=make('section','teams-addon-body teams-residence');
+    if(!selected){body.append(make('p','',notice||'正在查看堂驻地…'));return body;}
+    const team=selected,member=list.membership?.id===team.id&&['member','owner'].includes(team.relation);
+    body.append(make('h3','',team.name+' · '+(bulletin?'巨蚊兽情报':('堂驻地 Lv.'+team.level))));
+    const nav=make('div','residence-actions');
+    if(bulletin){
+      body.append(make('p','residence-news',bulletin.broadcast),
+        make('p','','土鱼沟告示：每日 15:00–16:00、19:00–20:00。戴好阵营帽、备好弹药再到场。时段开始不代表已经召集。'));
+      if(bulletin.serverTimeText)body.append(make('p','','情报时间（北京）：'+bulletin.serverTimeText));
+      nav.append(button('teams-button','刷新情报',()=>{close();openResidence('tangReport');}));
+    }else{
+      body.append(make('p','residence-news',team.announcement||'堂主人还没有写公告。'),
+        make('p','','堂主人：'+team.owner.name+'　 堂战：'+team.battle.wins+' 胜 / '+team.battle.draws+' 平 / '+team.battle.losses+' 负'),
+        make('h4','','堂成员 '+team.memberCount+' / '+team.maxMembers));
+      const people=make('div','residence-members');
+      for(const m of team.members){
+        const role=m.role==='owner'?'堂主':m.rank==='deputy'?'副堂主':'成员';
+        const row=make('div','',role+' · ');
+        row.append(root.BoxSocial?.openCard?button('teams-owner',m.name,()=>root.BoxSocial.openCard(m.account)):make('span','',m.name));
+        people.append(row);
+      }
+      body.append(people);
+      if(member){
+        nav.append(button('teams-button','堂金库',()=>openAddon('growth',team.id)),
+          button('teams-button','唛群',()=>openAddon('chat',team.id)),button('teams-button','堂战',openCombat));
+        if(team.relation==='owner')nav.append(button('teams-button','修改公告',announcementDialog));
+      }else body.append(make('p','residence-hint','你正在参观这个堂。金库、堂器、唛群和堂战只对本堂成员开放。'));
+    }
+    nav.append(button('teams-button','打开花名册',()=>{query=draft=team.name;page=1;directory();}));
+    body.append(nav);return body;
+  }
+  async function openResidence(id){
+    const room=currentRoom;
+    if(layer||!room||(root.BoxScenes?.current&&root.BoxScenes.current!=='tang'))return;
+    root.BoxGame?.stop?.();
+    // A visitor may belong to a different hall. Never use the directory's
+    // default selection or the visitor's membership to identify this room.
+    open(true);
+    const t=addonTicket(),version=roomVersion;
+    const current=()=>addonCurrent(t)&&room===currentRoom&&version===roomVersion;
+    try{
+      const [data,,report]=await Promise.all([
+        root.BoxAPI.request('/api/teams/'+room.teamId,{adoptProfile:false}),catalogLoad(),
+        id==='tangReport'?root.BoxAPI.request('/api/community/mosquitoes',{adoptProfile:false}):null
+      ]);
+      if(!current())return;
+      const team=data.team;verifiedRoom(team?.room,room);
+      if(team.id!==room.teamId||team.owner?.account!==room.owner||!Array.isArray(team.members))throw Error('堂驻地资料已更新，请重新进入');
+      if(id==='tangReport'&&!report?.broadcast)throw Error('情报暂时没有连接，请重试');
+      list={...data,teams:[team],page:1,pages:1,total:1};selected=team;bulletin=report;
+      render();
+      if(data.membership?.id!==room.teamId||!['member','owner'].includes(team.relation))return;
+      if(id==='tangTreasury'||id==='tangWeapon')return openAddon('growth',room.teamId);
+      if(id==='tangCombat'||id==='tangBattle')return openCombat();
+    }catch(e){
+      if(!current())return;
+      status(errorText(e),true);render();
+      panel.append(button('teams-button teams-retry','重试',()=>{close();openResidence(id);}));
+    }
+  }
   function render(){if(!panel)return;panel.replaceChildren();const banner=make('h2','teams-banner','堂花名册');panel.append(banner,button('teams-close','×',()=>{if(!busy)close();}));
-    if(mode==='growth'){panel.append(renderGrowth());}
+    if(mode==='residence'){panel.append(renderResidence());}
+    else if(mode==='growth'){panel.append(renderGrowth());}
     else if(mode==='chat'){panel.append(renderChat());}
     else if(mode==='manage'&&selected&&['owner','member'].includes(selected.relation)){panel.append(renderManage());}
     else {mode='directory';const search=make('form','teams-search'),input=make('input','teams-search-input');input.value=draft;input.maxLength=48;input.addEventListener('input',()=>{draft=input.value;});input.placeholder='输入堂名';input.setAttribute('aria-label','输入堂名');const submit=button('teams-search-button','查找',()=>search.requestSubmit());search.append(make('span','teams-total','目前共有：'+(list?.total??'—')+'个堂'),input,submit);search.addEventListener('submit',e=>{e.preventDefault();if(busy)return;query=draft=input.value;page=1;refresh().catch(err=>status(errorText(err),true));});panel.append(search);
@@ -136,16 +205,17 @@
       const paging=make('div','teams-paging'),previous=button('teams-page','‹',()=>{if(page>1){page--;refresh().catch(e=>status(errorText(e),true));}}),next=button('teams-page','›',()=>{if(page<(list?.pages||0)){page++;refresh().catch(e=>status(errorText(e),true));}});previous.setAttribute('aria-label','上一页');next.setAttribute('aria-label','下一页');unavailable(previous,page<=1);unavailable(next,page>=(list?.pages||0));paging.append(previous,make('span','',(list?.pages?page:0)+'/'+(list?.pages||0)),next);panel.append(paging);}
     const msg=make('p','teams-status',notice);msg.setAttribute('role','status');panel.append(msg);renderAddonNav();lock();
   }
-  async function open(){if(!initialized)init();if(layer)return true;epoch++;const generation=epoch;openedAccount=account();returnFocus=document.activeElement;query=draft='';page=1;list=null;selected=null;notice='';busy=false;mode='directory';
+  async function open(hall=false){if(!initialized)init();if(layer)return true;epoch++;const generation=epoch;openedAccount=account();returnFocus=document.activeElement;query=draft='';page=1;list=null;selected=null;notice='';busy=false;bulletin=null;mode=hall===true?'residence':'directory';
     layer=make('section','teams-layer');layer.id='teamsLayer';layer.addEventListener('pointerdown',stop);layer.addEventListener('click',stop);layer.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(!busy){if(overlay)closeOverlay();else close();}}else if(e.key==='Tab'){const scope=overlay||panel,items=[...scope.querySelectorAll('button,input,textarea')].filter(el=>!el.disabled);if(!items.length){e.preventDefault();return;}const index=items.indexOf(document.activeElement);if(e.shiftKey&&index<=0){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&index===items.length-1){e.preventDefault();items[0].focus();}}});
     panel=make('section','teams-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-label','堂花名册');panel.setAttribute('aria-modal','true');panel.tabIndex=-1;layer.append(panel);($('#mapContainer')||document.body).append(layer);render();panel.focus({preventScroll:true});
+    if(hall===true)return true;
     try{await Promise.all([catalogLoad(),refresh()]);if(generation!==epoch||!layer)return false;render();return true;}catch(e){if(generation===epoch&&panel){status(errorText(e),true);panel.append(button('teams-button teams-retry','重试',()=>{close();open();}));}return false;}
   }
-  function handleHotspot(id){if(['coster','coster_xm','teamList','tangList','tangMember','kuntaMemberList','app_516','createTang','app_517'].includes(String(id))){open().then(()=>{if(['createTang','app_517'].includes(String(id))&&layer)createDialog();});return true;}return false;}
+  function handleHotspot(id){if(hallStops.includes(id)){openResidence(id);return true;}if(['coster','coster_xm','teamList','tangList','tangMember','kuntaMemberList','app_516','createTang','app_517'].includes(String(id))){open().then(()=>{if(['createTang','app_517'].includes(String(id))&&layer)createDialog();});return true;}return false;}
   function addonTicket(){return {epoch,account:openedAccount,mode,version:++addonVersion};}
   function addonCurrent(t){return !!layer&&t.epoch===epoch&&t.account===openedAccount&&account()===t.account&&t.mode===mode&&t.version===addonVersion;}
   function openCombat(){if(root.BoxTeamCombat)return root.BoxTeamCombat.open();const generation=epoch,who=account();if(!combatScript)combatScript=new Promise((resolve,reject)=>{const script=make('script');script.src='/legacy/team-combat-assets/client.js';script.addEventListener('load',()=>root.BoxTeamCombat?resolve(root.BoxTeamCombat):reject(Error('堂战模块未载入')));script.addEventListener('error',()=>reject(Error('堂战模块未连接成功')));document.body.append(script);}).catch(error=>{combatScript=null;throw error;});return combatScript.then(mod=>generation===epoch&&who===account()?mod.open():false).catch(error=>{if(generation===epoch&&who===account())status(errorText(error),true);return false;});}
-  function renderAddonNav(){layer?.querySelector('.teams-addon-nav')?.remove();if(!list?.membership)return;const nav=make('nav','teams-addon-nav');nav.setAttribute('aria-label','我的堂功能');nav.append(button('teams-small-button','堂成长 / 俸禄',()=>openAddon('growth')),button('teams-small-button','唛群 · 堂群聊',()=>openAddon('chat')),button('teams-small-button','堂战 / 年兽',openCombat));layer.append(nav);}
+  function renderAddonNav(){layer?.querySelector('.teams-addon-nav')?.remove();if(mode==='residence'||!list?.membership)return;const nav=make('nav','teams-addon-nav');nav.setAttribute('aria-label','我的堂功能');nav.append(button('teams-small-button','堂成长 / 俸禄',()=>openAddon('growth')),button('teams-small-button','唛群 · 堂群聊',()=>openAddon('chat')),button('teams-small-button','堂战 / 年兽',openCombat));layer.append(nav);}
   async function openAddon(kind,expectedTeamId){
     const who=account();
     if(!layer&&!(await open()))return false;

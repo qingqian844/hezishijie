@@ -84,3 +84,35 @@ test('a stale notebook entry must never silently open another hall group',async 
   assert.equal(h.api.state.chat.team.id,id);
   h.api.destroy();
 });
+
+test('hall stops: resident reads the visited roster and donation receipt; guests cannot act for their own hall',async t=>{
+  const x=teamFixture(t),a=x.user(),b=x.user('2222222'),c=x.user('3333333');
+  const other=x.create(b,'别家堂'),id=x.create(a);x.join(c,id,a);
+  x.residence(a,id);x.residence(b,id);
+  const h=browser(x,a);await h.api.restoreRoom(h.profile());
+  const touch=async(ui,id)=>{assert.equal(ui.api.handleHotspot(id),true);await settled();};
+  await touch(h,'tangNotice');assert.equal(h.api.state.selected.id,id);assert.match(h.get('.teams-residence').textContent,/一起玩/);
+  assert.match(h.get('.teams-residence').textContent,/隔离3333333/);h.api.close();
+  await touch(h,'tangTreasury');assert.equal(h.api.state.mode,'growth');h.get('.teams-donation').value='100';h.button('捐赠堂金币').click();await settled();assert.equal(x.profile(a).coins,99900);h.api.close();
+  let fights=0;h.context.BoxTeamCombat={open(){fights++;h.api.close();}};await touch(h,'tangCombat');assert.equal(fights,1);
+  const visitor=browser(x,b);await visitor.api.restoreRoom(visitor.profile());visitor.context.BoxTeamCombat=h.context.BoxTeamCombat;
+  for(const key of ['tangFlag','tangWeapon','tangBattle','tangTreasury']){
+    await touch(visitor,key);assert.equal(visitor.api.state.mode,'residence');assert.equal(visitor.api.state.selected.id,id);
+    assert.equal(visitor.api.state.list.membership.id,other);assert.ok(!visitor.get('.teams-donation'));assert.ok(!visitor.get('.teams-addon-nav'));
+    assert.match(visitor.get('.teams-residence').textContent,/参观/);visitor.api.close();
+  }
+  assert.equal(fights,1);assert.equal(x.profile(b).coins,100000);
+  await touch(visitor,'tangNotice');visitor.button('打开花名册').click();await settled();
+  assert.equal(visitor.api.state.mode,'directory');assert.equal(visitor.api.state.selected.id,id);
+});
+
+test('hall stops: live bulletin can refresh; leaving discards late team replies and stale hotspots',async t=>{
+  const x=teamFixture(t),a=x.user(),id=x.create(a);x.residence(a,id);
+  const h=browser(x,a);await h.api.restoreRoom(h.profile());const load=h.context.BoxAPI.request;
+  let revision=0,release;h.context.BoxAPI.request=(url,opts)=>url==='/api/community/mosquitoes'?Promise.resolve({broadcast:'下一次出现：落水沟 '+ ++revision}):load(url,opts);
+  assert.ok(h.api.handleHotspot('tangReport'));await settled();assert.match(h.get('.teams-residence').textContent,/落水沟 1/);
+  h.button('刷新情报').click();await settled();assert.match(h.get('.teams-residence').textContent,/落水沟 2/);h.api.close();
+  h.context.BoxAPI.request=(url,opts)=>url==='/api/teams/'+id?new Promise(resolve=>{release=()=>resolve(load(url,opts));}):load(url,opts);
+  h.api.handleHotspot('tangTreasury');await settled();h.emit('box:scenechanged',{id:'9'});release();await settled();assert.equal(h.api.visible,false);
+  h.api.handleHotspot('tangNotice');await settled();assert.equal(h.api.visible,false);
+});

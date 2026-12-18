@@ -322,6 +322,7 @@ function traceHotspots(){
     BoxSanctuary:{activate:end('shrine')},BoxHandbook:{showHelp:end('help')},BoxQuay:{board:end('board')},LocalWorldBattles:{openCamp:end('camp')},
     BoxCompanions:{openSpirits:end('spirits')},BoxHome:{showWarehouse:end('decor')},BoxAppearance:{open:end('appearance')}};
   for(const [module,ids] of Object.entries({
+    BoxTeams:'tangList tangNotice tangFlag tangTreasury tangWeapon tangReport tangCombat tangBattle',
     BoxVoyage:'getSwimCap getSharkCap dadaSea dadaMin dadaHorn',BoxLibrary:'book-shelf',BoxTheater:'theatreData',
     BoxGalaxyParts:'getno7Cap',BoxCraft:'citizenCraft',BoxMining:'sellMine miningInstruction digMine digMine2 digMine3',
     BoxOath:'oath_0',BoxFarm:'farmData'
@@ -623,4 +624,16 @@ test('龙争虎斗 · 广场星星兑换、双营能量中心与仓库热区独�
    get(button).click();assert.match(h.calls.at(-1)[1],/^canvas\/energy\/index\.html/);
    if(scene!=='square'){get(scene.replace('Tent','Book')).click();assert.match(h.calls.at(-1)[1],/^canvas\/rally\/index\.html/);}
  }
+});
+
+test('hall stops: cave register, drum, flag and real walking exit use scene-bound buttons',()=>{
+ const {load,moves,opened,exits,get}=world();load('9');
+ const register=get('tangList');register.click();
+ assert.deepEqual(opened.at(-1).slice(0,3),['tangList','堂花名册','9']);
+ load('tang');assert.deepEqual(moves.at(-1),[628,443,true]);register.click();assert.equal(opened.length,1);
+ for(const id of ['tangFlag','tangNotice','tangWeapon','tangTreasury','tangCombat','tangBattle','tangReport']){
+  const spot=get(id);assert.equal(spot.tabIndex,0);spot.click();assert.equal(opened.at(-1)[0],id);assert.equal(opened.at(-1)[2],'tang');
+ }
+ const arrow=get('tangOut');arrow.click();assert.deepEqual(exits.at(-1),['9',918,328,'tangOut']);
+ load('9');assert.deepEqual(moves.at(-1),[732,390,true]);arrow.click();assert.equal(exits.length,1);
 });

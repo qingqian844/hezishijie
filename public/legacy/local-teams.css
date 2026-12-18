@@ -82,3 +82,18 @@
 .teams-growth>.teams-level{margin:14px 0 6px}
 .teams-relic-choices{display:flex;flex-wrap:wrap;gap:6px}
 .teams-relic-choices button{display:flex;flex-direction:column-reverse;align-items:center;gap:5px;padding:5px 8px;width:96px}
+
+/* 堂驻地：沿用原画上的旗帜、告示、木架、擂台、金库和石箭头。 */
+#mapContainer>.hall-spot{background:transparent;cursor:pointer;z-index:155;box-sizing:border-box;border-radius:38%}
+#mapContainer>.hall-spot:is(:focus-visible,:hover){outline:2px dashed #fff6a8;outline-offset:1px;box-shadow:inset 0 0 16px #ffdf7755}
+#tangList>span,#tangFlag>span{position:absolute;text-align:center;pointer-events:none;white-space:nowrap;box-sizing:border-box}
+#tangList>span{bottom:5px;left:66px;min-width:106px;padding:5px 10px;font:700 15px SimSun,serif;color:#ffe6a2;border:2px solid #c58a38;border-radius:15px;background:linear-gradient(#803818,#551905);box-shadow:0 2px 4px #380900}
+#tangFlag>span{left:10px;top:29px;width:97px;padding:0 5px;height:27px;overflow:hidden;text-overflow:ellipsis;color:#ffeeb3;font:700 14px/27px SimSun,serif;text-shadow:1px 1px 1px #681006;transform:rotate(-2deg);background:linear-gradient(100deg,#af1223,#cd1226 35%,#9e1421 83%,transparent)}
+.teams-residence{font:15px/1.6 SimSun,serif;color:#633913;overflow-wrap:anywhere}
+.teams-residence .residence-news{background:#ffefbd;white-space:pre-wrap;border:1px solid #bb9143;padding:12px 18px;border-radius:7px;font:700 16px/1.65 SimSun,serif}
+.teams-residence h4,.teams-residence p{margin:8px 0}
+.residence-members{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px 0}
+.residence-members>div{padding:5px 9px;border-bottom:1px dashed #c59d55}
+.residence-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px}
+.residence-actions .teams-button{min-width:88px;width:auto;padding:0 12px}
+.residence-hint{color:#893a1c;font-weight:bold}

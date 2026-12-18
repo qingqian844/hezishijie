@@ -5,7 +5,7 @@
     return new Promise(function(resolve,reject){
       var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
       function finish(error){clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error);}else resolve();}
-      script.src='local-game.js?v=video-186';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
+      script.src='local-game.js?v=video-187';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
       script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
     });
   }
@@ -69,7 +69,7 @@
     window.BoxKnowledge?.init({getProfile:()=>BoxAPI.getProfile(),loadQuestion:()=>BoxAPI.request('/api/knowledge'),submitAnswer:body=>BoxAPI.request('/api/knowledge/answer',{method:'POST',body}),stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},container:document.getElementById('mapContainer')});
     window.BoxKnowledge?.mountEntry(document.getElementById('mapContainer'));
     window.BoxPost?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
-    window.BoxSpiritLearning?.init({profile:profile,stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();}});window.BoxFarmFlip?.init({profile:profile,stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},onReward:()=>window.BoxFarm.refresh()});window.BoxFarmGuide?.init({profile:profile});window.BoxFarmDelivery?.init({profile:profile});
+    window.BoxSpiritLearning?.init({profile:profile,stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();}});
     window.BoxSpiritChat?.init({stopMovement:()=>window.BoxGame.stop()});
     // Preparation alone must not start listeners or read a different scene.
     // After the first matching commit the module handles subsequent changes.

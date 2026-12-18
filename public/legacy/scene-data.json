@@ -2161,6 +2161,11 @@
         "id": "jinnang",
         "type": 0,
         "label": ""
+      },
+      {
+        "id": "tangList",
+        "type": 0,
+        "label": "堂花名册"
       }
     ],
     "doors": []
@@ -2477,6 +2482,58 @@
       {
         "id": "tigerOut",
         "to": "square"
+      }
+    ]
+  },
+  {
+    "id": "tang",
+    "name": "堂",
+    "signs": [
+      {
+        "id": "tangFlag",
+        "type": 0,
+        "label": "堂成员列表"
+      },
+      {
+        "id": "tangNotice",
+        "type": 0,
+        "label": "堂公告"
+      },
+      {
+        "id": "tangWeapon",
+        "type": 0,
+        "label": "堂器与供奉"
+      },
+      {
+        "id": "tangTreasury",
+        "type": 0,
+        "label": "堂金库 · 捐赠和俸禄"
+      },
+      {
+        "id": "tangCombat",
+        "type": 0,
+        "label": "堂战鼓"
+      },
+      {
+        "id": "tangBattle",
+        "type": 0,
+        "label": "堂战擂台"
+      },
+      {
+        "id": "tangReport",
+        "type": 0,
+        "label": "巨蚊兽情报"
+      },
+      {
+        "id": "tangOut",
+        "type": 1,
+        "label": "回昆塔山洞"
+      }
+    ],
+    "doors": [
+      {
+        "id": "tangOut",
+        "to": "9"
       }
     ]
   }
