@@ -356,3 +356,7 @@ body{position:relative}
 }
 #menu #quickChat button:focus-visible{outline:2px solid #166188;outline-offset:-1px}
 #quickChat>div[role=status]{position:absolute;bottom:calc(100% + 4px);left:0;width:max-content;padding:8px;color:#893d21}
+
+/* The little antenna is part of bb.png, between Hi and the editor. */
+#menu #myBread{left:183px;top:35px;width:35px;height:37px;border-radius:12px}
+#menu #myBread:hover,#menu #myBread:focus-visible{background:#ffd64247;outline:2px dashed #8b4513}

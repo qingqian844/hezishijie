@@ -126,7 +126,7 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 `PUT /api/saves/:slot {data}` → `{data,updatedAt}`。slot 白名单：yinwei、sokoban、park_car、24point、jiaozi、supperzzle、tetris、zuma。每份 JSON 最大 64 KB、嵌套最多 30 层；递归拒绝 account/password/token/session/inventory/coin/coins/bankCoins/savings 等权威字段，存档不会回写 profile。
 
-旧 moodnote 仅保留读取，写入返回 409；心情面包改用全服共享的 `GET /api/mood-bread` 和 `POST /api/mood-bread/action`。
+旧 moodnote 仅保留读取，写入返回 409；心情面包改用全服共享的 `GET /api/mood-bread` 和 `POST /api/mood-bread/action`。`scope=all`（默认）、`today`、`mine` 分别读取全服、北京时间当日、当前登录者发布的公开面包，分页游标不能跨范围混用。个人页不会发布聊天或改变可见范围；“带入聊天草稿”只在本机复制，仍须手动发布。
 
 ## 唛唛名单
 

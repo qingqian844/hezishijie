@@ -347,3 +347,19 @@ test('Hi 快捷聊天 · 切场、断线重连和按 Esc 都不误发，中文�
   e.ctx.BoxScenes.load('2');last.onclick();assert.equal(e.get('quickChat'),null);
   assert.equal(sent.length,0);assert.equal(draft.value,'打字中');
 });
+
+test('只有当前账号打开的我的面包机可以主动复制聊天草稿，不消费也不自动发送',()=>{
+  const e=setup(),game=e.ctx.BoxGame,input=e.node('#saySomething');
+  const layer=e.node('#game2'),query=e.ctx.document.querySelector;
+  e.ctx.document.querySelector=s=>s==='#game2 iframe'?layer.children.find(c=>typeof c.src==='string')||null:query(s);
+  e.ctx.BoxAudio.enterGame=()=>{};e.ctx.BoxAudio.leaveGame=()=>{};
+  input.value='  只带入草稿  ';e.node('#myBread').onclick();
+  const child=layer.children[0],other={};
+  assert.match(child.src,/^canvas\/moodnote\/index\.html(?:\?v=[\w-]+)?#mine$/);
+  child.setAttribute('src',child.src);child.contentWindow={};
+  const get=(who='1001',frame=child.contentWindow)=>game.breadDraft(frame,who);
+  assert.equal(get(),'只带入草稿');assert.equal(get('1002'),'');assert.equal(get('1001',other),'');
+  child.setAttribute('src',child.src.split('#')[0]);assert.equal(get(),'');
+  child.setAttribute('src',child.src);e.ctx.BoxAPI.getProfile=()=>({account:'1002'});assert.equal(get(),'');
+  assert.equal(input.value,'  只带入草稿  ');assert.equal(game.transcript.length,0);assert.equal(e.requests.length,0);
+});

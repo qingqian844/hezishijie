@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-let owner=null,closed=false,mode='all',mood=1,viewer=null,wall=null,cursor=null,back=[],epoch=0,read=0,revision=-1,busy=false,pending=null;
+let owner=null,closed=false,mode=location.hash==='#mine'?'mine':'all',mood=1,viewer=null,wall=null,cursor=null,back=[],epoch=0,read=0,revision=-1,busy=false,pending=null;
 let serverTime=Date.now(),clockAt=Date.now(),activeRead=null,navPending=false,observedAccount=null;
 const nodes=new Map(),controllers=new Set();
 const integer=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=min&&v<=max?v:null;
@@ -10,18 +10,24 @@ const face=v=>{v=integer(v,1,10)||1;return '/legacy/UI/emoji/emoji'+v+(v>7?'.gif
 const message=t=>{$('hint').textContent=t;};
 const status=t=>{$('wallStatus').textContent=t;};
 const valid=()=>!closed&&owner&&BoxAPI.getProfile()?.account===owner;
+const tabs={all:['publicTab','全服面包墙'],today:['todayTab','全服今日面包墙'],mine:['mineTab','我的面包机']};
+$('draftBtn').hidden=location.hash!=='#mine'||window.parent===window;
 function controls(){
- $('bake').disabled=closed||!owner||busy||!viewer||(!viewer.canBake&&pending?.action!=='bake');
+ $('bake').disabled=closed||!owner||busy||navPending||!viewer||(!viewer.canBake&&pending?.action!=='bake');
  $('bake').textContent=busy?'正在提交…':pending?.action==='bake'?'重试发布':viewer&&!viewer.canBake?'今天已烤':'烤一片';
  $('text').disabled=closed||busy||!!pending;
- $('retryAction').hidden=closed||pending?.action!=='like';$('retryAction').disabled=busy;
+ $('retryAction').hidden=closed||pending?.action!=='like';$('retryAction').disabled=busy||navPending;
  $('moods').querySelectorAll('button').forEach(b=>{b.disabled=closed||busy||!!pending;});
- $('prev').disabled=closed||navPending||!back.length;
- $('next').disabled=closed||navPending||!wall?.nextCursor;
- $('latest').disabled=closed||navPending;
- $('publicTab').setAttribute('aria-selected',String(mode==='all'));
- $('todayTab').setAttribute('aria-selected',String(mode==='today'));
- nodes.forEach(n=>{n.like.disabled=closed||busy||!!pending&&pending.postId!==n.id;});
+ $('prev').disabled=closed||busy||navPending||!back.length;
+ $('next').disabled=closed||busy||navPending||!wall?.nextCursor;
+ $('latest').disabled=closed||busy||navPending;
+ for(const [key,[id]] of Object.entries(tabs)){
+  const button=$(id);button.disabled=closed||busy;
+  button.setAttribute('aria-selected',String(mode===key));button.tabIndex=mode===key?0:-1;
+ }
+ $('feed').setAttribute('aria-labelledby',tabs[mode][0]);$('wallTitle').textContent=tabs[mode][1];
+ $('draftBtn').disabled=closed||!owner||busy||!!pending||!viewer?.canBake||!!$('text').value;
+ nodes.forEach(n=>{n.like.disabled=closed||busy||navPending||!!pending&&pending.postId!==n.id;});
 }
 function stop(reason){if(closed)return;closed=true;epoch++;read++;controllers.forEach(c=>c.abort());controllers.clear();clearInterval(timer);nodes.clear();$('feed').replaceChildren();$('count').textContent='';status(reason||'页面已关闭');controls();}
 function errorText(e){return ({MOOD_BREAD_TODAY_DONE:'今天已经烤过一片啦，明天再来。',MOOD_BREAD_TEXT:'请写下 1～40 个字的心情。',MOOD_BREAD_NOT_FOUND:'这片面包已不可见，请刷新面包墙。',MOOD_BREAD_REQUEST_REUSED:'请求内容已变化，请重新打开面包机。'})[e.code]||e.message||'连接失败，请稍后重试。';}
@@ -39,13 +45,13 @@ function render(items){
   const key='public:'+id;if(wanted.has(key))return;wanted.add(key);let n=nodes.get(key);if(!n){n=card();nodes.set(key,n);}
   n.id=id;n.el.className='toast'+(p.isMine?' mine':'');const src=face(p.mood);if(n.img.getAttribute('src')!==src)n.img.src=src;
   n.who.textContent=String(p.author?.name||'小盒子')+(p.isMine?'（我）':'');n.txt.textContent=typeof p.text==='string'?p.text:'';
-  const at=p.createdAt;n.time.textContent=integer(at)!==null?age(at):'';n.time.title=typeof p.dayKey==='string'?p.dayKey:'';
+  const at=p.createdAt;n.time.textContent=mode==='mine'&&typeof p.dayKey==='string'?p.dayKey:integer(at)!==null?age(at):'';n.time.title=typeof p.dayKey==='string'?p.dayKey:'';
   {const count=integer(p.likeCount)||0;n.like.textContent=(p.likedByMe?'♥ ':'♡ ')+count;n.like.className='like'+(p.likedByMe?' liked':'');n.like.setAttribute('aria-label',(p.likedByMe?'取消点赞':'点赞')+'，'+count+' 人点赞');n.like.setAttribute('aria-pressed',String(!!p.likedByMe));n.like.onclick=()=>act({action:'like',postId:p.id,liked:!p.likedByMe});}
   ordered.push(n.el);
  });
  nodes.forEach((n,key)=>{if(!wanted.has(key)){n.el.remove();nodes.delete(key);}});feed.querySelectorAll('.empty').forEach(el=>el.remove());
  ordered.forEach((el,i)=>{if(feed.children[i]!==el)feed.insertBefore(el,feed.children[i]||null);});
- if(!ordered.length){const e=document.createElement('div');e.className='empty';e.textContent=mode==='today'?'今天还没有面包，来烤第一片吧。':'面包墙还没有内容，来烤第一片吧。';feed.append(e);}feed.scrollTop=scroll;controls();
+ if(!ordered.length){const e=document.createElement('div');e.className='empty';e.textContent=mode==='mine'?'你还没有烤过面包。发布后，在这里也能翻看。':mode==='today'?'今天还没有面包，来烤第一片吧。':'面包墙还没有内容，来烤第一片吧。';feed.append(e);}feed.scrollTop=scroll;controls();
 }
 function accept(data){
  if(!valid()){if(!closed)stop('登录已变化，请重新打开面包机。');return false;}if(!data?.viewer||data.viewer.account!==owner){stop('登录账号已变化，请重新打开面包机。');return false;}
@@ -57,16 +63,16 @@ async function load(foreground){
  try{
   const data=await request('/api/mood-bread?scope='+requestedMode+(requested?'&cursor='+encodeURIComponent(requested):''),undefined,c);if(closed||pageEpoch!==epoch||token!==read)return;
   if(!data.wall||data.wall.scope!==requestedMode||!Array.isArray(data.wall.items)||!accept(data))return false;wall=data.wall;render(wall.items);$('count').textContent=(integer(wall.total)||0)+' 片';
-  status((mode==='today'?(wall.dayKey||''):'含往期面包')+' · 全服共享 · 每 20 秒自动更新'+(cursor?' · 正在查看较早面包':''));
+  status((mode==='mine'?'只列出我发布的面包':mode==='today'?(wall.dayKey||''):'含往期面包')+' · 全服共享 · 每 20 秒自动更新'+(cursor?' · 正在查看较早面包':''));
   if(pending?.action==='bake'&&viewer.todayPostId){pending=null;message('今天的面包已提交，不能重复发布。');controls();}return true;
  }catch(e){if(closed||pageEpoch!==epoch||token!==read)return false;if(['MOOD_BREAD_DAY_CHANGED','MOOD_BREAD_CURSOR_CHANGED'].includes(e.code)&&requested){cursor=null;back=[];epoch++;activeRead=null;return load(true);}if(e.status===401){stop('登录已失效，请重新登录。');return false;}status('面包墙暂未更新：'+errorText(e));return false;}finally{if(activeRead===c){activeRead=null;navPending=false;controls();}}
 }
 async function navigate(nextCursor,nextBack){
- if(closed||navPending)return;const oldCursor=cursor,oldBack=back;cursor=nextCursor;back=nextBack;const navigationEpoch=++epoch;
+ if(closed||busy||navPending)return;const oldCursor=cursor,oldBack=back;cursor=nextCursor;back=nextBack;const navigationEpoch=++epoch;
  if(await load(true)!==true&&!closed&&epoch===navigationEpoch){cursor=oldCursor;back=oldBack;epoch++;controls();}
 }
 async function act(body){
- if(!valid()||busy)return;if(pending){if(pending.action!==body.action||(body.action==='like'&&pending.postId!==body.postId)){message('上次操作结果待确认，请先重试原操作。');return;}body=pending;}
+ if(!valid()||busy||navPending)return;if(pending){if(pending.action!==body.action||(body.action==='like'&&pending.postId!==body.postId)){message('上次操作结果待确认，请先重试原操作。');return;}body=pending;}
  else{if(body.action==='bake'&&viewer&&!viewer.canBake)return;try{body={...body,requestId:nonce()};}catch(e){message(errorText(e));return;}pending=body;}
  const actionEpoch=epoch;busy=true;read++;if(activeRead){activeRead.abort();activeRead=null;}navPending=false;controls();
  try{
@@ -78,21 +84,39 @@ async function act(body){
  finally{busy=false;controls();}
 }
 async function select(nextMode){
- if(closed||mode===nextMode)return;mode=nextMode;epoch++;read++;if(activeRead){activeRead.abort();activeRead=null;}navPending=false;nodes.clear();$('feed').replaceChildren();cursor=null;back=[];wall=null;$('count').textContent='';controls();$('wallTitle').textContent=mode==='all'?'全服面包墙':'全服今日面包墙';
+ if(closed||busy||!Object.hasOwn(tabs,nextMode)||mode===nextMode)return;mode=nextMode;epoch++;read++;if(activeRead){activeRead.abort();activeRead=null;}navPending=false;nodes.clear();$('feed').replaceChildren();cursor=null;back=[];wall=null;$('count').textContent='';$('feed').scrollTop=0;controls();
  return load(true);
 }
 for(let m=1;m<=10;m++){const button=document.createElement('button'),img=document.createElement('img');button.type='button';button.setAttribute('aria-label','心情 '+m);button.dataset.mood=String(m);img.src=face(m);img.alt='';button.append(img);if(m===1)button.className='on';button.onclick=()=>{mood=m;$('moods').querySelectorAll('button').forEach(b=>{b.className=Number(b.dataset.mood)===mood?'on':'';});$('loafFace').src=face(mood);};$('moods').append(button);}
 $('bake').onclick=()=>{const text=$('text').value.trim();if(!pending&&(!text||Array.from(text).length>40)){message('请写下 1～40 个字的心情。');return;}act({action:'bake',text,mood});};
 $('retryAction').onclick=()=>{if(pending)act(pending);};
-$('publicTab').onclick=()=>select('all');$('todayTab').onclick=()=>select('today');
+for(const [key,[id]] of Object.entries(tabs)){
+ const button=$(id);button.setAttribute('aria-controls','feed');
+ button.onclick=()=>select(key);
+ button.onkeydown=e=>{
+  const keys=Object.keys(tabs),i=keys.indexOf(key);
+  const next=({ArrowLeft:(i+keys.length-1)%keys.length,ArrowRight:(i+1)%keys.length,Home:0,End:keys.length-1})[e.key];
+  if(!Number.isInteger(next))return;
+  e.preventDefault();$(tabs[keys[next]][0]).focus();select(keys[next]);
+ };
+}
+$('text').oninput=controls;
+$('draftBtn').onclick=()=>{
+ if(!valid()||$('draftBtn').disabled||$('text').value)return;
+ let value='';
+ try{value=window.parent.BoxGame?.breadDraft?.(window,owner);}catch{}
+ if(typeof value!=='string'||!value){message('聊天框里还没有草稿。也可以直接写下心情。');return;}
+ $('text').value=value;controls();$('text').focus();
+ message('已复制草稿，还没有发布。点「烤一片」后全服可见。');
+};
 $('latest').onclick=()=>navigate(null,[]);$('next').onclick=()=>{if(wall?.nextCursor)navigate(wall.nextCursor,back.concat([cursor||wall.cursor]));};$('prev').onclick=()=>{if(back.length)navigate(back[back.length-1],back.slice(0,-1));};
 function closeApp(){stop();if(window.parent!==window)window.parent.postMessage({type:'box-world-close-game'},location.origin);}
 $('closeBtn').onclick=closeApp;window.addEventListener('keydown',e=>{if(e.key==='Escape')closeApp();});window.addEventListener('pagehide',()=>stop());
 function identity(account){if(!account||owner&&account!==owner||observedAccount&&account!==observedAccount){stop('账号已变化，请重新打开面包机。');return;}observedAccount=account;}
 window.addEventListener('box:profile',e=>identity(e.detail?.account));
 window.addEventListener('storage',e=>{if(e.key===null){stop('登录已变化，请重新打开面包机。');return;}if(e.key==='box-world-profile'){try{identity(JSON.parse(e.newValue)?.account);}catch(_){stop('登录已变化，请重新打开面包机。');}}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false);});
-const timer=setInterval(()=>{if(!document.hidden)load(false);},20000);
+document.addEventListener('visibilitychange',()=>{if(!closed&&!busy&&!document.hidden)load(false);});
+const timer=setInterval(()=>{if(!closed&&!busy&&!document.hidden)load(false);},20000);
 message('所有面包全服可见，往期内容也在墙上；每天可以新烤一片。');controls();
 BoxAPI.requireSession().then(p=>{if(closed)return;if(!p?.account)throw Error('请先登录');owner=p.account;controls();return load(true);}).catch(e=>{if(!closed)stop(errorText(e));});
 })();

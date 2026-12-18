@@ -40,6 +40,7 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
     db.exec(`DROP INDEX IF EXISTS mood_bread_feed;
       CREATE INDEX mood_bread_feed ON mood_bread_posts(day_key,status,created_at DESC,id DESC);
       CREATE INDEX IF NOT EXISTS mood_bread_history_feed ON mood_bread_posts(status,created_at DESC,id DESC);
+      CREATE INDEX IF NOT EXISTS mood_bread_own_feed ON mood_bread_posts(author,status,created_at DESC,id DESC);
       CREATE TABLE IF NOT EXISTS mood_bread_likes(
       post_id INTEGER NOT NULL REFERENCES mood_bread_posts(id) ON DELETE CASCADE,
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,created_at INTEGER NOT NULL CHECK(created_at>=0),
@@ -74,19 +75,22 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
     if(typeof value!=='string'||!value||value.length>256||!/^[A-Za-z0-9_-]+$/.test(value))fail(400,'MOOD_BREAD_CURSOR','面包墙分页信息无效');
     let parsed;try{const bytes=Buffer.from(value,'base64url');if(bytes.toString('base64url')!==value)throw Error();parsed=JSON.parse(bytes.toString('utf8'));}catch{fail(400,'MOOD_BREAD_CURSOR','面包墙分页信息无效');}
     if(plain(parsed)&&Object.keys(parsed).sort().join(',')==='beforeId,dayKey,snapshotMaxId,v'&&parsed.v===1&&typeof parsed.dayKey==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(parsed.dayKey)&&Number.isSafeInteger(parsed.snapshotMaxId)&&parsed.snapshotMaxId>=0&&parsed.snapshotMaxId<MAX&&positive(parsed.beforeId)&&parsed.beforeId<=parsed.snapshotMaxId+1&&Buffer.from(JSON.stringify({v:1,dayKey:parsed.dayKey,snapshotMaxId:parsed.snapshotMaxId,beforeId:parsed.beforeId})).toString('base64url')===value)fail(409,'MOOD_BREAD_CURSOR_CHANGED','面包墙已更新，请重新读取');
-    if(!plain(parsed)||Object.keys(parsed).sort().join(',')!=='beforeAt,beforeId,dayKey,scope,snapshotMaxId,v'||parsed.v!==2||!['all','today'].includes(parsed.scope)||parsed.scope!==scope||typeof parsed.dayKey!=='string'||(scope==='all'?parsed.dayKey!=='*':!/^\d{4}-\d{2}-\d{2}$/.test(parsed.dayKey))||!Number.isSafeInteger(parsed.snapshotMaxId)||parsed.snapshotMaxId<0||parsed.snapshotMaxId>=MAX||!Number.isSafeInteger(parsed.beforeAt)||parsed.beforeAt<0||!positive(parsed.beforeId)||parsed.beforeId>parsed.snapshotMaxId+1||parsed.beforeAt>MAX||parsed.beforeAt===MAX&&parsed.beforeId!==parsed.snapshotMaxId+1||parsed.beforeAt!==MAX&&(parsed.beforeAt>MAX_DATE||parsed.beforeId>parsed.snapshotMaxId)||encode(parsed)!==value)fail(400,'MOOD_BREAD_CURSOR','面包墙分页信息无效');
+    if(!plain(parsed)||Object.keys(parsed).sort().join(',')!=='beforeAt,beforeId,dayKey,scope,snapshotMaxId,v'||parsed.v!==2||!['all','today','mine'].includes(parsed.scope)||parsed.scope!==scope||typeof parsed.dayKey!=='string'||(scope!=='today'?parsed.dayKey!=='*':!/^\d{4}-\d{2}-\d{2}$/.test(parsed.dayKey))||!Number.isSafeInteger(parsed.snapshotMaxId)||parsed.snapshotMaxId<0||parsed.snapshotMaxId>=MAX||!Number.isSafeInteger(parsed.beforeAt)||parsed.beforeAt<0||!positive(parsed.beforeId)||parsed.beforeId>parsed.snapshotMaxId+1||parsed.beforeAt>MAX||parsed.beforeAt===MAX&&parsed.beforeId!==parsed.snapshotMaxId+1||parsed.beforeAt!==MAX&&(parsed.beforeAt>MAX_DATE||parsed.beforeId>parsed.snapshotMaxId)||encode(parsed)!==value)fail(400,'MOOD_BREAD_CURSOR','面包墙分页信息无效');
     if(scope==='today'&&parsed.dayKey!==day.dayKey)fail(409,'MOOD_BREAD_DAY_CHANGED','新的一天开始了，请刷新今日面包墙');
     if(parsed.snapshotMaxId>maxId)fail(400,'MOOD_BREAD_CURSOR','面包墙分页信息无效');
     return parsed;
   }
   function getMoodBread(account,options={}){
-    if(!plain(options)||Object.keys(options).some(key=>!['cursor','scope'].includes(key))||Object.hasOwn(options,'scope')&&!['all','today'].includes(options.scope))fail(400,'MOOD_BREAD_CURSOR','面包墙分页信息无效');
+    if(!plain(options)||Object.keys(options).some(key=>!['cursor','scope'].includes(key))||Object.hasOwn(options,'scope')&&!['all','today','mine'].includes(options.scope))fail(400,'MOOD_BREAD_CURSOR','面包墙分页信息无效');
     const scope=options.scope??'all';
     return transaction(()=>{
       requireProfile(account);const time=at(),day=dayFor(time),maxId=one('SELECT COALESCE(MAX(id),0) AS id FROM mood_bread_posts').id;
       if(!Number.isSafeInteger(maxId)||maxId<0||maxId>=MAX)fail(409,'MOOD_BREAD_REVISION','面包墙编号已达到上限');
-      const page=Object.hasOwn(options,'cursor')?cursor(options.cursor,scope,day,maxId):{v:2,scope,dayKey:scope==='all'?'*':day.dayKey,snapshotMaxId:maxId,beforeAt:MAX,beforeId:maxId+1};
-      const scopeFilter=scope==='today'?' AND p.day_key=?':'',scopeArgs=scope==='today'?[day.dayKey]:[];
+      const page=Object.hasOwn(options,'cursor')?cursor(options.cursor,scope,day,maxId):{v:2,scope,dayKey:scope!=='today'?'*':day.dayKey,snapshotMaxId:maxId,beforeAt:MAX,beforeId:maxId+1};
+      // myBlog is a view of the public wall, never a second save or
+      // publishing quota. The author comes from the current session only.
+      const scopeFilter=scope==='today'?' AND p.day_key=?':scope==='mine'?' AND p.author=?':'';
+      const scopeArgs=scope==='today'?[day.dayKey]:scope==='mine'?[account]:[];
       const total=one(`SELECT count(*) AS total FROM mood_bread_posts p WHERE p.status='visible' AND p.id<=?${scopeFilter}${blockFilter}`,page.snapshotMaxId,...scopeArgs,...blockArgs(account)).total;
       const rows=db.prepare(`SELECT p.*,json_extract(u.profile,'$.name') AS author_name FROM mood_bread_posts p JOIN users u ON u.account=p.author WHERE p.status='visible' AND p.id<=? AND (p.created_at<? OR (p.created_at=? AND p.id<?))${scopeFilter}${blockFilter} ORDER BY p.created_at DESC,p.id DESC LIMIT ?`).all(page.snapshotMaxId,page.beforeAt,page.beforeAt,page.beforeId,...scopeArgs,...blockArgs(account),PAGE_SIZE+1),shown=rows.slice(0,PAGE_SIZE);
       return {wall:{items:shown.map(row=>dto(row,account)),total,pageSize:PAGE_SIZE,nextCursor:rows.length>PAGE_SIZE?encode({...page,beforeAt:shown.at(-1).created_at,beforeId:shown.at(-1).id}):null,cursor:encode(page),revision:revision(),scope,...day},viewer:viewer(account,day),serverTime:time};
