@@ -553,3 +553,13 @@ test('新春广场的跑跑小红包能用键盘打开，不遮掉烟花或年�
  red.emit('keydown',{key:' '});assert.match(h.calls[0][1],/^canvas\/red-run\/index\.html/);
  load('1');red.click();assert.equal(h.calls.length,1);
 });
+
+test('密道大黑箱 · 键盘进入密语训练营，保留守卫和使命塔入口，切场撤销旧按钮',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});
+ load('midao');const box=get('whisperCase');
+ assert.match(box.getAttribute('aria-label'),/黑色密码箱/);
+ assert.ok(get('towerHall').isConnected&&get('ironGuard').isConnected);
+ box.emit('keydown',{key:'Enter'});
+ assert.match(h.calls[0][1],/^canvas\/whisper\/index\.html/);
+ load('1');box.click();assert.equal(h.calls.length,1);
+});

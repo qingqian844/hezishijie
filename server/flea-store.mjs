@@ -66,6 +66,11 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
  function stallFor(profile,zone,id,mine=false){const stall=one('SELECT * FROM flea_stalls WHERE stall_id=? AND released_at IS NULL',id);if(!stall||stall.server!==profile.server||stall.zone!==zone)fail(404,'FLEA_STALL_NOT_FOUND','当前厅没有这个有效摊位');if(mine&&stall.owner!==profile.account)fail(403,'FLEA_NOT_OWNER','只能管理自己的摊位');return stall;}
  const listingView=row=>({listingId:row.listing_id,category:row.category,itemId:row.item_id,name:row.name,icon:row.icon,quantity:row.quantity,remainingQuantity:row.remaining,unitPrice:row.unit_price,currency:'coins',version:row.version,status:row.status});
  function stallView(row){if(!row)return null;const profile=requireProfile(row.owner);return {stallId:row.stall_id,server:row.server,zone:row.zone,slot:row.slot,owner:{account:row.owner,name:profile.name},sign:row.sign,rentedAt:row.rented_at,listings:all("SELECT * FROM flea_listings WHERE stall_id=? AND status<>'withdrawn' ORDER BY rowid",row.stall_id).map(listingView)};}
+ function isFleaPropListed(account,itemId){
+   return !!one(`SELECT 1 FROM flea_listings l JOIN flea_stalls s ON s.stall_id=l.stall_id
+    WHERE s.owner=? AND s.released_at IS NULL AND l.category='items'
+      AND l.item_id=? AND l.status='active' AND l.remaining>0`,account,itemId);
+ }
  function isFleaReserved(account,category,itemId){if(!unique(category))return false;const id=fleaItemIdentity(category,itemId);return !!one("SELECT 1 FROM flea_listings l JOIN flea_stalls s ON s.stall_id=l.stall_id WHERE s.owner=? AND s.released_at IS NULL AND l.category IN ('caps','transports') AND l.item_id=? AND l.status='active' AND l.remaining>0",account,id);}
  function sellable(profile){const placements=one("SELECT name FROM sqlite_master WHERE type='table' AND name='homes'")&&one('SELECT data FROM homes WHERE account=?',profile.account),home=placements?JSON.parse(placements.data):{placements:[]},groups=new Map();
   for(const category of R.localCategories)for(const row of profile.inventory[category]||[]){const item=fleaItemDescriptor(category,row);if(!item||trackOnly(category,item.itemId))continue;const key=category+':'+item.itemId;if(!groups.has(key))groups.set(key,{...item,quantity:0,availableQuantity:0,equipped:false,placedQuantity:0});groups.get(key).quantity+=stacked(category,item.itemId)?propUnits(row):1;}
@@ -165,5 +170,5 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
   }
   bumpVersion(server,body.zone,before);persist(profile);const result=response(profile,body.zone,extra);run('INSERT INTO flea_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),time);return result;
  });}
- return {fleaCatalog,getFlea,getFleaDirectory,fleaAction,isFleaReserved,homeMarket:{view:marketForHome,list:listFromHome}};
+ return {fleaCatalog,getFlea,getFleaDirectory,fleaAction,isFleaReserved,isFleaPropListed,homeMarket:{view:marketForHome,list:listFromHome}};
 }

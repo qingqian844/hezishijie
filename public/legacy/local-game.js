@@ -504,6 +504,9 @@
     }else if(rule==='explore'&&Number.isSafeInteger(target)&&ops.some(o=>o.expedition===target)){
       url='canvas/yinwei/expedition.html?area='+target;title='隐卫探险';
       if(Number.isSafeInteger(depth)&&depth>=1&&depth<=6)url+='&depth='+depth;
+    }else if(rule==='whisper'&&v==='volcano'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/whisper/index.html')||!ops.some(op=>op.id==='qiDada'))return;
+      url='canvas/oasis/index.html';title='七大大的旧货铺';
     }else if(rule==='charge'&&(v==='volcano'||v==='raceTrack')){
       const sender=$('#game2 iframe');
       if(!sender?.getAttribute('src')?.startsWith('canvas/charge/index.html')||!ops.some(op=>op.id===(v==='volcano'?'chargeCar':'chargeFriend')))return;
@@ -924,6 +927,11 @@
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
     stop();return openYinweiFrame('canvas/growth/index.html#'+encodeURIComponent(key||'book'),name,scene);
   }
+  function openWhisper(){
+    const blocked=scene==='midao'?'':mapPermission('midao');
+    if(blocked)return modal('行动地图',blocked);
+    stop();return openYinweiFrame('canvas/whisper/index.html?v=video-175','密语行动训练营',scene);
+  }
   function openRedRun(bag=true){
     stop();return openYinweiFrame('canvas/red-run/index.html?v=video-174'+(bag?'#bag':''),bag?'拆红包':'跑跑小红包',scene);
   }
@@ -950,6 +958,7 @@
     if(id==='middleDriving'&&scene==='raceTrack'){
       stop();return openYinweiFrame('canvas/driving_license/road.html?v=video-167','中级驾照',scene);
     }
+    if(id==='whisperCase'&&scene==='midao')return openWhisper();
     if(id==='redRun'&&scene==='newYearPlaza')return openRedRun(false);
     if(id==='festivalBooth'&&scene==='newYearPlaza'){
       stop();return openYinweiFrame('canvas/festival/index.html','欢乐闹新年',scene);
@@ -1073,5 +1082,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

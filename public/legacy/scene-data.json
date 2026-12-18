@@ -56,6 +56,11 @@
         "label": "使命之塔选层大厅"
       },
       {
+        "id": "whisperCase",
+        "type": 0,
+        "label": "黑色密码箱 · 密语行动"
+      },
+      {
         "id": "ironGuard",
         "type": 0,
         "label": ""

@@ -25,6 +25,14 @@
 #npc-cattle .npcSceneName{top: 140px;left: 30px;}
 #secretWay{top: -260px;left: 770px;width: 75px;height: 35px;transform: skewX(35deg);}/* 密道 */
 #secretWay:hover{background: rgb(66, 2, 2);}
+/* Align with the large painted lockbox, distinct from the tower door and guard. */
+#mapContainer>#whisperCase{position:absolute;top:217px;left:566px;width:102px;height:76px;
+  z-index:181;cursor:pointer;border:2px solid #f9cb6359;border-radius:14px;box-sizing:border-box;
+  padding:6px 0 0;text-align:center;font:bold 14px/1.4 "Microsoft YaHei",sans-serif;
+  color:#ffea95;text-shadow:0 2px #37200b,0 0 6px #341304}
+#whisperCase:after{content:"";display:block;width:12px;height:12px;margin:7px auto 0;transform:rotate(45deg);
+  background:radial-gradient(#fffde0,#ffb51d 80%);border:1px solid #7f470f;box-shadow:0 0 10px #ffe463}
+#whisperCase:hover,#whisperCase:focus-visible{outline:2px solid #ffe88b;background-color:#ffc73428}
 #sWayO{top: -530px; left: 0; width: 70px; height: 85px;}
 #towerHall{top: -400px;left: 40px;width: 90px;height: 95px;}
 /* 铁甲守卫（密道，2026-10-05 新增）。位置不是目测：用带掩膜的归一化互相关把立绘搜进

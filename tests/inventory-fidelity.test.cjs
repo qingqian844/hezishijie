@@ -467,3 +467,15 @@ test('红包在普通道具按份计数，只有确认才开拆封面板，背�
  e.responses.push(true);slots[0].click();await settle();assert.equal(opened.length,1);
  assert.equal(JSON.stringify(e.state),snapshot);
 });
+
+test('行动地图和密语魔法球进普通道具；从地图回训练营，不消费魔法球',async()=>{
+ const e=setup({items:[['行动地图','16024',3],['密语魔法球','12121',3]]}),opened=[];
+ e.context.BoxGame={openWhisper:()=>opened.push(1)};
+ await settle();e.categories[2].click();e.tabs[2].click();
+ const slots=e.nodes.get('#bpList').children;
+ assert.deepEqual(slots.map(s=>s.children[0].src),['UI/item/16024.svg','UI/item/12121.svg']);
+ e.responses.push(true);slots[0].click();await settle();
+ assert.equal(e.prompts.at(-1).buttons.at(-1),'训练营');assert.equal(opened.length,1);
+ slots[1].click();await settle();assert.equal(opened.length,1);
+ assert.match(e.prompts.at(-1).content.children.at(-1).textContent,/七大大/);
+});

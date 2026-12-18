@@ -219,3 +219,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/red-run`：当前本人、房间、分服和北京时间对应的 `race`，含当日是否得奖、库存和可用票据。跑道仅在新春广场；拆红包在各地背包。此处红包是游戏道具 16012，与小家拜访压岁钱分开。
 - `POST /api/red-run/action`：`action=finish,requestId,ticket,lanes`，每步选道 0–2；服务端按当日跑道从中道复跑。或 `action=open,requestId,ticket`（使用 `race.seal`），每次只拆一份。操作回传最新资料与收据；成功变更后相同请求重试不会重复发奖、扣包或入账。
+
+### 密道 · 密语行动
+
+- `GET /api/whisper`：黑色密码箱或背包的行动地图进入。返回本人最新资料与 `camp`（同场票据、地图/魔法球持有状态、按关卡顺序的三位密语和开箱状态）。未领取地图只在密道开放，船上和潜水舱内均不开放。
+- `POST /api/whisper/action`：携带 `ticket,requestId`。取图 `action=map`，过关 `action=solve,id,moves`，开箱 `action=unlock,code`。三个关卡号分别是字符串 206、303、704，方向字符 udlr，最多 64 步，逐步回放确认通关；三位口令始终是字符串。各步骤按账号保存首个成功收据，复练不重复发奖，未通关或背包满不记录成功。魔法球由七大大的旧货铺另行确认回收。
