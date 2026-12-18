@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
   <title>双人拼图 · 盒子旅行册</title>
-  <link rel="stylesheet" href="puzzle.css?v=video-177">
+  <link rel="stylesheet" href="puzzle.css?v=video-178">
   <script defer src="../../local-api.js"></script>
-  <script defer src="puzzle.js?v=video-177"></script>
+  <script defer src="puzzle.js?v=video-178"></script>
 </head>
 <body>
 <main>
-  <header><i aria-hidden="true"></i><h1>双人拼图</h1><b id="flag">盒子旅行册</b><button hidden id="back" class="light">离开拼图桌</button></header>
+  <header><i aria-hidden="true"></i><h1>双人拼图</h1><b id="flag">盒子旅行册</b><button id="partners" class="light">最佳密语拍档</button><button hidden id="back" class="light">离开拼图桌</button></header>
   <section hidden id="lobby">
     <article class="choose">
       <h2>哪张风景，你还记得？</h2>
@@ -23,6 +23,22 @@
       <div class="actions"><input id="code" aria-label="六位房号" placeholder="输入六位房号" autocomplete="off" inputmode="numeric" maxlength="6"><button id="join">加入</button></div>
       <div id="list" aria-label="等待搭档的房间"></div>
       <p>点两块交换位置，拼对至少一块就交棒。<br>双方轮流拼好 12 块，一起完成旅行照！</p>
+    </article>
+  </section>
+  <section hidden id="book">
+    <article class="pages">
+      <h2>最佳密语拍档</h2>
+      <p>我的双人记录 · 优先列出密语局最多的十位</p>
+      <div id="best"></div>
+    </article>
+    <article class="card">
+      <h2>给旅行照盖个密语章</h2>
+      <div class="medals" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p>两人各自带上行动地图，戴好红卫队帽、蓝卫队帽或密语行动特别装备，再一起拼完一张图。</p>
+      <b id="kit"></b>
+      <div class="actions"><button id="equip" class="light">去领地图</button><button id="start">去拼图</button></div>
+      <blockquote id="sample"></blockquote>
+      <button id="card">写推推卡</button>
     </article>
   </section>
   <section hidden id="desk">

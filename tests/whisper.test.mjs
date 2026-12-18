@@ -285,3 +285,12 @@ test('行动装备柜可预览、取消、领用、换队和归还，未开箱�
   hit('归还队帽');await submit('');assert.equal(c.owner.outfit.hat,'default');
   c.owner.scene='1';c.events['box:scenechanged']();assert.equal(c.messages.at(-1).type,'box-world-close-game');
 });
+
+test('行动地图 · 未领取不显示拍档入口，领取后点最佳密语拍档去游戏大棚',async t=>{
+  const {p,get,act}=setup(t);
+  const c=counter('whisper','midao','',{WhisperBoard:Play},p.profile());
+  await c.reply(get());assert.ok(!c.btn('最佳密语拍档'));
+  c.btn('领取行动地图').click();await c.reply(act(c.requests.at(-1).body));
+  c.btn('最佳密语拍档').click();
+  assert.equal(c.messages[0].rule,'partner');assert.equal(c.messages[0].destination,'gamehall');
+});

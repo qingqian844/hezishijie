@@ -2,7 +2,8 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-let owner=null,closed=false,mode=location.hash==='#mine'?'mine':'all',mood=1,viewer=null,wall=null,cursor=null,back=[],epoch=0,read=0,revision=-1,busy=false,pending=null;
+const puzzle=location.hash==='#puzzle'&&window.parent!==window;
+let owner=null,closed=false,mode=puzzle||location.hash==='#mine'?'mine':'all',mood=1,viewer=null,wall=null,cursor=null,back=[],epoch=0,read=0,revision=-1,busy=false,pending=null;
 let serverTime=Date.now(),clockAt=Date.now(),activeRead=null,navPending=false,observedAccount=null;
 let album=null,photoId=null,review=null,displaying=null;
 const nodes=new Map(),controllers=new Set();
@@ -12,7 +13,8 @@ const message=t=>{$('hint').textContent=t;};
 const status=t=>{$('wallStatus').textContent=t;};
 const valid=()=>!closed&&owner&&BoxAPI.getProfile()?.account===owner;
 const tabs={all:['publicTab','全服面包墙'],today:['todayTab','全服今日面包墙'],mine:['mineTab','我的面包机']};
-$('draftBtn').hidden=location.hash!=='#mine'||window.parent===window;
+$('draftBtn').hidden=!puzzle&&(location.hash!=='#mine'||window.parent===window);
+if(puzzle)$('draftBtn').textContent='带入推推卡';
 const canShare=()=>valid()&&!!viewer?.canBake&&!busy&&!pending&&!navPending;
 function copyTo(id,source){
  const canvas=$(id),ctx=canvas.getContext('2d');
@@ -67,7 +69,7 @@ function controls(){
  $('removePhoto').disabled=busy||closed||!!pending;
  $('openAlbum').disabled=$('openCamera').disabled=closed||!owner||busy||!!pending;
  $('bake').disabled=closed||!owner||busy||navPending||!viewer||pending?.action==='like'||(!viewer.canBake&&pending?.action!=='bake');
- $('bake').textContent=busy?'正在提交…':pending?.action==='bake'?'重试发布':viewer&&!viewer.canBake?'今天已烤':photoId?'发布预览':'烤一片';
+ $('bake').textContent=busy?'正在提交…':pending?.action==='bake'?'重试发布':viewer&&!viewer.canBake?'今天已烤':photoId||puzzle?'发布预览':'烤一片';
  $('text').disabled=closed||busy||!!pending;
  $('retryAction').hidden=closed||pending?.action!=='like';$('retryAction').disabled=busy||navPending;
  $('moods').querySelectorAll('button').forEach(b=>{b.disabled=closed||busy||!!pending;});
@@ -152,9 +154,13 @@ $('bake').onclick=()=>{
  if(!canShare()||review)return;
  const text=$('text').value.trim();
  if(!text||Array.from(text).length>40){message('请写下 1～40 个字的心情。');return;}
- if(!photoId){act({action:'bake',text,mood});return;}
- review={action:'bake',text,mood,photoId};
- copyTo('checkPaper',$('draftPaper'));$('shareText').textContent=text;$('shareCheck').showModal();
+ if(!photoId&&!puzzle){act({action:'bake',text,mood});return;}
+ review={action:'bake',text,mood,...photoId?{photoId}:{}};
+ $('checkTitle').textContent=photoId?'要把这张旅行照和心情一起发到全服吗？':'要把这张推推卡发到全服吗？';
+ $('checkPaper').hidden=!photoId;
+ $('checkCopy').textContent=photoId?'使用今天的面包名额，不再消耗相机。相册里的其他照片不会公开。':'使用今天的面包名额。只发布上面的文字和你选的表情。';
+ if(photoId)copyTo('checkPaper',$('draftPaper'));
+ $('shareText').textContent=text;$('shareCheck').showModal();
 };
 $('keepDraft').onclick=cancelReview;
 $('shareCheck').oncancel=e=>{e.preventDefault();cancelReview();};
@@ -175,8 +181,23 @@ for(const [key,[id]] of Object.entries(tabs)){
  };
 }
 $('text').oninput=controls;
+// The originating game never supplies text, artwork, player names or a score.
+async function fillCard(){
+ if(!canShare()||$('text').value||review)return;
+ try{
+  const {account,scene,server,book}=await request('/api/puzzle');
+  if(!canShare()||$('text').value||review)return;
+  if(account!==owner||scene!=='gamehall'||server!==BoxAPI.getProfile()?.server||
+     typeof book?.card!=='string'||!book.card||Array.from(book.card).length>40){
+   message('还没有可用的推推卡。');return;
+  }
+  $('text').value=book.card;controls();
+  message('推推卡是可编辑的草稿，确认发布后全服可见。');
+ }catch(e){if(canShare()&&!$('text').value)message('暂时没读到推推卡，可以重新带入。');}
+}
 $('draftBtn').onclick=()=>{
  if(!valid()||$('draftBtn').disabled||$('text').value)return;
+ if(puzzle)return fillCard();
  let value='';
  try{value=window.parent.BoxGame?.breadDraft?.(window,owner);}catch{}
  if(typeof value!=='string'||!value){message('聊天框里还没有草稿。也可以直接写下心情。');return;}
@@ -204,5 +225,11 @@ $('openCamera').onclick=()=>openPhoto('shoot');
 $('openAlbum').onclick=()=>openPhoto('album');
 $('albumNav').hidden=window.parent===window;
 message('所有面包全服可见，往期内容也在墙上；每天可以新烤一片。');controls();
-BoxAPI.requireSession().then(p=>{if(closed)return;if(!p?.account)throw Error('请先登录');owner=p.account;controls();if(location.hash==='#camera')openPhoto('shoot');return load(true);}).catch(e=>{if(!closed)stop(errorText(e));});
+BoxAPI.requireSession().then(p=>{if(closed)return;if(!p?.account)throw Error('请先登录');owner=p.account;controls();if(location.hash==='#camera')openPhoto('shoot');
+ return load(true).then(ok=>{
+  if(puzzle&&ok&&valid()){
+   if(viewer?.canBake)return fillCard();
+   message('今天已经烤过面包啦，明天再来发推推卡。');
+  }
+ });}).catch(e=>{if(!closed)stop(errorText(e));});
 })();

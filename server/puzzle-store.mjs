@@ -1,5 +1,6 @@
 import {createHash,randomInt,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {magicCount} from './magic-catalog.mjs';
 
 // config.xml game_705 keeps the co-op invitation, not the puzzle SWF.
 // Use the local maps, alternating turns and no spend or reward.
@@ -50,7 +51,31 @@ export function createPuzzleStore({db,one,run,transaction,now,requireProfile,get
     CREATE TABLE IF NOT EXISTS puzzle_receipts(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,
       signature TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;
-    CREATE INDEX IF NOT EXISTS puzzle_dates ON puzzle_receipts(at);`);
+    CREATE INDEX IF NOT EXISTS puzzle_dates ON puzzle_receipts(at);
+    CREATE TABLE IF NOT EXISTS puzzle_partners(
+      account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      partner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+      total INTEGER NOT NULL,special INTEGER NOT NULL,latest TEXT,last_at INTEGER NOT NULL,
+      PRIMARY KEY(account,partner),CHECK(account<>partner),CHECK(total>=special AND special>=0)) STRICT;
+    CREATE INDEX IF NOT EXISTS puzzle_best ON puzzle_partners(account,special DESC,total DESC,last_at DESC,partner);`);
+  // app_1401 & app_2019: private pair history and a text draft, never a post.
+  const partners=db.prepare(`SELECT t.total,t.special,t.latest,json_extract(u.profile,'$.name') AS name
+    FROM puzzle_partners t JOIN users u ON u.account=t.partner
+    WHERE t.account=? AND NOT EXISTS(SELECT 1 FROM social_blocks b
+      WHERE (b.actor=t.account AND b.target=t.partner) OR (b.actor=t.partner AND b.target=t.account))
+    ORDER BY t.special DESC,t.total DESC,t.last_at DESC,t.partner LIMIT 10`);
+  const credit=db.prepare(`INSERT INTO puzzle_partners VALUES(?,?,1,?,?,?)
+    ON CONFLICT(account,partner) DO UPDATE SET total=total+1,special=special+excluded.special,
+    latest=COALESCE(excluded.latest,latest),last_at=excluded.last_at`);
+  function uniform(p){
+    const map=magicCount(p.inventory.items,'16024')>0,hat=String(p.outfit?.hat);
+    return {map,equipped:map&&['10066','10193','10194'].includes(hat)&&p.inventory.caps.some(r=>String(r[0])===hat)};
+  }
+  function book(p){
+    const rows=partners.all(p.account),photo=pictures.find(v=>v.id===rows[0]?.latest);
+    return {...uniform(p),teams:rows.map(({name,total,special})=>({name,total,special})),
+      card:photo?'我和密语拍档拼好了'+photo.name+'！下次来游戏大棚一起拼吧。':null};
+  }
   function current(account,ctx){
     const p=requireProfile(account),actor=ctx?.sessionId&&getLiveActor(account,{sessionId:ctx.sessionId});
     if(!actor||p.scene!=='gamehall'||actor.scene!==p.scene||actor.server!==p.server)
@@ -95,7 +120,7 @@ export function createPuzzleStore({db,one,run,transaction,now,requireProfile,get
         if(rooms.length>=40)break;
       }
     }
-    return {account,scene,server,pictures,ticket:ticketFor(p,ctx),room,rooms,...extra};
+    return {account,scene,server,pictures,ticket:ticketFor(p,ctx),room,rooms,book:book(p),...extra};
   }
   function code(){
     for(let i=0;i<20;i++){
@@ -118,7 +143,9 @@ export function createPuzzleStore({db,one,run,transaction,now,requireProfile,get
         if(!host||host===account||JSON.parse(r.state).phase!=='wait'||blocked(account,host)||!online(host,server))
           fail('GONE','没找到这张空桌，看看其他房间吧。');
         run('INSERT INTO puzzle_seats VALUES(?,?,1)',account,r.id);
-        run("UPDATE puzzle_rooms SET revision=revision+1,state=json_set(state,'$.phase','play'),expires=? WHERE id=?",expires,r.id);
+        const team=uniform(p).equipped&&uniform(requireProfile(host)).equipped;
+        const state={...JSON.parse(r.state),phase:'play',team};
+        run('UPDATE puzzle_rooms SET revision=revision+1,state=?,expires=? WHERE id=?',JSON.stringify(state),expires,r.id);
       }
       return;
     }
@@ -133,6 +160,15 @@ export function createPuzzleStore({db,one,run,transaction,now,requireProfile,get
     [tiles[from],tiles[to]]=[tiles[to],tiles[from]];
     const fixed=tiles.filter((v,i)=>v===i).length;
     const state={tiles,turn:turn+1,picture,solo,fixed,phase:fixed===12?'over':'play'};
+    if(!solo){
+      const peer=seats(room.id).find(v=>v.account!==account).account;
+      state.team=!!room.team&&uniform(p).equipped&&uniform(requireProfile(peer)).equipped;
+      if(fixed===12){
+        const stamp=[Number(state.team),state.team?picture:null,time];
+        credit.run(account,peer,...stamp);
+        credit.run(peer,account,...stamp);
+      }
+    }
     if(fixed===12)state.crew=room.crew;
     run('UPDATE puzzle_rooms SET revision=revision+1,state=?,expires=? WHERE id=?',JSON.stringify(state),expires,room.id);
   }

@@ -103,6 +103,7 @@ import {levels,course,replay,dirs} from './training.mjs?v=video-175';
         list.append(card);
       }
       button(nav,'行动装备',locker);
+      button(nav,'最佳密语拍档',()=>go('gamehall','partner'));
       if(!camp.unlocked)button(nav,'黑色密码箱',safe,'accept',!ready);
       else if(camp.ball)button(nav,'去找七大大',()=>go('volcano','whisper'),'accept');
       button(nav,'离开训练营',()=>go(),'quiet');

@@ -3,6 +3,7 @@
   const host=root.parent,$=id=>document.getElementById(id),life=new AbortController();
   const owner=host===root?null:host.BoxAPI?.getProfile?.();
   let model=null,chosen='7',selected=null,numbers=false,asking=null,retry=null;
+  let readingBook=location.hash==='#book';
   let busy=false,closed=false,reading=false,timer,serial=0,notice=false;
   const same=p=>!!owner&&p?.account===owner.account&&p.server===owner.server&&p.scene===owner.scene;
   const here=()=>!closed&&owner?.scene==='gamehall'&&same(host.BoxAPI?.getProfile?.())&&host.BoxScenes?.current===owner.scene;
@@ -30,6 +31,11 @@
     $('hint').disabled=!on||r?.phase!=='play';
     for(const btn of $('choices').children)btn.disabled=!on;
     for(const btn of $('list').children)btn.disabled=!on;
+    $('partners').disabled=!on;
+    $('partners').textContent=readingBook?r?'回到拼图桌':'返回大厅':'最佳密语拍档';
+    $('back').hidden=!r||readingBook;
+    $('equip').disabled=!on||!!r&&!model.book?.map;
+    $('start').disabled=!on;$('card').disabled=!on||!model.book?.card;
     if(!r)return;
     let i=0;
     for(const btn of $('grid').children){
@@ -99,8 +105,31 @@
       '上方原图可以对照。编号代表画块应该去的格子，绿边表示已拼好。';
     board(r);
   }
+  function readBook(){
+    const {teams,map,equipped,card}=model.book;
+    $('best').replaceChildren();
+    if(!teams.length)$('best').append(node('p','和朋友一人拼一手，拼完整张图再来翻一翻。单人练习和半途离桌都不记成绩。'));
+    for(const [i,row] of teams.entries()){
+      const line=node('div');
+      line.append(node('b',i+1),node('strong',row.name),node('span','双人 '+row.total+' 局 · 密语 '+row.special+' 局'));
+      $('best').append(line);
+    }
+    $('kit').textContent=equipped?'你已带齐地图和装备。':map?'你已有地图，还差一顶行动帽。':'先到密道的黑色密码箱领取地图。';
+    $('equip').textContent=map?'行动训练营':'去领地图';
+    $('start').textContent=model.room?'回拼图桌':'去拼图';
+    $('sample').textContent=card||'和拍档完成一局密语拼图，就能写一张推推卡。';
+  }
+  function turnPage(show){
+    if(!free())return;
+    readingBook=show;selected=null;
+    $('desk').hidden=show||!model.room;$('lobby').hidden=show||!!model.room;$('book').hidden=!show;
+    if(show)readBook();
+    controls();note(tip());
+  }
   function tip(){
+    if(readingBook)return '本册只对自己可见。推推卡只带一句草稿，确认后才发到全服。';
     const r=model.room;
+    if(r?.team)return r.phase==='over'?'密语合作完成！翻开最佳密语拍档，看看你的推推卡。':'密语合作 · 请两人保持行动装备，轮流拼完这张图。';
     return !r?'免费游玩 · 不扣盒币，不发奖励。':
       r.phase==='over'?'已完成！回到大厅不影响搭档查看这张拼图。':
       '拼对至少一块才能交换。关窗保留座位，离开大棚或 10 分钟没动就散桌。';
@@ -113,10 +142,11 @@
     if(changed||action){
       selected=null;
       if(!r||r.id!==old?.room?.id)numbers=false;
-      $('desk').hidden=!r;$('lobby').hidden=!!r;
+      $('desk').hidden=!r||readingBook;$('lobby').hidden=!!r||readingBook;$('book').hidden=!readingBook;
       if(r)desk(r);
     }
     if(!r)lobby(old);
+    if(readingBook&&(changed||JSON.stringify(old?.book)!==JSON.stringify(data.book)))readBook();
     if(changed||action||notice){
       note(old?.room&&!r&&!action?'搭档已离开或拼图桌到期啦。':tip());notice=false;
     }
@@ -153,6 +183,13 @@
     for(const event of ['box:scenechanged','box:logout'])host.removeEventListener(event,close);
   }
   root.BoxSceneCounter={close};
+  function go(destination){
+    if(free()&&readingBook)host.postMessage({type:'box-world:journey-go',rule:'puzzle',destination},location.origin);
+  }
+  $('partners').onclick=()=>turnPage(!readingBook);
+  $('start').onclick=()=>turnPage(false);
+  $('equip').onclick=()=>{if(model?.book?.map)go('camp');else if(!model?.room)go('midao');};
+  $('card').onclick=()=>{if(model?.book?.card)go('card');};
   $('join').onclick=()=>join($('code').value.trim());
   $('code').onkeydown=e=>{if(e.key==='Enter')$('join').click();};
   for(const id of ['solo','create'])$(id).onclick=()=>{

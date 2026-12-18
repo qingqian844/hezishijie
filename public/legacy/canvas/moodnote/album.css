@@ -86,3 +86,5 @@
 #publicPaper{display:grid;place-items:center;min-height:130px}
 #wallStory{margin-bottom:0}
 @media(max-width:420px){.postcard{padding:10px}#shareNow{margin-left:6px}.postcard button{font-size:13px;padding:6px 8px}}
+
+#checkPaper[hidden]{display:none}

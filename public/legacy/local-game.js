@@ -454,6 +454,13 @@
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='puzzle'){
+      if(scene!=='gamehall'||!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/puzzle/index.html'))return;
+      if(v==='camp')return openWhisper();
+      if(v==='card')return openFrame('canvas/moodnote/index.html?v=video-178#puzzle','密语推推卡');
+      if(v!=='midao')return;
+      closeFrame();return travelTo('midao',{onReady:openWhisper});
+    }
     if(rule==='paddock'){
       if(scene!=='raceTrack'||!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/driving_license/paddock.html'))return;
       if(v==='garageBook'&&typeof carId==='string'&&/^4003[0-3]$/.test(carId)){
@@ -504,6 +511,9 @@
     }else if(rule==='explore'&&Number.isSafeInteger(target)&&ops.some(o=>o.expedition===target)){
       url='canvas/yinwei/expedition.html?area='+target;title='隐卫探险';
       if(Number.isSafeInteger(depth)&&depth>=1&&depth<=6)url+='&depth='+depth;
+    }else if(rule==='partner'){
+      if(v!=='gamehall'||!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/whisper/index.html')||!ops.some(o=>o.id==='jigsaw'))return;
+      url='canvas/puzzle/index.html?v=video-178#book';title='最佳密语拍档';
     }else if(rule==='whisper'&&v==='volcano'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/whisper/index.html')||!ops.some(op=>op.id==='qiDada'))return;
       url='canvas/oasis/index.html';title='七大大的旧货铺';
@@ -523,7 +533,7 @@
     const epoch=frameEpoch,account=profile.account,server=profile.server;
     const arrive=()=>{if(url&&scene===v&&frameEpoch===epoch&&profile.account===account&&profile.server===server)openYinweiFrame(url,title,v);};
     if(scene===v)return arrive();
-    if(scene==='1'&&window.BoxTravel?.profiles?.[v])return travelTo(v);
+    if(scene==='1'&&window.BoxTravel?.profiles?.[v])return travelTo(v,url?{onReady:arrive}:undefined);
     window.BoxScenes.load(v,{onReady:arrive});
   }
   window.addEventListener('message',e=>{const sender=$('#game2 iframe');if(!sender||e.origin!==location.origin||e.source!==sender.contentWindow)return;if(e.data?.type==='box-world:journey-go'){goJourney(e.data);return;}if(e.data?.type==='box-world:treasure-exit'){
@@ -930,7 +940,7 @@
   function openWhisper(){
     const blocked=scene==='midao'?'':mapPermission('midao');
     if(blocked)return modal('行动地图',blocked);
-    stop();return openYinweiFrame('canvas/whisper/index.html?v=video-176','密语行动训练营',scene);
+    stop();return openYinweiFrame('canvas/whisper/index.html?v=video-178','密语行动训练营',scene);
   }
   function openRedRun(bag=true){
     stop();return openYinweiFrame('canvas/red-run/index.html?v=video-174'+(bag?'#bag':''),bag?'拆红包':'跑跑小红包',scene);
@@ -964,7 +974,7 @@
       stop();return openYinweiFrame('canvas/festival/index.html','欢乐闹新年',scene);
     }
     if(id==='jigsaw'&&scene==='gamehall'){
-      stop();return openYinweiFrame('canvas/puzzle/index.html?v=video-177','双人拼图',scene);
+      stop();return openYinweiFrame('canvas/puzzle/index.html?v=video-178','双人拼图',scene);
     }
     if(id==='clawMachine'&&scene==='gamehall'){
       stop();return openYinweiFrame('canvas/arcade/index.html','抓娃娃机',scene);

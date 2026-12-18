@@ -139,3 +139,66 @@ test('多人拼图 · 请求限当前登录，不信任客户端拼图、场景�
   assert.equal((await post({...m,from:1,to:0})).code,'PUZZLE_REUSE');
   actors.get(a.account).server=2;assert.throws(()=>get(a),{code:'PUZZLE_PLACE'});
 });
+
+function uniform(x,p,hatId){
+  p.visit('midao');
+  const read=()=>x.store.getWhisper(p.account,p.context).camp;
+  const act=(action,extra)=>x.store.whisperAction(p.account,{ticket:read().ticket,action,requestId:randomUUID(),...extra},p.context);
+  act('map');act('gear',{hatId,previous:'',version:0});
+  p.visit('gamehall');
+}
+
+test('最佳密语拍档 · 只记完成的双人局，双方佩戴行动装备另计，账号与房号不带出',async t=>{
+  const x=setup(t),{a,b,get,send,join,create,leave,play}=x;
+  assert.deepEqual(get(a).book,{map:false,equipped:false,teams:[],card:null});
+  const dual=()=>{send(a,create());send(b,join());};
+  const ready=()=>{send(a,leave(a));send(b,leave(b));};
+  send(a,create(a,true));play();send(a,leave(a));assert.equal(get(a).book.teams.length,0);
+  dual();send(b,leave(b));assert.equal(get(a).book.teams.length,0);
+  dual();play();ready();assert.deepEqual(get(a).book.teams,[{name:'右边',total:1,special:0}]);
+  uniform(x,a,'10193');assert.equal(get(a).book.equipped,true);
+  dual();play();ready();assert.equal(get(a).book.teams[0].special,0);
+  uniform(x,b,'10194');assert.equal(get(b).book.map,true);
+  send(b,create(b,false,'spaceStation'));
+  const r=send(a,join(a,get(b).room)).room;
+  assert.equal(r.team,true);
+  while(get(a).room.phase==='play'){
+    const cur=get(a).room,actor=cur.active?a:b,from=cur.tiles.findIndex((v,i)=>v!==i);
+    const m=x.move(actor,from,cur.tiles[from]);
+    send(actor,m);send(actor,m);
+  }
+  assert.equal(get(b).room.team,true);
+  const api=await activityApi(t,x);
+  const {book}=await api(a,'puzzle');
+  assert.deepEqual(book.teams,[{name:'右边',total:3,special:1}]);
+  assert.deepEqual(get(b).book.teams,[{name:'左边',total:3,special:1}]);
+  assert.equal(book.card,'我和密语拍档拼好了太空站！下次来游戏大棚一起拼吧。');
+  assert.doesNotMatch(book.card,/右边|左边|\d/);
+  assert.equal(JSON.stringify(book).includes(b.account),false);
+  ready();assert.deepEqual(get(a).book,book);
+  assert.equal(x.db.prepare('SELECT count(*) AS n FROM mood_bread_posts').get().n,0);
+});
+
+test('最佳密语拍档 · 中途到期只记普通局，按行动局排序；屏蔽双方互不可见，推推卡随之收起',t=>{
+  const x=setup(t),{a,b,user,get,send,join,create,leave,play,db,tick}=x;
+  uniform(x,a,'10193');uniform(x,b,'10194');
+  const both=()=>{send(a,create());send(b,join());play();send(a,leave(a));send(b,leave(b));};
+  both();tick(29*60000);send(a,create());assert.ok(send(b,join()).room.team);tick(61000);
+  assert.ok(!get(b).book.equipped);assert.equal(play().team,false);
+  send(a,leave(a));send(b,leave(b));
+  const c=user('朋友');send(a,create());send(c,join(c));send(a,leave(a));
+  for(let i=0;i<3;i++){
+    send(a,create());send(c,join(c));
+    for(let k=0;k<12;k++){
+      const r=get(a).room;if(r.phase==='over')break;
+      const p=r.active?c:a,from=r.tiles.findIndex((v,j)=>v!==j);
+      send(p,x.move(p,from,r.tiles[from]));
+    }
+    send(c,leave(c));send(a,leave(a));tick();
+  }
+  assert.deepEqual(get(a).book.teams,[{name:'右边',total:2,special:1},{name:'朋友',total:3,special:0}]);
+  db.prepare('INSERT INTO social_blocks(actor,target,created_at) VALUES(?,?,1)').run(a.account,b.account);
+  assert.deepEqual(get(b).book.teams,[]);assert.equal(get(b).book.card,null);
+  assert.deepEqual(get(a).book.teams,[{name:'朋友',total:3,special:0}]);assert.equal(get(a).book.card,null);
+  db.exec('DELETE FROM social_blocks');assert.match(get(b).book.card,/干巴巴湿地/);
+});

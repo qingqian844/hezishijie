@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const folder='public/legacy/canvas/puzzle/';
-function fixture(){
+function fixture(book=false){
   const calls=[],pending=[],adopted=[],events={},elems={},timers=[],profile={account:'7581023',server:1,scene:'gamehall',revision:12};
   class El{
     constructor(){this.style={};this.textContent='';this.attrs={};this.children=[];this.classList={toggle(){}};}
@@ -18,10 +18,10 @@ function fixture(){
     addEventListener:(n,f)=>events[n]=f,removeEventListener:n=>delete events[n]};
   const win={parent:host,addEventListener(){},BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{
     calls.push({url,...opts});pending.push({resolve,reject});})}};
-  vm.runInNewContext(fs.readFileSync(folder+'puzzle.js','utf8'),{window:win,location:{hash:''},
+  vm.runInNewContext(fs.readFileSync(folder+'puzzle.js','utf8'),{window:win,location:{hash:book?'#book':'',origin:'http://127.0.0.1'},
     document:{createElement:()=>new El(),getElementById:id=>elems[id]},AbortController,
     setInterval:f=>timers.push(f),clearInterval:()=>timers.splice(0),crypto:require('node:crypto').webcrypto});
-  const fixture={...profile,ticket:'z',pictures:[{name:'干巴巴湿地',id:'7'},{name:'梦乡',id:'10'}],rooms:[{code:'123456',name:'<b>搭档',picture:'7'}],room:null};
+  const fixture={...profile,book:{map:false,equipped:false,teams:[],card:null},ticket:'z',pictures:[{name:'干巴巴湿地',id:'7'},{name:'梦乡',id:'10'}],rooms:[{code:'123456',name:'<b>搭档',picture:'7'}],room:null};
   const room={id:'a',code:'123456',revision:2,crew:['小光','小月'],seat:0,phase:'play',turn:0,active:0,
     picture:'7',tiles:[1,0,3,2,5,4,7,6,9,8,11,10],fixed:0,peerOnline:true};
   const wait=()=>new Promise(done=>setImmediate(done));
@@ -92,4 +92,19 @@ test('双人拼图 · 单人练习、无效交换保留提示、过关去框看�
   assert.ok(el.grid.children.every(b=>b.disabled&&b.children.length===0));
   el.back.click();assert.equal(calls.at(-1).body.revision,8);
   await ok();assert.equal(el.lobby.hidden,false);
+});
+
+test('拍档册 · 阻止未获得推推卡时发送或透传档案；轮询不打断读册',async()=>{
+  const {el,host,timers,ok}=fixture(true),messages=[];
+  host.postMessage=(m,origin)=>messages.push({...m,origin});
+  await ok();
+  assert.ok(!el.book.hidden&&el.lobby.hidden&&el.card.disabled);
+  el.card.click();assert.deepEqual(messages,[]);
+  el.equip.click();assert.equal(messages[0].destination,'midao');
+  timers[0]();await ok({book:{map:true,equipped:true,teams:[{name:'<b>小月',total:2,special:1}],card:'我和密语拍档拼好了太空站！'}});
+  assert.equal(el.best.children[0].children[1].textContent,'<b>小月');
+  assert.match(el.sample.textContent,/太空站/);
+  el.card.click();assert.deepEqual(messages[1],{type:'box-world:journey-go',destination:'card',rule:'puzzle',origin:'http://127.0.0.1'});
+  el.equip.click();assert.equal(messages[2].destination,'camp');
+  el.start.click();assert.ok(el.book.hidden&&!el.lobby.hidden);
 });

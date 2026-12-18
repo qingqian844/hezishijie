@@ -68,3 +68,26 @@ footer{height:62px;justify-content:center;text-align:center}
 #message{font-weight:bold;color:#ffffed;text-shadow:1px 2px #12414d}
 #message.bad{background:#fff3c0;color:#8d2916;text-shadow:none;padding:4px 12px;border-radius:12px}
 footer button{font-size:16px;min-height:34px;padding:4px 11px}
+
+#partners{font-size:16px;padding:5px 14px}
+.pages,.card{display:flex;align-items:center;flex-direction:column;gap:11px;padding:18px 20px}
+.pages p{font-size:15px}
+#best{width:100%;flex:1;overflow:auto;border-top:2px dashed #c2995e}
+#best p{padding:68px 25px 12px;line-height:2}
+#best div{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:9px;padding:9px;border-bottom:1px dashed #bf9559}
+#best div b{color:white;background:#267c77;border-radius:50%;line-height:31px;text-shadow:0 1px #104343}
+#best div:first-child b{background:#b5521c}
+#best div:first-child{background:#ffe296}
+#best strong{text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#best span{color:#754122;font-size:16px}
+.medals{display:flex;gap:10px}
+.medals i{width:62px;height:56px;background:url('../whisper/guard.svg') center/contain no-repeat}
+.medals i:first-child{transform:rotate(-9deg)}
+.medals i:nth-child(2){background-image:url('../../UI/item/16024.svg')}
+.medals i:last-child{filter:hue-rotate(206deg);transform:rotate(9deg)}
+.card p,.card b{font-size:16px}
+.card b{color:#11645b}
+.card blockquote{font-size:16px;line-height:1.6;background:#fffcf1;border:2px dashed #cd984e;
+ box-shadow:2px 3px #cca36a55;display:grid;place-items:center;min-height:78px;padding:10px 12px;margin:5px 0 0;width:100%}
+.card button:disabled{opacity:.63;filter:grayscale(.9)}
+#book .actions{margin-bottom:3px}
