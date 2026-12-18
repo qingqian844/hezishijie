@@ -299,7 +299,13 @@
 #townHall2{top: -552px;left: 169px;width: 71px;height: 117px;}
 #townHallO{ top: -364px;left: 850px;width: 172px;height: 100px;}
 #townHall2O{top: -561px;left: 0;width: 220px;height: 250px;border-radius: 170px;}
-#eastFun{top: -775px;left: 598px;width: 97px;height: 124px;border-radius: 35px 35px 50px 55px;}
+/* 保留相对定位和占位高度，避免后边的邮局、银行跟着移位。 */
+#eastFun{top:-775px;left:598px;width:97px;height:124px;border-radius:35px 35px 50px 55px;z-index:180}
+#eastFun::before{content:"玩乐汇";pointer-events:none;display:block;position:absolute;top:18px;left:5px;
+    width:83px;line-height:31px;text-align:center;font:bold 17px/31px "Microsoft YaHei",sans-serif;
+    color:#633116;border:2px solid #783c14;border-radius:12px;background:linear-gradient(#fff68c,#ffb530);
+    box-shadow:inset 0 3px #fffcd4,0 3px 0 #7b4014,0 6px 4px #3b200956;transform:rotate(-5deg)}
+#eastFun:is(:hover,:focus-visible)::before{outline:3px solid #fcffbe;transform:rotate(0)}
 #postOffice{top: -930px;left: 730px;width:55px;height:155px;}
 #mailhelper{top: -506px;left: 897px;width: 95px;height: 180px;}/* top 随 #mail 变高补偿 -34，保持原位 */
 #postOfficeO{top: -688px;left:480px;width:180px;height:105px;}

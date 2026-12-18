@@ -36,6 +36,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
       if(listeners&&listeners.delete(fn)&&!listeners.size)delete events[n];
     },postMessage:msg=>messages.push(msg)};
   if(app==='car-paint')host.BoxInventory=extra.BoxInventory;
+  if(app==='playhouse')host.BoxGame=extra.BoxGame;
   const document={body:{},getElementById:byId,createElement:t=>new Element(t)};
   const root={parent:host,addEventListener:host.addEventListener,removeEventListener:host.removeEventListener,
     crypto:require('node:crypto').webcrypto,

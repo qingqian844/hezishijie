@@ -663,3 +663,66 @@ test('风云榜 · 其他页面、换服、离开、船舱与未知玩法都不�
   assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,room);assert.equal(e.requests.length,0);
  }
 });
+
+const houseUrl='canvas/playhouse/index.html?v=video-207';
+const tickets=[
+ ['capmatching','4','swf/index.html?game=capmatching'],['point24','coffee','24point/index.html?v=video-166'],
+ ['sokoban','gamehall','sokoban/index.html'],['tetris','gamehall','tetris/index.html'],
+ ['supperzzle','coffee2','supperzzle/index.html'],['zuma','pyramid','zuma/index.html'],
+ ['draw','coffee2','drawAndGuess/index.html?v=video-150'],['gomoku','coffee2','gomoku/index.html'],
+ ['puzzle','gamehall','puzzle/index.html?v=video-178'],['soccer','7','soccer/index.html'],
+ ['tigerCat','gamehall','tiger-cat/index.html?v=video-191'],['studio','2','dreamFactory/index.html'],
+ ['catchbaozi','baozipu','catchbaozi/index.html'],['jiaozi','nongshe','jiaozi/index.html'],
+ ['mailhelper','mail','swf/index.html?game=mailhelper'],['claw','gamehall','arcade/index.html'],
+ ['pinball','gamehall','pinball/index.html'],['frogjump','7','swf/index.html?game=frogjump'],
+ ['digTreasure','snowMount','digTreasure/index.html'],['antguard','termitarium','antguard/index.html'],
+ ['rain','7','rainmaking/index.html'],['oasis','oasis','oasis/index.html'],
+ ['redRun','newYearPlaza','red-run/index.html?v=video-174'],['parking','raceTrack','park_car/index.html']
+];
+test('城东 · 点玩乐汇先出现选票而不是直接进连连看，其他地图不能开启',async()=>{
+ const h=toolbarGame('4');
+ const open=h.e.ctx.onSceneHotspot('eastFun','玩乐汇');
+ await h.confirm('4','playhouse/index.html?v=video-207');
+ assert.equal(await open,true);
+ const other=toolbarGame('coffee2');
+ other.e.ctx.onSceneHotspot('eastFun','玩乐汇');
+ assert.equal(other.e.requests.length,0);assert.equal(other.scope.frame(),null);assert.equal(other.e.dialogs.length,0);
+});
+
+test('玩乐汇 · 24 张票都等本人同服到站，不抢先扣费、结算或开房',async()=>{
+ const scenes=JSON.parse(fs.readFileSync('public/legacy/local-scenes.js','utf8').match(/const SCENES = (.*);/)[1]);
+ const menu=fs.readFileSync('public/legacy/canvas/playhouse/playhouse.js','utf8');
+ const shelves=vm.runInNewContext(menu.match(/const shelves=([\s\S]*?);/)[1]);
+ assert.deepEqual(Array.from(shelves).flatMap(([,rows])=>Array.from(rows,([key])=>key)),tickets.map(([key])=>key));
+ for(const [key,room,path] of tickets){
+  const {e,send,scope,frame}=sagaRoute(houseUrl,'4','playhouse');
+  e.ctx.BoxScenes.scenes[room]=scenes[room];
+  const destination=e.ctx.BoxGame.playDestination(key);
+  assert.equal(destination.id,room,key);assert.equal(destination.name,scenes[room].name);
+  send(key);send(key);
+  assert.ok(frame.removed,key);assert.equal(scope.frame(),null,key);assert.equal(e.ctx.BoxScenes.current,room,key);
+  if(room!=='4'){
+   assert.equal(e.requests.length,0,key);e.ctx.BoxOnline.room.scene=room;scope.signal();
+  }
+  assert.deepEqual(e.requests.map(r=>r.path),['/api/session'],key);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
+  assert.equal(scope.frame()?.src,'canvas/'+path,key);
+  assert.ok(fs.existsSync('public/legacy/canvas/'+path.split('?')[0]),path);
+ }
+});
+test('玩乐汇 · 串页、离场、已过期消息及非游戏入口均不会跳转',async()=>{
+ for(const [file,room,rule] of [[houseUrl,'4','playhouse'],[houseUrl,'mail','playhouse'],[houseUrl,'4','scoreboard'],
+   ['canvas/scoreboard/index.html?v=video-206','4','playhouse'],['canvas/scoreboard/index.html?v=video-206','4','scoreboard']]){
+  const {send,e,scope,frame}=sagaRoute(file,room,rule);
+  send('pinball',{account:'other'});send('puzzle',{server:1});send('draw',{scene:'coffee2'});
+  send('catchbaozi',{}, {source:{}});send('catchbaozi',{}, {origin:'http://example.com'});
+  for(const key of ['toString','__proto__','constructor','openATM','baozipu','4','digMine','dada','gamehall','towerHall','canvas/mall/mall.html'])send(key);
+  if(file!==houseUrl||room!=='4'||rule!=='playhouse')send('claw');
+  if(rule==='playhouse'&&room!=='4')send('catchbaozi');
+  assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,room);assert.equal(e.requests.length,0);
+ }
+ const {send,e,scope}=sagaRoute(houseUrl,'4','playhouse');
+ send('capmatching');e.ctx.BoxScenes.load('1');
+ e.requests[0].resolve({profile:{...scope.saved(),scene:'4'}});await flush();
+ assert.equal(scope.frame(),null);assert.equal(e.ctx.BoxScenes.current,'1');
+});
