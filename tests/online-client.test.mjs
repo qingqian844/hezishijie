@@ -323,3 +323,12 @@ test('guest-room retry belongs to one join and a failed checkout restores only t
  failed('inn','divingroom');assert.deepEqual(loads,['divingroom']);
  api.close();
 });
+
+test('只把当前房间的游戏时间传给场景天气，旧场景和旧号的回执忽略',()=>{
+ const e=environment(),ws=e.connected(),self={account:'1001',scene:'coffee',server:1,x:512,y:400,direction:5};
+ const send=(gameTime,patch)=>ws.receive({type:'presence',gameTime,self:{...self,...patch},players:[]});
+ const ticks=()=>e.dispatched.filter(evt=>evt.type==='box:room-ready').map(evt=>evt.detail.gameTime);
+ assert.deepEqual(ticks(),[undefined]);
+ send(501,{scene:'1'});send(502,{account:'1002'});send(503,{server:2});send(504,{});
+ assert.deepEqual(ticks(),[undefined,504]);
+});

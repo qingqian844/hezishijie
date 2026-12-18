@@ -403,3 +403,76 @@ body{position:relative}
 
 #mapContainer>#kungFuPost{align-items:flex-start;padding-top:9px;color:#fff6a3;z-index:143}
 #mapContainer>#kungFuPost:before{content:'';position:absolute;left:21px;top:5px;width:111px;height:30px;border:2px solid #f9bd61;background:#5d1f12;border-radius:16px;z-index:-1}
+
+/* 独立的气象图层不修改地图原图，不挡门、路标或脚下点击。 */
+#sceneWeather{
+ position:absolute;pointer-events:none;inset:0;width:1024px;height:630px;z-index:1;
+ overflow:hidden;contain:strict;user-select:none
+}
+#sceneWeather i{position:absolute;display:block;top:var(--wy);left:var(--wx);animation-delay:var(--phase)!important}
+#sceneWeather[data-kind=night]{background:linear-gradient(#111535b0,#18245370 36%,#1d356535 68%,#13265914)}
+#sceneWeather[data-kind=night]::before{
+ content:"";position:absolute;width:2px;height:2px;border-radius:50%;background:#fff3b1;
+ box-shadow:170px 83px #fff8,203px 150px #fffb,336px 73px #fffb,427px 133px #fff9,
+ 574px 63px #fff9,701px 123px #fff9,780px 76px #fffa,902px 132px #fff9,930px 62px #fff9
+}
+#sceneWeather[data-kind=meteor] i{
+ width:112px;height:3px;border-radius:50%;background:linear-gradient(90deg,#fff7ce,#9ae9ff80,transparent);
+ animation:box-meteor 6.2s linear infinite;transform-origin:left
+}
+#sceneWeather[data-kind=meteor] i::before{
+ content:"";position:absolute;left:-3px;top:-2px;width:7px;height:7px;border-radius:50%;background:#fff;
+ box-shadow:0 0 8px 3px #ffe791,0 0 20px 6px #4895ff
+}
+@keyframes box-meteor{
+ 0%{transform:translate(250px,-165px) rotate(-34deg) scale(var(--size));opacity:0}
+ 6%,23%{opacity:1}
+ 35%,100%{transform:translate(-310px,210px) rotate(-34deg) scale(var(--size));opacity:0}
+}
+#sceneWeather[data-kind=latte] i{
+ width:26px;height:26px;border-radius:50%;border:1px solid #fff6c8;
+ background:radial-gradient(circle at 26% 20%,#fff9e8 4%,#fff4cc66 11%,#dc782622 42%,#ffe298aa 80%);
+ box-shadow:inset 0 -3px 3px #ffba66,0 0 6px #fff3c98c;
+ animation:box-latte 5.8s ease-in-out infinite
+}
+#sceneWeather[data-kind=latte] i:nth-child(odd)::before{
+ content:"♥";display:block;text-align:center;color:#fff4c7;font:normal 17px/26px sans-serif
+}
+@keyframes box-latte{
+ 0%{opacity:0;transform:scale(.1)}
+ 20%,63%{opacity:.88}
+ 50%{transform:translate(12px,-100px) scale(var(--size))}
+ 96%,100%{transform:translate(var(--drift),-225px) scale(1.2);opacity:0}
+}
+#sceneWeather[data-kind=sand]{
+ background:linear-gradient(#52234e8f,#e36e1840 22%,transparent 54%)
+}
+#sceneWeather[data-kind=sand] i{
+ width:4px;height:4px;border-radius:50%;background:#fffbc0;
+ box-shadow:12px -4px 0 0 #ffc457,22px -10px 2px #e89021,-43px 8px #fff7c2,0 0 8px 3px #ffa42f;
+ animation:box-gold 5.6s linear infinite
+}
+@keyframes box-gold{
+ 0%{opacity:0;transform:translate(-232px,76px)}
+ 22%{opacity:1;transform:translate(55px,45px)}
+ 44%{transform:translate(-56px,-9px)}
+ 66%{opacity:1;transform:translate(109px,-43px)}
+ 100%{opacity:0;transform:translate(288px,-115px)}
+}
+#sceneWeather[data-kind=rain]{background:linear-gradient(#1c456675,#336f9a11)}
+#sceneWeather[data-kind=rain] i{
+ width:2px;height:21px;background:linear-gradient(transparent,#fff);border-radius:90%;
+ box-shadow:30px 210px #d6f8ff7d,-95px -80px #d6f8ff99;
+ animation:box-rain 1.45s linear infinite
+}
+#sceneWeather[data-kind=rain] i:nth-child(3n){animation-duration:1.04s}
+@keyframes box-rain{
+ from{transform:translate(150px,-850px) rotate(12deg) scale(var(--size))}
+ to{transform:translate(-170px,800px) rotate(12deg) scale(var(--size))}
+}
+@media (prefers-reduced-motion: reduce){
+ #sceneWeather i{animation:none!important;opacity:.62}
+ #sceneWeather[data-kind=latte] i{top:var(--wy)!important;left:var(--wx)!important}
+ #sceneWeather[data-kind=meteor] i{transform:rotate(-34deg) scale(.45)}
+ #sceneWeather[data-kind=rain] i{transform:rotate(12deg) scale(.45)}
+}

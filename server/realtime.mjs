@@ -486,7 +486,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
         observeOnline(c);duelPresenceChanged(c.account);activityPresenceChanged(c.account);syncMovementSpeed(c);
       }
       const serverTime=Date.now();
-      send(c,{type:'presence',...magic.snapshot(c),self:player(c,serverTime),
+      send(c,{type:'presence',gameTime:gameTime(),...magic.snapshot(c),self:player(c,serverTime),
         players:[...(rooms.get(c.room)||[])].filter(x=>x!==c).map(x=>player(x,serverTime)),serverTime,
         ...(transfer?{stationTransfer:{requestId:stationRequest,profile:transferProfile}}:{})});
       quayUpdate(c,gameTime());counts();notifyPresence(c.account);return;

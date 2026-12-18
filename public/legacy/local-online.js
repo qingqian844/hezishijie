@@ -424,7 +424,7 @@
       if(root.BoxMagic)root.BoxMagic.presence(magicSnapshot);
       else if(magicSnapshot)void loadMagic();
       wakeSceneSync();syncAfterJoin();
-      root.dispatchEvent(new CustomEvent('box:room-ready',{detail:{scene:desired.scene,server:desired.server}}));
+      root.dispatchEvent(new CustomEvent('box:room-ready',{detail:{scene:desired.scene,server:desired.server,gameTime:packet.gameTime}}));
       return;
     }
     if(packet.type==='error'){

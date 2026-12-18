@@ -625,6 +625,72 @@
     scenes:SCENES
   };
   window.BoxScenes=api;
+  // 盒报记有每晚七点的三个地点和湿地的阵雨。粒子及持续时间是本地复原；
+  // 昼夜分界来自 SceneBuilder，夜幕只用于旧配置有 sky 层的场景。
+  const spectacles={
+    '10':['meteor','梦乡 · 流星雨',10],coffee:['latte','咖啡馆 · 拉花泡泡',17],
+    '6':['sand','吐哈拉沙漠 · 金沙旋风',28]
+  };
+  const skylight=new Set(['home','3','gravelDesert']);
+  const hourMs=3600000,minuteMs=60000;
+  let weather=null,skyTimer=0,skyClock=null;
+  function clearWeather(){
+    if(skyTimer)clearTimeout(skyTimer);
+    skyTimer=0;
+    weather?.remove();weather=null;
+  }
+  function leaveWeather(){skyClock=null;clearWeather();}
+  function skyNow(){return window.performance?.now?.()??Date.now();}
+  function refreshWeather(){
+    clearWeather();
+    if(!skyClock||document.hidden||current!==skyClock.id)return;
+    const time=skyClock.time+Math.max(0,skyNow()-skyClock.local);
+    const cycle=Math.floor(time/hourMs),hour=(cycle+8)%24,offset=Math.floor(time%hourMs);
+    let visual=null,next=hourMs;
+    if(current==='7'){
+      // 每个整点重排当小时的十分钟阵雨，所有玩家使用同一个种子。
+      const start=(10+((cycle*17)%35))*minuteMs,end=start+10*minuteMs;
+      if(offset<start)next=start;
+      else if(offset<end){visual=['rain','干巴巴湿地 · 阵雨',36];next=end;}
+    }else if(skylight.has(current)){
+      if(hour<5||hour>=19)visual=['night','夜幕',0];
+    }else if(hour===19)visual=spectacles[current];
+    // 一个房间只保留一个边界定时器，不轮询接口。后台、换图和登出都取消。
+    const owner=skyClock;
+    skyTimer=setTimeout(()=>{if(owner===skyClock)refreshWeather();},next-offset);
+    if(!visual)return;
+    const [kind,label,count]=visual;
+    const layer=document.createElement('div');
+    layer.id='sceneWeather';layer.className='scene-decoration';layer.dataset.kind=kind;
+    layer.setAttribute('role','img');layer.setAttribute('aria-label',label);
+    for(let i=0;i<count;i++){
+      const p=document.createElement('i');
+      const x=(31*i+7)%97,y=(19*i+9)%86;
+      p.style.setProperty('--wx',x+'%');p.style.setProperty('--wy',y+'%');
+      p.style.setProperty('--phase',-(offset/1000+i*0.713)+'s');
+      p.style.setProperty('--size',String((60+i*13%85)/100));
+      if(kind==='latte'){
+        // 桌上两杯咖啡，和柜台上的第三杯。
+        const [left,top]=[[261,277],[455,188],[848,300]][i%3];
+        p.style.left=left-13+'px';p.style.top=top+'px';
+        p.style.setProperty('--drift',(x-44)*2+'px');
+      }
+      layer.appendChild(p);
+    }
+    weather=layer;
+    get('mapContainer').appendChild(layer);
+  }
+  window.addEventListener('box:room-ready',event=>{
+    const {scene,gameTime}=event.detail||{};
+    if(current!==scene||!Number.isSafeInteger(gameTime)||gameTime<0||gameTime>253402271999999)return;
+    if(current!=='7'&&!skylight.has(current)&&!spectacles[current])return;
+    skyClock={time:gameTime,local:skyNow(),id:current};refreshWeather();
+  });
+  window.addEventListener('box:scenechanged',leaveWeather);
+  window.addEventListener('box:logout',leaveWeather);
+  window.addEventListener('pagehide',leaveWeather);
+  if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',refreshWeather);
+
   window.addEventListener('box:scenechanged',()=>{
     clearTimeout(warmTimer);
     if(!window.BoxSceneLoading)return;
