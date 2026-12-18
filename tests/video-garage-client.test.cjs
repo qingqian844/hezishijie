@@ -173,3 +173,33 @@ test('outside the garage research and paint go home, wait for authoritative pres
  assert.equal(e.api.state.cars[0].instanceId,id);assert.ok(e.button('返回我的赛车'));
  assert.equal(e.requests.filter(x=>x.options.method).length,0);
 });
+
+test('车库五处旧设备 · 查看、试装、检查设备和进入赛道只导航，不自动花资源',async t=>{
+ const e=await setup({claimed:true});t.after(()=>{e.api.close();e.db.close();});
+ e.context.BoxScenes={current:'garage'};
+ for(const [part,mode] of [['screen-workbench','tune'],['capsule-platform','paint'],['red-machine','equipment'],['steering-emblem','raceGuide']]){
+  e.api.open();await settle();
+  const point=e.get('.garage-growth-native-'+part);
+  assert.equal(point.tagName,'button');assert.equal(point.disabled,false);
+  assert.doesNotMatch(point.getAttribute('aria-label'),/资料暂缺/);
+  point.click();await settle();assert.equal(e.api.mode,mode);
+  point.click();await settle();assert.equal(e.api.mode,mode);
+ }
+ e.api.open();await settle();
+ assert.equal(e.get('.garage-growth-native-repair-arm').disabled,true);
+ assert.equal(e.requests.filter(r=>r.options.method==='POST').length,0);
+});
+test('车库五处旧设备 · 空车库和训练中的赛车不会被误改装、重开比赛',async t=>{
+ const e=await setup();t.after(()=>{e.api.close();e.db.close();});
+ e.api.open();await settle();
+ const tools=['screen-workbench','capsule-platform','steering-emblem'];
+ for(const name of tools)assert.equal(e.get('.garage-growth-native-'+name).disabled,true);
+ await press(e,'领取赛车装备');
+ for(const name of tools)assert.equal(e.get('.garage-growth-native-'+name).disabled,false);
+ const car=e.api.state.cars[0];
+ e.store.garageAction(e.profile.account,{action:'train',instanceId:car.instanceId,mode:e.store.garageCatalog().modes[0].id});
+ e.api.open();await settle();
+ for(const name of tools)assert.equal(e.get('.garage-growth-native-'+name).disabled,true);
+ assert.equal(e.get('.garage-growth-native-red-machine').disabled,false);
+ assert.equal(e.requests.filter(r=>r.options.method==='POST').length,1);
+});

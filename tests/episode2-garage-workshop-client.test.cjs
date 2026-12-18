@@ -118,3 +118,12 @@ test('market purchase keeps the live lot current; equipment tab quotes and spend
  assert.equal(f.e.button('解锁普通轮胎').disabled,true);assert.equal(f.store.getProfile(f.a).coins,paid);
  assert.equal(f.e.garage.state.energy,before.energy+1000);assert.equal(f.e.garage.state.tire,null);
 });
+
+test('车库五处旧设备 · 机械臂打开真实研发窗口，需另点开始研发才会扣材料',async t=>{
+ const f=await fixture(t),{e}=f;
+ e.garage.open();await settle();const point=e.get('.garage-growth-native-repair-arm');
+ assert.equal(point.disabled,false);point.click();await settle();
+ assert.equal(e.api.visible,true);assert.equal(e.garage.visible,false);
+ assert.match(e.get('.garage-workshop-cost').textContent,/30 扳手 \/ 500 能量/);
+ assert.equal(f.writes().length,0);
+});

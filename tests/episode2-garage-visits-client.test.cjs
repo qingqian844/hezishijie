@@ -116,3 +116,14 @@ test('guest scene and page exits discard outstanding reads and timer callbacks w
   assert.equal(e.api.visible,false);assert.equal(e.api.state,null);assert.equal(e.intervals.size,0);assert.equal(f.snapshots(),before);assert.equal(writes(f).length,0);
  }
 });
+
+test('车库五处旧设备 · 访客没有操作权，离开后旧按钮不可点击',async t=>{
+ const f=await fixture(t),{e}=f;
+ await f.open();const before=f.snapshots();
+ const devices=all(e,'.garage-growth-native-part');
+ assert.equal(devices.length,5);
+ for(const device of devices){
+  assert.equal(device.disabled,true);assert.match(device.getAttribute('aria-label'),/只读/);device.click();
+ }
+ assert.equal(e.api.mode,'garage');assert.equal(f.snapshots(),before);assert.equal(writes(f).length,0);
+});

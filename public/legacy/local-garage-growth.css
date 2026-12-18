@@ -672,3 +672,10 @@
 #garageGrowthLayer .garage-tune-box p{margin:0}
 #garageGrowthLayer .garage-tune-note{color:#ffe784;display:block;margin:4px 0}
 #garageGrowthLayer .garage-tune-max{font-size:22px;display:block;margin:50px 0 22px}
+
+#garageGrowthLayer button.garage-growth-native-part{padding:0;border:0;background:none;cursor:pointer;overflow:visible}
+#garageGrowthLayer .garage-growth-native-steering-emblem{width:125px;height:66px;top:511px;left:154px}
+#garageGrowthLayer .garage-growth-native-screen-workbench{top:51px}
+#garageGrowthLayer .garage-growth-native-tip{z-index:2;text-align:center;font-size:14px;height:56px}
+#garageGrowthLayer .garage-growth-native-part .garage-part-label{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);border:2px solid #fff7c4;border-radius:16px;white-space:nowrap;padding:0 10px;background:linear-gradient(#167a9e,#114b75);box-shadow:0 2px 3px #17384780;color:#fff;line-height:23px;font-weight:700;font-size:14px;pointer-events:none}
+#garageGrowthLayer .garage-growth-native-part:enabled:is(:focus-visible,:hover) .garage-part-label{background:#075579;color:#ffef73}

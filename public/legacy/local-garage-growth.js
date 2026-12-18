@@ -87,15 +87,36 @@
  function toolbar(){
   const guest=readOnly(),bar=make('nav','garage-growth-toolbar');bar.append(button('garage-growth-tool','小车攻略',openGuide,guest),button('garage-growth-tool','小车任务',openTasks,guest),button('garage-growth-tool','训练',openModes,guest||!car()||!!state?.training||state?.race?.status==='active'),button('garage-growth-tool','比赛',()=>openRaceGuide(),guest||!car()||!!state?.training||state?.race?.status==='active'),button('garage-growth-tool','设备',()=>mount('equipment','车库设备'),guest),button('garage-growth-tool','补给',()=>mount('supply','车库补给'),guest),button('garage-growth-tool garage-growth-workshop-market','车库市场',()=>root.BoxGarageWorkshop?.openMarket?.(),guest||!root.BoxGarageWorkshop?.openMarket),button('garage-growth-tool','礼包',()=>{close();root.BoxTimedEvents?.openGarageGifts?.();},guest||!root.BoxTimedEvents?.openGarageGifts),button('garage-growth-tool','交通工具',()=>{close();settings.onOpenTransport?.();},!settings.onOpenTransport));if(guest)bar.append(button('garage-growth-tool','查看赛车',openCars));panel.append(bar);
  }
+ function canCustomize(row){
+  return !!row&&(['appleCar','41000001'].includes(row.id)||!!catalog?.iceCream?.offers?.some(offer=>offer.id===row.id));
+ }
  function nativeGarage(){
-  // These are the five original transparent pieces from collection asset 131.
-  // The recording shows hover outlines and white equipment hints. Its blurred
-  // names/timings do not establish IDs, ownership or production transactions.
-  const scenery=make('div','garage-growth-native-scenery');
-  for(const [part,name] of [['repair-arm','机械臂'],['screen-workbench','工作台'],['capsule-platform','胶囊平台'],['red-machine','红色设备'],['steering-emblem','方向盘标志']]){
-   const item=make('div','garage-growth-native-part garage-growth-native-'+part);item.tabIndex=0;item.setAttribute('role','img');item.setAttribute('aria-label','车库设备：'+name+'，资料暂缺');
-   const hint=make('span','garage-growth-native-tip',name+'\n设备资料暂缺');hint.setAttribute('role','tooltip');
-   item.append(image('UI/garage/native-collection/'+part+'.png','garage-growth-native-art',name),hint);scenery.append(item);
+  // The original pieces (131) show a tool arm, console, paint booth, red
+  // machine and steering wheel. Treat them as local shortcuts to real panels,
+  // not as five invented production devices with their own timers.
+  const scenery=make('div','garage-growth-native-scenery'),row=car(),guest=readOnly();
+  const idle=!state?'正在读取车库':!row?'请先领取赛车装备':state.training||state.race?.status==='active'?'请先结束训练或比赛':'';
+  const custom=idle||(!canCustomize(row)?'该赛车尚不能改装':'');
+  const customize=open=>inGarage(()=>{
+   if(car()?.instanceId!==row.instanceId||state?.training||state?.race?.status==='active'||!canCustomize(car()))return;
+   detailReturn='garage';open(row.instanceId);
+  });
+  const parts=[
+   ['repair-arm','机械臂','赛车研发','查看研发材料和进度',goResearch,!root.BoxGarageWorkshop?.openResearch?'研发台尚未就绪':''],
+   ['screen-workbench','工作台','赛车改装','查看零件和品质',()=>customize(openTune),custom],
+   ['capsule-platform','喷漆台','小车装饰','预览好友赛涂装',()=>customize(openPaint),custom],
+   ['red-machine','红色设备','车库设备','查看工具箱和轮胎',openEquipment,''],
+   ['steering-emblem','方向盘','小车比赛','挑战赛和拉力赛',openRaceGuide,idle]
+  ];
+  for(const [part,name,label,tip,open,blocked] of parts){
+   const reason=guest?'参观好友车库 · 只读':!state?'正在读取车库':blocked;
+   const item=button('garage-growth-native-part garage-growth-native-'+part,'',()=>{
+    if(!readOnly()&&state&&mode==='garage'&&!viewBusy())open();
+   },!!reason);
+   item.setAttribute('aria-label',name+'：'+label+(reason?'，'+reason:''));
+   const hint=make('span','garage-growth-native-tip',label+'\n'+(reason||tip));hint.setAttribute('role','tooltip');
+   item.append(image('UI/garage/native-collection/'+part+'.png','garage-growth-native-art'),make('span','garage-part-label',label),hint);
+   scenery.append(item);
   }
   panel.append(scenery);
  }
@@ -514,8 +535,8 @@
   const challenge=readOnly()?button('garage-car-detail-pk','赛车PK',()=>{const current=detailCar();if(current)root.BoxGaragePK?.openChallenge?.(targetOwner(),current.instanceId);},!root.BoxGaragePK?.openChallenge||state.challengeAllowed===false):button('garage-car-detail-challenge','挑战赛',()=>{const current=detailCar();if(!current)return;selected=current.instanceId;openRaceGuide();},!idle);challenge.title=readOnly()?'选择我的赛车，邀请好友参加PK':'本地单人挑战、比赛教学和拉力赛报名';
   panel.append(fields,previews,note,train,challenge);
   const research=button('garage-car-detail-research','研发',goResearch,readOnly()||!root.BoxGarageWorkshop?.openResearch);research.title=readOnly()?'参观好友车库时不能研发':root.BoxGarageWorkshop?.openResearch?'打开赛车研发':'原规则未知，暂未开放';panel.append(research);
-  const decoration=button('garage-car-detail-decoration','装饰',()=>inGarage(()=>openPaint(row.instanceId)),!(apple||icy)||!idle);
-  decoration.title=readOnly()?'不能装饰好友的赛车':!(apple||icy)?'该车暂不支持装饰':idle?'打开小车装饰':'请先结束当前训练或比赛';
+  const decoration=button('garage-car-detail-decoration','装饰',()=>inGarage(()=>openPaint(row.instanceId)),!canCustomize(row)||!idle);
+  decoration.title=readOnly()?'不能装饰好友的赛车':!canCustomize(row)?'该车暂不支持装饰':idle?'打开小车装饰':'请先结束当前训练或比赛';
   panel.append(decoration);
   if(!readOnly()&&ownedCars().length>1&&state.selectedCarId!==row.instanceId){
    const choose=button('garage-use-car','换成这辆',async()=>{
@@ -528,8 +549,8 @@
    panel.dataset.switchable='yes';
    panel.append(choose);
   }
-  const upgrade=button('garage-car-detail-modify','改装',()=>inGarage(()=>openTune(row.instanceId)),!(apple||icy)||!idle);
-  upgrade.title=readOnly()?'不能改装好友的赛车':!(apple||icy)?'该车暂不支持改装':idle?'查看本车改装零件':'请先结束当前训练或比赛';
+  const upgrade=button('garage-car-detail-modify','改装',()=>inGarage(()=>openTune(row.instanceId)),!canCustomize(row)||!idle);
+  upgrade.title=readOnly()?'不能改装好友的赛车':!canCustomize(row)?'该车暂不支持改装':idle?'查看本车改装零件':'请先结束当前训练或比赛';
   const rallyEntry=button('garage-car-detail-rally','拉力赛',()=>openRally(row.instanceId),!idle);
   rallyEntry.title=idle?'查看盒子拉力赛报名条件':readOnly()?'请回到自己的车库参赛':'请先结束当前训练或比赛';
   panel.append(upgrade,rallyEntry);
