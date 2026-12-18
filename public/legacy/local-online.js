@@ -204,6 +204,8 @@
     if(name?.dataset){
       if(typeof data.title==='string'&&data.title)name.dataset.displayTitle=data.title;
       else delete name.dataset.displayTitle;
+      if(typeof data.medal==='string'&&/^5000[456]$/.test(data.medal))name.dataset.medal=data.medal;
+      else delete name.dataset.medal;
     }
     root.BoxInventory?.applyHat(el,hat,(3-dir+8)%8);
     const spring=root.BoxInventory?.usesSpring?.(hat)??true;
@@ -234,7 +236,7 @@
       const body=el.querySelector('.box');if(body)body.style.visibility='visible';
       p={el,data:{...data},pose:serverPose(data,serverTime??data.serverTime),stepStarted:0,stepTimer:0,chatTimer:0,actionTimer:0,emojiTimer:0};peers.set(String(data.account),p);container.appendChild(el);paint(p);
       el.style.left=data.x+'px';el.style.top=data.y+'px';depth(el,data.y);void el.offsetWidth;
-    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data,title:data.title};paint(p);}
+    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data,title:data.title,medal:data.medal};paint(p);}
     return p;
   }
   function movePeer(packet){

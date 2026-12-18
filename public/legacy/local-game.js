@@ -87,6 +87,14 @@
   syncSpring();
   const front=$('#bpAvatar .box').innerHTML;
   function paint(){ $$('#move .spriteFace,#move .spriteMouth,#bpAvatar .spriteFace,#bpAvatar .spriteMouth').forEach(el=>el.style.fill=profile.skin);window.BoxAvatarActions?.tint(player,profile.skin); }
+  function showMedal(name,value){
+    if(!name?.dataset)return;
+    const awards=profile.inventory?.medals;
+    if(typeof value==='string'&&/^5000[456]$/.test(value)&&Array.isArray(awards)&&
+      awards.some(row=>String(Array.isArray(row)?row[0]:row)===value))name.dataset.medal=value;
+    else delete name.dataset.medal;
+  }
+  showMedal($('#move .name'),profile.medal);
   $('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;
   function visible(el){return el&&getComputedStyle(el).display!=='none'}
   function hide(id){if(id==='backpackPic')window.BoxBackpack?.close();if(id==='magicPanel')window.BoxMagic?.close();if(id==='worldMap'){clearMapPreview();window.BoxWorldAtlas?.fold?.();}if(id==='dialog'){invalidateNpcPresentation();return;}const el=$('#'+id);if(el)el.style.display='none'}
@@ -454,6 +462,22 @@
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='medals'){
+      const src=$('#game2 iframe')?.getAttribute('src')||'';
+      if(v==='wall'&&scene==='townHall'&&src.startsWith('canvas/paint/reader.html')){
+        closeFrame();return openMedals();
+      }
+      if(!src.startsWith('canvas/medals/index.html'))return;
+      if(v==='citizen'){closeFrame();return window.BoxMissions?.openCitizen();}
+      if(!['rules','home'].includes(v))return;
+      const denied=mapPermission(v==='rules'?'townHall':'home');
+      if(denied)return modal('荣誉墙',denied);
+      closeFrame();
+      if(v==='home')return scene==='home'&&(!profile.visitOwner||profile.visitOwner===profile.account)?
+        window.BoxYard?.openGuide?.():window.BoxSocial?.goHome?.();
+      const read=()=>window.onSceneHotspot('citizenRules','公民守则');
+      return scene==='townHall'?read():travelTo('townHall',{onReady:read});
+    }
     if(rule==='beeKing'){
       if(v!=='home'||!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/bee-king/index.html'))return;
       if(mapPermission(v))return modal('蜂王的求助',mapPermission(v));
@@ -942,6 +966,9 @@
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
     stop();return openYinweiFrame('canvas/growth/index.html#'+encodeURIComponent(key||'book'),name,scene);
   }
+  function openMedals(){
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-181','荣誉墙',scene);
+  }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';
     stop();return openYinweiFrame('canvas/bee-king/index.html?v=video-179'+where,'蜂王的求助',scene);
@@ -1014,13 +1041,13 @@
     }
     if(scene==='townHall'&&(id==='citizenRules'||id==='protection')||scene==='factory'&&id==='diyBook'){
       const page=id==='diyBook'?'diy':'hall/'+(id==='protection'?'protection':'rules');
-      stop();return openYinweiFrame('canvas/paint/reader.html?v=video-111#'+page,label,scene);
+      stop();return openYinweiFrame('canvas/paint/reader.html?v=video-181#'+page,label,scene);
     }
     if(scene==='book'&&id==='lib-topic'||scene==='coffee2'&&id==='cafe2-topic'){
       stop();return openYinweiFrame('canvas/topic/index.html','话题泡泡',scene);
     }
     if(scene==='book'&&['storyMachine','storyBox','mook'].includes(id)){
-      const url=id==='mook'?'reader.html?v=video-111':'story.html?v=video-110'+(id==='storyBox'?'':'#gallery');
+      const url=id==='mook'?'reader.html?v=video-181':'story.html?v=video-110'+(id==='storyBox'?'':'#gallery');
       stop();return openYinweiFrame('canvas/paint/'+url,label||'故事泡泡机','book');
     }
     if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
@@ -1065,6 +1092,7 @@
     if(!Object.hasOwn(value,'oath'))delete profile.oath;
     Object.assign(profile,value);updateMapLabel();$('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;const level=Number.isSafeInteger(profile.citizen?.level)?profile.citizen.level:1;$('#citizenLevel').textContent='Lv '+level;citizenButton.title='公民等级 '+level+' · 荣誉 '+(profile.citizen?.honor||0);
     const title=profile.oath?.equipped===true?profile.oath.title:'',name=$('#move .name');
+    showMedal(name,value.medal);
     if(name.dataset){if(title)name.dataset.displayTitle=title;else delete name.dataset.displayTitle;}
     $('#bpInfo .iTitle').textContent=title||'无';
     window.BoxBackpack?.profileChanged(profile);
@@ -1108,5 +1136,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openBeeKing,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openBeeKing,openMedals,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

@@ -318,6 +318,7 @@
       text('② 回家点花苞。每用 1 颗种子升一级，最高 LV5。');
       text('③ 在自家蜂巢领小蜜蜂帽。戴好去好友家，点开花的果丁丁授粉，自己得蜂蜜，房主得果实。每天每家一次，最多帮 10 家。');
       button('分享使者',to('share'));button('蜂巢储物柜',to('hive'),'yr-light');
+      if(root.BoxGame?.openMedals)button('荣誉墙',()=>{close();root.BoxGame.openMedals();},'yr-light');
     }else if(page==='flower'){
       heading.textContent=own?'我的小花':s.yard.owner.name+'的小花';
       box.setAttribute('aria-label',heading.textContent);exit.setAttribute('aria-label','关闭'+heading.textContent);
@@ -544,7 +545,7 @@
     root.addEventListener('pagehide',reset);root.addEventListener('box:logout',reset);
     mount();
   }
-  root.BoxYard=Object.freeze({init,reward,close,openExchange,
+  root.BoxYard=Object.freeze({init,reward,close,openExchange,openGuide:()=>open(active,'guide'),
     get canExchange(){return current(active)&&!!active.yard?.garden?.self?.share&&profile()?.outfit?.hat===active.yard.garden.self.share;},
     get growth(){return current(active)?active.yard?.owner:null;}});
 })(window);

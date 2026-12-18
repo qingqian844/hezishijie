@@ -5,7 +5,7 @@
     return new Promise(function(resolve,reject){
       var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
       function finish(error){clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error);}else resolve();}
-      script.src='local-game.js?v=video-180';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
+      script.src='local-game.js?v=video-181';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
       script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
     });
   }
@@ -24,7 +24,7 @@
       document.head.appendChild(yardStyle);
     }
     if(!yardScript){
-      yardScript=document.createElement('script');yardScript.src='local-yard.js?v=video-179';
+      yardScript=document.createElement('script');yardScript.src='local-yard.js?v=video-181';
       yardScript.onload=ready;yardScript.onerror=()=>{yardScript.remove();yardScript=null;};
       document.body.appendChild(yardScript);
     }

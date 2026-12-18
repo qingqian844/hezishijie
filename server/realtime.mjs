@@ -1,5 +1,6 @@
 import {WebSocketServer, WebSocket} from 'ws';
 import {randomUUID} from 'node:crypto';
+import {wornMedal} from './medals-store.mjs';
 import {STARTER_SPIRITS} from './catalog.mjs';
 import {personalFollower} from './crystal-ball.mjs';
 import {effectiveHat,movementSpeed} from './transport-rules.mjs';
@@ -68,7 +69,8 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     // Omit the private grant, membership and IDs. A full appearance
     // snapshot without a title also clears a previously equipped one.
     const title=profile?.oath?.equipped===true?store.wornTitle?.(profile):null;
-    return {account,...(title?{title}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:{hat},spirit,movementSpeed:playerSpeed(profile,account)};
+    const medal=wornMedal(profile);
+    return {account,...(title?{title}:{}),...(medal?{medal}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:{hat},spirit,movementSpeed:playerSpeed(profile,account)};
   }
   function pose(c){return c.pose?{...c.pose}:null;}
   function player(c,serverTime=Date.now()){return {...profileFields(c.profile,c.account),...scope(c),x:c.x,y:c.y,direction:c.direction,moving:!!c.moving,pose:pose(c),serverTime};}

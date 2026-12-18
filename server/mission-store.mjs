@@ -1,3 +1,4 @@
+import {publicMedals} from './medals-store.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
 import {createHash} from 'node:crypto';
 import {MISSIONS,MISSION_BY_ID,citizenState,missionCatalog} from './mission-catalog.mjs';
@@ -209,7 +210,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
   }
   function view(profile,data){
     const {mission,step}=current(data),next=MISSIONS.find(row=>!data.claimed.includes(row.id));
-    return {version:1,citizen:citizenState(profile.citizen),tutorial:{...data.tutorial},active:mission?{
+    return {version:1,citizen:citizenState(profile.citizen),medalCount:publicMedals(profile).length,tutorial:{...data.tutorial},active:mission?{
       ...(mission.id===THEATER_POLICY.missionId&&data.theaterStory==='ugly-dragon'?{theaterStory:'ugly-dragon'}:{}),
       id:mission.id,status:step?'active':'ready',step:step?.number??mission.steps.length,stepIndex:data.step,dialogueIndex:data.dialogueIndex,requirements:step?step.requirements.map(req=>({...req,current:data.points[req.point]||0})):[],acceptedAt:data.acceptedAt,readyAt:data.readyAt}:null,
       claimed:[...data.claimed],available:!mission&&next?{id:next.id,level:next.level,unlocked:citizenState(profile.citizen).level>=next.level}:null};

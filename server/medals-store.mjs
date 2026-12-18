@@ -1,0 +1,95 @@
+import {createHash} from 'node:crypto';
+import {ApiError} from './auth.mjs';
+
+// Only medals with a corresponding playable event have an unlock rule.
+// These are local thresholds, not the old server's award criteria.
+const catalog=[
+  {id:'50005',name:'公民勋章',rule:'到议事厅读一次公民守则。',source:'rules'},
+  {id:'50004',name:'爱分享勋章',rule:'和一位好友交换礼物盒。',source:'presents'},
+  {id:'50006',name:'勤劳勋章',rule:'戴小蜜蜂帽，给好友的花授粉一次。',source:'pollen'}
+];
+const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
+const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
+const entries=p=>Array.isArray(p.inventory?.medals)?p.inventory.medals:[];
+const owns=(p,id)=>entries(p).some(v=>String(Array.isArray(v)?v[0]:v)===id);
+export function publicMedals(p){
+  return catalog.filter(m=>owns(p,m.id)).map(({id,name})=>({id,name,worn:p.medal===id}));
+}
+export function wornMedal(p){
+  const id=p?.medal;
+  return id&&catalog.some(m=>m.id===id)&&owns(p,id)?id:'';
+}
+function command(body){
+  const {action,id,requestId,ticket}=body||{};
+  if(!body||Array.isArray(body)||Object.keys(body).length!==4||
+    !['claim','wear','remove'].includes(action)||!catalog.some(m=>m.id===id)||
+    typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId)||
+    typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket))
+    fail('FIELDS','请选择荣誉墙上的一枚勋章。',400);
+  return {action,id,requestId,ticket};
+}
+
+export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,requireProfile}){
+  // The most recent reply is sufficient: any older form has a stale serial.
+  db.exec(`CREATE TABLE IF NOT EXISTS medal_wall(
+    account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    rules INTEGER NOT NULL DEFAULT 0, serial INTEGER NOT NULL DEFAULT 0,
+    receipt TEXT CHECK(receipt IS NULL OR json_valid(receipt))
+  ) STRICT;`);
+  function markRulesRead(account){
+    run(`INSERT INTO medal_wall(account,rules) VALUES(?,1)
+      ON CONFLICT(account) DO UPDATE SET rules=1 WHERE rules=0`,account);
+  }
+  function current(account,ctx){
+    const p=requireProfile(account),actor=ctx?.sessionId&&getLiveActor(account,{sessionId:ctx.sessionId});
+    if(!actor||actor.scene!==p.scene||actor.server!==p.server||(actor.owner||'')!==(p.visitOwner||'')||
+      (actor.teamId??null)!==(p.visitTeamId??null))fail('SCENE','请等场景同步后重新打开荣誉墙。');
+    return p;
+  }
+  const saved=account=>one('SELECT * FROM medal_wall WHERE account=?',account)||{rules:0,serial:0};
+  function wall(p,state=saved(p.account)){
+    const {account,server,scene}=p;
+    const garden=one('SELECT presents,pollen FROM yard_flowers WHERE account=?',account);
+    const rules=!!state.rules||!!one("SELECT 1 FROM mission_receipts WHERE account=? AND kind='rulesRead' LIMIT 1",account);
+    const progress={rules,presents:garden?.presents>0,pollen:garden?.pollen>0};
+    const worn=wornMedal(p);
+    const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:progress[source]}));
+    const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
+    const ticket=seal('medal-wall',scope,state.serial,worn,rows.map(m=>[m.owned,m.eligible]));
+    return {account,server,scene,ticket,rows,worn};
+  }
+  function getMedals(account,ctx){
+    const profile=current(account,ctx);
+    return {profile,wall:wall(profile)};
+  }
+  function medalsAction(account,body,ctx){
+    const input=command(body),{action,id,ticket,requestId}=input;
+    return transaction(()=>{
+      const profile=current(account,ctx),state=saved(account),before=wall(profile,state);
+      const last=state.receipt&&JSON.parse(state.receipt);
+      if(last?.requestId===requestId){
+        if(last.id!==id||last.ticket!==ticket||last.action!==action||last.after!==before.ticket)
+          fail('CONFLICT','荣誉墙有变化，请刷新。');
+        return {profile,wall:before,receipt:last,replayed:true};
+      }
+      if(before.ticket!==ticket)fail('STALE','场景或荣誉墙已经变化，请刷新。');
+      const row=before.rows.find(m=>m.id===id);
+      if(action==='claim'){
+        if(!row.eligible||row.owned)fail('CLAIM',row.owned?'已经领过这枚勋章。':row.rule);
+        if(profile.inventory.medals!=null&&!Array.isArray(profile.inventory.medals))fail('BAG','旧勋章资料未能读取，请先核对。');
+        (profile.inventory.medals??=[]).push(id);
+      }else{
+        if(!row.owned||action==='wear'&&before.worn===id||action==='remove'&&before.worn!==id)
+          fail('WEAR','请先领取，并确认当前佩戴的勋章。');
+        profile.medal=action==='wear'?id:'';
+      }
+      persist(profile);
+      const next=wall(profile,{...state,serial:state.serial+1});
+      const receipt={...input,changed:true,after:next.ticket};
+      run(`INSERT INTO medal_wall(account,serial,receipt) VALUES(?,1,?)
+        ON CONFLICT(account) DO UPDATE SET serial=serial+1,receipt=excluded.receipt`,account,JSON.stringify(receipt));
+      return {profile,wall:next,receipt,replayed:false};
+    });
+  }
+  return {getMedals,medalsAction,markRulesRead};
+}

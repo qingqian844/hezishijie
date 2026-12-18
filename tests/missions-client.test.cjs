@@ -99,3 +99,12 @@ test('an account switch clears old progress and ignores the old pending response
 test('source popup paper has no sample text, external images, or historical account values',()=>{
   const svg=fs.readFileSync(path.join(__dirname,'../public/legacy/UI/missions/paper.svg'),'utf8');assert.ok(svg.includes('shape0')&&svg.includes('shape1'));assert.ok(!svg.includes('<text'));assert.ok(!/https?:\/\/(?!www.w3.org)/.test(svg));assert.ok(!svg.includes('txt_thisScore'));assert.ok(!source.includes('localStorage'));
 });
+
+test('公民资料里的勋章数来自当前任务回执，仅主动点击能进入荣誉墙',async()=>{
+  const e=setup(),opens=[];
+  e.context.BoxGame={openMedals:()=>opens.push(1)};await e.open(state({medalCount:2}));
+  e.label('公民资料').click();
+  const b=e.get('.mission-medals');assert.equal(b.textContent,'勋章 2');assert.equal(opens.length,0);
+  b.click();b.click();assert.equal(opens.length,1);assert.equal(e.api.visible,false);
+  assert.equal(e.requests.length,1);
+});

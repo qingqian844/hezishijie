@@ -435,7 +435,19 @@
       const badge=node('div','social-award-job');
       badge.append(node('span','',job.name),node('b','','Lv'+job.level));badges.append(badge);
     }
-    holder.append(heading,score,stats,node('h4','','职业成长'),badges);
+    holder.append(heading,score,stats);
+    const earned=node('div','social-medal-strip'),seen=new Set();
+    for(const item of Array.isArray(progress?.medals)?progress.medals:[]){
+      if(!['50004','50005','50006'].includes(item?.id)||seen.has(item.id)||!publicText(item.name))continue;
+      seen.add(item.id);
+      const icon=node('span','social-medal'+(item.worn===true?' wearing':''));
+      const label=item.name+(item.worn===true?' · 佩戴中':'');
+      icon.setAttribute('data-medal',item.id);icon.title=label;icon.setAttribute('aria-label',label);
+      icon.setAttribute('role','img');
+      icon.append(node('span','',item.name.replace(/勋章$/,'')));earned.append(icon);
+    }
+    if(earned.children.length)holder.append(earned);
+    holder.append(node('h4','','职业成长'),badges);
     if(!badges.children.length)badges.append(node('span','','暂无职业资料'));
   }
   function attachTabs(panel,user,versionId,actions){

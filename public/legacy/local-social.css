@@ -332,3 +332,10 @@
 .social-peer-menu .social-peer-skill[data-skill="拜年"]:before{background:#ffcb55 url("UI/item/festival-materials.svg?v=video-164") 50% 100% / 500% 200% no-repeat}
 
 .social-peer-menu .social-peer-skill[data-skill="出招"]:before{background:#3360a3 url("UI/avatar/10186.svg") 0 50% / 500% 100% no-repeat}
+
+.social-card-awards{overflow-y:auto;scrollbar-width:thin}
+.social-medal-strip{display:flex;align-items:center;gap:8px;margin:-7px 0 8px;flex-wrap:wrap}
+.social-medal{display:inline-flex;align-items:center;padding:2px 6px;border:2px solid transparent;border-radius:10px;color:#643911;font-size:13px;line-height:1.1;gap:3px;background:#fff7db}
+.social-medal::before{content:"";display:inline-block;width:28px;height:30px;background:var(--medal-icon) center/contain no-repeat}
+.social-medal.wearing{border-color:#bb520a;background:#ffde7c}
+.social-medal.wearing span:after{content:"佩戴中";display:block;font-size:11px;color:#8e1b13}

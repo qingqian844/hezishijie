@@ -211,12 +211,15 @@ test('05:59 点同场玩家出名片和勋章，移动、离开、换场景及�
   assert.equal(e.requests.length,before);assert.equal(e.get('.social-peer-menu'),null);
   hit.click();e.get('.social-peer-medals').click();
   assert.equal(e.get('.social-peer-menu'),null);assert.equal(e.requests.at(-1).url,'/api/players/1002/public');
-  e.ack(e.requests.at(-1),{user:{account:'1002',name:'小蜂蜜',progress:{level:3,honor:236,love:9,happiness:16,redFlowers:4},
+  e.ack(e.requests.at(-1),{user:{account:'1002',name:'小蜂蜜',progress:{level:3,honor:236,love:9,happiness:16,redFlowers:4,
+    medals:[{id:'50005',name:'公民勋章',worn:true},{id:'50005',name:'重复'},{id:'99999',name:'未知'}]},
     professions:[{name:'<b>职业</b>',level:8},{name:'未提供',level:0}]}});
   await settled();
   assert.equal(e.get('.social-card-title').textContent,'小蜂蜜 的勋章');
   assert.equal(e.get('.social-card-kunta').hidden,true);
   assert.equal(e.get('.social-award-stats').textContent,'爱心9快乐16小红花4');
+  assert.equal(e.get('.social-medal-strip').children.length,1);
+  assert.equal(e.get('.social-medal').getAttribute('aria-label'),'公民勋章 · 佩戴中');
   assert.equal(e.get('.social-award-score').textContent,'荣誉 236公民 Lv3');
   assert.equal(e.get('.social-award-job span').textContent,'<b>职业</b>');
   assert.equal(e.get('.social-award-job span').children.length,0);

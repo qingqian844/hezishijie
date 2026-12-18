@@ -19,7 +19,8 @@
   function citizen(value=liveProfile()){
     const source=value?.citizen||{},out={};
     for(const key of ['level','xp','honor','love','happiness','redFlowers','nextLevelXp'])out[key]=valid(source[key])?source[key]:null;
-    out.medals=Array.isArray(value?.inventory?.medals)?value.inventory.medals.length:null;
+    out.medals=valid(state?.medalCount)?state.medalCount:
+      Array.isArray(value?.inventory?.medals)?value.inventory.medals.length:null;
     return out;
   }
   function scene(){return String(root.BoxScenes?.current||root.BoxGame?.currentScene||liveProfile().scene||'');}
@@ -181,7 +182,13 @@
     const base=catalog?.reconstructedRules?.levelThresholds?.[Math.max(0,(c.level||1)-1)]||0;
     let fraction=c.xp===null?0:c.nextLevelXp===null?1:Math.max(0,Math.min(1,(c.xp-base)/Math.max(1,c.nextLevelXp-base)));
     bar.style.width=(fraction*100)+'%';track.setAttribute('role','progressbar');track.setAttribute('aria-label','公民经验');if(c.xp!==null)track.setAttribute('aria-valuenow',String(c.xp));if(c.nextLevelXp!==null)track.setAttribute('aria-valuemax',String(c.nextLevelXp));track.append(bar);experience.append(track);row.append(experience);
-    const honor=make('div','mission-honor');honor.append(make('span','mission-honor-total','荣誉 '+shown(c.honor)),make('span','mission-love','♥ '+shown(c.love)),make('span','mission-happiness','☺ '+shown(c.happiness)),make('span','mission-flowers','✿ '+shown(c.redFlowers)),make('span','mission-medals','勋章 '+shown(c.medals)));row.append(honor);return row;
+    const captured=captureUi();
+    const medals=button('mission-medals','勋章 '+shown(c.medals),()=>{
+      if(!citizenExpanded||!nodeGuard(medals,captured)||!root.BoxGame?.openMedals)return;
+      close(false);root.BoxGame.openMedals();
+    },busy||loading||!root.BoxGame?.openMedals);
+    medals.title='打开荣誉墙，查看或佩戴勋章';
+    const honor=make('div','mission-honor');honor.append(make('span','mission-honor-total','荣誉 '+shown(c.honor)),make('span','mission-love','♥ '+shown(c.love)),make('span','mission-happiness','☺ '+shown(c.happiness)),make('span','mission-flowers','✿ '+shown(c.redFlowers)),medals);row.append(honor);return row;
   }
   function renderList(){
     const list=make('div','mission-book-list'),chapter=browsingChapter();

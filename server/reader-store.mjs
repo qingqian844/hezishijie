@@ -29,7 +29,7 @@ const publications={
   mook:{scene:'book',title:'MOOK · 盒子生活志',action:'mookRead',articles:MOOK,dates:MOOK_DATES,
     intro:'啾啾主编 · 录像回忆特刊',about:'根据三集游戏录像整理的本地特刊。下方为旧版期号索引，原刊正文未收录。'}
 };
-export function createReaderStore({requireProfile,persist,getLiveActor,recordSceneStep,transaction}){
+export function createReaderStore({markRulesRead,requireProfile,persist,getLiveActor,recordSceneStep,transaction}){
   function locate(account,key,context){
     const p=requireProfile(account),pub=typeof key==='string'&&Object.hasOwn(publications,key)&&publications[key];
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
@@ -50,6 +50,7 @@ export function createReaderStore({requireProfile,persist,getLiveActor,recordSce
       const {identity,pub,p}=locate(account,body.publication,context);
       const article=pub.articles.find(v=>v.id===body.id);
       if(!article)throw new ApiError(404,'READER_ITEM','未收录这篇文章。');
+      if(body.publication==='hall'&&article.id==='rules')markRulesRead(account);
       const advanced=recordSceneStep(p,article.action||pub.action,article.id);
       return {...identity,article,advanced,...(advanced?{profile:persist(p)}:{})};
     });

@@ -176,3 +176,6 @@
 .mission-panel .mission-two-rows .mission-primary:not(.mission-route){margin:3px auto;padding:2px 20px;font-size:14px}
 .mission-two-rows[data-phase=talk] .mission-strip{display:none}
 .mission-two-rows[data-phase=talk] .mission-npc{font-size:17px}
+
+.mission-panel .mission-medals{justify-self:start;min-width:84px;padding:1px 8px;font:bold 13px/18px "Microsoft YaHei",sans-serif;color:#713814;border:1px solid #a55a19;border-radius:12px;background:linear-gradient(#fffcd6,#ffbb3a);box-shadow:0 1px 0 #994f1f}
+.mission-panel .mission-medals:after{content:" ›"}

@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import {yardDay} from '../server/home-growth.mjs';
+import counter from './helpers/scene-counter.cjs';
+
+function setup(t){
+  const x=sceneActivity(t),{store,player,actors}=x;
+  const a=player('太阳芽','townHall'),b=player('云宝宝','townHall');
+  const view=(p=a)=>store.getMedals(p.account,p.context);
+  const act=(body,p=a)=>store.medalsAction(p.account,body,p.context);
+  const cmd=(action,id,p=a)=>({action,id,ticket:view(p).wall.ticket,requestId:randomUUID()});
+  const read=(p=a,id='rules')=>store.readArticle(p.account,{publication:'hall',id},p.context);
+  const card=(p=a)=>store.getPublicPlayer(p===a?b.account:a.account,p.account).user;
+  const home=(p,o=p)=>{
+    store.savePosition(p.account,{server:1,scene:'home',visitOwner:o.account});
+    actors.set(p.account,{account:p.account,sessionId:p.context.sessionId,server:1,owner:o.account,scene:'home'});
+  };
+  function pollinate(){
+    const yard=(p,action,data={})=>store.yardAction(p.account,{action,day:yardDay(x.now()),owner:actors.get(p.account).owner,...data},p.context);
+    store.respondFriend(b.account,store.requestFriend(a.account,b.account).request.id,'accept');
+    for(const p of [a,b]){home(p);yard(p,'claimBee');yard(p,'claimShare');}
+    home(a,b);store.updateProfile(a.account,{outfit:{hat:'share'}});yard(a,'exchange',{partner:b.account});
+    yard(b,'nurture',{level:0});store.updateProfile(a.account,{outfit:{hat:'bee'}});yard(a,'pollinate');
+  }
+  return {...x,a,b,view,act,cmd,read,card,pollinate,home};
+}
+const row=(data,id)=>data.wall.rows.find(r=>r.id===id);
+const id='50005';
+
+test('荣誉墙 · 守则原文、任务旧记录、只点目录、真实交换与本人授粉各自判定',t=>{
+  const {a,b,store,read,view,act,cmd,pollinate,db}=setup(t);
+  assert.equal(store.getMissions(a.account).missions.medalCount,0);
+  store.getReader(a.account,'hall',a.context);read(a,'protection');
+  assert.equal(row(view(),id).eligible,false);assert.throws(()=>act(cmd('claim',id)),e=>e.status===409);
+  const rev=a.profile().revision;
+  assert.equal(read().advanced,false);assert.equal(row(view(),id).eligible,true);
+  assert.equal(a.profile().revision,rev);
+  b.mission('1022',1);assert.equal(read(b).advanced,true);
+  db.prepare('DELETE FROM medal_wall WHERE account=?').run(b.account);
+  assert.equal(row(view(b),id).eligible,true);
+  pollinate();
+  for(const p of [a,b])assert.equal(row(view(p),'50004').eligible,true);
+  assert.equal(row(view(),'50006').eligible,true);assert.equal(row(view(b),'50006').eligible,false);
+  assert.throws(()=>act(cmd('claim','50006',b),b),e=>e.status===409);
+  const inventory=a.profile().inventory;
+  for(const key of ['50004','50006'])act(cmd('claim',key));
+  assert.deepEqual(a.profile().inventory.items,inventory.items);
+  assert.equal(store.getMissions(a.account).missions.medalCount,2);
+});
+test('荣誉墙 · 领取和佩戴分开，重复请求、旧票、不同盒号、名片与隐私',async t=>{
+  const x=setup(t),{a,b,cmd,card,read,store}=x,events=[];
+  const request=await activityApi(t,x,{onProfile:p=>events.push(p.revision)});
+  const post=body=>request(a,'medals/action',body);
+  assert.equal((await request(null,'medals')).status,401);
+  assert.equal((await request(a,'medals?account=1')).status,400);
+  const before=a.profile();
+  read();read(b);
+  const claim=cmd('claim',id);
+  for(const patch of [{id:'50019'},{action:'push'},{qty:1},{ready:true},{account:b.account},{requestId:null}])
+    assert.equal((await post({...claim,...patch})).status,400);
+  assert.equal((await post(cmd('wear',id))).status,409);
+  assert.equal((await request(b,'medals/action',claim)).status,409);
+  assert.equal((await request(a,'medals')).wall.ticket,claim.ticket);
+  assert.equal(card().progress.medals,undefined);assert.equal(events.length,0);
+  const both=await Promise.all([post(claim),post(claim)]);
+  assert.ok(both.every(s=>s.status===200&&s.wall.rows.find(r=>r.id===id).owned));
+  assert.equal(both.filter(s=>s.replayed).length,1);
+  assert.equal((await post({...claim,action:'wear'})).status,409);
+  assert.equal((await post(cmd('claim',id))).status,409);
+  assert.equal((await post({...claim,requestId:randomUUID()})).status,409);
+  const wear=cmd('wear',id);
+  assert.equal((await post(wear)).wall.worn,id);
+  assert.deepEqual(card().progress.medals,[{id,name:'公民勋章',worn:true}]);
+  assert.equal((await post(cmd('remove',id))).wall.worn,'');
+  assert.equal((await post(wear)).status,409);
+  assert.equal(card().progress.medals[0].worn,false);
+  assert.equal(a.profile().coins,before.coins);assert.deepEqual(a.profile().citizen,before.citizen);
+  assert.equal(events.length,3);
+  assert.throws(()=>store.updateProfile(a.account,{medal:id}));
+  const old=cmd('wear',id);a.visit('1');assert.equal((await post(old)).status,409);
+});
+test('荣誉墙 · 旧勋章不丢失，未知条目和只有佩戴标记的不公开、不计数',t=>{
+  const {a,db,card,view,store,act,cmd}=setup(t);
+  const p=a.profile();p.medal='50004';p.inventory.medals=[[50005,'旧名'],['50005','副本'],null,50006,'?'];
+  db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),p.account);
+  assert.equal(view().wall.worn,'');assert.equal(store.getMissions(a.account).missions.medalCount,2);
+  assert.deepEqual(card().progress.medals.map(v=>v.id).sort(),[id,'50006']);
+  act(cmd('wear','50006'));
+  assert.deepEqual(a.profile().inventory.medals,p.inventory.medals);
+});
+test('荣誉墙 · 客户端不自动领取，重试和过期页面不能改变当前装扮',async t=>{
+  const {a,read,view,act}=setup(t);
+  read();
+  const ui=counter('medals','townHall','',{},a.profile());
+  assert.equal(ui.requests[0].url,'/api/medals');
+  await ui.reply(view());const claim=ui.btn('领取公民勋章');assert.ok(claim);
+  claim.click();claim.click();assert.equal(ui.requests.length,2);
+  await ui.reply(act(ui.requests.at(-1).body));assert.equal(ui.adopted.length,1);
+  const wear=ui.btn('佩戴公民勋章');wear.click();
+  const original=ui.requests.at(-1).body;act(original);
+  ui.pending.shift().reject(Error('离线'));await new Promise(r=>setImmediate(r));
+  ui.btn('核对收据').click();assert.deepEqual(ui.requests.at(-1).body,original);
+  await ui.reply(act(original));assert.equal(ui.adopted.at(-1).medal,id);
+  const remove=ui.btn('摘下公民勋章');assert.ok(remove);
+  ui.owner.scene='1';ui.events['box:scenechanged']();remove.click();wear.click();assert.equal(ui.requests.length,4);
+});

@@ -41,11 +41,18 @@
   }
   function read(at){
     if(!items[at])return;
-    load(items[at].id,({article})=>{
+    load(items[at].id,data=>{
+      const {article}=data;
       page=at;$('index').hidden=true;$('spread').hidden=false;
       $('photo').src=picture(article);$('source').textContent=article.source;
       $('headline').textContent=article.title;$('body').textContent=article.body;$('note').textContent=article.note;
       $('story').scrollTop=0;$('prev').disabled=!page;$('next').disabled=page===items.length-1;
+      const wall=$('wall');
+      wall.hidden=publication!=='hall'||article.id!=='rules'||!owner;
+      wall.onclick=()=>{
+        if(wall.hidden||busy||page!==at||!active(data))return;
+        host.postMessage({type:'box-world:journey-go',rule:'medals',destination:'wall'},location.origin);
+      };
       $('back').focus();
     });
   }

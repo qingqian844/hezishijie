@@ -181,3 +181,18 @@ test('精灵试炼场、四宫殿、神秘山洞使用各自的私有房间，�
     assert.deepEqual([home.self.x+25,home.self.y+65],scene==='spriteTrial'?[306,375]:[457,422]);
   }
 });
+
+test('荣誉墙 · 同场仅同步已拥有且佩戴的勋章，摘下或不属于本人时不发送',async t=>{
+  const f=await fixture(t),a=await f.connect(),b=await f.connect('sid=b');
+  const p=f.profiles.get('1001');
+  p.medal='50004';p.inventory={medals:['50005','50004']};
+  await a.join();const peer=(await b.join()).players[0];
+  assert.equal(peer.medal,'50004');assert.equal(peer.inventory,undefined);assert.equal(peer.medals,undefined);
+  for(const id of ['50005','50006','']){
+    const from=b.log.length;
+    p.medal=id;f.realtime.updateProfile({...p});
+    const message=await b.wait('profile',()=>true,{from});
+    assert.equal(message.player.medal,id==='50005'?id:undefined);
+    assert.equal(message.player.inventory,undefined);assert.equal(message.player.medals,undefined);
+  }
+});

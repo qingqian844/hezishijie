@@ -110,3 +110,12 @@
 }
 #backpackPic .book-picker .book-picker-status{color:#994007}
 #backpackPic .book-picker button.book-picker-retry{background:#fff5bf;color:#755007;border-radius:9px}
+
+/* 佩戴图标和名字共用同一缩放及落点，不改变精灵、弹簧和盒帽的坐标。 */
+#mapContainer>.sprite .name[data-medal]::before{
+  content:"";display:inline-block;vertical-align:-5px;width:21px;height:22px;margin-right:3px;
+  background:var(--medal-icon) center/contain no-repeat;pointer-events:none
+}
+[data-medal="50005"]{--medal-icon:url("canvas/medals/50005.svg")}
+[data-medal="50004"]{--medal-icon:url("canvas/medals/50004.svg")}
+[data-medal="50006"]{--medal-icon:url("canvas/medals/50006.svg")}
