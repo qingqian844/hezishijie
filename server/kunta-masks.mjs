@@ -1,17 +1,26 @@
 import {randomInt} from 'node:crypto';
 
-// Local IDs, stats and odds. The event describes three common masks;
-// the fourth is membership-only and has no grant path in this build.
-export const masks=Object.freeze([
+// Distinct events use independent, explicit pools. Attribute bonuses, IDs and
+// drop rules are local. Membership-only equipment is not in either pool.
+function group(title,rows){
+ return Object.freeze(rows.map(([id,name,bonuses,description])=>Object.freeze({
+  itemId:'mask:'+id,name:name+'面具',type:'mask',levelReq:1,
+  bonuses:Object.freeze({stamina:0,strength:0,agility:0,...bonuses}),
+  artKey:'mask-'+id,description:title+' · '+description+'。',provenance:'local-reconstruction',originalItemId:null
+ })));
+}
+const yellow=group('勇斗黄巾怪',[
  ['guanhai','管亥',{strength:2},'力量 +2'],
  ['chengzhiyuan','程志远',{stamina:10},'体力 +10'],
  ['zhangyan','张燕',{strength:1,agility:1},'力量 +1、敏捷 +1']
-].map(([id,name,bonuses,description])=>Object.freeze({
- itemId:'mask:'+id,name:name+'面具',type:'mask',levelReq:1,
- bonuses:Object.freeze({stamina:0,strength:0,agility:0,...bonuses}),
- artKey:'mask-'+id,description:'勇斗黄巾怪 · '+description+'。',provenance:'local-reconstruction',originalItemId:null
-})));
-export const yellowMaskPool=Object.freeze(masks.map(m=>m.itemId));
+]);
+const hunt=group('大战华雄',[
+ ['zhangxiu','张绣',{agility:2},'敏捷 +2'],
+ ['xushu','徐庶',{stamina:5,strength:1},'体力 +5、力量 +1']
+]);
+export const masks=Object.freeze([...yellow,...hunt]);
+export const yellowMaskPool=Object.freeze(yellow.map(m=>m.itemId));
+export const huntMaskPool=Object.freeze(hunt.map(m=>m.itemId));
 
 // Only called after a real win, inside the same transaction as the final turn.
 // Pity is per encounter, ownership per account (including equipped items).

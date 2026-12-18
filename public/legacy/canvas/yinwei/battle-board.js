@@ -69,7 +69,7 @@
       grid.append(b);
     }
     strip.append(tabs,grid);
-    if(tab==='mask'&&!list.length)strip.append(node('p','tw-empty-masks','去吐哈拉沙漠、金字塔或白蚁窝挑战黄巾怪，有机会获得面具。'));
+    if(tab==='mask'&&!list.length)strip.append(node('p','tw-empty-masks','去吐哈拉沙漠挑战黄巾怪，或到昆塔山洞大战华雄，可获得面具。'));
     if(maxPage)for(const [step,label] of [[-1,'上一页'],[1,'下一页']])
       strip.append(button(label,()=>{page+=step;render();},'tw-page '+(step<0?'previous':'next'),page+step<0||page+step>maxPage));
     app.append(strip);

@@ -324,7 +324,7 @@
       const item=items[leaf*20+i];grid.append(item?bookItem(item):node('span','ak-pocket-cell empty'));
     }
     if(category==='mask'&&!items.length&&!memberOnly)
-      book.append(node('p','ak-mask-tip','击败吐哈拉沙漠的张梁、金字塔的张角或白蚁窝的张宝，有机会获得面具。'));
+      book.append(node('p','ak-mask-tip','挑战沙漠的张梁、金字塔的张角、白蚁窝的张宝，或去昆塔山洞大战华雄，都有机会获得面具。'));
     const footer=node('div','ak-page-turn');
     footer.append(button('上一页',()=>{leaf--;render();},'ak-prev',leaf===0||locked()),node('b','',(leaf+1)+'/'+pages),
       button('下一页',()=>{leaf++;render();},'ak-next',leaf===pages-1||locked()));

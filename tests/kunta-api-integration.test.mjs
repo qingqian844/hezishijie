@@ -195,3 +195,13 @@ test('勇斗黄巾怪 · 在沙漠上线后才能开战，途中进塔不结胜�
  assert.equal(after.expedition.status,'scope-left');assert.equal(after.bag.some(i=>i.type==='mask'),false);
  assert.equal((await start(2302)).data.kunta.expedition.target.name,'张角');
 });
+
+test('大战华雄 · HTTP 需要在昆塔山洞实际上线，换图结算离场不发奖',async t=>{
+ const x=await fixture(t),u=await x.user('羽林');
+ await x.connect(u);await x.enroll(u);
+ const start=async()=>x.action(u,{action:'startHunt',expectedRevision:(await x.read(u)).data.kunta.revision});
+ assert.equal((await start()).status,409);await u.channel.join('9');
+ const r=await start();assert.equal(r.status,200);assert.equal(r.data.kunta.hunt.status,'active');
+ await u.channel.join('midao');const k=(await x.read(u)).data.kunta;
+ assert.equal(k.hunt.status,'scope-left');assert.equal(k.busy,false);assert.equal(k.bag.length,2);
+});

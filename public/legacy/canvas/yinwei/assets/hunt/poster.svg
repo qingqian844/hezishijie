@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="166" viewBox="0 0 130 166">
+ <title>招募勇士 · 昆塔山洞</title>
+ <defs>
+  <linearGradient id="paper" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#fff6b7"/><stop offset="0.50" stop-color="#ffe59c"/><stop offset="1.00" stop-color="#cc793c"/></linearGradient>
+  <linearGradient id="wood" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#bd5c1f"/><stop offset="0.50" stop-color="#652014"/><stop offset="1.00" stop-color="#311625"/></linearGradient>
+  <linearGradient id="seal" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#ff6536"/><stop offset="0.50" stop-color="#c92320"/><stop offset="1.00" stop-color="#871425"/></linearGradient>
+ </defs>
+ <g stroke="#3c1b18" stroke-width="4" stroke-linejoin="round">
+  <path fill="url(#wood)" d="M22 134v23h17v-22m52-5v27h16v-29Z"/>
+  <path fill="url(#wood)" d="M13 15h103v129H13Z"/>
+  <path fill="url(#paper)" d="m20 19 90 4-2 78-22 8-67-3 6-20-6-6Z"/>
+  <path fill="url(#wood)" d="M3 16 65 3l62 12-3 13-120-1Z"/>
+  <path stroke="#ffc258" d="M13 17 66 9l48 9M18 115h94m-94 25h94"/>
+  <path fill="#fffade" stroke="#955022" stroke-width="3" d="M36 54 91 92 80 79 47 41l-13-5Zm57-4L33 97l14-24 39-35 14-4Z"/>
+  <circle cx="67" cy="68" r="27" fill="url(#seal)"/>
+  <path fill="#fff3ac" stroke="#7f301e" stroke-width="2" d="m50 54 21 4q22 3 8 25l-4-2q7-18-8-18l-16 9 11-14Zm-6 22 4-3 27 6-3 4-18-4-5 5Zm16-27 12 6-5 5Z"/>
+ </g>
+</svg>

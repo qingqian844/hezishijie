@@ -477,3 +477,5 @@ body{position:relative}
  #sceneWeather[data-kind=meteor] i{transform:rotate(-34deg) scale(.45)}
  #sceneWeather[data-kind=rain] i{transform:rotate(12deg) scale(.45)}
 }
+
+#mapContainer>#huntPoster{background-image:url('canvas/yinwei/assets/hunt/poster.svg');background-size:119px auto;padding-bottom:9px;color:#ffed80;transform:rotate(-5deg);z-index:143}

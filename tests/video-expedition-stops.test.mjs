@@ -696,3 +696,11 @@ test('勇斗黄巾怪 · 原场景直达备战，旧门和游戏留在原处，�
   old=sign;
  }
 });
+
+test('招募勇士 · 昆塔山洞独立入口，切场后失效，保留锦囊、堂花名册和练功',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});load('9');const poster=get('huntPoster');
+ assert.equal(poster.getAttribute('aria-label'),'招募勇士');poster.click();
+ assert.match(h.calls.at(-1)[1],/^canvas\/yinwei\/hunt\.html/);
+ for(const id of ['tangList','jinnang','kungFuPost'])assert.ok(get(id).isConnected);
+ load('6');const n=h.calls.length;poster.click();assert.equal(h.calls.length,n);
+});

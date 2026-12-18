@@ -2211,6 +2211,11 @@
         "id": "kungFuPost",
         "type": 0,
         "label": "木人桩练功"
+      },
+      {
+        "id": "huntPoster",
+        "type": 0,
+        "label": "招募勇士"
       }
     ],
     "doors": []
