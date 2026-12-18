@@ -169,3 +169,26 @@ function tent({id,label,color,supply}){
     </g>`,defs);
 }
 teams.forEach(tent);
+
+// 荣誉墙沿用双旗上的龙首与虎纹；共同勋章将两枚队徽并列。
+for(const [id,name,tone] of [['50000','龙争虎斗',gold],['50001','威虎',tiger],['50002','傲龙',dragon]]){
+  const pair=tone===gold;
+  const ribbon=(mirror,color)=>`<g transform="translate(64 0) scale(${mirror} 1)">
+    <path d="M-3 57L-47 8Q-48 4 -43 4H-4L17 42Z" fill="${color[2]}" stroke="${color[4]}" stroke-width="3"/>
+    <path d="M-35 5L2 52M-14 5L10 42" stroke="${color[0]}" fill="none" stroke-width="5"/>
+  </g>`;
+  const center=pair?`<circle r="42" fill="#873520"/><circle r="38" fill="#ffda5d"/>
+    <g transform="translate(-19 -5) scale(.62)">${crest(dragon)}</g>
+    <g transform="translate(19 5) scale(.62)">${crest(tiger)}</g>`:
+    `<g transform="scale(1.19)">${crest(tone)}</g>`;
+  svg('../medals/'+id,name+'勋章',128,140,tone,`
+  ${ribbon(1,pair?dragon:tone)}${ribbon(-1,pair?tiger:tone)}
+  <g transform="translate(64 82)" stroke="#85391d" stroke-width="2">
+    <path d="M-27 -41V-49Q-27 -53 -21 -53H21Q27 -53 27 -49V-41Z" fill="url(#gold)"/>
+    ${times(12,i=>'<path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate('+i*30+')"/>')}
+    <circle r="48" fill="url(#gold)" stroke-width="3"/>
+    ${center}
+    <g transform="translate(29 -28)">${spark}</g>
+    <g transform="translate(-33 -22) scale(.55)">${spark}</g>
+  </g>`);
+}

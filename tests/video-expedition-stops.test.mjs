@@ -605,6 +605,10 @@ test('龙虎帐篷 · 车站、双采集点、仓库和进出门都独立响应�
    assert.equal(exits.at(-1)[0],name+'Tent');load(name+'Tent');
    const mark='rally'+(name==='dragon'?'Dragon':'Tiger');
    get(mark).click();assert.equal(h.calls.at(-1)[1].split('#').at(-1),mark);
+   const ops=api.scenes[name+'Tent'].ops;
+   const out=ops.find(o=>o.id===name+'Out'),center=ops.find(o=>o.id===name+'Center');
+   assert.ok(out.rally[0]+out.rally[2]-108>=out.foot[0]+80,'回程路名留出勋章和姓名宽度');
+   assert.ok(center.energy[0]>out.foot[0]+80,'油桶不压读档位置的帽子');
    get(name+'Out').click();assert.equal(exits.at(-1)[0],'square');
    const before=exits.length;door.click();assert.equal(exits.length,before);
    load('square');const [,top,,height]=api.scenes.square.ops.find(o=>o.id===name+'Gate').rally;

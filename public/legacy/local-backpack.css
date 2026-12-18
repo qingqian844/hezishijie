@@ -133,3 +133,7 @@
   #mapContainer>#memorySun:not(:hover,:focus){animation:sunMemoryGlow 2s ease-in-out infinite alternate}
 }
 @keyframes sunMemoryGlow{from{filter:drop-shadow(0 0 3px #ffbb00)}to{filter:drop-shadow(0 0 11px #fffdb3) brightness(1.12)}}
+
+[data-medal="50000"]{--medal-icon:url("canvas/medals/50000.svg")}
+[data-medal="50001"]{--medal-icon:url("canvas/medals/50001.svg")}
+[data-medal="50002"]{--medal-icon:url("canvas/medals/50002.svg")}

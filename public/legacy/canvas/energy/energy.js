@@ -128,6 +128,7 @@ import {circle,token,prizes,stock} from './rings.mjs?v=video-184';
       if(home&&s.oil)button(nav,'加油 1 桶',()=>check('为'+teams[s.side]+'加油 1 桶吗？\n可得到 1 颗星星。',
         tag('cheer'),'用掉的这桶油就不能再卖了，星星可在盒子广场兑换礼品。'),'accept');
       if(s.oil)market();
+      if(s.side)button(nav,'龙虎勋章',()=>go('wall','energy'));
       if(scene!=='square')square();else button(nav,'兑换星星礼品',()=>gifts(false));
       const text=r&&feedback?(r.action==='finish'?(r.changed?'成功圈到 1 桶油，已经放进普通道具！':'两圈完成！练习局不重复发奖。'):
         r.action==='cheer'?'加油成功，得到 1 颗星星！':''):'';

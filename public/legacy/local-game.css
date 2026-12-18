@@ -382,3 +382,15 @@ body{position:relative}
 /* 脚在底座前面时，帽檐也要压在油桶前；不要盖住重连后的玩家。 */
 #mapContainer>:is(#dragonCenter,#tigerCenter){z-index:133;background-image:url('canvas/energy/center.svg')}
 #mapContainer>#giftStars{z-index:131;background-image:url('canvas/energy/exchange.svg')}
+
+/* 出口箭头是地贴。把路名挪到右侧，读档站在箭头上时也能看见姓名及勋章。 */
+#mapContainer>:is(#dragonOut,#tigerOut){
+  z-index:100;justify-content:flex-end;align-items:center;padding:0 12px 0 0;
+}
+#mapContainer>:is(#dragonOut,#tigerOut)::before{
+  content:"";position:absolute;right:0;width:104px;height:30px;border:2px solid #ffe68e;
+  border-radius:15px;background:#783414;z-index:-1
+}
+#mapContainer:has(>#dragonOut,>#tigerOut)>.sprite .name{
+  text-shadow:-1px -1px 0 #fff7ca,1px -1px 0 #fff7ca,1px 1px 0 #fff7ca,-1px 1px 0 #fff7ca
+}

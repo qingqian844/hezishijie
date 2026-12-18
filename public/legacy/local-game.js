@@ -90,7 +90,7 @@
   function showMedal(name,value){
     if(!name?.dataset)return;
     const awards=profile.inventory?.medals;
-    if(typeof value==='string'&&/^5000[4568]$/.test(value)&&Array.isArray(awards)&&
+    if(typeof value==='string'&&/^5000[0124568]$/.test(value)&&Array.isArray(awards)&&
       awards.some(row=>String(Array.isArray(row)?row[0]:row)===value))name.dataset.medal=value;
     else delete name.dataset.medal;
   }
@@ -463,6 +463,10 @@
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if((rule==='energy'||rule==='rally')&&v==='wall'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/'+rule+'/index.html'))return;
+      closeFrame();return openMedals('rally');
+    }
     if(rule==='energy'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/energy/index.html')||!['1','square'].includes(v))return;
       const denied=mapPermission(v);
@@ -497,6 +501,7 @@
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
       if(v==='suns'){closeFrame();return openMemory();}
+      if(v==='rally'){closeFrame();return openRally('guide');}
       if(v==='citizen'){closeFrame();return window.BoxMissions?.openCitizen();}
       if(!['rules','home'].includes(v))return;
       const denied=mapPermission(v==='rules'?'townHall':'home');
@@ -1013,10 +1018,13 @@
   }
   function openEnergy(id){
     const hash=id==='16025'?'#16025':id==='12102'?'#12102':'';
-    stop();return openYinweiFrame('canvas/energy/index.html?v=video-184'+hash,'龙虎能量中心',scene);
+    stop();return openYinweiFrame('canvas/energy/index.html?v=video-185'+hash,'龙虎能量中心',scene);
   }
-  function openMedals(){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-182','荣誉墙',scene);
+  function openRally(id){
+    stop();return openYinweiFrame('canvas/rally/index.html?v=video-185#'+id,'龙争虎斗',scene);
+  }
+  function openMedals(page){
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-185'+(page==='rally'?'#rally':''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';
@@ -1111,10 +1119,10 @@
       stop();return openYinweiFrame('canvas/cherry/index.html?v=video-180','拯救小樱桃',scene);
     }
     if(window.BoxScenes?.scenes?.[scene]?.ops?.some(o=>o.id===id&&o.energy)){
-      stop();return openYinweiFrame('canvas/energy/index.html?v=video-184#'+id,'龙虎能量中心',scene);
+      stop();return openYinweiFrame('canvas/energy/index.html?v=video-185#'+id,'龙虎能量中心',scene);
     }
     if(window.BoxScenes?.scenes?.[scene]?.ops?.some(o=>o.id===id&&o.rally)){
-      stop();return openYinweiFrame('canvas/rally/index.html?v=video-183#'+id,'龙争虎斗',scene);
+      return openRally(id);
     }
     if(id==='beeKing'&&scene==='square')return openBeeKing();
     if(id==='beeIncubator'){claimMapHat('bee');return;}

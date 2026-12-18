@@ -290,7 +290,7 @@
 }
 .social-card-toggle:is(:focus-visible,:hover){background:#fff4ac;color:#8f4d06}
 .social-card-awards{
-  position:absolute;left:416px;top:35px;width:325px;height:427px;
+  position:absolute;left:416px;top:35px;width:325px;height:427px;overflow-y:auto;overscroll-behavior:contain;
   box-sizing:border-box;background:linear-gradient(115deg,#e1f9ff,#a5e4ee);border:2px solid #d6f6ed;
   box-shadow:inset 0 0 4px #247da1;border-radius:2px 8px 6px 2px;
   padding:18px;font:15px/24px "Microsoft YaHei",sans-serif;color:#2b536e

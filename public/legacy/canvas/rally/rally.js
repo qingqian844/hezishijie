@@ -94,6 +94,7 @@
           own&&!s.owned?'也可以先领取队帽，不用花盒币。':'前往'+team.map+'，点「'+team.label+'」。'));
       button(nav,'关闭',()=>go(),'quiet');
       button(nav,'在线队员表',showTeam);
+      jump(nav,'龙虎勋章','wall','accept');
       button(nav,'刷新宝典',()=>refresh(),'quiet');
     }
     if(!team)joining();

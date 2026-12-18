@@ -15,3 +15,8 @@ h2,p{margin:0}h2{font-size:20px;color:#832e09}
 #hint{font-size:15px}#rules{max-width:805px}
 .medal button,#nav button{font-size:15px}
 .medal button{padding:8px 12px;min-width:148px}
+
+#list.teams{grid-template-columns:repeat(3,minmax(0,1fr))}
+.teams .medal p{max-width:210px}
+.teams .medal .rival{color:#765e4b;font-size:15px}
+#nav button{padding-inline:13px}

@@ -106,3 +106,72 @@ test('荣誉墙 · 客户端不自动领取，重试和过期页面不能改变�
   const remove=ui.btn('摘下公民勋章');assert.ok(remove);
   ui.owner.scene='1';ui.events['box:scenechanged']();remove.click();wear.click();assert.equal(ui.requests.length,4);
 });
+
+test('龙虎勋章 · 实际交仓与加油跨站累计，不能借用队友成绩或领取另一队勋章',async t=>{
+  const {a,b,player,view,act,cmd,card,store,db}=setup(t);
+  const c=player('小木屋','1');
+  const rally=(p,action)=>store.rallyAction(p.account,{
+    ticket:store.getRally(p.account,p.context).rally.ticket,requestId:randomUUID(),action
+  },p.context);
+  const cheer=p=>store.energyAction(p.account,{
+    ticket:store.getEnergy(p.account,p.context).energy.ticket,requestId:randomUUID(),action:'cheer'
+  },p.context);
+  const claim=(p,key)=>act(cmd('claim',key,p),p);
+  assert.deepEqual(view().wall.camp,{side:0,delivered:0,given:0});
+  assert.throws(()=>claim(a,'50000'),e=>e.code==='MEDAL_CLAIM');
+  rally(c,'dragon');
+  for(const [p,side,key,other,scene] of [[a,'dragon','50002','50001','snowMount'],[b,'tiger','50001','50002','treeHouse']]){
+    p.visit('1');rally(p,side);
+    const profile=p.profile();
+    profile.inventory.items.push(['油桶','16025',3],['油桶','16025',3]);
+    db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(profile),p.account);
+    p.visit(scene);rally(p,'gather');p.visit(side+'Tent');
+    const stale=cmd('claim','50000',p);
+    assert.equal(row(view(p),'50000').eligible,false);
+    if(p===a)rally(p,'deliver');else cheer(p);
+    assert.throws(()=>act(stale,p),e=>e.code==='MEDAL_STALE');
+    assert.equal(row(view(p),'50000').eligible,true);
+    claim(p,'50000');
+    if(p===a)cheer(p);else rally(p,'deliver');
+    assert.throws(()=>claim(p,key),e=>e.code==='MEDAL_CLAIM');
+    p.visit(side+'Tent',2);cheer(p);
+    assert.equal(row(view(p),key).eligible,true);
+    assert.equal(row(view(p),other).eligible,false);
+    assert.throws(()=>claim(p,other),e=>e.code==='MEDAL_CLAIM');
+    const before=p.profile(),body=cmd('claim',key,p);
+    act(body,p);assert.equal(act(body,p).replayed,true);
+    assert.throws(()=>claim(p,key),e=>e.code==='MEDAL_CLAIM');
+    act(cmd('wear',key,p),p);
+    assert.deepEqual(p.profile().inventory.items,before.inventory.items);
+    assert.deepEqual(p.profile().inventory.medals,['50000',key]);
+    assert.equal(p.profile().coins,before.coins);
+    assert.equal(card(p).progress.medals.find(m=>m.worn).id,key);
+    assert.equal(card(p).progress.camp,undefined);
+    assert.equal(store.getMissions(p.account).missions.medalCount,2);
+  }
+  assert.equal(row(view(c),'50000').eligible,false);
+  assert.equal(row(view(c),'50002').eligible,false);
+  assert.deepEqual(view(c).wall.camp,{side:1,delivered:0,given:0});
+});
+
+test('龙虎勋章 · 荣誉墙分册，佩戴后不跳页；切页后老按钮无效，另一队不出现领取操作',async t=>{
+  const {a,view,act,db}=setup(t);
+  db.prepare("INSERT INTO rally_camp VALUES(?,1,0,0,1,1,'{}')").run(a.account);
+  db.prepare("INSERT INTO rally_energy VALUES(?,0,0,2,1,'{}')").run(a.account);
+  const ui=counter('medals','townHall','',{},a.profile());
+  await ui.reply(view());
+  const stale=ui.btn('读公民守则');
+  ui.btn('龙虎勋章').click();stale.click();
+  assert.equal(ui.messages.length,0);
+  assert.match(ui.byId('hint').textContent,/龙队.*交仓 1 份.*加油 2 次/);
+  assert.ok(!ui.btn('领取威虎勋章'));
+  for(const label of ['领取傲龙勋章','佩戴傲龙勋章']){
+    ui.btn(label).click();await ui.reply(act(ui.requests.at(-1).body));
+  }
+  assert.ok(ui.btn('摘下傲龙勋章'));
+  ui.btn('公民勋章册').click();assert.ok(ui.btn('读公民守则'));
+  ui.btn('龙虎勋章').click();ui.btn('龙争虎斗').click();
+  assert.equal(ui.messages.at(-1).destination,'rally');
+  const second=counter('medals','townHall','#rally',{},a.profile());
+  await second.reply(view());assert.ok(second.btn('摘下傲龙勋章'));
+});

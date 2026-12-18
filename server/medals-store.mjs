@@ -8,7 +8,10 @@ const catalog=[
   {id:'50005',name:'公民勋章',rule:'到议事厅读一次公民守则。',source:'rules'},
   {id:'50004',name:'爱分享勋章',rule:'和一位好友交换礼物盒。',source:'presents'},
   {id:'50006',name:'勤劳勋章',rule:'戴小蜜蜂帽，给好友的花授粉一次。',source:'pollen'},
-  {id:'50008',name:'记忆勋章',rule:'集齐五地记忆，用一张勋章兑换卡来换。',source:'memory'}
+  {id:'50008',name:'记忆勋章',rule:'集齐五地记忆，用一张勋章兑换卡来换。',source:'memory'},
+  {id:'50000',name:'龙争虎斗勋章',rule:'龙队或虎队，交仓 1 份物资或为本队加油 1 次。',source:'rally'},
+  {id:'50001',name:'威虎勋章',rule:'虎队交仓 1 份木头，并为本队加油 2 次。',source:'tiger'},
+  {id:'50002',name:'傲龙勋章',rule:'龙队交仓 1 份冰块，并为本队加油 2 次。',source:'dragon'}
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -53,12 +56,16 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const {account,server,scene}=p;
     const garden=one('SELECT presents,pollen FROM yard_flowers WHERE account=?',account);
     const rules=!!state.rules||!!one("SELECT 1 FROM mission_receipts WHERE account=? AND kind='rulesRead' LIMIT 1",account);
-    const progress={rules,presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0};
+    const camp=one(`SELECT c.side,c.delivered,COALESCE(e.given,0) AS given FROM rally_camp c
+      LEFT JOIN rally_energy e ON e.account=c.account WHERE c.account=?`,account)||{side:0,delivered:0,given:0};
+    const contributed=camp.delivered>0&&camp.given>=2;
+    const progress={rules,presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0,
+      rally:camp.delivered>0||camp.given>0,dragon:camp.side===1&&contributed,tiger:camp.side===2&&contributed};
     const worn=wornMedal(p);
     const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:progress[source]}));
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
-    const ticket=seal('medal-wall',scope,state.serial,worn,rows.map(m=>[m.owned,m.eligible]));
-    return {account,server,scene,ticket,rows,worn};
+    const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,rows.map(m=>[m.owned,m.eligible]));
+    return {account,server,scene,ticket,rows,worn,camp:{...camp}};
   }
   function getMedals(account,ctx){
     const profile=current(account,ctx);

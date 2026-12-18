@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linecap="round" stroke-linejoin="round">
+  <title>傲龙勋章</title>
+  <defs>
+    <linearGradient id="team" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#b3ffff"/><stop offset="0.25" stop-color="#35cad9"/><stop offset="0.5" stop-color="#168ab7"/><stop offset="0.75" stop-color="#25438b"/><stop offset="1" stop-color="#43245e"/></linearGradient>
+    <linearGradient id="timber" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#ffe29d"/><stop offset="0.25" stop-color="#ebac56"/><stop offset="0.5" stop-color="#c27a35"/><stop offset="0.75" stop-color="#974523"/><stop offset="1" stop-color="#5c2330"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fffcc7"/><stop offset="0.25" stop-color="#ffe773"/><stop offset="0.5" stop-color="#ffb825"/><stop offset="0.75" stop-color="#d87117"/><stop offset="1" stop-color="#a43b25"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#fbffff"/><stop offset="0.25" stop-color="#b2ffff"/><stop offset="0.5" stop-color="#3ce2fd"/><stop offset="0.75" stop-color="#269de4"/><stop offset="1" stop-color="#315caa"/></linearGradient>
+  </defs>
+  <g transform="translate(64 0) scale(1 1)">
+    <path d="M-3 57L-47 8Q-48 4 -43 4H-4L17 42Z" fill="#168ab7" stroke="#43245e" stroke-width="3"/>
+    <path d="M-35 5L2 52M-14 5L10 42" stroke="#b3ffff" fill="none" stroke-width="5"/>
+  </g><g transform="translate(64 0) scale(-1 1)">
+    <path d="M-3 57L-47 8Q-48 4 -43 4H-4L17 42Z" fill="#168ab7" stroke="#43245e" stroke-width="3"/>
+    <path d="M-35 5L2 52M-14 5L10 42" stroke="#b3ffff" fill="none" stroke-width="5"/>
+  </g>
+  <g transform="translate(64 82)" stroke="#85391d" stroke-width="2">
+    <path d="M-27 -41V-49Q-27 -53 -21 -53H21Q27 -53 27 -49V-41Z" fill="url(#gold)"/>
+    <path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(0)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(30)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(60)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(90)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(120)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(150)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(180)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(210)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(240)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(270)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(300)"/><path d="M-14 -38Q-7 -54 0 -55Q8 -54 14 -38" fill="url(#team)" transform="rotate(330)"/>
+    <circle r="48" fill="url(#gold)" stroke-width="3"/>
+    <g transform="scale(1.19)"><circle r="36" fill="url(#gold)"/><circle r="30" fill="#25438b"/><g fill="url(#gold)" stroke="#43245e" stroke-width="1.5"><path d="M-26 13Q-3 12 -12 -2L-22 1L-17 -7L-27 -10L-13 -12L-22 -24L-4 -17L-4 -25L3 -14L18 -10L19 -2L27 1L21 10L7 6Q1 7 10 14Q22 23 28 13Q28 31 5 24L-10 18Z"/><path d="M2 -11L12 -7L8 -4L3 -6Z" fill="#43245e"/></g></g>
+    <g transform="translate(29 -28)"><path d="M0 -12 Q2 -1 9 0Q2 2 0 13Q-2 2 -10 0Q-2 -1 0 -12Z" fill="#ffffda" stroke="#fff"/></g>
+    <g transform="translate(-33 -22) scale(.55)"><path d="M0 -12 Q2 -1 9 0Q2 2 0 13Q-2 2 -10 0Q-2 -1 0 -12Z" fill="#ffffda" stroke="#fff"/></g>
+  </g>
+</svg>
