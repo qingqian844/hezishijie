@@ -19,15 +19,3 @@ html, body {
     cursor: pointer;
     touch-action: manipulation;
 }
-
-#hint {
-    position: absolute;
-    left: 50%;
-    bottom: 18px;
-    transform: translateX(-50%);
-    color: #e8cfa8;
-    font-size: 13px;
-    opacity: .75;
-    pointer-events: none;
-    white-space: nowrap;
-}

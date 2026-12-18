@@ -154,3 +154,41 @@ test('风云榜 · 拒绝其他场景及不一致的榜单，离开或退出后�
   await ui.reply(read());assert.equal(ui.byId('leagueMain').children.length,0);
   assert.equal(ui.messages[0].type,'box-world-close-game');assert.ok(ui.requests.at(-1).signal.aborted);
 });
+
+test('饺子会 · 实际得分可超过千分，按实际分排，发币仍受原有单局及每日上限约束',t=>{
+  const {a,game,play}=setup(t);a.visit('nongshe');
+  const balance=a.profile().coins;
+  const round=points=>play(a,points,'jiaozi'),best=()=>game(a,'jiaozi').best;
+  assert.throws(()=>round(3901),{code:'SCORE_LIMIT'});
+  assert.equal(best(),null);assert.equal(a.profile().coins,balance);
+  for(const points of [1200,3900,1150,3000,3800])assert.equal(round(points).reward.coins,1000);
+  assert.deepEqual(best(),{place:1,score:3900});
+  assert.throws(()=>round(1900),{code:'DAILY_REWARD_LIMIT'});
+  assert.equal(a.profile().coins,balance+5000);assert.equal(game(a,'jiaozi').rows.length,1);
+});
+
+test('嵌入榜单 · 只读、返回与取消只关内层，快速重开时忽略旧响应和迟到的关闭事件',async t=>{
+  const {a,read,play}=setup(t);a.visit('nongshe');play(a,1290,'jiaozi');
+  const ui=counter('scoreboard','nongshe','',{},a.profile());
+  await ui.reply(read());ui.root.BoxSceneCounter.close();
+  const panel=Object.assign(ui.byId('leagueMain'),{
+    showModal(){this.open=true;},close(){this.open=false;}
+  });
+  const open=()=>ui.root.BoxScoreboard.show(panel,'jiaozi');
+  const first=open();
+  assert.ok(panel.open);assert.equal(open(),undefined);
+  first.close();assert.ok(ui.requests[1].signal.aborted);
+  const second=open();first.close();panel.onclose();
+  await ui.reply(read());assert.equal(ui.btn('食神饺子会，1290 分'),undefined);
+  await ui.reply(read());
+  assert.equal(ui.btn('食神饺子会，1290 分').attrs['aria-pressed'],'true');
+  assert.equal(ui.btn('开始挑战'),undefined);assert.equal(ui.btn('去农舍挑战'),undefined);
+  ui.btn('赛特的魔球，未上榜').click();assert.equal(ui.btn('去金字塔挑战'),undefined);
+  let stopped=false,prevented=false;
+  panel.onkeydown({key:'Escape',preventDefault(){prevented=true;},stopPropagation(){stopped=true;}});
+  assert.ok(stopped&&prevented&&!panel.open);assert.equal(panel.children.length,0);
+  open();second.close();await ui.reply(read());ui.btn('返回').click();assert.ok(!panel.open);
+  open();panel.oncancel({preventDefault(){}});await ui.reply(read());assert.equal(panel.children.length,0);
+  assert.equal(ui.messages.length,0);assert.equal(ui.adopted.length,0);
+  assert.ok(ui.requests.every(r=>r.url==='/api/scoreboard'&&r.adoptProfile===false&&!r.method));
+});

@@ -102,12 +102,11 @@
 
     var S = null;
     function newGame() {
-        document.getElementById('hint').style.display = '';
         S = {
             scene: 'intro', level: 1, life: LIFE, time: 0, hand: null, table: null,
             oven: null, fireNum: 2, plate: null, delivered: 0, good: 0, streak: 0,
             score: 0, waste: 0, badGive: 0, wrongKind: 0, perfect: 0, coins: [0, 0, 0, 0, 0],
-            paid: false, payMsg: '', over: '', lastScene: 'ending',
+            paid: false, paying: false, openRank: false, payMsg: '', over: '',
             toast: null, note: null, noteT: 0, busy: 0,
             shake: 0, flip: 0, mood: 0, moodT: 0, pose: 0, rollT: 0
         };
@@ -130,7 +129,6 @@
     }
 
     function startLevel(n) {
-        document.getElementById('hint').style.display = 'none';
         S.level = n; S.delivered = 0; S.time = SECONDS[n]; S.streak = 0;
         S.scene = 'play'; S.hand = null; S.table = null; S.oven = null; S.fireNum = 2;
         newPlate();
@@ -245,7 +243,7 @@
             S.streak++; S.mood = 1; S.moodT = 0;
             SND.coin();
             toast('这盘 +' + (sum + BONUS), 'good');
-            note('客人吃得很开心：自己做的 ' + sum + ' 个档位钱 + 齐盘奖励 ' + BONUS);
+            note('客人吃得很开心：饺子 ' + sum + ' 分，齐盘奖励 ' + BONUS + ' 分');
             if (S.streak >= 3) { S.flip = 1.2; SND.flip(); addScore(10); note('连着 ' + S.streak + ' 盘做对，奶奶翻了一个跟头 +10'); }
         }
         if (S.delivered >= PLATES[S.level]) { S.busy = 1.0; S.pending = 'clear'; return; }
@@ -257,30 +255,37 @@
     }
 
     /* ---------------- 结算 ---------------- */
+    var league = document.getElementById('gameRanks'), closed = false;
+    window.addEventListener('pagehide', function () { closed = true; });
+    function showRank() {
+        if (closed || league.open) return;
+        if (S.paying) { S.openRank = true; return; }
+        if (!window.BoxScoreboard || !league.showModal) {
+            if (window.heziCoin) window.heziCoin.notice('排行榜暂时打不开，请重新进入饺子会。');
+            return;
+        }
+        window.BoxScoreboard.show(league, 'jiaozi');
+    }
     function pay() {
         if (S.paid) return;
-        S.paid = true;
-        saveRank();
-        if (!window.heziCoin) { S.payMsg = '这台机器没带上盒币钱包，分数只记在本局'; return; }
-        window.heziCoin.claimScore(S.score).then(function(data){
-            S.payMsg='本局 '+S.score+' 分，服务器已保存 '+data.reward.coins+' 盒币';
-        }).catch(function(error){S.payMsg=window.heziCoin.msg(error,'饺子会结算');});
+        var round = S;
+        round.paid = true;
+        if (!window.heziCoin) { round.payMsg = '钱包未连接，本局未结算'; return; }
+        round.paying = true;
+        window.heziCoin.claimScore(round.score).then(function(data){
+            round.payMsg = '本局 ' + round.score + ' 分，服务器已保存 ' + data.reward.coins + ' 盒币';
+        }).catch(function(error){
+            round.payMsg = window.heziCoin.msg(error, '饺子会结算');
+        }).finally(function(){
+            round.paying = false;
+            if (round === S && round.openRank && !closed) {
+                round.openRank = false;
+                showRank();
+            }
+        });
     }
     function gameOver(why) { S.over = why || '时间到'; S.scene = 'over'; pay(); }
     function ending() { S.scene = 'ending'; pay(); }
-
-    /* ---------------- 本机排行（原版是传到服务器，这里没那个后端） ---------------- */
-    var RKEY = 'jiaoziRank';
-    function rankList() {
-        try { return JSON.parse(localStorage.getItem(RKEY)) || []; } catch (e) { return []; }
-    }
-    function saveRank() {
-        var uid = localStorage.getItem('username') || localStorage.getItem('account') || '无名盒';
-        var list = rankList();
-        list.push({ uid: uid, score: S.score, lv: S.level, at: new Date().toLocaleDateString() });
-        list.sort(function (a, b) { return b.score - a.score; });
-        try { localStorage.setItem(RKEY, JSON.stringify(list.slice(0, 10))); } catch (e) { }
-    }
 
     /* ---------------- 输入 ---------------- */
     var REG = {};
@@ -307,16 +312,20 @@
     }
 
     function tap(x, y) {
+        if (closed || league.open) return;
         musicOn();
-        if (S.scene === 'intro') { if (hit('start', x, y)) { SND.done(); S.scene = 'help'; } return; }
+        if (S.scene === 'intro') {
+            if (hit('rank', x, y)) showRank();
+            else if (hit('start', x, y)) { SND.done(); S.scene = 'help'; }
+            return;
+        }
         if (S.scene === 'help') { if (hit('go', x, y)) { SND.done(); startLevel(1); } return; }
         if (S.scene === 'levelup') { if (hit('next', x, y)) startLevel(S.level + 1); return; }
         if (S.scene === 'over' || S.scene === 'ending') {
-            if (hit('rank', x, y)) { S.lastScene = S.scene; S.scene = 'rank'; }
-            else if (hit('again', x, y)) { newGame(); startLevel(1); }
+            if (hit('rank', x, y)) showRank();
+            else if (hit('again', x, y) && !S.paying) { newGame(); startLevel(1); }
             return;
         }
-        if (S.scene === 'rank') { if (hit('back', x, y)) S.scene = S.lastScene; return; }
         if (S.scene === 'play' && S.busy <= 0) gameTap(x, y);
     }
     function gameTap(x, y) {
@@ -348,6 +357,7 @@
     }, { passive: false });
     // 空格 = 在鼠标位置点一下；另外 1/2/3 直接切火力，省得去够那三个小按钮
     window.addEventListener('keydown', function (e) {
+        if (closed || league.open) return;
         var c = e.code || '';
         if (c === 'Digit1' || c === 'Digit2' || c === 'Digit3') { setFire(parseInt(c.charAt(5), 10)); e.preventDefault(); return; }
         if (c === 'Space' || e.keyCode === 32) { tap(lastXY.x, lastXY.y); e.preventDefault(); }
@@ -643,7 +653,7 @@
             ctx.fillStyle = i < S.life ? '#f26d6d' : 'rgba(255,255,255,.22)';
             heart(228 + i * 26, 21, 9);
         }
-        text('盒币 ' + S.score, 356, 22, 19, '#ffe9c4');
+        text('得分 ' + S.score, 356, 22, 19, '#ffe9c4');
         text('这关 ' + S.delivered + '/' + PLATES[S.level] + ' 盘', 486, 22, 16, '#e8c9a0');
         ctx.restore();
     }
@@ -681,8 +691,9 @@
         text('食 神 饺 子 会', 300, 116, 54, '#ffe6b5', 'center', true);
         text('帮食神奶奶给客人上一桌饺子', 300, 164, 19, '#ffd9a8');
         npc(300, 292, 168);
-        button('start', 210, 404, 180, 50, '开始帮忙', true);
-        text('点一下就能玩：空格键和鼠标一样管用', 300, 466, 14, '#e8cfa8');
+        button('rank', 100, 395, 148, 44, '排行榜');
+        button('start', 284, 392, 206, 50, '开始帮忙', true);
+        text('排行榜记实际分数，每局最多获得 1000 盒币', 300, 455, 14, '#ffe5b9');
     }
     function drawHelp() {
         board();
@@ -709,6 +720,7 @@
             text(FILLINGS[k].name, 120 + k * 160, 392, 14, '#5d3324');
         }
         button('go', 210, 408, 180, 42, '开火！');
+        text('空格代替点击，按 1 / 2 / 3 切换大火、小火或关火', 300, 470, 13, '#4a281b');
     }
     function drawLevelup() {
         ctx.fillStyle = 'rgba(43,29,22,.6)'; ctx.fillRect(0, 0, W, H);
@@ -722,42 +734,25 @@
     function drawEnd(kind) {
         silkBg(0.92);
         ctx.fillStyle = 'rgba(60,8,4,.5)'; ctx.fillRect(0, 0, W, H);
-        paper(84, 48, 432, 384);
+        paper(84, 48, 432, 402);
         text(kind === 'ending' ? '这一桌齐了！' : '先收工', 300, 86, 32, '#8a3f2e', 'center', true);
         if (kind !== 'ending') text(S.over, 300, 114, 16, '#8a5f33');
         npc(300, 178, 86);
         var rows = [
             ['总分', S.score + ' 分'],
             ['送出的盘子', S.good + ' 盘合格'],
-            ['四档进账', S.coins[1] + '/' + S.coins[2] + '/' + S.coins[3] + '/' + S.coins[4] + ' 个'],
+            ['四档饺子数', S.coins[1] + '/' + S.coins[2] + '/' + S.coins[3] + '/' + S.coins[4] + ' 个'],
             ['浪费扔掉', S.waste + ' 个（-' + S.waste * WASTE_CUT + '）'],
-            ['不合格端上去', (S.badGive + S.wrongKind) + ' 个（-' + (S.badGive + S.wrongKind) * WRONG_CUT + '）'],
+            ['不合格盘数', (LIFE - S.life) + ' 盘（-' + (LIFE - S.life) * WRONG_CUT + '）'],
             ['到的关', '第 ' + S.level + ' 关']
         ];
         for (var i = 0; i < rows.length; i++) {
             text(rows[i][0], 190, 224 + i * 25, 17, '#6b4a2a', 'left');
             text(rows[i][1], 430, 224 + i * 25, 17, '#5d3324', 'right', true);
         }
-        text(S.payMsg || '正在入账…', 300, 384, 15, S.payMsg && S.payMsg.indexOf('失败') >= 0 ? '#b03a2e' : '#3f8f3a');
-        button('rank', 112, 400, 150, 36, '排行榜');
-        button('again', 336, 400, 150, 36, '再来一局');
-    }
-    function drawRank() {
-        board();
-        paper(80, 40, 440, 400);
-        text('食神饺子会 · 本机榜', 300, 78, 26, '#8a3f2e', 'center', true);
-        var list = rankList();
-        if (!list.length) text('还没有战绩，先干一局吧', 300, 220, 18, '#6b4a2a');
-        for (var i = 0; i < Math.min(8, list.length); i++) {
-            var y = 116 + i * 34;
-            ctx.fillStyle = i % 2 ? 'rgba(253,236,203,.85)' : 'rgba(255,247,230,.85)';
-            rrect(110, y - 14, 380, 30, 8); ctx.fill();
-            text((i + 1) + '.', 128, y, 17, '#8a5f33', 'left', true);
-            text(String(list[i].uid).slice(0, 8), 156, y, 17, '#5d3324', 'left');
-            text('第' + list[i].lv + '关', 350, y, 15, '#8a5f33', 'left');
-            text(list[i].score + ' 分', 470, y, 17, '#5d3324', 'right', true);
-        }
-        button('back', 225, 400, 150, 38, '返回');
+        text(S.payMsg || '正在结算…', 300, 378, 15, S.payMsg.indexOf('未完成') >= 0 ? '#b03a2e' : '#3f8f3a');
+        button('rank', 112, 395, 150, 36, S.openRank ? '结算后看榜' : '排行榜');
+        if (!S.paying) button('again', 336, 395, 150, 36, '再来一局');
     }
 
     /* ---------------- 主循环 ---------------- */
@@ -811,7 +806,6 @@
         else if (S.scene === 'levelup') { drawPlay(); drawLevelup(); }
         else if (S.scene === 'over') drawEnd('over');
         else if (S.scene === 'ending') drawEnd('ending');
-        else if (S.scene === 'rank') drawRank();
         else drawPlay();
         ctx.restore();
     }
@@ -835,7 +829,7 @@
         S: function () { return S; }, newGame: newGame, startLevel: startLevel, newPlate: newPlate,
         gradeOf: gradeOf, take: take, tableTap: tableTap, doRoll: doRoll, ovenTap: ovenTap,
         setFire: setFire, toPlate: toPlate, deliver: deliver, discard: discard, needCount: needCount,
-        update: update, tap: tap, render: render, saveRank: saveRank, rankList: rankList,
+        update: update, tap: tap, render: render,
         TIER_COIN: TIER_COIN, FIRE_RATE: FIRE_RATE, PLATES: PLATES, SECONDS: SECONDS,
         SPEED: SPEED, SLOTS: SLOTS, LIFE: LIFE, BONUS: BONUS, WASTE_CUT: WASTE_CUT, WRONG_CUT: WRONG_CUT
     };

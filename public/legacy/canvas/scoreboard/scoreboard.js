@@ -104,7 +104,7 @@
     }
     async function read(){
       if(busy||closed)return;
-      if(!current()){note.textContent='请从游戏场景进入排行榜。';return;}
+      if(!current()){note.textContent='请从游戏场景进入排行榜。';back.focus();return;}
       busy=true;state=null;reload.disabled=true;nav.replaceChildren();buttons.clear();
       count.textContent='我的星星';mark.textContent='本服前十名';note.textContent='';
       detail.replaceChildren(el('p','league-empty','正在读取本服成绩…'));
@@ -140,7 +140,23 @@
     root.addEventListener('pagehide',close,{once:true});
     read();return {close};
   }
-  root.BoxScoreboard={mount};
+  // 只读弹窗：不切换场景或打开对局，保留推推草稿和本局结算画面。
+  function show(panel,initial){
+    if(panel.open)return;
+    panel.showModal();
+    let done=false;
+    function exit(){
+      if(done)return;
+      done=true;session.close();panel.oncancel=panel.onclose=null;
+      if(panel.open)panel.close();
+    }
+    const session=mount(panel,{initial,exit});
+    panel.oncancel=e=>{e.preventDefault();exit();};
+    // close 事件可能在玩家重新打开同一个对话框后才派发。
+    panel.onclose=()=>{if(!panel.open)exit();};
+    return {close:exit};
+  }
+  root.BoxScoreboard={mount,show};
   const main=document.getElementById('leagueMain');
   if(main)root.BoxSceneCounter=mount(main,{
     exit:()=>root.parent.postMessage({type:'box-world-close-game'},location.origin),

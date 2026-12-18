@@ -119,7 +119,10 @@ export const STARTER_SPIRITS = Object.freeze([
 const rule = (minSeconds,maxScore,maxCoins,scoreDivisor=1,rounding='floor',extra={}) => Object.freeze({minDurationMs:minSeconds*1000,maxScore,maxCoins,scoreDivisor,rounding,...extra});
 export const REWARD_RULES = Object.freeze({
   supperzzle:rule(5,1000,1000), catchbaozi:rule(15,500,500), digTreasure:rule(5,6300,63,100),
-  rainmaking:rule(30,25000,500,50), dumplings:rule(15,10000,500,20,'round'), jiaozi:rule(10,1000,1000),
+  rainmaking:rule(30,25000,500,50), dumplings:rule(15,10000,500,20,'round'),
+  // 饺子会共 20 盘，每盘至多 4 个亲手做的四档饺子和 30 分齐盘奖，
+  // 每关从第三盘起可连击，共至多 10 次。排行记实际分，发币上限不变。
+  jiaozi:rule(10,20*(4*40+30)+10*10,1000),
   zuma:rule(5,10000,500,20), pinball:rule(2,60,60,1,'floor',{entryCost:20}),
   driving_license:rule(15,5,0,1,'floor',{grant:'drivingLicense',requiredScore:5}),
   assemble_no7:rule(5,6,0,1,'floor',{grant:'no7',requiredScore:6}),

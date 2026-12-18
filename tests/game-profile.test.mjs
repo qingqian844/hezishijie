@@ -629,7 +629,7 @@ test('顶栏 · 中央车站搭车到沙漠，预载时留在原场景，到站�
 
 test('风云榜 · 学院只读入口，七个目标都在到场且服务端位置确认后启动',async()=>{
  const first=toolbarGame();first.open('tbCollege');first.click('小游戏风云榜');
- await first.confirm('coffee2','scoreboard/index.html?v=video-205');
+ await first.confirm('coffee2','scoreboard/index.html?v=video-206');
  const cases=[
   ['catchbaozi','baozipu','catchbaozi/index.html'],['digTreasure','snowMount','digTreasure/index.html'],
   ['mailhelper','mail','swf/index.html?game=mailhelper'],['zuma','pyramid','zuma/index.html'],
@@ -637,7 +637,7 @@ test('风云榜 · 学院只读入口，七个目标都在到场且服务端位�
   ['jiaozi','nongshe','jiaozi/index.html']
  ];
  for(const [id,room,path] of cases){
-  const {e,send,scope,frame}=sagaRoute('canvas/scoreboard/index.html?v=video-205','coffee2','scoreboard');
+  const {e,send,scope,frame}=sagaRoute('canvas/scoreboard/index.html?v=video-206','coffee2','scoreboard');
   e.ctx.BoxScenes.scenes[room]={};send(id);
   assert.ok(frame.removed);assert.equal(scope.frame(),null);
   assert.equal(e.ctx.BoxScenes.current,room);
@@ -652,7 +652,7 @@ test('风云榜 · 学院只读入口，七个目标都在到场且服务端位�
 });
 
 test('风云榜 · 其他页面、换服、离开、船舱与未知玩法都不能发起跳转',()=>{
- const page='canvas/scoreboard/index.html?v=video-205';
+ const page='canvas/scoreboard/index.html?v=video-206';
  for(const [file,room,id,scopePatch,overrides] of [
   [page,'coffee2','zuma',{account:'7654321'}],[page,'coffee2','zuma',{server:2}],
   [page,'coffee2','zuma',{scene:'mail'}],[page,'coffee2','toString'],[page,'coffee2','dumplings'],

@@ -25,7 +25,7 @@ async function start({canBake=true,hash='#puzzle'}={}){
     document:{addEventListener(){},getElementById:id=>el[id],createElement:()=>new Node()},setInterval(){},clearInterval(){}});
   await tick();
   await reply({viewer:{account:profile.account,canBake},wall:{scope:'mine',revision:1,items:[]}});
-  return {el,events,profile,calls,reply,card:{...profile,book:{card:'我和密语拍档拼好了梦乡！'}}};
+  return {win,el,events,profile,calls,reply,card:{...profile,book:{card:'我和密语拍档拼好了梦乡！'}}};
 }
 
 test('密语推推卡 · 不自动发，确认时只提交所见文字，取消不发，重复按确认不多发',async()=>{
@@ -56,4 +56,18 @@ test('密语推推卡 · 迟到草稿不覆盖输入，错误账号或房间不�
   const second=await start({canBake:false});assert.equal(second.calls.length,1);
   assert.equal(second.el.bake.disabled,true);
   assert.equal((await start({hash:'#mine'})).calls.length,1);
+});
+
+test('推推游戏榜 · 打开和返回不发布、不覆盖草稿，退出账号时清理内层弹窗',async()=>{
+  const {win,el,events,calls}=await start({hash:'#mine'});
+  let opens=0;
+  win.BoxScoreboard={show(panel){opens++;panel.showModal();return {close:()=>panel.close()};}};
+  el.text.value='还没发的草稿';el.text.oninput();
+  assert.equal(el.openRanks.disabled,false);el.openRanks.onclick();el.openRanks.onclick();
+  assert.equal(opens,1);assert.ok(el.gameRanks.open);
+  events.keydown({key:'Escape'});el.gameRanks.close();
+  assert.equal(el.text.value,'还没发的草稿');assert.ok(!el.shareCheck.open);
+  el.openRanks.onclick();events['box:profile']({detail:{account:'其他'}});
+  assert.equal(el.text.value,'');assert.ok(!el.gameRanks.open);assert.ok(el.openRanks.disabled);
+  assert.deepEqual(calls.map(c=>c.url),['/api/mood-bread?scope=mine']);
 });

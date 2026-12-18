@@ -154,7 +154,7 @@ test('风云榜 · 两位玩家在真实联机房间开局、结算、跨场查�
   const start=await round('start',{gameId:'supperzzle'});
   assert.equal(start.status,200);assert.equal((await board(b)).rows.length,0);
   const pages=await Promise.all(['index.html','scoreboard.css','scoreboard.js'].map(name=>
-    f.raw('/legacy/canvas/scoreboard/'+name+'?v=video-205',{headers:{Cookie:b.cookie}})));
+    f.raw('/legacy/canvas/scoreboard/'+name+'?v=video-206',{headers:{Cookie:b.cookie}})));
   assert.deepEqual(pages.map(r=>r.status),[200,200,200]);
   assert.match(pages[0].body.toString(),/小游戏风云榜/);
   await delay(start.data.minDurationMs+20);

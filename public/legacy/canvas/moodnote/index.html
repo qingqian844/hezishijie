@@ -6,6 +6,7 @@
 <title>心情面包机</title>
 <link rel="stylesheet" href="style.css?v=video-173">
 <link rel="stylesheet" href="album.css?v=video-178">
+<link rel="stylesheet" href="../scoreboard/scoreboard.css?v=video-206">
 <script src="/legacy/local-audio.js"></script></head>
 <body>
 <div id="wrap">
@@ -13,7 +14,7 @@
   <header id="bar">
     <h1>心情面包机</h1>
     <p>把今天的心情烤成面包，和全服的小盒子分享。</p>
-    <nav id="albumNav" aria-label="留影"><button id="openAlbum" type="button" disabled>我的相册</button><button id="openCamera" type="button" disabled>拍照</button></nav>
+    <nav id="albumNav" aria-label="游戏与留影"><button id="openRanks" type="button" disabled>游戏榜</button><button id="openAlbum" type="button" disabled>我的相册</button><button id="openCamera" type="button" disabled>拍照</button></nav>
     <button id="closeBtn" aria-label="关闭面包机" title="关闭">×</button>
   </header>
 
@@ -123,6 +124,8 @@
   <p id="wallStory"></p>
 </dialog>
 
-<script src="app.js?v=video-196"></script>
+<dialog id="gameRanks" class="league" aria-label="小游戏风云榜"></dialog>
+<script src="../scoreboard/scoreboard.js?v=video-206"></script>
+<script src="app.js?v=video-206"></script>
 </body>
 </html>
