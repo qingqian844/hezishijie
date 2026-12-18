@@ -7,9 +7,12 @@ const gear={
   shark:{name:'鲨鱼帽',sourceId:'10033'}
 };
 const marker='quay-rental-v1';
-// Common expiry path for both counters. The marker and id must agree;
+// Common expiry path for time-limited equipment. The marker and id must agree;
 // never expire a permanent outfit just because it has a numeric field.
-export const isRental=row=>isKnightLease(row)||(Array.isArray(row)&&row[4]===marker&&Object.hasOwn(gear,row[0]));
+export const isRental=row=>isKnightLease(row)||(Array.isArray(row)&&(
+  row[4]===marker&&Object.hasOwn(gear,row[0])||
+  row[4]==='whisper-rental-v1'&&['10193','10194'].includes(row[0])
+));
 export function dropExpiredRentals(p,time){
   const caps=p.inventory.caps;
   if(!caps?.some(row=>isRental(row)&&!(row[3]>time)))return false;

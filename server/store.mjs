@@ -386,7 +386,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const {cancelPoint24,...point24}=createPoint24Store({db,one,run,transaction,now,requireProfile,getLiveActor,persist,
     markMissionGame,settleReward,cleanup});
   const redRun=createRedRunStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
-  const whisper=createWhisperStore({db,one,run,requireProfile,persist,transaction,getLiveActor,isReserved:(account,id)=>flea.isFleaPropListed(account,id)});
+  const whisper=createWhisperStore({db,one,run,requireProfile,persist,transaction,getLiveActor,now,
+    isReserved:(account,id)=>flea.isFleaPropListed(account,id),isHatReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const festival=createFestivalStore({db,one,run,transaction,requireProfile,persist,getLiveActor,
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const hatSkills=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});

@@ -552,6 +552,9 @@
         item.name='小帮工';
         item.description=window.BoxVideoWear?.description?.(id)||'厨房里的小帮工，还要加油啊。';
       }
+      if(kind==='caps'&&/^1019[34]$/.test(id)&&value[4]==='whisper-rental-v1'&&Number.isSafeInteger(value[3])){
+        item.rentedUntil=value[3];item.whisper=true;
+      }
       if(kind==='caps'&&/^1018[6-8]$/.test(id)&&value[4]==='track-rental-v1'&&Number.isSafeInteger(value[3])){
         item.rentedUntil=value[3];item.knight=true;
       }
@@ -763,7 +766,7 @@
     }
     const prop=row.kind==='items'&&window.BoxMagic?.get(row.id);
     description.textContent = row.rentedUntil
-      ? (row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
+      ? (row.whisper?'密语行动 · 训练营可换队 · ':row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
     const ring=row.kind==='items'&&row.id==='12044'&&typeof window.BoxGame?.openCrystalBall==='function';

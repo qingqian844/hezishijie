@@ -1,5 +1,5 @@
 /**
- * 手绘商城第 04、06、07、08 页装备、公民打造盒帽、职业帽、新年帽及第 02 页两辆车的转向图。
+ * 手绘商城第 04、06、07、08 页装备、公民打造盒帽、职业帽、新年帽、密语行动装备及第 02 页两辆车的转向图。
  * 运行：node scripts/draw-video-wear.mjs [--check]
  * 无外部下载、渲染器或原图依赖；单位为角色原生 53px 框的像素。
  * 每幅帽子局部 (0,0) 为前额接触点。图集顺序 S SE E NE N；
@@ -606,5 +606,41 @@ hat('10364','炫彩荷花灯',84,54,14,(i,x,back)=>{
     cuff(i,gradient('teal'),'#b8ffe7')+gem(axis,-5,4,back?sky:pink);
 });
 
-if(written.size!==49)throw Error('Incomplete video art set: '+written.size);
+// 密语行动：按旧装备的名称与阵营补绘。镜片、徽章移向转头一侧；
+// 三分之四背面露出耳机或搭扣，不把正面花纹贴在脑后。
+function secretStar(x,y,scale=1){
+  return at(x,y,p('M0 -8L2.6 -3L8 -2L4 2L5 8L0 5L-5 8L-4 2L-8 -2L-2.6 -3Z',gradient('gold'))+
+    glint(-.5,-3.2,1),scale);
+}
+hat('10066','密语行动',84,51,16,(i,x,back)=>{
+  const antenna=[-23,-21,-13,0,23][i],lens=gradient('teal'),shell=gradient('ink');
+  const phone=(x,s=1)=>at(x,-5,e(0,0,6,12,shell)+e(0,0,4,8,lens)+l('M0 -3V3',white,1.6),s);
+  const band=at(antenna,-17,g('rotate('+(i===4?10:-12)+')',
+    l('M0 0V-26',ink,4)+l('M0 -6V-26','#ccc9d1',1.6)+gem(0,-26,3.7,red)));
+  const visor=at([0,10,17,0,0][i],-12,g('scale('+(i===2 ? .56:i===1 ? .84:1)+' 1)',
+    p('M-21 -3Q-21 -9 -6 -8L0 -6Q19 -10 21 -5L21 1Q17 9 6 6L0 2L-6 7Q-21 9 -21 -3Z',gradient('chrome'))+
+    pair(e(11,-1,7.5,5.9,lens)+l('M8 -1L12 -4',white,1.8))+c(0,-3,2,gold)));
+  return band+cap(i,shell)+cuff(i,'#282233','#21c1b9')+
+    (back?at(i===3?-9:0,-11,e(0,0,11,8,black)+secretStar(0,0,.72)):visor)+
+    (i===0||i===4?phone(-26,.89)+phone(26,.89):phone([-26,-24,-14,-8,-2][i]))+
+    (i===0||i===1?l('M-27 0Q-26 9 -13 9',ink,2)+e(-12,9,4,2.6,shell):'');
+});
+for(const [id,label,base,edge] of [['10193','红卫队帽','red','#8d232e'],['10194','蓝卫队帽','blue','#173c86']]){
+  hat(id,label,80,42,13,(i,x,back)=>{
+    const fill=gradient(base),front=[0,9,18,0,0][i],seam=[0,7,15,-12,0][i];
+    const pin=at(front,-16,g('scale('+(i===2 ? .72:1)+' 1)',e(0,0,10,9,edge)+secretStar(0,0,.93)));
+    const tab=at(seam,-2,p('M-9 2Q-10 -5 0 -5T9 2Z',gradient('ink'))+
+      l('M-7 1L5 1',gold,2.2)+c(6,1,1.9,gradient('gold')));
+    const brim=at(front,-3,g('scale('+(i===2 ? .76:i===1 ? .94:1)+' 1)',
+      p('M-25 2Q0 -7 25 -1Q31 1 15 5Q-9 9 -25 2Z',edge)+
+      l('M-11 4Q3 6 22 1',gold,1.7)));
+    return cap(i,fill)+at(seam*.5,-26,gem(0,-2,4,gradient('gold')))+
+      l('M'+seam*.5+' -26Q'+(seam-4)+' -14 '+seam+' -6',edge,1)+
+      cuff(i,edge,gold)+(back?tab:brim+pin)+
+      (i!==0&&i!==4?at(i===3?14:-16,-14,
+        p('M-5 -3L0 0L5 -3V1L0 4L-5 1Z',gold,edge)): '');
+  });
+}
+
+if(written.size!==52)throw Error('Incomplete video art set: '+written.size);
 console.log(written.size+' SVGs '+(checking?'verified':'drawn')+', '+Object.keys(sizes).length+' five-view hat strips.');

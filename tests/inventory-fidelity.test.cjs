@@ -479,3 +479,12 @@ test('行动地图和密语魔法球进普通道具；从地图回训练营，�
  slots[1].click();await settle();assert.equal(opened.length,1);
  assert.match(e.prompts.at(-1).content.children.at(-1).textContent,/七大大/);
 });
+
+test('行动队帽标明自动归还，旧永久队帽不显示错误租期',async()=>{
+  const e=setup({caps:[['10193','红卫队帽',0,Date.now()+7000,'whisper-rental-v1']]});
+  await settle();e.nodes.get('#bpList').children[0].click();await settle();
+  assert.match(e.prompts.at(-1).content.children.at(-1).textContent,/密语行动.*到期归还/);
+  const old=setup({caps:[['10194','蓝卫队帽',0,Date.now()-5000]]});
+  await settle();old.nodes.get('#bpList').children[0].click();await settle();
+  assert.doesNotMatch(old.prompts.at(-1).content.children.at(-1).textContent,/到期归还/);
+});

@@ -41,3 +41,12 @@ article button{width:82%}
 .wheels b{font-size:46px;text-align:center;width:42px;border-radius:4px;background:linear-gradient(#d4b688,#fffdd9,#e3b887)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .pad button{font-size:24px;height:69px}
+
+.gear-icon{margin:26px auto 18px;width:128px;height:88px;background:no-repeat left center/500% 100%;filter:drop-shadow(0 7px 2px #60371535)}
+.gear-10193 .gear-icon{background-image:url('../../assets/wear/video/10193.svg')}
+.gear-10194 .gear-icon{background-image:url('../../assets/wear/video/10194.svg')}
+.gear-10066 .gear-icon{width:126px;height:100.5px;margin:13.5px auto 18px;background-image:url('../../assets/wear/video/10066.svg')}
+.locker .stamp{letter-spacing:1px}
+.locker strong{display:block;background:#ffda72}
+.check{max-width:650px}
+#list:has(.check){display:flex}

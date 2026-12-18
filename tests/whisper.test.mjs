@@ -200,3 +200,88 @@ test('托管中的旧地图或魔法球不能再发一份；撤下货架仍可�
   db.exec("UPDATE flea_listings SET status='soldOut',remaining=0");
   assert.ok(act(open).camp.ball);
 });
+
+test('行动装备 · 地图开通卫队领用，换队不续期，特装开箱才解锁，归还不误卸其他帽',t=>{
+  const {act,get,cmd,beat,code,p,store,tick,now}=setup(t);
+  const state=()=>get().camp.gear;
+  const gear=(hatId,extra={})=>cmd('gear',{hatId,version:state().version,previous:state().lease?.id||'',...extra});
+  const checkPurse=p.profile().coins;
+  assert.throws(()=>act(gear('10193')),{code:'WHISPER_MAP'});
+  act(cmd('map'));assert.equal(state().version,0);assert.equal(state().lease,null);
+  assert.throws(()=>act(gear('10066')),{code:'WHISPER_LOCKED'});
+  const red=gear('10193'),start=now(),a=act(red);
+  assert.equal(a.profile.outfit.hat,'10193');assert.equal(a.receipt.changed,true);
+  const expiry=start+1800000;
+  assert.equal(state().lease.expiresAt,expiry);
+  assert.equal(act(red).replayed,true);
+  assert.equal(state().version,1);
+  assert.equal(fleaItemDescriptor('caps',a.profile.inventory.caps.at(-1)),null);
+  assert.throws(()=>act(gear('10193')),{code:'WHISPER_GEAR'});
+  tick(120000);
+  const b=act(gear('10194'));
+  assert.equal(b.profile.outfit.hat,'10194');assert.equal(state().lease.expiresAt,expiry);
+  assert.throws(()=>act(red),{code:'WHISPER_GEAR'});
+  for(const id of levels)act(beat(id));
+  act(cmd('unlock',{code:code()}));
+  assert.equal(state().special,'ready');
+  const owned=act(gear('10066'));
+  assert.equal(owned.profile.outfit.hat,'10066');
+  assert.equal(state().special,'owned');assert.equal(state().lease.id,'10194');
+  assert.throws(()=>act(gear('10066')),{code:'WHISPER_GEAR'});
+  assert.equal(fleaItemDescriptor('caps',owned.profile.inventory.caps.at(-1)),null);
+  const remove=gear(''),released=act(remove);
+  assert.equal(released.profile.outfit.hat,'10066');assert.equal(state().lease,null);
+  assert.equal(act(remove).replayed,true);
+  const again=gear('10194');act(again);
+  p.visit('7');assert.equal(p.profile().outfit.hat,'10194');
+  tick(1800000);assert.equal(state().lease,null);assert.equal(p.profile().outfit.hat,'default');
+  assert.equal(p.profile().coins,checkPurse);assert.equal(p.profile().inventory.caps.filter(c=>c[0]==='10066').length,1);
+  assert.throws(()=>store.updateProfile(p.account,{outfit:{hat:'10194'}}),{code:'ITEM_NOT_OWNED'});
+  p.visit('midao');
+  assert.equal(act(again).replayed,true);assert.equal(state().lease,null);
+  assert.equal(p.profile().outfit.hat,'default');
+});
+
+test('行动装备 HTTP · 校验服图版本和指定颜色，拒绝串单或改期限，满包不影响归还，保留旧永久帽',async t=>{
+  const x=setup(t),{p,get,act,cmd,db}=x;
+  const events=[],api=await activityApi(t,x,{onProfile:q=>events.push(q.revision)}),post=b=>api(p,'whisper/action',b);
+  act(cmd('map'));
+  const red=cmd('gear',{version:0,hatId:'10193',previous:''});
+  for(const patch of [{version:'0'},{version:-1},{hatId:10193},{hatId:'10195'},{previous:null},{expiresAt:100},{item:1}]){
+    assert.equal((await post({...red,...patch})).status,400);
+  }
+  assert.equal((await post({...red,previous:'10194'})).status,409);
+  const caps=rows=>db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.caps',json(?)) WHERE account=?").run(JSON.stringify(rows),p.account);
+  const old=['10193','旧红帽',0,'Infinity'];
+  caps([old]);assert.ok(get().camp.gear.owned.includes('10193'));
+  assert.equal((await post(red)).status,409);
+  const full=Array.from({length:9999},()=>['scarfw','白头巾',0,'Infinity']);
+  caps([...full,old]);const blue={...red,hatId:'10194'};
+  assert.equal((await post(blue)).code,'WHISPER_FULL');
+  caps([old]);
+  const replies=await Promise.all([post(blue),post(blue)]);
+  assert.ok(replies.every(r=>r.status===200));assert.equal(events.length,1);
+  assert.equal((await post(red)).code,'WHISPER_CONFLICT');
+  const hat=p.profile().inventory.caps.at(-1);
+  caps([...full,hat]);const remove=cmd('gear',{version:1,hatId:'',previous:'10194'});
+  assert.equal(act(remove).profile.inventory.caps.length,9999);
+  assert.equal(get().camp.gear.version,2);
+  caps([old]);assert.deepEqual(p.profile().inventory.caps,[old]);
+});
+
+test('行动装备柜可预览、取消、领用、换队和归还，未开箱不发特装，换场关闭',async t=>{
+  const {p,get,act,cmd}=setup(t);act(cmd('map'));
+  const c=counter('whisper','midao','',{WhisperBoard:Play},p.profile());
+  const hit=n=>{const b=c.btn(n);assert.ok(b&&!b.disabled,n);b.click();};
+  const submit=async(id)=>{
+    hit('确定');const req=c.requests.at(-1).body;
+    assert.equal(req.hatId,id);await c.reply(act(req));
+  };
+  await c.reply(get());hit('行动装备');assert.equal(c.btn('领取特别装备').disabled,true);
+  hit('领红卫队帽');hit('再想想');assert.equal(c.requests.length,1);
+  hit('行动装备');hit('领红卫队帽');await submit('10193');
+  assert.equal(c.adopted.at(-1).outfit.hat,'10193');
+  hit('换蓝卫队帽');await submit('10194');assert.ok(c.btn('归还队帽'));
+  hit('归还队帽');await submit('');assert.equal(c.owner.outfit.hat,'default');
+  c.owner.scene='1';c.events['box:scenechanged']();assert.equal(c.messages.at(-1).type,'box-world-close-game');
+});

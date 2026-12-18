@@ -930,7 +930,7 @@
   function openWhisper(){
     const blocked=scene==='midao'?'':mapPermission('midao');
     if(blocked)return modal('行动地图',blocked);
-    stop();return openYinweiFrame('canvas/whisper/index.html?v=video-175','密语行动训练营',scene);
+    stop();return openYinweiFrame('canvas/whisper/index.html?v=video-176','密语行动训练营',scene);
   }
   function openRedRun(bag=true){
     stop();return openYinweiFrame('canvas/red-run/index.html?v=video-174'+(bag?'#bag':''),bag?'拆红包':'跑跑小红包',scene);
