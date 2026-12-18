@@ -11,7 +11,7 @@ export const CATALOG = Object.freeze([
   ["ice","冰冰凉",179,0,{"currency":"crystals","purchasable":true,"communityPage":4,"communityOrder":5,"sourceId":"10159","aliases":["10159"],"originalPrice":199,"discountLabel":"9折","description":"太热了，快把自己伪装成冰块吧！"}],['ghost','幽灵帽',500,0],['soul','黑幽灵',500,0],
   // config.xml cloths/10119: 100 coins. airballon remains a wearable inventory alias.
   ["10119","七彩热气球",100,0,{"currency":"coins","purchasable":true,"communityPage":8,"communityOrder":6,"aliases":["airballon"],"description":"带你环游盒子世界。"}],['smile','音乐薄荷糖',800,0],['n95','N95口罩',200,0],
-  ['scarfw','白头巾',0,0],['zztest','阿凡达帽',0,0,{aliases:['10110']}],['snailcar','尼奔奔蜗牛车',800,2,{sourceId:'40000',aliases:['40000'],currency:'coins',purchasable:true,transportPage:2,mallOrder:2,originalPrice:1000,discountLabel:'8折'}],['diaochan','貂蝉面具',10000,0],
+  ['scarfw','白头巾',0,0,{aliases:['10028']}],['zztest','阿凡达帽',0,0,{aliases:['10110']}],['snailcar','尼奔奔蜗牛车',800,2,{sourceId:'40000',aliases:['40000'],currency:'coins',purchasable:true,transportPage:2,mallOrder:2,originalPrice:1000,discountLabel:'8折'}],['diaochan','貂蝉面具',10000,0],
   // IDs: source config.xml cars/1261-1290; prices/currencies: decoded 649.057935s frame.
   // Confirmed crystal prices use the authoritative box-crystal shop ledger.
   ['40034','飞翔的茶杯',100,2,{currency:'coins',purchasable:true,aliases:['teacup'],mallPage:2,mallOrder:0}],

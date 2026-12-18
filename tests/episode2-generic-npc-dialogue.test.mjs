@@ -591,3 +591,16 @@ test('龙嘴的魅影与 ZYN 分别引导仙菇、化石、灯塔和赶海，换
     }
   }
 });
+
+test('锦囊从昆塔山洞打开入会手册，场景未就绪、离开、旧回复均不重复开窗',async()=>{
+ const e=environment(),ask=()=>{e.open('jinnang',scenes['9'].dialogues[0]);return e.control('event1');};
+ e.ctx.BoxScenes.scenes['9']=scenes['9'];e.ctx.BoxScenes.load('9');
+ e.adoptReal(savedProfile(e,{scene:'9',visitOwner:''}));
+ const b=ask();assert.equal(b.textContent,'昆塔手册');
+ b.click();b.onclick();assert.equal(e.transport.length,0);
+ Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'9',server:e.profile().server}});
+ e.event('box:online-count',{});assert.equal(e.transport[0].path,'/api/session');
+ e.ack(0,{profile:e.profile()});await flush();
+ assert.match(frame(e)?.src,/^canvas\/kunta-club\/index\.html/);
+ const stale=ask();e.ctx.BoxScenes.load('1');stale.onclick();assert.equal(e.transport.length,1);
+});

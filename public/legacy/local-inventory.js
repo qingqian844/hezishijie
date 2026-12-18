@@ -473,7 +473,7 @@
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
     ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12108','life/yard/fruit.svg'],['12139','life/yard/honey.svg'],
-    ...['16025','12102','12137','16029','16024','12121','16012','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ...['12067','16025','12102','12137','16029','16024','12121','16012','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['16010','UI/item/magic-camera.svg'],
@@ -575,7 +575,7 @@
       const id=kind==='items'?battleItem(String(value[1]||'')):String(value[0]||'');
       if(!id)return;
       if(kind==='items'){
-        if((/^1600[6-9]$/.test(id)||['12102','12137','16012','16029','12139','12108'].includes(id))&&value[3]!==undefined&&
+        if((/^1600[6-9]$/.test(id)||['12067','12102','12137','16012','16029','12139','12108'].includes(id))&&value[3]!==undefined&&
             (!Number.isSafeInteger(value[3])||value[3]<1||value[3]>1000000))return;
         if(materialPage(id)!==(category==='materials'?filter:''))return;
         if(filter==='magic'&&!magicIds.has(id)||filter==='ordinary'&&magicIds.has(id))return;
@@ -607,6 +607,7 @@
       if(kind==='items'&&id==='16025')item.description='敌方能量中心圈油获得。可以回本队营地加油，或到火焰山卖给七大大，每桶 10 盒币。';
       if(kind==='items'&&id==='12102')item.description='龙争虎斗 · 给本队加油获得。可去盒子广场兑换礼品，或到跳蚤市场摆摊。';
       if(kind==='items'&&id==='12137')item.description='去荣誉墙兑换记忆勋章，兑换时才扣一张。';
+      if(kind==='items'&&id==='12067')item.description='昆塔会的信物。打开手册可回山洞练功、查堂花名册，令牌不会消耗。';
       if(kind==='items'&&id==='16024')item.description='进入密语行动训练营。能随身携带，多次使用不消耗。';
       if(kind==='items'&&id==='12121')item.description='打开黑色密码箱获得。可到火焰山卖给七大大，价值 10 盒币。';
       if(kind==='items'&&id==='16012')item.description='跑跑小红包的奖品。每个拆出 10 盒币，可在新春广场再玩。';
@@ -646,6 +647,7 @@
     const packId = PACK_ALIASES[alias] || alias, pack = PACK_IDS.has(packId) && window.CAP_PACKS?.[packId];
     if (packId==='kucha') return ASSET+'wear/custom/kucha/sw.png';
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
+    if (row.id==='10028'||row.id==='scarfw') return ASSET+'wear/scarfw.png';
     if (alias==='guard') return ASSET+'wear/guard.png';
     if (alias==='bee') return 'life/yard/bee.png';
     if (row.id === 'diaochan') return ASSET + 'wear/diaochan.svg';
@@ -818,6 +820,7 @@
     const hive=row.kind==='items'&&['12139','12108','16029'].includes(row.id)&&typeof window.BoxGame?.openBeeKing==='function';
     const energy=row.kind==='items'&&['12102','16025'].includes(row.id)&&typeof window.BoxGame?.openEnergy==='function';
     const memory=row.kind==='items'&&row.id==='12137'&&typeof window.BoxGame?.openMedals==='function';
+    const club=row.kind==='items'&&row.id==='12067'&&typeof window.BoxGame?.openKuntaClub==='function';
     const secret=row.kind==='items'&&row.id==='16024'&&typeof window.BoxGame?.openWhisper==='function';
     const red=row.kind==='items'&&row.id==='16012'&&typeof window.BoxGame?.openRedRun==='function';
     const text = red?'还有 '+row.count+' 个红包，打开面板后再确认拆封。':card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，'+(prop.target==='camera'?'取景免费，拍照保存后才会扣除。':'选好目标后才会扣除。') : isWearable ? (row.kind === 'transports'
@@ -826,7 +829,8 @@
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:energy?['关闭',row.id==='16025'?'能量中心':'星星兑换']:memory?['关闭','荣誉墙']:hive?['关闭',row.id==='16029'?'选礼物':'蜂王卡']:secret?['关闭','训练营']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:club?['关闭','昆塔手册']:energy?['关闭',row.id==='16025'?'能量中心':'星星兑换']:memory?['关闭','荣誉墙']:hive?['关闭',row.id==='16029'?'选礼物':'蜂王卡']:secret?['关闭','训练营']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+      if(yes&&club&&token===previewToken&&inventoryVisible())return window.BoxGame.openKuntaClub();
       if(yes&&hive&&token===previewToken&&inventoryVisible())return window.BoxGame.openBeeKing(row.id);
       if(yes&&energy&&token===previewToken&&inventoryVisible())return window.BoxGame.openEnergy(row.id);
       if(yes&&memory&&token===previewToken&&inventoryVisible())return window.BoxGame.openMedals();
@@ -847,6 +851,11 @@
     const list = $('#bpList');
     if (!list) return;
     const epoch=++generation;
+    // A wallet read or late hat artwork may refresh a just-opened grid.
+    // Keep the marker only while the same player's slot still has focus.
+    const active=document.activeElement;
+    const found=category==='caps'&&active?.parentNode===list&&inventoryVisible()&&
+      active.dataset?.inventoryOwner===String(profile().account)?active.dataset.inventoryFound:null;
     const items = rows(), pages = Math.max(1, Math.ceil(items.length / 20));
     page = Math.max(1, Math.min(page, pages));
     list.replaceChildren();
@@ -890,6 +899,7 @@
         if(epoch===generation&&button.isConnected!==false)inspect(row);
       };
       list.append(button);
+      if(found===row.id)markFound(button,found);
     });
     if ($('#bpPage')) $('#bpPage').textContent = page + '/' + pages;
     for (const [selector, disabled] of [['#bpPrePage', page === 1], ['#bpNextPage', page === pages]]) {
@@ -909,6 +919,27 @@
       if (dressed) avatar.setAttribute('role', 'button'); else avatar.removeAttribute('role');
     }
     if (settings?.preservePreview !== true) restorePreview();
+  }
+
+  function markFound(slot,id){
+    slot.dataset.inventoryFound=id;
+    slot.dataset.inventoryOwner=String(profile().account);
+    slot.classList.add('inventory-found');
+    slot.focus({preventScroll:true});
+  }
+
+  // Bring a hat into view without triggering the single-click wear action.
+  function locateHat(ids){
+    if(!initialized||!inventoryVisible()||!Array.isArray(ids))return false;
+    const index=Object.keys(pages).indexOf('caps');
+    chooseCategory('caps',document.querySelectorAll('#bpType li')[index]);
+    const hats=rows(),at=hats.findIndex(row=>ids.includes(row.id));
+    if(at<0)return false;
+    page=Math.floor(at/20)+1;refresh();
+    const slot=$('#bpList').children[at%20];
+    if(!slot)return false;
+    markFound(slot,hats[at].id);
+    return true;
   }
 
   function chooseCategory(value, element) {
@@ -1027,6 +1058,6 @@
     return api;
   }
 
-  const api = {init, refresh, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, carPreview, vehiclePaint, paintFilter, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
+  const api = {init, refresh, locateHat, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, carPreview, vehiclePaint, paintFilter, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
   window.BoxInventory = api;
 })();

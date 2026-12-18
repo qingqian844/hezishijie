@@ -1,0 +1,15 @@
+body{--ink:#5b321b;--shadow:#4b211d;--line:#8f4f23;--paper:#ffe7aa;--head:#973725;background:#1a0e114c}
+main{width:802px;height:534px;background:linear-gradient(103deg,#ffe4a7,#fff8d6 52%,#ffe6ad);grid-template-rows:56px minmax(0,1fr) 52px 58px 35px}
+#list{display:grid;grid-template-columns:236px 1fr;gap:12px;align-items:stretch}
+.stamp,.chapter{padding:18px 21px 12px;background:#fffcdfbd;border-radius:16px;border:2px solid #d69749}
+.stamp{display:flex;align-items:center;justify-content:center;gap:8px;color:#592b31;background:repeating-linear-gradient(-45deg,#9c532214 0 2px,transparent 2px 9px),#f8d48a;flex-direction:column;font-size:14px}
+.stamp img{height:112px;width:131px;object-fit:contain;filter:drop-shadow(0 4px 2px #702f1a36)}
+.stamp strong{font-size:20px;color:#862b21}
+.who{font-size:18px;font-weight:bold;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.signed strong{border:3px double #b14a33;border-radius:8px;padding:2px 12px;transform:rotate(-5deg);margin:4px 0}
+.chapter{padding-top:16px}
+.chapter strong{display:block;font-size:18px;color:#713524}
+.chapter p{margin:3px 0 9px;line-height:22px}
+.chapter button{margin-right:10px;min-width:140px}
+.chapter strong:not(:first-child){border-top:1px dashed #b47c49;margin-top:17px;padding-top:11px}
+#rules{color:#70421b}

@@ -22,6 +22,7 @@ function setup(inventory = {}, outfit = {hat:'default'},quickWear = false, hooks
     removeAttribute(name) { delete this.attributes[name]; }
     querySelector() { return null; }
     addEventListener() {}
+    focus() { this.focused=true; }
     click() { return this.onclick?.({stopPropagation(){}}); }
   }
   const nodes = new Map();
@@ -535,4 +536,34 @@ test('同款车不会串色：本人和远端走独立色卡，换帽时移除�
   sprite.id='peer';api.applyHat(sprite,'teacup');assert.equal(layer.style.filter,'');
   api.applyHat(sprite,'teacup',2,'steel');assert.match(layer.style.filter,/grayscale/);
   api.applyHat(sprite,'default',1,'steel');assert.equal(layer.style.filter,'');
+});
+
+test('昆塔会令牌可从普通道具重开手册，取消和打开均不扣令牌',async()=>{
+  const e=setup({items:[['昆塔会令牌','12067',3]]}),opened=[];
+  const before=JSON.stringify(e.state);e.context.BoxGame={openKuntaClub:()=>opened.push(1)};
+  await settle();e.categories[2].click();e.tabs[2].click();const slot=e.nodes.get('#bpList').children[0];
+  assert.equal(slot.children[0].src,'UI/item/12067.svg');slot.click();await settle();
+  assert.equal(opened.length,0);assert.equal(e.prompts.at(-1).buttons.at(-1),'昆塔手册');
+  e.responses.push(true);slot.click();await settle();assert.equal(opened.length,1);
+  assert.equal(JSON.stringify(e.state),before);
+});
+
+test('从手册找白头巾会切回指定帽子页，不触发快捷穿戴和换装写入',async()=>{
+ const caps=[['scarfw','白头巾',0,'Infinity','club-v1'],...Array.from({length:23},(_,i)=>['test'+i,'其他帽'+i,0,'Infinity'])];
+ const e=setup({caps},{hat:'default'},true);await settle();
+ e.categories[2].click();assert.ok(e.api.locateHat(['10028','scarfw']));await settle();
+ assert.equal(e.nodes.get('#bpPage').textContent,'2/2');
+ const found=e.nodes.get('#bpList').children[3];
+ assert.ok(found.focused);assert.ok(found.classes.has('inventory-found'));
+ assert.equal(found.children[0].src,'canvas/mall/assets/wear/scarfw.png');
+ const grid=e.nodes.get('#bpList');
+ found.parentNode=grid;e.context.document.activeElement=found;
+ e.api.refresh({preservePreview:true});
+ assert.ok(grid.children[3].focused);assert.ok(grid.children[3].classes.has('inventory-found'));
+ e.context.document.activeElement=e.categories[0];e.api.refresh();
+ assert.ok(!grid.children[3].focused);assert.ok(!grid.children[3].classes.has('inventory-found'));
+ const old=setup({caps:[['10028','白头巾',0,'Infinity']]});await settle();
+ assert.ok(old.api.locateHat(['10028','scarfw']));
+ assert.equal(old.nodes.get('#bpList').children[0].children[0].src,found.children[0].src);
+ assert.equal(e.requests.length,0);assert.equal(e.prompts.length,0);
 });

@@ -467,6 +467,29 @@
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/'+rule+'/index.html'))return;
       closeFrame();return openMedals('rally');
     }
+    if(rule==='kuntaClub'){
+      const src=$('#game2 iframe')?.getAttribute('src');
+      if(!src?.startsWith('canvas/kunta-club/index.html?')||
+        !['post','teams','bag','guard','dojo','whisper'].includes(v))return;
+      closeFrame();
+      if(v==='bag'){
+        handbookAction('inventory');
+        // Focus only after the regular backpack click has refreshed its grid.
+        return queueMicrotask(()=>window.BoxInventory?.locateHat?.(['scarfw','10028']));
+      }
+      const to=v==='guard'||v==='whisper'?'midao':v==='dojo'?'meditationRoom':'9';
+      const denied=mapPermission(to);
+      if(denied)return modal('昆塔手册',denied);
+      const next=()=>{
+        if(scene!==to)return;
+        if(v==='teams')return window.BoxTeams?.open();
+        if(v==='post')return window.onSceneHotspot('kungFuPost');
+        if(v==='guard')return document.getElementById('ironGuard')?.click();
+        if(v==='whisper')return openWhisper();
+        if(v==='dojo')return openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔',to);
+      };
+      return scene===to?next():travelTo(to,{onReady:next});
+    }
     if(rule==='homeTree'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/home-tree/index.html')||
         !['1','square','home','wall'].includes(v)||!['1','square'].includes(scene))return;
@@ -864,6 +887,12 @@
         const pending=npcClaims.get(context.account);
         if(claim&&pending&&pending.server===context.server&&pending.identityEpoch===npcIdentityEpoch)return;
         const ticket=consumeNpcView(view,claim?'claim':'confirm');if(!ticket)return;
+        if(context.scene==='9'&&id==='jinnang'){
+          if(!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);
+          if(i===0)return openKuntaClub();
+          return;
+        }
         if(context.scene==='mouth'&&(id==='meiYing'||id==='zyn')){
           if(!npcTicketCurrent(ticket))return;
           finishNpcTicket(ticket);
@@ -1058,6 +1087,11 @@
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';
     stop();return openYinweiFrame('canvas/bee-king/index.html?v=video-179'+where,'蜂王的求助',scene);
   }
+  function openKuntaClub(){
+    const denied=mapPermission('9');
+    if(denied)return modal('昆塔手册',denied);
+    stop();return openYinweiFrame('canvas/kunta-club/index.html?v=video-199','昆塔手册',scene);
+  }
   function openWhisper(){
     const blocked=scene==='midao'?'':mapPermission('midao');
     if(blocked)return modal('行动地图',blocked);
@@ -1246,5 +1280,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

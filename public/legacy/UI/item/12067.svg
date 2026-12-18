@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 104">
+ <title>昆塔会令牌</title>
+ <g fill="none" stroke="#51252a" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="#a12831" stroke-width="7" d="m48 70-5 25m5-25 3 29m-3-29 10 24"/>
+  <path fill="#ba642d" d="M10 31 48 9l38 22v37L48 88 10 68Z"/>
+  <path fill="#ffcc5c" d="M10 26 48 5l38 21v37L48 83 10 63Z"/>
+  <path fill="#9c3530" d="M19 31 48 15l29 16v27L48 73 19 58Z"/>
+  <path stroke="#ffe294" stroke-width="7" d="M38 32v23m20-23L39 44l18 12"/>
+  <path stroke="#fff4b9" stroke-width="3.5" d="m18 28 23-13m39 18v8"/>
+  <circle fill="#ffe568" cx="48" cy="84" r="5"/>
+ </g>
+</svg>

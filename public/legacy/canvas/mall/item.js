@@ -16,7 +16,7 @@ var item=[
     {"id":"10119","name":"七彩热气球","price":100,"type":0,"category":"caps","currency":"coins","purchasable":true,"communityPage":8,"communityOrder":6,"aliases":["airballon"],"description":"带你环游盒子世界。"},
     {"id":"smile","name":"音乐薄荷糖","price":800,"type":0,"category":"caps"},
     {"id":"n95","name":"N95口罩","price":200,"type":0,"category":"caps"},
-    {"id":"scarfw","name":"白头巾","price":0,"type":0,"category":"caps"},
+    {"id":"scarfw","name":"白头巾","price":0,"type":0,"category":"caps","aliases":["10028"]},
     {"id":"zztest","name":"阿凡达帽","price":0,"type":0,"category":"caps","aliases":["10110"]},
     {"id":"snailcar","name":"尼奔奔蜗牛车","price":800,"type":2,"category":"transports","sourceId":"40000","aliases":["40000"],"currency":"coins","purchasable":true,"transportPage":2,"mallOrder":2,"originalPrice":1000,"discountLabel":"8折","requiresDrivingLicense":true,"movementSpeed":100},
     {"id":"diaochan","name":"貂蝉面具","price":10000,"type":0,"category":"caps"},
