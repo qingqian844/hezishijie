@@ -664,13 +664,13 @@ test('风云榜 · 其他页面、换服、离开、船舱与未知玩法都不�
  }
 });
 
-const houseUrl='canvas/playhouse/index.html?v=video-207';
+const houseUrl='canvas/playhouse/index.html?v=video-208';
 const tickets=[
  ['capmatching','4','swf/index.html?game=capmatching'],['point24','coffee','24point/index.html?v=video-166'],
  ['sokoban','gamehall','sokoban/index.html'],['tetris','gamehall','tetris/index.html'],
  ['supperzzle','coffee2','supperzzle/index.html'],['zuma','pyramid','zuma/index.html'],
  ['draw','coffee2','drawAndGuess/index.html?v=video-150'],['gomoku','coffee2','gomoku/index.html'],
- ['puzzle','gamehall','puzzle/index.html?v=video-178'],['soccer','7','soccer/index.html'],
+ ['puzzle','gamehall','puzzle/index.html?v=video-178'],['soccer','7','soccer/index.html?v=video-208'],
  ['tigerCat','gamehall','tiger-cat/index.html?v=video-191'],['studio','2','dreamFactory/index.html'],
  ['catchbaozi','baozipu','catchbaozi/index.html'],['jiaozi','nongshe','jiaozi/index.html'],
  ['mailhelper','mail','swf/index.html?game=mailhelper'],['claw','gamehall','arcade/index.html'],
@@ -682,7 +682,7 @@ const tickets=[
 test('城东 · 点玩乐汇先出现选票而不是直接进连连看，其他地图不能开启',async()=>{
  const h=toolbarGame('4');
  const open=h.e.ctx.onSceneHotspot('eastFun','玩乐汇');
- await h.confirm('4','playhouse/index.html?v=video-207');
+ await h.confirm('4','playhouse/index.html?v=video-208');
  assert.equal(await open,true);
  const other=toolbarGame('coffee2');
  other.e.ctx.onSceneHotspot('eastFun','玩乐汇');

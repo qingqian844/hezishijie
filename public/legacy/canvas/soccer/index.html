@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>多人足球</title>
-<link rel="stylesheet" href="soccer.css">
+<link rel="stylesheet" href="soccer.css?v=video-208">
 </head>
 <body>
 <div id="stage">
@@ -24,24 +24,35 @@
        和「会动的电视屏幕」，其余一律用透明热区接点击 —— 这样字体和画风不会和原版割裂。 -->
   <div id="lob">
     <img id="lobBg" src="assets/lobby/bg.png" alt="">
+    <nav id="modes" aria-label="选择足球玩法">
+      <button id="network" type="button" aria-pressed="false">同服联机</button>
+      <button id="practice" type="button" aria-pressed="false">单人陪练</button>
+      <button id="leave" type="button" hidden>离开球场</button>
+    </nav>
     <canvas id="tv" width="516" height="294"></canvas>
-    <div id="tabLobby" class="tab"><b></b></div>
-    <div id="tabField" class="tab"><b></b></div>
+    <button id="tabLobby" type="button" class="tab" aria-label="球场列表"><b></b></button>
+    <button id="tabField" type="button" class="tab" aria-label="球员名单"><b></b></button>
     <div id="seats"></div>
-    <button id="readyBtn" type="button"><i></i><em></em></button>
-    <button id="inviteBtn" type="button"></button>
+    <button id="readyBtn" disabled aria-label="创建球场" type="button"><i></i><em></em></button>
+    <button id="inviteBtn" aria-label="邀请好友" type="button"></button>
     <div id="board">
       <div id="boardRows"></div>
       <div id="boardFoot">
-        <input id="roomIn" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="场号">
+        <input id="roomIn" aria-label="四位球场号" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="场号">
         <button id="goBtn" type="button">进去</button>
         <button id="lockBtn" type="button">锁门</button>
       </div>
-      <button id="refreshBtn" type="button"></button>
-      <button id="closeBoard" type="button"></button>
+      <button id="refreshBtn" aria-label="刷新球场" type="button"></button>
+      <button id="closeBoard" aria-label="收起写字板" type="button"></button>
     </div>
     <a id="penaltyPractice" href="../penalty/index.html">单人点球练习</a>
-    <div id="lobHint"></div>
+    <div id="lobHint" role="status"></div>
+    <section id="invites" aria-label="好友约球" hidden>
+      <h2 id="inviteTitle">邀请湿地好友</h2>
+      <p id="inviteText"></p>
+      <div id="friends"></div>
+      <button type="button" id="dismiss">收起</button>
+    </section>
   </div>
 
   <!-- 读秒写在左上角那块小黑板上：必须排在开始界面之后，否则会被底图整张盖住 -->
@@ -59,9 +70,11 @@
     </div>
   </div>
 
-  <div id="toast"></div>
+  <div id="toast" role="status"></div>
 </div>
 <script src="../game-ai.js"></script>
-<script src="soccer.js"></script>
-<span class="local-mode">本地 AI 陪练</span><button id="localReturn" hidden>返回球场 · 再来一局</button><button id="localExit" aria-label="退出足球">×</button></body>
+<script src="wetland-socket.js?v=video-208"></script>
+<script type="module" src="pitch.mjs?v=video-208"></script>
+<script type="module" src="soccer.js?v=video-208"></script>
+<span class="local-mode">正在连接球场</span><button id="localReturn" hidden>返回球场 · 再来一局</button><button id="localExit" aria-label="退出足球">×</button></body>
 </html>

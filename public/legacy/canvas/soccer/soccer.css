@@ -245,3 +245,46 @@ body { font: 14px/1.5 "Microsoft YaHei", "PingFang SC", sans-serif; color: #fff;
 /* A separate practice entry belongs to the lobby and hides with it during a match. */
 #penaltyPractice{position:absolute;top:16px;right:62px;z-index:5;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 20px;border:2px solid #6e8c43;border-radius:16px;background:#fff4ba;color:#365622;font:700 16px/1.2 "Microsoft YaHei",sans-serif;text-decoration:none;box-shadow:0 3px 0 #3e5e31}
 #penaltyPractice:hover{background:#fffbd9}#penaltyPractice:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* 站台、名单和座位同在底图上。整屏座位层不能拦截两张页签。 */
+.tab{background:transparent;border:0}
+#seats{pointer-events:none}
+.seat{pointer-events:auto}
+#stage button:focus-visible,.seat:focus-visible,.brow:focus-visible{outline:3px solid #ffec56;outline-offset:2px}
+#modes{position:absolute;left:144px;top:9px;display:flex;align-items:center;gap:6px;z-index:3}
+#modes button,#invites button{
+  min-height:36px;border-radius:20px;padding:3px 17px;border:2px solid #956123;
+  background:linear-gradient(#fffde6,#ffe290);color:#6c3909;
+  font:700 16px "Microsoft YaHei",sans-serif;box-shadow:0 2px 0 #81421e;cursor:pointer;
+}
+#modes button[aria-pressed=true],#friends button{
+  background:linear-gradient(#92d866,#478635);color:#fff;border-color:#295e31;box-shadow:0 2px 0 #1e5424;text-shadow:0 1px 2px #284719;
+}
+#stage [hidden]{display:none!important}
+#stage #boardRows{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;touch-action:pan-y}
+#boardRows .brow{position:relative;width:100%;top:auto;height:25px;line-height:25px;font-size:13px}
+.brow .pj{font:700 11px/17px "Microsoft YaHei";text-align:center;height:18px;color:#fff;background:#43822e;border-radius:8px}
+.brow.no .pj{display:none}
+.brow:hover:not(.no),.brow:focus-visible{background:#fff3bb}
+#boardFoot input{font-size:16px}
+#roomIn{width:46px;flex-basis:46px}
+#stage #boardFoot{left:14px}
+#stage .brow.here .pj{filter:none;background-color:#9b5c10}
+#stage #readyBtn:disabled{opacity:.75;cursor:wait}
+#readyBtn.create i{display:grid;place-items:center;background:radial-gradient(ellipse at 43% 22%,#cef7ff,#59bafb 54%,#246ec4 83%);box-shadow:inset 0 0 0 4px #0d53a7,inset 0 0 0 7px #fcffff;border:2px solid #13377c}
+#readyBtn.create i::after{content:"建场";color:#063778;font:900 29px "Microsoft YaHei";text-shadow:0 2px 0 #c9f6ff}
+#lobHint{font-size:16px;top:526px;line-height:33px;max-width:864px;margin:auto;background:#24440abc;border-radius:20px;padding:0 14px;width:fit-content;font-weight:bold}
+#hint{bottom:8px;left:174px;right:174px;border-radius:15px;background:#144955cf;color:white;font-size:14px;line-height:22px}
+.seat .kick{border:none;cursor:pointer}
+#stage.lobby #rockScore,#stage.lobby .roster{visibility:hidden}
+#lobHint b{color:#fff4aa}
+#invites{position:absolute;z-index:7;left:279px;top:128px;width:466px;padding:22px 30px;border:5px solid #9a6229;box-shadow:0 4px 0 #653409,0 15px 0 500px #092b3666,inset 0 0 0 5px #ffd98e;border-radius:24px;background:#fffae2;color:#673d19;text-align:center}
+#invites h2{font-size:22px;color:#8e4821}
+#invites p{font-size:16px;overflow-wrap:anywhere;line-height:1.5;margin:8px 0 10px}
+#friends{max-height:180px;overflow-y:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:9px;touch-action:pan-y;padding-bottom:12px}
+#friends button{max-width:100%;overflow-wrap:anywhere}
+#toast{z-index:9}
+#resultCard{min-width:475px}
+#resultRows div span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#resultTip{font-size:15px}
+.local-mode{color:white;left:8px;bottom:4px;line-height:20px;background:#153d39a8;border-radius:12px;padding:0 9px;font-size:12px}

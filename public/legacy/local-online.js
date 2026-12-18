@@ -456,6 +456,12 @@
     }
     if(!joined)return;
     if(packet.scene!==undefined&&!matchingRoom(packet))return;
+    if(packet.type==='soccer'){
+      if(packet.scene==='7'&&typeof packet.event==='string'&&packet.event.startsWith('sc:')){
+        root.dispatchEvent(new CustomEvent('box:soccer',{detail:packet}));
+      }
+      return;
+    }
     if(packet.type==='gift-pair'){
       if(packet.scene===undefined||!currentAccount(packet.account))return;
       const token=generation,epoch=roomGeneration,arrived=Date.now();
@@ -574,6 +580,9 @@
   }
   const api={
     loadMagic,switchStation,
+    soccer({channel,event,num,round,data}={}){
+      return desired.scene==='7'&&send({type:'soccer',channel,event,num,round,data});
+    },
     liveGift(request){return !!request&&send({...request,type:'gift-pair'});},
     knight(request){return !!request&&send({...request,type:'knight'});},
     pairSpirit(request){return !!request&&send({...request,type:'spirit-pair'});},

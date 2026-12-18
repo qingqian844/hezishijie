@@ -10,6 +10,7 @@ import {isRental} from './quay.mjs';
 import {createMagicRoom} from './magic-room.mjs';
 import {createMusicStage} from './music-stage.mjs';
 import {createLiveGifts} from './live-gifts.mjs';
+import {createSoccerRooms} from './soccer-rooms.mjs';
 import {createKnightRoom} from './knight-room.mjs';
 import {createSpiritPairs} from './spirit-pairs.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
@@ -35,6 +36,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   const wss=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
   let disposed=false;
   const fleet=createDadaFleet();
+  const soccer=createSoccerRooms({accounts,store,scope,send,allowed});
   const magic=createMagicRoom({store,accounts,rooms,scope,send,broadcast,allowed,now:gameTime});
   const music=createMusicStage({store,send,broadcast,scope,allowed,updateProfile,now:gameTime});
   const spiritPairs=createSpiritPairs({store,accounts,rooms,scope,send,allowed,visitAllowed,now:gameTime,
@@ -51,7 +53,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   }
   function tickQuay(){
     const time=gameTime();
-    spiritPairs.tick(time);knights.tick(time);gifts.tick(time);
+    spiritPairs.tick(time);knights.tick(time);gifts.tick(time);soccer.clean();
     for(const c of clients.values())if(c.room&&!c.removed)quayUpdate(c,time);
   }
   function worldSpeed(account){try{const value=store.getWorldBattleSpeed?.(String(account));return typeof value==='number'&&Number.isFinite(value)&&value>0&&value<=4?value:1;}catch{return 1;}}
@@ -95,7 +97,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       if(Number.isSafeInteger(profile.revision)&&Number.isSafeInteger(c.profile?.revision)&&profile.revision<c.profile.revision)continue;
       c.profile=profile;
       syncMovementSpeed(c);
-      spiritPairs.changed(c);knights.changed(c);gifts.changed(c);
+      spiritPairs.changed(c);knights.changed(c);gifts.changed(c);soccer.changed(c);
       // Wallet and inventories are private. Appearance remains the only profile
       // information broadcast to other players, including friends in this room.
       send(c,{type:'account-profile',profile});
@@ -267,7 +269,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     for(const account of new Set(list||[])){
       duelPresenceChanged(String(account));
       const c=accounts.get(String(account));if(!c||c.removed)continue;
-      visitAllowed(c);spiritPairs.changed(c);knights.changed(c);gifts.changed(c);
+      visitAllowed(c);spiritPairs.changed(c);knights.changed(c);gifts.changed(c);soccer.changed(c);
       const packet={type:'social-changed'};
       if(accepted?.applicant===c.account){
         if(!await authenticated(c)||c.removed||accounts.get(c.account)!==c)continue;
@@ -330,7 +332,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     const now=Date.now();if(!force&&now-c.saved<1000)return;c.saved=now;
     try{const result=await store.savePosition(c.account,{server:c.server,scene:c.scene,visitOwner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{visitTeamId:c.teamId}:{}),x:c.x,y:c.y,direction:c.direction});if(result&&String(result.account)===c.account&&(!Number.isSafeInteger(c.profile?.revision)||!Number.isSafeInteger(result.revision)||result.revision>=c.profile.revision))c.profile=result;return result;}catch{/* A failed write must not crash other rooms. */}
   }
-  function leave(c){gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
+  function leave(c,network=false){soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeDrive(c,joined){
     if(accounts.get(c.account)!==c||!store.recordDrive)return;
     const worn=String(c.profile?.outfit?.hat||c.profile?.hat||'default');
@@ -356,7 +358,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     if(c.removed)return;
     if(c.room)observeDrive(c,false);
     if(persist)void save(c,true);
-    c.removed=true;leave(c);clients.delete(c.ws);if(accounts.get(c.account)===c){accounts.delete(c.account);try{store.recordPresence?.(c.account,false);}catch{}try{store.recordOnlinePresence?.(c.account,false);}catch{}try{store.recordTeamOnlinePresence?.(c.account,false);}catch{}duelPresenceChanged(c.account);activityPresenceChanged(c.account,{connected:false});}counts();notifyPresence(c.account);
+    c.removed=true;leave(c,persist);clients.delete(c.ws);if(accounts.get(c.account)===c){accounts.delete(c.account);try{store.recordPresence?.(c.account,false);}catch{}try{store.recordOnlinePresence?.(c.account,false);}catch{}try{store.recordTeamOnlinePresence?.(c.account,false);}catch{}duelPresenceChanged(c.account);activityPresenceChanged(c.account,{connected:false});}counts();notifyPresence(c.account);
   }
   function kick(c,code,reason){remove(c,{persist:false});if(c.ws.readyState===WebSocket.OPEN)c.ws.close(code,reason);}
   async function authenticated(c){
@@ -493,6 +495,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     }
     if(!visitAllowed(c))return;
     if(!c.room){error(c,'join','请先加入场景');return;}
+    if(m.type==='soccer'){soccer.receive(c,m);return;}
     if(m.type==='gift-pair'){gifts.receive(c,m);return;}
     if(m.type==='knight'){knights.receive(c,m);return;}
     if(m.type==='spirit-pair'){spiritPairs.receive(c,m);return;}
@@ -597,7 +600,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
   return {getCounts,getOnlinePlayers,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
-    if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
+    if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);soccer.close();store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));
   }};

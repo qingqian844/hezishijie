@@ -332,3 +332,19 @@ test('只把当前房间的游戏时间传给场景天气，旧场景和旧号�
  send(501,{scene:'1'});send(502,{account:'1002'});send(503,{server:2});send(504,{});
  assert.deepEqual(ticks(),[undefined,504]);
 });
+
+test('同服足球只接受当前场景、当前线路的消息，并只发送玩法字段',()=>{
+  const e=environment(),{api,context,dispatched}=e;
+  context.BoxScenes.current='7';api.start({profile:context.BoxGame.profile});
+  const socket=e.sockets.at(-1);socket.readyState=1;socket.receive({type:'ready',account:'1001'});
+  const p={type:'soccer',scene:'7',server:1,event:'sc:state',channel:'wetland-1',data:{players:[]}};
+  assert.equal(api.soccer(p),false);socket.receive(p);
+  socket.receive({type:'presence',self:{account:'1001',server:1,scene:'7',x:500,y:349,direction:3},players:[]});
+  assert.equal(api.ready,true);
+  for(const input of [{...p,server:2},{...p,scene:'coffee'},{...p,scene:undefined},{...p,event:'other'},p])socket.receive(input);
+  assert.equal(dispatched.filter(e=>e.type==='box:soccer').length,1);
+  assert.equal(api.soccer({...p,type:'move',account:'1002'}),true);
+  assert.deepEqual(socket.sent.at(-1),{type:'soccer',event:'sc:state',channel:'wetland-1',data:{players:[]}});
+  context.BoxScenes.current='coffee';api.rejoin();
+  assert.equal(api.soccer(p),false);api.close();
+});

@@ -441,7 +441,7 @@
   document.addEventListener('keydown',e=>{if(window.BoxWorldAtlas?.busy)return;if(window.BoxFarm?.handleKeydown?.(e))return;if(npcKeydown(e))return;if(e.key==='Escape'){closeAll();return;}if(window.BoxParty?.visible||window.BoxFleaMarket?.visible||window.BoxGarageWorkshop?.visible||window.BoxGaragePK?.visible||window.BoxSpiritChat?.visible||window.BoxStationInteractions?.visible||window.BoxBirth?.visible||window.BoxCraft?.visible||window.BoxHomeVisitors?.visible||window.BoxCinema?.visible||window.BoxCinema?.menuVisible||window.BoxSpiritLearning?.visible||window.BoxFarmFlip?.visible||window.BoxTimedEvents?.visible||window.BoxKnowledge?.visible||window.BoxOath?.visible||window.BoxLibrary?.visible||window.BoxPost?.visible||window.BoxFarmGuide?.visible||window.BoxFarmDelivery?.visible)return;if(window.BoxTeamCombat?.visible||document.getElementById('stonehengeCampPanel')||e.target.matches('input,textarea')||e.target.closest('#companionLayer,#appearanceLayer,#sceneCompanions,#game2,#farmLayer,#farmModal,#farmGuideLayer,#farmDeliveryLayer,#homeLayer,#homeGiftLayer,#homeFurniture,#missionLayer,#professionsLayer,#dreamLayer,#dreamGarden,#garageGrowthLayer,#garagePKLayer,#garageWorkshopLayer,#fleaMarketLayer,#miningLayer,#teamsLayer,#homeWelcomeLayer,#theaterLayer,#stationInteractionsLayer,#handbookLayer,#libraryLayer,#postalLayer,#oathLayer,#timedEventsLayer,#knowledgeLayer,#teamCombatLayer,.social-menu,#socialVisitBanner'))return;const steps={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0],w:[0,-40],s:[0,40],a:[-40,0],d:[40,0]};if(steps[e.key]){e.preventDefault();const [x,y]=steps[e.key];moveTo(parseFloat(getComputedStyle(player).left)+x,parseFloat(getComputedStyle(player).top)+y);}});
   let frameEpoch=0,yinweiOpening=null;
   function closeFrame(){frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxDojo?.close();frame?.contentWindow?.BoxSparring?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxExpedition?.close();frame?.contentWindow?.BoxHunt?.close();frame?.contentWindow?.BoxSaga?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.BoxOasis?.close();frame?.contentWindow?.BoxCharge?.close();frame?.contentWindow?.BoxSceneCounter?.close();frame?.contentWindow?.BoxTreasure?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
-  function openFrame(url,title){closeAll();closeFrame();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
+  function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
     yinweiOpening?.cancel();const identity=window.BoxAPI.getProfile(),account=String(identity?.account||''),server=identity?.server,epoch=frameEpoch;
     let done=false,reading=false,timer,resolve;const promise=new Promise(value=>resolve=value),events=['box:online-count','box:profile','box:scenechanged','box:logout','pagehide'];
@@ -463,6 +463,44 @@
     events.forEach(type=>window.addEventListener(type,check));timer=setTimeout(()=>{const relevant=current();finish(false);if(relevant)modal('系统提示','场景连接尚未确认，请稍后重新打开'+title+'。');},5000);check();return promise;
   }
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
+  // 只在湿地空闲时展示邀请，不顶掉已打开的小游戏或强制换图。
+  let fieldInvite=null;
+  function foldFieldInvite(){
+    if(!fieldInvite)return;
+    clearTimeout(fieldInvite.timer);fieldInvite.el.remove();fieldInvite=null;
+  }
+  function fieldHere(ticket){
+    const p=window.BoxAPI.getProfile(),net=window.BoxOnline;
+    return !npcPageHidden&&p?.account===ticket.account&&p.server===ticket.server&&p.scene==='7'&&
+      scene==='7'&&window.BoxScenes?.current==='7'&&net?.ready&&net.room.scene==='7'&&net.room.server===p.server&&
+      net.sceneEpoch===ticket.epoch&&!$('#game2 iframe')&&!window.BoxTravel?.active;
+  }
+  window.addEventListener('box:soccer',e=>{
+    if(e.detail?.event!=='sc:invite')return;
+    const d=e.detail.data,p=window.BoxAPI.getProfile();
+    if(!d||!/^[0-9a-f-]{36}$/.test(d.id)||!/^\d{4}$/.test(d.num)||typeof d.name!=='string')return;
+    const ticket={account:p?.account,server:e.detail.server,epoch:window.BoxOnline?.sceneEpoch};
+    if(!fieldHere(ticket))return;
+    foldFieldInvite();fieldInvite=ticket;
+    const el=ticket.el=document.createElement('aside');el.className='soccer-invite';el.setAttribute('aria-label','湿地球场邀请');
+    const title=document.createElement('strong');title.textContent=d.name+' 邀你到 '+d.num+' 号球场踢球';
+    const go=document.createElement('button'),back=document.createElement('button');
+    go.type=back.type='button';go.textContent='去球场';back.textContent='这次不了';
+    go.onclick=()=>{
+      if(fieldInvite!==ticket)return;
+      foldFieldInvite();
+      if(!fieldHere(ticket))return;
+      stop();openYinweiFrame('canvas/soccer/index.html?v=video-208#invite='+d.id,'多人足球','7');
+    };
+    back.onclick=()=>{if(fieldInvite===ticket)foldFieldInvite();};
+    el.append(title,go,back);document.body.append(el);
+    ticket.timer=setTimeout(()=>{if(fieldInvite===ticket)foldFieldInvite();},30000);
+  });
+  for(const type of ['box:scenechanged','box:profile','box:online-count','box:logout','pagehide']){
+    window.addEventListener(type,()=>{
+      if(fieldInvite&&(type==='pagehide'||type==='box:logout'||!fieldHere(fieldInvite)))foldFieldInvite();
+    });
+  }
   const lessonPage='canvas/yinwei/index.html?view=lessons';
   const lessonTrips={
     guard:['midao'],tower:['towerHall'],
@@ -539,7 +577,7 @@
       // 专项活动走与地图相同的入口，普通小游戏也必须等目标房间就绪。
       if(!Object.hasOwn(games,id))return window.onSceneHotspot(id);
       const [title,path]=games[id];
-      const suffix=id==='g24point'?'?v=video-166':'';
+      const suffix=id==='g24point'?'?v=video-166':id==='soccer'?'?v=video-208':'';
       return openYinweiFrame('canvas/'+path+(path.includes('.html')?'':'/index.html')+suffix,title,to);
     });
   }
@@ -1254,7 +1292,7 @@
     dragonMouth:['登上龙嘴','gotomouth','成功登上顶端，就能去龙嘴！(方向键操作)'],
     jiaozihui:['食神饺子会','jiaozi','喜欢吃什么馅的饺子？快来帮食神奶奶包饺子吧！'],
     zuma:['赛特的魔球','zuma','一起来开启赛特的魔球，重现神秘力量！'],
-    soccer:['多人足球','soccer','踢足球不要太棒喔！你敢来挑战吗？'],
+    soccer:['多人足球','soccer','到湿地踢球吧！可以和同服的伙伴组队，也可以单人陪练。'],
     rainmaking:['人工降雨','rainmaking','湿地干巴巴的，来场人工降雨吧！'],
     secretRoom:['对战五子棋','gomoku','对战五子棋！'],
     digMine:['挖矿','dig_mine',''],digMine2:['挖矿','dig_mine',''],digMine3:['挖矿','dig_mine',''],
@@ -1263,10 +1301,14 @@
     dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-206','']
   };
   games.tetris2=games.tetris;
-  const playhouseUrl='canvas/playhouse/index.html?v=video-207';
+  const playhouseUrl='canvas/playhouse/index.html?v=video-208';
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{
       if(guard&&!guard())return;
+      if(id==='soccer'){
+        if(scene!=='7')return;
+        stop();return openYinweiFrame(url+'?v=video-208',title,'7');
+      }
       if(id==='g24point'){
         stop();return openYinweiFrame(url+'?v=video-166',title,'coffee');
       }

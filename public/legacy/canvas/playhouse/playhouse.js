@@ -14,7 +14,7 @@
       ['draw','一人画大家猜','map/npc/amu.png','同服建房或加入房间，轮流画画猜词。'],
       ['gomoku','对战五子棋','UI/bb_button/kunta.png','电脑、双人同屏或在线开房都能下。'],
       ['puzzle','双人拼图','UI/bb_button/map.png','输入六位房号一起拼，也能单人练习。'],
-      ['soccer','足球练习赛','canvas/soccer/assets/football.png','本地电脑陪练，方向键跑动，空格踢球。'],
+      ['soccer','多人足球','canvas/soccer/assets/football.png','同服开场，和伙伴组队踢球；也能选单人陪练。'],
       ['tigerCat','虎猫赛跑','canvas/tiger-cat/racer.svg','灵活换步，和两只小猫比一比脚力。'],
       ['studio','白日梦工厂','map/restored/park-cloud.svg','给演员排一出戏，自己放映、留剧照。']
     ]],

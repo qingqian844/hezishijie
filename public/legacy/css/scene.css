@@ -1064,3 +1064,9 @@
     font:700 14px/22px "Microsoft YaHei",sans-serif;white-space:nowrap
 }
 #cherryDefense:is(:hover,:focus-visible){outline:3px dashed #ffe787;outline-offset:3px}
+
+.soccer-invite{position:absolute;right:18px;top:74px;z-index:1301;max-width:310px;min-width:225px;padding:12px 15px 14px;text-align:center;border:3px solid #815120;border-radius:19px;box-shadow:inset 0 0 0 3px #ffe29d,0 3px 0 #53300980;background:#fffbdf;color:#6f360b;font:700 16px/1.5 "Microsoft YaHei",sans-serif}
+.soccer-invite strong{display:block;overflow-wrap:anywhere;margin:0 0 7px}
+.soccer-invite button{margin:0 5px;padding:4px 13px;min-height:35px;border:2px solid #ae741c;border-radius:18px;background:#fff4bd;color:#693301;cursor:pointer;font:inherit}
+.soccer-invite button:first-of-type{background:#9ed84a;color:#28480b;border-color:#4a7d19}
+.soccer-invite button:hover,.soccer-invite button:focus-visible{filter:brightness(1.08);outline:2px solid #296393}

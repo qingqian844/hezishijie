@@ -19,7 +19,7 @@ function renderer({initialScene='7'}={}){
   set innerHTML(v){this._html=String(v);this._text='';this.children=[];}get innerHTML(){return this._html;}
   setAttribute(k,v){this.attributes[k]=String(v);if(k==='id'){this.id=String(v);ids.set(this.id,this);}if(k==='class')this.className=String(v);}
   getAttribute(k){return this.attributes[k]??null;}
-  appendChild(el){this.children.push(el);el.parentNode=this;if(el.tagName==='SCRIPT'&&el.src==='local-socket.js')setTimeoutFake(()=>{vm.runInContext(fs.readFileSync(path.join(canvas,'soccer/local-socket.js'),'utf8'),context,{filename:'local-socket.js'});const io=context.io;context.io=(...args)=>{const socket=io(...args);const emit=socket.emit;socket.emit=(name,data)=>{emits.push({name,data});return emit.call(socket,name,data)};return socket};el.onload();},0);return el;}
+  appendChild(el){this.children.push(el);el.parentNode=this;if(el.tagName==='SCRIPT'&&el.src==='local-socket.js?v=video-208')setTimeoutFake(()=>{vm.runInContext(fs.readFileSync(path.join(canvas,'soccer/local-socket.js'),'utf8'),context,{filename:'local-socket.js'});const io=context.io;context.io=(...args)=>{const socket=io(...args);const emit=socket.emit;socket.emit=(name,data)=>{emits.push({name,data});return emit.call(socket,name,data)};return socket};el.onload();},0);return el;}
   querySelector(s){return this.children.flatMap(el=>[el,...el.descendants()]).find(el=>s[0]==='.'?el.classList.contains(s.slice(1)):el.tagName===s.toUpperCase())||null;}
   descendants(){return this.children.flatMap(el=>[el,...el.descendants()]);}
   addEventListener(name,fn){if(!this.listeners.has(name))this.listeners.set(name,new Set());this.listeners.get(name).add(fn);}
@@ -45,7 +45,7 @@ function renderer({initialScene='7'}={}){
   setTimeout:setTimeoutFake,clearTimeout:id=>timers.delete(id),setInterval:(fn,ms)=>{const id=setTimeoutFake(fn,ms);timers.get(id).ms=ms;return id;},clearInterval:id=>timers.delete(id),
   addEventListener:(n,f)=>watch(events,n,f),removeEventListener:(n,f)=>events.get(n)?.delete(f),
   fetch:async(url,options)=>{if(url==='/api/session')return{ok:true,status:200,json:async()=>({profile:await session})};requests.push({url,options,body:JSON.parse(options.body),at:now});return{ok:true,json:async()=>({source:'model',decision:{tactic:'defend'}})}}
- });context.window=context;
+ });context.window=context;context.BoxSoccerPitch=require('../public/legacy/canvas/soccer/pitch.mjs').createPitch;
  vm.runInContext(fs.readFileSync(path.join(canvas,'../local-api.js'),'utf8'),context,{filename:'local-api.js'});
  vm.runInContext(fs.readFileSync(path.join(canvas,'game-ai.js'),'utf8'),context,{filename:'game-ai.js'});
  vm.runInContext(fs.readFileSync(path.join(canvas,'soccer/soccer.js'),'utf8'),context,{filename:'soccer.js'});

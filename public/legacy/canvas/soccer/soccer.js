@@ -38,28 +38,7 @@
   window.addEventListener('resize', fit);
   fit();
 
-  // ---------- 身份：和大世界共用 localStorage ----------
-  var qs = new URLSearchParams(location.search);
-  function fromUrl(key) { return qs.get('direct') === '1' ? (qs.get(key) || '') : ''; }
-  var localProfile = JSON.parse(localStorage.getItem('box-world-profile') || '{}');
-  var me = {
-    account: localProfile.account || localStorage.getItem('account') || '',
-    token: fromUrl('token') || localStorage.getItem('loginToken') || '',
-    uid: fromUrl('uid') || String(Date.parse(new Date())),
-    name: localProfile.name || localStorage.getItem('username') || '小盒子',
-    skin: fromUrl('skin') || localStorage.getItem('skin') || '#FFBF0C',
-  };
-  var host = localStorage.getItem('bucketLink') || location.host || '127.0.0.1:20000';
-  var origin = location.protocol === 'http:' || location.protocol === 'https:'
-    ? location.origin : 'http://' + host;
 
-  function worldUid() {
-    try {
-      var el = window.parent.document.querySelector('.uid');
-      var t = el ? String(el.textContent || '').replace(/\D/g, '') : '';
-      return /^\d{4,13}$/.test(t) ? t : '';
-    } catch (e) { return ''; }
-  }
 
   // ---------- 贴图 ----------
   var sheet = { A: null, B: null }, ballImg = null, bgImg = null;
@@ -141,34 +120,83 @@
   }
 
   // ---------- 连线 ----------
-  var sock = null, pid = '', coinRule = { goal: 20, win: 50, lose: 15, draw: 25 };
-  var myNum = '';                     // 现在站在哪座球场；'' = 还没进场，只在站台翻列表
-  // 邀请地址里带的 ?room=NNNN：填进写字板那格，有登录票据就直接撞进去
-  var wantNum = /^\d{4}$/.test(String(qs.get('room') || '')) ? String(qs.get('room')) : '';
+  var sock = null, pid = '', myNum = '', network = false, connected = false, disposed = false, socketId = 0;
+  var label = document.querySelector('.local-mode');
+  var invite = (String(location.hash || '').match(/^#invite=([0-9a-f-]{36})$/) || [])[1];
   function roomless() { return !myNum; }
-  function idPayload(extra) {
-    var o = { account: me.account, token: me.token, uid: me.uid, wu: worldUid(), name: me.name, skin: me.skin };
-    for (var k in extra) if (extra.hasOwnProperty(k)) o[k] = extra[k];
-    return o;
+  function dropSocket() {
+    ++socketId;
+    if (sock) sock.disconnect();
+    sock = null; connected = false; pid = myNum = '';
+    $('readyBtn').disabled = true; $('roomIn').value = '';
+    $('localReturn').hidden = true; $('invites').hidden = true;
+    clearTimeout(countTimer); clearTimeout(inviteTimer); clearTimeout(toastTimer); clearTimeout(bannerTimer);
+    $('toast').classList.remove('on'); $('toast').textContent='';
+    resetControls();
   }
-  function boot() {
+  function dispose() {
+    if (disposed) return;
+    disposed = true; dropSocket();
+  }
+  function exitGame() {
+    dispose(); window.parent.postMessage({type:'box-world-close-game'},location.origin);
+  }
+  function boot(useNetwork) {
+    if (disposed) return;
+    dropSocket();
+    network = useNetwork;
+    var id = socketId;
+    $('network').setAttribute('aria-pressed', String(network));
+    $('practice').setAttribute('aria-pressed', String(!network));
+    $('localReturn').onclick = function () { emitIf('sc:back', {}); };
+    $('localExit').onclick = exitGame;
+    label.textContent = network ? '正在连接同服球场…' : '正在确认陪练球场…';
+    rooms = null; boardTab = network ? 'lobby' : '';
+    showStand();
+    if (network) {
+      if (!window.parent.BoxOnline?.soccer || !window.WetlandSoccer) {
+        toast('请从干巴巴湿地进入同服球场。'); return;
+      }
+      bind(window.WetlandSoccer(window.parent)); return;
+    }
+    if (window.io) return bind(window.io());
     var s = document.createElement('script');
-    s.src = 'local-socket.js';
-    s.onload = function () {
-      sock = io(origin, { transports: ['websocket', 'polling'], reconnection: true });
+    s.src = 'local-socket.js?v=video-208';
+    s.onload = function () { if (!disposed && socketId === id) bind(window.io()); };
+    s.onerror = function () { if (!disposed && socketId === id) toast('陪练加载失败，请重新进入。'); };
+    document.body.appendChild(s);
+  }
+  function bind(connection) {
+      sock = connection;
       sock.on('connect', function () {
-        // 3 期起一连上不再算进场：服务端要先看到一个房号（自己的或别人给的）。
-        // 断线重连要回到原来那座，所以手里没号时才拿地址参数里那个去撞，而且只撞一次。
-        if (myNum) enterRoom(myNum);
-        else if (wantNum && me.token) { var rn = wantNum; wantNum = ''; enterRoom(rn); }
-        else askRooms();
+        connected = true;
+        if (network) {
+          label.textContent = '同服联机 · 湿地球场';
+          $('readyBtn').disabled = false;
+          if (invite) { var key = invite; invite = ''; sock.emit('sc:accept', {id:key}); }
+        } else askRooms();
         standRefresh();
       });
-      sock.on('disconnect', function () { toast('和球场断了，正在重连…'); standRefresh(); });
+      function interrupted(reason) {
+        connected = false; pid = myNum = ''; rooms = null;
+        $('readyBtn').disabled = true;
+        label.textContent = reason; changeStand();
+      }
+      sock.on('disconnect', function () { interrupted('连接中断，重连后尝试回到比赛…'); });
+      sock.on('sc:offline', function (d) { interrupted(d.reason); });
+      sock.on('sc:left', function () { outToStand('已离开球场'); });
+      sock.on('sc:friends', friendsList);
+      sock.on('sc:invite', function (d) {
+        if (!roomless() || !network || !d.id) return;
+        inviteBox(d.name + ' 邀你来踢球', '去 ' + d.num + ' 号球场一起踢吗？');
+        inviteButton('去球场', function () { sock.emit('sc:accept', {id:d.id}); });
+        clearTimeout(inviteTimer); inviteTimer = setTimeout(hideInvite, 30000);
+      });
+      sock.on('sc:invited', function (d) { toast('已邀请 ' + d.name + '，等好友进场吧！'); });
       sock.on('sc:hello', function (d) {
-        pid = d.pid; myNum = String((d && d.num) || ''); coinRule = d.coin || coinRule;
-        hintFor(true);
-        askRooms();          // 一进场地就让服务端把房号报回来，写字板不用等人去点页签
+        pid = d.pid; myNum = String((d && d.num) || '');
+        $('roomIn').value = myNum; hideInvite();
+        if (network) label.textContent = '同服联机 · ' + myNum + ' 号球场';
       });
       sock.on('sc:rejected', function (d) {
         outToStand(d && d.reason ? d.reason : '进不去球场');
@@ -203,15 +231,21 @@
       sock.on('sc:kick', function () { play('kick'); });
       sock.on('sc:goal', onGoal);
       sock.on('sc:over', onOver);
-    };
-    s.onerror = function () { toast('连不上服务器（socket.io 没加载到）'); };
-    document.body.appendChild(s);
   }
 
   // ---------- 状态 ----------
   var st = { phase: 'lobby', num: '', scoreA: 0, scoreB: 0, players: [], owner: '', bots: 0, left: 0, locked: false };
   function applyState(d) {
     if (!d) return;
+    if (d.phase !== st.phase) {
+      resetControls();
+      if(d.phase==='count'||d.phase==='lobby'){anim={};faceRow={};face={};}
+      if(d.phase==='lobby'||st.phase==='lobby'||st.phase==='goal'){cur=null;prev=null;}
+      if(d.phase==='lobby'||d.phase==='over'){clearTimeout(countTimer);$('banner').classList.remove('on');}
+    }
+    if (d.phase!=='lobby'||d.locked) hideInvite();
+    if (d.phase!=='lobby') { clearTimeout(toastTimer); $('toast').classList.remove('on'); $('toast').textContent=''; }
+    if (d.phase!=='over') $('localReturn').hidden=true;
     st = d;
     myNum = String(d.num || myNum);
     var lobby = d.phase === 'lobby';
@@ -238,7 +272,7 @@
   // 站台：一座球场都没进，只看列表。服务端这时候不会推 sc:state，画面得自己摆。
   function showStand() {
     st = { phase: 'lobby', num: '', scoreA: 0, scoreB: 0, players: [], owner: '', bots: 0, left: 0, locked: false };
-    cur = null; prev = null;
+    cur = null; prev = null; anim={}; faceRow={}; face={};
     $('scoreA').textContent = '0';
     $('scoreB').textContent = '0';
     $('clock').textContent = '--:--';
@@ -261,7 +295,7 @@
   function outToStand(msg) {
     myNum = ''; pid = '';
     toast(msg);
-    showStand();
+    changeStand();
     askRooms();
   }
   // 站台上没有 sc:state 推下来，连线状态一变（连上/断开/列表到了）就得自己重画那两句提示
@@ -281,7 +315,7 @@
       var dot = document.createElement('span'); dot.className = 'dot';
       var nm = document.createElement('span'); nm.textContent = p.name;   // textContent：昵称绝不进 HTML
       var tail = document.createElement('em');
-      tail.textContent = (p.owner ? ' 房' : '') + (p.goals ? ' ×' + p.goals : '') + (p.waiting ? ' 场边' : '');
+      tail.textContent = (p.owner ? ' 房' : '') + (p.goals ? ' ×' + p.goals : '') + (p.away ? ' 掉线' : '');
       row.appendChild(dot); row.appendChild(nm); row.appendChild(tail);
       box.appendChild(row);
     });
@@ -336,6 +370,7 @@
         + (p && p.ready ? ' rdy' : ''));
       el.style.left = s.x + 'px'; el.style.top = s.y + 'px';
       el.setAttribute('data-i', i);
+      setupButton(el,(s.team==='A'?'蓝队':'粉队')+(p?p.name+(p.uid===pid?'，点此换队':p.ai?' AI':''):'空位 '+(1+i%3)));
       el.appendChild(mk('img', 'card'));
       el.querySelector('.card').src = p ? 'assets/lobby/seat-busy.png' : 'assets/lobby/seat-card.png';
       if (p) {
@@ -348,7 +383,11 @@
       el.appendChild(bar);
       el.appendChild(mk('div', 'nm', p ? p.name + (p.owner ? ' 房' : '') + (p.ai ? ' AI' : '') : (owner ? '+ AI' : '')));
       // 房主点别人座位右上角那个红叉 = 把这位请出去（AI 走撤帮手那条路，不挂叉）
-      if (p && !p.ai && !p.owner && owner && p.uid !== pid) el.appendChild(mk('div', 'kick', '×'));
+      if (p && !p.ai && !p.owner && owner && p.uid !== pid) {
+        var remove=mk('button','kick','×');
+        remove.type='button';remove.setAttribute('aria-label','请出'+p.name);
+        el.appendChild(remove);
+      }
       if (p && top && p.uid === top.uid) el.appendChild(mk('div', 'mvp'));
       box.appendChild(el);
     });
@@ -359,7 +398,10 @@
     $('tabField').querySelector('b').textContent = (st.players || []).filter(function (p) { return !p.waiting; }).length;
     $('tabLobby').classList.toggle('on', boardTab === 'lobby');
     $('tabField').classList.toggle('on', boardTab === 'field');
-    $('board').classList.toggle('on', boardTab !== '');
+    $('board').classList.toggle('on', boardTab === 'field' || (network && boardTab === 'lobby'));
+    $('boardFoot').hidden = !network || boardTab!=='lobby';
+    $('tabLobby').setAttribute('aria-pressed',String(boardTab==='lobby'));
+    $('tabField').setAttribute('aria-pressed',String(boardTab==='field'));
   }
   function renderBoard() {
     var box = $('boardRows');
@@ -373,20 +415,22 @@
     } else if (rooms && rooms.length) {
       rooms.forEach(function (r) {
         rows.push({
-          nm: r.num + '号 ' + (r.humans | 0) + '/' + (r.max || listMax)
-            + (r.locked ? ' 锁' : '') + (r.phase === 'lobby' ? '' : ' 踢'),
+          nm: r.num + '号 ' + (r.humans | 0) + '/' + (r.max || listMax),
+          tag: r.locked?'锁门':r.phase==='over'?'终场':r.phase!=='lobby'?'比赛':r.seats>=6?'已满':'进场',
           pill: true, here: String(r.num) === String(st.num), num: r.num,
         });
       });
     } else {
       rows.push({ nm: roomless() ? '还没有球场，先建一座' : (st.num || '') + ' 号场地 ' + (st.players || []).length + ' 人', pill: false });
     }
-    rows.slice(0, 7).forEach(function (r, i) {
+    rows.forEach(function (r) {
       var row = mk('div', 'brow' + (r.here ? ' here' : '') + (r.pill ? '' : ' no'), null);
-      row.style.top = (1 + i * 14.2) + 'px';
       row.appendChild(mk('span', 'nm', r.nm));
-      if (r.num) row.setAttribute('data-num', r.num);
-      row.appendChild(mk('span', 'pj'));
+      if(r.num){
+        row.setAttribute('data-num', r.num);
+        setupButton(row,r.nm+(r.here?' 当前球场':''));
+      }
+      row.appendChild(mk('span', 'pj', r.here?'在场':r.tag));
       box.appendChild(row);
     });
     // 底下那格：输号进去 + 房主的锁门钮
@@ -398,7 +442,6 @@
     var inp = $('roomIn');
     if (document.activeElement !== inp) {
       if (st.num) inp.value = String(st.num);
-      else if (!inp.value && wantNum) inp.value = wantNum;   // 地址里带来的号：等他自己点「进去」
     }
   }
   function renderHint() {
@@ -406,12 +449,16 @@
     var hs = (st.players || []).filter(function (p) { return !p.ai; });
     var wait = hs.filter(function (p) { return !p.ready; }).length;
     var t;
-    if (roomless()) t = sock ? '点<b>中间的圆钮</b>自己建一座球场，或在右边<b>写字板</b>挑一座进去' : '正在连服务器…';
+    if (!connected) t = '正在连接球场…';
+    else if (roomless()) t = network ? '点<b>建场</b>当房主，或从写字板选球场、输入四位场号。' : '点中间的<b>建场</b>，开始单人陪练。';
     else if (!pid) t = '正在进场…';
-    else if (hs.length < 2) t = '就你一个？按下中间的<b>准备</b>，AI 会补成 3v3 陪你踢';
-    else if (wait) t = '还差 <b>' + wait + '</b> 个小盒子没按准备';
-    else t = '都准备好了，1.5 秒后开球';
-    if (mine && mine.owner) t += '　·　点<b>空座位</b>拉个 AI，点<b>自己的座位</b>换到对面';
+    else if (hs.length < 2) t = network ? '把 <b>' + myNum + '</b> 告诉伙伴，至少 2 人、全员准备后开球。' : '按中间的<b>准备</b>，AI 会补成 3v3 陪你踢。';
+    else if (wait) t = '还差 <b>' + wait + '</b> 人准备，空位自动补 AI。';
+    else t = '全员准备，1.5 秒后进入开球倒计时。';
+    if (mine) t += '　点<b>自己的座位</b>换队' + (mine.owner?'，点空位加 AI。':'。');
+    $('readyBtn').classList.toggle('create',roomless());
+    $('readyBtn').setAttribute('aria-label',roomless()?'创建球场':mine && mine.ready?'取消准备':'准备');
+    $('leave').hidden = !network || roomless();
     $('lobHint').innerHTML = t;                 // 只有 <b>，昵称不进这里
   }
 
@@ -492,14 +539,14 @@
     for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i];
     return null;
   }
-  // 上一包 → 这一包之间线性插值，30Hz 的包在 60Hz 屏上才不会一卡一卡
+  // 上一包 → 这一包之间线性插值，15Hz 的联机包在 60Hz 屏上才不会一卡一卡
   function lerp(id) {
     var a = rowOf(cur.p, id), b = prev && rowOf(prev.p, id);
     if (!a) return null;
     var u = Math.max(0, Math.min(1, (performance.now() - recvAt) / span));
-    if (!b) return { x: a[1], y: a[2], vx: a[3], vy: a[4], theta: a[5], hasBall: a[6] };
+    if (!b) return { uid:id, x: a[1], y: a[2], vx: a[3], vy: a[4], theta: a[5], hasBall: a[6] };
     return {
-      x: b[1] + (a[1] - b[1]) * u, y: b[2] + (a[2] - b[2]) * u,
+      uid:id, x: b[1] + (a[1] - b[1]) * u, y: b[2] + (a[2] - b[2]) * u,
       vx: a[3], vy: a[4], theta: a[5], hasBall: a[6],
     };
   }
@@ -697,7 +744,7 @@
     if (st.phase === 'lobby') { drawTV(now); return; }   // 开始界面整张盖住草坪，只留电视在动
     drawPitch();
     if (!cur) return;
-    stepMove();
+    if (st.phase === 'play') stepMove();
     drawMark();
     var bl = ballNow();
     if (bl) drawBall(bl);
@@ -733,7 +780,7 @@
     el.textContent = text;
     el.classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('on'); }, 2600);
+    toastTimer = setTimeout(function () { el.classList.remove('on'); el.textContent=''; }, 2600);
   }
   var countTimer = null;
   function onCount(d) {
@@ -764,20 +811,18 @@
       var row = document.createElement('div');
       var n = document.createElement('span'); n.textContent = r.name + '（' + (r.team === 'A' ? '蓝' : '粉') + '）';
       var g = document.createElement('span'); g.className = 'goals'; g.textContent = r.goals ? '进 ' + r.goals + ' 球' : '';
-      var c = document.createElement('span'); c.className = 'gain'; c.textContent = '练习积分';
+      var c = document.createElement('span'); c.className = 'gain'; c.textContent = network ? (r.goals ? '射手' : '队员') : '练习积分';
       row.appendChild(n); row.appendChild(g); row.appendChild(c);
       box.appendChild(row);
     });
-    $('resultTip').textContent = '本局为本地陪练，得分不兑换账号盒币';
+    $('resultTip').textContent = network ? '同服友谊赛 · 不兑换账号盒币' : '本局为本地陪练，得分不兑换账号盒币';
     $('result').classList.add('on');
-    // 盒币是服务端在进球和终场时直接进账的，这边的 rows 只带本局加了多少。
-    // 结算完拿一次权威余额交给大世界的钱包，多出来的那笔就会弹「获得盒币」。
-    try { if (window.parent && window.parent.heziCoin) window.parent.heziCoin.sync(); } catch (e) { }
+    $('clock').textContent = '0:00'; $('localReturn').hidden = false;
   }
   function hintFor(playing) {
     var el = $('hint');
     if (!playing) { el.textContent = ''; return; }
-    var kb = '<b>点击地面</b>跑过去　移动鼠标 = 瞄准　<b>空格</b> = 射门';
+    var kb = '<b>方向键</b>或点击地面跑动　鼠标瞄准　<b>空格</b>射门';
     var tc = '左半屏按住拖 = <b>跑动</b>　右半屏拖 = <b>瞄准</b>，松手 = <b>射门</b>';
     el.innerHTML = isTouch ? tc + '<br>' + kb : kb;
   }
@@ -801,11 +846,25 @@
     var brake = m < 34 ? m / 34 : 1;
     sendMove(dx / m * brake, dy / m * brake, false);
   }
+  var keys = new Set();
+  var arrows = ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+  function steer(){
+    moveTo = null;
+    sendMove(Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft')),
+      Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp')), true);
+  }
+  window.addEventListener('keyup',function(e){
+    if(keys.delete(e.code)&&st.phase==='play')steer();
+  });
   window.addEventListener('keydown', function (e) {
+    if(e.key==='Escape'&&!$('invites').hidden){hideInvite();return;}
+    if(st.phase!=='play')return;
+    if(arrows.includes(e.code)){
+      e.preventDefault();
+      if(!e.repeat){keys.add(e.code);steer();}
+      return;
+    }
     if (e.code !== 'Space' && e.code !== 'Enter') return;
-    // 正在写字板那格里输房号：空格和回车是打字，别当成起脚
-    var tg = e.target;
-    if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
     e.preventDefault();
     if (e.repeat || !sock || !pid) return;
     unlock();
@@ -813,30 +872,23 @@
     else if (sock) sock.emit('sc:kick', { power: 1 });   // 没动过鼠标就朝自己脸前的方向踢
   });
   window.addEventListener('blur', function () {
-    moveTo = null; stick.on = false; sendMove(0, 0, true);
+    resetControls(); sendMove(0, 0, true);
   });
 
   function toStage(cx, cy) {
     var r = view.getBoundingClientRect();
     return { x: (cx - r.left) / r.width * STAGE_W, y: (cy - r.top) / r.height * STAGE_H };
   }
-  var lastMoveAt = 0, lastAimAt = 0;
+  var lastMoveAt = 0;
   function sendMove(dx, dy, force) {
-    if (!sock || !pid) return;
+    if (!sock || !pid || st.phase !== 'play') return;
     var n = performance.now();
     if (!force && n - lastMoveAt < 36) return;
     lastMoveAt = n;
     sock.emit('sc:move', { dx: dx, dy: dy });
   }
   // 传进来的都是舞台坐标，进服务端的必须是物理坐标（那块矩形才是真球场）
-  function sendAim(x, y, force) {
-    if (!sock || !pid) return;
-    var n = performance.now();
-    if (!force && n - lastAimAt < 36) return;
-    lastAimAt = n;
-    var t = unproj(x, y);
-    sock.emit('sc:aim', { x: t.x, y: t.y });
-  }
+  // 准星仅自己可见；射门时才发送目标坐标。
 
   var stick = { on: false, id: -1, ox: 0, oy: 0, dx: 0, dy: 0 };
   var aimTarget = null, aimId = -1;
@@ -844,13 +896,12 @@
 
   stage.addEventListener('pointerdown', function (e) {
     unlock();
-    if (!pid) return;
+    if (!pid || st.phase !== 'play') return;
     if (e.target !== view && e.target !== stage) return;   // 点在面板/按钮上不算操作
     var s = toStage(e.clientX, e.clientY);
     if (e.pointerType === 'mouse') {
       // 点击 = 往那儿走；瞄准交给鼠标位置，点一下不会起脚
       aimTarget = s;
-      sendAim(s.x, s.y, true);
       var t = unproj(s.x, s.y);
       setMove(t.x, t.y);
       return;
@@ -863,11 +914,11 @@
     } else if (aimId < 0) {
       aimId = e.pointerId; aimTarget = s;
       grab(e.pointerId);
-      sendAim(s.x, s.y, true);
     }
     e.preventDefault();
   });
   stage.addEventListener('pointermove', function (e) {
+    if (st.phase !== 'play') return;
     var s = toStage(e.clientX, e.clientY);
     if (e.pointerId === stick.id) {
       var dx = s.x - stick.ox, dy = s.y - stick.oy;
@@ -877,14 +928,13 @@
       sendMove(stick.dx, stick.dy, false);
     } else if (e.pointerId === aimId || e.pointerType === 'mouse') {
       aimTarget = s;
-      sendAim(s.x, s.y, false);
     }
     e.preventDefault();
   });
   function upHandler(e) {
     if (e.pointerId === stick.id) {
       stick.id = -1; stick.on = false; stick.dx = stick.dy = 0;
-      sendMove(0, 0, true);
+      if(keys.size)steer();else sendMove(0, 0, true);
       return;
     }
     if (e.pointerId === aimId) {
@@ -895,7 +945,10 @@
     }
   }
   stage.addEventListener('pointerup', upHandler);
-  stage.addEventListener('pointercancel', upHandler);
+  stage.addEventListener('pointercancel', function(e){
+    if(e.pointerId===aimId){aimId=-1;aimTarget=null;return;}
+    upHandler(e);
+  });
   function kick(x, y) {
     if (!sock || !pid) return;
     var t = unproj(x, y);
@@ -914,18 +967,20 @@
   function enterRoom(num) {
     var rn = String(num == null ? '' : num).replace(/\D/g, '');
     if (!/^\d{4}$/.test(rn)) return toast('球场号是四位数字');
-    if (!sock) return toast('还在连服务器…');
+    if (!network) return toast('选择「同服联机」后再输入球场号。');
+    if (!sock || !connected) return toast('还在连接球场…');
+    if (myNum) return toast('请先离开当前球场。');
     $('roomIn').value = rn;
-    sock.emit('sc:join', idPayload({ room: rn }));
+    sock.emit('sc:join', {room:rn});
   }
   function createRoom(locked) {
-    if (!sock) return toast('还在连服务器…');
-    sock.emit('sc:create', idPayload({ locked: !!locked }));
+    if (!sock || !connected) return toast('还在连接球场…');
+    sock.emit('sc:create', network ? {locked:!!locked} : {name:window.BoxAPI?.getProfile?.()?.name,locked:!!locked});
   }
   // 中间那颗圆钮：没进场时它是「建一座」，进场后才是「准备」
   $('readyBtn').addEventListener('click', function () {
     unlock();
-    if (roomless()) { createRoom(false); return toast('建好了本地球场，再按准备开始 AI 陪练'); }
+    if (roomless()) { createRoom(false); if (!network) toast('建好了本地球场，再按准备开始 AI 陪练'); return; }
     var m = me_row();
     emitIf('sc:ready', { v: !(m && m.ready) });
   });
@@ -936,21 +991,19 @@
   $('lockBtn').addEventListener('click', function () {
     emitIf('sc:lock', { on: !st.locked });
   });
-  $('inviteBtn').addEventListener('click', function () {
-    if (roomless()) return toast('先建一座球场，再邀好友来踢');
-    copyLink(st.num);
-  });
+  $('inviteBtn').addEventListener('click', inviteFriends);
   $('boardRows').addEventListener('click', function (e) {
     var el = e.target;
     while (el && el !== $('boardRows') && !(el.className && el.className.indexOf('brow') >= 0)) el = el.parentNode;
     if (!el || el === $('boardRows')) return;
     var num = el.getAttribute('data-num');
     if (!num) return;
-    if (e.target.className === 'pj') return copyLink(num);      // 小绿胶囊 = 抄这座的地址
+
     if (num === String(st.num)) return toast('已经站在 ' + num + ' 号场地里了');
     enterRoom(num);
   });
   $('tabLobby').addEventListener('click', function () {
+    if(!network)return toast('球场列表请切换到「同服联机」。');
     boardTab = boardTab === 'lobby' ? '' : 'lobby';
     if (boardTab === 'lobby') askRooms();
     renderTabs(); renderBoard();
@@ -977,23 +1030,80 @@
       if (roomless()) return toast('先在右边挑一座球场，或按中间那颗圆钮建一座');
       if (!owner) return toast('只有房主能叫 AI 来陪踢');
       emitIf('sc:bots', { n: (st.bots | 0) + 1, side: SEATS[i].team });
-      return toast('叫了个 AI 来踢 ' + (SEATS[i].team === 'A' ? '蓝' : '粉') + '队');
+      return;
     }
     if (p.uid === pid) {
       emitIf('sc:team', p.team === 'A' ? 'B' : 'A');
-      return toast('换到对面去了');
+      return;
     }
     if (p.ai) {
       if (!owner) return toast('AI 是房主叫来的，找他撤');
-      emitIf('sc:bots', { n: Math.max(0, (st.bots | 0) - 1), side: p.team });
-      return toast('把 ' + p.name + ' 请下了场');
+      emitIf('sc:bots', { n: Math.max(0, (st.bots | 0) - 1), side: p.team, uid:p.uid });
+      return;
     }
     toast(p.name + ' 已经坐好了');
   });
-  function copyLink() { toast('这是本地陪练球场，点击准备即可和 AI 比赛'); }
+
   $('result').addEventListener('click', function () { $('result').classList.remove('on'); });
 
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  showStand();        // 先站在站台上翻列表：没进任何一座球场之前，服务端不会推状态下来
-  boot();
+  // ---------- 同服伙伴和站台 ----------
+  var inviteTimer;
+  function hideInvite() { clearTimeout(inviteTimer); $('invites').hidden = true; }
+  function inviteBox(title, text) {
+    hideInvite(); $('invites').hidden = false;
+    $('friends').textContent = '';
+    $('inviteTitle').textContent = title; $('inviteText').textContent = text;
+  }
+  function inviteButton(name, action) {
+    var button = mk('button', '', name);
+    button.type = 'button';
+    button.onclick = function () { if (!$('invites').hidden) { hideInvite(); action(); } };
+    $('friends').appendChild(button);
+  }
+  function friendsList(d) {
+    if (!network || !myNum || myNum !== d.num || st.phase !== 'lobby') return;
+    inviteBox('邀请湿地好友 · ' + myNum + ' 号',
+      d.friends.length ? '选一位好友发送邀请，30 秒内有效。' :
+      '暂时没有可邀请的好友。请好友来同一线路的干巴巴湿地，或告诉对方四位球场号。');
+    d.friends.forEach(function (p) {
+      inviteButton('邀请 ' + p.name, function () { emitIf('sc:invite', {target:p.account}); });
+    });
+  }
+  function inviteFriends() {
+    if (!network) return toast('邀请好友请切换到「同服联机」。');
+    if (roomless()) return toast('先建一座球场，再邀好友来踢。');
+    if (st.locked) return toast('请先让房主开门。');
+    if (st.players.length >= 6) return toast('已经满员，撤下一个 AI 再邀请吧。');
+    emitIf('sc:friends', {});
+  }
+  function changeStand() {
+    $('roomIn').value = ''; $('localReturn').hidden = true;
+    if (network && connected) label.textContent = '同服联机 · 湿地球场';
+    clearTimeout(countTimer); hideInvite(); resetControls(); showStand();
+  }
+  function switchMode(next) {
+    if (network === next && connected) return;
+    if (network && !roomless()) return toast('请先离开当前球场。');
+    boot(next);
+  }
+  function resetControls() {
+    moveTo = aimTarget = null; aimId = -1;
+    stick.id = -1; stick.on = false;
+    keys.clear();
+  }
+  function setupButton(el, label) {
+    el.setAttribute('role','button'); el.setAttribute('aria-label',label); el.tabIndex=0;
+    el.addEventListener('keydown',function (e) {
+      if(e.target!==el||!['Enter',' '].includes(e.key))return;
+      e.preventDefault();el.click();
+    });
+  }
+  $('network').addEventListener('click', function () { switchMode(true); });
+  $('practice').addEventListener('click', function () { switchMode(false); });
+  $('leave').addEventListener('click', function () { emitIf('sc:leave', {}); });
+  $('dismiss').addEventListener('click',hideInvite);
+  window.addEventListener('pagehide',dispose);
+  window.BoxSceneCounter={close:dispose};
+  boot(!!window.parent.BoxOnline?.soccer);
 })();

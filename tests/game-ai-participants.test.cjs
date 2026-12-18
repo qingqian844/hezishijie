@@ -17,6 +17,7 @@ function harness(adapter,provider){
  };
  c.window=c;c.parent=c;vm.createContext(c);
  vm.runInContext(fs.readFileSync(path.join(base,'game-ai.js'),'utf8'),c);
+ if(adapter==='soccer/local-socket.js')c.BoxSoccerPitch=require('../public/legacy/canvas/soccer/pitch.mjs').createPitch;
  if(adapter)vm.runInContext(fs.readFileSync(path.join(base,adapter),'utf8'),c);
  function advance(ms){const end=now+ms;let runs=0;while(true){const first=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!first)break;if(++runs>100000)throw Error('timer loop');now=first[1].at;timers.delete(first[0]);if(first[1].ms)timers.set(first[0],{...first[1],at:now+first[1].ms});first[1].fn();}now=end;}
  function event(name){for(const fn of [...(events.get(name)||[])])fn({});}

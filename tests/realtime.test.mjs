@@ -196,3 +196,47 @@ test('荣誉墙 · 同场仅同步已拥有且佩戴的勋章，摘下或不属�
     assert.equal(message.player.inventory,undefined);assert.equal(message.player.medals,undefined);
   }
 });
+
+test('湿地足球 · 好友从大世界接受邀请，比赛按真实连接同步，不广播给旁观者',async t=>{
+  const f=await fixture(t,{'7':[]});
+  f.store.isSocialBlocked=()=>false;
+  f.store.friendAccounts=id=>[{account:id==='1001'?'1002':'1001'}];
+  const a=await f.connect(),b=await f.connect('sid=b'),c=await f.connect('sid=c');
+  for(const u of [a,b,c])await u.join('7');
+  const packet=(u,event,data={},num='',round=0)=>u.send({type:'soccer',channel:'wetland-1',event:'sc:'+event,data,num,round});
+  const wait=(u,event,p=()=>true,opts)=>u.wait('soccer',v=>v.event==='sc:'+event&&p(v.data),opts).then(v=>v.data);
+  packet(a,'watch');await wait(a,'roomList');
+  packet(a,'create',{name:'别的名字',account:'1003'});
+  const {num,pid}=await wait(a,'hello');
+  assert.match(num,/^\d{4}$/);
+  const one=await wait(a,'state');
+  assert.equal(one.players[0].name,'Player A');assert.equal(one.players[0].uid,pid);
+  assert.equal(one.players[0].account,undefined);
+  packet(a,'friends',{},num);
+  assert.deepEqual((await wait(a,'friends')).friends,[{name:'Player B',account:'1002'}]);
+  packet(a,'invite',{target:'1002'},num);
+  const invite=await wait(b,'invite');
+  assert.equal(invite.num,num);assert.equal(invite.name,'Player A');
+  packet(b,'watch');
+  assert.equal((await wait(b,'roomList')).rooms[0].num,num);
+  packet(b,'accept',{id:invite.id});
+  const joined=await wait(b,'hello');
+  assert.equal(joined.num,num);
+  const pair=await wait(a,'state',r=>r.players.length===2);
+  assert.deepEqual(pair.players.map(p=>p.team),['A','B']);
+  packet(a,'ready',{v:true},num);await wait(b,'state',r=>r.players[0].ready);
+  packet(b,'ready',{v:true},num);
+  const match=await wait(b,'state',r=>r.phase==='count',{timeout:4500});
+  assert.equal(match.players.length,6);assert.equal(match.bots,4);
+  assert.equal(match.round,1);assert.equal(match.matchSec,180);
+  await wait(a,'state',r=>r.phase==='play',{timeout:6000});
+  packet(b,'input',{dx:0,dy:1,uid:pid},num,1);
+  const tick=await wait(a,'tick',p=>p.p.find(x=>x[0]===joined.pid)[2]>270);
+  assert.deepEqual(tick,await wait(b,'tick',p=>p.t===tick.t));
+  assert.equal(tick.p.find(x=>x[0]===pid)[2],270);
+  assert.equal(c.log.some(m=>m.type==='soccer'),false);
+  const from=a.log.length;await b.join('coffee');
+  await wait(a,'state',r=>r.players.filter(p=>p.ai).length===5,{from});
+  packet(a,'drop');packet(c,'watch');
+  await wait(c,'roomList',r=>!r.rooms.length);
+});
