@@ -463,6 +463,14 @@
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='energy'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/energy/index.html')||!['1','square'].includes(v))return;
+      const denied=mapPermission(v);
+      closeFrame();
+      if(denied)return modal('能量中心',denied);
+      if(v!==scene)return travelTo(v);
+      return;
+    }
     if(rule==='rally'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/rally/index.html')||
         !['1','square','treeHouse','snowMount'].includes(v))return;
@@ -564,6 +572,9 @@
     }else if(rule==='partner'){
       if(v!=='gamehall'||!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/whisper/index.html')||!ops.some(o=>o.id==='jigsaw'))return;
       url='canvas/puzzle/index.html?v=video-178#book';title='最佳密语拍档';
+    }else if(rule==='energySale'&&v==='volcano'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/energy/index.html')||!ops.some(op=>op.id==='qiDada'))return;
+      url='canvas/oasis/index.html?v=video-184';title='七大大的旧货铺';
     }else if(rule==='whisper'&&v==='volcano'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/whisper/index.html')||!ops.some(op=>op.id==='qiDada'))return;
       url='canvas/oasis/index.html';title='七大大的旧货铺';
@@ -1000,6 +1011,10 @@
     item.setAttribute('aria-label',item.title);item.onclick=e=>{e.stopPropagation();openMemory();};
     $('#mapContainer').appendChild(item);
   }
+  function openEnergy(id){
+    const hash=id==='16025'?'#16025':id==='12102'?'#12102':'';
+    stop();return openYinweiFrame('canvas/energy/index.html?v=video-184'+hash,'龙虎能量中心',scene);
+  }
   function openMedals(){
     stop();return openYinweiFrame('canvas/medals/index.html?v=video-182','荣誉墙',scene);
   }
@@ -1095,6 +1110,9 @@
     if(id==='cherryDefense'&&scene==='10'){
       stop();return openYinweiFrame('canvas/cherry/index.html?v=video-180','拯救小樱桃',scene);
     }
+    if(window.BoxScenes?.scenes?.[scene]?.ops?.some(o=>o.id===id&&o.energy)){
+      stop();return openYinweiFrame('canvas/energy/index.html?v=video-184#'+id,'龙虎能量中心',scene);
+    }
     if(window.BoxScenes?.scenes?.[scene]?.ops?.some(o=>o.id===id&&o.rally)){
       stop();return openYinweiFrame('canvas/rally/index.html?v=video-183#'+id,'龙争虎斗',scene);
     }
@@ -1173,5 +1191,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openBeeKing,openMedals,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openBeeKing,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

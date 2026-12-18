@@ -378,3 +378,7 @@ body{position:relative}
 #mapContainer>#rallyWood{background-image:url('canvas/rally/rallyWood.svg')}
 #mapContainer>#dragonGate{background-image:url('canvas/rally/dragonGate.svg')}
 #mapContainer>#tigerGate{background-image:url('canvas/rally/tigerGate.svg')}
+
+/* 脚在底座前面时，帽檐也要压在油桶前；不要盖住重连后的玩家。 */
+#mapContainer>:is(#dragonCenter,#tigerCenter){z-index:133;background-image:url('canvas/energy/center.svg')}
+#mapContainer>#giftStars{z-index:131;background-image:url('canvas/energy/exchange.svg')}

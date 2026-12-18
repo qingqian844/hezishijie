@@ -690,5 +690,26 @@ hat('10077','幼虎帽',78,43,13,(i,x,back)=>{
       p('M-12 2Q0 9 12 2Q8 10 0 10Q-8 10 -12 2Z',ink)):face);
 });
 
-if(written.size!==55)throw Error('Incomplete video art set: '+written.size);
+// 星星兑换：亮晶晶的五角星和带鳞片的小松果。
+hat('10092','亮晶晶',78,61,13,(i,x,back)=>{
+  const axis=[0,7,15,-7,0][i];
+  const star=at(axis,-34,g('rotate('+[0,9,19,-10,0][i]+') scale('+(i===2 ? .72:1)+' 1)',
+    p('M0 -24L8 -10L24 -7L13 5L15 20L0 14L-15 20L-13 5L-24 -7L-8 -10Z',gradient('gold'))+
+    p('M0 -19L5 -6L16 -5L6 0L0 10L-6 0L-16 -5L-5 -6Z','#fffba4','none')+
+    (back?gem(0,-1,6,gradient('grape')):pair(eye(5,-1))+l('M-3 4Q0 7 3 4'))+
+    glint(-7,-8,1.6)));
+  return cap(i,gradient('violet'))+cuff(i,gradient('gold'),white)+star+
+    pair(gem(21,-8,3,gradient('sea')));
+});
+hat('10093','小松果',76,57,13,(i,x,back)=>{
+  const axis=[0,5,11,-5,0][i],nut=gradient('wood');
+  const row=(offset,y,n)=>times(n,j=>at((j-(n-1)/2)*10+offset,y,
+    p('M-6 -3Q0 -8 6 -3Q6 3 0 6Q-6 3 -6 -3Z',nut,'#79391b')+l('M-2 -2L0 -3',white)));
+  const pine=at(axis,-30,p('M-18 6Q-19 -14 0 -18Q19 -14 18 6Q17 20 0 21Q-16 20 -18 6Z',gradient('wood'))+
+    leafPair(0,-15,1)+row(0,-9,2)+row(i===1?1:-1,-3,3)+row(0,3,4)+
+    (back?row(0,9,3)+row(0,15,2):e(0,10,14,9,'#ffeda3')+pair(eye(6,9,2.4))+l('M-3 13Q0 16 3 13')));
+  return cap(i,gradient('leaf'))+cuff(i,gradient('wood'),gold)+pine+at(axis,-4,leafPair(0,0,.8));
+});
+
+if(written.size!==57)throw Error('Incomplete video art set: '+written.size);
 console.log(written.size+' SVGs '+(checking?'verified':'drawn')+', '+Object.keys(sizes).length+' five-view hat strips.');

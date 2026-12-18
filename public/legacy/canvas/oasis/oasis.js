@@ -41,6 +41,9 @@
     return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   }
   function picture(id){
+    if(id==='16025'||id==='12121'){
+      const icon=el('img');icon.src='../../UI/item/'+id+'.svg';icon.width=54;icon.height=54;icon.alt='';return icon;
+    }
     const index=Number(id)-12045;
     if(!Number.isInteger(index)||index<0||index>7)return null;
     const icon=el('span',undefined,'find');icon.setAttribute('aria-hidden','true');

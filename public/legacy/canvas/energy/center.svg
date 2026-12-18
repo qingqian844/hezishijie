@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 101" width="128" height="101" stroke="#542337" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+  <title>龙虎能量中心</title>
+  <defs>
+    <linearGradient id="brass" x2=".18" y2="1"><stop stop-color="#fff7b7"/><stop offset=".53" stop-color="#ffca0c"/><stop offset="1" stop-color="#ea6017"/></linearGradient>
+    <linearGradient id="paint" x2=".8" y2=".6"><stop stop-color="#e34328"/><stop offset=".35" stop-color="#ff7d34"/><stop offset="1" stop-color="#9d1325"/></linearGradient>
+    <linearGradient id="steel" x2=".18" y2="1"><stop stop-color="#f6ffff"/><stop offset=".43" stop-color="#8ca9c9"/><stop offset="1" stop-color="#304065"/></linearGradient>
+  </defs>
+  <ellipse cx="64" cy="74" rx="61" ry="12" fill="#431725" stroke="none" opacity=".35"/>
+  <ellipse cx="64" cy="64" rx="59" ry="19" fill="url(#steel)"/>
+  <ellipse cx="64" cy="54" rx="58" ry="19" fill="url(#brass)"/>
+  <ellipse cx="64" cy="52" rx="46" ry="14" fill="url(#steel)"/>
+  <path d="M40 44L26 11L23 29L8 25L30 51ZM88 44L102 11L105 29L120 25L98 51Z" fill="url(#brass)"/>
+  <g transform="translate(28 -1) scale(.75)"><path d="M15 16V80Q47 96 81 80V16" fill="url(#paint)"/>
+  <path d="M23 19V76" stroke="#ffcd7d" stroke-width="5"/>
+  <path d="M14 28Q48 43 82 28V35Q48 50 14 35ZM14 68Q48 83 82 68V76Q48 91 14 76Z" fill="url(#steel)"/>
+  <ellipse cx="48" cy="17" rx="35" ry="10" fill="url(#steel)"/>
+  <ellipse cx="57" cy="15" rx="11" ry="5" fill="#42334a"/>
+  <path d="M48 34C45 40 33 53 33 59A15 14 0 0 0 63 59C63 51 55 42 48 34Z" fill="url(#brass)"/>
+  <path d="M44 48Q38 55 39 59" fill="none" stroke="white" stroke-width="4"/></g>
+  <path d="M23 57L29 57M99 57L105 57M63 65H67" stroke="#fffebf" stroke-width="4"/>
+</svg>

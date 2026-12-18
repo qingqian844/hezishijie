@@ -1,0 +1,43 @@
+main{width:790px;height:544px;background:linear-gradient(145deg,#fff8d3,#ffebbd);grid-template-rows:56px minmax(0,1fr) 68px 54px 28px}
+#list h2,#list b,#list p{margin:0}
+.lobby,.exchange{padding:4px;display:flex;flex-direction:column;gap:10px}
+header,.meter{display:flex;align-items:center;justify-content:space-around;background:#793516;border-radius:24px;color:#fff6d6;min-height:42px;font-size:17px}
+header b{padding-left:40px;line-height:42px;background:left center/36px auto no-repeat}
+header .oil{background-image:url('../../UI/item/16025.svg')}
+header .star{background-image:url('../../UI/item/12102.svg')}
+article,.game aside{border:2px solid #cf9143;box-shadow:inset 0 0 0 3px #fff9e6,0 3px #ae662c36;border-radius:24px;background:linear-gradient(#fffceb,#ffedbb)}
+.lobby article{flex:1;display:flex;gap:28px;align-items:center;justify-content:center}
+.captain{width:184px;height:165px;background:center/contain no-repeat}
+.blue{background-image:url('../rally/dragonGate.svg')}
+.orange{background-image:url('../rally/tigerGate.svg')}
+.neutral{background-image:url('../rally/rallyJoin.svg')}
+.copy{white-space:pre-line;line-height:1.95}.copy h2{color:#a82e0b}.copy b{color:#255f72}
+.meter{background:transparent;gap:14px}.meter b{line-height:34px;flex:1;color:#004e82;border-radius:20px;text-align:center;background:#c3f8ff}
+.meter b+b{background:#ffd290;color:#822f11}
+.cards{display:flex;flex:1;gap:14px}
+.cards article{display:grid;place-items:center;flex:1;padding:12px}
+.cards strong{color:#346b27}
+.hat{width:114px;height:110px;background:left center/500% auto no-repeat;filter:drop-shadow(0 3px 1px #61380e44)}
+.shine .hat{background-image:url('../../assets/wear/video/10092.svg')}
+.pine .hat{background-image:url('../../assets/wear/video/10093.svg')}
+.game{display:flex;align-items:center;justify-content:space-evenly;gap:20px;padding:5px}
+.game aside{width:305px;min-height:258px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;text-align:center}
+.game aside p{font-weight:bold;color:#64402a}
+.game aside button{min-width:152px;font-size:20px}
+.circle{width:290px;height:290px;border-radius:50%;position:relative;background:radial-gradient(circle,#fff6df 21%,#c87835 39%,#914122 42%,#f5b23c 43%,#7f4022 46%,#512934 52%,#361923 74%);box-shadow:0 0 0 5px #c56b1d,0 0 0 8px #7c3517,inset 0 0 0 4px #ffeb87}
+.circle button{position:absolute;width:53px;height:53px;line-height:50px;padding:0;border-radius:50%;font-size:24px;border-color:#612b1c;background:linear-gradient(#f8f4e8,#aa7b69);color:#402431}
+.circle .lit{background:linear-gradient(#95ffe0,#27b699);color:#094344}
+.circle .next{background:linear-gradient(#ffffb2,#ffb711);color:#852300;box-shadow:0 0 0 4px #ffe033,0 0 20px 8px #fff66b}
+.lamp1{left:119px;top:12px}
+.lamp2{left:194px;top:43px}
+.lamp3{left:226px;top:119px}
+.lamp4{left:194px;top:194px}
+.lamp5{left:119px;top:226px}
+.lamp6{left:43px;top:194px}
+.lamp7{left:12px;top:119px}
+.lamp8{left:43px;top:43px}
+.awake,.asleep{display:grid;place-content:center;position:absolute;inset:80px;text-align:center;font:bold 17px/1.5 "Microsoft YaHei",sans-serif;border-radius:50%;background:linear-gradient(#d4fffe,#32c7da);color:#233867}
+.awake,.danger{background:linear-gradient(#ffad69,#e7471b);color:#5d150e}
+.danger{color:white;text-shadow:0 1px #651027}
+.circle strong{font-size:24px}.circle span::before{content:"⌒　⌒";display:block;letter-spacing:2px}
+.circle .awake span::before{content:"◉　◉"}

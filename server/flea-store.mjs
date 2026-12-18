@@ -20,7 +20,7 @@ const zoneValid=zone=>Number.isSafeInteger(zone)&&zone>=1&&zone<=R.zones;
 const slotValid=slot=>Number.isSafeInteger(slot)&&slot>=1&&slot<=R.slotsPerZone;
 const scene=zone=>'shichang'+String(zone).padStart(2,'0');
 const unique=category=>['caps','transports'].includes(category);
-const stacked=(category,id)=>category==='items'&&!!(magicItem(ammoType(id))||pearlItem(id)||growthItem(id)||islandItem(id)||FRUIT.includes(id)||['12139','12108','16029'].includes(id));
+const stacked=(category,id)=>category==='items'&&!!(magicItem(ammoType(id))||pearlItem(id)||growthItem(id)||islandItem(id)||FRUIT.includes(id)||['12139','12108','16029','12102'].includes(id));
 
 // One listed unit must never stand for an entire ten-piece lesson prize.
 // Escrow still holds exactly one row per quoted unit, as older sales do.

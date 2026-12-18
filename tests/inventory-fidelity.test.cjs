@@ -512,3 +512,13 @@ test('记忆勋章兑换卡和借戴的记忆收集器区分收据、单位和�
   assert.deepEqual(slots.map(count),['2']);
   e.responses.push(true);slots[0].click();await settle();assert.deepEqual(opened,['medals']);
 });
+
+test('油桶和星星进普通道具，显示图标与数量，玩家确认后可打开能量中心或兑换处',async()=>{
+ const e=setup({items:[['油桶','16025',3],['星星','12102',3,3]]}),opened=[];
+ e.context.BoxGame={openEnergy:id=>opened.push(id)};
+ await settle();e.categories[2].click();e.tabs[2].click();
+ const slots=e.nodes.get('#bpList').children;
+ assert.deepEqual(slots.map(s=>s.children[0].src),['UI/item/16025.svg','UI/item/12102.svg']);
+ for(const slot of slots){e.responses.push(true);slot.click();await settle();}
+ assert.deepEqual(opened,['16025','12102']);
+});

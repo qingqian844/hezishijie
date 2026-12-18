@@ -611,3 +611,12 @@ test('龙虎帐篷 · 车站、双采集点、仓库和进出门都独立响应�
    assert.ok(moves.at(-1)[1]-110>top+height,'出门后标牌不能遮住帽子');
  }
 });
+
+test('龙争虎斗 · 广场星星兑换、双营能量中心与仓库热区独立',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});
+ for(const [scene,button] of [['square','giftStars'],['dragonTent','dragonCenter'],['tigerTent','tigerCenter']]){
+   load('square');if(scene!=='square')load(scene);
+   get(button).click();assert.match(h.calls.at(-1)[1],/^canvas\/energy\/index\.html/);
+   if(scene!=='square'){get(scene.replace('Tent','Book')).click();assert.match(h.calls.at(-1)[1],/^canvas\/rally\/index\.html/);}
+ }
+});

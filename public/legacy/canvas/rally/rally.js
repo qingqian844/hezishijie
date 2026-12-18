@@ -87,10 +87,10 @@
       list.append(banner,route,score);
       const result=r&&feedback?({claim:team.cap+'已戴好！',deliver:'仓库收到了 1 份'+team.item+'！',
         gather:'已经带上'+team.item+'。',dragon:'欢迎加入龙队！',tiger:'欢迎加入虎队！'})[r.action]:null;
-      const wrong=inside&&!own?'这是对方营地，不能领取对方的帽子或使用仓库。':
+      const wrong=inside&&!own?'这是对方营地，不能领取对方的帽子或使用仓库。点能量中心可圈油！':
         field&&field!==team?'这里的物资只属于'+field.name+'。':'';
       note((result||wrong||'一次只能搬一份。进帐篷点仓库交货，记到个人和队伍名下。')+'\n'+
-        (s.carry?own?'请点「存入'+team.item+'」完成交仓。':'从盒子广场进'+team.name+'帐篷，点'+team.item+'仓库。':
+        (own&&!s.carry&&s.owned?'点帐篷里的能量中心加油，在广场用星星兑换礼品。':s.carry?own?'请点「存入'+team.item+'」完成交仓。':'从盒子广场进'+team.name+'帐篷，点'+team.item+'仓库。':
           own&&!s.owned?'也可以先领取队帽，不用花盒币。':'前往'+team.map+'，点「'+team.label+'」。'));
       button(nav,'关闭',()=>go(),'quiet');
       button(nav,'在线队员表',showTeam);

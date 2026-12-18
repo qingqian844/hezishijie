@@ -1095,6 +1095,11 @@
         "id": "tigerGate",
         "type": 1,
         "label": "虎队帐篷"
+      },
+      {
+        "id": "giftStars",
+        "type": 0,
+        "label": "星星兑换"
       }
     ],
     "doors": [
@@ -2429,6 +2434,11 @@
         "id": "dragonOut",
         "type": 1,
         "label": "回盒子广场"
+      },
+      {
+        "id": "dragonCenter",
+        "type": 0,
+        "label": "能量中心"
       }
     ],
     "doors": [
@@ -2456,6 +2466,11 @@
         "id": "tigerOut",
         "type": 1,
         "label": "回盒子广场"
+      },
+      {
+        "id": "tigerCenter",
+        "type": 0,
+        "label": "能量中心"
       }
     ],
     "doors": [

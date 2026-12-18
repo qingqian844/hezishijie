@@ -229,9 +229,9 @@ test('抓娃娃机奖品按件摆摊，出售一件不会转走整叠',t=>{
  assert.deepEqual(fruit(x.b),[['西红柿',id,3,1]]);
 });
 
-test('蜂王卡和蜂蜜只交割指定数量，不会以单份价格转走整堆',t=>{
+test('星星、蜂王卡和蜂蜜只交割指定数量，不会以单份价格转走整堆',t=>{
  const x=fixture(t),stall=x.rent();
- for(const [id,name] of [['16029','蜂王卡'],['12139','蜂蜜'],['12108','果实']]){
+ for(const [id,name] of [['16029','蜂王卡'],['12139','蜂蜜'],['12108','果实'],['12102','星星']]){
    x.patch(x.a,p=>p.inventory.items.push([name,id,3,5]));
    const offer=x.list(stall,'items',id,2,10);
    assert.equal(x.store.getProfile(x.a).inventory.items.find(r=>r[1]===id)[3],3);
