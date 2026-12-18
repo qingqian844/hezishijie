@@ -316,7 +316,7 @@ function traceHotspots(){
   const w={stop(){},closeAll(){},modal:title=>{calls.push(['modal',title]);return Promise.resolve(false);},
     npcGeneration:1,npcIdentityEpoch:1,npcPageHidden:false,npcSyncIdentity:()=>w.scene,npcSameContext:(a,b)=>a===b,
     BoxSceneLoading:{prepareKnights:()=>{calls.push(['knights','ironKnights']);return Promise.resolve();}},
-    BoxKnights:{open(){}},reportError:e=>assert.fail(e),
+    BoxStationGuide:{open:end('guide')},BoxKnights:{open(){}},reportError:e=>assert.fail(e),
     openFrame:end('game'),openYinweiFrame:end('panel'),npcDialogue:d=>end('npc')(d.name),claimMapHat:end('hat'),
     claimQuaySwim:end('quay'),moveTo:end('move'),BoxScenes:world().api,
     BoxSanctuary:{activate:end('shrine')},BoxHandbook:{showHelp:end('help')},BoxQuay:{board:end('board')},LocalWorldBattles:{openCamp:end('camp')},
@@ -665,4 +665,16 @@ test('昆塔山洞木人桩旁能练功，不挤占堂花名册与锦囊',()=>{
  assert.equal(post.tabIndex,0);post.click();assert.match(h.calls.at(-1)[1],/^canvas\/kung-fu\/index\.html/);
  for(const id of ['tangList','jinnang'])assert.ok(get(id).isConnected);
  load('tang');const n=h.calls.length;post.click();assert.equal(h.calls.length,n);
+});
+
+test('中央车站 · 盒子向导独立入口，不覆盖站长与两块榜',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});
+ load('1');const guide=get('stationGuide');
+ assert.equal(guide.getAttribute('aria-label'),'盒子向导');
+ // 音乐周舞台从 x=385 左右开始，站长气泡在 y=180 下方。
+ assert.ok(parseInt(guide.style.left)+parseInt(guide.style.width)<385);
+ assert.ok(parseInt(guide.style.top)+parseInt(guide.style.height)<180);
+ for(const id of ['stationMaster','rallyJoin','sharingBoard'])assert.ok(get(id).isConnected);
+ guide.click();assert.equal(h.calls.at(-1)[0],'guide');
+ const n=h.calls.length;load('2');guide.click();assert.equal(h.calls.length,n);
 });

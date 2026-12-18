@@ -42,6 +42,11 @@
         "id": "sharingBoard",
         "type": 0,
         "label": "爱分享榜"
+      },
+      {
+        "id": "stationGuide",
+        "type": 0,
+        "label": "盒子向导"
       }
     ],
     "doors": [

@@ -363,3 +363,67 @@ test('只有当前账号打开的我的面包机可以主动复制聊天草稿�
   child.setAttribute('src',child.src);e.ctx.BoxAPI.getProfile=()=>({account:'1002'});assert.equal(get(),'');
   assert.equal(input.value,'  只带入草稿  ');assert.equal(game.transcript.length,0);assert.equal(e.requests.length,0);
 });
+
+test('取票机打开新手手册，单程取票只出发一次，不自动开观光条',async()=>{
+ const e=stationGuide();
+ e.btn('新手指南').onclick();assert.deepEqual(e.book,['newcomer']);assert.equal(e.get('stationGuidePanel'),null);
+ e.open();e.btn('巴拉布城西').onclick();assert.equal(e.trips.length,0);
+ const ticket=e.btn('取票去巴拉布城西');ticket.onclick();ticket.onclick();
+ assert.equal(e.trips.length,1);assert.equal(e.trips[0].target,'3');
+ await e.finish();assert.equal(e.ctx.BoxGame.scene,'3');assert.equal(e.get('stationGuidePanel'),null);
+ assert.equal(e.requests.length,0);assert.equal(e.ctx.BoxGame.profile.coins,120);
+ e.open();assert.equal(e.get('stationGuidePanel'),null);
+});
+
+function stationGuide(){
+ const e=setup({scene:'1'}),{ctx}=e;
+ const book=[];
+ ctx.BoxHandbook={close(){},open:id=>book.push(id)};
+ const rooms=JSON.parse(fs.readFileSync(new URL('../public/legacy/scene-data.json',import.meta.url),'utf8'));
+ for(const room of rooms)ctx.BoxScenes.scenes[room.id]=room;
+ const walk=n=>[n,...n.children.flatMap(walk)];
+ const btn=label=>{
+   const hit=walk(e.get('stationGuidePanel')).filter(n=>n.textContent===label);
+   assert.equal(hit.length,1,label);return hit[0];
+ };
+ function open(){ctx.onSceneHotspot('stationGuide');}
+ open();assert.ok(e.get('stationGuidePanel'));
+ return {...e,book,btn,open,async finish(){await e.loadAssets();e.tick(5000);await flush();}};
+}
+
+test('观光车逐站停靠、真实换图，票价不写余额，末站可以回车站',async()=>{
+ const e=stationGuide();
+ e.btn('乘观光车').onclick();
+ const ids=['2','3','4','5','6','7','9'];
+ for(const [i,id] of ids.entries()){
+   assert.equal(e.trips.at(-1).target,id);
+   assert.equal(e.get('stationGuidePanel'),null);
+   await e.finish();assert.equal(e.ctx.BoxGame.scene,id);
+   assert.equal(e.get('stationGuidePanel').dataset.stop,id);
+   e.tick(60000);assert.equal(e.trips.length,i+1,'不读秒强制离场');
+   e.btn(i===ids.length-1?'返回车站':'下一站').onclick();
+ }
+ assert.deepEqual(e.sceneLoads,['1',...ids,'1']);assert.equal(e.get('stationGuidePanel'),null);
+ assert.equal(e.requests.length,0);
+});
+
+test('观光车可随时下车，切服、换图、取消或资源失败都不能续用旧车票',async()=>{
+ for(const kind of ['下车','换图','切服','注销','关闭页面','加载失败','中途换号','取消']){
+  const e=stationGuide(),{ctx}=e;const old=e.btn('乘观光车');
+  old.onclick();
+  if(kind==='加载失败')e.images[0].fail();
+  if(kind==='中途换号')e.adopt({...e.serverProfile,account:'another'});
+  if(kind==='取消')ctx.BoxTravel.cancel();
+  await e.finish();
+  if(kind==='加载失败'||kind==='中途换号'||kind==='取消'){
+   assert.equal(ctx.BoxGame.scene,'1',kind);assert.equal(e.get('stationGuidePanel'),null);continue;
+  }
+  const next=e.btn('下一站');
+  if(kind==='下车')e.btn('下车').onclick();
+  if(kind==='换图')ctx.BoxScenes.load('coffee2');
+  if(kind==='切服')e.adopt({...e.serverProfile,server:2});
+  if(kind==='注销'||kind==='关闭页面')ctx.dispatchEvent(new ctx.CustomEvent(kind==='注销'?'box:logout':'pagehide'));
+  assert.equal(e.get('stationGuidePanel'),null,kind);
+  next.onclick();old.onclick();assert.equal(e.trips.length,1,kind);assert.equal(e.requests.length,0);
+ }
+});

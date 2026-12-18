@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 96">
+ <defs>
+  <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#ffad3c"/><stop offset=".72" stop-color="#ea431e"/><stop offset="1" stop-color="#ad2b17"/></linearGradient>
+  <linearGradient id="case"><stop stop-color="#4cab9e"/><stop offset=".12" stop-color="#b0f4cb"/><stop offset=".7" stop-color="#57c1ae"/><stop offset=".72" stop-color="#2b8076"/></linearGradient>
+ </defs>
+ <ellipse cx="49" cy="89" rx="43" ry="6" fill="#25130b" opacity=".32"/>
+ <g stroke="#452318" stroke-linejoin="round" stroke-width="2.4">
+  <path fill="url(#case)" d="M15 21h70v62l-15 6H16z"/>
+  <path fill="#d39937" d="M15 79h55l15-5 3 7-18 9H14l-3-3Z"/>
+  <rect fill="#175a5b" x="23" y="30" width="39" height="26" rx="5"/>
+  <path fill="url(#roof)" d="m6 23 12-12h61l15 12v4H7Z"/>
+  <circle cx="42" cy="16" r="14" fill="#ffe493"/>
+  <path fill="none" stroke-linecap="round" d="M42 8v9l6 3"/>
+  <path d="M23 65h38" stroke-width="5" stroke-linecap="round"/>
+  <path fill="#ffef96" d="M29 65h24l-5 12-3-2-3 2-4-2-4 2-3-2-4 2Z"/>
+ </g>
+ <path stroke="#fffc99" stroke-width="3.5" stroke-linecap="round" fill="none" d="M32 39v3m19-3v3m-14 4q5 5 9 0"/>
+ <path fill="none" stroke="#f98430" stroke-width="2" d="M33 69h14m-15 3h8"/>
+</svg>
