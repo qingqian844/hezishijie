@@ -2336,6 +2336,11 @@
         "label": "点击夜空放烟花"
       },
       {
+        "id": "redRun",
+        "type": 0,
+        "label": "跑跑小红包"
+      },
+      {
         "id": "festivalBooth",
         "type": 0,
         "label": "欢乐闹新年"

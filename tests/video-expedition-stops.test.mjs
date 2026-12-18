@@ -314,6 +314,9 @@ function traceHotspots(){
   const source=js.slice(js.indexOf('  const games={'),js.indexOf("  window.addEventListener('box:spiritinspect'"));
   const calls=[],end=type=>(value)=>{calls.push([type,value]);return true;};
   const w={stop(){},closeAll(){},modal:title=>{calls.push(['modal',title]);return Promise.resolve(false);},
+    npcGeneration:1,npcIdentityEpoch:1,npcPageHidden:false,npcSyncIdentity:()=>w.scene,npcSameContext:(a,b)=>a===b,
+    BoxSceneLoading:{prepareKnights:()=>{calls.push(['knights','ironKnights']);return Promise.resolve();}},
+    BoxKnights:{open(){}},reportError:e=>assert.fail(e),
     openFrame:end('game'),openYinweiFrame:end('panel'),npcDialogue:d=>end('npc')(d.name),claimMapHat:end('hat'),
     claimQuaySwim:end('quay'),moveTo:end('move'),BoxScenes:world().api,
     BoxSanctuary:{activate:end('shrine')},BoxHandbook:{showHelp:end('help')},BoxQuay:{board:end('board')},LocalWorldBattles:{openCamp:end('camp')},
@@ -540,4 +543,13 @@ test('欢乐闹新年在新春广场单独开面板，保留烟花和回车站�
   kiosk.emit('keydown',{key:'Enter'});assert.match(h.calls[0][1],/^canvas\/festival\/index\.html/);
   get('plazaExit').click();assert.equal(exits.at(-1)[0],'1');
   load('1');kiosk.click();assert.equal(h.calls.length,1);
+});
+
+test('新春广场的跑跑小红包能用键盘打开，不遮掉烟花或年货铺',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});
+ load('newYearPlaza');const red=get('redRun');
+ assert.equal(red.getAttribute('aria-label'),'跑跑小红包');
+ assert.ok(get('fwContainer').isConnected&&get('festivalBooth').isConnected);
+ red.emit('keydown',{key:' '});assert.match(h.calls[0][1],/^canvas\/red-run\/index\.html/);
+ load('1');red.click();assert.equal(h.calls.length,1);
 });

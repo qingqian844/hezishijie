@@ -18,3 +18,9 @@
 .swal-button.swal-button--cancel:not([disabled]):active,
 .swal-button.swal-button--danger:not([disabled]):active{background-color:transparent;background-image:url(../assets/public/svg/true2-frame.svg);color:#009900;box-shadow:none;transform:scale(.97)}
 .swal-button:focus{outline:none;box-shadow:none}
+
+/* SweetAlert keeps the previous inventory dialog mounted at opacity zero.
+   Remove stale controls and counts from keyboard and screen-reader navigation. */
+.swal-overlay:not(.swal-overlay--show-modal){
+  visibility:hidden;transition:opacity .3s,visibility 0s .3s
+}

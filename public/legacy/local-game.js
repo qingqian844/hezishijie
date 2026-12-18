@@ -924,6 +924,9 @@
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
     stop();return openYinweiFrame('canvas/growth/index.html#'+encodeURIComponent(key||'book'),name,scene);
   }
+  function openRedRun(bag=true){
+    stop();return openYinweiFrame('canvas/red-run/index.html?v=video-174'+(bag?'#bag':''),bag?'拆红包':'跑跑小红包',scene);
+  }
   function openPearls(){
     stop();return openYinweiFrame('canvas/pearls/index.html',scene==='coffee'?'抱抱兔的委托':scene==='ditch'?'鱼头骨的贝壳':'找珍珠',scene);
   }
@@ -947,6 +950,7 @@
     if(id==='middleDriving'&&scene==='raceTrack'){
       stop();return openYinweiFrame('canvas/driving_license/road.html?v=video-167','中级驾照',scene);
     }
+    if(id==='redRun'&&scene==='newYearPlaza')return openRedRun(false);
     if(id==='festivalBooth'&&scene==='newYearPlaza'){
       stop();return openYinweiFrame('canvas/festival/index.html','欢乐闹新年',scene);
     }
@@ -1069,5 +1073,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

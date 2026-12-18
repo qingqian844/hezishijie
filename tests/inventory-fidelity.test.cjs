@@ -453,3 +453,17 @@ test('照相机进入背包的魔法分类，图标与商品一致',async()=>{
   assert.deepEqual(slots.map(count),['2']);assert.equal(slots[0].title,'照相机');
   assert.equal(slots[0].children[0].src,'UI/item/magic-camera.svg');
 });
+
+test('红包在普通道具按份计数，只有确认才开拆封面板，背包本身不写余额',async()=>{
+ const e=setup({items:[['红包','16012',3,2],['红包','16012',3],['红包','16012',3,0],['红包','16012',3,'??']]}),opened=[];
+ const snapshot=JSON.stringify(e.state);
+ e.context.BoxGame={openRedRun:()=>opened.push(1)};
+ await settle();e.categories[2].click();e.tabs[2].click();
+ const slots=e.nodes.get('#bpList').children;
+ assert.equal(slots[0].children[0].src,'UI/item/16012.svg');
+ assert.deepEqual(slots.map(count),['3']);
+ slots[0].click();await settle();assert.equal(opened.length,0);
+ assert.equal(e.prompts[0].buttons.at(-1),'拆红包');
+ e.responses.push(true);slots[0].click();await settle();assert.equal(opened.length,1);
+ assert.equal(JSON.stringify(e.state),snapshot);
+});

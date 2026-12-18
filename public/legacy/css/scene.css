@@ -497,6 +497,16 @@
 #fwContainer{position:absolute;left:0;top:0;width:1024px;height:430px;z-index:1;touch-action:none;cursor:crosshair}
 #fwContainer canvas{display:block;width:100%;height:100%;pointer-events:none}
 #fwContainer:focus-visible{outline:3px dashed #fadf88;outline-offset:-6px}
+#mapContainer>#redRun{
+  position:absolute;left:300px;top:218px;width:142px;height:137px;z-index:185;cursor:pointer;
+  background:url('../UI/item/16012.svg') center top / 102px 102px no-repeat;
+  font:bold 17px/31px "Microsoft YaHei",sans-serif;box-sizing:border-box;
+  color:#fff8b4;text-shadow:1px 2px 2px #6e1422,-1px -1px 1px #6e1422;padding-top:100px;
+  text-align:center;filter:drop-shadow(0 4px 4px #24071893)
+}
+#redRun:before{content:"";position:absolute;z-index:-1;inset:98px 6px 4px;border:2px solid #ffc04f;
+  border-radius:19px;background:linear-gradient(#e74f26,#9b1126)}
+#redRun:hover,#redRun:focus-visible{filter:brightness(1.17) drop-shadow(0 0 8px #ffd88a)!important}
 #mapContainer>#festivalBooth{
   position:absolute;left:772px;top:166px;width:192px;height:163px;z-index:185;cursor:pointer;
   background:url('../canvas/festival/stall.svg') center / contain no-repeat;box-sizing:border-box;

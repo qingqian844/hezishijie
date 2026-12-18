@@ -214,3 +214,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 发面包 `action=bake` 允许额外传一个 `photoId`，取自本人相册的 `photos[].id`。不接受代传构图、图片或地址，不传仍是普通面包。配图和正文共用一份日额度及审核，同一请求编号不能更换配图；选图、取消和分享不扣照相机。
 - 仅可见的带图面包有 `photo`：`scene,skin,hat,x,y,direction,zoom,frame,date`（拍摄日，北京时间），没有相册编号、访问凭据、精确拍摄时间或其他相片。图片由客户端使用游戏资源还原。
+
+### 新春广场 · 跑跑小红包
+
+- `GET /api/red-run`：当前本人、房间、分服和北京时间对应的 `race`，含当日是否得奖、库存和可用票据。跑道仅在新春广场；拆红包在各地背包。此处红包是游戏道具 16012，与小家拜访压岁钱分开。
+- `POST /api/red-run/action`：`action=finish,requestId,ticket,lanes`，每步选道 0–2；服务端按当日跑道从中道复跑。或 `action=open,requestId,ticket`（使用 `race.seal`），每次只拆一份。操作回传最新资料与收据；成功变更后相同请求重试不会重复发奖、扣包或入账。

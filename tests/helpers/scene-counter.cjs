@@ -1,6 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 module.exports=function counter(app,scene,hash='',extra={},initial){
   let code=['scene-counter.js',app+'/'+app+'.js'].map(f=>fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas',f),'utf8')).join('\n');
+  if(app==='red-run')code=code.replace(/import \{(.+?)\} from '\.\/course\.mjs\?v=video-\d+';/,"const {$1}=window.RedCourse;");
   if(app==='arcade')code=code.replace(/import \{(.+?)\} from '\.\/board\.mjs\?v=video-\d+';/,"const {$1}=window.ArcadeBoard;");
   if(app==='island')code=code.replace("import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';","const {play,WIDTH,HEIGHT,replayOuting}=window.IslandBoard;");
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -20,7 +21,14 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
   const pending=[],requests=[],adopted=[],events={},messages=[];
   const owner=initial??{name:'测试公民',scene,account:'7330001',server:1,coins:50,inventory:{items:[],caps:[]},revision:4};
   const host={BoxAPI:{getProfile:()=>owner,adopt:p=>{adopted.push(p);Object.assign(owner,p);events['box:profile']?.();}},BoxScenes:{current:scene},
-    addEventListener:(n,fn)=>events[n]=fn,removeEventListener:n=>delete events[n],postMessage:msg=>messages.push(msg)};
+    addEventListener(n,fn){
+      const handler=events[n]??=Object.assign(e=>{for(const listener of handler.listeners)listener(e);},{listeners:new Set()});
+      handler.listeners.add(fn);
+    },
+    removeEventListener(n,fn){
+      const listeners=events[n]?.listeners;
+      if(listeners&&listeners.delete(fn)&&!listeners.size)delete events[n];
+    },postMessage:msg=>messages.push(msg)};
   const document={body:{},getElementById:byId,createElement:t=>new Element(t)};
   const root={parent:host,addEventListener:host.addEventListener,removeEventListener:host.removeEventListener,
     crypto:require('node:crypto').webcrypto,
