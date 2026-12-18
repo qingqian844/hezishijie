@@ -18,5 +18,6 @@
   {"id":"16051","sourceId":"16051","name":"香香腊八粥","price":25,"icon":"UI/item/magic-porridge.svg","description":"快快变成香喷喷的腊八粥吧。","target":"self","duration":12000,"transform":true},
   {"id":"16052","sourceId":"16052","name":"绵绵雪球","price":25,"icon":"UI/item/magic-snowball.svg","description":"变身雪球滚啊滚。","target":"self","duration":12000,"transform":true},
   {"id":"16053","sourceId":"16053","name":"红鼻子雪人","price":25,"icon":"UI/item/magic-snowman.svg","description":"红鼻子雪人不许动。","target":"self","duration":12000,"transform":true},
-  {"id":"16054","sourceId":"16054","name":"小花灯","price":25,"icon":"UI/item/magic-lantern.svg","description":"点一处地面，一起赏花灯。","target":"point","duration":5600}
+  {"id":"16054","sourceId":"16054","name":"小花灯","price":25,"icon":"UI/item/magic-lantern.svg","description":"点一处地面，一起赏花灯。","target":"point","duration":5600},
+  {"id":"16010","sourceId":"16010","name":"照相机","price":10,"icon":"UI/item/magic-camera.svg","description":"来当盒子摄影师。拍相片，发推推！","target":"camera"}
 ]

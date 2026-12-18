@@ -443,6 +443,7 @@
     ...['12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
+    ['16010','UI/item/magic-camera.svg'],
     ['16044','UI/item/magic-tangyuan.svg'],['16050','UI/item/magic-ingot.svg'],['16051','UI/item/magic-porridge.svg'],
     ['16052','UI/item/magic-snowball.svg'],['16053','UI/item/magic-snowman.svg'],['16054','UI/item/magic-lantern.svg'],
     ['scepter','UI/item/magic-scepter.svg'],['partyBomb','UI/item/magic-pop.svg'],
@@ -767,13 +768,13 @@
     const growth=row.kind==='items'&&growthNotes.has(row.id)&&typeof window.BoxGame?.openGrowth==='function';
     const pearl=row.kind==='items'&&pearlNotes.has(row.id)&&typeof window.BoxGame?.openPearls==='function';
     const card=row.kind==='items'&&row.id==='12053'&&typeof window.BoxGame?.openCharge==='function';
-    const text = card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，选好目标后才会扣除。' : isWearable ? (row.kind === 'transports'
+    const text = card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，'+(prop.target==='camera'?'取景免费，拍照保存后才会扣除。':'选好目标后才会扣除。') : isWearable ? (row.kind === 'transports'
       ? (isWorn ? '要收起这个交通工具吗？' : '要使用这个交通工具吗？')
       : (isWorn ? '要卸下这顶盒帽吗？' : '要戴上这顶盒帽吗？'))
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭','选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
       if(yes&&ring&&token===previewToken&&inventoryVisible())return window.BoxGame.openCrystalBall();
       if(yes&&island&&token===previewToken&&inventoryVisible())return window.BoxGame.openIsland(row.id);
       if(yes&&growth&&token===previewToken&&inventoryVisible())return window.BoxGame.openGrowth(row.id==='12052'?'card':row.id);

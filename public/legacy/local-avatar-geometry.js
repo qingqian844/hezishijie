@@ -79,7 +79,7 @@
     group.appendChild(view);placeArt(group,cfg);
     // An HTML Image used to probe the file is not the SVG image on screen.
     // Until *this* image loads leave the fallback visible and the body intact.
-    if(part==='head'&&root.SVGImageElement&&image instanceof root.SVGImageElement){
+    if(!record.still&&part==='head'&&root.SVGImageElement&&image instanceof root.SVGImageElement){
       const seat=record.mount;
       record.loading=image;attr(seat,'visibility','hidden');
       const finish=ok=>{
@@ -89,7 +89,11 @@
       };
       image.onload=()=>finish(true);image.onerror=()=>finish(false);
     }
-    attr(image,'href',cfg.src);
+    if(record.still&&cfg.frame){
+      attr(view,'viewBox',[0,0,cfg.frame.width,cfg.frame.height].join(' '));
+      attr(image,'width',cfg.frame.width);attr(image,'height',cfg.frame.height);
+    }
+    attr(image,'href',record.still||cfg.src);
     if(cfg.frameClipPath){const numbers=[...cfg.frameClipPath.matchAll(/(-?[\d.]+)%\s+(-?[\d.]+)%/g)];if(numbers.length>=3){const path=numbers.map((m,i)=>(i?'L':'M')+(cfg.left+Number(m[1])*cfg.width/100)+','+(cfg.top+Number(m[2])*cfg.height/100)).join(' ')+'Z';attr(group,'clip-path',clip(record,part+'-frame',path));}}
     return group;
   }
@@ -152,14 +156,14 @@
       if(cfg.underBody)box.insertBefore(group,record.body);else box.appendChild(group);
     }
   }
-  function fitInside(record,box,pose,direction,moving,index,closed=false){
+  function fitInside(record,box,pose,direction,moving,index,closed=false,idlePath){
     // The registered outline preserves the main body and face while tucking
     // the loose lid underneath headwear. The SVG art itself stays untouched.
     // Sealed hats already have their own eyes and silhouette. Clip only the
     // native head, never the .box parent: it also owns the hat and action.
     // Use the same per-sprite clip lifecycle for swapping, cloning and actions.
-    if(!closed)loadSurfaces();
-    const path=closed?'M0 0Z':pose?.bodyClip||(pose?null:surfaces?.[direction]?.[moving?index+1:0]);
+    if(!closed&&!idlePath)loadSurfaces();
+    const path=closed?'M0 0Z':idlePath||pose?.bodyClip||(pose?null:surfaces?.[direction]?.[moving?index+1:0]);
     const body=pose?box?.querySelector('.native-action-body-animation,.native-sit-body-animation'):record.body;
     if(!box||!path||!body){restoreClip(record);return;}
     if(record.clipped?.[0]!==body)restoreClip(record);
@@ -273,6 +277,20 @@
   function destroy(){if(raf)root.cancelAnimationFrame(raf);raf=0;observer?.disconnect();observer=null;doc.removeEventListener('visibilitychange',visible);root.removeEventListener('pagehide',destroy);for(const[sprite,record]of records){record.back?.remove();forget(sprite,record);}active=false;}
   function init(settings={}){if(typeof settings.nativeFoot==='boolean')nativeFoot=settings.nativeFoot;if(active)return refresh();active=true;observer=new root.MutationObserver(refresh);observer.observe(doc.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-dir','data-local-hat','data-locomotion']});doc.addEventListener('visibilitychange',visible);root.addEventListener('pagehide',destroy);return refresh();}
   function setNativeFoot(value){nativeFoot=!!value;return refresh();}
-  const api={init,refresh,destroy,setNativeFoot,turn};root.BoxAvatarGeometry=api;
+  // A photo gets the same two layers and face window as an idle sprite.
+  // Never clone an on-screen player, their actions, chat or temporary effects.
+  // The caller supplies a detached body and already-decoded embedded artwork.
+  function dressStill(box,cfg,direction,bodyPath,pixels){
+    const body=box.querySelector('.native-avatar');
+    if(!body||!cfg||!Number.isInteger(direction)||direction<0||direction>7)return;
+    if(!pixels?.startsWith('data:image/png;base64,'))throw Error('Invalid portrait');
+    const record={key:'still-'+(++sequence),body,still:pixels};
+    mount(record,cfg,box,(3-direction+8)%8);
+    if(record.back)attr(record.back,'transform','translate(0 0)');
+    if(cfg.attachmentRole==='head'&&cfg.headAttachment?.lidMode==='inside'){
+      fitInside(record,box,null,direction,false,0,root.BoxInventory.coversBox?.(cfg),bodyPath);
+    }
+  }
+  const api={init,refresh,destroy,setNativeFoot,turn,dressStill};root.BoxAvatarGeometry=api;
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>init(),{once:true});else init();
 })(window);

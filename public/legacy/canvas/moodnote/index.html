@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>心情面包机</title>
-<link rel="stylesheet" href="style.css?v=video-171">
+<link rel="stylesheet" href="style.css?v=video-172">
+<link rel="stylesheet" href="album.css?v=video-172">
 <script src="/legacy/local-audio.js"></script></head>
 <body>
 <div id="wrap">
@@ -12,6 +13,7 @@
   <header id="bar">
     <h1>心情面包机</h1>
     <p>把今天的心情烤成面包，和全服的小盒子分享。</p>
+    <nav id="albumNav" aria-label="留影"><button id="openAlbum" type="button" disabled>我的相册</button><button id="openCamera" type="button" disabled>拍照</button></nav>
     <button id="closeBtn" aria-label="关闭面包机" title="关闭">×</button>
   </header>
 
@@ -54,6 +56,53 @@
 
 </div>
 
-<script src="app.js?v=video-171"></script>
+<dialog id="studio" aria-labelledby="photoHeading">
+  <header>
+    <img src="/legacy/UI/item/magic-camera.svg" width="49" height="49" alt="">
+    <h2 id="photoHeading">盒子照相机</h2><span id="stock"></span>
+    <button id="goShoot" type="button">去取景</button>
+    <button id="goAlbum" type="button">我的相册</button>
+    <button id="backBread" type="button">面包机</button>
+    <button id="closePhoto" type="button" aria-label="关闭相机和面包机">×</button>
+  </header>
+  <div class="darkroom">
+    <section id="mounted" aria-label="相片预览">
+      <canvas id="print" width="1072" height="744" tabindex="0" aria-label="点击布景或按方向键调整站位"></canvas>
+      <img id="printCopy" alt="纪念照原图，可长按保存" hidden>
+      <p id="previewStatus" role="status"></p>
+    </section>
+    <aside>
+      <h3 id="sceneLabel">准备布景</h3>
+      <div id="setupPhoto">
+        <fieldset><legend>盒子朝向</legend>
+          <div id="directions" role="group" aria-label="转向">
+            <button data-dir="6" aria-label="朝左后">↖</button><button data-dir="7" aria-label="朝后">↑</button><button data-dir="0" aria-label="朝右后">↗</button>
+            <button data-dir="5" aria-label="朝左">←</button><button id="resetAim" aria-label="恢复初始构图">还原</button><button data-dir="1" aria-label="朝右">→</button>
+            <button data-dir="4" aria-label="朝左前">↙</button><button data-dir="3" aria-label="正面">↓</button><button data-dir="2" aria-label="朝右前">↘</button>
+          </div>
+        </fieldset>
+        <fieldset><legend>景别</legend><div class="choice">
+          <button data-zoom="1">远景</button><button data-zoom="2">近景</button><button data-zoom="3">特写</button>
+        </div></fieldset>
+        <fieldset><legend>相纸</legend><div class="choice">
+          <button data-frame="honey">蜂蜜</button><button data-frame="sea">海盐</button><button data-frame="mint">青柠</button>
+        </div></fieldset>
+        <p>点画面调整站位。只拍自己和布景，不收录对话及其他玩家。</p>
+        <button id="shoot" class="shutter" disabled>拍照保存 · 用 1 个</button>
+        <button id="reloadCamera" hidden>重新取景</button>
+      </div>
+      <div id="book" hidden>
+        <div id="shots" aria-label="选择照片"></div>
+        <div class="choice" id="albumPages"><button id="newerPhoto">上一页</button><button id="olderPhoto">下一页</button></div>
+        <p id="printDate"></p>
+        <a id="savePhoto" class="shutter" hidden download>下载原图</a>
+        <button id="shootStatus" hidden>重新读取</button>
+      </div>
+    </aside>
+  </div>
+  <footer id="studioHint" role="status"></footer>
+</dialog>
+
+<script src="app.js?v=video-172"></script>
 </body>
 </html>

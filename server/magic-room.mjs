@@ -38,7 +38,7 @@ export function createMagicRoom({store,accounts,rooms,scope,send,broadcast,allow
     if(!c.magicTicket||m.ticket!==c.magicTicket)return reject('MAGIC_STALE','魔法盒已更新，请重新选择。');
     const item=magicItem(m.itemId),point=item?.target==='point';
     const keys=point?[...common,'x','y']:[...common,'target'];
-    if(!item||item.target==='battle'||Object.keys(m).some(k=>!keys.includes(k))||
+    if(!item||item.target==='battle'||item.target==='camera'||Object.keys(m).some(k=>!keys.includes(k))||
        (point?(!integer(m.x,1023)||!integer(m.y,629)):typeof m.target!=='string'||!/^\d{1,9}$/.test(m.target)))
       return reject('MAGIC_INPUT','请选择魔法道具和正确的目标。');
     const target=point?null:accounts.get(m.target);

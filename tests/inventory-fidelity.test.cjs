@@ -446,3 +446,10 @@ test('节庆魔法：魔法汤圆、元宝、腊八粥、雪球、雪人和花�
   assert.deepEqual(slots.map(n=>n.children[0].src),goods.map(n=>n.icon));
   e.tabs[2].click();assert.equal(e.nodes.get('#bpList').children.length,0);
 });
+
+test('照相机进入背包的魔法分类，图标与商品一致',async()=>{
+  const e=setup({items:[['照相机','16010',3,2]]});await settle();e.categories[2].click();e.tabs[1].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['2']);assert.equal(slots[0].title,'照相机');
+  assert.equal(slots[0].children[0].src,'UI/item/magic-camera.svg');
+});

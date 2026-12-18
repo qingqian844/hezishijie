@@ -41,8 +41,8 @@ test('filmed hot nine stays on top at 10:21; magic lives under community, not po
   assert.ok(e.card('libao').querySelector('.mall-source-hot'));assert.ok(e.card('fireball').querySelector('.mall-source-hot'));
   assert.ok(e.card('scepter').querySelector('.mall-source-points'));assert.equal(e.card('waterball').querySelector('.mall-source-points'),null);
   e.get('#p2').click();checkPage(MAGIC_ITEMS.slice(9,18));assert.equal(e.all('.mall-empty-cell').length,0);
-  e.get('#p3').click();checkPage(MAGIC_ITEMS.slice(18));assert.equal(e.all('.mall-empty-cell').length,7);
-  assert.deepEqual(ids(),['16053','16054']);
+  e.get('#p3').click();checkPage(MAGIC_ITEMS.slice(18));assert.equal(e.all('.mall-empty-cell').length,6);
+  assert.deepEqual(ids(),['16053','16054','16010']);
   e.get('#p1').click();checkPage(MAGIC_ITEMS.slice(0,9));
   e.get('#tabDj').fire('click');
   e.get('#mallCategoryOrdinary').fire('click');

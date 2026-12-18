@@ -159,7 +159,7 @@ test('第三集四个魔法效果会清除，战斗栏火球不会混进魔法�
 
 test('节庆魔法：同一魔法盒可选择所有非战斗道具，取消不扣，变身无他人按钮，不触发瞬移',async()=>{
   const e=await run(rows(...catalog.map(i=>i.id)));e.api.toggle();
-  assert.equal(e.panel.querySelectorAll('.magic-item').length,19);
+  assert.equal(e.panel.querySelectorAll('.magic-item').length,20);
   assert.ok(e.el('restock').classList.contains('magic-restock-compact'));
   for(const id of ['16044','16050','16051','16052','16053']){
     const prop=e.api.get(id);assert.ok(prop.transform);assert.equal(prop.target,'self');
@@ -196,4 +196,13 @@ test('节庆花灯不套用地图图片的 100% 宽度和负边距，窄落点�
   assert.match(base,/#mapContainer \.magic-lantern:last-child\{--spread:\d+px/);
   assert.ok(rule);assert.match(rule[1],/width:\s*66px/);assert.match(rule[1],/margin:\s*0\b/);
   assert.match(base,/prefers-reduced-motion:\s*reduce\)\s*\{\s*#mapContainer \.magic-lantern\{animation:none/);
+});
+
+test('照相机占满第二十格时补货按钮外移；取景不触发魔法瞄准或扣除',async()=>{
+  const e=await run(rows(...catalog.map(i=>i.id)));e.api.toggle();
+  assert.ok(e.el('restock').classList.contains('magic-restock-outside'));
+  const stock=JSON.stringify(e.items);
+  e.api.select('16010');assert.equal(e.sent.length,0);assert.equal(e.el('aim'),null);
+  assert.deepEqual(e.opened,[['canvas/moodnote/index.html?v=video-172#camera','照相机']]);
+  assert.equal(stock,JSON.stringify(e.items));assert.equal(e.panel.style.display,'none');
 });

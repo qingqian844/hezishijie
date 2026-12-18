@@ -33,8 +33,9 @@ test('第三集商城魔法道具首屏九格、盒晶包、盒币单件与原�
     ['16002','竹蜻蜓',10,'coins',1],['16003','聚光灯',20,'coins',1],['16001','泡泡糖',20,'coins',1],
     ['16030','百变豆',20,'coins',1],['16022','烟花棒',10,'coins',1],
     ['16044','魔法汤圆',10,'coins',1],['16050','大大元宝',25,'coins',1],['16051','香香腊八粥',25,'coins',1],
-    ['16052','绵绵雪球',25,'coins',1],['16053','红鼻子雪人',25,'coins',1],['16054','小花灯',25,'coins',1]]);
-  assert.equal(new Set(magicItems.map(row=>row.id)).size,20);
+    ['16052','绵绵雪球',25,'coins',1],['16053','红鼻子雪人',25,'coins',1],['16054','小花灯',25,'coins',1],
+    ['16010','照相机',10,'coins',1]]);
+  assert.equal(new Set(magicItems.map(row=>row.id)).size,21);
   for(const row of magicItems){
     assert.ok(!items.some(i=>i.id===row.id));
     assert.equal(row.magic,true);assert.equal(row.type,3);
@@ -298,4 +299,12 @@ test('节庆花灯：只发落点和时长，错误目标不扣，重放不消�
   assert.deepEqual([packet.x,packet.y,packet.target],[321,485,undefined]);
   assert.equal((await result(x,req)).code,'MAGIC_STALE');assert.equal(count(a,id),1);
   assert.deepEqual((await z.join('1')).magic.effects,[]);assert.ok(!z.events.some(p=>p.type==='magic'));
+});
+
+test('照相机不走房间魔法施放通道，也不扣库存或广播',async t=>{
+  const {create}=await serverFixture(t),a=create('摄影小盒');
+  await buy(a,order('16010'));const x=await a.connect();
+  const {magic}=await x.join('1');
+  assert.equal((await result(x,cast('16010',magic.ticket,a.p.account))).code,'MAGIC_INPUT');
+  assert.equal(count(a,'16010'),1);assert.ok(!x.events.some(p=>p.type==='magic'));
 });

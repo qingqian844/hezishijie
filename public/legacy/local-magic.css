@@ -39,6 +39,9 @@
 #menu .magic-restock.magic-restock-compact{
   right:12px;bottom:17px;box-sizing:border-box;width:39px;height:38px;line-height:16px;font-size:13px;white-space:normal
 }
+#menu .magic-restock.magic-restock-outside{
+  right:auto;left:calc(100% + 2px);width:47px;height:49px;font-size:15px;line-height:19px;border-width:2px
+}
 .magic-aim{position:absolute;z-index:650;width:1024px;height:630px;inset:0;user-select:none;-webkit-user-select:none;cursor:crosshair;touch-action:manipulation}
 .magic-notice{left:50%;top:108px;transform:translateX(-50%);font-size:16px;font-weight:bold;pointer-events:none}
 .magic-instruction{left:50%;top:58px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:4px 9px;cursor:default;white-space:nowrap}

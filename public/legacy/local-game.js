@@ -392,13 +392,13 @@
   }
   quickButton.onclick=openQuick;
   $('#myBread').onclick=()=>{
-    stop();openFrame('canvas/moodnote/index.html?v=video-171#mine','我的面包机');
+    stop();openFrame('canvas/moodnote/index.html?v=video-172#mine','我的面包机');
   };
   // Only the active composer can request a copy after its explicit
   // "带入聊天草稿" action. Never send chat text through a URL or storage.
   function breadDraft(frame,account){
     if(!frame||frame!==$('#game2 iframe')?.contentWindow||
-        $('#game2 iframe')?.getAttribute('src')!=='canvas/moodnote/index.html?v=video-171#mine'||
+        $('#game2 iframe')?.getAttribute('src')!=='canvas/moodnote/index.html?v=video-172#mine'||
         account!==profile.account||account!==window.BoxAPI.getProfile()?.account)return '';
     return $('#saySomething').value.trim();
   }
@@ -899,7 +899,7 @@
     digMine:['挖矿','dig_mine',''],digMine2:['挖矿','dig_mine',''],digMine3:['挖矿','dig_mine',''],
     drivingTest:['考取驾照','driving_license',''],getno7Cap:['银河七号组装机','assemble_no7',''],openATM:['盒子银行ATM','mall/atm/index.html',''],
     // 画室和书屋的入口在下方校验实际位置后再打开。
-    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-171','']
+    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-172','']
   };
   games.tetris2=games.tetris;
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};

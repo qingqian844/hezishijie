@@ -86,7 +86,7 @@ export function createMagicStore({db,one,run,transaction,requireProfile,persist,
   // one-use scene token. Never save another player's position or inventory.
   function castMagic(account,{sessionId,room,itemId,target}){
     const item=magicItem(itemId);
-    if(!item||item.target==='battle'||!sessionId||!room||item.target==='point'&&target||item.target==='self'&&target!==account)
+    if(!item||item.target==='battle'||item.target==='camera'||!sessionId||!room||item.target==='point'&&target||item.target==='self'&&target!==account)
       fail(400,'MAGIC_TARGET','请选择正确的魔法目标。');
     return transaction(()=>{
       const p=requireProfile(account),live=getLiveActor(account,{sessionId});

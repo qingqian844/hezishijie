@@ -29,7 +29,7 @@
   const load=()=>{
     if(catalog)return catalog;
     loadFailed=false;
-    catalog=fetch('/legacy/data/magic-items.json?v=video-165',{credentials:'same-origin'})
+    catalog=fetch('/legacy/data/magic-items.json?v=video-172',{credentials:'same-origin'})
       .then(response=>{if(!response.ok)throw Error();return response.json();})
       .then(rows=>{
         for(const row of rows)if(row.target!=='battle')items.set(row.id,row);
@@ -92,10 +92,10 @@
       }
       panel.append(blank);
     }else{
-      // The original tray has twenty wells. Keep the nineteenth item
-      // clickable when all non-battle props are in the backpack.
+      // On the last free well, dock the restock button beside the tray.
       const restock=button('magic-restock','去商城补充魔法道具',shop,'补充道具');
       restock.classList.toggle('magic-restock-compact',rows.length>18);
+      restock.classList.toggle('magic-restock-outside',rows.length===20);
       panel.append(restock);
     }
   }
@@ -115,6 +115,10 @@
     if(!ticket||!root.BoxOnline?.ready){note('还没连上场景，请稍后再试。');return;}
     if(['dada','story1act1'].includes(root.BoxOnline.room?.scene)){note('请回到普通场景再使用魔法道具。');return;}
     root.BoxGame?.closePanels();close();
+    if(item.target==='camera'){
+      root.BoxGame?.stop?.();
+      root.BoxGame?.openFrame('canvas/moodnote/index.html?v=video-172#camera','照相机');return;
+    }
     const layer=node('div','magic-aim'),cursor=picture(item.icon,'magic-cursor');
     const prompt=node('div','magic-instruction');
     const target=item.transform?'点自己变身 '+item.duration/1000+' 秒':

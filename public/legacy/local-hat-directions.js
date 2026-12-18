@@ -79,10 +79,11 @@
     let entry=images.get(cfg.src);
     if(!entry){
       const image=new root.Image();entry={image,state:'loading',width:cfg.imageFrame.sourceWidth,height:cfg.imageFrame.sourceHeight};images.set(cfg.src,entry);
+      let settle;entry.done=new Promise(resolve=>{settle=resolve;});
       const finish=ok=>{
         if(entry.state!=='loading')return;
         entry.state=ok&&image.naturalWidth===entry.width&&image.naturalHeight===entry.height?'ready':'failed';
-        image.onload=image.onerror=null;notify();
+        image.onload=image.onerror=null;settle(entry.state==='ready');notify();
       };
       image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=assetBase?new URL(cfg.src,assetBase).href:cfg.src;
       if(image.complete)finish(image.naturalWidth>0);
@@ -107,5 +108,13 @@
   const ready=Promise.resolve().then(()=>root.fetch(url,{credentials:'same-origin'})).then(response=>{
     if(!response.ok)throw Error('BANK_HTTP_FAILED');return response.json();
   }).then(accept).catch(error=>{hats.clear();aliases.clear();status='failed';failureCode=/^[A-Z_]+$/.test(error?.message||'')?error.message:'BANK_LOAD_FAILED';notify();return false;});
-  root.BoxHatDirections=Object.freeze({describe,prepareTurn,ready,isDescriptor:cfg=>!!cfg&&owned.has(cfg),get status(){return status;},get failureCode(){return failureCode;}});
+  // Unlike a moving sprite, a printed portrait cannot repaint itself
+  // when the side-view atlas finishes loading. Wait for that one image.
+  async function preparePhoto(id,wear){
+    await ready;
+    const cfg=hats.get(aliases.get(String(id))||String(id))?.[wear];
+    if(!cfg||imageReady(cfg))return;
+    await images.get(cfg.src).done;
+  }
+  root.BoxHatDirections=Object.freeze({describe,prepareTurn,preparePhoto,ready,isDescriptor:cfg=>!!cfg&&owned.has(cfg),get status(){return status;},get failureCode(){return failureCode;}});
 })(window);

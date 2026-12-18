@@ -137,3 +137,15 @@ test('当前装扮预取正面和转身图集一次，省流模式及未知装�
   for(let i=0;i<8;i++)assert.equal(api.describe('10050',i).id,'10050');
   assert.equal(f.images.length,2);
 });
+
+test('照相机等待目标方向的图集解码，和场景共用一份图片',async()=>{
+  const f=fixture();await f.accept();
+  let finished=false;
+  const first=f.root.BoxHatDirections.preparePhoto('10050',5).then(()=>finished=true);
+  const second=f.root.BoxHatDirections.preparePhoto('10050',5);
+  await f.tick();assert.equal(finished,false);assert.equal(f.images.length,1);
+  f.load();await Promise.all([first,second]);assert.equal(finished,true);
+  assert.equal(f.root.BoxInventory.describeHat('10050',5).directionRegistration,true);
+  await f.root.BoxHatDirections.preparePhoto('default',0);
+  await f.root.BoxHatDirections.preparePhoto('10050',5);assert.equal(f.images.length,1);
+});
