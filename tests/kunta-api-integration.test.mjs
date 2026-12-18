@@ -138,11 +138,11 @@ test('expedition scenes join real rooms; a quay rental, deep-sea combat, retry a
  const x=await fixture(t),a=await x.user('下潜'),b=await x.user('同游');
  await x.connect(a);await x.connect(b);await x.enroll(a);await x.enroll(b);
  const cookie=a.cookie,catalog=(await x.api('/api/kunta/catalog',{cookie})).data.expeditions;
- assert.equal(catalog.areas.length,26);
+ assert.equal(catalog.areas.length,29);
  // Split the checks across two explorers to stay within the WS travel budget.
  const c=await x.user('领队');await x.connect(c);
  for(const scene of Object.keys(catalog.habitats).filter(id=>id!=='deepSea')){
-  const explorer=scene==='blackHole'?c:b;
+  const explorer=['6','blackHole','pyramid','termitarium'].includes(scene)?c:b;
   const {self}=await explorer.channel.join(scene);
   if(scene==='illusionSwamp')assert.deepEqual([self.x,self.y],[272,359],'map arrival is on the bank, not in the water');
   const saved=await x.api('/api/session',{cookie:explorer.cookie});assert.equal(saved.data.profile.scene,scene);
@@ -181,4 +181,17 @@ test('expedition scenes join real rooms; a quay rental, deep-sea combat, retry a
  await a.channel.join('deepSea');
  assert.equal((await x.read(a)).data.kunta.expedition.status,'scope-left');
  assert.equal((await x.action(a,turn(second.data.kunta.expedition))).status,409);
+});
+
+test('勇斗黄巾怪 · 在沙漠上线后才能开战，途中进塔不结胜或发面具',async t=>{
+ const x=await fixture(t),a=await x.user('沙漠行者');
+ await x.connect(a);await x.enroll(a);await a.channel.join('6');
+ const start=async areaId=>x.action(a,{action:'startExpedition',areaId,depth:0,gate:0,expectedRevision:(await x.read(a)).data.kunta.revision});
+ assert.equal((await start(2302)).status,409);
+ const result=await start(2301);assert.equal(result.status,200);
+ const b=result.data.kunta.expedition;assert.equal(b.target.name,'张梁');assert.equal(result.data.kunta.dojo.energy,95);
+ await a.channel.join('pyramid');
+ const after=(await x.read(a)).data.kunta;
+ assert.equal(after.expedition.status,'scope-left');assert.equal(after.bag.some(i=>i.type==='mask'),false);
+ assert.equal((await start(2302)).data.kunta.expedition.target.name,'张角');
 });

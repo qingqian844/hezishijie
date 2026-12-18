@@ -234,3 +234,34 @@ test('探险在接近或达到等级上限时按实际可得经验预告，满�
  assert.match(e.app.textContent,/昆塔已满级.*图鉴新增/);
  assert.doesNotMatch(e.app.textContent,/经验 \+0/);
 });
+
+test('勇斗黄巾怪 · 密使奖励说明、挑战确认、掉落、面具栏装备及卸下',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const x=sceneActivity(t),p=x.player('守城小将','midao'),a=p.account;
+ x.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ const act=body=>x.store.kuntaAction(a,clone(body),p.context);
+ act({action:'enroll',requestId:'recruit-first',expectedRevision:0});p.visit('6');
+ const e=ui(a,{search:'?area=2301',scene:'6'}),read=()=>x.store.getKunta(a).kunta;
+ const accept=async()=>{const req=posted(e);e.ack(req,act(req.options.body));await settle();};
+ await e.boot(x.store.getKunta(a));
+ for(const line of [/张梁/,/黄巾/,/管亥/,/程志远/,/张燕/,/张飞.*密使/,/消耗 5 点/])assert.match(e.app.textContent,line);
+ assert.equal(actions(e).length,0);
+ for(let i=0;i<3;i++){
+  press(e,'前往备战');press(e,'战斗');assert.equal(posted(e).options.body.gate,0);await accept();
+  assert.equal(e.get('.tw-arena').src,'assets/arena-meadow.svg');
+  for(let n=0;read().expedition.status==='active'&&n<10;n++){
+   x.tick(480);e.tick(480);press(e,'武器攻击');await accept();
+  }
+  assert.equal(read().expedition.status,'won');
+  if(read().expedition.receipt.mask){assert.match(e.app.textContent,/获得.*面具/);break;}
+  assert.match(e.app.textContent,/未掉落/);press(e,'重新选择');assert.doesNotMatch(e.app.textContent,/不重复发奖/);
+ }
+ const mask=read().bag.find(v=>v.type==='mask');assert.ok(mask);
+ press(e,'重新选择');press(e,'前往备战');press(e,'面具');
+ const pick=()=>e.all('.tw-bag-item').find(b=>b.getAttribute('aria-label')?.startsWith(mask.name));
+ pick().click();press(e,'戴上面具');assert.equal(posted(e).options.body.slot,'mask');await accept();
+ assert.equal(read().loadout.mask.name,mask.name);
+ assert.ok(e.get('.tw-photo').querySelector('canvas').style.background.includes(mask.artKey+'.svg'));
+ pick().click();press(e,'卸下');await accept();
+ assert.equal(read().loadout.mask,null);assert.equal(e.saveAccess,0);
+});

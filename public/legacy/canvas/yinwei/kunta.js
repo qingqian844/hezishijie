@@ -53,22 +53,22 @@
   function dialogBox(title){const mask=node('div','ak-mask'),panel=node('section','ak-dialog');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);panel.append(node('h2','',title),button('×',()=>{dialog='';render();},'ak-dialog-close',!!retryBody));mask.append(panel);app.append(mask);return panel;}
   function bag(){
     const panel=dialogBox(bookView?'隐卫装备':'昆塔背包'),grid=node('div','ak-bag-grid');
-    const allowed=state.bag.filter(item=>selectedSlot===null||(selectedSlot==='weapon'?item.type==='weapon':selectedSlot==='talisman'?item.type==='talisman':item.type==='auxiliary'));
+    const allowed=state.bag.filter(item=>selectedSlot===null||item.type===(typeof selectedSlot==='number'?'auxiliary':selectedSlot));
     if(!selected&&allowed[0])selected=allowed[0].instanceId;
     for(const item of allowed){const b=button('',()=>{selected=item.instanceId;render();},'ak-bag-item',!!retryBody);b.dataset.instanceId=item.instanceId;b.setAttribute('aria-pressed',String(selected===item.instanceId));b.append(root.BoxKuntaCard.icon(item),node('span','',item.name));if(item.equippedSlot!==null&&item.equippedSlot!==undefined)b.append(node('small','','已装备'));grid.append(b);}panel.append(grid);
     const item=allowed.find(row=>row.instanceId===selected),detail=node('div','ak-detail');
-    if(item){detail.append(node('b','',item.name+' · Lv'+item.levelReq));const bonus=Object.entries(item.bonuses||{}).filter(([,v])=>v>0).map(([key,value])=>({stamina:'体力',strength:'力量',agility:'敏捷'}[key]||key)+' +'+value).join('　');if(bookView&&item.description)detail.append(node('p','',item.description));detail.append(node('p','',bonus||'基础修炼武器'),node('p','',item.equippedSlot!==null&&item.equippedSlot!==undefined?'当前已装备，可先卸下后换位置。':'选择下面的位置穿戴。'));
+    if(item){detail.append(node('b','',item.name+' · Lv'+item.levelReq));const bonus=Object.entries(item.bonuses||{}).filter(([,v])=>v>0).map(([key,value])=>({stamina:'体力',strength:'力量',agility:'敏捷'}[key]||key)+' +'+value).join('　');if(bookView&&item.description&&item.type!=='mask')detail.append(node('p','',item.description));detail.append(node('p','',bonus||'基础修炼武器'),node('p','',item.equippedSlot!==null&&item.equippedSlot!==undefined?(item.type==='mask'?'卸下面具会恢复原来的昆塔形象。':'当前已装备，可先卸下后换位置。'):(item.type==='mask'?'戴上会替换当前面具，不影响盒帽。':'选择下面的位置穿戴。')));
       const controls=node('div','ak-equip-options');if(item.equippedSlot!==null&&item.equippedSlot!==undefined)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'ak-button',state.busy||!!retryBody||pendingUpdate()));
-      else {const slots=item.type==='weapon'?['weapon']:item.type==='talisman'?['talisman']:state.slots.filter(s=>s.unlocked).map(s=>s.index);for(const slot of slots){if(selectedSlot!==null&&slot!==selectedSlot)continue;controls.append(button(slot==='weapon'?'装备主武器':slot==='talisman'?'装备主法宝':'辅助位 '+(slot+1),()=>mutate('equip',{instanceId:item.instanceId,slot}),'ak-button primary',state.busy||!!retryBody||pendingUpdate()||state.level<item.levelReq));}}detail.append(controls);
+      else {const slots=item.type==='auxiliary'?state.slots.filter(s=>s.unlocked).map(s=>s.index):[item.type];for(const slot of slots){if(selectedSlot!==null&&slot!==selectedSlot)continue;controls.append(button(slot==='weapon'?'装备主武器':slot==='talisman'?'装备主法宝':slot==='mask'?'戴上面具':'辅助位 '+(slot+1),()=>mutate('equip',{instanceId:item.instanceId,slot}),'ak-button primary',state.busy||!!retryBody||pendingUpdate()||state.level<item.levelReq));}}detail.append(controls);
     }else detail.append(node('p','ak-empty','背包中暂无这一类装备。完成修炼可以获得新装备。'));
-    if(selectedSlot!==null){const worn=selectedSlot==='weapon'||selectedSlot==='talisman'?state.loadout[selectedSlot]:state.loadout.auxiliary[selectedSlot];if(worn&&!item)detail.append(button('卸下 '+worn.name,()=>mutate('unequip',{slot:selectedSlot}),'ak-button',state.busy||!!retryBody||pendingUpdate()));}
+    if(selectedSlot!==null){const worn=typeof selectedSlot==='string'?state.loadout[selectedSlot]:state.loadout.auxiliary[selectedSlot];if(worn&&!item)detail.append(button('卸下 '+worn.name,()=>mutate('unequip',{slot:selectedSlot}),'ak-button',state.busy||!!retryBody||pendingUpdate()));}
     panel.append(detail);
   }
   function practice(){
     const panel=dialogBox('道场修炼'),b=state.practice;
     const cost=Number.isSafeInteger(catalog?.rules?.combatEnergy)?catalog.rules.combatEnergy:5;
     if(!b){panel.append(node('p','','每次修炼消耗 '+cost+' 点精力。使用当前装备与修炼木偶对战。至少使用一次武器攻击并获胜，才计入合格胜利。每天前 5 场合格胜利各可获得 25 点昆塔经验。'+(state.nextLevelXp===null?'已达最高等级，不再增加经验。':'今日还能获得经验 '+state.practiceProgress.xpWinsRemaining+' 次。')));panel.append(button('开始修炼',()=>mutate('startPractice'),'ak-button primary',state.busy||!!retryBody||pendingUpdate()));return;}
-    const arena=node('div','ak-arena');for(const [isMe,name,hp,max] of [[true,person?.name||'我的昆塔',b.playerHp,b.playerMaxHp],[false,b.enemyName||'修炼木偶',b.enemyHp,b.enemyMaxHp]]){const f=node('div','ak-fighter');f.append(node('b','',name));if(isMe){const c=node('canvas');c.width=120;c.height=152;f.append(c);root.BoxKuntaAppearance?.draw(c,state.avatar||person?.kuntaAppearance);}else {const img=node('img');img.src='/legacy/map/npc/ironGuard.png';img.alt=name;f.append(img);}const track=node('div','ak-hp'),fill=node('i');fill.style.width=Math.max(0,Math.min(100,hp/max*100))+'%';track.append(fill);f.append(track,node('span','',hp+' / '+max));arena.append(f);if(isMe)arena.append(node('b','','VS'));}panel.append(arena);
+    const arena=node('div','ak-arena');for(const [isMe,name,hp,max] of [[true,person?.name||'我的昆塔',b.playerHp,b.playerMaxHp],[false,b.enemyName||'修炼木偶',b.enemyHp,b.enemyMaxHp]]){const f=node('div','ak-fighter');f.append(node('b','',name));if(isMe){const c=node('canvas');c.width=120;c.height=152;f.append(c);if(!root.BoxKuntaCard.paintMask?.(c,b.combat?.equipment?.mask??state.loadout?.mask))root.BoxKuntaAppearance?.draw(c,state.avatar||person?.kuntaAppearance);}else {const img=node('img');img.src='/legacy/map/npc/ironGuard.png';img.alt=name;f.append(img);}const track=node('div','ak-hp'),fill=node('i');fill.style.width=Math.max(0,Math.min(100,hp/max*100))+'%';track.append(fill);f.append(track,node('span','',hp+' / '+max));arena.append(f);if(isMe)arena.append(node('b','','VS'));}panel.append(arena);
     const log=node('div','ak-log');for(const line of b.log||[])log.append(node('p','',line));panel.append(log);const controls=node('div','ak-controls');
     if(b.status==='active'){
       const waiting=b.nextTurnAt>time(),blocked=!!retryBody||pendingUpdate(),turn=move=>mutate('turn',{battleId:b.id,turn:b.turn,move});controls.append(button('武器攻击',()=>turn('attack'),'ak-button primary',waiting||blocked),button('格挡',()=>turn('defend'),'ak-button',waiting||blocked),button('凝神',()=>turn('focus'),'ak-button',waiting||blocked||b.focusUsed),button('结束修炼',()=>mutate('abandon',{battleId:b.id}),'ak-button',blocked));
@@ -77,7 +77,7 @@
       if(b.status==='won'&&receipt?.xpAdded===0){let reason='';if(receipt.qualified===false)reason='本场未使用武器攻击，不计入合格胜利，也不获得经验或首胜装备。';else if(receipt.qualified===true){if(b.growth?.xpQuotaUsed===false)reason='今日经验次数已用完，本场不再增加经验。首胜装备按终身合格胜利次数计算。';else if(state.nextLevelXp===null)reason='已达最高等级，本场不再增加经验。';}if(reason)panel.append(node('p','ak-result',reason));}
       controls.append(node('span','','消耗 '+cost+' 点精力'),button('再练一次',()=>mutate('startPractice'),'ak-button primary',state.busy||!!retryBody||pendingUpdate()),button('查看装备',()=>openBag(),'ak-button',!!retryBody));}panel.append(controls);
   }
-  function rules(){const panel=dialogBox('修炼说明'),copy=node('div','ak-rule-copy');const lines=['昆塔的装备和经验按账号保存。主武器、主法宝和十二个辅助位分别穿戴，已锁定的辅助位升级后开放。','修炼中至少使用一次武器攻击并获胜，才计入合格胜利。每天前 5 场合格胜利各可获得 25 点昆塔经验，达到最高等级后不再增加经验。终身前三次合格胜利分别获得体力护符、修炼竹剑和敏捷护符。','昆塔等级与公民等级、使命章节等级分别成长。进行修炼或等待好友挑战时不能换装备。好友对战采用接受时双方的装备，不发经验或物品。','完成隐卫使命的前三节可以获得密令，另有女巫扫把、密道徽章和盒币。请在使命书中完成对应小节，装备会放入昆塔背包。','实际修炼与使命之塔每次消耗5点精力，3分钟恢复1点。可以在隐卫道场点太极鼓查看训练和使用药水。','本玩法的成长曲线、物品属性和槽位开放等级采用本地重建规则，原视频未展示完整公式。'];for(const text of lines)copy.append(node('p','',text));if(catalog?.rules)copy.append(node('p','','辅助位开放等级：'+(catalog.rules.slotUnlockLevels||[1,1,8,10,12,14,16,18,20,22,24,26]).join('、')));panel.append(copy);}
+  function rules(){const panel=dialogBox('修炼说明'),copy=node('div','ak-rule-copy');const lines=['昆塔的装备和经验按账号保存。主武器、主法宝、面具和十二个辅助位分别穿戴，已锁定的辅助位升级后开放。','修炼中至少使用一次武器攻击并获胜，才计入合格胜利。每天前 5 场合格胜利各可获得 25 点昆塔经验，达到最高等级后不再增加经验。终身前三次合格胜利分别获得体力护符、修炼竹剑和敏捷护符。','昆塔等级与公民等级、使命章节等级分别成长。进行修炼或等待好友挑战时不能换装备。好友对战采用接受时双方的装备，不发经验或物品。','完成隐卫使命的前三节可以获得密令，另有女巫扫把、密道徽章和盒币。请在使命书中完成对应小节，装备会放入昆塔背包。','实际修炼与使命之塔每次消耗5点精力，3分钟恢复1点。可以在隐卫道场点太极鼓查看训练和使用药水。','本玩法的成长曲线、物品属性和槽位开放等级采用本地重建规则，原视频未展示完整公式。'];for(const text of lines)copy.append(node('p','',text));if(catalog?.rules)copy.append(node('p','','辅助位开放等级：'+(catalog.rules.slotUnlockLevels||[1,1,8,10,12,14,16,18,20,22,24,26]).join('、')));panel.append(copy);}
   // 05:10 in episode 2 is the red bag, not the public name card.
   // Both views share the same authenticated Kunta read, mutation and retry path.
   let bookView=root.location.search==='?view=bag',category='all',memberOnly=false,leaf=0,resource=null;
@@ -195,7 +195,7 @@
   }
   function bookItem(item){
     const b=button('',()=>{
-      if(item.instanceId){selectedSlot=null;selected=item.instanceId;dialog='bag';}
+      if(item.instanceId){selectedSlot=item.type==='mask'?'mask':null;selected=item.instanceId;dialog='bag';}
       else{resource=item.itemId;dialog='supply';}
       render();
     },'ak-pocket-cell occupied',locked());
@@ -284,7 +284,7 @@
     const rings=node('div','ak-spine'),emblem=node('span','ak-emblem'),badge=node('canvas');
     for(let i=0;i<10;i++)rings.append(node('i'));
     badge.width=100;badge.height=92;badge.setAttribute('aria-hidden','true');
-    root.BoxKuntaAppearance?.draw(badge,state.avatar);emblem.append(badge);combat.append(emblem);
+    if(!root.BoxKuntaCard.paintMask?.(badge,state.loadout?.mask))root.BoxKuntaAppearance?.draw(badge,state.avatar);emblem.append(badge);combat.append(emblem);
     book.append(rings,node('h2','ak-title','隐卫背包'),card);
     const liveCard=state.supplies?.active;
     const shop=button('补给站',openSupply,'ak-supply-link'+(liveCard?' active':''),locked());
@@ -310,7 +310,7 @@
     for(const [key,label,art] of [
       ['all','所有物品','assets/kunta-equipment-v1/training-seal.svg'],['weapon','武器','assets/reward-wood-preview-v2.png'],
       ['gear','法宝和法具','assets/reward-badge-preview-v2.png'],['tonic','恢复精力','/legacy/UI/item/medium-potion.svg'],
-      ['material','材料','assets/dojo-mud.svg']
+      ['material','材料','assets/dojo-mud.svg'],['mask','面具','assets/kunta-equipment-v1/mask-guanhai.svg']
     ]){
       const b=button('',()=>{category=key;leaf=0;notice='';render();},'ak-spur '+key,locked());
       b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(category===key));b.append(picture(art,label));right.append(b);
@@ -323,6 +323,8 @@
     for(let i=0;i<20;i++){
       const item=items[leaf*20+i];grid.append(item?bookItem(item):node('span','ak-pocket-cell empty'));
     }
+    if(category==='mask'&&!items.length&&!memberOnly)
+      book.append(node('p','ak-mask-tip','击败吐哈拉沙漠的张梁、金字塔的张角或白蚁窝的张宝，有机会获得面具。'));
     const footer=node('div','ak-page-turn');
     footer.append(button('上一页',()=>{leaf--;render();},'ak-prev',leaf===0||locked()),node('b','',(leaf+1)+'/'+pages),
       button('下一页',()=>{leaf++;render();},'ak-next',leaf===pages-1||locked()));
@@ -332,7 +334,7 @@
   }
   function nameCard(){
     const book=node('section','social-card-book ak-book');book.setAttribute('aria-label','我的昆塔名片');book.append(node('div','social-card-binding-art'),node('div','social-card-title-cover'),node('h2','social-card-title',(person?.name||profile()?.name||'盒子')+' 的名片'),button('关闭',close,'social-card-close'));
-    const photo=node('div','social-card-photo ak-photo'),canvas=node('canvas');canvas.width=165;canvas.height=139;photo.append(canvas);if(!root.BoxKuntaAppearance?.draw(canvas,state?.avatar||person?.kuntaAppearance))photo.append(node('div','ak-photo-placeholder','?'));book.append(photo,node('div','social-card-name',person?.name||profile()?.name||''));const bio=node('div','ak-bio');bio.append(node('div','','盒号：'+actor),node('div','','公民：Lv'+(person?.progress?.level??'—')+'　荣誉：'+(person?.progress?.honor??'—')),node('div','','昆塔：'+(state?'Lv'+state.level:'尚未登记')));book.append(bio);
+    const photo=node('div','social-card-photo ak-photo'),canvas=node('canvas');canvas.width=165;canvas.height=139;photo.append(canvas);if(!root.BoxKuntaCard.paintMask?.(canvas,state?.loadout?.mask)&&!root.BoxKuntaAppearance?.draw(canvas,state?.avatar||person?.kuntaAppearance))photo.append(node('div','ak-photo-placeholder','?'));book.append(photo,node('div','social-card-name',person?.name||profile()?.name||''));const bio=node('div','ak-bio');bio.append(node('div','','盒号：'+actor),node('div','','公民：Lv'+(person?.progress?.level??'—')+'　荣誉：'+(person?.progress?.honor??'—')),node('div','','昆塔：'+(state?'Lv'+state.level:'尚未登记')));book.append(bio);
     const journey=node('div','ak-journey');journey.append(node('p','','合格胜利：'+(state?.practiceProgress?.qualifiedWins??'—')+' 次'),node('p','','今日可获经验：'+(state?.nextLevelXp===null?'已达最高等级':(state?.practiceProgress?.xpWinsRemaining??'—')+' 次')));if(state)journey.append(node('p','',state.nextLevelXp===null?'已达最高等级':'经验：'+state.xp+' / '+state.nextLevelXp));journey.append(node('p','',state?'密令：'+(state.secretOrders??0)+'　精力：'+(state.dojo?.energy??'—')+' / 100':'点击右页装备格查看或换装。'));book.append(journey);
     book.append(characterCard());
     if(!state){const enroll=node('div','ak-enroll');enroll.append(node('p','','成为隐卫后领取修炼木剑和修炼符，开始装备与修炼。'));if(enrollment?.eligible)enroll.append(button('成为隐卫',()=>mutate('enroll'),'ak-button primary',!!retryBody||pendingUpdate()));else enroll.append(button(scene==='midao'?'与守卫交谈':'前往密道',()=>scene==='midao'?page('missions'):navigate('midao'),'ak-button primary',!!retryBody));book.append(enroll);}

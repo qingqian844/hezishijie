@@ -162,3 +162,5 @@
 .ak-supply-active,.ak-exchange .ak-relic-tip{text-align:center;margin:8px 0 0;color:#264566;font:bold 15px/21px 'Microsoft YaHei',sans-serif}
 .ak-exchange .ak-relic-tip{margin:3px 0 0;font:13px/20px 'Microsoft YaHei',sans-serif}
 .ak-status.over{top:566px}
+
+.ak-mask-tip{position:absolute;left:452px;top:166px;width:288px;margin:0;border-radius:13px;box-shadow:0 2px 4px #09508780;background:#fff7d9;border:2px solid #d8a654;color:#694122;font:bold 15px/24px "Microsoft YaHei",sans-serif;padding:11px 18px;pointer-events:none;z-index:2}

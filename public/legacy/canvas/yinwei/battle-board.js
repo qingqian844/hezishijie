@@ -11,6 +11,10 @@
   function prizeIcon(label,src){
     const img=node('img');img.src=src;img.title=label;img.alt=label;return img;
   }
+  function drawFighter(c,person,avatar=person.avatar){
+    const mask=person.loadout?.mask??person.kunta?.loadout?.mask;
+    if(!root.BoxKuntaCard?.paintMask?.(c,mask))root.BoxKuntaAppearance?.draw(c,avatar);
+  }
   function figure(cls,person){
     const e=node('div',cls),fighter=cls.includes('tw-fighter'),body=fighter?node('div','tw-pose'):e;
     if(fighter)e.append(node('span','tw-ground-shadow'),body);
@@ -18,7 +22,7 @@
       const img=node('img');img.alt=person.name;img.src=person.art;body.append(img);
     }else{
       const c=node('canvas');c.width=165;c.height=205;body.append(c);
-      root.BoxKuntaAppearance?.draw(c,person.avatar);
+      drawFighter(c,person);
       const weapon=person.loadout?.weapon;
       if(fighter&&weapon){
         const item=node('span','tw-held-equipment');item.setAttribute('aria-label',weapon.name);
@@ -58,13 +62,14 @@
         const cell=node('span','tw-material');cell.append(prizeIcon(item.name,item.art),node('b','',item.count));
         cell.title=item.name+' × '+item.count;grid.append(cell);continue;
       }
-      const b=button('',()=>{selectedItem=item.instanceId;slot=null;dialog='bag';render();},'tw-bag-item',state.busy||blocked());
+      const b=button('',()=>{selectedItem=item.instanceId;slot=item.type==='mask'?'mask':null;dialog='bag';render();},'tw-bag-item',state.busy||blocked());
       const name=item.name+(item.equippedSlot!=null?' · 已装备':'');
       b.title=name;b.setAttribute('aria-label',name);b.append(icon(item));
       if(item.equippedSlot!=null)b.append(node('small','','✓'));
       grid.append(b);
     }
     strip.append(tabs,grid);
+    if(tab==='mask'&&!list.length)strip.append(node('p','tw-empty-masks','去吐哈拉沙漠、金字塔或白蚁窝挑战黄巾怪，有机会获得面具。'));
     if(maxPage)for(const [step,label] of [[-1,'上一页'],[1,'下一页']])
       strip.append(button(label,()=>{page+=step;render();},'tw-page '+(step<0?'previous':'next'),page+step<0||page+step>maxPage));
     app.append(strip);
@@ -136,13 +141,13 @@
       p.append(grid);
       const item=allowed.find(x=>x.instanceId===selectedItem),controls=node('div','tw-buttons');
       if(item){
-        p.append(node('p','',item.name+' · Lv'+item.levelReq));
+        p.append(node('p','',item.name+' · Lv'+item.levelReq+(item.type==='mask'&&item.description?'　'+item.description:'')));
         if(item.equippedSlot!=null)controls.append(button('卸下',()=>mutate('unequip',{slot:item.equippedSlot}),'tw-button',state.busy||blocked()));
         else{
           const slots=item.type==='auxiliary'?state.slots.filter(s=>s.unlocked).map(s=>s.index):[item.type];
           for(const dest of slots){
             if(slot!==null&&slot!==dest)continue;
-            controls.append(button(dest==='weapon'?'装备主武器':dest==='talisman'?'装备主法宝':'辅助位 '+(dest+1),
+            controls.append(button(dest==='weapon'?'装备主武器':dest==='talisman'?'装备主法宝':dest==='mask'?'戴上面具':'辅助位 '+(dest+1),
              ()=>mutate('equip',{instanceId:item.instanceId,slot:dest}),'tw-button primary',state.busy||blocked()||state.level<item.levelReq));
           }
         }
@@ -183,7 +188,7 @@
     const stage=node('section','tw-combat-stage'),bg=node('img','tw-arena'),hud=node('div','tw-hud');
     const strip=node('img','tw-hud-art'),live=node('div','tw-live');
     stage.setAttribute('aria-label',label);stage.dataset.battleId=battleId;
-    bg.src='assets/episode2/arena-'+art+'-v1.png';bg.alt=alt;strip.src='assets/episode2/battle-hud-v1.png';strip.alt='';
+    bg.src=art==='meadow'?'assets/arena-meadow.svg':'assets/episode2/arena-'+art+'-v1.png';bg.alt=alt;strip.src='assets/episode2/battle-hud-v1.png';strip.alt='';
     const stats={},actors={},people={me,enemy},portrait=figure('tw-portrait me',me);
     hud.append(portrait,figure('tw-portrait enemy',enemy),strip,node('b','tw-vs','VS'));
     for(const [side,person] of Object.entries(people)){
@@ -207,7 +212,7 @@
     stage.append(bg,hud,actors.me,actors.enemy,live);app.append(stage);
     const motion=root.BoxTowerMotion?.create({stage,actors,paintDefeat(side,defeated){
       const person=people[side];
-      if(!person.art)root.BoxKuntaAppearance?.draw(actors[side].querySelector('canvas'),
+      if(!person.art)drawFighter(actors[side].querySelector('canvas'),person,
        defeated?{...person.avatar,eye:4,mouth:3,brow:2}:person.avatar);
     }});
     function update(hp,avatar){
@@ -221,8 +226,8 @@
         hpbar.setAttribute('aria-valuetext',hpbar.title);
       }
       if(avatar&&JSON.stringify(avatar)!==JSON.stringify(me.avatar)){
-        me.avatar=avatar;root.BoxKuntaAppearance?.draw(actors.me.querySelector('canvas'),avatar);
-        root.BoxKuntaAppearance?.draw(portrait.querySelector('canvas'),avatar);
+        me.avatar=avatar;drawFighter(actors.me.querySelector('canvas'),me);
+        drawFighter(portrait.querySelector('canvas'),me);
       }
     }
     return {key,stage,live,...actors,stats,portrait,entered:false,motion,update};

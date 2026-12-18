@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="160" viewBox="0 0 144 160">
+ <title>张宝 · 白蚁窝守卫</title>
+ <defs>
+  <linearGradient id="gold" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#fff68c"/><stop offset="0.50" stop-color="#fbc717"/><stop offset="1.00" stop-color="#dd7c08"/></linearGradient>
+  <linearGradient id="cloth" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#ffdea4"/><stop offset="0.50" stop-color="#ffb323"/><stop offset="1.00" stop-color="#cb7514"/></linearGradient>
+  <linearGradient id="coat" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#83b99a"/><stop offset="0.50" stop-color="#418678"/><stop offset="1.00" stop-color="#1d5051"/></linearGradient>
+  <linearGradient id="linen" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#fffad8"/><stop offset="0.50" stop-color="#efdaa2"/><stop offset="1.00" stop-color="#bb7a40"/></linearGradient>
+  <linearGradient id="shoes" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#a75f35"/><stop offset="1.00" stop-color="#6d382f"/></linearGradient>
+ </defs>
+ <g stroke="#3f2630" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="url(#shoes)" d="M50 125v11q-24 2-17 15h29l7-19 8-2 4 21h33q1-15-19-14l-2-15Z"/>
+  <path fill="url(#linen)" d="M42 99q-17 26 4 34l16-1 8-14 8 15 24-3 5-18-11-13Z"/>
+  <path fill="url(#coat)" d="M48 60 19 82l-7 16 23 14 10-11-5 9 22 5 10-17 9 17 23-8-11-17 19 8 10-23-34-16Z"/>
+  <path fill="#fff7dd" d="m49 62 15 21-8 24h9l12-21-20-26Zm35-5-13 15 5 11 18-21Z"/>
+  <path fill="url(#gold)" d="M43 84q36 11 56-1l2 12q-25 9-61-1Z"/>
+  <circle cx="71" cy="92" r="7" fill="#f18e20"/>
+  <path fill="#ffc188" d="M13 92q-9 14 11 21l8-8Zm96-15q20-10 21 11-5 14-20 4Z"/>
+  <path fill="#af7541" d="m126 33 7 2-13 107-7 4Z"/>
+  <path fill="url(#gold)" d="M129 14q20 20 3 30l-19-1-6-22 9 9q6 1 13-16Z"/>
+  <path fill="url(#cloth)" d="M47 29 20 18l5 19L5 48l30 8 9-11Z"/>
+  <path fill="#2b2838" d="M33 36q-10 32 30 42 36 1 39-37Z"/>
+  <path fill="#fff797" stroke="none" d="M39 46q11 24 25 9Zm57-1q-9 25-23 10Z"/>
+  <path fill="url(#linen)" d="M29 56Q13 15 59 8q49-7 49 34l-4 17-6-15q-38-4-69 12Z"/>
+  <path fill="url(#cloth)" d="M30 42q4-25 45-34l21 7Q63 16 30 42Zm5-18Q62 44 107 43l-1-12Q68 29 46 12Zm7 35q28 14 53-2L85 75q-32 9-43-16Z"/>
+  <path fill="none" stroke="#be7a33" stroke-width="3" d="M33 49q12-10 40-11M57 70q11 3 22-1"/>
+ </g>
+</svg>

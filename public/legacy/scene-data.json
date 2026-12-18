@@ -1710,6 +1710,11 @@
         "id": "getGuardCap",
         "type": 0,
         "label": "领取绿色小卫士"
+      },
+      {
+        "id": "expedition2301",
+        "type": 0,
+        "label": "张梁 Lv1"
       }
     ],
     "doors": [
@@ -1778,6 +1783,11 @@
         "id": "zuma",
         "type": 3,
         "label": "赛特的魔球"
+      },
+      {
+        "id": "expedition2302",
+        "type": 0,
+        "label": "张角 Lv6"
       }
     ],
     "doors": [
@@ -1881,6 +1891,11 @@
         "id": "antMarket",
         "type": 0,
         "label": "蚂蚁商城"
+      },
+      {
+        "id": "expedition2303",
+        "type": 0,
+        "label": "张宝 Lv3"
       }
     ],
     "doors": [

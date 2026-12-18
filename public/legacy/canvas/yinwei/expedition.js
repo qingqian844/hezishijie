@@ -23,7 +23,7 @@
  const earned=t=>!!(t&&Object.hasOwn(k?.explored??{},t.key));
  const open=(row,i)=>i===0||earned(row.stages[i-1]);
  function rewardText(t){
-  if(earned(t))return '已通关 · 再次挑战不重复发奖';
+  if(earned(t))return t.maskPool?'已通关 · '+maskProgress(t):'已通关 · 再次挑战不重复发奖';
   const item=t.itemId?'，点亮图鉴':'';
   const n=t.xp*(k.supplies?.active?.effect==='xp'?k.supplies.active.factor:1);
   const {maxLevel,xpBase,xpPerLevel}=data.growth??{};
@@ -95,7 +95,7 @@
   if(!live()||busy||retry)return;
   const n=++serial;busy=true;auto=false;stopMotion();problem=message;render();
   try{
-   const [catalog,result]=await Promise.all([data??request('/catalog').then(r=>({...r.expeditions,growth:r.rules})),request('')]);
+   const [catalog,result]=await Promise.all([data??request('/catalog').then(r=>({...r.expeditions,growth:r.rules,masks:(r.items||[]).filter(i=>i.type==='mask')})),request('')]);
    if(!live()||n!==serial)return;
    adopt(result,catalog);
    if(stale())throw Error('还有更新的探险记录，请重新读取。');
@@ -308,13 +308,34 @@
   strip.append(detail,bonus,go);
   scene.append(quit,strip);app.append(scene);
  }
+ function maskProgress(t){
+  if(t.maskPool.every(id=>k.bag.some(i=>i.itemId===id)))return '三款面具已集齐';
+  const next=3-(k.explored[t.key]?.misses||0);
+  return next===1?'再胜一次必得新面具':'至多再胜 '+next+' 次可得新面具';
+ }
+ function maskPrizes(right,t){
+  right.append(el('h2','','勇斗黄巾怪'));
+  const rack=el('div','ex-masks');
+  for(const id of t.maskPool){
+   const item=data.masks.find(m=>m.itemId===id);
+   if(!item)continue;
+   const held=k.bag.find(i=>i.itemId===id),tile=el('div',held?'obtained':'');
+   tile.title=item.description;
+   tile.append(root.BoxKuntaCard.icon(item),el('b','',item.name.replace(/面具$/,'')),
+    el('small','',held?held.equippedSlot==='mask'?'已佩戴':'已获得':'待收集'));
+   rack.append(tile);
+  }
+  right.append(rack,el('p','ex-mask-odds','每次胜利有 1/3 机会获得未收集的面具。同一守卫连续两次未掉落，下次获胜必得。'),
+   el('p','ex-mask-note','张飞面具仅限密使，本地不发放。掉率与保底为本地规则。'));
+ }
  function guard(row,t){
   const panel=el('section','ex-route');
   panel.append(el('h1','',row.name),el('p','ex-place',data.habitats[row.scene]+'　·　守卫挑战'));
   const left=el('div','ex-portrait'),sign=el('b','',t.name+'　Lv'+t.level);
   left.append(image(t),sign,el('p','','体力 '+t.combat.maxHp+'　攻击 '+t.combat.attackDamage+'　护甲 '+t.combat.guard));
   const right=el('div','ex-plan');
-  right.append(el('h2','','守卫切磋'),el('p','ex-field','和'+row.name+'切磋，试试你的昆塔。完成这场挑战不需要选入口，也不会消耗探险图鉴中的藏品。'));
+  if(row.maskPool)maskPrizes(right,t);
+  else right.append(el('h2','','守卫切磋'),el('p','ex-field','和'+row.name+'切磋，试试你的昆塔。完成这场挑战不需要选入口，也不会消耗探险图鉴中的藏品。'));
   right.append(el('p','ex-prize',rewardText(t)));
   const main=el('div','ex-main'),bar=el('div','ex-bottom');main.append(left,right);
   const cost=data.rules.energy;
@@ -339,7 +360,7 @@
   const actions=el('nav','ex-ready');
   actions.append(button('重选',()=>change('route'),'ex-mini',blocked()),
     el('p','','体力 '+own.stamina+'　武器伤害 '+Math.max(1,k.combat.attackDamage+(entry===1?2:0)-t.combat.guard)+
-     '　·　'+(k.busy?'请先完成其他战斗':earned(t)?'已获得过本关奖励':classmate?'守卫切磋不推进教学楼关卡':'首次获胜可收录到探险记录')));
+     '　·　'+(k.busy?'请先完成其他战斗':t.maskPool?maskProgress(t):earned(t)?'已获得过本关奖励':classmate?'守卫切磋不推进教学楼关卡':'首次获胜可收录到探险记录')));
   app.append(actions);
  }
  function beginTurn(move){
@@ -353,7 +374,14 @@
   const panel=root.BoxBattleBoard.panel(title,'ex-result',parent),controls=el('nav');
   panel.append(image(b.target),el('b','',b.target.name+(b.target.depth?' · 第 '+b.target.depth+' 关':'')));
   panel.append(el('p','',r.first?(r.xpAdded?'经验 +'+r.xpAdded:'昆塔已满级')+(r.itemId?'　图鉴新增：'+b.target.grade+'藏品'+(r.material?'　'+r.material.name+' ×'+r.material.quantity:''):'　首次击败守卫'):
-   won?'本关已通关，不重复发奖。':'本次没有获得奖励。'));
+   won?r.maskResult?'已通关 · 本次不再增加经验':'本关已通关，不重复发奖。':'本次没有获得奖励。'));
+  if(won&&r.maskResult){
+   const msg=r.mask?'获得'+r.mask.name+'！可在备战或隐卫背包的「面具」栏佩戴。':
+    r.maskResult==='miss'?'本次未掉落 · '+maskProgress(b.target):'三款面具已集齐，不会重复发放。';
+   const line=el('div','ex-mask-receipt');
+   if(r.mask)line.append(root.BoxKuntaCard.icon(r.mask));
+   line.append(el('b','',msg));panel.append(line);
+  }
   controls.append(button(won&&route()?.id===b.target.id&&route().stages.length>b.target.depth&&b.target.depth?'下一关':'重新选择',()=>{
    if(!classmate)selectDepth();
    if(won&&route()?.id===b.target.id&&b.target.depth&&b.target.depth<route().stages.length)selected=b.target.depth;

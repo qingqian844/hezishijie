@@ -21,10 +21,10 @@ export function kuntaItemProjection(row,{privateFields=false,equippedSlot=null}=
 export function deriveKuntaCombat(state,rows){
  if(state?.schemaVersion!==1||state.rulesVersion!==R.version||!Number.isSafeInteger(state.revision)||state.revision<0||!Number.isSafeInteger(state.qualifiedWins)||state.qualifiedWins<0||!Number.isSafeInteger(state.chapterCount)||state.chapterCount<0)invalid();
  const growth=kuntaGrowth(state.totalXp),loadout=state.loadout;
- if(!loadout||!Array.isArray(loadout.auxiliary)||loadout.auxiliary.length!==12||Object.keys(loadout).some(key=>!['weapon','talisman','auxiliary'].includes(key)))invalid();
+ if(!loadout||!Array.isArray(loadout.auxiliary)||loadout.auxiliary.length!==12||Object.keys(loadout).some(key=>!['weapon','talisman','mask','auxiliary'].includes(key)))invalid();
  const owned=new Map(rows.map(row=>[row.instance_id,row]));if(owned.size!==rows.length)invalid();
  const seen=new Set(),bonus={stamina:0,strength:0,agility:0},privateLoadout={weapon:null,talisman:null,auxiliary:[]},publicLoadout={weapon:null,talisman:null,auxiliary:[]};
- for(const [slot,instanceId]of [['weapon',loadout.weapon],['talisman',loadout.talisman],...loadout.auxiliary.map((id,index)=>[index,id])]){
+ for(const [slot,instanceId]of [['weapon',loadout.weapon],['talisman',loadout.talisman],['mask',loadout.mask??null],...loadout.auxiliary.map((id,index)=>[index,id])]){
   let own=null,pub=null;if(instanceId!==null){const row=owned.get(instanceId),template=KUNTA_ITEM_BY_ID.get(row?.item_id),type=typeof slot==='number'?'auxiliary':slot;
    if(typeof instanceId!=='string'||!row||seen.has(instanceId)||!template||template.type!==type||template.levelReq>growth.level||(typeof slot==='number'&&R.slotUnlockLevels[slot]>growth.level))invalid();
    seen.add(instanceId);own=kuntaItemProjection(row,{privateFields:true,equippedSlot:slot});pub=kuntaItemProjection(row);

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="160" viewBox="0 0 144 160">
+ <title>张角 · 黄巾法师</title>
+ <defs>
+  <linearGradient id="gold" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#fff68c"/><stop offset="0.50" stop-color="#fbc717"/><stop offset="1.00" stop-color="#dd7c08"/></linearGradient>
+  <linearGradient id="cloth" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#ffdea4"/><stop offset="0.50" stop-color="#ffb323"/><stop offset="1.00" stop-color="#cb7514"/></linearGradient>
+  <linearGradient id="robe" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#ad7de6"/><stop offset="0.50" stop-color="#673880"/><stop offset="1.00" stop-color="#321d5d"/></linearGradient>
+  <linearGradient id="beard" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#fffcf1"/><stop offset="0.50" stop-color="#e2e4fd"/><stop offset="1.00" stop-color="#9ea1ca"/></linearGradient>
+  <linearGradient id="skin" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#ffd08d"/><stop offset="1.00" stop-color="#ea8652"/></linearGradient>
+ </defs>
+ <g stroke="#3f2630" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="url(#robe)" d="M52 84 16 94 7 129l19 1 12-16-17 23q53 26 100-2l-14-21 19 10 10-29-37-14-19-4Z"/>
+  <path fill="none" stroke="#ffda51" stroke-width="5" d="M31 133q41 17 82-1M48 101l20 32 30-39"/>
+  <path fill="url(#skin)" d="M26 97Q4 78 7 105q5 21 19 4Zm78 6q17-28 24-3-5 18-18 18Z"/>
+  <path d="M121 44q-7 47-2 101h8q-3-41 2-102Z" fill="#c57336"/>
+  <path fill="url(#gold)" d="M123 19q-21 2-10 22l12 13 12-12q11-18-9-24l-5 11 5 9-9-4Z"/>
+  <path fill="url(#beard)" d="M34 51q-19 19 0 46L24 92q15 29 34 29l-5 18 21 14 19-29-8 1q22-15 20-37l-13 10q15-24 8-44Z"/>
+  <path fill="url(#skin)" d="M34 51q-8 40 35 43 36-4 31-40l-16-11Z"/>
+  <path fill="#3d2a4c" d="m40 62 19 9-7 6-8-4Zm53 1-17 7 4 7 10-5Z"/>
+  <path fill="#fffeea" stroke-width="3" d="M61 68Q43 47 20 58l6 5q19-6 35 5Zm13 1q25-26 37-7l-9 2q-9-5-28 5ZM66 79Q46 73 39 88q-7 17-22 16 17 12 31-4l17-11q17 6 23 13 14 11 25-5-8 2-19-11-6-10-28-7Z"/>
+  <path fill="url(#skin)" d="M61 73q-12 12 3 13 14 0 9-10"/>
+  <path fill="none" stroke="#8c82b0" stroke-width="3" d="M52 108q19 1 18 21m15-22q-6 4-10 14"/>
+  <path fill="url(#robe)" d="M30 49Q49-2 126 7l-9 9 5 8q-33 2-23 27Z"/>
+  <path fill="url(#gold)" d="M18 53q-1-17 35-20 43-4 56 9l-4 14q-47-7-87-3Z"/>
+  <path fill="#ffd329" d="m60 24 13 18-13 16-13-16Z"/>
+  <circle cx="60" cy="42" r="5" fill="#e64834" stroke-width="2"/>
+  <path stroke="#c4a5fe" stroke-width="4" d="M67 23q12-10 30-9"/>
+ </g>
+</svg>

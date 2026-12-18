@@ -71,7 +71,8 @@ test('every visible guard, sign and wreck opens only its own route and is inert 
   load(id);
   assert.equal(api.name,name);
   const scene=api.scenes[id],ids=new Set();
-  if(id!=='blackHole'){
+  if(['6','pyramid','termitarium'].includes(id))assert.equal(api.assetFor(id),'/map/'+id+'.jpg');
+  else if(id!=='blackHole'){
    assert.equal(api.assetFor(id),'/legacy/world-atlas/assets/scenes/'+id+'.jpg');
    assert.ok(existsSync(new URL('../public'+api.assetFor(id),import.meta.url)));
   }
@@ -98,9 +99,9 @@ test('every visible guard, sign and wreck opens only its own route and is inert 
  assert.equal(opened.length,stale.length);assert.deepEqual(exits,[]);
 });
 
-test('all 84 collection portraits and the 12 sentry types resolve to local, self-contained vectors',()=>{
+test('all 84 collection portraits and the 15 field encounters resolve to local, self-contained vectors',()=>{
  const stages=catalog.areas.flatMap(row=>row.stages);
- assert.equal(stages.length,96);
+ assert.equal(stages.length,99);
  const assets=new Set(stages.map(t=>t.art));assets.add('green-stops');
  for(const art of assets){
   assert.match(art,/^[a-z-]+$/);
@@ -677,4 +678,21 @@ test('中央车站 · 盒子向导独立入口，不覆盖站长与两块榜',()
  for(const id of ['stationMaster','rallyJoin','sharingBoard'])assert.ok(get(id).isConnected);
  guide.click();assert.equal(h.calls.at(-1)[0],'guide');
  const n=h.calls.length;load('2');guide.click();assert.equal(h.calls.length,n);
+});
+
+test('勇斗黄巾怪 · 原场景直达备战，旧门和游戏留在原处，不再响应上个房间的按钮',()=>{
+ const h=traceHotspots(),{load,get,api}=world({handler:h.run});
+ const targets=[['6',2301,'张梁',['pyramid','termitarium','getGuardCap']],['pyramid',2302,'张角',['zuma','pyramidO']],['termitarium',2303,'张宝',['termitariumO','antMarket','antGuard']]];
+ let old;
+ for(const [scene,id,name,doors] of targets){
+  load(scene);const n=h.calls.length;
+  old?.click();assert.equal(h.calls.length,n);
+  for(const door of doors)assert.ok(get(door).isConnected,door);
+  const sign=get('expedition'+id);
+  assert.ok(sign);assert.match(sign.getAttribute('aria-label'),new RegExp(name+' Lv'));
+  assert.ok(api.scenes[scene].ops.find(o=>o.expedition===id).path.art);
+  sign.emit('keydown',{key:'Enter'});assert.equal(h.calls.length,n+1);
+  assert.equal(h.calls.at(-1)[1],'canvas/yinwei/expedition.html?area='+id);
+  old=sign;
+ }
 });

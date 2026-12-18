@@ -1,6 +1,7 @@
 import {ApiError} from './auth.mjs';
 import {freezeCard,multiplier,settleCard} from './kunta-supplies.mjs';
 import {expeditionRules,expeditionTarget} from './expedition-catalog.mjs';
+import {awardMask} from './kunta-masks.mjs';
 import {findMaterial} from './kunta-relics.mjs';
 import {spendEnergy} from './kunta-dojo.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
@@ -36,14 +37,15 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({event,addXp,levelNotifications,uuid,write,now}){
+export function createExpeditions({event,grant,items,addXp,levelNotifications,uuid,write,now}){
  function finish(account,state,status,time){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
   b.status=status;b.endedAt=time;
   const t=b.target,record={kind:'expedition',id:'expedition:'+b.id,outcome:status,
    key:t.key,areaId:t.id,depth:t.depth,scene:t.scene,xpAdded:0,itemId:null,first:false};
-  if(status==='won'&&b.enemyHp===0&&b.attacks>0&&!Object.hasOwn(state.explored??{},t.key)){
+  const won=status==='won'&&b.enemyHp===0&&b.attacks>0;
+  if(won&&!Object.hasOwn(state.explored??{},t.key)){
    const log=state.explored??={};
    log[t.key]={at:time,itemId:t.itemId,receiptId:record.id};
    const material=findMaterial(t.key);
@@ -53,6 +55,9 @@ export function createExpeditions({event,addXp,levelNotifications,uuid,write,now
     record.material={...material,quantity:material.quantity*factor};
    }
    record.first=true;record.itemId=t.itemId;record.xpAdded=addXp(state,t.xp*multiplier(b,'xp'));
+  }
+  if(won&&t.maskPool){
+   awardMask(t.maskPool,items(account),state.explored[t.key],record,id=>grant(account,state,id,record.id));
   }
   settleCard(state,b,record);
   b.receipt=record;

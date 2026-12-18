@@ -25,14 +25,17 @@ const gear=(x,a,hat,rows=[[hat,'装备',0]])=>{
  x.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a);
 };
 
-test('six public stops, fourteen distinct dungeons in source order, 84 non-sequential finds and twelve sentries',t=>{
+test('six public stops and three event locations, 14 dungeons, 84 finds, 12 sentries and three Yellow Turbans',t=>{
  const {x}=adventurer(t),catalog=x.world.kuntaCatalog().expeditions;
- assert.deepEqual(catalog,expeditionCatalog());assert.equal(Object.keys(catalog.habitats).length,6);
+ assert.deepEqual(catalog,expeditionCatalog());assert.equal(Object.keys(catalog.habitats).length,9);
  const routes=catalog.areas.filter(v=>!v.field),field=catalog.areas.filter(v=>v.field);
  assert.deepEqual(routes.map(v=>v.id),[1,5,2,3,11,4,7,12,6,13,10,8,14,9]);
  assert.equal(new Set(routes.map(v=>v.sourceId)).size,14);
  assert.deepEqual(routes.find(v=>v.id===6).stages.map(t=>t.itemId),[62072047,62072048,62072049,62072010,62072050,62072051]);
- const keys=new Set();assert.equal(field.length,12);
+ const keys=new Set();assert.equal(field.filter(v=>!v.maskPool).length,12);
+ assert.deepEqual(field.filter(v=>v.maskPool).map(v=>[v.id,v.scene,v.name]),[
+  [2301,'6','张梁'],[2302,'pyramid','张角'],[2303,'termitarium','张宝']
+ ]);
  for(const area of catalog.areas){
   assert.ok(catalog.habitats[area.scene]);assert.equal(area.stages.length,area.field?1:6);
   for(const [i,v] of area.stages.entries()){
@@ -40,7 +43,7 @@ test('six public stops, fourteen distinct dungeons in source order, 84 non-seque
    if(area.field)assert.equal(v.itemId,null);else assert.ok(v.itemId>=62072003&&v.itemId<=62072091);
   }
  }
- assert.equal(keys.size,96);
+ assert.equal(keys.size,99);
  catalog.areas[0].stages[0].combat.guard=999;catalog.gates[0].name='copy';
  assert.equal(expeditionTarget(1,1).combat.guard,0);assert.equal(expeditionCatalog().gates[0].name,'突击');
 });

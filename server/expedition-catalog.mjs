@@ -2,6 +2,7 @@
 // links a public hub to a fubenType, not directly to the mission tower.
 // The forest's item descriptions say 侏罗森林; its actual gate is 远古地洞.
 // Combat costs, gate effects and XP are local, not recovered server values.
+import {yellowMaskPool} from './kunta-masks.mjs';
 const grades=['普通','优良','精致','稀有','传说','史诗'];
 const gates=[
  {id:1,name:'突击',hint:'每次攻击多造成 2 点伤害'},
@@ -61,19 +62,27 @@ const sentries=[
  [1276,'jurassicForest','部落勇士','warrior','temple'],
  [1277,'jurassicForest','部落酋长','chief','temple']
 ].map(([id,scene,name,art,arena])=>({id,scene,name,art,arena,enemy:name,items:[]}));
-const directory=new Map([...routes,...sentries].map(row=>[row.id,row]));
+// July 2011 event. These local IDs do not consume a dungeon or a tower floor.
+const turbans=[
+ [2301,'6','张梁','zhangliang',1],
+ [2302,'pyramid','张角','zhangjiao',6],
+ [2303,'termitarium','张宝','zhangbao',3]
+].map(([id,scene,name,art,level])=>({id,scene,name,art,level,arena:'meadow',enemy:name,items:[],maskPool:yellowMaskPool}));
+const directory=new Map([...routes,...sentries,...turbans].map(row=>[row.id,row]));
 const habitats={boxSchool:'盒子校园',illusionSwamp:'迷幻沼泽',gravelDesert:'砂砾荒漠',
- deepSea:'深蓝海底',jurassicForest:'侏罗森林',blackHole:'黑洞'};
+ deepSea:'深蓝海底',jurassicForest:'侏罗森林',blackHole:'黑洞',
+ '6':'吐哈拉沙漠',pyramid:'金字塔',termitarium:'白蚁窝'};
 function target(row,depth){
  const {id,scene,name,enemy,art,arena}=row;
  const field=depth===0,heavy=['teacher','chief','crab','cactus','captain','beetle'].includes(art);
  const itemId=row.items[depth-1]??null,grade=grades[depth-1]??null;
- const maxHp=field?(heavy?34:25):22+depth*7+(heavy?6:0);
- const attackDamage=field?(heavy?7:5):4+depth;
- const guard=field?0:Math.floor((depth-1)/2);
+ const maxHp=row.maskPool?20+row.level*5:field?(heavy?34:25):22+depth*7+(heavy?6:0);
+ const attackDamage=row.maskPool?4+row.level:field?(heavy?7:5):4+depth;
+ const guard=row.maskPool?Math.floor(row.level/4):field?0:Math.floor((depth-1)/2);
  return {id,scene,name:enemy,area:name,art,arena,depth,itemId,grade,
   key:field?'sentry:'+id:'item:'+itemId,xp:field?10:10+depth*5,
-  level:field?(heavy?4:2):depth*2,combat:{maxHp,attackDamage,guard,strength:attackDamage,agility:6+depth,attribute:'普通'}};
+  ...(row.maskPool?{maskPool:row.maskPool}:{}),
+  level:row.level??(field?(heavy?4:2):depth*2),combat:{maxHp,attackDamage,guard,strength:attackDamage,agility:6+depth,attribute:'普通'}};
 }
 export function expeditionTarget(id,depth){
  const row=directory.get(id);
@@ -83,7 +92,7 @@ export function expeditionTarget(id,depth){
 export function expeditionCatalog(){
  const areas=[...directory.values()].map(row=>{
   const {id,scene,name,sourceId,art,items}=row;
-  return {id,scene,name,sourceId:sourceId??null,art,field:!items.length,...(items.length?{observation:observations[items[0]]}:{}),
+  return {id,scene,name,sourceId:sourceId??null,art,field:!items.length,...(row.maskPool?{maskPool:row.maskPool}:{}),...(items.length?{observation:observations[items[0]]}:{}),
    stages:items.length?items.map((_,i)=>target(row,i+1)):[target(row,0)]};
  });
  return structuredClone({rules,gates,habitats,areas});

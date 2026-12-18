@@ -3,7 +3,8 @@
   'use strict';
   const keys=['stamina','strength','agility'];
   const renderings=new WeakMap();
-  const art=Object.freeze({'local:wood':'wood','local:bamboo':'bamboo','local:training-seal':'training-seal','local:stamina-charm':'stamina-charm','local:agility-charm':'agility-charm','local:witch-broom':'reward-wood-preview','local:base-badge':'reward-badge-preview'});
+  const masks=Object.freeze({'mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan'});
+  const art=Object.freeze({...masks,'local:wood':'wood','local:bamboo':'bamboo','local:training-seal':'training-seal','local:stamina-charm':'stamina-charm','local:agility-charm':'agility-charm','local:witch-broom':'reward-wood-preview','local:base-badge':'reward-badge-preview'});
   const relics=new Set(['relic:61020000','relic:61020001','relic:61020002','relic:61020003','relic:61020004','relic:61020007','relic:61020008','relic:61020009','relic:61020011','relic:61020012','relic:61020013','relic:61020016','relic:61020017','relic:61020019','relic:61020020','relic:61020021','relic:61020022','relic:61020023','relic:61020025','relic:61020026','relic:61020029','relic:61020030','relic:61020031','relic:61020032','relic:61020033','relic:61020035','relic:61020036','relic:61020037','relic:61020038','relic:61020041','relic:61020042','relic:61020043','relic:61020044','relic:61020047','relic:61020048','relic:61020058','relic:61020059','relic:61020060','relic:61020061','relic:61020062','relic:61020069','relic:61020070','relic:61020071','relic:61020072','relic:61020073']);
   const known=item=>item&&(Object.hasOwn(art,item.itemId)||relics.has(item.itemId));
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
@@ -14,10 +15,27 @@
     if(!number(v.xp)||!(v.level===31?v.nextLevelXp===null:number(v.nextLevelXp))||!Number.isFinite(v.xpPercent)||v.xpPercent<0||v.xpPercent>100)return null;
     if(Object.hasOwn(v,'completedLessons')&&v.completedLessons!==null&&!number(v.completedLessons))return null;
     if(!Array.isArray(v.slots)||v.slots.length!==12||!v.loadout||!Array.isArray(v.loadout.auxiliary)||v.loadout.auxiliary.length!==12)return null;
-    const item=i=>i===null||!!(known(i)&&typeof i.name==='string'&&i.name.length<=50);
+    const valid=i=>known(i)&&typeof i.name==='string'&&i.name.length<=50;
+    const item=i=>i===null||!!(valid(i)&&i.type!=='mask'&&!Object.hasOwn(masks,i.itemId));
+    if(v.loadout.mask!=null&&!(valid(v.loadout.mask)&&isMask(v.loadout.mask)))return null;
     if(!item(v.loadout.weapon)||!item(v.loadout.talisman)||!v.loadout.auxiliary.every(item))return null;
     if(!v.slots.every((s,i)=>s?.index===i&&typeof s.unlocked==='boolean'&&number(s.unlockLevel)&&item(s.item)))return null;
     return v;
+  }
+  function isMask(item){return item?.type==='mask'&&Object.hasOwn(masks,item.itemId);}
+  // The mask covers the spring fighter's face, not the player's saved
+  // appearance. A reused duel canvas must return to normal on the next match.
+  const covered=new WeakSet();
+  function paintMask(canvas,item){
+    if(!canvas?.style)return false;
+    if(isMask(item)){
+      if(!covered.has(canvas))canvas.getContext?.('2d')?.clearRect?.(0,0,canvas.width,canvas.height);
+      canvas.style.background='url("/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+masks[item.itemId]+'.svg") center / contain no-repeat';
+      covered.add(canvas);
+      return true;
+    }
+    if(covered.delete(canvas))canvas.style.background='';
+    return false;
   }
   function icon(item,cls='kunta-item-icon'){
     const box=node('span',cls);if(!known(item))return box;
@@ -39,10 +57,12 @@
     }
     holder.append(slots);const figure=node('div','social-card-kunta-figure');
     const a=root.BoxKuntaAppearance?.validate?.(appearance);let drawn=false;
-    if(a){const canvas=node('canvas','social-card-kunta-avatar');canvas.width=177;canvas.height=140;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','已保存的昆塔形象');if(root.BoxKuntaAppearance.draw(canvas,a)){figure.append(canvas);drawn=true;}}
+    if(a){const canvas=node('canvas','social-card-kunta-avatar');canvas.width=177;canvas.height=140;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','已保存的昆塔形象');if(paintMask(canvas,v?.loadout.mask)||root.BoxKuntaAppearance.draw(canvas,a)){figure.append(canvas);drawn=true;}}
     if(!drawn)figure.append(node('div','social-card-kunta-silhouette'),node('span','','角色形象未设置'));
-    for(const [slot,cls,title] of [['weapon','kunta-main-weapon','主武器'],['talisman','kunta-main-talisman','主法宝']]){
+    for(const [slot,cls,title] of [['weapon','kunta-main-weapon','主武器'],['talisman','kunta-main-talisman','主法宝'],['mask','kunta-main-mask','面具']]){
+      if(slot==='mask'&&!v?.loadout.mask)continue;
       const item=v?.loadout[slot],b=node(options.onSlot?'button':'div','kunta-main-slot '+cls);if(b.tagName==='BUTTON')b.type='button';b.setAttribute('aria-label',title+'：'+(v?label(item):'未公开'));b.title=title+'：'+(v?label(item):'未公开');
+      if(slot==='mask'){b.style.right='1px';b.style.bottom='1px';}
       if(item)b.append(icon(item));else b.append(node('span','',title));if(options.onSlot){b.disabled=!!options.disabled;b.addEventListener('click',()=>{if(active(b))options.onSlot(slot);});}figure.append(b);
     }
     holder.append(figure);const stats=node('div','social-card-combat');stats.append(node('strong','','昆塔 Lv'+(v?v.level:'—')));
@@ -69,5 +89,5 @@
     const mark=node('span','kunta-pk-mark');mark.setAttribute('aria-hidden','true');mark.append(node('b','','P'),node('b','','K'));pk.append(mark);
     pk.addEventListener('click',()=>{if(v&&duel&&active(pk))duel();});wrap.append(pk,node('span','kunta-side-tip',pkTip));signs.append(wrap);holder.append(signs);return v;
   }
-  root.BoxKuntaCard={validate,render,icon,art};
+  root.BoxKuntaCard={validate,render,icon,art,paintMask};
 })(window);

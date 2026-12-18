@@ -8,6 +8,7 @@ import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.mjs';
+import {expeditionTarget} from './expedition-catalog.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition} from './kunta-expeditions.mjs';
 import {makeRelic,relicStock} from './kunta-relics.mjs';
 import {createJourney} from './yinwei-journey.mjs';
@@ -19,9 +20,9 @@ const token=value=>{if(typeof value!=='string'||value.length<8||value.length>80|
 const day=time=>Math.floor((time+R.dayOffsetMinutes*60000)/86400000);
 const maxXp=Array.from({length:R.maxLevel-1},(_,index)=>R.xpBase+R.xpPerLevel*index).reduce((a,b)=>a+b,0);
 const initial=avatar=>({schemaVersion:1,rulesVersion:R.version,revision:0,totalXp:0,secretOrders:0,qualifiedWins:0,chapterCount:0,avatar,
- loadout:{weapon:null,talisman:null,auxiliary:Array(12).fill(null)},practiceId:null});
+ loadout:{weapon:null,talisman:null,mask:null,auxiliary:Array(12).fill(null)},practiceId:null});
 function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==allowed.length||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'KUNTA_FIELDS','请求包含不允许修改的字段');}
-function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
+function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
 export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null}={}){
@@ -165,7 +166,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  function expireTower(account,state){const b=currentTower(account,state);if(b?.status!=='active')return;const p=actor(account);
   if(now()>=b.expiresAt)finishTower(account,state,b,'expired');else if(!towerInScope(p,b))finishTower(account,state,b,'scope-left');
  }
- const expeditions=createExpeditions({event,addXp,levelNotifications,uuid,write,now});
+ const expeditions=createExpeditions({event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
  function expireCombat(account,state){
@@ -188,7 +189,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   const dto={account,schemaVersion:state.schemaVersion,rulesVersion:state.rulesVersion,revision:state.revision,...derived.growth,attribute:'普通',
    stamina:derived.combat.stats.total.stamina,strength:derived.combat.stats.total.strength,agility:derived.combat.stats.total.agility,stats:clone(derived.combat.stats),
    loadout,slots:derived.slots.map(value=>({...value,item:privateFields?loadout.auxiliary[value.index]:value.item})),chapterCount:state.chapterCount,completedLessons:state.chapterCount,avatar:readPublicYinweiAppearance(one,account)||projectYinweiAppearance({data:JSON.stringify({avatar:state.avatar})},null)||defaultMissionAvatar()};
-  if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
+  if(privateFields){const equipped=new Map([['weapon',state.loadout.weapon],['talisman',state.loadout.talisman],['mask',state.loadout.mask??null],...state.loadout.auxiliary.map((id,index)=>[index,id])].filter(([,id])=>id!==null).map(([slot,id])=>[id,slot]));
    dto.secretOrders=state.secretOrders??0;
    dto.relicStock=relicStock(state);
    dto.supplies=supplyView(state);
@@ -396,6 +397,13 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     }else if(body.action==='temper'){
      result=temper(account,profile,state,body);
     }else if(Object.hasOwn(EXPEDITION_FIELDS,body.action)){
+     const target=body.action==='startExpedition'?expeditionTarget(body.areaId,body.depth):
+      body.action==='expeditionTurn'&&state.expedition?.status==='active'?state.expedition.target:null;
+     if(target?.maskPool){
+      const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
+      if(!live||profile.scene!==live.scene||profile.server!==live.server)
+       fail(409,'EXPEDITION_PRESENCE','请回到挑战所在的房间并连接后重试。');
+     }
      result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)));
     }else if(body.action==='spar'){
      result=sparring.settle(profile,state,body);
@@ -411,7 +419,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
      if(body.action==='equip'){const row=one('SELECT * FROM kunta_items WHERE account=? AND instance_id=?',account,body.instanceId),template=KUNTA_ITEM_BY_ID.get(row?.item_id);
       if(!row||!template)fail(403,'KUNTA_ITEM_NOT_OWNED','你没有持有这件装备');if(template.type!==(typeof body.slot==='number'?'auxiliary':body.slot))fail(409,'KUNTA_ITEM_TYPE','这件装备不能装在所选位置');
       if(template.levelReq>growth.level)fail(409,'KUNTA_ITEM_LEVEL','昆塔等级还不能使用这件装备');
-      const occupied=[state.loadout.weapon,state.loadout.talisman,...state.loadout.auxiliary];const current=typeof body.slot==='number'?state.loadout.auxiliary[body.slot]:state.loadout[body.slot];
+      const occupied=[state.loadout.weapon,state.loadout.talisman,state.loadout.mask??null,...state.loadout.auxiliary];const current=typeof body.slot==='number'?state.loadout.auxiliary[body.slot]:state.loadout[body.slot];
       if(occupied.includes(body.instanceId)&&current!==body.instanceId)fail(409,'KUNTA_ITEM_EQUIPPED','这件装备已装在另一个位置');
      }
      const value=body.action==='equip'?body.instanceId:null;if(typeof body.slot==='number')state.loadout.auxiliary[body.slot]=value;else state.loadout[body.slot]=value;

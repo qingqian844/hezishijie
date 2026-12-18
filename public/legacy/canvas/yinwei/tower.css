@@ -145,3 +145,5 @@
 .tw-hp i[data-health="orange"]{background:linear-gradient(#c95c00,#ffd389 42%,#ff8a00 78%,#cf5403)}
 .tw-hp i[data-health="low"]{background:linear-gradient(#b70a08,#ff9180 42%,#fc2914 78%,#b60807)}
 .tw-hp span{position:relative;z-index:1;margin:0 26px;-webkit-text-stroke:3px #813510;paint-order:stroke fill;text-shadow:0 1px 1px #411d05}
+
+.tw-bag .tw-empty-masks{position:absolute;top:61px;left:190px;right:190px;border-radius:16px;box-shadow:0 1px 3px #09508780;border:2px solid #77eaff;background:#125b8aee;color:#fffce1;text-align:center;font:bold 16px/38px "Microsoft YaHei",sans-serif;padding:0;margin:0;pointer-events:none}

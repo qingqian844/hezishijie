@@ -1,6 +1,7 @@
 // Combat rules and starter item identities are local. Later relics preserve the original index.
 // Collection asset numbers and the recorded player's values are never item IDs.
 import {supplyCatalog} from './kunta-supplies.mjs';
+import {masks} from './kunta-masks.mjs';
 import {relicItems,relicCatalog} from './kunta-relics.mjs';
 import {towerCatalog} from './tower-catalog.mjs';
 import {expeditionCatalog} from './expedition-catalog.mjs';
@@ -26,7 +27,7 @@ export const KUNTA_ITEMS=Object.freeze([
  item('local:agility-charm','敏捷护符','auxiliary',{agility:1},'agility-charm','第三次真实修炼胜利获得的本地辅助法宝。'),
  item('local:witch-broom','女巫扫把','weapon',{agility:1},'witch-broom','在密道完成「捣蛋的地鼠」获得。装备后增加1点敏捷。'),
  item('local:base-badge','密道徽章','auxiliary',{stamina:2},'base-badge','在道场完成「秘密基地」获得。装入辅助格增加2点体力。'),
- ...relicItems]);
+ ...relicItems,...masks]);
 export const KUNTA_ITEM_BY_ID=new Map(KUNTA_ITEMS.map(row=>[row.itemId,row]));
 export const KUNTA_STARTER=Object.freeze(['local:wood','local:training-seal']);
 export const KUNTA_WIN_ITEMS=Object.freeze(['local:stamina-charm','local:bamboo','local:agility-charm']);

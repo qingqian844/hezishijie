@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="176" viewBox="0 0 170 176">
+ <title>程志远面具</title>
+ <defs>
+  <linearGradient id="gold" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#fff998"/><stop offset="0.50" stop-color="#f9c443"/><stop offset="1.00" stop-color="#d9780a"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#ecf2fc"/><stop offset="0.50" stop-color="#9ca4bc"/><stop offset="1.00" stop-color="#434a64"/></linearGradient>
+  <linearGradient id="face" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#ffac5b"/><stop offset="0.50" stop-color="#e05321"/><stop offset="1.00" stop-color="#a82a29"/></linearGradient>
+  <linearGradient id="hair" x1="0" x2=".2" y1="0" y2="1"><stop offset="0.00" stop-color="#ff8b2c"/><stop offset="0.50" stop-color="#e32c18"/><stop offset="1.00" stop-color="#8f1731"/></linearGradient>
+ </defs>
+ <g stroke="#2b1a32" stroke-linejoin="round" stroke-linecap="round" stroke-width="4">
+  <ellipse cx="85" cy="166" rx="24" ry="7" fill="#ed4e2f" stroke-width="3"/>
+  <path d="M92 165c-52-11 41-11-3-18s30-9-9-17" stroke-width="6" fill="none"/>
+  <path d="M90 164c-52-11 41-11-3-18s30-9-9-17" stroke="#a0aec0" stroke-width="2" fill="none"/>
+  <path fill="url(#hair)" d="m22 70-17-16 23-2L14 26l27 7L38 9l27 11L72 4l23 14 22-14-1 22 29-10-6 24 24-4-15 28 12 13-15 10 5 30-24-9-2 16-21-7-17 22-19-18-26 3 4-18-27 12 7-21L7 88Z"/>
+  <path fill="none" stroke="#ffc85d" stroke-width="5" d="m37 47-6-9m25-1-6-14 11 6m15-1 2-11 6 7m45 13 5-9"/>
+  <path fill="url(#face)" d="M29 49q52-26 110 6l-7 51-19 22-30 14-34-15-16-19Z"/>
+  <path fill="url(#gold)" d="m31 57-29 6 13-17L7 36l27 12Zm-8-15q52-17 121 4l-4 22Q78 45 29 59Z"/>
+  <path d="M40 46q30-7 61 0" stroke="#fffbc0" fill="none" stroke-width="5"/>
+  <path fill="#ff7939" d="m88 29 13 18-13 17-15-18Z"/>
+  <path d="M88 42v8" stroke="#fff374" stroke-width="6"/>
+  <path fill="#fff" d="M38 65q4 32 37 15l-17-9Zm91 1q-2 29-34 13l19-9Z"/>
+  <path d="m36 62 38 13m57-12L95 75" stroke-width="8"/>
+  <path d="M62 77v4m44-4v4" stroke-width="9"/>
+  <path fill="#ffab52" d="M79 82q-14 11 5 12 20-3 6-12"/>
+  <path fill="#fffadc" d="M41 91q38 16 85 2l-15 24q-27 13-60-1Z"/>
+  <path fill="none" stroke-width="2.6" d="m51 105 64 2m-52-8 4 20m16-18v20m21-22-4 20"/>
+  <path d="m35 86 4 8m88-7 4 6" stroke="#8d1431" stroke-width="5"/>
+ </g>
+</svg>

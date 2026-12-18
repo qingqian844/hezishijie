@@ -292,3 +292,24 @@ test('昆塔秘籍 · 只在正确场景和背包读取后打开修炼或配方�
   assert.equal(e.get('.ak-dialog'),null);assert.equal(e.saveAccess,0);assert.equal(actions(e).length,0);
  }
 });
+
+test('隐卫背包 · 空面具栏提示三个挑战地点，佩戴只提交当前装备，卸下还原',async()=>{
+ const e=redBag(),dto=await canonical();
+ await e.boot(packet(dto));
+ e.button('面具').click();assert.match(e.get('.ak-mask-tip').textContent,/张梁.*张角.*张宝/);
+ const {masks}=await import('../server/kunta-masks.mjs');
+ const row={...masks[1],instanceId:'new-test-mask',equippedSlot:null};
+ const next=clone(dto);next.revision++;next.bag.push(row);
+ await refresh(e,packet(next));
+ assert.equal(e.get('.ak-mask-tip'),null);assert.equal(e.all('.occupied').length,1);
+ e.button('程志远面具 × 1').click();assert.equal(e.all('.ak-bag-item').length,1);
+ assert.equal(e.button('卸下'),undefined);e.button('戴上面具').click();
+ const req=actions(e)[0],body=req.options.body;
+ assert.equal(body.slot,'mask');assert.equal(body.instanceId,row.instanceId);
+ assert.equal(body.action,'equip');assert.equal(body.expectedRevision,next.revision);
+ next.revision++;row.equippedSlot='mask';next.loadout.mask=clone(row);
+ e.ack(req,packet(next));await settle();
+ assert.ok(e.button('面具：程志远面具'));e.button('卸下').click();
+ const remove=actions(e)[1].options.body;assert.equal(remove.action,'unequip');assert.equal(remove.slot,'mask');
+ assert.equal(e.saveAccess,0);
+});

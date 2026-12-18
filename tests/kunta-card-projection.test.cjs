@@ -76,3 +76,30 @@ test('lesson items stay visible on player cards and only use local reward images
   assert.ok(e.api.render(e.holder,dto,null));
  }
 });
+
+test('武将面具只占自己的装备位，保留旧角色并清除复用画布上的旧面具',async()=>{
+ const e=projection(),dto=await canonical(),old=clone(dto),selected=[];
+ const {masks}=await import('../server/kunta-masks.mjs');
+ delete old.loadout.mask;
+ assert.ok(e.api.validate(old));
+ for(const mask of masks){
+  dto.loadout.mask=clone(mask);dto.loadout.mask.artKey='unlisted';
+  e.api.render(e.holder,dto,avatar,{onSlot:slot=>selected.push(slot)});
+  const b=e.holder.querySelector('.kunta-main-mask'),c=e.holder.querySelector('canvas');
+  assert.equal(b.getAttribute('aria-label'),'面具：'+mask.name);
+  assert.equal(b.querySelector('img').src,'/legacy/canvas/yinwei/assets/kunta-equipment-v1/'+mask.artKey+'.svg');
+  assert.ok(c.style.background.includes(mask.artKey+'.svg'));
+  assert.equal(e.holder.querySelectorAll('.social-card-slot').length,12);
+  b.click();assert.equal(selected.at(-1),'mask');
+  assert.equal(e.api.paintMask(c,null),false);assert.equal(c.style.background,'');
+  assert.equal(e.api.paintMask(c,{...mask,itemId:'mask:unlisted'}),false);
+  assert.equal(e.api.validate({...dto,loadout:{...dto.loadout,talisman:mask}}),null);
+ }
+ assert.equal(e.draws.length,0);
+ for(const bad of [old.loadout.weapon,{itemId:'mask:guanhai',type:'weapon',name:'错位'},{itemId:'mask:zhangfei',type:'mask',name:'张飞'}]){
+  dto.loadout.mask=bad;assert.equal(e.api.validate(dto),null);
+ }
+ e.api.render(e.holder,old,avatar);
+ assert.equal(e.holder.querySelectorAll('.kunta-main-mask').length,0);
+ assert.deepEqual(e.draws[0].value,avatar);
+});
