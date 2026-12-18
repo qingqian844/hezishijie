@@ -614,3 +614,31 @@ test('昆塔秘籍 · 锦囊第二项在未入会时也能翻阅，拒绝旧回�
  assert.equal(e.transport.length,1);e.ack(0,{profile:e.profile()});await flush();
  assert.equal(frame(e)?.src,'canvas/yinwei/index.html?view=lessons#club');
 });
+
+test('三国体验从牧场小妞、密道铁甲守卫、中央车站烦不怕进入，等候本人场景落库',async()=>{
+ for(const [room,id,index] of [['ranch','xiaoniu',2],['midao','ironGuard',3],['1','stationMaster',2]]){
+  const e=atSecretWay(),{BoxScenes,BoxOnline}=e.ctx;
+  BoxScenes.scenes[room]=scenes[room];BoxScenes.load(room);
+  e.adoptReal(savedProfile(e,{scene:room,visitOwner:''}));
+  e.open(id,scenes[room].dialogues[0]);
+  const action=e.control('event'+index);
+  assert.equal(action.textContent,'三国体验任务');
+  assert.equal(e.control('event'+(index-1)).textContent,index===3?'隐卫使命':'我知道了');
+  action.click();action.onclick();
+  assert.equal(frame(e),null);assert.equal(e.transport.length,0);
+  BoxOnline.ready=true;BoxOnline.room={scene:room,server:e.profile().server};e.event('box:online-count',{});
+  assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+  e.ack(0,{profile:savedProfile(e,{scene:room})});await flush();
+  assert.equal(frame(e)?.src,'canvas/yinwei/saga.html?v=video-203');
+ }
+});
+test('三国体验不接受上一轮守卫对话、换场后的回包或同名 NPC',async()=>{
+ const e=atSecretWay(),{BoxScenes,BoxOnline}=e.ctx;
+ e.guard();const option=e.control('event3');e.answer();option.onclick();
+ assert.equal(e.transport.length,0);assert.equal(frame(e),null);
+ BoxOnline.ready=true;BoxOnline.room={scene:'midao',server:e.profile().server};
+ e.guard();e.control('event3').click();
+ BoxScenes.load('mail');e.ack(0,{profile:savedProfile(e,{scene:'midao'})});await flush();
+ assert.equal(frame(e),null);e.open('xiaoniu',scenes.ranch.dialogues[0]);
+ assert.equal(e.node('#dialog').querySelector('.event2'),null);
+});

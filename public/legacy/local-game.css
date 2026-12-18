@@ -228,7 +228,7 @@ body{position:relative}
   background:#843e28;color:#ffe8b4;font:bold 32px/40px Arial;text-align:center;
 }
 #dialog.guard-talk .close:before{content:'×'}
-#dialog.guard-talk .event1,#dialog.guard-talk .event2{
+#dialog.guard-talk .event1,#dialog.guard-talk .event2,#dialog.guard-talk .event3{
   position:absolute;top:119px;left:auto;right:66px;margin:0;float:none;line-height:36px;
   cursor:pointer;color:#78352b;font-size:16px;max-width:580px;white-space:nowrap;
 }
@@ -237,6 +237,7 @@ body{position:relative}
   font:bold 23px/19px Arial;color:#3a8bc0;letter-spacing:1px;padding:0 6px;margin-right:10px;
 }
 #dialog.guard-talk .event2{left:210px;right:auto;color:#225484}
+#dialog.guard-talk .event3{left:324px;right:auto;color:#225484;text-decoration:underline}
 #dialog.guard-talk [role=button]:hover{color:#bd450e}
 #dialog.guard-talk [role=button]:focus-visible{outline:3px solid #15629c;outline-offset:1px}
 #dialog.guard-talk [aria-disabled=true]{cursor:progress;color:#654c42}

@@ -467,3 +467,34 @@ test('昆塔秘籍 · 只接受当前秘籍或手册发出的固定路线，换�
  b.e.requests[0].resolve({profile:b.scope.saved()});await flush();
  assert.match(b.scope.frame()?.src,/^canvas\/kunta-club\/index\.html/);
 });
+
+function sagaRoute(source='canvas/yinwei/saga.html?v=video-203',room='ranch'){
+ const e=setup({scene:room}),scope=yinweiScene(e,{ready:true});
+ for(const where of ['midao','ranch','1','6'])e.ctx.BoxScenes.scenes[where]={};
+ e.ctx.BoxScenes.load(room);e.ctx.BoxOnline.room.scene=room;
+ e.ctx.BoxGame.openFrame(source,'三国体验任务');
+ const frame=scope.frame(),origin=e.ctx.location.origin,actor={account:e.serverProfile.account,server:3,scene:room};
+ frame.setAttribute('src',source);frame.contentWindow={};
+ const send=(destination,patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+  origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule:'saga',destination,target:{...actor,...patch}},...overrides}));
+ return {e,scope,frame,send};
+}
+test('三国体验 · 只接受本人当前任务卷发出的导航，不替玩家开战或完成任务',async()=>{
+ const {frame,send,e,scope}=sagaRoute();
+ for(const wrong of [{server:1},{account:'10002'},{scene:'1'}])send('desert',wrong);
+ send('desert',{}, {source:{}});send('desert',{}, {origin:'https://example.com'});
+ send('pyramid');send('constructor');
+ assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,'ranch');
+ const wrong=sagaRoute('canvas/yinwei/index.html?view=lessons');wrong.send('friends');
+ assert.equal(wrong.scope.frame(),wrong.frame);
+ let hits=0;e.ctx.BoxSocial={toggle:()=>hits++};
+ send('friends');send('friends');assert.equal(hits,1);assert.equal(scope.frame(),null);
+ for(const [key,path] of [['sparring','sparring.html'],['duels','index.html?view=duels&combatMode=kunta']]){
+  const x=sagaRoute(undefined,'midao');x.send(key);assert.equal(x.scope.frame(),null);
+  assert.equal(x.e.ctx.BoxScenes.current,'meditationRoom');assert.equal(x.e.requests.length,0);
+  x.e.ctx.BoxOnline.room.scene='meditationRoom';x.scope.signal();
+  assert.equal(x.e.requests[0].path,'/api/session');x.e.requests[0].resolve({profile:x.scope.saved()});await flush();
+  assert.equal(x.scope.frame().src,'canvas/yinwei/'+path);
+ }
+ const desert=sagaRoute();desert.send('desert');assert.equal(desert.e.ctx.BoxScenes.current,'6');assert.equal(desert.e.requests.length,0);
+});

@@ -8,6 +8,7 @@ import {TOWER_RULES as T,TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {DOJO_ACTION_FIELDS,dojoView,dojoAction,spendEnergy,awardDojoMaterials,materialOffers,sellDojoMaterial} from './kunta-dojo.mjs';
 import {createSparring,SPARRING_FIELDS,validateSparring} from './kunta-sparring.mjs';
+import {createSaga,SAGA_FIELDS,validateSaga} from './kunta-saga.mjs';
 import {createHunt,HUNT_FIELDS,validateHunt} from './kunta-hunt.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition} from './kunta-expeditions.mjs';
@@ -167,6 +168,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  function expireTower(account,state){const b=currentTower(account,state);if(b?.status!=='active')return;const p=actor(account);
   if(now()>=b.expiresAt)finishTower(account,state,b,'expired');else if(!towerInScope(p,b))finishTower(account,state,b,'scope-left');
  }
+ const saga=createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,event,write});
+ function getSaga(a){return transaction(()=>saga.view(actor(a),read(a)));}
  const hunt=createHunt({event,grant,items,uuid,write,now,getLiveActor});
  const expeditions=createExpeditions({event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
@@ -308,7 +311,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
    craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
-   ...DOJO_ACTION_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
+   ...DOJO_ACTION_FIELDS,...SAGA_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
@@ -321,6 +324,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
      !Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64))
     fail(400,'KUNTA_FIELDS','请选择使命册中的章节和任务');
   if(body.action==='spar')validateSparring(body);
+  const inSaga=Object.hasOwn(SAGA_FIELDS,body.action);
+  if(inSaga)validateSaga(body);
   if(Object.hasOwn(HUNT_FIELDS,body.action))validateHunt(body,token);
   if(Object.hasOwn(EXPEDITION_FIELDS,body.action))validateExpedition(body,token);
   if(body.action==='claimTraining')token(body.trainingId);
@@ -341,6 +346,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
    if(body.action==='sellMaterial')atMerchant(profile,context,body);
    if(body.action==='temper')atTrainer(profile,context,body);
+   if(inSaga)saga.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
    if(supply||body.action==='craftRelic'){
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
@@ -356,6 +362,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     const prior=JSON.parse(replay.result);
     if(body.action==='sellMaterial')return {replayed:true,merchant:merchantView(profile,state),profile,...prior};
     if(body.action==='temper')return {replayed:true,trainer:trainingBench(profile,state),...prior};
+    if(inSaga)return {replayed:true,...prior,saga:saga.view(profile,state),...(prior.sagaReceipt?{profile}:{})};
     if(body.action==='journeyLesson')return {replayed:true,...prior,journey:journey.view(profile,state),
       ...(prior.lessonReceipt?.bonus?.id==='60040005'?{profile}:{})};
     return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.supply?.tonic||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
@@ -401,6 +408,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
      if(!event(account,'craftRelic',body.itemId,crafted))throw Error('Duplicate relic receipt');
      state.revision++;write(account,state);
      result={message:'合成成功：'+made.name+'，已放入隐卫背包。',crafted};
+    }else if(inSaga){
+     result=saga.act(profile,state,body);
     }else if(body.action==='journeyLesson'){
      result=journey.complete(profile,state,body);
     }else if(body.action==='temper'){
@@ -418,6 +427,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
      result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account)));
     }else if(body.action==='spar'){
      result=sparring.settle(profile,state,body);
+     if(body.mode==='challenge')saga.duel(account,result.sparring.me.level,result.sparring.enemy.level);
      state.revision++;write(account,state);
      Object.assign(result.growth,levelNotifications(account,state,result.growth.xpAdded));
     }else if(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)){
@@ -506,6 +516,9 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    if(notifyOathMembers)delete result.growth.notifyOathMembers;
    run('INSERT INTO kunta_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),now());
    if(body.action==='temper')return {replayed:false,trainer:trainingBench(profile,state),...result,kuntaUpdated:{revision:state.revision}};
+   if(inSaga)return {replayed:false,...result,saga:saga.view(profile,state),
+     kuntaUpdated:{revision:state.revision,...levelNotifications(account,state,result.sagaReceipt?.xpAdded)},
+     ...(result.sagaReceipt?{profile:actor(account)}:{})};
    if(body.action==='journeyLesson')return {replayed:false,journey:journey.view(profile,state),...result,
      kuntaUpdated:{revision:state.revision,...levelNotifications(account,state,result.lessonReceipt.xpAdded)},
      ...(result.lessonReceipt.bonus?.id==='60040005'?{profile:actor(account)}:{})};
@@ -543,5 +556,5 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   state.chapterCount++;state.revision++;write(account,state);
   return {recorded:true,xpAdded,reward,revision:state.revision,...levelNotifications(account,state,xpAdded)};
  }
- return {creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {getSaga,sagaDuel:saga.duel,markSagaGame:saga.mark,settleSagaGame:saga.settled,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

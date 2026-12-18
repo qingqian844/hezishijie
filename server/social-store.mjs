@@ -26,6 +26,7 @@ export function createSocialStore({db,one,run,transaction,now=Date.now,requirePr
     CREATE UNIQUE INDEX IF NOT EXISTS friend_request_pending_pair ON friend_requests(account_low,account_high) WHERE state='pending';
     CREATE INDEX IF NOT EXISTS friend_requests_recipient ON friend_requests(recipient,state);
     CREATE INDEX IF NOT EXISTS friend_requests_sender ON friend_requests(sender,state);
+    CREATE INDEX IF NOT EXISTS friend_accepted_pair ON friend_requests(account_low,account_high,id) WHERE state='accepted';
     CREATE TABLE IF NOT EXISTS social_blocks(actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,target TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,created_at INTEGER NOT NULL,PRIMARY KEY(actor,target),CHECK(actor<>target)) STRICT;
     CREATE TABLE IF NOT EXISTS social_versions(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,revision INTEGER NOT NULL DEFAULT 0) STRICT;
   `);

@@ -27,7 +27,7 @@ function inputValue(value){
  */
 export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
  getPresence,areFriends,isAccountAllowed,onFriendChallenge,now=Date.now,uuid=randomUUID,
- getKuntaCombatSnapshot,isKuntaBusy=()=>false,isMissionBusy=()=>false}={}){
+ getKuntaCombatSnapshot,onKuntaDuelCompleted,isKuntaBusy=()=>false,isMissionBusy=()=>false}={}){
  if(!db||![one,run,transaction,requireProfile,getPresence,areFriends,isAccountAllowed,onFriendChallenge].every(fn=>typeof fn==='function'))throw new TypeError('Duels require SQLite, profiles and trusted presence, friends, access and completion callbacks');
  if([getPresence,areFriends,isAccountAllowed,onFriendChallenge].some(fn=>fn.constructor.name==='AsyncFunction'))throw new TypeError('Duel callbacks must be synchronous');
  db.exec(`CREATE TABLE IF NOT EXISTS yinwei_duels(
@@ -66,6 +66,7 @@ export function createYinweiDuelsStore({db,one,run,transaction,requireProfile,
     const inserted=run('INSERT OR IGNORE INTO yinwei_duel_completions VALUES(?,?,?,?,?,?)',row.id,account,opponent,receiptId,outcome,time);
     if(Number(inserted.changes)){
      const event=Object.freeze({kind:'friendChallenge',duelId:row.id,opponentAccount:opponent,receiptId,outcome,completed:true,server:row.server,scene:row.scene,completedAt:time,reward:null});
+     if(row.data.rulesVersion===2)onKuntaDuelCompleted?.(account,fighters[0].combat.level,fighters[1].combat.level);
      const result=onFriendChallenge(account,event);
      if(result&&typeof result.then==='function')throw new TypeError('Duel completion hook must be synchronous');
     }

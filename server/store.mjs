@@ -322,6 +322,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       run('DELETE FROM reward_tickets WHERE account=? AND game_id=? AND claimed_at IS NULL',account,gameId);run('INSERT INTO reward_tickets(token_hash,account,game_id,started_at,expires_at) VALUES(?,?,?,?,?)',hashToken(ticket),account,gameId,time,expiresAt);
       markMissionGame(p,gameId,hashToken(ticket));
       markJourneyGame(p,gameId,hashToken(ticket));
+      markSagaGame(p,gameId,hashToken(ticket));
       return {ticket,gameId,minDurationMs:rule.minDurationMs,expiresAt};});
   }
   function claimReward(account,ticket,score) {
@@ -345,6 +346,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       }
       p.coins+=coins;run('UPDATE reward_tickets SET claimed_at=?,score=?,reward=? WHERE token_hash=? AND claimed_at IS NULL',time,score,coins,row.token_hash);
       settleJourneyGame(p,row,score);
+      settleSagaGame(p,row);
       const result=missions.missionHooks.gameSettled(p,{gameId:row.game_id,roundId:row.token_hash,score,completed:true});
       return {reward:{coins,items,...(assembly?assembly:{})},...(result.changed?{taskAdvanced:true}:{})};
   }
@@ -448,7 +450,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
     onChapterCompleted:(account,receiptId)=>kunta.recordKuntaChapterCompletion(account,receiptId)});
   const boxCrystals=createBoxCrystalStore({db,one,run,transaction,now,requireProfile,persist});
-  const {creditOathExperience,markJourneyGame,settleJourneyGame,...kuntaModule}=createKuntaStore({db,one,run,transaction,now,requireProfile,getLiveActor,recordSceneStep,
+  const {creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaDuel,...kuntaModule}=createKuntaStore({db,one,run,transaction,now,requireProfile,getLiveActor,recordSceneStep,
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
     persist,
     spendBoxCrystals:boxCrystals.spendBoxCrystals,getBoxCrystals:boxCrystals.getBoxCrystals,
@@ -461,7 +463,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   }});
   kunta=kuntaModule;
   const yinweiDuels=createYinweiDuelsStore({db,one,run,transaction,now,requireProfile,getPresence,
-    getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,isKuntaBusy:account=>kunta.isKuntaBusy(account)||worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account),
+    onKuntaDuelCompleted:sagaDuel,getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,isKuntaBusy:account=>kunta.isKuntaBusy(account)||worldBattles?.isWorldBattleBusy(account)||teamCombat?.isTeamCombatBusy(account),
     isMissionBusy:yinweiMissions.isYinweiMissionBusy,
     isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),
     areFriends:(a,b)=>{const [low,high]=[a,b].sort();return a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);},
