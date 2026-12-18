@@ -865,10 +865,10 @@ test('头套加载失败及迟到时，不留下独立内衬贴在裸头上',asy
   assert.equal(f.box.querySelector('.native-head-defs'),null);
 });
 
-test('职业帽、新春帽与行动帽：十四款八面随角色转头，五视图按对应侧镜像，17 帧紧贴原生落点',async t=>{
+test('职业帽、新春帽、行动帽与记忆收集器：十五款八面随角色转头，五视图按对应侧镜像，17 帧紧贴原生落点',async t=>{
   const f=fixture(3,'10318');t.after(()=>f.root.BoxAvatarGeometry.destroy());await loadDirections(f);
   let time=0;
-  for(const id of ['10315','10316','10317','10318','10319','10359','10360','10361','10362','10363','10364','10066','10193','10194']){
+  for(const id of ['10315','10316','10317','10318','10319','10359','10360','10361','10362','10363','10364','10066','10193','10194','10122']){
     const views=new Set();
     for(let wear=0;wear<8;wear++){
       const dir=(3-wear+8)%8;

@@ -642,5 +642,21 @@ for(const [id,label,base,edge] of [['10193','红卫队帽','red','#8d232e'],['10
   });
 }
 
-if(written.size!==52)throw Error('Incomplete video art set: '+written.size);
+// 记忆收集器：玻璃小太阳罩、向两侧收光的耳罩，背面可见卷片旋钮。
+hat('10122','记忆收集器',84,60,14,(i,x,back)=>{
+  const mx=[0,6,10,6,0][i],lens=gradient('sea'),brass=gradient('gold');
+  const receiver=(x,s)=>at(x,-6,e(0,0,7.7,10,gradient('wood'))+c(0,0,5.5,brass)+
+    c(0,0,3,gradient('teal'))+glint(-1,-1.3,1),s);
+  const orb=at(mx,-36,c(0,0,19,lens)+c(0,0,16,'#f3fadc','#18adbb')+
+    times(10,j=>g('rotate('+(36*j+i*8)+')',p('M-2 -8 L0 -14 L2 -8Z',gold,'#bd5e00',.9)))+
+    c(0,0,8.4,brass,'#b04f14',1.2)+pair(c(3,-1,.9,ink))+l('M-3 2Q0 5 3 2')+
+    l('M-14 -8Q-12 -13 -6 -15',white,3)+glint(-15,-3,1.5));
+  const shutter=at([0,11,20,-12,0][i],-12,g('scale('+(i===2 ? .65:1)+' 1)',
+    e(0,0,10,8,brass)+c(0,0,5.5,gradient('ink'))+(back?l('M-3 2L3 -2',white,2):
+      c(0,0,4,lens)+glint(-1,-1))));
+  return orb+cap(i,gradient('teal'))+cuff(i,'#7d4117',gold)+shutter+
+    (i===0||i===4?receiver(-26,.86)+receiver(26,.86):receiver([-26,-22,-10,12,0][i],1));
+});
+
+if(written.size!==53)throw Error('Incomplete video art set: '+written.size);
 console.log(written.size+' SVGs '+(checking?'verified':'drawn')+', '+Object.keys(sizes).length+' five-view hat strips.');

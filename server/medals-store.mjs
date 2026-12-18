@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {memoryCards,spendMemoryCard} from './memory-store.mjs';
 import {ApiError} from './auth.mjs';
 
 // Only medals with a corresponding playable event have an unlock rule.
@@ -6,7 +7,8 @@ import {ApiError} from './auth.mjs';
 const catalog=[
   {id:'50005',name:'公民勋章',rule:'到议事厅读一次公民守则。',source:'rules'},
   {id:'50004',name:'爱分享勋章',rule:'和一位好友交换礼物盒。',source:'presents'},
-  {id:'50006',name:'勤劳勋章',rule:'戴小蜜蜂帽，给好友的花授粉一次。',source:'pollen'}
+  {id:'50006',name:'勤劳勋章',rule:'戴小蜜蜂帽，给好友的花授粉一次。',source:'pollen'},
+  {id:'50008',name:'记忆勋章',rule:'集齐五地记忆，用一张勋章兑换卡来换。',source:'memory'}
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -51,7 +53,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const {account,server,scene}=p;
     const garden=one('SELECT presents,pollen FROM yard_flowers WHERE account=?',account);
     const rules=!!state.rules||!!one("SELECT 1 FROM mission_receipts WHERE account=? AND kind='rulesRead' LIMIT 1",account);
-    const progress={rules,presents:garden?.presents>0,pollen:garden?.pollen>0};
+    const progress={rules,presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0};
     const worn=wornMedal(p);
     const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:progress[source]}));
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
@@ -77,6 +79,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       if(action==='claim'){
         if(!row.eligible||row.owned)fail('CLAIM',row.owned?'已经领过这枚勋章。':row.rule);
         if(profile.inventory.medals!=null&&!Array.isArray(profile.inventory.medals))fail('BAG','旧勋章资料未能读取，请先核对。');
+        if(row.source==='memory')spendMemoryCard(profile);
         (profile.inventory.medals??=[]).push(id);
       }else{
         if(!row.owned||action==='wear'&&before.worn===id||action==='remove'&&before.worn!==id)

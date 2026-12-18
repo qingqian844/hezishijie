@@ -90,7 +90,7 @@
   function showMedal(name,value){
     if(!name?.dataset)return;
     const awards=profile.inventory?.medals;
-    if(typeof value==='string'&&/^5000[456]$/.test(value)&&Array.isArray(awards)&&
+    if(typeof value==='string'&&/^5000[4568]$/.test(value)&&Array.isArray(awards)&&
       awards.some(row=>String(Array.isArray(row)?row[0]:row)===value))name.dataset.medal=value;
     else delete name.dataset.medal;
   }
@@ -462,12 +462,23 @@
   $('#game2 .close').onclick=closeFrame;$('#game2 .close').setAttribute('role','button');$('#game2 .close').setAttribute('aria-label','关闭小游戏');
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='memory'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/memory/index.html'))return;
+      if(v==='wall'){closeFrame();return openMedals();}
+      if(!memoryStops.includes(v))return;
+      const denied=mapPermission(v);
+      if(denied)return modal('记忆小太阳',denied);
+      closeFrame();
+      if(v!==scene)return travelTo(v);
+      return;
+    }
     if(rule==='medals'){
       const src=$('#game2 iframe')?.getAttribute('src')||'';
       if(v==='wall'&&scene==='townHall'&&src.startsWith('canvas/paint/reader.html')){
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
+      if(v==='suns'){closeFrame();return openMemory();}
       if(v==='citizen'){closeFrame();return window.BoxMissions?.openCitizen();}
       if(!['rules','home'].includes(v))return;
       const denied=mapPermission(v==='rules'?'townHall':'home');
@@ -966,8 +977,21 @@
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
     stop();return openYinweiFrame('canvas/growth/index.html#'+encodeURIComponent(key||'book'),name,scene);
   }
+  const memoryStops=['1','square','coffee','7','6'];
+  function openMemory(){
+    stop();return openYinweiFrame('canvas/memory/index.html?v=video-182','捕捉记忆',scene);
+  }
+  function showMemorySun(){
+    const sun=$('#memorySun');
+    if(!memoryStops.includes(scene)||profile.outfit?.hat!=='10122'){sun?.remove();return;}
+    if(sun)return;
+    const item=document.createElement('button');
+    item.id='memorySun';item.type='button';item.title='捕捉记忆小太阳';item.className='scene-hotspot';
+    item.setAttribute('aria-label',item.title);item.onclick=e=>{e.stopPropagation();openMemory();};
+    $('#mapContainer').appendChild(item);
+  }
   function openMedals(){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-181','荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-182','荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';
@@ -1092,7 +1116,7 @@
     if(!Object.hasOwn(value,'oath'))delete profile.oath;
     Object.assign(profile,value);updateMapLabel();$('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;const level=Number.isSafeInteger(profile.citizen?.level)?profile.citizen.level:1;$('#citizenLevel').textContent='Lv '+level;citizenButton.title='公民等级 '+level+' · 荣誉 '+(profile.citizen?.honor||0);
     const title=profile.oath?.equipped===true?profile.oath.title:'',name=$('#move .name');
-    showMedal(name,value.medal);
+    showMedal(name,value.medal);showMemorySun();
     if(name.dataset){if(title)name.dataset.displayTitle=title;else delete name.dataset.displayTitle;}
     $('#bpInfo .iTitle').textContent=title||'无';
     window.BoxBackpack?.profileChanged(profile);
@@ -1104,7 +1128,7 @@
     if(before!==[profile.name,profile.skin,profile.outfit?.hat||profile.hat,profile.spirit].join('|'))window.BoxOnline?.profileChanged();
   }
   window.addEventListener('box:profile',()=>{const context=npcSyncIdentity(),owner=npcView||npcTicket;if(owner&&!npcSameContext(owner.context,context))invalidateNpcPresentation();});
-  window.addEventListener('box:scenechanged',()=>{cancelCareer();invalidateNpcPresentation();});
+  window.addEventListener('box:scenechanged',()=>{showMemorySun();cancelCareer();invalidateNpcPresentation();});
   window.addEventListener('box:logout',()=>{cancelCareer();npcIdentityEpoch++;invalidateNpcPresentation();});
   window.addEventListener('pagehide',()=>{cancelCareer();npcPageHidden=true;npcIdentityEpoch++;invalidateNpcPresentation();npcLogoutDocument?.removeEventListener?.('click',npcLogout,true);npcLogoutDocument=null;});
   window.addEventListener('pageshow',event=>{if(event.persisted){npcPageHidden=false;npcIdentityEpoch++;npcSyncIdentity();invalidateNpcPresentation();bindNpcLogout();}});

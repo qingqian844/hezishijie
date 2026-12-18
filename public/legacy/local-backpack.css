@@ -119,3 +119,17 @@
 [data-medal="50005"]{--medal-icon:url("canvas/medals/50005.svg")}
 [data-medal="50004"]{--medal-icon:url("canvas/medals/50004.svg")}
 [data-medal="50006"]{--medal-icon:url("canvas/medals/50006.svg")}
+
+[data-medal="50008"]{--medal-icon:url("canvas/medals/50008.svg")}
+#mapContainer>#memorySun{position:absolute;z-index:168;left:310px;top:76px;width:64px;height:66px;border:0;cursor:pointer;
+  background:transparent url("canvas/memory/sun.svg") center/contain no-repeat;filter:drop-shadow(0 0 7px #fffdb3);padding:0}
+#mapContainer[data-scene-id="square"]>#memorySun{left:336px;top:121px}
+#mapContainer[data-scene-id="coffee"]>#memorySun{left:266px;top:86px}
+#mapContainer[data-scene-id="7"]>#memorySun{left:340px;top:72px}
+#mapContainer[data-scene-id="6"]>#memorySun{left:574px;top:89px}
+#mapContainer>#memorySun:focus-visible{outline:3px solid #fcab14;border-radius:50%}
+#mapContainer>#memorySun:hover{filter:drop-shadow(0 0 12px #fffd61) brightness(1.12)}
+@media(prefers-reduced-motion:no-preference){
+  #mapContainer>#memorySun:not(:hover,:focus){animation:sunMemoryGlow 2s ease-in-out infinite alternate}
+}
+@keyframes sunMemoryGlow{from{filter:drop-shadow(0 0 3px #ffbb00)}to{filter:drop-shadow(0 0 11px #fffdb3) brightness(1.12)}}

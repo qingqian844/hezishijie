@@ -438,7 +438,7 @@
     holder.append(heading,score,stats);
     const earned=node('div','social-medal-strip'),seen=new Set();
     for(const item of Array.isArray(progress?.medals)?progress.medals:[]){
-      if(!['50004','50005','50006'].includes(item?.id)||seen.has(item.id)||!publicText(item.name))continue;
+      if(!['50004','50005','50006','50008'].includes(item?.id)||seen.has(item.id)||!publicText(item.name))continue;
       seen.add(item.id);
       const icon=node('span','social-medal'+(item.worn===true?' wearing':''));
       const label=item.name+(item.worn===true?' · 佩戴中':'');

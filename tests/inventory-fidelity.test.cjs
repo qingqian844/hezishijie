@@ -500,3 +500,15 @@ test('蜂王卡、蜂蜜和果实从普通道具打开指定页，不直接消�
   for(const slot of slots){e.responses.push(true);slot.click();await settle();}
   assert.deepEqual(opened,['16029','12139','12108']);assert.equal(JSON.stringify(e.state),snapshot);
 });
+
+test('记忆勋章兑换卡和借戴的记忆收集器区分收据、单位和持有期',async()=>{
+  const e=setup({items:[['勋章兑换卡',12137,3,2],['坏卡','12137',3,0]],caps:[['10122','记忆收集器',0,Date.now()+7000,'memory-loan-v1']]}),opened=[];
+  e.context.BoxGame={openMedals:()=>opened.push('medals')};
+  await settle();e.nodes.get('#bpList').children[0].click();await settle();
+  assert.match(e.prompts.at(-1).content.children.at(-1).textContent,/捕捉记忆.*到期归还/);
+  e.categories[2].click();e.tabs[2].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(s=>s.children[0].src),['UI/item/12137.svg']);
+  assert.deepEqual(slots.map(count),['2']);
+  e.responses.push(true);slots[0].click();await settle();assert.deepEqual(opened,['medals']);
+});
