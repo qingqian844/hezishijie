@@ -1,4 +1,5 @@
 import {createAntguardGame,ANTGUARD_RULES as R} from './antguard-engine.mjs';
+const batch=120;
 const terminal=mode=>mode==='over'||mode==='win';
 const makeId=()=>globalThis.crypto.randomUUID();
 
@@ -40,7 +41,10 @@ export function createAntguardClient({request,getScope,onState=()=>{},onStatus=(
     const success=await inFlight;inFlight=null;
     if(success&&live(generation)){
       if(pauseReason==='network'&&!buffer.length){phase='play';pauseReason='';publish();}
-      if(buffer.length||game&&terminal(game.state().mode)&&!settled)void flush();
+      // 游戏还在跑时，回包间隙多出的几帧等下一批再发。否则每次回包
+      // 又触发一个微小请求，正常操作也会触发每分钟的请求上限。
+      const draining=phase==='paused'||phase==='finishing';
+      if(buffer.length>=batch||draining&&buffer.length||game&&terminal(game.state().mode)&&!settled)void flush();
     }
     return success;
   }
@@ -77,7 +81,7 @@ export function createAntguardClient({request,getScope,onState=()=>{},onStatus=(
     if(terminal(game.state().mode)){phase='finishing';pauseReason='';}
     if(buffer.length>=360){phase='paused';pauseReason='network';}
     publish();
-    if(buffer.length>=120||terminal(game.state().mode))void flush();
+    if(buffer.length>=batch||terminal(game.state().mode))void flush();
     return true;
   }
   async function flush(){

@@ -505,8 +505,29 @@
     if(scene===to)return ready();
     return travelTo(to,{beforeCommit:()=>valid()&&npcSameContext(here,npcSyncIdentity()),onReady:ready});
   }
+  const scoreboardUrl='canvas/scoreboard/index.html?v=video-205';
+  const scoreTrips={
+    catchbaozi:['baozipu','baozi2'],digTreasure:['snowMount','digTreasure'],
+    mailhelper:['mail','mailhelper'],zuma:['pyramid','zuma'],antguard:['termitarium','antGuard'],
+    supperzzle:['coffee2','peng'],jiaozi:['nongshe','jiaozihui']
+  };
+  function scoreTrip(key,target){
+    if(npcPageHidden||window.BoxScenes?.loading||$('#game2 iframe')?.getAttribute('src')!==scoreboardUrl||
+      !Object.hasOwn(scoreTrips,key))return;
+    const here=npcSyncIdentity();
+    if(here.scene!==scene||here.scene!==target?.scene||here.server!==target.server||here.account!==target.account)return;
+    const [to,id]=scoreTrips[key];
+    if(mapPermission(to))return;
+    closeFrame();stop();
+    return topTrip(to,()=>{
+      if(id==='antGuard')return window.onSceneHotspot(id,'灭蚁小卫士');
+      const [title,path]=games[id];
+      return openYinweiFrame('canvas/'+path+(path.includes('.html')?'':'/index.html'),title,to);
+    });
+  }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='scoreboard')return scoreTrip(v,target);
     if((rule==='energy'||rule==='rally')&&v==='wall'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/'+rule+'/index.html'))return;
       closeFrame();return openMedals('rally');
@@ -770,6 +791,7 @@
       ['新蛋上路','练习换场景、买东西、戴帽子','UI/gui/guide.svg',()=>window.BoxHandbook?.open('newcomer')],
       ['盒子职业','看看足球和厨师课程','UI/bb_button/profession.png',()=>$('#professionBtn').click()],
       ['知识大富翁','参加本轮答题','UI/knowledge/notice-native.svg',()=>window.BoxKnowledge?.open()],
+      ['小游戏风云榜','看七项排行，选一款挑战','UI/gameIcon_1.png',()=>openYinweiFrame(scoreboardUrl,'小游戏风云榜')],
       ['盒子校园','前往教学楼和实验楼','UI/expeditions/student.svg',()=>topTrip('boxSchool')]
     ];
     if(page==='saga'){

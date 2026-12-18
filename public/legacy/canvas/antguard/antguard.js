@@ -1,5 +1,5 @@
 import {ANTGUARD_RULES as RULE,PHYS,ITEM_SCORE,ITEM_NAME,LEVELS,ENEMY,rng,settle} from './antguard-engine.mjs';
-import {createAntguardClient} from './antguard-client.mjs';
+import {createAntguardClient} from './antguard-client.mjs?v=video-205';
 /* Original canvas presentation retained. The shared deterministic engine owns
  * all physics; only the server replays controls and commits wallet rewards. */
 (function(root){'use strict';

@@ -12,7 +12,7 @@ const duration=2*60*60*1000;
 /** Integration contract: the authenticated HTTP layer supplies its resolved
  * sessionId as a separate context, never from the JSON body. This store checks
  * the session table again inside the transaction before every write. */
-export function createAntguardStore({db,one,run,transaction,requireProfile,persist,now=Date.now,createSeed=()=>randomInt(1,4294967296),id=randomUUID,maxBalance=1_000_000_000}={}){
+export function createAntguardStore({db,one,run,transaction,requireProfile,persist,scores,now=Date.now,createSeed=()=>randomInt(1,4294967296),id=randomUUID,maxBalance=1_000_000_000}={}){
   db.exec(`CREATE TABLE IF NOT EXISTS antguard_runs(
     id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     session_hash TEXT NOT NULL,server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),
@@ -76,6 +76,7 @@ export function createAntguardStore({db,one,run,transaction,requireProfile,persi
         if(!uuid(runId))throw new TypeError('Invalid server game id');
         run('INSERT INTO antguard_runs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',runId,account,context.sessionId,p.server,R.scene,R.version,seed,'running',0,JSON.stringify(game.snapshot()),time,time,time+duration,null);
         row=one('SELECT * FROM antguard_runs WHERE id=?',runId);
+        scores?.mark(p,'antguard',runId,context);
         result={action:'start',requestId:b.requestId,runId,frame:0,version:R.version};
       }else{
         row=one('SELECT * FROM antguard_runs WHERE id=? AND account=?',b.runId,account);
@@ -107,6 +108,7 @@ export function createAntguardStore({db,one,run,transaction,requireProfile,persi
             p.coins+=plan.coin;
             result={action:'settle',requestId:b.requestId,runId:row.id,receiptId:id(),version:R.version,outcome:row.status,score:state.score,killed:state.killed,frames:state.frame,coins:plan.coin,capped:plan.capped,settledAt:time};
             run("UPDATE antguard_runs SET status='settled',result=?,updated_at=? WHERE id=?",JSON.stringify(result),time,row.id);
+            scores?.settle(p,'antguard',row.id,state.score,time,context);
             persist(p);
             if(JSON.stringify(p.inventory)!==inventory||p.bankCoins!==bank)throw new Error('Antguard cannot change inventory or bank');
           }

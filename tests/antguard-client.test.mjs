@@ -53,3 +53,36 @@ test('lost settlement reply never displays an unconfirmed award and its retry ca
   await tick();assert.equal(x.adapter.state().pauseReason,'error');assert.equal(x.adapter.state().settled,null);assert.equal(x.adapter.state().game.plan.pending,true);assert.equal(x.profile(x.a).coins,3003);
   const lost=x.calls.at(-1);assert.equal(lost.action,'settle');await x.adapter.retry();assert.deepEqual(x.calls.at(-1),lost);assert.equal(x.adapter.state().settled.coins,3);assert.equal(x.profile(x.a).coins,3003);x.adapter.close();
 });
+
+test('灭蚁 · 回包途中产生一两帧时仍按批保存，末尾不足一批也按序结算',async t=>{
+  const x=clientFixture(t),c=x.adapter;
+  await c.load();await c.start();
+  for(let i=0;i<5000&&c.state().phase==='play';i++){
+    x.advance(17);c.advance(i%30<10?12:0);
+    // 模拟 WebView 收到上一个回包前已画了下一帧。不能因队列非空就立即再发一次。
+    if(i%2===0)await tick();
+  }
+  await tick();await tick();
+  assert.equal(c.state().phase,'settled');assert.equal(c.state().settled.coins,3);
+  const packets=x.calls.filter(r=>r.action==='input');
+  assert.equal(packets.length,Math.ceil(2263/120));
+  let at=0;
+  for(const p of packets){
+    assert.equal(p.fromFrame,at);
+    assert.equal(p.inputs.length,Math.min(120,2263-at));at+=p.inputs.length;
+  }
+  assert.equal(at,2263);assert.equal(x.calls.filter(r=>r.action==='settle').length,1);
+  c.close();
+});
+
+test('灭蚁 · 慢网积满自动暂停，按序排空后恢复，不丢暂停前的输入',async t=>{
+  const x=clientFixture(t),c=x.adapter;
+  await c.load();await c.start();const release=x.gate();
+  for(let i=0;i<480;i++){x.advance(17);c.advance(0);}
+  assert.equal(c.state().pauseReason,'network');assert.equal(c.state().buffered,360);
+  assert.equal(c.advance(0),false);release();await tick();
+  assert.equal(c.state().phase,'play');assert.equal(c.state().buffered,0);
+  assert.deepEqual(x.calls.filter(r=>r.action==='input').map(r=>[r.fromFrame,r.inputs.length]),
+    [[0,120],[120,180],[300,180]]);
+  assert.equal(x.one('SELECT frame FROM antguard_runs').frame,480);c.close();
+});

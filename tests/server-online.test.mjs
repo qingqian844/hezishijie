@@ -140,3 +140,28 @@ test('configured HTTPS origin enforces same-origin writes and Secure cookies beh
   const denied=await f.api('/api/register',{method:'POST',origin:f.base,body:{name:'测试玩家',password:'unused-password'}});assert.equal(denied.status,403);
   const user=await f.register('安全玩家');assert.match(user.headers['set-cookie'][0],/; Secure/);assert.match(user.headers['set-cookie'][0],/HttpOnly; SameSite=Lax/);
 });
+
+test('风云榜 · 两位玩家在真实联机房间开局、结算、跨场查看与切服',async t=>{
+  const f=await fixture(t),a=await f.register('星光小队'),b=await f.register('月光小队');
+  const board=async user=>{
+    const reply=await f.api('/api/scoreboard',{cookie:user.cookie});
+    assert.equal(reply.status,200);return reply.data.games.find(g=>g.id==='supperzzle');
+  };
+  const round=(path,body)=>f.api('/api/rewards/'+path,{method:'POST',cookie:a.cookie,body});
+  assert.equal((await f.api('/api/scoreboard',{cookie:b.cookie})).status,409);
+  const master=await f.connect(a.cookie),observer=await f.connect(b.cookie);
+  await master.join('coffee2');await observer.join('nongshe');
+  const start=await round('start',{gameId:'supperzzle'});
+  assert.equal(start.status,200);assert.equal((await board(b)).rows.length,0);
+  const pages=await Promise.all(['index.html','scoreboard.css','scoreboard.js'].map(name=>
+    f.raw('/legacy/canvas/scoreboard/'+name+'?v=video-205',{headers:{Cookie:b.cookie}})));
+  assert.deepEqual(pages.map(r=>r.status),[200,200,200]);
+  assert.match(pages[0].body.toString(),/小游戏风云榜/);
+  await delay(start.data.minDurationMs+20);
+  const settled=await round('claim',{ticket:start.data.ticket,score:15});
+  assert.equal(settled.status,200);assert.equal(settled.data.reward.coins,15);
+  assert.deepEqual((await board(a)).best,{place:1,score:15});
+  assert.deepEqual((await board(b)).rows,[{name:'星光小队',score:15,place:1,mine:false}]);
+  await observer.join('nongshe',2);
+  assert.equal((await board(b)).rows.length,0);
+});

@@ -468,7 +468,7 @@ test('昆塔秘籍 · 只接受当前秘籍或手册发出的固定路线，换�
  assert.match(b.scope.frame()?.src,/^canvas\/kunta-club\/index\.html/);
 });
 
-function sagaRoute(source='canvas/yinwei/saga.html?v=video-204',room='ranch'){
+function sagaRoute(source='canvas/yinwei/saga.html?v=video-204',room='ranch',rule='saga'){
  const e=setup({scene:room}),scope=yinweiScene(e,{ready:true});
  for(const where of ['midao','ranch','1','6'])e.ctx.BoxScenes.scenes[where]={};
  e.ctx.BoxScenes.load(room);e.ctx.BoxOnline.room.scene=room;
@@ -476,7 +476,7 @@ function sagaRoute(source='canvas/yinwei/saga.html?v=video-204',room='ranch'){
  const frame=scope.frame(),origin=e.ctx.location.origin,actor={account:e.serverProfile.account,server:3,scene:room};
  frame.setAttribute('src',source);frame.contentWindow={};
  const send=(destination,patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
-  origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule:'saga',destination,target:{...actor,...patch}},...overrides}));
+  origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule,destination,target:{...actor,...patch}},...overrides}));
  return {e,scope,frame,send};
 }
 test('三国体验 · 只接受本人当前任务卷发出的导航，不替玩家开战或完成任务',async()=>{
@@ -625,4 +625,41 @@ test('顶栏 · 中央车站搭车到沙漠，预载时留在原场景，到站�
  assert.equal(e.requests.length,0);assert.equal(e.ctx.BoxScenes.current,'1');
  await e.loadAssets();e.tick(e.ctx.BoxTravel.profiles['6'].duration+50);await flush();
  await confirm('6','yinwei/expedition.html?area=2301');
+});
+
+test('风云榜 · 学院只读入口，七个目标都在到场且服务端位置确认后启动',async()=>{
+ const first=toolbarGame();first.open('tbCollege');first.click('小游戏风云榜');
+ await first.confirm('coffee2','scoreboard/index.html?v=video-205');
+ const cases=[
+  ['catchbaozi','baozipu','catchbaozi/index.html'],['digTreasure','snowMount','digTreasure/index.html'],
+  ['mailhelper','mail','swf/index.html?game=mailhelper'],['zuma','pyramid','zuma/index.html'],
+  ['antguard','termitarium','antguard/index.html'],['supperzzle','coffee2','supperzzle/index.html'],
+  ['jiaozi','nongshe','jiaozi/index.html']
+ ];
+ for(const [id,room,path] of cases){
+  const {e,send,scope,frame}=sagaRoute('canvas/scoreboard/index.html?v=video-205','coffee2','scoreboard');
+  e.ctx.BoxScenes.scenes[room]={};send(id);
+  assert.ok(frame.removed);assert.equal(scope.frame(),null);
+  assert.equal(e.ctx.BoxScenes.current,room);
+  if(room!=='coffee2'){
+   assert.equal(e.requests.length,0);e.ctx.BoxOnline.room.scene=room;scope.signal();
+  }
+  assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
+  assert.equal(scope.frame()?.src,'canvas/'+path);
+  send('mailhelper');assert.equal(scope.frame().src,'canvas/'+path);
+ }
+});
+
+test('风云榜 · 其他页面、换服、离开、船舱与未知玩法都不能发起跳转',()=>{
+ const page='canvas/scoreboard/index.html?v=video-205';
+ for(const [file,room,id,scopePatch,overrides] of [
+  [page,'coffee2','zuma',{account:'7654321'}],[page,'coffee2','zuma',{server:2}],
+  [page,'coffee2','zuma',{scene:'mail'}],[page,'coffee2','toString'],[page,'coffee2','dumplings'],
+  [page,'coffee2','zuma',{}, {source:{}}],[page,'coffee2','zuma',{}, {origin:'https://elsewhere.invalid'}],
+  [page,'dada','zuma'],[page,'divingroom','zuma'],['canvas/moodnote/index.html','coffee2','zuma']
+ ]){
+  const {e,send,frame,scope}=sagaRoute(file,room,'scoreboard');send(id,scopePatch,overrides);
+  assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,room);assert.equal(e.requests.length,0);
+ }
 });

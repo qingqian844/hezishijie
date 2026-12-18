@@ -1,0 +1,94 @@
+/* 1024 × 630 游戏舞台。榜单也能单独放进面包机，所有样式限在本面板内。 */
+.league-page{margin:0;background:#092b3d66;width:1024px;height:630px;display:grid;place-items:center;overflow:hidden}
+.league,.league *{box-sizing:border-box}
+.league{
+  width:890px;height:568px;position:relative;display:grid;
+  grid-template:70px 419px 32px 24px / 264px 1fr;column-gap:18px;
+  padding:0 20px 12px;border:5px solid #613917;border-radius:27px;
+  background:repeating-linear-gradient(2deg,#ffe0a1 0,#ffe6ae 22px,#fcd69a 24px,#ffe0a1 25px);
+  box-shadow:0 1px 0 3px #ffdf85,0 6px 0 5px #743a12,0 17px 27px #16132961,inset 0 0 0 4px #fff5d4;
+  color:#552911;text-align:left;font:16px/1.3 'Microsoft YaHei','PingFang SC',sans-serif;
+  font-variant-numeric:tabular-nums;user-select:none;
+}
+.league :is(h1,h2,p,ol,li){margin:0;padding:0;list-style:none}
+.league button{
+  border:2px solid #7a4417;border-radius:14px;padding:6px 16px;
+  font-family:inherit;font-size:16px;font-weight:700;line-height:1.3;color:#552911;
+  background:linear-gradient(#fffcec,#ffda86);cursor:pointer;touch-action:manipulation;white-space:nowrap;
+  box-shadow:0 3px 0 #844720,inset 0 2px 0 #fff8e2;
+}
+.league button:focus-visible{outline:3px solid #054e74;outline-offset:2px}
+.league button:active:enabled{transform:translateY(2px);box-shadow:none}
+.league button:hover:enabled{filter:brightness(1.05)}
+.league button:disabled{opacity:.65;cursor:wait}
+.league-bar{
+  grid-column:span 2;display:flex;align-items:center;gap:11px;
+  margin:-4px -20px 12px;padding:0 18px;border-radius:23px 23px 3px 3px;
+  background:linear-gradient(#ffbf53,#f59922 58%,#ef8716);border-bottom:3px solid #a95211;
+  box-shadow:inset 0 3px #ffe394,0 2px #fff4cc;
+}
+.league-bar h1{
+  width:261px;font-size:30px;color:#fffde6;letter-spacing:2px;
+  text-align:center;text-shadow:0 3px 0 #973605,1px -1px 0 #8d3a00,-1px -1px 0 #8d3a00,0 0 5px #ab5300;
+}
+.league-bar h1::before,.league-bar h1::after{content:'★';color:#ffea53;font-size:23px;vertical-align:3px;margin:0 6px}
+.league-mark{color:#572506}
+.league-count{margin-left:auto;padding:5px 15px;border-radius:18px;color:#fff5a6;background:#873d09;box-shadow:0 2px #ffda8f,inset 0 2px 3px #632300}
+.league-games{display:grid;grid-template-rows:repeat(7,1fr);gap:7px}
+.league button.league-pick{
+  display:grid;grid-template:repeat(2,1fr) / 57px 1fr 42px;align-items:center;
+  min-height:0;text-align:left;padding:1px 7px 1px 2px;position:relative;
+  background:linear-gradient(#fffef1,#fff1bc 65%,#ffdf85);border-color:#ba702c;box-shadow:0 2px #aa6325,inset 0 2px 0 white;
+}
+.league button.league-pick[aria-pressed=true]{
+  background:linear-gradient(#fffde3 0,#acf0ef 8%,#67dccb 78%,#37b9ae);
+  color:#103d40;border-color:#126e70;box-shadow:0 3px #1c6769,inset 0 1px white;
+}
+.league-pick[aria-pressed=true]::after{position:absolute;right:-12px;content:'';border:solid transparent;border-width:10px 0 10px 11px;border-left-color:#126e70;top:14px}
+.league-pick b{font-size:18px;align-self:end}
+.league-pick small{font-size:14px;align-self:start}
+.league-pick span{grid-row:1/3;grid-column:3;text-align:center;font-size:30px;color:#b79464;text-shadow:0 2px white}
+.league-pick span.lit{color:#ffe940;text-shadow:0 2px #994a02,-1px -1px #c16a12,1px -1px #c16a12,0 0 5px #f37805}
+.league-icon,.league-orbs{width:47px;height:44px;object-fit:contain;grid-row:span 2;justify-self:center}
+.league-orbs{
+  background:radial-gradient(circle at 26px 12px,#fff 1px,#59cefa 5px,#2679cb 10px,#124677 11px,transparent 12px),
+    radial-gradient(circle at 14px 28px,#fff 1px,#a7fb67 5px,#5cc131 10px,#276323 11px,transparent 12px),
+    radial-gradient(circle at 34px 30px,#fff 1px,#ffba75 5px,#f44529 10px,#a32f10 11px,transparent 12px);
+}
+.league-detail{
+  display:grid;grid-template-rows:66px 293px 54px;overflow:hidden;position:relative;
+  background:#fff9db;border:3px solid #a1561e;border-radius:17px;box-shadow:0 2px #ffeeca,inset 0 2px 6px #bb844a55;
+}
+.league-head{
+  display:flex;align-items:center;justify-content:space-between;padding:0 22px;
+  color:white;isolation:isolate;position:relative;overflow:hidden;background:#166071;
+}
+.league-landscape,.league-head::after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 46%;z-index:-2}
+.league-head::after{content:'';background:linear-gradient(90deg,#321703ed,#421a0066 38%,transparent 68%);z-index:-1}
+.league-head h2{color:#fffce3;font-size:26px;letter-spacing:1px;text-shadow:1px 2px 3px #281401}
+.league-head span{font-weight:bold;border-radius:16px;padding:4px 15px;background:#291603c9;color:#fff1b7}
+.league .league-ranks{display:grid;grid-auto-rows:28px;padding:6px 10px}
+.league-ranks li{display:grid;grid-template-columns:75px 1fr 40px 130px;align-items:center;border-radius:14px}
+.league-ranks li:nth-child(even){background:#faecc7}
+.league-ranks i{width:29px;font:bold 16px/23px Arial;text-align:center;justify-self:center;border-radius:16px;color:#713a13}
+.league-ranks li:nth-child(-n+3) i{background:#ffd751;box-shadow:inset 0 2px 0 #fff8cd,inset 0 -2px 0 #d78711,0 0 0 1px #bb7009}
+.league-ranks li:nth-child(2) i{background:#ddebf7;box-shadow:inset 0 -2px #8997a5,0 0 0 1px #667683}
+.league-ranks li:nth-child(3) i{background:#ffbc81;box-shadow:inset 0 -2px #da7130,0 0 0 1px #b76324}
+.league-ranks .league-me:nth-child(n){color:#104c40;background:#bfedc9}
+.league-ranks small{font-size:14px;font-weight:800}
+.league-ranks strong{font-size:17px;text-align:right;padding:0 22px 0 0}
+.league-ranks b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.league .league-empty{
+  grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  text-align:center;padding:0 16px;line-height:1.55;color:#70461f;
+}
+.league-empty img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 4px 0 #ba86422f)}
+.league-empty strong{font-size:22px;color:#86391a}
+.league-own{
+  display:flex;align-items:center;gap:14px;padding:0 12px 3px 20px;border-top:2px solid #e6bf7a;
+  background:#ffe9a9;font-size:16px;font-weight:700;
+}
+.league-own strong{color:#963a08;font-size:17px}
+.league button.league-play{margin-left:auto;color:#133f09;background:linear-gradient(#e8ff80,#83dc47);border-color:#517020;box-shadow:inset 0 2px white,0 3px #446411}
+.league-note,.league-rule{grid-column:span 2;text-align:center;align-self:end;font-size:15px;color:#673212;font-weight:bold}
+.league-rule{font-size:14px;align-self:center;font-weight:400}

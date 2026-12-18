@@ -30,15 +30,15 @@ export function fixture(t,{persistent=false}={}){
     x.run('INSERT INTO users VALUES(?,?)',account,JSON.stringify(p));return account;
   },session(account){const sessionId=createHash('sha256').update(randomUUID()).digest('hex');x.run('INSERT INTO sessions VALUES(?,?,?)',sessionId,account,time+86400000);return {sessionId};},update(account,patch){x.run('UPDATE users SET profile=? WHERE account=?',JSON.stringify({...x.profile(account),...patch}),account);},snapshot(){return JSON.stringify(x.db.prepare('SELECT * FROM users ORDER BY account').all());}});
 }
-export function finishByControls(x,account,context,runId){
+export function finishByControls(x,account,context,runId,control=frame=>frame%30<10?12:0){
   let frame=0,mode='play',last;
   while(mode==='play'||mode==='clear'){
     const saved=x.one('SELECT state FROM antguard_runs WHERE id=?',runId);
     const inputs=[];
     // This is an ordinary sequence of held jump/fire controls; no game state,
     // actor position, score or terminal status is injected into the server.
-    const game=createAntguardGame(42,JSON.parse(saved.state));
-    for(let n=0;n<180;n++){const mask=(frame+n)%30<10?12:0;if(!game.step(mask))break;inputs.push(mask);}
+    const snapshot=JSON.parse(saved.state),game=createAntguardGame(snapshot.seed,snapshot);
+    for(let n=0;n<180;n++){const mask=control(frame+n);if(!game.step(mask))break;inputs.push(mask);}
     x.advance(inputs.length*17);
     last=x.store.antguardAction(account,body('input',{runId,fromFrame:frame,inputs}),context);
     frame=last.operation.frame;mode=last.operation.mode;

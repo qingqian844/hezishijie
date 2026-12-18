@@ -23,6 +23,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
     click(){if(!this.disabled)this.onclick?.();}
   }
   for(const id of ['toolbar','list','nav','title','hint','counts','stock','rules'])Object.assign(new Element('div'),{id,base:true});
+  if(app==='scoreboard')Object.assign(new Element('main'),{id:'leagueMain',base:true});
   const pending=[],requests=[],adopted=[],events={},messages=[];
   const owner=initial??{name:'测试公民',scene,account:'7330001',server:1,coins:50,inventory:{items:[],caps:[]},revision:4};
   const host={BoxAPI:{getProfile:()=>owner,adopt:p=>{adopted.push(p);Object.assign(owner,p);events['box:profile']?.();}},BoxScenes:{current:scene},

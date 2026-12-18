@@ -65,6 +65,7 @@ import {createKnowledgeStore} from './knowledge-store.mjs';
 import {createBirthStore} from './birth-store.mjs';
 import {createCraftStore} from './craft-store.mjs';
 import {createAlchemyStore} from './alchemy-store.mjs';
+import {createScoreboardStore} from './scoreboard-store.mjs';
 import {createAntguardStore} from './antguard-store.mjs';
 import {createTeamCombatStore} from './team-combat-store.mjs';
 import {createBhcatchStore} from './bhcatch-store.mjs';
@@ -156,6 +157,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     // room handoffs, settle an active NPC's first departure in this transaction.
     // Cosmetic/coordinate writes in the same server and scene keep it active.
     oasis?.onOasisScopeChanged(p,saved);
+    scores.depart(p,saved);
     kunta?.onKuntaScopeChanged(p);antguard?.onAntguardScopeChanged(p);gomokuRooms?.onGomokuRoomsScopeChanged(p);rafts?.depart(p,saved);puzzle?.depart(p,saved);return presentTransportProfile(p);
   }
   function mutate(account,fn) { return transaction(()=>{const p=requireProfile(account);const extra=fn(p);persist(p);return {profile:p,...extra};}); }
@@ -310,7 +312,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     if(!['deposit','withdraw'].includes(action)||!Number.isSafeInteger(amount)||amount<=0||amount>MAX_BALANCE)throw new ApiError(400,'INVALID_AMOUNT','请输入有效的正整数金额');
     return mutate(account,p=>{const from=action==='deposit'?'coins':'bankCoins',to=action==='deposit'?'bankCoins':'coins';if(p[from]<amount)throw new ApiError(409,'INSUFFICIENT_FUNDS','可用余额不足');p[from]-=amount;p[to]+=amount;missions.missionHooks.bankAction(p,{action,amount,receiptId:randomUUID()});}).profile;
   }
-  function startReward(account,gameId) {
+  function startReward(account,gameId,context) {
     if(gameId==='24point')throw new ApiError(403,'SERVER_GAME_REQUIRED','24 点请从咖啡馆牌桌开始。');
     if(gameId==='gomoku')throw new ApiError(403,'SERVER_GAME_REQUIRED','五子棋改由真实棋局自动结算，请重新进入游戏');
     if(typeof gameId!=='string'||!Object.hasOwn(REWARD_RULES,gameId))throw new ApiError(400,'UNSUPPORTED_GAME','这个游戏暂不提供服务器奖励');const rule=REWARD_RULES[gameId];cleanup();
@@ -323,17 +325,18 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       markMissionGame(p,gameId,hashToken(ticket));
       markJourneyGame(p,gameId,hashToken(ticket));
       markSagaGame(p,gameId,hashToken(ticket));
+      scores.mark(p,gameId,hashToken(ticket),context);
       return {ticket,gameId,minDurationMs:rule.minDurationMs,expiresAt};});
   }
-  function claimReward(account,ticket,score) {
+  function claimReward(account,ticket,score,context) {
     if(typeof ticket!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(ticket)||!Number.isSafeInteger(score)||score<0)throw new ApiError(400,'INVALID_REWARD','游戏成绩格式无效');
     return mutate(account,p=>{const row=one('SELECT * FROM reward_tickets WHERE token_hash=? AND account=?',hashToken(ticket),account),time=now();if(!row)throw new ApiError(404,'TICKET_NOT_FOUND','游戏结算票据不存在');if(row.claimed_at!==null)throw new ApiError(409,'TICKET_USED','这局游戏已经结算');if(row.expires_at<=time)throw new ApiError(409,'TICKET_EXPIRED','游戏结算票据已过期');
       if(row.game_id==='24point')throw new ApiError(403,'SERVER_GAME_REQUIRED','24 点请从咖啡馆牌桌提交算式。');
       if(row.game_id==='gomoku')throw new ApiError(403,'SERVER_GAME_REQUIRED','五子棋改由真实棋局自动结算，请重新进入游戏');
-      return settleReward(p,row,score,time);
+      return settleReward(p,row,score,time,context);
     });
   }
-  function settleReward(p,row,score,time) {
+  function settleReward(p,row,score,time,context) {
       const account=p.account;
       const rule=REWARD_RULES[row.game_id];if(!rule)throw new ApiError(400,'UNSUPPORTED_GAME','请从当前场景进入游戏，旧挖矿票据已停用');if(time-row.started_at<rule.minDurationMs)throw new ApiError(409,'ROUND_TOO_SHORT','游戏时间过短，暂不能结算');if(score>rule.maxScore||(rule.allowedScores&&!rule.allowedScores.includes(score)))throw new ApiError(400,'SCORE_LIMIT','成绩超出该游戏允许范围');
       let coins=Math.min(rule.maxCoins,Math[rule.rounding](score/rule.scoreDivisor));
@@ -347,6 +350,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       p.coins+=coins;run('UPDATE reward_tickets SET claimed_at=?,score=?,reward=? WHERE token_hash=? AND claimed_at IS NULL',time,score,coins,row.token_hash);
       settleJourneyGame(p,row,score);
       settleSagaGame(p,row);
+      scores.settle(p,row.game_id,row.token_hash,score,time,context);
       const result=missions.missionHooks.gameSettled(p,{gameId:row.game_id,roundId:row.token_hash,score,completed:true});
       return {reward:{coins,items,...(assembly?assembly:{})},...(result.changed?{taskAdvanced:true}:{})};
   }
@@ -494,7 +498,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const homeTree=createHomeTreeStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,reserved:account=>flea.isFleaReserved(account,'caps','10105')});
   const homeVisitors=createHomeVisitorsStore({db,transaction,requireProfile,now});
   const alchemy=createAlchemyStore({db,one,run,transaction,now,requireProfile,persist});
-  antguard=createAntguardStore({db,one,run,transaction,now,requireProfile,persist});
+  const scores=createScoreboardStore({db,requireProfile,getLiveActor});
+  antguard=createAntguardStore({db,one,run,transaction,now,requireProfile,persist,scores});
   const bhcatch=createBhcatchStore({db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account)});
   function combatBusyOutside(account,except){
     if(kunta.isKuntaBusy(account)||yinweiMissions.isYinweiMissionBusy(account)||garagePk.isGaragePkBusy(account))return true;
@@ -540,5 +545,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     moderation.assertIpAllowed(ip);
     return transaction(()=>{const p=createUser({name,passwordHash});moderation.enqueueModeration({account:p.account,ip,channel:'nickname',text:p.name,eventId:'nickname:register:'+p.account,context:{}});return p;});
   }
-  return {readSessionValidity,...newcomer,...kitchen,...magic,...camera,...knights,...quay,...music,...gomoku,...gomokuRooms,...echoes,getPuzzle:puzzle.getPuzzle,puzzleAction:puzzle.puzzleAction,getRafts:rafts.getRafts,raftAction:rafts.raftAction,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...studio,...readers,...topic,recordDrawGuessRound,...postal,...social,...driving,getCharge:transport.getCharge,chargeAction:transport.chargeAction,recordDrive:transport.recordDrive,...privateChats,...missions,...spirits,...treasure,...professions,...hatSkills,...point24,...redRun,...whisper,...beeKing,...cherry,...medals,...memory,...rally,...energy,...rallyMail,...dart,...homeTree,...tigerCat,...kungFu,...kuntaClub,...festival,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...island,...growth,...ball,...arcade,...pearls,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...newcomer,...kitchen,...magic,...camera,...knights,...quay,...music,...gomoku,...gomokuRooms,...echoes,getPuzzle:puzzle.getPuzzle,puzzleAction:puzzle.puzzleAction,getRafts:rafts.getRafts,raftAction:rafts.raftAction,...moodBread,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...studio,...readers,...topic,recordDrawGuessRound,...postal,...social,...driving,getCharge:transport.getCharge,chargeAction:transport.chargeAction,recordDrive:transport.recordDrive,...privateChats,...missions,...spirits,...treasure,...professions,...hatSkills,...point24,...redRun,...whisper,...beeKing,...cherry,...medals,...memory,...rally,...energy,...rallyMail,...dart,...homeTree,...tigerCat,...kungFu,...kuntaClub,...festival,...dream,...yard,...garage,...garagePk,...garageWorkshop,...flea,...mining,...island,...growth,...ball,...arcade,...pearls,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,...teams,...community,...theater,...knowledge,...birth,...craft,...homeVisitors,...oaths,...parties,...onlineGifts,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getScoreboard:scores.get,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }
