@@ -480,7 +480,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     });
   }});
   gomokuRooms=createGomokuRoomsStore({db,one,run,transaction,now,requireProfile});
-  const yard=createYardStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,grantHerb,resolveVisit:social.resolveVisit});
+  const yard=createYardStore({db,isDeploymentDraining,one,run,transaction,now,requireProfile,persist,getLiveActor,grantHerb,resolveVisit:social.resolveVisit});
   const homeTree=createHomeTreeStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,reserved:account=>flea.isFleaReserved(account,'caps','10105')});
   const homeVisitors=createHomeVisitorsStore({db,transaction,requireProfile,now});
   const alchemy=createAlchemyStore({db,one,run,transaction,now,requireProfile,persist});

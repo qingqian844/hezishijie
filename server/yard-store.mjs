@@ -19,7 +19,7 @@ function validate(body){
   requireAccount(body.owner);
 }
 
-export function createYardStore({db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb}){
+export function createYardStore({db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS yard_events(
     actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -126,5 +126,23 @@ export function createYardStore({db,one,run,transaction,now=Date.now,requireProf
         ...(!mine&&action==='sweep'?{notifyAccounts:[owner]}:{})});
     });
   }
-  return {getYard,yardAction,getYardHive:garden.book};
+  // WebSocket-only, never an HTTP action. Verify both current sessions and
+  // durable locations in the same transaction as the two seed grants.
+  function liveGift(host,guest,day,settle){
+    function read(){
+      const time=now();
+      if(isDeploymentDraining()||day!==yardDay(time)||host.account===guest.account)return null;
+      const a=host.sessionId&&getLiveActor(host.account,{sessionId:host.sessionId});
+      const b=guest.sessionId&&getLiveActor(guest.account,{sessionId:guest.sessionId});
+      if(!a||!b||['dada','story1act1','divingroom'].includes(a.scene)||
+        a.scene!==b.scene||a.server!==b.server||a.owner!==b.owner||a.teamId!==b.teamId||
+        one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',host.account,guest.account,guest.account,host.account))return null;
+      const users=[requireProfile(host.account),requireProfile(guest.account)];
+      if(users.some(p=>p.server!==a.server||p.scene!==a.scene||
+        (a.owner&&(p.visitOwner||p.account)!==a.owner)||(a.scene==='tang'&&p.visitTeamId!==a.teamId)))return null;
+      return garden.live(users,day,time,settle);
+    }
+    return settle?transaction(read):read();
+  }
+  return {liveGift,getYard,yardAction,getYardHive:garden.book};
 }

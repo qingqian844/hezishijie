@@ -322,7 +322,7 @@
   }
   const teachers=new WeakMap();
   const hatSkill=id=>/^1031[5-7]$/.test(id)?'学球':/^1031[89]$/.test(id)?'学厨':
-    /^103(?:59|6[0-4])$/.test(id)?'拜年':/^1018[6-8]$/.test(id)?'出招':'';
+    /^103(?:59|6[0-4])$/.test(id)?'拜年':/^1018[6-8]$/.test(id)?'出招':['share','10104'].includes(id)?'换礼':'';
   let lessonPeer=null;
   function stopLesson(){
     lessonPeer=null;root.BoxHatSkills?.close?.();
@@ -340,12 +340,14 @@
     const job=lessonPeer={el};hit.setAttribute('aria-busy','true');
     const action=peerMenu.menu.querySelector('.social-peer-skill');action.disabled=true;
     try{
-      const duel=skill.skill==='出招';
-      if(duel)await root.BoxSceneLoading.prepareKnights();
+      const duel=skill.skill==='出招',gift=skill.skill==='换礼';
+      if(gift)await root.BoxSceneLoading.prepareLiveGifts();
+      else if(duel)await root.BoxSceneLoading.prepareKnights();
       else await root.BoxSceneLoading?.prepareHatSkills?.();
       if(!current()||peerMenu?.el!==el||!action.parentNode||!peerMenu.menu.contains(action))return;
       closePeerMenu();
-      if(duel)root.BoxKnights.ask({...skill,target,hit,current});
+      if(gift)root.BoxLiveGifts.ask({...skill,target,hit,current});
+      else if(duel)root.BoxKnights.ask({...skill,target,hit,current});
       else root.BoxHatSkills.open({...skill,target,hit,current});
     }catch{
       if(current()&&peerMenu?.el===el){action.textContent='重试';action.disabled=false;}

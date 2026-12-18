@@ -187,7 +187,7 @@
   function depth(el,y){const k=Math.max(0,Math.min(1,(y-90)/485));el.style.setProperty('--ds',(.86+.28*k).toFixed(3));el.style.zIndex=String(Math.round(100+79*k));}
   function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
   function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);root.BoxSocial?.forgetPeer?.(p.el,true);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
-  function clearPeers(){magicSnapshot=null;root.BoxKnights?.reset?.();root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
+  function clearPeers(){magicSnapshot=null;root.BoxLiveGifts?.reset();root.BoxKnights?.reset?.();root.BoxSpiritPairs?.reset();root.BoxMagic?.reset();for(const id of [...peers.keys()])removePeer(id);}
   function turn(el,dir){
     const box=el.querySelector('.box');
     if(!root.BoxAvatarGeometry?.turn?.(box,dir,directions[dir]))box.innerHTML=directions[dir];
@@ -456,6 +456,19 @@
     }
     if(!joined)return;
     if(packet.scene!==undefined&&!matchingRoom(packet))return;
+    if(packet.type==='gift-pair'){
+      if(packet.scene===undefined||!currentAccount(packet.account))return;
+      const token=generation,epoch=roomGeneration,arrived=Date.now();
+      const current=()=>token===generation&&epoch===roomGeneration&&ready()&&currentAccount(packet.account)&&matchingRoom(packet);
+      root.BoxSceneLoading.prepareLiveGifts().then(()=>{
+        if(current())root.BoxLiveGifts.receive(packet,arrived);
+      }).catch(()=>{
+        if(!current())return;
+        if(packet.phase==='invite')send({type:'gift-pair',op:'cancel',id:packet.id});
+        status('礼物盒载入失败，请再试一次。');
+      });
+      return;
+    }
     if(packet.type==='knight'){
       if(packet.scene===undefined||!currentAccount(packet.account))return;
       const token=generation,epoch=roomGeneration;
@@ -561,6 +574,7 @@
   }
   const api={
     loadMagic,switchStation,
+    liveGift(request){return !!request&&send({...request,type:'gift-pair'});},
     knight(request){return !!request&&send({...request,type:'knight'});},
     pairSpirit(request){return !!request&&send({...request,type:'spirit-pair'});},
     castMagic(request){

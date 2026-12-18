@@ -481,3 +481,31 @@ test('新春拜年：六款限定盒帽显示入口，棉袄连答更新玩具�
   assert.equal(panel.querySelector('.hat-lesson-next'),null);
   e.paint('10360');assert.equal(e.get('.hat-lesson'),null);
 });
+
+test('分享使者 · 原版与别名同显换礼，需二次确认；邀请不抢焦点，切场收起、旧消息不得推进',async()=>{
+  const e=await visitHat(),{context:c}=e,packets=[];
+  c.BoxAPI={getProfile:()=>c.BoxGame.profile};
+  c.BoxOnline.liveGift=p=>{packets.push(p);return true;};
+  c.BoxSceneLoading.prepareLiveGifts=async()=>{
+    if(!c.BoxLiveGifts)vm.runInNewContext(readFileSync(new URL('../public/legacy/local-live-gifts.js',import.meta.url),'utf8'),c);
+  };
+  const choice=text=>button(e,text,'.live-gift');
+  e.paint('10104');e.open();assert.equal(e.get('.social-peer-skill').textContent,'换礼');e.open();
+  await e.ask();assert.ok(choice('回家领套装'));choice('算了').click();assert.equal(packets.length,0);
+  e.adopt({...e.profile,revision:2,outfit:{hat:'share'}});e.paint('share');await e.ask();
+  assert.equal(e.get('.live-gift-text').textContent,'向 <i>传球手</i> 递出礼物盒？');
+  choice('递出礼物盒').click();assert.equal(packets[0].op,'invite');assert.equal(packets[0].target,'1002');
+  const id='f'.repeat(36),base={account:'1001',server:1,scene:'coffee2',id,role:'host',name:'传球手',phase:'invite',serverTime:100,expiresAt:20100};
+  const receive=opts=>c.BoxLiveGifts.receive({...base,...opts});
+  receive({});assert.ok(choice('取消邀请'));assert.equal(choice('同意交换'),undefined);
+  choice('取消邀请').click();assert.equal(packets.at(-1).op,'cancel');
+  e.peer.focus();receive({role:'guest'});assert.equal(c.document.activeElement,e.peer);
+  const accept=choice('同意交换');accept.click();accept.click();
+  assert.equal(packets.filter(p=>p.op==='accept'&&p.id===id).length,1);
+  receive({phase:'done',id:'a'.repeat(36),message:'错误'});assert.equal(e.get('.live-gift-msg'),null);
+  receive({phase:'done',message:'各有一颗种子'});assert.equal(e.get('.live-gift-msg').textContent,'各有一颗种子');
+  assert.equal(e.get('.live-gift'),null);
+  receive({role:'guest'});choice('这次不了').click();assert.equal(packets.at(-1).op,'decline');
+  receive({role:'guest'});const old=choice('同意交换');c.BoxOnline.sceneEpoch++;c.BoxScenes.current='1';e.emit('box:scenechanged',{id:'1'});
+  old.click();assert.equal(e.get('.live-gift'),null);assert.equal(packets.at(-1).op,'decline');
+});

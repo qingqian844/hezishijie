@@ -339,3 +339,5 @@
 .social-medal::before{content:"";display:inline-block;width:28px;height:30px;background:var(--medal-icon) center/contain no-repeat}
 .social-medal.wearing{border-color:#bb520a;background:#ffde7c}
 .social-medal.wearing span:after{content:"佩戴中";display:block;font-size:11px;color:#8e1b13}
+
+.social-peer-menu .social-peer-skill[data-skill="换礼"]:before{background:#ffca60 url("canvas/mall/assets/wear/custom/share/s.png") center / 39px no-repeat}

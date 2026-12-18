@@ -73,6 +73,21 @@ export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActo
       WHERE g.pollen>0 ORDER BY g.pollen DESC,u.account LIMIT 20`,account);
     return {hive:{viewer:account,records,ranking}};
   }
+  function exchange(a,peer,day,time,settle){
+    if(exchanged(a,peer,day))fail('YARD_EXCHANGED','你们今天已经交换过啦');
+    if(giftsToday(a,day)>=daily||giftsToday(peer,day)>=daily)fail('YARD_GIFT_LIMIT','今天的礼物已送完，明天再来吧');
+    if(!settle)return;
+    run('INSERT INTO yard_gifts(first,second,day,stamp) VALUES(?,?,?,?)',...pair(a,peer),day,time);
+    for(const who of [a,peer]){
+      prepare(who);
+      run('UPDATE yard_flowers SET seeds=seeds+1,presents=presents+1 WHERE account=?',who);
+    }
+  }
+  function live(users,day,time,settle){
+    if(!users.every(p=>wears(p,HATS.claimShare)))return null;
+    exchange(users[0].account,users[1].account,day,time,settle);
+    return users.map(p=>String(p.name||'小盒子').slice(0,24));
+  }
   function apply(profile,host,body,time){
     const {account:a}=profile,{account:b}=host,{action,day}=body;
     const mine=a===b;
@@ -104,13 +119,7 @@ export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActo
       const other=peer===b?host:requireProfile(peer);
       if(!wears(profile,HATS.claimShare))fail('YARD_SHARE','请先穿上分享使者套装');
       if(!owns(other,HATS.claimShare))fail('YARD_GIFT_WAIT','小伙伴还没有准备好礼物盒');
-      if(exchanged(a,peer,day))fail('YARD_EXCHANGED','你们今天已经交换过啦');
-      if(giftsToday(a,day)>=daily||giftsToday(peer,day)>=daily)fail('YARD_GIFT_LIMIT','今天的礼物已送完，明天再来吧');
-      run('INSERT INTO yard_gifts(first,second,day,stamp) VALUES(?,?,?,?)',...pair(a,peer),day,time);
-      for(const who of [a,peer]){
-        prepare(who);
-        run('UPDATE yard_flowers SET seeds=seeds+1,presents=presents+1 WHERE account=?',who);
-      }
+      exchange(a,peer,day,time,true);
       return {message:'交换成功！你和'+other.name+'各得到 1 颗幸福种子。',peer};
     }
     if(action==='nurture'){
@@ -149,5 +158,5 @@ export function createGarden({db,one,run,requireProfile,resolveVisit,getLiveActo
     }
     fail('YARD_ACTION','请选择要做的事');
   }
-  return {view,book,apply};
+  return {view,book,apply,live};
 }

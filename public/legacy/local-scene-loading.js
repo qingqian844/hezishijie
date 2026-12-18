@@ -244,6 +244,12 @@
       loadActivity('local-professions.js?v=video-161','BoxProfessions','盒子职业','open')
     ]);
   }
+  function prepareLiveGifts(){
+    return Promise.all([
+      ...loadGroup({id:'giftPair',title:'交换礼物盒',files:['local-live-gifts.css?v=video-190']}),
+      loadActivity('local-live-gifts.js?v=video-190','BoxLiveGifts','交换礼物盒','receive')
+    ]);
+  }
   function prepareKnights(){
     return Promise.all([
       ...loadGroup({id:'knights',title:'铁腕骑士',files:['local-knights.css?v=video-169']}),
@@ -256,5 +262,5 @@
       loadActivity('local-hat-skills.js?v=video-164','BoxHatSkills','盒帽技能','open')
     ]);
   }
-  root.BoxSceneLoading={create,prepareStyles,prepareFurniture,prepareProfessions,prepareHatSkills,prepareKnights};
+  root.BoxSceneLoading={create,prepareStyles,prepareFurniture,prepareProfessions,prepareHatSkills,prepareKnights,prepareLiveGifts};
 })(typeof window==='undefined'?globalThis:window);
