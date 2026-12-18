@@ -147,3 +147,16 @@ test('tab changes discard late list/detail/read responses without resurrecting o
 test('Escape, modal focus trap, pagehide and destroy clean up the panel and owned event listeners',async()=>{
   const e=setup();e.api.open();await settle();const layer=e.get('#postalLayer');layer.emit('keydown',{key:'Tab',shiftKey:true});assert.equal(e.document.activeElement.getAttribute('aria-label'),'关闭邮局');layer.emit('keydown',{key:'Escape'});assert.equal(e.api.visible,false);assert.equal(e.requests[0].options.signal.aborted,true);await e.compose();e.emit('pagehide');assert.equal(e.api.visible,false);e.api.destroy();assert.ok([...e.events.values()].every(set=>set.size===0));e.api.init();e.api.init();assert.ok([...e.events.values()].every(set=>set.size===1));assert.equal(e.api.visible,false);
 });
+
+test('龙虎邀请 · 只有带邮局标记的来信能打开邀请册，正文和旧按钮都不能直接让玩家入队',async()=>{
+  for(const rally of [undefined,true]){
+    const e=setup(),opens=[];
+    e.context.BoxGame.openRallyMail=()=>opens.push(true);
+    const read=await e.readUnread();
+    read.resolve(e.common({letter:e.letter(1,{rally,text:'【龙队邀请】',readAt:NOW-100}),changed:true}));
+    await settle();const btn=e.button('查看龙虎邀请');
+    assert.equal(!!btn,!!rally);
+    if(rally){btn.click();btn.click();assert.equal(e.api.visible,false);assert.deepEqual(opens,[true]);}
+    assert.equal(e.requests.length,3);
+  }
+});

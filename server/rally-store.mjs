@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {pendingInvites} from './rally-mail.mjs';
 
 // The legacy "team" is not a persistent combat party. Keep both independent:
 // AvatarManager maps 1 to dragon, 2 to tiger. A carrier stays with the account.
@@ -50,6 +51,7 @@ export function createRallyStore({db,one,run,requireProfile,persist,transaction,
   }
   function reply(profile,rally,extra={}){
     const {account,server,side}=rally;
+    rally.invitations=side?0:pendingInvites(db,account,now()).length;
     rally.totals=[0,0];
     for(const row of totals.all())rally.totals[row.side-1]=row.count;
     rally.members=side?roster.all(JSON.stringify(stationAudience(server)),side,account,account,account)

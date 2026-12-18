@@ -38,7 +38,7 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
   function bump(accounts){const versions={};for(const account of new Set(accounts)){if(revision(account)>=Number.MAX_SAFE_INTEGER)fail(409,'POSTAL_REVISION_LIMIT','邮局状态版本已达到上限');run('INSERT INTO postal_versions VALUES(?,1) ON CONFLICT(account) DO UPDATE SET revision=revision+1',account);versions[account]=revision(account);}return versions;}
   function time(){const value=now();if(!Number.isSafeInteger(value)||value<0)fail(409,'POSTAL_TIME','服务器时间无效');return value;}
   function common(profile){return {owner:identity(profile),version:POSTAL_VERSION,revision:revision(profile.account),unreadCount:unread(profile.account),serverTime:time()};}
-  function letter(row,full=true){const result={id:row.id,sender:{account:row.sender,name:row.sender_name},recipient:{account:row.recipient,name:row.recipient_name},createdAt:row.created_at,readAt:row.read_at,version:row.content_version};return full?{...result,text:row.text}:{...result,preview:Array.from(row.text).slice(0,60).join('')};}
+  function letter(row,full=true){const result={id:row.id,sender:{account:row.sender,name:row.sender_name},recipient:{account:row.recipient,name:row.recipient_name},createdAt:row.created_at,readAt:row.read_at,version:row.content_version,...(row.request_id.startsWith('rally:')?{rally:true}:{})};return full?{...result,text:row.text}:{...result,preview:Array.from(row.text).slice(0,60).join('')};}
   function permitted(account,peer){const [low,high]=account<peer?[account,peer]:[peer,account];return !!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',account,peer,peer,account);}
   function accessible(account,value){const row=one('SELECT rowid AS ordinal,* FROM postal_letters WHERE id=? AND (sender=? OR recipient=?)',id(value),account,account);if(!row)fail(404,'POSTAL_LETTER','没有找到这封信');return row;}
   function postalCatalog(account){return transaction(()=>{const profile=requireProfile(requireAccount(account)),friends=all('SELECT CASE WHEN account_low=? THEN account_high ELSE account_low END AS account FROM friendships WHERE account_low=? OR account_high=? ORDER BY account',account,account,account).filter(row=>permitted(account,row.account)).map(row=>identity(requireProfile(row.account)));return {...common(profile),rules:{...POSTAL_RULES},friends};});}
@@ -79,5 +79,18 @@ export function createPostalStore({db,one,run,transaction,now=Date.now,requirePr
       const result=missionHooks.mailSent(profile,{receiptId});if(result.changed)persist(profile);return sendResponse(profile,one('SELECT * FROM postal_send_receipts WHERE sender=? AND request_id=?',account,key),result);
     });
   }
-  return {postalCatalog,getPostalLetters,getPostalLetter,markPostalRead,sendPostalLetter};
+  // Only the invitation store can call this, inside its transaction. Normal
+  // letter request ids cannot contain ':'. No post office task receipt or XP.
+  function deliverRallyLetter(sender,recipient,side,token,at){
+    if(!permitted(sender.account,recipient.account))fail(403,'POSTAL_FORBIDDEN','请先确认好友关系。');
+    const team=side===1?'龙队':'虎队';
+    const text='【'+team+'邀请】我在参加龙争虎斗，想邀你一起为'+team+'加油！\n'+
+      '请在 7 天内去中央车站，点击双旗，打开「龙虎邀请」查看。阅读不等于报名，确认加入后不能换队。';
+    const key='postal-letter:'+uuid();
+    run('INSERT INTO postal_letters VALUES(?,?,?,?,?,?,?,?,?,?,NULL)',key,sender.account,recipient.account,
+      sender.name,recipient.name,text,POSTAL_VERSION,postalContentHash(text),'rally:'+token,at);
+    bump([sender.account,recipient.account]);
+    return {letter:letter(one('SELECT * FROM postal_letters WHERE id=?',key)),serverTime:at};
+  }
+  return {postalCatalog,getPostalLetters,getPostalLetter,markPostalRead,sendPostalLetter,deliverRallyLetter};
 }

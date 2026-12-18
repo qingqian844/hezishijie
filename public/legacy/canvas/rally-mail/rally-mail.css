@@ -1,0 +1,18 @@
+main{width:824px;height:542px;background:linear-gradient(125deg,#fff6d7,#ffedae);grid-template-rows:58px minmax(0,1fr) 62px 52px 32px}
+#list:not(:has(.check)){display:flex;flex-direction:column;gap:7px;padding:6px 7px;background:repeating-linear-gradient(0deg,#bc7439 0 2px,#cb8c4c 3px 31px,#d39456 32px 34px);border-radius:18px;box-shadow:inset 0 3px 4px #743314b0}
+#list article{display:flex;align-items:center;gap:14px;min-height:52px;flex:1;padding:3px 16px;border-radius:12px;box-shadow:inset 0 0 0 2px #fffce7,0 2px 1px #6f4117;background:linear-gradient(105deg,var(--wash),#fff9dd 70%)}
+.dragon{--wash:#bceeff;--ink:#194e78;--flag:url('../rally/dragonGate.svg')}
+.tiger{--wash:#ffd997;--ink:#a04010;--flag:url('../rally/tigerGate.svg')}
+#list article:not(.empty){max-height:72px;color:var(--ink)}
+#list .flag{flex:none;width:62px;height:44px;background:var(--flag) right center/contain no-repeat}
+#list strong{flex:1;min-width:60px;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list button{font-size:15px;padding:7px 15px}
+#nav button{padding:8px 13px;font-size:15px}
+.rank .flag{width:94px;line-height:44px;font-size:24px;font-weight:900}
+.rank b{width:170px;text-align:right}
+.sent{color:#7a5428}
+#list article.empty{--wash:#fffbea;flex-direction:column;justify-content:center;text-align:center;font-size:17px;gap:8px}
+.empty::before{display:block;content:'';width:146px;height:86px;background:url('../rally/rallyJoin.svg') center/contain no-repeat}
+.empty b{font-size:23px}
+.empty p{margin:0}
+#rules{font-size:14px}

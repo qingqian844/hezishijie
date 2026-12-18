@@ -6,7 +6,7 @@
   const count=n=>Number.isSafeInteger(n)&&n>=0;
   function verify({profile:p,rally:s,receipt:r,replayed},body,same){
     if(!same(s)||!/^[0-9a-f]{32}$/.test(s.ticket)||![0,1,2].includes(s.side)||
-      !count(s.delivered)||!count(s.wait)||typeof s.carry!=='boolean'||!Array.isArray(p.inventory.caps)||
+      !count(s.invitations)||s.invitations>500||!count(s.delivered)||!count(s.wait)||typeof s.carry!=='boolean'||!Array.isArray(p.inventory.caps)||
       !Array.isArray(s.totals)||s.totals.length!==2||!s.totals.every(count)||
       !Array.isArray(s.members)||s.members.length>30||s.members.some(row=>typeof row?.mine!=='boolean'||
         typeof row.name!=='string'||!count(row.delivered)))return false;
@@ -56,6 +56,7 @@
       });
       note('在中央车站选队，再从盒子广场进帐篷领取队帽。\n龙队到冰淇淋雪山采冰，虎队到魔法树屋搬木，带回本队的仓库。');
       button(nav,'关闭',()=>go(),'quiet');
+      jump(nav,s.invitations?'龙虎邀请（'+s.invitations+'）':'龙虎邀请','invite',s.invitations?'accept':'');
       if(scene!=='1')jump(nav,'前往中央车站','1','accept');
     }
     function home(feedback){
@@ -94,6 +95,7 @@
           own&&!s.owned?'也可以先领取队帽，不用花盒币。':'前往'+team.map+'，点「'+team.label+'」。'));
       button(nav,'关闭',()=>go(),'quiet');
       button(nav,'在线队员表',showTeam);
+      jump(nav,'龙虎邀请','invite');
       jump(nav,'龙虎勋章','wall','accept');
       button(nav,'刷新宝典',()=>refresh(),'quiet');
     }

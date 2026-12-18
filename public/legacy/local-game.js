@@ -475,6 +475,18 @@
       if(v!==scene)return travelTo(v);
       return;
     }
+    if(rule==='rallyMail'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/rally-mail/index.html'))return;
+      if(v==='guide'){closeFrame();return openRally('guide');}
+      if(v!=='1')return;
+      const denied=mapPermission(v);closeFrame();
+      if(denied)return modal('龙虎邀请',denied);
+      return scene==='1'?openRallyMail():travelTo('1',{onReady:openRallyMail});
+    }
+    if(rule==='rally'&&v==='invite'){
+      if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/rally/index.html'))return;
+      closeFrame();return openRallyMail();
+    }
     if(rule==='rally'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/rally/index.html')||
         !['1','square','treeHouse','snowMount'].includes(v))return;
@@ -1020,8 +1032,11 @@
     const hash=id==='16025'?'#16025':id==='12102'?'#12102':'';
     stop();return openYinweiFrame('canvas/energy/index.html?v=video-185'+hash,'龙虎能量中心',scene);
   }
+  function openRallyMail(){
+    stop();return openYinweiFrame('canvas/rally-mail/index.html?v=video-186','龙虎邀请',scene);
+  }
   function openRally(id){
-    stop();return openYinweiFrame('canvas/rally/index.html?v=video-185#'+id,'龙争虎斗',scene);
+    stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
     stop();return openYinweiFrame('canvas/medals/index.html?v=video-185'+(page==='rally'?'#rally':''),'荣誉墙',scene);
@@ -1199,5 +1214,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openBeeKing,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();
