@@ -86,3 +86,27 @@ export function poweredVehicle(p){
   const id=String(p?.outfit?.hat||p?.hat||'default');
   return id!=='default'&&vehicleRow(p,id)&&transportRule(id,p)&&canDrive(p,id)?id:'';
 }
+
+// Cosmetics belong to the individual car (including during escrow), not
+// to the driver. The optional power stamp must always remain the tail.
+const paintStamp='car-paint-v1:';
+const colours=new Set(['factory','amber','mint','aqua','berry','violet','steel']);
+export const validPaint=value=>colours.has(value);
+const paintIndex=row=>row.findIndex((v,i)=>i>=2&&typeof v==='string'&&v.startsWith(paintStamp));
+export function vehiclePaint(row){
+  const i=Array.isArray(row)?paintIndex(row):-1;
+  const key=i>=0&&row[i].slice(paintStamp.length);
+  return validPaint(key)?key:'factory';
+}
+export function setVehiclePaint(row,key){
+  if(!validPaint(key))throw new RangeError('invalid vehicle colour');
+  const i=paintIndex(row);
+  if(i>=0)row.splice(i,1);
+  if(key==='factory')return;
+  const hasPower=typeof row.at(-1)==='string'&&row.at(-1).startsWith(stamp);
+  row.splice(row.length-(hasPower?1:0),0,paintStamp+key);
+}
+export function wornPaint(p,id){
+  const row=vehicleRow(p,id);
+  return row&&transportRule(id)?vehiclePaint(row):'factory';
+}

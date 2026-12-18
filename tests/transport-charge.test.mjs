@@ -171,3 +171,65 @@ test('耗尽电量服务端下车，充电后仍须手动上车，不修改原�
   assert.equal(x.state(a).cars[0].energy,300);assert.equal(x.s.getProfile(a).outfit.hat,'default');
   assert.equal(x.wear(a,id).movementSpeed,150);
 });
+
+const painted=(extra={})=>({action:'paint',requestId:randomUUID(),server:1,scene:'1',
+  carId:'teacup',before:'factory',paint:'mint',...extra});
+
+test('小车美容器 · 改色跟车，充电和驾驶保留漆面，恢复原色和重放不返还电量',t=>{
+  const x=fixture(t),a=x.user('1');x.license(a);
+  x.modify(a,p=>{p.inventory.transports=[['teacup','飞翔的茶杯',0,'Infinity'],['f6','F6直升机',0,'Infinity']];});
+  x.wear(a,'teacup');
+  const action=painted(),before=x.s.getProfile(a),result=x.act(a,action),row=result.profile.inventory.transports[0];
+  assert.equal(result.replayed,false);assert.equal(result.receipt.paint,'mint');
+  assert.equal(result.profile.coins,before.coins);
+  assert.deepEqual(result.profile.inventory.transports[1],before.inventory.transports[1]);
+  assert.equal(row.at(-1),'car-paint-v1:mint');assert.equal(remainingPower(row),B.card);
+  assert.equal(fleaItemDescriptor('transports',row).itemId,'40034');
+  assert.equal(x.act(a,action).replayed,true);
+  assert.throws(()=>x.act(a,{...action,paint:'violet'}),{status:409});
+  assert.throws(()=>x.act(a,painted({paint:'amber'})),{status:409});
+  x.drive(a,B.tick);
+  assert.equal(x.state(a).cars[0].energy,295);
+  x.arrive(a,'volcano');x.modify(a,p=>p.inventory.items.push(['充电卡','12053',3]));
+  x.act(a,x.charge(a,'teacup',295));
+  x.arrive(a,'1');x.restart();const latest=x.s.getProfile(a).inventory.transports[0];
+  assert.deepEqual(latest.slice(4),['car-paint-v1:mint','car-power-v1:'+(2*B.card-B.tick)]);
+  const restore=x.act(a,painted({before:'mint',paint:'factory'}));
+  assert.deepEqual(restore.profile.inventory.transports[0].slice(4),latest.slice(5));
+  assert.deepEqual(x.act(a,action).profile.inventory.transports,restore.profile.inventory.transports);
+});
+
+test('小车美容器 · 只给本人当前驾驶的车上色，校验场景、会话、驾照、车款和色卡',t=>{
+  const x=fixture(t),a=x.user('1'),post=props=>x.act(a,painted(props));
+  x.modify(a,p=>{p.inventory.transports=[['teacup','飞翔的茶杯'],['f6','F6'],['40031','驶坨坨'],['custom','旧装扮']];p.outfit={hat:'teacup'};});
+  assert.throws(()=>post({}),{status:409});
+  x.license(a);x.wear(a,'teacup');const before=x.s.getProfile(a);
+  for(const patch of [{paint:'url(http://example.test)'},{paint:'toString'},{before:null},{paint:'factory'},{coins:1},{carId:40034},{server:'1'}])
+    assert.throws(()=>post(patch),{status:400});
+  for(const patch of [{scene:'square'},{server:2},{carId:'f6'},{carId:'40034'}])
+    assert.throws(()=>post(patch),{status:409});
+  assert.throws(()=>x.s.chargeAction(a,painted(),{sessionId:'old'}),{status:409});
+  assert.deepEqual(x.s.getProfile(a),before);
+  x.modify(a,p=>setPower(p.inventory.transports[0],0));assert.throws(()=>post({}),{status:409});
+  for(const id of ['custom','40031','default']){
+    x.modify(a,p=>p.outfit={hat:id});assert.throws(()=>post({carId:id}),{status:409});
+  }
+  x.modify(a,p=>{p.inventory.items.push(['中级驾照','12072',3]);p.outfit={hat:'40031'};});
+  assert.equal(post({carId:'40031'}).receipt.paint,'mint');
+});
+
+test('小车美容器 · 两个登录会话会看到换色和复原，不广播背包内容',async t=>{
+  const {fixture}=await import('./helpers/flea-market-http-fixture.mjs');
+  const x=await fixture(t),{a,b}=x,p=x.profile(a);
+  p.inventory.items.push(['驾照','drivingLicense',3]);p.inventory.transports=[['teacup','飞翔的茶杯',0,'Infinity']];
+  p.outfit={hat:'teacup'};
+  x.inspect(db=>db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a.account));
+  await x.ready(a,'1');const B=await x.ready(b,'1');
+  for(const body of [painted(),painted({before:'mint',paint:'factory'})]){
+    const from=B.log.length;
+    await x.ok(a,'/api/transport/action',{method:'POST',body});
+    const {player}=await B.wait('profile',e=>e.player?.account===a.account,{from});
+    assert.deepEqual(player.outfit,body.paint==='factory'?{hat:'teacup'}:{hat:'teacup',paint:'mint'});
+    assert.equal('inventory' in player,false);
+  }
+});

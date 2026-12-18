@@ -310,7 +310,37 @@
     if(fit)sprite.style?.setProperty?.('--wear-photo-scale',String(fit));
   }
 
-  function applyHat(sprite, id, direction = 0) {
+  // The preserved eight-view artwork is flattened. Apply one of the local
+  // finishes to that layer only; never use a profile string as a CSS rule.
+  const finishes=Object.freeze({factory:'',amber:'sepia(1) saturate(3.1) hue-rotate(343deg)',
+    mint:'sepia(1) saturate(2.6) hue-rotate(98deg)',aqua:'sepia(1) saturate(3.2) hue-rotate(155deg)',
+    berry:'sepia(1) saturate(3.6) hue-rotate(277deg)',violet:'sepia(1) saturate(3) hue-rotate(218deg)',
+    steel:'grayscale(1) brightness(1.12)'});
+  const paintFilter=key=>typeof key==='string'&&Object.hasOwn(finishes,key)?finishes[key]:'';
+  function vehiclePaint(row){
+    const mark=Array.isArray(row)&&row.find((s,i)=>i>=2&&typeof s==='string'&&s.startsWith('car-paint-v1:'));
+    const key=mark&&mark.slice(13);
+    return paintFilter(key)?key:'factory';
+  }
+  const ownPaint=id=>vehiclePaint(profile()?.inventory?.transports?.find?.(row=>Array.isArray(row)&&String(row[0])===id));
+  function carPreview(id,direction,paint,doc,width=290,height=168){
+    const cfg=describeHat(id,direction);
+    if(cfg?.attachmentRole!=='vehicle')return null;
+    const src=new URL(cfg.src,document.baseURI).href,f=cfg.frame;
+    const view=doc.createElement(f?'span':'img');
+    if(f){
+      const k=Math.min(width/f.width,height/f.height,2.6);
+      Object.assign(view.style,frameStyle({...cfg,src},k*f.width,k*f.height));
+    }else{
+      view.src=src;view.alt='';view.style.width=Math.min(cfg.width*2.4,width)+'px';
+      view.style.maxHeight=height+'px';view.style.objectFit='contain';
+      if(cfg.mirror)view.style.transform='scaleX(-1)';
+    }
+    view.style.filter=paintFilter(paint);
+    return view;
+  }
+
+  function applyHat(sprite, id, direction = 0, paint) {
     if (typeof sprite === 'string') sprite = $(sprite);
     if (!sprite) return null;
     const layer = sprite.querySelector('.wearBox');
@@ -321,6 +351,8 @@
     const cfg = art && sprite.ownerDocument && sprite.ownerDocument !== document ?
       {...art, src:new URL(art.src, document.baseURI).href} : art;
     fitPhoto(sprite,cfg);
+    if(paint==null&&cfg?.attachmentRole==='vehicle'&&(['move','bpAvatar','appearancePortraitAvatar'].includes(sprite.id)||sprite.classList?.contains?.('garage-avatar-copy')))paint=ownPaint(cfg.id);
+    layer.style.filter=cfg?.attachmentRole==='vehicle'?paintFilter(paint):'';
     if(cfg?.attachmentRole){sprite.dataset.attachmentRole=cfg.attachmentRole;layer.dataset.attachmentRole=cfg.attachmentRole;}
     else{delete sprite.dataset.attachmentRole;delete layer.dataset.attachmentRole;}
     sprite.dataset.locomotion = motionFor(id);
@@ -670,10 +702,11 @@
       el.append(view);return el;
     }
     const cfg=row.kind==='caps'||row.kind==='transports'?describeHat(row.id,0):null;
-    if(cfg?.frame&&!LEGACY[row.id]?.src?.startsWith('life/episode2/craft-cap-')){const el=document.createElement('span'),view=document.createElement('span');el.className=className+' inventory-atlas-picture';el.setAttribute('role','img');el.setAttribute('aria-label',row.name);const size=className==='inventory-preview-picture'?100:row.kind==='items'||row.kind==='gems'?50:40,scale=Math.min(size/cfg.frame.width,size/cfg.frame.height);view.className='inventory-atlas-window';Object.assign(view.style,frameStyle(cfg,cfg.frame.width*scale,cfg.frame.height*scale));el.append(view);return el;}
+    if(cfg?.frame&&!LEGACY[row.id]?.src?.startsWith('life/episode2/craft-cap-')){const el=document.createElement('span'),view=document.createElement('span');el.className=className+' inventory-atlas-picture';el.setAttribute('role','img');el.setAttribute('aria-label',row.name);const size=className==='inventory-preview-picture'?100:row.kind==='items'||row.kind==='gems'?50:40,scale=Math.min(size/cfg.frame.width,size/cfg.frame.height);view.className='inventory-atlas-window';if(cfg.attachmentRole==='vehicle')view.style.filter=paintFilter(ownPaint(cfg.id));Object.assign(view.style,frameStyle(cfg,cfg.frame.width*scale,cfg.frame.height*scale));el.append(view);return el;}
     const src = thumbnail(row);
     const el = document.createElement(src ? 'img' : 'span');
     el.className = className;
+    if(cfg?.attachmentRole==='vehicle')el.style.filter=paintFilter(ownPaint(cfg.id));
     if (src) { el.src = src; el.alt = row.name; }
     if(row.page==='paint')el.dataset.paint=row.id;
     else { el.textContent = row.name.slice(0, 2); el.setAttribute('aria-label', row.name); }
@@ -994,6 +1027,6 @@
     return api;
   }
 
-  const api = {init, refresh, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
+  const api = {init, refresh, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, carPreview, vehiclePaint, paintFilter, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
   window.BoxInventory = api;
 })();

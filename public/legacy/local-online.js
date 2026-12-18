@@ -207,7 +207,7 @@
       if(typeof data.medal==='string'&&/^5000[0124568]$/.test(data.medal))name.dataset.medal=data.medal;
       else delete name.dataset.medal;
     }
-    root.BoxInventory?.applyHat(el,hat,(3-dir+8)%8);
+    root.BoxInventory?.applyHat(el,hat,(3-dir+8)%8,data.outfit?.paint||'factory');
     const spring=root.BoxInventory?.usesSpring?.(hat)??true;
     el.classList.toggle('spring',spring);if(!spring){clearLater(p.stepTimer);p.stepTimer=null;el.classList.remove('walkani');}
     const spiritId=['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(data.spirit)||root.BoxCompanions?.isPersonalSpirit?.(data.spirit)?data.spirit:null;

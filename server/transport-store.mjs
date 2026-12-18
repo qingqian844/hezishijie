@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {BATTERY as B,remainingPower,setPower,vehicleRow,poweredVehicle,transportRule} from './transport-rules.mjs';
+import {BATTERY as B,remainingPower,setPower,vehicleRow,poweredVehicle,transportRule,validPaint,vehiclePaint,setVehiclePaint} from './transport-rules.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -111,7 +111,36 @@ export function createTransportStore({db,one,run,now,transaction,requireProfile,
       friends:scene==='raceTrack'?peers(account,day):[]},...extra};
   }
   const getCharge=(account,context)=>view(here(account,context),dayOf(now()));
+  function paintAction(account,body,context){
+    const {action,requestId,server,scene,carId,before,paint}=body;
+    if(Array.isArray(body)||Object.keys(body).some(k=>!['action','requestId','server','scene','carId','before','paint'].includes(k))||
+      typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||
+      !Number.isSafeInteger(server)||typeof scene!=='string'||!scene||scene.length>80||
+      typeof carId!=='string'||!/^[A-Za-z0-9_-]{1,50}$/.test(carId)||!validPaint(before)||!validPaint(paint)||paint===before)
+      fail(400,'CAR_PAINT_FIELDS','请从小车美容器选择一种新颜色。');
+    return transaction(()=>{
+      const at=now(),today=dayOf(at),p=here(account,context);
+      if(server!==p.server||scene!==p.scene)fail(409,'CAR_PAINT_ROOM','场景已变化，请重开车库。');
+      const choice=JSON.stringify([action,server,scene,carId,before,paint]);
+      const prior=one('SELECT * FROM transport_receipts WHERE actor=? AND request_id=?',account,requestId);
+      if(prior){
+        if(prior.choice!==choice)fail(409,'CAR_PAINT_CONFLICT','这张收据不属于本次换色。');
+        return view(p,today,{receipt:JSON.parse(prior.receipt),replayed:true});
+      }
+      const car=vehicleRow(p,carId);
+      if(!car||!transportRule(carId)||poweredVehicle(p)!==carId||!remainingPower(car))
+        fail(409,'CAR_PAINT_RIDE','只能给当前乘坐的小车换色，请先上车。');
+      if(vehiclePaint(car)!==before)fail(409,'CAR_PAINT_CHANGED','这辆车已换色，请重新查看。');
+      setVehiclePaint(car,paint);
+      if(car.length>8)fail(409,'CAR_PAINT_LEGACY','这辆旧车没有可用的车漆位置。');
+      persist(p);
+      const receipt={action,requestId,server,scene,carId,before,paint,at};
+      run('INSERT INTO transport_receipts VALUES (?,?,?,?,?,NULL)',account,requestId,choice,JSON.stringify(receipt),today);
+      return view(p,today,{receipt,replayed:false});
+    });
+  }
   function chargeAction(account,body,context){
+    if(body?.action==='paint')return paintAction(account,body,context);
     const {action,requestId,day,carId,energy,friend}=body||{};
     const help=action==='help',allowed=help?['friend']:['carId','energy'];
     if(!body||Array.isArray(body)||typeof body!=='object'||(!help&&action!=='charge')||

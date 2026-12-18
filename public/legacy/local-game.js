@@ -556,6 +556,9 @@
       }
       return;
     }
+    if(v==='garageBook'&&rule==='carPaint'&&$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/car-paint/index.html')){
+      closeFrame();window.BoxCompanions?.openGarage(profile.outfit?.hat);return;
+    }
     if(v==='garageBook'&&rule==='charge'&&$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/charge/index.html')){
       closeFrame();window.BoxCompanions?.openGarage(carId);return;
     }
@@ -1066,6 +1069,10 @@
   function openPearls(){
     stop();return openYinweiFrame('canvas/pearls/index.html',scene==='coffee'?'抱抱兔的委托':scene==='ditch'?'鱼头骨的贝壳':'找珍珠',scene);
   }
+  function openCarPaint(carId){
+    if(typeof carId!=='string'||!/^[a-zA-Z0-9_-]{1,50}$/.test(carId)||profile.outfit?.hat!==carId)return;
+    stop();return openYinweiFrame('canvas/car-paint/index.html?v=video-195#'+carId,'小车美容器',scene);
+  }
   function openCharge(carId){
     const name=scene==='raceTrack'?'朋友充电':scene==='volcano'?'电霸充电机':'小车充电';
     const hash=typeof carId==='string'&&/^[A-Za-z0-9_-]{1,50}$/.test(carId)?'#'+carId:'';
@@ -1239,5 +1246,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openPearls,openRedRun,openWhisper,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

@@ -522,3 +522,17 @@ test('油桶和星星进普通道具，显示图标与数量，玩家确认后�
  for(const slot of slots){e.responses.push(true);slot.click();await settle();}
  assert.deepEqual(opened,['16025','12102']);
 });
+
+test('同款车不会串色：本人和远端走独立色卡，换帽时移除车漆',()=>{
+  const row=['teacup','飞翔的茶杯',0,'Infinity','car-paint-v1:mint','car-power-v1:5900'];
+  const {api,context}=setup({items:[],transports:[row]},{hat:'teacup'});
+  const layer=context.document.createElement('span');
+  const sprite={id:'move',dataset:{},style:{},querySelector:s=>s==='.wearBox'?layer:null};
+  assert.equal(api.vehiclePaint(row),'mint');
+  assert.equal(api.vehiclePaint(['teacup','飞翔的茶杯','car-paint-v1:url(test)']),'factory');
+  assert.equal(api.paintFilter('constructor'),'');
+  api.applyHat(sprite,'teacup');assert.match(layer.style.filter,/sepia/);
+  sprite.id='peer';api.applyHat(sprite,'teacup');assert.equal(layer.style.filter,'');
+  api.applyHat(sprite,'teacup',2,'steel');assert.match(layer.style.filter,/grayscale/);
+  api.applyHat(sprite,'default',1,'steel');assert.equal(layer.style.filter,'');
+});

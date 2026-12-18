@@ -461,3 +461,12 @@ test('个性精灵入口与新手选蛋、孵化、仓库和五个战斗槽分�
   assert.equal(opens,4);assert.equal(e.get('.bag-slots').children.length,5);
   e.api.close();e.db.close();
 });
+
+test('小车美容器 · 只允许给当前乘坐的那辆车换色',async()=>{
+  const e=await setup({outfit:{hat:'f6'},inventory:{spirits:[],items:[],transports:[['teacup','飞翔的茶杯'],['f6','F6直升机']]}});
+  e.context.BoxInventory.describeHat=()=>({attachmentRole:'vehicle'});
+  const opened=[];e.context.BoxGame={openCarPaint:id=>opened.push(id)};
+  e.api.openGarage('teacup');assert.equal(e.label('小车美容器').disabled,true);
+  e.label('下一辆').click();assert.equal(e.label('小车美容器').disabled,false);
+  e.label('小车美容器').click();assert.deepEqual(opened,['f6']);assert.equal(e.requests.length,0);
+});

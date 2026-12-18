@@ -70,6 +70,8 @@
 .garage-avatar-copy{position:absolute!important;left:130px!important;top:137px!important;transform:scale(var(--garage-scale))!important;transform-origin:center center!important;transition:none!important;z-index:2!important;pointer-events:none}
 .garage-avatar-copy .moveTop{margin-top:0!important}
 .garage-avatar-copy .moveBottom{display:none!important}
+.garage-portrait,.garage-vehicle{display:grid;place-items:center}
+.garage-car-view{display:block;pointer-events:none}
 .garage-title{position:absolute;left:539px;top:73px;width:218px;height:36px;line-height:36px;text-align:center;font-size:24px;font-weight:700;overflow:hidden;white-space:nowrap}
 .garage-vehicle{position:absolute;left:539px;top:116px;width:219px;height:188px;overflow:hidden}
 .garage-vehicle .garage-avatar-copy{left:80px!important;top:83px!important}
@@ -576,7 +578,10 @@
 .companion-panel .garage-charge{color:#fff;font-size:19px;text-shadow:0 1px 1px #671b0c;opacity:1;border-radius:9px;
   background:linear-gradient(#ff8056,#d74028);border:2px solid #943320;box-shadow:0 2px 0 #80632e}
 .companion-panel .garage-charge:not(:disabled):is(:hover,:focus-visible){filter:brightness(1.14);outline:2px solid white}
-.companion-panel .garage-cars{top:394px;height:36px}
+.companion-panel .garage-cars,.companion-panel .garage-paint{top:394px;width:103px;height:36px;font-size:16px;padding:0}
+.companion-panel .garage-paint{left:659px;width:112px;border:2px solid #16607a;border-radius:13px;background:linear-gradient(#d3fffa,#56c7da);font-weight:bold;color:#154964}
+.companion-panel .garage-paint:disabled{filter:grayscale(.7);opacity:.8}
+.companion-panel .garage-paint:enabled:is(:hover,:focus-visible){outline:2px solid white;filter:brightness(1.1)}
 .garage-battery{position:absolute;left:554px;top:437px;width:213px;text-align:center;font:bold 17px/27px "Microsoft YaHei",sans-serif;border-radius:18px;background:#fff5cd;color:#614322;border:1px solid #9c6323}
 
 /* Original crystal-ball companions share a single, separate follower slot. */

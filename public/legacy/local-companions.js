@@ -1382,12 +1382,19 @@
   }
   function avatarCopy(hat,scale,className){
     const mine=$('#move');if(!mine)return null;
+    const direction=(3-Number(mine.dataset.dir??5)+8)%8,inv=root.BoxInventory;
+    if(inv?.carPreview&&inv.describeHat(hat,direction)?.attachmentRole==='vehicle'){
+      const row=profile.inventory?.transports?.find(r=>Array.isArray(r)&&String(r[0])===hat);
+      const self=className==='garage-self';
+      const car=inv.carPreview(hat,direction,inv.vehiclePaint(row),document,self?290:204,self?235:162);
+      if(car){car.className='garage-car-view '+className;return car;}
+    }
     const copy=mine.cloneNode(true);copy.removeAttribute('id');copy.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
     copy.querySelectorAll('.msg,.name,.emojiBox,.holoPlaceholder').forEach(node=>node.remove());
     copy.classList.remove('moving','walkani','greeting','dancing','immovable');copy.classList.add('garage-avatar-copy',className);
     root.BoxAvatarActions?.stop(copy);
     copy.style.cssText='';copy.style.setProperty('--garage-scale',String(scale));copy.style.setProperty('--ds','1');
-    root.BoxInventory?.applyHat(copy,hat,(3-Number(mine.dataset.dir??5)+8)%8);return copy;
+    inv?.applyHat(copy,hat,direction);return copy;
   }
   function openGarage(preferred){
     const found=transports().findIndex(car=>car.id===(preferred||worn()));
@@ -1423,6 +1430,11 @@
     charge.disabled=busy||typeof root.BoxGame?.openCharge!=='function';
     panel.append(energy,charge,statusText());
     const cars=button('garage-cars','我的赛车',()=>{close();root.BoxGarageGrowth?.openCars();});cars.textContent='我的赛车';cars.disabled=typeof root.BoxGarageGrowth?.openCars!=='function'||busy;panel.append(cars);
+    const paint=button('garage-paint','小车美容器',()=>root.BoxGame.openCarPaint(selected.id));
+    paint.textContent='小车美容器';
+    paint.disabled=busy||!selected?.energy||worn()!==selected.id||typeof root.BoxGame?.openCarPaint!=='function'||
+      root.BoxInventory?.describeHat(selected.id,0)?.attachmentRole!=='vehicle';
+    paint.title=paint.disabled?'请先乘坐选中的小车':'试色后再决定，随时可还原';panel.append(paint);
     if(selected&&!selected.energy){mountControl.disabled=true;mountControl.title='你的小车没电了！去火焰山充电吧。';}
   }
   function refresh(){if(kind==='album')renderAlbum();else if(kind==='starter')renderStarter();else if(kind==='storage'){panel.classList.remove('spirit-five-bag');renderStorage();}else if(kind==='trial')renderTrial();else if(kind==='garage')renderGarage();else if(kind==='incubator')renderIncubator();else if(kind==='growth')renderGrowth();else if(kind==='fight')renderFight();else if(kind==='guide')renderGuide();else if(kind==='tutorial')renderTutorial();else if(kind==='card')renderCard();else if(kind==='practice')renderPractice();}
