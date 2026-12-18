@@ -55,7 +55,7 @@ async function viewPrint(p,n){
  $('wallStory').textContent=n.txt.textContent;
  paper.textContent='正在冲洗照片…';$('printWall').showModal();
  try{
-  const {printPhoto}=await import('./print.js?v=video-172');
+  const {printPhoto}=await import('./print.js?v=video-196');
   if(!current())return;
   const result=await printPhoto({...p.photo,takenAt:Date.parse(p.photo.date+'T00:00:00+08:00')});
   if(!current())return;
@@ -215,7 +215,7 @@ const timer=setInterval(()=>{if(!closed&&!busy&&!document.hidden)load(false);},2
 async function openPhoto(mode){
  if(!valid()||busy||pending||window.parent===window)return;
  try{
-  const {createAlbum}=await import('./album.js?v=video-173');
+  const {createAlbum}=await import('./album.js?v=video-196');
   if(!valid()||busy||pending)return;
   album??=createAlbum({owner,valid,request,nonce,closeApp,stop,canShare,attach});
   album.show(mode);

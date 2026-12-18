@@ -1,4 +1,4 @@
-import {day,position,printPhoto,title} from './print.js?v=video-172';
+import {day,position,printPhoto,title} from './print.js?v=video-196';
 
 const $=id=>document.getElementById(id);
 const presets={x:512,y:485,direction:3,zoom:2,frame:'honey'};
@@ -55,7 +55,7 @@ export function createAlbum({owner,valid,request,nonce,closeApp,stop,canShare,at
   }
   function compose(){
     const {scene,skin,hat}=album;
-    return {scene,skin,hat,...layout};
+    return {scene,skin,hat,...(album.paint?{paint:album.paint}:{}),...layout};
   }
   async function draw(){
     const taking=mode==='shoot';

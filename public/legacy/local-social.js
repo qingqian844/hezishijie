@@ -175,7 +175,7 @@
     const wear=avatar.querySelector('.wearBox');if(wear){wear.replaceChildren();delete wear.dataset.nativeHat;delete wear.dataset.seatMounted;wear.removeAttribute('style');wear.dataset.localHat='default';}
     holder.append(avatar);
     function wearHat(){
-      root.BoxInventory?.applyHat?.(avatar,user.outfit?.hat||'default',0);
+      root.BoxInventory?.applyHat?.(avatar,user.outfit?.hat||'default',0,user.outfit?.paint||'factory');
     }
     wearHat();
     Promise.resolve(root.BoxInventory?.ready).then(()=>{if(avatar.isConnected&&holder.contains(avatar))wearHat();});

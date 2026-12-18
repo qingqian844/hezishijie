@@ -54,7 +54,7 @@
   const account=identity(),live=()=>!!layer?.contains(avatar)&&identity()===account&&atOwnPlace();let drawn=false;
   function paint(){
    if(!drawn||!live())return;
-   const cfg=root.BoxInventory?.applyHat?.(avatar,user.outfit.hat,0);fitPortrait(avatar,holder,cfg);
+   const cfg=root.BoxInventory?.applyHat?.(avatar,user.outfit.hat,0,user.outfit.paint||'factory');fitPortrait(avatar,holder,cfg);
    const image=wear.querySelector('img');image?.addEventListener('load',()=>{if(live())fitPortrait(avatar,holder,cfg);},{once:true});
    root.BoxAvatarGeometry?.refresh?.();
   }

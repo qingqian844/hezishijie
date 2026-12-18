@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {wornMedal} from './medals-store.mjs';
 import {STARTER_SPIRITS} from './catalog.mjs';
 import {personalFollower} from './crystal-ball.mjs';
-import {effectiveHat,movementSpeed,wornPaint} from './transport-rules.mjs';
+import {effectiveHat,movementSpeed,publicOutfit} from './transport-rules.mjs';
 import {clientIp} from './client-ip.mjs';
 import {createDadaFleet} from './dada-fleet.mjs';
 import {isRental} from './quay.mjs';
@@ -66,14 +66,14 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   }
   function scope(c){return {server:c.server,scene:c.scene,owner:PRIVATE.has(c.scene)?c.owner:'',...(c.scene==='tang'?{teamId:c.teamId}:{})};}
   function profileFields(profile,account){
-    const hat=safeHat(effectiveHat(profile)),paint=wornPaint(profile,hat);
+    const hat=safeHat(effectiveHat(profile));
     const spirit=personalFollower(profile)||
       (STARTER_SPIRITS.some(item=>item.id===profile?.spirit)&&profile?.inventory?.spirits?.some(item=>item.id===profile.spirit)?profile.spirit:null);
     // Omit the private grant, membership and IDs. A full appearance
     // snapshot without a title also clears a previously equipped one.
     const title=profile?.oath?.equipped===true?store.wornTitle?.(profile):null;
     const medal=wornMedal(profile);
-    return {account,...(title?{title}:{}),...(medal?{medal}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:paint==='factory'?{hat}:{hat,paint},spirit,movementSpeed:playerSpeed(profile,account)};
+    return {account,...(title?{title}:{}),...(medal?{medal}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:publicOutfit(profile,hat),spirit,movementSpeed:playerSpeed(profile,account)};
   }
   function pose(c){return c.pose?{...c.pose}:null;}
   function player(c,serverTime=Date.now()){return {...profileFields(c.profile,c.account),...scope(c),x:c.x,y:c.y,direction:c.direction,moving:!!c.moving,pose:pose(c),serverTime};}

@@ -103,3 +103,11 @@ test('选取照片 · 未冲洗、没有日额度、切换图片或换账号时�
   assert.deepEqual(selected,[['west',get('print')]]);
   assert.equal(get('studio').open,false);assert.deepEqual(requests,[]);
 });
+
+test('车漆快照 · 胶片使用取景时的车漆，确认消息原样携带色卡',async()=>{
+  const f=fixture();f.album.show('shoot');
+  f.requests.shift().resolve({...f.snapshot(),hat:'40005',paint:'aqua'});await tick();
+  assert.equal(f.prints[0].p.paint,'aqua');
+  f.prints[0].resolve('海蓝');await tick();f.get('shoot').onclick();
+  assert.equal(f.requests[0].body.paint,'aqua');
+});

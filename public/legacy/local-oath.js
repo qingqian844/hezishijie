@@ -126,8 +126,8 @@
     for(const child of avatar.querySelectorAll('.name,.uid,.msg,.emojiBox,.holoPlaceholder'))child.remove();
     const skin=String(user.skin);if(/^(#[\da-f]{3,8}|lightblue|lightgreen|pink|orange|yellow|red|blue|green|purple|white|black)$/i.test(skin))for(const part of avatar.querySelectorAll('.spriteFace,.spriteMouth,.native-avatar-skin'))part.style.fill=skin;
     const wear=avatar.querySelector('.wearBox');if(wear){wear.replaceChildren();wear.removeAttribute('style');wear.dataset.localHat='default';}
-    holder.append(avatar);const cap=String(user.cap||user.outfit?.hat||'default');root.BoxInventory?.applyHat?.(avatar,cap,0);
-    const ready=root.BoxInventory?.ready;if(ready?.then)ready.then(()=>{if(holder.isConnected&&holder.contains(avatar))root.BoxInventory.applyHat(avatar,cap,0);});
+    holder.append(avatar);const cap=String(user.cap||user.outfit?.hat||'default');root.BoxInventory?.applyHat?.(avatar,cap,0,user.paint||user.outfit?.paint||'factory');
+    const ready=root.BoxInventory?.ready;if(ready?.then)ready.then(()=>{if(holder.isConnected&&holder.contains(avatar))root.BoxInventory.applyHat(avatar,cap,0,user.paint||user.outfit?.paint||'factory');});
     return holder;
   }
   function memberCard(user,index,{ready=false,detail=false}={}){

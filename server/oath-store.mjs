@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
+import {publicOutfit} from './transport-rules.mjs';
 import {OATH_RULES as R,oathCatalog,oathProtectedUntil} from './oath-catalog.mjs';
 import {createOathRewards} from './oath-rewards.mjs';
 
@@ -88,7 +89,10 @@ export function createOathStore({db,one,run,transaction,now=Date.now,requireProf
   function bump(accounts){for(const account of new Set(accounts)){if(revision(account)>=Number.MAX_SAFE_INTEGER)fail(409,'OATH_REVISION_LIMIT','结义状态版本已达到上限');run('INSERT INTO oath_versions VALUES(?,1) ON CONFLICT(account) DO UPDATE SET revision=revision+1',account);}}
   function clock(){const time=now();if(!Number.isSafeInteger(time)||time<0||!Number.isFinite(new Date(time).getTime()))fail(409,'OATH_TIME_INVALID','服务器时间无效');return time;}
   function profile(account){return requireProfile(requireAccount(account));}
-  const identity=p=>({account:p.account,name:p.name,skin:p.skin,cap:p.outfit?.hat??'default'});
+  const identity=p=>{
+    const {hat:cap,...colour}=publicOutfit(p);
+    return {account:p.account,name:p.name,skin:p.skin,cap,...colour};
+  };
   function friends(a,b){if(a===b)return false;const [low,high]=pair(a,b);return !!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);}
   function atRanch(p,server=p.server){if(p.scene!==R.scene||p.visitOwner||p.server!==server)fail(403,'OATH_SCENE_REQUIRED','请在同一站台的牧场参与结义');}
   function available(account,time){if(myGroup(account))fail(409,'OATH_ALREADY_MEMBER','已经拥有结义关系，请先处理当前关系');if(myLobby(account,time))fail(409,'OATH_LOBBY_BUSY','已经加入了一个结义等待房间');}

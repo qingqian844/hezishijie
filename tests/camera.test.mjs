@@ -98,3 +98,41 @@ test('照相机 · 同一时刻多次留影仍按本人相册顺序翻页，新�
   assert.deepEqual([...page.photos,...last.photos],photos);
   assert.equal(x.store.getCamera(b.account,b.context).total,1);
 });
+
+test('车漆快照 · 实时名片和拍照取色，调色后旧照片、配图和重试不被改写',async t=>{
+  const x=sceneActivity(t),a=x.player('开车留影','1'),b=x.player('一起旅行','1'),http=await activityApi(t,x);
+  purchase(x,a,2);
+  const p=a.profile();p.inventory.items.push(['驾照','drivingLicense',3]);
+  p.inventory.transports=[['40005','欧雷雷鲨鱼车',0,'Infinity']];p.outfit={hat:'40005'};
+  x.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a.account);
+  const spray=(before,paint)=>x.store.chargeAction(a.account,{action:'paint',requestId:randomUUID(),carId:'40005',scene:'1',server:1,before,paint},a.context);
+  const card=()=>x.store.getPublicPlayer(b.account,a.account).user.outfit;
+  const old=await http(a,route,compose(a));assert.equal(old.status,200);assert.equal('paint' in old.photo,false);
+  spray('factory','berry');
+  assert.deepEqual(card(),{hat:'40005',paint:'berry'});
+  const album=await http(a,'camera');assert.equal(album.paint,'berry');
+  assert.equal((await http(a,route,compose(a))).code,'CAMERA_CHANGED');
+  assert.equal((await http(a,route,compose(a,{paint:'url(test)'}))).code,'CAMERA_FIELDS');
+  const body=compose(a,{paint:'berry'});const saved=await http(a,route,body);
+  assert.equal(saved.photo.paint,'berry');assert.equal(saved.remaining,0);
+  spray('berry','factory');
+  assert.deepEqual(card(),{hat:'40005'});assert.equal((await http(a,route,body)).replayed,true);
+  assert.equal((await http(a,route,{...body,paint:'aqua'})).code,'CAMERA_REUSE');
+  const later=await http(a,'camera');assert.equal('paint' in later,false);
+  assert.deepEqual(later.photos,[saved.photo,old.photo]);
+  const bake=await http(a,'mood-bread/action',{action:'bake',mood:3,text:'我的新车',photoId:saved.photo.id,requestId:'car-picture'});
+  assert.equal(bake.status,200);assert.equal(bake.post.photo.paint,'berry');
+  assert.equal('id' in bake.post.photo,false);assert.equal('inventory' in bake.post.photo,false);
+  const restored=createStore({filename:x.filename,now:x.now});
+  try{assert.deepEqual(restored.getCamera(a.account,a.context).photos,later.photos);}finally{restored.close();}
+});
+
+test('车漆快照 · 旧版相册升级多次，历史记录不补当前车漆',t=>{
+  const x=sceneActivity(t),a=x.player('旧相册','1');
+  purchase(x,a);const before=x.store.cameraAction(a.account,compose(a),a.context);
+  x.db.exec('ALTER TABLE camera_photos DROP COLUMN paint');
+  for(let n=0;n<2;n++){
+    const next=createStore({filename:x.filename,now:x.now});
+    try{assert.deepEqual(next.getCamera(a.account,a.context).photos,[before.photo]);}finally{next.close();}
+  }
+});

@@ -1,5 +1,6 @@
 import {publicMedals} from './medals-store.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
+import {publicOutfit} from './transport-rules.mjs';
 import {playAge} from './growth-store.mjs';
 import {homeGrowth} from './home-growth.mjs';
 import {citizenState,CITIZEN_LEVEL_XP} from './mission-catalog.mjs';
@@ -109,7 +110,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const kunta=getPublicKunta(other),medals=publicMedals(p);
     const [low,high]=[account,other].sort();
     const showAge=account===other||one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high);
-    return {user:{account:other,name:p.name,skin:p.skin,outfit:{hat:p.outfit?.hat||p.hat||'default'},team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{...(medals.length?{medals}:{}),...(showAge?{playAge:playAge(one,other)}:{}),level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:wornTitle(p),levelStartXp:CITIZEN_LEVEL_XP[c.level-1],nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
+    return {user:{account:other,name:p.name,skin:p.skin,outfit:publicOutfit(p),team:publicTeam(other),boxAge:publicBoxAge(other,now()),progress:{...(medals.length?{medals}:{}),...(showAge?{playAge:playAge(one,other)}:{}),level:c.level,xp:c.xp,honor:c.honor,love:c.love,happiness:c.happiness,redFlowers:c.redFlowers,title:wornTitle(p),levelStartXp:CITIZEN_LEVEL_XP[c.level-1],nextLevelXp:c.nextLevelXp},home:p.yardExperience===undefined?null:homeGrowth(p),farm:{level,xp},garage:publicGarage(other),professions,kunta,kuntaAppearance:readPublicYinweiAppearance(one,other)||kunta?.avatar||null,followingSpirit:followingSpirit(p)}};
   }
   function recordPresence(account,online=true) {
     requireProfile(account);const time=now();

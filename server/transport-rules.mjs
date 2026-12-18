@@ -110,3 +110,9 @@ export function wornPaint(p,id){
   const row=vehicleRow(p,id);
   return row&&transportRule(id)?vehiclePaint(row):'factory';
 }
+
+// Only a shared colour key is public, never the vehicle row or battery.
+export function publicOutfit(p,hat=effectiveHat(p)){
+  const paint=wornPaint(p,hat);
+  return paint==='factory'?{hat}:{hat,paint};
+}

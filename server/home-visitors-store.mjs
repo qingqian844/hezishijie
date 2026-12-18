@@ -1,4 +1,5 @@
 import {ApiError,requireAccount} from './auth.mjs';
+import {publicOutfit} from './transport-rules.mjs';
 
 export const HOME_VISITOR_RULES=Object.freeze({visitorPageSize:5,activityPageSize:7,history:'authenticated-home-entry',messages:'observed-empty-only'});
 const fail=(code,message)=>{throw new ApiError(400,code,message);};
@@ -30,8 +31,8 @@ export function createHomeVisitorsStore({db,transaction,requireProfile,now=Date.
   const visible=`FROM events e WHERE NOT EXISTS(SELECT 1 FROM social_blocks b
     WHERE (b.actor=? AND b.target=e.visitor) OR (b.actor=e.visitor AND b.target=?))`;
   function appearance(account){
-    const p=requireProfile(account),hat=safeText(p.outfit?.hat||p.hat||'default',80);
-    return {account:p.account,name:safeText(p.name,24)||'盒子',skin:safeText(p.skin,32),outfit:{hat:hat||'default'}};
+    const p=requireProfile(account),outfit=publicOutfit(p);
+    return {account:p.account,name:safeText(p.name,24)||'盒子',skin:safeText(p.skin,32),outfit:{...outfit,hat:safeText(outfit.hat,80)||'default'}};
   }
   function getHomeVisitors(account,options={}){
     if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).some(k=>!['page','activityPage'].includes(k)))fail('UNKNOWN_FIELD','访客查询包含不允许的字段');

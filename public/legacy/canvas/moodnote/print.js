@@ -44,7 +44,7 @@ function shape(color){
   if(/^(?:lightblue|pink|yellow|lightgreen|orange|violet|#[a-f\d]{3}(?:[a-f\d]{3})?|rgba?\([\d.,\s]{5,36}\))$/i.test(color))return color;
   return 'lightblue';
 }
-async function wardrobe(hat,wear){
+async function wardrobe(hat,wear,paint){
   if(hat==='default')return null;
   if(!/^[a-zA-Z0-9_-]+$/.test(hat)||Object.hasOwn(Object.prototype,hat))empty();
   await parentGame.BoxInventory.ready;
@@ -58,13 +58,16 @@ async function wardrobe(hat,wear){
   // Embed only the selected cell, not a multi-direction atlas. Also freeze
   // animated GIFs at frame zero so that a saved image cannot keep animating.
   const piece=board(Math.min(1024,Math.max(1,w)),Math.min(1024,Math.max(1,h)));
-  piece.getContext('2d').drawImage(img,f?.x||0,f?.y||0,w,h,0,0,piece.width,piece.height);
-  return {...art,height,pixels:piece.toDataURL()};
+  const ctx=piece.getContext('2d');
+  const finish=art.attachmentRole==='vehicle'&&parentGame.BoxInventory.paintFilter?.(paint);
+  if(finish&&'filter' in ctx)ctx.filter=finish;
+  ctx.drawImage(img,f?.x||0,f?.y||0,w,h,0,0,piece.width,piece.height);
+  return {...art,height,pixels:piece.toDataURL(),tint:finish&&!('filter' in ctx)?finish:''};
 }
 const figure=cache(8,async key=>{
-  const [hat,skin,direction]=JSON.parse(key),wear=(3-direction+8)%8;
+  const [hat,skin,direction,paint]=JSON.parse(key),wear=(3-direction+8)%8;
   const [bank,surface,art]=await Promise.all([
-    banks('/legacy/avatar-directions.json'),banks('/legacy/UI/avatar/native/body-surfaces.json'),wardrobe(hat,wear)
+    banks('/legacy/avatar-directions.json'),banks('/legacy/UI/avatar/native/body-surfaces.json'),wardrobe(hat,wear,paint)
   ]);
   const footX=26.5,footY=65;
   const left=Math.floor(Math.min(-3,art?.left??0)-1),top=Math.floor(Math.min(-3,art?.top??0)-1);
@@ -79,6 +82,7 @@ const figure=cache(8,async key=>{
   if(art){
     if(!parentGame.BoxAvatarGeometry?.dressStill)empty();
     parentGame.BoxAvatarGeometry.dressStill(svg,art,direction,surface.directions[direction][0],art.pixels);
+    if(art.tint)svg.querySelector('.native-avatar-wear-layer')?.setAttribute('filter',art.tint);
     if(art.showBody===false||art.hideRider)body.remove();
     if(art.showFoot===false||art.hideRider)foot.remove();
   }
@@ -97,7 +101,7 @@ export function position(canvas,x,y){
 }
 export async function printPhoto(p){
   const scenes=parentGame.BoxScenes,name=title(p.scene);
-  const [bg,avatar]=await Promise.all([backdrop(local(scenes.assetFor(p.scene))),figure(JSON.stringify([p.hat,p.skin,p.direction]))]);
+  const [bg,avatar]=await Promise.all([backdrop(local(scenes.assetFor(p.scene))),figure(JSON.stringify([p.hat,p.skin,p.direction,p.paint]))]);
   const paper=board(1072,744),ctx=paper.getContext('2d'),[cream,ink,accent]=tones[p.frame];
   ctx.fillStyle=cream;ctx.fillRect(0,0,paper.width,paper.height);
   ctx.save();ctx.translate(24,24);
