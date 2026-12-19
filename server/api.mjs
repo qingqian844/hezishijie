@@ -162,7 +162,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
       Object.assign(routes,{'/api/flea/directory':['GET'],'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
-      Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/citizen/birth/gift':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
+      Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/board':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/citizen/birth/gift':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
       Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
       Object.assign(routes,{'/api/camera':['GET'],'/api/camera/action':['POST']});
       Object.assign(routes,{'/api/knights':['GET'],'/api/knights/action':['POST']});
@@ -479,6 +479,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/theater/invitations'&&method==='GET'){
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','邀请查询包含不允许的字段');
         throttle(`theater-invite-read:${account}`,{limit:60,windowMs:60000});json(res,200,store.getTheaterInvitations(account));return true;
+      }
+      if(path==='/api/knowledge/board'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','牛盒榜不接受额外参数');
+        throttle(`knowledge-board:${account}`,{limit:20,windowMs:60000});
+        json(res,200,store.getKnowledgeBoard(account,{sessionId:session.sessionId}));return true;
       }
       if(['/api/knowledge','/api/citizen/birth','/api/craft'].includes(path)){
         if([...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','查询包含不允许的字段');

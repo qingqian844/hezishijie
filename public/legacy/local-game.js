@@ -605,6 +605,8 @@
     if(scene===to)return ready();
     return travelTo(to,{beforeCommit:()=>valid()&&npcSameContext(here,npcSyncIdentity()),onReady:ready});
   }
+  const knowledgeBoardUrl='canvas/bulls/index.html?v=video-221';
+  function openKnowledgeBoard(){return openYinweiFrame(knowledgeBoardUrl,'牛盒榜');}
   const scoreboardUrl='canvas/scoreboard/index.html?v=video-206';
   const scoreTrips={
     catchbaozi:['baozipu','baozi2'],digTreasure:['snowMount','digTreasure'],
@@ -685,6 +687,14 @@
       return queueMicrotask(()=>{
         if(!npcPageHidden&&npcSameContext(here,npcSyncIdentity()))window.BoxInventory?.locateMedicine?.(id);
       });
+    }
+    if(rule==='bulls'){
+      const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
+      if(v!=='knowledge'||npcPageHidden||window.BoxScenes?.loading||actor.scene!==scene||
+        target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
+        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
+        $('#game2 iframe')?.getAttribute('src')!==knowledgeBoardUrl)return;
+      closeFrame();return window.BoxKnowledge?.open();
     }
     if(rule==='scoreboard'||rule==='playhouse')return gameTrip(v,target,rule==='playhouse');
     if((rule==='energy'||rule==='rally')&&v==='wall'){
@@ -973,6 +983,7 @@
       ['新蛋上路','练习换场景、买东西、戴帽子','UI/gui/guide.svg',()=>window.BoxHandbook?.open('newcomer')],
       ['盒子职业','看看足球和厨师课程','UI/bb_button/profession.png',()=>$('#professionBtn').click()],
       ['知识大富翁','参加本轮答题','UI/knowledge/notice-native.svg',()=>window.BoxKnowledge?.open()],
+      ['牛盒榜','看本服答对榜和抢答榜','canvas/bulls/trophy.svg',openKnowledgeBoard],
       ['小游戏风云榜','看七项排行，选一款挑战','UI/gameIcon_1.png',()=>openYinweiFrame(scoreboardUrl,'小游戏风云榜')],
       ['盒子校园','前往教学楼和实验楼','UI/expeditions/student.svg',()=>topTrip('boxSchool')]
     ];
@@ -1830,5 +1841,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={playDestination,breadDraft,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={playDestination,breadDraft,openKnowledgeBoard,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

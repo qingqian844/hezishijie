@@ -182,3 +182,18 @@ test('a mismatched round or receipt never paints a reward and retries keep the s
   assert.equal(x.get('.knowledge-clock').textContent,'00:00');assert.equal(x.get('.knowledge-celebration'),null);
  }
 });
+
+test('知识大富翁 · 交卷前不挡题，只有本服已交卷的有效黑板能打开牛盒榜',async()=>{
+  const x=setup({service:true}),packet=x.packet(),round=quizRound(packet);
+  let hits=0;x.api.init({openBoard:()=>{hits++;}});
+  const opening=x.api.open();x.loads[0].resolve({...packet,round});await opening;
+  assert.equal(x.button('牛盒榜'),undefined);const req=x.api.answer('a');
+  assert.equal(x.button('牛盒榜'),undefined);
+  x.answers[0].resolve({...packet,round,result:{status:'incorrect',correctOptionId:'b'}});
+  await req;
+  const entry=x.button('牛盒榜');entry.click();assert.equal(hits,1);
+  assert.equal(x.loads.length,1);assert.equal(x.answers.length,1);
+  x.api.close();entry.click();assert.equal(hits,1);
+  const y=setup();y.api.init({openBoard:()=>{hits++;}});await y.api.open();await y.api.answer('B');
+  assert.equal(y.button('牛盒榜'),undefined);
+});

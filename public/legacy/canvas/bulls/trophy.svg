@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 96">
+ <defs>
+  <linearGradient id="gold" x2=".1" y2="1"><stop stop-color="#fff7ab"/><stop offset=".45" stop-color="#ffd64d"/><stop offset="1" stop-color="#db7115"/></linearGradient>
+  <path id="ear" d="M31 28Q12 28 5 10Q1 42 26 47L32 46Z"/>
+ </defs>
+ <g stroke="#713117" stroke-width="4" stroke-linejoin="round">
+  <rect x="42" y="56" width="16" height="24" fill="url(#gold)"/>
+  <path d="M22 90L26 74Q49 70 74 74L78 90Z" fill="#a64516"/>
+  <rect x="19" y="84" width="62" height="8" rx="3" fill="#ffce49"/>
+  <g fill="#fff3c3"><use href="#ear"/><use href="#ear" transform="translate(100) scale(-1 1)"/></g>
+  <path d="M20 15L25 46C27 61 35 66 50 66S74 59 75 46L80 15Z" fill="url(#gold)"/>
+  <rect x="16" y="7" width="68" height="12" rx="5" fill="url(#gold)"/>
+  <path fill="#f94826" stroke-width="3" d="M50 23L56 34L69 36L60 45L62 58L50 52L38 58L40 45L31 36L44 34Z"/>
+  <path fill="none" stroke="#fffcd8" stroke-width="4" stroke-linecap="round" d="M26 12H52M28 24L29 30"/>
+ </g>
+</svg>

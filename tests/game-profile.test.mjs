@@ -916,3 +916,18 @@ test('轮值板定位只标出同一场景真实路牌，名片来源、错服�
  const foreign=sagaRoute('canvas/medals/index.html?v=video-220','coffee','duty');
  foreign.send('wall');assert.equal(foreign.scope.frame(),foreign.frame);
 });
+
+test('顶栏 · 牛盒榜由学院进入，同服本人操作才启动答题，旧面板和跨服消息不发题',async()=>{
+  const t=toolbarGame();t.open('tbCollege');t.click('牛盒榜');
+  await t.confirm('coffee2','bulls/index.html?v=video-221');
+  for(const file of ['bulls','scoreboard']){
+    const {e,send,frame,scope}=sagaRoute('canvas/'+file+'/index.html?v=video-221','coffee','bulls');
+    let n=0;e.ctx.BoxKnowledge={open(){n++;},close(){}};
+    for(const bad of [{server:1},{scene:'5'},{account:'10000'}])send('knowledge',bad);
+    send('knowledge',{},{source:{}});send('knowledge',{},{origin:'https://example.invalid'});
+    send('app_205');send('answer');assert.equal(n,0);assert.equal(scope.frame(),frame);
+    send('knowledge');send('knowledge');
+    assert.equal(n,file==='bulls'?1:0);assert.equal(scope.frame(),file==='bulls'?null:frame);
+    assert.equal(e.requests.length,0);
+  }
+});

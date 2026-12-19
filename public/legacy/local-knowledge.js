@@ -240,6 +240,12 @@
       const advance=button('knowledge-next','下一题',next);
       panel.append(advance);
     }
+    if(result&&sharedRound&&service()&&opts.openBoard){
+      const bulls=button('knowledge-bulls','牛盒榜',()=>{
+        if(shown&&bulls.isConnected&&result&&sharedRound&&!pending&&!loading)opts.openBoard();
+      });
+      panel.append(bulls);
+    }
     const clock=make('span','knowledge-clock','00:00');clock.setAttribute('role','timer');
     clock.setAttribute('aria-label',result?'交卷时剩余时间':'答题剩余时间');panel.append(content,clock);
     const count=make('div','knowledge-counter');count.append(make('span','knowledge-counter-label',service()?'累计答对数':'练习答对数'),make('output','knowledge-counter-value',stats.correct));panel.append(count);

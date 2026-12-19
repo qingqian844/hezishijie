@@ -13,7 +13,7 @@ function normalize(body){
 /** Shared rounds, individual tickets, actual coins and receipts commit together.
  * The winner is the first committed correct answer, including a capped answer.
  */
-export function createKnowledgeStore({db,one,run,transaction,now=Date.now,requireProfile,persist,pickIndex=()=>randomInt(QUESTIONS.length)}){
+export function createKnowledgeStore({db,one,run,transaction,now=Date.now,requireProfile,persist,blocked=()=>false,pickIndex=()=>randomInt(QUESTIONS.length)}){
  db.exec(`CREATE TABLE IF NOT EXISTS knowledge_attempts(
  id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,question_key TEXT NOT NULL,
  started_at INTEGER NOT NULL CHECK(started_at>=0),expires_at INTEGER NOT NULL CHECK(expires_at=started_at+20000),
@@ -62,13 +62,13 @@ export function createKnowledgeStore({db,one,run,transaction,now=Date.now,requir
   return {id:row.id,prompt:q.prompt,options,expiresAt:row.expires_at};
  }
  function resultFor(row,{already=false,read=false}={}){const q=definition(row);return {status:already?'already_answered':row.status,correctOptionId:q.answer,answeredAt:row.answered_at,explanation:q.explanation,rewardCoins:already||read?0:row.reward_coins,...(row.status==='correct'&&!row.reward_coins?{rewardLimited:true}:{})};}
- function winner(round){
+ function winner(round,account){
   if(!round?.previous_id)return null;const previous=one('SELECT * FROM knowledge_rounds WHERE id=? AND server=?',round.previous_id,round.server);
-  if(!previous?.winner_account||!one('SELECT account FROM users WHERE account=?',previous.winner_account))return null;
+  if(!previous?.winner_account||blocked(account,previous.winner_account)||!one('SELECT account FROM users WHERE account=?',previous.winner_account))return null;
   return {account:previous.winner_account,name:previous.winner_name,answeredAt:previous.winner_answered_at,roundId:previous.id};
  }
  function response(profile,time,row,extra={}){
-  const round=row.round_id?one('SELECT * FROM knowledge_rounds WHERE id=?',row.round_id):null,previousWinnerProfile=winner(round);
+  const round=row.round_id?one('SELECT * FROM knowledge_rounds WHERE id=?',row.round_id):null,previousWinnerProfile=winner(round,profile.account);
   return {profile,question:publicQuestion(row),stats:stats(profile.account,time),serverTime:time,
    previousWinner:previousWinnerProfile?previousWinnerProfile.name+'（'+previousWinnerProfile.account+'）':'',previousWinnerProfile,
    ...(round?{round:{id:round.id,server:round.server,startedAt:round.started_at,expiresAt:round.expires_at,previousId:round.previous_id,scope:R.sharedScope}}:{}),rules:R,...extra};
