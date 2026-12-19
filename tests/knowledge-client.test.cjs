@@ -197,3 +197,16 @@ test('知识大富翁 · 交卷前不挡题，只有本服已交卷的有效黑�
   const y=setup();y.api.init({openBoard:()=>{hits++;}});await y.api.open();await y.api.answer('B');
   assert.equal(y.button('牛盒榜'),undefined);
 });
+
+test('知识大富翁 · 交卷后去寻兔，待确认的题或已关面板不跳转',async()=>{
+  const x=setup({service:true}),packet=x.packet(),round=quizRound(packet);
+  let opens=0;x.api.init({openMoon:()=>{opens++;}});
+  const opened=x.api.open();x.loads[0].resolve({...packet,round});await opened;
+  assert.equal(x.button('万题寻兔'),undefined);const req=x.api.answer('a');
+  assert.equal(x.button('万题寻兔'),undefined);
+  x.adopt({...x.profile,coins:210,revision:2});
+  x.answers[0].resolve({profile:x.profile,stats:{correct:5},round,result:{status:'correct',correctOptionId:'a',rewardCoins:10}});
+  assert.equal(await req,true);
+  const entry=x.button('万题寻兔');entry.click();assert.equal(opens,1);x.api.close();entry.click();assert.equal(opens,1);
+  assert.equal(x.loads.length,1);assert.equal(x.answers.length,1);
+});

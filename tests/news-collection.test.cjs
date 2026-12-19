@@ -155,6 +155,7 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
     links[i].click({preventDefault(){prevented=true;}});
     assert.ok(prevented);assert.equal(element('historyReaderTitle').textContent,'第 '+issue+' 期盒报');
     assert.equal(tabs.children.length,issue==='45'?1:0);
+    assert.equal(element('newsMoon').hidden,issue!=='45');
   }
   const old=tabs.children[0];old.click();go.click();old.click();
   assert.equal(sent.length,1);assert.equal(tabs.children.length,2);
@@ -174,6 +175,9 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
   assert.deepEqual(Object.keys(sent.at(-1).data).sort(),['issue','target','type']);
   const stale=tabs.children[0];element('historyReaderClose').click();
   assert.equal(quiz.hidden,true);assert.equal(letter.hidden,true);quiz.click();letter.click();stale.click();assert.equal(sent.length,6);
+  const moon=element('newsMoon');moon.click();links[4].click({preventDefault(){}});moon.click();
+  go.click();moon.click();assert.equal(moon.hidden,true);assert.equal(sent.length,7);
+  assert.deepEqual({...sent.at(-1).data,target:{...sent.at(-1).data.target}},{type:'box-world:news-moon',issue:'45',target:owner});
 });
 
 test('画石头、填色仅在第 28 和 46 期提供，不把笔迹交给报纸',async()=>{

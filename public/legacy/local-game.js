@@ -605,7 +605,8 @@
     if(scene===to)return ready();
     return travelTo(to,{beforeCommit:()=>valid()&&npcSameContext(here,npcSyncIdentity()),onReady:ready});
   }
-  const knowledgeBoardUrl='canvas/bulls/index.html?v=video-221';
+  const knowledgeBoardUrl='canvas/bulls/index.html?v=video-222';
+  function openMoonTrail(){return openYinweiFrame(knowledgeBoardUrl+'#moon','万题寻兔');}
   function openKnowledgeBoard(){return openYinweiFrame(knowledgeBoardUrl,'牛盒榜');}
   const scoreboardUrl='canvas/scoreboard/index.html?v=video-206';
   const scoreTrips={
@@ -688,13 +689,24 @@
         if(!npcPageHidden&&npcSameContext(here,npcSyncIdentity()))window.BoxInventory?.locateMedicine?.(id);
       });
     }
-    if(rule==='bulls'){
+    if(rule==='bulls'||rule==='moon'){
+      const moon=rule==='moon',from=knowledgeBoardUrl+(moon?'#moon':'');
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
-      if(v!=='knowledge'||npcPageHidden||window.BoxScenes?.loading||actor.scene!==scene||
+      if(!(moon?['knowledge','board','sesame','story']:['knowledge','moon']).includes(v)||npcPageHidden||window.BoxScenes?.loading||actor.scene!==scene||
         target?.account!==actor.account||target.server!==actor.server||target.scene!==scene||
         !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        $('#game2 iframe')?.getAttribute('src')!==knowledgeBoardUrl)return;
-      closeFrame();return window.BoxKnowledge?.open();
+        $('#game2 iframe')?.getAttribute('src')!==from)return;
+      if(v==='sesame'||v==='story'){
+        const place=v==='sesame'?'4':'book',denied=mapPermission(place);
+        if(denied)return modal('系统提示',denied);
+        closeFrame();stop();
+        return topTrip(place,()=>place==='4'?document.getElementById('npc-sesame')?.click()
+          :openYinweiFrame('canvas/paint/story.html?v=video-214#moon','投稿箱','book'));
+      }
+      closeFrame();
+      if(v==='moon')return openMoonTrail();
+      if(v==='board')return openKnowledgeBoard();
+      return window.BoxKnowledge?.open();
     }
     if(rule==='scoreboard'||rule==='playhouse')return gameTrip(v,target,rule==='playhouse');
     if((rule==='energy'||rule==='rally')&&v==='wall'){
@@ -1216,7 +1228,7 @@
   function drawingDesk(mode,label){
     return openYinweiFrame('canvas/paint/index.html?v=video-218'+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
-  const newsUrl='local-news.html?v=video-217';
+  const newsUrl='local-news.html?v=video-222';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
   function openNewsArchive(){
@@ -1228,11 +1240,12 @@
   // Only the live, outer directory may invite a player to a named activity.
   // The digitised paper inside it stays offline. Never carry user-written text.
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing'].includes(e.data?.type))return;
+    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon'].includes(e.data?.type))return;
     const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz',letter=e.data.type==='box-world:news-letter';
-    const drawing=e.data.type==='box-world:news-drawing';
+    const drawing=e.data.type==='box-world:news-drawing',moon=e.data.type==='box-world:news-moon';
+    if(moon&&issue!=='45')return;
     if(drawing&&(!['28','46'].includes(issue)||topic!==undefined))return;
-    if(quiz||letter||drawing){
+    if(quiz||letter||drawing||moon){
       if(!newsQuizIssues.has(issue)||topic!==undefined)return;
     }else if(typeof topic!=='string'||!Object.hasOwn(newsPrompts,topic)||newsPrompts[topic]!==issue)return;
     if(actor.scene!==scene||actor.scene!==target?.scene||actor.account!==target.account||actor.server!==target.server||
@@ -1241,6 +1254,10 @@
     const frame=e.source===inside?.contentWindow?inside:e.source===outside?.contentWindow&&visible($('#news'))&&!inside?outside:null;
     if(!frame||frame.getAttribute('src')!==newsUrl)return;
     if(letter)return openFeedback(issue,frame===inside?$('#game2'):$('#news'));
+    if(moon){
+      if(frame===inside)closeFrame();else hide('news');
+      stop();return openMoonTrail();
+    }
     const place=drawing?'paintingRoom':quiz?'treeHouse':'book',denied=mapPermission(place);
     if(denied){modal('系统提示',denied);return;}
     if(frame===inside)closeFrame();else hide('news');
@@ -1841,5 +1858,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={playDestination,breadDraft,openKnowledgeBoard,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

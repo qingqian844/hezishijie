@@ -1,0 +1,59 @@
+/* 共用牛盒榜的固定画幅、按钮与外层关闭键。 */
+button.festival{background:linear-gradient(#fff7ff,#ebbafa);color:#432055}
+main.moon{width:793px;height:582px;padding:0 24px;border-color:#443363;border-radius:28px;
+  background:linear-gradient(165deg,#fff2c2,#f9be7c 68%,#dc7d45);color:#513058;
+  box-shadow:0 6px #3c234e,0 16px 30px #05133266,inset 0 0 0 4px #fff6ce,inset 0 -8px #c36849}
+.moon header{height:75px;position:relative;gap:23px}
+.moon h1{font-size:36px;padding-left:59px;color:#86333c}
+.moon h1:before{width:51px;height:49px;left:0;bottom:0;transform:rotate(-14deg);
+  background:url(../mall/assets/wear/mooncake.png) center/contain no-repeat}
+.old{color:#ffe7ab;background:#603767;border-radius:8px 22px 22px 8px;padding:7px 16px;font-size:16px}
+.moon .total{height:74px;background:#fff9de;border:2px solid #b56946;box-shadow:0 2px 0 #fff2b1;border-radius:13px;
+  display:grid;grid-template-columns:auto 1fr;grid-template-rows:34px 14px;padding:7px 24px 9px;gap:5px 12px;align-items:center}
+.total strong{font-size:22px;color:#5f305b;letter-spacing:.5px;white-space:nowrap}
+.total span{text-align:right;font-weight:bold;color:#863716;font-size:17px}
+.total progress{grid-column:1 / -1;height:14px;border:1px solid #3c244b;border-radius:12px;width:100%;overflow:hidden;
+  appearance:none;-webkit-appearance:none;background:#443353;accent-color:#ffad1a}
+.total progress::-webkit-progress-bar{background:#443353}
+.total progress::-webkit-progress-value{background:linear-gradient(#fff19b,#ff9d19);border-radius:10px}
+.total progress::-moz-progress-bar{background:linear-gradient(#fff19b,#ff9d19);border-radius:10px}
+.moon .sky{display:flex;align-items:center;position:relative;isolation:isolate;border-radius:18px;
+  height:307px;margin-top:15px;padding:10px 23px;border:3px solid #462853;overflow:hidden;
+  background:radial-gradient(ellipse at 78% 42%,#7565ae,transparent 43%),linear-gradient(#222f6c,#6a5297 82%,#b07699);
+  box-shadow:0 2px #fff4ab,inset 0 0 0 3px #af6681,inset 0 0 0 5px #fbc983;color:#fffce5}
+.sky:before{content:'';position:absolute;inset:7px;z-index:-1;background:
+ radial-gradient(circle at 16px 17px,#fff2ac 1px,transparent 2px) 0 0 / 108px 73px,
+ radial-gradient(circle at 24px 20px,#fff8c5 1px,transparent 2px) 34px 23px / 187px 124px}
+.moon .paper{width:447px;padding:0 0 0 6px;position:relative;z-index:1}
+.paper h2{color:#ffe18a;font-size:28px;letter-spacing:2px;line-height:1.35;margin:0 0 9px}
+.paper p{margin:9px 0;color:#fffced;font-size:18px;line-height:1.6;text-shadow:0 1px 3px #271039}
+.paper .time{font-size:15px;color:#fcdfbc}
+.invite{font-weight:bold;font-size:17px;color:#ffe999;margin-bottom:16px}
+.paper .start{min-width:162px}
+.clouds{width:235px;height:260px;position:absolute;right:17px;top:23px;display:grid;place-items:center}
+.clouds .orb{width:189px;height:189px;border-radius:50%;position:absolute;top:10px;
+ background:radial-gradient(ellipse at 43% 27%,#fffdf3,#fff3c1 58%,#ffd178 85%);
+ box-shadow:0 0 26px #ffd96f77,0 0 0 10px #fff8cf22,0 0 0 18px #fffbe013}
+.clouds:before,.clouds:after{content:'';width:100px;height:33px;border-radius:50px;background:#feeae6;position:absolute;
+  right:117px;bottom:67px;box-shadow:-9px -24px #feeae6,-28px 0 #feeae6,125px -4px #ffefe6,149px -26px #ffefe6,172px -7px #ffefe6}
+.clouds:after{bottom:30px;transform:scale(1.6);background:#ffc4bd;opacity:.3}
+.clouds img{position:absolute;top:43px;width:147px;height:154px;z-index:1;transform:rotate(6deg)}
+.seal{position:absolute;bottom:13px;border-radius:26px;padding:5px 17px 6px;border:2px solid #ffd68c;color:#fff5c8;background:#9c2740;
+  font-size:19px;font-weight:bold;letter-spacing:3px;z-index:2}
+.moon footer{height:65px;gap:24px}
+.moon .how{margin:0 auto;color:#572026;font-weight:bold;font-size:15px;text-align:center;line-height:23px}
+.moon .riddle{margin:auto;width:100%;padding-top:4px}
+.riddle-top,.options,.route{display:flex;align-items:center;gap:12px}
+.riddle-top{justify-content:space-between;height:26px;font-size:19px;color:#ffdf8e}
+.paper .past,.riddle .past{font-size:16px;color:#ffd586;font-weight:bold}
+.riddle .puzzle{font-size:19px;font-weight:bold;line-height:26px;min-height:52px;margin:4px 0 10px;display:flex;align-items:center;outline:none}
+.riddle .route{justify-content:space-between;align-items:stretch}
+.riddle button{width:212px;height:138px;padding:0;overflow:hidden;border-color:#ffde92;border-radius:15px;color:#57263d;
+  background:#fff4c0;line-height:32px;font-size:17px}
+.riddle img{display:block;height:99px;width:100%;object-fit:cover;border-bottom:2px solid #c08b5b}
+.riddle button:disabled{filter:grayscale(1);opacity:.55}
+.riddle button:enabled:hover{outline:3px solid #ffe897;outline-offset:2px}
+.riddle .hint{height:23px;margin:13px 0 0;color:#fff5ad;text-align:center;font-size:17px;font-weight:bold}
+.options button{min-width:114px;padding:0 12px;font-size:17px}
+.options button:nth-child(2){background:linear-gradient(#dbffb6,#90db56)}
+.moon .reading{font-size:23px;margin:auto;color:#ffe8b6}

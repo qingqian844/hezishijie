@@ -105,10 +105,11 @@
 #knowledgeLayer .knowledge-content.is-submitting .knowledge-options{display:none}
 #knowledgeLayer .knowledge-content.is-submitting .knowledge-feedback{margin:18px auto 6px}
 
-#knowledgeLayer .knowledge-bulls{
+#knowledgeLayer :is(.knowledge-bulls,.knowledge-moon){
   position:absolute;top:357px;left:329px;min-width:96px;height:32px;z-index:6;
   border-radius:15px;border:2px solid #6d390d;color:#693410;
   background:linear-gradient(#ffffdf,#ffdf79);box-shadow:0 2px #9c551e;
   padding:0 14px;font:700 16px/23px "Microsoft YaHei",sans-serif;touch-action:manipulation
 }
-#knowledgeLayer .knowledge-bulls:is(:hover,:focus-visible){outline:3px solid #72ce56;outline-offset:1px;background:#fffbe1}
+#knowledgeLayer .knowledge-moon{left:49px;background:linear-gradient(#fff6ef,#ffc399)}
+#knowledgeLayer :is(.knowledge-bulls,.knowledge-moon):is(:hover,:focus-visible){outline:3px solid #72ce56;outline-offset:1px;background:#fffbe1}

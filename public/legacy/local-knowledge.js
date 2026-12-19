@@ -240,11 +240,14 @@
       const advance=button('knowledge-next','下一题',next);
       panel.append(advance);
     }
-    if(result&&sharedRound&&service()&&opts.openBoard){
-      const bulls=button('knowledge-bulls','牛盒榜',()=>{
-        if(shown&&bulls.isConnected&&result&&sharedRound&&!pending&&!loading)opts.openBoard();
-      });
-      panel.append(bulls);
+    if(result&&sharedRound&&service()){
+      for(const [cls,name,open] of [['bulls','牛盒榜',opts.openBoard],['moon','万题寻兔',opts.openMoon]]){
+        if(!open)continue;
+        const entry=button('knowledge-'+cls,name,()=>{
+          if(shown&&entry.isConnected&&result&&sharedRound&&!pending&&!loading)open();
+        });
+        panel.append(entry);
+      }
     }
     const clock=make('span','knowledge-clock','00:00');clock.setAttribute('role','timer');
     clock.setAttribute('aria-label',result?'交卷时剩余时间':'答题剩余时间');panel.append(content,clock);
