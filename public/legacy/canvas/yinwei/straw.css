@@ -1,0 +1,50 @@
+*{box-sizing:border-box}
+html,body,main{margin:0;width:1024px;height:630px;overflow:hidden}
+body{font:18px/1.4 "Microsoft YaHei","PingFang SC",sans-serif;color:#ffefc5;background:#113d44;user-select:none}
+main{position:relative;isolation:isolate;text-align:center;
+ background:radial-gradient(circle at 85% 36%,#fff1bb 0 45px,transparent 47px),
+ linear-gradient(#143c46,#458385 25%,#f6d19d 51%,#5fa5a2 51%,#225360 75%,#123a49)}
+main:before,main:after{content:"";position:absolute;inset:189px 0 auto;height:159px;z-index:-1;
+ clip-path:polygon(0 0,8% 17%,12% 33%,18% 28%,28% 57%,37% 27%,45% 47%,50% 43%,61% 67%,76% 36%,85% 63%,95% 10%,100% 0,100% 100%,0 100%);
+ background:linear-gradient(#1d525a,#608a7f)}
+main:after{inset:240px 0 auto;transform:scaleX(-1);background:linear-gradient(#134555,#285963);height:104px}
+header{width:956px;margin:0 auto 8px;height:100px;position:relative;text-shadow:1px 2px 2px #183838}
+#mode{position:absolute;top:26px;left:24px;color:#ffe19e;background:#932e1d;border:2px solid #eab356;
+ border-radius:7px;font-size:19px;letter-spacing:2px;padding:3px 15px;text-shadow:none}
+h1{margin:0;font:bold 42px/67px STKaiti,KaiTi,serif;letter-spacing:7px;color:#ffe287}
+header span{font-size:19px;font-weight:bold}
+header strong{color:#ffdf7a;font-size:22px}
+ol{display:flex;gap:13px;justify-content:center;height:82px;padding:0;margin:0 auto;list-style:none}
+li{width:104px;height:77px;padding:5px 0;border:2px solid #74411d;border-radius:9px;font-size:16px;
+ color:#73422d;background:linear-gradient(#ffeec0,#ffd388);box-shadow:0 3px 0 #784126,inset 0 0 0 2px #fffae3}
+li b{display:block;font-size:25px}
+li.current{background:linear-gradient(#eb5925,#a12817);border-color:#782318;box-shadow:0 0 0 3px #ffe985,inset 0 0 0 2px #ff8853;color:#fff1c2}
+li.past{color:#d8f4e3;background:#246666;border-color:#193e42;box-shadow:0 3px 0 #12333c,inset 0 0 0 2px #4c9990}
+#river{height:241px;position:relative;padding-top:16px}
+#river:before{content:"";position:absolute;inset:154px 0 0;
+ background:radial-gradient(ellipse 405px 14px at 50% 72%,#acd5b9 0 30%,transparent 69%),
+ repeating-linear-gradient(177deg,#8bc5b130 0 3px,transparent 5px 17px)}
+#boat{display:block;position:relative;margin:0 auto;width:480px;height:202px;transform-origin:50% 79%;transition:transform .25s}
+#shafts i{position:absolute;width:4px;height:63px;background:#fff9cc;border:1px solid #744116;border-radius:2px;transform-origin:bottom}
+#shafts i:before{content:"";position:absolute;top:-3px;left:-5px;width:12px;height:22px;clip-path:polygon(0 0,50% 20%,100% 0,100% 69%,50% 100%,0 69%);background:#c6441b;box-shadow:inset 0 -7px #ffc856}
+.bin{position:absolute;top:96px;left:87px;width:140px;padding:8px 6px;font-size:22px;color:#fff4cd;
+ background:#183f44eb;box-shadow:0 3px 6px #1422265c;border:2px solid #edbc66;border-radius:15px}
+.bin+.bin{left:auto;right:87px}
+.bin b{display:block;font-size:18px;font-weight:normal}
+.bin span{font:bold 36px/1.2 Georgia,serif;color:#ffe074}
+.dock{margin:0 auto;width:870px;height:185px;color:#633419;background:linear-gradient(#fff7d9,#ffe4aa);border:3px solid #703c21;
+ border-radius:19px;box-shadow:inset 0 0 0 3px #f0ae52,0 5px #542b1e,0 8px 15px #03232677}
+#status{margin:0;line-height:58px;font-size:22px;font-weight:bold;color:#185956}
+#status.error{color:#a12315}
+.row,footer{display:flex;justify-content:center;align-items:center;gap:18px}
+button{font:bold 19px/1.4 "Microsoft YaHei",sans-serif;padding:8px 18px;color:#5b3019;cursor:pointer;touch-action:manipulation;
+ background:linear-gradient(#ffedac,#ffbe4d);border:2px solid #a7551c;border-radius:10px;box-shadow:inset 0 2px #fff6c6,0 3px #893f1c}
+.red{background:linear-gradient(#ec6928,#b43116);color:#fff9da;border-color:#882510;box-shadow:inset 0 2px #ffc663,0 3px #732114}
+.row .red{min-width:190px;font-size:23px}
+button:disabled{filter:saturate(.25);opacity:.67;cursor:default}
+button:not(:disabled):hover{filter:brightness(1.1)}
+button:not(:disabled):active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #14716c;outline-offset:3px}
+footer{margin:16px 20px 0;justify-content:space-between;font-size:16px}
+footer button{font-size:17px;min-width:140px;padding:4px 11px}
+@media(prefers-reduced-motion:reduce){#boat{transition:none}}

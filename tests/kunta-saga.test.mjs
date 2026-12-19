@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {charts,sail} from '../public/legacy/canvas/yinwei/straw-rules.mjs';
 import {randomUUID} from 'node:crypto';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
 
@@ -155,4 +156,54 @@ test('三国体验 · 羽毛数量接近上限不吞奖励，整理后原编号�
  assert.deepEqual([p.profile(),me()],before);assert.equal(goal(1).status,'ready');
  set(999995);act(body);assert.equal(p.profile().inventory.items.find(i=>i[1]==='feather')[3],1000000);
  assert.equal(goal(1).status,'claimed');
+});
+
+function third(f){
+ const {p,store,a,tick,second,start,claim}=f;
+ second();p.visit('1');start(3);p.visit('pyramid');
+ const r=store.startReward(a,'zuma');tick(r.minDurationMs+1200);store.claimReward(a,r.ticket,0);
+ p.visit('1');claim(3);
+}
+function solution(chart){
+ for(let i=0;i<64;i++){
+  const moves=i.toString(2).padStart(6,'0').replaceAll('0','L').replaceAll('1','R');
+  if(sail(chart,moves).win)return moves;
+ }
+ assert.fail('箭阵无解：'+chart);
+}
+test('草船借箭 · 全部箭阵均可平稳接齐，任何一步超载或失衡，即使最后凑满也不行',()=>{
+ for(let chart=0;chart<charts.length;chart++){
+  const moves=solution(chart);
+  assert.equal(sail(chart,moves.slice(0,5)).win,false);
+  const flip=moves.replace(/./g,v=>v==='L'?'R':'L');
+  assert.deepEqual(sail(chart,moves),{left:10,right:10,reason:'',win:true});
+  assert.equal(sail(chart,flip).win,true);
+  assert.equal(sail(chart,'LLLLLL').win,false);
+  assert.equal(sail(chart,'X'),null);
+ }
+ assert.deepEqual(charts[0],[2,3,4,4,2,5]);
+ assert.equal(sail(0,'LRLLRR').win,false);
+ for(const bad of [null,{},'0',-1,charts.length,1.1,[]])assert.equal(sail(bad,''),null);
+});
+test('三国体验 · 码头只接受本阵六步，领前重试、过期回包与回车站领奖不重发',t=>{
+ const f=fixture(t),{p,goal,make,act,me,start,claim}=f;
+ third(f);assert.equal(goal(4).status,'available');
+ p.visit('matou');assert.throws(()=>start(4),{code:'SAGA_ROOM'});
+ assert.throws(()=>act({...make(4,'sailSaga'),chart:0,moves:solution(0)}),{code:'SAGA_CHART'});
+ p.visit('1');start(4);const {chart}=goal(4),moves=solution(chart),before=p.profile().coins,xp=me().totalXp;
+ const sailBody=()=>({...make(4,'sailSaga'),chart,moves});
+ assert.throws(()=>act(sailBody()),{code:'SAGA_ROOM'});assert.throws(()=>claim(4));
+ p.visit('matou');const right=sailBody(),rev=me().revision;
+ for(const patch of [{stage:3},{moves:[]},{chart:{}},{moves:'LL'},{moves:'LRLRRL\n'},{moves:'RRRRRR'},
+   {chart:(chart+1)%charts.length},{count:1},{coins:80},{expectedRevision:0},{scene:'1'},{server:2}]){
+  assert.throws(()=>act({...right,...patch}));assert.equal(me().revision,rev);assert.equal(goal(4).status,'active');
+ }
+ assert.equal(act(right).saga.steps[3].status,'ready');assert.equal(act(right).replayed,true);
+ assert.throws(()=>act({...right,moves:'RRRRRR'}),{code:'KUNTA_REQUEST_CONFLICT'});
+ assert.throws(()=>act(sailBody()),{code:'SAGA_CHART'});
+ assert.equal(p.profile().coins,before);assert.equal(me().totalXp,xp);assert.throws(()=>claim(4));
+ p.visit('1');const pay=make(4,'claimSaga');act(pay);assert.equal(act(pay).replayed,true);
+ assert.equal(p.profile().coins,before+80);assert.equal(me().totalXp,xp+30);
+ assert.equal(goal(4).receipt.feathers,10);assert.equal(goal(4).chart,undefined);assert.throws(()=>claim(4));
+ p.visit('matou');assert.equal(act(right).saga.steps[3].status,'claimed');assert.equal(p.profile().coins,before+80);
 });

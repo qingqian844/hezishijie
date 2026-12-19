@@ -578,22 +578,22 @@
     items:['meditationRoom','training.html?view=pack','道场行囊'],
     combine:['meditationRoom','kunta.html?view=bag#forge','隐卫法宝合成']
   };
-  const sagaPage='canvas/yinwei/saga.html?v=video-204';
+  const sagaPage='canvas/yinwei/saga.html?v=video-231',strawPage='canvas/yinwei/straw.html?v=video-231';
   const sagaNpcs={ranch:'xiaoniu',midao:'ironGuard','1':'stationMaster'};
   const sagaTrips={
-    ranch:['ranch'],midao:['midao'],'1':['1'],desert:['6'],
+    ranch:['ranch'],midao:['midao'],'1':['1'],desert:['6'],pier:['matou'],
     sparring:['meditationRoom','sparring.html','道场切磋'],duels:lessonTrips.friends
   };
   function leaveLesson(key,source,saga=false){
     const file=$('#game2 iframe')?.getAttribute('src'),fromClub=file===lessonPage+'#club';
-    const guide=saga&&file===sagaPage+'&guide=1';
-    const expected=saga?(guide||file===sagaPage):(fromClub||file===lessonPage);
+    const guide=saga&&file===sagaPage+'&guide=1',pier=saga&&file===strawPage;
+    const expected=saga?(guide||pier||file===sagaPage):(fromClub||file===lessonPage);
     if(!expected)return;
     const here=npcSyncIdentity(),identity=npcIdentityEpoch;
     if(npcPageHidden||here.scene!==scene||here.scene!==source?.scene||
       here.account!==source.account||here.server!==source.server)return;
     if(key==='book'&&fromClub){closeFrame();return openKuntaClub();}
-    if(saga&&(guide?mapPermission('midao'):!Object.hasOwn(sagaNpcs,scene)))return;
+    if(saga&&(pier?scene!=='matou'||key!=='1':guide?mapPermission('midao'):!Object.hasOwn(sagaNpcs,scene)))return;
     if(saga&&key==='friends'){closeFrame();return window.BoxSocial?.toggle();}
     const trips=saga?sagaTrips:lessonTrips;
     if(!Object.hasOwn(trips,key))return;
@@ -604,6 +604,7 @@
     const valid=()=>!npcPageHidden&&frameEpoch===epoch&&npcSyncIdentity().account===here.account&&npcIdentityEpoch===identity;
     const ready=()=>{
       if(!valid()||scene!==to||window.BoxScenes?.current!==to)return;
+      if(saga&&key==='pier')return document.getElementById('strawPier')?.click();
       if(saga&&Object.hasOwn(sagaNpcs,to))return document.getElementById(sagaNpcs[to])?.click();
       if(key==='guard')return document.getElementById('ironGuard')?.click();
       if(path)return openYinweiFrame('canvas/yinwei/'+path,title,to);
@@ -1732,6 +1733,10 @@
     if(id==='gratitudeWall'){
       if(scene!=='paintingRoom')return;
       stop();return openYinweiFrame('canvas/gratitude/index.html?v=video-226','感恩大合影',scene);
+    }
+    if(id==='strawPier'){
+      if(scene!=='matou')return;
+      stop();return openYinweiFrame(strawPage,'草船借箭',scene);
     }
     if(id==='auctionHall'){
       if(scene!=='pyramid')return;

@@ -1,5 +1,7 @@
 // 大闹三国的体验任务独立于公民 1044、三人结义和隐卫主线。
 // 只保存任务游标、达成标记和领奖回执；任务面板不接收玩家自报的进度。
+import {randomInt} from 'node:crypto';
+import {charts,sail} from '../public/legacy/canvas/yinwei/straw-rules.mjs';
 import {ApiError} from './auth.mjs';
 import {ALCHEMY_RULES} from './alchemy-catalog.mjs';
 import {magicCount,magicItem,propUnits} from './magic-catalog.mjs';
@@ -10,15 +12,19 @@ const steps=[
  {id:2,title:'义讨董卓',scene:'midao',place:'密道',npc:'铁甲守卫',goal:'与同等级的隐卫完成一场对战。',need:1,
   description:'去道场选同级对手切磋，或与同级好友用当前昆塔装备对战。按开场等级判断，胜负都算，半途退出不算。',xp:20,coins:60,feathers:0},
  {id:3,title:'辕门射戟',scene:'1',place:'中央车站',npc:'烦不怕',goal:'在金字塔内完成一局赛特的魔球。',need:1,
-  description:'到吐哈拉沙漠，点石像右边的金色魔方进入金字塔。再点左边的小金字塔，完成一局赛特的魔球，输赢都算。',xp:25,coins:70,feathers:0,game:'zuma',venue:'pyramid'}
+  description:'到吐哈拉沙漠，点石像右边的金色魔方进入金字塔。再点左边的小金字塔，完成一局赛特的魔球，输赢都算。',xp:25,coins:70,feathers:0,game:'zuma',venue:'pyramid'},
+ {id:4,title:'草船借箭',scene:'1',place:'中央车站',npc:'烦不怕',goal:'到码头借箭，左右船舷各接十支。',need:1,
+  description:'到码头点草船。先看六轮箭数，再决定每一轮由哪一舷接。两舷相差不能超过六支，可撤回重试。',xp:30,coins:80,feathers:10}
 ];
 const fail=(code,text,status=409)=>{throw new ApiError(status,'SAGA_'+code,text);};
 const find=id=>steps.find(s=>s.id===id);
 const fields=['action','stage','expectedRevision','requestId','scene','server'];
-export const SAGA_FIELDS=Object.freeze({startSaga:fields,claimSaga:fields});
+export const SAGA_FIELDS=Object.freeze({startSaga:fields,claimSaga:fields,sailSaga:[...fields,'chart','moves']});
 export function validateSaga(b){
  if(!find(b.stage)||!Number.isSafeInteger(b.server)||b.server<=0||typeof b.scene!=='string'||b.scene.length>64)
   fail('FIELDS','请选择三国体验任务。',400);
+ if(b.action==='sailSaga'&&(b.stage!==4||!sail(b.chart,b.moves)||b.moves.length!==6))
+  fail('SAIL','请完成六轮借箭。',400);
 }
 function feathers(p,n){
  if(!n)return;
@@ -54,14 +60,15 @@ export function createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,e
    const available=!!state&&(!i||!!saved.get(steps[i-1].id)?.receipt);
    const count=receipt?s.need:!row?0:s.id===1?friends(p.account,row.cursor):row.achieved;
    const status=receipt?'claimed':!available?'locked':!row?'available':count>=s.need?'ready':'active';
-   return {...s,count,status,receipt};
+   return {...s,count,status,receipt,...(s.id===4&&['active','ready'].includes(status)?{chart:row.cursor}:{})};
   });
   return {account:p.account,server:p.server,scene:p.scene,enrolled:!!state,revision:state?.revision??0,steps:list};
  }
  function check(p,b,ctx){
   const live=ctx?.sessionId&&getLiveActor(p.account,{sessionId:ctx.sessionId}),s=find(b.stage);
-  if(!live||live.server!==p.server||live.scene!==p.scene||p.scene!==s.scene||p.visitOwner||p.visitTeamId||
-    b.scene!==p.scene||b.server!==p.server)fail('ROOM','请回到'+s.place+'，连接成功后找'+s.npc+'。');
+  const pier=b.action==='sailSaga';
+  if(!live||live.server!==p.server||live.scene!==p.scene||p.scene!==(pier?'matou':s.scene)||p.visitOwner||p.visitTeamId||
+    b.scene!==p.scene||b.server!==p.server)fail('ROOM',pier?'请在码头连上房间后再借箭。':'请回到'+s.place+'，连接成功后找'+s.npc+'。');
  }
  function act(p,state,b){
   const a=p.account,s=view(p,state).steps.find(step=>step.id===b.stage);
@@ -71,9 +78,14 @@ export function createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,e
   let result;
   if(b.action==='startSaga'){
    if(s.status!=='available')fail('STARTED','任务已开始。');
-   const cursor=s.id===1?one('SELECT coalesce(max(id),0) AS n FROM friend_requests').n:0;
+   const cursor=s.id===1?one('SELECT coalesce(max(id),0) AS n FROM friend_requests').n:s.id===4?randomInt(charts.length):0;
    run('INSERT INTO kunta_saga(account,stage,started_at,cursor) VALUES(?,?,?,?)',a,s.id,now(),cursor);
    result={message:'已开始「'+s.title+'」'};
+  }else if(b.action==='sailSaga'){
+   if(s.status!=='active'||s.chart!==b.chart)fail('CHART','请核对码头当前箭阵。');
+   if(!sail(s.chart,b.moves).win)fail('UNBALANCED','请保持平衡，两舷各接十支箭。');
+   complete(a,4);
+   result={message:'借箭成功，回中央车站找烦不怕领奖！'};
   }else{
    if(s.status!=='ready')fail('GOAL','请先完成「'+s.title+'」的任务目标。');
    feathers(p,s.feathers);p.coins+=s.coins;

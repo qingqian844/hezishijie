@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 202">
+ <defs>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#bd682f"/><stop offset="1" stop-color="#572f27"/></linearGradient>
+  <linearGradient id="reed" x2="0" y2="1"><stop stop-color="#ffe494"/><stop offset="1" stop-color="#bd6923"/></linearGradient>
+  <pattern id="lines" width="9" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(6)"><path d="M2 0v6" fill="none" stroke="#cd7533" stroke-width="2"/></pattern>
+  <g id="hay" stroke="#663a22" stroke-linejoin="round">
+   <path id="bale" fill="url(#reed)" stroke-width="3" d="M1 68 13 0l8 7 4-5 8 8 6-9 5 7 7-3 7 7 7-3 6 6 9-7-2 65Z"/>
+   <path fill="url(#lines)" d="M1 68 13 0l8 7 4-5 8 8 6-9 5 7 7-3 7 7 7-3 6 6 9-7-2 65Z"/>
+   <path fill="#b74220" stroke-width="2" d="M7 28q32 9 74 7l-1 7Q40 45 6 36Z"/>
+  </g>
+  <g id="lantern">
+   <path stroke="#52291e" stroke-width="4" d="M0 0v45"/><rect x="-14" y="10" width="28" height="29" rx="11" fill="#fd6730" stroke="#73341f" stroke-width="3"/>
+   <ellipse cy="24" rx="7" ry="13" fill="#ffda5b"/><path stroke="#52301c" stroke-width="4" d="M-9 10H9M-9 39H9"/>
+  </g>
+ </defs>
+ <ellipse cx="240" cy="186" rx="209" ry="13" fill="#112729" opacity=".38"/>
+ <path d="M226 98V9" stroke-width="6" stroke="#49261d"/>
+ <path d="M228 13c44-14 67 27 118 1l-27 22 18 16c-42 17-70-18-109-4Z" fill="#ca3827" stroke="#602c21" stroke-width="4"/>
+ <path d="m246 30 11-10 11 10-11 10Z" fill="#ffd564"/>
+ <g stroke="#512e23" stroke-width="5" stroke-linejoin="round">
+  <path d="M47 147h386l-66 26H87Z" fill="#ffba5b"/>
+  <path d="M171 86h135v60H171Z" fill="#733921"/>
+  <path d="M186 94h108v49H186Z" fill="#ffbd4e"/>
+  <path d="M213 94v49m21-49v49m30-49v49m-78-24h107" fill="none"/>
+  <path d="M124 65q52 19 71-7h90q19 26 71 7l-22 28H146Z" fill="#327370"/>
+  <path d="M132 79q97 11 216 0" fill="none" stroke="#ffcf65" stroke-width="4"/>
+ </g>
+ <use href="#hay" x="45" y="86"/><use href="#hay" x="110" y="96"/>
+ <use href="#hay" transform="translate(435 86) scale(-1 1)"/><use href="#hay" transform="translate(370 96) scale(-1 1)"/>
+ <use href="#lantern" x="154" y="91"/><use href="#lantern" x="326" y="91"/>
+ <path d="M12 115q35 25 123 28h210q88-3 123-28l-43 53q-17 18-60 20H115q-43-2-60-20Z" fill="url(#wood)" stroke="#48271e" stroke-width="6"/>
+ <path d="M30 133q35 18 90 20h239q56-2 91-20" fill="none" stroke="#ffbf5d" stroke-width="5"/>
+ <path d="M69 169q18 5 66 5h210q48 0 66-5" fill="none" stroke="#5e3021" stroke-width="4"/>
+ <path d="M201 147h78l-17 39h-44Z" fill="#237069" stroke="#47261d" stroke-width="4"/>
+ <path d="m240 152 16 14-16 14-16-14Z" fill="#ffdc74"/>
+ <circle cx="240" cy="166" r="5" fill="#994019"/>
+</svg>

@@ -4,7 +4,7 @@
  const profile=()=>host.BoxAPI.getProfile(),listeners=[];
  const guide=new URLSearchParams(root.location.search).get('guide')==='1';
  const stages=[
-  ['ranch','小妞','一','xiaoniu'],['midao','铁甲守卫','二','guard'],['1','烦不怕','三','master']
+  ['ranch','小妞','一','xiaoniu'],['midao','铁甲守卫','二','guard'],['1','烦不怕','三','master'],['1','烦不怕','四','master']
  ];
  const status={locked:'未开启',available:'可接取',active:'进行中',ready:'可领奖',claimed:'已领取'};
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -104,12 +104,14 @@
   else if(s.status==='locked')row.append(button('查看上一关',()=>select(s.id-1),'',busy));
   else if(s.status==='claimed'){
    const next=view.steps[s.id];
-   if(next)link('前往'+next.place,next.scene);
-   else row.append(el('strong','finish','前三关均已完成！'));
+   if(next&&next.scene===actor.scene&&!guide)row.append(button('查看下一关',()=>select(next.id),'primary',blocked()));
+   else if(next)link('前往'+next.place,next.scene);
+   else row.append(el('strong','finish','全部任务已完成！'));
   }else if(s.status==='active'){
    if(s.id===1)link('打开好友册','friends');
    if(s.id===2){link('道场切磋','sparring');link('好友对战','duels');}
    if(s.id===3)link('前往沙漠','desert');
+   if(s.id===4)link('前往码头','pier');
   }else if(guide||s.scene!==actor.scene)link(s.scene===actor.scene?'找'+s.npc:'前往'+s.place,s.scene);
   else row.append(button(s.status==='available'?'开始任务':'领取奖励',()=>act(s),'primary',blocked()));
   return row;

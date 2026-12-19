@@ -118,3 +118,52 @@ test('三国宝典 · 同地可领奖时仍只指路，关闭后旧导航不能�
  assert.equal(e.messages.length,1);assert.equal(p.profile().coins,before);assert.equal(read().steps[0].receipt,null);
  assert.ok(e.requests.every(r=>r.url==='/api/kunta/saga'&&!r.options.method));
 });
+
+async function dock({random=true}={}){
+ const {document,Events}=require('./helpers/tower-client-fixture.cjs').dom();
+ const fs=require('node:fs'),vm=require('node:vm'),at=__dirname+'/../public/legacy/canvas/yinwei/';
+ const root=new Events(),host=new Events(),requests=[],messages=[],player={account:'8111',scene:'matou',server:1};
+ const api={getProfile:()=>player,request:(url,options)=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}))};
+ const id=name=>document.getElementById(name);
+ for(const m of fs.readFileSync(at+'straw.html','utf8').matchAll(/<(\w+)\b[^>]* id="(\w+)"/g)){
+  const n=document.createElement(m[1]);n.id=m[2];document.body.append(n);
+ }
+ Object.assign(host,{BoxAPI:api,postMessage:v=>messages.push(clone(v))});
+ Object.assign(root,{window:root,parent:host,document,location:{origin:'http://localhost'},crypto:random?require('node:crypto'):{},
+  rules:await import('../public/legacy/canvas/yinwei/straw-rules.mjs')});
+ const code=fs.readFileSync(at+'straw.mjs','utf8').replace(/^import .+;/,'const {charts,sail}=window.rules;');
+ vm.runInNewContext(code,root);
+ const req=()=>requests.at(-1);
+ const row=(status='active',revision=3)=>({account:'8111',scene:'matou',server:1,revision,
+   steps:[{},{},{},{id:4,status,need:1,count:Number(['ready','claimed'].includes(status)),chart:0}]});
+ const ack=async body=>{req().resolve(body);await settle();};
+ const play=(moves='LLRRRL')=>{for(const m of moves)id(m==='L'?'takeL':'takeR').onclick();};
+ return {root,id,requests,req,row,ack,play,player,host,messages};
+}
+test('码头借箭 · 练习局不写进度，失衡后能回退，任务局丢包按相同六步核账',async()=>{
+ const d=await dock();await d.ack(d.row('available'));
+ d.play('LLL');assert.match(d.id('status').textContent,/失去平衡/);
+ assert.equal(d.id('takeL').disabled,true);d.id('undo').onclick();d.play('RRRL');
+ assert.match(d.id('status').textContent,/练习成功/);assert.equal(d.requests.length,1);
+ d.host.emit('box:kunta-updated',{detail:{account:d.player.account,revision:4}});
+ await d.ack(d.row('active',4));
+ assert.equal(d.id('left').textContent,'0');d.play();d.play();
+ const body=clone(d.req().options.body);assert.equal(d.requests.length,3);
+ assert.deepEqual(body,{action:'sailSaga',stage:4,expectedRevision:4,chart:0,moves:'LLRRRL',scene:'matou',server:1,requestId:body.requestId});
+ assert.match(body.requestId,/^[0-9a-f]{32}$/);
+ d.req().reject(Error('lost'));await settle();d.id('station').onclick();assert.equal(d.messages.length,0);
+ d.id('retry').onclick();assert.deepEqual(clone(d.req().options.body),body);
+ await d.ack({saga:d.row('ready',4)});assert.equal(d.id('retry').hidden,false);
+ d.id('retry').onclick();await d.ack({saga:d.row('ready',5)});assert.match(d.id('status').textContent,/借箭成功/);
+ assert.equal(d.id('retry').hidden,true);d.id('station').onclick();assert.equal(d.messages[0].destination,'1');
+ d.root.BoxSaga.close();d.id('station').onclick();assert.equal(d.messages.length,1);
+});
+test('码头借箭 · 无随机源、切号和版本冲突不提前交付',async()=>{
+ const f=await dock({random:false});await f.ack(f.row());f.play();
+ assert.match(f.id('status').textContent,/操作编号/);assert.equal(f.requests.length,1);
+ const d=await dock();await d.ack(d.row());d.play();
+ d.req().reject(Object.assign(Error('请刷新'),{status:409}));await settle();
+ assert.equal(d.req().url,'/api/kunta/saga');await d.ack(d.row('active',4));assert.equal(d.id('left').textContent,'0');
+ d.play();d.player.account='8222';d.host.emit('box:profile');await d.ack({saga:d.row('ready',5)});
+ assert.doesNotMatch(d.id('status').textContent,/借箭成功/);d.id('station').onclick();assert.equal(d.messages.length,0);
+});

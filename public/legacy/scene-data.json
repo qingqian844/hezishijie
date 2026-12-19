@@ -1199,6 +1199,11 @@
         "id": "getSwimCap",
         "type": 0,
         "label": "租借救生圈"
+      },
+      {
+        "id": "strawPier",
+        "type": 0,
+        "label": "草船借箭"
       }
     ],
     "doors": [

@@ -1174,3 +1174,12 @@
 #mapContainer>#phantomKiosk::after{content:"";position:absolute;left:19px;right:19px;bottom:9px;height:5px;
   border:2px solid #fbd174;background:#371f19;border-radius:6px;box-shadow:inset 0 -2px #98938a}
 #mapContainer>#phantomKiosk:is(:hover,:focus-visible){filter:brightness(1.15);outline:3px solid #fff6a1;outline-offset:3px}
+
+#mapContainer>#strawPier{position:absolute;left:430px;top:185px;width:165px;height:101px;box-sizing:border-box;
+ z-index:4;padding-top:69px;text-align:center;color:#fff8ba;font:bold 18px/26px "Microsoft YaHei",sans-serif;
+ text-shadow:1px 2px 2px #461f12;background:url(../canvas/yinwei/straw-boat.svg) no-repeat center top/165px auto;
+ filter:drop-shadow(1px 3px 2px #4827197a)}
+#mapContainer>#strawPier:before{content:"";position:absolute;left:31px;right:31px;top:68px;height:24px;z-index:-1;
+ border:2px solid #f1c367;border-radius:14px;background:linear-gradient(#bb4822,#81271a)}
+#mapContainer>#strawPier:is(:hover,:focus-visible){filter:brightness(1.14) drop-shadow(0 1px 4px #ffe36e);
+ outline:2px solid #ffe98b;outline-offset:3px;border-radius:12px}

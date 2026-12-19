@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=1024,user-scalable=no">
+ <title>草船借箭 · 大闹三国</title>
+ <link rel="stylesheet" href="straw.css?v=video-231">
+ <script src="/legacy/local-api.js"></script>
+ <script type="module" src="straw.mjs?v=video-231"></script>
+</head>
+<body>
+<main>
+ <header>
+  <b id="mode">码头</b>
+  <h1>草船借箭</h1>
+  <span>六轮箭雨，左右船舷各接 <strong>10</strong> 支。任何时候，两舷相差都不能超过 <strong>6</strong> 支。</span>
+ </header>
+ <ol id="waves" aria-label="六轮箭数"></ol>
+ <section id="river">
+  <div id="boat"><img width="480" height="202" alt="江上草船" src="straw-boat.svg"><div id="shafts" aria-hidden="true"></div></div>
+  <div class="bin"><b>左舷</b><span id="left">0</span> / 10</div>
+  <div class="bin"><b>右舷</b><span id="right">0</span> / 10</div>
+ </section>
+ <div class="dock">
+  <p role="status" id="status">正在核对任务进度……</p>
+  <div class="row">
+   <button id="takeL" class="red" disabled>← 左舷接箭</button>
+   <button id="takeR" class="red" disabled>右舷接箭 →</button>
+   <button id="undo" disabled>撤回一步</button>
+   <button id="reset" disabled>重新开始</button>
+  </div>
+  <footer>
+   <button id="exit">返回码头</button>
+   <span id="tip">可用方向键，按退格键撤回。</span>
+   <button id="station" disabled>去中央车站</button>
+   <button id="retry" class="red" hidden>核对结果</button>
+  </footer>
+ </div>
+</main>
+</body>
+</html>

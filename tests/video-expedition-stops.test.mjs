@@ -331,8 +331,9 @@ function traceHotspots(){
   // 报柜、画室与报内跳转用相同的入口，执行原声明，不在夹具另存版本号。
   const desk=js.match(/^  function drawingDesk\([^)]*\)\{[\s\S]*?^  \}/m);
   const news=js.match(/^  const newsUrl='[^']+';$/m);
-  assert.ok(desk&&news,'画室和旧报入口');
-  w.window=w;runInNewContext([desk[0],news[0],source].join('\n'),w);
+  const sail=js.match(/^  const sagaPage=.*strawPage='[^']+';$/m);
+  assert.ok(desk&&news&&sail,'画室、旧报和码头入口');
+  w.window=w;runInNewContext([desk[0],news[0],sail[0],source].join('\n'),w);
   return {calls,run:(id,label,detail)=>{w.scene=detail.scene;w.onSceneHotspot(id,label,detail);}};
 }
 
@@ -369,6 +370,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
             assert.ok(page);assert.equal(type,'panel');assert.match(value,/^canvas\/lightyear\/index\.html\?v=video-\d+#/);
             assert.equal(value.split('#')[1],page);
           }
+          if(op.id==='strawPier')assert.match(value,/^canvas\/yinwei\/straw\.html\?v=video-\d+$/);
           if(op.id==='auctionHall')assert.match(value,/^canvas\/auction\/index\.html\?v=video-\d+$/);
           if(op.duty)assert.match(value,/^canvas\/duty\/index\.html\?v=video-\d+$/);
           if(op.id==='newspaper')assert.match(value,/^local-news\.html\?v=video-\d+$/);
