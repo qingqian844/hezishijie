@@ -46,11 +46,55 @@ test('missing lesson counts remain unknown and invalid claimed public counts can
   const e=projection();e.api.render(e.holder,null,null);assert.equal(e.holder.querySelector('.kunta-lesson-count').textContent,'—');
 });
 
-test('three blue side signs keep the two unknown businesses unavailable and do not invent target actions',async()=>{
-  const e=projection(),dto=await canonical();e.api.render(e.holder,dto,null);assert.equal(e.holder.querySelectorAll('.kunta-side-sign').length,3);
-  const unknown=e.holder.querySelectorAll('.kunta-side-unavailable');assert.equal(unknown.length,2);
-  for(const [index,wrap]of unknown.entries()){assert.equal(wrap.title,'侧签'+(index+1)+'：暂未开放');assert.equal(wrap.tabIndex,0);assert.equal(wrap.querySelector('.kunta-side-tip').textContent,wrap.title);const button=wrap.querySelector('button');assert.equal(button.disabled,true);assert.equal(button.getAttribute('aria-label'),wrap.title);button.click();button.emit('click');}
-  const pk=e.holder.querySelector('.kunta-side-pk');assert.equal(pk.disabled,true);assert.equal(pk.getAttribute('aria-label'),'PK：好友装备对战当前不可用');
+test('两枚蓝侧签从当前名片翻到装备和修炼页，公开资料不借用私有行囊',async()=>{
+  const e=projection(),dto=await canonical({totalXp:125}),view=s=>e.holder.querySelector(s);
+  dto.completedLessons=2;dto.bag[4].name='不应出现的行囊装备';
+  e.context.BoxAPI=new Proxy({},{get(){throw Error('只读翻页不请求资料');}});
+  const before=clone(dto);e.api.render(e.holder,dto,null);
+  assert.equal(e.holder.querySelectorAll('.kunta-side-sign').length,3);
+  const gear=view('.kunta-read-case'),shield=view('.kunta-read-shield');
+  assert.equal(gear.getAttribute('aria-label'),'装备一览');
+  assert.equal(shield.getAttribute('aria-label'),'修炼详情');
+  assert.equal(view('.kunta-side-pk').disabled,true);
+  gear.click();assert.ok(view('.social-card-equipment').hidden);assert.equal(gear.getAttribute('aria-pressed'),'true');
+  assert.match(view('.kunta-leaf').textContent,/主武器修炼木剑无额外加成主法宝修炼符体力 \+4/);
+  assert.doesNotMatch(view('.kunta-leaf').textContent,/不应出现|owned-instance|密令|背包|胜利/);
+  assert.equal(view('.kunta-leaf-row').tagName,'DIV');
+  assert.ok(e.holder.querySelectorAll('.kunta-leaf-row').every(b=>b.tagName==='DIV'));
+  const old=e.holder.querySelectorAll('.kunta-page')[1];old.click();
+  assert.match(view('.kunta-leaf').textContent,/辅助 3锁还未解锁昆塔 Lv8 开放/);
+  shield.click();old.emit('click');
+  assert.deepEqual(view('.kunta-matrix').children.map(x=>x.textContent),[
+    '属性','基础','装备','合计','体力','60','+4','64','力量','6','+0','6','敏捷','10','+0','10']);
+  assert.match(view('.kunta-readout').textContent,/本级经验 25 \/ 125已完成使命 2 节辅助位已开 2 \/ 12Lv8 可用辅助位 3/);
+  assert.equal(view('.kunta-leaf').emit('keydown',{key:'Escape'}).defaultPrevented,true);
+  assert.equal(view('.kunta-leaf'),null);assert.equal(view('.social-card-combat').hidden,false);
+  assert.equal(shield.getAttribute('aria-pressed'),'false');
+  gear.click();gear.click();assert.equal(view('.kunta-leaf'),null);
+  assert.deepEqual(clone(dto),before);
+});
+
+test('公开位点开相应页，面具和最末辅助位都可识别；旧控件、空资料和禁用态不能打开',async()=>{
+  const e=projection(),dto=await canonical({totalXp:100000}),view=s=>e.holder.querySelector(s);
+  const {masks}=await import('../server/kunta-masks.mjs');
+  dto.loadout.mask=masks[0];dto.completedLessons=0;
+  e.api.render(e.holder,dto,avatar);
+  view('.kunta-main-mask').click();assert.ok(view('.selected').textContent.includes(masks[0].name));
+  view('.kunta-leaf-back').click();
+  e.holder.querySelectorAll('.social-card-slot')[11].click();
+  assert.equal(view('.selected').textContent,'辅助 12—空位未穿戴');
+  assert.equal(e.holder.querySelectorAll('.kunta-page')[2].getAttribute('aria-pressed'),'true');
+  const stale=view('.kunta-read-shield');stale.click();
+  assert.match(view('.kunta-readout').textContent,/已达最高等级已完成使命 0 节辅助位已开 12 \/ 12十二个辅助位已全部开放/);
+  e.api.render(e.holder,dto,null,{disabled:true});stale.emit('click');view('.kunta-read-case').emit('click');
+  assert.equal(view('.kunta-leaf'),null);assert.ok(view('.kunta-read-case').disabled);
+  e.api.render(e.holder,null,null);assert.equal(e.holder.querySelectorAll('.kunta-side-unavailable').length,2);
+  for(const wrap of e.holder.querySelectorAll('.kunta-side-unavailable')){
+    const b=wrap.querySelector('button');assert.equal(b.disabled,true);assert.equal(wrap.tabIndex,0);
+    assert.match(b.title,/没有公开/);b.emit('click');assert.equal(view('.kunta-leaf'),null);
+  }
+  e.api.render(e.holder,dto,null);e.holder.remove();view('.kunta-read-case').emit('click');
+  assert.equal(view('.kunta-leaf'),null);
 });
 
 test('PK delegates once to the host callback and guards unavailable, disabled and dynamically disabled controls',async()=>{

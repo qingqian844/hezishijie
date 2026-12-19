@@ -550,3 +550,19 @@ test('从聊天记录举报只发送消息编号与说明，换图后旧回执�
   e.api.closeCard();e.api.openChatReport(message);e.get('.social-report-cancel').click();
   assert.equal(e.get('.social-card-overlay'),null);
 });
+
+test('他人名片的两枚昆塔蓝签只读，查看未解锁辅助位不打开对方背包，换卡丢弃详情',async()=>{
+  const {canonical}=await import('./helpers/auth-kunta-fixture.cjs'),dto=await canonical({account:'1002'}),e=environment();
+  await e.init();const pending=e.api.openCard('1002');e.ack(e.requests.at(-1),{user:{account:'1002',name:'陌生人',kunta:dto}});await pending;
+  const n=e.requests.length;
+  assert.equal(e.get('.kunta-side-pk').disabled,true);e.get('.social-card-kunta').querySelectorAll('.social-card-slot')[2].click();
+  assert.match(e.get('.selected').textContent,/Lv8 开放/);assert.equal(e.get('.kunta-edit'),null);
+  const shield=e.get('.kunta-read-shield');shield.click();
+  assert.match(e.get('.kunta-matrix').textContent,/体力56\+460/);
+  assert.equal(e.requests.length,n);
+  const second=e.api.openCard('1003');assert.equal(e.get('.kunta-leaf'),null);
+  e.ack(e.requests.at(-1),{user:{account:'1003',name:'第二位',kunta:dto}});await second;
+  shield.click();assert.equal(e.get('.kunta-leaf'),null);
+  assert.equal(e.get('.kunta-read-case').disabled,true);assert.equal(e.get('.kunta-read-shield').disabled,true);
+  assert.equal(e.requests.filter(r=>r.options.method).length,0);
+});

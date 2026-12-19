@@ -26,3 +26,38 @@ button.social-card-slot:hover,button.kunta-main-slot:hover{box-shadow:0 0 5px #f
 .kunta-side-icon{position:relative;display:block;width:28px;height:30px;box-sizing:border-box;pointer-events:none;}.kunta-side-case{height:30px;border:3px solid #2378a6;border-radius:45% 45% 31% 31%;background:linear-gradient(90deg,#efcd4f 0 38%,#e35b35 38% 76%,#efae33 76%);box-shadow:0 1px 2px #236a90;}.kunta-side-case:before{content:'';position:absolute;left:-3px;right:-3px;top:-4px;height:13px;border:2px solid #366e8a;border-radius:50%;background:linear-gradient(#aaa98d,#717b70);}.kunta-side-shield{height:29px;border:2px solid #386f93;border-radius:45% 45% 55% 55%;background:linear-gradient(135deg,#bdcbd0 18%,#7b91a1 56%,#9db0bb);clip-path:polygon(50% 0,91% 17%,100% 48%,79% 78%,50% 100%,19% 81%,0 45%,7% 17%);box-shadow:inset 0 0 0 3px #4c7894;}.kunta-side-shield:before{content:'';position:absolute;left:6px;top:7px;width:12px;height:10px;border:2px solid #d0d9d8;border-radius:50%;transform:rotate(-20deg);}
 .kunta-pk-mark{display:flex;gap:0;transform:rotate(-8deg);pointer-events:none;font:bold 24px/30px Arial,sans-serif;text-shadow:-1px -1px #e5f9ff,1px -1px #e5f9ff,-1px 1px #e5f9ff,1px 1px #e5f9ff,2px 3px #246e9f;}.kunta-pk-mark b:first-child{color:#f8e48a;}.kunta-pk-mark b:last-child{color:#eb4b48;transform:rotate(9deg);}
 .kunta-side-tip{position:absolute;right:46px;top:50%;z-index:8;display:none;width:184px;box-sizing:border-box;padding:6px 8px;border:1px solid #477b9b;border-radius:5px;background:#f3fbff;box-shadow:1px 2px 2px #39709355;color:#40657b;font:12px/18px SimSun,"Microsoft YaHei",sans-serif;white-space:normal;transform:translateY(-50%);}.kunta-side-sign:hover .kunta-side-tip,.kunta-side-sign:focus-within .kunta-side-tip,.kunta-side-sign:focus-visible .kunta-side-tip{display:block;}
+
+.kunta-side-button:not(:disabled):hover,.kunta-side-button[aria-pressed="true"]{background:#abeaff;box-shadow:inset 0 0 0 2px #fdf9cd}
+.kunta-side-button[aria-pressed="true"]+.kunta-side-tip{display:none}
+.kunta-side-tip{pointer-events:none}
+.social-card-kunta>[hidden]{display:none!important}
+.kunta-leaf{position:absolute;inset:7px 6px auto;height:366px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:7px 9px 8px;
+  background:linear-gradient(110deg,#f9feff,#d6eff7);border:2px solid #499ac2;border-radius:11px;box-shadow:inset 0 0 0 2px #eefeff,0 3px #539abe;
+  font:14px/20px "Microsoft YaHei",sans-serif;color:#24526d}
+.kunta-leaf h3{margin:0;text-align:center;color:#155980;font:bold 17px/26px "Microsoft YaHei",sans-serif;letter-spacing:2px}
+.kunta-leaf button{font:inherit;cursor:pointer}
+.kunta-leaf .kunta-leaf-row{display:flex;align-items:center;gap:7px;box-sizing:border-box;min-height:47px;height:47px;width:100%;border:1px solid #99c7dd;border-radius:7px;background:#fffefa;color:#205279;padding:2px 5px;text-align:left}
+.kunta-leaf-row.sealed{background:#deebf1;color:#485e72}
+.kunta-leaf button.kunta-leaf-row:hover,.kunta-leaf-row.selected{background:#fff5c9;border-color:#d08b29}
+.kunta-leaf button:focus-visible,.social-card-kunta button.social-card-slot:focus-visible,.social-card-kunta button.kunta-main-slot:focus-visible{outline:2px solid #8c4812;outline-offset:1px}
+.kunta-location{min-width:49px;text-align:center;font-size:13px}
+.kunta-leaf-row .kunta-item-icon,.kunta-absent{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:7px;background:#d3ecf6}
+.kunta-absent{color:#476281;font-weight:700}
+.kunta-leaf-entry{min-width:0;flex:auto}
+.kunta-leaf-entry>*{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.kunta-leaf-entry span{font-size:12px;color:#44647c;line-height:18px}
+.kunta-edit{background:#136e84;padding:2px 4px;border-radius:5px;color:#fff}
+.kunta-leaf-pager{display:flex;align-items:center;justify-content:center;gap:16px}
+.kunta-leaf .kunta-page,.kunta-leaf .kunta-leaf-back{background:#fff;border:1px solid #5da4c4;border-radius:9px;color:#24526d;min-width:43px;padding:2px 7px;line-height:21px;font-weight:bold}
+.kunta-leaf .kunta-page[aria-pressed="true"]{color:white;background:#186586}
+.kunta-leaf .kunta-leaf-back{align-self:center;background:linear-gradient(#fffbb2,#ffd25e);border-color:#c77c16;color:#7e4716;min-width:106px;margin-top:auto}
+.kunta-leaf button:not(.kunta-leaf-row):hover{box-shadow:0 1px 4px #19567f99;filter:brightness(1.05)}
+.kunta-matrix{display:grid;grid-template-columns:repeat(4,1fr);margin:9px 3px;background:#fff;text-align:center;color:#285372;border:1px solid #9ecbdf;border-radius:9px;overflow:hidden}
+.kunta-matrix>*{padding:6px 0}
+.kunta-matrix>b{background:#c8e9f6}
+.kunta-matrix>b:nth-child(-n+4){background:#217592;color:white}
+.kunta-matrix strong{background:#fff6cf;color:#914a10}
+.kunta-added{color:#11684b}
+.kunta-readout{padding:0 10px}
+.kunta-readout p{padding:4px 0;margin:0;border-bottom:1px dashed #a0c8da}
+.kunta-readout p:last-child{color:#11684b;font-weight:bold;border-bottom:0}

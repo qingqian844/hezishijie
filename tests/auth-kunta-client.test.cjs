@@ -313,3 +313,17 @@ test('隐卫背包 · 空面具栏提示三个挑战地点，佩戴只提交当�
  const remove=actions(e)[1].options.body;assert.equal(remove.action,'unequip');assert.equal(remove.slot,'mask');
  assert.equal(e.saveAccess,0);
 });
+
+test('本人从蓝签选择装备回到同一个装备槽，选择和查看都不直接写入存档',async()=>{
+  const e=setup();await e.boot(packet(await canonical()));
+  const count=e.requests.length;
+  e.get('.kunta-read-case').click();const pick=e.button('挑选主法宝装备');
+  e.all('.kunta-page')[1].click();pick.emit('click');assert.equal(e.get('.ak-mask'),null);
+  assert.equal(e.button('挑选辅助 3装备'),undefined);
+  e.all('.kunta-page')[0].click();e.button('挑选主法宝装备').click();
+  assert.equal(e.get('.kunta-leaf'),null);assert.equal(e.all('.ak-bag-item').length,1);
+  assert.match(e.get('.ak-detail').textContent,/修炼符/);assert.ok(e.button('卸下'));
+  e.get('.ak-dialog-close').click();
+  e.get('.kunta-read-shield').click();assert.match(e.get('.kunta-readout').textContent,/本级经验 0 \/ 100/);
+  e.button('返回昆塔名片').click();assert.equal(e.requests.length,count);assert.equal(actions(e).length,0);assert.equal(e.messages.length,0);
+});
