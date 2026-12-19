@@ -3,7 +3,7 @@
  */
 import {randomUUID,createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {checkStory,STORY_EXAMPLES} from './studio-stories.mjs';
+import {checkStory,STORY_EXAMPLES,STORY_TOPICS} from './studio-stories.mjs';
 import {checkDrawing,STUDIO_EXAMPLES} from './studio-sketches.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -15,14 +15,17 @@ const pageSize=6,maxPage=1000;
 const allowed={
   list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
 };
-function validate(body){
+function validate(body,channel){
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
-    !Object.hasOwn(allowed,body.action)||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)))
+    !Object.hasOwn(allowed,body.action)||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
+      !(channel==='story'&&body.action==='list'&&k==='topic')))
     fail(400,'STUDIO_FIELDS','作品操作无效。');
   if(body.action==='submit'){
     if(typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{12,64}$/.test(body.requestId)||body.forReview!==true)
       fail(400,'STUDIO_CONSENT','请确认将作品投稿，审核通过后会展示给其他盒子。');
   }else if(body.action==='list'){
+    if(Object.hasOwn(body,'topic')&&(typeof body.topic!=='string'||!Object.hasOwn(STORY_TOPICS,body.topic)))
+      fail(400,'STORY_TOPIC','请选择投稿箱里的专题。');
     if(!Number.isSafeInteger(body.page)||body.page<1||body.page>maxPage||typeof body.mine!=='boolean')
       fail(400,'STUDIO_PAGE','页码无效。');
   }else if(typeof body.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(body.id))fail(400,'STUDIO_ID','请选择作品。');
@@ -55,10 +58,11 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       (b.actor=? AND b.target=w.account) OR (b.actor=w.account AND b.target=?))`,p.account,p.account];
   }
   const source="SELECT w.*,json_extract(u.profile,'$.name') author FROM studio_works w JOIN users u ON u.account=w.account";
-  function list(p,channel,page=1,mine=false){
-    const extra=mine?[]:channels[channel].examples;
+  function list(p,channel,page=1,mine=false,topic){
+    const extra=mine?[]:channels[channel].examples.filter(w=>!topic||(w.content.topic||'free')===topic);
     const [filter,...args]=mine?["w.account=? AND w.state<>'withdrawn'",p.account]:blocked(p);
-    const where=" WHERE w.channel=? AND "+(mine?'':"w.state='approved' AND ")+filter;
+    let where=" WHERE w.channel=? AND "+(mine?'':"w.state='approved' AND ")+filter;
+    if(topic){where+=" AND coalesce(json_extract(w.content,'$.topic'),'free')=?";args.push(topic);}
     const count=one('SELECT COUNT(*) n FROM studio_works w'+where,channel,...args).n;
     const pages=Math.max(1,Math.min(maxPage,Math.ceil((count+extra.length)/pageSize)));
     page=Math.min(page,pages);
@@ -68,13 +72,13 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     if(start+pageSize>count){
       works.push(...extra.slice(Math.max(0,start-count),start+pageSize-count));
     }
-    return {account:p.account,scene:p.scene,server:p.server,channel,works,page,pages,mine};
+    return {account:p.account,scene:p.scene,server:p.server,channel,works,page,pages,mine,...(topic?{topic}:{})};
   }
   function getStudio(account,channel,context){
     return transaction(()=>list(location(account,context,channel),channel));
   }
   function studioAction(account,channel,body,context){
-    validate(body);
+    validate(body,channel);
     return transaction(()=>{
       const p=location(account,context,channel),rule=channels[channel],time=now();
       const response={account,scene:p.scene,server:p.server,channel};
@@ -83,12 +87,15 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
           response.profile=persist(p);response.advanced=true;
         }
       };
-      if(body.action==='list')return list(p,channel,body.page,body.mine);
+      if(body.action==='list')return list(p,channel,body.page,body.mine,body.topic);
       if(body.action==='submit'){
-        const content=JSON.stringify(rule.validate(body.content)),sha=createHash('sha256').update(content).digest('hex');
+        const draft=rule.validate(body.content),content=JSON.stringify(draft);
+        // 作品查重保持原题文指纹，不能靠换专题重复投稿；同一回执也不能改投。
+        const base=channel==='story'&&draft.topic?JSON.stringify({title:draft.title,text:draft.text}):content;
+        const sha=createHash('sha256').update(base).digest('hex');
         const previous=one('SELECT * FROM studio_works WHERE channel=? AND account=? AND request_id=?',channel,account,body.requestId);
         if(previous){
-          if(previous.sha!==sha||previous.state==='withdrawn')fail(409,'STUDIO_REPLAY','该次投稿已处理，请重新打开我的作品。');
+          if(previous.sha!==sha||previous.content!==content||previous.state==='withdrawn')fail(409,'STUDIO_REPLAY','该次投稿已处理，请重新打开我的作品。');
           return {...response,work:show(previous,p),replayed:true};
         }
         assertCanSpeak(account,context.ip);

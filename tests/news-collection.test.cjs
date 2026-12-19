@@ -131,3 +131,40 @@ test('history list switches genuine issues, unloads on close and ignores forged 
   assert.equal(node('historyReader').hidden,true);assert.equal(node('historyReaderFrame').src,null);
   assert.equal(focused,launch);
 });
+
+test('五个旧刊头日期直达对应原报，三个征文报期专属按钮与翻页同步，只发送专题和身份',async()=>{
+  let n=0;const elements=new Map(),sent=[];
+  const element=id=>{
+    if(!elements.has(id))elements.set(id,{id,hidden:true,children:[],dataset:{},contentWindow:{},
+      replaceChildren(){this.children=[];},append(x){this.children.push(x);},focus(){},removeAttribute(k){delete this[k];},
+      addEventListener(k,fn){this[k]=fn;}});
+    return elements.get(id);
+  };
+  const links=['20100501','20100601','20100710','20100801','20100922'].map(date=>{
+    const a=element(date);a.dataset.f='news_'+date+'.swf';return a;
+  });
+  const owner={account:'1234567',server:6,scene:'4'};
+  const document={getElementById:element,querySelectorAll:()=>links,addEventListener(){},createElement:()=>element('item'+n++)};
+  const location={origin:'http://local'};
+  const parent={BoxAPI:{getProfile:()=>({...owner,name:'不随信发送'})},BoxScenes:{current:'4'},postMessage:(data,origin)=>sent.push({data,origin})};
+  const context={location,document,window:{parent,addEventListener(){}},fetch:async()=>({ok:true,json:async()=>catalog})};
+  vm.runInNewContext(fs.readFileSync(path.join(root,'list.js'),'utf8'),context);await settle();
+  const tabs=element('newsTopics'),go=element('historyReaderNext');
+  for(const [i,issue] of ['40','41','42','43','45'].entries()){
+    let prevented=false;
+    links[i].click({preventDefault(){prevented=true;}});
+    assert.ok(prevented);assert.equal(element('historyReaderTitle').textContent,'第 '+issue+' 期盒报');
+    assert.equal(tabs.children.length,issue==='45'?1:0);
+  }
+  const old=tabs.children[0];old.click();go.click();old.click();
+  assert.equal(sent.length,1);assert.equal(tabs.children.length,2);
+  for(const button of tabs.children)button.click();
+  go.click();assert.equal(tabs.hidden,true);assert.equal(tabs.children.length,0);
+  go.click();go.click();tabs.children[0].click();
+  assert.deepEqual(sent.map(x=>[x.data.issue,x.data.topic]),[['45','moon'],['46','holiday'],['46','dream'],['20100901','school']]);
+  for(const {origin,data} of sent){
+    assert.equal(origin,location.origin);assert.equal(data.type,'box-world:story-prompt');
+    assert.deepEqual({...data.target},owner);
+  }
+  const stale=tabs.children[0];element('historyReaderClose').click();stale.click();assert.equal(sent.length,4);
+});

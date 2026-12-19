@@ -530,3 +530,9 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 }
 #dialog.guard-talk .event5{left:392px}
 #dialog.guard-talk .event6{left:570px}
+
+/* 旧版快捷地图与盒报阅读器分别占一行，避免透明控件挡住上方的报期链接。 */
+#news .close{position:absolute;left:auto;right:7px;top:8px}
+#news .icon{position:absolute;left:-10px;top:-23px;margin:0;transform:rotate(-6deg) scale(.74);transform-origin:top left;pointer-events:none}
+#news #menu-old{position:absolute;inset:0 48px auto 128px;height:54px;line-height:54px;color:#4b2b14;font-size:15px}
+#news iframe{position:absolute;inset:56px 12px 12px;width:calc(100% - 24px);height:calc(100% - 68px);border:0;border-radius:10px;background:#f7eacc}

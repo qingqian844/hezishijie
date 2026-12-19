@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {writeFileSync,statSync,realpathSync} from 'node:fs';
 import {dirname,extname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {checkStory} from '../server/studio-stories.mjs';
+import {checkStory,STORY_TOPICS} from '../server/studio-stories.mjs';
 import {checkDrawing} from '../server/studio-sketches.mjs';
 
 function previewSvg(lines){
@@ -28,7 +28,7 @@ export function review(filename,command,id,output){
     if(!row)throw Error('作品不存在、已撤回或已退回。');
     const story=row.channel==='story'?checkStory(JSON.parse(row.content)):null;
     const ext=story?'.txt':'.svg';
-    const preview=story?story.title+'\n\n'+story.text:previewSvg(JSON.parse(row.content));
+    const preview=story?(story.topic?'【'+STORY_TOPICS[story.topic]+'】\n':'')+story.title+'\n\n'+story.text:previewSvg(JSON.parse(row.content));
     if(!writing){
       const directory=realpathSync(dirname(resolve(output)));
       if(extname(output).toLowerCase()!==ext||directory.split(/[\\/]/).some(v=>['public','dist'].includes(v.toLowerCase())))

@@ -389,3 +389,70 @@ test('话题泡泡：翻页不缺不重，跨北京时间午夜阻止旧话题�
   assert.equal((await req(a,post('昨天的回答'))).status,409);
   assert.equal((await req(a,{...post('今天的回答'),day:after.day})).status,200);
 });
+
+test('四个盒报栏目：专题投稿按栏目阅读、编辑审核可见专题，旧稿和故事任务兼容',t=>{
+  const {player,filename,tmp,db}=studio(t);
+  const a=player('月饼','book','story'),b=player('月亮','book','story');
+  const page=(user,topic,mine=false,index=1)=>user.act({action:'list',page:index,mine,topic});
+  for(const key of ['dream','holiday','school','moon']){
+    const sample=page(b,key);
+    assert.equal(sample.topic,key);assert.equal(sample.works.length,1);
+    assert.equal(sample.works[0].state,'lesson');assert.equal(sample.works[0].content.topic,key);
+  }
+  a.mission('1029',1);
+  const item=page(a,'dream').works[0];
+  assert.equal(a.progress().stepIndex,1);
+  assert.equal(a.view(item.id).advanced,true);assert.equal(a.progress().stepIndex,2);
+  const post=story();post.content.topic='dream';
+  const sent=a.act(post),id=sent.work.id;
+  assert.equal(sent.advanced,true);assert.equal(a.progress().status,'ready');
+  assert.equal(a.act(post).replayed,true);assert.equal(a.act(post).advanced,undefined);
+  assert.deepEqual(page(a,'dream',true).works.map(w=>w.id),[id]);
+  assert.equal(page(a,'school',true).works.length,0);
+  assert.equal(page(b,'dream').works.length,1);
+  assert.equal(page(b,'dream',true).works.length,0);
+  throws(()=>b.view(id),'STUDIO_MISSING');
+  const output=join(tmp,'story.txt');
+  review(filename,'preview',id,output);assert.match(readFileSync(output,'utf8'),/^【经典梦话】\n纸上的小河/);
+  review(filename,'approve',id);
+  assert.equal(page(b,'dream').works[0].id,id);assert.deepEqual(b.view(id).work.content,post.content);
+  assert.equal(page(b,'free').works.length,3);
+  const old={...story('旧故事'),requestId:'legacy-general-topic'};
+  const free=a.act(old);assert.ok(!Object.hasOwn(free.work.content,'topic'));review(filename,'approve',free.work.id);
+  assert.equal(page(b,'free').works[0].id,free.work.id);
+  assert.equal(a.act({...old,content:{...old.content,topic:'free'}}).replayed,true);
+  db.prepare('INSERT INTO social_blocks (actor,target,created_at) VALUES(?,?,?)').run(b.account,a.account,Date.now());
+  assert.equal(page(b,'dream').works.length,1);
+  throws(()=>b.view(id),'STUDIO_MISSING');
+  a.withdraw(id);assert.equal(page(a,'dream',true).works.length,0);
+});
+test('专题列表跨页先筛选再混排，翻页不丢示范、不混入其他栏目',t=>{
+  const {player,filename}=studio(t),a=player('讲故事','book','story');
+  for(let i=0;i<7;i++){
+    const sent=a.act({...story(),requestId:'special-column-'+i,content:{...story('春风'+i).content,topic:i===6?'school':'moon'}});
+    review(filename,'approve',sent.work.id);
+  }
+  const list=page=>a.act({action:'list',mine:false,topic:'moon',page});
+  const a1=list(1),a2=list(2);
+  assert.equal(a1.pages,2);assert.equal(a2.page,2);
+  assert.equal(a1.works.length,6);assert.equal(a2.works.length,1);
+  assert.equal(a2.works[0].state,'lesson');
+  const works=[...a1.works,...a2.works];
+  assert.ok(works.every(w=>w.content.topic==='moon'));
+  assert.equal(new Set(works.map(w=>w.id)).size,7);
+});
+test('专题不可伪造或跨用到画室，换栏目不能重复投递同一篇',t=>{
+  const {player}=studio(t),a=player('书屋伙伴','book','story'),p=player('画画伙伴');
+  const list={action:'list',mine:false,page:1};
+  for(const topic of ['__proto__','toString','holiday ','<x>','',false,[],{},null]){
+    throws(()=>a.act({...list,topic}),'STORY_TOPIC');
+    throws(()=>a.act({...story(),content:{...story().content,topic}}),'STORY_TOPIC');
+  }
+  throws(()=>p.act({...list,topic:'free'}),'STUDIO_FIELDS');
+  throws(()=>a.act({...story(),topic:'moon'}),'STUDIO_FIELDS');
+  const first={...story(),content:{...story().content,topic:'school'}};
+  a.act(first);
+  throws(()=>a.act({...first,content:{...first.content,topic:'moon'}}),'STUDIO_REPLAY');
+  throws(()=>a.act({...story(),requestId:'second-attempt'}),'STUDIO_DUPLICATE');
+  throws(()=>a.act({...first,requestId:'third-attempt',content:{...first.content,topic:'moon'}}),'STUDIO_DUPLICATE');
+});

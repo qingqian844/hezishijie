@@ -5,13 +5,14 @@
                  -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 </style>
 <meta charset="utf-8">
-<link rel="stylesheet" href="news-collection/list.css">
-<script src="news-collection/list.js" defer></script>
-</head><body><p id="newsIssues">盒报回顾：<a data-f="news_20100501.swf" href="#">查看20100501期盒报</a> |
-<a data-f="news_20100601.swf" href="#">查看20100601期盒报</a> |
-<a data-f="news_20100710.swf" href="#">查看20100710期盒报</a> |
-<a data-f="news_20100801.swf" href="#">查看20100801期盒报</a> |
-<a data-f="news_20100922.swf" href="#">查看20100922期盒报</a></p>
+<title>往期盒报</title>
+<link rel="stylesheet" href="news-collection/list.css?v=video-214">
+<script src="news-collection/list.js?v=video-214" defer></script>
+</head><body><p id="newsIssues">盒报回顾：<a role="button" data-f="news_20100501.swf" href="#">查看20100501期盒报</a> |
+<a role="button" data-f="news_20100601.swf" href="#">查看20100601期盒报</a> |
+<a role="button" data-f="news_20100710.swf" href="#">查看20100710期盒报</a> |
+<a role="button" data-f="news_20100801.swf" href="#">查看20100801期盒报</a> |
+<a role="button" data-f="news_20100922.swf" href="#">查看20100922期盒报</a></p>
 
 <section id="historyNews" aria-label="历史盒报">
   <h2>历史盒报</h2>
@@ -21,6 +22,7 @@
 <section id="historyReader" role="dialog" aria-label="阅读历史盒报" aria-modal="true" hidden>
   <div id="historyReaderHeader">
     <span id="historyReaderTitle"></span>
+    <div id="newsTopics" aria-label="前往书屋投稿" hidden></div>
     <button id="historyReaderPrevious" type="button">上一期</button>
     <button id="historyReaderNext" type="button">下一期</button>
     <button id="historyReaderClose" type="button">返回目录</button>

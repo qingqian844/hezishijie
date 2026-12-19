@@ -2,9 +2,15 @@
 // The three new articles below recount play in the supplied recordings.
 import {ApiError} from './auth.mjs';
 
+// 第 45、46 期和 20100901 期盒报里的征文栏目；历史自由稿没有 topic 字段。
+export const STORY_TOPICS=Object.freeze({
+  free:'自由创作',dream:'经典梦话',holiday:'国庆专题',moon:'中秋趣事',school:'新学期'
+});
 export function checkStory(value){
   const reject=()=>{throw new ApiError(400,'STORY_TEXT','题目 1～24 字，正文 10～800 字，请不要输入链接或特殊控制符。');};
-  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>k!=='title'&&k!=='text'))reject();
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['title','text','topic'].includes(k)))reject();
+  if(Object.hasOwn(value,'topic')&&(typeof value.topic!=='string'||!Object.hasOwn(STORY_TOPICS,value.topic)))
+    throw new ApiError(400,'STORY_TOPIC','请选择投稿箱里的专题。');
   function clean(field,min,max,multiline){
     if(typeof field!=='string')reject();
     const v=field.replace(/\r\n?/g,'\n').trim().normalize('NFC');
@@ -13,7 +19,9 @@ export function checkStory(value){
       !multiline&&v.includes('\n')||!/[\p{L}\p{N}]/u.test(v))reject();
     return v;
   }
-  return {title:clean(value.title,1,24,false),text:clean(value.text,10,800,true)};
+  const draft={title:clean(value.title,1,24,false),text:clean(value.text,10,800,true)};
+  if(value.topic&&value.topic!=='free')draft.topic=value.topic;
+  return draft;
 }
 export const STORY_EXAMPLES=[
   ['station','最后一张站票',`中央车站的钟慢了三分钟。小南站在钟下，攥着一张站票。末班车只卖最后一张票，而他约了一个很久没见的朋友。
@@ -32,8 +40,19 @@ export const STORY_EXAMPLES=[
 伊妹妹把它交给了我。我跑遍了城西的每一棵树，它们都摇摇头。傍晚我回到小家，院子里那棵光秃秃的树忽然伸出一根枝条。
 “你一直在等这封信吗？”
 枝条轻轻碰了碰信封。一粒小种子掉出来，滚进了花盆里。
-第二年春天，我摘下第一片叶子，贴在回信上。这次我知道地址了：风铃邮局，转交给正在等春天的人。`]
-].map(([key,title,text])=>({id:'story-'+key,title:'书屋示范',content:checkStory({title,text}),state:'lesson',mine:false}));
+第二年春天，我摘下第一片叶子，贴在回信上。这次我知道地址了：风铃邮局，转交给正在等春天的人。`],
+  // 为旧栏目新写的示范，不冒充当年的玩家稿件。
+  ['dream','我把月亮吹跑了',`梦里我在书屋吹泡泡，最大的那只把月亮包了起来。它一路飘到中央车站，乖乖排在了买票的队尾。
+“去哪儿呀？”我问。
+“去你的枕头旁边。天都快亮了，你还没醒呢！”`,'dream'],
+  ['holiday','车票背面',`放假第一天，我们在车票背面画了一张旅行地图。
+本想去很远很远的地方，结果在湿地踢了一上午球，下午又回城东看画。晚上摊开车票，发现没走几步的那条线旁边，已经挤满了新认识的朋友的名字。`,'holiday'],
+  ['moon','第五块月饼',`四个小盒子分五块月饼，谁也不肯拿最后一块。最小的那位悄悄把盘子放在窗台上。
+等了一会儿，云散了。盘子里一块圆月饼，天上一块圆月亮。他拍着手说：“看，月亮也拿到它的那份啦！”`,'moon'],
+  ['school','我的新同桌',`开学第一堂课，老师让我们画一条回家的路。我的路在纸的右边断了，同桌的路刚好从左边开始。
+把两张纸拼起来，我们才发现，每天放学，都可以一起走一大段呢。`,'school']
+].map(([key,title,text,topic])=>({id:'story-'+key,title:'书屋示范',
+  content:checkStory({title,text,...(topic?{topic}:{})}),state:'lesson',mine:false}));
 
 export const MOOK_DATES=['20110617','20110601','20110517','20110504','20110415','20110401','20110315','20110303',
   '20110125','20110113','20101227','20101207','20101129','20101112','20101029','20101015'];

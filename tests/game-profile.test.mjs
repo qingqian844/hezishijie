@@ -784,3 +784,21 @@ test('商城出行只定位指定装备，不接受其他子页、过期角色�
     assert.equal(e.requests.length,0);
   }
 });
+
+test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋再打开，不能直接投稿',async()=>{
+ const file='local-news.html?v=video-214';
+ for(const [issue,topic] of [['45','moon'],['46','dream'],['46','holiday'],['20100901','school']]){
+   const {scope,e,frame}=sagaRoute(file,'book');
+   const data={type:'box-world:story-prompt',issue,topic,target:{account:e.serverProfile.account,server:3,scene:'book'}};
+   const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+     origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
+   send({topic:'constructor'});send({issue:'47'});send({target:{...data.target,scene:'ranch'}});
+   send({target:{...data.target,account:'old'}});send({target:{...data.target,server:2}});
+   send({},{source:{}});send({},{origin:'https://example.test'});
+   assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+   send();assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+   e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
+   assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-214#'+topic);
+   assert.equal(e.requests.length,1);
+ }
+});

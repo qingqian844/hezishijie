@@ -99,7 +99,7 @@
   showMedal($('#move .name'),profile.medal);
   $('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;
   function visible(el){return el&&getComputedStyle(el).display!=='none'}
-  function hide(id){if(id==='backpackPic')window.BoxBackpack?.close();if(id==='magicPanel')window.BoxMagic?.close();if(id==='worldMap'){clearMapPreview();window.BoxWorldAtlas?.fold?.();}if(id==='dialog'){invalidateNpcPresentation();return;}const el=$('#'+id);if(el)el.style.display='none'}
+  function hide(id){if(id==='news')$('#news iframe')?.remove();if(id==='backpackPic')window.BoxBackpack?.close();if(id==='magicPanel')window.BoxMagic?.close();if(id==='worldMap'){clearMapPreview();window.BoxWorldAtlas?.fold?.();}if(id==='dialog'){invalidateNpcPresentation();return;}const el=$('#'+id);if(el)el.style.display='none'}
   function show(id){if(id!=='dialog')invalidateNpcPresentation();const el=$('#'+id);if(el)el.style.display='block';if(id==='backpackPic')window.BoxBackpack?.open();}
   function toggle(id){const el=$('#'+id);if(visible(el))hide(id);else show(id)}
   const panels=['worldMap','backpackPic','actionPanel','magicPanel','maimai','chatRecord','dialog','news'];
@@ -871,7 +871,7 @@
     if(required[id]&&!required[id]())return false;
     closeAll();stop();
     if(id==='map')return openWorldMap();
-    if(id==='news'){openFrame('local-news.html','往期盒报');return true;}
+    if(id==='news'){openFrame(newsUrl,'往期盒报');return true;}
     if(id==='shop'){openFrame('canvas/mall/mall.html','盒子商城');return true;}
     if(id==='inventory'){$('#backpack').click();return true;}
     if(id==='room'){return window.BoxSocial.goHome({scene:'mushroom1'});}
@@ -1128,7 +1128,39 @@
     }finally{if(ticket===pendingCareer)cancelCareer();}
   };
   $('#spiritBtn').onclick=()=>{closeAll();window.BoxCompanions?.openSpirits();};
-  function openNewsArchive(){show('news');if(!$('#news iframe')){const f=document.createElement('iframe');f.title='盒报';f.src='local-news.html';f.style.cssText='border:0;width:100%;height:100%';$('#news').insertBefore(f,$('#menu-old'));}}
+  const newsUrl='local-news.html?v=video-214';
+  const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
+  function openNewsArchive(){
+    show('news');
+    $('#news iframe')?.remove();
+    const f=document.createElement('iframe');f.title='盒报';f.src=newsUrl;
+    $('#news').insertBefore(f,$('#menu-old'));
+  }
+  // Only the live, outer directory can invite the player to the book room.
+  // The digitised paper inside it stays offline. Never carry user-written text.
+  window.addEventListener('message',e=>{
+    if(e.origin!==location.origin||e.data?.type!=='box-world:story-prompt'||!e.source)return;
+    const {topic,issue,target}=e.data,actor=npcSyncIdentity();
+    if(typeof topic!=='string'||!Object.hasOwn(newsPrompts,topic)||newsPrompts[topic]!==issue||
+       actor.scene!==scene||actor.scene!==target?.scene||actor.account!==target.account||actor.server!==target.server||
+       npcPageHidden||window.BoxScenes?.loading||window.BoxTravel?.active)return;
+    const outside=$('#news iframe'),inside=$('#game2 iframe');
+    const frame=e.source===inside?.contentWindow?inside:e.source===outside?.contentWindow&&visible($('#news'))&&!inside?outside:null;
+    if(!frame||frame.getAttribute('src')!==newsUrl)return;
+    const denied=mapPermission('book');
+    if(denied){modal('系统提示',denied);return;}
+    if(frame===inside)closeFrame();else hide('news');
+    stop();
+    const epoch=frameEpoch,identity=npcIdentityEpoch;
+    const arrive=()=>{
+      const here=npcSyncIdentity();
+      if(!npcPageHidden&&scene==='book'&&here.scene===scene&&identity===npcIdentityEpoch&&frameEpoch===epoch&&
+        here.account===actor.account&&here.server===actor.server)
+        return openYinweiFrame('canvas/paint/story.html?v=video-214#'+topic,'投稿箱','book');
+    };
+    if(scene==='book')return arrive();
+    travelTo('book',{onReady:arrive});
+  });
   $('#openNews').onclick=()=>window.BoxCinema?window.BoxCinema.toggleMenu():openNewsArchive();
   $('#openNews').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();$('#openNews').onclick();}};
   $('#mapSelect').onchange=e=>{const id=e.target.value;if(window.BoxTravel?.profiles?.[id])return travelTo(id);const denied=mapPermission(id);if(denied){modal('系统提示',denied);return false;}return window.BoxScenes?.load(id);};
@@ -1334,7 +1366,7 @@
           if(npcTicketCurrent(ticket)){
             stop();
             if(i===0){closeAll();window.BoxMissions?.open();}
-            else openYinweiFrame('canvas/paint/story.html?v=video-110#gallery','故事泡泡机','book');
+            else openYinweiFrame('canvas/paint/story.html?v=video-214#gallery','故事泡泡机','book');
           }
           finishNpcTicket(ticket);return;
         }
@@ -1600,11 +1632,11 @@
       stop();return openYinweiFrame('canvas/topic/index.html','话题泡泡',scene);
     }
     if(scene==='book'&&['storyMachine','storyBox','mook'].includes(id)){
-      const url=id==='mook'?'reader.html?v=video-181':'story.html?v=video-110'+(id==='storyBox'?'':'#gallery');
+      const url=id==='mook'?'reader.html?v=video-181':'story.html?v=video-214'+(id==='storyBox'?'':'#gallery');
       stop();return openYinweiFrame('canvas/paint/'+url,label||'故事泡泡机','book');
     }
     if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
-      stop();return openYinweiFrame('canvas/paint/index.html?v=video-109'+(id==='doodleShow'?'#gallery':''),label,scene);
+      stop();return openYinweiFrame('canvas/paint/index.html?v=video-214'+(id==='doodleShow'?'#gallery':''),label,scene);
     }
     if(id==='lu88Sale'&&['3','beach'].includes(scene)){
       stop();return openYinweiFrame('canvas/yinwei/merchant.html','路易88的收购摊',scene);
@@ -1633,7 +1665,7 @@
       moveTo(x-25,y-65,false,{exit:true,onArrival:()=>{if(scene==='divingroom')sitDown(2);}});return;
     }
     if(details?.scene===scene&&Number.isSafeInteger(details.expedition)){stop();openYinweiFrame('canvas/yinwei/expedition.html?area='+details.expedition,'隐卫探险',scene);return;}
-    if(id==='antGuard'){stop();openYinweiFrame('canvas/antguard/index.html','灭蚁小卫士');return;}if(id==='alchemyPot'){stop();openYinweiFrame('canvas/alchemy/index.html','炼金锅');return;}if(id==='bhCatch'){stop();openYinweiFrame('canvas/bhcatch/index.html','捕捉成长剂');return;}if(id==='stonehengeSecret'){closeAll();stop();window.LocalWorldBattles?.openCamp();return;}if(window.BoxVoyage?.handleHotspot(id))return;if(id==='dada'){window.BoxQuay?.board();return;}if(id==='getSwimCap'){claimQuaySwim();return;}if(id==='getSpaceCap'||id==='getSharkCap'){claimMapHat(id==='getSpaceCap'?'space':'shark');return;}if(window.BoxBirth?.handleHotspot(id))return;if(window.BoxCraft?.handleHotspot(id))return;if(['farmFlip','luckyFarm','farmLucky','luckyFlip','showCard'].includes(id)){window.BoxFarm?.handleHotspot('farmFlip');return;}if(window.BoxTimedEvents?.handleHotspot(id))return;if(window.BoxKnowledge?.handleAction(id))return;if(id==='homeDecoration'){closeAll();window.BoxHome?.showWarehouse();return;}if(window.BoxOath?.handleHotspot(id))return;if(window.BoxLibrary?.handleHotspot(id))return;if(window.BoxGalaxyParts?.handleHotspot(id))return;if(window.BoxTheater?.handleHotspot(id))return;if(window.BoxTeams?.handleHotspot(id))return;if(window.BoxMining?.handleHotspot(id))return;if(window.BoxDream?.handleHotspot(id))return;if(window.BoxFarmGuide?.handleHotspot(id))return;if(window.BoxFarmDelivery?.handleHotspot(id))return;if(window.BoxFarm?.handleHotspot(id))return;if(games[id]){launchGame(id);return;}if(id==='skinPanel'){closeAll();window.BoxAppearance?.open();return;}if(id==='garageGrowth'||id==='garageGuide'){closeAll();stop();if(id==='garageGuide')window.BoxGarageGrowth?.openGuide();else window.BoxGarageGrowth?.open();return;}if(id==='garageTransport'){closeAll();window.BoxCompanions?.openGarage();return;}if(id==='summonSprit'&&scene==='treeHouse')return openCrystalBall();if(id==='newspaper'){openFrame('local-news.html','往期盒报');return;}if(id==='meditationRoomData'){return openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔');}if(scene==='tower1F'&&Object.hasOwn(towerTargets,id)){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+towerTargets[id],'使命之塔备战','tower1F');}if(details?.dialogue){npcDialogue(details.dialogue,id);return;}if(label)modal(label,'更多内容敬请期待。');};
+    if(id==='antGuard'){stop();openYinweiFrame('canvas/antguard/index.html','灭蚁小卫士');return;}if(id==='alchemyPot'){stop();openYinweiFrame('canvas/alchemy/index.html','炼金锅');return;}if(id==='bhCatch'){stop();openYinweiFrame('canvas/bhcatch/index.html','捕捉成长剂');return;}if(id==='stonehengeSecret'){closeAll();stop();window.LocalWorldBattles?.openCamp();return;}if(window.BoxVoyage?.handleHotspot(id))return;if(id==='dada'){window.BoxQuay?.board();return;}if(id==='getSwimCap'){claimQuaySwim();return;}if(id==='getSpaceCap'||id==='getSharkCap'){claimMapHat(id==='getSpaceCap'?'space':'shark');return;}if(window.BoxBirth?.handleHotspot(id))return;if(window.BoxCraft?.handleHotspot(id))return;if(['farmFlip','luckyFarm','farmLucky','luckyFlip','showCard'].includes(id)){window.BoxFarm?.handleHotspot('farmFlip');return;}if(window.BoxTimedEvents?.handleHotspot(id))return;if(window.BoxKnowledge?.handleAction(id))return;if(id==='homeDecoration'){closeAll();window.BoxHome?.showWarehouse();return;}if(window.BoxOath?.handleHotspot(id))return;if(window.BoxLibrary?.handleHotspot(id))return;if(window.BoxGalaxyParts?.handleHotspot(id))return;if(window.BoxTheater?.handleHotspot(id))return;if(window.BoxTeams?.handleHotspot(id))return;if(window.BoxMining?.handleHotspot(id))return;if(window.BoxDream?.handleHotspot(id))return;if(window.BoxFarmGuide?.handleHotspot(id))return;if(window.BoxFarmDelivery?.handleHotspot(id))return;if(window.BoxFarm?.handleHotspot(id))return;if(games[id]){launchGame(id);return;}if(id==='skinPanel'){closeAll();window.BoxAppearance?.open();return;}if(id==='garageGrowth'||id==='garageGuide'){closeAll();stop();if(id==='garageGuide')window.BoxGarageGrowth?.openGuide();else window.BoxGarageGrowth?.open();return;}if(id==='garageTransport'){closeAll();window.BoxCompanions?.openGarage();return;}if(id==='summonSprit'&&scene==='treeHouse')return openCrystalBall();if(id==='newspaper'){openFrame(newsUrl,'往期盒报');return;}if(id==='meditationRoomData'){return openYinweiFrame('canvas/yinwei/kunta.html','我的昆塔');}if(scene==='tower1F'&&Object.hasOwn(towerTargets,id)){stop();return openYinweiFrame('canvas/yinwei/tower.html?target='+towerTargets[id],'使命之塔备战','tower1F');}if(details?.dialogue){npcDialogue(details.dialogue,id);return;}if(label)modal(label,'更多内容敬请期待。');};
   window.addEventListener('box:spiritinspect',e=>{const account=String(e.detail?.account||profile.account);if(!/^[1-9]\d{6}$/.test(account))return;
     if(account===profile.account&&!e.detail?.instanceId&&!e.detail?.id&&ownPersonalSpirit())return openCrystalBall();
     if(account!==profile.account&&window.BoxCompanions?.isPersonalSpirit?.(e.detail?.personal)){

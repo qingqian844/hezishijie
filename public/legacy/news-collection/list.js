@@ -7,10 +7,43 @@
   const close=document.getElementById('historyReaderClose');
   const previous=document.getElementById('historyReaderPrevious');
   const next=document.getElementById('historyReaderNext');
+  // 旧首页上的五个日期链接，对应纸面刊头，不是另五份 SWF。
+  const byDate={20100501:'40',20100601:'41',20100710:'42',20100801:'43',20100922:'45'};
+  const columns={'45':[['moon','中秋趣事']],'46':[['holiday','国庆专题'],['dream','经典梦话']],'20100901':[['school','新学期']]};
+  const topics=document.getElementById('newsTopics');
+  const host=window.parent;
+  let owner;
+  try{if(host&&host!==window)owner=host.BoxAPI?.getProfile?.();}catch{/* 独立阅读不需要游戏接口 */}
+  const target=owner?{account:String(owner.account),server:owner.server,scene:host.BoxScenes?.current}:null;
+  for(const link of document.querySelectorAll?.('#newsIssues [data-f]')||[]){
+    link.addEventListener('click',e=>{
+      e.preventDefault();
+      const date=/^news_(\d{8})\.swf$/.exec(link.dataset.f)?.[1];
+      const i=issues.findIndex(row=>row.issue===byDate[date]);
+      if(i>=0)openAt(i);
+      else document.getElementById('historyNewsStatus').textContent='正在查找报期，请稍后再试。';
+    });
+    link.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();link.click();}});
+  }
+  function updateTopics(row){
+    topics.replaceChildren();
+    const options=target&&columns[row.issue];
+    topics.hidden=!options;
+    for(const [key,name] of options||[]){
+      const button=document.createElement('button');button.type='button';
+      button.textContent=name+' · 去投稿';
+      button.addEventListener('click',()=>{
+        if(!reader.hidden&&issues[selected]===row)host.postMessage({
+          type:'box-world:story-prompt',topic:key,issue:row.issue,target
+        },location.origin);
+      });
+      topics.append(button);
+    }
+  }
   function openAt(index){
     const row=issues[index];if(!row)return;
     if(reader.hidden)previousFocus=document.activeElement;
-    selected=index;
+    selected=index;updateTopics(row);
     reader.hidden=false;
     document.getElementById('historyReaderTitle').textContent=row.title;
     previous.disabled=index===0;next.disabled=index===issues.length-1;
@@ -20,7 +53,7 @@
   }
   function closeReader(){
     if(reader.hidden)return;
-    reader.hidden=true;frame.removeAttribute('src');selected=-1;
+    reader.hidden=true;frame.removeAttribute('src');selected=-1;topics.replaceChildren();topics.hidden=true;
     previousFocus?.focus();previousFocus=null;
   }
   close.addEventListener('click',closeReader);

@@ -202,3 +202,30 @@ test('跨日不发布昨天的回答；旧轮询与离开场景后到达的回�
  e.events['box:scenechanged']();await e.reply({advanced:true,profile:e.p});
  assert.equal(e.adopted.length,0);assert.equal(e.requests.length,4);assert.equal(e.ids.submit.disabled,true);
 });
+
+test('报纸预选经典梦话，可改投国庆且不丢正文；阅读专题翻页、读后返回与我的作品各自正确',async()=>{
+  const {ids,requests,reply}=open('#dream','story');
+  const find=(box,text)=>box.children.find(x=>x.textContent===text);
+  assert.equal(find(ids.pickTopic,'经典梦话').attrs['aria-pressed'],'true');
+  assert.match(ids.inspiration.textContent,/第 46 期/);
+  ids.heading.value='我的假期';ids.manuscript.value='车站前的那一排椅子坐满了等车的人。';
+  ids.submit.click();assert.match(ids.checkNote.textContent,/经典梦话/);ids.no.click();
+  find(ids.pickTopic,'国庆专题').click();ids.submit.click();ids.yes.click();
+  assert.equal(requests.length,1);assert.equal(requests[0].body.content.topic,'holiday');
+  const work={id:'my-story',state:'pending',mine:true,title:'我',content:requests[0].body.content};
+  await reply({work});
+  assert.match(ids.display.children[0].textContent,/国庆专题/);
+  ids.all.click();await reply({works:[],mine:false,page:1,pages:1});
+  find(ids.topics,'国庆专题').click();
+  const respond=page=>reply({topic:'holiday',works:[{...work,state:'approved'}],page,pages:2,mine:false});
+  assert.equal(requests.at(-1).body.topic,'holiday');await respond(1);
+  ids.next.click();assert.equal(requests.at(-1).body.page,2);assert.equal(requests.at(-1).body.topic,'holiday');
+  await respond(2);assert.match(ids.grid.children[0].attrs['aria-label'],/国庆专题/);
+  ids.grid.children[0].click();await reply({work});
+  ids.return.click();assert.equal(requests.at(-1).body.page,2);assert.equal(requests.at(-1).body.topic,'holiday');await respond(2);
+  ids.own.click();assert.equal(requests.at(-1).body.mine,true);assert.equal(requests.at(-1).body.topic,undefined);
+  await reply({works:[work],mine:true,page:1,pages:1});
+  ids.back.click();assert.equal(ids.heading.value,'我的假期');
+  assert.equal(find(ids.pickTopic,'国庆专题').attrs['aria-pressed'],'true');
+  assert.equal(open('#constructor','story').ids.pickTopic.children[0].attrs['aria-pressed'],'true');
+});

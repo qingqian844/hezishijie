@@ -3,10 +3,10 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const states={pending:'待审核 · 仅自己可见',rejected:'已退回 · 仅自己可见',approved:'已展示',lesson:'示范作品'};
-  root.BoxStudio=function({channel,draw,editor,preview,afterSubmission}){
+  root.BoxStudio=function({channel,draw,editor,preview,afterSubmission,topics}){
     const host=root.parent,api=root.BoxAPI,owner=host===root?null:host.BoxAPI?.getProfile?.(),lifetime=new AbortController();
     const area=$('exhibition'),status=$('notice'),wall=$('wall'),detail=$('detail'),panel=$('check');
-    let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,lastBody=null,onConfirm=null;
+    let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,filter='',lastBody=null,onConfirm=null;
     const show=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
     function active(result){
       if(closed)return false;
@@ -28,6 +28,7 @@
       screen=where;editor.hidden=where!=='edit';area.hidden=where==='edit';wall.hidden=where!=='wall';detail.hidden=where!=='view';
       $('back').hidden=where==='edit';$('after').hidden=where!=='view';
       $('tools').hidden=where!=='edit';
+      if(topics)$('browse').hidden=where!=='wall';
       $('all').setAttribute('aria-pressed',String(where==='wall'&&!mine));
       $('own').setAttribute('aria-pressed',String(where==='wall'&&mine));
       show('');
@@ -64,10 +65,12 @@
       $('withdraw').hidden=!work.mine;
       show(submitted?'投稿成功！可在「我的作品」查看审核结果。':work.state==='lesson'?(channel==='story'?'示范故事由书屋提供。':'示范作品由画室提供。'):'');
     }
-    function list(isMine=false,index=1){
-      const options=isMine||index!==1?{action:'list',page:index,mine:isMine}:null;
+    function list(isMine=false,index=1,category=filter){
+      const options=isMine||index!==1||category?{action:'list',page:index,mine:isMine,...(category?{topic:category}:{})}:null;
       return perform(options,r=>{
-        mine=r.mine;page=r.page;go('wall');entry=null;
+        if((r.topic||'')!==category||r.mine!==isMine){show('栏目已变化，请重新打开。',true);return;}
+        mine=r.mine;page=r.page;filter=category;go('wall');entry=null;
+        topics?.select(filter);
         $('prev').disabled=page===1;$('next').disabled=page===r.pages;
         $('pages').textContent=(mine?'我的作品':channel==='story'?'故事泡泡机':'作品展示')+'　'+page+' / '+r.pages;
         const grid=$('grid');grid.replaceChildren();
@@ -75,11 +78,11 @@
           const button=document.createElement('button'),label=document.createElement('span'),card=document.createElement('div');
           button.type='button';button.append(card,label);
           label.textContent=w.title+(w.mine?' · '+states[w.state]:'');card.setAttribute('aria-hidden','true');draw(card,w,false);
-          if(channel==='story')button.setAttribute('aria-label','读《'+w.content.title+'》 · '+label.textContent);
+          if(channel==='story')button.setAttribute('aria-label','读《'+w.content.title+'》 · '+(w.content.topic&&topics?topics.name(w.content.topic)+' · ':'')+label.textContent);
           button.onclick=()=>perform({action:'view',id:w.id},data=>view(data.work));
           grid.append(button);
         }
-        if(!r.works.length)show('还没投稿，返回创作试试吧。');
+        if(!r.works.length)show(filter?'这个专题还没有作品，试试其他栏目吧。':'还没投稿，返回创作试试吧。');
       });
     }
     function submit(){
@@ -92,8 +95,9 @@
         const requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
         lastBody={serialized,body:{action:'submit',forReview:true,content:JSON.parse(serialized),requestId}};
       }
-      confirmAction('审核通过后，这件作品和你的昵称会展示给其他小盒子。请勿包含个人信息。确定投稿吗？','确定投稿',()=>perform(lastBody.body,r=>{
-        lastBody=null;mine=true;page=1;afterSubmission?.(r.work);view(r.work,true);
+      const prompt=topics?'投稿栏目：'+topics.name(content.topic||'free')+'。':'';
+      confirmAction(prompt+'审核通过后，这件作品和你的昵称会展示给其他小盒子。请勿包含个人信息。确定投稿吗？','确定投稿',()=>perform(lastBody.body,r=>{
+        lastBody=null;mine=true;page=1;filter='';afterSubmission?.(r.work);view(r.work,true);
       }));
     }
     function key(e){
@@ -105,6 +109,7 @@
       if(screen==='wall'){go('edit');return;}
       if(host!==root)host.postMessage({type:'box-world-close-game'},location.origin);
     }
+    topics?.mount(topic=>list(mine,1,topic));
     $('no').onclick=cancel;
     $('yes').onclick=()=>{const confirm=onConfirm;cancel();confirm?.();};
     $('withdraw').onclick=()=>{
@@ -114,7 +119,7 @@
         entry=null;go('edit');show('作品已撤回。');
       }));
     };
-    $('back').onclick=()=>go('edit');$('all').onclick=()=>list(false);$('own').onclick=()=>list(true);
+    $('back').onclick=()=>go('edit');$('all').onclick=()=>list(false,1,'');$('own').onclick=()=>list(true,1,'');
     $('prev').onclick=()=>list(mine,page-1);$('next').onclick=()=>list(mine,page+1);
     $('return').onclick=()=>list(mine,page);$('submit').onclick=submit;
     root.addEventListener('keydown',key);root.addEventListener('pagehide',close,{once:true});
