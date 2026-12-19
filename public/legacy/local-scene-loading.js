@@ -69,6 +69,10 @@
     }
     if(root.document.getElementById('homeNotesAnchor')&&groups.some(g=>g.id==='visitors'&&g.rooms.includes(scene)))
       jobs.push(loadActivity('local-home-notes.js?v=video-219','BoxHomeNotes','小家留言板','create'));
+    if(root.document.getElementById('lifeActivitiesAnchor')){
+      if(scene==='ranch')jobs.push(loadActivity('local-oath.js?v=video-238','BoxOath','桃园结义','init'));
+      if(scene==='home'||scene==='homeEarly')jobs.push(loadActivity('local-dream.js?v=video-238','BoxDream','梦想之藤','init'));
+    }
     if(root.document.getElementById('sceneCountersAnchor')){
       if(scene==='5')jobs.push(loadActivity('local-birth-certificate.js?v=video-212','BoxBirth','出生证','init'));
       if(scene==='10'||scene==='peanutplanet')jobs.push(loadActivity('local-galaxy-parts.js?v=video-212','BoxGalaxyParts','银河七号','init'));

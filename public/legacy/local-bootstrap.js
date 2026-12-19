@@ -5,7 +5,7 @@
     return new Promise(function(resolve,reject){
       var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
       function finish(error){clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error);}else resolve();}
-      script.src='local-game.js?v=video-237';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
+      script.src='local-game.js?v=video-238';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
       script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
     });
   }
@@ -64,8 +64,7 @@
   }
   function initialize(){
     window.BoxMissions?.init({profile:profile,missionHint,getProfile:()=>window.BoxGame.profile,onNavigate:id=>window.BoxScenes.load(id)});
-    window.BoxDream?.init();
-    window.BoxTheater?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop()});window.BoxOath?.init({profile:profile});window.BoxTimedEvents?.init({profile:profile});
+    window.BoxTheater?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop()});window.BoxTimedEvents?.init({profile:profile});
     window.BoxKnowledge?.init({openBoard:()=>window.BoxGame.openKnowledgeBoard(),openMoon:()=>window.BoxGame.openMoonTrail(),getProfile:()=>BoxAPI.getProfile(),loadQuestion:()=>BoxAPI.request('/api/knowledge'),submitAnswer:body=>BoxAPI.request('/api/knowledge/answer',{method:'POST',body}),stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},container:document.getElementById('mapContainer')});
     window.BoxKnowledge?.mountEntry(document.getElementById('mapContainer'));
     window.BoxPost?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
@@ -104,6 +103,8 @@
       window.addEventListener('box:scenechanged',enter);
       enter();
     }
+    firstVisit(['home','homeEarly'],'BoxDream');
+    firstVisit(['ranch'],'BoxOath');
     firstVisit(['5'],'BoxBirth',{getRecord:()=>BoxAPI.request('/api/citizen/birth',{method:'GET',adoptProfile:false}),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
     firstVisit(['10','peanutplanet'],'BoxGalaxyParts');
     firstVisit(['bank','peanutmine','10'],'BoxMining');

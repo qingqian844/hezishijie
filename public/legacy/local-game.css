@@ -543,3 +543,7 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
   position:relative;top:-150px;left:200px;float:left;
   text-decoration:underline;color:#075278;font-weight:bold;cursor:pointer
 }
+
+/* 议事厅的名牌含字距、内边距，比市长贴图宽，不沿着人物框折行。 */
+#mapContainer #mayor>.npcSceneName{left:50%;transform:translateX(-50%);width:max-content;white-space:nowrap;
+  text-shadow:0 1px 2px #fff,1px 0 2px #fff;line-height:19px}

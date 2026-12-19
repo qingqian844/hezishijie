@@ -50,3 +50,8 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
 
 #historyReaderHeader #newsGratitude{background:#26594b;color:#fff3c1;border-color:#123e2e;font-weight:bold}
 #historyReaderHeader #newsGratitude[hidden]{display:none}
+
+#newsFlag{float:right;margin:-3px 0 2px 8px;border:2px solid #a63218;border-radius:8px;
+  background:linear-gradient(#fff5c4,#ffd18a);color:#9a2212;font:inherit;font-weight:700;padding:3px 12px;
+  cursor:pointer;box-shadow:0 2px #a65428}
+#newsFlag:hover,#newsFlag:focus-visible{background:#fffbe9;outline:2px solid #16737a;outline-offset:2px}

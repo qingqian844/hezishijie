@@ -1,7 +1,7 @@
 body{--ink:#673b19;--head:#923313;--line:#82431e;--shadow:#6e371a;--paper:linear-gradient(#fff1b5,#f7d59c)}
 main{width:968px;height:569px;grid-template-rows:55px minmax(0,1fr) 59px 53px 28px}
 h1{font-size:29px;text-shadow:0 2px #fff8df;letter-spacing:6px}
-#list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:9px;border-radius:17px;
+#list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:9px;border-radius:17px;
   border:4px solid #844525;padding:11px 12px;background:repeating-linear-gradient(0deg,#ab5928 0 3px,#bd6e40 4px 18px,#c7814b 19px 24px)}
 .medal{display:grid;grid-template-rows:26px 1fr 32px 60px 46px;place-items:center;padding:8px 7px 10px;
   border:2px solid #a56825;border-radius:15px;box-shadow:0 2px 2px #602714,inset 0 0 0 4px #fff6c8;
@@ -20,3 +20,9 @@ h2,p{margin:0}h2{font-size:20px;color:#832e09}
 .teams .medal p{max-width:210px}
 .teams .medal .rival{color:#765e4b;font-size:15px}
 #nav button{padding-inline:10px}
+
+#list:not(.teams){gap:7px;padding-inline:9px}
+#list:not(.teams) .medal{padding-inline:4px}
+#list:not(.teams) h2{font-size:17px}
+#list:not(.teams) .medal p{font-size:14px;line-height:1.35}
+#list:not(.teams) .medal button{font-size:13px;min-width:120px;padding-inline:5px}

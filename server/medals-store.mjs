@@ -13,7 +13,8 @@ const catalog=[
   {id:'50000',name:'龙争虎斗勋章',rule:'龙队或虎队，交仓 1 份物资或为本队加油 1 次。',source:'rally'},
   {id:'50001',name:'威虎勋章',rule:'虎队交仓 1 份木头，并为本队加油 2 次。',source:'tiger'},
   {id:'50002',name:'傲龙勋章',rule:'龙队交仓 1 份冰块，并为本队加油 2 次。',source:'dragon'},
-  {id:'50003',name:'轮值官勋章',rule:'在轮值板接班，为朋友指路一次，或认对三张路牌。',source:'duty'}
+  {id:'50003',name:'轮值官勋章',rule:'在轮值板接班，为朋友指路一次，或认对三张路牌。',source:'duty'},
+  {id:'red-flag',name:'红旗小卫士勋章',rule:'完成四关，在议事厅向巴拉布市长交旗。',source:'flag'}
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -75,7 +76,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const camp=one(`SELECT c.side,c.delivered,COALESCE(e.given,0) AS given FROM rally_camp c
       LEFT JOIN rally_energy e ON e.account=c.account WHERE c.account=?`,account)||{side:0,delivered:0,given:0};
     const contributed=camp.delivered>0&&camp.given>=2;
-    const progress={rules,duty:hasDutyCredit(account),presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0,
+    const progress={rules,flag:owns(p,'red-flag'),duty:hasDutyCredit(account),presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0,
       rally:camp.delivered>0||camp.given>0,dragon:camp.side===1&&contributed,tiger:camp.side===2&&contributed};
     const worn=wornMedal(p);
     const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:progress[source]}));

@@ -121,6 +121,7 @@
 [data-medal="50006"]{--medal-icon:url("canvas/medals/50006.svg")}
 
 [data-medal="50008"]{--medal-icon:url("canvas/medals/50008.svg")}
+[data-medal="red-flag"]{--medal-icon:url("canvas/medals/red-flag.svg")}
 #mapContainer>#memorySun{position:absolute;z-index:168;left:310px;top:76px;width:64px;height:66px;border:0;cursor:pointer;
   background:transparent url("canvas/memory/sun.svg") center/contain no-repeat;filter:drop-shadow(0 0 7px #fffdb3);padding:0}
 #mapContainer[data-scene-id="square"]>#memorySun{left:336px;top:121px}

@@ -2,6 +2,8 @@
  * wallet are authenticated server state. Animation has no reward endpoint. */
 (function(root){
   'use strict';
+  if(root.BoxOath)return;
+  let listening=false;
   const ART='/legacy/life/',SCENE='ranch';
   let profile=null,account='',scene='',state=null,layer=null,panel=null,statusNode=null;
   let initialized=false,busy=false,generation=0,readVersion=0,mode='entry',focusBefore=null,changePending=false;
@@ -361,15 +363,25 @@
     else if(!notice){notice=button('收到结义消息，点击查看','oath-notice',open);notice.id='oathNotice';($('#mapContainer')||document.body).append(notice);}return true;
   }
   function onChange(message){return onRealtime({...message,type:'oath-changed'});}
-  function init(options={}){profile=options.profile||currentProfile();const next=String(profile?.account||'');if(account&&account!==next){close();clearNotice();tickets.clear();seenCeremonies.clear();}account=next;scene=String(root.BoxScenes?.current||profile?.scene||'');lastProfileOath=signature(profile);initialized=!!account;return initialized;}
-  root.addEventListener('box:profile',event=>{
-    const value=event.detail;if(!value?.account)return;const next=String(value.account),sig=signature(value);
-    if(account&&next!==account){close();clearNotice();tickets.clear();seenCeremonies.clear();profile=value;account=next;lastProfileOath=sig;initialized=true;return;}
-    profile=value;account=next;if(sig!==lastProfileOath){lastProfileOath=sig;if(layer){if(busy)changePending=true;else{readVersion++;clearTimeout(eventTimer);eventTimer=setTimeout(()=>{eventTimer=0;if(layer&&!busy)refresh();},100);}}}
-  });
-  root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id));
-  root.addEventListener('box:oath-changed',event=>onChange(event.detail||{}));
-  root.addEventListener('box:logout',()=>{close();clearNotice();tickets.clear();seenCeremonies.clear();initialized=false;account='';profile=null;});
-  root.addEventListener('pagehide',()=>{close();clearNotice();tickets.clear();seenCeremonies.clear();initialized=false;});
+  function init(options={}){
+    listen();profile=options.profile||currentProfile();
+    const next=String(profile?.account||'');
+    if(account&&account!==next){close();clearNotice();tickets.clear();seenCeremonies.clear();}
+    account=next;scene=String(root.BoxScenes?.current||profile?.scene||'');
+    lastProfileOath=signature(profile);initialized=!!account;return initialized;
+  }
+  function listen(){
+    if(listening)return;
+    listening=true;
+    root.addEventListener('box:profile',event=>{
+      const value=event.detail;if(!value?.account)return;const next=String(value.account),sig=signature(value);
+      if(account&&next!==account){close();clearNotice();tickets.clear();seenCeremonies.clear();profile=value;account=next;lastProfileOath=sig;initialized=true;return;}
+      profile=value;account=next;if(sig!==lastProfileOath){lastProfileOath=sig;if(layer){if(busy)changePending=true;else{readVersion++;clearTimeout(eventTimer);eventTimer=setTimeout(()=>{eventTimer=0;if(layer&&!busy)refresh();},100);}}}
+    });
+    root.addEventListener('box:scenechanged',event=>sceneChanged(event.detail?.id));
+    root.addEventListener('box:oath-changed',event=>onChange(event.detail||{}));
+    root.addEventListener('box:logout',()=>{close();clearNotice();tickets.clear();seenCeremonies.clear();initialized=false;account='';profile=null;});
+    root.addEventListener('pagehide',()=>{close();clearNotice();tickets.clear();seenCeremonies.clear();initialized=false;});
+  }
   root.BoxOath={init,open,close,refresh,sceneChanged,handleHotspot,onRealtime,onChange,get visible(){return !!layer;},get initialized(){return initialized;}};
 })(window);

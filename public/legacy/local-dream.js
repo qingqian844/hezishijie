@@ -2,6 +2,7 @@
  * same-origin server. No browser balance or inventory writes. */
 (function(root){
   'use strict';
+  if(root.BoxDream)return;
   const HOME=new Set(['home','homeEarly']);
   let initialized=false,scene='',owner='',dream=null,catalog=null,catalogPromise=null;
   let layer=null,panel=null,garden=null,confirmLayer=null,returnFocus=null;

@@ -1,0 +1,35 @@
+body{--ink:#613322;--line:#903d1f;--paper:linear-gradient(#fff6d4,#ffe1a0);--head:#972717;--shadow:#7c361c}
+main{width:900px;height:551px;grid-template-rows:60px minmax(0,1fr) 51px 55px 32px}
+h1{letter-spacing:5px}
+#list{display:grid;gap:13px;padding:5px 7px 7px}
+#list:not(.opening){grid-template-rows:62px minmax(0,1fr)}
+#list>.check{grid-row:1/-1}
+h2,p,.route{margin:0}
+.route,.pair,.game,.letter{display:grid;align-items:center}
+.route,.pair{grid-template-columns:repeat(4,minmax(0,1fr));padding:0;gap:10px;list-style:none}
+.route li{display:flex;justify-content:space-between;gap:6px;align-items:center;
+  background:#ebdfc6;color:#705741;border:2px solid #bb9664;box-shadow:0 3px #bd9563;
+  padding:10px 9px;border-radius:16px}
+.route b{width:28px;height:28px;line-height:28px;text-align:center;background:#77583e;color:white;border-radius:50%}
+.route span{font-size:14px}
+.route .current{background:linear-gradient(#ff6d38,#cf321a);border-color:#9d3017;box-shadow:0 3px #9d3017;color:white}
+.current b,.won b{background:#fff8d8;color:#a02b10}
+.route .won{background:#367559;border-color:#175641;color:white;box-shadow:0 3px #175641}
+.won b{color:#215942}
+.letter,.game{border-radius:18px;border:2px solid #ba772c;box-shadow:0 3px #bb7740,inset 0 0 0 6px #fff5c6;
+  background:linear-gradient(115deg,#fff9e4,#fffef8 50%,#fff6d2)}
+.letter{grid-template-columns:177px 1fr;padding:15px 45px 15px 30px;gap:28px}
+.letter img{width:166px;height:181px;object-fit:contain;filter:drop-shadow(0 5px 3px #9d552b33)}
+.letter small,.game small{font-weight:700;color:#985526;letter-spacing:2px}
+.letter h2,.game h2{font-size:24px;color:var(--head)}
+.letter p{font-size:18px;line-height:1.65;margin-top:8px}
+.letter strong{display:block;text-align:right;margin-top:12px}
+.pair{grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+.game{padding:8px 12px 13px;grid-template-rows:minmax(0,1fr) 21px 34px 33px 46px;justify-items:center}
+.game img{height:66px;max-width:108px;object-fit:contain;filter:drop-shadow(0 4px 2px #a8793f3d)}
+.game button{min-width:185px;padding:8px 15px}
+.game.done{background:#eff9dc;box-shadow:0 3px #619358,inset 0 0 0 6px #e5f9ce;border-color:#42805d}
+.done strong{color:#265236;font-size:18px}
+#hint,#rules{max-width:812px}
+#nav button{min-width:138px}
+#rules{color:#75513b;font-size:14px}

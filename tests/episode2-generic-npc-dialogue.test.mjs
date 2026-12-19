@@ -709,3 +709,15 @@ test('绿洲 MOMO · 算术战和巧借东风各有入口，到场前连点等�
   assert.equal(frame(e)?.src,'canvas/'+url);
  }
 });
+
+test('市长的红旗小卫士从本人议事厅资料打开宝典，不自动交旗',async()=>{
+  const e=environment();e.ctx.BoxScenes.scenes.townHall=scenes.townHall;e.ctx.BoxScenes.load('townHall');
+  e.adoptReal(savedProfile(e,{scene:'townHall',visitOwner:''}));
+  Object.assign(e.ctx.BoxOnline,{ready:true,room:{scene:'townHall',server:e.profile().server}});
+  e.ctx.BoxSocial.owner=null; // 议事厅是公共场景。
+  e.open('mayor',scenes.townHall.dialogues[0]);
+  const btn=e.control('event3');assert.equal(btn.textContent,'红旗小卫士');btn.click();btn.onclick();
+  assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+  e.ack(0,{profile:e.profile()});await flush();
+  assert.equal(frame(e)?.src,'canvas/red-flag/index.html?v=video-238');assert.equal(e.transport.length,1);
+});

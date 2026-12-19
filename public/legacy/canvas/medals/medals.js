@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  const ids=['50005','50004','50006','50008','50000','50001','50002','50003'];
+  const ids=['50005','50004','50006','50008','50000','50001','50002','50003','red-flag'];
   let teams=location.hash==='#rally';
   const labels={claim:'领取',wear:'佩戴',remove:'摘下'};
   const token=s=>typeof s==='string'&&/^[0-9a-f]{32}$/.test(s);
@@ -46,6 +46,8 @@
       }else if(teams){
         if(opposite)card.append(el('b','另一队专属','rival'));
         else button(card,camp.side?'查看队伍宝典':'查看报名地点',()=>go('rally','medals'),'quiet');
+      }else if(m.source==='flag'){
+        button(card,'找小红旗',()=>go('flag','medals'),'quiet');
       }else if(m.source==='duty'){
         button(card,'去轮值板',()=>go('duty','medals'),'quiet');
       }else if(m.source==='memory'){

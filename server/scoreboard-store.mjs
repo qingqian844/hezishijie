@@ -7,7 +7,9 @@ const rooms={
   antguard:'termitarium', supperzzle:'coffee2', jiaozi:'nongshe'
 };
 
-export function createScoreboardStore({db,requireProfile,getLiveActor}){
+// 俄罗斯方块仅使用同场开局和结算校验，不加入七项排行榜。
+const venues={...rooms,tetris:'gamehall'};
+export function createScoreboardStore({db,requireProfile,getLiveActor,flags}){
   db.exec(`CREATE TABLE IF NOT EXISTS score_starts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     game TEXT NOT NULL, round TEXT NOT NULL, server INTEGER NOT NULL,
@@ -46,23 +48,28 @@ export function createScoreboardStore({db,requireProfile,getLiveActor}){
     return live&&live.server===p.server&&live.scene===p.scene;
   }
   function eligible(p,game,ctx){
-    return Object.hasOwn(rooms,game)&&rooms[game]===p.scene&&!p.visitTeamId&&
+    return Object.hasOwn(venues,game)&&venues[game]===p.scene&&!p.visitTeamId&&
       (!p.visitOwner||p.visitOwner===p.account)&&present(p,ctx);
   }
   // 仅附在已有结算事务内。离开后返回、旧票据、旧会话、单机记录均不补登。
   // 未入榜不影响小游戏原有的结算、任务和物品。
   function mark(p,game,round,ctx){
-    if(eligible(p,game,ctx))begin.run(p.account,game,round,p.server,ctx.sessionId);
+    if(!eligible(p,game,ctx))return;
+    begin.run(p.account,game,round,p.server,ctx.sessionId);
+    flags?.mark(p.account,game,round);
   }
   function settle(p,game,round,score,time,ctx){
-    if(!Object.hasOwn(rooms,game))return;
+    if(!Object.hasOwn(venues,game))return;
     const start=consume.get(p.account,game,round);
-    if(score>0&&start?.server===p.server&&start.session_hash===ctx?.sessionId&&eligible(p,game,ctx))
-      record.run(p.account,p.server,game,score,time);
+    if(score>0&&start?.server===p.server&&start.session_hash===ctx?.sessionId&&eligible(p,game,ctx)){
+      if(Object.hasOwn(rooms,game))record.run(p.account,p.server,game,score,time);
+      flags?.settle(p.account,game,round);
+    }else if(start)flags?.discard(p.account,game,round);
   }
   function depart(p,saved){
-    if(saved&&(p.server!==saved.server||p.scene!==saved.scene||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account))
-      forget.run(p.account);
+    if(saved&&(p.server!==saved.server||p.scene!==saved.scene||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)){
+      if(forget.run(p.account).changes)flags?.depart(p.account);
+    }
   }
   function get(account,ctx){
     const p=requireProfile(account);

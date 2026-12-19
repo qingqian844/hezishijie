@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source=fs.readFileSync(new URL('../public/legacy/local-game.js',import.meta.url),'utf8');
+const archiveSrc=source.match(/const newsUrl='(local-news\.html\?v=video-\d+)'/)[1];
 const inventoryWindow={};
 vm.runInNewContext(fs.readFileSync(new URL('../public/legacy/local-inventory.js',import.meta.url),'utf8'),{window:inventoryWindow});
 const routesSource=fs.readFileSync(new URL('../public/legacy/local-travel-routes.js',import.meta.url),'utf8');
@@ -786,7 +787,7 @@ test('商城出行只定位指定装备，不接受其他子页、过期角色�
 });
 
 test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋再打开，不能直接投稿',async()=>{
- const file='local-news.html?v=video-226';
+ const file=archiveSrc;
  for(const [issue,topic] of [['45','moon'],['46','dream'],['46','holiday'],['20100901','school']]){
    const {scope,e,frame}=sagaRoute(file,'book');
    const data={type:'box-world:story-prompt',issue,topic,target:{account:e.serverProfile.account,server:3,scene:'book'}};
@@ -806,7 +807,7 @@ test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋�
 test('往期盒报只能打开真实刊号的神叨叨剪报，须抵达树屋且核对存档',async()=>{
  const catalog=JSON.parse(fs.readFileSync('public/legacy/news-collection/issues.json','utf8')).issues;
  for(const {issue} of catalog){
-   const {scope,e,frame}=sagaRoute('local-news.html?v=video-226','book');
+   const {scope,e,frame}=sagaRoute(archiveSrc,'book');
    const data={type:'box-world:news-quiz',issue,target:{account:e.serverProfile.account,server:3,scene:'book'}};
    const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
      origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
@@ -841,7 +842,7 @@ test('神叨叨只允许树屋内五种受限路线，不自动开球或更换�
 });
 
 test('给盒报留言独立覆在原刊上，关闭保留报页，不响应旧窗口或未知刊号',()=>{
- const {e,scope,frame}=sagaRoute('local-news.html?v=video-226','book');
+ const {e,scope,frame}=sagaRoute(archiveSrc,'book');
  const map=e.node('#mapContainer'),game=e.node('#game2');
  const compose=()=>map.children.find(c=>c.title==='盒子信箱');
  const send=(issue='46',source=frame.contentWindow)=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -860,8 +861,8 @@ test('给盒报留言独立覆在原刊上，关闭保留报页，不响应旧�
 test('创意工厂画石头和两期盒报的画纸只在真正到达画室时开启，不能自动交稿',async()=>{
  for(const [from,file,issue,mode] of [
   ['factory','canvas/paint/reader.html?v=video-217#diy','','stone'],
-  ['book','local-news.html?v=video-226','28','stone'],
-  ['book','local-news.html?v=video-226','46','color']
+  ['book',archiveSrc,'28','stone'],
+  ['book',archiveSrc,'46','color']
  ]){
    const {e,scope,frame}=sagaRoute(file,from,'diy');e.ctx.BoxScenes.scenes.paintingRoom={};
    const target={account:e.serverProfile.account,server:3,scene:from};
@@ -913,7 +914,7 @@ test('轮值板定位只标出同一场景真实路牌，名片来源、错服�
    e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:scenechanged',{detail:{id:'1'}}));
    assert.equal(pin(),undefined);assert.equal(sign.getAttribute('data-duty-mark'),null);
  }
- const foreign=sagaRoute('canvas/medals/index.html?v=video-220','coffee','duty');
+ const foreign=sagaRoute('canvas/medals/index.html?v=video-238','coffee','duty');
  foreign.send('wall');assert.equal(foreign.scope.frame(),foreign.frame);
 });
 
@@ -934,7 +935,7 @@ test('顶栏 · 牛盒榜由学院进入，同服本人操作才启动答题，�
 
 test('盒报 · 仅第 45 期能开启万题寻兔，返回牛盒榜、答题、城东或书屋都须验证来源',async()=>{
   const file='canvas/bulls/index.html?v=video-222',trip=file+'#moon';
-  const {e,frame,scope}=sagaRoute('local-news.html?v=video-226','book');
+  const {e,frame,scope}=sagaRoute(archiveSrc,'book');
   const data={type:'box-world:news-moon',issue:'45',target:{account:e.serverProfile.account,server:3,scene:'book'}};
   const open=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
     origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
@@ -960,7 +961,7 @@ test('盒报 · 仅第 45 期能开启万题寻兔，返回牛盒榜、答题、
 });
 
 test('金字塔 · 第四十五期从书屋读到拍卖须知；只允许同场当前拍卖行转去赛特的魔球',async()=>{
-  const {e,frame,scope}=sagaRoute('local-news.html?v=video-226','book');
+  const {e,frame,scope}=sagaRoute(archiveSrc,'book');
   e.ctx.BoxScenes.scenes.pyramid={};
   const data={type:'box-world:news-auction',issue:'45',target:{account:e.serverProfile.account,server:3,scene:'book'}};
   const open=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -979,13 +980,13 @@ test('金字塔 · 第四十五期从书屋读到拍卖须知；只允许同场�
   x.e.ctx.swal=options=>{assert.match(options.text,/赛特的魔球/);return Promise.resolve(true);};
   x.send('zuma');await flush();
   assert.equal(x.scope.frame()?.src,'canvas/zuma/index.html');
-  for(const [file,room] of [[url,'book'],[url+'#a','pyramid'],['local-news.html?v=video-226','pyramid']]){
+  for(const [file,room] of [[url,'book'],[url+'#a','pyramid'],[archiveSrc,'pyramid']]){
     const bad=sagaRoute(file,room,'auction');bad.send('zuma');await flush();assert.equal(bad.scope.frame(),bad.frame);
   }
 });
 
 test('绘本 · 只有第四十六期当前读报窗口能把本人送去不死光年，不替玩家解题',()=>{
-  const {e,frame,scope}=sagaRoute('local-news.html?v=video-226','book');
+  const {e,frame,scope}=sagaRoute(archiveSrc,'book');
   e.ctx.BoxScenes.scenes.lightyear={};
   const data={type:'box-world:news-lightyear',issue:'46',target:{account:e.serverProfile.account,server:3,scene:'book'}};
   const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -998,7 +999,7 @@ test('绘本 · 只有第四十六期当前读报窗口能把本人送去不死�
 
 test('感恩大合影只允许 28、29 期当页从书屋转到画室，进入不代替报名',async()=>{
  for(const issue of ['28','29']){
-  const {e,frame,scope}=sagaRoute('local-news.html?v=video-226','book');
+  const {e,frame,scope}=sagaRoute(archiveSrc,'book');
   e.ctx.BoxScenes.scenes.paintingRoom={};
   const data={type:'box-world:news-gratitude',issue,target:{account:e.serverProfile.account,server:3,scene:'book'}};
   const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -1062,4 +1063,95 @@ test('三国体验 · 人工降雨要等湿地连接好；丛林捕鸟不直飞�
  const right=sagaRoute(source,'forest');right.send('bird');
  assert.equal(right.e.requests[0].path,'/api/session');right.e.requests[0].resolve({profile:{...right.scope.saved(),scene:'forest'}});await flush();
  assert.equal(right.scope.frame().src,'canvas/island/index.html#bird');
+});
+
+test('市长来信只由盒报目录或荣誉墙进入，切换场景和伪造报期不打开',async()=>{
+  for(const news of [true,false]){
+    const file=news?archiveSrc:'canvas/medals/index.html?v=video-238';
+    const {e,frame,scope,send}=sagaRoute(file,'book','medals');
+    if(news){
+      const data={type:'box-world:news-flag',target:{account:e.serverProfile.account,server:3,scene:'book'}};
+      const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+        origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
+      emit({issue:'46'});emit({topic:'holiday'});emit({target:{...data.target,scene:'1'}});
+      emit({},{source:{}});emit({},{origin:'https://example.org'});assert.equal(scope.frame(),frame);
+      emit();emit();
+    }else send('flag');
+    assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+    e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
+    assert.equal(scope.frame()?.src,'canvas/red-flag/index.html?v=video-238');
+  }
+});
+
+test('红旗宝典只可前往八个游戏、车站、市长和荣誉墙；到场核对后才打开游戏',async()=>{
+  const url='canvas/red-flag/index.html?v=video-238';
+  for(const [game,room,path] of [
+    ['digTreasure','snowMount','digTreasure/index.html'],['zuma','pyramid','zuma/index.html'],
+    ['antguard','termitarium','antguard/index.html'],['tetris','gamehall','tetris/index.html'],
+    ['catchbaozi','baozipu','catchbaozi/index.html'],['jiaozi','nongshe','jiaozi/index.html'],
+    ['supperzzle','coffee2','supperzzle/index.html'],['mailhelper','mail','swf/index.html?game=mailhelper'],
+    ['station','1','red-flag/index.html?v=video-238'],['wall','coffee2','medals/index.html?v=video-238']
+  ]){
+    const {e,scope,frame,send}=sagaRoute(url,'coffee2','red-flag');
+    e.ctx.BoxScenes.scenes[room]={};
+    send(game,{server:2});send(game,{scene:'townHall'});send(game,{account:'someone'});
+    send('pinball');send('constructor');send('point24');send(game,{}, {source:{}});
+    assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+    send(game);assert.equal(e.ctx.BoxScenes.current,room);
+    if(room!=='coffee2'){assert.equal(e.requests.length,0);e.ctx.BoxOnline.room.scene=room;scope.signal();}
+    assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+    e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
+    assert.equal(scope.frame()?.src,'canvas/'+path);send('station');assert.equal(scope.frame().src,'canvas/'+path);
+  }
+  const {e,send}=sagaRoute(url,'1','red-flag');
+  let talks=0;e.ctx.BoxScenes.scenes.townHall={};
+  e.node('#mayor').click=()=>talks++;
+  send('mayor');send('mayor');assert.equal(e.trips.length,1);assert.equal(talks,0);
+  await e.loadAssets();e.tick(e.ctx.BoxTravel.profiles.default.duration+50);await flush();
+  assert.equal(e.ctx.BoxScenes.current,'townHall');assert.equal(talks,1);assert.equal(e.requests.length,0);
+  const alt=sagaRoute('canvas/playhouse/index.html?v=video-207','4','red-flag');
+  alt.send('station');assert.equal(alt.scope.frame(),alt.frame);
+});
+
+test('只从红旗宝典出发的本局退出后回到宝典，重复退出、换场、掉线和普通开局均不复开',async()=>{
+  const url='canvas/red-flag/index.html?v=video-238';
+  for(const mode of ['button','message','disconnect','scene','replaced','normal']){
+    const plain=mode==='normal';
+    const {e,scope,send}=sagaRoute(plain?'canvas/scoreboard/index.html?v=video-206':url,'coffee2',plain?'scoreboard':'red-flag');
+    send('supperzzle');assert.equal(e.requests[0].path,'/api/session');
+    e.requests[0].resolve({profile:{...scope.saved(),scene:'coffee2'}});await flush();
+    const game=scope.frame();assert.equal(game.src,'canvas/supperzzle/index.html');game.contentWindow={};
+    const close=()=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+      origin:e.ctx.location.origin,source:game.contentWindow,data:{type:'box-world-close-game'}}));
+    if(mode==='disconnect')e.ctx.BoxOnline.ready=false;
+    if(mode==='scene'){e.ctx.BoxScenes.load('1');e.ctx.BoxScenes.load('coffee2');}
+    if(mode==='replaced')e.ctx.BoxGame.openFrame('canvas/medals/index.html?v=video-238','荣誉墙');
+    if(mode==='button'||mode==='replaced')e.node('#game2 .close').onclick();
+    close();close();
+    assert.equal(scope.frame(),null);
+    if(['button','message'].includes(mode)){
+      assert.deepEqual(e.requests.map(r=>r.path),['/api/session','/api/session']);
+      e.requests[1].resolve({profile:{...scope.saved(),scene:'coffee2'}});await flush();
+      assert.equal(scope.frame()?.src,url);e.node('#game2 .close').onclick();await flush();
+      assert.equal(e.requests.length,2);assert.equal(scope.frame(),null);
+    }else assert.equal(e.requests.length,1,mode);
+  }
+});
+
+test('从小家看市长来信先确认，取消、切换主人或关闭面板均不离开',async()=>{
+ for(const action of ['cancel','owner','close','yes']){
+  const {e,scope,frame}=sagaRoute(archiveSrc,'home','medals');
+  let resolve,owner='123456';
+  e.ctx.BoxSocial={close(){},ownerForScene:id=>id==='home'?owner:null};
+  e.ctx.swal=options=>{assert.equal(options.buttons[1],'去车站');return new Promise(r=>resolve=r);};
+  e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,
+   data:{type:'box-world:news-flag',target:{account:e.serverProfile.account,server:3,scene:'home'}}}));
+  assert.equal(e.ctx.BoxScenes.current,'home');
+  if(action==='owner')owner='222222';
+  if(action==='close')e.ctx.BoxGame.closePanels();
+  resolve(action!=='cancel');await flush();
+  assert.equal(e.ctx.BoxScenes.current,action==='yes'?'1':'home');
+  assert.equal(scope.frame(),null);
+  assert.equal(e.requests.length,0);
+ }
 });

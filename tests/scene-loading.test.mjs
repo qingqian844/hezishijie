@@ -853,3 +853,29 @@ test('格子屋仅在玩家打开装扮大赛时加载展厅；共享请求和�
   const same=h.context.BoxRoomFair;vm.runInContext(source,h.context);assert.equal(same,h.context.BoxRoomFair);
   tags[1].onload();await retry;await api.prepareRoomFair();assert.equal(tags.length,2);
 });
+
+test('牧场和小家按需预备各自脚本，重复到达、加载失败和只预取不激活玩法',async()=>{
+  const h=harness(),doc=h.context.document,prepare=h.context.BoxSceneLoading.prepareStyles,tags=[];
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  const marker=doc.createElement('meta');marker.id='lifeActivitiesAnchor';h.body.append(marker);
+  assert.ok(html.includes('id="'+marker.id+'"'));doc.head={appendChild:tag=>tags.push(tag)};
+  for(const room of ['1','bookshop','farm','gamehall'])await prepare(room);
+  assert.equal(tags.length,0);
+  const ranch=prepare('ranch'),home=prepare('home'),early=prepare('homeEarly');
+  assert.deepEqual(tags.map(t=>t.src.split('?')[0]),['local-oath.js','local-dream.js']);
+  tags[0].onerror();await assert.rejects(ranch,/桃园结义/);
+  const retry=prepare('ranch');assert.equal(tags.length,3);
+  const listening=[],add=h.context.addEventListener;
+  h.context.addEventListener=(...args)=>{listening.push(args[0]);return add(...args);};
+  for(const [i,key] of [[1,'BoxDream'],[2,'BoxOath']]){
+    const url=tags[i].src,name=url.split('?')[0];
+    assert.ok(!html.includes(name));assert.ok(!gameEntry.includes('/legacy/'+url));assert.ok(game.includes('/legacy/'+url));
+    const code=fs.readFileSync(path.join(legacy,name),'utf8');
+    vm.runInContext(code,h.context);const api=h.context[key];assert.equal(typeof api.init,'function');
+    vm.runInContext(code,h.context);assert.equal(h.context[key],api);tags[i].onload();
+  }
+  await Promise.all([retry,home,early]);await prepare('homeEarly');await prepare('ranch');
+  assert.equal(tags.length,3);assert.deepEqual(listening,[]);assert.equal(h.context.BoxOath.initialized,false);
+});
