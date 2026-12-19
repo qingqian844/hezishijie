@@ -117,7 +117,7 @@
     root.BoxGame?.closePanels();close();
     if(item.target==='camera'){
       root.BoxGame?.stop?.();
-      root.BoxGame?.openFrame('canvas/moodnote/index.html?v=video-206#camera','照相机');return;
+      root.BoxGame?.openFrame('canvas/moodnote/index.html?v=video-218#camera','照相机');return;
     }
     const layer=node('div','magic-aim'),cursor=picture(item.icon,'magic-cursor');
     const prompt=node('div','magic-instruction');

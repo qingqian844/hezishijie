@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {checkDrawing} from './studio-sketches.mjs';
 import {cameraPrint} from './camera-store.mjs';
 const PAGE_SIZE=20,DAY_MS=86400000,OFFSET_MS=8*3600000,MAX=Number.MAX_SAFE_INTEGER,MAX_DATE=8640000000000000-OFFSET_MS;
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -46,6 +47,10 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
       post_id INTEGER PRIMARY KEY REFERENCES mood_bread_posts(id) ON DELETE CASCADE,
       serial INTEGER NOT NULL REFERENCES camera_photos(serial) ON DELETE CASCADE) STRICT;
       CREATE INDEX IF NOT EXISTS mood_photo_source ON mood_bread_photos(serial);
+      CREATE TABLE IF NOT EXISTS mood_bread_drawings(
+      post_id INTEGER PRIMARY KEY REFERENCES mood_bread_posts(id) ON DELETE CASCADE,
+      work_id TEXT NOT NULL REFERENCES studio_works(id) ON DELETE CASCADE) STRICT;
+      CREATE INDEX IF NOT EXISTS mood_drawing_source ON mood_bread_drawings(work_id);
       CREATE TABLE IF NOT EXISTS mood_bread_likes(
       post_id INTEGER NOT NULL REFERENCES mood_bread_posts(id) ON DELETE CASCADE,
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,created_at INTEGER NOT NULL CHECK(created_at>=0),
@@ -75,9 +80,31 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
   // Do not expose an album cursor, precise shutter time, room or visit owner.
   const shared=db.prepare(`SELECT c.* FROM mood_bread_photos b JOIN camera_photos c ON c.serial=b.serial
     WHERE b.post_id=? AND c.account=?`);
+  // Store a reference, not a copy. Recheck both sides at read time, even for
+  // receipts: a withdrawn drawing must disappear without removing the bread.
+  const approved="w.channel='paint' AND w.state='approved' AND w.content IS NOT NULL";
+  const linked=' FROM mood_bread_drawings b JOIN studio_works w ON w.id=b.work_id WHERE b.post_id=? AND w.account=? AND '+approved;
+  function getMoodDrawings(account){
+    return transaction(()=>{
+      requireProfile(account);
+      const drawings=db.prepare('SELECT id,content FROM studio_works w WHERE account=? AND '+approved+
+        ' ORDER BY submitted_at DESC,id LIMIT 12').all(account)
+        .map(({id,content})=>({id,lines:checkDrawing(JSON.parse(content))}));
+      return {account,drawings};
+    });
+  }
+  function getMoodDrawing(account,postId){
+    if(!positive(postId))fail(400,'MOOD_BREAD_POST','请选择有效的心情面包');
+    return transaction(()=>{
+      requireProfile(account);
+      const row=publicRow(account,postId),art=row&&one('SELECT w.content'+linked,row.id,row.author);
+      if(!art)fail(404,'MOOD_BREAD_NOT_FOUND','这张涂鸦已不可见，请刷新面包墙。');
+      return {account,postId,lines:checkDrawing(JSON.parse(art.content))};
+    });
+  }
   function attachment(row){
     const print=shared.get(row.id,row.author);
-    if(!print)return {};
+    if(!print)return one('SELECT 1'+linked,row.id,row.author)?{drawing:true}:{};
     const {takenAt,...photo}=cameraPrint(print);
     return {photo:{...photo,date:dayFor(takenAt).dayKey}};
   }
@@ -114,7 +141,7 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
   function actionBody(body){
     if(!plain(body)||!['bake','like'].includes(body.action))fail(400,'MOOD_BREAD_FIELDS','请选择心情面包操作');
     const required=body.action==='bake'?['action','text','mood','requestId']:['action','postId','liked','requestId'];
-    fields(body,body.action==='bake'?[...required,'photoId']:required,required);
+    fields(body,body.action==='bake'?[...required,'photoId','drawingId']:required,required);
     if(typeof body.requestId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_.:-]{7,79}$/.test(body.requestId))fail(400,'MOOD_BREAD_REQUEST','心情面包请求编号无效');
     if(body.action==='bake'){
       const text=acceptedText(body.text);if(text===null)fail(400,'MOOD_BREAD_TEXT','心情内容限1到40个字，请勿使用控制字符');
@@ -124,6 +151,11 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
         if(typeof body.photoId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(body.photoId))
           fail(400,'MOOD_BREAD_PHOTO','请从自己的相册里选择一张相片。');
         intent.photoId=body.photoId;
+      }
+      if(Object.hasOwn(body,'drawingId')){
+        if(intent.photoId||typeof body.drawingId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(body.drawingId))
+          fail(400,'MOOD_BREAD_DRAWING','只能选一张自己的已展示涂鸦或旅行照。');
+        intent.drawingId=body.drawingId;
       }
       return intent;
     }
@@ -142,7 +174,10 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
         if(!viewer(account,day).canBake)fail(409,'MOOD_BREAD_TODAY_DONE','今天已经烤过一片了，明天再来');nextPostId();
         const photo=intent.photoId&&one('SELECT serial FROM camera_photos WHERE account=? AND photo_id=?',account,intent.photoId);
         if(intent.photoId&&!photo)fail(409,'MOOD_BREAD_PHOTO','这张相片不在你的相册，请重新选择。');
+        if(intent.drawingId&&!one('SELECT 1 FROM studio_works w WHERE id=? AND account=? AND '+approved,intent.drawingId,account))
+          fail(409,'MOOD_BREAD_DRAWING','这张涂鸦不在你的已展示作品中，请重新选择。');
         postId=Number(run("INSERT INTO mood_bread_posts(author,quota_key,created_at,mood,text,status,day_key,origin) VALUES(?,?,?,?,?,'visible',?,'native')",account,day.dayKey,time,intent.mood,intent.text,day.dayKey).lastInsertRowid);
+        if(intent.drawingId)run('INSERT INTO mood_bread_drawings(post_id,work_id) VALUES(?,?)',postId,intent.drawingId);
         if(photo)run('INSERT INTO mood_bread_photos(post_id,serial) VALUES(?,?)',postId,photo.serial);
         bump();
       }else{
@@ -195,5 +230,5 @@ export function createMoodBreadStore({db,one,run,transaction,now=Date.now,requir
     const {account,text,context={}}=job||{};if(job?.channel!=='dreamText'||context.field!=='moodBread'||!positive(context.id)||typeof account!=='string'||typeof text!=='string')return {profiles:[],notifyAccounts:[]};
     return transaction(()=>{const row=one("SELECT id FROM mood_bread_posts WHERE id=? AND author=? AND text=? AND status='visible'",context.id,account,text);if(row){run("UPDATE mood_bread_posts SET status='retracted',text='[内容已撤回]',retracted_at=? WHERE id=?",at(),row.id);bump();}return {profiles:[],notifyAccounts:[account]};});
   }
-  return {getMoodBread,moodBreadAction,retractMoodBread,importLegacyMoodBread,getMoodBreadImportStatus,isHistoricalMoodBread};
+  return {getMoodBread,getMoodDrawings,getMoodDrawing,moodBreadAction,retractMoodBread,importLegacyMoodBread,getMoodBreadImportStatus,isHistoricalMoodBread};
 }

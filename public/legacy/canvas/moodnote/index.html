@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>心情面包机</title>
 <link rel="stylesheet" href="style.css?v=video-173">
-<link rel="stylesheet" href="album.css?v=video-178">
+<link rel="stylesheet" href="album.css?v=video-218">
 <link rel="stylesheet" href="../scoreboard/scoreboard.css?v=video-206">
 <script src="/legacy/local-audio.js"></script></head>
 <body>
@@ -14,7 +14,7 @@
   <header id="bar">
     <h1>心情面包机</h1>
     <p>把今天的心情烤成面包，和全服的小盒子分享。</p>
-    <nav id="albumNav" aria-label="游戏与留影"><button id="openRanks" type="button" disabled>游戏榜</button><button id="openAlbum" type="button" disabled>我的相册</button><button id="openCamera" type="button" disabled>拍照</button></nav>
+    <nav id="albumNav" aria-label="游戏与留影"><button id="openRanks" type="button" disabled>游戏榜</button><button id="openDrawings" type="button" disabled>我的涂鸦</button><button id="openAlbum" type="button" disabled>我的相册</button><button id="openCamera" type="button" disabled>拍照</button></nav>
     <button id="closeBtn" aria-label="关闭面包机" title="关闭">×</button>
   </header>
 
@@ -109,6 +109,12 @@
   <footer id="studioHint" role="status"></footer>
 </dialog>
 
+<dialog id="drawings" class="postcard" aria-labelledby="drawTitle">
+  <header><h2 id="drawTitle">我的涂鸦</h2><button type="button" id="drawBack" autofocus>返回面包机</button></header>
+  <p id="drawHint" role="status"></p>
+  <div id="drawGrid"></div>
+</dialog>
+
 <dialog id="shareCheck" class="postcard" aria-labelledby="checkTitle">
   <h2 id="checkTitle">要把这张旅行照和心情一起发到全服吗？</h2>
   <canvas id="checkPaper" width="536" height="372" aria-label="发布前确认照片"></canvas>
@@ -126,6 +132,7 @@
 
 <dialog id="gameRanks" class="league" aria-label="小游戏风云榜"></dialog>
 <script src="../scoreboard/scoreboard.js?v=video-206"></script>
-<script src="app.js?v=video-206"></script>
+<script src="../paint/strokes.js?v=video-218"></script>
+<script src="app.js?v=video-218"></script>
 </body>
 </html>

@@ -19,12 +19,12 @@ async function start({canBake=true,hash='#puzzle'}={}){
   const BoxAPI={requireSession:async()=>profile,getProfile:()=>profile,refresh:async()=>profile,request:(url,opts)=>{
     calls.push({url,opts});return new Promise(resolve=>queue.push(resolve));
   }};
-  const win={addEventListener:(key,fn)=>events[key]=fn,parent:{},crypto};
+  const win={BoxStrokes:{paper:lines=>({lines,setAttribute(){}})},addEventListener:(key,fn)=>events[key]=fn,parent:{},crypto};
   const reply=async data=>{assert.ok(queue.length);queue.shift()(data);await tick();};
   vm.runInNewContext(fs.readFileSync(base+'app.js','utf8'),{window:win,BoxAPI,location:{hash},AbortController,crypto,
     document:{addEventListener(){},getElementById:id=>el[id],createElement:()=>new Node()},setInterval(){},clearInterval(){}});
   await tick();
-  await reply({viewer:{account:profile.account,canBake},wall:{scope:'mine',revision:1,items:[]}});
+  await reply({viewer:{account:profile.account,canBake},wall:{scope:hash.startsWith('#drawing-')?'all':'mine',revision:1,items:[]}});
   return {win,el,events,profile,calls,reply,card:{...profile,book:{card:'我和密语拍档拼好了梦乡！'}}};
 }
 
@@ -70,4 +70,35 @@ test('推推游戏榜 · 打开和返回不发布、不覆盖草稿，退出账�
   el.openRanks.onclick();events['box:profile']({detail:{account:'其他'}});
   assert.equal(el.text.value,'');assert.ok(!el.gameRanks.open);assert.ok(el.openRanks.disabled);
   assert.deepEqual(calls.map(c=>c.url),['/api/mood-bread?scope=mine']);
+});
+
+test('涂鸦推推 · 画室到草稿，只认服务器本人返回的画，选图后还要预览和确认',async()=>{
+ const id='11111111-2222-3333-4444-555555555555',hash='#drawing-'+id;
+ const {el,calls,reply,profile}=await start({hash});
+ assert.deepEqual(calls.map(v=>v.url),['/api/mood-bread?scope=all','/api/mood-bread/drawings']);
+ const art={account:profile.account,drawings:[{id,lines:[['#443300',5,15,12]]}]};
+ await reply(art);assert.equal(el.photoDraft.hidden,false);
+ assert.equal(el.draftPaper.width,720);assert.equal(el.draftPaper.height,540);
+ el.text.value='花开啦';el.bake.onclick();
+ assert.equal(el.shareCheck.open,true);assert.match(el.checkTitle.textContent,/涂鸦/);
+ el.keepDraft.onclick();assert.equal(calls.length,2);
+ el.removePhoto.onclick();assert.equal(el.photoDraft.hidden,true);
+ el.openDrawings.onclick();await reply(art);
+ el.drawGrid.children[0].onclick();assert.equal(el.drawings.open,false);
+ el.bake.onclick();el.shareNow.onclick();el.shareNow.onclick();await tick();
+ const writes=calls.filter(c=>c.opts.method==='POST');
+ assert.equal(writes.length,1);
+ const {requestId,...intent}=writes[0].opts.body;
+ assert.ok(requestId);assert.deepEqual(intent,{action:'bake',text:'花开啦',mood:1,drawingId:id});
+});
+test('涂鸦推推 · 取消取画、切换账号、作品已撤回及今日已烤都不能代发',async()=>{
+ const id='11111111-2222-3333-4444-555555555555',hash='#drawing-'+id;
+ const {el,calls,reply,profile}=await start({hash});
+ await reply({account:profile.account,drawings:[]});assert.match(el.hint.textContent,/不可用/);
+ el.openDrawings.onclick();el.drawBack.onclick();await reply({account:profile.account,drawings:[{id}]});
+ assert.equal(el.drawGrid.children.length,0);
+ el.openDrawings.onclick();await reply({account:'other',drawings:[{id}]});
+ assert.equal(el.bake.disabled,true);
+ assert.ok(calls.every(c=>!c.opts.method));
+ const used=await start({hash,canBake:false});assert.equal(used.calls.length,1);assert.ok(used.el.openDrawings.disabled);
 });

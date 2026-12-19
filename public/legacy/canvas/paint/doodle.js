@@ -10,26 +10,8 @@
   const weight=lines=>lines.reduce((n,l)=>n+l.length/2-1,0);
   const length=()=>behind.length+marks.length+border.length;
   const strokes=()=>[...behind,...marks,...border];
-  function segment(g,line,from=2){
-    const [color,width]=line,x=line[from],y=line[from+1];
-    g.fillStyle=g.strokeStyle=color;g.lineWidth=width;g.lineCap=g.lineJoin='round';
-    g.beginPath();
-    if(line.length===from+2){
-      g.arc(x,y,width/2,0,Math.PI*2);g.fill();
-    }else{
-      g.moveTo(x,y);for(let i=from+2;i<line.length;i+=2)g.lineTo(line[i],line[i+1]);
-      g.stroke();
-    }
-  }
-  function render(g,lines){
-    g.fillStyle='#fff';g.fillRect(0,0,720,540);
-    for(const line of lines)segment(g,line);
-  }
-  function draw(node,work){
-    const c=document.createElement('canvas');c.width=720;c.height=540;
-    c.setAttribute('aria-label',work.title);
-    render(c.getContext('2d'),work.content);node.replaceChildren(c);
-  }
+  const {segment,render,paper}=window.BoxStrokes;
+  function draw(node,work){node.replaceChildren(paper(work.content,work.title));}
   const canSubmit=()=>marks.some(l=>l[0]!=='#ffffff')||Object.values(base.colors).some(c=>c!=='#ffffff');
   function refresh(){
     const eraser=brush==='eraser';

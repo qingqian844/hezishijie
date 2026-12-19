@@ -88,3 +88,13 @@
 @media(max-width:420px){.postcard{padding:10px}#shareNow{margin-left:6px}.postcard button{font-size:13px;padding:6px 8px}}
 
 #checkPaper[hidden]{display:none}
+
+#drawings{width:710px;color:#582d08}
+#drawings #drawHint{font-size:16px;margin:12px 0}
+#drawGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px}
+#drawGrid button{background:#fff9e4;color:#6d3819;padding:8px;border:2px solid #bc762a;white-space:normal;max-width:315px;justify-self:center}
+#drawGrid canvas{display:block;width:100%;height:auto;border:1px solid #daa86a;margin-bottom:5px}
+#drawGrid button:is(:hover,:focus-visible){border-color:#117263;color:#085e52;background:#e1ffe8}
+.toast .viewPrint.drawing{padding:6px 13px;background:#fff0c7;border-color:#b88036;color:#73330d}
+#publicPaper .drawing{max-width:min(100%,98vh)}
+@media(max-width:760px){#albumNav:not([hidden]){flex-wrap:wrap;position:static;margin:6px 0}}

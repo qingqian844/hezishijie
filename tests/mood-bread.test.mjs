@@ -127,3 +127,74 @@ test('照片推推 · 附件写入失败回滚文字、限额和审核，原快�
   const res=await (await activityApi(t,x))(a,'mood-bread/action',bake);
   assert.equal(res.post.photo.direction,6);assert.equal(res.replayed,false);
 });
+
+const doodle=(a,n=0)=>a.act({action:'submit',forReview:true,requestId:'bread_doodle_'+n,content:[['#123456',3,n+200,150,25,25]]}).work;
+const review=(x,art,state='approved')=>x.db.prepare('UPDATE studio_works SET state=?,reviewed_at=? WHERE id=?').run(state,x.now(),art.id);
+test('涂鸦推推 · 只取本人已上墙的画，文字、名额和附件一起保存，公开按面包读图',async t=>{
+ const x=sceneActivity(t),a=x.player('彩笔'),b=x.player('线条'),http=await activityApi(t,x);
+ const art=doodle(a),more=doodle(a,1),hidden=doodle(a,2),denied=doodle(a,3),other=doodle(b);
+ review(x,art);review(x,more);review(x,denied,'rejected');review(x,other);
+ const story=x.player('绘本','book','story');
+ const tale=story.act({action:'submit',forReview:true,requestId:'story_instead',content:{title:'下雨了',text:'小树叶在水里游了一圈，变成了小鱼。'}}).work;
+ review(x,tale);a.visit('7');b.visit('1');
+ const mine='mood-bread/drawings',view='mood-bread/drawing?postId=',action='mood-bread/action';
+ const body={action:'bake',text:'画一阵风',mood:2,requestId:'bake_with_drawing',drawingId:art.id};
+ assert.equal((await http(null,mine)).status,401);
+ const r=await http(a,mine);
+ assert.equal(r.status,200);assert.equal(r.account,a.account);
+ assert.deepEqual(r.drawings.map(k=>k.id).sort(),[art.id,more.id].sort());
+ assert.deepEqual(r.drawings.find(k=>k.id===art.id),{id:art.id,lines:art.content});
+ assert.deepEqual((await http(b,mine)).drawings,[{id:other.id,lines:other.content}]);
+ for(const key of [mine+'?account='+a.account,view+'0',view+'1&postId=2',view+'1e0',view+'01',view+'1&other=x'])
+   assert.equal((await http(b,key)).status,400,key);
+ for(const patch of [{drawingId:1},{drawingId:''},{drawingId:null},{drawingId:[art.id]},{lines:art.content},{photoId:art.id}]){
+   assert.equal((await http(a,action,{...body,...patch})).status,400);
+ }
+ for(const {id} of [other,hidden,denied,tale])assert.equal((await http(a,action,{...body,drawingId:id})).code,'MOOD_BREAD_DRAWING');
+ assert.equal((await http(story,action,{...body,drawingId:tale.id})).code,'MOOD_BREAD_DRAWING');
+ assert.equal((await http(a,'mood-bread')).viewer.canBake,true);
+ const post=await http(a,action,body),url=view+post.postId;
+ assert.equal(post.status,200);assert.equal(post.post.drawing,true);assert.ok(!post.post.photo);
+ assert.deepEqual(await http(b,url),{status:200,postId:post.postId,account:b.account,lines:art.content});
+ for(const query of ['','?scope=today','?scope=mine']){
+  const wall=await http(query.endsWith('mine')?a:b,'mood-bread'+query);
+  assert.equal(wall.wall.items[0].drawing,true);
+  for(const secret of [art.id,other.id,'#123456','drawingId','studio_works'])assert.ok(!JSON.stringify(wall).includes(secret));
+ }
+ assert.equal((await http(a,action,body)).replayed,true);
+ assert.equal((await http(a,action,{...body,drawingId:more.id})).code,'MOOD_BREAD_REQUEST_REUSED');
+ assert.equal((await http(a,action,{...body,requestId:'one_more'})).code,'MOOD_BREAD_TODAY_DONE');
+ assert.equal(x.db.prepare('SELECT count(*) n FROM mood_bread_drawings').get().n,1);
+ assert.equal(x.db.prepare("SELECT count(*) n FROM moderation_jobs WHERE event_id=?").get('moodBread:'+post.postId).n,1);
+ x.store.blockFriend(a.account,b.account);
+ assert.equal((await http(b,url)).status,404);
+ x.store.unblockFriend(a.account,b.account);
+ assert.equal((await http(b,url)).status,200);
+ review(x,art,'rejected');
+ assert.equal((await http(b,url)).status,404);
+ assert.equal((await http(a,action,body)).post.drawing,undefined);
+ assert.equal((await http(b,'mood-bread')).wall.items[0].text,body.text);
+});
+test('涂鸦推推 · 撤画留字，撤文不公开画，操作失败不占每日名额',async t=>{
+ const x=sceneActivity(t),a=x.player('小画家'),b=x.player('路人','1'),http=await activityApi(t,x),art=doodle(a);
+ const bake={action:'bake',text:'风车',mood:4,drawingId:art.id,requestId:'bread_and_wind'};
+ review(x,art);
+ const send=()=>x.store.moodBreadAction(a.account,bake);
+ x.db.exec("CREATE TRIGGER ink_fail BEFORE INSERT ON mood_bread_drawings BEGIN SELECT RAISE(ABORT,'no drawing'); END");
+ assert.throws(send,/no drawing/);x.db.exec('DROP TRIGGER ink_fail');
+ assert.equal(x.store.getMoodBread(a.account).viewer.canBake,true);
+ assert.equal(x.store.getMoodBread(b.account).wall.total,0);
+ const p=send(),url=id=>'mood-bread/drawing?postId='+id;
+ assert.equal((await http(b,url(p.postId))).status,200);
+ x.store.retractMoodBread({channel:'dreamText',account:a.account,text:bake.text,context:{field:'moodBread',id:p.postId}});
+ assert.equal((await http(b,url(p.postId))).status,404);assert.equal(send().post,null);
+ x.tick(86400000);
+ const next=x.store.moodBreadAction(a.account,{...bake,requestId:'take_two'});
+ a.withdraw(art.id);
+ assert.equal((await http(a,url(next.postId))).status,404);
+ assert.equal((await http(b,url(next.postId))).status,404);
+ const wall=await http(b,'mood-bread');
+ assert.equal(wall.wall.items.length,1);
+ assert.equal(wall.wall.items[0].text,bake.text);assert.ok(!wall.wall.items[0].drawing);
+ assert.deepEqual((await http(a,'mood-bread/drawings')).drawings,[]);
+});

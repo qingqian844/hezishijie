@@ -135,7 +135,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/yard':['GET'],'/api/yard/hive':['GET'],'/api/yard/action':['POST']});
       Object.assign(routes,{'/api/home/models':['GET'],'/api/home/visitors':['GET'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
       Object.assign(routes,{'/api/private-chats':['GET'],'/api/private-chats/thread':['GET'],'/api/private-chats/send':['POST'],'/api/private-chats/read':['POST']});
-      Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/action':['POST']});
+      Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/drawings':['GET'],'/api/mood-bread/drawing':['GET'],'/api/mood-bread/action':['POST']});
       Object.assign(routes,{'/api/backpack':['GET'],'/api/backpack/title':['PATCH']});
       Object.assign(routes,{'/api/parties':['GET'],'/api/parties/action':['POST']});
       Object.assign(routes,{'/api/galaxy':['GET'],'/api/galaxy/pick':['POST'],'/api/galaxy/catalog':['GET']});
@@ -338,6 +338,13 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
           throw new ApiError(400,'CAMERA_CURSOR','相册分页信息无效');
         throttle('photo-read:'+account,{limit:120,windowMs:60000});
         json(res,200,store.getCamera(account,{sessionId:session.sessionId},params.get('before')??undefined));return true;
+      }
+      if(path==='/api/mood-bread/drawings'||path==='/api/mood-bread/drawing'){
+        const query=new URL(req.url,'http://local').searchParams,list=path.endsWith('/drawings');
+        if(list?query.size:query.size!==1||!/^[1-9][0-9]{0,15}$/.test(query.get('postId')||''))
+          throw new ApiError(400,'MOOD_BREAD_FIELDS','请选择面包墙上的涂鸦');
+        throttle(`mood-bread-art:${account}`,{limit:30,windowMs:60000});
+        json(res,200,list?store.getMoodDrawings(account):store.getMoodDrawing(account,Number(query.get('postId'))));return true;
       }
       if(path==='/api/mood-bread'){
         const query=new URL(req.url,'http://local').searchParams;

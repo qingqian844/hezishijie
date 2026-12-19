@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const puzzle=location.hash==='#puzzle'&&window.parent!==window;
 let owner=null,closed=false,mode=puzzle||location.hash==='#mine'?'mine':'all',mood=1,viewer=null,wall=null,cursor=null,back=[],epoch=0,read=0,revision=-1,busy=false,pending=null;
 let serverTime=Date.now(),clockAt=Date.now(),activeRead=null,navPending=false,observedAccount=null;
-let ranking=null,album=null,photoId=null,review=null,displaying=null;
+let ranking=null,album=null,photoId=null,drawingId=null,sketchRequest=null,review=null,displaying=null;
 const nodes=new Map(),controllers=new Set();
 const integer=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=min&&v<=max?v:null;
 const face=v=>{v=integer(v,1,10)||1;return '/legacy/UI/emoji/emoji'+v+(v>7?'.gif':'.svg');};
@@ -17,7 +17,9 @@ $('draftBtn').hidden=!puzzle&&(location.hash!=='#mine'||window.parent===window);
 if(puzzle)$('draftBtn').textContent='带入推推卡';
 const canShare=()=>valid()&&!!viewer?.canBake&&!busy&&!pending&&!navPending;
 function copyTo(id,source){
- const canvas=$(id),ctx=canvas.getContext('2d');
+ const canvas=$(id);
+ canvas.width=drawingId?720:536;canvas.height=drawingId?540:372;
+ const ctx=canvas.getContext('2d');
  ctx.clearRect(0,0,canvas.width,canvas.height);
  if(source)ctx.drawImage(source,0,0,canvas.width,canvas.height);
 }
@@ -25,11 +27,13 @@ function cancelReview(){
  review=null;
  $('shareCheck').close();copyTo('checkPaper',null);$('shareText').textContent='';
 }
-function changePicture(id,paper){
+function changePicture(id,paper,drawing=false){
  cancelReview();
- photoId=id;copyTo('draftPaper',paper);
+ drawingId=drawing?id:null;photoId=drawing?null:id;
+ $('draftPaper').setAttribute('aria-label',drawing?'准备分享的涂鸦':'准备分享的旅行照');
+ copyTo('draftPaper',paper);
  $('toaster').hidden=!!id;$('photoDraft').hidden=!id;
- $('machineTip').textContent=id?'已选旅行照 · 发布后全服可见':'选个表情，写句今天';
+ $('machineTip').textContent=drawingId?'已选涂鸦 · 发布后全服可见':id?'已选旅行照 · 发布后全服可见':'选个表情，写句今天';
 }
 function attach(id,paper){
  if(!canShare()||!id)return false;
@@ -38,8 +42,50 @@ function attach(id,paper){
 }
 $('removePhoto').onclick=()=>{
  if(!valid()||pending||busy)return;
- changePicture(null);controls();message('已取消配图，相册里的原照还在。');
+ message(drawingId?'已取消配图，画室里的原画还在。':'已取消配图，相册里的原照还在。');changePicture(null);controls();
 };
+function closeDrawings(){
+ sketchRequest?.abort();sketchRequest=null;$('drawGrid').replaceChildren();
+ $('drawings').close();controls();
+}
+$('drawBack').onclick=closeDrawings;
+$('drawings').oncancel=e=>{e.preventDefault();closeDrawings();};
+async function openDrawings(wanted=''){
+ if(!canShare()||review||sketchRequest||window.parent===window)return;
+ const direct=!!wanted,job=sketchRequest=new AbortController(),hint=$('drawHint');
+ controls();
+ const live=()=>sketchRequest===job&&valid()&&(direct||$('drawings').open);
+ if(!direct){hint.textContent='正在取画…';$('drawings').showModal();}
+ const note=value=>{if(direct)message(value);else hint.textContent=value;};
+ function pick(id,paper){
+  if(!live()||!canShare()||review)return;
+  changePicture(id,paper,true);closeDrawings();controls();
+  message('涂鸦已放进草稿。写下心情，确认后才会发到全服。');$('text').focus();
+ }
+ try{
+  const data=await request('/api/mood-bread/drawings',undefined,job);
+  if(!live())return;
+  if(data.account!==owner){stop('登录账号已变化，请重新打开面包机。');return;}
+  if(!canShare()){note('今天已烤过面包，明天再来吧。');return;}
+  if(direct){
+   const art=data.drawings.find(d=>d.id===wanted);
+   if(art)pick(art.id,window.BoxStrokes.paper(art.lines,'我的涂鸦'));
+   else note('这张涂鸦已不可用。可以从「我的涂鸦」另选。');
+   return;
+  }
+  note(data.drawings.length?'选一张放进草稿，替换已有配图。确认发布后全服可见。':'还没有已展示的涂鸦。去画室投稿，通过审核后就能在这里配图啦！');
+  for(const [i,art] of data.drawings.entries()){
+   const b=document.createElement('button'),paper=window.BoxStrokes.paper(art.lines,'涂鸦 '+(i+1));
+   b.type='button';b.setAttribute('aria-label','选用涂鸦 '+(i+1));paper.setAttribute('aria-hidden','true');
+   b.append(paper,'选用第 '+(i+1)+' 张');b.onclick=()=>pick(art.id,paper);$('drawGrid').append(b);
+  }
+ }catch(e){
+  if(!live())return;
+  if(e.status===401)stop('登录已失效，请重新登录。');
+  else note('暂时没有取到画，请从「我的涂鸦」重试。');
+ }finally{if(direct&&sketchRequest===job){sketchRequest=null;controls();}}
+}
+$('openDrawings').onclick=()=>openDrawings();
 function clearPrint(){
  displaying=null;$('publicPaper').replaceChildren();$('wallCaption').textContent=$('wallStory').textContent='';
  $('printWall').close();
@@ -47,29 +93,43 @@ function clearPrint(){
 $('closePrint').onclick=clearPrint;
 $('printWall').oncancel=e=>{e.preventDefault();clearPrint();};
 async function viewPrint(p,n){
- if(!valid()||!p.photo||!n.el.isConnected||$('printWall').open)return;
+ if(!valid()||(!p.photo&&!p.drawing)||!n.el.isConnected||$('printWall').open)return;
  const job=displaying={card:n};
  const current=()=>valid()&&displaying===job&&$('printWall').open;
  const paper=$('publicPaper');
- $('wallCaption').textContent=n.who.textContent+'的旅行照 · '+p.photo.date;
+ $('closePrint').textContent=p.drawing?'收起涂鸦':'收起旅行照';
+ $('wallCaption').textContent=n.who.textContent+(p.drawing?'的涂鸦':'的旅行照 · '+p.photo.date);
  $('wallStory').textContent=n.txt.textContent;
- paper.textContent='正在冲洗照片…';$('printWall').showModal();
+ paper.textContent=p.drawing?'正在取画…':'正在冲洗照片…';$('printWall').showModal();
  try{
+  if(p.drawing){
+   const result=await request('/api/mood-bread/drawing?postId='+n.id);
+   if(!current())return;
+   if(result.account!==owner){stop('登录账号已变化，请重新打开面包机。');return;}
+   if(result.postId!==n.id)throw Error();
+   const c=window.BoxStrokes.paper(result.lines,'涂鸦原图');c.className='drawing';paper.replaceChildren(c);return;
+  }
   const {printPhoto}=await import('./print.js?v=video-196');
   if(!current())return;
   const result=await printPhoto({...p.photo,takenAt:Date.parse(p.photo.date+'T00:00:00+08:00')});
   if(!current())return;
   result.setAttribute('aria-label','旅行照原图');
   paper.replaceChildren(result);
- }catch{if(current())paper.textContent='暂时无法冲洗这张旅行照，请稍后再试。';}
+ }catch(e){
+  if(!current())return;
+  if(e.status===401){stop('登录已失效，请重新登录。');return;}
+  paper.textContent=p.drawing?'暂时看不到这张涂鸦，请刷新面包墙。':'暂时无法冲洗这张旅行照，请稍后再试。';
+ }
 }
 function controls(){
  album?.refresh();
+ $('openDrawings').disabled=!canShare()||!!sketchRequest;
+ if($('drawings').open&&!viewer?.canBake)closeDrawings();
  if(review&&!canShare())cancelReview();
  $('removePhoto').disabled=busy||closed||!!pending;
- $('openRanks').disabled=$('openAlbum').disabled=$('openCamera').disabled=closed||!owner||busy||!!pending;
- $('bake').disabled=closed||!owner||busy||navPending||!viewer||pending?.action==='like'||(!viewer.canBake&&pending?.action!=='bake');
- $('bake').textContent=busy?'正在提交…':pending?.action==='bake'?'重试发布':viewer&&!viewer.canBake?'今天已烤':photoId||puzzle?'发布预览':'烤一片';
+ $('openRanks').disabled=$('openAlbum').disabled=$('openCamera').disabled=closed||!owner||busy||!!pending||!!sketchRequest;
+ $('bake').disabled=!!sketchRequest||closed||!owner||busy||navPending||!viewer||pending?.action==='like'||(!viewer.canBake&&pending?.action!=='bake');
+ $('bake').textContent=busy?'正在提交…':pending?.action==='bake'?'重试发布':viewer&&!viewer.canBake?'今天已烤':photoId||drawingId||puzzle?'发布预览':'烤一片';
  $('text').disabled=closed||busy||!!pending;
  $('retryAction').hidden=closed||pending?.action!=='like';$('retryAction').disabled=busy||navPending;
  $('moods').querySelectorAll('button').forEach(b=>{b.disabled=closed||busy||!!pending;});
@@ -84,7 +144,7 @@ function controls(){
  $('draftBtn').disabled=closed||!owner||busy||!!pending||!viewer?.canBake||!!$('text').value;
  nodes.forEach(n=>{n.like.disabled=closed||busy||navPending||!!pending&&pending.postId!==n.id;});
 }
-function stop(reason){if(closed)return;closed=true;ranking?.close();album?.destroy();changePicture(null);clearPrint();$('text').value='';epoch++;read++;controllers.forEach(c=>c.abort());controllers.clear();clearInterval(timer);nodes.clear();$('feed').replaceChildren();$('count').textContent='';status(reason||'页面已关闭');controls();}
+function stop(reason){if(closed)return;closed=true;ranking?.close();album?.destroy();closeDrawings();changePicture(null);clearPrint();$('text').value='';epoch++;read++;controllers.forEach(c=>c.abort());controllers.clear();clearInterval(timer);nodes.clear();$('feed').replaceChildren();$('count').textContent='';status(reason||'页面已关闭');controls();}
 function errorText(e){return ({MOOD_BREAD_TODAY_DONE:'今天已经烤过一片啦，明天再来。',MOOD_BREAD_TEXT:'请写下 1～40 个字的心情。',MOOD_BREAD_NOT_FOUND:'这片面包已不可见，请刷新面包墙。',MOOD_BREAD_REQUEST_REUSED:'请求内容已变化，请重新打开面包机。'})[e.code]||e.message||'连接失败，请稍后重试。';}
 function nonce(){if(window.crypto?.randomUUID)return crypto.randomUUID();if(!window.crypto?.getRandomValues)throw Error('浏览器不支持安全发布，请升级浏览器。');return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');}
 async function request(path,options,controller){const c=controller||new AbortController();controllers.add(c);try{return await BoxAPI.request(path,{...options,signal:c.signal,adoptProfile:false});}finally{controllers.delete(c);}}
@@ -102,10 +162,12 @@ function render(items){
   const key='public:'+id;if(wanted.has(key))return;wanted.add(key);let n=nodes.get(key);if(!n){n=card();nodes.set(key,n);}
   n.id=id;n.el.className='toast'+(p.isMine?' mine':'');const src=face(p.mood);if(n.img.getAttribute('src')!==src)n.img.src=src;
   n.who.textContent=String(p.author?.name||'小盒子')+(p.isMine?'（我）':'');n.txt.textContent=typeof p.text==='string'?p.text:'';
-  n.view.hidden=!p.photo;
-  n.view.setAttribute('aria-label','查看'+n.who.textContent+'的旅行照');
-  n.view.onclick=p.photo?()=>viewPrint(p,n):null;
-  if(!p.photo&&displaying?.card===n)clearPrint();
+  n.view.hidden=!p.photo&&!p.drawing;
+  n.view.classList.toggle('drawing',!!p.drawing);
+  n.view.textContent=p.drawing?'看涂鸦':'看旅行照';
+  n.view.setAttribute('aria-label','查看'+n.who.textContent+(p.drawing?'的涂鸦':'的旅行照'));
+  n.view.onclick=p.photo||p.drawing?()=>viewPrint(p,n):null;
+  if(n.view.hidden&&displaying?.card===n)clearPrint();
   const at=p.createdAt;n.time.textContent=mode==='mine'&&typeof p.dayKey==='string'?p.dayKey:integer(at)!==null?age(at):'';n.time.title=typeof p.dayKey==='string'?p.dayKey:'';
   {const count=integer(p.likeCount)||0;n.like.textContent=(p.likedByMe?'♥ ':'♡ ')+count;n.like.className='like'+(p.likedByMe?' liked':'');n.like.setAttribute('aria-label',(p.likedByMe?'取消点赞':'点赞')+'，'+count+' 人点赞');n.like.setAttribute('aria-pressed',String(!!p.likedByMe));n.like.onclick=()=>act({action:'like',postId:p.id,liked:!p.likedByMe});}
   ordered.push(n.el);
@@ -145,21 +207,22 @@ async function act(body){
  finally{busy=false;controls();}
 }
 async function select(nextMode){
- if(closed||busy||!Object.hasOwn(tabs,nextMode)||mode===nextMode)return;mode=nextMode;epoch++;read++;if(activeRead){activeRead.abort();activeRead=null;}navPending=false;nodes.clear();$('feed').replaceChildren();cursor=null;back=[];wall=null;$('count').textContent='';$('feed').scrollTop=0;controls();
+ if(closed||busy||!Object.hasOwn(tabs,nextMode)||mode===nextMode)return;clearPrint();mode=nextMode;epoch++;read++;if(activeRead){activeRead.abort();activeRead=null;}navPending=false;nodes.clear();$('feed').replaceChildren();cursor=null;back=[];wall=null;$('count').textContent='';$('feed').scrollTop=0;controls();
  return load(true);
 }
 for(let m=1;m<=10;m++){const button=document.createElement('button'),img=document.createElement('img');button.type='button';button.setAttribute('aria-label','心情 '+m);button.dataset.mood=String(m);img.src=face(m);img.alt='';button.append(img);if(m===1)button.className='on';button.onclick=()=>{mood=m;$('moods').querySelectorAll('button').forEach(b=>{b.className=Number(b.dataset.mood)===mood?'on':'';});$('loafFace').src=face(mood);};$('moods').append(button);}
 $('bake').onclick=()=>{
  if(pending?.action==='bake'){act(pending);return;}
- if(!canShare()||review)return;
+ if(!canShare()||review||sketchRequest)return;
  const text=$('text').value.trim();
  if(!text||Array.from(text).length>40){message('请写下 1～40 个字的心情。');return;}
- if(!photoId&&!puzzle){act({action:'bake',text,mood});return;}
- review={action:'bake',text,mood,...photoId?{photoId}:{}};
- $('checkTitle').textContent=photoId?'要把这张旅行照和心情一起发到全服吗？':'要把这张推推卡发到全服吗？';
- $('checkPaper').hidden=!photoId;
- $('checkCopy').textContent=photoId?'使用今天的面包名额，不再消耗相机。相册里的其他照片不会公开。':'使用今天的面包名额。只发布上面的文字和你选的表情。';
- if(photoId)copyTo('checkPaper',$('draftPaper'));
+ if(!photoId&&!drawingId&&!puzzle){act({action:'bake',text,mood});return;}
+ review={action:'bake',text,mood,...photoId?{photoId}:drawingId?{drawingId}:{}};
+ $('checkTitle').textContent=drawingId?'要把这张涂鸦和心情一起发到全服吗？':photoId?'要把这张旅行照和心情一起发到全服吗？':'要把这张推推卡发到全服吗？';
+ $('checkPaper').hidden=!photoId&&!drawingId;
+ $('checkPaper').setAttribute('aria-label',drawingId?'发布前确认涂鸦':'发布前确认照片');
+ $('checkCopy').textContent=drawingId?'使用今天的面包名额。撤回画室原作后，面包上也会收起这张图，文字保留。':photoId?'使用今天的面包名额，不再消耗相机。相册里的其他照片不会公开。':'使用今天的面包名额。只发布上面的文字和你选的表情。';
+ if(photoId||drawingId)copyTo('checkPaper',$('draftPaper'));
  $('shareText').textContent=text;$('shareCheck').showModal();
 };
 $('keepDraft').onclick=cancelReview;
@@ -206,7 +269,7 @@ $('draftBtn').onclick=()=>{
 };
 $('latest').onclick=()=>navigate(null,[]);$('next').onclick=()=>{if(wall?.nextCursor)navigate(wall.nextCursor,back.concat([cursor||wall.cursor]));};$('prev').onclick=()=>{if(back.length)navigate(back[back.length-1],back.slice(0,-1));};
 function closeApp(){stop();if(window.parent!==window)window.parent.postMessage({type:'box-world-close-game'},location.origin);}
-$('closeBtn').onclick=closeApp;window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gameRanks').open&&!$('studio').open&&!$('printWall').open&&!$('shareCheck').open)closeApp();});window.addEventListener('pagehide',()=>stop());
+$('closeBtn').onclick=closeApp;window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gameRanks').open&&!$('studio').open&&!$('printWall').open&&!$('drawings').open&&!$('shareCheck').open)closeApp();});window.addEventListener('pagehide',()=>stop());
 function identity(account){if(!account||owner&&account!==owner||observedAccount&&account!==observedAccount){stop('账号已变化，请重新打开面包机。');return;}observedAccount=account;}
 window.addEventListener('box:profile',e=>identity(e.detail?.account));
 window.addEventListener('storage',e=>{if(e.key===null){stop('登录已变化，请重新打开面包机。');return;}if(e.key==='box-world-profile'){try{identity(JSON.parse(e.newValue)?.account);}catch(_){stop('登录已变化，请重新打开面包机。');}}});
@@ -232,6 +295,10 @@ $('albumNav').hidden=window.parent===window;
 message('所有面包全服可见，往期内容也在墙上；每天可以新烤一片。');controls();
 BoxAPI.requireSession().then(p=>{if(closed)return;if(!p?.account)throw Error('请先登录');owner=p.account;controls();if(location.hash==='#camera')openPhoto('shoot');
  return load(true).then(ok=>{
+  if(ok&&valid()&&/^#drawing-[a-f0-9-]{36}$/.test(location.hash)&&window.parent!==window){
+   if(viewer?.canBake)return openDrawings(location.hash.slice(9));
+   message('今天已烤过面包啦，明天再来分享涂鸦。');
+  }
   if(puzzle&&ok&&valid()){
    if(viewer?.canBake)return fillCard();
    message('今天已经烤过面包啦，明天再来发推推卡。');

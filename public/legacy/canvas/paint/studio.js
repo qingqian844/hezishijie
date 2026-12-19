@@ -63,6 +63,7 @@
       draw($('display'),work,true);
       $('caption').textContent=work.title+' · '+states[work.state];
       $('withdraw').hidden=!work.mine;
+      if(channel==='paint')$('shareDrawing').hidden=!owner||!work.mine||work.state!=='approved';
       show(submitted?'投稿成功！可在「我的作品」查看审核结果。':work.state==='lesson'?(channel==='story'?'示范故事由书屋提供。':'示范作品由画室提供。'):'');
     }
     function list(isMine=false,index=1,category=filter){
@@ -112,10 +113,17 @@
     topics?.mount(topic=>list(mine,1,topic));
     $('no').onclick=cancel;
     $('yes').onclick=()=>{const confirm=onConfirm;cancel();confirm?.();};
+    if(channel==='paint')$('shareDrawing').onclick=()=>{
+      if(!owner||!active()||pending||onConfirm||screen!=='view'||!entry?.mine||entry.state!=='approved')return;
+      const id=entry.id;
+      confirmAction('前往面包机将关闭画室，未保存的画纸会丢失。涂鸦只会放进草稿，写好心情再确认发布。','去配图',()=>{
+        if(active())host.postMessage({type:'box-world:share-drawing',account:owner.account,server:owner.server,id},location.origin);
+      });
+    };
     $('withdraw').onclick=()=>{
       if(!entry?.mine)return;
       const id=entry.id;
-      confirmAction('撤回后将从展示墙和我的作品中移除，不能恢复。','确认撤回',()=>perform({action:'withdraw',id},()=>{
+      confirmAction('撤回后将从展示墙和我的作品中移除，不能恢复。'+(channel==='paint'?'面包墙也将不再展示这张图。':''),'确认撤回',()=>perform({action:'withdraw',id},()=>{
         entry=null;go('edit');show('作品已撤回。');
       }));
     };

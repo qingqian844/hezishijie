@@ -213,7 +213,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 心情面包可选旅行照
 
 - 发面包 `action=bake` 允许额外传一个 `photoId`，取自本人相册的 `photos[].id`。不接受代传构图、图片或地址，不传仍是普通面包。配图和正文共用一份日额度及审核，同一请求编号不能更换配图；选图、取消和分享不扣照相机。
-- 仅可见的带图面包有 `photo`：`scene,skin,hat,x,y,direction,zoom,frame,date`（拍摄日，北京时间），没有相册编号、访问凭据、精确拍摄时间或其他相片。图片由客户端使用游戏资源还原。
+- 也可用 `drawingId` 配一张画室本人已审核展示的涂鸦，与 `photoId` 二选一。配图列表 `GET /api/mood-bread/drawings` 仅返回本人已展示的 `drawings[{id,lines}]`。有可见涂鸦的面包仅标注 `drawing:true`；点开时 `GET /api/mood-bread/drawing?postId=正整数` 返回 `account`（当前查看者）、`postId` 和 `lines`。不受理作品号直读；屏蔽任一方、撤文、撤画或退回后不再提供笔迹。不另计画室任务。
+- 仅可见的旅行照面包有 `photo`：`scene,skin,hat,x,y,direction,zoom,frame,date`（拍摄日，北京时间），没有相册编号、访问凭据、精确拍摄时间或其他相片。图片由客户端使用游戏资源还原。
 
 ### 新春广场 · 跑跑小红包
 

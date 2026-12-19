@@ -30,7 +30,7 @@ function open(hash='',channel='paint'){
   const root={parent:host,BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{requests.push({url,...opts});replies.push({resolve,reject});})},
     addEventListener:(type,fn)=>events[type]=fn,removeEventListener:type=>delete events[type]};
   const document={body:new Node(),getElementById:id=>ids[id],createElement:()=>new Node(),querySelectorAll:()=>[]};
-  vm.runInNewContext(channel==='reader'?read('reader.js'):read('studio.js')+'\n'+(channel==='paint'?read('art-kit.js')+'\n'+read('doodle.js'):read('story.js')),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
+  vm.runInNewContext(channel==='reader'?read('reader.js'):read('studio.js')+'\n'+(channel==='paint'?read('art-kit.js')+'\n'+read('strokes.js')+'\n'+read('doodle.js'):read('story.js')),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
   const point=(type,x,y,options={})=>ids.cavs.listeners[type]({type,clientX:x,clientY:y,pointerId:1,button:0,preventDefault(){},...options});
   const reply=async data=>{replies.shift().resolve({...owner,channel,...data});await tick();};
   return {ids,events,requests,point,reply,commands,adopted,host,owner,downloads,fail:async()=>{replies.shift().reject(Error('已断开'));await tick();}};
@@ -298,4 +298,18 @@ test('只套边框、载入画稿或使用橡皮都不算自己的作品',()=>{
  const e=open('#stone');chooseKit(e,'frames','flower');e.ids.eraser.click();
  e.point('pointerdown',55,80);e.point('pointerup',75,90);
  assert.equal(e.ids.submit.disabled,true);assert.equal(e.requests.length,0);
+});
+
+test('只有本人已展示的涂鸦可以配到推推，离开画纸先确认，取消不发送',async()=>{
+ const {ids,reply,host,owner}=open(),calls=[];host.postMessage=data=>calls.push(data);
+ for(const [mine,state] of [[true,'pending'],[true,'rejected'],[false,'approved'],[true,'approved']]){
+  const work={id:'draw-1',mine,state,title:'我的画',content:[['#336633',2,100,50]]};
+  ids.all.click();await reply({works:[work],mine:false,page:1,pages:1});
+  ids.grid.children[0].click();await reply({work});
+  assert.equal(ids.shareDrawing.hidden,!(mine&&state==='approved'));
+  if(ids.shareDrawing.hidden){ids.shareDrawing.click();assert.notEqual(ids.check.hidden,false);}
+ }
+ ids.shareDrawing.click();assert.match(ids.checkNote.textContent,/未保存/);
+ ids.no.click();assert.equal(calls.length,0);ids.shareDrawing.click();ids.yes.click();
+ assert.deepEqual(JSON.parse(JSON.stringify(calls)),[{type:'box-world:share-drawing',account:owner.account,server:owner.server,id:'draw-1'}]);
 });

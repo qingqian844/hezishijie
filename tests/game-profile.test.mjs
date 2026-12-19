@@ -874,6 +874,19 @@ test('创意工厂画石头和两期盒报的画纸只在真正到达画室时�
    e.ctx.BoxOnline.room.scene='paintingRoom';scope.signal();
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'paintingRoom'}});await flush();
-   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-217#'+mode);assert.equal(e.requests.length,1);
+   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-218#'+mode);assert.equal(e.requests.length,1);
+ }
+});
+
+test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不带笔迹，不代发',()=>{
+ const id='8e969ec2-12ed-4466-aaa3-1c52be8b1acc';
+ for(const src of ['canvas/paint/index.html?v=video-218#color','canvas/paint/index.html?v=video-218#gallery','canvas/paint/story.html']){
+  const {e,scope,frame}=sagaRoute(src,'paintingRoom','doodle');
+  const data={account:e.serverProfile.account,server:3,type:'box-world:share-drawing',id};
+  const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
+  send({account:'old'});send({server:1});send({id:'?text=不可代发'});send({},{source:{}});send({},{origin:'null'});
+  assert.equal(scope.frame(),frame);
+  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-218#drawing-'+id:src);
+  assert.equal(e.requests.length,0);
  }
 });
