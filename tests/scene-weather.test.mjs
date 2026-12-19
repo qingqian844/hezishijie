@@ -88,3 +88,29 @@ test('上线获得服务端游戏钟，换图重校，不把本地浏览器时�
  for(const c of [a,b])assert.equal((await c.join('coffee')).gameTime,noon+7*H);
  s.advance(noon+8*H);assert.equal((await a.join('6')).gameTime,noon+8*H);
 });
+
+test('路易88按北京时间轮换城西、码头、海滩，另两处寄售箱可用，跨日刷新标签且不重绘整图',()=>{
+ const booths=[['3','lu88West'],['matou','lu88Pier'],['beach','lu88Beach']].map(([id,key])=>{
+  const w=weather(id),node=w.box.querySelector('#'+key);assert.ok(node,key);
+  return {...w,key,node,id};
+ });
+ const midnight=Date.parse('2026-12-19T00:00:00+08:00');
+ const days=new Set();
+ for(let day=0;day<3;day++){
+  let hosts=0,destination;
+  for(const w of booths){
+   const time=midnight+(day+1)*24*H-10;
+   w.ready(time);
+   const trunk=w.node.classList.contains('lu-trunk');
+   if(!trunk){days.add(w.id);hosts++;}
+   assert.equal(w.node.getAttribute('aria-label'),trunk?'路易88的寄售箱':'路易88');
+   assert.equal(w.node.querySelector('.npcSceneName').textContent,trunk?'寄售箱':'路易88');
+   destination??=w.node.dataset.destination;assert.equal(w.node.dataset.destination,destination);
+   w.tick();assert.equal(w.box.querySelector('#'+w.key),w.node);
+   if(!trunk)assert.equal(w.node.getAttribute('aria-label'),'路易88的寄售箱');
+  }
+  assert.equal(hosts,1);
+ }
+ assert.equal(days.size,3);
+ for(const w of booths){w.load('coffee2');assert.equal(w.timers.size,0);}
+});

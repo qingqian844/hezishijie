@@ -25,7 +25,8 @@
   function draw(){
     $('refresh').disabled=busy;
     $('yeast').hidden=!host.BoxGame?.openRaft;
-    $('yeast').disabled=busy||!!selected||!!pending;
+    $('provisions').hidden=!['matou','beach'].includes(owner?.scene)||!host.BoxGame?.openIsland;
+    $('provisions').disabled=$('yeast').disabled=busy||!!selected||!!pending;
     $('sell').hidden=$('cancel').hidden=!selected;
     $('sell').disabled=$('cancel').disabled=busy;
     $('sell').textContent=busy?'正在核对…':pending?'查收回执':'确认出售';
@@ -33,7 +34,7 @@
     $('goods').replaceChildren();
     if(!model)return;
     $('hint').textContent=!model.enrolled?'不用加入隐卫，也能卖老蜜琥珀。普通琥珀请送到银行。':
-      model.scene==='3'?'「城西轶事」只收隐卫材料。卖老蜜琥珀不计任务哦！':'海滩也收材料，城西轶事请到城西寄售箱办理。';
+      model.scene==='3'?'「城西轶事」只收隐卫材料。卖老蜜琥珀不计任务哦！':'这里也收材料，城西轶事请到城西办理。';
     for(const row of available()){
       const gem=row.itemId===amberId,unit=gem?'颗':'份';
       const card=node('div'),image=node('img'),desc=node('div');
@@ -50,7 +51,7 @@
     }
   }
   async function update(body){
-    if(busy||!here()){if(!busy)notice('请从巴拉布城西或海滩的收购摊进入。',true);return;}
+    if(busy||!here()){if(!busy)notice('请从城西、码头或海滩的收购摊进入。',true);return;}
     busy=true;draw();notice(body?'正在核对材料…':'正在数背包里的材料…');
     try{
       const reply=await api.request('/api/kunta/'+(body?'action':'merchant'),{
@@ -83,6 +84,9 @@
     const uncertain=!!pending;selected=pending=null;
     if(uncertain){model=null;update();return;}
     draw();notice('材料还在背包里。');
+  };
+  $('provisions').onclick=()=>{
+    if(here()&&!busy&&!selected&&!pending&&!$('provisions').hidden)host.BoxGame.openIsland('supplies','路易88 · 探险补给');
   };
   $('yeast').onclick=()=>{if(here()&&!busy&&!selected&&!pending)host.BoxGame?.openRaft?.('stall');};
   $('refresh').onclick=()=>{if(!busy&&here()){selected=pending=null;update();}};

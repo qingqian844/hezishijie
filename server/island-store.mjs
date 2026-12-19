@@ -7,6 +7,7 @@ import {count,take,give,fail,invalid} from './island-inventory.mjs';
 
 const requestFields=new Map([
   ...journalFields,
+  ['resupply',['item','quantity','unitPrice','scene','server']],
   ['buy',['item','quantity']],['exchange',['item','quantity']],
   ['start',['game','boost']],['finish',['game','round','moves']]
 ]);
@@ -16,7 +17,10 @@ function validate(body){
   if(!fields||Array.isArray(body)||typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||
     Object.keys(body).length!==fields.length+2||!fields.every(key=>Object.hasOwn(body,key)))invalid();
   if(journalFields.has(action))return fields;
-  if(action==='buy'||action==='exchange'){
+  if(action==='resupply'){
+    if(!['matou','beach'].includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<=0||
+      !supplies.includes(item)||quantity!==1||body.unitPrice!==islandItem(item).price)invalid();
+  }else if(action==='buy'||action==='exchange'){
     if(!(action==='buy'?supplies:tokens).includes(item)||!Number.isInteger(quantity)||quantity<1||quantity>99)invalid();
   }else{
     const trip=fieldTrips.some(a=>a.key===game);
@@ -67,9 +71,11 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
     const activity=activities.find(a=>a.key===game);
     const trip=fieldTrips.find(a=>a.key===game);
     const event=journalFields.has(action);
-    const room=event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
+    const stall=action==='resupply';
+    const room=stall?body.scene:event?journalRoom(body):trip?.room||activity?.room||(action==='buy'?'termitarium':'bank');
     return transaction(()=>{
       const p=current(account,ctx,room),bag=p.inventory.items;
+      if(stall&&(p.server!==body.server||p.visitOwner||p.visitTeamId))fail('ROOM','请回到刚才的路易88补给摊。');
       const prior=one('SELECT receipt FROM island_receipts WHERE account=? AND request_id=?',account,requestId);
       if(prior){
         const saved=JSON.parse(prior.receipt);
@@ -79,9 +85,9 @@ export function createIslandStore({sagaRound,db,one,run,transaction,now,requireP
       }
       const receipt={...body,at:now(),changed:false};
       if(event)journal.perform(p,receipt);
-      else if(action==='buy'||action==='exchange'){
+      else if(stall||action==='buy'||action==='exchange'){
         const cost=islandItem(item).price*quantity;
-        if(action==='buy'){
+        if(stall||action==='buy'){
           if(p.coins<cost)fail('COINS','随身盒币不够，请先到银行取款。');
           give(bag,item,quantity);receipt.coins=-cost;
         }else{

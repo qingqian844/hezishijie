@@ -252,9 +252,9 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
  function idle(account){if(isKuntaBusy(account)||isOtherCombatBusy(account))fail(409,'KUNTA_BUSY','请先结束当前修炼或好友挑战');}
  function atMerchant(p,context,request=p){
   const live=context?.sessionId&&getLiveActor(p.account,{sessionId:context.sessionId});
-  if(!live||!['3','beach'].includes(p.scene)||p.visitOwner||p.visitTeamId||
+  if(!live||!['3','beach','matou'].includes(p.scene)||p.visitOwner||p.visitTeamId||
     p.scene!==live.scene||p.server!==live.server||p.scene!==request.scene||p.server!==request.server)
-   fail(409,'KUNTA_MERCHANT_SCENE','请在巴拉布城西或海滩重新找路易88');
+   fail(409,'KUNTA_MERCHANT_SCENE','请在城西、码头或海滩重新找路易88');
  }
  // 12115 是矿石，不是隐卫材料。使用矿场同一份库存和定价，不能推进 1032。
  const honey=row=>Array.isArray(row)&&mineralFor(row[0])===HONEY_AMBER;

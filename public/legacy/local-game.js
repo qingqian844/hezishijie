@@ -1518,7 +1518,7 @@
           }
           finishNpcTicket(ticket);return;
         }
-        if(id==='lu88West'&&context.scene==='3'||id==='lu88Beach'&&context.scene==='beach'){
+        if(id==='lu88West'&&context.scene==='3'||id==='lu88Beach'&&context.scene==='beach'||id==='lu88Pier'&&context.scene==='matou'){
           if(npcTicketCurrent(ticket)){
             stop();
             if(i===0)window.onSceneHotspot('lu88Sale',text);
@@ -1837,7 +1837,7 @@
     if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
       stop();return drawingDesk(id==='doodleShow'?'gallery':'',label);
     }
-    if(id==='lu88Sale'&&['3','beach'].includes(scene)){
+    if(id==='lu88Sale'&&['3','beach','matou'].includes(scene)){
       stop();return openYinweiFrame('canvas/yinwei/merchant.html','路易88的收购摊',scene);
     }
     if(id==='momoOasis'&&scene==='oasis'){

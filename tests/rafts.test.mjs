@@ -143,3 +143,11 @@ test('先返回的一端不会让同伴错过结局，各自回到大厅后清�
   assert.equal(read(q).room.result,r.result);assert.deepEqual(read(q).room.crew,r.crew);
   q.visit('3');assert.equal(db.prepare('SELECT COUNT(*) AS n FROM raft_rooms').get().n,0);
 });
+
+test('码头补给只卖发酵粉，不可在陆地上创建木筏房间',t=>{
+  const {p,act,read}=boats(t);p.visit('matou');
+  const b={action:'buy',quantity:1,requestId:randomUUID()},coins=read(p).coins;
+  assert.equal(act(p,b).items['12100'],1);assert.equal(act(p,b).replayed,true);
+  assert.equal(read(p).coins,coins-10);assert.throws(()=>act(p,create()),{code:'RAFT_SEA'});
+  p.visit('beach');assert.equal(read(p).items['12100'],1);
+});

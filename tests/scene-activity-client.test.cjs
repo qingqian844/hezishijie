@@ -176,3 +176,17 @@ test('路易88 · 不是隐卫也可卖老蜜琥珀，独立确认数量、重�
  await ok({...reply,replayed:true});assert.equal(adopted.length,1);assert.equal(ids.wallet.textContent,String(merchant.coins));
  assert.match(ids.status.textContent,/上次交易.+老蜜琥珀.+2000/);assert.doesNotMatch(ids.status.textContent,/城西轶事/);
 });
+
+test('路易88 · 两岸可往返探险补给；寄售箱确认出售时不允许换柜台，城西仍能买发酵粉',async()=>{
+ for(const scene of ['3','matou','beach']){
+  const p={account:'7618441',scene,server:1},e=panel('yinwei','merchant',p),opened=[];
+  e.host.BoxGame={openIsland:key=>opened.push(key),openRaft:key=>opened.push(key)};
+  await e.ok({...p,enrolled:true,coins:400,revision:1,offers:[{itemId:'64000001',price:3,name:'橡皮筋',count:1}]});
+  assert.equal(e.ids.provisions.hidden,scene==='3');
+  e.ids.goods.children[0].children.at(-1).click();
+  e.ids.provisions.onclick();e.ids.yeast.onclick();assert.deepEqual(opened,[]);
+  e.ids.cancel.click();e.ids.provisions.click();e.ids.yeast.click();
+  assert.deepEqual(opened,scene==='3'?['stall']:['supplies','stall']);
+  e.host.BoxScenes.current='inn';e.ids.provisions.onclick();assert.equal(opened.at(-1),'stall');
+ }
+});

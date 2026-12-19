@@ -226,3 +226,14 @@ test('老蜜琥珀 · 异场、访客、乱价、空库存、重复和记账失�
  const r=await send(body);assert.equal(r.status,200);assert.equal(r.advanced,false);
  assert.equal(a.progress().status,'active');assert.equal(a.profile().coins,wallet+2000);assert.deepEqual(guard().dojo,{...dojo,coins:wallet+2000});
 });
+
+test('码头能收货但不能把城西轶事做完；转场后旧交易不能复用',async t=>{
+  const {a,read,sale,send,guard}=await merchant(t);
+  a.visit('matou');const before=await read();
+  assert.equal(before.scene,'matou');assert.equal(before.enrolled,true);
+  const req=sale({scene:'matou'}),done=await send(req);
+  assert.equal(done.status,200);assert.equal(done.advanced,false);
+  assert.equal(done.merchant.coins,before.coins+3);assert.equal(guard().dojo.bands,4);
+  a.visit('3');assert.equal((await send(req)).status,409);
+  assert.equal((await send(sale())).advanced,true);
+});

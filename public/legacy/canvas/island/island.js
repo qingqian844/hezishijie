@@ -10,14 +10,18 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
   const sameBody=(body,receipt)=>!body||Object.keys(body).every(k=>JSON.stringify(body[k])===JSON.stringify(receipt?.[k]));
   root.BoxCounter({path:'/api/island',
     watch:p=>[p.coins,p.inventory?.items],
-    changes:(d,b)=>d.receipt.changed&&!d.replayed,
+    changes:(d,b)=>d.receipt.changed&&(!d.replayed||b.action==='resupply'),
     verify:(d,b,same)=>same(d.island)&&d.island.rule==='local-island-v1'&&
       ['games','items','supplies','tokens','camps'].every(k=>Array.isArray(d.island[k]))&&
       ['posts','trips','fossils'].every(k=>Array.isArray(d.island.journal?.[k]))&&
-      sameBody(b,d.receipt)&&(!b||typeof d.receipt.changed==='boolean'),
+      sameBody(b,d.receipt)&&(!b||typeof d.receipt.changed==='boolean')&&
+      (b?.action!=='resupply'||d.receipt.changed&&d.receipt.coins===-b.unitPrice&&
+        d.island.scene===b.scene&&d.island.server===b.server&&d.island.supplies.includes(b.item)&&
+        d.island.items.some(row=>row.id===b.item&&row.price===b.unitPrice)),
     draw(ctx){
       const {$,source,scene,body,list,nav,el,note,check,send,button,go,refresh}=ctx;
       const {island:v,receipt:r,profile:p}=source;
+      const coast=scene==='matou'||scene==='beach';
       const item=id=>v.items.find(i=>i.id===id);
       const j=v.journal;
       const task=key=>j.fossils.find(f=>f.piece===key);
@@ -29,6 +33,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       const tab=(name,key,box=nav)=>button(box,name,()=>show(key),'quiet');
       const bar=()=>{
         if(page!=='guide')tab('探险罗盘','guide');
+        if(coast&&page==='guide')tab('探险补给','supplies');
         tab('复活图鉴','revive');
         if(page!=='score')tab('龙牙 VS 土贝','score');
         if(page!=='bag')tab('行囊','bag');
@@ -44,6 +49,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         if(post(next))return exchange(post(next));
         if(trip(next))return field(trip(next));
         if(next==='score')return scores();
+        if(next==='supplies'&&coast)return counter(true,true);
         if(next==='shop'||next==='bank')return counter(next==='shop');
         if(next==='bag')return bag();
         if(game(next))return challenge(game(next));
@@ -107,23 +113,37 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
         note('在公民背包里点击岛上物品，也能随时打开罗盘。');
         bar();
       }
-      function counter(shop){
-        const room=shop?'termitarium':'bank',here=scene===room;
-        $('title').textContent=(shop?'蚂蚁商城':'龙牙土贝兑换')+' · '+p.coins+' 盒币';
-        list.className='packs counter';
+      function counter(shop,stall=false){
+        const room=shop?'termitarium':'bank',here=stall||scene===room;
+        $('title').textContent=(stall?'路易88 · 探险补给':shop?'蚂蚁商城':'龙牙土贝兑换')+' · '+p.coins+' 盒币';
+        list.className=stall?'packs pier':'packs counter';
         for(const id of (shop?v.supplies:v.tokens)){
           const i=item(id);
-          const row=card(i.icon,i.name+' × '+i.quantity+'　每件 '+i.price+' 盒币',i.note);
+          const row=card(i.icon,i.name+' × '+i.quantity+(stall?'':'　每件 '+i.price+' 盒币'),i.note);
           if(!here)continue;
           for(const n of (shop?[1]:[...new Set([1,Math.max(1,Math.min(99,i.quantity))])])){
             const cost=n*i.price;
             const copy=shop?'花 '+cost+' 盒币购买 1 件'+i.name+'？':'用 '+n+' 枚'+i.name+'兑换 '+cost+' 盒币？';
-            button(row,(shop?'买 ':'兑 ')+n,()=>check(copy,{action:shop?'buy':'exchange',item:id,quantity:n},
+            const order=stall?{action:'resupply',item:id,quantity:1,unitPrice:i.price,scene,server:v.server}:
+              {action:shop?'buy':'exchange',item:id,quantity:n};
+            const buy=button(row,stall?cost+' 币':(shop?'买 ':'兑 ')+n,()=>check(copy,order,
               shop?'购买后放入普通道具，使用或交换前不会扣除。':'兑入随身钱包，不影响阵营积分。'),'',shop?p.coins<cost:i.quantity<n);
+            if(stall)buy.setAttribute('aria-label','购买'+i.name+'，'+cost+'盒币');
           }
         }
-        note(!here?'这里只能查看。请到'+places[room]+'点击'+(shop?'蚂蚁商城。':'龙牙土贝兑换。'):
+        if(stall){
+          note(p.coins<Math.min(...v.supplies.map(id=>item(id).price))?'盒币不足。四项岛上挑战也可以免费开始。':
+            '点击价格购买一件，确认后才扣盒币。四项挑战也能免费玩！');
+          $('rules').textContent='码头和海滩都能补给，商品和白蚁窝的蚂蚁商城同价。';
+          const host=root.parent.BoxGame;
+          if(host?.openYinweiFrame)button(nav,'回收购摊',()=>host.openYinweiFrame('canvas/yinwei/merchant.html','路易88的收购摊',scene),'quiet');
+          if(host?.openRaft)button(nav,'买发酵粉',()=>host.openRaft('stall'));
+          tab('探险罗盘','guide');button(nav,'返回场景',()=>go(),'quiet');
+          return;
+        }
+        note(!here?'这里只能查看。请到'+places[room]+'点击'+(shop?'蚂蚁商城，或在码头、海滩找路易88。':'龙牙土贝兑换。'):
           shop?'免费挑战不需要购买道具。道具局每局使用 1 件。':'每次最多兑换 99 枚。加入阵营前后获得的都可以换。');
+        if(shop&&coast)tab('探险补给','supplies');
         bar();
       }
       function chart(){
@@ -188,7 +208,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
           q.key==='stones'?'每场巨蚊兽胜利可以带走巨蚊石、古虾石各一枚。':
           j.mushroom.ready?'仙菇冒出头啦！本轮可采一次，约 '+wait+' 秒后消失。':'下一轮仙菇约 '+wait+' 秒后出现，请到时刷新。';
         const can=cost?cost.quantity>0:q.key==='fungus'?j.mushroom.ready:j.victory;
-        const guide=cost?cost.name+' × '+cost.quantity+'　去白蚁窝的蚂蚁商城购买。':
+        const guide=cost?cost.name+' × '+cost.quantity+'　去蚂蚁商城或码头、海滩的路易88处购买。':
           q.key==='fungus'?'魅影：看到仙菇就摘下来吧，陆行鲸很喜欢。':'去巨石阵选阵营戴好阵营帽，再到落水沟、火焰山或恐龙岛参战。';
         const row=el('div',null,'intro');
         row.append(image(gift.icon),el('h2',label),el('p',guide),el('p',gift.name+' × '+gift.quantity+(q.key==='stones'?'　古虾石 × '+item('12111').quantity:'')));
@@ -294,7 +314,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       if(body?.action==='revive')note('复活成功！'+task(body.piece).name+'醒来了，你得到了'+item(body.piece).name+'！');
       if(body?.action==='open')note('宝箱开启！龙骨神王已放进公民背包的盒帽栏。');
       if(body?.action==='finish')note((r.won?'挑战成功！已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+'。':'本局已结束，可以再次挑战！')+(r.sagaStage===8?' 「败走麦城」可回中央车站找烦不怕领奖。':''));
-      if(body?.action==='exchange'||body?.action==='buy')note(item(body.item).name+(body.action==='buy'?' +':' −')+body.quantity+'　盒币 '+(r.coins>0?'+':'')+r.coins+'　随身 '+p.coins+' 盒币');
+      if(['exchange','buy','resupply'].includes(body?.action))note((source.replayed?'已查到收据：':'')+item(body.item).name+(body.action==='exchange'?' −':' +')+body.quantity+'　盒币 '+(r.coins>0?'+':'')+r.coins+'　随身 '+p.coins+' 盒币');
     }
   });
 })(window);

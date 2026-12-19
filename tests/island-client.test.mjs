@@ -91,3 +91,25 @@ test('点旧场景的灯塔或潮池均可完整重放残局，走完才收取�
     await h.submit(true,{won:true,rewards:['12081']});assert.match(h.byId('hint').textContent,/汪汪鱼/);
   }
 });
+
+test('码头和海滩补给 · 取消不扣款，确认锁定场景和单价，重试用同一张收据，核对回包金额',async()=>{
+  for(const scene of ['matou','beach']){
+    const h=app(scene,'supplies');await h.send();
+    assert.match(h.byId('title').textContent,/路易88/);
+    const label='购买潜力谷，200盒币';
+    assert.ok(h.btn('购买爆炸冰激凌，200盒币'));
+    const stale=h.btn(label);stale.click();h.btn('再想想').click();stale.onclick();assert.equal(h.requests.length,1);
+    h.btn(label).click();h.btn('确定').click();
+    const sent=h.payload();
+    assert.deepEqual(sent,{action:'resupply',item:'12074',scene,server:1,unitPrice:200,quantity:1,requestId:sent.requestId});
+    h.pending.shift().reject(Error('补给收据中断'));await new Promise(r=>setImmediate(r));
+    h.btn('核对收据').click();assert.deepEqual(h.payload(),sent);
+    await h.send({...sent,changed:true,coins:-200},{replayed:true,profile:{...h.data.profile,coins:500,revision:5}});
+    assert.equal(h.adopted.length,1);assert.match(h.byId('hint').textContent,/已查到收据.*潜力谷.*500/);
+    h.btn(label).click();h.btn('确定').click();await h.submit(true,{coins:200});
+    assert.equal(h.adopted.length,1);assert.match(h.byId('hint').textContent,/没有核对上/);
+  }
+  const away=app('3','supplies');await away.send();assert.equal(away.btn('购买潜力谷，200盒币'),undefined);
+  const view=app('beach','guide');await view.send();view.btn('探险补给').click();
+  assert.ok(view.btn('购买潜力谷，200盒币'));
+});

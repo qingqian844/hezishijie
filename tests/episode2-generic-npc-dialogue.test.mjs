@@ -521,7 +521,8 @@ test('路易88：城西接收购摊与城西轶事；海滩不跳城西任务；
   visit('3');click('3','lu88West',1).click();click('3','lu88West',2).click();
   const old=click('3','lu88West',1);visit('beach');old.onclick();
   click('beach','lu88Beach',1).click();click('beach','lu88Beach',2).click();
-  assert.deepEqual(calls,['lu88Sale','lu88Sale']);assert.deepEqual(tasks,['1032']);
+  visit('matou');click('matou','lu88Pier',1).click();click('matou','lu88Pier',2).click();
+  assert.deepEqual(calls,['lu88Sale','lu88Sale','lu88Sale']);assert.deepEqual(tasks,['1032']);
   assert.equal(e.transport.length,0);
 });
 

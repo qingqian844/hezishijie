@@ -268,3 +268,29 @@ test('海滩宝箱缺末片、道具满、异地和重发都不吞材料，仙�
   assert.ok(act(body).replayed);assert.equal(quantity('12107'),1);
   assert.equal(read().journal.mushroom.ready,true);act({...body,requestId:id()});assert.equal(quantity('12107'),2);
 });
+
+test('路易88补给 · 两岸六件货与蚂蚁商城共价共库存，重发不重复扣款，不能串场或把配方材料当商品',async t=>{
+  const {x,p,act,set,read,quantity}=serve(t,'matou'),http=await activityApi(t,x);
+  set(q=>q.coins=1400);
+  const order=(item='12074',fields={})=>({action:'resupply',item,unitPrice:200,scene:'matou',server:1,quantity:1,requestId:id(),...fields});
+  const buy=body=>http(p,'island/action',body);
+  const goods=read().supplies;
+  assert.deepEqual(goods.slice().sort(),['12073','12074','12075','12076','12103','12104']);
+  for(const fields of [{unitPrice:1},{scene:'3'},{quantity:2},{quantity:0},{item:'12100'},{item:'12079'},{item:'12105'},{coins:0}]){
+    assert.equal((await buy(order(undefined,fields))).code,'ISLAND_INPUT');
+  }
+  for(const fields of [{server:2},{scene:'beach'}])assert.equal((await buy(order(undefined,fields))).code,'ISLAND_ROOM');
+  assert.equal(p.profile().coins,1400);
+  const one=order(),pair=await Promise.all([buy(one),buy(one)]);
+  assert.equal(pair.filter(r=>r.replayed).length,1);
+  assert.equal(quantity('12074'),1);assert.equal(p.profile().coins,1200);
+  assert.throws(()=>act({...one,item:'12073'}),{code:'ISLAND_CONFLICT'});
+  assert.throws(()=>act({action:'buy',item:'12074',quantity:1}),{code:'ISLAND_ROOM'});
+  p.visit('beach');assert.equal((await buy(one)).code,'ISLAND_ROOM');
+  for(const item of goods)assert.equal(act(order(item,{scene:'beach'})).receipt.coins,-200);
+  assert.equal(p.profile().coins,0);
+  assert.throws(()=>act(order('12074',{scene:'beach'})),{code:'ISLAND_COINS'});
+  p.visit('forest');assert.equal((await buy(order())).code,'ISLAND_ROOM');
+  assert.equal(quantity('12074'),2);start(act,'bird',true);assert.equal(quantity('12074'),1);
+  p.visit('termitarium');assert.equal(quantity('12103'),1);assert.equal(quantity('12104'),1);
+});

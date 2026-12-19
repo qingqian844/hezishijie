@@ -70,9 +70,9 @@ export function createRaftStore({db,one,run,transaction,now,requireProfile,persi
     CREATE INDEX IF NOT EXISTS raft_dates ON raft_receipts(at) WHERE changed=0;`);
   const current=(account,ctx)=>{
     const p=requireProfile(account),actor=ctx?.sessionId&&getLiveActor(account,{sessionId:ctx.sessionId});
-    if(!actor||p.scene!==actor.scene||p.server!==actor.server||!['beach','3'].includes(p.scene)||
+    if(!actor||p.scene!==actor.scene||p.server!==actor.server||p.visitOwner||p.visitTeamId||!['beach','3','matou'].includes(p.scene)||
        ctx.scene&&ctx.scene!==p.scene||ctx.server&&ctx.server!==p.server)
-      fail('PLACE','请回到海滩或巴拉布城西，等场景连接好再试。');
+      fail('PLACE','请回到海滩、码头或巴拉布城西，等场景连接好再试。');
     return p;
   };
   const roomOf=account=>one('SELECT r.*,m.seat FROM raft_rooms r JOIN raft_members m ON m.room=r.id WHERE m.account=? AND r.expires>?',account,now());

@@ -1204,6 +1204,11 @@
         "id": "strawPier",
         "type": 0,
         "label": "草船借箭"
+      },
+      {
+        "id": "lu88Pier",
+        "type": 0,
+        "label": "路易88"
       }
     ],
     "doors": [

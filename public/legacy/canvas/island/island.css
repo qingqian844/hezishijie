@@ -45,3 +45,9 @@ h1:before{content:'';display:inline-block;width:36px;height:36px;background:url(
 .light{background:#355765}.light .cell:disabled:not(.picked){background:#eaebce}
 .light .cell.pit:disabled:not(.picked){background:#27404e;color:#bbc7c0;box-shadow:none;border-color:#26302b}
 .light .picked{background:#ffcf57}
+
+.packs.pier{grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.pier .ticket{min-height:93px;gap:8px;padding:7px 10px}
+.pier .ticket b{font-size:17px}
+.pier .ticket button{padding:8px 12px}
+.pier .ticket small{margin-top:4px;color:#704321}
