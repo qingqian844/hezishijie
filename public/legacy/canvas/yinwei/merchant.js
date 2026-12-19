@@ -3,6 +3,7 @@
   const host=root.parent,$=id=>document.getElementById(id),api=root.BoxAPI,life=new AbortController();
   const profile=host===root?null:host.BoxAPI?.getProfile?.();
   const owner=profile&&{account:profile.account,scene:profile.scene,server:profile.server};
+  const amberId='old-honey-amber';
   const images={'64000001':'dojo-bands','64000002':'dojo-mud'};
   let model=null,selected=null,pending=null,busy=false,closed=false;
   function here(data){
@@ -20,6 +21,7 @@
     if(text!==undefined)el.textContent=text;
     return el;
   }
+  const available=()=>model?.amber?[...model.offers,model.amber]:model?.offers||[];
   function draw(){
     $('refresh').disabled=busy;
     $('yeast').hidden=!host.BoxGame?.openRaft;
@@ -30,18 +32,19 @@
     $('wallet').textContent=model?String(model.coins):'—';
     $('goods').replaceChildren();
     if(!model)return;
-    $('hint').textContent=!model.enrolled?'先去密道和铁甲守卫聊一聊，成为隐卫再来吧！':
-      model.scene==='3'?'做到「城西轶事」最后一步时，卖一份就好！':'海滩也收材料，城西轶事请到城西寄售箱办理。';
-    for(const row of model.offers){
+    $('hint').textContent=!model.enrolled?'不用加入隐卫，也能卖老蜜琥珀。普通琥珀请送到银行。':
+      model.scene==='3'?'「城西轶事」只收隐卫材料。卖老蜜琥珀不计任务哦！':'海滩也收材料，城西轶事请到城西寄售箱办理。';
+    for(const row of available()){
+      const gem=row.itemId===amberId,unit=gem?'颗':'份';
       const card=node('div'),image=node('img'),desc=node('div');
-      card.className='item';image.src='assets/'+images[row.itemId]+'.svg';image.alt='';
-      desc.append(node('h3',row.name),node('p','背包：'+row.count+' 份　收购价：'+row.price+' 盒币'));
-      const pick=node('button',row.count?'卖一份':'没有了');
+      card.className='item';image.src=gem?'../dig_mine/assets/item/13.png':'assets/'+images[row.itemId]+'.svg';image.alt='';
+      desc.append(node('h3',row.name),node('p','背包：'+row.count+' '+unit+'　收购价：'+row.price+' 盒币'));
+      const pick=node('button',row.count?'卖一'+unit:'没有了');
       pick.disabled=busy||!!selected||!row.count;
-      pick.setAttribute('aria-label','卖一份'+row.name);
+      pick.setAttribute('aria-label','卖一'+unit+row.name);
       pick.onclick=()=>{
-        if(!here()||busy||selected||!row.count||!model?.offers.includes(row))return;
-        selected=row;draw();notice('卖掉 1 份'+row.name+'，换 '+row.price+' 盒币吗？');$('cancel').focus();
+        if(!here()||busy||selected||!row.count||!available().includes(row))return;
+        selected=row;draw();notice('卖掉 1 '+unit+row.name+'，换 '+row.price+' 盒币吗？');$('cancel').focus();
       };
       card.append(image,desc,pick);$('goods').append(card);
     }
@@ -55,15 +58,20 @@
       });
       const data=body?reply.merchant:reply;
       if(!here())return;
-      if(!here(data)||!Array.isArray(data.offers)||!data.offers.every(row=>Object.hasOwn(images,row.itemId))||
-          body&&(!reply.sale||!reply.profile||!here(reply.profile)||reply.sale.itemId!==body.itemId))
+      const valid=row=>row&&Number.isSafeInteger(row.count)&&row.count>=0&&typeof row.name==='string'&&
+        Number.isSafeInteger(row.price)&&row.price>0;
+      if(!data||!here(data)||!Array.isArray(data.offers)||!data.offers.every(row=>valid(row)&&Object.hasOwn(images,row.itemId))||
+          data.amber!==undefined&&(!valid(data.amber)||data.amber.itemId!==amberId)||
+          body&&(!reply.sale||!reply.profile||!here(reply.profile)||reply.sale.itemId!==body.itemId||
+           reply.sale.coinsAdded!==selected.price||reply.sale.name!==selected.name||reply.profile.coins!==data.coins||
+           body.action==='sellAmber'&&(!data.amber||reply.sale.quantity!==1||reply.advanced!==false)))
         throw Error('没有读到收购回执。');
       model=data;selected=pending=null;
       if(body){
         host.BoxAPI.adopt(reply.profile);
         notice((reply.replayed?'已查到上次交易：':'成交！')+reply.sale.name+' −1，盒币 +'+reply.sale.coinsAdded+
           (reply.advanced?'。城西轶事已完成，记得打开任务书领奖！':'。'));
-      }else notice(model.enrolled?'选一件多余的材料吧。臭臭泥还可以用来解锁道场训练。':'还没有隐卫背包，不能出售哦。');
+      }else notice(model.enrolled?'选一件多余的材料吧。臭臭泥还可以用来解锁道场训练。':'梦乡矿场有机会挖出老蜜琥珀。隐卫材料要先去密道登记。');
     }catch(error){
       if(!here())return;
       if(body&&(!error.status||error.status>=500))notice('没有收到回执，点「查收回执」核对同一笔交易，或刷新背包。',true);
@@ -80,8 +88,9 @@
   $('refresh').onclick=()=>{if(!busy&&here()){selected=pending=null;update();}};
   $('sell').onclick=()=>{
     if(!here()||busy||!selected)return;
-    pending??={action:'sellMaterial',itemId:selected.itemId,requestId:crypto.randomUUID(),
-      server:model.server,scene:model.scene,expectedRevision:model.revision};
+    const gem=selected.itemId===amberId;
+    pending??={action:gem?'sellAmber':'sellMaterial',itemId:selected.itemId,requestId:crypto.randomUUID(),
+      server:model.server,scene:model.scene,...(gem?{expectedCount:selected.count}:{expectedRevision:model.revision})};
     update(pending);
   };
   function leave(){

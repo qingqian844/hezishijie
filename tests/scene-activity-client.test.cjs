@@ -154,3 +154,25 @@ test('食品加工机和客栈都要求二次确认，错账号回执不覆盖�
     host.BoxScenes.current='coffee2';ids.retry.click();assert.equal(calls.length,2);
   }
 });
+
+test('路易88 · 不是隐卫也可卖老蜜琥珀，独立确认数量、重用回执，拒绝错误价格和伪装的任务结果',async()=>{
+ const {calls,ok,ids,adopted,bag}=stand();
+ const amber={itemId:'old-honey-amber',count:2,price:2000,name:'老蜜琥珀'};
+ const model={...bag(0),enrolled:false,offers:[],amber};
+ await ok(model);const pick=()=>ids.goods.children.at(-1).children.at(-1);
+ assert.equal(pick().attrs['aria-label'],'卖一颗老蜜琥珀');assert.equal(pick().disabled,false);
+ pick().click();assert.match(ids.status.textContent,/1 颗老蜜琥珀.*2000/);
+ ids.cancel.click();assert.equal(calls.length,1);
+ pick().click();ids.sell.click();ids.sell.click();assert.equal(calls.length,2);
+ const {body}=calls[1];
+ assert.equal(body.action,'sellAmber');assert.equal(body.expectedCount,2);
+ assert.equal(body.price,undefined);assert.equal(body.expectedRevision,undefined);
+ const merchant={...model,coins:model.coins+2000,amber:{...amber,count:1}};
+ const reply={merchant,profile:{...model,coins:merchant.coins},sale:{itemId:amber.itemId,name:amber.name,quantity:1,coinsAdded:2000},advanced:false};
+ for(const invalid of [{...reply,sale:{...reply.sale,coinsAdded:3000}},{...reply,advanced:true}]){
+  await ok(invalid);assert.equal(adopted.length,0);assert.equal(ids.sell.textContent,'查收回执');ids.sell.click();
+  assert.equal(calls.at(-1).body,body);
+ }
+ await ok({...reply,replayed:true});assert.equal(adopted.length,1);assert.equal(ids.wallet.textContent,String(merchant.coins));
+ assert.match(ids.status.textContent,/上次交易.+老蜜琥珀.+2000/);assert.doesNotMatch(ids.status.textContent,/城西轶事/);
+});

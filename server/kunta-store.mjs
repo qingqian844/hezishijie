@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {provision,supplyView,freezeCard,settleCard,multiplier} from './kunta-supplies.mjs';
 import {ApiError,requireAccount} from './auth.mjs';
+import {HONEY_AMBER,mineralFor} from './mining-catalog.mjs';
 import {KUNTA_RULES as R,KUNTA_ITEM_BY_ID,KUNTA_STARTER,KUNTA_TEMPER,KUNTA_WIN_ITEMS,kuntaCatalog,kuntaLessonReward} from './kunta-catalog.mjs';
 import {deriveKuntaCombat,kuntaGrowth,kuntaItemProjection} from './kunta-combat.mjs';
 import {readPublicYinweiAppearance,projectYinweiAppearance} from './yinwei-public-appearance.mjs';
@@ -255,9 +256,13 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     p.scene!==live.scene||p.server!==live.server||p.scene!==request.scene||p.server!==request.server)
    fail(409,'KUNTA_MERCHANT_SCENE','请在巴拉布城西或海滩重新找路易88');
  }
+ // 12115 是矿石，不是隐卫材料。使用矿场同一份库存和定价，不能推进 1032。
+ const honey=row=>Array.isArray(row)&&mineralFor(row[0])===HONEY_AMBER;
+ const honeyCount=p=>p.inventory.gems.filter(honey).length;
  function merchantView(p,state){
   return {account:p.account,scene:p.scene,server:p.server,enrolled:!!state,coins:p.coins,
-   revision:state?.revision??0,offers:materialOffers(state,now())};
+   revision:state?.revision??0,offers:materialOffers(state,now()),
+   amber:{itemId:HONEY_AMBER.id,name:HONEY_AMBER.name,price:HONEY_AMBER.price,count:honeyCount(p)}};
  }
  function getMerchant(account,context){
   return transaction(()=>{
@@ -307,7 +312,8 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   return {upgrade:receipt};
  }
  function kuntaAction(account,body,context){
-  const allowed={sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
+  const allowed={sellAmber:['action','itemId','scene','server','requestId','expectedCount'],
+   sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
    temper:['action','instanceId','scene','server','requestId','expectedRevision'],
    exchangeSupply:['action','itemId','requestId','expectedRevision','scene','server'],
    switchCard:['action','itemId','requestId','expectedRevision','scene','server'],
@@ -317,6 +323,10 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
+  const amber=body.action==='sellAmber';
+  if(amber&&(body.itemId!==HONEY_AMBER.id||!Number.isSafeInteger(body.expectedCount)||body.expectedCount<1||
+    typeof body.scene!=='string'||!Number.isSafeInteger(body.server)||body.server<=0))
+   fail(400,'MERCHANT_AMBER','请选择要出售的老蜜琥珀');
   const supply=['exchangeSupply','switchCard'].includes(body.action);
   if(supply&&(!Number.isSafeInteger(body.server)||body.server<1||typeof body.scene!=='string'||body.scene.length>64||
      typeof body.itemId!=='string'||body.itemId.length!==8))fail(400,'KUNTA_FIELDS','请选择有效的隐卫补给');
@@ -346,7 +356,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   const fingerprint=JSON.stringify(Object.fromEntries(allowed[body.action].map(key=>[key,body[key]])));
   return transaction(()=>{
    const profile=actor(account),replay=one('SELECT fingerprint,result FROM kunta_actions WHERE account=? AND request_id=?',account,body.requestId);
-   if(body.action==='sellMaterial')atMerchant(profile,context,body);
+   if(amber||body.action==='sellMaterial')atMerchant(profile,context,body);
    if(body.action==='temper')atTrainer(profile,context,body);
    if(inSaga)saga.check(profile,body,context);
    if(body.action==='journeyLesson')journey.check(profile,context,body);
@@ -362,7 +372,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     // original action. Conflicting fingerprints must reject before settlement.
     const state=read(account);if(state)expireCombat(account,state);
     const prior=JSON.parse(replay.result);
-    if(body.action==='sellMaterial')return {replayed:true,merchant:merchantView(profile,state),profile,...prior};
+    if(amber||body.action==='sellMaterial')return {replayed:true,merchant:merchantView(profile,state),profile,...prior};
     if(body.action==='temper')return {replayed:true,trainer:trainingBench(profile,state),...prior};
     if(inSaga)return {replayed:true,...prior,saga:saga.view(profile,state),...(prior.sagaReceipt?{profile}:{})};
     if(body.action==='journeyLesson')return {replayed:true,...prior,journey:journey.view(profile,state),
@@ -382,7 +392,17 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
     }
    }else if(state)expireCombat(account,state);
    if('expectedRevision'in body&&body.expectedRevision!==(state?.revision??0))fail(409,'KUNTA_REVISION','昆塔状态已经变化，请刷新后再操作');
-   if(body.action==='enroll'){
+   if(amber){
+    idle(account);
+    if(honeyCount(profile)!==body.expectedCount)fail(409,'MERCHANT_GEMS','矿石数量已经变化，请刷新后重新确认');
+    const {id:itemId,name,price:coinsAdded}=HONEY_AMBER;
+    profile.inventory.gems.splice(profile.inventory.gems.findIndex(honey),1);
+    profile.coins+=coinsAdded;
+    const sale={itemId,name,quantity:1,coinsAdded,scene:profile.scene};
+    if(!event(account,'merchant',body.requestId,sale))throw Error('Merchant receipt collision');
+    persist(profile);
+    result={sale,advanced:false};
+   }else if(body.action==='enroll'){
     if(!state){if(!eligibility(profile).eligible)fail(409,'KUNTA_GUARD_REQUIRED','请先到密道与铁甲守卫完成第一节交谈');idle(account);
      state=initial(readPublicYinweiAppearance(one,account)||defaultMissionAvatar());const receiptId='kunta-enroll:'+uuid(),itemsGranted=KUNTA_STARTER.map((id,index)=>grant(account,state,id,receiptId,index?'talisman':'weapon'));
      state.revision=1;event(account,'enroll','starter',{kind:'kuntaEnrollment',receiptId,itemsGranted,xpAdded:0,economicReward:null});write(account,state);
@@ -524,6 +544,7 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
    if(body.action==='journeyLesson')return {replayed:false,journey:journey.view(profile,state),...result,
      kuntaUpdated:{revision:state.revision,...levelNotifications(account,state,result.lessonReceipt.xpAdded)},
      ...(result.lessonReceipt.bonus?.id==='60040005'?{profile:actor(account)}:{})};
+   if(amber)return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result};
    if(body.action==='sellMaterial')return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result,
     kuntaUpdated:{revision:state.revision}};
    const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.supply?.tonic||result.growth?.prize==='awarded';

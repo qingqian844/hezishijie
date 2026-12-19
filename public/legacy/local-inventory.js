@@ -637,6 +637,10 @@
       if(kind==='items'&&id==='12072')item.description='在赛车场通过三关路考获得。点舞台边的「小车贴士」看看中级车吧！';
       if(kind==='transports'&&/^4003[0-3]$/.test(id))item.description='赛车场 · 中级小车。需要中级驾照，没电时可到火焰山用充电卡。';
       if(kind==='items'&&id==='12053')item.description='赛车场好友帮我充电获得，可去火焰山充电。每张补充 10 小时的行驶电量。';
+      if(kind==='gems'&&['12115','13','old-honey-amber'].includes(id)){
+        item.id='old-honey-amber';item.name='老蜜琥珀';
+        item.description='梦乡矿场的稀有矿石。路易88和银行都以每颗 2000 盒币收购，普通琥珀按另一种矿石计价。';
+      }
       const existing = grouped.get(item.id);
       // The alchemy / tutorial prop is a stack, not ten identical hat records.
       const count=kind==='items' && (stackIcons.has(id)||battleIds.has(id)) && Number.isSafeInteger(value[3]) && value[3]>0 ? value[3] : 1;

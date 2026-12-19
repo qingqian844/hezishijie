@@ -469,7 +469,7 @@
           if(op.id==='cafe2-handrail'){window.BoxGame?.moveTo(event.clientX-25,event.pageY-65);return;}
           if(!action)return;
           if(trunk){
-            const message={...scene.dialogues[0],text:'小盒子，我去打听消息啦！寄售箱收购隐卫材料，也备好了木筏用的发酵粉。'};
+            const message={...scene.dialogues[0],text:'小盒子，我去打听消息啦！寄售箱收购隐卫材料和老蜜琥珀，还备有木筏用的发酵粉。'};
             emitHotspot(op.id,tooltipLabel,{scene:id,element:op.id,dialogue:message});return;
           }
           const label=op.label || (el.querySelector('.npcSceneName')||{}).textContent || actionNames[op.id] || '';

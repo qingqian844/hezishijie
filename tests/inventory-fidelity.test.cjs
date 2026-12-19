@@ -567,3 +567,15 @@ test('从手册找白头巾会切回指定帽子页，不触发快捷穿戴和�
  assert.equal(old.nodes.get('#bpList').children[0].children[0].src,found.children[0].src);
  assert.equal(e.requests.length,0);assert.equal(e.prompts.length,0);
 });
+
+test('宝石页 · 老蜜琥珀三种存档编号共用图标、数量和路易88指引，不混入普通琥珀',async()=>{
+ const inventory={gems:[['13','老蜜琥珀'],['12115','老蜜琥珀'],['old-honey-amber','老蜜琥珀'],['12036','琥珀']]};
+ const original=JSON.stringify(inventory),e=setup(inventory);await settle();e.categories[6].click();e.tabs[3].click();
+ const slots=e.nodes.get('#bpList').children;
+ assert.equal(slots.length,2);assert.equal(count(slots[0]),'3');assert.equal(count(slots[1]),'1');
+ assert.equal(slots[0].children[0].src,'canvas/dig_mine/assets/item/13.png');
+ assert.equal(slots[1].children[0].src,'canvas/dig_mine/assets/item/8.png');
+ slots[0].click();await settle();const prompt=e.prompts.at(-1);assert.equal(prompt.title,'老蜜琥珀');
+ assert.match(prompt.content.children.at(-1).textContent,/路易88.*银行.*2000/);
+ assert.equal(JSON.stringify(inventory),original);
+});

@@ -176,3 +176,53 @@ test('小强训练师：入账失败整笔回滚，重试保留原装备编号�
  db.exec('DROP TRIGGER trainer_block');
  assert.equal((await send(req)).upgrade.rank,1);assert.equal(guard().dojo.active.id,task.trainingId);assert.equal(guard().dojo.active.endsAt,task.endsAt);
 });
+
+const oldAmber='old-honey-amber';
+const gemRequest=(n,other={})=>({action:'sellAmber',itemId:oldAmber,scene:'3',server:1,requestId:randomUUID(),expectedCount:n,...other});
+function gems(db,p,ids){
+ const items=ids.map(id=>[id,id==='12036'?'琥珀':'老蜜琥珀']);
+ db.prepare("UPDATE users SET profile=json_set(profile,'$.inventory.gems',json(?)) WHERE account=?").run(JSON.stringify(items),p.account);
+}
+test('老蜜琥珀 · 原版 12115、旧存档 13、矿场新编号共用矿石栏，非隐卫可卖，普通琥珀和银行售出不重复计价',async t=>{
+ const {b,store,read,send,db,profiles,updates}=await merchant(t);
+ const coins=b.profile().coins;
+ gems(db,b,['12036','12115',13,oldAmber]);
+ const row=await read(b);assert.equal(row.enrolled,false);
+ assert.deepEqual(row.amber,{itemId:oldAmber,name:'老蜜琥珀',count:3,price:2000});
+ const body=gemRequest(3);
+ const out=await Promise.all([send(body,b),send(body,b)]);
+ assert.deepEqual(out.map(v=>v.status),[200,200]);assert.equal(out.filter(v=>v.replayed).length,1);
+ assert.equal(out[0].merchant.amber.count,2);assert.equal(out[0].advanced,false);
+ assert.equal(out[0].sale.coinsAdded,2000);assert.equal(out[0].profile.coins,coins+2000);
+ assert.deepEqual(profiles,[b.account]);assert.deepEqual(updates,[]);
+ assert.equal((await send(gemRequest(3),b)).status,409);
+ assert.equal((await send({...body,expectedCount:2},b)).status,409);
+ b.visit('bank');assert.equal((await send(body,b)).status,409);
+ const bank={items:[{itemId:'12115',quantity:1}],requestId:randomUUID()};
+ assert.equal(store.recycleMinerals(b.account,bank).sale.coins,2000);
+ b.visit('beach',2);const last=gemRequest(1,{scene:'beach',server:2});
+ const sold=await send(last,b);assert.equal(sold.status,200);assert.equal(sold.merchant.amber.count,0);
+ assert.equal((await send(gemRequest(1,{scene:'beach',server:2}),b)).status,409);
+ b.visit('bank');assert.throws(()=>store.recycleMinerals(b.account,{...bank,requestId:randomUUID()}),/数量不足/);
+ assert.equal(b.profile().coins,coins+6000);assert.deepEqual(b.profile().inventory.gems,[['12036','琥珀']]);
+});
+test('老蜜琥珀 · 异场、访客、乱价、空库存、重复和记账失败都不成交，城西轶事仍只认道场材料',async t=>{
+ const {a,b,read,send,guard,actors,db,store}=await merchant(t);
+ const wallet=a.profile().coins,dojo=guard().dojo;
+ assert.equal((await read()).amber.count,0);assert.equal((await send(gemRequest(1))).status,409);
+ gems(db,a,[oldAmber]);
+ for(const bad of [{server:2},{scene:'beach'},{scene:'bank'}])assert.equal((await send(gemRequest(1,bad))).status,409);
+ for(const bad of [{price:2},{quantity:1},{itemId:'13'},{itemId:'12036'},{itemId:'64000002'},{expectedCount:-1},{expectedCount:0},{expectedCount:'1'}])
+  assert.equal((await send(gemRequest(1,bad))).status,400);
+ const live=actors.get(a.account);
+ actors.set(a.account,{...live,sessionId:b.context.sessionId});
+ assert.equal((await send(gemRequest(1))).status,409);actors.set(a.account,live);
+ const setVisit=owner=>db.prepare("UPDATE users SET profile=json_set(profile,'$.visitOwner',?) WHERE account=?").run(owner,a.account);
+ setVisit(b.account);assert.equal((await send(gemRequest(1))).status,409);setVisit('');
+ db.exec("CREATE TRIGGER stop_amber BEFORE INSERT ON kunta_actions BEGIN SELECT raise(ABORT,'rollback sale'); END");
+ const body=gemRequest(1);assert.throws(()=>store.kuntaAction(a.account,body,a.context),/rollback sale/);
+ assert.equal(a.profile().coins,wallet);assert.equal((await read()).amber.count,1);
+ db.exec('DROP TRIGGER stop_amber');
+ const r=await send(body);assert.equal(r.status,200);assert.equal(r.advanced,false);
+ assert.equal(a.progress().status,'active');assert.equal(a.profile().coins,wallet+2000);assert.deepEqual(guard().dojo,{...dojo,coins:wallet+2000});
+});
