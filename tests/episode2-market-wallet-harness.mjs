@@ -99,7 +99,12 @@ export async function createMarketWalletFixture({candidateRoot=BASE_CANDIDATE_RO
  // 快捷聊天和职业面板不在农场钱包夹具内；仍执行真正的 closeAll。
  context.closeQuick=()=>{};context.cancelCareer=()=>{};
  context.panels=[];context.hide=()=>{};context.invalidateNpcPresentation=()=>{hostEvents.push({kind:'game-closeAll'});};context.npcKeydown=()=>false;context.$=()=>null;context.player=document.body;context.moveTo=(...args)=>{hostEvents.push({kind:'game-move',args});};
- vm.runInContext(closeLine[0]+'\n'+keyLine[0],vmContext,{filename:sources['local-game.js']+':actual-closeAll-and-document-keydown'});
+ // 来信浮层先接住 Esc。保留真实关闭逻辑，免得测试漏掉优先级或根本没走到农场。
+ const first=lines.findIndex(line=>line.trim()==='function closeFeedback(){');
+ const end=lines.findIndex(line=>line.trim().startsWith('function openFeedback('));
+ assert.ok(first>=0&&end>first,'actual game feedback close declaration');
+ context.feedbackSheet=null;
+ vm.runInContext([...lines.slice(first,end),closeLine[0],keyLine[0]].join('\n'),vmContext,{filename:sources['local-game.js']+':actual-closeAll-and-document-keydown'});
  const farmFor=(account=profile.account)=>({owner:{account,name:'测试农场'},level:9,xp:500,nextLevelXp:1000,levelStartXp:360,water:8,sun:8,magicCrystals:3,seeds:{},produce:{},breeding:[],butterflies:[],visitors:[],tap:{leaking:false},plots:Array.from({length:12},(_,id)=>({id,unlocked:true,cropId:null,stage:0,ready:false,watered:false,sunned:false}))});
  const h={context,document,requests,adoptions,hostEvents,errors,catalog,sources,farm:context.BoxFarm,get wallet(){return context.BoxCrystals;},plain,settle,
   get profile(){return plain(profile);},get:selector=>document.querySelector(selector),all:selector=>document.querySelectorAll(selector),

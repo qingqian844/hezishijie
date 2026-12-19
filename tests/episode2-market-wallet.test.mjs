@@ -161,3 +161,18 @@ test('wallet number input ArrowUp remains native while Tab and ShiftTab retain f
  const arrow=h.key('ArrowUp',input);assert.equal(arrow.defaultPrevented,false,'number ArrowUp default is not blocked; actual browser increment is outside this DOM fixture');assert.equal(h.hostEvents.filter(row=>row.kind==='game-move').length,before);assert.equal(h.document.activeElement,input);
  h.key('Tab',input);assert.equal(h.document.activeElement,h.get('.bc-submit'));h.key('Tab',h.document.activeElement,{shiftKey:true});assert.equal(h.document.activeElement,input);assert.equal(h.posts().length,0);
 });
+
+test('读者来信在最上层时先收起信纸，后一次 Escape 才关闭下面的农场市场',async t=>{
+ const h=await fixture(t);await readyMarket(h);h.document.body.focus();
+ let removed=0,restored=0;
+ const anchor={isConnected:true,inert:true};
+ h.context.feedbackSheet={frame:{remove(){removed++;}},anchor,inert:false,focus:{focus(){restored++;}}};
+ h.key('ArrowRight',h.document.body);h.key('Escape',h.document.body);
+ assert.equal(removed,1);assert.equal(restored,1);assert.equal(anchor.inert,false);
+ assert.equal(h.context.feedbackSheet,null);assert.ok(h.get('.farm-market-dialog'));
+ assert.equal(h.hostEvents.some(row=>['game-move','game-closeAll'].includes(row.kind)),false);
+ h.key('Escape',h.document.body);
+ assert.equal(h.get('.farm-market-dialog'),null);
+ assert.equal(h.hostEvents.filter(row=>row.kind==='game-closeAll').length,1);
+ assert.equal(h.posts().length,0);
+});
