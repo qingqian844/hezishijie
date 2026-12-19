@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {practiceSolution} from './profession-practice.mjs';
 import {citizenState} from './mission-catalog.mjs';
 import {PROFESSIONS,PROFESSION_COURSES,PROFESSION_HATS,PROFESSION_RULES,professionCatalog} from './profession-catalog.mjs';
 
@@ -67,7 +68,9 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
       const courses=PROFESSION_COURSES.filter(course=>course.professionId===career.id).map(course=>{
         const row=progressFor(account,course.id),completed=row?.completed||0;
         return {id:course.id,completed,total:course.total,stars:Math.floor(completed/course.lessons.length),
-          enrolled:!!row,paid:false,finishedAt:row?.finished_at??null,unlocked:unlocked(account,course)};
+          enrolled:!!row,paid:false,finishedAt:row?.finished_at??null,unlocked:unlocked(account,course),
+          ...(course.practice&&completed===course.total
+            ?{review:course.lessons.map((_,index)=>practiceSolution(course.id,index))}:{})};
       });
       return {id:career.id,level:1+courses.filter(course=>course.completed===course.total).length,courses};
     });
@@ -96,8 +99,8 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     return response(profile,time,{hat,receiptId,message:hat.name+'已放入背包'});
   }
   function professionAction(account,body){
-    const fields={claimHat:['action','hatId'],start:['action','courseId','continuous'],finish:['action','sessionId'],stop:['action','sessionId'],continuous:['action','enabled']};
-    only(body,['action','courseId','continuous','sessionId','enabled','hatId']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
+    const fields={claimHat:['action','hatId'],start:['action','courseId','continuous'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
+    only(body,['action','courseId','continuous','sessionId','enabled','hatId','choice']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now();
       if(body.action==='claimHat')return claimHat(profile,body.hatId,time);
@@ -127,9 +130,22 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
         run("UPDATE profession_sessions SET status='cancelled',ended_at=? WHERE id=?",time,session.id);persist(profile);return response(profile,time,{message:'已停止学习，完成的课程进度已保留'});
       }
       if(session.status==='cancelled')fail(409,'LEARNING_CANCELLED','这一课已停止，请重新开始');
-      if(session.status==='completed')return response(profile,time,{replayed:true,outcome:JSON.parse(session.reward),receiptId:session.receipt_id,message:'这一课已经结算过了'});
+      const course=courseFor(session.course_id);
+      const solution=course.practice&&practiceSolution(course.id,session.lesson_index);
+      if(course.practice){
+        if(!solution)fail(409,'LEARNING_STATE_INVALID','找不到这道实习题，请重新读取');
+        if(!Object.hasOwn(body,'choice')||!Number.isInteger(body.choice)||body.choice<0||body.choice>=course.lessons[session.lesson_index].choices.length)
+          fail(400,'PRACTICE_CHOICE','请从本题的选项中选择一个');
+      }else if(Object.hasOwn(body,'choice'))fail(400,'UNKNOWN_FIELD','这一课不需要提交选项');
+      if(session.status==='completed'){
+        const outcome=JSON.parse(session.reward);
+        if(course.practice&&outcome.choice!==body.choice)fail(409,'LESSON_COMPLETED','这一题已答对，不能改选');
+        return response(profile,time,{replayed:true,outcome,receiptId:session.receipt_id,message:'这一课已经结算过了'});
+      }
       if(time<session.ready_at)fail(409,'LESSON_NOT_READY','这一课还没有学习完成');
-      const course=courseFor(session.course_id),progress=progressFor(account,course.id);if(!progress||progress.completed!==session.lesson_index)fail(409,'LEARNING_STATE_INVALID','课程进度不一致，请重新读取');
+      const progress=progressFor(account,course.id);if(!progress||progress.completed!==session.lesson_index)fail(409,'LEARNING_STATE_INVALID','课程进度不一致，请重新读取');
+      if(solution&&body.choice!==solution.choice)
+        return response(profile,time,{practiceCorrect:false,message:'还差一点，换个选项试试！'});
       const completed=progress.completed+1,courseCompleted=completed===course.total,receiptId=randomUUID();
       if(completed>course.total)fail(409,'LEARNING_STATE_INVALID','课程进度不一致，请重新读取');
       const lesson=course.lessons[session.lesson_index%course.lessons.length];
@@ -158,7 +174,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
         }
       }
       const earnedStar=completed%course.lessons.length===0?completed/course.lessons.length:null;
-      const outcome={courseId:course.id,lesson:session.lesson_index,completed,courseCompleted,earnedStar,rewards,receiptId};
+      const outcome={courseId:course.id,lesson:session.lesson_index,completed,courseCompleted,earnedStar,rewards,receiptId,...(solution||{})};
       run('UPDATE profession_progress SET completed=?,finished_at=? WHERE account=? AND course_id=?',completed,courseCompleted?time:null,account,course.id);
       run("UPDATE profession_sessions SET status='completed',ended_at=?,receipt_id=?,reward=? WHERE id=?",time,receiptId,JSON.stringify(outcome),session.id);persist(profile);
       return response(profile,time,{outcome,receiptId,message:courseCompleted?'课程学完了！':earnedStar?'点亮第 '+earnedStar+' 颗星！':'第 '+completed+' 课学习完成'});

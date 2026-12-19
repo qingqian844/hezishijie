@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
@@ -118,10 +119,13 @@ test('职业帽须本人明确领取，游戏服不通过警察赠礼发厨师�
   const claim=hatId=>x.action(a,{action:'claimHat',hatId});
   assert.equal((await claim('10318')).status,409);
   const {fleaItemDescriptor}=await import('../server/flea-catalog.mjs');
+  const {practiceSolution}=await import('../server/profession-practice.mjs');
   for(const row of rows.courses){
     for(let k=0;k<row.total;k++){
       const started=await x.action(a,{action:'start',courseId:row.id});x.advance(8000);
-      assert.equal((await x.action(a,{action:'finish',sessionId:started.body.session.id})).status,200);
+      const response=await x.action(a,{action:'finish',sessionId:started.body.session.id,
+        ...(row.practice?{choice:practiceSolution(row.id,k).choice}:{})});
+      assert.equal(response.status,200);assert.equal(response.body.outcome.completed,k+1);
     }
     const cap=rows.hats.find(h=>h.courseId===row.id);if(!cap)continue;
     const before=(await read()).profile;
@@ -143,4 +147,32 @@ test('职业帽须本人明确领取，游戏服不通过警察赠礼发厨师�
   assert.deepEqual(final.profile.inventory.caps.map(r=>r[0]),rows.hats.map(h=>h.id));
   assert.ok(final.professions.hats.every(h=>h.status==='owned'));
   assert.equal((await x.request(b,'/api/professions')).body.profile.inventory.caps.length,0);
+});
+
+test('实习通过 HTTP 完成、并发结算和跨账号查看，非本人只有职业等级',async t=>{
+  const x=await fixture(t),a=x.user(),b=x.user('伙伴');
+  const units=(await x.request(null,'/api/professions/catalog')).body.courses.filter(c=>c.practice);
+  assert.equal(units.length,6);assert.doesNotMatch(JSON.stringify(units),/"(?:choice|why|review)":/);
+  for(const q of units.flatMap(unit=>unit.lessons))for(const url of q.images||[]){
+    assert.ok(url.startsWith('/legacy/'));assert.ok(existsSync('public'+url),url);
+  }
+  const first=(await x.request(a,'/api/professions')).body.profile;
+  let last;
+  for(const [i,choice] of [0,1,2,1,0].entries()){
+    const {session}= (await x.action(a,{action:'start',courseId:'angel-care'})).body;
+    const body={action:'finish',sessionId:session.id,choice};
+    assert.equal((await x.action(b,body)).status,404);
+    assert.equal((await x.action(a,{action:'finish',sessionId:session.id})).status,400);
+    assert.equal((await x.action(a,{...body,choice:(choice+1)%3})).body.practiceCorrect,false);
+    const [r,s]=await Promise.all([x.action(a,body),x.action(a,body)]);
+    assert.equal(r.status,200);assert.equal(s.status,200);assert.equal(r.body.receiptId,s.body.receiptId);
+    assert.notEqual(!!r.body.replayed,!!s.body.replayed);
+    assert.equal(r.body.outcome.completed,i+1);last=r.body;
+  }
+  assert.equal(last.profile.coins,first.coins+27);
+  const seen=x.store.getPublicPlayer(b.account,a.account).user.professions.find(c=>c.id==='angel');
+  assert.deepEqual(seen,{id:'angel',name:'白衣小天使',level:2});
+  assert.equal(last.professions.careers[3].courses[0].review.length,5);
+  assert.equal((await x.action(b,{action:'start',courseId:'angel-kit'})).status,409);
+  assert.equal((await x.action(a,{action:'start',courseId:'angel-kit'})).status,200);
 });

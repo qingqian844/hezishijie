@@ -1,3 +1,5 @@
+import {PRACTICE_COURSES} from './profession-practice.mjs';
+
 // Episode 1 17:36–18:28 and 19:30–20:31 show progress *and* receipts.
 // Durations, unfilmed lessons, repeated material drops and the sixth kick
 // are local choices. Rewatch never uses the reward endpoint.
@@ -139,7 +141,8 @@ const rows=[
   {id:'chef-food',professionId:'chef',title:'为何要吃饭',sourceTitle:'video',prerequisite:null,
     materials:[material('71000030','面团')],lessons:foodLessons,
     video:'01 19:30–20:31: 5 lessons per star, 15 honor and 27 coins at each step',stars:2},
-  ...chefCourses
+  ...chefCourses,
+  ...PRACTICE_COURSES
 ];
 export const PROFESSION_COURSES=Object.freeze(rows.map(row=>{
   const perLesson=!!row.video,stars=row.stars||1;
@@ -156,8 +159,8 @@ export const PROFESSION_COURSES=Object.freeze(rows.map(row=>{
 export const PROFESSIONS=Object.freeze([
   {id:'football',name:'足球小将',artIndex:0,description:'从古代的“蹴鞠”说到今天的足球，想成为球场上的追风少年吗？先跟着小盒子练习颠球吧！'},
   {id:'chef',name:'妙手小厨师',artIndex:1,description:'赶快学习健康饮食，成为厨房里的行家里手吧！'},
-  {id:'gamer',name:'游戏达人',artIndex:2,description:'更多本领等待开放。'},
-  {id:'angel',name:'白衣小天使',artIndex:3,description:'更多本领等待开放。'}
+  {id:'gamer',name:'游戏达人',artIndex:2,description:'本地实习 · 看棋局、推箱子、巧算 24 点。每步解开五道题，向游戏达人进发！'},
+  {id:'angel',name:'白衣小天使',artIndex:3,description:'本地实习 · 认识精灵，整理小药箱，学会去四座殿堂救援米诺。实习不消耗精灵和药品。'}
 ].map(row=>Object.freeze({...row,courses:Object.freeze(PROFESSION_COURSES.filter(course=>course.professionId===row.id).map(course=>course.id)),lockedSlots:4})));
 // Names and numbers: config.xml, 10315–10319. Course milestones, not
 // historical shop prices, are local (no confirmed purchase contract).
@@ -171,5 +174,6 @@ export const PROFESSION_HATS=Object.freeze([
 export const PROFESSION_RULES=Object.freeze({reconstructed:true,oneActiveLesson:true,maxMaterialItems:500,
   hats:Object.freeze({reconstructed:true,explicitClaim:true,oncePerAccount:true,tradeable:false,free:true}),
   cancelKeepsCompletedLessons:true,entryFeeOncePerCourse:false,freeLearning:true,
+  practice:Object.freeze({requiresChoice:true,autoFinish:false,firstMasteryOnly:true}),
   rewardOncePerCourse:false,rewardOncePerStep:true,replayGrantsReward:false,historicalEntryFeesRefunded:false});
 export function professionCatalog(){return {professions:PROFESSIONS,courses:PROFESSION_COURSES,hats:PROFESSION_HATS,rules:PROFESSION_RULES};}

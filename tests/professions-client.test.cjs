@@ -30,7 +30,7 @@ function label(e,text){return e.document.body.querySelectorAll('button').find(bu
 test('four profession cards and locked lower cards use actual progress; chef does not claim a police hat',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog());await e.load();assert.equal(e.get('.prof-card-grid').children.length,8);assert.equal(label(e,'未开放职业 1').disabled,true);assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);
   label(e,'妙手小厨师').click();assert.equal(e.get('.prof-title-ribbon').textContent,'妙手小厨师Lv1');assert.match(e.get('.prof-skill-fee').textContent,/免费学习.*每段首次完成：18＋9 盒币/);assert.equal(label(e,'学习为何要吃饭').disabled,false);assert.equal(e.get('.prof-skill-list').children.length,3);assert.equal(e.profile.inventory.caps.length,0);assert.equal(e.requests.length,2);
-  label(e,'返回职业总览').click();label(e,'游戏达人').click();assert.equal(e.document.body.querySelectorAll('.prof-learn-button').length,0);assert.equal(e.requests.length,2);
+  label(e,'返回职业总览').click();label(e,'游戏达人').click();assert.equal(e.document.body.querySelectorAll('.prof-learn-button').length,1);assert.ok(label(e,'学习五子连珠'));assert.equal(e.requests.length,2);
 });
 
 test('a lesson begins only after acknowledgement and elapsed time cannot grant client progress or rewards',async()=>{
@@ -224,25 +224,25 @@ test('cropped lessons have local, muted, fast-start H.264 films; no external med
   }
 });
 
-test('episode 1: two preview portraits never enter a dummy career, four lower slots stay pinned',async()=>{
+test('第 1 集四张职业卡均展示真实等级，预告卡标明本地实习，另四个未知位置保持锁定',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);
   e.state.careers[0].level=2;await e.load();
   const grid=e.get('.prof-card-grid');
   assert.equal(grid.children.length,8);
-  assert.equal(grid.querySelectorAll('.prof-card-level').length,2);
+  assert.equal(grid.querySelectorAll('.prof-card-level').length,4);
   assert.equal(label(e,'足球小将').querySelector('.prof-card-level').textContent,'Lv2');
   for(const row of catalog.professions){
     const b=label(e,row.name),tip=b.querySelector('.prof-hint');
     assert.equal(b.getAttribute('aria-describedby'),tip.id);
     assert.equal(tip.getAttribute('role'),'tooltip');
-    if(row.courses.length){assert.equal(tip.textContent,row.description);continue;}
-    assert.equal(b.getAttribute('aria-disabled'),'true');assert.equal(tip.textContent,'即将开放');
-    assert.equal(b.querySelector('.prof-card-level'),null);
-    b.click();assert.equal(e.document.activeElement,b);
-    e.api.showCareer(row.id);assert.equal(e.get('.prof-card-grid'),grid);
-    assert.equal(e.get('.prof-skill-list'),null);
+    assert.equal(tip.textContent,row.description);
+    assert.ok(row.courses.length);assert.equal(b.getAttribute('aria-disabled'),null);
+    if(row.artIndex>1)assert.match(tip.textContent,/本地实习/);
+    b.click();assert.ok(e.get('.prof-skill-list'));
+    assert.equal(e.get('.prof-learn-button').disabled,false);label(e,'返回职业总览').click();
   }
   assert.equal(grid.querySelectorAll('.prof-question').length,4);
+  assert.equal(grid.querySelectorAll('.prof-card-locked').filter(el=>el.disabled).length,4);
   assert.equal(e.requests.length,2);
 });
 
@@ -485,4 +485,47 @@ test('职业帽衣架：足球三款都有单独图标和领取状态；寄售�
   assert.ok(label(e,'领取巴萨队服'));assert.equal(e.requests.length,2);
   label(e,'关闭职业窗口').click();assert.equal(e.api.visible,false);
   label(e,'领取巴萨队服')?.click();assert.equal(e.requests.length,2);
+});
+
+test('实习需亲自答题，连看和长时间等待不作答，棋盘落子、换答案、暂停和退出可用',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),e=setup(professionCatalog()),s=await e.load({...e.state,continuous:true});
+  label(e,'游戏达人').click();label(e,'学习五子连珠').click();
+  assert.equal(e.requests[2].options.body.courseId,'gamer-grid');
+  const active={...s,active:{id:'lesson-one',courseId:'gamer-grid',lesson:0,readyAt:100000,startedAt:100000,ready:true}};
+  e.ack(e.requests[2],active);await settle();e.tick(99999);await settle();
+  assert.equal(e.requests.length,3);assert.equal(label(e,'连看'),undefined);
+  assert.equal(e.get('.prof-practice-grid').children.length,49);
+  const stale=label(e,'选择A');stale.click();stale.click();
+  assert.equal(e.requests.length,4);assert.equal(e.requests[3].options.body.choice,0);
+  e.ack(e.requests[3],active,{practiceCorrect:false,message:'再试试'});await settle();
+  assert.match(e.get('.prof-practice-status').textContent,/再试试/);stale.click();assert.equal(e.requests.length,4);
+  label(e,'落子 B，第4行第4列').click();
+  assert.deepEqual({...e.requests[4].options.body},{action:'finish',sessionId:'lesson-one',choice:1});
+  const passed=changed(s,'gamer-grid',{completed:1});
+  e.ack(e.requests[4],passed,{outcome:{courseId:'gamer-grid',completed:1,lesson:0,choice:1,why:'横向连线'}});await settle();
+  e.tick(5000);await settle();assert.equal(e.requests.length,5);
+  assert.match(e.get('.prof-practice-status').textContent,/横向连线/);assert.ok(label(e,'选择B').disabled);
+  label(e,'下一题').click();e.ack(e.requests[5],{...passed,active:{...active.active,id:'two',lesson:1}});await settle();
+  label(e,'暂停实习').click();assert.deepEqual({...e.requests[6].options.body},{action:'stop',sessionId:'two'});
+  e.ack(e.requests[6],passed);await settle();assert.match(e.get('.prof-skill-copy').textContent,/1 \/ 5/);
+  label(e,'返回职业总览').click();label(e,'白衣小天使').click();assert.ok(label(e,'学习陪伴精灵'));
+});
+test('实习在重开时恢复本人题，毕业后只翻阅解法，不再次开课',async()=>{
+  const {professionCatalog}=await import('../server/profession-catalog.mjs'),catalog=professionCatalog(),e=setup(catalog);
+  await e.load({...e.state,active:{id:'answer',courseId:'angel-care',lesson:0,ready:true}});
+  assert.ok(label(e,'选择放入背包'));e.tick(10000);assert.equal(e.requests.length,2);
+  e.scene();assert.equal(e.api.visible,false);
+  const r=setup(catalog),review=[0,1,2,1,0].map((choice,i)=>({choice,why:'解法'+i}));
+  await r.load(changed(r.state,'angel-care',{completed:5,review}));
+  label(r,'白衣小天使').click();label(r,'重温陪伴精灵').click();assert.ok(label(r,'上一题').disabled);
+  label(r,'下一题').click();assert.match(r.get('.prof-practice-status').textContent,/解法1/);
+  assert.equal(label(r,'选择5 个').dataset.right,'true');label(r,'上一题').click();assert.match(r.get('.prof-practice-status').textContent,/解法0/);
+  for(let i=0;i<4;i++)label(r,'下一题').click();assert.equal(label(r,'下一题').disabled,true);
+  label(r,'返回课程').click();assert.ok(label(r,'重温陪伴精灵'));assert.equal(r.requests.length,2);
+});
+
+test('五子连珠的棋子图形固定在对应格内，不被文字行高挤到下一行',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'../public/legacy/local-professions.css'),'utf8');
+  assert.match(css,/\.prof-practice-grid \[data-cell=X\],\.prof-practice-grid \[data-cell=O\]\{position:relative;[^}]*line-height:0/);
+  assert.match(css,/\[data-cell=X\]:after,\.prof-practice-grid \[data-cell=O\]:after\{[^}]*position:absolute;left:3px;top:3px/);
 });

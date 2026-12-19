@@ -7,7 +7,7 @@
   let receipt=null,receiptUntil=0,lastReceipt='',activeFilm=null;
   let catalog=null,state=null,profile={},initTask=null,catalogTask=null,layer=null,panel=null;
   let mode='overview',selectedCareer='',selectedCourse='',open=false,busy=false,version=0,readTask=null;
-  let replay=null,loading=null;
+  let replay=null,loading=null,practicePage=null,practiceLast=null;
   let clockAt=0,clockTick=0,timer=null,autoTask=null,autoBlocked='',notice='',noticeError=false,returnFocus=null,initialized=false,signature='';
   const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
   const button=(cls,label,fn)=>{const el=make('button',cls);el.type='button';el.setAttribute('aria-label',label);el.addEventListener('click',fn);return el;};
@@ -34,8 +34,11 @@
       }
       accept(data);
       if(action==='finish')showReceipt(data);
-      notice=action==='finish'&&!data.replayed&&data.outcome?.rewards?.coins?'':action==='start'?'':data.message||'';
-      noticeError=false;autoBlocked='';return data;
+      const practice=action==='finish'&&data.outcome?.why&&data.outcome.courseId===selectedCourse;
+      if(practice)practiceLast=data.outcome;
+      if(action==='start'||action==='stop')practiceLast=null;
+      notice=practice||action==='finish'&&!data.replayed&&data.outcome?.rewards?.coins?'':action==='start'?'':data.message||'';
+      noticeError=data.practiceCorrect===false;autoBlocked='';return data;
     }catch(error){if(token===version){notice=error.message||'学习操作失败，请重试';noticeError=true;if(action==='finish')autoBlocked=body.sessionId;}return null;}
     finally{busy=false;signature='';if(open){render();if(token!==version)refresh();}}
   }
@@ -120,7 +123,7 @@
   }
   function hide(){
     loading?.cancel();loading=null;if(!state)initTask=null;
-    closeFilm();clearReceipt();lastReceipt='';open=false;replay=null;version++;clearInterval(timer);layer?.remove();layer=null;panel=null;signature='';if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
+    closeFilm();clearReceipt();lastReceipt='';open=false;practicePage=practiceLast=null;replay=null;version++;clearInterval(timer);layer?.remove();layer=null;panel=null;signature='';if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   async function quit(){
     if(!open||busy)return;
     if(!loading&&mode==='course'&&state?.active?.courseId===selectedCourse){
@@ -130,7 +133,7 @@
     hide();
   }
   function showCareer(id){if(!career(id)?.courses?.length||!careerState(id))return;clearReceipt();notice='';replay=null;selectedCareer=id;selectedCourse='';mode='career';signature='';render();}
-  function showCourse(id){const row=course(id),data=progress(id);if(!row||!data?.unlocked)return;clearReceipt();notice='';replay=null;selectedCareer=row.professionId;selectedCourse=id;mode='course';autoBlocked='';signature='';render();tick();}
+  function showCourse(id){const row=course(id),data=progress(id);if(!row||!data?.unlocked)return;clearReceipt();notice='';replay=null;selectedCareer=row.professionId;selectedCourse=id;practicePage=row.practice&&data.completed===row.total?0:null;practiceLast=null;mode='course';autoBlocked='';signature='';render();tick();}
   function replayPart(){
     if(!replay)return null;
     let elapsed=Math.max(0,performance.now()-replay.startedAt);
@@ -181,7 +184,7 @@
     if(!open||panel!==opening)return;
     const active=state?.active;
     if(active&&course(active.courseId)){
-      selectedCourse=active.courseId;selectedCareer=course(selectedCourse).professionId;
+      selectedCourse=active.courseId;selectedCareer=course(selectedCourse).professionId;practicePage=practiceLast=null;
       mode='course';signature='';render();tick();
     }
   }
@@ -300,7 +303,7 @@
     else replayLessons(row);
   }
   function tickVisuals(){
-    if(!open||mode!=='course'||!panel)return;const row=course(selectedCourse),data=progress(selectedCourse);if(!row||!data)return;
+    if(!open||mode!=='course'||!panel)return;const row=course(selectedCourse),data=progress(selectedCourse);if(!row||!data||row.practice)return;
     const active=state.active?.courseId===row.id?state.active:null,bar=panel.querySelector('.prof-course-progress')?.querySelector('.prof-progress');
     const count=within(row,data.completed);
     if(bar)displayProgress(bar,playbackFraction(row,data,active),count);
@@ -330,7 +333,7 @@
     panel.append(make('h2','prof-title-ribbon',title));const close=button('prof-close','关闭职业窗口',quit);close.disabled=busy;panel.append(close);
     if(!catalog||!state){panel.append(make('div','prof-loading','正在读取职业资料…'));const retry=footer('重新读取','重新读取职业资料',()=>refresh());retry.disabled=busy;panel.append(retry);}
     else if(mode==='overview')renderOverview();else if(mode==='career')renderCareer();else if(mode==='rack')renderRack();else renderCourse();
-    if(notice){const text=make('p','prof-notice',notice);text.dataset.error=String(noticeError);text.setAttribute('aria-live','polite');panel.append(text);}
+    if(notice&&!(mode==='course'&&course(selectedCourse)?.practice)){const text=make('p','prof-notice',notice);text.dataset.error=String(noticeError);text.setAttribute('aria-live','polite');panel.append(text);}
     const restore=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')].find(el=>el.getAttribute('aria-label')===oldFocus);restore?.focus();tickDisplay();
   }
   function hint(target,id,copy){
@@ -445,6 +448,9 @@
           card.append(badge(item.stars,lit));
           const text=item.id==='chef-food'?'15 荣誉 · 三叶草、彩色玻璃等材料':'荣誉 · 幼毛虫、布料等材料';
           body.append(make('p','prof-skill-fee','免费学习　每段首次完成：18＋9 盒币'),make('p','prof-source-rewards',text));
+        }else if(item.practice){
+          body.append(make('p','prof-skill-copy','互动实习 · 已解答 '+learn.completed+' / '+item.total+' 题'),
+            make('p','prof-skill-fee','免费实习　首次学完：'+item.rewardCoins+' 盒币'));
         }else{
           const materials=item.materials.map(m=>m.name).join('、');
           const note=item.lessons[0].choices?'选材练习 · ':'';
@@ -453,8 +459,9 @@
         }
         body.append(progressBar(within(item,learn.completed),item.lessons.length));
         const learnButton=button('prof-learn-button',done?'重温'+item.title:'学习'+item.title,()=>{
+          if(busy||!open||!panel?.contains(learnButton))return;
           showCourse(id);
-          if(!state.active&&!done&&item.id==='football-juggle')startCourse(item,learn,null);
+          if(!state.active&&!done&&(item.id==='football-juggle'||item.practice))startCourse(item,learn,null);
         });
         learnButton.textContent=done?'重温':'学习';learnButton.disabled=busy;card.append(learnButton);
       }else body.append(make('p','prof-skill-copy',item?'学完前一项本领后开放':'更多本领等待开放'));
@@ -518,9 +525,84 @@
       choice.append(ingredientIcon(name),make('b','',name));tray.append(choice);
     }
   }
+  function exerciseGrid(lesson,options,answer){
+    const grid=make('div','prof-practice-grid'),description=[];
+    const signs={'X':'●',O:'○','#':'','@':'☺','$':'▣','*':'★','.':''};
+    const names={X:'黑棋',O:'白棋','#':'墙','@':'你','$':'箱子','*':'星星'};
+    grid.setAttribute('role','group');
+    lesson.board.forEach((line,y)=>[...line].forEach((key,x)=>{
+      const index='ABC'.indexOf(key),target=options.children[index];
+      const cell=target?button('prof-practice-stone','落子 '+key+'，第'+(y+1)+'行第'+(x+1)+'列',()=>target.click()):make('b','');
+      cell.dataset.cell=key;cell.textContent=signs[key]??key;
+      if(target){cell.disabled=target.disabled;cell.dataset.right=String(answer?.choice===index);}
+      if(key!=='.')description.push((y+1)+'行'+(x+1)+'列'+(names[key]||key));
+      grid.append(cell);
+    }));
+    grid.setAttribute('aria-label',description.join('，'));return grid;
+  }
+  function practiceScreen(row,data,active){
+    const done=data.completed===row.total,review=done&&data.review&&practicePage!==null;
+    const last=practiceLast?.courseId===row.id&&practiceLast.completed===data.completed&&!active&&!review?practiceLast:null;
+    const index=active?.lesson??last?.lesson??(review?practicePage:Math.min(data.completed,row.total-1));
+    const q=row.lessons[index],answer=last||(review?data.review[index]:null);
+    const screen=make('div','prof-lesson-screen prof-practice'),stage=make('div','prof-practice-stage');
+    screen.dataset.kind=q.board?'board':q.cards?'cards':'picture';
+    screen.dataset.career=row.professionId;
+    screen.append(make('span','prof-practice-number',(review?'重温':'实习')+' · 第 '+(index+1)+' 题 / '+row.total),
+      make('h3','',q.title),make('p','',q.legend));
+    if(q.cards){
+      const cards=make('div','prof-practice-hand');
+      for(const mark of q.cards.split(/\s+/))cards.append(make('b','',mark));
+      stage.append(cards);
+    }
+    function picture(parent,url){const img=make('img');img.src=url;img.alt='';img.draggable=false;parent.append(img);}
+    if(q.images?.length===1)picture(stage,q.images[0]);
+    const options=make('div','prof-practice-options');
+    const current=()=>open&&!busy&&mode==='course'&&selectedCourse===row.id&&panel?.contains(screen);
+    q.choices.forEach((text,choice)=>{
+      const el=button('prof-practice-option','选择'+text,async()=>{
+        if(!current()||!active||state.active?.id!==active.id)return;
+        const result=await action('finish',{sessionId:active.id,choice});
+        if(open&&mode==='course'&&row.id===selectedCourse&&result){
+          panel?.querySelector(result.outcome?'.prof-start':'.prof-practice-option')?.focus();
+        }
+      });
+      el.disabled=busy||!active;el.dataset.right=String(answer?.choice===choice);
+      if(q.images?.length===3)picture(el,q.images[choice]);
+      el.append(make('strong','',text));options.append(el);
+    });
+    if(q.board)stage.append(exerciseGrid(q,options,answer));
+    stage.append(options);screen.append(stage);panel.append(screen);
+    const bar=make('div','prof-course-progress prof-practice-status');
+    const feedback=notice&&(!answer||noticeError)?notice:answer?(review?'解法：':'答对啦！')+answer.why:active?'选择一个答案，答错可以再试。':done?'已学完，可随时重温。':state.active?'请先完成或停止其他课程。':'从上次的进度继续实习。';
+    const live=make('span','',feedback);live.setAttribute('role','status');live.dataset.error=String(!!notice&&noticeError);
+    bar.append(make('b','','已解答 '+data.completed+' / '+row.total),progressBar(data.completed,row.total),live);
+    const actions=make('div','prof-course-actions');
+    function control(label,fn,disabled=false,cls='prof-start'){
+      const el=button(cls,label,()=>{if(current())fn();});el.textContent=label;
+      el.disabled=busy||disabled;actions.append(el);
+    }
+    function turn(page){
+      clearReceipt();practiceLast=null;practicePage=page;signature='';notice='';render();
+    }
+    if(review){
+      control('上一题',()=>turn(index-1),index===0);
+      control('下一题',()=>turn(index+1),index===row.total-1);
+    }else if(done)control('重温解法',()=>turn(0));
+    else if(!active)control(last?'下一题':data.completed?'继续答题':'开始答题',async()=>{
+      if(await action('start',{courseId:row.id}))panel?.querySelector('.prof-practice-option')?.focus();
+    },!!state.active);
+    control(active?'暂停实习':'返回课程',async()=>{
+      if(active&&!await action('stop',{sessionId:active.id}))return;
+      if(open&&mode==='course'&&row.id===selectedCourse)showCareer(row.professionId);
+    },false,'prof-stop');
+    panel.append(bar,actions,make('p','prof-learning-time',done?'已学完 · 重温不重复发奖':
+      '本地新编 · 需要自己作答 · 首次全部答对得 '+row.rewardCoins+' 盒币'));
+  }
   function renderCourse(){
     const row=course(selectedCourse),data=progress(selectedCourse),n=row.lessons.length;
     const active=state.active?.courseId===row.id?state.active:null;
+    if(row.practice)return practiceScreen(row,data,active);
     const replaying=replay?.courseId===row.id&&replayPart()!==null;
     const done=data.completed>=totalFor(row),playing=!!active||replaying,football=row.professionId==='football';
     const review=!!(!playing&&data.completed>0&&row.id==='football-juggle');
@@ -588,14 +670,14 @@
   }
   function tickDisplay(){
     tickVisuals();
-    if(!open||mode!=='course'||!state?.active||state.active.courseId!==selectedCourse)return;const remaining=Math.max(0,state.active.readyAt-serverTime()),text=panel?.querySelector('.prof-learning-time');if(text)text.textContent=remaining>0?'本课剩余 '+Math.ceil(remaining/1000)+' 秒':'正在确认学习完成…';
+    if(!open||mode!=='course'||!state?.active||state.active.courseId!==selectedCourse||course(selectedCourse)?.practice)return;const remaining=Math.max(0,state.active.readyAt-serverTime()),text=panel?.querySelector('.prof-learning-time');if(text)text.textContent=remaining>0?'本课剩余 '+Math.ceil(remaining/1000)+' 秒':'正在确认学习完成…';
     const start=panel?.querySelector('.prof-start');if(start&&remaining<=0&&!busy){start.textContent='完成本课';start.disabled=false;}
   }
   async function tick(){
     if(loading)return;
     if(receipt&&performance.now()>=receiptUntil)clearReceipt();
     if(replay){if(replayPart()===null)replay=null;render();tickVisuals();return;}
-    tickDisplay();if(!open||mode!=='course'||busy||autoTask)return;const active=state?.active;if(!active||active.courseId!==selectedCourse||serverTime()<active.readyAt||autoBlocked===active.id)return;
+    tickDisplay();if(!open||mode!=='course'||busy||autoTask)return;const active=state?.active;if(!active||active.courseId!==selectedCourse||course(selectedCourse)?.practice||serverTime()<active.readyAt||autoBlocked===active.id)return;
     const courseId=selectedCourse;
     autoTask=(async()=>{
       const data=await action('finish',{sessionId:active.id});
