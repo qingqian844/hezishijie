@@ -9,7 +9,7 @@ main:before,main:after{content:"";position:absolute;z-index:-1;inset:0;
  background:linear-gradient(#143d42,#57867b 63%,#a5ae8b)}
 main:after{transform:scaleX(-1) translateY(169px);background:linear-gradient(#245953,#113d3e)}
 h1,h2,p{margin:0}
-.scroll{position:relative;width:848px;height:536px;padding:60px 36px 0;border-radius:9px;border:3px solid #643717;
+.scroll{position:relative;width:848px;height:564px;padding:60px 36px 0;border-radius:9px;border:3px solid #643717;
  box-shadow:0 9px 21px #0b2f33ae,inset 0 0 0 3px #ffe7a7,inset 0 0 0 6px #be873a,inset 0 0 0 8px #ffebaa,inset 0 0 38px #ac6119;
  background:radial-gradient(ellipse at 50% 42%,#fff8d8,#fbe6ad 80%,#ebbb64)}
 .scroll:before,.scroll:after{content:"";position:absolute;top:-17px;bottom:-17px;left:-15px;width:27px;border:3px solid #623722;border-radius:8px;
@@ -18,11 +18,11 @@ h1,h2,p{margin:0}
  linear-gradient(90deg,#7c321b,#ba5823 24%,#e89243 36%,#be5622 65%,#763919)}
 .scroll:after{left:auto;right:-15px}
 h1,h2,.num{font-family:"STKaiti","KaiTi","FangSong",serif;font-weight:bold}
-h1{position:absolute;top:-36px;left:calc(50% - 144px);width:288px;height:73px;text-align:center;
+h1{position:absolute;top:-29px;left:calc(50% - 144px);width:288px;height:73px;text-align:center;
  font-size:42px;letter-spacing:5px;line-height:68px;text-indent:5px;
  color:#ffdf75;border-radius:10px 10px 17px 17px;border:3px solid #64251b;
  background:linear-gradient(#ce4423,#93271b);box-shadow:inset 0 0 0 3px #f7ba54,inset 0 0 0 5px #8c321e,0 4px #8f4f1c7a;text-shadow:1px 3px #641c0b}
-.ribbon{position:absolute;top:26px;left:50%;transform:translateX(-50%);min-width:152px;padding:0 22px;
+.ribbon{position:absolute;top:31px;left:50%;transform:translateX(-50%);min-width:152px;padding:0 22px;
  font-size:16px;line-height:28px;text-align:center;background:#22625d;color:#ffedb6;font-weight:bold;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%)}
 button{font:inherit;font-weight:bold;cursor:pointer;touch-action:manipulation;min-height:39px;color:#5a301e;padding:3px 17px;
  border-radius:9px;border:2px solid #97522c;background:linear-gradient(#fff3c1,#ffd579);box-shadow:0 3px #b87a35,inset 0 2px #fff8d0}
@@ -32,8 +32,8 @@ button:focus-visible{outline:3px solid #106266;outline-offset:3px}
 button:disabled{cursor:default;filter:saturate(.38)}
 .primary{background:linear-gradient(#ed692b,#b22d15);color:#fffdc8;border-color:#782812;
  box-shadow:0 3px #833415,inset 0 2px #ffb452;text-shadow:0 1px 2px #91321a}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0 15px}
-.chapter{display:flex;min-width:0;align-items:center;gap:5px;padding:5px 6px;font-size:18px;color:#763b1e;
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:6px 0 9px}
+.chapter{display:flex;min-width:0;align-items:center;gap:5px;padding:3px 6px;font-size:18px;color:#763b1e;
  background:#f5d797;border-color:#cca25c;box-shadow:inset 0 2px #ffe9b1,0 2px #b97f38}
 .num{font-size:17px;width:27px;line-height:27px;border-radius:50%;color:#fff5c6;background:#894825}
 .sub{margin-left:auto;font-size:15px}
@@ -41,15 +41,16 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0 15px}
 .locked .num{background:#836e55}
 .chapter.current{border-color:#124640;background:linear-gradient(#368279,#1d5851);box-shadow:inset 0 2px #7cba95,0 2px #0d4636;color:#fff7c6}
 .current .num{color:#71401a;background:#ffdd72}
-.page{position:relative;height:337px;padding:11px 25px 14px;border:2px solid #d8ac62;border-radius:13px;
+.page{position:relative;height:325px;padding:9px 25px 14px;border:2px solid #d8ac62;border-radius:13px;
  background:linear-gradient(90deg,#fff4cd,#fff8dd 20%,#fff5d1);box-shadow:inset 0 0 11px #eab15d66}
 .who{position:absolute;right:28px;top:5px;display:flex;align-items:center;gap:6px;flex-direction:row-reverse}
 .who b{color:#6e3a21;font-size:19px}
 .portrait{width:84px;height:79px;background:no-repeat center/contain}
 .xiaoniu{background-image:url(../../life/farm-merchants.png);background-size:200% 100%;background-position:0 45%;transform:translateY(-4px)}
+.momo{background-image:url(../../world-atlas/assets/characters/momo.png)}
 .guard{background-image:url(../../map/npc/ironGuard.png)}
 .master{background-image:url(../../map/npc/fanbupa.svg)}
-.route{display:flex;align-items:center;gap:16px;height:68px;border-bottom:2px dashed #cfa669;color:#694225;font-weight:bold}
+.route{display:flex;align-items:center;gap:16px;height:65px;border-bottom:2px dashed #cfa669;color:#694225;font-weight:bold}
 h2{order:-1;font-size:36px;line-height:45px;color:#8f2e17}
 .badge{background:#9e4e23;border-radius:6px;color:#fff7d5;font-size:16px;padding:2px 9px}
 .badge.ready,.badge.claimed{background:#286454}

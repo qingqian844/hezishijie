@@ -12,7 +12,7 @@ const actions={
  'basket-claim':['scene','server','weapon'],'ammo-pick':['scene','server','weapon','bucket','spot'],
  'saolei-join':['suit'],'saolei-leave':[],'saolei-pass':['roundId','target'],'saolei-pick':['dropId'],'saolei-fruit':['fruit','target']
 };
-export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requireProfile,persist,getPresence=()=>null,isAccountAllowed=()=>true,isOtherCombatBusy=()=>false,isDeploymentDraining=()=>false,onCommitted=()=>{}}={}){
+export function createWorldBattleStore({sagaRound,db,one,run,transaction,now=Date.now,requireProfile,persist,getPresence=()=>null,isAccountAllowed=()=>true,isOtherCombatBusy=()=>false,isDeploymentDraining=()=>false,onCommitted=()=>{}}={}){
  if(!db||!one||!run||!transaction||!requireProfile||!persist)throw new TypeError('World battles require transactional account storage');
  if(typeof isDeploymentDraining!=='function'||isDeploymentDraining.constructor.name==='AsyncFunction')throw new TypeError('World battle drain state must be synchronous');
  const draining=context=>context?.draining===true||isDeploymentDraining()===true;
@@ -239,7 +239,16 @@ export function createWorldBattleStore({db,one,run,transaction,now=Date.now,requ
     }else{
      if(!['fireball','icebomb'].includes(body.weapon))fail(400,'WEAPON','请选择火球或冰弹');if(!b||b.id!==body.bossId||b.state!=='live')fail(409,'BOSS_NOT_LIVE','这只巨蚊兽尚未落地或本场已经结束');if(t>=b.endsAt)fail(409,'BOSS_EXPIRED','巨蚊兽已经离开');const phase=worldBattlePhase(b,t);if(!worldBattleEats(phase,body.weapon))fail(409,'ELEMENT','属性不对，这一发没有扣除');if(t-(b.lastHits[account]??-Infinity)<R.boss.hitMs)fail(429,'HAND','射击太快，这一发没有扣除');
      add(p,body.weapon,-1);persist(p);const damage=Math.min(R.boss.damage,b.hp);b.hp-=damage;b.damage[account]=(b.damage[account]||0)+damage;b.lastHits[account]=t;b.revision++;detail.damage=damage;detail.bossId=b.id;detail.weapon=body.weapon;
-     if(b.hp===0){b.state='defeated';b.finishedAt=t;b.restUntil=t+R.boss.restMs;b.awards={};for(const [a,d] of Object.entries(b.damage)){if(d>0&&sameServerLive(a,p.server,p.scene)){b.awards[a]=pay(a,b.id,'boss',R.boss.rewardCoins,t);notify.add(a);}}}
+     if(damage>0)sagaRound?.(account,'mosquito',p.server,p.scene,b.id);
+     if(b.hp===0){
+      b.state='defeated';b.finishedAt=t;b.restUntil=t+R.boss.restMs;b.awards={};
+      for(const [a,d] of Object.entries(b.damage)){
+       if(d<=0||!sameServerLive(a,p.server,p.scene))continue;
+       b.awards[a]=pay(a,b.id,'boss',R.boss.rewardCoins,t);
+       sagaRound?.(a,'mosquito',p.server,p.scene,b.id,true);
+       notify.add(a);
+      }
+     }
      save(p.server,'boss',p.scene,b);
     }
    }else{

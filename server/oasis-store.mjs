@@ -40,13 +40,37 @@ function saleInput(items){
   }
   return {picked,coins,count,selection:JSON.stringify([...picked].sort(([a],[b])=>a.localeCompare(b)))};
 }
-export function createOasisStore({db,one,run,now,transaction,requireProfile,persist,getLiveActor,isDeploymentDraining}){
+// 风沙怪算术战。18:00–19:00 指北京时间的开局时间，跨点可在本局时限内交卷。
+// 数值、题数、练习和键盘是本地规则，六坑挑战和旧货掉落仍走原通道。
+const WIND={monster:5,player:3,duration:180000};
+function windWindow(time){
+  const hour=3600000,day=24*hour;
+  const starts=Math.floor((time+8*hour)/day)*day+10*hour;
+  const open=time>=starts&&time<starts+hour;
+  return {open,next:time<starts?starts:starts+day};
+}
+function question(){
+  const a=randomInt(3,36),b=randomInt(1,17);
+  switch(randomInt(4)){
+    case 0:return [a,'+',b,a+b];
+    case 1:return [a+b,'−',b,a];
+    case 2:{const x=randomInt(2,10),y=randomInt(2,10);return [x,'×',y,x*y];}
+    default:{const x=randomInt(2,10),y=randomInt(2,10);return [x*y,'÷',y,x];}
+  }
+}
+export function createOasisStore({sagaRound,db,one,run,now,transaction,requireProfile,persist,getLiveActor,isDeploymentDraining}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS oasis_rounds(
       account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
       server INTEGER NOT NULL, round_id TEXT NOT NULL, starts_at INTEGER NOT NULL, next_at INTEGER NOT NULL,
       target INTEGER NOT NULL, hits INTEGER NOT NULL, misses INTEGER NOT NULL,
       result TEXT, last_input TEXT
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS oasis_wind(
+      account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+      server INTEGER NOT NULL, round_id TEXT NOT NULL,request_id TEXT NOT NULL, ends_at INTEGER NOT NULL,
+      counts INTEGER NOT NULL, hits INTEGER NOT NULL, misses INTEGER NOT NULL,
+      quiz TEXT NOT NULL, last_input TEXT, correct INTEGER, result TEXT
     ) STRICT;
     CREATE TABLE IF NOT EXISTS oasis_sales(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -57,11 +81,54 @@ export function createOasisStore({db,one,run,now,transaction,requireProfile,pers
   function here(account,context,scene){
     const p=requireProfile(account);
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
-    if(!live||!['oasis','volcano'].includes(p.scene)||live.scene!==p.scene||p.server!==live.server||scene&&scene!==p.scene)
+    if(!live||p.visitOwner||p.visitTeamId||!['oasis','volcano'].includes(p.scene)||live.scene!==p.scene||p.server!==live.server||scene&&scene!==p.scene)
       rejects(409,'OASIS_SCENE',scene==='volcano'?'请到火焰山找七大大。':'请在对应场景连接成功后再试。');
     return p;
   }
   const roundOf=account=>one('SELECT * FROM oasis_rounds WHERE account=?',account);
+  const windOf=a=>one('SELECT * FROM oasis_wind WHERE account=?',a);
+  function windReport(p,time){
+    const row=windOf(p.account),period=windWindow(time);
+    let round=null;
+    if(row?.server===p.server){
+      const result=row.result?JSON.parse(row.result):time>=row.ends_at?{reason:'expired'}:null;
+      const [a,op,b]=JSON.parse(row.quiz);
+      round={id:row.round_id,endsAt:row.ends_at,step:row.hits+row.misses,counts:!!row.counts,
+        player:WIND.player-row.misses,monster:WIND.monster-row.hits,correct:row.correct===null?null:!!row.correct,
+        expression:result?null:a+' '+op+' '+b,result};
+    }
+    return {...period,...WIND,round};
+  }
+  function wind(p,body,time){
+    if(!wearing(p))rejects(409,'OASIS_GUARD','请先戴上绿色小卫士。');
+    const row=windOf(p.account),active=row&&!row.result&&row.ends_at>time;
+    if(body.action==='startWind'){
+      if(row?.request_id===body.requestId||active)return {...report(p,time),replayed:true};
+      if(isDeploymentDraining())rejects(503,'DEPLOYMENT_DRAIN','更新中，请稍后挑战。');
+      const id=randomUUID(),period=windWindow(time);
+      const counts=period.open&&sagaRound?.(p.account,'wind',p.server,p.scene,id);
+      const ends=Math.min(time+WIND.duration,period.next);
+      run('INSERT OR REPLACE INTO oasis_wind VALUES(?,?,?,?,?,?,0,0,?,NULL,NULL,NULL)',
+        p.account,p.server,id,body.requestId,ends,Number(!!counts),JSON.stringify(question()));
+      return report(p,time);
+    }
+    if(!row||row.round_id!==body.roundId||p.server!==row.server)
+      rejects(409,'OASIS_WIND','风沙已变，请重新查看本局。');
+    const input=JSON.stringify([body.step,body.answer]);
+    if(!active||row.last_input===input)return {...report(p,time),replayed:true};
+    if(body.step!==row.hits+row.misses)rejects(409,'OASIS_STEP','题目已变，请重新查看。');
+    if(body.action==='leaveWind'){
+      run('DELETE FROM oasis_wind WHERE account=?',p.account);
+      return report(p,time);
+    }
+    const correct=body.answer===JSON.parse(row.quiz)[3];
+    const hits=row.hits+Number(correct),misses=row.misses+Number(!correct);
+    const reason=hits===WIND.monster?'won':misses===WIND.player?'lost':'';
+    const credited=!!(reason&&row.counts&&sagaRound?.(p.account,'wind',p.server,p.scene,row.round_id,true));
+    run('UPDATE oasis_wind SET hits=?,misses=?,quiz=?,last_input=?,correct=?,result=? WHERE account=?',
+      hits,misses,JSON.stringify(question()),input,Number(correct),reason?JSON.stringify({reason,credited}):null,p.account);
+    return report(p,time);
+  }
   function report(p,time,row=roundOf(p.account)){
     let round=null;
     if(p.scene==='oasis'&&row?.server===p.server){
@@ -70,7 +137,7 @@ export function createOasisStore({db,one,run,now,transaction,requireProfile,pers
       round={id:row.round_id,hits:row.hits,misses:row.misses,step:row.hits+row.misses,
         readyAt:row.next_at,endsAt,cell:result?null:row.target,result};
     }
-    return {profile:p,now:time,rules:R,round,wearing:wearing(p),stock:p.scene==='volcano'?stock(p):undefined};
+    return {profile:p,now:time,rules:R,round,wearing:wearing(p),wind:p.scene==='oasis'?windReport(p,time):undefined,stock:p.scene==='volcano'?stock(p):undefined};
   }
   function sell(p,body,time){
     const {picked,count,coins,selection}=saleInput(body.items);
@@ -128,22 +195,31 @@ export function createOasisStore({db,one,run,now,transaction,requireProfile,pers
     return report(p,time);
   }
   function oasisAction(account,body,context){
-    const fields={start:['action','requestId'],hit:['action','roundId','step','cell'],sell:['action','requestId','items']};
+    const fields={
+      startWind:['action','requestId'],windAnswer:['action','roundId','step','answer'],leaveWind:['action','roundId','step'],
+      start:['action','requestId'],hit:['action','roundId','step','cell'],sell:['action','requestId','items']
+    };
+    const step=(key,max)=>validKey(key.roundId)&&Number.isSafeInteger(key.step)&&key.step>=0&&key.step<max;
     if(typeof body?.action!=='string'||!Object.hasOwn(fields,body.action)||Array.isArray(body)||
-      Object.keys(body).some(key=>!fields[body.action].includes(key))||
-      (body.action==='hit'?!validKey(body.roundId)||!Number.isSafeInteger(body.step)||body.step<0||body.step>=R.hits+R.misses||
-        !Number.isInteger(body.cell)||body.cell<0||body.cell>=R.cells:!validKey(body.requestId)))
+      Object.keys(body).length!==fields[body.action].length||Object.keys(body).some(key=>!fields[body.action].includes(key))||
+      (body.action==='windAnswer'&&(!Number.isSafeInteger(body.answer)||body.answer<0||body.answer>999))||
+      (['windAnswer','leaveWind'].includes(body.action)&&!step(body,WIND.monster+WIND.player-1))||
+      (body.action==='hit'&&(!step(body,R.hits+R.misses)||!Number.isInteger(body.cell)||body.cell<0||body.cell>=R.cells))||
+      (['start','startWind','sell'].includes(body.action)&&!validKey(body.requestId)))
       rejects(400,'OASIS_ACTION','请选择有效的绿洲或旧货操作。');
     return transaction(()=>{
       const sale=body.action==='sell',p=here(account,context,sale?'volcano':'oasis'),time=now();
+      if(['startWind','windAnswer','leaveWind'].includes(body.action))return wind(p,body,time);
       return sale?sell(p,body,time):fight(p,body,time);
     });
   }
   // Leaving or taking off the costume invalidates progress, even if the
   // actor returns before the next tap. Walking inside the room is harmless.
   function onOasisScopeChanged(p,before){
-    if(before?.scene==='oasis'&&(p.scene!=='oasis'||p.server!==before.server||!wearing(p)&&wearing(before)))
+    if(before?.scene==='oasis'&&(p.scene!=='oasis'||p.server!==before.server||!wearing(p)&&wearing(before))){
       run('DELETE FROM oasis_rounds WHERE account=?',p.account);
+      run('DELETE FROM oasis_wind WHERE account=?',p.account);
+    }
   }
   return {oasisAction,getOasis:(a,c)=>report(here(a,c),now()),onOasisScopeChanged};
 }

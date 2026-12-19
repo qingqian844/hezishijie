@@ -14,7 +14,11 @@ const steps=[
  {id:3,title:'辕门射戟',scene:'1',place:'中央车站',npc:'烦不怕',goal:'在金字塔内完成一局赛特的魔球。',need:1,
   description:'到吐哈拉沙漠，点石像右边的金色魔方进入金字塔。再点左边的小金字塔，完成一局赛特的魔球，输赢都算。',xp:25,coins:70,feathers:0,game:'zuma',venue:'pyramid'},
  {id:4,title:'草船借箭',scene:'1',place:'中央车站',npc:'烦不怕',goal:'到码头借箭，左右船舷各接十支。',need:1,
-  description:'到码头点草船。先看六轮箭数，再决定每一轮由哪一舷接。两舷相差不能超过六支，可撤回重试。',xp:30,coins:80,feathers:10}
+  description:'到码头点草船。先看六轮箭数，再决定每一轮由哪一舷接。两舷相差不能超过六支，可撤回重试。',xp:30,coins:80,feathers:10},
+ {id:5,title:'巧借东风',scene:'oasis',place:'绿洲',npc:'MOMO',goal:'戴上绿色小卫士，完成一场风沙怪算术战。',need:1,
+  description:'每天 18:00 至 19:00，在绿洲找 MOMO 开局。答对扣怪物体力，答错扣自己，胜败都算。帽子在沙漠左侧领。',xp:30,coins:90,feathers:10},
+ {id:6,title:'火烧赤壁',after:4,scene:'1',place:'中央车站',npc:'烦不怕',goal:'戴上阵营帽，参与击败一只巨蚊兽。',need:1,
+  description:'乘船到海滩，去巨石阵选阵营。火焰山、恐龙岛可召集，土鱼沟还有定时场。用冰弹或火球命中，留在同场直到胜利。',xp:35,coins:90,feathers:20}
 ];
 const fail=(code,text,status=409)=>{throw new ApiError(status,'SAGA_'+code,text);};
 const find=id=>steps.find(s=>s.id===id);
@@ -43,6 +47,10 @@ export function createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,e
  CREATE TABLE IF NOT EXISTS kunta_saga_starts(
   ticket TEXT PRIMARY KEY REFERENCES reward_tickets(token_hash) ON DELETE CASCADE,
   account TEXT NOT NULL,stage INTEGER NOT NULL,server INTEGER NOT NULL,
+  FOREIGN KEY(account,stage) REFERENCES kunta_saga(account,stage) ON DELETE CASCADE) STRICT;
+ CREATE TABLE IF NOT EXISTS kunta_saga_rounds(
+  account TEXT NOT NULL,stage INTEGER NOT NULL,server INTEGER NOT NULL,scene TEXT NOT NULL,round TEXT NOT NULL,
+  PRIMARY KEY(account,stage,scene),
   FOREIGN KEY(account,stage) REFERENCES kunta_saga(account,stage) ON DELETE CASCADE) STRICT;`);
  function friends(a,cursor){
   // 以邀请编号划界，接取前发出的待处理邀请即使发生在同一毫秒也不计入。
@@ -57,10 +65,11 @@ export function createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,e
   const saved=new Map(all('SELECT * FROM kunta_saga WHERE account=?',p.account).map(r=>[r.stage,r]));
   const list=steps.map((s,i)=>{
    const row=saved.get(s.id),receipt=row?.receipt?JSON.parse(row.receipt):null;
-   const available=!!state&&(!i||!!saved.get(steps[i-1].id)?.receipt);
+   const after=s.after??i;
+   const available=!!state&&(!after||!!saved.get(after)?.receipt);
    const count=receipt?s.need:!row?0:s.id===1?friends(p.account,row.cursor):row.achieved;
    const status=receipt?'claimed':!available?'locked':!row?'available':count>=s.need?'ready':'active';
-   return {...s,count,status,receipt,...(s.id===4&&['active','ready'].includes(status)?{chart:row.cursor}:{})};
+   return {...s,after,count,status,receipt,...(s.id===4&&['active','ready'].includes(status)?{chart:row.cursor}:{})};
   });
   return {account:p.account,server:p.server,scene:p.scene,enrolled:!!state,revision:state?.revision??0,steps:list};
  }
@@ -73,7 +82,7 @@ export function createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,e
  function act(p,state,b){
   const a=p.account,s=view(p,state).steps.find(step=>step.id===b.stage);
   idle(a);
-  if(s.status==='locked')fail('LOCKED','请先完成前一关并领取奖励。');
+  if(s.status==='locked')fail('LOCKED','请先完成「'+find(s.after).title+'」并领取奖励。');
   if(s.status==='claimed')fail('DONE','已经领取过这一关的奖励。');
   let result;
   if(b.action==='startSaga'){
@@ -118,5 +127,21 @@ export function createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,e
   if(run('DELETE FROM kunta_saga_starts WHERE ticket=? AND account=? AND stage=? AND server=?',
    row.token_hash,p.account,s.id,p.server).changes)complete(p.account,s.id);
  }
- return {view,check,act,duel,mark,settled};
+ // 由挑战所属的事务调用。算术战在开局、巨蚊兽在命中时登记，结算时按同场同服同局销记。
+ // 不接收客户端报来的成绩，也不把普通掉落或世界战当日额度用作任务完成依据。
+ function round(account,kind,server,scene,id,finish=false){
+  const stage=({wind:5,mosquito:6})[kind];
+  if(!stage||!id)return false;
+  if(!finish){
+   return !!run(`INSERT OR REPLACE INTO kunta_saga_rounds
+     SELECT account,stage,?,?,? FROM kunta_saga WHERE account=? AND stage=? AND receipt IS NULL AND achieved=0`,
+    server,scene,id,account,stage).changes;
+  }
+  if(!one('SELECT 1 FROM kunta_saga_rounds WHERE account=? AND stage=? AND server=? AND scene=? AND round=?',
+   account,stage,server,scene,id))return false;
+  complete(account,stage);
+  run('DELETE FROM kunta_saga_rounds WHERE account=? AND stage=?',account,stage);
+  return true;
+ }
+ return {view,check,act,duel,mark,settled,round};
 }

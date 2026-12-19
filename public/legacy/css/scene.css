@@ -1183,3 +1183,9 @@
  border:2px solid #f1c367;border-radius:14px;background:linear-gradient(#bb4822,#81271a)}
 #mapContainer>#strawPier:is(:hover,:focus-visible){filter:brightness(1.14) drop-shadow(0 1px 4px #ffe36e);
  outline:2px solid #ffe98b;outline-offset:3px;border-radius:12px}
+
+#mapContainer>#momoOasis{position:absolute;left:317px;top:220px;width:104px;height:108px;box-sizing:border-box;
+ z-index:4;padding-top:84px;text-align:center;font:bold 17px/22px sans-serif;color:#214825;
+ text-shadow:1px 1px #fff9c3,1px -1px #fff9c3,-1px -1px #fff9c3,-1px 1px #fff9c3;
+ background:url(../world-atlas/assets/characters/momo.png) no-repeat top center/104px auto}
+#mapContainer>#momoOasis:is(:hover,:focus-visible){filter:brightness(1.1) drop-shadow(0 0 6px #fffba8);border-radius:20px;outline:2px solid #ffec87}

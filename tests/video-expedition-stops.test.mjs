@@ -388,7 +388,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
     }
   }
   assert.ok(checked>=278);
-  for(const name of ['年年和阿岁','雪莉（Sherry）','泰小戈','伊妹妹','坏芝麻','ZYN','路易88'])assert.ok(actors.has(name),name);
+  for(const name of ['年年和阿岁','雪莉（Sherry）','泰小戈','伊妹妹','坏芝麻','ZYN','路易88','MOMO'])assert.ok(actors.has(name),name);
   assert.ok(inputs.has('shrine')&&inputs.has('game')&&inputs.has('panel')&&inputs.has('camp')&&inputs.has('board'));
 });
 

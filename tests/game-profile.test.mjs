@@ -468,9 +468,9 @@ test('昆塔秘籍 · 只接受当前秘籍或手册发出的固定路线，换�
  assert.match(b.scope.frame()?.src,/^canvas\/kunta-club\/index\.html/);
 });
 
-function sagaRoute(source='canvas/yinwei/saga.html?v=video-231',room='ranch',rule='saga'){
+function sagaRoute(source='canvas/yinwei/saga.html?v=video-232',room='ranch',rule='saga'){
  const e=setup({scene:room}),scope=yinweiScene(e,{ready:true});
- for(const where of ['midao','ranch','1','6','matou'])e.ctx.BoxScenes.scenes[where]={};
+ for(const where of ['midao','ranch','1','6','matou','volcano','oasis'])e.ctx.BoxScenes.scenes[where]={};
  e.ctx.BoxScenes.load(room);e.ctx.BoxOnline.room.scene=room;
  e.ctx.BoxGame.openFrame(source,'三国体验任务');
  const frame=scope.frame(),origin=e.ctx.location.origin,actor={account:e.serverProfile.account,server:3,scene:room};
@@ -579,7 +579,7 @@ test('顶栏 · 无令牌先去山洞，有令牌原地打开；堂、秘籍与�
  }
  const k=toolbarGame();k.open('tbTower');k.click('昆塔秘籍');await k.confirm('coffee2','yinwei/index.html?view=lessons');
  for(const [label,to,file] of [
-  ['三国体验任务','coffee2','saga.html?v=video-231&guide=1'],
+  ['三国体验任务','coffee2','saga.html?v=video-232&guide=1'],
   ['黄巾怪 · 张梁','6','expedition.html?area=2301'],['黄巾怪 · 张角','pyramid','expedition.html?area=2302'],
   ['黄巾怪 · 张宝','termitarium','expedition.html?area=2303'],['大战华雄','9','hunt.html?v=video-202']]){
   const {saga,click,confirm}=toolbarGame();saga();click(label);await confirm(to,'yinwei/'+file);
@@ -605,11 +605,11 @@ test('顶栏 · 船舱与潜水房不能旅行，换服、离开或改选其他�
 });
 test('顶栏 · 只有宝典专用的任务卷可跨图指路，普通卷仍限定任务场景，且不能从船上下船',()=>{
  for(const [source,room,allowed] of [
-  ['canvas/yinwei/saga.html?v=video-231','coffee2',false],
-  ['canvas/yinwei/saga.html?v=video-231&guide=1','coffee2',true],
-  ['canvas/yinwei/saga.html?v=video-231&guide=1','dada',false],
-  ['canvas/yinwei/saga.html?v=video-231&guide=1','divingroom',false],
-  ['canvas/yinwei/saga.html?v=video-231&guide=0','coffee2',false]]){
+  ['canvas/yinwei/saga.html?v=video-232','coffee2',false],
+  ['canvas/yinwei/saga.html?v=video-232&guide=1','coffee2',true],
+  ['canvas/yinwei/saga.html?v=video-232&guide=1','dada',false],
+  ['canvas/yinwei/saga.html?v=video-232&guide=1','divingroom',false],
+  ['canvas/yinwei/saga.html?v=video-232&guide=0','coffee2',false]]){
   const {e,send,scope,frame}=sagaRoute(source,room);
   send('ranch',{server:1});send('ranch',{scene:'1'});send('ranch',{account:'30022'});send('constructor');
   assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,room);
@@ -676,7 +676,7 @@ const tickets=[
  ['mailhelper','mail','swf/index.html?game=mailhelper'],['claw','gamehall','arcade/index.html'],
  ['pinball','gamehall','pinball/index.html'],['frogjump','7','swf/index.html?game=frogjump'],
  ['digTreasure','snowMount','digTreasure/index.html'],['antguard','termitarium','antguard/index.html'],
- ['rain','7','rainmaking/index.html'],['oasis','oasis','oasis/index.html'],
+ ['rain','7','rainmaking/index.html'],['oasis','oasis','oasis/index.html?v=video-232'],
  ['redRun','newYearPlaza','red-run/index.html?v=video-174'],['parking','raceTrack','park_car/index.html']
 ];
 test('城东 · 点玩乐汇先出现选票而不是直接进连连看，其他地图不能开启',async()=>{

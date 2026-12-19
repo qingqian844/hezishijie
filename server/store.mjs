@@ -452,7 +452,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),
     areFriends:(a,b)=>{const [low,high]=[a,b].sort();return a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',low,high)&&!one('SELECT 1 FROM social_blocks WHERE (actor=? AND target=?) OR (actor=? AND target=?)',a,b,b,a);},
     onCarPk:missions.missionHooks.carPk,onCommitted:onGaragePkCommitted});
-  oasis=createOasisStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
+  oasis=createOasisStore({sagaRound:(...args)=>sagaRound(...args),db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
   const {grantHerb,...kitchen}=createKitchenStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,
     isDeploymentDraining,markMissionGame,missionHooks:missions.missionHooks});
   const echoes=createEchoStore({db,one,run,transaction,now,requireProfile,getLiveActor});
@@ -472,7 +472,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account),
     onChapterCompleted:(account,receiptId)=>kunta.recordKuntaChapterCompletion(account,receiptId)});
   const boxCrystals=createBoxCrystalStore({db,one,run,transaction,now,requireProfile,persist});
-  const {creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaDuel,...kuntaModule}=createKuntaStore({db,one,run,transaction,now,requireProfile,getLiveActor,recordSceneStep,
+  const {creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,...kuntaModule}=createKuntaStore({db,one,run,transaction,now,requireProfile,getLiveActor,recordSceneStep,
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
     persist,
     spendBoxCrystals:boxCrystals.spendBoxCrystals,getBoxCrystals:boxCrystals.getBoxCrystals,
@@ -528,7 +528,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     const locked=one('SELECT d.data,d.status FROM yinwei_duel_locks l JOIN yinwei_duels d ON d.id=l.duel_id WHERE l.account=?',account);
     return !!(locked&&['pending','active'].includes(locked.status)&&JSON.parse(locked.data).expiresAt>now());
   }
-  worldBattles=createWorldBattleStore({db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),isOtherCombatBusy:account=>combatBusyOutside(account,'world'),isDeploymentDraining});
+  worldBattles=createWorldBattleStore({sagaRound,db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),isOtherCombatBusy:account=>combatBusyOutside(account,'world'),isDeploymentDraining});
   teamCombat=createTeamCombatStore({db,one,run,transaction,now,requireProfile,persist,getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,getLiveActor,getTeamGrowth:teams.getTeamGrowth,getTeamRank:teams.getTeamRank,isCombatBusy:account=>combatBusyOutside(account,'team')});
   let moodBread;try{moodBread=createMoodBreadStore({db,one,run,transaction,now,requireProfile});}catch(error){if(db.isOpen)db.close();throw error;}
   const dart=createDartStore({db,one,run,requireProfile,transaction,now,getLiveActor});

@@ -207,3 +207,93 @@ test('三国体验 · 码头只接受本阵六步，领前重试、过期回包�
  assert.equal(goal(4).receipt.feathers,10);assert.equal(goal(4).chart,undefined);assert.throws(()=>claim(4));
  p.visit('matou');assert.equal(act(right).saga.steps[3].status,'claimed');assert.equal(p.profile().coins,before+80);
 });
+
+function fourth(f){
+ third(f);const {p,goal,start,claim,make,act}=f;
+ start(4);p.visit('matou');
+ const {chart}=goal(4);
+ act({...make(4,'sailSaga'),chart,moves:solution(chart)});
+ p.visit('1');claim(4);
+}
+const windInput=(r,answer=999)=>({action:'windAnswer',roundId:r.id,step:r.step,answer});
+function solveWind(expression){
+ const [a,op,b]=expression.split(' '),x=Number(a),y=Number(b);
+ return ({'+':x+y,'−':x-y,'×':x*y,'÷':x/y})[op];
+}
+function windFixture(t){
+ const f=fixture(t),{p,a,store,goal,tick,now}=f;
+ fourth(f);
+ assert.deepEqual([goal(5),goal(6)].map(s=>[s.status,s.after]),[['available',4],['available',4]]);
+ p.visit('6');store.claimGift(a,'guard');store.updateProfile(a,{outfit:{hat:'guard'}});p.visit('oasis');
+ const post=b=>store.oasisAction(a,b,p.context).wind;
+ const begin=()=>post({action:'startWind',requestId:randomUUID()}).round;
+ const at=stamp=>tick(Date.parse('2026-12-10T'+stamp+'+08:00')-now());
+ return {...f,post,begin,at};
+}
+test('巧借东风 · 同一秒先开的一局和六坑旧货不计，戴卫士另开才算，落败也可交付',t=>{
+ const {p,a,store,goal,start,claim,post,begin,at}=windFixture(t);
+ at('18:00:00');let r=begin();assert.equal(r.counts,false);
+ start(5);assert.equal(begin().id,r.id);
+ for(let i=0;i<3;i++)r=post(windInput(r)).round;
+ assert.deepEqual(r.result,{reason:'lost',credited:false});assert.equal(goal(5).status,'active');
+ const ordinary=store.oasisAction(a,{action:'start',requestId:randomUUID()},p.context);
+ assert.ok(ordinary.round);assert.equal(ordinary.wind.round.result.credited,false);
+ const before=p.profile();r=begin();assert.equal(r.counts,true);
+ for(let i=0;i<3;i++)r=post(windInput(r)).round;
+ assert.deepEqual(r.result,{reason:'lost',credited:true});
+ assert.equal(goal(5).status,'ready');assert.equal(goal(6).status,'available');
+ assert.deepEqual(p.profile(),before);claim(5);assert.equal(p.profile().coins,before.coins+90);
+ assert.equal(goal(5).status,'claimed');assert.throws(()=>claim(5));
+});
+test('巧借东风 · 练习到点结束、摘帽退场与换服换题，18:59 开局可在 19 点后完成',t=>{
+ const {store,p,a,post,begin,at,start,goal,db}=windFixture(t);
+ start(5);at('17:59:59');let r=begin();assert.equal(r.counts,false);
+ at('18:00:00');assert.equal(post(windInput(r)).round.result.reason,'expired');
+ r=begin();assert.equal(r.counts,true);store.updateProfile(a,{outfit:{hat:'default'}});
+ assert.throws(()=>post(windInput(r)),{code:'OASIS_GUARD'});
+ store.updateProfile(a,{outfit:{hat:'guard'}});assert.throws(()=>post(windInput(r)),{code:'OASIS_WIND'});
+ r=begin();p.visit('oasis',2);assert.throws(()=>post(windInput(r)),{code:'OASIS_WIND'});
+ r=begin();assert.equal(post({action:'leaveWind',roundId:r.id,step:0}).round,null);assert.equal(goal(5).status,'active');
+ at('18:59:59');r=begin();assert.ok(r.counts);
+ for(const patch of [{step:-1},{step:0,player:3},{answer:'1'},{answer:null},{answer:2.5},{answer:1000}])
+  assert.throws(()=>post({...windInput(r),...patch}),{code:'OASIS_ACTION'});
+ assert.ok(!('answer' in r));const first=windInput(r,solveWind(r.expression));r=post(first).round;
+ assert.deepEqual(post(first).round,r);assert.equal(r.monster,4);assert.equal(r.player,3);
+ assert.throws(()=>post({...first,answer:999}),{code:'OASIS_STEP'});
+ at('19:00:00');const before=p.profile();
+ while(r.monster>1)r=post(windInput(r,solveWind(r.expression))).round;
+ const last=windInput(r,solveWind(r.expression));
+ db.exec("CREATE TRIGGER stop_wind BEFORE UPDATE ON oasis_wind BEGIN SELECT raise(ABORT,'clock stopped'); END");
+ assert.throws(()=>post(last),/clock stopped/);assert.equal(goal(5).status,'active');
+ db.exec('DROP TRIGGER stop_wind');const done=post(last);
+ assert.equal(done.open,false);assert.deepEqual(done.round.result,{reason:'won',credited:true});
+ assert.deepEqual(post(last).round,done.round);assert.equal(goal(5).status,'ready');assert.deepEqual(p.profile(),before);
+ assert.equal(begin().counts,false);
+});
+test('火烧赤壁 · 与东风并行，接取前的命中、离场、站旁观战均不计，实际命中同场击败才推进',t=>{
+ const f=fixture(t),{p,a,user,store,goal,tick,start,claim}=f;fourth(f);
+ const ally=user('海岛小将');
+ const act=(who,action,extras={})=>store.worldBattleAction(who.account,{action,requestId:randomUUID(),...extras});
+ for(const who of [p,ally]){
+  who.visit('stonehenge');act(who,'camp-choose',{camp:'konglong'});who.visit('volcano');
+  for(const weapon of ['icebomb','fireball'])for(let k=0;k<5;k++)act(who,'boss-supply',{weapon});
+ }
+ const begin=()=>{const id=act(ally,'boss-start').worldBattles.boss.id;tick(5000);store.sweepWorldBattles();return id;};
+ const fire=(who,bossId)=>{
+  const phase=store.getWorldBattles(who.account).worldBattles.boss.phase;
+  const body={action:'boss-hit',bossId,weapon:phase==='fire'?'icebomb':'fireball',requestId:randomUUID()};
+  store.worldBattleAction(who.account,body);tick(620);return body;
+ };
+ const win=(id,hits)=>{for(let i=0;i<hits;i++)fire(ally,id);tick(305000);store.sweepWorldBattles();};
+ let id=begin();fire(p,id);p.visit('1');start(6);p.visit('volcano');
+ win(id,11);assert.equal(goal(6).status,'active');
+ id=begin();fire(p,id);p.visit('1');win(id,11);p.visit('volcano');
+ assert.equal(goal(6).status,'active');
+ id=begin();win(id,12);assert.equal(goal(6).status,'active');
+ id=begin();const shot=fire(p,id);assert.equal(store.worldBattleAction(a,shot).replayed,true);
+ assert.equal(goal(6).status,'active');win(id,11);
+ assert.equal(goal(6).status,'ready');assert.equal(goal(5).status,'available');
+ assert.equal(store.getSaga(ally.account).steps[5].status,'locked');
+ assert.throws(()=>claim(6));p.visit('1');const coins=p.profile().coins;claim(6);
+ assert.equal(p.profile().coins,coins+90);assert.throws(()=>claim(6));
+});

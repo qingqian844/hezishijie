@@ -578,10 +578,11 @@
     items:['meditationRoom','training.html?view=pack','道场行囊'],
     combine:['meditationRoom','kunta.html?view=bag#forge','隐卫法宝合成']
   };
-  const sagaPage='canvas/yinwei/saga.html?v=video-231',strawPage='canvas/yinwei/straw.html?v=video-231';
-  const sagaNpcs={ranch:'xiaoniu',midao:'ironGuard','1':'stationMaster'};
+  const sagaPage='canvas/yinwei/saga.html?v=video-232',strawPage='canvas/yinwei/straw.html?v=video-231';
+  const sagaNpcs={ranch:'xiaoniu',midao:'ironGuard','1':'stationMaster',oasis:'momoOasis'};
   const sagaTrips={
-    ranch:['ranch'],midao:['midao'],'1':['1'],desert:['6'],pier:['matou'],
+    ranch:['ranch'],midao:['midao'],'1':['1'],desert:['6'],pier:['matou'],quay:['matou'],
+    oasis:['oasis'],sand:['oasis'],volcano:['volcano'],
     sparring:['meditationRoom','sparring.html','道场切磋'],duels:lessonTrips.friends
   };
   function leaveLesson(key,source,saga=false){
@@ -604,6 +605,7 @@
     const valid=()=>!npcPageHidden&&frameEpoch===epoch&&npcSyncIdentity().account===here.account&&npcIdentityEpoch===identity;
     const ready=()=>{
       if(!valid()||scene!==to||window.BoxScenes?.current!==to)return;
+      if(saga&&key==='sand')return openYinweiFrame('canvas/oasis/index.html?v=video-232#wind','风沙怪算术战',to);
       if(saga&&key==='pier')return document.getElementById('strawPier')?.click();
       if(saga&&Object.hasOwn(sagaNpcs,to))return document.getElementById(sagaNpcs[to])?.click();
       if(key==='guard')return document.getElementById('ironGuard')?.click();
@@ -1430,7 +1432,7 @@
     const actions=story?(step===0?[story[1],'隐卫使命']:[story[1]]):id==='ironGuard'?['隐卫使命','我知道了']:id==='trainer'&&context.scene==='tower1F'?['升级武器','隐卫背包']:(d.buttons.length?d.buttons:['我知道了']);
     const routes={'包一笼':'dumplings','伊妹妹':'mailhelper','食神奶奶':'jiaozihui','阿瓜':'frogJump2'};
     const sagaIndex=step===0&&scene===context.scene&&sagaNpcs[scene]===id?actions.length:-1;
-    const choices=sagaIndex<0?[...actions]:[...actions,'三国体验任务'];
+    const choices=sagaIndex<0?[...actions]:[...actions,id==='momoOasis'?'巧借东风':'三国体验任务'];
     if(story&&step===0)choices.push('霹雳弹珠','银河七号的腿','白日梦工厂');
     choices.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
@@ -1521,6 +1523,11 @@
             else if(context.scene==='3'){closeAll();window.BoxMissions?.open('1032');}
           }
           finishNpcTicket(ticket);return;
+        }
+        if(id==='momoOasis'&&context.scene==='oasis'&&i===0){
+          if(!npcTicketCurrent(ticket))return;
+          finishNpcTicket(ticket);stop();
+          return openYinweiFrame('canvas/oasis/index.html?v=video-232#wind','风沙怪算术战','oasis');
         }
         if(id==='qiDada'&&context.scene==='volcano'&&i===0){
           if(npcTicketCurrent(ticket)){stop();openYinweiFrame('canvas/oasis/index.html','七大大的旧货铺','volcano');}
@@ -1831,7 +1838,11 @@
     if(id==='lu88Sale'&&['3','beach'].includes(scene)){
       stop();return openYinweiFrame('canvas/yinwei/merchant.html','路易88的收购摊',scene);
     }
-    if(id==='desertFight'&&scene==='oasis'){stop();return openYinweiFrame('canvas/oasis/index.html','打败风沙怪','oasis');}
+    if(id==='momoOasis'&&scene==='oasis'){
+      stop();return npcDialogue({name:'MOMO',portrait:'world-atlas/assets/characters/momo.png',
+        text:'每天 18:00 到 19:00 风沙怪来袭！戴好绿色小卫士，来算算看。想借东风，记得先接任务！',buttons:['风沙怪算术战']},id);
+    }
+    if(id==='desertFight'&&scene==='oasis'){stop();return openYinweiFrame('canvas/oasis/index.html?v=video-232','打败风沙怪','oasis');}
     if(id==='getGuardCap'){claimMapHat('guard');return;}
     if(id==='cherryDefense'&&scene==='10'){
       stop();return openYinweiFrame('canvas/cherry/index.html?v=video-180','拯救小樱桃',scene);

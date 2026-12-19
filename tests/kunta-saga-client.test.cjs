@@ -167,3 +167,23 @@ test('码头借箭 · 无随机源、切号和版本冲突不提前交付',async
  d.play();d.player.account='8222';d.host.emit('box:profile');await d.ack({saga:d.row('ready',5)});
  assert.doesNotMatch(d.id('status').textContent,/借箭成功/);d.id('station').onclick();assert.equal(d.messages.length,0);
 });
+
+test('三国体验 · 巧借东风和火烧赤壁共用前置，MOMO 接取按钮与站长各引向自己的任务',async t=>{
+ function branch(v){
+  for(const s of v.steps.slice(0,4)){
+   s.status='claimed';s.count=s.need;s.receipt={stage:s.id,at:1,coins:s.coins,xpAdded:s.xp,feathers:s.feathers};
+  }
+  v.steps[4].status='available';v.steps[5].status='available';return v;
+ }
+ for(const [scene,id,route,key] of [['oasis',5,'风沙怪算术战','sand'],['1',6,'前往火焰山','volcano']]){
+  const d=await fixture(t,{scene}),v=branch(d.read());await d.ack(v);
+  d.e.button('开始任务').click();assert.equal(d.req().options.body.stage,id);
+  v.steps[id-1].status='active';v.revision++;await d.ack({saga:v});
+  d.e.button(route).click();assert.equal(d.e.messages.at(-1).data.destination,key);
+  d.e.button('草船借箭').click();assert.ok(d.e.button('查看巧借东风'));assert.ok(d.e.button('查看火烧赤壁'));
+ }
+ const locked=await fixture(t,{scene:'oasis'});await locked.ack();
+ assert.match(locked.e.app.textContent,/先完成「草船借箭」/);assert.ok(!locked.e.button('开始任务'));
+ const bad=await fixture(t,{scene:'1'}),v=branch(bad.read());v.steps[5].after=5;
+ await bad.ack(v);assert.ok(!bad.e.button('开始任务'));
+});

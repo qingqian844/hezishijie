@@ -83,3 +83,34 @@ test('七大大的旧货清单、减件、二次确认、延迟和重试均不�
   assert.equal(e.adopted.at(-1).coins,84);assert.match(e.byId('title').textContent,/成功/);
   e.btn('继续挑选').click();assert.equal(e.btn('卖旧货'),undefined);
 });
+
+test('绿洲 · 算术战按键、触摸、无输入、撤位、重试和结算，不能重复出招',async()=>{
+  const e=environment(),wind={open:true,round:null};await e.reply({wind});
+  e.btn('风沙怪算术战').click();assert.ok(e.btn('六坑挑战'));e.btn('开始算术战').click();
+  assert.equal(e.requests.at(-1).body.action,'startWind');
+  const round={id:'wind-session-123',expression:'9 × 6',endsAt:90000,step:0,player:3,monster:5,counts:true,correct:null};
+  await e.reply({wind:{...wind,round}});
+  e.btn('出招').click();assert.equal(e.requests.length,2);
+  const key=key=>e.events.keydown({key,preventDefault(){}});
+  key('5');key('7');key('Backspace');e.btn('4').click();
+  key('Enter');key('Enter');assert.equal(e.requests.length,3);
+  const body={action:'windAnswer',roundId:round.id,step:0,answer:54};
+  assert.deepEqual({...e.requests.at(-1).body},body);await e.fail();
+  e.btn('重试原请求').click();assert.deepEqual({...e.requests.at(-1).body},body);
+  await e.reply({wind:{open:true,round:{...round,correct:true,step:1,monster:4}}});
+  assert.match(e.byId('hint').textContent,/算对/);
+  e.btn('0').click();e.btn('出招').click();assert.equal(e.requests.at(-1).body.answer,0);
+  await e.reply({wind:{open:true,round:{...round,result:{reason:'lost',credited:true}}}});
+  assert.match(e.byId('board').children[0].children[1].children[1].textContent,/已达成/);
+  key('Enter');assert.equal(e.requests.length,5);assert.equal(e.adopted.length,0);
+  e.btn('六坑挑战').click();assert.ok(e.btn('开始挑战'));
+});
+test('绿洲 · 演练和正式局区分，退出练习不代领奖；超时仅发读取',async()=>{
+  const e=environment(),wind={open:false,round:null};await e.reply({wind});e.btn('风沙怪算术战').click();
+  e.btn('开始练习').click();
+  const round={id:'wind0012345678',expression:'15 − 3',endsAt:3100,step:0,player:3,monster:5,counts:false,correct:null};
+  await e.reply({wind:{...wind,round}});assert.match(e.byId('title').textContent,/练习/);
+  e.btn('退出练习').click();assert.deepEqual({...e.requests.at(-1).body},{action:'leaveWind',roundId:round.id,step:0});
+  await e.reply({wind});e.btn('开始练习').click();await e.reply({wind:{...wind,round}});
+  e.advance(2200);assert.equal(e.requests.at(-1).method,'GET');e.advance(4000);assert.equal(e.requests.length,5);
+});

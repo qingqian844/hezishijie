@@ -1892,6 +1892,11 @@
         "label": "吐哈拉沙漠"
       },
       {
+        "id": "momoOasis",
+        "type": 0,
+        "label": "MOMO"
+      },
+      {
         "id": "desertFight",
         "type": 0,
         "label": "打败风沙怪"

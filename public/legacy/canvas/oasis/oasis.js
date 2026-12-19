@@ -6,6 +6,7 @@
   const api=root.BoxAPI,host=root.parent,lifetime=new AbortController();
   const saved=host===root?null:host.BoxAPI?.getProfile?.();
   const owner=saved?{account:saved.account,server:saved.server,scene:saved.scene}:null;
+  let mode=location.hash==='#wind'?'wind':'classic',answerPad=null;
   let state,tick,clock,pending=false,closed=false,playing=false,selected=new Map(),cells=[];
   function el(tag,text,css){
     const n=document.createElement(tag);
@@ -33,7 +34,7 @@
   }
   function status(text,error=false){hint.className=error?'error':'';hint.textContent=text;}
   function screen(name){
-    title.textContent=name;clearInterval(tick);playing=false;
+    title.textContent=name;clearInterval(tick);playing=false;answerPad=null;
     board.replaceChildren();actions.replaceChildren();status('');
   }
   function key(){
@@ -54,6 +55,76 @@
     art.alt='';art.src=src;txt.append(el('h2',heading),el('p',lines));row.append(art,txt);board.append(row);
   }
   const guard='../mall/assets/wear/guard.png',trader='../../map/npc/collection/qiDada-210.png';
+  function switchWind(){
+    if(!state.wind)return;
+    action(actions,'风沙怪算术战',()=>{mode='wind';windMenu();});
+  }
+  function windMenu(){
+    const w=state.wind,r=w.round;
+    if(r&&!r.result)return windArena();
+    screen('风沙怪算术战');
+    const credited=r?.result?.credited;
+    const summary=!r?'绿洲里的诀窍':r.result.reason==='expired'?'风沙已散，时间到了！':
+      r.result.reason==='won'?'风沙怪被赶跑了！':'差一点点，别灰心！';
+    const details=credited?'「巧借东风」已达成。回绿洲找 MOMO，点击「巧借东风」领取奖励。':
+      !r?'答对一题，风沙怪减少 1 点体力；答错自己减少 1 点。先耗尽体力的一方落败。':
+      '这局'+(r.counts?'超时':'练习')+'不计入任务。先向 MOMO 接取「巧借东风」，在正式时段另开一局。';
+    intro('../../world-atlas/assets/characters/momo.png',summary,details+
+      '\n每天 18:00–19:00（北京时间）正式开战。接取后完成一局即可交付，胜负都算。');
+    status(credited?'离开前记得找我领奖！':w.open?'正值风沙来袭！未接任务也能练习。':'现在只能练习，不计入任务。');
+    action(actions,'回绿洲',exit);
+    action(actions,'六坑挑战',()=>{mode='classic';ready();});
+    action(actions,w.open?'开始算术战':'开始练习',()=>read({action:'startWind',requestId:key()}));
+    tick=setInterval(()=>{
+      const hour=new Date(serverTime()+28800000).getUTCHours();
+      if(!pending&&!closed&&w.open!==(hour===18)){clearInterval(tick);read();}
+    },1000);
+  }
+  function windKey(key){
+    if(pending||closed||!answerPad||document.hidden)return;
+    const r=state.wind.round;
+    if(!r||r.result||serverTime()>=r.endsAt)return;
+    if(key==='Enter'){
+      if(answerPad.value===''){status('先输入答案，再点出招。',true);return;}
+      read({action:'windAnswer',roundId:r.id,step:r.step,answer:Number(answerPad.value)});
+    }else{
+      if(key==='Backspace')answerPad.value=answerPad.value.slice(0,-1);
+      else if(/^[0-9]$/.test(key)&&answerPad.value.length<3)answerPad.value+=key;
+      answerPad.textContent=answerPad.value||'？';
+    }
+  }
+  function windArena(){
+    const w=state.wind,r=w.round;
+    screen(r.counts?'巧借东风 · 算术战':'风沙怪 · 练习局');
+    const stage=el('div',undefined,'wind-field');
+    function fighter(label,image,hp,max){
+      const card=el('div',undefined,'fighter'),hearts=el('span','♥'.repeat(hp)+'♡'.repeat(max-hp),'life');
+      hearts.setAttribute('aria-label','体力 '+hp+' / '+max);card.append(image,el('b',label),hearts);return card;
+    }
+    const cap=el('img');cap.src=guard;cap.alt='';
+    const center=el('div',undefined,'wind-duel'),timer=el('b');
+    center.append(timer,el('p','第 '+(r.step+1)+' 题'),el('strong',r.expression));
+    stage.append(fighter('绿色小卫士',cap,r.player,w.player),center,fighter('风沙怪',picture(12052),r.monster,w.monster));
+    const input=el('div',undefined,'wind-input');
+    answerPad=el('span','？');answerPad.value='';answerPad.className='entry';answerPad.setAttribute('role','status');answerPad.setAttribute('aria-label','我的答案');
+    input.append(el('span','答案'),answerPad);
+    action(input,'删一位',()=>windKey('Backspace'));
+    action(input,'出招',()=>windKey('Enter'),'throw');
+    const pad=el('div',undefined,'wind-pad');
+    for(const digit of '1234567890')action(pad,digit,()=>windKey(digit));
+    board.append(stage,input,pad);
+    status(r.correct===true?'算对啦！风沙怪体力 −1。':r.correct===false?'算错啦，自己的体力 −1。':
+      r.counts?'任务局，完成即可交付。按数字键输入，回车出招。':'本局仅练习。按数字键输入，回车出招。',r.correct===false);
+    action(actions,'稍后继续',exit);
+    action(actions,r.counts?'放弃本局':'退出练习',()=>read({action:'leaveWind',roundId:r.id,step:r.step}));
+    function countdown(){
+      if(pending||closed)return;
+      const seconds=Math.max(0,Math.ceil((r.endsAt-serverTime())/1000));
+      timer.textContent='还剩 '+seconds+' 秒';
+      if(!seconds){clearInterval(tick);read();}
+    }
+    tick=setInterval(countdown,250);countdown();
+  }
   function launch(){read({action:'start',requestId:key()});}
   function ready(){
     const {rules:r,wearing,profile:p,round}=state;
@@ -64,6 +135,7 @@
       status('从绿洲右下角的路牌就能回到沙漠。');
       action(actions,'知道了',exit);return;
     }
+    if(mode==='wind'&&state.wind){windMenu();return;}
     if(round&&!round.result){arena();return;}
     if(round?.result){
       const {reason,awards}=round.result;
@@ -79,11 +151,11 @@
         intro(guard,reason==='expired'?'风沙怪溜走了！':'哎呀，没瞄准！','这次打中了 '+round.hits+' 只。等风沙怪露头再点，别点空沙坑。');
         status('不用扣盒币，再来一次吧。');
       }
-      action(actions,'回绿洲',exit);action(actions,'再来一次',launch);return;
+      action(actions,'回绿洲',exit);switchWind();action(actions,'再来一次',launch);return;
     }
     intro(guard,'打败风沙怪，保卫地球！','风沙怪会从六个沙坑里钻出来，点中它，别让它逃走！\n'+r.durationMs/1000+' 秒内打中 '+r.hits+' 次获胜，点空 '+r.misses+' 次就要重来。\n获胜可在沙堆里捡到 '+r.prizes+' 件旧货。');
     status('可用鼠标、触屏或数字键 1 到 6。');
-    action(actions,'回绿洲',exit);action(actions,'开始挑战',launch);
+    action(actions,'回绿洲',exit);switchWind();action(actions,'开始挑战',launch);
   }
   const serverTime=()=>state.now+Math.max(0,performance.now()-clock);
   function countdown(){
@@ -230,6 +302,9 @@
   function keys(e){
     if(e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
     if(e.key==='Escape'){e.preventDefault();exit();}
+    else if(answerPad&&(/^[0-9]$/.test(e.key)||e.key==='Backspace'||e.key==='Enter'&&e.target?.tagName!=='BUTTON')){
+      e.preventDefault();windKey(e.key);
+    }
     else if(playing&&/^[1-6]$/.test(e.key)){e.preventDefault();hit(Number(e.key)-1);}
   }
   $('close').onclick=exit;
