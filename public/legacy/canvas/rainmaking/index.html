@@ -1,1 +1,57 @@
-<!doctype html><html lang="zh-CN"><head><script src="/legacy/local-api.js"></script><meta charset="utf-8"><title>人工降雨</title><style>html,body{margin:0;width:1024px;height:630px;overflow:hidden}canvas{display:block}</style><script src="/legacy/local-audio.js"></script><script src="../local-coin.js"></script></head><body><div id="game_rainmaking"></div><script type="module" src="main.js?v=video-233"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <title>人工降雨</title>
+ <style>
+  html,body{margin:0;width:1024px;height:630px;overflow:hidden;user-select:none;touch-action:none;font:17px "Microsoft YaHei",Arial,sans-serif}
+  canvas{display:block;touch-action:none}
+  [hidden]{display:none!important}
+  button{border:2px solid #15688b;border-radius:23px;box-shadow:0 3px #125271,inset 0 2px #fff8;background:linear-gradient(#4adaff,#0289d9);
+   font:bold 18px/36px "Microsoft YaHei",sans-serif;color:white;text-shadow:0 1px 2px #125271;min-width:102px;cursor:pointer;padding:0 11px}
+  button:hover,button:focus-visible{background:linear-gradient(#7ce7ff,#0197db);outline:3px solid #fff}
+  button:active{transform:translateY(2px);box-shadow:0 1px #125271}
+  button:disabled{opacity:.6;cursor:default}
+  #launch{position:absolute;left:663px;top:467px;min-width:116px}
+  #how,#status{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;border:2px solid #a6e7ff;border-radius:24px;
+   background:#10486a;color:white;box-shadow:0 3px 0 #08293851;text-align:center;line-height:38px;padding:0 24px}
+  #how{top:545px}#how b{color:#ffec73}
+  #status{top:56px}#status:empty{display:none}
+  #recipe{position:absolute;left:769px;top:6px;width:187px;border:2px solid #459bc9;background:#fffe;color:#094663;
+   border-radius:16px;text-align:center;padding:6px 0;box-shadow:0 3px 0 #074d6c45;pointer-events:none}
+  #slots{display:flex;justify-content:center;align-items:center;gap:9px}
+  #slots span{width:32px;border-radius:50%;font:bold 20px/32px Arial;color:#51778a;background:#d7effa;border:2px solid #a8ccdc}
+  #slots .filled,#slots .miss{border-color:#13665c;color:white;text-shadow:0 1px 3px #152d48}
+  #slots .miss{border-color:#c2362a;text-decoration:line-through}
+  #slots .next{background:#fff7d5;color:#865100;border-color:#fa9007}
+  #hint{display:block;font:bold 14px/22px "Microsoft YaHei",sans-serif;padding-top:3px}
+  #remaining{position:absolute;left:-271px;top:6px;font:bold 19px/36px Arial;color:#5e390b;text-shadow:0 1px 1px #fff;min-width:58px}
+  #actions{position:absolute;left:326px;top:327px;width:372px;display:flex;justify-content:center;gap:10px}
+  #leave{background:linear-gradient(#ffcb53,#eb860b);border-color:#9a560d;box-shadow:0 3px #7b4209,inset 0 2px #fff7;text-shadow:0 1px 2px #955410}
+  #summary{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ </style>
+ <script src="/legacy/local-api.js"></script>
+ <script src="/legacy/local-audio.js"></script>
+ <script src="../local-coin.js?v=video-234" data-manual-start></script>
+</head>
+<body>
+ <div id="game_rainmaking"></div>
+ <div id="intro">
+  <button id="launch" disabled>开始降雨</button>
+  <div id="how"><b>手机和鼠标：</b>依次点 H、H、O 水滴，小车开到目标后吸取。也可用方向键和空格。</div>
+ </div>
+ <div id="recipe" hidden>
+  <time id="remaining" aria-label="剩余时间"></time>
+  <div id="slots" aria-label="依次收集两个 H 和一个 O"><span>H</span><span>H</span><span>O</span></div>
+  <strong id="hint" role="status"></strong>
+ </div>
+ <div id="actions" hidden>
+  <button id="retry" hidden>重试结算</button>
+  <button id="again" disabled>再来一局</button>
+  <button id="leave">返回湿地</button>
+ </div>
+ <div id="summary" role="status"></div>
+ <div id="status" role="status"></div>
+ <script type="module" src="main.js?v=video-234"></script>
+</body>
+</html>

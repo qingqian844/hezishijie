@@ -1,6 +1,7 @@
 /* Server-confirmed wallet and single-use reward tickets for standalone games. */
 (function () {
   'use strict';
+  const manualStart = document.currentScript?.hasAttribute?.('data-manual-start');
   const path = location.pathname.match(/\/canvas\/([^/]+)\//);
   const gameId = path && path[1] === 'swf' ? new URLSearchParams(location.search).get('game') : path && path[1];
   let rules = {}, ticket = null, starting = null, claiming = false, lastReward = null;
@@ -85,7 +86,7 @@
   function sync() { return ready.then(()=>api().refresh()).then(accept).catch(error=>{notice(msg(error,'钱包同步'));return null;}); }
   window.heziCoin = {add,begin,claimScore,paint,sync,msg,ready,notice,read,get gameId(){return gameId;},get lastReward(){return lastReward;},
     store(){notice('余额由服务器保存，不能直接修改。');return read();}};
-  ready.then(()=>{paint(read());if(gameId!=='assemble_no7'&&rules[gameId]&&!rules[gameId].entryCost)return begin(gameId);}).catch(error=>{
+  ready.then(()=>{paint(read());if(!manualStart&&gameId!=='assemble_no7'&&rules[gameId]&&!rules[gameId].entryCost)return begin(gameId);}).catch(error=>{
     const show=()=>notice(msg(error)); if(document.body)show();else document.addEventListener('DOMContentLoaded',show,{once:true});
   });
   window.addEventListener('box:profile',()=>paint(read()));

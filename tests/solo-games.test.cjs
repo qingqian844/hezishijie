@@ -120,3 +120,125 @@ test('Assembly: fast completion waits for the server clock and a lost response i
     assert.equal(!!g.storage.saved,saved);assert.match(g.component.endPanel.completedText.text,saved?/祝你好运/:/未保存/);
   }
 });
+
+function rainControls(){
+ const x=scene('rainmaking','t','e'),g=x.game,marks=[];
+ const car={x:512,y:315,setVelocity(x,y){this.vx=x;this.vy=y;},setFlipX(v){this.flip=v;}};
+ const keys=Object.fromEntries(['up','down','left','right','space'].map(k=>[k,{isDown:false}]));
+ g.resource.cursors=keys;
+ const mark={setVisible(v){this.visible=v;return this;},setPosition(x,y){this.x=x;this.y=y;return this;}};
+ const drop=(x,y)=>({x,y,ready:true,getData(k){return this[k];}});
+ g.component={frontGround:{car,mark,ballGroup:{getAll:()=>marks}},endPanel:{endText:{}},EndPanel:chain(),rankUI:{bestScoreNumText:chain()}};
+ const taken=[];g.destroyDrop=b=>{b.ready=false;taken.push(b);};
+ g.storage.gameState=true;
+ function frame(n=1){
+  for(let i=0;i<n;i++){
+   g.drive(20);car.x+=car.vx*.02;car.y+=car.vy*.02;
+  }
+ }
+ return {...x,g,car,mark,keys,drop,marks,frame,taken};
+}
+test('人工降雨 · 点选不会隔空收集，必须实际开到目标，经过相邻水滴不误吸，边缘可达',()=>{
+ const {g,car,mark,drop,marks,frame,taken}=rainControls();
+ const edge=drop(50,580),neighbor=drop(104,580);
+ marks.push(drop(310,458),neighbor,edge);
+ g.aim(49,581);assert.equal(g.target.drop,edge);
+ frame(1);assert.ok(car.vx<0&&car.vy>0&&mark.visible);assert.equal(taken.length,0);
+ frame(110);assert.deepEqual(taken,[edge]);assert.equal(mark.visible,false);
+ assert.ok(Math.abs(car.x-75)<9);assert.equal(car.flip,false);
+ g.aim(104,580);frame(20);assert.deepEqual(taken,[edge,neighbor]);
+ g.aim(500,340);frame(100);assert.equal(car.flip,true);assert.equal(taken.length,2);
+});
+test('人工降雨 · 改点或切回键盘可以中止寻路，空格仅收吸口范围内的水滴',()=>{
+ const {g,car,drop,marks,frame,keys,taken}=rainControls();
+ const a=drop(215,260),b=drop(220,505);marks.push(a,b);
+ g.aim(a.x,a.y);frame(4);g.aim(b.x,b.y);frame(80);assert.deepEqual(taken,[b]);
+ g.aim(a.x,a.y);keys.right.isDown=true;frame(2);assert.equal(car.vx,300);assert.equal(g.target,null);
+ keys.right.isDown=false;keys.space.isDown=true;const c=drop(car.x,car.y+54);
+ marks.push(c,drop(car.x,car.y-54));frame(2);assert.deepEqual(taken,[b,c]);
+ g.storage.gameState=false;g.aim(a.x,a.y);assert.equal(g.target,null);
+});
+test('人工降雨 · 触摸用画布内坐标，缩放、非主指、失焦和关页可取消',()=>{
+ const {g,context,marks,drop,keys}=rainControls(),handlers={},canvas={
+  addEventListener:(k,h)=>handlers[k]=h,removeEventListener:k=>delete handlers[k],
+  getBoundingClientRect:()=>({left:22,top:5,width:512,height:315})
+ };
+ g.game={canvas};g.input={keyboard:{resetKeys(){keys.up.isDown=false;},createCursorKeys:()=>keys}};
+ g.events={once:(k,h)=>handlers[k]=h};g.component.StartPanel=chain();g.sound={add:chain};
+ context.window.addEventListener=canvas.addEventListener;context.window.removeEventListener=canvas.removeEventListener;
+ const nodes={};context.document={getElementById:k=>nodes[k]??={children:[]}};
+ g.prepareGame();const b=drop(420,240);marks.push(b);
+ const hit={button:0,clientX:232,clientY:125,pointerType:'touch',preventDefault(){}};
+ handlers.pointerdown({...hit,isPrimary:false});assert.ok(!g.target);
+ handlers.pointerdown(hit);assert.equal(g.target.drop,b);
+ keys.up.isDown=true;handlers.blur();assert.equal(g.target,null);assert.ok(!keys.up.isDown);
+ handlers.shutdown();assert.ok(!handlers.pointerdown&&!handlers.blur&&g.closed);
+});
+test('人工降雨 · 一次开局一张票，结算断线沿用本局而非重复开局，成功后展示三国进度',async()=>{
+ const {g,context}=rainControls(),api=context.window.heziCoin;
+ let calls=0,started=0,launch=0;
+ g.storage.gameState=false;g.ui={start:{},again:{},status:{},retry:{},summary:{},hud:{},actions:{hidden:true},leave:{}};
+ g.startGame=()=>{started++;g.storage.gameState=true;};
+ api.begin=async id=>{launch++;return {gameId:id,ticket:'one'};};
+ await Promise.all([g.openRound(),g.openRound()]);assert.equal(launch,1);assert.equal(started,1);
+ api.claimScore=async(score,o)=>{
+  calls++;assert.equal(score,600);assert.equal(o.gameId,'rainmaking');assert.equal(o.renew,false);
+  if(calls===1)throw Error('offline');
+  return {reward:{coins:12},sagaStage:7};
+ };
+ g.storage.score=600;g.endGame();g.endGame();await new Promise(setImmediate);
+ assert.equal(calls,1);assert.equal(g.ui.retry.hidden,false);assert.equal(g.ui.again.disabled,true);
+ assert.doesNotMatch(g.ui.summary.textContent,/水淹七军/);
+ await Promise.all([g.settle(),g.settle()]);await g.settle();
+ assert.equal(calls,2);assert.equal(launch,1);assert.equal(g.ui.again.disabled,false);
+ assert.match(g.ui.summary.textContent,/600 分.*12 盒币\n水淹七军/);
+});
+
+test('人工降雨 · 极端重复的随机数也能铺满 12 球，吸取不影响其余球的可达性',()=>{
+ const {g,marks,Phaser}=rainControls();
+ const sprite=()=>{
+  const data={};
+  const ball={setData(k,v){if(typeof k==='string')data[k]=v;else Object.assign(data,k);return this;},getData:k=>data[k]};
+  for(const method of ['setSize','setAlpha','setScale','add','fillStyle','fillCircle','lineStyle','strokeCircle','setStroke','setOrigin'])ball[method]=()=>ball;
+  return ball;
+ };
+ Phaser.Math={Between:lo=>lo};
+ g.add={container:sprite,graphics:sprite,image:sprite,text:sprite};
+ g.tweens={add:config=>config.onComplete()};
+ g.component.frontGround.ballGroup.add=b=>marks.push(b);
+ for(let i=0;i<12;i++)g.generateDrop();
+ const group=()=>marks.filter(b=>!b.getData('gone'));
+ assert.equal(group().length,12);
+ assert.equal(new Set(group().map(b=>[b.getData('x'),b.getData('y')].join('/'))).size,12);
+ for(let i=0;i<36;i++){const first=group()[0];first.setData('gone',true);g.generateDrop();}
+ assert.equal(group().length,12);
+ assert.deepEqual([...new Set(group().map(b=>b.getData('elementName')))].sort(),[0,1,2]);
+ assert.equal(new Set(group().map(b=>b.getData('color'))).size,3);
+});
+test('人工降雨 · 说明页不出票，普通小游戏仍保留自动开局，重试只结算原票',async()=>{
+ const raw=fs.readFileSync(path.join(base,'local-coin.js'),'utf8');
+ for(const manual of [false,true]){
+  const gameId=manual?'rainmaking':'zuma',requests=[],profile={coins:0};
+  const window={addEventListener(){},BoxAPI:{adopt(){},getProfile:()=>profile,requireSession:async()=>profile,
+   request:async(url,o)=>{
+    requests.push([url,o?.body]);
+    if(url==='/api/catalog')return {rewardRules:{[gameId]:{}}};
+    if(url==='/api/rewards/start')return {ticket:'same',gameId};
+    if(requests.filter(([u])=>u.endsWith('/claim')).length===1)throw Error('offline');
+    return {profile,reward:{coins:12}};
+   }}};
+  window.parent=window;
+  vm.runInNewContext(raw,{window,document:{currentScript:{hasAttribute:k=>manual&&k==='data-manual-start'},querySelectorAll:()=>[]},location:{pathname:'/legacy/canvas/'+gameId+'/index.html'}});
+  await new Promise(setImmediate);
+  assert.equal(requests.length,manual?1:2);
+  if(!manual)continue;
+  const api=window.heziCoin;
+  await Promise.all([api.begin(gameId),api.begin(gameId)]);
+  await assert.rejects(()=>api.claimScore(600,{gameId,renew:false}));
+  await api.claimScore(600,{gameId,renew:false});
+  await new Promise(setImmediate);
+  assert.deepEqual(requests.map(([u])=>u),['/api/catalog','/api/rewards/start','/api/rewards/claim','/api/rewards/claim']);
+  assert.equal(requests.at(-1)[1].ticket,'same');
+  assert.equal(requests.at(-2)[1].ticket,'same');
+ }
+});

@@ -1,4 +1,331 @@
 import {P as t} from "./runtime/phaser.js";
 import {M as e} from "./runtime/miniGame.js";
-const s={range:(start,end)=>Array.from({length:end-start},(_,i)=>i+start)};
-const r=""+new URL("./assets/countdown.9ac24259.mp3",import.meta.url).href,n=""+new URL("./assets/waterdrop.25515945.mp3",import.meta.url).href,a=""+new URL("./assets/bg.68dd597c.jpg",import.meta.url).href,i=""+new URL("./assets/car.9b5f6848.png",import.meta.url).href,l=""+new URL("./assets/help.7d3f987e.jpg",import.meta.url).href,c=""+new URL("./assets/ball_highlight.789eba49.png",import.meta.url).href;new t.Game({type:t.AUTO,width:1024,height:630,parent:"game_rainmaking",backgroundColor:"#35c1fe",disableContextMenu:!0,physics:{default:"arcade",arcade:{debug:!1,gravity:{x:0,y:0}}},scene:[class extends e{component={};resource={};config={duration:18e4,ballText:["H","H","O"],ballStokeColor:[9469123,3060292,3698171,15899910],ballFillColor:[11439349,8317802,5026303,16701772],ballNum:12};storage={data:{},gameState:!1,score:0,startTime:0,currentDropColor:[],currentElementName:[],warningState:new Set};preload(){this.load.image("coverImg",l),this.load.svg("comeOn","./assets/public/svg/comeOn.svg",{scale:.85}),this.load.svg("comeOn_active","./assets/public/svg/comeOn_active.svg",{scale:.85}),this.load.image("car",i),this.load.image("bg",a),this.load.svg("scoreBoard","./assets/public/svg/popPerson.svg",{scale:1.125274725274725}),this.load.image("clock","./assets/public/clock.png"),this.load.image("ballHighlight",c),this.load.atlas("processBar_bg","./assets/public/processBarBG.png","./assets/public/processBar.json"),this.load.atlas("processBar_fill","./assets/public/processBarFill.png","./assets/public/processBar.json"),this.load.svg("end","./assets/public/svg/end.svg",{scale:1.125274725274725}),this.load.audio("waterdrop",[n]),this.load.audio("countdown",[r])}createBackGround(){return this.component.backGround.bg=this.add.sprite(512,315,"bg"),[this.component.backGround.bg]}createFrontGround(){return this.component.frontGround.ballGroup=this.add.container(),this.component.frontGround.car=this.physics.add.image(512,315,"car").setCollideWorldBounds(!0),this.component.frontGround.nozzle=this.add.rectangle(0,0,95,30),this.physics.add.existing(this.component.frontGround.nozzle),this.events.on("postupdate",(()=>{t.Display.Align.In.BottomCenter(this.component.frontGround.nozzle,this.component.frontGround.car)})),[this.component.frontGround.ballGroup,this.component.frontGround.car,this.component.frontGround.nozzle]}createHUD(){return this.component.hud.bar=this.add.nineslice(330,20,"processBar_bg","processBarBG.png",55,55,0,14).setOrigin(0).setScale(.5818181818181818),this.component.hud.bar.width=726,this.component.hud.fill=this.add.nineslice(330,22,"processBar_fill","processBarFill.png",44,44,0,8).setOrigin(0).setScale(.5909090909090909),this.component.hud.fill.width=710,this.component.hud.clock=this.add.image(280,4,"clock").setScale(.5909090909090909).setOrigin(0),[this.component.hud.bar,this.component.hud.fill,this.component.hud.clock]}createRankUI(){this.component.rankUI.scoreBoard=this.add.image(5,6,"scoreBoard").setOrigin(0);const t={font:"16px arial",color:"#000000"};return this.component.rankUI.bestScoreText=this.add.text(74,12,"最高分：",t),this.component.rankUI.currentScoreText=this.add.text(74,46,"目前得分：",t),this.component.rankUI.bestScoreNumText=this.add.text(172,14,String(Number(localStorage.getItem("box-rainmaking-best"))||0),t).setOrigin(.5,0),this.component.rankUI.scoreNumText=this.add.text(172,48,"0",t).setOrigin(.5,0),[this.component.rankUI.scoreBoard,this.component.rankUI.bestScoreText,this.component.rankUI.currentScoreText,this.component.rankUI.bestScoreNumText,this.component.rankUI.scoreNumText]}createStartPanel(){return this.component.startPanel.startCoverBlackBG=this.add.rectangle(0,0,1024,630,0).setOrigin(0).setAlpha(.5),this.component.startPanel.startCoverHelpImage=this.add.image(204,104,"coverImg").setOrigin(0).setScale(.843),this.component.startPanel.startCoverHelpBorder=this.add.graphics().lineStyle(8,0,1).strokeRoundedRect(200,100,600,426,10),this.component.startPanel.startBtn=this.add.image(672,472,"comeOn").setOrigin(0).setInteractive(),this.component.startPanel.startBtn.on("pointerover",(()=>{this.component.startPanel.startBtn.setTexture("comeOn_active")})),this.component.startPanel.startBtn.on("pointerout",(()=>{this.component.startPanel.startBtn.setTexture("comeOn")})),this.component.startPanel.startBtn.on("pointerup",(t=>{t.leftButtonReleased()&&this.startGame()})),[this.component.startPanel.startCoverBlackBG,this.component.startPanel.startCoverHelpImage,this.component.startPanel.startCoverHelpBorder,this.component.startPanel.startBtn]}createEndPanel(){return this.component.endPanel.endPanel=this.add.image(512,315,"end").setOrigin(.5).setInteractive(),this.component.endPanel.endText=this.add.text(512,295,"").setColor("#000000").setOrigin(.5),[this.component.endPanel.endPanel,this.component.endPanel.endText]}prepareGame(){this.resource.cursors=this.input.keyboard.createCursorKeys(),this.resource.dropSnd=this.sound.add("waterdrop"),this.resource.warningSnd=this.sound.add("countdown"),this.component.StartPanel.setVisible(!0)}update(){const t=this.config.duration-((new Date).getTime()-this.storage.startTime);t<0?this.storage.gameState&&this.endGame():(this.component.hud.fill.width=t/this.config.duration*710,t<=1e3?this.storage.warningState.has(1)||(this.storage.warningState.add(1),this.resource.warningSnd.play()):t<=2e3?this.storage.warningState.has(2)||(this.storage.warningState.add(2),this.resource.warningSnd.play()):t<=3e3?this.storage.warningState.has(3)||(this.storage.warningState.add(3),this.resource.warningSnd.play()):t<=4e3?this.storage.warningState.has(4)||(this.storage.warningState.add(4),this.resource.warningSnd.play()):t<=5e3&&(this.storage.warningState.has(5)||(this.storage.warningState.add(5),this.resource.warningSnd.play())),this.component.rankUI.scoreNumText.setText(`${this.storage.score}`),this.component.frontGround.car.setVelocity(0),this.storage.gameState&&(this.resource.cursors.left.isDown?(this.component.frontGround.car.setVelocityX(-300),this.component.frontGround.car.setFlipX(!1)):this.resource.cursors.right.isDown&&(this.component.frontGround.car.setVelocityX(300),this.component.frontGround.car.setFlipX(!0)),this.resource.cursors.up.isDown?this.component.frontGround.car.setVelocityY(-300):this.resource.cursors.down.isDown&&this.component.frontGround.car.setVelocityY(300)))}startGame(){this.component.frontGround.ballGroup.removeAll(true);this.component.EndPanel.setVisible(!1);this.storage.gameState=!0,this.storage.score=0,this.storage.startTime=(new Date).getTime(),this.storage.currentDropColor=[],this.storage.currentElementName=[],this.storage.warningState.clear(),this.component.StartPanel.setVisible(!1),s.range(0,this.config.ballNum).forEach((()=>{this.generateDrop()}))}endGame(){if(!this.storage.gameState)return;this.storage.gameState=!1;const best=Math.max(Number(localStorage.getItem("box-rainmaking-best"))||0,this.storage.score);localStorage.setItem("box-rainmaking-best",String(best));this.component.rankUI.bestScoreNumText.setText(String(best));this.component.frontGround.car.setVelocity(0);this.component.endPanel.endText.text="正在等待服务器结算…";this.component.EndPanel.setVisible(!0);window.heziCoin.claimScore(this.storage.score).then(data=>{this.component.endPanel.endText.text="服务器已保存 "+data.reward.coins+" 盒币！";if(data.sagaStage===7)window.heziCoin.notice("「水淹七军」已完成，回中央车站找烦不怕领奖。")}).catch(error=>{this.component.endPanel.endText.text=window.heziCoin.msg(error)}).finally(()=>{this.component.endPanel.endPanel.once("pointerup",()=>{this.component.EndPanel.setVisible(!1);this.startGame()})})}generateDrop(){let e=0,o=0;do{e=t.Math.Between(50,950),o=t.Math.Between(150,580)}while(this.component.frontGround.ballGroup.getAll().some((t=>Math.abs(t.getData("x")-e)<=50&&Math.abs(t.getData("y")-o)<=50)));let s=0;do{s=t.Math.Between(0,3)}while(this.component.frontGround.ballGroup.getAll().filter((t=>t.getData("color")==s)).length>this.config.ballNum/4);let r=0;do{r=t.Math.Between(0,2)}while(this.component.frontGround.ballGroup.getAll().filter((t=>t.getData("elementName")==r)).length>this.config.ballNum/3);const n=this.add.container(e,o-10).setSize(50,50).setAlpha(0).setScale(.1).setData("x",e).setData("y",o).setData("color",s).setData("elementName",r);this.component.frontGround.ballGroup.add(n);const a=this.add.graphics().fillStyle(this.config.ballFillColor[s],.9).fillCircle(0,0,25).lineStyle(3,this.config.ballStokeColor[s],.9).strokeCircle(0,0,23).setName("ballBg");n.add(a);const i=this.physics.add.sprite(0,0,"ballHighlight").setName("ballHighlight");i.body.setCircle(i.width/2),this.physics.add.overlap(this.component.frontGround.nozzle,i,this.carHitDrop,void 0,this),i.body.enable=!1,n.add(i);const l=this.add.text(0,0,this.config.ballText[r],{font:"24px arial",color:"#ffffff"}).setName("ballText").setStroke("rgba(0,0,0,0.2)",4).setOrigin(.5);n.add(l),this.tweens.add({targets:n,duration:300,alpha:1,y:n.y+10,scale:1,onComplete:()=>{i.body.enable=!0}})}destroyDrop(t){this.resource.dropSnd.isPlaying||this.resource.dropSnd.play(),this.storage.currentDropColor.push(t.getData("color")),this.storage.currentElementName.push(this.config.ballText[t.getData("elementName")]);t.getByName("ballHighlight").body.enable=!1,this.tweens.add({targets:t,duration:300,alpha:0,y:t.y-10,scale:.1,onComplete:()=>{t.destroy()}}),this.generateDrop(),this.judge()}judge(){if(this.storage.currentDropColor.length>=3){if("H"==this.storage.currentElementName[0]&&"H"==this.storage.currentElementName[1]&&"O"==this.storage.currentElementName[2]){const t=new Set(this.storage.currentDropColor).size;console.log(t),this.storage.score=this.storage.score+=100+100*(3-t)}else console.log("未凑齐HHO");this.storage.currentDropColor=[],this.storage.currentElementName=[]}}carHitDrop(t,e){this.storage.gameState&&this.resource.cursors.space.isDown&&this.destroyDrop(e.parentContainer)}}]});
+
+const assets='./assets/',hud=assets+'public/';
+const byId=id=>document.getElementById(id);
+const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+const recipe=['H','H','O'];
+const palette=['#ab79f2','#65d358','#41acff','#ffb832'];
+const bestKey='box-rainmaking-best';
+function bestScore(){
+  try{return Math.max(0,Number(localStorage.getItem(bestKey))||0);}
+  catch{return 0;}
+}
+
+// Keep the old 1024 × 630 stage, score formula, car, clock and help card.
+// A tap steers the car, not the score. It must reach the chosen drop before
+// the nozzle can take it, even if other drops lie across its route.
+new t.Game({
+  type:t.AUTO,width:1024,height:630,parent:'game_rainmaking',
+  backgroundColor:'#35c1fe',disableContextMenu:true,
+  physics:{default:'arcade',arcade:{debug:false,gravity:{x:0,y:0}}},
+  scene:[class Rain extends e{
+    component={};
+    resource={};
+    config={
+      duration:180000,ballText:['H','H','O'],ballNum:12,
+      ballStokeColor:[9469123,3060292,3698171,15899910],
+      ballFillColor:[11439349,8317802,5026303,16701772]
+    };
+    storage={
+      data:{},gameState:false,score:0,startTime:0,warningState:new Set(),
+      currentDropColor:[],currentElementName:[]
+    };
+    preload(){
+      this.load.image('coverImg',assets+'help.7d3f987e.jpg');
+      this.load.image('car',assets+'car.9b5f6848.png');
+      this.load.image('bg',assets+'bg.68dd597c.jpg');
+      this.load.svg('scoreBoard',hud+'svg/popPerson.svg',{scale:1.125274725274725});
+      this.load.image('clock',hud+'clock.png');
+      this.load.image('ballHighlight',assets+'ball_highlight.789eba49.png');
+      this.load.atlas('processBar_bg',hud+'processBarBG.png',hud+'processBar.json');
+      this.load.atlas('processBar_fill',hud+'processBarFill.png',hud+'processBar.json');
+      this.load.svg('end',hud+'svg/end.svg',{scale:1.125274725274725});
+      this.load.audio('waterdrop',[assets+'waterdrop.25515945.mp3']);
+      this.load.audio('countdown',[assets+'countdown.9ac24259.mp3']);
+    }
+    createBackGround(){
+      const bg=this.component.backGround.bg=this.add.sprite(512,315,'bg');
+      return [bg];
+    }
+    createFrontGround(){
+      const fg=this.component.frontGround;
+      fg.ballGroup=this.add.container();
+      fg.car=this.physics.add.image(512,315,'car').setCollideWorldBounds(true);
+      fg.mark=this.add.circle(0,0,32).setStrokeStyle(4,0x16486a).setVisible(false);
+      return [fg.ballGroup,fg.car,fg.mark];
+    }
+    createHUD(){
+      const h=this.component.hud;
+      h.bar=this.add.nineslice(330,20,'processBar_bg','processBarBG.png',55,55,0,14).setOrigin(0).setScale(.5818181818181818);
+      h.bar.width=726;
+      h.fill=this.add.nineslice(330,22,'processBar_fill','processBarFill.png',44,44,0,8).setOrigin(0).setScale(.5909090909090909);
+      h.fill.width=710;
+      h.clock=this.add.image(280,4,'clock').setScale(.5909090909090909).setOrigin(0);
+      return [h.bar,h.fill,h.clock];
+    }
+    createRankUI(){
+      const r=this.component.rankUI,style={font:'16px Arial',color:'#000000'};
+      r.scoreBoard=this.add.image(5,6,'scoreBoard').setOrigin(0);
+      r.bestScoreText=this.add.text(74,12,'最高分：',style);
+      r.currentScoreText=this.add.text(74,46,'目前得分：',style);
+      r.bestScoreNumText=this.add.text(172,14,String(bestScore()),style).setOrigin(.5,0);
+      r.scoreNumText=this.add.text(172,48,'0',style).setOrigin(.5,0);
+      return [r.scoreBoard,r.bestScoreText,r.currentScoreText,r.bestScoreNumText,r.scoreNumText];
+    }
+    createStartPanel(){
+      const c=this.component.startPanel;
+      c.shade=this.add.rectangle(0,0,1024,630,0).setOrigin(0).setAlpha(.5);
+      c.cover=this.add.image(204,104,'coverImg').setOrigin(0).setScale(.843);
+      c.border=this.add.graphics().lineStyle(8,0,1).strokeRoundedRect(200,100,600,426,10);
+      return [c.shade,c.cover,c.border];
+    }
+    createEndPanel(){
+      const c=this.component.endPanel;
+      c.endPanel=this.add.image(512,315,'end').setOrigin(.5);
+      c.endText=this.add.text(512,255,'',{
+        font:'bold 18px Microsoft YaHei, sans-serif',color:'#094663',
+        align:'center',lineSpacing:10,wordWrap:{width:364,useAdvancedWrap:true}
+      }).setOrigin(.5);
+      return [c.endPanel,c.endText];
+    }
+    prepareGame(){
+      const r=this.resource;
+      r.cursors=this.input.keyboard.createCursorKeys();
+      r.dropSnd=this.sound.add('waterdrop');r.warningSnd=this.sound.add('countdown');
+      const canvas=this.game.canvas;
+      const ui=this.ui={start:byId('launch'),intro:byId('intro'),hud:byId('recipe'),
+        hint:byId('hint'),slots:[...byId('slots').children],time:byId('remaining'),
+        actions:byId('actions'),leave:byId('leave'),again:byId('again'),retry:byId('retry'),summary:byId('summary'),status:byId('status')};
+      ui.start.onclick=ui.again.onclick=()=>this.openRound();
+      ui.retry.onclick=()=>this.settle();
+      ui.leave.onclick=()=>window.parent.postMessage({type:'box-world-close-game'},location.origin);
+      const point=ev=>{
+        if(!this.storage.gameState||ev.isPrimary===false||ev.button!==0)return;
+        const rect=canvas.getBoundingClientRect();
+        if(!rect.width||!rect.height)return;
+        ev.preventDefault();
+        this.aim((ev.clientX-rect.left)*1024/rect.width,(ev.clientY-rect.top)*630/rect.height);
+      };
+      const reset=()=>{this.clearAim();this.input.keyboard.resetKeys();};
+      canvas.addEventListener('pointerdown',point);
+      window.addEventListener('blur',reset);
+      this.events.once('shutdown',()=>{
+        this.closed=true;
+        canvas.removeEventListener('pointerdown',point);window.removeEventListener('blur',reset);
+      });
+      this.component.StartPanel.setVisible(true);
+      ui.start.disabled=false;
+    }
+    async openRound(){
+      if(this.closed||this.pending||this.storage.gameState||(!this.ui.actions.hidden&&this.ui.again.disabled))return;
+      this.pending=true;
+      const {start,again,status,retry}=this.ui;
+      start.disabled=again.disabled=retry.disabled=true;
+      status.textContent='准备出发…';
+      try{
+        // The instructions and the result panel should not run down a ticket.
+        const ticket=await window.heziCoin.begin('rainmaking');
+        if(!ticket?.ticket||ticket.gameId!=='rainmaking')throw Error('missing_ticket');
+        if(!this.closed)this.startGame();
+      }catch(error){
+        status.textContent=window.heziCoin.msg(error,'开局');
+      }finally{
+        this.pending=false;
+        start.disabled=again.disabled=retry.disabled=false;
+      }
+    }
+    startGame(){
+      const {frontGround:fg,EndPanel,StartPanel}=this.component,s=this.storage;
+      fg.ballGroup.removeAll(true);
+      fg.car.setVelocity(0);fg.car.setPosition?.(512,315);fg.car.setFlipX?.(false);
+      this.clearAim();
+      EndPanel.setVisible(false);StartPanel.setVisible(false);
+      s.gameState=true;s.score=0;s.startTime=Date.now();
+      s.currentDropColor=[];s.currentElementName=[];s.warningState.clear();
+      this.saved=false;
+      if(this.ui){
+        this.ui.intro.hidden=this.ui.actions.hidden=true;
+        this.ui.hud.hidden=false;this.ui.status.textContent='';this.ui.summary.textContent='';
+        this.ui.time.textContent='3:00';this.paintSlots('点水滴吸取 · 同色加分');
+      }
+      for(let i=0;i<this.config.ballNum;i++)this.generateDrop();
+    }
+    clearAim(){
+      this.target=null;
+      this.component.frontGround.mark?.setVisible(false);
+    }
+    aim(x,y){
+      if(!this.storage.gameState||!Number.isFinite(x)||!Number.isFinite(y))return;
+      const fg=this.component.frontGround;
+      let drop=null,nearest=36;
+      for(const b of fg.ballGroup.getAll()){
+        if(!b.getData('ready'))continue;
+        const d=Math.hypot(b.x-x,b.y-y);
+        if(d<nearest){nearest=d;drop=b;}
+      }
+      if(drop){x=drop.x;y=drop.y;}
+      // The 95 × 30 nozzle is centered 54 px below the center of the car.
+      this.target={x:clamp(x,75,949),y:clamp(y-54,69,561),drop};
+      fg.mark.setPosition(x,y).setVisible(true);
+    }
+    touches(b,car){
+      const dx=Math.max(0,Math.abs(car.x-b.x)-47.5);
+      const dy=Math.max(0,Math.abs(car.y+54-b.y)-15);
+      return b.getData('ready')&&dx*dx+dy*dy<=625;
+    }
+    drive(delta){
+      const {car,ballGroup}=this.component.frontGround;
+      const keys=this.resource.cursors;
+      let vx=0,vy=0;
+      if(keys.left.isDown||keys.right.isDown||keys.up.isDown||keys.down.isDown||keys.space.isDown){
+        this.clearAim();
+        vx=keys.left.isDown?-300:keys.right.isDown?300:0;
+        vy=keys.up.isDown?-300:keys.down.isDown?300:0;
+        if(keys.space.isDown){
+          for(const b of ballGroup.getAll().slice())if(this.touches(b,car))this.destroyDrop(b);
+        }
+      }else if(this.target){
+        const {x,y,drop}=this.target;
+        const dx=x-car.x,dy=y-car.y,d=Math.hypot(dx,dy);
+        if(d<=8){
+          this.clearAim();
+          if(drop&&this.touches(drop,car))this.destroyDrop(drop);
+        }else{
+          const speed=Math.min(300,d*1000/clamp(delta||16,16,100));
+          vx=speed*dx/d;vy=speed*dy/d;
+        }
+      }
+      car.setVelocity(vx,vy);
+      if(Math.abs(vx)>1)car.setFlipX(vx>0);
+    }
+    update(time,delta){
+      const s=this.storage;
+      if(!s.gameState)return;
+      const left=this.config.duration-(Date.now()-s.startTime);
+      if(left<=0){this.endGame();return;}
+      const seconds=Math.ceil(left/1000);
+      if(this.ui){
+        const stamp=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+        if(this.ui.time.textContent!==stamp)this.ui.time.textContent=stamp;
+      }
+      this.component.hud.fill.width=left/this.config.duration*710;
+      if(seconds<=5&&!s.warningState.has(seconds)){
+        s.warningState.add(seconds);this.resource.warningSnd.play();
+      }
+      this.drive(delta);
+      this.component.rankUI.scoreNumText.setText(String(s.score));
+    }
+    generateDrop(){
+      const group=this.component.frontGround.ballGroup,all=group.getAll();
+      // 只统计存活与正在出现的球；快速连吸时不让淡出中的球占用名额。
+      const live=all.filter(b=>!b.getData('gone'));
+      const free=(x,y)=>!live.some(b=>Math.abs(b.getData('x')-x)<=52&&Math.abs(b.getData('y')-y)<=52);
+      let x,y;
+      for(let n=0;n<32;n++){
+        x=t.Math.Between(50,950);y=t.Math.Between(150,580);
+        if(free(x,y))break;
+      }
+      if(!free(x,y)){
+        // The 8 × 4 fallback has spacing > 2 × 52; 11 balls cannot cover it.
+        outer:for(let a=60;a<=940;a+=125)for(let b=160;b<=565;b+=130){
+          if(free(a,b)){x=a;y=b;break outer;}
+        }
+      }
+      const choose=(list,k,max)=>{
+        const choices=list.filter(i=>live.filter(b=>b.getData(k)===i).length<max);
+        return choices[t.Math.Between(0,choices.length-1)];
+      };
+      const color=choose([0,1,2,3],'color',4),element=choose([0,1,2],'elementName',5);
+      const b=this.add.container(x,y-10).setSize(50,50).setAlpha(0).setScale(.1);
+      b.setData({x,y,color,elementName:element,ready:false,gone:false});
+      group.add(b);
+      const disk=this.add.graphics().fillStyle(this.config.ballFillColor[color],.9).fillCircle(0,0,25)
+        .lineStyle(3,this.config.ballStokeColor[color],.9).strokeCircle(0,0,23);
+      const letter=this.add.text(0,0,this.config.ballText[element],{font:'bold 24px Arial',color:'#ffffff'})
+        .setStroke('rgba(0,0,0,.4)',4).setOrigin(.5);
+      b.add([disk,this.add.image(0,0,'ballHighlight'),letter]);
+      this.tweens.add({targets:b,duration:300,alpha:1,y,scale:1,onComplete:()=>b.setData('ready',true)});
+    }
+    destroyDrop(b){
+      if(!b.getData('ready')||!this.storage.gameState)return;
+      b.setData('ready',false);b.setData('gone',true);
+      const sound=this.resource.dropSnd;
+      if(!sound.isPlaying)sound.play();
+      const s=this.storage;
+      s.currentDropColor.push(b.getData('color'));
+      s.currentElementName.push(this.config.ballText[b.getData('elementName')]);
+      this.tweens.add({targets:b,duration:300,alpha:0,y:b.y-10,scale:.1,onComplete:()=>b.destroy()});
+      this.generateDrop();this.judge();
+    }
+    paintSlots(message){
+      if(!this.ui)return;
+      const {currentElementName:names,currentDropColor:colors}=this.storage;
+      this.ui.slots.forEach((slot,i)=>{
+        slot.textContent=names[i]||recipe[i];
+        slot.style.backgroundColor=palette[colors[i]]||'';
+        slot.className=names[i]?names[i]===recipe[i]?'filled':'miss':names.length===i?'next':'';
+      });
+      this.ui.hint.textContent=message;
+    }
+    judge(){
+      const s=this.storage,names=s.currentElementName;
+      if(names.length<3){
+        const ok=names.every((n,i)=>n===recipe[i]);
+        this.paintSlots(ok?'下一个：'+recipe[names.length]+' 水滴':'顺序错了 · 集满三个重来');
+        return;
+      }
+      const gain=recipe.every((n,i)=>n===names[i])?100*(4-new Set(s.currentDropColor).size):0;
+      s.score+=gain;
+      s.currentDropColor=[];s.currentElementName=[];
+      this.paintSlots(gain?'降雨成功！ +'+gain+' 分':'再试一次 · H → H → O');
+    }
+    endGame(){
+      const s=this.storage,c=this.component;
+      if(!s.gameState)return;
+      s.gameState=false;this.clearAim();
+      const best=Math.max(bestScore(),s.score);
+      try{localStorage.setItem(bestKey,String(best));}catch{}
+      c.rankUI.bestScoreNumText.setText(String(best));
+      c.rankUI.scoreNumText?.setText(String(s.score));
+      c.frontGround.car.setVelocity(0);
+      c.EndPanel.setVisible(true);
+      if(this.ui){
+        this.ui.hud.hidden=true;
+        this.ui.actions.hidden=false;
+      }
+      this.settle();
+    }
+    async settle(){
+      if(this.closed||this.pending||this.saved||this.storage.gameState||this.ui?.actions.hidden)return;
+      this.pending=true;
+      let canRestart=false;
+      const {endText}=this.component.endPanel,score=this.storage.score;
+      const result=text=>{
+        endText.text=text;
+        if(this.ui)this.ui.summary.textContent=text;
+      };
+      if(this.ui){
+        this.ui.retry.hidden=true;this.ui.again.disabled=true;this.ui.leave.disabled=true;
+      }
+      result('本局 '+score+' 分\n正在等服务器结算…');
+      try{
+        const data=await window.heziCoin.claimScore(score,{gameId:'rainmaking',renew:false});
+        if(this.closed)return;
+        this.saved=canRestart=true;
+        result('本局 '+score+' 分 · 已保存 '+data.reward.coins+' 盒币'+
+          (data.sagaStage===7?'\n水淹七军 · 回车站找烦不怕领奖':'\n同色水滴能拿更高分哦！'));
+      }catch(error){
+        if(this.closed)return;
+        const code=String(error?.code||'').toLowerCase();
+        const invalid=/ticket|auth|session/.test(code);
+        canRestart=invalid;
+        result(code==='ticket_used'?'本局已经结算，请查看背包余额。':window.heziCoin.msg(error));
+        if(this.ui)this.ui.retry.hidden=invalid;
+      }finally{
+        this.pending=false;
+        if(this.ui){this.ui.again.disabled=!canRestart;this.ui.leave.disabled=false;}
+      }
+    }
+  }]
+});
