@@ -207,3 +207,30 @@ test('物件互动按首次正式进场初始化，预加载、取消或重复�
     h.window.BoxScenes.current='1';h.window.fire('box:scenechanged');assert.equal(count,1);
   }
 });
+
+test('首屏或切图才启用矿场、出生证与银河零件，未提交的预载不绑定也不读目录',async()=>{
+  for(const initial of ['1','5','10','bank','peanutmine','peanutplanet']){
+    const h=harness();h.profile.scene=initial;const entries=[];
+    const inRoom={BoxBirth:['5'],BoxMining:['10','bank','peanutmine'],BoxGalaxyParts:['10','peanutplanet']};
+    let latest={...h.profile,revision:42};
+    h.window.BoxAPI.getProfile=()=>latest;
+    for(const key in inRoom)h.window[key]={init(options){
+      entries.push({key,room:h.window.BoxScenes.current,options});
+      if(key==='BoxMining')return Promise.reject(Error('预读失败'));
+    }};
+    const task=h.calls[0].prepare();await h.flush();h.loadScript();await h.flush();h.loaded();await task;
+    assert.equal(entries.length,Object.values(inRoom).filter(v=>v.includes(initial)).length);
+    const original=entries.length;
+    for(const room of ['1','coffee2','peanutplanet','10','bank','5','peanutmine','5']){
+      h.window.BoxScenes.current=room;latest={...latest,scene:room,revision:latest.revision+1};
+      h.window.fire('box:scenechanged');
+    }
+    assert.equal(entries.length,3);assert.equal(new Set(entries.map(e=>e.key)).size,3);
+    entries.forEach(({key,room,options},i)=>{
+      assert.ok(inRoom[key].includes(room));assert.equal(options.profile.scene,room);
+      if(i>=original)assert.ok(options.profile.revision>42);
+      if(key==='BoxBirth')assert.equal(typeof options.getRecord,'function');
+    });
+    await h.flush();
+  }
+});

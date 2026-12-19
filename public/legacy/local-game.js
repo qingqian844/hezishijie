@@ -883,6 +883,8 @@
         ()=>topTrip(room,()=>window.onSceneHotspot('expedition'+id,name,{scene:room,expedition:id}))];
       return [
         ['三国体验任务','查进度，找委托人','UI/gui/scroll.png',()=>openYinweiFrame(sagaPage+'&guide=1','大闹三国 · 体验任务')],
+        ['三国穿越图','去盒子书屋翻看十九座城','UI/bb_button/map.png',
+          ()=>topTrip('book',()=>window.BoxLibrary?.openAtlas?.())],
         foe('张梁','吐哈拉沙漠','zhangliang','6',2301),
         foe('张角','金字塔','zhangjiao','pyramid',2302),
         foe('张宝','白蚁窝','zhangbao','termitarium',2303),
@@ -897,7 +899,7 @@
       ['堂花名册','查找、加入或管理堂','UI/bb_button/kunta.png',()=>$('#tangBtn').click()],
       ['昆塔秘籍','复习六课，前往道场','UI/tower/book.svg',()=>openYinweiFrame(lessonPage,'昆塔秘籍')],
       ['使命之塔','前往选层大厅','UI/tower/bishop.svg',()=>topTrip('towerHall')],
-      ['大闹三国宝典','体验任务、黄巾怪、大战华雄','UI/gui/scroll.png',()=>showTopShelf('saga')]
+      ['大闹三国宝典','穿越图、体验任务、黄巾怪与华雄','UI/gui/scroll.png',()=>showTopShelf('saga')]
     ];
   }
   function showTopShelf(page){

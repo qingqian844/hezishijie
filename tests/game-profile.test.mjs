@@ -739,3 +739,15 @@ test('聊天记录的举报跟随实际消息编号，自己发出的、已撤�
   e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:chat-retracted',{detail:packet}));
   btn.onclick({stopPropagation(){}});assert.equal(seen.length,1);
 });
+
+test('大闹三国宝典可从书屋及普通场景打开穿越图，只走书架入口',()=>{
+ for(const room of ['book','coffee2']){
+  const {e,saga,click,scope}=toolbarGame(room);let calls=0;
+  e.ctx.BoxLibrary={close(){},openAtlas(){calls++;assert.equal(e.ctx.BoxScenes.current,'book');}};
+  saga();click('三国穿越图');
+  assert.equal(calls,1);assert.equal(e.requests.length,0);assert.equal(scope.frame(),null);
+ }
+ const v=toolbarGame('coffee2');v.saga();const old=shelfControl(v.e,'三国穿越图');
+ v.e.ctx.BoxScenes.load('ranch');old.onclick();
+ assert.equal(v.e.ctx.BoxScenes.current,'ranch');assert.equal(v.e.requests.length,0);
+});

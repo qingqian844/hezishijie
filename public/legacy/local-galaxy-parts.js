@@ -1,6 +1,7 @@
 /* Episode 1 24:27–25:02. Only the server may grant or consume parts. */
 (function(root){
   'use strict';
+  if(root.BoxGalaxyParts)return;
   let catalog=null,state=null,layer=null,initialized=false,version=0,busy=false,account='',readTask=null,catalogTask=null,writeTask=null;
   let receipt=null,walking=0,noticeTimer,opening=false;
   const requests=new Map(),scene=()=>String(root.BoxScenes?.current||''),own=()=>String(root.BoxAPI?.getProfile?.()?.account||'');

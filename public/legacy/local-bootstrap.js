@@ -5,7 +5,7 @@
     return new Promise(function(resolve,reject){
       var script=document.createElement('script'),timer=setTimeout(function(){finish(new Error('游戏程序载入超时'));},60000);
       function finish(error){clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error);}else resolve();}
-      script.src='local-game.js?v=video-211';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
+      script.src='local-game.js?v=video-212';script.onload=function(){finish(window.BoxGame?null:new Error('游戏程序未能启动'));};
       script.onerror=function(){finish(new Error('游戏程序载入失败'));};document.body.appendChild(script);
     });
   }
@@ -64,7 +64,7 @@
   }
   function initialize(){
     window.BoxMissions?.init({profile:profile,missionHint,getProfile:()=>window.BoxGame.profile,onNavigate:id=>window.BoxScenes.load(id)});
-    window.BoxDream?.init();window.BoxMining?.init({profile:profile});window.BoxGalaxyParts?.init({profile:profile});
+    window.BoxDream?.init();
     window.BoxTheater?.init({profile:profile,closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop()});window.BoxOath?.init({profile:profile});window.BoxTimedEvents?.init({profile:profile});
     window.BoxKnowledge?.init({getProfile:()=>BoxAPI.getProfile(),loadQuestion:()=>BoxAPI.request('/api/knowledge'),submitAnswer:body=>BoxAPI.request('/api/knowledge/answer',{method:'POST',body}),stopMovement:()=>{window.BoxGame.closePanels();window.BoxGame.stop();},container:document.getElementById('mapContainer')});
     window.BoxKnowledge?.mountEntry(document.getElementById('mapContainer'));
@@ -90,7 +90,23 @@
     }
     window.addEventListener('box:scenechanged',enterMarket);
     enterMarket();
-    window.BoxBirth?.init({getRecord:()=>BoxAPI.request('/api/citizen/birth',{method:'GET',adoptProfile:false}),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
+    // Script preloads can outlive a cancelled trip. Only start each desk
+    // on the first committed visit and use that visit's current profile.
+    function firstVisit(rooms,key,options){
+      function enter(){
+        const api=window[key];
+        if(!api?.init||!rooms.includes(window.BoxScenes?.current))return;
+        window.removeEventListener('box:scenechanged',enter);
+        // Catalogues are optional prefetch. Opening the desk retries them
+        // and displays errors; nothing is written on entry.
+        Promise.resolve(api.init({...options,profile:window.BoxAPI?.getProfile?.()||profile})).catch(()=>{});
+      }
+      window.addEventListener('box:scenechanged',enter);
+      enter();
+    }
+    firstVisit(['5'],'BoxBirth',{getRecord:()=>BoxAPI.request('/api/citizen/birth',{method:'GET',adoptProfile:false}),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
+    firstVisit(['10','peanutplanet'],'BoxGalaxyParts');
+    firstVisit(['bank','peanutmine','10'],'BoxMining');
     window.BoxCraft?.init({closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop(),container:document.getElementById('mapContainer')});
     window.BoxHomeVisitors?.mountEntry({container:document.getElementById('mapContainer')});
     window.BoxCinema?.init({openArchive:()=>window.BoxGame.openNewsArchive(),closePanels:()=>window.BoxGame.closePanels(),stop:()=>window.BoxGame.stop()});

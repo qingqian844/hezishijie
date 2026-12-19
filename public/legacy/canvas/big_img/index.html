@@ -1,21 +1,40 @@
-<!DOCTYPE html>
-<html lang="zh">
+<!doctype html>
+<html lang="zh-CN">
 <head>
-<script src="/legacy/local-audio.js"></script>
-    <meta charset="UTF-8"/>
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <style>
-        body {
-            margin: 0;
-        }
-        canvas {
-            display: block;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'">
+  <title>三国穿越图</title>
+  <link href="atlas.css?v=video-212" rel="stylesheet">
+  <script src="threeKindoms.js?v=video-212" defer></script>
 </head>
 <body>
-    <script src="lib/phaser.min.js"></script>
-    <script src="./threeKindoms.js"></script>
+  <main>
+    <section aria-label="舆图">
+      <div id="window" tabindex="0" role="group" aria-label="拖动地图，方向键平移，加减键缩放。城池可用右侧名录寻找。">
+        <div id="paper"><img id="chart" src="assets/world.jpg" width="1350" height="1037" alt="标有十九座城池的三国穿越图" draggable="false"></div>
+      </div>
+      <nav aria-label="地图控制">
+        <button id="fit">看全图</button>
+        <button id="actual">原大</button>
+        <button id="out" aria-label="缩小地图">−</button>
+        <output id="scale" for="in out"></output>
+        <button id="in" aria-label="放大地图">＋</button>
+        <span>可拖动 · 滚轮或双指缩放</span>
+      </nav>
+    </section>
+    <aside>
+      <h1>三国穿越图</h1>
+      <span class="seal" aria-hidden="true">藏<br>书</span>
+      <p id="message" role="status">点地图找城，或按城名定位。</p>
+      <div id="towns" role="group" aria-label="城池名录"></div>
+      <div id="route">
+        <button id="begin">寻城挑战</button>
+        <button id="help" hidden>给点提示</button>
+        <button id="finish" hidden>结束挑战</button>
+      </div>
+      <button id="back">返回书架</button>
+    </aside>
+  </main>
 </body>
 </html>

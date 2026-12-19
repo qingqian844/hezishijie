@@ -110,6 +110,32 @@
   let options={},fallbackProfile={},initialized=false,layer=null,panel=null,shown=false,shelf=0,bookId='',coverId='',flip='',spread=0,epoch=0,pending=null,returnFocus=null,notice='',success=false;
   let renderVersion=0,readVersion=0,identityEpoch=0,knownScope=null,readPending=null,readAttempt=null,terminal=false,nonceSequence=0;
   const listeners=[];
+  let atlas=false;
+  // out1.1 的 book-shelf 同时是穿越图入口。借用阅读层而不是开第二个
+  // game2，回书架时仍停在原页；地图绝不提交阅读和任务进度。
+  const atlasUrl='canvas/big_img/index.html?v=video-212';
+  function openAtlas(){
+    if(terminal||readScope().scene!=='book')return false;
+    if(!shown)open();
+    if(!shown||bookId||coverId||busy()||atlas)return false;
+    atlas=true;notice='';render();return true;
+  }
+  function foldAtlas(){
+    if(!atlas||!shown)return;
+    atlas=false;render();panel.querySelector('.library-map-button')?.focus({preventScroll:true});
+  }
+  function onAtlasMessage(event){
+    const frame=atlas&&panel?.querySelector('.library-map-frame');
+    if(!frame||!frame.contentWindow||frame.contentWindow!==event.source||
+       event.origin!==root.location.origin||event.data?.type!=='box-world:return-bookshelf')return;
+    foldAtlas();
+  }
+  function renderAtlas(){
+    const frame=make('iframe','library-map-frame');
+    frame.src=atlasUrl;frame.title='三国穿越图';
+    panel.className='library-panel library-atlas';panel.setAttribute('aria-label',frame.title);
+    panel.append(frame,button('library-close','合上穿越图',foldAtlas));
+  }
   const profile=()=>options.getProfile?.()||root.BoxAPI?.getProfile?.()||fallbackProfile;
   const account=()=>String(profile()?.account||'');
   const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
@@ -134,8 +160,8 @@
     const previous=account();options={...options,...next};if(next.profile)fallbackProfile=next.profile;
     if(previous&&account()&&previous!==account())close();
     if(!initialized){initialized=true;
-      listen('box:profile',event=>{const before=knownScope,value=event.detail;if(!value?.account)return;if(!options.getProfile&&!root.BoxAPI?.getProfile)fallbackProfile=value;const after=syncIdentity();if(before&&!sameScope(before,after))close();if(shown)render();});
-      listen('box:scenechanged',close);listen('box:logout',endPage);listen('pagehide',endPage);
+      listen('box:profile',event=>{const before=knownScope,value=event.detail;if(!value?.account)return;if(!options.getProfile&&!root.BoxAPI?.getProfile)fallbackProfile=value;const after=syncIdentity();if(before&&!sameScope(before,after))close();if(shown&&!atlas)render();});
+      listen('message',onAtlasMessage);listen('box:scenechanged',close);listen('box:logout',endPage);listen('pagehide',endPage);
     }
     fallbackProfile=profile()||{};syncIdentity();if(shown)render();return root.BoxLibrary;
   }
@@ -150,11 +176,11 @@
       const image=new root.Image();image.src=url;
     }
   }
-  function close(){shown=false;coverId='';flip='';epoch++;cancelRead();success=false;notice='';layer?.remove();layer=null;panel=null;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
+  function close(){shown=false;atlas=false;coverId='';flip='';epoch++;cancelRead();success=false;notice='';layer?.remove();layer=null;panel=null;if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   function destroy(){close();listeners.splice(0).forEach(([name,fn])=>root.removeEventListener(name,fn));initialized=false;}
   function currentBook(){return BOOKS.find(book=>book.id===bookId);}
-  function turnShelf(delta){if(!shown||bookId||coverId||![-1,1].includes(delta))return false;const next=shelf+delta;if(next<0||next>1)return false;shelf=next;notice='';render();return true;}
-  function read(id){if(terminal||!shown||!BOOKS.some(book=>book.id===id))return false;if(readPending&&readCurrent(readPending)&&bookId===id)return true;cancelRead();epoch++;coverId='';flip='';bookId=id;spread=0;notice='';success=false;render();const scope=syncIdentity();if(typeof options.readBook==='function'&&/^\d{1,9}$/.test(scope.account)&&scope.server>=1&&scope.server<=120&&scope.scene==='book'){const nonce=root.crypto?.randomUUID?.()||'library-'+Date.now().toString(36)+'-'+(++nonceSequence).toString(36)+'-'+Math.random().toString(36).slice(2);readAttempt={scope,identityEpoch,version:readVersion,body:{bookId:id,version:READ_VERSION,nonce},request:options.readBook,failed:false};sendRead(readAttempt);}return true;}
+  function turnShelf(delta){if(!shown||atlas||bookId||coverId||![-1,1].includes(delta))return false;const next=shelf+delta;if(next<0||next>1)return false;shelf=next;notice='';render();return true;}
+  function read(id){if(terminal||!shown||atlas||!BOOKS.some(book=>book.id===id))return false;if(readPending&&readCurrent(readPending)&&bookId===id)return true;cancelRead();epoch++;coverId='';flip='';bookId=id;spread=0;notice='';success=false;render();const scope=syncIdentity();if(typeof options.readBook==='function'&&/^\d{1,9}$/.test(scope.account)&&scope.server>=1&&scope.server<=120&&scope.scene==='book'){const nonce=root.crypto?.randomUUID?.()||'library-'+Date.now().toString(36)+'-'+(++nonceSequence).toString(36)+'-'+Math.random().toString(36).slice(2);readAttempt={scope,identityEpoch,version:readVersion,body:{bookId:id,version:READ_VERSION,nonce},request:options.readBook,failed:false};sendRead(readAttempt);}return true;}
   function goSpread(next){
     if(next<0||next>7||next===spread)return false;
     epoch++;flip=next>spread?'forward':'backward';spread=next;
@@ -177,12 +203,19 @@
     finally{if(readPending===task)readPending=null;if(readCurrent(task))render();}
   }
   function onKey(event){
-    event.stopPropagation();if(event.key==='Escape'){event.preventDefault();if(success){success=false;render();}else if(coverId||bookId)back();else close();}
+    event.stopPropagation();if(event.key==='Escape'){event.preventDefault();if(atlas)foldAtlas();else if(success){success=false;render();}else if(coverId||bookId)back();else close();}
+    else if(atlas){
+      if(event.key==='Tab'){
+        event.preventDefault();
+        panel.querySelector(document.activeElement===panel.querySelector('.library-close')?'.library-map-frame':'.library-close')?.focus();
+      }
+    }
     else if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();const delta=event.key==='ArrowLeft'?-1:1;if(bookId)turn(delta);else if(coverId){if(delta===1)read(coverId);else back();}else turnShelf(delta);}
     else if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled)')];if(success){const confirm=panel.querySelector('.library-success-confirm');event.preventDefault();confirm?.focus();return;}const first=controls[0],last=controls.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first?.focus();}}
   }
   function render(){
-    if(!shown||!panel)return;renderVersion++;const focused=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();panel.className='library-panel '+(bookId?'library-reader':coverId?'library-cover':'library-shelf');panel.setAttribute('aria-label',bookId?currentBook().title+'·原创短篇':coverId?'历险记封面':'盒子书屋');panel.setAttribute('aria-busy',String(busy()));
+    if(!shown||!panel||atlas&&panel.querySelector('.library-map-frame'))return;renderVersion++;const focused=document.activeElement?.getAttribute?.('aria-label');panel.replaceChildren();panel.className='library-panel '+(bookId?'library-reader':coverId?'library-cover':'library-shelf');panel.setAttribute('aria-label',bookId?currentBook().title+'·原创短篇':coverId?'历险记封面':'盒子书屋');panel.setAttribute('aria-busy',String(busy()));
+    if(atlas){renderAtlas();return;}
     panel.append(button('library-close','关闭书房阅读',close));
     if(bookId)renderReader();else if(coverId)renderCover();else renderShelf();
     if(notice){const status=make('p','library-notice',notice);status.setAttribute('role','status');if(readAttempt?.failed&&readCurrent(readAttempt))status.append(button('library-read-retry','重试打开书本',()=>sendRead(readAttempt),'重试'));panel.append(status);}
@@ -220,6 +253,10 @@
     });
     if(!shelf)BOOKS.slice(1,4).forEach((book,i)=>panel.append(button('library-stack-title library-stack-'+i,'阅读'+book.title,()=>read(book.id),book.title)));
     else panel.append(button('library-stack','返回原创小故事',()=>turnShelf(-1),'原创小故事'));
+    if(readScope().scene==='book'){
+      const map=button('library-map-button','打开三国穿越图',openAtlas,'三国穿越图');
+      map.title='发现一张地图，打开看看？';panel.append(map);
+    }
     const nav=make('nav','library-shelf-nav');nav.setAttribute('aria-label','书架翻页');const prev=button('library-page-button','上一页书架',()=>turnShelf(-1),'上一页'),next=button('library-page-button','下一页书架',()=>turnShelf(1),'下一页');prev.disabled=shelf===0;next.disabled=shelf===1;nav.append(prev,make('span','library-shelf-number',(shelf+1)+'/2'),next);panel.append(nav);
   }
   function appendPage(page,number,book){
@@ -283,5 +320,5 @@
       readBook:body=>root.BoxAPI.request('/api/library/read',{method:'POST',body,adoptProfile:false})});
     return close;
   }
-  root.BoxLibrary={mount,init,open,close,destroy,read,turn,turnShelf,claimHat,ownsHat,assets:ASSETS,books:BOOKS,handleHotspot(id){if(terminal||id!=='book-shelf')return false;open();return true;},get visible(){return shown;},get busy(){return busy();},get shelfPage(){return shelf+1;},get book(){return bookId;},get spread(){return spread;}};
+  root.BoxLibrary={mount,init,open,openAtlas,close,destroy,read,turn,turnShelf,claimHat,ownsHat,assets:ASSETS,books:BOOKS,handleHotspot(id){if(terminal||id!=='book-shelf')return false;open();return true;},get visible(){return shown;},get busy(){return busy();},get shelfPage(){return shelf+1;},get book(){return bookId;},get spread(){return spread;}};
 })(window);

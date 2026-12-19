@@ -1,6 +1,7 @@
 /* Source-led certificate artwork; personal fields are read from the owner-only API. */
 (function(root){
   'use strict';
+  if(root.BoxBirth)return;
   let initialProfile=null,options={},layer=null,panel=null,record=null,busy=false,version=0,returnFocus=null,mode='entry',ownerAccount=null,readMode='decision',atKela=false;
   const assets={entry:'/legacy/UI/birth/entry-shell-v1.png',certificate:'/legacy/UI/birth/certificate-shell-v2.png',portrait:'/legacy/map/npc/kela.png'};
   const owned=()=>root.BoxAPI?.getProfile?.()||initialProfile;

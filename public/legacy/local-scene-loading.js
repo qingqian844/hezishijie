@@ -20,13 +20,15 @@
     {rooms:['home','homeEarly'],id:'dream',title:'梦想之藤',files:['local-dream.css?v=video-132']},
     {rooms:['home','homeEarly'],id:'welcome',title:'欢迎回家',files:['local-home-welcome.css?v=video-59']},
     {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-102']},
-    {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-110']},
+    {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-212']},
     {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-93']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-55','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-131']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
     {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone'],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-198']},
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest','6','pyramid','termitarium'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-73']},
     {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-78']},
+    {rooms:['5'],id:'birth',title:'出生证',files:['local-birth-certificate.css?v=video-84']},
+    {rooms:['10','peanutplanet'],id:'galaxyParts',title:'银河七号',files:['local-galaxy-parts.css?v=video-52']},
     {rooms:['peanutmine','bank'],id:'mining',title:'矿石',files:['local-mining.css?v=video-134']},
     // The bag can show the collection without travelling or loading the
     // workshop/PK panels. The three links keep their individual cascade slots.
@@ -41,7 +43,7 @@
   const activities=new Map([
     ...shrines.map(id=>[id,['local-sanctuary.js?v=video-140','BoxSanctuary','精灵试炼']]),
     ...mirrorRooms.map(id=>[id,['local-mirror.js?v=video-139','BoxMirror','精灵回声']]),
-    ['book',['local-library.js?v=video-112','BoxLibrary','图书角']],
+    ['book',['local-library.js?v=video-212','BoxLibrary','图书角']],
     ['newYearPlaza',['local-plaza.js?v=video-105','BoxPlaza','烟火大会']]
   ]),scripts=new Map();
   function initFarm(module){
@@ -63,6 +65,11 @@
       jobs.push(loadActivity('local-farm-guide.js?v=video-36','BoxFarmGuide','农场攻略','init').then(()=>initFarm(root.BoxFarmGuide)),
         loadActivity('local-farm-delivery.js?v=video-131','BoxFarmDelivery','农场送货','init').then(()=>initFarm(root.BoxFarmDelivery)),
         loadActivity('local-farm-flip.js?v=video-53','BoxFarmFlip','幸运格子','init').then(()=>initFarm(root.BoxFarmFlip)));
+    }
+    if(root.document.getElementById('sceneCountersAnchor')){
+      if(scene==='5')jobs.push(loadActivity('local-birth-certificate.js?v=video-212','BoxBirth','出生证','init'));
+      if(scene==='10'||scene==='peanutplanet')jobs.push(loadActivity('local-galaxy-parts.js?v=video-212','BoxGalaxyParts','银河七号','init'));
+      if(['bank','peanutmine','10'].includes(scene))jobs.push(loadActivity('local-mining.js?v=video-212','BoxMining','矿场','init'));
     }
     if(activities.has(scene))jobs.push(loadActivity(...activities.get(scene)));
     return jobs;

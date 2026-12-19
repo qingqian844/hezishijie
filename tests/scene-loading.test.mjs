@@ -774,3 +774,39 @@ test('farm-only activities: load on arrival, retry one missing module, keep visi
   assert.equal(registered.delivery.owner,'');assert.equal(registered.flip.profile.account,'alice');
   registered.flip.stopMovement();registered.flip.onReward();assert.deepEqual(events,['close','stop','refresh']);
 });
+
+test('出生证、银河零件与矿场只随对应场景加载，梦乡也有挖矿提醒；预取失败允许重试',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,links=[],tags=[];
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  for(const id of ['sceneCountersAnchor','birthStylesAnchor','galaxyPartsStylesAnchor','miningStylesAnchor']){
+    assert.ok(html.includes('id="'+id+'"'));
+    const marker=doc.createElement('meta');marker.id=id;h.body.append(marker);
+  }
+  doc.head={querySelectorAll(){return links;},insertBefore(t,a){
+    assert.equal(a.id,t.dataset.sheetGroup+'StylesAnchor');links.push(t);
+  },appendChild(tag){tags.push(tag);}};
+  for(const room of ['home','shichang01','2','7','1'])await styles(room);
+  assert.equal(links.length+tags.length,0);
+  const activate=(index,name)=>{
+    const js=fs.readFileSync(path.join(legacy,tags[index].src.split('?')[0]),'utf8');
+    vm.runInContext(js,h.context);const desk=h.context[name];assert.ok(desk?.init);
+    vm.runInContext(js,h.context);assert.equal(h.context[name],desk);
+    tags[index].onload();
+  };
+  const a=styles('5'),b=styles('5');
+  assert.equal(tags.length,1);assert.equal(links.length,1);assert.match(tags[0].src,/birth-certificate/);
+  links[0].onload();activate(0,'BoxBirth');await Promise.all([a,b]);
+  const before=styles('10'),also=styles('peanutplanet');
+  assert.equal(links.length,2);assert.equal(tags.length,3);assert.match(tags[1].src,/galaxy-parts/);
+  links[1].onload();activate(1,'BoxGalaxyParts');tags[2].onerror();
+  await assert.rejects(before,/矿场/);await also;
+  const bank=styles('bank'),mine=styles('peanutmine'),dream=styles('10');
+  assert.equal(links.length,3);assert.equal(tags.length,4);assert.equal(tags[2].src,tags[3].src);
+  links[2].onload();activate(3,'BoxMining');await Promise.all([bank,mine,dream]);
+  for(const url of [...links.map(t=>t.href),...tags.map(t=>t.src)]){
+    assert.ok(game.includes('/legacy/'+url));assert.ok(!gameEntry.includes('/legacy/'+url));
+    assert.ok(fs.existsSync(path.join(legacy,url.split('?')[0])));assert.ok(!html.includes(url.split('?')[0]));
+  }
+});

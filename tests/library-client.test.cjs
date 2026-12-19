@@ -153,3 +153,35 @@ test('cover and reader keep keyboard navigation scoped after replacing a focused
  key('Escape');assert.equal(x.api.book,'');assert.equal(x.api.shelfPage,2);
  x.button('阅读寻找日光水镜').click();key('ArrowLeft');assert.ok(x.button('阅读寻找日光水镜'));
 });
+
+test('藏在两页书架上的穿越图保留页码，不当成打开故事、不能自动确认阅读或领取包子帽',()=>{
+ const x=readingSetup();x.context.location={origin:'http://local'};x.api.open();const old=x.button('打开三国穿越图');
+ x.button('下一页书架').click();old.click();assert.equal(x.get('.library-map-frame'),null);
+ x.button('打开三国穿越图').click();const chart=x.get('.library-map-frame');
+ assert.equal(chart.title,'三国穿越图');assert.equal(chart.src,'canvas/big_img/index.html?v=video-212');
+ assert.equal(x.api.turnShelf(-1),false);assert.equal(x.api.read(x.api.books[0].id),false);
+ x.adopt({...x.profile,revision:2});assert.equal(x.get('.library-map-frame'),chart);
+ chart.contentWindow={};
+ const event={source:chart.contentWindow,data:{type:'box-world:return-bookshelf'},origin:x.context.location.origin};
+ const dispatch=data=>{for(const fn of x.listeners.get('message'))fn(data);};
+ dispatch({...event,source:{}});dispatch({...event,origin:'null'});
+ dispatch({...event,data:{type:'box-world-close-game'}});
+ assert.equal(x.get('.library-map-frame'),chart);
+ dispatch(event);assert.equal(x.api.shelfPage,2);assert.equal(x.get('.library-map-frame'),null);
+ assert.equal(x.document.activeElement,x.button('打开三国穿越图'));
+ x.button('打开三国穿越图').click();dispatch(event);
+ assert.ok(x.get('.library-map-frame'));x.button('合上穿越图').click();
+ x.button('上一页书架').click();x.button('打开三国穿越图').click();x.get('.library-layer').fire('keydown',{key:'Escape'});
+ assert.equal(x.api.visible,true);assert.equal(x.api.shelfPage,1);
+ assert.equal(x.requests.length+x.reads.length+x.adoptions.length,0);assert.equal(x.api.book,'');
+ x.button('阅读风铃邮局').click();assert.equal(x.reads.length,1);assert.equal(x.api.openAtlas(),false);
+});
+test('书屋外、换服后及过期对话不能再展开旧地图',()=>{
+ const x=setup();assert.equal(x.api.openAtlas(),false);
+ const e=readingSetup();assert.equal(e.api.openAtlas(),true);
+ e.adopt({...e.profile,server:2});assert.equal(e.api.visible,false);
+ e.context.BoxScenes.current='paintingRoom';assert.equal(e.api.openAtlas(),false);
+ e.context.BoxScenes.current='book';e.api.openAtlas();e.emit('box:scenechanged');
+ assert.equal(e.api.visible,false);assert.equal(e.reads.length,0);
+ e.emit('pagehide');assert.equal(e.api.openAtlas(),false);
+});

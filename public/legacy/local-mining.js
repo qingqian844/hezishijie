@@ -2,6 +2,7 @@
  * mineral selection, inventory and bank proceeds always come from the API. */
 (function(root){
   'use strict';
+  if(root.BoxMining)return;
   const BASE='/legacy/canvas/dig_mine/',ORDER=['12038','12039','12037','12036','12034','12033','12032','12031','12030','12029','12028','12027','old-honey-amber'];
   let catalog=null,state=null,profile={},layer=null,panel=null,mode='',open=false,busy=false,preparing=false,initialized=false,version=0,readTask=null,catalogTask=null;
   let clockAt=0,clockTick=0,timer=null,autoTask=null,wantedProbe='',blockedDig='',outcome=null,notice='',noticeError=false,selection=new Map(),preview='',pendingSale=null,picker=null,returnFocus=null,signature='',gemSignature='',stateScope='',observedScope='',identityEpoch=0,writeTask=null,refreshDeferred=false,adopting=false;
