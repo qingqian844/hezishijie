@@ -67,6 +67,18 @@
         btn.append(image,make('strong',item.title),make('span',item.source));
         btn.onclick=()=>read(i);$('entries').append(btn);
       }
+      if(publication==='diy'&&owner&&owner.scene==='factory'){
+        // The invitation is not an article: no recipe read, contest entry or prize.
+        const invite=make('button');
+        invite.className='stone';invite.type='button';
+        invite.append(make('i'),make('strong','画石头'),make('span','去画室给熊猫石头填色'));
+        invite.onclick=()=>{
+          if(busy||page!==-1||!active(data))return;
+          const {account,scene,server}=owner;
+          host.postMessage({type:'box-world:journey-go',rule:'diy',destination:'stone',target:{account,scene,server}},location.origin);
+        };
+        $('entries').append(invite);
+      }
       for(const date of data.dates||[])$('dates').append(make('span',date.slice(0,4)+'.'+date.slice(4,6)+'.'+date.slice(6)));
       if(publication==='hall'&&fragment[1]){
         const target=items.findIndex(v=>v.id===fragment[1]);

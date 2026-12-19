@@ -175,3 +175,24 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
   const stale=tabs.children[0];element('historyReaderClose').click();
   assert.equal(quiz.hidden,true);assert.equal(letter.hidden,true);quiz.click();letter.click();stale.click();assert.equal(sent.length,6);
 });
+
+test('画石头、填色仅在第 28 和 46 期提供，不把笔迹交给报纸',async()=>{
+ const nodes={},messages=[];
+ function node(id){
+   return nodes[id]??={hidden:true,children:[],append(item){this.children.push(item)},replaceChildren(){this.children=[]},
+     focus(){},addEventListener(k,fn){this[k]=fn;},removeAttribute(){}};
+ }
+ let serial=0;
+ const document={getElementById:node,createElement:()=>node('new'+serial++),addEventListener(){}};
+ const parent={BoxAPI:{getProfile:()=>({account:'1000011',server:1})},BoxScenes:{current:'book'},postMessage:m=>messages.push(m)};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'list.js'),'utf8'),{document,window:{parent,addEventListener(){}},location:{origin:'https://local'},fetch:async()=>({ok:true,json:async()=>catalog})});
+ await settle();
+ for(const [i,{issue}] of catalog.issues.entries()){
+   node('historyNewsList').children[i].children[0].click();
+   const open=['28','46'].includes(issue);
+   assert.equal(node('newsDrawing').hidden,!open);node('newsDrawing').click();
+   node('historyReaderClose').click();node('newsDrawing').click();
+ }
+ assert.deepEqual(messages.map(m=>m.issue),['28','46']);
+ assert.ok(messages.every(m=>m.type==='box-world:news-drawing'&&Object.keys(m).length===3));
+});

@@ -645,6 +645,15 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='diy'){
+      const actor=npcSyncIdentity();
+      if(v!=='stone'||npcPageHidden||window.BoxScenes?.loading||scene!=='factory'||actor.scene!==scene||
+        target?.account!==actor.account||target.scene!==scene||target.server!==actor.server||
+        $('#game2 iframe')?.getAttribute('src')!=='canvas/paint/reader.html?v=video-217#diy')return;
+      const denied=mapPermission('paintingRoom');if(denied)return modal('系统提示',denied);
+      closeFrame();stop();
+      return topTrip('paintingRoom',()=>drawingDesk('stone'));
+    }
     if(rule==='panda'){
       const from=$('#game2 iframe')?.getAttribute('src')||'';
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
@@ -1170,7 +1179,10 @@
   window.addEventListener('message',e=>{
     if(e.origin===location.origin&&e.source&&e.source===feedbackSheet?.frame.contentWindow&&e.data?.type==='box-world:feedback-close')closeFeedback();
   });
-  const newsUrl='local-news.html?v=video-216';
+  function drawingDesk(mode,label){
+    return openYinweiFrame('canvas/paint/index.html?v=video-217'+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
+  }
+  const newsUrl='local-news.html?v=video-217';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
   function openNewsArchive(){
@@ -1182,9 +1194,11 @@
   // Only the live, outer directory may invite a player to a named activity.
   // The digitised paper inside it stays offline. Never carry user-written text.
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter'].includes(e.data?.type))return;
+    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing'].includes(e.data?.type))return;
     const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz',letter=e.data.type==='box-world:news-letter';
-    if(quiz||letter){
+    const drawing=e.data.type==='box-world:news-drawing';
+    if(drawing&&(!['28','46'].includes(issue)||topic!==undefined))return;
+    if(quiz||letter||drawing){
       if(!newsQuizIssues.has(issue)||topic!==undefined)return;
     }else if(typeof topic!=='string'||!Object.hasOwn(newsPrompts,topic)||newsPrompts[topic]!==issue)return;
     if(actor.scene!==scene||actor.scene!==target?.scene||actor.account!==target.account||actor.server!==target.server||
@@ -1193,10 +1207,11 @@
     const frame=e.source===inside?.contentWindow?inside:e.source===outside?.contentWindow&&visible($('#news'))&&!inside?outside:null;
     if(!frame||frame.getAttribute('src')!==newsUrl)return;
     if(letter)return openFeedback(issue,frame===inside?$('#game2'):$('#news'));
-    const place=quiz?'treeHouse':'book',denied=mapPermission(place);
+    const place=drawing?'paintingRoom':quiz?'treeHouse':'book',denied=mapPermission(place);
     if(denied){modal('系统提示',denied);return;}
     if(frame===inside)closeFrame();else hide('news');
     stop();
+    if(drawing)return topTrip(place,()=>drawingDesk(issue==='28'?'stone':'color'));
     return topTrip(place,()=>quiz
       ?openYinweiFrame('canvas/growth/index.html?v=video-215#paper-'+issue,'神叨叨研究所',place)
       :openYinweiFrame('canvas/paint/story.html?v=video-214#'+topic,'投稿箱',place));
@@ -1666,17 +1681,17 @@
     }
     if(scene==='townHall'&&(id==='citizenRules'||id==='protection')||scene==='factory'&&id==='diyBook'){
       const page=id==='diyBook'?'diy':'hall/'+(id==='protection'?'protection':'rules');
-      stop();return openYinweiFrame('canvas/paint/reader.html?v=video-181#'+page,label,scene);
+      stop();return openYinweiFrame('canvas/paint/reader.html?v=video-217#'+page,label,scene);
     }
     if(scene==='book'&&id==='lib-topic'||scene==='coffee2'&&id==='cafe2-topic'){
       stop();return openYinweiFrame('canvas/topic/index.html','话题泡泡',scene);
     }
     if(scene==='book'&&['storyMachine','storyBox','mook'].includes(id)){
-      const url=id==='mook'?'reader.html?v=video-181':'story.html?v=video-214'+(id==='storyBox'?'':'#gallery');
+      const url=id==='mook'?'reader.html?v=video-217':'story.html?v=video-214'+(id==='storyBox'?'':'#gallery');
       stop();return openYinweiFrame('canvas/paint/'+url,label||'故事泡泡机','book');
     }
     if(scene==='paintingRoom'&&(id==='doodle'||id==='doodleShow')){
-      stop();return openYinweiFrame('canvas/paint/index.html?v=video-214'+(id==='doodleShow'?'#gallery':''),label,scene);
+      stop();return drawingDesk(id==='doodleShow'?'gallery':'',label);
     }
     if(id==='lu88Sale'&&['3','beach'].includes(scene)){
       stop();return openYinweiFrame('canvas/yinwei/merchant.html','路易88的收购摊',scene);

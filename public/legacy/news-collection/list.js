@@ -11,6 +11,7 @@
   const byDate={20100501:'40',20100601:'41',20100710:'42',20100801:'43',20100922:'45'};
   const columns={'45':[['moon','中秋趣事']],'46':[['holiday','国庆专题'],['dream','经典梦话']],'20100901':[['school','新学期']]};
   const topics=document.getElementById('newsTopics');
+  const sketch=document.getElementById('newsDrawing');
   const letter=document.getElementById('newsLetter');
   const quiz=document.getElementById('newsQuiz');
   const host=window.parent;
@@ -37,7 +38,13 @@
       type:'box-world:news-quiz',issue:issues[selected].issue,target
     },location.origin);
   });
+  sketch.addEventListener('click',()=>{
+    const issue=issues[selected]?.issue;
+    if(target&&!reader.hidden&&['28','46'].includes(issue))host.postMessage({type:'box-world:news-drawing',issue,target},location.origin);
+  });
   function updateTopics(row){
+    sketch.hidden=!target||!['28','46'].includes(row.issue);
+    sketch.textContent=row.issue==='28'?'画石头':'去填色';
     letter.hidden=quiz.hidden=!target;
     topics.replaceChildren();
     const options=target&&columns[row.issue];
@@ -66,7 +73,7 @@
   }
   function closeReader(){
     if(reader.hidden)return;
-    reader.hidden=true;frame.removeAttribute('src');selected=-1;topics.replaceChildren();topics.hidden=true;letter.hidden=quiz.hidden=true;
+    reader.hidden=true;frame.removeAttribute('src');selected=-1;topics.replaceChildren();topics.hidden=true;letter.hidden=quiz.hidden=sketch.hidden=true;
     previousFocus?.focus();previousFocus=null;
   }
   close.addEventListener('click',closeReader);

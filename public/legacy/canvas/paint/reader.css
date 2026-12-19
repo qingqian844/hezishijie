@@ -40,3 +40,9 @@ nav button{font-weight:bold;margin:0 12px}
 #spread[data-reader="hall"] article{margin-top:22px}
 #spread[data-reader="hall"] #note{margin-top:8px}
 #spread[data-reader="hall"] h2{margin-bottom:10px}
+
+#index[data-reader="diy"] #entries .stone{background:linear-gradient(#f3fff2,#cbebbb);border-color:#729c55;box-shadow:0 3px #679347;color:#2d673c}
+#index[data-reader="diy"] #entries .stone strong{font-size:22px}
+#index[data-reader="diy"] #entries .stone span{display:block;color:#38605b;padding-top:8px}
+.stone i{display:block;margin:0 auto 7px;width:66px;height:49px;border-radius:50% 57% 48% 42%;background:radial-gradient(ellipse at 40% 19%,#fff,#fcf3d9 33%,#d7b994 80%);border:3px solid #926949;box-shadow:0 4px 0 #ae916a;transform:rotate(-9deg)}
+.stone i:before{content:"";display:block;width:8px;height:19px;border-radius:6px;background:linear-gradient(#462a15 0 45%,#ee7451 45% 90%,#ffce46 90%);transform:translate(36px,-21px) rotate(43deg);border:2px solid #682c10;border-bottom-width:12px;box-shadow:0 13px 0 -1px #ed7141}

@@ -6,17 +6,19 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>画室 · 涂鸦板</title>
   <link rel="stylesheet" href="studio.css?v=video-109">
-  <link rel="stylesheet" href="paint.css?v=video-109">
+  <link rel="stylesheet" href="paint.css?v=video-217">
   <script defer src="../../local-audio.js"></script>
   <script defer src="../../local-api.js"></script>
   <script defer src="studio.js?v=video-214"></script>
-  <script defer src="doodle.js?v=video-109"></script>
+  <script defer src="art-kit.js?v=video-217"></script>
+  <script defer src="doodle.js?v=video-217"></script>
 </head>
 <body>
   <div id="controls">
     <nav><button id="all">涂鸦展示</button><button id="own">我的作品</button></nav>
     <section id="tools">
       <div class="row"><button id="Line">画笔</button><button id="eraser">橡皮</button></div>
+      <div class="row extras"><button id="stickers">素材</button><button id="frames">边框</button><button id="fill">填色</button></div>
       <div class="colors">
         <button data-ink="#442f20" aria-label="黑色"></button>
         <button data-ink="#e5463e" aria-label="红色"></button>
@@ -43,7 +45,16 @@
     </section>
     <button id="back" class="primary" hidden>回到画板</button>
   </div>
-  <main id="paper"><canvas id="cavs" width="720" height="540" aria-label="画纸"></canvas></main>
+  <main id="paper">
+    <canvas id="cavs" width="720" height="540" tabindex="0" aria-label="画纸" aria-description="方向键移动落点，按住 Shift 微调，空格或回车落笔"></canvas>
+    <i id="cross" hidden aria-hidden="true"></i>
+    <section id="kit" hidden aria-label="涂鸦工具箱">
+      <h2 id="kitTitle"></h2>
+      <div id="palette"></div>
+      <p id="kitHint"></p>
+      <button id="kitBack">收起</button>
+    </section>
+  </main>
   <section id="exhibition" hidden>
     <div id="wall"><div id="grid"></div>
       <footer><button id="prev">上一页</button><strong id="pages"></strong><button id="next">下一页</button></footer>

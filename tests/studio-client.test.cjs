@@ -30,7 +30,7 @@ function open(hash='',channel='paint'){
   const root={parent:host,BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{requests.push({url,...opts});replies.push({resolve,reject});})},
     addEventListener:(type,fn)=>events[type]=fn,removeEventListener:type=>delete events[type]};
   const document={body:new Node(),getElementById:id=>ids[id],createElement:()=>new Node(),querySelectorAll:()=>[]};
-  vm.runInNewContext(channel==='reader'?read('reader.js'):read('studio.js')+'\n'+read(channel==='paint'?'doodle.js':'story.js'),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
+  vm.runInNewContext(channel==='reader'?read('reader.js'):read('studio.js')+'\n'+(channel==='paint'?read('art-kit.js')+'\n'+read('doodle.js'):read('story.js')),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
   const point=(type,x,y,options={})=>ids.cavs.listeners[type]({type,clientX:x,clientY:y,pointerId:1,button:0,preventDefault(){},...options});
   const reply=async data=>{replies.shift().resolve({...owner,channel,...data});await tick();};
   return {ids,events,requests,point,reply,commands,adopted,host,owner,downloads,fail:async()=>{replies.shift().reject(Error('已断开'));await tick();}};
@@ -84,7 +84,7 @@ test('画室动作与真实背景对齐，独立打开画板和展示墙',()=>{
   const context={window:{addEventListener(){}}};vm.runInNewContext(scenes,context);
   const room=context.window.BoxScenes.scenes.paintingRoom;
   assert.deepEqual(Array.from(room.ops.filter(x=>x.op==='sign'&&x.id.startsWith('doodle')),x=>x.id).sort(),['doodle','doodleShow']);
-  assert.match(js,/doodleShow'\?'#gallery'/);
+  assert.match(js,/drawingDesk\(id==='doodleShow'\?'gallery'/);
   for(const [id,x,y] of [['doodle',520,259],['doodleShow',248,106],['paintingRoomO',94,167]]){
     const box=css.match(new RegExp('#'+id+'\\{([^}]+)'))[1];assert.match(box,/position:absolute/);
     const val=k=>Number(box.match(new RegExp(k+':(\\d+)px'))[1]);
@@ -228,4 +228,74 @@ test('报纸预选经典梦话，可改投国庆且不丢正文；阅读专题�
   ids.back.click();assert.equal(ids.heading.value,'我的假期');
   assert.equal(find(ids.pickTopic,'国庆专题').attrs['aria-pressed'],'true');
   assert.equal(open('#constructor','story').ids.pickTopic.children[0].attrs['aria-pressed'],'true');
+});
+
+function chooseKit(e,tag,key){
+ const {ids}=e;ids[tag].click();
+ const choice=ids.palette.children.find(b=>b.id==='choice-'+tag+'-'+key);
+ assert.ok(choice);choice.click();assert.equal(ids.kit.hidden,true);
+}
+test('六种素材、三种边框和四套填色稿展开为落点，并能原样通过展厅及管理员的笔迹校验',async()=>{
+ const {checkDrawing}=await import('../server/studio-sketches.mjs');
+ const art={};vm.runInNewContext(read('art-kit.js'),{window:art});
+ const {sheets,template,stamps,frames,stamp,frame,hit}=art.BoxArtKit;
+ assert.equal(Object.keys(stamps).length,6);assert.equal(Object.keys(sheets).length,4);assert.equal(Object.keys(frames).length,3);
+ for(const [key,sheet] of Object.entries(sheets)){
+   const color={};
+   for(const [i,part] of sheet.parts.entries())if(part.xy&&!part.color)color[i]='#abcdef';
+   const body=template(key,color);assert.ok(body.some(r=>r[0]==='#abcdef'));
+   assert.equal(hit(key,1,1),-1);
+   for(const edge of Object.keys(frames)){
+     const lines=body.concat(frame(edge,'#334455'));
+     for(const name of Object.keys(stamps))for(const [x,y] of [[0,0],[360,270],[719,539]])lines.push(...stamp(name,x,y,'#bada55'));
+     checkDrawing(lines);assert.ok(JSON.stringify(lines).length<65000);
+   }
+ }
+ assert.equal(hit('stone',282,283),-1);
+});
+test('填色稿本身不能交，填色及整套贴纸、边框可分别撤销，可换画稿并保留笔迹',async()=>{
+ const e=open('#stone'),{ids,requests,point}=e;
+ assert.equal(ids.submit.disabled,true);assert.equal(ids.fill.attrs['aria-pressed'],'true');
+ const count=()=>ids.count.textContent;
+ const base=count();point('pointerdown',55,80);assert.equal(ids.submit.disabled,true);
+ ids.color.value='#ed5522';point('pointerdown',222,190);assert.equal(ids.submit.disabled,false);
+ ids.undo.click();assert.equal(ids.submit.disabled,true);ids.redo.click();assert.equal(ids.submit.disabled,false);
+ chooseKit(e,'stickers','flower');point('pointerdown',63,91);
+ const touched=count();assert.notEqual(touched,base);ids.undo.click();assert.equal(count(),base);ids.redo.click();
+ chooseKit(e,'frames','post');const decorated=count();assert.notEqual(decorated,touched);
+ ids.undo.click();assert.equal(count(),touched);ids.redo.click();assert.equal(count(),decorated);
+ chooseKit(e,'frames','blank');assert.equal(count(),touched);ids.undo.click();
+ chooseKit(e,'fill','lagoon');assert.notEqual(count(),decorated);ids.undo.click();assert.equal(count(),decorated);
+ assert.equal(requests.length,0);ids.submit.click();assert.equal(requests.length,0);ids.yes.click();
+ const content=requests[0].body.content;
+ assert.ok(content.some(l=>l[0]==='#ed5522'));assert.ok(content.some(l=>l[0]==='#fff5cf'));
+ assert.equal(+decorated.split(' ')[0],content.length);
+ const {checkDrawing}=await import('../server/studio-sketches.mjs');checkDrawing(content);
+});
+test('画纸半尺寸坐标点击、键盘微调、上限整笔拒绝，清空取消和确认',()=>{
+ const e=open('#color'),{ids,point}=e;
+ assert.equal(ids.kit.hidden,false);ids.kitBack.click();
+ chooseKit(e,'stickers','star');
+ const key=(key,shiftKey)=>ids.cavs.listeners.keydown({key,shiftKey,preventDefault(){}});
+ key('ArrowRight');key('ArrowDown',true);key('Enter');assert.equal(ids.cross.style.left,'372px');assert.equal(ids.cross.style.top,'271px');
+ ids.submit.click();ids.yes.click();assert.deepEqual(Array.from(e.requests[0].body.content.at(-1)),['#ffbf37',19,372,271]);
+ const b=open();
+ for(let n=0;n<350;n++){b.point('pointerdown',55,80);b.point('pointerup',55,80);}
+ const before=b.ids.count.textContent;chooseKit(b,'frames','post');assert.equal(before,b.ids.count.textContent);
+ assert.match(b.ids.notice.textContent,/不足/);b.ids.clear.click();b.ids.no.click();assert.equal(before,b.ids.count.textContent);
+ b.ids.clear.click();b.ids.yes.click();assert.equal(b.ids.submit.disabled,true);assert.equal(b.ids.undo.disabled,true);
+});
+test('DIY 画石头邀请不冒充配方，点击只定位，离开场景后失效',async()=>{
+ const e=open('#diy','reader'),messages=[];
+ e.host.BoxScenes.current=e.owner.scene='factory';e.host.postMessage=m=>messages.push(m);
+ await e.reply({publication:'diy',entries:[{id:'10311',cap:'10311',title:'帽子'}]});
+ const invite=e.ids.entries.children[1];invite.click();
+ assert.equal(messages[0].rule,'diy');assert.equal(messages[0].destination,'stone');assert.equal(messages[0].target.account,e.owner.account);
+ e.host.BoxScenes.current='townHall';invite.click();assert.equal(messages.length,1);assert.equal(e.requests.length,1);
+});
+
+test('只套边框、载入画稿或使用橡皮都不算自己的作品',()=>{
+ const e=open('#stone');chooseKit(e,'frames','flower');e.ids.eraser.click();
+ e.point('pointerdown',55,80);e.point('pointerup',75,90);
+ assert.equal(e.ids.submit.disabled,true);assert.equal(e.requests.length,0);
 });

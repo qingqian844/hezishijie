@@ -556,7 +556,7 @@ test('顶栏 · MOOK 确认后前往书屋并等房间就绪，同地直接阅�
   let calls=0;e.ctx.swal=opts=>{calls++;assert.equal(opts.buttons[1],'去书屋');return Promise.resolve(true);};
   const entering=open('tbMember');await flush();
   assert.equal(calls,room==='book'?0:1);
-  await confirm('book','paint/reader.html?v=video-181');await entering;
+  await confirm('book','paint/reader.html?v=video-217');await entering;
  }
  const cancel=toolbarGame();await cancel.open('tbMember');assert.equal(cancel.e.ctx.BoxScenes.current,'coffee2');
  for(const change of [
@@ -786,7 +786,7 @@ test('商城出行只定位指定装备，不接受其他子页、过期角色�
 });
 
 test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋再打开，不能直接投稿',async()=>{
- const file='local-news.html?v=video-216';
+ const file='local-news.html?v=video-217';
  for(const [issue,topic] of [['45','moon'],['46','dream'],['46','holiday'],['20100901','school']]){
    const {scope,e,frame}=sagaRoute(file,'book');
    const data={type:'box-world:story-prompt',issue,topic,target:{account:e.serverProfile.account,server:3,scene:'book'}};
@@ -806,7 +806,7 @@ test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋�
 test('往期盒报只能打开真实刊号的神叨叨剪报，须抵达树屋且核对存档',async()=>{
  const catalog=JSON.parse(fs.readFileSync('public/legacy/news-collection/issues.json','utf8')).issues;
  for(const {issue} of catalog){
-   const {scope,e,frame}=sagaRoute('local-news.html?v=video-216','book');
+   const {scope,e,frame}=sagaRoute('local-news.html?v=video-217','book');
    const data={type:'box-world:news-quiz',issue,target:{account:e.serverProfile.account,server:3,scene:'book'}};
    const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
      origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
@@ -841,7 +841,7 @@ test('神叨叨只允许树屋内四种受限路线，不自动开球或更换�
 });
 
 test('给盒报留言独立覆在原刊上，关闭保留报页，不响应旧窗口或未知刊号',()=>{
- const {e,scope,frame}=sagaRoute('local-news.html?v=video-216','book');
+ const {e,scope,frame}=sagaRoute('local-news.html?v=video-217','book');
  const map=e.node('#mapContainer'),game=e.node('#game2');
  const compose=()=>map.children.find(c=>c.title==='盒子信箱');
  const send=(issue='46',source=frame.contentWindow)=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -855,4 +855,25 @@ test('给盒报留言独立覆在原刊上，关闭保留报页，不响应旧�
  close(frame.contentWindow);assert.equal(compose(),form);close(form.contentWindow);
  assert.ok(!compose());assert.ok(!game.inert);assert.equal(scope.frame(),frame);
  send('42');assert.ok(compose());e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:scenechanged',{}));assert.ok(!compose());
+});
+
+test('创意工厂画石头和两期盒报的画纸只在真正到达画室时开启，不能自动交稿',async()=>{
+ for(const [from,file,issue,mode] of [
+  ['factory','canvas/paint/reader.html?v=video-217#diy','','stone'],
+  ['book','local-news.html?v=video-217','28','stone'],
+  ['book','local-news.html?v=video-217','46','color']
+ ]){
+   const {e,scope,frame}=sagaRoute(file,from,'diy');e.ctx.BoxScenes.scenes.paintingRoom={};
+   const target={account:e.serverProfile.account,server:3,scene:from};
+   const data=issue?{type:'box-world:news-drawing',issue,target}:{type:'box-world:journey-go',rule:'diy',destination:'stone',target};
+   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
+   send({target:{...target,account:'old'}});send({target:{...target,scene:'1'}});send({},{source:{}});
+   send(issue?{issue:'27'}:{destination:'gallery'});send({},{origin:'https://elsewhere.invalid'});
+   assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+   send();assert.equal(e.ctx.BoxScenes.current,'paintingRoom');assert.equal(e.requests.length,0);
+   e.ctx.BoxOnline.room.scene='paintingRoom';scope.signal();
+   assert.equal(e.requests[0].path,'/api/session');
+   e.requests[0].resolve({profile:{...scope.saved(),scene:'paintingRoom'}});await flush();
+   assert.equal(scope.frame().src,'canvas/paint/index.html?v=video-217#'+mode);assert.equal(e.requests.length,1);
+ }
 });
