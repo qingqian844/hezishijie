@@ -158,3 +158,16 @@ test('沉睡器先确认：拒绝、离场或断开后不可换帽，确认后�
     await flush();assert.equal(e.profile().outfit.hat,'zztest');assert.match(e.notices.at(-1).text,/龙嘴/);
   }
 });
+
+test('太空头盔领取回执可以转去背包；只在原角色和原场景定位，不自动换帽',async()=>{
+  for(const mode of ['取消','换场','背包']){
+    const hat=hats[0],e=environment(hat);let locate=[],response;
+    e.ctx.swal=options=>{e.notices.push(options);return new Promise(resolve=>{response=resolve;});};e.ctx.swal.close=()=>{};
+    e.ctx.BoxInventory.locateHat=ids=>locate.push(...ids);
+    e.claim();e.ack(0,{profile:e.grant(),alreadyOwned:false});await flush();
+    assert.equal(e.notices.at(-1).buttons[1],'去背包');
+    if(mode==='换场')e.ctx.BoxScenes.load('3');
+    response(mode!=='取消');await flush();
+    assert.equal(locate.includes(hat.alias),mode==='背包');assert.equal(e.profile().outfit.hat,'default');onlyClaim(e,hat);
+  }
+});

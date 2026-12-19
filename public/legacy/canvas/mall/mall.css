@@ -519,3 +519,22 @@ body[data-mall-category=dj] #mallPointsHelp{
 body[data-mall-category=dj] #pvItem{top:8px}
 #pvItem .mall-gift-art{width:125px;height:125px}
 body[data-mall-category=dj] #pvName{font-size:12px;line-height:14px;white-space:normal;bottom:4px;height:28px;display:grid;place-items:center}
+
+/* Reuse the free space below the three recent goods. These are directions,
+   not an extra row of goods or an alternate checkout. */
+#mallTravelGear{position:absolute;left:12px;top:556px;width:212px;display:flex;gap:6px;z-index:4}
+#mallTravelGear[hidden],body[data-mall-category=dj] #mallTravelGear{display:none}
+#mallTravelGear button{
+  position:relative;box-sizing:border-box;flex:1 1 0;padding:7px 0 7px 33px;
+  border-radius:9px;border:2px solid #a05b22;
+  font:13px/19px "Microsoft YaHei",sans-serif;color:#623006;background:linear-gradient(#fffddd,#ffdd92);
+  box-shadow:inset 0 1px white,0 3px #b97531;white-space:nowrap;cursor:pointer;
+}
+#mallTravelGear button:before{content:"";position:absolute;left:3px;top:6px;width:31px;height:42px;
+  background:url("assets/wear/space.png") center/contain no-repeat}
+#mallTravelGear [data-gear=shark]:before{background-image:url("assets/wear/shark.png")}
+#mallTravelGear strong,#mallTravelGear span{display:block}
+#mallTravelGear span{color:#a4210c;font-weight:bold}
+#mallTravelGear button:disabled{opacity:.66;cursor:default}
+#mallTravelGear button:hover:enabled{filter:brightness(1.08)}
+#mallTravelGear button:focus-visible{outline:3px solid #126cad}

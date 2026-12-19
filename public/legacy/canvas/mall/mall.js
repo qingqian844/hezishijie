@@ -513,6 +513,38 @@ $(function() {
     var skin=mallStorage.getItem('skin')||'#FFBF0C';
     $('#pvBox .spriteFace,#pvBox .spriteMouth').css('fill',skin);
     var buying=false;
+    // These are directions to two in-world stands, not catalogue rows.
+    // Keep them outside the paged and priced collections.
+    var gearDock=document.querySelector('#mallTravelGear');
+    var gearUpdates=[];
+    function bindTravelGear(){
+        if(!gearDock||window.parent===window)return;
+        gearDock.hidden=false;
+        [
+            {id:'space',aliases:['10007'],name:'太空头盔',label:'免费领取',route:'去城西商城免费领取'},
+            {id:'shark',aliases:['10033'],name:'鲨鱼帽',label:'码头租借',route:'去码头租借'}
+        ].forEach(function(entry){
+            var link=document.createElement('button');
+            link.type='button';link.disabled=true;link.dataset.gear=entry.id;
+            var title=document.createElement('strong'),action=document.createElement('span');
+            title.textContent=entry.name;link.append(title,action);gearDock.append(link);
+            gearUpdates.push(function(state){
+                var inBag=BoxMallStore.owns(entry);
+                action.textContent=inBag?'在背包里':entry.label;
+                link.setAttribute('aria-label',(inBag?'在背包中查看':entry.route)+entry.name);
+                link.title=inBag?'只定位，不自动更换':'只带路，不自动领取或扣费';
+                link.disabled=buying||!state.ready||!!state.pending||!!state.wallet?.pending;
+            });
+            link.addEventListener('click',function(){
+                var state=BoxMallStore.state,p=BoxMallStore.read();
+                if(!link.isConnected||link.disabled||buying||!state.ready||state.pending||state.wallet?.pending||
+                   !p?.account||!p.scene||!Number.isSafeInteger(p.server))return;
+                window.parent.postMessage({type:'box-world:journey-go',rule:'travel-gear',destination:entry.id,
+                    target:{account:String(p.account),server:p.server,scene:p.scene}},window.location.origin);
+            });
+        });
+    }
+    bindTravelGear();
     // Recent views are scoped to the open shop. No persistent cross-account history.
     var recent=[],recentPanel=document.querySelector('#mallRecent'),recentScope=null;
     function showRecent(){
@@ -546,6 +578,7 @@ $(function() {
         if(message)message.textContent=state.notice||(pending?'“'+pending.name+'”购买结果待确认，请重试刚才购买。':'');
         if(retry){retry.hidden=!pending;retry.disabled=buying||!!pending?.inflight;}
         if(status)status.hidden=!state.notice&&!pending;
+        gearUpdates.forEach(function(update){update(state);});
     }
     function readPurchaseProfile(){
         var profile=BoxMallStore.read(),inv=profile?.inventory||{};

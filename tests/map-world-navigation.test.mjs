@@ -429,3 +429,34 @@ test('带草稿前往邮局：取消、到站各自回调一次，普通场景�
   e.ctx.BoxGame.travelTo('mail',{beforeCommit:()=>false,onReady:()=>calls.push('ready'),onCancel:()=>calls.push('cancel')});
   await flush();assert.deepEqual(calls,['mail','cancel']);
 });
+
+test('地图指路：只聚焦装备展台或租借柜台，不直接领帽或租借',async()=>{
+  for(const [dot,room,spot,title] of [
+    ['Dot2','mall','getSpaceCap','梦乡'],['Dot18','mall','getSpaceCap','黑洞'],
+    ['Dot10','matou','getSharkCap','马里亚纳'],['Dot13','matou','getSharkCap','深蓝海底']
+  ]){
+    const e=environment(),stand=e.node('#'+spot),load=e.ctx.BoxScenes.load.bind(e.ctx.BoxScenes);
+    e.ctx.BoxScenes.load=(room,settings)=>{load(room);settings.onReady();};
+    e.ctx.swal=async message=>{e.dialogs.push(message);return true;};e.ctx.swal.close=()=>{};
+    e.open();e.clickDot(dot);await flush();
+    assert.ok(e.dialogs[0].text.includes(title));assert.ok(e.dialogs[0].text.includes(room==='mall'?'圆展台':'出租处'));
+    assert.equal(e.ctx.BoxGame.currentScene,room);assert.equal(e.ctx.document.activeElement,stand);
+    assert.equal(e.requests.length,0);assert.equal(e.node('#worldMap').style.display,'none');
+  }
+});
+test('已有旧编号或原名的帽子只定位，取消、失效、换场不翻包',async()=>{
+  for(const [dot,id] of [['Dot2','10007'],['Dot18','space'],['Dot10','10033'],['Dot13','shark']]){
+    for(const action of ['取消','换场','消失','打开']){
+      const e=environment();let resolve,ids=[];
+      e.adopt({...e.profile(),revision:2,inventory:{...e.profile().inventory,caps:[[id,'旧帽']]}});
+      e.ctx.BoxInventory.locateHat=values=>ids.push(...values);
+      e.ctx.swal=message=>{e.dialogs.push(message);return new Promise(done=>{resolve=done;});};e.ctx.swal.close=()=>{};
+      e.open();e.clickDot(dot);assert.equal(e.dialogs[0].buttons[1],'去背包');
+      if(action==='换场')e.ctx.BoxScenes.load('1');
+      if(action==='消失')e.adopt({...e.profile(),revision:3,inventory:{...e.profile().inventory,caps:[]}});
+      resolve(action!=='取消');await flush();
+      assert.equal(ids.includes(id),action==='打开');assert.equal(e.node('#backpackPic').style.display==='block',action==='打开');
+      assert.equal(e.requests.length,0);assert.equal(e.profile().outfit.hat,'default');
+    }
+  }
+});

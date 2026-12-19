@@ -234,3 +234,24 @@ test('商城仅为已加载的当前头套补内衬，切回普通帽和载具�
  assert.equal(wall.getAttribute('d'),'');
  assert.equal(e.purchases.length,0);
 });
+
+test('出行装备不占商城货位：商城给出方向，已拥有改为去背包，购买期间不可跳转',async()=>{
+ const messages=[],gearParent={postMessage:(msg,origin)=>messages.push([msg,origin])};
+ const M=await createMallFixture({gearParent}),dock=M.get('#mallTravelGear');
+ assert.equal(dock.hidden,false);const [space,shark]=dock.children;
+ assert.match(space.textContent,/免费领取/);assert.match(shark.textContent,/码头租借/);
+ space.click();shark.click();
+ assert.deepEqual(messages.map(([m])=>m.destination),['space','shark']);
+ for(const [m,origin] of messages){
+  assert.equal(origin,'http://local.test');assert.equal(m.rule,'travel-gear');
+  assert.deepEqual({...m.target},{account:M.profile.account,server:M.profile.server,scene:M.profile.scene});
+ }
+ assert.equal(M.purchases.length,0);assert.equal(M.dialogs.length,0);
+ M.profile.inventory.caps=[['10007','太空头盔']];
+ M.get('#tabSq').click();M.get('#p1').click();await settle();
+ assert.match(space.textContent,/在背包里/);assert.equal(M.card('space'),undefined);
+ const coinItem=M.all('.mallItem input').find(b=>!b.disabled);
+ coinItem.click();await settle();assert.ok(M.purchases.length);
+ for(const button of [shark,space]){assert.equal(button.disabled,true);button.fire('click');}
+ assert.equal(messages.length,2);
+});

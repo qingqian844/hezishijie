@@ -203,7 +203,7 @@
       // 从黑洞也能登可乐飞船；离船进入马里亚纳仍需戴好鲨鱼帽。
       if(destination!=='deepSea'&&destination!=='blackHole'&&!(origin==='colaShip'&&destination==='8'))return true;
       const denied=mapPermission(destination);
-      if(denied)modal('系统提示',denied);
+      if(denied)guideTravel(destination,denied);
       return !denied;
     };
     if(!permit())return;
@@ -221,12 +221,61 @@
     if(['preload-error','timeout','ready-error'].includes(result.reason))modal('系统提示','场景加载失败，请稍后再试。');
     else if(result.reason!=='pagehide')$('#openMap').focus();
   }
+  // 10007 is a gift at the physical display, not a product. The quay
+  // has its own rental form. Navigation may focus either stand, never click it.
+  const travelGear={
+    space:{room:'mall',spot:'getSpaceCap',ids:['space','10007'],name:'太空头盔',place:'巴拉布城西 · 盒子商城左侧的圆展台'},
+    shark:{room:'matou',spot:'getSharkCap',ids:['shark','10033'],name:'鲨鱼帽',place:'巴拉布城东 · 码头的鲨鱼帽出租处'}
+  };
+  function ownsGear(gear){
+    return window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>Array.isArray(row)&&gear.ids.includes(String(row[0])));
+  }
+  function showGear(gear,bag){
+    if(npcPageHidden||window.BoxTravel?.active||window.BoxScenes?.loading)return;
+    if(bag){
+      if(!ownsGear(gear))return modal('系统提示','装备已变化，请重新打开背包确认。');
+      handbookAction('inventory');
+      const here=npcSyncIdentity(),generation=npcGeneration;
+      return Promise.resolve().then(()=>{
+        if(!npcPageHidden&&npcSameContext(here,npcSyncIdentity())&&generation===npcGeneration)
+          window.BoxInventory?.locateHat?.(gear.ids);
+      });
+    }
+    const denied=mapPermission(gear.room);
+    if(denied)return modal('系统提示',denied);
+    closeAll();stop();
+    return topTrip(gear.room,()=>{
+      const stand=document.getElementById(gear.spot);
+      stand?.focus?.({preventScroll:true});
+    });
+  }
+  function gearPrompt(gear,title,lead,receipt=false){
+    const here=npcSyncIdentity(),identity=npcIdentityEpoch,generation=npcGeneration,epoch=frameEpoch;
+    const bag=!!ownsGear(gear);
+    if(receipt&&!bag)return modal(title,lead);
+    const text=receipt?lead:bag?lead+'\n背包里已有'+gear.name+'，要去找出来吗？':
+      lead+'\n'+gear.place+(gear===travelGear.space?'可免费领取。':'可以租借。');
+    return modal(title,text,[receipt?'知道了':'取消',bag?'去背包':'去看看']).then(go=>{
+      if(!go||npcPageHidden||!npcSameContext(here,npcSyncIdentity())||identity!==npcIdentityEpoch||
+         generation!==npcGeneration||epoch!==frameEpoch)return;
+      return showGear(gear,bag);
+    });
+  }
+  function guideTravel(id,denied){
+    if(scene!=='dada'&&scene!=='divingroom'){
+      if(id==='10'||id==='blackHole')return gearPrompt(travelGear.space,'系统提示',
+        '戴上太空头盔才能去'+(id==='10'?'梦乡':'黑洞')+'哦！');
+      if(id==='8'||id==='deepSea')return gearPrompt(travelGear.shark,'系统提示',
+        '去'+(id==='8'?'马里亚纳':'深蓝海底')+'前要戴上鲨鱼帽！');
+    }
+    return modal('系统提示',denied);
+  }
   function mapPermission(id){
     if(id==='dragonTent'||id==='tigerTent')return '请从盒子广场进入龙虎帐篷！';
     if(scene==='divingroom')return '想要离开，得先点右侧的舱门退房哦！';
     if(scene==='dada')return '船上危险！不能使用地图！';
     const hat=String(profile.outfit?.hat||profile.hat||'default');
-    if((id==='10'||id==='blackHole')&&!['space','10007'].includes(hat))return '戴上太空头盔才能去梦乡哦，去盒子商城领取吧！';
+    if((id==='10'||id==='blackHole')&&!['space','10007'].includes(hat))return '戴上太空头盔才能去'+(id==='10'?'梦乡':'黑洞')+'哦，请去城西盒子商城左侧展台领取！';
     if(id==='dinosaur')return '从码头乘哒哒号才能到恐龙岛哦！';
     if(id==='jurassicForest'&&!['beach','dinosaur','stonehenge','forest','tribe','mouth'].includes(scene))return '请从码头乘哒哒号到恐龙岛，再从海滩进入侏罗森林。';
     if((id==='8'||id==='deepSea')&&!['shark','10033'].includes(hat))return '鲨鱼出没，危险！请戴上码头租借的“鲨鱼帽”进入！';
@@ -236,13 +285,7 @@
     if(window.BoxTravel?.active)return false;
     if(scene===id){modal('系统提示','已经在'+window.BoxScenes.name+'了！不用转换场景。');return false;}
     const denied=mapPermission(id);
-    if(denied){
-      if((id==='10'||id==='blackHole')&&scene!=='dada'&&scene!=='divingroom'){
-        const context=npcSyncIdentity(),identityEpoch=npcIdentityEpoch,generation=npcGeneration;
-        modal('系统提示',denied,['取消','去看看']).then(go=>{if(go&&!npcPageHidden&&identityEpoch===npcIdentityEpoch&&generation===npcGeneration&&npcSameContext(context,npcSyncIdentity())){closeAll();window.BoxScenes?.load('mall');}});
-      }else modal('系统提示',denied);
-      return false;
-    }
+    if(denied){guideTravel(id,denied);return false;}
     clearMapPreview();
     if(!window.BoxTravel||scene!=='1'&&!sightseeing){
       if(!onCancel||!window.BoxScenes?.navigate)return window.BoxScenes?.load(id,beforeCommit||onReady?{beforeCommit,onReady}:undefined);
@@ -251,7 +294,7 @@
       return true;
     }
     const context=npcSyncIdentity(),identityEpoch=npcIdentityEpoch;
-    return window.BoxTravel.travel(id,{origin:scene,commit:()=>{const current=npcSyncIdentity();if(npcPageHidden||identityEpoch!==npcIdentityEpoch||!npcSameContext(context,current))return false;const error=mapPermission(id);if(error){modal('系统提示',error);return false;}if(beforeCommit?.()===false)return false;return window.BoxScenes.load(id,{immediate:true});},onStart:()=>{closeAll();stop();$('#sceneTooltip')?.remove();document.body.style.cursor='';},onFinish:result=>{
+    return window.BoxTravel.travel(id,{origin:scene,commit:()=>{const current=npcSyncIdentity();if(npcPageHidden||identityEpoch!==npcIdentityEpoch||!npcSameContext(context,current))return false;const error=mapPermission(id);if(error){guideTravel(id,error);return false;}if(beforeCommit?.()===false)return false;return window.BoxScenes.load(id,{immediate:true});},onStart:()=>{closeAll();stop();$('#sceneTooltip')?.remove();document.body.style.cursor='';},onFinish:result=>{
       finishMapJourney(result);
       if(result.committed&&!npcPageHidden&&identityEpoch===npcIdentityEpoch&&scene===id)onReady?.();
       else if(!result.committed&&!npcPageHidden&&identityEpoch===npcIdentityEpoch&&result.reason!=='pagehide')onCancel?.();
@@ -601,6 +644,17 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='travel-gear'){
+      const f=$('#game2 iframe'),here=npcSyncIdentity();
+      if(!Object.hasOwn(travelGear,v)||npcPageHidden||window.BoxScenes?.loading||here.scene!==scene||
+          !/^canvas\/mall\/mall\.html(?:#(?:mooncake|snailcar))?$/.test(f?.getAttribute('src')||'')||
+          here.scene!==target?.scene||here.server!==target.server||here.account!==target.account)return;
+      const store=f.contentWindow?.BoxMallStore,state=store?.state;
+      if(!state?.ready||state.pending||state.wallet?.pending)return;
+      const gear=travelGear[v],bag=!!ownsGear(gear);
+      if(!bag&&mapPermission(gear.room))return modal('系统提示',mapPermission(gear.room));
+      closeFrame();return showGear(gear,bag);
+    }
     if(rule==='marbles'){
       const here=npcSyncIdentity(),p=window.BoxAPI.getProfile();
       const id=['20001','20002','20003'].find(key=>v===[here.account,here.server,key].join(':'));
@@ -1011,9 +1065,18 @@
       if(current()){
         const wearing=info.ids.includes(String(window.BoxAPI.getProfile()?.outfit?.hat));
         if(info.effect){if(wearing)modal(info.name,info.effect);return;}
-        modal(info.name,data.alreadyOwned?'你已经有'+info.name+'了，可在背包的盒帽栏使用。':wearing?'领取成功，'+info.name+'已经帮你戴上了！':'领取成功，'+info.name+'已放入背包，请在盒帽栏戴上。');}
-    }catch(error){if(current()){if(error?.code==='ALREADY_CLAIMED')modal(info.name,'你已经领取过'+info.name+'，可在背包的盒帽栏使用。');else reportError(error);}}
-    finally{if(mapHatClaims.get(key)===slot)mapHatClaims.delete(key);}
+        const answer=data.alreadyOwned?'你已经有'+info.name+'了，可在背包的盒帽栏使用。':wearing?'领取成功，'+info.name+'已经帮你戴上了！':'领取成功，'+info.name+'已放入背包，请在盒帽栏戴上。';
+        if(claim==='space'&&!wearing)gearPrompt(travelGear.space,info.name,answer,true);
+        else modal(info.name,answer);
+      }
+    }catch(error){
+      if(!current())return;
+      if(error?.code==='ALREADY_CLAIMED'){
+        const answer='你已经领取过'+info.name+'，可在背包的盒帽栏使用。';
+        if(claim==='space')gearPrompt(travelGear.space,info.name,answer,true);
+        else modal(info.name,answer);
+      }else reportError(error);
+    }finally{if(mapHatClaims.get(key)===slot)mapHatClaims.delete(key);}
   }
   async function claimQuaySwim(){
     const context=npcSyncIdentity();

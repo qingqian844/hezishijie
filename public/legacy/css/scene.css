@@ -1091,3 +1091,29 @@
   box-shadow:inset 0 -4px #7a3c1a,0 2px #ffc653;
 }
 #mapContainer>#marbleGame:is(:hover,:focus-visible){filter:brightness(1.18);outline:3px solid #ffe788}
+
+/* The mall background already includes the glass pedestal. Put the actual
+   helmet inside the left dome without changing the other flow-based hotspots. */
+#mapContainer[data-scene-id="mall"] #getSpaceCap{
+  z-index:4;left:57px;cursor:pointer;
+}
+#getSpaceCap::before{
+  content:"";position:absolute;left:27px;bottom:22px;width:68px;height:99px;
+  background:url("../canvas/mall/assets/wear/space.png") center bottom/contain no-repeat;
+  filter:drop-shadow(0 4px 2px #46231480);pointer-events:none;
+}
+#getSpaceCap::after,#mapContainer #getSharkCap:focus::after{
+  content:"免费领太空头盔";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);
+  color:#703611;background:linear-gradient(#fffdda,#ffce59);padding:3px 10px;
+  font:bold 14px/18px "Microsoft YaHei",sans-serif;white-space:nowrap;border-radius:14px;
+  box-shadow:0 2px 2px #54250480,inset 0 1px #fff;border:1px solid #ab5a16;pointer-events:none;
+}
+#mapContainer #getSharkCap:focus::after{content:"租借鲨鱼帽";bottom:-30px}
+#mapContainer #getSharkCap:focus{opacity:1;animation-play-state:paused}
+#mapContainer #getSpaceCap:is(:hover,:focus)::before,#mapContainer #getSharkCap:focus{
+  filter:drop-shadow(0 0 5px #fffbc5) drop-shadow(0 0 3px #ed9a12);
+}
+#mapContainer[data-scene-id="mall"] #shopkeeper .npcSceneName{
+  position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:#1435a3;
+  text-shadow:0 1px white,1px 0 white,-1px 0 white;
+}

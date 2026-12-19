@@ -751,3 +751,36 @@ test('大闹三国宝典可从书屋及普通场景打开穿越图，只走书�
  v.e.ctx.BoxScenes.load('ranch');old.onclick();
  assert.equal(v.e.ctx.BoxScenes.current,'ranch');assert.equal(v.e.requests.length,0);
 });
+
+test('商城出行只定位指定装备，不接受其他子页、过期角色或正在结算的购买单',async()=>{
+  const shop='canvas/mall/mall.html';
+  for(const [key,where,spot] of [['space','mall','getSpaceCap'],['shark','matou','getSharkCap']]){
+    for(const url of [shop,shop+'#mooncake',shop+'#snailcar']){
+      const {scope,e,frame,send}=sagaRoute(url,'3','travel-gear');let count=0;
+      e.node('#'+spot).focus=()=>count++;
+      send(key);assert.equal(scope.frame(),frame);
+      const state={ready:true};frame.contentWindow.BoxMallStore={state};
+      send(key,{scene:'5'});send(key,{server:1});send(key,{account:'00001'});
+      send(key,{}, {source:{}});send(key,{}, {origin:'https://example.com'});
+      for(const other of ['mall','matou','getSpaceCap','toString','constructor','__proto__'])send(other);
+      state.pending={};send(key);state.pending=null;state.wallet={pending:true};send(key);
+      assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,'3');assert.equal(count,0);
+      state.wallet.pending=false;send(key);send(key);
+      assert.equal(scope.frame(),null);assert.equal(e.ctx.BoxScenes.current,where);
+      assert.equal(count,1);assert.equal(e.requests.length,0);
+    }
+    for(const file of [shop+'#invalid','canvas/mall/atm/index.html','canvas/scoreboard/index.html?v=video-206']){
+      const {scope,e,frame,send}=sagaRoute(file,'3','travel-gear');
+      frame.contentWindow.BoxMallStore={state:{ready:true}};send(key);
+      assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,'3');
+    }
+    const {scope,e,frame,send}=sagaRoute(shop,'3','travel-gear');
+    let found=false;frame.contentWindow.BoxMallStore={state:{ready:true}};
+    e.adopt({...e.serverProfile,revision:9,inventory:{...e.serverProfile.inventory,caps:[[key,'旧盒帽']]}});
+    e.node('#backpack').click=()=>e.node('#backpack').onclick();
+    e.ctx.BoxInventory.locateHat=ids=>found=ids.includes(key);
+    send(key);await flush();
+    assert.equal(found,true);assert.equal(scope.frame(),null);assert.equal(e.ctx.BoxScenes.current,'3');
+    assert.equal(e.requests.length,0);
+  }
+});
