@@ -36,3 +36,6 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
 
 #historyReaderHeader #newsMoon{background:#334582;color:#fff6bb;border-color:#203260;font-weight:bold}
 #historyReaderHeader #newsMoon[hidden]{display:none}
+
+#historyReaderHeader #newsAuction{background:#873d2c;border-color:#71291a;color:#fff9c9;font-weight:bold}
+#historyReaderHeader #newsAuction[hidden]{display:none}

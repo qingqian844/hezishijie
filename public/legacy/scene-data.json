@@ -1805,6 +1805,11 @@
         "label": "赛特的魔球"
       },
       {
+        "id": "auctionHall",
+        "type": 0,
+        "label": "金字塔拍卖行"
+      },
+      {
         "id": "expedition2302",
         "type": 0,
         "label": "张角 Lv6"

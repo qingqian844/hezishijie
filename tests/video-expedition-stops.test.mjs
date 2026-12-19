@@ -364,6 +364,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(op.id==='auctionHall')assert.match(value,/^canvas\/auction\/index\.html\?v=video-\d+$/);
           if(op.duty)assert.match(value,/^canvas\/duty\/index\.html\?v=video-\d+$/);
           if(op.id==='newspaper')assert.match(value,/^local-news\.html\?v=video-\d+$/);
           if(op.id==='doodleShow')assert.match(value,/^canvas\/paint\/index\.html\?v=video-\d+#gallery$/);

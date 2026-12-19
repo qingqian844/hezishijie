@@ -689,6 +689,17 @@
         if(!npcPageHidden&&npcSameContext(here,npcSyncIdentity()))window.BoxInventory?.locateMedicine?.(id);
       });
     }
+    if(rule==='auction'){
+      const p=npcSyncIdentity(),room=window.BoxOnline?.room;
+      if(v!=='zuma'||scene!=='pyramid'||scene!==p.scene||npcPageHidden||window.BoxScenes?.loading||
+        target?.account!==p.account||target.server!==p.server||target.scene!==scene||
+        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==p.server||
+        $('#game2 iframe')?.getAttribute('src')!==auctionUrl)return;
+      closeFrame();stop();
+      const generation=frameEpoch;
+      return launchGame('zuma',()=>!npcPageHidden&&generation===frameEpoch&&scene==='pyramid'&&
+        !window.BoxTravel?.active&&npcSameContext(p,npcSyncIdentity()));
+    }
     if(rule==='bulls'||rule==='moon'){
       const moon=rule==='moon',from=knowledgeBoardUrl+(moon?'#moon':'');
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
@@ -1228,7 +1239,7 @@
   function drawingDesk(mode,label){
     return openYinweiFrame('canvas/paint/index.html?v=video-218'+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
-  const newsUrl='local-news.html?v=video-222';
+  const newsUrl='local-news.html?v=video-223';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
   function openNewsArchive(){
@@ -1240,12 +1251,13 @@
   // Only the live, outer directory may invite a player to a named activity.
   // The digitised paper inside it stays offline. Never carry user-written text.
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon'].includes(e.data?.type))return;
+    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon','box-world:news-auction'].includes(e.data?.type))return;
     const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz',letter=e.data.type==='box-world:news-letter';
     const drawing=e.data.type==='box-world:news-drawing',moon=e.data.type==='box-world:news-moon';
-    if(moon&&issue!=='45')return;
+    const bidding=e.data.type==='box-world:news-auction';
+    if((moon||bidding)&&issue!=='45')return;
     if(drawing&&(!['28','46'].includes(issue)||topic!==undefined))return;
-    if(quiz||letter||drawing||moon){
+    if(quiz||letter||drawing||moon||bidding){
       if(!newsQuizIssues.has(issue)||topic!==undefined)return;
     }else if(typeof topic!=='string'||!Object.hasOwn(newsPrompts,topic)||newsPrompts[topic]!==issue)return;
     if(actor.scene!==scene||actor.scene!==target?.scene||actor.account!==target.account||actor.server!==target.server||
@@ -1258,10 +1270,11 @@
       if(frame===inside)closeFrame();else hide('news');
       stop();return openMoonTrail();
     }
-    const place=drawing?'paintingRoom':quiz?'treeHouse':'book',denied=mapPermission(place);
+    const place=bidding?'pyramid':drawing?'paintingRoom':quiz?'treeHouse':'book',denied=mapPermission(place);
     if(denied){modal('系统提示',denied);return;}
     if(frame===inside)closeFrame();else hide('news');
     stop();
+    if(bidding)return topTrip(place,()=>window.onSceneHotspot('auctionHall'));
     if(drawing)return topTrip(place,()=>drawingDesk(issue==='28'?'stone':'color'));
     return topTrip(place,()=>quiz
       ?openYinweiFrame('canvas/growth/index.html?v=video-215#paper-'+issue,'神叨叨研究所',place)
@@ -1589,6 +1602,7 @@
     sign.setAttribute('data-duty-mark','');container.append(pin);
     dutyMark={sign,pin,timer:setTimeout(clearDuty,8000)};sign.focus?.({preventScroll:true});
   }
+  const auctionUrl='canvas/auction/index.html?v=video-223';
   const playhouseUrl='canvas/playhouse/index.html?v=video-208';
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{
@@ -1681,6 +1695,10 @@
   window.onSceneHotspot=(id,label,details)=>{
     if(id&&dutyDoors[scene]?.[0]===id){
       stop();return openYinweiFrame(dutyUrl,'轮值板',scene);
+    }
+    if(id==='auctionHall'){
+      if(scene!=='pyramid')return;
+      stop();return openYinweiFrame(auctionUrl,'金字塔拍卖行',scene);
     }
     if(id==='eastFun'){
       if(scene!=='4')return;

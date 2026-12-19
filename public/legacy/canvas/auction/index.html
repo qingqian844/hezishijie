@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1024">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+<title>金字塔拍卖行</title>
+<link rel="stylesheet" href="auction.css?v=video-223">
+<script defer src="../../local-api.js"></script>
+<script defer src="auction.js?v=video-223"></script>
+</head>
+<body>
+<main aria-label="金字塔拍卖行">
+  <header>
+    <h1>金字塔拍卖行</h1>
+    <div id="counts"></div>
+    <div id="stock" role="timer" aria-label="离落槌还剩"></div>
+  </header>
+  <div id="toolbar" role="group" aria-label="选择展台"></div>
+  <section id="list" aria-label="拍卖席"></section>
+  <p id="hint" role="status">正在查看拍卖公告…</p>
+  <nav id="nav" aria-label="拍卖行操作"></nav>
+  <p id="rules">本地重温 · 每 2 分钟换一场，每场 30 枚免费筹码。只收集图卡，不扣盒币或盒晶，不发装扮。</p>
+</main>
+</body>
+</html>
