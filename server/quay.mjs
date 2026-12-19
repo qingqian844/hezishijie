@@ -12,6 +12,7 @@ const marker='quay-rental-v1';
 export const isRental=row=>isKnightLease(row)||(Array.isArray(row)&&(
   row[4]===marker&&Object.hasOwn(gear,row[0])||
   row[4]==='memory-loan-v1'&&row[0]==='10122'||
+  row[4]==='phantom-book-v1'&&row[0]==='10181'||
   row[4]==='whisper-rental-v1'&&['10193','10194'].includes(row[0])
 ));
 export function dropExpiredRentals(p,time){

@@ -1012,3 +1012,20 @@ test('感恩大合影只允许 28、29 期当页从书屋转到画室，进入�
   assert.equal(scope.frame()?.src,'canvas/gratitude/index.html?v=video-226');
  }
 });
+
+test('银行刮刮机与星门只彼此导航，不能代领、让别人起飞或切换站台',async()=>{
+ const gate='canvas/lightyear/index.html?v=video-227#gate',bank='canvas/phantom/index.html?v=video-227';
+ for(const [room,from,to,key,next] of [['bank',bank,'lightyear','book',gate],['lightyear',gate,'bank','kiosk',bank]]){
+  const {e,scope,frame,send}=sagaRoute(from,room,'phantom');
+  e.ctx.BoxScenes.scenes[to]={};
+  send('flight');send('redeem');send(key,{account:'other'});send(key,{server:9});send(key,{}, {source:{}});
+  assert.equal(scope.frame(),frame);
+  send(key);send(key);assert.equal(e.ctx.BoxScenes.current,to);assert.equal(e.requests.length,0);
+  e.ctx.BoxOnline.room.scene=to;scope.signal();
+  assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:to}});await flush();
+  assert.equal(scope.frame()?.src,next);
+ }
+ const x=sagaRoute(gate.replace('#gate','#letter'),'lightyear','phantom');
+ x.send('kiosk');assert.equal(x.scope.frame(),x.frame);
+});

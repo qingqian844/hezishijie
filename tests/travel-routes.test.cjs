@@ -95,7 +95,7 @@ test('all seventeen station departures use real scene art and require their vehi
     backgrounds.push(profile.backdrop); vehicles.add(profile.vehicleSrc);
   }
   assert.equal(new Set(backgrounds).size, 17);
-  assert.equal(vehicles.size, 8);
+  assert.equal(vehicles.size, 9);
   asset(context.BoxTravel.profiles.default.fallbackSrc);
 });
 
@@ -118,7 +118,7 @@ test('restored destination vehicle types and both city routes use the same train
   const expected={
     '2':'cup-shuttle-v1.png','3':'steam-train-v2.png','4':'steam-train-v2.png',
     '5':'station-train-v1.png','6':'ostrich-shuttle-v1.png','7':'frog-bus-v1.png',
-    '8':'jellyfish-shuttle-rebuild-v1.png','9':'timedoor-shuttle-rebuild-v1.png','10':'box-rocket-v1.png',dinosaur:'box-rocket-v1.png',lightyear:'timedoor-shuttle-rebuild-v1.png'
+    '8':'jellyfish-shuttle-rebuild-v1.png','9':'timedoor-shuttle-rebuild-v1.png','10':'box-rocket-v1.png',lightyear:'timedoor-shuttle-rebuild-v1.png'
   };
   for(const [id,file] of Object.entries(expected)){
     assert.equal(profiles[id].vehicleSrc,'/legacy/UI/travel/restored/'+file);
@@ -126,6 +126,7 @@ test('restored destination vehicle types and both city routes use the same train
     assert.equal(profiles[id].boarding,undefined,'world-map travel needs no avatar boarding point for '+id);
     assert.equal(profiles[id].stages,undefined,'these routes complete their motion without the former pillow door stages');
   }
+  assert.equal(profiles.dinosaur.vehicleSrc,'/legacy/canvas/mall/assets/wear/custom/meiying_b/e.png');
   assert.equal(profiles['3'].vehicleSrc,profiles['4'].vehicleSrc);
   assert.equal(motionFor(read('local-travel.css'),'4'),'travel-city-east');
   assert.notEqual(profiles['8'].vehicleSrc,profiles['9'].vehicleSrc,'Mariana and Kunta use their distinct recovered vehicle types');
@@ -148,11 +149,11 @@ test('loading-phase styling holds vehicle animation so decoded assets receive th
   assert.ok(holdsVehicle, 'the loading phase must disable or pause vehicle keyframes, not only hide the image');
 });
 
-test('game startup preloads all eight active vehicles without duplicate declarations or the unused pillow bus', () => {
+test('game startup preloads eight vehicles and the newly active book mount without duplicate declarations or the unused pillow bus', () => {
   const {context} = configuration();
   const warm = Array.from(context.BoxLoading.assetGroups.game);
   const vehicles = new Set(Object.values(context.BoxTravel.profiles).map(profile => profile.vehicleSrc).filter(Boolean));
-  assert.equal(vehicles.size,8);
+  assert.equal(vehicles.size,9);
   for (const url of vehicles) assert.ok(warm.includes(url), `first-visit vehicle is not warmed: ${url}`);
   assert.equal(warm.includes('/legacy/UI/travel/restored/pillow-bus-v1.png'),false);
   assert.equal(warm.includes('/legacy/UI/travel/restored/tv-shuttle-v1.png'),false,'the superseded television is not an active journey asset');

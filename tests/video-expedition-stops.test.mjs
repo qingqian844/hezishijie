@@ -372,6 +372,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           if(op.id==='auctionHall')assert.match(value,/^canvas\/auction\/index\.html\?v=video-\d+$/);
           if(op.duty)assert.match(value,/^canvas\/duty\/index\.html\?v=video-\d+$/);
           if(op.id==='newspaper')assert.match(value,/^local-news\.html\?v=video-\d+$/);
+          if(op.id==='phantomKiosk')assert.match(value,/^canvas\/phantom\/index\.html\?v=video-\d+$/);
           if(op.id==='gratitudeWall')assert.match(value,/^canvas\/gratitude\/index\.html\?v=video-\d+$/);
           if(op.id==='doodleShow')assert.match(value,/^canvas\/paint\/index\.html\?v=video-\d+#gallery$/);
           if(type==='npc')actors.add(value);

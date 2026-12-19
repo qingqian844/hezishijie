@@ -4,13 +4,13 @@
   const ASSET = 'canvas/mall/assets/';
   const PACK_IDS = new Set(["10022","10318","10084","10114","10162","10182","aquarius","baozi","cattle","n95","snailcar","tiger","zztest","aomamabanma","beegift","blackmj","bohemao","caomei","cpkj","cpky","diaochan","falalabaozi","happy_game","konglong","kucha","liubei","meiying_b","MJ","paopaohu","paopaotun","share","shituotuo","shunv","simayi","snail_hat","sunbottle","sunflower","tent","tieniuiniu","touzi","tuzhu","xiahouyuan","xigua","zhangfeii","zhenji","zhentan007","zhihuihuapen","zhoutai","zhugeliang","10045","10106","10120","10180","10365","40006","40007","40008"]);
   // Canonical inventory IDs share source packages; no duplicate shop products.
-  const PACK_ALIASES = Object.freeze({"10026":"kucha","10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40000":"snailcar","40001":"aomamabanma","40002":"falalabaozi","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
+  const PACK_ALIASES = Object.freeze({"10181":"meiying_b","10111":"meiying_b","10026":"kucha","10045":"snail_hat","10106":"zhihuihuapen","10120":"sunflower","10180":"baozi","10365":"aquarius","40000":"snailcar","40001":"aomamabanma","40002":"falalabaozi","40006":"zhentan007","40007":"paopaohu","40008":"tieniuiniu"});
   // Locomotion belongs to the equipped item, not its speed or whether its
   // art happens to include the box. Numeric catalog IDs and preserved source
   // aliases must agree for both the owner and every remote avatar.
   const MEMBER_IDS=new Set(['zztest','10110','10075','10224','paopaotun','10197','10196','10191','10192']);
   const TRANSPORT_IDS = new Set(['snailcar','40000','40001','40002','40004','f6','40005','40006','zhentan007','40007','paopaohu','40008','tieniuiniu','40009','40028','40029','40030','40031','40032','40033','40034','teacup','aomamabanma','falalabaozi']);
-  const FLOAT_IDS = new Set(['swim','10040','shark','10033','space','10007','no7','10020','bee','10112','ghost','soul','ice','10159','airballon','10119','smile','cloud','change','mooncake']);
+  const FLOAT_IDS = new Set(['10181','10111','meiying_b','swim','10040','shark','10033','space','10007','no7','10020','bee','10112','ghost','soul','ice','10159','airballon','10119','smile','cloud','change','mooncake']);
   function motionFor(id) {
     id = String(id || 'default');
     if (TRANSPORT_IDS.has(id)) return 'ride';
@@ -355,6 +355,8 @@
     layer.style.filter=cfg?.attachmentRole==='vehicle'?paintFilter(paint):'';
     if(cfg?.attachmentRole){sprite.dataset.attachmentRole=cfg.attachmentRole;layer.dataset.attachmentRole=cfg.attachmentRole;}
     else{delete sprite.dataset.attachmentRole;delete layer.dataset.attachmentRole;}
+    if(cfg?.attachmentRole==='effect'&&['10181','10111','meiying_b'].includes(cfg.id))sprite.dataset.phantom='1';
+    else delete sprite.dataset.phantom;
     sprite.dataset.locomotion = motionFor(id);
     if(cfg?.vehicleDirection)layer.dataset.vehicleDirection=cfg.vehicleDirection;else delete layer.dataset.vehicleDirection;
     if(cfg?.hideRider)sprite.dataset.riderHidden='true';else delete sprite.dataset.riderHidden;
@@ -600,6 +602,10 @@
         item.name='小帮工';
         item.description=window.BoxVideoWear?.description?.(id)||'厨房里的小帮工，还要加油啊。';
       }
+      if(kind==='caps'&&['10181','10111','meiying_b'].includes(id)){
+        item.phantom=true;item.description='召唤魅影后，可从地图直飞恐龙岛。';
+        if(id==='10181'&&value[4]==='phantom-book-v1'&&Number.isSafeInteger(value[3]))item.rentedUntil=value[3];
+      }
       if(kind==='caps'&&id==='10122'&&value[4]==='memory-loan-v1'&&Number.isSafeInteger(value[3])){
         item.rentedUntil=value[3];item.memory=true;
       }
@@ -824,7 +830,7 @@
     }
     const prop=row.kind==='items'&&window.BoxMagic?.get(row.id);
     description.textContent = row.rentedUntil
-      ? (row.memory?'捕捉记忆 · 荣誉墙可再次借戴 · ':row.whisper?'密语行动 · 训练营可换队 · ':row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',{hour12:false})+' 到期归还'
+      ? (row.phantom?'召唤后可从地图直飞恐龙岛 · ':row.memory?'捕捉记忆 · 荣誉墙可再次借戴 · ':row.whisper?'密语行动 · 训练营可换队 · ':row.knight?'赛车场 · 点击其他骑士出招 · ':'码头租借 · ')+new Date(row.rentedUntil).toLocaleString('zh-CN',row.phantom?{hour12:false,timeZone:'Asia/Shanghai'}:{hour12:false})+(row.phantom?'（北京时间）':'')+' 到期归还'
       : row.description || prop?.description || window.CAP_PACKS?.[PACK_ALIASES[row.id] || row.id]?.desc || window.BoxVideoWear?.description?.(row.id) || '';
     if (description.textContent) content.append(description);
     const ring=row.kind==='items'&&row.id==='12044'&&typeof window.BoxGame?.openCrystalBall==='function';
@@ -838,13 +844,13 @@
     const club=row.kind==='items'&&row.id==='12067'&&typeof window.BoxGame?.openKuntaClub==='function';
     const secret=row.kind==='items'&&row.id==='16024'&&typeof window.BoxGame?.openWhisper==='function';
     const red=row.kind==='items'&&row.id==='16012'&&typeof window.BoxGame?.openRedRun==='function';
-    const text = red?'还有 '+row.count+' 个红包，打开面板后再确认拆封。':card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，'+(prop.target==='camera'?'取景免费，拍照保存后才会扣除。':'选好目标后才会扣除。') : isWearable ? (row.kind === 'transports'
+    const text = red?'还有 '+row.count+' 个红包，打开面板后再确认拆封。':card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，'+(prop.target==='camera'?'取景免费，拍照保存后才会扣除。':'选好目标后才会扣除。') : row.phantom&&isWearable?(isWorn?'要收起魅影吗？':'要召唤魅影吗？'): isWearable ? (row.kind === 'transports'
       ? (isWorn ? '要收起这个交通工具吗？' : '要使用这个交通工具吗？')
       : (isWorn ? '要卸下这顶盒帽吗？' : '要戴上这顶盒帽吗？'))
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:club?['关闭','昆塔手册']:energy?['关闭',row.id==='16025'?'能量中心':'星星兑换']:memory?['关闭','荣誉墙']:hive?['关闭',row.id==='16029'?'选礼物':'蜂王卡']:secret?['关闭','训练营']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:club?['关闭','昆塔手册']:energy?['关闭',row.id==='16025'?'能量中心':'星星兑换']:memory?['关闭','荣誉墙']:hive?['关闭',row.id==='16029'?'选礼物':'蜂王卡']:secret?['关闭','训练营']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', row.phantom?(isWorn?'收起':'召唤'):isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
       if(yes&&club&&token===previewToken&&inventoryVisible())return window.BoxGame.openKuntaClub();
       if(yes&&hive&&token===previewToken&&inventoryVisible())return window.BoxGame.openBeeKing(row.id);
       if(yes&&energy&&token===previewToken&&inventoryVisible())return window.BoxGame.openEnergy(row.id);
@@ -899,7 +905,7 @@
       if(gear)button.setAttribute('aria-pressed',String(wornHat()===row.id));
       button.append(makePicture(row, 'inventory-icon'));
       const count = document.createElement('span'); count.className = 'inventory-count'; count.textContent = String(row.count); button.append(count);
-      const hint=gear?(window.BoxVideoWear?.description?.(row.id)||window.CAP_PACKS?.[PACK_ALIASES[row.id]||row.id]?.desc):
+      const hint=row.phantom?row.description:gear?(window.BoxVideoWear?.description?.(row.id)||window.CAP_PACKS?.[PACK_ALIASES[row.id]||row.id]?.desc):
         row.description||(row.kind==='items'&&window.BoxMagic?.get?.(row.id)?.description)||'拥有数量：'+row.count;
       if(hint){
         const text=document.createElement('span');

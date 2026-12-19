@@ -110,7 +110,7 @@
       story.textContent='在摊开的绘本上找到三处线索。哪一枚先拿到，由你来决定。找齐后再回到中间的星门。';
       card.append(el('div','rosette','✧'),el('h3','','探险从这里开始'),el('p','','下一站可以去'+places[next]+'。'));
     }else if(index===3){
-      hint.textContent='星门已点亮，纪念页已收进你的星印册。';
+      hint.textContent='星门已点亮，纪念页已收进你的星印册。城东银行还有一张魅影卡！';
       story.textContent='书页上的三枚印记依次发亮，一条灿烂的星河从书脊延伸到你脚下。';
       card.append(el('div','rosette','✦'),el('h3','','星河旅人'),el('p','','致一路同行的你：\n星光要走很久，才能落到一封信里。\n谢谢你替我，把信送到孩子手上。\n—— 爷爷'));
     }else{
@@ -119,6 +119,7 @@
       card.append(el('div','rosette',seals[index]),el('h3','',names[index]+' · 星印'),el('p','',trail));
     }
     list.append(card);
+    if(index===3&&ending)nav.append(button('查看魅影卡',()=>host.postMessage({type:'box-world:journey-go',rule:'phantom',destination:'kiosk',target},location.origin)));
     if(!guide)nav.append(button('再玩一次',()=>play(),'quiet'));
     nav.append(button('返回场景',leave));
   }

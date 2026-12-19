@@ -156,7 +156,7 @@ test('dream rejection offers the original mall route, and cancellation or an exp
   }
 });
 
-test('dinosaur map entry always directs the player to the quay boat, even at the quay wearing a source hat', () => {
+test('without a summoned mount the dinosaur map entry directs the player to the quay boat, even at the quay wearing a source hat', () => {
   for (const scene of ['1', 'matou', 'beach', 'forest']) {
     for (const hat of ['swim', '10040', 'space', 'shark']) {
       const e = environment({ scene, hat });
@@ -269,10 +269,10 @@ const previewContract = [
   ['梦乡', 9, '19:00 流星雨', '戴上太空头盔进入', '银河7号组装机'],
   ['BOX乐园', 10, '白日梦工厂', '考取驾照'],
   ['巴拉布城西', 12, '咖啡馆 19:00', '咖啡馆二楼', '雪莉'],
-  ['巴拉布城东', 15, '玩乐汇 · 盒子连连看', '领取鲨鱼帽、救生圈', '恐龙岛-哒哒号'],
+  ['巴拉布城东', 15, '玩乐汇 · 24 款游戏', '领取鲨鱼帽、救生圈', '恐龙岛-哒哒号'],
   ['妞妞小庄', 5, '食神饺子会', '狒大豆'],
   ['吐哈拉沙漠', 8, '19:00 金沙', '赛特的魔球', '白蚁窝'],
-  ['恐龙岛', 11, '去码头乘坐哒哒号前往', '巨蚊兽定时出没', '选择阵营，领取阵营帽', '摘仙姑，寻魅影'],
+  ['恐龙岛', 11, '去码头乘坐哒哒号前往，或召唤魅影直飞', '巨蚊兽定时出没', '选择阵营，领取阵营帽', '摘仙姑，寻魅影'],
   ['昆塔山洞', 2, '锦囊', '堂驻地'],
   ['马里亚纳', 9, '戴上鲨鱼帽进入', '住店休息'],
   ['干巴巴湿地', 6, '阵雨', '人工降雨', 'PANDA神'],
@@ -459,4 +459,28 @@ test('已有旧编号或原名的帽子只定位，取消、失效、换场不�
       assert.equal(e.requests.length,0);assert.equal(e.profile().outfit.hat,'default');
     }
   }
+});
+
+test('地图直飞只认背包中正在召唤的魅影；抵达前到期或换装则取消',async()=>{
+ for(const id of ['10181','meiying_b','10111']){
+  for(const cancel of [false,true]){
+   const e=environment({scene:'bank',hat:id});
+   assert.ok(e.ctx.BoxGame.mapPermission('dinosaur'));
+   e.profile().inventory.caps.push([id,'魅影',0,'Infinity']);
+   assert.equal(e.ctx.BoxGame.mapPermission('dinosaur'),'');
+   e.open();e.clickDot('Dot8');
+   assert.equal(e.trips.at(-1).target,'dinosaur');
+   await e.loadAssets();
+   e.tick(e.ctx.BoxTravel.profiles.dinosaur.duration-1);await flush();
+   if(cancel)e.wear('default');
+   e.tick(1);await flush();
+   assert.equal(e.ctx.BoxGame.currentScene,cancel?'bank':'dinosaur');
+   assert.equal(e.ctx.BoxTravel.active,false);
+  }
+ }
+ for(const scene of ['dada','divingroom']){
+  const e=environment({scene,hat:'10181'});
+  e.profile().inventory.caps.push(['10181','魅影']);
+  assert.ok(e.ctx.BoxGame.mapPermission('dinosaur'));
+ }
 });

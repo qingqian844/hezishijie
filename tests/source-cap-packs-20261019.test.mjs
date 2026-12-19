@@ -42,7 +42,7 @@ function assertContact(view) {
 test('canonical owned hats, transports, gift aliases, and new source IDs choose all eight real source views',()=>{
  const nonHead={snailcar:'vehicle',aomamabanma:'vehicle',falalabaozi:'vehicle',paopaohu:'vehicle',tieniuiniu:'vehicle',zhentan007:'vehicle',
    meiying_b:'effect',paopaotun:'costume',shituotuo:'costume',tent:'costume'};
- for(const [id,packId]of Object.entries({...Object.fromEntries(Object.keys(packs).map(id=>[id,id])),...aliases}))for(let d=0;d<8;d++){
+ for(const [id,packId]of Object.entries({...Object.fromEntries(Object.keys(packs).map(id=>[id,id])),...aliases,'10181':'meiying_b','10111':'meiying_b'}))for(let d=0;d<8;d++){
   const actual=describe(id,d),p=packs[packId],cfg=p.dirs[d];
   assert.equal(actual.src,'canvas/mall/assets/wear/custom/'+packId+'/'+cfg.f,id+' '+d);
   assert.equal(actual.mirror,!!cfg.mirror);
@@ -94,6 +94,11 @@ test('rear masks use source under-body layers and source float/sink styles clean
  const image={style:{},classList:list(),attributes:{},getAttribute(name){return this.attributes[name];},set src(value){this.attributes.src=value;}};
  const layer={dataset:{},style:{},querySelector(){return image;},replaceChildren(){},removeAttribute(){}};
  const body={style:{zIndex:'7'}},foot={style:{}},top={style:{top:'2px'},classList:list()},bottom={style:{},classList:list()};const sprite={dataset:{},querySelector:key=>({'.wearBox':layer,'.box':body,'.foot':foot,'.moveTop':top,'.moveBottom':bottom}[key])};
+ for(const id of ['10181','10111','meiying_b']){
+  context.window.BoxInventory.applyHat(sprite,id,0);assert.equal(sprite.dataset.phantom,'1');
+  assert.equal(sprite.dataset.locomotion,'float');assert.equal(body.style.zIndex,'4');
+  context.window.BoxInventory.applyHat(sprite,'default',0);assert.equal(sprite.dataset.phantom,undefined);
+ }
  context.window.BoxInventory.applyHat(sprite,'diaochan',4);assert.equal(body.style.zIndex,'4');assert.equal(layer.style.zIndex,'3');context.window.BoxInventory.applyHat(sprite,'diaochan',0);assert.equal(body.style.zIndex,'7');assert.equal(layer.style.zIndex,'4');
  context.window.BoxInventory.applyHat(sprite,'tent',0);assert.equal(top.style.top,'10px');context.window.BoxInventory.applyHat(sprite,'paopaotun',0);assert.equal(top.style.top,'2px');assert.equal(top.classList.contains('spaceFloat'),true);assert.equal(bottom.classList.contains('spfFix'),true);context.window.BoxInventory.applyHat(sprite,'10050',0);assert.equal(top.classList.contains('spaceFloat'),false);assert.equal(bottom.classList.contains('spfFix'),false);assert.equal(body.style.zIndex,'7');assert.equal(body.style.visibility,'');
 });

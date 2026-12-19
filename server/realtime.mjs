@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {wornMedal} from './medals-store.mjs';
 import {STARTER_SPIRITS} from './catalog.mjs';
 import {personalFollower} from './crystal-ball.mjs';
-import {effectiveHat,movementSpeed,publicOutfit} from './transport-rules.mjs';
+import {effectiveHat,movementSpeed,publicOutfit,wornPhantom} from './transport-rules.mjs';
 import {clientIp} from './client-ip.mjs';
 import {createDadaFleet} from './dada-fleet.mjs';
 import {isRental} from './quay.mjs';
@@ -501,6 +501,15 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       if(cabin&&(!origin||origin.server!==m.server||![origin.scene,m.scene].every(s=>s==='inn'||s==='divingroom'))){
         if(!origin){error(c,'room','客房状态未确认');return;}
         declined(origin.scene==='divingroom'?'请先从潜水客栈退房。':'请找潜水客栈的小马枪枪办理入住。');return;
+      }
+      // Normal island walks, reconnects and beach arrivals don't require a mount.
+      // A map flight is checked again here, even if the pass expired in transit.
+      if(m.scene==='dinosaur'&&(!origin||origin.server!==m.server||
+          !['dinosaur','beach','tribe','forest','mouth'].includes(origin.scene))&&
+          (!wornPhantom(c.profile)||origin?.scene==='dada')){
+        error(c,'island','请到码头乘哒哒号，或召唤魅影直飞恐龙岛。',{
+          requested:{scene:m.scene,server:m.server},resume:origin?.scene==='dada'?'dada':'matou'});
+        return;
       }
       if(['dragonTent','tigerTent'].includes(m.scene)&&
         (!origin||origin.server!==m.server||!['square',m.scene].includes(origin.scene))){

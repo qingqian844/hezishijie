@@ -1053,6 +1053,11 @@
         "label": "摩根行长"
       },
       {
+        "id": "phantomKiosk",
+        "type": 0,
+        "label": "魅影刮刮机"
+      },
+      {
         "id": "isleBank",
         "type": 0,
         "label": "龙牙土贝兑换"

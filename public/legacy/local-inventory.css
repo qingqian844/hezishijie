@@ -196,3 +196,19 @@
 }
 
 #backpackPic .inventory-slot.inventory-found:focus{outline:3px solid #1378aa;outline-offset:2px;border-radius:10px}
+
+/* Fit the whole mount and rider, not just its wings. Keep the world foot
+   point, chat, ground marker and name outside the scaled, lifted layer. */
+#mapContainer>:is(#move,.remote-avatar)[data-phantom="1"]>.moveTop{
+  top:-25px;scale:.82;transform-origin:center 32px
+}
+#mapContainer>:is(#move,.remote-avatar)[data-phantom="1"]>.moveBottom{z-index:3}
+#mapContainer>:is(#move,.remote-avatar)[data-phantom="1"] .name{
+  text-shadow:0 1px 2px white,0 -1px 2px white,1px 0 2px white,-1px 0 2px white
+}
+#backpackPic #bpAvatar[data-phantom="1"],.social-card-photo>.social-card-avatar[data-phantom="1"]{
+  transform:translateY(-29px) scale(.77)!important;transform-origin:center 68px
+}
+#oathLayer .oath-avatar[data-phantom="1"],#appearancePortrait .appearance-avatar[data-phantom="1"]{
+  transform:translateY(-17px) scale(.38)!important;transform-origin:center 68px
+}

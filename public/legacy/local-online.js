@@ -440,6 +440,11 @@
     }
     if(packet.type==='error'){
       if(packet.code==='station'){if(transfer&&packet.requestId===transfer.requestId)cancelStation(packet.message);return;}
+      if(packet.code==='island'){
+        if(joined||packet.requested?.scene!=='dinosaur'||!matchingRoom(packet.requested)||
+          !['matou','dada'].includes(packet.resume))return;
+        root.BoxScenes?.load(packet.resume);root.swal?.('系统提示',packet.message);return;
+      }
       if(packet.code==='camp'){
         if(!packet.requested||!matchingRoom(packet.requested)||joined||packet.resume!=='square')return;
         root.BoxScenes?.load('square');root.swal?.('系统提示',packet.message);return;

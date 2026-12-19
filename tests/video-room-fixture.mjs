@@ -10,11 +10,18 @@ export async function serverFixture(t,{dataFile=':memory:'}={}){
   t.after(async()=>{for(const ws of sockets)ws.terminate();await game.close();});
   function create(name){
     const p=game.store.createUser({name,passwordHash:'scrypt$fixture-not-an-authenticator'});
-    const cookie='box_session='+game.store.createSession(p.account).token;
+    let cookie;
+    function signIn(){cookie='box_session='+game.store.createSession(p.account).token;}
+    signIn();
     async function post(body,path='/api/quay/rent',auth=true){
       const response=await fetch(origin+path,{method:'POST',headers:{Origin:origin,...(auth?{Cookie:cookie}:{}),'Content-Type':'application/json'},body:JSON.stringify(body)});
       const data=await response.json();
       return {status:response.status,...data};
+    }
+    async function request(path,body){
+      const response=await fetch(origin+path,{method:body?'PATCH':'GET',headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},
+        body:body?JSON.stringify(body):undefined});
+      return {status:response.status,...await response.json()};
     }
     async function connect(){
       const ws=new WebSocket(origin.replace('http:','ws:')+'/ws',{origin,headers:{Cookie:cookie}});
@@ -37,7 +44,7 @@ export async function serverFixture(t,{dataFile=':memory:'}={}){
       }
       return {send,join,wait,ws,events};
     }
-    return {p,post,connect,get profile(){return game.store.getProfile(p.account);}};
+    return {p,post,request,connect,signIn,get profile(){return game.store.getProfile(p.account);}};
   }
   return {create,origin,advance:stamp=>{now=stamp;}};
 }

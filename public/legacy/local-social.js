@@ -235,6 +235,7 @@
     if(visitScenes.has(to))return place.owner===target?'':'好友正在别人的小家做客，暂时不能跟去。';
     if(place.owner||privateScenes.has(to)||['tang','towerHall','tower1F','meditationRoom'].includes(to))
       return '这里不能直接进入，请从对应入口前往。';
+    if(to==='dinosaur'&&root.BoxGame?.onPhantom?.())return '';
     if(islandRooms.has(to)||to==='mirrorBeach')return '请从码头乘哒哒号到恐龙岛。';
     if(root.BoxScenes?.scenes?.[to]?.mirrorFrom||['mirrorWetland','mirrorDitch','reverseBlackHole'].includes(to))return '请通过场景里的镜子进入反转世界。';
     const gate=['inn','ballRoom','colaShip','ditch'].includes(to)?'8':

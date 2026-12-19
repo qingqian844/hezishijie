@@ -44,7 +44,16 @@ export function effectiveHat(profile){
   return canDrive(profile,id)&&owned&&remainingPower(vehicleRow(profile,id))>0?id:'default';
 }
 
+// The whistle and the book mount use the same legacy sprite, not a car.
+// The common profile reader already strips expired rental rows.
+export const phantomIds=Object.freeze(['10181','10111','meiying_b']);
+export function wornPhantom(profile){
+  const id=profile?.outfit?.hat;
+  return phantomIds.includes(id)&&profile.inventory?.caps?.some(row=>row[0]===id)===true;
+}
+
 export function movementSpeed(profile){
+  if(wornPhantom(profile))return WALK_SPEED+160;
   return transportRule(effectiveHat(profile),profile)?.movementSpeed??WALK_SPEED;
 }
 

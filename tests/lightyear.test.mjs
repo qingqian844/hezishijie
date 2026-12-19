@@ -145,6 +145,7 @@ test('绘本 · 在面板逐格走路、取消选择、回听、送信、盖印�
   }
   const c=counter('lightyear','lightyear','#gate',{},a.profile());
   await c.reply(read());assert.match(c.byId('hint').textContent,/纪念页/);
+  c.btn('查看魅影卡').click();assert.equal(c.messages.at(-1).destination,'kiosk');c.messages.pop();
   assert.equal(c.requests.length,1);c.events.keydown({key:'Escape',preventDefault(){}});
   assert.deepEqual(c.messages.map(m=>m.type),['box-world-close-game']);
 });
@@ -172,7 +173,7 @@ test('绘本 · 丢回执时重新读取，换人/换场/关窗清掉个人星�
 
 test('星印投影 · 进场连线确认后才读，闯关成功即点亮，不让旧回执和其他窗口盖过进度',async t=>{
   const {a,read,send}=setup(t),p=a.profile(),base=read(),events={},nodes=new Map();
-  const sender={},frame={contentWindow:sender,getAttribute:()=> 'canvas/lightyear/index.html?v=video-225#chimes'};
+  const sender={},frame={contentWindow:sender,getAttribute:()=> 'canvas/lightyear/index.html?v=video-227#chimes'};
   function getElementById(id){
     const el=nodes.get(id)||{dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},
       classList:{toggle(k,on){this[k]=on;},remove(...keys){for(const k of keys)delete this[k];}}};
@@ -202,4 +203,44 @@ test('星印投影 · 进场连线确认后才读，闯关成功即点亮，不�
   board.update(send(slip(read(),'gate')),sender);assert.equal(gate.dataset.progress,'星河旅人');
   p.account='other';events['box:profile']();assert.equal(gate.dataset.progress,undefined);
   exit();assert.ok(signal.aborted);assert.deepEqual(Object.keys(events),[]);
+});
+
+test('星门 · 四步实玩到银行确认、召唤、首飞，过期收起且不再放行；海滩步行不受影响',async t=>{
+  const {serverFixture,noon}=await import('./video-room-fixture.mjs');
+  const f=await serverFixture(t),a=f.create('星空旅伴'),b=f.create('海边朋友'),w=await a.connect(),peer=await b.connect();
+  const read=()=>a.request('/api/lightyear'),p=await w.join('lightyear');
+  assert.equal(p.self.scene,'lightyear');
+  let journal=await read();
+  for(const key of ['letter','lens','chimes','gate']){
+    journal=await a.post(slip(journal,key),'/api/lightyear/solve');
+    assert.equal(journal.correct,true);
+  }
+  assert.equal((await a.request('/api/phantom')).status,409);
+  await w.join('bank');await peer.join('bank');
+  const {ticket,state}=await a.request('/api/phantom');assert.equal(state,'ready');
+  assert.equal((await b.request('/api/phantom')).state,'locked');
+  const gift=await a.post({ticket,confirm:true},'/api/phantom/redeem');
+  assert.equal(gift.status,200);assert.equal(gift.card.worn,false);
+  assert.equal((await w.join('dinosaur','error')).code,'island');
+  const from=peer.events.length;
+  const worn=await a.request('/api/profile',{outfit:{hat:'10181'}});
+  assert.equal(worn.profile.movementSpeed,260);
+  await peer.wait('profile',e=>e.player?.account===a.p.account&&e.player.hat==='10181'&&e.player.movementSpeed===260,from);
+  assert.equal((await w.join('dinosaur')).self.hat,'10181');
+  assert.ok(gift.card.expires>noon);
+  // The month-long pass survives the seven-day sign-in. Reconnect the day before expiry.
+  w.ws.terminate();peer.ws.terminate();f.advance(gift.card.expires-86400000);
+  a.signIn();b.signIn();
+  const back=await a.connect(),walk=await b.connect();
+  assert.equal((await back.join('dinosaur')).self.hat,'10181');
+  f.advance(gift.card.expires);
+  const expired=await back.wait('account-profile',e=>e.profile?.outfit?.hat==='default'&&!e.profile.inventory.caps.some(r=>r[0]==='10181'));
+  assert.equal(expired.profile.movementSpeed,100);
+  await back.join('bank');
+  assert.equal((await a.request('/api/phantom')).state,'expired');
+  assert.equal((await a.request('/api/profile',{outfit:{hat:'10181'}})).status,403);
+  const refused=await back.join('dinosaur','error');
+  assert.equal(refused.code,'island');assert.equal(refused.resume,'matou');
+  assert.equal((await walk.join('beach')).self.scene,'beach');
+  assert.equal((await walk.join('dinosaur')).self.scene,'dinosaur');
 });

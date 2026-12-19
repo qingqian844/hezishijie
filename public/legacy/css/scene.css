@@ -1160,3 +1160,17 @@
   font:700 20px/1.32 KaiTi,STKaiti,serif;letter-spacing:1px;text-shadow:0 2px 2px #162a24}
 #mapContainer>#gratitudeWall:before{content:'— ♥ —';display:block;color:#ffaaa0}
 #mapContainer>#gratitudeWall:is(:hover,:focus-visible){color:white;outline:3px solid #ffdf86;outline-offset:-3px}
+
+/* 盒报 46 期 · 巴拉布银行大厅，避开左边的 ATM 和右边的龙牙兑换。 */
+#mapContainer>#phantomKiosk{position:absolute;left:245px;top:223px;z-index:132;box-sizing:border-box;
+  width:103px;height:130px;padding:78px 0 24px;border:3px solid #70421d;border-radius:29px 29px 16px 16px;
+  text-align:center;cursor:pointer;font:bold 19px/24px "Microsoft YaHei",sans-serif;color:#fff8bc;
+  text-shadow:1px 2px 0 #76300e;letter-spacing:2px;transform:skewY(-5deg);
+  background:linear-gradient(#ffd981 0%,#b76e29 51%,#eea13b 56%,#a34716 80%,#803611 81%,#cd843e 96%);
+  box-shadow:inset 0 3px #fff2b3,inset 0 -6px #814424,inset 5px 0 4px #ffc54e,7px 4px #633c21,1px 13px 6px #38201285}
+#mapContainer>#phantomKiosk::before{content:"";position:absolute;inset:9px 7px auto;height:59px;
+  border:4px solid #713a13;border-radius:24px 24px 10px 10px;box-shadow:0 2px #ffe599,inset 0 4px 6px #080f32;
+  background:url('../canvas/mall/assets/wear/custom/meiying_b/se.png') center/73px auto no-repeat,radial-gradient(ellipse,#fff6a6,#37d0df 57%,#1f6792)}
+#mapContainer>#phantomKiosk::after{content:"";position:absolute;left:19px;right:19px;bottom:9px;height:5px;
+  border:2px solid #fbd174;background:#371f19;border-radius:6px;box-shadow:inset 0 -2px #98938a}
+#mapContainer>#phantomKiosk:is(:hover,:focus-visible){filter:brightness(1.15);outline:3px solid #fff6a1;outline-offset:3px}
