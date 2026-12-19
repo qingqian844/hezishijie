@@ -370,6 +370,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
             assert.ok(page);assert.equal(type,'panel');assert.match(value,/^canvas\/lightyear\/index\.html\?v=video-\d+#/);
             assert.equal(value.split('#')[1],page);
           }
+          if(op.id==='mirrorStone')assert.match(value,/^canvas\/water-mirror\/index\.html\?v=video-\d+#mirrorStone$/);
           if(op.id==='strawPier')assert.match(value,/^canvas\/yinwei\/straw\.html\?v=video-\d+$/);
           if(op.id==='auctionHall')assert.match(value,/^canvas\/auction\/index\.html\?v=video-\d+$/);
           if(op.duty)assert.match(value,/^canvas\/duty\/index\.html\?v=video-\d+$/);

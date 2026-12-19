@@ -2231,6 +2231,11 @@
         "id": "pearlShell",
         "type": 3,
         "label": "鱼头骨的贝壳"
+      },
+      {
+        "id": "mirrorStone",
+        "type": 0,
+        "label": "神秘的石块"
       }
     ],
     "doors": [

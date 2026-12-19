@@ -88,3 +88,9 @@
  border-color:#372452;box-shadow:inset 0 1px #bacaff,0 3px 2px #633015
 }
 .library-shelf .library-star::before{content:'✦';margin-right:6px;color:#ffdf65}
+
+.library-mirror-shelf .library-map-button:not(.library-star):not(.library-water){left:47px;width:133px;padding:0 4px 0 28px;background-size:26px 26px;background-position:4px center;font-size:16px}
+.library-mirror-shelf .library-map-button.library-star{left:188px;width:113px;font-size:16px}
+.library-mirror-shelf .library-map-button.library-water{
+  left:309px;width:128px;padding:0 3px;color:#fff5b4;background:linear-gradient(#258297,#085775);font-size:16px
+}

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 module.exports=function counter(app,scene,hash='',extra={},initial){
-  let code=['scene-counter.js',app+'/'+app+'.js'].map(f=>fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas',f),'utf8')).join('\n');
+  let code=['scene-counter.js',app+'/'+(app==='water-mirror'?'journal':app)+'.js'].map(f=>fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas',f),'utf8')).join('\n');
   if(app==='gratitude')code=code.replace("import {printPortrait} from '../moodnote/print.js?v=video-226';","const {printPortrait}=window;");
  if(app==='bulls')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/bulls/moon.js'),'utf8')+'\n'+code;
   if(app==='growth')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/growth/panda-sheets.js'),'utf8')+'\n'+code;
@@ -21,12 +21,16 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
     setAttribute(key,value){this.attrs[key]=value;}
     removeAttribute(key){delete this.attrs[key];}
     append(...kids){for(const node of kids){this.children.push(node);node.parent=this;}}
+    prepend(node){this.children.unshift(node);node.parent=this;}
     replaceChildren(...kids){this.children.forEach(c=>{c.parent=null;});this.children=[];this.append(...kids);}
     focus(){this.focused=true;}
     querySelector(selector){return this.children.find(node=>'.'+node.className===selector);}
     click(){if(!this.disabled)this.onclick?.();}
   }
   for(const id of ['toolbar','list','nav','title','hint','counts','stock','rules'])Object.assign(new Element('div'),{id,base:true});
+  if(app==='water-mirror'){
+    for(const id of ['trail','count','page','notice','actions','leave'])Object.assign(new Element(id==='leave'?'button':'div'),{id,base:true});
+  }
   if(app==='scoreboard')Object.assign(new Element('main'),{id:'leagueMain',base:true});
   const pending=[],requests=[],adopted=[],events={},messages=[];
   const owner=initial??{name:'测试公民',scene,account:'7330001',server:1,coins:50,inventory:{items:[],caps:[]},revision:4};

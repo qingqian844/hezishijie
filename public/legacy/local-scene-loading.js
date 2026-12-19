@@ -20,7 +20,7 @@
     {rooms:['home','homeEarly'],id:'dream',title:'梦想之藤',files:['local-dream.css?v=video-132']},
     {rooms:['home','homeEarly'],id:'welcome',title:'欢迎回家',files:['local-home-welcome.css?v=video-59']},
     {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-219']},
-    {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-225']},
+    {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-237']},
     {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-230']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-55','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-131']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
@@ -44,7 +44,7 @@
     ...shrines.map(id=>[id,['local-sanctuary.js?v=video-140','BoxSanctuary','精灵试炼']]),
     ...mirrorRooms.map(id=>[id,['local-mirror.js?v=video-139','BoxMirror','精灵回声']]),
     ['lightyear',['local-lightyear.js?v=video-225','BoxLightyear','星印册']],
-    ['book',['local-library.js?v=video-225','BoxLibrary','图书角']],
+    ['book',['local-library.js?v=video-237','BoxLibrary','图书角']],
     ['newYearPlaza',['local-plaza.js?v=video-105','BoxPlaza','烟火大会']]
   ]),scripts=new Map();
   function initFarm(module){

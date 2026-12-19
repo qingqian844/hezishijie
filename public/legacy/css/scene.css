@@ -1194,3 +1194,13 @@
  text-shadow:1px 1px #fff9c3,1px -1px #fff9c3,-1px -1px #fff9c3,-1px 1px #fff9c3;
  background:url(../world-atlas/assets/characters/momo.png) no-repeat top center/104px auto}
 #mapContainer>#momoOasis:is(:hover,:focus-visible){filter:brightness(1.1) drop-shadow(0 0 6px #fffba8);border-radius:20px;outline:2px solid #ffec87}
+
+/* 蓝石已经画在土鱼沟底图中，裂缝只加高光，不遮挡旁边的潜水器。 */
+#mapContainer[data-scene-id="ditch"] #mirrorStone{
+  position:absolute;left:364px;top:310px;width:92px;height:68px;cursor:pointer;border-radius:50%
+}
+#mirrorStone::before{
+  content:'✦';position:absolute;top:2px;left:55px;font:26px/1 Georgia,serif;
+  color:#f8fdff;text-shadow:0 0 4px #76fafa,0 0 7px #1fb1dd;pointer-events:none
+}
+#mirrorStone:hover,#mirrorStone:focus-visible{outline:2px dashed #fff492}

@@ -538,3 +538,8 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 #news iframe{position:absolute;inset:56px 12px 12px;width:calc(100% - 24px);height:calc(100% - 68px);border:0;border-radius:10px;background:#f7eacc}
 
 #worldMap #Dot12.currentLoc{background-color:transparent;background-image:url(UI/currentLoc.png)}
+
+#dialog:not(.guard-talk) .event3{
+  position:relative;top:-150px;left:200px;float:left;
+  text-decoration:underline;color:#075278;font-weight:bold;cursor:pointer
+}

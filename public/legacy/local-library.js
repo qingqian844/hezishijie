@@ -259,6 +259,14 @@
       panel.append(button('library-map-button library-star','前往不死光年',()=>{
         if(root.BoxGame?.travelTo?.('lightyear'))close();
       },'不死光年'));
+      if(shelf&&root.BoxGame?.openWaterMirror){
+        const turn=epoch;
+        panel.classList.add('library-mirror-shelf');
+        panel.append(button('library-map-button library-water','水龙神的传人',()=>{
+          if(turn!==epoch||!shown||!shelf||readScope().scene!=='book')return;
+          close();root.BoxGame.openWaterMirror();
+        },'水龙神的传人'));
+      }
     }
     const nav=make('nav','library-shelf-nav');nav.setAttribute('aria-label','书架翻页');const prev=button('library-page-button','上一页书架',()=>turnShelf(-1),'上一页'),next=button('library-page-button','下一页书架',()=>turnShelf(1),'下一页');prev.disabled=shelf===0;next.disabled=shelf===1;nav.append(prev,make('span','library-shelf-number',(shelf+1)+'/2'),next);panel.append(nav);
   }
