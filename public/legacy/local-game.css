@@ -183,7 +183,7 @@ body{position:relative}
 #Dot16{top: 531px;left: 366px;}
 #Dot17{top: 55px;left: 547px;}
 #Dot18{top: 210px;left: 69px;}
-#worldMap .worldMapDot:is(#Dot13,#Dot14,#Dot15,#Dot16,#Dot17,#Dot18):not(.currentLoc){background:#10682a;border-color:#fff;box-shadow:1px 3px 1px #3c372a99}
+#worldMap .worldMapDot:is(#Dot12,#Dot13,#Dot14,#Dot15,#Dot16,#Dot17,#Dot18):not(.currentLoc){background:#10682a;border-color:#fff;box-shadow:1px 3px 1px #3c372a99}
 #worldMapPreview .mapTooltipNpc{margin-left:5px}
 #worldMapPreview .mSubLine{line-height:19px}
 #worldMapPreview .mSubLine .mRedname{color:#ac2b1a!important}
@@ -536,3 +536,5 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 #news .icon{position:absolute;left:-10px;top:-23px;margin:0;transform:rotate(-6deg) scale(.74);transform-origin:top left;pointer-events:none}
 #news #menu-old{position:absolute;inset:0 48px auto 128px;height:54px;line-height:54px;color:#4b2b14;font-size:15px}
 #news iframe{position:absolute;inset:56px 12px 12px;width:calc(100% - 24px);height:calc(100% - 68px);border:0;border-radius:10px;background:#f7eacc}
+
+#worldMap #Dot12.currentLoc{background-color:transparent;background-image:url(UI/currentLoc.png)}

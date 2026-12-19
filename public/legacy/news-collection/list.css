@@ -39,3 +39,11 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
 
 #historyReaderHeader #newsAuction{background:#873d2c;border-color:#71291a;color:#fff9c9;font-weight:bold}
 #historyReaderHeader #newsAuction[hidden]{display:none}
+
+#historyReaderHeader #newsLightyear{background:#38316b;border-color:#241844;color:#ffed9c;font-weight:bold}
+#historyReaderHeader #newsLightyear[hidden]{display:none}
+
+/* Keep the 46th issue's two writing columns and journey on the same row. */
+#historyReaderHeader:has(#newsLightyear:not([hidden])){gap:4px}
+#historyReaderHeader:has(#newsLightyear:not([hidden])) button{padding-inline:5px}
+#historyReaderHeader:has(#newsLightyear:not([hidden])) #historyReaderTitle{min-width:92px}

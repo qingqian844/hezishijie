@@ -21,6 +21,7 @@
     illusionSwamp: ['frog-bus-v1.png',2800],
     gravelDesert: ['ostrich-shuttle-v1.png',2750],
     jurassicForest: ['frog-bus-v1.png',2880],
+    lightyear: ['timedoor-shuttle-rebuild-v1.png',2850],
     blackHole: ['box-rocket-v1.png',2750]
   };
   for(const [id,[file,duration]] of Object.entries(routes)){

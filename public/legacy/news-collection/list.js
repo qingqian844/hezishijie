@@ -15,6 +15,7 @@
   const letter=document.getElementById('newsLetter');
   const quiz=document.getElementById('newsQuiz');
   const moon=document.getElementById('newsMoon');
+  const starlight=document.getElementById('newsLightyear');
   const auction=document.getElementById('newsAuction');
   const host=window.parent;
   let owner;
@@ -44,6 +45,11 @@
     const issue=issues[selected]?.issue;
     if(target&&!reader.hidden&&['28','46'].includes(issue))host.postMessage({type:'box-world:news-drawing',issue,target},location.origin);
   });
+  starlight.addEventListener('click',()=>{
+    if(target&&!reader.hidden&&issues[selected]?.issue==='46')host.postMessage({
+      type:'box-world:news-lightyear',issue:'46',target
+    },location.origin);
+  });
   auction.addEventListener('click',()=>{
     if(target&&!reader.hidden&&issues[selected]?.issue==='45')host.postMessage({
       type:'box-world:news-auction',issue:'45',target
@@ -55,6 +61,7 @@
     },location.origin);
   });
   function updateTopics(row){
+    starlight.hidden=!target||row.issue!=='46';
     auction.hidden=moon.hidden=!target||row.issue!=='45';
     sketch.hidden=!target||!['28','46'].includes(row.issue);
     sketch.textContent=row.issue==='28'?'画石头':'去填色';
@@ -86,7 +93,7 @@
   }
   function closeReader(){
     if(reader.hidden)return;
-    reader.hidden=true;frame.removeAttribute('src');selected=-1;topics.replaceChildren();topics.hidden=true;letter.hidden=quiz.hidden=sketch.hidden=auction.hidden=moon.hidden=true;
+    reader.hidden=true;frame.removeAttribute('src');selected=-1;topics.replaceChildren();topics.hidden=true;letter.hidden=quiz.hidden=sketch.hidden=starlight.hidden=auction.hidden=moon.hidden=true;
     previousFocus?.focus();previousFocus=null;
   }
   close.addEventListener('click',closeReader);

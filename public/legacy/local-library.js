@@ -256,6 +256,9 @@
     if(readScope().scene==='book'){
       const map=button('library-map-button','打开三国穿越图',openAtlas,'三国穿越图');
       map.title='发现一张地图，打开看看？';panel.append(map);
+      panel.append(button('library-map-button library-star','前往不死光年',()=>{
+        if(root.BoxGame?.travelTo?.('lightyear'))close();
+      },'不死光年'));
     }
     const nav=make('nav','library-shelf-nav');nav.setAttribute('aria-label','书架翻页');const prev=button('library-page-button','上一页书架',()=>turnShelf(-1),'上一页'),next=button('library-page-button','下一页书架',()=>turnShelf(1),'下一页');prev.disabled=shelf===0;next.disabled=shelf===1;nav.append(prev,make('span','library-shelf-number',(shelf+1)+'/2'),next);panel.append(nav);
   }

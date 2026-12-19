@@ -185,3 +185,15 @@ test('书屋外、换服后及过期对话不能再展开旧地图',()=>{
  assert.equal(e.api.visible,false);assert.equal(e.reads.length,0);
  e.emit('pagehide');assert.equal(e.api.openAtlas(),false);
 });
+
+test('书屋 · 两页书架都能进入不死光年；换人、旧页、旅行未接受不关书架',()=>{
+  const x=setup(),targets=[];x.context.BoxScenes={current:'book'};
+  x.context.BoxGame={travelTo:id=>{targets.push(id);return targets.length>1;}};
+  x.api.open();const prev=x.button('前往不死光年');prev.click();
+  assert.ok(x.button('下一页书架'));
+  x.api.turnShelf(1);prev.click();assert.deepEqual(targets,['lightyear']);
+  const next=x.button('前往不死光年');next.click();next.click();
+  assert.deepEqual(targets,['lightyear','lightyear']);assert.equal(x.get('.library-shelf'),null);
+  x.api.open();const stale=x.button('前往不死光年');x.adopt({...x.profile,account:'another'});stale.click();
+  assert.equal(targets.length,2);assert.equal(x.requests.length,0);
+});

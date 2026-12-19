@@ -162,8 +162,8 @@ export function auditScenes(){
     asset('/legacy/canvas/'+url,'场景面板');
   for(const file of ['zones.json','atlas.png','zone_slots.json','stall_layout.json','stall_atlas.png'])
     asset('/map/flea/'+file,'跳蚤市场');
-  const starts=points.map(([id])=>id).filter(id=>!['locked','dinosaur','jurassicForest'].includes(id));
-  for(const [id] of points)if(id!=='locked'&&!scenes[id])issues.push('地图上没有登记 '+id);
+  const starts=points.map(([id])=>id).filter(id=>!['dinosaur','jurassicForest'].includes(id));
+  for(const [id] of points)if(!scenes[id])issues.push('地图上没有登记 '+id);
   for(const [a,b] of edges)if(!scenes[a]||!scenes[b])issues.push('不存在的场景 '+a+' → '+b);
   const paths=new Map(starts.map(id=>[id,[id]]));
   for(const [id,path] of paths)for(const [a,b] of edges)if(a===id&&!paths.has(b))paths.set(b,path.concat(b));

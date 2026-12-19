@@ -179,7 +179,7 @@ test('ship cannot open the map through the menu or handbook, or travel through a
 });
 
 test('reselecting the current scene preserves location and does not start transport or preload', () => {
-  for (const [scene, dot] of [['1', 'Dot1'], ['10', 'Dot2'], ['8', 'Dot10'], ['dinosaur', 'Dot8'], ['blackHole','Dot18'], ['jurassicForest','Dot17']]) {
+  for (const [scene, dot] of [['1', 'Dot1'], ['10', 'Dot2'], ['8', 'Dot10'], ['dinosaur', 'Dot8'], ['blackHole','Dot18'], ['jurassicForest','Dot17'], ['lightyear','Dot12']]) {
     const e = environment({ scene, hat: 'default' });
     const position = [e.node('#move').style.left, e.node('#move').style.top];
     e.clickDot(dot); remains(e, scene);
@@ -276,7 +276,7 @@ const previewContract = [
   ['昆塔山洞', 2, '锦囊', '堂驻地'],
   ['马里亚纳', 9, '戴上鲨鱼帽进入', '住店休息'],
   ['干巴巴湿地', 6, '阵雨', '人工降雨', 'PANDA神'],
-  ['不死光年', 2, '暂未开放，敬请期待'],
+  ['不死光年', 2, '绘本探险 · 找齐三枚星印'],
   ['深蓝海底',11,'戴上鲨鱼帽进入','诺亚遗迹','迷失隧道','海底神殿','螃蟹将军','锤头狂鲨','大嘴章鱼'],
   ['盒子校园',6,'由盒子广场进入','教学楼','实验楼','萤火虫','氟利昂'],
   ['迷幻沼泽',8,'由干巴巴湿地进入','蘑菇沼泽','毒蝎巢穴','野蛮花园','幻彩蘑菇','紫尾蝎','馋嘴食人花'],
@@ -327,7 +327,7 @@ test('hover and keyboard previews clean up on leaving, changing focus, closing, 
   e.ctx.BoxScenes.load('mall'); previewCleared(e); assert.equal(e.node('#worldMap').style.display, 'none');
   e.open(); e.hover('Dot12'); e.dom.key(e.get('Dot12'), 'Enter', { repeat: true }); assert.ok(e.preview());
   const key = e.dom.key(e.get('Dot12'), ' '); assert.equal(key.defaultPrevented, true); previewCleared(e);
-  assert.match(e.dialogs.at(-1).text, /敬请期待/); assert.equal(e.ctx.BoxGame.currentScene, 'mall');
+  assert.equal(e.ctx.BoxGame.currentScene, 'lightyear'); e.open();
   e.hover('Dot5'); e.dom.key(e.get('Dot5'), 'Enter'); previewCleared(e);
   assert.equal(e.ctx.BoxGame.currentScene, '4'); assert.equal(e.trips.length, 0);
 });

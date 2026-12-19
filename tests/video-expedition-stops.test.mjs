@@ -364,6 +364,11 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(id==='lightyear'){
+            const page=({starLens:'lens',starChimes:'chimes',starLetter:'letter',starGate:'gate'})[op.id];
+            assert.ok(page);assert.equal(type,'panel');assert.match(value,/^canvas\/lightyear\/index\.html\?v=video-\d+#/);
+            assert.equal(value.split('#')[1],page);
+          }
           if(op.id==='auctionHall')assert.match(value,/^canvas\/auction\/index\.html\?v=video-\d+$/);
           if(op.duty)assert.match(value,/^canvas\/duty\/index\.html\?v=video-\d+$/);
           if(op.id==='newspaper')assert.match(value,/^local-news\.html\?v=video-\d+$/);

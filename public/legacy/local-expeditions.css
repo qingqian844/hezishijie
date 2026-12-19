@@ -81,3 +81,30 @@
  .trail-stop[data-trail=actor]>i,#mapContainer[data-scene-id=deepSea]::after{animation:none}
  .trail-stop[data-trail=wreck]::before{transition:none}
 }
+
+/* 星页的插画与热区分开，题名、焦点不画死进底图。 */
+#mapContainer>.trail-stop[data-trail=light]{border-radius:48%;color:#fff5bb;font:bold 17px/25px KaiTi,"Microsoft YaHei",sans-serif}
+.trail-stop[data-trail=light]>span{
+ position:absolute;bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;
+ min-width:77px;text-align:center;padding:1px 13px;border:2px solid #fff3be;border-radius:18px;
+ background:linear-gradient(#484c8a,#27225d);box-shadow:0 2px 0 1px #32234b73,inset 0 0 0 1px #af82ba;text-shadow:1px 1px #242052
+}
+#mapContainer>.trail-stop[data-trail=light]:is(:hover,:focus-visible){background:radial-gradient(ellipse,#ffffe06b,transparent 69%)}
+#mapContainer>.trail-stop[data-trail=light]:is(:hover,:focus-visible)>span{color:white;background:linear-gradient(#226f8e,#216561)}
+
+#mapContainer>.trail-stop[data-trail=light].collected>span{background:linear-gradient(#197865,#124250);border-color:#fff294;color:#fff6ba}
+.trail-stop[data-trail=light].collected>span::before{content:'✓';font-family:sans-serif;padding-right:5px;color:#a7ffda}
+#mapContainer>#starGate[data-progress]::after{
+ content:attr(data-progress);left:50%;bottom:-25px;transform:translateX(-50%);white-space:nowrap;
+ font:bold 15px/23px 'Microsoft YaHei',sans-serif;color:#432350;background:#fff3cb;
+ box-shadow:0 1px 0 1px #693d5588;padding:0 12px;border-radius:14px
+}
+#mapContainer>#starGate:is(.unlocked,.collected)::before{
+ inset:20px 31px 32px;background:radial-gradient(ellipse,#fff8be8c,transparent 68%);
+ border-radius:50%;box-shadow:0 0 40px 4px #fff2c6
+}
+#mapContainer>#starGate.unlocked>span{background:linear-gradient(#a83e57,#6b2455)}
+@media(prefers-reduced-motion:no-preference){
+ #mapContainer>#starGate.unlocked::before{animation:lightyear-beacon 1.4s infinite alternate ease-in-out}
+}
+@keyframes lightyear-beacon{to{opacity:.38}}

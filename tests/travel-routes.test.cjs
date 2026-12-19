@@ -66,11 +66,11 @@ function keyframes(css, name) {
   return css.slice(start + 1, end - 1).replace(/\s/g, '');
 }
 
-test('each destination outside Central Station has a station departure journey; the station, unopened and interiors use no route', () => {
+test('each destination outside Central Station has a station departure journey; the station and interiors use no route', () => {
   const {context, choices} = configuration();
-  const available = choices.filter(id => id !== 'locked' && id !== '1');
+  const available = choices.filter(id => id !== '1');
   const configured = Object.keys(context.BoxTravel.profiles).filter(id => id !== 'default');
-  assert.equal(available.length, 16);
+  assert.equal(available.length, 17);
   assert.deepEqual(configured.sort(), available.sort());
   for (const id of available) {
     assert.ok(context.BoxScenes.scenes[id]);
@@ -81,7 +81,7 @@ test('each destination outside Central Station has a station departure journey; 
   assert.equal(context.BoxTravel.resolve('coffee2'), 'default');
 });
 
-test('all sixteen station departures use real scene art and require their vehicle asset before committing', () => {
+test('all seventeen station departures use real scene art and require their vehicle asset before committing', () => {
   const {context} = configuration();
   const backgrounds = [], vehicles = new Set();
   for (const [id, profile] of Object.entries(context.BoxTravel.profiles)) {
@@ -94,7 +94,7 @@ test('all sixteen station departures use real scene art and require their vehicl
     assert.ok(Number.isFinite(profile.duration) && profile.duration > 0 && profile.duration <= 60000);
     backgrounds.push(profile.backdrop); vehicles.add(profile.vehicleSrc);
   }
-  assert.equal(new Set(backgrounds).size, 16);
+  assert.equal(new Set(backgrounds).size, 17);
   assert.equal(vehicles.size, 8);
   asset(context.BoxTravel.profiles.default.fallbackSrc);
 });
@@ -109,8 +109,8 @@ test('every station departure has defined and distinct vehicle choreography', ()
     assert.match(frames, /transform:/);
     names.push(name); signatures.push(frames);
   }
-  assert.equal(new Set(names).size, 16, 'route choices must not all share one animation name');
-  assert.equal(new Set(signatures).size, 16, 'renamed copies of the same movement are insufficient');
+  assert.equal(new Set(names).size, 17, 'route choices must not all share one animation name');
+  assert.equal(new Set(signatures).size, 17, 'renamed copies of the same movement are insufficient');
 });
 
 test('restored destination vehicle types and both city routes use the same train without a boarding gate', () => {
@@ -118,7 +118,7 @@ test('restored destination vehicle types and both city routes use the same train
   const expected={
     '2':'cup-shuttle-v1.png','3':'steam-train-v2.png','4':'steam-train-v2.png',
     '5':'station-train-v1.png','6':'ostrich-shuttle-v1.png','7':'frog-bus-v1.png',
-    '8':'jellyfish-shuttle-rebuild-v1.png','9':'timedoor-shuttle-rebuild-v1.png','10':'box-rocket-v1.png',dinosaur:'box-rocket-v1.png'
+    '8':'jellyfish-shuttle-rebuild-v1.png','9':'timedoor-shuttle-rebuild-v1.png','10':'box-rocket-v1.png',dinosaur:'box-rocket-v1.png',lightyear:'timedoor-shuttle-rebuild-v1.png'
   };
   for(const [id,file] of Object.entries(expected)){
     assert.equal(profiles[id].vehicleSrc,'/legacy/UI/travel/restored/'+file);

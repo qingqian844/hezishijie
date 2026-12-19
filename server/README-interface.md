@@ -259,3 +259,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/auction`：只认当前会话、本人存档与联机房间均在同一服务器金字塔的玩家，无参数。返回本人的 account / server / scene、服务器毫秒 time、场次 slot、截止 ends、本场 budget / free、报价单 ticket、三件 lots、上场 previous 和本人本服 album。拍品含 item / price / mine / name，不返回他人账号；被屏蔽的双方只见价格，不见昵称。
 - `POST /api/auction/bid`：只传 slot、item、step（加 1 / 3 / 5）、ticket 和 requestId（12–80 位英数、下划线或横杠）。事务内核对本场最新报价和可用筹码；同一会话读到的价格改变后要重新确认。成功返回最新页面及 receipt、replayed；近期同一账号同一笔可重取原回执，回执价格不代表此刻仍领先。过期、跨服、本人领先和超预算不接受新牌。
 - 时间由服务端划分，每 120 秒一场，每服独立，每人每场 30 枚。仅领先时占用筹码，结束时由最终领先记录归集图卡。没有虚拟货币转账、物品发放、商城库存变更或后台定时结算。
+
+### 不死光年 · 绘本探险（本地补写）
+
+- `GET /api/lightyear` 只给已登录、已进入同服公共场景 `lightyear` 的当前玩家，返回个人题面、星印顺序 `journal` 和本次会话/站台的 `ticket`。
+- `POST /api/lightyear/solve` 仅接收 `{ticket,chapter,answer}`。寻星镜 `lens` 选三颗双环星，鸟语铃 `chimes` 重现五声，送信 `letter` 从起点之后逐格提交（不得穿山、重走、漏信或跨行跳跃）。星门 `gate` 按个人获得的顺序提交前三枚星印的编号。索引均从 0 起。
+- 顺序和首次完成由服务器判断；答错返回 `correct:false`，已通过的同一页答对只重读。每盒号最多四条进度，跨站保留，不更改存档余额、任务、装备或邮包。

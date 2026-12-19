@@ -2566,6 +2566,43 @@
     ]
   },
   {
+    "id": "lightyear",
+    "name": "不死光年",
+    "signs": [
+      {
+        "id": "starLens",
+        "type": 0,
+        "label": "寻星镜"
+      },
+      {
+        "id": "starChimes",
+        "type": 0,
+        "label": "鸟语铃"
+      },
+      {
+        "id": "starLetter",
+        "type": 0,
+        "label": "爷爷的信"
+      },
+      {
+        "id": "starGate",
+        "type": 0,
+        "label": "星光之门"
+      },
+      {
+        "id": "starBook",
+        "type": 1,
+        "label": "回盒子书屋"
+      }
+    ],
+    "doors": [
+      {
+        "id": "starBook",
+        "to": "book"
+      }
+    ]
+  },
+  {
     "id": "tang",
     "name": "堂",
     "signs": [
