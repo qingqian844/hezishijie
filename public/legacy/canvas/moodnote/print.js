@@ -132,3 +132,12 @@ export async function printPhoto(p){
   ctx.fillText(day(p.takenAt).replaceAll('-','.'),0,9);ctx.restore();
   return paper;
 }
+
+// A transparent square for the painting room. Uses the very same fit and
+// vehicle layers as a camera print, without opening or consuming an album.
+export async function printPortrait({hat,skin,direction,paint}){
+  const {img,w,h}=await figure(JSON.stringify([hat,skin,direction,paint]));
+  const c=board(384,384),k=360/Math.max(w,h);
+  c.getContext('2d').drawImage(img,(384-w*k)/2,(384-h*k)/2,w*k,h*k);
+  return c;
+}

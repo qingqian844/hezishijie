@@ -91,7 +91,7 @@ test('树屋测试不接管成长剂、领证和收购；长假目的地与踢�
    const x=counter('growth',scene,'#paper-46');await x.reply(view(x));
    assert.ok(x.btn(label));assert.ok(!x.btn('趣题目录'));
  }
- for(const [issue,i,label,dest] of [['43',0,'去湿地踢球','pitch'],['46',0,'去乐园','park'],['46',1,'去湿地','wetland'],['46',2,'去书屋','library']]){
+ for(const [issue,i,label,dest] of [['28',0,'去感恩合影','thanks'],['43',0,'去湿地踢球','pitch'],['46',0,'去乐园','park'],['46',1,'去湿地','wetland'],['46',2,'去书屋','library']]){
    const x=counter('growth','treeHouse','#paper-'+issue);await x.reply(view(x));
    x.btn(x.root.BoxPandaSheets.find(row=>row.issue===issue).options[i][0]).click();
    assert.equal(x.messages.length,0);

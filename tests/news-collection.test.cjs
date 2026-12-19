@@ -204,8 +204,10 @@ test('画石头、填色仅在第 28 和 46 期提供，不把笔迹交给报纸
    node('historyNewsList').children[i].children[0].click();
    const open=['28','46'].includes(issue);
    assert.equal(node('newsDrawing').hidden,!open);node('newsDrawing').click();
-   node('historyReaderClose').click();node('newsDrawing').click();
+   assert.equal(node('newsGratitude').hidden,!['28','29'].includes(issue));node('newsGratitude').click();
+  node('historyReaderClose').click();node('newsDrawing').click();node('newsGratitude').click();
  }
- assert.deepEqual(messages.map(m=>m.issue),['28','46']);
- assert.ok(messages.every(m=>m.type==='box-world:news-drawing'&&Object.keys(m).length===3));
+ for(const [kind,issues] of [['drawing',['28','46']],['gratitude',['28','29']]])
+  assert.deepEqual(messages.filter(m=>m.type==='box-world:news-'+kind).map(m=>m.issue),issues);
+ assert.ok(messages.length===4&&messages.every(m=>Object.keys(m).length===3));
 });

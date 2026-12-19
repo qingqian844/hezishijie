@@ -662,11 +662,11 @@
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
       if(npcPageHidden||window.BoxScenes?.loading||scene!=='treeHouse'||actor.scene!==scene||
         !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        !/^canvas\/growth\/index\.html\?v=video-215(?:#(?:quiz|lab|book|paper-\d{2,8}))?$/.test(from))return;
-      const places={pitch:'7',park:'2',wetland:'7',library:'book'};
+        !/^canvas\/growth\/index\.html\?v=video-226(?:#(?:quiz|lab|book|paper-\d{2,8}))?$/.test(from))return;
+      const places={pitch:'7',park:'2',wetland:'7',library:'book',thanks:'paintingRoom'};
       if(!Object.hasOwn(places,v))return;
       closeFrame();stop();
-      return topTrip(places[v],v==='pitch'?()=>openYinweiFrame('canvas/soccer/index.html?v=video-208','多人足球','7'):null);
+      return topTrip(places[v],v==='thanks'?()=>window.onSceneHotspot('gratitudeWall'):v==='pitch'?()=>openYinweiFrame('canvas/soccer/index.html?v=video-208','多人足球','7'):null);
     }
     if(rule==='travel-gear'){
       const f=$('#game2 iframe'),here=npcSyncIdentity();
@@ -873,7 +873,7 @@
         if(v!==scene&&mapPermission(v)){closeFrame();return travelTo(v);}
         url='canvas/bhcatch/index.html';title='捕捉成长剂';
       }else if(v==='treeHouse'||v==='coffee2'||v==='townHall'){
-        url='canvas/growth/index.html?v=video-215';title=v==='treeHouse'?'合成成长剂':v==='coffee2'?'食品收购机':'身份证打印';
+        url='canvas/growth/index.html?v=video-226';title=v==='treeHouse'?'合成成长剂':v==='coffee2'?'食品收购机':'身份证打印';
       }else return;
     }else if(rule==='pearl'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/pearls/index.html'))return;
@@ -1239,7 +1239,7 @@
   function drawingDesk(mode,label){
     return openYinweiFrame('canvas/paint/index.html?v=video-218'+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
-  const newsUrl='local-news.html?v=video-225';
+  const newsUrl='local-news.html?v=video-226';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
   function openNewsArchive(){
@@ -1251,14 +1251,16 @@
   // Only the live, outer directory may invite a player to a named activity.
   // The digitised paper inside it stays offline. Never carry user-written text.
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon','box-world:news-auction','box-world:news-lightyear'].includes(e.data?.type))return;
+    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter','box-world:news-drawing','box-world:news-moon','box-world:news-auction','box-world:news-lightyear','box-world:news-gratitude'].includes(e.data?.type))return;
     const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz',letter=e.data.type==='box-world:news-letter';
     const drawing=e.data.type==='box-world:news-drawing',moon=e.data.type==='box-world:news-moon';
     const bidding=e.data.type==='box-world:news-auction',starlight=e.data.type==='box-world:news-lightyear';
+    const thanks=e.data.type==='box-world:news-gratitude';
+    if(thanks&&!['28','29'].includes(issue))return;
     if(starlight&&issue!=='46')return;
     if((moon||bidding)&&issue!=='45')return;
     if(drawing&&(!['28','46'].includes(issue)||topic!==undefined))return;
-    if(quiz||letter||drawing||moon||bidding||starlight){
+    if(quiz||letter||drawing||moon||bidding||starlight||thanks){
       if(!newsQuizIssues.has(issue)||topic!==undefined)return;
     }else if(typeof topic!=='string'||!Object.hasOwn(newsPrompts,topic)||newsPrompts[topic]!==issue)return;
     if(actor.scene!==scene||actor.scene!==target?.scene||actor.account!==target.account||actor.server!==target.server||
@@ -1271,15 +1273,16 @@
       if(frame===inside)closeFrame();else hide('news');
       stop();return openMoonTrail();
     }
-    const place=starlight?'lightyear':bidding?'pyramid':drawing?'paintingRoom':quiz?'treeHouse':'book',denied=mapPermission(place);
+    const place=starlight?'lightyear':bidding?'pyramid':(drawing||thanks)?'paintingRoom':quiz?'treeHouse':'book',denied=mapPermission(place);
     if(denied){modal('系统提示',denied);return;}
     if(frame===inside)closeFrame();else hide('news');
     stop();
     if(starlight)return travelTo(place);
+    if(thanks)return topTrip(place,()=>window.onSceneHotspot('gratitudeWall'));
     if(bidding)return topTrip(place,()=>window.onSceneHotspot('auctionHall'));
     if(drawing)return topTrip(place,()=>drawingDesk(issue==='28'?'stone':'color'));
     return topTrip(place,()=>quiz
-      ?openYinweiFrame('canvas/growth/index.html?v=video-215#paper-'+issue,'神叨叨研究所',place)
+      ?openYinweiFrame('canvas/growth/index.html?v=video-226#paper-'+issue,'神叨叨研究所',place)
       :openYinweiFrame('canvas/paint/story.html?v=video-214#'+topic,'投稿箱',place));
   });
   $('#openNews').onclick=()=>window.BoxCinema?window.BoxCinema.toggleMenu():openNewsArchive();
@@ -1630,7 +1633,7 @@
   }
   function openGrowth(key){
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
-    stop();return openYinweiFrame('canvas/growth/index.html?v=video-215#'+encodeURIComponent(key||'book'),name,scene);
+    stop();return openYinweiFrame('canvas/growth/index.html?v=video-226#'+encodeURIComponent(key||'book'),name,scene);
   }
   const memoryStops=['1','square','coffee','7','6'];
   function openMemory(){
@@ -1702,6 +1705,10 @@
       if(scene!=='lightyear')return;
       stop();
       return openYinweiFrame('canvas/lightyear/index.html?v=video-225#'+id.slice(4).toLowerCase(),'星页探险',scene);
+    }
+    if(id==='gratitudeWall'){
+      if(scene!=='paintingRoom')return;
+      stop();return openYinweiFrame('canvas/gratitude/index.html?v=video-226','感恩大合影',scene);
     }
     if(id==='auctionHall'){
       if(scene!=='pyramid')return;

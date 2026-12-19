@@ -57,7 +57,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       const duelPath=['/api/yinwei/duels','/api/yinwei/duels/action','/api/yinwei/duels/catalog'].includes(path);
       const gomokuRoomPath=['/api/gomoku/rooms','/api/gomoku/rooms/action'].includes(path);
       const drawGuessPath=['/api/drawguess/rooms','/api/drawguess/state','/api/drawguess/action'].includes(path);
-      const activityPath=['/api/lightyear','/api/lightyear/solve','/api/auction','/api/auction/bid','/api/scoreboard','/api/camera/action','/api/knights','/api/knights/action','/api/driving/cars','/api/driving/buy','/api/driving','/api/driving/action','/api/point24','/api/point24/action','/api/red-run','/api/red-run/action','/api/marbles','/api/marbles/action','/api/whisper','/api/whisper/action','/api/puzzle','/api/puzzle/action','/api/bee-king','/api/bee-king/action','/api/cherry','/api/cherry/action','/api/medals','/api/medals/action','/api/memory','/api/memory/action','/api/rally','/api/rally/action','/api/energy','/api/energy/action','/api/rally-mail','/api/rally-mail/action','/api/dart','/api/dart/action','/api/home-tree','/api/home-tree/action','/api/tiger-cat','/api/tiger-cat/action','/api/kung-fu','/api/kung-fu/action','/api/kunta-club','/api/kunta-club/action','/api/festival','/api/festival/action','/api/hat-skills/action','/api/arcade','/api/arcade/action','/api/echoes','/api/echoes/action','/api/rafts','/api/rafts/action','/api/island','/api/island/action','/api/growth','/api/growth/action','/api/crystal-ball','/api/crystal-ball/action','/api/pearls','/api/pearls/action','/api/transport','/api/transport/action','/api/kitchen','/api/kitchen/action','/api/spirits/treasure','/api/spirits/treasure/action','/api/topic','/api/topic/action','/api/story','/api/story/action','/api/reader/mook','/api/reader/hall','/api/reader/diy','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/heroes','/api/world-battles/action'].includes(path);
+      const activityPath=['/api/gratitude','/api/gratitude/action','/api/lightyear','/api/lightyear/solve','/api/auction','/api/auction/bid','/api/scoreboard','/api/camera/action','/api/knights','/api/knights/action','/api/driving/cars','/api/driving/buy','/api/driving','/api/driving/action','/api/point24','/api/point24/action','/api/red-run','/api/red-run/action','/api/marbles','/api/marbles/action','/api/whisper','/api/whisper/action','/api/puzzle','/api/puzzle/action','/api/bee-king','/api/bee-king/action','/api/cherry','/api/cherry/action','/api/medals','/api/medals/action','/api/memory','/api/memory/action','/api/rally','/api/rally/action','/api/energy','/api/energy/action','/api/rally-mail','/api/rally-mail/action','/api/dart','/api/dart/action','/api/home-tree','/api/home-tree/action','/api/tiger-cat','/api/tiger-cat/action','/api/kung-fu','/api/kung-fu/action','/api/kunta-club','/api/kunta-club/action','/api/festival','/api/festival/action','/api/hat-skills/action','/api/arcade','/api/arcade/action','/api/echoes','/api/echoes/action','/api/rafts','/api/rafts/action','/api/island','/api/island/action','/api/growth','/api/growth/action','/api/crystal-ball','/api/crystal-ball/action','/api/pearls','/api/pearls/action','/api/transport','/api/transport/action','/api/kitchen','/api/kitchen/action','/api/spirits/treasure','/api/spirits/treasure/action','/api/topic','/api/topic/action','/api/story','/api/story/action','/api/reader/mook','/api/reader/hall','/api/reader/diy','/api/reader/read','/api/paint','/api/paint/action','/api/oasis','/api/oasis/action','/api/antguard','/api/antguard/action','/api/alchemy','/api/alchemy/action','/api/bhcatch','/api/bhcatch/action','/api/world-battles','/api/world-battles/heroes','/api/world-battles/action'].includes(path);
       const teamActivityPath=['/api/teams/growth','/api/teams/growth/action','/api/teams/chat','/api/teams/chat/send','/api/teams/chat/read','/api/teams/combat','/api/teams/combat/action'].includes(path);
       throttle(drawGuessPath?`drawguess-ip:${ip}`:gomokuRoomPath?`gomoku-room-ip:${ip}`:duelPath?`duel-ip:${ip}`:(activityPath||teamActivityPath)?`activity-ip:${ip}`:`all:${ip}`,{limit:drawGuessPath?9000:gomokuRoomPath||duelPath?2400:(activityPath||teamActivityPath)?3600:300,windowMs:60000});
       if(!['GET','HEAD'].includes(method))sameOrigin(req);
@@ -180,6 +180,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/energy':['GET'],'/api/energy/action':['POST']});
       Object.assign(routes,{'/api/rally-mail':['GET'],'/api/rally-mail/action':['POST']});
       Object.assign(routes,{'/api/auction':['GET'],'/api/auction/bid':['POST']});
+      Object.assign(routes,{'/api/gratitude':['GET'],'/api/gratitude/action':['POST']});
       Object.assign(routes,{'/api/lightyear':['GET'],'/api/lightyear/solve':['POST']});
       Object.assign(routes,{'/api/dart':['GET'],'/api/dart/action':['POST']});
       Object.assign(routes,{'/api/home-tree':['GET'],'/api/home-tree/action':['POST']});
@@ -333,6 +334,13 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         if(path==='/api/parties'){
           throttle(`party-read:${account}`,{limit:90,windowMs:60000});json(res,200,store.getParties(account,options));return true;
         }
+      }
+      if(path==='/api/gratitude'){
+        const q=new URL(req.url,'http://local').searchParams;
+        if(q.size&&(q.size!==1||!/^[1-9][0-9]{0,7}$/.test(q.get('page')||'')))
+          throw new ApiError(400,'GRATITUDE_PAGE','合影只接受页数。');
+        throttle('gratitude-read:'+account,{limit:60,windowMs:60000});
+        json(res,200,store.getGratitude(account,{sessionId:session.sessionId},Number(q.get('page')||1)));return true;
       }
       if(path==='/api/camera'){
         const params=new URL(req.url,'http://local').searchParams;
@@ -677,6 +685,10 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       else if(path==='/api/energy/action'){
         throttle(`energy-write:${account}`,{limit:45,windowMs:60000});
         result=store.energyAction(account,body,{sessionId:session.sessionId});
+      }
+      else if(path==='/api/gratitude/action'){
+        throttle('gratitude:'+account,{limit:36,windowMs:60000});
+        result=store.gratitudeAction(account,body,{sessionId:session.sessionId});
       }
       else if(path==='/api/lightyear/solve'){
         throttle(`lightyear:${account}`,{limit:36,windowMs:60000});

@@ -1014,6 +1014,11 @@
         "id": "doodleShow",
         "type": 0,
         "label": "涂鸦展示"
+      },
+      {
+        "id": "gratitudeWall",
+        "type": 0,
+        "label": "感恩大合影"
       }
     ],
     "doors": [

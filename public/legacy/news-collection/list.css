@@ -47,3 +47,6 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
 #historyReaderHeader:has(#newsLightyear:not([hidden])){gap:4px}
 #historyReaderHeader:has(#newsLightyear:not([hidden])) button{padding-inline:5px}
 #historyReaderHeader:has(#newsLightyear:not([hidden])) #historyReaderTitle{min-width:92px}
+
+#historyReaderHeader #newsGratitude{background:#26594b;color:#fff3c1;border-color:#123e2e;font-weight:bold}
+#historyReaderHeader #newsGratitude[hidden]{display:none}

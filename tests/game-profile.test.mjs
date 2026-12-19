@@ -786,7 +786,7 @@ test('商城出行只定位指定装备，不接受其他子页、过期角色�
 });
 
 test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋再打开，不能直接投稿',async()=>{
- const file='local-news.html?v=video-225';
+ const file='local-news.html?v=video-226';
  for(const [issue,topic] of [['45','moon'],['46','dream'],['46','holiday'],['20100901','school']]){
    const {scope,e,frame}=sagaRoute(file,'book');
    const data={type:'box-world:story-prompt',issue,topic,target:{account:e.serverProfile.account,server:3,scene:'book'}};
@@ -806,7 +806,7 @@ test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋�
 test('往期盒报只能打开真实刊号的神叨叨剪报，须抵达树屋且核对存档',async()=>{
  const catalog=JSON.parse(fs.readFileSync('public/legacy/news-collection/issues.json','utf8')).issues;
  for(const {issue} of catalog){
-   const {scope,e,frame}=sagaRoute('local-news.html?v=video-225','book');
+   const {scope,e,frame}=sagaRoute('local-news.html?v=video-226','book');
    const data={type:'box-world:news-quiz',issue,target:{account:e.serverProfile.account,server:3,scene:'book'}};
    const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
      origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
@@ -818,22 +818,22 @@ test('往期盒报只能打开真实刊号的神叨叨剪报，须抵达树屋�
    e.ctx.BoxOnline.room.scene='treeHouse';scope.signal();
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'treeHouse'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/growth/index.html?v=video-215#paper-'+issue);
+   assert.equal(scope.frame()?.src,'canvas/growth/index.html?v=video-226#paper-'+issue);
  }
 });
-test('神叨叨只允许树屋内四种受限路线，不自动开球或更换装扮',async()=>{
- const src='canvas/growth/index.html?v=video-215#paper-46';
- for(const [place,room] of [['pitch','7'],['park','2'],['wetland','7'],['library','book']]){
+test('神叨叨只允许树屋内五种受限路线，不自动开球或更换装扮',async()=>{
+ const src='canvas/growth/index.html?v=video-226#paper-46';
+ for(const [place,room] of [['thanks','paintingRoom'],['pitch','7'],['park','2'],['wetland','7'],['library','book']]){
    const {scope,e,frame,send}=sagaRoute(src,'treeHouse','panda');
    e.ctx.BoxScenes.scenes[room]={};
    send('constructor');send('7');send('mall');send('treeHouse');send('mine');
    assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
    send(place);assert.equal(e.ctx.BoxScenes.current,room);assert.ok(frame.removed);assert.equal(e.requests.length,0);
    e.ctx.BoxOnline.room.scene=room;scope.signal();
-   if(place!=='pitch'){assert.equal(e.requests.length,0);continue;}
+   if(place!=='pitch'&&place!=='thanks'){assert.equal(e.requests.length,0);continue;}
    assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/soccer/index.html?v=video-208');
+   assert.equal(scope.frame()?.src,place==='thanks'?'canvas/gratitude/index.html?v=video-226':'canvas/soccer/index.html?v=video-208');
  }
  for(const [where,path] of [['book',src],['treeHouse','canvas/paint/story.html'],['4','canvas/growth/index.html']]){
    const {scope,frame,send}=sagaRoute(path,where,'panda');send('pitch');assert.equal(scope.frame(),frame);
@@ -841,7 +841,7 @@ test('神叨叨只允许树屋内四种受限路线，不自动开球或更换�
 });
 
 test('给盒报留言独立覆在原刊上，关闭保留报页，不响应旧窗口或未知刊号',()=>{
- const {e,scope,frame}=sagaRoute('local-news.html?v=video-225','book');
+ const {e,scope,frame}=sagaRoute('local-news.html?v=video-226','book');
  const map=e.node('#mapContainer'),game=e.node('#game2');
  const compose=()=>map.children.find(c=>c.title==='盒子信箱');
  const send=(issue='46',source=frame.contentWindow)=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -860,8 +860,8 @@ test('给盒报留言独立覆在原刊上，关闭保留报页，不响应旧�
 test('创意工厂画石头和两期盒报的画纸只在真正到达画室时开启，不能自动交稿',async()=>{
  for(const [from,file,issue,mode] of [
   ['factory','canvas/paint/reader.html?v=video-217#diy','','stone'],
-  ['book','local-news.html?v=video-225','28','stone'],
-  ['book','local-news.html?v=video-225','46','color']
+  ['book','local-news.html?v=video-226','28','stone'],
+  ['book','local-news.html?v=video-226','46','color']
  ]){
    const {e,scope,frame}=sagaRoute(file,from,'diy');e.ctx.BoxScenes.scenes.paintingRoom={};
    const target={account:e.serverProfile.account,server:3,scene:from};
@@ -934,7 +934,7 @@ test('顶栏 · 牛盒榜由学院进入，同服本人操作才启动答题，�
 
 test('盒报 · 仅第 45 期能开启万题寻兔，返回牛盒榜、答题、城东或书屋都须验证来源',async()=>{
   const file='canvas/bulls/index.html?v=video-222',trip=file+'#moon';
-  const {e,frame,scope}=sagaRoute('local-news.html?v=video-225','book');
+  const {e,frame,scope}=sagaRoute('local-news.html?v=video-226','book');
   const data={type:'box-world:news-moon',issue:'45',target:{account:e.serverProfile.account,server:3,scene:'book'}};
   const open=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
     origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
@@ -960,7 +960,7 @@ test('盒报 · 仅第 45 期能开启万题寻兔，返回牛盒榜、答题、
 });
 
 test('金字塔 · 第四十五期从书屋读到拍卖须知；只允许同场当前拍卖行转去赛特的魔球',async()=>{
-  const {e,frame,scope}=sagaRoute('local-news.html?v=video-225','book');
+  const {e,frame,scope}=sagaRoute('local-news.html?v=video-226','book');
   e.ctx.BoxScenes.scenes.pyramid={};
   const data={type:'box-world:news-auction',issue:'45',target:{account:e.serverProfile.account,server:3,scene:'book'}};
   const open=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -979,13 +979,13 @@ test('金字塔 · 第四十五期从书屋读到拍卖须知；只允许同场�
   x.e.ctx.swal=options=>{assert.match(options.text,/赛特的魔球/);return Promise.resolve(true);};
   x.send('zuma');await flush();
   assert.equal(x.scope.frame()?.src,'canvas/zuma/index.html');
-  for(const [file,room] of [[url,'book'],[url+'#a','pyramid'],['local-news.html?v=video-225','pyramid']]){
+  for(const [file,room] of [[url,'book'],[url+'#a','pyramid'],['local-news.html?v=video-226','pyramid']]){
     const bad=sagaRoute(file,room,'auction');bad.send('zuma');await flush();assert.equal(bad.scope.frame(),bad.frame);
   }
 });
 
 test('绘本 · 只有第四十六期当前读报窗口能把本人送去不死光年，不替玩家解题',()=>{
-  const {e,frame,scope}=sagaRoute('local-news.html?v=video-225','book');
+  const {e,frame,scope}=sagaRoute('local-news.html?v=video-226','book');
   e.ctx.BoxScenes.scenes.lightyear={};
   const data={type:'box-world:news-lightyear',issue:'46',target:{account:e.serverProfile.account,server:3,scene:'book'}};
   const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
@@ -994,4 +994,21 @@ test('绘本 · 只有第四十六期当前读报窗口能把本人送去不死�
   assert.equal(scope.frame(),frame);
   emit();emit();
   assert.equal(e.ctx.BoxScenes.current,'lightyear');assert.equal(e.requests.length,0);
+});
+
+test('感恩大合影只允许 28、29 期当页从书屋转到画室，进入不代替报名',async()=>{
+ for(const issue of ['28','29']){
+  const {e,frame,scope}=sagaRoute('local-news.html?v=video-226','book');
+  e.ctx.BoxScenes.scenes.paintingRoom={};
+  const data={type:'box-world:news-gratitude',issue,target:{account:e.serverProfile.account,server:3,scene:'book'}};
+  const emit=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+   origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
+  emit({issue:28});emit({issue:'46'});emit({topic:'moon'});emit({target:{...data.target,server:9}});emit({},{source:{}});
+  assert.equal(scope.frame(),frame);emit();emit();
+  assert.equal(e.ctx.BoxScenes.current,'paintingRoom');assert.equal(e.requests.length,0);
+  e.ctx.BoxOnline.room.scene='paintingRoom';scope.signal();
+  assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:'paintingRoom'}});await flush();
+  assert.equal(scope.frame()?.src,'canvas/gratitude/index.html?v=video-226');
+ }
 });

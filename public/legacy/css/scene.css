@@ -1153,3 +1153,10 @@
 }
 @keyframes dutyFloat{to{transform:translate(-50%,-5px)}}
 @media(prefers-reduced-motion:reduce){#mapContainer>.duty-marker{animation:none}}
+
+/* Write on the existing painting-room blackboard, clear of the paint pots. */
+#mapContainer>#gratitudeWall{position:absolute;left:891px;top:286px;width:119px;height:102px;z-index:181;
+  box-sizing:border-box;padding:10px 0 23px;text-align:center;cursor:pointer;color:#fff2ac;
+  font:700 20px/1.32 KaiTi,STKaiti,serif;letter-spacing:1px;text-shadow:0 2px 2px #162a24}
+#mapContainer>#gratitudeWall:before{content:'— ♥ —';display:block;color:#ffaaa0}
+#mapContainer>#gratitudeWall:is(:hover,:focus-visible){color:white;outline:3px solid #ffdf86;outline-offset:-3px}

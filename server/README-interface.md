@@ -265,3 +265,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `GET /api/lightyear` 只给已登录、已进入同服公共场景 `lightyear` 的当前玩家，返回个人题面、星印顺序 `journal` 和本次会话/站台的 `ticket`。
 - `POST /api/lightyear/solve` 仅接收 `{ticket,chapter,answer}`。寻星镜 `lens` 选三颗双环星，鸟语铃 `chimes` 重现五声，送信 `letter` 从起点之后逐格提交（不得穿山、重走、漏信或跨行跳跃）。星门 `gate` 按个人获得的顺序提交前三枚星印的编号。索引均从 0 起。
 - 顺序和首次完成由服务器判断；答错返回 `correct:false`，已通过的同一页答对只重读。每盒号最多四条进度，跨站保留，不更改存档余额、任务、装备或邮包。
+
+### 画室 · 感恩大合影（第 28、29 期本地新编）
+
+- `GET /api/gratitude?page=1` 要求登录并在同服公共画室。每页八张、最新在前。返回本人的 `look`、`mine`、`ticket`，本服可见合影 `cards` 和三类贴纸首位 `best`（平票先参加优先）。不返回他人盒号、昵称、房间或相册。
+- `POST /api/gratitude/action` 需要同会话、站台、当前装扮和操作版本对应的 `ticket`。参加 `{action:"join",confirm:true,direction:2..4,word:0..5}` 只存服务端当前游戏装扮、朝向和固定感谢语编号，不上传图片，不读相册。每个盒号一张；在任一服的画室可用 `{action:"remove",id}` 撤下本人合影，连同收到的贴纸一起删除。
+- `{action:"heart",id,kind:0..3,page}`：为本服他人的一张合影选一枚暖心、俏皮或惊喜贴纸（1–3），0 为收回。双向屏蔽对合影和计票都生效。无奖品，不改变玩家存档。

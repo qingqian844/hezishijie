@@ -87,6 +87,7 @@
         const [choice,body]=row.options[reply];
         copy.append(el('b','你选了「'+choice+'」'),el('p',body));
         note('想看看另一种回答吗？可以重选，也可以接着读下一期。');
+        if(row.issue==='28')button(nav,'去感恩合影',()=>go('thanks','panda'),'accept');
         if(row.issue==='43')button(nav,'去湿地踢球',()=>go('pitch','panda'),'accept');
         if(row.issue==='46'){
           const [where,name]=[['park','去乐园'],['wetland','去湿地'],['library','去书屋']][reply];
