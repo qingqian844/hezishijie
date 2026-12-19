@@ -275,6 +275,16 @@
         layer.onclick = event => event.stopPropagation();
         get("mapContainer").append(layer);
         connectGuide(layer, booth, hint);
+        if(window.BoxFleaMarket?.openGrid){
+            const search=document.createElement("button");
+            search.id="fleaFind";search.type="button";search.textContent="格子铺找货";
+            search.title="查找本服在售的装备、道具和家具";
+            search.onclick=event=>{
+                event.stopPropagation();
+                if(current==="shichang"&&layer===get("fleaMap"))void window.BoxFleaMarket.openGrid();
+            };
+            layer.append(search);
+        }
         hintTimer = setTimeout(() => hint.classList.add("out"), 6000);
         const animation = makeStars(stars, foreground);
         const loop = time => {

@@ -27,16 +27,16 @@
 .flea-market-grid-shelf{left:335px;top:101px;width:382px;height:460px;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,140px)}
 .flea-market-tile{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #e5cb9077;border-radius:7px;background:#fcebc51c;color:#fff2cb!important;padding:4px;overflow:hidden}
 .flea-market-tile:hover:enabled{background:#fcebc533;border-color:#fff3ad}
-.flea-market-icon{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}
+#fleaMarketLayer .flea-market-icon{width:56px;height:56px;margin:0;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}
 .flea-market-icon-empty{display:flex;align-items:center;justify-content:center;font-size:12px}
 .flea-market-item-name{font-size:12px;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .flea-market-item-count{font-size:12px;white-space:nowrap}
-.flea-market-grid-inventory .flea-market-icon{height:42px;width:42px}
+#fleaMarketLayer .flea-market-grid-inventory .flea-market-icon{height:42px;width:42px}
 .flea-market-grid-inventory .flea-market-item-count{font-size:11px}
 .flea-market-empty{color:#fff0cf;text-align:center;grid-column:1/-1;margin-top:100px;text-shadow:0 1px 2px #281906}
 .flea-market-seller{position:absolute;display:flex;justify-content:center;align-items:center;font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .flea-market-buy-detail{position:absolute;left:35px;top:134px;width:234px;height:201px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
-.flea-market-big-icon{width:144px;height:144px;object-fit:contain;display:flex;align-items:center;justify-content:center}
+#fleaMarketLayer .flea-market-big-icon{width:144px;height:144px;margin:0;object-fit:contain;display:flex;align-items:center;justify-content:center}
 .flea-market-bubble{position:absolute;font-size:15px;display:flex;align-items:flex-start;justify-content:center;padding-top:10px;color:#453321;pointer-events:none}
 .flea-market-quantity{position:absolute;background:#fffdf7;color:#634623;text-align:center;border:0;border-radius:5px;font-size:20px;font-weight:bold;padding:0 3px;outline-offset:2px}
 .flea-market-total{position:absolute;display:flex;align-items:center;justify-content:center;font-size:16px;text-align:center;line-height:1.3;padding:4px;color:#594319}
@@ -69,3 +69,35 @@
 .flea-market-craft-atlas{display:block;background:url(life/episode2/craft-icons-v1.png) no-repeat;background-size:400% 200%}
 .flea-market-icon-unavailable{display:none}
 .flea-market-own .flea-market-cash{left:15px;top:545px;width:220px;height:27px;font-size:13px;justify-content:flex-start;padding-left:8px;background:#ead2a8;border-radius:5px}
+
+/* Read-only same-server grid. The booth panels keep their original geometry. */
+.flea-grid-panel{left:105px;top:46px;width:814px;height:509px;border:5px solid #855034;border-radius:23px;background:#ffe8ac;box-shadow:0 6px #563729,0 14px 28px #100b2180,inset 0 0 0 3px #fff7dc;padding:11px 16px;color:#593817}
+.flea-grid-top,.flea-grid-filters,.flea-grid-pages{display:flex;align-items:center;gap:9px}
+.flea-grid-top{border-bottom:2px dashed #ce985d;padding:0 0 9px}
+.flea-grid-top h2{margin:0 auto 0 5px;font-size:25px;font-weight:bold}
+#fleaMarketLayer :is(.flea-grid-top,.flea-grid-filters,.flea-grid-pages) button,#fleaMarketLayer .flea-grid-back{font:700 15px/20px "Microsoft YaHei",sans-serif;color:#673a1a;background:linear-gradient(#fffbe4,#ffca71);border:2px solid #bc773c;border-radius:12px;box-shadow:0 2px #995523;cursor:pointer;padding:5px 10px;white-space:nowrap}
+#fleaMarketLayer .flea-grid-top button{padding:7px 22px;font-size:17px}
+#fleaMarketLayer .flea-grid-top .flea-grid-close{margin-left:auto;background:linear-gradient(#ffb570,#df5035);color:white;border-color:#a53e22;font-size:15px;padding:6px 12px}
+#fleaMarketLayer .flea-grid-tab[aria-pressed=true],#fleaMarketLayer .flea-grid-filters .flea-grid-go{color:white;background:linear-gradient(#338378,#12645f);border-color:#115653;box-shadow:0 2px #115653}
+.flea-grid-filters{padding-top:10px;gap:6px}
+#fleaMarketLayer .flea-grid-filters button{padding:5px 9px;font-size:14px}
+.flea-grid-search{font:15px "Microsoft YaHei",sans-serif;color:#492607;background:#fffcf3;min-width:110px;flex:1;height:35px;padding:2px 9px;border:2px solid #ba8648;border-radius:10px}
+.flea-grid-info{height:32px;line-height:32px;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.flea-grid-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,139px);gap:9px;background:#8e583b;box-shadow:0 3px #d79756 inset;padding:10px;border-radius:14px}
+.flea-grid-empty{color:#fff4d8;font-size:17px;grid-column:1/-1;grid-row:1/3;align-self:center;text-align:center}
+.flea-grid-offer{position:relative;border:2px solid #d4ac65;padding:7px 6px;background:linear-gradient(#fffdf4,#ffe3a4);border-radius:11px;color:#533106;cursor:pointer;display:flex;align-items:center;flex-direction:column;gap:3px;box-shadow:0 3px #5c361e}
+#fleaMarketLayer .flea-grid-offer .flea-market-icon{width:46px;height:46px;flex:none;align-self:flex-start;margin:0 0 0 10px}
+.flea-grid-offer .flea-market-icon-unavailable{display:block}
+.flea-grid-offer .flea-market-icon-unavailable:before{display:block;content:'◇';font-size:32px;color:#b4703c}
+.flea-grid-offer b{font:bold 15px/20px "Microsoft YaHei";max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flea-grid-offer small{position:absolute;top:18px;right:6px;border-radius:6px;background:#fff5d9e8;font-size:11px;padding:1px 4px}
+.flea-grid-amount{font-weight:bold;font-size:14px;color:#a83916}
+.flea-grid-address{margin-top:auto;font-size:13px;background:#975328;border-radius:8px;width:100%;line-height:23px;color:white}
+.flea-grid-pages{margin-top:10px;justify-content:center}
+.flea-grid-pages b{min-width:76px;text-align:center}
+.flea-grid-reload{position:absolute;right:22px}
+.flea-grid-pages button:disabled,.flea-grid-back:disabled{cursor:default;opacity:.5}
+#fleaMarketLayer .flea-grid-back{position:absolute;top:89px;right:9px;width:95px;white-space:nowrap;line-height:22px;font-size:15px;padding:7px 2px;z-index:2}
+.flea-grid-panel button:not(:disabled):hover,.flea-grid-back:enabled:hover{filter:brightness(1.1)}
+.flea-grid-panel :focus-visible,.flea-grid-back:focus-visible,.flea-market-tile[data-located=true]{outline:3px solid #1ebbb4;outline-offset:1px}
+.flea-market-tile[data-located=true]{background:#fae69052;outline-color:#ffe472}

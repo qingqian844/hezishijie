@@ -122,3 +122,6 @@
 #fleaZone .fz-slot[data-mine="true"] .fz-label{background:#ffed8e;color:#573200;box-shadow:0 0 0 2px #a06b1d}
 #fleaZone .fz-slot[data-mine="true"] .fz-label::before{content:"★ ";color:#a34400}
 @media(prefers-reduced-motion:reduce){#fleaMap .flea-mine>i{animation:none}}
+
+#fleaMap #fleaFind{position:absolute;z-index:70;left:636px;top:75px;padding:8px 13px;border:3px solid #fcdfa1;border-radius:16px 16px 16px 3px;box-shadow:0 3px #955024,inset 0 2px #fff6bc;background:linear-gradient(#ffe770,#ffae37);font:bold 16px/20px "Microsoft YaHei",sans-serif;color:#66390c;cursor:pointer}
+#fleaMap #fleaFind:hover{filter:brightness(1.13)}

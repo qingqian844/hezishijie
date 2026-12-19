@@ -14,8 +14,8 @@
     {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-140']},
     {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-139']},
     {rooms:['towerHall',...Array.from({length:8},(_,i)=>'tower'+(2+i)+'F')],id:'tower',title:'使命之塔',files:['local-tower.css?v=video-124']},
-    {rooms:marketRooms,id:'flea',title:'跳蚤市场',files:['local-flea.css?v=video-123']},
-    {rooms:marketRooms,id:'fleaMarket',title:'摊位',files:['local-flea-market.css']},
+    {rooms:marketRooms,id:'flea',title:'跳蚤市场',files:['local-flea.css?v=video-229']},
+    {rooms:marketRooms,id:'fleaMarket',title:'摊位',files:['local-flea-market.css?v=video-229']},
     {rooms:['ranch'],id:'oath',title:'桃园结义',files:['local-oath.css?v=video-43']},
     {rooms:['home','homeEarly'],id:'dream',title:'梦想之藤',files:['local-dream.css?v=video-132']},
     {rooms:['home','homeEarly'],id:'welcome',title:'欢迎回家',files:['local-home-welcome.css?v=video-59']},
@@ -56,8 +56,8 @@
   function styleJobs(scene){
     const jobs=groups.filter(g=>g.rooms.includes(scene)).flatMap(loadGroup);
     if(marketRooms.includes(scene)&&root.document.getElementById('fleaStylesAnchor'))jobs.push(
-      loadActivity('local-flea.js?v=video-123','BoxFlea','跳蚤市场','sceneChanged'),
-      loadActivity('local-flea-market.js?v=video-123','BoxFleaMarket','摊位','init')
+      loadActivity('local-flea.js?v=video-229','BoxFlea','跳蚤市场','sceneChanged'),
+      loadActivity('local-flea-market.js?v=video-229','BoxFleaMarket','摊位','init')
     );
     if(fieldRooms.includes(scene)&&root.document.getElementById('fieldStylesAnchor')){
       jobs.push(loadActivity('local-station-interactions.js?v=video-157','BoxStationInteractions','物件互动','init'));

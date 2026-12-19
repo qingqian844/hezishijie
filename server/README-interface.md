@@ -172,6 +172,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 家具初始真实库存为空。购买以恢复目录的服务器价格扣款，并按旧背包 `[id,name,0,"Infinity"]` 结构每件保存一行。`home.inventory` 汇总 `{itemId,owned,available}`；已摆放的量从 available 扣除。placement 为 `{id,itemId,x,y,rotation,room}`，x/y 是家具底部中央的舞台锚点，范围 x=80–930、y=260–540；朝向仅 0/180。支持 mushroom1/garden1/bear1/strawberry1 四个房间，默认 mushroom1；仓库总计最多 200 件、每房最多 32 件。buy/place/move/store 分别为购买/摆放/移动或转向/收回，保存与每次操作同时完成。
 
+跳蚤市场分区图内，`GET /api/flea/grid?shop=gear` 按当前账号所在服只读查询在售货物。shop 取 gear（caps、transports）、props（items、gems）、room（furniture）。可选 category（对应分类或 all）、sort（price 单价升序 / new 新上架）、page（从 1 开始，每页 8 项）及 q（最多 24 字的商品名或编号片段）。不传摊主资料、背包、交易凭据；不记任务进度，不接受跨服参数。选中商品需要真实到厅，按原流程打开摊位、核对当前库存与价格、二次确认购买。
+
 房主在自家房间内读取的 `home.market` 提供租金、时段、单价上限与个人 `stall`（未租为 null，不向访客返回）。`POST /api/home/action` 的 `sellFurniture` 分支接收 `{action,room,itemId,placementId?,stallId,zone,unitPrice,expectedVersion,requestId}`，其中 `expectedVersion` 取自 `market.stall.version`。不带摆放编号只上架空闲家具一件，带编号只收回该房间的指定件。校验同服本人摊位，使用跳蚤市场原有的货架、托管、价格限制和交易结算，不写入进厅回执。成功返回 `homeListing`、最新房间与角色；重复同票同单只读取回执。若号厅版本已变化，按 `FLEA_STALE` 刷新房间再确认。
 
 赠礼在一个 `BEGIN IMMEDIATE` 内检查真实收件人、双方容量与可用量，扣发送方库存并立即入接收方库存，同时保存寄语和礼物记录；不是点收件后再发物品。不能赠送摆放中占用的量，寄语最多 120 字，不接受控制字符。收件箱只更改阅读状态，不能反复领取。变更同时通过 onProfile 通知双方；接收方完整 profile 只用于服务器通知，不返回给发送方。

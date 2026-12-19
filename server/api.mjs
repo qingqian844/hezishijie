@@ -161,7 +161,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/box-crystals':['GET'],'/api/box-crystals/exchange':['POST']});
       Object.assign(routes,{'/api/garage/pk':['GET'],'/api/garage/pk/action':['POST'],'/api/garage/pk/catalog':['GET']});
       Object.assign(routes,{'/api/garage/workshop':['GET'],'/api/garage/workshop/action':['POST'],'/api/garage/workshop/catalog':['GET']});
-      Object.assign(routes,{'/api/flea/directory':['GET'],'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
+      Object.assign(routes,{'/api/flea/directory':['GET'],'/api/flea/grid':['GET'],'/api/flea':['GET'],'/api/flea/action':['POST'],'/api/flea/catalog':['GET']});
       Object.assign(routes,{'/api/knowledge':['GET'],'/api/knowledge/board':['GET'],'/api/knowledge/moon':['GET'],'/api/knowledge/answer':['POST'],'/api/citizen/birth':['GET'],'/api/citizen/birth/claim':['POST'],'/api/citizen/birth/gift':['POST'],'/api/craft':['GET'],'/api/craft/make':['POST'],'/api/craft/buy':['POST'],'/api/craft/catalog':['GET']});
       Object.assign(routes,{'/api/spirits':['GET'],'/api/spirits/action':['POST'],'/api/spirits/egg':['POST'],'/api/spirits/catalog':['GET']});
       Object.assign(routes,{'/api/camera':['GET'],'/api/camera/action':['POST']});
@@ -430,6 +430,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path.startsWith('/api/library/')&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','阅读请求不接受查询字段');
       if(path==='/api/library/catalog'){json(res,200,store.libraryCatalog());return true;}
       if(['/api/citizen/birth/claim','/api/citizen/birth/gift'].includes(path)&&[...new URL(req.url,'http://local').searchParams.keys()].length)throw new ApiError(400,'UNKNOWN_FIELD','领取请求包含不允许的查询字段');
+      if(path==='/api/flea/grid'){
+        throttle(`flea-grid:${account}`,{limit:90,windowMs:60000});
+        if(new Set(fleaQuery.keys()).size!==fleaQuery.size)throw new ApiError(400,'FLEA_QUERY','格子铺查询字段不能重复');
+        json(res,200,store.getFleaGrid(account,Object.fromEntries(fleaQuery)));return true;
+      }
       if(path==='/api/flea/directory'){throttle(`flea-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getFleaDirectory(account));return true;}
       if(path==='/api/flea'){throttle(`flea-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getFlea(account,Number(fleaQuery.get('zone'))));return true;}
       if(path==='/api/garage/workshop'){throttle(`garage-workshop-read:${account}`,{limit:240,windowMs:60000});json(res,200,store.getGarageWorkshop(account));return true;}

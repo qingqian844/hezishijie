@@ -1,4 +1,4 @@
-import {isMiddleCar} from './transport-rules.mjs';
+import {MIDDLE_CARS} from './transport-rules.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {adjustWorldItems,ammoType,itemCount} from './world-ammo.mjs';
 import {islandItem} from './island-catalog.mjs';
@@ -10,8 +10,9 @@ import {ApiError,requireAccount} from './auth.mjs';
 import {FLEA_RULES as R,fleaCatalog,fleaRentOpen,fleaItemIdentity,fleaItemDescriptor} from './flea-catalog.mjs';
 // Hold back licence cards and race-track exclusives from new listings and
 // sales. Keep the descriptor intact so legacy consignments can be reclaimed.
-const trackOnly=(category,itemId)=>category==='items'?['drivingLicense','12054','12072'].includes(itemId):
-  (category==='caps'||category==='transports')&&isMiddleCar(itemId);
+const documents=['drivingLicense','12054','12072'],trackCars=MIDDLE_CARS.map(car=>car.id);
+const trackOnly=(category,itemId)=>category==='items'?documents.includes(itemId):
+  (category==='caps'||category==='transports')&&trackCars.includes(String(itemId));
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const canonical=value=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':value&&typeof value==='object'?'{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical(value[key])).join(',')+'}':JSON.stringify(value);
 const hash=body=>createHash('sha256').update(canonical(body)).digest('hex');
@@ -44,7 +45,8 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
  CREATE UNIQUE INDEX IF NOT EXISTS flea_slot_active ON flea_stalls(server,zone,slot) WHERE released_at IS NULL;
  CREATE UNIQUE INDEX IF NOT EXISTS flea_owner_active ON flea_stalls(owner) WHERE released_at IS NULL;
  CREATE TABLE IF NOT EXISTS flea_listings(listing_id TEXT PRIMARY KEY,stall_id TEXT NOT NULL REFERENCES flea_stalls(stall_id),category TEXT NOT NULL CHECK(category IN ('items','gems','furniture','caps','transports')),item_id TEXT NOT NULL,name TEXT NOT NULL,icon TEXT,quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 100),remaining INTEGER NOT NULL CHECK(remaining BETWEEN 0 AND quantity),unit_price INTEGER NOT NULL CHECK(unit_price BETWEEN 1 AND 1000000),version INTEGER NOT NULL CHECK(version>=1),status TEXT NOT NULL CHECK(status IN ('active','soldOut','withdrawn')),data TEXT NOT NULL CHECK(json_valid(data)),created_at INTEGER NOT NULL) STRICT;
- CREATE TABLE IF NOT EXISTS flea_zone_versions(server INTEGER NOT NULL,zone INTEGER NOT NULL,version INTEGER NOT NULL CHECK(version>=0),PRIMARY KEY(server,zone)) STRICT;
+ CREATE INDEX IF NOT EXISTS flea_grid_stock ON flea_listings(stall_id,category) WHERE status='active' AND remaining>0;
+  CREATE TABLE IF NOT EXISTS flea_zone_versions(server INTEGER NOT NULL,zone INTEGER NOT NULL,version INTEGER NOT NULL CHECK(version>=0),PRIMARY KEY(server,zone)) STRICT;
  CREATE TABLE IF NOT EXISTS flea_open_receipts(receipt_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account),kind TEXT NOT NULL CHECK(kind IN ('stall','shelf')),server INTEGER NOT NULL CHECK(server BETWEEN 1 AND 120),zone INTEGER NOT NULL CHECK(zone BETWEEN 1 AND 50),slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 20),stall_id TEXT REFERENCES flea_stalls(stall_id),owner TEXT REFERENCES users(account),created_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
  CREATE TABLE IF NOT EXISTS flea_sales(sale_id TEXT PRIMARY KEY,listing_id TEXT NOT NULL REFERENCES flea_listings(listing_id),buyer TEXT NOT NULL REFERENCES users(account),seller TEXT NOT NULL REFERENCES users(account),quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 100),unit_price INTEGER NOT NULL CHECK(unit_price>0),total_price INTEGER NOT NULL CHECK(total_price>0),created_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail)),CHECK(buyer<>seller)) STRICT;
  CREATE TABLE IF NOT EXISTS flea_actions(account TEXT NOT NULL REFERENCES users(account),request_id TEXT NOT NULL,fingerprint TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;`);
@@ -62,6 +64,35 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
   const p=inMarket(account,'shichang'),mine=owned(p.account);
   const zones=all('SELECT zone, COUNT(*) AS used FROM flea_stalls WHERE server=? AND released_at IS NULL GROUP BY zone ORDER BY zone',p.server);
   return {account:p.account,server:p.server,zones,ownStall:mine?{server:mine.server,zone:mine.zone,slot:mine.slot}:null};
+ });
+ // The guide lists public goods only. It is intentionally NOT a shelf
+ // receipt, an opening event for a mission, or a sale/escrow operation.
+ const shops={gear:['caps','transports'],props:['items','gems'],room:['furniture']};
+ const getFleaGrid=(account,query)=>transaction(()=>{
+  const p=inMarket(account,'shichang'),pageSize=8;
+  const bad=()=>fail(400,'FLEA_QUERY','请选择格子铺的分类、页码和商品名');
+  if(!query||typeof query!=='object'||Array.isArray(query)||
+    Object.keys(query).some(k=>!['shop','category','page','q','sort'].includes(k)))bad();
+  const {shop,category='all',page='1',q='',sort='price'}=query;
+  if(typeof shop!=='string'||!Object.hasOwn(shops,shop)||category!=='all'&&!shops[shop].includes(category)||
+     typeof page!=='string'||!/^[1-9]\d{0,3}$/.test(page)||Number(page)>Math.ceil(R.zones*R.slotsPerZone*R.maxListings/pageSize)||
+     typeof q!=='string'||Array.from(q).length>24||/[\u0000-\u001f\u007f\ufffd]/u.test(q)||!['price','new'].includes(sort))bad();
+  const needle=q.trim(),categories=category==='all'?shops[shop]:[category];
+  const placeholders=ids=>ids.map(()=>'?').join(',');
+  const where=`FROM flea_stalls s JOIN flea_listings l ON l.stall_id=s.stall_id
+    WHERE s.server=? AND s.released_at IS NULL AND l.status='active' AND l.remaining>0
+    AND l.category IN (${placeholders(categories)})
+    AND NOT(l.category='items' AND l.item_id IN (${placeholders(documents)}))
+    AND NOT(l.category IN ('caps','transports') AND l.item_id IN (${placeholders(trackCars)}))
+    AND (instr(lower(l.name),lower(?))>0 OR instr(lower(l.item_id),lower(?))>0)`;
+  const args=[p.server,...categories,...documents,...trackCars,needle,needle];
+  const total=one('SELECT count(*) AS n '+where,...args).n;
+  const pages=Math.max(1,Math.ceil(total/pageSize)),current=Math.min(Number(page),pages);
+  const order=sort==='price'?'l.unit_price,l.created_at DESC':'l.created_at DESC,l.unit_price';
+  const rows=all(`SELECT s.zone,s.slot,s.stall_id AS stallId,l.listing_id AS listingId,
+    l.category,l.item_id AS itemId,l.name,l.icon,l.remaining AS remainingQuantity,l.unit_price AS unitPrice
+    ${where} ORDER BY ${order},s.zone,s.slot,l.listing_id LIMIT ? OFFSET ?`,...args,pageSize,(current-1)*pageSize);
+  return {account:p.account,server:p.server,shop,category,q:needle,sort,total,pages,page:current,pageSize,rows};
  });
  function stallFor(profile,zone,id,mine=false){const stall=one('SELECT * FROM flea_stalls WHERE stall_id=? AND released_at IS NULL',id);if(!stall||stall.server!==profile.server||stall.zone!==zone)fail(404,'FLEA_STALL_NOT_FOUND','当前厅没有这个有效摊位');if(mine&&stall.owner!==profile.account)fail(403,'FLEA_NOT_OWNER','只能管理自己的摊位');return stall;}
  const listingView=row=>({listingId:row.listing_id,category:row.category,itemId:row.item_id,name:row.name,icon:row.icon,quantity:row.quantity,remainingQuantity:row.remaining,unitPrice:row.unit_price,currency:'coins',version:row.version,status:row.status});
@@ -170,5 +201,5 @@ export function createFleaStore({db,one,run,transaction,requireProfile,persist,m
   }
   bumpVersion(server,body.zone,before);persist(profile);const result=response(profile,body.zone,extra);run('INSERT INTO flea_actions VALUES(?,?,?,?,?)',account,body.requestId,fingerprint,JSON.stringify(result),time);return result;
  });}
- return {fleaCatalog,getFlea,getFleaDirectory,fleaAction,isFleaReserved,isFleaPropListed,homeMarket:{view:marketForHome,list:listFromHome}};
+ return {fleaCatalog,getFlea,getFleaDirectory,getFleaGrid,fleaAction,isFleaReserved,isFleaPropListed,homeMarket:{view:marketForHome,list:listFromHome}};
 }
