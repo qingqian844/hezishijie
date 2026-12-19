@@ -810,3 +810,22 @@ test('出生证、银河零件与矿场只随对应场景加载，梦乡也有�
     assert.ok(fs.existsSync(path.join(legacy,url.split('?')[0])));assert.ok(!html.includes(url.split('?')[0]));
   }
 });
+
+test('留言工具只在能翻木书的场景按需准备；失败不当作已加载',async()=>{
+  const h=harness(),doc=h.context.document,styles=h.context.BoxSceneLoading.prepareStyles,tags=[];
+  const marker=doc.createElement('meta');marker.id='homeNotesAnchor';h.body.append(marker);
+  assert.ok(fs.readFileSync(path.join(legacy,'game.html'),'utf8').includes('id="homeNotesAnchor"'));
+  doc.head={appendChild:t=>tags.push(t)};
+  await styles('1');await styles('garage');assert.equal(tags.length,0);
+  const before=styles('home');assert.equal(tags.length,1);
+  tags[0].onerror();await assert.rejects(before,/留言板/);
+  const next=styles('homeEarly'),farm=styles('farm');
+  assert.equal(tags.length,2);assert.equal(tags[1].src,tags[0].src);
+  const js=fs.readFileSync(path.join(legacy,tags[1].src.split('?')[0]),'utf8');
+  vm.runInContext(js,h.context);const registered=h.context.BoxHomeNotes;
+  vm.runInContext(js,h.context);assert.equal(registered,h.context.BoxHomeNotes);
+  tags[1].onload();await Promise.all([next,farm]);await styles('strawberry1');assert.equal(tags.length,2);
+  const ctx={};vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  assert.ok(!gameEntry.includes('/legacy/'+tags[1].src));assert.ok(game.includes('/legacy/'+tags[1].src));
+});

@@ -1,7 +1,7 @@
 import {ApiError,requireAccount} from './auth.mjs';
 import {publicOutfit} from './transport-rules.mjs';
 
-export const HOME_VISITOR_RULES=Object.freeze({visitorPageSize:5,activityPageSize:7,history:'authenticated-home-entry',messages:'observed-empty-only'});
+export const HOME_VISITOR_RULES=Object.freeze({visitorPageSize:5,activityPageSize:7,history:'authenticated-home-entry',messages:'owner-and-visitor'});
 const fail=(code,message)=>{throw new ApiError(400,code,message);};
 function pageNumber(value){
   if(value===undefined)return 1;
@@ -12,7 +12,7 @@ function pageNumber(value){
 const safeText=(value,max)=>typeof value==='string'&&value.length<=max&&!/[\x00-\x1f\x7f]/.test(value)?value:null;
 // This reader only exposes the session actor's own house records. It creates
 // no history, message, activity, reward or economy transaction of its own.
-export function createHomeVisitorsStore({db,transaction,requireProfile,now=Date.now}){
+export function createHomeVisitorsStore({db,transaction,requireProfile,ownerPage,now=Date.now}){
   const where=`owner=? AND NOT EXISTS(SELECT 1 FROM social_blocks b
     WHERE (b.actor=? AND b.target=visitor) OR (b.actor=visitor AND b.target=?))`;
   // Only actual entrances count towards the five flowers. The seven-row
@@ -35,7 +35,7 @@ export function createHomeVisitorsStore({db,transaction,requireProfile,now=Date.
     return {account:p.account,name:safeText(p.name,24)||'盒子',skin:safeText(p.skin,32),outfit:{...outfit,hat:safeText(outfit.hat,80)||'default'}};
   }
   function getHomeVisitors(account,options={}){
-    if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).some(k=>!['page','activityPage'].includes(k)))fail('UNKNOWN_FIELD','访客查询包含不允许的字段');
+    if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).some(k=>!['page','activityPage','messagePage'].includes(k)))fail('UNKNOWN_FIELD','访客查询包含不允许的字段');
     const requestedPage=pageNumber(options.page),requestedActivityPage=pageNumber(options.activityPage),actor=requireAccount(account);
     return transaction(()=>{
       const p=requireProfile(actor),args=[actor,actor,actor];
@@ -59,7 +59,8 @@ export function createHomeVisitorsStore({db,transaction,requireProfile,now=Date.
       return {homeVisitors:{owner:{account:actor,name:p.name},
         visitors:{page,pageSize:HOME_VISITOR_RULES.visitorPageSize,total:visitorTotal,pages:visitorPages,items:visitors},
         activity:{page:activityPage,pageSize:HOME_VISITOR_RULES.activityPageSize,total:activityTotal,pages:activityPages,items:activity},
-        messages:{total:0,items:[],writable:false}},serverTime:now()};
+        // Clients before the guestbook explicitly reject non-empty messages.
+        messages:ownerPage&&options.messagePage!==undefined?ownerPage(actor,options.messagePage):{total:0,items:[],writable:false}},serverTime:now()};
     });
   }
   return {getHomeVisitors};

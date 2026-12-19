@@ -250,6 +250,16 @@ test('real cookie+WS flow keeps the host wallet private, rechecks membership and
   assert.equal(guestbook.status,200);
   assert.deepEqual(guestbook.homeVisitors.activity.items.map(e=>[e.type,e.sharedCoins,e.canVisit]),[['water',undefined,true],['visit',1,true]]);
   assert.equal(guestbook.homeVisitors.visitors.total,1);
+  const noteRoute='/api/home/notes/action',noteScope={scene:'home',owner:host.account,server:1};
+  const note=await request({...noteScope,action:'post',requestId:'leave_house_note',text:'下次再来帮忙！'},{url:noteRoute});
+  assert.equal(note.status,200,note.message);
+  const ping=await until(()=>hp.find(p=>p.type==='home-notes-changed'));
+  assert.deepEqual(ping,{type:'home-notes-changed',account:host.account});
+  assert.equal(vp.some(p=>p.type==='home-notes-changed'),false);
+  const leaf=await request(null,{url:'/api/home/visitors?messagePage=1',cookie:host.cookie});
+  assert.equal(leaf.homeVisitors.messages.items[0].text,'下次再来帮忙！');
+  assert.equal((await request({...noteScope,action:'remove',id:note.id},{url:noteRoute,cookie:host.cookie})).status,200);
+  assert.deepEqual(await until(()=>vp.find(p=>p.type==='home-notes-changed')),{type:'home-notes-changed',account:visitor.account});
   const url='/api/yard/hive';
   assert.equal((await request(null,{url,cookie:''})).status,401);
   assert.equal((await request(null,{url:url+'?owner='+host.account})).status,400);

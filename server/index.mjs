@@ -46,6 +46,8 @@ export async function createGameServer(options={}){
     getOnlinePlayers(){return realtime.getOnlinePlayers();},onProfile(profile){
     realtime.updateProfile(profile);
     return customOnProfile?.(profile);
+  },onHomeNotes(accounts){
+    realtime.notifyHomeNotes(accounts);return options.apiOptions?.onHomeNotes?.(accounts);
   },onHomeChanged(account){
     realtime.notifyHomeChanged(account);return options.apiOptions?.onHomeChanged?.(account);
   },async onPostal(event){

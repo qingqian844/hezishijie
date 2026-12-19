@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 
 // Only text actually committed by a successful action enters the outbox.
 export function hasPublicText(path, body) {
+  if(path==='/api/home/notes/action')return body.action==='post';
   if(path==='/api/dart/action')return body.action==='post';
   if(path==='/api/topic/action')return body.action==='post';
   if(path==='/api/mood-bread/action')return body.action==='bake';
@@ -14,6 +15,8 @@ export function hasPublicText(path, body) {
 export function describePublicText(path,account,body,result) {
   if(result.replayed||result.postalSend?.replayed)return [];
   const entries=[],add=(channel,text,context={},id)=>{if(typeof text==='string'&&text.trim())entries.push({channel,text,eventId:id||channel+':'+randomUUID(),context});};
+  if(path==='/api/home/notes/action'&&body.action==='post')
+    add('privateChat',result.text,{field:'homeNote',id:result.id,owner:result.owner.account},'homeNote:'+result.id);
   if(path==='/api/dart/action'&&body.action==='post'){
     const {board,receipt}=result;
     const note=board.notes.find(n=>n.mine&&n.id===receipt.id);
@@ -55,6 +58,9 @@ export function createModerationContent({db,now,getProfile,persist,retractTeamCh
     }else if(channel==='nickname'){
       const p=getProfile(account);
       if(p?.name===text){p.name='小盒子';save(p);}
+    }else if(channel==='privateChat'&&context.field==='homeNote'){
+      if(job.eventId==='homeNote:'+context.id&&run('UPDATE home_notes SET body=NULL WHERE id=? AND author=? AND owner=? AND body=? AND retired=0',
+        context.id,account,context.owner,text).changes)notifyAccounts.add(context.owner);
     }else if(channel==='privateChat'&&context.field==='teamChat'){
       const result=retractTeamChat?.(job);for(const who of result?.notifyAccounts||[])notifyAccounts.add(who);profiles.push(...(result?.profiles||[]));
     }else if(channel==='privateChat'){

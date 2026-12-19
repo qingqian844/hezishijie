@@ -1,10 +1,11 @@
-/* Episode 2 visitor book. Own-house visits are a read-only server list;
- * the observed empty guestbook never fabricates posts or economy events. */
+/* Episode 2 visitor book. Only the owner reads the five visitors and
+ * activities. Guest notes load separately and never disclose those records. */
 (function(root){
  'use strict';
  const ART='/legacy/UI/home-visitors/board-v3.png',SCENES=new Set(['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1']);
  const HEADER='/legacy/UI/home-visitors/header-no-title-v1.png',FLOWER='/legacy/UI/home-visitors/flower-v1.png',TITLE='/legacy/UI/home-visitors/title-v1.png',FLOWER_X=[242,366,490,616,740],FLOWER_Y=90;
  const $=s=>document.querySelector(s),make=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
+ let notes=null,guestOwner='';
  let layer=null,panel=null,state=null,travelling=false,pending=false,errorText='',requestVersion=0,focusBefore=null,initialized=false,settings={},activeAccount='',activeStation=null,read=null,entries=new Set();
  const identity=()=>String(root.BoxAPI?.getProfile?.()?.account||'');
  function atOwnPlace(){const p=root.BoxAPI?.getProfile?.(),scene=root.BoxScenes?.current||root.BoxGame?.currentScene||p?.scene,host=root.BoxSocial?.owner?.account||p?.visitOwner||p?.account;return !!p?.account&&SCENES.has(scene)&&String(host)===String(p.account);}
@@ -20,7 +21,13 @@
   if(r.type==='level')return Number.isInteger(r.level)&&r.level>=2&&r.level<=100;
   return r.type==='water'&&r.level===undefined;
  }
- function valid(data,account){const s=data?.homeVisitors;return s?.owner?.account===account&&stamp(data.serverTime)&&validPage(s.visitors,5)&&validPage(s.activity,7)&&s.visitors.items.every(r=>validUser(r.visitor)&&stamp(r.lastVisitedAt)&&Number.isSafeInteger(r.visits)&&r.visits>=1)&&s.activity.items.every(validActivity)&&s.messages?.total===0&&s.messages.writable===false&&Array.isArray(s.messages.items)&&s.messages.items.length===0;}
+ function valid(data,account){
+  const s=data?.homeVisitors;
+  return s?.owner?.account===account&&stamp(data.serverTime)&&validPage(s.visitors,5)&&validPage(s.activity,7)&&
+   s.visitors.items.every(r=>validUser(r.visitor)&&stamp(r.lastVisitedAt)&&Number.isSafeInteger(r.visits)&&r.visits>=1)&&
+   s.activity.items.every(validActivity)&&(notes?root.BoxHomeNotes.valid(s.messages,account,account):
+    s.messages?.total===0&&s.messages.writable===false&&Array.isArray(s.messages.items)&&s.messages.items.length===0);
+ }
  function timeLabel(time){const parts=Object.fromEntries(new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(time)).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day+' '+parts.hour+':'+parts.minute+':'+parts.second;}
  let portraitBank=null,portraitBankRequest=null;
  function loadPortraitBank(){
@@ -70,6 +77,7 @@
  const BOOK_ART=[...new Set([ART,HEADER,FLOWER,TITLE,...pieces.map(piece=>piece.url)])];
  function decoratePaper(){
   for(const cfg of pieces){
+   if(cfg.name.startsWith('message-')&&(state?.messages.total||!state))continue;
    const frame=make('span','home-visitors-paper-piece home-visitors-paper-'+cfg.name),image=make('img','home-visitors-paper-sprite');frame.setAttribute('aria-hidden','true');
    const [x,y,w,h]=cfg.target,[left,top,right,bottom]=cfg.raw,sx=w/(right-left),sy=h/(bottom-top);
    Object.assign(frame.style,{left:(x-21)+'px',top:(y-18)+'px',width:w+'px',height:h+'px'});if(cfg.opacity!==null)frame.style.opacity=String(cfg.opacity);
@@ -80,7 +88,7 @@
  }
  async function revisit(row,button){
   const account=identity(),target=row.visitor.account,station=root.BoxAPI?.getProfile?.()?.server;
-  if(!button.isConnected||!row.canVisit||pending||!layer||!atOwnPlace()||account!==activeAccount||
+  if(!button.isConnected||!row.canVisit||pending||notes?.blocked||!layer||!atOwnPlace()||account!==activeAccount||
      account===target||!state?.activity.items.includes(row))return;
   const version=++requestVersion;
   const isCurrent=()=>version===requestVersion&&account===identity()&&station===root.BoxAPI?.getProfile?.()?.server&&
@@ -122,7 +130,7 @@
   panel.append(control('home-visitors-retry','正在读取访客记录… 取消',close));
  }
  function viewCard(visitor,trigger){
-  if(!layer||layer.inert||pending||!trigger.isConnected||!atOwnPlace()||identity()!==activeAccount)return;
+  if(!layer||layer.inert||pending||notes?.blocked||!trigger.isConnected||!atOwnPlace()||identity()!==activeAccount)return;
   // Touch input does not always focus the clicked button. It is the return
   // point for the nested public card, including after paging.
   trigger.focus({preventScroll:true});root.BoxSocial?.openCard?.(visitor.account);
@@ -144,13 +152,15 @@
   for(const row of activity?.items||[])rows.append(eventLine(row));
   if(!pending&&state&&!activity.items.length)rows.append(make('p','home-visitors-empty','还没有朋友来访，快去认识一些朋友吧！'));panel.append(rows);
   const up=control('home-visitors-up','',()=>turn('activity',-1),pending||!activity||activity.page<=1),down=control('home-visitors-down','',()=>turn('activity',1),pending||!activity||activity.page>=activity.pages);up.setAttribute('aria-label','上一页动态');down.setAttribute('aria-label','下一页动态');panel.append(up,down);
-  const message=make('div','home-visitors-messages');message.setAttribute('aria-label','留言');message.append(make('span','home-visitors-sr-only','留言板为空'));panel.append(message);
+  const message=make('div','home-visitors-messages');message.setAttribute('aria-label','留言');panel.append(message);
+  if(!notes)message.append(make('span','home-visitors-sr-only','留言板为空'));
   const exit=control('home-visitors-close','',close);exit.setAttribute('aria-label','关闭访客板');panel.append(exit);
   const status=make('p','home-visitors-status',travelling?'正在拜访…':pending?'正在读取访客记录…':errorText||'');status.setAttribute('role',errorText?'alert':'status');if(errorText)status.append(control('home-visitors-retry','重试',()=>refresh()));panel.append(status);
   const pages=make('span','home-visitors-pages',state?'访客 '+visitors.page+'/'+visitors.pages+'　动态 '+activity.page+'/'+activity.pages:'');panel.append(pages);
+  notes?.mount(errorText?null:state?.messages,pending);
  }
  async function refresh(options={}){
-  if(travelling||!layer||!atOwnPlace()||!root.BoxAPI?.request||layer.inert)return false;
+  if(guestOwner||notes?.blocked||travelling||!layer||!atOwnPlace()||!root.BoxAPI?.request||layer.inert)return false;
   if(activeAccount!==identity()||activeStation!==root.BoxAPI.getProfile()?.server){close();return false;}
   const account=identity(),version=++requestVersion,page=options.page??state?.visitors.page??1,activityPage=options.activityPage??state?.activity.page??1;
   const current=()=>version===requestVersion&&!!layer&&account===identity()&&activeStation===root.BoxAPI.getProfile()?.server&&atOwnPlace();
@@ -165,7 +175,7 @@
    meter.textContent=n+'%';meter.setAttribute('aria-valuenow',String(n));
   }
   try{
-   const url='/api/home/visitors?page='+page+'&activityPage='+activityPage;
+   const url='/api/home/visitors?page='+page+'&activityPage='+activityPage+(notes?'&messagePage='+(options.messagePage??state?.messages.page??1):'');
    const records=root.BoxAPI.request(url,{adoptProfile:false,signal:job?.signal}).then(data=>{
     if(!valid(data,account))throw Error('访客资料暂时无法确认，请重试');
     advance();return data.homeVisitors;
@@ -185,15 +195,98 @@
  }
  function turn(kind,direction){if(pending||!state||![-1,1].includes(direction))return false;const p=kind==='visitors'?state.visitors:kind==='activity'?state.activity:null;if(!p||p.page+direction<1||p.page+direction>p.pages)return false;return refresh(kind==='visitors'?{page:p.page+direction}:{activityPage:p.page+direction});}
  function close(){
+  notes?.dismiss();notes=null;guestOwner='';
   requestVersion++;read?.abort();read=null;
   if(layer?.inert)root.BoxSocial?.closeCard?.();
   layer?.remove();layer=panel=null;state=null;pending=travelling=false;errorText='';activeAccount='';activeStation=null;
   if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});focusBefore=null;
  }
- function updateEntries(){for(const entry of entries){if(!entry.isConnected){entries.delete(entry);continue;}entry.hidden=!atOwnPlace();}if(layer&&!atOwnPlace())close();}
- function accountChanged(){if(activeAccount&&(activeAccount!==identity()||activeStation!==root.BoxAPI?.getProfile?.()?.server))close();updateEntries();}
- function init(options={}){settings={...settings,...options};if(!initialized){initialized=true;root.addEventListener('box:scenechanged',()=>{close();updateEntries();});root.addEventListener('box:profile',accountChanged);root.addEventListener('pagehide',close);root.addEventListener('box:logout',close);}return api;}
- function open(options={}){init(options);if(!atOwnPlace())return false;if(layer)return refresh();root.BoxGame?.closePanels?.();root.BoxGame?.stop?.();if(root.BoxPrivateChat?.visible)root.BoxPrivateChat.close?.();activeAccount=identity();activeStation=root.BoxAPI?.getProfile?.()?.server;focusBefore=document.activeElement;layer=make('div','home-visitors-layer');panel=make('section','home-visitors-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','访客');panel.tabIndex=-1;layer.append(panel);(settings.container||$('#mapContainer')||document.body).append(layer);for(const event of ['pointerdown','mousedown','click'])layer.addEventListener(event,e=>e.stopPropagation());layer.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}else if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button:not(:disabled)')];if(!buttons.length)return;e.preventDefault();const i=buttons.indexOf(document.activeElement);buttons[e.shiftKey?(i<=0?buttons.length-1:i-1):(i+1)%buttons.length]?.focus();}});panel.focus({preventScroll:true});return refresh();}
- function mountEntry(options={}){init(options);const container=options.container||$('#mapContainer')||document.body,entry=control('home-visitors-entry','',()=>open());entry.setAttribute('aria-label','访客');container.append(entry);entries.add(entry);updateEntries();return entry;}
- const api={init,mountEntry,open,close,refresh,turn,assets:Object.freeze({board:ART,header:HEADER,flower:FLOWER,title:TITLE}),get visible(){return !!layer;},get state(){return state?JSON.parse(JSON.stringify(state)):null;}};root.BoxHomeVisitors=api;
+ function guestHere(){
+  const p=root.BoxAPI?.getProfile?.(),scene=root.BoxScenes?.current;
+  return !!root.BoxHomeNotes&&!!p?.account&&['home','homeEarly'].includes(scene)&&scene===p.scene&&
+   p.visitOwner&&p.visitOwner!==p.account&&root.BoxSocial?.owner?.account===p.visitOwner?p.visitOwner:'';
+ }
+ function updateEntries(){
+  const who=guestHere();
+  for(const entry of entries){
+   if(!entry.isConnected){entries.delete(entry);continue;}
+   const guest=entry.className==='home-notes-entry';
+   entry.hidden=guest?!who:!atOwnPlace();
+  }
+  if(layer&&(guestOwner?guestOwner!==who:!atOwnPlace()))close();
+ }
+ function accountChanged(){
+  if(activeAccount&&(activeAccount!==identity()||activeStation!==root.BoxAPI?.getProfile?.()?.server))close();
+  updateEntries();
+ }
+ function notesChanged(){if(layer&&notes&&!travelling)notes.changed();}
+ function resumeNotes(){notes?.finish();}
+ function init(options={}){
+  settings={...settings,...options};
+  if(!initialized){
+   initialized=true;
+   root.addEventListener('box:scenechanged',()=>{close();updateEntries();});
+   root.addEventListener('box:profile',accountChanged);
+   root.addEventListener('box:room-ready',updateEntries);
+   root.addEventListener('box:social',e=>{
+    if(e.detail?.type==='visit-revoked')close();
+    else if(e.detail?.type==='social-changed'&&layer&&notes)notesChanged();
+   });
+   root.addEventListener('pagehide',close);root.addEventListener('box:logout',close);
+  }
+  return api;
+ }
+ function mount(who){
+  root.BoxGame?.closePanels?.();root.BoxGame?.stop?.();
+  if(root.BoxPrivateChat?.visible)root.BoxPrivateChat.close?.();
+  activeAccount=identity();activeStation=root.BoxAPI?.getProfile?.()?.server;
+  const account=activeAccount,server=activeStation,scene=root.BoxScenes?.current;
+  guestOwner=who;focusBefore=document.activeElement;
+  layer=make('div','home-visitors-layer');
+  const current=panel=make('section',who?'home-visitors-panel home-notes-guest':'home-visitors-panel');
+  panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',who?'小家留言板':'访客');
+  panel.tabIndex=-1;layer.append(panel);(settings.container||$('#mapContainer')||document.body).append(layer);
+  for(const event of ['pointerdown','mousedown','click'])layer.addEventListener(event,e=>e.stopPropagation());
+  layer.addEventListener('keydown',e=>{
+   e.stopPropagation();
+   if(e.key==='Escape'){e.preventDefault();if(!notes?.escape())close();}
+   else if(e.key==='Tab'){
+    const buttons=[...panel.querySelectorAll('button:not(:disabled),textarea:not(:disabled)')];
+    if(!buttons.length)return;
+    e.preventDefault();
+    const i=buttons.indexOf(document.activeElement);
+    buttons[e.shiftKey?(i<=0?buttons.length-1:i-1):(i+1)%buttons.length]?.focus();
+   }
+  });
+  notes=root.BoxHomeNotes?.create({panel,make,control,timeLabel,actor:account,owner:who||account,scene,server,
+    active:()=>current===panel&&identity()===account&&root.BoxAPI.getProfile()?.server===server&&
+      (who?guestHere()===who:atOwnPlace()),
+    onChange:messagePage=>refresh({messagePage}),showCard:viewCard,close});
+  panel.focus({preventScroll:true});
+ }
+ function open(options={}){
+  init(options);if(!atOwnPlace())return false;
+  if(layer)return refresh();mount('');return refresh();
+ }
+ function openGuest(){
+  const who=guestHere();
+  if(!who||layer)return false;
+  mount(who);
+  const exit=control('home-notes-close','×',close);
+  exit.setAttribute('aria-label','关闭留言板');
+  panel.append(make('div','home-visitors-messages'),exit);
+  return notes.load();
+ }
+ function mountEntry(options={}){
+  init(options);
+  const container=options.container||$('#mapContainer')||document.body,entry=control('home-visitors-entry','',()=>open());
+  entry.setAttribute('aria-label','访客');
+  const guest=control('home-notes-entry','留言',openGuest);
+  guest.setAttribute('aria-label','给房主留言');
+  container.append(entry,guest);entries.add(entry);entries.add(guest);updateEntries();return entry;
+ }
+ const api={init,mountEntry,open,openGuest,close,refresh,turn,notesChanged,resumeNotes,
+  assets:Object.freeze({board:ART,header:HEADER,flower:FLOWER,title:TITLE}),
+  get visible(){return !!layer;},get state(){return state?JSON.parse(JSON.stringify(state)):null;}};
+ root.BoxHomeVisitors=api;
 })(window);

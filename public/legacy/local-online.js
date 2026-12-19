@@ -378,6 +378,10 @@
     }
     if(packet.type==='moderation'){moderation(packet);return;}
     if(packet.type==='moderation-status'){applyModerationStatus(packet.status||packet,packet.account);return;}
+    if(packet.type==='home-notes-changed'){
+      if(currentAccount(packet.account))root.BoxHomeVisitors?.notesChanged?.();
+      return;
+    }
     if(packet.type==='chat-retracted'){retractChat(packet);return;}
     if(packet.type==='moderation-retracted'){
       const eventId=packet.eventId??packet.id,key=packet.channel+':'+eventId;

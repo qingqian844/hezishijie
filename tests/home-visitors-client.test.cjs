@@ -157,3 +157,82 @@ test('第二集 00:40：访客木书 < 扫地回执 < 玩家名片，回执不�
  assert.match(css('yard'),/\.yard-receipts\{[^}]*pointer-events:none/);
  assert.match(rules,/\.home-visitors-panel\[aria-busy="true"\]::after\{display:none\}/);
 });
+
+function withNotes(){
+ const e=setup(),id='1000002';
+ e.context.AbortController=AbortController;e.context.crypto=require('node:crypto').webcrypto;
+ e.profile().server=1;
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/legacy/local-home-notes.js'),'utf8'),e.context);
+ const row=(n,sender=id)=>({id:n,author:{account:sender,name:'蓝星'},text:'问候'+n,sentAt:1777345000000});
+ const page=(writable,total,index=1)=>({writable,total,page:index,pages:Math.max(1,Math.ceil(total/4)),pageSize:4,
+  items:Array.from({length:Math.max(0,Math.min(total-4*(index-1),4))},(_,i)=>row(total-4*(index-1)-i,writable?'1000001':id))});
+ const book=(total,index=1)=>{const p=e.packet();p.homeVisitors.messages=page(false,total,index);return p;};
+ const guest=(total,index=1)=>({account:'1000001',owner:{account:id,name:'蓝星'},scene:'home',server:1,messages:page(true,total,index)});
+ const enter=()=>{e.profile().visitOwner=id;e.scene('home',id);};
+ const reply=async data=>{e.requests.at(-1).resolve(data);await nextFrame();};
+ return {...e,book,guest,enter,reply};
+}
+test('右页按真实留言分页，姓名可看名片，移除须确认，来信提醒不重写旧记录',async()=>{
+ const e=withNotes(),first=e.book(5);
+ first.homeVisitors.messages.items[0].text='<b>只作为文字</b>';
+ await e.load(first);
+ assert.equal(e.requests[0].url,'/api/home/visitors?page=1&activityPage=1&messagePage=1');
+ assert.equal(e.all('.hn-row').length,4);assert.equal(e.get('.home-visitors-paper-message-line1'),null);
+ assert.equal(e.get('.hn-copy').textContent,'<b>只作为文字</b>');
+ e.get('.hn-author').click();assert.deepEqual(e.cards,['1000002']);
+ e.get('.hn-next').click();assert.match(e.requests.at(-1).url,/messagePage=2$/);
+ await e.reply(e.book(5,2));assert.equal(e.get('.hn-copy').textContent,'问候1');
+ e.get('.hn-remove').click();e.api.notesChanged();assert.equal(e.requests.length,2);
+ e.get('.hn-primary').click();
+ assert.deepEqual({...e.requests.at(-1).options.body},{action:'remove',id:1,server:1,scene:'home',owner:'1000001'});
+ await e.reply({...e.guest(0),owner:{account:'1000001',name:'小家'},id:1,removed:true});
+ assert.match(e.requests.at(-1).url,/messagePage=2$/);
+ await e.reply(e.book(4));assert.equal(e.get('.hn-page').textContent,'1 / 1');
+ e.api.notesChanged();await e.reply(e.book(0));
+ assert.equal(e.get('.hn-row'),null);assert.ok(e.get('.home-visitors-paper-message-line1'));
+ e.api.close();e.api.notesChanged();assert.equal(e.requests.length,5);
+});
+test('来访者只能打开自己的留言，手动确认后写入，重试用同一编号，撤回与离场不会把旧稿发给下一个人',async()=>{
+ const e=withNotes();e.enter();
+ assert.equal(e.entry.hidden,true);assert.equal(e.get('.home-notes-entry').hidden,false);
+ e.get('.home-notes-entry').click();assert.equal(e.requests[0].url,'/api/home/notes?owner=1000002&page=1');
+ await e.reply(e.guest(0));
+ assert.equal(e.get('.home-visitors-activity'),null);
+ const input=e.get('.hn-input');input.value=' 风车好漂亮 ';input.events.input[0]();
+ e.get('.hn-primary').click();assert.equal(e.get('.hn-preview').textContent,'风车好漂亮');assert.equal(e.requests.length,1);
+ e.get('.hn-btn').click();assert.equal(e.get('.hn-input').value,' 风车好漂亮 ');
+ e.get('.hn-primary').click();const post=e.get('.hn-primary');post.click();post.click();assert.equal(e.requests.length,2);
+ const body=e.requests[1].options.body;
+ assert.equal(body.action,'post');assert.equal(body.owner,'1000002');assert.equal(body.text,'风车好漂亮');
+ e.requests[1].reject(Error('连接中断'));await nextFrame();
+ e.get('.hn-primary').click();e.get('.hn-primary').click();
+ assert.deepEqual(e.requests.at(-1).options.body,body);
+ await e.reply({...e.guest(0),id:1});assert.ok(e.requests.at(-1).url.endsWith('page=1'));
+ await e.reply(e.guest(1));assert.equal(e.get('.hn-input').value,'');assert.equal(e.get('.hn-row').isConnected,true);
+ e.get('.hn-remove').click();e.get('.hn-primary').click();assert.equal(e.requests.at(-1).options.body.action,'remove');
+ e.scene('1');await e.reply({...e.guest(0),removed:true,id:1});
+ assert.equal(e.api.visible,false);assert.equal(e.requests.length,5);
+});
+test('留言页拒绝别的房主、其他访客或过期的来访记录，切号、关闭和场景撤销立即清空',async()=>{
+ for(const change of [v=>v.owner.account='1000003',v=>v.messages.items[0].author.account='1000003',v=>v.account='1000003',v=>v.server=2]){
+  const e=withNotes();e.enter();e.api.openGuest();const data=e.guest(1);change(data);await e.reply(data);
+  assert.equal(e.get('.hn-copy'),null);assert.match(e.get('.hn-status').textContent,/无法确认/);
+  e.get('.hn-btn').click();e.emit('box:social',{type:'visit-revoked'});await e.reply(e.guest(1));assert.equal(e.api.visible,false);
+ }
+ const e=withNotes();e.enter();e.api.openGuest();e.setAccount('1000003');await e.reply(e.guest(1));assert.equal(e.get('.hn-row'),null);
+});
+
+test('房主刷新失败即隐藏旧留言；房主移除后收起访客端旧送达提示，保留编辑中的新稿',async()=>{
+ const e=withNotes();e.api.open();await e.reply(e.book(1));assert.ok(e.get('.hn-copy'));
+ e.api.notesChanged();e.requests.at(-1).reject(Error('重读中断'));await nextFrame();
+ assert.equal(e.get('.hn-copy'),null);assert.ok(e.get('.home-visitors-retry'));
+ e.get('.home-visitors-retry').click();await e.reply(e.book(0));assert.equal(e.get('.hn-copy'),null);
+ const v=withNotes();v.enter();v.api.openGuest();await v.reply(v.guest(0));
+ const type=text=>{const input=v.get('.hn-input');input.value=text;input.events.input[0]();};
+ type('好漂亮');v.get('.hn-primary').click();v.get('.hn-primary').click();
+ await v.reply({...v.guest(0),id:1});await v.reply(v.guest(1));
+ assert.match(v.get('.hn-status').textContent,/已送到/);
+ v.api.notesChanged();await v.reply(v.guest(0));assert.equal(v.get('.hn-status').textContent,'');
+ type('小草');v.api.notesChanged();type('小草长高啦');await v.reply(v.guest(0));
+ assert.equal(v.get('.hn-input').value,'小草长高啦');
+});

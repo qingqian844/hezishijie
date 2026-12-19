@@ -233,3 +233,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 ### 捕捉记忆
 - `GET /api/memory`：当前会话的记忆收集器、足迹、今日记录及本站前十，仅返回昵称、数量与是否本人。双向屏蔽生效。已戴收集器且位于今日未收集的地点时，才返回本轮画面顺序。
 - `POST /api/memory/action`：`action=borrow|equip|buy|catch` 与 `ticket,requestId`，仅 catch 带 `order`（整数数组）。不接收自选目的地、价格或奖励。每人最多五个地点记录和一张最新收据。首次集齐五地发卡；重试同一请求不重复发放。兑换沿用荣誉墙 claim/50008，校验、扣卡与写入勋章同一事务。
+
+### 小家留言板
+- 房主在自家访客簿的 `GET /api/home/visitors?page=1&activityPage=1&messagePage=1` 读取右页，留言每页四条，独立于头像与动态。省略 messagePage 保持旧客户端空页协议。
+- 好友到达对方院子后可访问 `GET /api/home/notes?owner=房主盒号&page=1`，只读取本人写给该房主的留言与该部分条数。不能读取来访名单或其他人的内容。
+- `POST /api/home/notes/action` 传 owner、scene、server 及 action。post 另传 requestId、text，remove 另传 id（作者撤回或房主移除）。当前会话、房间、好友关系由服务端核对；新留言随审核队列一起写入，解除关系时清空正文，重新加好友不恢复。1～48 字、同日同房主不重贴现存留言、按上海日历每天最多发 20 条为本地规则。无奖励。
+- `home-notes-changed` 仅通知接收端本人重新读取，不广播作者、正文或房主。

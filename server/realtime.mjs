@@ -308,15 +308,24 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       send(c,packet);
     }
   }
+  function notifyHomeNotes(list){
+    if(disposed)return;
+    for(const account of new Set(list)){
+      const c=accounts.get(account);
+      if(c&&getLiveActor(account))send(c,{type:'home-notes-changed',account});
+    }
+  }
   function notifyModeration(result,job){
     if(disposed||!result?.applied)return;
     for(const profile of result.profiles||[])updateProfile(profile);
+    if(job.channel==='privateChat'&&job.context?.field==='homeNote')notifyHomeNotes(result.notifyAccounts||[]);
     if(job.channel==='chat'){
       const ctx=job.context,key=roomKey({...ctx,account:job.account});
       for(const c of clients.values())c.delivered?.delete(job.eventId);
       broadcast(key,{type:'chat-retracted',id:job.eventId,account:job.account,...ctx});
     }
     for(const account of result.notifyAccounts||[job.account]){
+      if(job.channel==='privateChat'&&job.context?.field==='homeNote')continue;
       const c=accounts.get(String(account));if(!c||c.removed)continue;
       const ctx={...job.context};if(ctx.peer===c.account)ctx.peer=job.account;
       send(c,{type:'moderation-retracted',account:job.account,channel:job.channel,eventId:job.eventId,context:ctx,serverTime:result.serverTime});
@@ -643,7 +652,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   const invalidated=value=>{const id=typeof value==='string'?value:value?.sessionId;for(const c of clients.values())if(id&&c.sessionId===id)kick(c,4001,'Session expired');};
   if(typeof store.on==='function')store.on('sessionInvalidated',invalidated);
   const unsubscribe=store.subscribeSessionRevoked?.(invalidated);
-  return {getCounts,getOnlinePlayers,getReportEvidence,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifySocial,notifyPrivateChat,notifyPostal,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
+  return {getCounts,getOnlinePlayers,getReportEvidence,stationAudience,worldBattleAudience,getPresence,getLiveActor,notifyModeration,notifyHomeChanged,notifyHomeNotes,notifySocial,notifyPrivateChat,notifyPostal,notifyOaths,notifyYinweiDuels,notifyKunta,notifyDojo,notifyGaragePk,notifyWorldBattles,notifyBhcatch,notifyTeamChat,notifyTheaterInvitations,revokeTeamRoom,updateProfile,async close(){
     if(disposed)return;disposed=true;server.off('upgrade',upgrade);clearInterval(heartbeat);clearInterval(validate);clearInterval(quayClock);soccer.close();store.off?.('sessionInvalidated',invalidated);unsubscribe?.();
     for(const c of [...clients.values()]){remove(c);c.ws.terminate();}
     await new Promise(resolve=>wss.close(resolve));

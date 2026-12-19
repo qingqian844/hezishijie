@@ -359,3 +359,11 @@ test('信箱通知可早于在线场景返回，只转交当前账号和两个�
   ws.receive({...valid,sender:'无关',text:'无关'});assert.deepEqual(notices,[valid]);
   e.api.close();ws.receive({...valid,revision:8});assert.equal(notices.length,1);
 });
+
+test('留言板刷新只接受本人通知，不转发私信或聊天文本',()=>{
+  const e=environment(),calls=[];e.context.BoxHomeVisitors={notesChanged:(...args)=>calls.push(args)};
+  e.api.start({profile:e.context.BoxGame.profile});const ws=e.sockets.at(-1);
+  ws.readyState=1;ws.receive({type:'ready',account:'1001'});
+  ws.receive({type:'home-notes-changed',account:'1002'});assert.equal(calls.length,0);
+  ws.receive({type:'home-notes-changed',account:'1001',body:'不可注入'});assert.deepEqual(calls,[[]]);e.api.close();
+});

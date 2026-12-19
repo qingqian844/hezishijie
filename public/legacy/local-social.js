@@ -46,7 +46,7 @@
     closePeerMenu();stopLesson();dropFriendAck();++cardVersion;locationCard=cardTabs=null;
     if(!card)return;
     card.remove();card=null;
-    if(cardBook){cardBook.inert=false;cardBook=null;}
+    if(cardBook){cardBook.inert=false;cardBook=null;root.BoxHomeVisitors?.resumeNotes?.();}
     if(cardFocus&&document.body.contains(cardFocus))cardFocus.focus?.({preventScroll:true});
     cardFocus=null;
     root.BoxPrivateChat?.resumeReading?.();

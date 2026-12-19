@@ -36,7 +36,7 @@
 .home-visitors-empty{margin:0;line-height:21px;color:#62614a;font-size:13px}
 .home-visitors-up,.home-visitors-down{left:348px;width:32px;height:28px}
 .home-visitors-up{top:190px;height:30px}.home-visitors-down{top:512px}
-.home-visitors-messages{position:absolute;left:43%;top:34%;width:46%;height:54%;pointer-events:none}
+.home-visitors-messages{position:absolute;left:426px;top:191px;width:450px;height:335px;font:15px/1.3 "Microsoft YaHei",sans-serif;color:#4a331f}
 .home-visitors-status{position:absolute;left:46%;top:88%;width:42%;margin:0;color:#5a4f34;text-align:center;font-size:12px;line-height:20px}
 .home-visitors-retry{padding:0 6px;margin-left:6px;border:0;background:none;color:#174c96;text-decoration:underline}
 .home-visitors-pages{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -81,3 +81,47 @@
 .home-visitors-actions .home-visitors-visit{white-space:nowrap}
 .home-visitors-panel[aria-busy="true"]::after{display:none}
 .home-visitors-panel .home-visitors-slot:focus-within{z-index:5}
+
+/* Right leaf, app_1102. Use the printed red arrows rather than adding a second scrollbar. */
+.hn-list,.hn-row,.hn-meta,.hn-form,.hn-confirm,.hn-input,.hn-btn,.home-notes-guest{box-sizing:border-box}
+.hn-list{height:300px}
+.hn-row{height:75px;border-bottom:1px dashed #bc875c99;padding:4px 5px 3px}
+.hn-meta,.hn-pages,.hn-actions{display:flex;align-items:center;gap:9px}
+.hn-meta{height:23px;font-size:13px}
+.hn-meta .hn-author{font-weight:700;font-size:14px;max-width:194px}
+.hn-date{font-size:12px;line-height:18px;color:#715433;margin-left:auto;white-space:nowrap}
+.hn-remove,.hn-pages button{color:#95492e;font:inherit;border:0;background:none;padding:1px 5px;border-radius:7px}
+.hn-remove:hover,.hn-pages button:hover:not(:disabled){color:#84231e;background:#ffe59c}
+.hn-copy{font-size:15px;line-height:20px;margin:2px 0 0;color:#3e2b17;overflow-wrap:anywhere;word-break:break-all}
+.hn-status{font:14px/20px "Microsoft YaHei",sans-serif;color:#8c381e;text-align:center;margin:2px 0}
+.hn-pages{font-size:13px;height:28px;justify-content:center;color:#765131}
+.hn-pages button:disabled{opacity:.55}
+.home-visitors-panel:not(.home-notes-guest) .hn-pages button{position:absolute;left:462px;width:32px;height:32px;padding:0}
+.home-visitors-panel:not(.home-notes-guest) .hn-prev{top:-3px}
+.home-visitors-panel:not(.home-notes-guest) .hn-next{bottom:-12px}
+.home-visitors-panel:not(.home-notes-guest) .hn-pages button:hover:not(:disabled){background:#de6e202b}
+.home-visitors-panel:not(.home-notes-guest) .hn-status{position:absolute;top:117px;left:75px;width:300px}
+.home-visitors-panel:not(.home-notes-guest) .hn-status:not(:empty){padding:15px 0;border:1px solid #a2662e;border-radius:12px;background:#fff4ca;box-shadow:1px 3px 12px #60241540}
+.hn-confirm{position:absolute;inset:27px 10px auto;display:grid;gap:16px;justify-items:center;z-index:2;padding:22px 18px;background:#fff4d1;border:2px solid #bd8444;border-radius:15px;box-shadow:2px 4px 12px #62300040;text-align:center}
+.hn-confirm strong{font-size:18px;color:#973e1f}
+.hn-preview{margin:0;width:100%;max-width:380px;overflow-wrap:anywhere;line-height:1.6;padding:8px 0;border-block:1px dashed #c79e5c}
+.hn-btn,.home-notes-entry,.home-notes-close{padding:5px 17px;border-radius:14px;border:2px solid #a66127;color:#814019;background:linear-gradient(#fffbdc,#f9d580);font-size:15px;font-weight:700;box-shadow:0 2px #81421a;cursor:pointer;touch-action:manipulation}
+.hn-primary{color:white;background:linear-gradient(#72b54a,#468226);border-color:#375519;box-shadow:0 2px #375519;text-shadow:0 1px #37641a}
+.hn-btn:hover:not(:disabled),.home-notes-entry:hover,.home-notes-close:hover{filter:brightness(1.08)}
+.home-notes-entry{position:absolute;right:18px;top:50px;z-index:120;min-width:80px;padding:3px 13px;font:700 15px/22px "Microsoft YaHei",sans-serif}
+.home-notes-entry[hidden],body.home-arranging .home-notes-entry{display:none!important}
+.home-notes-guest{top:42px;left:235px;width:554px;height:543px;background:linear-gradient(113deg,#b66721,#ffd084 25%,#bd772f 64%,#ffdc9b);border:3px solid #764119;box-shadow:0 5px #592e10,0 12px 45px #26110082,inset 0 1px 0 3px #ffe6ab;border-radius:25px}
+.home-notes-guest::after{display:none}
+.home-notes-guest .home-visitors-messages{inset:16px;width:auto;height:auto;padding:14px 28px 11px;border:2px solid #986936;border-radius:11px;box-sizing:border-box;background:#fff5cb url('/legacy/UI/home-visitors/paper-empty-v1.png') 87.8% 73.2% / 200% 161% no-repeat;box-shadow:0 2px #75350869}
+.home-notes-close{position:absolute;right:-9px;top:-9px;border-color:#8e1909;background:linear-gradient(#ff9c56,#df210e);font:700 31px/32px Arial;color:white;padding:0;width:43px;height:43px;border-radius:50%;text-shadow:0 2px #821808}
+.hn-heading{font:700 21px/30px "Microsoft YaHei",sans-serif;text-align:center;color:#a73112;text-shadow:1px 1px white;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.hn-help{display:block;text-align:center;padding-top:108px;font-size:17px;color:#785837}
+.home-notes-guest .hn-pages{gap:22px;margin:4px 0 7px}
+.home-notes-guest .hn-pages button{font-size:14px;color:#204e82;text-decoration:underline}
+.hn-form{display:grid;grid-template-columns:1fr 95px;grid-template-rows:23px 38px;gap:2px 12px;align-items:center;text-align:center}
+.hn-input{grid-row:1/3;height:65px;width:100%;resize:none;border:1px solid #bb8658;border-radius:9px;padding:8px 10px;box-shadow:inset 1px 2px 4px #985a1433;background:#fffae9;color:#492e14;font:15px/1.4 "Microsoft YaHei",sans-serif}
+.hn-input:focus{outline:2px solid #477e39}
+.hn-count{color:#81521b;font-size:14px}
+.hn-form .hn-btn{white-space:nowrap;padding:6px 12px}
+.home-notes-guest .hn-confirm{top:96px}
+.home-notes-guest .hn-status{margin:6px 0 0}
