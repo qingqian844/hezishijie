@@ -328,7 +328,11 @@ function traceHotspots(){
     BoxGalaxyParts:'getno7Cap',BoxCraft:'citizenCraft',BoxMining:'sellMine miningInstruction digMine digMine2 digMine3',
     BoxOath:'oath_0',BoxFarm:'farmData'
   }))w[module]={handleHotspot:id=>ids.split(' ').includes(id)&&end(module)(id)};
-  w.window=w;runInNewContext(source,w);
+  // 报柜、画室与报内跳转用相同的入口，执行原声明，不在夹具另存版本号。
+  const desk=js.match(/^  function drawingDesk\([^)]*\)\{[\s\S]*?^  \}/m);
+  const news=js.match(/^  const newsUrl='[^']+';$/m);
+  assert.ok(desk&&news,'画室和旧报入口');
+  w.window=w;runInNewContext([desk[0],news[0],source].join('\n'),w);
   return {calls,run:(id,label,detail)=>{w.scene=detail.scene;w.onSceneHotspot(id,label,detail);}};
 }
 
@@ -360,6 +364,8 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(op.id==='newspaper')assert.match(value,/^local-news\.html\?v=video-\d+$/);
+          if(op.id==='doodleShow')assert.match(value,/^canvas\/paint\/index\.html\?v=video-\d+#gallery$/);
           if(type==='npc')actors.add(value);
           if(type==='modal')assert.ok(['小游戏','你找到了一个彩蛋'].includes(value),name+' → '+value);
           inputs.add(type);
