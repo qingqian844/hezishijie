@@ -829,3 +829,27 @@ test('留言工具只在能翻木书的场景按需准备；失败不当作已�
   const {gameEntry,game}=ctx.BoxLoading.assetGroups;
   assert.ok(!gameEntry.includes('/legacy/'+tags[1].src));assert.ok(game.includes('/legacy/'+tags[1].src));
 });
+
+test('格子屋仅在玩家打开装扮大赛时加载展厅；共享请求和重试不影响逛小家',async()=>{
+  const h=harness(),doc=h.context.document,api=h.context.BoxSceneLoading,links=[],tags=[];
+  const marker=doc.createElement('meta');marker.id='roomFairStylesAnchor';h.body.append(marker);
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8'),ctx={};
+  assert.ok(html.includes('id="roomFairStylesAnchor"'));assert.ok(!html.includes('local-room-fair.'));
+  vm.runInNewContext(fs.readFileSync(path.join(legacy,'local-loading.js'),'utf8'),ctx);
+  const {gameEntry,game}=ctx.BoxLoading.assetGroups;
+  doc.head={querySelectorAll(){return links;},insertBefore(link,before){assert.equal(before,marker);links.push(link);},appendChild(tag){tags.push(tag);}};
+  await api.prepareStyles('mushroom1');assert.equal(tags.length+links.length,0);
+  const a=api.prepareRoomFair(),b=api.prepareRoomFair();
+  assert.equal(tags.length,1);assert.equal(links.length,1);
+  for(const url of [links[0].href,tags[0].src]){
+    assert.ok(game.includes('/legacy/'+url));assert.ok(!gameEntry.includes('/legacy/'+url));
+    assert.ok(fs.existsSync(path.join(legacy,url.split('?')[0])));
+  }
+  links[0].onload();tags[0].onerror();await Promise.all([a,b].map(p=>assert.rejects(p,/装扮大赛/)));
+  const retry=api.prepareRoomFair();assert.equal(links.length,1);assert.equal(tags.length,2);
+  const file=path.join(legacy,tags[1].src.split('?')[0]),source=fs.readFileSync(file,'utf8');
+  vm.runInContext(source,h.context);
+  assert.equal(h.context.BoxRoomFair.visible,false);
+  const same=h.context.BoxRoomFair;vm.runInContext(source,h.context);assert.equal(same,h.context.BoxRoomFair);
+  tags[1].onload();await retry;await api.prepareRoomFair();assert.equal(tags.length,2);
+});

@@ -21,7 +21,7 @@
     {rooms:['home','homeEarly'],id:'welcome',title:'欢迎回家',files:['local-home-welcome.css?v=video-59']},
     {rooms:['home','homeEarly','farm','mushroom1','garden1','bear1','strawberry1'],id:'visitors',title:'访客',files:['local-home-visitors.css?v=video-219']},
     {rooms:['book'],id:'library',title:'图书馆',files:['local-library.css?v=video-225']},
-    {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-93']},
+    {rooms:['home','homeEarly','mushroom1','garden1','bear1','strawberry1'],id:'home',title:'小家',files:['local-home.css?v=video-230']},
     {rooms:['farm'],id:'farm',title:'农场',files:['local-farm.css?v=video-55','local-farm-flip.css?v=video-53','local-farm-guide.css?v=video-36','local-farm-delivery.css?v=video-131']},
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
     {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone'],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-198']},
@@ -242,6 +242,12 @@
     root.addEventListener('pageshow',()=>{hidden=false;});
     return {start,prepare,cancel,sourceFor(src){return cache.get(src)?.ready?cache.get(src).url||src:src;},get active(){return !!job;},get ready(){return job?.promise||Promise.resolve(true);}};
   }
+  function prepareRoomFair(){
+    return Promise.all([
+      ...loadGroup({id:'roomFair',title:'装扮大赛',files:['local-room-fair.css?v=video-230']}),
+      loadActivity('local-room-fair.js?v=video-230','BoxRoomFair','装扮大赛','open')
+    ]);
+  }
   function prepareFurniture(){
     return Promise.all([
       ...loadGroup({id:'craftFurniture',title:'家具配方',files:['local-craft-furniture.css?v=video-156']}),
@@ -272,5 +278,5 @@
       loadActivity('local-hat-skills.js?v=video-164','BoxHatSkills','盒帽技能','open')
     ]);
   }
-  root.BoxSceneLoading={create,prepareStyles,prepareFurniture,prepareProfessions,prepareHatSkills,prepareKnights,prepareLiveGifts};
+  root.BoxSceneLoading={create,prepareStyles,prepareRoomFair,prepareFurniture,prepareProfessions,prepareHatSkills,prepareKnights,prepareLiveGifts};
 })(typeof window==='undefined'?globalThis:window);

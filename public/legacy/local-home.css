@@ -500,3 +500,19 @@ body.home-arranging #homeFurniture.home-moving::before{z-index:187;background:#1
 .home-sell-actions button{min-width:90px;height:36px;box-sizing:border-box;padding:0 13px;font:700 16px/30px "Microsoft YaHei",sans-serif;cursor:pointer;background:linear-gradient(#fff3ca,#efc67a);color:#87471d;border:2px solid #bc7e3b;box-shadow:0 2px #804317,inset 0 2px #fff9;border-radius:10px}
 .home-sell-actions .home-sell-go{background:linear-gradient(#70e9ff,#22a9e2 50%,#1389ce 52%,#15b0ed);text-shadow:0 1px #005e9e;border-color:#1674aa;color:white;box-shadow:0 2px #185488,inset 0 2px #fffc}
 .home-sell-actions button:not(:disabled):hover{filter:brightness(1.1)}
+
+/* Seventh tool stays above the speaker and the bottom chat bar. */
+body.home-room #homeRoomTools{gap:2px;top:74px}
+#homeRoomTools .home-tool-fair .home-tool-icon{
+  left:12px;width:38px;height:38px;box-sizing:border-box;border-radius:50%;
+  background:radial-gradient(circle at 42% 33%,#fff8b6,#ffc32c 54%,#ea6715 60%,#fd9636 72%);
+  border:2px solid #942713;box-shadow:0 0 0 2px #fff9dc
+}
+.home-tool-fair .home-tool-icon:after{
+  content:"★";font:900 30px/33px Arial,sans-serif;color:#ff742d;-webkit-text-stroke:1px #9f331b;
+  text-shadow:0 2px #fff7a3
+}
+.home-tool-fair .home-tool-icon:before{
+  position:absolute;content:"";inset:20px -7px -9px;z-index:-1;background:#d13d21;
+  clip-path:polygon(26% 0,73% 0,99% 90%,71% 75%,61% 100%,50% 46%,32% 100%,23% 74%,0 90%)
+}

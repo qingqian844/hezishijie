@@ -133,6 +133,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(path==='/api/logout'&&method==='POST'){store.deleteSession(req.headers.cookie);json(res,200,{ok:true},{'Set-Cookie':sessionCookie('',{secure:secureCookies,clear:true})});return true;}
       const routes={'/api/moderation/status':['GET'],'/api/session':['GET'],'/api/profile':['PATCH'],'/api/appearance/color':['POST'],'/api/spirits/starter':['POST'],'/api/station':['POST'],'/api/claims':['POST'],'/api/handbook/map':['POST'],'/api/handbook/practice':['POST'],'/api/quay/rent':['POST'],'/api/shop/purchase':['POST'],'/api/bank':['POST'],'/api/rewards/start':['POST'],'/api/rewards/claim':['POST'],'/api/register':['POST'],'/api/login':['POST'],'/api/logout':['POST'],'/api/catalog':['GET'],'/api/life/catalog':['GET'],'/api/life/users':['GET'],'/api/farm':['GET'],'/api/farm/action':['POST'],'/api/home':['GET'],'/api/home/action':['POST'],'/api/home/gift':['POST'],'/api/home/inbox':['GET'],'/api/home/inbox/read':['POST']};
       Object.assign(routes,{'/api/yard':['GET'],'/api/yard/hive':['GET'],'/api/yard/action':['POST']});
+      Object.assign(routes,{'/api/home/fair':['GET'],'/api/home/fair/action':['POST']});
       Object.assign(routes,{'/api/home/models':['GET'],'/api/home/visitors':['GET'],'/api/home/notes':['GET'],'/api/home/notes/action':['POST'],'/api/home/welcome':['GET'],'/api/home/welcome/acknowledge':['POST'],'/api/friends':['GET'],'/api/friends/search':['GET'],'/api/friends/visit':['GET'],'/api/friends/request':['POST'],'/api/friends/respond':['POST'],'/api/friends/cancel':['POST'],'/api/friends/remove':['POST'],'/api/friends/block':['POST'],'/api/friends/unblock':['POST']});
       Object.assign(routes,{'/api/private-chats':['GET'],'/api/private-chats/thread':['GET'],'/api/private-chats/send':['POST'],'/api/private-chats/read':['POST']});
       Object.assign(routes,{'/api/mood-bread':['GET'],'/api/mood-bread/drawings':['GET'],'/api/mood-bread/drawing':['GET'],'/api/mood-bread/action':['POST']});
@@ -462,6 +463,14 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         throttle(`yard-read:${account}`,{limit:90,windowMs:60000});
         json(res,200,store.getYard(account,q.get('owner')??account));return true;
       }
+      if(path==='/api/home/fair'){
+        const q=new URL(req.url,'http://local').searchParams;
+        if([...q.keys()].some(k=>!['order','page'].includes(k)||q.getAll(k).length!==1)||
+           q.has('page')&&!/^[1-9][0-9]{0,7}$/.test(q.get('page')))
+          throw new ApiError(400,'ROOM_FAIR_PAGE','大赛只接受页数和排序。');
+        throttle('room-fair-read:'+account,{limit:60,windowMs:60000});
+        json(res,200,store.getRoomFair(account,{sessionId:session.sessionId},Number(q.get('page')||1),q.get('order')??'stars'));return true;
+      }
       if(path==='/api/home/notes'){
         const query=new URL(req.url,'http://local').searchParams;
         if(!query.has('owner')||[...query.keys()].some(key=>!['owner','page'].includes(key)||query.getAll(key).length!==1))
@@ -580,7 +589,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/home/fair/action'||path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -598,6 +607,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       else if(path==='/api/missions/action'){throttle(`missions:${account}`,{limit:120,windowMs:60000});result=store.missionAction(account,body);}
       else if(path==='/api/station/interactions'){throttle(`station-interaction:${account}`,{limit:60,windowMs:60000});result=store.stationInteractionAction(account,body);}
+      else if(path==='/api/home/fair/action'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','参赛不接受查询参数。');
+        throttle('room-fair:'+account,{limit:32,windowMs:60000});
+        result=store.roomFairAction(account,body,{sessionId:session.sessionId});
+      }
       else if(path==='/api/home/notes/action'){
         if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','留言不接受查询参数。');
         throttle('home-note-write:'+account,{limit:32,windowMs:60000});

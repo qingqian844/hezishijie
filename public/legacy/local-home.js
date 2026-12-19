@@ -216,7 +216,9 @@
         decorNotice.items[key]=(decorNotice.items[key]||0)+n;
     }
   }
+  let fairOpening=0;
   function close(){
+    fairOpening++;root.BoxRoomFair?.close?.();
     shopLoad?.cancel();shopLoad=null;
     const pending=decorNotice;decorNotice=null;
     stopCarry();
@@ -1935,6 +1937,40 @@
       music.title=own?'打造音乐样板房':'回自己小家后可参观音乐样板房';
     }
   }
+  // Use the actual placement art, including cutouts, projection, z-order
+  // and model-house sprites. The fair gets no placers, avatars or edit tools.
+  function fairPicture(card,width){
+    if(!card||!ROOMS.has(card.room)||!Array.isArray(card.pieces))throw Error('这间展品需要重新载入。');
+    const box=make('span','rf-picture'),stage=make('span','rf-stage');
+    const wall=themes.find(t=>t.id===card.wall),src=wall?.sceneImage||root.BoxScenes.assetFor(card.room);
+    stage.style.transform='scale('+(width/1024)+')';
+    box.style.width=width+'px';box.style.height=width*630/1024+'px';
+    stage.append(sprite({kind:'theme',image:src},'rf-wall'));
+    const furniture=[];
+    for(const row of card.pieces){
+      const item=itemById(row.itemId);
+      if(!item)throw Error('家具目录有更新，请刷新后重试。');
+      const piece=make('span','home-furniture rf-object');
+      piece.append(sprite(item,'','placement'));paintPlacement(piece,row);
+      stage.append(piece);furniture.push(item.name);
+    }
+    box.setAttribute('role','img');
+    box.setAttribute('aria-label',(wall?.name||'原墙面')+' · '+(furniture.join('、')||'尚未摆放家具'));
+    box.append(stage);return box;
+  }
+  async function showRoomFair(){
+    const version=++fairOpening,room=scene,owner=ownerAccount;
+    const valid=()=>version===fairOpening&&owner===ownerAccount&&scene===room&&isInside()&&ownedByMe();
+    if(!valid())return;
+    announce('正在布置装扮展厅……');
+    try{
+      await Promise.all([root.BoxSceneLoading.prepareRoomFair(),loadCatalog()]);
+      if(!valid())return;
+      dismissNotice();
+      root.BoxRoomFair.open({target:$('#mapContainer'),render:fairPicture,
+        opener:$('.home-tool-fair'),shop:tab=>{if(valid())showWarehouse(tab);}});
+    }catch(e){if(valid())announce(e.message||'装扮大赛未载入，请再试一次。',true);}
+  }
   function showRoomMenu(){
     if(scene==='home')syncYardControls();
     const nav=$('#homeRoomTools'),yard=scene==='home'||scene==='homeEarly';
@@ -1973,10 +2009,12 @@
         if(!isInside()||!ownedByMe()||home.roomsLocked!==locked)return;
         const version=sceneVersion;
         if(await homeAction({action:'lockRooms',locked:!locked})&&version===sceneVersion)
-          announce(home.roomsLocked?'门已锁上，好友仍可到访院子。':'已开门，好友可以进屋了。');
+          announce(home.roomsLocked?'门已锁上，好友仍可到访院子。如有参赛作品，会一并撤展。':'已开门，好友可以进屋了。');
       });
       lock.setAttribute('aria-pressed',String(locked));
-      lock.title=locked?'开门，允许好友进屋':'锁门，四间格子屋里的访客会回家';
+      lock.title=locked?'开门，允许好友进屋':'锁门，访客会回家，参赛作品会撤展';
+      if(root.BoxSceneLoading?.prepareRoomFair)open('装扮赛','fair',showRoomFair)
+        .setAttribute('aria-label','格子屋装扮大赛');
     }
     $('#mapContainer')?.append(bar);
   }
@@ -2060,7 +2098,7 @@
     const next=inventorySignature(event.detail||root.BoxAPI?.getProfile?.()),previous=furnitureSignature;furnitureSignature=next;
     // A visitor refresh may itself publish a profile. Don't cancel that read,
     // but revoke the owner's tools immediately, even if the drawer is closed.
-    if(!canOpenWarehouse()&&(!ownerAccount||panel||selectedPlacement||$('#homeAlbum'))){
+    if(!canOpenWarehouse()&&(!ownerAccount||panel||selectedPlacement||root.BoxRoomFair?.visible||$('#homeAlbum'))){
       refreshVersion++;close();
       if(!ownerAccount){home=null;renderFurniture();emitTheme();}
     }
@@ -2093,7 +2131,7 @@
       refresh().catch(error=>{if(version===sceneVersion&&isInside())announce(error.message,true);});
     }
   }
-  root.BoxHome={showWarehouse,musicVisit,workshopVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!$('#homeAlbum');},get owner(){return ownerAccount;},
+  root.BoxHome={showWarehouse,musicVisit,workshopVisit,refresh,close,sceneChanged,handleHotspot,setOwner,onRoomUpdate,get visible(){return !!layer||!!giftLayer||!!purchaseLayer||!!root.BoxRoomFair?.visible||!!$('#homeAlbum');},get owner(){return ownerAccount;},
     get growth(){
       if(!isInside()||!home?.owner?.account||home.owner.account!==(ownerAccount||root.BoxAPI?.getProfile?.()?.account))return null;
       return {account:home.owner.account,name:home.owner.name,growth:home.growth};
