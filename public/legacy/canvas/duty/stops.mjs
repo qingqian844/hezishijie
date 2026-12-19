@@ -1,0 +1,43 @@
+// Four old _loc keys. The clues refer to the signs on today's local maps.
+export const stations={
+  "2": {
+    "room": "boxly",
+    "items": [
+      ["gamehall", "游戏大棚", "走进旋转木马下的门，可以玩弹珠机、双人拼图。"],
+      ["snowMount", "冰淇淋雪山", "找右上方有樱桃的冰淇淋，雪山上能挖宝。"],
+      ["raceTrack", "赛车场", "右下方的格子旗就是入口，想考驾照去那儿。"],
+      ["dreamFactory", "白日梦工厂", "点左下角放映机的倒计时，可以去看一场电影。"]
+    ]
+  },
+  "5": {
+    "room": "nnxz",
+    "items": [
+      ["nongshe", "农舍", "左手边草屋有一扇圆拱门，里面有食神奶奶。"],
+      ["ranch", "牧场", "沿草地上的石板小路走，顺着小牛牌找篱笆。"],
+      ["flea", "跳蚤市场", "往右上方走，穿过写着 Market 的木门。"],
+      ["kela", "克拉妈妈", "留意礼物盒附近的朋友，可以找她领取出生证。"]
+    ]
+  },
+  "8": {
+    "room": "mlyn",
+    "items": [
+      ["inn", "潜水客栈", "中间张着嘴的大鱼就是客栈，找小马枪枪问问。"],
+      ["ballRoom", "章鱼歌舞城", "走向左边紫色的大章鱼，那里可以听音乐。"],
+      ["ditch", "土鱼沟", "左下方的大拉链通往土鱼沟，里面还有一面镜子。"],
+      ["colaShip", "可乐飞船", "右上方停着一艘斜斜的飞船，点驾驶舱附近。"]
+    ]
+  },
+  "coffee": {
+    "room": "kfg",
+    "items": [
+      ["cafe2", "咖啡馆2楼", "左边的木楼梯通往二楼，一人画大家猜和密室都在那里。"],
+      ["g24point", "24点", "在靠窗的小圆桌旁，找两张扑克牌。"],
+      ["baobaotu", "抱抱兔", "去吧台旁找这位朋友，问问珍珠的事。"],
+      ["cafeOut", "巴拉布城西", "穿过挂着 EXIT 的木门就回到城西了。"]
+    ]
+  }
+};
+export const here=scene=>typeof scene==='string'&&Object.hasOwn(stations,scene)?stations[scene]:null;
+export const shiftMs=120000,requestMs=30000;
+export const moves=['watch','leave','serve','finish','ask','cancel','point','practice','choose'];
+export const channelOK=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{12,70}$/.test(value);

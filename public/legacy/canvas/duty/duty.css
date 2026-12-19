@@ -1,0 +1,37 @@
+body{--ink:#643514;--head:#803412;--line:#7f441e;--shadow:#603319;--paper:linear-gradient(#ffd989,#dda056)}
+main{width:835px;height:558px;grid-template-rows:58px minmax(0,1fr) 53px 52px 27px}
+#board{display:grid;gap:18px;grid-template-columns:217px 1fr;height:100%}
+aside,#desk{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;
+  padding:14px 16px;background:#fff5cd;border-radius:20px;border:3px solid #94490f;
+  box-shadow:inset 0 0 0 4px #fffcee,0 3px #af622d;min-width:0
+}
+aside{background:linear-gradient(#fffcd5,#ffe49c)}
+aside img{filter:drop-shadow(0 3px 0 #bb832a6b)}
+h2{margin:0;color:#9f3b1a;font-size:22px;line-height:1.28;text-align:center}
+#worker{max-width:178px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:20px;color:#235a5e}
+#clock{background:#73401e;color:#fffddc;min-width:132px;padding:3px 8px;line-height:24px;height:30px;border-radius:16px;text-align:center;font-variant-numeric:tabular-nums}
+#desk{
+  background:radial-gradient(ellipse at 50% 35%,#327965,#1a4d46);color:#fffddf;
+  border-color:#783617;box-shadow:inset 0 0 0 4px #aa5627,inset 0 0 0 7px #ffbf70,0 3px #a65825;
+  padding:15px 25px
+}
+#desk h2{color:#fff5a7;max-width:435px;font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#help{min-height:52px;margin:3px 0;white-space:pre-line;max-width:430px;overflow-wrap:anywhere;text-align:center;font-size:17px;line-height:26px}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:13px;width:100%;max-width:415px}
+#choices button{
+  text-align:left;height:54px;border-radius:12px;background:linear-gradient(#fff4be 0 44%,#ffe287 47%,#faca57);
+  font-size:18px;padding:5px 8px;box-shadow:inset 0 0 0 3px #fffbdf,0 3px 0 #71360a
+}
+#choices button b{
+  display:inline-block;background:#9e461b;color:#fffde0;width:29px;height:29px;
+  border-radius:50%;text-align:center;line-height:29px;margin:0 9px 0 3px
+}
+#choices button.selected{outline:3px dashed #ffffb8;outline-offset:1px;background:linear-gradient(#fffde5,#b9e668)}
+#operations{min-height:46px;display:flex;gap:9px;margin-top:10px;align-items:center}
+#tools{height:48px;display:grid;place-items:center;margin-top:5px}
+#hint{max-width:765px;font-size:16px}
+#rules{font-size:14px}
+button:focus-visible{outline:3px solid #2782c1;outline-offset:3px}
+#desk button:focus-visible{outline:3px solid #fff09c}
+#desk button:not(:disabled):hover{filter:brightness(1.1)}

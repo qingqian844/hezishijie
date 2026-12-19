@@ -278,3 +278,26 @@ test('发言凭据只限接收连接的十分钟窗口，离开连接立即失�
   }finally{Date.now=old;}
   f.revoke('sid=a');assert.equal(get(),null);
 });
+
+test('轮值板的真实房间：接班、问路、指到正确路牌与换图自动交班，未开板者不收消息',async t=>{
+  const f=await fixture(t),credit=[];
+  Object.assign(f.store,{readSessionValidity:cookie=>f.sessions.get(cookie),hasDutyCredit:()=>false,
+    isSocialBlocked:()=>false,recordDutyCredit:(a,ctx)=>credit.push([a,ctx.scene,ctx.server,ctx.sessionId])});
+  const a=await f.connect(),b=await f.connect('sid=b'),v=await f.connect('sid=c');
+  for(const peer of [a,b,v])await peer.join();
+  const post=(peer,op,params={})=>peer.send({type:'duty',scene:'coffee',server:1,channel:'noticeBoard12',op,...params});
+  for(const peer of [a,b]){
+    post(peer,'watch');assert.ok((await peer.wait('duty')).duty.open);
+  }
+  post(a,'serve');const offer=await b.wait('duty',p=>p.duty?.officer==='Player A');
+  assert.equal(offer.account,'1002');assert.equal(offer.scene,'coffee');
+  post(b,'ask',{target:'g24point',shift:offer.duty.shift});
+  const q=(await a.wait('duty',p=>p.duty?.task?.name==='Player B')).duty.task;
+  post(a,'point',{target:'g24point',id:q.id});
+  const out=await b.wait('duty',p=>p.duty?.answer==='g24point');
+  assert.equal(out.duty.task,null);assert.equal(out.duty.mine,false);
+  assert.deepEqual(credit,[['1001','coffee',1,'a']]);
+  const from=b.log.length;
+  await a.join('coffee2');await b.wait('duty',p=>p.duty?.open,{from});
+  assert.equal(v.log.some(m=>m.type==='duty'),false);
+});

@@ -1,6 +1,6 @@
 (function(root){
   'use strict';
-  const ids=['50005','50004','50006','50008','50000','50001','50002'];
+  const ids=['50005','50004','50006','50008','50000','50001','50002','50003'];
   let teams=location.hash==='#rally';
   const labels={claim:'领取',wear:'佩戴',remove:'摘下'};
   const token=s=>typeof s==='string'&&/^[0-9a-f]{32}$/.test(s);
@@ -21,7 +21,7 @@
   function draw(ctx,showReceipt=true){
     const {source,el,button,nav,note,list,go,send,refresh,check,$}=ctx;
     const {wall}=source,camp=wall.camp,receipt=showReceipt&&source.receipt;
-    const entries=teams?wall.rows.slice(4):wall.rows.slice(0,4);
+    const entries=wall.rows.filter(m=>['50000','50001','50002'].includes(m.id)===teams);
     const total=wall.rows.filter(m=>m.owned).length;
     const rival=m=>!m.owned&&(camp.side===1&&m.id==='50001'||camp.side===2&&m.id==='50002');
     const available=wall.rows.filter(m=>!rival(m)).length;
@@ -46,6 +46,8 @@
       }else if(teams){
         if(opposite)card.append(el('b','另一队专属','rival'));
         else button(card,camp.side?'查看队伍宝典':'查看报名地点',()=>go('rally','medals'),'quiet');
+      }else if(m.source==='duty'){
+        button(card,'去轮值板',()=>go('duty','medals'),'quiet');
       }else if(m.source==='memory'){
         button(card,'去找小太阳',()=>go('suns','medals'),'quiet');
       }else{
@@ -68,6 +70,7 @@
     if(teams)button(nav,'龙争虎斗',()=>go('rally','medals'));
     else button(nav,'捕捉记忆',()=>go('suns','medals'));
     button(nav,'公民资料',()=>go('citizen','medals'));
+    if(!teams&&entries.some(m=>m.source==='duty'&&(m.owned||m.eligible)))button(nav,'轮值板',()=>go('duty','medals'));
     if(!teams&&!entries.some(m=>!m.owned&&!m.eligible&&m.source!=='rules'))button(nav,'回我的小家',()=>go('home','medals'));
   }
   root.BoxCounter({path:'/api/medals',verify,draw,watch:p=>[p.medal,p.inventory?.medals,p.inventory?.items?.filter(r=>String(r?.[1])==='12137')]});

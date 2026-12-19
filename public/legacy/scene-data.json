@@ -309,6 +309,11 @@
         "id": "mirrorParkIn",
         "type": 1,
         "label": "进入反转BOX乐园"
+      },
+      {
+        "id": "parkDuty",
+        "type": 0,
+        "label": "轮值板"
       }
     ],
     "doors": [
@@ -596,6 +601,11 @@
         "id": "baobaotu",
         "type": 0,
         "label": "抱抱兔"
+      },
+      {
+        "id": "cafeDuty",
+        "type": 0,
+        "label": "轮值板"
       }
     ],
     "doors": [
@@ -1562,6 +1572,11 @@
         "id": "gaga",
         "type": 0,
         "label": ""
+      },
+      {
+        "id": "villageDuty",
+        "type": 0,
+        "label": "轮值板"
       }
     ],
     "doors": [
@@ -2049,6 +2064,11 @@
         "id": "ditch",
         "type": 1,
         "label": "土鱼沟"
+      },
+      {
+        "id": "seaDuty",
+        "type": 0,
+        "label": "轮值板"
       }
     ],
     "doors": [

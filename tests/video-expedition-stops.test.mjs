@@ -212,7 +212,7 @@ test('BOX park keeps the slate, both BOBOs, snack host, four doors and mirror in
  assert.deepEqual(exits.at(-1),['raceTrack',931,419,'raceTrack']);
  load('raceTrack');slate.click();guide.click();
  load('2');guide.emit('keydown',{key:'Enter'});slate.click();
- assert.equal(opened.length,4);assert.equal(exits.length,6);
+ assert.equal(opened.length,spot.length);assert.equal(exits.length,6);
 });
 
 test('station, help and egg controls stay distinct from dialogue and the plaza exit returns on foot',()=>{
@@ -364,6 +364,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           assert.ok(exits.at(-1).slice(1,3).every(v=>Number.isFinite(v)&&v>0),name);
         }else{
           const [type,value]=h.calls.at(-1);
+          if(op.duty)assert.match(value,/^canvas\/duty\/index\.html\?v=video-\d+$/);
           if(op.id==='newspaper')assert.match(value,/^local-news\.html\?v=video-\d+$/);
           if(op.id==='doodleShow')assert.match(value,/^canvas\/paint\/index\.html\?v=video-\d+#gallery$/);
           if(type==='npc')actors.add(value);

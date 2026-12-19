@@ -1117,3 +1117,35 @@
   position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:#1435a3;
   text-shadow:0 1px white,1px 0 white,-1px 0 white;
 }
+
+/* 轮值牌单独钉在每个地点的空位上，不改变原来门和人物的相对排版。 */
+#mapContainer>.duty-board{
+ position:absolute;z-index:161;box-sizing:border-box;width:78px;height:69px;cursor:pointer;
+ text-align:center;color:#fffde1;font:bold 15px/24px 'Microsoft YaHei',sans-serif;
+ padding:42px 0 0;touch-action:manipulation;isolation:isolate;text-shadow:0 2px #613417;
+ background: url('../canvas/medals/50003.svg') center top/53px auto no-repeat;
+ filter:drop-shadow(0 3px 2px #44241177)
+}
+#mapContainer>.duty-board:before{
+ content:"";position:absolute;left:3px;right:3px;bottom:0;height:22px;border:2px solid #733c1e;
+ background:linear-gradient(#c17b32,#854411);border-radius:9px;z-index:-1;
+ box-shadow:inset 0 1px 0 #ffe096,0 1px 0 #40200b
+}
+#mapContainer>.duty-board:is(:hover,:focus-visible){outline:2px dashed #fff58e;border-radius:16px;filter:drop-shadow(0 0 5px #fff58e) brightness(1.15)}
+#mapContainer>#parkDuty{left:430px;top:150px}
+#mapContainer>#villageDuty{left:729px;top:287px}
+#mapContainer>#seaDuty{left:891px;top:336px}
+#mapContainer>#cafeDuty{left:173px;top:182px}
+#mapContainer>[data-duty-mark]{outline:4px dashed #fff166;outline-offset:-3px;filter:drop-shadow(0 0 8px #ffe446)}
+#mapContainer>.duty-marker{
+ position:absolute;z-index:212;pointer-events:none;background:linear-gradient(#fff49a,#ffcb55);
+ border:3px solid #9a4e10;border-radius:13px;box-shadow:0 2px 0 #653210;
+ color:#663511;font:bold 16px/27px 'Microsoft YaHei',sans-serif;white-space:nowrap;
+ padding:0 11px;transform:translateX(-50%);animation:dutyFloat .8s ease-in-out infinite alternate
+}
+#mapContainer>.duty-marker:after{
+ content:"";position:absolute;bottom:-9px;left:calc(50% - 7px);width:12px;height:12px;
+ background:#ffcb55;transform:rotate(45deg);border:solid #9a4e10;border-width:0 3px 3px 0
+}
+@keyframes dutyFloat{to{transform:translate(-50%,-5px)}}
+@media(prefers-reduced-motion:reduce){#mapContainer>.duty-marker{animation:none}}

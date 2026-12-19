@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {memoryCards,spendMemoryCard} from './memory-store.mjs';
+import {here as dutyStation} from '../public/legacy/canvas/duty/stops.mjs';
 import {ApiError} from './auth.mjs';
 
 // Only medals with a corresponding playable event have an unlock rule.
@@ -11,7 +12,8 @@ const catalog=[
   {id:'50008',name:'记忆勋章',rule:'集齐五地记忆，用一张勋章兑换卡来换。',source:'memory'},
   {id:'50000',name:'龙争虎斗勋章',rule:'龙队或虎队，交仓 1 份物资或为本队加油 1 次。',source:'rally'},
   {id:'50001',name:'威虎勋章',rule:'虎队交仓 1 份木头，并为本队加油 2 次。',source:'tiger'},
-  {id:'50002',name:'傲龙勋章',rule:'龙队交仓 1 份冰块，并为本队加油 2 次。',source:'dragon'}
+  {id:'50002',name:'傲龙勋章',rule:'龙队交仓 1 份冰块，并为本队加油 2 次。',source:'dragon'},
+  {id:'50003',name:'轮值官勋章',rule:'在轮值板接班，为朋友指路一次，或认对三张路牌。',source:'duty'}
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -34,13 +36,27 @@ function command(body){
   return {action,id,requestId,ticket};
 }
 
-export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,requireProfile}){
+export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,requireProfile,now}){
   // The most recent reply is sufficient: any older form has a stale serial.
   db.exec(`CREATE TABLE IF NOT EXISTS medal_wall(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     rules INTEGER NOT NULL DEFAULT 0, serial INTEGER NOT NULL DEFAULT 0,
     receipt TEXT CHECK(receipt IS NULL OR json_valid(receipt))
   ) STRICT;`);
+  // The connection owns the shift. Persist only first qualification. No
+  // names, questions, schedules, administrative or vehicle privileges.
+  db.exec(`CREATE TABLE IF NOT EXISTS duty_credit(
+    account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
+    qualified_at INTEGER NOT NULL) STRICT;`);
+  const hasDutyCredit=account=>!!one('SELECT 1 FROM duty_credit WHERE account=?',account);
+  function recordDutyCredit(account,ctx){
+    return transaction(()=>{
+      const p=current(account,ctx);
+      if(!dutyStation(p.scene)||p.scene!==ctx.scene||p.server!==ctx.server||p.visitOwner||p.visitTeamId)
+        fail('SCENE','请在当前轮值地点接班。');
+      run('INSERT INTO duty_credit VALUES(?,?) ON CONFLICT(account) DO NOTHING',account,now());
+    });
+  }
   function markRulesRead(account){
     run(`INSERT INTO medal_wall(account,rules) VALUES(?,1)
       ON CONFLICT(account) DO UPDATE SET rules=1 WHERE rules=0`,account);
@@ -59,7 +75,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const camp=one(`SELECT c.side,c.delivered,COALESCE(e.given,0) AS given FROM rally_camp c
       LEFT JOIN rally_energy e ON e.account=c.account WHERE c.account=?`,account)||{side:0,delivered:0,given:0};
     const contributed=camp.delivered>0&&camp.given>=2;
-    const progress={rules,presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0,
+    const progress={rules,duty:hasDutyCredit(account),presents:garden?.presents>0,pollen:garden?.pollen>0,memory:memoryCards(p)>0,
       rally:camp.delivered>0||camp.given>0,dragon:camp.side===1&&contributed,tiger:camp.side===2&&contributed};
     const worn=wornMedal(p);
     const rows=catalog.map(({id,name,rule,source})=>({id,name,rule,source,owned:owns(p,id),eligible:progress[source]}));
@@ -101,5 +117,5 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       return {profile,wall:next,receipt,replayed:false};
     });
   }
-  return {getMedals,medalsAction,markRulesRead};
+  return {getMedals,medalsAction,markRulesRead,hasDutyCredit,recordDutyCredit};
 }

@@ -890,3 +890,29 @@ test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不�
   assert.equal(e.requests.length,0);
  }
 });
+
+test('轮值板定位只标出同一场景真实路牌，名片来源、错服、错图及跨页消息都不跳转；场景变化收起指针',()=>{
+ const file='canvas/duty/index.html?v=video-220';
+ for(const [room,destination] of [['coffee','g24point'],['5','kela'],['8','inn'],['2','gamehall']]){
+   const {send,frame,e,scope}=sagaRoute(file,room,'duty');
+   const sign=e.node('#'+destination),container=e.node('#mapContainer');
+   container.append(sign);sign.dataset.sceneHotspot='true';
+   sign.setAttribute('aria-label','测试路牌');
+   Object.assign(sign,{offsetLeft:168,offsetTop:192,offsetHeight:76});
+   Object.defineProperty(sign,'offsetWidth',{value:68});
+   container.getBoundingClientRect=()=>({x:0,y:0,width:512,height:315});
+   sign.getBoundingClientRect=()=>({x:84,y:96,width:34,height:38});
+   const pin=()=>container.children.find(n=>n.classList.contains('duty-marker'));
+   for(const wrong of [{server:2},{account:'10000'},{scene:'1'}])send(destination,wrong);
+   send(destination,{}, {source:{}});send(destination,{}, {origin:'https://example.com'});
+   send('constructor');send('tower1F');send('rules');
+   assert.equal(scope.frame(),frame);assert.equal(pin(),undefined);
+   send(destination);assert.equal(scope.frame(),null);assert.equal(e.ctx.BoxScenes.current,room);
+   assert.equal(pin().style.left,'202px');assert.match(pin().textContent,/测试路牌/);
+   assert.equal(sign.getAttribute('data-duty-mark'),'');assert.equal(e.requests.length,0);
+   e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:scenechanged',{detail:{id:'1'}}));
+   assert.equal(pin(),undefined);assert.equal(sign.getAttribute('data-duty-mark'),null);
+ }
+ const foreign=sagaRoute('canvas/medals/index.html?v=video-220','coffee','duty');
+ foreign.send('wall');assert.equal(foreign.scope.frame(),foreign.frame);
+});

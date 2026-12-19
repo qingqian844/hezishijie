@@ -367,3 +367,21 @@ test('留言板刷新只接受本人通知，不转发私信或聊天文本',()=
   ws.receive({type:'home-notes-changed',account:'1002'});assert.equal(calls.length,0);
   ws.receive({type:'home-notes-changed',account:'1001',body:'不可注入'});assert.deepEqual(calls,[[]]);e.api.close();
 });
+
+test('轮值板只接收当前房间和本人事件，发包固定本服本场，不传文字、资格或他人盒号',()=>{
+  const e=environment(),s=e.connected(),channel='current_board_xy';
+  const post=()=>e.api.duty({channel,op:'watch',account:'1002',scene:'5',text:'x',qualified:true});
+  assert.ok(post());
+  assert.deepEqual(s.sent.at(-1),{type:'duty',scene:'coffee',server:1,op:'watch',channel});
+  const event={type:'duty',channel,account:'1001',server:1,scene:'coffee',duty:{open:true}};
+  const notices=()=>e.dispatched.filter(v=>v.type==='box:duty');
+  for(const wrong of [{account:'1002'},{server:2},{scene:'8'},{owner:'1002'},{scene:undefined},{channel:42}]){
+    s.receive({...event,...wrong});
+  }
+  assert.equal(notices().length,0);s.receive(event);assert.equal(notices().length,1);
+  assert.equal(notices()[0].detail.channel,channel);
+  e.context.BoxScenes.current='1';e.handlers.get('box:scenechanged')();s.receive(event);
+  assert.equal(post(),false);assert.equal(notices().length,1);
+  s.receive({type:'presence',self:{account:'1001',scene:'1',server:1,x:440,y:300,direction:1},players:[]});
+  assert.equal(post(),false);s.receive({...event,scene:'1'});assert.equal(notices().length,1);
+});

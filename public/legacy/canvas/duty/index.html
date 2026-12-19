@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>轮值板</title>
+  <link rel="stylesheet" href="../scene-counter.css?v=video-134">
+  <link rel="stylesheet" href="duty.css?v=video-220">
+  <script type="module" src="duty.mjs?v=video-220"></script>
+</head>
+<body>
+  <main aria-labelledby="title">
+    <h1 id="title">轮值板</h1>
+    <section id="board">
+      <aside>
+        <img src="../medals/50003.svg" width="102" height="106" alt="">
+        <h2>本班轮值官</h2>
+        <strong id="worker">正在查看…</strong>
+        <span id="clock"></span>
+        <div id="tools"></div>
+      </aside>
+      <div id="desk">
+        <h2 id="request">指路小站</h2>
+        <p id="help">正在打开本场的轮值板…</p>
+        <div id="choices" aria-label="本场路牌"></div>
+        <div id="operations"></div>
+      </div>
+    </section>
+    <p id="hint" role="status"></p>
+    <footer id="nav"></footer>
+    <small id="rules">本地重温 · 每班 2 分钟，关板即交班。接班后帮朋友指路一次，或认对三张路牌，可去荣誉墙领勋章。</small>
+  </main>
+</body>
+</html>

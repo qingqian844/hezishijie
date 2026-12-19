@@ -92,7 +92,7 @@
   function showMedal(name,value){
     if(!name?.dataset)return;
     const awards=profile.inventory?.medals;
-    if(typeof value==='string'&&/^5000[0124568]$/.test(value)&&Array.isArray(awards)&&
+    if(typeof value==='string'&&/^5000[01234568]$/.test(value)&&Array.isArray(awards)&&
       awards.some(row=>String(Array.isArray(row)?row[0]:row)===value))name.dataset.medal=value;
     else delete name.dataset.medal;
   }
@@ -502,7 +502,7 @@
   });
   document.addEventListener('keydown',e=>{if(feedbackSheet){if(e.key==='Escape')closeFeedback();return;}if(window.BoxWorldAtlas?.busy)return;if(window.BoxFarm?.handleKeydown?.(e))return;if(npcKeydown(e))return;if(e.key==='Escape'){closeAll();return;}if(window.BoxParty?.visible||window.BoxFleaMarket?.visible||window.BoxGarageWorkshop?.visible||window.BoxGaragePK?.visible||window.BoxSpiritChat?.visible||window.BoxStationInteractions?.visible||window.BoxBirth?.visible||window.BoxCraft?.visible||window.BoxHomeVisitors?.visible||window.BoxCinema?.visible||window.BoxCinema?.menuVisible||window.BoxSpiritLearning?.visible||window.BoxFarmFlip?.visible||window.BoxTimedEvents?.visible||window.BoxKnowledge?.visible||window.BoxOath?.visible||window.BoxLibrary?.visible||window.BoxPost?.visible||window.BoxFarmGuide?.visible||window.BoxFarmDelivery?.visible)return;if(window.BoxTeamCombat?.visible||document.getElementById('stonehengeCampPanel')||e.target.matches('input,textarea')||e.target.closest('#companionLayer,#appearanceLayer,#sceneCompanions,#game2,#farmLayer,#farmModal,#farmGuideLayer,#farmDeliveryLayer,#homeLayer,#homeGiftLayer,#homeFurniture,#missionLayer,#professionsLayer,#dreamLayer,#dreamGarden,#garageGrowthLayer,#garagePKLayer,#garageWorkshopLayer,#fleaMarketLayer,#miningLayer,#teamsLayer,#homeWelcomeLayer,#theaterLayer,#stationInteractionsLayer,#handbookLayer,#libraryLayer,#postalLayer,#oathLayer,#timedEventsLayer,#knowledgeLayer,#teamCombatLayer,.social-menu,#socialVisitBanner'))return;const steps={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0],w:[0,-40],s:[0,40],a:[-40,0],d:[40,0]};if(steps[e.key]){e.preventDefault();const [x,y]=steps[e.key];moveTo(parseFloat(getComputedStyle(player).left)+x,parseFloat(getComputedStyle(player).top)+y);}});
   let frameEpoch=0,yinweiOpening=null;
-  function closeFrame(){closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxDojo?.close();frame?.contentWindow?.BoxSparring?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxExpedition?.close();frame?.contentWindow?.BoxHunt?.close();frame?.contentWindow?.BoxSaga?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.BoxOasis?.close();frame?.contentWindow?.BoxCharge?.close();frame?.contentWindow?.BoxSceneCounter?.close();frame?.contentWindow?.BoxTreasure?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
+  function closeFrame(){closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxDojo?.close();frame?.contentWindow?.BoxSparring?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxExpedition?.close();frame?.contentWindow?.BoxHunt?.close();frame?.contentWindow?.BoxSaga?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.BoxOasis?.close();frame?.contentWindow?.BoxCharge?.close();frame?.contentWindow?.BoxSceneCounter?.close();frame?.contentWindow?.BoxDuty?.close();frame?.contentWindow?.BoxTreasure?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
     yinweiOpening?.cancel();const identity=window.BoxAPI.getProfile(),account=String(identity?.account||''),server=identity?.server,epoch=frameEpoch;
@@ -765,12 +765,28 @@
       if(v!==scene)return travelTo(v);
       return;
     }
+    if(rule==='duty'){
+      const p=npcSyncIdentity(),room=window.BoxOnline?.room;
+      if(npcPageHidden||window.BoxScenes?.loading||p.scene!==scene||target?.account!==p.account||
+        target.server!==p.server||target.scene!==scene||!window.BoxOnline?.ready||room?.scene!==scene||
+        room.server!==p.server||$('#game2 iframe')?.getAttribute('src')!==dutyUrl||!dutyDoors[scene])return;
+      if(v==='wall'){closeFrame();return openMedals();}
+      if(!dutyDoors[scene].slice(1).includes(v))return;
+      const sign=document.getElementById(v);
+      if(!sign?.isConnected||sign.dataset.sceneHotspot!=='true'||!sign.getAttribute('aria-label'))return;
+      closeFrame();return markDuty(sign);
+    }
     if(rule==='medals'){
       const src=$('#game2 iframe')?.getAttribute('src')||'';
       if(v==='wall'&&scene==='townHall'&&src.startsWith('canvas/paint/reader.html')){
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
+      if(v==='duty'){
+        const to=dutyDoors[scene]?scene:'2',denied=mapPermission(to);
+        if(denied)return modal('轮值板',denied);
+        closeFrame();stop();return topTrip(to,()=>window.onSceneHotspot(dutyDoors[to][0]));
+      }
       if(v==='suns'){closeFrame();return openMemory();}
       if(v==='rally'){closeFrame();return openRally('guide');}
       if(v==='citizen'){closeFrame();return window.BoxMissions?.openCitizen();}
@@ -1524,6 +1540,27 @@
     dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-218','']
   };
   games.tetris2=games.tetris;
+  const dutyUrl='canvas/duty/index.html?v=video-220';
+  const dutyDoors={"2":["parkDuty","gamehall","snowMount","raceTrack","dreamFactory"],"5":["villageDuty","nongshe","ranch","flea","kela"],"8":["seaDuty","inn","ballRoom","ditch","colaShip"],"coffee":["cafeDuty","cafe2","g24point","baobaotu","cafeOut"]};
+  let dutyMark;
+  function clearDuty(){
+    if(!dutyMark)return;
+    const {sign,pin,timer}=dutyMark;dutyMark=null;
+    clearTimeout(timer);sign.removeAttribute('data-duty-mark');pin.remove();
+  }
+  function markDuty(sign){
+    clearDuty();
+    const container=$('#mapContainer'),box=container.getBoundingClientRect(),spot=sign.getBoundingClientRect();
+    if(!box.width||!box.height||!spot.height||!spot.width)return;
+    // Work in the local coordinate system even inside a scaled or rotated game.
+    const pin=document.createElement('div');
+    pin.className='scene-decoration duty-marker';pin.textContent='这里 ↓ '+sign.getAttribute('aria-label');
+    pin.setAttribute('role','status');
+    pin.style.left=Math.max(105,Math.min(919,sign.offsetLeft+sign.offsetWidth/2))+'px';
+    pin.style.top=Math.max(64,Math.min(505,sign.offsetTop-48))+'px';
+    sign.setAttribute('data-duty-mark','');container.append(pin);
+    dutyMark={sign,pin,timer:setTimeout(clearDuty,8000)};sign.focus?.({preventScroll:true});
+  }
   const playhouseUrl='canvas/playhouse/index.html?v=video-208';
   const towerTargets={treeM1:1000,treeM2:1001,treeM3:1002,treeM4:1003,towerBoss1:1004};
   function launchGame(id,guard){const entry=games[id];if(!entry)return;const [title,path,prompt]=entry;const url='canvas/'+path+(path.includes('.html')?'':'/index.html');const open=()=>{
@@ -1575,7 +1612,7 @@
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-185'+(page==='rally'?'#rally':''),'荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-220'+(page==='rally'?'#rally':''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';
@@ -1614,6 +1651,9 @@
     stop();return openYinweiFrame('canvas/charge/index.html'+hash,name,scene);
   }
   window.onSceneHotspot=(id,label,details)=>{
+    if(id&&dutyDoors[scene]?.[0]===id){
+      stop();return openYinweiFrame(dutyUrl,'轮值板',scene);
+    }
     if(id==='eastFun'){
       if(scene!=='4')return;
       stop();return openYinweiFrame(playhouseUrl,'玩乐汇',scene);
@@ -1757,6 +1797,7 @@
     if(before!==[profile.name,profile.skin,profile.outfit?.hat||profile.hat,profile.spirit].join('|'))window.BoxOnline?.profileChanged();
   }
   window.addEventListener('box:profile',()=>{const context=npcSyncIdentity(),owner=npcView||npcTicket;if(topShelf&&!npcSameContext(topShelf.context,context))closeTopShelf();if(owner&&!npcSameContext(owner.context,context))invalidateNpcPresentation();});
+  for(const e of ['box:logout','pagehide','box:scenechanged'])window.addEventListener(e,clearDuty);
   window.addEventListener('box:scenechanged',()=>{showMemorySun();cancelCareer();invalidateNpcPresentation();});
   window.addEventListener('box:logout',()=>{cancelCareer();npcIdentityEpoch++;invalidateNpcPresentation();});
   window.addEventListener('pagehide',()=>{cancelCareer();npcPageHidden=true;npcIdentityEpoch++;invalidateNpcPresentation();npcLogoutDocument?.removeEventListener?.('click',npcLogout,true);npcLogoutDocument=null;});
