@@ -18,7 +18,11 @@ const steps=[
  {id:5,title:'巧借东风',scene:'oasis',place:'绿洲',npc:'MOMO',goal:'戴上绿色小卫士，完成一场风沙怪算术战。',need:1,
   description:'每天 18:00 至 19:00，在绿洲找 MOMO 开局。答对扣怪物体力，答错扣自己，胜败都算。帽子在沙漠左侧领。',xp:30,coins:90,feathers:10},
  {id:6,title:'火烧赤壁',after:4,scene:'1',place:'中央车站',npc:'烦不怕',goal:'戴上阵营帽，参与击败一只巨蚊兽。',need:1,
-  description:'乘船到海滩，去巨石阵选阵营。火焰山、恐龙岛可召集，土鱼沟还有定时场。用冰弹或火球命中，留在同场直到胜利。',xp:35,coins:90,feathers:20}
+  description:'乘船到海滩，去巨石阵选阵营。火焰山、恐龙岛可召集，土鱼沟还有定时场。用冰弹或火球命中，留在同场直到胜利。',xp:35,coins:90,feathers:20},
+ {id:7,title:'水淹七军',scene:'1',place:'中央车站',npc:'烦不怕',goal:'在干巴巴湿地完成一局人工降雨。',need:1,
+  description:'到湿地开新局，按 H、H、O 的顺序收集水滴。等三分钟倒计时结束、服务器结算后再离开。不限得分。',xp:35,coins:100,feathers:30,game:'rainmaking',venue:'7'},
+ {id:8,title:'败走麦城',scene:'1',place:'中央车站',npc:'烦不怕',goal:'去恐龙丛林完成一局丛林捕鸟。',need:1,
+  description:'从城东码头乘哒哒号到海滩，经恐龙岛去恐龙丛林。接取后开新局，潜力谷可选；输赢都要点结算。',xp:40,coins:110,feathers:30}
 ];
 const fail=(code,text,status=409)=>{throw new ApiError(status,'SAGA_'+code,text);};
 const find=id=>steps.find(s=>s.id===id);
@@ -48,6 +52,7 @@ export function createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,e
   ticket TEXT PRIMARY KEY REFERENCES reward_tickets(token_hash) ON DELETE CASCADE,
   account TEXT NOT NULL,stage INTEGER NOT NULL,server INTEGER NOT NULL,
   FOREIGN KEY(account,stage) REFERENCES kunta_saga(account,stage) ON DELETE CASCADE) STRICT;
+ CREATE INDEX IF NOT EXISTS kunta_saga_starts_account ON kunta_saga_starts(account);
  CREATE TABLE IF NOT EXISTS kunta_saga_rounds(
   account TEXT NOT NULL,stage INTEGER NOT NULL,server INTEGER NOT NULL,scene TEXT NOT NULL,round TEXT NOT NULL,
   PRIMARY KEY(account,stage,scene),
@@ -121,16 +126,24 @@ export function createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,e
   run(`INSERT INTO kunta_saga_starts SELECT ?,account,stage,? FROM kunta_saga
     WHERE account=? AND stage=? AND receipt IS NULL AND achieved=0`,ticket,p.server,p.account,stage.id);
  }
+ // 连续在场才算一局；原游戏的钱包结算不在此改变。捕鸟另有可续玩的存盘，不在此清空。
+ function depart(account){
+  run('DELETE FROM kunta_saga_starts WHERE account=?',account);
+ }
  function settled(p,row){
   const s=steps.find(step=>step.game===row.game_id);
   if(!s||p.scene!==s.venue||p.visitOwner||p.visitTeamId)return;
-  if(run('DELETE FROM kunta_saga_starts WHERE ticket=? AND account=? AND stage=? AND server=?',
-   row.token_hash,p.account,s.id,p.server).changes)complete(p.account,s.id);
+  if(!run('DELETE FROM kunta_saga_starts WHERE ticket=? AND account=? AND stage=? AND server=?',
+   row.token_hash,p.account,s.id,p.server).changes)return;
+  // 人工降雨的完整局为 180 秒，预留 5 秒给打开游戏时的出票延迟。
+  if(s.game==='rainmaking'&&now()-row.started_at<175000)return;
+  complete(p.account,s.id);
+  return s.id;
  }
- // 由挑战所属的事务调用。算术战在开局、巨蚊兽在命中时登记，结算时按同场同服同局销记。
+ // 由挑战所属的事务调用。算术战和丛林捕鸟在开局、巨蚊兽在命中时登记，结算时按同场同服同局销记。
  // 不接收客户端报来的成绩，也不把普通掉落或世界战当日额度用作任务完成依据。
  function round(account,kind,server,scene,id,finish=false){
-  const stage=({wind:5,mosquito:6})[kind];
+  const stage=({wind:5,mosquito:6,bird:8})[kind];
   if(!stage||!id)return false;
   if(!finish){
    return !!run(`INSERT OR REPLACE INTO kunta_saga_rounds
@@ -143,5 +156,5 @@ export function createSaga({db,one,run,all,now,getLiveActor,addXp,idle,persist,e
   run('DELETE FROM kunta_saga_rounds WHERE account=? AND stage=?',account,stage);
   return true;
  }
- return {view,check,act,duel,mark,settled,round};
+ return {view,check,act,duel,mark,settled,depart,round};
 }

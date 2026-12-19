@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {play,WIDTH} from '../public/legacy/canvas/island/board.mjs';
 import {charts,sail} from '../public/legacy/canvas/yinwei/straw-rules.mjs';
 import {randomUUID} from 'node:crypto';
 import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
@@ -296,4 +297,97 @@ test('火烧赤壁 · 与东风并行，接取前的命中、离场、站旁观�
  assert.equal(store.getSaga(ally.account).steps[5].status,'locked');
  assert.throws(()=>claim(6));p.visit('1');const coins=p.profile().coins;claim(6);
  assert.equal(p.profile().coins,coins+90);assert.throws(()=>claim(6));
+});
+
+function sixth(f){
+ fourth(f);
+ const {p,a,store,tick,start,claim,goal}=f;
+ const post=(action,body)=>store.worldBattleAction(a,{action,requestId:randomUUID(),...body});
+ assert.throws(()=>start(7),/火烧赤壁/);start(6);
+ p.visit('stonehenge');post('camp-choose',{camp:'konglong'});p.visit('volcano');
+ for(let i=0;i<3;i++)post('boss-supply',{weapon:'fireball'});
+ const bossId=post('boss-start').worldBattles.boss.id;
+ tick(5000);store.sweepWorldBattles();
+ for(let i=0;i<12;i++){post('boss-hit',{bossId,weapon:'fireball'});tick(620);}
+ p.visit('1');claim(6);
+ assert.equal(goal(5).status,'available');assert.equal(goal(7).status,'available');
+}
+test('水淹七军 · 火烧赤壁后可独立接取，场外、错服、半程和离场返回不能领，完整零分局按一次结算',t=>{
+ const f=fixture(t),{p,a,store,start,claim,goal,tick,make,act}=f;sixth(f);
+ const open=()=>{const r=store.startReward(a,'rainmaking');tick(r.minDurationMs+1000);return r.ticket;};
+ const end=(ticket,after=150000)=>{tick(after);return store.claimReward(a,ticket,0);};
+ p.visit('7');const old=open();p.visit('1');start(7);
+ assert.throws(()=>start(8),/水淹七军/);
+ p.visit('7');assert.equal(end(old).sagaStage,undefined);
+ p.visit('1');const elsewhere=open();p.visit('7');end(elsewhere);
+ end(open(),0);
+ const away=open();p.visit('1');p.visit('7');end(away);
+ const other=open();p.visit('7',2);p.visit('7');end(other);
+ assert.equal(goal(7).status,'active');
+ const ticket=open();p.visit('7');const r=end(ticket);
+ assert.equal(r.sagaStage,7);assert.equal(goal(7).status,'ready');assert.equal(r.reward.coins,0);
+ assert.throws(()=>end(ticket));assert.throws(()=>claim(7));
+ p.visit('1');const before=p.profile().coins,id=make(7,'claimSaga'),{sagaReceipt:x}=act(id);
+ assert.deepEqual([x.stage,x.xpAdded,x.coins,x.feathers],[7,35,100,30]);
+ assert.equal(act(id).replayed,true);assert.equal(p.profile().coins,before+100);
+ assert.equal(goal(8).status,'available');assert.equal(goal(5).status,'available');
+});
+function seventh(f){
+ sixth(f);
+ const {p,a,store,start,claim,tick}=f;
+ start(7);p.visit('7');const r=store.startReward(a,'rainmaking');tick(180100);
+ store.claimReward(a,r.ticket,300);p.visit('1');claim(7);
+}
+function bird(f){
+ const {store,a,p}=f;
+ const submit=body=>store.islandAction(a,body,p.context);
+ const begin=()=>{
+  const {island,receipt}=submit({action:'start',game:'bird',boost:false,requestId:randomUUID()});
+  return {round:receipt.round,board:island.games.find(g=>g.key==='bird').saved.board};
+ };
+ const finish=({round,board},win=false)=>{
+  const moves=[];
+  if(win){
+   for(let i=0;i<3;i++){
+    const [a,b=a]=play(board,moves).left;if(a===undefined)break;
+    moves.push(a-a%WIDTH+b%WIDTH);
+   }
+  }else{
+   const miss=(board.marks[0]+WIDTH+1)%20;
+   while(!play(board,moves).over)moves.push(miss);
+  }
+  return {action:'finish',game:'bird',round,moves,requestId:randomUUID()};
+ };
+ return {submit,begin,finish};
+}
+test('败走麦城 · 不计接取前的存盘和跨服结算，半局不记，接取后的新局可在原服续玩，失败也可交接',t=>{
+ const f=fixture(t),{p,start,claim,goal,db,a,make,act}=f;seventh(f);
+ const {submit,begin,finish}=bird(f);
+ p.visit('forest');const old=finish(begin(),true);
+ p.visit('1');start(8);
+ p.visit('forest');assert.equal(submit(old).receipt.sagaStage,undefined);
+ const other=finish(begin());p.visit('forest',2);
+ assert.equal(submit(other).receipt.sagaStage,undefined);
+ p.visit('forest');const body=finish(begin());
+ assert.throws(()=>submit({...body,moves:[],requestId:randomUUID()}));
+ assert.equal(goal(8).status,'active');
+ p.visit('beach');assert.throws(()=>submit(body));
+ p.visit('forest');
+ db.exec("CREATE TRIGGER stop_bird BEFORE INSERT ON island_receipts BEGIN SELECT raise(ABORT,'rollback bird'); END");
+ assert.throws(()=>submit(body),/rollback bird/);assert.equal(goal(8).status,'active');
+ db.exec('DROP TRIGGER stop_bird');
+ const {receipt:r}=submit(body);assert.equal(r.won,false);assert.equal(r.sagaStage,8);
+ assert.equal(submit(body).replayed,true);assert.equal(goal(8).status,'ready');
+ assert.equal(db.prepare('SELECT count(*) n FROM kunta_saga_rounds WHERE account=? AND stage=8').get(a).n,0);
+ assert.throws(()=>claim(8));p.visit('1');const n=p.profile().coins,id=make(8,'claimSaga');
+ act(id);assert.equal(act(id).replayed,true);assert.throws(()=>claim(8));
+ assert.equal(p.profile().coins,n+110);assert.equal(goal(8).status,'claimed');
+});
+test('败走麦城 · 捕鸟胜利原有掉落不丢，重复游戏不刷新达成回执',t=>{
+ const f=fixture(t),{p,start,claim,goal}=f;seventh(f);start(8);
+ const {submit,begin,finish}=bird(f);p.visit('forest');
+ const win=submit(finish(begin(),true)).receipt;
+ assert.equal(win.won,true);assert.ok(win.rewards.length);assert.equal(win.sagaStage,8);
+ assert.equal(submit(finish(begin())).receipt.sagaStage,undefined);
+ p.visit('1');claim(8);assert.equal(goal(8).status,'claimed');
 });

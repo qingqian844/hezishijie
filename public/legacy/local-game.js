@@ -578,10 +578,10 @@
     items:['meditationRoom','training.html?view=pack','道场行囊'],
     combine:['meditationRoom','kunta.html?view=bag#forge','隐卫法宝合成']
   };
-  const sagaPage='canvas/yinwei/saga.html?v=video-232',strawPage='canvas/yinwei/straw.html?v=video-231';
+  const sagaPage='canvas/yinwei/saga.html?v=video-233',strawPage='canvas/yinwei/straw.html?v=video-231';
   const sagaNpcs={ranch:'xiaoniu',midao:'ironGuard','1':'stationMaster',oasis:'momoOasis'};
   const sagaTrips={
-    ranch:['ranch'],midao:['midao'],'1':['1'],desert:['6'],pier:['matou'],quay:['matou'],
+    ranch:['ranch'],midao:['midao'],'1':['1'],desert:['6'],pier:['matou'],quay:['matou'],rain:['7'],
     oasis:['oasis'],sand:['oasis'],volcano:['volcano'],
     sparring:['meditationRoom','sparring.html','道场切磋'],duels:lessonTrips.friends
   };
@@ -596,6 +596,7 @@
     if(key==='book'&&fromClub){closeFrame();return openKuntaClub();}
     if(saga&&(pier?scene!=='matou'||key!=='1':guide?mapPermission('midao'):!Object.hasOwn(sagaNpcs,scene)))return;
     if(saga&&key==='friends'){closeFrame();return window.BoxSocial?.toggle();}
+    if(guide&&key==='bird'&&scene==='forest'){closeFrame();return openIsland('bird','丛林捕鸟');}
     const trips=saga?sagaTrips:lessonTrips;
     if(!Object.hasOwn(trips,key))return;
     const [to,path,title]=trips[key],denied=mapPermission(to);
@@ -605,6 +606,7 @@
     const valid=()=>!npcPageHidden&&frameEpoch===epoch&&npcSyncIdentity().account===here.account&&npcIdentityEpoch===identity;
     const ready=()=>{
       if(!valid()||scene!==to||window.BoxScenes?.current!==to)return;
+      if(saga&&key==='rain')return openYinweiFrame('canvas/rainmaking/index.html','人工降雨',to);
       if(saga&&key==='sand')return openYinweiFrame('canvas/oasis/index.html?v=video-232#wind','风沙怪算术战',to);
       if(saga&&key==='pier')return document.getElementById('strawPier')?.click();
       if(saga&&Object.hasOwn(sagaNpcs,to))return document.getElementById(sagaNpcs[to])?.click();

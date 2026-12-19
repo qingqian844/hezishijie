@@ -179,7 +179,9 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   if(state.hunt?.status==='active')hunt.expire(actor(account),state);
   if(state.expedition?.status==='active')expeditions.expire(actor(account),state);
  }
- function onKuntaScopeChanged(profile){
+ function onKuntaScopeChanged(profile,saved){
+  if(saved&&(profile.scene!==saved.scene||profile.server!==saved.server||profile.visitOwner!==saved.visitOwner||profile.visitTeamId!==saved.visitTeamId))
+   saga.depart(profile.account);
   const account=requireAccount(profile?.account),state=read(account),b=currentPractice(account,state),tower=currentTower(account,state);
   if(hunt.expire(profile,state))return {recorded:true,revision:state.revision};
   const closed=expeditions.expire(profile,state);
@@ -556,5 +558,5 @@ export function createKuntaStore({db,one,run,transaction,requireProfile,now=Date
   state.chapterCount++;state.revision++;write(account,state);
   return {recorded:true,xpAdded,reward,revision:state.revision,...levelNotifications(account,state,xpAdded)};
  }
- return {getSaga,sagaDuel:saga.duel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:profile=>transaction(()=>onKuntaScopeChanged(profile)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
+ return {getSaga,sagaDuel:saga.duel,markSagaGame:saga.mark,settleSagaGame:saga.settled,sagaRound:saga.round,creditOathExperience,getJourney,markJourneyGame:journey.mark,settleJourneyGame:journey.settled,getKunta,getSparring,getMerchant,getTrainer,kuntaAction,kuntaCatalog,getPublicKunta,getKuntaCombatSnapshot:getCombatSnapshot,isKuntaBusy,onKuntaScopeChanged:(profile,saved)=>transaction(()=>onKuntaScopeChanged(profile,saved)),recordKuntaPracticeCompletion:(account,battleId)=>transaction(()=>recordKuntaPracticeCompletion(account,battleId)),recordKuntaChapterCompletion:(account,receiptId)=>transaction(()=>recordKuntaChapterCompletion(account,receiptId))};
 }

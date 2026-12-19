@@ -187,3 +187,23 @@ test('三国体验 · 巧借东风和火烧赤壁共用前置，MOMO 接取按�
  const bad=await fixture(t,{scene:'1'}),v=branch(bad.read());v.steps[5].after=5;
  await bad.ack(v);assert.ok(!bad.e.button('开始任务'));
 });
+
+test('三国体验 · 七八两关从站长接取，宝典在丛林才有捕鸟按钮，未做东风不挡任务',async t=>{
+ function advance(v,id,status){
+  for(const s of v.steps.slice(0,id-1)){
+   if(s.id===5){s.status='available';continue;}
+   s.status='claimed';s.count=s.need;s.receipt={stage:s.id,at:1,coins:s.coins,xpAdded:s.xp,feathers:s.feathers};
+  }
+  v.steps[id-1].status=status;
+  return v;
+ }
+ for(const [id,route,key] of [[7,'前往湿地','rain'],[8,'去码头乘船','quay']]){
+  const d=await fixture(t,{scene:'1'}),v=advance(d.read(),id,'available');await d.ack(v);
+  d.e.button('开始任务').click();assert.equal(d.req().options.body.stage,id);
+  v.steps[id-1].status='active';v.revision++;await d.ack({saga:v});
+  assert.ok(!d.e.button('丛林捕鸟'));d.e.button(route).click();
+  assert.equal(d.e.messages.at(-1).data.destination,key);
+ }
+ const d=await fixture(t,{scene:'forest',search:'?guide=1'});await d.ack(advance(d.read(),8,'active'));
+ d.e.button('丛林捕鸟').click();assert.equal(d.e.messages.at(-1).data.destination,'bird');
+});

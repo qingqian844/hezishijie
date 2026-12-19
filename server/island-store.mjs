@@ -26,7 +26,7 @@ function validate(body){
   }
   return fields;
 }
-export function createIslandStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
+export function createIslandStore({sagaRound,db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS island_rounds(
       account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, game TEXT NOT NULL,
@@ -94,6 +94,7 @@ export function createIslandStore({db,one,run,transaction,now,requireProfile,per
         const board=trip?outing(game,randomInt):issue(game,boost,randomInt),camp=campOf(account);
         receipt.round=randomUUID();
         run('INSERT INTO island_rounds VALUES(?,?,?,?,?,?)',account,game,p.server,receipt.round,camp,JSON.stringify(board));
+        if(game==='bird'&&!p.visitOwner&&!p.visitTeamId)sagaRound?.(account,'bird',p.server,p.scene,receipt.round);
       }else{
         const r=rounds(account).find(r=>r.game===game);
         if(!r||r.round!==body.round)fail('ROUND','本局已结束或已经换题，请重新打开。');
@@ -114,6 +115,8 @@ export function createIslandStore({db,one,run,transaction,now,requireProfile,per
           run(`INSERT INTO island_points VALUES(?,?,?,?,1)
             ON CONFLICT(server,account,camp,game) DO UPDATE SET wins=wins+1`,r.server,account,r.camp,game);
         }
+        if(game==='bird'&&r.server===p.server&&!p.visitOwner&&!p.visitTeamId&&
+           sagaRound?.(account,'bird',p.server,p.scene,r.round,true))receipt.sagaStage=8;
         run('DELETE FROM island_rounds WHERE account=? AND game=?',account,game);
       }
       if(receipt.changed)persist(p);

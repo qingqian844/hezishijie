@@ -168,7 +168,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     // Cosmetic/coordinate writes in the same server and scene keep it active.
     oasis?.onOasisScopeChanged(p,saved);
     scores.depart(p,saved);
-    kunta?.onKuntaScopeChanged(p);antguard?.onAntguardScopeChanged(p);gomokuRooms?.onGomokuRoomsScopeChanged(p);rafts?.depart(p,saved);puzzle?.depart(p,saved);return presentTransportProfile(p);
+    kunta?.onKuntaScopeChanged(p,saved);antguard?.onAntguardScopeChanged(p);gomokuRooms?.onGomokuRoomsScopeChanged(p);rafts?.depart(p,saved);puzzle?.depart(p,saved);return presentTransportProfile(p);
   }
   function mutate(account,fn) { return transaction(()=>{const p=requireProfile(account);const extra=fn(p);persist(p);return {profile:p,...extra};}); }
   function cleanup() { const time=now(); if(time-lastCleanup<60000)return;lastCleanup=time;run('DELETE FROM sessions WHERE expires_at<=?',time);run('DELETE FROM reward_tickets WHERE expires_at<?',time-86400000); }
@@ -359,10 +359,10 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       }
       p.coins+=coins;run('UPDATE reward_tickets SET claimed_at=?,score=?,reward=? WHERE token_hash=? AND claimed_at IS NULL',time,score,coins,row.token_hash);
       settleJourneyGame(p,row,score);
-      settleSagaGame(p,row);
+      const sagaStage=settleSagaGame(p,row);
       scores.settle(p,row.game_id,row.token_hash,score,time,context);
       const result=missions.missionHooks.gameSettled(p,{gameId:row.game_id,roundId:row.token_hash,score,completed:true});
-      return {reward:{coins,items,...(assembly?assembly:{})},...(result.changed?{taskAdvanced:true}:{})};
+      return {reward:{coins,items,...(assembly?assembly:{})},...(result.changed?{taskAdvanced:true}:{}),...(sagaStage?{sagaStage}:{})};
   }
   function getSave(account,slot) { if(!SAVE_SLOTS.includes(slot))throw new ApiError(404,'SAVE_NOT_FOUND','存档类型不存在');const row=one('SELECT data,updated_at FROM saves WHERE account=? AND slot=?',account,slot);return {data:row?JSON.parse(row.data):null,updatedAt:row?.updated_at??null}; }
   function setSave(account,slot,data) {
@@ -457,7 +457,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     isDeploymentDraining,markMissionGame,missionHooks:missions.missionHooks});
   const echoes=createEchoStore({db,one,run,transaction,now,requireProfile,getLiveActor});
   rafts=createRaftStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
-  const island=createIslandStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
+  const island=createIslandStore({sagaRound:(...args)=>sagaRound(...args),db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const growth=createGrowthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const arcade=createArcade({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const ball=createCrystalBall({db,one,run,transaction,requireProfile,persist,getLiveActor});

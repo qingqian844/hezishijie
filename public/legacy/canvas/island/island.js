@@ -293,7 +293,7 @@ import {play,WIDTH,HEIGHT,replayOuting} from './board.mjs?v=video-137';
       if(body?.action==='potion'||body?.action==='trade')note('已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+(r.coins?'　盒币 '+r.coins:''));
       if(body?.action==='revive')note('复活成功！'+task(body.piece).name+'醒来了，你得到了'+item(body.piece).name+'！');
       if(body?.action==='open')note('宝箱开启！龙骨神王已放进公民背包的盒帽栏。');
-      if(body?.action==='finish')note(r.won?'挑战成功！已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+'。':'本局已结束，可以再次挑战！');
+      if(body?.action==='finish')note((r.won?'挑战成功！已放入背包：'+r.rewards.map(id=>item(id).name+' × 1').join('、')+'。':'本局已结束，可以再次挑战！')+(r.sagaStage===8?' 「败走麦城」可回中央车站找烦不怕领奖。':''));
       if(body?.action==='exchange'||body?.action==='buy')note(item(body.item).name+(body.action==='buy'?' +':' −')+body.quantity+'　盒币 '+(r.coins>0?'+':'')+r.coins+'　随身 '+p.coins+' 盒币');
     }
   });

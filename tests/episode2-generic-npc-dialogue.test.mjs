@@ -629,7 +629,7 @@ test('三国体验从牧场小妞、密道铁甲守卫、中央车站烦不怕�
   BoxOnline.ready=true;BoxOnline.room={scene:room,server:e.profile().server};e.event('box:online-count',{});
   assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
   e.ack(0,{profile:savedProfile(e,{scene:room})});await flush();
-  assert.equal(frame(e)?.src,'canvas/yinwei/saga.html?v=video-232');
+  assert.equal(frame(e)?.src,'canvas/yinwei/saga.html?v=video-233');
  }
 });
 test('三国体验不接受上一轮守卫对话、换场后的回包或同名 NPC',async()=>{
@@ -696,7 +696,7 @@ test('真正在守卫确认框上点击同意时不会被页面捕获阶段当�
 });
 
 test('绿洲 MOMO · 算术战和巧借东风各有入口，到场前连点等待同一份场景确认',async()=>{
- for(const [index,label,url] of [[1,'风沙怪算术战','oasis/index.html?v=video-232#wind'],[2,'巧借东风','yinwei/saga.html?v=video-232']]){
+ for(const [index,label,url] of [[1,'风沙怪算术战','oasis/index.html?v=video-232#wind'],[2,'巧借东风','yinwei/saga.html?v=video-233']]){
   const e=atSecretWay(),{BoxScenes,BoxOnline}=e.ctx;
   BoxScenes.scenes.oasis=scenes.oasis;BoxScenes.load('oasis');
   e.adoptReal(savedProfile(e,{scene:'oasis',visitOwner:''}));e.ctx.onSceneHotspot('momoOasis','MOMO');

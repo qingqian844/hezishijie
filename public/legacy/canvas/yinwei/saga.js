@@ -5,7 +5,7 @@
  const guide=new URLSearchParams(root.location.search).get('guide')==='1';
  const stages=[
   ['ranch','小妞','一','xiaoniu'],['midao','铁甲守卫','二','guard'],['1','烦不怕','三','master'],['1','烦不怕','四','master'],
-  ['oasis','MOMO','五','momo'],['1','烦不怕','六','master',4]
+  ['oasis','MOMO','五','momo'],['1','烦不怕','六','master',4],['1','烦不怕','七','master'],['1','烦不怕','八','master']
  ];
  const status={locked:'未开启',available:'可接取',active:'进行中',ready:'可领奖',claimed:'已领取'};
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -124,6 +124,12 @@
    if(s.id===4)link('前往码头','pier');
    if(s.id===5){link('风沙怪算术战','sand');link('去沙漠领帽','desert');}
    if(s.id===6){link('前往火焰山','volcano');link('去码头乘船','quay');}
+   if(s.id===7)link(actor.scene==='7'?'人工降雨':'前往湿地','rain');
+   if(s.id===8){
+    if(guide&&actor.scene==='forest')link('丛林捕鸟','bird');
+    else if(!['matou','beach','dinosaur','stonehenge','tribe','mouth','jurassicForest'].includes(actor.scene))link('去码头乘船','quay');
+    else row.append(button(actor.scene==='matou'?'去坐哒哒号':'沿路标前行',()=>send({type:'box-world-close-game'}),'primary',blocked()));
+   }
   }else if(guide||s.scene!==actor.scene)link(s.scene===actor.scene?'找'+s.npc:'前往'+s.place,s.scene);
   else row.append(button(s.status==='available'?'开始任务':'领取奖励',()=>act(s),'primary',blocked()));
   return row;
