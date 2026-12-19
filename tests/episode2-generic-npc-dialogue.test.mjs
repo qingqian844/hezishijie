@@ -575,7 +575,7 @@ test('Panda神的两种选择都要等魔法树屋的房间和资料就绪，旧
    e.open('pandaGod',scenes.treeHouse.dialogues[0]);
    const b=e.control('event'+i);b.click();b.onclick();assert.equal(e.transport.length,1);
    assert.equal(e.transport[0].path,'/api/session');e.ack(0,{profile:e.profile()});await flush();
-   assert.equal(frame(e)?.src,'canvas/growth/index.html#'+target);
+   assert.equal(frame(e)?.src,'canvas/growth/index.html?v=video-215#'+target);
  }
 });
 

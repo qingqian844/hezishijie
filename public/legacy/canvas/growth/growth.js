@@ -44,12 +44,67 @@
   const hash=location.hash.slice(1);
   const moment=ms=>ms===0?'0 小时':ms<60000?'不足 1 分钟':(ms>=hour?Math.floor(ms/hour)+' 小时'+(ms%hour>=60000?' ':''):'')+
     (ms%hour>=60000?Math.floor(ms%hour/60000)+' 分钟':'');
-  let mode,answers=[],selected=hash;
+  const sheets=root.BoxPandaSheets||[];
+  const issueLabel=id=>id.length===2?'第 '+id+' 期':id.slice(0,4)+'.'+id.slice(4,6)+'.'+id.slice(6);
+  let sheet=sheets.findIndex(entry=>hash==='paper-'+entry.issue),leaf=Math.max(0,Math.floor(sheet/10));
+  let mode,answers=[],selected=hash,reply=null;
+  function paperQuiz(ctx,summary,link){
+    const {$,el,list,nav,note,button,go}=ctx;
+    const redraw=()=>{
+      list.replaceChildren();nav.replaceChildren();draw({...ctx,body:null});
+    };
+    function turn(index){
+      sheet=index;reply=null;mode=index<0?'shelf':'paper';if(sheet>=0)leaf=Math.floor(sheet/10);
+      redraw();
+    }
+    $('rules').textContent='题意取自往期盒报，选项与回信为本地补写。选择不上传、不记入资料，也不发奖励。';
+    if(mode==='shelf'){
+      $('title').textContent='神叨叨研究所 · 盒报趣题';
+      summary.append(el('b','Panda 神的剪报簿　'+(leaf+1)+' / '+Math.ceil(sheets.length/10)));
+      const book=el('div',null,'paper-shelf');list.append(book);
+      const start=leaf*10;
+      sheets.slice(start,start+10).forEach((row,i)=>{
+        const tab=button(book,'',()=>turn(start+i),'quiet');
+        const label=issueLabel(row.issue);
+        tab.setAttribute('aria-label',label+' · '+row.title);
+        tab.append(el('small',label),el('b',row.title));
+      });
+      note('点一张剪报，看看当时的小盒子都在聊什么。');
+      button(nav,'上一页',()=>{leaf--;redraw();},'quiet',leaf===0);
+      button(nav,'下一页',()=>{leaf++;redraw();},'quiet',start+10>=sheets.length);
+    }else{
+      const row=sheets[sheet];
+      $('title').textContent='神叨叨研究所 · '+row.title;
+      summary.append(el('b',issueLabel(row.issue)+' 盒报　·　'+(reply===null?'趣味小调查':'Panda 神的回信')));
+      const paper=el('article',null,'paper-sheet'),picture=el('img'),copy=el('div',null,'paper-question');
+      picture.src='../../map/npc/panda.png';picture.alt='Panda 神';
+      paper.append(picture,copy);list.append(paper);
+      if(reply===null){
+        copy.append(el('p',row.prompt));
+        row.options.forEach(([label],i)=>button(copy,label,()=>{reply=i;redraw();},'quiet'));
+        note('选一个最合心意的答案，拆开回信吧！');
+      }else{
+        const [choice,body]=row.options[reply];
+        copy.append(el('b','你选了「'+choice+'」'),el('p',body));
+        note('想看看另一种回答吗？可以重选，也可以接着读下一期。');
+        if(row.issue==='43')button(nav,'去湿地踢球',()=>go('pitch','panda'),'accept');
+        if(row.issue==='46'){
+          const [where,name]=[['park','去乐园'],['wetland','去湿地'],['library','去书屋']][reply];
+          button(nav,name,()=>go(where,'panda'),'accept');
+        }
+        button(nav,'重新选',()=>turn(sheet),'quiet');
+        if(sheet+1<sheets.length)button(nav,'下一题',()=>turn(sheet+1),'accept');
+      }
+      button(nav,'趣题目录',()=>turn(-1),'quiet');
+    }
+    link(null,'魔法属性测试','quiz');link('treeHouse','去合成','lab');
+    button(nav,'返回',()=>go(),'quiet');
+  }
   function draw(ctx){
     const {$,source,body,scene,list,nav,note,button,el,go,check,refresh}=ctx;
     const {growth:g,profile:p,receipt:r}=source,{kinds,age:a}=g;
     const print=scene==='townHall',lab=scene==='treeHouse',shop=scene==='coffee2';
-    if(!mode)mode=hash==='quiz'&&lab?'quiz':hash==='card'?'card':hash==='book'||/^1601[6-9]$/.test(hash)?'book':
+    if(!mode)mode=sheet>=0&&lab?'paper':hash==='quiz'&&lab?'quiz':hash==='card'?'card':hash==='book'||/^1601[6-9]$/.test(hash)?'book':
       lab?'lab':shop?'sell':print?'card':'book';
     const photo=(src,alt)=>{const img=el('img');img.src=src;img.alt=alt;return img;};
     const potion=k=>photo('../../UI/item/'+k.potion+'.svg',k.label);
@@ -65,6 +120,7 @@
     list.append(summary);document.body.className=mode;
     $('rules').textContent=mode==='quiz'?'本地趣味测试 · 不记录选择、不发奖励，也不限制你使用哪种成长剂':
       '本地规则：同种元素 5 件合成一瓶 · 每瓶最多增加 5 小时盒龄 · 不计入在线领奖时间';
+    if(lab&&(mode==='paper'||mode==='shelf'))return paperQuiz(ctx,summary,link);
     if(mode==='quiz'){
       $('title').textContent='神叨叨研究所';
       const question=tests[answers.length];
@@ -84,6 +140,7 @@
         note('试试用 5 个'+k.name+'合成一瓶'+k.label+'吧！');
         link(null,'再测一次','quiz');
       }
+      if(sheets.length)link(null,'盒报趣题','shelf','accept');
       link('treeHouse','去合成','lab');button(nav,'返回',()=>go(),'quiet');return;
     }
     const gauge=el('progress');gauge.max=limit;gauge.value=Math.min(limit,a.total);gauge.setAttribute('aria-label','领证所需盒龄');

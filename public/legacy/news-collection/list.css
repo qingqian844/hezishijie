@@ -24,3 +24,6 @@ body{margin:0;background:#f7eacc;color:#654421;font:15px/1.55 "Microsoft YaHei",
 #historyReaderHeader button:focus-visible,#newsIssues a:focus-visible{outline:3px solid #227780;outline-offset:1px}
 #communityGroups{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:14px;color:#78563a}
 #communityGroups p{margin:2px 0}
+
+#historyReaderHeader #newsQuiz{background:linear-gradient(#fff,#e8d3ff);border-color:#9267b9;color:#542971;font-weight:bold}
+#historyReaderHeader #newsQuiz[hidden]{display:none}

@@ -58,3 +58,47 @@ test('身份证未到盒龄只预览，验证收据后从道具回看、不能�
  assert.equal(y.byId('title').textContent,'盒子身份证');assert.equal(y.btn('打印身份证'),undefined);
  assert.ok(y.elements.some(n=>n.textContent.includes('1970-01-01')));
 });
+
+test('神叨叨剪报簿覆盖 20 期：同一期三封回信均能读、重选、回目录，不上报答案',async()=>{
+ const catalog=require('../public/legacy/news-collection/issues.json').issues.map(x=>x.issue).sort();
+ const first=counter('growth','treeHouse','#quiz');await first.reply(view(first));
+ const entries=first.root.BoxPandaSheets;
+ assert.equal(entries.length,20);
+ assert.deepEqual(Array.from(entries,e=>e.issue).sort(),catalog);
+ first.btn('盒报趣题').click();
+ assert.equal(first.btn('上一页').disabled,true);
+ first.btn('下一页').click();assert.equal(first.btn('下一页').disabled,true);
+ first.btn('第 46 期 · 长假去哪儿').click();
+ assert.ok(first.btn('手鼓声和欢呼声'));
+ first.btn('趣题目录').click();assert.equal(first.btn('下一页').disabled,true);
+ first.btn('上一页').click();first.btn('第 27 期 · 小记者出发').click();
+ first.btn('魔法属性测试').click();assert.ok(first.btn('等老朋友一起坐船'));
+ for(const {issue,title,options} of entries){
+   const x=counter('growth','treeHouse','#paper-'+issue);await x.reply(view(x));
+   assert.ok(x.byId('title').textContent.endsWith(title));assert.equal(options.length,3);
+   assert.match(x.byId('rules').textContent,/不上传/);
+   for(const [label,letter] of options){
+     const stale=x.btn(label);stale.click();
+     assert.ok(x.elements.some(el=>el.isConnected&&el.textContent===letter));
+     stale.click();x.btn('重新选').click();assert.ok(x.btn(label));
+   }
+   assert.equal(x.requests.length,1);assert.equal(x.requests[0].url,'/api/growth');
+   assert.equal(x.messages.length,0);assert.equal(x.adopted.length,0);
+ }
+});
+test('树屋测试不接管成长剂、领证和收购；长假目的地与踢球须在回信后主动选择，离场不发消息',async()=>{
+ for(const [scene,label] of [['townHall','盒龄不足'],['coffee2','卖 5 件']]){
+   const x=counter('growth',scene,'#paper-46');await x.reply(view(x));
+   assert.ok(x.btn(label));assert.ok(!x.btn('趣题目录'));
+ }
+ for(const [issue,i,label,dest] of [['43',0,'去湿地踢球','pitch'],['46',0,'去乐园','park'],['46',1,'去湿地','wetland'],['46',2,'去书屋','library']]){
+   const x=counter('growth','treeHouse','#paper-'+issue);await x.reply(view(x));
+   x.btn(x.root.BoxPandaSheets.find(row=>row.issue===issue).options[i][0]).click();
+   assert.equal(x.messages.length,0);
+   const next=x.btn(label);next.click();next.click();
+   assert.equal(x.messages.length,1);assert.deepEqual({...x.messages[0]},{type:'box-world:journey-go',destination:dest,rule:'panda'});
+ }
+ const x=counter('growth','treeHouse','#paper-45');await x.reply(view(x));
+ x.btn('找月亮里的兔子').click();x.btn('下一题').click();x.btn('球落在草地上的声音').click();
+ x.owner.account='old';x.btn('去湿地').click();assert.equal(x.messages.length,0);
+});

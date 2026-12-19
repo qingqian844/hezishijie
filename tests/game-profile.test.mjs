@@ -786,7 +786,7 @@ test('商城出行只定位指定装备，不接受其他子页、过期角色�
 });
 
 test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋再打开，不能直接投稿',async()=>{
- const file='local-news.html?v=video-214';
+ const file='local-news.html?v=video-215';
  for(const [issue,topic] of [['45','moon'],['46','dream'],['46','holiday'],['20100901','school']]){
    const {scope,e,frame}=sagaRoute(file,'book');
    const data={type:'box-world:story-prompt',issue,topic,target:{account:e.serverProfile.account,server:3,scene:'book'}};
@@ -800,5 +800,42 @@ test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋�
    e.requests[0].resolve({profile:{...scope.saved(),scene:'book'}});await flush();
    assert.equal(scope.frame()?.src,'canvas/paint/story.html?v=video-214#'+topic);
    assert.equal(e.requests.length,1);
+ }
+});
+
+test('往期盒报只能打开真实刊号的神叨叨剪报，须抵达树屋且核对存档',async()=>{
+ const catalog=JSON.parse(fs.readFileSync('public/legacy/news-collection/issues.json','utf8')).issues;
+ for(const {issue} of catalog){
+   const {scope,e,frame}=sagaRoute('local-news.html?v=video-215','book');
+   const data={type:'box-world:news-quiz',issue,target:{account:e.serverProfile.account,server:3,scene:'book'}};
+   const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+     origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
+   e.ctx.BoxScenes.scenes.treeHouse={};
+   send({issue:'44'});send({issue:46});send({issue:'../../other'});send({topic:'moon'});
+   send({target:{...data.target,account:'old'}});send({},{source:{}});send({},{origin:'https://example.test'});
+   assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+   send();assert.ok(frame.removed);assert.equal(e.ctx.BoxScenes.current,'treeHouse');assert.equal(e.requests.length,0);
+   e.ctx.BoxOnline.room.scene='treeHouse';scope.signal();
+   assert.equal(e.requests[0].path,'/api/session');
+   e.requests[0].resolve({profile:{...scope.saved(),scene:'treeHouse'}});await flush();
+   assert.equal(scope.frame()?.src,'canvas/growth/index.html?v=video-215#paper-'+issue);
+ }
+});
+test('神叨叨只允许树屋内四种受限路线，不自动开球或更换装扮',async()=>{
+ const src='canvas/growth/index.html?v=video-215#paper-46';
+ for(const [place,room] of [['pitch','7'],['park','2'],['wetland','7'],['library','book']]){
+   const {scope,e,frame,send}=sagaRoute(src,'treeHouse','panda');
+   e.ctx.BoxScenes.scenes[room]={};
+   send('constructor');send('7');send('mall');send('treeHouse');send('mine');
+   assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+   send(place);assert.equal(e.ctx.BoxScenes.current,room);assert.ok(frame.removed);assert.equal(e.requests.length,0);
+   e.ctx.BoxOnline.room.scene=room;scope.signal();
+   if(place!=='pitch'){assert.equal(e.requests.length,0);continue;}
+   assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+   e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
+   assert.equal(scope.frame()?.src,'canvas/soccer/index.html?v=video-208');
+ }
+ for(const [where,path] of [['book',src],['treeHouse','canvas/paint/story.html'],['4','canvas/growth/index.html']]){
+   const {scope,frame,send}=sagaRoute(path,where,'panda');send('pitch');assert.equal(scope.frame(),frame);
  }
 });

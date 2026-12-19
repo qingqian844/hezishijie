@@ -34,3 +34,22 @@ body.sell{--paper:#fff3da;--head:#90451a;--line:#935026;--shadow:#68331f}
 .quiz-result{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center;background:#fffbee;border:2px dashed var(--line);border-radius:23px;width:630px;height:192px;padding:8px 28px;margin:auto}
 .quiz-result img{width:125px;height:130px;object-fit:contain}
 .quiz-result p{line-height:1.8;margin:6px 0}.quiz-result b{font-size:24px;color:var(--head)}
+
+body.paper,body.shelf{--paper:#fff0cf;--head:#804128;--ink:#512c32;--line:#894d35;--shadow:#5e3531;--label:#ffde90}
+.paper-shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:13px;padding:3px 6px 8px}
+.paper-shelf button{position:relative;display:grid;justify-items:center;align-content:center;gap:7px;padding:11px 4px 5px;white-space:normal}
+.paper-shelf button:before{content:"";position:absolute;left:38%;width:24%;height:12px;top:-6px;background:#e1aa62cc;border:1px dashed #fff3a9;transform:rotate(-6deg)}
+.paper-shelf button:nth-child(even){background:linear-gradient(#fffcdf,#cde8be)}
+.paper-shelf button:focus-visible{outline-color:#2a6470}
+.paper-shelf small{color:#834329;letter-spacing:.4px;font-size:14px}
+.paper-shelf b{font-size:17px}
+.paper-sheet{display:grid;grid-template-columns:182px 1fr;gap:19px;align-items:center;min-height:0;border:2px solid #cf9b57;background:repeating-linear-gradient(white,white 30px,#e9f5f7 30px,#e9f5f7 32px);border-radius:22px;box-shadow:0 3px #dca95e;padding:5px 25px 9px}
+.paper-sheet img{max-height:178px;max-width:180px;justify-self:center;filter:drop-shadow(0 5px 2px #8a603955)}
+.paper-question{display:grid;gap:8px;font-size:18px}
+.paper-question p{font-weight:bold;line-height:1.56;margin:0 0 2px;overflow-wrap:anywhere}
+.paper-question b{color:#99572e;margin-bottom:5px;font-size:17px}
+.paper-question button.quiet{padding:7px 9px;background:linear-gradient(#fffcf2,#ffdd9f)}
+.paper-question button.quiet:hover,.paper-question button.quiet:focus-visible{background:#c6eca1;filter:none}
+
+.paper #nav{gap:7px}
+.paper #nav button{padding-inline:10px;font-size:15px}

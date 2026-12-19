@@ -644,6 +644,17 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='panda'){
+      const from=$('#game2 iframe')?.getAttribute('src')||'';
+      const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
+      if(npcPageHidden||window.BoxScenes?.loading||scene!=='treeHouse'||actor.scene!==scene||
+        !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
+        !/^canvas\/growth\/index\.html\?v=video-215(?:#(?:quiz|lab|book|paper-\d{2,8}))?$/.test(from))return;
+      const places={pitch:'7',park:'2',wetland:'7',library:'book'};
+      if(!Object.hasOwn(places,v))return;
+      closeFrame();stop();
+      return topTrip(places[v],v==='pitch'?()=>openYinweiFrame('canvas/soccer/index.html?v=video-208','多人足球','7'):null);
+    }
     if(rule==='travel-gear'){
       const f=$('#game2 iframe'),here=npcSyncIdentity();
       if(!Object.hasOwn(travelGear,v)||npcPageHidden||window.BoxScenes?.loading||here.scene!==scene||
@@ -803,7 +814,7 @@
         if(v!==scene&&mapPermission(v)){closeFrame();return travelTo(v);}
         url='canvas/bhcatch/index.html';title='捕捉成长剂';
       }else if(v==='treeHouse'||v==='coffee2'||v==='townHall'){
-        url='canvas/growth/index.html';title=v==='treeHouse'?'合成成长剂':v==='coffee2'?'食品收购机':'身份证打印';
+        url='canvas/growth/index.html?v=video-215';title=v==='treeHouse'?'合成成长剂':v==='coffee2'?'食品收购机':'身份证打印';
       }else return;
     }else if(rule==='pearl'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/pearls/index.html'))return;
@@ -1128,7 +1139,8 @@
     }finally{if(ticket===pendingCareer)cancelCareer();}
   };
   $('#spiritBtn').onclick=()=>{closeAll();window.BoxCompanions?.openSpirits();};
-  const newsUrl='local-news.html?v=video-214';
+  const newsUrl='local-news.html?v=video-215';
+  const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
   function openNewsArchive(){
     show('news');
@@ -1136,30 +1148,26 @@
     const f=document.createElement('iframe');f.title='盒报';f.src=newsUrl;
     $('#news').insertBefore(f,$('#menu-old'));
   }
-  // Only the live, outer directory can invite the player to the book room.
+  // Only the live, outer directory may invite a player to a named activity.
   // The digitised paper inside it stays offline. Never carry user-written text.
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||e.data?.type!=='box-world:story-prompt'||!e.source)return;
-    const {topic,issue,target}=e.data,actor=npcSyncIdentity();
-    if(typeof topic!=='string'||!Object.hasOwn(newsPrompts,topic)||newsPrompts[topic]!==issue||
-       actor.scene!==scene||actor.scene!==target?.scene||actor.account!==target.account||actor.server!==target.server||
+    if(e.origin!==location.origin||!e.source||!['box-world:story-prompt','box-world:news-quiz'].includes(e.data?.type))return;
+    const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz';
+    if(quiz){
+      if(!newsQuizIssues.has(issue)||topic!==undefined)return;
+    }else if(typeof topic!=='string'||!Object.hasOwn(newsPrompts,topic)||newsPrompts[topic]!==issue)return;
+    if(actor.scene!==scene||actor.scene!==target?.scene||actor.account!==target.account||actor.server!==target.server||
        npcPageHidden||window.BoxScenes?.loading||window.BoxTravel?.active)return;
     const outside=$('#news iframe'),inside=$('#game2 iframe');
     const frame=e.source===inside?.contentWindow?inside:e.source===outside?.contentWindow&&visible($('#news'))&&!inside?outside:null;
     if(!frame||frame.getAttribute('src')!==newsUrl)return;
-    const denied=mapPermission('book');
+    const place=quiz?'treeHouse':'book',denied=mapPermission(place);
     if(denied){modal('系统提示',denied);return;}
     if(frame===inside)closeFrame();else hide('news');
     stop();
-    const epoch=frameEpoch,identity=npcIdentityEpoch;
-    const arrive=()=>{
-      const here=npcSyncIdentity();
-      if(!npcPageHidden&&scene==='book'&&here.scene===scene&&identity===npcIdentityEpoch&&frameEpoch===epoch&&
-        here.account===actor.account&&here.server===actor.server)
-        return openYinweiFrame('canvas/paint/story.html?v=video-214#'+topic,'投稿箱','book');
-    };
-    if(scene==='book')return arrive();
-    travelTo('book',{onReady:arrive});
+    return topTrip(place,()=>quiz
+      ?openYinweiFrame('canvas/growth/index.html?v=video-215#paper-'+issue,'神叨叨研究所',place)
+      :openYinweiFrame('canvas/paint/story.html?v=video-214#'+topic,'投稿箱',place));
   });
   $('#openNews').onclick=()=>window.BoxCinema?window.BoxCinema.toggleMenu():openNewsArchive();
   $('#openNews').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();$('#openNews').onclick();}};
@@ -1487,7 +1495,7 @@
   }
   function openGrowth(key){
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
-    stop();return openYinweiFrame('canvas/growth/index.html#'+encodeURIComponent(key||'book'),name,scene);
+    stop();return openYinweiFrame('canvas/growth/index.html?v=video-215#'+encodeURIComponent(key||'book'),name,scene);
   }
   const memoryStops=['1','square','coffee','7','6'];
   function openMemory(){
