@@ -601,6 +601,16 @@
   }
   function goJourney({destination:v,target,rule,carId,depth}){
     if(typeof v!=='string'||window.BoxTravel?.active)return;
+    if(rule==='marbles'){
+      const here=npcSyncIdentity(),p=window.BoxAPI.getProfile();
+      const id=['20001','20002','20003'].find(key=>v===[here.account,here.server,key].join(':'));
+      if(!id||npcPageHidden||here.scene!=='midao'||p?.scene!==here.scene||scene!==here.scene||
+          window.BoxScenes?.loading||$('#game2 iframe')?.getAttribute('src')!==marbleUrl)return;
+      closeFrame();handbookAction('inventory');
+      return queueMicrotask(()=>{
+        if(!npcPageHidden&&npcSameContext(here,npcSyncIdentity()))window.BoxInventory?.locateMedicine?.(id);
+      });
+    }
     if(rule==='scoreboard'||rule==='playhouse')return gameTrip(v,target,rule==='playhouse');
     if((rule==='energy'||rule==='rally')&&v==='wall'){
       if(!$('#game2 iframe')?.getAttribute('src')?.startsWith('canvas/'+rule+'/index.html'))return;
@@ -1129,6 +1139,39 @@
       }
     }
   }
+  // SceneManager and RoomChecker both list these three other choices at
+  // midao_1. They do not grant parts, enroll the player or skip a map gate.
+  async function guardTip(view,i){
+    const ticket=consumeNpcView(view,'guard-tip');
+    if(!ticket||!npcTicketCurrent(ticket))return;
+    const {account,server}=view.context,epoch=frameEpoch,step=movementVersion;
+    const current=()=>npcTicketCurrent(ticket)&&scene==='midao'&&epoch===frameEpoch&&step===movementVersion;
+    try{
+      if(i===3)return openMarbles();
+      if(i===5){
+        ticket.phase='confirm';
+        const go=await modal('白日梦工厂','要去 BOX 乐园的白日梦工厂看看吗？',['取消','去乐园']);
+        if(go&&current())return topTrip('2',()=>openYinweiFrame('canvas/dreamFactory/index.html','白日梦工厂','2'));
+        return;
+      }
+      const {profile:p,galaxy:g}=await window.BoxAPI.request('/api/galaxy',{adoptProfile:false});
+      if(!current())return;
+      const parts=['12021','12022','12023','12024','12025','12026'].map(id=>
+        Array.isArray(g?.parts)&&g.parts.find(part=>part?.id===id));
+      if(p?.account!==account||p.server!==server||p.scene!=='midao'||typeof g?.assembled!=='boolean'||
+          parts.some(part=>![0,1].includes(part?.owned)))throw Error('暂时没有核对好零件，请稍后再问铁甲守卫。');
+      const title='银河七号的腿';
+      if(g.assembled)return modal(title,'银河七号已经组装好了，在公民背包的盒帽里可以找到它。');
+      const legs=parts.slice(3).filter(part=>part.owned).length;
+      const missing=['隔离罩','挖掘器','操作室','定位杆1','定位杆2','定位杆3'].filter((_,n)=>!parts[n].owned);
+      ticket.phase='confirm';
+      const go=await modal(title,!missing.length?'三根定位杆和其他零件都齐了！去梦乡，点花生星球，找银河七号组装机。':
+        '三根定位杆就是银河七号的腿。你已找到 '+legs+' / 3 根。\n还差：'+
+        missing.join('、')+'。\n戴上太空头盔去梦乡，走到零件旁拾取。',['取消','去梦乡']);
+      if(go&&current())travelTo('10');
+    }catch(error){if(current())reportError(error);}
+    finally{finishNpcTicket(ticket);}
+  }
   function npcDialogue(d,id,step=0){
     const opener=document.activeElement;invalidateNpcPresentation();const context=npcSyncIdentity();
     if(npcPageHidden||!context.account||!Number.isSafeInteger(context.server))return;
@@ -1146,7 +1189,9 @@
     const actions=story?(step===0?[story[1],'隐卫使命']:[story[1]]):id==='ironGuard'?['隐卫使命','我知道了']:id==='trainer'&&context.scene==='tower1F'?['升级武器','隐卫背包']:(d.buttons.length?d.buttons:['我知道了']);
     const routes={'包一笼':'dumplings','伊妹妹':'mailhelper','食神奶奶':'jiaozihui','阿瓜':'frogJump2'};
     const sagaIndex=step===0&&scene===context.scene&&sagaNpcs[scene]===id?actions.length:-1;
-    (sagaIndex<0?actions:[...actions,'三国体验任务']).forEach((text,i)=>{
+    const choices=sagaIndex<0?[...actions]:[...actions,'三国体验任务'];
+    if(story&&step===0)choices.push('霹雳弹珠','银河七号的腿','白日梦工厂');
+    choices.forEach((text,i)=>{
       const b=document.createElement('div');b.className='event'+(i+1);b.textContent=text;b.setAttribute('role','button');b.tabIndex=0;view.controls.push(b);
       b.onclick=async()=>{
         if(!b.isConnected||!npcViewCurrent(view)||view.used)return;
@@ -1157,6 +1202,7 @@
           return openYinweiFrame(sagaPage,'大闹三国 · 体验任务',context.scene);
         }
         if(story){
+          if(step===0&&i>=3)return guardTip(view,i);
           if(i===0&&step===guardStory.length-1)return followGuard(view,b);
           const ticket=consumeNpcView(view,'reply');
           if(!ticket||!npcTicketCurrent(ticket))return;
@@ -1384,6 +1430,10 @@
     if(denied)return modal('昆塔手册',denied);
     stop();return openYinweiFrame('canvas/kunta-club/index.html?v=video-200','昆塔手册',scene);
   }
+  const marbleUrl='canvas/marbles/index.html?v=video-211';
+  function openMarbles(){
+    stop();return openYinweiFrame(marbleUrl,'霹雳弹珠','midao');
+  }
   function openWhisper(){
     const blocked=scene==='midao'?'':mapPermission('midao');
     if(blocked)return modal('行动地图',blocked);
@@ -1433,6 +1483,7 @@
       stop();return openYinweiFrame('canvas/driving_license/road.html?v=video-167','中级驾照',scene);
     }
     if(id==='whisperCase'&&scene==='midao')return openWhisper();
+    if(id==='marbleGame'){if(scene==='midao')return openMarbles();return;}
     if(id==='redRun'&&scene==='newYearPlaza')return openRedRun(false);
     if(id==='festivalBooth'&&scene==='newYearPlaza'){
       stop();return openYinweiFrame('canvas/festival/index.html','欢乐闹新年',scene);

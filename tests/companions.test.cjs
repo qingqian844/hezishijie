@@ -470,3 +470,24 @@ test('小车美容器 · 只允许给当前乘坐的那辆车换色',async()=>{
   e.label('下一辆').click();assert.equal(e.label('小车美容器').disabled,false);
   e.label('小车美容器').click();assert.deepEqual(opened,['f6']);assert.equal(e.requests.length,0);
 });
+
+test('弹珠糖果放进第七、第八格后，教学战斗翻页仍能实际用药，过期翻页按钮不重复操作',async()=>{
+  const e=await setup(),row=await e.born();
+  const stock={leaf:1,spring:1,vitality:1,lemon:1,berry:1,20001:1,20002:1,20003:1};
+  e.db.prepare("UPDATE spirit_state SET data=json_set(data,'$.medicines',json(?)) WHERE account=?")
+    .run(JSON.stringify(stock),e.state.account);
+  e.api.openGrowth(row.instanceId);await settle();e.label('教学战斗').click();await settle();
+  e.label('技能').click();e.label('使用水滴冲击').click();await settle();
+  const before=e.requests.length;e.label('道具').click();
+  assert.ok(e.label('宠物糖果·甜橙'));assert.equal(e.label('宠物糖果·薄荷'),undefined);
+  const arrow=e.label('下一页战斗道具');arrow.click();
+  assert.ok(e.label('宠物糖果·薄荷'));assert.ok(e.label('宠物糖果·星光'));
+  assert.equal(e.label('下一页战斗道具').disabled,true);
+  e.label('上一页战斗道具').click();arrow.click();
+  assert.equal(e.label('宠物糖果·薄荷'),undefined);e.label('下一页战斗道具').click();
+  assert.equal(e.requests.length,before);e.label('宠物糖果·薄荷').click();await settle();
+  assert.equal(e.api.state.fight.turn,2);
+  assert.equal(e.api.state.medicines.find(row=>row.id==='20002'),undefined);
+  assert.equal(e.api.state.medicines.find(row=>row.id==='20003').count,1);
+  assert.deepEqual(e.errors,[]);e.db.close();
+});

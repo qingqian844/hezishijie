@@ -825,17 +825,33 @@
     }
   }
   function meter(target,statName,stats){const value=knownNumber(target[statName]),max=knownNumber(stats[statName==='hp'?'maxHp':'maxMp']),el=make('div','fight-meter fight-'+statName);const fill=make('span','fight-meter-fill');fill.style.width=value!==null&&max?Math.max(0,Math.min(100,100*value/max))+'%':'0%';el.append(fill,make('span','fight-meter-value',(value??'—')+'/'+(max??'—')));return el;}
-  function appendMedicineBar(tray,grid,rows){
+  function appendMedicineBar(tray,grid,rows,page=0,total=1,turn){
     for(let i=0;i<rows.length;i++)grid.children[i].append(make('small','',rows[i].name));
-    tray.append(make('span','fight-medicine-arrow','◀'),grid,make('span','fight-medicine-arrow','▶'));
+    function arrow(delta){
+      const icon=delta<0?'◀':'▶',cls='fight-medicine-arrow',to=page+delta;
+      if(total===1)return make('span',cls,icon);
+      const el=button(cls,delta<0?'上一页战斗道具':'下一页战斗道具',()=>turn(to));
+      el.disabled=to<0||to>=total;el.textContent=icon;return el;
+    }
+    if(total>1){
+      grid.setAttribute('role','group');grid.setAttribute('aria-label','战斗道具 '+(page+1)+' / '+total);
+    }
+    tray.replaceChildren(arrow(-1),grid,arrow(1));
   }
   function fightMedicineTray(fight,blocked,valid,submit){
     const tray=make('div','fight-log fight-medicines'),rows=spiritState.medicines||[];
-    const grid=medicineGrid(rows,6,item=>{
-      if(!valid()||blocked||!fightItems||!usableMedicine(item,fight.player))return;
-      submit('medicine',item.id);
-    },item=>blocked||!usableMedicine(item,fight.player));
-    appendMedicineBar(tray,grid,rows);
+    const total=Math.max(1,Math.ceil(rows.length/6));
+    function paint(page){
+      const items=rows.slice(page*6,page*6+6);
+      const grid=medicineGrid(items,6,item=>{
+        if(!valid()||blocked||!fightItems||!usableMedicine(item,fight.player))return;
+        submit('medicine',item.id);
+      },item=>blocked||!usableMedicine(item,fight.player));
+      appendMedicineBar(tray,grid,items,page,total,to=>{
+        if(valid()&&!blocked&&fightItems&&to>=0&&to<total)paint(to);
+      });
+    }
+    paint(0);
     if(!rows.length)tray.append(make('strong','fight-medicine-empty','还没有药品，到精灵小屋看攻略吧！'));
     return tray;
   }

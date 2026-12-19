@@ -522,3 +522,11 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
 #topShelf button:is(:hover,:focus-visible){background:#ffed8b;border-color:#bd6619}
 #topShelf button:focus-visible{outline:3px solid #146e82;outline-offset:0}
 #topShelf button:active{transform:translateY(2px);box-shadow:none}
+
+#dialog.guard-talk :is(.event4,.event5,.event6){
+  position:absolute;top:68px;left:214px;margin:0;float:none;line-height:32px;cursor:pointer;
+  font-size:16px;min-width:150px;text-align:center;border-radius:18px;color:#265336;
+  background:linear-gradient(#fffde7,#ffd87a);border:1px solid #b8863a;box-shadow:0 2px #966829;
+}
+#dialog.guard-talk .event5{left:392px}
+#dialog.guard-talk .event6{left:570px}

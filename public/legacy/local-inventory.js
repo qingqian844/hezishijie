@@ -511,9 +511,24 @@
     materials:['材料',[['home','小家'],['citizen','公民'],['car','小车'],['gems','宝石']]]
   };
   const stockPages=new Set(['seeds','produce','tools','reagents','equipment','paint','medicine','eggs','home']);
+  // Stock can arrive after the book opens, including for players without
+  // a hatched pet. This is a focus request, never a use-item action.
+  let pendingMedicine=null;
+  function locateMedicine(id){
+    if(!initialized||!inventoryVisible())return false;
+    const index=Object.keys(pages).indexOf('spirits');
+    chooseCategory('spirits',document.querySelectorAll('#bpType li')[index]);
+    pendingMedicine={id,account:profile().account};
+    if(window.BoxBackpack?.stock)stockChanged();
+    return true;
+  }
   function stockChanged(){
     if(!initialized||!stockPages.has(filter)||!inventoryVisible())return;
     previewToken++;refresh();
+    if(!pendingMedicine||!window.BoxBackpack?.stock||filter!=='medicine')return;
+    const {id,account}=pendingMedicine;pendingMedicine=null;
+    const i=rows().findIndex(row=>row.id===id);
+    if(account===profile().account&&i>=0&&i<20&&$('#bpList').children[i])markFound($('#bpList').children[i],id);
   }
   const fieldNotes=new Map([
     ['71000008','翻找中央车站的垃圾箱或盒子书屋的书桌，可打造黑墨水。'],
@@ -854,7 +869,7 @@
     // A wallet read or late hat artwork may refresh a just-opened grid.
     // Keep the marker only while the same player's slot still has focus.
     const active=document.activeElement;
-    const found=category==='caps'&&active?.parentNode===list&&inventoryVisible()&&
+    const found=(category==='caps'||filter==='medicine')&&active?.parentNode===list&&inventoryVisible()&&
       active.dataset?.inventoryOwner===String(profile().account)?active.dataset.inventoryFound:null;
     const items = rows(), pages = Math.max(1, Math.ceil(items.length / 20));
     page = Math.max(1, Math.min(page, pages));
@@ -944,7 +959,7 @@
 
   function chooseCategory(value, element) {
     if(!pages[value])return;
-    category=value;page=1;filter=pages[category][1][0][0];previewToken++;
+    pendingMedicine=null;category=value;page=1;filter=pages[category][1][0][0];previewToken++;
     document.querySelectorAll('#bpType li').forEach(el=>{
       el.classList.toggle('selected',el===element);el.setAttribute('aria-pressed',String(el===element));
     });
@@ -1058,6 +1073,6 @@
     return api;
   }
 
-  const api = {init, refresh, locateHat, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, carPreview, vehiclePaint, paintFilter, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
+  const api = {init, refresh, locateHat, locateMedicine, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, carPreview, vehiclePaint, paintFilter, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
   window.BoxInventory = api;
 })();

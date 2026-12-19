@@ -7,7 +7,12 @@ const medicines=[
   ['spring','蓝泉水',0,15,'spring-v1.svg'],
   ['vitality','精灵活力瓶',40,20,'pink-bottle-native-v1.png'],
   ['lemon','柠檬味胶囊',20,0,'lemon-v1.svg'],
-  ['berry','草莓味胶囊',40,0,'berry-v1.svg']
+  ['berry','草莓味胶囊',40,0,'berry-v1.svg'],
+  // config.xml 20001–20003 are all called 宠物糖果. Flavours and modest
+  // recovery values distinguish the three local play rewards.
+  ['20001','宠物糖果·甜橙',15,0,'candy-20001.svg'],
+  ['20002','宠物糖果·薄荷',0,12,'candy-20002.svg'],
+  ['20003','宠物糖果·星光',10,8,'candy-20003.svg']
 ].map(([id,name,hp,mp,file])=>({
   id,name,hp,mp,image:'/legacy/UI/spirit-learning/'+file,
   description:[hp&&'HP +'+hp,mp&&'MP +'+mp].filter(Boolean).join('，')+'。在精灵背包或单人战斗中使用。'

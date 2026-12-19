@@ -1,6 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 module.exports=function counter(app,scene,hash='',extra={},initial){
   let code=['scene-counter.js',app+'/'+app+'.js'].map(f=>fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas',f),'utf8')).join('\n');
+  if(app==='marbles')code=code.replace(/import \{(.+?)\} from '\.\/track\.mjs\?v=video-\d+';/,"const {$1}=window.MarbleTrack;");
   if(app==='whisper')code=code.replace(/import \{(.+?)\} from '\.\/training\.mjs\?v=video-\d+';/,"const {$1}=window.WhisperBoard;");
   if(app==='energy')code=code.replace(/import \{(.+?)\} from '\.\/rings\.mjs\?v=video-\d+';/,"const {$1}=window.EnergyBoard;");
   if(app==='cherry')code=code.replace(/import \{(.+?)\} from '\.\/orbit\.mjs\?v=video-\d+';/,"const {$1}=window.CherryOrbit;");

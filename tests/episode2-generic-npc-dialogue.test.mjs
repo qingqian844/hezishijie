@@ -642,3 +642,55 @@ test('三国体验不接受上一轮守卫对话、换场后的回包或同名 N
  assert.equal(frame(e),null);e.open('xiaoniu',scenes.ranch.dialogues[0]);
  assert.equal(e.node('#dialog').querySelector('.event2'),null);
 });
+
+test('铁甲守卫附加选项和台面都先等密道连接，旧对话和别的场景不能打开弹珠台',async()=>{
+  for(const byGuard of [true,false]){
+    const e=atSecretWay(),{BoxOnline,BoxScenes}=e.ctx;
+    e.guard();const old=e.control('event4');e.answer();old.onclick();
+    assert.equal(e.transport.length,0);
+    if(byGuard){
+      e.guard();assert.equal(e.control('event3').textContent,'三国体验任务');
+      assert.equal(e.control('event4').textContent,'霹雳弹珠');e.control('event4').click();
+    }else e.ctx.onSceneHotspot('marbleGame');
+    assert.equal(e.transport.length,0);
+    BoxOnline.ready=true;BoxOnline.room={scene:'midao',server:e.profile().server};e.event('box:online-count',{});
+    assert.equal(e.transport.length,1);assert.equal(e.transport[0].path,'/api/session');
+    e.ack(0,{profile:savedProfile(e,{scene:'midao'})});await flush();
+    assert.equal(frame(e)?.src,'canvas/marbles/index.html?v=video-211');
+    BoxScenes.load('mail');e.ctx.onSceneHotspot('marbleGame');
+    assert.equal(e.transport.length,1);
+  }
+});
+test('银河七号的腿只提示本人已有零件；换图后丢弃查询，白日梦工厂先征求前往乐园',async()=>{
+  const e=atSecretWay();
+  e.guard();assert.equal(e.control('event5').textContent,'银河七号的腿');e.control('event5').click();
+  const reply={profile:savedProfile(e,{scene:'midao'}),galaxy:{assembled:false,
+    parts:Array.from({length:6},(_,i)=>({id:String(12021+i),owned:i===4?1:0}))}};
+  assert.equal(e.transport[0].path,'/api/galaxy');e.ack(0,reply);await flush();
+  assert.match(e.notices.at(-1).text,/1 \/ 3/);
+  assert.match(e.notices.at(-1).text,/定位杆1、定位杆3/);
+  assert.doesNotMatch(e.notices.at(-1).text,/定位杆2/);
+  e.guard();e.control('event6').click();await flush();
+  assert.equal(e.notices.at(-1).title,'白日梦工厂');assert.equal(e.ctx.BoxGame.currentScene,'midao');
+  const count=e.notices.length;e.guard();e.control('event5').click();
+  e.ctx.BoxScenes.load('mail');e.ack(1,reply);await flush();
+  assert.equal(e.notices.length,count);assert.equal(e.transport.length,2);assert.equal(frame(e),null);
+});
+
+test('真正在守卫确认框上点击同意时不会被页面捕获阶段当作外部点击取消',async()=>{
+  const e=atSecretWay(),{document}=e.ctx;
+  const overlay=document.createElement('div'),yes=document.createElement('button');
+  overlay.className='swal-overlay';overlay.append(yes);document.body.append(overlay);
+  const notices=[];
+  e.ctx.swal=options=>{
+    notices.push(options);
+    if(options.title!=='银河七号的腿')return Promise.resolve(false);
+    return new Promise(resolve=>{yes.onclick=()=>resolve(true);});
+  };
+  e.guard();e.control('event5').click();
+  e.ack(0,{profile:savedProfile(e,{scene:'midao'}),galaxy:{assembled:false,
+    parts:Array.from({length:6},(_,i)=>({id:String(12021+i),owned:0}))}});
+  await flush();assert.equal(notices.length,1);yes.click();await flush();
+  assert.equal(notices.length,2);assert.match(notices[1].text,/头盔/);
+  assert.equal(e.ctx.BoxGame.currentScene,'midao');
+});

@@ -76,6 +76,11 @@
         "label": "黑色密码箱 · 密语行动"
       },
       {
+        "id": "marbleGame",
+        "type": 0,
+        "label": "霹雳弹珠"
+      },
+      {
         "id": "ironGuard",
         "type": 0,
         "label": ""

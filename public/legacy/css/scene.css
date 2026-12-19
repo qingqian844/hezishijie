@@ -1070,3 +1070,24 @@
 .soccer-invite button{margin:0 5px;padding:4px 13px;min-height:35px;border:2px solid #ae741c;border-radius:18px;background:#fff4bd;color:#693301;cursor:pointer;font:inherit}
 .soccer-invite button:first-of-type{background:#9ed84a;color:#28480b;border-color:#4a7d19}
 .soccer-invite button:hover,.soccer-invite button:focus-visible{filter:brightness(1.08);outline:2px solid #296393}
+
+/* 密道：手绘小弹珠台。不要盖住旁边的密语行动密码箱。 */
+#mapContainer>#marbleGame{
+  position:absolute;z-index:181;top:204px;left:762px;width:115px;height:90px;box-sizing:border-box;
+  border:4px solid #dda552;outline:3px solid #522e17;border-radius:48% 48% 13px 13px;
+  padding-top:49px;text-align:center;font:bold 19px/28px "Microsoft YaHei",sans-serif;
+  background:radial-gradient(ellipse at 50% 90%,#218781,#093336 70%);
+  color:#ffec9f;box-shadow:0 7px #9b581e,0 10px #3a2415,0 14px 10px #060d0e85,inset 0 4px #2c1e1366;
+  text-shadow:0 2px 1px #46220c;cursor:pointer;
+}
+#marbleGame:before{
+  content:"";position:absolute;top:6px;left:13px;right:13px;height:44px;
+  border-radius:50% 50% 20% 20%;
+  background:radial-gradient(circle at 45% 20%,#fff 2px,transparent 3px),
+    radial-gradient(circle at 50% 31%,#ffac4f 5%,#c93a1c 23%,#ff8e2b 25%,#622715 27%,transparent 29%),
+    radial-gradient(circle at 20% 57%,#fff 2px,#7ff2ff 3px,#0d83d0 13%,#18497d 17%,transparent 19%),
+    radial-gradient(circle at 74% 58%,white 2px,#edc343 3px,#ffb22b 16%,#9e4210 21%,transparent 23%),
+    linear-gradient(#4ea797,#082634);
+  box-shadow:inset 0 -4px #7a3c1a,0 2px #ffc653;
+}
+#mapContainer>#marbleGame:is(:hover,:focus-visible){filter:brightness(1.18);outline:3px solid #ffe788}

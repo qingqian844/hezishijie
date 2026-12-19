@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+ <title>宠物糖果·星光</title>
+ <defs>
+  <radialGradient id="s" cx=".38" cy=".29" r=".70">
+   <stop stop-color="#ffddf1"/><stop offset=".56" stop-color="#ff87b8"/><stop offset="1" stop-color="#be3578"/>
+  </radialGradient>
+ </defs>
+ <ellipse cx="49" cy="77" rx="32" ry="6" opacity=".18" fill="#734120"/>
+ <g transform="rotate(-22 48 48)" stroke="#663415" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M29 43L8 27 4 32l4 8-4 8 4 8-4 8 5 5 20-16h38l21 16 4-5-4-8 4-8-4-8 4-8-4-5-21 16Z" fill="#ff87b8"/>
+   <path d="M12 47l12 2-9 8m69-10-12 2 9 8" fill="none" stroke="#be3578"/>
+   <circle cx="48" cy="48" r="25" fill="url(#s)"/>
+   <path d="M30 43q2-10 13-13" fill="none" stroke="#fff" opacity=".93" stroke-width="4"/>
+   <path d="M48 31l5 10 12 2-9 8 2 11-10-5-10 5 2-11-9-8 12-2Z" fill="#fff3a4" stroke="#b94249" stroke-width="2"/>
+ </g>
+</svg>

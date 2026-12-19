@@ -589,3 +589,10 @@
 .companion-starter .crystal-link{left:auto;right:98px;bottom:44px}
 .companion-incubator .crystal-link{left:344px;top:435px;height:29px}
 .spirit-five-bag .crystal-link{left:360px;bottom:5px;height:25px;padding-top:0;padding-bottom:0;font-size:13px}
+
+.fight-medicines button.fight-medicine-arrow{
+  background:none;border:none;padding:0;cursor:pointer;line-height:50px;min-width:40px;
+}
+.fight-medicines button.fight-medicine-arrow:hover:enabled{color:#155183}
+.fight-medicines button.fight-medicine-arrow:disabled{cursor:default;opacity:.42}
+.fight-medicines button.fight-medicine-arrow:focus-visible{outline:3px solid #155183}
