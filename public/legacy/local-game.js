@@ -99,11 +99,12 @@
   showMedal($('#move .name'),profile.medal);
   $('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;
   function visible(el){return el&&getComputedStyle(el).display!=='none'}
-  function hide(id){if(id==='news')$('#news iframe')?.remove();if(id==='backpackPic')window.BoxBackpack?.close();if(id==='magicPanel')window.BoxMagic?.close();if(id==='worldMap'){clearMapPreview();window.BoxWorldAtlas?.fold?.();}if(id==='dialog'){invalidateNpcPresentation();return;}const el=$('#'+id);if(el)el.style.display='none'}
+  function hide(id){if(id==='news'){if(feedbackSheet?.anchor===$('#news'))closeFeedback();$('#news iframe')?.remove();}if(id==='backpackPic')window.BoxBackpack?.close();if(id==='magicPanel')window.BoxMagic?.close();if(id==='worldMap'){clearMapPreview();window.BoxWorldAtlas?.fold?.();}if(id==='dialog'){invalidateNpcPresentation();return;}const el=$('#'+id);if(el)el.style.display='none'}
   function show(id){if(id!=='dialog')invalidateNpcPresentation();const el=$('#'+id);if(el)el.style.display='block';if(id==='backpackPic')window.BoxBackpack?.open();}
   function toggle(id){const el=$('#'+id);if(visible(el))hide(id);else show(id)}
+  let feedbackSheet=null;
   const panels=['worldMap','backpackPic','actionPanel','magicPanel','maimai','chatRecord','dialog','news'];
-  function closeAll(){window.BoxStationGuide?.close();closeQuick();cancelCareer();window.BoxKnights?.closeShop?.();window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
+  function closeAll(){closeFeedback();window.BoxStationGuide?.close();closeQuick();cancelCareer();window.BoxKnights?.closeShop?.();window.BoxParty?.close();window.BoxYard?.close();window.BoxMusicWeek?.close();window.BoxTeamCombat?.close();window.LocalWorldBattles?.close();window.BoxStationInteractions?.close();invalidateNpcPresentation();window.BoxFleaMarket?.close();window.BoxGaragePK?.close();window.BoxGarageWorkshop?.close();window.BoxSpiritChat?.close({restoreFocus:false});window.BoxBirth?.close();window.BoxCraft?.close();window.BoxHomeVisitors?.close();window.BoxCinema?.close();window.BoxSpiritLearning?.close();window.BoxFarmFlip?.close();window.BoxTimedEvents?.close();window.BoxKnowledge?.close();window.BoxOath?.close();window.BoxLibrary?.close();window.BoxPost?.close();window.BoxHandbook?.close();window.BoxTheater?.close();window.BoxHomeWelcome?.close();panels.forEach(hide);window.BoxMissions?.close();window.BoxSocial?.close();window.BoxCompanions?.close();window.BoxAppearance?.close();window.BoxHome?.close();window.BoxFarm?.close();window.BoxFarmGuide?.close();window.BoxFarmDelivery?.close();window.BoxProfessions?.close();window.BoxDream?.close();window.BoxGarageGrowth?.close();window.BoxMining?.close();window.BoxTeams?.close();if($('.swal-overlay--show-modal'))swal.close();}
   function modal(title,text,buttons='确定'){return swal({title,text,buttons,closeOnClickOutside:true,closeOnEsc:true});}
   function reportError(error){if(error?.status===401){if(!window.BoxMobile?.navigate('/legacy/login.html'))window.top.location.replace('/legacy/login.html');return;}modal('系统提示',error?.message||'连接服务器失败，请稍后重试');}
   function face(dir){
@@ -499,9 +500,9 @@
     if(window.BoxFarm?.handleStageClick?.(e))return;
     hide('actionPanel');hide('magicPanel');moveTo(e.clientX-25,e.clientY-65);
   });
-  document.addEventListener('keydown',e=>{if(window.BoxWorldAtlas?.busy)return;if(window.BoxFarm?.handleKeydown?.(e))return;if(npcKeydown(e))return;if(e.key==='Escape'){closeAll();return;}if(window.BoxParty?.visible||window.BoxFleaMarket?.visible||window.BoxGarageWorkshop?.visible||window.BoxGaragePK?.visible||window.BoxSpiritChat?.visible||window.BoxStationInteractions?.visible||window.BoxBirth?.visible||window.BoxCraft?.visible||window.BoxHomeVisitors?.visible||window.BoxCinema?.visible||window.BoxCinema?.menuVisible||window.BoxSpiritLearning?.visible||window.BoxFarmFlip?.visible||window.BoxTimedEvents?.visible||window.BoxKnowledge?.visible||window.BoxOath?.visible||window.BoxLibrary?.visible||window.BoxPost?.visible||window.BoxFarmGuide?.visible||window.BoxFarmDelivery?.visible)return;if(window.BoxTeamCombat?.visible||document.getElementById('stonehengeCampPanel')||e.target.matches('input,textarea')||e.target.closest('#companionLayer,#appearanceLayer,#sceneCompanions,#game2,#farmLayer,#farmModal,#farmGuideLayer,#farmDeliveryLayer,#homeLayer,#homeGiftLayer,#homeFurniture,#missionLayer,#professionsLayer,#dreamLayer,#dreamGarden,#garageGrowthLayer,#garagePKLayer,#garageWorkshopLayer,#fleaMarketLayer,#miningLayer,#teamsLayer,#homeWelcomeLayer,#theaterLayer,#stationInteractionsLayer,#handbookLayer,#libraryLayer,#postalLayer,#oathLayer,#timedEventsLayer,#knowledgeLayer,#teamCombatLayer,.social-menu,#socialVisitBanner'))return;const steps={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0],w:[0,-40],s:[0,40],a:[-40,0],d:[40,0]};if(steps[e.key]){e.preventDefault();const [x,y]=steps[e.key];moveTo(parseFloat(getComputedStyle(player).left)+x,parseFloat(getComputedStyle(player).top)+y);}});
+  document.addEventListener('keydown',e=>{if(feedbackSheet){if(e.key==='Escape')closeFeedback();return;}if(window.BoxWorldAtlas?.busy)return;if(window.BoxFarm?.handleKeydown?.(e))return;if(npcKeydown(e))return;if(e.key==='Escape'){closeAll();return;}if(window.BoxParty?.visible||window.BoxFleaMarket?.visible||window.BoxGarageWorkshop?.visible||window.BoxGaragePK?.visible||window.BoxSpiritChat?.visible||window.BoxStationInteractions?.visible||window.BoxBirth?.visible||window.BoxCraft?.visible||window.BoxHomeVisitors?.visible||window.BoxCinema?.visible||window.BoxCinema?.menuVisible||window.BoxSpiritLearning?.visible||window.BoxFarmFlip?.visible||window.BoxTimedEvents?.visible||window.BoxKnowledge?.visible||window.BoxOath?.visible||window.BoxLibrary?.visible||window.BoxPost?.visible||window.BoxFarmGuide?.visible||window.BoxFarmDelivery?.visible)return;if(window.BoxTeamCombat?.visible||document.getElementById('stonehengeCampPanel')||e.target.matches('input,textarea')||e.target.closest('#companionLayer,#appearanceLayer,#sceneCompanions,#game2,#farmLayer,#farmModal,#farmGuideLayer,#farmDeliveryLayer,#homeLayer,#homeGiftLayer,#homeFurniture,#missionLayer,#professionsLayer,#dreamLayer,#dreamGarden,#garageGrowthLayer,#garagePKLayer,#garageWorkshopLayer,#fleaMarketLayer,#miningLayer,#teamsLayer,#homeWelcomeLayer,#theaterLayer,#stationInteractionsLayer,#handbookLayer,#libraryLayer,#postalLayer,#oathLayer,#timedEventsLayer,#knowledgeLayer,#teamCombatLayer,.social-menu,#socialVisitBanner'))return;const steps={ArrowUp:[0,-40],ArrowDown:[0,40],ArrowLeft:[-40,0],ArrowRight:[40,0],w:[0,-40],s:[0,40],a:[-40,0],d:[40,0]};if(steps[e.key]){e.preventDefault();const [x,y]=steps[e.key];moveTo(parseFloat(getComputedStyle(player).left)+x,parseFloat(getComputedStyle(player).top)+y);}});
   let frameEpoch=0,yinweiOpening=null;
-  function closeFrame(){frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxDojo?.close();frame?.contentWindow?.BoxSparring?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxExpedition?.close();frame?.contentWindow?.BoxHunt?.close();frame?.contentWindow?.BoxSaga?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.BoxOasis?.close();frame?.contentWindow?.BoxCharge?.close();frame?.contentWindow?.BoxSceneCounter?.close();frame?.contentWindow?.BoxTreasure?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
+  function closeFrame(){closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');frame?.contentWindow?.BoxYinweiDuels?.close();frame?.contentWindow?.BoxAuthKunta?.close();frame?.contentWindow?.BoxDojo?.close();frame?.contentWindow?.BoxSparring?.close();frame?.contentWindow?.BoxTowerBattle?.close();frame?.contentWindow?.BoxExpedition?.close();frame?.contentWindow?.BoxHunt?.close();frame?.contentWindow?.BoxSaga?.close();frame?.contentWindow?.BoxBhcatch?.close();frame?.contentWindow?.BoxAlchemy?.close();frame?.contentWindow?.BoxOasis?.close();frame?.contentWindow?.BoxCharge?.close();frame?.contentWindow?.BoxSceneCounter?.close();frame?.contentWindow?.BoxTreasure?.close();frame?.contentWindow?.AG?.close?.();window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
     yinweiOpening?.cancel();const identity=window.BoxAPI.getProfile(),account=String(identity?.account||''),server=identity?.server,epoch=frameEpoch;
@@ -1139,7 +1140,37 @@
     }finally{if(ticket===pendingCareer)cancelCareer();}
   };
   $('#spiritBtn').onclick=()=>{closeAll();window.BoxCompanions?.openSpirits();};
-  const newsUrl='local-news.html?v=video-215';
+  // A separate sheet keeps the original paper (including its current page)
+  // or the help answers in place. Never send the letter to the paper frame.
+  function closeFeedback(){
+    const sheet=feedbackSheet;
+    if(!sheet)return;
+    feedbackSheet=null;
+    sheet.frame.remove();sheet.anchor.inert=sheet.inert;
+    if(sheet.anchor.isConnected)sheet.focus?.focus?.({preventScroll:true});
+  }
+  function openFeedback(source,anchor){
+    const who=npcSyncIdentity();
+    if(feedbackSheet||!anchor?.isConnected||!who.account||who.scene!==scene||npcPageHidden||window.BoxScenes?.loading||window.BoxTravel?.active)return;
+    const frame=document.createElement('iframe');
+    frame.title='盒子信箱';frame.className='feedback-sheet';
+    frame.src='canvas/feedback/index.html?v=video-216#'+source;
+    feedbackSheet={frame,anchor,who,inert:anchor.inert,focus:document.activeElement};
+    anchor.inert=true;
+    $('#mapContainer').append(frame);
+    frame.focus();
+  }
+  for(const type of ['box:logout','box:profile','box:scenechanged','pagehide']){
+    window.addEventListener(type,()=>{
+      if(!feedbackSheet)return;
+      const {who}=feedbackSheet,p=npcContext();
+      if(type!=='box:profile'||who.account!==p.account||who.server!==p.server||who.scene!==p.scene)closeFeedback();
+    });
+  }
+  window.addEventListener('message',e=>{
+    if(e.origin===location.origin&&e.source&&e.source===feedbackSheet?.frame.contentWindow&&e.data?.type==='box-world:feedback-close')closeFeedback();
+  });
+  const newsUrl='local-news.html?v=video-216';
   const newsQuizIssues=new Set('27 28 29 30 31 32 33 34 35 36 37 20100403 20100422 40 41 42 43 20100901 45 46'.split(' '));
   const newsPrompts={moon:'45',holiday:'46',dream:'46',school:'20100901'};
   function openNewsArchive(){
@@ -1151,9 +1182,9 @@
   // Only the live, outer directory may invite a player to a named activity.
   // The digitised paper inside it stays offline. Never carry user-written text.
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||!e.source||!['box-world:story-prompt','box-world:news-quiz'].includes(e.data?.type))return;
-    const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz';
-    if(quiz){
+    if(e.origin!==location.origin||!e.source||feedbackSheet||!['box-world:story-prompt','box-world:news-quiz','box-world:news-letter'].includes(e.data?.type))return;
+    const {topic,issue,target}=e.data,actor=npcSyncIdentity(),quiz=e.data.type==='box-world:news-quiz',letter=e.data.type==='box-world:news-letter';
+    if(quiz||letter){
       if(!newsQuizIssues.has(issue)||topic!==undefined)return;
     }else if(typeof topic!=='string'||!Object.hasOwn(newsPrompts,topic)||newsPrompts[topic]!==issue)return;
     if(actor.scene!==scene||actor.scene!==target?.scene||actor.account!==target.account||actor.server!==target.server||
@@ -1161,6 +1192,7 @@
     const outside=$('#news iframe'),inside=$('#game2 iframe');
     const frame=e.source===inside?.contentWindow?inside:e.source===outside?.contentWindow&&visible($('#news'))&&!inside?outside:null;
     if(!frame||frame.getAttribute('src')!==newsUrl)return;
+    if(letter)return openFeedback(issue,frame===inside?$('#game2'):$('#news'));
     const place=quiz?'treeHouse':'book',denied=mapPermission(place);
     if(denied){modal('系统提示',denied);return;}
     if(frame===inside)closeFrame();else hide('news');
@@ -1725,7 +1757,7 @@
   }
   window.BoxBackpack?.init();
   paint();updateMarker();window.BoxInventory?.init({getProfile:()=>profile,equipHat,quickWear:true,renderHat,openFrame});window.BoxCompanions?.init({profile,getProfile:()=>profile,equipHat,onError:reportError,stopMovement:()=>stop(),openOwner:account=>window.BoxSocial?.openCard(account)});adoptProfile(profile);
-  window.BoxHandbook?.init({profile,stopMovement:()=>stop(),onAction:handbookAction});
+  window.BoxHandbook?.init({profile,stopMovement:()=>stop(),onAction:handbookAction,onFeedback:()=>openFeedback('help',$('#handbookLayer'))});
   const start=window.BoxScenes?.scenes?.[profile.scene]?profile.scene:'coffee2';
   if(window.BoxScenes)window.BoxScenes.load(start);
   else window.addEventListener('box-scenes-ready',()=>window.BoxScenes.load(start),{once:true});

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>盒子信箱</title>
+  <link rel="stylesheet" href="desk.css?v=video-216">
+  <script defer src="desk.js?v=video-216"></script>
+</head>
+<body>
+<main role="dialog" aria-modal="true" aria-labelledby="title">
+  <header>
+    <img src="../../UI/social/postal-unread.svg" alt="">
+    <h1 id="title">盒子信箱</h1>
+    <span>本站意见与读者来信</span>
+    <button id="back" class="quiet" type="button">返回</button>
+  </header>
+  <div class="station">
+    <aside>
+      <h2>我的来信 <span id="badge"></span></h2>
+      <div id="tray" aria-label="我的来信"></div>
+      <nav><button class="quiet" type="button" id="refresh">刷新</button><button type="button" id="write">写留言</button></nav>
+    </aside>
+    <section>
+      <div id="page"></div>
+      <p id="notice" role="status"></p>
+      <nav id="buttons"></nav>
+    </section>
+  </div>
+  <footer>仅自己和本站管理员可读，信件保留 30 天。请勿填写密码、验证码或联系方式。</footer>
+</main>
+</body>
+</html>

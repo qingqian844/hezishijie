@@ -393,6 +393,9 @@
   if(background){for(const control of panel.querySelectorAll('button'))control.disabled=true;return;}
   if(selected&&!posters[category]){const item=cards.find(row=>row.id===selected);if(item){const detail=make('section','handbook-detail');detail.setAttribute('aria-label',item.title+'说明');detail.append(make('h2','',item.title),make('p','',item.description));if(category==='newcomer'&&LESSONS[item.id])detail.append(button('handbook-start-lesson','开始引导',()=>startLesson(item.id),busy));detail.append(button('handbook-play',busy?'正在打开…':item.id==='help'?'查看帮助':'去玩',()=>handleAction(item.id),busy),button('handbook-back','返回目录',()=>{selected='';errorText='';render();},busy));panel.append(detail);}}
   if(help){const sheet=make('section','handbook-help');sheet.setAttribute('aria-label','操作帮助');sheet.append(make('h2','','盒子世界操作小帮手'));
+    if(typeof settings.onFeedback==='function')sheet.append(button('handbook-letter','盒子信箱',()=>{
+      if(help&&sheet.isConnected)settings.onFeedback();
+    }));
    for(const [title,body] of [['到处走走','点击场景里的地面，盒子会走到那里；点击出口，走到门口后进入下一个场景。'],['看看地图','点击左下方的地图，选择想去的地方。'],['和大家聊天','在底部输入文字后发送，同一场景的在线盒子能看到消息。连接断开时请稍等重连。'],['换个盒帽','打开背包，点击已拥有的盒帽即可穿戴。购买前请先看清商品使用盒币还是盒晶。'],['丢失盒号或密码','请按登录页「找回密码」的提示联系当前服务器管理员核实身份，不要提供密码或验证码。']]){sheet.append(make('h3','',title),make('p','',body));}
    sheet.append(button('handbook-help-back','返回目录',()=>{help=false;render();}));panel.append(sheet);
   }

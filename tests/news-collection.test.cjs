@@ -169,6 +169,9 @@ test('五个旧刊头日期直达对应原报，三个征文报期专属按钮�
   const quiz=element('newsQuiz');
   assert.equal(quiz.hidden,false);quiz.click();assert.equal(sent.at(-1).data.type,'box-world:news-quiz');
   assert.equal(sent.at(-1).data.issue,'20100901');assert.equal(sent.at(-1).data.topic,undefined);
+  const letter=element('newsLetter');letter.click();
+  assert.equal(sent.at(-1).data.type,'box-world:news-letter');assert.equal(sent.at(-1).data.issue,'20100901');
+  assert.deepEqual(Object.keys(sent.at(-1).data).sort(),['issue','target','type']);
   const stale=tabs.children[0];element('historyReaderClose').click();
-  assert.equal(quiz.hidden,true);quiz.click();stale.click();assert.equal(sent.length,5);
+  assert.equal(quiz.hidden,true);assert.equal(letter.hidden,true);quiz.click();letter.click();stale.click();assert.equal(sent.length,6);
 });

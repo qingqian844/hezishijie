@@ -214,3 +214,9 @@ test('帮助说明离线仍可读；议事厅才记录阅读，迟到的结果�
  reply(ok);await settle();assert.equal(adopted.length,1);
  e.api.showHelp();e.api.sceneChanged();reply(ok);await settle();assert.equal(adopted.length,1);
 });
+
+test('操作帮助点信箱才打开，离开后原按钮失效，不代寄信件',()=>{
+ const e=setup();let n=0;e.api.init({onFeedback:()=>n++});e.api.showHelp();
+ const button=e.button('盒子信箱');assert.equal(n,0);button.click();assert.equal(n,1);assert.equal(e.api.visible,true);
+ e.api.close();button.click();assert.equal(n,1);assert.equal(e.calls.length,0);
+});

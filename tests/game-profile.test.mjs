@@ -786,7 +786,7 @@ test('商城出行只定位指定装备，不接受其他子页、过期角色�
 });
 
 test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋再打开，不能直接投稿',async()=>{
- const file='local-news.html?v=video-215';
+ const file='local-news.html?v=video-216';
  for(const [issue,topic] of [['45','moon'],['46','dream'],['46','holiday'],['20100901','school']]){
    const {scope,e,frame}=sagaRoute(file,'book');
    const data={type:'box-world:story-prompt',issue,topic,target:{account:e.serverProfile.account,server:3,scene:'book'}};
@@ -806,7 +806,7 @@ test('书屋报柜仅接受当前报期的专题，切换至已确认的书屋�
 test('往期盒报只能打开真实刊号的神叨叨剪报，须抵达树屋且核对存档',async()=>{
  const catalog=JSON.parse(fs.readFileSync('public/legacy/news-collection/issues.json','utf8')).issues;
  for(const {issue} of catalog){
-   const {scope,e,frame}=sagaRoute('local-news.html?v=video-215','book');
+   const {scope,e,frame}=sagaRoute('local-news.html?v=video-216','book');
    const data={type:'box-world:news-quiz',issue,target:{account:e.serverProfile.account,server:3,scene:'book'}};
    const send=(patch={},overrides={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
      origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...overrides}));
@@ -838,4 +838,21 @@ test('神叨叨只允许树屋内四种受限路线，不自动开球或更换�
  for(const [where,path] of [['book',src],['treeHouse','canvas/paint/story.html'],['4','canvas/growth/index.html']]){
    const {scope,frame,send}=sagaRoute(path,where,'panda');send('pitch');assert.equal(scope.frame(),frame);
  }
+});
+
+test('给盒报留言独立覆在原刊上，关闭保留报页，不响应旧窗口或未知刊号',()=>{
+ const {e,scope,frame}=sagaRoute('local-news.html?v=video-216','book');
+ const map=e.node('#mapContainer'),game=e.node('#game2');
+ const compose=()=>map.children.find(c=>c.title==='盒子信箱');
+ const send=(issue='46',source=frame.contentWindow)=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{
+   origin:e.ctx.location.origin,source,data:{type:'box-world:news-letter',issue,
+     target:{account:e.serverProfile.account,server:3,scene:'book'}}}));
+ send('47');send(46);send('46',{});assert.ok(!compose());
+ send();const form=compose();assert.equal(form.src,'canvas/feedback/index.html?v=video-216#46');
+ assert.equal(game.inert,true);form.contentWindow={};
+ send('42');assert.equal(compose(),form);assert.equal(e.requests.length,0);
+ const close=source=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source,data:{type:'box-world:feedback-close'}}));
+ close(frame.contentWindow);assert.equal(compose(),form);close(form.contentWindow);
+ assert.ok(!compose());assert.ok(!game.inert);assert.equal(scope.frame(),frame);
+ send('42');assert.ok(compose());e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:scenechanged',{}));assert.ok(!compose());
 });

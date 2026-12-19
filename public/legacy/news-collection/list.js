@@ -11,6 +11,7 @@
   const byDate={20100501:'40',20100601:'41',20100710:'42',20100801:'43',20100922:'45'};
   const columns={'45':[['moon','中秋趣事']],'46':[['holiday','国庆专题'],['dream','经典梦话']],'20100901':[['school','新学期']]};
   const topics=document.getElementById('newsTopics');
+  const letter=document.getElementById('newsLetter');
   const quiz=document.getElementById('newsQuiz');
   const host=window.parent;
   let owner;
@@ -26,13 +27,18 @@
     });
     link.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();link.click();}});
   }
+  letter.addEventListener('click',()=>{
+    if(target&&!reader.hidden&&issues[selected])host.postMessage({
+      type:'box-world:news-letter',issue:issues[selected].issue,target
+    },location.origin);
+  });
   quiz.addEventListener('click',()=>{
     if(target&&!reader.hidden&&issues[selected])host.postMessage({
       type:'box-world:news-quiz',issue:issues[selected].issue,target
     },location.origin);
   });
   function updateTopics(row){
-    quiz.hidden=!target;
+    letter.hidden=quiz.hidden=!target;
     topics.replaceChildren();
     const options=target&&columns[row.issue];
     topics.hidden=!options;
@@ -60,7 +66,7 @@
   }
   function closeReader(){
     if(reader.hidden)return;
-    reader.hidden=true;frame.removeAttribute('src');selected=-1;topics.replaceChildren();topics.hidden=true;quiz.hidden=true;
+    reader.hidden=true;frame.removeAttribute('src');selected=-1;topics.replaceChildren();topics.hidden=true;letter.hidden=quiz.hidden=true;
     previousFocus?.focus();previousFocus=null;
   }
   close.addEventListener('click',closeReader);

@@ -189,6 +189,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/teams/growth':['GET'],'/api/teams/growth/action':['POST'],'/api/teams/chat':['GET'],'/api/teams/chat/send':['POST'],'/api/teams/chat/read':['POST'],'/api/teams/combat':['GET'],'/api/teams/combat/action':['POST']});
       Object.assign(routes,{'/api/garage':['GET'],'/api/garage/action':['POST'],'/api/garage/catalog':['GET'],'/api/mining':['GET'],'/api/mining/action':['POST'],'/api/mining/recycle':['POST'],'/api/mining/catalog':['GET'],'/api/teams':['GET'],'/api/teams/action':['POST'],'/api/teams/room':['GET'],'/api/teams/catalog':['GET']});
       routes['/api/players/report']=['POST'];
+      routes['/api/feedback/action']=['POST'];
       const publicPlayerMatch=path.match(/^\/api\/players\/([1-9]\d{6})\/public$/);
       const postalLetterMatch=path.match(/^\/api\/postal\/letters\/(postal-letter(?::|%3[aA])[a-f0-9-]{36})$/);
       const teamMatch=path.match(/^\/api\/teams\/([1-9]\d*)$/),saveMatch=path.match(/^\/api\/saves\/([A-Za-z0-9_-]+)$/),allowed=postalLetterMatch?['GET']:publicPlayerMatch?['GET']:teamMatch?['GET']:saveMatch?['GET','PUT']:routes[path];
@@ -539,7 +540,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/shop/purchase'||sceneGiftPath||path==='/api/online-gifts/claim'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -820,6 +821,12 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       else if(path==='/api/home/gift'){throttle(`home-gift:${account}`,{limit:30,windowMs:60000});result=store.giftHome(account,body);if(result.recipientProfile)notify(result.recipientProfile);delete result.recipientProfile;}
       else if(path==='/api/home/inbox/read'){only(body,['id']);result=store.readHomeGift(account,body.id);}
+      else if(path==='/api/feedback/action'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','不能使用额外的查询字段');
+        store.assertIpAllowed?.(ip);
+        throttle('feedback:'+account,{limit:48,windowMs:60000});
+        result=store.feedbackAction(account,body,{sessionId:session.sessionId,ip});
+      }
       else if(path==='/api/players/report'){
         only(body,['target','requestId','description','messageId']);
         if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','不能使用额外的查询字段');
