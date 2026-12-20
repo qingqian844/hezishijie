@@ -26,8 +26,7 @@
     clip: rect(0px,157px,93px,0px);
     background-size: cover;
     z-index: 2;
-    animation-name:dropping;
-    animation: none 123s linear 0s 1 normal;
+    animation: none;
 }
 .sandBottom{
     position: absolute;
@@ -39,18 +38,17 @@
     background-size: cover;
     z-index: 2;
     clip: rect(79px,157px,79px,0px);
-    animation-name: accumulating;
-    animation: none 123s linear 0s 1 normal;
+    animation: none;
 }
-@-webkit-keyframes dropping{
+@keyframes dropping{
     0%{
         clip: rect(0px,157px,93px,0px);
     }
     100%{
-        clip: rect(93px,157px,80px,0px);
+        clip: rect(93px,157px,93px,0px);
     }
 }
-@-webkit-keyframes accumulating{
+@keyframes accumulating{
     from{
         clip: rect(79px,157px,79px,0px);     
     }
@@ -71,10 +69,10 @@
     background-color: #FF9900;
     margin-bottom: 8px;
 }
-.drop:nth-child(1) {
+.running .drop:first-child {
     animation:dropAni .1s infinite;
 }
-@-webkit-keyframes dropAni{
+@keyframes dropAni{
     from{
         margin-bottom: 8px;
     }
@@ -82,3 +80,8 @@
         margin-bottom: 0px;
     }
 }
+
+.hourglass:not(.running) .drops{visibility:hidden}
+.running .sandTop{animation:dropping 120s linear var(--late,0s) both}
+.running .sandBottom{animation:accumulating 120s linear var(--late,0s) both}
+@media(prefers-reduced-motion:reduce){.drops{visibility:hidden}}
