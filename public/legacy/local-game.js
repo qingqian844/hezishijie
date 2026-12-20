@@ -1829,7 +1829,7 @@
         }
         if(id==='gourmand'&&context.scene==='nongshe'&&i===2&&text==='幽灵派对'){
           if(!npcTicketCurrent(ticket))return;
-          finishNpcTicket(ticket);stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-259',text,'nongshe');
+          finishNpcTicket(ticket);stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-260',text,'nongshe');
         }
         if(id==='gourmand'&&context.scene==='nongshe'&&i===1&&text==='食品加工机'){
           if(!npcTicketCurrent(ticket))return;
@@ -1992,6 +1992,9 @@
     if(blocked)return modal('行动地图',blocked);
     stop();return openYinweiFrame('canvas/whisper/index.html?v=video-178','密语行动训练营',scene);
   }
+  function openCandy(){
+    stop();return openYinweiFrame('canvas/candy/index.html?v=video-260','万圣节糖果',scene);
+  }
   function openRedRun(bag=true){
     stop();return openYinweiFrame('canvas/red-run/index.html?v=video-174'+(bag?'#bag':''),bag?'拆红包':'跑跑小红包',scene);
   }
@@ -2132,7 +2135,7 @@
       if(id==='towerCoach'){stop();return openYinweiFrame('canvas/yinwei/trainer.html','升级武器',scene);}
     }
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
-      stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-259','幽灵派对',scene);
+      stop();return openYinweiFrame('canvas/ghost-party/index.html?v=video-260','幽灵派对',scene);
     }
     if(id==='kitchenPantry'&&scene==='coffee2'||id==='kitchenCook'&&scene==='nongshe'||id==='kitchenInn'&&scene==='inn'){
       stop();return openYinweiFrame('canvas/kitchen/index.html',label,scene);
@@ -2249,5 +2252,5 @@
   }
   window.addEventListener('box:world-battle-handoff',e=>worldBattleTravel('volcano',{profile:e.detail?.profile}));
   window.LocalWorldBattles?.configure({getContext:()=>({account:profile.account,server:profile.server,scene}),request:window.BoxAPI.request,applyProfile:window.BoxAPI.adopt,travel:worldBattleTravel});
-  window.BoxGame={openSprint,openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={openSprint,openReporters,openMariana,openBlessings,openWaterMirror,playDestination,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

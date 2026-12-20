@@ -1,0 +1,9 @@
+body{--ink:#542b62;--line:#612651;--head:#872757;--paper:#ffeece;--shadow:#391a47;background:#170a275c}
+main{width:588px;height:422px;grid-template-rows:50px minmax(0,1fr) 44px 56px 29px}
+#list{display:grid;place-items:center;background:radial-gradient(ellipse,#fff9cd,#ffbb6440);border-radius:22px}
+#list div{text-align:center}
+#list img{display:block;margin:0 auto 6px;filter:drop-shadow(0 5px 0 #a44a361f)}
+#list strong{font-size:20px}
+#list p{margin:6px auto}
+#list .check{margin:10px;padding:14px 22px}
+#rules{font-size:14px}

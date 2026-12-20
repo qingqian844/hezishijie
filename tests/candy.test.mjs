@@ -1,0 +1,86 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {sceneActivity,activityApi} from './helpers/scene-activity.mjs';
+import counter from './helpers/scene-counter.cjs';
+import {fleaItemDescriptor} from '../server/flea-catalog.mjs';
+
+const day=86400000;
+const candyRow=(count=1)=>['万圣节糖果','16023',3,count];
+function fixture(t){
+  const x=sceneActivity(t),a=x.player('万圣节糖果','4');
+  const claim=(action='candy')=>({action,id:action==='give'?'22000002':'16023',ticket:x.store.getGhostParty(a.account,a.context).party.ticket,requestId:randomUUID()});
+  const send=b=>x.store.ghostPartyAction(a.account,b,a.context);
+  x.db.prepare('INSERT INTO farms VALUES(?,?,?)').run(a.account,JSON.stringify({produce:{22000002:18}}),x.now());
+  const act=action=>send(claim(action));
+  const read=()=>x.store.getCandy(a.account,a.context);
+  const open=()=>({action:'open',ticket:read().candy.ticket,requestId:randomUUID()});
+  const take=b=>x.store.candyAction(a.account,b,a.context);
+  const set=(path,value)=>x.db.prepare('UPDATE users SET profile=json_set(profile,?,json(?)) WHERE account=?').run(path,JSON.stringify(value),a.account);
+  return {...x,a,act,claim,send,read,open,take,set};
+}
+test('一日一颗可以后补领，不消耗装备券；跨日、换场、掉线后重复请求不重发',async t=>{
+  const {a,act,claim,send,read,tick,store}=fixture(t);
+  assert.throws(()=>act(),{code:'GHOST_PARTY_NO_CANDY'});
+  assert.equal(act('give').party.pendingCandy,1);tick(day*2);a.visit('nongshe');
+  assert.equal(act('give').party.pendingCandy,2);
+  const before=a.profile(),body=claim(),first=send(body);
+  assert.equal(first.receipt.name,'万圣节糖果');assert.equal(first.party.tickets,2);
+  assert.equal(first.party.pendingCandy,1);assert.equal(first.party.days,2);
+  assert.equal(send(body).replayed,true);assert.equal(read().candy.stock,1);
+  a.visit('4');assert.equal(act().party.pendingCandy,0);assert.equal(read().candy.stock,2);
+  assert.throws(()=>act(),{code:'GHOST_PARTY_NO_CANDY'});
+  assert.equal(a.profile().coins,before.coins);
+  assert.deepEqual(a.profile().inventory.items.at(-1),candyRow(2));
+  assert.equal(fleaItemDescriptor('items',candyRow(2)),null);
+  assert.ok(!store.getGhostParty(a.account,a.context).party.gear.find(r=>r.name==='幽灵糖果').owned);
+});
+test('糖果拆封只能扣自己的一颗；HTTP 不接受自报价，异场旧票、旧客户端重试与收据核对',async t=>{
+  const x=fixture(t),{a,act,open,read,actors,player}=x;
+  act('give');act();const call=await activityApi(t,x),b=player('牛奶糖','4');
+  const post=(body,user=a)=>call(user,'candy/action',body);
+  const before=a.profile().coins,old=open();
+  assert.equal((await call(null,'candy')).status,401);
+  assert.equal((await call(a,'candy')).candy.stock,1);
+  assert.equal((await post({...old,coins:20})).status,400);
+  assert.equal((await post(old,b)).status,409);
+  a.visit('1');assert.equal((await post(old)).status,409);
+  const body=open(),[r1,r2]=await Promise.all([post(body),post(body)]);
+  assert.deepEqual([r1.replayed,r2.replayed].sort(),[false,true]);
+  const gain=r1.receipt.coins;assert.ok(Number.isInteger(gain)&&gain>=1&&gain<=20);
+  assert.equal(r2.receipt.coins,gain);assert.equal(a.profile().coins,before+gain);
+  assert.equal(read().candy.stock,0);assert.equal((await post({...body,requestId:randomUUID()})).status,409);
+  actors.delete(a.account);assert.equal((await post(body)).status,409);
+});
+test('满包保留糖果，旧单件和整叠拆开；钱包上限、回执写入失败时糖和盒币全部回滚',t=>{
+  const {a,set,db,act,read,open,take}=fixture(t);
+  act('give');set('$.inventory.items',Array.from({length:500},()=>['旧道具','12067',3]));
+  assert.throws(()=>act(),{code:'GHOST_PARTY_FULL'});
+  set('$.inventory.items',[candyRow().slice(0,3),candyRow(2),candyRow('4'),candyRow(0)]);
+  assert.equal(act().party.pendingCandy,0);assert.equal(read().candy.stock,4);
+  set('$.coins',999999981);assert.throws(()=>take(open()),{code:'GHOST_PARTY_LIMIT'});assert.equal(read().candy.stock,4);
+  set('$.coins',1);const body=open();
+  db.exec("CREATE TRIGGER block_sweets BEFORE INSERT ON candy_receipts BEGIN SELECT RAISE(ABORT,'not-written'); END");
+  assert.throws(()=>take(body),/not-written/);assert.equal(a.profile().coins,1);assert.equal(read().candy.stock,4);
+  db.exec("DROP TRIGGER block_sweets");
+  const result=take(body);assert.equal(result.candy.stock,3);assert.equal(take(body).receipt.coins,result.receipt.coins);
+  assert.throws(()=>take({...body,requestId:randomUUID()}),{code:'GHOST_PARTY_STALE'});
+  assert.equal(take(open()).candy.stock,2);
+  assert.deepEqual(a.profile().inventory.items,[candyRow(2),candyRow('4'),candyRow(0)]);
+});
+test('从派对领取再从公民背包确认拆一颗，断线只核对原奖励',async t=>{
+  const {a,act,read,take,send,store}=fixture(t);act('give');
+  const ui=counter('ghost-party','4','',{},a.profile());
+  await ui.reply(store.getGhostParty(a.account,a.context));
+  ui.btn('领一颗糖').click();ui.btn('再想想').click();assert.equal(ui.requests.length,1);
+  ui.btn('领一颗糖').click();ui.btn('确定').click();
+  await ui.reply(send(ui.requests.at(-1).body));assert.equal(ui.adopted.length,1);
+  const bag=counter('candy','4','',{},a.profile());await bag.reply(read());
+  bag.btn('拆一颗').click();bag.btn('确定').click();
+  const body=bag.requests.at(-1).body,first=take(body);bag.pending.shift().reject(new Error('断线'));
+  await new Promise(done=>setImmediate(done));bag.btn('核对收据').click();
+  assert.equal(bag.requests.at(-1).body.requestId,body.requestId);
+  await bag.reply(take(body));assert.equal(bag.adopted[0].coins,first.profile.coins);
+  assert.match(bag.byId('hint').textContent,new RegExp(first.receipt.coins+' 盒币'));
+  assert.equal(bag.btn('拆一颗')?.disabled??true,true);
+});

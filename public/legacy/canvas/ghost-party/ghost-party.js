@@ -3,12 +3,13 @@
   const recipes=['22000002','22000003','22000023'],relics=['61020004','61020008','61020032','61020031'];
   const whole=x=>Number.isSafeInteger(x)&&x>=0;
   function verify({party:v,profile:p,receipt:r,replayed},body,same){
-    if(!same(v)||!['4','nongshe'].includes(v.scene)||!whole(v.days)||v.days>4||!whole(v.tickets)||v.tickets>v.days||
+    if(!same(v)||!['4','nongshe'].includes(v.scene)||!whole(v.days)||v.days>4||!whole(v.tickets)||v.tickets>v.days||!whole(v.pendingCandy)||v.pendingCandy>v.days||
       ![v.enrolled,v.today,v.done,v.hasHat].every(x=>typeof x==='boolean')||!/^[a-f0-9]{32}$/.test(v.ticket)||
       v.recipes?.length!==3||!v.recipes.every((item,i)=>item.id===recipes[i]&&whole(item.count)&&item.count>0&&(item.stock===null||whole(item.stock)))||
       v.gear?.length!==4||!v.gear.every((item,i)=>item.id===relics[i]&&typeof item.owned==='boolean'&&whole(item.levelReq)))return false;
     if(!body)return !r;
     if(typeof replayed!=='boolean'||r?.ticket!==body.ticket||v.ticket===body.ticket||r.id!==body.id)return false;
+    if(body.action==='candy')return r.id==='16023'&&Number.isSafeInteger(r.earnedDay)&&(replayed||p.inventory.items.some(row=>row[1]==='16023'));
     if(body.action==='give')return v.days>0&&v.recipes.some(item=>item.id===r.id&&item.count===r.count&&item.name===r.name);
     if(body.action==='exchange')return v.gear.some(item=>item.id===r.id&&item.name===r.name&&item.owned);
     return body.action==='hat'&&v.hasHat&&r.id==='10267'&&p.inventory.caps.some(row=>row[0]===r.id);
@@ -48,9 +49,14 @@
     button(row,hasHat?'已领女巫帽':'领女巫帽',()=>check('三盏南瓜灯都亮啦！要把女巫帽放进背包吗？',
       {action:'hat',id:'10267',ticket},'不消耗兑换券。可在公民背包里佩戴。'),'accept',hasHat||days<3);
     rewards.append(row);list.append(farm,rewards);
-    note(r?r.action==='give'?'已交 '+r.count+' 个'+r.name+'，获得一张兑换券。':r.action==='hat'?'女巫帽已放进公民背包！':'已兑换「'+r.name+'」，去隐卫装备里看看吧。':
+    note(r?r.action==='candy'?'万圣节糖果已放进普通背包，点开一颗可得 1～20 盒币。':r.action==='give'?'已交 '+r.count+' 个'+r.name+'，获得一张兑换券，还可以领一颗糖。':r.action==='hat'?'女巫帽已放进公民背包！':'已兑换「'+r.name+'」，去隐卫装备里看看吧。':
       days>=3&&!hasHat?'三盏南瓜灯已点亮，可以领取女巫帽啦！':done?'不用再交食材啦。':today?'今天来过啦！换装备不影响点灯进度。':'欢迎帮食神奶奶准备派对！连续或隔天参加都可以。');
+    if(v.pendingCandy){
+      const pick=button(nav,'领一颗糖',()=>check('还有 '+v.pendingCandy+' 颗万圣节糖果待领，要领一颗吗？',
+        {action:'candy',id:'16023',ticket},'放进普通背包，拆开才得盒币。不扣兑换券，也不是隐卫装备。'),'accept');
+      pick.prepend(image('../../UI/item/16023.svg','sweet'));
+    }
     button(nav,'刷新',refresh,'quiet');button(nav,'回到'+(v.scene==='4'?'城东':'农舍'),()=>go());
   }
-  root.BoxCounter({path:'/api/ghost-party',draw,verify,watch:p=>p.inventory.caps,changes:(_,body)=>body.action==='hat'});
+  root.BoxCounter({path:'/api/ghost-party',draw,verify,watch:p=>[p.inventory.caps,p.inventory.items],changes:(_,body)=>body.action==='hat'||body.action==='candy'});
 })(window);

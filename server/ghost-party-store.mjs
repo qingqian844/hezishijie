@@ -1,4 +1,5 @@
-import {createHash} from 'node:crypto';
+import {createHash,randomInt} from 'node:crypto';
+import {propUnits} from './magic-catalog.mjs';
 import {ApiError} from './auth.mjs';
 import {yardDay} from './home-growth.mjs';
 import {KUNTA_ITEM_BY_ID} from './kunta-catalog.mjs';
@@ -10,7 +11,18 @@ const prizes=['61020004','61020008','61020032','61020031'].map(id=>{
   const {itemId,name,type,levelReq}=KUNTA_ITEM_BY_ID.get('relic:'+id);
   return {id,itemId,name,type,levelReq};
 });
-const hat='10267';
+const hat='10267',candy='16023';
+const isCandy=row=>Array.isArray(row)&&String(row[1])===candy&&propUnits(row)>0;
+const candyCount=p=>p.inventory.items.reduce((n,r)=>n+(isCandy(r)?propUnits(r):0),0);
+const seal=values=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
+const requestKey=value=>typeof value==='string'&&/^[-a-zA-Z0-9_]{12,80}$/.test(value);
+const validTicket=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value);
+function giveCandy(p){
+  const items=p.inventory.items,stack=items.find(isCandy);
+  if(candyCount(p)>=1_000_000||!stack&&items.length>=500)fail('FULL','请先整理道具背包，糖果留着等你来拿。');
+  if(stack){stack[2]??=3;stack[3]=propUnits(stack)+1;}
+  else items.push(['万圣节糖果',candy,3,1]);
+}
 function fail(code,message,status=409){throw new ApiError(status,'GHOST_PARTY_'+code,message);}
 
 export function createGhostPartyStore({db,one,run,transaction,now,requireProfile,getLiveActor,persist,isDeploymentDraining,partyProduce,grantPartyRelic}){
@@ -19,7 +31,48 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
     request_id TEXT NOT NULL, kind TEXT NOT NULL, slot TEXT NOT NULL, receipt TEXT NOT NULL,
     PRIMARY KEY(account,request_id), UNIQUE(account,kind,slot)
   ) STRICT`);
+  db.exec(`CREATE TABLE IF NOT EXISTS candy_receipts(
+    account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    request_id TEXT NOT NULL,receipt TEXT NOT NULL,PRIMARY KEY(account,request_id)
+  ) STRICT`);
   const all=(sql,account)=>db.prepare(sql).all(account);
+  function getCandy(account,ctx){
+    const p=requireProfile(account),{scene,server,visitOwner,visitTeamId}=p;
+    const sessionId=ctx?.sessionId,live=sessionId&&getLiveActor(account,{sessionId});
+    if(!live||live.scene!==scene||live.server!==server||(live.owner||'')!==(visitOwner||'')||(live.teamId??null)!==(visitTeamId??null))
+      fail('ROOM','等场景同步后再拆糖果吧。');
+    const stock=candyCount(p);
+    const opened=one('SELECT count(*) n FROM candy_receipts WHERE account=?',account).n;
+    const ticket=seal(['candy:1',account,sessionId,server,scene,visitOwner||'',visitTeamId??null,stock,opened]);
+    return {profile:p,candy:{account,server,scene,stock,ticket}};
+  }
+  function candyAction(account,body,ctx){
+    const {action,requestId,ticket}=body||{};
+    if(action!=='open'||!requestKey(requestId)||!validTicket(ticket)||Array.isArray(body)||Object.keys(body).length!==3)
+      fail('FIELDS','请从普通背包点开糖果。',400);
+    return transaction(()=>{
+      const current=getCandy(account,ctx),{profile:p}=current;
+      const row=one('SELECT receipt FROM candy_receipts WHERE account=? AND request_id=?',account,requestId);
+      if(row){
+        const receipt=JSON.parse(row.receipt);
+        if(receipt.ticket!==ticket||receipt.server!==p.server||receipt.scene!==p.scene)fail('CONFLICT','请核对原来的拆糖记录。');
+        return {...current,receipt,replayed:true};
+      }
+      if(current.candy.ticket!==ticket)fail('STALE','糖果数量或场景已变化，请重新确认。');
+      if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新。',503);
+      const items=p.inventory.items,index=items.findIndex(isCandy);
+      if(index<0)fail('EMPTY','没有糖果啦。去城东或农舍参加幽灵派对吧。');
+      // The old ItemManager chose 1–20 locally. Reserve room for the
+      // maximum before drawing, so a failed attempt cannot bias the roll.
+      if(p.coins>1e9-20)fail('LIMIT','请先到银行存一些盒币，糖果还在背包里。');
+      const coins=randomInt(1,21);
+      if(propUnits(items[index])===1)items.splice(index,1);else items[index][3]--;
+      p.coins+=coins;persist(p);
+      const receipt={action,ticket,requestId,scene:p.scene,server:p.server,coins,remaining:current.candy.stock-1};
+      run('INSERT INTO candy_receipts VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
+      return {...getCandy(account,ctx),receipt,replayed:false};
+    });
+  }
   function inspect(account,ctx){
     const p=requireProfile(account),{scene,server}=p,sessionId=ctx?.sessionId;
     const live=sessionId&&getLiveActor(account,{sessionId});
@@ -28,6 +81,7 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
     const day=yardDay(now());
     const rows=all('SELECT kind,slot FROM ghost_party_receipts WHERE account=? ORDER BY kind,slot',account);
     const days=rows.filter(r=>r.kind==='give').map(r=>Number(r.slot));
+    const pending=days.filter(d=>!rows.some(r=>r.kind==='candy'&&r.slot===String(d)));
     const tickets=days.length-rows.filter(r=>r.kind==='exchange').length;
     const enrolled=!!one('SELECT 1 FROM kunta_state WHERE account=?',account);
     const owned=new Set(all('SELECT item_id FROM kunta_items WHERE account=?',account).map(r=>r.item_id));
@@ -36,17 +90,17 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
     const done=tickets>=gear.filter(item=>!item.owned).length&&(hasHat||days.length>=3);
     const stock=partyProduce(account,bundles.map(([id])=>id));
     const recipes=bundles.map(([id,name,count])=>({id,name,count,stock:stock[id]}));
-    const ticket=createHash('sha256').update(JSON.stringify(['ghost-party-1',account,sessionId,server,scene,day,rows,recipes,gear,enrolled,hasHat])).digest('hex').slice(0,32);
-    return {p,party:{account,scene,server,ticket,recipes,gear,enrolled,days:days.length,today:days.includes(day),tickets,hasHat,done},day};
+    const ticket=seal(['ghost-party-1',account,sessionId,server,scene,day,rows,recipes,gear,enrolled,hasHat]);
+    return {p,pending,party:{account,scene,server,ticket,pendingCandy:pending.length,recipes,gear,enrolled,days:days.length,today:days.includes(day),tickets,hasHat,done},day};
   }
   function getGhostParty(account,ctx){const {p,party}=inspect(account,ctx);return {profile:p,party};}
   function ghostPartyAction(account,body,ctx){
     const {action,id,ticket,requestId}=body||{};
-    if(!['give','exchange','hat'].includes(action)||typeof id!=='string'||!/^\d{5,8}$/.test(id)||Array.isArray(body)||Object.keys(body).length!==4||
-       typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{12,80}$/.test(requestId))
+    if(!['give','exchange','hat','candy'].includes(action)||typeof id!=='string'||!/^\d{5,8}$/.test(id)||Array.isArray(body)||Object.keys(body).length!==4||
+       !validTicket(ticket)||!requestKey(requestId))
       fail('FIELDS','请从幽灵派对重新选择。',400);
     return transaction(()=>{
-      const {p,party:v,day}=inspect(account,ctx);
+      const {p,party:v,day,pending}=inspect(account,ctx);
       const row=one('SELECT receipt FROM ghost_party_receipts WHERE account=? AND request_id=?',account,requestId);
       if(row){
         const old=JSON.parse(row.receipt);
@@ -71,6 +125,11 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
         if(v.tickets<1)fail('TICKET','请先贡献农场食材。');
         kuntaUpdated=grantPartyRelic(account,prize.itemId);
         receipt.name=prize.name;
+      }else if(action==='candy'){
+        if(id!==candy)fail('CANDY','请确认要领的是万圣节糖果。',400);
+        if(!pending.length)fail('NO_CANDY','没有待领糖果，先来贡献食材吧。');
+        giveCandy(p);persist(p);
+        receipt.name='万圣节糖果';receipt.earnedDay=pending[0];
       }else{
         if(id!==hat)fail('HAT','派对奖励是女巫帽。',400);
         if(v.hasHat)fail('OWNED','已经领过女巫帽啦。');
@@ -80,9 +139,9 @@ export function createGhostPartyStore({db,one,run,transaction,now,requireProfile
         p.inventory.caps.push([hat,receipt.name,0,'Infinity','festival-v1']);
         persist(p);
       }
-      run('INSERT INTO ghost_party_receipts VALUES(?,?,?,?,?)',account,requestId,action,action==='give'?String(day):id,JSON.stringify(receipt));
+      run('INSERT INTO ghost_party_receipts VALUES(?,?,?,?,?)',account,requestId,action,action==='give'?String(day):action==='candy'?String(receipt.earnedDay):id,JSON.stringify(receipt));
       return {...getGhostParty(account,ctx),receipt,replayed:false,...(kuntaUpdated?{kuntaUpdated}:{})};
     });
   }
-  return {getGhostParty,ghostPartyAction};
+  return {getGhostParty,ghostPartyAction,getCandy,candyAction};
 }

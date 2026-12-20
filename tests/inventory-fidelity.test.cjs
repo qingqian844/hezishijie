@@ -603,3 +603,16 @@ test('幽灵派对女巫帽正背分开、转身镜像，八向宽檐压住盒�
     assert.equal(hat.src,'canvas/ghost-party/witch-'+Math.min(i,8-i)+'.svg');assert.equal(hat.mirror,i>4);
   }
 });
+
+test('万圣节糖果在普通背包，合并有效旧糖和新糖，不把隐卫的幽灵糖果混进来',async()=>{
+  const e=setup({items:[['万圣节糖果','16023',3,2],['万圣节糖果','16023',3],['万圣节糖果','16023',3,0],['万圣节糖果','16023',3,'4']]}),opened=[];
+  const snapshot=JSON.stringify(e.state);
+  e.context.BoxGame={openCandy:()=>opened.push(1)};
+  await settle();e.categories[2].click();e.tabs[2].click();
+  const slots=e.nodes.get('#bpList').children;
+  assert.deepEqual(slots.map(count),['3']);
+  assert.equal(slots[0].children[0].src,'UI/item/16023.svg');
+  slots[0].click();await settle();assert.equal(opened.length,0);assert.equal(e.prompts[0].buttons.at(-1),'拆糖果');
+  e.responses.push(true);slots[0].click();await settle();assert.equal(opened.length,1);
+  assert.equal(JSON.stringify(e.state),snapshot);
+});

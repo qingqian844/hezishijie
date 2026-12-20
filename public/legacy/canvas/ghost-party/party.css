@@ -30,3 +30,5 @@ article p{font-size:15px;margin:3px 0 7px}
 .lamps .hat{width:86px}
 .dark{filter:grayscale(1);opacity:.42}
 .lit{filter:drop-shadow(0 0 4px #fb0)}
+
+#nav .sweet{width:32px;height:25px;vertical-align:middle;margin:-4px 5px -1px -6px}

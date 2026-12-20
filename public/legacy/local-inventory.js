@@ -506,7 +506,7 @@
       'tudou','fengmi','huoji','shuicong'].map(id=>[id,'canvas/alchemy/assets/items/'+id+'.png']),
     ...['shuicong','huoji','fengmi','tudou'].map((id,i)=>[String(12055+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12108','life/yard/fruit.svg'],['12139','life/yard/honey.svg'],
-    ...['12124','12067','16025','12102','12137','16029','16024','12121','16012','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
+    ...['12124','12067','16025','12102','12137','16029','16024','12121','16012','16023','12044','12052','16006','16007','16008','16009','16016','16017','16018','16019','12040','16013','16014'].map(id=>[id,'UI/item/'+id+'.svg']),
     ...['xiaolibocai','mamahayu','mumilongguo'].map((id,i)=>[String(12041+i),'canvas/alchemy/assets/items/'+id+'.png']),
     ['12053','UI/item/charge-card.svg'],['sparkler','UI/item/magic-sparkler.svg'],['mushroom','UI/item/magic-invisible.svg'],
     ['16010','UI/item/magic-camera.svg'],
@@ -623,7 +623,7 @@
       const id=kind==='items'?battleItem(String(value[1]||'')):String(value[0]||'');
       if(!id)return;
       if(kind==='items'){
-        if((/^1600[6-9]$/.test(id)||['12067','12102','12137','16012','16029','12139','12108'].includes(id))&&value[3]!==undefined&&
+        if((/^1600[6-9]$/.test(id)||['12067','12102','12137','16012','16023','16029','12139','12108'].includes(id))&&value[3]!==undefined&&
             (!Number.isSafeInteger(value[3])||value[3]<1||value[3]>1000000))return;
         if(materialPage(id)!==(category==='materials'?filter:''))return;
         if(filter==='magic'&&!magicIds.has(id)||filter==='ordinary'&&magicIds.has(id))return;
@@ -665,6 +665,7 @@
       if(kind==='items'&&id==='12124')item.description='作作拍下的岩浆照片。请亲手交到巴拉布城东议事厅的市长手里。';
       if(kind==='items'&&id==='12013')item.description='地瓜的福袋。确认拆开后获得蔬菜、水果、坚果、海鲜、点心年货各一份。';
       if(kind==='items'&&/^1201[5-9]$/.test(id))item.description='新年送祝福的年货，可到火焰山卖给七大大，每份 5 盒币。';
+      if(kind==='items'&&id==='16023')item.description='拆开一颗可得 1～20 盒币。城东或农舍的幽灵派对可领。';
       if(kind==='items'&&id==='16012')item.description='跑跑小红包的奖品。每个拆出 10 盒币，可在新春广场再玩。';
       if(kind==='items'&&id==='12044')item.description='魔法树屋的信物。可在各地召唤已选择的个性精灵，使用后仍然保留。';
       if(kind==='items'&&id==='drivingLicense')item.description='初级驾驶证。可驾驶商城的小车，也可以去赛车场舞台参加中级路考。';
@@ -886,14 +887,15 @@
     const luck=row.kind==='items'&&row.id==='12013'&&typeof window.BoxGame?.openBlessings==='function';
     const club=row.kind==='items'&&row.id==='12067'&&typeof window.BoxGame?.openKuntaClub==='function';
     const secret=row.kind==='items'&&row.id==='16024'&&typeof window.BoxGame?.openWhisper==='function';
+    const candy=row.kind==='items'&&row.id==='16023'&&typeof window.BoxGame?.openCandy==='function';
     const red=row.kind==='items'&&row.id==='16012'&&typeof window.BoxGame?.openRedRun==='function';
-    const text = red?'还有 '+row.count+' 个红包，打开面板后再确认拆封。':card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，'+(prop.target==='camera'?'取景免费，拍照保存后才会扣除。':'选好目标后才会扣除。') : row.phantom&&isWearable?(isWorn?'要收起魅影吗？':'要召唤魅影吗？'): isWearable ? (row.kind === 'transports'
+    const text = candy?'还有 '+row.count+' 颗，打开面板后再确认拆封。':red?'还有 '+row.count+' 个红包，打开面板后再确认拆封。':card?'还有 '+row.count+' 张卡，充电时才会扣除。':prop ? '还有 '+row.count+' 件，'+(prop.target==='camera'?'取景免费，拍照保存后才会扣除。':'选好目标后才会扣除。') : row.phantom&&isWearable?(isWorn?'要收起魅影吗？':'要召唤魅影吗？'): isWearable ? (row.kind === 'transports'
       ? (isWorn ? '要收起这个交通工具吗？' : '要使用这个交通工具吗？')
       : (isWorn ? '要卸下这顶盒帽吗？' : '要戴上这顶盒帽吗？'))
       : row.kind === 'transports' ? '交通工具预览' : row.kind === 'items' || row.kind === 'gems' ? '已放入你的背包。' : '盒帽预览';
     try {
       const yes = await prompt({title:row.name, text, content,
-        buttons:urgent?['关闭','看告急信']:luck?['关闭','拆福袋']:club?['关闭','昆塔手册']:energy?['关闭',row.id==='16025'?'能量中心':'星星兑换']:memory?['关闭','荣誉墙']:hive?['关闭',row.id==='16029'?'选礼物':'蜂王卡']:secret?['关闭','训练营']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', row.phantom?(isWorn?'收起':'召唤'):isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
+        buttons:urgent?['关闭','看告急信']:luck?['关闭','拆福袋']:club?['关闭','昆塔手册']:energy?['关闭',row.id==='16025'?'能量中心':'星星兑换']:memory?['关闭','荣誉墙']:hive?['关闭',row.id==='16029'?'选礼物':'蜂王卡']:secret?['关闭','训练营']:candy?['关闭','拆糖果']:red?['关闭','拆红包']:ring?['关闭','个性精灵']:island?['关闭','探险罗盘']:growth?['关闭',row.id==='12052'?'看身份证':row.id.startsWith('160')?'使用成长剂':'成长手册']:pearl?['关闭','找珍珠']:card?['关闭','小车充电']:prop ? ['关闭',prop.target==='camera'?'去拍照':'选择目标'] : isWearable ? ['再想想', row.phantom?(isWorn?'收起':'召唤'):isWorn ? '卸下' : row.kind === 'transports' ? '使用' : '戴上'] : ['关闭']});
       if(yes&&urgent&&token===previewToken&&inventoryVisible())return window.BoxGame.openMariana('bag');
       if(yes&&luck&&token===previewToken&&inventoryVisible())return window.BoxGame.openBlessings('bag');
       if(yes&&club&&token===previewToken&&inventoryVisible())return window.BoxGame.openKuntaClub();
@@ -901,6 +903,7 @@
       if(yes&&energy&&token===previewToken&&inventoryVisible())return window.BoxGame.openEnergy(row.id);
       if(yes&&memory&&token===previewToken&&inventoryVisible())return window.BoxGame.openMedals();
       if(yes&&secret&&token===previewToken&&inventoryVisible())return window.BoxGame.openWhisper();
+      if(yes&&candy&&token===previewToken&&inventoryVisible())return window.BoxGame.openCandy();
       if(yes&&red&&token===previewToken&&inventoryVisible())return window.BoxGame.openRedRun();
       if(yes&&ring&&token===previewToken&&inventoryVisible())return window.BoxGame.openCrystalBall();
       if(yes&&island&&token===previewToken&&inventoryVisible())return window.BoxGame.openIsland(row.id);
