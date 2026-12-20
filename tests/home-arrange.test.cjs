@@ -40,9 +40,9 @@ test('choosing the candle previews and clamps its foot, then commits one exact s
   const surface=e.get('#homeDrop'),ghost=surface.querySelector('.home-drop-ghost');
   assert.equal(e.get('.home-drawer-toggle').getAttribute('aria-expanded'),'false');
   assert.equal(e.requests.length,count);assert.deepEqual(e.state.placements,[]);
-  surface.fire('pointermove',{clientX:64,clientY:22});
+  surface.fire('pointerdown',{clientX:64,clientY:22,buttons:1});
   assert.equal(ghost.style.left,'80px');assert.equal(ghost.style.top,'260px');
-  surface.fire('pointermove',{clientX:350,clientY:236});
+  surface.fire('pointermove',{clientX:350,clientY:236,buttons:1});
   assert.equal(ghost.style.left,'600px');assert.equal(ghost.style.top,'424px');
   assert.equal(e.requests.length,count);
   surface.fire('click',{clientX:305,clientY:273,detail:1});surface.fire('click',{clientX:312,clientY:286,detail:1});
@@ -434,4 +434,63 @@ test('点家具上方出售只对选中的一件生效；取消、换场、货�
   e.api.sceneChanged('7');
   e.ack(req,{home:{...e.state,inventory:[],placements:[]},homeListing:{...body,listingId:'fresh',category:'furniture',quantity:1,currency:'coins',server:1,slot:7}});await settle();
   assert.equal(e.get('#homePurchaseLayer'),null);assert.equal(e.get('#homeFurniture'),null);
+});
+
+test('领回的两座奖杯默认错开，可换位置与键盘微调，移动鼠标到确认栏不让奖杯再跑掉',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const row={id:'gold',room:'mushroom1',itemId:'14317',x:671,y:467,rotation:180};
+  const e=await room({prizes:lifeCatalog().prizes,placements:[row],inventory:[
+    {itemId:'14317',owned:1,available:0},{itemId:'14319',owned:1,available:1}]});
+  const before=e.requests.length;
+  const gold=e.get('[data-placement-id="gold"]');
+  assert.equal(gold.querySelector('.home-furniture-image').style.transform,'');
+  shopCard(e,'14319').click();
+  const preview=e.get('#homeDrop'),ghost=e.get('.home-drop-ghost');
+  const x=()=>parseInt(ghost.style.left),y=()=>parseInt(ghost.style.top);
+  const first=x();
+  assert.ok(Math.abs(first-row.x)>=79);
+  button(e,'换个位置').click();
+  assert.ok(Math.abs(x()-row.x)>=79);assert.notEqual(x(),first);
+  const second=x(),foot=y();
+  preview.fire('pointermove',{clientX:488,clientY:120,buttons:0});
+  assert.deepEqual([x(),y()],[second,foot]);
+  e.key(preview,'ArrowLeft');
+  preview.fire('pointermove',{clientX:480,clientY:75,buttons:0});
+  assert.deepEqual([x(),y()],[second-10,foot]);assert.equal(e.requests.length,before);
+  e.get('.home-drop-ok').click();
+  assert.deepEqual(json(e.requests.at(-1).options.body),{action:'place',itemId:'14319',x:second-10,y:foot,rotation:0,room:'mushroom1'});
+  assert.equal(e.requests.length,before+1);assert.equal(row.x,671);
+});
+
+test('找位置看整件家具，不占别屋的位置，也不强制改掉手动叠放',async()=>{
+  const row={id:'bed',room:'mushroom1',itemId:'14196',x:570,y:518,rotation:0};
+  const e=await room({placements:[row]});
+  shopCard(e,'14369').click();
+  const ghost=e.get('.home-drop-ghost');
+  assert.ok(Math.abs(parseInt(ghost.style.left)-570)>=(225+70)/2);
+  button(e,'换个位置').click();
+  e.get('#homeDrop').fire('click',{detail:1,clientX:570,clientY:510});
+  assert.deepEqual(json(e.requests.at(-1).options.body),{action:'place',itemId:'14369',x:570,y:510,room:'mushroom1',rotation:0});
+  const other=await room({placements:[{...row,room:'garden1',x:350}]});
+  shopCard(other,'14369').click();
+  assert.equal(other.get('.home-drop-ghost').style.left,'350px');
+  other.get('.home-drop-cancel').click();shopCard(other,'local-ocean').click();
+  assert.equal(button(other,'换个位置'),undefined);
+});
+
+test('墙上挂件在墙上换位，狭小房间优先不重叠，摆满时仍可取消',async()=>{
+  const inventory=[{itemId:'14341',owned:1,available:1}];
+  const rows=Array.from({length:31},(_,i)=>({id:'bed'+i,itemId:'14196',room:'mushroom1',x:110+i%6*163,y:240+Math.floor(i/6)*59,rotation:0}));
+  for(const placements of [[{...rows[0],x:685,y:344}],rows]){
+    const e=await room({inventory,placements}),n=e.requests.length;
+    shopCard(e,'14341').click();
+    const ghost=e.get('.home-drop-ghost');
+    if(placements.length===1)assert.ok(Math.abs(parseInt(ghost.style.left)-685)>=165);
+    for(let i=0;i<4;i++){
+      button(e,'换个位置').click();
+      assert.ok(parseInt(ghost.style.top)>=110&&parseInt(ghost.style.top)<=385);
+      assert.ok(parseInt(ghost.style.left)>=80&&parseInt(ghost.style.left)<=930);
+    }
+    e.key(e.get('#homeDrop'),'Escape');assert.equal(e.requests.length,n);
+  }
 });

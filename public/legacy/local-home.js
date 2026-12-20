@@ -849,18 +849,26 @@
     ghost.append(sprite(item,'','placement'));
     if(!wall)paintPlacement(ghost,{itemId:item.id,x:0,y:0});
     const ribbon=make('div','home-drop-ribbon');
-    ribbon.append(make('strong','',item.name),make('span','',wall?'点击房间换上墙面':'点选位置摆放，方向键微调'),
-      control('home-drop-ok',wall?'使用':'放在这里',confirmPreview),control('home-drop-cancel','取消',cancelPreview));
+    const spots=wall?[{x:512,y:360}]:suggestedPlaces(item);
+    let index=0;
+    ribbon.append(make('strong','',item.name),make('span','',wall?'点击房间换上墙面':'点选位置摆放，方向键微调'));
+    if(spots.length>1)ribbon.append(control('home-drop-next','换个位置',()=>{
+      if(drop!==current||busy)return;
+      index=(index+1)%spots.length;
+      previewPosition(spots[index].x,spots[index].y);
+      surface.focus({preventScroll:true});
+    }));
+    ribbon.append(control('home-drop-ok',wall?'使用':'放在这里',confirmPreview),control('home-drop-cancel','取消',cancelPreview));
     for(const type of ['pointerdown','pointermove','pointerup','click'])ribbon.addEventListener(type,stopEvent);
     surface.append(ghost,ribbon);
     const current={item,wall,surface,ghost,point:null};
     drop=current;folded=true;updateEditor();layer.append(surface);
-    const p=wall?{x:512,y:360}:initialPosition(item);
-    previewPosition(p.x,p.y);
+    previewPosition(spots[0].x,spots[0].y);
     for(const type of ['pointerdown','pointermove']){
       surface.addEventListener(type,event=>{
         event.stopPropagation();
-        if(drop===current&&(type==='pointermove'||event.button===0))previewPointer(event);
+        // Don't carry the ghost up to the toolbar on the way to "放在这里".
+        if(drop===current&&(type==='pointermove'?(event.buttons&1):event.button===0))previewPointer(event);
       });
     }
     surface.addEventListener('click',event=>{
@@ -1757,17 +1765,54 @@
   // A wall decoration hangs above the skirting board. Furniture rests on the
   // floor by default; existing positions and explicit moves stay untouched.
   const HANGING=new Set(['14341','14347','14387','14386','14385','14384','14383','14378','14377','14363','14362','14361','14398','14379']);
-  function initialPosition(item){
-    const already=home.placements.filter(row=>String(row.room||'mushroom1')===scene).length;
-    if(!checkoutEnabled)return {x:Math.min(890,360+(already%4)*120),y:Math.min(530,400+Math.floor(already/4)*35)};
-    if(item.wallMinY)return {x:[338,672,177,830,505][already%5],y:item.wallMinY+10};
-    const offset=Math.floor(already/4);
-    return {x:[350,685,185,820][already%4],y:HANGING.has(item.id)?Math.min(385,300+offset*24):Math.min(534,462+offset*42)};
+  // Suggestions only, not a snapping rule. Moving a piece by hand still lets
+  // the player put a cup on a table or combine pieces from a model room.
+  function suggestedPlaces(item){
+    const here=home.placements.filter(row=>String(row.room||'mushroom1')===scene);
+    const count=here.length;
+    if(!checkoutEnabled)return [{x:Math.min(890,360+(count%4)*120),y:Math.min(530,400+Math.floor(count/4)*35)}];
+
+    // Positions are bottom centre, not top left. The room allows 32 pieces.
+    const occupied=[];
+    for(const row of here){
+      const piece=itemById(row.itemId);
+      if(piece)occupied.push({left:row.x-piece.width/2,right:row.x+piece.width/2,top:row.y-piece.height,bottom:row.y});
+    }
+    const ceiling=number(item.wallMinY),wall=HANGING.has(item.id);
+    const anchors=ceiling?[338,672,177,830,505]:[350,685,185,820];
+    const offset=Math.floor(count/anchors.length);
+    const firstY=ceiling?ceiling+10:wall?Math.min(385,300+offset*24):Math.min(534,462+offset*42);
+    const half=item.width/2,left=Math.max(80,Math.ceil(half+10)),right=Math.min(930,Math.floor(1014-half));
+    const xs=anchors.map((_,i)=>anchors[(i+count)%anchors.length]);
+    xs.push(510,left,right);
+    const ys=ceiling?[firstY,firstY+70]:wall?[firstY,190,270,365]:[firstY,465,535,416];
+    // Include narrow gaps next to furniture, even off the usual grid.
+    for(const box of occupied)xs.push(Math.floor(box.left-half-7),Math.ceil(box.right+half+7));
+    const choices=[],columns=new Set(xs);
+    for(const y of new Set(ys))for(const x of columns){
+      if(x<left||x>right)continue;
+      let area=0;
+      for(const box of occupied){
+        const dx=Math.min(box.right+6,x+half)-Math.max(box.left-6,x-half);
+        const dy=Math.min(box.bottom+6,y)-Math.max(box.top-6,y-item.height);
+        if(dx>0&&dy>0)area+=dx*dy;
+      }
+      choices.push({x,y,area});
+    }
+    // On a crowded floor offer the least covered options, never move a
+    // neighbour. Prefer distinct suggestions over a few pixels of jitter.
+    choices.sort((a,b)=>a.area-b.area);
+    const options=[];
+    for(const p of choices){
+      if(options.length>=12||(options.length>=2&&p.area>0))break;
+      if(!options.some(o=>Math.abs(o.x-p.x)<60&&Math.abs(o.y-p.y)<50))options.push({x:p.x,y:p.y});
+    }
+    return options;
   }
   async function placeItem(item,point){
     if(busy||!isInside()||!ownedByMe()||ownership(item.id).available<1)return false;
     const placementScene=sceneVersion,placingLayer=layer;
-    const position=point||initialPosition(item);
+    const position=point||suggestedPlaces(item)[0];
     const fromDrawer=!!point&&hasModels&&!folded;
     const saved=await homeAction({action:'place',itemId:item.id,...position,rotation:0,room:scene},item.award?'奖杯摆好了，可以移动或收回。':'家具摆好了，点击家具可以移动、转向或收回。',fromDrawer);
     if(!saved||placementScene!==sceneVersion||placingLayer!==layer||!ownedByMe())return false;
